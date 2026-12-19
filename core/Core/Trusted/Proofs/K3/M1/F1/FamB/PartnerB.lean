@@ -260,14 +260,14 @@ theorem sw_recvMap {φ : Nat → Ev → Ev} (hφ : recvOnly φ) (x : Execution) 
         fun k k1 k2 hev => hncrash k k1 k2 ((hcr k).mpr hev), hctxne,
         fun ⟨s, c0, d0, hsj, hev⟩ => hnospawn ⟨s, c0, d0, hsj, (hspawn s c0 csh d0).mpr hev⟩⟩))))))))
     · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨hh, e, l,
-        ⟨(hdev i hh e).mpr hnew.1, hnew.2.1, hnew.2.2.1, hnew.2.2.2.1,
+        ⟨(hdev i hh e).mp hnew.1, hnew.2.1, hnew.2.2.1, hnew.2.2.2.1,
           fun w' h' e' hw1 hw2 hdev' hww =>
-            hnew.2.2.2.2.1 w' h' e' hw1 hw2 ((hdev w' h' e').mp hdev') hww,
+            hnew.2.2.2.2.1 w' h' e' hw1 hw2 ((hdev w' h' e').mpr hdev') hww,
           fun k hk1 hk2 hev =>
             hnew.2.2.2.2.2.1 k hk1 hk2
-              ((recvMap_event_eq_of_not_recv hφ (fun c m hc => by cases hc)).mp hev),
-          fun k hk1 hk2 hev => hnew.2.2.2.2.2.2 k hk1 hk2 ((hcr k).mp hev)⟩,
-        (recvMap_event_eq_of_not_recv hφ (fun c m hc => by cases hc)).mpr hdrain⟩)))))))))
+              ((recvMap_event_eq_of_not_recv hφ (fun c m hc => by cases hc)).mpr hev),
+          fun k hk1 hk2 hev => hnew.2.2.2.2.2.2 k hk1 hk2 ((hcr k).mpr hev)⟩,
+        (recvMap_event_eq_of_not_recv hφ (fun c m hc => by cases hc)).mp hdrain⟩)))))))))
   · rcases h with ⟨h1, e1, a1, d1, h2, e2, a2, d2, hi1, hi2, hw, hr, ha, hrf, hloc, hlt⟩ |
       h | ⟨c, c', d, e, hlt, hi1, hi2, hctx, hof⟩ | ⟨c, c', hi1, hi2, hlt⟩ |
       ⟨hlt, (⟨c, c', hs, e, hjpre, hi2, hcases⟩ | ⟨c0, c1, hs, c2, hi1, hi2⟩)⟩ |
@@ -328,14 +328,14 @@ theorem sw_recvMap {φ : Nat → Ev → Ev} (hφ : recvOnly φ) (x : Execution) 
         fun k k1 k2 hev => hncrash k k1 k2 ((hcr k).mp hev), hctxne,
         fun ⟨s, c0, d0, hsj, hev⟩ => hnospawn ⟨s, c0, d0, hsj, (hspawn s c0 csh d0).mp hev⟩⟩))))))))
     · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨hh, e, l,
-        ⟨(hdev i hh e).mp hnew.1, hnew.2.1, hnew.2.2.1, hnew.2.2.2.1,
+        ⟨(hdev i hh e).mpr hnew.1, hnew.2.1, hnew.2.2.1, hnew.2.2.2.1,
           fun w' h' e' hw1 hw2 hdev' hww =>
-            hnew.2.2.2.2.1 w' h' e' hw1 hw2 ((hdev w' h' e').mpr hdev') hww,
+            hnew.2.2.2.2.1 w' h' e' hw1 hw2 ((hdev w' h' e').mp hdev') hww,
           fun k hk1 hk2 hev =>
             hnew.2.2.2.2.2.1 k hk1 hk2
-              ((recvMap_event_eq_of_not_recv hφ (fun c m hc => by cases hc)).mpr hev),
-          fun k hk1 hk2 hev => hnew.2.2.2.2.2.2 k hk1 hk2 ((hcr k).mpr hev)⟩,
-        (recvMap_event_eq_of_not_recv hφ (fun c m hc => by cases hc)).mp hdrain⟩)))))))))
+              ((recvMap_event_eq_of_not_recv hφ (fun c m hc => by cases hc)).mp hev),
+          fun k hk1 hk2 hev => hnew.2.2.2.2.2.2 k hk1 hk2 ((hcr k).mp hev)⟩,
+        (recvMap_event_eq_of_not_recv hφ (fun c m hc => by cases hc)).mpr hdrain⟩)))))))))
 
 /-- Happens-before is the same for a partner execution. -/
 theorem hb_recvMap {φ : Nat → Ev → Ev} (hφ : recvOnly φ) (x : Execution) {i j : Nat} :
