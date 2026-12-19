@@ -43,9 +43,9 @@ theorem hb_lt_of_bounds {x : Execution} (hpo : ∀ a b, x.po a b → a < b)
   | sw h =>
       simp only [Gabbro.Core.Axiomatic.Sw] at h
       rcases h with ⟨-, -, -, -, -, -, -, -, -, -, -, -, -, -, -, hlt⟩ | h |
-        ⟨-, -, -, -, hlt, -⟩ | ⟨-, -, -, -, hlt⟩ | ⟨hlt, -⟩ |
-        ⟨-, -, -, -, -, -, -, -, -, -, hlt, -⟩ | ⟨-, -, -, -, -, -, -, -, hlt, -⟩ |
-        ⟨-, -, -, -, -, -, -, -, -, -, -, hlt, -, -, -⟩ | ⟨-, -, -, -, -, -, -, -, -, -, hlt, -, -, -⟩
+        ⟨-, -, -, -, hlt, -⟩ | ⟨-, -, -, -, -, hlt⟩ | ⟨hlt, -⟩ |
+        ⟨-, -, -, -, -, -, -, -, -, -, _, hlt, -⟩ | ⟨-, -, -, -, -, -, -, -, _, hlt, -⟩ |
+        ⟨-, -, -, -, -, -, -, -, -, -, -, _, hlt, -, -, -⟩ | ⟨-, -, -, -, -, -, -, -, -, -, _, hlt, -, -, -⟩
       · exact hlt
       · exact hhand _ _ h
       · exact hlt

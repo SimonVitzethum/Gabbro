@@ -109,7 +109,7 @@ theorem sessB_not_preempt {e : Ev} (h : SessBEventForm e) {c c' : Nat}
     simp only [reduceCtorEq] at hcase
 
 /-- A classified session event is no domain switch. -/
-theorem sessB_not_switch {e : Ev} (h : SessBEventForm e) {c d : Nat} :
+theorem sessB_not_switch {e : Ev} (h : SessBEventForm e) {c d shp : Nat} :
     e ≠ .switchDomain c d shp := by
   intro heq
   subst heq
@@ -436,7 +436,7 @@ theorem sess_domainAt_append {dom : Ctx → Nat} (hdom0 : dom 0 = 0)
   have hform : SessBEventForm e :=
     (List.mem_append.mp (List.mem_of_getElem? hj)).elim (hL e)
       (fun hh => sessY_to_sessB (htail e hh))
-  exact ⟨fun c d shp => sessB_not_switch hform c d shp, fun c c' d => sessB_not_spawn hform⟩
+  exact ⟨fun c d shp => sessB_not_switch hform, fun c c' d => sessB_not_spawn hform⟩
 
 /-- Context `0` is in domain `0` at every index of every session execution. -/
 theorem sess_domainAt_zero {M : CodeModel} {txt : String} (F : SessFacts M txt)
