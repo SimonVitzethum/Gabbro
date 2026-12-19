@@ -355,7 +355,9 @@ theorem updates_to_upd (hpre : ∀ i, i < evs.length → R[i]? = evs[i]?) (hfres
       have hw3 : evs[w]? = (Execution.ofList R dom dR).event w := (hpre w (hlt.trans hu)).symm
       rw [hw3, hw2ev]
       simp only [Bool.and_eq_true]
-      refine ⟨hw, decide_eq_true hl, ?_, ?_⟩
+      refine ⟨⟨⟨?_, ?_⟩, ?_⟩, ?_⟩
+      · exact hw
+      · exact decide_eq_true hl
       · apply List.all_eq_true.mpr
         intro w' hw'
         rw [List.mem_range] at hw'
@@ -485,22 +487,27 @@ theorem updates_of_in (hpre : ∀ i, i < evs.length → R[i]? = evs[i]?) {u : Na
                 have h1 := List.all_eq_true.mp hall1 w' (List.mem_range.mpr hlt3)
                 have hev2 : evs[w']? = some (Ev.devWrite hh' ee') :=
                   ((hpre w' (hlt3.trans hu)).symm.trans hev')
-                have h1' : !(decide (w < w') && ee'.kind.writes && decide (ee'.loc = l)) = true :=
-                  hev2 ▸ h1
+                have h1' : !(decide (w < w') && ee'.kind.writes && decide (ee'.loc = l)) = true := by
+                  rw [hev2] at h1
+                  exact h1
                 simp only [decide_eq_true hlt2, hw'w, decide_eq_true hlocEq, Bool.true_and, Bool.not_true] at h1',
               fun k hk1 hk2 hkEv => by
                 have h2 := List.all_eq_true.mp hall2 k (List.mem_range.mpr hk2)
                 unfold consumesAt at h2
                 have hev2 : evs[k]? = some (Ev.drainDev l) :=
                   ((hpre k (hk2.trans hu)).symm.trans hkEv)
-                have h2' : !(decide (w < k) && decide (l = l)) = true := hev2 ▸ h2
+                have h2' : !(decide (w < k) && decide (l = l)) = true := by
+                  rw [hev2] at h2
+                  exact h2
                 simp only [decide_eq_true hk1, Bool.true_and, decide_eq_true rfl, Bool.not_true] at h2',
               fun k hk1 hk2 hkEv => by
                 have h2 := List.all_eq_true.mp hall2 k (List.mem_range.mpr hk2)
                 unfold consumesAt at h2
                 have hev2 : evs[k]? = some Ev.crash :=
                   ((hpre k (hk2.trans hu)).symm.trans hkEv)
-                have h2' : !(decide (w < k) && true) = true := hev2 ▸ h2
+                have h2' : !(decide (w < k) && true) = true := by
+                  rw [hev2] at h2
+                  exact h2
                 simp only [decide_eq_true hk1, Bool.true_and, Bool.not_true] at h2'⟩)
           | _ => cases hpred
       | _ => cases hdrain
