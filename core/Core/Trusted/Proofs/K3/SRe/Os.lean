@@ -46,6 +46,8 @@ def os0 : S.Os where
       r % 4096 = 0 ∧ r + args.getD (if n = 2 then 0 else 1) 0 ≤ 2 ^ 47
     then some (r, args.getD (if n = 2 then 0 else 1) 0) else none
   fixed := fun n => decide (n = 5)
+  fairSched := true
+  fairBound := 1
 
 /-- The condition under which the concrete host maps. -/
 theorem os0_maps_some {n : Nat} {args : List Nat} {r a len : Nat}
