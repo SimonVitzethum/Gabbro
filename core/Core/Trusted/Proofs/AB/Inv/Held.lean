@@ -354,9 +354,9 @@ theorem holds_of_given {evs : List Ev} {domB : Ctx → Nat}
   have h2 := hb_forward_of (ofList_po_forward _ domB) hsw hli
   by_cases hln : l < n
   · exact hnone l h1 hln hl
-  · rcases loses_ctx hl with ⟨e', he', hc', hf'⟩ | hcr | ⟨c₀, hs, hpe⟩
+  · rcases loses_ctx hl with ⟨e', he', hc', hf'⟩ | hcr | ⟨c₀, hs, shp, hpe⟩
     · exact hnoc l e' (by omega) h2 he' (Or.inl ⟨hc', hf'⟩)
     · exact hnoc l .crash (by omega) h2 hcr (Or.inr rfl)
-    · exact hnop l c₀ hs _ (by omega) h2 hpe
+    · exact hnop l c₀ hs shp (by omega) h2 hpe
 
 end Gabbro.Core.AB
