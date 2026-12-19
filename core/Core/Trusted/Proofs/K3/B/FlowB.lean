@@ -64,30 +64,22 @@ theorem bShadowInv_step_p0 {sh : Shadow Nat} (h : BShadowInv sh) {pc : Nat}
       Bool.false_eq_true, ↓reduceIte, hlb, Shadow.inAns, Shadow.ctlAns, hat.2.2.1,
       hat.2.2.2.1, hat.2.2.2.2, List.flatMap_nil, List.append_nil, List.nil_append]
     refine ⟨fun r => ?_, hat.2.1, fun r => ?_, hat.2.2.2.1, rfl⟩
-    · by_cases hr : r = 0
+    · simp only [List.mem_cons, List.not_mem_nil, or_false]
+      by_cases hr : r = 0
       · subst hr
-        split
-        · simp only [hpost, Shadow.inLab, Shadow.ctlLab, Instr.flow, hat.2.2.2.2,
-            List.map_nil, List.append_nil, List.foldl_nil, Nat.zero_or, Nat.or_zero]
-        · rename_i hmem
-          exact absurd (List.mem_singleton_self 0) hmem
-      · split
-        · rename_i hmem
-          simp only [List.mem_cons, List.not_mem_nil, or_false] at hmem
-          exact absurd hmem hr
-        · exact hat.1 r
-    · by_cases hr : r = 0
+        rw [if_pos rfl, hpost]
+        simp only [Shadow.inLab, Shadow.ctlLab, Instr.flow, hat.2.2.2.2, List.map_nil,
+          List.append_nil, List.foldl_nil, Nat.zero_or, Nat.or_zero]
+      · rw [if_neg hr]
+        exact hat.1 r
+    · simp only [List.mem_cons, List.not_mem_nil, or_false]
+      by_cases hr : r = 0
       · subst hr
-        split
-        · simp only [Shadow.inAns, Instr.flow, hat.2.2.1, hat.2.2.2.1, Shadow.ctlAns,
-            hat.2.2.2.2, List.flatMap_nil, List.append_nil, List.nil_append]
-        · rename_i hmem
-          exact absurd (List.mem_singleton_self 0) hmem
-      · split
-        · rename_i hmem
-          simp only [List.mem_cons, List.not_mem_nil, or_false] at hmem
-          exact absurd hmem hr
-        · exact hat.2.2.1 r
+        rw [if_pos rfl]
+        simp only [Shadow.inAns, Instr.flow, hat.2.2.1, hat.2.2.2.1, Shadow.ctlAns,
+          hat.2.2.2.2, List.flatMap_nil, List.append_nil, List.nil_append]
+      · rw [if_neg hr]
+        exact hat.2.2.1 r
 
 /-- Planting memory faults one index at a time in an untainted shadow keeps it untainted: a
     planted fault changes only the memory answers and the bound. -/

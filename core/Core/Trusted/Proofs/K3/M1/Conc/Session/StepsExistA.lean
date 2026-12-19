@@ -55,7 +55,7 @@ theorem const_step_sess {M : CodeModel} {txt : String}
       (h.dur (.const 0 0) (u.uarch (h.timingCell (u.ref.dom 0)))
         (ctlView (u.ctl 0) (.const 0 0))) u.wallTimeline
       (.const 0 0) none
-      ((((u.ctl 0).atJoin (M.code txt)).put 0 0
+      ((((u.ctl 0).atJoin (M.code txt)).set 0 0
         (((u.ctl 0).atJoin (M.code txt)).ctlLab)).next) :=
     Exec.const 0 0
   have hstarted0 : u.ref.started 0 = true := by
@@ -67,16 +67,16 @@ theorem const_step_sess {M : CodeModel} {txt : String}
           (ctlView (u.ctl 0) (.const 0 0)))
         (h.timingCell (u.ref.dom 0))
         (h.touch (u.uarch (h.timingCell (u.ref.dom 0))) (.const 0 0)
-          (touchOf (u.ctl 0) ((((u.ctl 0).atJoin (M.code txt)).put 0 0
+          (touchOf (u.ctl 0) ((((u.ctl 0).atJoin (M.code txt)).set 0 0
             (((u.ctl 0).atJoin (M.code txt)).ctlLab)).next) (.const 0 0))) false))
       ⟨Step.apply (applyOpt u.ref none)
           (.tick 0 (h.dur (.const 0 0) (u.uarch (h.timingCell (u.ref.dom 0)))
             (ctlView (u.ctl 0) (.const 0 0))) false),
-        upd u.ctl 0 ((((u.ctl 0).atJoin (M.code txt)).put 0 0
+        upd u.ctl 0 ((((u.ctl 0).atJoin (M.code txt)).set 0 0
           (((u.ctl 0).atJoin (M.code txt)).ctlLab)).next),
         upd u.uarch (h.timingCell (u.ref.dom 0))
           (h.touch (u.uarch (h.timingCell (u.ref.dom 0))) (.const 0 0)
-            (touchOf (u.ctl 0) ((((u.ctl 0).atJoin (M.code txt)).put 0 0
+            (touchOf (u.ctl 0) ((((u.ctl 0).atJoin (M.code txt)).set 0 0
               (((u.ctl 0).atJoin (M.code txt)).ctlLab)).next) (.const 0 0))),
         u.timeline ++ [(0, (applyOpt u.ref none).dom 0,
           h.dur (.const 0 0) (u.uarch (h.timingCell (u.ref.dom 0)))
@@ -369,7 +369,7 @@ theorem sessAtJoinFacts {M : CodeModel} {txt : String} {u : CSys}
     ((u.ctl 0).atJoin (M.code txt)).rel 2 = false ∧
     ((u.ctl 0).atJoin (M.code txt)).ctlLab = 0 ∧
     ((u.ctl 0).pc = 4 ∨ (u.ctl 0).pc = 5 ∨ (u.ctl 0).pc = 6 ∨
-      (u.ctl 0).pc = 7 ∨ (u.ctl 0).pc = 8) := by
+      (u.ctl 0).pc = 7 ∨ (u.ctl 0).pc = 8 ∨ (u.ctl 0).pc = 9) := by
   have hpcInv := hu.2.1
   obtain ⟨-, -, -, hctlInv, -, -, -, -, -⟩ := hu
   obtain ⟨hregInv, -, hlabInv, hrelInv, -, -, -, hctlInv0, -, -, -⟩ := hctlInv
@@ -388,10 +388,10 @@ theorem sessAtJoinFacts {M : CodeModel} {txt : String} {u : CSys}
 /-- The take step of the session body from the loop head. -/
 theorem take_step_sess {M : CodeModel} {txt : String}
     (F : SessFacts M txt) {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
-    {u : CSys} (hu : SessInv u) (hpc : (u.ctl 0).pc = 5) :
+    {u : CSys} (hu : SessInv u) (hpc : (u.ctl 0).pc = 6) :
     ∃ d cell w v, CStep (M.code txt) (M.decl txt) h u
       (some (.act 0 none false d cell w true)) v ∧
-      SessInv v ∧ (v.ctl 0).pc = 6 := by
+      SessInv v ∧ (v.ctl 0).pc = 7 := by
   have hinstr : (M.code txt).instr (u.ctl 0).pc = some (.take 1 0) := by
     rw [hpc]
     exact F.instrTake
@@ -401,17 +401,17 @@ theorem take_step_sess {M : CodeModel} {txt : String}
   obtain ⟨v, hstep, hinv, hpcv⟩ := act_step_of_exec_sess F hf hc hu hinstr hexec
   refine ⟨_, _, _, v, hstep, hinv, ?_⟩
   rw [hpcv]
-  show ((u.ctl 0).atJoin (M.code txt)).pc + 1 = 6
+  show ((u.ctl 0).atJoin (M.code txt)).pc + 1 = 7
   have haj := ctl_atJoin_fields (hu.2.2.2.1).2.2.2.2.2.2.2.1 (M.code txt)
   rw [haj.1, hpc]
 
 /-- The payload-read step of the session body. -/
 theorem msgPayload_step_sess {M : CodeModel} {txt : String}
     (F : SessFacts M txt) {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
-    {u : CSys} (hu : SessInv u) (hpc : (u.ctl 0).pc = 6) :
+    {u : CSys} (hu : SessInv u) (hpc : (u.ctl 0).pc = 7) :
     ∃ d cell w v, CStep (M.code txt) (M.decl txt) h u
       (some (.act 0 none false d cell w false)) v ∧
-      SessInv v ∧ (v.ctl 0).pc = 7 := by
+      SessInv v ∧ (v.ctl 0).pc = 8 := by
   have hinstr : (M.code txt).instr (u.ctl 0).pc = some (.msgPayload 2 1) := by
     rw [hpc]
     exact F.instrMsg
@@ -421,17 +421,17 @@ theorem msgPayload_step_sess {M : CodeModel} {txt : String}
   obtain ⟨v, hstep, hinv, hpcv⟩ := act_step_of_exec_sess F hf hc hu hinstr hexec
   refine ⟨_, _, _, v, hstep, hinv, ?_⟩
   rw [hpcv]
-  show ((u.ctl 0).atJoin (M.code txt)).pc + 1 = 7
+  show ((u.ctl 0).atJoin (M.code txt)).pc + 1 = 8
   have haj := ctl_atJoin_fields (hu.2.2.2.1).2.2.2.2.2.2.2.1 (M.code txt)
   rw [haj.1, hpc]
 
 /-- The send step of the session body. -/
 theorem send_step_sess {M : CodeModel} {txt : String}
     (F : SessFacts M txt) {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
-    {u : CSys} (hu : SessInv u) (hpc : (u.ctl 0).pc = 7) :
+    {u : CSys} (hu : SessInv u) (hpc : (u.ctl 0).pc = 8) :
     ∃ vv d cell w v, CStep (M.code txt) (M.decl txt) h u
       (some (.act 0 (some (.send 0 ⟨0, 0, vv⟩ 0 false none)) true d cell w false)) v ∧
-      SessInv v ∧ (v.ctl 0).pc = 8 ∧ vv < 2 ^ 64 := by
+      SessInv v ∧ (v.ctl 0).pc = 9 ∧ vv < 2 ^ 64 := by
   have hinstr : (M.code txt).instr (u.ctl 0).pc = some (.send 0 2 0 0 false none) := by
     rw [hpc]
     exact F.instrSend
@@ -448,22 +448,22 @@ theorem send_step_sess {M : CodeModel} {txt : String}
   refine ⟨(u.ctl 0).reg 2, _, _, _, v, hstep, hinv, ?_, hu.2.2.2.1.2.1⟩
   have haj := ctl_atJoin_fields (hu.2.2.2.1).2.2.2.2.2.2.2.1 (M.code txt)
   rw [hpcv]
-  show ((u.ctl 0).atJoin (M.code txt)).pc + 1 = 8
+  show ((u.ctl 0).atJoin (M.code txt)).pc + 1 = 9
   rw [haj.1, hpc]
 
 /-- The jump step of the session body. -/
 theorem jump_step_sess {M : CodeModel} {txt : String}
     (F : SessFacts M txt) {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
-    {u : CSys} (hu : SessInv u) (hpc : (u.ctl 0).pc = 8) :
+    {u : CSys} (hu : SessInv u) (hpc : (u.ctl 0).pc = 9) :
     ∃ d cell w v, CStep (M.code txt) (M.decl txt) h u
       (some (.act 0 none false d cell w false)) v ∧
-      SessInv v ∧ (v.ctl 0).pc = 5 := by
-  have hinstr : (M.code txt).instr (u.ctl 0).pc = some (.jump 5) := by
+      SessInv v ∧ (v.ctl 0).pc = 6 := by
+  have hinstr : (M.code txt).instr (u.ctl 0).pc = some (.jump 6) := by
     rw [hpc]
     exact F.instrJump
   have hexec := @Exec.jump h u.ref 0 ((u.ctl 0).atJoin (M.code txt))
-    (h.dur (.jump 5) (u.uarch (h.timingCell (u.ref.dom 0)))
-      (ctlView (u.ctl 0) (.jump 5))) u.wallTimeline 5
+    (h.dur (.jump 6) (u.uarch (h.timingCell (u.ref.dom 0)))
+      (ctlView (u.ctl 0) (.jump 6))) u.wallTimeline 6
   obtain ⟨v, hstep, hinv, hpcv⟩ := act_step_of_exec_sess F hf hc hu hinstr hexec
   exact ⟨_, _, _, v, hstep, hinv, hpcv⟩
 
