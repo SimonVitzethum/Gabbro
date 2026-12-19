@@ -176,7 +176,7 @@ theorem runAskProvenance_cryptohygiene : CryptoHygiene runAskProvenance := by
     rcases runAskProvenance_event i _ hi with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
 
 theorem runAskProvenance_erasure : Erasure runAskProvenance (fun _ => false) := by
-  refine ⟨fun i c d' hsw => ?_, fun i c d' hsw => ?_⟩
+  refine ⟨fun i c d' shp hsw => ?_, fun i c d' shp hsw => ?_⟩
   all_goals
     rcases runAskProvenance_event i _ hsw with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
 
