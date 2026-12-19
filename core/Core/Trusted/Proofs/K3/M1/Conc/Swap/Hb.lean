@@ -258,7 +258,7 @@ theorem hb_swapIdx {x : Execution} {dom : Ctx → Nat} {dur : Option (Nat × Nat
         exact hctxe
       · rw [hofb]
         exact hofe
-    · obtain ⟨c0, c', hev1, hev2, hlt⟩ := hend
+    · obtain ⟨c0, c', shp, hev1, hev2, hlt⟩ := hend
       have hpair : ¬ (i = pre.length ∧ j = pre.length + 1) := by
         rintro ⟨rfl, rfl⟩
         rw [ht_ev] at hev2
@@ -273,7 +273,7 @@ theorem hb_swapIdx {x : Execution} {dom : Ctx → Nat} {dur : Option (Nat × Nat
       · rw [heb'] at hyevb
         exact hyevb
     · obtain ⟨hlt, hpre1 | hpre2⟩ := hpre
-      · obtain ⟨c0, c', hs, e, hevpre, heve, hdisj⟩ := hpre1
+      · obtain ⟨c0, c', hs, e, shp, hevpre, heve, hdisj⟩ := hpre1
         have hpair : ¬ (i = pre.length ∧ j = pre.length + 1) := by
           rintro ⟨rfl, rfl⟩
           rw [ht_ev] at hevpre
@@ -292,7 +292,7 @@ theorem hb_swapIdx {x : Execution} {dom : Ctx → Nat} {dur : Option (Nat × Nat
             exact hofe
         · exact ((hform i _ heve).2.2.2.2.2.2.1 c1 c' hh aa shp rfl).elim
         · exact ((hform i _ heve).2.2.2.2.2.2.2.1 c1 c' hh shp rfl).elim
-      · obtain ⟨c0, c', hs, c'', hevpre, hevjoin⟩ := hpre2
+      · obtain ⟨c0, c', hs, c'', shp, hevpre, hevjoin⟩ := hpre2
         have hpair : ¬ (i = pre.length ∧ j = pre.length + 1) := by
           rintro ⟨rfl, rfl⟩
           rw [ht_ev] at hevjoin
@@ -307,9 +307,9 @@ theorem hb_swapIdx {x : Execution} {dom : Ctx → Nat} {dur : Option (Nat × Nat
           exact hyeva
         · rw [heb'] at hyevb
           exact hyevb
-    · obtain ⟨hh, ev, a1, d1, c1, h2, hev1, -, -, -, -, -, -, -⟩ := hrev
+    · obtain ⟨hh, ev, a1, d1, c1, h2, _shp, hev1, -, -, -, -, -, -, -⟩ := hrev
       exact ((hform i _ hev1).1 hh ev a1 d1 rfl).elim
-    · obtain ⟨hh, ev, c1, h2, hev1, hev2, hbase, hgen, hlt, hncrash, hctxne, hnospawn⟩ := hdev
+    · obtain ⟨hh, ev, c1, h2, shp, hev1, hev2, hbase, hgen, hlt, hncrash, hctxne, hnospawn⟩ := hdev
       have hpair : ¬ (i = pre.length ∧ j = pre.length + 1) := by
         rintro ⟨rfl, rfl⟩
         rw [ht_ev] at hev2
