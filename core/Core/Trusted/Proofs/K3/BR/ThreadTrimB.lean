@@ -316,11 +316,12 @@ theorem thread_trim_head {x : Execution} {hw : Hw} (hc : hw.cpuFaults = false) :
             refine ⟨φ', t', hb, ?_, hth', hnext⟩
             by_cases hev : evs = []
             · subst hev
-              refine ⟨.p0, t, ht0, (by simp only [List.filter_nil, phaseAfter]), Thread.done t, fun i e hmem _ => absurd hmem List.not_mem_nil⟩
+              refine ⟨.p0, t, ht0, (by rfl), Thread.done t, fun i e hmem _ => absurd hmem List.not_mem_nil⟩
             · have htickmem : (nextIndex x evs, Ev.tick 0 (hw.dur (.const 0 0) w
                 (t.view (.const 0 0))) false) ∈ evs := by
               cases hsub with
-              | tick hown' htk' hu' hsub' => exact List.mem_cons_self
+              | tick hown' htk' hu' hsub' => simp only [nextIndex]
+                exact List.mem_cons_self
               | touch hown' htk' hsub' => cases htk'
               | emit hown' hins' hem' hdm' hsub' =>
                 simp only [hqe, reduceCtorEq] at hown'
