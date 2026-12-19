@@ -6,6 +6,7 @@ public import Core.Trusted.Proofs.K3.M1.Ref.RefNamed2.Prob290
 public import Core.Trusted.Proofs.K3.M1.Ref.RefNamed2.Prob290Adv
 public import Core.Trusted.Proofs.K3.M1.Prob.ProbB.Draws
 public import Core.Trusted.Proofs.K3.M1.Ref.RefNamed4.Prob292Loop
+public import Core.Trusted.Proofs.K3.M1.Prob.FreshDraw
 import Mathlib.Tactic.NormNum
 
 @[expose] public section
@@ -80,23 +81,28 @@ theorem prefixExec_extends_succ (m : Nat) :
     constructor <;> intro hh <;> exact absurd hh prefixExec_handoff_false
 
 /-- The loop adversary is valid for executions of a loop text. -/
-theorem loopAdvB_valid {M : CodeModel} {h : Hw} {t : String}
+theorem loopAdvB_valid {M : CodeModel} {h : Hw} {t : String} {fresh : Bool}
     (hexecs : ∀ n, M.execsB t h (prefixExec n)) :
-    AdversaryB.ValidF true (M.execsB t h) (M.decl t) (fun _ => 0) loopAdvB := by
+    AdversaryB.ValidF fresh (M.execsB t h) (M.decl t) (fun _ => 0) loopAdvB := by
   intro hh d hr _
-  obtain ⟨-, hlast⟩ := loopAdvB_reached hr
-  have hfill := loopAdvB_fillB hlast d
-  show (lastExec (fun _ => 0) hh).Extends (fillB (fun _ => 0) hh (loopAdvB hh) d) ∧
-    (fillB (fun _ => 0) hh (loopAdvB hh) d).size = (lastExec (fun _ => 0) hh).size + 1 ∧
-    M.execsB t h (fillB (fun _ => 0) hh (loopAdvB hh) d)
+  obtain ⟨-, hlast⟩ := loopAdvB_reachedBF hr
+  have hfill : fillBF fresh (fun _ => 0) hh (loopAdvB hh) d = loopAdvB hh := by
+    cases fresh with
+    | false => rfl
+    | true =>
+      simp only [Gabbro.Core.Goal.M1.ProbFresh.fillBF_true]
+      exact loopAdvB_fillB hlast d
+  show (lastExec (fun _ => 0) hh).Extends (fillBF fresh (fun _ => 0) hh (loopAdvB hh) d) ∧
+    (fillBF fresh (fun _ => 0) hh (loopAdvB hh) d).size = (lastExec (fun _ => 0) hh).size + 1 ∧
+    M.execsB t h (fillBF fresh (fun _ => 0) hh (loopAdvB hh) d)
   rw [hfill, hlast, loopAdvB_eq hlast]
   exact ⟨prefixExec_extends_succ _, by simp only [prefixExec_size], hexecs _⟩
 
 /-- The loop adversary lets no answer arrive, so it is once per ask. -/
-theorem loopAdvB_once {decl : Decl} :
-    AdversaryB.OncePerAskF true decl (fun _ => 0) loopAdvB := by
+theorem loopAdvB_once {decl : Decl} {fresh : Bool} :
+    AdversaryB.OncePerAskF fresh decl (fun _ => 0) loopAdvB := by
   intro h c m hr hne _
-  rw [loopAdvB_newEvent (loopAdvB_reached hr).2] at hne
+  rw [loopAdvB_newEvent (loopAdvB_reachedBF hr).2] at hne
   rcases loopEv_cases h.length with h1 | h1 <;> rw [h1] at hne <;>
     simp only [Option.some.injEq, reduceCtorEq] at hne
 
