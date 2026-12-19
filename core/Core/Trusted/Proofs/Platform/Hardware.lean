@@ -161,8 +161,8 @@ theorem catalogue_zeroesFresh_erfuellbar :
 theorem catalogue_isolatedPartitioned_erfuellbar :
     ∃ h : Hw, h.PlatformOk ∧ (catalogue 1).holds h ∧ (catalogue 2).holds h := by
   obtain ⟨h0, hh0⟩ := Hw.PlatformOk_erfuellbar
-  let hw1 : Hw := { h0 with isolated := (fun _ => true), memPartitioned := (fun _ => true),
-                           timingCell := (fun d => d), outsideTouches := (fun _ => false) }
-  exact ⟨hw1, hh0, ⟨rfl, rfl⟩, fun d hd => by simpa using hd, rfl, rfl⟩
+  exact ⟨{ h0 with isolated := (fun _ => true), memPartitioned := (fun _ => true),
+                   timingCell := (fun d => d), outsideTouches := (fun _ => false) },
+    hh0, ⟨rfl, rfl⟩, fun d hd => by simpa using hd, rfl, rfl⟩
 
 end Gabbro.Core.Ref
