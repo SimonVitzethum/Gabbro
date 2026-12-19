@@ -127,7 +127,7 @@ theorem agree_grantRuns {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Ru
   · by_cases hd0 : d = 0
     · exact Or.inl hd0
     · right
-      obtain ⟨k, c0, dm, hki, hrk, hnk⟩ := started_origin dom run d hd0 i (Nat.le_of_lt hk) hst
+      obtain ⟨k, c0, dm, hki, hrk, hnk⟩ := started_origin dom run d hd0 (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic) i (Nat.le_of_lt hk) hst
       refine ⟨k, c0, dm, reading_at_step hrk, hki, fun m h1 h2 hm => ?_⟩
       obtain ⟨hml, hme⟩ := reading_at hm
       exact hnk m h1 h2 (by rw [List.getElem?_eq_getElem hml, readStep_crash_inv hme.symm])
@@ -224,7 +224,7 @@ theorem agree_outsideCleared {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run
     · by_cases hd0 : d = 0
       · exact Or.inl hd0
       · right
-        obtain ⟨k, c0, dm, hki, hrk, hnk⟩ := started_origin dom run d hd0 i (Nat.le_of_lt hk) hst
+        obtain ⟨k, c0, dm, hki, hrk, hnk⟩ := started_origin dom run d hd0 (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic) i (Nat.le_of_lt hk) hst
         refine ⟨k, c0, dm, reading_at_step hrk, hki, fun m h1 h2 hm => ?_⟩
         obtain ⟨hml, hme⟩ := reading_at hm
         exact hnk m h1 h2 (by rw [List.getElem?_eq_getElem hml, readStep_crash_inv hme.symm])

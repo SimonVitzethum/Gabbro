@@ -295,7 +295,7 @@ theorem emitCtx_of {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (h
     intro c' hc'
     by_cases hc0 : c' = 0
     · exact Or.inl hc0
-    · obtain ⟨k, c0, d, hkτ, hrk, hnk⟩ := started_origin dom run c' hc0 τ (Nat.le_of_lt hτ) hc'
+    · obtain ⟨k, c0, d, hkτ, hrk, hnk⟩ := started_origin dom run c' hc0 (not_mem_restore_of_cryptoHygienic h.guar.cryptoHygienic) τ (Nat.le_of_lt hτ) hc'
       refine Or.inr ⟨k, c0, d, ?_, hkτ, ?_⟩
       · exact reading_at_step hrk
       · intro m hm1 hm2 hev
@@ -329,7 +329,7 @@ theorem emitCtx_of {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (h
         | _ =>
             rw [hr] at heq
             simp only [readStep] at heq <;> cases heq
-    obtain ⟨k, hek, hkτ, hrk⟩ := ended_crash_origin dom run c' τ (Nat.le_of_lt hτ) hc' e heτ hrun
+    obtain ⟨k, hek, hkτ, hrk⟩ := ended_crash_origin dom run c' (not_mem_restore_of_cryptoHygienic h.guar.cryptoHygienic) τ (Nat.le_of_lt hτ) hc' e heτ hrun
     exact ⟨k, hek, hkτ, reading_at_step hrk⟩
   shapeEq := shapeLab_after_take τ (Nat.le_of_lt hτ)
   createdLab := fun cap => createdLabelAt_after_take τ (Nat.le_of_lt hτ) cap
