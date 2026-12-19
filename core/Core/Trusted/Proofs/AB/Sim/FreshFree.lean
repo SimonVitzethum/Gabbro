@@ -1026,7 +1026,7 @@ theorem freshFree_iff {dom : Ctx → Domain} {dur : Option (Nat × Nat)} {domB :
         simp [State.after, State.empty] at h
       · intro h
         obtain ⟨w', hw', -⟩ := h
-        simp only [readRun, List.length_nil] at hw'
+        rw [show (readRun (State.empty dom dur) [] []).length = 0 from rfl] at hw'
         omega
   | append_singleton run r ih =>
     obtain ⟨hsrun, hmsr⟩ := memorySafe_snoc hs
