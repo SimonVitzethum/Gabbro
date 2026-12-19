@@ -191,9 +191,6 @@ inductive Upto (x : Execution) (code : Code) (hw : Hw) (c : Ctx) (t₀ : TCtl) :
       x.event τ = some (.undSet c t.pc r v h npc) →
       Upto x code hw c t₀ (τ + 1)
         { t.put r v (1 <<< 64) with cap := fun q => if q = r then h else t.cap q, pc := npc }
-  /-- A host restore (row 27) replaces the thread by whatever control the snapshot carries. -/
-  | restore {τ : Nat} {t t' : TCtl} : Upto x code hw c t₀ τ t → hw.noRestore = false →
-      τ < x.size → x.event τ = some .restore → Upto x code hw c t₀ (τ + 1) t'
 
 /-- The tail after a stop: its tick and touch, then answers. -/
 theorem stopTail_build {x : Execution} {hw : Hw} {c : Ctx} {dm τs : Nat} {t : TCtl} {L : List (Nat × Ev)}
@@ -310,11 +307,6 @@ theorem upto_thread {x : Execution} {code : Code} {hw : Hw} {c : Ctx} {t₀ t : 
     apply ih
     rw [evsFrom_mine (c := c) hτ he rfl rfl]
     exact Thread.undSet hg hown ht
-  | restore _ hg hτ he ih =>
-    intro ht
-    apply ih
-    rw [evsFrom_other (fun e he' => by have heq : e = .restore := Option.some.inj (he.symm.trans he'); rw [heq]; exact not_mine_hw rfl rfl)]
-    exact Thread.restore hg ht
 
 /-- After a stop only answers of the context follow. -/
 theorem stopped_recv {x : Execution} {c : Ctx} (hdom : ∀ i, (x.event i).isSome = true ↔ i < x.size)
