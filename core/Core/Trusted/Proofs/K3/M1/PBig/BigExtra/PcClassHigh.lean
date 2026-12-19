@@ -86,8 +86,8 @@ theorem pBig_class_extra_high {M : CodeModel} (hM : M.elaborate = elaborateText)
       | (intro l he; cases he; exact ⟨by omega, rfl⟩)
       | (intro q he; cases he; exact ⟨by omega, rfl⟩)
       | (intro p he; cases he; exact ⟨by omega, rfl⟩)
-      | (intro d he; cases he; first | exact Or.inl ⟨by omega, rfl⟩ | exact Or.inr ⟨by omega, rfl⟩)
-      | (intro k he; cases he; first | exact Or.inl ⟨by omega, rfl⟩ | exact Or.inr (Or.inl ⟨by omega, rfl⟩) | exact Or.inr (Or.inr (Or.inl ⟨by omega, rfl⟩)) | exact Or.inr (Or.inr (Or.inr (Or.inl ⟨by omega, rfl⟩))) | exact Or.inr (Or.inr (Or.inr (Or.inr ⟨by omega, rfl⟩))))
+      | (intro d he; cases he <;> first | exact Or.inl ⟨by omega, rfl⟩ | exact Or.inr ⟨by omega, rfl⟩)
+      | (intro k he; cases he <;> first | exact Or.inl ⟨by omega, rfl⟩ | exact Or.inr (Or.inl ⟨by omega, rfl⟩) | exact Or.inr (Or.inr (Or.inl ⟨by omega, rfl⟩)) | exact Or.inr (Or.inr (Or.inr (Or.inl ⟨by omega, rfl⟩))) | exact Or.inr (Or.inr (Or.inr (Or.inr ⟨by omega, rfl⟩))))
   by_cases hr100 : k < 107
   · obtain ⟨kk, hkk⟩ : ∃ kk, k = 100 + kk := ⟨k - 100, by omega⟩
     subst hkk
@@ -114,8 +114,8 @@ theorem pBig_class_extra_high {M : CodeModel} (hM : M.elaborate = elaborateText)
       | (intro l he; cases he; exact ⟨by omega, rfl⟩)
       | (intro q he; cases he; exact ⟨by omega, rfl⟩)
       | (intro p he; cases he; exact ⟨by omega, rfl⟩)
-      | (intro d he; cases he; first | exact Or.inl ⟨by omega, rfl⟩ | exact Or.inr ⟨by omega, rfl⟩)
-      | (intro k he; cases he; first | exact Or.inl ⟨by omega, rfl⟩ | exact Or.inr (Or.inl ⟨by omega, rfl⟩) | exact Or.inr (Or.inr (Or.inl ⟨by omega, rfl⟩)) | exact Or.inr (Or.inr (Or.inr (Or.inl ⟨by omega, rfl⟩))) | exact Or.inr (Or.inr (Or.inr (Or.inr ⟨by omega, rfl⟩))))
+      | (intro d he; cases he <;> first | exact Or.inl ⟨by omega, rfl⟩ | exact Or.inr ⟨by omega, rfl⟩)
+      | (intro k he; cases he <;> first | exact Or.inl ⟨by omega, rfl⟩ | exact Or.inr (Or.inl ⟨by omega, rfl⟩) | exact Or.inr (Or.inr (Or.inl ⟨by omega, rfl⟩)) | exact Or.inr (Or.inr (Or.inr (Or.inl ⟨by omega, rfl⟩))) | exact Or.inr (Or.inr (Or.inr (Or.inr ⟨by omega, rfl⟩))))
   by_cases hr107 : k < 123
   · obtain ⟨kk, hkk⟩ : ∃ kk, k = 107 + kk := ⟨k - 107, by omega⟩
     subst hkk
@@ -142,8 +142,8 @@ theorem pBig_class_extra_high {M : CodeModel} (hM : M.elaborate = elaborateText)
       | (intro l he; cases he; exact ⟨by omega, rfl⟩)
       | (intro q he; cases he; exact ⟨by omega, rfl⟩)
       | (intro p he; cases he; exact ⟨by omega, rfl⟩)
-      | (intro d he; cases he; first | exact Or.inl ⟨by omega, rfl⟩ | exact Or.inr ⟨by omega, rfl⟩)
-      | (intro k he; cases he; first | exact Or.inl ⟨by omega, rfl⟩ | exact Or.inr (Or.inl ⟨by omega, rfl⟩) | exact Or.inr (Or.inr (Or.inl ⟨by omega, rfl⟩)) | exact Or.inr (Or.inr (Or.inr (Or.inl ⟨by omega, rfl⟩))) | exact Or.inr (Or.inr (Or.inr (Or.inr ⟨by omega, rfl⟩))))
+      | (intro d he; cases he <;> first | exact Or.inl ⟨by omega, rfl⟩ | exact Or.inr ⟨by omega, rfl⟩)
+      | (intro k he; cases he <;> first | exact Or.inl ⟨by omega, rfl⟩ | exact Or.inr (Or.inl ⟨by omega, rfl⟩) | exact Or.inr (Or.inr (Or.inl ⟨by omega, rfl⟩)) | exact Or.inr (Or.inr (Or.inr (Or.inl ⟨by omega, rfl⟩))) | exact Or.inr (Or.inr (Or.inr (Or.inr ⟨by omega, rfl⟩))))
   by_cases hr123 : k < 124
   · obtain ⟨kk, hkk⟩ : ∃ kk, k = 123 + kk := ⟨k - 123, by omega⟩
     subst hkk
@@ -170,8 +170,8 @@ theorem pBig_class_extra_high {M : CodeModel} (hM : M.elaborate = elaborateText)
       | (intro l he; cases he; exact ⟨by omega, rfl⟩)
       | (intro q he; cases he; exact ⟨by omega, rfl⟩)
       | (intro p he; cases he; exact ⟨by omega, rfl⟩)
-      | (intro d he; cases he; first | exact Or.inl ⟨by omega, rfl⟩ | exact Or.inr ⟨by omega, rfl⟩)
-      | (intro k he; cases he; first | exact Or.inl ⟨by omega, rfl⟩ | exact Or.inr (Or.inl ⟨by omega, rfl⟩) | exact Or.inr (Or.inr (Or.inl ⟨by omega, rfl⟩)) | exact Or.inr (Or.inr (Or.inr (Or.inl ⟨by omega, rfl⟩))) | exact Or.inr (Or.inr (Or.inr (Or.inr ⟨by omega, rfl⟩))))
+      | (intro d he; cases he <;> first | exact Or.inl ⟨by omega, rfl⟩ | exact Or.inr ⟨by omega, rfl⟩)
+      | (intro k he; cases he <;> first | exact Or.inl ⟨by omega, rfl⟩ | exact Or.inr (Or.inl ⟨by omega, rfl⟩) | exact Or.inr (Or.inr (Or.inl ⟨by omega, rfl⟩)) | exact Or.inr (Or.inr (Or.inr (Or.inl ⟨by omega, rfl⟩))) | exact Or.inr (Or.inr (Or.inr (Or.inr ⟨by omega, rfl⟩))))
   by_cases hr124 : k < 127
   · obtain ⟨kk, hkk⟩ : ∃ kk, k = 124 + kk := ⟨k - 124, by omega⟩
     subst hkk
@@ -198,8 +198,8 @@ theorem pBig_class_extra_high {M : CodeModel} (hM : M.elaborate = elaborateText)
       | (intro l he; cases he; exact ⟨by omega, rfl⟩)
       | (intro q he; cases he; exact ⟨by omega, rfl⟩)
       | (intro p he; cases he; exact ⟨by omega, rfl⟩)
-      | (intro d he; cases he; first | exact Or.inl ⟨by omega, rfl⟩ | exact Or.inr ⟨by omega, rfl⟩)
-      | (intro k he; cases he; first | exact Or.inl ⟨by omega, rfl⟩ | exact Or.inr (Or.inl ⟨by omega, rfl⟩) | exact Or.inr (Or.inr (Or.inl ⟨by omega, rfl⟩)) | exact Or.inr (Or.inr (Or.inr (Or.inl ⟨by omega, rfl⟩))) | exact Or.inr (Or.inr (Or.inr (Or.inr ⟨by omega, rfl⟩))))
+      | (intro d he; cases he <;> first | exact Or.inl ⟨by omega, rfl⟩ | exact Or.inr ⟨by omega, rfl⟩)
+      | (intro k he; cases he <;> first | exact Or.inl ⟨by omega, rfl⟩ | exact Or.inr (Or.inl ⟨by omega, rfl⟩) | exact Or.inr (Or.inr (Or.inl ⟨by omega, rfl⟩)) | exact Or.inr (Or.inr (Or.inr (Or.inl ⟨by omega, rfl⟩))) | exact Or.inr (Or.inr (Or.inr (Or.inr ⟨by omega, rfl⟩))))
   by_cases hr127 : k < 134
   · obtain ⟨kk, hkk⟩ : ∃ kk, k = 127 + kk := ⟨k - 127, by omega⟩
     subst hkk
@@ -226,8 +226,8 @@ theorem pBig_class_extra_high {M : CodeModel} (hM : M.elaborate = elaborateText)
       | (intro l he; cases he; exact ⟨by omega, rfl⟩)
       | (intro q he; cases he; exact ⟨by omega, rfl⟩)
       | (intro p he; cases he; exact ⟨by omega, rfl⟩)
-      | (intro d he; cases he; first | exact Or.inl ⟨by omega, rfl⟩ | exact Or.inr ⟨by omega, rfl⟩)
-      | (intro k he; cases he; first | exact Or.inl ⟨by omega, rfl⟩ | exact Or.inr (Or.inl ⟨by omega, rfl⟩) | exact Or.inr (Or.inr (Or.inl ⟨by omega, rfl⟩)) | exact Or.inr (Or.inr (Or.inr (Or.inl ⟨by omega, rfl⟩))) | exact Or.inr (Or.inr (Or.inr (Or.inr ⟨by omega, rfl⟩))))
+      | (intro d he; cases he <;> first | exact Or.inl ⟨by omega, rfl⟩ | exact Or.inr ⟨by omega, rfl⟩)
+      | (intro k he; cases he <;> first | exact Or.inl ⟨by omega, rfl⟩ | exact Or.inr (Or.inl ⟨by omega, rfl⟩) | exact Or.inr (Or.inr (Or.inl ⟨by omega, rfl⟩)) | exact Or.inr (Or.inr (Or.inr (Or.inl ⟨by omega, rfl⟩))) | exact Or.inr (Or.inr (Or.inr (Or.inr ⟨by omega, rfl⟩))))
   by_cases hr134 : k < 135
   · obtain ⟨kk, hkk⟩ : ∃ kk, k = 134 + kk := ⟨k - 134, by omega⟩
     subst hkk
@@ -254,8 +254,8 @@ theorem pBig_class_extra_high {M : CodeModel} (hM : M.elaborate = elaborateText)
       | (intro l he; cases he; exact ⟨by omega, rfl⟩)
       | (intro q he; cases he; exact ⟨by omega, rfl⟩)
       | (intro p he; cases he; exact ⟨by omega, rfl⟩)
-      | (intro d he; cases he; first | exact Or.inl ⟨by omega, rfl⟩ | exact Or.inr ⟨by omega, rfl⟩)
-      | (intro k he; cases he; first | exact Or.inl ⟨by omega, rfl⟩ | exact Or.inr (Or.inl ⟨by omega, rfl⟩) | exact Or.inr (Or.inr (Or.inl ⟨by omega, rfl⟩)) | exact Or.inr (Or.inr (Or.inr (Or.inl ⟨by omega, rfl⟩))) | exact Or.inr (Or.inr (Or.inr (Or.inr ⟨by omega, rfl⟩))))
+      | (intro d he; cases he <;> first | exact Or.inl ⟨by omega, rfl⟩ | exact Or.inr ⟨by omega, rfl⟩)
+      | (intro k he; cases he <;> first | exact Or.inl ⟨by omega, rfl⟩ | exact Or.inr (Or.inl ⟨by omega, rfl⟩) | exact Or.inr (Or.inr (Or.inl ⟨by omega, rfl⟩)) | exact Or.inr (Or.inr (Or.inr (Or.inl ⟨by omega, rfl⟩))) | exact Or.inr (Or.inr (Or.inr (Or.inr ⟨by omega, rfl⟩))))
   by_cases hr135 : k < 137
   · obtain ⟨kk, hkk⟩ : ∃ kk, k = 135 + kk := ⟨k - 135, by omega⟩
     subst hkk
@@ -282,8 +282,8 @@ theorem pBig_class_extra_high {M : CodeModel} (hM : M.elaborate = elaborateText)
       | (intro l he; cases he; exact ⟨by omega, rfl⟩)
       | (intro q he; cases he; exact ⟨by omega, rfl⟩)
       | (intro p he; cases he; exact ⟨by omega, rfl⟩)
-      | (intro d he; cases he; first | exact Or.inl ⟨by omega, rfl⟩ | exact Or.inr ⟨by omega, rfl⟩)
-      | (intro k he; cases he; first | exact Or.inl ⟨by omega, rfl⟩ | exact Or.inr (Or.inl ⟨by omega, rfl⟩) | exact Or.inr (Or.inr (Or.inl ⟨by omega, rfl⟩)) | exact Or.inr (Or.inr (Or.inr (Or.inl ⟨by omega, rfl⟩))) | exact Or.inr (Or.inr (Or.inr (Or.inr ⟨by omega, rfl⟩))))
+      | (intro d he; cases he <;> first | exact Or.inl ⟨by omega, rfl⟩ | exact Or.inr ⟨by omega, rfl⟩)
+      | (intro k he; cases he <;> first | exact Or.inl ⟨by omega, rfl⟩ | exact Or.inr (Or.inl ⟨by omega, rfl⟩) | exact Or.inr (Or.inr (Or.inl ⟨by omega, rfl⟩)) | exact Or.inr (Or.inr (Or.inr (Or.inl ⟨by omega, rfl⟩))) | exact Or.inr (Or.inr (Or.inr (Or.inr ⟨by omega, rfl⟩))))
   by_cases hr137 : k < 139
   · obtain ⟨kk, hkk⟩ : ∃ kk, k = 137 + kk := ⟨k - 137, by omega⟩
     subst hkk
@@ -310,8 +310,8 @@ theorem pBig_class_extra_high {M : CodeModel} (hM : M.elaborate = elaborateText)
       | (intro l he; cases he; exact ⟨by omega, rfl⟩)
       | (intro q he; cases he; exact ⟨by omega, rfl⟩)
       | (intro p he; cases he; exact ⟨by omega, rfl⟩)
-      | (intro d he; cases he; first | exact Or.inl ⟨by omega, rfl⟩ | exact Or.inr ⟨by omega, rfl⟩)
-      | (intro k he; cases he; first | exact Or.inl ⟨by omega, rfl⟩ | exact Or.inr (Or.inl ⟨by omega, rfl⟩) | exact Or.inr (Or.inr (Or.inl ⟨by omega, rfl⟩)) | exact Or.inr (Or.inr (Or.inr (Or.inl ⟨by omega, rfl⟩))) | exact Or.inr (Or.inr (Or.inr (Or.inr ⟨by omega, rfl⟩))))
+      | (intro d he; cases he <;> first | exact Or.inl ⟨by omega, rfl⟩ | exact Or.inr ⟨by omega, rfl⟩)
+      | (intro k he; cases he <;> first | exact Or.inl ⟨by omega, rfl⟩ | exact Or.inr (Or.inl ⟨by omega, rfl⟩) | exact Or.inr (Or.inr (Or.inl ⟨by omega, rfl⟩)) | exact Or.inr (Or.inr (Or.inr (Or.inl ⟨by omega, rfl⟩))) | exact Or.inr (Or.inr (Or.inr (Or.inr ⟨by omega, rfl⟩))))
   by_cases hr139 : k < 141
   · obtain ⟨kk, hkk⟩ : ∃ kk, k = 139 + kk := ⟨k - 139, by omega⟩
     subst hkk
@@ -338,8 +338,8 @@ theorem pBig_class_extra_high {M : CodeModel} (hM : M.elaborate = elaborateText)
       | (intro l he; cases he; exact ⟨by omega, rfl⟩)
       | (intro q he; cases he; exact ⟨by omega, rfl⟩)
       | (intro p he; cases he; exact ⟨by omega, rfl⟩)
-      | (intro d he; cases he; first | exact Or.inl ⟨by omega, rfl⟩ | exact Or.inr ⟨by omega, rfl⟩)
-      | (intro k he; cases he; first | exact Or.inl ⟨by omega, rfl⟩ | exact Or.inr (Or.inl ⟨by omega, rfl⟩) | exact Or.inr (Or.inr (Or.inl ⟨by omega, rfl⟩)) | exact Or.inr (Or.inr (Or.inr (Or.inl ⟨by omega, rfl⟩))) | exact Or.inr (Or.inr (Or.inr (Or.inr ⟨by omega, rfl⟩))))
+      | (intro d he; cases he <;> first | exact Or.inl ⟨by omega, rfl⟩ | exact Or.inr ⟨by omega, rfl⟩)
+      | (intro k he; cases he <;> first | exact Or.inl ⟨by omega, rfl⟩ | exact Or.inr (Or.inl ⟨by omega, rfl⟩) | exact Or.inr (Or.inr (Or.inl ⟨by omega, rfl⟩)) | exact Or.inr (Or.inr (Or.inr (Or.inl ⟨by omega, rfl⟩))) | exact Or.inr (Or.inr (Or.inr (Or.inr ⟨by omega, rfl⟩))))
   by_cases hr141 : k < 143
   · obtain ⟨kk, hkk⟩ : ∃ kk, k = 141 + kk := ⟨k - 141, by omega⟩
     subst hkk
@@ -366,8 +366,8 @@ theorem pBig_class_extra_high {M : CodeModel} (hM : M.elaborate = elaborateText)
       | (intro l he; cases he; exact ⟨by omega, rfl⟩)
       | (intro q he; cases he; exact ⟨by omega, rfl⟩)
       | (intro p he; cases he; exact ⟨by omega, rfl⟩)
-      | (intro d he; cases he; first | exact Or.inl ⟨by omega, rfl⟩ | exact Or.inr ⟨by omega, rfl⟩)
-      | (intro k he; cases he; first | exact Or.inl ⟨by omega, rfl⟩ | exact Or.inr (Or.inl ⟨by omega, rfl⟩) | exact Or.inr (Or.inr (Or.inl ⟨by omega, rfl⟩)) | exact Or.inr (Or.inr (Or.inr (Or.inl ⟨by omega, rfl⟩))) | exact Or.inr (Or.inr (Or.inr (Or.inr ⟨by omega, rfl⟩))))
+      | (intro d he; cases he <;> first | exact Or.inl ⟨by omega, rfl⟩ | exact Or.inr ⟨by omega, rfl⟩)
+      | (intro k he; cases he <;> first | exact Or.inl ⟨by omega, rfl⟩ | exact Or.inr (Or.inl ⟨by omega, rfl⟩) | exact Or.inr (Or.inr (Or.inl ⟨by omega, rfl⟩)) | exact Or.inr (Or.inr (Or.inr (Or.inl ⟨by omega, rfl⟩))) | exact Or.inr (Or.inr (Or.inr (Or.inr ⟨by omega, rfl⟩))))
   by_cases hr143 : k < 147
   · obtain ⟨kk, hkk⟩ : ∃ kk, k = 143 + kk := ⟨k - 143, by omega⟩
     subst hkk
@@ -394,8 +394,8 @@ theorem pBig_class_extra_high {M : CodeModel} (hM : M.elaborate = elaborateText)
       | (intro l he; cases he; exact ⟨by omega, rfl⟩)
       | (intro q he; cases he; exact ⟨by omega, rfl⟩)
       | (intro p he; cases he; exact ⟨by omega, rfl⟩)
-      | (intro d he; cases he; first | exact Or.inl ⟨by omega, rfl⟩ | exact Or.inr ⟨by omega, rfl⟩)
-      | (intro k he; cases he; first | exact Or.inl ⟨by omega, rfl⟩ | exact Or.inr (Or.inl ⟨by omega, rfl⟩) | exact Or.inr (Or.inr (Or.inl ⟨by omega, rfl⟩)) | exact Or.inr (Or.inr (Or.inr (Or.inl ⟨by omega, rfl⟩))) | exact Or.inr (Or.inr (Or.inr (Or.inr ⟨by omega, rfl⟩))))
+      | (intro d he; cases he <;> first | exact Or.inl ⟨by omega, rfl⟩ | exact Or.inr ⟨by omega, rfl⟩)
+      | (intro k he; cases he <;> first | exact Or.inl ⟨by omega, rfl⟩ | exact Or.inr (Or.inl ⟨by omega, rfl⟩) | exact Or.inr (Or.inr (Or.inl ⟨by omega, rfl⟩)) | exact Or.inr (Or.inr (Or.inr (Or.inl ⟨by omega, rfl⟩))) | exact Or.inr (Or.inr (Or.inr (Or.inr ⟨by omega, rfl⟩))))
   by_cases hr147 : k < 148
   · obtain ⟨kk, hkk⟩ : ∃ kk, k = 147 + kk := ⟨k - 147, by omega⟩
     subst hkk
@@ -422,8 +422,8 @@ theorem pBig_class_extra_high {M : CodeModel} (hM : M.elaborate = elaborateText)
       | (intro l he; cases he; exact ⟨by omega, rfl⟩)
       | (intro q he; cases he; exact ⟨by omega, rfl⟩)
       | (intro p he; cases he; exact ⟨by omega, rfl⟩)
-      | (intro d he; cases he; first | exact Or.inl ⟨by omega, rfl⟩ | exact Or.inr ⟨by omega, rfl⟩)
-      | (intro k he; cases he; first | exact Or.inl ⟨by omega, rfl⟩ | exact Or.inr (Or.inl ⟨by omega, rfl⟩) | exact Or.inr (Or.inr (Or.inl ⟨by omega, rfl⟩)) | exact Or.inr (Or.inr (Or.inr (Or.inl ⟨by omega, rfl⟩))) | exact Or.inr (Or.inr (Or.inr (Or.inr ⟨by omega, rfl⟩))))
+      | (intro d he; cases he <;> first | exact Or.inl ⟨by omega, rfl⟩ | exact Or.inr ⟨by omega, rfl⟩)
+      | (intro k he; cases he <;> first | exact Or.inl ⟨by omega, rfl⟩ | exact Or.inr (Or.inl ⟨by omega, rfl⟩) | exact Or.inr (Or.inr (Or.inl ⟨by omega, rfl⟩)) | exact Or.inr (Or.inr (Or.inr (Or.inl ⟨by omega, rfl⟩))) | exact Or.inr (Or.inr (Or.inr (Or.inr ⟨by omega, rfl⟩))))
   omega
 
 end Gabbro.Core.Goal.M1
