@@ -2,6 +2,7 @@ module
 
 public import Core.Trusted.Proofs.K3.M1.Conc.Spawn4.SjLabels
 public import Core.Trusted.Proofs.K3.M1.Conc.Spawn.ClassRunA
+public import Core.Trusted.Proofs.K3.Goal.Ac.BookA
 public import Core.Trusted.Proofs.K3.M1.Conc.Spawn.StepsA
 
 @[expose] public section
