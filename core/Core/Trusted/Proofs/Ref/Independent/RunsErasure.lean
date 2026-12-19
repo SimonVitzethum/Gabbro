@@ -39,7 +39,7 @@ theorem indep_erasure : IndependentLeg 5 := by
     all_goals first | exact absurd rfl hne | omega | skip
     all_goals (try (show Required _ _; refine ⟨?_, requiredOrdered_of_all rfl⟩))
     all_goals first
-      | exact raceFree_of_oneCtx hctx
+      | exact raceFree_of_oneCtx hctx (noDrain_of_all rfl)
       | exact hleak
       | exact hmem
       | (intro d b hb; cases hb)
