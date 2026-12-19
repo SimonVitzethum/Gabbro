@@ -227,7 +227,7 @@ theorem pBig_mark_before_require {M : CodeModel} (hM : M.elaborate = elaborateTe
             cases ev with
             | act c r _ d cell w rd =>
               cases r <;> simp only [CEv.emit, Option.toList_some, Option.toList_none,
-                List.nil_append, List.getElem?_cons_succ, List.getElem?_cons_zero,
+                List.nil_append, List.cons_append, List.getElem?_cons_succ, List.getElem?_cons_zero,
                 List.getElem?_nil, Option.some.injEq, reduceCtorEq] at hoff
             | env r0 => simp only [CEv.emit, List.getElem?_cons_succ, List.getElem?_nil,
                 reduceCtorEq] at hoff
@@ -243,7 +243,7 @@ theorem pBig_mark_before_require {M : CodeModel} (hM : M.elaborate = elaborateTe
             cases ev with
             | act c r _ d cell w rd =>
               cases r <;> simp only [CEv.emit, Option.toList_some, Option.toList_none,
-                List.nil_append, List.getElem?_cons_succ, List.getElem?_cons_zero,
+                List.nil_append, List.cons_append, List.getElem?_cons_succ, List.getElem?_cons_zero,
                 List.getElem?_nil, Option.some.injEq, reduceCtorEq] at hoff
             | env r0 => simp only [CEv.emit, List.getElem?_cons_succ, List.getElem?_nil,
                 reduceCtorEq] at hoff

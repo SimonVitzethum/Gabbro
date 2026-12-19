@@ -105,8 +105,8 @@ theorem pBig_raceFree_of_reachesR {M : CodeModel} {h : Hw}
           · rcases hstep hrj with ⟨d, rd, rfl⟩ | ⟨cell, w, rfl⟩ | hfj
             · cases hj
             · cases hj
-            · have hcap := pBig_formX_capEnded (pBigFormXR_to_formX hfj (by intro c' d' hcon; subst hcon; simp only [Step.capEnded] at hj)) hj
-              rcases pBig_formX_capUsed hfi hi with ⟨hctxi, hofi⟩ | hctxi
+            · have hcap := pBig_formX_capEnded (pBigFormXR_to_formX hfj (by intro c' d' hcon; subst hcon; simp only [Step.capEnded, reduceCtorEq] at hj)) hj
+              rcases pBig_formX_capUsed (pBigFormXR_to_formX hfi (by intro c' d' hcon; subst hcon; simp only [Step.capUsed, reduceCtorEq] at hi)) hi with ⟨hctxi, hofi⟩ | hctxi
               · exact hnhb (pBig_hb_po hij hri hrj (hctxi.trans hcap.1.symm) hofi hcap.2)
               · have hijne : i ≠ j := by omega
                 have hraw : PBigRaceRaw (u0.ref) (emitted CEv.emit es) i j :=
@@ -120,7 +120,7 @@ theorem pBig_raceFree_of_reachesR {M : CodeModel} {h : Hw}
     · rcases hstep hi with ⟨d, rd, heq⟩ | ⟨cell, w, heq⟩ | hfi
       · cases heq
       · cases heq
-      · obtain ⟨hc, -, -, -, -, -⟩ := pBig_wrap_formX hfi
+      · obtain ⟨hc, -, -, -, -, -⟩ := pBig_wrap_formX (pBigFormXR_to_formX hfi (by intro c' d' hcon; cases hcon))
         subst hc
         cases hrj : (emitted CEv.emit es)[j]? with
         | none =>
@@ -132,7 +132,7 @@ theorem pBig_raceFree_of_reachesR {M : CodeModel} {h : Hw}
           rcases hstep hrj with ⟨d, rd, rfl⟩ | ⟨cell, w, rfl⟩ | hfj
           · cases hj
           · cases hj
-          · have hcap := pBig_formX_capEnded (pBigFormXR_to_formX hfj (by intro c' d' hcon; subst hcon; simp only [Step.capEnded] at hj)) hj
+          · have hcap := pBig_formX_capEnded (pBigFormXR_to_formX hfj (by intro c' d' hcon; subst hcon; simp only [Step.capEnded, reduceCtorEq] at hj)) hj
             exact hnhb (pBig_hb_po hij hi hrj hcap.1.symm rfl hcap.2)
     · rcases hstep hi with ⟨d, rd, heq⟩ | ⟨cell, w, heq⟩ | hfi
       · cases heq
@@ -142,7 +142,7 @@ theorem pBig_raceFree_of_reachesR {M : CodeModel} {h : Hw}
         rcases hstep hj with ⟨d, rd, heq⟩ | ⟨cell, w, heq⟩ | hfj
         · cases heq
         · cases heq
-        · obtain ⟨hc', hUs, hwrite⟩ := pBig_erase_formX hfj
+        · obtain ⟨hc', hUs, hwrite⟩ := pBig_erase_formX (pBigFormXR_to_formX hfj (by intro c' d' hcon; cases hcon))
           subst hc'
           rcases lt_trichotomy i j with hlt | heq | hgt
           · exact hnhb1 (pBig_hb_po hlt hi hj rfl rfl rfl)
@@ -229,7 +229,7 @@ theorem pBig_raceFree_of_reachesR {M : CodeModel} {h : Hw}
     · rcases hstep hi with ⟨d, rd, heq⟩ | ⟨cell, w, heq⟩ | hfi
       · cases heq
       · cases heq
-      · obtain ⟨hc, -, -, -, -, -⟩ := pBig_ctEq_formX hfi
+      · obtain ⟨hc, -, -, -, -, -⟩ := pBig_ctEq_formX (pBigFormXR_to_formX hfi (by intro c' d' hcon; cases hcon))
         subst hc
         cases hrj : (emitted CEv.emit es)[j]? with
         | none =>
@@ -241,12 +241,12 @@ theorem pBig_raceFree_of_reachesR {M : CodeModel} {h : Hw}
           rcases hstep hrj with ⟨d, rd, rfl⟩ | ⟨cell, w, rfl⟩ | hfj
           · cases hj
           · cases hj
-          · have hcap := pBig_formX_capEnded (pBigFormXR_to_formX hfj (by intro c' d' hcon; subst hcon; simp only [Step.capEnded] at hj)) hj
+          · have hcap := pBig_formX_capEnded (pBigFormXR_to_formX hfj (by intro c' d' hcon; subst hcon; simp only [Step.capEnded, reduceCtorEq] at hj)) hj
             exact hnhb (pBig_hb_po hij hi hrj hcap.1.symm rfl hcap.2)
     · rcases hstep hi with ⟨d, rd, heq⟩ | ⟨cell, w, heq⟩ | hfi
       · cases heq
       · cases heq
-      · obtain ⟨hc, -, -, -, -, -, -, -⟩ := pBig_crypto_formX hfi
+      · obtain ⟨hc, -, -, -, -, -, -, -⟩ := pBig_crypto_formX (pBigFormXR_to_formX hfi (by intro c' d' hcon; cases hcon))
         subst hc
         cases hrj : (emitted CEv.emit es)[j]? with
         | none =>
@@ -258,7 +258,7 @@ theorem pBig_raceFree_of_reachesR {M : CodeModel} {h : Hw}
           rcases hstep hrj with ⟨d, rd, rfl⟩ | ⟨cell, w, rfl⟩ | hfj
           · cases hj
           · cases hj
-          · have hcap := pBig_formX_capEnded (pBigFormXR_to_formX hfj (by intro c' d' hcon; subst hcon; simp only [Step.capEnded] at hj)) hj
+          · have hcap := pBig_formX_capEnded (pBigFormXR_to_formX hfj (by intro c' d' hcon; subst hcon; simp only [Step.capEnded, reduceCtorEq] at hj)) hj
             exact hnhb (pBig_hb_po hij hi hrj hcap.1.symm rfl hcap.2)
     · have hctxi : ri.ctx = 0 ∧ ri.ofHw = false := by
         rcases hstep hi with ⟨d, rd, rfl⟩ | ⟨cell, w, rfl⟩ | hfi
@@ -282,7 +282,7 @@ theorem pBig_raceFree_of_reachesR {M : CodeModel} {h : Hw}
       rcases hstep hj with ⟨d, rd, heq⟩ | ⟨cell, w, heq⟩ | hfj
       · cases heq
       · cases heq
-      · obtain ⟨hc', hUs, hwrite⟩ := pBig_erase_formX hfj
+      · obtain ⟨hc', hUs, hwrite⟩ := pBig_erase_formX (pBigFormXR_to_formX hfj (by intro c' d' hcon; cases hcon))
         subst hc'
         have hijne : i ≠ j := by
           intro heq
@@ -298,7 +298,7 @@ theorem pBig_raceFree_of_reachesR {M : CodeModel} {h : Hw}
     rcases hstep hi with ⟨d, rd, heq⟩ | ⟨cell, w, heq⟩ | hfi
     · cases heq
     · cases heq
-    · have hc0 : c = 0 := pBig_formX_endCtx_ctx hfi
+    · have hc0 : c = 0 := pBig_formX_endCtx_ctx (pBigFormXR_to_formX hfi (by intro c' d' hcon; cases hcon))
       subst hc0
       cases hrf : (emitted CEv.emit es)[f]? with
       | none =>
@@ -320,13 +320,13 @@ theorem pBig_raceFree_of_reachesR {M : CodeModel} {h : Hw}
       · rcases hstep hz with ⟨d, rd, heq⟩ | ⟨cell, w, heq⟩ | hfz
         · cases heq
         · cases heq
-        · obtain ⟨hc', hUs, hwrite⟩ := pBig_erase_formX hfz
+        · obtain ⟨hc', hUs, hwrite⟩ := pBig_erase_formX (pBigFormXR_to_formX hfz (by intro c' d' hcon; cases hcon))
           subst hc'
           exact pBig_hb_po hlt hz hi rfl rfl rfl
       · rcases hstep hz with ⟨d, rd, heq⟩ | ⟨cell, w, heq⟩ | hfz
         · cases heq
         · cases heq
-        · obtain ⟨hc', hUs, hwrite⟩ := pBig_erase_formX hfz
+        · obtain ⟨hc', hUs, hwrite⟩ := pBig_erase_formX (pBigFormXR_to_formX hfz (by intro c' d' hcon; cases hcon))
           subst hc'
           exact pBig_hb_po hlt hz hi rfl rfl rfl
   · intro w z c v ev a d cz e hw _ hz hlt _ _ _
@@ -338,7 +338,7 @@ theorem pBig_raceFree_of_reachesR {M : CodeModel} {h : Hw}
       rcases hstep hz with ⟨d, rd, heq⟩ | ⟨cell, w, heq⟩ | hfz
       · cases heq
       · cases heq
-      · obtain ⟨hc', hUs, hwrite⟩ := pBig_erase_formX hfz
+      · obtain ⟨hc', hUs, hwrite⟩ := pBig_erase_formX (pBigFormXR_to_formX hfz (by intro c' d' hcon; cases hcon))
         subst hc'
         exact pBig_hb_po hlt hw hz rfl rfl rfl
   · intro i f c d' cap e hi _ hfbind _ _ hfilt
