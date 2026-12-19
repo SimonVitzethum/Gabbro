@@ -926,7 +926,7 @@ theorem resetsAt_append {pre : List Ev} {domB : Ctx → Nat} {dur : Option (Nat 
     rw [List.getElem?_append_left ha]
   unfold resetZeroes
   constructor
-  · rintro ⟨d', a, c, base, size, gen, owner, label, kind, purpose, hevU, hcd, hb1, hb2, hcr, hau, hno⟩
+  · rintro ⟨d', a, c, base, size, gen, owner, label, kind, purpose, hevU, hcdeq, hb1, hb2, hcr, hau, hno⟩
     have hd' : d' = d := by
       rw [hevlen] at hevU
       injection Option.some.inj hevU with hdd
@@ -953,7 +953,7 @@ theorem resetsAt_append {pre : List Ev} {domB : Ctx → Nat} {dur : Option (Nat 
             rw [hpt i (by omega)]
             exact hev'
     rw [hlast]
-    simp [hcd, hb2]
+    simp [hcdeq, hb2]
   · intro h
     obtain ⟨b, hbmem, hb⟩ := List.any_eq_true.mp h
     have hb1 : b ≤ l := by
@@ -969,7 +969,7 @@ theorem resetsAt_append {pre : List Ev} {domB : Ctx → Nat} {dur : Option (Nat 
       have hb' : (decide (c = d) && decide (l < b + size)) = true := hb
       simp only [Bool.and_eq_true, decide_eq_true_eq] at hb'
       obtain ⟨a, hau, -, hcr, hno⟩ := lastCreationAt_spec hl
-      rcases hcr with ⟨g', o', l', k', p', du, ly, shp, hea⟩ | ⟨g', o', l', k', p', cv', hea⟩
+      rcases hcr with ⟨g', o', l', k', p', du, ly, shp, hea⟩ | ⟨g', o', l', k', p', du, ly, shp, cv', hea⟩
       · refine ⟨d, a, c, b, size, g', o', l', k', p', hevlen, hb'.1, hb1, hb'.2,
           Or.inl ⟨du, ly, shp, by
             show (pre ++ [.resetDev d])[a]? =
