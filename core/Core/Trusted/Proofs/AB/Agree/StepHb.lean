@@ -308,7 +308,7 @@ theorem run_devWrite_of {dom : Ctx → Domain} {run : Run} {k : Nat} {h : Handle
   | devWrite c v E =>
     injection hs with hh' he'
     subst he'
-    exact ⟨c, v, e, rfl, hh', rfl, rfl, rfl, rfl⟩
+    exact ⟨c, v, e, rfl, hh'.symm, rfl, rfl, rfl, rfl⟩
   | _ => cases hs
 
 /-- A drain of the reading is the reading of a drain step. -/
