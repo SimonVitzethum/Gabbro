@@ -131,11 +131,11 @@ theorem sjBad_witness :
       h.faults = false ∧ h.cpuFaults = false ∧ h.mca = false ∧
       (∀ ins w v, h.dur ins w v = w + 1) ∧ (∀ w ins t, h.touch w ins t = w + 1) ∧
       (∀ d, h.timingCell d = 0) := by
-  obtain ⟨h, ⟨hCrypto, hk, -, hwall0, hwallmono⟩, hfault, hcpu, -, hblind,
+  obtain ⟨h, ⟨hk, -, hwall0, hwallmono⟩, hfault, hcpu, -, hblind,
     -, -, -, -, -, -, -, -, -, htcell, -, hmca, hholds⟩ := refHwExists
   have hE0 : M0.elaborate = elaborateText := rfl
   have hplat' : ({ h with dur := fun _ w _ => w + 1, touch := fun w _ _ => w + 1 } : Hw).PlatformOk :=
-    ⟨hCrypto, hk, fun _ w _ => Nat.succ_pos w, hwall0, hwallmono⟩
+    ⟨hk, fun _ w _ => Nat.succ_pos w, hwall0, hwallmono⟩
   have hrows : M0.rowsHold p_spawnjoin
       { h with dur := fun _ w _ => w + 1, touch := fun w _ _ => w + 1 } := by
     apply rowsHold_of _ hplat'
