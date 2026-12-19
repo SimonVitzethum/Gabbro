@@ -121,7 +121,8 @@ theorem foldl_readRun (c : Ctx) (rs : Run) (hr : ∀ snap : Snap, .restore snap 
   | nil => exact fun _ _ h => h
   | cons r rs ih =>
     intro s acc h
-    apply ih (Step.apply s r) (acc ++ [readStep s acc r])
+    apply ih (fun snap hmem => hr snap (List.mem_cons_of_mem r hmem)) (Step.apply s r)
+      (acc ++ [readStep s acc r])
     rw [List.foldl_append, List.foldl_cons, List.foldl_nil, h,
       heldStep_read c s acc r (fun snap heq => hr snap (heq ▸ List.mem_cons_self))]
 
@@ -157,7 +158,7 @@ theorem heldList_read (dom : Ctx → Domain) (domB : Ctx → Nat) (run : Run) (c
     simp only [List.length_nil]
     omega
   rw [h1, List.take_append_of_le_length (by omega), List.take_of_length_le (by omega)]
-  exact foldl_readRun c _ hres _ [] rfl
+  exact foldl_readRun c _ (fun snap hmem => hres snap (List.mem_of_mem_take hmem)) _ [] rfl
 
 /-- One step of A changes the locks held as its reading changes the folded lock state. -/
 theorem lockStep_read {s : State} {evs : List Ev} {lk : Nat → Option (Ctx × Nat)} {r : Step}
@@ -186,7 +187,8 @@ theorem foldl_readRun_lockStep (rs : Run) (hr : ∀ snap : Snap, .restore snap �
     exact hacc
   | cons r rs ih =>
     intro s acc lk hacc
-    apply ih (Step.apply s r) (acc ++ [readStep s acc r])
+    apply ih (fun snap hmem => hr snap (List.mem_cons_of_mem r hmem)) (Step.apply s r)
+      (acc ++ [readStep s acc r])
     rw [List.foldl_append, List.foldl_cons, List.foldl_nil, hacc]
     exact lockStep_read rfl (fun snap heq => hr snap (heq ▸ List.mem_cons_self))
 
@@ -240,7 +242,8 @@ theorem foldl_readRun_ticketStep (rs : Run) (hr : ∀ snap : Snap, .restore snap
     exact hacc
   | cons r rs ih =>
     intro s acc tk hacc
-    apply ih (Step.apply s r) (acc ++ [readStep s acc r])
+    apply ih (fun snap hmem => hr snap (List.mem_cons_of_mem r hmem)) (Step.apply s r)
+      (acc ++ [readStep s acc r])
     rw [List.foldl_append, List.foldl_cons, List.foldl_nil, hacc]
     exact ticketStep_read rfl rfl (fun snap heq => hr snap (heq ▸ List.mem_cons_self))
 
@@ -265,7 +268,7 @@ theorem locksAt_read (dom : Ctx → Domain) (domB : Ctx → Nat) (run : Run) {τ
     simp only [List.length_nil]
     omega
   rw [h1, List.take_append_of_le_length (by omega), List.take_of_length_le (by omega)]
-  exact foldl_readRun_lockStep _ hres _ [] _ rfl
+  exact foldl_readRun_lockStep _ (fun snap hmem => hres snap (List.mem_of_mem_take hmem)) _ [] _ rfl
 
 /-- The tickets and next tickets folded over the reading before event `τ` are those A holds after the
     first `τ` steps. -/
@@ -289,6 +292,6 @@ theorem ticketsAt_read (dom : Ctx → Domain) (domB : Ctx → Nat) (run : Run) {
     simp only [List.length_nil]
     omega
   rw [h1, List.take_append_of_le_length (by omega), List.take_of_length_le (by omega)]
-  exact foldl_readRun_ticketStep _ hres _ [] _ rfl
+  exact foldl_readRun_ticketStep _ (fun snap hmem => hres snap (List.mem_of_mem_take hmem)) _ [] _ rfl
 
 end Gabbro.Core.AB
