@@ -300,8 +300,8 @@ theorem reaches_origin {code : Code} {decl : Decl} {hw : Hw} {u₀ u : CSys} {es
       exact ⟨hu, (allSteps_cons _ _ _).mpr ⟨Or.inl ⟨c, hs, hend, hout, rfl, True.intro, fun _ _ h => by cases h⟩,
         hall⟩⟩
     | @clockJump c d _ =>
-      exact ⟨hu, (allSteps_cons _ _ _).mpr ⟨Or.inr (Or.inr ⟨rfl, fun c' hc' => by cases hc',
-        fun c' hc' => by cases hc', fun cell w h => by cases h⟩), hall⟩⟩
+      exact ⟨hu, (allSteps_cons _ _ _).mpr ⟨Or.inr (Or.inr ⟨rfl, (fun c' hc' => by cases hc'),
+        (fun c' hc' => by cases hc'), fun _ _ h => by cases h⟩), hall⟩⟩
 
 /-- A property every step keeps holds after every list of steps. -/
 theorem foldl_keeps {Q : State → Prop} (hQ : ∀ s r, Q s → Q (Step.apply s r)) (rest : Run) (t : State)
