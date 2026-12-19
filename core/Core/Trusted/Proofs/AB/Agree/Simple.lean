@@ -132,27 +132,31 @@ theorem agree_typed {dom : Ctx → Domain} {run : Run} (h : MemorySafe (State.em
           rw [hly0]
           exact hmsn.2.2.2.2.2.1
         | _ => cases hsn
-    refine ⟨n, c', cell.size, cell.owner, cell.label, toCellKind cell.kind cell.exec, cell.purpose, du, cell.layout, shp', ?_, hnlt, hlo,
-      hly, hposw _ _ _ hly, hfit, fun hw => ?_⟩
-    · show (∃ c dur ly shp, (readX dom dR run).event n =
-          some (Ev.alloc c (toHandle via).base cell.size (toHandle via).gen cell.owner cell.label (toCellKind cell.kind cell.exec) cell.purpose dur ly shp)) ∨
-        ∃ c dur ly shp content, (readX dom dR run).event n =
-          some (Ev.allocFresh c (toHandle via).base cell.size (toHandle via).gen cell.owner cell.label (toCellKind cell.kind cell.exec) cell.purpose dur ly shp content)
-      rcases hev with hev | ⟨cv, hev⟩
-      · refine Or.inl ⟨c', du, cell.layout, shp', ?_⟩
-        show (readRun (State.empty dom dR) [] run)[n]? = _
+    rcases hev with hev | ⟨cv, hev⟩
+    · refine ⟨n, c', cell.size, cell.owner, cell.label, toCellKind cell.kind cell.exec, cell.purpose, du, cell.layout, shp',
+        (Or.inl ⟨c', du, cell.layout, shp', ?_⟩ :
+          (readX dom dR run).Created n (toHandle via).base cell.size (toHandle via).gen cell.owner cell.label
+            (toCellKind cell.kind cell.exec) cell.purpose), hnlt, hlo,
+        hly, hposw _ _ _ hly, hfit, fun hw => ?_⟩
+      · show (readRun (State.empty dom dR) [] run)[n]? = _
         rw [hev]
         show some (Ev.alloc c' via.loc cell.size cell.gen cell.owner cell.label (toCellKind cell.kind cell.exec) cell.purpose du cell.layout shp') =
           some (Ev.alloc c' via.loc cell.size via.gen cell.owner cell.label (toCellKind cell.kind cell.exec) cell.purpose du cell.layout shp')
         rw [hgen]
-      · refine Or.inr ⟨c', du, cell.layout, shp', cv, ?_⟩
-        show (readRun (State.empty dom dR) [] run)[n]? = _
+      · rw [hexec hw]
+        cases cell.kind <;> exact fun h => CellKind.noConfusion h
+    · refine ⟨n, c', cell.size, cell.owner, cell.label, toCellKind cell.kind cell.exec, cell.purpose, du, cell.layout, shp',
+        (Or.inr ⟨c', du, cell.layout, shp', cv, ?_⟩ :
+          (readX dom dR run).Created n (toHandle via).base cell.size (toHandle via).gen cell.owner cell.label
+            (toCellKind cell.kind cell.exec) cell.purpose), hnlt, hlo,
+        hly, hposw _ _ _ hly, hfit, fun hw => ?_⟩
+      · show (readRun (State.empty dom dR) [] run)[n]? = _
         rw [hev]
         show some (Ev.allocFresh c' via.loc cell.size cell.gen cell.owner cell.label (toCellKind cell.kind cell.exec) cell.purpose du cell.layout shp' cv) =
           some (Ev.allocFresh c' via.loc cell.size via.gen cell.owner cell.label (toCellKind cell.kind cell.exec) cell.purpose du cell.layout shp' cv)
         rw [hgen]
-    · rw [hexec hw]
-      cases cell.kind <;> exact fun h => CellKind.noConfusion h
+      · rw [hexec hw]
+        cases cell.kind <;> exact fun h => CellKind.noConfusion h
   | _ => cases hstep
 
 /-- Every access of the reading of a memory-safe run lies in the extent of the cell its handle names, and
