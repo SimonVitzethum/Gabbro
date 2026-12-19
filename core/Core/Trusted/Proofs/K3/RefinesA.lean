@@ -318,6 +318,54 @@ theorem jump_step_exists {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = fa
   · exact (cstep_p0_class hf' hc' hu hstepC).1
   · rfl
 
+/-- The writing step of context `0` exists at program counter `3` in the ideal construction: it
+    stands at the silent jump label and moves to the send at `4`. -/
+theorem const_step_exists {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
+    {u : CSys} (hu : P0Inv u) (hpc : (u.ctl 0).pc = 3) :
+    ∃ v, (impl M0 p0 h).step u (some jumpLabel) v ∧ (v.ctl 0).pc = 4 ∧ P0Inv v ∧
+      v.uarch = upd u.uarch (h.timingCell (u.ref.dom 0))
+        (h.touch (u.uarch (h.timingCell (u.ref.dom 0))) (.const 0 0)
+          (touchOf (u.ctl 0) ((((u.ctl 0).atJoin (M0.code p0)).set 0 0
+            (((u.ctl 0).atJoin (M0.code p0)).ctlLab)).next) (.const 0 0))) := by
+  set hw' : Hw := { h with isolated := fun _ => false, wall := fun _ => 0 } with hw'def
+  have hf' : hw'.faults = false := hf
+  have hc' : hw'.cpuFaults = false := hc
+  have hstarted : u.ref.started 0 = true := by
+    rw [hu.1.1 0]
+    rfl
+  obtain ⟨-, -, -, -, -, -, -, -, hctl0⟩ := hu.2.2.2 0 0
+  have haj := ctl_atJoin_fields hctl0 (M0.code p0)
+  have hinstr : (M0.code p0).instr (u.ctl 0).pc = some (.const 0 0) := by
+    rw [hpc, p0_code_instr]
+    simp only [↓reduceIte]
+  have hexec := Exec.const (hw := hw') (s := u.ref) (c := (0 : Ctx))
+    (l := (u.ctl 0).atJoin (M0.code p0))
+    (d := hw'.dur (.const 0 0) (u.uarch (hw'.timingCell (u.ref.dom 0)))
+      (ctlView (u.ctl 0) (.const 0 0)))
+    (tl := u.wallTimeline) 0 0
+  have hstepC := CStep.act (code := M0.code p0) (decl := M0.decl p0) (hw := hw')
+    (not_codeFinal_p0 hu) (p0_declAt.1 0) hstarted (hu.1.2.1 0) hinstr hexec
+  have hinstr1 : (M0.code p0).instr 3 = some (.const 0 0) := by
+    rw [p0_code_instr]
+    simp only [↓reduceIte]
+  refine ⟨_, ⟨some _, fun _ => 0, hstepC, ?_⟩, ?_, ?_, ?_⟩
+  · simp only [Option.map_some, CEv.untimed, Option.map_none, jumpLabel, Instr.readsArrival]
+    simp only [visibleTo]
+    have hro : readsOthers (M0.code p0) u (.act 0 none false
+        (hw'.dur (.const 0 0) (u.uarch (hw'.timingCell (u.ref.dom 0)))
+          (ctlView (u.ctl 0) (.const 0 0))) (hw'.timingCell (u.ref.dom 0))
+        (hw'.touch (u.uarch (hw'.timingCell (u.ref.dom 0))) (.const 0 0)
+          (touchOf (u.ctl 0) ((((u.ctl 0).atJoin (M0.code p0)).set 0 0
+            (((u.ctl 0).atJoin (M0.code p0)).ctlLab)).next) (.const 0 0))) false) =
+        false := by
+      simp only [readsOthers, hpc, hinstr1]
+    rw [hro]
+    rfl
+  · simp only [upd, ↓reduceIte]
+    show ((u.ctl 0).atJoin (M0.code p0)).pc + 1 = 4
+    rw [haj.1, hpc]
+  · exact (cstep_p0_class hf' hc' hu hstepC).1
+  · rfl
 /-- The noise step at a touched cell exists in the ideal construction. -/
 theorem noise_step_exists {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
     {u : CSys} (hu : P0Inv u) {cell w : Nat} (ht : h.outsideTouches cell = true) :
