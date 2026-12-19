@@ -404,7 +404,8 @@ theorem stepHb_read {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (
     `0` acts only after a spawn of it since the last crash (`ExecutionOf`), so it has no program
     events at all without a spawn. -/
 theorem outside_of_no_spawn {code : Code} {hw : Hw} {outside device : Ctx → Bool}
-    {dom0 : Ctx → Nat} {x : Execution} (hE : ExecutionOf code hw outside device dom0 x)
+    {clearance dom0 : Ctx → Nat} {x : Execution}
+    (hE : ExecutionOf code hw outside device clearance dom0 x)
     {i j : Nat} {e : Ev} (he : x.event i = some e) (hctx : e.ctx ≠ 0) (hof : e.ofHw = false)
     (hij : i < j) (hno : ¬ ∃ s c₀ d, s < j ∧ x.event s = some (.spawn c₀ e.ctx d)) :
     outside e.ctx = true := by
