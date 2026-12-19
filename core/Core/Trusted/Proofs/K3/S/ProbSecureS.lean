@@ -50,11 +50,15 @@ theorem reached_inv {os : S.Os} {hw : S.SHw} (hos : S.OsOk (M0.scontract p0) os)
   | step d hd hreach_h ih =>
       rename_i h
       obtain ⟨hw1, hw2⟩ := ih
+      have hdf : S.drawSF (M0.simage p0) os (A h) = none := by
+        cases hosf : os.freshRandom with
+        | false => simp only [S.drawSF, hosf]
+        | true => simp only [S.drawSF, hosf, hw2]
       have hpick : S.pickSF (M0.simage p0) os hw A h d = A h := by
-        simp only [S.pickSF, hw2]
+        simp only [S.pickSF, hdf]
       have hvalid_step := hvalid.2 h d hreach_h hd
       rw [hpick] at hvalid_step
-      rw [hw2]
+      rw [hdf]
       have hlast : S.lastS os (h ++ [A h]) = (A h).2 := by
         simp only [S.lastS, List.getLast?_append, List.getLast?_singleton]
         try rfl
@@ -111,16 +115,21 @@ theorem coupling {os : S.Os} {hw : S.SHw} (hos : S.OsOk (M0.scontract p0) os)
   intro h hreach hreach'
   obtain ⟨hinv, -⟩ := reached_inv hos hhw hvalid hreach
   have hview := hblind h h hreach hreach' rfl rfl rfl
+  have hdf : ∀ ch : S.SChoice, S.drawSF (M0.simage p0) os ch = none := by
+    intro ch
+    cases hosf : os.freshRandom with
+    | false => simp only [S.drawSF, hosf]
+    | true => simp only [S.drawSF, hosf, drawS_none]
   have hpick : S.pickSF (M0.simage p0) os hw A h 0 = A h := by
-    simp only [S.pickSF, drawS_none]
+    simp only [S.pickSF, hdf]
   have hpick' : S.pickSF (M0.simage p0) os hw A' h 0 = A' h := by
-    simp only [S.pickSF, drawS_none]
-  have hdraw : Ref.Drawable (S.drawS (M0.simage p0) (A h)) 0 := by
-    rw [drawS_none]
+    simp only [S.pickSF, hdf]
+  have hdraw : Ref.Drawable (S.drawSF (M0.simage p0) os (A h)) 0 := by
+    rw [hdf]
     intro ws hws
     cases hws
-  have hdraw' : Ref.Drawable (S.drawS (M0.simage p0) (A' h)) 0 := by
-    rw [drawS_none]
+  have hdraw' : Ref.Drawable (S.drawSF (M0.simage p0) os (A' h)) 0 := by
+    rw [hdf]
     intro ws hws
     cases hws
   have hstep_cases := hvalid.2 h 0 hreach hdraw
@@ -148,8 +157,16 @@ theorem coupling {os : S.Os} {hw : S.SHw} (hos : S.OsOk (M0.scontract p0) os)
 theorem k3_s_probSecure {os : S.Os} {hw : S.SHw} (hos : S.OsOk (M0.scontract p0) os)
     (hhw : M0.hwOkS p0 hw) (ℓ : Nat) : S.ProbSecure (M0.simage p0) os hw ℓ := by
   classical
-  intro A A' hvalid hvalid' _ _ hblind k T
-  have key : ∀ (n : Nat) (h : List S.SChoice),
+  have hrandom : ∀ q, (M0.simage p0).decl.random q = [] := by
+    intro q
+    rw [p0_simage_decl]
+    exact p0_sdeclOf.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1 q
+  refine ⟨?_, ?_⟩
+  · intro q ws hws hne
+    rw [hrandom q] at hws
+    exact absurd hws.symm hne
+  · intro A A' hvalid hvalid' _ _ _ _ _ hblind k T
+    have key : ∀ (n : Nat) (h : List S.SChoice),
       S.ReachedSF (M0.simage p0) os hw A h → S.ReachedSF (M0.simage p0) os hw A' h →
       expOfG (fun _ ch => S.drawS (M0.simage p0) ch) (S.fillS os hw) A
           (fun hh => if T (S.observe (M0.simage p0) hw ℓ (S.traceOf os hh),
@@ -157,47 +174,49 @@ theorem k3_s_probSecure {os : S.Os} {hw : S.SHw} (hos : S.OsOk (M0.scontract p0)
         expOfG (fun _ ch => S.drawS (M0.simage p0) ch) (S.fillS os hw) A'
           (fun hh => if T (S.observe (M0.simage p0) hw ℓ (S.traceOf os hh),
             S.enabledSeenS (M0.simage p0) os hw hh) then 1 else 0) n h := by
-    intro n
-    induction n with
-    | zero =>
-        intro h _ _
-        rfl
-    | succ n ih =>
-        intro h hreach hreach'
-        have hA : A h = A' h := coupling hos hhw hvalid hvalid' hblind hreach hreach'
-        have hdrawh : S.drawS (M0.simage p0) (A h) = none := drawS_none _
-        have hdrawh' : S.drawS (M0.simage p0) (A' h) = none := drawS_none _
-        have hstep_reach : S.ReachedSF (M0.simage p0) os hw A (h ++ [A h]) := by
-          have h1 : (h ++ [match S.drawS (M0.simage p0) (A h) with
-              | some _ => S.fillS os hw h (A h) 0
-              | none => A h]) = h ++ [A h] := by
-            rw [hdrawh]
-          rw [← h1]
-          exact ReachedG.step 0 (by
-            show Ref.Drawable (S.drawS (M0.simage p0) (A h)) 0
-            rw [hdrawh]
-            intro ws hws
-            cases hws) hreach
-        have hstep_reach' : S.ReachedSF (M0.simage p0) os hw A' (h ++ [A' h]) := by
-          have h1 : (h ++ [match S.drawS (M0.simage p0) (A' h) with
-              | some _ => S.fillS os hw h (A' h) 0
-              | none => A' h]) = h ++ [A' h] := by
-            rw [hdrawh']
-          rw [← h1]
-          exact ReachedG.step 0 (by
-            show Ref.Drawable (S.drawS (M0.simage p0) (A' h)) 0
-            rw [hdrawh']
-            intro ws hws
-            cases hws) hreach'
-        simp only [expOfG, hdrawh, hdrawh', hA]
-        apply ih
-        · rwa [hA] at hstep_reach
-        · exact hstep_reach'
-  have hrandom : ∀ q, (M0.simage p0).decl.random q = [] := by
-    intro q
-    rw [p0_simage_decl]
-    exact p0_sdeclOf.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1 q
-  simp only [Gabbro.Core.Goal.M1.ProbFresh.probSF_eq_probS_of_noRandom hrandom]
-  exact key k [] ReachedG.nil ReachedG.nil
+      intro n
+      induction n with
+      | zero =>
+          intro h _ _
+          rfl
+      | succ n ih =>
+          intro h hreach hreach'
+          have hA : A h = A' h := coupling hos hhw hvalid hvalid' hblind hreach hreach'
+          have hdf : ∀ ch : S.SChoice, S.drawSF (M0.simage p0) os ch = none :=
+            fun ch => Gabbro.Core.Goal.M1.ProbFresh.drawSF_none_of hrandom ch
+          have hdrawh : S.drawSF (M0.simage p0) os (A h) = none := hdf _
+          have hdrawh' : S.drawSF (M0.simage p0) os (A' h) = none := hdf _
+          have hstep_reach : S.ReachedSF (M0.simage p0) os hw A (h ++ [A h]) := by
+            have h1 : (h ++ [match S.drawSF (M0.simage p0) os (A h) with
+                | some _ => S.fillSF os hw h (A h) 0
+                | none => A h]) = h ++ [A h] := by
+              rw [hdrawh]
+            rw [← h1]
+            exact ReachedG.step 0 (by
+              show Ref.Drawable (S.drawSF (M0.simage p0) os (A h)) 0
+              rw [hdrawh]
+              intro ws hws
+              cases hws) hreach
+          have hstep_reach' : S.ReachedSF (M0.simage p0) os hw A' (h ++ [A' h]) := by
+            have h1 : (h ++ [match S.drawSF (M0.simage p0) os (A' h) with
+                | some _ => S.fillSF os hw h (A' h) 0
+                | none => A' h]) = h ++ [A' h] := by
+              rw [hdrawh']
+            rw [← h1]
+            exact ReachedG.step 0 (by
+              show Ref.Drawable (S.drawSF (M0.simage p0) os (A' h)) 0
+              rw [hdrawh']
+              intro ws hws
+              cases hws) hreach'
+          simp only [expOfG, hdrawh, hdrawh', hA]
+          apply ih
+          · rwa [hA] at hstep_reach
+          · exact hstep_reach'
+    have hrandom : ∀ q, (M0.simage p0).decl.random q = [] := by
+      intro q
+      rw [p0_simage_decl]
+      exact p0_sdeclOf.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1 q
+    simp only [Gabbro.Core.Goal.M1.ProbFresh.probSF_eq_probS_of_noRandom hrandom]
+    exact key k [] ReachedG.nil ReachedG.nil
 
 end Gabbro.Core.Goal
