@@ -175,7 +175,7 @@ theorem fillB_adv34_recv {f d : Nat} {h : List Execution}
     prefix executions with payload `0` up to the answer, then a drawn index. -/
 theorem adv34_reached {decl : Decl} (hrand : decl.random 0 = [1, 1])
     {h : List Execution}
-    (hr : ReachedB decl (fun _ => 0) (adv34 0 (fun _ => 0)) h) :
+    (hr : ReachedBF true decl (fun _ => 0) (adv34 0 (fun _ => 0)) h) :
     (∀ x ∈ h, ∃ v m, x = x34 v m ∧ m ≤ h.length ∧ (m ≤ 3 → v = 0) ∧ (4 ≤ m → v ≤ 1)) ∧
     ∃ v, lastExec (fun _ => 0) h = x34 v h.length ∧ (h.length ≤ 3 → v = 0) ∧
       (4 ≤ h.length → v ≤ 1) := by
@@ -296,7 +296,7 @@ theorem adv34_valid {M : CodeModel} {h : Hw} {t : String} {b : Nat}
     (hqlab : ∀ q, (M.decl t).qlabel q = if q = 0 then 1 else 0)
     (hdur : h.dur = fun _ _ _ => 1) (htouch : h.touch = fun _ _ _ => 0)
     (htc : h.timingCell = fun _ => 0) (hrand : (M.decl t).random 0 = [1, 1]) :
-    AdversaryB.Valid (M.execsB t h) (M.decl t) (fun _ => 0) (adv34 0 (fun _ => 0)) := by
+    AdversaryB.ValidF true (M.execsB t h) (M.decl t) (fun _ => 0) (adv34 0 (fun _ => 0)) := by
   intro hh d hr hdD
   obtain ⟨-, v, hlast, hv3, hv4⟩ := adv34_reached hrand hr
   have hexecs : ∀ v n, v < 2 ^ 64 → M.execsB t h (x34 v n) :=
@@ -358,7 +358,7 @@ theorem adv34_valid {M : CodeModel} {h : Hw} {t : String} {b : Nat}
       exact hexecs v _ hvlt
 
 theorem adv34_once {decl : Decl} (hrand : decl.random 0 = [1, 1]) :
-    AdversaryB.OncePerAsk decl (fun _ => 0) (adv34 0 (fun _ => 0)) := by
+    AdversaryB.OncePerAskF true decl (fun _ => 0) (adv34 0 (fun _ => 0)) := by
   intro hh c m hr hne _
   obtain ⟨-, v, hlast, hv3, -⟩ := adv34_reached hrand hr
   have hsize : (lastExec (fun _ => 0) hh).size = hh.length := by
