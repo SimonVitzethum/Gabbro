@@ -292,9 +292,9 @@ theorem pBigExtraR_act {M : CodeModel} (hM : M.elaborate = elaborateText) {h : H
     all_goals exact ⟨hUsK, pBigExtraCap_usable_cap rfl hUsK hu.sinceStart⟩
   · cases hexec with
     | mac r0 key0 data0 pu0 =>
+      obtain ⟨hpc132, rfl⟩ := hmac r0 key0 data0 pu0 rfl
       simp only [Option.some.injEq] at hst
       cases hst
-      obtain ⟨hpc132, rfl⟩ := hmac r0 key0 data0 pu0 rfl
       have hUs : Usable u.ref 0 (((u.ctl 0).atJoin (M.code p_big)).cap 1) := by
         rw [(atJoin_fields).2.2.2.2.1]
         exact (hu.inv.capLive1.2.1 (by omega)).1
@@ -357,7 +357,9 @@ theorem pBigExtraR_act {M : CodeModel} (hM : M.elaborate = elaborateText) {h : H
       · exact hpn2
     | _ => cases hst
   · cases hexec with
-    | lockWait _ hpw =>
+    | lockWait _ _ hpw =>
+      simp only [Option.some.injEq] at hst
+      cases hst
       exact ⟨hpw, pBigExtraCap_none rfl⟩
     | _ => cases hst
   · cases hexec with
@@ -378,7 +380,26 @@ theorem pBigExtraR_act {M : CodeModel} (hM : M.elaborate = elaborateText) {h : H
       · refine ⟨⟨?_, ?_, ?_, ?_⟩, pBigExtraCap_none rfl⟩
         · intro b cell hb _ hlab c l _ _ _
           have h0 := (hu.inv.cells b cell hb).2.1
-          omega
+          exact absurd h0 (by omega)
+        · intro w hw
+          rw [hu.secretWrites] at hw
+          cases hw
+        · intro l r hl'
+          by_cases hl0 : l = 0
+          · subst hl0
+            rw [hu.inv.ticketLocks.2.2.2.2.2 (by omega)] at hl'
+            cases hl'
+          · rw [hu.locksNe l hl0] at hl'
+            cases hl'
+        · intro l
+          by_cases hl0 : l = 0
+          · subst hl0
+            exact hu.inv.ticketLocks.2.2.2.1 (by omega)
+          · exact hu.ticketNe l hl0
+      · refine ⟨⟨?_, ?_, ?_, ?_⟩, pBigExtraCap_none rfl⟩
+        · intro b cell hb _ hlab c l _ _ _
+          have h0 := (hu.inv.cells b cell hb).2.1
+          exact absurd h0 (by omega)
         · intro w hw
           rw [hu.secretWrites] at hw
           cases hw
@@ -401,7 +422,26 @@ theorem pBigExtraR_act {M : CodeModel} (hM : M.elaborate = elaborateText) {h : H
       · refine ⟨⟨?_, ?_, ?_, ?_⟩, pBigExtraCap_none rfl⟩
         · intro b cell hb _ hlab c l _ _ _
           have h0 := (hu.inv.cells b cell hb).2.1
-          omega
+          exact absurd h0 (by omega)
+        · intro w hw
+          rw [hu.secretWrites] at hw
+          cases hw
+        · intro l r hl'
+          by_cases hl0 : l = 0
+          · subst hl0
+            rw [hu.inv.ticketLocks.2.2.2.2.2 (by omega)] at hl'
+            cases hl'
+          · rw [hu.locksNe l hl0] at hl'
+            cases hl'
+        · intro l
+          by_cases hl0 : l = 0
+          · subst hl0
+            exact hu.inv.ticketLocks.2.2.2.1 (by omega)
+          · exact hu.ticketNe l hl0
+      · refine ⟨⟨?_, ?_, ?_, ?_⟩, pBigExtraCap_none rfl⟩
+        · intro b cell hb _ hlab c l _ _ _
+          have h0 := (hu.inv.cells b cell hb).2.1
+          exact absurd h0 (by omega)
         · intro w hw
           rw [hu.secretWrites] at hw
           cases hw
