@@ -239,16 +239,12 @@ theorem oneWordLayout_pos : ∀ off ty w, oneWordLayout off = some (ty, w) → 0
 def allocRun : Run := [.alloc 0 1 1 1 .data 0 0 oneWordLayout false 0]
 
 theorem allocRun_memorySafe : MemorySafe (State.empty fun _ => 0) allocRun := by
+  have hres : ∀ snap : Snap, .restore snap ∉ allocRun := fun snap hmem => by
+    simp only [allocRun, List.mem_cons, List.not_mem_nil, or_false, reduceCtorEq] at hmem
   unfold MemorySafe allocRun
   exact allSteps_step ⟨fun _ _ h => (by cases h), fun _ h => (by cases h),
     fun h => (by cases h), by omega, by show (1 : Nat) + 1 ≤ 2 ^ 64; omega, oneWordLayout_pos,
-    fun _ _ hd => (by
-      first
-        | cases hd
-        | (have hres : ∀ snap : Snap, .restore snap ∉ allocRun := fun snap hmem => by
-            simp only [allocRun, List.mem_cons, List.not_mem_nil, or_false, reduceCtorEq] at hmem
-          rw [durRegion_after _ _ hres] at hd
-          cases hd))⟩
+    fun _ _ hd => (by first | cases hd | (rw [durRegion_after _ _ hres] at hd; cases hd))⟩
     (allSteps_done _)
 
 theorem allocRun_crypto : CryptoHygienic (State.empty fun _ => 0) allocRun := by
