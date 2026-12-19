@@ -130,7 +130,7 @@ theorem ref235_11 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
     subst hd
     cases h
   have hrowsText1 : rowsOfText (rText [.switch 20011 20011]) = [] := by
-    show rowsOfText (printTextOf [.switch 20011 20011] [p0Send]) = []
+    show rowsOfText (printTextOf [.switch 20011 20011] [p0Send, .stop]) = []
     rw [rowsOfText_printTextOf hprint1 rText_textOk (rText_ne _)]
     simp only [List.filterMap_cons, List.filterMap_nil]
   have hio : (M.simage (rText [.switch 20011 20011])).io = S.genericContract.io := by
@@ -296,11 +296,11 @@ theorem ref235_12 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
     simp only [List.mem_cons, List.mem_singleton, List.mem_nil_iff, or_false] at hd
     rcases hd with rfl | rfl <;> cases h
   have hrowsText : rowsOfText (rText [.faults 1 (some 0), .switch 20012 20012]) = [] := by
-    show rowsOfText (printTextOf [.faults 1 (some 0), .switch 20012 20012] [p0Send]) = []
+    show rowsOfText (printTextOf [.faults 1 (some 0), .switch 20012 20012] [p0Send, .stop]) = []
     rw [rowsOfText_printTextOf hprint rText_textOk (rText_ne _)]
     simp only [List.filterMap_cons, List.filterMap_nil]
   have hfaultsDecl : (Decl.ofText (rText [.faults 1 (some 0), .switch 20012 20012])).faults = some (1, some 0) := by
-    show (Decl.ofText (printTextOf [.faults 1 (some 0), .switch 20012 20012] [p0Send])).faults = some (1, some 0)
+    show (Decl.ofText (printTextOf [.faults 1 (some 0), .switch 20012 20012] [p0Send, .stop])).faults = some (1, some 0)
     rw [decl_faults_printTextOf hprint rText_textOk (rText_ne _)]
     simp only [List.foldl_cons, List.foldl_nil]
   have hrows : M.rowsOfS (rText [.faults 1 (some 0), .switch 20012 20012]) = [] := by

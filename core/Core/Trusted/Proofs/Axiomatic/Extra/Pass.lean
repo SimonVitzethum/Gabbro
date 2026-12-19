@@ -291,7 +291,8 @@ theorem indepGrant : (∀ j, j < bLegCount → j ≠ 22 → (bFullList xGr PGran
     ¬ (bFullList xGr PGrant).getD 22 True := by
   refine ⟨bFull_of (fun j hj _ => xGr_guarantees j hj) extraGrant, fun h => ?_⟩
   have h' : OutsideCleared xGr PGrant.hw (fun c => decide (c = 3)) (fun _ => 0) := h
-  have := (h'.1 1 0 3 hGr (Or.inl ⟨none, 0, rfl⟩) rfl).2.1 1 (Or.inl ⟨0, 1, 0, .data, 0, CellState.live, ⟨0, 0, _, _, rfl⟩, rfl, (by decide)⟩)
+  have := (h'.1 1 0 3 hGr (Or.inl ⟨none, 0, rfl⟩) rfl).2.1 1
+    (Or.inl ⟨0, 1, 0, .data, 0, CellState.live, Nat.succ_pos 0, ⟨0, 0, _, _, rfl⟩, rfl, (by decide)⟩)
   exact absurd this (by decide)
 
 end Gabbro.Core.Axiomatic

@@ -39,7 +39,7 @@ theorem rowsHold_printHeader {M : CodeModel} (hE : M.elaborate = elaborateText)
 def r13D : List DeclLine := [.durable 0 512, .recover [.eq 0 7]]
 
 /-- Its body: one `const` (the crash comes before it runs). -/
-def r13S : List Stmt := [.const (.num 0) 0]
+def r13S : List Stmt := [.const (.num 0) 0, .stop]
 
 /-- The crash refuter text. -/
 def r13 : String := printTextOf r13D r13S
@@ -57,9 +57,10 @@ theorem r13_declPrintable : ∀ d ∈ r13D, DeclPrintable d := by
 
 theorem r13_textOk : ∀ s ∈ r13S, StmtTextOk s := by
   intro s hs
-  simp only [r13S, List.mem_singleton] at hs
-  subst hs
-  exact stmtTextOk_const
+  simp only [r13S, List.mem_cons, List.not_mem_nil, or_false] at hs
+  rcases hs with rfl | rfl
+  · exact stmtTextOk_const
+  · exact stmtTextOk_stop
 
 theorem r13_decls : DeclsWellFormed r13 := by
   refine declsWellFormed_printTextOf r13_declPrintable r13_textOk r13_ne
@@ -102,9 +103,10 @@ theorem r13_wellFormed : WellFormedText r13 := by
   refine wellFormedText_printTextOf r13_declPrintable r13_textOk r13_ne r13_decls rfl ?_ ?_
   · intro t ht
     obtain ⟨s, hs, hst⟩ := ht
-    simp only [r13S, List.mem_singleton] at hs
-    subst hs
-    rcases hst with h | ⟨r, h⟩ <;> cases h
+    simp only [r13S, List.mem_cons, List.not_mem_nil, or_false] at hs
+    rcases hs with rfl | rfl
+    · rcases hst with h | ⟨r, h⟩ <;> cases h
+    · rcases hst with h | ⟨r, h⟩ <;> cases h
   · intro c l hl
     simp only [r13D, List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hl
     rcases hl with h | h <;> cases h

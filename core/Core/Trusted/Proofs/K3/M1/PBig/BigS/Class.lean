@@ -120,9 +120,15 @@ theorem scontract_generic_facts {M : CodeModel} {p : String} (hos : osOfText p =
 theorem big_scontract_facts {M : CodeModel} :
     (M.scontract p_big).io = S.genericContract.io ∧
     (M.scontract p_big).spawnCall = 3 ∧ (M.scontract p_big).exitCall = 4 := by
-  obtain ⟨h1, h2, h3, -⟩ :=
-    scontract_generic_facts pBig_text.2.2.1 pBig_text.2.2.2.2
-  exact ⟨h1, h2, h3⟩
+  have hos : osOfText p_big = 0 := pBig_text.2.2.1
+  have hdur : durableOfText p_big = none := pBig_text.2.2.2.2
+  have hf : (rowsOfText p_big).contains 17 = false := by
+    rw [pBig_text.2.1]; rfl
+  have hs19 : (rowsOfText p_big).contains 19 = false := by
+    rw [pBig_text.2.1]; rfl
+  simp only [CodeModel.scontract, hos, hdur, S.osCatalogue, Option.getD_some,
+    S.genericContract, hf, hs19]
+  exact ⟨True.intro, True.intro, True.intro⟩
 
 /-- The hardware facts of `hwOkS` for `p_big` that the classification needs: no processor
     faults and a bounded store buffer. -/

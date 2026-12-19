@@ -13,8 +13,10 @@ public import Mathlib.Data.Nat.Pairing
   delivers exactly the elaborated image), not a step of any machine. A hardware choice `Hw`
   fixes the durations of the instructions, which outside parties the hardware confines to the cells they hold
   (an IOMMU or the host's memory protection) and the hash function. Fairness of hardware and host is a field
-  (`Hw.fair`, row 19): it is a property of a run (`FairRun`), and the progress legs name the field beside it, so
-  a text that wants progress selects the row. The random source's freshness (row 17, `Hw.freshRandom`) and the
+  (`Hw.fair` with its bound `Hw.fairBound`, row 19): it is a property of a run (`FairRun`, and
+  `BoundedFairRun` with the bound), and the field is the named assumption, no semantics of a step: every
+  accepted text selects the row, so the platform owes that real runs are fair (with that bound). The
+  random source's freshness (row 17, `Hw.freshRandom`) and the
   platform keeping the image and the runtime's bookkeeping intact (row 18, `Hw.imageIntact`) are fields too,
   selected like every row, never silent premises of the probabilistic legs or of the goal. A row of the
   catalogue is a named property of hardware choices; a program selects rows, and the goal assumes the
@@ -136,14 +138,25 @@ structure Hw where
       why the goal forces every accepted text to select it — no leg claims the duty for hardware that does
       not carry it. -/
   imageIntact : Bool := false
-  /-- Hardware and host are fair: a context enabled again and again also acts again and again
-      (`FairRun`), and on S the host's scheduler is fair (`Os.fairSched`) (row 19, `fair`); the progress
-      legs name this field, so progress is promised only on hardware and hosts that carry it. -/
+  /-- The platform owes fair runs (row 19, `fair`): this field is the named assumption and no semantics
+      of a step reads it; every accepted text selects the row (`GabbroGoal`), so real runs are fair: a
+      context enabled again and again also acts again and again (`FairRun`), and bounded fair (a context
+      enabled at every step of a stretch acts within the stretch's bound), and on S the host's scheduler
+      is fair likewise (`Os.fairSched` with `Os.fairBound`). The progress legs quantify over fair runs
+      and the shares legs over runs fair with every positive bound (`BoundedFairRun k` for all `k > 0`);
+      no leg takes this field's bound below as its bound -- the legs are stronger than the named
+      assumption's bound. The field names the platform's duty that the runs it produces are such runs,
+      never a scheduler's semantics. -/
   fair : Bool := false
+  /-- The bound of the fair scheduler row 19 names as the platform's assumption: `0` names no bound,
+      so row 19 holds only with a positive bound. No leg uses this field's value as its bound (the
+      shares legs quantify over every `k > 0`); it is the named content of the assumption, not a
+      premise value of any leg. -/
+  fairBound : Nat := 0
   /-- The links into this program are authentic (row 20, `authenticLink`): no message is forged on a
-      question a link feeds to this program, linked messages arrive in the order sent, exactly once and
-      uncorrupted; without it the environment may delay, reorder, duplicate, discard and corrupt linked
-      messages in flight (`Runs.Compose`). -/
+      question a link feeds to this program at the context the wire names, linked messages arrive in
+      the order sent, exactly once and uncorrupted; without it the environment may delay, reorder,
+      duplicate, discard and corrupt linked messages in flight (`Runs.Compose`). -/
   authenticLink : Bool := false
   /-- No signal, handler or outside stop runs in a context of the program (row 22, `noSignals`): the
       host stops no single context of the program and lets no handler run in one, so an outside
@@ -194,7 +207,7 @@ def Hw.CryptoOk (h : Hw) : Prop :=
     where shared timing state is partitioned or held still), a wrap reveals neither key (no field or clause
     of row 23 carries it), and cache lines are 64 bytes. The random source for the probabilistic legs is
     fresh and independent only under row 17 (`freshRandom`), the image and bookkeeping intact only under
-    row 18 (`imageIntact`, the deployment duty its field names), fairness only under row 19 (`fair`), and
+    row 18 (`imageIntact`, the deployment duty its field names), fairness only under row 19 (`fair` with its bound `fairBound`), and
     the cryptographic hardness of `CryptoOk` only under row 23 (`crypto`), which a text with a keyed
     operation or a key allocation selects. No clause of `CryptoOk` claims collision resistance or
     unforgeability of hash or mac at any use, and none claims injectivity over register-truncated outputs:
@@ -303,9 +316,16 @@ translation
     code and metadata, a loader delivering exactly the elaborated image (`Hw.imageIntact`); the machines
     hold image and bookkeeping apart from the data memory in every run and no step reads the field, so the
     row names what the deployment owes, and every accepted text selects it; kind
-    19 is fairness of hardware and host (`Hw.fair`: a context enabled again and again also acts again and
-    again); kind 20 is an authentic link (the wire into the program forges nothing on a fed question,
-    delivers in the order sent, exactly once and uncorrupted); kind 21 is a flush of every device
+    19 is fairness of hardware and host (`Hw.fair` with `0 < Hw.fairBound`: the platform owes that real
+     runs are fair -- `FairRun`: enabled again and again (at infinitely many steps) implies acts again
+     and again; and bounded fair for every positive bound -- `BoundedFairRun k`: enabled at every step
+     of a stretch of `k` steps implies acts within it; the legs quantify over every such `k > 0`, the
+     field's bound is only the named assumption's positive bound, not a leg's bound; the fields are the
+     named assumption, no step reads them); kind 20 is an authentic link (the wire into the program
+     forges
+     nothing on a fed question at the context the wire names (`SLink.dstOf` on S, `Wire.dst` on
+     A and B); delivers in the order sent, exactly once
+     and uncorrupted); kind 21 is a flush of every device
     translation cache at a revocation (`iommuFlushOnRevoke`); kind 22 is no signals (`noSignals`:
     the host stops no single context of the program and lets no handler run in one, so no outside
     `preempt` step occurs); kind 23 is the cryptographic hardness of the keyed hash and key store
@@ -350,7 +370,7 @@ def catalogue (i : Nat) : Row :=
   | 16 => ⟨"pageBound", fun h => h.pageWords ≤ 2 ^ (i / 32)⟩
   | 17 => ⟨"freshRandom", fun h => h.freshRandom = true⟩
   | 18 => ⟨"imageIntact", fun h => h.imageIntact = true⟩
-  | 19 => ⟨"fair", fun h => h.fair = true⟩
+  | 19 => ⟨"fair", fun h => h.fair = true ∧ 0 < h.fairBound⟩
   | 20 => ⟨"authenticLink", fun h => h.authenticLink = true⟩
   | 21 => ⟨"iommuFlush", fun h => h.iommuFlushOnRevoke = true⟩
   | 22 => ⟨"noSignals", fun h => h.noSignals = true⟩

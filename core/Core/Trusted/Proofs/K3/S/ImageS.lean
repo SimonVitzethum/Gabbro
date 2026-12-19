@@ -165,7 +165,7 @@ theorem p0_hwOkS_facts {hw : S.SHw} (hhw : M0.hwOkS p0 hw) :
       obtain ⟨i, hi, hm, -⟩ := (hconf c).1 hc
       rw [p0_rowsOfS] at hi
       simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hi
-      rcases hi with rfl | rfl | rfl <;> omega
+      rcases hi with rfl | rfl | rfl | rfl <;> omega
 
 /-- The host classification of call `1` under the contract of `p0` is the generic output call. -/
 theorem p0_io_one : (M0.simage p0).io.output 1 = (fun args => some (args.getD 0 0, args.getD 1 0,

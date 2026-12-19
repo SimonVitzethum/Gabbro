@@ -133,30 +133,30 @@ theorem m0_code_eq_elaborate : M0.code p0 = elaborateText p0 := by
 /-- The instruction of `M0.code p0` at each address: none at a header address, the send at
     `3`, the jump at `4`. -/
 theorem p0_code_instr : ∀ pc, (M0.code p0).instr pc =
-    if pc = 3 then some (.send 0 0 0 0 false none)
-    else if pc = 4 then some (.jump 3) else none := by
+    if pc = 4 then some (.send 0 0 0 0 false none)
+    else if pc = 5 then some (.jump 4) else none := by
   intro pc
   rw [m0_code_eq_elaborate]
-  by_cases h3 : pc = 3
+  by_cases h3 : pc = 4
   · subst h3
     simp only [elaborateText, p0_placed, ↓reduceIte, List.getElem?_cons_succ,
       List.getElem?_cons_zero, Option.bind_some]
-  · by_cases h4 : pc = 4
+  · by_cases h4 : pc = 5
     · subst h4
       simp only [elaborateText, p0_placed, h3, ↓reduceIte, List.getElem?_cons_succ,
         List.getElem?_cons_zero, Option.bind_some]
-    · have hnone : ([(none, none), (none, none), (none, none),
-            (some (.send 0 0 0 0 false none), some 3),
-            (some (.jump 3), some 4)] : List (Option Instr × Option Nat))[pc]? = none ∨
-          ([(none, none), (none, none), (none, none),
-            (some (.send 0 0 0 0 false none), some 3),
-            (some (.jump 3), some 4)] : List (Option Instr × Option Nat))[pc]? =
+    · have hnone : ([(none, none), (none, none), (none, none), (none, none),
+            (some (.send 0 0 0 0 false none), some 4),
+            (some (.jump 4), some 5)] : List (Option Instr × Option Nat))[pc]? = none ∨
+          ([(none, none), (none, none), (none, none), (none, none),
+            (some (.send 0 0 0 0 false none), some 4),
+            (some (.jump 4), some 5)] : List (Option Instr × Option Nat))[pc]? =
             some (none, none) := by
-        by_cases hlt : pc < 5
-        · by_cases hlt3 : pc < 3
-          · rcases (show pc = 0 ∨ pc = 1 ∨ pc = 2 by omega) with rfl | rfl | rfl <;>
+        by_cases hlt : pc < 6
+        · by_cases hlt3 : pc < 4
+          · rcases (show pc = 0 ∨ pc = 1 ∨ pc = 2 ∨ pc = 3 by omega) with rfl | rfl | rfl | rfl <;>
               exact Or.inr rfl
-          · rcases (show pc = 3 ∨ pc = 4 by omega) with rfl | rfl
+          · rcases (show pc = 4 ∨ pc = 5 by omega) with rfl | rfl
             · exact absurd rfl h3
             · exact absurd rfl h4
         · apply Or.inl
@@ -169,14 +169,14 @@ theorem p0_code_instr : ∀ pc, (M0.code p0).instr pc =
 
 /-- Every instruction of `M0.code p0` is the sending or the jump form. -/
 theorem p0_code_instr_cases : ∀ pc i, (M0.code p0).instr pc = some i →
-    (pc = 3 ∧ i = .send 0 0 0 0 false none) ∨ (pc = 4 ∧ i = .jump 3) := by
+    (pc = 4 ∧ i = .send 0 0 0 0 false none) ∨ (pc = 5 ∧ i = .jump 4) := by
   intro pc i hi
   rw [p0_code_instr] at hi
-  by_cases h3 : pc = 3
+  by_cases h3 : pc = 4
   · subst h3
     simp only [↓reduceIte, Option.some.injEq] at hi
     exact Or.inl ⟨rfl, hi.symm⟩
-  · by_cases h4 : pc = 4
+  · by_cases h4 : pc = 5
     · subst h4
       simp only [h3, ↓reduceIte, Option.some.injEq] at hi
       exact Or.inr ⟨rfl, hi.symm⟩
@@ -186,21 +186,21 @@ theorem p0_code_instr_cases : ∀ pc i, (M0.code p0).instr pc = some i →
 /-- The instruction of the elaboration of `p0` at each address (the same as the code, no
     devices being declared). -/
 theorem p0_elaborate_instr : ∀ pc, (M0.elaborate p0).instr pc =
-    if pc = 3 then some (.send 0 0 0 0 false none)
-    else if pc = 4 then some (.jump 3) else none := by
+    if pc = 4 then some (.send 0 0 0 0 false none)
+    else if pc = 5 then some (.jump 4) else none := by
   intro pc
   rw [m0_elaborate_pin, ← m0_code_eq_elaborate]
   exact p0_code_instr pc
 
 /-- Every instruction of the elaboration of `p0` is the sending or the jump form. -/
 theorem p0_elaborate_instr_cases : ∀ pc i, (M0.elaborate p0).instr pc = some i →
-    (pc = 3 ∧ i = .send 0 0 0 0 false none) ∨ (pc = 4 ∧ i = .jump 3) := by
+    (pc = 4 ∧ i = .send 0 0 0 0 false none) ∨ (pc = 5 ∧ i = .jump 4) := by
   intro pc i hi
   rw [m0_elaborate_pin, ← m0_code_eq_elaborate] at hi
   exact p0_code_instr_cases pc i hi
 
 /-- Every context starts `p0` at address `3`, its first body line. -/
-theorem p0_code_entry : ∀ c, (M0.code p0).entry c = 3 := by
+theorem p0_code_entry : ∀ c, (M0.code p0).entry c = 4 := by
   intro c
   rw [m0_code_eq_elaborate]
   simp only [elaborateText, p0_entries, List.find?_nil, Option.map_none, Option.getD_none,
@@ -208,9 +208,9 @@ theorem p0_code_entry : ∀ c, (M0.code p0).entry c = 3 := by
 
 /-- The code facts of `p0`. -/
 theorem p0_code : (∀ pc, (M0.code p0).instr pc =
-      if pc = 3 then some (.send 0 0 0 0 false none)
-      else if pc = 4 then some (.jump 3) else none) ∧
-    (∀ c, (M0.code p0).entry c = 3) ∧ M0.code p0 = elaborateText p0 :=
+      if pc = 4 then some (.send 0 0 0 0 false none)
+      else if pc = 5 then some (.jump 4) else none) ∧
+    (∀ c, (M0.code p0).entry c = 4) ∧ M0.code p0 = elaborateText p0 :=
   ⟨p0_code_instr, p0_code_entry, m0_code_eq_elaborate⟩
 
 /-- The host contract `p0` selects is the generic contract. -/
@@ -226,11 +226,11 @@ theorem p0_blind_false :
   rfl
 
 /-- The rows `M0` selects for `p0`: exactly the rows its text selects. -/
-theorem p0_rowsOf : M0.rowsOf p0 = [7, 3, 18] := by
+theorem p0_rowsOf : M0.rowsOf p0 = [7, 3, 18, 19] := by
   simp only [CodeModel.rowsOf, p0_selections.1]
 
 /-- The rows of `p0` on S: exactly its rows of A. -/
-theorem p0_rowsOfS : M0.rowsOfS p0 = [7, 3, 18] := by
+theorem p0_rowsOfS : M0.rowsOfS p0 = [7, 3, 18, 19] := by
   simp only [CodeModel.rowsOfS, p0_rowsOf]
 
 /-- The entry bound of `p0`: no declared entries, every context starts at `0`, below the
@@ -284,13 +284,13 @@ theorem p0_bounded_closed : Code.Bounded (M0.code p0) ∧ Code.Closed (M0.elabor
     · exact True.intro
   · intro pc i hi t ht
     obtain (⟨rfl, rfl⟩ | ⟨rfl, rfl⟩) := p0_elaborate_instr_cases pc i hi
-    · have ht4 : t = 4 := List.mem_singleton.mp ht
+    · have ht4 : t = 5 := List.mem_singleton.mp ht
       subst ht4
       rw [p0_elaborate_instr]
-      simp only [show ¬ ((4 : Nat) = 3) by omega, ↓reduceIte, ↓reduceIte]
+      simp only [show ¬ ((5 : Nat) = 4) by omega, ↓reduceIte, ↓reduceIte]
       intro hcontra
       cases hcontra
-    · have ht3 : t = 3 := List.mem_singleton.mp ht
+    · have ht3 : t = 4 := List.mem_singleton.mp ht
       subst ht3
       rw [p0_elaborate_instr]
       simp only [↓reduceIte]
@@ -299,11 +299,11 @@ theorem p0_bounded_closed : Code.Bounded (M0.code p0) ∧ Code.Closed (M0.elabor
   · intro a ha
     rw [hbase] at ha
     rw [p0_elaborate_instr]
-    simp only [show a ≠ 3 by omega, show a ≠ 4 by omega, ↓reduceIte, ite_false]
+    simp only [show a ≠ 4 by omega, show a ≠ 5 by omega, ↓reduceIte, ite_false]
   · intro pc t _ hi
     obtain (⟨-, hcontra⟩ | ⟨-, hí⟩) := p0_code_instr_cases pc _ hi
     · cases hcontra
-    · have ht3 : t = 3 := by
+    · have ht3 : t = 4 := by
         cases hí
         rfl
       rw [ht3, hbase]
@@ -311,8 +311,8 @@ theorem p0_bounded_closed : Code.Bounded (M0.code p0) ∧ Code.Closed (M0.elabor
   · intro pc r t _ hi
     obtain (⟨-, hcontra⟩ | ⟨-, hcontra⟩) := p0_code_instr_cases pc _ hi <;> cases hcontra
   · intro pc i hpc hi
-    have hpc3 : pc ≠ 3 := by omega
-    have hpc4 : pc ≠ 4 := by omega
+    have hpc3 : pc ≠ 4 := by omega
+    have hpc4 : pc ≠ 5 := by omega
     rw [p0_code_instr] at hi
     simp only [hpc3, hpc4, ↓reduceIte] at hi
     cases hi
