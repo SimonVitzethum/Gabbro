@@ -177,6 +177,13 @@ theorem act_branch3Free {M : CodeModel} (hM : M.elaborate = elaborateText) {h : 
     · exact ⟨fun _ => hu.ticketLocks.1 (by omega), fun _ => hu.ticketLocks.2.1 (by omega),
         fun h => absurd h (by omega), fun h => absurd h (by omega),
         fun h => absurd h (by omega), fun _ => hu.ticketLocks.2.2.2.2.2 (by omega)⟩
+/-- The other contexts keep program counter `pBigBase` after a control update at
+    context `0`, free version. -/
+theorem pcRange_other_free {u : CSys} {X : Ctl} (hu : PBigInvFree u) {c : Ctx} (hc : c ≠ 0) :
+    ((upd u.ctl 0 X) c).pc = pBigBase := by
+  rw [updAtOther _ _ hc]
+  exact hu.pcRange.2.2 c hc
+
 /-- Act classification at program counter `4` of `p_big`: the taken branch. -/
 theorem act_branch4Free {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} {u : CSys}
     {c : Ctx} {i : Instr} {r : Option Step} {l : Ctl} {d w : Nat} {rd : Bool}
@@ -217,8 +224,7 @@ theorem act_branch4Free {M : CodeModel} (hM : M.elaborate = elaborateText) {h : 
       · exact ended_convert hu.ended (by omega) (by omega)
       · refine ⟨by omega, by omega, ?_⟩
         intro c' hc'
-        rw [updAtOther _ _ hc']
-        exact hu.pcRange.2.2 c' hc'
+        exact pcRange_other_free hu hc'
       · exact dom_convert hu.dom (by omega) (by omega)
       · exact ⟨fun h => absurd h (by omega), fun h => absurd h (by omega), fun h => absurd h (by omega)⟩
       · exact ⟨fun h => absurd h (by omega), fun h => absurd h (by omega),
