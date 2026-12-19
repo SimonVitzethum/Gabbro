@@ -104,7 +104,7 @@ theorem allocOrd_recvMap {φ : Nat → Ev → Ev} (hφ : recvOnly φ) (x : Execu
       rw [hev]
     · subst he
       rw [h2] at hev
-      rw [hev, hj]
+      rw [hev]
 
 theorem shapeAt_recvMap {φ : Nat → Ev → Ev} (hφ : recvOnly φ) (x : Execution) (k : Nat) :
     (recvMap φ x).shapeAt k = x.shapeAt k := by
