@@ -90,7 +90,7 @@ theorem runDisjoint_sw : ∀ i j, Sw runDisjoint i j → i < j := by
   · obtain ⟨_, _, _, _, _, _, _, _, _, _, hij, _, _, _⟩ := h
     exact hij
   · obtain ⟨_, _, _, hp, -⟩ := h
-    rcases runDisjoint_event i _ hi with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
+    rcases runDisjoint_event i _ hp.1 with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
 theorem runDisjoint_wf : runDisjoint.WellFormed := by
   have w := ofList_wf
     [Ev.alloc 0 0 10 0 0 0 CellKind.data 0 0 (fun _ => none) 0,
