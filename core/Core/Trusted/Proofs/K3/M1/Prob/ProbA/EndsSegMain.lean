@@ -100,7 +100,7 @@ theorem ends_segInv {M : CodeModel} (hE : M.elaborate = elaborateText) {hw : Hw}
             A h0 := by
           simp only [Gabbro.Core.Goal.M1.ProbFresh.withDrawF_true, withDraw, hrnd]
         rw [Gabbro.Core.Goal.M1.ProbFresh.withDrawF_true, hwd] at hstep0
-        simp only [CodeModel.decl, hrnd, Option.map_none]
+        simp only [CodeModel.decl, rndF, hrnd, Option.map_none]
         by_cases hbych : (A h0).byHardware
         · simp only [EndsSegInv, beforeHw_append_of_byHw_choice hnone hbych, hseg0]
           exact ⟨hinv0, hpc2acts, hpc3acts, hpc4acts, hpc5acts, hpc6actsF, hpc6actsT, hpc2new,
