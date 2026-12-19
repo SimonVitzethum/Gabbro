@@ -71,8 +71,7 @@ theorem apply_canon_b2b_generic_a {s s' : State} (h : coreEquivState s s') {t : 
     fun c base size label kind exec => by
       cases h1 : s.durRegion <;> cases h2 : s.cells base <;>
         simp only [State.keeps, h1, h2, ← hdurRegion, ← hcells, ← hdom]
-  cases t with
-  | _ =>
+  cases t <;>
     first
       | (dsimp only [stepFirstHalf] at hhalf; cases hhalf)
       | (dsimp only [quarterB] at hq; exact ((by decide : ¬(true = false)) hq).elim)
@@ -144,7 +143,7 @@ theorem apply_canon_b2b_generic_b {s s' : State} (h : coreEquivState s s') {t : 
   | physObs l => exact hcore
   | restore snap => exact coreEquivState_restore hcore snap
   | _ =>
-    first
+    cases t <;> first
       | (dsimp only [stepFirstHalf] at hhalf; cases hhalf)
       | (dsimp only [quarterB] at hq; exact ((by decide : ¬(true = false)) hq).elim)
       | (apply apply_access_coreEquiv hcore <;> rfl)
