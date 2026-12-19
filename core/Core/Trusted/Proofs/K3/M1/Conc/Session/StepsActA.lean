@@ -93,7 +93,7 @@ theorem cstep_sess_act {M : CodeModel} {txt : String}
           exact hregInv r hr,
         by
           show upd ((u.ctl 0).atJoin (M.code txt)).reg 0 (0 % 2 ^ 64) 2 < 2 ^ 64
-          rw [updAtOther _ _ (show ¬ ((2 : Reg) = 0) by omega), hregA 2]
+          rw [updAtOther _ _ (show ¬ ((2 : Nat) = 0) from by omega), hregA 2]
           exact hreg2Inv,
         fun r => by
           by_cases hr0 : r = 0
@@ -127,12 +127,13 @@ theorem cstep_sess_act {M : CodeModel} {txt : String}
       rw [haj.1, hpc] at hbad
       omega
     · intro hle
+      change (6 : Nat) ≤ ((u.ctl 0).atJoin (M.code txt)).pc + 1 at hle
       exact absurd hle (by omega)
     · exact htakenLe
     · exact hmsgMem
     · intro hbad
       rcases hbad with hbad | hbad
-      · change ((u.ctl 0).atJoin (M.code txt)).pc + 1 = 9 at hbad
+      · change ((u.ctl 0).atJoin (M.code txt)).pc + 1 = 8 at hbad
         rw [haj.1, hpc] at hbad
         omega
     · simp only [visibleTo, Instr.readsArrival]
@@ -153,7 +154,7 @@ theorem cstep_sess_act {M : CodeModel} {txt : String}
     · rw [hregA0]
       exact sessRefInv_tick (sessRefInv_ask href
         ⟨(hbaseCorr hpc).2.1, (hbaseCorr hpc).1⟩) _ _ false
-    · refine Or.inr (Or.inr (Or.inl ?_))
+    · refine Or.inr (Or.inr (Or.inl ?_)))
       show ((u.ctl 0).atJoin (M.code txt)).pc + 1 = 6
       rw [haj.1, hpc]
     · intro c hcne
