@@ -57,11 +57,11 @@ def probeTouchesEv (img : SImage) (os : Os) (p x : SEv) : Bool :=
     | .spec _ _ _ => true
     | .sampled (.buf ..) _ => true
     | _ => p.probeCtx == some k
-  | .glitch j _ _ => match p with
+  | .glitch j _ _ | .undSet j _ _ | .undRip j _ => match p with
     | .spec _ _ _ => true
     | .sampled (.buf ..) _ => false
     | _ => p.probeCtx == some j
-  | .fault .. | .outside .. | .flushDone .. | .evict _ => match p with
+  | .fault .. | .outside .. | .undWrite .. | .flushDone .. | .evict _ => match p with
     | .spec _ _ _ => true
     | .sampled (.buf ..) _ => true
     | _ => false
@@ -77,7 +77,8 @@ def probeTouchesEv (img : SImage) (os : Os) (p x : SEv) : Bool :=
     | .spec _ _ _ => true
     | .sampled (.buf ..) _ => true
     | _ => false
-  | .sampled .. | .outsideRead .. | .flush _ _ | .offer .. => false
+  | .restore => true
+  | .sampled .. | .outsideRead .. | .undRead .. | .copyOut .. | .physObs .. | .flush _ _ | .offer .. => false
 /-- Machine S's end-state equivalence: all fields equal except `stale` as a multiset. -/
 def equivS (a b : SState) : Prop :=
   a.threads = b.threads ∧ a.mem = b.mem ∧ a.durable = b.durable ∧ a.starts = b.starts ∧
@@ -134,6 +135,13 @@ noncomputable def transportSEvS (a b : SState) : SEv → SEv
   | .wait k => .wait k
   | .offer k n => .offer k n
   | .stopNow j k => .stopNow j k
+  | .undWrite party aa v => .undWrite party aa v
+  | .undRead party aa => .undRead party aa
+  | .undSet k r v => .undSet k r v
+  | .undRip k npc => .undRip k npc
+  | .copyOut aa v => .copyOut aa v
+  | .physObs aa v => .physObs aa v
+  | .restore => .restore
 /-- Whether a step event of S is visible, as in `implS.visible`. -/
 def SEv.visibleB (img : SImage) : SEv → Bool
   | .exec _ rip => match img.code rip with
