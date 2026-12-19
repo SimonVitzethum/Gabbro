@@ -174,10 +174,8 @@ theorem sched_pick_syscall0 {M : CodeModel} {os : S.Os} {hw : S.SHw}
               (t.view (S.lastS os h).mem) (S.lastS os h).mapped
               (answerOf hos (S.lastS os h).hist 999 privA (t.reg .rax) t.args
                 (t.view (S.lastS os h).mem) (S.lastS os h).mapped) [] := by
-            have hspec := Classical.choose_spec
-              (hos.total (S.lastS os h).hist (t.reg .rax) t.args (t.view (S.lastS os h).mem)
-                (S.lastS os h).mapped)
-            obtain ⟨ps0, hans0⟩ := hspec
+            obtain ⟨r0, ps0, hans0⟩ := hos.total (S.lastS os h).hist 0 t.args
+              (t.view (S.lastS os h).mem) (S.lastS os h).mapped
             have hps := os_ps_nil hos _ _ _ _ _ _ _ hans0
             subst hps
             have hgetd : t.args.getD 0 0 = 0 := hrdi0
