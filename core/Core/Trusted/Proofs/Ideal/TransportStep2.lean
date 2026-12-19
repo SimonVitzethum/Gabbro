@@ -184,11 +184,11 @@ theorem outsideStep_congr {decl : Decl} {hw : Hw} {a b : State} (h : coreEquivSt
   · exact hout
   · exact hout
   · exact hout
-  · obtain ⟨h1, h2, h3, h4, h5, h6, h7⟩ := hout
-    exact ⟨h1, h2, by rw [← hstarted]; exact h3, by rw [← hended]; exact h4, h5, h6, h7⟩
+  · exact False.elim hout
   · exact hout
   · exact hout
   · exact hout
+  · exact False.elim hout
 
 /-- Untimed-equal optional steps store the same words. -/
 theorem stores_congr {x y : Option Step} (h : y.map Step.untimed = x.map Step.untimed) :
@@ -384,6 +384,10 @@ theorem cstep_transport {code : Code} {decl : Decl} {hw : Hw} {a b : CSys} (h : 
       · rw [← hended]; exact hend
       · exact ⟨state_coreEquiv_symm hcore, upd_congr hctl.symm rfl (by simp only [← hctl]),
           huarch.symm, htimeline.symm⟩
+  | restore hno =>
+      rename_i snap0
+      refine ⟨_, _, ⟨fun _ => w a.wallTimeline, CStep.restore (snap := snap0) hno⟩, rfl,
+        ⟨apply_coreEquiv hcore rfl (fun c d rd hd => by cases hd), rfl, rfl, htimeline.symm⟩⟩
   | undSet hfin hno hout hstart hend hv hn hreg =>
       rename_i c0 r0 v0 cap0 npc0
       refine ⟨_, _, ⟨fun _ => w a.wallTimeline, CStep.undSet (c := c0) (r := r0) (v := v0)
