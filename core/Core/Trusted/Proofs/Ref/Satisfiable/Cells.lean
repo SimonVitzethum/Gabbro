@@ -96,11 +96,12 @@ theorem cells_below_after {B : Nat} {s : State} {run : Run} (hr : run.all (Step.
     exact ih (s := r.apply s) hr.2 (cells_below_step hr.1 hs)
 
 /-- A one-word allocation at `B` after a run whose allocations lie below `B` is memory-safe. -/
-theorem allocAt_safe {B : Nat} (d : Ctx → Domain) (l : Run) (hl : l.all (Step.allocBelow B) = true) (hB : B + 1 ≤ 2 ^ 64)
+theorem allocAt_safe {B : Nat} (d : Ctx → Domain) (l : Run) (hl : l.all (Step.allocBelow B) = true)
+    (hres : ∀ snap : Snap, .restore snap ∉ l) (hB : B + 1 ≤ 2 ^ 64)
     {c : Ctx} {label : Label} {kind : Kind} {purpose dur : Nat} :
     memorySafeAt ((State.empty d).after l) (.alloc c B 1 label kind purpose dur secretLayout false 0) := by
   have hinv := cells_below_after (s := State.empty d) hl (fun _ _ h => by cases h)
-  refine ⟨fun b cell h _ => Or.inl ?_, fun cell h => ?_, fun h => (by cases h), by omega, hB, secretLayout_pos, fun _ _ hd => (by first | cases hd | (rw [durRegion_after] at hd; cases hd))⟩
+  refine ⟨fun b cell h _ => Or.inl ?_, fun cell h => ?_, fun h => (by cases h), by omega, hB, secretLayout_pos, fun _ _ hd => (by first | cases hd | (rw [durRegion_after _ _ hres] at hd; cases hd))⟩
   · have h1 := hinv b cell h
     exact Nat.le_trans (Nat.add_le_add_left h1.2 b) h1.1
   · exact absurd (hinv B cell h).1 (Nat.lt_irrefl B)
@@ -127,7 +128,8 @@ theorem allocFail_zero_memorySafe {c : Ctx} {label : Label} {kind : Kind} {purpo
 theorem budgetsMet_spec_erfuellbar :
     BudgetsMet (fun _ => some 10) (State.empty (fun _ => 0) none)
       [.spec 0 0 1 0 0 [] 100, .tick 0 3 false] := by
-  refine budgetsMet_of_total (fun _ => rfl) ?_
+  refine budgetsMet_of_total (fun _ => rfl) ?_ (fun snap hmem => by
+    simp only [List.mem_cons, List.not_mem_nil, or_false, reduceCtorEq] at hmem)
   intro d b hb
   cases hb
   exact Nat.le_of_ble_eq_true rfl
@@ -144,12 +146,12 @@ def cryptoRun : Run :=
 
 theorem cryptoRun_memorySafe : MemorySafe (State.empty fun _ => 0) cryptoRun := by
   unfold MemorySafe
-  exact allSteps_step (allocAt_safe (B := 1) (fun _ => 0) [] rfl (by omega))
-    (allSteps_step (allocAt_safe (B := 2) (fun _ => 0) (cryptoRun.take 1) rfl (by omega))
+  exact allSteps_step (allocAt_safe (B := 1) (fun _ => 0) [] rfl (fun snap hmem => by cases hmem) (by omega))
+    (allSteps_step (allocAt_safe (B := 2) (fun _ => 0) (cryptoRun.take 1) rfl (fun snap hmem => by have h2 := List.mem_of_mem_take hmem; simp only [cryptoRun, List.mem_cons, List.not_mem_nil, or_false, reduceCtorEq] at h2) (by omega))
     (allSteps_step ⟨⟨List.Mem.tail _ (List.Mem.head _), _, rfl, rfl, rfl⟩, fun n hn => by
       cases hn
       exact ⟨capAt 2, ⟨List.Mem.head _, _, rfl, rfl, rfl⟩, rfl⟩⟩
-    (allSteps_step (allocAt_safe (B := 3) (fun _ => 0) (cryptoRun.take 3) rfl (by omega))
+    (allSteps_step (allocAt_safe (B := 3) (fun _ => 0) (cryptoRun.take 3) rfl (fun snap hmem => by have h2 := List.mem_of_mem_take hmem; simp only [cryptoRun, List.mem_cons, List.not_mem_nil, or_false, reduceCtorEq] at h2) (by omega))
     (allSteps_step ⟨⟨List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _)), _, rfl, rfl, rfl⟩, _, rfl, rfl,
       Nat.lt_succ_self 0, rfl, capAt 3, ⟨List.Mem.head _, _, rfl, rfl, rfl⟩, rfl, rfl⟩
     (allSteps_step ⟨⟨List.Mem.head _, _, rfl, rfl, rfl⟩, ⟨List.Mem.head _, _, rfl, rfl, rfl⟩,
@@ -261,12 +263,12 @@ def cellRun : Run :=
 
 theorem cellRun_memorySafe : MemorySafe (State.empty fun _ => 0) cellRun := by
   unfold MemorySafe
-  exact allSteps_step (allocAt_safe (B := 1) (fun _ => 0) [] rfl (by omega))
+  exact allSteps_step (allocAt_safe (B := 1) (fun _ => 0) [] rfl (fun snap hmem => by cases hmem) (by omega))
     (allSteps_step ⟨List.Mem.head _, _, rfl, rfl, rfl⟩
     (allSteps_step ⟨List.Mem.head _, _, rfl, rfl, rfl⟩
-    (allSteps_step (allocAt_safe (B := 2) (fun _ => 0) (cellRun.take 3) rfl (by omega))
+    (allSteps_step (allocAt_safe (B := 2) (fun _ => 0) (cellRun.take 3) rfl (fun snap hmem => by have h2 := List.mem_of_mem_take hmem; simp only [cellRun, List.mem_cons, List.not_mem_nil, or_false, reduceCtorEq] at h2) (by omega))
     (allSteps_step ⟨List.Mem.head _, _, rfl, rfl, rfl⟩
-    (allSteps_step (allocAt_safe (B := 3) (fun _ => 0) (cellRun.take 5) rfl (by omega))
+    (allSteps_step (allocAt_safe (B := 3) (fun _ => 0) (cellRun.take 5) rfl (fun snap hmem => by have h2 := List.mem_of_mem_take hmem; simp only [cellRun, List.mem_cons, List.not_mem_nil, or_false, reduceCtorEq] at h2) (by omega))
     (allSteps_step True.intro
     (allSteps_step ⟨List.Mem.head _, _, rfl, rfl, rfl⟩
     (allSteps_step (allocAt_safe (B := 4) (fun _ => 0) (cellRun.take 8) rfl (by omega))
