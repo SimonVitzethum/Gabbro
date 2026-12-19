@@ -185,8 +185,8 @@ theorem seg_aux {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false) {N :
                     (ls.filter (impl M0 p0 h).shown) :=
                   List.filter_cons_of_neg (fun hh => by have hcontra := (impl_shown_jump (h := h)).symm.trans hh; cases hcontra)
                 rw [stepA, stepB]
-                rw [eL]
-                exact eR ▸ hoist_append_left hhoist'
+              rw [eL]
+              exact eR ▸ hoist_append_left hhoist'
         · -- receive stands in the unit
           have hmid0 : (impl M0 p0 h).midCan s (some (CEv.env (.recv 0 m), false)) 0 = true :=
             impl_mid_recv_pc1 hf hc hu hpc1
