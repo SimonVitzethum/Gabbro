@@ -48,7 +48,8 @@ theorem freshFree_append_alloc {dom : Ctx → Domain} {dur : Option (Nat × Nat)
     simp
   rw [freshIn_append herase, pending_append]
   constructor
-  ·     have hevlen'' : (Execution.ofList (readRun (State.empty dom dur) [] run ++
+  ·
+    have hevlen'' : (Execution.ofList (readRun (State.empty dom dur) [] run ++
         [readStep ((State.empty dom dur).after run) (readRun (State.empty dom dur) [] run)
           (.alloc c base size label kind purpose dstep layout exec shp)]) domB dur).event
         (readRun (State.empty dom dur) [] run).length =
@@ -137,7 +138,8 @@ theorem freshFree_append_alloc {dom : Ctx → Domain} {dur : Option (Nat × Nat)
             exact hcl1 (fun l' hl' => by simp only [readStep, Option.some.injEq, reduceCtorEq] at hl') (hupd.mpr ⟨hkeep, hcov.1, hcov.2⟩)
           · simp only [decide_eq_false hcov, Bool.false_or, Bool.not_false, eq_self_iff_true]
         · simp only [readStep, Option.some.injEq, reduceCtorEq] at heq
-  ·     simp only [Step.apply, ih2, PendingAt, readStep, hevlen, reduceCtorEq, hpt]
+  ·
+    simp only [Step.apply, ih2, PendingAt, readStep, hevlen, reduceCtorEq, hpt]
     constructor
     · intro h
       obtain ⟨w', hw', hdev, hclearx⟩ := ih2.mp h
@@ -195,7 +197,8 @@ theorem freshFree_append_allocFresh {dom : Ctx → Domain} {dur : Option (Nat ×
     simp
   rw [freshIn_append herase, pending_append]
   constructor
-  ·     have hevlen' : (Execution.ofList (readRun (State.empty dom dur) [] run ++
+  ·
+    have hevlen' : (Execution.ofList (readRun (State.empty dom dur) [] run ++
         [readStep ((State.empty dom dur).after run) (readRun (State.empty dom dur) [] run)
           (.allocFresh c base size label kind purpose dstep layout exec shp content)]) domB dur).event
         (readRun (State.empty dom dur) [] run).length =
@@ -326,7 +329,8 @@ theorem freshFree_append_allocFresh {dom : Ctx → Domain} {dur : Option (Nat ×
               · show base + (l - base) = l
                 omega
 
-  ·     simp only [Step.apply, ih2, PendingAt, readStep, hevlen, reduceCtorEq, hpt]
+  ·
+    simp only [Step.apply, ih2, PendingAt, readStep, hevlen, reduceCtorEq, hpt]
     constructor
     · intro h
       obtain ⟨w', hw', hdev, hclearx⟩ := ih2.mp h
