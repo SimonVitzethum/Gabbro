@@ -120,13 +120,13 @@ theorem ref232_9 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
   have ht1facts : t0.rip = 0 ∧ t0.done = false ∧ t0.blocked = false ∧ t0.buf = [] ∧ t0.entry = 0 :=
     ⟨rfl, thread_start_facts.2.1, thread_start_facts.2.2.1, rfl, thread_start_facts.2.2.2.2⟩
   have hstep1 := step_load (os := S.genericOs) (hw := hw) ht1 ht1facts.2.1 ht1facts.2.2.1 hcode0
-    (by simp only [S.Mem.encodable, decide_eq_true_eq]; exact Or.inl (by omega))
+    (by simp only [S.Mem.encodable, decide_eq_true_eq]; exact Or.inl (Nat.le_of_ble_eq_true rfl))
     (fun n hn => by
       have hb : ((t0.set .rax (S.read64 (t0.view s1.mem) (t0.addr ⟨.rbx, 0⟩))).next).buf = [] :=
         rfl
       rw [hb]
       simp only [List.length_nil]
-      omega) (by show (0 : Nat) ∉ (S.SState.start S.genericOs).stopping; decide)
+      omega) List.not_mem_nil
   set t2 : S.Thread := (t0.set .rax (S.read64 (t0.view s1.mem) (t0.addr ⟨.rbx, 0⟩))).next
     with ht2def
   set s2 := execSucc s1 0 t2 s1.mem with hs2def
@@ -142,7 +142,7 @@ theorem ref232_9 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
       have hb : ((t2.set .rdx (t2.reg .rax)).next).buf = [] := rfl
       rw [hb]
       simp only [List.length_nil]
-      omega) (by show (0 : Nat) ∉ (S.SState.start S.genericOs).stopping; decide)
+      omega) List.not_mem_nil
   set t3 : S.Thread := (t2.set .rdx (t2.reg .rax)).next with ht3def
   set s3 := execSucc s2 0 t3 s2.mem with hs3def
   have ht3 : s3.threads 0 = some t3 := by
@@ -157,7 +157,7 @@ theorem ref232_9 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
       have hb : ((t3.set .rdi 0).next).buf = [] := rfl
       rw [hb]
       simp only [List.length_nil]
-      omega) (by show (0 : Nat) ∉ (S.SState.start S.genericOs).stopping; decide)
+      omega) List.not_mem_nil
   set t4 : S.Thread := (t3.set .rdi 0).next with ht4def
   set s4 := execSucc s3 0 t4 s3.mem with hs4def
   have ht4 : s4.threads 0 = some t4 := by
@@ -172,7 +172,7 @@ theorem ref232_9 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
       have hb : ((t4.set .rsi 0).next).buf = [] := rfl
       rw [hb]
       simp only [List.length_nil]
-      omega) (by show (0 : Nat) ∉ (S.SState.start S.genericOs).stopping; decide)
+      omega) List.not_mem_nil
   set t5 : S.Thread := (t4.set .rsi 0).next with ht5def
   set s5 := execSucc s4 0 t5 s4.mem with hs5def
   have ht5 : s5.threads 0 = some t5 := by
@@ -187,7 +187,7 @@ theorem ref232_9 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
       have hb : ((t5.set .r8 0).next).buf = [] := rfl
       rw [hb]
       simp only [List.length_nil]
-      omega) (by show (0 : Nat) ∉ (S.SState.start S.genericOs).stopping; decide)
+      omega) List.not_mem_nil
   set t6 : S.Thread := (t5.set .r8 0).next with ht6def
   set s6 := execSucc s5 0 t6 s5.mem with hs6def
   have ht6 : s6.threads 0 = some t6 := by
@@ -223,8 +223,8 @@ theorem ref232_9 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
       cases hh
     simp only [ht6def, ht5def, ht4def, ht3def, ht2def, S.Thread.next, set_reg, ↓reduceIte, hread,
       hne8, hnesi, hnedi,
-      show S.word 1 = 1 from Nat.mod_eq_of_lt (show (1 : Nat) < 2 ^ 64 by omega),
-      show S.word (S.word 1) = 1 from Nat.mod_eq_of_lt (show (1 : Nat) < 2 ^ 64 by omega)]
+      show S.word 1 = 1 from Nat.mod_eq_of_lt (show (1 : Nat) < 2 ^ 64 by exact Nat.le_of_ble_eq_true rfl),
+      show S.word (S.word 1) = 1 from Nat.mod_eq_of_lt (show (1 : Nat) < 2 ^ 64 by exact Nat.le_of_ble_eq_true rfl)]
   have hstep6 := step_movRI (os := S.genericOs) (hw := hw) ht6 ht6facts.2.1 ht6facts.2.2.1 (by
     rw [ht6facts.1]
     exact hcode5) (by omega)
@@ -232,7 +232,7 @@ theorem ref232_9 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
       have hb : ((t6.set .rax 1).next).buf = [] := rfl
       rw [hb]
       simp only [List.length_nil]
-      omega) (by show (0 : Nat) ∉ (S.SState.start S.genericOs).stopping; decide)
+      omega) List.not_mem_nil
   set t7 : S.Thread := (t6.set .rax 1).next with ht7def
   set s7 := execSucc s6 0 t7 s6.mem with hs7def
   have ht7 : s7.threads 0 = some t7 := by
@@ -290,7 +290,7 @@ theorem ref232_9 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
     (fun p hp => absurd hp List.not_mem_nil)
     (by
       rw [hrax7]
-      exact generic_answer_output_zero (args := t7.args) ht7rdi ht7rsi ht7r8) (by show (0 : Nat) ∉ (S.SState.start S.genericOs).stopping; decide)
+      exact generic_answer_output_zero (args := t7.args) ht7rdi ht7rsi ht7r8) List.not_mem_nil
   set s8 := S.callState S.genericOs hw s7 0 t7 0 [] with hs8def
   have hrun : S.SRun (M.simage (rText [.faults 1 none, .switch 10009 10009])) S.genericOs hw
       (S.SState.start S.genericOs)
@@ -316,7 +316,8 @@ theorem ref232_9 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
       (s7, .call 0 (t7.reg .rax) t7.args 0 [])], s8,
     by rw [hacc]; exact Bool.false_ne_true,
     rText_wellFormed hprint
-      (declsWF_switch_append (ds := [.faults 1 none]) (n := 10009) hprint hentry (by omega) declsWF_faults)
+      (declsWF_switch_append (ds := [.faults 1 none]) (n := 10009) hprint hentry (Nat.le_of_ble_eq_true rfl) 
+      declsWF_faults)
       (rText_entries hprint hentry), hhw,
     rText_osOk_generic hprint hos hdur, ⟨⟨s8, hrun⟩, hkeep⟩, hrun, hkeep, ?_⟩
   intro hget
@@ -329,7 +330,8 @@ theorem ref232_9 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
       some (s7, .call 0 (t7.reg .rax) t7.args 0 []) := rfl
   have hio : (M.simage (rText [.faults 1 none, .switch 10009 10009])).io = S.genericContract.io := by
     show (M.scontract (rText [.faults 1 none, .switch 10009 10009])).io = S.genericContract.io
-    simp only [CodeModel.scontract, rText_osOfText hprint hos, S.osCatalogue, Option.getD_some]
+    rw [rText_scontract hprint hos hdur (by rw [hrowsText]; exact List.not_mem_nil)
+      (by rw [hrowsText]; exact List.not_mem_nil)]
   have houtput : S.STrace.output [(S.SState.start S.genericOs, S.SEv.fault 0 1), (s1, .exec 0 0),
       (s2, .exec 0 1), (s3, .exec 0 2), (s4, .exec 0 3), (s5, .exec 0 4), (s6, .exec 0 5),
       (s7, .call 0 (t7.reg .rax) t7.args 0 [])] (M.simage (rText [.faults 1 none, .switch 10009 10009])) 7 0 0 0 1 :=

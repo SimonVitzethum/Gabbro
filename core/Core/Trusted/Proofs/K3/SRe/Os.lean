@@ -314,7 +314,7 @@ theorem os0_ok : S.OsOk (M0.scontract p0) os0 := by
           · simp only [hn5, hn0, hn3, ↓reduceIte] at hr
             rw [hr] at h32
             have hpos : 0 < 2 ^ 32 := pow_pos (by omega) 32
-            omega
+            exact absurd h32 (Nat.not_le_of_gt hpos)
       · exact (hn5 hn5').elim
   · intro hf
     have hf17 : (rowsOfText p0).contains 17 = false := by
