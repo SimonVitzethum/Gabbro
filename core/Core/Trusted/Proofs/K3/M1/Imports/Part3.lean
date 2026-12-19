@@ -122,3 +122,7 @@ public import Core.Trusted.Proofs.K3.M1.PBig.BigFree.GuaranteesFree
 public import Core.Trusted.Proofs.K3.M1.PBig.BigExtra.InvR
 
 public import Core.Trusted.Proofs.K3.M1.PBig.BigExtra.PcFacts
+
+public import Core.Trusted.Proofs.K3.M1.PBig.BigExtra.InvRStep
+
+public import Core.Trusted.Proofs.K3.M1.PBig.BigExtra.InvRStep2
