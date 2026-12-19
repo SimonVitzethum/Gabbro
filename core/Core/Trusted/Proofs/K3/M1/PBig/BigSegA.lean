@@ -25,16 +25,17 @@ open Gabbro.Core.Ref
     cells of the prologue are at most 512 words long, as every other cell of it, and
     have room on every admitted hardware. No context is declared an outside party. -/
 def pBigD : List DeclLine := [.switch 0 1, .switch 1 0, .release 0 0, .row 304,
-    .row 5, .row 10, .row 12, .row 15, .row 7, .row 3, .row 18]
+    .row 5, .row 10, .row 12, .row 15, .row 7, .row 3, .row 18] ++ m1RowDecls
 
 /-- The base address of the body of `p_big`: the length of its header. Every phase window
     and every segment lemma of `p_big` is stated relative to this address, so a change of
     the header shifts nothing else. -/
 def pBigBase : Nat := pBigD.length
 
-/-- The base address of `p_big` is `11`. -/
-theorem pBigBase_eq : pBigBase = 11 := by
-  simp only [pBigBase, pBigD, List.length_cons, List.length_nil]
+/-- The base address of `p_big` is its header length. -/
+theorem pBigBase_eq : pBigBase = 11 + m1Rows.length := by
+  simp only [pBigBase, pBigD, m1RowDecls_eq, List.length_cons, List.length_nil,
+    List.length_append]; omega
 
 /-- An allocation pair around one operation on its handle: allocate a 512-word cell with
     status in register `8`, branch to the instruction after the jump on success (register

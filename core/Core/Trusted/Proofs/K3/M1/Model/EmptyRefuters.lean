@@ -36,25 +36,26 @@ theorem instr0_printTextOf_nil {ss : List Stmt}
   have h := elaborateText_printTextOf_instr hss hne hs
   simpa only [List.length_nil, Nat.zero_add] using h
 
-/-- The line count of `p_inout` is eight. -/
-theorem rawLines_length_p_inout : (rawLines p_inout).length = 8 := by
-  show (rawLines (printTextOf pInoutD pInoutS)).length = 8
+/-- The line count of `p_inout` is its header length plus five. -/
+theorem rawLines_length_p_inout : (rawLines p_inout).length = pInoutD.length + 5 := by
+  show (rawLines (printTextOf pInoutD pInoutS)).length = pInoutD.length + 5
   rw [rawLines_length_printTextOf pInout_textOk pInout_ne]
-  simp only [pInoutD, pInoutS, inoutBody, List.length_cons, List.length_nil]
+  simp only [pInoutS, inoutBody, List.length_cons, List.length_nil]
 
-/-- The line count of `p_mem` is fourteen. -/
-theorem rawLines_length_p_mem : (rawLines p_mem).length = 14 := by
-  show (rawLines (printTextOf pMemD pMemS)).length = 14
+/-- The line count of `p_mem` is its header length plus eleven. -/
+theorem rawLines_length_p_mem : (rawLines p_mem).length = pMemD.length + 11 := by
+  show (rawLines (printTextOf pMemD pMemS)).length = pMemD.length + 11
   rw [rawLines_length_printTextOf pMem_textOk pMem_ne]
-  simp only [pMemD, pMemS, List.length_cons, List.length_nil]
+  simp only [pMemS, List.length_cons, List.length_nil]
 
-/-- The line count of `p0` is five. -/
-theorem rawLines_length_p0 : (rawLines p0).length = 5 := by
+/-- The line count of `p0` is its header length plus two. -/
+theorem rawLines_length_p0 : (rawLines p0).length = p0D.length + 2 := by
   rw [p0_rawLines]
-  simp only [p0D, List.length_append, List.length_map, List.length_cons, List.length_nil]
+  simp only [List.length_append, List.length_map, List.length_cons, List.length_nil]
 
 /-- The first instruction of `p0` is its sending form. -/
-theorem p0_instr0 : (elaborateText p0).instr 3 = some (.send 0 0 0 0 false none) := by
+theorem p0_instr0 : (elaborateText p0).instr p0D.length =
+    some (.send 0 0 0 0 false none) := by
   have h0 := p0_code 0 p0Send (by simp only [p0Stmts, List.getElem?_cons_zero])
   simp only [p0Send, elaborateStmt, elaborateOperand, Option.map_none] at h0
   exact h0
@@ -83,7 +84,7 @@ theorem r277_not_mem_L : r277 ∉ L := by
   obtain h | h | h := l_eq_of_declLines_nil hx declLines_r277
   · have hi := congrArg declLines h
     rw [declLines_r277, p0_declLines] at hi
-    simp only [p0D] at hi
+    simp only [p0D, m1RowDecls_eq, List.cons_append, List.nil_append] at hi
     cases hi
   · have hl := congrArg (fun t => (rawLines t).length) h
     rw [rawLines_length_r277, rawLines_length_p_inout] at hl
@@ -116,7 +117,7 @@ theorem r280_not_mem_L : r280 ∉ L := by
   obtain h | h | h := l_eq_of_declLines_nil hx declLines_r280
   · have hi := congrArg declLines h
     rw [declLines_r280, p0_declLines] at hi
-    simp only [p0D] at hi
+    simp only [p0D, m1RowDecls_eq, List.cons_append, List.nil_append] at hi
     cases hi
   · have hl := congrArg (fun t => (rawLines t).length) h
     rw [rawLines_length_r280, rawLines_length_p_inout] at hl
@@ -149,7 +150,7 @@ theorem r335_not_mem_L : r335 ∉ L := by
   obtain h | h | h := l_eq_of_declLines_nil hx declLines_r335
   · have hi := congrArg declLines h
     rw [declLines_r335, p0_declLines] at hi
-    simp only [p0D] at hi
+    simp only [p0D, m1RowDecls_eq, List.cons_append, List.nil_append] at hi
     cases hi
   · have hl := congrArg (fun t => (rawLines t).length) h
     rw [rawLines_length_r335, rawLines_length_p_inout] at hl
@@ -184,7 +185,7 @@ theorem r305_not_mem_L : r305 ∉ L := by
   obtain h | h | h := l_eq_of_declLines_nil hx declLines_r305
   · have hi := congrArg declLines h
     rw [declLines_r305, p0_declLines] at hi
-    simp only [p0D] at hi
+    simp only [p0D, m1RowDecls_eq, List.cons_append, List.nil_append] at hi
     cases hi
   · have hl := congrArg (fun t => (rawLines t).length) h
     rw [rawLines_length_r305, rawLines_length_p_inout] at hl

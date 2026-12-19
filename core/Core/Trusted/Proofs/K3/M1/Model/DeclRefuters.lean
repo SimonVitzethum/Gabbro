@@ -25,59 +25,87 @@ open Gabbro.Core.Goal.M1.RefNamed
 
 /-- The sixteen distinct headers of the nineteen texts of `L`. -/
 def lHeaders : List (List DeclLine) :=
-  [[.row 7, .row 3, .row 18],
-   [.deterministic, .row 7, .row 3, .row 18],
-   [.faults 1 none, .row 7, .row 18],
-   [.share 0 3, .row 7, .row 3, .row 18],
-   [.label 0 1, .row 7, .row 3, .row 18],
-   [.os 1, .level 0 1, .row 5, .row 15, .row 7, .row 3, .row 18],
-   [.switch 0 1, .switch 1 0, .release 0 0, .row 304, .row 5, .row 10, .row 12, .row 15, .row 7, .row 3, .row 18],
-   [.entry 1 11, .row 7, .row 3, .row 18],
-   [.entry 2 11, .row 7, .row 3, .row 18],
-   [.session 0 0 false [(0, false, 0, 0), (0, true, 0, 0)], .row 7, .row 3, .row 18],
-   [.session 0 0 true [(0, false, 0, 0), (0, true, 0, 0)], .row 7, .row 3, .row 18],
-   [.random 0 [1, 1], .ends 0 100 1 2, .row 7, .row 3, .row 18, .row 17],
-   [.random 0 [1, 1], .terminates 0, .expected 0 1000, .row 7, .row 3, .row 18, .row 17],
-   [.privacy 0 4 2, .random 1 [1, 1], .random 2 [1, 1], .os 1, .row 5, .row 15, .row 7, .row 3, .row 18, .row 17],
-   [.random 0 [1, 1], .random 1 [1, 1], .guess 0 1 2 2, .os 1, .row 5, .row 15, .row 7, .row 3, .row 18, .row 17],
-   [.outside 1 0, .row 32, .row 304, .row 7, .row 3, .row 18, .row 13, .row 21, .row 22]]
+  [[.row 7, .row 3, .row 18] ++ m1RowDecls,
+   [.deterministic, .row 7, .row 3, .row 18] ++ m1RowDecls,
+   [.faults 1 none, .row 7, .row 18] ++ m1RowDecls,
+   [.share 0 3, .row 7, .row 3, .row 18] ++ m1RowDecls,
+   [.label 0 1, .row 7, .row 3, .row 18] ++ m1RowDecls,
+   [.os 1, .level 0 1, .row 5, .row 15, .row 7, .row 3, .row 18] ++ m1RowDecls,
+   [.switch 0 1, .switch 1 0, .release 0 0, .row 304, .row 5, .row 10, .row 12, .row 15,
+     .row 7, .row 3, .row 18] ++ m1RowDecls,
+   [.entry 1 (4 + m1Rows.length + 7), .row 7, .row 3, .row 18] ++ m1RowDecls,
+   [.entry 2 (4 + m1Rows.length + 7), .row 7, .row 3, .row 18] ++ m1RowDecls,
+   [.session 0 0 false [(0, false, 0, 0), (0, true, 0, 0)], .row 7, .row 3, .row 18] ++
+    m1RowDecls,
+   [.session 0 0 true [(0, false, 0, 0), (0, true, 0, 0)], .row 7, .row 3, .row 18] ++
+    m1RowDecls,
+   [.random 0 [1, 1], .ends 0 100 1 2, .row 7, .row 3, .row 18, .row 17] ++ m1RowDecls,
+   [.random 0 [1, 1], .terminates 0, .expected 0 1000, .row 7, .row 3, .row 18, .row 17] ++
+    m1RowDecls,
+   [.privacy 0 4 2, .random 1 [1, 1], .random 2 [1, 1], .os 1, .row 5, .row 15, .row 7,
+     .row 3, .row 18, .row 17] ++ m1RowDecls,
+   [.random 0 [1, 1], .random 1 [1, 1], .guess 0 1 2 2, .os 1, .row 5, .row 15, .row 7,
+     .row 3, .row 18, .row 17] ++ m1RowDecls,
+   [.outside 1 0, .row 32, .row 304, .row 7, .row 3, .row 18, .row 13, .row 21,
+    .row 22] ++ m1RowDecls ]
 
-theorem declLines_p_det : declLines p_det = [.deterministic, .row 7, .row 3, .row 18] := pDet_text.1
+theorem declLines_p_det : declLines p_det = [.deterministic, .row 7, .row 3, .row 18] ++ m1RowDecls := pDet_text.1
 
-theorem declLines_p_fault : declLines p_fault = [.faults 1 none, .row 7, .row 18] := pFault_text.1
+theorem declLines_p_fault : declLines p_fault = [.faults 1 none, .row 7, .row 18] ++ m1RowDecls := pFault_text.1
 
-theorem declLines_p_share : declLines p_share = [.share 0 3, .row 7, .row 3, .row 18] := pShare_text.1
+theorem declLines_p_share : declLines p_share = [.share 0 3, .row 7, .row 3, .row 18] ++ m1RowDecls := pShare_text.1
 
-theorem declLines_p_secret : declLines p_secret = [.label 0 1, .row 7, .row 3, .row 18] := pSecret_text.1
+theorem declLines_p_secret : declLines p_secret = [.label 0 1, .row 7, .row 3, .row 18] ++ m1RowDecls := pSecret_text.1
 
-theorem declLines_p_blind : declLines p_blind = [.os 1, .level 0 1, .row 5, .row 15, .row 7, .row 3, .row 18] := pBlind_text.1
+theorem declLines_p_blind : declLines p_blind = [.os 1, .level 0 1, .row 5, .row 15, .row 7, .row 3, .row 18] ++
+    m1RowDecls := pBlind_text.1
 
-theorem declLines_p_inout : declLines p_inout = [.row 7, .row 3, .row 18] := pInout_text.1
+theorem declLines_p_inout : declLines p_inout = [.row 7, .row 3, .row 18] ++ m1RowDecls := pInout_text.1
 
-theorem declLines_p_mem : declLines p_mem = [.row 7, .row 3, .row 18] := pMem_text.1
+theorem declLines_p_mem : declLines p_mem = [.row 7, .row 3, .row 18] ++ m1RowDecls := pMem_text.1
 
-theorem declLines_p_big : declLines p_big = [.switch 0 1, .switch 1 0, .release 0 0, .row 304, .row 5, .row 10, .row 12, .row 15, .row 7, .row 3, .row 18] := pBig_text.1
+theorem declLines_p_big : declLines p_big = [.switch 0 1, .switch 1 0, .release 0 0, .row 304, .row 5, .row 10, .row 12,
+    .row 15, .row 7, .row 3, .row 18] ++ m1RowDecls := pBig_text.1
 
-theorem declLines_p_spawnjoin : declLines p_spawnjoin = [.entry 1 11, .row 7, .row 3, .row 18] := pSpawnJoin_text.1
+theorem declLines_p_spawnjoin : declLines p_spawnjoin =
+    [.entry 1 (4 + m1Rows.length + 7), .row 7, .row 3, .row 18] ++ m1RowDecls :=
+  pSpawnJoin_text.1
 
-theorem declLines_p_preempt : declLines p_preempt = [.entry 2 11, .row 7, .row 3, .row 18] := pPreempt_text.1
+theorem declLines_p_preempt : declLines p_preempt =
+    [.entry 2 (4 + m1Rows.length + 7), .row 7, .row 3, .row 18] ++ m1RowDecls :=
+  pPreempt_text.1
 
-theorem declLines_p_sessA : declLines p_sessA = [.session 0 0 false [(0, false, 0, 0), (0, true, 0, 0)], .row 7, .row 3, .row 18] := pSessA_text.1
+theorem declLines_p_sessA : declLines p_sessA =
+    [.session 0 0 false [(0, false, 0, 0), (0, true, 0, 0)], .row 7, .row 3, .row 18] ++
+    m1RowDecls := pSessA_text.1
 
-theorem declLines_p_sessB : declLines p_sessB = [.session 0 0 true [(0, false, 0, 0), (0, true, 0, 0)], .row 7, .row 3, .row 18] := pSessB_text.1
+theorem declLines_p_sessB : declLines p_sessB =
+    [.session 0 0 true [(0, false, 0, 0), (0, true, 0, 0)], .row 7, .row 3, .row 18] ++
+    m1RowDecls := pSessB_text.1
 
-theorem declLines_p_sessC : declLines Session2.p_sessC = [.session 0 0 false [(0, false, 0, 0), (0, true, 0, 0)], .row 7, .row 3, .row 18] := Session2.pSessC_text.1
+theorem declLines_p_sessC : declLines Session2.p_sessC =
+    [.session 0 0 false [(0, false, 0, 0), (0, true, 0, 0)], .row 7, .row 3, .row 18] ++
+    m1RowDecls := Session2.pSessC_text.1
 
-theorem declLines_p_ends : declLines p_ends = [.random 0 [1, 1], .ends 0 100 1 2, .row 7, .row 3, .row 18, .row 17] := pEnds_text.1
+theorem declLines_p_ends : declLines p_ends =
+    [.random 0 [1, 1], .ends 0 100 1 2, .row 7, .row 3, .row 18, .row 17] ++
+    m1RowDecls := pEnds_text.1
 
-theorem declLines_p_term : declLines p_term = [.random 0 [1, 1], .terminates 0, .expected 0 1000, .row 7, .row 3, .row 18, .row 17] := pTerm_text.1
+theorem declLines_p_term : declLines p_term =
+    [.random 0 [1, 1], .terminates 0, .expected 0 1000, .row 7, .row 3, .row 18,
+    .row 17] ++ m1RowDecls := pTerm_text.1
 
-theorem declLines_p_priv : declLines p_priv = [.privacy 0 4 2, .random 1 [1, 1], .random 2 [1, 1], .os 1, .row 5, .row 15, .row 7, .row 3, .row 18, .row 17] := pPriv_text.1
+theorem declLines_p_priv : declLines p_priv =
+    [.privacy 0 4 2, .random 1 [1, 1], .random 2 [1, 1], .os 1, .row 5, .row 15,
+    .row 7, .row 3, .row 18, .row 17] ++ m1RowDecls := pPriv_text.1
 
-theorem declLines_p_guess : declLines p_guess = [.random 0 [1, 1], .random 1 [1, 1], .guess 0 1 2 2, .os 1, .row 5, .row 15, .row 7, .row 3, .row 18, .row 17] := pGuess_text.1
+theorem declLines_p_guess : declLines p_guess =
+    [.random 0 [1, 1], .random 1 [1, 1], .guess 0 1 2 2, .os 1, .row 5, .row 15,
+    .row 7, .row 3, .row 18, .row 17] ++ m1RowDecls := pGuess_text.1
 
 theorem declLines_p_out : declLines p_out =
-    [.outside 1 0, .row 32, .row 304, .row 7, .row 3, .row 18, .row 13, .row 21, .row 22] := pOut_text.1
+    [.outside 1 0, .row 32, .row 304, .row 7, .row 3, .row 18, .row 13, .row 21,
+      .row 22] ++ m1RowDecls := pOut_text.1
 
 /-- The header of every text of `L` is one of the sixteen headers. -/
 theorem l_declLines_mem {x : String} (hx : x ∈ L) : declLines x ∈ lHeaders := by
@@ -177,7 +205,8 @@ theorem r264_not_mem_L : r264 ∉ L := by
   intro hx
   have hd := l_declLines_mem hx
   rw [declLines_r264] at hd
-  simp only [r264D, lHeaders, List.mem_cons, List.not_mem_nil, or_false] at hd
+  simp only [r264D, lHeaders, m1RowDecls_eq, m1Rows, List.length_cons, List.length_nil,
+      List.cons_append, List.nil_append, List.mem_cons, List.not_mem_nil, or_false] at hd
   rcases hd with h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h <;> cases h
 
 /-- The header of `r265` is its os line. -/
@@ -189,7 +218,8 @@ theorem r265_not_mem_L : r265 ∉ L := by
   intro hx
   have hd := l_declLines_mem hx
   rw [declLines_r265] at hd
-  simp only [r265D, lHeaders, List.mem_cons, List.not_mem_nil, or_false] at hd
+  simp only [r265D, lHeaders, m1RowDecls_eq, m1Rows, List.length_cons, List.length_nil,
+      List.cons_append, List.nil_append, List.mem_cons, List.not_mem_nil, or_false] at hd
   rcases hd with h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h <;> cases h
 
 /-- The header of `r344` is its durable line. -/
@@ -201,7 +231,8 @@ theorem r344_not_mem_L : r344 ∉ L := by
   intro hx
   have hd := l_declLines_mem hx
   rw [declLines_r344] at hd
-  simp only [r344D, lHeaders, List.mem_cons, List.not_mem_nil, or_false] at hd
+  simp only [r344D, lHeaders, m1RowDecls_eq, m1Rows, List.length_cons, List.length_nil,
+      List.cons_append, List.nil_append, List.mem_cons, List.not_mem_nil, or_false] at hd
   rcases hd with h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h <;> cases h
 
 /-- The header of `r334` is its deviceBase and entry lines. -/
@@ -213,7 +244,8 @@ theorem r334_not_mem_L : r334 ∉ L := by
   intro hx
   have hd := l_declLines_mem hx
   rw [declLines_r334] at hd
-  simp only [r334D, lHeaders, List.mem_cons, List.not_mem_nil, or_false] at hd
+  simp only [r334D, lHeaders, m1RowDecls_eq, m1Rows, List.length_cons, List.length_nil,
+      List.cons_append, List.nil_append, List.mem_cons, List.not_mem_nil, or_false] at hd
   rcases hd with h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h <;> cases h
 
 /-- The header of `r337` is its deviceBase line. -/
@@ -225,7 +257,8 @@ theorem r337_not_mem_L : r337 ∉ L := by
   intro hx
   have hd := l_declLines_mem hx
   rw [declLines_r337] at hd
-  simp only [r337D, lHeaders, List.mem_cons, List.not_mem_nil, or_false] at hd
+  simp only [r337D, lHeaders, m1RowDecls_eq, m1Rows, List.length_cons, List.length_nil,
+      List.cons_append, List.nil_append, List.mem_cons, List.not_mem_nil, or_false] at hd
   rcases hd with h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h <;> cases h
 
 /-- The header of `r338` is its deviceBase line. -/
@@ -237,7 +270,8 @@ theorem r338_not_mem_L : r338 ∉ L := by
   intro hx
   have hd := l_declLines_mem hx
   rw [declLines_r338] at hd
-  simp only [r338D, lHeaders, List.mem_cons, List.not_mem_nil, or_false] at hd
+  simp only [r338D, lHeaders, m1RowDecls_eq, m1Rows, List.length_cons, List.length_nil,
+      List.cons_append, List.nil_append, List.mem_cons, List.not_mem_nil, or_false] at hd
   rcases hd with h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h <;> cases h
 
 /-- The header of `r340` is the deviceBase line `3`. -/
@@ -249,7 +283,8 @@ theorem r340_not_mem_L : r340 ∉ L := by
   intro hx
   have hd := l_declLines_mem hx
   rw [declLines_r340] at hd
-  simp only [r338D, lHeaders, List.mem_cons, List.not_mem_nil, or_false] at hd
+  simp only [r338D, lHeaders, m1RowDecls_eq, m1Rows, List.length_cons, List.length_nil,
+      List.cons_append, List.nil_append, List.mem_cons, List.not_mem_nil, or_false] at hd
   rcases hd with h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h <;> cases h
 
 /-- The header of `r342` is its deviceBase line. -/
@@ -261,7 +296,8 @@ theorem r342_not_mem_L : r342 ∉ L := by
   intro hx
   have hd := l_declLines_mem hx
   rw [declLines_r342] at hd
-  simp only [r342D, lHeaders, List.mem_cons, List.not_mem_nil, or_false] at hd
+  simp only [r342D, lHeaders, m1RowDecls_eq, m1Rows, List.length_cons, List.length_nil,
+      List.cons_append, List.nil_append, List.mem_cons, List.not_mem_nil, or_false] at hd
   rcases hd with h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h <;> cases h
 
 /-- The header of `r294` is its share line over `1`, not over the `3` of `p_share`. -/
@@ -273,7 +309,8 @@ theorem r294_not_mem_L : r294 ∉ L := by
   intro hx
   have hd := l_declLines_mem hx
   rw [declLines_r294] at hd
-  simp only [r294D, lHeaders, List.mem_cons, List.not_mem_nil, or_false] at hd
+  simp only [r294D, lHeaders, m1RowDecls_eq, m1Rows, List.length_cons, List.length_nil,
+      List.cons_append, List.nil_append, List.mem_cons, List.not_mem_nil, or_false] at hd
   rcases hd with h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h <;> cases h
 
 /-- The header of `r286` is its deterministic and faults lines. -/
@@ -285,7 +322,8 @@ theorem r286_not_mem_L : r286 ∉ L := by
   intro hx
   have hd := l_declLines_mem hx
   rw [declLines_r286] at hd
-  simp only [r286D, lHeaders, List.mem_cons, List.not_mem_nil, or_false] at hd
+  simp only [r286D, lHeaders, m1RowDecls_eq, m1Rows, List.length_cons, List.length_nil,
+      List.cons_append, List.nil_append, List.mem_cons, List.not_mem_nil, or_false] at hd
   rcases hd with h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h <;> cases h
 
 /-- The header of `r290e` is its ends line. -/
@@ -297,7 +335,8 @@ theorem r290e_not_mem_L : r290e ∉ L := by
   intro hx
   have hd := l_declLines_mem hx
   rw [declLines_r290e] at hd
-  simp only [r290eD, lHeaders, List.mem_cons, List.not_mem_nil, or_false] at hd
+  simp only [r290eD, lHeaders, m1RowDecls_eq, m1Rows, List.length_cons, List.length_nil,
+      List.cons_append, List.nil_append, List.mem_cons, List.not_mem_nil, or_false] at hd
   rcases hd with h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h <;> cases h
 
 /-- The header of `r290t` is its terminates line. -/
@@ -309,7 +348,8 @@ theorem r290t_not_mem_L : r290t ∉ L := by
   intro hx
   have hd := l_declLines_mem hx
   rw [declLines_r290t] at hd
-  simp only [r290tD, lHeaders, List.mem_cons, List.not_mem_nil, or_false] at hd
+  simp only [r290tD, lHeaders, m1RowDecls_eq, m1Rows, List.length_cons, List.length_nil,
+      List.cons_append, List.nil_append, List.mem_cons, List.not_mem_nil, or_false] at hd
   rcases hd with h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h <;> cases h
 
 /-- The header of `r290x` is its expected line. -/
@@ -321,7 +361,8 @@ theorem r290x_not_mem_L : r290x ∉ L := by
   intro hx
   have hd := l_declLines_mem hx
   rw [declLines_r290x] at hd
-  simp only [r290xD, lHeaders, List.mem_cons, List.not_mem_nil, or_false] at hd
+  simp only [r290xD, lHeaders, m1RowDecls_eq, m1Rows, List.length_cons, List.length_nil,
+      List.cons_append, List.nil_append, List.mem_cons, List.not_mem_nil, or_false] at hd
   rcases hd with h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h <;> cases h
 
 end Gabbro.Core.Goal.M1
