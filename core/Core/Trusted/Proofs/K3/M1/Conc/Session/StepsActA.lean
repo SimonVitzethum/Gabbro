@@ -8,10 +8,8 @@ namespace Gabbro.Core.Goal.M1.Session
 open Gabbro.Core.Ref
 open Gabbro.Core.Axiomatic
 /-!
-  The acting case of the step classification for the session body over machine A: from an
-  invariant state, an `act` step of context `0` is classified by the six body instructions
-  (write, ask, take, msgPayload, send, jump), the invariant is preserved, and the emitted
-  steps are allowed. Proved once over `SessFacts`, for both texts.
+  The acting case of the step classification for the session body over machine A: an `act`
+  step of context `0` is classified by the six body instructions, the invariant preserved.
 -/
 /-- Step classification, acting case, for the session body over machine A. -/
 theorem cstep_sess_act {M : CodeModel} {txt : String}
@@ -500,5 +498,4 @@ theorem cstep_sess_act {M : CodeModel} {txt : String}
     · simp only [visibleTo, Instr.readsArrival]
     · refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨d, cell, w, ?_, hpc⟩))))
       simp only [visibleTo, Instr.readsArrival]
-
 end Gabbro.Core.Goal.M1.Session
