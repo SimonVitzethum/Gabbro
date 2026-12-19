@@ -107,7 +107,8 @@ def ClausesKept (x : Execution) : Prop :=
 def Typed (x : Execution) : Prop :=
   (∀ i h e a d, x.event i = some (.access h e a d) →
     ∃ n c size owner label kind purpose dur ly shp,
-      x.event n = some (.alloc c h.base size h.gen owner label kind purpose dur ly shp) ∧ n < i ∧ h.base ≤ e.loc ∧
+      (x.event n = some (.alloc c h.base size h.gen owner label kind purpose dur ly shp) ∨
+        ∃ content, x.event n = some (.allocFresh c h.base size h.gen owner label kind purpose dur ly shp content)) ∧ n < i ∧ h.base ≤ e.loc ∧
         ly (e.loc - h.base) = some (e.ty, e.width) ∧ 0 < e.width ∧ e.loc - h.base + e.width ≤ size ∧
         (e.kind.writes = true → kind ≠ .code)) ∧
   (∀ i c h d shp, x.event i = some (.free c h d shp) → h.write = true) ∧
