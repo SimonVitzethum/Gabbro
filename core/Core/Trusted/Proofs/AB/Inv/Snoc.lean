@@ -123,19 +123,19 @@ theorem drainedAt_snoc {evs : List Ev} {e : Ev} {u : Nat} (hu : u < evs.length) 
       have hpoint : ∀ w, w < u →
           (match (evs ++ [e])[w]? with
            | some (.devWrite _ ee) => ee.kind.writes && decide (ee.loc = l) &&
-               ((List.range u).all (fun w' => match (evs ++ [e])[w']? with
+               ((List.range u).all fun w' => match (evs ++ [e])[w']? with
                  | some (.devWrite _ ee') =>
                      !(decide (w < w') && ee'.kind.writes && decide (ee'.loc = l))
                  | _ => true) &&
-               ((List.range u).all (fun k => !(decide (w < k) && consumesAt (evs ++ [e]) l k))))
+               ((List.range u).all fun k => !(decide (w < k) && consumesAt (evs ++ [e]) l k))
            | _ => false) =
           (match evs[w]? with
            | some (.devWrite _ ee) => ee.kind.writes && decide (ee.loc = l) &&
-               ((List.range u).all (fun w' => match evs[w']? with
+               ((List.range u).all fun w' => match evs[w']? with
                  | some (.devWrite _ ee') =>
                      !(decide (w < w') && ee'.kind.writes && decide (ee'.loc = l))
                  | _ => true) &&
-               ((List.range u).all (fun k => !(decide (w < k) && consumesAt evs l k))))
+               ((List.range u).all fun k => !(decide (w < k) && consumesAt evs l k))
            | _ => false) := by
         intro w hw
         rw [get_snoc_lt (hw.trans hu)]
@@ -145,9 +145,9 @@ theorem drainedAt_snoc {evs : List Ev} {e : Ev} {u : Nat} (hu : u < evs.length) 
           cases x with
           | devWrite hh ee =>
             dsimp only
-            congr 1
-            congr 1
-            · apply Bool.eq_iff_iff.mpr
+            refine congrArg₂ _ ?_ ?_
+            · refine congrArg₂ _ rfl ?_
+              apply Bool.eq_iff_iff.mpr
               simp only [List.all_eq_true, List.mem_range]
               constructor
               · intro h w' hw'
