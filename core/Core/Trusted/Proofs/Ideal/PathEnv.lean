@@ -58,4 +58,23 @@ theorem path_env_irun_prepend {M : IdealRun.Impl} {E : Nat → Prop} {susp : Lis
       exact IRun.cons (IStep.env hstep (hactor _ l _ hstep List.mem_cons_self))
         (fun c hc => by cases hc) hrun'
 
+/-- The actor and release side conditions of `path_env_irun_prepend` from the per-label facts that
+    a step forces nothing out, ends nothing, and belongs to no context. -/
+theorem envAcc_actor_rel {M : IdealRun.Impl} {acc : List (Option M.Label)}
+    (hacc : ∀ l ∈ acc, M.forces l = none ∧ M.endsAll l = false ∧
+      ∀ x, M.actor x l = none) :
+    (∀ (x : M.State) (l : Option M.Label) (u : M.State), M.step x l u → l ∈ acc →
+      M.actor x l = none) ∧
+    (∀ l ∈ acc, ∀ c, Releases M c ([l].filter M.shown) = false) := by
+  refine ⟨fun x l _ _ hl => (hacc l hl).2.2 x, fun l hl c => ?_⟩
+  simp only [Releases]
+  apply List.any_eq_false.mpr
+  intro x hx
+  have hxl : x = l := List.mem_singleton.mp (List.mem_filter.mp hx).1
+  obtain ⟨hfo, hea, -⟩ := hacc l hl
+  subst hxl
+  intro hcon
+  rw [hfo, hea] at hcon
+  cases hcon
+
 end Gabbro.Core.IdealRun
