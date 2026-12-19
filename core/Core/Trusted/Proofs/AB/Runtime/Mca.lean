@@ -35,9 +35,8 @@ theorem reading_mca {dom : Ctx → Domain} {run : Run} (outside : Ctx → Bool)
     · have hvpre : (readRun (State.empty dom dR) [] (run.take j))[v]? = some (.access h' e' a' d') := by
         rw [← hpre v hvl]
         exact hv'
-      have hU : updatesIn (readRun (State.empty dom dR) [] (run.take j)) e.loc
-          (readRun (State.empty dom dR) [] (run.take j))[v]? = true := by
-        rw [hvpre]
+      have hU : updatesIn (readRun (State.empty dom dR) [] (run.take j)) e.loc v = true := by
+        simp only [updatesIn, hvpre]
         show (e'.kind.writes && decide (e'.loc = e.loc)) = true
         rw [hw', decide_eq_true hl']
         rfl
@@ -136,9 +135,8 @@ theorem reading_mca {dom : Ctx → Domain} {run : Run} (outside : Ctx → Bool)
       · have hvpre : (readRun (State.empty dom dR) [] (run.take j))[v]? = some (.access h' e' a' d') := by
           rw [← hpre v hvl]
           exact hv'
-        have hU : updatesIn (readRun (State.empty dom dR) [] (run.take j)) e.loc
-            (readRun (State.empty dom dR) [] (run.take j))[v]? = true := by
-          rw [hvpre]
+        have hU : updatesIn (readRun (State.empty dom dR) [] (run.take j)) e.loc v = true := by
+          simp only [updatesIn, hvpre]
           show (e'.kind.writes && decide (e'.loc = e.loc)) = true
           rw [hw', decide_eq_true hl']
           rfl
@@ -218,7 +216,7 @@ theorem reading_mca {dom : Ctx → Domain} {run : Run} (outside : Ctx → Bool)
             rw [← hpre0 w hwlt]
             exact he1
           unfold effIn at hwupd
-          rw [hw'] at hwupd
+          simp only [updatesIn, hw'] at hwupd
           simp only [updatesIn, Bool.and_eq_true, decide_eq_true_eq] at hwupd
           have h1 := hwupd.1
           rw [Bool.or_eq_true] at h1
@@ -234,7 +232,7 @@ theorem reading_mca {dom : Ctx → Domain} {run : Run} (outside : Ctx → Bool)
             rw [← hpre0 w hwlt]
             exact he1
           unfold effIn at hwupd
-          rw [hw'] at hwupd
+          simp only [updatesIn, hw'] at hwupd
           simp only [updatesIn, Bool.and_eq_true, decide_eq_true_eq] at hwupd
           have h1 := hwupd.1
           rw [Bool.or_eq_true] at h1
