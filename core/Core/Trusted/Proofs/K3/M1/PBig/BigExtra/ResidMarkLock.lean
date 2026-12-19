@@ -222,7 +222,7 @@ theorem pBig_mark_before_require {M : CodeModel} (hM : M.elaborate = elaborateTe
         interval_cases off
         · exact absurd rfl hne
         · cases e1 with
-          | none => simp only [CEv.emit, Option.toList_none] at hoff
+          | none => simp only [CEv.emit, Option.toList_none, List.getElem?_nil, reduceCtorEq] at hoff
           | some ev =>
             cases ev with
             | act c r _ d cell w rd =>
@@ -238,7 +238,7 @@ theorem pBig_mark_before_require {M : CodeModel} (hM : M.elaborate = elaborateTe
             | glitch c2 pc r0 v cap => simp only [CEv.emit, List.getElem?_cons_succ,
                 List.getElem?_nil, reduceCtorEq] at hoff
         · cases e1 with
-          | none => simp only [CEv.emit, Option.toList_none] at hoff
+          | none => simp only [CEv.emit, Option.toList_none, List.getElem?_nil, reduceCtorEq] at hoff
           | some ev =>
             cases ev with
             | act c r _ d cell w rd =>

@@ -11,6 +11,23 @@ namespace Gabbro.Core.Goal.M1
 open Gabbro.Core.Ref
 open Gabbro.Core.Goal
 
+/-- A reachable classified non-switch step is in canonical classified form:
+    the two extra predicates agree away from domain switches. -/
+theorem pBigFormXR_to_formX {h : Hw} {s : State} {r : Step} (hf : PBigFormXR h s r)
+    (hsw : ∀ c d, r ≠ .switchDomain c d) : PBigFormX h s r := by
+  refine ⟨hf.1, ?_, hf.2.2⟩
+  cases r with
+  | switchDomain c d => exact absurd rfl (hsw c d)
+  | _ => exact hf.2.1
+
+/-- Cells-ok preservation along a reachable classified step: a domain
+    switch does not touch cells, and every other step is canonical. -/
+theorem pBigCellsOk_apply_formXR {h : Hw} {s : State} {r : Step} (hok : PBigCellsOk s)
+    (hf : PBigFormXR h s r) : PBigCellsOk (r.apply s) := by
+  cases r with
+  | switchDomain c d => exact hok
+  | _ => exact pBigCellsOk_apply_formX hok (pBigFormXR_to_formX hf (by intro c d hcon; cases hcon))
+
 /-- Race freedom of a `p_big` run from a free start. -/
 theorem pBig_raceFree_of_reachesR {M : CodeModel} {h : Hw}
     (hclass : PBigStepClassR (M := M) h) (hE : M.elaborate = elaborateText)
@@ -22,7 +39,7 @@ theorem pBig_raceFree_of_reachesR {M : CodeModel} {h : Hw}
   have hinv0 : PBigInvR u0 := hu0
   have hstep : ∀ {k : Nat} {st : Step}, (emitted CEv.emit es)[k]? = some st →
       (∃ d rd, st = Step.tick 0 d rd) ∨ (∃ cell w, st = Step.touch 0 cell w) ∨
-      PBigFormX h ((u0.ref).after ((emitted CEv.emit es).take k)) st := by
+      PBigFormXR h ((u0.ref).after ((emitted CEv.emit es).take k)) st := by
     intro k st hk
     have hres := pBig_run_stepR hclass hinv0 hr hk
     exact hres
@@ -41,12 +58,12 @@ theorem pBig_raceFree_of_reachesR {M : CodeModel} {h : Hw}
     · rcases hstep hi with ⟨d, rd, heq⟩ | ⟨cell, w, heq⟩ | hfi
       · cases heq
       · cases heq
-      · obtain ⟨hc1, -, -, -, -, -⟩ := pBig_access_formX hfi
+      · obtain ⟨hc1, -, -, -, -, -⟩ := pBig_access_formX (pBigFormXR_to_formX hfi (by intro c' d' hcon; cases hcon))
         subst hc1
         rcases hstep hj with ⟨d, rd, heq⟩ | ⟨cell, w, heq⟩ | hfj
         · cases heq
         · cases heq
-        · obtain ⟨hc2, -, -, -, -, -⟩ := pBig_access_formX hfj
+        · obtain ⟨hc2, -, -, -, -, -⟩ := pBig_access_formX (pBigFormXR_to_formX hfj (by intro c' d' hcon; cases hcon))
           subst hc2
           exact hconf.2.1 (hfi.2.1.2.2.1.trans hfj.2.1.2.2.1.symm)
     · cases hri : (emitted CEv.emit es)[i]? with
@@ -101,7 +118,7 @@ theorem pBig_raceFree_of_reachesR {M : CodeModel} {h : Hw}
     · rcases hstep hi with ⟨d, rd, heq⟩ | ⟨cell, w, heq⟩ | hfi
       · cases heq
       · cases heq
-      · obtain ⟨hc, -, -, -, -, -⟩ := pBig_access_formX hfi
+      · obtain ⟨hc, -, -, -, -, -⟩ := pBig_access_formX (pBigFormXR_to_formX hfi (by intro c' d' hcon; cases hcon))
         subst hc
         rcases hstep hj with ⟨d, rd, heq⟩ | ⟨cell, w, heq⟩ | hfj
         · cases heq
@@ -142,7 +159,7 @@ theorem pBig_raceFree_of_reachesR {M : CodeModel} {h : Hw}
       rcases hstep hj with ⟨d, rd, heq⟩ | ⟨cell, w, heq⟩ | hfj
       · cases heq
       · cases heq
-      · obtain ⟨hc2, -, -, -, -, -⟩ := pBig_access_formX hfj
+      · obtain ⟨hc2, -, -, -, -, -⟩ := pBig_access_formX (pBigFormXR_to_formX hfj (by intro c' d' hcon; cases hcon))
         subst hc2
         rcases lt_trichotomy i j with hlt | heq | hgt
         · exact hnhb1 (pBig_hb_po hlt hi hj hctxi.1 hctxi.2 rfl)
@@ -297,7 +314,7 @@ theorem pBig_raceFree_of_reachesR {M : CodeModel} {h : Hw}
     rcases hstep hw with ⟨d0, rd, heq⟩ | ⟨cell0, w0, heq⟩ | hfw
     · cases heq
     · cases heq
-    · obtain ⟨hc, -, -, -, -, -⟩ := pBig_access_formX hfw
+    · obtain ⟨hc, -, -, -, -, -⟩ := pBig_access_formX (pBigFormXR_to_formX hfw (by intro c' d' hcon; cases hcon))
       subst hc
       rcases hstep hz with ⟨d, rd, heq⟩ | ⟨cell, w, heq⟩ | hfz
       · cases heq
@@ -346,7 +363,7 @@ theorem pBig_requiredOrdered_of_reachesR {M : CodeModel} {h : Hw}
   have hinv0 : PBigInvR u0 := hu0
   have hstep : ∀ {k : Nat} {st : Step}, (emitted CEv.emit es)[k]? = some st →
       (∃ d rd, st = Step.tick 0 d rd) ∨ (∃ cell w, st = Step.touch 0 cell w) ∨
-      PBigFormX h ((u0.ref).after ((emitted CEv.emit es).take k)) st := by
+      PBigFormXR h ((u0.ref).after ((emitted CEv.emit es).take k)) st := by
     intro k st hk
     have hres := pBig_run_stepR hclass hinv0 hr hk
     exact hres
@@ -355,13 +372,13 @@ theorem pBig_requiredOrdered_of_reachesR {M : CodeModel} {h : Hw}
   rcases hstep hi with ⟨d, rd, heq⟩ | ⟨cell, w, heq⟩ | hfi
   · cases heq
   · cases heq
-  · obtain ⟨hc, hp⟩ := pBig_formX_require_ctx hfi
+  · obtain ⟨hc, hp⟩ := pBig_formX_require_ctx (pBigFormXR_to_formX hfi (by intro c' d' hcon; cases hcon))
     subst hc
     subst hp
     rcases hstep hjmark with ⟨d, rd, heq⟩ | ⟨cell, w, heq⟩ | hfm
     · cases heq
     · cases heq
-    · obtain ⟨hc', hp'⟩ := pBig_formX_mark_ctx hfm
+    · obtain ⟨hc', hp'⟩ := pBig_formX_mark_ctx (pBigFormXR_to_formX hfm (by intro c' d' hcon; cases hcon))
       subst hc'
       exact ⟨j, 0, hjmark, pBig_hb_po hjlt hjmark hi rfl rfl rfl, hcrash⟩
 
@@ -380,9 +397,9 @@ theorem pBig_disjointRunR {M : CodeModel} {h : Hw}
     (hr : ReachesBy (M.step p_big h) u0 es u) :
     DisjointRun u0.ref (emitted CEv.emit es) := by
   have hinv0 : PBigInvR u0 := hu0
-  obtain ⟨-, hall⟩ := pBig_allSteps_reaches_free hclass
+  obtain ⟨-, hall⟩ := pBig_allSteps_reachesR hclass
     (P := fun s r => PBigCellsOk s → PBigCellsOk (r.apply s))
-    (fun hf hok => pBigCellsOk_apply_formX hok hf) hinv0 hr
+    (fun hf hok => pBigCellsOk_apply_formXR hok hf) hinv0 hr
   have hinit : PBigCellsOk u0.ref := pBigCellsOk_of_invR hu0
   have key : ∀ n, n ≤ (emitted CEv.emit es).length →
       PBigCellsOk (u0.ref.after ((emitted CEv.emit es).take n)) :=
