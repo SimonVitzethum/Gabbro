@@ -61,7 +61,7 @@ theorem dmaRaceEx_hb {a b : Nat} (h : Hb dmaRaceEx a b) : a = 1 ∧ b = 2 := by
       ⟨_, _, hi, hj, _⟩ | ⟨_, ⟨_, _, _, _, hj, hi, _⟩ | ⟨_, _, _, _, hi, hj⟩⟩ |
       ⟨_, _, _, _, _, _, hi, hj, _, _, _, _, _, _⟩ | ⟨_, _, _, _, hi, hj, _, _, _, _, _, _⟩ |
       ⟨_, _, _, _, _, _, _, hi, hj, _, _, _, _, _, _⟩ | ⟨_, _, _, _, _, _, hi, hj, _, _, _, _, _, _⟩ |
-      ⟨_, _, _, hi, hj, _, _, _, _, _⟩
+      ⟨_, _, _, hp, hj⟩
     ·       rcases dmaRaceEx_cases hi with ⟨rfl, -⟩ | ⟨rfl, -⟩ | ⟨rfl, -⟩ <;>
         rcases dmaRaceEx_cases hj with ⟨rfl, -⟩ | ⟨rfl, -⟩ | ⟨rfl, -⟩ <;>
         cases hi <;> cases hj <;> omega
@@ -90,9 +90,9 @@ theorem dmaRaceEx_hb {a b : Nat} (h : Hb dmaRaceEx a b) : a = 1 ∧ b = 2 := by
     ·       rcases dmaRaceEx_cases hi with ⟨rfl, -⟩ | ⟨rfl, -⟩ | ⟨rfl, -⟩ <;>
         rcases dmaRaceEx_cases hj with ⟨rfl, -⟩ | ⟨rfl, -⟩ | ⟨rfl, -⟩ <;>
         cases hi <;> cases hj <;> omega
-    ·       rcases dmaRaceEx_cases hi with ⟨rfl, -⟩ | ⟨rfl, -⟩ | ⟨rfl, -⟩ <;>
+    ·       rcases dmaRaceEx_cases hp.1 with ⟨rfl, -⟩ | ⟨rfl, -⟩ | ⟨rfl, -⟩ <;>
         rcases dmaRaceEx_cases hj with ⟨rfl, -⟩ | ⟨rfl, -⟩ | ⟨rfl, -⟩ <;>
-        cases hi <;> cases hj <;> omega
+        cases hp.1 <;> cases hj <;> omega
   | trans _ _ ih1 ih2 =>
     obtain ⟨rfl, rfl⟩ := ih1
     obtain ⟨h1, -⟩ := ih2
@@ -101,24 +101,16 @@ theorem dmaRaceEx_hb {a b : Nat} (h : Hb dmaRaceEx a b) : a = 1 ∧ b = 2 := by
 /-- The access/drain conjunct of `RaceFree` is satisfiable (vacuously, on the empty execution). -/
 theorem raceFree_drain_erfuellbar :
     ∃ x : Execution, ∀ i j h e a d l w h' e', x.event i = some (.access h e a d) →
-      x.event j = some (.drainDev l) → e.loc = l → e'.ctx ≠ e.ctx → e'.loc = l →
-      x.event w = some (.devWrite h' e') → e'.kind.writes = true → w < j →
-      (∀ w' h'' e'', w < w' → w' < j → x.event w' = some (.devWrite h'' e'') →
-        e''.kind.writes = true → e''.loc ≠ l) →
-      (∀ k, w < k → k < j → x.event k ≠ some (.drainDev l)) →
-      (∀ k, w < k → k < j → x.event k ≠ some .crash) → Hb x i j ∨ Hb x j i := by
+      x.event j = some (.drainDev l) → e.loc = l → e'.ctx ≠ e.ctx →
+      newestDevWriteAt x.event l w j h' e' → Hb x i j ∨ Hb x j i := by
   exact ⟨emptyEx, fun i j h e a d l w h' e' hi => by cases hi⟩
 
 /-- The access/drain conjunct of `RaceFree` can fail: an access and a drain of another context's
     queued write, unordered either way. -/
 theorem raceFree_drain_refutable :
     ∃ x : Execution, ¬ ∀ i j h e a d l w h' e', x.event i = some (.access h e a d) →
-      x.event j = some (.drainDev l) → e.loc = l → e'.ctx ≠ e.ctx → e'.loc = l →
-      x.event w = some (.devWrite h' e') → e'.kind.writes = true → w < j →
-      (∀ w' h'' e'', w < w' → w' < j → x.event w' = some (.devWrite h'' e'') →
-        e''.kind.writes = true → e''.loc ≠ l) →
-      (∀ k, w < k → k < j → x.event k ≠ some (.drainDev l)) →
-      (∀ k, w < k → k < j → x.event k ≠ some .crash) → Hb x i j ∨ Hb x j i := by
+      x.event j = some (.drainDev l) → e.loc = l → e'.ctx ≠ e.ctx →
+      newestDevWriteAt x.event l w j h' e' → Hb x i j ∨ Hb x j i := by
   refine ⟨dmaRaceEx, fun h => ?_⟩
   have hlatest : ∀ w' h'' e'', 1 < w' → w' < 2 → dmaRaceEx.event w' = some (.devWrite h'' e'') →
       e''.kind.writes = true → e''.loc ≠ 0 := by
@@ -133,8 +125,8 @@ theorem raceFree_drain_refutable :
   have hnocrash : ∀ k, 1 < k → k < 2 → dmaRaceEx.event k ≠ some .crash := by
     intro k hk1 hk2 hkEv
     exact absurd hk2 (by omega)
-  have h2 := h 0 2 ⟨0, 0, true⟩ _ none 0 0 1 ⟨1, 0, true⟩ _ rfl rfl rfl Nat.one_ne_zero rfl rfl rfl
-    (by omega) hlatest hnodrain hnocrash
+  have h2 := h 0 2 ⟨0, 0, true⟩ _ none 0 0 1 ⟨1, 0, true⟩ _ rfl rfl rfl Nat.one_ne_zero
+    ⟨rfl, rfl, rfl, by omega, hlatest, hnodrain, hnocrash⟩
   · rcases h2 with h2 | h2
     · obtain ⟨h1, -⟩ := dmaRaceEx_hb h2
       cases h1
