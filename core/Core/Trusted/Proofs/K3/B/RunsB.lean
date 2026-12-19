@@ -28,10 +28,10 @@ def BInv (t : TCtl) : Prop :=
   (∀ r, t.cap r = noHandle) ∧ (∀ r, t.capLab r = 0) ∧
   (∀ r, t.msg r = none) ∧ (∀ r, t.msgLab r = 0) ∧ t.ctl = [] ∧
   ((t.owed = none ∧ (t.pc = 4 ∨ t.pc = 5)) ∨
-   (∃ p, t.owed = some p ∧ p.ins = .send 0 0 0 0 false none ∧ p.ticked = false ∧ t.pc = 4) ∨
-   (∃ p, t.owed = some p ∧ p.ins = .send 0 0 0 0 false none ∧ p.ticked = true ∧ t.pc = 4) ∨
-   (∃ p, t.owed = some p ∧ p.ins = .jump 4 ∧ p.ticked = false ∧ t.pc = 5) ∨
-   ∃ p, t.owed = some p ∧ p.ins = .jump 4 ∧ p.ticked = true ∧ t.pc = 5)
+   (∃ p, t.owed = some p ∧ p.ins = .send 0 0 0 0 false none ∧ p.ticked = false ∧ t.pc = 5) ∨
+   (∃ p, t.owed = some p ∧ p.ins = .send 0 0 0 0 false none ∧ p.ticked = true ∧ t.pc = 5) ∨
+   (∃ p, t.owed = some p ∧ p.ins = .jump 4 ∧ p.ticked = false ∧ t.pc = 4) ∨
+   ∃ p, t.owed = some p ∧ p.ins = .jump 4 ∧ p.ticked = true ∧ t.pc = 4)
 
 /-- An event of a thread at `p0`: the send of its context, a tick or a touch of that context, an
     answer to it, a crash, or a transient run of it standing at `0` or `1`. -/
@@ -131,8 +131,8 @@ theorem thread_p0_class {x : Execution} {hw : Hw} (hc : hw.cpuFaults = false) {c
         have hrel0 : (t.atJoin (M0.code p0).joinAt).rel 0 = false := hrel 0
         have hctlLab : (t.atJoin (M0.code p0).joinAt).ctlLab = 0 := by
           simp only [TCtl.ctlLab, hctl', List.foldl_nil]
-        have hpc1 : (t.atJoin (M0.code p0).joinAt).pc + 1 = 4 := by
-          show t.pc + 1 = 4
+        have hpc1 : (t.atJoin (M0.code p0).joinAt).pc + 1 = 5 := by
+          show t.pc + 1 = 5
           rw [hpc]
         cases hem with
         | send q0 p0 lb ch rel auth ai hA =>
