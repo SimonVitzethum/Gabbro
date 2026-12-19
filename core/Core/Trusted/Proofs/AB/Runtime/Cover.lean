@@ -504,13 +504,15 @@ theorem updates_of_in (hpre : ∀ i, i < evs.length → R[i]? = evs[i]?) {u : Na
                 have h1' : !(decide (w < w') && ee'.kind.writes && decide (ee'.loc = l)) = true := by
                   rw [hev2] at h1
                   exact h1
-                rw [decide_eq_true hlt2, hw'w, decide_eq_true hlocEq] at h1'
+                rw [decide_eq_true hlt2, hw'w, decide_eq_true (hlocEq.trans hdrain.1)] at h1'
                 exact absurd h1' (by decide),
               fun k hk1 hk2 hkEv => by
                 have h2 := List.all_eq_true.mp hall2 k (List.mem_range.mpr hk2)
                 unfold consumesAt at h2
+                have hkEv2 : (Execution.ofList R dom dR).event k = some (Ev.drainDev l) := by
+                  rw [← hdrain.1]; exact hkEv
                 have hev2 : evs[k]? = some (Ev.drainDev l) :=
-                  ((hpre k (hk2.trans hu)).symm.trans hkEv)
+                  ((hpre k (hk2.trans hu)).symm.trans hkEv2)
                 have h2' : !(decide (w < k) && decide (l = l)) = true := by
                   rw [hev2] at h2
                   exact h2
