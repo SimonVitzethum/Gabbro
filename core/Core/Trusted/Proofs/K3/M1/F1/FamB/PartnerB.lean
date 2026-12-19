@@ -150,7 +150,7 @@ theorem allocRequests_recvMap {φ : Nat → Ev → Ev} (hφ : recvOnly φ) (x : 
       rfl
     rw [hev]
     rcases hφ k e with h1 | ⟨c, m, m', rfl, h2, -, -, -⟩
-    · rw [h1, allocOrd_recvMap hφ, shapeAt_recvMap hφ]
+    · simp only [h1, allocOrd_recvMap hφ, shapeAt_recvMap hφ]
     · rw [h2]
 
 /-- A non-answer event of a partner is the same event of the original, and conversely. -/
@@ -411,21 +411,21 @@ theorem domainAt_recvMap {φ : Nat → Ev → Ev} (hφ : recvOnly φ) (x : Execu
     {c i d : Nat} : (recvMap φ x).DomainAt c i d ↔ x.DomainAt c i d := by
   have hsw : ∀ k d' shp, (recvMap φ x).event k = some (.switchDomain c d' shp) ↔
       x.event k = some (.switchDomain c d' shp) :=
-    fun k d' => recvMap_event_eq_of_not_recv hφ (fun c1 m hc => by cases hc)
+    fun k d' shp => recvMap_event_eq_of_not_recv hφ (fun c1 m hc => by cases hc)
   simp only [Execution.DomainAt]
   constructor <;> intro h
-  · rcases h with ⟨s, hs1, hs2, hs3, hs4⟩ | ⟨hno, hstart⟩
-    · exact Or.inl ⟨s, hs1, (hsw s d).mp hs2, fun hc => hs3 ((crashBetween_recvMap hφ x).mpr hc),
-        fun t d' ht1 ht2 ht3 => hs4 t d' ht1 ht2 ((hsw t d').mpr ht3)⟩
+  · rcases h with ⟨s, _shp, hs1, hs2, hs3, hs4⟩ | ⟨hno, hstart⟩
+    · exact Or.inl ⟨s, _shp, hs1, (hsw s d _shp).mp hs2, fun hc => hs3 ((crashBetween_recvMap hφ x).mpr hc),
+        fun t d' _shp2 ht1 ht2 ht3 => hs4 t d' _shp2 ht1 ht2 ((hsw t d' _shp2).mpr ht3)⟩
     · refine Or.inr ⟨?_, (startDomainAt_recvMap hφ x).mp hstart⟩
-      intro s d' hs1 hs2
-      exact (crashBetween_recvMap hφ x).mp (hno s d' hs1 ((hsw s d').mpr hs2))
-  · rcases h with ⟨s, hs1, hs2, hs3, hs4⟩ | ⟨hno, hstart⟩
-    · exact Or.inl ⟨s, hs1, (hsw s d).mpr hs2, fun hc => hs3 ((crashBetween_recvMap hφ x).mp hc),
-        fun t d' ht1 ht2 ht3 => hs4 t d' ht1 ht2 ((hsw t d').mp ht3)⟩
+      intro s d' shp hs1 hs2
+      exact (crashBetween_recvMap hφ x).mp (hno s d' shp hs1 ((hsw s d' shp).mpr hs2))
+  · rcases h with ⟨s, _shp, hs1, hs2, hs3, hs4⟩ | ⟨hno, hstart⟩
+    · exact Or.inl ⟨s, _shp, hs1, (hsw s d _shp).mpr hs2, fun hc => hs3 ((crashBetween_recvMap hφ x).mp hc),
+        fun t d' _shp2 ht1 ht2 ht3 => hs4 t d' _shp2 ht1 ht2 ((hsw t d' _shp2).mp ht3)⟩
     · refine Or.inr ⟨?_, (startDomainAt_recvMap hφ x).mpr hstart⟩
-      intro s d' hs1 hs2
-      exact (crashBetween_recvMap hφ x).mpr (hno s d' hs1 ((hsw s d').mp hs2))
+      intro s d' shp hs1 hs2
+      exact (crashBetween_recvMap hφ x).mpr (hno s d' shp hs1 ((hsw s d' shp).mp hs2))
 
 /-- Timing-cell states are the same for a partner execution. -/
 theorem uarchAt_recvMap {φ : Nat → Ev → Ev} (hφ : recvOnly φ) (x : Execution) :
