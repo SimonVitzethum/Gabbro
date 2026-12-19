@@ -195,5 +195,6 @@ theorem typed_of (h : typedOk evs = true) : Typed (Execution.ofList evs dom) := 
     rw [he'] at hc
     have hc2 := List.all_eq_true.mp hc off (List.mem_range.mpr hoff)
     rw [hly] at hc2
-    exact ⟨decide_eq_true_iff.mp (Bool.and_eq_true.mp (decide_eq_true_iff.mp hc2)).1,
-      decide_eq_true_iff.mp (Bool.and_eq_true.mp (decide_eq_true_iff.mp hc2)).2⟩
+    have hcc := decide_eq_true_iff.mp hc2
+    rw [Bool.and_eq_true] at hcc
+    exact ⟨decide_eq_true_iff.mp hcc.1, decide_eq_true_iff.mp hcc.2⟩
