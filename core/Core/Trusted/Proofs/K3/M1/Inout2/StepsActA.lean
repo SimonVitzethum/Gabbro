@@ -73,7 +73,7 @@ theorem cstep_inout_act {M : CodeModel} {txt : String} {base : Nat}
         (ctlView (u.ctl 0) (.const 0 0)), h.timingCell (u.ref.dom 0),
         h.touch (u.uarch (h.timingCell (u.ref.dom 0))) (.const 0 0)
           (touchOf (u.ctl 0) ((((u.ctl 0).atJoin (M.code txt)).set 0 0
-            (((u.ctl 0).atJoin (M.code txt)).ctlLab)).next) (.const 0 0)), ?_, hpc⟩)))),
+            (((u.ctl 0).atJoin (M.code txt)).ctlLab)).next) (.const 0 0)), ?_, hpc⟩))))),
       allowed_emit_inout (base := base) (u := u) ?_⟩
     · exact inoutRefInv_tick href _ _ false
     · refine Or.inr (Or.inl ?_)
