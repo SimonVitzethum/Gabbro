@@ -39,16 +39,18 @@ theorem bShadowInv_keepDur {sh : Shadow Nat} (h : BShadowInv sh) (inDur : Nat �
     BShadowInv (sh.keepDur inDur) :=
   ⟨fun _ => rfl, fun _ => rfl, fun _ => rfl, fun _ => rfl, rfl⟩
 
-/-- A send or a jump step of the shadow: neither instruction writes a register, a handle register
-    or an open branch, so an untainted shadow stays untainted. -/
+/-- A send, jump or write step of the shadow: none of these instructions writes a labelled
+    register, a handle register or opens a branch (the write's label is the shadow control
+    label, which is `0` here), so an untainted shadow stays untainted. -/
 theorem bShadowInv_step_p0 {sh : Shadow Nat} (h : BShadowInv sh) {pc : Nat}
-    {ins : Instr} (hins : ins = .send 0 0 0 0 false none ∨ ins = .jump 0)
+    {ins : Instr} (hins : ins = .send 0 0 0 0 false none ∨ ins = .jump 0 ∨
+      ins = .const 0 0)
     (join : Option Nat) (post : Reg → Nat) (postCap : Reg → Nat) (msgAns : Reg → List Nat)
     (took : Option (Nat × Option Nat)) (words : List Nat) (tookLab freeLab : Nat) (ph : Nat) (phQ : Nat) :
     BShadowInv (sh.step pc ins join post postCap msgAns took words tookLab freeLab ph phQ) := by
   obtain ⟨hlab, hcapLab, hans, hcapAns, hctl⟩ := h
   have hat := bShadowInv_at ⟨hlab, hcapLab, hans, hcapAns, hctl⟩ pc
-  rcases hins with rfl | rfl <;>
+  rcases hins with rfl | rfl | rfl <;>
     simp only [Shadow.step, Shadow.at, hctl, List.filter_nil, Instr.flow, List.mem_nil_iff,
       Bool.false_eq_true, ↓reduceIte] <;>
     exact ⟨hat.1, hat.2.1, hat.2.2.1, hat.2.2.2.1, rfl⟩
@@ -104,8 +106,41 @@ theorem shadowVisits_class {x : Execution} {hw : Hw} (hc : hw.cpuFaults = false)
     intro ht hsh
     obtain ⟨hreg, hlab, hrel, hcap, hcapLab, hmsg, hmsgLab, hctl, howed⟩ := ht
     rcases howed with ⟨-, -⟩ | ⟨p0, h0, -, -, -⟩ | ⟨p0, h0, -, -, -⟩ | ⟨p0, h0, -, -, -⟩ |
-      ⟨p0, h0, -, -, -⟩
-    · obtain (⟨hpc, rins⟩ | ⟨hpc, rins⟩) := p0_code_instr_cases t.pc ins hins
+      ⟨p0, h0, -, -, -⟩ | ⟨p0, h0, -, -, -⟩ | ⟨p0, h0, -, -, -⟩
+    · obtain (⟨hpc, rins⟩ | ⟨hpc, rins⟩ | ⟨hpc, rins⟩) := p0_code_instr_cases t.pc ins hins
+      · subst rins
+        cases hs with
+        | const r v =>
+          have hpc1 : t.pc + 1 = 4 := by rw [hpc]
+          have hctl' : (t.atJoin (M0.code p0).joinAt).ctl = [] := by
+            simp only [TCtl.atJoin, hctl, List.filter_nil]
+          refine ih ?_ ?_
+          · refine ⟨fun r => ?_, fun r => ?_, fun r => ?_, hcap, hcapLab, hmsg, hmsgLab, hctl',
+              Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨_, rfl, rfl, rfl, hpc1⟩)))))⟩
+            · by_cases hr : r = 0
+              · subst hr
+                show (if (0 : Reg) = 0 then 0 % 2 ^ 64 else t.reg 0) = 0
+                simp only [↓reduceIte, Nat.zero_mod]
+              · show (if r = 0 then 0 % 2 ^ 64 else t.reg r) = 0
+                rw [if_neg hr]
+                exact hreg r
+            · by_cases hr : r = 0
+              · subst hr
+                show (if (0 : Reg) = 0 then (t.atJoin (M0.code p0).joinAt).ctlLab else t.lab 0) = 0
+                simp only [↓reduceIte, TCtl.ctlLab, TCtl.atJoin, hctl, List.filter_nil,
+                  List.foldl_nil]
+              · show (if r = 0 then (t.atJoin (M0.code p0).joinAt).ctlLab else t.lab r) = 0
+                rw [if_neg hr]
+                exact hlab r
+            · by_cases hr : r = 0
+              · subst hr
+                show (if (0 : Reg) = 0 then false else t.rel 0) = false
+                simp only [↓reduceIte]
+              · show (if r = 0 then false else t.rel r) = false
+                rw [if_neg hr]
+                exact hrel r
+          · exact bShadowInv_step_p0 (bShadowInv_applyFaults hsh) (Or.inr (Or.inr rfl))
+              _ _ _ _ _ _ _ _ _ _
       · rw [rins] at hs
         cases hs
       · subst rins
@@ -131,14 +166,20 @@ theorem shadowVisits_class {x : Execution} {hw : Hw} (hc : hw.cpuFaults = false)
       cases hown
     · rw [h0] at hown
       cases hown
+    · rw [h0] at hown
+      cases hown
+    · rw [h0] at hown
+      cases hown
   | @emit t t' u sh sh' ins i e evs rest dm w hown hins hem hdm _ ih =>
     intro ht hsh
     obtain ⟨hreg, hlab, hrel, hcap, hcapLab, hmsg, hmsgLab, hctl, howed⟩ := ht
     rcases howed with ⟨-, -⟩ | ⟨p0, h0, -, -, -⟩ | ⟨p0, h0, -, -, -⟩ | ⟨p0, h0, -, -, -⟩ |
-      ⟨p0, h0, -, -, -⟩
-    · obtain (⟨hpc, rins⟩ | ⟨hpc, rins⟩) := p0_code_instr_cases t.pc ins hins
+      ⟨p0, h0, -, -, -⟩ | ⟨p0, h0, -, -, -⟩ | ⟨p0, h0, -, -, -⟩
+    · obtain (⟨hpc, rins⟩ | ⟨hpc, rins⟩ | ⟨hpc, rins⟩) := p0_code_instr_cases t.pc ins hins
+      · rw [rins] at hem
+        cases hem
       · subst rins
-        have hpc1 : t.pc + 1 = 4 := by rw [hpc]
+        have hpc1 : t.pc + 1 = 5 := by rw [hpc]
         cases hem with
         | send q0 p0 lb ch rel auth ai hA =>
           have hctl' : (t.atJoin (M0.code p0).joinAt).ctl = [] := by
@@ -164,11 +205,16 @@ theorem shadowVisits_class {x : Execution} {hw : Hw} (hc : hw.cpuFaults = false)
       cases hown
     · rw [h0] at hown
       cases hown
+    · rw [h0] at hown
+      cases hown
+    · rw [h0] at hown
+      cases hown
   | @tick t u sh sh' p i evs rest hown htk hu _ ih =>
     intro ht hsh
     obtain ⟨hreg, hlab, hrel, hcap, hcapLab, hmsg, hmsgLab, hctl, howed⟩ := ht
     rcases howed with ⟨h0, -⟩ | ⟨p0, h0, hins, -, hpc⟩ | ⟨p0, h0, -, htk0, -⟩ |
-      ⟨p0, h0, hins, -, hpc⟩ | ⟨p0, h0, -, htk0, -⟩
+      ⟨p0, h0, hins, -, hpc⟩ | ⟨p0, h0, -, htk0, -⟩ | ⟨p0, h0, hins, -, hpc⟩ |
+      ⟨p0, h0, -, htk0, -⟩
     · rw [h0] at hown
       cases hown
     · have hpp : p0 = p := Option.some.inj (h0.symm.trans hown)
@@ -182,7 +228,15 @@ theorem shadowVisits_class {x : Execution} {hw : Hw} (hc : hw.cpuFaults = false)
     · have hpp : p0 = p := Option.some.inj (h0.symm.trans hown)
       subst hpp
       exact ih ⟨hreg, hlab, hrel, hcap, hcapLab, hmsg, hmsgLab, hctl,
-        Or.inr (Or.inr (Or.inr (Or.inr ⟨_, rfl, hins, rfl, hpc⟩)))⟩ hsh
+        Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨_, rfl, hins, rfl, hpc⟩))))⟩ hsh
+    · have hpp : p0 = p := Option.some.inj (h0.symm.trans hown)
+      subst hpp
+      rw [htk0] at htk
+      cases htk
+    · have hpp : p0 = p := Option.some.inj (h0.symm.trans hown)
+      subst hpp
+      exact ih ⟨hreg, hlab, hrel, hcap, hcapLab, hmsg, hmsgLab, hctl,
+        Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨_, rfl, hins, rfl, hpc⟩)))))⟩ hsh
     · have hpp : p0 = p := Option.some.inj (h0.symm.trans hown)
       subst hpp
       rw [htk0] at htk
@@ -191,7 +245,8 @@ theorem shadowVisits_class {x : Execution} {hw : Hw} (hc : hw.cpuFaults = false)
     intro ht hsh
     obtain ⟨hreg, hlab, hrel, hcap, hcapLab, hmsg, hmsgLab, hctl, howed⟩ := ht
     rcases howed with ⟨h0, -⟩ | ⟨p0, h0, -, htk0, -⟩ | ⟨p0, h0, -, -, hpc⟩ |
-      ⟨p0, h0, -, htk0, -⟩ | ⟨p0, h0, -, -, hpc⟩
+      ⟨p0, h0, -, htk0, -⟩ | ⟨p0, h0, -, -, hpc⟩ | ⟨p0, h0, -, htk0, -⟩ |
+      ⟨p0, h0, -, -, hpc⟩
     · rw [h0] at hown
       cases hown
     · have hpp : p0 = p := Option.some.inj (h0.symm.trans hown)
@@ -199,13 +254,19 @@ theorem shadowVisits_class {x : Execution} {hw : Hw} (hc : hw.cpuFaults = false)
       rw [htk0] at htk
       cases htk
     · exact ih ⟨hreg, hlab, hrel, hcap, hcapLab, hmsg, hmsgLab, hctl,
-        Or.inl ⟨rfl, Or.inr hpc⟩⟩ hsh
+        Or.inl ⟨rfl, Or.inr (Or.inr hpc)⟩⟩ hsh
     · have hpp : p0 = p := Option.some.inj (h0.symm.trans hown)
       subst hpp
       rw [htk0] at htk
       cases htk
     · exact ih ⟨hreg, hlab, hrel, hcap, hcapLab, hmsg, hmsgLab, hctl,
         Or.inl ⟨rfl, Or.inl hpc⟩⟩ hsh
+    · have hpp : p0 = p := Option.some.inj (h0.symm.trans hown)
+      subst hpp
+      rw [htk0] at htk
+      cases htk
+    · exact ih ⟨hreg, hlab, hrel, hcap, hcapLab, hmsg, hmsgLab, hctl,
+        Or.inl ⟨rfl, Or.inr (Or.inl hpc)⟩⟩ hsh
   | @spec t u sh sh' i pc n w ds sc evs rest dm hown hdom hpcEq hn htr ih =>
     intro ht hsh
     exact ih ht hsh
@@ -221,7 +282,7 @@ theorem shadowVisits_class {x : Execution} {hw : Hw} (hc : hw.cpuFaults = false)
     cases hg
   | @stopCrash t u sh sh' i k evs rest rest' dm hown hins hdom htail _ ih =>
     intro _ _
-    obtain (⟨-, heq⟩ | ⟨-, heq⟩) := p0_code_instr_cases t.pc .stop hins <;> cases heq
+    obtain (⟨-, heq⟩ | ⟨-, heq⟩ | ⟨-, heq⟩) := p0_code_instr_cases t.pc .stop hins <;> cases heq
 
 /-- Flows over B for `p0`: the jump step is no flow case, and the send of context `0` carries
     the empty shadow label within channel `0`. -/
