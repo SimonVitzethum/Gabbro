@@ -136,10 +136,9 @@ theorem k3_siteReachedB : ∀ p, M0.accepts p → ∀ s, s < (sitesOf p).length 
       ((TCtl.init (M0.code p0) 0).put 0 0 (TCtl.init (M0.code p0) 0).ctlLab).next
       [(2, sendEvN), (3, tickEvN), (4, touchEvN)] := by
     refine Visits.silent 0 0 rfl hinstrC (Silent.const 0 0) hdomC ?_
-    refine Visits.tick (p := ⟨.const 0 0, (TCtl.init (M0.code p0) 0).view (.const 0 0),
-      (TCtl.init (M0.code p0) 0).touchOf
-        ((TCtl.init (M0.code p0) 0).put 0 0 (TCtl.init (M0.code p0) 0).ctlLab).next
-        (.const 0 0), h.timingCell 0, 0, false⟩) rfl rfl hu0 ?_
+    refine Visits.tick ?_ ?_ hu0 ?_
+    · rfl
+    · rfl
     refine Visits.touch rfl rfl ?_
     exact Visits.here hsend
   refine ⟨h, hrows, xPlain, 0,
