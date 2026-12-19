@@ -23,7 +23,7 @@ theorem label_decl_random {M : CodeModel} {n : Nat}
     (hprint : ∀ d ∈ ([.label 0 1, .switch n n] : List DeclLine), DeclPrintable d) :
     ∀ q, (M.simage (rText [.label 0 1, .switch n n])).decl.random q = [] := by
   intro q
-  show (Decl.ofText (printTextOf [.label 0 1, .switch n n] [p0Send])).random q = []
+  show (Decl.ofText (printTextOf [.label 0 1, .switch n n] [p0Send, .stop])).random q = []
   rw [decl_random_printTextOf hprint rText_textOk (rText_ne _)]
   simp only [List.foldl_cons, List.foldl_nil]
 

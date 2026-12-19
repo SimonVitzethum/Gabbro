@@ -18,7 +18,7 @@ open Gabbro.Core.Axiomatic
 -/
 
 /-- The body of the continues refuter: set register `0` to `0`, then join context `0`. -/
-def r280S : List Stmt := [.const (.num 0) 0, .join (.num 0)]
+def r280S : List Stmt := [.const (.num 0) 0, .join (.num 0), .stop]
 
 /-- The continues refuter text (no header). -/
 def r280 : String := printTextOf [] r280S
@@ -32,16 +32,18 @@ theorem r280_declPrintable : ∀ d ∈ ([] : List DeclLine), DeclPrintable d :=
 theorem r280_textOk : ∀ s ∈ r280S, StmtTextOk s := by
   intro s hs
   simp only [r280S, List.mem_cons, List.not_mem_nil, or_false] at hs
-  rcases hs with rfl | rfl
+  rcases hs with rfl | rfl | rfl
   · exact stmtTextOk_const
   · exact stmtTextOk_join
+  · exact stmtTextOk_stop
 
 theorem r280_h54 : ∀ s ∈ r280S, declareLine (joinWords (printStmt s)) = false := by
   intro s hs
   simp only [r280S, List.mem_cons, List.not_mem_nil, or_false] at hs
-  rcases hs with rfl | rfl
+  rcases hs with rfl | rfl | rfl
   · simp only [declareLine, wordsOf_printStmt stmtTextOk_const, printStmt]; rfl
   · simp only [declareLine, wordsOf_printStmt stmtTextOk_join, printStmt]; rfl
+  · simp only [declareLine, wordsOf_printStmt stmtTextOk_stop, printStmt]; rfl
 
 /-- The declarations of `r280` are well formed (there are none). -/
 theorem r280_decls : DeclsWellFormed r280 := by
@@ -64,11 +66,12 @@ theorem r280_wellFormed : WellFormedText r280 := by
   · intro t ht
     obtain ⟨s, hs, hst⟩ := ht
     simp only [r280S, List.mem_cons, List.not_mem_nil, or_false] at hs
-    rcases hs with rfl | rfl
+    rcases hs with rfl | rfl | rfl
     · rcases hst with h | ⟨r, h⟩ <;>
         simp only [Stmt.const.injEq, reduceCtorEq, or_false] at h
     · rcases hst with h | ⟨r, h⟩ <;>
         simp only [Stmt.join.injEq, reduceCtorEq, or_false] at h
+    · rcases hst with h | ⟨r, h⟩ <;> simp only [reduceCtorEq] at h
   · intro c l hl
     cases hl
 
@@ -82,7 +85,8 @@ theorem r280_devices : devicesOfText r280 = [] := by
 theorem r280_code {M : CodeModel} (hE : M.elaborate = elaborateText) :
     ∀ pc, (M.code r280).instr pc =
       if pc = 0 then some (.const 0 0)
-      else if pc = 1 then some (.join 0) else none := by
+      else if pc = 1 then some (.join 0)
+      else if pc = 2 then some .stop else none := by
   intro pc
   have hcode : (M.code r280) = elaborateText (printTextOf [] r280S) :=
     code_eq_elaborate hE r280_devices
@@ -99,16 +103,22 @@ theorem r280_code {M : CodeModel} (hE : M.elaborate = elaborateText) :
         r280_textOk r280_ne (i := 1) (s := .join (.num 0)) (by rfl)
       simp only [h0, ↓reduceIte]
       exact h
-    · have hnone := elaborateText_instr_none_ge (ds := ([] : List DeclLine))
-        r280_textOk r280_ne (pc := pc) (by simp only [List.length_nil, r280S,
-        List.length_cons, List.length_nil]; omega)
-      simp only [h0, h1, ↓reduceIte]
-      exact hnone
+    · by_cases h2 : pc = 2
+      · subst h2
+        have h := elaborateText_printTextOf_instr (ds := ([] : List DeclLine))
+          r280_textOk r280_ne (i := 2) (s := .stop) (by rfl)
+        simp only [h0, h1, ↓reduceIte]
+        exact h
+      · have hnone := elaborateText_instr_none_ge (ds := ([] : List DeclLine))
+          r280_textOk r280_ne (pc := pc) (by simp only [List.length_nil, r280S,
+          List.length_cons, List.length_nil]; omega)
+        simp only [h0, h1, h2, ↓reduceIte]
+        exact hnone
 
 /-- Every instruction of `r280` is the const or the join form. -/
 theorem r280_code_cases {M : CodeModel} (hE : M.elaborate = elaborateText)
     {pc : Nat} {i : Instr} (hi : (M.code r280).instr pc = some i) :
-    (pc = 0 ∧ i = .const 0 0) ∨ (pc = 1 ∧ i = .join 0) := by
+    (pc = 0 ∧ i = .const 0 0) ∨ (pc = 1 ∧ i = .join 0) ∨ (pc = 2 ∧ i = .stop) := by
   rw [r280_code hE] at hi
   by_cases h0 : pc = 0
   · subst h0
@@ -117,9 +127,13 @@ theorem r280_code_cases {M : CodeModel} (hE : M.elaborate = elaborateText)
   · by_cases h1 : pc = 1
     · subst h1
       simp only [h0, ↓reduceIte, Option.some.injEq] at hi
-      exact Or.inr ⟨rfl, hi.symm⟩
-    · simp only [h0, h1, ↓reduceIte] at hi
-      cases hi
+      exact Or.inr (Or.inl ⟨rfl, hi.symm⟩)
+    · by_cases h2 : pc = 2
+      · subst h2
+        simp only [h0, h1, ↓reduceIte, Option.some.injEq] at hi
+        exact Or.inr (Or.inr ⟨rfl, hi.symm⟩)
+      · simp only [h0, h1, h2, ↓reduceIte] at hi
+        cases hi
 
 /-- `r280` selects rows `7` and `3`. -/
 theorem r280_rowsOf {M : CodeModel} (hE : M.elaborate = elaborateText) :
@@ -132,10 +146,10 @@ theorem r280_rowsOf {M : CodeModel} (hE : M.elaborate = elaborateText) :
         some (.allocS k st sz lb 1 pu ly ex)) := by
     rintro (⟨pc, r, k, d, pu, hpc⟩ | ⟨pc, k, n, pu, al, hpc⟩ | ⟨pc, k, d, hpc⟩ |
       ⟨pc, k, sz, lb, pu, ly, ex, hpc⟩ | ⟨pc, k, st, sz, lb, pu, ly, ex, hpc⟩) <;>
-      (obtain (⟨-, hcontra⟩ | ⟨-, hcontra⟩) := r280_code_cases hE hpc <;> cases hcontra)
+      (obtain (⟨-, hcontra⟩ | ⟨-, hcontra⟩ | ⟨-, hcontra⟩) := r280_code_cases hE hpc <;> cases hcontra)
   have hct : ¬ ∃ pc r a b, (M.code r280).instr pc = some (.ctEq r a b) := by
     rintro ⟨pc, r, a, b, hpc⟩
-    obtain (⟨-, hcontra⟩ | ⟨-, hcontra⟩) := r280_code_cases hE hpc <;> cases hcontra
+    obtain (⟨-, hcontra⟩ | ⟨-, hcontra⟩ | ⟨-, hcontra⟩) := r280_code_cases hE hpc <;> cases hcontra
   have hblindgetd : ((S.osCatalogue (osOfText r280)).map
       fun c => c.io.blind).getD false = false := by
     have hos : osOfText r280 = 0 := by
@@ -222,7 +236,7 @@ theorem inv280_step {M : CodeModel} (hE : M.elaborate = elaborateText) {h : Hw}
     have hc : c = 0 := hstartedAll c hstarted
     subst hc
     rw [hpc0] at hinstr
-    obtain (⟨h1eq, -⟩ | ⟨-, hcontra⟩) := r280_code_cases hE hinstr
+    obtain (⟨h1eq, -⟩ | ⟨-, hcontra⟩ | ⟨h2eq, -⟩) := r280_code_cases hE hinstr
     · omega
     · subst hcontra
       cases hexec with
@@ -232,6 +246,7 @@ theorem inv280_step {M : CodeModel} (hE : M.elaborate = elaborateText) {h : Hw}
           exact hreg0
         rw [hregAJ, hended0] at hend
         cases hend
+    · omega
   | env houtstep =>
     rename_i r
     have hrne : r ≠ .crash := fun hh => he.1 (by rw [hh])
@@ -381,7 +396,7 @@ theorem k3m1_nv280 {M : CodeModel} (hE : M.elaborate = elaborateText)
     cases hstep1 with
     | act _ _ hstarted _ hinstrf hexecf =>
       rw [hpcInit] at hinstrf
-      obtain (⟨-, hi⟩ | ⟨h1eq, -⟩) := r280_code_cases hE hinstrf
+      obtain (⟨-, hi⟩ | ⟨h1eq, -⟩ | ⟨h2eq, -⟩) := r280_code_cases hE hinstrf
       · rw [hi] at hexecf
         cases hexecf with
         | const r n =>
@@ -400,6 +415,7 @@ theorem k3m1_nv280 {M : CodeModel} (hE : M.elaborate = elaborateText)
             show (Ctl.init (M.code r280) c).pc = 0
             simp only [Ctl.init, r280_entry_all hE c]
           · simp only [upd, ↓reduceIte, Ctl.next, Ctl.set, hctlAJ]
+      · omega
       · omega
   have hreach1 : ReachesBy (M.step r280 h) (M.init r280) [e1] u1 :=
     ReachesBy.cons _ hstep1 (ReachesBy.refl _)
@@ -424,7 +440,7 @@ theorem k3m1_nv280 {M : CodeModel} (hE : M.elaborate = elaborateText)
     cases hstepf with
     | act _ _ _ _ hinstrf hexecf =>
       rw [hpc0] at hinstrf
-      obtain (⟨h1eq, -⟩ | ⟨-, hcontra⟩) := r280_code_cases hE hinstrf
+      obtain (⟨h1eq, -⟩ | ⟨-, hcontra⟩ | ⟨h2eq, -⟩) := r280_code_cases hE hinstrf
       · omega
       · subst hcontra
         cases hexecf with
@@ -434,5 +450,6 @@ theorem k3m1_nv280 {M : CodeModel} (hE : M.elaborate = elaborateText)
             exact hreg0
           rw [hregAJ, hended0] at hend
           cases hend
+      · omega
 
 end Gabbro.Core.Goal.M1.RefNamed

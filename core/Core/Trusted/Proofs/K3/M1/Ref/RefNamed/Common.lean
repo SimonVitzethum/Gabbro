@@ -351,7 +351,8 @@ theorem declsWellFormed_printTextOf {ds : List DeclLine} {ss : List Stmt}
     exact Or.inl (h54 s hs)
 
 /-- A printed header/body text is well formed when its declarations are, its jump and
-    branch targets land on body lines or at its end, its entries land on body lines, and
+    branch targets land on body lines or at its end, its entries land on body lines, its
+    last body line is a `stop` or a `jump` (so no fall-through runs onto the halt address), and
     no body line allocates without a failure channel (no plain `alloc`: `lineReads`
     refuses it). The last premise is `rfl` for a concrete body without one. -/
 theorem wellFormedText_printTextOf {ds : List DeclLine} {ss : List Stmt}
@@ -362,7 +363,9 @@ theorem wellFormedText_printTextOf {ds : List DeclLine} {ss : List Stmt}
     (htargets : ∀ t, (∃ s ∈ ss, s = .jump t ∨ ∃ r, s = .branch r t) →
       ds.length ≤ t ∧ t < ds.length + ss.length)
     (hentries : ∀ c l, DeclLine.entry c l ∈ ds →
-      ds.length ≤ l ∧ l < ds.length + ss.length) :
+      ds.length ≤ l ∧ l < ds.length + ss.length)
+    (hlast : ss.getLast?.elim true (fun s => match s with
+      | .stop => true | .jump _ => true | _ => false) = true := by rfl) :
     WellFormedText (printTextOf ds ss) := by
   have hstrip : (stripText? 0 (printTextOf ds ss).toList).isSome = true := by
     apply stripText?_zero_isSome
@@ -379,39 +382,69 @@ theorem wellFormedText_printTextOf {ds : List DeclLine} {ss : List Stmt}
     addrIn_ones (lineFormSizes_printTextOf_ones hss hne)
   have hplacedlen : (placed (printTextOf ds ss)).length = ds.length + ss.length :=
     placed_length_printTextOf hss hne
-  have hreads_atom : ∀ (s : Stmt) (i : Nat), s ∈ ss →
+  have hreads_atom : ∀ (s : Stmt) (i : Nat), ds.length ≤ i →
+      ss[i - ds.length]? = some s →
       lineReads (printTextOf ds ss) (lineForms (printTextOf ds ss))
         ((lineForms (printTextOf ds ss)).map
           (LineForm.size (namedRegs (printTextOf ds ss))
             (tempBase (printTextOf ds ss)))) i (.atom s) = true := by
-    intro s i hs
+    intro s i hlen hpos
+    have hpos2 : i - ds.length < ss.length := (List.getElem?_eq_some_iff.mp hpos).1
+    have hmem : s ∈ ss := List.mem_of_getElem? hpos
+    have hplaced : ∀ j, ds.length ≤ j → j < ds.length + ss.length →
+        ((placed (printTextOf ds ss))[j]?.bind Prod.fst).isSome = true := by
+      intro j _ hj
+      obtain ⟨s', hs'⟩ : ∃ s, ss[j - ds.length]? = some s :=
+        ⟨ss[j - ds.length], List.getElem?_eq_getElem (by omega)⟩
+      have hinstr := elaborateText_printTextOf_instr hss hne hs'
+      rw [show ds.length + (j - ds.length) = j by omega] at hinstr
+      simp only [elaborateText] at hinstr
+      simp only [hinstr, Option.isSome_some]
+    have hfall : i + 1 < ds.length + ss.length ∨ s = .stop ∨ ∃ t, s = .jump t := by
+      by_cases hlt : i + 1 < ds.length + ss.length
+      · exact Or.inl hlt
+      · have hlast_eq : ss.getLast? = some s := by
+          have h1 : ss.length - 1 = i - ds.length := by omega
+          rw [List.getLast?_eq_getElem?, h1]
+          exact hpos
+        rw [hlast_eq] at hlast
+        simp only [Option.elim_some] at hlast
+        cases s with
+        | stop => exact Or.inr (Or.inl rfl)
+        | jump t => exact Or.inr (Or.inr ⟨t, rfl⟩)
+        | _ => cases hlast
     cases s with
     | jump t =>
-      have htgt := htargets t ⟨_, hs, Or.inl rfl⟩
-      simp only [lineReads, hadrin, decide_eq_true_eq]
-      obtain ⟨hlo, hhi⟩ := htgt
-      have hj : t - ds.length < ss.length := by omega
-      obtain ⟨s', hs'⟩ : ∃ s, ss[t - ds.length]? = some s :=
-        ⟨ss[t - ds.length], List.getElem?_eq_getElem hj⟩
-      have hinstr := elaborateText_printTextOf_instr hss hne hs'
-      rw [show ds.length + (t - ds.length) = t by omega] at hinstr
-      simp only [elaborateText] at hinstr
-      simp only [hinstr, Option.isSome_some]
+      have htgt := htargets t ⟨_, hmem, Or.inl rfl⟩
+      dsimp only [lineReads, lineFragment, fragSuccsOkFrom, elaborateStmt, Stmt.relocate,
+        Instr.succs, Option.elim]
+      simp only [hadrin, List.all_cons, List.all_nil, Bool.and_true]
+      exact hplaced t htgt.1 htgt.2
     | branch r t =>
-      have htgt := htargets t ⟨_, hs, Or.inr ⟨r, rfl⟩⟩
-      simp only [lineReads, hadrin, decide_eq_true_eq]
-      obtain ⟨hlo, hhi⟩ := htgt
-      have hj : t - ds.length < ss.length := by omega
-      obtain ⟨s', hs'⟩ : ∃ s, ss[t - ds.length]? = some s :=
-        ⟨ss[t - ds.length], List.getElem?_eq_getElem hj⟩
-      have hinstr := elaborateText_printTextOf_instr hss hne hs'
-      rw [show ds.length + (t - ds.length) = t by omega] at hinstr
-      simp only [elaborateText] at hinstr
-      simp only [hinstr, Option.isSome_some]
+      have htgt := htargets t ⟨_, hmem, Or.inr ⟨r, rfl⟩⟩
+      have hlt : i + 1 < ds.length + ss.length := by
+        rcases hfall with h | hstop | ⟨t', hjump⟩
+        · exact h
+        · cases hstop
+        · cases hjump
+      dsimp only [lineReads, lineFragment, fragSuccsOkFrom, elaborateStmt, Stmt.relocate,
+        Instr.succs, Option.elim]
+      simp only [hadrin, List.all_cons, List.all_nil, Bool.and_true, Bool.and_eq_true]
+      exact ⟨hplaced t htgt.1 htgt.2, hplaced (i + 1) (by omega) hlt⟩
     | alloc k sz lb kd pu ex =>
-      have hall := List.all_eq_true.mp hnoalloc _ hs
+      have hall := List.all_eq_true.mp hnoalloc _ hmem
       exact Bool.noConfusion hall
-    | _ => rfl
+    | stop => rfl
+    | _ =>
+      have hlt : i + 1 < ds.length + ss.length := by
+        rcases hfall with h | h | ⟨t, h⟩
+        · exact h
+        · cases h
+        · cases h
+      dsimp only [lineReads, lineFragment, fragSuccsOkFrom, elaborateStmt, Stmt.relocate,
+        Instr.succs, Option.elim]
+      simp only [hadrin, List.all_cons, List.all_nil, Bool.and_true]
+      exact hplaced (i + 1) (by omega) hlt
   have hreads : ∀ i f, (lineForms (printTextOf ds ss))[i]? = some f →
       i < headerLen (printTextOf ds ss) ∨
         lineReads (printTextOf ds ss) (lineForms (printTextOf ds ss))
@@ -439,11 +472,10 @@ theorem wellFormedText_printTextOf {ds : List DeclLine} {ss : List Stmt}
       rw [hi3] at hi
       have hf : f = .atom (ss[i - ds.length]?.getD .stop) := (Option.some.inj hi).symm
       subst hf
-      have hmem : (ss[i - ds.length]?.getD .stop) ∈ ss := by
+      have hposi : ss[i - ds.length]? = some (ss[i - ds.length]?.getD .stop) := by
         rw [List.getElem?_eq_getElem hi2]
         simp only [Option.getD_some]
-        exact List.getElem_mem ..
-      exact Or.inr (hreads_atom _ i hmem)
+      exact Or.inr (hreads_atom _ i (by omega) hposi)
   refine ⟨hstrip, hdecls, hreads, ?_⟩
   intro c l hl
   rw [entriesOfText_printTextOf hds hss hne] at hl

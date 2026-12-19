@@ -22,7 +22,7 @@ open Gabbro.Core.Goal.M1.RefNamed
 def r28D : List DeclLine := [.protocol 0 [(0, 0, 1)]]
 
 /-- Its body: question `1` in register `0`, then send on channel `0`. -/
-def r28S : List Stmt := [.const (.num 0) 1, .send (.num 0) (.num 1) 0 0 false none]
+def r28S : List Stmt := [.const (.num 0) 1, .send (.num 0) (.num 1) 0 0 false none, .stop]
 
 /-- The protocol refuter text. -/
 def r28 : String := printTextOf r28D r28S
@@ -42,9 +42,12 @@ theorem r28_textOk : ∀ s ∈ r28S, StmtTextOk s := by
   rcases h2 with h | h
   · subst h
     exact stmtTextOk_const
-  · have h3 := List.mem_singleton.mp h
-    subst h3
-    exact stmtTextOk_send_none
+  · have h3 := List.mem_cons.mp h
+    rcases h3 with rfl | h3
+    · exact stmtTextOk_send_none
+    · have hStop := List.mem_singleton.mp h3
+      subst hStop
+      exact stmtTextOk_stop
 
 theorem r28_decls : DeclsWellFormed r28 := by
   refine declsWellFormed_printTextOf r28_declPrintable r28_textOk r28_ne
@@ -76,9 +79,12 @@ theorem r28_wellFormed : WellFormedText r28 := by
     rcases h2 with h | h
     · subst h
       rcases hst with h | ⟨r, h⟩ <;> cases h
-    · have h3 := List.mem_singleton.mp h
-      subst h3
-      rcases hst with h | ⟨r, h⟩ <;> cases h
+    · have h3 := List.mem_cons.mp h
+      rcases h3 with rfl | h3
+      · rcases hst with h | ⟨r, h⟩ <;> cases h
+      · have hStop := List.mem_singleton.mp h3
+        subst hStop
+        rcases hst with h | ⟨r, h⟩ <;> cases h
   · intro c l hl
     simp only [r28D, List.mem_singleton, List.not_mem_nil, or_false] at hl
     exact absurd hl (by simp only [reduceCtorEq, not_false_eq_true])
@@ -238,7 +244,7 @@ theorem k3m1_nv228_j28 {M : CodeModel} (hE : M.elaborate = elaborateText)
 def r29D : List DeclLine := [.sends 0 [1], .asks 0 [0]]
 
 /-- Its body: one send on channel `0`. -/
-def r29S : List Stmt := [.send (.num 0) (.num 0) 0 0 false none]
+def r29S : List Stmt := [.send (.num 0) (.num 0) 0 0 false none, .stop]
 
 /-- The reach refuter text. -/
 def r29 : String := printTextOf r29D r29S
@@ -253,9 +259,10 @@ theorem r29_declPrintable : ∀ d ∈ r29D, DeclPrintable d := by
 
 theorem r29_textOk : ∀ s ∈ r29S, StmtTextOk s := by
   intro s hs
-  simp only [r29S, List.mem_singleton] at hs
-  subst hs
-  exact stmtTextOk_send_none
+  simp only [r29S, List.mem_cons, List.not_mem_nil, or_false] at hs
+  rcases hs with rfl | rfl
+  · exact stmtTextOk_send_none
+  · exact stmtTextOk_stop
 
 theorem r29_decls : DeclsWellFormed r29 := by
   refine declsWellFormed_printTextOf r29_declPrintable r29_textOk r29_ne
@@ -310,9 +317,10 @@ theorem r29_wellFormed : WellFormedText r29 := by
   refine wellFormedText_printTextOf r29_declPrintable r29_textOk r29_ne r29_decls (by rfl) ?_ ?_
   · intro t ht
     obtain ⟨s, hs, hst⟩ := ht
-    simp only [r29S, List.mem_singleton] at hs
-    subst hs
-    rcases hst with h | ⟨r, h⟩ <;> cases h
+    simp only [r29S, List.mem_cons, List.not_mem_nil, or_false] at hs
+    rcases hs with rfl | rfl
+    · rcases hst with h | ⟨r, h⟩ <;> cases h
+    · rcases hst with h | ⟨r, h⟩ <;> cases h
   · intro c l hl
     simp only [r29D, List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hl
     rcases hl with h | h <;> cases h

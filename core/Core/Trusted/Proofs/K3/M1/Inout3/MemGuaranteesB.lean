@@ -131,7 +131,7 @@ theorem k3m1_memFam_bGuarantees {M : CodeModel} {txt : String} {base : Nat}
     · cases heq
     · cases heq
     · cases heq
-      rcases hcell with ⟨a2, size2, owner, kind2, purpose, _, hcreated, -, -⟩ | ⟨-, hlb0⟩
+      rcases hcell with ⟨a2, size2, owner, kind2, purpose, _, -, hcreated, -, -⟩ | ⟨-, hlb0⟩
       · obtain ⟨c2, dur2, ly2, shp2, hevent⟩ := hcreated
         rcases hform a2 _ hevent with ⟨b3, gen3, owner3, dd3, heq3, -⟩ | ⟨dd3, heq3⟩ |
           ⟨b3, g3, dd3, heq3⟩ | ⟨b3, g3, rf3, v3, dd3, heq3⟩ | ⟨dd3, _rd, heq3⟩ |
