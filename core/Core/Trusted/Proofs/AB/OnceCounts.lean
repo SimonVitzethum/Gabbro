@@ -140,6 +140,7 @@ theorem askCount_step_other {dom : Ctx → Domain} {run : Run} {j c q : Nat} {s 
     (hnotask : ∀ c' q', readStep s evs r ≠ .ask c' q')
     (hiff : ∀ k, (readX dom dR run).CrashBetween k (j + 1) ↔ (readX dom dR run).CrashBetween k j) :
     (readX dom dR run).askCount (j + 1) c q = (readX dom dR run).askCount j c q := by
+  classical
   cases r with
   | ask c' q' => exact absurd rfl (hnotask c' q')
   | _ =>
@@ -171,6 +172,7 @@ theorem recvCount_step_other {dom : Ctx → Domain} {run : Run} {j c q : Nat} {s
     (hnotrecv : ∀ c' m, readStep s evs r ≠ .recv c' m)
     (hiff : ∀ k, (readX dom dR run).CrashBetween k (j + 1) ↔ (readX dom dR run).CrashBetween k j) :
     (readX dom dR run).recvCount (j + 1) c q = (readX dom dR run).recvCount j c q := by
+  classical
   cases r with
   | recv c' m => exact absurd rfl (hnotrecv c' m)
   | _ =>
