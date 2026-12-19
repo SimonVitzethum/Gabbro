@@ -233,7 +233,7 @@ theorem executionOf_recvMap {M : CodeModel} {p : String} {head lbl ch : Nat} {ql
         obtain ⟨s, c0, d, hs, hhb, hcb⟩ := hspawn hc0 q hq hnc0
         refine ⟨s, c0, d, (hnr (fun c1 m hc => by cases hc)).mpr hs,
           (hb_recvMap hφ x).mpr hhb, fun hc => hcb ((crashBetween_recvMap hφ x).mp hc)⟩
-      · intro j c0 hs hj p hp hlt
+      · intro j c0 hs shp hj p hp hlt
         obtain ⟨q, hq, rfl⟩ := List.mem_map.mp hp
         have hj0 := (hnr (fun c1 m hc => by cases hc)).mp hj
         rcases hpre1 j c0 hs hj0 q hq hlt with ⟨m, hm⟩ | hm | ⟨k, hk1, hk2, hk3⟩
@@ -248,7 +248,7 @@ theorem executionOf_recvMap {M : CodeModel} {p : String} {head lbl ch : Nat} {ql
           exact recvOnly_of_ne_recv hφ (fun c1 m hc => by cases hc)
         · refine Or.inr (Or.inr ⟨k, hk1, hk2, ?_⟩)
           exact (hnr (fun c1 m hc => by cases hc)).mpr hk3
-      · intro j c0 hs hj p hp hlt hall
+      · intro j c0 hs shp hj p hp hlt hall
         obtain ⟨q, hq, rfl⟩ := List.mem_map.mp hp
         have hj0 := (hnr (fun c1 m hc => by cases hc)).mp hj
         have hall0 : ∀ q0 ∈ evs, q.1 < q0.1 → q0.1 < j → ∃ m, q0.2 = .recv c m := by
