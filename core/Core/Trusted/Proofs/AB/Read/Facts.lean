@@ -258,16 +258,18 @@ theorem reaches_origin {code : Code} {decl : Decl} {hw : Hw} {u₀ u : CSys} {es
     (h : ReachesBy (CStep code decl hw) u₀ es u) (hinv : ForcedEnded u₀.ref)
     (hres : ∀ snap : Snap, .restore snap ∉ emitted CEv.emit es) :
     u.ref = u₀.ref.after (emitted CEv.emit es) ∧ AllSteps u₀.ref (emitted CEv.emit es) (Origin decl hw) := by
+  revert hres
   induction h with
-  | refl s => exact ⟨rfl, fun k st hk => by cases hk⟩
+  | refl s => intro _; exact ⟨rfl, fun k st hk => by cases hk⟩
   | @cons s t u e es hst _ ih =>
+    intro hres
     have hres_tail : ∀ snap : Snap, .restore snap ∉ emitted CEv.emit es :=
       fun snap hmem => hres snap (by
         simp only [emitted, List.flatMap_cons, List.mem_append]
         exact Or.inr hmem)
     obtain ⟨hu, hall⟩ := ih (cstep_forcedEnded hst hinv (fun snap heq => hres snap (by
       rw [heq]
-      exact List.mem_append_left _ (List.mem_cons_self _ _)))) hres_tail
+      exact List.mem_append_left _ List.mem_cons_self))) hres_tail
     have hnf : ∀ c, s.ref.ended c = false → c ∉ s.ref.forced := fun c hend hm => by
       rw [hinv c hm] at hend
       cases hend
@@ -315,6 +317,9 @@ theorem reaches_origin {code : Code} {decl : Decl} {hw : Hw} {u₀ u : CSys} {es
         exact hn⟩), hall⟩⟩
     | @glitch c _ _ _ _ _ hout hs hend =>
       exact ⟨hu, (allSteps_cons _ _ _).mpr ⟨Or.inl ⟨c, hs, hend, hout, rfl, True.intro, fun _ _ h => by cases h⟩,
+        hall⟩⟩
+    | undSet _ hno hout hs hend hv hn hreg =>
+      exact ⟨hu, (allSteps_cons _ _ _).mpr ⟨Or.inr (Or.inl ⟨hno, hout, hs, hend, hv, hn, hreg⟩),
         hall⟩⟩
 
 /-- A property every step keeps holds after every list of steps. -/
