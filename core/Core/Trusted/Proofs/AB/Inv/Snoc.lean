@@ -58,11 +58,11 @@ theorem takeWhile_snoc_reset {evs : List Ev} {e : Ev} {d u : Nat}
     | zero =>
       simp only [List.getElem?_cons_zero, Option.some.injEq] at hu
       subst hu
-      simp only [List.cons_append, List.takeWhile_cons, bne, beq_self_eq_true, ↓reduceIte]
+      simp only [List.cons_append, List.takeWhile_cons, bne, beq_self_eq_true, Bool.false_eq_true, ↓reduceIte]
     | succ u =>
       simp only [List.getElem?_cons_succ] at hu
       rw [List.cons_append, List.takeWhile_cons, List.takeWhile_cons]
-      by_cases hx : (match x with | Ev.resetDev d' => d != d' | _ => true) = true
+      by_cases hx : (fun e => match e with | Ev.resetDev d' => d != d' | _ => true) x = true
       · simp only [hx, ↓reduceIte]
         congr 1
         exact ih hu
@@ -77,7 +77,8 @@ theorem zeroesIn_snoc {evs : List Ev} {e : Ev} (hcov : CovInv evs) {u : Nat} (hu
     cases x with
     | erase c h => exact coversIn_snoc (hcov u c h (Or.inl he)) l
     | resetDev d =>
-      show createdByIn ((evs ++ [e]).takeWhile _) d l = createdByIn (evs.takeWhile _) d l
+      change createdByIn ((evs ++ [e]).takeWhile (fun e => match e with | Ev.resetDev d' => d != d' | _ => true)) d l =
+        createdByIn (evs.takeWhile (fun e => match e with | Ev.resetDev d' => d != d' | _ => true)) d l
       rw [takeWhile_snoc_reset he]
     | _ => rfl
 

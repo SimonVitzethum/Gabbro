@@ -92,7 +92,7 @@ theorem cstep_time_isolated {code : Code} {decl : Decl} {hw : Hw} {u t : CSys} {
     have hne : hw.timingCell d ≠ cell := fun e => by
       rcases hn with h1 | ⟨d', hd', hmem'⟩ | h2
       · rw [← e] at h1; rw [h1] at hout; cases hout
-      · have : d' = d := hpart d' hd'
+      · have : d' = d := hpart d' (hd'.trans e.symm)
         rw [this] at hmem'; rw [hmem] at hmem'; cases hmem'
       · rw [hstable] at h2; cases h2
     simp only [upd]
@@ -104,6 +104,6 @@ theorem cstep_time_isolated {code : Code} {decl : Decl} {hw : Hw} {u t : CSys} {
       cases hf : u.ref.devPending.find? (fun p => p.2.loc = l) <;> simp only [Step.apply, hf]
     | _ => first | rfl | exact ho.elim
   | glitch _ _ _ _ _ => exact ⟨rfl, rfl⟩
-  | clockJump _ _ => exact ⟨rfl, rfl⟩
+  | clockJump _ => exact ⟨rfl, rfl⟩
 
 end Gabbro.Core.Ref
