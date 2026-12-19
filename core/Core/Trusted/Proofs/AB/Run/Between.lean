@@ -146,7 +146,7 @@ theorem reading_between {code : Code} {decl : Decl} {hw : Hw} {dom : Ctx → Dom
     · exact h
     · have hpj' : p.1 + 1 = j := by omega
       rw [hpj', List.getElem?_eq_getElem hjl, hrj] at hr'
-      exact False.elim (hnp _ _ _ (Option.some.inj hr'))
+      exact False.elim (hnp _ _ _ (Option.some.inj hr').symm)
   have hctx : run[p.1].ctx = c := by
     have h1 := hpc.1
     rw [hep, readStep_ctx (allSteps_at hR.guar.faithful hpl)] at h1
