@@ -190,7 +190,7 @@ theorem k3_bGuarantees : ∀ p h, M0.accepts p → M0.rowsHold p h → h.faults 
     rw [hmem d] at hlim
     cases hlim
   · refine ⟨fun i hh e a d hi _ _ _ => (hno_access i hh e a d hi).elim,
-      fun i hh e hi _ _ _ => (hno_devWrite i hh e hi).elim⟩
+      fun i hh e hi => (hno_devWrite i hh e hi).elim⟩
   · intro i c holds hi
     exact (hno_clause i c holds hi).elim
   · refine ⟨?_, fun i c d hh a shp hi => (hno_grant i c d hh a shp hi).elim,
