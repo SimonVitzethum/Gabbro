@@ -116,10 +116,10 @@ theorem seg_aux {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false) {N :
             s1 (acc.filter (impl M0 p0 h).shown ++ []) s :=
           path_env_irun_prepend hpath1 hactorAcc hrelAcc
             (IRun.nil (M := impl M0 p0 h) (E := fun c => ¬ Done (impl M0 p0 h) c s) s (by
-              intro c hc
+              intro c hcmem
               have hc0 : c = 0 := by
-                simp only [List.filter_nil, List.mem_cons, List.not_mem_nil, or_false] at hc
-                exact hc
+                simp only [List.filter_nil, List.mem_cons, List.not_mem_nil, or_false] at hcmem
+                exact hcmem
               subst hc0
               show ¬ Done (impl M0 p0 h) 0 s
               exact not_done_p0 hf hc hu hpc1))
@@ -129,7 +129,11 @@ theorem seg_aux {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false) {N :
               (acc.filter (impl M0 p0 h).shown ++ []) =
             (((some sendLabel :: acc) : List (Option (impl M0 p0 h).Label)) ++ []).filter
               (impl M0 p0 h).shown := by
-          simp only [List.append_nil, ← List.filter_append]
+          have stepA : (([some sendLabel].filter (impl M0 p0 h).shown) ++
+                (acc.filter (impl M0 p0 h).shown)) =
+              (((some sendLabel :: acc) : List (Option (impl M0 p0 h).Label)).filter
+                (impl M0 p0 h).shown) := (List.filter_append ..).symm
+          rw [List.append_nil, List.append_nil, stepA]
         rw [e]
         exact Hoist.refl _
       · cases hls
@@ -195,12 +199,12 @@ theorem seg_aux {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false) {N :
                 (impl M0 p0 h).touches l a = true →
                 (impl M0 p0 h).touches x a = false := by
             intro l hl hvis x _ a ht
-            rcases List.mem_append.mp hl with h | h
-            · have hl2 : l = some sendLabel := List.mem_singleton.mp h
+            rcases List.mem_append.mp hl with hmem | hmem
+            · have hl2 : l = some sendLabel := List.mem_singleton.mp hmem
               subst hl2
               rw [impl_visible_send] at hvis
               cases hvis
-            · have hl2 : l = some jumpLabel := List.mem_singleton.mp h
+            · have hl2 : l = some jumpLabel := List.mem_singleton.mp hmem
               subst hl2
               have htf : (impl M0 p0 h).touches (some jumpLabel) a = false := rfl
               rw [htf] at ht
@@ -216,8 +220,7 @@ theorem seg_aux {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false) {N :
             have stepA : (([some sendLabel].filter (impl M0 p0 h).shown) ++
                   (acc.filter (impl M0 p0 h).shown)) =
                 (((some sendLabel :: acc) : List (Option (impl M0 p0 h).Label)).filter
-                  (impl M0 p0 h).shown) := by
-              rw [← List.filter_append]
+                  (impl M0 p0 h).shown) := (List.filter_append ..).symm
             have stepB : ([some jumpLabel].filter (impl M0 p0 h).shown) = [] :=
               List.filter_cons_of_neg (fun hh => by
                 have hcontra := impl_shown_jump.symm.trans hh; cases hcontra)
@@ -308,8 +311,7 @@ theorem seg_aux {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false) {N :
             have stepA : (([some sendLabel].filter (impl M0 p0 h).shown) ++
                   (acc.filter (impl M0 p0 h).shown)) =
                 (((some sendLabel :: acc) : List (Option (impl M0 p0 h).Label)).filter
-                  (impl M0 p0 h).shown) := by
-              rw [← List.filter_append]
+                  (impl M0 p0 h).shown) := (List.filter_append ..).symm
             rw [stepA]
             simp only [List.append_assoc]
           have eR : ((((some sendLabel :: acc) : List (Option (impl M0 p0 h).Label)) ++
