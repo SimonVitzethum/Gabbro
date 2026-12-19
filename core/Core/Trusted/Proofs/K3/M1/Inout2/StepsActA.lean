@@ -68,7 +68,7 @@ theorem cstep_inout_act {M : CodeModel} {txt : String} {base : Nat}
   obtain (⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩) :=
     F.instrCases _ _ hinstr
   · cases hexec
-    refine ⟨⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩,
+    refine ⟨⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩,
       Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨h.dur (.const 0 0) (u.uarch (h.timingCell (u.ref.dom 0)))
         (ctlView (u.ctl 0) (.const 0 0)), h.timingCell (u.ref.dom 0),
         h.touch (u.uarch (h.timingCell (u.ref.dom 0))) (.const 0 0)
