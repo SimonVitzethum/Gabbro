@@ -2,6 +2,7 @@ module
 
 public import Core.Trusted.Proofs.K3.M1.Prob.ProbA.Term.TermGuarantees
 public import Core.Trusted.Proofs.K3.M1.Prob.ProbA.Term.TermActChoice
+public import Core.Trusted.Proofs.K3.M1.Prob.FreshDraw
 
 @[expose] public section
 
@@ -308,13 +309,20 @@ theorem k3m1_nv360 {M : CodeModel} (hE : M.elaborate = elaborateText)
         (fun hh => StepsWithoutEnd (M.code p) (M.decl p) h (M.init p) c n (beforeHw hh))
         k ≤ ε) := by
   obtain ⟨hf, hc⟩ := term_rowsHold_faultfree hE hrows
+  have hw17 : hw.freshRandom = true := hrows.1 17 (by
+    rw [term_rowsOf hE]
+    exact List.mem_cons_of_mem _ (List.mem_cons_of_mem _
+      (List.mem_cons_of_mem _ List.mem_cons_self)))
   have hG := k3m1_term_probGuarantees hE hrows 0
   have hfirst := termAdv_first hE (hw := hw)
   refine ⟨p_term, hw, 0, termAdv hw (M.init p_term), hacc, hrows, pTerm_decl.1,
-    termAdv_valid hE hf hc, termAdv_once, [termAdv hw (M.init p_term) []], hfirst.2.1, ?_,
-    fun ε hε => (hG.2 _ (termAdv_valid hE hf hc) (fun _ => termAdv_once)).2.1 0 pTerm_decl.1 ε hε⟩
-  have h1 := hfirst.2.2
-  omega
+    termAdv_valid hE hf hc, termAdv_once, [termAdv hw (M.init p_term) []], hfirst.2.1, ?_, ?_⟩
+  · have h1 := hfirst.2.2
+    omega
+  · intro ε hε
+    obtain ⟨n, hn⟩ := (hG.2 _ (termAdv_valid hE hf hc) (fun _ => termAdv_once)).2.1
+      0 pTerm_decl.1 ε hε
+    exact ⟨n, fun k => by simpa only [hw17, Gabbro.Core.Goal.M1.ProbFresh.probOfF_true] using hn k⟩
 
 /-- NV:365 for `p_term` over A. -/
 theorem k3m1_nv365 {M : CodeModel} (hE : M.elaborate = elaborateText)
@@ -329,6 +337,10 @@ theorem k3m1_nv365 {M : CodeModel} (hE : M.elaborate = elaborateText)
         expOf (M.decl p) (M.init p) A (fun hh => (actsCount c (beforeHw hh) : ℚ)) k [] ≤
           b := by
   obtain ⟨hf, hc⟩ := term_rowsHold_faultfree hE hrows
+  have hw17 : hw.freshRandom = true := hrows.1 17 (by
+    rw [term_rowsOf hE]
+    exact List.mem_cons_of_mem _ (List.mem_cons_of_mem _
+      (List.mem_cons_of_mem _ List.mem_cons_self)))
   have hG := k3m1_term_probGuarantees hE hrows 0
   have hfirst := termAdv_first hE (hw := hw)
   have hexp : expOf (M.decl p_term) (M.init p_term) (termAdv hw (M.init p_term))
@@ -348,6 +360,8 @@ theorem k3m1_nv365 {M : CodeModel} (hE : M.elaborate = elaborateText)
     omega
   · rw [hexp]
     norm_num
-  · exact (hG.2 _ (termAdv_valid hE hf hc) (fun _ => termAdv_once)).2.2.1 0 1000 pTerm_decl.2.1 1
+  · have hh := (hG.2 _ (termAdv_valid hE hf hc) (fun _ => termAdv_once)).2.2.1 0 1000
+      pTerm_decl.2.1 1
+    rwa [hw17, Gabbro.Core.Goal.M1.ProbFresh.expOfF_true] at hh
 
 end Gabbro.Core.Goal.M1
