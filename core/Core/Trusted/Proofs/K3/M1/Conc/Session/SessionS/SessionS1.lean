@@ -83,16 +83,10 @@ theorem sess_simage_decl_session {M : CodeModel} {p : String} :
     (M.simage p).decl.session = (Decl.ofText p).session := rfl
 
 /-- The host contract of `p_sessA`: the generic contract. -/
-theorem pSessA_scontract {M : CodeModel} : M.scontract p_sessA = S.genericContract := by
-  simp only [CodeModel.scontract, pSessA_text.2.1, pSessA_text.2.2.1, pSessA_text.2.2.2.2,
-    S.osCatalogue, Option.getD_some]
-  rfl
+theorem pSessA_scontract {M : CodeModel} : M.scontract p_sessA = S.genericContract := rfl
 
 /-- The host contract of `p_sessB`: the generic contract. -/
-theorem pSessB_scontract {M : CodeModel} : M.scontract p_sessB = S.genericContract := by
-  simp only [CodeModel.scontract, pSessB_text.2.1, pSessB_text.2.2.1, pSessB_text.2.2.2.2,
-    S.osCatalogue, Option.getD_some]
-  rfl
+theorem pSessB_scontract {M : CodeModel} : M.scontract p_sessB = S.genericContract := rfl
 
 /-- The generic host keeps the contract of both session texts. -/
 theorem sess_osOk {M : CodeModel} :

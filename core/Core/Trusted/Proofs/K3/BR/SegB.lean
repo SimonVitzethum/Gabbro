@@ -66,16 +66,20 @@ theorem readsAnswerSinceCrash_eq_false_of_any {s : List Ev}
   exact key s false rfl h
 
 
+/-- A proposition that does not hold decides to `false`, stated generically over the
+    proposition so no concrete decision is evaluated. -/
+theorem decide_false_of_not {p : Prop} [Decidable p] (h : ¬p) : decide p = false :=
+  decide_eq_false h
+
 /-- The `midCan` test for a receipt at `p0` from an open instruction over a list none of whose
     events reads an answer of context `0`. -/
 theorem midCan_recv_true_of_any {h : Hw} {s : List Ev} {m : Message} {v : Bool}
     (hopen : openInstr (fun _ => false) s 0 = true)
     (hnoans : (s.any fun e => e.ctx == 0 && e.readsAnswer) = false) :
     (MB0 h).midCan s (some (.recv 0 m, v)) 0 = true := by
-  rw [midCan_label_recv]
   letI := Classical.propDecidable (ReachReadsB (M0.code p0) ((M0.code p0).entry 0))
-  simp only [hopen, readsAnswerSinceCrash_eq_false_of_any hnoans,
-    decide_eq_false (p0_not_reachReadsB _)]
+  rw [midCan_label_recv, hopen, readsAnswerSinceCrash_eq_false_of_any hnoans,
+    decide_false_of_not (p0_not_reachReadsB ((M0.code p0).entry 0))]
   rfl
 
 /-- The sending instruction at `p0` as one unit, from the send on: middle steps stand in the unit, a crash
