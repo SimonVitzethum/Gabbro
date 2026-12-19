@@ -128,7 +128,7 @@ theorem probNoninterferent_refutable :
     plainHw.freshRandom emptyStart 0 (firstAnswer 0) (secretAdv 0)).1 (hb 0)
   have hs' := (Gabbro.Core.Goal.M1.ProbFresh.sameLowF_congr_noRandom (fun q => rfl) true
     plainHw.freshRandom emptyStart 0 (firstAnswer 0) (secretAdv 5) (secretAdv 0)).1 hs
-  have he := h.2 _ _ hv5 hv0 (honest 5) (honest 0) hb5 hb0 hs' 1 (fun o => o = some 5)
+  have he := h.2 _ _ hv5 hv0 (honce 5) (honce 0) hb5 hb0 hs' 1 (fun o => o = some 5)
   have h5 : probOf (secDecl) emptyStart (secretAdv 5) (fun h => firstAnswer 0 h = some 5) 1 = 1 := by
     rw [secretAdv_prob, if_pos (secretAdv_first 5)]
   have h0 : probOf (secDecl) emptyStart (secretAdv 0) (fun h => firstAnswer 0 h = some 5) 1 = 0 := by
