@@ -137,7 +137,7 @@ theorem pBig_succPc_ge_143 {M : CodeModel} (hM : M.elaborate = elaborateText) {h
     · subst hc0
       change pBigBase + 143 ≤ (u.ctl 0).pc at hge
       omega
-    · simp only [afterOutside] at hge
+    · simp only [afterOutside, Ctl.init] at hge
       have hentry : (M.code p_big).entry 0 = pBigBase := pBig_entry hM 0
       omega
     · change pBigBase + 143 ≤ (u.ctl 0).pc at hge
