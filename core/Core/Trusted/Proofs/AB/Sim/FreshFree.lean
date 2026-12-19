@@ -1219,9 +1219,10 @@ theorem freshFree_iff {dom : Ctx → Domain} {dur : Option (Nat × Nat)} {domB :
             · refine ⟨holdF, ?_⟩
               by_cases hcov : base ≤ l ∧ l < base + size
               · exfalso
-                exact hcl2 ⟨c', base', size', gen', owner', label', kind', purpose', d', ly', shp', content',
+                exact hcl2 ⟨c, base, size, Option.elim (((State.empty dom dur).after run).cells base) (0 : Nat) (fun cell : Cell => cell.gen + 1), ((State.empty dom dur).after run).dom c, label,
+                  (toCellKind kind exec), purpose, dstep, layout, shp, content,
                   Option.some.inj (hevlen.symm.trans hevlen'), hcov.1, hcov.2⟩
-              · simp only [decide_eq_false hcov, hcov, Bool.not_false, not_false_eq_true, eq_self_iff_true]
+              · simp only [decide_eq_false hcov, hcov, decide_false, Bool.not_false, not_false_eq_true, eq_self_iff_true]
             · obtain ⟨rfl, -, -, -, -, -, -, -, -, -, -⟩ := Eq.symm heq
               exact absurd hkeep (fun hk => hnk (hkeepsiff.mpr hk))
         · have hkf : ((State.empty dom dur).after run).keeps c base size label kind exec = false := by
@@ -1238,7 +1239,8 @@ theorem freshFree_iff {dom : Ctx → Domain} {dur : Option (Nat × Nat)} {domB :
             rw [happly] at hold
             simp only [List.mem_append, List.mem_map, List.mem_range, List.mem_filter] at hold
             rcases hold with ⟨k, hk1, hk2⟩ | ⟨hold1, hold2⟩
-            · have hk2' : base + k = l := hk2
+            · have hk1' : k < size := List.mem_range.mp hk1
+              have hk2' : base + k = l := hk2
               exact Or.inr ⟨c, base, size, Option.elim (((State.empty dom dur).after run).cells base) (0 : Nat) (fun cell : Cell => cell.gen + 1), ((State.empty dom dur).after run).dom c, label,
                 (toCellKind kind exec), purpose, dstep, layout, shp, content, rfl, by omega, by omega,
                 fun hk => by have hkk := hkeepsiff.mp hk; rw [hkf] at hkk; cases hkk⟩
@@ -1263,9 +1265,10 @@ theorem freshFree_iff {dom : Ctx → Domain} {dur : Option (Nat × Nat)} {domB :
                 · simp at hR
                 · simp at hfv
               · rintro ⟨c', base', size', gen', owner', label', kind', purpose', d', ly', shp', content', heq, hb1, hb2⟩
+                obtain ⟨rfl, -, -, -, -, -, -, -, -, -, -, -⟩ := Option.some.inj (hevlen'.symm.trans heq)
                 exact hncov ⟨hb1, hb2⟩
               · intro l' heq' _ w' hh' ee' hev'' hw' hloc' hwlt
-                exact absurd (hevlen'.symm.trans heq') (by simp only [Option.some.injEq, reduceCtorEq, not_false_eq_true])
+                simp only [readStep, reduceCtorEq] at heq'
           · rintro (⟨holdF, -, hcl1, hcl2, -⟩ | ⟨c', base', size', gen', owner', label', kind', purpose', d', ly', shp', content', heq, hb1, hb2, hnk⟩)
             · have happly : (Step.apply ((State.empty dom dur).after run)
                   (.allocFresh c base size label kind purpose dstep layout exec shp content)).freshFree =
@@ -1280,7 +1283,7 @@ theorem freshFree_iff {dom : Ctx → Domain} {dur : Option (Nat × Nat)} {domB :
                 exact hcl1 (fun l' hl' => by simp only [readStep, Option.some.injEq, reduceCtorEq] at hl')
                   (Or.inr (Or.inr (Or.inl ⟨c, base, size, Option.elim (((State.empty dom dur).after run).cells base) (0 : Nat) (fun cell : Cell => cell.gen + 1), ((State.empty dom dur).after run).dom c, label,
                     (toCellKind kind exec), purpose, dstep, layout, shp, content, hevlen', hcov.1, hcov.2,
-                    fun hk => by rw [hkf] at hk; cases hk⟩)))
+                    fun hk => by have hkk := hkeepsiff.mp hk; rw [hkf] at hkk; cases hkk⟩)))
               · simp only [hcov, decide_false, Bool.not_false]
             · obtain ⟨rfl, -, -, -, -, -, -, -, -, -, -, -⟩ := Option.some.inj (hevlen'.symm.trans heq)
               exact absurd hkeep (fun hk => hnk (hkeepsiff.mpr hk))
