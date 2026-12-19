@@ -141,6 +141,7 @@ theorem k3_goal_legs_of
     have hguess : ∀ q, (M0.decl p0).guess q = none := p0_decl_prob.2.2.2.2.2.2.2.1
     rcases hsecret with ⟨q, hq⟩ | ⟨q, hq⟩ | ⟨q, a, b, hq⟩ | ⟨q, a, b, k, hq⟩ |
       ⟨pc, k, sz, lb, kd, pu, ly, ex, hpc, -⟩ | ⟨pc, k, st, sz, lb, kd, pu, ly, ex, hpc, -⟩ |
+      ⟨pc, k, st, pg, lb, pu, hpc, -⟩ | ⟨pc, q, pl, lb, ch, rel, au, hpc, hlb⟩ |
       ⟨pc, r, a, b, hpc⟩
     · rw [hlab q] at hq
       exact (hq rfl).elim
@@ -152,6 +153,11 @@ theorem k3_goal_legs_of
       cases hq
     · obtain (⟨-, hcontra⟩ | ⟨-, hcontra⟩) := p0_code_instr_cases pc _ hpc <;> cases hcontra
     · obtain (⟨-, hcontra⟩ | ⟨-, hcontra⟩) := p0_code_instr_cases pc _ hpc <;> cases hcontra
+    · obtain (⟨-, hcontra⟩ | ⟨-, hcontra⟩) := p0_code_instr_cases pc _ hpc <;> cases hcontra
+    · obtain (⟨-, hi⟩ | ⟨-, hi⟩) := p0_code_instr_cases pc _ hpc
+      · simp only [Instr.send.injEq] at hi
+        exact (hlb hi.2.2.1).elim
+      · cases hi
     · obtain (⟨-, hcontra⟩ | ⟨-, hcontra⟩) := p0_code_instr_cases pc _ hpc <;> cases hcontra
   · intro p c hp hc
     have hp0 : p = p0 := (m0_accepts_iff p).mp hp
