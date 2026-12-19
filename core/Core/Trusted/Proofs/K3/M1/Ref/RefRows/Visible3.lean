@@ -21,7 +21,7 @@ open Gabbro.Core.Goal.M1.RefNamed
 -/
 
 /-- The header of `v12`: question `0` labelled `1`, rows `5`, `15`, `7`, `3`, `18`. -/
-def v12D : List DeclLine := [.label 0 1, .row 5, .row 15, .row 7, .row 3, .row 18]
+def v12D : List DeclLine := [.label 0 1, .row 5, .row 15, .row 7, .row 3, .row 18, .row 19]
 
 /-- The minus-row-`12` text: a stop under a secret label and rows `5`, `15`, `7`, `3`, `18`. -/
 def v12 : String := printTextOf v12D [Stmt.stop]
@@ -42,13 +42,13 @@ theorem v12_decl_decls : DeclsWellFormed v12 := by
     ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_
     (fun i hi => by
       simp only [v12D, List.mem_cons, List.not_mem_nil, or_false, DeclLine.row.injEq, reduceCtorEq, false_or] at hi
-      rcases hi with rfl | rfl | rfl | rfl | rfl <;>
+      rcases hi with rfl | rfl | rfl | rfl | rfl | rfl <;>
         exact ⟨lt_of_lt_of_le (by omega) h512, by decide, fun h => absurd h (by decide),
           by decide⟩)
     ?_
     (fun i j hi hj => by
       simp only [v12D, List.mem_cons, List.not_mem_nil, or_false, DeclLine.row.injEq, reduceCtorEq, false_or] at hi hj
-      rcases hi with rfl | rfl | rfl | rfl | rfl <;> rcases hj with rfl | rfl | rfl | rfl | rfl <;>
+      rcases hi with rfl | rfl | rfl | rfl | rfl | rfl <;> rcases hj with rfl | rfl | rfl | rfl | rfl | rfl <;>
         exact ⟨fun _ _ => by decide, fun _ _ => by decide⟩)
     ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_
     ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_
@@ -84,7 +84,7 @@ theorem v12_wellFormed : WellFormedText v12 := by
 theorem v12_declLines : declLines v12 = v12D :=
   declLines_printTextOf v12D_declPrintable stop_textOk v12_ne
 
-theorem v12_rows : rowsOfText v12 = [5, 15, 7, 3, 18] := by
+theorem v12_rows : rowsOfText v12 = [5, 15, 7, 3, 18, 19] := by
   simp only [v12, rowsOfText_printTextOf v12D_declPrintable stop_textOk v12_ne] <;>
     simp only [v12D, List.filterMap_cons, List.filterMap_nil] <;> rfl
 
@@ -110,6 +110,11 @@ theorem v12_outside : ∀ c, (M1.decl v12).outside c = false := by
   intro c
   show (Decl.ofText v12).outside c = false
   simp only [Decl.ofText, v12_declLines, v12D, List.any_cons, List.any_nil, Bool.false_or] <;> rfl
+
+theorem v12_session : ∀ ch, (M1.decl v12).session ch = none := by
+  intro ch
+  show (Decl.ofText v12).session ch = none
+  simp only [Decl.ofText, v12_declLines, v12D, List.foldl_cons, List.foldl_nil] <;> rfl
 
 theorem v12_not_mem_L : v12 ∉ L := by
   apply not_mem_L_of_declLines v12_declLines
@@ -143,6 +148,8 @@ theorem visible_secret12_refuted :
         ∃ pc r a b, (M1.code p).instr pc = some (.ctEq r a b)) ∧
       12 ∉ rowsOfText p ∧
       7 ∈ rowsOfText p ∧ 18 ∈ rowsOfText p ∧
+      19 ∈ rowsOfText p ∧
+      ((∃ ch q side ts, (M1.decl p).session ch = some (q, side, ts)) → 20 ∈ rowsOfText p) ∧
       ((M1.decl p).faults = none → 3 ∈ rowsOfText p) ∧
       ((∃ q, (M1.decl p).random q ≠ []) → 17 ∈ rowsOfText p) ∧
       ((∃ q a b k, (M1.decl p).guess q = some (a, b, k)) → 17 ∈ rowsOfText p) ∧
@@ -172,7 +179,7 @@ theorem visible_secret12_refuted :
         13 ∈ rowsOfText p ∧ 21 ∈ rowsOfText p ∧ 22 ∈ rowsOfText p) := by
   have hacc : M1.accepts v12 = false := m1_accepts_false_of_not_mem v12_not_mem_L
   refine ⟨v12, by simp only [hacc, Bool.false_eq_true, not_false_eq_true], v12_wellFormed,
-    Or.inl ⟨0, by rw [v12_label0]; omega⟩, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+    Or.inl ⟨0, by rw [v12_label0]; omega⟩, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · rw [v12_rows]
     intro hm
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hm
@@ -182,6 +189,11 @@ theorem visible_secret12_refuted :
   · rw [v12_rows]
     exact List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _
       (List.mem_cons_of_mem _ List.mem_cons_self)))
+  · rw [v12_rows]
+    exact List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_self)))))
+  · rintro ⟨ch, q, side, ts, h⟩
+    rw [v12_session ch] at h
+    cases h
   · intro _
     rw [v12_rows]
     exact List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _
@@ -211,7 +223,7 @@ theorem visible_secret12_refuted :
 /-- The header of `vc`: context `1` outside with clearance `0`, rows `7`, `3`, `18`, `13`,
     `21`, `22` (no confinement row). -/
 def vcD : List DeclLine :=
-  [.outside 1 0, .row 7, .row 3, .row 18, .row 13, .row 21, .row 22]
+  [.outside 1 0, .row 7, .row 3, .row 18, .row 13, .row 21, .row 22, .row 19]
 
 /-- The minus-confinement text: a stop under outside party `1` and rows `7`, `3`, `18`, `13`, `21`, `22`. -/
 def vc : String := printTextOf vcD [Stmt.stop]
@@ -271,7 +283,7 @@ theorem vc_decl_decls : DeclsWellFormed vc := by
       subst hdd
       simp only [vcD, List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false,
         reduceCtorEq, false_or, DeclLine.row.injEq] at hd'
-      rcases hd' with rfl | rfl | rfl | rfl | rfl | rfl <;>
+      rcases hd' with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
         exact ⟨lt_of_lt_of_le (by omega) h512, by decide, fun h => absurd h (by decide),
           by decide⟩),
     ?_,
@@ -284,8 +296,8 @@ theorem vc_decl_decls : DeclsWellFormed vc := by
       subst hdd₂
       simp only [vcD, List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false,
         reduceCtorEq, false_or, DeclLine.row.injEq] at hd₁ hd₂
-      rcases hd₁ with rfl | rfl | rfl | rfl | rfl | rfl <;>
-        rcases hd₂ with rfl | rfl | rfl | rfl | rfl | rfl <;>
+      rcases hd₁ with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
+        rcases hd₂ with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
         exact ⟨fun _ _ => by decide, fun _ _ => by decide⟩),
     ?_,
     ?_,
@@ -350,7 +362,7 @@ theorem vc_wellFormed : WellFormedText vc := by
   · intro c l hl
     simp only [vcD, List.mem_cons, List.not_mem_nil, or_false, reduceCtorEq] at hl
 
-theorem vc_rows : rowsOfText vc = [7, 3, 18, 13, 21, 22] := by
+theorem vc_rows : rowsOfText vc = [7, 3, 18, 13, 21, 22, 19] := by
   simp only [vc, rowsOfText_printTextOf vcD_declPrintable stop_textOk vc_ne] <;>
     simp only [vcD, List.filterMap_cons, List.filterMap_nil] <;> rfl
 
@@ -394,6 +406,11 @@ theorem vc_outside1 : (M1.decl vc).outside 1 = true := by
   simp only [Decl.ofText, vc_declLines, vcD, List.any_cons, List.any_nil, Bool.false_or,
     Bool.true_or] <;> rfl
 
+theorem vc_session : ∀ ch, (M1.decl vc).session ch = none := by
+  intro ch
+  show (Decl.ofText vc).session ch = none
+  simp only [Decl.ofText, vc_declLines, vcD, List.foldl_cons, List.foldl_nil] <;> rfl
+
 theorem vc_not_mem_L : vc ∉ L := by
   apply not_mem_L_of_declLines vc_declLines
   intro q hq
@@ -414,6 +431,8 @@ theorem visible_confinement_refuted :
     ∃ p c, ¬ M1.accepts p ∧ WellFormedText p ∧ (M1.decl p).outside c = true ∧
       32 * c ∉ rowsOfText p ∧
       7 ∈ rowsOfText p ∧ 18 ∈ rowsOfText p ∧
+      19 ∈ rowsOfText p ∧
+      ((∃ ch q side ts, (M1.decl p).session ch = some (q, side, ts)) → 20 ∈ rowsOfText p) ∧
       ((M1.decl p).faults = none → 3 ∈ rowsOfText p) ∧
       ((∃ q, (M1.decl p).random q ≠ []) → 17 ∈ rowsOfText p) ∧
       ((∃ q a b k, (M1.decl p).guess q = some (a, b, k)) → 17 ∈ rowsOfText p) ∧
@@ -443,7 +462,7 @@ theorem visible_confinement_refuted :
         13 ∈ rowsOfText p ∧ 21 ∈ rowsOfText p ∧ 22 ∈ rowsOfText p) := by
   have hacc : M1.accepts vc = false := m1_accepts_false_of_not_mem vc_not_mem_L
   refine ⟨vc, 1, by simp only [hacc, Bool.false_eq_true, not_false_eq_true], vc_wellFormed,
-    vc_outside1, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+    vc_outside1, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · show (32 : Nat) ∉ rowsOfText vc
     rw [vc_rows]
     intro hm
@@ -453,6 +472,11 @@ theorem visible_confinement_refuted :
     exact List.mem_cons_self
   · rw [vc_rows]
     exact List.mem_cons_of_mem _ (List.mem_cons_of_mem _ List.mem_cons_self)
+  · rw [vc_rows]
+    exact List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_self))))))
+  · rintro ⟨ch, q, side, ts, h⟩
+    rw [vc_session ch] at h
+    cases h
   · intro _
     rw [vc_rows]
     exact List.mem_cons_of_mem _ List.mem_cons_self

@@ -64,7 +64,7 @@ theorem not_mem_L_of_declLines {p : String} {ds : List DeclLine}
   exact hne p h hp
 
 /-- The header of `v7`: rows `3` and `18` only. -/
-def v7D : List DeclLine := [.row 3, .row 18]
+def v7D : List DeclLine := [.row 3, .row 18, .row 19]
 
 /-- The minus-row-`7` text: a stop under rows `3` and `18`. -/
 def v7 : String := printTextOf v7D [Stmt.stop]
@@ -85,13 +85,13 @@ theorem v7_decl_decls : DeclsWellFormed v7 := by
     ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_
     (fun i hi => by
       simp only [v7D, List.mem_cons, List.not_mem_nil, or_false, DeclLine.row.injEq, reduceCtorEq, false_or] at hi
-      rcases hi with rfl | rfl <;>
+      rcases hi with rfl | rfl | rfl <;>
         exact ⟨lt_of_lt_of_le (by omega) h512, by decide, fun h => absurd h (by decide),
           by decide⟩)
     ?_
     (fun i j hi hj => by
       simp only [v7D, List.mem_cons, List.not_mem_nil, or_false, DeclLine.row.injEq, reduceCtorEq, false_or] at hi hj
-      rcases hi with rfl | rfl <;> rcases hj with rfl | rfl <;>
+      rcases hi with rfl | rfl | rfl <;> rcases hj with rfl | rfl | rfl <;>
         exact ⟨fun _ _ => by decide, fun _ _ => by decide⟩)
     ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_
     ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_
@@ -125,7 +125,7 @@ theorem v7_wellFormed : WellFormedText v7 := by
 theorem v7_declLines : declLines v7 = v7D :=
   declLines_printTextOf v7D_declPrintable stop_textOk v7_ne
 
-theorem v7_rows : rowsOfText v7 = [3, 18] := by
+theorem v7_rows : rowsOfText v7 = [3, 18, 19] := by
   simp only [v7, rowsOfText_printTextOf v7D_declPrintable stop_textOk v7_ne] <;>
     simp only [v7D, List.filterMap_cons, List.filterMap_nil] <;> rfl
 
@@ -168,6 +168,11 @@ theorem v7_outside : ∀ c, (M1.decl v7).outside c = false := by
   show (Decl.ofText v7).outside c = false
   simp only [Decl.ofText, v7_declLines, v7D, List.any_cons, List.any_nil, Bool.false_or] <;> rfl
 
+theorem v7_session : ∀ ch, (M1.decl v7).session ch = none := by
+  intro ch
+  show (Decl.ofText v7).session ch = none
+  simp only [Decl.ofText, v7_declLines, v7D, List.foldl_cons, List.foldl_nil] <;> rfl
+
 theorem v7_not_mem_L : v7 ∉ L := by
   apply not_mem_L_of_declLines v7_declLines
   intro q hq
@@ -186,6 +191,8 @@ theorem v7_not_mem_L : v7 ∉ L := by
 theorem visible_row7_refuted :
     ∃ p, ¬ M1.accepts p ∧ WellFormedText p ∧ 7 ∉ rowsOfText p ∧
       18 ∈ rowsOfText p ∧
+      19 ∈ rowsOfText p ∧
+      ((∃ ch q side ts, (M1.decl p).session ch = some (q, side, ts)) → 20 ∈ rowsOfText p) ∧
       ((M1.decl p).faults = none → 3 ∈ rowsOfText p) ∧
       ((∃ q, (M1.decl p).random q ≠ []) → 17 ∈ rowsOfText p) ∧
       ((∃ q a b k, (M1.decl p).guess q = some (a, b, k)) → 17 ∈ rowsOfText p) ∧
@@ -215,7 +222,7 @@ theorem visible_row7_refuted :
       ((devicesOfText p ≠ [] ∨ (∃ c, (M1.decl p).outside c = true)) →
         13 ∈ rowsOfText p ∧ 21 ∈ rowsOfText p ∧ 22 ∈ rowsOfText p) := by
   have hacc : M1.accepts v7 = false := m1_accepts_false_of_not_mem v7_not_mem_L
-  refine ⟨v7, by simp only [hacc, Bool.false_eq_true, not_false_eq_true], v7_wellFormed, ?_, ?_,
+  refine ⟨v7, by simp only [hacc, Bool.false_eq_true, not_false_eq_true], v7_wellFormed, ?_, ?_, ?_, ?_,
     ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · rw [v7_rows]
     intro hm
@@ -223,6 +230,11 @@ theorem visible_row7_refuted :
     rcases hm with h | h <;> omega
   · rw [v7_rows]
     exact List.mem_cons_of_mem _ List.mem_cons_self
+  · rw [v7_rows]
+    exact List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_self))
+  · rintro ⟨ch, q, side, ts, h⟩
+    rw [v7_session ch] at h
+    cases h
   · intro _
     rw [v7_rows]
     exact List.mem_cons_self
@@ -270,83 +282,6 @@ theorem visible_row7_refuted :
       exact (hdev rfl).elim
     · rw [v7_outside c] at hc
       cases hc
-
-/-- A text without row `19` is refused: the empty-header refuter `r277` selects no row. -/
-theorem visible_row19_refuted :
-    ∃ p, ¬ M1.accepts p ∧ 19 ∉ rowsOfText p := by
-  have hacc : M1.accepts r277 = false := m1_premises_erfuellbar.2.2.1
-  have hrows : rowsOfText r277 = [] := by
-    show rowsOfText (printTextOf [] r277S) = []
-    rw [rowsOfText_printTextOf r277_declPrintable r277_textOk r277_ne]
-    rfl
-  exact ⟨r277, by simp only [hacc, Bool.false_eq_true, not_false_eq_true],
-    by rw [hrows]; exact List.not_mem_nil⟩
-
-/-- A text declaring a session on channel `0` and selecting no row: it is outside `L`
-    by its header alone. -/
-def rSess20 : String := printTextOf [.session 0 0 false [(0, false, 0, 0)]] [p0Send]
-
-theorem rSess20_declPrintable :
-    ∀ d ∈ ([.session 0 0 false [(0, false, 0, 0)]] : List DeclLine), DeclPrintable d := by
-  intro d hd
-  simp only [List.mem_singleton] at hd
-  rw [hd]
-  exact True.intro
-
-theorem rSess20_textOk : ∀ s ∈ ([p0Send] : List Stmt), StmtTextOk s := by
-  intro s hs
-  simp only [List.mem_singleton] at hs
-  rw [hs]
-  exact stmtTextOk_p0Send
-
-theorem rSess20_ne : ([.session 0 0 false [(0, false, 0, 0)]] : List DeclLine).length +
-    ([p0Send] : List Stmt).length ≠ 0 := by
-  simp only [List.length_cons, List.length_nil]; omega
-
-theorem declLines_rSess20 :
-    declLines rSess20 = [.session 0 0 false [(0, false, 0, 0)]] :=
-  declLines_printTextOf rSess20_declPrintable rSess20_textOk rSess20_ne
-
-/-- A text declaring a session but without row `20` is refused. -/
-theorem visible_row20_refuted :
-    ∃ p, ¬ M1.accepts p ∧ (∃ ch q side ts, (M1.decl p).session ch = some (q, side, ts)) ∧
-      20 ∉ rowsOfText p := by
-  have hnotmem : rSess20 ∉ L := by
-    intro h
-    simp only [L, List.mem_cons, List.not_mem_nil, or_false] at h
-    rcases h with h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h
-    · have hd := congrArg declLines h; rw [declLines_rSess20, p0_declLines] at hd; cases hd
-    · have hd := congrArg declLines h; rw [declLines_rSess20, pDet_text.1] at hd; cases hd
-    · have hd := congrArg declLines h; rw [declLines_rSess20, pFault_text.1] at hd; cases hd
-    · have hd := congrArg declLines h; rw [declLines_rSess20, pShare_text.1] at hd; cases hd
-    · have hd := congrArg declLines h; rw [declLines_rSess20, pSecret_text.1] at hd; cases hd
-    · have hd := congrArg declLines h; rw [declLines_rSess20, pBlind_text.1] at hd; cases hd
-    · have hd := congrArg declLines h; rw [declLines_rSess20, pInout_text.1] at hd; cases hd
-    · have hd := congrArg declLines h; rw [declLines_rSess20, pMem_text.1] at hd; cases hd
-    · have hd := congrArg declLines h; rw [declLines_rSess20, pBig_text.1] at hd; cases hd
-    · have hd := congrArg declLines h; rw [declLines_rSess20, pSpawnJoin_text.1] at hd; cases hd
-    · have hd := congrArg declLines h; rw [declLines_rSess20, pPreempt_text.1] at hd; cases hd
-    · have hd := congrArg declLines h; rw [declLines_rSess20, pSessA_text.1] at hd; cases hd
-    · have hd := congrArg declLines h; rw [declLines_rSess20, pSessB_text.1] at hd; cases hd
-    · have hd := congrArg declLines h; rw [declLines_rSess20, Session2.pSessC_text.1] at hd; cases hd
-    · have hd := congrArg declLines h; rw [declLines_rSess20, pEnds_text.1] at hd; cases hd
-    · have hd := congrArg declLines h; rw [declLines_rSess20, pTerm_text.1] at hd; cases hd
-    · have hd := congrArg declLines h; rw [declLines_rSess20, pPriv_text.1] at hd; cases hd
-    · have hd := congrArg declLines h; rw [declLines_rSess20, pGuess_text.1] at hd; cases hd
-    · have hd := congrArg declLines h; rw [declLines_rSess20, pOut_text.1] at hd; cases hd
-  have hacc : M1.accepts rSess20 = false := m1_accepts_false_of_not_mem hnotmem
-  have hsess : (M1.decl rSess20).session 0 = some (0, false, [(0, false, 0, 0)]) := by
-    show (Decl.ofText (printTextOf [.session 0 0 false [(0, false, 0, 0)]] [p0Send])).session 0 =
-      some (0, false, [(0, false, 0, 0)])
-    simp only [decl_session_printTextOf rSess20_declPrintable rSess20_textOk rSess20_ne]
-    rfl
-  have h20 : 20 ∉ rowsOfText rSess20 := by
-    show 20 ∉ rowsOfText (printTextOf [.session 0 0 false [(0, false, 0, 0)]] [p0Send])
-    rw [rowsOfText_printTextOf rSess20_declPrintable rSess20_textOk rSess20_ne]
-    simp only [List.filterMap_cons, List.filterMap_nil]
-    exact List.not_mem_nil
-  exact ⟨rSess20, by simp only [hacc, Bool.false_eq_true, not_false_eq_true],
-    ⟨0, 0, false, [(0, false, 0, 0)], hsess⟩, h20⟩
 
 /-- A hardware choice without row `17` breaks a probabilistic leg: the `NV:292`
     kind-`0` refuter over B, at hardware whose `freshRandom` field is unset. -/

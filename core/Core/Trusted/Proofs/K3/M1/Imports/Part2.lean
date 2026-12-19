@@ -401,3 +401,4 @@ public import Core.Trusted.Proofs.K3.Goal.FreeAssemblyM1
 public import Core.Trusted.Proofs.K3.M1.Ref.RefRows.Visible2
 public import Core.Trusted.Proofs.K3.M1.Ref.RefRows.Visible3
 public import Core.Trusted.Proofs.K3.M1.Ref.RefRows.Visible4
+public import Core.Trusted.Proofs.K3.M1.Ref.RefRows.Visible5
