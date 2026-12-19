@@ -44,7 +44,7 @@ theorem pBigInvR_locks_step {M : CodeModel} (hM : M.elaborate = elaborateText)
       have hf0 : PBigForm u.ref st0 := hform st0 (by
         simp only [CEv.emit, Option.toList_some, List.cons_append, List.nil_append,
           List.append_assoc, List.mem_cons, List.not_mem_nil, or_false]
-        trivial)
+        exact Or.inl True.intro)
       rcases hf0 with ⟨c', dd', rd', heq, -⟩ | ⟨c', cell', w', heq, -⟩ |
         ⟨c', pc', n', cell', w', sc', ds', heq, -⟩ | ⟨cell', w', heq⟩ | ⟨m', heq, -⟩ | heq |
         ⟨l', heq⟩ | ⟨cap', ev', aa', dd'', cell'', heq, -⟩ |
