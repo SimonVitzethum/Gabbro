@@ -33,7 +33,7 @@ theorem emptyEx_noHb (a b : Nat) : ¬ Hb emptyEx a b := by
     rcases h with ⟨_, _, _, _, _, _, _, _, hi, _⟩ | h | ⟨_, _, _, _, _, hi, _⟩ | ⟨_, _, hi, _⟩ |
       ⟨_, ⟨_, _, _, _, hi, _⟩ | ⟨_, _, _, _, hi, _⟩⟩ | ⟨_, _, _, _, _, _, hi, _, _, _, _, _⟩ |
       ⟨_, _, _, _, hi, _, _, _, _, _⟩ | ⟨_, _, _, _, _, _, _, hi, _, _, _, _, _⟩ |
-      ⟨_, _, _, _, _, _, hi, _, _, _, _, _⟩
+      ⟨_, _, _, _, _, _, hi, _, _, _, _, _⟩ | ⟨_, _, _, hi, _, _, _, _, _⟩
     · exact emptyEx_event_none hi
     · exact h
     · exact emptyEx_event_none hi
@@ -90,7 +90,7 @@ theorem oneAccess_noHb (a b : Nat) : ¬ Hb oneAccess a b := by
     rcases h with ⟨h1, e1, a1, d1, h2, e2, a2, d2, hi, hj, hw, _⟩ | h | ⟨c, c', d, e, _, hi, _⟩ | ⟨c, c', hi, _⟩ |
       ⟨_, ⟨_, _, _, _, hi, _⟩ | ⟨_, _, _, _, hi, _⟩⟩ | ⟨_, _, _, _, _, _, _, hj, _, _, _, _⟩ |
       ⟨_, _, _, _, _, hj, _, _, _, _⟩ | ⟨_, _, _, _, _, _, _, hi, _, _, _, _, _⟩ |
-      ⟨_, _, _, _, _, _, hi, _, _, _, _, _⟩
+      ⟨_, _, _, _, _, _, hi, _, _, _, _, _⟩ | ⟨hh, ee, ll, hi, _, _, _, _, _⟩
     · have hev := oneAccess_event_some hi
       cases hev
       exact absurd hw (by decide)
@@ -106,6 +106,8 @@ theorem oneAccess_noHb (a b : Nat) : ¬ Hb oneAccess a b := by
     · have hev := oneAccess_event_some hj
       cases hev
     · have hev := oneAccess_event_some hj
+      cases hev
+    · have hev := oneAccess_event_some hi
       cases hev
     · have hev := oneAccess_event_some hi
       cases hev
@@ -142,7 +144,7 @@ theorem oneAccess_independent_spatial : ∃ x : Execution, x.WellFormed ∧ ¬ S
     · intro i j h; exact (oneAccess_noHb i j h).elim
   · intro h
     obtain ⟨_, _, n, size, owner, label, kind, purpose, hc, _⟩ :=
-      h.1 0 ⟨0, 0, true⟩ ⟨0, .read, 0, .na, 0, none, 1, 0, 0⟩ none 0 oneAccess_event_zero
+      h.1.1 0 ⟨0, 0, true⟩ ⟨0, .read, 0, .na, 0, none, 1, 0, 0⟩ none 0 oneAccess_event_zero
     obtain ⟨c, dur, ly, _, hn⟩ := hc
     have hev := oneAccess_event_some hn
     cases hev
