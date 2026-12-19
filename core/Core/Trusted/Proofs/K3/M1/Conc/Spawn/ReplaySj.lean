@@ -211,6 +211,30 @@ theorem replay_sj {h h' : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
                 ih hinvv hinv1' (by rw [hpcval0, hpcval1', ← hpcEq])
                   (sj_started1_eq_of_pc_eq hinvv hinv1' (by rw [hpcval0, hpcval1', ← hpcEq]))
                   (by rw [hendedv, hended1''])
+              have hbook0 : CtlBook (s0.ctl 1) :=
+                ⟨fun r => (hu.2.2.2.2.2.2.2.1 1 r).2.1, fun r => (hu.2.2.2.2.2.2.1 1 r).2.2.2.2.2.1,
+                  fun r => (hu.2.2.2.2.2.2.1 1 r).2.2.2.2.2.2.1, fun r => (hu.2.2.2.2.2.2.1 1 r).2.2.1,
+                  by intro e he; rw [(hu.2.2.2.2.2.2.2.1 1 0).2.2.2.2.2.2.2.2] at he; cases he,
+                  fun r _ => (hu.2.2.2.2.2.2.1 1 r).2.2.2.2.1,
+                  by intro m hm; rw [(hu.2.2.2.2.2.2.2.1 1 1).2.2.2.2.1] at hm; cases hm⟩
+              have hbook1' : CtlBook (u'.ctl 1) :=
+                ⟨fun r => (hu'.2.2.2.2.2.2.2.1 1 r).2.1, fun r => (hu'.2.2.2.2.2.2.2.1 1 r).2.2.2.2.2.1,
+                  fun r => (hu'.2.2.2.2.2.2.2.1 1 r).2.2.2.2.2.2.1, fun r => (hu'.2.2.2.2.2.2.2.1 1 r).2.2.1,
+                  by intro e he; rw [(hu'.2.2.2.2.2.2.2.1 1 0).2.2.2.2.2.2.2.2] at he; cases he,
+                  fun r _ => (hu'.2.2.2.2.2.2.2.1 1 r).2.2.2.2.1,
+                  by intro m hm; rw [(hu'.2.2.2.2.2.2.2.1 1 1).2.2.2.2.1] at hm; cases hm⟩
+              have hshp0 : shp = 0 := by
+                have h2 := hstep
+                cases h2 with
+                | act hfin hout hstarted hended hinstr hexec =>
+                  cases hexec
+                  exact ctlLab_atJoin_zero hbook0
+              have hshp0' : shp' = 0 := by
+                have h2 := hstep1'
+                cases h2 with
+                | act hfin hout hstarted hended hinstr hexec =>
+                  cases hexec
+                  exact ctlLab_atJoin_zero hbook1'
               refine ⟨some (.act 1 (some (.endCtx 1 shp')) true d' cell' w' false) :: es'', v',
                 ReachesBy.cons _ hstep1' hr', hinv', hpcEq', hstartedEq', hendedEq', ?_⟩
               have hseg' : emitted CEv.emit
@@ -221,7 +245,7 @@ theorem replay_sj {h h' : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
               rw [hseg, hseg']
               apply SjCorrSteps.append _ hcorr
               simp only [CEv.emit, Option.toList_some]
-              exact SjCorrSteps.keep (Or.inl rfl)
+              exact SjCorrSteps.keep (Or.inl (by rw [hshp0, hshp0']))
                 (SjCorrSteps.keep (Or.inr (Or.inl ⟨1, d, d', false, rfl, rfl⟩))
                   (SjCorrSteps.keep (Or.inr (Or.inr ⟨1, cell, w, cell', w', rfl, rfl⟩))
                     SjCorrSteps.nil))
