@@ -59,6 +59,8 @@ theorem agree_temporal {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run
   · obtain ⟨hw_ev, hww, hloc, hwlt, hlatest, hnodrain, hnocrash⟩ := hnew
     have hri : run[i]? = some (.drainDev l) := run_drain_of hi
     obtain ⟨c2, v2, E2, hrw, hh2, hl2, hc2, -, -⟩ := run_devWrite_of hw_ev
+    have hil : i < run.length := (List.getElem?_eq_some_iff.mp hri).1
+    have hwlen : w < run.length := (List.getElem?_eq_some_iff.mp hrw).1
     have hlive : (readX dom dR run).LiveAt w v2.loc v2.gen :=
       live_of_use hR hrw rfl
     refine ⟨by rw [← hh2]; exact hlive, ?_⟩
@@ -69,10 +71,11 @@ theorem agree_temporal {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run
     obtain ⟨c3, via3, ev3, hfind, -, _, cell, hcell, hlive3, hgen3, -⟩ := hms
     have hlatest' : ∀ k, w < k → k < i → ∀ c v e, run[k]? = some (.devWrite c v e) → e.loc ≠ l := by
       intro k hk1 hk2 c v e hk3
+      have hklen : k < run.length := (List.getElem?_eq_some_iff.mp hk3).1
       have hms2 := allSteps_at hR.guar.memorySafe (List.getElem?_eq_some_iff.mp hk3).1
       rw [show run[k] = .devWrite c v e from
         Option.some.inj ((List.getElem?_eq_getElem (List.getElem?_eq_some_iff.mp hk3).1).symm.trans hk3)] at hms2
-      exact hlatest k (toHandle v) e hk1 hk2 (ev_of_run hk3) (by rw [hms2.1])
+      exact hlatest k (toHandle v) e hk1 hk2 (ev_of_run hk3) (by rw [hms2.1]; rfl)
     have hfind2 : ((State.empty dom dR).after (run.take i)).devPending.find?
         (fun p => p.2.2.loc = l) = some (c2, v2, E2) :=
       devPending_find_of_devWrite hrw (hl2.symm.trans hloc) hwlt
