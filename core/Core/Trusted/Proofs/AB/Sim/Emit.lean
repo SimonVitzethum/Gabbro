@@ -327,10 +327,10 @@ theorem sim_emit {code : Code} {hw : Hw} {s : State} {c : Ctx} {l : Ctl} {d : Na
       rfl
     obtain ⟨⟨_, cell, hcell, hstL, hgen⟩, _⟩ := hms
     have hcl := hrel.cap k ▸ E.cl (l.cap k) cell hcell hgen (by rw [hstL]; decide)
-    have hlab : (Execution.ofList evs domB dR).wordLabel τ (l.addr k off) (cellLabel s (l.cap k)) =
-        s.wordLabel (l.cap k) (l.addr k off) := by
+    have hlab : (Execution.ofList evs domB dR).wordLabel τ ((l.atJoin code).addr k off) (cellLabel s ((l.atJoin code).cap k)) =
+        s.wordLabel ((l.atJoin code).cap k) ((l.atJoin code).addr k off) := by
       unfold Execution.wordLabel State.wordLabel
-      by_cases hf : (l.addr k off) ∈ s.freshFree
+      by_cases hf : ((l.atJoin code).addr k off) ∈ s.freshFree
       · rw [if_pos hf, if_pos ((E.freshIn _).mp hf)]
       · rw [if_neg hf, if_neg (fun h => hf ((E.freshIn _).mpr h))]
     refine ⟨((t.atJoin code.joinAt).put r (s.word (l.addr k off)) (joinLabel (joinLabel ((Execution.ofList evs domB dR).wordLabel τ (l.addr k off) (cellLabel s (l.cap k))) ((l.atJoin code).lab off)) (joinLabel ((l.atJoin code).capLab k) (l.atJoin code).ctlLab))).next, ?_, ?_⟩
@@ -366,14 +366,21 @@ theorem sim_emit {code : Code} {hw : Hw} {s : State} {c : Ctx} {l : Ctl} {d : Na
       rfl
     obtain ⟨⟨_, cell, hcell, hstL, hgen⟩, _⟩ := hms
     have hcl := hrel.cap k ▸ E.cl (l.cap k) cell hcell hgen (by rw [hstL]; decide)
-    refine ⟨((t.atJoin code.joinAt).put r (s.word (l.addr k off)) (joinLabel (joinLabel (cellLabel s (l.cap k)) ((l.atJoin code).lab off)) (joinLabel ((l.atJoin code).capLab k) (l.atJoin code).ctlLab))).next, ?_,
-      (hrel.set _ _ _).next.mono (Nat.le_succ τ) hnc1⟩
-    have hE := Emits.swap (x := Execution.ofList evs domB dR) (hw := hw) (dur := fun ins => hw.dur ins w (ctlView l ins)) (c := c) (i := τ)
-      (t := t.atJoin code.joinAt) r k off v order ty width (visibleUpdate s.durRegion pre (l.addr k off))
-      (s.word (l.addr k off)) (cellLabel s (l.cap k)) (readValue_of E _)
-      (fun w hw => by have h := readsAt_of E (l.addr k off); rw [hw] at h; exact h.2.2.1) hcl
-    rw [hloc, ← hrel.cap k, ← hrel.reg, ← hrel.lab, ← hrel.capLab, ← hctl] at hE
-    exact hE
+    have hlab : (Execution.ofList evs domB dR).wordLabel τ ((l.atJoin code).addr k off) (cellLabel s ((l.atJoin code).cap k)) =
+        s.wordLabel ((l.atJoin code).cap k) ((l.atJoin code).addr k off) := by
+      unfold Execution.wordLabel State.wordLabel
+      by_cases hf : ((l.atJoin code).addr k off) ∈ s.freshFree
+      · rw [if_pos hf, if_pos ((E.freshIn _).mp hf)]
+      · rw [if_neg hf, if_neg (fun h => hf ((E.freshIn _).mpr h))]
+    refine ⟨((t.atJoin code.joinAt).put r (s.word (l.addr k off)) (joinLabel (joinLabel ((Execution.ofList evs domB dR).wordLabel τ (l.addr k off) (cellLabel s (l.cap k))) ((l.atJoin code).lab off)) (joinLabel ((l.atJoin code).capLab k) (l.atJoin code).ctlLab))).next, ?_, ?_⟩
+    · have hE := Emits.swap (x := Execution.ofList evs domB dR) (hw := hw) (dur := fun ins => hw.dur ins w (ctlView l ins)) (c := c) (i := τ)
+        (t := t.atJoin code.joinAt) r k off v order ty width (visibleUpdate s.durRegion pre (l.addr k off))
+        (s.word (l.addr k off)) (cellLabel s (l.cap k)) (readValue_of E _)
+        (fun w hw => by have h := readsAt_of E (l.addr k off); rw [hw] at h; exact h.2.2.1) hcl
+      rw [hloc, ← hrel.cap k, ← hrel.reg, ← hrel.lab, ← hrel.capLab, ← hctl] at hE
+      exact hE
+    · rw [← hlab]
+      exact (hrel.set _ _ _).next.mono (Nat.le_succ τ) hnc1
   | fence order => exact ⟨_, Emits.fence order, hnext⟩
   | send qid payload label channel released auth =>
     refine ⟨(t.atJoin code.joinAt).next, ?_, hnext⟩
@@ -507,16 +514,16 @@ theorem sim_emit {code : Code} {hw : Hw} {s : State} {c : Ctx} {l : Ctl} {d : Na
     obtain ⟨⟨_, ca, hca, hstA, hga⟩, ⟨_, cb, hcb, hstB, hgb⟩, _⟩ := hms
     have hla := hrel.cap a ▸ E.cl (l.cap a) ca hca hga (by rw [hstA]; decide)
     have hlb := hrel.cap b ▸ E.cl (l.cap b) cb hcb hgb (by rw [hstB]; decide)
-    have hlab_a : (Execution.ofList evs domB dR).wordLabel τ (l.cap a).loc (cellLabel s (l.cap a)) =
-        s.wordLabel (l.cap a) (l.cap a).loc := by
+    have hlab_a : (Execution.ofList evs domB dR).wordLabel τ ((l.atJoin code).cap a).loc (cellLabel s ((l.atJoin code).cap a)) =
+        s.wordLabel ((l.atJoin code).cap a) ((l.atJoin code).cap a).loc := by
       unfold Execution.wordLabel State.wordLabel
-      by_cases hf : (l.cap a).loc ∈ s.freshFree
+      by_cases hf : ((l.atJoin code).cap a).loc ∈ s.freshFree
       · rw [if_pos hf, if_pos ((E.freshIn _).mp hf)]
       · rw [if_neg hf, if_neg (fun h => hf ((E.freshIn _).mpr h))]
-    have hlab_b : (Execution.ofList evs domB dR).wordLabel τ (l.cap b).loc (cellLabel s (l.cap b)) =
-        s.wordLabel (l.cap b) (l.cap b).loc := by
+    have hlab_b : (Execution.ofList evs domB dR).wordLabel τ ((l.atJoin code).cap b).loc (cellLabel s ((l.atJoin code).cap b)) =
+        s.wordLabel ((l.atJoin code).cap b) ((l.atJoin code).cap b).loc := by
       unfold Execution.wordLabel State.wordLabel
-      by_cases hf : (l.cap b).loc ∈ s.freshFree
+      by_cases hf : ((l.atJoin code).cap b).loc ∈ s.freshFree
       · rw [if_pos hf, if_pos ((E.freshIn _).mp hf)]
       · rw [if_neg hf, if_neg (fun h => hf ((E.freshIn _).mpr h))]
     refine ⟨((t.atJoin code.joinAt).putRel r (if s.word (l.cap a).loc = s.word (l.cap b).loc then 1 else 0)
