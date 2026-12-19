@@ -109,7 +109,9 @@ theorem bypassAt_lt (x : Execution) : ∀ n, ∀ p ∈ x.bypassAt n, p.2.2.1 < n
         simp only [hev] at hp
         exact key _ _ (fun q hq => ih q hq) (fun u q hq => by
           cases hu : x.event u with
-          | none => exact Nat.lt_succ_of_lt (ih q hq)
+          | none =>
+            simp only [hu] at hq
+            exact Nat.lt_succ_of_lt (ih q hq)
           | some e2 =>
             cases e2 with
             | devWrite h e =>
@@ -117,7 +119,9 @@ theorem bypassAt_lt (x : Execution) : ∀ n, ∀ p ∈ x.bypassAt n, p.2.2.1 < n
               rcases List.mem_cons.mp hq with rfl | hq
               · exact Nat.lt_succ_self n
               · exact Nat.lt_succ_of_lt (ih q hq)
-            | _ => exact Nat.lt_succ_of_lt (ih q hq)) p hp
+            | _ =>
+              simp only [hu] at hq
+              exact Nat.lt_succ_of_lt (ih q hq)) p hp
       | _ => exact Nat.lt_succ_of_lt (ih p hp)
 
 /-- A's entry for an update made at step `j`, as B reads it: the value is the word at `j`. -/
