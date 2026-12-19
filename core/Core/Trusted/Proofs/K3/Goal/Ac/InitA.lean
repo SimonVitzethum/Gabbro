@@ -12,17 +12,17 @@ open Gabbro.Core.Ref
 open Gabbro.Core.Axiomatic
 
 /-!
-  The canonical start is a free start: `Ctl.init` is an admissible control, the model's own
-  start state is admissible, and a catalogue-conformant start at domain `0` everywhere with
-  no durable region satisfies the reference core of the probabilistic programs. Hence a
-  free-start A-guarantees theorem at a text yields the canonical one at the same text.
+  The free entry controls are admissible (`Ctl.freeInit`: values zero, labels top; the model's
+  empty entry control is a different, canonical start, not a free one), the model's own start
+  state is admissible, and a catalogue-conformant start at domain `0` everywhere with no durable
+  region satisfies the reference core of the probabilistic programs. A free-start A-guarantees
+  theorem therefore yields the guarantees from the free entry controls at the model's start
+  state; it does not yield the canonical conjunct at `M.init`, whose proof stands on its own.
 -/
 
-/-- The entry control is admissible: number and handle registers are zero, the label and
-    message bookkeeping canonical. -/
-theorem admissibleCtl_init (code : Code) : AdmissibleCtl code (Ctl.init code) := by
-  intro c
-  refine ⟨rfl, fun r => ⟨rfl, rfl, rfl, rfl, rfl, rfl⟩, rfl⟩
+/-- The free entry control is admissible: number and handle registers zero at the top label. -/
+theorem admissibleCtl_freeInit (code : Code) : AdmissibleCtl code (Ctl.freeInit code) :=
+  Gabbro.Core.Ref.admissibleCtl_freeInit code
 
 /-- The model's own start state is admissible. -/
 theorem admissibleStart_codeModel_start {M : CodeModel} (p : String) :
@@ -61,16 +61,18 @@ theorem refCore_of_admissible {s : State} (hs : AdmissibleStart s)
     rw [haskedBy] at hp
     cases hp
 
-/-- A free-start A-guarantees theorem at a text yields the canonical conjunct there: the
-    model's init is an admissible start with the entry controls. -/
-theorem aGuarantees_of_free {M : CodeModel} {p : String} {h : Hw}
+/-- A free-start A-guarantees theorem at a text, at the model's own start state with the free
+    entry controls. The canonical conjunct at `M.init` (empty entry controls, labels `0`) does
+    not follow from it and is proved separately where it is needed. -/
+theorem aGuaranteesFrom_freeInit {M : CodeModel} {p : String} {h : Hw}
     (hfree : ∀ (s : State) (ctl : Ctx → Ctl), AdmissibleStart s → s.dom = M.initDom p →
       s.durRegion = durableOfText p → AdmissibleCtl (M.code p) ctl →
       ∀ {es u}, ReachesBy (M.step p h) ⟨s, ctl, fun _ => 0, []⟩ es u →
       M.AGuaranteesFrom p h s es)
-    {es u} (hr : ReachesBy (M.step p h) (M.init p) es u) :
-    M.AGuarantees p h es :=
-  hfree (M.start p) (Ctl.init (M.code p)) (admissibleStart_codeModel_start p) rfl rfl
-    (admissibleCtl_init _) hr
+    {es u} (hr : ReachesBy (M.step p h)
+      ⟨M.start p, Ctl.freeInit (M.code p), fun _ => 0, []⟩ es u) :
+    M.AGuaranteesFrom p h (M.start p) es :=
+  hfree (M.start p) (Ctl.freeInit (M.code p)) (admissibleStart_codeModel_start p) rfl rfl
+    (admissibleCtl_freeInit _) hr
 
 end Gabbro.Core.Goal.M1.Ac

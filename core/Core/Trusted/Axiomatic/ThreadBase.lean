@@ -47,6 +47,17 @@ def TCtl.cleared (t : TCtl) : TCtl :=
 def TCtl.init (code : Code) (c : Ctx) : TCtl :=
   ⟨code.entry c, fun _ => 0, fun _ => noHandle, fun _ => none, fun _ => 0, fun _ => 0, fun _ => 0, [],
     fun _ => false, none⟩
+/-- The entry control with unknown provenance, as A's `Ctl.freeInit`: every register at the top
+    label, values zero. -/
+def TCtl.freeInit (code : Code) (c : Ctx) : TCtl :=
+  { TCtl.init code c with lab := fun _ => 1 <<< 64, capLab := fun _ => 1 <<< 64 }
+/-- The controls a loader may hand over at a start on B, mirroring A's `AdmissibleCtl`: entry
+    address, any word or handle values (each below `2 ^ 64`) at the top label, canonical remaining
+    bookkeeping and nothing owed. -/
+def AdmissibleTCtl (code : Code) (ctl : Ctx → TCtl) : Prop :=
+  ∀ c, (ctl c).pc = code.entry c ∧ (∀ r, (ctl c).lab r = 1 <<< 64 ∧ (ctl c).capLab r = 1 <<< 64 ∧
+    (ctl c).msgLab r = 0 ∧ (ctl c).rel r = false ∧ (ctl c).msg r = none ∧ (ctl c).reg r < 2 ^ 64 ∧
+    ((ctl c).cap r).base < 2 ^ 64) ∧ (ctl c).ctl = [] ∧ (ctl c).owed = none
 /-- The address an access through handle register `k` and offset register `off` names, modulo `2 ^ 64`, as
     in A. -/
 def TCtl.addr (t : TCtl) (k off : Reg) : Nat := wrapLoc ((t.cap k).base + t.reg off)
@@ -259,11 +270,14 @@ def keyFlowsInto : Option (Nat × Nat × CellKind) → Option (Nat × Nat × Cel
   | _, _ => false
 /-- The event at `u` creates the cell of the durable region `dur` again and keeps its contents, as A does
     (`State.keeps`): it creates the region, and the last cell created at its base before it has the same owner
-    and kind and a label that flows into its label. -/
+    and kind and a label that flows into its label; with no earlier cell, the start cell at the top label
+    keeps its contents only into a cell of the top label. -/
 def keepsIn (dur : Option (Nat × Nat)) (evs : List Ev) (u : Nat) : Bool :=
   match dur with
   | some (b, n) => allocAt b evs[u]? && decide (allocExtent evs[u]? = some n) &&
-      keyFlowsInto (lastKeyAt evs b u) (allocKey evs[u]?)
+      (keyFlowsInto (lastKeyAt evs b u) (allocKey evs[u]?) ||
+        ((lastKeyAt evs b u).isNone &&
+          decide (Flows (1 <<< 64) ((allocKey evs[u]?).elim 0 Prod.fst))))
   | none => false
 /-- The B index of the update a read of the word `l` reads from after the events read so far: the latest
     update of `l` that still holds, skipping a creation of the durable cell that keeps its contents (under the

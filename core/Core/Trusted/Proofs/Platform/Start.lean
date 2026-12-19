@@ -1,6 +1,7 @@
 module
 
 public import Core.Trusted.Platform.Start
+public import Core.Trusted.Axiomatic.ThreadBase
 
 @[expose] public section
 
@@ -69,6 +70,25 @@ theorem canonicalLoader_ok : LoaderOk canonicalLoader :=
 /-- The free loader row holds: the canonical free loader drops no declared start. -/
 theorem canonicalLoaderFree_ok : LoaderOkFree canonicalLoaderFree :=
   fun dom dur img => rfl
+
+/-- The free loader row for state and controls holds of the canonical loader. -/
+theorem canonicalLoaderFreeCtl_ok : LoaderOkFreeCtl canonicalLoaderFreeCtl :=
+  fun code dom dur img => rfl
+
+/-- The free entry controls are admissible: values zero, labels top. -/
+theorem admissibleCtl_freeInit (code : Code) : AdmissibleCtl code (Ctl.freeInit code) := by
+  intro c
+  refine ⟨rfl, fun r => ⟨rfl, rfl, rfl, rfl, rfl, rfl, ?_, ?_⟩, rfl⟩
+  · exact pow_pos (by omega) 64
+  · exact pow_pos (by omega) 64
+
+/-- The free entry controls on B are admissible. -/
+theorem admissibleTCtl_freeInit (code : Code) :
+    Gabbro.Core.Axiomatic.AdmissibleTCtl code (Gabbro.Core.Axiomatic.TCtl.freeInit code) := by
+  intro c
+  refine ⟨rfl, fun r => ⟨rfl, rfl, rfl, rfl, rfl, ?_, ?_⟩, rfl, rfl⟩
+  · exact pow_pos (by omega) 64
+  · exact pow_pos (by omega) 64
 
 /-- The free loader delivers the empty start at zero contents. -/
 theorem State.at_zero (dom : Ctx → Domain) (dur : Option (Nat × Nat)) :
