@@ -224,10 +224,12 @@ theorem k3_sgoal_system :
     · intro _ trs dlvs _ _
       rintro ⟨t0, g, hg_ne, -, -, hg⟩
       obtain ⟨p0', hp0mem⟩ := exists_mem_of_ne_nil hg_ne
-      obtain ⟨-, p', -, -, hwaits⟩ := hg p0' hp0mem
-      obtain ⟨t1, -, hwaits1⟩ := hwaits t0 (Nat.le_refl t0)
-      obtain ⟨th, q, -, -, -, -, lk, hlk, -⟩ := hwaits1
-      exact (List.not_mem_nil hlk).elim
+      obtain ⟨-, hdisj⟩ := hg p0' hp0mem
+      rcases hdisj with ⟨p', -, -, hwaits⟩ | ⟨p', -, -, lk, hlk, -⟩
+      · obtain ⟨t1, -, hwaits1⟩ := hwaits t0 (Nat.le_refl t0)
+        obtain ⟨th, q, -, -, -, -, lk, hlk, -⟩ := hwaits1
+        exact (List.not_mem_nil hlk).elim
+      · exact (List.not_mem_nil hlk).elim
   · obtain ⟨l, hl⟩ := exists_mem_of_ne_nil hw0
     refine ⟨fun hdual => ?_, fun hcb => ?_⟩
     · obtain ⟨q, q', side, ts, h1, -⟩ := hdual l hl
