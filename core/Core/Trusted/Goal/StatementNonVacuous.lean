@@ -257,7 +257,7 @@ def CodeModel.NonVacuous (M : CodeModel) : Prop :=
         false, false, false⟩, fun _ _ _ => ⟨false, false, false, false, false, false, false⟩, fun _ => 0, fun _ => 0,
         false, false, false, false,
         fun _ _ _ _ => (0, 0, ⟨false, false, false, false, false, false, false⟩), false, false, fun _ => false, 4096,
-          false, false, false⟩).length →
+          false, false, false, true, true, true, true⟩).length →
     ∃ p os hw, ¬ M.accepts p ∧ WellFormedText p ∧ M.hwOkS p hw ∧ S.OsOk (M.scontract p) os ∧
       ¬ (sImageList (M.simage p) os hw).getD j True) ∧
   -- The visible-row conjuncts of `GabbroGoal` are not vacuous: a text without row 7 is refused, a text
