@@ -78,7 +78,7 @@ theorem swapWire_refutable {codes : Nat → Code} {decls : Nat → Decl} {hws : 
   rcases (by omega : t = 0 ∨ t = 1 ∨ t = 2 ∨ t = 3 ∨ t = 4 ∨ t = 5 ∨ 6 ≤ t) with
     rfl | rfl | rfl | rfl | rfl | rfl | ht6
   · simp only []
-    refine SysStep.sendIns (by decide) hv1 ?_
+    refine SysStep.sendIns (by decide) (by decide) hv1 ?_
     exact rfl
   · simp only []
     refine SysStep.solo (by decide) hv2 ?_ ?_
@@ -91,7 +91,7 @@ theorem swapWire_refutable {codes : Nat → Code} {decls : Nat → Decl} {hws : 
     · intro h
       exact (Bool.false_ne_true ((hauth 0).symm.trans h)).elim
   · simp only []
-    refine SysStep.sendIns (by decide) hv4 ?_
+    refine SysStep.sendIns (by decide) (by decide) hv4 ?_
     exact rfl
   · simp only [show ¬ ((4 : Nat) = 0) by decide, show ¬ ((4 : Nat) = 1) by decide,
       show ¬ ((4 : Nat) = 2) by decide, show ¬ ((4 : Nat) = 3) by decide,

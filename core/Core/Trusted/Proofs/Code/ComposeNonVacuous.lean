@@ -479,7 +479,8 @@ theorem sysStep_sendLive_erfuellbar :
       sendState.ref (.recv 0 ⟨0, 0, 0⟩) from ⟨rfl, rfl, Nat.pow_pos (show (0 : Nat) < 2 by decide)⟩)
   exact ⟨fun _ => sendCode, fun _ => probDecl [], fun _ => plainHw, 2,
     [⟨0, 1, 0, 0, 0, 0, 0, 0⟩], (fun _ => sendState, []), _, _,
-    SysStep.sendIns (k := 0) (j := 1) (c := 0) (m := ⟨0, 0, 0⟩) (show (0 : Nat) < 2 by decide) hsender rfl,
+    SysStep.sendIns (k := 0) (j := 1) (c := 0) (m := ⟨0, 0, 0⟩) (show (0 : Nat) < 2 by decide)
+      (show (1 : Nat) < 2 by decide) hsender rfl,
     0, 1, 0, by decide, by decide, rfl, rfl⟩
 
 

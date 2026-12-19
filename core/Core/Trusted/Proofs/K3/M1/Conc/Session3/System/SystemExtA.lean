@@ -202,7 +202,7 @@ theorem k3m1_sess_sysExtends {M : CodeModel} (hE : M.elaborate = elaborateText)
       · intro _ c mm heq _ _ _ _
         simp only [Option.some.injEq, reduceCtorEq] at heq
     · rw [htm2, sessExtState_m2, sessExtLabel_m2, sessExtState_m3 (by omega : m + 3 ≤ m + 3)]
-      refine SysStep.sendIns hp1lt ?_ hdel_ext
+      refine SysStep.sendIns hp1lt hp'lt ?_ hdel_ext
       simp only [upd, ↓reduceIte]
       exact hC3
   · -- No extension step is broken.
