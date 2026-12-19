@@ -139,7 +139,7 @@ theorem priv_recv_facts {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaults = 
       have heq : (recvChoice u 0 (privMsg 0 a)).1 =
           some (.env (.recv 0 (privMsg 0 a))) := rfl
       have hrecvClause := hclass.2.2.1 (privMsg 0 a) heq
-      rw [Gabbro.Core.Goal.M1.ProbFresh.withDrawF_true, hwd]
+      rw [hwd]
       exact ⟨hstep, hclass.1,
         ⟨privMsg 0 a, rfl, rfl, hrecvClause.2.2.1 (privMsg 0 a).qid rfl⟩,
         fun q hq => hrecvClause.2.2.2 q hq, hrecvClause.2.1,
@@ -178,7 +178,7 @@ theorem priv_recv_facts {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaults = 
       have heq : (recvChoice u 0 (privMsg 1 d)).1 =
           some (.env (.recv 0 (privMsg 1 d))) := rfl
       have hrecvClause := hclass.2.2.1 (privMsg 1 d) heq
-      rw [Gabbro.Core.Goal.M1.ProbFresh.withDrawF_true, hwd]
+      rw [hwd]
       exact ⟨hstep, hclass.1,
         ⟨⟨1, 0, d⟩, rfl, rfl, hrecvClause.2.2.1 (privMsg 1 d).qid rfl⟩,
         fun q hq => hrecvClause.2.2.2 q hq, hrecvClause.2.1,
@@ -217,7 +217,7 @@ theorem priv_recv_facts {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaults = 
       have heq : (recvChoice u 0 (privMsg 2 d)).1 =
           some (.env (.recv 0 (privMsg 2 d))) := rfl
       have hrecvClause := hclass.2.2.1 (privMsg 2 d) heq
-      rw [Gabbro.Core.Goal.M1.ProbFresh.withDrawF_true, hwd]
+      rw [hwd]
       exact ⟨hstep, hclass.1,
         ⟨⟨2, 0, d⟩, rfl, rfl, hrecvClause.2.2.1 (privMsg 2 d).qid rfl⟩,
         fun q hq => hrecvClause.2.2.2 q hq, hrecvClause.2.1,
