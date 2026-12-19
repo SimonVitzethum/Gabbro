@@ -167,14 +167,14 @@ def BCore (t : TCtl) : Prop :=
     shape of the phase. `pj1` covers both the control after the send's touch (nothing owed at `1`)
     and the one after the silent jump (the jump owed unticked at `0`). -/
 def BPhaseOf (t : TCtl) : BPhaseL → Prop
-  | .p0 => BCore t ∧ t.owed = none ∧ t.pc = 3
+  | .p0 => BCore t ∧ t.owed = none ∧ t.pc = 4
   | .ps1 => BCore t ∧ ∃ p, t.owed = some p ∧ p.ins = .send 0 0 0 0 false none ∧
-      p.ticked = false ∧ t.pc = 4
+      p.ticked = false ∧ t.pc = 5
   | .ps2 => BCore t ∧ ∃ p, t.owed = some p ∧ p.ins = .send 0 0 0 0 false none ∧
-      p.ticked = true ∧ t.pc = 4
-  | .pj1 => BCore t ∧ ((t.owed = none ∧ t.pc = 4) ∨
-      ∃ p, t.owed = some p ∧ p.ins = .jump 3 ∧ p.ticked = false ∧ t.pc = 3)
-  | .pj2 => BCore t ∧ ∃ p, t.owed = some p ∧ p.ins = .jump 3 ∧ p.ticked = true ∧ t.pc = 3
+      p.ticked = true ∧ t.pc = 5
+  | .pj1 => BCore t ∧ ((t.owed = none ∧ t.pc = 5) ∨
+      ∃ p, t.owed = some p ∧ p.ins = .jump 4 ∧ p.ticked = false ∧ t.pc = 4)
+  | .pj2 => BCore t ∧ ∃ p, t.owed = some p ∧ p.ins = .jump 4 ∧ p.ticked = true ∧ t.pc = 4
 
 /-- A control in a phase keeps the invariant `BInv`. -/
 theorem bPhaseOf_bInv {t : TCtl} {φ : BPhaseL} (h : BPhaseOf t φ) : BInv t := by

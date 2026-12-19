@@ -33,7 +33,7 @@ theorem k3_siteReachedB : ∀ p, M0.accepts p → ∀ s, s < (sitesOf p).length 
   obtain ⟨h, hrows, hdur, htouch, tcell, htouches⟩ := hwNoise_erfuellbar
   obtain ⟨-, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, hdevice, -, -, -⟩ :=
     p0_decl
-  have hpc : (TCtl.init (M0.code p0) 0).pc = 3 := p0_code_entry 0
+  have hpc : (TCtl.init (M0.code p0) 0).pc = 4 := p0_code_entry 0
   have hinstr : (M0.code p0).instr (TCtl.init (M0.code p0) 0).pc =
       some (.send 0 0 0 0 false none) := by
     rw [hpc, p0_code_instr]

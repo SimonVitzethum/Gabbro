@@ -17,7 +17,7 @@ open Gabbro.Core.Ref
 open Gabbro.Core.Goal.M1.RefNamed
 
 /-!
-  The header discharge for `M1` (assignment K3-W16a): the sixteen distinct headers of
+  The header discharge for `M1` (assignment K3-W16a): the seventeen distinct headers of
   the nineteen texts, and the refuter texts whose header is none of them. A refuter
   with a foreign header is outside `L` by its header alone; the refuters with an empty
   header are discharged in `EmptyRefuters` by their length and first instruction.
@@ -40,7 +40,8 @@ def lHeaders : List (List DeclLine) :=
    [.random 0 [1, 1], .terminates 0, .expected 0 1000, .row 7, .row 3, .row 18, .row 17],
    [.privacy 0 4 2, .random 1 [1, 1], .random 2 [1, 1], .os 1, .row 5, .row 15, .row 7, .row 3, .row 18, .row 17],
    [.random 0 [1, 1], .random 1 [1, 1], .guess 0 1 2 2, .os 1, .row 5, .row 15, .row 7, .row 3, .row 18, .row 17],
-   [.outside 1 0, .row 32, .row 304, .row 7, .row 3, .row 18, .row 13, .row 21, .row 22]]
+   [.outside 1 0, .row 32, .row 304, .row 7, .row 3, .row 18, .row 13, .row 21, .row 22],
+   [.row 7, .row 3, .row 18, .row 19]]
 
 theorem declLines_p_det : declLines p_det = [.deterministic, .row 7, .row 3, .row 18] := pDet_text.1
 
@@ -85,7 +86,7 @@ theorem l_declLines_mem {x : String} (hx : x ∈ L) : declLines x ∈ lHeaders :
   rcases hx with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl |
     rfl | rfl | rfl | rfl | rfl | rfl | rfl
   · rw [p0_declLines]
-    exact List.mem_cons_self
+    exact List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_self))))))))))))))))
   · rw [declLines_p_det]
     exact List.mem_cons_of_mem _ (List.mem_cons_self)
   · rw [declLines_p_fault]
@@ -178,7 +179,7 @@ theorem r264_not_mem_L : r264 ∉ L := by
   have hd := l_declLines_mem hx
   rw [declLines_r264] at hd
   simp only [r264D, lHeaders, List.mem_cons, List.not_mem_nil, or_false] at hd
-  rcases hd with h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h <;> cases h
+  rcases hd with h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h <;> cases h
 
 /-- The header of `r265` is its os line. -/
 theorem declLines_r265 : declLines r265 = r265D :=
@@ -190,7 +191,7 @@ theorem r265_not_mem_L : r265 ∉ L := by
   have hd := l_declLines_mem hx
   rw [declLines_r265] at hd
   simp only [r265D, lHeaders, List.mem_cons, List.not_mem_nil, or_false] at hd
-  rcases hd with h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h <;> cases h
+  rcases hd with h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h <;> cases h
 
 /-- The header of `r344` is its durable line. -/
 theorem declLines_r344 : declLines r344 = r344D :=
@@ -202,7 +203,7 @@ theorem r344_not_mem_L : r344 ∉ L := by
   have hd := l_declLines_mem hx
   rw [declLines_r344] at hd
   simp only [r344D, lHeaders, List.mem_cons, List.not_mem_nil, or_false] at hd
-  rcases hd with h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h <;> cases h
+  rcases hd with h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h <;> cases h
 
 /-- The header of `r334` is its deviceBase and entry lines. -/
 theorem declLines_r334 : declLines r334 = r334D :=
@@ -214,7 +215,7 @@ theorem r334_not_mem_L : r334 ∉ L := by
   have hd := l_declLines_mem hx
   rw [declLines_r334] at hd
   simp only [r334D, lHeaders, List.mem_cons, List.not_mem_nil, or_false] at hd
-  rcases hd with h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h <;> cases h
+  rcases hd with h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h <;> cases h
 
 /-- The header of `r337` is its deviceBase line. -/
 theorem declLines_r337 : declLines r337 = r337D :=
@@ -226,7 +227,7 @@ theorem r337_not_mem_L : r337 ∉ L := by
   have hd := l_declLines_mem hx
   rw [declLines_r337] at hd
   simp only [r337D, lHeaders, List.mem_cons, List.not_mem_nil, or_false] at hd
-  rcases hd with h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h <;> cases h
+  rcases hd with h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h <;> cases h
 
 /-- The header of `r338` is its deviceBase line. -/
 theorem declLines_r338 : declLines r338 = r338D :=
@@ -238,7 +239,7 @@ theorem r338_not_mem_L : r338 ∉ L := by
   have hd := l_declLines_mem hx
   rw [declLines_r338] at hd
   simp only [r338D, lHeaders, List.mem_cons, List.not_mem_nil, or_false] at hd
-  rcases hd with h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h <;> cases h
+  rcases hd with h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h <;> cases h
 
 /-- The header of `r340` is the deviceBase line `3`. -/
 theorem declLines_r340 : declLines r340 = r338D :=
@@ -250,7 +251,7 @@ theorem r340_not_mem_L : r340 ∉ L := by
   have hd := l_declLines_mem hx
   rw [declLines_r340] at hd
   simp only [r338D, lHeaders, List.mem_cons, List.not_mem_nil, or_false] at hd
-  rcases hd with h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h <;> cases h
+  rcases hd with h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h <;> cases h
 
 /-- The header of `r342` is its deviceBase line. -/
 theorem declLines_r342 : declLines r342 = r342D :=
@@ -262,7 +263,7 @@ theorem r342_not_mem_L : r342 ∉ L := by
   have hd := l_declLines_mem hx
   rw [declLines_r342] at hd
   simp only [r342D, lHeaders, List.mem_cons, List.not_mem_nil, or_false] at hd
-  rcases hd with h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h <;> cases h
+  rcases hd with h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h <;> cases h
 
 /-- The header of `r294` is its share line over `1`, not over the `3` of `p_share`. -/
 theorem declLines_r294 : declLines r294 = r294D :=
@@ -274,7 +275,7 @@ theorem r294_not_mem_L : r294 ∉ L := by
   have hd := l_declLines_mem hx
   rw [declLines_r294] at hd
   simp only [r294D, lHeaders, List.mem_cons, List.not_mem_nil, or_false] at hd
-  rcases hd with h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h <;> cases h
+  rcases hd with h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h <;> cases h
 
 /-- The header of `r286` is its deterministic and faults lines. -/
 theorem declLines_r286 : declLines r286 = r286D :=
@@ -286,7 +287,7 @@ theorem r286_not_mem_L : r286 ∉ L := by
   have hd := l_declLines_mem hx
   rw [declLines_r286] at hd
   simp only [r286D, lHeaders, List.mem_cons, List.not_mem_nil, or_false] at hd
-  rcases hd with h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h <;> cases h
+  rcases hd with h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h <;> cases h
 
 /-- The header of `r290e` is its ends line. -/
 theorem declLines_r290e : declLines r290e = r290eD :=
@@ -298,7 +299,7 @@ theorem r290e_not_mem_L : r290e ∉ L := by
   have hd := l_declLines_mem hx
   rw [declLines_r290e] at hd
   simp only [r290eD, lHeaders, List.mem_cons, List.not_mem_nil, or_false] at hd
-  rcases hd with h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h <;> cases h
+  rcases hd with h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h <;> cases h
 
 /-- The header of `r290t` is its terminates line. -/
 theorem declLines_r290t : declLines r290t = r290tD :=
@@ -310,7 +311,7 @@ theorem r290t_not_mem_L : r290t ∉ L := by
   have hd := l_declLines_mem hx
   rw [declLines_r290t] at hd
   simp only [r290tD, lHeaders, List.mem_cons, List.not_mem_nil, or_false] at hd
-  rcases hd with h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h <;> cases h
+  rcases hd with h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h <;> cases h
 
 /-- The header of `r290x` is its expected line. -/
 theorem declLines_r290x : declLines r290x = r290xD :=
@@ -322,6 +323,6 @@ theorem r290x_not_mem_L : r290x ∉ L := by
   have hd := l_declLines_mem hx
   rw [declLines_r290x] at hd
   simp only [r290xD, lHeaders, List.mem_cons, List.not_mem_nil, or_false] at hd
-  rcases hd with h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h <;> cases h
+  rcases hd with h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h <;> cases h
 
 end Gabbro.Core.Goal.M1

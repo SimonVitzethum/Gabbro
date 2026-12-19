@@ -221,13 +221,15 @@ theorem k3_sgoal_system :
           obtain ⟨-, p', -, hwaits⟩ := hg p0' hp0mem
           obtain ⟨th, q, -, -, -, -, lk, hlk, -⟩ := hwaits
           exact (List.not_mem_nil hlk).elim
-    · intro _ trs dlvs _ _ _ _
-      rintro ⟨t0, g, hg_ne, hg⟩
+    · intro _ trs dlvs _ _
+      rintro ⟨t0, g, hg_ne, -, -, hg⟩
       obtain ⟨p0', hp0mem⟩ := exists_mem_of_ne_nil hg_ne
-      obtain ⟨-, p', -, -, hwaits⟩ := hg p0' hp0mem
-      obtain ⟨t1, -, hwaits1⟩ := hwaits t0 (Nat.le_refl t0)
-      obtain ⟨th, q, -, -, -, -, lk, hlk, -⟩ := hwaits1
-      exact (List.not_mem_nil hlk).elim
+      obtain ⟨-, hdisj⟩ := hg p0' hp0mem
+      rcases hdisj with ⟨p', -, -, hwaits⟩ | ⟨p', -, -, lk, hlk, -⟩
+      · obtain ⟨t1, -, hwaits1⟩ := hwaits t0 (Nat.le_refl t0)
+        obtain ⟨th, q, -, -, -, -, lk, hlk, -⟩ := hwaits1
+        exact (List.not_mem_nil hlk).elim
+      · exact (List.not_mem_nil hlk).elim
   · obtain ⟨l, hl⟩ := exists_mem_of_ne_nil hw0
     refine ⟨fun hdual => ?_, fun hcb => ?_⟩
     · obtain ⟨q, q', side, ts, h1, -⟩ := hdual l hl
@@ -255,14 +257,17 @@ theorem prematureStop_refutable :
     fun _ => 0, fun _ => 0, [], 0, (0, 0), [], [], [], [], []⟩
   refine ⟨S.genericOs, S.shwZero, s, S.callState S.genericOs S.shwZero s 0 t0 0 [], 0, 1, ?_, ?_, ?_⟩
   · refine S.SStep.call (t := t0) (k := 0) (r := 0) (ps := []) (by rfl) rfl rfl ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_
-    · decide
+    · have hstop : S.genericOs.stops (t0.reg .rax) t0.args = some 1 := rfl
+      rw [hstop]
+      intro h
+      exact Nat.one_ne_zero (Option.some.inj h)
     · intro h
       cases h
     · intro n hn
       cases hn
     · intro h
       cases h
-    · decide
+    · exact Nat.le_of_ble_eq_true rfl
     · intro p hp
       cases hp
     · refine ⟨rfl, ?_⟩
@@ -271,7 +276,13 @@ theorem prematureStop_refutable :
         show ¬ ((8 : Nat) = 1) by decide, show ¬ ((8 : Nat) = 2) by decide,
         show ¬ ((8 : Nat) = 3) by decide, show ¬ ((8 : Nat) = 5) by decide, ↓reduceIte]
     · exact List.not_mem_nil
-  · decide
-  · decide
+  · have hdone : ((S.callState S.genericOs S.shwZero s 0 t0 0 []).threads 1).map S.Thread.done =
+        some false := rfl
+    rw [hdone]
+    intro h
+    cases h
+  · have hst : (S.callState S.genericOs S.shwZero s 0 t0 0 []).stopping = [1] := rfl
+    rw [hst]
+    exact List.mem_cons_self
 
 end Gabbro.Core.Goal

@@ -55,7 +55,7 @@ theorem exists_hwOkS_rText {M : CodeModel} {p : String} {rows : List Nat} {N : N
       exact h3 hi
     · exact ⟨by omega, fun _ _ _ _ _ => rfl⟩
   refine ⟨hw, ⟨h, ?_, hplat, rfl, rfl, rfl, rfl, rfl, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_,
-    (fun _ => rfl), ?_, ⟨0, rfl⟩, ?_, rfl⟩, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl,
+    (fun _ => rfl), ?_, ?_, ⟨0, rfl⟩, ?_, rfl⟩, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl,
     rfl, rfl⟩
   · intro i hi
     rw [hrows] at hi
@@ -93,6 +93,10 @@ theorem exists_hwOkS_rText {M : CodeModel} {p : String} {rows : List Nat} {N : N
     obtain ⟨i, hi, hm⟩ := hcon
     rw [hrows] at hi
     rcases hsub i hi with rfl | rfl | rfl <;> exact absurd hm (by omega)
+  · intro hcon
+    obtain ⟨i, hi, hm⟩ := hcon
+    rw [hrows] at hi
+    rcases hsub i hi with rfl | rfl | rfl <;> omega
   · intro c
     constructor
     · intro hc
@@ -112,7 +116,7 @@ theorem rText_scontract {M : CodeModel} {ds : List DeclLine} (hds : ∀ d ∈ ds
     M.scontract (rText ds) = S.genericContract := by
   have hos0 : osOfText (rText ds) = 0 := rText_osOfText hds hos
   have hdur0 : durableOfText (rText ds) = none := by
-    show durableOfText (printTextOf ds [p0Send]) = none
+    show durableOfText (printTextOf ds [p0Send, .stop]) = none
     rw [durableOfText_printTextOf hds rText_textOk (rText_ne ds)]
     have key : ∀ ds : List DeclLine, (∀ d ∈ ds, ∀ b n, d ≠ DeclLine.durable b n) →
         ds.foldl (fun o d => match d with | .durable b n => some (b, n) | _ => o) none = none := by
@@ -127,10 +131,14 @@ theorem rText_scontract {M : CodeModel} {ds : List DeclLine} (hds : ∀ d ∈ ds
           simp only [List.foldl_cons]
           exact ih (fun x hx => hh x (List.mem_cons_of_mem _ hx))
     exact key ds hdur
-  have hf : (decide (17 ∈ rowsOfText (rText ds))) = false := by
-    rw [decide_eq_false_iff_not]; exact h17
-  have hs : (decide (19 ∈ rowsOfText (rText ds))) = false := by
-    rw [decide_eq_false_iff_not]; exact h19
+  have hf : (rowsOfText (rText ds)).contains 17 = false := by
+    rcases Bool.eq_false_or_eq_true ((rowsOfText (rText ds)).contains 17) with h | h
+    · exact absurd (List.contains_iff_mem.1 h) h17
+    · exact h
+  have hs : (rowsOfText (rText ds)).contains 19 = false := by
+    rcases Bool.eq_false_or_eq_true ((rowsOfText (rText ds)).contains 19) with h | h
+    · exact absurd (List.contains_iff_mem.1 h) h19
+    · exact h
   simp only [CodeModel.scontract, hos0, hdur0, S.osCatalogue, Option.getD_some, hf, hs]
   rfl
 
@@ -202,7 +210,7 @@ theorem rText_osOk_generic {M : CodeModel} {ds : List DeclLine}
     S.OsOk (M.scontract (rText ds)) S.genericOs := by
   have hos0 : osOfText (rText ds) = 0 := rText_osOfText hds hos
   have hdur0 : durableOfText (rText ds) = none := by
-    show durableOfText (printTextOf ds [p0Send]) = none
+    show durableOfText (printTextOf ds [p0Send, .stop]) = none
     rw [durableOfText_printTextOf hds rText_textOk (rText_ne ds)]
     have key : ∀ ds : List DeclLine, (∀ d ∈ ds, ∀ b n, d ≠ DeclLine.durable b n) →
         ds.foldl (fun o d => match d with | .durable b n => some (b, n) | _ => o) none = none := by

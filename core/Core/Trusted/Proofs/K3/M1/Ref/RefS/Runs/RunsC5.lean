@@ -51,11 +51,11 @@ theorem ref232_28 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
     simp only [List.mem_cons, List.mem_singleton, List.mem_nil_iff, or_false] at hd
     rcases hd with rfl | rfl <;> cases h
   have hrowsText : rowsOfText (rText [.outside 1 0, .switch 10028 10028]) = [] := by
-    show rowsOfText (printTextOf [.outside 1 0, .switch 10028 10028] [p0Send]) = []
+    show rowsOfText (printTextOf [.outside 1 0, .switch 10028 10028] [p0Send, .stop]) = []
     rw [rowsOfText_printTextOf hprint rText_textOk (rText_ne _)]
     simp only [List.filterMap_cons, List.filterMap_nil]
   have hfaults : (Decl.ofText (rText [.outside 1 0, .switch 10028 10028])).faults = none := by
-    show (Decl.ofText (printTextOf [.outside 1 0, .switch 10028 10028] [p0Send])).faults = none
+    show (Decl.ofText (printTextOf [.outside 1 0, .switch 10028 10028] [p0Send, .stop])).faults = none
     rw [decl_faults_printTextOf hprint rText_textOk (rText_ne _)]
     simp only [List.foldl_cons, List.foldl_nil]
   have hrows : M.rowsOfS (rText [.outside 1 0, .switch 10028 10028]) = [] := by
@@ -90,7 +90,7 @@ theorem ref232_28 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
       have hb : ((t0.set .rbx 4096).next).buf = [] := rfl
       rw [hb]
       simp only [List.length_nil]
-      omega) (by show (0 : Nat) ∉ (S.SState.start S.genericOs).stopping; decide)
+      omega) List.not_mem_nil
   set t1 : S.Thread := (t0.set .rbx 4096).next with ht1def
   set s1 := execSucc (S.SState.start S.genericOs) 0 t1 (S.SState.start S.genericOs).mem
     with hs1def
@@ -104,13 +104,13 @@ theorem ref232_28 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
   have hstep2 := step_load (os := S.genericOs) (hw := hw) ht1 ht1facts.2.1 ht1facts.2.2.1 (by
     rw [ht1facts.1]
     exact hcode1)
-    (by simp only [S.Mem.encodable, decide_eq_true_eq]; exact Or.inl (by omega))
+    (by simp only [S.Mem.encodable, decide_eq_true_eq]; exact Or.inl (Nat.le_of_ble_eq_true rfl))
     (fun n hn => by
       have hb : ((t1.set .rax (S.read64 (t1.view s1.mem) (t1.addr ⟨.rbx, 0⟩))).next).buf = [] :=
         rfl
       rw [hb]
       simp only [List.length_nil]
-      omega) (by show (0 : Nat) ∉ (S.SState.start S.genericOs).stopping; decide)
+      omega) List.not_mem_nil
   set s2 := execSucc s1 0
     ((t1.set .rax (S.read64 (t1.view s1.mem) (t1.addr ⟨.rbx, 0⟩))).next) s1.mem with hs2def
   have hrun : S.SRun (M.simage (rText [.outside 1 0, .switch 10028 10028])) S.genericOs hw
@@ -120,7 +120,7 @@ theorem ref232_28 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
     S.SRun.cons hstep0 (S.SRun.cons hstep1 (S.SRun.cons hstep2 (S.SRun.nil _)))
   have houtside1 : (M.simage (rText [.outside 1 0, .switch 10028 10028])).decl.outside 1 = true := by
     have h1 : (Decl.ofText (rText [.outside 1 0, .switch 10028 10028])).outside 1 = true := by
-      show (Decl.ofText (printTextOf [.outside 1 0, .switch 10028 10028] [p0Send])).outside 1 = true
+      show (Decl.ofText (printTextOf [.outside 1 0, .switch 10028 10028] [p0Send, .stop])).outside 1 = true
       rw [decl_outside_printTextOf hprint rText_textOk (rText_ne _)]
       rfl
     exact h1
@@ -170,7 +170,8 @@ theorem ref232_28 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
       (s1, .exec 0 1)], s2,
     by rw [hacc]; exact Bool.false_ne_true,
     rText_wellFormed hprint
-      (declsWF_switch_append (ds := [.outside 1 0]) (n := 10028) hprint hentry (by omega) declsWF_outside)
+      (declsWF_switch_append (ds := [.outside 1 0]) (n := 10028) hprint hentry (Nat.le_of_ble_eq_true rfl) 
+      declsWF_outside)
       (rText_entries hprint hentry), hhw,
     rText_osOk_generic hprint hos hdur, ⟨⟨s2, hrun⟩, hkeep⟩, hrun, hkeep, ?_⟩
   intro hget
@@ -184,7 +185,7 @@ theorem ref232_28 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
       (S.SState.start S.genericOs, .exec 0 0), (s1, .exec 0 1)][2]? =
       some (s1, .exec 0 1) := rfl
   have hword4096 : S.word 4096 = 4096 :=
-    Nat.mod_eq_of_lt (show (4096 : Nat) < 2 ^ 64 by omega)
+    Nat.mod_eq_of_lt (show (4096 : Nat) < 2 ^ 64 by exact Nat.le_of_ble_eq_true rfl)
   have haddr : t1.addr ⟨.rbx, 0⟩ = 4096 := by
     simp only [S.Thread.addr, ht1facts.2.2.2.2.1, Nat.add_zero, hword4096]
   have haccess : S.STrace.access [(S.SState.start S.genericOs, S.SEv.outsideRead 1 4096),
@@ -239,11 +240,11 @@ theorem ref232_2 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
     simp only [List.mem_cons, List.mem_singleton, List.mem_nil_iff, or_false] at hd
     rcases hd with rfl | rfl <;> cases h
   have hrowsText : rowsOfText (rText [.outside 1 0, .switch 10002 10002]) = [] := by
-    show rowsOfText (printTextOf [.outside 1 0, .switch 10002 10002] [p0Send]) = []
+    show rowsOfText (printTextOf [.outside 1 0, .switch 10002 10002] [p0Send, .stop]) = []
     rw [rowsOfText_printTextOf hprint rText_textOk (rText_ne _)]
     simp only [List.filterMap_cons, List.filterMap_nil]
   have hfaults : (Decl.ofText (rText [.outside 1 0, .switch 10002 10002])).faults = none := by
-    show (Decl.ofText (printTextOf [.outside 1 0, .switch 10002 10002] [p0Send])).faults = none
+    show (Decl.ofText (printTextOf [.outside 1 0, .switch 10002 10002] [p0Send, .stop])).faults = none
     rw [decl_faults_printTextOf hprint rText_textOk (rText_ne _)]
     simp only [List.foldl_cons, List.foldl_nil]
   have hrows : M.rowsOfS (rText [.outside 1 0, .switch 10002 10002]) = [] := by
@@ -279,13 +280,13 @@ theorem ref232_2 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
   have ht1 : s1.threads 0 = some t0 := rfl
   have hstep1 := step_load (os := S.genericOs) (hw := hw) ht1 thread_start_facts.2.1
     thread_start_facts.2.2.1 hcode0
-    (by simp only [S.Mem.encodable, decide_eq_true_eq]; exact Or.inl (by omega))
+    (by simp only [S.Mem.encodable, decide_eq_true_eq]; exact Or.inl (Nat.le_of_ble_eq_true rfl))
     (fun n hn => by
       have hb : ((t0.set .rax (S.read64 (t0.view s1.mem) (t0.addr ⟨.rbx, 0⟩))).next).buf = [] :=
         rfl
       rw [hb]
       simp only [List.length_nil]
-      omega) (by show (0 : Nat) ∉ (S.SState.start S.genericOs).stopping; decide)
+      omega) List.not_mem_nil
   set s2 := execSucc s1 0
     ((t0.set .rax (S.read64 (t0.view s1.mem) (t0.addr ⟨.rbx, 0⟩))).next) s1.mem with hs2def
   have hrun : S.SRun (M.simage (rText [.outside 1 0, .switch 10002 10002])) S.genericOs hw
@@ -294,7 +295,7 @@ theorem ref232_2 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
     S.SRun.cons hstep0 (S.SRun.cons hstep1 (S.SRun.nil _))
   have houtside1 : (M.simage (rText [.outside 1 0, .switch 10002 10002])).decl.outside 1 = true := by
     have h1 : (Decl.ofText (rText [.outside 1 0, .switch 10002 10002])).outside 1 = true := by
-      show (Decl.ofText (printTextOf [.outside 1 0, .switch 10002 10002] [p0Send])).outside 1 = true
+      show (Decl.ofText (printTextOf [.outside 1 0, .switch 10002 10002] [p0Send, .stop])).outside 1 = true
       rw [decl_outside_printTextOf hprint rText_textOk (rText_ne _)]
       rfl
     exact h1
@@ -335,7 +336,8 @@ theorem ref232_2 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
     [(S.SState.start S.genericOs, .outside 1 0 7), (s1, .exec 0 0)], s2,
     by rw [hacc]; exact Bool.false_ne_true,
     rText_wellFormed hprint
-      (declsWF_switch_append (ds := [.outside 1 0]) (n := 10002) hprint hentry (by omega) declsWF_outside)
+      (declsWF_switch_append (ds := [.outside 1 0]) (n := 10002) hprint hentry (Nat.le_of_ble_eq_true rfl) 
+      declsWF_outside)
       (rText_entries hprint hentry), hhw,
     rText_osOk_generic hprint hos hdur, ⟨⟨s2, hrun⟩, hkeep⟩, hrun, hkeep, ?_⟩
   intro hget

@@ -394,7 +394,7 @@ theorem rowsOfText_rText_switch {n : Nat} :
     simp only [List.mem_singleton] at hd
     subst hd
     exact declPrintable_switch n
-  show rowsOfText (printTextOf [DeclLine.switch n n] [p0Send]) = []
+  show rowsOfText (printTextOf [DeclLine.switch n n] [p0Send, .stop]) = []
   rw [rowsOfText_printTextOf hprint rText_textOk (rText_ne _)]
   simp only [List.filterMap_cons, List.filterMap_nil]
 
@@ -406,7 +406,7 @@ theorem decl_faults_rText_switch {n : Nat} :
     simp only [List.mem_singleton] at hd
     subst hd
     exact declPrintable_switch n
-  show (Decl.ofText (printTextOf [DeclLine.switch n n] [p0Send])).faults = none
+  show (Decl.ofText (printTextOf [DeclLine.switch n n] [p0Send, .stop])).faults = none
   rw [decl_faults_printTextOf hprint rText_textOk (rText_ne _)]
   simp only [List.foldl_cons, List.foldl_nil]
 

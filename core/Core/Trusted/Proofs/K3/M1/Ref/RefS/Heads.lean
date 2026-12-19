@@ -48,13 +48,13 @@ theorem wellFormed_rText_nil : WellFormedText (rText []) :=
 
 /-- The header rows of the empty-header text are none. -/
 theorem rowsOfText_rText_nil : rowsOfText (rText []) = [] := by
-  show rowsOfText (printTextOf [] [p0Send]) = []
+  show rowsOfText (printTextOf [] [p0Send, .stop]) = []
   rw [rowsOfText_printTextOf print_nil rText_textOk (rText_ne [])]
   rfl
 
 /-- The fault envelope of the empty-header text is none. -/
 theorem decl_faults_rText_nil : (Decl.ofText (rText [])).faults = none := by
-  show (Decl.ofText (printTextOf [] [p0Send])).faults = none
+  show (Decl.ofText (printTextOf [] [p0Send, .stop])).faults = none
   rw [decl_faults_printTextOf print_nil rText_textOk (rText_ne [])]
   rfl
 
