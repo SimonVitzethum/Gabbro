@@ -92,8 +92,8 @@ theorem emptyEx_hb_false {i j : Nat} (h : Hb emptyEx i j) : False := by
                         cases hev
                       · obtain ⟨_, _, _, _, _, _, hev, -⟩ := hrv
                         cases hev
-                      · obtain ⟨_, _, _, hev, _, _, _, _, _⟩ := hrv
-                        cases hev
+                      · obtain ⟨_, _, _, hpdr, -⟩ := hrv
+                        cases hpdr.1
   | trans _ _ ih1 _ => exact ih1
 
 /-- The DRF-SC premise bundle is satisfiable: the empty execution at the empty write order is
