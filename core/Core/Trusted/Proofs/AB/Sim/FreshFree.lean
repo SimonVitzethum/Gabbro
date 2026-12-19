@@ -523,9 +523,10 @@ theorem keepsIn_last_iff_keeps {s : State} {pre : List Ev} {dur : Option (Nat ×
             simp [cellKindOf, toCellKind, CellKind.withExec, kindOf] at hk2 ⊢
       unfold State.keeps
       rw [hdur, hdur] at *
-      rw [hcell]
+      rw [hcell, hd]
       simp only [Cell.keepsFor, hcell1.1, hcell1.2.1, decide_eq_true hfl,
-        decide_eq_true (how2.trans hown), decide_eq_true hkindParts.1, decide_eq_true hkindParts.2]
+        decide_eq_true (how2.trans hown), decide_eq_true hkindParts.1, decide_eq_true hkindParts.2,
+        decide_eq_true rfl, Bool.true_and]
   · intro hkeeps
     have hdurS : ∃ b n, s.durRegion = some (b, n) := by
       cases hd2 : s.durRegion with
@@ -559,8 +560,6 @@ theorem keepsIn_last_iff_keeps {s : State} {pre : List Ev} {dur : Option (Nat ×
       rw [hcell] at h
       simpa [cellKey] using h.symm
     rw [hlk]
-    simp only [decide_eq_true rfl, Bool.true_and, keyFlowsInto, decide_eq_true hfl,
-      decide_eq_true (how2.trans hown.symm)]
     have hkind2 : toCellKind cell.kind cell.exec = (cellKindOf kind).withExec exec := by
       rw [hkind1, toCellKind_kindOf]
       rcases (show kind = 0 ∨ kind = 1 ∨ 2 ≤ kind by omega) with rfl | rfl | hk2bound
@@ -568,7 +567,8 @@ theorem keepsIn_last_iff_keeps {s : State} {pre : List Ev} {dur : Option (Nat ×
       · simp [cellKindOf, CellKind.withExec, kindOf]
       · obtain ⟨k', rfl⟩ : ∃ k', kind = k' + 2 := ⟨kind - 2, by omega⟩
         simp [cellKindOf, CellKind.withExec, kindOf]
-    simp [hkind2]
+    simp only [decide_eq_true rfl, Bool.true_and, keyFlowsInto, decide_eq_true hfl,
+      decide_eq_true (how2.trans hown.symm), hkind2, hn]
 
 
 end Gabbro.Core.AB
