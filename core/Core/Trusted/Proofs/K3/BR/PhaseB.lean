@@ -169,10 +169,10 @@ def BCore (t : TCtl) : Prop :=
 def BPhaseOf (t : TCtl) : BPhaseL → Prop
   | .p0 => BCore t ∧ t.owed = none ∧ t.pc = 4
   | .ps1 => BCore t ∧ ∃ p, t.owed = some p ∧ p.ins = .send 0 0 0 0 false none ∧
-      p.ticked = false ∧ t.pc = 4
+      p.ticked = false ∧ t.pc = 5
   | .ps2 => BCore t ∧ ∃ p, t.owed = some p ∧ p.ins = .send 0 0 0 0 false none ∧
-      p.ticked = true ∧ t.pc = 4
-  | .pj1 => BCore t ∧ ((t.owed = none ∧ t.pc = 4) ∨
+      p.ticked = true ∧ t.pc = 5
+  | .pj1 => BCore t ∧ ((t.owed = none ∧ t.pc = 5) ∨
       ∃ p, t.owed = some p ∧ p.ins = .jump 4 ∧ p.ticked = false ∧ t.pc = 4)
   | .pj2 => BCore t ∧ ∃ p, t.owed = some p ∧ p.ins = .jump 4 ∧ p.ticked = true ∧ t.pc = 4
 

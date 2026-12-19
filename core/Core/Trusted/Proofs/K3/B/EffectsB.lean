@@ -147,14 +147,14 @@ theorem k3_effectsB : ∀ p h, M0.accepts p → M0.rowsHold p h → h.faults = f
     simp only [List.length_cons, List.length_nil] at hs
     have hs0 : s = 0 := by omega
     subst hs0
-    exact ⟨3, by rw [p0_siteOf]; simp only [↓reduceIte]⟩
+    exact ⟨4, by rw [p0_siteOf]; simp only [↓reduceIte]⟩
   · intro pc pc' s h1 h2
-    have hpc : pc = 3 := by
+    have hpc : pc = 4 := by
       by_contra hne
       rw [p0_siteOf] at h1
       simp only [hne, ↓reduceIte] at h1
       cases h1
-    have hpc' : pc' = 3 := by
+    have hpc' : pc' = 4 := by
       by_contra hne
       rw [p0_siteOf] at h2
       simp only [hne, ↓reduceIte] at h2
