@@ -35,7 +35,7 @@ theorem readStep_spawn (s : State) (evs : List Ev) (c c' d : Ctx) :
     AB.readStep s evs (.spawn c c' d) = .spawn c c' d := rfl
 
 /-- An end step reads as itself. -/
-theorem readStep_endCtx (s : State) (evs : List Ev) (c : Ctx) :
+theorem readStep_endCtx (s : State) (evs : List Ev) (c : Ctx) (shp : Nat) :
     AB.readStep s evs (.endCtx c shp) = .endCtx c shp := rfl
 
 /-- The events of trace A, read concretely. -/
