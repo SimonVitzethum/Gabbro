@@ -244,6 +244,9 @@ theorem k3_probNoninterferent {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults
     have hvalid' : A'.ValidF true (M0.code p0) (M0.decl p0) h (M0.init p0) :=
       (Gabbro.Core.Goal.M1.ProbFresh.validF_congr_noRandom hrandom h.freshRandom true
         (M0.code p0) h (M0.init p0) A').1 hvalid'
+    have hsame : A.SameLowF true (M0.decl p0) (M0.init p0) ℓ (M0.lowObs p0 h ℓ) A' :=
+      (Gabbro.Core.Goal.M1.ProbFresh.sameLowF_congr_noRandom hrandom h.freshRandom true
+        (M0.init p0) ℓ (M0.lowObs p0 h ℓ) A A').1 hsame
     have key : ∀ (n : Nat) (hist : List Choice),
         ReachedF true (M0.decl p0) (M0.init p0) A hist → ReachedF true (M0.decl p0) (M0.init p0) A' hist →
         expOfG (fun _ ch => (randomDraw (M0.decl p0) ch.1).map fun r => r.2.2)
