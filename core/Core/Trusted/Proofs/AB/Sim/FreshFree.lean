@@ -1085,7 +1085,7 @@ theorem freshFree_iff {dom : Ctx → Domain} {dur : Option (Nat × Nat)} {domB :
             [readStep ((State.empty dom dur).after run) (readRun (State.empty dom dur) [] run)
               (.alloc c base size label kind purpose dstep layout exec shp)]) domB dur).event
             (readRun (State.empty dom dur) [] run).length =
-            some (.alloc c base size Option.elim (0 : Nat) (fun cell : Cell => cell.gen + 1) (((State.empty dom dur).after run).cells base) (((State.empty dom dur).after run).dom c) label
+            some (.alloc c base size Option.elim (((State.empty dom dur).after run).cells base) (0 : Nat) (fun cell : Cell => cell.gen + 1) (((State.empty dom dur).after run).dom c) label
               (toCellKind kind exec) purpose dstep layout shp) := hevlen
         rw [toCellKind_kindOf] at hevlen''
         have hkeepsiff : (Execution.ofList (readRun (State.empty dom dur) [] run ++
@@ -1124,7 +1124,7 @@ theorem freshFree_iff {dom : Ctx → Domain} {dur : Option (Nat × Nat)} {domB :
             · simp at hR
             · simp at hfv
           · rintro ⟨hkeep, hb1, hb2⟩
-            exact Or.inr (Or.inl (Or.inl ⟨c, base, size, Option.elim (0 : Nat) (fun cell : Cell => cell.gen + 1) (((State.empty dom dur).after run).cells base), ((State.empty dom dur).after run).dom c, label,
+            exact Or.inr (Or.inl (Or.inl ⟨c, base, size, Option.elim (((State.empty dom dur).after run).cells base) (0 : Nat) (fun cell : Cell => cell.gen + 1), ((State.empty dom dur).after run).dom c, label,
               (cellKindOf kind).withExec exec, purpose, dstep, layout, shp, hevlen'', hb1, hb2,
               fun hk => hkeep (hkeepsiff.mp hk)⟩))
         by_cases hkeep : ((State.empty dom dur).after run).keeps c base size label (kindOf kind) exec = true
@@ -1165,7 +1165,7 @@ theorem freshFree_iff {dom : Ctx → Domain} {dur : Option (Nat × Nat)} {domB :
             [readStep ((State.empty dom dur).after run) (readRun (State.empty dom dur) [] run)
               (.allocFresh c base size label kind purpose dstep layout exec shp content)]) domB dur).event
             (readRun (State.empty dom dur) [] run).length =
-            some (.allocFresh c base size Option.elim (0 : Nat) (fun cell : Cell => cell.gen + 1) (((State.empty dom dur).after run).cells base) (((State.empty dom dur).after run).dom c) label
+            some (.allocFresh c base size Option.elim (((State.empty dom dur).after run).cells base) (0 : Nat) (fun cell : Cell => cell.gen + 1) (((State.empty dom dur).after run).dom c) label
               (toCellKind kind exec) purpose dstep layout shp content) := hevlen
         rw [toCellKind_kindOf] at hevlen'
         have hkeepsiff : (Execution.ofList (readRun (State.empty dom dur) [] run ++
@@ -1202,7 +1202,7 @@ theorem freshFree_iff {dom : Ctx → Domain} {dur : Option (Nat × Nat)} {domB :
             Execution.ResetsAt, Execution.Faults, hkeepsiff]
           constructor
           · rintro (hold | hold)
-            · exact Or.inr ⟨c, base, size, Option.elim (0 : Nat) (fun cell : Cell => cell.gen + 1) (((State.empty dom dur).after run).cells base), ((State.empty dom dur).after run).dom c, label,
+            · exact Or.inr ⟨c, base, size, Option.elim (((State.empty dom dur).after run).cells base) (0 : Nat) (fun cell : Cell => cell.gen + 1), ((State.empty dom dur).after run).dom c, label,
                 (cellKindOf kind).withExec exec, purpose, dstep, layout, shp, content, rfl,
                 hold.1, hold.2, fun hk => by rw [hkf] at hk; cases hk⟩
             · refine Or.inl ⟨hold.1, fun h => (by simp [readStep] at h), ?_, ?_, ?_⟩
@@ -1257,7 +1257,7 @@ theorem freshFree_iff {dom : Ctx → Domain} {dur : Option (Nat × Nat)} {domB :
           · rintro (⟨hh, e', a', d', hev', hw', hl'⟩ | ⟨l', w', hh, ee, hev', -, -, -, -, -⟩) |
               (⟨c', base', size', gen', owner', label', kind', purpose', d', ly', shp', hev', -, -, -⟩ |
                ⟨cc, hh2, hev', -⟩) | hF | hR | ⟨v, hfv⟩
-            · obtain ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩ := Option.some.inj hev'
+            · injection Option.some.inj hev' with _ _ _ _
               exact ⟨hw', hl'⟩
             · simp at hev'
             · simp at hev'
