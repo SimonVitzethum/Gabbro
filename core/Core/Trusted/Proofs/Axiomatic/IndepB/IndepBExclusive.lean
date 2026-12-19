@@ -194,7 +194,89 @@ theorem xEx_memory : Spatial xEx ∧ Disjoint xEx ∧ RaceFree xEx ∧
     rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
 /-- The exclusion run keeps cryptographic hygiene. -/
 theorem xEx_crypto : CryptoHygiene xEx := by
-  refine ⟨?_, ?_, ?_, ?_, CryptoHygiene.wrapClauses_of_noWrap ?_⟩
+  have hnw : ∀ i c key dest, xEx.event i ≠ some (.wrap c key dest) := by
+    intro i c key dest hi
+    have hc := xEx_cases i _ hi
+    rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
+  · intro i c a b dur fa fb hct
+    constructor <;> intro n size owner label purpose hc
+    · have hc := xEx_cases i _ hct
+      rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
+    · have hc := xEx_cases i _ hct
+      rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
+  · intro i c key dest hi
+    have hc := xEx_cases i _ hi
+    rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
+
+/-- The exclusion run satisfies every control, flow and secret guarantee but time. -/
+theorem xEx_rest :
+    LockDiscipline xEx ∧ AskProvenance xEx ∧ NoDownFlow xEx ∧ Erasure xEx (fun _ => false) ∧ BudgetsMet xEx (fun _ => some 8) := by
+  refine ⟨?_, ?_, ?_, ?_, ?_⟩
+  · refine ⟨fun i c l rank _ => ⟨fun ⟨s, _, hpo, _⟩ => xEx_noPo s i hpo,
+      fun s _ _ hpo _ _ => (xEx_noPo s i hpo).elim⟩, ?_⟩
+    · intro i c l hi
+      have hc := xEx_cases i _ hi
+      rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
+  · intro _ _ i c m _ _ hi
+    have hc := xEx_cases i _ hi
+    rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
+  · intro i c m ch r a hi
+    have hc := xEx_cases i _ hi
+    rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
+  · refine ⟨fun i c d' hi => ?_, fun i c d' hi => ?_⟩
+    all_goals
+      have hc := xEx_cases i _ hi
+      rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
+  · exact ofList_budgetsMet _ 1 8
+      (by intro e he
+          rcases xEx_mem_cases he with rfl | rfl <;> exact Nat.zero_le _)
+      (by show (2:ℕ) ≤ 8; omega)
+
+/-- The exclusion run keeps constant time: it has no comparison. -/
+theorem xEx_const : ConstTime xEx (some 0) := by
+  intro i c a b dur fa fb n hi hn
+  cases hn
+  have hc := xEx_cases i _ hi
+  rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
+
+/-- The exclusion run violates mutual exclusion: neither acquisition is released. -/
+theorem xEx_viol : ¬ LockExclusive xEx := by
+  intro h
+  rcases h 0 1 0 1 7 1 1 rfl rfl (by decide) with ⟨t, ht, _⟩ | ⟨t, ht, _⟩ | hcb | hcb
+  · rcases xEx_cases t _ ht with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
+  · rcases xEx_cases t _ ht with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
+  · exact noCrashBetween_ofList rfl hcb
+  · exact noCrashBetween_ofList rfl hcb
+
+/-- Mutual exclusion is independent: the exclusion run satisfies every other guarantee. -/
+theorem lockExclusive_independent_core :
+    (∀ j, j < guaranteeCount → j ≠ 17 → (GuaranteeList xEx (some 0) (fun _ => some 8) (fun _ => true) (fun _ => false))[j]!) ∧
+    ¬ (GuaranteeList xEx (some 0) (fun _ => some 8) (fun _ => true) (fun _ => false))[17]! := by
+  refine ⟨?_, ?_⟩
+  · intro j hj hne
+    have hj' : j < 19 := hj
+    interval_cases j
+    · show xEx.WellFormed; exact xEx_wf
+    · show Spatial xEx; exact xEx_memory.1
+    · show Temporal xEx; exact xEx_temporal
+    · show Disjoint xEx; exact xEx_memory.2.1
+    · show RaceFree xEx; exact xEx_memory.2.2.1
+    · show Current xEx; exact xEx_memory.2.2.2.1
+    · show NoLeak xEx; exact xEx_memory.2.2.2.2.1
+    · show Confined xEx; exact xEx_memory.2.2.2.2.2
+    · show LockDiscipline xEx; exact xEx_rest.1
+    · show AskProvenance xEx; exact xEx_rest.2.1
+    · show ConstTime xEx (some 0); exact xEx_const
+    · show NoDownFlow xEx; exact xEx_rest.2.2.1
+    · show CryptoHygiene xEx; exact xEx_crypto
+    · show Erasure xEx (fun _ => false); exact xEx_rest.2.2.2.1
+    · show BudgetsMet xEx (fun _ => some 8); exact xEx_rest.2.2.2.2
+    · show Required xEx; exact required_ofList _ _ rfl
+    · show CrashConsistent xEx (fun _ => true); exact crash_ofList _ _ rfl
+    · exact (hne rfl).elim
+    · show ReadsFromReal xEx; exact readsFromReal_ofList _ _ rfl
+  · show ¬ LockExclusive xEx; exact xEx_viol
+  refine ⟨?_, ?_, ?_, ?_, (CryptoHygiene.wrapClauses_of_noWrap hnw).1, (CryptoHygiene.wrapClauses_of_noWrap hnw).2.1, ⟨(CryptoHygiene.wrapClauses_of_noWrap hnw).2.2, ?_⟩⟩
   · intro i h e a d hi n size owner label purpose hc
     obtain ⟨c, dur, _, _, heq⟩ := hc
     have hcases := xEx_cases n _ heq
@@ -202,7 +284,7 @@ theorem xEx_crypto : CryptoHygiene xEx := by
   · intro i c key nonce purpose algo d nf hi
     have hc := xEx_cases i _ hi
     rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
-  · intro i c key dest hi
+  · intro i hi
     have hc := xEx_cases i _ hi
     rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
   · intro i c a b dur fa fb hct

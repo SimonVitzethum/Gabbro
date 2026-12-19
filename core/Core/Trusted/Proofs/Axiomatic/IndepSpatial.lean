@@ -321,7 +321,64 @@ theorem xSpatial_controlFlow :
 theorem xSpatial_rest :
     CryptoHygiene xSpatial ∧ Erasure xSpatial (fun _ => false) ∧ BudgetsMet xSpatial (fun _ => some 8) := by
   refine ⟨?_, ?_, ?_⟩
-  · refine ⟨?_, ?_, ?_, ?_, CryptoHygiene.wrapClauses_of_noWrap ?_⟩
+  have hnw : ∀ i c key dest, xSpatial.event i ≠ some (.wrap c key dest) := by
+      intro i c key dest hi
+      have hc := xSpatial_cases i _ hi
+      rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
+    · intro i c a b dur fa fb hct
+      constructor <;> intro n size owner label purpose hc
+      · have hc := xSpatial_cases i _ hct
+        rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
+      · have hc := xSpatial_cases i _ hct
+        rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
+    · intro i c key dest hi
+      have hc := xSpatial_cases i _ hi
+      rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
+  · refine ⟨fun i c d' hi => ?_, fun i c d' hi => ?_⟩
+    all_goals
+      have hc := xSpatial_cases i _ hi
+      rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
+  · exact ofList_budgetsMet _ 0 8
+      (by intro e he
+          rcases xSpatial_mem_cases he with rfl | rfl | rfl <;> exact le_rfl)
+      (by show (0:ℕ) ≤ 8; omega)
+
+/-- The spatial run violates spatial safety: the write goes through a handle without the write right. -/
+theorem xSpatial_viol : ¬ Spatial xSpatial := by
+  intro h
+  obtain ⟨hw, _⟩ := h.1 2 hSread eOut none 0 rfl
+  have hcontra := hw rfl
+  cases hcontra
+
+/-- Spatial safety is independent: the spatial run satisfies every other guarantee. -/
+theorem spatial_independent_core :
+    (∀ j, j < guaranteeCount → j ≠ 1 → (GuaranteeList xSpatial (some 0) (fun _ => some 8) (fun _ => true) (fun _ => false))[j]!) ∧
+    ¬ (GuaranteeList xSpatial (some 0) (fun _ => some 8) (fun _ => true) (fun _ => false))[1]! := by
+  refine ⟨?_, ?_⟩
+  · intro j hj hne
+    have hj' : j < 19 := hj
+    interval_cases j
+    · show xSpatial.WellFormed; exact xSpatial_wf
+    · exact (hne rfl).elim
+    · show Temporal xSpatial; exact xSpatial_temporal
+    · show Disjoint xSpatial; exact xSpatial_disjointRace.1
+    · show RaceFree xSpatial; exact xSpatial_disjointRace.2
+    · show Current xSpatial; exact xSpatial_noEffectLeak.1
+    · show NoLeak xSpatial; exact xSpatial_noEffectLeak.2.1
+    · show Confined xSpatial; exact xSpatial_noEffectLeak.2.2
+    · show LockDiscipline xSpatial; exact xSpatial_controlFlow.1
+    · show AskProvenance xSpatial; exact xSpatial_controlFlow.2.1
+    · show ConstTime xSpatial (some 0); exact xSpatial_controlFlow.2.2.1
+    · show NoDownFlow xSpatial; exact xSpatial_controlFlow.2.2.2
+    · show CryptoHygiene xSpatial; exact xSpatial_rest.1
+    · show Erasure xSpatial (fun _ => false); exact xSpatial_rest.2.1
+    · show BudgetsMet xSpatial (fun _ => some 8); exact xSpatial_rest.2.2
+    · show Required xSpatial; exact required_ofList _ _ rfl
+    · show CrashConsistent xSpatial (fun _ => true); exact crash_ofList _ _ rfl
+    · show LockExclusive xSpatial; exact exclusive_ofList _ _ rfl
+    · show ReadsFromReal xSpatial; exact readsFromReal_ofList _ _ rfl
+  · show ¬ Spatial xSpatial; exact xSpatial_viol
+  · refine ⟨?_, ?_, ?_, ?_, (CryptoHygiene.wrapClauses_of_noWrap hnw).1, (CryptoHygiene.wrapClauses_of_noWrap hnw).2.1, ⟨(CryptoHygiene.wrapClauses_of_noWrap hnw).2.2, ?_⟩⟩
     · intro i h e a d hi n size owner label purpose hc
       obtain ⟨c, dur, ly, _, heq⟩ := hc
       have hcases := xSpatial_cases n _ heq
@@ -332,7 +389,7 @@ theorem xSpatial_rest :
     · intro i c key nonce purpose algo d nf hi
       have hc := xSpatial_cases i _ hi
       rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
-    · intro i c key dest hi
+    · intro i hi
       have hc := xSpatial_cases i _ hi
       rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
     · intro i c a b dur fa fb hct

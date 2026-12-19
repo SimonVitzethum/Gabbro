@@ -232,12 +232,71 @@ theorem xAF_noDownFlow : NoDownFlow xAF := by
 /-- Cryptographic hygiene of the allocation-failure run: it accesses, encrypts, wraps and compares
     nothing. -/
 theorem xAF_cryptoHygiene : CryptoHygiene xAF := by
-  refine ⟨?_, ?_, ?_, ?_, CryptoHygiene.wrapClauses_of_noWrap ?_⟩
+  have hnw : ∀ i c key dest, xAF.event i ≠ some (.wrap c key dest) := by
+    intro i c key dest hi
+    rcases xAF_cases _ _ hi with ⟨_, heq⟩; cases heq
+  · intro i c a b dur fa fb hct
+    rcases xAF_cases i _ hct with ⟨_, heq⟩; cases heq
+  · intro i c key dest hi
+    rcases xAF_cases _ _ hi with ⟨_, heq⟩; cases heq
+
+/-- Erasure of the allocation-failure run: it switches no domain. -/
+theorem xAF_erasure : Erasure xAF (fun _ => false) := by
+  refine ⟨fun i c d' hi => ?_, fun i c d' hi => ?_⟩
+  all_goals rcases xAF_cases _ _ hi with ⟨_, heq⟩ <;> cases heq
+
+/-- Budgets of the allocation-failure run: its only event takes no time. -/
+theorem xAF_budgetsMet : BudgetsMet xAF (fun _ => some 0) := by
+  intro d b hb is hnodup _ hall
+  have hzero : (is.filterMap fun i => (xAF.event i).map Ev.archDuration).sum = 0 := by
+    rw [List.sum_eq_zero_iff_forall_eq_nat]
+    intro x hx
+    obtain ⟨i, hi, hxi⟩ := List.mem_filterMap.mp hx
+    rcases (Option.map_eq_some_iff.mp hxi) with ⟨e, hev, rfl⟩
+    rcases xAF_cases i e hev with ⟨_, rfl⟩
+    rfl
+  rw [hzero]
+  exact Nat.zero_le b
+
+/-- The allocation-failure run is consistent. -/
+theorem xAF_consistent : Consistent xAF (some 0) (fun _ => some 0) (fun _ => true) (fun _ => false) :=
+  ⟨xAF_wf, xAF_spatial, xAF_temporal, xAF_disjoint, xAF_raceFree, xAF_current, xAF_noLeak,
+    xAF_confined, xAF_lockDiscipline, xAF_askProvenance, xAF_constTime, xAF_noDownFlow,
+    xAF_cryptoHygiene, xAF_erasure, xAF_budgetsMet, required_ofList _ _ rfl, crash_ofList _ _ rfl,
+    exclusive_ofList _ _ rfl, readsFromReal_ofList _ _ rfl⟩
+
+/-- The failed allocation occurs in the allocation-failure run at index `0`. -/
+theorem occursAtAllocFail : xAF.event 0 = some (.allocFail 0 1 0 .data 0 0 (fun _ => none) false) := rfl
+
+/-- Independence of the guarantee predicates: for each guarantee some execution breaks it and satisfies all
+    others, with the parameters (`d`, budget, recover, outside) chosen freely per witness. This is
+    predicate independence over abstract executions, not independence over executions of a code; the goal's
+    `NonVacuous` in `Goal.Statement` is the code-realised form. (Moved here from Tier 1: no leg of the goal
+    over Tier 1 uses it.) -/
+def GuaranteesIndependent : Prop :=
+  ∀ k, k < guaranteeCount → ∃ (x : Execution) (d : Option Nat) (budget : Nat → Option Nat) (recover : (Nat → Nat) →
+    Bool)
+    (outside : Gabbro.Core.Ref.Ctx → Bool),
+    (∀ j, j < guaranteeCount → j ≠ k → (GuaranteeList x d budget recover outside)[j]!) ∧
+      ¬ (GuaranteeList x d budget recover outside)[k]!
+
+/-- Every kind of event occurs in some consistent run, with the parameters (`d`, budget, recover, outside)
+    chosen freely per event kind. -/
+def EveryEventOccurs : Prop :=
+  ∀ e : Ev, ∃ (x : Execution) (d : Nat) (budget : Nat → Option Nat) (recover : (Nat → Nat) → Bool)
+    (outside : Gabbro.Core.Ref.Ctx → Bool), Consistent x d budget recover outside ∧ ∃ i f, x.event i = some f ∧
+      f.ctorIdx = e.ctorIdx
+
+/-- B's guarantee predicates are not degenerate: they are independent over abstract executions, and every
+    kind of event occurs in a consistent run, the parameters chosen freely per witness in both. -/
+def NonVacuousB : Prop :=
+  GuaranteesIndependent ∧ EveryEventOccurs
+  refine ⟨?_, ?_, ?_, ?_, (CryptoHygiene.wrapClauses_of_noWrap hnw).1, (CryptoHygiene.wrapClauses_of_noWrap hnw).2.1, ⟨(CryptoHygiene.wrapClauses_of_noWrap hnw).2.2, ?_⟩⟩
   · intro i h e a d hi n size owner label purpose hc
     rcases xAF_cases _ _ hi with ⟨_, heq⟩; cases heq
   · intro i c key nonce purpose algo d nf hi
     rcases xAF_cases _ _ hi with ⟨_, heq⟩; cases heq
-  · intro i c key dest hi
+  · intro i hi
     rcases xAF_cases _ _ hi with ⟨_, heq⟩; cases heq
   · intro i c a b dur fa fb hct
     rcases xAF_cases i _ hct with ⟨_, heq⟩; cases heq

@@ -391,7 +391,96 @@ theorem xErase_controlFlow : LockDiscipline xErase ∧ AskProvenance xErase ∧ 
 /-- The erasure run keeps hygiene and budgets. -/
 theorem xErase_rest : CryptoHygiene xErase ∧ BudgetsMet xErase (fun _ => some 8) := by
   refine ⟨?_, ?_⟩
-  · refine ⟨?_, ?_, ?_, ?_, CryptoHygiene.wrapClauses_of_noWrap ?_⟩
+  have hnw : ∀ i c key dest, xErase.event i ≠ some (.wrap c key dest) := by
+      intro i c key dest hi
+      have hc := xErase_cases i _ hi
+      rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
+    · intro i c a b dur fa fb hct
+      constructor <;> intro n size owner label purpose hc
+      · have hc := xErase_cases i _ hct
+        rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
+      · have hc := xErase_cases i _ hct
+        rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
+    · intro i c key dest hi
+      have hc := xErase_cases i _ hi
+      rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
+  · exact ofList_budgetsMet _ 0 8
+      (by intro e he
+          rcases xErase_mem_cases he with rfl | rfl | rfl | rfl <;> exact le_rfl)
+      (by show (0:ℕ) ≤ 8; omega)
+
+/-- The erasure run violates erasure: the secret cell was written after its creation and never erased. -/
+theorem xErase_viol : ¬ Erasure xErase (fun _ => false) := by
+  intro h
+  have hno : ∀ s d', xErase.po s 3 → xErase.event s ≠ some (.switchDomain 0 d') := by
+    intro s d' hs heq
+    have hlt := xErase_hb _ _ (Hb.po hs)
+    rcases xErase_cases s _ heq with ⟨_, heq2⟩ | ⟨_, heq2⟩ | ⟨_, heq2⟩ | ⟨hs2, _⟩
+    · cases heq2
+    · cases heq2
+    · cases heq2
+    · exact absurd hs2 (Nat.ne_of_lt hlt)
+  have hnosp : ∀ s c0 d', xErase.event s = some (.spawn c0 0 d') → ¬ Hb xErase s 3 := by
+    intro s c0 d' hs _
+    rcases xErase_cases s _ hs with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
+  have hdom : xErase.DomainAt 0 3 0 := Or.inr ⟨fun s d' hpo hev => absurd hev (hno s d' hpo), Or.inr ⟨hnosp, rfl⟩⟩
+  have hdom1 : xErase.DomainAt 0 1 0 :=
+    Or.inr ⟨fun s d' hpo hev => (by
+      have hlt := xErase_hb _ _ (Hb.po hpo)
+      rcases xErase_cases s _ hev with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨hs2, _⟩
+      · cases heq
+      · cases heq
+      · cases heq
+      · omega), Or.inr ⟨fun s c0 d' hs _ => (by
+      rcases xErase_cases s _ hs with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq), rfl⟩⟩
+  rcases h.1 3 0 5 rfl 0 hdom 1 hE eWrE none 0 rfl rfl (by show (0 : Nat) < 1; omega) hdom1
+    (by omega) with ⟨z, hzdisj⟩ | ⟨hcr, _⟩
+  · rcases hzdisj with ⟨⟨c, h, hev, -⟩, -, -⟩ | ⟨hz1, h1z, hz2⟩
+    · rcases xErase_cases z _ hev with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
+    · have hz2' : z = 2 := by omega
+      subst hz2'
+      rcases hz1 with ⟨_, _, _, _, _, _, _, _, _, _, _, hev, -, -, -⟩ | ⟨_, hev, -⟩
+      · rcases xErase_cases 2 _ hev with ⟨hidx, -⟩ | ⟨hidx, -⟩ | ⟨-, heq⟩ | ⟨hidx, -⟩
+        · exact absurd hidx (by decide)
+        · exact absurd hidx (by decide)
+        · cases heq
+        · exact absurd hidx (by decide)
+      · rcases xErase_cases 2 _ hev with ⟨hidx, -⟩ | ⟨hidx, -⟩ | ⟨-, heq⟩ | ⟨hidx, -⟩
+        · exact absurd hidx (by decide)
+        · exact absurd hidx (by decide)
+        · cases heq
+        · exact absurd hidx (by decide)
+  · exact noCrashBetween_ofList rfl hcr
+
+/-- Erasure is independent: the erasure run satisfies every other guarantee. -/
+theorem erasure_independent_core :
+    (∀ j, j < guaranteeCount → j ≠ 13 → (GuaranteeList xErase (some 0) (fun _ => some 8) (fun _ => true) (fun _ => false))[j]!) ∧
+    ¬ (GuaranteeList xErase (some 0) (fun _ => some 8) (fun _ => true) (fun _ => false))[13]! := by
+  refine ⟨?_, ?_⟩
+  · intro j hj hne
+    have hj' : j < 19 := hj
+    interval_cases j
+    · show xErase.WellFormed; exact xErase_wf
+    · show Spatial xErase; exact xErase_spatial
+    · show Temporal xErase; exact xErase_temporal
+    · show Disjoint xErase; exact xErase_disjointRace.1
+    · show RaceFree xErase; exact xErase_disjointRace.2
+    · show Current xErase; exact xErase_noEffectLeak.1
+    · show NoLeak xErase; exact xErase_noEffectLeak.2.1
+    · show Confined xErase; exact xErase_noEffectLeak.2.2
+    · show LockDiscipline xErase; exact xErase_controlFlow.1
+    · show AskProvenance xErase; exact xErase_controlFlow.2.1
+    · show ConstTime xErase (some 0); exact xErase_controlFlow.2.2.1
+    · show NoDownFlow xErase; exact xErase_controlFlow.2.2.2
+    · show CryptoHygiene xErase; exact xErase_rest.1
+    · exact (hne rfl).elim
+    · show BudgetsMet xErase (fun _ => some 8); exact xErase_rest.2
+    · show Required xErase; exact required_ofList _ _ rfl
+    · show CrashConsistent xErase (fun _ => true); exact crash_ofList _ _ rfl
+    · show LockExclusive xErase; exact exclusive_ofList _ _ rfl
+    · show ReadsFromReal xErase; exact readsFromReal_ofList _ _ rfl
+  · show ¬ Erasure xErase (fun _ => false); exact xErase_viol
+  · refine ⟨?_, ?_, ?_, ?_, (CryptoHygiene.wrapClauses_of_noWrap hnw).1, (CryptoHygiene.wrapClauses_of_noWrap hnw).2.1, ⟨(CryptoHygiene.wrapClauses_of_noWrap hnw).2.2, ?_⟩⟩
     · intro i h e a d hi n size owner label purpose hc
       obtain ⟨c, dur, _, _, heq⟩ := hc
       have hcases := xErase_cases n _ heq
@@ -403,7 +492,7 @@ theorem xErase_rest : CryptoHygiene xErase ∧ BudgetsMet xErase (fun _ => some 
     · intro i c key nonce purpose algo d nf hi
       have hc := xErase_cases i _ hi
       rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
-    · intro i c key dest hi
+    · intro i hi
       have hc := xErase_cases i _ hi
       rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
     · intro i c a b dur fa fb hct

@@ -306,14 +306,42 @@ theorem xRf_rest :
 
 /-- The reads-from run keeps cryptographic hygiene: it touches no key cell. -/
 theorem xRf_crypto : CryptoHygiene xRf := by
-  refine ⟨?_, ?_, ?_, ?_, CryptoHygiene.wrapClauses_of_noWrap ?_⟩
+  have hnw : ∀ i c key dest, xRf.event i ≠ some (.wrap c key dest) := by
+    intro i c key dest hi
+    rcases xRf_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
+  · intro i c a b dur fa fb hct
+    constructor <;> intro n size owner label purpose hc
+    · rcases xRf_cases i _ hct with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
+    · rcases xRf_cases i _ hct with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
+  · intro i c key dest hi
+    rcases xRf_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
+
+/-- The reads-from run violates real reads-from: its read names the allocation, not a write, and returns one, not
+    the zero the allocation left. -/
+theorem xRf_viol : ¬ ReadsFromReal xRf := by
+  intro h
+  rcases h 1 hRf eRf none 0 0 rfl rfl with ⟨_, _, _, _, h0, _⟩ | ⟨_, _, _, hv⟩ | ⟨_, hf, _⟩ |
+    ⟨_l', _w, _hh, _ee, he1, -, -, -, -, -, -, -, -⟩
+  rotate_right
+  · have h0' : xRf.event 0 = some (.alloc 0 0 1 0 0 0 .data 0 0 (fun _ => some (0, 1)) 0) := rfl
+    rw [h0'] at he1
+    cases he1
+  · have h0' : xRf.event 0 = some (.alloc 0 0 1 0 0 0 .data 0 0 (fun _ => some (0, 1)) 0) := rfl
+    rw [h0'] at h0
+    cases h0
+  · exact absurd (hv rfl) (by decide)
+  · have h0' : xRf.event 0 = some (.alloc 0 0 1 0 0 0 .data 0 0 (fun _ => some (0, 1)) 0) := rfl
+    have hf' : xRf.event 0 = _ := hf
+    rw [h0'] at hf'
+    cases hf'
+  refine ⟨?_, ?_, ?_, ?_, (CryptoHygiene.wrapClauses_of_noWrap hnw).1, (CryptoHygiene.wrapClauses_of_noWrap hnw).2.1, ⟨(CryptoHygiene.wrapClauses_of_noWrap hnw).2.2, ?_⟩⟩
   · intro i h e a d hi n size owner label purpose hc
     obtain ⟨c, dur, _, _, hn⟩ := hc
     rcases xRf_cases n _ hn with ⟨_, heq⟩ | ⟨_, heq⟩ <;>
       first | (simp only [Ev.alloc.injEq, reduceCtorEq, and_false, false_and] at heq) | cases heq
   · intro i c key nonce purpose algo d nf hi
     rcases xRf_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
-  · intro i c key dest hi
+  · intro i hi
     rcases xRf_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
   · intro i c a b dur fa fb hct
     constructor <;> intro n size owner label purpose hc
