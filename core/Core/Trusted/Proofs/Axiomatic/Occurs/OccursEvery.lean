@@ -117,6 +117,8 @@ theorem xAF_noSw : ∀ i j, ¬ Sw xAF i j := by
   · rcases xAF_cases _ _ hi with ⟨_, heq⟩; cases heq
   · rcases xAF_cases _ _ hi with ⟨_, heq⟩; cases heq
   · rcases xAF_cases _ _ hi with ⟨_, heq⟩; cases heq
+  · have hc := (xAF_cases i _ hi).2
+    simp only [reduceCtorEq] at hc
 /-- The allocation-failure run is well formed. -/
 theorem xAF_wf : xAF.WellFormed := ofList_wellFormed _ _ xAF_noSw
 
@@ -342,6 +344,9 @@ theorem consistent_single_dev (e0 : Ev)
     · exact hcontra hi (by simp only [List.mem_cons, List.not_mem_nil, or_false]; repeat (first | exact Or.inl rfl | apply Or.inr | exact rfl))
     · exact hcontra hi (by simp only [List.mem_cons, List.not_mem_nil, or_false]; repeat (first | exact Or.inl rfl | apply Or.inr | exact rfl))
     · exact hcontra hi (by simp only [List.mem_cons, List.not_mem_nil, or_false]; repeat (first | exact Or.inl rfl | apply Or.inr | exact rfl))
+    · have hi0 := (hmem i _ hi).1
+      have hj0 := (hmem j _ hj).1
+      omega
     · have hi0 := (hmem i _ hi).1
       have hj0 := (hmem j _ hj).1
       omega
