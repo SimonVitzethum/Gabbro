@@ -56,7 +56,7 @@ theorem runConfined_sw : ∀ i j, Sw runConfined i j → i < j := by
     exact hij
   · obtain ⟨_, _, _, _, _, _, _, _, _, _, _, _, hij, _, _, _⟩ := h
     exact hij
-  · obtain ⟨_, _, _, _, _, _, _, _, _, _, hij, _, _, _⟩ := h
+  · obtain ⟨_, _, _, _, _, _, _, _, _, _, _, hij, _, _, _⟩ := h
     exact hij
 theorem runConfined_wf : runConfined.WellFormed := by
   have w := ofList_wf [Ev.grant 0 0 ⟨0, 0, true⟩ none 0] (fun _ => 0)
@@ -85,7 +85,7 @@ theorem runConfined_temporal : Temporal runConfined := by
   · intro i c key nl v purpose algo dur nf hev
     rcases runConfined_event i _ hev with ⟨rfl, heq⟩ <;> cases heq
   · intro f g base gen hf hg
-    rcases hf with ⟨c, h, d, shp, hev, _, _⟩ | ⟨c, h, hev, _, _⟩ | ⟨c, h, hev, _, _⟩
+    rcases hf with ⟨c, h, d, shp, hev, _, _⟩ | ⟨c, h, shp, hev, _, _⟩ | ⟨c, h, shp, hev, _, _⟩
     · obtain ⟨rfl, heq⟩ := runConfined_event f _ hev
       cases heq
     · obtain ⟨rfl, heq⟩ := runConfined_event f _ hev
@@ -129,21 +129,21 @@ theorem runConfined_current : Current runConfined := by
 
 theorem runConfined_noleak : NoLeak runConfined := by
   refine ⟨?_, ?_, ?_, ?_, ?_⟩
-  · intro i c h hev hholds
+  · intro i c h shp hev hholds
     obtain ⟨rfl, heq⟩ := runConfined_event i _ hev
     cases heq
-  · intro i c l r hev
+  · intro i c l r shp hev
     refine ⟨fun a ha => ?_, fun w hw => ?_⟩
     · obtain ⟨rfl, heq⟩ := runConfined_event i _ hev; cases heq
     · obtain ⟨rfl, heq⟩ := runConfined_event i _ hev; cases heq
-  · intro i c d h hev hholds
+  · intro i c d h shp hev hholds
     obtain ⟨rfl, heq⟩ := runConfined_event i _ hev
     cases heq
-  · intro i c d l r hev
+  · intro i c d l r shp hev
     refine ⟨fun a ha => ?_, fun w hw => ?_⟩
     · obtain ⟨rfl, heq⟩ := runConfined_event i _ hev; cases heq
     · obtain ⟨rfl, heq⟩ := runConfined_event i _ hev; cases heq
-  · intro i c₀ c hsx l r hev
+  · intro i c₀ c hsx l r shp hev
     refine ⟨fun a ha => ?_, fun w hw => ?_⟩
     · obtain ⟨rfl, heq⟩ := runConfined_event i _ hev; cases heq
     · obtain ⟨rfl, heq⟩ := runConfined_event i _ hev; cases heq
@@ -203,7 +203,7 @@ theorem runConfined_cryptohygiene : CryptoHygiene runConfined := by
     cases heq
 
 theorem runConfined_erasure : Erasure runConfined (fun _ => false) := by
-  refine ⟨fun i c d' hsw => ?_, fun i c d' hsw => ?_⟩
+  refine ⟨fun i c d' shp hsw => ?_, fun i c d' shp hsw => ?_⟩
   all_goals
     obtain ⟨rfl, heq⟩ := runConfined_event i _ hsw
     cases heq
