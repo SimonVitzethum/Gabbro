@@ -190,7 +190,7 @@ theorem k3_bGuarantees : ∀ p h, M0.accepts p → M0.rowsHold p h → h.faults 
     rw [hmem d] at hlim
     cases hlim
   · refine ⟨fun i hh e a d hi _ _ _ => (hno_access i hh e a d hi).elim,
-      fun i hh e hi => (hno_devWrite i hh e hi).elim⟩
+      fun i hh e hi _ _ _ => (hno_devWrite i hh e hi).elim⟩
   · intro i c holds hi
     exact (hno_clause i c holds hi).elim
   · refine ⟨?_, fun i c d hh a shp hi => (hno_grant i c d hh a shp hi).elim,
@@ -210,7 +210,7 @@ theorem k3_bGuarantees : ∀ p h, M0.accepts p → M0.rowsHold p h → h.faults 
   · refine ⟨fun i hh e a d hi => (hno_access i hh e a d hi).elim,
       fun i c hh d shp hi => (hno_free i c hh d shp hi).elim,
       fun i c hh hi => (hno_erase i c hh hi).elim, ?_,
-      fun i hh e hi _ _ _ => (hno_devWrite i hh e hi).elim,
+      fun i hh e hi => (hno_devWrite i hh e hi).elim,
       fun i c base size gen owner label kind purpose dur ly shp hi =>
         (hno_alloc i c base size gen owner label kind purpose dur ly shp hi).elim⟩
     intro i c base size gen owner label kind purpose dur ly shp hi
@@ -245,9 +245,7 @@ theorem k3_bGuarantees : ∀ p h, M0.accepts p → M0.rowsHold p h → h.faults 
           (rw [heq] at hlm; rcases hlm with hu | hu <;> simp only [Ev.ReadsMem, Ev.WritesMem] at hu) |
           simp_all only [reduceCtorEq]
     · intro i j hh e c hh' hi hj hb hg
-      rcases hform i e hi with heq | ⟨dd, _rd, heq⟩ | ⟨cell, w, heq⟩ | ⟨m, heq, -, -⟩ | heq |
-        ⟨pc, n, cell, w, sc, ds, heq, -⟩ | ⟨cell, w, heq⟩ | ⟨l2, heq⟩ | hd <;>
-        first | (obtain ⟨ld, hd2⟩ := hd; rw [hd2] at hwm; simp only [Ev.WritesMem] at hwm) | (rw [heq] at hwm; simp only [Ev.WritesMem] at hwm) | simp_all only [reduceCtorEq]
+      exact (hno_devWrite i hh e hi).elim
     · intro i j e l c hh hi hlm _
       rcases hform i e hi with heq | ⟨dd, _rd, heq⟩ | ⟨cell, w, heq⟩ | ⟨m, heq, -, -⟩ | heq |
         ⟨pc, n, cell, w, sc, ds, heq, -⟩ | ⟨cell, w, heq⟩ | ⟨l2, heq⟩ | hd <;>
