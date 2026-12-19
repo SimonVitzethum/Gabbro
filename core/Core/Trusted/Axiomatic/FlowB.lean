@@ -25,10 +25,39 @@ def tookLabB (t' : TCtl) : Instr → Nat
   | .take m _ => ((t'.msg m).map fun p => p.2.label).getD 0
   | _ => 0
 
-/-- The label of the cell a free ends, for the shape the shadow collects (zero for every other instruction). -/
+/-- The label of the cell a free, grant, share, quarantine or revoke names, and for a preempt the labels of
+    the cells of the handles that pass on, for the shape the shadow collects (zero for every other
+    instruction). -/
 def freeLabB (x : Execution) (i : Nat) (t : TCtl) : Instr → Nat
-  | .free k => x.createdLabelAt (t.cap k) i
+  | .free k | .grant k _ _ | .share k _ | .quarantine k | .revoke k => x.createdLabelAt (t.cap k) i
+  | .preempt r => (x.heldList (t.reg r) i).foldl (fun a h => joinLabel a (x.createdLabelAt h i)) 0
   | _ => 0
+
+/-- The shape label an event contributes to the machine's memory shape: its `shape` field for the
+    shape-carrying events, zero otherwise. -/
+def Ev.shapeContrib : Ev → Nat
+  | .alloc _ _ _ _ _ _ _ _ _ _ shp => shp
+  | .free _ _ _ shp => shp
+  | .grant _ _ _ _ shp => shp
+  | .share _ _ _ shp => shp
+  | .quarantine _ _ shp => shp
+  | .revoke _ _ shp => shp
+  | .endCtx _ shp => shp
+  | .switchDomain _ _ shp => shp
+  | .preempt _ _ _ shp => shp
+  | _ => 0
+
+/-- The event carries a shape contribution. -/
+def Ev.shapeCarrying : Ev → Bool
+  | .alloc .. | .free .. | .grant .. | .share .. | .quarantine .. | .revoke .. | .endCtx ..
+    | .switchDomain .. | .preempt .. => true
+  | _ => false
+
+/-- The indices of the answers that arrived for context `ctx` before `j`. -/
+def recvIdxTo (x : Execution) (ctx j : Nat) : List Nat :=
+  (List.range j).filterMap fun r => match x.event r with
+    | some (.recv c' _) => if c' = ctx then some r else none
+    | _ => none
 
 open Classical in
 /-- The size of the cell an erasure of handle `h` zeroes: its creation's size, or zero when no creation
@@ -91,9 +120,27 @@ noncomputable def ShadowVisits.clearFor (x : Execution) (idx dm : Nat) (sh : Sha
   | .erase k => sh.clearMem (t.cap k).base (x.eraseSize (t.cap k))
   | _ => sh
 
-/-- Plant the memory faults at event indices below `upto` that no earlier step has planted: a faulted word
-    carries the phantom answer `x.size` (past the last event, so no take produced it and no taken index
-    equals it), until a store, an allocation or an erasure writes the word again. -/
+/-- Plant the memory faults at event indices below `upto` that no earlier step has planted, and fold
+    every foreign shape-carrying event below `upto` into the shadow's global shape (its own steps fold
+    their contributions through `Shadow.step`): a faulted word carries the phantom answer `x.size`
+    (past the last event, so no take produced it and no taken index equals it), until a store, an
+    allocation or an erasure writes the word again. A foreign event's shape answers are the answers that
+    arrived for its context before it (an outside party's grant, share or allocation contributes its
+    clearance label and the answers that arrived for the party). -/
+def Shadow.plantTo (x : Execution) (c : Ctx) (upto : Nat) (sh : Shadow Nat) : Shadow Nat :=
+  ((List.range upto).foldl (fun sh j =>
+    if sh.faultsTo ≤ j then
+      (match x.event j with
+       | some (.fault l _) =>
+           { sh with memAns := fun w => if w = l then [x.size] else sh.memAns w, faultsTo := j + 1 }
+       | some e =>
+           if e.shapeCarrying && decide (e.ctx ≠ c) then
+             { sh with faultsTo := j + 1, shape := sh.shape ||| e.shapeContrib,
+                       shapeAns := sh.shapeAns ++ recvIdxTo x e.ctx j }
+           else { sh with faultsTo := j + 1 }
+       | none => { sh with faultsTo := j + 1 })
+    else sh) sh)
+
 def Shadow.applyFaults (x : Execution) (upto : Nat) (sh : Shadow Nat) : Shadow Nat :=
   ((List.range upto).foldl (fun sh j =>
     if sh.faultsTo ≤ j then
@@ -122,7 +169,7 @@ inductive ShadowVisits (x : Execution) (code : Code) (hw : Hw) (c : Ctx) :
       t.owed = none → code.instr t.pc = some ins → Silent x hw.hash c (nextIndex x evs) (t.atJoin code.joinAt) ins t' →
       x.DomainAt c (nextIndex x evs) dm →
       ShadowVisits x code hw c { t' with owed := some ⟨ins, t.view ins, t.touchOf t' ins, hw.timingCell dm, w, false⟩ }
-        (ShadowVisits.clearFor x (nextIndex x evs) dm ((Shadow.applyFaults x (nextIndex x evs) sh).step t.pc ins
+        (ShadowVisits.clearFor x (nextIndex x evs) dm ((Shadow.plantTo x c (nextIndex x evs) sh).step t.pc ins
           (code.joinAt t.pc) t'.lab t'.capLab (fun m => ((t.msg m).map Prod.fst).toList) (tookB t t' ins)
           (ins.memWords (fun r => (t.cap r).base) t.addr) (tookLabB t' ins)
           (freeLabB x (nextIndex x evs) t ins) (x.size + 1) (2 ^ 64)) ins t t')
@@ -133,7 +180,7 @@ inductive ShadowVisits (x : Execution) (code : Code) (hw : Hw) (c : Ctx) :
       t.owed = none → code.instr t.pc = some ins →
       Emits x hw (fun ins' => hw.dur ins' w (t.view ins')) c i (t.atJoin code.joinAt) ins e t' → x.DomainAt c i dm →
       ShadowVisits x code hw c { t' with owed := some ⟨ins, t.view ins, t.touchOf t' ins, hw.timingCell dm, w, false⟩ }
-        (ShadowVisits.clearForEv x i dm ((Shadow.applyFaults x i sh).step t.pc ins (code.joinAt t.pc)
+        (ShadowVisits.clearForEv x i dm ((Shadow.plantTo x c i sh).step t.pc ins (code.joinAt t.pc)
           t'.lab t'.capLab (fun m =>
           ((t.msg m).map Prod.fst).toList) (tookB t t' ins)
           (ins.memWords (fun r => (t.cap r).base) t.addr) (tookLabB t' ins) (freeLabB x i t ins)
