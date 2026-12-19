@@ -50,7 +50,7 @@ theorem termSegInv_act {u0 : CSys} {h0 : List Choice} {hw : Hw} (hf : hw.faults 
   have hpre : ∀ x y vv' d' cell' w' rd' shp,
       (some (.act 0 r vv d cell w rd) : Option CEv) ≠
         some (.act x (some (.preempt x y shp)) vv' d' cell' w' rd') := by
-    intro x y vv' d' cell' w' rd' hcon
+    intro x y vv' d' cell' w' rd' shp hcon
     simp only [Option.some.injEq, CEv.act.injEq] at hcon
     obtain ⟨-, hrEq, -⟩ := hcon
     rcases hact.1 with h | ⟨q, h⟩ | h <;> rw [h] at hrEq <;> cases hrEq
@@ -94,10 +94,10 @@ theorem termSegInv_act {u0 : CSys} {h0 : List Choice} {hw : Hw} (hf : hw.faults 
       cases hendNew
     · intro ch' hmem x y vv' d' cell' w' rd' hcon
       rcases List.mem_append.mp hmem with hmem | hmem
-      · exact hnoPre ch' hmem x y vv' d' cell' w' rd' hcon
+      · exact hnoPre ch' hmem x y vv' d' cell' w' rd' _ hcon
       · simp only [List.mem_singleton] at hmem
         subst hmem
-        exact hpre x y vv' d' cell' w' rd' hcon
+        exact hpre x y vv' d' cell' w' rd' _ hcon
   · -- const `4 → 5`
     have hvended : v.ref.ended 0 = false :=
       (hact.2.2.2.2.2 (by omega)).trans hendP
@@ -360,7 +360,7 @@ theorem termSegInv_act {u0 : CSys} {h0 : List Choice} {hw : Hw} (hf : hw.faults 
           Option.some.injEq] at hinstr
         subst hinstr
         cases hexec
-        exact ⟨_, List.mem_append_right _ (List.mem_singleton_self _), _, _, _, _, _, rfl⟩
+        exact ⟨_, List.mem_append_right _ (List.mem_singleton_self _), _, _, _, _, _, _, rfl⟩
     · intro ch' hmem x y vv' d' cell' w' rd' hcon
       rcases List.mem_append.mp hmem with hmem | hmem
       · exact hnoPre ch' hmem x y vv' d' cell' w' rd' hcon
