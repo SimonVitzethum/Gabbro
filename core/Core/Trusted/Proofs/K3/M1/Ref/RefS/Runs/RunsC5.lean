@@ -104,7 +104,7 @@ theorem ref232_28 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
   have hstep2 := step_load (os := S.genericOs) (hw := hw) ht1 ht1facts.2.1 ht1facts.2.2.1 (by
     rw [ht1facts.1]
     exact hcode1)
-    (by simp only [S.Mem.encodable, decide_eq_true_eq]; exact Or.inl (by omega))
+    (by simp only [S.Mem.encodable, decide_eq_true_eq]; exact Or.inl (Nat.le_of_ble_eq_true rfl))
     (fun n hn => by
       have hb : ((t1.set .rax (S.read64 (t1.view s1.mem) (t1.addr ⟨.rbx, 0⟩))).next).buf = [] :=
         rfl
@@ -170,7 +170,8 @@ theorem ref232_28 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
       (s1, .exec 0 1)], s2,
     by rw [hacc]; exact Bool.false_ne_true,
     rText_wellFormed hprint
-      (declsWF_switch_append (ds := [.outside 1 0]) (n := 10028) hprint hentry (by omega) declsWF_outside)
+      (declsWF_switch_append (ds := [.outside 1 0]) (n := 10028) hprint hentry (Nat.le_of_ble_eq_true rfl) 
+      declsWF_outside)
       (rText_entries hprint hentry), hhw,
     rText_osOk_generic hprint hos hdur, ⟨⟨s2, hrun⟩, hkeep⟩, hrun, hkeep, ?_⟩
   intro hget
@@ -184,7 +185,7 @@ theorem ref232_28 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
       (S.SState.start S.genericOs, .exec 0 0), (s1, .exec 0 1)][2]? =
       some (s1, .exec 0 1) := rfl
   have hword4096 : S.word 4096 = 4096 :=
-    Nat.mod_eq_of_lt (show (4096 : Nat) < 2 ^ 64 by omega)
+    Nat.mod_eq_of_lt (show (4096 : Nat) < 2 ^ 64 by exact Nat.le_of_ble_eq_true rfl)
   have haddr : t1.addr ⟨.rbx, 0⟩ = 4096 := by
     simp only [S.Thread.addr, ht1facts.2.2.2.2.1, Nat.add_zero, hword4096]
   have haccess : S.STrace.access [(S.SState.start S.genericOs, S.SEv.outsideRead 1 4096),
@@ -279,7 +280,7 @@ theorem ref232_2 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
   have ht1 : s1.threads 0 = some t0 := rfl
   have hstep1 := step_load (os := S.genericOs) (hw := hw) ht1 thread_start_facts.2.1
     thread_start_facts.2.2.1 hcode0
-    (by simp only [S.Mem.encodable, decide_eq_true_eq]; exact Or.inl (by omega))
+    (by simp only [S.Mem.encodable, decide_eq_true_eq]; exact Or.inl (Nat.le_of_ble_eq_true rfl))
     (fun n hn => by
       have hb : ((t0.set .rax (S.read64 (t0.view s1.mem) (t0.addr ⟨.rbx, 0⟩))).next).buf = [] :=
         rfl
@@ -335,7 +336,8 @@ theorem ref232_2 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
     [(S.SState.start S.genericOs, .outside 1 0 7), (s1, .exec 0 0)], s2,
     by rw [hacc]; exact Bool.false_ne_true,
     rText_wellFormed hprint
-      (declsWF_switch_append (ds := [.outside 1 0]) (n := 10002) hprint hentry (by omega) declsWF_outside)
+      (declsWF_switch_append (ds := [.outside 1 0]) (n := 10002) hprint hentry (Nat.le_of_ble_eq_true rfl) 
+      declsWF_outside)
       (rText_entries hprint hentry), hhw,
     rText_osOk_generic hprint hos hdur, ⟨⟨s2, hrun⟩, hkeep⟩, hrun, hkeep, ?_⟩
   intro hget

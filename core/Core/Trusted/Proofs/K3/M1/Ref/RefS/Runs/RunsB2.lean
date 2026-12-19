@@ -147,7 +147,8 @@ theorem ref232_17 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
     [(S.SState.start S.genericOs, .exec 0 0), (s1, .exec 0 1), (s2, .exec 0 2)], s3,
     by rw [hacc]; exact Bool.false_ne_true,
     rText_wellFormed hprint
-      (declsWF_switch_append (ds := [.holdLimit 0 1]) (n := 10017) hprint hentry (by omega) declsWF_holdLimit)
+      (declsWF_switch_append (ds := [.holdLimit 0 1]) (n := 10017) hprint hentry (Nat.le_of_ble_eq_true rfl) 
+      declsWF_holdLimit)
       (rText_entries hprint hentry), hhw,
     rText_osOk_generic hprint hos hdur, ⟨⟨s3, hrun⟩, hkeep⟩, hrun, hkeep, ?_⟩
   intro hget
@@ -354,7 +355,8 @@ theorem ref232_15 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
     [(S.SState.start S.genericOs, .exec 0 0), (s1, .exec 0 1)], s2,
     by rw [hacc]; exact Bool.false_ne_true,
     rText_wellFormed hprint
-      (declsWF_switch_append (ds := [.constTime 1]) (n := 10015) hprint hentry (by omega) declsWF_constTime)
+      (declsWF_switch_append (ds := [.constTime 1]) (n := 10015) hprint hentry (Nat.le_of_ble_eq_true rfl) 
+      declsWF_constTime)
       (rText_entries hprint hentry), hhw,
     rText_osOk_generic hprint hos hdur, ⟨⟨s2, hrun⟩, hkeep⟩, hrun, hkeep, ?_⟩
   intro hget

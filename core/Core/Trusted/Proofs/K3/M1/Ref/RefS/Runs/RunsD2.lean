@@ -120,7 +120,7 @@ theorem ref232_9 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
   have ht1facts : t0.rip = 0 ∧ t0.done = false ∧ t0.blocked = false ∧ t0.buf = [] ∧ t0.entry = 0 :=
     ⟨rfl, thread_start_facts.2.1, thread_start_facts.2.2.1, rfl, thread_start_facts.2.2.2.2⟩
   have hstep1 := step_load (os := S.genericOs) (hw := hw) ht1 ht1facts.2.1 ht1facts.2.2.1 hcode0
-    (by simp only [S.Mem.encodable, decide_eq_true_eq]; exact Or.inl (by omega))
+    (by simp only [S.Mem.encodable, decide_eq_true_eq]; exact Or.inl (Nat.le_of_ble_eq_true rfl))
     (fun n hn => by
       have hb : ((t0.set .rax (S.read64 (t0.view s1.mem) (t0.addr ⟨.rbx, 0⟩))).next).buf = [] :=
         rfl
@@ -223,8 +223,8 @@ theorem ref232_9 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
       cases hh
     simp only [ht6def, ht5def, ht4def, ht3def, ht2def, S.Thread.next, set_reg, ↓reduceIte, hread,
       hne8, hnesi, hnedi,
-      show S.word 1 = 1 from Nat.mod_eq_of_lt (show (1 : Nat) < 2 ^ 64 by omega),
-      show S.word (S.word 1) = 1 from Nat.mod_eq_of_lt (show (1 : Nat) < 2 ^ 64 by omega)]
+      show S.word 1 = 1 from Nat.mod_eq_of_lt (show (1 : Nat) < 2 ^ 64 by exact Nat.le_of_ble_eq_true rfl),
+      show S.word (S.word 1) = 1 from Nat.mod_eq_of_lt (show (1 : Nat) < 2 ^ 64 by exact Nat.le_of_ble_eq_true rfl)]
   have hstep6 := step_movRI (os := S.genericOs) (hw := hw) ht6 ht6facts.2.1 ht6facts.2.2.1 (by
     rw [ht6facts.1]
     exact hcode5) (by omega)
@@ -316,7 +316,8 @@ theorem ref232_9 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
       (s7, .call 0 (t7.reg .rax) t7.args 0 [])], s8,
     by rw [hacc]; exact Bool.false_ne_true,
     rText_wellFormed hprint
-      (declsWF_switch_append (ds := [.faults 1 none]) (n := 10009) hprint hentry (by omega) declsWF_faults)
+      (declsWF_switch_append (ds := [.faults 1 none]) (n := 10009) hprint hentry (Nat.le_of_ble_eq_true rfl) 
+      declsWF_faults)
       (rText_entries hprint hentry), hhw,
     rText_osOk_generic hprint hos hdur, ⟨⟨s8, hrun⟩, hkeep⟩, hrun, hkeep, ?_⟩
   intro hget

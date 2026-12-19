@@ -322,7 +322,8 @@ theorem ref232_19 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
         (s6, S.SEv.exec 0 6), (s7, S.SEv.call 0 (t7.reg .rax) t7.args 0 [])], s8,
     by rw [hacc]; exact Bool.false_ne_true,
     rText_wellFormed hprint
-      (declsWF_switch_append (ds := [.protocol 0 [(0, 0, 1)]]) (n := 10019) hprint hentry (by omega) declsWF_protocol)
+      (declsWF_switch_append (ds := [.protocol 0 [(0, 0, 1)]]) (n := 10019) hprint hentry (Nat.le_of_ble_eq_true rfl) 
+      declsWF_protocol)
       (rText_entries hprint hentry), hhw,
     rText_osOk_generic hprint hos hdur, ⟨⟨s8, hrun⟩, hkeep⟩, hrun, hkeep, ?_⟩
   intro hget
