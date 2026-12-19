@@ -87,7 +87,7 @@ theorem p0_progLines : progLinesOf p0 = [p0ConstLine, p0SendLine, p0JumpLine] :=
 theorem p0_sitesOf : sitesOf p0 = [[Effect.send]] := by
   simp only [sitesOf, p0_progLines, lineSites_p0ConstLine, lineSites_p0SendLine,
     lineSites_p0JumpLine,
-    List.flatMap_cons, List.flatMap_nil, List.append_nil]
+    List.flatMap_cons, List.flatMap_nil, List.append_nil, List.nil_append]
 
 /-- The size of every line fragment of `p0` is one. -/
 theorem p0_sizes : (lineForms p0).map (LineForm.size (namedRegs p0) (tempBase p0)) =
@@ -186,7 +186,7 @@ theorem p0_siteOfText : siteOfText p0 4 = some 0 ∧ ∀ pc, pc ≠ 4 → siteOf
       if_neg (show ¬ ((4 : Nat) < 3) from by omega), h13, List.getElem?_cons_succ,
       List.getElem?_cons_zero, lineSites_p0SendLine, List.isEmpty_cons,
       Bool.not_false, ite_true, List.take, List.flatMap_cons, List.flatMap_nil, List.append_nil,
-      lineSites_p0ConstLine, List.length_nil]
+      lineSites_p0ConstLine, List.length_nil, Bool.false_eq_true, ite_false]
   · intro pc hpc
     by_cases hlt : pc < 3
     · simp only [siteOfText, p0_progLines, hdiff, hlt, ↓reduceIte]
@@ -214,7 +214,8 @@ theorem p0_siteOfAddr : ∀ pc, siteOfAddr p0 pc = if pc = 4 then some 0 else no
   intro pc
   by_cases h4 : pc = 4
   · subst h4
-    simp only [siteOfAddr, p0_lineOfAddr, ↓reduceIte, Option.bind_some, p0_siteOfText.1]
+    simp only [siteOfAddr, p0_lineOfAddr, show ¬ ((4 : Nat) = 3) by omega, ↓reduceIte,
+      Option.bind_some, p0_siteOfText.1]
   · by_cases h3 : pc = 3
     · subst h3
       have hsite3 : siteOfText p0 3 = none := p0_siteOfText.2 3 (by omega)
@@ -304,16 +305,21 @@ theorem p0_lineReads : ∀ i f, (lineForms p0)[i]? = some f → i < headerLen p0
       · subst h4
         simp only [List.getElem?_cons_succ, List.getElem?_cons_zero, Option.some.injEq] at hi
         subst hi
-        refine Or.inr (lineReads_jump_of ?_)
-        have h3addr : addrIn [1, 1, 1, 1, 1] 3 = 3 := rfl
-        simp only [p0_sizes, h3addr, p0_placed, List.getElem?_cons_succ,
-          List.getElem?_cons_zero, Option.bind_some, Option.isSome_some]
-      · have hnone : ([LineForm.bad, LineForm.bad, LineForm.bad, LineForm.atom p0Send,
-            LineForm.atom (.jump 3)] : List LineForm)[i]? = none :=
-          List.getElem?_eq_none_iff.mpr (by
-            simp only [List.length_cons, List.length_nil]; omega)
-        rw [hnone] at hi
-        cases hi
+        exact Or.inr rfl
+      · by_cases h5 : i = 5
+        · subst h5
+          simp only [List.getElem?_cons_succ, List.getElem?_cons_zero, Option.some.injEq] at hi
+          subst hi
+          refine Or.inr (lineReads_jump_of ?_)
+          have h5addr : addrIn [1, 1, 1, 1, 1, 1] 5 = 5 := rfl
+          simp only [p0_sizes, h5addr, p0_placed, List.getElem?_cons_succ,
+            List.getElem?_cons_zero, Option.bind_some, Option.isSome_some]
+        · have hnone : ([LineForm.bad, LineForm.bad, LineForm.bad, LineForm.atom p0Const,
+              LineForm.atom p0Send, LineForm.atom (.jump 3)] : List LineForm)[i]? = none :=
+            List.getElem?_eq_none_iff.mpr (by
+              simp only [List.length_cons, List.length_nil]; omega)
+          rw [hnone] at hi
+          cases hi
 
 /-- `p0` is a well-formed text and strips. -/
 theorem p0_wellformed : DeclsWellFormed p0 ∧ WellFormedText p0 ∧
