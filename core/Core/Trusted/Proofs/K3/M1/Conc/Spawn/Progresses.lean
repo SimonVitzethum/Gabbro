@@ -408,7 +408,7 @@ theorem k3m1_spawnjoin_progresses {M : CodeModel} (hE : M.elaborate = elaborateT
         cases hform with
         | inl hL => cases hL.1
         | inr hR =>
-          have hr1 := hR.2.2.1
+          obtain ⟨shp, hr1⟩ := hR.2.2.1
           subst hr1
           exact ⟨m1, by omega, Or.inl (Or.inl ⟨.endCtx 1 shp, vv1, d1, cell1, w1, rd1, hlab1, rfl,
             True.intro⟩)⟩
