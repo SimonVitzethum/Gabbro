@@ -28,6 +28,12 @@ def setByte (b : Bytes) (a v : Nat) : Bytes := fun x => if x = a then v % 256 el
 def Thread.stopped (u : Thread) : Thread :=
   { u with done := true, reg := fun q => if q = .rsp then u.reg q else 0, flags := cmpFlags 0 0 }
 
+/-- A thread after its partial reset: at its entry, every register but the stack pointer cleared, the
+    flags cleared, its store buffer empty, neither done nor blocked. -/
+def Thread.reset (u : Thread) : Thread :=
+  { u with rip := u.entry, reg := fun q => if q = .rsp then u.reg q else 0,
+    flags := cmpFlags 0 0, buf := [], done := false, blocked := false }
+
 /-- The thread a call of thread `k` forces out, if it names a thread other than `k`, with that thread. -/
 def SState.stopped (os : Os) (s : SState) (k : Nat) (t : Thread) : Option (Nat × Thread) :=
   match os.stops (t.reg .rax) t.args with
@@ -306,10 +312,7 @@ inductive SStep (code : Nat → Option SInstr) (os : Os) (hw : SHw) : SState →
   | resetDev {s : SState} {k : Nat} {t : Thread} :
       hw.noPartialReset = false → s.threads k = some t →
       SStep code os hw s (.resetDev k)
-        { s with threads := fun j => if j = k then
-          some { t with rip := t.entry, reg := fun q => if q = .rsp then t.reg q else 0,
-            flags := cmpFlags 0 0, buf := [], done := false, blocked := false }
-          else s.threads j,
+        { s with threads := fun j => if j = k then some (Thread.reset t) else s.threads j,
           flushing := s.flushing.filter fun p => p.1 != k }
 
 end Gabbro.Core.S

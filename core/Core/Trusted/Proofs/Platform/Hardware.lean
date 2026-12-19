@@ -162,7 +162,7 @@ theorem catalogue_isolatedPartitioned_erfuellbar :
     ∃ h : Hw, h.PlatformOk ∧ (catalogue 1).holds h ∧ (catalogue 2).holds h := by
   obtain ⟨h, hh⟩ := Hw.CryptoOk_erfuellbar
   refine ⟨{ h with pageWords := 512, dur := fun _ _ _ => 1, isolated := fun _ => true,
-      memPartitioned := fun _ => true, timingCell := fun d => d, outsideTouches := fun _ => false },
+            memPartitioned := fun _ => true, timingCell := fun d => d, outsideTouches := fun _ => false },
     ⟨hh, ⟨9, by decide, rfl⟩, fun _ _ _ => Nat.zero_lt_one⟩, ⟨rfl, rfl⟩, ?_, rfl, rfl⟩
   exact fun d hd => by simpa using hd
 
