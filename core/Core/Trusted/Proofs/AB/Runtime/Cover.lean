@@ -368,12 +368,13 @@ theorem updates_to_upd (hpre : ∀ i, i < evs.length → R[i]? = evs[i]?) (hfres
           | devWrite hh' ee' =>
             dsimp only
             by_cases hlt2 : w < w'
-            · simp only [decide_eq_true hlt2, Bool.true_and]
-              have hlne := hlatest w' hh' ee' hlt2 hw' ((hpre w' (hw'.trans hu)).trans hev')
+            · rw [decide_eq_true hlt2]
               by_cases hw'w : ee'.kind.writes = true
-              · simp only [decide_eq_false (hlatest w' hh' ee' hlt2 hw' ((hpre w' (hw'.trans hu)).trans hev') hw'w), Bool.and_false, Bool.not_false]
+              · have hlne := hlatest w' hh' ee' hlt2 hw' ((hpre w' (hw'.trans hu)).trans hev') hw'w
+                rw [hw'w, decide_eq_false hlne]
+                rfl
               · cases hkw : ee'.kind.writes with
-                | false => simp only [hkw, Bool.false_and, Bool.not_false]
+                | false => rw [hkw]; rfl
                 | true => exact absurd hkw hw'w
             · simp only [decide_eq_false hlt2, Bool.false_and, Bool.not_false]
           | _ => rfl
