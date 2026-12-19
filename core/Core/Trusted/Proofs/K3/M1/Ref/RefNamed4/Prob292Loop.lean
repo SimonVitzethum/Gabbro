@@ -112,4 +112,41 @@ theorem loopAdvB_rndB_none_of_reached {decl : Decl} {h : List Execution}
     rndB decl (fun _ => 0) h (loopAdvB h) = none :=
   loopAdvB_rndB_none (loopAdvB_reached hr).2
 
+/-- The loop adversary over B under either field value reaches the same chains: it never draws,
+    so the field-dependent histories of the loop adversary are the prefix chains. -/
+theorem loopAdvB_reachedBF {fresh : Bool} {decl : Decl} {h : List Execution}
+    (hr : ReachedG (rndBF fresh decl (fun _ => 0)) (fillBF fresh (fun _ => 0)) loopAdvB h) :
+    (∀ x ∈ h, ∃ m, x = prefixExec m) ∧
+      lastExec (fun _ => 0) h = prefixExec h.length := by
+  induction hr with
+  | nil =>
+    refine ⟨fun x hx => absurd hx List.not_mem_nil, rfl⟩
+  | @step h0 d hd hpre ih =>
+    obtain ⟨hmem, hlast⟩ := ih
+    have hrnd : rndBF fresh decl (fun _ => 0) h0 (loopAdvB h0) = none := by
+      cases fresh with
+      | false => rfl
+      | true => simp only [rndBF, loopAdvB_rndB_none hlast]
+    simp only [hrnd]
+    refine ⟨?_, ?_⟩
+    · intro x hx
+      rcases List.mem_append.mp hx with hx | hx
+      · exact hmem x hx
+      · simp only [List.mem_singleton] at hx
+        exact ⟨h0.length + 1, by rw [hx]; exact loopAdvB_eq hlast⟩
+    · simp only [lastExec, List.getLast?_append, List.getLast?_singleton, Option.some_or,
+        Option.getD_some]
+      rw [loopAdvB_eq hlast]
+      congr 1
+      simp only [List.length_append, List.length_singleton]
+
+/-- Under either field value the loop adversary draws nothing on a reached chain. -/
+theorem loopAdvB_rndBF_none_of_reached {fresh : Bool} {decl : Decl} {h : List Execution}
+    (hr : ReachedG (rndBF fresh decl (fun _ => 0)) (fillBF fresh (fun _ => 0)) loopAdvB h) :
+    rndBF fresh decl (fun _ => 0) h (loopAdvB h) = none := by
+  have hlast := (loopAdvB_reachedBF hr).2
+  cases fresh with
+  | false => rfl
+  | true => simp only [rndBF, loopAdvB_rndB_none hlast]
+
 end Gabbro.Core.Goal.M1.RefNamed

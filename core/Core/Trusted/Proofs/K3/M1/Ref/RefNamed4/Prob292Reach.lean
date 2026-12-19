@@ -171,4 +171,49 @@ theorem expB_loop_eq {decl : Decl} {f : List Execution → ℚ} {k : Nat} {v : �
   rw [hval]
   exact hf h' hr' hlenk
 
+theorem stepsB_of_reachedBF {fresh : Bool} {decl : Decl} {E : Execution → Prop} {outside : Ctx → Bool}
+    {h' : List Execution}
+    (hr : ReachedG (rndBF fresh decl (fun _ => 0)) (fillBF fresh (fun _ => 0)) loopAdvB h')
+    {m n : Nat} (hlen : h'.length = 2 * m) (hnm : n ≤ m) :
+    StepsWithoutEndB E outside (fun _ => 0) 0 n (beforeHwB h') := by
+  have hcf : ∀ x ∈ h', ∀ i, x.event i ≠ some .crash ∧
+      ∀ l v, x.event i ≠ some (.fault l v) := by
+    intro x hx i
+    obtain ⟨mm, rfl⟩ := (loopAdvB_reachedBF hr).1 x hx
+    exact ⟨fun hh => (noLoop_crash hh).elim, fun l v hh => (noLoop_fault hh).elim⟩
+  rw [beforeHwB_eq_of_crashfree hcf]
+  apply stepsB_prefix hnm
+  rw [(loopAdvB_reachedBF hr).2, hlen]
+
+theorem probBF_loop_eq_one {fresh : Bool} {decl : Decl} {k : Nat} {P : List Execution → Prop}
+    (hP : ∀ h', ReachedG (rndBF fresh decl (fun _ => 0)) (fillBF fresh (fun _ => 0)) loopAdvB h' →
+      h'.length = k → P h') :
+    probBF fresh decl (fun _ => 0) loopAdvB P k = 1 := by
+  classical
+  obtain ⟨h', hr', hlen, hval⟩ := expOfG_none_chain
+    (rnd := rndBF fresh decl (fun _ => 0)) (fill := fillBF fresh (fun _ => 0)) (A := loopAdvB)
+    (f := fun hh => if P hh then (1 : ℚ) else 0)
+    (fun h hr => loopAdvB_rndBF_none_of_reached hr) k [] ReachedG.nil
+  have hlenk : h'.length = k := by
+    rw [hlen]
+    simp only [List.length_nil, Nat.zero_add]
+  show expOfG (rndBF fresh decl (fun _ => 0)) (fillBF fresh (fun _ => 0)) loopAdvB
+    (fun hh => if P hh then (1 : ℚ) else 0) k [] = 1
+  rw [hval, if_pos (hP h' hr' hlenk)]
+
+theorem expBF_loop_eq {fresh : Bool} {decl : Decl} {f : List Execution → ℚ} {k : Nat} {v : ℚ}
+    (hf : ∀ h', ReachedG (rndBF fresh decl (fun _ => 0)) (fillBF fresh (fun _ => 0)) loopAdvB h' →
+      h'.length = k → f h' = v) :
+    expBF fresh decl (fun _ => 0) loopAdvB f k = v := by
+  classical
+  obtain ⟨h', hr', hlen, hval⟩ := expOfG_none_chain
+    (rnd := rndBF fresh decl (fun _ => 0)) (fill := fillBF fresh (fun _ => 0)) (A := loopAdvB)
+    (f := f) (fun h hr => loopAdvB_rndBF_none_of_reached hr) k [] ReachedG.nil
+  have hlenk : h'.length = k := by
+    rw [hlen]
+    simp only [List.length_nil, Nat.zero_add]
+  show expOfG (rndBF fresh decl (fun _ => 0)) (fillBF fresh (fun _ => 0)) loopAdvB f k [] = v
+  rw [hval]
+  exact hf h' hr' hlenk
+
 end Gabbro.Core.Goal.M1.RefNamed
