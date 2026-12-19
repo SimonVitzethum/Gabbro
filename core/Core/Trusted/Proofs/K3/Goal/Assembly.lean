@@ -117,6 +117,7 @@ theorem k3_goal_legs_of
     obtain ⟨ch, q, side, ts, hch⟩ := hsession
     obtain ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, hsess, _, _, _, _, _, _, _, _, _, _, _, _, _⟩ :=
       p0_decl
+    change (Decl.ofText p0).session ch = some (q, side, ts) at hch
     rw [hsess ch] at hch
     cases hch
   · intro p hp hf
