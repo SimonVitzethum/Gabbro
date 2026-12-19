@@ -236,7 +236,7 @@ theorem reading_preempted {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : 
   rcases mine_iff.mp hpm with hpc | hpcr
   rotate_left
   · exact Or.inr (Or.inl hpcr)
-  by_cases hcr : ∃ k shp, j < k ∧ k < p.1 ∧ (readX dom dR run).event k = some .crash
+  by_cases hcr : ∃ k, j < k ∧ k < p.1 ∧ (readX dom dR run).event k = some .crash
   · exact Or.inr (Or.inr hcr)
   obtain ⟨hjl, hjs⟩ := reading_at (hj : (readRun (State.empty dom dR) [] run)[j]? = _)
   have hrj : run[j] = .preempt c₀ c shp := by
