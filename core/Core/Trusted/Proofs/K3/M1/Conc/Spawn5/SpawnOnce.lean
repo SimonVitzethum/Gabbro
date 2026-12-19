@@ -199,7 +199,7 @@ theorem thread_spawn_props {C : Code} {x : Execution} {hw : Hw} {c tgt spPc : Na
       · rcases hp with rfl | hp
         · obtain ⟨d, hd⟩ := hpSp
           cases hd
-        · exact Or.inr ⟨(i, .endCtx c (t.atJoin code.joinAt).ctlLab) :: evs, rest, (k, .crash), rfl, rfl, hp⟩
+        · exact Or.inr ⟨(i, .endCtx c (t.atJoin C.joinAt).ctlLab) :: evs, rest, (k, .crash), rfl, rfl, hp⟩
     · simp only [List.mem_cons, List.mem_append] at hp
       rcases hp with rfl | hp | hp
       · obtain ⟨d, hd⟩ := hpSp
@@ -211,7 +211,7 @@ theorem thread_spawn_props {C : Code} {x : Execution} {hw : Hw} {c tgt spPc : Na
         · obtain ⟨d, hd⟩ := hpSp
           cases hd
         · obtain ⟨pre, t2, evs2, hdecomp, hth2, hpost2⟩ := ihB p hp hpSp
-          refine ⟨(i, .endCtx c (t.atJoin code.joinAt).ctlLab) :: (evs ++ (k, .crash) :: pre), t2, evs2, ?_, hth2, hpost2⟩
+          refine ⟨(i, .endCtx c (t.atJoin C.joinAt).ctlLab) :: (evs ++ (k, .crash) :: pre), t2, evs2, ?_, hth2, hpost2⟩
           rw [hdecomp]
           simp only [List.cons_append, List.append_assoc]
   | @answer t i m evs hcont ih =>
