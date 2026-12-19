@@ -124,7 +124,7 @@ theorem sbEx_sw_false {i j : Nat} (h : Sw sbEx i j) : False := by
                   rcases sbEx_event_cases hev with ⟨rfl, h2⟩ | ⟨rfl, h2⟩ | ⟨rfl, h2⟩ |
                     ⟨rfl, h2⟩ <;> cases h2
               | inr hpre =>
-                  rcases hpre with ⟨_hlt, hp1 | hp2⟩ | hrv | hrv | hrv | hrv
+                  rcases hpre with ⟨_hlt, hp1 | hp2⟩ | hrv | hrv | hrv | hrv | hrv
                   · obtain ⟨c, c', hs, e, hev, _hpre, _hcrash⟩ := hp1
                     rcases sbEx_event_cases hev with ⟨rfl, h2⟩ | ⟨rfl, h2⟩ | ⟨rfl, h2⟩ |
                       ⟨rfl, h2⟩ <;> cases h2
@@ -141,6 +141,9 @@ theorem sbEx_sw_false {i j : Nat} (h : Sw sbEx i j) : False := by
                     rcases sbEx_event_cases hev with ⟨rfl, h2⟩ | ⟨rfl, h2⟩ | ⟨rfl, h2⟩ |
                       ⟨rfl, h2⟩ <;> cases h2
                   · obtain ⟨_, _, _, _, _, _, hev, -⟩ := hrv
+                    rcases sbEx_event_cases hev with ⟨rfl, h2⟩ | ⟨rfl, h2⟩ | ⟨rfl, h2⟩ |
+                      ⟨rfl, h2⟩ <;> cases h2
+                  · obtain ⟨hh, ee, ll, hev, _, _, _, _, _⟩ := hrv
                     rcases sbEx_event_cases hev with ⟨rfl, h2⟩ | ⟨rfl, h2⟩ | ⟨rfl, h2⟩ |
                       ⟨rfl, h2⟩ <;> cases h2
 
