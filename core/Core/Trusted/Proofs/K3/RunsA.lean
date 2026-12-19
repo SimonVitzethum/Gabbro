@@ -294,7 +294,7 @@ theorem cstep_p0_class {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = fals
       · exact p0RefInv_tick href _ _ false
       · refine Or.inr ?_
         simp only [upd, ↓reduceIte]
-        show ((u.ctl 0).atJoin (M0.code p0)).pc + 1 = 4
+        show ((u.ctl 0).atJoin (M0.code p0)).pc + 1 = 5
         rw [haj.1, hpc0]
       · intro c hcne
         simp only [upd, hcne, ↓reduceIte]
