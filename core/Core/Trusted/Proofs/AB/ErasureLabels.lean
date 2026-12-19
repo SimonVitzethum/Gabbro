@@ -160,15 +160,25 @@ theorem covers_of_erase {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Ru
     rw [hcell]
     rfl
   rw [hsz] at hzh
-  refine ⟨n, cell.size, cell.owner, cell.label, toCellKind cell.kind cell.exec, cell.purpose,
-    ⟨cn, du, cell.layout, shp', ?_⟩, hzl, hzh⟩
-  show (readRun (State.empty dom dR) [] run)[n]? = _
-  rw [hen]
-  show some (Ev.alloc cn e'.loc cell.size cell.gen cell.owner cell.label (toCellKind cell.kind cell.exec) cell.purpose du
-      cell.layout shp') =
-    some (Ev.alloc cn e'.loc cell.size e'.gen cell.owner cell.label (toCellKind cell.kind cell.exec) cell.purpose du
-      cell.layout shp')
-  rw [hgen]
+  rcases hen with hen | ⟨cv', hen⟩
+  · refine ⟨n, cell.size, cell.owner, cell.label, toCellKind cell.kind cell.exec, cell.purpose,
+      Or.inl ⟨cn, du, cell.layout, shp', ?_⟩, hzl, hzh⟩
+    show (readRun (State.empty dom dR) [] run)[n]? = _
+    rw [hen]
+    show some (Ev.alloc cn e'.loc cell.size cell.gen cell.owner cell.label (toCellKind cell.kind cell.exec) cell.purpose du
+        cell.layout shp') =
+      some (Ev.alloc cn e'.loc cell.size e'.gen cell.owner cell.label (toCellKind cell.kind cell.exec) cell.purpose du
+        cell.layout shp')
+    rw [hgen]
+  · refine ⟨n, cell.size, cell.owner, cell.label, toCellKind cell.kind cell.exec, cell.purpose,
+      Or.inr ⟨cn, du, cell.layout, shp', cv', ?_⟩, hzl, hzh⟩
+    show (readRun (State.empty dom dR) [] run)[n]? = _
+    rw [hen]
+    show some (Ev.allocFresh cn e'.loc cell.size cell.gen cell.owner cell.label (toCellKind cell.kind cell.exec) cell.purpose du
+        cell.layout shp' cv') =
+      some (Ev.allocFresh cn e'.loc cell.size e'.gen cell.owner cell.label (toCellKind cell.kind cell.exec) cell.purpose du
+        cell.layout shp' cv')
+    rw [hgen]
 
 /-- The switch of the reading is a step of a started context, in the domain B finds for it. -/
 theorem switch_dom {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR : RunOk decl hw dom dR run)
