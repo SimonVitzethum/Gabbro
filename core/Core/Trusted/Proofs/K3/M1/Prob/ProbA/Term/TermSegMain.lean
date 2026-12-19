@@ -1,6 +1,7 @@
 module
 
 public import Core.Trusted.Proofs.K3.M1.Prob.ProbA.Term.TermSeg
+public import Core.Trusted.Proofs.K3.M1.Prob.FreshDraw
 
 @[expose] public section
 
@@ -279,7 +280,8 @@ theorem term_segInv {M : CodeModel} (hE : M.elaborate = elaborateText) {hw : Hw}
         have hstep0 := hValid' h0 d hr hd
         simp only [withDrawF] at hstep0
         simp only [CodeModel.decl, rndF, hrnd, Option.map_some]
-        rw [hchEq] at hstep0 ⊢
+        rw [hchEq] at hstep0
+        rw [Gabbro.Core.Goal.M1.ProbFresh.withDrawF_true, hchEq]
         rcases hstep0 with hCStep | ⟨hve1, hve2⟩
         · cases hCStep with
           | env hout =>
