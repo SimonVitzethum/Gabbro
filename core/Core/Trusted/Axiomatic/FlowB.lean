@@ -219,7 +219,7 @@ inductive ShadowVisits (x : Execution) (code : Code) (hw : Hw) (c : Ctx) :
       ShadowVisits x code hw c (TCtl.init code c) (sh.keepDur fun l => match x.durRegion with
         | some (b, n) => decide (b ≤ l ∧ l < b + n)
         | none => false) rest u sh' rest' →
-      ShadowVisits x code hw c t sh ((i, .endCtx c t.ctlLab) :: (evs ++ (k, .crash) :: rest)) u sh' rest'
+      ShadowVisits x code hw c t sh ((i, .endCtx c (t.atJoin code.joinAt).ctlLab) :: (evs ++ (k, .crash) :: rest)) u sh' rest'
 
 /-- Flows through control in B, as in A: wherever a context of the program executes an effect in an execution in
     `E`, the effect, with what it reads and its open control, stays within the level of those who see it
