@@ -79,6 +79,17 @@ theorem apply_dead {base g : Nat} (s : State) (r : Step) (h : Dead base g s) : D
         show g ≤ cell.gen + 1
         omega
       · exact ⟨cell, hc, hg, hl⟩
+    | allocFresh c b size label kind purpose dur layout exec shp content =>
+      unfold Dead
+      rw [apply_allocFresh_cells]
+      split
+      · next hb =>
+        subst hb
+        rw [hc]
+        refine ⟨_, rfl, ?_, fun he => absurd (show cell.gen + 1 = g from he) (by omega)⟩
+        show g ≤ cell.gen + 1
+        omega
+      · exact ⟨cell, hc, hg, hl⟩
     | free c via dur shp =>
       unfold Dead
       rw [apply_free_cells]
