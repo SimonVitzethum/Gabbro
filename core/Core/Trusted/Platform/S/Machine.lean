@@ -292,38 +292,38 @@ inductive SStep (code : Nat → Option SInstr) (os : Os) (hw : SHw) : SState →
       SStep code os hw s (.stopNow j k)
         ⟨fun x => if x = j then some (Thread.stopped u) else s.threads x, s.mem, s.durable,
           s.stale, s.starts, s.quot, s.flushing, s.mapped, s.offer, s.hist, s.stopping.erase j⟩
-  /-- Row 24 (`SHw.noUndeclaredAccess`): an undeclared party writes any byte with any value, no
+  /- Row 24 (`SHw.noUndeclaredAccess`): an undeclared party writes any byte with any value, no
       window and no declaration; `MemSafe` sees it. -/
   | undWrite {s : SState} {party a v : Nat} :
       hw.noUndeclaredAccess = false → v < 256 →
       SStep code os hw s (.undWrite party a v)
         ⟨s.threads, setByte s.mem a v, s.durable,
         (none, a / 8 * 8, read64 s.mem (a / 8 * 8), []) :: s.stale, s.starts, s.quot, s.flushing, s.mapped, s.offer, s.hist, s.stopping⟩
-  /-- Row 24: an undeclared party reads any byte; the state does not change. -/
+  /- Row 24: an undeclared party reads any byte; the state does not change. -/
   | undRead {s : SState} {party a : Nat} :
       hw.noUndeclaredAccess = false → SStep code os hw s (.undRead party a) s
-  /-- Row 24: an undeclared party sets any register of a running thread, as a tracer does. -/
+  /- Row 24: an undeclared party sets any register of a running thread, as a tracer does. -/
   | undSet {s : SState} {k : Nat} {t : Thread} {r : GReg} {v : Nat} :
       hw.noUndeclaredAccess = false → v < 2 ^ 64 → s.threads k = some t → t.done = false →
       k ∉ s.stopping →
       SStep code os hw s (.undSet k r v)
         ⟨fun j => if j = k then some (t.set r v) else s.threads j, s.mem, s.durable,
           s.stale, s.starts, s.quot, s.flushing, s.mapped, s.offer, s.hist, s.stopping⟩
-  /-- Row 24: an undeclared party sets the instruction pointer of a running thread. -/
+  /- Row 24: an undeclared party sets the instruction pointer of a running thread. -/
   | undRip {s : SState} {k : Nat} {t : Thread} {npc : Nat} :
       hw.noUndeclaredAccess = false → s.threads k = some t → t.done = false → k ∉ s.stopping →
       SStep code os hw s (.undRip k npc)
         ⟨fun j => if j = k then some { t with rip := npc } else s.threads j, s.mem, s.durable,
           s.stale, s.starts, s.quot, s.flushing, s.mapped, s.offer, s.hist, s.stopping⟩
-  /-- Row 25 (`SHw.residentPrivate`): the host copies a byte out of memory to a place an
+  /- Row 25 (`SHw.residentPrivate`): the host copies a byte out of memory to a place an
       observer can read; the state does not change, the copy stays readable after an erasure. -/
   | copyOut {s : SState} {a v : Nat} :
       hw.residentPrivate = false → v = s.mem a → SStep code os hw s (.copyOut a v) s
-  /-- Row 26 (`SHw.noPhysicalObservation`): a party observes a byte physically, at observer
+  /- Row 26 (`SHw.noPhysicalObservation`): a party observes a byte physically, at observer
       level zero; the state does not change. -/
   | physObs {s : SState} {a v : Nat} :
       hw.noPhysicalObservation = false → v = s.mem a → SStep code os hw s (.physObs a v) s
-  /-- Row 27 (`SHw.noRestore`): the host restores the whole state — threads, memory, host
+  /- Row 27 (`SHw.noRestore`): the host restores the whole state — threads, memory, host
       history, clock — to any earlier state of the run. -/
   | restore {s t : SState} :
       hw.noRestore = false → SStep code os hw s .restore t
