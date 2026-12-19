@@ -45,33 +45,20 @@ theorem coversIn_snoc {evs : List Ev} {e : Ev} {h : Handle} (hs : (cellSizeIn ev
     unfold coversIn
     rw [cellSizeIn_snoc hc, hc]
 
-theorem takeWhile_snoc_reset {evs : List Ev} {e : Ev} {d u : Nat}
-    (hu : evs[u]? = some (Ev.resetDev d)) :
-    (evs ++ [e]).takeWhile (Ev.resetDevNe d) = evs.takeWhile (Ev.resetDevNe d) := by
-  induction evs generalizing u with
-  | nil =>
-    simp only [List.getElem?_nil] at hu
-    cases hu
-  | cons x xs ih =>
-    cases u with
-    | zero =>
-      simp only [List.getElem?_cons_zero, Option.some.injEq] at hu
-      subst hu
-      rw [List.cons_append, List.takeWhile_cons, List.takeWhile_cons]
-      simp only [Ev.resetDevNe, bne, beq_self_eq_true]
-      rw [if_neg (fun h => Bool.noConfusion h), if_neg (fun h => Bool.noConfusion h)]
-    | succ u =>
-      simp only [List.getElem?_cons_succ] at hu
-      have ih' := ih hu
-      cases hx : Ev.resetDevNe d x with
-      | false =>
-        simp only [List.cons_append, List.takeWhile_cons, hx, Bool.false_eq_true, ↓reduceIte]
-      | true =>
-        simp only [List.cons_append, List.takeWhile_cons, hx, Bool.false_eq_true, ↓reduceIte]
-        rw [ih']
+theorem lastCreationAt_snoc {evs : List Ev} {e : Ev} {b : Nat} : ∀ {u : Nat}, u ≤ evs.length →
+    lastCreationAt (evs ++ [e]) b u = lastCreationAt evs b u := by
+  intro u
+  induction u with
+  | zero => intro _; rfl
+  | succ u ih =>
+    intro hu
+    have hlt : u < evs.length := Nat.lt_of_succ_le hu
+    simp only [lastCreationAt, get_snoc_lt hlt]
+    rw [ih (Nat.le_of_lt hlt)]
 
 theorem zeroesIn_snoc {evs : List Ev} {e : Ev} (hcov : CovInv evs) {u : Nat} (hu : u < evs.length) (l : Loc) :
-    zeroesIn (evs ++ [e]) l (evs ++ [e])[u]? = zeroesIn evs l evs[u]? := by
+    zeroesIn (evs ++ [e]) l u = zeroesIn evs l u := by
+  unfold zeroesIn resetZeroes
   rw [get_snoc_lt hu]
   cases he : evs[u]? with
   | none => rfl
@@ -79,27 +66,25 @@ theorem zeroesIn_snoc {evs : List Ev} {e : Ev} (hcov : CovInv evs) {u : Nat} (hu
     cases x with
     | erase c h => exact coversIn_snoc (hcov u c h (Or.inl he)) l
     | resetDev d =>
-      change createdByIn ((evs ++ [e]).takeWhile (Ev.resetDevNe d)) d l =
-        createdByIn (evs.takeWhile (Ev.resetDevNe d)) d l
-      exact congrArg (fun z => createdByIn z d l) (takeWhile_snoc_reset he)
+      simp only [lastCreationAt_snoc (Nat.le_of_lt hu)]
     | _ => rfl
 
 theorem setsIn_snoc {evs : List Ev} {e : Ev} (hcov : CovInv evs) {u : Nat} (hu : u < evs.length) (l : Loc) :
-    setsIn (evs ++ [e]) l (evs ++ [e])[u]? = setsIn evs l evs[u]? := by
-  unfold setsIn
+    setsIn (evs ++ [e]) l u = setsIn evs l u := by
+  unfold setsIn faultsIn
   rw [zeroesIn_snoc hcov hu, get_snoc_lt hu]
 
 theorem updatesIn_snoc {evs : List Ev} {e : Ev} (hcov : CovInv evs) {u : Nat} (hu : u < evs.length) (l : Loc) :
-    updatesIn (evs ++ [e]) l (evs ++ [e])[u]? = updatesIn evs l evs[u]? := by
-  have hz := setsIn_snoc (e := e) hcov hu l
-  rw [get_snoc_lt hu] at hz ⊢
+    updatesIn (evs ++ [e]) l u = updatesIn evs l u := by
+  unfold updatesIn
+  rw [get_snoc_lt hu]
   cases he : evs[u]? with
-  | none => rfl
+  | none => exact setsIn_snoc hcov hu l
   | some x =>
-    rw [he] at hz
     cases x with
     | access => rfl
-    | _ => exact hz
+    | devWrite => rfl
+    | _ => exact setsIn_snoc hcov hu l
 
 theorem persistsIn_snoc {evs : List Ev} {e : Ev} (hcov : CovInv evs) {u : Nat} (hu : u < evs.length) (l : Loc) :
     persistsIn (evs ++ [e]) l (evs ++ [e])[u]? = persistsIn evs l evs[u]? := by
@@ -168,7 +153,7 @@ theorem effIn_snoc {dur : Option (Nat × Nat)} {evs : List Ev} {e : Ev} (hcov : 
 
 theorem effIn_last (dur : Option (Nat × Nat)) (evs : List Ev) (e : Ev) (l : Loc) :
     effIn dur (evs ++ [e]) l evs.length =
-      ((updatesIn (evs ++ [e]) l (some e) || drainedAt (evs ++ [e]) l evs.length) &&
+      ((updatesIn (evs ++ [e]) l evs.length || drainedAt (evs ++ [e]) l evs.length) &&
         !keepsIn dur (evs ++ [e]) evs.length) := by
   unfold effIn
   rw [get_snoc_eq]

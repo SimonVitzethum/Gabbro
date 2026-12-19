@@ -225,7 +225,8 @@ def CEv.untimed : CEv → CEv
 /-- A step in `u` reads what others write or others read what it writes: take/pick, allocation/release,
     or a durable store. -/
 def readsOthers (code : Code) (u : CSys) : CEv → Bool
-  | .act _ (some (.alloc ..)) .. | .act _ (some (.allocFail ..)) .. | .act _ (some (.free ..)) .. => true
+  | .act _ (some (.alloc ..)) .. | .act _ (some (.allocFresh ..)) .. | .act _ (some (.allocFail ..)) .. |
+      .act _ (some (.free ..)) .. => true
   | .act _ (some (.access _ _ ev _ _)) .. => ev.kind.writes && u.ref.inDurable ev.loc
   | .act c none .. => match code.instr (u.ctl c).pc with
     | some (.take ..) | some (.pick ..) => true
@@ -236,6 +237,7 @@ def readsOthers (code : Code) (u : CSys) : CEv → Bool
 def Step.touchesAt (r : Step) (a : Nat) : Bool :=
   match r with
   | .alloc _ base size .. => decide (base ≤ a ∧ a < base + size)
+  | .allocFresh _ base size .. => decide (base ≤ a ∧ a < base + size)
   | .free _ via _ _ | .erase _ via | .persist _ via | .quarantine _ via | .revoke _ via | .protect _ via
     | .grant _ _ via _ _ | .share _ _ via _ => via.loc ≤ a
   | .access _ _ ev _ _ => ev.loc == a
@@ -250,7 +252,7 @@ def Step.touchesAt (r : Step) (a : Nat) : Bool :=
     (whose domain a probe reads). -/
 def Step.writesOrEnds : Step → Bool
   | .access _ _ ev _ _ => ev.kind.writes
-  | .alloc .. | .free .. | .erase .. | .persist .. | .quarantine .. | .revoke .. | .protect ..
+  | .alloc .. | .allocFresh .. | .free .. | .erase .. | .persist .. | .quarantine .. | .revoke .. | .protect ..
     | .grant .. | .share .. | .crypto .. | .wrap .. | .endCtx _ | .preempt .. | .spawn .. => true
   | _ => false
 /-- A step `x` changes the state machine A's transient run `e` reads. -/
@@ -261,7 +263,7 @@ def probeTouchesA : CEv → CEv → Bool
     | .recv c' _ => c' == c
     | .grant _ d _ _ _ => d == c
     | .share _ d _ _ => d == c
-    | .fault .. | .writeBack _ | .access _ _ _ _ _ | .alloc .. | .crash => true
+    | .fault .. | .writeBack _ | .access _ _ _ _ _ | .alloc .. | .allocFresh .. | .crash => true
     | _ => false
   | .spec _ _ _ cell _ _ _, .spec _ _ _ cell' _ _ _ => cell == cell'
   | .spec c _ _ cell _ _ _, .glitch d .. => d == c
@@ -302,7 +304,7 @@ def coreEquivState (a b : State) : Prop :=
   a.written.Perm b.written ∧ a.dirty.Perm b.dirty ∧ a.secretWrites.Perm b.secretWrites ∧
   a.bypass.Perm b.bypass ∧ a.sinceStart.Perm b.sinceStart ∧ a.revoked.Perm b.revoked ∧
   a.sharedCells.Perm b.sharedCells ∧ a.forced.Perm b.forced ∧ a.shapeLab = b.shapeLab ∧
-  a.devPending = b.devPending ∧ a.devCache = b.devCache
+  a.devPending = b.devPending ∧ a.devCache = b.devCache ∧ a.freshFree = b.freshFree
 /-- Two code states agree on the core, controls and timing cells; timeline as a multiset. -/
 def coreEquivCSys (a b : CSys) : Prop :=
   coreEquivState a.ref b.ref ∧ a.ctl = b.ctl ∧ a.uarch = b.uarch ∧ a.timeline.Perm b.timeline
@@ -370,6 +372,7 @@ noncomputable def implOf (code : Code) (decl : Decl) (hw : Hw) : IdealRun.Impl w
     | some (.env _, _) => true
     | some (.spec .., _) => false
     | some (.noise _ _, _) => true
+    | some (.clockJump _ _, _) => true
     | some (.glitch .., _) => false
     | none => false
   error e := match e with
