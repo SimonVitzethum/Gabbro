@@ -411,8 +411,8 @@ theorem emitted_und_bounds {code : Code} {decl : Decl} {hw : Hw} {dom : Ctx → 
             omega
           interval_cases i <;> simp only [CEv.emit, Option.toList_some, List.getElem?_append_left,
             List.getElem?_cons_zero, List.getElem?_cons_succ] at hr
-          · cases hx <;> simp only [CEv.emit, Option.toList_some, List.getElem?_append_left,
-              List.getElem?_cons_zero, List.getElem?_cons_succ, Option.toList_none, List.nil_append] at hr <;>
+          · cases hx <;> (try simp only [CEv.emit, Option.toList_some, List.getElem?_append_left,
+              List.getElem?_cons_zero, List.getElem?_cons_succ, Option.toList_none, List.nil_append] at hr) <;>
               cases hr <;>
               exact ⟨fun _ h => absurd h (by simp only [reduceCtorEq, not_false_eq_true]),
                 fun _ _ h => absurd h (by simp only [reduceCtorEq, not_false_eq_true]),
@@ -420,8 +420,8 @@ theorem emitted_und_bounds {code : Code} {decl : Decl} {hw : Hw} {dom : Ctx → 
                 fun _ h => absurd h (by simp only [reduceCtorEq, not_false_eq_true]),
                 fun _ h => absurd h (by simp only [reduceCtorEq, not_false_eq_true]),
                 fun _ h => absurd h (by simp only [reduceCtorEq, not_false_eq_true])⟩
-          · cases hx <;> simp only [CEv.emit, Option.toList_some, List.getElem?_append_left,
-              List.getElem?_cons_zero, List.getElem?_cons_succ, Option.toList_none, List.nil_append] at hr <;>
+          · cases hx <;> (try simp only [CEv.emit, Option.toList_some, List.getElem?_append_left,
+              List.getElem?_cons_zero, List.getElem?_cons_succ, Option.toList_none, List.nil_append] at hr) <;>
               cases hr <;>
               exact ⟨fun _ h => absurd h (by simp only [reduceCtorEq, not_false_eq_true]),
                 fun _ _ h => absurd h (by simp only [reduceCtorEq, not_false_eq_true]),
@@ -429,8 +429,8 @@ theorem emitted_und_bounds {code : Code} {decl : Decl} {hw : Hw} {dom : Ctx → 
                 fun _ h => absurd h (by simp only [reduceCtorEq, not_false_eq_true]),
                 fun _ h => absurd h (by simp only [reduceCtorEq, not_false_eq_true]),
                 fun _ h => absurd h (by simp only [reduceCtorEq, not_false_eq_true])⟩
-          · cases hx <;> simp only [CEv.emit, Option.toList_some, List.getElem?_append_left,
-              List.getElem?_cons_zero, List.getElem?_cons_succ, Option.toList_none, List.nil_append] at hr <;>
+          · cases hx <;> (try simp only [CEv.emit, Option.toList_some, List.getElem?_append_left,
+              List.getElem?_cons_zero, List.getElem?_cons_succ, Option.toList_none, List.nil_append] at hr) <;>
               cases hr <;>
               exact ⟨fun _ h => absurd h (by simp only [reduceCtorEq, not_false_eq_true]),
                 fun _ _ h => absurd h (by simp only [reduceCtorEq, not_false_eq_true]),
