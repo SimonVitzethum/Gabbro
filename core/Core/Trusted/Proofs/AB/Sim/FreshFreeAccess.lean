@@ -16,6 +16,7 @@ open Gabbro.Core.Axiomatic
 /-- Appended-step case of `freshFree_iff`: access. -/
 theorem freshFree_append_access {dom : Ctx → Domain} {dur : Option (Nat × Nat)} {domB : Ctx → Nat}
     {run : List Step} {l : Loc}
+    {c : Ctx} {via : Cap} {ev : Event} {authBy : Option Msg} {dstep : Nat}
     (ih1 : l ∈ ((State.empty dom dur).after run).freshFree ↔
       (Execution.ofList (readRun (State.empty dom dur) [] run) domB dur).FreshIn
         (readRun (State.empty dom dur) [] run).length l)
@@ -26,8 +27,7 @@ theorem freshFree_append_access {dom : Ctx → Domain} {dur : Option (Nat × Nat
     (hdurS : ((State.empty dom dur).after run).durRegion = dur)
     (herase : EraseCreatedBound dur ((readRun (State.empty dom dur) [] run) ++
       [readStep ((State.empty dom dur).after run) (readRun (State.empty dom dur) [] run) (.access c via ev authBy dstep)]) domB
-      (readRun (State.empty dom dur) [] run).length)
-    {c : Ctx} {via : Cap} {ev : Event} {authBy : Option Msg} {dstep : Nat} :
+      (readRun (State.empty dom dur) [] run).length) :
     l ∈ (Step.apply ((State.empty dom dur).after run) (.access c via ev authBy dstep)).freshFree ↔
       (Execution.ofList ((readRun (State.empty dom dur) [] run) ++
         [readStep ((State.empty dom dur).after run) (readRun (State.empty dom dur) [] run) (.access c via ev authBy dstep)]) domB dur).FreshIn
@@ -133,6 +133,7 @@ theorem freshFree_append_access {dom : Ctx → Domain} {dur : Option (Nat × Nat
 /-- Appended-step case of `freshFree_iff`: devWrite. -/
 theorem freshFree_append_devWrite {dom : Ctx → Domain} {dur : Option (Nat × Nat)} {domB : Ctx → Nat}
     {run : List Step} {l : Loc}
+    {c : Ctx} {via : Cap} {ev : Event}
     (ih1 : l ∈ ((State.empty dom dur).after run).freshFree ↔
       (Execution.ofList (readRun (State.empty dom dur) [] run) domB dur).FreshIn
         (readRun (State.empty dom dur) [] run).length l)
@@ -140,8 +141,7 @@ theorem freshFree_append_devWrite {dom : Ctx → Domain} {dur : Option (Nat × N
       PendingAt (readRun (State.empty dom dur) [] run) (readRun (State.empty dom dur) [] run).length l)
     (herase : EraseCreatedBound dur ((readRun (State.empty dom dur) [] run) ++
       [readStep ((State.empty dom dur).after run) (readRun (State.empty dom dur) [] run) (.devWrite c via ev)]) domB
-      (readRun (State.empty dom dur) [] run).length)
-    {c : Ctx} {via : Cap} {ev : Event} :
+      (readRun (State.empty dom dur) [] run).length) :
     l ∈ (Step.apply ((State.empty dom dur).after run) (.devWrite c via ev)).freshFree ↔
       (Execution.ofList ((readRun (State.empty dom dur) [] run) ++
         [readStep ((State.empty dom dur).after run) (readRun (State.empty dom dur) [] run) (.devWrite c via ev)]) domB dur).FreshIn
@@ -241,6 +241,7 @@ theorem freshFree_append_devWrite {dom : Ctx → Domain} {dur : Option (Nat × N
 /-- Appended-step case of `freshFree_iff`: drainDev. -/
 theorem freshFree_append_drainDev {dom : Ctx → Domain} {dur : Option (Nat × Nat)} {domB : Ctx → Nat}
     {run : List Step} {l : Loc}
+    {l0 : Loc}
     (ih1 : l ∈ ((State.empty dom dur).after run).freshFree ↔
       (Execution.ofList (readRun (State.empty dom dur) [] run) domB dur).FreshIn
         (readRun (State.empty dom dur) [] run).length l)
@@ -248,8 +249,7 @@ theorem freshFree_append_drainDev {dom : Ctx → Domain} {dur : Option (Nat × N
       PendingAt (readRun (State.empty dom dur) [] run) (readRun (State.empty dom dur) [] run).length l)
     (herase : EraseCreatedBound dur ((readRun (State.empty dom dur) [] run) ++
       [readStep ((State.empty dom dur).after run) (readRun (State.empty dom dur) [] run) (.drainDev l0)]) domB
-      (readRun (State.empty dom dur) [] run).length)
-    {l0 : Loc} :
+      (readRun (State.empty dom dur) [] run).length) :
     l ∈ (Step.apply ((State.empty dom dur).after run) (.drainDev l0)).freshFree ↔
       (Execution.ofList ((readRun (State.empty dom dur) [] run) ++
         [readStep ((State.empty dom dur).after run) (readRun (State.empty dom dur) [] run) (.drainDev l0)]) domB dur).FreshIn
