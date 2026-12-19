@@ -47,7 +47,7 @@ theorem xDevW_noSw : ∀ i j, ¬ Sw xDevW i j := by
       rcases xDevW_cases _ _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
   · rcases xDevW_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
   · rcases xDevW_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
-  · rcases xDevW_cases _ _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
+  · all_goals rcases xDevW_cases _ _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
   · rcases xDevW_cases j _ hj with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
   · rcases xDevW_cases j _ hj with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
   · rcases xDevW_cases j _ hj with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
