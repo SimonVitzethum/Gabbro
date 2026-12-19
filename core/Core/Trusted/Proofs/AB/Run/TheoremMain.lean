@@ -378,6 +378,11 @@ theorem readX_executionOf {code : Code} {decl : Decl} {hw : Hw} {dom : Ctx → D
         have hout'' := (hTb.1 c'' rfl).2
         rw [hcc, hc] at hout''
         cases hout''
+      | clockJump c' d =>
+        rw [hr] at hep
+        have h2 := hpc.2
+        rw [hep] at h2
+        cases h2
       | _ =>
         rw [hr] at hTk
         cases hTk
