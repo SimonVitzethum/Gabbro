@@ -124,6 +124,7 @@ def Step.isEvent : Step → Bool
   | .access .. => true
   | .devWrite .. => true
   | .drainDev .. => true
+  | .clockJump .. => true
   | _ => false
 
 /-- The extent `(base, size)` a step allocates, if it is an allocation. -/
@@ -153,6 +154,7 @@ def Step.ofHw : Step → Bool
   | .noise .. => true
   | .writeBack .. => true
   | .drainDev .. => true
+  | .clockJump .. => true
   | _ => false
 
 /-- The index in the event list of the event-recording step at step `i`: the recorded events
