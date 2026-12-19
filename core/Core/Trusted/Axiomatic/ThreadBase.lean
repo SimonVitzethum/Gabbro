@@ -265,9 +265,6 @@ def keepsIn (dur : Option (Nat × Nat)) (evs : List Ev) (u : Nat) : Bool :=
   | some (b, n) => allocAt b evs[u]? && decide (allocExtent evs[u]? = some n) &&
       keyFlowsInto (lastKeyAt evs b u) (allocKey evs[u]?)
   | none => false
-/-- The B index of the update a read of the word `l` reads from after the events read so far: the latest
-    update of `l` that still holds, skipping a creation of the durable cell that keeps its contents (under the
-    durable region `dur`); none when there is none and the word holds zero. -/
 /-- The event at `k` ends the queue at `l` before a later drain can take it: a drain of `l`
     (which consumes every queued write at `l`) or a crash (which empties the queue), as in A. -/
 def consumesAt (evs : List Ev) (l k : Nat) : Bool :=
@@ -290,7 +287,10 @@ def drainedAt (evs : List Ev) (l : Nat) (u : Nat) : Bool :=
           ((List.range u).all fun k => !(decide (w < k) && consumesAt evs l k))
       | _ => false
   | _ => false
-/-- The update a read of `l` reads from: a queued device write counts only once drained. -/
+/-- The B index of the update a read of the word `l` reads from after the events read so far: the latest
+    update of `l` that still holds, skipping a creation of the durable cell that keeps its contents (under the
+    durable region `dur`); none when there is none and the word holds zero. A queued device write counts
+    only once drained. -/
 def visibleUpdate (dur : Option (Nat × Nat)) (evs : List Ev) (l : Nat) : Option Nat :=
   (List.range evs.length).reverse.find? fun u =>
     (updatesIn evs l evs[u]? || drainedAt evs l u) && !keepsIn dur evs u && survivesIn evs l u
