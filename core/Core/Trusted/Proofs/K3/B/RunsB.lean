@@ -11,27 +11,30 @@ open Gabbro.Core.Axiomatic
 
 /-!
   Machine-B classification for `p0` (assignment K3-B, part 1): in every execution of `p0` under
-  hardware satisfying the selected rows, context `0` runs the send/jump loop (its send event,
-  and the tick and touch each instruction owes, transient runs standing at `0` or `1`, and
-  answers arriving at label `0` with a word payload; the hardware adds noise, write-backs and
-  crashes) and every other context does nothing but crash (a context acts only after a spawn,
-  and no spawn occurs). Faults and glitches occur on no such execution: the rows of `p0`
-  switch both off. The classification is by induction on the `Thread` derivations, over a
-  control invariant that the send and the jump alone preserve.
+  hardware satisfying the selected rows, context `0` runs the write/send/jump loop (its send
+  event, and the tick and touch each instruction owes, transient runs standing at `3`, `4` or
+  `5`, and answers arriving at label `0` with a word payload; the hardware adds noise,
+  write-backs and crashes) and every other context does nothing but crash (a context acts only
+  after a spawn, and no spawn occurs). Faults and glitches occur on no such execution: the rows
+  of `p0` switch both off. The classification is by induction on the `Thread` derivations, over
+  a control invariant that the write, the send and the jump preserve.
 -/
 
 /-- The control invariant of a context thread at `p0`: every register, label, flag, handle and
     message register empty and zero, no open branch, and the program counter and the owed tick
-    and touch are those of the send at `0` or the jump at `1`, before or after the tick. -/
+    and touch are those of the write at `3`, the send at `4` or the jump at `5`, before or
+    after the tick. -/
 def BInv (t : TCtl) : Prop :=
   (∀ r, t.reg r = 0) ∧ (∀ r, t.lab r = 0) ∧ (∀ r, t.rel r = false) ∧
   (∀ r, t.cap r = noHandle) ∧ (∀ r, t.capLab r = 0) ∧
   (∀ r, t.msg r = none) ∧ (∀ r, t.msgLab r = 0) ∧ t.ctl = [] ∧
-  ((t.owed = none ∧ (t.pc = 3 ∨ t.pc = 4)) ∨
-   (∃ p, t.owed = some p ∧ p.ins = .send 0 0 0 0 false none ∧ p.ticked = false ∧ t.pc = 4) ∨
-   (∃ p, t.owed = some p ∧ p.ins = .send 0 0 0 0 false none ∧ p.ticked = true ∧ t.pc = 4) ∨
+  ((t.owed = none ∧ (t.pc = 3 ∨ t.pc = 4 ∨ t.pc = 5)) ∨
+   (∃ p, t.owed = some p ∧ p.ins = .send 0 0 0 0 false none ∧ p.ticked = false ∧ t.pc = 5) ∨
+   (∃ p, t.owed = some p ∧ p.ins = .send 0 0 0 0 false none ∧ p.ticked = true ∧ t.pc = 5) ∨
    (∃ p, t.owed = some p ∧ p.ins = .jump 3 ∧ p.ticked = false ∧ t.pc = 3) ∨
-   ∃ p, t.owed = some p ∧ p.ins = .jump 3 ∧ p.ticked = true ∧ t.pc = 3)
+   (∃ p, t.owed = some p ∧ p.ins = .jump 3 ∧ p.ticked = true ∧ t.pc = 3) ∨
+   (∃ p, t.owed = some p ∧ p.ins = .const 0 0 ∧ p.ticked = false ∧ t.pc = 4) ∨
+   ∃ p, t.owed = some p ∧ p.ins = .const 0 0 ∧ p.ticked = true ∧ t.pc = 4)
 
 /-- An event of a thread at `p0`: the send of its context, a tick or a touch of that context, an
     answer to it, a crash, or a transient run of it standing at `0` or `1`. -/
@@ -41,7 +44,7 @@ def AllowedBEv (c : Ctx) (e : Ev) : Prop :=
   (∃ cell w, e = .touch c cell w) ∨
   (∃ m, e = .recv c m) ∨
   e = .crash ∨
-  ∃ pc n cell w sc ds, e = .spec c pc n cell w sc ds ∧ (pc = 3 ∨ pc = 4)
+  ∃ pc n cell w sc ds, e = .spec c pc n cell w sc ds ∧ (pc = 3 ∨ pc = 4 ∨ pc = 5)
 
 /-- An event of an execution of `p0`: the send of context `0`, a tick or touch of it, an answer
     to it at label `0` with a word payload, a transient run of it standing at `0` or `1`, a
@@ -52,7 +55,7 @@ def BEventForm (e : Ev) : Prop :=
   (∃ cell w, e = .touch 0 cell w) ∨
   (∃ m, e = .recv 0 m ∧ m.label = 0 ∧ m.payload < 2 ^ 64) ∨
   e = .crash ∨
-  (∃ pc n cell w sc ds, e = .spec 0 pc n cell w sc ds ∧ (pc = 3 ∨ pc = 4)) ∨
+  (∃ pc n cell w sc ds, e = .spec 0 pc n cell w sc ds ∧ (pc = 3 ∨ pc = 4 ∨ pc = 5)) ∨
   (∃ cell w, e = .noise cell w) ∨
   (∃ l, e = .writeBack l) ∨
   (∃ l, e = .drainDev l)
@@ -72,20 +75,22 @@ theorem bInv_atJoin {t : TCtl} (ht : BInv t) (j : Nat → Option Nat) : BInv (t.
   simp only [TCtl.atJoin, h8, List.filter_nil]
 
 /-- The address of an invariant control is `0` or `1`. -/
-theorem bInv_pc {t : TCtl} (ht : BInv t) : t.pc = 3 ∨ t.pc = 4 := by
+theorem bInv_pc {t : TCtl} (ht : BInv t) : t.pc = 3 ∨ t.pc = 4 ∨ t.pc = 5 := by
   obtain ⟨-, -, -, -, -, -, -, -, howed⟩ := ht
   rcases howed with ⟨-, hpc⟩ | ⟨p, -, -, -, hpc⟩ | ⟨p, -, -, -, hpc⟩ | ⟨p, -, -, -, hpc⟩ |
-    ⟨p, -, -, -, hpc⟩
+    ⟨p, -, -, -, hpc⟩ | ⟨p, -, -, -, hpc⟩ | ⟨p, -, -, -, hpc⟩
   · exact hpc
-  · exact Or.inr hpc
-  · exact Or.inr hpc
+  · exact Or.inr (Or.inr hpc)
+  · exact Or.inr (Or.inr hpc)
   · exact Or.inl hpc
   · exact Or.inl hpc
+  · exact Or.inr (Or.inl hpc)
+  · exact Or.inr (Or.inl hpc)
 
 /-- Thread classification at `p0` (`thread_p0_class`): by induction on the thread derivation,
     every event of a context starting from an invariant control (every context starts at `0`)
     is allowed, under hardware whose registers do not fault. The send is the only emitting
-    instruction and the jump the only silent one; a stop never stands at `0` or `1`. -/
+    instruction and the write and jump the silent ones; a stop never stands at `3`, `4` or `5`. -/
 theorem thread_p0_class {x : Execution} {hw : Hw} (hc : hw.cpuFaults = false) {c : Ctx} :
     ∀ {t : TCtl} {evs : List (Nat × Ev)}, Thread x (M0.code p0) hw c t evs → BInv t →
       ∀ p ∈ evs, AllowedBEv c p.2 := by
@@ -98,8 +103,51 @@ theorem thread_p0_class {x : Execution} {hw : Hw} (hc : hw.cpuFaults = false) {c
     intro ht q hq
     obtain ⟨hreg, hlab, hrel, hcap, hcapLab, hmsg, hmsgLab, hctl, howed⟩ := ht
     rcases howed with ⟨-, -⟩ | ⟨p0, h0, -, -, -⟩ | ⟨p0, h0, -, -, -⟩ | ⟨p0, h0, -, -, -⟩ |
-      ⟨p0, h0, -, -, -⟩
-    · obtain (⟨hpc, rins⟩ | ⟨hpc, rins⟩) := p0_code_instr_cases t.pc ins hins
+      ⟨p0, h0, -, -, -⟩ | ⟨p0, h0, -, -, -⟩ | ⟨p0, h0, -, -, -⟩
+    · obtain (⟨hpc, rins⟩ | ⟨hpc, rins⟩ | ⟨hpc, rins⟩) := p0_code_instr_cases t.pc ins hins
+      · rw [rins] at hs
+        cases hs with
+        | const r v =>
+          have hctl' : (t.atJoin (M0.code p0).joinAt).ctl = [] := by
+            simp only [TCtl.atJoin, hctl, List.filter_nil]
+          have hctlLab : (t.atJoin (M0.code p0).joinAt).ctlLab = 0 := by
+            simp only [TCtl.ctlLab, hctl', List.foldl_nil]
+          have hreg' : ∀ x, ((((t.atJoin (M0.code p0).joinAt).put 0 0
+                ((t.atJoin (M0.code p0).joinAt).ctlLab)).next).reg x = 0 := by
+            intro x
+            by_cases hx : x = 0
+            · subst hx
+              show (if (0 : Reg) = 0 then (0 : Nat) % 2 ^ 64 else
+                (t.atJoin (M0.code p0).joinAt).reg 0) = 0
+              simp only [↓reduceIte]
+            · show (t.atJoin (M0.code p0).joinAt).reg x = 0
+              exact hreg x
+          have hlab' : ∀ x, ((((t.atJoin (M0.code p0).joinAt).put 0 0
+                ((t.atJoin (M0.code p0).joinAt).ctlLab)).next).lab x = 0 := by
+            intro x
+            by_cases hx : x = 0
+            · subst hx
+              show (if (0 : Reg) = 0 then (t.atJoin (M0.code p0).joinAt).ctlLab else
+                (t.atJoin (M0.code p0).joinAt).lab 0) = 0
+              simp only [↓reduceIte, hctlLab]
+            · show (t.atJoin (M0.code p0).joinAt).lab x = 0
+              exact hlab x
+          have hrel' : ∀ x, ((((t.atJoin (M0.code p0).joinAt).put 0 0
+                ((t.atJoin (M0.code p0).joinAt).ctlLab)).next).rel x = false := by
+            intro x
+            by_cases hx : x = 0
+            · subst hx
+              show (if (0 : Reg) = 0 then false else
+                (t.atJoin (M0.code p0).joinAt).rel 0) = false
+              simp only [↓reduceIte]
+            · show (t.atJoin (M0.code p0).joinAt).rel x = false
+              exact hrel x
+          have hpc' : ((((t.atJoin (M0.code p0).joinAt).put 0 0
+                ((t.atJoin (M0.code p0).joinAt).ctlLab)).next).pc = 4 := by
+            show t.pc + 1 = 4
+            rw [hpc]
+          exact ih ⟨hreg', hlab', hrel', hcap, hcapLab, hmsg, hmsgLab, hctl',
+            Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨_, rfl, rins, rfl, hpc'⟩)))))⟩ q hq
       · rw [rins] at hs
         cases hs
       · rw [rins] at hs
@@ -117,12 +165,18 @@ theorem thread_p0_class {x : Execution} {hw : Hw} (hc : hw.cpuFaults = false) {c
       cases hown
     · rw [h0] at hown
       cases hown
+    · rw [h0] at hown
+      cases hown
+    · rw [h0] at hown
+      cases hown
   | @emit t t' ins i e evs dm w hown hins hem hdm _ ih =>
     intro ht q hq
     obtain ⟨hreg, hlab, hrel, hcap, hcapLab, hmsg, hmsgLab, hctl, howed⟩ := ht
     rcases howed with ⟨-, -⟩ | ⟨p0, h0, -, -, -⟩ | ⟨p0, h0, -, -, -⟩ | ⟨p0, h0, -, -, -⟩ |
-      ⟨p0, h0, -, -, -⟩
-    · obtain (⟨hpc, rins⟩ | ⟨hpc, rins⟩) := p0_code_instr_cases t.pc ins hins
+      ⟨p0, h0, -, -, -⟩ | ⟨p0, h0, -, -, -⟩ | ⟨p0, h0, -, -, -⟩
+    · obtain (⟨hpc, rins⟩ | ⟨hpc, rins⟩ | ⟨hpc, rins⟩) := p0_code_instr_cases t.pc ins hins
+      · rw [rins] at hem
+        cases hem
       · rw [rins] at hem
         have hctl' : (t.atJoin (M0.code p0).joinAt).ctl = [] := by
           simp only [TCtl.atJoin, hctl, List.filter_nil]
@@ -131,8 +185,8 @@ theorem thread_p0_class {x : Execution} {hw : Hw} (hc : hw.cpuFaults = false) {c
         have hrel0 : (t.atJoin (M0.code p0).joinAt).rel 0 = false := hrel 0
         have hctlLab : (t.atJoin (M0.code p0).joinAt).ctlLab = 0 := by
           simp only [TCtl.ctlLab, hctl', List.foldl_nil]
-        have hpc1 : (t.atJoin (M0.code p0).joinAt).pc + 1 = 4 := by
-          show t.pc + 1 = 4
+        have hpc1 : (t.atJoin (M0.code p0).joinAt).pc + 1 = 5 := by
+          show t.pc + 1 = 5
           rw [hpc]
         cases hem with
         | send q0 p0 lb ch rel auth ai hA =>
@@ -154,11 +208,16 @@ theorem thread_p0_class {x : Execution} {hw : Hw} (hc : hw.cpuFaults = false) {c
       cases hown
     · rw [h0] at hown
       cases hown
+    · rw [h0] at hown
+      cases hown
+    · rw [h0] at hown
+      cases hown
   | @tick t p i evs hown htk hu _ ih =>
     intro ht q hq
     obtain ⟨hreg, hlab, hrel, hcap, hcapLab, hmsg, hmsgLab, hctl, howed⟩ := ht
     rcases howed with ⟨h0, -⟩ | ⟨p0, h0, hins, -, hpc⟩ | ⟨p0, h0, -, htk0, -⟩ |
-      ⟨p0, h0, hins, -, hpc⟩ | ⟨p0, h0, -, htk0, -⟩
+      ⟨p0, h0, hins, -, hpc⟩ | ⟨p0, h0, -, htk0, -⟩ | ⟨p0, h0, hins, -, hpc⟩ |
+      ⟨p0, h0, -, htk0, -⟩
     · rw [h0] at hown
       cases hown
     · have hpp : p0 = p := Option.some.inj (h0.symm.trans hown)
@@ -187,11 +246,25 @@ theorem thread_p0_class {x : Execution} {hw : Hw} (hc : hw.cpuFaults = false) {c
       subst hpp
       rw [htk0] at htk
       cases htk
+    · have hpp : p0 = p := Option.some.inj (h0.symm.trans hown)
+      subst hpp
+      have hsucc : BInv { t with owed := some { p0 with ticked := true } } :=
+        ⟨hreg, hlab, hrel, hcap, hcapLab, hmsg, hmsgLab, hctl,
+          Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨_, rfl, hins, rfl, hpc⟩)))))⟩
+      simp only [List.mem_cons] at hq
+      rcases hq with rfl | hq
+      · exact Or.inr (Or.inl ⟨hw.dur p0.ins p0.w p0.view, p0.ins.readsArrival, rfl⟩)
+      · exact ih hsucc q hq
+    · have hpp : p0 = p := Option.some.inj (h0.symm.trans hown)
+      subst hpp
+      rw [htk0] at htk
+      cases htk
   | @touch t p i evs hown htk _ ih =>
     intro ht q hq
     obtain ⟨hreg, hlab, hrel, hcap, hcapLab, hmsg, hmsgLab, hctl, howed⟩ := ht
     rcases howed with ⟨h0, -⟩ | ⟨p0, h0, -, htk0, -⟩ | ⟨p0, h0, -, -, hpc⟩ |
-      ⟨p0, h0, -, htk0, -⟩ | ⟨p0, h0, -, -, hpc⟩
+      ⟨p0, h0, -, htk0, -⟩ | ⟨p0, h0, -, -, hpc⟩ | ⟨p0, h0, -, htk0, -⟩ |
+      ⟨p0, h0, -, -, hpc⟩
     · rw [h0] at hown
       cases hown
     · have hpp : p0 = p := Option.some.inj (h0.symm.trans hown)
@@ -200,7 +273,7 @@ theorem thread_p0_class {x : Execution} {hw : Hw} (hc : hw.cpuFaults = false) {c
       cases htk
     · have hsucc : BInv { t with owed := none } :=
         ⟨hreg, hlab, hrel, hcap, hcapLab, hmsg, hmsgLab, hctl,
-          Or.inl ⟨rfl, Or.inr hpc⟩⟩
+          Or.inl ⟨rfl, Or.inr (Or.inr hpc)⟩⟩
       simp only [List.mem_cons] at hq
       rcases hq with rfl | hq
       · exact Or.inr (Or.inr (Or.inl ⟨p.cell,
@@ -218,12 +291,24 @@ theorem thread_p0_class {x : Execution} {hw : Hw} (hc : hw.cpuFaults = false) {c
       · exact Or.inr (Or.inr (Or.inl ⟨p.cell,
           hw.touch (x.uarchAt i p.cell) p.ins p.touch, rfl⟩))
       · exact ih hsucc q hq
+    · have hpp : p0 = p := Option.some.inj (h0.symm.trans hown)
+      subst hpp
+      rw [htk0] at htk
+      cases htk
+    · have hsucc : BInv { t with owed := none } :=
+        ⟨hreg, hlab, hrel, hcap, hcapLab, hmsg, hmsgLab, hctl,
+          Or.inl ⟨rfl, Or.inr (Or.inl hpc)⟩⟩
+      simp only [List.mem_cons] at hq
+      rcases hq with rfl | hq
+      · exact Or.inr (Or.inr (Or.inl ⟨p.cell,
+          hw.touch (x.uarchAt i p.cell) p.ins p.touch, rfl⟩))
+      · exact ih hsucc q hq
   | @spec t i pc n w ds sc evs dm hown hdom hpcEq hn htr _ ih =>
     intro ht q hq
     have ht' := ht
     obtain ⟨-, -, -, -, -, -, -, -, howed⟩ := ht'
     rcases howed with ⟨-, hpc⟩ | ⟨p0, h0, -, -, -⟩ | ⟨p0, h0, -, -, -⟩ | ⟨p0, h0, -, -, -⟩ |
-      ⟨p0, h0, -, -, -⟩
+      ⟨p0, h0, -, -, -⟩ | ⟨p0, h0, -, -, -⟩ | ⟨p0, h0, -, -, -⟩
     · simp only [List.mem_cons] at hq
       rcases hq with rfl | hq
       · refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨pc, n, hw.timingCell dm, w, sc, ds, rfl, ?_⟩))))
@@ -238,12 +323,16 @@ theorem thread_p0_class {x : Execution} {hw : Hw} (hc : hw.cpuFaults = false) {c
       cases hown
     · rw [h0] at hown
       cases hown
+    · rw [h0] at hown
+      cases hown
+    · rw [h0] at hown
+      cases hown
   | @stop t i evs dm hown hins hdom htail =>
     intro _ q _
-    obtain (⟨-, heq⟩ | ⟨-, heq⟩) := p0_code_instr_cases t.pc .stop hins <;> cases heq
+    obtain (⟨-, heq⟩ | ⟨-, heq⟩ | ⟨-, heq⟩) := p0_code_instr_cases t.pc .stop hins <;> cases heq
   | @stopCrash t i k evs rest dm hown hins hdom htail _ ih =>
     intro _ q _
-    obtain (⟨-, heq⟩ | ⟨-, heq⟩) := p0_code_instr_cases t.pc .stop hins <;> cases heq
+    obtain (⟨-, heq⟩ | ⟨-, heq⟩ | ⟨-, heq⟩) := p0_code_instr_cases t.pc .stop hins <;> cases heq
   | @answer t i m evs _ ih =>
     intro ht q hq
     simp only [List.mem_cons] at hq
