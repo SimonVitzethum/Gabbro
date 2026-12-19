@@ -119,12 +119,13 @@ theorem v18_not_mem_L : v18 ∉ L := by
   apply not_mem_L_of_declLines v18_declLines
   intro q hq
   simp only [L, List.mem_cons, List.not_mem_nil, or_false] at hq
-  rcases hq with h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h <;>
-    (have hd := congrArg declLines h
-     simp only [v18_declLines, p0_declLines, pDet_text.1, pFault_text.1, pShare_text.1,
+  rcases hq with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl |
+    rfl | rfl | rfl | rfl | rfl <;>
+    (simp only [ p0_declLines, pDet_text.1, pFault_text.1, pShare_text.1,
        pSecret_text.1, pBlind_text.1, pInout_text.1, pMem_text.1, pBig_text.1, pSpawnJoin_text.1,
        pPreempt_text.1, pSessA_text.1, pSessB_text.1, Session2.pSessC_text.1, pEnds_text.1,
-       pTerm_text.1, pPriv_text.1, pGuess_text.1, pOut_text.1] at hd
+       pTerm_text.1, pPriv_text.1, pGuess_text.1, pOut_text.1]
+     intro hd
      cases hd)
 
 /-- A text without row `18` is refused, with every other forced row present: `v18` selects rows
@@ -159,7 +160,7 @@ theorem visible_row18_refuted :
         5 ∈ rowsOfText p ∧ 12 ∈ rowsOfText p ∧ 15 ∈ rowsOfText p) ∧
       (∀ c, (M1.decl p).outside c = true → 32 * c ∈ rowsOfText p) ∧
       ((devicesOfText p ≠ [] ∨ (∃ c, (M1.decl p).outside c = true)) →
-        13 ∈ rowsOfText p ∧ 21 ∈ rowsOfText p ∧ 22 ∈ rowsOfText p)) := by
+        13 ∈ rowsOfText p ∧ 21 ∈ rowsOfText p ∧ 22 ∈ rowsOfText p) := by
   have hacc : M1.accepts v18 = false := m1_accepts_false_of_not_mem v18_not_mem_L
   refine ⟨v18, by simp only [hacc, Bool.false_eq_true, not_false_eq_true], v18_wellFormed, ?_, ?_,
     ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
@@ -294,12 +295,13 @@ theorem v17_not_mem_L : v17 ∉ L := by
   apply not_mem_L_of_declLines v17_declLines
   intro q hq
   simp only [L, List.mem_cons, List.not_mem_nil, or_false] at hq
-  rcases hq with h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h <;>
-    (have hd := congrArg declLines h
-     simp only [v17_declLines, p0_declLines, pDet_text.1, pFault_text.1, pShare_text.1,
+  rcases hq with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl |
+    rfl | rfl | rfl | rfl | rfl <;>
+    (simp only [ p0_declLines, pDet_text.1, pFault_text.1, pShare_text.1,
        pSecret_text.1, pBlind_text.1, pInout_text.1, pMem_text.1, pBig_text.1, pSpawnJoin_text.1,
        pPreempt_text.1, pSessA_text.1, pSessB_text.1, Session2.pSessC_text.1, pEnds_text.1,
-       pTerm_text.1, pPriv_text.1, pGuess_text.1, pOut_text.1] at hd
+       pTerm_text.1, pPriv_text.1, pGuess_text.1, pOut_text.1]
+     intro hd
      cases hd)
 
 /-- A text with a declared random question but without row `17` is refused, with every other
@@ -334,7 +336,7 @@ theorem visible_row17_refuted :
         5 ∈ rowsOfText p ∧ 12 ∈ rowsOfText p ∧ 15 ∈ rowsOfText p) ∧
       (∀ c, (M1.decl p).outside c = true → 32 * c ∈ rowsOfText p) ∧
       ((devicesOfText p ≠ [] ∨ (∃ c, (M1.decl p).outside c = true)) →
-        13 ∈ rowsOfText p ∧ 21 ∈ rowsOfText p ∧ 22 ∈ rowsOfText p)) := by
+        13 ∈ rowsOfText p ∧ 21 ∈ rowsOfText p ∧ 22 ∈ rowsOfText p) := by
   have hacc : M1.accepts v17 = false := m1_accepts_false_of_not_mem v17_not_mem_L
   refine ⟨v17, by simp only [hacc, Bool.false_eq_true, not_false_eq_true], v17_wellFormed,
     ⟨0, by rw [v17_random0]; exact List.cons_ne_nil _ _⟩, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
