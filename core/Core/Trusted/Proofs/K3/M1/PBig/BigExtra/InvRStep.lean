@@ -60,7 +60,7 @@ theorem pBigInvR_secretWrites_step {M : CodeModel} (hM : M.elaborate = elaborate
               (u.ref.dom 0, ev'.loc, cap'.loc, cap'.gen) :: u.ref.secretWrites
             else u.ref.secretWrites) = []
             rw [hevlab, hsw]
-            simp only [show decide (0 < 0) = false from rfl, Bool.and_false, ↓reduceIte]
+            simp only [show decide (0 < 0) = false from rfl, Bool.and_false, reduceCtorEq, ↓reduceIte]
           | exact hsw
           | show (Step.apply u.ref .crash).secretWrites = []
             simp only [Step.apply, hsw, List.filter_nil]
@@ -125,17 +125,12 @@ theorem pBigInvR_sinceStart_step {M : CodeModel} (hM : M.elaborate = elaborateTe
           | intro b cell hb hne
             by_cases hb0 : b = base'
             · subst hb0
+              simp only [applyOpt, Step.apply, State.charge]
               exact List.mem_cons_self _ _
-            · have hcc : (Step.apply u.ref (.alloc 0 base' size' label' kind' purpose' dd''
-                layout' exec' shp')).cells =
-                upd u.ref.cells base' (some
-                  { size := size', owner := u.ref.dom 0,
-                    gen := (u.ref.cells base').elim 0 fun cell0 => cell0.gen + 1,
-                    label := label', kind := kind', purpose := purpose', state := .live,
-                    layout := layout', exec := exec' }) := rfl
-              have hb1 : (Step.apply u.ref (.alloc 0 base' size' label' kind' purpose' dd''
-                  layout' exec' shp')).cells b = some cell := hb
-              rw [hcc, updAtOther _ _ hb0] at hb1
+            · have hb1 : u.ref.cells b = some cell := by
+                simp only [applyOpt, Step.apply, State.charge] at hb
+                rw [updAtOther _ _ hb0] at hb
+                exact hb
               exact List.mem_cons_of_mem _ (hcov b cell hb1 hne)
           | intro b cell hb hne
             by_cases hb0 : b = cap'.loc
