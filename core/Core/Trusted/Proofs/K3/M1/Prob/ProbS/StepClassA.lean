@@ -26,12 +26,12 @@ theorem scontract_eq_generic {M : CodeModel} {p : String}
     M.scontract p = S.genericContract := by
   have hf : (rowsOfText p).contains 17 = false := by
     rcases Bool.eq_false_or_eq_true ((rowsOfText p).contains 17) with h | h
-    · exact h
     · exact absurd (List.contains_iff_mem.1 h) h17
+    · exact h
   have hs : (rowsOfText p).contains 19 = false := by
     rcases Bool.eq_false_or_eq_true ((rowsOfText p).contains 19) with h | h
-    · exact h
     · exact absurd (List.contains_iff_mem.1 h) h19
+    · exact h
   simp only [CodeModel.scontract, hos, hdur, S.osCatalogue, Option.getD_some, hf, hs]
   rfl
 
