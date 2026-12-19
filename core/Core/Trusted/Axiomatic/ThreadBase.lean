@@ -268,7 +268,32 @@ theorem lastCreationAt_spec {evs : List Ev} {b u c size : Nat}
     by_cases hu0 : u = 0
     · subst hu0
       simp only [lastCreationAt] at h
-      exact ⟨0, by omega, h, (fun i h1 h2 => absurd h2 (by omega))⟩
+      cases hev0 : evs[0]? with
+      | none =>
+        rw [hev0] at h
+        simp only [↓reduceIte] at h
+        cases h
+      | some e =>
+        cases e with
+        | alloc c' b' sz' g' o' l' k' p' d' y' q' =>
+          by_cases hb : b' = b
+          · simp only [hev0, hb, ↓reduceIte, Option.some.injEq, Prod.mk.injEq] at h
+            obtain ⟨rfl, rfl⟩ := h
+            exact ⟨0, by omega, by simp only [lastCreationAt, hev0, hb, ↓reduceIte],
+              Or.inl ⟨g', o', l', k', p', d', y', q', by rw [hev0, hb]⟩, (fun i h1 h2 => absurd h2 (by omega))⟩
+          · simp only [hev0, hb, ↓reduceIte] at h
+            cases h
+        | allocFresh c' b' sz' g' o' l' k' p' d' y' q' content =>
+          by_cases hb : b' = b
+          · simp only [hev0, hb, ↓reduceIte, Option.some.injEq, Prod.mk.injEq] at h
+            obtain ⟨rfl, rfl⟩ := h
+            exact ⟨0, by omega, by simp only [lastCreationAt, hev0, hb, ↓reduceIte],
+              Or.inr ⟨g', o', l', k', p', d', y', q', content, by rw [hev0, hb]⟩, (fun i h1 h2 => absurd h2 (by omega))⟩
+          · simp only [hev0, hb, ↓reduceIte] at h
+            cases h
+        | _ =>
+          simp only [hev0] at h
+          cases h
     · simp only [lastCreationAt] at h
       cases hev : evs[u]? with
       | none =>
