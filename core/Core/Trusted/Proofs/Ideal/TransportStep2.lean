@@ -385,7 +385,7 @@ theorem cstep_transport {code : Code} {decl : Decl} {hw : Hw} {a b : CSys} (h : 
           huarch.symm, htimeline.symm⟩
   | restore hno =>
       rename_i snap0
-      refine ⟨_, _, ⟨fun _ => w a.wallTimeline, CStep.restore (snap := snap0) hno⟩, rfl,
+      refine ⟨_, _, ⟨fun _ => w a.wallTimeline, CStep.restore (snap := snap0) hno⟩, Or.inl rfl,
         ⟨apply_coreEquiv (state_coreEquiv_symm hcore) rfl (fun c d rd hd => by cases hd), rfl, rfl,
           htimeline.symm⟩⟩
   | undSet hfin hno hout hstart hend hv hn hreg =>
