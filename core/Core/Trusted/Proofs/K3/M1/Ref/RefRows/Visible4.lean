@@ -50,11 +50,21 @@ theorem v23_decl_decls : DeclsWellFormed v23 := by
     have h9 : (2 : Nat) ^ 9 ≤ 2 ^ 64 := Nat.pow_le_pow_right (by omega) (by omega)
     omega
   refine declsWellFormed_printTextOf v23D_declPrintable v23_textOk v23_ne
-    ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ 
-    ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ 
-    ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ 
-    ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ 
-    ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ 
+    ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_
+    ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_
+    (fun i hi => by
+      simp only [v23D, List.mem_cons, List.not_mem_nil, or_false, DeclLine.row.injEq] at hi
+      rcases hi with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
+        exact ⟨lt_of_lt_of_le (by omega) h512, by decide, fun h => absurd h (by decide),
+          by decide⟩)
+    ?_
+    (fun i j hi hj => by
+      simp only [v23D, List.mem_cons, List.not_mem_nil, or_false, DeclLine.row.injEq] at hi hj
+      rcases hi with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> rcases hj with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
+        exact ⟨fun _ _ => by decide, fun _ _ => by decide⟩)
+    ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_
+    ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_
+    ?_ ?_ ?_ ?_ ?_ ?_ ?_
     (by simp only [v23D, List.filterMap_cons, List.filterMap_nil, DeclLine.key]; exact List.nodup_nil)
     ?_ ?_ ?_
     (fun s hs => Gabbro.Core.Goal.M1.RefAB.declareLine_printStmt (v23_textOk s hs)) <;>
