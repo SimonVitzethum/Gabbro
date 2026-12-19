@@ -353,7 +353,10 @@ theorem word_lt_take {code : Code} {decl : Decl} {hw : Hw} {dom : Ctx → Domain
         simp [State.after]
         exact hword0 l
     · have hblock : u₀.ref.after (CEv.emit e) = u₁.ref := by
-        cases hst <;> simp [State.after, CEv.emit, State.charge, Step.apply]
+        cases hst with
+        | @act c ins ro l _ _ _ _ _ hx =>
+          cases ro <;> simp [State.after, CEv.emit, State.charge, Step.apply, applyOpt]
+        | _ => simp [State.after, CEv.emit, State.charge, Step.apply]
       have htake : (emitted CEv.emit (e :: es)).take i =
           CEv.emit e ++ (emitted CEv.emit es).take (i - (CEv.emit e).length) := by
         simp only [emitted, List.flatMap_cons]
