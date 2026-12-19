@@ -1,7 +1,7 @@
 module
 
 public import Core.Trusted.Proofs.K3.RefinesASteps
-public import Core.Trusted.Proofs.K3.SegA
+public import Core.Trusted.Proofs.K3.A.SegA
 
 @[expose] public section
 
