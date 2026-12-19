@@ -213,7 +213,7 @@ theorem cS_run {M : CodeModel} {hw : S.SHw} (hbuf : hw.bufLimit = some 0)
                       (by rw [(cT8_facts hw).1]; exact hc8) (cT8_facts hw).2.2.2.2.1 List.not_mem_nil)
                     (S.SRun.cons (step_offer hS9 (cT8w_facts hw).2.1
                         (by rw [(cT8w_facts hw).1]; exact hc8) (cT8w_facts hw).2.2.2.2.1
-                        (by show (0 : Nat) ∉ (S.SState.start S.genericOs).stopping.map Prod.fst; decide))
+                        List.not_mem_nil)
                       (S.SRun.cons (step_call_in hbuf hS10 (cT8w_facts hw).2.1
                           (cT8w_facts hw).2.2.1 List.mem_cons_self
                           (by rw [(cT8w_facts hw).1]; exact hc8) (cT8w_facts hw).2.2.2.2.1
@@ -398,7 +398,7 @@ theorem bS_run {M : CodeModel} {hw : S.SHw} (hbuf : hw.bufLimit = some 0)
           (by rw [bT2_facts.1]; exact hc2) bT2_facts.2.2.2.2.1 List.not_mem_nil)
         (S.SRun.cons (step_offer hS3w bT2w_facts.2.1
             (by rw [bT2w_facts.1]; exact hc2) bT2w_facts.2.2.2.2.1
-            (by show (0 : Nat) ∉ (S.SState.start S.genericOs).stopping.map Prod.fst; decide))
+            List.not_mem_nil)
           (S.SRun.cons (step_call_in hbuf hS3o bT2w_facts.2.1 bT2w_facts.2.2.1
               List.mem_cons_self (by rw [bT2w_facts.1]; exact hc2)
               bT2w_facts.2.2.2.2.1 bT2w_facts.2.2.2.1 List.not_mem_nil)
