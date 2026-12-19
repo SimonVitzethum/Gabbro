@@ -22,14 +22,6 @@ open Gabbro.Core.S
   gadgets use are proved over an arbitrary state/thread.
 -/
 
-/-- The stop form is fit for a printed line. -/
-theorem stmtTextOk_stop : StmtTextOk .stop := by
-  refine ⟨True.intro, ?_⟩
-  intro w hw
-  simp only [printStmt, List.mem_cons, List.not_mem_nil, or_false] at hw
-  rcases hw with rfl
-  exact wordOk_stop_word
-
 /-- The refuter text with header `ds`: one sending line and a stop, no jump. -/
 def rText (ds : List DeclLine) : String := printTextOf ds [p0Send, .stop]
 
