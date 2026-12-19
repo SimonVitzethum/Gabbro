@@ -457,6 +457,7 @@ payload, the result of a release function, and
 def noDownFlowAt (s : State) : Step → Prop
   | .send _ m channel .. => Flows m.label channel
   | .access _ via ev _ _ => ev.kind.writes = true → Flows ev.label (cellLabel s via)
+  | .devWrite _ via ev => ev.kind.writes = true → Flows ev.label (cellLabel s via)
   | _ => True
 
 /-- No downward flow in a run: every step satisfies `noDownFlowAt`. -/
