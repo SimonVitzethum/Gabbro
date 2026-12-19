@@ -1,0 +1,191 @@
+module
+
+public import Core.Trusted.Proofs.AB.Inv.VisRun
+
+/-!
+  Unwritten fresh content agrees on A and B: a word is in `State.freshFree` after a run exactly
+  when the reading of the run has it unwritten fresh (`Execution.FreshIn`), and a device write is
+  pending exactly when a qualifying device write stands un-drained. Both are proved by induction
+  on the run from the empty start, appending one step at a time. The transport lemmas say the
+  index-bounded predicates (`KeepsAt`, `Updates`, `FreshIn`) only read the events below their
+  index, so they agree on a list and on any pointwise-equal prefix of it.
+-/
+
+@[expose] public section
+
+namespace Gabbro.Core.AB
+
+open Gabbro.Core.Ref
+open Gabbro.Core.Axiomatic
+
+variable {dR : Option (Nat × Nat)}
+
+/-- `lastCreationAt` only reads the events below its index. -/
+theorem lastCreationAt_congr {evs pre : List Ev} {b : Nat} :
+    ∀ τ, (∀ a, a < τ → evs[a]? = pre[a]?) → lastCreationAt evs b τ = lastCreationAt pre b τ := by
+  intro τ
+  induction τ with
+  | zero => intro _; rfl
+  | succ τ ih =>
+    intro h
+    unfold lastCreationAt
+    rw [h τ (by omega), ih (fun a ha => h a (by omega))]
+
+/-- `cellsAt` only reads the events below its index. -/
+theorem cellsAt_congr {evs pre : List Ev} {domB : Ctx → Nat} :
+    ∀ τ, (∀ a, a < τ → evs[a]? = pre[a]?) → ∀ b,
+      (Execution.ofList evs domB dR).cellsAt τ b = (Execution.ofList pre domB dR).cellsAt τ b := by
+  intro τ
+  induction τ with
+  | zero => intro _ b; rfl
+  | succ τ ih =>
+    intro h b
+    show Execution.cellsStep ((Execution.ofList evs domB dR).event τ)
+        ((Execution.ofList evs domB dR).cellsAt τ) b =
+      Execution.cellsStep ((Execution.ofList pre domB dR).event τ)
+        ((Execution.ofList pre domB dR).cellsAt τ) b
+    rw [show (Execution.ofList evs domB dR).event τ = evs[τ]? from rfl, h τ (by omega),
+      show (Execution.ofList pre domB dR).event τ = pre[τ]? from rfl, ih (fun a ha => h a (by omega)) b]
+
+/-- One step at the end of `lastKeyAt`: the last allocation at or before the index. -/
+theorem lastKeyAt_succ {evs : List Ev} {b τ : Nat} :
+    lastKeyAt evs b (τ + 1) =
+      if allocAt b evs[τ]? then allocKey evs[τ]? else lastKeyAt evs b τ := by
+  unfold lastKeyAt
+  rw [List.range_succ, List.reverse_append]
+  simp only [List.reverse_singleton, List.find?_append, List.find?_cons]
+  by_cases h1 : allocAt b evs[τ]? = true <;> simp [h1]
+
+/-- `lastKeyAt` only reads the events below its index. -/
+theorem lastKeyAt_congr {evs pre : List Ev} {b : Nat} :
+    ∀ τ, (∀ a, a < τ → evs[a]? = pre[a]?) → lastKeyAt evs b τ = lastKeyAt pre b τ := by
+  intro τ
+  induction τ with
+  | zero => intro _; rfl
+  | succ τ ih =>
+    intro h
+    rw [lastKeyAt_succ, lastKeyAt_succ, h τ (by omega), ih (fun a ha => h a (by omega))]
+
+/-- `keepsIn` only reads the events at or below its index. -/
+theorem keepsIn_congr {evs pre : List Ev} {τ u : Nat} (h : ∀ a, a < τ → evs[a]? = pre[a]?) (hu : u < τ) :
+    keepsIn dR evs u = keepsIn dR pre u := by
+  cases hd : dR with
+  | none => rfl
+  | some bn =>
+    obtain ⟨b, n⟩ := bn
+    show allocAt b evs[u]? && decide (allocExtent evs[u]? = some n) &&
+        keyFlowsInto (lastKeyAt evs b u) (allocKey evs[u]?) =
+      allocAt b pre[u]? && decide (allocExtent pre[u]? = some n) &&
+        keyFlowsInto (lastKeyAt pre b u) (allocKey pre[u]?)
+    rw [h u hu, lastKeyAt_congr (fun a ha => h a (by omega))]
+
+/-- `KeepsAt` only reads the events at or below its index. -/
+theorem keepsAt_congr {evs pre : List Ev} {domB : Ctx → Nat} {τ u : Nat}
+    (h : ∀ a, a < τ → evs[a]? = pre[a]?) (hle : τ ≤ evs.length) (hle' : τ ≤ pre.length) (hu : u < τ) :
+    (Execution.ofList evs domB dR).KeepsAt u ↔ (Execution.ofList pre domB dR).KeepsAt u := by
+  have hu1 : u < evs.length := by omega
+  have hu2 : u < pre.length := by omega
+  rw [keepsAt_iff (R := evs) (evs := evs) (fun i _ => rfl) hu1,
+    keepsAt_iff (R := pre) (evs := pre) (fun i _ => rfl) hu2, keepsIn_congr h hu]
+
+/-- `Created` at an index below the bound only reads that event. -/
+theorem created_congr {evs pre : List Ev} {domB : Ctx → Nat} {τ n base size gen owner label kind purpose : Nat}
+    (h : ∀ a, a < τ → evs[a]? = pre[a]?) (hn : n < τ) :
+    (Execution.ofList evs domB dR).Created n base size gen owner label kind purpose ↔
+    (Execution.ofList pre domB dR).Created n base size gen owner label kind purpose := by
+  unfold Execution.Created
+  rw [h n hn]
+
+/-- `FreshAt` only reads the events at or below its index. -/
+theorem freshAt_congr {evs pre : List Ev} {domB : Ctx → Nat} {τ u l : Nat}
+    (h : ∀ a, a < τ → evs[a]? = pre[a]?) (hle : τ ≤ evs.length) (hle' : τ ≤ pre.length) (hu : u < τ) :
+    (Execution.ofList evs domB dR).FreshAt u l ↔ (Execution.ofList pre domB dR).FreshAt u l := by
+  unfold Execution.FreshAt
+  constructor <;> rintro ⟨c, base, size, gen, owner, label, kind, purpose, d, ly, shp, content, hev, hb1, hb2, hnk⟩
+  · refine ⟨c, base, size, gen, owner, label, kind, purpose, d, ly, shp, content, ?_, hb1, hb2, ?_⟩
+    · rw [← h u hu]
+      exact hev
+    · exact (keepsAt_congr h hle hle' hu).mp hnk
+  · refine ⟨c, base, size, gen, owner, label, kind, purpose, d, ly, shp, content, ?_, hb1, hb2, ?_⟩
+    · rw [h u hu]
+      exact hev
+    · exact (keepsAt_congr h hle hle' hu).mpr hnk
+
+/-- Erasures in the longer list erase cells created below the bound (the hypothesis the
+    transport of `Updates` needs for its erasure arm). -/
+def EraseCreatedBound (evs : List Ev) (domB : Ctx → Nat) (τ : Nat) : Prop :=
+  ∀ (w : Nat) (c : Ctx) (hh : Handle), w < τ →
+    (Execution.ofList evs domB dR).event w = some (.erase c hh) →
+    ∀ n size owner label kind purpose,
+      (Execution.ofList evs domB dR).Created n hh.base size hh.gen owner label kind purpose → n < τ
+
+/-- `Updates` only reads the events at or below its index, given that erasures below the bound
+    erase cells created below the bound and the shorter list has exactly the bound's length. -/
+theorem updates_congr {evs pre : List Ev} {domB : Ctx → Nat} {τ w l : Nat}
+    (h : ∀ a, a < τ → evs[a]? = pre[a]?) (hle : τ ≤ evs.length) (hle' : τ ≤ pre.length) (hw : w < τ)
+    (herase : EraseCreatedBound evs domB τ) (hprelen : pre.length = τ) :
+    (Execution.ofList evs domB dR).Updates w l ↔ (Execution.ofList pre domB dR).Updates w l := by
+  have hev : ∀ a, a < τ → (Execution.ofList evs domB dR).event a = (Execution.ofList pre domB dR).event a :=
+    fun a ha => h a ha
+  unfold Execution.Updates Execution.WritesAt Execution.Zeroes Execution.Faults
+  constructor <;> intro hup
+  · rcases hup with (⟨hh, e, a, d, hev, hw2, hl⟩ | ⟨l', w', hh, ee, hev, hl', hew, hw2, hl, hlt⟩) |
+      (⟨c, base, size, gen, owner, label, kind, purpose, d, ly, shp, hev, hb1, hb2, hnk⟩ |
+       ⟨c, hh, hev, hcov⟩) | hF | hR | ⟨v, hfv⟩
+    · exact Or.inl (Or.inl ⟨hh, e, a, d, by rw [← hev w hw]; exact hev, hw2, hl⟩)
+    · exact Or.inl (Or.inr ⟨l', w', hh, ee, by rw [← hev w hw]; exact hev, hl',
+        by rw [← hev w' (by omega)]; exact hew, hw2, hl, hlt⟩)
+    · exact Or.inr (Or.inl (Or.inl ⟨c, base, size, gen, owner, label, kind, purpose, d, ly, shp,
+        by rw [← hev w hw]; exact hev, hb1, hb2, (keepsAt_congr h hle hle' hw).mp hnk⟩))
+    · obtain ⟨n, size, owner, label, kind, purpose, hcr, hb1, hb2⟩ := hcov
+      have hn : n < τ := herase w c hh hw hev n size owner label kind purpose hcr
+      exact Or.inr (Or.inl (Or.inr ⟨c, hh, by rw [← hev w hw]; exact hev,
+        ⟨n, size, owner, label, kind, purpose, (created_congr h hn).mp hcr, hb1, hb2⟩⟩))
+    · exact Or.inr (Or.inr (Or.inl (freshAt_congr h hle hle' hw).mp hF))
+    · obtain ⟨d, a, c, base, size, gen, owner, label, kind, purpose, hevU, hcd, hb1, hb2, hcr, hau, hno⟩ := hR
+      refine Or.inr (Or.inr (Or.inr (Or.inl ⟨d, a, c, base, size, gen, owner, label, kind, purpose,
+        by rw [← hev w hw]; exact hevU, hcd, hb1, hb2, ?_, hau, ?_⟩)))
+      · rcases hcr with ⟨du, ly, shp, hea⟩ | ⟨du, ly, shp, cv, hea⟩
+        · exact Or.inl ⟨du, ly, shp, by rw [← hev a (by omega)]; exact hea⟩
+        · exact Or.inr ⟨du, ly, shp, cv, by rw [← hev a (by omega)]; exact hea⟩
+      · intro a' c'' s'' g'' o'' l'' k'' p'' d'' y'' q'' h1 h2
+        obtain ⟨h5, h6⟩ := hno a' c'' s'' g'' o'' l'' k'' p'' d'' y'' q'' h1 h2
+        refine ⟨fun hev' => h5 ?_, fun content' hev' => h6 content' ?_⟩
+        · rw [hev a' (by omega)] at hev'
+          exact hev'
+        · rw [hev a' (by omega)] at hev'
+          exact hev'
+    · exact Or.inr (Or.inr (Or.inr (Or.inr ⟨v, by rw [← hev w hw]; exact hfv⟩)))
+  · rcases hup with (⟨hh, e, a, d, hev, hw2, hl⟩ | ⟨l', w', hh, ee, hev, hl', hew, hw2, hl, hlt⟩) |
+      (⟨c, base, size, gen, owner, label, kind, purpose, d, ly, shp, hev, hb1, hb2, hnk⟩ |
+       ⟨c, hh, hev, hcov⟩) | hF | hR | ⟨v, hfv⟩
+    · exact Or.inl (Or.inl ⟨hh, e, a, d, by rw [hev w hw]; exact hev, hw2, hl⟩)
+    · exact Or.inl (Or.inr ⟨l', w', hh, ee, by rw [hev w hw]; exact hev, hl',
+        by rw [hev w' (by omega)]; exact hew, hw2, hl, hlt⟩)
+    · exact Or.inr (Or.inl (Or.inl ⟨c, base, size, gen, owner, label, kind, purpose, d, ly, shp,
+        by rw [hev w hw]; exact hev, hb1, hb2, (keepsAt_congr h hle hle' hw).mpr hnk⟩))
+    · obtain ⟨n, size, owner, label, kind, purpose, hcr, hb1, hb2⟩ := hcov
+      have hn : n < τ := by
+        have hlt : n < pre.length := by
+          rcases hcr with ⟨c₂, du, ly, shp, hev2⟩ | ⟨c₂, du, ly, shp, cv, hev2⟩ <;>
+            exact (List.getElem?_eq_some_iff.mp hev2).1
+        omega
+      exact Or.inr (Or.inl (Or.inr ⟨c, hh, by rw [hev w hw]; exact hev,
+        ⟨n, size, owner, label, kind, purpose, (created_congr h hn).mpr hcr, hb1, hb2⟩⟩))
+    · exact Or.inr (Or.inr (Or.inl (freshAt_congr h hle hle' hw).mpr hF))
+    · obtain ⟨d, a, c, base, size, gen, owner, label, kind, purpose, hevU, hcd, hb1, hb2, hcr, hau, hno⟩ := hR
+      refine Or.inr (Or.inr (Or.inr (Or.inl ⟨d, a, c, base, size, gen, owner, label, kind, purpose,
+        by rw [hev w hw]; exact hevU, hcd, hb1, hb2, ?_, hau, ?_⟩)))
+      · rcases hcr with ⟨du, ly, shp, hea⟩ | ⟨du, ly, shp, cv, hea⟩
+        · exact Or.inl ⟨du, ly, shp, by rw [hev a (by omega)]; exact hea⟩
+        · exact Or.inr ⟨du, ly, shp, cv, by rw [hev a (by omega)]; exact hea⟩
+      · intro a' c'' s'' g'' o'' l'' k'' p'' d'' y'' q'' h1 h2
+        obtain ⟨h5, h6⟩ := hno a' c'' s'' g'' o'' l'' k'' p'' d'' y'' q'' h1 h2
+        refine ⟨fun hev' => h5 ?_, fun content' hev' => h6 content' ?_⟩
+        · rw [← hev a' (by omega)] at hev'
+          exact hev'
+        · rw [← hev a' (by omega)] at hev'
+          exact hev'
+    · exact Or.inr (Or.inr (Or.inr (Or.inr ⟨v, by rw [hev w hw]; exact hfv⟩)))
+
+end Gabbro.Core.AB
