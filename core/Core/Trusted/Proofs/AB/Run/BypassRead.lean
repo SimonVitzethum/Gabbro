@@ -393,7 +393,7 @@ theorem bypass_read {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (
                   · (dsimp only <;> rw [decide_eq_true hjw, decide_eq_false hl'] <;> decide)
                 | crash => exact absurd hevj (hnocr j hjw hjn)
                 | _ => (dsimp only <;> rw [decide_eq_true hjw] <;> decide)
-            · rw [decide_eq_false hjw]
+            · simp only [decide_eq_false hjw, Bool.false_and, Bool.not_false]
           · intro v hv1 hv2
             cases hv' : (readX dom dR run).event v with
             | none => rfl
