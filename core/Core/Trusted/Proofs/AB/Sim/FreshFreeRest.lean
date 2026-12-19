@@ -402,9 +402,10 @@ theorem freshFree_append_resetDev {dom : Ctx → Domain} {dur : Option (Nat × N
         simp only [Bool.not_eq_true', List.any_eq_false]
         intro b hbmem
         cases hcellb : ((State.empty dom dur).after run).cells b with
-        | none => rfl
+        | none =>
+          rw [Bool.not_eq_true]
         | some cell =>
-          simp only [hcellb]
+          rw [Bool.not_eq_true]
           apply decide_eq_false
           intro hr
           exact hcl1 (fun l' hl' => by simp only [hevlen, readStep, Option.some.injEq, reduceCtorEq] at hl')
