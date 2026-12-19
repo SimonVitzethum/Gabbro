@@ -239,16 +239,19 @@ theorem cstep_forcedEnded {code : Code} {decl : Decl} {hw : Hw} {u t : CSys} {e 
     ForcedEnded t.ref := by
   cases hst with
   | @act c i r l _ _ _ _ _ hx =>
-    refine apply_forcedEnded _ _ h (fun snap heq => by cases heq)
+    apply apply_forcedEnded
     cases r with
     | none => exact h
     | some r => exact apply_forcedEnded _ r h (exec_ne_restore hx)
-  | env hov => exact apply_forcedEnded _ _ h
-      (fun snap heq => hres snap (by rw [heq]))
+    exact fun snap heq => by cases heq
+  | env hov =>
+    refine apply_forcedEnded _ _ h (fun snap heq => hres snap ?_)
+    rw [heq]
   | spec => exact h
   | noise => exact h
   | glitch => exact h
-  | undSet _ _ _ _ _ => exact apply_forcedEnded _ _ h (fun snap heq => by cases heq)
+  | undSet _ _ _ _ _ =>
+    exact apply_forcedEnded _ _ h (fun snap heq => by cases heq)
 
 /-- A code run reaches the reference state of the steps it emits, and each of them has its origin. -/
 theorem reaches_origin {code : Code} {decl : Decl} {hw : Hw} {u₀ u : CSys} {es : List (Option CEv)}
@@ -263,9 +266,8 @@ theorem reaches_origin {code : Code} {decl : Decl} {hw : Hw} {u₀ u : CSys} {es
         simp only [emitted, List.flatMap_cons, List.mem_append]
         exact Or.inr hmem)
     obtain ⟨hu, hall⟩ := ih (cstep_forcedEnded hst hinv (fun snap heq => hres snap (by
-      rw [← heq]
-      simp only [emitted, List.flatMap_cons, List.mem_append, CEv.emit, List.mem_cons,
-        List.not_mem_nil, or_false, eq_self_iff_true, true_or]))) hres_tail
+      rw [heq]
+      exact List.mem_append_left _ (List.mem_cons_self _ _)))) hres_tail
     have hnf : ∀ c, s.ref.ended c = false → c ∉ s.ref.forced := fun c hend hm => by
       rw [hinv c hm] at hend
       cases hend
