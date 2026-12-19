@@ -75,7 +75,7 @@ theorem runNoLeak_sw : ∀ i j, Sw runNoLeak i j → i < j := by
     exact hlt
   · obtain ⟨c, c', d, e, _, hi, hj, _⟩ := h
     rcases runNoLeak_event i _ hi with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
-  · obtain ⟨c, c', hi, hj, _⟩ := h
+  · obtain ⟨c, c', _shp, hi, hj, _⟩ := h
     rcases runNoLeak_event i _ hi with ⟨rfl, heq⟩ | ⟨rfl, heq⟩
     · cases heq
     · cases heq
@@ -94,7 +94,7 @@ theorem runNoLeak_sw : ∀ i j, Sw runNoLeak i j → i < j := by
 theorem runNoLeak_wf : runNoLeak.WellFormed := by
   have w := ofList_wf
     [Ev.alloc 0 0 10 0 0 0 CellKind.data 0 0 (fun _ => none) 0,
-     Ev.endCtx 0 shp]
+     Ev.endCtx 0 0]
     (fun _ => 0) runNoLeak_sw
   exact w
 
@@ -169,8 +169,8 @@ theorem runNoLeak_not_noleak : ¬ NoLeak runNoLeak := by
       have l1 := runNoLeak_fwd _ _ h1l
       have l2 := runNoLeak_fwd _ _ h2l
       omega⟩
-  have hend : runNoLeak.event 1 = some (Ev.endCtx 0 shp) := rfl
-  have hleak := h.1 1 0 ⟨0, 0, true⟩ hend hholds fun n c' _ _ _ _ _ _ _ _ hn => by
+  have hend : runNoLeak.event 1 = some (Ev.endCtx 0 0) := rfl
+  have hleak := h.1 1 0 ⟨0, 0, true⟩ 0 hend hholds fun n c' _ _ _ _ _ _ _ _ _ hn => by
     rcases runNoLeak_event n _ hn with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq <;> exact Or.inl rfl
   obtain ⟨f, hends, _⟩ := hleak
   exact runNoLeak_noEnds f 0 0 hends

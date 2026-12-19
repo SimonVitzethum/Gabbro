@@ -85,7 +85,7 @@ theorem runLockDiscipline_temporal : Temporal runLockDiscipline := by
   · intro i c key nl v purpose algo dur nf hev
     rcases runLockDiscipline_event i _ hev with ⟨rfl, heq⟩ <;> cases heq
   · intro f g base gen hf hg
-    rcases hf with ⟨c, h, d, shp, hev, _, _⟩ | ⟨c, h, hev, _, _⟩ | ⟨c, h, hev, _, _⟩
+    rcases hf with ⟨c, h, d, shp, hev, _, _⟩ | ⟨c, h, shp, hev, _, _⟩ | ⟨c, h, shp, hev, _, _⟩
     · obtain ⟨rfl, heq⟩ := runLockDiscipline_event f _ hev
       cases heq
     · obtain ⟨rfl, heq⟩ := runLockDiscipline_event f _ hev
