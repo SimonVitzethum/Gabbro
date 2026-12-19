@@ -29,6 +29,8 @@ def GabbroGoalLegs (M : CodeModel) : Prop :=
   (∀ p, M.elaborate p = Gabbro.Core.Ref.elaborateText p) ∧
   (∀ p, M.accepts p → 7 ∈ M.rowsOf p) ∧
   (∀ p, M.accepts p → 18 ∈ M.rowsOf p) ∧
+  (∀ p, M.accepts p → 29 ∈ M.rowsOf p) ∧
+  (∀ p, M.accepts p → (∃ pc r, (M.code p).instr pc = some (.clock r)) → 28 ∈ M.rowsOf p) ∧
   (∀ p, M.accepts p → (M.decl p).faults = none → 3 ∈ M.rowsOf p) ∧
   (∀ p, M.accepts p → (∃ q, (M.decl p).random q ≠ []) → 17 ∈ M.rowsOf p) ∧
   (∀ p, M.accepts p → (∃ q a b k, (M.decl p).guess q = some (a, b, k)) → 17 ∈ M.rowsOf p) ∧
@@ -41,7 +43,7 @@ def GabbroGoalLegs (M : CodeModel) : Prop :=
         some (.allocS k st sz lb 1 pu ly ex)) →
     5 ∈ M.rowsOf p ∧ 10 ∈ M.rowsOf p ∧ 12 ∈ M.rowsOf p ∧ 15 ∈ M.rowsOf p) ∧
   (∀ p, M.accepts p → (devicesOfText p ≠ [] ∨ (∃ c, (M.decl p).outside c = true)) →
-    13 ∈ M.rowsOf p ∧ 21 ∈ M.rowsOf p ∧ 22 ∈ M.rowsOf p) ∧
+    13 ∈ M.rowsOf p ∧ 21 ∈ M.rowsOf p ∧ 22 ∈ M.rowsOf p ∧ 30 ∈ M.rowsOf p) ∧
   (∀ p h, M.accepts p → M.rowsHold p h → h.faults = false → h.cpuFaults = false → ∀ {es u}, ReachesBy (M.step p h)
     (M.init p) es u →
     M.AGuarantees p h es) ∧
