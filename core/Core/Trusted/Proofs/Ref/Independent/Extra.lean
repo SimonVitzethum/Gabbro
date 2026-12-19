@@ -317,10 +317,7 @@ theorem not_mem_restore_of_cryptoHygienic {init : State} {run : Run}
     (h : CryptoHygienic init run) (snap : Snap) : .restore snap ∉ run := by
   intro hmem
   obtain ⟨k, hk⟩ := List.mem_iff_getElem?.mp hmem
-  obtain ⟨hklt, heq⟩ := List.getElem?_eq_some_iff.mp hk
-  have hstep := allSteps_at h.1 hklt
-  rw [heq] at hstep
-  exact hstep
+  exact h.1 k _ hk
 
 /-- The explicit forms follow from the guarantees of a run from the start. -/
 theorem extra_of_guarantees {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
