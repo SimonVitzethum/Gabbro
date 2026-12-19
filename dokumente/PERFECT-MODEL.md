@@ -409,9 +409,12 @@ kinds, and only the first two kinds are premises of the promise at all:
   (answers to inputs independent of the host history, the memory and the mappings seen; on S the draw
   replacement of the probabilistic semantics applies only under it). Firmware calls (UEFI, SBI,
   PSCI, BIOS) are NOT OS rows. The host's answer relation takes the host history (every earlier call and
-  answer) as an argument, so a stateful host (file offsets, sequence numbers, time) is representable; a stop
-  call signals its thread, which stands still at its next instruction boundary, its buffer draining
-  afterwards and its handles passing to the stopper only then, so tgkill-like hosts satisfy the row.
+  answer, with the thread that made it) as an argument, so a stateful host (file offsets, sequence
+  numbers, time, thread-local state) is representable; a stop call signals its thread (once in a
+  start: a repeated stop of an already signalled thread signals nothing new), which stands
+  still at its next instruction boundary, its already buffered stores draining on meanwhile; the
+  exchange and the passing of its handles to the stopper happen at the call, the clearing of its
+  registers at the standstill, so tgkill-like hosts satisfy the row.
 - The OTHER ENVIRONMENT rows: firmware services, outside software across a channel, foreign callers of an
   `entry`, guests and VMs, network peers, devices confined by an IOMMU or by `dma` values. No leg of the
   promise names them as a premise: every answer of such software is an unbounded outside event (every value of

@@ -259,7 +259,7 @@ theorem step10_env {img : S.SImage} {os : S.Os} {hw : S.SHw}
   | splitTrap _ _ _ _ _ _ _ _ =>
       rw [actor_trap10] at hactor
       cases hactor
-  | outsideOffer _ _ _ _ =>
+  | outsideOffer _ _ _ _ _ =>
       exact ⟨hweak rfl rfl rfl, rfl, rfl, Or.inr (Or.inr (Or.inr (Or.inr ⟨_, _, rfl⟩))),
         Or.inl rfl⟩
   | udTrap _ _ _ _ _ =>

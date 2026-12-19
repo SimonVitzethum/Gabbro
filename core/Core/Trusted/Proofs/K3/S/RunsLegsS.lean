@@ -78,7 +78,7 @@ theorem s_step_thread0 {os : S.Os} {hw : S.SHw} (hos : S.OsOk (M0.scontract p0) 
         | some kk => exact absurd hst (hstops1 t.args kk)
       have hstop : s.stopped os 0 t = none := by
         show (match os.stops (t.reg .rax) t.args with
-          | some j => if j = 0 then none else (s.threads j).map (fun u => (j, u))
+          | some j => if j = 0 then none else if decide (j ∈ List.map Prod.fst s.stopping) then none else (s.threads j).bind fun u => if u.done then none else some (j, u)
           | none => none) = none
         rw [hrax1, hst1]
       have hrng : os.maps (t.reg .rax) t.args r = none := by
@@ -126,7 +126,7 @@ theorem s_step_thread0 {os : S.Os} {hw : S.SHw} (hos : S.OsOk (M0.scontract p0) 
       show ((s.threads 0).map _).isSome = true
       rw [Option.isSome_map]
       exact hex
-  | outsideOffer hk hd hcode hblocks => exact hex
+  | outsideOffer hk hd hcode hblocks _ => exact hex
   | udTrap hk hd hb hfetch hstopn =>
       rename_i k t
       have hk0 : k = 0 := hk_of_thread hk

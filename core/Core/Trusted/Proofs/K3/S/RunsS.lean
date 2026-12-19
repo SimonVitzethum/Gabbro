@@ -234,7 +234,7 @@ theorem s_step_class {os : S.Os} {hw : S.SHw} (hos : S.OsOk (M0.scontract p0) os
         | some kk => exact absurd hst (hstops1 t.args kk)
       have hstop : s.stopped os 0 t = none := by
         show (match os.stops (t.reg .rax) t.args with
-          | some j => if j = 0 then none else (s.threads j).map (fun u => (j, u))
+          | some j => if j = 0 then none else if decide (j ∈ List.map Prod.fst s.stopping) then none else (s.threads j).bind fun u => if u.done then none else some (j, u)
           | none => none) = none
         rw [hrax1, hst1]
       have hrng : os.maps (t.reg .rax) t.args r = none := by
@@ -372,8 +372,7 @@ theorem s_step_class {os : S.Os} {hw : S.SHw} (hos : S.OsOk (M0.scontract p0) os
         rcases p0_simage_code_cases t.rip _ hcode with
           (⟨-, hcontra⟩ | ⟨-, hcontra⟩ | ⟨-, hcontra⟩ | ⟨-, hcontra⟩ | ⟨-, hcontra⟩ |
           ⟨-, hcontra⟩ | ⟨-, hcontra⟩ | ⟨-, hcontra⟩) <;> cases hcontra
-  | outsideOffer hk hdone hcode hblocks =>
-      rename_i k t
+  | @outsideOffer k t hk hdone hcode hblocks _ =>
       have hk0 : k = 0 := hk_of_thread hk
       subst hk0
       obtain ⟨-, -, -, -, -, -, -, -, -, -, hrax⟩ := hinv0 t hk

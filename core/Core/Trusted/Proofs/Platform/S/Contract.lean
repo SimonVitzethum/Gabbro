@@ -11,7 +11,7 @@ namespace Gabbro.Core.S
 theorem osOk_genericOs : OsOk genericContract genericOs ∧ OsOk blindContract genericOs := by
   have hpos : 0 < 2 ^ 64 := Nat.lt_of_lt_of_le (by decide) (Nat.le_self_pow (Nat.ne_of_gt (by decide : 64 > 0)) 2)
   have hg : OsOk genericContract genericOs := by
-    refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+    refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
     · intro hist n args view mapped
       by_cases h0 : n = 0
       · exact ⟨0, [], rfl, by rw [if_pos h0]; exact hpos⟩
@@ -196,7 +196,7 @@ theorem osOk_genericOs : OsOk genericContract genericOs ∧ OsOk blindContract g
           rw [hr] at hcond
           exact he hcond
     · intro x; rfl
-    · intro hist n args args' view mapped r ps hblind _ hlen hagree hanswer
+    · intro hist _ n args args' view mapped r ps _ hblind _ hlen hagree hanswer
       cases hblind
     · intro hist n args view mapped r ps hrevoke hanswer
       have hn7 : n = 7 := by
@@ -240,32 +240,51 @@ theorem osOk_genericOs : OsOk genericContract genericOs ∧ OsOk blindContract g
       cases hfr
     · intro hfs
       cases hfs
+    · intro hb
+      cases hb
   refine ⟨hg, ⟨hg.total, hg.answerWord, hg.inputsFree, hg.readsOnly, hg.stores, hg.spawns, hg.exits,
     hg.stops, hg.spawnAnswers, hg.spawnFails, hg.stopAnswer, hg.mapsFixed, hg.persists, ?_,
     hg.revokeAnswer, hg.keepsRegs, hg.keepsFlags, hg.mapsAgree, hg.fixedAgree, hg.blocksAgree,
-    hg.disjointMaps, hg.freshRandom, hg.fairSched⟩⟩
-  intro hist n args args' view mapped r ps hblind houtput hlen hagree hanswer
-  have hn1 : n = 1 := by
-    by_contra hn
-    change (if n = 1 then some (args.getD 0 0, args.getD 1 0, args.getD 2 0) else none).isSome = true at houtput
-    rw [if_neg hn] at houtput; cases houtput
-  subst hn1
+    hg.disjointMaps, hg.freshRandom, hg.fairSched, ?_⟩⟩
+  intro hist hist' n args args' view mapped r ps _ hblind _ hlen hagree hanswer
   obtain ⟨hps, hcond⟩ := hanswer
   subst hps
-  have hn0 : (1 : Nat) ≠ 0 := Nat.ne_of_gt (by decide : 1 > 0)
-  rw [if_neg hn0, if_pos rfl] at hcond
-  refine ⟨rfl, ?_⟩
-  rw [if_neg hn0, if_pos rfl, hcond]
-  have heq : ∀ j, j ≠ 2 → args.getD j 0 = args'.getD j 0 := by
-    intro j hj
-    have h := hagree j (by
-      intro hc
-      change (some 2) = some j at hc
-      injection hc with hc2
-      exact hj hc2.symm)
-    show (args[j]?).getD 0 = (args'[j]?).getD 0
-    rw [h]
-  rw [heq 0 (Nat.ne_of_lt (by decide : 0 < 2)), heq 1 (Nat.ne_of_lt (by decide : 1 < 2)), heq 3 (Nat.ne_of_gt (by decide : 3 > 2)), heq 4 (Nat.ne_of_gt (by decide : 4 > 2))]
+  by_cases hn1 : n = 1
+  · subst hn1
+    have hn0 : (1 : Nat) ≠ 0 := Nat.ne_of_gt (by decide : 1 > 0)
+    rw [if_neg hn0, if_pos rfl] at hcond
+    refine ⟨rfl, ?_⟩
+    rw [if_neg hn0, if_pos rfl, hcond]
+    have heq : ∀ j, j ≠ 2 → args.getD j 0 = args'.getD j 0 := by
+      intro j hj
+      have h := hagree j (by
+        intro hc
+        obtain ⟨-, hc2⟩ := hc
+        change (some 2) = some j at hc2
+        injection hc2 with hc3
+        exact hj hc3.symm)
+      show (args[j]?).getD 0 = (args'[j]?).getD 0
+      rw [h]
+    rw [heq 0 (Nat.ne_of_lt (by decide : 0 < 2)), heq 1 (Nat.ne_of_lt (by decide : 1 < 2)), heq 3 (Nat.ne_of_gt (by decide : 3 > 2)), heq 4 (Nat.ne_of_gt (by decide : 4 > 2))]
+  · have hargs : args = args' := by
+      apply List.ext_getElem?
+      intro j
+      exact hagree j (by
+        intro hc
+        obtain ⟨hc1, -⟩ := hc
+        change (if n = 1 then some (args.getD 0 0, args.getD 1 0, args.getD 2 0) else none).isSome = true at hc1
+        rw [if_neg hn1] at hc1
+        cases hc1)
+    subst hargs
+    exact ⟨rfl, hcond⟩
+  · intro hb n args hout
+    have hn1 : n = 1 := by
+      by_contra hn
+      change (if n = 1 then some (args.getD 0 0, args.getD 1 0, args.getD 2 0) else none).isSome = true at hout
+      rw [if_neg hn] at hout
+      cases hout
+    subst hn1
+    rfl
 
 /-- A contract over either catalogue `io` (whose start and exit calls are the catalogue's `3` and `4`) is
     kept by the generic host with the contract's own persistent range: every field transfers from the
@@ -277,7 +296,7 @@ theorem osOk_erfuellbar (c : OsContract)
       c₀.spawnCall = 3 → c₀.exitCall = 4 → c₀.io.input = genericContract.io.input →
       OsOk c { genericOs with persistent := c.persistent } := by
     intro c₀ hg hio h3₀ h4₀ hinput0
-    refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+    refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
     · exact hg.total
     · exact hg.answerWord
     · intro hist n args view view' mapped r r' ps ps' hinput hanswer hr' hbytes hps'
@@ -318,9 +337,11 @@ theorem osOk_erfuellbar (c : OsContract)
       rw [hio]
       exact hg.mapsFixed hist n args view mapped r ps h1 hanswer hr
     · intro x; rfl
-    · intro hist n args args' view mapped r ps hblind houtput hlen hagree hanswer
+    · intro hist hist' n args args' view mapped r ps heq hblind houtput hlen hagree hanswer
       rw [hio] at hblind houtput hagree
-      exact hg.blindAnswers hist n args args' view mapped r ps hblind houtput hlen hagree hanswer
+      simp only [HistBlindEq] at heq
+      rw [hio] at heq
+      exact hg.blindAnswers hist hist' n args args' view mapped r ps heq hblind houtput hlen hagree hanswer
     · intro hist n args view mapped r ps h1 hanswer
       rw [hio] at h1
       exact hg.revokeAnswer hist n args view mapped r ps h1 hanswer
@@ -352,6 +373,9 @@ theorem osOk_erfuellbar (c : OsContract)
       exact ⟨hps, by rw [if_pos rfl]; exact hcond⟩
     · intro _
       exact ⟨rfl, Nat.zero_lt_one⟩
+    · intro hb n args hout
+      rw [hio] at hb hout ⊢
+      exact hg.blindPayload hb n args hout
   rcases hc with hc | hc
   · exact ⟨_, transfer osOk_genericOs.1 hc rfl rfl rfl⟩
   · exact ⟨_, transfer osOk_genericOs.2 hc rfl rfl rfl⟩
@@ -368,7 +392,7 @@ theorem offer_erfuellbar : ∃ s s', SStep (fun _ => some SInstr.syscall) generi
     (.offer 0 0) s' ∧ s'.offer = [(0, 0)] :=
   ⟨SState.start genericOs, _,
     @SStep.outsideOffer _ genericOs shwZero (SState.start genericOs) 0
-      (Thread.start genericOs.startRegs genericOs.startFlags) rfl rfl rfl rfl, rfl⟩
+      (Thread.start genericOs.startRegs genericOs.startFlags) rfl rfl rfl rfl List.not_mem_nil, rfl⟩
 
 /-- Satisfiable: a blocked thread whose exact call an offer has made ready answers it (`SStep.call` with its
     offer premise): the offer is consumed and the thread is unblocked in the state after it. -/
