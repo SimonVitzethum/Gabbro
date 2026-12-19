@@ -2,6 +2,7 @@ module
 
 public import Core.Trusted.Proofs.AB.Inv.VisRun
 public import Core.Trusted.Proofs.AB.Runtime.Cover
+public import Core.Trusted.Proofs.AB.Sim.Base
 
 /-!
   Unwritten fresh content agrees on A and B: a word is in `State.freshFree` after a run exactly
@@ -481,8 +482,10 @@ theorem keepsIn_last_iff_keeps {s : State} {pre : List Ev} {dur : Option (Nat ×
       have hkin' : allocAt b (pre ++ [e])[pre.length]? &&
           decide (allocExtent (pre ++ [e])[pre.length]? = some n) &&
           keyFlowsInto (lastKeyAt (pre ++ [e]) b pre.length) (allocKey (pre ++ [e])[pre.length]?) = true := hkin
-      simp only [Bool.and_eq_true, decide_eq_true_eq] at hkin'
-      obtain ⟨h1, h2, h3⟩ := hkin'
+      have h1 : allocAt b (pre ++ [e])[pre.length]? = true := (Bool.and_eq_true.mp hkin').1
+      have h2 : decide (allocExtent (pre ++ [e])[pre.length]? = some n) = true := (Bool.and_eq_true.mp (Bool.and_eq_true.mp hkin').2).1
+      have h3 : keyFlowsInto (lastKeyAt (pre ++ [e]) b pre.length) (allocKey (pre ++ [e])[pre.length]?) = true :=
+        (Bool.and_eq_true.mp (Bool.and_eq_true.mp hkin').2).2
       rw [hallocAt] at h1
       have hb : base = b := decide_eq_true_iff.mp h1
       rw [hallocExtent] at h2
@@ -541,7 +544,7 @@ theorem keepsIn_last_iff_keeps {s : State} {pre : List Ev} {dur : Option (Nat ×
       | some cell =>
         rw [hc] at hkeeps
         simp only [Cell.keepsFor, Bool.and_eq_true, decide_eq_true_eq] at hkeeps
-        exact ⟨cell, rfl, hkeeps.2.1.1, hkeeps.2.1.2, hkeeps.2.2.1, hkeeps.2.2.2,
+        exact ⟨cell, rfl, hkeeps.2.1.1.1, hkeeps.2.1.1.2, hkeeps.2.1.2, hkeeps.2.2,
           hkeeps.1.1, hkeeps.1.2⟩
     obtain ⟨cell, hcell, hfl, how2, hkind1, hexec, hb, hn⟩ := hcell
     have hdurE : dur = some (b, n) := by rw [← hdur]; exact hdb
