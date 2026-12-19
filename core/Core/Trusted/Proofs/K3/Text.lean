@@ -13,7 +13,7 @@ namespace Gabbro.Core.Goal
 open Gabbro.Core.Ref
 
 /-!
-  The text `p0` (a sending loop of two lines) and its ground facts, all derived from the
+  The text `p0` (a sending loop behind a register write) and its ground facts, all derived from the
   general printed-text theorems: `p0` is a printed text, so its raw lines, forms, header and
   declarations follow without evaluating the elaborator over the string.
 -/
@@ -22,9 +22,16 @@ open Gabbro.Core.Ref
     without an authority question. -/
 def p0Send : Stmt := .send (.num 0) (.num 0) 0 0 false none
 
-/-- The two forms of `p0`: its header (`p0D`, in `M1.TextOf`) has three lines, so the
-    loop head is at absolute line `3`. -/
-def p0Stmts : List Stmt := [p0Send, .jump 3]
+/-- The write form of `p0`: register `0` is written `0` before the send reads it, so no
+    entry-register contents of unknown provenance reach the send. -/
+def p0Const : Stmt := .const (.num 0) 0
+
+/-- The three forms of `p0`: its header (`p0D`, in `M1.TextOf`) has three lines, so the
+    write is at absolute line `3`, the send at `4`, and the loop jumps back to the write. -/
+def p0Stmts : List Stmt := [p0Const, p0Send, .jump 3]
+
+/-- The printed line of the write form. -/
+def p0ConstLine : List Char := joinWords (printStmt p0Const)
 
 /-- The printed line of the sending form. -/
 def p0SendLine : List Char := joinWords (printStmt p0Send)
@@ -55,11 +62,22 @@ theorem stmtTextOk_jump3 : StmtTextOk (.jump 3) := by
     · exact wordOk_jump_word
     · exact wordOk_numWord 3
 
+/-- The write form of `p0` is fit for a printed line. -/
+theorem stmtTextOk_p0Const : StmtTextOk p0Const := by
+  refine ⟨True.intro, ?_⟩
+  intro w hw
+  simp only [p0Const, printStmt, printOperand, List.mem_cons, List.not_mem_nil, or_false] at hw
+  rcases hw with rfl | rfl | rfl
+  · exact wordOk_const_word
+  · exact wordOk_numWord 0
+  · exact wordOk_numWord 0
+
 /-- Every form of `p0` is fit for a printed line. -/
 theorem p0Stmts_textOk : ∀ s ∈ p0Stmts, StmtTextOk s := by
   intro s hs
   simp only [p0Stmts, List.mem_cons, List.not_mem_nil, or_false] at hs
-  rcases hs with rfl | rfl
+  rcases hs with rfl | rfl | rfl
+  · exact stmtTextOk_p0Const
   · exact stmtTextOk_p0Send
   · exact stmtTextOk_jump3
 
@@ -208,6 +226,40 @@ theorem headerLine_p0JumpLine : headerLine p0JumpLine = false := by
     wordsOf_printStmt stmtTextOk_jump3
   simp only [headerLine, hhead, ↓reduceIte, hwords, printStmt, beq_jump_declare_false,
     Bool.false_and, Bool.false_eq_true, ite_false]
+
+/-- The character `c` stands in the printed write line. -/
+theorem mem_p0ConstLine : 'c' ∈ p0ConstLine := by
+  have hj : p0ConstLine =
+      "const".toList ++ (' ' :: joinWords (printStmt p0Const).tail) := by
+    simp only [p0ConstLine, p0Const, printStmt, printOperand, List.tail_cons, joinWords,
+      List.isEmpty_cons, Bool.false_eq_true, ite_false]
+  rw [hj]
+  exact List.mem_append_left _ List.mem_cons_self
+
+/-- The printed write line is nonempty. -/
+theorem p0ConstLine_isEmpty : p0ConstLine.isEmpty = false :=
+  isEmpty_false_of_mem_joinWords mem_p0ConstLine
+
+/-- The head word `const` is not `declare` (their lengths differ). -/
+theorem beq_const_declare_false : ("const".toList == "declare".toList) = false := by
+  cases h : "const".toList == "declare".toList with
+  | false => rfl
+  | true =>
+    have hne := beq_iff_eq.mp h
+    have hl := congrArg List.length hne
+    change (5 : Nat) = 7 at hl
+    exact absurd hl (by omega)
+
+/-- The write line is no header line: its head word is not `declare`. -/
+theorem headerLine_p0ConstLine : headerLine p0ConstLine = false := by
+  have hno : p0ConstLine.contains '=' = false :=
+    contains_printStmt_false stmtTextOk_p0Const (c := '=') rfl
+      (char_ne_of_toNat_ne (by decide))
+  have hhead : isAssignHead p0ConstLine = false := by
+    simp only [isAssignHead, hno, Bool.false_and]
+  have hwords : wordsOf p0ConstLine = printStmt p0Const := wordsOf_printStmt stmtTextOk_p0Const
+  simp only [headerLine, hhead, ↓reduceIte, hwords, p0Const, printStmt, printOperand,
+    beq_const_declare_false, Bool.false_and, Bool.false_eq_true, ite_false]
 
 /- The text, header and declaration facts of `p0` itself (its header selects rows
    `7`, `3` and `18`) are in `M1.TextOf`, where the printed-text transport for a
