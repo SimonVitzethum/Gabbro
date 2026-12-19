@@ -44,23 +44,19 @@ theorem pBigInvR_locks_step {M : CodeModel} (hM : M.elaborate = elaborateText)
       have hf0 : PBigForm u.ref st0 := hform st0 (by
         simp only [CEv.emit, Option.toList_some, List.cons_append, List.nil_append,
           List.append_assoc, List.mem_cons, List.not_mem_nil, or_false]
-        exact Or.inl rfl)
-      rcases hf0 with ⟨c', dd', rd', rfl, -⟩ | ⟨c', cell', w', rfl, -⟩ |
-        ⟨c', pc', n', cell', w', sc', ds', rfl, -⟩ | ⟨cell', w', rfl⟩ | ⟨m', rfl, -, -⟩ | rfl |
-        ⟨l', rfl⟩ | ⟨cap', ev', aa', dd'', cell'', rfl, -, -, -, -, -, -, -, -, -, -, -, -,
-          -, -, -⟩ |
-        ⟨base', size', label', kind', purpose', dd'', layout', exec', shp', rfl, -, -, -, -,
-          -, -, -, -, -⟩ |
-        ⟨size'', label', kind', purpose', dd'', layout', exec', rfl, -, -, -, -⟩ |
-        ⟨cap', dd'', shp', rfl, -, -⟩ | ⟨cap', rfl, -, -⟩ | ⟨cap', rfl, -⟩ |
-        ⟨cap', rfl, -⟩ | ⟨cap', rfl, -⟩ | ⟨cap', rfl, -, -⟩ |
-        ⟨key', nloc', purpose', alg', dd'', cell'', ncell', ncap', rfl, -, -, -, -, -, -, -,
-          -, -, -, -⟩ |
-        ⟨key', purpose', dd'', cell'', rfl, -, -, -, -, -, -⟩ |
-        ⟨key', dest', dcell', dcap', rfl, -, -, -, -, -⟩ |
-        ⟨aa'', bb', dd'', rfl, -, -, -, -⟩ | ⟨o', rfl, -⟩ | rfl | rfl | rfl |
-        rfl | rfl | rfl | ⟨rfl, -⟩ | ⟨rfl, -⟩ | rfl | ⟨m', ch', rfl, -, -, -, -⟩ |
-        ⟨m', rfl, -, -⟩ | ⟨m', rfl, -, -⟩ | rfl
+        trivial)
+      rcases hf0 with ⟨c', dd', rd', heq, -⟩ | ⟨c', cell', w', heq, -⟩ |
+        ⟨c', pc', n', cell', w', sc', ds', heq, -⟩ | ⟨cell', w', heq⟩ | ⟨m', heq, -⟩ | heq |
+        ⟨l', heq⟩ | ⟨cap', ev', aa', dd'', cell'', heq, -⟩ |
+        ⟨base', size', label', kind', purpose', dd'', layout', exec', shp', heq, -⟩ |
+        ⟨size'', label', kind', purpose', dd'', layout', exec', heq, -⟩ |
+        ⟨cap', dd'', shp', heq, -⟩ | ⟨cap', heq, -⟩ | ⟨cap', heq, -⟩ |
+        ⟨cap', heq, -⟩ | ⟨cap', heq, -⟩ | ⟨cap', heq, -⟩ |
+        ⟨key', nloc', purpose', alg', dd'', cell'', ncell', ncap', heq, -⟩ |
+        ⟨key', purpose', dd'', cell'', heq, -⟩ | ⟨key', dest', dcell', dcap', heq, -⟩ |
+        ⟨aa'', bb', dd'', heq, -⟩ | ⟨o', heq, -⟩ | heq | heq | heq | heq | heq | heq |
+        ⟨heq, -⟩ | ⟨heq, -⟩ | heq | ⟨m', ch', heq, -⟩ | ⟨m', heq, -⟩ | ⟨m', heq, -⟩ | heq <;>
+      cases heq
       all_goals
         first
           | exact ⟨hlocks, hlrank, hticket⟩
