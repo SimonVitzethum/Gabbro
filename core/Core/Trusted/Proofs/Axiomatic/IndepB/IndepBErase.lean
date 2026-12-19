@@ -27,19 +27,19 @@ def eWrE : Event := ⟨0, .write, 0, .na, 0, none, 1, 0, 1⟩
 /-- The event list for erasure independence: secret allocation, write, free, domain switch. The free ends
     the cell before the switch (the new `NoLeak` switch clause) without erasing it, so erasure still fails. -/
 def evsE : List Ev := [.alloc 0 0 1 0 0 1 .data 0 0 (fun _ => some (0, 1)) 0, .access hE eWrE none 0,
-  .free 0 hE 0 0, .switchDomain 0 5 shp]
+  .free 0 hE 0 0, .switchDomain 0 5 0]
 
 /-- The run for erasure independence. -/
 def xErase : Execution := Execution.ofList evsE (fun _ => 0)
 
 /-- Every event of the erasure run is one of its four list entries. -/
-theorem xErase_cases : ∀ i (e : Ev) shp, xErase.event i = some e →
+theorem xErase_cases : ∀ i (e : Ev), xErase.event i = some e →
     (i = 0 ∧ e = .alloc 0 0 1 0 0 1 .data 0 0 (fun _ => some (0, 1)) 0) ∨
     (i = 1 ∧ e = .access hE eWrE none 0) ∨ (i = 2 ∧ e = .free 0 hE 0 0) ∨
-    (i = 3 ∧ e = .switchDomain 0 5 shp) := by
+    (i = 3 ∧ e = .switchDomain 0 5 0) := by
   intro i e h
   have h' : ([.alloc 0 0 1 0 0 1 .data 0 0 (fun _ => some (0, 1)) 0, .access hE eWrE none 0,
-    .free 0 hE 0 0, .switchDomain 0 5 shp] : List Ev)[i]? = some e := h
+    .free 0 hE 0 0, .switchDomain 0 5 0] : List Ev)[i]? = some e := h
   have hlt : i < 4 := (List.getElem?_eq_some_iff.mp h').1
   interval_cases i
   · simp only [List.getElem?_cons_zero, Option.some.injEq] at h'
@@ -52,9 +52,9 @@ theorem xErase_cases : ∀ i (e : Ev) shp, xErase.event i = some e →
     exact Or.inr (Or.inr (Or.inr ⟨rfl, h'.symm⟩))
 
 /-- Membership in the erasure list is one of the four entries. -/
-theorem xErase_mem_cases : ∀ {e : Ev} shp, e ∈ evsE →
+theorem xErase_mem_cases : ∀ {e : Ev}, e ∈ evsE →
     e = .alloc 0 0 1 0 0 1 .data 0 0 (fun _ => some (0, 1)) 0 ∨ e = .access hE eWrE none 0 ∨
-    e = .free 0 hE 0 0 ∨ e = .switchDomain 0 5 shp := by
+    e = .free 0 hE 0 0 ∨ e = .switchDomain 0 5 0 := by
   intro e he
   simp only [evsE, List.mem_cons, List.not_mem_nil, or_false] at he
   exact he
@@ -118,7 +118,7 @@ theorem xErase_po23 : xErase.po 2 3 := ⟨by omega, _, _, rfl, rfl, rfl, rfl, rf
 theorem xErase_ends : ∀ f base gen, xErase.Ends f base gen → f = 2 ∧ base = 0 ∧ gen = 0 := by
   intro f base gen hE
   simp only [Execution.Ends] at hE
-  rcases hE with ⟨c, h, d, shp, heq, hb, hg⟩ | ⟨c, h, heq, hb, hg⟩ | ⟨c, h, heq, hb, hg⟩
+  rcases hE with ⟨c, h, d, shp, heq, hb, hg⟩ | ⟨c, h, _, heq, hb, hg⟩ | ⟨c, h, _, heq, hb, hg⟩
   · rcases xErase_cases f _ heq with ⟨hf, he⟩ | ⟨hf, he⟩ | ⟨hf, he⟩ | ⟨hf, he⟩
     · cases he
     · cases he
