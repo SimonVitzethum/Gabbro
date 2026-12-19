@@ -152,7 +152,7 @@ theorem allocCases : ∀ i c b s g o l k p d ly shp,
   · exact ⟨rfl, rfl, rfl, rfl, rfl, rfl, Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨rfl, rfl, rfl, rfl⟩))))))))⟩
   · exact ⟨rfl, rfl, rfl, rfl, rfl, rfl, Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (⟨rfl, rfl, rfl, rfl⟩)))))))))⟩
 
-theorem allocFreshCases : ∀ (i c b s g o l p d shp : Nat) (k : CellKind) (ly : Nat → Option (Nat × Nat)) (content : Nat → Nat),
+theorem allocFreshCases : ∀ (i : Nat) c b s g o l (k : CellKind) p d (ly : Nat → Option (Nat × Nat)) shp (content : Nat → Nat),
     occursEvs[i]? = some (Ev.allocFresh c b s g o l k p d ly shp content) → False := by
   intro i c b s g o l k p d ly shp content h
   have hb := occursEvLt i _ h

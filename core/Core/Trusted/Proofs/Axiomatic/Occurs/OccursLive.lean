@@ -52,7 +52,7 @@ theorem occursNoShare (s c d : Nat) (h : Handle) (shp : Nat) : occursX.event s �
 theorem liveH0at11 : occursX.LiveAt 11 100 0 := by
   refine ⟨1, 1, 0, 0, .data, 0, ?_, ?_,
     fun ⟨k, hk, hak, _⟩ => by have := uniqCrash k hk; subst this; exact absurd (occursHbForward _ _ hak) (by omega), ?_⟩
-  · exact ⟨0, 0, _, _, rfl⟩
+  · exact Or.inl ⟨0, 0, _, _, rfl⟩
   · exact Hb.po ⟨by decide, _, _, rfl, rfl, rfl, rfl, rfl⟩
   · intro f hf
     rcases occursEndsCases f _ _ hf with ⟨hb, rfl⟩ | ⟨hb, rfl⟩ | ⟨hb, rfl⟩ | ⟨hb, rfl⟩ | ⟨hb, rfl⟩ |
@@ -65,7 +65,7 @@ theorem liveH0at11 : occursX.LiveAt 11 100 0 := by
 theorem liveH0at12 : occursX.LiveAt 12 100 0 := by
   refine ⟨1, 1, 0, 0, .data, 0, ?_, ?_,
     fun ⟨k, hk, hak, _⟩ => by have := uniqCrash k hk; subst this; exact absurd (occursHbForward _ _ hak) (by omega), ?_⟩
-  · exact ⟨0, 0, _, _, rfl⟩
+  · exact Or.inl ⟨0, 0, _, _, rfl⟩
   · exact Hb.po ⟨by decide, _, _, rfl, rfl, rfl, rfl, rfl⟩
   · intro f hf
     rcases occursEndsCases f _ _ hf with ⟨hb, rfl⟩ | ⟨hb, rfl⟩ | ⟨hb, rfl⟩ | ⟨hb, rfl⟩ | ⟨hb, rfl⟩ |
@@ -78,7 +78,7 @@ theorem liveH0at12 : occursX.LiveAt 12 100 0 := by
 theorem liveH0at15 : occursX.LiveAt 15 100 0 := by
   refine ⟨1, 1, 0, 0, .data, 0, ?_, ?_,
     fun ⟨k, hk, hak, _⟩ => by have := uniqCrash k hk; subst this; exact absurd (occursHbForward _ _ hak) (by omega), ?_⟩
-  · exact ⟨0, 0, _, _, rfl⟩
+  · exact Or.inl ⟨0, 0, _, _, rfl⟩
   · exact Hb.po ⟨by decide, _, _, rfl, rfl, rfl, rfl, rfl⟩
   · intro f hf
     rcases occursEndsCases f _ _ hf with ⟨hb, rfl⟩ | ⟨hb, rfl⟩ | ⟨hb, rfl⟩ | ⟨hb, rfl⟩ | ⟨hb, rfl⟩ |
@@ -91,7 +91,7 @@ theorem liveH0at15 : occursX.LiveAt 15 100 0 := by
 theorem liveH0at34 : occursX.LiveAt 34 100 0 := by
   refine ⟨1, 1, 0, 0, .data, 0, ?_, ?_,
     fun ⟨k, hk, hak, _⟩ => by have := uniqCrash k hk; subst this; exact absurd (occursHbForward _ _ hak) (by omega), ?_⟩
-  · exact ⟨0, 0, _, _, rfl⟩
+  · exact Or.inl ⟨0, 0, _, _, rfl⟩
   · exact Hb.po ⟨by decide, _, _, rfl, rfl, rfl, rfl, rfl⟩
   · intro f hf
     rcases occursEndsCases f _ _ hf with ⟨hb, rfl⟩ | ⟨hb, rfl⟩ | ⟨hb, rfl⟩ | ⟨hb, rfl⟩ | ⟨hb, rfl⟩ |
@@ -104,7 +104,7 @@ theorem liveH0at34 : occursX.LiveAt 34 100 0 := by
 theorem liveHeAt13 : occursX.LiveAt 13 180 0 := by
   refine ⟨6, 1, 0, 0, .data, 0, ?_, ?_,
     fun ⟨k, hk, hak, _⟩ => by have := uniqCrash k hk; subst this; exact absurd (occursHbForward _ _ hak) (by omega), ?_⟩
-  · exact ⟨0, 0, _, _, rfl⟩
+  · exact Or.inl ⟨0, 0, _, _, rfl⟩
   · exact Hb.po ⟨by decide, _, _, rfl, rfl, rfl, rfl, rfl⟩
   · intro f hf
     rcases occursEndsCases f _ _ hf with ⟨hb, rfl⟩ | ⟨hb, rfl⟩ | ⟨hb, rfl⟩ | ⟨hb, rfl⟩ | ⟨hb, rfl⟩ |
@@ -117,7 +117,7 @@ theorem liveHeAt13 : occursX.LiveAt 13 180 0 := by
 theorem liveH1at14 : occursX.LiveAt 14 116 0 := by
   refine ⟨2, 1, 0, 0, .data, 0, ?_, ?_,
     fun ⟨k, hk, hak, _⟩ => by have := uniqCrash k hk; subst this; exact absurd (occursHbForward _ _ hak) (by omega), ?_⟩
-  · exact ⟨0, 0, _, _, rfl⟩
+  · exact Or.inl ⟨0, 0, _, _, rfl⟩
   · exact Hb.po ⟨by decide, _, _, rfl, rfl, rfl, rfl, rfl⟩
   · intro f hf
     rcases occursEndsCases f _ _ hf with ⟨hb, rfl⟩ | ⟨hb, rfl⟩ | ⟨hb, rfl⟩ | ⟨hb, rfl⟩ | ⟨hb, rfl⟩ |
@@ -130,7 +130,7 @@ theorem liveH1at14 : occursX.LiveAt 14 116 0 := by
 theorem liveHkeyAt15 : occursX.LiveAt 15 300 0 := by
   refine ⟨9, 1, 0, 0, .key, 5, ?_, ?_,
     fun ⟨k, hk, hak, _⟩ => by have := uniqCrash k hk; subst this; exact absurd (occursHbForward _ _ hak) (by omega), ?_⟩
-  · exact ⟨0, 0, _, _, rfl⟩
+  · exact Or.inl ⟨0, 0, _, _, rfl⟩
   · exact Hb.po ⟨by omega, _, _, rfl, rfl, rfl, rfl, rfl⟩
   · intro f hf
     rcases occursEndsCases f _ _ hf with ⟨hb, rfl⟩ | ⟨hb, rfl⟩ | ⟨hb, rfl⟩ | ⟨hb, rfl⟩ | ⟨hb, rfl⟩ |
@@ -143,7 +143,7 @@ theorem liveHkeyAt15 : occursX.LiveAt 15 300 0 := by
 theorem liveHkeyAt16 : occursX.LiveAt 16 300 0 := by
   refine ⟨9, 1, 0, 0, .key, 5, ?_, ?_,
     fun ⟨k, hk, hak, _⟩ => by have := uniqCrash k hk; subst this; exact absurd (occursHbForward _ _ hak) (by omega), ?_⟩
-  · exact ⟨0, 0, _, _, rfl⟩
+  · exact Or.inl ⟨0, 0, _, _, rfl⟩
   · exact Hb.po ⟨by omega, _, _, rfl, rfl, rfl, rfl, rfl⟩
   · intro f hf
     rcases occursEndsCases f _ _ hf with ⟨hb, rfl⟩ | ⟨hb, rfl⟩ | ⟨hb, rfl⟩ | ⟨hb, rfl⟩ | ⟨hb, rfl⟩ |
@@ -156,7 +156,7 @@ theorem liveHkeyAt16 : occursX.LiveAt 16 300 0 := by
 theorem liveHpAt18 : occursX.LiveAt 18 212 0 := by
   refine ⟨8, 1, 0, 0, .data, 0, ?_, ?_,
     fun ⟨k, hk, hak, _⟩ => by have := uniqCrash k hk; subst this; exact absurd (occursHbForward _ _ hak) (by omega), ?_⟩
-  · exact ⟨0, 0, _, _, rfl⟩
+  · exact Or.inl ⟨0, 0, _, _, rfl⟩
   · exact Hb.po ⟨by decide, _, _, rfl, rfl, rfl, rfl, rfl⟩
   · intro f hf
     rcases occursEndsCases f _ _ hf with ⟨hb, rfl⟩ | ⟨hb, rfl⟩ | ⟨hb, rfl⟩ | ⟨hb, rfl⟩ | ⟨hb, rfl⟩ |
@@ -169,7 +169,7 @@ theorem liveHpAt18 : occursX.LiveAt 18 212 0 := by
 theorem liveHqat19 : occursX.LiveAt 19 132 0 := by
   refine ⟨3, 1, 0, 0, .data, 0, ?_, ?_,
     fun ⟨k, hk, hak, _⟩ => by have := uniqCrash k hk; subst this; exact absurd (occursHbForward _ _ hak) (by omega), ?_⟩
-  · exact ⟨0, 0, _, _, rfl⟩
+  · exact Or.inl ⟨0, 0, _, _, rfl⟩
   · exact Hb.po ⟨by decide, _, _, rfl, rfl, rfl, rfl, rfl⟩
   · intro f hf
     rcases occursEndsCases f _ _ hf with ⟨hb, rfl⟩ | ⟨hb, rfl⟩ | ⟨hb, rfl⟩ | ⟨hb, rfl⟩ | ⟨hb, rfl⟩ |
@@ -182,7 +182,7 @@ theorem liveHqat19 : occursX.LiveAt 19 132 0 := by
 theorem liveHfAt20 : occursX.LiveAt 20 148 0 := by
   refine ⟨4, 1, 0, 0, .data, 0, ?_, ?_,
     fun ⟨k, hk, hak, _⟩ => by have := uniqCrash k hk; subst this; exact absurd (occursHbForward _ _ hak) (by omega), ?_⟩
-  · exact ⟨0, 0, _, _, rfl⟩
+  · exact Or.inl ⟨0, 0, _, _, rfl⟩
   · exact Hb.po ⟨by decide, _, _, rfl, rfl, rfl, rfl, rfl⟩
   · intro f hf
     rcases occursEndsCases f _ _ hf with ⟨hb, rfl⟩ | ⟨hb, rfl⟩ | ⟨hb, rfl⟩ | ⟨hb, rfl⟩ | ⟨hb, rfl⟩ |
@@ -195,7 +195,7 @@ theorem liveHfAt20 : occursX.LiveAt 20 148 0 := by
 theorem liveHrAt21 : occursX.LiveAt 21 164 0 := by
   refine ⟨5, 1, 0, 0, .data, 0, ?_, ?_,
     fun ⟨k, hk, hak, _⟩ => by have := uniqCrash k hk; subst this; exact absurd (occursHbForward _ _ hak) (by omega), ?_⟩
-  · exact ⟨0, 0, _, _, rfl⟩
+  · exact Or.inl ⟨0, 0, _, _, rfl⟩
   · exact Hb.po ⟨by decide, _, _, rfl, rfl, rfl, rfl, rfl⟩
   · intro f hf
     rcases occursEndsCases f _ _ hf with ⟨hb, rfl⟩ | ⟨hb, rfl⟩ | ⟨hb, rfl⟩ | ⟨hb, rfl⟩ | ⟨hb, rfl⟩ |
@@ -208,7 +208,7 @@ theorem liveHrAt21 : occursX.LiveAt 21 164 0 := by
 theorem liveH0at42 : occursX.LiveAt 42 100 0 := by
   refine ⟨1, 1, 0, 0, .data, 0, ?_, ?_,
     fun ⟨k, hk, hak, _⟩ => by have := uniqCrash k hk; subst this; exact absurd (occursHbForward _ _ hak) (by omega), ?_⟩
-  · exact ⟨0, 0, _, _, rfl⟩
+  · exact Or.inl ⟨0, 0, _, _, rfl⟩
   · exact Hb.po ⟨by decide, _, _, rfl, rfl, rfl, rfl, rfl⟩
   · intro f hf
     rcases occursEndsCases f _ _ hf with ⟨hb, rfl⟩ | ⟨hb, rfl⟩ | ⟨hb, rfl⟩ | ⟨hb, rfl⟩ | ⟨hb, rfl⟩ |
@@ -221,7 +221,7 @@ theorem liveH0at42 : occursX.LiveAt 42 100 0 := by
 theorem liveH1at43 : occursX.LiveAt 43 116 0 := by
   refine ⟨2, 1, 0, 0, .data, 0, ?_, ?_,
     fun ⟨k, hk, hak, _⟩ => by have := uniqCrash k hk; subst this; exact absurd (occursHbForward _ _ hak) (by omega), ?_⟩
-  · exact ⟨0, 0, _, _, rfl⟩
+  · exact Or.inl ⟨0, 0, _, _, rfl⟩
   · exact Hb.po ⟨by decide, _, _, rfl, rfl, rfl, rfl, rfl⟩
   · intro f hf
     rcases occursEndsCases f _ _ hf with ⟨hb, rfl⟩ | ⟨hb, rfl⟩ | ⟨hb, rfl⟩ | ⟨hb, rfl⟩ | ⟨hb, rfl⟩ |
@@ -234,7 +234,7 @@ theorem liveH1at43 : occursX.LiveAt 43 116 0 := by
 theorem liveHeAt44 : occursX.LiveAt 44 180 0 := by
   refine ⟨6, 1, 0, 0, .data, 0, ?_, ?_,
     fun ⟨k, hk, hak, _⟩ => by have := uniqCrash k hk; subst this; exact absurd (occursHbForward _ _ hak) (by omega), ?_⟩
-  · exact ⟨0, 0, _, _, rfl⟩
+  · exact Or.inl ⟨0, 0, _, _, rfl⟩
   · exact Hb.po ⟨by decide, _, _, rfl, rfl, rfl, rfl, rfl⟩
   · intro f hf
     rcases occursEndsCases f _ _ hf with ⟨hb, rfl⟩ | ⟨hb, rfl⟩ | ⟨hb, rfl⟩ | ⟨hb, rfl⟩ | ⟨hb, rfl⟩ |
@@ -247,7 +247,7 @@ theorem liveHeAt44 : occursX.LiveAt 44 180 0 := by
 theorem liveH196at45 : occursX.LiveAt 45 196 0 := by
   refine ⟨7, 1, 0, 0, .data, 0, ?_, ?_,
     fun ⟨k, hk, hak, _⟩ => by have := uniqCrash k hk; subst this; exact absurd (occursHbForward _ _ hak) (by omega), ?_⟩
-  · exact ⟨0, 0, _, _, rfl⟩
+  · exact Or.inl ⟨0, 0, _, _, rfl⟩
   · exact Hb.po ⟨by decide, _, _, rfl, rfl, rfl, rfl, rfl⟩
   · intro f hf
     rcases occursEndsCases f _ _ hf with ⟨hb, rfl⟩ | ⟨hb, rfl⟩ | ⟨hb, rfl⟩ | ⟨hb, rfl⟩ | ⟨hb, rfl⟩ |
@@ -260,7 +260,7 @@ theorem liveH196at45 : occursX.LiveAt 45 196 0 := by
 theorem liveHpAt46 : occursX.LiveAt 46 212 0 := by
   refine ⟨8, 1, 0, 0, .data, 0, ?_, ?_,
     fun ⟨k, hk, hak, _⟩ => by have := uniqCrash k hk; subst this; exact absurd (occursHbForward _ _ hak) (by omega), ?_⟩
-  · exact ⟨0, 0, _, _, rfl⟩
+  · exact Or.inl ⟨0, 0, _, _, rfl⟩
   · exact Hb.po ⟨by decide, _, _, rfl, rfl, rfl, rfl, rfl⟩
   · intro f hf
     rcases occursEndsCases f _ _ hf with ⟨hb, rfl⟩ | ⟨hb, rfl⟩ | ⟨hb, rfl⟩ | ⟨hb, rfl⟩ | ⟨hb, rfl⟩ |
@@ -273,7 +273,7 @@ theorem liveHpAt46 : occursX.LiveAt 46 212 0 := by
 theorem liveHkeyAt47 : occursX.LiveAt 47 300 0 := by
   refine ⟨9, 1, 0, 0, .key, 5, ?_, ?_,
     fun ⟨k, hk, hak, _⟩ => by have := uniqCrash k hk; subst this; exact absurd (occursHbForward _ _ hak) (by omega), ?_⟩
-  · exact ⟨0, 0, _, _, rfl⟩
+  · exact Or.inl ⟨0, 0, _, _, rfl⟩
   · exact Hb.po ⟨by decide, _, _, rfl, rfl, rfl, rfl, rfl⟩
   · intro f hf
     rcases occursEndsCases f _ _ hf with ⟨hb, rfl⟩ | ⟨hb, rfl⟩ | ⟨hb, rfl⟩ | ⟨hb, rfl⟩ | ⟨hb, rfl⟩ |
@@ -286,7 +286,7 @@ theorem liveHkeyAt47 : occursX.LiveAt 47 300 0 := by
 theorem liveH500at48 : occursX.LiveAt 48 500 0 := by
   refine ⟨10, 1, 0, 0, .data, 0, ?_, ?_,
     fun ⟨k, hk, hak, _⟩ => by have := uniqCrash k hk; subst this; exact absurd (occursHbForward _ _ hak) (by omega), ?_⟩
-  · exact ⟨0, 0, _, _, rfl⟩
+  · exact Or.inl ⟨0, 0, _, _, rfl⟩
   · exact Hb.po ⟨by decide, _, _, rfl, rfl, rfl, rfl, rfl⟩
   · intro f hf
     rcases occursEndsCases f _ _ hf with ⟨hb, rfl⟩ | ⟨hb, rfl⟩ | ⟨hb, rfl⟩ | ⟨hb, rfl⟩ | ⟨hb, rfl⟩ |
@@ -381,43 +381,48 @@ theorem occursEndsOnce : ∀ f g base gen, occursX.Ends f base gen → occursX.E
 theorem occursCreatedOnce : ∀ a b base s1 s2 gen o1 o2 l1 l2 k1 k2 p1 p2,
     occursX.Created a base s1 gen o1 l1 k1 p1 → occursX.Created b base s2 gen o2 l2 k2 p2 → a = b := by
   intro a b base s1 s2 gen o1 o2 l1 l2 k1 k2 p1 p2 ha hb
-  obtain ⟨c, dur, _, _, hae⟩ := ha
-  obtain ⟨c', dur', _, _, hbe⟩ := hb
-  have ha10 := allocCases a c base s1 gen o1 l1 k1 p1 dur _ _ hae
-  have hb10 := allocCases b c' base s2 gen o2 l2 k2 p2 dur' _ _ hbe
-  obtain ⟨_, _, _, _, _, _, haOr⟩ := ha10
-  obtain ⟨_, _, _, _, _, _, hbOr⟩ := hb10
-  rcases haOr with h | h | h | h | h | h | h | h | h | h <;>
-    obtain ⟨rfl, hB, _, _⟩ := h <;> subst hB <;>
-    (rcases hbOr with h' | h' | h' | h' | h' | h' | h' | h' | h' | h' <;>
-      (obtain ⟨rfl, hB', _, _⟩ := h' <;> omega))
+  rcases ha with ⟨c, dur, _, _, hae⟩ | ⟨c, dur, _, _, _, hae⟩
+  · rcases hb with ⟨c', dur', _, _, hbe⟩ | ⟨c', dur', _, _, _, hbe⟩
+    · have ha10 := allocCases a c base s1 gen o1 l1 k1 p1 dur _ _ hae
+      have hb10 := allocCases b c' base s2 gen o2 l2 k2 p2 dur' _ _ hbe
+      obtain ⟨_, _, _, _, _, _, haOr⟩ := ha10
+      obtain ⟨_, _, _, _, _, _, hbOr⟩ := hb10
+      rcases haOr with h | h | h | h | h | h | h | h | h | h <;>
+        obtain ⟨rfl, hB, _, _⟩ := h <;> subst hB <;>
+        (rcases hbOr with h' | h' | h' | h' | h' | h' | h' | h' | h' | h' <;>
+          (obtain ⟨rfl, hB', _, _⟩ := h' <;> omega))
+    · exact (allocFreshCases b c' base s2 gen o2 l2 k2 p2 dur' _ _ _ hbe).elim
+  · exact (allocFreshCases a c base s1 gen o1 l1 k1 p1 dur _ _ _ hae).elim
 
 /-- Allocations of the witness run never overlap. -/
 theorem occursDisjoint : Disjoint occursX := by
   have hsize : ∀ a b s g o l k p, occursX.Created a b s g o l k p →
       0 < s ∧ b + s ≤ 2 ^ 64 := by
     intro a b s g o l k p ha
-    obtain ⟨c, dur, _, _, hae⟩ := ha
-    have ha10 := allocCases a c b s g o l k p dur _ _ hae
-    obtain ⟨_, hs, _, _, _, _, haOr⟩ := ha10
-    subst hs
-    rcases haOr with h | h | h | h | h | h | h | h | h | h <;>
-      obtain ⟨rfl, hB, _, _⟩ := h <;> subst hB <;> exact ⟨by omega, by omega⟩
+    rcases ha with ⟨c, dur, _, _, hae⟩ | ⟨c, dur, _, _, _, hae⟩
+    · have ha10 := allocCases a c b s g o l k p dur _ _ hae
+      obtain ⟨_, hs, _, _, _, _, haOr⟩ := ha10
+      subst hs
+      rcases haOr with h | h | h | h | h | h | h | h | h | h <;>
+        obtain ⟨rfl, hB, _, _⟩ := h <;> subst hB <;> exact ⟨by omega, by omega⟩
+    · exact (allocFreshCases a c b s g o l k p dur _ _ _ hae).elim
   refine ⟨hsize, ?_⟩
   intro a b b1 s1 g1 o1 l1 k1 p1 b2 s2 g2 o2 l2 k2 p2 ha hb hne h12 h21
-  obtain ⟨c, dur, _, _, hae⟩ := ha
-  obtain ⟨c', dur', _, _, hbe⟩ := hb
-  have ha10 := allocCases a c b1 s1 g1 o1 l1 k1 p1 dur _ _ hae
-  have hb10 := allocCases b c' b2 s2 g2 o2 l2 k2 p2 dur' _ _ hbe
-  obtain ⟨_, hs1, _, _, _, _, haOr⟩ := ha10
-  obtain ⟨_, hs2, _, _, _, _, hbOr⟩ := hb10
-  subst hs1
-  subst hs2
-  have hBeq : b1 = b2 := by omega
-  subst hBeq
-  rcases haOr with h | h | h | h | h | h | h | h | h | h <;>
-    obtain ⟨rfl, hB, _, _⟩ := h <;> subst hB <;>
-    (rcases hbOr with h' | h' | h' | h' | h' | h' | h' | h' | h' | h' <;>
-      (obtain ⟨rfl, hB', _, _⟩ := h' <;> exact False.elim (by omega : False)))
+  rcases ha with ⟨c, dur, _, _, hae⟩ | ⟨c, dur, _, _, _, hae⟩
+  · rcases hb with ⟨c', dur', _, _, hbe⟩ | ⟨c', dur', _, _, _, hbe⟩
+    · have ha10 := allocCases a c b1 s1 g1 o1 l1 k1 p1 dur _ _ hae
+      have hb10 := allocCases b c' b2 s2 g2 o2 l2 k2 p2 dur' _ _ hbe
+      obtain ⟨_, hs1, _, _, _, _, haOr⟩ := ha10
+      obtain ⟨_, hs2, _, _, _, _, hbOr⟩ := hb10
+      subst hs1
+      subst hs2
+      have hBeq : b1 = b2 := by omega
+      subst hBeq
+      rcases haOr with h | h | h | h | h | h | h | h | h | h <;>
+        obtain ⟨rfl, hB, _, _⟩ := h <;> subst hB <;>
+        (rcases hbOr with h' | h' | h' | h' | h' | h' | h' | h' | h' | h' <;>
+          (obtain ⟨rfl, hB', _, _⟩ := h' <;> exact False.elim (by omega : False)))
+    · exact (allocFreshCases b c' b2 s2 g2 o2 l2 k2 p2 dur' _ _ _ hbe).elim
+  · exact (allocFreshCases a c b1 s1 g1 o1 l1 k1 p1 dur _ _ _ hae).elim
 
 end Gabbro.Core.Axiomatic
