@@ -126,18 +126,20 @@ theorem updates_AB {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (h
         exact Option.some.inj h2
       have hms := allSteps_at hR.guar.memorySafe hlt
       rw [hrr] at hms
-      obtain ⟨c, E, hmem, hlocE⟩ := hms
+      obtain ⟨c, v0, E, hmem, hlocE, _⟩ := hms
       obtain ⟨p0, hp0⟩ : ∃ p0, ((State.empty dom dR).after (run.take u)).devPending.find?
-          (fun p => p.2.loc = l') = some p0 :=
+          (fun p => p.2.2.loc = l') = some p0 :=
         Option.isSome_iff_exists.mp
-          ((List.find?_isSome (p := fun p : Ctx × Event => decide (p.2.loc = l'))).mpr
-            ⟨(c, E), hmem, decide_eq_true hlocE⟩)
-      have hp0loc : p0.2.loc = l' := decide_eq_true_iff.mp (List.find?_some (p := fun p : Ctx × Event => decide (p.2.loc = l')) hp0)
-      obtain ⟨w, h, e, hev, -, hwr, hloc, -, hltw, -⟩ :=
-        pending_find_reading hR u hlt.le l' p0.1 p0.2 hp0 hp0loc
+          ((List.find?_isSome (p := fun p : Ctx × Cap × Event => decide (p.2.2.loc = l'))).mpr
+            ⟨(c, v0, E), hmem, decide_eq_true hlocE⟩)
+      have hp0loc : p0.2.2.loc = l' := decide_eq_true_iff.mp (List.find?_some (p := fun p : Ctx × Cap × Event => decide (p.2.2.loc = l')) hp0)
+      obtain ⟨w, h, e, hev, -, hwr, hloc, -, hltw, hmaxE, hnodE, hnocrE⟩ :=
+        pending_find_reading hR u hlt.le l' p0.1 p0.2.1 p0.2.2 hp0 hp0loc
       unfold Execution.Updates Execution.WritesAt
       refine Or.inl (Or.inr ?_)
-      exact ⟨l', w, h, e, ev_of_run hr, rfl, hev, hwr, hloc, hltw⟩
+      exact ⟨l', w, h, e, ev_of_run hr, rfl, hev, hwr, hloc, hltw,
+        fun w' h' e' hw1 hw2 hev' hwr' hloc' => (hmaxE w' h' e' hw1 hw2 hev' hloc' hwr').elim,
+        hnodE, hnocrE⟩
     | _ => exact hw.elim
   · cases r with
     | alloc c base size lb kd p du ly ex shp =>
@@ -255,15 +257,15 @@ theorem value_BA {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR 
         exact Option.some.inj h2
       have hms := allSteps_at hR.guar.memorySafe hlenU
       rw [hrr] at hms
-      obtain ⟨c, E, hmem, hlocE⟩ := hms
+      obtain ⟨c, v0, E, hmem, hlocE, _⟩ := hms
       obtain ⟨p0, hp0⟩ : ∃ p0, ((State.empty dom dR).after (run.take u)).devPending.find?
-          (fun p => p.2.loc = l') = some p0 :=
+          (fun p => p.2.2.loc = l') = some p0 :=
         Option.isSome_iff_exists.mp
-          ((List.find?_isSome (p := fun p : Ctx × Event => decide (p.2.loc = l'))).mpr
-            ⟨(c, E), hmem, decide_eq_true hlocE⟩)
-      have hp0loc : p0.2.loc = l' := decide_eq_true_iff.mp (List.find?_some (p := fun p : Ctx × Event => decide (p.2.loc = l')) hp0)
-      obtain ⟨w', h', e', hev', -, hwr', hloc', hval', hlt', hmax'⟩ :=
-        pending_find_reading hR u hlenU.le l' p0.1 p0.2 hp0 hp0loc
+          ((List.find?_isSome (p := fun p : Ctx × Cap × Event => decide (p.2.2.loc = l'))).mpr
+            ⟨(c, v0, E), hmem, decide_eq_true hlocE⟩)
+      have hp0loc : p0.2.2.loc = l' := decide_eq_true_iff.mp (List.find?_some (p := fun p : Ctx × Cap × Event => decide (p.2.2.loc = l')) hp0)
+      obtain ⟨w', h', e', hev', -, hwr', hloc', hval', hlt', hmax', _, _⟩ :=
+        pending_find_reading hR u hlenU.le l' p0.1 p0.2.1 p0.2.2 hp0 hp0loc
       have hweq : w = w' := by
         rcases Nat.lt_trichotomy w w' with hlt2 | heq2 | hgt2
         · exact ((hmax w' h' e' hlt2 hlt' hev' hwr') hloc').elim
@@ -273,8 +275,8 @@ theorem value_BA {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR 
       rw [hev'] at hew
       cases hew
       show (((State.empty dom dR).after (run.take u)).devPending.find?
-        (fun p => p.2.loc = l')).elim (((State.empty dom dR).after (run.take u)).word l')
-        (fun p => p.2.value) = v
+        (fun p => p.2.2.loc = l')).elim (((State.empty dom dR).after (run.take u)).word l')
+        (fun p => p.2.2.value) = v
       rw [hp0]
       exact hval'.symm.trans hval
     | _ => cases he'

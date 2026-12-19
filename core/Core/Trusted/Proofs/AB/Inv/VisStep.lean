@@ -341,7 +341,7 @@ theorem visInv_point {s : State} {evs : List Ev} (r : Step) (hv : VisInv s evs) 
     by_cases hl : l' = l
     · subst hl
       obtain ⟨c0, e0, hc0, hloc0⟩ := hdev l' rfl
-      cases hf : s.devPending.find? (fun p => p.2.loc = l') with
+      cases hf : s.devPending.find? (fun p => p.2.2.loc = l') with
       | none =>
         exfalso
         have h1 := List.find?_eq_none.mp hf (c0, e0) hc0
@@ -349,7 +349,7 @@ theorem visInv_point {s : State} {evs : List Ev} (r : Step) (hv : VisInv s evs) 
       | some p0 =>
         have hpred := List.find?_some hf
         have hploc : p0.2.loc = l' := decide_eq_true_iff.mp hpred
-        have hf' : s.devPending.find? (fun p => p.2.loc = l') = some p0 := hf
+        have hf' : s.devPending.find? (fun p => p.2.2.loc = l') = some p0 := hf
         obtain ⟨w, _hh, e, hw, hkind, hloc, hval, hmax⟩ := hv.pending l' p0.1 p0.2 hf'
         have hlt : w < evs.length := (List.getElem?_eq_some_iff.mp hw).1
         have hwr : e.kind.writes = true := hkind
@@ -369,7 +369,7 @@ theorem visInv_point {s : State} {evs : List Ev} (r : Step) (hv : VisInv s evs) 
         refine ⟨?_, ?_⟩
         · have hword : (Step.apply s (.drainDev l')).word l' = p0.2.value := by
             show (if l' = l' then
-              (s.devPending.find? (fun p => p.2.loc = l')).elim (s.word l') (fun p => p.2.value)
+              (s.devPending.find? (fun p => p.2.2.loc = l')).elim (s.word l') (fun p => p.2.2.value)
               else s.word l') = p0.2.value
             rw [if_pos rfl, hf]
             rfl
@@ -408,7 +408,7 @@ theorem visInv_point {s : State} {evs : List Ev} (r : Step) (hv : VisInv s evs) 
           exact hv.durable l'
     · refine vis_keep hv hcov ?_ rfl (Or.inl rfl) ?_ rfl rfl
       · show (if l = l' then
-          (s.devPending.find? (fun p => p.2.loc = l')).elim (s.word l) (fun p => p.2.value)
+          (s.devPending.find? (fun p => p.2.2.loc = l')).elim (s.word l) (fun p => p.2.2.value)
           else s.word l) = s.word l
         rw [if_neg (fun h => hl h.symm)]
       · unfold drainedAt

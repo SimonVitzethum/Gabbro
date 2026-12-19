@@ -129,7 +129,7 @@ def ErasesOrdered (x : Execution) : Prop :=
     Hb x i j ∨ Hb x j i) ∧
   (∀ i j e e' l, x.event i = some e → x.event j = some e' → e.WritesMem l → (e'.ReadsMem l ∨ e'.WritesMem l) →
     i ≠ j → Hb x i j ∨ Hb x j i) ∧
-  ∀ i j e l c h, x.event i = some e → (e.ReadsMem l ∨ e.WritesMem l) → x.event j = some (.erase c h) →
+  (∀ i j e l c h, x.event i = some e → (e.ReadsMem l ∨ e.WritesMem l) → x.event j = some (.erase c h) →
     (∃ a size o lb kd pu, x.Created a h.base size h.gen o lb kd pu ∧ h.base ≤ l ∧ l < h.base + size) →
     Hb x i j ∨ Hb x j i) ∧
   (∀ i j h e c h', x.event i = some (.devWrite h e) → x.event j = some (.erase c h') → h'.base = h.base →

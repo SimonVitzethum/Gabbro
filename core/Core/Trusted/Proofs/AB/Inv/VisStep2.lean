@@ -29,10 +29,10 @@ theorem visInv_step {s : State} {evs : List Ev} (r : Step) (hv : VisInv s evs) (
     cases r with
     | devWrite c0 via ev =>
       by_cases hl : ev.loc = l
-      · have hf1 : ((c0, ev) :: s.devPending).find? (fun p => p.2.loc = l) =
+      · have hf1 : ((c0, ev) :: s.devPending).find? (fun p => p.2.2.loc = l) =
             some (c0, ev) := by
           rw [List.find?_cons, decide_eq_true hl]
-        change ((c0, ev) :: s.devPending).find? (fun p => p.2.loc = l) = some (c, E) at hf
+        change ((c0, ev) :: s.devPending).find? (fun p => p.2.2.loc = l) = some (c, E) at hf
         rw [hf1] at hf
         cases hf
         refine ⟨evs.length, toHandle via, E, ?_, by rw [hdevw c via E rfl]; rfl, hl, rfl, ?_⟩
@@ -42,8 +42,8 @@ theorem visInv_step {s : State} {evs : List Ev} (r : Step) (hv : VisInv s evs) (
           have h2 := (List.getElem?_eq_some_iff.mp hev).1
           rw [length_snoc] at h2
           omega
-      · have hf' : s.devPending.find? (fun p => p.2.loc = l) = some (c, E) := by
-          change ((c0, ev) :: s.devPending).find? (fun p => p.2.loc = l) =
+      · have hf' : s.devPending.find? (fun p => p.2.2.loc = l) = some (c, E) := by
+          change ((c0, ev) :: s.devPending).find? (fun p => p.2.2.loc = l) =
             some (c, E) at hf
           rw [List.find?_cons, decide_eq_false hl] at hf
           exact hf
@@ -66,16 +66,16 @@ theorem visInv_step {s : State} {evs : List Ev} (r : Step) (hv : VisInv s evs) (
       by_cases hl : l0 = l
       · obtain rfl : l = l0 := hl.symm
         exfalso
-        change (s.devPending.filter (fun p => p.2.loc ≠ l)).find? (fun p => p.2.loc = l) =
+        change (s.devPending.filter (fun p => p.2.2.loc ≠ l)).find? (fun p => p.2.2.loc = l) =
           some (c, E) at hf
-        have hmem : (c, E) ∈ s.devPending.filter (fun p => p.2.loc ≠ l) :=
+        have hmem : (c, E) ∈ s.devPending.filter (fun p => p.2.2.loc ≠ l) :=
           List.mem_of_find?_eq_some hf
         rw [List.mem_filter] at hmem
         have h2 := decide_eq_true_iff.mp hmem.2
         have h3 := decide_eq_true_iff.mp (List.find?_some (p := fun p : Ctx × Event => decide (p.2.loc = l)) hf)
         exact h2 h3
-      · have hfind : (s.devPending.filter (fun p => p.2.loc ≠ l0)).find? (fun p => p.2.loc = l) =
-            s.devPending.find? (fun p => p.2.loc = l) := by
+      · have hfind : (s.devPending.filter (fun p => p.2.2.loc ≠ l0)).find? (fun p => p.2.2.loc = l) =
+            s.devPending.find? (fun p => p.2.2.loc = l) := by
           induction s.devPending with
           | nil => rfl
           | cons x xs ih =>
@@ -87,8 +87,8 @@ theorem visInv_step {s : State} {evs : List Ev} (r : Step) (hv : VisInv s evs) (
               · rw [List.filter_cons, decide_eq_false (p := x.2.loc ≠ l0) (fun h => h hx0), if_neg Bool.false_ne_true,
                   List.find?_cons, decide_eq_false hx, ih]
               · rw [List.filter_cons, decide_eq_true hx0, if_pos rfl, List.find?_cons, List.find?_cons, decide_eq_false hx, ih]
-        have hf' : s.devPending.find? (fun p => p.2.loc = l) = some (c, E) := by
-          change (s.devPending.filter (fun p => p.2.loc ≠ l0)).find? (fun p => p.2.loc = l) =
+        have hf' : s.devPending.find? (fun p => p.2.2.loc = l) = some (c, E) := by
+          change (s.devPending.filter (fun p => p.2.2.loc ≠ l0)).find? (fun p => p.2.2.loc = l) =
             some (c, E) at hf
           rw [hfind] at hf
           exact hf
@@ -109,7 +109,7 @@ theorem visInv_step {s : State} {evs : List Ev} (r : Step) (hv : VisInv s evs) (
     | crash =>
       cases hf
     | _ =>
-      have hf' : s.devPending.find? (fun p => p.2.loc = l) = some (c, E) := hf
+      have hf' : s.devPending.find? (fun p => p.2.2.loc = l) = some (c, E) := hf
       obtain ⟨w, _hh, e, hw, hkind, hloc, hval, hmax⟩ := hv.pending l c E hf'
       refine ⟨w, _hh, e, ?_, hkind, hloc, hval, ?_⟩
       · rw [get_snoc_lt (List.getElem?_eq_some_iff.mp hw).1]

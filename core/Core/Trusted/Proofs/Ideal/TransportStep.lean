@@ -178,17 +178,17 @@ theorem apply_drainDev_coreEquiv {s s' : State} (h : coreEquivState s s') {l : L
     hspawner, hreceived, hprompted, hasked, haskedBy, hmarked, hevents, hnonces,
     hkeysUsed, hkeysOnce, hwritten, hdirty, hsecret, hbypass, hsince, hrevoked, hshared, hforced, hshapeLab, hdevPending, hdevCache⟩ := h
   refine ⟨hcells, ?_, hdurable, hheld, hdom, hstartDom, hended, hstarted, helapsed, harchElapsed, hlocks, hlockRank, hacquiredAt, hacquiredDom, hnextTicket, hserving, hticket, hdurRegion, hcreator, hspawner, hreceived, hprompted, hasked, haskedBy, hmarked, ?_, hnonces, hkeysUsed, hkeysOnce, hwritten, ?_, hsecret, ?_, hsince, hrevoked, hshared, hforced, hshapeLab, ?_, hdevCache⟩
-  · show (fun x => if x = l then (s.devPending.find? (fun p => p.2.loc = l)).elim (s.word x) (fun p => p.2.value) else s.word x) =
-      (fun x => if x = l then (s'.devPending.find? (fun p => p.2.loc = l)).elim (s'.word x) (fun p => p.2.value) else s'.word x)
+  · show (fun x => if x = l then (s.devPending.find? (fun p => p.2.2.loc = l)).elim (s.word x) (fun p => p.2.2.value) else s.word x) =
+      (fun x => if x = l then (s'.devPending.find? (fun p => p.2.2.loc = l)).elim (s'.word x) (fun p => p.2.2.value) else s'.word x)
     rw [hdevPending, hword]
-  · cases hf : s.devPending.find? (fun p => p.2.loc = l) with
+  · cases hf : s.devPending.find? (fun p => p.2.2.loc = l) with
     | none =>
-      have hf' : s'.devPending.find? (fun p => p.2.loc = l) = none := by
+      have hf' : s'.devPending.find? (fun p => p.2.2.loc = l) = none := by
         rw [← hdevPending]; exact hf
       simp only [Step.apply, hf, hf', List.map_append, List.map_cons, List.map_nil]
       exact hevents
     | some p0 =>
-      have hf' : s'.devPending.find? (fun p => p.2.loc = l) = some p0 := by
+      have hf' : s'.devPending.find? (fun p => p.2.2.loc = l) = some p0 := by
         rw [← hdevPending]; exact hf
       simp only [Step.apply, hf, hf']
       show ((s.events ++ [({ p0.2 with loc := l, ctx := p0.1, rf := none } : Event)]).map
@@ -197,30 +197,30 @@ theorem apply_drainDev_coreEquiv {s s' : State} (h : coreEquivState s s') {l : L
           (fun ev => { ev with rf := none }))
       simp only [List.map_append, List.map_cons, List.map_nil]
       exact List.Perm.append hevents (List.Perm.refl _)
-  · cases hf : s.devPending.find? (fun p => p.2.loc = l) with
+  · cases hf : s.devPending.find? (fun p => p.2.2.loc = l) with
     | none =>
-      have hf' : s'.devPending.find? (fun p => p.2.loc = l) = none := by
+      have hf' : s'.devPending.find? (fun p => p.2.2.loc = l) = none := by
         rw [← hdevPending]; exact hf
       simp only [Step.apply, hf, hf']
       exact hdirty
     | some p0 =>
-      have hf' : s'.devPending.find? (fun p => p.2.loc = l) = some p0 := by
+      have hf' : s'.devPending.find? (fun p => p.2.2.loc = l) = some p0 := by
         rw [← hdevPending]; exact hf
       simp only [Step.apply, hf, hf']
       exact List.Perm.cons _ hdirty
-  · cases hf : s.devPending.find? (fun p => p.2.loc = l) with
+  · cases hf : s.devPending.find? (fun p => p.2.2.loc = l) with
     | none =>
-      have hf' : s'.devPending.find? (fun p => p.2.loc = l) = none := by
+      have hf' : s'.devPending.find? (fun p => p.2.2.loc = l) = none := by
         rw [← hdevPending]; exact hf
       simp only [Step.apply, hf, hf']
       exact hbypass
     | some p0 =>
       obtain ⟨c1, e1⟩ := p0
-      have hf' : s'.devPending.find? (fun p => p.2.loc = l) = some (c1, e1) := by
+      have hf' : s'.devPending.find? (fun p => p.2.2.loc = l) = some (c1, e1) := by
         rw [← hdevPending]; exact hf
       simp only [Step.apply, hf, hf', hword]
       exact List.Perm.cons _ hbypass
-  · show s.devPending.filter (fun p => p.2.loc ≠ l) = s'.devPending.filter (fun p => p.2.loc ≠ l)
+  · show s.devPending.filter (fun p => p.2.2.loc ≠ l) = s'.devPending.filter (fun p => p.2.2.loc ≠ l)
     rw [hdevPending]
 
 /-- A flush of the device translation cache applied to equivalent states: both caches lose the
