@@ -141,4 +141,228 @@ theorem pBig_step_eventR {M : CodeModel} (hM : M.elaborate = elaborateText) {h :
           simp only [List.take_succ_cons, emitted, List.flatMap_cons, List.length_append]
         omega
 
+/-- The escape-free step classification at `p_big` over reachable states. -/
+def PBigStepClassR {M : CodeModel} (h : Hw) : Prop :=
+  ∀ {s : CSys} {e : Option CEv} {v : CSys}, PBigInvR s →
+    CStep (M.code p_big) (M.decl p_big) h s e v →
+    PBigInvR v ∧ ∀ st ∈ CEv.emit e, PBigFormX h s.ref st
+
+/-- The reachable step classification from the canonical classification and
+    the residual extra proof. -/
+theorem pBigStepClassR_of_extra {M : CodeModel} (hM : M.elaborate = elaborateText)
+    {h : Hw} (hc : h.cpuFaults = false) (hf : h.faults = false)
+    (hpw : (∃ k, h.pageWords = 2 ^ k) ∧ h.pageWords ≤ 512) :
+    PBigStepClassR (M := M) h := by
+  intro s e v hu hstep
+  obtain ⟨hinvR, -, -⟩ := cstep_pBigInvR hM hc hf hpw hu hstep
+  obtain ⟨-, -, hform⟩ := cstep_pBig_class hM hc hf hpw hu.inv hstep
+  refine ⟨hinvR, fun st hst => ⟨hform st hst, ?_, ?_⟩⟩
+  · exact (pBigExtraOkR_proof hM hc hf hpw hu hstep st hst).1
+  · exact (pBigExtraOkR_proof hM hc hf hpw hu hstep st hst).2
+
+/-- A per-step predicate proved for every extended classified step and every harmless
+    outside step holds on the steps an event of a classified run emits. -/
+theorem pBig_allSteps_emitR {M : CodeModel} {h : Hw} (hclass : PBigStepClassR (M := M) h)
+    {P : State → Step → Prop}
+    (hP : ∀ {s : State} {r : Step}, PBigFormX h s r → P s r)
+    {u : CSys} {e : Option CEv} {v : CSys} (hu : PBigInvR u)
+    (hstep : CStep (M.code p_big) (M.decl p_big) h u e v) :
+    PBigInvR v ∧ AllSteps u.ref (CEv.emit e) P := by
+  have hstep' : CStep (M.code p_big) (M.decl p_big) h u e v := hstep
+  obtain ⟨hinv, hform⟩ := hclass hu hstep'
+  refine ⟨hinv, ?_⟩
+  cases e with
+  | none => exact pBig_allSteps_nil
+  | some ev =>
+    cases ev with
+    | act c r vis d cell w rd =>
+      cases r with
+      | none =>
+        have hemit : CEv.emit (some (.act c none vis d cell w rd)) =
+            [Step.tick c d rd, Step.touch c cell w] := rfl
+        have htick := hform _ (show Step.tick c d rd ∈ CEv.emit
+          (some (.act c none vis d cell w rd)) by rw [hemit]; exact List.mem_cons_self)
+        have hc0 : c = 0 := pBigForm_tick_ctx htick.1
+        subst hc0
+        rw [hemit]
+        exact pBig_allSteps_cons (hP htick)
+          (pBig_allSteps_cons (hP pBigFormX_touch) pBig_allSteps_nil)
+      | some st0 =>
+        have hemit : CEv.emit (some (.act c (some st0) vis d cell w rd)) =
+            [st0, Step.tick c d rd, Step.touch c cell w] := rfl
+        have htick := hform _ (show Step.tick c d rd ∈ CEv.emit
+          (some (.act c (some st0) vis d cell w rd)) by
+          rw [hemit]; exact List.mem_cons_of_mem _ List.mem_cons_self)
+        have hc0 : c = 0 := pBigForm_tick_ctx htick.1
+        subst hc0
+        rw [hemit]
+        refine pBig_allSteps_cons (hP ?_)
+          (pBig_allSteps_cons (hP pBigFormX_tick)
+            (pBig_allSteps_cons (hP pBigFormX_touch) pBig_allSteps_nil))
+        exact hform _ (show st0 ∈ CEv.emit (some (.act 0 (some st0) vis d cell w rd)) by
+          rw [hemit]; exact List.mem_cons_self)
+    | env r =>
+      have hemit : CEv.emit (some (.env r)) = [r] := rfl
+      rw [hemit]
+      exact pBig_allSteps_cons (hP (hform _ (show r ∈ CEv.emit (some (.env r)) by
+        rw [hemit]; exact List.mem_cons_self))) pBig_allSteps_nil
+    | spec c pc n cell w sc ds =>
+      have hemit : CEv.emit (some (.spec c pc n cell w sc ds)) =
+          [Step.spec c pc n cell w sc ds] := rfl
+      rw [hemit]
+      exact pBig_allSteps_cons (hP (hform _ (show Step.spec c pc n cell w sc ds ∈ CEv.emit
+        (some (.spec c pc n cell w sc ds)) by rw [hemit]; exact List.mem_cons_self)))
+        pBig_allSteps_nil
+    | noise cell w =>
+      have hemit : CEv.emit (some (.noise cell w)) = [Step.noise cell w] := rfl
+      rw [hemit]
+      exact pBig_allSteps_cons (hP (hform _ (show Step.noise cell w ∈ CEv.emit
+        (some (.noise cell w)) by rw [hemit]; exact List.mem_cons_self))) pBig_allSteps_nil
+    | glitch c pc r' vv cap =>
+      have hemit : CEv.emit (some (.glitch c pc r' vv cap)) =
+          [Step.glitch c pc r' vv cap] := rfl
+      rw [hemit]
+      exact pBig_allSteps_cons (hP (hform _ (show Step.glitch c pc r' vv cap ∈ CEv.emit
+        (some (.glitch c pc r' vv cap)) by rw [hemit]; exact List.mem_cons_self)))
+        pBig_allSteps_nil
+
+/-- A per-step predicate proved for every classified step holds on the emitted run of a
+    classified run. -/
+theorem pBig_allSteps_reachesR {M : CodeModel} {h : Hw} (hclass : PBigStepClassR (M := M) h)
+    {P : State → Step → Prop}
+    (hP : ∀ {s : State} {r : Step}, PBigFormX h s r → P s r) :
+    ∀ {s : CSys} {es : List (Option CEv)} {u : CSys}, PBigInvR s →
+    ReachesBy (M.step p_big h) s es u →
+    PBigInvR u ∧ AllSteps s.ref (emitted CEv.emit es) P := by
+  intro s es u hs hr
+  induction hr with
+  | refl s =>
+    exact ⟨hs, pBig_allSteps_nil⟩
+  | cons e hstep _ ih =>
+    have hstep' : CStep (M.code p_big) (M.decl p_big) h _ e _ := hstep
+    obtain ⟨hinv, hstepP⟩ := pBig_allSteps_emitR hclass hP hs hstep'
+    obtain ⟨ihinv, ihall⟩ := ih hinv
+    have hafter := pBig_ref_after_emit hstep'
+    rw [hafter] at ihall
+    refine ⟨ihinv, ?_⟩
+    simp only [emitted, List.flatMap_cons]
+    exact pBig_allSteps_append hstepP ihall
+
+/-- Every step of the emitted run of a classified run is a tick or a touch of context `0`,
+    an extended classified step at the state before it. -/
+theorem pBig_run_stepR {M : CodeModel} {h : Hw} (hclass : PBigStepClassR (M := M) h) :
+    ∀ {s : CSys} {es : List (Option CEv)} {u : CSys}, PBigInvR s →
+    ReachesBy (M.step p_big h) s es u → ∀ {k : Nat} {st : Step},
+    (emitted CEv.emit es)[k]? = some st →
+    (∃ d rd, st = Step.tick 0 d rd) ∨ (∃ cell w, st = Step.touch 0 cell w) ∨
+    PBigFormX h (s.ref.after ((emitted CEv.emit es).take k)) st := by
+  intro s es u hs hr
+  induction hr with
+  | refl s =>
+    intro k st hk
+    simp only [emitted, List.flatMap_nil, List.getElem?_nil] at hk
+    cases hk
+  | cons e hstep _ ih =>
+    intro k st hk
+    have hstep' : CStep (M.code p_big) (M.decl p_big) h _ e _ := hstep
+    have hafter := pBig_ref_after_emit hstep'
+    simp only [emitted, List.flatMap_cons] at hk ⊢
+    by_cases hklen : k < (CEv.emit e).length
+    · rw [pBig_take_append_of_le (Nat.le_of_lt hklen)]
+      obtain ⟨hinv, hform⟩ := hclass hs hstep'
+      cases e with
+        | none =>
+          simp only [CEv.emit, Option.toList_none, List.length_nil] at hklen
+          omega
+        | some ev =>
+          cases ev with
+          | act c r vis d cell w rd =>
+            cases r with
+            | none =>
+              have hemit : CEv.emit (some (.act c none vis d cell w rd)) =
+                  [Step.tick c d rd, Step.touch c cell w] := rfl
+              rw [hemit] at hk hklen
+              simp only [List.length_cons, List.length_nil] at hklen
+              have htick := hform _ (show Step.tick c d rd ∈ CEv.emit
+                (some (.act c none vis d cell w rd)) by rw [hemit]; exact List.mem_cons_self)
+              have hc0 : c = 0 := pBigForm_tick_ctx htick.1
+              subst hc0
+              rcases (show k = 0 ∨ k = 1 by omega) with rfl | rfl
+              · cases hk
+                exact Or.inl ⟨d, rd, rfl⟩
+              · cases hk
+                exact Or.inr (Or.inl ⟨cell, w, rfl⟩)
+            | some st0 =>
+              have hemit : CEv.emit (some (.act c (some st0) vis d cell w rd)) =
+                  [st0, Step.tick c d rd, Step.touch c cell w] := rfl
+              rw [hemit] at hk hklen
+              simp only [List.length_cons, List.length_nil] at hklen
+              have htick := hform _ (show Step.tick c d rd ∈ CEv.emit
+                (some (.act c (some st0) vis d cell w rd)) by
+                rw [hemit]; exact List.mem_cons_of_mem _ List.mem_cons_self)
+              have hc0 : c = 0 := pBigForm_tick_ctx htick.1
+              subst hc0
+              rcases (show k = 0 ∨ k = 1 ∨ k = 2 by omega) with rfl | rfl | rfl
+              · cases hk
+                refine Or.inr (Or.inr ?_)
+                exact hform _ (show st ∈ CEv.emit (some (.act 0 (some st) vis d cell w rd)) by
+                  rw [hemit]; exact List.mem_cons_self)
+              · cases hk
+                exact Or.inl ⟨d, rd, rfl⟩
+              · cases hk
+                exact Or.inr (Or.inl ⟨cell, w, rfl⟩)
+          | env r =>
+            have hemit : CEv.emit (some (.env r)) = [r] := rfl
+            rw [hemit] at hk hklen
+            simp only [List.length_singleton] at hklen
+            have hk0 : k = 0 := by omega
+            subst hk0
+            cases hk
+            refine Or.inr (Or.inr ?_)
+            exact hform _ (show st ∈ CEv.emit (some (.env st)) by
+              rw [hemit]; exact List.mem_cons_self)
+          | spec c pc n cell w sc ds =>
+            have hemit : CEv.emit (some (.spec c pc n cell w sc ds)) =
+                [Step.spec c pc n cell w sc ds] := rfl
+            rw [hemit] at hk hklen
+            simp only [List.length_singleton] at hklen
+            have hk0 : k = 0 := by omega
+            subst hk0
+            cases hk
+            refine Or.inr (Or.inr ?_)
+            exact hform _ (show Step.spec c pc n cell w sc ds ∈ CEv.emit
+              (some (.spec c pc n cell w sc ds)) by rw [hemit]; exact List.mem_cons_self)
+          | noise cell w =>
+            have hemit : CEv.emit (some (.noise cell w)) = [Step.noise cell w] := rfl
+            rw [hemit] at hk hklen
+            simp only [List.length_singleton] at hklen
+            have hk0 : k = 0 := by omega
+            subst hk0
+            cases hk
+            refine Or.inr (Or.inr ?_)
+            exact hform _ (show Step.noise cell w ∈ CEv.emit (some (.noise cell w)) by
+              rw [hemit]; exact List.mem_cons_self)
+          | glitch c pc r' vv cap =>
+            have hemit : CEv.emit (some (.glitch c pc r' vv cap)) =
+                [Step.glitch c pc r' vv cap] := rfl
+            rw [hemit] at hk hklen
+            simp only [List.length_singleton] at hklen
+            have hk0 : k = 0 := by omega
+            subst hk0
+            cases hk
+            refine Or.inr (Or.inr ?_)
+            exact hform _ (show Step.glitch c pc r' vv cap ∈ CEv.emit
+              (some (.glitch c pc r' vv cap)) by rw [hemit]; exact List.mem_cons_self)
+    · have hlen : (CEv.emit e).length ≤ k := Nat.le_of_not_lt hklen
+      have hk' := hk
+      rw [List.getElem?_append_right hlen] at hk'
+      obtain ⟨hinv, -⟩ := hclass hs hstep'
+      rcases ih hinv hk' with hk0 | hk1 | hk2
+      · exact Or.inl hk0
+      · exact Or.inr (Or.inl hk1)
+      · refine Or.inr (Or.inr ?_)
+        have hkk : k = (CEv.emit e).length + (k - (CEv.emit e).length) := by omega
+        rw [hkk, pBig_take_append_length_add, pBig_after_append, ← hafter]
+        exact hk2
+
 end Gabbro.Core.Goal.M1
