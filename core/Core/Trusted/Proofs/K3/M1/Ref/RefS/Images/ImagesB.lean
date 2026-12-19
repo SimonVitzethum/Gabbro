@@ -2,6 +2,7 @@ module
 
 public import Core.Trusted.Proofs.K3.M1.Ref.RefS.DeclWF2
 public import Core.Trusted.Proofs.K3.M1.Ref.RefS.Tag
+public import Core.Trusted.Proofs.K3.M1.Prob.FreshDraw
 
 @[expose] public section
 
@@ -258,8 +259,10 @@ theorem ref235_3 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
     rText_osOk_generic hprint hos hdur, ?_⟩
   intro hget
   change S.ProbGuaranteesS (M.simage (rText [.expected 0 0, .switch 20003 20003])) S.genericOs hw at hget
-  obtain ⟨-, -, hexp, -, -⟩ := hget rfl A hvalid
+  obtain ⟨-, hrest⟩ := hget
+  obtain ⟨-, -, hexp, -, -⟩ := hrest A hvalid
   have hle := hexp 0 0 hexpImg 1
+  rw [Gabbro.Core.Goal.M1.ProbFresh.expSF_of_fresh rfl] at hle
   have hctx : (M.simage (rText [.expected 0 0, .switch 20003 20003])).decl.ctxOf 0 = some 0 := by
     rw [image_ctxOf_of hentries]
     simp only [↓reduceIte]
