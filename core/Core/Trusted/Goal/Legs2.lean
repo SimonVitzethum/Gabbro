@@ -16,12 +16,12 @@ def CodeModel.initDom (_ : CodeModel) (p : String) : Ctx → Domain := domainsOf
     added beyond the text's own selection syntax — `declare constTime n` selects row `32 * n + 6`, and a
     text with no `declare os` selects host contract `0` (`osOfText`), the generic contract, by omission.
     What an accepted text must select is stated in `GabbroGoal`: row `7` (`reliableCompute`) always, row
-    `18` (`imageIntact`) always, row `3` (`reliable`) without a fault envelope, row `17` (`freshRandom`)
+    `18` (`imageIntact`) always, row `19` (`fair`) always, row `3` (`reliable`) without a fault envelope, row `17` (`freshRandom`)
     with a declared random question or guessing bound, rows `5`, `10`, `12`, `15` and `23` (`crypto`)
     with a keyed operation or a key allocation, rows `5`, `12`, `15` with a secret (a label above zero,
     a declared random, privacy or guessing bound, a labelled allocation or a constant-time comparison),
     row `32 * c` for every declared outside party `c`, and rows `13`, `21`, `22` with a declared device
-    or outside party — so no deployment premise hides outside the text, and the `faults = false`
+    or outside party, and row `20` (`authenticLink`) with a declared session — so no deployment premise hides outside the text, and the `faults = false`
     hypotheses of the legs follow from the selected rows only without a fault envelope. -/
 noncomputable def CodeModel.rowsOf (M : CodeModel) (p : String) : List Nat :=
   rowsOfText p
@@ -333,21 +333,16 @@ inductive InstrReachReads (code : Code) : Nat → Prop where
       InstrReachReads code q → InstrReachReads code pc
   | stepT {pc t : Nat} : code.instr pc = some (.jump t) → InstrReachReads code (pc + 1) →
       InstrReachReads code pc
-/-- An instruction cites an answer its context received (an effect with an authority register). -/
-def instrCitesAnswer : Instr → Bool
-  | .store _ _ _ _ _ _ (some _) => true
-  | .send _ _ _ _ _ (some _) => true
-  | .grant _ _ (some _) => true
-  | .crypto _ _ _ (some _) => true
-  | _ => false
-
 open Classical in
-/-- Noise, a write-back, and an answer that stands inside `c`'s open unit. An answer may stand inside only
-    under the common conditions of both machines: the context has read no answer since its last crash or
-    start and no instruction reading an answer is reachable from its current address. Read no answer,
-    as the state carries it: the context took none this start (`taken` is zero in every register,
-    which a crash resets), and either it received none this start (which also rules out citing one,
-    since a crash clears `received`) or no instruction of the code cites an answer at all. -/
+/-- Noise, a write-back, and an answer that stands inside `c`'s open unit over A. An answer may
+    stand inside only when `c` has an open unit, received none this start (`received` holds no
+    answer for `c`, which a crash clears) and took none this start (`taken` is zero in every
+    register, which a crash resets), and no instruction reading an answer is reachable from its
+    current address. Over B the past condition is weaker (no event of `c` since the last crash
+    reads an answer; an unread arrival already standing there does not bar a further one): B
+    separates an instruction's effect, tick and touch into events, so an environment event between
+    them can stand inside the unit only as a middle step, whereas over A it falls between atomic
+    steps and the stricter past condition is met by splitting the unit around it. -/
 noncomputable def midACan (code : Code) (decl : Decl) (hw : Hw) (s : CSys)
     (l : Option (CEv × Bool)) (c : Nat) : Bool :=
   match l with
@@ -355,8 +350,7 @@ noncomputable def midACan (code : Code) (decl : Decl) (hw : Hw) (s : CSys)
   | some (.env (.writeBack _), _) => decide (openUnitA code decl hw s c)
   | some (.env (.recv c' _), _) => decide (c' = c ∧ openUnitA code decl hw s c ∧
       ¬ InstrReachReads code (s.ctl c).pc ∧ (∀ r, (s.ctl c).taken r = 0) ∧
-      ((s.ref.received.filter fun m => decide (m.1 = c)).length = 0 ∨
-        ∀ pc i, code.instr pc = some i → instrCitesAnswer i = false))
+      (s.ref.received.filter fun m => decide (m.1 = c)).length = 0)
   | _ => false
 /-- The implementation machine of `(code, decl, hw)` for the ideal construction. -/
 noncomputable def implOf (code : Code) (decl : Decl) (hw : Hw) : IdealRun.Impl where

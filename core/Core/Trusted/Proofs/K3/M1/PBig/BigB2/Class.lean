@@ -43,7 +43,7 @@ theorem pBig_cellLabel_zero {M : CodeModel} (F : PBigFacts M)
     (hx : M.execsB p_big h x) :
     ∀ (i : Nat) (hh : Handle) (lb : Nat), x.CellLabel i hh lb → lb = 0 ∨ lb = 1 <<< 64 := by
   intro i hh lb hl
-  rcases hl with ⟨a, size, owner, kind, purpose, st, ha, -, -⟩ | ⟨_, hlb⟩
+  rcases hl with ⟨a, size, owner, kind, purpose, st, -, ha, -, -⟩ | ⟨_, hlb⟩
   · obtain ⟨c, dur, ly, shp, hev⟩ := ha
     obtain ⟨hexec, -, -, -, -, -⟩ := hx
     obtain ⟨-, -, -, -, -, -, -, -, -, -, hctxs, -⟩ := hexec

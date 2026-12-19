@@ -32,19 +32,23 @@ def GabbroGoal (M : CodeModel) : Prop :=
   -- No row is added for a program: an accepted text selects the rows its legs need, visibly, and the
   -- selection syntax itself is part of the text: `declare constTime n` selects row `32 * n + 6`
   -- (`rowsOfText`), and a text with no `declare os` selects host contract `0`, the generic contract
-  -- (`osOfText` folds from `0`). Row 7 (`reliableCompute`) and row 18 (`imageIntact`) always; row 3
+  -- (`osOfText` folds from `0`). Row 7 (`reliableCompute`), row 18 (`imageIntact`) and row 19 (`fair`, with its bound) always; row 3
   -- (`reliable`) without a fault envelope; row 17 (`freshRandom`) with a declared random question or
   -- guessing bound; rows 5, 10, 12, 15 and 23 (`crypto`) with a keyed operation or a key allocation;
   -- rows 5, 12 and 15 with a secret (a label above zero anywhere: a declared question label, the clearance
   -- of an outside party whose provided memory carries that label, or the domain level of a declared device
   -- whose writes carry it; a declared random, privacy or guessing bound, a labelled allocation or send, or
   -- a constant-time comparison); row `32 * c` for every declared outside
-  -- party `c`; rows 13, 21 and 22 with a declared device or outside party (below). The
+  -- party `c`; rows 13, 21 and 22 with a declared device or outside party (below); row 20
+  -- (`authenticLink`) with a declared session. The
   -- `cpuFaults = false` hypothesis of the legs below then follows from the selected rows through
   -- `rowsHold`, and `faults = false` only without a fault envelope (`(M.decl p).faults = none`): a text
   -- with an envelope carries that hypothesis explicitly in its legs instead.
   (∀ p, M.accepts p → 7 ∈ M.rowsOf p) ∧
   (∀ p, M.accepts p → 18 ∈ M.rowsOf p) ∧
+  (∀ p, M.accepts p → 19 ∈ M.rowsOf p) ∧
+  (∀ p, M.accepts p → (∃ ch q side ts, (M.decl p).session ch = some (q, side, ts)) →
+    20 ∈ M.rowsOf p) ∧
   (∀ p, M.accepts p → (M.decl p).faults = none → 3 ∈ M.rowsOf p) ∧
   (∀ p, M.accepts p → (∃ q, (M.decl p).random q ≠ []) → 17 ∈ M.rowsOf p) ∧
   (∀ p, M.accepts p → (∃ q a b k, (M.decl p).guess q = some (a, b, k)) → 17 ∈ M.rowsOf p) ∧
@@ -112,14 +116,18 @@ def GabbroGoal (M : CodeModel) : Prop :=
       { h with isolated := fun _ => false, wall := w } x)
       (M.decl p).outside (durableOfText p)) [] ∧
     (∀ os hw, M.hwOkS p hw → S.OsOk (M.scontract p) os → (S.implS (M.simage p) os hw).Lawful)) ∧
-  -- Fairness is row 19: the progress and shares legs name `h.fair`, and a text that wants them selects
-  -- the row, so `rowsHold` demands the field only through the selection.
-  (∀ p h, M.accepts p → M.rowsHold p h → h.fair = true → h.cpuFaults = false → ∀ state label,
+  -- Fairness is row 19: every accepted text selects it, and the fields are the named assumption that
+  -- real runs are fair -- no step reads them, and no `h.fair` gate stands before a leg. The legs
+  -- quantify over fair runs themselves (`FairRun`/`Fair` for progress, `BoundedFairRun`/`BoundedFair`
+  -- with every positive bound for shares; no leg takes `fairBound`/`os.fairBound` as its bound, the
+  -- legs are stronger); row 19 names the platform's duty that the runs it produces are such runs
+  -- (`Hw.fair`/`Hw.fairBound`, `Os.fairSched`/`Os.fairBound` on S).
+  (∀ p h, M.accepts p → M.rowsHold p h → h.cpuFaults = false → ∀ state label,
     IsInfRun (M.code p) (M.decl p) h (M.init p) state label → FairRun (M.code p) (M.decl p) h state label →
     M.Progresses p state label) ∧
   (∀ p h, M.accepts p → M.rowsHold p h → h.cpuFaults = false → M.Continues p h) ∧
-  (∀ p h, M.accepts p → M.rowsHold p h → h.fair = true → h.cpuFaults = false → ProgressesB (M.execsB p h)
-    (M.code p) h (fun c => (M.decl p).outside c || deviceCtx p c)
+  (∀ p h, M.accepts p → M.rowsHold p h → h.cpuFaults = false → ProgressesB (M.execsB p h) (M.code p) h
+    (fun c => (M.decl p).outside c || deviceCtx p c)
     (deviceCtx p)) ∧
   (∀ p h, M.accepts p → M.rowsHold p h → Code.ScOnly (M.code p) → Code.ClockFree (M.code p) →
     ∀ x, M.execsB p h x → (x.NoOutsideWrites (M.decl p).outside ∨ h.mca = true) →
@@ -136,7 +144,7 @@ def GabbroGoal (M : CodeModel) : Prop :=
   (∀ p h, M.accepts p → M.rowsHold p h → h.cpuFaults = false → ∀ ℓ,
     ProbGuarantees (M.code p) (M.decl p) h (M.init p) ℓ ∧ ProbGuaranteesB (M.execsB p h) (M.decl p) h.outsideTouches
       h.wall h.isolated h.freshRandom ℓ (M.initDom p)) ∧
-  (∀ p h, M.accepts p → M.rowsHold p h → h.fair = true → h.cpuFaults = false →
+  (∀ p h, M.accepts p → M.rowsHold p h → h.cpuFaults = false →
     SharesKept (M.code p) (M.decl p) h (M.init p) (deviceCtx p) ∧
       SharesKeptB (M.execsB p h) (M.code p) h (fun c => (M.decl p).outside c || deviceCtx p c)
       (deviceCtx p) (M.decl p).share) ∧

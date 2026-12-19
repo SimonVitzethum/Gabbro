@@ -22,7 +22,7 @@ open Gabbro.Core.Goal.M1.RefNamed
 def r11D : List DeclLine := [.budget 0 1]
 
 /-- Its body: three `const` instructions. -/
-def r11S : List Stmt := [.const (.num 0) 0, .const (.num 0) 0, .const (.num 0) 0]
+def r11S : List Stmt := [.const (.num 0) 0, .const (.num 0) 0, .const (.num 0) 0, .stop]
 
 /-- The budget refuter text. -/
 def r11 : String := printTextOf r11D r11S
@@ -46,9 +46,12 @@ theorem r11_textOk : ∀ s ∈ r11S, StmtTextOk s := by
     rcases h3 with h | h
     · subst h
       exact stmtTextOk_const
-    · have h4 := List.mem_singleton.mp h
-      subst h4
-      exact stmtTextOk_const
+    · have h4 := List.mem_cons.mp h
+      rcases h4 with rfl | h4
+      · exact stmtTextOk_const
+      · have hStop := List.mem_singleton.mp h4
+        subst hStop
+        exact stmtTextOk_stop
 
 theorem r11_decls : DeclsWellFormed r11 := by
   refine declsWellFormed_printTextOf r11_declPrintable r11_textOk r11_ne
@@ -84,9 +87,12 @@ theorem r11_wellFormed : WellFormedText r11 := by
       rcases h3 with h | h
       · subst h
         rcases hst with h | ⟨r, h⟩ <;> cases h
-      · have h4 := List.mem_singleton.mp h
-        subst h4
-        rcases hst with h | ⟨r, h⟩ <;> cases h
+      · have h4 := List.mem_cons.mp h
+        rcases h4 with rfl | h4
+        · rcases hst with h | ⟨r, h⟩ <;> cases h
+        · have hStop := List.mem_singleton.mp h4
+          subst hStop
+          rcases hst with h | ⟨r, h⟩ <;> cases h
   · intro c l hl
     simp only [r11D, List.mem_singleton, List.not_mem_nil, or_false] at hl
     exact absurd hl (by simp only [reduceCtorEq, not_false_eq_true])

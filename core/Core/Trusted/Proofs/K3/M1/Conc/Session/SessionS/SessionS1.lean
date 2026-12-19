@@ -35,7 +35,7 @@ def sessTemplate : List (S.SInstr × Option S.SOp) :=
 
 /-- The one S link of the session pair: channel `0` of program `0` to channel `0` of
     program `1`. -/
-def sessSLink : S.SLink := ⟨0, 0, 1, 0⟩
+def sessSLink : S.SLink := ⟨0, 0, 1, 0, 0, 0⟩
 
 /-- The code the rules produce for a session text whose one form has the session
     template: the template itself, relocations by `0`. -/
@@ -83,48 +83,25 @@ theorem sess_simage_code_none {M : CodeModel} {p : String}
 theorem sess_simage_decl_session {M : CodeModel} {p : String} :
     (M.simage p).decl.session = (Decl.ofText p).session := rfl
 
-/-- A text selecting the generic contract (os `0`), declaring no durable region and
-    neither row 17 nor row 19 has the generic contract. -/
-theorem scontract_eq_generic_of {M : CodeModel} {p : String} (hos : osOfText p = 0)
-    (hdur : durableOfText p = none) (h17 : ¬ (17 ∈ rowsOfText p))
-    (h19 : ¬ (19 ∈ rowsOfText p)) :
-    M.scontract p = S.genericContract := by
-  show ({ (S.osCatalogue (osOfText p)).getD S.genericContract with
-    persistent := fun x => match durableOfText p with
-      | some (b, n) => decide (8 * b ≤ x ∧ x < 8 * b + 8 * n)
-      | none => false,
-    freshRandom := decide (17 ∈ rowsOfText p),
-    fairSched := decide (19 ∈ rowsOfText p) } : S.OsContract) = S.genericContract
-  rw [hos, hdur, decide_eq_false h17, decide_eq_false h19]
+/-- The host contract of `p_sessA`: the generic contract. -/
+theorem pSessA_scontract {M : CodeModel} : M.scontract p_sessA = S.genericContract := by
+  have hf : (rowsOfText p_sessA).contains 17 = false := by
+    rw [pSessA_text.2.1]; rfl
+  have hs19 : (rowsOfText p_sessA).contains 19 = false := by
+    rw [pSessA_text.2.1]; rfl
+  simp only [CodeModel.scontract, pSessA_text.2.1, pSessA_text.2.2.1, pSessA_text.2.2.2.2,
+    S.osCatalogue, Option.getD_some, hf, hs19]
   rfl
 
-/-- The host contract of `p_sessA`: the generic contract. -/
-theorem pSessA_scontract {M : CodeModel} : M.scontract p_sessA = S.genericContract :=
-  scontract_eq_generic_of pSessA_text.2.2.1 pSessA_text.2.2.2.2
-    (by
-      rw [pSessA_text.2.1]
-      simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false]
-      intro h
-      rcases h with h | h | h <;> exact absurd h (by decide))
-    (by
-      rw [pSessA_text.2.1]
-      simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false]
-      intro h
-      rcases h with h | h | h <;> exact absurd h (by decide))
-
 /-- The host contract of `p_sessB`: the generic contract. -/
-theorem pSessB_scontract {M : CodeModel} : M.scontract p_sessB = S.genericContract :=
-  scontract_eq_generic_of pSessB_text.2.2.1 pSessB_text.2.2.2.2
-    (by
-      rw [pSessB_text.2.1]
-      simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false]
-      intro h
-      rcases h with h | h | h <;> exact absurd h (by decide))
-    (by
-      rw [pSessB_text.2.1]
-      simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false]
-      intro h
-      rcases h with h | h | h <;> exact absurd h (by decide))
+theorem pSessB_scontract {M : CodeModel} : M.scontract p_sessB = S.genericContract := by
+  have hf : (rowsOfText p_sessB).contains 17 = false := by
+    rw [pSessB_text.2.1]; rfl
+  have hs19 : (rowsOfText p_sessB).contains 19 = false := by
+    rw [pSessB_text.2.1]; rfl
+  simp only [CodeModel.scontract, pSessB_text.2.1, pSessB_text.2.2.1, pSessB_text.2.2.2.2,
+    S.osCatalogue, Option.getD_some, hf, hs19]
+  rfl
 
 /-- The generic host keeps the contract of both session texts. -/
 theorem sess_osOk {M : CodeModel} :
