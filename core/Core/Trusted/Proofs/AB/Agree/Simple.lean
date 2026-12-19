@@ -101,17 +101,37 @@ theorem agree_typed {dom : Ctx → Domain} {run : Run} (h : MemorySafe (State.em
     cases hcell'
     obtain ⟨n, c', du, shp', hnlt, hev⟩ := cells_created_kind dom run i (Nat.le_of_lt hk) via.loc cell hcell
     have hposw : ∀ off ty w, cell.layout off = some (ty, w) → 0 < w := by
-      obtain ⟨hnl, hsn⟩ := reading_at hev
-      have hmsn := allSteps_at h hnl
-      revert hsn hmsn
-      generalize run[n] = rn
-      intro hsn hmsn
-      cases rn with
-      | alloc c0 b0 s0 l0 k0 p0 d0 ly0 e0 shp =>
-        injection hsn with _ _ hs0 _ _ _ _ _ _ hly0 _
-        rw [hly0]
-        exact hmsn.2.2.2.2.2.1
-      | _ => cases hsn
+      rcases hev with hev | ⟨cv, hev⟩
+      · obtain ⟨hnl, hsn⟩ := reading_at hev
+        have hmsn := allSteps_at h hnl
+        revert hsn hmsn
+        generalize run[n] = rn
+        intro hsn hmsn
+        cases rn with
+        | alloc c0 b0 s0 l0 k0 p0 d0 ly0 e0 shp =>
+          injection hsn with _ _ hs0 _ _ _ _ _ _ hly0 _
+          rw [hly0]
+          exact hmsn.2.2.2.2.2.1
+        | allocFresh c0 b0 s0 l0 k0 p0 d0 ly0 e0 shp cv0 =>
+          injection hsn with _ _ hs0 _ _ _ _ _ _ hly0 _ _
+          rw [hly0]
+          exact hmsn.2.2.2.2.2.1
+        | _ => cases hsn
+      · obtain ⟨hnl, hsn⟩ := reading_at hev
+        have hmsn := allSteps_at h hnl
+        revert hsn hmsn
+        generalize run[n] = rn
+        intro hsn hmsn
+        cases rn with
+        | alloc c0 b0 s0 l0 k0 p0 d0 ly0 e0 shp =>
+          injection hsn with _ _ hs0 _ _ _ _ _ _ hly0 _
+          rw [hly0]
+          exact hmsn.2.2.2.2.2.1
+        | allocFresh c0 b0 s0 l0 k0 p0 d0 ly0 e0 shp cv0 =>
+          injection hsn with _ _ hs0 _ _ _ _ _ _ hly0 _ _
+          rw [hly0]
+          exact hmsn.2.2.2.2.2.1
+        | _ => cases hsn
     refine ⟨n, c', cell.size, cell.owner, cell.label, toCellKind cell.kind cell.exec, cell.purpose, du, cell.layout, shp', ?_, hnlt, hlo,
       hly, hposw _ _ _ hly, hfit, fun hw => ?_⟩
     · show (readRun (State.empty dom dR) [] run)[n]? = _
