@@ -62,7 +62,7 @@ theorem xRf_noSw : ∀ i j, ¬ Sw xRf i j := by
     ⟨_, ⟨_, _, _, _, hi, _⟩ | ⟨_, _, _, _, hi, _⟩⟩ | ⟨_, _, _, _, _, _, hi, hj, _, _, _, _⟩ |
     ⟨_, _, _, _, hi, _, _, _, _, _⟩ |
     ⟨_, _, _, _, _, _, _, hi, _, _, _, _, _⟩ |
-    ⟨_, _, _, _, _, _, hi, _, _, _, _, _⟩ | ⟨_, _, _, hi, _, _, _, _, _⟩
+    ⟨_, _, _, _, _, _, hi, _, _, _, _, _⟩ | ⟨_, _, _, hp, -⟩
   · obtain ⟨hr1, _, _⟩ := hw2
     have hc := xRf_cases i _ hi
     rcases hc with ⟨_, heq⟩ | ⟨rfl, he⟩
@@ -90,7 +90,7 @@ theorem xRf_noSw : ∀ i j, ¬ Sw xRf i j := by
     rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
   · have hc := xRf_cases _ _ hi
     rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
-  · have hc := xRf_cases i _ hi
+  · have hc := xRf_cases i _ hp.1
     rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
 
 /-- Happens-before of the reads-from run goes forward. -/
@@ -230,10 +230,10 @@ theorem xRf_disjointRace : Disjoint xRf ∧ RaceFree xRf := by
     rw [he12] at hctx
     exact (hctx rfl).elim
 
-    · intro i j h e a d l w hh ee _ hdrain _ _ _ _ _ _ _ _ _
+    · intro i j h e a d l w hh ee _ hdrain _ _ _
       have hc := xRf_cases j _ hdrain
       rcases hc with ⟨_, heq⟩ | ⟨rfl, he⟩ <;> first | cases heq | cases he
-    · intro i j l w hh ee h e a d hdrain _ _ _ _ _ _ _ _ _ _
+    · intro i j l w hh ee h e a d hdrain _ _ _
       have hc := xRf_cases i _ hdrain
       rcases hc with ⟨_, heq⟩ | ⟨rfl, he⟩ <;> first | cases heq | cases he
 
