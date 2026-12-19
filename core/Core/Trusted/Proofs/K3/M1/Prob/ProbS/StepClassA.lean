@@ -187,7 +187,7 @@ theorem osOk_scontract_genericOs {M : CodeModel} {p : String}
 theorem hwOkS_facts {M : CodeModel} {p : String} {hw : S.SHw}
     (h7 : 7 ∈ M.rowsOfS p) (h3mem : 3 ∈ M.rowsOfS p) (hhw : M.hwOkS p hw) :
     hw.cpuFaults = false ∧ hw.faults = false ∧ (∃ n, hw.bufLimit = some n) := by
-  obtain ⟨h, hrowsH, -, -, -, -, -, -, -, hfail1, -, -, -, -, -, -, -, hcpu, -, hbuf, -, -⟩ := hhw
+  obtain ⟨h, hrowsH, -, -, -, -, -, -, -, hfail1, -, -, -, -, -, -, -, hcpu, -, -, hbuf, -, -⟩ := hhw
   have hcpuF : hw.cpuFaults = false := hcpu ⟨7, h7, rfl⟩
   have h3 : h.faults = false := hrowsH 3 h3mem
   have hfaults : hw.faults = false := by

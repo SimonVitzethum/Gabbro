@@ -55,7 +55,7 @@ theorem exists_hwOkS_rText {M : CodeModel} {p : String} {rows : List Nat} {N : N
       exact h3 hi
     · exact ⟨by omega, fun _ _ _ _ _ => rfl⟩
   refine ⟨hw, ⟨h, ?_, hplat, rfl, rfl, rfl, rfl, rfl, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_,
-    (fun _ => rfl), ?_, ⟨0, rfl⟩, ?_, rfl⟩, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl,
+    (fun _ => rfl), ?_, ?_, ⟨0, rfl⟩, ?_, rfl⟩, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl,
     rfl, rfl⟩
   · intro i hi
     rw [hrows] at hi
@@ -89,6 +89,10 @@ theorem exists_hwOkS_rText {M : CodeModel} {p : String} {rows : List Nat} {N : N
   · intro hcon
     obtain ⟨i, hi, hm⟩ := hcon
     rw [hrows] at hi
+  · intro hcon
+    obtain ⟨i, hi, hm⟩ := hcon
+    rw [hrows] at hi
+    rcases hsub i hi with rfl | rfl | rfl <;> exact absurd hm (by omega)
   · intro hcon
     obtain ⟨i, hi, hm⟩ := hcon
     rw [hrows] at hi
