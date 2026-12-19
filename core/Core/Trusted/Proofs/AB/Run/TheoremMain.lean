@@ -24,7 +24,15 @@ theorem readX_executionOf {code : Code} {decl : Decl} {hw : Hw} {dom : Ctx → D
   have horig := (reaches_origin hreach (fun _ h => absurd h List.not_mem_nil) (not_mem_restore_of_cryptoHygienic hg.cryptoHygienic)).2
   have hR : RunOk decl hw dom dR (emitted CEv.emit es) := ⟨horig, hg⟩
   have hdom := hR.wf.domain
-  refine ⟨hR.wf, rfl, reading_runtime horig hg, reading_faults horig, reading_crashes horig,
+  refine ⟨hR.wf, rfl, reading_runtime horig hg, reading_faults horig,
+    reading_undRead hreach (not_mem_restore_of_cryptoHygienic hg.cryptoHygienic)
+      (not_mem_undWrite_of_memorySafe hg.memorySafe),
+    reading_undWrite hreach, reading_undSet hreach,
+    reading_copyOut hreach (not_mem_restore_of_cryptoHygienic hg.cryptoHygienic)
+      (not_mem_undWrite_of_memorySafe hg.memorySafe),
+    reading_physObs hreach (not_mem_restore_of_cryptoHygienic hg.cryptoHygienic)
+      (not_mem_undWrite_of_memorySafe hg.memorySafe),
+    reading_restore hreach, reading_crashes horig,
     fun _ => reading_mca decl.outside (reading_hb_forward horig hg), reading_noise horig, reading_writeBack horig,
     reading_drainDev horig, reading_devWrite horig,
     fun c => ⟨evsFrom (readX dom dR (emitted CEv.emit es)) c 0, ⟨?_, ?_, ?_⟩, ?_, ?_⟩, rfl⟩
@@ -36,7 +44,27 @@ theorem readX_executionOf {code : Code} {decl : Decl} {hw : Hw} {dom : Ctx → D
     exact hb_of_mine hR hab ha2 ha3 hb2 hb3
   · intro hc
     refine ⟨sim_run hR c hc _ es u hreach (not_mem_restore_of_cryptoHygienic hg.cryptoHygienic) 0 (Nat.zero_le _) rfl rfl (simInv_init code hw dom _ c)
-      (timeInv_init code dom _), ?_, reading_preempted hR hc, reading_between hreach hR hc⟩
+      (timeInv_init code dom _), ?_, reading_preempted hR hc, fun j c₀ hs hj p hp hpj hlast => by
+        rcases reading_between hreach hR hc j c₀ hs hj p hp hpj hlast with h | h | h | h | h | h
+        · exact Or.inl h
+        · exact Or.inr (Or.inl h)
+        · exact Or.inr (Or.inr (Or.inl h))
+        · exact Or.inr (Or.inr (Or.inr (Or.inl h)))
+        · exact Or.inr (Or.inr (Or.inr (Or.inr h)))
+        · exfalso
+          obtain ⟨_, hpe, _⟩ := (mem_evsFrom hdom _ 0 rfl p).mp hp
+          obtain ⟨hpl, hep⟩ := reading_at hpe
+          have hms := allSteps_at hg.memorySafe hpl
+          cases hr : (emitted CEv.emit es)[p.1] with
+          | undReg c' pc' r' v' cap' npc' =>
+            rw [hr] at hep hms
+            simp only [readStep] at hep
+            cases hep
+            exact False.elim hms
+          | _ =>
+            rw [hr] at hep
+            simp only [readStep] at hep
+            cases hep⟩
     intro hc0 p hp hpnc
     obtain ⟨_, hpe, hpm⟩ := (mem_evsFrom hdom _ 0 rfl p).mp hp
     have hpc : p.2.ctx = c := by
