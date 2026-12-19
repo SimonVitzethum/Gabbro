@@ -179,9 +179,9 @@ theorem devRun_memorySafe : MemorySafe (State.empty fun _ => 0) devRun := by
       exact ⟨by omega, by omega⟩,
     fun _ _ hd => (by first | cases hd | (rw [durRegion_after] at hd; cases hd))⟩
     (allSteps_step ⟨rfl, ⟨List.Mem.head _, _, rfl, rfl, rfl⟩, by show (0 : Nat) < 2 ^ 64; omega, _, rfl,
-      by decide, by decide, rfl, rfl, rfl, by decide⟩
+      Nat.zero_le _, Nat.one_pos, rfl, rfl, rfl, Nat.le_refl _⟩
     (allSteps_step ⟨0, ⟨0, 0, true⟩, ⟨0, .write, 0, .rlx, 0, none, 1, 0, 0⟩, List.Mem.head _, rfl,
-      ⟨List.Mem.head _, _, rfl, rfl, rfl⟩, rfl, _, rfl, by decide, by decide, rfl, rfl, by decide⟩
+      ⟨List.Mem.head _, _, rfl, rfl, rfl⟩, rfl, _, rfl, Nat.zero_le _, Nat.one_pos, rfl, rfl, Nat.le_refl _⟩
     (allSteps_step True.intro (allSteps_done _))))
 
 /-- The device steps keep every guarantee of A: the queued write is no access, the drain reads
@@ -216,9 +216,8 @@ theorem devRun_erfuellbar : ABundle trivialDecl hwZero (State.empty fun _ => 0) 
     | exact ⟨0, _, List.Mem.head _, rfl⟩
     | exact ⟨rfl, rfl⟩
     | (intro off ty w hoff hl; injection hl with h1; injection h1 with hty hw; subst hw; exact ⟨by omega, by omega⟩)
-    | (refine ⟨_, rfl, rfl, rfl, by decide, by decide, fun _ => rfl, fun _ => rfl, rfl, by decide⟩)
+    | (refine ⟨_, rfl, rfl, rfl, Nat.zero_le _, Nat.one_pos, fun _ => rfl, fun _ => rfl, rfl, Nat.le_refl _⟩)
     | (simp only [noDownFlowAt, Flows, cellLabel, Step.apply, Nat.zero_and] <;> intro _ <;> exact True.intro)
-    | decide
     | (intro _ h; cases h; done)
     | (intro h; cases h; done)
 
