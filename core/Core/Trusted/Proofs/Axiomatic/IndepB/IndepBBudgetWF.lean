@@ -271,7 +271,7 @@ theorem xBudget_viol : ¬ BudgetsMet xBudget (fun _ => some 0) := by
     intro i hi
     simp only [List.mem_singleton] at hi
     subst hi
-    exact ⟨_, rfl, Or.inr ⟨fun s d' hs =>
+    exact ⟨_, rfl, Or.inr ⟨fun s d' shp hs _ =>
       absurd (ofList_hb_lt xBudget_noSw s 0 (Hb.po hs)) (Nat.not_lt_zero s),
       Or.inr ⟨fun s _ _ _ hb => absurd (ofList_hb_lt xBudget_noSw s 0 hb) (Nat.not_lt_zero s), rfl⟩⟩⟩
   have hsum := h 0 0 rfl [0] (List.nodup_cons.mpr ⟨List.not_mem_nil, List.nodup_nil⟩)
