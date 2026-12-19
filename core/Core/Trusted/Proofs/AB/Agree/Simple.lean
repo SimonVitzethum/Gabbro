@@ -159,12 +159,12 @@ theorem agree_typed {dom : Ctx → Domain} {run : Run} (h : MemorySafe (State.em
             exact Or.inl h
           · obtain ⟨c₀, du₀, ly₀, shp₀, cv₀, h⟩ := h
             have h2 := h.symm.trans hev
-            simp only [Ev.allocFresh.injEq, reduceCtorEq] at h2
+            simp only [Option.some.injEq, reduceCtorEq] at h2
             cases h2
         · rcases hCreated with h | ⟨cv2, h⟩
           · obtain ⟨c₀, du₀, ly₀, shp₀, h⟩ := h
             have h2 := h.symm.trans hev
-            simp only [Ev.alloc.injEq, reduceCtorEq] at h2
+            simp only [Option.some.injEq, reduceCtorEq] at h2
             cases h2
           · obtain ⟨c₀, du₀, ly₀, shp₀, cv₀, h⟩ := h
             have h2 := h.symm.trans hev
