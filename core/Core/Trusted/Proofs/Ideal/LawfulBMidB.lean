@@ -173,7 +173,7 @@ theorem trailingRecv_pre :
       · exact absurd hf0 (hend 0 0 (by omega) (hsy 0))
     · rintro ⟨rfl, rfl, rfl⟩
       exact ⟨(hcandy 0 0 0).mpr ⟨rfl, rfl, Or.inl rfl⟩, fun j _ hj _ => absurd hj (Nat.not_lt_zero j)⟩
-  have hnoinput : ∀ (z : Execution) (i : Nat) (e : Ev) shp, z.event i = some e →
+  have hnoinput : ∀ (z : Execution) (i : Nat) (e : Ev), z.event i = some e →
       (e = Ev.endCtx 0 0 ∨ e = Ev.tick 0 1 false ∨ e = Ev.touch 0 0 0) →
       ¬ z.InputAt (fun _ => false) i := by
     intro z i e he hi h
