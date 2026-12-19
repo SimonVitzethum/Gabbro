@@ -322,7 +322,7 @@ theorem sameLowF_congr_noRandom {Obs : Type} {decl : Decl} (h : ∀ q, decl.rand
   constructor
   · intro hb hh hh' hr hr' ho
     exact hb hh hh' ((reachedF_congr_noRandom h f₂ f₁ u₀ A hh).1 hr)
-      ((reachedF_congr_noRandom h f₁ f₂ u₀ A' hh').1 hr') ho
+      ((reachedF_congr_noRandom h f₂ f₁ u₀ A' hh').1 hr') ho
   · intro hb hh hh' hr hr' ho
     exact hb hh hh' ((reachedF_congr_noRandom h f₁ f₂ u₀ A hh).1 hr)
       ((reachedF_congr_noRandom h f₂ f₁ u₀ A' hh').1 hr') ho
