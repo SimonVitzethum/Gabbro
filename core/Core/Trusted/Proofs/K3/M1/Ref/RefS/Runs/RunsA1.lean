@@ -44,13 +44,13 @@ theorem ref232_0 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
   have haddr : t0.addr ⟨.rbx, 0⟩ = 0 := by
     simp only [S.Thread.addr, hreg0, Nat.add_zero, word_zero]
   have hstep := step_load (os := S.genericOs) (hw := hw) ht0 thread_start_facts.2.1 thread_start_facts.2.2.1 hcode0
-    (by simp only [S.Mem.encodable, decide_eq_true_eq]; exact Or.inl (by omega))
+    (by simp only [S.Mem.encodable, decide_eq_true_eq]; exact Or.inl (Nat.le_of_ble_eq_true rfl))
     (fun n hn => by
       have hb : ((t0.set .rax (S.read64 (t0.view (S.SState.start S.genericOs).mem)
           (t0.addr ⟨.rbx, 0⟩))).next).buf = [] := rfl
       rw [hb]
       simp only [List.length_nil, List.length_cons]
-      omega) (by show (0 : Nat) ∉ (S.SState.start S.genericOs).stopping; decide)
+      omega) List.not_mem_nil
   set s1 := execSucc (S.SState.start S.genericOs) 0
     ((t0.set .rax (S.read64 (t0.view (S.SState.start S.genericOs).mem)
       (t0.addr ⟨.rbx, 0⟩))).next) (S.SState.start S.genericOs).mem with hs1def
@@ -65,7 +65,8 @@ theorem ref232_0 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
       exact ⟨fun party a v hv => S.SEv.noConfusion hv,
           fun party a hv => S.SEv.noConfusion hv⟩)
   refine ⟨S.genericOs, hw, [(S.SState.start S.genericOs, .exec 0 0)], s1, by rw [hacc]; exact Bool.false_ne_true,
-    (wellFormed_rText_switch (n := 10000) (by omega)), hhw, osOk_switch, ⟨⟨s1, hrun⟩, hkeep⟩, hrun, hkeep, ?_⟩
+    (wellFormed_rText_switch (n := 10000) (Nat.le_of_ble_eq_true rfl)),
+    hhw, osOk_switch, ⟨⟨s1, hrun⟩, hkeep⟩, hrun, hkeep, ?_⟩
   intro hget
   change S.MemSafe [(S.SState.start S.genericOs, .exec 0 0)] (M.simage (rText [.switch 10000 10000])) at hget
   obtain ⟨_, _, _, _, _, hacc0, _, _, _, _⟩ := hget
@@ -125,7 +126,7 @@ theorem ref232_1 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
       have hb : ((t0.set .rax 0).next).buf = [] := rfl
       rw [hb]
       simp only [List.length_nil, List.length_cons]
-      omega) (by show (0 : Nat) ∉ (S.SState.start S.genericOs).stopping; decide)
+      omega) List.not_mem_nil
   set s1 := execSucc (S.SState.start S.genericOs) 0 ((t0.set .rax 0).next)
     (S.SState.start S.genericOs).mem with hs1def
   have hrun : S.SRun (M.simage (rText [.switch 10001 10001])) S.genericOs hw (S.SState.start S.genericOs)
@@ -139,7 +140,8 @@ theorem ref232_1 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
       exact ⟨fun party a v hv => S.SEv.noConfusion hv,
           fun party a hv => S.SEv.noConfusion hv⟩)
   refine ⟨S.genericOs, hw, [(S.SState.start S.genericOs, .exec 0 0)], s1, by rw [hacc]; exact Bool.false_ne_true,
-    (wellFormed_rText_switch (n := 10001) (by omega)), hhw, osOk_switch, ⟨⟨s1, hrun⟩, hkeep⟩, hrun, hkeep, ?_⟩
+    (wellFormed_rText_switch (n := 10001) (Nat.le_of_ble_eq_true rfl)),
+    hhw, osOk_switch, ⟨⟨s1, hrun⟩, hkeep⟩, hrun, hkeep, ?_⟩
   intro hget
   change S.Disjoint [(S.SState.start S.genericOs, .exec 0 0)] (M.simage (rText [.switch 10001 10001])) at hget
   obtain ⟨hd1, -, -⟩ := hget
@@ -188,7 +190,7 @@ theorem ref232_3 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
       have hb : ((t0.set .rax 0).next).buf = [] := rfl
       rw [hb]
       simp only [List.length_nil, List.length_cons]
-      omega) (by show (0 : Nat) ∉ (S.SState.start S.genericOs).stopping; decide)
+      omega) List.not_mem_nil
   set t1 : S.Thread := (t0.set .rax 0).next with ht1def
   set s1 := execSucc (S.SState.start S.genericOs) 0 t1 (S.SState.start S.genericOs).mem
     with hs1def
@@ -204,7 +206,7 @@ theorem ref232_3 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
       have hb : ((t1.set .rax 0).next).buf = [] := rfl
       rw [hb]
       simp only [List.length_nil, List.length_cons]
-      omega) (by show (0 : Nat) ∉ (S.SState.start S.genericOs).stopping; decide)
+      omega) List.not_mem_nil
   set s2 := execSucc s1 0 ((t1.set .rax 0).next) s1.mem with hs2def
   have hrun : S.SRun (M.simage (rText [.switch 10003 10003])) S.genericOs hw (S.SState.start S.genericOs)
       [(S.SState.start S.genericOs, .exec 0 0), (s1, .exec 0 1)] s2 :=
@@ -217,7 +219,7 @@ theorem ref232_3 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
         exact ⟨fun party a v hv => S.SEv.noConfusion hv,
           fun party a hv => S.SEv.noConfusion hv⟩)
   refine ⟨S.genericOs, hw, [(S.SState.start S.genericOs, .exec 0 0), (s1, .exec 0 1)], s2,
-    by rw [hacc]; exact Bool.false_ne_true, (wellFormed_rText_switch (n := 10003) (by omega)),
+    by rw [hacc]; exact Bool.false_ne_true, (wellFormed_rText_switch (n := 10003) (Nat.le_of_ble_eq_true rfl)),
     hhw, osOk_switch, ⟨⟨s2, hrun⟩, hkeep⟩, hrun, hkeep, ?_⟩
   intro hget
   change S.LockDiscipline [(S.SState.start S.genericOs, .exec 0 0), (s1, .exec 0 1)]
@@ -272,7 +274,7 @@ theorem ref232_4 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
       have hb : ((t0.set .rax 0).next).buf = [] := rfl
       rw [hb]
       simp only [List.length_nil, List.length_cons]
-      omega) (by show (0 : Nat) ∉ (S.SState.start S.genericOs).stopping; decide)
+      omega) List.not_mem_nil
   set t1 : S.Thread := (t0.set .rax 0).next with ht1def
   set s1 := execSucc (S.SState.start S.genericOs) 0 t1 (S.SState.start S.genericOs).mem
     with hs1def
@@ -288,7 +290,7 @@ theorem ref232_4 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
       have hb : ((t1.set .rax 0).next).buf = [] := rfl
       rw [hb]
       simp only [List.length_nil, List.length_cons]
-      omega) (by show (0 : Nat) ∉ (S.SState.start S.genericOs).stopping; decide)
+      omega) List.not_mem_nil
   set s2 := execSucc s1 0 ((t1.set .rax 0).next) s1.mem with hs2def
   have hrun : S.SRun (M.simage (rText [.switch 10004 10004])) S.genericOs hw (S.SState.start S.genericOs)
       [(S.SState.start S.genericOs, .exec 0 0), (s1, .exec 0 1)] s2 :=
@@ -301,7 +303,7 @@ theorem ref232_4 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
         exact ⟨fun party a v hv => S.SEv.noConfusion hv,
           fun party a hv => S.SEv.noConfusion hv⟩)
   refine ⟨S.genericOs, hw, [(S.SState.start S.genericOs, .exec 0 0), (s1, .exec 0 1)], s2,
-    by rw [hacc]; exact Bool.false_ne_true, (wellFormed_rText_switch (n := 10004) (by omega)),
+    by rw [hacc]; exact Bool.false_ne_true, (wellFormed_rText_switch (n := 10004) (Nat.le_of_ble_eq_true rfl)),
     hhw, osOk_switch, ⟨⟨s2, hrun⟩, hkeep⟩, hrun, hkeep, ?_⟩
   intro hget
   change S.LockExclusive [(S.SState.start S.genericOs, .exec 0 0), (s1, .exec 0 1)]
