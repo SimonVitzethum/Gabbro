@@ -126,13 +126,13 @@ theorem ref232_25 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
   have ht1facts : t0.rip = 0 ∧ t0.done = false ∧ t0.blocked = false ∧ t0.buf = [] ∧ t0.entry = 0 :=
     ⟨rfl, thread_start_facts.2.1, thread_start_facts.2.2.1, rfl, thread_start_facts.2.2.2.2⟩
   have hstep1 := step_load (os := S.genericOs) (hw := hw) ht1 ht1facts.2.1 ht1facts.2.2.1 hcode0
-    (by simp only [S.Mem.encodable, decide_eq_true_eq]; exact Or.inl (by omega))
+    (by simp only [S.Mem.encodable, decide_eq_true_eq]; exact Or.inl (Nat.le_of_ble_eq_true rfl))
     (fun n hn => by
       have hb : ((t0.set .rsi (S.read64 (t0.view s1.mem) (t0.addr ⟨.rbx, 0⟩))).next).buf = [] :=
         rfl
       rw [hb]
       simp only [List.length_nil]
-      omega) (by show (0 : Nat) ∉ (S.SState.start S.genericOs).stopping; decide)
+      omega) List.not_mem_nil
   set t2 : S.Thread := (t0.set .rsi (S.read64 (t0.view s1.mem) (t0.addr ⟨.rbx, 0⟩))).next
     with ht2def
   set s2 := execSucc s1 0 t2 s1.mem with hs2def
@@ -148,7 +148,7 @@ theorem ref232_25 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
       have hb : ((t2.set .rbx 4096).next).buf = [] := rfl
       rw [hb]
       simp only [List.length_nil]
-      omega) (by show (0 : Nat) ∉ (S.SState.start S.genericOs).stopping; decide)
+      omega) List.not_mem_nil
   set t3 : S.Thread := (t2.set .rbx 4096).next with ht3def
   set s3 := execSucc s2 0 t3 s2.mem with hs3def
   have ht3 : s3.threads 0 = some t3 := by
@@ -163,7 +163,7 @@ theorem ref232_25 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
       have hb : ((t3.set .rcx 8).next).buf = [] := rfl
       rw [hb]
       simp only [List.length_nil]
-      omega) (by show (0 : Nat) ∉ (S.SState.start S.genericOs).stopping; decide)
+      omega) List.not_mem_nil
   set t4 : S.Thread := (t3.set .rcx 8).next with ht4def
   set s4 := execSucc s3 0 t4 s3.mem with hs4def
   have ht4 : s4.threads 0 = some t4 := by
@@ -178,7 +178,7 @@ theorem ref232_25 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
       have hb : ((t4.set .rax 0).next).buf = [] := rfl
       rw [hb]
       simp only [List.length_nil]
-      omega) (by show (0 : Nat) ∉ (S.SState.start S.genericOs).stopping; decide)
+      omega) List.not_mem_nil
   set t5 : S.Thread := (t4.set .rax 0).next with ht5def
   set s5 := execSucc s4 0 t5 s4.mem with hs5def
   have ht5 : s5.threads 0 = some t5 := by
@@ -189,13 +189,13 @@ theorem ref232_25 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
   have hstep5 := step_store (os := S.genericOs) (hw := hw) ht5 ht5facts.2.1 ht5facts.2.2.1 (by
     rw [ht5facts.1]
     exact hcode4)
-    (by simp only [S.Mem.encodable, decide_eq_true_eq]; exact Or.inl (by omega))
+    (by simp only [S.Mem.encodable, decide_eq_true_eq]; exact Or.inl (Nat.le_of_ble_eq_true rfl))
     (fun n hn => by
       have hb : t5.buf = [] := ht5facts.2.2.2.1
       rw [hb]
       show ([⟨t5.addr ⟨.rbx, 0⟩, S.bytesOf (t5.reg .rsi)⟩] : List S.Pending).length ≤ n + 1
       simp only [List.length_cons, List.length_nil]
-      omega) (by show (0 : Nat) ∉ (S.SState.start S.genericOs).stopping; decide)
+      omega) List.not_mem_nil
   set s6 := execSucc s5 0
     { t5.next with buf := t5.buf ++ [⟨t5.addr ⟨.rbx, 0⟩, S.bytesOf (t5.reg .rsi)⟩] } s5.mem
     with hs6def
@@ -219,7 +219,8 @@ theorem ref232_25 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
       (s3, .exec 0 2), (s4, .exec 0 3), (s5, .exec 0 4)], s6,
     by rw [hacc]; exact Bool.false_ne_true,
     rText_wellFormed hprint
-      (declsWF_switch_append (ds := [.faults 1 none]) (n := 10025) hprint hentry (by omega) declsWF_faults)
+      (declsWF_switch_append (ds := [.faults 1 none]) (n := 10025) hprint hentry (Nat.le_of_ble_eq_true rfl) 
+      declsWF_faults)
       (rText_entries hprint hentry), hhw,
     rText_osOk_generic hprint hos hdur, ⟨⟨s6, hrun⟩, hkeep⟩, hrun, hkeep, ?_⟩
   intro hget
@@ -278,7 +279,7 @@ theorem ref232_25 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
         Nat.mod_eq_of_lt (show (1 : Nat) < 256 by omega),
       Nat.zero_mod, zero_mul, pow_zero, mul_one, Nat.add_zero]
   have hword4096 : S.word 4096 = 4096 :=
-    Nat.mod_eq_of_lt (show (4096 : Nat) < 2 ^ 64 by omega)
+    Nat.mod_eq_of_lt (show (4096 : Nat) < 2 ^ 64 by exact Nat.le_of_ble_eq_true rfl)
   have haddr5 : t5.addr ⟨.rbx, 0⟩ = 4096 := by
     simp only [S.Thread.addr, show t5.reg .rbx = 4096 from rfl, Nat.add_zero, hword4096]
   have hvalrsi : t5.reg .rsi = 1 := by
@@ -293,7 +294,7 @@ theorem ref232_25 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
       cases hh
     simp only [ht5def, ht4def, ht3def, ht2def, S.Thread.next, set_reg, ↓reduceIte, hread1,
       hnrax, hnrcx, hnrbx,
-      show S.word 1 = 1 from Nat.mod_eq_of_lt (show (1 : Nat) < 2 ^ 64 by omega)]
+      show S.word 1 = 1 from Nat.mod_eq_of_lt (show (1 : Nat) < 2 ^ 64 by exact Nat.le_of_ble_eq_true rfl)]
   have haccess5 : S.STrace.access [(S.SState.start S.genericOs, S.SEv.fault 0 1), (s1, .exec 0 0),
       (s2, .exec 0 1), (s3, .exec 0 2), (s4, .exec 0 3), (s5, .exec 0 4)]
       (M.simage (rText [.faults 1 none, .switch 10025 10025])) 5 = some ⟨0, 4096, true, 1, false, false⟩ := by

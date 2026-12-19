@@ -59,7 +59,8 @@ def drainAll (j : Nat) (bs : List Pending) (m : Bytes) (st : List (Option Nat ×
     the return address in `rcx`
     and the flags in `r11`, the thread ended when the call exits, a thread it signals a stop to put on the stopping list
     (it stands still at its next instruction boundary by `SStep.stopNow`, its buffer draining only
-    afterwards; handles pass to the stopper only then), and a new thread started at the least free index where the call spawns one. The call is appended to the host history. A call that maps memory
+    afterwards; handles pass to the stopper only then), and a new thread started at the least free
+    index where the call spawns one. The call is appended to the host history. A call that maps memory
     drains the caller's buffer and
     `ps` into memory before the fresh range is zeroed, so no buffered store shows past the nulling in any thread's view;
     fixed ranges are recorded in
@@ -182,7 +183,8 @@ inductive SStep (code : Nat → Option SInstr) (os : Os) (hw : SHw) : SState →
       k ∉ s.stopping →
       SStep code os hw s (.flush k (t.addr o))
         ⟨fun j => if j = k then some t.next else s.threads j, s.mem, s.durable, s.stale, s.starts, s.quot,
-          s.flushing ++ (List.range 8).map (fun w => (k, t.addr o / 64 * 64 + 8 * w)), s.mapped, s.offer, s.hist, s.stopping⟩
+          s.flushing ++ (List.range 8).map (fun w => (k, t.addr o / 64 * 64 + 8 * w)), s.mapped,
+          s.offer, s.hist, s.stopping⟩
   | evict {s : SState} {w : Nat} :
       SStep code os hw s (.evict w)
         ⟨s.threads, s.mem, fun x => if w * 8 ≤ x ∧ x < w * 8 + 8 ∧ os.persistent x = true then s.mem x
@@ -195,7 +197,8 @@ inductive SStep (code : Nat → Option SInstr) (os : Os) (hw : SHw) : SState →
   | fault {s : SState} {a v : Nat} :
       (hw.faults = true ∨ hw.stableHw = false) → v < 256 → SStep code os hw s (.fault a v)
         ⟨s.threads, setByte s.mem a v, if os.persistent a then setByte s.durable a v else s.durable,
-          (none, a / 8 * 8, read64 s.mem (a / 8 * 8), []) :: s.stale, s.starts, s.quot, s.flushing, s.mapped, s.offer, s.hist, s.stopping⟩
+          (none, a / 8 * 8, read64 s.mem (a / 8 * 8), []) :: s.stale, s.starts, s.quot, s.flushing,
+          s.mapped, s.offer, s.hist, s.stopping⟩
   | glitch {s : SState} {k : Nat} {t : Thread} {r : GReg} {v : Nat} :
       (hw.cpuFaults = true ∨ hw.stableHw = false) → v < 2 ^ 64 → s.threads k = some t → t.done = false → t.blocked = false →
       k ∉ s.stopping →
@@ -212,7 +215,8 @@ inductive SStep (code : Nat → Option SInstr) (os : Os) (hw : SHw) : SState →
   | outside {s : SState} {party a v : Nat} :
       v < 256 → SStep code os hw s (.outside party a v)
         ⟨s.threads, setByte s.mem a v, s.durable,
-        (none, a / 8 * 8, read64 s.mem (a / 8 * 8), []) :: s.stale, s.starts, s.quot, s.flushing, s.mapped, s.offer, s.hist, s.stopping⟩
+        (none, a / 8 * 8, read64 s.mem (a / 8 * 8), []) :: s.stale, s.starts, s.quot, s.flushing,
+        s.mapped, s.offer, s.hist, s.stopping⟩
   | outsideRead {s : SState} {party a : Nat} : SStep code os hw s (.outsideRead party a) s
   /-- Where the core samples its buffers, a party sharing it samples a word from any source at any time, with
       no thread of the program at a load; where speculation does not follow the code, another process reads

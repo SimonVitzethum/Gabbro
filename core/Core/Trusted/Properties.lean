@@ -351,8 +351,8 @@ whose label the party may receive, that is no
     program; a grant or share to a context of the
     program goes to one that runs; and no context forces out a context that runs a declared device. -/
 def outsideClearAt (decl : Decl) (hw : Hw) (s : State) : Step → Prop
-  | .grant c d cap _ _ => (decl.outside d = true → (∃ cell, s.cells cap.loc = some cell) ∧ Flows ((s.cells cap.loc).elim 0
-    Cell.label) (decl.clearance d) ∧
+  | .grant c d cap _ _ => (decl.outside d = true → (∃ cell, s.cells cap.loc = some cell) ∧
+    Flows ((s.cells cap.loc).elim 0 Cell.label) (decl.clearance d) ∧
       (∀ cell, s.cells cap.loc = some cell → cell.kind ≠ .key) ∧
       ∀ cell, s.cells cap.loc = some cell → cap.loc % hw.pageWords = 0 ∧ cell.size % hw.pageWords = 0) ∧
       (decl.outside c = false → decl.outside d = false → s.started d = true ∧ s.ended d = false)

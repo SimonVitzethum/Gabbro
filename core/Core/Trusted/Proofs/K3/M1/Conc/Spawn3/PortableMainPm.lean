@@ -1,6 +1,6 @@
 module
 
-public import Core.Trusted.Proofs.K3.M1.Conc.Spawn2.ReplayPm
+public import Core.Trusted.Proofs.K3.M1.Conc.Spawn2.Replay.ReplayPm
 
 @[expose] public section
 
