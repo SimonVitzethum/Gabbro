@@ -118,7 +118,7 @@ theorem ref235_8 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
   intro hget
   change S.SharesKept (M.simage (rText [.share 0 1, .switch 20008 20008])) S.genericOs hw at hget
   rcases hget.1 [] (S.SState.start S.genericOs) 0 t0 0 1 (S.SRun.nil _) hrunsNil ht0
-      hdone0 hshareImg hdom with
+      hdone0 List.not_mem_nil hshareImg hdom with
     hwait | ⟨tr', s', m, hrun', -, -, -, -, -, hm2, hadv⟩
   · obtain ⟨t, ht, -, hcode, -⟩ := hwait
     rw [ht0] at ht

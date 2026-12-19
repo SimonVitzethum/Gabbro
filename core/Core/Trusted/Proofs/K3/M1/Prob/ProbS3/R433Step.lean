@@ -184,8 +184,7 @@ theorem r433Inv_step {M : CodeModel} {os : S.Os} {hw : S.SHw}
           exact absurd hd (by rw [hdonetrue]; decide)
         · rw [honly k hk0] at hk
           cases hk
-    | outsideOffer hk hd hcodei hblocks =>
-        rename_i k tt
+    | @outsideOffer k tt hk hd hcodei hblocks _ =>
         by_cases hk0 : k = 0
         · subst hk0
           rw [ht0] at hk

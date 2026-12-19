@@ -420,9 +420,12 @@ kinds, and only the first two kinds are premises of the promise at all:
   (answers to inputs independent of the host history, the memory and the mappings seen; on S the draw
   replacement of the probabilistic semantics applies only under it). Firmware calls (UEFI, SBI,
   PSCI, BIOS) are NOT OS rows. The host's answer relation takes the host history (every earlier call and
-  answer) as an argument, so a stateful host (file offsets, sequence numbers, time) is representable; a stop
-  call signals its thread, which stands still at its next instruction boundary, its buffer draining
-  afterwards and its handles passing to the stopper only then, so tgkill-like hosts satisfy the row.
+  answer, with the thread that made it) as an argument, so a stateful host (file offsets, sequence
+  numbers, time, thread-local state) is representable; a stop call signals its thread (once in a
+  start: a repeated stop of an already signalled thread signals nothing new), which stands
+  still at its next instruction boundary, its already buffered stores draining on meanwhile; the
+  exchange and the passing of its handles to the stopper happen at the call, the clearing of its
+  registers at the standstill, so tgkill-like hosts satisfy the row.
 - The OTHER ENVIRONMENT rows: firmware services, outside software across a channel, foreign callers of an
   `entry`, guests and VMs, network peers, devices confined by an IOMMU or by `dma` values. No leg of the
   promise names them as a premise: every answer of such software is an unbounded outside event (every value of
@@ -617,21 +620,37 @@ make start contents vacuous: `AdmissibleStart` admits every durable contents the
 start, `State.at`) and free entry registers (`AdmissibleCtl`), the A legs quantify over every such start at the
 text's declared domains and region, and a free loader judgement (`LoaderOkFree`) is named in the goal, so a program
 that does not sanitise its first durable contents reads attacker-chosen values observably. Likewise DMA is not
-coherent or flushed by platform fiat: device writes are queued and become visible on draining (coherent at once
-only under the `dmaCoherent` row), a device may write through a stale cached translation after revocation until
-a flush (only under the `iommuFlushOnRevoke` row), and eight aligned bytes persist atomically only under the
-`persistAtomic` row; an asynchronous stop of a single thread is an outside step, and under the
+coherent or flushed by platform fiat: without the `dmaCoherent` row a device write enters a posted-write queue
+and becomes the word's contents, for every context, at its drain — the model has no incoherent per-processor
+cache (a stale value read after the drain, or a dirty cache line overwriting a neighbour word after it, is not
+modelled; hardware with a cache the program does not invalidate is outside this model unless it selects the
+row). Row 13 is therefore coherence *and* visibility after completion: coherent at once, and visible to all
+once completed. A device may still write through a stale cached translation of its own after the program ends
+the cell by a revocation, a free or a quarantine — one stale entry per holding context, forgotten by that
+context's own flush and cleared like the queue by a crash — after a revocation only without the
+`iommuFlushOnRevoke` row, which guarantees the flush at the revocation; and eight aligned bytes persist
+atomically only under the `persistAtomic` row; an asynchronous stop of a single thread is an outside step, and under the
 `noSignals` row (`22`) the host stops no single context of the program and lets no handler run in
 one, so no outside `preempt` step occurs there (in A and in B alike: it needs `noSignals = false`).
 A text that declares a device or an outside party selects rows 13 (`dmaCoherent`), 21
-(`iommuFlushOnRevoke`) and 22 (`noSignals`), visibly in its catalogue selection. Open work of the
+(`iommuFlushOnRevoke`) and 22 (`noSignals`), visibly in its catalogue selection — so on every accepted text
+with a device the queued path is not taken at all: it stands in the legs to make a violation of them visible
+on hardware without the rows, exactly as the coherent write is checked, and no accepted program may rest on
+the queue's delay. On machine S there is no DMA step of either kind: devices act only through the host
+contract, whose outside writes are immediate coherent byte writes behind that contract, and rows 13 and 21
+have no S step (on S they bind only the existential hardware choice of `hwOkS`, never a step of the machine).
+Open work of the
 model: a host that stops a single thread without row 22, yet without handing that thread's handles
 to the outside party, is not yet carried by the legs (they would have to carry the stop without
 giving the outside party rights beyond its confinement); it is recorded as open, not assumed away.
 An outside party's
 write reaches every word of the pages its handle covers, in A as in B, with no regard for the cell's slot
 layout: a DMA device writes every word the same way, so a program that ends or reshapes a cell an outside
-party may still write breaks memory safety in both machines alike.
+party may still write breaks memory safety in both machines alike — on the queued path exactly as on the
+coherent one (the queued write is checked as a writing access, and its drain only while the entry's cell
+still lives in its generation). The one regard the model pays the layout is the recording: at a slot start
+the recorded type and width are the slot's, at a hole (an interior word, padding, an untyped field) the
+recording is free and the leg marks the access.
 
 ## 3. The definitions
 
@@ -1200,7 +1219,9 @@ model reports at the granularity the language offers:
    release memory outside items 1–3, the release of a region (`Ref.Step.free`) and the quarantine of §2.2.
 5. **Typed memory.** A `Ref` cell carries the layout its allocation was made for, and an access carries the type
    and width it reads or writes at its offset; `memorySafeAt` requires them to match the layout of the live
-   generation. Reading a variant's payload under another case, a slot under a foreign type, or one location with
+   generation. The layout is well formed (`LayoutOk`): the elaborated layouts define it only at slot starts
+   — an interior word of a multi-word slot, padding and an untyped field are holes with no
+   entry — every slot has positive width and a slot inside the cell ends inside it. Reading a variant's payload under another case, a slot under a foreign type, or one location with
    accesses of different widths is a `MemorySafe` violation; a checked decoding (a `format` view, L3) is the only way
    to read bytes as a type, and it is an access of that type.
 6. **No undefined contents.** A `Ref` allocation starts zero; the model machine matches it: a read of a slot or
@@ -1311,9 +1332,13 @@ nothing and projects nothing.
 4. **The outside may do anything.** In both machines answers arrive at any point with any payload,
    outside parties write any word of any cell they hold, and a crash comes at any point. A guarantee never
    rests on the behaviour of the outside. The value written and the address reached are free; an access's
-   `ty` and `width` are no capability of the party but the recording of the access: where it lands inside a
-   live cell through a held handle, the recorded pair is the layout slot it hits (in A and in B alike); on the
-   rest of the page, and through a cached translation after a revocation, the recording stays free.
+   `ty` and `width` are no capability of the party but the recording of the access, conditionally: where it
+   lands inside a cell no step has ended, at an offset whose layout defines a slot there, the recorded pair
+   is that slot (in A and in B alike); at a hole of the layout (an interior word, padding, an untyped
+   field) the recording stays free and the leg marks the access; on the rest of the page, and through a
+   cached translation after an ending step, the recording stays free. A partial, sub-word access is
+   recorded as a whole-word access with a free value: an over-approximation (every byte-merged outcome is
+   a free whole-word value), and the survival of the untouched bytes is never assumed.
 5. **Only accepted programs, and every one of them.** Every guarantee is stated for exactly the programs
    the checker accepts, never for fewer. The checker and the elaboration are computed functions of the
    program text (`accepts : String → Bool`); the guard refuses a goal theorem whose model uses a Core
@@ -1321,7 +1346,8 @@ nothing and projects nothing.
    proposition about the program's runs.
 6. **The only premises are hardware and OS.** `rows` (the selected hardware rows) is the only premise of
    every guarantee; fairness of hardware and host is added only for progress, as a property of the run
-   (`FairRun`: a context enabled at infinitely many steps acts at infinitely many steps); durations are the
+   (`FairRun`: a context enabled at infinitely many steps acts at infinitely many steps, and, where
+   device DMA is not coherent, a device write that stays queued is drained later); durations are the
     hardware's. Fair runs exist from every state (`fairRun_exists`), so the progress leg is never vacuous.
     The selection itself is fixed: every program selects row 7 (`reliableCompute`), so no register of a
     computer faults, and a program that declares no fault envelope also selects row 3 (`reliable`); a

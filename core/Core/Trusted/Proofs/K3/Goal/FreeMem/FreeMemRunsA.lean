@@ -79,7 +79,7 @@ theorem memRefInvFree_init {s : State} (hs : AdmissibleStart s)
     hdurn, ?_, ?_, fun l => ?_, fun l => ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_,
     ?_, hnonces, hkeysUsed, hkeysOnce, hshared, hrevoked, hforced, fun l => congrFun hlocks l,
     fun c l => ?_, fun l => congrFun hlockRank l, fun c => congrFun hspawner c,
-    fun l g => congrFun (congrFun hcreator l) g, hdevPending⟩
+    fun l g => congrFun (congrFun hcreator l) g, hdevPending.1⟩
   · rw [congrFun hstartDom c]
     exact hdom c
   · intro l cell hl

@@ -114,6 +114,7 @@ public import Core.Trusted.Proofs.AB.Run.Steps
 public import Core.Trusted.Proofs.AB.Run.Induct
 public import Core.Trusted.Proofs.AB.Run.Between
 public import Core.Trusted.Proofs.AB.Run.Theorem
+public import Core.Trusted.Proofs.AB.Run.TheoremCache
 public import Core.Trusted.Proofs.AB.Run.TheoremMain
 public import Core.Trusted.Proofs.AB.Agree.Simple
 public import Core.Trusted.Proofs.AB.OnceCounts
@@ -126,6 +127,7 @@ public import Core.Trusted.Proofs.AB.Agree.Budget
 public import Core.Trusted.Proofs.AB.Agree.Hold
 public import Core.Trusted.Proofs.AB.Agree.Protocol
 public import Core.Trusted.Proofs.AB.Agree.StepHb
+public import Core.Trusted.Proofs.AB.Agree.StepHb2
 public import Core.Trusted.Proofs.AB.Agree.Life
 public import Core.Trusted.Proofs.AB.Agree.Temporal
 public import Core.Trusted.Proofs.AB.Agree.Memory
@@ -180,6 +182,9 @@ public import Core.Trusted.Proofs.Axiomatic.Thread
 public import Core.Trusted.Proofs.Goal.Lengths
 public import Core.Trusted.Proofs.Goal.WaitsGroupNil
 public import Core.Trusted.Proofs.Goal.WaitsGroup
+public import Core.Trusted.Proofs.Goal.DmaSatisfiable
+public import Core.Trusted.Proofs.Goal.DmaSatisfiable2
+public import Core.Trusted.Proofs.Goal.DmaSatisfiable3
 public import Core.Trusted.Runs.OnS
 public import Core.Trusted.Goal.Legs
 public import Core.Trusted.Goal.Legs2

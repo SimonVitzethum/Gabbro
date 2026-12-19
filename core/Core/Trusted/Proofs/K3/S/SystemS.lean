@@ -84,7 +84,7 @@ theorem k3_sgoal_system :
       refine ⟨fun l hl => absurd hl (List.not_mem_nil), ?_⟩
       · intro hnocrash
         refine ⟨?_, ?_⟩
-        · intro _ k t th s hk hrun_k hth _
+        · intro _ k t th s hk hrun_k hth _ _
           have hmem : ps.getD k "" ∈ ps := getD_mem_of_lt hk
           have hp0 : ps.getD k "" = p0 := (m0_accepts_iff _).1 (hacc' _ hmem)
           obtain ⟨hhw_k, hos_k⟩ := hwok k hk
@@ -108,6 +108,8 @@ theorem k3_sgoal_system :
             ⟨⟨s1, hrun_k2⟩, hkeep_k⟩ hth (by
               obtain ⟨-, hinv0, -, -⟩ := (s_trace_class hos_k hhw_k hrun_k').1
               exact (hinv0 th hth).2.1)
+            (by obtain ⟨-, -, -, -, hinvstop⟩ := (s_trace_class hos_k hhw_k hrun_k').1
+                rw [hinvstop]; exact List.not_mem_nil)
           rcases hcont with hwaits | ⟨tr', s', m, hrun', hruns', hnoev, hwin, hle, hlt, hadv⟩
           · exact absurd hwaits
               (not_waitsOutside_p0 (s_trace_class hos_k hhw_k hrun_k').1 hth)
@@ -217,10 +219,12 @@ theorem k3_sgoal_system :
               · rw [p0_simage_ann_none t0.rip] at hann
                 cases hann
         · intro _ g hg_ne hg
-          obtain ⟨p0', hp0mem⟩ := exists_mem_of_ne_nil hg_ne
-          obtain ⟨-, p', -, hwaits⟩ := hg p0' hp0mem
-          obtain ⟨th, q, -, -, -, -, lk, hlk, -⟩ := hwaits
-          exact (List.not_mem_nil hlk).elim
+          obtain ⟨p0', hp0mem, hp0notpend⟩ := hg.2
+          obtain ⟨-, hp0w⟩ := hg.1 p0' hp0mem
+          rcases hp0w with hpend | ⟨p', -, hwaits⟩
+          · exact absurd hpend hp0notpend
+          · obtain ⟨th, q, -, -, -, -, lk, hlk, -⟩ := hwaits
+            exact (List.not_mem_nil hlk).elim
     · intro _ trs dlvs _ _
       rintro ⟨t0, g, hg_ne, -, -, hg⟩
       obtain ⟨p0', hp0mem⟩ := exists_mem_of_ne_nil hg_ne
@@ -248,7 +252,7 @@ theorem k3_sgoal_system :
 theorem prematureStop_refutable :
     ∃ (os : S.Os) (hw : S.SHw) (s s' : S.SState) (k j : Nat),
       S.SStep (fun _ => some .syscall) os hw s (.call k 8 [1, 0, 0, 0, 0, 0] 0 []) s' ∧
-        (s'.threads j).map S.Thread.done ≠ some true ∧ j ∈ s'.stopping := by
+        (s'.threads j).map S.Thread.done ≠ some true ∧ (j, k) ∈ s'.stopping := by
   let t0 : S.Thread := S.Thread.start
     (fun q => if q = .rax then 8 else if q = .rdi then 1 else 0)
     ⟨false, false, false, false, false, false, false⟩
@@ -281,7 +285,7 @@ theorem prematureStop_refutable :
     rw [hdone]
     intro h
     cases h
-  · have hst : (S.callState S.genericOs S.shwZero s 0 t0 0 []).stopping = [1] := rfl
+  · have hst : (S.callState S.genericOs S.shwZero s 0 t0 0 []).stopping = [(1, 0)] := rfl
     rw [hst]
     exact List.mem_cons_self
 

@@ -110,25 +110,33 @@ theorem progress_possible {code : Code} {decl : Decl} {hw : Hw} {u₀ s : CSys} 
             show n + 1 - k = n - k + 1 by omega]
           exact hrun (n - k)
   have hfair' : FairRun code decl hw state label := by
-    intro c' hinf' N
-    have hst' : ∀ N, ∃ m, N ≤ m ∧ Enabled code decl hw (st m) c' := by
-      intro N
-      obtain ⟨m, hm, he⟩ := hinf' (N + k)
-      refine ⟨m - k, by omega, ?_⟩
-      rw [hstate_ge m (by omega)] at he
-      exact he
-    obtain ⟨m, hm, ha⟩ := hfair c' hst' N
-    refine ⟨m + k, by omega, ?_⟩
-    obtain ⟨r, v, d, cell, w, rd, hl⟩ := ha
-    refine ⟨r, v, d, cell, w, rd, ?_⟩
-    rw [hlabel_ge (m + k) (by omega), Nat.add_sub_cancel]
-    exact hl
+    refine ⟨fun c' hinf' N => ?_, fun l n hcoh hpend => ?_⟩
+    ·
+      have hst' : ∀ N, ∃ m, N ≤ m ∧ Enabled code decl hw (st m) c' := by
+        intro N
+        obtain ⟨m, hm, he⟩ := hinf' (N + k)
+        refine ⟨m - k, by omega, ?_⟩
+        rw [hstate_ge m (by omega)] at he
+        exact he
+      obtain ⟨m, hm, ha⟩ := hfair.1 c' hst' N
+      refine ⟨m + k, by omega, ?_⟩
+      obtain ⟨r, v, d, cell, w, rd, hl⟩ := ha
+      refine ⟨r, v, d, cell, w, rd, ?_⟩
+      rw [hlabel_ge (m + k) (by omega), Nat.add_sub_cancel]
+      exact hl
+    · obtain ⟨m, hm, hl⟩ := hfair.2 l n hcoh (fun t ht => by
+        have h1 := hpend (t + k) (by omega)
+        rw [hstate_ge (t + k) (by omega), Nat.add_sub_cancel] at h1
+        exact h1)
+      refine ⟨m + k, by omega, ?_⟩
+      rw [hlabel_ge (m + k) (by omega), Nat.add_sub_cancel]
+      exact hl
   have hsk : state k = s := by rw [hstate_ge k (Nat.le_refl k), Nat.sub_self]; exact hst0
   have hfin : ∃ N, ∀ m, N ≤ m → (∀ l v, label m ≠ some (.env (.fault l v))) ∧
       (∀ c pc r v cap, label m ≠ some (.glitch c pc r v cap)) ∧ label m ≠ some (.env .crash) := by
     refine ⟨k, fun m hm => ?_⟩
     rw [hlabel_ge m hm]
-    rcases hkind (m - k) with hn | ⟨_, _, _, _, _, _, _, hn⟩ <;> rw [hn] <;>
+    rcases hkind (m - k) with hn | ⟨_, _, _, _, _, _, _, hn⟩ | ⟨_, hn⟩ <;> rw [hn] <;>
       exact ⟨fun _ _ h => (by cases h), fun _ _ _ _ _ h => (by cases h), fun h => (by cases h)⟩
   obtain ⟨m, hkm, hadv⟩ := hprog state label hinf hfair' hfin k c (by rw [hsk]; exact hst) ho hd
     (by rw [hsk]; exact hen)
@@ -149,7 +157,7 @@ theorem progress_possible {code : Code} {decl : Decl} {hw : Hw} {u₀ s : CSys} 
   · rw [hstate_ge m hkm] at hend
     exact ⟨es0, _, hr0, Or.inr (Or.inr hend)⟩
   · rw [hlabel_ge t ht1] at htcr
-    rcases hkind (t - k) with hn | ⟨_, _, _, _, _, _, _, hn⟩ <;> rw [hn] at htcr <;> cases htcr
+    rcases hkind (t - k) with hn | ⟨_, _, _, _, _, _, _, hn⟩ | ⟨_, hn⟩ <;> rw [hn] at htcr <;> cases htcr
 
 end Gabbro.Core.Ref
 

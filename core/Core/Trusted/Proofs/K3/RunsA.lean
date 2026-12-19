@@ -266,7 +266,7 @@ theorem outsideStep_p0_class {h : Hw} (hf : h.faults = false) {s : State} (hs : 
       exact hl
   · exact Or.inr (Or.inl rfl)
   · exact Or.inr (Or.inr ⟨_, rfl⟩)
-  · obtain ⟨c, v, hc, -⟩ := hOut.2
+  · obtain ⟨c, v, _, hc, -⟩ := hOut.2
     rw [hpend] at hc
     cases hc
 

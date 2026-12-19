@@ -18,7 +18,8 @@ follows the code from its entry: the events of a
    with every event, every context that has not
    ended starts again from its entry in its starting domain, every word falls back to its durable contents, every lock
    is free, and every earlier question and answer
-   is forgotten. Outside parties write any word of any cell they hold and touch any timing cell they share. The hardware
+   is forgotten. Outside      parties write any word of any cell they hold (a write only on coherent hardware, row 13; on
+     incoherent hardware the write is queued, `devWrite`) and touch any timing cell they share. The hardware
    may run instructions transiently between two
    of a context; that changes only the timing cell of its domain. A clock shows the wall clock of the ticks before it,
    and in a time-partitioned domain the time of
@@ -427,9 +428,12 @@ domains `dom0`: every context of the program
      register by the hardware or a crash), outside
      parties write, a confined one only through writable handles it holds, on the pages the cell touches. The value
      written and the address reached are free; the event's `ty` and `width` are no capability of the party but the
-     recording of the access: where it lands inside a live (unrevoked) cell, the recorded pair is the layout slot
-     it hits (`ly (e.loc - h.base) = some (e.ty, e.width)`), as in A; on the rest of the page, and after a revocation
-     through the cached translation, the recording stays free. An unconfined
+     recording of the access, conditionally: where it lands inside a cell no event has ended yet, at an
+     offset whose layout defines a slot there (a slot start), the recorded pair is that slot; at a hole
+     of the layout (`ly .. = none`: an interior word, padding, an untyped field) the recording stays free
+     and the typed leg marks it, as in A; on the rest of the page, and through a cached translation after
+     an ending event (a revocation without row 21, a free or a quarantine, with no flush of the party and
+     no crash since, `StaleBefore`), the recording stays free. An unconfined
      one writes any word, outside parties create cells outside the durable region and grant or share, never to a
      context of a
     declared device (`device`), only handles they
@@ -457,25 +461,27 @@ def ExecutionOf (code : Code) (hw : Hw) (outside device : Ctx → Bool) (dom0 : 
         (∃ pc n cell w sc ds, p.2 = .spec c pc n cell w sc ds) ∨ ∃ pc r v h, p.2 = .glitch c pc r v h) ∧
     (outside c = true → ∀ p ∈ evs, (∃ m, p.2 = .recv c m) ∨ (∃ h e, p.2 = .access h e none 0 ∧
       (e.kind = .write ∨ e.kind = .read) ∧ e.order = .rlx ∧ e.label = 0 ∧
-        (hw.confined c = true → x.Holds c h p.1 ∧ (e.kind = .write → h.write = true) ∧
-        ((∀ r c' h', r < p.1 → x.event r = some (.revoke c' h') → ¬ (h'.base = h.base ∧ h'.gen = h.gen)) ∨
-        (hw.iommuFlushOnRevoke = false ∧ ∃ r c' h', r < p.1 ∧ x.event r = some (.revoke c' h') ∧ h'.base = h.base ∧
+      (e.kind = .write → hw.dmaCoherent = true) ∧ (hw.confined c = true → x.Holds c h p.1 ∧ (e.kind = .write → h.write = true) ∧
+        ((∀ r c' h', r < p.1 → x.event r = some (.revoke c' h') → ¬(h'.base = h.base ∧ h'.gen = h.gen)) ∨ x.StaleBefore hw c h p.1 ∨
+        (hw.iommuFlushOnRevoke = false ∧
+          ∃ r c' h', r < p.1 ∧ x.event r = some (.revoke c' h') ∧ h'.base = h.base ∧
           h'.gen = h.gen ∧
           ∀ f, r < f → f < p.1 → x.event f ≠ some (.flushDev c h.base h.gen))) ∧
         ∃ n c' size o lb k pu du ly shp, x.event n = some (.alloc c' h.base size h.gen o lb k pu du ly shp) ∧
           OnPages hw h.base size e.loc ∧
-          ((∀ r c' h', r < p.1 → x.event r = some (.revoke c' h') → ¬ (h'.base = h.base ∧ h'.gen = h.gen)) →
-            h.base ≤ e.loc → e.loc < h.base + size → ly (e.loc - h.base) = some (e.ty, e.width)))) ∨
+          (¬ x.EndedBefore h.base h.gen p.1 →
+            h.base ≤ e.loc → e.loc < h.base + size → ly (e.loc - h.base) = none ∨ ly (e.loc - h.base) = some (e.ty, e.width)))) ∨
       (∃ h e, p.2 = .devWrite h e ∧ e.kind = .write ∧ hw.dmaCoherent = false ∧ e.order = .rlx ∧ e.label = 0 ∧
         (hw.confined c = true → x.Holds c h p.1 ∧ h.write = true ∧
-        ((∀ r c' h', r < p.1 → x.event r = some (.revoke c' h') → ¬ (h'.base = h.base ∧ h'.gen = h.gen)) ∨
-        (hw.iommuFlushOnRevoke = false ∧ ∃ r c' h', r < p.1 ∧ x.event r = some (.revoke c' h') ∧ h'.base = h.base ∧
+        ((∀ r c' h', r < p.1 → x.event r = some (.revoke c' h') → ¬(h'.base = h.base ∧ h'.gen = h.gen)) ∨ x.StaleBefore hw c h p.1 ∨
+        (hw.iommuFlushOnRevoke = false ∧
+          ∃ r c' h', r < p.1 ∧ x.event r = some (.revoke c' h') ∧ h'.base = h.base ∧
           h'.gen = h.gen ∧
           ∀ f, r < f → f < p.1 → x.event f ≠ some (.flushDev c h.base h.gen))) ∧
         ∃ n c' size o lb k pu du ly shp, x.event n = some (.alloc c' h.base size h.gen o lb k pu du ly shp) ∧
           OnPages hw h.base size e.loc ∧
-          ((∀ r c' h', r < p.1 → x.event r = some (.revoke c' h') → ¬ (h'.base = h.base ∧ h'.gen = h.gen)) →
-            h.base ≤ e.loc → e.loc < h.base + size → ly (e.loc - h.base) = some (e.ty, e.width)))) ∨
+          (¬ x.EndedBefore h.base h.gen p.1 →
+            h.base ≤ e.loc → e.loc < h.base + size → ly (e.loc - h.base) = none ∨ ly (e.loc - h.base) = some (e.ty, e.width)))) ∨
         p.2 = .crash ∨
       (∃ base size gen owner label purpose,
         p.2 = .alloc c base size gen owner label .data purpose 0 (rawLayout size) label ∧

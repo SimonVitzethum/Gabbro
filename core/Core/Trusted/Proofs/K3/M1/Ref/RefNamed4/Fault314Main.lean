@@ -145,7 +145,7 @@ theorem no314_sw : ∀ i j, ¬ Sw y314 i j := by
     fun hk => no314_access hk
   have hnoC : ∀ {k : Nat}, y314.event k = some .crash → False :=
     fun hk => no314_crash hk
-  rcases hsw with h | h | h | h | h | h | h | h | h
+  rcases hsw with h | h | h | h | h | h | h | h | h | h
   · obtain ⟨h1, e1, a1, d1, h2, e2, a2, d2, hi, -, -⟩ := h
     exact hnoA hi
   · obtain ⟨-, hh⟩ := h
@@ -200,6 +200,8 @@ theorem no314_sw : ∀ i j, ¬ Sw y314 i j := by
     have hc := evs314_cases hi
     rcases hc with hcase | hcase | hcase <;>
       simp only [markEv314, tickEv314, touchEv314, reduceCtorEq] at hcase
+  · obtain ⟨hh, e, l, hw, -⟩ := h
+    exact no314_devWrite hw.1
 
 /-- The mark execution is well formed. -/
 theorem y314_wellFormed : y314.WellFormed :=

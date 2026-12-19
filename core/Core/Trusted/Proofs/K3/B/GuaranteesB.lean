@@ -111,17 +111,24 @@ theorem k3_bGuarantees : ∀ p h, M0.accepts p → M0.rowsHold p h → h.faults 
     intro i c hh hi
     rcases hform i _ hi with heq | ⟨dd, _rd, heq⟩ | ⟨cell, w, heq⟩ | ⟨m, heq, -, -⟩ | heq |
       ⟨pc, n, cell, w, sc, ds, heq, -⟩ | ⟨cell, w, heq⟩ | ⟨l, heq⟩ | hd <;> first | (obtain ⟨ld, hd2⟩ := hd; cases hd2) | cases heq | simp_all only [reduceCtorEq]
+  have hno_devWrite : ∀ i hh e, x.event i ≠ some (.devWrite hh e) := by
+    intro i hh e hi
+    rcases hform i _ hi with heq | ⟨dd, _rd, heq⟩ | ⟨cell, w, heq⟩ | ⟨m, heq, -, -⟩ | heq |
+      ⟨pc, n, cell, w, sc, ds, heq, -⟩ | ⟨cell, w, heq⟩ | ⟨l, heq⟩ | ⟨ld, hd2⟩ <;> simp_all only [reduceCtorEq]
   refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · refine {
       wellFormed := hx.1.1
-      spatial := ⟨fun i hh e a d hi => (hno_access i hh e a d hi).elim,
+      spatial := ⟨⟨fun i hh e a d hi => (hno_access i hh e a d hi).elim,
+        fun i hh e hi => (hno_devWrite i hh e hi).elim⟩,
         fun i c a b dd fa fb hi => (hno_ctEq i c a b dd fa fb hi).elim⟩
       temporal := ⟨?_, fun i c key dest hi => (hno_wrap i c key dest hi).elim,
         fun i c key nl v purpose algo dur nf hi =>
-          (hno_crypto i c key (some (nl, v)) purpose algo dur nf hi).elim, ?_, ?_⟩
+          (hno_crypto i c key (some (nl, v)) purpose algo dur nf hi).elim, ?_, ?_,
+        fun i l w hh e hi hnew => ((hno_devWrite w hh e) hnew.1).elim⟩
       disjoint := hx.1.2.2.1.disjoint
-      raceFree := fun i j h1 e1 a1 d1 h2 e2 a2 d2 hi =>
-        (hno_access i h1 e1 a1 d1 hi).elim
+      raceFree := ⟨fun i j h1 e1 a1 d1 h2 e2 a2 d2 hi => (hno_access i h1 e1 a1 d1 hi).elim,
+        fun i j h e a d l w hh ee hi _ _ _ _ => (hno_access i h e a d hi).elim,
+        fun i j l w hh ee h e a d _ _ _ _ hp => (hno_devWrite w hh ee hp.1).elim⟩
       current := ⟨fun i hh e a d hi => (hno_access i hh e a d hi).elim, ?_,
         fun i c d hh a hi => (hno_grant i c d hh a hi).elim⟩
       noLeak := ⟨fun i c hh hi => (hno_endCtx i c hi).elim,
@@ -182,8 +189,8 @@ theorem k3_bGuarantees : ∀ p h, M0.accepts p → M0.rowsHold p h → h.faults 
   · intro i d lim hlim
     rw [hmem d] at hlim
     cases hlim
-  · intro i hh e a d hi
-    exact (hno_access i hh e a d hi).elim
+  · refine ⟨fun i hh e a d hi _ _ _ => (hno_access i hh e a d hi).elim,
+      fun i hh e hi _ _ _ => (hno_devWrite i hh e hi).elim⟩
   · intro i c holds hi
     exact (hno_clause i c holds hi).elim
   · refine ⟨?_, fun i c d hh a shp hi => (hno_grant i c d hh a shp hi).elim,
@@ -202,7 +209,10 @@ theorem k3_bGuarantees : ∀ p h, M0.accepts p → M0.rowsHold p h → h.faults 
       ⟨pc, n, cell, w, sc, ds, heq, -⟩ | ⟨cell, w, heq⟩ | ⟨l, heq⟩ | hd <;> first | (obtain ⟨ld, hd2⟩ := hd; cases hd2) | cases heq | simp_all only [reduceCtorEq]
   · refine ⟨fun i hh e a d hi => (hno_access i hh e a d hi).elim,
       fun i c hh d shp hi => (hno_free i c hh d shp hi).elim,
-      fun i c hh hi => (hno_erase i c hh hi).elim, ?_⟩
+      fun i c hh hi => (hno_erase i c hh hi).elim, ?_,
+      fun i hh e hi => (hno_devWrite i hh e hi).elim,
+      fun i c base size gen owner label kind purpose dur ly shp hi =>
+        (hno_alloc i c base size gen owner label kind purpose dur ly shp hi).elim⟩
     intro i c base size gen owner label kind purpose dur ly shp hi
     exact (hno_alloc i c base size gen owner label kind purpose dur ly shp hi).elim
   · intro ch ts hts
@@ -227,23 +237,28 @@ theorem k3_bGuarantees : ∀ p h, M0.accepts p → M0.rowsHold p h → h.faults 
       fun j c c' hs hi => (hno_preempt j c c' hs hi).elim⟩
   · intro i j c c' l r r' hi
     exact (hno_lockAcquire i c l r hi).elim
-  · refine ⟨fun i j hh e a d c hh' hi => (hno_access i hh e a d hi).elim, ?_, ?_, ?_⟩
-    · intro i j e l _ _ _ _ hi hlm
+  · refine ⟨fun i j hh e a d c hh' hi => (hno_access i hh e a d hi).elim, ?_, ?_, ?_, ?_, ?_⟩
+    · intro i j e l h2 e2 a2 d2 hi hlm hj _ _
       rcases hform i e hi with heq | ⟨dd, _rd, heq⟩ | ⟨cell, w, heq⟩ | ⟨m, heq, -, -⟩ | heq |
         ⟨pc, n, cell, w, sc, ds, heq, -⟩ | ⟨cell, w, heq⟩ | ⟨l2, heq⟩ | hd <;>
         first | (obtain ⟨ld, hd2⟩ := hd; rw [hd2] at hlm; rcases hlm with hu | hu <;> simp only [Ev.ReadsMem, Ev.WritesMem] at hu) |
           (rw [heq] at hlm; rcases hlm with hu | hu <;> simp only [Ev.ReadsMem, Ev.WritesMem] at hu) |
           simp_all only [reduceCtorEq]
-    · intro i j e e' l hi _ hwm _
+    · intro i j e e' l hi hj hwm hrm _
       rcases hform i e hi with heq | ⟨dd, _rd, heq⟩ | ⟨cell, w, heq⟩ | ⟨m, heq, -, -⟩ | heq |
         ⟨pc, n, cell, w, sc, ds, heq, -⟩ | ⟨cell, w, heq⟩ | ⟨l2, heq⟩ | hd <;>
-        first | (obtain ⟨ld, hd2⟩ := hd; rw [hd2] at hwm; simp only [Ev.WritesMem] at hwm) | (rw [heq] at hwm; simp only [Ev.WritesMem] at hwm) | simp_all only [reduceCtorEq]
-    · intro i j e l c hh hi hlm _
+        first | (obtain ⟨ld, hd2⟩ := hd; rw [hd2] at hwm; simp only [Ev.WritesMem] at hwm) |
+          (rw [heq] at hwm; simp only [Ev.WritesMem] at hwm) | simp_all only [reduceCtorEq]
+    · intro i j e l c hh hi hlm hj _
       rcases hform i e hi with heq | ⟨dd, _rd, heq⟩ | ⟨cell, w, heq⟩ | ⟨m, heq, -, -⟩ | heq |
         ⟨pc, n, cell, w, sc, ds, heq, -⟩ | ⟨cell, w, heq⟩ | ⟨l2, heq⟩ | hd <;>
         first | (obtain ⟨ld, hd2⟩ := hd; rw [hd2] at hlm; rcases hlm with hu | hu <;> simp only [Ev.ReadsMem, Ev.WritesMem] at hu) |
           (rw [heq] at hlm; rcases hlm with hu | hu <;> simp only [Ev.ReadsMem, Ev.WritesMem] at hu) |
           simp_all only [reduceCtorEq]
+    · intro i j hh e c hh' hi hj hb hg
+      exact (hno_devWrite i hh e hi).elim
+    · intro i j l w hh ee c hh2 hi hj hp _
+      exact (hno_devWrite w hh ee hp.1).elim
   · refine ⟨?_, ?_⟩
     · intro i e c hh hi huse
       rcases hform i e hi with heq | ⟨dd, _rd, heq⟩ | ⟨cell, w, heq⟩ | ⟨m, heq, -, -⟩ | heq |

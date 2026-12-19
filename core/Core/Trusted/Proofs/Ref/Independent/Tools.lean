@@ -80,7 +80,7 @@ theorem not_stepSync_access {run : Run} {i j : Nat} {c1 : Ctx} {v1 : Cap} {e1 : 
     ⟨_, _, _, _, _, _, _, _, h1, _⟩ | ⟨_, _, _, h1, _⟩ | ⟨_, _, e, _, _, _, _, _, _, _, h1, _, _, hr, _⟩ |
     ⟨c, c', _, hjp', _⟩ | ⟨_, _, _, h1, _⟩ | ⟨_, _, _, _, _, c₂, h₂, _, h2, _, _, _⟩ |
     ⟨_, _, _, _, _, h1, _, _, _, _⟩ | ⟨_, _, _, _, _, _, _, h1, _, _, _, _, _, _⟩ |
-    ⟨_, _, _, _, _, _, h1, _, _, _, _, _, _⟩
+    ⟨_, _, _, _, _, _, h1, _, _, _, _, _, _⟩ | ⟨_, _, _, _, h1, _, _, _, _, _⟩
   all_goals first
     | (rw [hi] at h1; cases h1; done)
     | exact hjc h2
@@ -100,6 +100,7 @@ def Step.raceSafe : Step → Bool
   | .switchDomain .. => false
   | .ctEq .. => false
   | .crypto _ _ (some _) .. => false
+  | .drainDev .. => false
   | .preempt .. => false
   | _ => true
 
@@ -125,22 +126,9 @@ theorem raceFree_of_atomic {init : State} {run : Run} (h : run.all Step.raceSafe
   · rcases hr with ⟨_, _, e1, _, _, _, _, e2, _, _, hi, hj, _, ha, _, _⟩ | ⟨_, e, _, he, _⟩ |
       ⟨_, _, _, _, hi, _⟩ | ⟨_, _, _, _, _, _, _, _, hj, _⟩ | ⟨ri, _, _, _, _, _, _, hri, ht, _⟩ |
       ⟨ri, _, _, hri, _, hw, _⟩ | ⟨_, _, _, _, _, hi7, _⟩ | ⟨_, _, _, _, _, _, _, hi8, _⟩ |
-      ⟨ri9, _, _, _, hri9, ht9, _⟩
-    rotate_left 8
-    · have hs := safe_of_get h hri9
-      rw [touch_unsafe ht9] at hs
-      cases hs
-    rotate_left 4
-    · have hs := safe_of_get h hri
-      rw [touch_unsafe ht] at hs
-      cases hs
-    · have hs := safe_of_get h hri
-      rw [touch_unsafe (Or.inr hw)] at hs
-      cases hs
-    · have hs := safe_of_get h hi7
-      cases hs
-    · have hs := safe_of_get h hi8
-      cases hs
+      ⟨ri9, _, _, _, hri9, ht9, _⟩ | ⟨_, _, _, _, _, _, _, _, _, hi, hj, _, _, _, _, _, _⟩ |
+      ⟨_, _, _, _, _, _, _, _, _, hi, hj, _, _, _, _, _, _⟩ | ⟨_, _, _, _, _, hi, hj, _, _, _, _⟩ |
+      ⟨_, _, _, _, _, _, hi, hj, _, _, _, _, _, _⟩
     · have h1 : e1.order.atomic = true := safe_of_get h hi
       have h2 : e2.order.atomic = true := safe_of_get h hj
       rcases ha with ha | ha
@@ -153,6 +141,27 @@ theorem raceFree_of_atomic {init : State} {run : Run} (h : run.all Step.raceSafe
       have hs := safe_of_get h hb
       cases b <;> first | (cases he; done) | (cases hs; done)
     · have hs := safe_of_get h hi
+      cases hs
+    · have hs := safe_of_get h hj
+      cases hs
+    · have hs := safe_of_get h hri
+      rw [touch_unsafe ht] at hs
+      cases hs
+    · have hs := safe_of_get h hri
+      rw [touch_unsafe (Or.inr hw)] at hs
+      cases hs
+    · have hs := safe_of_get h hi7
+      cases hs
+    · have hs := safe_of_get h hi8
+      cases hs
+    · have hs := safe_of_get h hri9
+      rw [touch_unsafe ht9] at hs
+      cases hs
+    · have hs := safe_of_get h hj
+      cases hs
+    · have hs := safe_of_get h hi
+      cases hs
+    · have hs := safe_of_get h hj
       cases hs
     · have hs := safe_of_get h hj
       cases hs

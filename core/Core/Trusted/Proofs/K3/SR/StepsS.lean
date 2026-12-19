@@ -312,7 +312,7 @@ theorem openUnitS_of_execS {os : S.Os} {hw : S.SHw} {s : S.SState} {t t' : S.Thr
     (hexec : S.Exec hw s.starts s.mem t i t' m') (hmf : i ≠ .mfence)
     (hsplit1 : ∀ o r, i ≠ .xchg o r) (hsplit2 : ∀ o r, i ≠ .cmpxchg o r)
     (hvis : SEv.visibleB (M0.simage p0) (.exec 0 t.rip) = false)
-    (hstopn : (0 : Nat) ∉ s.stopping) :
+    (hstopn : (0 : Nat) ∉ s.stopping.map Prod.fst) :
     openUnitS (M0.simage p0) os hw s 0 := by
   refine ⟨t.rip, _, @SStep.exec (M0.simage p0).code os hw s 0 t t' i m' ht hdone hblocked
     hcode henc hexec ?_ ?_ ?_ hstopn, hvis⟩

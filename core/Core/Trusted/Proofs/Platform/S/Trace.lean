@@ -193,7 +193,7 @@ theorem cryptoHygiene_wrap_erfuellbar : ∃ img tr, CryptoHygiene tr img ∧
     exact (hendsNever f 8192 hend).elim
   have hlos1 : ∀ k base, ¬ LosesAt witWrapTrace witWrapImg k base 1 := by
     intro k base h
-    rcases h with ⟨-, dst, w, hop⟩ | hE | ⟨k', c, -, hop, -, -⟩ | hop | hends | ⟨d, -, hop⟩
+    rcases h with ⟨-, dst, w, hop⟩ | hE | ⟨k', c, -, hop, -, -⟩ | hop | hends | hstops | ⟨d, -, hop⟩
     · rw [hop1] at hop; cases hop
     · exact hendsNever 1 base hE
     · rw [hop1] at hop; cases hop
@@ -202,6 +202,8 @@ theorem cryptoHygiene_wrap_erfuellbar : ∃ img tr, CryptoHygiene tr img ∧
       · obtain ⟨-, -, he⟩ := hevent htr; cases he
       · obtain ⟨-, -, he⟩ := hevent htr; cases he
       · obtain ⟨-, -, he⟩ := hevent htr; cases he
+    · obtain ⟨s, k', n, args, r, ps, t, htr, -, -, -, -, -⟩ := hstops
+      obtain ⟨-, -, he⟩ := hevent htr; cases he
     · rw [hop1] at hop; cases hop
   have hthread0 : witWrapTrace.thread 0 = some 0 := rfl
   have hthread1 : witWrapTrace.thread 1 = some 0 := rfl
@@ -378,7 +380,7 @@ def witStopState : SState where
   mem := fun _ => 0
   durable := fun _ => 0
   hist := []
-  stopping := [0]
+  stopping := [(0, 1)]
 
 /-- Satisfiable: `WrapHealed` by the ordinary drain of a signalled thread's buffered call store
     (the call at step 1 issued the store after the wrap; at step 2 thread 0, on the stopping list,
