@@ -85,7 +85,8 @@ theorem pBigExtraR_act_high {M : CodeModel} (hM : M.elaborate = elaborateText) {
           · intro _ hk; cases hk
         · rw [(atJoin_fields).2.2.2.2.1]
           exact hcap.1
-      · exact absurd hpc (by omega)    | swap r0 k0 off0 v0 o0 ty0 w0 =>
+      · exact absurd hpc (by omega)
+    | swap r0 k0 off0 v0 o0 ty0 w0 =>
       simp only [Option.some.injEq] at hst
       cases hst
       obtain ⟨hpc45, rfl⟩ := hswap r0 k0 off0 v0 o0 ty0 w0 rfl
@@ -299,6 +300,7 @@ theorem pBigExtraR_act_high {M : CodeModel} (hM : M.elaborate = elaborateText) {
     | ask q0 =>
       obtain ⟨hpc143, rfl⟩ := hask q0 rfl
       refine ⟨?_, pBigExtraCap_none rfl⟩
+      simp only [PBigExtraR, PBigExtra]
       rw [hu.inv.askedCount (by omega)]
       exact Nat.zero_le _
     | _ => exact absurd hst (by simp only [Option.some.injEq, reduceCtorEq, not_false_eq_true])
