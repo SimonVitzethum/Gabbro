@@ -154,7 +154,7 @@ def OutEvForm (hw : Hw) (u : CSys) (e : Option CEv) : Prop :=
     ev.rf = none ∧ cap.write = true) ∨
   (∃ m, e = some (.env (.recv 0 m)) ∧ m.label = 0 ∧ m.payload < 2 ^ 64) ∨
   (∃ loc gen, e = some (.env (.flushDev 1 loc gen))) ∨
-  ((∃ shp, e = some (.env (.preempt 1 0 shp))) ∧ hw.noSignals = false) ∨
+  ((∃ shp, e = some (.env (.preempt 1 0 shp)) ∧ shp = 0) ∧ hw.noSignals = false) ∨
   (∃ base size pup, e = some (.env (.alloc 1 base size 0 .data pup 0 (rawLayout size)
       false 0)) ∧ 0 < size ∧ base % hw.pageWords = 0 ∧ size % hw.pageWords = 0 ∧
     base + size ≤ 2 ^ 64 ∧
@@ -204,7 +204,7 @@ theorem out_allowed_emit {hw : Hw} {u : CSys} {e : Option CEv} (he : OutEvForm h
     ⟨b, g, shp, d, cell, w, vv, rd, rfl, -, hshp, -, -, -⟩ |
     ⟨b, g, shp, d, cell, w, vv, rd, rfl, -, hshp, -, -, -⟩ | ⟨q, d, cell, w, vv, rd, rfl, -, -⟩ |
     ⟨cap, ev, rfl, h1, h2, h3, h4, h5, h6, h7⟩ | ⟨m, rfl, h1, h2⟩ |
-    ⟨loc, gen, rfl⟩ | ⟨⟨shp, rfl⟩, hsig⟩ | ⟨base, size, pup, rfl, h1, h2, h3, h4, -, -⟩ |
+    ⟨loc, gen, rfl⟩ | ⟨⟨shp, rfl, -⟩, hsig⟩ | ⟨base, size, pup, rfl, h1, h2, h3, h4, -, -⟩ |
     ⟨dd, cap, rfl, h1, h2, -⟩ | ⟨dd, cap, rfl, h1, h2, -⟩ | rfl | ⟨l, rfl⟩ |
     ⟨pc, n, cell, w, sc, ds, rfl, -⟩ | ⟨cell, w, rfl⟩) <;>
     simp only [CEv.emit, Option.toList_some, Option.toList_none, List.cons_append,
