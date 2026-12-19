@@ -326,14 +326,14 @@ theorem r342_declPrintable : ∀ d ∈ r342D, DeclPrintable d := by
 
 theorem r342_textOk : ∀ s ∈ r342S, StmtTextOk s := by
   intro s hs
-  simp only [r342S, List.mem_cons, List.mem_singleton] at hs
+  simp only [r342S, List.mem_cons, List.not_mem_nil, or_false] at hs
   rcases hs with rfl | rfl
   · exact stmtTextOk_p0Send
   · exact stmtTextOk_stop
 
 theorem r342_h54 : ∀ s ∈ r342S, declareLine (joinWords (printStmt s)) = false := by
   intro s hs
-  simp only [r342S, List.mem_cons, List.mem_singleton] at hs
+  simp only [r342S, List.mem_cons, List.not_mem_nil, or_false] at hs
   rcases hs with rfl | rfl
   · simp only [declareLine, wordsOf_printStmt stmtTextOk_p0Send, p0Send, printStmt]; rfl
   · simp only [declareLine, wordsOf_printStmt stmtTextOk_stop, printStmt]; rfl
@@ -359,7 +359,7 @@ theorem r342_wellFormed : WellFormedText r342 := by
     ?_ ?_
   · intro t ht
     obtain ⟨s, hs, hst⟩ := ht
-    simp only [r342S, List.mem_cons, List.mem_singleton] at hs
+    simp only [r342S, List.mem_cons, List.not_mem_nil, or_false] at hs
     rcases hs with rfl | rfl
     · rcases hst with h | ⟨r, h⟩ <;>
         simp only [p0Send, Stmt.send.injEq, reduceCtorEq] at h
