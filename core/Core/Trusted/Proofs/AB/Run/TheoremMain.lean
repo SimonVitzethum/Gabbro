@@ -214,7 +214,7 @@ theorem readX_executionOf {code : Code} {decl : Decl} {hw : Hw} {dom : Ctx → D
                 · rcases hCreated with ⟨c₀, du₀, ly₀, shp₀, h⟩ | ⟨c₀, du₀, ly₀, shp₀, cv₀, h⟩
                   · have h2 := h.symm.trans he
                     simp only [Option.some.injEq, Ev.alloc.injEq] at h2
-                    obtain ⟨rfl, -, -, -, -, -, -, -, -, rfl, rfl⟩ := h2
+                    obtain ⟨rfl, -, -, -, -, -, -, -, rfl, rfl, rfl⟩ := h2
                     exact Or.inl h
                   · have h2 := h.symm.trans he
                     simp only [Option.some.injEq, reduceCtorEq] at h2
