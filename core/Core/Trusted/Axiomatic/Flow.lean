@@ -68,12 +68,14 @@ def CryptoHygiene (x : Execution) : Prop :=
   ((∀ i c key dest j c' h, x.event i = some (.wrap c key dest) → x.event j = some (.persist c' h) →
     i < j → h.base = dest →
     ∃ k, x.Updates k dest ∧ i < k ∧ k < j) ∧
-    /- A restore (row 27) is a replay: it sets the reference state, the control of every
-      context and the microarchitectural state back to the snapshot, so the program executes
-      the snapshotted steps again, visibly in the run; and it rewinds the key and nonce
-      bookkeeping, so a key the snapshot had not used may be used again. An execution with a
-      restore is therefore never cryptographically hygienic, by the replay and by the hygiene
-      ban alike. -/
+    /- A restore (row 27) is a replay on A and S: it sets the reference state, the control of
+      every context and the microarchitectural state back to the snapshot, so the program
+      executes the snapshotted steps again, visibly in the run; and it rewinds the key and
+      nonce bookkeeping, so a key the snapshot had not used may be used again. On B a restore
+      is the hardware event `.restore`, which `CryptoHygiene` forbids in every execution; its
+      effect on the contexts is not modelled, since every execution containing it already
+      breaks that leg. An execution with a restore is therefore never cryptographically
+      hygienic, by the replay and by the hygiene ban alike. -/
   (∀ i, x.event i = some .restore → False))
 
 /-- Erasure: when a context switches out of a domain, every write of secret data (a label above zero) that any context

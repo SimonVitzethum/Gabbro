@@ -90,8 +90,16 @@ public import Core.Trusted.Axiomatic.FlowB
   hold for   accepted programs. The assumptions are the selected rows of the hardware catalogue — the host duties
   named below that rows 24 to 27 name (no undeclared access, resident private memory, no physical
   observation, no restore) are conjuncts of `GabbroGoal`: every accepted text selects all four rows, and
-  without a row one step per machine under the same guard, with the same effect, occurs on A, B
-  and S and breaks a leg; the remaining host
+  without a row one step per machine under the same guard occurs on A, B and S and breaks a
+  leg — the effects differ: an `undWrite` writes a word and its durable contents on A, only an
+  event on B and one byte of RAM (with a stale entry) on S; an `undRead` reads a word on A,
+  only an event on B and only a byte address on S; an `undSet` sets a register, its handle and
+  the instruction pointer in one step on A and B, but on S register and instruction pointer
+  are two steps (`undSet`/`undRip`) with no handle or label; a `copyOut`/`physObs` records a
+  word on A, a byte with its value on S and only an event on B; on A and S a restore replays
+  the whole state (on B a restore is the hardware event `.restore`, which `CryptoHygiene`
+  forbids in every execution; its effect on the contexts is not modelled, since every
+  execution containing it already breaks that leg); the remaining host
   duties (signals or handlers in a thread beyond row 22, no counter exposed) are tier-3 named assumptions of the
   platform outside the Lean statement, as PERFECT-MODEL §7 lists them (for S also
   that an x86-64 processor runs the instructions of S as S defines them, with x86-TSO and no transient

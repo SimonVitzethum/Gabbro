@@ -199,7 +199,7 @@ theorem xPhysO_consistent : Consistent xPhysO (some 0) (fun _ => none) (fun _ =>
           rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> decide)
     (fun h => by cases h) rfl rfl rfl rfl rfl
 
-/-- Every kind of event occurs in a consistent run. -/
+/-- Every kind of event except `restore` occurs in a consistent run (see `EveryEventOccurs`). -/
 theorem everyEventOccurs : EveryEventOccurs := by
   intro e hre
   cases e with
