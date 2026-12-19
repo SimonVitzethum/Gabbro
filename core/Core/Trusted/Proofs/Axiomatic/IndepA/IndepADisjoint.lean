@@ -51,7 +51,7 @@ theorem runDisjoint_event : ∀ i v, runDisjoint.event i = some v →
 /-- No cell ever ends in the run. -/
 theorem runDisjoint_noEnds : ∀ f base gen, ¬ runDisjoint.Ends f base gen := by
   intro f base gen hends
-  rcases hends with ⟨c, h, d, shp, hev, _, _⟩ | ⟨c, h, hev, _, _⟩ | ⟨c, h, hev, _, _⟩
+  rcases hends with ⟨c, h, d, shp, hev, _, _⟩ | ⟨c, h, shp, hev, _, _⟩ | ⟨c, h, shp, hev, _, _⟩
   · rcases runDisjoint_event f _ hev with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
   · rcases runDisjoint_event f _ hev with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
   · rcases runDisjoint_event f _ hev with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
@@ -78,16 +78,16 @@ theorem runDisjoint_sw : ∀ i j, Sw runDisjoint i j → i < j := by
     exact hlt
   · obtain ⟨c, c', d, e, _, hi, hj, _⟩ := h
     rcases runDisjoint_event i _ hi with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
-  · obtain ⟨c, c', hi, hj⟩ := h
+  · obtain ⟨c, c', _shp, hi, hj⟩ := h
     rcases runDisjoint_event i _ hi with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
   · exact h.1
-  · obtain ⟨_, _, _, _, _, _, _, _, _, _, hij, _⟩ := h
+  · obtain ⟨_, _, _, _, _, _, _, _, _, _, _, hij, _⟩ := h
     exact hij
-  · obtain ⟨_, _, _, _, _, _, _, _, hij, _⟩ := h
+  · obtain ⟨_, _, _, _, _, _, _, _, _, hij, _⟩ := h
+    exact hij
+  · obtain ⟨_, _, _, _, _, _, _, _, _, _, _, _, hij, _, _, _⟩ := h
     exact hij
   · obtain ⟨_, _, _, _, _, _, _, _, _, _, _, hij, _, _, _⟩ := h
-    exact hij
-  · obtain ⟨_, _, _, _, _, _, _, _, _, _, hij, _, _, _⟩ := h
     exact hij
 theorem runDisjoint_wf : runDisjoint.WellFormed := by
   have w := ofList_wf
@@ -150,19 +150,19 @@ theorem runDisjoint_current : Current runDisjoint := by
 
 theorem runDisjoint_noleak : NoLeak runDisjoint := by
   refine ⟨?_, ?_, ?_, ?_, ?_⟩
-  · intro i c h hev hholds
+  · intro i c h shp hev hholds
     rcases runDisjoint_event i _ hev with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
-  · intro i c l r hev
+  · intro i c l r shp hev
     refine ⟨fun a ha => ?_, fun w hw => ?_⟩
     · rcases runDisjoint_event i _ hev with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq <;> rcases runDisjoint_event a _ ha with ⟨rfl, heq2⟩ | ⟨rfl, heq2⟩ <;> cases heq2
     · rcases runDisjoint_event i _ hev with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq <;> rcases runDisjoint_event w _ hw with ⟨rfl, heq2⟩ | ⟨rfl, heq2⟩ <;> cases heq2
-  · intro i c d h hev hholds
+  · intro i c d h shp hev hholds
     rcases runDisjoint_event i _ hev with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
-  · intro i c d l r hev
+  · intro i c d l r shp hev
     refine ⟨fun a ha => ?_, fun w hw => ?_⟩
     · rcases runDisjoint_event i _ hev with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq <;> rcases runDisjoint_event a _ ha with ⟨rfl, heq2⟩ | ⟨rfl, heq2⟩ <;> cases heq2
     · rcases runDisjoint_event i _ hev with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq <;> rcases runDisjoint_event w _ hw with ⟨rfl, heq2⟩ | ⟨rfl, heq2⟩ <;> cases heq2
-  · intro i c₀ c hsx l r hev
+  · intro i c₀ c hsx l r shp hev
     refine ⟨fun a ha => ?_, fun w hw => ?_⟩
     · rcases runDisjoint_event i _ hev with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq <;> rcases runDisjoint_event a _ ha with ⟨rfl, heq2⟩ | ⟨rfl, heq2⟩ <;> cases heq2
     · rcases runDisjoint_event i _ hev with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq <;> rcases runDisjoint_event w _ hw with ⟨rfl, heq2⟩ | ⟨rfl, heq2⟩ <;> cases heq2
