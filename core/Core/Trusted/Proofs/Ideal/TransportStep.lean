@@ -150,7 +150,7 @@ theorem apply_devCache_self {s s' : State} (hcells : s.cells = s'.cells) (hheld 
       | exact hdevCache
       | exact List.Perm.refl _
       | exact List.Perm.filter _ hdevCache
-      | (split <;> first
+      | (try split <;> try split <;> first
           | exact hdevCache
           | exact List.Perm.append (List.Perm.filterMap _ hcapCtxs) hdevCache)
 
