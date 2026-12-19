@@ -223,6 +223,10 @@ theorem vcD_declPrintable : ∀ d ∈ vcD, DeclPrintable d := by
 
 theorem vc_ne : vcD.length + [Stmt.stop].length ≠ 0 := stop_ne
 
+theorem vc_declLines : declLines vc = vcD :=
+  declLines_printTextOf vcD_declPrintable stop_textOk vc_ne
+
+
 theorem vc_decl_decls : DeclsWellFormed vc := by
   have h512 : 512 ≤ 2 ^ 64 := by
     have h9 : (2 : Nat) ^ 9 ≤ 2 ^ 64 := Nat.pow_le_pow_right (by omega) (by omega)
@@ -234,39 +238,89 @@ theorem vc_decl_decls : DeclsWellFormed vc := by
       rw [hof] at hd
       obtain ⟨d', -, rfl⟩ := List.mem_map.mp hd
       rfl),
-    ?_, ?_, ?_, ?_, ?_, ?_,
+    ?_,
+    ?_,
+    ?_,
+    ?_,
+    ?_,
+    ?_,
     (fun k hk => by
       rw [hof] at hk
       simp only [List.mem_map, Option.some.injEq, vcD, List.mem_cons, List.not_mem_nil,
-        or_false, reduceCtorEq, DeclLine.outside.injEq] at hk
+        or_false, reduceCtorEq, false_or, DeclLine.outside.injEq] at hk
       obtain ⟨h1, -⟩ := hk
       omega),
-    ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_,
+    ?_,
+    ?_,
+    ?_,
+    ?_,
+    ?_,
+    ?_,
+    ?_,
+    ?_,
+    ?_,
+    ?_,
+    ?_,
     (fun i hi => by
       rw [hof] at hi
-      simp only [List.mem_map, Option.some.injEq, vcD, List.mem_cons, List.not_mem_nil,
-        or_false, reduceCtorEq, false_or, DeclLine.row.injEq] at hi
-      rcases hi with rfl | rfl | rfl | rfl | rfl | rfl <;>
+      obtain ⟨d', hd', hdd⟩ := List.mem_map.mp hi
+      rw [Option.some.injEq] at hdd
+      subst hdd
+      simp only [vcD, List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false,
+        reduceCtorEq, false_or, DeclLine.row.injEq] at hd'
+      rcases hd' with rfl | rfl | rfl | rfl | rfl | rfl <;>
         exact ⟨lt_of_lt_of_le (by omega) h512, by decide, fun h => absurd h (by decide),
           by decide⟩),
     ?_,
     (fun i j hi hj => by
       rw [hof] at hi hj
-      simp only [List.mem_map, Option.some.injEq, vcD, List.mem_cons, List.not_mem_nil,
-        or_false, reduceCtorEq, false_or, DeclLine.row.injEq] at hi hj
-      rcases hi with rfl | rfl | rfl | rfl | rfl | rfl <;>
-        rcases hj with rfl | rfl | rfl | rfl | rfl | rfl <;>
+      obtain ⟨d₁, hd₁, hdd₁⟩ := List.mem_map.mp hi
+      obtain ⟨d₂, hd₂, hdd₂⟩ := List.mem_map.mp hj
+      rw [Option.some.injEq] at hdd₁ hdd₂
+      subst hdd₁
+      subst hdd₂
+      simp only [vcD, List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false,
+        reduceCtorEq, false_or, DeclLine.row.injEq] at hd₁ hd₂
+      rcases hd₁ with rfl | rfl | rfl | rfl | rfl | rfl <;>
+        rcases hd₂ with rfl | rfl | rfl | rfl | rfl | rfl <;>
         exact ⟨fun _ _ => by decide, fun _ _ => by decide⟩),
-    ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_
+    ?_,
+    ?_,
+    ?_,
+    ?_,
+    ?_,
+    ?_,
+    ?_,
+    ?_,
+    ?_,
+    ?_,
+    ?_,
+    ?_,
+    ?_,
+    ?_,
+    ?_,
+    ?_,
+    ?_,
+    ?_,
+    ?_,
+    ?_,
+    ?_,
+    ?_,
+    ?_,
+    ?_,
+    ?_,
+    ?_,
     ?_,
     (by
-      simp only [vc_declLines, vcD, List.filterMap_cons, List.filterMap_nil, DeclLine.key];
-        exact List.nodup_cons.mpr ⟨List.not_mem_nil, List.nodup_nil⟩),
-    ?_, ?_, ?_,
+      simp only [vc_declLines, vcD, List.filterMap_cons, List.filterMap_nil, DeclLine.key]
+      exact List.nodup_cons.mpr ⟨List.not_mem_nil, List.nodup_nil⟩),
+    ?_,
+    ?_,
+    ?_,
     (fun line hl => by
       rw [splitLines_printTextOf stop_textOk vc_ne, dropWhile_printTextOf_lines stop_textOk] at hl
       obtain ⟨s, hs, rfl⟩ := List.mem_map.mp hl
-      exact Or.inl (Gabbro.Core.Goal.M1.RefAB.declareLine_printStmt (stop_textOk s hs))),) <;>
+      exact Or.inl (Gabbro.Core.Goal.M1.RefAB.declareLine_printStmt (stop_textOk s hs)))) <;>
     ((repeat intro) <;> simp_all only [hof, vcD, List.mem_cons, List.mem_singleton,
       List.not_mem_nil, or_false, false_or, exists_false, and_true, true_and,
       and_false, false_and, reduceCtorEq, eq_self_iff_true,
@@ -290,9 +344,6 @@ theorem vc_wellFormed : WellFormedText vc := by
     rcases h with h | ⟨r, h⟩ <;> cases h
   · intro c l hl
     simp only [vcD, List.mem_cons, List.not_mem_nil, or_false, reduceCtorEq] at hl
-
-theorem vc_declLines : declLines vc = vcD :=
-  declLines_printTextOf vcD_declPrintable stop_textOk vc_ne
 
 theorem vc_rows : rowsOfText vc = [7, 3, 18, 13, 21, 22] := by
   simp only [vc, rowsOfText_printTextOf vcD_declPrintable stop_textOk vc_ne] <;>
