@@ -50,7 +50,7 @@ theorem pBigExtraOkR_proof {M : CodeModel} (hM : M.elaborate = elaborateText)
       simp only [CEv.emit, Option.toList_some, List.cons_append, List.nil_append,
         List.append_assoc, List.mem_cons, List.not_mem_nil, or_false] at hst
       rcases hst with rfl | rfl | rfl
-      · exact pBigExtraR_act hM hu hinstr hexec hf0 st0 rfl
+      · exact pBigExtraR_act hM hu hinstr hexec hf0 st rfl
       · exact ⟨True.intro, pBigExtraCap_none rfl⟩
       · exact ⟨True.intro, pBigExtraCap_none rfl⟩
   | env houtStep =>
