@@ -81,8 +81,8 @@ theorem liveB_succ_1 {M : CodeModel} (F : PBigFacts M) {x : Execution} {hw : Hw}
                | (cases hcon <;> omega)
                | (cases hcon
                   exact alloc_base_live_false' hdisj hwf hfresh hhist ⟨_, _, _, _, hev⟩ hcell1 hne1))
-       exact hnocr a1 sz1 own1 l1 kd1 pu1 st2
-         ⟨by rw [hcapEq]; exact hcr1, by rw [hcapEq]; exact hcell2, hne2⟩)
+       exact hnocr a2 sz1 own2 l2 kd2 pu2 st2
+         ⟨by omega, by rw [hcapEq]; exact hcr2, by rw [hcapEq]; exact hcell2, hne2⟩)
 
 
 /-- The top-label case of `liveB_succ`: a handle active before the step
@@ -100,7 +100,7 @@ theorem liveB_top_false {x : Execution} {i : Nat} {t t' : TCtl} {K : Nat} {e : E
     (halloc : ∀ c sz gn ow lb kd pu du ly shp,
       e = .alloc c (t.cap K).base sz gn ow lb kd pu du ly shp → False)
     (hnocr : ∀ a size owner l kind purpose st,
-      ¬(x.Created a (t'.cap K).base size (t'.cap K).gen owner l kind purpose ∧
+      ¬(a < i + 1 ∧ x.Created a (t'.cap K).base size (t'.cap K).gen owner l kind purpose ∧
         x.cellsAt (i + 1) (t'.cap K).base = some (size, (t'.cap K).gen, st) ∧
         st ≠ CellState.freed)) :
     False := by
@@ -113,8 +113,10 @@ theorem liveB_top_false {x : Execution} {i : Nat} {t t' : TCtl} {K : Nat} {e : E
       have hee := Option.some.inj (hev.symm.trans hf)
       subst hee
       exact ⟨hfree, hcrash, halloc⟩)
-  exact hnocr a1 sz1 own1 l1 kd1 pu1 st2
-    ⟨by rw [hcapEq]; exact hcr1, by rw [hcapEq]; exact hcell2, hne2⟩
+  obtain ⟨a2, own2, l2, kd2, pu2, hcr2, ha2i⟩ :=
+    cellsAt_some_created i (t.cap K).base sz1 (t.cap K).gen st1 hcell1
+  exact hnocr a2 sz1 own2 l2 kd2 pu2 st2
+    ⟨by omega, by rw [hcapEq]; exact hcr2, by rw [hcapEq]; exact hcell2, hne2⟩
 
 /-- The free case of the top-label step of `liveB_succ_2`: a freed handle
     at the base of the unchanged active handle `K` contradicts the
