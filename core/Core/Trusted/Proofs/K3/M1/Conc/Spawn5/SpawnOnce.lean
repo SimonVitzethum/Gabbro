@@ -76,7 +76,8 @@ theorem thread_spawn_props {C : Code} {x : Execution} {hw : Hw} {c tgt spPc : Na
     (hStepPc : ∀ pc i, C.instr pc = some i → ∀ pc', PcNext i pc pc' →
       (Pre pc ∧ pc ≠ spPc → Pre pc') ∧ (pc = spPc → Post pc') ∧ (Post pc → Post pc'))
     (hSpawnPre : Pre spPc) (hDisj : ∀ pc, Pre pc → Post pc → False)
-    (hEntryPre : Pre (C.entry c)) :
+    (hEntryPre : Pre (C.entry c)) (hnd : hw.noUndeclaredAccess = true)
+    (hnr : hw.noRestore = true) :
     ∀ {t : TCtl} {evs : List (Nat × Ev)}, Thread x C hw c t evs →
       (Pre t.pc ∨ Post t.pc) →
       (∀ p ∈ evs, (∃ d, p.2 = .spawn c tgt d) → Pre t.pc ∨
@@ -239,6 +240,10 @@ theorem thread_spawn_props {C : Code} {x : Execution} {hw : Hw} {c tgt spPc : Na
     exact spawnProps_cons (by
       rintro ⟨d, hd⟩
       cases hd) (fun h => h) (ih hphase)
+  | @undSet t i r v h npc evs hg _ _ ih =>
+    rw [hnd] at hg; cases hg
+  | @restore t t' i evs _ ih =>
+    rw [hnr] at hg; cases hg
 
 /-- Two distinct members of a list stand one before the other in the list order. -/
 theorem mem_split_order {α : Type} {l : List α} {p q : α} (hp : p ∈ l) (hq : q ∈ l)
@@ -267,7 +272,8 @@ theorem spawnOnce_execution {C : Code} {x : Execution} {hw : Hw} {c tgt spPc : N
     (hStepPc : ∀ pc i, C.instr pc = some i → ∀ pc', PcNext i pc pc' →
       (Pre pc ∧ pc ≠ spPc → Pre pc') ∧ (pc = spPc → Post pc') ∧ (Post pc → Post pc'))
     (hSpawnPre : Pre spPc) (hDisj : ∀ pc, Pre pc → Post pc → False)
-    (hEntryPre : Pre (C.entry c)) (hwf : x.WellFormed)
+    (hEntryPre : Pre (C.entry c)) (hnd : hw.noUndeclaredAccess = true)
+    (hnr : hw.noRestore = true) (hwf : x.WellFormed)
     {evs : List (Nat × Ev)} (hth : Thread x C hw c (TCtl.init C c) evs)
     (hpair : evs.Pairwise (fun p q => Hb x p.1 q.1))
     (hev : ∀ p ∈ evs, x.event p.1 = some p.2)
@@ -275,7 +281,7 @@ theorem spawnOnce_execution {C : Code} {x : Execution} {hw : Hw} {c tgt spPc : N
     ∀ i j d1 d2, x.event i = some (.spawn c tgt d1) → x.event j = some (.spawn c tgt d2) →
       i ≠ j → x.CrashBetween i j ∨ x.CrashBetween j i := by
   have hprops := thread_spawn_props (tgt := tgt) hTableSpawn hStepPc hSpawnPre hDisj
-    hEntryPre hth (Or.inl hEntryPre)
+    hEntryPre hnd hnr hth (Or.inl hEntryPre)
   have key : ∀ p q : Nat × Ev, (∃ d, p.2 = .spawn c tgt d) → (∃ d, q.2 = .spawn c tgt d) →
       p.1 ≠ q.1 → (∃ pre suf, evs = pre ++ p :: suf ∧ q ∈ suf) →
       x.CrashBetween p.1 q.1 := by
@@ -303,7 +309,7 @@ theorem spawnOnce_execution {C : Code} {x : Execution} {hw : Hw} {c tgt spPc : N
         omega
       · exact (hpq rfl).elim
       · exact hmem2
-    obtain ⟨hA2, -⟩ := thread_spawn_props hTableSpawn hStepPc hSpawnPre hDisj hEntryPre hth2
+    obtain ⟨hA2, -⟩ := thread_spawn_props hTableSpawn hStepPc hSpawnPre hDisj hEntryPre hnd hnr hth2
       (Or.inr hpost2)
     rcases hA2 q hqevs2 hq with hpre | hr
     · exact (hDisj _ hpre hpost2).elim
@@ -352,7 +358,7 @@ theorem emits_preempt {x : Execution} {hw : Hw} {dur : Instr → Nat} {c tgt i :
 /-- A forced exit of `tgt` in a thread has a spawn of `tgt` before it with no crash
     between: the step that emits the exit cites it. -/
 theorem thread_preempt_spawn {C : Code} {x : Execution} {hw : Hw} {c tgt : Nat}
-    (htgt : tgt ≠ 0) :
+    (htgt : tgt ≠ 0) (hnd : hw.noUndeclaredAccess = true) (hnr : hw.noRestore = true) :
     ∀ {t : TCtl} {evs : List (Nat × Ev)}, Thread x C hw c t evs →
       ∀ p ∈ evs, ∀ hs, p.2 = .preempt c tgt hs → ∃ s c₀ d,
         x.event s = some (.spawn c₀ tgt d) ∧ s < p.1 ∧
@@ -429,5 +435,9 @@ theorem thread_preempt_spawn {C : Code} {x : Execution} {hw : Hw} {c tgt : Nat}
     rcases hp with rfl | hp
     · cases hpp
     · exact ih p hp hs2 hpp
+  | @undSet t i r v h npc evs hg _ _ ih =>
+    rw [hnd] at hg; cases hg
+  | @restore t t' i evs hg _ ih =>
+    rw [hnr] at hg; cases hg
 
 end Gabbro.Core.Goal.M1
