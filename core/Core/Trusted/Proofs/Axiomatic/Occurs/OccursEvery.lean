@@ -424,9 +424,9 @@ theorem consistent_single_dev (e0 : Ev)
     · intro i c key dest j c' h hev _ _ _
       exact (hcontra hev (by simp only [List.mem_cons, List.not_mem_nil, or_false]; repeat (first | exact Or.inl rfl | apply Or.inr | exact rfl))).elim
   · refine ⟨?_, ?_⟩
-    · intro i c d' hev
+    · intro i c d' shp hev
       exact (hcontra hev (by simp only [List.mem_cons, List.not_mem_nil, or_false]; repeat (first | exact Or.inl rfl | apply Or.inr | exact rfl))).elim
-    · intro i c d' hev
+    · intro i c d' shp hev
       exact (hcontra hev (by simp only [List.mem_cons, List.not_mem_nil, or_false]; repeat (first | exact Or.inl rfl | apply Or.inr | exact rfl))).elim
   · intro d b hb
     cases hb
