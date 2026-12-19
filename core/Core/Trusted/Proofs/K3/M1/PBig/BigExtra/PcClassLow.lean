@@ -32,7 +32,7 @@ theorem pBig_class_extra_low {M : CodeModel} (hM : M.elaborate = elaborateText) 
         pc = pBigBase + 92 ∨ pc = pBigBase + 116) ∧ k = 1)) ∧
     (∀ r k off o ty w, i = .load r k off o ty w → pc = pBigBase + 36 ∧ k = 1) ∧
     (∀ r k off v o ty w, i = .swap r k off v o ty w → pc = pBigBase + 45 ∧ k = 1) ∧
-    (∀ r key data pu, i = .mac r key data pu → pc = pBigBase + 132) ∧
+    (∀ r key data pu, i = .mac r key data pu → pc = pBigBase + 132 ∧ key = 1) ∧
     (∀ key dest, i = .wrap key dest → pc = pBigBase + 15 ∧ key = 1 ∧ dest = 3) ∧
     (∀ r a b, i = .ctEq r a b → pc = pBigBase + 118 ∧ a = 1 ∧ b = 4) ∧
     (∀ l, i = .unlock l → pc = pBigBase + 136 ∧ l = 0) ∧

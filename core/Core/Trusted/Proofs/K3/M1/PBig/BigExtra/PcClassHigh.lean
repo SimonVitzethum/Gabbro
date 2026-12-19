@@ -31,7 +31,7 @@ theorem pBig_class_extra_high {M : CodeModel} (hM : M.elaborate = elaborateText)
         pc = pBigBase + 92 ∨ pc = pBigBase + 116) ∧ k = 1)) ∧
     (∀ r k off o ty w, i = .load r k off o ty w → pc = pBigBase + 36 ∧ k = 1) ∧
     (∀ r k off v o ty w, i = .swap r k off v o ty w → pc = pBigBase + 45 ∧ k = 1) ∧
-    (∀ r key data pu, i = .mac r key data pu → pc = pBigBase + 132) ∧
+    (∀ r key data pu, i = .mac r key data pu → pc = pBigBase + 132 ∧ key = 1) ∧
     (∀ key dest, i = .wrap key dest → pc = pBigBase + 15 ∧ key = 1 ∧ dest = 3) ∧
     (∀ r a b, i = .ctEq r a b → pc = pBigBase + 118 ∧ a = 1 ∧ b = 4) ∧
     (∀ l, i = .unlock l → pc = pBigBase + 136 ∧ l = 0) ∧
@@ -222,7 +222,7 @@ theorem pBig_class_extra_high {M : CodeModel} (hM : M.elaborate = elaborateText)
     · intro k off v o ty w a he; cases he
     · intro r k off o ty w he; cases he
     · intro r k off v o ty w he; cases he
-    · intro r key data pu he; cases he; omega
+    · intro r key data pu he; cases he; exact ⟨by omega, rfl⟩
     · intro key dest he; cases he
     · intro r a b he; cases he
     · intro l he; cases he
