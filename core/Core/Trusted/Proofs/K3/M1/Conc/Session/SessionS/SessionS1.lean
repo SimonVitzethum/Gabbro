@@ -34,7 +34,7 @@ def sessTemplate : List (S.SInstr × Option S.SOp) :=
 
 /-- The one S link of the session pair: channel `0` of program `0` to channel `0` of
     program `1`. -/
-def sessSLink : S.SLink := ⟨0, 0, 1, 0⟩
+def sessSLink : S.SLink := ⟨0, 0, 1, 0, 0, 0⟩
 
 /-- The code the rules produce for a session text whose one form has the session
     template: the template itself, relocations by `0`. -/
