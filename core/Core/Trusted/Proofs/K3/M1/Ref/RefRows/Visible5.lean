@@ -20,7 +20,7 @@ open Gabbro.Core.Goal.M1.RefNamed
 -/
 
 /-- The header of `v19`: rows `7` and `3` only. -/
-def v19D : List DeclLine := [.row 7, .row 3, .row 18]
+def v19D : List DeclLine := [.os 1, .row 7, .row 3, .row 18]
 
 /-- The minus-row-`18` text: a stop under rows `7` and `3`. -/
 def v19 : String := printTextOf v19D [Stmt.stop]
@@ -28,7 +28,7 @@ def v19 : String := printTextOf v19D [Stmt.stop]
 theorem v19D_declPrintable : ∀ d ∈ v19D, DeclPrintable d := by
   intro d hd
   simp only [v19D, List.mem_cons, List.not_mem_nil, or_false] at hd
-  rcases hd with rfl | rfl | rfl <;> exact True.intro
+  rcases hd with rfl | rfl | rfl | rfl <;> exact True.intro
 
 theorem v19_ne : v19D.length + [Stmt.stop].length ≠ 0 := stop_ne
 
@@ -147,7 +147,7 @@ theorem v19_not_mem_L : v19 ∉ L := by
        pPreempt_text.1, pSessA_text.1, pSessB_text.1, Session2.pSessC_text.1, pEnds_text.1,
        pTerm_text.1, pPriv_text.1, pGuess_text.1, pOut_text.1]
      intro hd
-     simp only [List.cons.injEq, reduceCtorEq, DeclLine.row.injEq] at hd)
+     cases hd)
 
 /-- A text without row `19` is refused, with every other forced row present: `v19` selects rows
     `7`, `3` and `18`, is well formed, and triggers nothing. -/
