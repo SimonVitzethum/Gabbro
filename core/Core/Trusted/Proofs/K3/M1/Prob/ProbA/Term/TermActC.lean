@@ -267,7 +267,7 @@ theorem term_act_stop {hw : Hw} {u v : CSys} {r : Option Step} {vv : Bool}
         ?_, hreg0, hreg1,
         Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
           (Or.inr ⟨hpc, True.intro, hmsg, ?_, h3, h4, h5, True.intro⟩))))))))))⟩, ?_⟩
-      · exact refCore_actRef hcore (Or.inr (Or.inr (Or.inr rfl))) 0 _ false
+      · exact refCore_actRef hcore (Or.inr (Or.inr (Or.inr ⟨_, rfl⟩))) 0 _ false
       · intro c hc2
         show upd u.ref.ended 0 true c = false
         rw [updAtOther _ _ hc2]
@@ -277,7 +277,7 @@ theorem term_act_stop {hw : Hw} {u v : CSys} {r : Option Step} {vv : Bool}
       · intro r vv d cell w rd heq
         simp only [Option.some.injEq, CEv.act.injEq] at heq
         obtain ⟨-, rfl, rfl, rfl, rfl, rfl, rfl⟩ := heq
-        exact ⟨Or.inr (Or.inr rfl), hend, Or.inr (Or.inr (Or.inr ⟨hpc, hpc⟩)),
+        exact ⟨Or.inr (Or.inr ⟨_, rfl⟩), hend, Or.inr (Or.inr (Or.inr ⟨hpc, hpc⟩)),
           ⟨fun hcon => absurd (hpc.symm.trans hcon) (by omega), fun _ => rfl⟩,
           ⟨fun _ => updAtSelf u.ref.ended 0 true,
             fun hcon => absurd hpc hcon⟩⟩
