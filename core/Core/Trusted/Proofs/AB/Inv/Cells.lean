@@ -215,7 +215,7 @@ theorem cellLabel_agrees {dom : Ctx → Domain} {run : Run} {n : Nat} (hn : n �
     rw [hg]
   · show (Execution.ofList (readRun (State.empty dom dR) [] run) domB dR).cellsAt n cap.loc =
       some (cell.size, cap.gen, cell.state)
-    rw [cellsAt_after dom domB run (fun snap hmem => hres snap (List.mem_of_mem_take hmem)) n hn cap.loc, hc]
+    rw [cellsAt_after dom domB run hres n hn cap.loc, hc]
     simp only [Option.map_some, hg]
 
 end Gabbro.Core.AB
