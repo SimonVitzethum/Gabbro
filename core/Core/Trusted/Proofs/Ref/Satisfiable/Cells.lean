@@ -19,7 +19,8 @@ def Step.allocBelow (B : Nat) : Step → Bool
   | _ => true
 
 theorem cells_below_step {B : Nat} {s : State} {r : Step} (hr : r.allocBelow B = true)
-    (hs : ∀ b cell, s.cells b = some cell → b < B ∧ cell.size ≤ 1) :
+    (hs : ∀ b cell, s.cells b = some cell → b < B ∧ cell.size ≤ 1)
+    (hres : ∀ snap : Snap, r ≠ .restore snap) :
     ∀ b cell, (r.apply s).cells b = some cell → b < B ∧ cell.size ≤ 1 := by
   intro b cell hb
   cases r with
@@ -84,23 +85,31 @@ theorem cells_below_step {B : Nat} {s : State} {r : Step} (hr : r.allocBelow B =
       rw [hx] at hb
       cases hb
       exact hs _ x hx
+  | restore snap => exact absurd rfl (hres snap)
   | _ => exact hs b cell hb
 
 theorem cells_below_after {B : Nat} {s : State} {run : Run} (hr : run.all (Step.allocBelow B) = true)
-    (hs : ∀ b cell, s.cells b = some cell → b < B ∧ cell.size ≤ 1) :
+    (hs : ∀ b cell, s.cells b = some cell → b < B ∧ cell.size ≤ 1)
+    (hres : ∀ snap : Snap, .restore snap ∉ run) :
     ∀ b cell, (s.after run).cells b = some cell → b < B ∧ cell.size ≤ 1 := by
+  revert hres
   induction run generalizing s with
-  | nil => exact hs
+  | nil =>
+    intro _
+    exact hs
   | cons r rest ih =>
+    intro hres
     simp only [List.all_cons, Bool.and_eq_true] at hr
-    exact ih (s := r.apply s) hr.2 (cells_below_step hr.1 hs)
+    exact ih (s := r.apply s) hr.2
+      (cells_below_step hr.1 hs (fun snap heq => hres snap (heq ▸ List.mem_cons_self)))
+      (fun snap hmem => hres snap (List.mem_cons_of_mem r hmem))
 
 /-- A one-word allocation at `B` after a run whose allocations lie below `B` is memory-safe. -/
 theorem allocAt_safe {B : Nat} (d : Ctx → Domain) (l : Run) (hl : l.all (Step.allocBelow B) = true)
     (hres : ∀ snap : Snap, .restore snap ∉ l) (hB : B + 1 ≤ 2 ^ 64)
     {c : Ctx} {label : Label} {kind : Kind} {purpose dur : Nat} :
     memorySafeAt ((State.empty d).after l) (.alloc c B 1 label kind purpose dur secretLayout false 0) := by
-  have hinv := cells_below_after (s := State.empty d) hl (fun _ _ h => by cases h)
+  have hinv := cells_below_after (s := State.empty d) hl (fun _ _ h => by cases h) hres
   refine ⟨fun b cell h _ => Or.inl ?_, fun cell h => ?_, fun h => (by cases h), by omega, hB, secretLayout_pos, fun _ _ hd => (by first | cases hd | (rw [durRegion_after _ _ hres] at hd; cases hd))⟩
   · have h1 := hinv b cell h
     exact Nat.le_trans (Nat.add_le_add_left h1.2 b) h1.1
@@ -271,7 +280,7 @@ theorem cellRun_memorySafe : MemorySafe (State.empty fun _ => 0) cellRun := by
     (allSteps_step (allocAt_safe (B := 3) (fun _ => 0) (cellRun.take 5) rfl (fun snap hmem => by have h2 := List.mem_of_mem_take hmem; simp only [cellRun, List.mem_cons, List.not_mem_nil, or_false, reduceCtorEq] at h2) (by omega))
     (allSteps_step True.intro
     (allSteps_step ⟨List.Mem.head _, _, rfl, rfl, rfl⟩
-    (allSteps_step (allocAt_safe (B := 4) (fun _ => 0) (cellRun.take 8) rfl (by omega))
+    (allSteps_step (allocAt_safe (B := 4) (fun _ => 0) (cellRun.take 8) rfl (fun snap hmem => by have h2 := List.mem_of_mem_take hmem; simp only [cellRun, List.mem_cons, List.not_mem_nil, or_false, reduceCtorEq] at h2) (by omega))
     (allSteps_step ⟨List.Mem.head _, _, rfl, rfl, rfl⟩ (allSteps_done _))))))))))
 
 theorem cellRun_confinement : Confinement (State.empty fun _ => 0) cellRun := by
