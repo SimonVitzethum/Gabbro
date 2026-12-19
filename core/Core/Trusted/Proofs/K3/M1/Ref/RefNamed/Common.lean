@@ -36,13 +36,9 @@ theorem refHwExists : ∃ h : Hw, h.PlatformOk ∧ h.faults = false ∧ h.cpuFau
     bufferSampling := false, specBarrier := true, specFollowsCode := true,
     cpuFaults := false, faults := false, crashes := false, dmaCoherent := true,
     iommuFlushOnRevoke := true, persistAtomic8 := true, blindHost := false,
-    timingCell := fun _ => 0, specWindow := 0, imageIntact := true } with hhdef
-  refine ⟨h, ?_, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, ?_⟩
-  · refine ⟨hh0, ⟨9, by decide, rfl⟩, fun _ _ _ => Nat.zero_lt_one, rfl, ?_⟩
-    intro tl x
-    show tl.foldl (fun acc p => acc + p.2) 0 + x.2 ≤ (tl ++ [x]).foldl (fun acc p => acc + p.2) 0
-    rw [List.foldl_append]
-    exact Nat.le_refl _
+    timingCell := fun _ => 0, specWindow := 0, stableHw := true, imageIntact := true } with hhdef
+  refine ⟨h, hh0, ⟨9, by decide, rfl⟩, fun _ _ _ => Nat.zero_lt_one,
+    rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, ?_⟩
   · intro i hi
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hi
     rcases hi with rfl | rfl | rfl | rfl | rfl | rfl | rfl
@@ -60,8 +56,8 @@ theorem refHwExists : ∃ h : Hw, h.PlatformOk ∧ h.faults = false ∧ h.cpuFau
 theorem platformOk_with {h : Hw} (hp : h.PlatformOk) (f cf cr mc bh : Bool)
     (conf : Ctx → Bool) :
     ({ h with faults := f, cpuFaults := cf, crashes := cr, mca := mc, blindHost := bh, confined := conf }).PlatformOk := by
-  obtain ⟨hc, hpage, hdur, hwall0, hwall⟩ := hp
-  exact ⟨hc, hpage, hdur, hwall0, hwall⟩
+  obtain ⟨hc, hpage, hdur⟩ := hp
+  exact ⟨hc, hpage, hdur⟩
 
 /-- The code of a printed text under a pinned model, with no declared devices, is its
     elaboration. -/
