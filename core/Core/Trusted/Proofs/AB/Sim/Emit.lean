@@ -125,55 +125,51 @@ theorem cellsAt_some_creation {evs : List Ev} {domB : Ctx → Nat} :
             by_cases hb1 : b = hh.base
             · cases hcτ : (Execution.ofList evs domB dR).cellsAt τ b with
               | none =>
-                simp [Execution.cellsStep, hev, hcτ, hb1] at h
+                simp only [Execution.cellsStep, hev, if_pos hb1, hcτ, Option.map_none, reduceCtorEq] at h
               | some cell =>
                 obtain ⟨sz', g', st'⟩ := cell
                 refine ⟨st', ?_⟩
-                rw [hcτ] at h ⊢
-                simp [Execution.cellsStep, hev, hb1] at h
+                simp only [Execution.cellsStep, hev, if_pos hb1, hcτ, Option.map_some, Option.some.injEq, Prod.mk.injEq] at h
                 obtain ⟨rfl, rfl, -⟩ := h
-                rfl
+                rw [hcτ]
             · refine ⟨st, ?_⟩
               simpa [Execution.cellsStep, hev, hb1] using h
           | quarantine c₁ hh =>
             by_cases hb1 : b = hh.base
             · cases hcτ : (Execution.ofList evs domB dR).cellsAt τ b with
               | none =>
-                simp [Execution.cellsStep, hev, hcτ, hb1] at h
+                simp only [Execution.cellsStep, hev, if_pos hb1, hcτ, Option.map_none, reduceCtorEq] at h
               | some cell =>
                 obtain ⟨sz', g', st'⟩ := cell
                 refine ⟨st', ?_⟩
-                rw [hcτ] at h ⊢
-                simp [Execution.cellsStep, hev, hb1] at h
+                simp only [Execution.cellsStep, hev, if_pos hb1, hcτ, Option.map_some, Option.some.injEq, Prod.mk.injEq] at h
                 obtain ⟨rfl, rfl, -⟩ := h
-                rfl
+                rw [hcτ]
             · refine ⟨st, ?_⟩
               simpa [Execution.cellsStep, hev, hb1] using h
           | revoke c₁ hh =>
             by_cases hb1 : b = hh.base
             · cases hcτ : (Execution.ofList evs domB dR).cellsAt τ b with
               | none =>
-                simp [Execution.cellsStep, hev, hcτ, hb1] at h
+                simp only [Execution.cellsStep, hev, if_pos hb1, hcτ, Option.map_none, reduceCtorEq] at h
               | some cell =>
                 obtain ⟨sz', g', st'⟩ := cell
                 refine ⟨st', ?_⟩
-                rw [hcτ] at h ⊢
-                simp [Execution.cellsStep, hev, hb1] at h
+                simp only [Execution.cellsStep, hev, if_pos hb1, hcτ, Option.map_some, Option.some.injEq, Prod.mk.injEq] at h
                 obtain ⟨rfl, rfl, -⟩ := h
-                rfl
+                rw [hcτ]
             · refine ⟨st, ?_⟩
               simpa [Execution.cellsStep, hev, hb1] using h
           | crash =>
             cases hcτ : (Execution.ofList evs domB dR).cellsAt τ b with
             | none =>
-              simp [Execution.cellsStep, hev, hcτ, hb1] at h
+              simp only [Execution.cellsStep, hev, hcτ, Option.map_none, reduceCtorEq] at h
             | some cell =>
               obtain ⟨sz', g', st'⟩ := cell
               refine ⟨st', ?_⟩
-              rw [hcτ] at h ⊢
-              simp [Execution.cellsStep, hev] at h
+              simp only [Execution.cellsStep, hev, hcτ, Option.map_some, Option.some.injEq, Prod.mk.injEq] at h
               obtain ⟨rfl, rfl, -⟩ := h
-              rfl
+              rw [hcτ]
           | _ =>
             refine ⟨st, ?_⟩
             simpa [Execution.cellsStep, hev] using h
