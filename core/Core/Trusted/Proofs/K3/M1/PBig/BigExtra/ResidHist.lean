@@ -88,7 +88,6 @@ theorem marked_history : ∀ (rs : Run) (s0 : State),
           exact hclass (t + 1) (by simp only [List.length_cons]; omega) c p (by
             simp only [List.getElem?_cons_succ]
             exact ht')
-        rw [marked_apply_mark] at hmem
         rcases ih (Step.apply s0 (.mark 0 0)) hclass' hmem with ⟨hm0, hnoc⟩ | ⟨t, htlen, htmark, htcrash⟩
         · exact Or.inr ⟨0, by simp only [List.length_cons]; omega, by simp only [List.getElem?_cons_zero], by
             intro k hk1 hk2
@@ -105,7 +104,6 @@ theorem marked_history : ∀ (rs : Run) (s0 : State),
       · have hmark' : ∀ c p, r ≠ .mark c p := by
           intro c p hcp
           exact hmark ⟨c, p, hcp⟩
-        rw [marked_apply_other hmark' hcrash] at hmem
         have hclass' : ∀ t, t < rs.length → ∀ c p, rs[t]? = some (.mark c p) →
             c = 0 ∧ p = 0 := by
           intro t ht c p ht'
@@ -113,7 +111,8 @@ theorem marked_history : ∀ (rs : Run) (s0 : State),
             simp only [List.getElem?_cons_succ]
             exact ht')
         rcases ih (Step.apply s0 r) hclass' hmem with ⟨hm0, hnoc⟩ | ⟨t, htlen, htmark, htcrash⟩
-        · refine Or.inl ⟨hm0, ?_⟩
+        · rw [marked_apply_other hmark' hcrash] at hm0
+          refine Or.inl ⟨hm0, ?_⟩
           intro k hk hkcrash
           cases k with
           | zero =>
