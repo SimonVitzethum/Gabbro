@@ -722,12 +722,17 @@ instruction), so an answer, noise or a write-back may stand inside a unit even a
 that opened it. On A, an answer arriving
 while the context's next step is silent may stand inside its unit likewise only when no instruction reachable
 from its current address — over successors and over the transient fall-through past a jump — reads an answer.
-In both machines an answer may stand inside a unit only under the common conditions: the context has read no
-answer since its last crash or start (over A: it has received none this start, which the state carries; over
-B: no event of it since the last crash reads an answer and no event of it since the last crash is an
-answer), and no instruction reading an answer is reachable
-(over A from the current address; over B, whose state is the event list and carries no address, from the
-entry address, the reachable over-approximation).
+Over A an answer may stand inside a unit only when the context has received none this start and taken none
+this start (which the state carries and a crash clears) and no instruction reading an answer is reachable
+from its current address. Over B an answer may stand inside a unit only when the context has an instruction
+open, no event of it since the last crash reads an answer, and no instruction reading an answer is reachable
+from its entry address (B's state is the event list and carries no address, so the entry is the reachable
+over-approximation); an answer already standing there unread does not bar a further one. The past conditions
+differ because the machines cut units differently: over B an instruction's effect, tick and touch are separate
+events, so an environment event between them can stand inside the unit only as a middle step, whereas over A
+it falls between atomic steps, where the stricter past condition is met by splitting the unit around it. Over
+B a device drain while an instruction is open likewise stands inside the unit as a middle step, as noise and
+a write-back do; over A a device drain is an environment step between units.
 It may stand there because a noise step on the timing cell can follow it inside the same unit, and then
 neither the shown order nor the closing instruction's duration, read from the timing cell after the noise,
 permits the answer to stand after the unit. On S, the drain of a thread's buffered store and a sample of the
