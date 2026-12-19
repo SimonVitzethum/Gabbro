@@ -108,6 +108,8 @@ theorem k3_sgoal_system :
             ⟨⟨s1, hrun_k2⟩, hkeep_k⟩ hth (by
               obtain ⟨-, hinv0, -, -⟩ := (s_trace_class hos_k hhw_k hrun_k').1
               exact (hinv0 th hth).2.1)
+            (by obtain ⟨-, -, -, -, hinvstop⟩ := (s_trace_class hos_k hhw_k hrun_k').1
+                rw [hinvstop]; exact List.not_mem_nil)
           rcases hcont with hwaits | ⟨tr', s', m, hrun', hruns', hnoev, hwin, hle, hlt, hadv⟩
           · exact absurd hwaits
               (not_waitsOutside_p0 (s_trace_class hos_k hhw_k hrun_k').1 hth)
