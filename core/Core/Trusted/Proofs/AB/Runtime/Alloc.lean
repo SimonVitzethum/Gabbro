@@ -106,6 +106,17 @@ theorem apply_genAtLeast {base g : Nat} (s : State) (r : Step) (h : GenAtLeast b
         show g ≤ cell.gen + 1
         omega
       · exact ⟨cell, hc, hg⟩
+    | allocFresh c b size label kind purpose dur layout exec shp content =>
+      unfold GenAtLeast
+      rw [apply_allocFresh_cells]
+      split
+      · next hb =>
+        subst hb
+        refine ⟨_, rfl, ?_⟩
+        rw [hc]
+        show g ≤ cell.gen + 1
+        omega
+      · exact ⟨cell, hc, hg⟩
     | free c via dur shp =>
       unfold GenAtLeast
       rw [apply_free_cells]
@@ -156,6 +167,15 @@ theorem apply_alive {base g sz : Nat} {s : State} {r : Step} (h : Alive base g s
       left
       unfold Alive
       rw [apply_alloc_cells]
+      split
+      · next hb =>
+        subst hb
+        exact absurd (hms.2.1 cell hc) hst
+      · exact ⟨cell, hc, hg, hsz, hst⟩
+    | allocFresh c b size label kind purpose dur layout exec shp content =>
+      left
+      unfold Alive
+      rw [apply_allocFresh_cells]
       split
       · next hb =>
         subst hb
@@ -341,6 +361,12 @@ theorem disjoint_lt {s₀ : State} {run : Run} (dom : Ctx → Nat) (hms : Memory
       rw [hrb] at hmsb
       obtain ⟨hd, _, _⟩ := hmsb
       exact hd
+  have hbLen : b < run.length := by
+    rcases heb' with h | ⟨cv, h⟩
+    · obtain ⟨hbl, _, _, _⟩ := reading_alloc h
+      exact hbl
+    · obtain ⟨hbl, _, _, _⟩ := reading_allocFresh h
+      exact hbl
   have hk : a + 1 + (b - a - 1) = b := by omega
   have hst := alive_or_freed hms halive (b - a - 1) (by omega)
   rw [hk] at hst
