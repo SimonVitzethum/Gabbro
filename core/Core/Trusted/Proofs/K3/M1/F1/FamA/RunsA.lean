@@ -290,13 +290,13 @@ theorem cstep_f1_class {code : Code} {decl : Decl} {K Ls Ch : Nat}
             exact (hctlInv 0 r).2.2.2.1
           · show ((u.ctl 0).atJoin code).msg r = none
             rw [haj.2.2.2.2.2.1 r]
-            exact (hctlInv 0 r).2.2.1
-          · show (u.ctl 0).capLab r = 0
             exact (hctlInv 0 r).2.2.2.2.1
-          · show (u.ctl 0).msgLab r = 0
+          · show (u.ctl 0).capLab r = 0
             exact (hctlInv 0 r).2.2.2.2.2.1
-          · show (u.ctl 0).taken r = 0
+          · show (u.ctl 0).msgLab r = 0
             exact (hctlInv 0 r).2.2.2.2.2.2.1
+          · show (u.ctl 0).taken r = 0
+            exact (hctlInv 0 r).2.2.2.2.2.2.2.1
           · show ((u.ctl 0).atJoin code).ctl = []
             exact haj.2.2.2.2.2.2
         · simp only [upd, hc0', ↓reduceIte]
@@ -411,14 +411,14 @@ theorem cstep_f1_class {code : Code} {decl : Decl} {K Ls Ch : Nat}
             (ctlView (u.ctl 0) (.jump K)), h.timingCell (u.ref.dom 0),
           h.touch (u.uarch (h.timingCell (u.ref.dom 0))) (.jump K)
             (touchOf (u.ctl 0) ({ ((u.ctl 0).atJoin code) with pc := K }) (.jump K)),
-          ?_, hpc2⟩)
+          ?_, hpc2⟩)))
         simp only [visibleTo, Instr.readsArrival]
       · refine f1_allowed_emit (h := h) (K := K) (u := u) ?_
         refine Or.inr (Or.inr (Or.inl ⟨h.dur (.jump K) (u.uarch (h.timingCell (u.ref.dom 0)))
             (ctlView (u.ctl 0) (.jump K)), h.timingCell (u.ref.dom 0),
           h.touch (u.uarch (h.timingCell (u.ref.dom 0))) (.jump K)
             (touchOf (u.ctl 0) ({ ((u.ctl 0).atJoin code) with pc := K }) (.jump K)),
-          ?_, hpc2⟩)
+          ?_, hpc2⟩)))
         simp only [visibleTo, Instr.readsArrival]
   | env houtStep =>
     rcases outsideStep_f1_class hout href houtStep with
@@ -510,12 +510,18 @@ theorem f1_allowedNF_emit {decl : Decl} {K Ls Ch : Nat} {h : Hw} (hf : h.faults 
     {u : CSys} {e : Option CEv} (he : @F1EvForm decl K Ls Ch h u e) :
     ∀ st ∈ CEv.emit e, F1AllowedNF decl Ls Ch st := by
   intro st hst
-  rcases he with (⟨d, cell, w, rfl, -⟩ | ⟨d, cell, w, rfl, -⟩ | ⟨m, rfl, hl, hp⟩ | rfl |
+  rcases he with (⟨d, cell, w, rfl, -⟩ | ⟨d, cell, w, rfl, -⟩ | ⟨d, cell, w, rfl, -⟩ |
+    ⟨m, rfl, hl, hp⟩ | rfl |
     ⟨l, rfl⟩ | ⟨l, v, rfl, hv, hftrue⟩ | ⟨pc, n, cell, w, sc, ds, rfl, -⟩ | ⟨cell, w, rfl⟩)
   · simp only [CEv.emit, Option.toList_some, Option.toList_none, List.cons_append, List.nil_append, List.mem_cons,
       List.not_mem_nil, or_false] at hst
     rcases hst with rfl | rfl | rfl
     · exact Or.inl rfl
+    · exact Or.inr (Or.inl ⟨d, false, rfl⟩)
+    · exact Or.inr (Or.inr (Or.inl ⟨cell, w, rfl⟩))
+  · simp only [CEv.emit, Option.toList_some, Option.toList_none, List.cons_append, List.nil_append, List.mem_cons,
+      List.not_mem_nil, or_false] at hst
+    rcases hst with rfl | rfl
     · exact Or.inr (Or.inl ⟨d, false, rfl⟩)
     · exact Or.inr (Or.inr (Or.inl ⟨cell, w, rfl⟩))
   · simp only [CEv.emit, Option.toList_some, Option.toList_none, List.cons_append, List.nil_append, List.mem_cons,
