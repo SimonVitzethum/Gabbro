@@ -64,7 +64,8 @@ theorem cstep_time_isolated {code : Code} {decl : Decl} {hw : Hw} {u t : CSys} {
     (h : CStep code decl hw u e t) (hpart : ∀ d', hw.timingCell d' = hw.timingCell d → d' = d)
     (hother : ∀ c r v dur cell w rd, e = some (.act c r v dur cell w rd) → u.ref.dom c ≠ d ∧ t.ref.dom c ≠ d)
     (hspec : ∀ c pc n cell w sc ds, e = some (.spec c pc n cell w sc ds) → u.ref.dom c ≠ d)
-    (hout : hw.outsideTouches (hw.timingCell d) = false) :
+    (hout : hw.outsideTouches (hw.timingCell d) = false) (hmem : hw.memPartitioned d = true)
+    (hstable : hw.stableHw = true) :
     t.ref.elapsed d = u.ref.elapsed d ∧ t.uarch (hw.timingCell d) = u.uarch (hw.timingCell d) := by
   cases h with
   | @act c i r l _ _ _ _ _ hx =>
@@ -88,7 +89,12 @@ theorem cstep_time_isolated {code : Code} {decl : Decl} {hw : Hw} {u t : CSys} {
     rw [if_neg hne]
   | @noise cell w hn =>
     refine ⟨rfl, ?_⟩
-    have hne : hw.timingCell d ≠ cell := fun e => by rw [e, hn] at hout; cases hout
+    have hne : hw.timingCell d ≠ cell := fun e => by
+      rcases hn with h1 | ⟨d', hd', hmem'⟩ | h2
+      · rw [← e] at h1; rw [h1] at hout; cases hout
+      · have : d' = d := hpart d' hd'
+        rw [this] at hmem'; rw [hmem] at hmem'; cases hmem'
+      · rw [hstable] at h2; cases h2
     simp only [upd]
     rw [if_neg hne]
   | @env r ho =>
@@ -98,5 +104,6 @@ theorem cstep_time_isolated {code : Code} {decl : Decl} {hw : Hw} {u t : CSys} {
       cases hf : u.ref.devPending.find? (fun p => p.2.loc = l) <;> simp only [Step.apply, hf]
     | _ => first | rfl | exact ho.elim
   | glitch _ _ _ _ _ => exact ⟨rfl, rfl⟩
+  | clockJump _ _ => exact ⟨rfl, rfl⟩
 
 end Gabbro.Core.Ref
