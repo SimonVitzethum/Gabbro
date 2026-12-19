@@ -72,9 +72,17 @@ theorem endsHistInv_preserved {M : CodeModel} {os : S.Os} {hw : S.SHw}
   have hblocks0 : os.blocks 0 t.args = true := by
     rw [hos.blocksAgree]
     rfl
+  have hdf : Ref.Drawable (S.drawSF (M.simage p_ends) os (A h)) d := by
+    intro ws hw2
+    cases hosf : os.freshRandom with
+    | false =>
+      simp only [S.drawSF, hosf] at hw2
+    | true =>
+      simp only [S.drawSF, hosf] at hw2
+      exact hd ws hw2
   have hreach' : S.ReachedSF (M.simage p_ends) os hw A
       (h ++ [S.pickSF (M.simage p_ends) os hw A h d]) :=
-    ReachedG.step d hd hreach
+    ReachedG.step d hdf hreach
   have hlast : S.lastS os (h ++ [S.pickSF (M.simage p_ends) os hw A h d]) =
       (S.pickSF (M.simage p_ends) os hw A h d).2 := by
     simp only [S.lastS, List.getLast?_append, List.getLast?_singleton, Option.map_some,
@@ -111,7 +119,7 @@ theorem endsHistInv_preserved {M : CodeModel} {os : S.Os} {hw : S.SHw}
     have hctx_of_t : (M.simage p_ends).decl.ctxOf t.entry = some 0 := by
       rw [hentry]
       exact hctx0
-    have hstepvalid := hvalid.2 h d hreach hd
+    have hstepvalid := hvalid.2 h d hreach hdf
     rcases hstepvalid with ⟨h1none, h2last⟩ | ⟨e, he1, hstep⟩
     · exact endsHistInv_preserved_none (st' := S.lastS os h) (e := .crash) hE hf ht hos hos0 hhw hinv0' ht0' hentry
         hbuf hrip16 hdonei hctx0 hctx_of_t hreach' hlast hnotbad hfrozen hstop hinv0 hcomp haiff hav harax har12

@@ -58,7 +58,7 @@ theorem schedAdv_inv_of_reached_gen {code : Code} {decl : Decl} {hw : Hw} {u0 : 
   | @step h0 d hd hr ih =>
     cases hrnd : randomDraw decl (schedAdv code hw u0 c recvAt h0).1 with
     | none =>
-      simp only [hrnd, Option.map_none]
+      simp only [Gabbro.Core.Goal.M1.ProbFresh.rndF_true, hrnd, Option.map_none]
       have hlast : lastState u0 (h0 ++ [schedAdv code hw u0 c recvAt h0]) =
           (schedAdv code hw u0 c recvAt h0).2 := by
         simp only [lastState, List.getLast?_append, List.getLast?_singleton, Option.some_or,
@@ -101,7 +101,7 @@ theorem schedAdv_inv_of_reached_gen {code : Code} {decl : Decl} {hw : Hw} {u0 : 
           cases hrnd
       obtain ⟨m, hm, hst, hend⟩ := hex
       have hAdv := schedAdv_recv (code := code) (hw := hw) (m := m) ⟨hst, hend⟩ hm
-      simp only [hrnd, Option.map_some]
+      simp only [Gabbro.Core.Goal.M1.ProbFresh.rndF_true, hrnd, Option.map_some, Gabbro.Core.Goal.M1.ProbFresh.withDrawF_true]
       have hlast : lastState u0 (h0 ++ [withDraw decl (lastState u0 h0)
             (schedAdv code hw u0 c recvAt h0) d]) =
           (withDraw decl (lastState u0 h0) (schedAdv code hw u0 c recvAt h0) d).2 := by
@@ -137,7 +137,7 @@ theorem schedAdv_valid_gen {code : Code} {decl : Decl} {hw : Hw} {u0 : CSys}
     have hd0 := hrecv u m 0 hu hst hm (drawable_none hrnd 0)
     have hwd : withDraw decl u (recvChoice u c m) 0 = recvChoice u c m :=
       withDraw_of_none hrnd
-    rw [Gabbro.Core.Goal.M1.ProbFresh.withDrawF_true, hwd] at hd0
+    rw [hwd] at hd0
     exact hd0.2
   intro h d hr hd
   have hinv := schedAdv_inv_of_reached_gen hInit hact
@@ -343,7 +343,7 @@ theorem reached_iterHist_of_noDraw {decl : Decl} {u0 : CSys} {A : Adversary}
       have hrnd2 : ((randomDraw decl (A h).1).map (fun r => r.2.2)) = none := by
         rw [hnd h hr]
         simp only [Option.map_none]
-      simp only [hrnd2] at hst
+      simp only [Gabbro.Core.Goal.M1.ProbFresh.rndF_true, hrnd2] at hst
       exact hst
     exact ih hstep
 
