@@ -396,6 +396,7 @@ theorem updates_to_upd (hpre : ∀ i, i < evs.length → R[i]? = evs[i]?) (hfres
               · have heq2 : (Execution.ofList R dom dR).event k = some (Ev.drainDev l'') :=
                   (hpre k (hk.trans hu)).trans hev'
                 subst hl''
+                rw [← hl'] at heq2
                 exact absurd heq2 (hnodrain k hkw hk)
               · simp only [decide_eq_false hl'', Bool.not_false]
             | crash =>
