@@ -270,7 +270,7 @@ theorem f1_aGuaranteesFree {M : CodeModel} {p : String} {K Ls Ch : Nat} {qlab le
           first
             | (intro d lim hlim; rw [hmem d] at hlim; cases hlim)
             | (intro l lim c rank hlim _; rw [hhold l] at hlim; cases hlim)
-            | (intro d _shp hsw; cases hsw))
+            | (intro d _shp hsw; simp only [reduceCtorEq] at hsw))
     · exact f1Free_allSteps_allowed hallowed (by
         intro s r hr
         rcases hr with ⟨x, rfl⟩ | ⟨d, _rd, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨m, rfl, -, -⟩ | rfl | ⟨l, rfl⟩ |
