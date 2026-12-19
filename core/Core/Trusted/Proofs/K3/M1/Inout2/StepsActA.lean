@@ -501,18 +501,17 @@ theorem cstep_inout_act {M : CodeModel} {txt : String} {base : Nat}
       exact hpcOther c hcne
     · exact ctlInv_atJoin (base := base) hctlInvFull (M.code txt)
     · intro hbad
-      change base + 1 = base at hbad
-      omega
+      change base + 2 = base ∨ base + 2 = base + 1 at hbad
+      rcases hbad with hbad | hbad <;> omega
     · intro hle
-      have hle2 : base + 1 ≤ base + 1 := hle
       exact haftInv (by omega)
     · exact htakenLe
     · exact hmsgMem
     · intro hbad
       rcases hbad with hbad | hbad
-      · change base + 1 = base + 3 at hbad
+      · change base + 2 = base + 4 at hbad
         omega
-      · change base + 1 = base + 4 at hbad
+      · change base + 2 = base + 5 at hbad
         omega
     · simp only [visibleTo, Instr.readsArrival]
     · refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨d, cell, w, ?_, hpc⟩))))
