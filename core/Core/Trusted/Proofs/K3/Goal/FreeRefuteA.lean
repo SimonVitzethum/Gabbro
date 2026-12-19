@@ -31,7 +31,7 @@ theorem p0FreeCtl_admissible : AdmissibleCtl (M0.code p0) p0FreeCtl := by
   · show (1 : Nat) < 2 ^ 64
     exact lt_of_lt_of_le (by omega) h12
   · show (0 : Nat) < 2 ^ 64
-    exact pow_pos (by omega) 64
+    exact by positivity
 
 /-- The label of the entry send from the free controls is the top label. -/
 theorem p0FreeCtl_sendLabel :
