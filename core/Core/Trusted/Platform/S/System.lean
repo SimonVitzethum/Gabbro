@@ -396,6 +396,6 @@ def SystemKept (imgs : Nat → SImage) (oss : Nat → Os) (hws : Nat → SHw) (n
         ∃ lk ∈ w, ∃ e ∈ lk.ends, e.1 = p.1 ∧ e.2.2.1 = p' ∧
           ∀ t, t₀ ≤ t → ∀ s, SRun (imgs p') (oss p') (hws p') (SState.start (oss p')) (trs t p') s →
             ∀ th u, s.threads th = some u → (imgs p').decl.ctxOf u.entry = some (lk.dstOf e) →
-              u.done = true))
+              u.done = true)))
 
 end Gabbro.Core.S
