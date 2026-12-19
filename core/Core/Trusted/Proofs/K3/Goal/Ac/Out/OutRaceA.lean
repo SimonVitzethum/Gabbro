@@ -63,15 +63,15 @@ theorem not_stepHb_adjacent_programGrant_revoke {run : Run} {i c c' dd : Nat} {c
     subst hai
     subst hbj
     rcases hcases with ⟨c0, c0', l, r, hi1, hj1, -⟩ | ⟨c0, c0', d, s, hi1, hj1⟩ |
-      ⟨c0, c0', hi1, hj1, -⟩ | ⟨⟨s, hi1⟩, hj1⟩ | ⟨hi1, s, hj1⟩ |
+      ⟨c0, c0', _shp, hi1, hj1, -⟩ | ⟨⟨s, hi1⟩, hj1⟩ | ⟨hi1, s, hj1⟩ |
       ⟨c0, cap0, m, hi1, hj1, -⟩ | ⟨c0, cap0, d0, shp0, b0, s0, a0, asz, hi1, hj1, -⟩ |
       ⟨c0, c0', l, hi1, hj1⟩ |
       ⟨c1, v1, e1, a1, d1, c2, v2, e2, a2, d2, hi1, hj1, -⟩ |
-      ⟨c0, c0', s, hj1, hi1, -⟩ | ⟨c0, c0', c0'', hi1, hj1, -⟩ |
-      ⟨c0, v, e, a0, d0, c0', hcap, hi1, hj1, -, -, -⟩ |
-      ⟨c0, v, e, c0', hcap, hi1, hj1, -, -, -⟩ |
-      ⟨cg, vg, ddg, ag, shpg, cg', hg, hi1, _, -, -, hne, hnospawn, -⟩ |
-      ⟨csh, vsh, ddsh, shpsh, csh', hsh, hi1, hj1, -, -, -, -, -⟩
+      ⟨c0, c0', s, _shp, hj1, hi1, -, -⟩ | ⟨c0, c0', c0'', _shp, hi1, hj1, -⟩ |
+      ⟨c0, v, e, a0, d0, c0', hcap, _shp, hi1, hj1, -, -, -⟩ |
+      ⟨c0, v, e, c0', hcap, _shp, hi1, hj1, -, -, -⟩ |
+      ⟨cg, vg, ddg, ag, shpg, cg', hg, _shp2, hi1, _, -, -, hne, hnospawn, -⟩ |
+      ⟨csh, vsh, ddsh, shpsh, csh', hsh, _shp2, hi1, hj1, -, -, -, -, -⟩
     · cases Option.some.inj (hi1.symm.trans hi)
     · cases Option.some.inj (hi1.symm.trans hi)
     · cases Option.some.inj (hi1.symm.trans hi)
@@ -98,16 +98,16 @@ theorem not_stepHb_adjacent_programGrant_revoke {run : Run} {i c c' dd : Nat} {c
     revoke of the same cell, races: race freedom fails on that run. -/
 theorem programGrant_revoke_not_raceFree :
     ¬ RaceFree (State.empty (fun _ => 0) none)
-      [.spawn 0 2 0, .grant 2 1 ⟨0, 0, true⟩ none 0, .revoke 0 ⟨0, 0, true⟩] := by
+      [.spawn 0 2 0, .grant 2 1 ⟨0, 0, true⟩ none 0, .revoke 0 ⟨0, 0, true⟩ 0] := by
   intro hr
   have hi : ([.spawn 0 2 0, .grant 2 1 ⟨0, 0, true⟩ none 0,
-      .revoke 0 ⟨0, 0, true⟩] : Run)[1]? =
+      .revoke 0 ⟨0, 0, true⟩ 0] : Run)[1]? =
       some (.grant 2 1 ⟨0, 0, true⟩ none 0) := rfl
   have hj : ([.spawn 0 2 0, .grant 2 1 ⟨0, 0, true⟩ none 0,
-      .revoke 0 ⟨0, 0, true⟩] : Run)[1 + 1]? =
-      some (.revoke 0 ⟨0, 0, true⟩) := rfl
+      .revoke 0 ⟨0, 0, true⟩ 0] : Run)[1 + 1]? =
+      some (.revoke 0 ⟨0, 0, true⟩ 0) := rfl
   have hrace : StepRace (State.empty (fun _ => 0) none)
-      [.spawn 0 2 0, .grant 2 1 ⟨0, 0, true⟩ none 0, .revoke 0 ⟨0, 0, true⟩] 1 (1 + 1) :=
+      [.spawn 0 2 0, .grant 2 1 ⟨0, 0, true⟩ none 0, .revoke 0 ⟨0, 0, true⟩ 0] 1 (1 + 1) :=
     Or.inr (Or.inl ⟨⟨0, 0, true⟩, ⟨0, 0, true⟩, rfl, rfl, rfl, rfl, by omega,
       fun hHb => not_stepHb_adjacent_programGrant_revoke hi hj (by decide)
         (Or.inr ⟨0, 0, 0, by omega, rfl⟩) hHb (Nat.le_refl 1) (Nat.le_refl _)⟩)
