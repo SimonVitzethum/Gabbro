@@ -155,7 +155,7 @@ theorem backward_aux {h : Hw} {hw : S.SHw} (hhw : M0.hwOkS p0 hw)
           (fun hc2 => absurd hc2.2 (by omega))
         obtain ⟨trSeg, sMid, hrunSeg, hinvMid, ⟨tMid, htMid, hripMid7⟩, hexchSeg,
           houtSeg⟩ := segment_to_call os0_ok hhw (6 - t.rip) hinvS ht hrip6 (le_refl _)
-        have hpcMid : (midSt.ctl 0).pc = 4 := act_send_pc_p0 hf hc huA hstepA hpc0
+        have hpcMid : (midSt.ctl 0).pc = 5 := act_send_pc_p0 hf hc huA hstepA hpc0
         have hphaseMid : Phase sMid midSt :=
           ⟨tMid, htMid, Or.inr ⟨hripMid7, hpcMid⟩⟩
         obtain ⟨trRest, s1, hrunRest, hinv1, hphase1, hexchRest, houtRest⟩ :=
