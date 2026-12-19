@@ -108,12 +108,14 @@ theorem stepSync_read {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
     obtain ⟨s, c₀, d, hsj, hev⟩ := hsp
     exact no_spawn_read (ctx := c) hnospawn ⟨s, c₀, d, hsj, hev⟩
   · have hwk : e.kind = .write := by
-      have hms := allSteps_at hR.guar.memorySafe (List.getElem?_eq_some_iff.mp hI).1
-      rw [show run[i] = .devWrite c v e from
-        Option.some.inj ((List.getElem?_eq_getElem (List.getElem?_eq_some_iff.mp hI).1).symm.trans hI)] at hms
+      have hil := (List.getElem?_eq_some_iff.mp hI).1
+      have hms := allSteps_at hR.guar.memorySafe hil
+      have hstep : run[i]'hil = .devWrite c v e :=
+        Option.some.inj ((List.getElem?_eq_getElem hil).symm.trans hI)
+      rw [hstep] at hms
       exact hms.1
     refine Hb.sw (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
-      ⟨toHandle v, e, l, ⟨ev_of_run hI, by rw [hwk], hloc, hij,
+      ⟨toHandle v, e, l, ⟨ev_of_run hI, by simp only [hwk, AccessKind.writes], hloc, hij,
       fun w' h' e' hw1 hw2 hev' _ => by
         obtain ⟨c', v', E', hrw, -, hl', -, -, -⟩ := run_devWrite_of hev'
         rw [hl']
