@@ -54,7 +54,7 @@ theorem askedBy_from (dom : Ctx → Domain) (run : Run)
         cases he
         exact ⟨n, by omega, hget, noCrashIn_self run n⟩
     | crash => cases hq
-    | restore snap => exact absurd (hget ▸ List.getElem_mem (by omega)) (hres snap)
+    | restore snap => exact absurd (List.mem_iff_getElem?.mpr ⟨n, hget⟩) (hres snap)
     | _ =>
       obtain ⟨j, hj, hm, hnc⟩ := ih (by omega) c q hq
       exact ⟨j, by omega, hm, noCrashIn_succ hnc (by rw [hget]; intro e; cases e)⟩
@@ -90,7 +90,7 @@ theorem prompted_from (dom : Ctx → Domain) (run : Run)
       · obtain ⟨j, hj, hr, ha, hnc⟩ := ih (by omega) c m hp
         exact ⟨j, by omega, hr, ha, noCrashIn_succ hnc (by rw [hget]; intro e; cases e)⟩
     | crash => cases hp
-    | restore snap => exact absurd (hget ▸ List.getElem_mem (by omega)) (hres snap)
+    | restore snap => exact absurd (List.mem_iff_getElem?.mpr ⟨n, hget⟩) (hres snap)
     | _ =>
       obtain ⟨j, hj, hr, ha, hnc⟩ := ih (by omega) c m hp
       exact ⟨j, by omega, hr, ha, noCrashIn_succ hnc (by rw [hget]; intro e; cases e)⟩
