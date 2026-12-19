@@ -230,7 +230,7 @@ theorem callState_equiv {os : Os} {hw : SHw} {a b : SState} (h : equivS a b) {k 
           refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
           · simp only [callState, hsa, hsb, hrng, hthr]
           · funext x
-            by_cases hx : aa ≤ x ∧ x < aa + len ∧ os.persistent x = false <;>
+            by_cases hx : aa ≤ x ∧ x < aa + len ∧ os.persistent x = false ∧ os.zeroesMaps = true <;>
               simp only [callState, hsa, hsb, hrng, hx, ↓reduceIte] <;>
               first | rfl | exact congrFun hd2.1 x
           · simp only [callState]; exact hdur
@@ -266,7 +266,7 @@ theorem callState_equiv {os : Os} {hw : SHw} {a b : SState} (h : equivS a b) {k 
           refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
           · simp only [callState, hsa, hsb, hrng, hthr]
           · funext x
-            by_cases hx : aa ≤ x ∧ x < aa + len ∧ os.persistent x = false <;>
+            by_cases hx : aa ≤ x ∧ x < aa + len ∧ os.persistent x = false ∧ os.zeroesMaps = true <;>
               simp only [callState, hsa, hsb, hrng, hx, ↓reduceIte] <;>
               first | rfl | exact congrFun hd2.1 x
           · simp only [callState]; exact hdur
