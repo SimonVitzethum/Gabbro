@@ -38,6 +38,7 @@ theorem noClash_spec {p : Ev → Ev → Bool} (h : noClash p evs = true) {i j : 
 /-- An access and an erasure of its cell. -/
 def eraseClash : Ev → Ev → Bool
   | .access h _ _ _, .erase _ h' => decide (h'.base = h.base) && decide (h'.gen = h.gen)
+  | .devWrite h _, .erase _ h' => decide (h'.base = h.base) && decide (h'.gen = h.gen)
   | _, _ => false
 
 /-- The event reads the word `l` besides an access (`Ev.ReadsMem`), as a test. -/
@@ -90,6 +91,11 @@ def wrapClash : Ev → Ev → Bool
 /-- An event of another context that touches a word of a cell an erasure erases (the cell's extent read
     from the allocations among `evs`). -/
 def eraseTouchClash (evs : List Ev) : Ev → Ev → Bool
+  | .drainDev l, .erase _ h =>
+      evs.any (fun e => match e with
+        | .alloc _ b sz g _ _ _ _ _ _ shp => decide (b = h.base ∧ g = h.gen) &&
+            (List.range sz).any (fun off => decide (h.base + off = l))
+        | _ => false)
   | a, .erase c h => !decide (a.ctx = c) &&
       evs.any (fun e => match e with
         | .alloc _ b sz g _ _ _ _ _ _ shp => decide (b = h.base ∧ g = h.gen) &&
@@ -100,7 +106,7 @@ def eraseTouchClash (evs : List Ev) : Ev → Ev → Bool
 theorem erasesOrdered_of (h : noClash eraseClash evs = true) (h2 : noClash touchClash evs = true)
     (h3 : noClash wrapClash evs = true) (h4 : noClash (eraseTouchClash evs) evs = true) :
     ErasesOrdered (Execution.ofList evs dom) := by
-  refine ⟨?_, ?_, ?_, ?_⟩
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩
   rotate_left 3
   · intro i j e l c h' hi htouch hj hl
     by_cases hne : i = j
@@ -144,6 +150,41 @@ theorem erasesOrdered_of (h : noClash eraseClash evs = true) (h2 : noClash touch
       rcases Nat.lt_or_gt_of_ne hne with hlt | hgt
       · exact Or.inl (Hb.po ⟨hlt, e, _, hi, hj, hctx, hofe, rfl⟩)
       · exact Or.inr (Hb.po ⟨hgt, _, e, hj, hi, hctx.symm, rfl, hofe⟩)
+  · intro i j hh e c h' hi hj hb hg
+    by_cases hne : i = j
+    · subst hne
+      rw [hi] at hj
+      cases hj
+    · have := noClash_spec h hi hj hne
+      simp only [eraseClash, hb, hg, decide_true, Bool.and_self, Bool.true_eq_false] at this
+  · intro i j l w hh ee c h' hi hj hw hlw hloc hltw hnod hnoc hl
+    by_cases hne : i = j
+    · subst hne
+      rw [hi] at hj
+      cases hj
+    · exfalso
+      have hc := noClash_spec h4 hi hj hne
+      obtain ⟨a, size, o, lb, kd, pu, hcr, h1, h2⟩ := hl
+      obtain ⟨c0, du, ly, q, haev⟩ := hcr
+      have hmem : Ev.alloc c0 h'.base size h'.gen o lb kd pu du ly q ∈ evs :=
+        List.mem_of_getElem? haev
+      have hmatch : (match Ev.alloc c0 h'.base size h'.gen o lb kd pu du ly q with
+          | .alloc _ b sz g _ _ _ _ _ _ shp => decide (b = h'.base ∧ g = h'.gen) &&
+              (List.range sz).any (fun off => decide (h'.base + off = l))
+          | _ => false) = true := by
+        show (decide (h'.base = h'.base ∧ h'.gen = h'.gen) &&
+          (List.range size).any (fun off => decide (h'.base + off = l))) = true
+        rw [decide_eq_true ⟨rfl, rfl⟩, Bool.true_and]
+        exact List.any_eq_true.mpr ⟨l - h'.base, List.mem_range.mpr ((Nat.sub_lt_iff_lt_add h1).mpr (by rw [Nat.add_comm]; exact h2)),
+          by rw [Nat.add_sub_cancel' h1]; exact decide_eq_true rfl⟩
+      have hcl : eraseTouchClash evs (.drainDev l) (.erase c h') = true := by
+        show evs.any (fun x => match x with
+          | .alloc _ b sz g _ _ _ _ _ _ shp => decide (b = h'.base ∧ g = h'.gen) &&
+              (List.range sz).any (fun off => decide (h'.base + off = l))
+          | _ => false) = true
+        exact List.any_eq_true.mpr ⟨_, hmem, hmatch⟩
+      rw [hc] at hcl
+      cases hcl
   · intro i j hh e a d c h' hi hj hb hg
     by_cases hne : i = j
     · subst hne
