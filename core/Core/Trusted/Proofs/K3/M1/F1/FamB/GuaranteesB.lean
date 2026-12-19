@@ -180,23 +180,6 @@ theorem f1_bGuarantees {M : CodeModel} {p : String} {head lbl ch : Nat} {qlab : 
       crashConsistent := fun k _ img _ => hrecover img
       lockExclusive := fun i j c c' l r r' hi _ _ => (hno_lockAcquire i c l r hi).elim
       readsFrom := fun j h e a d i hj _ => (hno_access j h e a d hj).elim
-      constTime := fun i c a b dur fa fb n hi =>
-        (hno_ctEq i c a b dur fa fb hi).elim
-      noDownFlow := ?_
-      cryptoHygiene := ⟨fun i hh e a d hi => (hno_access i hh e a d hi).elim,
-        fun i c key nonce purpose algo dur nf hi =>
-          (hno_crypto i c key nonce purpose algo dur nf hi).elim,
-        fun i c key dest hi => (hno_wrap i c key dest hi).elim,
-        fun i c a b dur fa fb hi => (hno_ctEq i c a b dur fa fb hi).elim,
-        fun i c key dest j hh e a d hi => (hno_wrap i c key dest hi).elim,
-        fun i c key dest j c' a b dur fa fb hi => (hno_wrap i c key dest hi).elim,
-        fun i c key dest j c' hh hi => (hno_wrap i c key dest hi).elim⟩
-      erasure := ⟨fun i c d' hi => (hno_switch i c d' hi).elim,
-        fun i c d' hi => (hno_switch i c d' hi).elim⟩
-      budgetsMet := ?_
-      required := fun i c p hi => (hno_require i c p hi).elim
-      crashConsistent := fun k _ img _ => hrecover img
-      lockExclusive := hx.1.2.2.1.lockExclusive
       readsFrom := hx.1.2.2.1.readsFrom }
     · intro i ev c hh hi huses
       rcases hform i ev hi with rfl | ⟨dd, _rd, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨m, rfl, -, -⟩ | rfl |
