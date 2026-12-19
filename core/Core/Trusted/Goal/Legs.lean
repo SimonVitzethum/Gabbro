@@ -137,11 +137,12 @@ public import Core.Trusted.Axiomatic.FlowB
   lets another process read them through it); under row 24 (`noUndeclaredAccess`, selected by every
   accepted text) no party outside the declarations — no hypervisor without confidential computing, no
   system-management or secure-monitor firmware, no management engine, no tracer, debugger or profiler
-  — reads or writes the program's memory or registers: it keeps the registers, the flags and the instruction pointer
-  it saves outside calls (on a preemption or an interrupt) to itself as it keeps memory (no tracing,
+  — reads or writes the program's memory or registers: it keeps the registers and the instruction pointer
+  it saves outside calls (on a preemption or an interrupt) to itself as it keeps memory (on S also
+  the flags, which A and B do not have: no tracing,
   profiling or other architectural read of them by another party, such as `ptrace`, perf sampling or
   `/proc`; transient reads stay with the row `speculationFollowsCode`) and no other party changes a
-  thread's registers, flags or instruction pointer (without the row an `undRead`, `undWrite` or
+  thread's registers or instruction pointer (on S also its flags; without the row an `undRead`, `undWrite` or
   `undSet` step does so and breaks `MemorySafe`/`Typed` resp. `MemSafe` on S); it exposes no energy, power or
   current reading of the processor, its package or its memory to another party (row 26,
   `noPhysicalObservation`, below); no other party
