@@ -12,7 +12,7 @@ open Gabbro.Core.Axiomatic
 /-!
   The acting case of the step classification for the ask-once family over machine A
   (split from `StepsA.lean`, assignment K3-W2b): from an invariant state, an ``act``
-  step of context `0` is classified by the five body instructions, the invariant is
+  step of context `0` is classified by the six body instructions, the invariant is
   preserved, and the emitted steps are allowed.
 -/
 
@@ -65,8 +65,93 @@ theorem cstep_inout_act {M : CodeModel} {txt : String} {base : Nat}
     exact hlabInv 0
   have hctlLabA : ((u.ctl 0).atJoin (M.code txt)).ctlLab = 0 := by
     simp only [Ctl.ctlLab, haj.2.2.2.2.2.2, List.foldl_nil]
-  obtain (⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩) :=
+  obtain (⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩) :=
     F.instrCases _ _ hinstr
+  · cases hexec
+    refine ⟨⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩,
+      Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨h.dur (.const 0 0) (u.uarch (h.timingCell (u.ref.dom 0)))
+        (ctlView (u.ctl 0) (.const 0 0)), h.timingCell (u.ref.dom 0),
+        h.touch (u.uarch (h.timingCell (u.ref.dom 0))) (.const 0 0)
+          (touchOf (u.ctl 0) ((((u.ctl 0).atJoin (M.code txt)).set 0 0
+            (((u.ctl 0).atJoin (M.code txt)).ctlLab)).next) (.const 0 0)), ?_, hpc⟩)))),
+      allowed_emit_inout (base := base) (u := u) ?_⟩
+    · exact inoutRefInv_tick href _ _ false
+    · refine Or.inr (Or.inl ?_)
+      show ((u.ctl 0).atJoin (M.code txt)).pc + 1 = base + 1
+      rw [haj.1, hpc]
+    · intro c hcne
+      simp only [upd, hcne, ↓reduceIte]
+      exact hpcOther c hcne
+    · refine ⟨fun r hr => by
+        by_cases hr0 : r = 0
+        · subst hr0
+          show upd ((u.ctl 0).atJoin (M.code txt)).reg 0 (0 % 2 ^ 64) 0 = 0
+          rw [updAtSelf]
+        · show upd ((u.ctl 0).atJoin (M.code txt)).reg 0 (0 % 2 ^ 64) r = 0
+          rw [updAtOther _ _ hr0, hregA r]
+          exact hregInv r hr,
+      by
+        show upd ((u.ctl 0).atJoin (M.code txt)).reg 0 (0 % 2 ^ 64) 2 < 2 ^ 64
+        rw [updAtOther _ _ (show ¬ ((2 : Nat) = 0) from by omega), hregA 2]
+        exact hreg2Inv,
+      fun r => by
+        by_cases hr0 : r = 0
+        · subst hr0
+          show upd ((u.ctl 0).atJoin (M.code txt)).lab 0
+              (((u.ctl 0).atJoin (M.code txt)).ctlLab) 0 = 0
+          rw [updAtSelf, hctlLabA]
+        · show upd ((u.ctl 0).atJoin (M.code txt)).lab 0
+              (((u.ctl 0).atJoin (M.code txt)).ctlLab) r = 0
+          rw [updAtOther _ _ hr0, hlabA r]
+          exact hlabInv r,
+      fun r => by
+        by_cases hr0 : r = 0
+        · subst hr0
+          show upd ((u.ctl 0).atJoin (M.code txt)).rel 0 false 0 = false
+          rw [updAtSelf]
+        · show upd ((u.ctl 0).atJoin (M.code txt)).rel 0 false r = false
+          rw [updAtOther _ _ hr0, hrelA r]
+          exact hrelInv r,
+      fun r => by
+        show ((u.ctl 0).atJoin (M.code txt)).cap r = noCap
+        rw [haj.2.2.2.2.1 r]; exact hcapInv r,
+      fun r => hcapLabInv r, fun r => hmsgLabInv r, haj.2.2.2.2.2.2,
+      fun r hr => by
+        show ((u.ctl 0).atJoin (M.code txt)).msg r = none
+        rw [hmsgA r]; exact hmsgInv r hr,
+      fun m hm => hmsg1Inv m (by rw [← hmsgA 1]; exact hm),
+      fun r hr => htakenInv r hr⟩
+    · intro _
+      have hpre := hbaseCorr (Or.inl hpc)
+      refine ⟨?_, ?_, ?_, ?_, ?_⟩
+      · exact hpre.1
+      · exact hpre.2.1
+      · show ((u.ctl 0).atJoin (M.code txt)).msg 1 = none
+        rw [hmsgA 1]
+        exact hpre.2.2.1
+      · show ((u.ctl 0).atJoin (M.code txt)).taken 1 = 0
+        exact hpre.2.2.2.1
+      · show upd ((u.ctl 0).atJoin (M.code txt)).reg 0 (0 % 2 ^ 64) 2 = 0
+        rw [updAtOther _ _ (show ¬ ((2 : Nat) = 0) from by omega), hregA 2]
+        exact hpre.2.2.2.2
+    · intro hle
+      change (base + 2) ≤ ((u.ctl 0).atJoin (M.code txt)).pc + 1 at hle
+      exact absurd hle (by omega)
+    · exact htakenLe
+    · exact hmsgMem
+    · intro hbad
+      change ((u.ctl 0).atJoin (M.code txt)).pc + 1 = base + 4 ∨
+          ((u.ctl 0).atJoin (M.code txt)).pc + 1 = base + 5 at hbad
+      rw [haj.1, hpc] at hbad
+      rcases hbad with hbad | hbad <;> omega
+    · simp only [visibleTo, Instr.readsArrival]
+    · refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨h.dur (.const 0 0)
+        (u.uarch (h.timingCell (u.ref.dom 0)))
+        (ctlView (u.ctl 0) (.const 0 0)), h.timingCell (u.ref.dom 0),
+        h.touch (u.uarch (h.timingCell (u.ref.dom 0))) (.const 0 0)
+          (touchOf (u.ctl 0) ((((u.ctl 0).atJoin (M.code txt)).set 0 0
+            (((u.ctl 0).atJoin (M.code txt)).ctlLab)).next) (.const 0 0)), ?_, hpc⟩)))))
+      simp only [visibleTo, Instr.readsArrival]
   · cases hexec
     refine ⟨⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩,
       Or.inl ⟨h.dur (.ask 0) (u.uarch (h.timingCell (u.ref.dom 0)))
@@ -77,8 +162,8 @@ theorem cstep_inout_act {M : CodeModel} {txt : String} {base : Nat}
     · rw [hregA0]
       exact inoutRefInv_tick (inoutRefInv_ask href
         ⟨(hbaseCorr hpc).2.1, (hbaseCorr hpc).1⟩) _ _ false
-    · refine Or.inr (Or.inl ?_)
-      show ((u.ctl 0).atJoin (M.code txt)).pc + 1 = base + 1
+    · refine Or.inr (Or.inr (Or.inl ?_))
+      show ((u.ctl 0).atJoin (M.code txt)).pc + 1 = base + 2
       rw [haj.1, hpc]
     · intro c hcne
       simp only [upd, hcne, ↓reduceIte]
@@ -100,27 +185,25 @@ theorem cstep_inout_act {M : CodeModel} {txt : String} {base : Nat}
         fun m hm => hmsg1Inv m (by rw [← hmsgA 1]; exact hm),
         fun r hr => htakenInv r hr⟩
     · intro hbad
-      change ((u.ctl 0).atJoin (M.code txt)).pc + 1 = base at hbad
+      change ((u.ctl 0).atJoin (M.code txt)).pc + 1 = base ∨
+          ((u.ctl 0).atJoin (M.code txt)).pc + 1 = base + 1 at hbad
       rw [haj.1, hpc] at hbad
-      omega
+      rcases hbad with hbad | hbad <;> omega
     · intro _
       refine ⟨?_, ?_⟩
       · show u.ref.askedBy ++ [(0, ((u.ctl 0).atJoin (M.code txt)).reg 0)] = [(0, 0)]
-        rw [(hbaseCorr hpc).1, hregA0]
+        rw [(hbaseCorr (Or.inr hpc)).1, hregA0]
         rfl
       · show u.ref.asked ++ [((u.ctl 0).atJoin (M.code txt)).reg 0] = [0]
-        rw [(hbaseCorr hpc).2.1, hregA0]
+        rw [(hbaseCorr (Or.inr hpc)).2.1, hregA0]
         rfl
     · exact htakenLe
     · exact hmsgMem
     · intro hbad
-      rcases hbad with hbad | hbad
-      · change ((u.ctl 0).atJoin (M.code txt)).pc + 1 = base + 3 at hbad
-        rw [haj.1, hpc] at hbad
-        omega
-      · change ((u.ctl 0).atJoin (M.code txt)).pc + 1 = base + 4 at hbad
-        rw [haj.1, hpc] at hbad
-        omega
+      change ((u.ctl 0).atJoin (M.code txt)).pc + 1 = base + 4 ∨
+          ((u.ctl 0).atJoin (M.code txt)).pc + 1 = base + 5 at hbad
+      rw [haj.1, hpc] at hbad
+      rcases hbad with hbad | hbad <;> omega
     · simp only [hregA0, visibleTo, Instr.readsArrival]
     · refine Or.inl ⟨h.dur (.ask 0) (u.uarch (h.timingCell (u.ref.dom 0)))
         (ctlView (u.ctl 0) (.ask 0)), h.timingCell (u.ref.dom 0),
@@ -155,8 +238,8 @@ theorem cstep_inout_act {M : CodeModel} {txt : String} {base : Nat}
       Or.inr (Or.inl ⟨d, cell, w, ?_, hpc⟩),
       allowed_emit_inout (base := base) (u := u) ?_⟩
     · exact inoutRefInv_tick href _ _ true
-    · refine Or.inr (Or.inr (Or.inl ?_))
-      show ((u.ctl 0).atJoin (M.code txt)).pc + 1 = base + 2
+    · refine Or.inr (Or.inr (Or.inr (Or.inl ?_)))
+      show ((u.ctl 0).atJoin (M.code txt)).pc + 1 = base + 3
       rw [haj.1, hpc]
     · intro c hcne
       simp only [upd, hcne, ↓reduceIte]
@@ -206,11 +289,12 @@ theorem cstep_inout_act {M : CodeModel} {txt : String} {base : Nat}
           rw [updAtOther _ _ hr]
           exact htakenInv r hr⟩
     · intro hbad
-      change ((u.ctl 0).atJoin (M.code txt)).pc + 1 = base at hbad
+      change ((u.ctl 0).atJoin (M.code txt)).pc + 1 = base ∨
+          ((u.ctl 0).atJoin (M.code txt)).pc + 1 = base + 1 at hbad
       rw [haj.1, hpc] at hbad
-      omega
+      rcases hbad with hbad | hbad <;> omega
     · intro hle
-      have hle2 : base + 1 ≤ ((u.ctl 0).atJoin (M.code txt)).pc + 1 := hle
+      have hle2 : base + 2 ≤ ((u.ctl 0).atJoin (M.code txt)).pc + 1 := hle
       rw [haj.1] at hle2
       exact haftInv (by omega)
     · show u.ref.received.length ≤ u.ref.received.length
@@ -221,13 +305,10 @@ theorem cstep_inout_act {M : CodeModel} {txt : String} {base : Nat}
         hm
       exact (hnew m hm2).2.2.2
     · intro hbad
-      rcases hbad with hbad | hbad
-      · change ((u.ctl 0).atJoin (M.code txt)).pc + 1 = base + 3 at hbad
-        rw [haj.1, hpc] at hbad
-        omega
-      · change ((u.ctl 0).atJoin (M.code txt)).pc + 1 = base + 4 at hbad
-        rw [haj.1, hpc] at hbad
-        omega
+      change ((u.ctl 0).atJoin (M.code txt)).pc + 1 = base + 4 ∨
+          ((u.ctl 0).atJoin (M.code txt)).pc + 1 = base + 5 at hbad
+      rw [haj.1, hpc] at hbad
+      rcases hbad with hbad | hbad <;> omega
     · simp only [visibleTo, Instr.readsArrival]
     · refine Or.inr (Or.inl ⟨d, cell, w, ?_, hpc⟩)
       simp only [visibleTo, Instr.readsArrival]
@@ -309,11 +390,12 @@ theorem cstep_inout_act {M : CodeModel} {txt : String} {base : Nat}
         fun m hm => hmsg1Inv m (by rw [← hmsgA 1]; exact hm),
         fun r hr => htakenInv r hr⟩
     · intro hbad
-      change ((u.ctl 0).atJoin (M.code txt)).pc + 1 = base at hbad
+      change ((u.ctl 0).atJoin (M.code txt)).pc + 1 = base ∨
+          ((u.ctl 0).atJoin (M.code txt)).pc + 1 = base + 1 at hbad
       rw [haj.1, hpc] at hbad
-      omega
+      rcases hbad with hbad | hbad <;> omega
     · intro hle
-      have hle2 : base + 1 ≤ ((u.ctl 0).atJoin (M.code txt)).pc + 1 := hle
+      have hle2 : base + 2 ≤ ((u.ctl 0).atJoin (M.code txt)).pc + 1 := hle
       rw [haj.1] at hle2
       exact haftInv (by omega)
     · exact htakenLe
@@ -369,11 +451,12 @@ theorem cstep_inout_act {M : CodeModel} {txt : String} {base : Nat}
         fun m hm => hmsg1Inv m (by rw [← hmsgA 1]; exact hm),
         fun r hr => htakenInv r hr⟩
     · intro hbad
-      change ((u.ctl 0).atJoin (M.code txt)).pc + 1 = base at hbad
+      change ((u.ctl 0).atJoin (M.code txt)).pc + 1 = base ∨
+          ((u.ctl 0).atJoin (M.code txt)).pc + 1 = base + 1 at hbad
       rw [haj.1, hpc] at hbad
-      omega
+      rcases hbad with hbad | hbad <;> omega
     · intro hle
-      have hle2 : base + 1 ≤ ((u.ctl 0).atJoin (M.code txt)).pc + 1 := hle
+      have hle2 : base + 2 ≤ ((u.ctl 0).atJoin (M.code txt)).pc + 1 := hle
       rw [haj.1] at hle2
       exact haftInv (by omega)
     · exact htakenLe

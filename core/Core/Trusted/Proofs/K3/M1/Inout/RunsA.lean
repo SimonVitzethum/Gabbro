@@ -50,15 +50,15 @@ def CtlZeroInv (l : Ctl) : Prop :=
 def InoutInv (base : Nat) (u : CSys) : Prop :=
   InoutRefInv u.ref ∧
   ((u.ctl 0).pc = base ∨ (u.ctl 0).pc = base + 1 ∨ (u.ctl 0).pc = base + 2 ∨
-    (u.ctl 0).pc = base + 3 ∨ (u.ctl 0).pc = base + 4) ∧
+    (u.ctl 0).pc = base + 3 ∨ (u.ctl 0).pc = base + 4 ∨ (u.ctl 0).pc = base + 5) ∧
   (∀ c, c ≠ 0 → (u.ctl c).pc = base ∧ CtlZeroInv (u.ctl c)) ∧
   InoutCtlInv (u.ctl 0) ∧
-  ((u.ctl 0).pc = base → u.ref.askedBy = [] ∧ u.ref.asked = [] ∧
+  (((u.ctl 0).pc = base ∨ (u.ctl 0).pc = base + 1) → u.ref.askedBy = [] ∧ u.ref.asked = [] ∧
     (u.ctl 0).msg 1 = none ∧ (u.ctl 0).taken 1 = 0 ∧ (u.ctl 0).reg 2 = 0) ∧
-  (base + 1 ≤ (u.ctl 0).pc → u.ref.askedBy = [(0, 0)] ∧ u.ref.asked = [0]) ∧
+  (base + 2 ≤ (u.ctl 0).pc → u.ref.askedBy = [(0, 0)] ∧ u.ref.asked = [0]) ∧
   (u.ctl 0).taken 1 ≤ u.ref.received.length ∧
   (∀ m, (u.ctl 0).msg 1 = some m → (0, m) ∈ u.ref.received) ∧
-  (((u.ctl 0).pc = base + 3 ∨ (u.ctl 0).pc = base + 4) →
+  (((u.ctl 0).pc = base + 4 ∨ (u.ctl 0).pc = base + 5) →
     (u.ctl 0).reg 2 = ((u.ctl 0).msg 1).elim 0 Msg.payload)
 
 /-- The reference invariant at the start of an ask-once text (no durable region). -/
@@ -276,10 +276,13 @@ def InoutEvForm (base : Nat) (u : CSys) (e : Option CEv) : Prop :=
       false) ∧ (u.ctl 0).pc = base + 3 ∧ v < 2 ^ 64) ∨
   (∃ d cell w, e = some (.act 0 none false d cell w false) ∧
     (u.ctl 0).pc = base + 4) ∨
+  (∃ d cell w, e = some (.act 0 none false d cell w false) ∧
+    (u.ctl 0).pc = base) ∨
   (∃ m, e = some (.env (.recv 0 m)) ∧ m.label = 0 ∧ m.payload < 2 ^ 64) ∨
   e = some (.env .crash) ∨ (∃ l, e = some (.env (.writeBack l))) ∨
   (∃ pc n cell w sc ds, e = some (.spec 0 pc n cell w sc ds) ∧
-    (pc = base ∨ pc = base + 1 ∨ pc = base + 2 ∨ pc = base + 3 ∨ pc = base + 4)) ∨
+    (pc = base ∨ pc = base + 1 ∨ pc = base + 2 ∨ pc = base + 3 ∨ pc = base + 4 ∨
+      pc = base + 5)) ∨
   (∃ cell w, e = some (.noise cell w)) ∨ ∃ l, e = some (.env (.drainDev l))
 
 /-- The steps a classified event emits are allowed steps. -/
@@ -288,7 +291,8 @@ theorem allowed_emit_inout {base : Nat} {u : CSys} {e : Option CEv}
     ∀ st ∈ CEv.emit e, AllowedStepInout st := by
   intro st hst
   rcases he with (⟨d, cell, w, rfl, -⟩ | ⟨d, cell, w, rfl, -⟩ | ⟨d, cell, w, rfl, -⟩ |
-    ⟨v, d, cell, w, rfl, -, hv⟩ | ⟨d, cell, w, rfl, -⟩ | ⟨m, rfl, hl, hp⟩ | rfl |
+    ⟨v, d, cell, w, rfl, -, hv⟩ | ⟨d, cell, w, rfl, -⟩ | ⟨d, cell, w, rfl, -⟩ |
+    ⟨m, rfl, hl, hp⟩ | rfl |
     ⟨l, rfl⟩ | ⟨pc, n, cell, w, sc, ds, rfl, -⟩ | ⟨cell, w, rfl⟩ | ⟨l, rfl⟩) <;>
     simp only [CEv.emit, Option.toList_some, Option.toList_none, List.cons_append,
       List.nil_append, List.mem_cons, List.not_mem_nil, or_false] at hst
@@ -304,6 +308,9 @@ theorem allowed_emit_inout {base : Nat} {u : CSys} {e : Option CEv}
     · exact Or.inr (Or.inr (Or.inr (Or.inl ⟨cell, w, rfl⟩)))
   · rcases hst with rfl | rfl | rfl
     · exact Or.inr (Or.inl ⟨v, rfl, hv⟩)
+    · exact Or.inr (Or.inr (Or.inl ⟨d, false, rfl⟩))
+    · exact Or.inr (Or.inr (Or.inr (Or.inl ⟨cell, w, rfl⟩)))
+  · rcases hst with rfl | rfl
     · exact Or.inr (Or.inr (Or.inl ⟨d, false, rfl⟩))
     · exact Or.inr (Or.inr (Or.inr (Or.inl ⟨cell, w, rfl⟩)))
   · rcases hst with rfl | rfl
