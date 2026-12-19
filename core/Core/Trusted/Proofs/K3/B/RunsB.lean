@@ -112,7 +112,7 @@ theorem thread_p0_class {x : Execution} {hw : Hw} (hc : hw.cpuFaults = false) {c
             simp only [TCtl.atJoin, hctl, List.filter_nil]
           have hctlLab : (t.atJoin (M0.code p0).joinAt).ctlLab = 0 := by
             simp only [TCtl.ctlLab, hctl', List.foldl_nil]
-          have hreg' : ∀ x, ((((t.atJoin (M0.code p0).joinAt).put 0 0
+          have hreg' : ∀ x, (((t.atJoin (M0.code p0).joinAt).put 0 0
                 ((t.atJoin (M0.code p0).joinAt).ctlLab)).next).reg x = 0 := by
             intro x
             by_cases hx : x = 0
@@ -122,7 +122,7 @@ theorem thread_p0_class {x : Execution} {hw : Hw} (hc : hw.cpuFaults = false) {c
               simp only [↓reduceIte]
             · show (t.atJoin (M0.code p0).joinAt).reg x = 0
               exact hreg x
-          have hlab' : ∀ x, ((((t.atJoin (M0.code p0).joinAt).put 0 0
+          have hlab' : ∀ x, (((t.atJoin (M0.code p0).joinAt).put 0 0
                 ((t.atJoin (M0.code p0).joinAt).ctlLab)).next).lab x = 0 := by
             intro x
             by_cases hx : x = 0
@@ -132,7 +132,7 @@ theorem thread_p0_class {x : Execution} {hw : Hw} (hc : hw.cpuFaults = false) {c
               simp only [↓reduceIte, hctlLab]
             · show (t.atJoin (M0.code p0).joinAt).lab x = 0
               exact hlab x
-          have hrel' : ∀ x, ((((t.atJoin (M0.code p0).joinAt).put 0 0
+          have hrel' : ∀ x, (((t.atJoin (M0.code p0).joinAt).put 0 0
                 ((t.atJoin (M0.code p0).joinAt).ctlLab)).next).rel x = false := by
             intro x
             by_cases hx : x = 0
@@ -142,7 +142,7 @@ theorem thread_p0_class {x : Execution} {hw : Hw} (hc : hw.cpuFaults = false) {c
               simp only [↓reduceIte]
             · show (t.atJoin (M0.code p0).joinAt).rel x = false
               exact hrel x
-          have hpc' : ((((t.atJoin (M0.code p0).joinAt).put 0 0
+          have hpc' : (((t.atJoin (M0.code p0).joinAt).put 0 0
                 ((t.atJoin (M0.code p0).joinAt).ctlLab)).next).pc = 4 := by
             show t.pc + 1 = 4
             rw [hpc]
