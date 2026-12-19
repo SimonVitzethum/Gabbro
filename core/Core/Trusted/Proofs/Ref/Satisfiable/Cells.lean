@@ -254,8 +254,8 @@ theorem cryptoRun_erfuellbar : ABundle trivialDecl hwZero (State.empty fun _ => 
 /-- A cell whose rights are kept and which is then quarantined, a cell revoked, a context spawned and a cell
     shared with it, and a cell granted to context `0`, which runs. -/
 def cellRun : Run :=
-  [.alloc 0 1 1 0 .data 0 0 secretLayout false 0, .protect 0 (capAt 1), .quarantine 0 { capAt 1 with write := false },
-   .alloc 0 2 1 0 .data 0 0 secretLayout false 0, .revoke 0 (capAt 2),
+  [.alloc 0 1 1 0 .data 0 0 secretLayout false 0, .protect 0 (capAt 1), .quarantine 0 { capAt 1 with write := false } 0,
+   .alloc 0 2 1 0 .data 0 0 secretLayout false 0, .revoke 0 (capAt 2) 0,
    .alloc 0 3 1 0 .data 0 0 secretLayout false 0, .spawn 0 1 0, .share 0 1 (capAt 3) 0,
    .alloc 0 4 1 0 .data 0 0 secretLayout false 0, .grant 0 0 (capAt 4) none 0]
 
