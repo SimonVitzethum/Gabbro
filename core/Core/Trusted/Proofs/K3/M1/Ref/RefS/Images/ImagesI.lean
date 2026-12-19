@@ -101,7 +101,7 @@ theorem label_simage_qlabel {M : CodeModel} {n : Nat}
     (M.simage (rText ([.label 0 1] ++ [.switch n n]))).decl.qlabel 0 = 1 := by
   simp only [CodeModel.simage, S.Rules.image, CodeModel.sdeclOf, Decl.ofText,
     labelOfText_append_switch hprint n]
-  show labelOfText (printTextOf [.label 0 1] [p0Send]) 0 = 1
+  show labelOfText (printTextOf [.label 0 1] [p0Send, .stop]) 0 = 1
   rw [labelOfText_printTextOf hprint rText_textOk (rText_ne _) 0]
   simp only [List.foldl_cons, List.foldl_nil, ↓reduceIte]
 
@@ -131,11 +131,11 @@ theorem ref235_secure_setup {M : CodeModel} (hE : ∀ p, M.elaborate p = elabora
     subst hd
     exact hprint _ List.mem_cons_self
   have hrowsText : rowsOfText (rText [.label 0 1, .switch n n]) = [] := by
-    show rowsOfText (printTextOf [.label 0 1, .switch n n] [p0Send]) = []
+    show rowsOfText (printTextOf [.label 0 1, .switch n n] [p0Send, .stop]) = []
     rw [rowsOfText_printTextOf hprint rText_textOk (rText_ne _)]
     simp only [List.filterMap_cons, List.filterMap_nil]
   have hfaultsNone : (Decl.ofText (rText [.label 0 1, .switch n n])).faults = none := by
-    show (Decl.ofText (printTextOf [.label 0 1, .switch n n] [p0Send])).faults = none
+    show (Decl.ofText (printTextOf [.label 0 1, .switch n n] [p0Send, .stop])).faults = none
     rw [decl_faults_printTextOf hprint rText_textOk (rText_ne _)]
     simp only [List.foldl_cons, List.foldl_nil]
   have hrows : M.rowsOfS (rText [.label 0 1, .switch n n]) = [] := by

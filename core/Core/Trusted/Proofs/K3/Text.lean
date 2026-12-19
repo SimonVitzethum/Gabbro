@@ -55,6 +55,14 @@ theorem stmtTextOk_jump3 : StmtTextOk (.jump 3) := by
     · exact wordOk_jump_word
     · exact wordOk_numWord 3
 
+/-- The stop form is fit for a printed line. -/
+theorem stmtTextOk_stop : StmtTextOk .stop := by
+  refine ⟨True.intro, ?_⟩
+  intro w hw
+  simp only [printStmt, List.mem_cons, List.not_mem_nil, or_false] at hw
+  rcases hw with rfl
+  exact wordOk_stop_word
+
 /-- Every form of `p0` is fit for a printed line. -/
 theorem p0Stmts_textOk : ∀ s ∈ p0Stmts, StmtTextOk s := by
   intro s hs

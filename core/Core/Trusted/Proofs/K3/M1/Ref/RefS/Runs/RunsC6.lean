@@ -59,11 +59,11 @@ theorem ref232_19 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
     simp only [List.mem_cons, List.mem_singleton, List.mem_nil_iff, or_false] at hd
     rcases hd with rfl | rfl <;> cases h
   have hrowsText : rowsOfText (rText [.protocol 0 [(0, 0, 1)], .switch 10019 10019]) = [] := by
-    show rowsOfText (printTextOf [.protocol 0 [(0, 0, 1)], .switch 10019 10019] [p0Send]) = []
+    show rowsOfText (printTextOf [.protocol 0 [(0, 0, 1)], .switch 10019 10019] [p0Send, .stop]) = []
     rw [rowsOfText_printTextOf hprint rText_textOk (rText_ne _)]
     simp only [List.filterMap_cons, List.filterMap_nil]
   have hfaults : (Decl.ofText (rText [.protocol 0 [(0, 0, 1)], .switch 10019 10019])).faults = none := by
-    show (Decl.ofText (printTextOf [.protocol 0 [(0, 0, 1)], .switch 10019 10019] [p0Send])).faults = none
+    show (Decl.ofText (printTextOf [.protocol 0 [(0, 0, 1)], .switch 10019 10019] [p0Send, .stop])).faults = none
     rw [decl_faults_printTextOf hprint rText_textOk (rText_ne _)]
     simp only [List.foldl_cons, List.foldl_nil]
   have hrows : M.rowsOfS (rText [.protocol 0 [(0, 0, 1)], .switch 10019 10019]) = [] := by
@@ -354,7 +354,7 @@ theorem ref232_19 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
   have hprotocol0 : (M.simage (rText [.protocol 0 [(0, 0, 1)], .switch 10019 10019])).decl.protocol 0 =
       some [(0, 0, 1)] := by
     have h1 : (Decl.ofText (rText [.protocol 0 [(0, 0, 1)], .switch 10019 10019])).protocol 0 = some [(0, 0, 1)] := by
-      show (Decl.ofText (printTextOf [.protocol 0 [(0, 0, 1)], .switch 10019 10019] [p0Send])).protocol 0 =
+      show (Decl.ofText (printTextOf [.protocol 0 [(0, 0, 1)], .switch 10019 10019] [p0Send, .stop])).protocol 0 =
         some [(0, 0, 1)]
       rw [decl_protocol_printTextOf hprint rText_textOk (rText_ne _)]
       simp only [List.foldl_cons, List.foldl_nil, ↓reduceIte]

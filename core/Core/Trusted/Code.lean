@@ -136,13 +136,6 @@ def authMsg (s : State) (c : Ctx) (l : Ctl) : Option Reg → Option Msg
   | none => none
   | some q => (newestReceived s c (l.reg q)).getD ⟨l.reg q, 0, 2 ^ 64⟩
 
-/-- The addresses the code may go on to after instruction `i` at address `pc`. -/
-def Instr.succs (pc : Nat) : Instr → List Nat
-  | .jump t => [t]
-  | .branch _ t => [t, pc + 1]
-  | .stop => []
-  | _ => [pc + 1]
-
 /-- The code is closed: every address an instruction can pass control to holds an instruction, so no run
     falls off the end, into a header or blank line, or behind a jump into nothing. -/
 def Code.Closed (code : Code) : Prop := ∀ pc i, code.instr pc = some i → ∀ t ∈ i.succs pc, code.instr t ≠ none
