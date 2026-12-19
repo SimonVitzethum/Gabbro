@@ -194,7 +194,7 @@ theorem replay_sj {h h' : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
                   SjCorrSteps.nil))
           · rcases hrest with h5 | hrest
             · -- stop of context 1
-              obtain ⟨d, cell, w, he, -⟩ := h5
+              obtain ⟨d, cell, w, shp, he, -⟩ := h5
               subst he
               obtain ⟨hpcval0, hendedv⟩ := sj_act_stop_pc_ended hu hstep
               have hst1 : s0.ref.started 1 = true := (sj_stop_started_ended hstep).1
