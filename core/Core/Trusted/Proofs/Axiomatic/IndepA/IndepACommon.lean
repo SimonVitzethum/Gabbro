@@ -42,7 +42,7 @@ theorem ofList_po_forward (evs : List Ev) (dom0 : Ctx → Nat)
 /-- A grant hands its handle to the receiving context. -/
 theorem gives_grant_of {x : Execution} {c : Ctx} {h : Handle} {s d shp : Nat} {a : Option Nat}
     (hev : x.event s = some (.grant d c h a shp)) : x.Gives c h s :=
-  Or.inr (Or.inl (Exists.intro d (Exists.intro a (Exists.intro shp hev))))
+  Or.inr (Or.inr (Or.inl (Exists.intro d (Exists.intro a (Exists.intro shp hev)))))
 
 /-- An allocation hands a writable handle of its cell to the allocating context. -/
 theorem gives_alloc_of {x : Execution} {c : Ctx} {h : Handle} {s : Nat}
@@ -57,7 +57,7 @@ theorem created_of {x : Execution} {a base size gen owner label : Nat} {kind : C
     {purpose shp : Nat} {c dur : Nat} {ly : Nat → Option (Nat × Nat)}
     (hev : x.event a = some (.alloc c base size gen owner label kind purpose dur ly shp)) :
     x.Created a base size gen owner label kind purpose :=
-  Exists.intro c (Exists.intro dur (Exists.intro ly (Exists.intro shp hev)))
+  Or.inl (Exists.intro c (Exists.intro dur (Exists.intro ly (Exists.intro shp hev))))
 
 /-- A spawn synchronises with every later non-hardware event of the spawned context. -/
 theorem sw_spawn_of {x : Execution} {i j c c' d : Nat} {e : Ev} (hij : i < j)
