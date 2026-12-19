@@ -91,8 +91,8 @@ theorem exec_word_lt {hw : Hw} {s : State} {c : Ctx} {l : Ctl} {d : Nat} {tl : L
     (hword : ∀ x, s.word x < 2 ^ 64) (hreg : ∀ q, l.reg q < 2 ^ 64) :
     ∀ x, (applyOpt s r).word x < 2 ^ 64 := by
   cases hx <;> intro x <;> have hw1 := hword x <;>
-    (try simp only [applyOpt, Step.apply]) <;> (try split) <;>
-    first | exact hw1 | omega | exact hreg _ |
+    (try simp only [applyOpt, Step.apply, upd]) <;> (try split) <;>
+    first | exact hw1 | exact hword _ | exact hreg _ | omega |
       exact Nat.mod_lt _ (show (0 : Nat) < 2 ^ 64 by omega)
 
 /-- One code step keeps registers and words below `2 ^ 64`, unless it emits a restore or an
@@ -113,33 +113,38 @@ theorem cstep_bounds {code : Code} {decl : Decl} {hw : Hw} {u t : CSys} {e : Opt
       · simp only [upd, if_neg hcc]
         exact hreg c' q
     · exact exec_word_lt hx hword (fun q => hreg c q) x
-  | spec => exact ⟨hreg, fun x => by have hx2 := hword x; simp only [Step.apply, upd]; (try split) <;> omega⟩
-  | noise => exact ⟨hreg, fun x => by have hx2 := hword x; simp only [Step.apply, upd]; (try split) <;> omega⟩
+  | spec => exact ⟨hreg, fun x => hword x⟩
+  | noise => exact ⟨hreg, fun x => hword x⟩
   | @env r' ho =>
     cases r' with
     | undWrite l v =>
       exact absurd (by simp [CEv.emit]) (huw l v)
-    | devWrite h ev =>
+    | devWrite c0 via ev =>
       refine ⟨hreg, fun x => ?_⟩
-      simp only [Step.apply, upd]
-      split
-      · next hxx =>
-        subst hxx
-        exact ho.2.2.2.2
-      · exact hword x
+      by_cases hxx : x = ev.loc
+      · subst hxx
+        simp only [Step.apply, ho.2.2.1, upd, if_pos rfl]
+        exact ho.2.2.2.2.2.2.2.2
+      · simp only [Step.apply, ho.2.2.1, upd, if_neg hxx]
+        exact hword x
+    | crash =>
+      refine ⟨fun c r => by show (0 : Nat) < 2 ^ 64; omega,
+        fun x => by have hx2 := hword x; simp only [Step.apply, upd]; (try split) <;> omega⟩
     | _ => exact ⟨hreg, fun x => by have hx2 := hword x; simp only [Step.apply, upd]; (try split) <;> omega⟩
   | glitch =>
+    rename_i c0 r0 v0 cap0
     refine ⟨fun c' q => by
       have hq := hreg c' q
-      by_cases hcc : c' = c
+      by_cases hcc : c' = c0
       · simp only [Ctl.set, upd, if_pos hcc]
         split <;> omega
       · simp only [upd, if_neg hcc]
         exact hq, fun x => by have hx2 := hword x; simp only [Step.apply, upd]; (try split) <;> omega⟩
   | undSet =>
+    rename_i c0 r0 v0 cap0 npc0
     refine ⟨fun c' q => by
       have hq := hreg c' q
-      by_cases hcc : c' = c
+      by_cases hcc : c' = c0
       · simp only [Ctl.set, upd, if_pos hcc]
         split <;> omega
       · simp only [upd, if_neg hcc]
