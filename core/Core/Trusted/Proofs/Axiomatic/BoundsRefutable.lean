@@ -29,7 +29,7 @@ theorem xMem_noEnds (f : Nat) : ¬ xMem.Ends f 0 0 := by
 
 /-- The cell is alive at the fence. -/
 theorem xMem_live : xMem.LiveAt 1 0 0 :=
-  ⟨0, 1, 0, 0, .data, 0, ⟨0, 0, _, _, rfl⟩, Hb.po ⟨Nat.zero_lt_one, _, _, rfl, rfl, rfl, rfl, rfl⟩,
+  ⟨0, 1, 0, 0, .data, 0, Or.inl ⟨0, 0, _, _, rfl⟩, Hb.po ⟨Nat.zero_lt_one, _, _, rfl, rfl, rfl, rfl, rfl⟩,
     noCrashBetween_ofList rfl, fun f hf => (xMem_noEnds f hf).elim⟩
 
 /-- B's memory limit can be violated. -/
@@ -58,7 +58,7 @@ def xStoreUp : Execution :=
 theorem storesWithinLabel_refutable : ∃ x, ¬ StoresWithinLabel x := by
   refine ⟨xStoreUp, fun h => ?_⟩
   have hl := h 1 ⟨0, 0, true⟩ ⟨0, .write, 0, .na, 5, none, 1, 0, 1⟩ none 0 rfl rfl 0
-    (Or.inl ⟨0, 1, 0, .data, 0, CellState.live, ⟨0, 0, _, _, rfl⟩, rfl, (by decide)⟩)
+    (Or.inl ⟨0, 1, 0, .data, 0, CellState.live, Or.inl ⟨0, 0, _, _, rfl⟩, rfl, (by decide)⟩)
   exact absurd hl (by decide)
 
 /-- A run that grants a cell of label one to context 1. -/
@@ -68,7 +68,7 @@ def xGrantUp : Execution :=
 /-- B's outside clearance can be violated. -/
 theorem outsideCleared_refutable (hw : Hw) : ∃ x outside clearance, ¬ OutsideCleared x hw outside clearance := by
   refine ⟨xGrantUp, fun _ => true, fun _ => 0, fun h => ?_⟩
-  have hl := (h.1 1 0 1 ⟨0, 0, true⟩ (Or.inl ⟨none, 0, rfl⟩) rfl).2.1 1 (Or.inl ⟨0, 1, 0, .data, 0, CellState.live, ⟨0, 0, _, _, rfl⟩, rfl, (by decide)⟩)
+  have hl := (h.1 1 0 1 ⟨0, 0, true⟩ (Or.inl ⟨none, 0, rfl⟩) rfl).2.1 1 (Or.inl ⟨0, 1, 0, .data, 0, CellState.live, Or.inl ⟨0, 0, _, _, rfl⟩, rfl, (by decide)⟩)
   exact absurd hl (by decide)
 
 /-- B's declared clauses can be violated: a run reaching a clause that does not hold. -/
