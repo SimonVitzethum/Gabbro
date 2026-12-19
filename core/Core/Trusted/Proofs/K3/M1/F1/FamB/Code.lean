@@ -13,10 +13,10 @@ open Gabbro.Core.Ref
   The sending-loop family F1 over machine B and the bridges (assignment K3-W1b): the five
   programs `p_det`, `p_fault`, `p_share`, `p_secret`, `p_blind` are the sending loop of `p0`
   under a one- or two-line header. This file proves the common code facts over a header
-  parameter: a send at the head address `ds.length` and a jump back to it at the next
-  address, nothing elsewhere, every context entered at the head. The five programs are the
-  instances with their headers and send labels; `p_blind` is the only one whose send
-  carries label `1`.
+  parameter: a register write at the head address `ds.length`, a send at the next address
+  and a jump back to the head after it, nothing elsewhere, every context entered at the
+  head. The five programs are the instances with their headers and send labels; `p_blind`
+  is the only one whose send carries label `1`.
 -/
 
 /-- The sending form of the family: a send of registers `0` and `0` at the given label. -/
@@ -24,7 +24,7 @@ def f1Send (lbl ch : Nat) : Stmt := .send (.num 0) (.num 0) lbl ch false none
 
 /-- The body of the family under a header of length `head`: the send, then a jump back to
     the head line. -/
-def f1Body (head lbl ch : Nat) : List Stmt := [f1Send lbl ch, .jump head]
+def f1Body (head lbl ch : Nat) : List Stmt := [p0Const, f1Send lbl ch, .jump head]
 
 /-- A family text: the header `ds` over the sending loop whose head is the first body line. -/
 def f1Text (ds : List DeclLine) (lbl ch : Nat) : String :=
@@ -38,28 +38,38 @@ theorem elaborateStmt_f1Send (names : List (List Char)) (lbl ch : Nat) :
 theorem f1Body_textOk (head lbl ch : Nat) : ∀ s ∈ f1Body head lbl ch, StmtTextOk s := by
   intro s hs
   simp only [f1Body, List.mem_cons, List.not_mem_nil, or_false] at hs
-  rcases hs with rfl | rfl
+  rcases hs with rfl | rfl | rfl
+  · exact stmtTextOk_p0Const
   · exact stmtTextOk_send_none
   · exact stmtTextOk_jump
 
-/-- The family text is nonempty: its body has two lines. -/
+/-- The family text is nonempty: its body has three lines. -/
 theorem f1_ne (ds : List DeclLine) (lbl ch : Nat) :
     ds.length + (f1Body ds.length lbl ch).length ≠ 0 := by
   simp only [f1Body, List.length_cons, List.length_nil]; omega
 
-/-- The instruction at the head of a family text is the send. -/
-theorem f1_instr_head (ds : List DeclLine) (lbl ch : Nat) :
-    (elaborateText (f1Text ds lbl ch)).instr ds.length = some (.send 0 0 lbl ch false none) := by
+/-- The instruction at the head of a family text is the write. -/
+theorem f1_instr_const (ds : List DeclLine) (lbl ch : Nat) :
+    (elaborateText (f1Text ds lbl ch)).instr ds.length = some (.const 0 0) := by
   have h := elaborateText_printTextOf_instr (f1Body_textOk ds.length lbl ch) (f1_ne ds lbl ch)
-    (i := 0) (s := f1Send lbl ch) rfl
-  simp only [Nat.add_zero, elaborateStmt_f1Send] at h
+    (i := 0) (s := p0Const) rfl
+  simp only [Nat.add_zero, elaborateStmt_p0Const] at h
   exact h
 
-/-- The instruction after the head of a family text is the jump back to the head. -/
-theorem f1_instr_jump (ds : List DeclLine) (lbl ch : Nat) :
-    (elaborateText (f1Text ds lbl ch)).instr (ds.length + 1) = some (.jump ds.length) := by
+/-- The instruction after the head of a family text is the send. -/
+theorem f1_instr_send (ds : List DeclLine) (lbl ch : Nat) :
+    (elaborateText (f1Text ds lbl ch)).instr (ds.length + 1) =
+      some (.send 0 0 lbl ch false none) := by
   have h := elaborateText_printTextOf_instr (f1Body_textOk ds.length lbl ch) (f1_ne ds lbl ch)
-    (i := 1) (s := .jump ds.length) rfl
+    (i := 1) (s := f1Send lbl ch) rfl
+  simp only [elaborateStmt_f1Send] at h
+  exact h
+
+/-- The instruction after the send of a family text is the jump back to the head. -/
+theorem f1_instr_jump (ds : List DeclLine) (lbl ch : Nat) :
+    (elaborateText (f1Text ds lbl ch)).instr (ds.length + 2) = some (.jump ds.length) := by
+  have h := elaborateText_printTextOf_instr (f1Body_textOk ds.length lbl ch) (f1_ne ds lbl ch)
+    (i := 2) (s := .jump ds.length) rfl
   simp only [elaborateStmt] at h
   exact h
 
@@ -68,56 +78,68 @@ theorem f1_instr_none_header {ds : List DeclLine} {lbl ch pc : Nat} (hpc : pc < 
     (elaborateText (f1Text ds lbl ch)).instr pc = none :=
   elaborateText_printTextOf_instr_header (f1Body_textOk ds.length lbl ch) (f1_ne ds lbl ch) hpc
 
-/-- No instruction stands past the two body lines of a family text. -/
-theorem f1_instr_none_tail {ds : List DeclLine} {lbl ch pc : Nat} (hpc : ds.length + 2 ≤ pc) :
+/-- No instruction stands past the three body lines of a family text. -/
+theorem f1_instr_none_tail {ds : List DeclLine} {lbl ch pc : Nat} (hpc : ds.length + 3 ≤ pc) :
     (elaborateText (f1Text ds lbl ch)).instr pc = none := by
-  have hlen : (placed (f1Text ds lbl ch)).length = ds.length + 2 := by
+  have hlen : (placed (f1Text ds lbl ch)).length = ds.length + 3 := by
     rw [f1Text, placed_printTextOf (f1Body_textOk ds.length lbl ch) (f1_ne ds lbl ch)]
     simp only [f1Body, List.length_map, List.length_range, List.length_cons, List.length_nil]
   have hnone : (placed (f1Text ds lbl ch))[pc]? = none :=
     List.getElem?_eq_none_iff.mpr (by rw [hlen]; omega)
   simp only [elaborateText, hnone, Option.bind_none]
 
-/-- Every instruction of a family text is the send at the head or the jump after it. -/
+/-- Every instruction of a family text is the write at the head, the send after it or the
+    jump after that. -/
 theorem f1_elaborate_instr_cases {ds : List DeclLine} {lbl ch pc : Nat} {i : Instr}
     (hi : (elaborateText (f1Text ds lbl ch)).instr pc = some i) :
-    (pc = ds.length ∧ i = .send 0 0 lbl ch false none) ∨
-      (pc = ds.length + 1 ∧ i = .jump ds.length) := by
+    (pc = ds.length ∧ i = .const 0 0) ∨
+      (pc = ds.length + 1 ∧ i = .send 0 0 lbl ch false none) ∨
+        (pc = ds.length + 2 ∧ i = .jump ds.length) := by
   by_cases h0 : pc = ds.length
   · subst h0
-    rw [f1_instr_head] at hi
+    rw [f1_instr_const] at hi
     cases hi
     exact Or.inl ⟨rfl, rfl⟩
   · by_cases h1 : pc = ds.length + 1
     · subst h1
-      rw [f1_instr_jump] at hi
+      rw [f1_instr_send] at hi
       cases hi
-      exact Or.inr ⟨rfl, rfl⟩
-    · by_cases hlt : pc < ds.length
-      · rw [f1_instr_none_header hlt] at hi
+      exact Or.inr (Or.inl ⟨rfl, rfl⟩)
+    · by_cases h2 : pc = ds.length + 2
+      · subst h2
+        rw [f1_instr_jump] at hi
         cases hi
-      · have hge : ds.length + 2 ≤ pc := by omega
-        rw [f1_instr_none_tail hge] at hi
-        cases hi
+        exact Or.inr (Or.inr ⟨rfl, rfl⟩)
+      · by_cases hlt : pc < ds.length
+        · rw [f1_instr_none_header hlt] at hi
+          cases hi
+        · have hge : ds.length + 3 ≤ pc := by omega
+          rw [f1_instr_none_tail hge] at hi
+          cases hi
 
 /-- The instruction of a family text at each address. -/
 theorem f1_elaborate_instr (ds : List DeclLine) (lbl ch pc : Nat) :
     (elaborateText (f1Text ds lbl ch)).instr pc =
-      if pc = ds.length then some (.send 0 0 lbl ch false none)
-      else if pc = ds.length + 1 then some (.jump ds.length) else none := by
+      if pc = ds.length then some (.const 0 0)
+      else if pc = ds.length + 1 then some (.send 0 0 lbl ch false none)
+      else if pc = ds.length + 2 then some (.jump ds.length) else none := by
   by_cases h0 : pc = ds.length
   · subst h0
     simp only [↓reduceIte]
-    exact f1_instr_head ds lbl ch
+    exact f1_instr_const ds lbl ch
   · by_cases h1 : pc = ds.length + 1
     · subst h1
       simp only [h0, ↓reduceIte]
-      exact f1_instr_jump ds lbl ch
-    · simp only [h0, h1, ↓reduceIte]
-      by_cases hlt : pc < ds.length
-      · exact f1_instr_none_header hlt
-      · have hge : ds.length + 2 ≤ pc := by omega
-        exact f1_instr_none_tail hge
+      exact f1_instr_send ds lbl ch
+    · by_cases h2 : pc = ds.length + 2
+      · subst h2
+        simp only [h0, h1, ↓reduceIte]
+        exact f1_instr_jump ds lbl ch
+      · simp only [h0, h1, h2, ↓reduceIte]
+        by_cases hlt : pc < ds.length
+        · exact f1_instr_none_header hlt
+        · have hge : ds.length + 3 ≤ pc := by omega
+          exact f1_instr_none_tail hge
 
 /-- Every context enters a family text at its head, when the header declares no entry. -/
 theorem f1_elaborate_entry {ds : List DeclLine} {lbl ch : Nat}
