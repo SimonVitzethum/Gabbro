@@ -56,19 +56,19 @@ theorem occursNoGives99 : ∀ h s, ¬ occursX.Gives 99 h s := by
 
 theorem occursNoDevWrite {i : Nat} {h : Handle} {e : Event}
     (hev : occursX.event i = some (Ev.devWrite h e)) : False := by
-  have hlt : i < occursEvs.length := (List.getElem?_eq_some_iff.mp hev).1
-  have hlen : occursEvs.length = 62 := by simp only [occursEvs, List.length_cons, List.length_nil]
-  rw [hlen] at hlt
+  have hev2 : occursEvs[i]? = some (Ev.devWrite h e) := hev
+  have hlt : i < 100 := lt_of_lt_of_le (List.getElem?_eq_some_iff.mp hev2).1 (by
+    simp only [occursEvs, List.length_cons, List.length_nil]; omega)
   interval_cases i <;> simp only [occursEvs, List.getElem?_cons_zero, List.getElem?_cons_succ,
-    Option.some.injEq] at hev <;> cases hev
+    Option.some.injEq] at hev2 <;> cases hev2
 
 theorem occursNoDrain {i : Nat} {l : Nat}
     (hev : occursX.event i = some (Ev.drainDev l)) : False := by
-  have hlt : i < occursEvs.length := (List.getElem?_eq_some_iff.mp hev).1
-  have hlen : occursEvs.length = 62 := by simp only [occursEvs, List.length_cons, List.length_nil]
-  rw [hlen] at hlt
+  have hev2 : occursEvs[i]? = some (Ev.drainDev l) := hev
+  have hlt : i < 100 := lt_of_lt_of_le (List.getElem?_eq_some_iff.mp hev2).1 (by
+    simp only [occursEvs, List.length_cons, List.length_nil]; omega)
   interval_cases i <;> simp only [occursEvs, List.getElem?_cons_zero, List.getElem?_cons_succ,
-    Option.some.injEq] at hev <;> cases hev
+    Option.some.injEq] at hev2 <;> cases hev2
 
 theorem occursSpatial : Spatial occursX := by
   refine ⟨⟨?_, ?_⟩, fun i cc aa bb dd fa fb hev h hh => ?_⟩
