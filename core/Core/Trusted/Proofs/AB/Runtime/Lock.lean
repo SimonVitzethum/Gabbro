@@ -31,7 +31,8 @@ theorem isLockOp_acq (c : Ctx) (l : Lock) (rank : Nat) : isLockOp l (.lockAcquir
 
 theorem isLockOp_rel (c : Ctx) (l : Lock) : isLockOp l (.lockRelease c l) = true := Nat.beq_refl l
 
-theorem apply_locks_other {l : Lock} (s : State) (r : Step) (h : isLockOp l r = false) :
+theorem apply_locks_other {l : Lock} (s : State) (r : Step) (h : isLockOp l r = false)
+    (hr : ∀ snap : Snap, r ≠ .restore snap) :
     (Step.apply s r).locks l = s.locks l := by
   cases r with
   | lockAcquire c l' rank =>
@@ -43,6 +44,7 @@ theorem apply_locks_other {l : Lock} (s : State) (r : Step) (h : isLockOp l r = 
     show (if l = l' ∧ (s.locks l').map Prod.fst = some c then none else s.locks l) = s.locks l
     rw [if_neg (fun hh => hne hh.1)]
   | crash => cases h
+  | restore snap => exact absurd rfl (hr snap)
   | _ => rfl
 
 theorem apply_acquire_locks (s : State) (c : Ctx) (l : Lock) (rank : Nat) :
@@ -77,7 +79,8 @@ theorem isLockOp_true {l : Lock} {r : Step} (h : isLockOp l r = true) :
   | _ => cases h
 
 /-- The holder of a lock does not change over steps that do not touch it. -/
-theorem locks_stable (s₀ : State) (run : Run) (l : Lock) (m : Nat) :
+theorem locks_stable (s₀ : State) (run : Run) (l : Lock) (m : Nat)
+    (hres : ∀ snap : Snap, .restore snap ∉ run) :
     ∀ d, m + d ≤ run.length → (∀ k (hk : k < run.length), m ≤ k → k < m + d → isLockOp l run[k] = false) →
       (s₀.after (run.take (m + d))).locks l = (s₀.after (run.take m)).locks l := by
   intro d
@@ -87,12 +90,13 @@ theorem locks_stable (s₀ : State) (run : Run) (l : Lock) (m : Nat) :
     intro hd hnone
     have hn : m + d < run.length := by omega
     have heq : m + (d + 1) = m + d + 1 := rfl
-    rw [heq, after_succ s₀ run hn, apply_locks_other _ _ (hnone (m + d) hn (by omega) (by omega))]
+    rw [heq, after_succ s₀ run hn, apply_locks_other _ _ (hnone (m + d) hn (by omega) (by omega)) (fun snap heq => hres snap (heq ▸ List.getElem_mem hn))]
     exact ih (by omega) fun k hk h1 h2 => hnone k hk h1 (by omega)
 
 /-- Whoever holds a lock took it by the last operation on it. -/
 theorem holder_origin (dom : Ctx → Domain) (run : Run) (l : Lock)
-    (hld : LockDiscipline (State.empty dom dR) run) :
+    (hld : LockDiscipline (State.empty dom dR) run)
+    (hres : ∀ snap : Snap, .restore snap ∉ run) :
     ∀ n, n ≤ run.length → ∀ c rank, ((State.empty dom dR).after (run.take n)).locks l = some (c, rank) →
       ∃ a, a < n ∧ run[a]? = some (.lockAcquire c l rank) ∧
         ∀ k (hk : k < run.length), a < k → k < n → isLockOp l run[k] = false := by
@@ -107,7 +111,7 @@ theorem holder_origin (dom : Ctx → Domain) (run : Run) (l : Lock)
     rw [after_succ _ run hnl] at h
     cases hop : isLockOp l run[n] with
     | false =>
-      rw [apply_locks_other _ _ hop] at h
+      rw [apply_locks_other _ _ hop (fun snap heq => hres snap (heq ▸ List.getElem_mem hnl))] at h
       obtain ⟨a, ha, hacq, hnone⟩ := ih (by omega) c rank h
       refine ⟨a, by omega, hacq, fun k hk h1 h2 => ?_⟩
       by_cases hkn : k = n

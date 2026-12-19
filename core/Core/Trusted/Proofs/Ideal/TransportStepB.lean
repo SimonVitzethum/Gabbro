@@ -174,6 +174,36 @@ theorem apply_canon_a2b_timing {s s' : State} (h : coreEquivState s s') {t : Ste
       | exact apply_canon_a2b_timing1 h hh hq hthird hfourth htick
       | exact apply_canon_a2b_timing2 h hh hq hthird hfourth htick
 
+/-- An undeclared write changes the word and durable contents at one word identically in
+    core-equivalent states. -/
+theorem coreEquivState_undWrite {s s' : State} (h : coreEquivState s s') (l : Loc) (v : Nat) :
+    coreEquivState ((Step.undWrite l v).apply s) ((Step.undWrite l v).apply s') := by
+  obtain ⟨hcells, hword, hdurable, hheld, hdom, hstartDom, hended, hstarted, helapsed, harchElapsed,
+    hlocks, hlockRank, hacquiredAt, hacquiredDom, hnextTicket, hserving, hticket, hdurRegion,
+    hcreator, hspawner, hreceived, hprompted, hasked, haskedBy, hmarked, hevents, hnonces,
+    hkeysUsed, hkeysOnce, hwritten, hdirty, hsecret, hbypass, hsince, hrevoked, hshared, hforced,
+    hshapeLab, hdevPending, hdevCache⟩ := h
+  refine ⟨hcells, ?_, ?_, hheld, hdom, hstartDom, hended, hstarted, helapsed, harchElapsed,
+    hlocks, hlockRank, hacquiredAt, hacquiredDom, hnextTicket, hserving, hticket, hdurRegion,
+    hcreator, hspawner, hreceived, hprompted, hasked, haskedBy, hmarked, hevents, hnonces,
+    hkeysUsed, hkeysOnce, hwritten, ?_, hsecret, hbypass, hsince, hrevoked, hshared, hforced,
+    hshapeLab, hdevPending, hdevCache⟩
+  · show upd s.word l v = upd s'.word l v
+    rw [hword]
+  · show upd s.durable l v = upd s'.durable l v
+    rw [hdurable]
+  · exact List.Perm.filter _ hdirty
+
+/-- A restore sets the snapshotted fields identically in both states. -/
+theorem coreEquivState_restore {s s' : State} (h : coreEquivState s s') (snap : Snap) :
+    coreEquivState ((Step.restore snap).apply s) ((Step.restore snap).apply s') := by
+  obtain ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, hevents,
+    _, _, _, _, _, _, _, _, _, _, _, _, _⟩ := h
+  exact ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl,
+    rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, hevents, List.Perm.refl _, List.Perm.refl _,
+    List.Perm.refl _, List.Perm.refl _, List.Perm.refl _, List.Perm.refl _, List.Perm.refl _,
+    List.Perm.refl _, List.Perm.refl _, List.Perm.refl _, List.Perm.refl _, rfl, rfl, rfl⟩
+
 /-- Application congruence to the canonical form, second half, remaining constructors. -/
 theorem apply_canon_a2b_rest {s s' : State} (h : coreEquivState s s') {t : Step}
     (hh : halfA t = false) (hq : quarterB t = false) (hthird : thirdC t = false) (htick : ∀ c d rd, t ≠ .tick c d rd) :
@@ -205,25 +235,11 @@ theorem apply_canon_a2b_rest {s s' : State} (h : coreEquivState s s') {t : Step}
   | noise a1 a2 => dsimp only [thirdC] at hthird; cases hthird
   | writeBack a1 => dsimp only [thirdC] at hthird; cases hthird
   | undRead l => exact hcore
-  | undWrite l v =>
-    refine ⟨hcells, ?_, ?_, hheld, hdom, hstartDom, hended, hstarted, helapsed, harchElapsed,
-      hlocks, hlockRank, hacquiredAt, hacquiredDom, hnextTicket, hserving, hticket, hdurRegion,
-      hcreator, hspawner, hreceived, hprompted, hasked, haskedBy, hmarked, hevents, hnonces,
-      hkeysUsed, hkeysOnce, hwritten, ?_, hsecret, hbypass, hsince, hrevoked, hshared, hforced,
-      hshapeLab, hdevPending, hdevCache⟩
-    · show upd s.word l v = upd s'.word l v
-      rw [hword]
-    · show upd s.durable l v = upd s'.durable l v
-      rw [hdurable]
-    · exact List.Perm.filter _ hdirty
+  | undWrite l v => exact coreEquivState_undWrite hcore l v
   | undReg c pc r v cap npc => exact hcore
   | copyOut l => exact hcore
   | physObs l => exact hcore
-  | restore snap =>
-    exact ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl,
-      rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, hevents, List.Perm.refl _, List.Perm.refl _,
-      List.Perm.refl _, List.Perm.refl _, List.Perm.refl _, List.Perm.refl _, List.Perm.refl _,
-      List.Perm.refl _, List.Perm.refl _, List.Perm.refl _, List.Perm.refl _, rfl, rfl, rfl⟩
+  | restore snap => exact coreEquivState_restore hcore snap
   | _ =>
     first
       | (dsimp only [quarterB] at hq; exact ((by decide : ¬(true = false)) hq).elim)
@@ -436,25 +452,11 @@ theorem apply_canon_b2b {s s' : State} (h : coreEquivState s s') {t : Step}
     show coreEquivState ((Step.flushDev c loc gen).apply s) ((Step.flushDev c loc gen).apply s')
     exact apply_flushDev_coreEquiv hcore
   | undRead l => exact hcore
-  | undWrite l v =>
-    refine ⟨hcells, ?_, ?_, hheld, hdom, hstartDom, hended, hstarted, helapsed, harchElapsed,
-      hlocks, hlockRank, hacquiredAt, hacquiredDom, hnextTicket, hserving, hticket, hdurRegion,
-      hcreator, hspawner, hreceived, hprompted, hasked, haskedBy, hmarked, hevents, hnonces,
-      hkeysUsed, hkeysOnce, hwritten, ?_, hsecret, hbypass, hsince, hrevoked, hshared, hforced,
-      hshapeLab, hdevPending, hdevCache⟩
-    · show upd s.word l v = upd s'.word l v
-      rw [hword]
-    · show upd s.durable l v = upd s'.durable l v
-      rw [hdurable]
-    · exact List.Perm.filter _ hdirty
+  | undWrite l v => exact coreEquivState_undWrite hcore l v
   | undReg c pc r v cap npc => exact hcore
   | copyOut l => exact hcore
   | physObs l => exact hcore
-  | restore snap =>
-    exact ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl,
-      rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, hevents, List.Perm.refl _, List.Perm.refl _,
-      List.Perm.refl _, List.Perm.refl _, List.Perm.refl _, List.Perm.refl _, List.Perm.refl _,
-      List.Perm.refl _, List.Perm.refl _, List.Perm.refl _, List.Perm.refl _, rfl, rfl, rfl⟩
+  | restore snap => exact coreEquivState_restore hcore snap
   | _ =>
     first
       | (dsimp only [quarterB] at hq; exact ((by decide : ¬(true = false)) hq).elim)
