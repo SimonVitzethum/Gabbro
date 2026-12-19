@@ -212,9 +212,8 @@ theorem emitted_take_length_mono {es : List (Option CEv)} {a b : Nat} (h : a ≤
   have htake : es.take b = es.take a ++ (es.drop a).take (b - a) := by
     have h1 : ((es.drop a).take (b - a)) = (es.take b).drop a := by
       rw [List.drop_take]
-      congr 1
-      omega
-    rw [h1, ← List.take_append_drop a (es.take b)]
+    rw [h1]
+    nth_rewrite 1 [← List.take_append_drop a (es.take b)]
     congr 1
     rw [List.take_take]
     simp only [show min a b = a by omega]

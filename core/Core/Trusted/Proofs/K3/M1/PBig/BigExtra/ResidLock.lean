@@ -154,11 +154,10 @@ theorem pBig_lock_release_or_crash {M : CodeModel} (hM : M.elaborate = elaborate
             List.getElem?_nil, reduceCtorEq] at hoff2
         | glitch c2 pc r0 v cap => simp only [CEv.emit, List.getElem?_cons_succ,
             List.getElem?_nil, reduceCtorEq] at hoff2
-  subst hoff02
   have hstate1 : u0.ref.after ((emitted CEv.emit es).take i) = u1.ref := by
     have hsplit : emitted CEv.emit es =
         emitted CEv.emit (es.take t1) ++ emitted CEv.emit (es.drop t1) := by
-      rw [← List.take_append_drop t1 es]
+      nth_rewrite 1 [← List.take_append_drop t1 es]
       simp only [emitted, List.flatMap_append]
     have hi_eq : i = (emitted CEv.emit (es.take t1)).length := by omega
     rw [hsplit, hi_eq, List.take_left]
@@ -166,7 +165,7 @@ theorem pBig_lock_release_or_crash {M : CodeModel} (hM : M.elaborate = elaborate
   have hstate2 : u0.ref.after ((emitted CEv.emit es).take j) = u2.ref := by
     have hsplit : emitted CEv.emit es =
         emitted CEv.emit (es.take t2) ++ emitted CEv.emit (es.drop t2) := by
-      rw [← List.take_append_drop t2 es]
+      nth_rewrite 1 [← List.take_append_drop t2 es]
       simp only [emitted, List.flatMap_append]
     have hj_eq : j = (emitted CEv.emit (es.take t2)).length := by omega
     rw [hsplit, hj_eq, List.take_left]
@@ -359,7 +358,7 @@ theorem pBig_lock_release_or_crash {M : CodeModel} (hM : M.elaborate = elaborate
   have hstate1 : u0.ref.after ((emitted CEv.emit es).take i) = u1.ref := by
     have hsplit : emitted CEv.emit es =
         emitted CEv.emit (es.take t1) ++ emitted CEv.emit (es.drop t1) := by
-      rw [← List.take_append_drop t1 es]
+      nth_rewrite 1 [← List.take_append_drop t1 es]
       simp only [emitted, List.flatMap_append]
     have hi_eq : i = (emitted CEv.emit (es.take t1)).length := by omega
     rw [hsplit, hi_eq, List.take_left]
@@ -367,7 +366,7 @@ theorem pBig_lock_release_or_crash {M : CodeModel} (hM : M.elaborate = elaborate
   have hstate2 : u0.ref.after ((emitted CEv.emit es).take j) = u2.ref := by
     have hsplit : emitted CEv.emit es =
         emitted CEv.emit (es.take t2) ++ emitted CEv.emit (es.drop t2) := by
-      rw [← List.take_append_drop t2 es]
+      nth_rewrite 1 [← List.take_append_drop t2 es]
       simp only [emitted, List.flatMap_append]
     have hj_eq : j = (emitted CEv.emit (es.take t2)).length := by omega
     rw [hsplit, hj_eq, List.take_left]
