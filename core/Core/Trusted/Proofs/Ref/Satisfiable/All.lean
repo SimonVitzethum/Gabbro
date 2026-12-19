@@ -88,15 +88,16 @@ theorem miscRun_erfuellbar : ABundle trivialDecl hwZero (State.empty fun _ => 0)
     | (intro _ h; cases h; done)
     | (intro h; cases h; done)
 
-/-- A device write at word `0` with value `0` under no handle, its drain and a flush of the
-    translation cache at word `0`, generation `0`. -/
+/-- An allocation of the one-word cell at word `0`, a device write at word `0` with value `0`
+    through its handle, its drain and a flush of the translation cache at word `0`, generation `0`. -/
 def devRun : Run :=
-  [.devWrite 0 noCap ⟨0, .write, 0, .rlx, 0, none, 1, 0, 0⟩, .drainDev 0, .flushDev 0 0 0]
+  [.alloc 0 0 1 0 .data 0 0 (fun _ => some (0, 1)) false 0,
+   .devWrite 0 ⟨0, 0, true⟩ ⟨0, .write, 0, .rlx, 0, none, 1, 0, 0⟩, .drainDev 0, .flushDev 0 0 0]
 
 /-- The device run contains no requirement. -/
 theorem devRun_requiredOrdered : RequiredOrdered devRun := by
   intro i c p hi
-  rcases i with _ | _ | _ | _ | i <;> simp only [devRun] at hi <;> cases hi
+  rcases i with _ | _ | _ | _ | _ | i <;> simp only [devRun] at hi <;> cases hi
 
 /-- The device run is leak-free from the empty start. -/
 theorem devRun_leakFree : LeakFree (State.empty fun _ => 0) devRun := by
@@ -116,7 +117,7 @@ theorem devRun_leakFree : LeakFree (State.empty fun _ => 0) devRun := by
 theorem devRun_raceFree : RaceFree (State.empty fun _ => 0) devRun := by
   refine ⟨?_, ?_, ?_, ?_, ?_⟩
   · intro i j h
-    have hlt1 : i < 3 := by
+    have hlt1 : i < 4 := by
       rcases h with ⟨_, _, _, _, _, _, _, _, _, _, hi, _⟩ | ⟨_, _, hi, _⟩ | ⟨_, _, _, _, hi, _⟩ |
         ⟨_, _, _, _, _, _, _, hi, _⟩ | ⟨_, _, _, _, _, _, _, hi, _⟩ | ⟨_, _, _, hi, _⟩ |
         ⟨_, _, _, _, _, hi, _⟩ | ⟨_, _, _, _, _, _, _, hi, _⟩ | ⟨_, _, _, _, hi, _⟩ |
@@ -125,7 +126,7 @@ theorem devRun_raceFree : RaceFree (State.empty fun _ => 0) devRun := by
         first
           | exact (List.getElem?_eq_some_iff.mp hi).1
           | exact (List.getElem?_eq_some_iff.mp (some_of_bind_some hi).choose_spec).1
-    have hlt2 : j < 3 := by
+    have hlt2 : j < 4 := by
       rcases h with ⟨_, _, _, _, _, _, _, _, _, _, _, hj, _⟩ | ⟨_, _, _, hj, _⟩ | ⟨_, _, _, _, _, hj, _⟩ |
         ⟨_, _, _, _, _, _, _, _, hj, _⟩ | ⟨_, _, _, _, _, _, _, _, _, hj, _⟩ | ⟨_, _, _, _, hj, _⟩ |
         ⟨_, _, _, _, _, _, hj, _⟩ | ⟨_, _, _, _, _, _, _, _, hj, _⟩ | ⟨_, _, _, _, _, _, hj, _⟩ |
@@ -153,17 +154,35 @@ theorem devRun_raceFree : RaceFree (State.empty fun _ => 0) devRun := by
         | (simp only [Step.capUsed] at hi <;> cases hi)
         | (simp only [Step.capEnded] at hi <;> cases hi)
   · intro i f c cap e hi
-    have hlt : i < 3 := (List.getElem?_eq_some_iff.mp hi).1
+    have hlt : i < 4 := (List.getElem?_eq_some_iff.mp hi).1
     interval_cases i <;> simp only [devRun] at hi <;> cases hi
   · intro i c d' z cz e hi
-    have hlt : i < 3 := (List.getElem?_eq_some_iff.mp hi).1
+    have hlt : i < 4 := (List.getElem?_eq_some_iff.mp hi).1
     interval_cases i <;> simp only [devRun] at hi <;> cases hi
   · intro w z c v ev a d cz e hw _ hz
-    have hlt : w < 3 := (List.getElem?_eq_some_iff.mp hw).1
+    have hlt : w < 4 := (List.getElem?_eq_some_iff.mp hw).1
     interval_cases w <;> simp only [devRun] at hw <;> cases hw
   · intro i f c d' cap e hi
-    have hlt : i < 3 := (List.getElem?_eq_some_iff.mp hi).1
+    have hlt : i < 4 := (List.getElem?_eq_some_iff.mp hi).1
     interval_cases i <;> simp only [devRun] at hi <;> cases hi
+
+/-- The device run is memory-safe from the empty start: the allocation creates the one-word
+    cell the device write queues into and the drain reads back. -/
+theorem devRun_memorySafe : MemorySafe (State.empty fun _ => 0) devRun := by
+  unfold MemorySafe devRun
+  refine allSteps_step ⟨fun _ _ h => (by cases h), fun _ h => (by cases h), fun h => (by cases h), by omega,
+    by show (0 : Nat) + 1 ≤ 2 ^ 64; omega,
+    fun off ty w hoff hl => by
+      injection hl with h1
+      injection h1 with hty hw
+      subst hw
+      exact ⟨by omega, by omega⟩,
+    fun _ _ hd => (by first | cases hd | (rw [durRegion_after] at hd; cases hd))⟩
+    (allSteps_step ⟨rfl, ⟨List.Mem.head _, _, rfl, rfl, rfl⟩, by show (0 : Nat) < 2 ^ 64; omega, _, rfl,
+      by omega, by omega, rfl, rfl, rfl, by omega⟩
+    (allSteps_step ⟨0, ⟨0, 0, true⟩, ⟨0, .write, 0, .rlx, 0, none, 1, 0, 0⟩, List.Mem.head _, rfl,
+      ⟨List.Mem.head _, _, rfl, rfl, rfl⟩, rfl, _, rfl, by omega, by omega, rfl, rfl, by omega⟩
+    (allSteps_step True.intro (allSteps_done _))))
 
 /-- The device steps keep every guarantee of A: the queued write is no access, the drain reads
     the queued word it drains, and the flush only drops a cache entry. -/
@@ -174,15 +193,15 @@ theorem devRun_erfuellbar : ABundle trivialDecl hwZero (State.empty fun _ => 0) 
     · repeat' (first | exact allSteps_done _ | refine allSteps_step ?_ ?_)
       all_goals exact True.intro
     · intro i j _ _ dest _ _ ev _ _ hi
-      have hlt : i < 3 := (List.getElem?_eq_some_iff.mp hi).1
+      have hlt : i < 4 := (List.getElem?_eq_some_iff.mp hi).1
       interval_cases i <;> simp only [devRun] at hi <;> cases hi
     · intro i j _ _ dest _ a b _ hi
-      have hlt : i < 3 := (List.getElem?_eq_some_iff.mp hi).1
+      have hlt : i < 4 := (List.getElem?_eq_some_iff.mp hi).1
       interval_cases i <;> simp only [devRun] at hi <;> cases hi
     · intro i j _ _ dest _ via hi
-      have hlt : i < 3 := (List.getElem?_eq_some_iff.mp hi).1
+      have hlt : i < 4 := (List.getElem?_eq_some_iff.mp hi).1
       interval_cases i <;> simp only [devRun] at hi <;> cases hi
-  refine ⟨⟨?_, ?_, devRun_leakFree, ?_, hcrypto, ?_, ?_, ?_, ?_, ?_,       devRun_raceFree, budgetsMet_none, ⟨?_, devRun_requiredOrdered⟩, ?_,
+  refine ⟨⟨devRun_memorySafe, ?_, devRun_leakFree, ?_, hcrypto, ?_, ?_, ?_, ?_, ?_, devRun_raceFree, budgetsMet_none, ⟨?_, devRun_requiredOrdered⟩, ?_,
       crashImages_of_noCrash (noCrash_of_all rfl), ?_, boundsMet_trivial, ?_, ?_⟩,
     ⟨disjointRun_of_small rfl (fun _ _ h => by cases h), lockExclusive_of_noAcquire (noAcquire_of_all rfl),
       ?_, ?_, ?_, ?_, ?_, ?_⟩, ?_, protocolsKept_none, ?_⟩
@@ -196,6 +215,7 @@ theorem devRun_erfuellbar : ABundle trivialDecl hwZero (State.empty fun _ => 0) 
     | exact Nat.zero_le _
     | exact ⟨0, _, List.Mem.head _, rfl⟩
     | exact ⟨rfl, rfl⟩
+    | (intro off ty w hoff hl; injection hl with h1; injection h1 with hty hw; subst hw; exact ⟨by omega, by omega⟩)
     | (intro _ h; cases h; done)
     | (intro h; cases h; done)
 
@@ -248,8 +268,8 @@ theorem aBundle_erfuellbar (r : Step) :
   · exact covers miscRun_erfuellbar (i := 17) rfl rfl
   · exact covers miscRun_erfuellbar (i := 13) rfl rfl
   · exact covers miscRun_erfuellbar (i := 18) rfl rfl
-  · exact covers devRun_erfuellbar (i := 0) rfl rfl
   · exact covers devRun_erfuellbar (i := 1) rfl rfl
   · exact covers devRun_erfuellbar (i := 2) rfl rfl
+  · exact covers devRun_erfuellbar (i := 3) rfl rfl
 
 end Gabbro.Core.Ref
