@@ -100,18 +100,22 @@ theorem scontract_eq_generic_of {M : CodeModel} {p : String} (hos : osOfText p =
 /-- The host contract of `p_sessA`: the generic contract. -/
 theorem pSessA_scontract {M : CodeModel} : M.scontract p_sessA = S.genericContract :=
   scontract_eq_generic_of pSessA_text.2.2.1 pSessA_text.2.2.2.2
-    (by rw [pSessA_text.2.1]; simp only [List.mem_cons, List.mem_singleton, reduceCtorEq,
-      or_false, not_false_eq_true])
-    (by rw [pSessA_text.2.1]; simp only [List.mem_cons, List.mem_singleton, reduceCtorEq,
-      or_false, not_false_eq_true])
+    (by rw [pSessA_text.2.1]; simp only [List.mem_cons, List.mem_singleton]
+      intro h
+      rcases h with h | h | h <;> exact absurd h (by decide))
+    (by rw [pSessA_text.2.1]; simp only [List.mem_cons, List.mem_singleton]
+      intro h
+      rcases h with h | h | h <;> exact absurd h (by decide))
 
 /-- The host contract of `p_sessB`: the generic contract. -/
 theorem pSessB_scontract {M : CodeModel} : M.scontract p_sessB = S.genericContract :=
   scontract_eq_generic_of pSessB_text.2.2.1 pSessB_text.2.2.2.2
-    (by rw [pSessB_text.2.1]; simp only [List.mem_cons, List.mem_singleton, reduceCtorEq,
-      or_false, not_false_eq_true])
-    (by rw [pSessB_text.2.1]; simp only [List.mem_cons, List.mem_singleton, reduceCtorEq,
-      or_false, not_false_eq_true])
+    (by rw [pSessB_text.2.1]; simp only [List.mem_cons, List.mem_singleton]
+      intro h
+      rcases h with h | h | h <;> exact absurd h (by decide))
+    (by rw [pSessB_text.2.1]; simp only [List.mem_cons, List.mem_singleton]
+      intro h
+      rcases h with h | h | h <;> exact absurd h (by decide))
 
 /-- The generic host keeps the contract of both session texts. -/
 theorem sess_osOk {M : CodeModel} :
