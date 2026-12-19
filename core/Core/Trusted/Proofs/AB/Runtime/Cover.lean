@@ -370,9 +370,8 @@ theorem updates_to_upd (hpre : ∀ i, i < evs.length → R[i]? = evs[i]?) (hfres
             by_cases hlt2 : w < w'
             · rw [decide_eq_true hlt2]
               by_cases hw'w : ee'.kind.writes = true
-              · have hlne : ee'.loc ≠ l := by
-                  rw [← hl']
-                  exact hlatest w' hh' ee' hlt2 hw' ((hpre w' (hw'.trans hu)).trans hev') hw'w
+              · have hlne : ee'.loc ≠ l :=
+                  hlatest w' hh' ee' hlt2 hw' ((hpre w' (hw'.trans hu)).trans hev') hw'w
                 rw [hw'w, decide_eq_false hlne]
                 rfl
               · cases hkw : ee'.kind.writes with
@@ -396,7 +395,6 @@ theorem updates_to_upd (hpre : ∀ i, i < evs.length → R[i]? = evs[i]?) (hfres
               · have heq2 : (Execution.ofList R dom dR).event k = some (Ev.drainDev l'') :=
                   (hpre k (hk.trans hu)).trans hev'
                 subst hl''
-                rw [← hl'] at heq2
                 exact absurd heq2 (hnodrain k hkw hk)
               · simp only [decide_eq_false hl'', Bool.not_false]
             | crash =>
@@ -504,13 +502,12 @@ theorem updates_of_in (hpre : ∀ i, i < evs.length → R[i]? = evs[i]?) {u : Na
                 have h1' : !(decide (w < w') && ee'.kind.writes && decide (ee'.loc = l)) = true := by
                   rw [hev2] at h1
                   exact h1
-                rw [decide_eq_true hlt2, hw'w, decide_eq_true (hlocEq.trans hdrain.1)] at h1'
+                rw [decide_eq_true hlt2, hw'w, decide_eq_true hlocEq] at h1'
                 exact absurd h1' (by decide),
               fun k hk1 hk2 hkEv => by
                 have h2 := List.all_eq_true.mp hall2 k (List.mem_range.mpr hk2)
                 unfold consumesAt at h2
-                have hkEv2 : (Execution.ofList R dom dR).event k = some (Ev.drainDev l) := by
-                  rw [← hdrain.1]; exact hkEv
+                have hkEv2 : (Execution.ofList R dom dR).event k = some (Ev.drainDev l) := hkEv
                 have hev2 : evs[k]? = some (Ev.drainDev l) :=
                   ((hpre k (hk2.trans hu)).symm.trans hkEv2)
                 have h2' : !(decide (w < k) && decide (l = l)) = true := by
