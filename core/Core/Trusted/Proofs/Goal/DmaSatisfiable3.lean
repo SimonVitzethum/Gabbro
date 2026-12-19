@@ -69,6 +69,9 @@ theorem dmaEraseDevEx_hb {a b : Nat} (h : Hb dmaEraseDevEx a b) : False := by
     ·       rcases dmaEraseDevEx_cases hi with ⟨rfl, -⟩ | ⟨rfl, -⟩ <;>
         rcases dmaEraseDevEx_cases hj with ⟨rfl, -⟩ | ⟨rfl, -⟩ <;>
         cases hi <;> cases hj
+    ·       rcases dmaEraseDevEx_cases hi with ⟨rfl, -⟩ | ⟨rfl, -⟩ <;>
+        rcases dmaEraseDevEx_cases hj with ⟨rfl, -⟩ | ⟨rfl, -⟩ <;>
+        cases hi <;> cases hj
     ·       rcases dmaEraseDevEx_cases hp.1 with ⟨rfl, -⟩ | ⟨rfl, -⟩ <;>
         rcases dmaEraseDevEx_cases hj with ⟨rfl, -⟩ | ⟨rfl, -⟩ <;>
         cases hp.1 <;> cases hj
@@ -176,6 +179,9 @@ theorem dmaDrainEraseEx_hb {a b : Nat} (h : Hb dmaDrainEraseEx a b) : a = 1 ∧ 
     ·       rcases dmaDrainEraseEx_cases hi with ⟨rfl, -⟩ | ⟨rfl, -⟩ | ⟨rfl, -⟩ | ⟨rfl, -⟩ <;>
         rcases dmaDrainEraseEx_cases hj with ⟨rfl, -⟩ | ⟨rfl, -⟩ | ⟨rfl, -⟩ | ⟨rfl, -⟩ <;>
         cases hi <;> cases hj <;> omega
+    ·       rcases dmaDrainEraseEx_cases hi with ⟨rfl, -⟩ | ⟨rfl, -⟩ | ⟨rfl, -⟩ | ⟨rfl, -⟩ <;>
+        rcases dmaDrainEraseEx_cases hj with ⟨rfl, -⟩ | ⟨rfl, -⟩ | ⟨rfl, -⟩ | ⟨rfl, -⟩ <;>
+        cases hi <;> cases hj <;> omega
     ·       rcases dmaDrainEraseEx_cases hp.1 with ⟨rfl, -⟩ | ⟨rfl, -⟩ | ⟨rfl, -⟩ | ⟨rfl, -⟩ <;>
         rcases dmaDrainEraseEx_cases hj with ⟨rfl, -⟩ | ⟨rfl, -⟩ | ⟨rfl, -⟩ | ⟨rfl, -⟩ <;>
         cases hp.1 <;> cases hj <;> omega
@@ -247,7 +253,7 @@ theorem spatialAccess_devWrite_pos_erfuellbar :
   · injection he with hh hee
     subst hh
     subst hee
-    exact ⟨fun _ => rfl, by show (0 : Nat) < 2 ^ 64; positivity, 0, 1, 0, 0, .data, 0,
+    exact ⟨fun _ => rfl, by decide, 0, 1, 0, 0, .data, 0,
       ⟨0, 0, fun _ => some (0, 1), 0, rfl⟩, by decide, by decide, by omega,
       by show (1 : Nat) ≤ 2 ^ 64; exact Nat.one_le_pow 64 2 (by decide),
       by intro _ hcon; cases hcon⟩
@@ -292,7 +298,7 @@ theorem storesWithinLabel_devWrite_pos_erfuellbar :
   obtain ⟨rfl, he⟩ := dmaTypedEx_cases hi
   injection he with hh hee
   subst hee
-  exact rfl
+  exact Nat.zero_and lb
 
 /-- The device-write conjunct of `StoresWithinLabel` can fail: a device write labelled `1` on a
     cell labelled `0`. -/
