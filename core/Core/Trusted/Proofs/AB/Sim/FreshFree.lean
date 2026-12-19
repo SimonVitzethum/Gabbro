@@ -1128,7 +1128,6 @@ theorem freshFree_iff {dom : Ctx → Domain} {dur : Option (Nat × Nat)} {domB :
           · rintro (⟨holdF, -, -, -, -⟩ | ⟨c', base', size', gen', owner', label', kind', purpose',
               d', ly', shp', content', heq, -, -, -⟩)
             · exact ⟨holdF, rfl⟩
-            · simp [readStep] at heq
         · have hkf : ((State.empty dom dur).after run).keeps c base size label kind exec = false := by
             cases hk : ((State.empty dom dur).after run).keeps c base size label kind exec with
             | false => rfl
@@ -1141,7 +1140,7 @@ theorem freshFree_iff {dom : Ctx → Domain} {dur : Option (Nat × Nat)} {domB :
             simp only [Bool.false_or] at hold2
             have hncov : ¬ (base ≤ l ∧ l < base + size) := by
               intro hcov
-              simp only [hcov, decide_eq_true_eq, Bool.not_true] at hold2
+              simp only [hcov, decide_true, Bool.not_true] at hold2
             refine Or.inl ⟨hold1, fun h => (by simp [readStep] at h), ?_, ?_, ?_⟩
             · intro _ hU
               exact hncov ⟨(hupd.mp hU).2.1, (hupd.mp hU).2.2⟩
@@ -1155,7 +1154,7 @@ theorem freshFree_iff {dom : Ctx → Domain} {dur : Option (Nat × Nat)} {domB :
               by_cases hcov : base ≤ l ∧ l < base + size
               · exfalso
                 exact hcl1 (fun l' hl' => by simp [readStep] at hl') (hupd.mpr ⟨hkeep, hcov.1, hcov.2⟩)
-              · simp only [decide_eq_false hcov, Bool.not_false]
+              · simp only [decide_eq_false hcov, Bool.false_or, Bool.not_false]
             · simp [readStep] at heq
       | allocFresh c base size label kind purpose dstep layout exec shp content =>
         have hevlen' : (Execution.ofList (readRun (State.empty dom dur) [] run ++
