@@ -65,7 +65,7 @@ theorem endsAdv_inv_counts {M : CodeModel} (hE : M.elaborate = elaborateText)
     have hnone : ∀ ch ∈ h0, ¬ ch.byHardware := noByHardware_of_beforeHw_eq hseg0
     cases hrnd : randomDraw (M.decl p_ends) (endsAdv hw (M.init p_ends) h0).1 with
     | none =>
-      simp only [CodeModel.decl, Gabbro.Core.Goal.M1.ProbFresh.rndF_true, hrnd, Option.map_none]
+      simp only [Gabbro.Core.Goal.M1.ProbFresh.rndF_true, hrnd, Option.map_none]
       by_cases hcond : (lastState (M.init p_ends) h0).ref.started 0 = true ∧
           (lastState (M.init p_ends) h0).ref.ended 0 = false
       · cases hrecvAt : recvAtEnds (lastState (M.init p_ends) h0) with
