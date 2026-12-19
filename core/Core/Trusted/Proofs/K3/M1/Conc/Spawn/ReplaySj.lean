@@ -212,7 +212,7 @@ theorem replay_sj {h h' : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
                 ih hinvv hinv1' (by rw [hpcval0, hpcval1', ← hpcEq])
                   (sj_started1_eq_of_pc_eq hinvv hinv1' (by rw [hpcval0, hpcval1', ← hpcEq]))
                   (by rw [hendedv, hended1''])
-              have hbook0 : CtlBook (s0.ctl 1) := by
+              have hbook0 : Gabbro.Core.Goal.M1.Ac.CtlBook (s0.ctl 1) := by
                 refine ⟨fun r => (hu.2.2.2.2.2.2.2.1 1 r).2.1,
                   fun r => (hu.2.2.2.2.2.2.2.1 1 r).2.2.2.2.2.1,
                   fun r => (hu.2.2.2.2.2.2.2.1 1 r).2.2.2.2.2.2.1,
@@ -224,7 +224,7 @@ theorem replay_sj {h h' : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
                 · intro m hm
                   rw [(hu.2.2.2.2.2.2.2.1 1 1).2.2.2.2.1] at hm
                   cases hm
-              have hbook1' : CtlBook (u'.ctl 1) := by
+              have hbook1' : Gabbro.Core.Goal.M1.Ac.CtlBook (u'.ctl 1) := by
                 refine ⟨fun r => (hu'.2.2.2.2.2.2.2.1 1 r).2.1,
                   fun r => (hu'.2.2.2.2.2.2.2.1 1 r).2.2.2.2.2.1,
                   fun r => (hu'.2.2.2.2.2.2.2.1 1 r).2.2.2.2.2.2.1,
@@ -241,13 +241,13 @@ theorem replay_sj {h h' : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
                 cases h2 with
                 | act hfin hout hstarted hended hinstr hexec =>
                   cases hexec
-                  exact ctlLab_atJoin_zero hbook0
+                  exact Gabbro.Core.Goal.M1.Ac.ctlLab_atJoin_zero hbook0
               have hshp0' : shp' = 0 := by
                 have h2 := hstep1'
                 cases h2 with
                 | act hfin hout hstarted hended hinstr hexec =>
                   cases hexec
-                  exact ctlLab_atJoin_zero hbook1'
+                  exact Gabbro.Core.Goal.M1.Ac.ctlLab_atJoin_zero hbook1'
               refine ⟨some (.act 1 (some (.endCtx 1 shp')) true d' cell' w' false) :: es'', v',
                 ReachesBy.cons _ hstep1' hr', hinv', hpcEq', hstartedEq', hendedEq', ?_⟩
               have hseg' : emitted CEv.emit
