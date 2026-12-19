@@ -283,6 +283,8 @@ def CodeModel.NonVacuous (M : CodeModel) : Prop :=
       (∃ pc k sz lb kd pu ly ex, (M.code p).instr pc = some (.alloc k sz lb kd pu ly ex) ∧ lb ≠ 0) ∨
       (∃ pc k st sz lb kd pu ly ex, (M.code p).instr pc = some (.allocS k st sz lb kd pu ly ex) ∧
         lb ≠ 0) ∨
+      (∃ pc k st pg lb pu, (M.code p).instr pc = some (.allocP k st pg lb pu) ∧ lb ≠ 0) ∨
+      (∃ pc q pl lb ch rel au, (M.code p).instr pc = some (.send q pl lb ch rel au) ∧ lb ≠ 0) ∨
       ∃ pc r a b, (M.code p).instr pc = some (.ctEq r a b)) ∧
     12 ∉ rowsOfText p) ∧
   (∃ p c, ¬ M.accepts p ∧ (M.decl p).outside c = true ∧ 32 * c ∉ rowsOfText p) ∧

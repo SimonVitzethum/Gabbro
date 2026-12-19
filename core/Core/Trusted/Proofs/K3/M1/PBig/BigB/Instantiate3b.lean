@@ -302,7 +302,7 @@ theorem pBigFacts_of_elaborate {M : CodeModel} (hM : M.elaborate = elaborateText
     exact ⟨hrows.1 3 h3m, hrows.1 7 h7m⟩
   · intro h hrows
     have hbound : h.pageWords ≤ 2 ^ (304 / 32) := hrows.1 304 h304m
-    obtain ⟨k, hk⟩ := hrows.2.1.2.1
+    obtain ⟨k, hk⟩ := hrows.2.1.1
     have h512 : 2 ^ (304 / 32) = 512 := rfl
     rw [h512] at hbound
     exact ⟨hbound, by have hpos : 0 < 2 ^ k := pow_pos (by omega) k; omega⟩
