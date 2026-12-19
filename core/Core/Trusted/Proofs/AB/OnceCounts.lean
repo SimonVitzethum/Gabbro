@@ -441,8 +441,8 @@ theorem counts_agree {dom : Ctx → Domain} {run : Run} (c : Ctx) (q : Nat) :
               (fun c' q' heq => by
                 cases hr : run[j] <;> rw [hr] at heq <;> simp only [readStep] at heq <;>
                   first
-                    | cases heq
-                    | exact absurd (hst.symm.trans hr) (by simp only [reduceCtorEq, not_false_eq_true]))
+                    | exact absurd (hst.symm.trans hr) (by simp only [reduceCtorEq, not_false_eq_true])
+                    | cases heq)
               hCBiffAll
           have hstepA' : (((State.empty dom dR).after (run.take (j + 1))).askedBy).count (c, q) =
               (((State.empty dom dR).after (run.take j)).askedBy).count (c, q) := by
@@ -456,8 +456,8 @@ theorem counts_agree {dom : Ctx → Domain} {run : Run} (c : Ctx) (q : Nat) :
               (fun c' m heq => by
                 cases hr : run[j] <;> rw [hr] at heq <;> simp only [readStep] at heq <;>
                   first
-                    | cases heq
-                    | exact absurd (hst.symm.trans hr) (by simp only [reduceCtorEq, not_false_eq_true]))
+                    | exact absurd (hst.symm.trans hr) (by simp only [reduceCtorEq, not_false_eq_true])
+                    | cases heq)
               hCBiffAll
           have hstepR' : (((State.empty dom dR).after (run.take (j + 1))).received).countP
                 (fun p => p.1 == c && p.2.qid == q) =
