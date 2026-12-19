@@ -146,21 +146,21 @@ theorem freshFree_append_alloc {dom : Ctx → Domain} {dur : Option (Nat × Nat)
       obtain ⟨w', hw', hdev, hclearx⟩ := ih2.mp h
       refine Or.inl ⟨⟨w', by omega, ?_, ?_⟩, by simp [readStep], by simp [readStep], by intro d; simp [readStep]⟩
       · obtain ⟨hh', ee', hev', hw3, hl3⟩ := hdev
-        exact ⟨hh', ee', by rw [hpt w' (by omega)]; exact hev', hw3, hl3⟩
+        exact ⟨hh', ee', hev', hw3, hl3⟩
       · intro k hk1 hk2
         obtain ⟨h1, h2, h3⟩ := hclearx k hk1 (by omega)
         refine ⟨?_, ?_, ?_⟩
-        · rwa [hpt k (by omega)] at h1
-        · rwa [hpt k (by omega)] at h2
+        · exact h1
+        · exact h2
         · intro d
           have := h3 d
-          rwa [hpt k (by omega)] at this
+          exact this
     · rintro (⟨⟨w', hw', ⟨hh', ee', hev', hw3, hl3⟩, hclearx⟩, -, -, -⟩ | ⟨hh', ee', heq, -, -⟩)
-      · exact ih2.mpr ⟨w', by omega, ⟨hh', ee', by rwa [hpt w' (by omega)] at hev'; exact hev', hw3, hl3⟩,
+      · exact ih2.mpr ⟨w', by omega, ⟨hh', ee', hev', hw3, hl3⟩,
           fun k hk1 hk2 => by
             obtain ⟨h1, h2, h3⟩ := hclearx k hk1 (by omega)
-            exact ⟨fun h => h1 (by rwa [hpt k (by omega)] at h), fun h => h2 (by rwa [hpt k (by omega)] at h),
-              fun d h => h3 d (by rwa [hpt k (by omega)] at h)⟩⟩
+            exact ⟨fun h => h1 h, fun h => h2 h,
+              fun d h => h3 d h⟩⟩
       · simp only [readStep, Option.some.injEq, reduceCtorEq] at heq
 
 /-- Appended-step case of `freshFree_iff`: allocFresh. -/
@@ -338,21 +338,21 @@ theorem freshFree_append_allocFresh {dom : Ctx → Domain} {dur : Option (Nat ×
       obtain ⟨w', hw', hdev, hclearx⟩ := ih2.mp h
       refine Or.inl ⟨⟨w', by omega, ?_, ?_⟩, by simp [readStep], by simp [readStep], by intro d; simp [readStep]⟩
       · obtain ⟨hh', ee', hev', hw3, hl3⟩ := hdev
-        exact ⟨hh', ee', by rw [hpt w' (by omega)]; exact hev', hw3, hl3⟩
+        exact ⟨hh', ee', hev', hw3, hl3⟩
       · intro k hk1 hk2
         obtain ⟨h1, h2, h3⟩ := hclearx k hk1 (by omega)
         refine ⟨?_, ?_, ?_⟩
-        · rwa [hpt k (by omega)] at h1
-        · rwa [hpt k (by omega)] at h2
+        · exact h1
+        · exact h2
         · intro d
           have := h3 d
-          rwa [hpt k (by omega)] at this
+          exact this
     · rintro (⟨⟨w', hw', ⟨hh', ee', hev', hw3, hl3⟩, hclearx⟩, -, -, -⟩ | ⟨hh', ee', heq, -, -⟩)
-      · exact ih2.mpr ⟨w', by omega, ⟨hh', ee', by rwa [hpt w' (by omega)] at hev'; exact hev', hw3, hl3⟩,
+      · exact ih2.mpr ⟨w', by omega, ⟨hh', ee', hev', hw3, hl3⟩,
           fun k hk1 hk2 => by
             obtain ⟨h1, h2, h3⟩ := hclearx k hk1 (by omega)
-            exact ⟨fun h => h1 (by rwa [hpt k (by omega)] at h), fun h => h2 (by rwa [hpt k (by omega)] at h),
-              fun d h => h3 d (by rwa [hpt k (by omega)] at h)⟩⟩
+            exact ⟨fun h => h1 h, fun h => h2 h,
+              fun d h => h3 d h⟩⟩
       · simp only [readStep, Option.some.injEq, reduceCtorEq] at heq
 
 end Gabbro.Core.AB
