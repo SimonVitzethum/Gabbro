@@ -46,7 +46,7 @@ theorem const_step_sj {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false
     (sj_not_ended_zero ⟨href, hpcDisj, hcorr1, hcorr2, hcorr3, hpc1, hpcOther, hctlInv⟩) hinstr hexec
   have hvis : visibleTo u.ref (none : Option Step) = false := rfl
   rw [hvis] at hstep0
-  refine ⟨_, _, _, _, hstep0,
+  refine ⟨_, _, _, _, _, hstep0,
     (cstep_sj_class hf hc ⟨href, hpcDisj, hcorr1, hcorr2, hcorr3, hpc1, hpcOther, hctlInv⟩ hstep0).1, ?_, ?_⟩
   · simp only [upd, ↓reduceIte]
     show ((u.ctl 0).atJoin (elaborateText p_spawnjoin)).pc + 1 = 5
@@ -221,11 +221,11 @@ theorem stop_step_sj {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
   have hexec : Exec h u.ref 1 ((u.ctl 1).atJoin (elaborateText p_spawnjoin))
       (h.dur .stop (u.uarch (h.timingCell (u.ref.dom 1)))
         (ctlView (u.ctl 1) .stop)) u.wallTimeline
-      .stop (some (.endCtx 1 shp)) ((u.ctl 1).atJoin (elaborateText p_spawnjoin)) :=
+      .stop (some (.endCtx 1 ((u.ctl 1).atJoin (elaborateText p_spawnjoin)).ctlLab)) ((u.ctl 1).atJoin (elaborateText p_spawnjoin)) :=
     Exec.stop
   have hstep0 := CStep.act (sj_not_codeFinal ⟨href, hpcDisj, hcorr1, hcorr2, hcorr3, hpc1, hpcOther,
       hctlInv⟩) (sj_not_outside 1) hst1 hend1 hinstr hexec
-  have hvis : visibleTo u.ref (some (.endCtx 1 shp)) = true := by
+  have hvis : visibleTo u.ref (some (.endCtx 1 ((u.ctl 1).atJoin (elaborateText p_spawnjoin)).ctlLab)) = true := by
     simp only [visibleTo]
   rw [hvis] at hstep0
   refine ⟨_, _, _, _, hstep0,
