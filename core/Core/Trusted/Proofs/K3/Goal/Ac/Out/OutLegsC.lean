@@ -28,8 +28,8 @@ theorem k3m1_out_crashConsistentFree {M : CodeModel} (hE : M.elaborate = elabora
   exact out_allowed_leg hE hrows hf hc hs hdom hdurr hctl hr (by
     intro st r hr
     rcases hr with ⟨b, d, rfl⟩ | ⟨d, rfl⟩ | ⟨b, g, d, rfl⟩ | ⟨b, g, rfl⟩ | ⟨b, g, rfl⟩ |
-      ⟨b, g, rfl⟩ | ⟨q, rfl⟩ | ⟨cap, ev, rfl, -, -, -, -, -, -, -⟩ | ⟨m, rfl, -, -⟩ |
-      ⟨loc, gen, rfl⟩ | ⟨rfl, -⟩ | ⟨base, size, pup, rfl, -, -, -, -⟩ | ⟨dd, cap, rfl, -, -⟩ |
+      ⟨b, g, shp, rfl⟩ | ⟨q, rfl⟩ | ⟨cap, ev, rfl, -, -, -, -, -, -, -⟩ | ⟨m, rfl, -, -⟩ |
+      ⟨loc, gen, rfl⟩ | ⟨⟨_shp, rfl⟩, -⟩ | ⟨base, size, pup, rfl, -, -, -, -⟩ | ⟨dd, cap, rfl, -, -⟩ |
       ⟨dd, cap, rfl, -, -⟩ | ⟨d, rd, rfl⟩ | ⟨cell, w, rfl⟩ | rfl | ⟨l, rfl⟩ |
       ⟨pc, n, cell, w, sc, ds, rfl⟩ | ⟨cell, w, rfl⟩ <;> first
         | exact True.intro
@@ -110,8 +110,8 @@ theorem k3m1_out_askOnceFree {M : CodeModel} (hE : M.elaborate = elaborateText) 
   exact out_allowed_leg hE hrows hf hc hs hdom hdurr hctl hr (by
     intro st r hr
     rcases hr with ⟨b, d, rfl⟩ | ⟨d, rfl⟩ | ⟨b, g, d, rfl⟩ | ⟨b, g, rfl⟩ | ⟨b, g, rfl⟩ |
-      ⟨b, g, rfl⟩ | ⟨q, rfl⟩ | ⟨cap, ev, rfl, -, -, -, -, -, -, -⟩ | ⟨m, rfl, -, -⟩ |
-      ⟨loc, gen, rfl⟩ | ⟨rfl, -⟩ | ⟨base, size, pup, rfl, -, -, -, -⟩ | ⟨dd, cap, rfl, -, -⟩ |
+      ⟨b, g, shp, rfl⟩ | ⟨q, rfl⟩ | ⟨cap, ev, rfl, -, -, -, -, -, -, -⟩ | ⟨m, rfl, -, -⟩ |
+      ⟨loc, gen, rfl⟩ | ⟨⟨_shp, rfl⟩, -⟩ | ⟨base, size, pup, rfl, -, -, -, -⟩ | ⟨dd, cap, rfl, -, -⟩ |
       ⟨dd, cap, rfl, -, -⟩ | ⟨d, rd, rfl⟩ | ⟨cell, w, rfl⟩ | rfl | ⟨l, rfl⟩ |
       ⟨pc, n, cell, w, sc, ds, rfl⟩ | ⟨cell, w, rfl⟩ <;> exact True.intro)
 
@@ -134,8 +134,8 @@ theorem k3m1_out_spawnOnceFree {M : CodeModel} (hE : M.elaborate = elaborateText
   exact out_allowed_leg hE hrows hf hc hs hdom hdurr hctl hr (by
     intro st r hr
     rcases hr with ⟨b, d, rfl⟩ | ⟨d, rfl⟩ | ⟨b, g, d, rfl⟩ | ⟨b, g, rfl⟩ | ⟨b, g, rfl⟩ |
-      ⟨b, g, rfl⟩ | ⟨q, rfl⟩ | ⟨cap, ev, rfl, -, -, -, -, -, -, -⟩ | ⟨m, rfl, -, -⟩ |
-      ⟨loc, gen, rfl⟩ | ⟨rfl, -⟩ | ⟨base, size, pup, rfl, -, -, -, -⟩ | ⟨dd, cap, rfl, -, -⟩ |
+      ⟨b, g, shp, rfl⟩ | ⟨q, rfl⟩ | ⟨cap, ev, rfl, -, -, -, -, -, -, -⟩ | ⟨m, rfl, -, -⟩ |
+      ⟨loc, gen, rfl⟩ | ⟨⟨_shp, rfl⟩, -⟩ | ⟨base, size, pup, rfl, -, -, -, -⟩ | ⟨dd, cap, rfl, -, -⟩ |
       ⟨dd, cap, rfl, -, -⟩ | ⟨d, rd, rfl⟩ | ⟨cell, w, rfl⟩ | rfl | ⟨l, rfl⟩ |
       ⟨pc, n, cell, w, sc, ds, rfl⟩ | ⟨cell, w, rfl⟩ <;> exact True.intro)
 
@@ -177,8 +177,8 @@ theorem k3m1_out_releasesFree {M : CodeModel} (hE : M.elaborate = elaborateText)
   exact out_allowed_leg hE hrows hf hc hs hdom hdurr hctl hr (by
     intro st r hr
     rcases hr with ⟨b, d, rfl⟩ | ⟨d, rfl⟩ | ⟨b, g, d, rfl⟩ | ⟨b, g, rfl⟩ | ⟨b, g, rfl⟩ |
-      ⟨b, g, rfl⟩ | ⟨q, rfl⟩ | ⟨cap, ev, rfl, -, -, -, -, -, -, -⟩ | ⟨m, rfl, -, -⟩ |
-      ⟨loc, gen, rfl⟩ | ⟨rfl, -⟩ | ⟨base, size, pup, rfl, -, -, -, -⟩ | ⟨dd, cap, rfl, -, -⟩ |
+      ⟨b, g, shp, rfl⟩ | ⟨q, rfl⟩ | ⟨cap, ev, rfl, -, -, -, -, -, -, -⟩ | ⟨m, rfl, -, -⟩ |
+      ⟨loc, gen, rfl⟩ | ⟨⟨_shp, rfl⟩, -⟩ | ⟨base, size, pup, rfl, -, -, -, -⟩ | ⟨dd, cap, rfl, -, -⟩ |
       ⟨dd, cap, rfl, -, -⟩ | ⟨d, rd, rfl⟩ | ⟨cell, w, rfl⟩ | rfl | ⟨l, rfl⟩ |
       ⟨pc, n, cell, w, sc, ds, rfl⟩ | ⟨cell, w, rfl⟩ <;> first
         | exact True.intro
@@ -205,8 +205,8 @@ theorem k3m1_out_reachFree {M : CodeModel} (hE : M.elaborate = elaborateText) :
   exact out_allowed_leg hE hrows hf hc hs hdom hdurr hctl hr (by
     intro st r hr
     rcases hr with ⟨b, d, rfl⟩ | ⟨d, rfl⟩ | ⟨b, g, d, rfl⟩ | ⟨b, g, rfl⟩ | ⟨b, g, rfl⟩ |
-      ⟨b, g, rfl⟩ | ⟨q, rfl⟩ | ⟨cap, ev, rfl, -, -, -, -, -, -, -⟩ | ⟨m, rfl, -, -⟩ |
-      ⟨loc, gen, rfl⟩ | ⟨rfl, -⟩ | ⟨base, size, pup, rfl, -, -, -, -⟩ | ⟨dd, cap, rfl, -, -⟩ |
+      ⟨b, g, shp, rfl⟩ | ⟨q, rfl⟩ | ⟨cap, ev, rfl, -, -, -, -, -, -, -⟩ | ⟨m, rfl, -, -⟩ |
+      ⟨loc, gen, rfl⟩ | ⟨⟨_shp, rfl⟩, -⟩ | ⟨base, size, pup, rfl, -, -, -, -⟩ | ⟨dd, cap, rfl, -, -⟩ |
       ⟨dd, cap, rfl, -, -⟩ | ⟨d, rd, rfl⟩ | ⟨cell, w, rfl⟩ | rfl | ⟨l, rfl⟩ |
       ⟨pc, n, cell, w, sc, ds, rfl⟩ | ⟨cell, w, rfl⟩ <;> first
         | exact True.intro
@@ -254,8 +254,8 @@ theorem k3m1_out_switchesFree {M : CodeModel} (hE : M.elaborate = elaborateText)
   exact out_allowed_leg hE hrows hf hc hs hdom hdurr hctl hr (by
     intro st r hr
     rcases hr with ⟨b, d, rfl⟩ | ⟨d, rfl⟩ | ⟨b, g, d, rfl⟩ | ⟨b, g, rfl⟩ | ⟨b, g, rfl⟩ |
-      ⟨b, g, rfl⟩ | ⟨q, rfl⟩ | ⟨cap, ev, rfl, -, -, -, -, -, -, -⟩ | ⟨m, rfl, -, -⟩ |
-      ⟨loc, gen, rfl⟩ | ⟨rfl, -⟩ | ⟨base, size, pup, rfl, -, -, -, -⟩ | ⟨dd, cap, rfl, -, -⟩ |
+      ⟨b, g, shp, rfl⟩ | ⟨q, rfl⟩ | ⟨cap, ev, rfl, -, -, -, -, -, -, -⟩ | ⟨m, rfl, -, -⟩ |
+      ⟨loc, gen, rfl⟩ | ⟨⟨_shp, rfl⟩, -⟩ | ⟨base, size, pup, rfl, -, -, -, -⟩ | ⟨dd, cap, rfl, -, -⟩ |
       ⟨dd, cap, rfl, -, -⟩ | ⟨d, rd, rfl⟩ | ⟨cell, w, rfl⟩ | rfl | ⟨l, rfl⟩ |
       ⟨pc, n, cell, w, sc, ds, rfl⟩ | ⟨cell, w, rfl⟩ <;> exact True.intro)
 
@@ -298,13 +298,13 @@ theorem k3m1_out_raceRestFree {M : CodeModel} (hE : M.elaborate = elaborateText)
         e.gen = cap.gen → f < i → StepHb (emitted CEv.emit es) f i := by
   intro h hrows hf hc s ctl hs hdom hdurr hctl es u hr
   have hallowed := out_hallowed hE h hrows hf hc s ctl hs hdom hdurr hctl hr
-  refine ⟨fun i f c cap e hi _ _ _ _ _ =>
+  refine ⟨fun i f c cap e _shp hi _ _ _ _ _ =>
       absurd rfl (out_free_ne_endCtx (hallowed _ (List.mem_of_getElem? hi))),
-    fun i c d' z cz e hi _ _ _ =>
+    fun i c d' z cz e _shp hi _ _ _ =>
       absurd rfl (out_free_ne_switchDomain (hallowed _ (List.mem_of_getElem? hi))),
     fun w z c v ev a d cz e _ _ hj _ _ _ _ =>
       absurd rfl (out_free_ne_erase (hallowed _ (List.mem_of_getElem? hj))),
-    fun i f c d' cap e hi _ _ _ _ _ =>
+    fun i f c d' cap e _shp hi _ _ _ _ _ =>
       absurd rfl (out_free_ne_switchDomain (hallowed _ (List.mem_of_getElem? hi)))⟩
 
 /-- The last four conjuncts of race freedom in a canonical `p_out` run. -/
