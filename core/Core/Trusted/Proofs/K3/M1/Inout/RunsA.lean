@@ -267,15 +267,15 @@ def AllowedStepInout (r : Step) : Prop :=
 /-- An event of a step of the ask-once family. -/
 def InoutEvForm (base : Nat) (u : CSys) (e : Option CEv) : Prop :=
   (∃ d cell w, e = some (.act 0 (some (.ask 0 0)) true d cell w false) ∧
-    (u.ctl 0).pc = base) ∨
-  (∃ d cell w, e = some (.act 0 none false d cell w true) ∧
     (u.ctl 0).pc = base + 1) ∨
-  (∃ d cell w, e = some (.act 0 none false d cell w false) ∧
+  (∃ d cell w, e = some (.act 0 none false d cell w true) ∧
     (u.ctl 0).pc = base + 2) ∨
-  (∃ v d cell w, e = some (.act 0 (some (.send 0 ⟨0, 0, v⟩ 0 false none)) true d cell w
-      false) ∧ (u.ctl 0).pc = base + 3 ∧ v < 2 ^ 64) ∨
   (∃ d cell w, e = some (.act 0 none false d cell w false) ∧
-    (u.ctl 0).pc = base + 4) ∨
+    (u.ctl 0).pc = base + 3) ∨
+  (∃ v d cell w, e = some (.act 0 (some (.send 0 ⟨0, 0, v⟩ 0 false none)) true d cell w
+      false) ∧ (u.ctl 0).pc = base + 4 ∧ v < 2 ^ 64) ∨
+  (∃ d cell w, e = some (.act 0 none false d cell w false) ∧
+    (u.ctl 0).pc = base + 5) ∨
   (∃ d cell w, e = some (.act 0 none false d cell w false) ∧
     (u.ctl 0).pc = base) ∨
   (∃ m, e = some (.env (.recv 0 m)) ∧ m.label = 0 ∧ m.payload < 2 ^ 64) ∨
