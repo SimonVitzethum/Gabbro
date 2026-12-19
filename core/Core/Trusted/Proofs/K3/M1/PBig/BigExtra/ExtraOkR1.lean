@@ -37,7 +37,6 @@ theorem readsFrom_lastWriteAt {s : State} {l i : Nat} (h : readsFrom s l = some 
     split at h
     · injection h with h
       rw [← h]
-      exact hl
     · cases h
 
 /-- The extra facts of an access step from its parts. -/
@@ -67,7 +66,7 @@ theorem pBigExtraCap_access {s : State} {c : Ctx} {via : Cap} {ev : Event}
   injection hc with hc
   subst hc
   obtain ⟨-, cell, hcell, hlive, hgen⟩ := hUs
-  refine ⟨hcov _ cell hcell ?_, cell, hcell, hgen⟩
+  refine ⟨hcov _ cell hcell ?_, cell, hcell, hgen.symm⟩
   intro hfr
   rw [hfr] at hlive
   cases hlive
@@ -83,7 +82,7 @@ theorem pBigExtraCap_usable_cap {s : State} {c : Ctx} {cap : Cap} {r : Step}
   injection hc with hc
   subst hc
   obtain ⟨-, cell, hcell, hlive, hgen⟩ := hUs
-  refine ⟨hcov _ cell hcell ?_, cell, hcell, hgen⟩
+  refine ⟨hcov _ cell hcell ?_, cell, hcell, hgen.symm⟩
   intro hfr
   rw [hfr] at hlive
   cases hlive
@@ -157,15 +156,24 @@ theorem pBigExtraR_act {M : CodeModel} (hM : M.elaborate = elaborateText) {h : H
     ⟨heq, -⟩ | ⟨heq, -⟩ | heq | ⟨mS1, ch', heq, -⟩ | ⟨mS1', heq, -⟩ | ⟨mS3, heq, -⟩ |
     heq <;>
     cases heq
-  · cases hexec <;> simp only [Option.some.injEq] at hst <;> try cases hst
-  · cases hexec <;> simp only [Option.some.injEq] at hst <;> try cases hst
-  · cases hexec <;> simp only [Option.some.injEq] at hst <;> try cases hst
-  · cases hexec <;> simp only [Option.some.injEq] at hst <;> try cases hst
-  · cases hexec <;> simp only [Option.some.injEq] at hst <;> try cases hst
-  · cases hexec <;> simp only [Option.some.injEq] at hst <;> try cases hst
-  · cases hexec <;> simp only [Option.some.injEq] at hst <;> try cases hst
+  · cases hexec <;> try simp only [Option.some.injEq] at hst <;> try cases hst
+      <;> exact ⟨True.intro, pBigExtraCap_none rfl⟩
+  · cases hexec <;> try simp only [Option.some.injEq] at hst <;> try cases hst
+      <;> exact ⟨True.intro, pBigExtraCap_none rfl⟩
+  · cases hexec <;> try simp only [Option.some.injEq] at hst <;> try cases hst
+      <;> exact ⟨True.intro, pBigExtraCap_none rfl⟩
+  · cases hexec <;> try simp only [Option.some.injEq] at hst <;> try cases hst
+      <;> exact ⟨True.intro, pBigExtraCap_none rfl⟩
+  · cases hexec <;> try simp only [Option.some.injEq] at hst <;> try cases hst
+      <;> exact ⟨True.intro, pBigExtraCap_none rfl⟩
+  · cases hexec <;> try simp only [Option.some.injEq] at hst <;> try cases hst
+      <;> exact ⟨True.intro, pBigExtraCap_none rfl⟩
+  · cases hexec <;> try simp only [Option.some.injEq] at hst <;> try cases hst
+      <;> exact ⟨True.intro, pBigExtraCap_none rfl⟩
   · cases hexec with
     | load r0 k0 off0 o0 ty0 w0 =>
+      simp only [Option.some.injEq] at hst
+      cases hst
       have hk1 := hload r0 k0 off0 o0 ty0 w0 rfl
       obtain ⟨hpc36, rfl⟩ := hk1
       have hcap1 : CapLive u.ref ((u.ctl 0).cap 1) .data 0 := hu.inv.capLive1.1 (by omega)
@@ -215,6 +223,8 @@ theorem pBigExtraR_act {M : CodeModel} (hM : M.elaborate = elaborateText) {h : H
         · rw [(atJoin_fields).2.2.2.2.1]
           exact hcap.1
     | swap r0 k0 off0 v0 o0 ty0 w0 =>
+      simp only [Option.some.injEq] at hst
+      cases hst
       obtain ⟨hpc45, rfl⟩ := hswap r0 k0 off0 v0 o0 ty0 w0 rfl
       have hcap : CapLive u.ref ((u.ctl 0).cap 1) .data 0 :=
         hu.inv.capLive1.1 (by omega)
@@ -238,6 +248,8 @@ theorem pBigExtraR_act {M : CodeModel} (hM : M.elaborate = elaborateText) {h : H
     | _ => cases hst
   · cases hexec with
     | alloc k0 sz0 lb0 kd0 pu0 lay0 ex0 base0 _ _ _ _ _ _ =>
+      simp only [Option.some.injEq] at hst
+      cases hst
       refine ⟨?_, pBigExtraCap_none rfl⟩
       intro off ty w hw
       have hlay := pBig_layout_of_alloc_instr hM hinstr
@@ -245,6 +257,8 @@ theorem pBigExtraR_act {M : CodeModel} (hM : M.elaborate = elaborateText) {h : H
       simp only [Option.some.injEq, Prod.mk.injEq] at hw
       omega
     | allocS k0 st0 sz0 lb0 kd0 pu0 lay0 ex0 base0 _ _ _ _ _ _ =>
+      simp only [Option.some.injEq] at hst
+      cases hst
       refine ⟨?_, pBigExtraCap_none rfl⟩
       intro off ty w hw
       have hlay := pBig_layout_of_allocS_instr hM hinstr
@@ -252,25 +266,35 @@ theorem pBigExtraR_act {M : CodeModel} (hM : M.elaborate = elaborateText) {h : H
       simp only [Option.some.injEq, Prod.mk.injEq] at hw
       omega
     | allocP k0 st0 pg0 lb0 pu0 base0 _ _ _ _ _ _ =>
+      simp only [Option.some.injEq] at hst
+      cases hst
       refine ⟨?_, pBigExtraCap_none rfl⟩
       intro off ty w hw
       exact rawLayout_pos hw
     | _ => cases hst
-  · cases hexec <;> simp only [Option.some.injEq] at hst <;> try cases hst <;>
+  · cases hexec <;> try simp only [Option.some.injEq] at hst <;> try cases hst
+      <;> exact ⟨True.intro, pBigExtraCap_none rfl⟩ <;>
       exact ⟨True.intro, pBigExtraCap_none rfl⟩
-  · cases hexec <;> simp only [Option.some.injEq] at hst <;> try cases hst
+  · cases hexec <;> try simp only [Option.some.injEq] at hst <;> try cases hst
+      <;> exact ⟨True.intro, pBigExtraCap_none rfl⟩
     exact ⟨True.intro, pBigExtraCap_usable_cap rfl hUsFree hu.sinceStart⟩
-  · cases hexec <;> simp only [Option.some.injEq] at hst <;> try cases hst
+  · cases hexec <;> try simp only [Option.some.injEq] at hst <;> try cases hst
+      <;> exact ⟨True.intro, pBigExtraCap_none rfl⟩
     exact ⟨True.intro, pBigExtraCap_usable_cap rfl hUsErase hu.sinceStart⟩
-  · cases hexec <;> simp only [Option.some.injEq] at hst <;> try cases hst
+  · cases hexec <;> try simp only [Option.some.injEq] at hst <;> try cases hst
+      <;> exact ⟨True.intro, pBigExtraCap_none rfl⟩
     exact ⟨True.intro, pBigExtraCap_usable_cap rfl hUsQuar hu.sinceStart⟩
-  · cases hexec <;> simp only [Option.some.injEq] at hst <;> try cases hst
+  · cases hexec <;> try simp only [Option.some.injEq] at hst <;> try cases hst
+      <;> exact ⟨True.intro, pBigExtraCap_none rfl⟩
     exact ⟨True.intro, pBigExtraCap_usable_cap rfl hUsPers hu.sinceStart⟩
-  · cases hexec <;> simp only [Option.some.injEq] at hst <;> try cases hst
+  · cases hexec <;> try simp only [Option.some.injEq] at hst <;> try cases hst
+      <;> exact ⟨True.intro, pBigExtraCap_none rfl⟩
     exact ⟨True.intro, pBigExtraCap_usable_cap rfl hUsRev hu.sinceStart⟩
-  · cases hexec <;> simp only [Option.some.injEq] at hst <;> try cases hst
+  · cases hexec <;> try simp only [Option.some.injEq] at hst <;> try cases hst
+      <;> exact ⟨True.intro, pBigExtraCap_none rfl⟩
     exact ⟨True.intro, pBigExtraCap_usable_cap rfl hUsProt hu.sinceStart⟩
-  · cases hexec <;> simp only [Option.some.injEq] at hst <;> try cases hst
+  · cases hexec <;> try simp only [Option.some.injEq] at hst <;> try cases hst
+      <;> exact ⟨True.intro, pBigExtraCap_none rfl⟩
     exact ⟨hUsK, pBigExtraCap_usable_cap rfl hUsK hu.sinceStart⟩
   · cases hexec with
     | mac r0 key0 data0 pu0 =>

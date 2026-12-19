@@ -39,26 +39,23 @@ theorem pBigInvR_secretWrites_step {M : CodeModel} (hM : M.elaborate = elaborate
       have hf0 : PBigForm u.ref st0 := hform st0 (by
         simp only [CEv.emit, Option.toList_some, List.cons_append, List.nil_append,
           List.append_assoc, List.mem_cons, List.not_mem_nil, or_false]
-        exact Or.inl rfl)
-      rcases hf0 with ⟨c', dd', rd', rfl, -⟩ | ⟨c', cell', w', rfl, -⟩ |
-        ⟨c', pc', n', cell', w', sc', ds', rfl, -⟩ | ⟨cell', w', rfl⟩ | ⟨m', rfl, -, -⟩ | rfl |
-        ⟨l', rfl⟩ | ⟨cap', ev', aa', dd'', cell'', rfl, -, -, -, -, -, -, -, -, -, -, -, -,
-          hevlab, -, -⟩ |
-        ⟨base', size', label', kind', purpose', dd'', layout', exec', shp', rfl, -, -, -, -,
-          -, -, -, -, -⟩ |
-        ⟨size'', label', kind', purpose', dd'', layout', exec', rfl, -, -, -, -⟩ |
-        ⟨cap', dd'', shp', rfl, -, -⟩ | ⟨cap', rfl, -, -⟩ | ⟨cap', rfl, -⟩ |
-        ⟨cap', rfl, -⟩ | ⟨cap', rfl, -⟩ | ⟨cap', rfl, -, -⟩ |
-        ⟨key', nloc', purpose', alg', dd'', cell'', ncell', ncap', rfl, -, -, -, -, -, -, -,
-          -, -, -, -⟩ |
-        ⟨key', purpose', dd'', cell'', rfl, -, -, -, -, -, -⟩ |
-        ⟨key', dest', dcell', dcap', rfl, -, -, -, -, -⟩ |
-        ⟨aa'', bb', dd'', rfl, -, -, -, -⟩ | ⟨o', rfl, -⟩ | rfl | rfl | rfl |
-        rfl | rfl | rfl | ⟨rfl, -⟩ | ⟨rfl, -⟩ | rfl | ⟨m', ch', rfl, -, -, -, -⟩ |
-        ⟨m', rfl, -, -⟩ | ⟨m', rfl, -, -⟩ | ⟨m', rfl, -, -⟩ | rfl
+        trivial)
+      rcases hf0 with ⟨c', dd', rd', heq, -⟩ | ⟨c', cell', w', heq, -⟩ |
+        ⟨c', pc', n', cell', w', sc', ds', heq, -⟩ | ⟨cell', w', heq⟩ | ⟨m', heq, -⟩ | heq |
+        ⟨l', heq⟩ | ⟨cap', ev', aa', dd'', cell'', heq, -⟩ |
+        ⟨base', size', label', kind', purpose', dd'', layout', exec', shp', heq, -⟩ |
+        ⟨size'', label', kind', purpose', dd'', layout', exec', heq, -⟩ |
+        ⟨cap', dd'', shp', heq, -⟩ | ⟨cap', heq, -⟩ | ⟨cap', heq, hUs⟩ |
+        ⟨cap', heq, -⟩ | ⟨cap', heq, hUs⟩ | ⟨cap', heq, -⟩ |
+        ⟨key', nloc', purpose', alg', dd'', cell'', ncell', ncap', heq, -⟩ |
+        ⟨key', purpose', dd'', cell'', heq, -⟩ | ⟨key', dest', dcell', dcap', heq, -⟩ |
+        ⟨aa'', bb', dd'', heq, -⟩ | ⟨o', heq, -⟩ | heq | heq | heq | heq | heq | heq |
+        ⟨heq, -⟩ | ⟨heq, -⟩ | heq | ⟨m', ch', heq, -⟩ | ⟨m', heq, -⟩ | ⟨m', heq, -⟩ | heq <;>
+      cases heq
       all_goals
         first
-          | show (if ev'.kind.writes && decide (0 < ev'.label) then
+          | have hevlab : ev'.label = 0 := hacc.2.2.2.2.2.2.2.2.2.2.2.2.1
+            show (if ev'.kind.writes && decide (0 < ev'.label) then
               (u.ref.dom 0, ev'.loc, cap'.loc, cap'.gen) :: u.ref.secretWrites
             else u.ref.secretWrites) = []
             rw [hevlab, hsw]
@@ -104,7 +101,7 @@ theorem pBigInvR_sinceStart_step {M : CodeModel} (hM : M.elaborate = elaborateTe
       have hf0 : PBigForm u.ref st0 := hform st0 (by
         simp only [CEv.emit, Option.toList_some, List.cons_append, List.nil_append,
           List.append_assoc, List.mem_cons, List.not_mem_nil, or_false]
-        exact Or.inl rfl)
+        trivial)
       rcases hf0 with ⟨c', dd', rd', rfl, -⟩ | ⟨c', cell', w', rfl, -⟩ |
         ⟨c', pc', n', cell', w', sc', ds', rfl, -⟩ | ⟨cell', w', rfl⟩ | ⟨m', rfl, -, -⟩ | rfl |
         ⟨l', rfl⟩ | ⟨cap', ev', aa', dd'', cell'', rfl, -, hUs, -, -, -, -, -, -, -, -, -, -,
@@ -163,9 +160,9 @@ theorem pBigInvR_sinceStart_step {M : CodeModel} (hM : M.elaborate = elaborateTe
                   upd u.ref.cells cap'.loc
                     ((u.ref.cells cap'.loc).map fun (cell0 : Cell) =>
                       { cell0 with state := .freed }) := rfl
-                have hb1 : (Step.apply u.ref (.free 0 cap' dd'' shp')).cells b = some cell := hb
-                rw [hcc, updAtOther _ _ hb0] at hb1
-                exact hcov b cell hb1 hne
+              have hb1 : (Step.apply u.ref (.free 0 cap' dd'' shp')).cells b = some cell := hb
+              rw [hcc, updAtOther _ _ hb0] at hb1
+              exact hcov b cell hb1 hne
           | intro b cell hb hne
             by_cases hb0 : b = cap'.loc
             · subst hb0
@@ -194,9 +191,9 @@ theorem pBigInvR_sinceStart_step {M : CodeModel} (hM : M.elaborate = elaborateTe
                   upd u.ref.cells cap'.loc
                     ((u.ref.cells cap'.loc).map fun (cell0 : Cell) =>
                       { cell0 with state := .quarantined }) := rfl
-                have hb1 : (Step.apply u.ref (.quarantine 0 cap')).cells b = some cell := hb
-                rw [hcc, updAtOther _ _ hb0] at hb1
-                exact hcov b cell hb1 hne
+              have hb1 : (Step.apply u.ref (.quarantine 0 cap')).cells b = some cell := hb
+              rw [hcc, updAtOther _ _ hb0] at hb1
+              exact hcov b cell hb1 hne
           | intro b cell hb hne
             by_cases hb0 : b = cap'.loc
             · subst hb0
@@ -225,9 +222,9 @@ theorem pBigInvR_sinceStart_step {M : CodeModel} (hM : M.elaborate = elaborateTe
                   upd u.ref.cells cap'.loc
                     ((u.ref.cells cap'.loc).map fun (cell0 : Cell) =>
                       { cell0 with state := .quarantined }) := rfl
-                have hb1 : (Step.apply u.ref (.revoke 0 cap')).cells b = some cell := hb
-                rw [hcc, updAtOther _ _ hb0] at hb1
-                exact hcov b cell hb1 hne
+              have hb1 : (Step.apply u.ref (.revoke 0 cap')).cells b = some cell := hb
+              rw [hcc, updAtOther _ _ hb0] at hb1
+              exact hcov b cell hb1 hne
           | intro b cell hb hne
             have hb1 : (Step.apply u.ref .crash).cells b = some cell := hb
             have hcc : (Step.apply u.ref .crash).cells =
