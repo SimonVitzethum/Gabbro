@@ -92,7 +92,7 @@ theorem hb_lt_readX {dom : Ctx → Domain} {run : Run} {a b : Nat} (h : Hb (read
   induction h with
   | po hp => exact hp.1
   | sw hs =>
-    rcases hs with h | hs | h | h | h | h | h | h | h
+    rcases hs with h | hs | h | h | h | h | h | h | h | h
     · obtain ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, _, _, hlt⟩ := h
       exact hlt
     · exact hs.1
@@ -108,6 +108,8 @@ theorem hb_lt_readX {dom : Ctx → Domain} {run : Run} {a b : Nat} (h : Hb (read
     · obtain ⟨_, _, _, _, _, _, _, _, _, _, _, hlt, _, _, _⟩ := h
       exact hlt
     · obtain ⟨_, _, _, _, _, _, _, _, _, _, hlt, _, _, _⟩ := h
+      exact hlt
+    · obtain ⟨_, _, _, _, _, _, hlt, _, _, _⟩ := h
       exact hlt
   | trans _ _ h1 h2 => omega
 
