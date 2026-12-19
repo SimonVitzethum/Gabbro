@@ -203,7 +203,7 @@ theorem replay_sj {h h' : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
                 rw [← hstartedEq]; exact hst1
               have hend1' : u'.ref.ended 1 = false := by
                 rw [← hendedEq]; exact hend1
-              obtain ⟨d', cell', w', v1', hstep1', hinv1', -, hended1'', hctl01'⟩ :=
+              obtain ⟨d', cell', w', v1', shp', hstep1', hinv1', -, hended1'', hctl01'⟩ :=
                 stop_step_sj hf' hc' hu' hst1' hend1'
               have hpcval1' : (v1'.ctl 0).pc = (u'.ctl 0).pc := by
                 rw [hctl01']
