@@ -23,11 +23,17 @@ public import Core.Trusted.Runs.Compose
     begins a new one; for `k`'s own send the peer crash that counts is its last crash before the send's
     arrival, or, when the send never arrives and so has no causal peer index, its last crash anywhere in
     its execution.
-  Each end's view walks the session of the link; and, when the links go up a ranking of the programs, no
-  group of contexts, each waiting for a linked message from the program of another member, is stuck after
-  the last crash: the executions extend, every send arriving (unless a crash from the send on ends the
-  duty, `ArrivesB`) and nothing crashing, until a member advances. On fair chains (`SystemFairB`) no
-  group waits for ever after the last crash.
+  Each end's view walks the session of the link; and, when the links go up a ranking of the programs:
+  first (the extension clause), for every system execution in which every member of a group of
+  contexts waits for a linked message from the program of another member, the executions extend --
+  every send from the execution's end on arriving in the extension, nothing crashing -- until a
+  member advances; this clause has no fairness premise and produces the arrivals itself. Secondly
+  (the stuck clause), on fair chains (`SystemFairB`: fair, and every send arriving, lost, or ended
+  by a crash of its sender or receiver from the send on) no group waits for ever at a point from
+  which no member crashes and no send between members is lost, each for a linked message from
+  another member's program that no longer comes, or from a program whose receiving context has
+  ended for ever (eternal waiting is excused only where the awaited send was lost or an end
+  crashed).
 -/
 
 @[expose] public section
@@ -204,19 +210,23 @@ def FairSysChainB (E : Nat → Execution → Prop) (qlabel : Nat → Nat → Nat
   ∀ k c, k < n → (∀ t, ∃ t', t ≤ t' ∧ EnabledSysB E qlabel auth n w (xs t') (dlvs t') k c) →
     ∀ t, ∃ t' e, t ≤ t' ∧ (xs (t' + 1) k).event (xs t' k).size = some e ∧ e.ctx = c ∧ e.acts = true
 
-/-- Every linked send of the chain arrives, unless a crash from the send on ends the duty: at chain
-    step `t` a send at event `i` of program `k` arrives at some later chain step, provided no program
-    crashes in an event the chain adds from `t` on (the analogue of A's `Broken` exception in
-    `BufferFair`: a loss in B is a send that never arrives, so only a crash can end the duty of a send
-    already made). -/
+/-- Every linked send of the chain arrives, is lost, or an end crashes after it, per send: at chain
+    step `t` a send at event `i` of program `k` over wire `x` either arrives (`dlvs` binds it to a
+    later arrival), or is lost (no chain step delivers it -- a loss is a fair network outcome on B
+    as the discard is on A), or its sender `k` or its receiver `x.prog` crashes in an event the
+    chain adds from `t` on. The duty of this send ends only by its own loss or such an end crash,
+    never by a crash or loss elsewhere. -/
 def ArrivesB (w : Wiring) (n : Nat) (xs : Nat → Nat → Execution) (dlvs : Nat → DlvB) : Prop :=
   ∀ t k i, (sendWire w (xs t) k i).isSome →
-    (∀ s, t ≤ s → ∀ k', k' < n → ∀ i', (xs t k').size ≤ i' → (xs s k').event i' ≠ some .crash) →
-    ∃ t' j, dlvs t' k i j = true
+    (∃ t' j, dlvs t' k i j = true) ∨
+    (∀ t' j, dlvs t' k i j ≠ true) ∨
+    (∃ x, sendWire w (xs t) k i = some x ∧
+      ((∃ s i', t ≤ s ∧ (xs t k).size ≤ i' ∧ (xs s k).event i' = some .crash) ∨
+       (∃ s i', t ≤ s ∧ (xs t x.prog).size ≤ i' ∧ (xs s x.prog).event i' = some .crash)))
 
 /-- A chain of system executions is fair (`SystemFairB`): it is a strongly fair chain
-    (`FairSysChainB`) and every linked send arrives unless a crash from the send on ends the duty
-    (`ArrivesB`), as A's `SystemFair` on its runs with `Broken` as the exception. Delivery belongs
+    (`FairSysChainB`) and every linked send arrives, is lost, or ends by an end crash (`ArrivesB`),
+    as A's `SystemFair` on its runs per message. Delivery belongs
     to fairness (row 19), not to a free premise beside it. -/
 def SystemFairB (E : Nat → Execution → Prop) (qlabel : Nat → Nat → Nat) (auth : Nat → Bool) (n : Nat)
     (w : Wiring) (xs : Nat → Nat → Execution) (dlvs : Nat → DlvB) : Prop :=
@@ -229,10 +239,10 @@ def SystemFairB (E : Nat → Execution → Prop) (qlabel : Nat → Nat → Nat) 
     own, with every earlier arrival kept, nothing crashing from the execution's end on, no fault or glitch
     and every send from there on arriving (a send still outstanding may arrive in the extension), until a
     member advances; the label of every delivered message flows into the label it arrives with; and, as in
-    A, on every fair infinite chain of system executions in which every linked send arrives in the end, no
-    group of contexts waits for ever from any point after which nothing crashes, each for a linked message
+    A, on every fair infinite chain (`SystemFairB`) no group of contexts waits for ever at a point from
+    which no member crashes and no send between members is lost, each for a linked message
     from another member's program that no longer comes, or from a program whose receiving context has ended
-    for ever.
+    for ever (eternal waiting excused only by loss of the awaited send or a crash of an end).
     Read only under `DualSessions decls n w`: the session of a link is read from its a-end's declaration
     and asserted of both ends, which is the session of the link only when the two ends declare dual
     sessions and each channel carries one wire. -/
@@ -259,13 +269,17 @@ def SystemKeptB (E : Nat → Execution → Prop) (codes : Nat → Code) (decls :
   (w.Ranked → ∀ xs dlvs, SysChainB E (fun k q => (decls k).qlabel q) (fun k => (hws k).authenticLink) n w xs dlvs →
     SystemFairB E (fun k q => (decls k).qlabel q) (fun k => (hws k).authenticLink) n w xs dlvs →
     ¬ ∃ (t₀ : Nat) (g : List (Nat × Ctx)), g ≠ [] ∧
-      (∀ t, t₀ ≤ t → ∀ k i, k < n → (xs t₀ k).size ≤ i → (xs t k).event i ≠ some .crash) ∧ ∀ p ∈ g, p.1 < n ∧
+      (∀ t, t₀ ≤ t → ∀ p ∈ g, ∀ i, (xs t₀ p.1).size ≤ i → (xs t p.1).event i ≠ some .crash) ∧
+      (∀ t k i, t₀ ≤ t → (∃ p ∈ g, p.1 = k) →
+        (∃ x, sendWire w (xs t) k i = some x ∧ (∃ p ∈ g, p.1 = x.prog)) →
+        ∃ t' j, dlvs t' k i j = true) ∧ ∀ p ∈ g, p.1 < n ∧
       ((∃ p' ∈ g, (∀ t i msg, t₀ ≤ t → (xs t₀ p.1).size ≤ i → (xs t p.1).event i = some (.recv p.2 msg) →
           ¬ w.Feeds p'.1 p.1 p.2 msg.qid) ∧
         ∀ t, t₀ ≤ t → ∃ t', t ≤ t' ∧ WaitsOnB w (codes p.1) (hws p.1) p.1 p'.1 (xs t' p.1) p.2) ∨
       (∃ p', (∀ t i msg, t₀ ≤ t → (xs t₀ p.1).size ≤ i → (xs t p.1).event i = some (.recv p.2 msg) →
           ¬ w.Feeds p' p.1 p.2 msg.qid) ∧
         (∀ t, t₀ ≤ t → ∃ t', t ≤ t' ∧ WaitsOnB w (codes p.1) (hws p.1) p.1 p' (xs t' p.1) p.2) ∧
+        (∀ t i, t₀ ≤ t → (xs t₀ p').size ≤ i → (xs t p').event i ≠ some .crash) ∧
         ∃ x ∈ w.out p.1, x.prog = p' ∧ ∀ t, t₀ ≤ t → ¬ (xs t p').NotEnded x.dst)))
 
 end Gabbro.Core.Axiomatic
