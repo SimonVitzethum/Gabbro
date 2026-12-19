@@ -82,7 +82,7 @@ theorem prefixExec_extends_succ (m : Nat) :
 /-- The loop adversary is valid for executions of a loop text. -/
 theorem loopAdvB_valid {M : CodeModel} {h : Hw} {t : String}
     (hexecs : ∀ n, M.execsB t h (prefixExec n)) :
-    AdversaryB.Valid (M.execsB t h) (M.decl t) (fun _ => 0) loopAdvB := by
+    AdversaryB.ValidF true (M.execsB t h) (M.decl t) (fun _ => 0) loopAdvB := by
   intro hh d hr _
   obtain ⟨-, hlast⟩ := loopAdvB_reached hr
   have hfill := loopAdvB_fillB hlast d
@@ -94,7 +94,7 @@ theorem loopAdvB_valid {M : CodeModel} {h : Hw} {t : String}
 
 /-- The loop adversary lets no answer arrive, so it is once per ask. -/
 theorem loopAdvB_once {decl : Decl} :
-    AdversaryB.OncePerAsk decl (fun _ => 0) loopAdvB := by
+    AdversaryB.OncePerAskF true decl (fun _ => 0) loopAdvB := by
   intro h c m hr hne _
   rw [loopAdvB_newEvent (loopAdvB_reached hr).2] at hne
   rcases loopEv_cases h.length with h1 | h1 <;> rw [h1] at hne <;>
@@ -130,7 +130,7 @@ theorem stepsB_prefix {E : Execution → Prop} {outside : Ctx → Bool}
       simp only [reduceCtorEq] at h1
 
 theorem stepsB_of_reached {decl : Decl} {E : Execution → Prop} {outside : Ctx → Bool}
-    {h' : List Execution} (hr : ReachedB decl (fun _ => 0) loopAdvB h')
+    {h' : List Execution} (hr : ReachedBF true decl (fun _ => 0) loopAdvB h')
     {m n : Nat} (hlen : h'.length = 2 * m) (hnm : n ≤ m) :
     StepsWithoutEndB E outside (fun _ => 0) 0 n (beforeHwB h') := by
   have hcf : ∀ x ∈ h', ∀ i, x.event i ≠ some .crash ∧
@@ -143,7 +143,7 @@ theorem stepsB_of_reached {decl : Decl} {E : Execution → Prop} {outside : Ctx 
   rw [(loopAdvB_reached hr).2, hlen]
 
 theorem probB_loop_eq_one {decl : Decl} {k : Nat} {P : List Execution → Prop}
-    (hP : ∀ h', ReachedB decl (fun _ => 0) loopAdvB h' → h'.length = k → P h') :
+    (hP : ∀ h', ReachedBF true decl (fun _ => 0) loopAdvB h' → h'.length = k → P h') :
     probB decl (fun _ => 0) loopAdvB P k = 1 := by
   classical
   obtain ⟨h', hr', hlen, hval⟩ := expOfG_none_chain
@@ -158,7 +158,7 @@ theorem probB_loop_eq_one {decl : Decl} {k : Nat} {P : List Execution → Prop}
   rw [hval, if_pos (hP h' hr' hlenk)]
 
 theorem expB_loop_eq {decl : Decl} {f : List Execution → ℚ} {k : Nat} {v : ℚ}
-    (hf : ∀ h', ReachedB decl (fun _ => 0) loopAdvB h' → h'.length = k → f h' = v) :
+    (hf : ∀ h', ReachedBF true decl (fun _ => 0) loopAdvB h' → h'.length = k → f h' = v) :
     expB decl (fun _ => 0) loopAdvB f k = v := by
   classical
   obtain ⟨h', hr', hlen, hval⟩ := expOfG_none_chain

@@ -193,7 +193,7 @@ theorem ref235_3 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
   have hdrawA : ∀ h, S.drawS (M.simage (rText [.expected 0 0, .switch 20003 20003])) (A h) = none :=
     fun h => rfl
   have hmem_choice : ∀ {h : List S.SChoice},
-      S.ReachedS (M.simage (rText [.expected 0 0, .switch 20003 20003])) S.genericOs hw A h →
+      S.ReachedSF (M.simage (rText [.expected 0 0, .switch 20003 20003])) S.genericOs hw A h →
       ∀ ch ∈ h, ch = (some (S.SEv.exec 0 0), S.SState.start S.genericOs) := by
     intro h hreach
     induction hreach with
@@ -209,7 +209,7 @@ theorem ref235_3 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
         · simp only [hdrawA h]
           rfl
   have hlast_start : ∀ {h : List S.SChoice},
-      S.ReachedS (M.simage (rText [.expected 0 0, .switch 20003 20003])) S.genericOs hw A h →
+      S.ReachedSF (M.simage (rText [.expected 0 0, .switch 20003 20003])) S.genericOs hw A h →
       S.lastS S.genericOs h = S.SState.start S.genericOs := by
     intro h hreach
     induction hreach with
@@ -221,7 +221,7 @@ theorem ref235_3 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
           simp only [S.lastS, List.getLast?_append, List.getLast?_singleton]
           try rfl
         rw [hlast]
-  have hvalid : S.ValidS (M.simage (rText [.expected 0 0, .switch 20003 20003])) S.genericOs hw A := by
+  have hvalid : S.ValidSF (M.simage (rText [.expected 0 0, .switch 20003 20003])) S.genericOs hw A := by
     constructor
     · intro h hreach
       apply outsideKeeps_none
@@ -241,9 +241,9 @@ theorem ref235_3 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
             fun party a hv => by rw [hp2] at hv; exact S.SEv.noConfusion hv⟩
     · intro h d hreach hd
       right
-      have hpick : S.pickS (M.simage (rText [.expected 0 0, .switch 20003 20003])) S.genericOs hw A h d =
+      have hpick : S.pickSF (M.simage (rText [.expected 0 0, .switch 20003 20003])) S.genericOs hw A h d =
           A h := by
-        simp only [S.pickS, hdrawA h]
+        simp only [S.pickSF, hdrawA h]
       refine ⟨S.SEv.exec 0 0, ?_, ?_⟩
       · rw [hpick]
       · rw [hpick, hlast_start hreach]

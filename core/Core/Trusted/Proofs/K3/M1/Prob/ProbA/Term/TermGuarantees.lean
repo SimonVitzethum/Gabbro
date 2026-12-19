@@ -197,7 +197,7 @@ theorem k3m1_term_probGuarantees {M : CodeModel} (hE : M.elaborate = elaborateTe
     · rw [if_neg hq0] at hq
       exact absurd hq.symm hne
   · intro A hValid hOnce
-    have hValidM : A.Valid (M.code p_term) (M.decl p_term) h (M.init p_term) := by
+    have hValidM : A.ValidF true (M.code p_term) (M.decl p_term) h (M.init p_term) := by
       rw [hcode, hdecl]
       exact hValid
     refine ⟨?_, ?_, ?_, ?_, ?_⟩
@@ -208,7 +208,7 @@ theorem k3m1_term_probGuarantees {M : CodeModel} (hE : M.elaborate = elaborateTe
       have hc0 : c = 0 := term_decl_terminates_case c ht
       subst hc0
       refine ⟨1000, fun k => ?_⟩
-      have hP : ∀ hh, Reached (Decl.ofText p_term) (M.init p_term) A hh →
+      have hP : ∀ hh, ReachedF true (Decl.ofText p_term) (M.init p_term) A hh →
           ¬ StepsWithoutEnd (elaborateText p_term) (Decl.ofText p_term) h (M.init p_term) 0
             1000 (beforeHw hh) := by
         intro hh hr hW

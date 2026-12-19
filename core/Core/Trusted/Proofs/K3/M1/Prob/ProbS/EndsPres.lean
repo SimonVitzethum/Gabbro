@@ -32,12 +32,12 @@ theorem endsHistInv_preserved {M : CodeModel} {os : S.Os} {hw : S.SHw}
     (hE : M.elaborate = elaborateText)
     (hf : M.srules.forms p_ends = [p_ends]) (ht : M.srules.template p_ends = endsTemplate)
     (hos : S.OsOk S.genericContract os) (hos0 : S.OsOk (M.scontract p_ends) os)
-    (hhw : M.hwOkS p_ends hw) {A : S.SAdversary} (hvalid : S.ValidS (M.simage p_ends) os hw A)
+    (hhw : M.hwOkS p_ends hw) {A : S.SAdversary} (hvalid : S.ValidSF (M.simage p_ends) os hw A)
     {h : List S.SChoice} {d : Nat}
     (hinv : endsHistInv (M := M) (os := os) (hw := hw) A h)
     (hd : Ref.Drawable (S.drawS (M.simage p_ends) (A h)) d) :
     endsHistInv (M := M) (os := os) (hw := hw) A
-      (h ++ [S.pickS (M.simage p_ends) os hw A h d]) := by
+      (h ++ [S.pickSF (M.simage p_ends) os hw A h d]) := by
   obtain ⟨hreach, hinv0, hcomp, hstop⟩ := hinv
   obtain ⟨t, ht0⟩ := hinv0.2.1
   obtain ⟨hentry, hbuf, hrip16, hblocked, hdonei, hrdi, hrax2, hrax8, hrax15, hr12i,
@@ -72,11 +72,11 @@ theorem endsHistInv_preserved {M : CodeModel} {os : S.Os} {hw : S.SHw}
   have hblocks0 : os.blocks 0 t.args = true := by
     rw [hos.blocksAgree]
     rfl
-  have hreach' : S.ReachedS (M.simage p_ends) os hw A
-      (h ++ [S.pickS (M.simage p_ends) os hw A h d]) :=
+  have hreach' : S.ReachedSF (M.simage p_ends) os hw A
+      (h ++ [S.pickSF (M.simage p_ends) os hw A h d]) :=
     ReachedG.step d hd hreach
-  have hlast : S.lastS os (h ++ [S.pickS (M.simage p_ends) os hw A h d]) =
-      (S.pickS (M.simage p_ends) os hw A h d).2 := by
+  have hlast : S.lastS os (h ++ [S.pickSF (M.simage p_ends) os hw A h d]) =
+      (S.pickSF (M.simage p_ends) os hw A h d).2 := by
     simp only [S.lastS, List.getLast?_append, List.getLast?_singleton, Option.map_some,
       Option.getD_some] <;> rfl
   by_cases hfrozen : S.beforeHwS h = h
@@ -116,12 +116,12 @@ theorem endsHistInv_preserved {M : CodeModel} {os : S.Os} {hw : S.SHw}
     · exact endsHistInv_preserved_none (st' := S.lastS os h) (e := .crash) hE hf ht hos hos0 hhw hinv0' ht0' hentry
         hbuf hrip16 hdonei hctx0 hctx_of_t hreach' hlast hnotbad hfrozen hstop hinv0 hcomp haiff hav harax har12
           haloop hsteps (by
-            have hp : S.pickS (M.simage p_ends) os hw A h d = (none, S.lastS os h) :=
+            have hp : S.pickSF (M.simage p_ends) os hw A h d = (none, S.lastS os h) :=
               Prod.ext h1none h2last
             rw [hp]) hio hcpu hsys hstops_ne hspawn_none hblocks0 hd hrdi hrax2 hrax8 hrax15 ⟨icode,
             hicode⟩
         hreg h1none h2last
-    · generalize hgen2 : (S.pickS (M.simage p_ends) os hw A h d).2 = st' at hstep
+    · generalize hgen2 : (S.pickSF (M.simage p_ends) os hw A h d).2 = st' at hstep
       cases hstep with
       | exec hk hdonex hblockedx hcodei henc hexec hbl hmf hsp hstopn =>
           · exact endsHistInv_preserved_exec hE hf ht hos hos0 hhw hinv0' ht0' hentry hbuf hrip16 hdonei hctx0
@@ -249,9 +249,9 @@ theorem endsHistInv_preserved {M : CodeModel} {os : S.Os} {hw : S.SHw}
         by_cases hc1 : c.1 = some .crash
         · exact Or.inl hc1
         · exact Or.inr (hc2 hc1)⟩
-    have hbefore : S.beforeHwS (h ++ [S.pickS (M.simage p_ends) os hw A h d]) =
+    have hbefore : S.beforeHwS (h ++ [S.pickSF (M.simage p_ends) os hw A h d]) =
         S.beforeHwS h :=
-      beforeHwS_append_of_bad (l := [S.pickS (M.simage p_ends) os hw A h d]) (by
+      beforeHwS_append_of_bad (l := [S.pickSF (M.simage p_ends) os hw A h d]) (by
         obtain ⟨ch, hch, hb⟩ := hbad
         exact ⟨ch, hch, hb⟩)
     refine ⟨hreach', ?_, ?_, ?_⟩ <;> rw [hbefore]

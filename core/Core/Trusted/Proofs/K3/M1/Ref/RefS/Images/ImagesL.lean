@@ -45,7 +45,7 @@ theorem expOfG_inOutHist {img : S.SImage} {os : S.Os} {hw : S.SHw}
 theorem inOutAdv_reached_choice {img : S.SImage} {hw : S.SHw} {v : Nat}
     (hio : img.io = S.genericContract.io)
     (hrandom : ∀ q, img.decl.random q = []) :
-    ∀ {h : List S.SChoice}, S.ReachedS img S.genericOs hw (inOutAdv hw v) h →
+    ∀ {h : List S.SChoice}, S.ReachedSF img S.genericOs hw (inOutAdv hw v) h →
       ∀ i, i < h.length → h[i]? = some (inOutChoice hw v i) := by
   have hdraw : ∀ h : List S.SChoice, S.drawS img (inOutAdv hw v h) = none :=
     fun h => inOutChoice_draw_none hio hrandom h.length
@@ -74,7 +74,7 @@ theorem inOutAdv_reached_choice {img : S.SImage} {hw : S.SHw} {v : Nat}
 theorem inOutAdv_lastS {img : S.SImage} {hw : S.SHw} {v : Nat}
     (hio : img.io = S.genericContract.io)
     (hrandom : ∀ q, img.decl.random q = []) :
-    ∀ {h : List S.SChoice}, S.ReachedS img S.genericOs hw (inOutAdv hw v) h →
+    ∀ {h : List S.SChoice}, S.ReachedSF img S.genericOs hw (inOutAdv hw v) h →
       S.lastS S.genericOs h = inOutStateAt hw v h.length := by
   have hdraw : ∀ h : List S.SChoice, S.drawS img (inOutAdv hw v h) = none :=
     fun h => inOutChoice_draw_none hio hrandom h.length
@@ -102,7 +102,7 @@ theorem inOutAdv_valid {img : S.SImage} {hw : S.SHw}
     (hcode3 : img.code 3 = some (.movRI .rax 1))
     (hcode4 : img.code 4 = some .syscall)
     {v : Nat} (hv : v < 2 ^ 64) :
-    S.ValidS img S.genericOs hw (inOutAdv hw v) := by
+    S.ValidSF img S.genericOs hw (inOutAdv hw v) := by
   have hdraw : ∀ h : List S.SChoice, S.drawS img (inOutAdv hw v h) = none :=
     fun h => inOutChoice_draw_none hio hrandom h.length
   constructor
@@ -176,8 +176,8 @@ theorem inOutAdv_valid {img : S.SImage} {hw : S.SHw}
           rw [hev] at hj
           cases hj
   · intro h d hreach hd
-    have hpick : S.pickS img S.genericOs hw (inOutAdv hw v) h d = inOutAdv hw v h := by
-      simp only [S.pickS, hdraw h]
+    have hpick : S.pickSF img S.genericOs hw (inOutAdv hw v) h d = inOutAdv hw v h := by
+      simp only [S.pickSF, hdraw h]
     have hlast : S.lastS S.genericOs h = inOutStateAt hw v h.length :=
       inOutAdv_lastS hio hrandom hreach
     by_cases hn : h.length < 7
@@ -209,7 +209,7 @@ theorem inOutAdv_blind {img : S.SImage} {hw : S.SHw}
     (hio : img.io = S.genericContract.io)
     (hrandom : ∀ q, img.decl.random q = [])
     (hql : img.decl.qlabel 0 = 1) (u v : Nat) :
-    S.BlindS img S.genericOs hw 0 (inOutAdv hw u) (inOutAdv hw v) := by
+    S.BlindSF img S.genericOs hw 0 (inOutAdv hw u) (inOutAdv hw v) := by
   intro hh hh' hreach hreach' hview _ _
   have hlen : hh.length = hh'.length := by
     have hlen' := congrArg List.length hview

@@ -230,10 +230,10 @@ theorem priv_recv_facts {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaults = 
 theorem privAdv_valid {M : CodeModel} (hE : M.elaborate = elaborateText)
     {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaults = false)
     {a : Nat} (ha : a < 2 ^ 64) :
-    Adversary.Valid (M.code p_priv) (M.decl p_priv) hw (M.init p_priv)
+    Adversary.ValidF true (M.code p_priv) (M.decl p_priv) hw (M.init p_priv)
       (privAdv hw (M.init p_priv) a) := by
   rw [priv_code_eq hE]
-  show Adversary.Valid (elaborateText p_priv) (Decl.ofText p_priv) hw (M.init p_priv)
+  show Adversary.ValidF true (elaborateText p_priv) (Decl.ofText p_priv) hw (M.init p_priv)
     (schedAdv (elaborateText p_priv) hw (M.init p_priv) 0 (recvAtPriv a))
   apply schedAdv_valid_gen (Inv := InvPriv)
   · exact invPriv_init hE

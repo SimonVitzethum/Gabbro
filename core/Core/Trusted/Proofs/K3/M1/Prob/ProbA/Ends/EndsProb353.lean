@@ -291,8 +291,8 @@ theorem k3m1_nv353 {M : CodeModel} (hE : M.elaborate = elaborateText)
     (hacc : M.accepts p_ends) {hw : Hw} (hrows : M.rowsHold p_ends hw) :
     ∃ p h c n pr r, ∃ A : Adversary, M.accepts p ∧ M.rowsHold p h ∧
       (c, n, pr, r) ∈ (M.decl p).ends ∧ 0 < pr ∧ (pr : ℚ) < (r : ℚ) ∧
-      A.Valid (M.code p) (M.decl p) h (M.init p) ∧ A.OncePerAsk (M.decl p) (M.init p) ∧
-      (∃ hs, Reached (M.decl p) (M.init p) A hs ∧ 0 < actsCount c (beforeHw hs)) ∧
+      A.ValidF true (M.code p) (M.decl p) h (M.init p) ∧ A.OncePerAskF true (M.decl p) (M.init p) ∧
+      (∃ hs, ReachedF true (M.decl p) (M.init p) A hs ∧ 0 < actsCount c (beforeHw hs)) ∧
       ∃ k, 0 < probOf (M.decl p) (M.init p) A
         (fun hh => StepsWithoutEnd (M.code p) (M.decl p) h (M.init p) c n (beforeHw hh)) k ∧
         probOf (M.decl p) (M.init p) A

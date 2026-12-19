@@ -83,7 +83,7 @@ theorem loopAdvB_fillB {h : List Execution}
   rcases loopEv_cases h.length with h1 | h1 <;> simp only [h1]
 
 theorem loopAdvB_reached {decl : Decl} {h : List Execution}
-    (hr : ReachedB decl (fun _ => 0) loopAdvB h) :
+    (hr : ReachedBF true decl (fun _ => 0) loopAdvB h) :
     (∀ x ∈ h, ∃ m, x = prefixExec m) ∧
       lastExec (fun _ => 0) h = prefixExec h.length := by
   have hrG : ReachedG (rndB decl (fun _ => 0)) (fillB (fun _ => 0)) loopAdvB h := hr
@@ -108,7 +108,7 @@ theorem loopAdvB_reached {decl : Decl} {h : List Execution}
       simp only [List.length_append, List.length_singleton]
 
 theorem loopAdvB_rndB_none_of_reached {decl : Decl} {h : List Execution}
-    (hr : ReachedB decl (fun _ => 0) loopAdvB h) :
+    (hr : ReachedBF true decl (fun _ => 0) loopAdvB h) :
     rndB decl (fun _ => 0) h (loopAdvB h) = none :=
   loopAdvB_rndB_none (loopAdvB_reached hr).2
 

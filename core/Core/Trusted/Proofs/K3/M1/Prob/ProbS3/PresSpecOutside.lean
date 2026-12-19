@@ -29,8 +29,8 @@ theorem endsHistInv_preserved_spec
     (hrip16 : t.rip ≤ 16) (hdonei : t.done = true → t.rip = 9)
     (hctx0 : (M.simage p_ends).decl.ctxOf 0 = some 0)
     (hctx_of_t : (M.simage p_ends).decl.ctxOf t.entry = some 0)
-    (hreach' : S.ReachedS (M.simage p_ends) os hw A (h ++ [S.pickS (M.simage p_ends) os hw A h d]))
-    (hlast : S.lastS os (h ++ [S.pickS (M.simage p_ends) os hw A h d]) = (S.pickS (M.simage p_ends) os hw A h d).2)
+    (hreach' : S.ReachedSF (M.simage p_ends) os hw A (h ++ [S.pickSF (M.simage p_ends) os hw A h d]))
+    (hlast : S.lastS os (h ++ [S.pickSF (M.simage p_ends) os hw A h d]) = (S.pickSF (M.simage p_ends) os hw A h d).2)
     (hnotbad : ∀ c ∈ h, c.1 ≠ some .crash ∧ ∀ a v, c.1 ≠ some (.fault a v))
     (hfrozen : S.beforeHwS h = h)
     (hstop : ¬ S.StoppedS (M.simage p_ends) os 0 (S.beforeHwS h))
@@ -57,7 +57,7 @@ theorem endsHistInv_preserved_spec
       S.firstAnswerS (M.simage p_ends) 0 h = some 1)
     (hsteps : S.firstAnswerS (M.simage p_ends) 0 h ≠ some 1 →
       S.stepsOfS (M.simage p_ends) os 0 h ≤ 2 * t.rip + 4 + (if t.blocked then 2 else 1))
-    (hgen2 : (S.pickS (M.simage p_ends) os hw A h d).2 = st') (he1 : (S.pickS (M.simage p_ends) os hw A h d).1 = some e)
+    (hgen2 : (S.pickSF (M.simage p_ends) os hw A h d).2 = st') (he1 : (S.pickSF (M.simage p_ends) os hw A h d).1 = some e)
     (hio : (M.simage p_ends).io = S.genericContract.io) (hcpu : hw.cpuFaults = false)
     (hsys : (M.simage p_ends).code t.rip = some .syscall →
       t.reg .rax = 0 ∨ t.reg .rax = 1 ∨ t.reg .rax = 4)
@@ -77,7 +77,7 @@ theorem endsHistInv_preserved_spec
     (hst' : st' = { (S.lastS os h) with quot := (S.lastQuot obs).getD (S.lastS os h).quot })
     (he : e = .spec k sc obs)
     : endsHistInv (M := M) (os := os) (hw := hw) A
-      (h ++ [S.pickS (M.simage p_ends) os hw A h d]) := by
+      (h ++ [S.pickSF (M.simage p_ends) os hw A h d]) := by
   subst he
   have hk0 : k = 0 := by
     by_cases hk0 : k = 0
@@ -88,29 +88,29 @@ theorem endsHistInv_preserved_spec
   rw [ht0'] at hk
   have htt : t = tt := Option.some.inj hk
   subst htt
-  have hpicknotbad : (S.pickS (M.simage p_ends) os hw A h d).1 ≠ some .crash ∧
-      ∀ a v, (S.pickS (M.simage p_ends) os hw A h d).1 ≠ some (.fault a v) := by
+  have hpicknotbad : (S.pickSF (M.simage p_ends) os hw A h d).1 ≠ some .crash ∧
+      ∀ a v, (S.pickSF (M.simage p_ends) os hw A h d).1 ≠ some (.fault a v) := by
     refine ⟨fun hh => ?_, fun a v hh => ?_⟩ <;> rw [he1] at hh <;>
       simp only [Option.some.injEq] at hh <;> cases hh
-  have hbefore : S.beforeHwS (h ++ [S.pickS (M.simage p_ends) os hw A h d]) =
-      h ++ [S.pickS (M.simage p_ends) os hw A h d] := by
+  have hbefore : S.beforeHwS (h ++ [S.pickSF (M.simage p_ends) os hw A h d]) =
+      h ++ [S.pickSF (M.simage p_ends) os hw A h d] := by
     rw [beforeHwS_append hnotbad hpicknotbad, hfrozen]
   have hinv_next : endsInv (S.lastS os (S.beforeHwS
-      (h ++ [S.pickS (M.simage p_ends) os hw A h d]))) := by
+      (h ++ [S.pickSF (M.simage p_ends) os hw A h d]))) := by
     rw [hbefore, hlast, hgen2, hst']
     exact endsInv_step hE hf ht hos0 hhw hinv0'
       (S.SStep.spec ht0' hdonex hblockedx htrans (by rw [hinv0'.2.2.2]; exact List.not_mem_nil))
   have hfa : S.firstAnswerS (M.simage p_ends) 0
-      (S.beforeHwS (h ++ [S.pickS (M.simage p_ends) os hw A h d])) =
+      (S.beforeHwS (h ++ [S.pickSF (M.simage p_ends) os hw A h d])) =
       S.firstAnswerS (M.simage p_ends) 0 (S.beforeHwS h) := by
     rw [hbefore, hfrozen]
     simp only [firstAnswerS_append, he1, Option.or_none]
   have hsnew : S.stepsOfS (M.simage p_ends) os 0
-      (S.beforeHwS (h ++ [S.pickS (M.simage p_ends) os hw A h d])) =
+      (S.beforeHwS (h ++ [S.pickSF (M.simage p_ends) os hw A h d])) =
       S.stepsOfS (M.simage p_ends) os 0 (S.beforeHwS h) := by
     rw [hbefore, hfrozen, stepsOfS_append]
     simp only [he1, S.SEv.thread, Option.bind_some, Bool.false_eq_true, ↓reduceIte, Nat.add_zero]
-  have ht'0 : (S.pickS (M.simage p_ends) os hw A h d).2.threads 0 = some t := by
+  have ht'0 : (S.pickSF (M.simage p_ends) os hw A h d).2.threads 0 = some t := by
     rw [hgen2, hst']
     exact ht0'
   refine ⟨hreach', hinv_next, ?_, ?_⟩
@@ -143,17 +143,17 @@ theorem endsHistInv_preserved_spec
       rw [← hfrozen]
       exact hstop
     have hch : (∀ j k n args r ps,
-          (S.pickS (M.simage p_ends) os hw A h d).1 = some (.call k n args r ps) →
+          (S.pickSF (M.simage p_ends) os hw A h d).1 = some (.call k n args r ps) →
           os.stops n args ≠ some j) ∧
-        (∀ k, (S.pickS (M.simage p_ends) os hw A h d).1 ≠ some (.trap k)) ∧ ∀ j k, (S.pickS (M.simage p_ends) os hw A h d).1 ≠ some (.stopNow j k) := by
+        (∀ k, (S.pickSF (M.simage p_ends) os hw A h d).1 ≠ some (.trap k)) ∧ ∀ j k, (S.pickSF (M.simage p_ends) os hw A h d).1 ≠ some (.stopNow j k) := by
       refine ⟨fun j k n args r ps hh _ => ?_, fun k hh => ?_, fun j k hh => ?_⟩ <;>
         rw [he1] at hh <;> simp only [Option.some.injEq] at hh <;> cases hh
     have honly : ∀ j, j ≠ 0 →
-        (S.pickS (M.simage p_ends) os hw A h d).2.threads j = none := by
+        (S.pickSF (M.simage p_ends) os hw A h d).2.threads j = none := by
       intro j hj
       rw [hgen2, hst']
       exact hinv0'.1 j hj
-    exact stopped_append (ch := S.pickS (M.simage p_ends) os hw A h d)
+    exact stopped_append (ch := S.pickSF (M.simage p_ends) os hw A h d)
       hstop' ⟨t, ht0', hctx_of_t⟩ honly hch
 /-- One filled outside-write pick preserves the history invariant. -/
 theorem endsHistInv_preserved_outside
@@ -168,8 +168,8 @@ theorem endsHistInv_preserved_outside
     (hrip16 : t.rip ≤ 16) (hdonei : t.done = true → t.rip = 9)
     (hctx0 : (M.simage p_ends).decl.ctxOf 0 = some 0)
     (hctx_of_t : (M.simage p_ends).decl.ctxOf t.entry = some 0)
-    (hreach' : S.ReachedS (M.simage p_ends) os hw A (h ++ [S.pickS (M.simage p_ends) os hw A h d]))
-    (hlast : S.lastS os (h ++ [S.pickS (M.simage p_ends) os hw A h d]) = (S.pickS (M.simage p_ends) os hw A h d).2)
+    (hreach' : S.ReachedSF (M.simage p_ends) os hw A (h ++ [S.pickSF (M.simage p_ends) os hw A h d]))
+    (hlast : S.lastS os (h ++ [S.pickSF (M.simage p_ends) os hw A h d]) = (S.pickSF (M.simage p_ends) os hw A h d).2)
     (hnotbad : ∀ c ∈ h, c.1 ≠ some .crash ∧ ∀ a v, c.1 ≠ some (.fault a v))
     (hfrozen : S.beforeHwS h = h)
     (hstop : ¬ S.StoppedS (M.simage p_ends) os 0 (S.beforeHwS h))
@@ -196,7 +196,7 @@ theorem endsHistInv_preserved_outside
       S.firstAnswerS (M.simage p_ends) 0 h = some 1)
     (hsteps : S.firstAnswerS (M.simage p_ends) 0 h ≠ some 1 →
       S.stepsOfS (M.simage p_ends) os 0 h ≤ 2 * t.rip + 4 + (if t.blocked then 2 else 1))
-    (hgen2 : (S.pickS (M.simage p_ends) os hw A h d).2 = st') (he1 : (S.pickS (M.simage p_ends) os hw A h d).1 = some e)
+    (hgen2 : (S.pickSF (M.simage p_ends) os hw A h d).2 = st') (he1 : (S.pickSF (M.simage p_ends) os hw A h d).1 = some e)
     (hio : (M.simage p_ends).io = S.genericContract.io) (hcpu : hw.cpuFaults = false)
     (hsys : (M.simage p_ends).code t.rip = some .syscall →
       t.reg .rax = 0 ∨ t.reg .rax = 1 ∨ t.reg .rax = 4)
@@ -215,31 +215,31 @@ theorem endsHistInv_preserved_outside
       (S.lastS os h).starts, (S.lastS os h).quot, (S.lastS os h).flushing,
       (S.lastS os h).mapped, (S.lastS os h).offer, (S.lastS os h).hist, (S.lastS os h).stopping⟩) (he : e = .outside party a v)
     : endsHistInv (M := M) (os := os) (hw := hw) A
-      (h ++ [S.pickS (M.simage p_ends) os hw A h d]) := by
+      (h ++ [S.pickSF (M.simage p_ends) os hw A h d]) := by
   subst he
-  have hpicknotbad : (S.pickS (M.simage p_ends) os hw A h d).1 ≠ some .crash ∧
-      ∀ a v, (S.pickS (M.simage p_ends) os hw A h d).1 ≠ some (.fault a v) := by
+  have hpicknotbad : (S.pickSF (M.simage p_ends) os hw A h d).1 ≠ some .crash ∧
+      ∀ a v, (S.pickSF (M.simage p_ends) os hw A h d).1 ≠ some (.fault a v) := by
     refine ⟨fun hh => ?_, fun a v hh => ?_⟩ <;> rw [he1] at hh <;>
       simp only [Option.some.injEq] at hh <;> cases hh
-  have hbefore : S.beforeHwS (h ++ [S.pickS (M.simage p_ends) os hw A h d]) =
-      h ++ [S.pickS (M.simage p_ends) os hw A h d] := by
+  have hbefore : S.beforeHwS (h ++ [S.pickSF (M.simage p_ends) os hw A h d]) =
+      h ++ [S.pickSF (M.simage p_ends) os hw A h d] := by
     rw [beforeHwS_append hnotbad hpicknotbad, hfrozen]
   have hinv_next : endsInv (S.lastS os (S.beforeHwS
-      (h ++ [S.pickS (M.simage p_ends) os hw A h d]))) := by
+      (h ++ [S.pickSF (M.simage p_ends) os hw A h d]))) := by
     rw [hbefore, hlast, hgen2, hst']
     exact endsInv_step hE hf ht hos0 hhw hinv0'
       (S.SStep.outside (party := party) hvlt)
   have hfa : S.firstAnswerS (M.simage p_ends) 0
-      (S.beforeHwS (h ++ [S.pickS (M.simage p_ends) os hw A h d])) =
+      (S.beforeHwS (h ++ [S.pickSF (M.simage p_ends) os hw A h d])) =
       S.firstAnswerS (M.simage p_ends) 0 (S.beforeHwS h) := by
     rw [hbefore, hfrozen]
     simp only [firstAnswerS_append, he1, Option.or_none]
   have hsnew : S.stepsOfS (M.simage p_ends) os 0
-      (S.beforeHwS (h ++ [S.pickS (M.simage p_ends) os hw A h d])) =
+      (S.beforeHwS (h ++ [S.pickSF (M.simage p_ends) os hw A h d])) =
       S.stepsOfS (M.simage p_ends) os 0 (S.beforeHwS h) := by
     rw [hbefore, hfrozen, stepsOfS_append]
     simp only [he1, S.SEv.thread, Option.bind_some, Bool.false_eq_true, ↓reduceIte, Nat.add_zero]
-  have ht'0 : (S.pickS (M.simage p_ends) os hw A h d).2.threads 0 = some t := by
+  have ht'0 : (S.pickSF (M.simage p_ends) os hw A h d).2.threads 0 = some t := by
     rw [hgen2, hst']
     exact ht0'
   refine ⟨hreach', hinv_next, ?_, ?_⟩
@@ -272,17 +272,17 @@ theorem endsHistInv_preserved_outside
       rw [← hfrozen]
       exact hstop
     have hch : (∀ j k n args r ps,
-          (S.pickS (M.simage p_ends) os hw A h d).1 = some (.call k n args r ps) →
+          (S.pickSF (M.simage p_ends) os hw A h d).1 = some (.call k n args r ps) →
           os.stops n args ≠ some j) ∧
-        (∀ k, (S.pickS (M.simage p_ends) os hw A h d).1 ≠ some (.trap k)) ∧ ∀ j k, (S.pickS (M.simage p_ends) os hw A h d).1 ≠ some (.stopNow j k) := by
+        (∀ k, (S.pickSF (M.simage p_ends) os hw A h d).1 ≠ some (.trap k)) ∧ ∀ j k, (S.pickSF (M.simage p_ends) os hw A h d).1 ≠ some (.stopNow j k) := by
       refine ⟨fun j k n args r ps hh _ => ?_, fun k hh => ?_, fun j k hh => ?_⟩ <;>
         rw [he1] at hh <;> simp only [Option.some.injEq] at hh <;> cases hh
     have honly : ∀ j, j ≠ 0 →
-        (S.pickS (M.simage p_ends) os hw A h d).2.threads j = none := by
+        (S.pickSF (M.simage p_ends) os hw A h d).2.threads j = none := by
       intro j hj
       rw [hgen2, hst']
       exact hinv0'.1 j hj
-    exact stopped_append (ch := S.pickS (M.simage p_ends) os hw A h d)
+    exact stopped_append (ch := S.pickSF (M.simage p_ends) os hw A h d)
       hstop' ⟨t, ht0', hctx_of_t⟩ honly hch
 /-- One filled outside-read pick preserves the history invariant. -/
 theorem endsHistInv_preserved_outsideRead
@@ -297,8 +297,8 @@ theorem endsHistInv_preserved_outsideRead
     (hrip16 : t.rip ≤ 16) (hdonei : t.done = true → t.rip = 9)
     (hctx0 : (M.simage p_ends).decl.ctxOf 0 = some 0)
     (hctx_of_t : (M.simage p_ends).decl.ctxOf t.entry = some 0)
-    (hreach' : S.ReachedS (M.simage p_ends) os hw A (h ++ [S.pickS (M.simage p_ends) os hw A h d]))
-    (hlast : S.lastS os (h ++ [S.pickS (M.simage p_ends) os hw A h d]) = (S.pickS (M.simage p_ends) os hw A h d).2)
+    (hreach' : S.ReachedSF (M.simage p_ends) os hw A (h ++ [S.pickSF (M.simage p_ends) os hw A h d]))
+    (hlast : S.lastS os (h ++ [S.pickSF (M.simage p_ends) os hw A h d]) = (S.pickSF (M.simage p_ends) os hw A h d).2)
     (hnotbad : ∀ c ∈ h, c.1 ≠ some .crash ∧ ∀ a v, c.1 ≠ some (.fault a v))
     (hfrozen : S.beforeHwS h = h)
     (hstop : ¬ S.StoppedS (M.simage p_ends) os 0 (S.beforeHwS h))
@@ -325,7 +325,7 @@ theorem endsHistInv_preserved_outsideRead
       S.firstAnswerS (M.simage p_ends) 0 h = some 1)
     (hsteps : S.firstAnswerS (M.simage p_ends) 0 h ≠ some 1 →
       S.stepsOfS (M.simage p_ends) os 0 h ≤ 2 * t.rip + 4 + (if t.blocked then 2 else 1))
-    (hgen2 : (S.pickS (M.simage p_ends) os hw A h d).2 = st') (he1 : (S.pickS (M.simage p_ends) os hw A h d).1 = some e)
+    (hgen2 : (S.pickSF (M.simage p_ends) os hw A h d).2 = st') (he1 : (S.pickSF (M.simage p_ends) os hw A h d).1 = some e)
     (hio : (M.simage p_ends).io = S.genericContract.io) (hcpu : hw.cpuFaults = false)
     (hsys : (M.simage p_ends).code t.rip = some .syscall →
       t.reg .rax = 0 ∨ t.reg .rax = 1 ∨ t.reg .rax = 4)
@@ -341,30 +341,30 @@ theorem endsHistInv_preserved_outsideRead
     (hst' : st' = (S.lastS os h))
     (he : e = .outsideRead party a)
     : endsHistInv (M := M) (os := os) (hw := hw) A
-      (h ++ [S.pickS (M.simage p_ends) os hw A h d]) := by
+      (h ++ [S.pickSF (M.simage p_ends) os hw A h d]) := by
   subst he
-  have hpicknotbad : (S.pickS (M.simage p_ends) os hw A h d).1 ≠ some .crash ∧
-      ∀ a v, (S.pickS (M.simage p_ends) os hw A h d).1 ≠ some (.fault a v) := by
+  have hpicknotbad : (S.pickSF (M.simage p_ends) os hw A h d).1 ≠ some .crash ∧
+      ∀ a v, (S.pickSF (M.simage p_ends) os hw A h d).1 ≠ some (.fault a v) := by
     refine ⟨fun hh => ?_, fun a v hh => ?_⟩ <;> rw [he1] at hh <;>
       simp only [Option.some.injEq] at hh <;> cases hh
-  have hbefore : S.beforeHwS (h ++ [S.pickS (M.simage p_ends) os hw A h d]) =
-      h ++ [S.pickS (M.simage p_ends) os hw A h d] := by
+  have hbefore : S.beforeHwS (h ++ [S.pickSF (M.simage p_ends) os hw A h d]) =
+      h ++ [S.pickSF (M.simage p_ends) os hw A h d] := by
     rw [beforeHwS_append hnotbad hpicknotbad, hfrozen]
   have hinv_next : endsInv (S.lastS os (S.beforeHwS
-      (h ++ [S.pickS (M.simage p_ends) os hw A h d]))) := by
+      (h ++ [S.pickSF (M.simage p_ends) os hw A h d]))) := by
     rw [hbefore, hlast, hgen2, hst']
     exact endsInv_step hE hf ht hos0 hhw hinv0' (S.SStep.outsideRead (party := party) (a := a))
   have hfa : S.firstAnswerS (M.simage p_ends) 0
-      (S.beforeHwS (h ++ [S.pickS (M.simage p_ends) os hw A h d])) =
+      (S.beforeHwS (h ++ [S.pickSF (M.simage p_ends) os hw A h d])) =
       S.firstAnswerS (M.simage p_ends) 0 (S.beforeHwS h) := by
     rw [hbefore, hfrozen]
     simp only [firstAnswerS_append, he1, Option.or_none]
   have hsnew : S.stepsOfS (M.simage p_ends) os 0
-      (S.beforeHwS (h ++ [S.pickS (M.simage p_ends) os hw A h d])) =
+      (S.beforeHwS (h ++ [S.pickSF (M.simage p_ends) os hw A h d])) =
       S.stepsOfS (M.simage p_ends) os 0 (S.beforeHwS h) := by
     rw [hbefore, hfrozen, stepsOfS_append]
     simp only [he1, S.SEv.thread, Option.bind_some, Bool.false_eq_true, ↓reduceIte, Nat.add_zero]
-  have ht'0 : (S.pickS (M.simage p_ends) os hw A h d).2.threads 0 = some t := by
+  have ht'0 : (S.pickSF (M.simage p_ends) os hw A h d).2.threads 0 = some t := by
     rw [hgen2, hst']
     exact ht0'
   refine ⟨hreach', hinv_next, ?_, ?_⟩
@@ -397,16 +397,16 @@ theorem endsHistInv_preserved_outsideRead
       rw [← hfrozen]
       exact hstop
     have hch : (∀ j k n args r ps,
-          (S.pickS (M.simage p_ends) os hw A h d).1 = some (.call k n args r ps) →
+          (S.pickSF (M.simage p_ends) os hw A h d).1 = some (.call k n args r ps) →
           os.stops n args ≠ some j) ∧
-        (∀ k, (S.pickS (M.simage p_ends) os hw A h d).1 ≠ some (.trap k)) ∧ ∀ j k, (S.pickS (M.simage p_ends) os hw A h d).1 ≠ some (.stopNow j k) := by
+        (∀ k, (S.pickSF (M.simage p_ends) os hw A h d).1 ≠ some (.trap k)) ∧ ∀ j k, (S.pickSF (M.simage p_ends) os hw A h d).1 ≠ some (.stopNow j k) := by
       refine ⟨fun j k n args r ps hh _ => ?_, fun k hh => ?_, fun j k hh => ?_⟩ <;>
         rw [he1] at hh <;> simp only [Option.some.injEq] at hh <;> cases hh
     have honly : ∀ j, j ≠ 0 →
-        (S.pickS (M.simage p_ends) os hw A h d).2.threads j = none := by
+        (S.pickSF (M.simage p_ends) os hw A h d).2.threads j = none := by
       intro j hj
       rw [hgen2, hst']
       exact hinv0'.1 j hj
-    exact stopped_append (ch := S.pickS (M.simage p_ends) os hw A h d)
+    exact stopped_append (ch := S.pickSF (M.simage p_ends) os hw A h d)
       hstop' ⟨t, ht0', hctx_of_t⟩ honly hch
 end Gabbro.Core.Goal.M1

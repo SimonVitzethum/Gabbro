@@ -150,7 +150,7 @@ theorem termAdv_withDraw_act {hw : Hw} {u0 : CSys} {h : List Choice} {d : Nat}
     invariant. -/
 theorem termInv_of_reached_termAdv {M : CodeModel} (hE : M.elaborate = elaborateText)
     {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaults = false) {h : List Choice}
-    (hr : Reached (M.decl p_term) (M.init p_term) (termAdv hw (M.init p_term)) h) :
+    (hr : ReachedF true (M.decl p_term) (M.init p_term) (termAdv hw (M.init p_term)) h) :
     TermInv (lastState (M.init p_term) h) := by
   induction hr with
   | nil =>
@@ -179,7 +179,7 @@ theorem termInv_of_reached_termAdv {M : CodeModel} (hE : M.elaborate = elaborate
 /-- The acting adversary at `p_term` is valid. -/
 theorem termAdv_valid {M : CodeModel} (hE : M.elaborate = elaborateText)
     {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaults = false) :
-    Adversary.Valid (M.code p_term) (M.decl p_term) hw (M.init p_term)
+    Adversary.ValidF true (M.code p_term) (M.decl p_term) hw (M.init p_term)
       (termAdv hw (M.init p_term)) := by
   intro h d hr hd
   rw [term_code_eq hE]
@@ -204,7 +204,7 @@ theorem termAdv_valid {M : CodeModel} (hE : M.elaborate = elaborateText)
 /-- The acting adversary at `p_term` draws no random answer, so it answers
     every ask at most once. -/
 theorem termAdv_once {M : CodeModel} {hw : Hw} :
-    Adversary.OncePerAsk (M.decl p_term) (M.init p_term) (termAdv hw (M.init p_term)) := by
+    Adversary.OncePerAskF true (M.decl p_term) (M.init p_term) (termAdv hw (M.init p_term)) := by
   intro h c m ws hr hrnd
   have hnone := termAdv_randomDraw_none (hw := hw) (u0 := M.init p_term) (h := h)
   have hrnd2 : randomDraw (Decl.ofText p_term) (termAdv hw (M.init p_term) h).1 =
@@ -217,7 +217,7 @@ theorem termAdv_once {M : CodeModel} {hw : Hw} :
 theorem termAdv_first {M : CodeModel} (hE : M.elaborate = elaborateText) {hw : Hw} :
     termAdv hw (M.init p_term) [] =
         actChoice (elaborateText p_term) hw (M.init p_term) 0 ∧
-    Reached (M.decl p_term) (M.init p_term) (termAdv hw (M.init p_term))
+    ReachedF true (M.decl p_term) (M.init p_term) (termAdv hw (M.init p_term))
       [termAdv hw (M.init p_term) []] ∧
     actsCount 0 (beforeHw [termAdv hw (M.init p_term) []]) = 1 := by
   have hinv0 := termInv_init hE
@@ -269,7 +269,7 @@ theorem termAdv_first {M : CodeModel} (hE : M.elaborate = elaborateText) {hw : H
       ([] ++ [actChoice (elaborateText p_term) hw (M.init p_term) 0]) from rfl,
       actsCount_append, hch1]
     rfl
-  have hreach : Reached (M.decl p_term) (M.init p_term) (termAdv hw (M.init p_term))
+  have hreach : ReachedF true (M.decl p_term) (M.init p_term) (termAdv hw (M.init p_term))
       [termAdv hw (M.init p_term) []] := by
     have hd0 : Drawable ((randomDraw (M.decl p_term) (termAdv hw (M.init p_term) []).1).map
         (fun r => r.2.2)) 0 := by
@@ -281,7 +281,7 @@ theorem termAdv_first {M : CodeModel} (hE : M.elaborate = elaborateText) {hw : H
       rw [← hrnd2, hnone] at hw'
       simp only [Option.map_none] at hw'
       cases hw'
-    have hr0 : Reached (M.decl p_term) (M.init p_term) (termAdv hw (M.init p_term)) [] :=
+    have hr0 : ReachedF true (M.decl p_term) (M.init p_term) (termAdv hw (M.init p_term)) [] :=
       ReachedG.nil
     have hst := ReachedG.step 0 hd0 hr0
     have hrnd : ((randomDraw (M.decl p_term) (termAdv hw (M.init p_term) []).1).map
@@ -302,9 +302,9 @@ theorem k3m1_nv360 {M : CodeModel} (hE : M.elaborate = elaborateText)
     (hacc : M.accepts p_term) {hw : Hw} (hrows : M.rowsHold p_term hw) :
     ∃ p h c, ∃ A : Adversary, M.accepts p ∧ M.rowsHold p h ∧
       (M.decl p).terminates c = true ∧
-      A.Valid (M.code p) (M.decl p) h (M.init p) ∧
-      A.OncePerAsk (M.decl p) (M.init p) ∧
-      ∃ hs, Reached (M.decl p) (M.init p) A hs ∧ 0 < actsCount c (beforeHw hs) ∧
+      A.ValidF true (M.code p) (M.decl p) h (M.init p) ∧
+      A.OncePerAskF true (M.decl p) (M.init p) ∧
+      ∃ hs, ReachedF true (M.decl p) (M.init p) A hs ∧ 0 < actsCount c (beforeHw hs) ∧
       (∀ ε : ℚ, 0 < ε → ∃ n, ∀ k, probOf (M.decl p) (M.init p) A
         (fun hh => StepsWithoutEnd (M.code p) (M.decl p) h (M.init p) c n (beforeHw hh))
         k ≤ ε) := by
@@ -329,9 +329,9 @@ theorem k3m1_nv365 {M : CodeModel} (hE : M.elaborate = elaborateText)
     (hacc : M.accepts p_term) {hw : Hw} (hrows : M.rowsHold p_term hw) :
     ∃ p h c b, ∃ A : Adversary, M.accepts p ∧ M.rowsHold p h ∧
       (M.decl p).expected c = some b ∧
-      A.Valid (M.code p) (M.decl p) h (M.init p) ∧
-      A.OncePerAsk (M.decl p) (M.init p) ∧
-      ∃ hs, Reached (M.decl p) (M.init p) A hs ∧ 0 < actsCount c (beforeHw hs) ∧
+      A.ValidF true (M.code p) (M.decl p) h (M.init p) ∧
+      A.OncePerAskF true (M.decl p) (M.init p) ∧
+      ∃ hs, ReachedF true (M.decl p) (M.init p) A hs ∧ 0 < actsCount c (beforeHw hs) ∧
       ∃ k, 0 < expOf (M.decl p) (M.init p) A
           (fun hh => (actsCount c (beforeHw hh) : ℚ)) k [] ∧
         expOf (M.decl p) (M.init p) A (fun hh => (actsCount c (beforeHw hh) : ℚ)) k [] ≤

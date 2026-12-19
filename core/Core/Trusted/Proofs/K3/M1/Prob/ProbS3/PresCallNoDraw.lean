@@ -29,8 +29,8 @@ theorem endsHistInv_preserved_call_nodraw
     (hrip16 : t.rip ≤ 16) (hdonei : t.done = true → t.rip = 9)
     (hctx0 : (M.simage p_ends).decl.ctxOf 0 = some 0)
     (hctx_of_t : (M.simage p_ends).decl.ctxOf t.entry = some 0)
-    (hreach' : S.ReachedS (M.simage p_ends) os hw A (h ++ [S.pickS (M.simage p_ends) os hw A h d]))
-    (hlast : S.lastS os (h ++ [S.pickS (M.simage p_ends) os hw A h d]) = (S.pickS (M.simage p_ends) os hw A h d).2)
+    (hreach' : S.ReachedSF (M.simage p_ends) os hw A (h ++ [S.pickSF (M.simage p_ends) os hw A h d]))
+    (hlast : S.lastS os (h ++ [S.pickSF (M.simage p_ends) os hw A h d]) = (S.pickSF (M.simage p_ends) os hw A h d).2)
     (hnotbad : ∀ c ∈ h, c.1 ≠ some .crash ∧ ∀ a v, c.1 ≠ some (.fault a v))
     (hfrozen : S.beforeHwS h = h)
     (hstop : ¬ S.StoppedS (M.simage p_ends) os 0 (S.beforeHwS h))
@@ -57,7 +57,7 @@ theorem endsHistInv_preserved_call_nodraw
       S.firstAnswerS (M.simage p_ends) 0 h = some 1)
     (hsteps : S.firstAnswerS (M.simage p_ends) 0 h ≠ some 1 →
       S.stepsOfS (M.simage p_ends) os 0 h ≤ 2 * t.rip + 4 + (if t.blocked then 2 else 1))
-    (hgen2 : (S.pickS (M.simage p_ends) os hw A h d).2 = st') (he1 : (S.pickS (M.simage p_ends) os hw A h d).1 = some e)
+    (hgen2 : (S.pickSF (M.simage p_ends) os hw A h d).2 = st') (he1 : (S.pickSF (M.simage p_ends) os hw A h d).1 = some e)
     (hio : (M.simage p_ends).io = S.genericContract.io) (hcpu : hw.cpuFaults = false)
     (hsys : (M.simage p_ends).code t.rip = some .syscall →
       t.reg .rax = 0 ∨ t.reg .rax = 1 ∨ t.reg .rax = 4)
@@ -86,7 +86,7 @@ theorem endsHistInv_preserved_call_nodraw
     (hst' : st' = S.callState os hw (S.lastS os h) k tt r ps)
     (he : e = .call k (tt.reg .rax) tt.args r ps)
     : endsHistInv (M := M) (os := os) (hw := hw) A
-      (h ++ [S.pickS (M.simage p_ends) os hw A h d]) := by
+      (h ++ [S.pickSF (M.simage p_ends) os hw A h d]) := by
   subst he
   have hk0 : k = 0 := by
     by_cases hk0 : k = 0
@@ -116,18 +116,18 @@ theorem endsHistInv_preserved_call_nodraw
     honly''⟩ :=
     call_props hos hio hinv0'.1 ht0' (hsys hcodei)
       (S.SStep.call ht0' hdonex hcodei hstops hspawn hbuflim hblocks hrbound hbytes hans (by rw [hinv0'.2.2.2]; exact List.not_mem_nil))
-  have ht'0 : (S.pickS (M.simage p_ends) os hw A h d).2.threads 0 = some t'' := by
+  have ht'0 : (S.pickSF (M.simage p_ends) os hw A h d).2.threads 0 = some t'' := by
     rw [hgen2, hst']
     exact ht''0
-  have hbefore : S.beforeHwS (h ++ [S.pickS (M.simage p_ends) os hw A h d]) =
-      h ++ [S.pickS (M.simage p_ends) os hw A h d] := by
-    have hpicknotbad : (S.pickS (M.simage p_ends) os hw A h d).1 ≠ some .crash ∧
-        ∀ a v, (S.pickS (M.simage p_ends) os hw A h d).1 ≠ some (.fault a v) := by
+  have hbefore : S.beforeHwS (h ++ [S.pickSF (M.simage p_ends) os hw A h d]) =
+      h ++ [S.pickSF (M.simage p_ends) os hw A h d] := by
+    have hpicknotbad : (S.pickSF (M.simage p_ends) os hw A h d).1 ≠ some .crash ∧
+        ∀ a v, (S.pickSF (M.simage p_ends) os hw A h d).1 ≠ some (.fault a v) := by
       refine ⟨fun hh => ?_, fun a v hh => ?_⟩ <;> rw [he1] at hh <;>
         simp only [Option.some.injEq] at hh <;> cases hh
     rw [beforeHwS_append hnotbad hpicknotbad, hfrozen]
   have hinv_next : endsInv (S.lastS os (S.beforeHwS
-      (h ++ [S.pickS (M.simage p_ends) os hw A h d]))) := by
+      (h ++ [S.pickSF (M.simage p_ends) os hw A h d]))) := by
     rw [hbefore, hlast, hgen2, hst']
     exact endsInv_step hE hf ht hos0 hhw hinv0'
       (S.SStep.call ht0' hdonex hcodei hstops hspawn hbuflim hblocks hrbound hbytes hans (by rw [hinv0'.2.2.2]; exact List.not_mem_nil))
@@ -141,8 +141,8 @@ theorem endsHistInv_preserved_call_nodraw
           rw [hio]
           exact congrArg some hgetd
         by_cases hd2 : S.drawS (M.simage p_ends) (A h) = none
-        · have hpickf : S.pickS (M.simage p_ends) os hw A h d = A h := by
-            simp only [S.pickS, hd2]
+        · have hpickf : S.pickSF (M.simage p_ends) os hw A h d = A h := by
+            simp only [S.pickSF, hd2]
           rw [hpickf] at he1
           have hdrawsome : S.drawS (M.simage p_ends) (A h) = some [1, 1] := by
             simp only [S.drawS, he1, hrax0, hinput0, ends_random_decl hf,
@@ -232,14 +232,14 @@ theorem endsHistInv_preserved_call_nodraw
       rw [hio]
       rcases hrax41 with hh | hh <;> rw [hh] <;> rfl
     have hfa : S.firstAnswerS (M.simage p_ends) 0
-        (S.beforeHwS (h ++ [S.pickS (M.simage p_ends) os hw A h d])) =
+        (S.beforeHwS (h ++ [S.pickSF (M.simage p_ends) os hw A h d])) =
         S.firstAnswerS (M.simage p_ends) 0 h := by
       rw [hbefore]
       simp only [firstAnswerS_append, he1, hinputnone]
       rw [if_neg (show ¬((none : Option Nat) = some 0) from fun hh => by cases hh)]
       simp only [Option.or_none]
     have hsnew : S.stepsOfS (M.simage p_ends) os 0
-        (S.beforeHwS (h ++ [S.pickS (M.simage p_ends) os hw A h d])) =
+        (S.beforeHwS (h ++ [S.pickSF (M.simage p_ends) os hw A h d])) =
         S.stepsOfS (M.simage p_ends) os 0 (S.beforeHwS h) + 1 := by
       rw [hbefore, stepsOfS_append]
       simp only [hfrozen, he1, S.SEv.thread, ht0', hentry, hctx0, Option.bind_some,
@@ -308,9 +308,9 @@ theorem endsHistInv_preserved_call_nodraw
         rw [← hfrozen]
         exact hstop
       have hch : (∀ j k n args r ps,
-            (S.pickS (M.simage p_ends) os hw A h d).1 = some (.call k n args r ps) →
+            (S.pickSF (M.simage p_ends) os hw A h d).1 = some (.call k n args r ps) →
             os.stops n args ≠ some j) ∧
-          (∀ k, (S.pickS (M.simage p_ends) os hw A h d).1 ≠ some (.trap k)) ∧ ∀ j k, (S.pickS (M.simage p_ends) os hw A h d).1 ≠ some (.stopNow j k) := by
+          (∀ k, (S.pickSF (M.simage p_ends) os hw A h d).1 ≠ some (.trap k)) ∧ ∀ j k, (S.pickSF (M.simage p_ends) os hw A h d).1 ≠ some (.stopNow j k) := by
         refine ⟨fun j k n args r ps hh hst => ?_, fun k hh => ?_, fun j k hh => ?_⟩
         · rw [he1] at hh
           simp only [Option.some.injEq, S.SEv.call.injEq] at hh
@@ -323,10 +323,10 @@ theorem endsHistInv_preserved_call_nodraw
           simp only [Option.some.injEq] at hh
           cases hh
       have honly : ∀ j, j ≠ 0 →
-          (S.pickS (M.simage p_ends) os hw A h d).2.threads j = none := by
+          (S.pickSF (M.simage p_ends) os hw A h d).2.threads j = none := by
         intro j hj
         rw [hgen2, hst']
         exact honly'' j hj
-      exact stopped_append (ch := S.pickS (M.simage p_ends) os hw A h d)
+      exact stopped_append (ch := S.pickSF (M.simage p_ends) os hw A h d)
         hstop' ⟨t, ht0', hctx_of_t⟩ honly hch
 end Gabbro.Core.Goal.M1

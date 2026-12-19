@@ -50,8 +50,8 @@ theorem probFillB_self (dom0 : Ctx → Nat) (hh : List Execution) (x : Execution
 
 /-- Every element of a chain a valid adversary reaches is an execution. -/
 theorem reached_mem_execs {E : Execution → Prop} {decl : Decl} {dom0 : Ctx → Nat}
-    {A : AdversaryB} (hvalid : A.Valid E decl dom0) :
-    ∀ {hs : List Execution}, ReachedB decl dom0 A hs → ∀ {x : Execution},
+    {A : AdversaryB} (hvalid : A.ValidF true E decl dom0) :
+    ∀ {hs : List Execution}, ReachedBF true decl dom0 A hs → ∀ {x : Execution},
       x ∈ hs → E x := by
   intro hs hr
   induction hr with
@@ -122,8 +122,8 @@ theorem lastExec_mem {dom0 : Ctx → Nat} {l : List Execution} (h : l ≠ []) :
     execution of `p_term` with at most sixty-five ticks. -/
 theorem pTerm_beforeHwB_actsOf_le {M : CodeModel} (hE : M.elaborate = elaborateText)
     {h : Hw} (hrows : M.rowsHold p_term h) {A : AdversaryB}
-    (hvalid : A.Valid (M.execsB p_term h) (M.decl p_term) (M.initDom p_term))
-    {hh : List Execution} (hr : ReachedB (M.decl p_term) (M.initDom p_term) A hh) :
+    (hvalid : A.ValidF true (M.execsB p_term h) (M.decl p_term) (M.initDom p_term))
+    {hh : List Execution} (hr : ReachedBF true (M.decl p_term) (M.initDom p_term) A hh) :
     (lastExec (M.initDom p_term) (beforeHwB hh)).actsOf 0 ≤ 65 := by
   by_cases hne : beforeHwB hh = []
   · rw [hne]
@@ -145,7 +145,7 @@ theorem pTerm_beforeHwB_actsOf_le {M : CodeModel} (hE : M.elaborate = elaborateT
     crash or fault are at most the declared bound. -/
 theorem k3m1_pTerm_expectedB {M : CodeModel} (hE : M.elaborate = elaborateText) {h : Hw}
     (hrows : M.rowsHold p_term h) {A : AdversaryB}
-    (hvalid : A.Valid (M.execsB p_term h) (M.decl p_term) (M.initDom p_term))
+    (hvalid : A.ValidF true (M.execsB p_term h) (M.decl p_term) (M.initDom p_term))
     {c b : Nat} (hb : (M.decl p_term).expected c = some b) (k : Nat) :
     expB (M.decl p_term) (M.initDom p_term) A
       (fun hh => ((lastExec (M.initDom p_term) (beforeHwB hh)).actsOf c : ℚ)) k ≤ b := by

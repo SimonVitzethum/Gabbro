@@ -31,11 +31,11 @@ theorem pick_couple_f1 {M : CodeModel} {p : String} {head lbl ch : Nat} {qlab : 
     (hlabel : ∀ q, labelOfText p q = qlab q) {h : Hw} (hcpu : h.cpuFaults = false)
     (hdom0init : ∀ c, M.initDom p c = 0)
     (hrandom : ∀ q, (M.decl p).random q = []) {ℓ : Nat} {A A' : AdversaryB}
-    (hvalid : A.Valid (M.execsB p h) (M.decl p) (M.initDom p))
-    (hvalid' : A'.Valid (M.execsB p h) (M.decl p) (M.initDom p))
-    (hsame : A.SameLow (M.decl p) (M.initDom p) ℓ (M.lowObsB p h ℓ) A')
-    {hs hs' : List Execution} (hr : ReachedB (M.decl p) (M.initDom p) A hs)
-    (hr' : ReachedB (M.decl p) (M.initDom p) A' hs')
+    (hvalid : A.ValidF true (M.execsB p h) (M.decl p) (M.initDom p))
+    (hvalid' : A'.ValidF true (M.execsB p h) (M.decl p) (M.initDom p))
+    (hsame : A.SameLowF true (M.decl p) (M.initDom p) ℓ (M.lowObsB p h ℓ) A')
+    {hs hs' : List Execution} (hr : ReachedBF true (M.decl p) (M.initDom p) A hs)
+    (hr' : ReachedBF true (M.decl p) (M.initDom p) A' hs')
     (hchain : ChainEqvZ (M.initDom p) ℓ hs hs') :
     ExecEqv (zeroMap ℓ (A hs)) (zeroMap ℓ (A' hs')) ∧
       ChainEqvZ (M.initDom p) ℓ (hs ++ [A hs]) (hs' ++ [A' hs']) := by

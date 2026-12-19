@@ -156,7 +156,7 @@ theorem actAdv290_draw {M : CodeModel} {t : String} {hw : Hw} {u0 : CSys}
 /-- Every history the acting adversary reaches is invariant. -/
 theorem inv290r_reached_actAdv {M : CodeModel} {t : String} {hw : Hw} {u0 : CSys}
     (hu0 : Inv290r u0) {h : List Choice}
-    (hr : Reached (M.decl t) u0 (actAdv290 (M := M) (t := t) hw u0) h) :
+    (hr : ReachedF true (M.decl t) u0 (actAdv290 (M := M) (t := t) hw u0) h) :
     Inv290r (lastState u0 h) := by
   have hsnoc : ∀ (hh : List Choice) (x : Choice), lastState u0 (hh ++ [x]) = x.2 := by
     intro hh x
@@ -185,7 +185,7 @@ theorem actAdv290_valid {M : CodeModel} {t : String} {hw : Hw} {u0 : CSys}
       else if pc = 5 then some (.jump 4) else none)
     (hout : ∀ c, (M.decl t).outside c = false)
     (hu0 : Inv290r u0) :
-    (actAdv290 (M := M) (t := t) hw u0).Valid (M.code t) (M.decl t) hw u0 := by
+    (actAdv290 (M := M) (t := t) hw u0).ValidF true (M.code t) (M.decl t) hw u0 := by
   intro h d hreach _
   have hInv := inv290r_reached_actAdv hu0 hreach
   obtain ⟨-, hstarted0, hended, hpc⟩ := hInv
@@ -220,7 +220,7 @@ theorem actAdv290_valid {M : CodeModel} {t : String} {hw : Hw} {u0 : CSys}
 
 /-- The acting adversary answers each question at most once: it answers none. -/
 theorem actAdv290_once {M : CodeModel} {t : String} {hw : Hw} {u0 : CSys} :
-    (actAdv290 (M := M) (t := t) hw u0).OncePerAsk (M.decl t) u0 := by
+    (actAdv290 (M := M) (t := t) hw u0).OncePerAskF true (M.decl t) u0 := by
   intro h c m ws _ hdraw
   rw [actAdv290_draw] at hdraw
   cases hdraw

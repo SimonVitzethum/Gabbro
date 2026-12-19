@@ -249,8 +249,8 @@ theorem guess_rowsHold_faultfree {M : CodeModel} {h : Hw} (hE : M.elaborate = el
 theorem k3m1_guess_probGuarantees_rest {M : CodeModel} (hE : M.elaborate = elaborateText)
     {h : Hw} (hrows : M.rowsHold p_guess h) (ℓ : Nat) :
     (∀ q ws, (M.decl p_guess).random q = ws → ws ≠ [] → 0 < ws.sum) ∧
-    ∀ A, A.Valid (M.code p_guess) (M.decl p_guess) h (M.init p_guess) →
-      A.OncePerAsk (M.decl p_guess) (M.init p_guess) →
+    ∀ A, A.ValidF true (M.code p_guess) (M.decl p_guess) h (M.init p_guess) →
+      A.OncePerAskF true (M.decl p_guess) (M.init p_guess) →
       (∀ c n p r, (c, n, p, r) ∈ (M.decl p_guess).ends → ∀ k,
         probOf (M.decl p_guess) (M.init p_guess) A
           (fun hh => StepsWithoutEnd (M.code p_guess) (M.decl p_guess) h (M.init p_guess)
@@ -263,10 +263,10 @@ theorem k3m1_guess_probGuarantees_rest {M : CodeModel} (hE : M.elaborate = elabo
         expOf (M.decl p_guess) (M.init p_guess) A
           (fun hh => (actsCount c (beforeHw hh) : ℚ)) k [] ≤ b) ∧
       (∀ q p r A', (M.decl p_guess).privacy q = some (p, r) →
-        A.Blind (M.code p_guess) (M.decl p_guess) h (M.init p_guess) ℓ →
-        A'.Valid (M.code p_guess) (M.decl p_guess) h (M.init p_guess) →
-        A'.OncePerAsk (M.decl p_guess) (M.init p_guess) →
-        A'.Blind (M.code p_guess) (M.decl p_guess) h (M.init p_guess) ℓ →
+        A.BlindF true (M.code p_guess) (M.decl p_guess) h (M.init p_guess) ℓ →
+        A'.ValidF true (M.code p_guess) (M.decl p_guess) h (M.init p_guess) →
+        A'.OncePerAskF true (M.decl p_guess) (M.init p_guess) →
+        A'.BlindF true (M.code p_guess) (M.decl p_guess) h (M.init p_guess) ℓ →
         Neighbour (M.init p_guess) q A A' →
         ∀ k (T : List (Ctx × Nat × Nat × Nat) × List Nat ×
             List ((Nat → Option Nat) × Nat) × List ((Ctx → Prop) × Nat) → Prop),

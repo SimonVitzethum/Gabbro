@@ -246,7 +246,7 @@ theorem endsSchedPath_exec {M : CodeModel} {os : S.Os} {hw : S.SHw}
     (hf : M.srules.forms p_ends = [p_ends]) (ht : M.srules.template p_ends = endsTemplate)
     (hos : S.OsOk S.genericContract os) (hos0 : S.OsOk (M.scontract p_ends) os)
     (hhw : M.hwOkS p_ends hw) {k : Nat} {t t'' : S.Thread} {ev : S.SEv} {st' : S.SState}
-    (hreached : S.ReachedS (M.simage p_ends) os hw
+    (hreached : S.ReachedSF (M.simage p_ends) os hw
       (schedPick (M.simage p_ends) os hw hos 999 0) (endsSchedPath M os hw hos k))
     (hinv : endsInv (S.lastS os (endsSchedPath M os hw hos k)))
     (ht0 : (S.lastS os (endsSchedPath M os hw hos k)).threads 0 = some t) (hentryt : t.entry = 0)
@@ -265,7 +265,7 @@ theorem endsSchedPath_exec {M : CodeModel} {os : S.Os} {hw : S.SHw}
       | _ => none) = none)
     (hevnotbad : ev ≠ .crash ∧ ∀ a v, ev ≠ .fault a v)
     (htnext : st'.threads 0 = some t'') :
-    S.ReachedS (M.simage p_ends) os hw (schedPick (M.simage p_ends) os hw hos 999 0)
+    S.ReachedSF (M.simage p_ends) os hw (schedPick (M.simage p_ends) os hw hos 999 0)
         (endsSchedPath M os hw hos (k + 1)) ∧
       endsInv (S.lastS os (endsSchedPath M os hw hos (k + 1))) ∧
       S.stepsOfS (M.simage p_ends) os 0 (endsSchedPath M os hw hos (k + 1)) =
@@ -288,20 +288,20 @@ theorem endsSchedPath_exec {M : CodeModel} {os : S.Os} {hw : S.SHw}
     rw [hdraw]
     intro ws hws
     cases hws
-  have hpick_eq : S.pickS (M.simage p_ends) os hw
+  have hpick_eq : S.pickSF (M.simage p_ends) os hw
         (schedPick (M.simage p_ends) os hw hos 999 0) (endsSchedPath M os hw hos k)
         ((fun j => if j = 4 then 1 else 0) k) = (some ev, st') := by
-    simp only [S.pickS, hdraw]
+    simp only [S.pickSF, hdraw]
     exact hpick
   have hpath_pick : endsSchedPath M os hw hos (k + 1) = endsSchedPath M os hw hos k ++
-      [S.pickS (M.simage p_ends) os hw (schedPick (M.simage p_ends) os hw hos 999 0)
+      [S.pickSF (M.simage p_ends) os hw (schedPick (M.simage p_ends) os hw hos 999 0)
         (endsSchedPath M os hw hos k) ((fun j => if j = 4 then 1 else 0) k)] := by
     cases hdrawcase : S.drawS (M.simage p_ends)
         (schedPick (M.simage p_ends) os hw hos 999 0
           (fillPath (fun _ ch => S.drawS (M.simage p_ends) ch) (S.fillS os hw)
             (schedPick (M.simage p_ends) os hw hos 999 0) (fun j => if j = 4 then 1 else 0) k)) with
-    | none => simp only [endsSchedPath, fillPath_succ, S.pickS, hdrawcase]
-    | some ws => simp only [endsSchedPath, fillPath_succ, S.pickS, hdrawcase]
+    | none => simp only [endsSchedPath, fillPath_succ, S.pickSF, hdrawcase]
+    | some ws => simp only [endsSchedPath, fillPath_succ, S.pickSF, hdrawcase]
   have hlaststate : S.lastS os (endsSchedPath M os hw hos (k + 1)) = st' := by
     rw [hpath_pick, hpick_eq]
     simp only [S.lastS, List.getLast?_append, List.getLast?_singleton, Option.map_some,
@@ -322,7 +322,7 @@ theorem endsSchedPath_exec {M : CodeModel} {os : S.Os} {hw : S.SHw}
       exact endsInv_step hE hf ht hos0 hhw hinv hstepk
   · rw [hpath_pick, hpick_eq]
     exact hsteps_inc
-  · have hchoice1 : (S.pickS (M.simage p_ends) os hw
+  · have hchoice1 : (S.pickSF (M.simage p_ends) os hw
           (schedPick (M.simage p_ends) os hw hos 999 0) (endsSchedPath M os hw hos k)
           ((fun j => if j = 4 then 1 else 0) k)).1 = some ev := by
       rw [hpick_eq]
@@ -364,7 +364,7 @@ theorem endsSchedPath_call_input {M : CodeModel} {os : S.Os} {hw : S.SHw}
     (hf : M.srules.forms p_ends = [p_ends]) (ht : M.srules.template p_ends = endsTemplate)
     (hos : S.OsOk S.genericContract os) (hos0 : S.OsOk (M.scontract p_ends) os)
     (hhw : M.hwOkS p_ends hw) {k : Nat} {t t'' : S.Thread} {r0 : Nat}
-    (hreached : S.ReachedS (M.simage p_ends) os hw
+    (hreached : S.ReachedSF (M.simage p_ends) os hw
       (schedPick (M.simage p_ends) os hw hos 999 0) (endsSchedPath M os hw hos k))
     (hinv : endsInv (S.lastS os (endsSchedPath M os hw hos k)))
     (ht0 : (S.lastS os (endsSchedPath M os hw hos k)).threads 0 = some t) (hentryt : t.entry = 0)
@@ -381,7 +381,7 @@ theorem endsSchedPath_call_input {M : CodeModel} {os : S.Os} {hw : S.SHw}
     (hrax0t : t.reg .rax = 0)
     (htnext : (S.callState os hw (S.lastS os (endsSchedPath M os hw hos k)) 0 t 1 []).threads 0 =
       some t'') :
-    S.ReachedS (M.simage p_ends) os hw (schedPick (M.simage p_ends) os hw hos 999 0)
+    S.ReachedSF (M.simage p_ends) os hw (schedPick (M.simage p_ends) os hw hos 999 0)
         (endsSchedPath M os hw hos (k + 1)) ∧
       endsInv (S.lastS os (endsSchedPath M os hw hos (k + 1))) ∧
       S.stepsOfS (M.simage p_ends) os 0 (endsSchedPath M os hw hos (k + 1)) =
@@ -405,22 +405,22 @@ theorem endsSchedPath_call_input {M : CodeModel} {os : S.Os} {hw : S.SHw}
     injection hws with hws'
     subst hws'
     exact ⟨Nat.le_of_ble_eq_true rfl, Nat.le_of_ble_eq_true rfl⟩
-  have hpick_eq : S.pickS (M.simage p_ends) os hw
+  have hpick_eq : S.pickSF (M.simage p_ends) os hw
         (schedPick (M.simage p_ends) os hw hos 999 0) (endsSchedPath M os hw hos k)
         ((fun j => if j = 4 then 1 else 0) k) =
       (some (.call 0 0 t.args 1 []),
         S.callState os hw (S.lastS os (endsSchedPath M os hw hos k)) 0 t 1 []) := by
-    simp only [S.pickS, hdraw, hds]
+    simp only [S.pickSF, hdraw, hds]
     simp only [S.fillS, hpick, ht0]
   have hpath_pick : endsSchedPath M os hw hos (k + 1) = endsSchedPath M os hw hos k ++
-      [S.pickS (M.simage p_ends) os hw (schedPick (M.simage p_ends) os hw hos 999 0)
+      [S.pickSF (M.simage p_ends) os hw (schedPick (M.simage p_ends) os hw hos 999 0)
         (endsSchedPath M os hw hos k) ((fun j => if j = 4 then 1 else 0) k)] := by
     cases hdrawcase : S.drawS (M.simage p_ends)
         (schedPick (M.simage p_ends) os hw hos 999 0
           (fillPath (fun _ ch => S.drawS (M.simage p_ends) ch) (S.fillS os hw)
             (schedPick (M.simage p_ends) os hw hos 999 0) (fun j => if j = 4 then 1 else 0) k)) with
-    | none => simp only [endsSchedPath, fillPath_succ, S.pickS, hdrawcase]
-    | some ws => simp only [endsSchedPath, fillPath_succ, S.pickS, hdrawcase]
+    | none => simp only [endsSchedPath, fillPath_succ, S.pickSF, hdrawcase]
+    | some ws => simp only [endsSchedPath, fillPath_succ, S.pickSF, hdrawcase]
   have hlaststate : S.lastS os (endsSchedPath M os hw hos (k + 1)) =
       S.callState os hw (S.lastS os (endsSchedPath M os hw hos k)) 0 t 1 [] := by
     rw [hpath_pick, hpick_eq]
@@ -443,7 +443,7 @@ theorem endsSchedPath_call_input {M : CodeModel} {os : S.Os} {hw : S.SHw}
   · rw [hpath_pick, hpick_eq, stepsOfS_append]
     simp only [S.SEv.thread, ht0, hentryt, hctx0, Option.bind_some, beq_self_eq_true,
       ↓reduceIte]
-  · have hchoice1 : (S.pickS (M.simage p_ends) os hw
+  · have hchoice1 : (S.pickSF (M.simage p_ends) os hw
           (schedPick (M.simage p_ends) os hw hos 999 0) (endsSchedPath M os hw hos k)
           ((fun j => if j = 4 then 1 else 0) k)).1 = some (.call 0 0 t.args 1 []) := by
       rw [hpick_eq]
@@ -475,7 +475,7 @@ theorem endsSchedPath_call_input {M : CodeModel} {os : S.Os} {hw : S.SHw}
     no crash or fault choice, the stage `rip` and blocking state, and the offer. -/
 def endsSchedPathInv (M : CodeModel) (os : S.Os) (hw : S.SHw)
     (hos : S.OsOk S.genericContract os) (k : Nat) : Prop :=
-  S.ReachedS (M.simage p_ends) os hw (schedPick (M.simage p_ends) os hw hos 999 0)
+  S.ReachedSF (M.simage p_ends) os hw (schedPick (M.simage p_ends) os hw hos 999 0)
       (endsSchedPath M os hw hos k) ∧
     endsInv (S.lastS os (endsSchedPath M os hw hos k)) ∧
     S.stepsOfS (M.simage p_ends) os 0 (endsSchedPath M os hw hos k) =

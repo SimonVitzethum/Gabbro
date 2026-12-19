@@ -35,8 +35,8 @@ theorem f1_probNoninterferentB {M : CodeModel} {p : String} {head lbl ch : Nat}
   classical
   intro A A' hvalid hvalid' _ _ hsame k T
   have key : ∀ (n : Nat) (hs hs' : List Execution),
-      ReachedB (M.decl p) (M.initDom p) A hs →
-      ReachedB (M.decl p) (M.initDom p) A' hs' → ChainEqvZ (M.initDom p) ℓ hs hs' →
+      ReachedBF true (M.decl p) (M.initDom p) A hs →
+      ReachedBF true (M.decl p) (M.initDom p) A' hs' → ChainEqvZ (M.initDom p) ℓ hs hs' →
       expOfG (rndB (M.decl p) (M.initDom p)) (fillB (M.initDom p)) A
           (fun hh => if T (M.lowObsB p h ℓ hh) then 1 else 0) n hs =
         expOfG (rndB (M.decl p) (M.initDom p)) (fillB (M.initDom p)) A'
@@ -64,13 +64,13 @@ theorem f1_probNoninterferentB {M : CodeModel} {p : String} {head lbl ch : Nat}
           intro ws hw2
           rw [hrnd'] at hw2
           simp only [↓reduceCtorEq] at hw2
-        have hreach1 : ReachedB (M.decl p) (M.initDom p) A (hs ++ [A hs]) := by
+        have hreach1 : ReachedBF true (M.decl p) (M.initDom p) A (hs ++ [A hs]) := by
           have h1 : (hs ++ [match rndB (M.decl p) (M.initDom p) hs (A hs) with
               | some _ => fillB (M.initDom p) hs (A hs) 0 | none => A hs]) = hs ++ [A hs] := by
             simp only [hrnd]
           rw [← h1]
           exact ReachedG.step 0 hdraw hr
-        have hreach1' : ReachedB (M.decl p) (M.initDom p) A' (hs' ++ [A' hs']) := by
+        have hreach1' : ReachedBF true (M.decl p) (M.initDom p) A' (hs' ++ [A' hs']) := by
           have h1 : (hs' ++ [match rndB (M.decl p) (M.initDom p) hs' (A' hs') with
               | some _ => fillB (M.initDom p) hs' (A' hs') 0 | none => A' hs']) =
               hs' ++ [A' hs'] := by

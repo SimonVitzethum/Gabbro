@@ -27,7 +27,7 @@ theorem endsSchedPath_succ_early2 {M : CodeModel} {os : S.Os} {hw : S.SHw}
   have hpriv0 : (0 : Nat) < 2 ^ 64 := by
     have h22 := Gabbro.Core.Goal.M1.RefAB.pow64_ge_22
     omega
-  have hvalid : S.ValidS (M.simage p_ends) os hw
+  have hvalid : S.ValidSF (M.simage p_ends) os hw
       (schedPick (M.simage p_ends) os hw hos 999 0) :=
     sched_valid_ends hE hf ht hos hos0 hhw 0 hpriv0
   obtain ⟨-, -, hcompk, -⟩ := endsHistInv_of_reached hE hf ht hos hos0 hhw hvalid hreached
