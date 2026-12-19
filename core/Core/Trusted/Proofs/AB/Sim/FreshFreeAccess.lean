@@ -338,8 +338,7 @@ theorem freshFree_append_drainDev {dom : Ctx → Domain} {dur : Option (Nat × N
           exact ((decide_eq_true_iff.mp hne) rfl).elim
         · rintro (⟨holdF, -, -, -, hcl3⟩ | ⟨c', base', size', gen', owner', label', kind', purpose', d', ly', shp', content', heq, -, -, -⟩)
           · obtain ⟨w', hw', ⟨hh', ee', hev', hw3, hl3⟩, hclearx⟩ := ih2.mp hfind
-            obtain ⟨k, hk1, hk2, hk3⟩ := hcl3 l hevlen rfl w' hh' ee'
-              (by rw [hpt w' hw']; exact hev') hw3 hl3 hw'
+            obtain ⟨k, hk1, hk2, hk3⟩ := hcl3 l rfl rfl w' hh' ee' hev' hw3 hl3 hw'
             rcases hk3 with (h | h | ⟨d, h⟩)
             · exact ((hclearx k hk1 hk2).1 h).elim
             · exact ((hclearx k hk1 hk2).2.1 h).elim
@@ -411,7 +410,7 @@ theorem freshFree_append_drainDev {dom : Ctx → Domain} {dur : Option (Nat × N
             exact absurd (hll'.symm.trans hl'eq) hl
         · rintro (⟨holdF, -, -, -, -⟩ | ⟨c', base', size', gen', owner', label', kind', purpose',
             d', ly', shp', content', heq, -, -, -⟩)
-          · exact List.mem_filter.mpr ⟨ih1.mpr holdF, decide_eq_true (show l ≠ l0 from fun h => hl h.symm)⟩
+          · exact List.mem_filter.mpr ⟨ih1.mpr holdF, (show decide (l ≠ l0) = true from decide_eq_true (show l ≠ l0 from fun h => hl h.symm))⟩
           · simp only [readStep, reduceCtorEq] at heq
   ·
     by_cases hl : l0 = l
@@ -449,11 +448,11 @@ theorem freshFree_append_drainDev {dom : Ctx → Domain} {dur : Option (Nat × N
         · first
           | exact hl
           | (intro h
-             simp only [readStep] at h
              exact hl (Ev.drainDev.inj h))
         · first
           | exact trivial
-          | exact fun h => h.elim
+          | (intro h
+             cases h)
         · intro d h
           simp only [readStep, reduceCtorEq] at h
       · rintro (⟨⟨w', hw', ⟨hh', ee', hev', hw3, hl3⟩, hclearx⟩, -, -, -⟩ | ⟨hh', ee', heq, -, -⟩)
