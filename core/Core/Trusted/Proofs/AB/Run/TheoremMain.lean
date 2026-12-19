@@ -35,7 +35,7 @@ theorem readX_executionOf {code : Code} {decl : Decl} {hw : Hw} {dom : Ctx → D
     obtain ⟨_, hb2, hb3⟩ := (mem_evsFrom hdom _ 0 rfl b).mp hb
     exact hb_of_mine hR hab ha2 ha3 hb2 hb3
   · intro hc
-    refine ⟨sim_run hR c hc _ es u hreach 0 (Nat.zero_le _) rfl rfl (simInv_init code hw dom _ c)
+    refine ⟨sim_run hR c hc _ es u hreach (not_mem_restore_of_cryptoHygienic hg.cryptoHygienic) 0 (Nat.zero_le _) rfl rfl (simInv_init code hw dom _ c)
       (timeInv_init code dom _), ?_, reading_preempted hR hc, reading_between hreach hR hc⟩
     intro hc0 p hp hpnc
     obtain ⟨_, hpe, hpm⟩ := (mem_evsFrom hdom _ 0 rfl p).mp hp

@@ -184,6 +184,16 @@ inductive Upto (x : Execution) (code : Code) (hw : Hw) (c : Ctx) (t₀ : TCtl) :
       evsFrom x c (τs + 1 + 1 + 1) = L ++ evsFrom x c τ →
       (∀ p ∈ L, ∃ m, p.2 = .recv c m) →
       τ < x.size → x.event τ = some .crash → Upto x code hw c t₀ (τ + 1) (TCtl.init code c)
+  /-- An undeclared party sets a register of the context from outside (row 24), as in
+      `Thread.undSet`: the value is labelled top. -/
+  | undSet {τ : Nat} {t : TCtl} {r : Reg} {v : Nat} {h : Handle} {npc : Nat} :
+      Upto x code hw c t₀ τ t → hw.noUndeclaredAccess = false → t.owed = none → τ < x.size →
+      x.event τ = some (.undSet c t.pc r v h npc) →
+      Upto x code hw c t₀ (τ + 1)
+        { t.put r v (1 <<< 64) with cap := fun q => if q = r then h else t.cap q, pc := npc }
+  /-- A host restore (row 27) replaces the thread by whatever control the snapshot carries. -/
+  | restore {τ : Nat} {t t' : TCtl} : Upto x code hw c t₀ τ t → τ < x.size →
+      x.event τ = some .restore → Upto x code hw c t₀ (τ + 1) t'
 
 /-- The tail after a stop: its tick and touch, then answers. -/
 theorem stopTail_build {x : Execution} {hw : Hw} {c : Ctx} {dm τs : Nat} {t : TCtl} {L : List (Nat × Ev)}
@@ -295,6 +305,16 @@ theorem upto_thread {x : Execution} {code : Code} {hw : Hw} {c : Ctx} {t₀ t : 
     rw [evsFrom_mine (c := c) (by omega) hend rfl rfl, evsFrom_mine (c := c) (by omega) htick rfl rfl,
       evsFrom_mine (c := c) hsz htouch rfl rfl, hsplit, evsFrom_crash hτ hev]
     exact Thread.stopCrash dm hown hins hdm (stopTail_build hL) ht
+  | undSet _ hg hown hτ he ih =>
+    intro ht
+    apply ih
+    rw [evsFrom_mine (c := c) hτ he rfl rfl]
+    exact Thread.undSet hg hown ht
+  | restore _ hτ he ih =>
+    intro ht
+    apply ih
+    rw [evsFrom_other (fun e he' => by have heq : e = .restore := Option.some.inj (he.symm.trans he'); rw [heq]; exact not_mine_hw rfl rfl)]
+    exact Thread.restore ht
 
 /-- After a stop only answers of the context follow. -/
 theorem stopped_recv {x : Execution} {c : Ctx} (hdom : ∀ i, (x.event i).isSome = true ↔ i < x.size)
