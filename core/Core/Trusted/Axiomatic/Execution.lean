@@ -344,10 +344,15 @@ open Classical in
 def Execution.FreshIn (x : Execution) (i l : Nat) : Prop :=
   ∃ u, x.FreshAt u l ∧ u < i ∧
     (∀ k, u < k → k < i → x.event k ≠ some .crash) ∧
-    ∀ w, u < w → w < i → ¬ x.Updates w l ∧
-      ∀ c base size gen owner label kind purpose d ly shp content,
+    ∀ w, u < w → w < i →
+      ((∀ l', x.event w = some (.drainDev l') → l' ≠ l) → ¬ x.Updates w l) ∧
+      (∀ c base size gen owner label kind purpose d ly shp content,
         x.event w = some (.allocFresh c base size gen owner label kind purpose d ly shp content) →
-        ¬ (base ≤ l ∧ l < base + size)
+        ¬ (base ≤ l ∧ l < base + size)) ∧
+      (∀ l' hh ee, x.event w = some (.drainDev l') → l' = l →
+        ∀ w' hh' ee', x.event w' = some (.devWrite hh' ee') → ee'.kind.writes = true → ee'.loc = l → w' < w →
+          ∃ k, w' < k ∧ k < w ∧ (x.event k = some (.drainDev l) ∨ x.event k = some .crash ∨
+            ∃ d, x.event k = some (.resetDev d)))
 
 open Classical in
 /-- The label a read of word `l` at `i` through a cell labelled `lb` carries: top while the word is
