@@ -228,7 +228,8 @@ theorem pBig_wrap_ctEq_resid {M : CodeModel} (hM : M.elaborate = elaborateText)
       rcases hfX with ⟨d, rd, h1⟩ | ⟨cell, w, h1⟩ | hfX
       · cases h1
       · cases h1
-      · obtain ⟨-, hUsA, hUsB, -, -, -, -⟩ := pBig_ctEq_formX (pBigFormXR_to_formX hfX (by intro c' d' hcon; cases hcon))
+      · obtain ⟨-, hUsA, hUsB, -, -, -, -⟩ :=
+          pBig_ctEq_formX (pBigFormXR_to_formX hfX (by intro c' d' hcon; cases hcon))
         rcases hdisj with ⟨hlocA, -⟩ | ⟨hlocB, -⟩
         · obtain ⟨-, cellA, hcellA, hliveA, -⟩ := hUsA
           exact ⟨cellA, by rwa [hlocA, hstate2] at hcellA, hliveA⟩
