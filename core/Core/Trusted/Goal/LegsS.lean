@@ -74,7 +74,13 @@ the rows of S (`rowsOfS`)
     or eIBRS on), confines exactly
     the parties the row `confined` names to the windows the program opens to them, holds at least one store in its
     buffer, keeps the image intact where row 18 (`imageIntact`) is selected, and does not fault in the processor
-    where row 7 (`reliableCompute`) is selected. The host exposes no
+    where row 7 (`reliableCompute`) is selected, admits no undeclared access where row 24
+    (`noUndeclaredAccess`) is selected, keeps the program's memory resident and private where
+    row 25 (`residentPrivate`) is selected, admits no physical observation where row 26
+    (`noPhysicalObservation`) is selected and no restore where row 27 (`noRestore`) is selected
+    — every accepted text selects all four rows, so on S an undeclared party, a copy out, a
+    physical observation and a restore cannot occur, and `S.OutsideKeeps` filters no run the
+    goal speaks of. The host exposes no
     counter of the execution and refuses supervisor access to the program's pages: duties of the platform in
     `Goal.Legs`, not fields of `SHw`. Eight
     aligned bytes persist atomically only under row 11 (`Hw.persistAtomic8`), as the flush completion of S
@@ -93,6 +99,10 @@ def CodeModel.hwOkS (M : CodeModel) (p : String) (hw : S.SHw) : Prop :=
     ((∃ i ∈ M.rowsOfS p, i % 32 = 12) → hw.specFollowsCode = true) ∧
     ((∃ i ∈ M.rowsOfS p, i % 32 = 7) → hw.cpuFaults = false) ∧
     ((∃ i ∈ M.rowsOfS p, i % 32 = 18) → hw.imageIntact = true) ∧
+    ((∃ i ∈ M.rowsOfS p, i % 32 = 24) → hw.noUndeclaredAccess = true) ∧
+    ((∃ i ∈ M.rowsOfS p, i % 32 = 25) → hw.residentPrivate = true) ∧
+    ((∃ i ∈ M.rowsOfS p, i % 32 = 26) → hw.noPhysicalObservation = true) ∧
+    ((∃ i ∈ M.rowsOfS p, i % 32 = 27) → hw.noRestore = true) ∧
     (∃ n, hw.bufLimit = some n) ∧
     (∀ c, hw.confined c = true ↔ ∃ i ∈ M.rowsOfS p, i % 32 = 0 ∧ i / 32 = c) ∧
     hw.rflags = S.Flags.rflagsWord

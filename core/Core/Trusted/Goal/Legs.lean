@@ -87,9 +87,11 @@ public import Core.Trusted.Axiomatic.FlowB
   over S that a program can break, and each of the other legs, is broken by some refused program; every kind
   of step and event occurs in a run of an accepted program; and the premise bundles of the conditional legs
   hold for   accepted programs. The assumptions are the selected rows of the hardware catalogue — the host duties
-  named below (resident memory, no tracing, signals or handlers in a thread, no third party changing a
-  thread's registers, flags or instruction pointer, no counter exposed) are tier-3 named assumptions of the
-  platform outside the Lean statement, as PERFECT-MODEL §7 lists them, not conjuncts of `GabbroGoal` (for S also
+  named below that rows 24 to 27 name (no undeclared access, resident private memory, no physical
+  observation, no restore) are conjuncts of `GabbroGoal`: every accepted text selects all four rows, and
+  without a row the attacker step of the row occurs on A, B and S and breaks a leg; the remaining host
+  duties (signals or handlers in a thread beyond row 22, no counter exposed) are tier-3 named assumptions of the
+  platform outside the Lean statement, as PERFECT-MODEL §7 lists them (for S also
   that an x86-64 processor runs the instructions of S as S defines them, with x86-TSO and no transient
   behaviour beyond `S.Transient` and `S.SState.sampleOf`; that the rows `hash` and `mac` of the target table
   do what `S.SHw` says of them: a `mac` begins with `lfence`, writes no memory, leaves no key material and
@@ -121,17 +123,26 @@ public import Core.Trusted.Axiomatic.FlowB
   authentically, and maps memory to outside parties only outside the durable region of the program: the
   host gives a device or itself no window onto the program's persistent memory; the host sees every system
   call and keeps what the calls pass to it to itself, so it is no observer; it keeps the program's memory
-  resident and to itself outside calls too (no compression, merging of equal pages, swapping or dumping of it,
-  no access to it by another process, speculative too: no path of the host through a conditional branch, a
+  resident and to itself outside calls too under row 25 (`residentPrivate`, selected by every accepted
+  text: no compression, merging of equal pages, swapping or dumping of it, and no copy of a word leaves
+  memory — without the row a `copyOut` step places such a copy where an observer reads it, and
+  `MemorySafe` resp. `MemSafe` on S breaks; no access to it by another process is row 24 below,
+  speculative too: no path of the host through a conditional branch, a
   speculative race or code another process loads into it reaches the program's pages or saved registers
   transiently, for example since they are absent from its direct map; the host's branch-target and return
   speculation is the hardware half, which the row `speculationFollowsCode` covers, and without that row S
-  lets another process read them through it); it keeps the registers, the flags and the instruction pointer
+  lets another process read them through it); under row 24 (`noUndeclaredAccess`, selected by every
+  accepted text) no party outside the declarations — no hypervisor without confidential computing, no
+  system-management or secure-monitor firmware, no management engine, no tracer, debugger or profiler
+  — reads or writes the program's memory or registers: it keeps the registers, the flags and the instruction pointer
   it saves outside calls (on a preemption or an interrupt) to itself as it keeps memory (no tracing,
   profiling or other architectural read of them by another party, such as `ptrace`, perf sampling or
-  `/proc`; transient reads stay with the row `speculationFollowsCode`) and exposes no energy, power or
-  current reading of the processor, its package or its memory to another party; no other party changes a
-  thread's registers, flags or instruction pointer or runs a handler in it; but an outside party may at any
+  `/proc`; transient reads stay with the row `speculationFollowsCode`) and no other party changes a
+  thread's registers, flags or instruction pointer (without the row an `undRead`, `undWrite` or
+  `undSet` step does so and breaks `MemorySafe`/`Typed` resp. `MemSafe` on S); it exposes no energy, power or
+  current reading of the processor, its package or its memory to another party (row 26,
+  `noPhysicalObservation`, below); no other party
+  runs a handler in it; but an outside party may at any
   instruction boundary stop a single thread while the others run (a `preempt` outside step, its handles and
   locks passing as at a program preempt) only where row 22 (`noSignals`) does not hold: under row 22 the
   host stops no single context of the program and lets no handler run in one, so no such step occurs there
@@ -164,7 +175,11 @@ public import Core.Trusted.Axiomatic.FlowB
   or share of an outside party is ordered after
   everything that party did before, as a host's mapping with its shootdown is), that every party reaching the
   program's memory is one the text declares (an outside party or a device: the platform has no other bus
-  master that reaches it), that a crash ends every window the host gave an outside party (the platform resets its memory
+  master that reaches it; that no undeclared party reaches it is row 24, `noUndeclaredAccess`, above:
+  privileged software below the program — a hypervisor without confidential computing,
+  system-management or secure-monitor firmware, a management engine — and a second process with
+  tracer rights are the undeclared parties whose reads, writes and register settings the row's
+  steps show and the rows of every accepted text exclude), that a crash ends every window the host gave an outside party (the platform resets its memory
   protection and its devices with the program, and non-durable memory reads zero at every start, as a loader zeroes
   recycled pages), that a fault of the processor hits data only (the
   instruction pointer, the flags and the fetched code keep their values, `Hw.cpuFaults`), and on S that the
@@ -179,9 +194,15 @@ public import Core.Trusted.Axiomatic.FlowB
   with error correction, and no party outside, confined or not, reaches either; the model keeps the
   bookkeeping outside of memory, so a memory fault hits only the data words of cells there, and on S the
   image's bytes lie in memory at its addresses, which a fault or an outside write overwrites only without
-  the row), that no party observes the platform physically beyond what the machines show
+  the row), that under row 26 (`noPhysicalObservation`, selected by every accepted text) no party
+  observes the platform physically beyond what the machines show
   (power
-  draw, electromagnetic emanation, probing of buses or memory, remanence of memory after power-off), that a
+  draw, electromagnetic emanation, probing of buses or memory, remanence of memory after power-off;
+  without the row a `physObs` step observes any word at observer level zero and breaks
+  `MemorySafe` resp. `MemSafe` on S), and under row 27 (`noRestore`, selected by every accepted
+  text) no snapshot restore, rollback, fork or duplicate of the running state occurs (without
+  the row a `restore` step rewinds the key and nonce bookkeeping and breaks `CryptoHygienic`
+  resp. `CryptoHygiene` on S), that a
   device the text declares
   reaches memory only under the rows the text selects: a queued device write is visible to the processors
   once drained, at once coherently only under row 13 (`dmaCoherent`), and behind a translation the device

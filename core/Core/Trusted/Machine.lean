@@ -193,6 +193,56 @@ def Step.apply (s : State) : Step → State
   | .flushDev _ loc gen =>
       { s with devCache := s.devCache.filter fun e => !(e.1 = loc ∧ e.2.1 = gen) }
   | .allocFail .. => s
+  | .undRead .. => s
+  | .undWrite l v =>
+      { s with
+        word := upd s.word l v
+        durable := upd s.durable l v
+        dirty := s.dirty.filter fun p => !decide (p.1 = l) }
+  | .undReg .. => s
+  | .copyOut l => { s with copies := s.copies ++ [(l, s.word l)] }
+  | .physObs l => { s with physSeen := s.physSeen ++ [(l, s.word l)] }
+  | .restore snap =>
+      { s with
+        cells := snap.cells
+        word := snap.word
+        held := snap.held
+        dom := snap.dom
+        ended := snap.ended
+        elapsed := snap.elapsed
+        noncesSeen := snap.noncesSeen
+        keysUsed := snap.keysUsed
+        keysOnce := snap.keysOnce
+        locks := snap.locks
+        asked := snap.asked
+        marked := snap.marked
+        durable := snap.durable
+        dirty := snap.dirty
+        received := snap.received
+        prompted := snap.prompted
+        askedBy := snap.askedBy
+        lockRank := snap.lockRank
+        secretWrites := snap.secretWrites
+        written := snap.written
+        started := snap.started
+        acquiredAt := snap.acquiredAt
+        acquiredDom := snap.acquiredDom
+        sharedCells := snap.sharedCells
+        startDom := snap.startDom
+        nextTicket := snap.nextTicket
+        serving := snap.serving
+        ticket := snap.ticket
+        bypass := snap.bypass
+        sinceStart := snap.sinceStart
+        revoked := snap.revoked
+        creator := snap.creator
+        spawner := snap.spawner
+        forced := snap.forced
+        durRegion := snap.durRegion
+        shapeLab := snap.shapeLab
+        archElapsed := snap.archElapsed
+        devCache := snap.devCache
+        devPending := snap.devPending }
 
 /-- A run is a list of steps. -/
 abbrev Run := List Step

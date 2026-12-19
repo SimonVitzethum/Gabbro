@@ -14,6 +14,8 @@ def CodeModel.decl (_ : CodeModel) (p : String) : Decl := Decl.ofText p
 def CodeModel.initDom (_ : CodeModel) (p : String) : Ctx → Domain := domainsOfText p
 /-- The catalogue rows program `p` selects: exactly the rows its text selects (`rowsOfText`), nothing
     added. What an accepted text must select is stated in `GabbroGoal` (row `7` always, row `18` always,
+    rows `24` to `27` always (no undeclared access, resident private memory, no physical
+    observation, no restore),
     row `3` without a fault envelope, rows `5`, `10`, `12`, `15` with a keyed operation, row `17` with a
     declared random question or guessing bound), so no deployment premise hides outside the text. -/
 noncomputable def CodeModel.rowsOf (M : CodeModel) (p : String) : List Nat :=

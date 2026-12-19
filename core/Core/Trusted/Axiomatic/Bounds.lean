@@ -112,8 +112,16 @@ def Typed (x : Execution) : Prop :=
         (e.kind.writes = true → kind ≠ .code)) ∧
   (∀ i c h d shp, x.event i = some (.free c h d shp) → h.write = true) ∧
   (∀ i c h, x.event i = some (.erase c h) → h.write = true) ∧
-  ∀ i c base size gen owner label kind purpose dur ly shp,
+  (∀ i c base size gen owner label kind purpose dur ly shp,
     x.event i = some (.alloc c base size gen owner label kind purpose dur ly shp) → ∀ b n, x.durRegion = some (b, n) →
-      base + size ≤ b ∨ b + n ≤ base ∨ (base = b ∧ size = n)
+      base + size ≤ b ∨ b + n ≤ base ∨ (base = b ∧ size = n)) ∧
+    /-- An undeclared access (row 24), a copy out of memory (row 25) and a physical observation
+      (row 26) go through no handle of a live cell with a declared layout: never typed. They
+      occur only on hardware without the row, which no accepted text selects. -/
+  (∀ i l v, x.event i = some (.undRead l v) → False) ∧
+  (∀ i l v, x.event i = some (.undWrite l v) → False) ∧
+  (∀ i c pc r v h npc, x.event i = some (.undSet c pc r v h npc) → False) ∧
+  (∀ i l v, x.event i = some (.copyOut l v) → False) ∧
+  (∀ i l v, x.event i = some (.physObs l v) → False)
 
 end Gabbro.Core.Axiomatic

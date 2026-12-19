@@ -380,7 +380,21 @@ kinds, and only the first two kinds are premises of the promise at all:
   all memory, so no software can defend against it; such a device is enabled only with its checked identity,
   LOW-LEVEL-SYNTAX-PLAN §4.6) — and the privileged software below the program that it cannot exclude (firmware in
   system management mode, a secure monitor, a hypervisor it runs under), unless a confidential-computing row
-  isolates it. A link row (`authenticLink`) states whether the wire into the program is authentic: without it
+  isolates it. Four further hardware rows are selected by every accepted text, because legs rested on
+  them silently as prose and each has an attacker step on A, B and S that only the row excludes:
+  `noUndeclaredAccess` (kind 24: no party outside the declarations — no hypervisor without
+  confidential computing, no system-management or secure-monitor firmware, no management engine, no
+  tracer, debugger, profiler or core dump — reads or writes the program's memory or registers; without
+  the row an `undeclared` step reads or writes any word and sets any register, the instruction pointer
+  included), `residentPrivate` (kind 25: the mapping stays resident and private, no copy of its pages
+  leaves memory — no swap, hibernation or snapshot image, no host remap, merging or aliasing; without
+  the row a `copyOut` step places a copy where an observer reads it), `noPhysicalObservation` (kind 26:
+  no power, electromagnetic or bus measurement and no remanence after a power loss observes a word;
+  without the row a `physObs` step observes any word at observer level zero) and `noRestore` (kind 27:
+  no snapshot restore, rollback, fork or duplicate of the running state; without the row a `restore`
+  step rewinds the whole state, key and nonce bookkeeping included, and the hygiene legs see the
+  second use of a rewound key). On S the filtering of undeclared parties (`OutsideKeeps`) is justified
+  by kind 24 through `hwOkS` alone: under the row the undeclared steps cannot occur. A link row (`authenticLink`) states whether the wire into the program is authentic: without it
   the environment may delay, reorder, duplicate, discard and corrupt linked messages in flight (payload only,
   the label fixed), a sender's crash retracting nothing already sent; with it no message is forged on a fed
   question, and linked messages arrive in the order sent, exactly once and uncorrupted. A memory row states that memory holds what was written only together with a hammering defence —
@@ -1006,9 +1020,13 @@ Trusted, in two tiers that a guard counts (§6.9); the meaning of the forms is n
 
 Not trusted in any tier: the parser of the full syntax into the forms, the checker, the decision procedures, the instruction
 machine, the compiler and every proof, since each is proved against the texts above. Until B6/C9 the bytes. The promise of §1 covers every effect the pinned semantics records (internal state
-changes and authority effects included); physical dimensions outside it stay invisible (undeclared side
-channels, speculation beyond its envelope; `Erasure` covers the architectural state, and microarchitectural copies
-of a secret only as far as the constant-time and speculation observations do). The rows describe hardware without
+changes and authority effects included); physical dimensions outside it stay invisible only under the
+rows that name them — kind 26 (`noPhysicalObservation`) excludes power, electromagnetic and bus
+measurement and remanence after a power loss as observations of a word, kind 25 (`residentPrivate`)
+excludes copies of a word leaving memory (swap, hibernation or snapshot page, core dump; `Erasure`
+covers the architectural state and, under kind 25, every copy the machines record), and kind 24
+(`noUndeclaredAccess`) excludes reading or writing a word or register by an undeclared party;
+speculation beyond its envelope stays invisible as before. The rows describe hardware without
 silent faults: a fault the hardware reports (machine check, ECC report) is an event of its row and is handled; a
 bit flip the hardware neither corrects nor reports (memory without ECC, a register, Rowhammer beyond the row's
 mitigation) is outside every row and outside the promise, except in the part a program protects (§2.5). `Local` is decidable and the real checker decides it exactly

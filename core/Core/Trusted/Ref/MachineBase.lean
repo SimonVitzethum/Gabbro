@@ -61,6 +61,54 @@ structure Msg where
   payload : Nat
   deriving DecidableEq
 
+/-- A snapshot of the running state a host restore may return to (row 27, `Step.restore`): the
+    cells, the words and their durable contents, the handles and domains, the locks, the key and
+    nonce bookkeeping, the questions, answers and points reached and the elapsed time — every field
+    of `State` but the event list, the copies and physical observations recorded so far and the
+    control state of the contexts, which a restore leaves standing (on S the whole thread state is
+    restored, `SStep.restore`). A restore sets these fields back exactly, so a key the snapshot
+    had not yet used may be used again after it: the hygiene legs see the second use. -/
+structure Snap where
+  cells : Loc → Option Cell
+  word : Loc → Nat
+  held : Ctx → List Cap
+  dom : Ctx → Domain
+  ended : Ctx → Bool
+  elapsed : Domain → Nat
+  noncesSeen : List ((Loc × Nat) × Nat)
+  keysUsed : List (Loc × Nat)
+  keysOnce : List (Loc × Nat)
+  locks : Lock → Option (Ctx × Nat)
+  asked : List Nat
+  marked : List Nat
+  durable : Loc → Nat
+  dirty : List (Loc × Nat) := []
+  received : List (Ctx × Msg)
+  prompted : List (Ctx × Msg) := []
+  askedBy : List (Ctx × Nat) := []
+  lockRank : Lock → Option Nat := fun _ => none
+  secretWrites : List (Domain × Loc × Loc × Nat) := []
+  written : List (Ctx × Loc)
+  started : Ctx → Bool := fun c => decide (c = 0)
+  acquiredAt : Lock → Nat := fun _ => 0
+  acquiredDom : Lock → Domain := fun _ => 0
+  sharedCells : List Loc := []
+  startDom : Ctx → Domain := fun _ => 0
+  nextTicket : Lock → Nat := fun _ => 0
+  serving : Lock → Nat := fun _ => 0
+  ticket : Ctx → Lock → Option Nat := fun _ _ => none
+  bypass : List (Ctx × Loc × Nat × Bool) := []
+  sinceStart : List Loc := []
+  revoked : List (Loc × Nat) := []
+  creator : Loc → Nat → Ctx := fun _ _ => 0
+  spawner : Ctx → Option Ctx := fun _ => none
+  forced : List Ctx := []
+  durRegion : Option (Nat × Nat) := none
+  shapeLab : Label := 0
+  archElapsed : Domain → Nat := fun _ => 0
+  devCache : List (Loc × Nat × Nat) := []
+  devPending : List (Ctx × Event) := []
+
 /-- One step: it records an event; nothing is checked. `authBy` is the answer that authorises an effect. -/
 inductive Step where
   | alloc (c : Ctx) (base size : Nat) (label : Label) (kind : Kind) (purpose : Nat) (dur : Nat)
@@ -173,6 +221,35 @@ inductive Step where
     so no later write uses them. Row 21 (`iommuFlush`) guarantees this flush at the revocation itself;
     without the row the flush is a step the outside may take or not. -/
   | flushDev (c : Ctx) (loc : Loc) (gen : Nat)
+    /-- An undeclared party reads the word `l` (row 24): the reading is recorded as the event
+      `Ev.undRead` at the top observer, and the state does not change. Only hardware without
+      row 24 (`Hw.noUndeclaredAccess = false`) takes this step; every accepted text selects
+      the row. -/
+  | undRead (l : Loc)
+    /-- An undeclared party writes the word `l` with `v` (row 24): any word, any value, no
+      handle. Only hardware without row 24 takes this step. -/
+  | undWrite (l : Loc) (v : Nat)
+    /-- An undeclared party sets register `r` of context `c` to `v` and its handle to `cap` and
+      the instruction pointer to `npc` (row 24), between two instructions of `c`, as a tracer or
+      a hypervisor does (`PTRACE_SETREGS`). The reference state does not change, as at a
+      `glitch`; the control state is set by the code step that takes it. Only hardware without
+      row 24 takes this step. -/
+  | undReg (c : Ctx) (pc : Nat) (r v : Nat) (cap : Cap) (npc : Nat)
+    /-- The host copies the word `l` out of memory to a place an observer can read (row 25:
+      a swap, hibernation or snapshot page, a core dump): the copy `(l, word l)` is recorded in
+      `State.copies` and stays there, so an erasure of the word in memory does not reach it.
+      Only hardware without row 25 (`Hw.residentPrivate = false`) takes this step. -/
+  | copyOut (l : Loc)
+    /-- A party observes the word `l` physically — by power, electromagnetic or bus measurement,
+      or by remanence after a power loss (row 26): the observation `(l, word l)` is recorded in
+      `State.physSeen`. Only hardware without row 26 (`Hw.noPhysicalObservation = false`) takes
+      this step. -/
+  | physObs (l : Loc)
+    /-- The host restores a snapshot of the running state (row 27: a snapshot restore, a
+      rollback, a fork or a duplicate): the fields of `Snap` are set back exactly, key and
+      nonce bookkeeping included. Only hardware without row 27 (`Hw.noRestore = false`) takes
+      this step, and the snapshot may be any earlier state of the run. -/
+  | restore (snap : Snap)
 
 /-- The state. `word` holds the contents, `dom` the domain of a context, `elapsed` the summed duration per domain,
 `noncesSeen` the (key, nonce value) pairs used,
@@ -275,6 +352,13 @@ structure State where
     context and the recorded device-write event, newest first; a drain makes the newest value at
     its word the contents and records the drained write as an event of its own. -/
   devPending : List (Ctx × Event) := []
+    /-- The copies of words a host copied out of memory (row 25, `Step.copyOut`): each a word
+      address and the value it held then. A copy stays readable after the word is erased in
+      memory, which is what row 25 excludes. -/
+  copies : List (Loc × Nat) := []
+    /-- The words a party observed physically (row 26, `Step.physObs`): each a word address and
+      the value it held then, including remanence after a crash. -/
+  physSeen : List (Loc × Nat) := []
 
 /-- The start state: no allocation, no event, every context running in its domain `dom c`, with the durable region `dur`
 the text declares. -/
@@ -297,6 +381,48 @@ def State.empty (dom : Ctx → Domain) (dur : Option (Nat × Nat) := none) : Sta
   written := []
   startDom := dom
   durRegion := dur
+
+/-- The snapshot of state `s` a restore may return to (`Step.restore`). -/
+def Snap.ofState (s : State) : Snap where
+  cells := s.cells
+  word := s.word
+  held := s.held
+  dom := s.dom
+  ended := s.ended
+  elapsed := s.elapsed
+  noncesSeen := s.noncesSeen
+  keysUsed := s.keysUsed
+  keysOnce := s.keysOnce
+  locks := s.locks
+  asked := s.asked
+  marked := s.marked
+  durable := s.durable
+  dirty := s.dirty
+  received := s.received
+  prompted := s.prompted
+  askedBy := s.askedBy
+  lockRank := s.lockRank
+  secretWrites := s.secretWrites
+  written := s.written
+  started := s.started
+  acquiredAt := s.acquiredAt
+  acquiredDom := s.acquiredDom
+  sharedCells := s.sharedCells
+  startDom := s.startDom
+  nextTicket := s.nextTicket
+  serving := s.serving
+  ticket := s.ticket
+  bypass := s.bypass
+  sinceStart := s.sinceStart
+  revoked := s.revoked
+  creator := s.creator
+  spawner := s.spawner
+  forced := s.forced
+  durRegion := s.durRegion
+  shapeLab := s.shapeLab
+  archElapsed := s.archElapsed
+  devCache := s.devCache
+  devPending := s.devPending
 
 /-- The label of the cell a handle names: the cell's label when the cell exists, is not freed and its
     generation is the handle's, and the top label (`1 <<< 64`) otherwise, as on B (`Execution.CellLabel`):
