@@ -24,7 +24,7 @@ def GabbroGoalLegs (M : CodeModel) : Prop :=
   (∀ p, M.accepts p → WellFormedText p) ∧
   (∀ p, M.accepts p → (stripText? 0 p.toList).isSome) ∧
   (∀ p, M.accepts p → AdmissibleStart (M.start p)) ∧
-  (LoaderOkFree canonicalLoaderFree) ∧
+  (LoaderOkFreeCtl M.loadFree) ∧
   -- The unconditional site-map pinning below, with the range property of `siteOfAddr`, bounds every named site.
   (∀ p, M.elaborate p = Gabbro.Core.Ref.elaborateText p) ∧
   (∀ p, M.accepts p → 7 ∈ M.rowsOf p) ∧

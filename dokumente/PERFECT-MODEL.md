@@ -590,9 +590,12 @@ refuter: definitional conjuncts (the unconditional elaboration and site-map pinn
 unconditional `Splits` of the program rules, whose templates the reference rules pin only at M0.2), and the clause kinds,
 whose refusers remain open (the G2 row above). The start leg being definitional for the model's own start does not
 make start contents vacuous: `AdmissibleStart` admits every durable contents the declared region holds (free at a
-start, `State.at`) and free entry registers (`AdmissibleCtl`), the A legs quantify over every such start at the
-text's declared domains and region, and a free loader judgement (`LoaderOkFree`) is named in the goal, so a program
-that does not sanitise its first durable contents reads attacker-chosen values observably. Likewise DMA is not
+start, `State.at`) and free entry registers at the top label (`AdmissibleCtl`), the A safety legs quantify over
+every such start at the text's declared domains and region (the relational, probabilistic, progress and B legs
+quantify from the model's empty start only — that restriction is stated, not hidden), the start cell at the top
+label keeps its contents only into a top-labelled durable cell, and the model's loader field is judged in the goal
+(`LoaderOkFreeCtl M.loadFree`), so a program that reads its first durable contents or an entry register reads
+attacker-chosen values observably. Likewise DMA is not
 coherent or flushed by platform fiat: device writes are queued and become visible on draining (coherent at once
 only under the `dmaCoherent` row), a device may write through a stale cached translation after revocation until
 a flush (only under the `iommuFlushOnRevoke` row), and eight aligned bytes persist atomically only under the
@@ -1290,8 +1293,9 @@ nothing and projects nothing.
 7. **The goal is `GabbroGoal M₀`** (`Trusted/Goal`) for the one model `M₀` of `core/`: for every accepted
    program and every hardware choice its rows admit, every run of A satisfies every guarantee of A — from
    the model's empty start and from every catalogue-conformant start at the text's declared domains and
-   durable region alike, durable contents and entry registers free, with the free loader
-   (`LoaderOkFree canonicalLoaderFree`) named — every
+   durable region alike, durable contents and entry registers free at the top label, with the model's
+   loader field judged (`LoaderOkFreeCtl M.loadFree`); the other A legs and every B leg quantify from the
+   model's empty start (§2.1 names the restriction) — every
    execution in B satisfies every guarantee of B, every run of A read event by event is an execution in B,
    every release is declared, the runs of A and the executions of B are noninterferent at every observer
    level with timed observations, the program refines its ideal run, on every fair infinite run every started

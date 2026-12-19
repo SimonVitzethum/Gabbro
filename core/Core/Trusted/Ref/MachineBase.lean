@@ -324,11 +324,14 @@ def Cell.keepsFor (cell : Cell) (owner : Domain) (label : Label) (kind : Kind) (
 
 /-- Context `c` creating a cell at `base` with `size` words, label `label`, kind `kind` and executability `exec` keeps
 the contents there: the cell is the declared
-    durable region, and the cell created there before it may pass its contents to it (`Cell.keepsFor`). Every other
-    creation zeroes its words. -/
+    durable region, and the cell created there before it may pass its contents to it (`Cell.keepsFor`); with no
+    earlier cell there, the start cell of a previous deployment stands there at the top label, so the contents
+    pass only into a cell of the top label, never into a publicly labelled one. Every other creation zeroes
+    its words. -/
 def State.keeps (s : State) (c : Ctx) (base size : Nat) (label : Label) (kind : Kind) (exec : Bool) : Bool :=
   match s.durRegion, s.cells base with
   | some (b, n), some cell => decide (base = b) && decide (size = n) && cell.keepsFor (s.dom c) label kind exec
+  | some (b, n), none => decide (base = b) && decide (size = n) && decide (Flows (1 <<< 64) label)
   | _, _ => false
 
 /-- The duration a step charges to the domain of its context: only a tick charges, the duration of the instruction
