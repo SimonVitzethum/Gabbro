@@ -126,12 +126,12 @@ theorem readStep_spawnB3 {M : CodeModel} (s : State) (evs : List Ev) :
   simp only [AB.readStep, r286raceSpawnStep,
     show (((r286raceB3 (M := M)).ctl 0).atJoin (M.code r286race)).reg 0 = 1 from rfl]
 
-/-- A shift of `1` is a positive label, as a proposition equality for rewriting. -/
 /-- An access step with a positive label writes its secret writes, stated generically
     over the event so the label decision is not evaluated concretely. -/
-theorem apply_access_pos {s : State} {c : Ctx} {via : Handle} {ev : Ev} {dur : Nat}
+theorem apply_access_pos {s : State} {c : Ctx} {via : Cap} {ev : Event}
+    {authBy : Option Msg} {dur : Nat}
     (h : 0 < ev.label) :
-    (Step.access c via ev dur).apply s =
+    (Step.access c via ev authBy dur).apply s =
       { s with
         events := s.events ++ [ev]
         bypass := if ev.kind.writes then (c, ev.loc, s.word ev.loc, false) :: s.bypass
@@ -143,6 +143,7 @@ theorem apply_access_pos {s : State} {c : Ctx} {via : Handle} {ev : Ev} {dur : N
         written := if ev.kind.writes then (c, ev.loc) :: s.written else s.written } := by
   simp only [Step.apply, decide_eq_true h, Bool.and_true]
 
+/-- A shift of `1` is a positive label, as a proposition equality for rewriting. -/
 theorem zero_lt_one_shiftLeft_eq_true (k : Nat) : ((0 : Nat) < 1 <<< k) = True :=
   propext ⟨fun _ => True.intro, fun _ => by
     rw [Nat.shiftLeft_eq]
