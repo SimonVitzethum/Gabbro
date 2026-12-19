@@ -333,15 +333,17 @@ theorem pBig_textOk : ∀ s ∈ pBigS, StmtTextOk s := by
 
 theorem pBig_declPrintable : ∀ d ∈ pBigD, DeclPrintable d := by
   intro d hd
-  simp only [pBigD, List.mem_cons, List.not_mem_nil, or_false] at hd
-  rcases hd with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> exact True.intro
+  simp only [pBigD, m1RowDecls_eq, List.cons_append, List.nil_append, List.mem_cons,
+    List.not_mem_nil, or_false] at hd
+  rcases hd with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl |
+    rfl | rfl <;> exact True.intro
 
 theorem pBig_code : ∀ i s, pBigS[i]? = some s →
     (elaborateText p_big).instr (pBigD.length + i) =
       some (elaborateStmt (namedRegs p_big) s) :=
   fun i s hs => elaborateText_printTextOf_instr pBig_textOk pBig_ne hs
 
-theorem pBig_text : declLines p_big = pBigD ∧ rowsOfText p_big = [304, 5, 10, 12, 15, 7, 3, 18] ∧
+theorem pBig_text : declLines p_big = pBigD ∧ rowsOfText p_big = [304, 5, 10, 12, 15, 7, 3, 18, 24, 25, 26, 27] ∧
     osOfText p_big = 0 ∧ entriesOfText p_big = [] ∧ durableOfText p_big = none := by
   refine ⟨?_, ?_, ?_, ?_, ?_⟩ <;>
     simp only [p_big, declLines_printTextOf pBig_declPrintable pBig_textOk pBig_ne,
@@ -349,19 +351,19 @@ theorem pBig_text : declLines p_big = pBigD ∧ rowsOfText p_big = [304, 5, 10, 
       osOfText_printTextOf pBig_declPrintable pBig_textOk pBig_ne,
       entriesOfText_printTextOf pBig_declPrintable pBig_textOk pBig_ne,
       durableOfText_printTextOf pBig_declPrintable pBig_textOk pBig_ne] <;>
-    simp only [pBigD] <;> rfl
+    simp only [pBigD, m1RowDecls_eq, List.cons_append, List.nil_append] <;> rfl
 
 theorem pBig_decl : (Decl.ofText p_big).switches 0 1 = true ∧
     (Decl.ofText p_big).switches 1 0 = true ∧ (Decl.ofText p_big).release 0 0 = true := by
   refine ⟨?_, ?_, ?_⟩
   · simp only [p_big, decl_switches_printTextOf pBig_declPrintable pBig_textOk pBig_ne]
-    simp only [pBigD]
+    simp only [pBigD, m1RowDecls_eq, List.cons_append, List.nil_append]
     rfl
   · simp only [p_big, decl_switches_printTextOf pBig_declPrintable pBig_textOk pBig_ne]
-    simp only [pBigD]
+    simp only [pBigD, m1RowDecls_eq, List.cons_append, List.nil_append]
     rfl
   · simp only [p_big, decl_release_printTextOf pBig_declPrintable pBig_textOk pBig_ne]
-    simp only [pBigD]
+    simp only [pBigD, m1RowDecls_eq, List.cons_append, List.nil_append]
     rfl
 
 theorem pBig_sites : sitesOf p_big =
