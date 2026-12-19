@@ -226,7 +226,7 @@ theorem sched_pick_syscall0 {M : CodeModel} {os : S.Os} {hw : S.SHw}
             cases hp
           · exact hans
         | true =>
-          have hd2 : d < 2 := (hd _ (by simp only [S.drawSF, hosf, hdraw])).1
+          have hd2 : d < 2 := (hd [1, 1] (by simp only [S.drawSF, hosf, hdraw])).1
           have hpickS : S.pickSF (M.simage p_ends) os hw
               (schedPick (M.simage p_ends) os hw hos 999 privA) h d =
               (some (.call 0 0 t.args d []),
