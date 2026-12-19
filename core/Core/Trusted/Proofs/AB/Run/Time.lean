@@ -183,10 +183,16 @@ theorem elapsed_read (dom : Ctx → Domain) (run : Run)
       show _ + (if tickDom dom dR run τ = d then ds else 0) = _
       rw [htd]
     | _ =>
-      rw [readX_at hl hr, Option.bind_some, readStep_tickOf (fun _ _ _ h => by cases h)
-          (fun _ _ _ _ _ _ _ h => by cases h) (fun snap h => by simp only [reduceCtorEq] at h),
+      have hresτ : ∀ snap : Snap, run[τ] ≠ .restore snap :=
+        fun snap heq => hres snap (by rw [← heq]; exact List.getElem_mem hl)
+      have htick : (readStep ((State.empty dom dR).after (run.take τ))
+          (readRun (State.empty dom dR) [] (run.take τ)) run[τ]).tickOf = none :=
+        readStep_tickOf (fun _ _ _ h => by cases h) (fun _ _ _ _ _ _ _ h => by cases h) hresτ
+      have hnel : (Step.apply ((State.empty dom dR).after (run.take τ)) run[τ]).elapsed =
+          ((State.empty dom dR).after (run.take τ)).elapsed :=
         apply_elapsed_notick _ _ (fun _ _ _ h => by cases h) (fun _ _ _ _ _ _ _ h => by cases h)
-          (fun snap h => by simp only [reduceCtorEq] at h)]
+          hresτ
+      rw [← hr, readX_at hl hr, Option.bind_some, htick, hnel]
       rfl
 
 end Gabbro.Core.AB
