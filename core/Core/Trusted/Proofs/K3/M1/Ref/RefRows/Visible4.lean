@@ -116,7 +116,8 @@ theorem v23_instr_cases {pc : Nat} {i : Instr}
   obtain ⟨j, s, hj, -, hsj, rfl⟩ := elaborateText_instr_cases v23_textOk v23_ne hi'
   simp only [v23S, List.length_cons, List.length_nil] at hj
   have hj2 : j < 2 := by omega
-  interval_cases j
+  have hj01 : j = 0 ∨ j = 1 := by omega
+  rcases hj01 with rfl | rfl
   · simp only [v23S, List.getElem?_cons_zero, Option.some.injEq] at hsj
     subst hsj
     exact Or.inr ⟨0, 1, 2, 0, rfl⟩
