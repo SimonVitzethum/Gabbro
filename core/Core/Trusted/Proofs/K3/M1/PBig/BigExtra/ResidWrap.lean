@@ -3,8 +3,10 @@ module
 public import Core.Trusted.Proofs.K3.M1.PBig.BigExtra.ResidMarkLock
 public import Core.Trusted.Proofs.K3.M1.PBig.BigExtra.ResidTraj
 public import Core.Trusted.Proofs.K3.M1.PBig.BigExtra.ResidLock
+public import Core.Trusted.Proofs.K3.M1.PBig.BigExtra.ResidCells
 import Mathlib.Tactic.IntervalCases
 public import Core.Trusted.Proofs.K3.M1.PBig.BigExtra.ResidLock
+public import Core.Trusted.Proofs.K3.M1.PBig.BigExtra.ResidCells
 import Mathlib.Tactic.IntervalCases
 
 @[expose] public section
@@ -137,7 +139,7 @@ theorem pBig_wrap_converges {M : CodeModel} (hM : M.elaborate = elaborateText)
         refine ⟨hpc15, ?_⟩
         simp only [CEv.emit, Option.toList_some, List.getElem?_cons_zero,
           Option.some.injEq] at hoff1
-        injection hoff1 with _ _ hdest
+        injection hoff1 with _ hdest
         rw [← hdest, congrFun (atJoin_fields).2.2.2.2.1 3]
       | _ =>
         simp only [CEv.emit, Option.toList_some, List.getElem?_cons_zero,
@@ -191,10 +193,10 @@ theorem pBig_wrap_converges {M : CodeModel} (hM : M.elaborate = elaborateText)
     have hee : e = e2 := by
       rw [hee2] at he
       injection he with he
-      exact he
+      exact he.symm
     subst hee
     have hub : ub = um2 := by cases h1; rfl
-    subst hub
+    rw [hub] at hstep
     exact hpcj um2 e2 um hum2Inv hstep ⟨stj, hoff2, hkindj⟩
   have hsegState : (u0.ref.after ((emitted CEv.emit es).take (i + 1))).cells dest0 =
       some dcell ∧ dcell.state = .live := by
@@ -203,6 +205,7 @@ theorem pBig_wrap_converges {M : CodeModel} (hM : M.elaborate = elaborateText)
       rw [List.take_succ, hi]
       simp only [Option.toList_some]
     rw [htake, pBig_after_append, hstate1]
+    rw [hstate1] at hcellD hliveD
     exact ⟨hcellD, hliveD⟩
   obtain ⟨hsegCells, hsegLive⟩ := hsegState
   have hseg : (u0.ref.after ((emitted CEv.emit es).take (i + 1))).after
@@ -214,15 +217,13 @@ theorem pBig_wrap_converges {M : CodeModel} (hM : M.elaborate = elaborateText)
       have h1 : (((emitted CEv.emit es).drop (i + 1)).take (j - (i + 1))) =
           ((emitted CEv.emit es).take j).drop (i + 1) := by
         rw [List.drop_take]
-        congr 1
-        omega
       rw [h1]
       have h2 : (emitted CEv.emit es).take (i + 1) =
           ((emitted CEv.emit es).take j).take (i + 1) := by
         rw [List.take_take]
         simp only [show min (i + 1) j = i + 1 by omega]
       rw [h2]
-      exact (List.take_append_drop (i + 1) ((emitted CEv.emit es).take j)).symm
+      exact List.take_append_drop (i + 1) ((emitted CEv.emit es).take j)
     rw [← htake, pBig_after_append]
   have hsizeSeg : ∀ t, t < (((emitted CEv.emit es).drop (i + 1)).take (j - (i + 1))).length →
       ∀ c base size label kind pu d lay ex shp,
