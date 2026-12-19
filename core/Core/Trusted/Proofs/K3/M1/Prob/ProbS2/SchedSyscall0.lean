@@ -180,7 +180,7 @@ theorem sched_pick_syscall0 {M : CodeModel} {os : S.Os} {hw : S.SHw}
             obtain ⟨ps0, hans0⟩ := hspec
             have hps := os_ps_nil hos _ _ _ _ _ _ _ hans0
             subst hps
-            simpa only [answerOf, hrax0, ↓reduceIte] using hans0
+            simpa only [answerOf, hrax0, hrdi0, ↓reduceIte] using hans0
           have hpickSf : S.pickSF (M.simage p_ends) os hw
               (schedPick (M.simage p_ends) os hw hos 999 privA) h d =
               (some (.call 0 0 t.args
@@ -196,13 +196,13 @@ theorem sched_pick_syscall0 {M : CodeModel} {os : S.Os} {hw : S.SHw}
             (answerOf hos (S.lastS os h).hist 999 privA (t.reg .rax) t.args (t.view (S.lastS os h).mem)
               (S.lastS os h).mapped) [], by rw [hpickSf, hrax0], ?_,
             Or.inr (Or.inl ⟨0, _, _, _, _, rfl⟩)⟩
-          rw [hpickSf]
+          rw [hpickSf, hrax0]
           show S.SStep (M.simage p_ends).code os hw (S.lastS os h)
-            (.call 0 (t.reg .rax) t.args
-              (answerOf hos (S.lastS os h).hist 999 privA (t.reg .rax) t.args (t.view (S.lastS os h).mem)
+            (.call 0 0 t.args
+              (answerOf hos (S.lastS os h).hist 999 privA 0 t.args (t.view (S.lastS os h).mem)
                 (S.lastS os h).mapped) [])
             (S.callState os hw (S.lastS os h) 0 t
-              (answerOf hos (S.lastS os h).hist 999 privA (t.reg .rax) t.args (t.view (S.lastS os h).mem)
+              (answerOf hos (S.lastS os h).hist 999 privA 0 t.args (t.view (S.lastS os h).mem)
                 (S.lastS os h).mapped) [])
           refine S.SStep.call ht0 hdone_t hcode ?_ ?_ ?_ ?_ ?_ ?_ ?_ (by rw [hstopping]; exact List.not_mem_nil)
           · exact hstops_ne (by omega) _
@@ -225,7 +225,7 @@ theorem sched_pick_syscall0 {M : CodeModel} {os : S.Os} {hw : S.SHw}
               (schedPick (M.simage p_ends) os hw hos 999 privA) h d =
               (some (.call 0 0 t.args d []),
                 S.callState os hw (S.lastS os h) 0 t d []) := by
-            simp only [S.pickSF, S.drawSF, hosf, hpick, hdraw', S.fillSF, ht0]
+            simp only [S.pickSF, S.drawSF, hosf, hpick, hdraw', S.fillSF, S.fillS, ht0]
           refine Or.inr ⟨.call 0 (t.reg .rax) t.args d [], by rw [hpickS, hrax0], ?_,
             Or.inr (Or.inl ⟨0, _, _, _, _, rfl⟩)⟩
           rw [hpickS]
