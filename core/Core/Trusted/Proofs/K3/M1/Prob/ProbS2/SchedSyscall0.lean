@@ -23,7 +23,7 @@ theorem sched_pick_syscall0 {M : CodeModel} {os : S.Os} {hw : S.SHw}
     {h : List S.SChoice} {t : S.Thread} {d : Nat}
     (ht0 : (S.lastS os h).threads 0 = some t)
     (hstopping : (S.lastS os h).stopping = [])
-    (hd : Ref.Drawable (S.drawS (M.simage p_ends)
+    (hd : Ref.Drawable (S.drawSF (M.simage p_ends) os
       (schedPick (M.simage p_ends) os hw hos 999 privA h)) d)
     (hbuf : t.buf = []) (hrip16 : t.rip ≤ 16)
     (hio : (M.simage p_ends).io = S.genericContract.io)
@@ -158,7 +158,6 @@ theorem sched_pick_syscall0 {M : CodeModel} {os : S.Os} {hw : S.SHw}
             else some ((M.simage p_ends).decl.random 0)) = some [1, 1]
           rw [hrandom0]
           rfl
-        have hd2 : d < 2 := (hd _ hdraw).1
         have hdraw' : S.drawS (M.simage p_ends)
             (some (.call 0 0 t.args
               (answerOf hos (S.lastS os h).hist 999 privA 0 t.args (t.view (S.lastS os h).mem)
@@ -227,6 +226,7 @@ theorem sched_pick_syscall0 {M : CodeModel} {os : S.Os} {hw : S.SHw}
             cases hp
           · exact hans
         | true =>
+          have hd2 : d < 2 := (hd _ (by simp only [S.drawSF, hosf, hdraw])).1
           have hpickS : S.pickSF (M.simage p_ends) os hw
               (schedPick (M.simage p_ends) os hw hos 999 privA) h d =
               (some (.call 0 0 t.args d []),
