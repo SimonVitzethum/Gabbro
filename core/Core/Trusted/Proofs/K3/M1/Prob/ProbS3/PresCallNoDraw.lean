@@ -3,6 +3,7 @@ module
 public import Core.Trusted.Proofs.K3.M1.Prob.ProbS3.PresBase
 public import Core.Trusted.Proofs.K3.M1.Prob.ProbS.EndsStep
 public import Core.Trusted.Proofs.K3.M1.Prob.ProbS.EndsExec
+public import Core.Trusted.Proofs.K3.M1.Prob.FreshDraw
 
 @[expose] public section
 

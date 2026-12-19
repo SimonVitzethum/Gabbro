@@ -3,6 +3,7 @@ module
 public import Core.Trusted.Proofs.K3.M1.Prob.ProbS3.PresBase
 public import Core.Trusted.Proofs.K3.M1.Prob.ProbS.EndsStep
 public import Core.Trusted.Proofs.K3.M1.Prob.ProbS.EndsExec
+public import Core.Trusted.Proofs.K3.M1.Prob.FreshDraw
 
 @[expose] public section
 
@@ -88,6 +89,11 @@ theorem endsHistInv_preserved_call_draw
     : endsHistInv (M := M) (os := os) (hw := hw) A
       (h ++ [S.pickSF (M.simage p_ends) os hw A h d]) := by
   subst he
+  have hosf : os.freshRandom = true := (hos0.freshRandom (by
+    show decide (17 ∈ rowsOfText p_ends) = true
+    rw [pEnds_text.2.1]
+    simp only [decide_eq_true_eq]
+    exact List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ List.mem_cons_self)))).1
   have hk0 : k = 0 := by
     by_cases hk0 : k = 0
     · exact hk0
@@ -187,7 +193,7 @@ theorem endsHistInv_preserved_call_draw
     obtain ⟨hinput, hn0⟩ := hinput
     have hinj : k0 = 0 ∧ n0 = t.reg .rax ∧ args0 = t.args ∧ d = r ∧ ps0 = [] := by
       have h1 := he1
-      simp only [S.pickSF, hdraw, S.fillS, hAh1] at h1
+      simp only [S.pickSF, S.drawSF, hosf, hdraw, S.fillSF, S.fillS, hAh1] at h1
       split at h1
       · simp only [Option.some.injEq, S.SEv.call.injEq] at h1
         obtain ⟨hk0c, hn0c, hargsc, hdc, hpsc⟩ := h1
@@ -203,7 +209,7 @@ theorem endsHistInv_preserved_call_draw
     have hpickf : S.pickSF (M.simage p_ends) os hw A h d =
         (some (.call 0 0 t.args d []),
           S.callState os hw (S.lastS os h) 0 t d []) := by
-      simp only [S.pickSF, hdraw, S.fillS, hAh1, ht0']
+      simp only [S.pickSF, S.drawSF, hosf, hdraw, S.fillSF, S.fillS, hAh1, ht0']
       rw [hn0]
     have hrax0 : t.reg .rax = 0 := by
       rw [← hn0c]
