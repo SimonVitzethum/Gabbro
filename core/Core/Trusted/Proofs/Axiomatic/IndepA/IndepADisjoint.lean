@@ -106,7 +106,7 @@ theorem runDisjoint_spatial : Spatial runDisjoint := by
     rcases runDisjoint_event i _ hacc with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
 
 theorem runDisjoint_temporal : Temporal runDisjoint := by
-  refine ⟨?_, ?_, ?_, ?_, ?_⟩
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩
   · intro i ev c h hev huses
     rcases runDisjoint_event i _ hev with ⟨rfl, heq⟩ | ⟨rfl, heq⟩
     · cases heq
@@ -123,6 +123,8 @@ theorem runDisjoint_temporal : Temporal runDisjoint := by
     rcases runDisjoint_allocAt a base size1 gen o1 l1 k1 p1 ha with ⟨rfl, hb1, hg1⟩ | ⟨rfl, hb1, hg1⟩ <;>
       rcases runDisjoint_allocAt b base size2 gen o2 l2 k2 p2 hb with ⟨rfl, hb2, hg2⟩ | ⟨rfl, hb2, hg2⟩ <;>
       omega
+  · intro i l w h e hi _
+    rcases runDisjoint_event i _ hi with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
 
 theorem runDisjoint_not_disjoint : ¬ Disjoint runDisjoint := by
   intro h
