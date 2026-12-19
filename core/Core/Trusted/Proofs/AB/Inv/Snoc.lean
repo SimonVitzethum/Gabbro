@@ -127,7 +127,7 @@ theorem drainedAt_snoc {evs : List Ev} {e : Ev} {u : Nat} (hu : u < evs.length) 
                  | some (.devWrite _ ee') =>
                      !(decide (w < w') && ee'.kind.writes && decide (ee'.loc = l))
                  | _ => true) &&
-               ((List.range u).all (fun k => !(decide (w < k) && consumesAt (evs ++ [e]) l k)))
+               ((List.range u).all (fun k => !(decide (w < k) && consumesAt (evs ++ [e]) l k))))
            | _ => false) =
           (match evs[w]? with
            | some (.devWrite _ ee) => ee.kind.writes && decide (ee.loc = l) &&
@@ -135,7 +135,7 @@ theorem drainedAt_snoc {evs : List Ev} {e : Ev} {u : Nat} (hu : u < evs.length) 
                  | some (.devWrite _ ee') =>
                      !(decide (w < w') && ee'.kind.writes && decide (ee'.loc = l))
                  | _ => true) &&
-               ((List.range u).all (fun k => !(decide (w < k) && consumesAt evs l k)))
+               ((List.range u).all (fun k => !(decide (w < k) && consumesAt evs l k))))
            | _ => false) := by
         intro w hw
         rw [get_snoc_lt (hw.trans hu)]
