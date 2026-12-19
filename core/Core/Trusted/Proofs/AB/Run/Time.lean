@@ -184,9 +184,9 @@ theorem elapsed_read (dom : Ctx → Domain) (run : Run)
       rw [htd]
     | _ =>
       rw [readX_at hl hr, Option.bind_some, readStep_tickOf (fun _ _ _ h => by cases h)
-          (fun _ _ _ _ _ _ _ h => by cases h) (fun snap h => by rw [hr] at h; cases h),
+          (fun _ _ _ _ _ _ _ h => by cases h) (fun snap h => by cases h),
         apply_elapsed_notick _ _ (fun _ _ _ h => by cases h) (fun _ _ _ _ _ _ _ h => by cases h)
-          (fun snap h => by rw [hr] at h; cases h)]
+          (fun snap h => by cases h)]
       rfl
 
 end Gabbro.Core.AB
