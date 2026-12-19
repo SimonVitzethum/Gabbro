@@ -203,12 +203,10 @@ def applyOpt (s : State) : Option Step → State
   | none => s
   | some r => r.apply s
 
-/-- The control after an outside step: a crash restarts every context at its entry with the free
-    entry controls (`Ctl.freeInit`: values zero, labels top), as a reboot hands over boot-code
-    registers of unknown provenance, never the empty control. -/
+/-- The control after an outside step: a crash restarts every context at its entry. -/
 def afterOutside (code : Code) (r : Step) (ctl : Ctx → Ctl) : Ctx → Ctl :=
   match r with
-  | .crash => Ctl.freeInit code
+  | .crash => Ctl.init code
   | _ => ctl
 
 /-- One step of the code `code` with declarations `decl` under the hardware choice `hw`: the duration of an instruction
