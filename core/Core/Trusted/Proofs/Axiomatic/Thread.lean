@@ -40,7 +40,7 @@ theorem Emits.allocS_erfuellbar :
   · refine Or.inr ⟨?_, Or.inr ⟨?_, rfl⟩⟩
     · intro s c0 d' _shp he
       cases he
-    · intro s c0 d' _shp he
+    · intro s c0 d' he
       cases he
   · show (0 : Nat) < 1
     omega
@@ -126,7 +126,7 @@ theorem Emits.allocP_erfuellbar :
   · refine Or.inr ⟨?_, Or.inr ⟨?_, rfl⟩⟩
     · intro s c0 d' _shp he
       cases he
-    · intro s c0 d' _shp he
+    · intro s c0 d' he
       cases he
   · show (0 : Nat) < 1
     omega
