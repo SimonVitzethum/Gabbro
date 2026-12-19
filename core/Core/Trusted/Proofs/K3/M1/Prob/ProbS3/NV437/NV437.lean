@@ -317,7 +317,9 @@ theorem endsSchedPath_exec {M : CodeModel} {os : S.Os} {hw : S.SHw}
   refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · rw [hpath_pick, hpick_eq]
     have hs := ReachedG.step ((fun j => if j = 4 then 1 else 0) k) (by simpa only [S.drawSF, hosf] using hdrawable) hreached
-    simp only [S.drawSF, hosf, hdraw] at hs
+    simp only [show S.drawSF (M.simage p_ends) os
+        (schedPick (M.simage p_ends) os hw hos 999 0 (endsSchedPath M os hw hos k)) = none from by
+      simp only [S.drawSF, hosf, hdraw]] at hs
     rw [hpick] at hs
     exact hs
   · rw [hlaststate]
@@ -442,7 +444,9 @@ theorem endsSchedPath_call_input {M : CodeModel} {os : S.Os} {hw : S.SHw}
   refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · rw [hpath_pick, hpick_eq]
     have hs := ReachedG.step ((fun j => if j = 4 then 1 else 0) k) (by simpa only [S.drawSF, hosf] using hdrawable) hreached
-    simp only [S.drawSF, hosf, hdraw, hds, S.fillSF] at hs
+    simp only [show S.drawSF (M.simage p_ends) os
+        (schedPick (M.simage p_ends) os hw hos 999 0 (endsSchedPath M os hw hos k)) = some [1, 1] from by
+      simp only [S.drawSF, hosf, hdraw], hds] at hs
     simp only [hpick, S.fillS, ht0] at hs
     exact hs
   · rw [hlaststate]
