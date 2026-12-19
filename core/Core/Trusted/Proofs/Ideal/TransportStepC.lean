@@ -143,7 +143,7 @@ theorem apply_canon_b2b_generic_b {s s' : State} (h : coreEquivState s s') {t : 
   | physObs l => exact hcore
   | restore snap => exact coreEquivState_restore hcore snap
   | _ =>
-    cases t <;> first
+    first
       | (dsimp only [stepFirstHalf] at hhalf; exact ((by decide : ¬ (true = false)) hhalf).elim)
       | (dsimp only [quarterB] at hq; exact ((by decide : ¬(true = false)) hq).elim)
       | (apply apply_access_coreEquiv hcore <;> rfl)
