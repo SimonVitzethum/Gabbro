@@ -276,8 +276,8 @@ theorem lastCreationAt_spec {evs : List Ev} {b u c size : Nat}
         intro c' sz' g' o' l' k' p' d' y' q'
         by_cases hiu : i = u
         · subst hiu
-          exact ⟨fun heq => by rw [hev] at heq; cases heq,
-            fun content heq => by rw [hev] at heq; cases heq⟩
+          exact ⟨(fun heq => by rw [hev] at heq; cases heq),
+            (fun content heq => by rw [hev] at heq; cases heq)⟩
         · exact hno i h1 (by omega) c' sz' g' o' l' k' p' d' y' q'
       | some e =>
         cases e with
@@ -294,8 +294,8 @@ theorem lastCreationAt_spec {evs : List Ev} {b u c size : Nat}
             intro c'' sz'' g'' o'' l'' k'' p'' d'' y'' q''
             by_cases hiu : i = u
             · subst hiu
-              exact ⟨fun heq => by rw [hev] at heq; cases heq,
-                fun content heq => by rw [hev] at heq; cases heq⟩
+              exact ⟨(fun heq => by rw [hev] at heq; cases heq),
+                (fun content heq => by rw [hev] at heq; cases heq)⟩
             · exact hno i h1 (by omega) c'' sz'' g'' o'' l'' k'' p'' d'' y'' q''
         | allocFresh c' b' sz' g' o' l' k' p' d' y' q' content =>
           by_cases hb : b' = b
@@ -320,8 +320,8 @@ theorem lastCreationAt_spec {evs : List Ev} {b u c size : Nat}
           intro c'' sz'' g'' o'' l'' k'' p'' d'' y'' q''
           by_cases hiu : i = u
           · subst hiu
-            exact ⟨fun heq => by rw [hev] at heq; cases heq,
-              fun content heq => by rw [hev] at heq; cases heq⟩
+            exact ⟨(fun heq => by rw [hev] at heq; cases heq),
+              (fun content heq => by rw [hev] at heq; cases heq)⟩
           · exact hno i h1 (by omega) c'' sz'' g'' o'' l'' k'' p'' d'' y'' q''
 
 /-- The partial reset at `u` of device `d` zeroes the word `l`: some base `b ≤ l` whose last creation
