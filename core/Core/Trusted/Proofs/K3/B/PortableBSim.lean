@@ -149,7 +149,7 @@ def PendCorr (cell' : Nat) (t tu : TCtl) (lst : List Ev) : Prop :=
 theorem yEvForm_ne {e : Ev} (h : YEvForm e) :
     (∀ c d shp, e ≠ Ev.switchDomain c d shp) ∧ ∀ c c' d, e ≠ Ev.spawn c c' d := by
   rcases h with rfl | ⟨d, _rd, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨m, rfl, -, -⟩ | rfl <;>
-    refine ⟨fun c d hcontra => ?_, fun c c' d hcontra => ?_⟩ <;> cases hcontra
+    refine ⟨fun c d shp hcontra => ?_, fun c c' d hcontra => ?_⟩ <;> cases hcontra
 
 /-- Context `0` is in domain `0` at every index of an execution built from a list of built
     events. -/

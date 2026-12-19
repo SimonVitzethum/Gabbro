@@ -188,16 +188,16 @@ theorem memWB_no_spawn {evs : List Ev}
 
 /-- No forced exit stands in a list whose events are the four gate events. -/
 theorem memWB_no_preempt {evs : List Ev}
-    (hmem : ∀ (i : Nat) (e : Ev) shp, evs[i]? = some e → e = sendEvN ∨ e = wbEvN ∨ e = tickEvN ∨ e = touchEvN)
-    {i c c' : Nat} {hs : List Handle} (hi : evs[i]? = some (.preempt c c' hs shp)) : False := by
+    (hmem : ∀ (i : Nat) (e : Ev), evs[i]? = some e → e = sendEvN ∨ e = wbEvN ∨ e = tickEvN ∨ e = touchEvN)
+    {i c c' : Nat} {hs : List Handle} {shp : Nat} (hi : evs[i]? = some (.preempt c c' hs shp)) : False := by
   have hc := hmem i _ hi
   rcases hc with hcase | hcase | hcase | hcase <;> simp only [sendEvN, wbEvN, tickEvN,
     touchEvN, reduceCtorEq] at hcase
 
 /-- No domain switch stands in a list whose events are the four gate events. -/
 theorem memWB_no_switch {evs : List Ev}
-    (hmem : ∀ (i : Nat) (e : Ev) shp, evs[i]? = some e → e = sendEvN ∨ e = wbEvN ∨ e = tickEvN ∨ e = touchEvN)
-    {i c d : Nat} (hi : evs[i]? = some (.switchDomain c d shp)) : False := by
+    (hmem : ∀ (i : Nat) (e : Ev), evs[i]? = some e → e = sendEvN ∨ e = wbEvN ∨ e = tickEvN ∨ e = touchEvN)
+    {i c d shp : Nat} (hi : evs[i]? = some (.switchDomain c d shp)) : False := by
   have hc := hmem i _ hi
   rcases hc with hcase | hcase | hcase | hcase <;> simp only [sendEvN, wbEvN, tickEvN,
     touchEvN, reduceCtorEq] at hcase
@@ -253,18 +253,18 @@ theorem memWB_no_sw {evs : List Ev}
     exact memWB_no_join hmem hj
   · obtain ⟨-, hor⟩ := h
     rcases hor with hor | hor
-    · obtain ⟨c, c', hs, e, hj, -⟩ := hor
+    · obtain ⟨c, c', hs, e, _shp, hj, -⟩ := hor
       exact memWB_no_preempt hmem hj
-    · obtain ⟨c, c', hs, c'', hj, -⟩ := hor
+    · obtain ⟨c, c', hs, c'', _shp, hj, -⟩ := hor
       exact memWB_no_preempt hmem hj
-  · obtain ⟨hh, e, a, d, c, h2, hi, hj, -, -, -, -⟩ := h
+  · obtain ⟨hh, e, a, d, c, h2, _shp, hi, hj, -, -, -, -⟩ := h
     exact hnoA hi
-  · obtain ⟨hh, e, c, h2, hi, hj, -, -, -, -⟩ := h
+  · obtain ⟨hh, e, c, h2, _shp, hi, hj, -, -, -, -⟩ := h
     exact memWB_no_devWrite hmem hi
-  · obtain ⟨hh, cg, ddg, ag, shpg, cg', h2, hi, hj, -, -, -, -, -, -⟩ := h
+  · obtain ⟨hh, cg, ddg, ag, shpg, cg', h2, _shp2, hi, hj, -, -, -, -, -, -⟩ := h
     have hc := hmem i _ hi
     rcases hc with hcase | hcase | hcase | hcase <;> simp only [sendEvN, wbEvN, tickEvN, touchEvN, reduceCtorEq] at hcase
-  · obtain ⟨hh, csh, ddsh, shpsh, csh', h2, hi, hj, -, -, -, -, -, -⟩ := h
+  · obtain ⟨hh, csh, ddsh, shpsh, csh', h2, _shp2, hi, hj, -, -, -, -, -, -⟩ := h
     have hc := hmem i _ hi
     rcases hc with hcase | hcase | hcase | hcase <;> simp only [sendEvN, wbEvN, tickEvN, touchEvN, reduceCtorEq] at hcase
 
@@ -348,7 +348,7 @@ theorem memWB_domainAt_zero {evs : List Ev}
     (i : Nat) :
     (Execution.ofList evs (fun _ => 0) none).DomainAt 0 i 0 := by
   refine Or.inr ⟨?_, Or.inr ⟨?_, rfl⟩⟩
-  · intro s d' _ hsw
+  · intro s d' shp _ hsw
     exact (memWB_no_switch hmem hsw).elim
   · intro s c0 d' hsp
     exact (memWB_no_spawn hmem hsp).elim
