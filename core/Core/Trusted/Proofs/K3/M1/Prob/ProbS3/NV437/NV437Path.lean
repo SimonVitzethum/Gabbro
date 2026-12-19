@@ -1,6 +1,7 @@
 module
 
 public import Core.Trusted.Proofs.K3.M1.Prob.ProbS3.NV437.NV437Late3
+public import Core.Trusted.Proofs.K3.M1.Prob.FreshDraw
 public import Core.Trusted.Proofs.K3.M1.Prob.ProbS.EndsBound
 public import Core.Trusted.Proofs.K3.M1.Prob.ProbS3.NV437.NV437Pos
 public import Core.Trusted.Proofs.Platform.S.Contract
@@ -403,7 +404,8 @@ theorem k3m1_nv437 {M : CodeModel} (hE : M.elaborate = elaborateText)
     exact expOfG_pos_path hf0 hpos 120 (fun j => if j = 4 then 1 else 0)
       hreached120 hdrawable120 hfH
   · have hG := k3m1_ends_probGuaranteesS hE hf ht hos hos0 hhw
-    have hle := (hG rfl _ hvalid).1 0 100 1 2 (by rw [hends]; exact List.mem_cons_self) 120
+    have hle := (hG.2 _ hvalid).1 0 100 1 2 (by rw [hends]; exact List.mem_cons_self) 120
+    rw [Gabbro.Core.Goal.M1.ProbFresh.probSF_of_fresh rfl] at hle
     simp only [Nat.cast_one, Nat.cast_ofNat] at hle
     exact lt_of_le_of_lt hle (sub_lt_self 1 (div_pos zero_lt_one zero_lt_two))
 
