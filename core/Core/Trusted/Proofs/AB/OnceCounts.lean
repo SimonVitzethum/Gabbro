@@ -127,12 +127,14 @@ theorem crashBetween_readX {dom : Ctx → Domain} {run : Run} {k j : Nat}
 
 /-- The ask count at `j + 1` is the count at `j` (with crashes read at `j + 1`) plus the contribution
     of event `j`, when crash-betweenness is the same at `j` and at `j + 1`. -/
+open Classical in
 theorem askCount_succ_eq {x : Execution} {j : Nat}
     (hCB : ∀ k, x.CrashBetween k (j + 1) ↔ x.CrashBetween k j) (c q : Nat) :
     x.askCount (j + 1) c q = x.askCount j c q +
       (if (match x.event j with
            | some (.ask c' q') => (c' == c && q' == q) && !(decide (x.CrashBetween j (j + 1)))
            | _ => false) then 1 else 0) := by
+  classical
   unfold Execution.askCount
   rw [List.range_succ, List.countP_append, List.countP_singleton]
   congr 1
@@ -153,12 +155,14 @@ theorem askCount_succ_eq {x : Execution} {j : Nat}
 
 /-- The receipt count at `j + 1` is the count at `j` plus the contribution of event `j`, when
     crash-betweenness is the same at `j` and at `j + 1`. -/
+open Classical in
 theorem recvCount_succ_eq {x : Execution} {j : Nat}
     (hCB : ∀ k, x.CrashBetween k (j + 1) ↔ x.CrashBetween k j) (c q : Nat) :
     x.recvCount (j + 1) c q = x.recvCount j c q +
       (if (match x.event j with
            | some (.recv c' m) => (c' == c && m.qid == q) && !(decide (x.CrashBetween j (j + 1)))
            | _ => false) then 1 else 0) := by
+  classical
   unfold Execution.recvCount
   rw [List.range_succ, List.countP_append, List.countP_singleton]
   congr 1
@@ -181,6 +185,7 @@ theorem recvCount_succ_eq {x : Execution} {j : Nat}
 theorem askCount_succ_of_crash {x : Execution} {j : Nat} (hj : x.event j = some .crash)
     (hCB : ∀ k, k < j → x.CrashBetween k (j + 1)) (c q : Nat) :
     x.askCount (j + 1) c q = 0 := by
+  classical
   unfold Execution.askCount
   rw [List.countP_eq_zero]
   intro k hk htrue
@@ -201,6 +206,7 @@ theorem askCount_succ_of_crash {x : Execution} {j : Nat} (hj : x.event j = some 
 theorem recvCount_succ_of_crash {x : Execution} {j : Nat} (hj : x.event j = some .crash)
     (hCB : ∀ k, k < j → x.CrashBetween k (j + 1)) (c q : Nat) :
     x.recvCount (j + 1) c q = 0 := by
+  classical
   unfold Execution.recvCount
   rw [List.countP_eq_zero]
   intro k hk htrue
@@ -263,7 +269,6 @@ theorem counts_agree {dom : Ctx → Domain} {run : Run} (c : Ctx) (q : Nat) :
           askCount_succ_of_crash hevj
             (fun k hk => (crashBetween_readX (by omega) hj).mpr
               ⟨j, by omega, by omega, by rw [hstepEq, hcrash]⟩) c q
-              | _ => simp only [hek, reduceCtorEq] at htrue
         have hA0 : (((State.empty dom dR).after (run.take (j + 1))).askedBy).count (c, q) = 0 := by
           rw [after_succ _ run hj', hcrash]
           rfl
@@ -272,7 +277,6 @@ theorem counts_agree {dom : Ctx → Domain} {run : Run} (c : Ctx) (q : Nat) :
           recvCount_succ_of_crash hevj
             (fun k hk => (crashBetween_readX (by omega) hj).mpr
               ⟨j, by omega, by omega, by rw [hstepEq, hcrash]⟩) c q
-              | _ => simp only [hek, reduceCtorEq] at htrue
         have hA0 : (((State.empty dom dR).after (run.take (j + 1))).received).countP
             (fun p => p.1 == c && p.2.qid == q) = 0 := by
           rw [after_succ _ run hj', hcrash]
