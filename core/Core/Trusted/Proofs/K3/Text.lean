@@ -22,15 +22,15 @@ open Gabbro.Core.Ref
     without an authority question. -/
 def p0Send : Stmt := .send (.num 0) (.num 0) 0 0 false none
 
-/-- The two forms of `p0`: its header (`p0D`, in `M1.TextOf`) has three lines, so the
-    loop head is at absolute line `3`. -/
-def p0Stmts : List Stmt := [p0Send, .jump 3]
+/-- The two forms of `p0`: its header (`p0D`, in `M1.TextOf`) has four lines, so the
+    loop head is at absolute line `4`. -/
+def p0Stmts : List Stmt := [p0Send, .jump 4]
 
 /-- The printed line of the sending form. -/
 def p0SendLine : List Char := joinWords (printStmt p0Send)
 
 /-- The printed line of the jump form. -/
-def p0JumpLine : List Char := joinWords (printStmt (.jump 3))
+def p0JumpLine : List Char := joinWords (printStmt (.jump 4))
 
 /-- The sending form is fit for a printed line. -/
 theorem stmtTextOk_p0Send : StmtTextOk p0Send := by
@@ -46,14 +46,14 @@ theorem stmtTextOk_p0Send : StmtTextOk p0Send := by
   · exact wordOk_numWord 0
 
 /-- The jump form of `p0` is fit for a printed line. -/
-theorem stmtTextOk_jump3 : StmtTextOk (.jump 3) := by
+theorem stmtTextOk_jump3 : StmtTextOk (.jump 4) := by
   refine ⟨?_, ?_⟩
   · exact True.intro
   · intro w hw
     simp only [printStmt, List.mem_cons, List.not_mem_nil, or_false] at hw
     rcases hw with rfl | rfl
     · exact wordOk_jump_word
-    · exact wordOk_numWord 3
+    · exact wordOk_numWord 4
 
 /-- Every form of `p0` is fit for a printed line. -/
 theorem p0Stmts_textOk : ∀ s ∈ p0Stmts, StmtTextOk s := by
@@ -152,7 +152,7 @@ theorem mem_p0SendLine : 's' ∈ p0SendLine := by
 /-- The character `j` stands in the printed jump line. -/
 theorem mem_p0JumpLine : 'j' ∈ p0JumpLine := by
   have hj : p0JumpLine =
-      "jump".toList ++ (' ' :: joinWords (printStmt (.jump 3)).tail) := by
+      "jump".toList ++ (' ' :: joinWords (printStmt (.jump 4)).tail) := by
     simp only [p0JumpLine, printStmt, List.tail_cons, joinWords, List.isEmpty_cons,
       Bool.false_eq_true, ite_false]
   rw [hj]
@@ -204,7 +204,7 @@ theorem headerLine_p0JumpLine : headerLine p0JumpLine = false := by
       (char_ne_of_toNat_ne (by decide))
   have hhead : isAssignHead p0JumpLine = false := by
     simp only [isAssignHead, hno, Bool.false_and]
-  have hwords : wordsOf p0JumpLine = printStmt (.jump 3) :=
+  have hwords : wordsOf p0JumpLine = printStmt (.jump 4) :=
     wordsOf_printStmt stmtTextOk_jump3
   simp only [headerLine, hhead, ↓reduceIte, hwords, printStmt, beq_jump_declare_false,
     Bool.false_and, Bool.false_eq_true, ite_false]
