@@ -338,7 +338,7 @@ theorem thread_trim_head {x : Execution} {hw : Hw} (hc : hw.cpuFaults = false) :
     | p0 =>
       have ht0 : BPhaseOf t .p0 := ht
       obtain ⟨-, hown0, hpc0⟩ := ht
-      have hpc0' : pc = 3 := by
+      have hpc0' : pc = 4 := by
         rw [hpcEq]
         exact hpc0
       have hstep : phaseStep .p0 (.spec 0 pc n (hw.timingCell dm) w sc ds) = .p0 := rfl
@@ -356,7 +356,7 @@ theorem thread_trim_head {x : Execution} {hw : Hw} (hc : hw.cpuFaults = false) :
     | pj1 =>
       have ht0 : BPhaseOf t .pj1 := ht
       rcases ht.2 with ⟨-, hpc1⟩ | ⟨q, hq, -, -, -⟩
-      · have hpc1' : pc = 4 := by
+      · have hpc1' : pc = 5 := by
           rw [hpcEq]
           exact hpc1
         have hstep : phaseStep .pj1 (.spec 0 pc n (hw.timingCell dm) w sc ds) = .pj1 := rfl
