@@ -177,12 +177,18 @@ theorem cstep_bounds {code : Code} {decl : Decl} {hw : Hw} {u t : CSys} {e : Opt
       refine ⟨hreg, fun x => ?_, fun x => hdurable x, hpend⟩
       by_cases hxx : x = ev.loc
       · subst hxx
-        rcases upd_cases _ _ _ ev.loc with h | h <;> rw [h]
-        · exact ho.2.2.2.2.2.2.2.2.2.2.1
-        · exact hword ev.loc
-      · rcases upd_cases _ _ _ x with h | h <;> rw [h]
-        · exact absurd hxx (by rw [h])
-        · exact hword x
+        simp only [Step.apply]
+        have hupd : upd u.ref.word ev.loc ev.value ev.loc = ev.value := by
+          unfold upd
+          rw [if_pos rfl]
+        rw [hupd]
+        exact ho.2.2.2.2.2.2.2.2.2.2.1
+      · simp only [Step.apply]
+        have hupd : upd u.ref.word ev.loc ev.value x = u.ref.word x := by
+          unfold upd
+          rw [if_neg hxx]
+        rw [hupd]
+        exact hword x
     | _ => exact ⟨by
         intro c r
         exact hreg c r, fun x => by
