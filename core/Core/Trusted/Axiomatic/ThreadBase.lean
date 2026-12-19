@@ -215,6 +215,105 @@ def lastCreationAt (evs : List Ev) (b : Nat) : Nat → Option (Nat × Nat)
     | some (.alloc c b' size ..) => if b' = b then some (c, size) else lastCreationAt evs b u
     | some (.allocFresh c b' size ..) => if b' = b then some (c, size) else lastCreationAt evs b u
     | _ => lastCreationAt evs b u
+/-- No creation at `b` in `(a, u)` then the last creation at `b` before `u` is the one at `a`. -/
+theorem lastCreationAt_stable {evs : List Ev} {b a c size : Nat} :
+    ∀ {u : Nat}, a < u → lastCreationAt evs b (a + 1) = some (c, size) →
+      (∀ i, a < i → i < u → ∀ c' sz' g' o' l' k' p' d' y' q',
+        evs[i]? ≠ some (.alloc c' b sz' g' o' l' k' p' d' y' q') ∧
+        ∀ content, evs[i]? ≠ some (.allocFresh c' b sz' g' o' l' k' p' d' y' q' content)) →
+      lastCreationAt evs b u = some (c, size) := by
+  intro u
+  induction u with
+  | zero => intro ha; omega
+  | succ u ih =>
+    intro ha hcrea hno
+    by_cases hau : u = a
+    · subst hau
+      exact hcrea
+    · have hau' : a < u := by omega
+      have h1 : lastCreationAt evs b u = some (c, size) :=
+        ih hau' hcrea (fun i h1 h2 => hno i h1 (by omega))
+      show lastCreationAt evs b (u + 1) = some (c, size)
+      simp only [lastCreationAt]
+      cases hev : evs[u]? with
+      | none => exact h1
+      | some e =>
+        cases e with
+        | alloc c' b' sz' g' o' l' k' p' d' y' q' =>
+          by_cases hb : b' = b
+          · subst hb
+            exact absurd hev (hno u hau' (by omega) c' sz' g' o' l' k' p' d' y' q').1
+          · simp only [hb, ↓reduceIte]
+            exact h1
+        | allocFresh c' b' sz' g' o' l' k' p' d' y' q' content =>
+          by_cases hb : b' = b
+          · subst hb
+            exact absurd hev (hno u hau' (by omega) c' sz' g' o' l' k' p' d' y' q').2 content
+          · simp only [hb, ↓reduceIte]
+            exact h1
+        | _ => exact h1
+
+/-- The last creation at `b` before `u` is at some index `a < u` with no later creation at `b` before `u`. -/
+theorem lastCreationAt_spec {evs : List Ev} {b u c size : Nat}
+    (h : lastCreationAt evs b u = some (c, size)) :
+    ∃ a, a < u ∧ lastCreationAt evs b (a + 1) = some (c, size) ∧
+      (∀ i, a < i → i < u → ∀ c' sz' g' o' l' k' p' d' y' q',
+        evs[i]? ≠ some (.alloc c' b sz' g' o' l' k' p' d' y' q') ∧
+        ∀ content, evs[i]? ≠ some (.allocFresh c' b sz' g' o' l' k' p' d' y' q' content)) := by
+  induction u generalizing c size with
+  | zero => cases h
+  | succ u ih =>
+    by_cases hu0 : u = 0
+    · subst hu0
+      simp only [lastCreationAt] at h
+      exact ⟨0, by omega, h, fun i h1 h2 => by omega⟩
+    · simp only [lastCreationAt] at h
+      cases hev : evs[u]? with
+      | none =>
+        obtain ⟨a, ha, hcrea, hno⟩ := ih h
+        exact ⟨a, by omega, hcrea, fun i h1 h2 => hno i h1 (by omega)⟩
+      | some e =>
+        cases e with
+        | alloc c' b' sz' g' o' l' k' p' d' y' q' =>
+          by_cases hb : b' = b
+          · subst hb
+            simp only [hev, hb, ↓reduceIte, Option.some.injEq, Prod.mk.injEq] at h
+            obtain ⟨rfl, rfl⟩ := h
+            refine ⟨u, by omega, ?_, fun i h1 h2 => by omega⟩
+            simp only [lastCreationAt, hev, hb, ↓reduceIte]
+          · simp only [hb, ↓reduceIte] at h
+            obtain ⟨a, ha, hcrea, hno⟩ := ih h
+            refine ⟨a, by omega, hcrea, fun i h1 h2 c'' sz'' g'' o'' l'' k'' p'' d'' y'' q'' => ?_⟩
+            by_cases hiu : i = u
+            · subst hiu
+              refine ⟨fun heq => ?_, fun content heq => ?_⟩
+              · rw [hev] at heq
+                cases heq
+              · rw [hev] at heq
+                cases heq
+            · exact hno i h1 (by omega) c'' sz'' g'' o'' l'' k'' p'' d'' y'' q''
+        | allocFresh c' b' sz' g' o' l' k' p' d' y' q' content =>
+          by_cases hb : b' = b
+          · subst hb
+            simp only [hev, hb, ↓reduceIte, Option.some.injEq, Prod.mk.injEq] at h
+            obtain ⟨rfl, rfl⟩ := h
+            refine ⟨u, by omega, ?_, fun i h1 h2 => by omega⟩
+            simp only [lastCreationAt, hev, hb, ↓reduceIte]
+          · simp only [hb, ↓reduceIte] at h
+            obtain ⟨a, ha, hcrea, hno⟩ := ih h
+            refine ⟨a, by omega, hcrea, fun i h1 h2 c'' sz'' g'' o'' l'' k'' p'' d'' y'' q'' => ?_⟩
+            by_cases hiu : i = u
+            · subst hiu
+              refine ⟨fun heq => ?_, fun content2 heq => ?_⟩
+              · rw [hev] at heq
+                cases heq
+              · rw [hev] at heq
+                cases heq
+            · exact hno i h1 (by omega) c'' sz'' g'' o'' l'' k'' p'' d'' y'' q''
+        | _ =>
+          obtain ⟨a, ha, hcrea, hno⟩ := ih h
+          exact ⟨a, by omega, hcrea, fun i h1 h2 => hno i h1 (by omega)⟩
+
 /-- The partial reset at `u` of device `d` zeroes the word `l`: some base `b ≤ l` whose last creation
     before `u` is `d`'s and covers `l`. -/
 def resetZeroes (evs : List Ev) (d l u : Nat) : Bool :=
@@ -258,6 +357,27 @@ def survivesIn (evs : List Ev) (l : Nat) (u : Nat) : Bool :=
   setsIn evs l u ||
     (List.range evs.length).all fun k => !(decide (u < k) && isCrash evs[k]?) ||
       (List.range k).any fun p => decide (u < p) && persistsIn evs l evs[p]?
+/-- `keepsIn` at `u` reads only the first `u + 1` events. -/
+theorem keepsIn_take_succ (dR : Option (Nat × Nat)) (evs : List Ev) (u : Nat) :
+    keepsIn dR evs u = keepsIn dR (evs.take (u + 1)) u := by
+  unfold keepsIn lastKeyAt
+  rcases dR with _ | ⟨b, n⟩
+  · rfl
+  · congr 1
+    · congr 2
+      · rw [List.getElem?_take]
+        simp only [Nat.lt_succ_self, ↓reduceIte]
+      · congr 2
+        rw [List.getElem?_take]
+        simp only [Nat.lt_succ_self, ↓reduceIte]
+    · congr 1
+      congr 1
+      apply List.find?_congr
+      intro a ha
+      rw [List.mem_range] at ha
+      rw [List.getElem?_take]
+      simp only [show a < u + 1 by omega, ↓reduceIte]
+
 /-- The event creates a cell at `b`. -/
 def allocAt (b : Nat) : Option Ev → Bool
   | some (.alloc _ base ..) => decide (base = b)

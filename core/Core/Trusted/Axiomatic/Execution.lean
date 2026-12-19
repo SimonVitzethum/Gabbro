@@ -316,7 +316,10 @@ def Execution.ResetsAt (x : Execution) (u l : Nat) : Prop :=
   ∃ d a c base size gen owner label kind purpose,
     x.event u = some (.resetDev d) ∧ c = d ∧ base ≤ l ∧ l < base + size ∧
     ((∃ dur ly shp, x.event a = some (.alloc c base size gen owner label kind purpose dur ly shp)) ∨
-     (∃ dur ly shp content, x.event a = some (.allocFresh c base size gen owner label kind purpose dur ly shp content)))
+     (∃ dur ly shp content, x.event a = some (.allocFresh c base size gen owner label kind purpose dur ly shp content))) ∧
+    ∀ a' c'' s'' g'' o'' l'' k'' p'' d'' y'' q'', a < a' → a' < u →
+      x.event a' ≠ some (.alloc c'' base s'' g'' o'' l'' k'' p'' d'' y'' q'') ∧
+      ∀ content, x.event a' ≠ some (.allocFresh c'' base s'' g'' o'' l'' k'' p'' d'' y'' q'' content)
 
 /-- Event `u` is a fault that sets the word `l` to `v`, in memory and in its durable contents. -/
 def Execution.Faults (x : Execution) (u l v : Nat) : Prop := x.event u = some (.fault l v)
