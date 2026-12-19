@@ -526,7 +526,7 @@ theorem keepsIn_last_iff_keeps {s : State} {pre : List Ev} {dur : Option (Nat ×
       rw [hcell, hd]
       simp only [Cell.keepsFor, hcell1.1, hcell1.2.1, decide_eq_true hfl,
         decide_eq_true (how2.trans hown), decide_eq_true hkindParts.1, decide_eq_true hkindParts.2,
-        decide_eq_true rfl, Bool.true_and]
+        decide_true, Bool.true_and]
   · intro hkeeps
     have hdurS : ∃ b n, s.durRegion = some (b, n) := by
       cases hd2 : s.durRegion with
@@ -567,7 +567,7 @@ theorem keepsIn_last_iff_keeps {s : State} {pre : List Ev} {dur : Option (Nat ×
       · simp [cellKindOf, CellKind.withExec, kindOf]
       · obtain ⟨k', rfl⟩ : ∃ k', kind = k' + 2 := ⟨kind - 2, by omega⟩
         simp [cellKindOf, CellKind.withExec, kindOf]
-    simp only [decide_eq_true rfl, Bool.true_and, keyFlowsInto, decide_eq_true hfl,
+    simp only [decide_true, Bool.true_and, keyFlowsInto, decide_eq_true hfl,
       decide_eq_true (how2.trans hown.symm), hkind2, hn]
 
 
