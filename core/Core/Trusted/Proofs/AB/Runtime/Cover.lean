@@ -574,7 +574,6 @@ theorem updates_to_upd (hpre : ∀ i, i < evs.length → R[i]? = evs[i]?) (hfres
       rw [Bool.or_eq_true]
       left
       simp only [updatesIn, hf', setsIn, zeroesIn, faultsIn, Bool.false_or]
-      exact decide_eq_true rfl
 
 /-- An update of B is one the reading counts. -/
 theorem updates_to_in (hpre : ∀ i, i < evs.length → R[i]? = evs[i]?) (hfresh : FreshGen (Execution.ofList R dom dR))
@@ -625,7 +624,7 @@ theorem updates_of_in (hpre : ∀ i, i < evs.length → R[i]? = evs[i]?) {u : Na
           have hb' : decide (c' = d) && decide (l < b + sz') = true := by
             rw [hlast] at hb
             exact hb
-          rw [Bool.and_eq_true, decide_eq_true_eq, decide_eq_true_eq] at hb'
+          simp only [Bool.and_eq_true, decide_eq_true_eq] at hb'
           obtain ⟨a, hau, hcrea, hcreation, hno⟩ := lastCreationAt_spec hlast
           have hevE : evs[u]? = some (.resetDev d) := he
           rcases hcreation with ⟨g', o', l', k', p', d', y', q', hea⟩ | ⟨g', o', l', k', p', d', y', q', cv', hea⟩
@@ -633,14 +632,14 @@ theorem updates_of_in (hpre : ∀ i, i < evs.length → R[i]? = evs[i]?) {u : Na
               by rw [hx]; exact hevE, hb'.1, hb1, hb'.2,
               Or.inl ⟨d', y', q', (hpre a (by omega)).trans hea⟩, hau,
               fun a' c'' s'' g'' o'' l'' k'' p'' d'' y'' q'' h1 h2 =>
-                ⟨fun hev => (hno a' h1 h2).1 ((hpre a' (by omega)).trans hev),
-                 fun content hev => (hno a' h1 h2).2 content ((hpre a' (by omega)).trans hev)⟩⟩)))
+                ⟨fun hev => (hno a' h1 h2 c'' sz'' g'' o'' l'' k'' p'' d'' y'' q'').1 ((hpre a' (by omega)).trans hev),
+                 fun content hev => (hno a' h1 h2 c'' sz'' g'' o'' l'' k'' p'' d'' y'' q'').2 content ((hpre a' (by omega)).trans hev)⟩⟩)))
           · exact Or.inr (Or.inr (Or.inr (Or.inl ⟨d, a, c', b, sz', g', o', l', k', p',
               by rw [hx]; exact hevE, hb'.1, hb1, hb'.2,
               Or.inr ⟨d', y', q', cv', (hpre a (by omega)).trans hea⟩, hau,
               fun a' c'' s'' g'' o'' l'' k'' p'' d'' y'' q'' h1 h2 =>
-                ⟨fun hev => (hno a' h1 h2).1 ((hpre a' (by omega)).trans hev),
-                 fun content hev => (hno a' h1 h2).2 content ((hpre a' (by omega)).trans hev)⟩⟩)))
+                ⟨fun hev => (hno a' h1 h2 c'' sz'' g'' o'' l'' k'' p'' d'' y'' q'').1 ((hpre a' (by omega)).trans hev),
+                 fun content hev => (hno a' h1 h2 c'' sz'' g'' o'' l'' k'' p'' d'' y'' q'').2 content ((hpre a' (by omega)).trans hev)⟩⟩)))
       | _ =>
         simp only [updatesIn, he, setsIn, faultsIn, Bool.or_false] at hup
         exact Or.inr (Or.inl (zeroes_of_in hpre hu (fun c base size gen o lb k p du ly shp content hcon => by rw [he] at hcon; cases hcon) (fun d hcon => by rw [he] at hcon; cases hcon) (by exact hup) h.2))
