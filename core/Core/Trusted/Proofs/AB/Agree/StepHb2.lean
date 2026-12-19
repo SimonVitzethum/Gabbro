@@ -16,7 +16,7 @@ variable {dR : Option (Nat × Nat)}
 theorem run_devWrite_of {dom : Ctx → Domain} {run : Run} {k : Nat} {h : Handle} {e : Event}
     (he : (readX dom dR run).event k = some (.devWrite h e)) :
     ∃ c v E, run[k]? = some (.devWrite c v E) ∧ e.loc = E.loc ∧ e.ctx = E.ctx ∧ e.kind = E.kind ∧
-      e.order = E.order ∧ e.gen = E.gen := by
+      e.order = E.order := by
   obtain ⟨hk, hs⟩ := reading_at (he : (readRun (State.empty dom dR) [] run)[k]? = _)
   rw [List.getElem?_eq_getElem hk]
   revert hs
@@ -26,7 +26,7 @@ theorem run_devWrite_of {dom : Ctx → Domain} {run : Run} {k : Nat} {h : Handle
   | devWrite c v E =>
     injection hs with _ he'
     subst he'
-    exact ⟨c, v, E, rfl, rfl, rfl, rfl, rfl, rfl⟩
+    exact ⟨c, v, E, rfl, rfl, rfl, rfl, rfl⟩
   | _ => cases hs
 
 /-- A drain of the reading is the reading of a drain step. -/
@@ -49,13 +49,11 @@ theorem run_drain_of {dom : Ctx → Domain} {run : Run} {k : Nat} {l : Loc}
 theorem devPending_of_devWrite {dom : Ctx → Domain} {run : Run} {w j : Nat} {c2 : Ctx} {v2 : Cap}
     {E2 : Event} {l : Loc} (hrw : run[w]? = some (.devWrite c2 v2 E2)) (hl2 : E2.loc = l)
     (hwj : w < j) (hjlen : j ≤ run.length)
-    (hno : ∀ k, w < k → k < j → run[k]? ≠ some (.drainDev l) ∧ run[k]? ≠ some .crash ∧
-      run[k]? ≠ some (.flushDev c2 l E2.gen)) :
+    (hno : ∀ k, w < k → k < j → run[k]? ≠ some (.drainDev l) ∧ run[k]? ≠ some .crash) :
     (c2, v2, E2) ∈ ((State.empty dom dR).after (run.take j)).devPending := by
   have hwlen : w < run.length := (List.getElem?_eq_some_iff.mp hrw).1
   have hle : ∀ m, w + 1 ≤ m → m ≤ j →
-      (∀ k, w < k → k < m → run[k]? ≠ some (.drainDev l) ∧ run[k]? ≠ some .crash ∧
-        run[k]? ≠ some (.flushDev c2 l E2.gen)) →
+      (∀ k, w < k → k < m → run[k]? ≠ some (.drainDev l) ∧ run[k]? ≠ some .crash) →
       (c2, v2, E2) ∈ ((State.empty dom dR).after (run.take m)).devPending := by
     intro m hm1
     induction m, hm1 using Nat.le_induction with
@@ -82,14 +80,7 @@ theorem devPending_of_devWrite {dom : Ctx → Domain} {run : Run} {w j : Nat} {c
             (fun p => p.2.2.loc ≠ l0))
           exact List.mem_filter.mpr ⟨hmem, by simp only [hl2]; exact decide_eq_true (Ne.symm hl0)⟩
       | crash =>
-        exact absurd (by rw [List.getElem?_eq_getElem hmlen, hstep]) (hno m (by omega) (by omega)).2.1
-      | flushDev cf' loc' gen' =>
-        by_cases hfl : c2 = cf' ∧ E2.loc = loc' ∧ E2.gen = gen'
-        · obtain ⟨rfl, rfl, rfl⟩ := hfl
-          exact absurd (by rw [List.getElem?_eq_getElem hmlen, hstep, hl2]) (hno m (by omega) (by omega)).2.2
-        · change (c2, v2, E2) ∈ (((State.empty dom dR).after (run.take m)).devPending.filter
-            (fun p => !(p.1 = cf' ∧ p.2.1 = loc' ∧ p.2.2.1 = gen')))
-          exact List.mem_filter.mpr ⟨hmem, by rw [decide_eq_false hfl]⟩
+        exact absurd (by rw [List.getElem?_eq_getElem hmlen, hstep]) (hno m (by omega) (by omega)).2
       | devWrite c3 v3 E3 =>
         exact List.mem_cons_of_mem _ hmem
       | _ => exact hmem
@@ -110,10 +101,10 @@ theorem agree_raceFree {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run
         refine hR.guar.raceFree.1 i j (Or.inl ⟨c1, v1, E1, a1', d1', c2, v2, E2, a2', d2', hri, hrj,
           ⟨by rw [← hl1, ← hl2]; exact hloc, by rw [← hc1, ← hc2]; exact hctx, by rw [← hk1, ← hk2]; exact hwr⟩,
           by rw [← ho1, ← ho2]; exact hat, hij, hji⟩)
-  · intro i j h e a d l w h' e' hi hj hloc hctx' hloc' hev' hw'w hwlt hlatest hnodrain hnocrash hnoflush
+  · intro i j h e a d l w h' e' hi hj hloc hctx' hloc' hev' hw'w hwlt hlatest hnodrain hnocrash
     obtain ⟨c1, v1, E1, a1', d1', hri, hl1, hc1, hk1, ho1⟩ := run_access_of hi
     have hrj : run[j]? = some (.drainDev l) := run_drain_of hj
-    obtain ⟨c2, v2, E2, hrw, hl2, hc2, hk2, ho2, hg2'⟩ := run_devWrite_of hev'
+    obtain ⟨c2, v2, E2, hrw, hl2, hc2, hk2, ho2⟩ := run_devWrite_of hev'
     have hil : i < run.length := (List.getElem?_eq_some_iff.mp hri).1
     have hjlen : j < run.length := (List.getElem?_eq_some_iff.mp hrj).1
     have hwlen : w < run.length := (List.getElem?_eq_some_iff.mp hrw).1
@@ -132,8 +123,7 @@ theorem agree_raceFree {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run
     have hpend : (c2, v2, E2) ∈ ((State.empty dom dR).after (run.take j)).devPending :=
       devPending_of_devWrite hrw hl2 hwlt (Nat.le_of_lt hjlen) (fun k hk1 hk2 =>
         ⟨fun hk3 => hnodrain k hk1 hk2 (ev_of_run hk3),
-          fun hk3 => hnocrash k hk1 hk2 (ev_of_run hk3),
-          fun hk3 => hnoflush k hk1 hk2 (by rw [hc2, hf2, hg2']; exact ev_of_run hk3)⟩)
+          fun hk3 => hnocrash k hk1 hk2 (ev_of_run hk3)⟩)
     by_cases hij : StepHb run i j
     · exact Or.inl (stepHb_read hR hij)
     · by_cases hji : StepHb run j i
@@ -142,10 +132,10 @@ theorem agree_raceFree {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run
         refine hR.guar.raceFree.1 i j (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl
           ⟨c1, v1, E1, a1', d1', l, c2, v2, E2, hri, hrj, hl1.symm.trans hloc, ?_, hpend, hl2, hij, hji⟩))))))))))
         exact fun hh => hctx' (by rw [hc2, hf2, hc1, hf1, hh])
-  · intro i j l w h' e' h e a d hi hj hloc hctx' hloc' hev' hw'w hwlt hlatest hnodrain hnocrash hnoflush
+  · intro i j l w h' e' h e a d hi hj hloc hctx' hloc' hev' hw'w hwlt hlatest hnodrain hnocrash
     have hri : run[i]? = some (.drainDev l) := run_drain_of hi
     obtain ⟨c1, v1, E1, a1', d1', hrj, hl1, hc1, hk1, ho1⟩ := run_access_of hj
-    obtain ⟨c2, v2, E2, hrw, hl2, hc2, hk2, ho2, hg2'⟩ := run_devWrite_of hev'
+    obtain ⟨c2, v2, E2, hrw, hl2, hc2, hk2, ho2⟩ := run_devWrite_of hev'
     have hjlen : j < run.length := (List.getElem?_eq_some_iff.mp hrj).1
     have hilen : i < run.length := (List.getElem?_eq_some_iff.mp hri).1
     have hwlen : w < run.length := (List.getElem?_eq_some_iff.mp hrw).1
@@ -164,8 +154,7 @@ theorem agree_raceFree {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run
     have hpend : (c2, v2, E2) ∈ ((State.empty dom dR).after (run.take i)).devPending :=
       devPending_of_devWrite hrw hl2 hwlt (Nat.le_of_lt hilen) (fun k hk1 hk2 =>
         ⟨fun hk3 => hnodrain k hk1 hk2 (ev_of_run hk3),
-          fun hk3 => hnocrash k hk1 hk2 (ev_of_run hk3),
-          fun hk3 => hnoflush k hk1 hk2 (by rw [hc2, hf2, hg2']; exact ev_of_run hk3)⟩)
+          fun hk3 => hnocrash k hk1 hk2 (ev_of_run hk3)⟩)
     by_cases hij : StepHb run i j
     · exact Or.inl (stepHb_read hR hij)
     · by_cases hji : StepHb run j i
