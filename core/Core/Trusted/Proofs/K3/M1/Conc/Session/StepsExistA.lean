@@ -310,10 +310,21 @@ theorem recv_step_sess {M : CodeModel} {txt : String}
 /-- The ask step of `p_sessA` from its start state, under a fault-free hardware choice. -/
 theorem ask_step_pSessA {M : CodeModel} (hE : M.elaborate = elaborateText) {h : Hw}
     {u : CSys} (hu : SessInv u) (hpc : (u.ctl 0).pc = 4) :
-    ∃ d cell w v, CStep (M.code p_sessA) (M.decl p_sessA) h u
-      (some (.act 0 (some (.ask 0 0)) true d cell w false)) v ∧
-      SessInv v ∧ SessAskFacts u v :=
-  ask_step_sess (sessFacts_p_sessA hE) hu hpc
+    (∃ d cell w v, CStep (M.code p_sessA) (M.decl p_sessA) h u
+      (some (.act 0 none false d cell w false)) v ∧
+      SessInv v ∧ (v.ctl 0).pc = 5 ∧ v.ref.received = u.ref.received ∧
+      (v.ctl 0).msg 1 = (u.ctl 0).msg 1) ∧
+    (∃ d cell w v1, CStep (M.code p_sessA) (M.decl p_sessA) h u
+      (some (.act 0 none false d cell w false)) v1 ∧
+      ∃ d' cell' w' v, CStep (M.code p_sessA) (M.decl p_sessA) h v1
+        (some (.act 0 (some (.ask 0 0)) true d' cell' w' false)) v ∧
+        SessInv v ∧ SessAskFacts v1 v) := by
+  obtain ⟨dC, cC, wC, v1, hsC, hinv1, hpc1, hrec1, hmsg1⟩ :=
+    const_step_sess (sessFacts_p_sessA hE) hu hpc
+  obtain ⟨d, c, w, v, hs, hinv, hfacts⟩ :=
+    ask_step_sess (sessFacts_p_sessA hE) hinv1 hpc1
+  refine ⟨⟨dC, cC, wC, v1, hsC, hinv1, hpc1, hrec1, hmsg1⟩, ?_⟩
+  exact ⟨dC, cC, wC, v1, hsC, d, c, w, v, hs, hinv, hfacts⟩
 
 /-- The acting step at an instruction, from its execution. -/
 theorem act_step_of_exec_sess {M : CodeModel} {txt : String}
@@ -459,9 +470,20 @@ theorem jump_step_sess {M : CodeModel} {txt : String}
 /-- The ask step of `p_sessB` from its start state. -/
 theorem ask_step_pSessB {M : CodeModel} (hE : M.elaborate = elaborateText) {h : Hw}
     {u : CSys} (hu : SessInv u) (hpc : (u.ctl 0).pc = 4) :
-    ∃ d cell w v, CStep (M.code p_sessB) (M.decl p_sessB) h u
-      (some (.act 0 (some (.ask 0 0)) true d cell w false)) v ∧
-      SessInv v ∧ SessAskFacts u v :=
-  ask_step_sess (sessFacts_p_sessB hE) hu hpc
+    (∃ d cell w v, CStep (M.code p_sessB) (M.decl p_sessB) h u
+      (some (.act 0 none false d cell w false)) v ∧
+      SessInv v ∧ (v.ctl 0).pc = 5 ∧ v.ref.received = u.ref.received ∧
+      (v.ctl 0).msg 1 = (u.ctl 0).msg 1) ∧
+    (∃ d cell w v1, CStep (M.code p_sessB) (M.decl p_sessB) h u
+      (some (.act 0 none false d cell w false)) v1 ∧
+      ∃ d' cell' w' v, CStep (M.code p_sessB) (M.decl p_sessB) h v1
+        (some (.act 0 (some (.ask 0 0)) true d' cell' w' false)) v ∧
+        SessInv v ∧ SessAskFacts v1 v) := by
+  obtain ⟨dC, cC, wC, v1, hsC, hinv1, hpc1, hrec1, hmsg1⟩ :=
+    const_step_sess (sessFacts_p_sessB hE) hu hpc
+  obtain ⟨d, c, w, v, hs, hinv, hfacts⟩ :=
+    ask_step_sess (sessFacts_p_sessB hE) hinv1 hpc1
+  refine ⟨⟨dC, cC, wC, v1, hsC, hinv1, hpc1, hrec1, hmsg1⟩, ?_⟩
+  exact ⟨dC, cC, wC, v1, hsC, d, c, w, v, hs, hinv, hfacts⟩
 
 end Gabbro.Core.Goal.M1.Session
