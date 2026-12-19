@@ -47,15 +47,15 @@ theorem path_env_irun_prepend {M : IdealRun.Impl} {E : Nat → Prop} {susp : Lis
       have hfiltr : susp.filter (fun d => !Releases M d ([l].filter M.shown)) = susp := by
         apply List.filter_eq_self.mpr
         intro d _
-        rw [hrel l (List.mem_cons_self l ls') d]
+        rw [hrel l List.mem_cons_self d]
         rfl
-      rw [hfiltr] at hrun'
+      rw [← hfiltr] at hrun'
       have hobs : ((l :: ls').filter M.shown) ++ os =
           ([l].filter M.shown) ++ ((ls'.filter M.shown) ++ os) := by
         rw [List.filter_cons, List.filter_cons]
         split <;> simp only [List.cons_append, List.nil_append, List.filter_nil, List.append_assoc]
       rw [hobs]
-      exact IRun.cons (IStep.env hstep (hactor s l u hstep (List.mem_cons_self l ls')))
+      exact IRun.cons (IStep.env hstep (hactor s l u hstep List.mem_cons_self))
         (fun c hc => by cases hc) hrun'
 
 end Gabbro.Core.IdealRun
