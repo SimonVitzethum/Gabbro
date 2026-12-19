@@ -252,11 +252,11 @@ theorem k3m1_spawnjoin_aGuarantees {M : CodeModel} (hE : M.elaborate = elaborate
     · have hlen := (List.getElem?_eq_some_iff.mp hk).1
       simp only [List.length_cons, List.length_nil] at hlen
       interval_cases k <;> simp only [List.getElem?_cons_zero, List.getElem?_cons_succ,
-        Option.some.injEq] at hk <;> subst hk <;> intro c' cap hst _ <;> cases hst
+        Option.some.injEq] at hk <;> subst hk <;> intro c' cap _shp hst _ <;> cases hst
     · have hlen := (List.getElem?_eq_some_iff.mp hk).1
       simp only [List.length_cons, List.length_nil] at hlen
       interval_cases k <;> simp only [List.getElem?_cons_zero, List.getElem?_cons_succ,
-        Option.some.injEq] at hk <;> subst hk <;> intro c' cap hst _ <;> cases hst
+        Option.some.injEq] at hk <;> subst hk <;> intro c' cap _shp hst _ <;> cases hst
     · have hlen := (List.getElem?_eq_some_iff.mp hk).1
       simp only [List.length_cons, List.length_nil] at hlen
       interval_cases k <;> simp only [List.getElem?_cons_zero, List.getElem?_cons_succ,
