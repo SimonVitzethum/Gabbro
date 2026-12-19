@@ -58,7 +58,7 @@ theorem xShare_noSw : ∀ i j, ¬ Sw xShare i j := by
     ⟨_, ⟨_, _, _, _, hi, _⟩ | ⟨_, _, _, _, hi, _⟩⟩ | ⟨_, _, _, _, _, _, hi, _, _, _, _, _⟩ |
     ⟨_, _, _, _, hi, _, _, _, _, _⟩ |
     ⟨_, _, _, _, _, _, _, hi, _, _, _, _, _⟩ |
-    ⟨_, c, _, _, _, _, hi, _, _, _, _, _, hcne, -⟩ | ⟨_, _, _, hi, _, _, _, _, _⟩
+    ⟨_, c, _, _, _, _, hi, _, _, _, _, _, hcne, -⟩ | ⟨_, _, _, hp, -⟩
   · have hc := xShare_cases i _ hi
     rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
   · rcases h with ⟨hlt, ⟨_, _, _, _, hi, _, _⟩ | ⟨_, _, _, hi, _⟩ | ⟨_, _, _, _, _, _, hi, _, _⟩ | ⟨_, hi⟩ |
@@ -91,7 +91,7 @@ theorem xShare_noSw : ∀ i j, ¬ Sw xShare i j := by
     · simp only [Ev.share.injEq] at heq
       obtain ⟨rfl, -, -, -⟩ := heq
       exact hcne rfl
-  · have hc := xShare_cases i _ hi
+  · have hc := xShare_cases i _ hp.1
     rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
 
 /-- Happens-before of the share run goes forward. -/
@@ -179,9 +179,9 @@ theorem xShare_disjointRace : Disjoint xShare ∧ RaceFree xShare := by
   · refine ⟨?_, ?_, ?_⟩
     intro i j h1 e1 a1 d1 h2 e2 a2 d2 hi
     rcases xShare_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
-    · intro i j h e a d l w hh ee _ hdrain _ _ _ _ _ _ _ _ _
+    · intro i j h e a d l w hh ee _ hdrain _ _ _
       rcases xShare_cases j _ hdrain with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
-    · intro i j l w hh ee h e a d hdrain _ _ _ _ _ _ _ _ _ _
+    · intro i j l w hh ee h e a d hdrain _ _ _
       rcases xShare_cases i _ hdrain with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
 
 /-- The share run has no pending effects, leaks or grants. -/
