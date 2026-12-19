@@ -422,8 +422,9 @@ theorem freshIn_append {evs : List Ev} {domB : Ctx → Nat} {e : Ev} {l : Loc}
         · refine ⟨?_, ?_, ?_⟩
           · intro hdrain
             exact hupdlen (fun l' hl' => hdrain l' (by rw [hevlen]; exact congrArg some hl'))
-          · rintro ⟨c, base, size, gen, owner, label, kind, purpose, d, ly, shp, content, hev2, hb1, hb2⟩
-            exact hnoalloc ⟨c, base, size, gen, owner, label, kind, purpose, d, ly, shp, content, hev2, hb1, hb2⟩
+          · intro c base size gen owner label kind purpose d ly shp content hev' hcov
+            exact hnoalloc ⟨c, base, size, gen, owner, label, kind, purpose, d, ly, shp, content,
+              Option.some.inj (hevlen.symm.trans hev'), hcov.1, hcov.2⟩
           · intro l' hev' hl' w' hh' ee' hev'' hw' hloc' hwlt
             obtain ⟨k, hk1, hk2, hk3⟩ := hdrain l' (by rw [hevlen] at hev'; exact Option.some.inj hev') hl' w' hh' ee' (by show evs[w']? = some (.devWrite hh' ee'); rw [← hpt w' (by omega)]; exact hev'') hw' hloc' hwlt
             refine ⟨k, hk1, by omega, ?_⟩
