@@ -45,7 +45,7 @@ theorem sjRefInvFree_init {s : State} (hs : AdmissibleStart s)
     SJRefInv s := by
   obtain ⟨hcells, hword, hheld, hended, -, -, -, -, -, hlocks, hasked, -, hdurableS, hdirty,
     hreceived, hprompted, haskedBy, -, -, -, hstarted, -, -, -, hstartDom, -, -, hticket, -, -,
-    -, -, -, -, -, -, hdevCache, hdevPending⟩ := hs
+    -, -, -, -, -, -, hdevCache, hdevPending, hfreshFree⟩ := hs
   have hinDur : ∀ l, s.inDurable l = false := fun l => by
     simp only [State.inDurable, hdurn]
   refine ⟨?_, ?_, fun c _ => congrFun hended c, hdom, fun c => (congrFun hstartDom c).trans (hdom c),
