@@ -244,7 +244,7 @@ theorem v17_decl_decls : DeclsWellFormed v17 := by
     ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ 
     ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ 
     (by simp only [v17D, List.filterMap_cons, List.filterMap_nil, DeclLine.key];
-        exact List.nodup_singleton _)
+        exact List.nodup_cons.mpr ⟨List.not_mem_nil, List.nodup_nil⟩)
     ?_ ?_ ?_
     (fun s hs => Gabbro.Core.Goal.M1.RefAB.declareLine_printStmt (stop_textOk s hs)) <;>
     ((repeat intro) <;> simp_all only [v17D, List.mem_cons, List.mem_singleton,
@@ -346,11 +346,10 @@ theorem visible_row17_refuted :
     rcases hm with h | h | h | h | h | h <;> omega
   · rw [v17_rows]
     exact List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _
-      (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ List.mem_cons_self))))
+      List.mem_cons_self))
   · rw [v17_rows]
     exact List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _
-      (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _
-        List.mem_cons_self)))))
+      (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ List.mem_cons_self))))
   · intro _
     rw [v17_rows]
     exact List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _
