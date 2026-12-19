@@ -124,7 +124,7 @@ theorem pBig_step_eventR {M : CodeModel} (hM : M.elaborate = elaborateText) {h :
           simpa only [emitted, List.flatMap_cons] using hk
         rw [List.getElem?_append_right (by omega)] at hk2
         simpa only [Nat.add_sub_cancel_left] using hk2
-      obtain ⟨t, u_b, u_m, e', off, he', h1, h2, h3, h4, h5, h6, h7, h8⟩ X
+      obtain ⟨t, u_b, u_m, e', off, he', h1, h2, h3, h4, h5, h6, h7, h8⟩ := ih hmid hk'
       refine ⟨t + 1, u_b, u_m, e', off, ?_, ?_, h2, h3, h4, ?_, ?_, ?_, h8⟩
       · simp only [List.getElem?_cons_succ]
         exact he'
