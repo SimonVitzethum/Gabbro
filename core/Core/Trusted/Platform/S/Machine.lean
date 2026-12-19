@@ -320,13 +320,13 @@ inductive SStep (code : Nat → Option SInstr) (os : Os) (hw : SHw) : SState →
   /- Row 24: an undeclared party sets any register of a running thread, as a tracer does. -/
   | undSet {s : SState} {k : Nat} {t : Thread} {r : GReg} {v : Nat} :
       hw.noUndeclaredAccess = false → v < 2 ^ 64 → s.threads k = some t → t.done = false →
-      k ∉ s.stopping →
+      k ∉ s.stopping.map Prod.fst →
       SStep code os hw s (.undSet k r v)
         ⟨fun j => if j = k then some (t.set r v) else s.threads j, s.mem, s.durable,
           s.stale, s.starts, s.quot, s.flushing, s.mapped, s.offer, s.hist, s.stopping⟩
   /- Row 24: an undeclared party sets the instruction pointer of a running thread. -/
   | undRip {s : SState} {k : Nat} {t : Thread} {npc : Nat} :
-      hw.noUndeclaredAccess = false → s.threads k = some t → t.done = false → k ∉ s.stopping →
+      hw.noUndeclaredAccess = false → s.threads k = some t → t.done = false → k ∉ s.stopping.map Prod.fst →
       SStep code os hw s (.undRip k npc)
         ⟨fun j => if j = k then some { t with rip := npc } else s.threads j, s.mem, s.durable,
           s.stale, s.starts, s.quot, s.flushing, s.mapped, s.offer, s.hist, s.stopping⟩
