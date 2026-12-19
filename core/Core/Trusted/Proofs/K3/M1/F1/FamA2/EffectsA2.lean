@@ -42,7 +42,7 @@ theorem f1_hb_lt_ofList {evs : List Ev} {dom : Ctx → Nat} {dur : Option (Nat �
     rcases h with ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, _, _, hij⟩ | hh |
       ⟨_, _, _, _, hij, -, -, -, -⟩ | ⟨_, _, _, _, hij⟩ | ⟨hij, -⟩ |
       ⟨_, _, _, _, _, _, _, _, _, _, hij, -⟩ | ⟨_, _, _, _, _, _, _, _, hij, -⟩ |
-      ⟨_, _, _, _, _, _, _, _, _, _, _, hij, _, _, _⟩ | ⟨_, _, _, _, _, _, _, _, _, _, hij, _, _, _⟩
+      ⟨_, _, _, _, _, _, _, _, _, _, _, hij, _, _, _⟩ | ⟨_, _, _, _, _, _, _, _, _, _, hij, _, _, _⟩ | hdrain
     · exact hij
     · exact hh.1
     · exact hij
@@ -52,6 +52,8 @@ theorem f1_hb_lt_ofList {evs : List Ev} {dom : Ctx → Nat} {dur : Option (Nat �
     · exact hij
     · exact hij
     · exact hij
+    · obtain ⟨h', e', l', hnew, -⟩ := hdrain
+      exact hnew.2.2.2.1
   | trans _ _ ih1 ih2 => exact Nat.lt_trans ih1 ih2
 
 /-- The start of an event of a list execution is the number of crashes before it. -/
