@@ -94,8 +94,7 @@ theorem p0_witnesses : ∃ h hw, M0.rowsHold p0 h ∧ M0.hwOkS p0 hw ∧
     show i % 2 ^ 32 < j % 2 ^ 32
     rw [Nat.mod_eq_of_lt (show i < 2 ^ 32 by omega), Nat.mod_eq_of_lt (show j < 2 ^ 32 by omega)]
     omega
-  · intro hcon
-    obtain ⟨i, hi, hm⟩ := hcon
+  · obtain ⟨i, hi, hm⟩ := hcon
     rw [p0_rowsOfS] at hi
     simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hi
     rcases hi with rfl | rfl | rfl <;> exact absurd hm (by omega)
