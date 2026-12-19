@@ -54,13 +54,13 @@ theorem swapWire_refutable {codes : Nat → Code} {decls : Nat → Decl} {hws : 
     hv1, hv2, hv3, hv4⟩ := hchain
   obtain ⟨r1, r2, hr1, hr2, hr1en⟩ := hrecv
   refine ⟨fun t => if t = 0 then (u0, [])
-      else if t = 1 then (upd u0 0 v1, [(1, 0, ⟨0, 0, 0⟩)])
-      else if t = 2 then (upd (upd u0 0 v1) 0 v2, [(1, 0, ⟨0, 0, 0⟩)])
-      else if t = 3 then (upd (upd (upd u0 0 v1) 0 v2) 0 v3, [(1, 0, ⟨0, 0, 0⟩)])
+      else if t = 1 then (upd u0 0 v1, [(0, 1, 0, ⟨0, 0, 0⟩)])
+      else if t = 2 then (upd (upd u0 0 v1) 0 v2, [(0, 1, 0, ⟨0, 0, 0⟩)])
+      else if t = 3 then (upd (upd (upd u0 0 v1) 0 v2) 0 v3, [(0, 1, 0, ⟨0, 0, 0⟩)])
       else if t = 4 then (upd (upd (upd (upd u0 0 v1) 0 v2) 0 v3) 0 v4,
-        [(1, 0, ⟨0, 0, 0⟩), (1, 0, ⟨0, 0, 1⟩)])
+        [(0, 1, 0, ⟨0, 0, 0⟩), (0, 1, 0, ⟨0, 0, 1⟩)])
       else if t = 5 then (upd (upd (upd (upd (upd u0 0 v1) 0 v2) 0 v3) 0 v4) 1 r1,
-        [(1, 0, ⟨0, 0, 0⟩)])
+        [(0, 1, 0, ⟨0, 0, 0⟩)])
       else (upd (upd (upd (upd (upd (upd u0 0 v1) 0 v2) 0 v3) 0 v4) 1 r1) 1 r2, []),
     fun t => if t = 0 then only 0 (some (.act 0 (some (.send 0 ⟨0, 0, 0⟩ 0 false none)) true d0 c0 w0 false))
       else if t = 1 then only 0 (some (.act 0 none false d1 c1 w1 true))
@@ -98,7 +98,7 @@ theorem swapWire_refutable {codes : Nat → Code} {decls : Nat → Decl} {hws : 
       show ¬ ((4 + 1 : Nat) = 0) by decide, show ¬ ((4 + 1 : Nat) = 1) by decide,
       show ¬ ((4 + 1 : Nat) = 2) by decide, show ¬ ((4 + 1 : Nat) = 3) by decide,
       show ¬ ((4 + 1 : Nat) = 4) by decide, ↓reduceIte]
-    apply SysStep.deliverBuf (j := 1) (c := 0) (m := ⟨0, 0, 1⟩)
+    apply SysStep.deliverBuf (k := 0) (j := 1) (c := 0) (m := ⟨0, 0, 1⟩)
     · decide
     · exact List.mem_cons_of_mem _ (List.mem_singleton_self _)
     · rfl
@@ -114,7 +114,7 @@ theorem swapWire_refutable {codes : Nat → Code} {decls : Nat → Decl} {hws : 
       show ¬ ((5 + 1 : Nat) = 1) by decide, show ¬ ((5 + 1 : Nat) = 2) by decide,
       show ¬ ((5 + 1 : Nat) = 3) by decide, show ¬ ((5 + 1 : Nat) = 4) by decide,
       show ¬ ((5 + 1 : Nat) = 5) by decide, ↓reduceIte]
-    apply SysStep.deliverBuf (j := 1) (c := 0) (m := ⟨0, 0, 0⟩)
+    apply SysStep.deliverBuf (k := 0) (j := 1) (c := 0) (m := ⟨0, 0, 0⟩)
     · decide
     · exact List.mem_singleton_self _
     · rfl
