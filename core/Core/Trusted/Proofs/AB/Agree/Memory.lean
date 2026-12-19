@@ -74,6 +74,25 @@ theorem run_alloc_of {dom : Ctx → Domain} {run : Run} {a : Nat} {c : Ctx} {bas
     exact ⟨k', x', shp, rfl, h4, h5⟩
   | _ => cases hs
 
+/-- An unzeroed allocation of the reading is the reading of an unzeroed allocation step of A. -/
+theorem run_allocFresh_of {dom : Ctx → Domain} {run : Run} {a : Nat} {c : Ctx} {base size gen o lb : Nat} {k : CellKind}
+    {p du : Nat} {ly : Nat → Option (Nat × Nat)} {content : Loc → Nat}
+    (he : (readX dom dR run).event a = some (.allocFresh c base size gen o lb k p du ly shp content)) :
+    ∃ kd ex shp content, run[a]? = some (.allocFresh c base size lb kd p du ly ex shp content) ∧
+      gen = (((State.empty dom dR).after (run.take a)).cells base).elim 0 (fun cell => cell.gen + 1) ∧
+      o = ((State.empty dom dR).after (run.take a)).dom c := by
+  obtain ⟨hk, hs⟩ := reading_at (he : (readRun (State.empty dom dR) [] run)[a]? = _)
+  rw [List.getElem?_eq_getElem hk]
+  revert hs
+  generalize run[a] = st
+  intro hs
+  cases st with
+  | allocFresh c' b' s' l' k' p' d' y' x' shp' content' =>
+    injection hs with h1 h2 h3 h4 h5 h6 h7 h8 h9 h10 h11 h12
+    subst h1 h2 h3 h6 h8 h9 h10 h11 h12
+    exact ⟨k', x', shp, content, rfl, h4, h5⟩
+  | _ => cases hs
+
 /-- The cell an allocation of A created stays in its place, unchanged, while nothing ends it. -/
 theorem cell_stays {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR : RunOk decl hw dom dR run)
     {a i : Nat} {c : Ctx} {base size lb : Nat} {kd : Kind} {p du : Nat} {ly : Nat → Option (Nat × Nat)} {ex : Bool}
