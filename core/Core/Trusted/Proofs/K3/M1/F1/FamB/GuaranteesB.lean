@@ -240,9 +240,14 @@ theorem f1_bGuarantees {M : CodeModel} {p : String} {head lbl ch : Nat} {qlab : 
       ⟨pc, n, cell, w, sc, ds, heq, -⟩ | ⟨l0, v, heq⟩ | ⟨cell, w, heq⟩ | ⟨l, heq⟩ | ⟨l, heq⟩ <;> cases heq
   · refine ⟨fun i hh e a d hi => (hno_access i hh e a d hi).elim,
       fun i c hh d shp hi => (hno_free i c hh d shp hi).elim,
-      fun i c hh hi => (hno_erase i c hh hi).elim, ?_⟩
-    intro i c base size gen owner label kind purpose dur ly shp hi
-    exact (hno_alloc i c base size gen owner label kind purpose dur ly shp hi).elim
+      fun i c hh hi => (hno_erase i c hh hi).elim, ?_, ?_, ?_⟩
+    · intro i c base size gen owner label kind purpose dur ly shp hi b n hdur
+      rw [hx.2.1, hdurable] at hdur
+      cases hdur
+    · intro i hh e hi
+      exact (hno_devWrite i hh e hi).elim
+    · intro i c base size gen owner label kind purpose dur ly shp hi
+      exact (hno_alloc i c base size gen owner label kind purpose dur ly shp hi).elim
   · intro ch ts hts
     rw [hproto ch] at hts
     cases hts
@@ -285,7 +290,7 @@ theorem f1_bGuarantees {M : CodeModel} {p : String} {head lbl ch : Nat} {qlab : 
         ⟨pc, n, cell, w, sc, ds, heq, -⟩ | ⟨l0, v, heq⟩ | ⟨cell, w, heq⟩ | ⟨l, heq⟩ | ⟨l, heq⟩ <;>
         first | (rw [heq] at huse <;> rcases huse with hu | ⟨d, a, shp, hu⟩ | ⟨d, shp, hu⟩ <;> cases hu) | (rcases huse with hu | ⟨d, a, shp, hu⟩ | ⟨d, shp, hu⟩ <;> cases hu)
     · intro a base size gen owner label kind purpose b n _ hdur
-      rw [hdurable] at hdur
+      rw [hx.2.1, hdurable] at hdur
       cases hdur
   · refine ⟨fun i c d hi => (hno_switch i c d hi).elim,
       fun i c c' d hi => (hno_spawn i c c' d hi).elim⟩

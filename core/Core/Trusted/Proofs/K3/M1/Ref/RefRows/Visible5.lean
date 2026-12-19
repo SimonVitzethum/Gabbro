@@ -42,7 +42,7 @@ theorem v19_decl_decls : DeclsWellFormed v19 := by
     (fun i hi => by
       simp only [v19D, List.mem_cons, List.not_mem_nil, or_false, DeclLine.row.injEq, reduceCtorEq, false_or] at hi
       rcases hi with rfl | rfl | rfl <;>
-        exact ⟨lt_of_lt_of_le (Nat.zero_lt_succ _) h512, by decide, fun h => absurd h (by decide),
+        exact ⟨lt_of_lt_of_le (by omega) h512, by decide, fun h => absurd h (by decide),
           by decide⟩)
     ?_
     (fun i j hi hj => by
@@ -271,7 +271,7 @@ theorem v20_decl_decls : DeclsWellFormed v20 := by
     (fun i hi => by
       simp only [v20D, List.mem_cons, List.not_mem_nil, or_false, DeclLine.row.injEq, reduceCtorEq, false_or] at hi
       rcases hi with rfl | rfl | rfl | rfl <;>
-        exact ⟨lt_of_lt_of_le (Nat.zero_lt_succ _) h512, by decide, fun h => absurd h (by decide),
+        exact ⟨lt_of_lt_of_le (by omega) h512, by decide, fun h => absurd h (by decide),
           by decide⟩)
     ?_
     (fun i j hi hj => by
