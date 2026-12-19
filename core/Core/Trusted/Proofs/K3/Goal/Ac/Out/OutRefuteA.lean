@@ -50,7 +50,7 @@ theorem out_preempt_blocked_by_row22 {hw : Hw} (hns : hw.noSignals = true) {u : 
       (.preempt 1 0 shp) := by
   intro h
   simp only [OutsideStep] at h
-  have hsig := h.2.2.2.2
+  have hsig := h.2.2.2.2.1
   rw [hns] at hsig
   cases hsig
 
@@ -73,7 +73,7 @@ theorem out_preempt_first_step_canonical {hw : Hw} (hns : hw.noSignals = false) 
       ((Decl.ofText p_out).clearance 1))) := by
     simp only [OutsideStep]
     exact ⟨pOut_decl.1, out_outside0, rfl, rfl, hns, trivial⟩
-  exact ⟨_, CStep.env hout⟩
+  exact ⟨_, _, CStep.env hout⟩
 
 /-- The one-step emitted run of that preemption breaks confinement from the
     canonical start: its spawner map is `none` everywhere. -/
