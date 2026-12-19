@@ -55,7 +55,7 @@ theorem runRevokeAfterAccess_hb : StepHb runRevokeAfterAccess 2 3 := by
     without any other synchronisation: the revoke edge does not reach a spawned context. -/
 def runSpawnAccessRevoke : Run :=
   [.alloc 0 1 1 0 .data 0 0 secretLayout false 0, .spawn 0 1 0, .share 0 1 (capAt 1) 0,
-   .access 1 (capAt 1) w6 none 0, .revoke 0 (capAt 1)]
+   .access 1 (capAt 1) w6 none 0, .revoke 0 (capAt 1) 0]
 
 /-- The spawned access and the revoke do not synchronise: the revoke edge requires that no step
     before the revoke spawns the accessing context, and step `1` spawns it. -/
@@ -79,7 +79,7 @@ theorem runSpawnAccessRevoke_not_sync : ¬ stepSync runSpawnAccessRevoke 3 4 := 
 
 /-- The spawned access and the revoke are unordered. -/
 theorem runSpawnAccessRevoke_unordered : ¬ StepHb runSpawnAccessRevoke 3 4 := by
-  have hc : (Step.access 1 (capAt 1) w6 none 0).ctx ≠ (Step.revoke 0 (capAt 1)).ctx :=
+  have hc : (Step.access 1 (capAt 1) w6 none 0).ctx ≠ (Step.revoke 0 (capAt 1) 0).ctx :=
     fun e => by cases e
   exact not_stepHb_next rfl rfl hc runSpawnAccessRevoke_not_sync
 
