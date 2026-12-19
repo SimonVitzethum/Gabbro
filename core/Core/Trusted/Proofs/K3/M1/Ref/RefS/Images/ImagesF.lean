@@ -233,7 +233,7 @@ theorem ref235_4 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
           (t0.addr ⟨.rbx, 0⟩))).next).buf = [] := rfl
       rw [hb]
       simp only [List.length_nil]
-      omega) (List.not_mem_nil 0)
+      omega) List.not_mem_nil
   set s2 := execSucc s1m 0 ((t0.set .rax (S.read64 (t0.view s1m.mem)
     (t0.addr ⟨.rbx, 0⟩))).next) s1m.mem with hs2def
   set tr1 : S.STrace := [(S.SState.start S.genericOs, .outside 1 0 5),
@@ -282,7 +282,7 @@ theorem ref235_4 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
           (t0.addr ⟨.rbx, 0⟩))).next).buf = [] := rfl
       rw [hb]
       simp only [List.length_nil]
-      omega) (List.not_mem_nil 0)
+      omega) List.not_mem_nil
   set s1 := execSucc (S.SState.start S.genericOs) 0
     ((t0.set .rax (S.read64 (t0.view (S.SState.start S.genericOs).mem)
       (t0.addr ⟨.rbx, 0⟩))).next) (S.SState.start S.genericOs).mem with hs1def

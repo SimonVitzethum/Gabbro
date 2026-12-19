@@ -44,7 +44,7 @@ theorem ref235_11 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
       have hb : ((t0.set .rax 9).next).buf = [] := rfl
       rw [hb]
       simp only [List.length_nil]
-      omega) (List.not_mem_nil 0)
+      omega) List.not_mem_nil
   set t1 : S.Thread := (t0.set .rax 9).next with ht1def
   set s1 := execSucc (S.SState.start S.genericOs) 0 t1 (S.SState.start S.genericOs).mem
     with hs1def
@@ -83,7 +83,7 @@ theorem ref235_11 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
     (by
       rw [hrax1]
       exact generic_answer_other (n := 9) (by omega) (by omega) (by omega) (by omega)
-        (by omega)) (List.not_mem_nil 0)
+        (by omega)) List.not_mem_nil
   set s2 := S.callState S.genericOs hw s1 0 t1 0 [] with hs2def
   have hrun : S.SRun (M.simage (rText [.switch 20011 20011])) S.genericOs hw (S.SState.start S.genericOs)
       [(S.SState.start S.genericOs, .exec 0 0),
@@ -319,7 +319,7 @@ theorem ref235_12 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
       have hb : ((t0.set .rax 0).next).buf = [] := rfl
       rw [hb]
       simp only [List.length_nil]
-      omega) (List.not_mem_nil 0)
+      omega) List.not_mem_nil
   set s1 := execSucc (S.SState.start S.genericOs) 0 (t0.set .rax 0).next
     (S.SState.start S.genericOs).mem with hs1def
   have hrun : S.SRun (M.simage (rText [.faults 1 (some 0), .switch 20012 20012])) S.genericOs hw

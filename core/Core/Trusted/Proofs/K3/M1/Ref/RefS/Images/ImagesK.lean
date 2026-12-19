@@ -156,7 +156,7 @@ theorem inOutAdv_steps {img : S.SImage} {hw : S.SHw}
         have hb : ((inOutAdvT0.set .rax 0).next).buf = [] := rfl
         rw [hb]
         simp only [List.length_nil]
-        omega) (List.not_mem_nil 0)
+        omega) List.not_mem_nil
   have ht1rip : inOutAdvT1.rip = 1 := rfl
   have ht1done : inOutAdvT1.done = false := thread_start_facts.2.1
   have ht1blocked : inOutAdvT1.blocked = false := thread_start_facts.2.2.1
@@ -164,7 +164,7 @@ theorem inOutAdv_steps {img : S.SImage} {hw : S.SHw}
     show S.genericOs.blocks 0 inOutAdvT1.args = true
     rfl
   have hstep1 : S.SStep img.code S.genericOs hw inOutAdvS1 (.wait 0) inOutAdvS2 :=
-    S.SStep.wait ht1 ht1done (by rw [ht1rip]; exact hcode1) hblocks1 ht1blocked (List.not_mem_nil 0)
+    S.SStep.wait ht1 ht1done (by rw [ht1rip]; exact hcode1) hblocks1 ht1blocked List.not_mem_nil
   have ht2rip : inOutAdvT2.rip = 1 := rfl
   have ht2rax : inOutAdvT2.reg .rax = 0 := rfl
   have ht2done : inOutAdvT2.done = false := ht1done
@@ -200,7 +200,7 @@ theorem inOutAdv_steps {img : S.SImage} {hw : S.SHw}
       (fun _ => ⟨ht2blocked, List.mem_cons_self⟩)
       hv (fun p hp => absurd hp List.not_mem_nil) (by
         rw [ht2rax]
-        exact generic_answer_input hv) (List.not_mem_nil 0)
+        exact generic_answer_input hv) List.not_mem_nil
   have ht3rip : (inOutAdvT3 hw v).rip = 2 := rfl
   have ht3done : (inOutAdvT3 hw v).done = false := rfl
   have ht3blocked : (inOutAdvT3 hw v).blocked = false := rfl
@@ -212,7 +212,7 @@ theorem inOutAdv_steps {img : S.SImage} {hw : S.SHw}
           rfl
         rw [hb]
         simp only [List.length_nil]
-        omega) (List.not_mem_nil 0)
+        omega) List.not_mem_nil
   have ht4 : (inOutAdvS5 hw v).threads 0 = some (inOutAdvT4 hw v) := by
     show (execSucc (inOutAdvS4 hw v) 0 (inOutAdvT4 hw v) (inOutAdvS4 hw v).mem).threads 0 =
       some (inOutAdvT4 hw v)
@@ -228,7 +228,7 @@ theorem inOutAdv_steps {img : S.SImage} {hw : S.SHw}
         have hb : (((inOutAdvT4 hw v).set .rax 1).next).buf = [] := rfl
         rw [hb]
         simp only [List.length_nil]
-        omega) (List.not_mem_nil 0)
+        omega) List.not_mem_nil
   have ht5 : (inOutAdvS6 hw v).threads 0 = some (inOutAdvT5 hw v) := by
     show (execSucc (inOutAdvS5 hw v) 0 (inOutAdvT5 hw v) (inOutAdvS5 hw v).mem).threads 0 =
       some (inOutAdvT5 hw v)
@@ -271,7 +271,7 @@ theorem inOutAdv_steps {img : S.SImage} {hw : S.SHw}
       (fun hh => by rw [ht5rax] at hh; cases hh)
       pow64_pair.1 (fun p hp => absurd hp List.not_mem_nil) (by
         rw [ht5rax]
-        exact generic_answer_output_zero hargs0 hargs1 hargs4) (List.not_mem_nil 0)
+        exact generic_answer_output_zero hargs0 hargs1 hargs4) List.not_mem_nil
   exact ⟨hstep0, hstep1, hstep2, hstep3, hstep4, hstep5, hstep6⟩
 
 /-- Each gadget choice below `7` is a step from the state after the previous
