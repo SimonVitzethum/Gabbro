@@ -173,7 +173,7 @@ theorem effect_of {s : State} {r : Step} (hm : memorySafeAt s r) (l : Loc) : Wor
       obtain ⟨p0, hp0⟩ : ∃ p0, s.devPending.find? (fun p => p.2.2.loc = l') = some p0 :=
         Option.isSome_iff_exists.mp
           ((List.find?_isSome (p := fun p : Ctx × Cap × Event => decide (p.2.2.loc = l'))).mpr
-            ⟨(c0, v0, e0), hp, decide_eq_true hloc0⟩)
+            ⟨(c0, v0, e0), List.mem_of_find?_eq_some hp, decide_eq_true hloc0⟩)
       obtain ⟨c1, _, E1⟩ := p0
       refine WordEffect.write E1.value ?_ rfl (by
         intro v' hv
