@@ -224,12 +224,12 @@ theorem p0_declsWellFormed : DeclsWellFormed p0 := by
     ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_,
     ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, hfinal⟩ <;>
     ((repeat intro) <;>
-      simp_all only [p0D, m1RowDecls_eq, List.cons_append, List.nil_append, List.map_cons,
+      simp_all only [rowKinds, p0D, m1RowDecls_eq, List.cons_append, List.nil_append, List.map_cons,
         List.map_nil, List.mem_cons, List.not_mem_nil, or_false, Option.some.injEq,
         reduceCtorEq, DeclLine.row.injEq, exists_false, false_and, and_false, not_false_eq_true,
         List.filterMap_cons, List.filterMap_nil, DeclLine.key, Option.toList_some, List.append_nil,
         List.nodup_cons, List.nodup_nil, and_true] <;>
-      (repeat' (rcases ‹_ ∨ _› with rfl | rfl)) <;>
+      (repeat' (rcases (show _ ∨ _ from by assumption) with rfl | rfl)) <;>
       (try omega) <;> (try contradiction) <;> (try rfl))
 
 /-- A jump line reads when its target reaches an instruction (stated over variables, so the decision
@@ -264,7 +264,7 @@ theorem p0_lineReads : ∀ i f, (lineForms p0)[i]? = some f → i < headerLen p0
         (LineForm.size (namedRegs p0) (tempBase p0)), n = 1 := by
       intro n hn
       rw [p0_sizes] at hn
-      simp only [List.mem_append, List.mem_map] at hn
+      simp only [List.mem_append, List.mem_map, List.mem_cons, List.not_mem_nil, or_false] at hn
       rcases hn with ⟨a, -, ha⟩ | rfl | rfl
       · simp only [] at ha
         omega
@@ -292,7 +292,7 @@ theorem p0_lineReads : ∀ i f, (lineForms p0)[i]? = some f → i < headerLen p0
         (LineForm.size (namedRegs p0) (tempBase p0)), n = 1 := by
       intro n hn
       rw [p0_sizes] at hn
-      simp only [List.mem_append, List.mem_map] at hn
+      simp only [List.mem_append, List.mem_map, List.mem_cons, List.not_mem_nil, or_false] at hn
       rcases hn with ⟨a, -, ha⟩ | rfl | rfl
       · simp only [] at ha
         omega
