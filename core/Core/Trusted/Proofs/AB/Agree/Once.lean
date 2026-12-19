@@ -111,7 +111,7 @@ theorem agree_spawnOnce {dom : Ctx → Domain} {run : Run} (h : Confinement (Sta
     · exact Or.inl (spawn_crash h hi hj hlt)
     · exact Or.inr (spawn_crash h hj hi hlt)
   · obtain ⟨hk, hst⟩ := reading_at (he : (readRun (State.empty dom dR) [] run)[j]? = _)
-    have hr : run[j] = .preempt c c' hs shp := by
+    have hr : run[j] = .preempt c c' shp := by
       revert hst
       generalize run[j] = r
       intro hst
@@ -132,7 +132,7 @@ theorem agree_spawnsConfined {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run
   obtain ⟨h1, h2, h3⟩ := agree_spawnOnce h
   refine ⟨h1, h2, fun j c c' hs shp he => ⟨?_, (h3 j c c' hs shp he).2⟩⟩
   obtain ⟨hk, hst⟩ := reading_at (he : (readRun (State.empty dom dR) [] run)[j]? = _)
-  have hr : run[j] = .preempt c c' hs shp := by
+  have hr : run[j] = .preempt c c' shp := by
     revert hst
     generalize run[j] = r
     intro hst
