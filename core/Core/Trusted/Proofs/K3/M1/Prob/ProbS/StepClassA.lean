@@ -24,10 +24,10 @@ theorem scontract_eq_generic {M : CodeModel} {p : String}
     (hos : osOfText p = 0) (hdur : durableOfText p = none)
     (h17 : 17 ∉ rowsOfText p) (h19 : 19 ∉ rowsOfText p) :
     M.scontract p = S.genericContract := by
-  have hf : (decide (17 ∈ rowsOfText p)) = false := by
-    rw [decide_eq_false_iff_not]; exact h17
-  have hs : (decide (19 ∈ rowsOfText p)) = false := by
-    rw [decide_eq_false_iff_not]; exact h19
+  have hf : (rowsOfText p).contains 17 = false := by
+    simp only [List.contains_iff_mem, Bool.false_eq_true, iff_false]; exact h17
+  have hs : (rowsOfText p).contains 19 = false := by
+    simp only [List.contains_iff_mem, Bool.false_eq_true, iff_false]; exact h19
   simp only [CodeModel.scontract, hos, hdur, S.osCatalogue, Option.getD_some, hf, hs]
   rfl
 

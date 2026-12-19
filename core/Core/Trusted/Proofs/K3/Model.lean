@@ -396,15 +396,10 @@ theorem p0_scontract : (M0.scontract p0).io = S.genericContract.io ∧
     (∀ x, (M0.scontract p0).persistent x = false) := by
   have hos : osOfText p0 = 0 := p0_selections.2.1
   have hdur : durableOfText p0 = none := p0_selections.2.2.1
-  have hf : (decide (17 ∈ rowsOfText p0)) = false := by
-    rw [decide_eq_false_iff_not]
-    intro hm
-    rw [p0_selections.1] at hm
-    simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hm
-    rcases hm with h | h | h | h <;> omega
-  have hs19 : (decide (19 ∈ rowsOfText p0)) = true := by
-    rw [decide_eq_true_eq, p0_selections.1]
-    exact List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ List.mem_cons_self))
+  have hf : (rowsOfText p0).contains 17 = false := by
+    rw [p0_selections.1]; rfl
+  have hs19 : (rowsOfText p0).contains 19 = true := by
+    rw [p0_selections.1]; rfl
   refine ⟨?_, ?_, ?_, ?_⟩ <;>
     simp only [CodeModel.scontract, hos, hdur, S.osCatalogue, S.genericContract,
       Option.getD_some, hf, hs19] <;>

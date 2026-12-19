@@ -317,12 +317,8 @@ theorem os0_ok : S.OsOk (M0.scontract p0) os0 := by
             omega
       · exact (hn5 hn5').elim
   · intro hf
-    have hf17 : (decide (17 ∈ rowsOfText p0)) = false := by
-      rw [decide_eq_false_iff_not]
-      intro hm
-      rw [p0_selections.1] at hm
-      simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hm
-      rcases hm with h | h | h | h <;> omega
+    have hf17 : (rowsOfText p0).contains 17 = false := by
+      rw [p0_selections.1]; rfl
     have hfr : (M0.scontract p0).freshRandom = false := hf17
     rw [hfr] at hf
     cases hf
