@@ -209,14 +209,14 @@ theorem freshFree_append_devWrite {dom : Ctx → Domain} {dur : Option (Nat × N
     by_cases hl : ev.loc = l
     · have hmsr' : memorySafeAt ((State.empty dom dur).after run) (.devWrite c via ev) := hmsr
       have hwk : ev.kind = .write := hmsr'
-      simp only [Step.apply, hl, List.find?_cons, decide_eq_true_eq, reduceCtorEq, ih2, PendingAt, readStep, hevlen]
+      simp only [Step.apply, hl, List.find?_cons, decide_eq_true_eq, decide_true, reduceCtorEq, ih2, PendingAt, readStep, hevlen]
       constructor
       · intro _
         exact Or.inr ⟨toHandle via, ev, rfl, by simp only [AccessKind.writes, hwk], hl⟩
       · rintro (⟨-, -, -, -⟩ | ⟨hh, ee, heq, hw3, hl3⟩)
-        · trivial
-        · trivial
-    · simp only [Step.apply, hl, List.find?_cons, decide_eq_false, ih2, PendingAt, readStep, hevlen,
+        · by decide
+        · by decide
+    · simp only [Step.apply, hl, List.find?_cons, decide_eq_false, decide_false, ih2, PendingAt, readStep, hevlen,
         reduceCtorEq]
       constructor
       · intro h
@@ -292,18 +292,20 @@ theorem freshFree_append_drainDev {dom : Ctx → Domain} {dur : Option (Nat × N
           Execution.Zeroes, Execution.FreshAt, Execution.ResetsAt, Execution.Faults, hevlen, reduceCtorEq]
         constructor
         · intro hold
-          refine Or.inl ⟨hold.1, fun h => (by simp only [readStep, Option.some.injEq, reduceCtorEq] at h), ?_, ?_, ?_⟩
+          refine Or.inl ⟨hold, fun h => (by simp only [readStep, Option.some.injEq, reduceCtorEq] at h), ?_, ?_, ?_⟩
           · intro hdrain hU
             rcases hU with (⟨hh, e', a', d', hev', -, -⟩ | ⟨l', w', hh', ee', hev', hll, -, -, -, -⟩) |
               (⟨c', base', size', gen', owner', label', kind', purpose', d', ly', shp', hev', -, -, -⟩ |
                ⟨cc, hh2, hev', -⟩) | hF | hR | ⟨v, hfv⟩
-            · simp at hev'
+            · exact absurd (hevlen.symm.trans hev') (by simp only [readStep, Option.some.injEq, reduceCtorEq, not_false_eq_true])
             · exact (hdrain l' hev') hll
-            · simp at hev'
-            · simp at hev'
-            · simp at hF
-            · simp at hR
-            · simp at hfv
+            · exact absurd (hevlen.symm.trans hev') (by simp only [readStep, Option.some.injEq, reduceCtorEq, not_false_eq_true])
+            · exact absurd (hevlen.symm.trans hev') (by simp only [readStep, Option.some.injEq, reduceCtorEq, not_false_eq_true])
+            · obtain ⟨c', base', size', gen', owner', label', kind', purpose', d', ly', shp', content', hev', -, -, -⟩ := hF
+              exact absurd (hevlen.symm.trans hev') (by simp only [readStep, Option.some.injEq, reduceCtorEq, not_false_eq_true])
+            · obtain ⟨d', a', c', b', s', g', o', lab', k', p', hev', -⟩ := hR
+              exact absurd (hevlen.symm.trans hev') (by simp only [readStep, Option.some.injEq, reduceCtorEq, not_false_eq_true])
+            · exact absurd (hevlen.symm.trans hfv) (by simp only [readStep, Option.some.injEq, reduceCtorEq, not_false_eq_true])
           · rintro ⟨c', base', size', gen', owner', label', kind', purpose', d', ly', shp', content', heq, -, -⟩
             simp only [readStep, Option.some.injEq, reduceCtorEq] at heq
           · intro l' heq' hl' w' hh' ee' hev'' hw' hloc' hwlt
@@ -322,7 +324,8 @@ theorem freshFree_append_drainDev {dom : Ctx → Domain} {dur : Option (Nat × N
                       ∃ d, (readRun (State.empty dom dur) [] run)[k]? = some (.resetDev d)) :=
                     fun h => hcl ⟨k, hk1, hk2, h⟩
                   simp only [not_or] at hk3
-                  exact hk3⟩
+                  exact ⟨fun h => hk3.1 ((hpt k hk2) ▸ h), fun h => hk3.2.1 ((hpt k hk2) ▸ h),
+                    fun d h => hk3.2.2 d ((hpt k hk2) ▸ h)⟩⟩
               have hfindne := ih2.mpr hpend
               rw [hfind] at hfindne
               exact hfindne rfl
@@ -335,8 +338,7 @@ theorem freshFree_append_drainDev {dom : Ctx → Domain} {dur : Option (Nat × N
         constructor
         · intro hold
           obtain ⟨pp, hp⟩ := Option.ne_none_iff_exists.mp hfind
-          rw [hp] at hold
-          simp only [Option.elim_some, List.mem_filter, eq_self_iff_true, decide_true, Bool.not_true,
+          simp only [hp, Option.elim_some, List.mem_filter, eq_self_iff_true, decide_true, Bool.not_true,
             Bool.false_eq_true, false_and] at hold
         · rintro (⟨holdF, -, -, -, -⟩ | ⟨c', base', size', gen', owner', label', kind', purpose', d', ly', shp', content', heq, -, -, -⟩)
           · have hpend : PendingAt (readRun (State.empty dom dur) [] run)
