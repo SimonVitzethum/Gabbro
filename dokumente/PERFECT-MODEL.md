@@ -580,10 +580,13 @@ names:
   `TimeIsolation`, `ConjunctNonEmpty` exhibits a program whose run
   violates exactly that conjunct and which `Local` refuses; replacing any such conjunct by `True` makes one of these
   theorems false, so no part of a definition is decoration. In the built goal the refuters stand as conjuncts of
-  `CodeModel.NonVacuous`, each over a well-formed text (the `DeclsWellFormed` refuter and the text-leg refuter
-  excepted): for the A/B legs executed independence theorems in `Proofs/` exhibit them, while for the structural
-  legs (entry bound, boundedness, closedness, the device tail, the text leg) the refuter conjuncts are asserted
-  there and no executed independence theorem exists yet — that remainder is open work, like the clause kinds below,
+  `CodeModel.NonVacuous`, each over a well-formed text (the `DeclsWellFormed` refuter, the text-leg refuter and
+  the closedness refuter excepted — the closedness refuter shows a text whose lines all parse to forms past its
+  header but whose successor check refuses it, the successor check being part of well-formedness itself, so no
+  well-formed text over the elaboration is unclosed): for the A/B legs executed independence theorems in
+  `Proofs/` exhibit them, while for the structural legs (entry bound, boundedness, closedness, the device tail,
+  the text leg) the refuter conjuncts are asserted there and no executed independence theorem exists yet — that
+  remainder is open work, like the clause kinds below,
   and `ConjunctNonEmpty` claims nothing about it beyond the asserted refuter. Two further classes have no program
 refuter: definitional conjuncts (the unconditional elaboration and site-map pinning, the start leg
 `AdmissibleStart (M.start p)` — definitional, since the start is by definition the empty start — and the
