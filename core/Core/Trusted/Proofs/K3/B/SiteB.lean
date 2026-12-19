@@ -48,7 +48,7 @@ theorem k3_siteReachedB : ∀ p, M0.accepts p → ∀ s, s < (sitesOf p).length 
       some (.send 0 0 0 0 false none) := by
     rw [hpc1, p0_code_instr]
     simp only [show ¬ ((4 : Nat) = 3) by omega, ↓reduceIte, ↓reduceIte]
-  have hemits : Emits xPlain hw (fun ins' => hw.dur ins' 0
+  have hemits : Emits xPlain h (fun ins' => h.dur ins' 0
         ((((TCtl.init (M0.code p0) 0).put 0 0 (TCtl.init (M0.code p0) 0).ctlLab).next.atJoin
           (M0.code p0).joinAt).view ins')) 0 2
       (((TCtl.init (M0.code p0) 0).put 0 0
@@ -60,7 +60,7 @@ theorem k3_siteReachedB : ∀ p, M0.accepts p → ∀ s, s < (sitesOf p).length 
         (M0.code p0).joinAt).next :=
     Emits.send 0 0 0 0 false none none rfl
   have hdomS : xPlain.DomainAt 0 2 0 := mem4_domainAt_zero (fun i e hi => evsPlain_cases hi) 2
-  have hrest : Thread xPlain (M0.code p0) hw 0
+  have hrest : Thread xPlain (M0.code p0) h 0
       { ((((TCtl.init (M0.code p0) 0).put 0 0 (TCtl.init (M0.code p0) 0).ctlLab).next.atJoin
           (M0.code p0).joinAt).next) with
         owed := some ⟨.send 0 0 0 0 false none,
@@ -71,12 +71,12 @@ theorem k3_siteReachedB : ∀ p, M0.accepts p → ∀ s, s < (sitesOf p).length 
             ((TCtl.init (M0.code p0) 0).ctlLab)).next).touchOf
             ((((TCtl.init (M0.code p0) 0).put 0 0
               ((TCtl.init (M0.code p0) 0).ctlLab)).next.atJoin
-              (M0.code p0).joinAt).next) (.send 0 0 0 0 false none), hw.timingCell 0, 0, false⟩ }
+              (M0.code p0).joinAt).next) (.send 0 0 0 0 false none), h.timingCell 0, 0, false⟩ }
       [(3, tickEvN), (4, touchEvN)] := by
-    have hu : xPlain.uarchAt 3 (hw.timingCell 0) = 0 := by
+    have hu : xPlain.uarchAt 3 (h.timingCell 0) = 0 := by
       rw [tcell 0]
       rfl
-    have htick : Thread xPlain (M0.code p0) hw 0
+    have htick : Thread xPlain (M0.code p0) h 0
         { ((((TCtl.init (M0.code p0) 0).put 0 0
             ((TCtl.init (M0.code p0) 0).ctlLab)).next.atJoin
             (M0.code p0).joinAt).next) with
@@ -88,17 +88,17 @@ theorem k3_siteReachedB : ∀ p, M0.accepts p → ∀ s, s < (sitesOf p).length 
               ((TCtl.init (M0.code p0) 0).ctlLab)).next).touchOf
               ((((TCtl.init (M0.code p0) 0).put 0 0
                 ((TCtl.init (M0.code p0) 0).ctlLab)).next.atJoin
-                (M0.code p0).joinAt).next) (.send 0 0 0 0 false none), hw.timingCell 0, 0, true⟩ }
+                (M0.code p0).joinAt).next) (.send 0 0 0 0 false none), h.timingCell 0, 0, true⟩ }
         [(4, touchEvN)] := by
-      rw [show touchEvN = .touch 0 (hw.timingCell 0)
-          (hw.touch (xPlain.uarchAt 4 (hw.timingCell 0)) (.send 0 0 0 0 false none)
+      rw [show touchEvN = .touch 0 (h.timingCell 0)
+          (h.touch (xPlain.uarchAt 4 (h.timingCell 0)) (.send 0 0 0 0 false none)
             ((((TCtl.init (M0.code p0) 0).put 0 0
               ((TCtl.init (M0.code p0) 0).ctlLab)).next).touchOf
               ((((TCtl.init (M0.code p0) 0).put 0 0
                 ((TCtl.init (M0.code p0) 0).ctlLab)).next.atJoin
                 (M0.code p0).joinAt).next) (.send 0 0 0 0 false none))) from by
         simp only [touchEvN, tcell 0, htouch]]
-      exact @Thread.touch xPlain (M0.code p0) hw 0 _ ⟨.send 0 0 0 0 false none,
+      exact @Thread.touch xPlain (M0.code p0) h 0 _ ⟨.send 0 0 0 0 false none,
             (((TCtl.init (M0.code p0) 0).put 0 0
               ((TCtl.init (M0.code p0) 0).ctlLab)).next).view
               (.send 0 0 0 0 false none),
@@ -106,13 +106,13 @@ theorem k3_siteReachedB : ∀ p, M0.accepts p → ∀ s, s < (sitesOf p).length 
               ((TCtl.init (M0.code p0) 0).ctlLab)).next).touchOf
               ((((TCtl.init (M0.code p0) 0).put 0 0
                 ((TCtl.init (M0.code p0) 0).ctlLab)).next.atJoin
-                (M0.code p0).joinAt).next) (.send 0 0 0 0 false none), hw.timingCell 0, 0, true⟩
+                (M0.code p0).joinAt).next) (.send 0 0 0 0 false none), h.timingCell 0, 0, true⟩
             4 [] rfl rfl (Thread.done _)
-    rw [show tickEvN = .tick 0 (hw.dur (.send 0 0 0 0 false none) 0
+    rw [show tickEvN = .tick 0 (h.dur (.send 0 0 0 0 false none) 0
         ((((TCtl.init (M0.code p0) 0).put 0 0 (TCtl.init (M0.code p0) 0).ctlLab).next).view
           (.send 0 0 0 0 false none))) false from by
       simp only [tickEvN, hdur]]
-    exact @Thread.tick xPlain (M0.code p0) hw 0 _ ⟨.send 0 0 0 0 false none,
+    exact @Thread.tick xPlain (M0.code p0) h 0 _ ⟨.send 0 0 0 0 false none,
             (((TCtl.init (M0.code p0) 0).put 0 0
               ((TCtl.init (M0.code p0) 0).ctlLab)).next).view
               (.send 0 0 0 0 false none),
@@ -120,9 +120,9 @@ theorem k3_siteReachedB : ∀ p, M0.accepts p → ∀ s, s < (sitesOf p).length 
               ((TCtl.init (M0.code p0) 0).ctlLab)).next).touchOf
               ((((TCtl.init (M0.code p0) 0).put 0 0
                 ((TCtl.init (M0.code p0) 0).ctlLab)).next.atJoin
-                (M0.code p0).joinAt).next) (.send 0 0 0 0 false none), hw.timingCell 0, 0, false⟩
+                (M0.code p0).joinAt).next) (.send 0 0 0 0 false none), h.timingCell 0, 0, false⟩
             3 [(4, touchEvN)] rfl rfl hu htick
-  have hsend : Thread xPlain (M0.code p0) hw 0
+  have hsend : Thread xPlain (M0.code p0) h 0
       (((TCtl.init (M0.code p0) 0).put 0 0
         ((TCtl.init (M0.code p0) 0).ctlLab)).next)
       [(2, sendEvN), (3, tickEvN), (4, touchEvN)] :=
