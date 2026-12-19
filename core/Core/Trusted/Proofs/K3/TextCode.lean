@@ -277,9 +277,10 @@ theorem p0_lineReads : ∀ i f, (lineForms p0)[i]? = some f → i < headerLen p0
     rw [haddr]
     have hlt3 : p0D.length + 1 < p0D.length + p0Stmts.length := by
       simp only [hlen2]; omega
+    have hnot1 : ¬ (p0D.length + 1 < p0D.length) := by omega
     simp only [Nat.add_zero, Nat.add_sub_cancel_left, p0_placed, List.getElem?_map,
       List.getElem?_range hlt3, Option.map_some,
-      Option.bind_some, hnot, ↓reduceIte, Option.isSome_some, List.all_cons, List.all_nil,
+      Option.bind_some, hnot, hnot1, ↓reduceIte, Option.isSome_some, List.all_cons, List.all_nil,
       Bool.and_true]
   by_cases h1 : i = p0D.length + 1
   · subst h1
