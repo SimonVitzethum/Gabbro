@@ -288,10 +288,8 @@ theorem k3m1_sess_sysStuck {M : CodeModel} (hE : M.elaborate = elaborateText)
     (hstep : ∀ t, SysStep (fun k => M.code (sessPair.getD k ""))
       (fun k => M.decl (sessPair.getD k "")) hs 2 sessWiring (state t) (label t)
       (state (t + 1))) :
-    sessWiring.Ranked → (∀ k, k < 2 →
-      FairRun (M.code (sessPair.getD k "")) (M.decl (sessPair.getD k ""))
-        (hs k) (fun t => (state t).1 k) (fun t => label t k)) →
-    BufferFair sessWiring 2 state label →
+    sessWiring.Ranked → SystemFair (fun k => M.code (sessPair.getD k ""))
+      (fun k => M.decl (sessPair.getD k "")) hs 2 sessWiring state label →
     ¬ ∃ (t₀ : Nat) (g : List (Nat × Ctx)), g ≠ [] ∧
       (∀ s, t₀ ≤ s → ¬ Broken sessWiring 2 state label s) ∧ ∀ p ∈ g,
         (∃ p' ∈ g, StuckOn sessWiring ((fun k => M.code (sessPair.getD k "")) p.1) p.1
@@ -300,7 +298,8 @@ theorem k3m1_sess_sysStuck {M : CodeModel} (hE : M.elaborate = elaborateText)
           (fun t => (state t).1) label t₀ p.2 ∧
           ∃ x ∈ sessWiring.out p.1, x.prog = p' ∧ ∀ t, t₀ ≤ t →
             ((state t).1 p').ref.ended x.dst = true) := by
-  intro _ hfair hfairBuf hex
+  intro _ hfairSys hex
+  obtain ⟨hfair, hfairBuf⟩ := hfairSys
   obtain ⟨t0, g, hgne, hnotBroken, hg⟩ := hex
   obtain ⟨p, hp⟩ := List.exists_mem_of_ne_nil g hgne
   obtain ⟨hinv, -⟩ := sessSysRun_inv hE hrows h0 hstep
@@ -351,7 +350,7 @@ theorem k3m1_sess_sysStuck {M : CodeModel} (hE : M.elaborate = elaborateText)
         rw [ho]
         exact List.mem_singleton_self _
     exact hnoRecv t' mm' (le_trans hm (le_trans (Nat.le_succ m) ht'm)) (by rw [hp2]; exact hrec)
-      ⟨⟨0, p.1, 0, 0⟩, hmem, rfl, hp2.symm, hqid0.symm⟩
+      ⟨⟨0, p.1, 0, 0⟩, hmem, rfl, hp2.symm, hqid0.1.symm⟩
   · -- No context of the pair ever ends, so the ended disjunct cannot occur.
     have hp'2 : p' < 2 := by
       rcases sessWiring_out p.1 x hx with ⟨-, rfl⟩ | ⟨-, rfl⟩
