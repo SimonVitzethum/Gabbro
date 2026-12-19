@@ -32,17 +32,20 @@ theorem implB_midCan_recv_true {code : Code} {E : Execution → Prop} {outside :
 /-- The count of a visible label whose context cannot continue mid-instruction is one. -/
 theorem if_count_one {a b : Bool} (ha : a = true) (hb : b = false) :
     (if a && !b then (1 : Nat) else 0) = 1 := by
-  rw [ha, hb]
+  subst ha
+  subst hb
+  rfl
 
 /-- The count of an invisible label is zero. -/
 theorem if_count_zero_left {a b : Bool} (ha : a = false) :
     (if a && !b then (1 : Nat) else 0) = 0 := by
-  simp only [ha, Bool.false_and, ↓reduceIte]
+  subst ha
+  rfl
 
 /-- The count of a label that can continue mid-instruction is zero. -/
 theorem if_count_zero_right {a b : Bool} (hb : b = true) :
     (if a && !b then (1 : Nat) else 0) = 0 := by
-  simp only [hb, Bool.not_true, Bool.and_false, ↓reduceIte]
+  cases a <;> subst hb <;> rfl
 
 /-- Satisfiable: an answer arriving while an instruction is open stands in its unit — the send, the
 answer after its effect, its tick and its touch group as one unit with the send as its visible step. -/
@@ -127,13 +130,13 @@ theorem implB_mid_grouping_erfuellbar :
   refine ⟨List.cons_ne_nil _ _, ⟨_, UnitPath.cons h1 (Or.inl ⟨rfl, rfl⟩) (UnitPath.cons h2
     (Or.inl ⟨rfl, rfl⟩) (UnitPath.cons h3 (Or.inr ⟨rfl, Or.inr (Or.inr (Or.inr hmid))⟩)
     (UnitPath.cons h4 (Or.inl ⟨rfl, rfl⟩) (.nil _)))), ?_⟩, ?_⟩
-  · have hvS : (implB (⟨fun _ => none, fun _ => 0⟩ : Code) (fun y => y = Execution.ofList [Ev.send 0 ⟨0, 0, 0⟩ 0 false none, Ev.tick 0 1 false, Ev.recv 0 ⟨0, 0, 0⟩, Ev.touch 0 0 0] (fun _ => 0) none) (fun _ => false) none).visible (some ((Ev.send 0 ⟨0, 0, 0⟩ 0 false none).untimed, (Ev.send 0 ⟨0, 0, 0⟩ 0 false none).shown (fun _ => false) none [])) = true := rfl
-    have hvT : (implB (⟨fun _ => none, fun _ => 0⟩ : Code) (fun y => y = Execution.ofList [Ev.send 0 ⟨0, 0, 0⟩ 0 false none, Ev.tick 0 1 false, Ev.recv 0 ⟨0, 0, 0⟩, Ev.touch 0 0 0] (fun _ => 0) none) (fun _ => false) none).visible (some ((Ev.tick 0 1 false).untimed, (Ev.tick 0 1 false).shown (fun _ => false) none [Ev.send 0 ⟨0, 0, 0⟩ 0 false none])) = false := rfl
-    have hvR : (implB (⟨fun _ => none, fun _ => 0⟩ : Code) (fun y => y = Execution.ofList [Ev.send 0 ⟨0, 0, 0⟩ 0 false none, Ev.tick 0 1 false, Ev.recv 0 ⟨0, 0, 0⟩, Ev.touch 0 0 0] (fun _ => 0) none) (fun _ => false) none).visible (some ((Ev.recv 0 ⟨0, 0, 0⟩).untimed, (Ev.recv 0 ⟨0, 0, 0⟩).shown (fun _ => false) none [Ev.send 0 ⟨0, 0, 0⟩ 0 false none, Ev.tick 0 1 false])) = true := rfl
-    have hvTo : (implB (⟨fun _ => none, fun _ => 0⟩ : Code) (fun y => y = Execution.ofList [Ev.send 0 ⟨0, 0, 0⟩ 0 false none, Ev.tick 0 1 false, Ev.recv 0 ⟨0, 0, 0⟩, Ev.touch 0 0 0] (fun _ => 0) none) (fun _ => false) none).visible (some ((Ev.touch 0 0 0).untimed, (Ev.touch 0 0 0).shown (fun _ => false) none [Ev.send 0 ⟨0, 0, 0⟩ 0 false none, Ev.tick 0 1 false, Ev.recv 0 ⟨0, 0, 0⟩])) = false := rfl
-    have hmS : (implB (⟨fun _ => none, fun _ => 0⟩ : Code) (fun y => y = Execution.ofList [Ev.send 0 ⟨0, 0, 0⟩ 0 false none, Ev.tick 0 1 false, Ev.recv 0 ⟨0, 0, 0⟩, Ev.touch 0 0 0] (fun _ => 0) none) (fun _ => false) none).midCan [] (some ((Ev.send 0 ⟨0, 0, 0⟩ 0 false none).untimed, (Ev.send 0 ⟨0, 0, 0⟩ 0 false none).shown (fun _ => false) none [])) 0 = false := rfl
-    have hmT : (implB (⟨fun _ => none, fun _ => 0⟩ : Code) (fun y => y = Execution.ofList [Ev.send 0 ⟨0, 0, 0⟩ 0 false none, Ev.tick 0 1 false, Ev.recv 0 ⟨0, 0, 0⟩, Ev.touch 0 0 0] (fun _ => 0) none) (fun _ => false) none).midCan [Ev.send 0 ⟨0, 0, 0⟩ 0 false none] (some ((Ev.tick 0 1 false).untimed, (Ev.tick 0 1 false).shown (fun _ => false) none [Ev.send 0 ⟨0, 0, 0⟩ 0 false none])) 0 = false := rfl
-    have hmTo : (implB (⟨fun _ => none, fun _ => 0⟩ : Code) (fun y => y = Execution.ofList [Ev.send 0 ⟨0, 0, 0⟩ 0 false none, Ev.tick 0 1 false, Ev.recv 0 ⟨0, 0, 0⟩, Ev.touch 0 0 0] (fun _ => 0) none) (fun _ => false) none).midCan [Ev.send 0 ⟨0, 0, 0⟩ 0 false none, Ev.tick 0 1 false, Ev.recv 0 ⟨0, 0, 0⟩] (some ((Ev.touch 0 0 0).untimed, (Ev.touch 0 0 0).shown (fun _ => false) none [Ev.send 0 ⟨0, 0, 0⟩ 0 false none, Ev.tick 0 1 false, Ev.recv 0 ⟨0, 0, 0⟩])) 0 = false := rfl
+  · have hvS : (implB (⟨fun _ => none, fun _ => 0⟩ : Code) (fun y => y = Execution.ofList [Ev.send 0 ⟨0, 0, 0⟩ 0 false none, Ev.tick 0 1 false, Ev.recv 0 ⟨0, 0, 0⟩, Ev.touch 0 0 0] (fun _ => 0) none) (fun _ => false) none).visible (some ((Ev.send 0 ⟨0, 0, 0⟩ 0 false none).untimed, (Ev.send 0 ⟨0, 0, 0⟩ 0 false none).shown (fun _ => false) none []) : Option (Ev × Bool)) = true := rfl
+    have hvT : (implB (⟨fun _ => none, fun _ => 0⟩ : Code) (fun y => y = Execution.ofList [Ev.send 0 ⟨0, 0, 0⟩ 0 false none, Ev.tick 0 1 false, Ev.recv 0 ⟨0, 0, 0⟩, Ev.touch 0 0 0] (fun _ => 0) none) (fun _ => false) none).visible (some ((Ev.tick 0 1 false).untimed, (Ev.tick 0 1 false).shown (fun _ => false) none [Ev.send 0 ⟨0, 0, 0⟩ 0 false none]) : Option (Ev × Bool)) = false := rfl
+    have hvR : (implB (⟨fun _ => none, fun _ => 0⟩ : Code) (fun y => y = Execution.ofList [Ev.send 0 ⟨0, 0, 0⟩ 0 false none, Ev.tick 0 1 false, Ev.recv 0 ⟨0, 0, 0⟩, Ev.touch 0 0 0] (fun _ => 0) none) (fun _ => false) none).visible (some ((Ev.recv 0 ⟨0, 0, 0⟩).untimed, (Ev.recv 0 ⟨0, 0, 0⟩).shown (fun _ => false) none [Ev.send 0 ⟨0, 0, 0⟩ 0 false none, Ev.tick 0 1 false]) : Option (Ev × Bool)) = true := rfl
+    have hvTo : (implB (⟨fun _ => none, fun _ => 0⟩ : Code) (fun y => y = Execution.ofList [Ev.send 0 ⟨0, 0, 0⟩ 0 false none, Ev.tick 0 1 false, Ev.recv 0 ⟨0, 0, 0⟩, Ev.touch 0 0 0] (fun _ => 0) none) (fun _ => false) none).visible (some ((Ev.touch 0 0 0).untimed, (Ev.touch 0 0 0).shown (fun _ => false) none [Ev.send 0 ⟨0, 0, 0⟩ 0 false none, Ev.tick 0 1 false, Ev.recv 0 ⟨0, 0, 0⟩]) : Option (Ev × Bool)) = false := rfl
+    have hmS : (implB (⟨fun _ => none, fun _ => 0⟩ : Code) (fun y => y = Execution.ofList [Ev.send 0 ⟨0, 0, 0⟩ 0 false none, Ev.tick 0 1 false, Ev.recv 0 ⟨0, 0, 0⟩, Ev.touch 0 0 0] (fun _ => 0) none) (fun _ => false) none).midCan [] (some ((Ev.send 0 ⟨0, 0, 0⟩ 0 false none).untimed, (Ev.send 0 ⟨0, 0, 0⟩ 0 false none).shown (fun _ => false) none []) : Option (Ev × Bool)) 0 = false := rfl
+    have hmT : (implB (⟨fun _ => none, fun _ => 0⟩ : Code) (fun y => y = Execution.ofList [Ev.send 0 ⟨0, 0, 0⟩ 0 false none, Ev.tick 0 1 false, Ev.recv 0 ⟨0, 0, 0⟩, Ev.touch 0 0 0] (fun _ => 0) none) (fun _ => false) none).midCan [Ev.send 0 ⟨0, 0, 0⟩ 0 false none] (some ((Ev.tick 0 1 false).untimed, (Ev.tick 0 1 false).shown (fun _ => false) none [Ev.send 0 ⟨0, 0, 0⟩ 0 false none]) : Option (Ev × Bool)) 0 = false := rfl
+    have hmTo : (implB (⟨fun _ => none, fun _ => 0⟩ : Code) (fun y => y = Execution.ofList [Ev.send 0 ⟨0, 0, 0⟩ 0 false none, Ev.tick 0 1 false, Ev.recv 0 ⟨0, 0, 0⟩, Ev.touch 0 0 0] (fun _ => 0) none) (fun _ => false) none).midCan [Ev.send 0 ⟨0, 0, 0⟩ 0 false none, Ev.tick 0 1 false, Ev.recv 0 ⟨0, 0, 0⟩] (some ((Ev.touch 0 0 0).untimed, (Ev.touch 0 0 0).shown (fun _ => false) none [Ev.send 0 ⟨0, 0, 0⟩ 0 false none, Ev.tick 0 1 false, Ev.recv 0 ⟨0, 0, 0⟩]) : Option (Ev × Bool)) 0 = false := rfl
     refine Nat.le_of_eq ?_
     rw [if_count_one hvS hmS, if_count_zero_left hvT, if_count_zero_right hmid,
       if_count_zero_left hvTo]
