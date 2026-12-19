@@ -252,7 +252,7 @@ theorem k3m1_spawnjoin_progresses {M : CodeModel} (hE : M.elaborate = elaborateT
           cases hform with
           | inl hL => cases hL.1
           | inr hR =>
-            have hr1 := hR.2.2.1
+            obtain ⟨shp, hr1⟩ := hR.2.2.1
             subst hr1
             exact hended (m1 + 1) (by omega) (sj_ended1_after_endctx hstep1)
         · exact ⟨max n0 a, Nat.le_max_left n0 a,
