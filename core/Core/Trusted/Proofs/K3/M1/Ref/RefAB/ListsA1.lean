@@ -282,12 +282,12 @@ theorem k3m1_nv228_j31 {M : CodeModel} (hE : M.elaborate = elaborateText)
       (h.dur (.switchDomain 1)
         ((M.init r31).uarch (h.timingCell ((M.init r31).ref.dom 0)))
         (ctlView ((M.init r31).ctl 0) (.switchDomain 1)))
-      (M.init r31).wallTimeline (.switchDomain 1) (some (.switchDomain 0 1 shp))
+      (M.init r31).wallTimeline (.switchDomain 1) (some (.switchDomain 0 1 (((M.init r31).ctl 0).atJoin (M.code r31)).ctlLab))
       ((((M.init r31).ctl 0).atJoin (M.code r31)).cleared) :=
     Exec.switchDomain 1
   obtain ⟨v, hstep, -, -, -⟩ := act_from (M := M) (p := r31) (h := h)
     (u := M.init r31) (c := 0) (instr := .switchDomain 1)
-    (r := some (.switchDomain 0 1 shp))
+    (r := some (.switchDomain 0 1 (((M.init r31).ctl 0).atJoin (M.code r31)).ctlLab))
     (l := (((M.init r31).ctl 0).atJoin (M.code r31)).cleared)
     (not_codeFinal_of rfl rfl (outside_zero_printNil r31_textOk r31_ne))
     (outside_zero_printNil r31_textOk r31_ne) rfl rfl hinstr hexec
