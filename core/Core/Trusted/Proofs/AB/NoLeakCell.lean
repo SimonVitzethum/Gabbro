@@ -95,6 +95,7 @@ theorem noLeak_cell {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (
           rw [hgen] at hea
           exact reading_freshGen _ run dom a k _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
             (fun _ => 0) content₂ (by omega) (Or.inl hea) (Or.inr hek)
+      rw [hcr]
       rcases hprog a c' size o lb kd p du ly shp' (Or.inl hea) with h0 | ⟨s, c₀, d, hs, hsi, hnc⟩
       · rw [h0]
         exact started_zero dom run i (by omega)
@@ -190,6 +191,7 @@ theorem noLeak_cell {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (
           rw [hgen] at hea
           exact reading_freshGen _ run dom a k _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
             cv' content₂ (by omega) (Or.inr hea) (Or.inr hek)
+      rw [hcr]
       rcases hprog a c' size o lb kd p du ly shp' (Or.inr ⟨cv', hea⟩) with h0 | ⟨s, c₀, d, hs, hsi, hnc⟩
       · rw [h0]
         exact started_zero dom run i (by omega)
