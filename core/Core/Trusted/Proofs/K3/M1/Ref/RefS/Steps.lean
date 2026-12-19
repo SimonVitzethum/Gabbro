@@ -132,13 +132,13 @@ theorem rText_scontract {M : CodeModel} {ds : List DeclLine} (hds : ∀ d ∈ ds
           exact ih (fun x hx => hh x (List.mem_cons_of_mem _ hx))
     exact key ds hdur
   have hf : (rowsOfText (rText ds)).contains 17 = false := by
-    rcases Bool.eq_true_or_eq_false ((rowsOfText (rText ds)).contains 17) with h | h
+    rcases Bool.eq_false_or_eq_true ((rowsOfText (rText ds)).contains 17) with h | h
+    · exact h
     · exact absurd (List.contains_iff_mem.1 h) h17
-    · exact h
   have hs : (rowsOfText (rText ds)).contains 19 = false := by
-    rcases Bool.eq_true_or_eq_false ((rowsOfText (rText ds)).contains 19) with h | h
-    · exact absurd (List.contains_iff_mem.1 h) h19
+    rcases Bool.eq_false_or_eq_true ((rowsOfText (rText ds)).contains 19) with h | h
     · exact h
+    · exact absurd (List.contains_iff_mem.1 h) h19
   simp only [CodeModel.scontract, hos0, hdur0, S.osCatalogue, Option.getD_some, hf, hs]
   rfl
 
