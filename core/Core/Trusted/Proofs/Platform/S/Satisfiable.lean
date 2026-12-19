@@ -270,7 +270,7 @@ theorem memSafe_erfuellbar : ∃ img tr, MemSafe tr img ∧
       have h1 : 1 < l := shb_lt hl1
       have h2 : l < 2 := shb_lt hl2
       omega
-  refine ⟨witImg, witTrace, ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩,
+  refine ⟨witImg, witTrace, ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩,
     2, ⟨0, 2 ^ 32, false, 0, false, false⟩, ?_, rfl, rfl⟩
   · intro c base size label s e k t halloc htr hthread ht x hx1 hx2 _ _
     obtain ⟨hc, hb, hs, -, -⟩ := wit_alloc_of halloc
