@@ -234,6 +234,7 @@ theorem k3m1_pTerm_probGuaranteesB {M : CodeModel} (hE : M.elaborate = elaborate
     exact List.mem_cons_of_mem _ (List.mem_cons_of_mem _
       (List.mem_cons_of_mem _ List.mem_cons_self)))
   rw [h17]
+  rw [h17] at hvalid
   simp only [Gabbro.Core.Goal.M1.ProbFresh.probBF_true, Gabbro.Core.Goal.M1.ProbFresh.expBF_true]
   refine ⟨?_, k3m1_pTerm_terminatesB hE hrows hvalid, ?_, ?_, ?_⟩
   · intro c n p r hmem
