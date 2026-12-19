@@ -110,19 +110,13 @@ theorem simple_guarantees {o : Gabbro.Core.Ref.Ctx → Bool} (h : simpleOk evs =
       cases this
     · rcases hf with ⟨_, _, _, _, hf, _⟩ | ⟨_, _, hf, _⟩ | ⟨_, _, hf, _⟩ <;>
         (have := hs hf; cases this)
-    · obtain ⟨_, _, _, _, ha⟩ := ha
-      have := hs ha
-      cases this
+    · rcases ha with ⟨_, _, _, _, ha⟩ | ⟨_, _, _, _, _, ha⟩ <;> have := hs ha <;> cases this
   · show Disjoint (Execution.ofList evs dom)
     refine ⟨?_, ?_⟩
     · intro a b s g o l k p ha
-      obtain ⟨_, _, _, _, ha⟩ := ha
-      have := hs ha
-      cases this
+      rcases ha with ⟨_, _, _, _, ha⟩ | ⟨_, _, _, _, _, ha⟩ <;> have := hs ha <;> cases this
     · intro a b b1 s1 g1 o1 l1 k1 p1 b2 s2 g2 o2 l2 k2 p2 ha
-      obtain ⟨_, _, _, _, ha⟩ := ha
-      have := hs ha
-      cases this
+      rcases ha with ⟨_, _, _, _, ha⟩ | ⟨_, _, _, _, _, ha⟩ <;> have := hs ha <;> cases this
   · show RaceFree (Execution.ofList evs dom)
     intro i j h1 e1 a1 d1 h2 e2 a2 d2 hi
     have := hs hi

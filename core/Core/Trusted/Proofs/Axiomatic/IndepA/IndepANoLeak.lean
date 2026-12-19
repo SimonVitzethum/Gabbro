@@ -59,10 +59,12 @@ theorem runNoLeak_allocAt : ∀ a base size gen owner label kind purpose,
     runNoLeak.Created a base size gen owner label kind purpose →
     a = 0 ∧ base = 0 ∧ gen = 0 := by
   intro a base size gen owner label kind purpose hcr
-  obtain ⟨c, dur, _, _, hev⟩ := hcr
-  rcases runNoLeak_event a _ hev with ⟨rfl, heq⟩ | ⟨rfl, heq⟩
+  rcases hcr with ⟨c, dur, _, _, hev⟩ | ⟨c, dur, _, _, _, hev⟩ <;>
+    rcases runNoLeak_event a _ hev with ⟨rfl, heq⟩ | ⟨rfl, heq⟩
   · cases heq
     exact ⟨rfl, rfl, rfl⟩
+  · cases heq
+  · cases heq
   · cases heq
 
 /-- Synchronisation of the run goes forward. -/
@@ -134,10 +136,12 @@ theorem runNoLeak_disjoint : Disjoint runNoLeak := by
   have hsize : ∀ a b s g o l k p, runNoLeak.Created a b s g o l k p →
       0 < s ∧ b + s ≤ 2 ^ 64 := by
     intro a b s g o l k p ha
-    obtain ⟨c, dur, _, _, hev⟩ := ha
-    rcases runNoLeak_event a _ hev with ⟨rfl, heq⟩ | ⟨rfl, heq⟩
+    rcases ha with ⟨c, dur, _, _, hev⟩ | ⟨c, dur, _, _, _, hev⟩ <;>
+      rcases runNoLeak_event a _ hev with ⟨rfl, heq⟩ | ⟨rfl, heq⟩
     · cases heq
       exact ⟨by omega, by omega⟩
+    · cases heq
+    · cases heq
     · cases heq
   refine ⟨hsize, ?_⟩
   intro a b b1 s1 g1 o1 l1 k1 p1 b2 s2 g2 o2 l2 k2 p2 ha hb hne _ _
