@@ -248,7 +248,7 @@ theorem k3m1_sessGenFam_bGuarantees {M : CodeModel} {txt : String} {outFirst : B
         ⟨cell, w, heq⟩ | ⟨l, heq⟩ | ⟨l, heq⟩ <;>
         rw [heq] at huses <;> cases huses
     · intro f g base gen hf _
-      rcases hf with ⟨c, hh, d, shp, he⟩ | ⟨c, hh, he⟩ | ⟨c, hh, he⟩
+      rcases hf with ⟨c, hh, d, shp, he⟩ | ⟨c, hh, _shp, he⟩ | ⟨c, hh, _shp, he⟩
       · exact (hno_free f c hh d shp he.1).elim
       · exact (hno_quarantine f c hh he.1).elim
       · exact (hno_revoke f c hh he.1).elim
