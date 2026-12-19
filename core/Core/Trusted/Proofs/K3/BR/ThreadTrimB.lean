@@ -197,9 +197,10 @@ theorem thread_trim_head {x : Execution} {hw : Hw} (hc : hw.cpuFaults = false) :
                     exact le_refl _
                   · exact le_of_lt ((List.pairwise_cons.mp hsorted).1 (i, e) htail)
               have hi : i = nextIndex x evs := by omega
-              subst hi
               cases hsub with
               | tick hown' htk' hu' hsub' =>
+                rename_i tt uu pp ii evv
+                have hni : ii = nextIndex x evs := rfl
                 rcases List.mem_cons.mp hmem with hpair | htail
                 · cases hpair
                   exact Or.inl ⟨_, rfl⟩
@@ -207,30 +208,22 @@ theorem thread_trim_head {x : Execution} {hw : Hw} (hc : hw.cpuFaults = false) :
                   omega
               | touch hown' htk' hsub' => cases htk'
               | emit hown' hins' hem' hdm' hsub' =>
-                change (some ⟨.const 0 0, t.view (.const 0 0), t.touchOf
-                  ((t.atJoin (M0.code p0).joinAt).put 0 0
-                    (t.atJoin (M0.code p0).joinAt).ctlLab).next (.const 0 0),
-                  hw.timingCell dm, w, false⟩ : Option Pending) = none at hown'
-                cases hown'
+                simp only [reduceCtorEq] at hown'
               | silent hown' hins' hs' hdm' hsub' =>
-                change (some ⟨.const 0 0, t.view (.const 0 0), t.touchOf
-                  ((t.atJoin (M0.code p0).joinAt).put 0 0
-                    (t.atJoin (M0.code p0).joinAt).ctlLab).next (.const 0 0),
-                  hw.timingCell dm, w, false⟩ : Option Pending) = none at hown'
-                cases hown'
+                simp only [reduceCtorEq] at hown'
               | spec hown' hdom' hpcEq' hn' htr' hsub' =>
-                change (some ⟨.const 0 0, t.view (.const 0 0), t.touchOf
-                  ((t.atJoin (M0.code p0).joinAt).put 0 0
-                    (t.atJoin (M0.code p0).joinAt).ctlLab).next (.const 0 0),
-                  hw.timingCell dm, w, false⟩ : Option Pending) = none at hown'
-                cases hown'
+                simp only [reduceCtorEq] at hown'
               | answer hsub' =>
+                rename_i tt ii mm evv
+                have hni : ii = nextIndex x evs := rfl
                 rcases List.mem_cons.mp hmem with hpair | htail
                 · cases hpair
                   exact Or.inr (Or.inr (Or.inr (Or.inl ⟨_, rfl⟩)))
                 · have hhead := (List.pairwise_cons.mp hsorted).1 (i, e) htail
                   omega
               | crash hsub' =>
+                rename_i tt ii evv
+                have hni : ii = nextIndex x evs := rfl
                 rcases List.mem_cons.mp hmem with hpair | htail
                 · cases hpair
                   exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr rfl)))))
@@ -248,7 +241,7 @@ theorem thread_trim_head {x : Execution} {hw : Hw} (hc : hw.cpuFaults = false) :
                       hw.timingCell dm, w, false⟩ } : TCtl).pc = 4 := by
                   show t.pc + 1 = 4
                   rw [hpc3]
-                rw [hpc4, p0_code_instr] at hins'
+                change (M0.code p0).instr 4 = some .stop at hins'
                 simp only [show ¬ ((4 : Nat) = 3) by omega, ↓reduceIte] at hins'
                 cases hins'
               | stopCrash hown' hins' hdom' htail' hsub' =>
@@ -260,7 +253,7 @@ theorem thread_trim_head {x : Execution} {hw : Hw} (hc : hw.cpuFaults = false) :
                       hw.timingCell dm, w, false⟩ } : TCtl).pc = 4 := by
                   show t.pc + 1 = 4
                   rw [hpc3]
-                rw [hpc4, p0_code_instr] at hins'
+                change (M0.code p0).instr 4 = some .stop at hins'
                 simp only [show ¬ ((4 : Nat) = 3) by omega, ↓reduceIte] at hins'
                 cases hins'
           · have ht1 : BPhaseOf
@@ -302,36 +295,26 @@ theorem thread_trim_head {x : Execution} {hw : Hw} (hc : hw.cpuFaults = false) :
               | tick hown' htk' hu' hsub' => exact List.mem_cons_self
               | touch hown' htk' hsub' => cases htk'
               | emit hown' hins' hem' hdm' hsub' =>
-                change (some ⟨.const 0 0, t.view (.const 0 0), t.touchOf
-                  ((t.atJoin (M0.code p0).joinAt).put 0 0
-                    (t.atJoin (M0.code p0).joinAt).ctlLab).next (.const 0 0),
-                  hw.timingCell dm, w, false⟩ : Option Pending) = none at hown'
-                cases hown'
+                simp only [reduceCtorEq] at hown'
               | silent hown' hins' hs' hdm' hsub' =>
-                change (some ⟨.const 0 0, t.view (.const 0 0), t.touchOf
-                  ((t.atJoin (M0.code p0).joinAt).put 0 0
-                    (t.atJoin (M0.code p0).joinAt).ctlLab).next (.const 0 0),
-                  hw.timingCell dm, w, false⟩ : Option Pending) = none at hown'
-                cases hown'
+                simp only [reduceCtorEq] at hown'
               | spec hown' hdom' hpcEq' hn' htr' hsub' =>
-                change (some ⟨.const 0 0, t.view (.const 0 0), t.touchOf
-                  ((t.atJoin (M0.code p0).joinAt).put 0 0
-                    (t.atJoin (M0.code p0).joinAt).ctlLab).next (.const 0 0),
-                  hw.timingCell dm, w, false⟩ : Option Pending) = none at hown'
-                cases hown'
+                simp only [reduceCtorEq] at hown'
               | answer hsub' =>
+                rename_i tt ii evv
                 exfalso
                 have hhead := (List.pairwise_cons.mp hsorted).1
-                have hni : nextIndex x evs = i := rfl
+                have hni : ii = nextIndex x evs := rfl
                 rcases List.mem_cons.mp htickmem with hpair | htail
                 · simp only [Prod.mk.injEq] at hpair
                   cases hpair.2
                 · have hh := hhead _ htail
                   omega
               | crash hsub' =>
+                rename_i tt ii evv
                 exfalso
                 have hhead := (List.pairwise_cons.mp hsorted).1
-                have hni : nextIndex x evs = i := rfl
+                have hni : ii = nextIndex x evs := rfl
                 rcases List.mem_cons.mp htickmem with hpair | htail
                 · simp only [Prod.mk.injEq] at hpair
                   cases hpair.2
@@ -349,7 +332,7 @@ theorem thread_trim_head {x : Execution} {hw : Hw} (hc : hw.cpuFaults = false) :
                       hw.timingCell dm, w, false⟩ } : TCtl).pc = 4 := by
                   show t.pc + 1 = 4
                   rw [hpc3]
-                rw [hpc4, p0_code_instr] at hins'
+                change (M0.code p0).instr 4 = some .stop at hins'
                 simp only [show ¬ ((4 : Nat) = 3) by omega, ↓reduceIte] at hins'
                 cases hins'
               | stopCrash hown' hins' hdom' htail' hsub' =>
@@ -361,7 +344,7 @@ theorem thread_trim_head {x : Execution} {hw : Hw} (hc : hw.cpuFaults = false) :
                       hw.timingCell dm, w, false⟩ } : TCtl).pc = 4 := by
                   show t.pc + 1 = 4
                   rw [hpc3]
-                rw [hpc4, p0_code_instr] at hins'
+                change (M0.code p0).instr 4 = some .stop at hins'
                 simp only [show ¬ ((4 : Nat) = 3) by omega, ↓reduceIte] at hins'
                 cases hins'
             have hfilter : evs.filter (fun p => decide (p.1 < n)) =
@@ -374,36 +357,26 @@ theorem thread_trim_head {x : Execution} {hw : Hw} (hc : hw.cpuFaults = false) :
                 rfl
               | touch hown' htk' hsub' => cases htk'
               | emit hown' hins' hem' hdm' hsub' =>
-                change (some ⟨.const 0 0, t.view (.const 0 0), t.touchOf
-                  ((t.atJoin (M0.code p0).joinAt).put 0 0
-                    (t.atJoin (M0.code p0).joinAt).ctlLab).next (.const 0 0),
-                  hw.timingCell dm, w, false⟩ : Option Pending) = none at hown'
-                cases hown'
+                simp only [reduceCtorEq] at hown'
               | silent hown' hins' hs' hdm' hsub' =>
-                change (some ⟨.const 0 0, t.view (.const 0 0), t.touchOf
-                  ((t.atJoin (M0.code p0).joinAt).put 0 0
-                    (t.atJoin (M0.code p0).joinAt).ctlLab).next (.const 0 0),
-                  hw.timingCell dm, w, false⟩ : Option Pending) = none at hown'
-                cases hown'
+                simp only [reduceCtorEq] at hown'
               | spec hown' hdom' hpcEq' hn' htr' hsub' =>
-                change (some ⟨.const 0 0, t.view (.const 0 0), t.touchOf
-                  ((t.atJoin (M0.code p0).joinAt).put 0 0
-                    (t.atJoin (M0.code p0).joinAt).ctlLab).next (.const 0 0),
-                  hw.timingCell dm, w, false⟩ : Option Pending) = none at hown'
-                cases hown'
+                simp only [reduceCtorEq] at hown'
               | answer hsub' =>
+                rename_i tt ii evv
                 exfalso
                 have hhead := (List.pairwise_cons.mp hsorted).1
-                have hni : nextIndex x evs = i := rfl
+                have hni : ii = nextIndex x evs := rfl
                 rcases List.mem_cons.mp htickmem with hpair | htail
                 · simp only [Prod.mk.injEq] at hpair
                   cases hpair.2
                 · have hh := hhead _ htail
                   omega
               | crash hsub' =>
+                rename_i tt ii evv
                 exfalso
                 have hhead := (List.pairwise_cons.mp hsorted).1
-                have hni : nextIndex x evs = i := rfl
+                have hni : ii = nextIndex x evs := rfl
                 rcases List.mem_cons.mp htickmem with hpair | htail
                 · simp only [Prod.mk.injEq] at hpair
                   cases hpair.2
@@ -421,7 +394,7 @@ theorem thread_trim_head {x : Execution} {hw : Hw} (hc : hw.cpuFaults = false) :
                       hw.timingCell dm, w, false⟩ } : TCtl).pc = 4 := by
                   show t.pc + 1 = 4
                   rw [hpc3]
-                rw [hpc4, p0_code_instr] at hins'
+                change (M0.code p0).instr 4 = some .stop at hins'
                 simp only [show ¬ ((4 : Nat) = 3) by omega, ↓reduceIte] at hins'
                 cases hins'
               | stopCrash hown' hins' hdom' htail' hsub' =>
@@ -433,7 +406,7 @@ theorem thread_trim_head {x : Execution} {hw : Hw} (hc : hw.cpuFaults = false) :
                       hw.timingCell dm, w, false⟩ } : TCtl).pc = 4 := by
                   show t.pc + 1 = 4
                   rw [hpc3]
-                rw [hpc4, p0_code_instr] at hins'
+                change (M0.code p0).instr 4 = some .stop at hins'
                 simp only [show ¬ ((4 : Nat) = 3) by omega, ↓reduceIte] at hins'
                 cases hins'
             rw [hph, hfilter, phaseAfter_cons, phaseStep_tick_p0, phaseAfter_cons]
