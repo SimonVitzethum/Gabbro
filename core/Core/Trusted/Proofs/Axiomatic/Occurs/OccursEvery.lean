@@ -141,7 +141,7 @@ theorem xAF_temporal : Temporal xAF := by
     rcases xAF_cases i _ hev with ⟨rfl, heq⟩ <;> cases heq
   · intro f g base gen hf hg
     simp only [Execution.Ends] at hf
-    rcases hf with ⟨c, h, d, _, heq, _, _⟩ | ⟨c, h, heq, _, _⟩ | ⟨c, h, heq, _, _⟩ <;>
+    rcases hf with ⟨c, h, d, _, heq, _, _⟩ | ⟨c, h, _, heq, _, _⟩ | ⟨c, h, _, heq, _, _⟩ <;>
       rcases xAF_cases _ _ heq with ⟨_, h2⟩ <;> cases h2
   · intro a b base size1 size2 gen o1 o2 l1 l2 k1 k2 p1 p2 hca hcb
     obtain ⟨c, dur, _, _, heq⟩ := hca
@@ -177,23 +177,23 @@ theorem xAF_current : Current xAF := by
 /-- The allocation-failure run leaks nothing: it ends no context. -/
 theorem xAF_noLeak : NoLeak xAF := by
   refine ⟨?_, ?_, ?_, ?_, ?_⟩
-  · intro i c h hi _
+  · intro i c h shp hi _
     rcases xAF_cases _ _ hi with ⟨_, heq⟩; cases heq
-  · intro i c l r hi
+  · intro i c l r shp hi
     refine ⟨?_, ?_⟩
     · intro a ha hai
       rcases xAF_cases _ _ hi with ⟨_, heq⟩; cases heq
     · intro w hw hwi
       rcases xAF_cases _ _ hi with ⟨_, heq⟩; cases heq
-  · intro i c d h hi _
+  · intro i c d h shp hi _
     rcases xAF_cases _ _ hi with ⟨_, heq⟩; cases heq
-  · intro i c d l r hi
+  · intro i c d l r shp hi
     refine ⟨?_, ?_⟩
     · intro a ha hai
       rcases xAF_cases _ _ hi with ⟨_, heq⟩; cases heq
     · intro w hw hwi
       rcases xAF_cases _ _ hi with ⟨_, heq⟩; cases heq
-  · intro i c₀ c hsx l r hi
+  · intro i c₀ c hsx l r shp hi
     refine ⟨?_, ?_⟩
     · intro a ha hai
       rcases xAF_cases _ _ hi with ⟨_, heq⟩; cases heq
@@ -246,7 +246,7 @@ theorem xAF_cryptoHygiene : CryptoHygiene xAF := by
 
 /-- Erasure of the allocation-failure run: it switches no domain. -/
 theorem xAF_erasure : Erasure xAF (fun _ => false) := by
-  refine ⟨fun i c d' hi => ?_, fun i c d' hi => ?_⟩
+  refine ⟨fun i c d' shp hi => ?_, fun i c d' shp hi => ?_⟩
   all_goals rcases xAF_cases _ _ hi with ⟨_, heq⟩ <;> cases heq
 
 /-- Budgets of the allocation-failure run: its only event takes no time. -/
@@ -321,10 +321,10 @@ theorem consistent_single_dev (e0 : Ev)
   have hnoSw : ∀ i j, ¬ Sw (Execution.ofList [e0] (fun _ => 0)) i j := by
     intro i j h
     rcases h with ⟨h1, e1, a1, d1, h2, e2, a2, d2, hi, hj, hw1, hw2⟩ | h | ⟨c, c', d, e, _, hi, hj, _, _⟩ |
-      ⟨c, c', hi, _, _⟩ | ⟨_, ⟨_, _, _, _, hi, _⟩ | ⟨_, _, _, _, hi, _⟩⟩ |
-      ⟨_, _, _, _, _, _, hi, _, _, _, _, _⟩ | ⟨_, _, _, _, hi, hj, _, _, hij, _⟩ |
-      ⟨_, _, _, _, _, _, _, hi, hj, _, _, hij, _, _, _⟩ |
-      ⟨_, _, _, _, _, _, hi, hj, _, _, hij, _, _, _⟩
+      ⟨c, c', _shp, hi, _, _⟩ | ⟨_, ⟨_, _, _, _, _, hi, _⟩ | ⟨_, _, _, _, _, hi, _⟩⟩ |
+      ⟨_, _, _, _, _, _, _, hi, _, _, _, _, _⟩ | ⟨_, _, _, _, _, hi, hj, _, _, hij, _⟩ |
+      ⟨_, _, _, _, _, _, _, _, hi, hj, _, _, hij, _, _, _⟩ |
+      ⟨_, _, _, _, _, _, _, hi, hj, _, _, hij, _, _, _⟩
     · exact hcontra hi (by simp only [List.mem_cons, List.not_mem_nil, or_false]; repeat (first | exact Or.inl rfl | apply Or.inr | exact rfl))
     · rcases h with ⟨_, ⟨_, _, _, _, hi, _, _⟩ | ⟨_, _, _, hi, _⟩ | ⟨_, _, _, _, _, _, hi, _, _⟩ |
         ⟨⟨_, ho⟩, hi⟩ | ⟨_, _, _, _, _, hi, _, _⟩ |
