@@ -780,25 +780,25 @@ theorem eraseCreatedBound_append {dom : Ctx → Domain} {dur : Option (Nat × Na
         [readStep ((State.empty dom dur).after run) (readRun (State.empty dom dur) [] run) r]) domB dur).Created
       a0 hh.base szc hh.gen o₁ l₁ k₁ p₁ := by
     rcases hev0 with hev0 | ⟨cv0, hev0⟩
-    · exact ⟨c₀, o₀, l₀, k₀, p₀, du₀, ly₀, shp₀, by
+    · exact ⟨c₀, o₀, l₀, p₀, du₀, shp₀, k₀, ly₀, by
         unfold Execution.Created
         exact Or.inl ⟨du₀, ly₀, shp₀, by rw [List.getElem?_append_left (by omega : a0 < (readRun (State.empty dom dur) [] run).length)]; exact hev0⟩⟩
-    · exact ⟨c₀, o₀, l₀, k₀, p₀, du₀, ly₀, shp₀, by
+    · exact ⟨c₀, o₀, l₀, p₀, du₀, shp₀, k₀, ly₀, by
         unfold Execution.Created
         exact Or.inr ⟨du₀, ly₀, shp₀, cv0, by rw [List.getElem?_append_left (by omega : a0 < (readRun (State.empty dom dur) [] run).length)]; exact hev0⟩⟩
-  obtain ⟨c₁, o₁, l₁, k₁, p₁, du₁, ly₁, shp₁, hcr0⟩ := ha0app
+  obtain ⟨c₁, o₁, l₁, p₁, du₁, shp₁, k₁, ly₁, hcr0⟩ := ha0app
   have hna : n = a0 := by
     by_contra hne2
     rcases hcr with ⟨c₂, du₂, ly₂, shp₂, hev2⟩ | ⟨c₂, du₂, ly₂, shp₂, cv₂, hev2⟩ <;>
       rcases hcr0 with ⟨du₃, ly₃, shp₃, hev3⟩ | ⟨du₃, ly₃, shp₃, cv₃, hev3⟩
     · exact hfres n a0 c₂ c₁ hh.base size szc hh.gen owner o₁ label l₁ kind k₁ purpose p₁ du₂ du₁ ly₂ ly₁ shp₂ shp₁
-        (fun _ => 0) (fun _ => 0) hne2 (Or.inl (by rw [← hgen]; exact hev2)) (Or.inl hev3)
+        (fun _ => 0) (fun _ => 0) hne2 (Or.inl hev2) (Or.inl hev3)
     · exact hfres n a0 c₂ c₁ hh.base size szc hh.gen owner o₁ label l₁ kind k₁ purpose p₁ du₂ du₁ ly₂ ly₁ shp₂ shp₁
-        (fun _ => 0) cv₃ hne2 (Or.inl (by rw [← hgen]; exact hev2)) (Or.inr hev3)
+        (fun _ => 0) cv₃ hne2 (Or.inl hev2) (Or.inr hev3)
     · exact hfres n a0 c₂ c₁ hh.base size szc hh.gen owner o₁ label l₁ kind k₁ purpose p₁ du₂ du₁ ly₂ ly₁ shp₂ shp₁
-        cv₂ (fun _ => 0) hne2 (Or.inr (by rw [← hgen]; exact hev2)) (Or.inl hev3)
+        cv₂ (fun _ => 0) hne2 (Or.inr hev2) (Or.inl hev3)
     · exact hfres n a0 c₂ c₁ hh.base size szc hh.gen owner o₁ label l₁ kind k₁ purpose p₁ du₂ du₁ ly₂ ly₁ shp₂ shp₁
-        cv₂ cv₃ hne2 (Or.inr (by rw [← hgen]; exact hev2)) (Or.inr hev3)
+        cv₂ cv₃ hne2 (Or.inr hev2) (Or.inr hev3)
   omega
 
 /-- A partial reset zeroes a word in the reading exactly when it zeroes a word of a cell the
