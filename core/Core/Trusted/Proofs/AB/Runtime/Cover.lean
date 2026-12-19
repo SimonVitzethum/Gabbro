@@ -487,8 +487,13 @@ theorem updates_of_in (hpre : ∀ i, i < evs.length → R[i]? = evs[i]?) {u : Na
           rw [hw2] at hpred
           cases e2 with
           | devWrite hh ee =>
+            change (ee.kind.writes && decide (ee.loc = l) &&
+              ((List.range u).all fun w' => match evs[w']? with
+                | some (.devWrite _ ee') => !(decide (w < w') && ee'.kind.writes && decide (ee'.loc = l))
+                | _ => true) &&
+              ((List.range u).all fun k => !(decide (w < k) && consumesAt evs l k))) = true at hpred
             simp only [Bool.and_eq_true] at hpred
-            obtain ⟨hwrites, hlocl, hall1, hall2⟩ := hpred
+            obtain ⟨⟨⟨hwrites, hlocl⟩, hall1⟩, hall2⟩ := hpred
             rw [decide_eq_true_eq] at hlocl
             exact Or.inl (Or.inr ⟨l', w, hh, ee, by rw [hx, he], hdrain.1,
               (hpre w (hlt.trans hu)).trans hw2, hwrites, hlocl, hlt,
