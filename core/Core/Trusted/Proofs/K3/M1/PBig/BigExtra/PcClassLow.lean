@@ -76,18 +76,19 @@ theorem pBig_class_extra_low {M : CodeModel} (hM : M.elaborate = elaborateText) 
         Option.some.injEq] at hs0 <;>
       subst hs0 <;> simp only [elaborateStmt, elaborateOperand] at hi2 <;> rw [hi] at hi2 <;>
       simp only [Option.some.injEq] at hi2 <;> subst hi2 <;>
-      refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
-    · intro k off v o ty w a he; cases he
-    · intro r k off o ty w he; cases he
-    · intro r k off v o ty w he; cases he
-    · intro r key data pu he; cases he <;> omega
-    · intro key dest he; cases he
-    · intro r a b he; cases he
-    · intro l he; cases he
-    · intro q he; cases he
-    · intro p he; cases he
-    · intro d he; cases he
-    · intro k he; cases he
+      refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;>
+    first
+      | (intro k off v o ty w a he; cases he <;> first | exact Or.inl ⟨by omega, rfl⟩ | exact Or.inr ⟨by omega, rfl⟩)
+      | (intro r k off o ty w he; cases he; exact ⟨by omega, rfl⟩)
+      | (intro r k off v o ty w he; cases he; exact ⟨by omega, rfl⟩)
+      | (intro r key data pu he; cases he; exact ⟨by omega, rfl⟩)
+      | (intro key dest he; cases he; exact ⟨by omega, rfl, rfl⟩)
+      | (intro r a b he; cases he; exact ⟨by omega, rfl, rfl⟩)
+      | (intro l he; cases he; exact ⟨by omega, rfl⟩)
+      | (intro q he; cases he; exact ⟨by omega, rfl⟩)
+      | (intro p he; cases he; exact ⟨by omega, rfl⟩)
+      | (intro d he; cases he; first | exact Or.inl ⟨by omega, rfl⟩ | exact Or.inr ⟨by omega, rfl⟩)
+      | (intro k he; cases he; first | exact Or.inl ⟨by omega, rfl⟩ | exact Or.inr (Or.inl ⟨by omega, rfl⟩) | exact Or.inr (Or.inr (Or.inl ⟨by omega, rfl⟩)) | exact Or.inr (Or.inr (Or.inr (Or.inl ⟨by omega, rfl⟩))) | exact Or.inr (Or.inr (Or.inr (Or.inr ⟨by omega, rfl⟩))))
   by_cases hr4 : k < 22
   · obtain ⟨kk, hkk⟩ : ∃ kk, k = 4 + kk := ⟨k - 4, by omega⟩
     subst hkk
@@ -103,24 +104,19 @@ theorem pBig_class_extra_low {M : CodeModel} (hM : M.elaborate = elaborateText) 
         Option.some.injEq] at hs0 <;>
       subst hs0 <;> simp only [elaborateStmt, elaborateOperand] at hi2 <;> rw [hi] at hi2 <;>
       simp only [Option.some.injEq] at hi2 <;> subst hi2 <;>
-      refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
-    · intro k off v o ty w a he; cases he
-    · intro r k off o ty w he; cases he
-    · intro r k off v o ty w he; cases he
-    · intro r key data pu he; cases he <;> omega
-    · intro key dest he; cases he <;> exact ⟨by omega, rfl, rfl⟩
-    · intro r a b he; cases he
-    · intro l he; cases he
-    · intro q he; cases he
-    · intro p he; cases he
-    · intro d he; cases he
-    · intro k he; cases he <;>
-      first
-        | exact Or.inl ⟨by omega, rfl⟩
-        | exact Or.inr (Or.inl ⟨by omega, rfl⟩)
-        | exact Or.inr (Or.inr (Or.inl ⟨by omega, rfl⟩))
-        | exact Or.inr (Or.inr (Or.inr (Or.inl ⟨by omega, rfl⟩)))
-        | exact Or.inr (Or.inr (Or.inr (Or.inr ⟨by omega, rfl⟩)))
+      refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;>
+    first
+      | (intro k off v o ty w a he; cases he <;> first | exact Or.inl ⟨by omega, rfl⟩ | exact Or.inr ⟨by omega, rfl⟩)
+      | (intro r k off o ty w he; cases he; exact ⟨by omega, rfl⟩)
+      | (intro r k off v o ty w he; cases he; exact ⟨by omega, rfl⟩)
+      | (intro r key data pu he; cases he; exact ⟨by omega, rfl⟩)
+      | (intro key dest he; cases he; exact ⟨by omega, rfl, rfl⟩)
+      | (intro r a b he; cases he; exact ⟨by omega, rfl, rfl⟩)
+      | (intro l he; cases he; exact ⟨by omega, rfl⟩)
+      | (intro q he; cases he; exact ⟨by omega, rfl⟩)
+      | (intro p he; cases he; exact ⟨by omega, rfl⟩)
+      | (intro d he; cases he; first | exact Or.inl ⟨by omega, rfl⟩ | exact Or.inr ⟨by omega, rfl⟩)
+      | (intro k he; cases he; first | exact Or.inl ⟨by omega, rfl⟩ | exact Or.inr (Or.inl ⟨by omega, rfl⟩) | exact Or.inr (Or.inr (Or.inl ⟨by omega, rfl⟩)) | exact Or.inr (Or.inr (Or.inr (Or.inl ⟨by omega, rfl⟩))) | exact Or.inr (Or.inr (Or.inr (Or.inr ⟨by omega, rfl⟩))))
   by_cases hr22 : k < 27
   · obtain ⟨kk, hkk⟩ : ∃ kk, k = 22 + kk := ⟨k - 22, by omega⟩
     subst hkk
@@ -136,24 +132,19 @@ theorem pBig_class_extra_low {M : CodeModel} (hM : M.elaborate = elaborateText) 
         Option.some.injEq] at hs0 <;>
       subst hs0 <;> simp only [elaborateStmt, elaborateOperand] at hi2 <;> rw [hi] at hi2 <;>
       simp only [Option.some.injEq] at hi2 <;> subst hi2 <;>
-      refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
-    · intro k off v o ty w a he; cases he
-    · intro r k off o ty w he; cases he
-    · intro r k off v o ty w he; cases he
-    · intro r key data pu he; cases he <;> omega
-    · intro key dest he; cases he
-    · intro r a b he; cases he
-    · intro l he; cases he
-    · intro q he; cases he
-    · intro p he; cases he
-    · intro d he; cases he
-    · intro k he; cases he <;>
-      first
-        | exact Or.inl ⟨by omega, rfl⟩
-        | exact Or.inr (Or.inl ⟨by omega, rfl⟩)
-        | exact Or.inr (Or.inr (Or.inl ⟨by omega, rfl⟩))
-        | exact Or.inr (Or.inr (Or.inr (Or.inl ⟨by omega, rfl⟩)))
-        | exact Or.inr (Or.inr (Or.inr (Or.inr ⟨by omega, rfl⟩)))
+      refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;>
+    first
+      | (intro k off v o ty w a he; cases he <;> first | exact Or.inl ⟨by omega, rfl⟩ | exact Or.inr ⟨by omega, rfl⟩)
+      | (intro r k off o ty w he; cases he; exact ⟨by omega, rfl⟩)
+      | (intro r k off v o ty w he; cases he; exact ⟨by omega, rfl⟩)
+      | (intro r key data pu he; cases he; exact ⟨by omega, rfl⟩)
+      | (intro key dest he; cases he; exact ⟨by omega, rfl, rfl⟩)
+      | (intro r a b he; cases he; exact ⟨by omega, rfl, rfl⟩)
+      | (intro l he; cases he; exact ⟨by omega, rfl⟩)
+      | (intro q he; cases he; exact ⟨by omega, rfl⟩)
+      | (intro p he; cases he; exact ⟨by omega, rfl⟩)
+      | (intro d he; cases he; first | exact Or.inl ⟨by omega, rfl⟩ | exact Or.inr ⟨by omega, rfl⟩)
+      | (intro k he; cases he; first | exact Or.inl ⟨by omega, rfl⟩ | exact Or.inr (Or.inl ⟨by omega, rfl⟩) | exact Or.inr (Or.inr (Or.inl ⟨by omega, rfl⟩)) | exact Or.inr (Or.inr (Or.inr (Or.inl ⟨by omega, rfl⟩))) | exact Or.inr (Or.inr (Or.inr (Or.inr ⟨by omega, rfl⟩))))
   by_cases hr27 : k < 29
   · obtain ⟨kk, hkk⟩ : ∃ kk, k = 27 + kk := ⟨k - 27, by omega⟩
     subst hkk
@@ -169,18 +160,19 @@ theorem pBig_class_extra_low {M : CodeModel} (hM : M.elaborate = elaborateText) 
         Option.some.injEq] at hs0 <;>
       subst hs0 <;> simp only [elaborateStmt, elaborateOperand] at hi2 <;> rw [hi] at hi2 <;>
       simp only [Option.some.injEq] at hi2 <;> subst hi2 <;>
-      refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
-    · intro k off v o ty w a he; cases he
-    · intro r k off o ty w he; cases he
-    · intro r k off v o ty w he; cases he
-    · intro r key data pu he; cases he <;> omega
-    · intro key dest he; cases he
-    · intro r a b he; cases he
-    · intro l he; cases he
-    · intro q he; cases he
-    · intro p he; cases he
-    · intro d he; cases he
-    · intro k he; cases he
+      refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;>
+    first
+      | (intro k off v o ty w a he; cases he <;> first | exact Or.inl ⟨by omega, rfl⟩ | exact Or.inr ⟨by omega, rfl⟩)
+      | (intro r k off o ty w he; cases he; exact ⟨by omega, rfl⟩)
+      | (intro r k off v o ty w he; cases he; exact ⟨by omega, rfl⟩)
+      | (intro r key data pu he; cases he; exact ⟨by omega, rfl⟩)
+      | (intro key dest he; cases he; exact ⟨by omega, rfl, rfl⟩)
+      | (intro r a b he; cases he; exact ⟨by omega, rfl, rfl⟩)
+      | (intro l he; cases he; exact ⟨by omega, rfl⟩)
+      | (intro q he; cases he; exact ⟨by omega, rfl⟩)
+      | (intro p he; cases he; exact ⟨by omega, rfl⟩)
+      | (intro d he; cases he; first | exact Or.inl ⟨by omega, rfl⟩ | exact Or.inr ⟨by omega, rfl⟩)
+      | (intro k he; cases he; first | exact Or.inl ⟨by omega, rfl⟩ | exact Or.inr (Or.inl ⟨by omega, rfl⟩) | exact Or.inr (Or.inr (Or.inl ⟨by omega, rfl⟩)) | exact Or.inr (Or.inr (Or.inr (Or.inl ⟨by omega, rfl⟩))) | exact Or.inr (Or.inr (Or.inr (Or.inr ⟨by omega, rfl⟩))))
   by_cases hr29 : k < 38
   · obtain ⟨kk, hkk⟩ : ∃ kk, k = 29 + kk := ⟨k - 29, by omega⟩
     subst hkk
@@ -196,27 +188,19 @@ theorem pBig_class_extra_low {M : CodeModel} (hM : M.elaborate = elaborateText) 
         Option.some.injEq] at hs0 <;>
       subst hs0 <;> simp only [elaborateStmt, elaborateOperand] at hi2 <;> rw [hi] at hi2 <;>
       simp only [Option.some.injEq] at hi2 <;> subst hi2 <;>
-      refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
-    · intro k off v o ty w a he; cases he <;>
-      first
-        | exact Or.inl ⟨by omega, rfl⟩
-        | exact Or.inr ⟨by omega, rfl⟩
-    · intro r k off o ty w he; cases he <;> exact ⟨by omega, rfl⟩
-    · intro r k off v o ty w he; cases he
-    · intro r key data pu he; cases he <;> omega
-    · intro key dest he; cases he
-    · intro r a b he; cases he
-    · intro l he; cases he
-    · intro q he; cases he
-    · intro p he; cases he
-    · intro d he; cases he
-    · intro k he; cases he <;>
-      first
-        | exact Or.inl ⟨by omega, rfl⟩
-        | exact Or.inr (Or.inl ⟨by omega, rfl⟩)
-        | exact Or.inr (Or.inr (Or.inl ⟨by omega, rfl⟩))
-        | exact Or.inr (Or.inr (Or.inr (Or.inl ⟨by omega, rfl⟩)))
-        | exact Or.inr (Or.inr (Or.inr (Or.inr ⟨by omega, rfl⟩)))
+      refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;>
+    first
+      | (intro k off v o ty w a he; cases he <;> first | exact Or.inl ⟨by omega, rfl⟩ | exact Or.inr ⟨by omega, rfl⟩)
+      | (intro r k off o ty w he; cases he; exact ⟨by omega, rfl⟩)
+      | (intro r k off v o ty w he; cases he; exact ⟨by omega, rfl⟩)
+      | (intro r key data pu he; cases he; exact ⟨by omega, rfl⟩)
+      | (intro key dest he; cases he; exact ⟨by omega, rfl, rfl⟩)
+      | (intro r a b he; cases he; exact ⟨by omega, rfl, rfl⟩)
+      | (intro l he; cases he; exact ⟨by omega, rfl⟩)
+      | (intro q he; cases he; exact ⟨by omega, rfl⟩)
+      | (intro p he; cases he; exact ⟨by omega, rfl⟩)
+      | (intro d he; cases he; first | exact Or.inl ⟨by omega, rfl⟩ | exact Or.inr ⟨by omega, rfl⟩)
+      | (intro k he; cases he; first | exact Or.inl ⟨by omega, rfl⟩ | exact Or.inr (Or.inl ⟨by omega, rfl⟩) | exact Or.inr (Or.inr (Or.inl ⟨by omega, rfl⟩)) | exact Or.inr (Or.inr (Or.inr (Or.inl ⟨by omega, rfl⟩))) | exact Or.inr (Or.inr (Or.inr (Or.inr ⟨by omega, rfl⟩))))
   by_cases hr38 : k < 47
   · obtain ⟨kk, hkk⟩ : ∃ kk, k = 38 + kk := ⟨k - 38, by omega⟩
     subst hkk
@@ -232,27 +216,19 @@ theorem pBig_class_extra_low {M : CodeModel} (hM : M.elaborate = elaborateText) 
         Option.some.injEq] at hs0 <;>
       subst hs0 <;> simp only [elaborateStmt, elaborateOperand] at hi2 <;> rw [hi] at hi2 <;>
       simp only [Option.some.injEq] at hi2 <;> subst hi2 <;>
-      refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
-    · intro k off v o ty w a he; cases he <;>
-      first
-        | exact Or.inl ⟨by omega, rfl⟩
-        | exact Or.inr ⟨by omega, rfl⟩
-    · intro r k off o ty w he; cases he
-    · intro r k off v o ty w he; cases he <;> exact ⟨by omega, rfl⟩
-    · intro r key data pu he; cases he <;> omega
-    · intro key dest he; cases he
-    · intro r a b he; cases he
-    · intro l he; cases he
-    · intro q he; cases he
-    · intro p he; cases he
-    · intro d he; cases he
-    · intro k he; cases he <;>
-      first
-        | exact Or.inl ⟨by omega, rfl⟩
-        | exact Or.inr (Or.inl ⟨by omega, rfl⟩)
-        | exact Or.inr (Or.inr (Or.inl ⟨by omega, rfl⟩))
-        | exact Or.inr (Or.inr (Or.inr (Or.inl ⟨by omega, rfl⟩)))
-        | exact Or.inr (Or.inr (Or.inr (Or.inr ⟨by omega, rfl⟩)))
+      refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;>
+    first
+      | (intro k off v o ty w a he; cases he <;> first | exact Or.inl ⟨by omega, rfl⟩ | exact Or.inr ⟨by omega, rfl⟩)
+      | (intro r k off o ty w he; cases he; exact ⟨by omega, rfl⟩)
+      | (intro r k off v o ty w he; cases he; exact ⟨by omega, rfl⟩)
+      | (intro r key data pu he; cases he; exact ⟨by omega, rfl⟩)
+      | (intro key dest he; cases he; exact ⟨by omega, rfl, rfl⟩)
+      | (intro r a b he; cases he; exact ⟨by omega, rfl, rfl⟩)
+      | (intro l he; cases he; exact ⟨by omega, rfl⟩)
+      | (intro q he; cases he; exact ⟨by omega, rfl⟩)
+      | (intro p he; cases he; exact ⟨by omega, rfl⟩)
+      | (intro d he; cases he; first | exact Or.inl ⟨by omega, rfl⟩ | exact Or.inr ⟨by omega, rfl⟩)
+      | (intro k he; cases he; first | exact Or.inl ⟨by omega, rfl⟩ | exact Or.inr (Or.inl ⟨by omega, rfl⟩) | exact Or.inr (Or.inr (Or.inl ⟨by omega, rfl⟩)) | exact Or.inr (Or.inr (Or.inr (Or.inl ⟨by omega, rfl⟩))) | exact Or.inr (Or.inr (Or.inr (Or.inr ⟨by omega, rfl⟩))))
   by_cases hr47 : k < 52
   · obtain ⟨kk, hkk⟩ : ∃ kk, k = 47 + kk := ⟨k - 47, by omega⟩
     subst hkk
@@ -268,24 +244,19 @@ theorem pBig_class_extra_low {M : CodeModel} (hM : M.elaborate = elaborateText) 
         Option.some.injEq] at hs0 <;>
       subst hs0 <;> simp only [elaborateStmt, elaborateOperand] at hi2 <;> rw [hi] at hi2 <;>
       simp only [Option.some.injEq] at hi2 <;> subst hi2 <;>
-      refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
-    · intro k off v o ty w a he; cases he
-    · intro r k off o ty w he; cases he
-    · intro r k off v o ty w he; cases he
-    · intro r key data pu he; cases he <;> omega
-    · intro key dest he; cases he
-    · intro r a b he; cases he
-    · intro l he; cases he
-    · intro q he; cases he
-    · intro p he; cases he
-    · intro d he; cases he
-    · intro k he; cases he <;>
-      first
-        | exact Or.inl ⟨by omega, rfl⟩
-        | exact Or.inr (Or.inl ⟨by omega, rfl⟩)
-        | exact Or.inr (Or.inr (Or.inl ⟨by omega, rfl⟩))
-        | exact Or.inr (Or.inr (Or.inr (Or.inl ⟨by omega, rfl⟩)))
-        | exact Or.inr (Or.inr (Or.inr (Or.inr ⟨by omega, rfl⟩)))
+      refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;>
+    first
+      | (intro k off v o ty w a he; cases he <;> first | exact Or.inl ⟨by omega, rfl⟩ | exact Or.inr ⟨by omega, rfl⟩)
+      | (intro r k off o ty w he; cases he; exact ⟨by omega, rfl⟩)
+      | (intro r k off v o ty w he; cases he; exact ⟨by omega, rfl⟩)
+      | (intro r key data pu he; cases he; exact ⟨by omega, rfl⟩)
+      | (intro key dest he; cases he; exact ⟨by omega, rfl, rfl⟩)
+      | (intro r a b he; cases he; exact ⟨by omega, rfl, rfl⟩)
+      | (intro l he; cases he; exact ⟨by omega, rfl⟩)
+      | (intro q he; cases he; exact ⟨by omega, rfl⟩)
+      | (intro p he; cases he; exact ⟨by omega, rfl⟩)
+      | (intro d he; cases he; first | exact Or.inl ⟨by omega, rfl⟩ | exact Or.inr ⟨by omega, rfl⟩)
+      | (intro k he; cases he; first | exact Or.inl ⟨by omega, rfl⟩ | exact Or.inr (Or.inl ⟨by omega, rfl⟩) | exact Or.inr (Or.inr (Or.inl ⟨by omega, rfl⟩)) | exact Or.inr (Or.inr (Or.inr (Or.inl ⟨by omega, rfl⟩))) | exact Or.inr (Or.inr (Or.inr (Or.inr ⟨by omega, rfl⟩))))
   by_cases hr52 : k < 60
   · obtain ⟨kk, hkk⟩ : ∃ kk, k = 52 + kk := ⟨k - 52, by omega⟩
     subst hkk
@@ -301,21 +272,19 @@ theorem pBig_class_extra_low {M : CodeModel} (hM : M.elaborate = elaborateText) 
         Option.some.injEq] at hs0 <;>
       subst hs0 <;> simp only [elaborateStmt, elaborateOperand] at hi2 <;> rw [hi] at hi2 <;>
       simp only [Option.some.injEq] at hi2 <;> subst hi2 <;>
-      refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
-    · intro k off v o ty w a he; cases he <;>
-      first
-        | exact Or.inl ⟨by omega, rfl⟩
-        | exact Or.inr ⟨by omega, rfl⟩
-    · intro r k off o ty w he; cases he
-    · intro r k off v o ty w he; cases he
-    · intro r key data pu he; cases he <;> omega
-    · intro key dest he; cases he
-    · intro r a b he; cases he
-    · intro l he; cases he
-    · intro q he; cases he
-    · intro p he; cases he
-    · intro d he; cases he
-    · intro k he; cases he
+      refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;>
+    first
+      | (intro k off v o ty w a he; cases he <;> first | exact Or.inl ⟨by omega, rfl⟩ | exact Or.inr ⟨by omega, rfl⟩)
+      | (intro r k off o ty w he; cases he; exact ⟨by omega, rfl⟩)
+      | (intro r k off v o ty w he; cases he; exact ⟨by omega, rfl⟩)
+      | (intro r key data pu he; cases he; exact ⟨by omega, rfl⟩)
+      | (intro key dest he; cases he; exact ⟨by omega, rfl, rfl⟩)
+      | (intro r a b he; cases he; exact ⟨by omega, rfl, rfl⟩)
+      | (intro l he; cases he; exact ⟨by omega, rfl⟩)
+      | (intro q he; cases he; exact ⟨by omega, rfl⟩)
+      | (intro p he; cases he; exact ⟨by omega, rfl⟩)
+      | (intro d he; cases he; first | exact Or.inl ⟨by omega, rfl⟩ | exact Or.inr ⟨by omega, rfl⟩)
+      | (intro k he; cases he; first | exact Or.inl ⟨by omega, rfl⟩ | exact Or.inr (Or.inl ⟨by omega, rfl⟩) | exact Or.inr (Or.inr (Or.inl ⟨by omega, rfl⟩)) | exact Or.inr (Or.inr (Or.inr (Or.inl ⟨by omega, rfl⟩))) | exact Or.inr (Or.inr (Or.inr (Or.inr ⟨by omega, rfl⟩))))
   by_cases hr60 : k < 69
   · obtain ⟨kk, hkk⟩ : ∃ kk, k = 60 + kk := ⟨k - 60, by omega⟩
     subst hkk
@@ -331,27 +300,19 @@ theorem pBig_class_extra_low {M : CodeModel} (hM : M.elaborate = elaborateText) 
         Option.some.injEq] at hs0 <;>
       subst hs0 <;> simp only [elaborateStmt, elaborateOperand] at hi2 <;> rw [hi] at hi2 <;>
       simp only [Option.some.injEq] at hi2 <;> subst hi2 <;>
-      refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
-    · intro k off v o ty w a he; cases he <;>
-      first
-        | exact Or.inl ⟨by omega, rfl⟩
-        | exact Or.inr ⟨by omega, rfl⟩
-    · intro r k off o ty w he; cases he
-    · intro r k off v o ty w he; cases he
-    · intro r key data pu he; cases he <;> omega
-    · intro key dest he; cases he
-    · intro r a b he; cases he
-    · intro l he; cases he
-    · intro q he; cases he
-    · intro p he; cases he
-    · intro d he; cases he
-    · intro k he; cases he <;>
-      first
-        | exact Or.inl ⟨by omega, rfl⟩
-        | exact Or.inr (Or.inl ⟨by omega, rfl⟩)
-        | exact Or.inr (Or.inr (Or.inl ⟨by omega, rfl⟩))
-        | exact Or.inr (Or.inr (Or.inr (Or.inl ⟨by omega, rfl⟩)))
-        | exact Or.inr (Or.inr (Or.inr (Or.inr ⟨by omega, rfl⟩)))
+      refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;>
+    first
+      | (intro k off v o ty w a he; cases he <;> first | exact Or.inl ⟨by omega, rfl⟩ | exact Or.inr ⟨by omega, rfl⟩)
+      | (intro r k off o ty w he; cases he; exact ⟨by omega, rfl⟩)
+      | (intro r k off v o ty w he; cases he; exact ⟨by omega, rfl⟩)
+      | (intro r key data pu he; cases he; exact ⟨by omega, rfl⟩)
+      | (intro key dest he; cases he; exact ⟨by omega, rfl, rfl⟩)
+      | (intro r a b he; cases he; exact ⟨by omega, rfl, rfl⟩)
+      | (intro l he; cases he; exact ⟨by omega, rfl⟩)
+      | (intro q he; cases he; exact ⟨by omega, rfl⟩)
+      | (intro p he; cases he; exact ⟨by omega, rfl⟩)
+      | (intro d he; cases he; first | exact Or.inl ⟨by omega, rfl⟩ | exact Or.inr ⟨by omega, rfl⟩)
+      | (intro k he; cases he; first | exact Or.inl ⟨by omega, rfl⟩ | exact Or.inr (Or.inl ⟨by omega, rfl⟩) | exact Or.inr (Or.inr (Or.inl ⟨by omega, rfl⟩)) | exact Or.inr (Or.inr (Or.inr (Or.inl ⟨by omega, rfl⟩))) | exact Or.inr (Or.inr (Or.inr (Or.inr ⟨by omega, rfl⟩))))
   by_cases hr69 : k < 78
   · obtain ⟨kk, hkk⟩ : ∃ kk, k = 69 + kk := ⟨k - 69, by omega⟩
     subst hkk
@@ -367,27 +328,19 @@ theorem pBig_class_extra_low {M : CodeModel} (hM : M.elaborate = elaborateText) 
         Option.some.injEq] at hs0 <;>
       subst hs0 <;> simp only [elaborateStmt, elaborateOperand] at hi2 <;> rw [hi] at hi2 <;>
       simp only [Option.some.injEq] at hi2 <;> subst hi2 <;>
-      refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
-    · intro k off v o ty w a he; cases he <;>
-      first
-        | exact Or.inl ⟨by omega, rfl⟩
-        | exact Or.inr ⟨by omega, rfl⟩
-    · intro r k off o ty w he; cases he
-    · intro r k off v o ty w he; cases he
-    · intro r key data pu he; cases he <;> omega
-    · intro key dest he; cases he
-    · intro r a b he; cases he
-    · intro l he; cases he
-    · intro q he; cases he
-    · intro p he; cases he
-    · intro d he; cases he
-    · intro k he; cases he <;>
-      first
-        | exact Or.inl ⟨by omega, rfl⟩
-        | exact Or.inr (Or.inl ⟨by omega, rfl⟩)
-        | exact Or.inr (Or.inr (Or.inl ⟨by omega, rfl⟩))
-        | exact Or.inr (Or.inr (Or.inr (Or.inl ⟨by omega, rfl⟩)))
-        | exact Or.inr (Or.inr (Or.inr (Or.inr ⟨by omega, rfl⟩)))
+      refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;>
+    first
+      | (intro k off v o ty w a he; cases he <;> first | exact Or.inl ⟨by omega, rfl⟩ | exact Or.inr ⟨by omega, rfl⟩)
+      | (intro r k off o ty w he; cases he; exact ⟨by omega, rfl⟩)
+      | (intro r k off v o ty w he; cases he; exact ⟨by omega, rfl⟩)
+      | (intro r key data pu he; cases he; exact ⟨by omega, rfl⟩)
+      | (intro key dest he; cases he; exact ⟨by omega, rfl, rfl⟩)
+      | (intro r a b he; cases he; exact ⟨by omega, rfl, rfl⟩)
+      | (intro l he; cases he; exact ⟨by omega, rfl⟩)
+      | (intro q he; cases he; exact ⟨by omega, rfl⟩)
+      | (intro p he; cases he; exact ⟨by omega, rfl⟩)
+      | (intro d he; cases he; first | exact Or.inl ⟨by omega, rfl⟩ | exact Or.inr ⟨by omega, rfl⟩)
+      | (intro k he; cases he; first | exact Or.inl ⟨by omega, rfl⟩ | exact Or.inr (Or.inl ⟨by omega, rfl⟩) | exact Or.inr (Or.inr (Or.inl ⟨by omega, rfl⟩)) | exact Or.inr (Or.inr (Or.inr (Or.inl ⟨by omega, rfl⟩))) | exact Or.inr (Or.inr (Or.inr (Or.inr ⟨by omega, rfl⟩))))
   by_cases hr78 : k < 86
   · obtain ⟨kk, hkk⟩ : ∃ kk, k = 78 + kk := ⟨k - 78, by omega⟩
     subst hkk
@@ -403,21 +356,19 @@ theorem pBig_class_extra_low {M : CodeModel} (hM : M.elaborate = elaborateText) 
         Option.some.injEq] at hs0 <;>
       subst hs0 <;> simp only [elaborateStmt, elaborateOperand] at hi2 <;> rw [hi] at hi2 <;>
       simp only [Option.some.injEq] at hi2 <;> subst hi2 <;>
-      refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
-    · intro k off v o ty w a he; cases he <;>
-      first
-        | exact Or.inl ⟨by omega, rfl⟩
-        | exact Or.inr ⟨by omega, rfl⟩
-    · intro r k off o ty w he; cases he
-    · intro r k off v o ty w he; cases he
-    · intro r key data pu he; cases he <;> omega
-    · intro key dest he; cases he
-    · intro r a b he; cases he
-    · intro l he; cases he
-    · intro q he; cases he
-    · intro p he; cases he
-    · intro d he; cases he
-    · intro k he; cases he
+      refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;>
+    first
+      | (intro k off v o ty w a he; cases he <;> first | exact Or.inl ⟨by omega, rfl⟩ | exact Or.inr ⟨by omega, rfl⟩)
+      | (intro r k off o ty w he; cases he; exact ⟨by omega, rfl⟩)
+      | (intro r k off v o ty w he; cases he; exact ⟨by omega, rfl⟩)
+      | (intro r key data pu he; cases he; exact ⟨by omega, rfl⟩)
+      | (intro key dest he; cases he; exact ⟨by omega, rfl, rfl⟩)
+      | (intro r a b he; cases he; exact ⟨by omega, rfl, rfl⟩)
+      | (intro l he; cases he; exact ⟨by omega, rfl⟩)
+      | (intro q he; cases he; exact ⟨by omega, rfl⟩)
+      | (intro p he; cases he; exact ⟨by omega, rfl⟩)
+      | (intro d he; cases he; first | exact Or.inl ⟨by omega, rfl⟩ | exact Or.inr ⟨by omega, rfl⟩)
+      | (intro k he; cases he; first | exact Or.inl ⟨by omega, rfl⟩ | exact Or.inr (Or.inl ⟨by omega, rfl⟩) | exact Or.inr (Or.inr (Or.inl ⟨by omega, rfl⟩)) | exact Or.inr (Or.inr (Or.inr (Or.inl ⟨by omega, rfl⟩))) | exact Or.inr (Or.inr (Or.inr (Or.inr ⟨by omega, rfl⟩))))
   by_cases hr86 : k < 94
   · obtain ⟨kk, hkk⟩ : ∃ kk, k = 86 + kk := ⟨k - 86, by omega⟩
     subst hkk
@@ -433,21 +384,19 @@ theorem pBig_class_extra_low {M : CodeModel} (hM : M.elaborate = elaborateText) 
         Option.some.injEq] at hs0 <;>
       subst hs0 <;> simp only [elaborateStmt, elaborateOperand] at hi2 <;> rw [hi] at hi2 <;>
       simp only [Option.some.injEq] at hi2 <;> subst hi2 <;>
-      refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
-    · intro k off v o ty w a he; cases he <;>
-      first
-        | exact Or.inl ⟨by omega, rfl⟩
-        | exact Or.inr ⟨by omega, rfl⟩
-    · intro r k off o ty w he; cases he
-    · intro r k off v o ty w he; cases he
-    · intro r key data pu he; cases he <;> omega
-    · intro key dest he; cases he
-    · intro r a b he; cases he
-    · intro l he; cases he
-    · intro q he; cases he
-    · intro p he; cases he
-    · intro d he; cases he
-    · intro k he; cases he
+      refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;>
+    first
+      | (intro k off v o ty w a he; cases he <;> first | exact Or.inl ⟨by omega, rfl⟩ | exact Or.inr ⟨by omega, rfl⟩)
+      | (intro r k off o ty w he; cases he; exact ⟨by omega, rfl⟩)
+      | (intro r k off v o ty w he; cases he; exact ⟨by omega, rfl⟩)
+      | (intro r key data pu he; cases he; exact ⟨by omega, rfl⟩)
+      | (intro key dest he; cases he; exact ⟨by omega, rfl, rfl⟩)
+      | (intro r a b he; cases he; exact ⟨by omega, rfl, rfl⟩)
+      | (intro l he; cases he; exact ⟨by omega, rfl⟩)
+      | (intro q he; cases he; exact ⟨by omega, rfl⟩)
+      | (intro p he; cases he; exact ⟨by omega, rfl⟩)
+      | (intro d he; cases he; first | exact Or.inl ⟨by omega, rfl⟩ | exact Or.inr ⟨by omega, rfl⟩)
+      | (intro k he; cases he; first | exact Or.inl ⟨by omega, rfl⟩ | exact Or.inr (Or.inl ⟨by omega, rfl⟩) | exact Or.inr (Or.inr (Or.inl ⟨by omega, rfl⟩)) | exact Or.inr (Or.inr (Or.inr (Or.inl ⟨by omega, rfl⟩))) | exact Or.inr (Or.inr (Or.inr (Or.inr ⟨by omega, rfl⟩))))
   omega
 
 end Gabbro.Core.Goal.M1

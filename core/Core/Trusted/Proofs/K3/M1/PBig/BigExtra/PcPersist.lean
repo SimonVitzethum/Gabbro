@@ -49,7 +49,7 @@ theorem pBig_persist_class {M : CodeModel} (hM : M.elaborate = elaborateText)
         Option.some.injEq] at hs0 <;>
       (try simp only [Option.some.injEq] at hs0) <;> subst hs0 <;> rw [hi2] at hi <;>
       simp only [Option.some.injEq, elaborateStmt, elaborateOperand] at hi <;>
-      injection hi <;> simp only [elaborateOperand] at * <;> exact ⟨by omega, by omega⟩
+      injection hi <;> try simp only [elaborateOperand] at * <;> exact ⟨by omega, by omega⟩
   by_cases hr4 : k0 < 22
   · obtain ⟨kk, hkk⟩ : ∃ kk, k0 = 4 + kk := ⟨k0 - 4, by omega⟩
     subst hkk
@@ -65,7 +65,7 @@ theorem pBig_persist_class {M : CodeModel} (hM : M.elaborate = elaborateText)
         Option.some.injEq] at hs0 <;>
       (try simp only [Option.some.injEq] at hs0) <;> subst hs0 <;> rw [hi2] at hi <;>
       simp only [Option.some.injEq, elaborateStmt, elaborateOperand] at hi <;>
-      injection hi <;> simp only [elaborateOperand] at * <;> exact ⟨by omega, by omega⟩
+      injection hi <;> try simp only [elaborateOperand] at * <;> exact ⟨by omega, by omega⟩
   by_cases hr22 : k0 < 27
   · obtain ⟨kk, hkk⟩ : ∃ kk, k0 = 22 + kk := ⟨k0 - 22, by omega⟩
     subst hkk
@@ -81,7 +81,7 @@ theorem pBig_persist_class {M : CodeModel} (hM : M.elaborate = elaborateText)
         Option.some.injEq] at hs0 <;>
       (try simp only [Option.some.injEq] at hs0) <;> subst hs0 <;> rw [hi2] at hi <;>
       simp only [Option.some.injEq, elaborateStmt, elaborateOperand] at hi <;>
-      injection hi <;> simp only [elaborateOperand] at * <;> exact ⟨by omega, by omega⟩
+      injection hi <;> try simp only [elaborateOperand] at * <;> exact ⟨by omega, by omega⟩
   by_cases hr27 : k0 < 29
   · obtain ⟨kk, hkk⟩ : ∃ kk, k0 = 27 + kk := ⟨k0 - 27, by omega⟩
     subst hkk
@@ -97,7 +97,7 @@ theorem pBig_persist_class {M : CodeModel} (hM : M.elaborate = elaborateText)
         Option.some.injEq] at hs0 <;>
       (try simp only [Option.some.injEq] at hs0) <;> subst hs0 <;> rw [hi2] at hi <;>
       simp only [Option.some.injEq, elaborateStmt, elaborateOperand] at hi <;>
-      injection hi <;> simp only [elaborateOperand] at * <;> exact ⟨by omega, by omega⟩
+      injection hi <;> try simp only [elaborateOperand] at * <;> exact ⟨by omega, by omega⟩
   by_cases hr29 : k0 < 38
   · obtain ⟨kk, hkk⟩ : ∃ kk, k0 = 29 + kk := ⟨k0 - 29, by omega⟩
     subst hkk
@@ -113,7 +113,7 @@ theorem pBig_persist_class {M : CodeModel} (hM : M.elaborate = elaborateText)
         Option.some.injEq] at hs0 <;>
       (try simp only [Option.some.injEq] at hs0) <;> subst hs0 <;> rw [hi2] at hi <;>
       simp only [Option.some.injEq, elaborateStmt, elaborateOperand] at hi <;>
-      injection hi <;> simp only [elaborateOperand] at * <;> exact ⟨by omega, by omega⟩
+      injection hi <;> try simp only [elaborateOperand] at * <;> exact ⟨by omega, by omega⟩
   by_cases hr38 : k0 < 47
   · obtain ⟨kk, hkk⟩ : ∃ kk, k0 = 38 + kk := ⟨k0 - 38, by omega⟩
     subst hkk
@@ -129,7 +129,7 @@ theorem pBig_persist_class {M : CodeModel} (hM : M.elaborate = elaborateText)
         Option.some.injEq] at hs0 <;>
       (try simp only [Option.some.injEq] at hs0) <;> subst hs0 <;> rw [hi2] at hi <;>
       simp only [Option.some.injEq, elaborateStmt, elaborateOperand] at hi <;>
-      injection hi <;> simp only [elaborateOperand] at * <;> exact ⟨by omega, by omega⟩
+      injection hi <;> try simp only [elaborateOperand] at * <;> exact ⟨by omega, by omega⟩
   by_cases hr47 : k0 < 52
   · obtain ⟨kk, hkk⟩ : ∃ kk, k0 = 47 + kk := ⟨k0 - 47, by omega⟩
     subst hkk
@@ -145,7 +145,7 @@ theorem pBig_persist_class {M : CodeModel} (hM : M.elaborate = elaborateText)
         Option.some.injEq] at hs0 <;>
       (try simp only [Option.some.injEq] at hs0) <;> subst hs0 <;> rw [hi2] at hi <;>
       simp only [Option.some.injEq, elaborateStmt, elaborateOperand] at hi <;>
-      injection hi <;> simp only [elaborateOperand] at * <;> exact ⟨by omega, by omega⟩
+      injection hi <;> try simp only [elaborateOperand] at * <;> exact ⟨by omega, by omega⟩
   by_cases hr52 : k0 < 60
   · obtain ⟨kk, hkk⟩ : ∃ kk, k0 = 52 + kk := ⟨k0 - 52, by omega⟩
     subst hkk
@@ -161,7 +161,7 @@ theorem pBig_persist_class {M : CodeModel} (hM : M.elaborate = elaborateText)
         Option.some.injEq] at hs0 <;>
       (try simp only [Option.some.injEq] at hs0) <;> subst hs0 <;> rw [hi2] at hi <;>
       simp only [Option.some.injEq, elaborateStmt, elaborateOperand] at hi <;>
-      injection hi <;> simp only [elaborateOperand] at * <;> exact ⟨by omega, by omega⟩
+      injection hi <;> try simp only [elaborateOperand] at * <;> exact ⟨by omega, by omega⟩
   by_cases hr60 : k0 < 69
   · obtain ⟨kk, hkk⟩ : ∃ kk, k0 = 60 + kk := ⟨k0 - 60, by omega⟩
     subst hkk
@@ -177,7 +177,7 @@ theorem pBig_persist_class {M : CodeModel} (hM : M.elaborate = elaborateText)
         Option.some.injEq] at hs0 <;>
       (try simp only [Option.some.injEq] at hs0) <;> subst hs0 <;> rw [hi2] at hi <;>
       simp only [Option.some.injEq, elaborateStmt, elaborateOperand] at hi <;>
-      injection hi <;> simp only [elaborateOperand] at * <;> exact ⟨by omega, by omega⟩
+      injection hi <;> try simp only [elaborateOperand] at * <;> exact ⟨by omega, by omega⟩
   by_cases hr69 : k0 < 78
   · obtain ⟨kk, hkk⟩ : ∃ kk, k0 = 69 + kk := ⟨k0 - 69, by omega⟩
     subst hkk
@@ -193,7 +193,7 @@ theorem pBig_persist_class {M : CodeModel} (hM : M.elaborate = elaborateText)
         Option.some.injEq] at hs0 <;>
       (try simp only [Option.some.injEq] at hs0) <;> subst hs0 <;> rw [hi2] at hi <;>
       simp only [Option.some.injEq, elaborateStmt, elaborateOperand] at hi <;>
-      injection hi <;> simp only [elaborateOperand] at * <;> exact ⟨by omega, by omega⟩
+      injection hi <;> try simp only [elaborateOperand] at * <;> exact ⟨by omega, by omega⟩
   by_cases hr78 : k0 < 86
   · obtain ⟨kk, hkk⟩ : ∃ kk, k0 = 78 + kk := ⟨k0 - 78, by omega⟩
     subst hkk
@@ -209,7 +209,7 @@ theorem pBig_persist_class {M : CodeModel} (hM : M.elaborate = elaborateText)
         Option.some.injEq] at hs0 <;>
       (try simp only [Option.some.injEq] at hs0) <;> subst hs0 <;> rw [hi2] at hi <;>
       simp only [Option.some.injEq, elaborateStmt, elaborateOperand] at hi <;>
-      injection hi <;> simp only [elaborateOperand] at * <;> exact ⟨by omega, by omega⟩
+      injection hi <;> try simp only [elaborateOperand] at * <;> exact ⟨by omega, by omega⟩
   by_cases hr86 : k0 < 94
   · obtain ⟨kk, hkk⟩ : ∃ kk, k0 = 86 + kk := ⟨k0 - 86, by omega⟩
     subst hkk
@@ -225,7 +225,7 @@ theorem pBig_persist_class {M : CodeModel} (hM : M.elaborate = elaborateText)
         Option.some.injEq] at hs0 <;>
       (try simp only [Option.some.injEq] at hs0) <;> subst hs0 <;> rw [hi2] at hi <;>
       simp only [Option.some.injEq, elaborateStmt, elaborateOperand] at hi <;>
-      injection hi <;> simp only [elaborateOperand] at * <;> exact ⟨by omega, by omega⟩
+      injection hi <;> try simp only [elaborateOperand] at * <;> exact ⟨by omega, by omega⟩
   by_cases hr94 : k0 < 100
   · obtain ⟨kk, hkk⟩ : ∃ kk, k0 = 94 + kk := ⟨k0 - 94, by omega⟩
     subst hkk
@@ -241,7 +241,7 @@ theorem pBig_persist_class {M : CodeModel} (hM : M.elaborate = elaborateText)
         Option.some.injEq] at hs0 <;>
       (try simp only [Option.some.injEq] at hs0) <;> subst hs0 <;> rw [hi2] at hi <;>
       simp only [Option.some.injEq, elaborateStmt, elaborateOperand] at hi <;>
-      injection hi <;> simp only [elaborateOperand] at * <;> exact ⟨by omega, by omega⟩
+      injection hi <;> try simp only [elaborateOperand] at * <;> exact ⟨by omega, by omega⟩
   by_cases hr100 : k0 < 107
   · obtain ⟨kk, hkk⟩ : ∃ kk, k0 = 100 + kk := ⟨k0 - 100, by omega⟩
     subst hkk
@@ -257,7 +257,7 @@ theorem pBig_persist_class {M : CodeModel} (hM : M.elaborate = elaborateText)
         Option.some.injEq] at hs0 <;>
       (try simp only [Option.some.injEq] at hs0) <;> subst hs0 <;> rw [hi2] at hi <;>
       simp only [Option.some.injEq, elaborateStmt, elaborateOperand] at hi <;>
-      injection hi <;> simp only [elaborateOperand] at * <;> exact ⟨by omega, by omega⟩
+      injection hi <;> try simp only [elaborateOperand] at * <;> exact ⟨by omega, by omega⟩
   by_cases hr107 : k0 < 123
   · obtain ⟨kk, hkk⟩ : ∃ kk, k0 = 107 + kk := ⟨k0 - 107, by omega⟩
     subst hkk
@@ -273,7 +273,7 @@ theorem pBig_persist_class {M : CodeModel} (hM : M.elaborate = elaborateText)
         Option.some.injEq] at hs0 <;>
       (try simp only [Option.some.injEq] at hs0) <;> subst hs0 <;> rw [hi2] at hi <;>
       simp only [Option.some.injEq, elaborateStmt, elaborateOperand] at hi <;>
-      injection hi <;> simp only [elaborateOperand] at * <;> exact ⟨by omega, by omega⟩
+      injection hi <;> try simp only [elaborateOperand] at * <;> exact ⟨by omega, by omega⟩
   by_cases hr123 : k0 < 124
   · obtain ⟨kk, hkk⟩ : ∃ kk, k0 = 123 + kk := ⟨k0 - 123, by omega⟩
     subst hkk
@@ -289,7 +289,7 @@ theorem pBig_persist_class {M : CodeModel} (hM : M.elaborate = elaborateText)
         Option.some.injEq] at hs0 <;>
       (try simp only [Option.some.injEq] at hs0) <;> subst hs0 <;> rw [hi2] at hi <;>
       simp only [Option.some.injEq, elaborateStmt, elaborateOperand] at hi <;>
-      injection hi <;> simp only [elaborateOperand] at * <;> exact ⟨by omega, by omega⟩
+      injection hi <;> try simp only [elaborateOperand] at * <;> exact ⟨by omega, by omega⟩
   by_cases hr124 : k0 < 127
   · obtain ⟨kk, hkk⟩ : ∃ kk, k0 = 124 + kk := ⟨k0 - 124, by omega⟩
     subst hkk
@@ -305,7 +305,7 @@ theorem pBig_persist_class {M : CodeModel} (hM : M.elaborate = elaborateText)
         Option.some.injEq] at hs0 <;>
       (try simp only [Option.some.injEq] at hs0) <;> subst hs0 <;> rw [hi2] at hi <;>
       simp only [Option.some.injEq, elaborateStmt, elaborateOperand] at hi <;>
-      injection hi <;> simp only [elaborateOperand] at * <;> exact ⟨by omega, by omega⟩
+      injection hi <;> try simp only [elaborateOperand] at * <;> exact ⟨by omega, by omega⟩
   by_cases hr127 : k0 < 134
   · obtain ⟨kk, hkk⟩ : ∃ kk, k0 = 127 + kk := ⟨k0 - 127, by omega⟩
     subst hkk
@@ -321,7 +321,7 @@ theorem pBig_persist_class {M : CodeModel} (hM : M.elaborate = elaborateText)
         Option.some.injEq] at hs0 <;>
       (try simp only [Option.some.injEq] at hs0) <;> subst hs0 <;> rw [hi2] at hi <;>
       simp only [Option.some.injEq, elaborateStmt, elaborateOperand] at hi <;>
-      injection hi <;> simp only [elaborateOperand] at * <;> exact ⟨by omega, by omega⟩
+      injection hi <;> try simp only [elaborateOperand] at * <;> exact ⟨by omega, by omega⟩
   by_cases hr134 : k0 < 135
   · obtain ⟨kk, hkk⟩ : ∃ kk, k0 = 134 + kk := ⟨k0 - 134, by omega⟩
     subst hkk
@@ -337,7 +337,7 @@ theorem pBig_persist_class {M : CodeModel} (hM : M.elaborate = elaborateText)
         Option.some.injEq] at hs0 <;>
       (try simp only [Option.some.injEq] at hs0) <;> subst hs0 <;> rw [hi2] at hi <;>
       simp only [Option.some.injEq, elaborateStmt, elaborateOperand] at hi <;>
-      injection hi <;> simp only [elaborateOperand] at * <;> exact ⟨by omega, by omega⟩
+      injection hi <;> try simp only [elaborateOperand] at * <;> exact ⟨by omega, by omega⟩
   by_cases hr135 : k0 < 137
   · obtain ⟨kk, hkk⟩ : ∃ kk, k0 = 135 + kk := ⟨k0 - 135, by omega⟩
     subst hkk
@@ -353,7 +353,7 @@ theorem pBig_persist_class {M : CodeModel} (hM : M.elaborate = elaborateText)
         Option.some.injEq] at hs0 <;>
       (try simp only [Option.some.injEq] at hs0) <;> subst hs0 <;> rw [hi2] at hi <;>
       simp only [Option.some.injEq, elaborateStmt, elaborateOperand] at hi <;>
-      injection hi <;> simp only [elaborateOperand] at * <;> exact ⟨by omega, by omega⟩
+      injection hi <;> try simp only [elaborateOperand] at * <;> exact ⟨by omega, by omega⟩
   by_cases hr137 : k0 < 139
   · obtain ⟨kk, hkk⟩ : ∃ kk, k0 = 137 + kk := ⟨k0 - 137, by omega⟩
     subst hkk
@@ -369,7 +369,7 @@ theorem pBig_persist_class {M : CodeModel} (hM : M.elaborate = elaborateText)
         Option.some.injEq] at hs0 <;>
       (try simp only [Option.some.injEq] at hs0) <;> subst hs0 <;> rw [hi2] at hi <;>
       simp only [Option.some.injEq, elaborateStmt, elaborateOperand] at hi <;>
-      injection hi <;> simp only [elaborateOperand] at * <;> exact ⟨by omega, by omega⟩
+      injection hi <;> try simp only [elaborateOperand] at * <;> exact ⟨by omega, by omega⟩
   by_cases hr139 : k0 < 141
   · obtain ⟨kk, hkk⟩ : ∃ kk, k0 = 139 + kk := ⟨k0 - 139, by omega⟩
     subst hkk
@@ -385,7 +385,7 @@ theorem pBig_persist_class {M : CodeModel} (hM : M.elaborate = elaborateText)
         Option.some.injEq] at hs0 <;>
       (try simp only [Option.some.injEq] at hs0) <;> subst hs0 <;> rw [hi2] at hi <;>
       simp only [Option.some.injEq, elaborateStmt, elaborateOperand] at hi <;>
-      injection hi <;> simp only [elaborateOperand] at * <;> exact ⟨by omega, by omega⟩
+      injection hi <;> try simp only [elaborateOperand] at * <;> exact ⟨by omega, by omega⟩
   by_cases hr141 : k0 < 143
   · obtain ⟨kk, hkk⟩ : ∃ kk, k0 = 141 + kk := ⟨k0 - 141, by omega⟩
     subst hkk
@@ -401,7 +401,7 @@ theorem pBig_persist_class {M : CodeModel} (hM : M.elaborate = elaborateText)
         Option.some.injEq] at hs0 <;>
       (try simp only [Option.some.injEq] at hs0) <;> subst hs0 <;> rw [hi2] at hi <;>
       simp only [Option.some.injEq, elaborateStmt, elaborateOperand] at hi <;>
-      injection hi <;> simp only [elaborateOperand] at * <;> exact ⟨by omega, by omega⟩
+      injection hi <;> try simp only [elaborateOperand] at * <;> exact ⟨by omega, by omega⟩
   by_cases hr143 : k0 < 147
   · obtain ⟨kk, hkk⟩ : ∃ kk, k0 = 143 + kk := ⟨k0 - 143, by omega⟩
     subst hkk
@@ -417,7 +417,7 @@ theorem pBig_persist_class {M : CodeModel} (hM : M.elaborate = elaborateText)
         Option.some.injEq] at hs0 <;>
       (try simp only [Option.some.injEq] at hs0) <;> subst hs0 <;> rw [hi2] at hi <;>
       simp only [Option.some.injEq, elaborateStmt, elaborateOperand] at hi <;>
-      injection hi <;> simp only [elaborateOperand] at * <;> exact ⟨by omega, by omega⟩
+      injection hi <;> try simp only [elaborateOperand] at * <;> exact ⟨by omega, by omega⟩
   by_cases hr147 : k0 < 148
   · obtain ⟨kk, hkk⟩ : ∃ kk, k0 = 147 + kk := ⟨k0 - 147, by omega⟩
     subst hkk
@@ -433,7 +433,7 @@ theorem pBig_persist_class {M : CodeModel} (hM : M.elaborate = elaborateText)
         Option.some.injEq] at hs0 <;>
       (try simp only [Option.some.injEq] at hs0) <;> subst hs0 <;> rw [hi2] at hi <;>
       simp only [Option.some.injEq, elaborateStmt, elaborateOperand] at hi <;>
-      injection hi <;> simp only [elaborateOperand] at * <;> exact ⟨by omega, by omega⟩
+      injection hi <;> try simp only [elaborateOperand] at * <;> exact ⟨by omega, by omega⟩
   omega
 
 end Gabbro.Core.Goal.M1
