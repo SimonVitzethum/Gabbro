@@ -73,7 +73,7 @@ theorem apply_canon_b2b_generic_a {s s' : State} (h : coreEquivState s s') {t : 
         simp only [State.keeps, h1, h2, ← hdurRegion, ← hcells, ← hdom]
   cases t <;>
     first
-      | (dsimp only [stepFirstHalf] at hhalf; cases hhalf)
+      | (dsimp only [stepFirstHalf] at hhalf; exact (Bool.false_ne_true hhalf).elim)
       | (dsimp only [quarterB] at hq; exact ((by decide : ¬(true = false)) hq).elim)
       | (apply apply_access_coreEquiv hcore <;> rfl)
       | (cases hnorm;
@@ -144,7 +144,7 @@ theorem apply_canon_b2b_generic_b {s s' : State} (h : coreEquivState s s') {t : 
   | restore snap => exact coreEquivState_restore hcore snap
   | _ =>
     cases t <;> first
-      | (dsimp only [stepFirstHalf] at hhalf; cases hhalf)
+      | (dsimp only [stepFirstHalf] at hhalf; exact ((by decide : ¬ (true = false)) hhalf).elim)
       | (dsimp only [quarterB] at hq; exact ((by decide : ¬(true = false)) hq).elim)
       | (apply apply_access_coreEquiv hcore <;> rfl)
       | (cases hnorm;
