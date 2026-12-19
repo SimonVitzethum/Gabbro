@@ -16,6 +16,7 @@ open Gabbro.Core.Axiomatic
 /-- Appended-step case of `freshFree_iff`: alloc. -/
 theorem freshFree_append_alloc {dom : Ctx → Domain} {dur : Option (Nat × Nat)} {domB : Ctx → Nat}
     {run : List Step} {l : Loc}
+    {c : Ctx} {base size : Nat} {label : Label} {kind : Kind} {purpose dstep : Nat} {layout : Nat → Option (Nat × Nat)} {exec : Bool} {shp : Label}
     (ih1 : l ∈ ((State.empty dom dur).after run).freshFree ↔
       (Execution.ofList (readRun (State.empty dom dur) [] run) domB dur).FreshIn
         (readRun (State.empty dom dur) [] run).length l)
@@ -26,8 +27,7 @@ theorem freshFree_append_alloc {dom : Ctx → Domain} {dur : Option (Nat × Nat)
     (hdurS : ((State.empty dom dur).after run).durRegion = dur)
     (herase : EraseCreatedBound dur ((readRun (State.empty dom dur) [] run) ++
       [readStep ((State.empty dom dur).after run) (readRun (State.empty dom dur) [] run) (.alloc c base size label kind purpose dstep layout exec shp)]) domB
-      (readRun (State.empty dom dur) [] run).length)
-    {c : Ctx} {base size : Nat} {label : Label} {kind : Kind} {purpose dstep : Nat} {layout : Nat → Option (Nat × Nat)} {exec : Bool} {shp : Label} :
+      (readRun (State.empty dom dur) [] run).length) :
     l ∈ (Step.apply ((State.empty dom dur).after run) (.alloc c base size label kind purpose dstep layout exec shp)).freshFree ↔
       (Execution.ofList ((readRun (State.empty dom dur) [] run) ++
         [readStep ((State.empty dom dur).after run) (readRun (State.empty dom dur) [] run) (.alloc c base size label kind purpose dstep layout exec shp)]) domB dur).FreshIn
@@ -165,6 +165,7 @@ theorem freshFree_append_alloc {dom : Ctx → Domain} {dur : Option (Nat × Nat)
 /-- Appended-step case of `freshFree_iff`: allocFresh. -/
 theorem freshFree_append_allocFresh {dom : Ctx → Domain} {dur : Option (Nat × Nat)} {domB : Ctx → Nat}
     {run : List Step} {l : Loc}
+    {c : Ctx} {base size : Nat} {label : Label} {kind : Kind} {purpose dstep : Nat} {layout : Nat → Option (Nat × Nat)} {exec : Bool} {shp : Label} {content : Loc → Nat}
     (ih1 : l ∈ ((State.empty dom dur).after run).freshFree ↔
       (Execution.ofList (readRun (State.empty dom dur) [] run) domB dur).FreshIn
         (readRun (State.empty dom dur) [] run).length l)
@@ -175,8 +176,7 @@ theorem freshFree_append_allocFresh {dom : Ctx → Domain} {dur : Option (Nat ×
     (hdurS : ((State.empty dom dur).after run).durRegion = dur)
     (herase : EraseCreatedBound dur ((readRun (State.empty dom dur) [] run) ++
       [readStep ((State.empty dom dur).after run) (readRun (State.empty dom dur) [] run) (.allocFresh c base size label kind purpose dstep layout exec shp content)]) domB
-      (readRun (State.empty dom dur) [] run).length)
-    {c : Ctx} {base size : Nat} {label : Label} {kind : Kind} {purpose dstep : Nat} {layout : Nat → Option (Nat × Nat)} {exec : Bool} {shp : Label} {content : Loc → Nat} :
+      (readRun (State.empty dom dur) [] run).length) :
     l ∈ (Step.apply ((State.empty dom dur).after run) (.allocFresh c base size label kind purpose dstep layout exec shp content)).freshFree ↔
       (Execution.ofList ((readRun (State.empty dom dur) [] run) ++
         [readStep ((State.empty dom dur).after run) (readRun (State.empty dom dur) [] run) (.allocFresh c base size label kind purpose dstep layout exec shp content)]) domB dur).FreshIn
@@ -324,10 +324,10 @@ theorem freshFree_append_allocFresh {dom : Ctx → Domain} {dur : Option (Nat ×
           have hb1' : base ≤ l := hb1
           have hb2' : l < base + size := hb2
           refine Or.inl ⟨l - base, ?_, ?_⟩
-              · show l - base < size
-                omega
-              · show base + (l - base) = l
-                omega
+          · show l - base < size
+            omega
+          · show base + (l - base) = l
+            omega
 
   ·
     simp only [Step.apply, ih2, PendingAt, readStep, hevlen, reduceCtorEq, hpt]
