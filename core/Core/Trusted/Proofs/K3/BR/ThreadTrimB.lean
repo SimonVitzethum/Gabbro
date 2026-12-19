@@ -155,9 +155,9 @@ theorem thread_trim_head {x : Execution} {hw : Hw} (hc : hw.cpuFaults = false) :
             have ht1 : BPhaseOf
                 { ((t.atJoin (M0.code p0).joinAt).put 0 0
                     (t.atJoin (M0.code p0).joinAt).ctlLab).next with
-                  owed := some ⟨ins, t.view ins, t.touchOf
+                  owed := some ⟨.const 0 0, t.view (.const 0 0), t.touchOf
                     ((t.atJoin (M0.code p0).joinAt).put 0 0
-                      (t.atJoin (M0.code p0).joinAt).ctlLab).next ins, hw.timingCell dm, w,
+                      (t.atJoin (M0.code p0).joinAt).ctlLab).next (.const 0 0), hw.timingCell dm, w,
                     false⟩ } .p0 :=
               ⟨⟨fun r => by
                 show (if r = 0 then 0 % 2 ^ 64 else (t.atJoin (M0.code p0).joinAt).reg r) = 0
