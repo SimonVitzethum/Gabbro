@@ -138,7 +138,8 @@ theorem cstep_inout_act {M : CodeModel} {txt : String} {base : Nat}
       change (base + 2) ≤ ((u.ctl 0).atJoin (M.code txt)).pc + 1 at hle
       exact absurd hle (by omega)
     · exact htakenLe
-    · exact hmsgMem
+    · intro m hm
+      exact hmsgMem m (by rw [← hmsgA 1]; exact hm)
     · intro hbad
       change ((u.ctl 0).atJoin (M.code txt)).pc + 1 = base + 4 ∨
           ((u.ctl 0).atJoin (M.code txt)).pc + 1 = base + 5 at hbad
@@ -161,7 +162,7 @@ theorem cstep_inout_act {M : CodeModel} {txt : String} {base : Nat}
       allowed_emit_inout (base := base) (u := u) ?_⟩
     · rw [hregA0]
       exact inoutRefInv_tick (inoutRefInv_ask href
-        ⟨(hbaseCorr hpc).2.1, (hbaseCorr hpc).1⟩) _ _ false
+        ⟨(hbaseCorr (Or.inr hpc)).2.1, (hbaseCorr (Or.inr hpc)).1⟩) _ _ false
     · refine Or.inr (Or.inr (Or.inl ?_))
       show ((u.ctl 0).atJoin (M.code txt)).pc + 1 = base + 2
       rw [haj.1, hpc]
@@ -340,8 +341,8 @@ theorem cstep_inout_act {M : CodeModel} {txt : String} {base : Nat}
       Or.inr (Or.inr (Or.inl ⟨d, cell, w, ?_, hpc⟩)),
       allowed_emit_inout (base := base) (u := u) ?_⟩
     · exact inoutRefInv_tick href _ _ false
-    · refine Or.inr (Or.inr (Or.inr (Or.inl ?_)))
-      show ((u.ctl 0).atJoin (M.code txt)).pc + 1 = base + 3
+    · refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ?_))))
+      show ((u.ctl 0).atJoin (M.code txt)).pc + 1 = base + 4
       rw [haj.1, hpc]
     · intro c hcne
       simp only [upd, hcne, ↓reduceIte]
@@ -428,8 +429,8 @@ theorem cstep_inout_act {M : CodeModel} {txt : String} {base : Nat}
       allowed_emit_inout (base := base) (u := u) ?_⟩
     · show InoutRefInv (Step.apply u.ref (.tick 0 _ false))
       exact inoutRefInv_tick href _ _ false
-    · refine Or.inr (Or.inr (Or.inr (Or.inr ?_)))
-      show ((u.ctl 0).atJoin (M.code txt)).pc + 1 = base + 4
+    · refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ?_))))
+      show ((u.ctl 0).atJoin (M.code txt)).pc + 1 = base + 5
       rw [haj.1, hpc]
     · intro c hcne
       simp only [upd, hcne, ↓reduceIte]
