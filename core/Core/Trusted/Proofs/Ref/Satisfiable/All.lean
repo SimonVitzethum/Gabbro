@@ -217,7 +217,7 @@ theorem devRun_erfuellbar : ABundle trivialDecl hwZero (State.empty fun _ => 0) 
     | exact ⟨rfl, rfl⟩
     | (intro off ty w hoff hl; injection hl with h1; injection h1 with hty hw; subst hw; exact ⟨by omega, by omega⟩)
     | (refine ⟨_, rfl, rfl, rfl, by decide, by decide, fun _ => rfl, fun _ => rfl, rfl, by decide⟩)
-    | (by simp only [Flows, Nat.zero_and])
+    | (simp only [Flows, Nat.zero_and])
     | decide
     | (intro _ h; cases h; done)
     | (intro h; cases h; done)
