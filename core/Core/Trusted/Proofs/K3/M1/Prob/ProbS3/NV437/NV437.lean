@@ -276,17 +276,17 @@ theorem endsSchedPath_exec {M : CodeModel} {os : S.Os} {hw : S.SHw}
         ∀ a v, ch.1 ≠ some (.fault a v)) ∧
       (S.lastS os (endsSchedPath M os hw hos (k + 1))).offer = st'.offer ∧
       (∀ t', (S.lastS os (endsSchedPath M os hw hos (k + 1))).threads 0 = some t' → t' = t'') := by
+  have hosf : os.freshRandom = true := (hos0.freshRandom (by
+    show decide (17 ∈ rowsOfText p_ends) = true
+    rw [pEnds_text.2.1]
+    simp only [decide_eq_true_eq]
+    exact List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ List.mem_cons_self)))).1
   have hctx0 : (M.simage p_ends).decl.ctxOf 0 = some 0 := by
     rw [show (M.simage p_ends).decl = M.sdeclOf p_ends from rfl]
     simp only [sdeclOf_ctxOf_single (M := M) pEnds_text.2.2.2.1, ↓reduceIte]
   have hpriv0 : (0 : Nat) < 2 ^ 64 := by
     have h22 := Gabbro.Core.Goal.M1.RefAB.pow64_ge_22
     omega
-    have hosf : os.freshRandom = true := (hos0.freshRandom (by
-    show decide (17 ∈ rowsOfText p_ends) = true
-    rw [pEnds_text.2.1]
-    simp only [decide_eq_true_eq]
-    exact List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ List.mem_cons_self)))).1
 have hdrawable : Ref.Drawable (S.drawS (M.simage p_ends)
       (schedPick (M.simage p_ends) os hw hos 999 0 (endsSchedPath M os hw hos k)))
       ((fun j => if j = 4 then 1 else 0) k) := by
@@ -398,17 +398,17 @@ theorem endsSchedPath_call_input {M : CodeModel} {os : S.Os} {hw : S.SHw}
         ∀ a v, ch.1 ≠ some (.fault a v)) ∧
       (S.lastS os (endsSchedPath M os hw hos (k + 1))).offer = [] ∧
       (∀ t', (S.lastS os (endsSchedPath M os hw hos (k + 1))).threads 0 = some t' → t' = t'') := by
+  have hosf : os.freshRandom = true := (hos0.freshRandom (by
+    show decide (17 ∈ rowsOfText p_ends) = true
+    rw [pEnds_text.2.1]
+    simp only [decide_eq_true_eq]
+    exact List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ List.mem_cons_self)))).1
   have hctx0 : (M.simage p_ends).decl.ctxOf 0 = some 0 := by
     rw [show (M.simage p_ends).decl = M.sdeclOf p_ends from rfl]
     simp only [sdeclOf_ctxOf_single (M := M) pEnds_text.2.2.2.1, ↓reduceIte]
   have hpriv0 : (0 : Nat) < 2 ^ 64 := by
     have h22 := Gabbro.Core.Goal.M1.RefAB.pow64_ge_22
     omega
-    have hosf : os.freshRandom = true := (hos0.freshRandom (by
-    show decide (17 ∈ rowsOfText p_ends) = true
-    rw [pEnds_text.2.1]
-    simp only [decide_eq_true_eq]
-    exact List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ List.mem_cons_self)))).1
 have hdrawable : Ref.Drawable (S.drawS (M.simage p_ends)
       (schedPick (M.simage p_ends) os hw hos 999 0 (endsSchedPath M os hw hos k)))
       ((fun j => if j = 4 then 1 else 0) k) := by
