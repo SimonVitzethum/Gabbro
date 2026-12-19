@@ -24,8 +24,8 @@ theorem act_send_pc_p0 {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = fals
     {u v : CSys} (hu : P0Inv u) {d cell w : Nat} {rd : Bool}
     (hs : CStep (M0.code p0) (M0.decl p0) h u
       (some (.act 0 (some (.send 0 ⟨0, 0, 0⟩ 0 false none)) true d cell w rd)) v)
-    (hpc : (u.ctl 0).pc = 3) :
-    (v.ctl 0).pc = 4 := by
+    (hpc : (u.ctl 0).pc = 4) :
+    (v.ctl 0).pc = 5 := by
   obtain ⟨-, -, -, -, -, -, -, -, hctl0⟩ := hu.2.2.2 0 0
   have haj := ctl_atJoin_fields hctl0 (M0.code p0)
   obtain ⟨r, vv, d', cell', w', rd', hs', heq⟩ : ∃ (r : Option Step) (vv : Bool) (d' cell' w' : Nat) (rd' : Bool),
@@ -35,10 +35,14 @@ theorem act_send_pc_p0 {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = fals
     ⟨_, _, d, cell, w, rd, hs, rfl⟩
   cases hs' with
   | act hfin hout hstarted hended hinstr hexec =>
-    obtain (⟨-, rfl⟩ | ⟨-, rfl⟩) := p0_code_instr_cases _ _ hinstr
+    obtain (⟨-, rfl⟩ | ⟨-, rfl⟩ | ⟨-, rfl⟩) := p0_code_instr_cases _ _ hinstr
+    · cases hexec
+      simp only [Option.some.injEq, CEv.act.injEq] at heq
+      obtain ⟨-, hr, -, -, -, -, -⟩ := heq
+      cases hr
     · cases hexec
       simp only [upd, ↓reduceIte]
-      show ((u.ctl 0).atJoin (M0.code p0)).pc + 1 = 4
+      show ((u.ctl 0).atJoin (M0.code p0)).pc + 1 = 5
       rw [haj.1, hpc]
     · cases hexec
       simp only [Option.some.injEq, CEv.act.injEq] at heq
@@ -216,10 +220,11 @@ theorem replay_p0 {h h' : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
     have hseg : emitted CEv.emit (e0 :: tr') =
         CEv.emit e0 ++ emitted CEv.emit tr' := by
       simp only [emitted, List.flatMap_cons]
-    rcases hevform with ⟨d, cell, w, rfl, hpc0⟩ | ⟨d, cell, w, rfl, hpc1⟩ |
+    rcases hevform with ⟨d, cell, w, rfl, hpc0⟩ | ⟨d, cell, w, rfl, hpcC⟩ |
+      ⟨d, cell, w, rfl, hpc1⟩ |
       ⟨m, rfl, hlab, hpay⟩ | rfl | ⟨l, rfl⟩ | ⟨pc, n, cell, w, sc, ds, rfl, -⟩ | ⟨cell, w, rfl⟩
-    · have hpcval : (v0.ctl 0).pc = 4 := act_send_pc_p0 hf hc hu hstep hpc0
-      have hpc'0 : (u'.ctl 0).pc = 3 := by
+    · have hpcval : (v0.ctl 0).pc = 5 := act_send_pc_p0 hf hc hu hstep hpc0
+      have hpc'0 : (u'.ctl 0).pc = 4 := by
         rw [← hpcEq]
         exact hpc0
       obtain ⟨d', cell', w', v1', hstep1', hinv1', hpc1'⟩ := send_step_p0 hf' hc' hu' hpc'0
@@ -238,8 +243,25 @@ theorem replay_p0 {h h' : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
       exact CorrSteps.keep (Or.inl rfl)
         (CorrSteps.keep (Or.inr (Or.inl ⟨0, d, d', false, rfl, rfl⟩))
           (CorrSteps.keep (Or.inr (Or.inr ⟨0, cell, w, cell', w', rfl, rfl⟩)) CorrSteps.nil))
-    · have hpcval : (v0.ctl 0).pc = 3 := act_jump_pc_p0 hf hc hu hstep
-      have hpc'1 : (u'.ctl 0).pc = 4 := by
+    · have hpcval : (v0.ctl 0).pc = 4 := act_const_pc_p0 hf hc hu hpcC hstep
+      have hpc'C : (u'.ctl 0).pc = 3 := by
+        rw [← hpcEq]
+        exact hpcC
+      obtain ⟨d', cell', w', v1', hstep1', hinv1', hpc1'⟩ := const_step_p0 hf' hc' hu' hpc'C
+      obtain ⟨es'', v', hr', hinv', hpcEq', hcorr⟩ :=
+        ih hinvv hinv1' (by rw [hpcval, hpc1'])
+      refine ⟨some (.act 0 none false d' cell' w' false) :: es'', v',
+        ReachesBy.cons _ hstep1' hr', hinv', hpcEq', ?_⟩
+      have hseg' : emitted CEv.emit (some (.act 0 none false d' cell' w' false) :: es'') =
+          CEv.emit (some (.act 0 none false d' cell' w' false)) ++ emitted CEv.emit es'' := by
+        simp only [emitted, List.flatMap_cons]
+      rw [hseg, hseg']
+      apply CorrSteps.append _ hcorr
+      simp only [CEv.emit, Option.toList_none, List.nil_append]
+      exact CorrSteps.keep (Or.inr (Or.inl ⟨0, d, d', false, rfl, rfl⟩))
+        (CorrSteps.keep (Or.inr (Or.inr ⟨0, cell, w, cell', w', rfl, rfl⟩)) CorrSteps.nil)
+    · have hpcval : (v0.ctl 0).pc = 3 := act_jump_pc_p0 hf hc hu hpc1 hstep
+      have hpc'1 : (u'.ctl 0).pc = 5 := by
         rw [← hpcEq]
         exact hpc1
       obtain ⟨d', cell', w', v1', hstep1', hinv1', hpc1'⟩ := jump_step_p0 hf' hc' hu' hpc'1
