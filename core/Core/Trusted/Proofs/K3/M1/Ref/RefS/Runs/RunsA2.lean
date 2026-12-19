@@ -46,7 +46,7 @@ theorem ref232_10 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
       have hb : ((t0.set .rax 0).next).buf = [] := rfl
       rw [hb]
       simp only [List.length_nil]
-      omega) (by show (0 : Nat) ∉ (S.SState.start S.genericOs).stopping; decide)
+      omega) (by show (0 : Nat) ∉ (S.SState.start S.genericOs).stopping; exact List.not_mem_nil 0)
   set s1 := execSucc (S.SState.start S.genericOs) 0 ((t0.set .rax 0).next)
     (S.SState.start S.genericOs).mem with hs1def
   have hrun : S.SRun (M.simage (rText [.switch 10010 10010])) S.genericOs hw (S.SState.start S.genericOs)
@@ -101,7 +101,7 @@ theorem ref232_11 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
       have hb : ((t0.set .rax 0).next).buf = [] := rfl
       rw [hb]
       simp only [List.length_nil]
-      omega) (by show (0 : Nat) ∉ (S.SState.start S.genericOs).stopping; decide)
+      omega) (by show (0 : Nat) ∉ (S.SState.start S.genericOs).stopping; exact List.not_mem_nil 0)
   set s1 := execSucc (S.SState.start S.genericOs) 0 ((t0.set .rax 0).next)
     (S.SState.start S.genericOs).mem with hs1def
   have hrun : S.SRun (M.simage (rText [.switch 10011 10011])) S.genericOs hw (S.SState.start S.genericOs)
@@ -158,7 +158,7 @@ theorem ref232_12 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
       have hb : ((t0.set .rax 0).next).buf = [] := rfl
       rw [hb]
       simp only [List.length_nil]
-      omega) (by show (0 : Nat) ∉ (S.SState.start S.genericOs).stopping; decide)
+      omega) (by show (0 : Nat) ∉ (S.SState.start S.genericOs).stopping; exact List.not_mem_nil 0)
   set s1 := execSucc (S.SState.start S.genericOs) 0 ((t0.set .rax 0).next)
     (S.SState.start S.genericOs).mem with hs1def
   have hrun : S.SRun (M.simage (rText [.switch 10012 10012])) S.genericOs hw (S.SState.start S.genericOs)
@@ -216,7 +216,7 @@ theorem ref232_13 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
       have hb : ((t0.set .rax 0).next).buf = [] := rfl
       rw [hb]
       simp only [List.length_nil]
-      omega) (by show (0 : Nat) ∉ (S.SState.start S.genericOs).stopping; decide)
+      omega) (by show (0 : Nat) ∉ (S.SState.start S.genericOs).stopping; exact List.not_mem_nil 0)
   set s1 := execSucc (S.SState.start S.genericOs) 0 ((t0.set .rax 0).next)
     (S.SState.start S.genericOs).mem with hs1def
   have hrun : S.SRun (M.simage (rText [.switch 10013 10013])) S.genericOs hw (S.SState.start S.genericOs)
