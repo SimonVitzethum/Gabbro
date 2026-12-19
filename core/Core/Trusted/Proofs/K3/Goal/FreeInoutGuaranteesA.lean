@@ -332,7 +332,7 @@ theorem k3m1_inoutFam_aGuaranteesFree {M : CodeModel} {txt : String} {base : Nat
           first
             | (intro d lim hlim; rw [hmem d] at hlim; cases hlim)
             | (intro l lim c rank hlim _; rw [hhold l] at hlim; cases hlim)
-            | (intro d _shp hsw; contradiction))
+            | (intro c d _shp hsw; cases hsw))
     · exact allSteps_allowed_inout_free hallowed (by
         intro s r hr
         rcases hr with ⟨q, rfl⟩ | ⟨q, v, rfl, -⟩ | ⟨d, _rd, rfl⟩ | ⟨cell, w, rfl⟩ |
