@@ -72,7 +72,7 @@ theorem out_free_preempt_noSignals {hw : Hw} {r : Step} (hr : AllowedOutFree hw 
     ⟨dd, cap, h, -⟩ | ⟨d, rd, h⟩ | ⟨cell, w, h⟩ | h | ⟨l, h⟩ |
     ⟨pc, n, cell, w, sc, ds, h⟩ | ⟨cell, w, h⟩ <;> first
       | exact hsig
-      | cases h
+      | simp only [reduceCtorEq] at h
 
 /-- An allowed step of `p_out` is no wrap. -/
 theorem out_free_ne_wrap {hw : Hw} {r : Step} (hr : AllowedOutFree hw r) {c : Ctx}
