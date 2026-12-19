@@ -104,7 +104,7 @@ theorem freshFree_append_erase {dom : Ctx → Domain} {dur : Option (Nat × Nat)
       Execution.FreshAt, Execution.ResetsAt, Execution.Faults, hevlen, reduceCtorEq, hcov]
     tauto
   ·
-    simp only [Step.apply, ih2, PendingAt, readStep, hevlen, reduceCtorEq, hpt]
+    simp only [Step.apply, PendingAt, readStep, hevlen, reduceCtorEq, hpt]
     constructor
     · intro h
       obtain ⟨w', hw', hdev, hclearx⟩ := ih2.mp h
@@ -165,7 +165,7 @@ theorem freshFree_append_fault {dom : Ctx → Domain} {dur : Option (Nat × Nat)
       Execution.FreshAt, Execution.ResetsAt, Execution.Faults, hevlen, reduceCtorEq,
       and_true, true_and, or_false]
   ·
-    simp only [Step.apply, ih2, PendingAt, readStep, hevlen, reduceCtorEq, hpt]
+    simp only [Step.apply, PendingAt, readStep, hevlen, reduceCtorEq, hpt]
     constructor
     · intro h
       obtain ⟨w', hw', hdev, hclearx⟩ := ih2.mp h
@@ -287,67 +287,6 @@ theorem freshFree_append_resetDev {dom : Ctx → Domain} {dur : Option (Nat × N
       · exact absurd rfl (hne d)
       · simp only [readStep, Option.some.injEq, reduceCtorEq] at heq
 
-/-- Appended-step case of `freshFree_iff`: generic. -/
-theorem freshFree_append_generic {dom : Ctx → Domain} {dur : Option (Nat × Nat)} {domB : Ctx → Nat}
-    {run : List Step} {l : Loc}
-    {r : Step}
-    (ih1 : l ∈ ((State.empty dom dur).after run).freshFree ↔
-      (Execution.ofList (readRun (State.empty dom dur) [] run) domB dur).FreshIn
-        (readRun (State.empty dom dur) [] run).length l)
-    (ih2 : List.find? (fun p => decide (p.2.loc = l)) ((State.empty dom dur).after run).devPending ≠ none ↔
-      PendingAt (readRun (State.empty dom dur) [] run) (readRun (State.empty dom dur) [] run).length l)
-    (herase : EraseCreatedBound dur ((readRun (State.empty dom dur) [] run) ++
-      [readStep ((State.empty dom dur).after run) (readRun (State.empty dom dur) [] run) r]) domB
-      (readRun (State.empty dom dur) [] run).length) :
-    (l ∈ (Step.apply ((State.empty dom dur).after run) r).freshFree ↔
-      (Execution.ofList ((readRun (State.empty dom dur) [] run) ++
-        [readStep ((State.empty dom dur).after run) (readRun (State.empty dom dur) [] run) r]) domB dur).FreshIn
-        ((readRun (State.empty dom dur) [] run).length + 1) l) ∧
-    ((Step.apply ((State.empty dom dur).after run) r).devPending.find? (fun p => p.2.loc = l) ≠ none ↔
-      PendingAt ((readRun (State.empty dom dur) [] run) ++
-        [readStep ((State.empty dom dur).after run) (readRun (State.empty dom dur) [] run) r])
-        ((readRun (State.empty dom dur) [] run).length + 1) l) := by
-  have hpt : ∀ a, a < (readRun (State.empty dom dur) [] run).length →
-      ((readRun (State.empty dom dur) [] run) ++ [readStep ((State.empty dom dur).after run) (readRun (State.empty dom dur) [] run) r])[a]? = (readRun (State.empty dom dur) [] run)[a]? := fun a ha => by
-    rw [List.getElem?_append_left ha]
-  have hevlen : (Execution.ofList ((readRun (State.empty dom dur) [] run) ++
-        [readStep ((State.empty dom dur).after run) (readRun (State.empty dom dur) [] run) r]) domB dur).event
-        (readRun (State.empty dom dur) [] run).length =
-      some (readStep ((State.empty dom dur).after run) (readRun (State.empty dom dur) [] run) r) := by
-    show ((readRun (State.empty dom dur) [] run) ++ [readStep ((State.empty dom dur).after run) (readRun (State.empty dom dur) [] run) r])[(readRun (State.empty dom dur) [] run).length]? =
-      some (readStep ((State.empty dom dur).after run) (readRun (State.empty dom dur) [] run) r)
-    rw [List.getElem?_append_right (by simp)]
-    simp
-  rw [freshIn_append herase, pending_append]
-  constructor
-  ·
-    simp only [Step.apply, ih1, readStep, Execution.Updates, Execution.WritesAt, Execution.Zeroes,
-      Execution.FreshAt, Execution.ResetsAt, Execution.Faults, hevlen, reduceCtorEq,
-      and_true, true_and, or_false]
-  ·
-    simp only [Step.apply, ih2, PendingAt, readStep, hevlen, reduceCtorEq, hpt]
-    constructor
-    · intro h
-      obtain ⟨w', hw', hdev, hclearx⟩ := ih2.mp h
-      refine Or.inl ⟨⟨w', by omega, ?_, ?_⟩, by simp [readStep], by simp [readStep], by intro d; simp [readStep]⟩
-      · obtain ⟨hh', ee', hev', hw3, hl3⟩ := hdev
-        exact ⟨hh', ee', by rw [hpt w' (by omega)]; exact hev', hw3, hl3⟩
-      · intro k hk1 hk2
-        obtain ⟨h1, h2, h3⟩ := hclearx k hk1 (by omega)
-        refine ⟨?_, ?_, ?_⟩
-        · rwa [hpt k (by omega)] at h1
-        · rwa [hpt k (by omega)] at h2
-        · intro d
-          have := h3 d
-          rwa [hpt k (by omega)] at this
-    · rintro (⟨⟨w', hw', ⟨hh', ee', hev', hw3, hl3⟩, hclearx⟩, -, -, -⟩ | ⟨hh', ee', heq, -, -⟩)
-      · exact ih2.mpr ⟨w', by omega, ⟨hh', ee', by rwa [hpt w' (by omega)] at hev'; exact hev', hw3, hl3⟩,
-          fun k hk1 hk2 => by
-            obtain ⟨h1, h2, h3⟩ := hclearx k hk1 (by omega)
-            exact ⟨fun h => h1 (by rwa [hpt k (by omega)] at h), fun h => h2 (by rwa [hpt k (by omega)] at h),
-              fun d h => h3 d (by rwa [hpt k (by omega)] at h)⟩⟩
-      · simp only [readStep, Option.some.injEq, reduceCtorEq] at heq
-
 /-- Fresh content and pending device writes agree on A and on the reading, by induction on the
     run from the empty start. -/
 theorem freshFree_iff {dom : Ctx → Domain} {dur : Option (Nat × Nat)} {domB : Ctx → Nat} (run : Run)
@@ -418,6 +357,11 @@ theorem freshFree_iff {dom : Ctx → Domain} {dur : Option (Nat × Nat)} {domB :
         [readStep ((State.empty dom dur).after run) (readRun (State.empty dom dur) [] run) r]).length =
         (readRun (State.empty dom dur) [] run).length + 1 := by simp
     rw [hlen2]
+    have hpt : ∀ a, a < (readRun (State.empty dom dur) [] run).length →
+        (readRun (State.empty dom dur) [] run ++
+          [readStep ((State.empty dom dur).after run) (readRun (State.empty dom dur) [] run) r])[a]? =
+        (readRun (State.empty dom dur) [] run)[a]? := fun a ha => by
+      rw [List.getElem?_append_left ha]
     cases r with
     | alloc c base size label kind purpose dstep layout exec shp =>
       exact freshFree_append_alloc ih1 ih2 hvis hcov hdurS herase
@@ -431,6 +375,33 @@ theorem freshFree_iff {dom : Ctx → Domain} {dur : Option (Nat × Nat)} {domB :
     | fault l0 v => exact freshFree_append_fault ih1 ih2 herase
     | crash => exact freshFree_append_crash ih1 ih2 herase
     | resetDev d => exact freshFree_append_resetDev ih1 ih2 hvis herase
-    | _ => exact freshFree_append_generic ih1 ih2 herase
+    | _ =>
+      rw [freshIn_append herase, pending_append]
+      constructor
+      · simp only [Step.apply, ih1, readStep, Execution.Updates, Execution.WritesAt, Execution.Zeroes,
+          Execution.FreshAt, Execution.ResetsAt, Execution.Faults, hevlen, reduceCtorEq,
+          and_true, true_and, or_false]
+      · simp only [Step.apply, PendingAt, readStep, hevlen, reduceCtorEq, hpt]
+        constructor
+        · intro h
+          obtain ⟨w', hw', hdev, hclearx⟩ := ih2.mp h
+          refine Or.inl ⟨⟨w', by omega, ?_, ?_⟩, by simp [readStep], by simp [readStep], by intro d; simp [readStep]⟩
+          · obtain ⟨hh', ee', hev', hw3, hl3⟩ := hdev
+            exact ⟨hh', ee', by rw [hpt w' (by omega)]; exact hev', hw3, hl3⟩
+          · intro k hk1 hk2
+            obtain ⟨h1, h2, h3⟩ := hclearx k hk1 (by omega)
+            refine ⟨?_, ?_, ?_⟩
+            · rwa [hpt k (by omega)] at h1
+            · rwa [hpt k (by omega)] at h2
+            · intro d
+              have := h3 d
+              rwa [hpt k (by omega)] at this
+        · rintro (⟨⟨w', hw', ⟨hh', ee', hev', hw3, hl3⟩, hclearx⟩, -, -, -⟩ | ⟨hh', ee', heq, -, -⟩)
+          · exact ih2.mpr ⟨w', by omega, ⟨hh', ee', by rwa [hpt w' (by omega)] at hev'; exact hev', hw3, hl3⟩,
+              fun k hk1 hk2 => by
+                obtain ⟨h1, h2, h3⟩ := hclearx k hk1 (by omega)
+                exact ⟨fun h => h1 (by rwa [hpt k (by omega)] at h), fun h => h2 (by rwa [hpt k (by omega)] at h),
+                  fun d h => h3 d (by rwa [hpt k (by omega)] at h)⟩⟩
+          · simp only [readStep, Option.some.injEq, reduceCtorEq] at heq
 
 end Gabbro.Core.AB

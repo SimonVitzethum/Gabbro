@@ -108,7 +108,7 @@ theorem freshFree_append_access {dom : Ctx → Domain} {dur : Option (Nat × Nat
         · exact holdF
         · simp only [readStep, Option.some.injEq, reduceCtorEq] at heq
   ·
-    simp only [Step.apply, ih2, PendingAt, readStep, hevlen, reduceCtorEq, hpt]
+    simp only [Step.apply, PendingAt, readStep, hevlen, reduceCtorEq, hpt]
     constructor
     · intro h
       obtain ⟨w', hw', hdev, hclearx⟩ := ih2.mp h
