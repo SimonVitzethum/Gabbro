@@ -292,7 +292,7 @@ theorem threadNoise {hw : Hw} (hdur : ∀ ins w v, hw.dur ins w v = 1)
             4 [(5, touchEvN)] rfl rfl hu htick
   have hsend : Thread xNoise (M0.code p0) hw 0
       ((((TCtl.init (M0.code p0) 0).atJoin (M0.code p0).joinAt).put 0 0
-        (((TCtl.init (M0.code p0) 0).atJoin (M0.code p0).joinAt).ctlLab)).next
+        (((TCtl.init (M0.code p0) 0).atJoin (M0.code p0).joinAt).ctlLab)).next)
       [(2, sendEvN), (4, tickEvN), (5, touchEvN)] :=
     Thread.emit 0 2 rfl hinstrS hemits hdomS hrest
   have htouchC : Thread xNoise (M0.code p0) hw 0
@@ -430,7 +430,7 @@ theorem threadPlain {hw : Hw} (hdur : ∀ ins w v, hw.dur ins w v = 1)
             4 [(4, touchEvN)] rfl rfl hu htick
   have hsend : Thread xPlain (M0.code p0) hw 0
       ((((TCtl.init (M0.code p0) 0).atJoin (M0.code p0).joinAt).put 0 0
-        (((TCtl.init (M0.code p0) 0).atJoin (M0.code p0).joinAt).ctlLab)).next
+        (((TCtl.init (M0.code p0) 0).atJoin (M0.code p0).joinAt).ctlLab)).next)
       [(2, sendEvN), (3, tickEvN), (4, touchEvN)] :=
     Thread.emit 0 2 rfl hinstrS hemits hdomS hrest
   have htouchC : Thread xPlain (M0.code p0) hw 0
