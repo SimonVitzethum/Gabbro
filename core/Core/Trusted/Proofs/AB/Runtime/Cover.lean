@@ -374,7 +374,7 @@ theorem updates_to_upd (hpre : ∀ i, i < evs.length → R[i]? = evs[i]?) (hfres
                 rw [hw'w, decide_eq_false hlne]
                 rfl
               · cases hkw : ee'.kind.writes with
-                | false => rw [hkw]; rfl
+                | false => rfl
                 | true => exact absurd hkw hw'w
             · simp only [decide_eq_false hlt2, Bool.false_and, Bool.not_false]
           | _ => rfl
@@ -391,9 +391,9 @@ theorem updates_to_upd (hpre : ∀ i, i < evs.length → R[i]? = evs[i]?) (hfres
             | drainDev l'' =>
               dsimp only
               by_cases hl'' : l'' = l
-              · subst hl''
-                have heq2 : (Execution.ofList R dom dR).event k = some (Ev.drainDev l) :=
+              · have heq2 : (Execution.ofList R dom dR).event k = some (Ev.drainDev l'') :=
                   (hpre k (hk.trans hu)).trans hev'
+                subst hl''
                 exact absurd heq2 (hnodrain k hkw hk)
               · simp only [decide_eq_false hl'', Bool.not_false]
             | crash =>
