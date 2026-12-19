@@ -49,6 +49,8 @@ theorem inOutAdv_reached_choice {img : S.SImage} {hw : S.SHw} {v : Nat}
       ∀ i, i < h.length → h[i]? = some (inOutChoice hw v i) := by
   have hdraw : ∀ h : List S.SChoice, S.drawS img (inOutAdv hw v h) = none :=
     fun h => inOutChoice_draw_none hio hrandom h.length
+  have hdf : ∀ h : List S.SChoice, S.drawSF img S.genericOs (inOutAdv hw v h) = none :=
+    fun h => hdraw h
   intro h hreach
   induction hreach with
   | nil =>
@@ -57,7 +59,7 @@ theorem inOutAdv_reached_choice {img : S.SImage} {hw : S.SHw} {v : Nat}
   | step d hd hreach ih =>
       rename_i hh
       intro i hi
-      simp only [hdraw hh, List.length_append, List.length_singleton] at hi ⊢
+      simp only [hdf hh, List.length_append, List.length_singleton] at hi ⊢
       by_cases hlt : i < hh.length
       · rw [List.getElem?_append_left hlt]
         exact ih i hlt
@@ -78,12 +80,14 @@ theorem inOutAdv_lastS {img : S.SImage} {hw : S.SHw} {v : Nat}
       S.lastS S.genericOs h = inOutStateAt hw v h.length := by
   have hdraw : ∀ h : List S.SChoice, S.drawS img (inOutAdv hw v h) = none :=
     fun h => inOutChoice_draw_none hio hrandom h.length
+  have hdf : ∀ h : List S.SChoice, S.drawSF img S.genericOs (inOutAdv hw v h) = none :=
+    fun h => hdraw h
   intro h hreach
   induction hreach with
   | nil => rfl
   | step d hd hreach ih =>
       rename_i hh
-      simp only [hdraw hh, List.length_append, List.length_singleton]
+      simp only [hdf hh, List.length_append, List.length_singleton]
       have hlast : S.lastS S.genericOs (hh ++ [inOutAdv hw v hh]) =
           (inOutAdv hw v hh).2 := by
         simp only [S.lastS, List.getLast?_append, List.getLast?_singleton]
@@ -105,6 +109,8 @@ theorem inOutAdv_valid {img : S.SImage} {hw : S.SHw}
     S.ValidSF img S.genericOs hw (inOutAdv hw v) := by
   have hdraw : ∀ h : List S.SChoice, S.drawS img (inOutAdv hw v h) = none :=
     fun h => inOutChoice_draw_none hio hrandom h.length
+  have hdf : ∀ h : List S.SChoice, S.drawSF img S.genericOs (inOutAdv hw v h) = none :=
+    fun h => hdraw h
   constructor
   · intro h hreach
     apply outsideKeeps_none
@@ -177,7 +183,7 @@ theorem inOutAdv_valid {img : S.SImage} {hw : S.SHw}
           cases hj
   · intro h d hreach hd
     have hpick : S.pickSF img S.genericOs hw (inOutAdv hw v) h d = inOutAdv hw v h := by
-      simp only [S.pickSF, hdraw h]
+      simp only [S.pickSF, hdf h]
     have hlast : S.lastS S.genericOs h = inOutStateAt hw v h.length :=
       inOutAdv_lastS hio hrandom hreach
     by_cases hn : h.length < 7
