@@ -22,7 +22,7 @@ open Gabbro.Core.Ref
 /-- A tick preserves the ended flag. -/
 theorem ended_tick_apply (s : State) (c d : Nat) (rd : Bool) (x : Ctx) :
     (Step.apply s (.tick c d rd)).ended x = s.ended x := by
-  refine Gabbro.Core.AB.apply_ended_noend s (.tick c d rd) x ?_ ?_ ?_
+  refine Gabbro.Core.AB.apply_ended_noend s (.tick c d rd) x ?_ ?_ ?_ (fun snap heq => by cases heq)
   · intro c' h
     cases h
   · intro h
