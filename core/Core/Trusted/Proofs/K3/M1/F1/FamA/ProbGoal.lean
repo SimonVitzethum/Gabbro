@@ -34,7 +34,7 @@ theorem f1_probNoninterferent {M : CodeModel} {p : String} {K Ls Ch : Nat}
     have hsame : A.SameLowF true (M.decl p) (M.init p) ℓ (M.lowObs p h ℓ) A' :=
       (Gabbro.Core.Goal.M1.ProbFresh.sameLowF_congr_noRandom hrandom h.freshRandom true
         (M.init p) ℓ (M.lowObs p h ℓ) A A').1 hsame
-      have key : ∀ (n : Nat) (hist hist' : List Choice),
+    have key : ∀ (n : Nat) (hist hist' : List Choice),
         ReachedF true (M.decl p) (M.init p) A hist → ReachedF true (M.decl p) (M.init p) A' hist' →
         F1PairHistProb (M.code p) (M.decl p) h K ℓ (M.init p) (M.init p) hist hist' →
         expOfG (fun _ ch => (randomDraw (M.decl p) ch.1).map fun r => r.2.2)
