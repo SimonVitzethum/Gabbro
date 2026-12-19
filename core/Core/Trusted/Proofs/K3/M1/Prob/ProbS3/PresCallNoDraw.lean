@@ -143,7 +143,7 @@ theorem endsHistInv_preserved_call_nodraw
           exact congrArg some hgetd
         by_cases hd2 : S.drawS (M.simage p_ends) (A h) = none
         · have hpickf : S.pickSF (M.simage p_ends) os hw A h d = A h := by
-            simp only [S.pickSF, hd2]
+            simp only [S.pickSF, Gabbro.Core.Goal.M1.ProbFresh.drawSF_none_of_drawS_none _ hd2]
           rw [hpickf] at he1
           have hdrawsome : S.drawS (M.simage p_ends) (A h) = some [1, 1] := by
             simp only [S.drawS, he1, hrax0, hinput0, ends_random_decl hf,
