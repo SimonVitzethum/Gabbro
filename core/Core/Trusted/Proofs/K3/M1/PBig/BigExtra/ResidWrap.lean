@@ -160,6 +160,9 @@ theorem pBig_wrap_converges {M : CodeModel} (hM : M.elaborate = elaborateText)
       cases hcpu
   obtain ⟨hpc15, hdest1⟩ := hpc15dest
   have ht2le : t2 ≤ es.length := (List.getElem?_eq_some_iff.mp he2).1.le
+  have hmono2 : (emitted CEv.emit (es.take t2)).length ≤ (emitted CEv.emit es).length := by
+    have hmono := emitted_take_length_mono (es := es) ht2le
+    rwa [List.take_of_length_le (Nat.le_refl _)] at hmono
   have ht1t2 : t1 < t2 := by
     by_contra hle
     push_neg at hle
@@ -307,12 +310,11 @@ theorem pBig_wrap_converges {M : CodeModel} (hM : M.elaborate = elaborateText)
     exact hkc
   rcases htrich with ⟨t, htlen, c, base, size, label, kind, pu, d, lay, ex, shp, htstep,
     hcov1, hcov2⟩ | ⟨cell0, hcell0, hgen0, hlive0, hfree0, hquar0, hrev0, hcrash0⟩
-  · refine ⟨i + 1 + t, .alloc c base size label kind pu d lay ex shp, by omega, by omega, ?_, ?_⟩
+  · simp only [List.length_take, List.length_drop] at htlen
+    refine ⟨i + 1 + t, .alloc c base size label kind pu d lay ex shp, by omega, by omega, ?_, ?_⟩
     · have h1 : (((emitted CEv.emit es).drop (i + 1)).take (j - (i + 1)))[t]? =
           ((emitted CEv.emit es).drop (i + 1))[t]? :=
-        getElem?_take_of_ltR (by
-          simp only [List.length_take, List.length_drop] at htlen ⊢
-          omega)
+        getElem?_take_of_ltR (by omega)
       rw [h1] at htstep
       have h2 : ((emitted CEv.emit es).drop (i + 1))[t]? =
           (emitted CEv.emit es)[i + 1 + t]? := by
@@ -401,7 +403,7 @@ theorem pBig_wrap_converges {M : CodeModel} (hM : M.elaborate = elaborateText)
         rw [h2]
         simp only [hkcdef, List.append_assoc]
         rw [List.getElem?_append_right (by omega), List.getElem?_append_right (by omega)]
-        simp only [Nat.add_sub_cancel_left, List.getElem?_cons_zero]
+        simp only [Nat.add_sub_cancel_left, Nat.sub_self, List.getElem?_cons_zero]
       have hkcgt : i < kc := by
         by_contra hle
         push_neg at hle
@@ -430,11 +432,11 @@ theorem pBig_wrap_converges {M : CodeModel} (hM : M.elaborate = elaborateText)
               CEv.emit (some (.act 0 (some (.free 0 cap d shp)) vis dd cell w rd)) ++
               emitted CEv.emit es2 := by
           rw [hsubeq]
-          simp only [emitted, List.flatMap_append, List.flatMap_cons]
+          simp only [emitted, List.flatMap_append, List.flatMap_cons, List.append_assoc]
         rw [h2]
         simp only [hkcdef, List.append_assoc]
         rw [List.getElem?_append_right (by omega), List.getElem?_append_right (by omega)]
-        simp only [Nat.add_sub_cancel_left, CEv.emit, Option.toList_some, List.getElem?_cons_zero]
+        simp only [Nat.add_sub_cancel_left, Nat.sub_self, CEv.emit, Option.toList_some, List.getElem?_cons_zero]
       have hkcgt : i < kc := by
         by_contra hle
         push_neg at hle
