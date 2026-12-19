@@ -146,7 +146,7 @@ theorem devRun_raceFree : RaceFree (State.empty fun _ => 0) devRun := by
         | cases hi
         | cases hj
         | cases hwr
-        | (simp only [Step.WritesMem] at hwr <;> cases hwr)
+        | (cases hi <;> cases hj <;> simp only [Step.WritesMem] at hwr <;> cases hwr)
         | (rcases ht with ht | ht <;> cases ht)
         | (simp only [Step.ReadsMem, Step.WritesMem] at ht <;> cases ht)
         | (simp only [Step.capEnded] at hj <;> cases hj)

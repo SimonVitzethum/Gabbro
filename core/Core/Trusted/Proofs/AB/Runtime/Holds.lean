@@ -224,7 +224,7 @@ theorem reading_scOrder {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Ru
             | _ => true) &&
           ((List.range v).all fun k =>
             !(decide (w < k) && consumesAt (readRun (State.empty dom dR) [] (run.take j)) e.loc k))) = true
-        rw [Bool.and_eq_true, Bool.and_eq_true]
+        simp only [Bool.and_eq_true]
         refine ⟨⟨⟨hww, decide_eq_true hlw⟩, ?_⟩, ?_⟩
         · apply List.all_eq_true.mpr
           intro w' hw'
