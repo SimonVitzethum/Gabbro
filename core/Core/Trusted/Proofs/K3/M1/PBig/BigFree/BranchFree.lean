@@ -245,7 +245,6 @@ theorem act_branch4Free {M : CodeModel} (hM : M.elaborate = elaborateText) {h : 
       · exact ⟨fun _ => hu.ticketLocks.1 (by omega), fun _ => hu.ticketLocks.2.1 (by omega),
           fun h => absurd h (by omega), fun h => absurd h (by omega),
           fun h => absurd h (by omega), fun _ => hu.ticketLocks.2.2.2.2.2 (by omega)⟩
-  end Gabbro.Core.Goal.M1
 /-- Act classification at program counter `5` of `p_big`: the skipped division, for a state there. -/
 theorem act_branch5Free {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} {u : CSys}
     {c : Ctx} {i : Instr} {r : Option Step} {l : Ctl} {d w : Nat} {rd : Bool}
