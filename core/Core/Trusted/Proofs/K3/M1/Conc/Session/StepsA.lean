@@ -57,13 +57,13 @@ theorem cstep_sess_class {M : CodeModel} {txt : String}
         omega
       · intro m' hm'
         exact List.mem_append_left _ (hmsgMem m' hm')
-      · refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨m, rfl, hl, hp⟩)))))
-      · refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨m, rfl, hl, hp⟩)))))
+      · refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨m, rfl, hl, hp⟩))))))
+      · refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨m, rfl, hl, hp⟩))))))
     · have href2 : SessRefInv (Step.apply u.ref .crash) := sessRefInv_crash href
       have hctlInit : ∀ c, SessCtlZeroInv (Ctl.init (M.code txt) c) :=
         fun c => sessCtlZeroInv_init
       refine ⟨⟨href2, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩,
-        Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl)))))),
+        Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl))))))),
         allowed_emit_sess (u := u) ?_⟩
       · refine Or.inl ?_
         show (Ctl.init (M.code txt) 0).pc = 4
@@ -82,7 +82,7 @@ theorem cstep_sess_class {M : CodeModel} {txt : String}
       · intro _
         exact ⟨rfl, rfl, rfl, rfl, rfl⟩
       · intro hle
-        change 5 ≤ (Ctl.init (M.code txt) 0).pc at hle
+        change 6 ≤ (Ctl.init (M.code txt) 0).pc at hle
         have hpcv : (Ctl.init (M.code txt) 0).pc = 4 := by
           simp only [Ctl.init, F.entryEq 0]
         omega
@@ -95,19 +95,19 @@ theorem cstep_sess_class {M : CodeModel} {txt : String}
         have hpcv : (Ctl.init (M.code txt) 0).pc = 4 := by
           simp only [Ctl.init, F.entryEq 0]
         rcases hbad with hbad | hbad
-        · change (Ctl.init (M.code txt) 0).pc = 7 at hbad
-          omega
         · change (Ctl.init (M.code txt) 0).pc = 8 at hbad
           omega
-      · refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl))))))
+        · change (Ctl.init (M.code txt) 0).pc = 9 at hbad
+          omega
+      · refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl)))))))
     · have href2 : SessRefInv (Step.apply u.ref (.writeBack l)) :=
         sessRefInv_writeBack href l
       refine ⟨⟨href2, hpcInv, hpcOther, hctlInvFull, hbaseCorr, haftInv, ?_, ?_, hsendCorr⟩,
         ?_, allowed_emit_sess (u := u) ?_⟩
       · exact htakenLe
       · exact hmsgMem
-      · refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨l, rfl⟩)))))))
-      · refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨l, rfl⟩)))))))
+      · refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨l, rfl⟩))))))))
+      · refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨l, rfl⟩))))))))
   | spec hfin hout hstarted hended hpcEq hwin htrans =>
     have hc0 := sess_ctx_eq_zero hu0 hstarted
     subst hc0
@@ -115,16 +115,16 @@ theorem cstep_sess_class {M : CodeModel} {txt : String}
     refine ⟨⟨?_, hpcInv, hpcOther, hctlInvFull, hbaseCorr, haftInv, htakenLe, hmsgMem,
       hsendCorr⟩, ?_, allowed_emit_sess (u := u) ?_⟩
     · exact sessRefInv_spec href 0 pcS nS (h.timingCell (u.ref.dom 0)) wS scS dsS
-    · refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl
-        ⟨pcS, nS, h.timingCell (u.ref.dom 0), wS, scS, dsS, rfl, hpcInv⟩))))))))
-    · refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl
-        ⟨pcS, nS, h.timingCell (u.ref.dom 0), wS, scS, dsS, rfl, hpcInv⟩))))))))
+    · refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl
+        ⟨pcS, nS, h.timingCell (u.ref.dom 0), wS, scS, dsS, rfl, hpcInv⟩)))))))))
+    · refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl
+        ⟨pcS, nS, h.timingCell (u.ref.dom 0), wS, scS, dsS, rfl, hpcInv⟩)))))))))
   | noise htouches =>
     refine ⟨hu0, ?_, allowed_emit_sess (u := u) ?_⟩
-    · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
-        ⟨_, _, rfl⟩))))))))
-    · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
-        ⟨_, _, rfl⟩))))))))
+    · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
+        ⟨_, _, rfl⟩)))))))))
+    · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
+        ⟨_, _, rfl⟩)))))))))
   | glitch hfin hcpu hout hstarted hended =>
     rw [hc] at hcpu
     cases hcpu
