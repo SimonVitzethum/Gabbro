@@ -111,7 +111,7 @@ theorem endsVal_step_some {M : CodeModel} (hE : M.elaborate = elaborateText) {h 
       rcases hd01 with rfl | rfl
       · exact Nat.one_pos
       · exact Nat.one_pos
-    obtain ⟨hExtF, hSizeF, hEF⟩ := hvalid hh d hr (by rw [hrndws]; exact drawable_some hdlen hget)
+    obtain ⟨hExtF, hSizeF, hEF⟩ := hvalid hh d hr (by rw [Gabbro.Core.Goal.M1.ProbFresh.rndBF_true, hrndws]; exact drawable_some hdlen hget)
     exact ⟨hExtF, hSizeF, hEF⟩
   have hzsizeA : (A hh).size = (lastExec (M.initDom p_ends) hh).size + 1 := by
     have h1 := (hfill 0 (by omega)).2.1
@@ -121,6 +121,9 @@ theorem endsVal_step_some {M : CodeModel} (hE : M.elaborate = elaborateText) {h 
       | none => rfl
       | some e =>
         cases e <;> rfl
+    have h2' : (fillBF true (M.initDom p_ends) hh (A hh) 0).size = (A hh).size := by
+      rw [Gabbro.Core.Goal.M1.ProbFresh.fillBF_true]
+      exact h2
     omega
   have hfillEv : ∀ d, (fillB (M.initDom p_ends) hh (A hh) d).event
       (lastExec (M.initDom p_ends) hh).size = some (.recv c {m with payload := d}) := by

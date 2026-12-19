@@ -71,7 +71,7 @@ theorem endsVal_step_none {M : CodeModel} (hE : M.elaborate = elaborateText) {h 
     simp only [lastExec, List.getLast?_append, List.getLast?_singleton, Option.some_or,
       Option.getD_some]
   intro hrnd
-  obtain ⟨hExtF, hSizeF, hEF⟩ := hvalid hh 0 hr (by rw [hrnd]; exact drawable_none 0)
+  obtain ⟨hExtF, hSizeF, hEF⟩ := hvalid hh 0 hr (by rw [Gabbro.Core.Goal.M1.ProbFresh.rndBF_true, hrnd]; exact drawable_none 0)
   have hzsize : (A hh).size = (lastExec (M.initDom p_ends) hh).size + 1 := by
     have h2 : (fillB (M.initDom p_ends) hh (A hh) 0).size = (A hh).size := by
       unfold fillB
@@ -79,10 +79,14 @@ theorem endsVal_step_none {M : CodeModel} (hE : M.elaborate = elaborateText) {h 
       | none => rfl
       | some e =>
         cases e <;> rfl
+    have h2' : (fillBF true (M.initDom p_ends) hh (A hh) 0).size = (A hh).size := by
+      rw [Gabbro.Core.Goal.M1.ProbFresh.fillBF_true]
+      exact h2
     omega
   have hzpreF : ∀ i, i ≠ (lastExec (M.initDom p_ends) hh).size →
-      (A hh).event i = (fillB (M.initDom p_ends) hh (A hh) 0).event i := by
+      (A hh).event i = (fillBF true (M.initDom p_ends) hh (A hh) 0).event i := by
     intro i hi
+    rw [Gabbro.Core.Goal.M1.ProbFresh.fillBF_true]
     unfold fillB
     cases hne : newEvent (M.initDom p_ends) hh (A hh) with
     | none => rfl
@@ -100,7 +104,7 @@ theorem endsVal_step_none {M : CodeModel} (hE : M.elaborate = elaborateText) {h 
     intro i hi
     by_contra hgt
     push_neg at hgt
-    have hlt : i < (fillB (M.initDom p_ends) hh (A hh) 0).size :=
+    have hlt : i < (fillBF true (M.initDom p_ends) hh (A hh) 0).size :=
       (hEF.1.1.domain i).mp (by
         rw [← hzpreF i (by omega)]
         cases h2 : (A hh).event i with
