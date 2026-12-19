@@ -123,7 +123,7 @@ theorem ends_nospec : ∀ s ∈ pEndsS, ∀ names, ∀ i, elaborateStmt names s 
     (∀ r a b, i ≠ .ctEq r a b) := by
   intro s hs names i hi
   simp only [pEndsS, List.mem_cons, List.not_mem_nil, or_false] at hs
-  rcases hs with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
+  rcases hs with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
     simp only [elaborateStmt, elaborateOperand] at hi <;>
     subst hi <;>
     refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩ <;>
