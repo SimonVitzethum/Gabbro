@@ -1,6 +1,7 @@
 module
 
 public import Core.Trusted.Proofs.Axiomatic.Occurs.OccursEvery
+import Mathlib.Tactic.IntervalCases
 
 /- The device, drain and flush witness runs occur consistently, and every event occurs,
    split out of `OccursEvery` for size. -/
@@ -91,9 +92,10 @@ theorem xDevW_consistent : Consistent xDevW (some 0) (fun _ => none) (fun _ => t
     · intro i h e a d hi
       rcases xDevW_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
     · intro i hh e hi
-      rcases xDevW_cases i _ hi with ⟨_, heq⟩ | ⟨rfl, rfl⟩
+      rcases xDevW_cases i _ hi with ⟨_, heq⟩ | ⟨rfl, heq⟩
       · cases heq
-      · refine ⟨fun _ => rfl, by show (0 : Nat) < 2 ^ 64; omega, 0, 1, 0, 0, .data, 0,
+      · cases heq
+        refine ⟨fun _ => rfl, by show (0 : Nat) < 2 ^ 64; omega, 0, 1, 0, 0, .data, 0,
           ⟨0, 0, _, _, rfl⟩, le_rfl, by omega, by omega,
           by show (0 : Nat) + 1 ≤ 2 ^ 64; omega, fun _ h => by cases h⟩
     · simp only [evsDevW, List.all_cons, List.all_nil]
@@ -186,8 +188,8 @@ theorem xDevW_consistent : Consistent xDevW (some 0) (fun _ => none) (fun _ => t
       rcases xDevW_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
     · intro i c l hi
       rcases xDevW_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
-  · intro i e a c m hi _ _
-    rcases xDevW_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
+  · intro i e a c m hi hc _
+    rcases xDevW_cases i _ hi with ⟨_, rfl⟩ | ⟨_, rfl⟩ <;> cases hc
   · intro i c a b dur fa fb n hi _
     rcases xDevW_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
   · intro i c m ch r a hi
