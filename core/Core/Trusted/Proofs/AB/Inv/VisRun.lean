@@ -79,9 +79,31 @@ theorem cellSize_usable (dom : Ctx → Domain) (run : Run) {n : Nat} (hn : n ≤
   · exact (reading_freshGen (dR := dR) (State.empty dom dR) run dom i a c₂ c' via.loc sz' cell.size via.gen o' o lb' cell.label
       k' k pu' p du' du ly' cell.layout shp' shp hia hi (by show (readRun (State.empty dom dR) [] run)[a]? = _; rw [ha, hgen])).elim
 
+/-- A crypto-hygienic run contains no restore step: a restore is never hygienic. -/
+theorem not_mem_restore_of_cryptoHygienic {init : State} {run : Run}
+    (h : CryptoHygienic init run) (snap : Snap) : .restore snap ∉ run := by
+  intro hmem
+  obtain ⟨k, hk⟩ := List.mem_iff_getElem?.mp hmem
+  obtain ⟨hklt, heq⟩ := List.getElem?_eq_some_iff.mp hk
+  have hstep := allSteps_at h.1 hklt
+  rw [heq] at hstep
+  exact hstep
+
+/-- A memory-safe run contains no undeclared write: such a step is never memory-safe. -/
+theorem not_mem_undWrite_of_memorySafe {init : State} {run : Run}
+    (h : MemorySafe init run) (l : Loc) (v : Nat) : .undWrite l v ∉ run := by
+  intro hmem
+  obtain ⟨k, hk⟩ := List.mem_iff_getElem?.mp hmem
+  obtain ⟨hklt, heq⟩ := List.getElem?_eq_some_iff.mp hk
+  have hstep := allSteps_at h hklt
+  rw [heq] at hstep
+  exact hstep
+
 /-- At every point of a memory-safe run of A the words and their durable contents follow the updates of the
     reading. -/
-theorem vis_run (dom : Ctx → Domain) (run : Run) (hms : MemorySafe (State.empty dom dR) run) :
+theorem vis_run (dom : Ctx → Domain) (run : Run) (hms : MemorySafe (State.empty dom dR) run)
+    (hres : ∀ snap : Snap, .restore snap ∉ run)
+    (huw : ∀ l v, .undWrite l v ∉ run) :
     ∀ n, n ≤ run.length → VisInv ((State.empty dom dR).after (run.take n)) (readRun (State.empty dom dR) [] (run.take n)) ∧
       CovInv (readRun (State.empty dom dR) [] (run.take n)) := by
   intro n
@@ -113,6 +135,12 @@ theorem vis_run (dom : Ctx → Domain) (run : Run) (hms : MemorySafe (State.empt
       rw [hl] at hms''
       exact hms''
     rw [after_succ _ run hnl, take_succ_get hnl, readRun_snoc]
-    exact ⟨visInv_step run[n] hv hcov hcell hdev hdevw, covInv_step run[n] hcov hcell⟩
+    have hmemn : run[n] ∈ run := List.getElem_mem run n hnl
+    have hresn : ∀ snap : Snap, run[n] ≠ .restore snap :=
+      fun snap heq => hres snap (heq ▸ hmemn)
+    have huwn : ∀ l v, run[n] ≠ .undWrite l v :=
+      fun l v heq => huw l v (heq ▸ hmemn)
+    exact ⟨visInv_step run[n] hv hcov hcell hdev hdevw hresn huwn,
+      covInv_step run[n] hcov hcell⟩
 
 end Gabbro.Core.AB

@@ -223,10 +223,10 @@ theorem sim_transient {decl : Decl} {code : Code} {hw : Hw} {dom : Ctx → Domai
     obtain ⟨rfl, rfl, hv, rfl⟩ := hg
     have hjτ : j < τ := bypassAt_lt _ τ _ (List.mem_of_getElem? hp)
     have hjl : j ≤ run.length := by omega
-    obtain ⟨hvis, _⟩ := vis_run (dR := dR) dom run hR.guar.memorySafe j hjl
+    obtain ⟨hvis, _⟩ := vis_run (dR := dR) dom run hR.guar.memorySafe (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic) (not_mem_undWrite_of_memorySafe hR.guar.memorySafe) j hjl
     have hrv := readValue_vis (dR := dR) (domB := dom) (evs := readRun (State.empty dom dR) [] run) hvis
       (fun k hk => (reading_get_prefix _ run hk hjl).symm) (readRun_take_length _ run hjl) l''
-    rw [empty_after_durRegion, ← upTo_readX (dR := dR) dom run hjl, hv] at hrv
+    rw [empty_after_durRegion _ _ _ (fun snap hmem => not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic snap (List.mem_of_mem_take hmem)), ← upTo_readX (dR := dR) dom run hjl, hv] at hrv
     have hloc : l.addr k off = t.addr k off := by
       show wrapLoc ((l.cap k).loc + l.reg off) = wrapLoc ((t.cap k).base + t.reg off)
       rw [hrel.reg, ← hrel.cap k]
@@ -318,10 +318,10 @@ theorem sim_transient {decl : Decl} {code : Code} {hw : Hw} {dom : Ctx → Domai
     intro t hrel
     have hins' : code.instr t.pc = some (.load r k off order ty width) := by rw [← hrel.pc]; exact hins
     have hτl' : τ ≤ run.length := Nat.le_of_lt hτl
-    obtain ⟨hvis, _⟩ := vis_run (dR := dR) dom run hR.guar.memorySafe τ hτl'
+    obtain ⟨hvis, _⟩ := vis_run (dR := dR) dom run hR.guar.memorySafe (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic) (not_mem_undWrite_of_memorySafe hR.guar.memorySafe) τ hτl'
     have hrv := readValue_vis (dR := dR) (domB := dom) (evs := readRun (State.empty dom dR) [] run) hvis
       (fun kk hk => (reading_get_prefix _ run hk hτl').symm) (readRun_take_length _ run hτl') a
-    rw [empty_after_durRegion, ← upTo_readX (dR := dR) dom run hτl'] at hrv
+    rw [empty_after_durRegion _ _ _ (fun snap hmem => not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic snap (List.mem_of_mem_take hmem)), ← upTo_readX (dR := dR) dom run hτl'] at hrv
     rw [congrArg (hw.dur (.load r k off order ty width) w) (view_rel hrel (.load r k off order ty width))]
     refine TransientB.current (lb := lb) a hins' hsamp hrv ?_
     have hrel' := (hrel.set r (((State.empty dom dR).after (run.take τ)).word a) lb).next
@@ -385,7 +385,7 @@ theorem sim_transient {decl : Decl} {code : Code} {hw : Hw} {dom : Ctx → Domai
             st).RfVisible (readX dom dR run).durRegion ((readX dom dR run).upTo τ) := by
           have := rfVisible_readStep ((State.empty dom dR).after (run.take τ))
             (readRun (State.empty dom dR) [] (run.take τ)) st
-          rw [empty_after_durRegion] at this
+          rw [empty_after_durRegion _ _ _ (fun snap hmem => not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic snap (List.mem_of_mem_take hmem))] at this
           rw [upTo_readX dom run (Nat.le_of_lt hτl)]
           exact this
         refine TransientB.emit l'.lab hins' htrans hpass hnc hem

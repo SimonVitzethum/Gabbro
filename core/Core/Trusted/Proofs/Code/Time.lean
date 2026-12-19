@@ -107,8 +107,9 @@ theorem cstep_time_isolated {code : Code} {decl : Decl} {hw : Hw} {u t : CSys} {
     | drainDev l =>
       cases hf : u.ref.devPending.find? (fun p => p.2.loc = l) <;> simp only [Step.apply, hf]
     | restore snap =>
-      rw [hres] at ho
-      cases ho
+      have hno : hw.noRestore = false := ho
+      rw [hres] at hno
+      cases hno
     | _ => first | rfl | exact ho.elim
   | glitch _ _ _ _ _ => exact ⟨rfl, rfl⟩
   | undSet _ _ _ _ _ _ _ _ => exact ⟨rfl, rfl⟩
