@@ -18,13 +18,15 @@ theorem stepHb_lt {run : Run} {i j : Nat} (h : StepHb run i j) : i < j := by
   | sync hs => exact hs.1
   | trans _ _ ih1 ih2 => exact Nat.lt_trans ih1 ih2
 
-/-- The step uses or ends a cell, ends a context or switches its domain. -/
+/-- The step uses or ends a cell, ends a context or switches its domain. A drain touches the cell
+    its word lies in (it is the visibility point of a queued device write there). -/
 def Step.touchesCell (r : Step) : Bool :=
   r.capUsed.isSome || match r with
     | .endCtx _ => true
     | .switchDomain .. => true
     | .ctEq .. => true
     | .preempt .. => true
+    | .drainDev _ => true
     | _ => false
 
 theorem touch_touches {r : Step} {l : Loc} (h : r.ReadsMem l ∨ r.WritesMem l) : r.touchesCell = true := by
@@ -100,51 +102,11 @@ theorem raceFree_of_cells {init : State} {run : Run} (h : (run.filter Step.touch
     ⟨cw, key, dest, e, hw, he, _, hij, _⟩ | ⟨ca, va, eva, aa, da, ce, ee, hacc, here, _, _, _, _⟩ |
     ⟨ri, l, c2, v2, e2, a2, d2, hri, htouch, hj5, _, _, _, _⟩ | ⟨ri, rj, l, hri, hrj, hw6, ht6, hne6, _, _⟩ |
     ⟨c7, a7, b7, d7, e, hi7, he, _, hij, _⟩ | ⟨c8, key8, n8, p8, al8, d8, e, hi8, he, _, hij, _⟩ |
-    ⟨ri9, l9, c9, e9, hri9, ht9, hj9, _, _, _⟩)
-  rotate_left 8
-  · by_cases hij : i = j
-    · subst hij
-      rw [hri9] at hj9
-      cases hj9
-      rcases ht9 with ht | ht <;> cases ht
-    · have := two_steps (p := Step.touchesCell) hij hri9 hj9 (touch_touches ht9) rfl
-      omega
-  rotate_left 4
-  · by_cases hij : i = j
-    · subst hij
-      rw [hri] at hj5
-      cases hj5
-      rcases htouch with ht | ht <;> cases ht
-    · have := two_steps (p := Step.touchesCell) hij hri hj5 (touch_touches htouch) rfl
-      omega
-  · have := two_steps (p := Step.touchesCell) hne6 hri hrj (touch_touches (Or.inr hw6)) (touch_touches ht6)
-    omega
-  · cases hrj : run[j]? with
-    | none => rw [hrj] at he; cases he
-    | some rj =>
-      rw [hrj] at he
-      have := two_steps (p := Step.touchesCell) (Nat.ne_of_lt hij) hi7 hrj rfl (capEnded_touches he)
-      omega
-  · cases hrj : run[j]? with
-    | none => rw [hrj] at he; cases he
-    | some rj =>
-      rw [hrj] at he
-      have := two_steps (p := Step.touchesCell) (Nat.ne_of_lt hij) hi8 hrj rfl (capEnded_touches he)
-      omega
-  rotate_right
-  · by_cases hij : i = j
-    · subst hij
-      rw [hacc] at here
-      cases here
-    · have := two_steps (p := Step.touchesCell) hij hacc here rfl rfl
-      omega
-  rotate_right
-  · cases hrj : run[j]? with
-    | none => rw [hrj] at he; cases he
-    | some rj =>
-      rw [hrj] at he
-      have := two_steps (p := Step.touchesCell) (Nat.ne_of_lt hij) hw hrj rfl (capEnded_touches he)
-      omega
+    ⟨ri9, l9, c9, e9, hri9, ht9, hj9, _, _, _⟩ |
+    ⟨c10, v10, ev10, a10, d10, l10, cw10, vw10, ew10, ha10, hb10, _, _, _, _, _, _⟩ |
+    ⟨l11, cw11, vw11, ew11, c11, v11, ev11, a11, d11, ha11, hb11, _, _, _, _, _, _⟩ |
+    ⟨c12, v12, ev12, c12', e12, ha12, hb12, _, _, _, _⟩ |
+    ⟨l13, cw13, vw13, ew13, c13, e13, ha13, hb13, _, _, _, _, _, _⟩)
   · by_cases hij : i = j
     · subst hij
       rw [ha] at hb
@@ -166,5 +128,69 @@ theorem raceFree_of_cells {init : State} {run : Run} (h : (run.filter Step.touch
           rfl
         have := two_steps (p := Step.touchesCell) (Nat.ne_of_lt hij) hri hrj hti (capEnded_touches he)
         omega
+  · cases hrj : run[j]? with
+    | none => rw [hrj] at he; cases he
+    | some rj =>
+      rw [hrj] at he
+      have := two_steps (p := Step.touchesCell) (Nat.ne_of_lt hij) hw hrj rfl (capEnded_touches he)
+      omega
+  · by_cases hij : i = j
+    · subst hij
+      rw [hacc] at here
+      cases here
+    · have := two_steps (p := Step.touchesCell) hij hacc here rfl rfl
+      omega
+  · by_cases hij : i = j
+    · subst hij
+      rw [hri] at hj5
+      cases hj5
+      rcases htouch with ht | ht <;> cases ht
+    · have := two_steps (p := Step.touchesCell) hij hri hj5 (touch_touches htouch) rfl
+      omega
+  · have := two_steps (p := Step.touchesCell) hne6 hri hrj (touch_touches (Or.inr hw6)) (touch_touches ht6)
+    omega
+  · cases hrj : run[j]? with
+    | none => rw [hrj] at he; cases he
+    | some rj =>
+      rw [hrj] at he
+      have := two_steps (p := Step.touchesCell) (Nat.ne_of_lt hij) hi7 hrj rfl (capEnded_touches he)
+      omega
+  · cases hrj : run[j]? with
+    | none => rw [hrj] at he; cases he
+    | some rj =>
+      rw [hrj] at he
+      have := two_steps (p := Step.touchesCell) (Nat.ne_of_lt hij) hi8 hrj rfl (capEnded_touches he)
+      omega
+  · by_cases hij : i = j
+    · subst hij
+      rw [hri9] at hj9
+      cases hj9
+      rcases ht9 with ht | ht <;> cases ht
+    · have := two_steps (p := Step.touchesCell) hij hri9 hj9 (touch_touches ht9) rfl
+      omega
+  · by_cases hij : i = j
+    · subst hij
+      rw [ha10] at hb10
+      cases hb10
+    · have := two_steps (p := Step.touchesCell) hij ha10 hb10 rfl rfl
+      omega
+  · by_cases hij : i = j
+    · subst hij
+      rw [ha11] at hb11
+      cases hb11
+    · have := two_steps (p := Step.touchesCell) hij ha11 hb11 rfl rfl
+      omega
+  · by_cases hij : i = j
+    · subst hij
+      rw [ha12] at hb12
+      cases hb12
+    · have := two_steps (p := Step.touchesCell) hij ha12 hb12 rfl rfl
+      omega
+  · by_cases hij : i = j
+    · subst hij
+      rw [ha13] at hb13
+      cases hb13
+    · have := two_steps (p := Step.touchesCell) hij ha13 hb13 rfl rfl
+      omega
 
 end Gabbro.Core.Ref
