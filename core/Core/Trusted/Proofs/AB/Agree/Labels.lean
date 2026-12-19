@@ -123,7 +123,7 @@ theorem agree_grantRuns {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Ru
   obtain ⟨cap, auth, hr, _⟩ := readStep_grant_inv hstep.symm
   subst hr
   obtain ⟨hst, hend⟩ := ho.2 houtc hout
-  refine ⟨?_, fun e he hee => ?_⟩
+  refine ⟨?_, fun e _shp he hee => ?_⟩
   · by_cases hd0 : d = 0
     · exact Or.inl hd0
     · right
@@ -132,7 +132,7 @@ theorem agree_grantRuns {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Ru
       obtain ⟨hml, hme⟩ := reading_at hm
       exact hnk m h1 h2 (by rw [List.getElem?_eq_getElem hml, readStep_crash_inv hme.symm])
   · have hended : ((State.empty dom dR).after (run.take (e + 1))).ended d = true := by
-      rcases hee with hee | ⟨c₀, hs, hee⟩
+      rcases hee with hee | ⟨c₀, hs, _shp, hee⟩
       · obtain ⟨hel, hee'⟩ := reading_at (hee : (readRun (State.empty dom dR) [] run)[e]? = _)
         have hre := readStep_endCtx hee'.symm
         rw [after_succ _ run hel, hre]
@@ -220,7 +220,7 @@ theorem agree_outsideCleared {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run
   | share c' d' cap shp' =>
     cases hstep
     obtain ⟨hst, hend⟩ := ho.2 houtc hout
-    refine ⟨?_, fun e helt hee => ?_⟩
+    refine ⟨?_, fun e _shp helt hee => ?_⟩
     · by_cases hd0 : d = 0
       · exact Or.inl hd0
       · right
@@ -229,7 +229,7 @@ theorem agree_outsideCleared {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run
         obtain ⟨hml, hme⟩ := reading_at hm
         exact hnk m h1 h2 (by rw [List.getElem?_eq_getElem hml, readStep_crash_inv hme.symm])
     · have hended : ((State.empty dom dR).after (run.take (e + 1))).ended d = true := by
-        rcases hee with hee | ⟨c₀, hs, hee⟩
+        rcases hee with hee | ⟨c₀, hs, _shp, hee⟩
         · obtain ⟨hel, hee'⟩ := reading_at (hee : (readRun (State.empty dom dR) [] run)[e]? = _)
           have hre := readStep_endCtx hee'.symm
           rw [after_succ _ run hel, hre]
