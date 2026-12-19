@@ -227,10 +227,10 @@ theorem pSecret_sites : sitesOf p_secret = [[Effect.send]] := by
     lineSites_printStmt_send, lineSites_printStmt_jump]
 
 /-- The header of `p_blind`: the blind host contract `1`, domain `0` at level `1`. -/
-def pBlindD : List DeclLine := [.os 1, .level 0 1, .row 5, .row 15, .row 7, .row 3, .row 18]
+def pBlindD : List DeclLine := [.os 1, .level 0 1, .row 5, .row 15, .row 12, .row 7, .row 3, .row 18]
 
-/-- The body of `p_blind`: a sending loop whose send carries label `1` on channel `1`, head at line `7`. -/
-def pBlindS : List Stmt := [.send (.num 0) (.num 0) 1 1 false none, .jump 7]
+/-- The body of `p_blind`: a sending loop whose send carries label `1` on channel `1`, head at line `8`. -/
+def pBlindS : List Stmt := [.send (.num 0) (.num 0) 1 1 false none, .jump 8]
 
 /-- The blind sending-loop program. -/
 def p_blind : String := printTextOf pBlindD pBlindS
@@ -241,7 +241,7 @@ theorem pBlind_ne : pBlindD.length + pBlindS.length ≠ 0 := by
 theorem pBlind_declPrintable : ∀ d ∈ pBlindD, DeclPrintable d := by
   intro d hd
   simp only [pBlindD, List.mem_cons, List.not_mem_nil, or_false] at hd
-  rcases hd with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> exact True.intro
+  rcases hd with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> exact True.intro
 
 theorem pBlind_textOk : ∀ s ∈ pBlindS, StmtTextOk s := by
   intro s hs
@@ -255,7 +255,7 @@ theorem pBlind_code : ∀ i s, pBlindS[i]? = some s →
       some (elaborateStmt (namedRegs p_blind) s) :=
   fun i s hs => elaborateText_printTextOf_instr pBlind_textOk pBlind_ne hs
 
-theorem pBlind_text : declLines p_blind = pBlindD ∧ rowsOfText p_blind = [5, 15, 7, 3, 18] ∧
+theorem pBlind_text : declLines p_blind = pBlindD ∧ rowsOfText p_blind = [5, 15, 12, 7, 3, 18] ∧
     osOfText p_blind = 1 ∧ entriesOfText p_blind = [] ∧ durableOfText p_blind = none := by
   refine ⟨?_, ?_, ?_, ?_, ?_⟩ <;>
     simp only [p_blind, declLines_printTextOf pBlind_declPrintable pBlind_textOk pBlind_ne,
