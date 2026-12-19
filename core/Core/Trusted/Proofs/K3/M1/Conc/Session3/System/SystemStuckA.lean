@@ -449,17 +449,34 @@ theorem k3m1_sess_sysStuck {M : CodeModel} (hE : M.elaborate = elaborateText)
           · exact (hcrashFree s (le_trans (le_trans hm (Nat.le_succ m)) hs) p hp hlab).elim
         · exact ⟨s, hs, hthr⟩
         · exact ⟨t', ht'm, hthr⟩
-      obtain ⟨hs0ge, hs0le⟩ := Nat.find_spec hexists
-      have hfirst : ∀ s', m + 1 ≤ s' → s' < Nat.find hexists →
-          (state (m + 1)).2.count (p'.1, p.1, 0, ⟨0, 0, vv⟩) - 1 -
-            (state m).2.count (p'.1, p.1, 0, ⟨0, 0, vv⟩) <
-            (state (s' + 1)).2.count (p'.1, p.1, 0, ⟨0, 0, vv⟩) := by
-        intro s' hs'1 hs'lt
-        have hnot := Nat.find_min hexists hs'lt
-        exact Nat.lt_of_not_ge (fun hle => hnot ⟨hs'1, hle⟩)
+      have key : ∀ s, m + 1 ≤ s →
+          (state (s + 1)).2.count (p'.1, p.1, 0, ⟨0, 0, vv⟩) ≤
+            (state (m + 1)).2.count (p'.1, p.1, 0, ⟨0, 0, vv⟩) - 1 -
+              (state m).2.count (p'.1, p.1, 0, ⟨0, 0, vv⟩) →
+          ∃ s0, m + 1 ≤ s0 ∧ (state (s0 + 1)).2.count (p'.1, p.1, 0, ⟨0, 0, vv⟩) ≤
+              (state (m + 1)).2.count (p'.1, p.1, 0, ⟨0, 0, vv⟩) - 1 -
+                (state m).2.count (p'.1, p.1, 0, ⟨0, 0, vv⟩) ∧
+            ∀ s', m + 1 ≤ s' → s' < s0 →
+              (state (m + 1)).2.count (p'.1, p.1, 0, ⟨0, 0, vv⟩) - 1 -
+                (state m).2.count (p'.1, p.1, 0, ⟨0, 0, vv⟩) <
+                (state (s' + 1)).2.count (p'.1, p.1, 0, ⟨0, 0, vv⟩) := by
+        intro s
+        induction s using Nat.strong_induction_on with
+        | _ s ih =>
+          intro hs1 hsle
+          by_cases hmin : ∀ s', m + 1 ≤ s' → s' < s →
+              (state (m + 1)).2.count (p'.1, p.1, 0, ⟨0, 0, vv⟩) - 1 -
+                (state m).2.count (p'.1, p.1, 0, ⟨0, 0, vv⟩) <
+                (state (s' + 1)).2.count (p'.1, p.1, 0, ⟨0, 0, vv⟩)
+          · exact ⟨s, hs1, hsle, hmin⟩
+          · push_neg at hmin
+            obtain ⟨s', hs'1, hs'lt, hs'le⟩ := hmin
+            exact ih s' hs'lt hs'1 hs'le
+      obtain ⟨s, hs1, hsle⟩ := hexists
+      obtain ⟨s0, hs0ge, hs0le, hfirst⟩ := key s hs1 hsle
       obtain ⟨mm'', hrec', hqid', hpay', -⟩ :=
-        hnotLostExp (Nat.find hexists) hs0ge hs0le hfirst
-      exact ⟨Nat.find hexists, hs0ge, mm'', hrec', hqid', hpay'⟩
+        hnotLostExp s0 hs0ge hs0le hfirst
+      exact ⟨s0, hs0ge, mm'', hrec', hqid', hpay'⟩
     have hmem : (⟨0, p.1, 0, 0⟩ : Wire) ∈ sessWiring.out p'.1 := by
       rcases (by omega : p'.1 = 0 ∨ p'.1 = 1) with hh | hh
       · have hp10 : p.1 = 1 := by omega
