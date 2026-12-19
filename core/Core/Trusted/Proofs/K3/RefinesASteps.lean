@@ -25,8 +25,8 @@ theorem implStep_p0_class {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = f
     {u : CSys} (hu : P0Inv u) {l : Option (CEv × Bool)} {v : CSys}
     (hstep : (impl M0 p0 h).step u l v) :
     P0Inv v ∧ P0LabelForm l ∧
-    (l = some sendLabel → (u.ctl 0).pc = 4 ∧ (v.ctl 0).pc = 4) ∧
-    (l = some jumpLabel → (u.ctl 0).pc = 4 ∧ (v.ctl 0).pc = 4) ∧
+    (l = some sendLabel → (u.ctl 0).pc = 4 ∧ (v.ctl 0).pc = 5) ∧
+    (l = some jumpLabel → (u.ctl 0).pc = 5 ∧ (v.ctl 0).pc = 4) ∧
     (∀ cell w, l = some (noiseLabel cell w) →
       v = ⟨u.ref, u.ctl, upd u.uarch cell w, u.timeline⟩) ∧
     (((∃ m, l = some (.env (.recv 0 m), false)) ∨ (∃ x, l = some (.env (.writeBack x), false)) ∨
@@ -82,7 +82,7 @@ theorem implStep_p0_class {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = f
         rw [hl]
         simp only [Option.map_some, CEv.untimed, Option.map_none, jumpLabel, Instr.readsArrival]
         simp only [visibleTo]
-        have hinstr1 : (M0.code p0).instr 4 = some (.jump 4) := by
+        have hinstr1 : (M0.code p0).instr 5 = some (.jump 4) := by
           rw [p0_code_instr]
           simp only [show ¬ ((5 : Nat) = 4) by omega, ↓reduceIte]
         have hro : readsOthers (M0.code p0) u (.act 0 none false
@@ -317,7 +317,7 @@ theorem p0_not_reachReads {pc : Nat} (h : InstrReachReads (M0.code p0) pc) : Fal
 
 /-- Noise at program counter `1` of an invariant state is a middle step of context `0`. -/
 theorem impl_mid_noise_pc1 {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
-    {u : CSys} (hu : P0Inv u) (hpc : (u.ctl 0).pc = 4) {cell w : Nat} :
+    {u : CSys} (hu : P0Inv u) (hpc : (u.ctl 0).pc = 5) {cell w : Nat} :
     (impl M0 p0 h).midCan u (some (noiseLabel cell w)) 0 = true := by
   classical
   have h1 : (impl M0 p0 h).midCan u (some (noiseLabel cell w)) 0 =
@@ -328,7 +328,7 @@ theorem impl_mid_noise_pc1 {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = 
 /-- The chosen receive at program counter `1` is a middle step of context `0`: from the silent jump
     there no answer-reading instruction is reachable over successors. -/
 theorem impl_mid_recv_pc1 {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
-    {u : CSys} (hu : P0Inv u) (hpc : (u.ctl 0).pc = 4) {m : Msg} :
+    {u : CSys} (hu : P0Inv u) (hpc : (u.ctl 0).pc = 5) {m : Msg} :
     (impl M0 p0 h).midCan u (some (recvLabel m)) 0 = true := by
   classical
   have h1 : (impl M0 p0 h).midCan u (some (recvLabel m)) 0 =
@@ -344,7 +344,7 @@ theorem impl_mid_recv_pc1 {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = f
 
 /-- The chosen write-back at program counter `1` is a middle step of context `0`. -/
 theorem impl_mid_writeBack_pc1 {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
-    {u : CSys} (hu : P0Inv u) (hpc : (u.ctl 0).pc = 4) {x : Nat} :
+    {u : CSys} (hu : P0Inv u) (hpc : (u.ctl 0).pc = 5) {x : Nat} :
     (impl M0 p0 h).midCan u (some (.env (.writeBack x), false)) 0 = true := by
   classical
   have h1 : (impl M0 p0 h).midCan u (some (.env (.writeBack x), false)) 0 =
@@ -375,7 +375,7 @@ theorem done_p0 {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
 /-- At program counter `1` of an invariant state, context `0` is not at the end of a unit: its
     jump step there is invisible. -/
 theorem not_done_p0 {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
-    {u : CSys} (hu : P0Inv u) (hpc : (u.ctl 0).pc = 4) :
+    {u : CSys} (hu : P0Inv u) (hpc : (u.ctl 0).pc = 5) :
     ¬ Done (impl M0 p0 h) 0 u := by
   intro hd
   obtain ⟨v, hstep, -, -, -⟩ := jump_step_exists hf hc hu hpc
