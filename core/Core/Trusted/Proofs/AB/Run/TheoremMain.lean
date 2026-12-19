@@ -139,94 +139,41 @@ theorem readX_executionOf {code : Code} {decl : Decl} {hw : Hw} {dom : Ctx → D
         · rcases hrev with ⟨hnotrev, cellU, hcellU, hgenU, hpg⟩ | ⟨hflush, sz, hcache, hpg⟩
           · obtain ⟨a, c', du, shp, _, he⟩ :=
               cells_created_kind dom (emitted CEv.emit es) p.1 (Nat.le_of_lt hpl) cap.loc cellU hcellU
-            have hCreated : (Execution.ofList (readRun (State.empty dom dR) [] (emitted CEv.emit es)) dom dR).Created a (toHandle cap).base cellU.size (toHandle cap).gen cellU.owner cellU.label
-                (toCellKind cellU.kind cellU.exec) cellU.purpose := by
-              rcases he with he | ⟨cv, he⟩
-              · refine Or.inl ⟨c', du, cellU.layout, shp, ?_⟩
-                show (readRun (State.empty dom dR) [] (emitted CEv.emit es))[a]? =
-                  some (.alloc c' cap.loc cellU.size cap.gen cellU.owner cellU.label
-                    (toCellKind cellU.kind cellU.exec) cellU.purpose du cellU.layout shp)
-                rw [hgenU]
-                exact he
-              · refine Or.inr ⟨c', du, cellU.layout, shp, cv, ?_⟩
-                show (readRun (State.empty dom dR) [] (emitted CEv.emit es))[a]? =
-                  some (.allocFresh c' cap.loc cellU.size cap.gen cellU.owner cellU.label
-                    (toCellKind cellU.kind cellU.exec) cellU.purpose du cellU.layout shp cv)
-                rw [hgenU]
-                exact he
-            exact 
-              (Exists.intro a 
-              (Exists.intro c' 
-              (Exists.intro cellU.size 
-              (Exists.intro cellU.owner 
-              (Exists.intro cellU.label 
-              (Exists.intro (toCellKind cellU.kind cellU.exec) 
-              (Exists.intro cellU.purpose 
-              (Exists.intro du 
-              (Exists.intro cellU.layout 
-              (Exists.intro shp (And.intro (by
-                rcases he with he | ⟨cv, he⟩
-                · rcases hCreated with ⟨c₀, du₀, ly₀, shp₀, h⟩ | ⟨c₀, du₀, ly₀, shp₀, cv₀, h⟩
-                  · have h2 := h.symm.trans he
-                    simp only [Option.some.injEq, Ev.alloc.injEq] at h2
-                    obtain ⟨rfl, -, -, -, -, -, -, -, rfl, rfl, rfl⟩ := h2
-                    exact Or.inl h
-                  · have h2 := h.symm.trans he
-                    simp only [Option.some.injEq, reduceCtorEq] at h2
-                · rcases hCreated with ⟨c₀, du₀, ly₀, shp₀, h⟩ | ⟨c₀, du₀, ly₀, shp₀, cv₀, h⟩
-                  · have h2 := h.symm.trans he
-                    simp only [Option.some.injEq, reduceCtorEq] at h2
-                  · have h2 := h.symm.trans he
-                    simp only [Option.some.injEq, Ev.allocFresh.injEq] at h2
-                    obtain ⟨rfl, -, -, -, -, -, -, -, rfl, rfl, rfl, rfl⟩ := h2
-                    exact Or.inr ⟨cv₀, h⟩) ⟨hpg.1, fun _ => hpg.2⟩)))))))))))
+            refine ⟨a, c', cellU.size, cellU.owner, cellU.label, toCellKind cellU.kind cellU.exec,
+              cellU.purpose, du, cellU.layout, shp, ?_, ⟨hpg.1, fun _ => hpg.2⟩⟩
+            rcases he with he | ⟨cv, he⟩
+            · refine Or.inl ?_
+              show (readRun (State.empty dom dR) [] (emitted CEv.emit es))[a]? =
+                some (.alloc c' cap.loc cellU.size cap.gen cellU.owner cellU.label
+                  (toCellKind cellU.kind cellU.exec) cellU.purpose du cellU.layout shp)
+              rw [hgenU]
+              exact he
+            · refine Or.inr ⟨cv, ?_⟩
+              show (readRun (State.empty dom dR) [] (emitted CEv.emit es))[a]? =
+                some (.allocFresh c' cap.loc cellU.size cap.gen cellU.owner cellU.label
+                  (toCellKind cellU.kind cellU.exec) cellU.purpose du cellU.layout shp cv)
+              rw [hgenU]
+              exact he
           · obtain ⟨r, _, c', via', cellU, hrlt, hrevstep, hloc', hgen', hcellU, hgenU, hszU, hfree⟩ :=
               devCache_mem_revoke (run := emitted CEv.emit es) p.1 (Nat.le_of_lt hpl) cap.loc cap.gen sz hcache
-            obtain ⟨a, c'', du, shp, hnlt, he⟩ :=
+            obtain ⟨a, c'', du, shp, _, he⟩ :=
               cells_created_kind dom (emitted CEv.emit es) r (by omega) cap.loc cellU hcellU
-            have hCreated : (Execution.ofList (readRun (State.empty dom dR) [] (emitted CEv.emit es)) dom dR).Created a (toHandle cap).base cellU.size (toHandle cap).gen cellU.owner cellU.label
-                (toCellKind cellU.kind cellU.exec) cellU.purpose := by
-              rcases he with he | ⟨cv, he⟩
-              · refine Or.inl ⟨c'', du, cellU.layout, shp, ?_⟩
+            refine ⟨a, c'', cellU.size, cellU.owner, cellU.label, toCellKind cellU.kind cellU.exec,
+              cellU.purpose, du, cellU.layout, shp, ?_, ?_⟩
+            · rcases he with he | ⟨cv, he⟩
+              · refine Or.inl ?_
                 show (readRun (State.empty dom dR) [] (emitted CEv.emit es))[a]? =
                   some (.alloc c'' cap.loc cellU.size cap.gen cellU.owner cellU.label
                     (toCellKind cellU.kind cellU.exec) cellU.purpose du cellU.layout shp)
                 rw [← hgenU]
                 exact he
-              · refine Or.inr ⟨c'', du, cellU.layout, shp, cv, ?_⟩
+              · refine Or.inr ⟨cv, ?_⟩
                 show (readRun (State.empty dom dR) [] (emitted CEv.emit es))[a]? =
                   some (.allocFresh c'' cap.loc cellU.size cap.gen cellU.owner cellU.label
                     (toCellKind cellU.kind cellU.exec) cellU.purpose du cellU.layout shp cv)
                 rw [← hgenU]
                 exact he
-            exact 
-              (Exists.intro a 
-              (Exists.intro c'' 
-              (Exists.intro cellU.size 
-              (Exists.intro cellU.owner 
-              (Exists.intro cellU.label 
-              (Exists.intro (toCellKind cellU.kind cellU.exec) 
-              (Exists.intro cellU.purpose 
-              (Exists.intro du 
-              (Exists.intro cellU.layout 
-              (Exists.intro shp (And.intro (by
-                rcases he with he | ⟨cv, he⟩
-                · rcases hCreated with ⟨c₀, du₀, ly₀, shp₀, h⟩ | ⟨c₀, du₀, ly₀, shp₀, cv₀, h⟩
-                  · have h2 := h.symm.trans he
-                    simp only [Option.some.injEq, Ev.alloc.injEq] at h2
-                    obtain ⟨rfl, -, -, -, -, -, -, -, rfl, rfl, rfl⟩ := h2
-                    exact Or.inl h
-                  · have h2 := h.symm.trans he
-                    simp only [Option.some.injEq, reduceCtorEq] at h2
-                · rcases hCreated with ⟨c₀, du₀, ly₀, shp₀, h⟩ | ⟨c₀, du₀, ly₀, shp₀, cv₀, h⟩
-                  · have h2 := h.symm.trans he
-                    simp only [Option.some.injEq, reduceCtorEq] at h2
-                  · have h2 := h.symm.trans he
-                    simp only [Option.some.injEq, Ev.allocFresh.injEq] at h2
-                    obtain ⟨rfl, -, -, -, -, -, -, -, rfl, rfl, rfl, rfl⟩ := h2
-                    exact Or.inr ⟨cv₀, h⟩) ?_)))))))))))
-            · refine ⟨hnlt, hlo, hly, hposw _ _ _ hly, hfit, fun hw2 hk => ?_⟩
-              rw [hszU]
+            · rw [hszU]
               exact ⟨hpg, fun hno _ _ =>
                 (hno r c' (toHandle via') hrlt
                   (reading_at_step (s₀ := State.empty dom dR)
@@ -281,52 +228,46 @@ theorem readX_executionOf {code : Code} {decl : Decl} {hw : Hw} {dom : Ctx → D
         · rcases hrev with ⟨hnotrev, cellU, hcellU, hgenU, hpg⟩ | ⟨hflush, sz, hcache, hpg⟩
           · obtain ⟨a, c', du, shp, _, he⟩ :=
               cells_created_kind dom (emitted CEv.emit es) p.1 (Nat.le_of_lt hpl) via.loc cellU hcellU
-            have hCreated : (Execution.ofList (readRun (State.empty dom dR) [] (emitted CEv.emit es)) dom dR).Created a (toHandle via).base cellU.size (toHandle via).gen cellU.owner cellU.label
-                (toCellKind cellU.kind cellU.exec) cellU.purpose := by
-              rcases he with he | ⟨cv, he⟩
-              · refine Or.inl ⟨c', du, cellU.layout, shp, ?_⟩
-                show (readRun (State.empty dom dR) [] (emitted CEv.emit es))[a]? =
-                  some (.alloc c' via.loc cellU.size via.gen cellU.owner cellU.label
-                    (toCellKind cellU.kind cellU.exec) cellU.purpose du cellU.layout shp)
-                rw [hgenU]
-                exact he
-              · refine Or.inr ⟨c', du, cellU.layout, shp, cv, ?_⟩
-                show (readRun (State.empty dom dR) [] (emitted CEv.emit es))[a]? =
-                  some (.allocFresh c' via.loc cellU.size via.gen cellU.owner cellU.label
-                    (toCellKind cellU.kind cellU.exec) cellU.purpose du cellU.layout shp cv)
-                rw [hgenU]
-                exact he
-            exact Exists.intro a (Exists.intro c' (Exists.intro cellU.size (Exists.intro cellU.owner (Exists.intro cellU.label
-              (Exists.intro (toCellKind cellU.kind cellU.exec) (Exists.intro cellU.purpose (Exists.intro du (Exists.intro cellU.layout
-              (Exists.intro shp (And.intro hCreated ⟨hpg.1, fun _ => hpg.2⟩))))))))))
+            refine ⟨a, c', cellU.size, cellU.owner, cellU.label, toCellKind cellU.kind cellU.exec,
+              cellU.purpose, du, cellU.layout, shp, ?_, ⟨hpg.1, fun _ => hpg.2⟩⟩
+            rcases he with he | ⟨cv, he⟩
+            · refine Or.inl ?_
+              show (readRun (State.empty dom dR) [] (emitted CEv.emit es))[a]? =
+                some (.alloc c' via.loc cellU.size via.gen cellU.owner cellU.label
+                  (toCellKind cellU.kind cellU.exec) cellU.purpose du cellU.layout shp)
+              rw [hgenU]
+              exact he
+            · refine Or.inr ⟨cv, ?_⟩
+              show (readRun (State.empty dom dR) [] (emitted CEv.emit es))[a]? =
+                some (.allocFresh c' via.loc cellU.size via.gen cellU.owner cellU.label
+                  (toCellKind cellU.kind cellU.exec) cellU.purpose du cellU.layout shp cv)
+              rw [hgenU]
+              exact he
           · obtain ⟨r, _, c', via', cellU, hrlt, hrevstep, hloc', hgen', hcellU, hgenU, hszU, hfree⟩ :=
               devCache_mem_revoke (run := emitted CEv.emit es) p.1 (Nat.le_of_lt hpl) via.loc via.gen sz hcache
             obtain ⟨a, c'', du, shp, _, he⟩ :=
               cells_created_kind dom (emitted CEv.emit es) r (by omega) via.loc cellU hcellU
-            have hCreated : (Execution.ofList (readRun (State.empty dom dR) [] (emitted CEv.emit es)) dom dR).Created a (toHandle via).base cellU.size (toHandle via).gen cellU.owner cellU.label
-                (toCellKind cellU.kind cellU.exec) cellU.purpose := by
-              rcases he with he | ⟨cv, he⟩
-              · refine Or.inl ⟨c'', du, cellU.layout, shp, ?_⟩
+            refine ⟨a, c'', cellU.size, cellU.owner, cellU.label, toCellKind cellU.kind cellU.exec,
+              cellU.purpose, du, cellU.layout, shp, ?_, ?_⟩
+            · rcases he with he | ⟨cv, he⟩
+              · refine Or.inl ?_
                 show (readRun (State.empty dom dR) [] (emitted CEv.emit es))[a]? =
                   some (.alloc c'' via.loc cellU.size via.gen cellU.owner cellU.label
                     (toCellKind cellU.kind cellU.exec) cellU.purpose du cellU.layout shp)
                 rw [← hgenU]
                 exact he
-              · refine Or.inr ⟨c'', du, cellU.layout, shp, cv, ?_⟩
+              · refine Or.inr ⟨cv, ?_⟩
                 show (readRun (State.empty dom dR) [] (emitted CEv.emit es))[a]? =
                   some (.allocFresh c'' via.loc cellU.size via.gen cellU.owner cellU.label
                     (toCellKind cellU.kind cellU.exec) cellU.purpose du cellU.layout shp cv)
                 rw [← hgenU]
                 exact he
-            exact Exists.intro a (Exists.intro c'' (Exists.intro cellU.size (Exists.intro cellU.owner (Exists.intro cellU.label
-              (Exists.intro (toCellKind cellU.kind cellU.exec) (Exists.intro cellU.purpose (Exists.intro du (Exists.intro cellU.layout
-              (Exists.intro shp (And.intro hCreated (fun hw2 hk => by
-                rw [hszU]
-                exact ⟨hpg, fun hno _ _ =>
-                  (hno r c' (toHandle via') hrlt
-                    (reading_at_step (s₀ := State.empty dom dR)
-                      ((List.getElem?_eq_getElem (by omega : r < (emitted CEv.emit es).length)).trans
-                        (congrArg some hrevstep))) ⟨hloc', hgen'⟩).elim⟩))))))))))
+            · rw [hszU]
+              exact ⟨hpg, fun hno _ _ =>
+                (hno r c' (toHandle via') hrlt
+                  (reading_at_step (s₀ := State.empty dom dR)
+                    ((List.getElem?_eq_getElem (by omega : r < (emitted CEv.emit es).length)).trans
+                      (congrArg some hrevstep))) ⟨hloc', hgen'⟩).elim⟩
       | crash =>
         rw [hr] at hep
         exact Or.inr (Or.inr (Or.inr (Or.inl hep)))
