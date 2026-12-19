@@ -109,16 +109,16 @@ theorem readRun_get_preempt {s : State} {evs : List Ev} {rs : List Step} {k c c'
       simp only [List.getElem?_cons_zero, Option.some.injEq] at hk
       subst hk
       have hfirst := readRun_first (s := s) (evs := evs) (r0 := Step.preempt c c' shp) (rs := rs)
-      refine ⟨(s.held c').map AB.toHandle, ?_⟩
+      refine ⟨(s.held c').map AB.toHandle, shp, ?_⟩
       simp only [Nat.add_zero, AB.readStep] at hfirst ⊢
       exact hfirst
     | succ k =>
       simp only [List.getElem?_cons_succ] at hk
-      obtain ⟨hs, hih⟩ := ih (s := r0.apply s) (evs := evs ++ [AB.readStep s evs r0]) hk
+      obtain ⟨hs, shp, hih⟩ := ih (s := r0.apply s) (evs := evs ++ [AB.readStep s evs r0]) hk
       have hidx : evs.length + (k + 1) = (evs ++ [AB.readStep s evs r0]).length + k := by
         simp only [List.length_append, List.length_singleton]
         omega
-      exact ⟨hs, by rw [hidx]; exact hih⟩
+      exact ⟨hs, shp, by rw [hidx]; exact hih⟩
 
 /-- Append of two `ReachesBy` runs. -/
 theorem reachesBy_append {Sys Ev : Type} {step : Sys → Option Ev → Sys → Prop}
