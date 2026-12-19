@@ -139,8 +139,8 @@ public import Core.Trusted.Proofs.AB.ErasureLabels
 public import Core.Trusted.Proofs.AB.Agree.Erasure
 public import Core.Trusted.Proofs.AB.Agree.Crash
 public import Core.Trusted.Proofs.AB.Agree.All
-public import Core.Trusted.Proofs.Axiomatic.BoundsRefutable
-public import Core.Trusted.Proofs.Axiomatic.SecrecyRefutable
+public import Core.Trusted.Proofs.Axiomatic.Refutable.BoundsRefutable
+public import Core.Trusted.Proofs.Axiomatic.Refutable.SecrecyRefutable
 public import Core.Trusted.Proofs.Axiomatic.SecrecySatisfiable
 public import Core.Trusted.Proofs.Axiomatic.SecrecySatisfiableB
 public import Core.Trusted.Proofs.Axiomatic.SecrecySatisfiableC
@@ -268,6 +268,7 @@ public import Core.Trusted.Proofs.Axiomatic.IndepB.IndepBTime
 public import Core.Trusted.Proofs.Axiomatic.IndepB.IndepBFlowKey
 public import Core.Trusted.Proofs.Axiomatic.IndepB.IndepBKey
 public import Core.Trusted.Proofs.Axiomatic.IndepB.IndepBErase
+public import Core.Trusted.Proofs.Axiomatic.IndepB.IndepBEraseBase
 public import Core.Trusted.Proofs.Axiomatic.IndepB.IndepBBudgetWF
 public import Core.Trusted.Proofs.Axiomatic.IndepB.IndepBWF
 public import Core.Trusted.Proofs.Axiomatic.IndepSpatial

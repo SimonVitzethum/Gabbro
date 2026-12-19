@@ -98,7 +98,8 @@ theorem allocRequests_recvMap {φ : Nat → Ev → Ev} (hφ : recvOnly φ) (x : 
     induction l with
     | nil => rfl
     | cons a l ih =>
-      simp only [List.filterMap_cons, h a (by simp), ih (fun x hx => h x (List.mem_cons_of_mem _ hx))]
+      simp only [List.filterMap_cons, h a List.mem_cons_self,
+        ih (fun x hx => h x (List.mem_cons_of_mem _ hx))]
   apply hcong
   intro k _
   cases hk : x.event k with

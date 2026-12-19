@@ -224,7 +224,7 @@ theorem k3m1_sess_sysExtends {M : CodeModel} (hE : M.elaborate = elaborateText)
         have hpos : 0 < (state s).2.length := by
           cases hb2 : (state s).2 with
           | nil => rw [hb2] at hmem; cases hmem
-          | cons y ys => simp [hb2]
+          | cons y ys => simp only [hb2, List.length_cons]; omega
         omega
     · rw [sessExtLabel_m1] at hor
       rcases hor with hcrash | ⟨j, c, mm, hmem, herase, -⟩
@@ -241,7 +241,7 @@ theorem k3m1_sess_sysExtends {M : CodeModel} (hE : M.elaborate = elaborateText)
         have hpos : 0 < (state m).2.length := by
           cases hb2 : (state m).2 with
           | nil => rw [hb2] at hmem; cases hmem
-          | cons y ys => simp [hb2]
+          | cons y ys => simp only [hb2, List.length_cons]; omega
         omega
     · rw [sessExtLabel_m2] at hor
       rcases hor with hcrash | ⟨j, c, mm, hmem, herase, -⟩
