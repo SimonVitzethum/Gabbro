@@ -2,6 +2,7 @@ module
 
 public import Core.Trusted.Proofs.AB.Runtime.Mca
 public import Core.Trusted.Proofs.AB.Run.Between
+public import Mathlib.Tactic.IntervalCases
 
 /-
   Every run of A that keeps A's guarantees, crashes included, read as events, is an execution of B of the same
@@ -291,8 +292,9 @@ theorem word_lt_take {code : Code} {decl : Decl} {hw : Hw} {dom : Ctx → Domain
     obtain ⟨hreg1, hword1, hdurable1, hpend1⟩ := hb
     by_cases hi : i < (CEv.emit e).length
     · have htake : (emitted CEv.emit (e :: es)).take i = (CEv.emit e).take i := by
-        simp only [emitted, List.flatMap_cons]
-        exact List.take_left' (Nat.le_of_lt hi)
+        have h0 : i - (CEv.emit e).length = 0 := by omega
+        simp only [emitted, List.flatMap_cons, List.take_append, h0, List.take_zero,
+          List.append_nil]
       rw [htake]
       cases hst with
       | @act c ins ro l _ _ _ _ _ hx =>
@@ -495,7 +497,7 @@ theorem reading_undRead {code : Code} {decl : Decl} {hw : Hw} {dom : Ctx → Dom
     word_lt_take hreach (fun c r => by simp [codeInit, Ctl.init]) (fun l => by simp [codeInit])
       (fun l => by simp [codeInit]) (fun p hp => by cases hp) hres huw
   have hb := emitted_und_bounds hreach i _ (List.getElem?_eq_getElem hk)
-  cases hr : (emitted CEv.emit es)[i] with
+  cases hr : ((emitted CEv.emit es)[i] : Step) with
   | undRead l' =>
     rw [hr] at he hb
     simp only [readStep] at he
@@ -513,7 +515,7 @@ theorem reading_undWrite {code : Code} {decl : Decl} {hw : Hw} {dom : Ctx → Do
   intro i l v hi
   obtain ⟨hk, he⟩ := reading_at (hi : (readRun (State.empty dom dR) [] (emitted CEv.emit es))[i]? = _)
   have hb := (emitted_und_bounds hreach i _ (List.getElem?_eq_getElem hk)).2.1
-  cases hr : (emitted CEv.emit es)[i] with
+  cases hr : ((emitted CEv.emit es)[i] : Step) with
   | undWrite l' v' =>
     rw [hr] at he hb
     simp only [readStep] at he
@@ -531,7 +533,7 @@ theorem reading_undSet {code : Code} {decl : Decl} {hw : Hw} {dom : Ctx → Doma
   intro i c pc r v h npc hi
   obtain ⟨hk, he⟩ := reading_at (hi : (readRun (State.empty dom dR) [] (emitted CEv.emit es))[i]? = _)
   have hb := (emitted_und_bounds hreach i _ (List.getElem?_eq_getElem hk)).2.2.1
-  cases hr : (emitted CEv.emit es)[i] with
+  cases hr : ((emitted CEv.emit es)[i] : Step) with
   | undReg c' pc' r' v' cap' npc' =>
     rw [hr] at he hb
     simp only [readStep] at he
@@ -554,7 +556,7 @@ theorem reading_copyOut {code : Code} {decl : Decl} {hw : Hw} {dom : Ctx → Dom
     word_lt_take hreach (fun c r => by simp [codeInit, Ctl.init]) (fun l => by simp [codeInit])
       (fun l => by simp [codeInit]) (fun p hp => by cases hp) hres huw
   have hb := (emitted_und_bounds hreach i _ (List.getElem?_eq_getElem hk)).2.2.2.1
-  cases hr : (emitted CEv.emit es)[i] with
+  cases hr : ((emitted CEv.emit es)[i] : Step) with
   | copyOut l' =>
     rw [hr] at he hb
     simp only [readStep] at he
@@ -577,7 +579,7 @@ theorem reading_physObs {code : Code} {decl : Decl} {hw : Hw} {dom : Ctx → Dom
     word_lt_take hreach (fun c r => by simp [codeInit, Ctl.init]) (fun l => by simp [codeInit])
       (fun l => by simp [codeInit]) (fun p hp => by cases hp) hres huw
   have hb := (emitted_und_bounds hreach i _ (List.getElem?_eq_getElem hk)).2.2.2.2.1
-  cases hr : (emitted CEv.emit es)[i] with
+  cases hr : ((emitted CEv.emit es)[i] : Step) with
   | physObs l' =>
     rw [hr] at he hb
     simp only [readStep] at he
@@ -593,7 +595,7 @@ theorem reading_restore {code : Code} {decl : Decl} {hw : Hw} {dom : Ctx → Dom
   intro i hi
   obtain ⟨hk, he⟩ := reading_at (hi : (readRun (State.empty dom dR) [] (emitted CEv.emit es))[i]? = _)
   have hb := (emitted_und_bounds hreach i _ (List.getElem?_eq_getElem hk)).2.2.2.2.2
-  cases hr : (emitted CEv.emit es)[i] with
+  cases hr : ((emitted CEv.emit es)[i] : Step) with
   | restore snap =>
     rw [hr] at he hb
     simp only [readStep] at he
