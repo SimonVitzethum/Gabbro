@@ -178,8 +178,6 @@ theorem lockStep_read {s : State} {evs : List Ev} {lk : Nat → Option (Ctx × N
     simp only [readStep, lockStep, Step.apply, h]
   | crash =>
     simp only [readStep, lockStep, Step.apply]
-  | resetDev d =>
-    simp only [readStep, lockStep, Step.apply, h]
   | _ =>
     simp only [readStep, Step.apply]
     exact h
@@ -232,9 +230,6 @@ theorem ticketStep_read {s : State} {evs : List Ev}
   | crash =>
     simp only [readStep, ticketStep, Step.apply]
     exact Prod.ext rfl h2
-  | resetDev d =>
-    simp only [readStep, ticketStep, Step.apply]
-    exact Prod.ext (by rw [h1]; rfl) h2
   | _ =>
     simp only [readStep, Step.apply]
     exact Prod.ext h1 h2
