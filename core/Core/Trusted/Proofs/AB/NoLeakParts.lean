@@ -218,7 +218,7 @@ theorem gives_noCrash {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
     obtain ⟨_, hhs⟩ := readStep_preempt_inv hst.symm
     rw [hhs] at hmem
     obtain ⟨cap, hcap, hch⟩ := List.mem_map.mp hmem
-    obtain ⟨g, hgs, hgive, hnone⟩ := held_inv' dom run dom s (Nat.le_of_lt hsl) c'' cap hcap
+    obtain ⟨g, hgs, hgive, hnone⟩ := held_inv' dom run dom (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic) s (Nat.le_of_lt hsl) c'' cap hcap
     rcases Nat.lt_trichotomy g f with hgf | hgf | hgf
     · exact hnone f hgf hfs (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl hfB)))))))
     · subst hgf

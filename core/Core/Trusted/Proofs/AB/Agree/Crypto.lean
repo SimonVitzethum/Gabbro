@@ -89,7 +89,7 @@ theorem agree_cryptoHygiene {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run 
           rw [Option.some.inj hr] at hms
           rw [← List.getElem?_eq_getElem hil] at hr
           obtain ⟨ncap, hncU, hncl⟩ := hms.2 nl0 rfl
-          obtain ⟨g, hg, hgive, hnone⟩ := held_inv dom run dom i (Nat.le_of_lt hil) c ncap hncU.1
+          obtain ⟨g, hg, hgive, hnone⟩ := held_inv dom run dom (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic) i (Nat.le_of_lt hil) c ncap hncU.1
             (notEnded_of_use hR hr (rfl : (Step.crypto c key' (some nl0) _ _ _).capUsed = some key'))
           have hholds := holds_of_given hR.sw (Nat.le_refl i) (ev_of_run hr) (Or.inl ⟨rfl, rfl⟩)
             (fun l _ h1 h2 _ => absurd h2 (by omega)) hg hgive hnone

@@ -66,7 +66,7 @@ theorem holds_of_use {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} 
     {k : Nat} {r : Step} {cap : Cap} (h : run[k]? = some r) (hu : r.capUsed = some cap) :
     (readX dom dR run).Holds r.ctx (toHandle cap) k := by
   have hk : k < run.length := (List.getElem?_eq_some_iff.mp h).1
-  obtain ⟨g, hg, hgive, hnone⟩ := held_inv dom run dom k (Nat.le_of_lt hk) r.ctx cap (usable_of_use hR h hu).1
+  obtain ⟨g, hg, hgive, hnone⟩ := held_inv dom run dom (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic) k (Nat.le_of_lt hk) r.ctx cap (usable_of_use hR h hu).1
     (notEnded_of_use hR h hu)
   have hhw : (readStep ((State.empty dom dR).after (run.take k)) (readRun (State.empty dom dR) [] (run.take k)) r).ofHw =
       false := by
@@ -134,7 +134,7 @@ theorem created_preempt {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Ru
   | _ s ih =>
   intro hsn c₀ c'' cap hrs hcap
   have hsl : s < run.length := (List.getElem?_eq_some_iff.mp hrs).1
-  obtain ⟨g, hgs, hgive, hnone⟩ := held_inv' dom run dom s (Nat.le_of_lt hsl) c'' cap hcap
+  obtain ⟨g, hgs, hgive, hnone⟩ := held_inv' dom run dom (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic) s (Nat.le_of_lt hsl) c'' cap hcap
   have hes := reading_at_step (s₀ := State.empty dom dR) hrs
   have hsw : ∀ e, (readX dom dR run).event g = some e → (e.ctx = c'' ∧ e.ofHw = false) →
       Hb (readX dom dR run) g s := fun e he hc =>
