@@ -1243,14 +1243,16 @@ theorem freshFree_iff {dom : Ctx → Domain} {dur : Option (Nat × Nat)} {domB :
         by_cases hw : ev.kind.writes = true
         · simp only [Step.apply, hw, List.mem_filter, ih1, readStep, Execution.Updates, Execution.WritesAt,
             Execution.Zeroes, Execution.FreshAt, Execution.ResetsAt, Execution.Faults, hevlen, reduceCtorEq,
-            Ev.access.injEq, and_true, true_and, or_false, false_or, false_implies]
+            Ev.access.injEq, Ev.alloc.injEq, Ev.allocFresh.injEq, Ev.erase.injEq, exists_false,
+            and_true, true_and, or_false, false_or, false_implies, and_false, false_and]
         · have hrf : ev.kind.writes = false := by
             cases h : ev.kind.writes with
             | false => rfl
             | true => exact absurd h hw
           simp only [Step.apply, hrf, ih1, readStep, Execution.Updates, Execution.WritesAt, Execution.Zeroes,
             Execution.FreshAt, Execution.ResetsAt, Execution.Faults, hevlen, reduceCtorEq,
-            Ev.access.injEq, and_true, true_and, or_false]
+            Ev.access.injEq, Ev.alloc.injEq, Ev.allocFresh.injEq, Ev.erase.injEq, exists_false,
+            and_true, true_and, or_false, and_false, false_and]
       | devWrite c via ev =>
         simp only [Step.apply, ih1, readStep, Execution.Updates, Execution.WritesAt, Execution.Zeroes,
           Execution.FreshAt, Execution.ResetsAt, Execution.Faults, hevlen, reduceCtorEq,
