@@ -40,8 +40,29 @@ theorem visits_bInv {x : Execution} {hw : Hw} (hc : hw.cpuFaults = false) {c : C
         cases hs with
         | const r v =>
           have hpc1 : t.pc + 1 = 4 := by rw [hpc]
-          exact ih ⟨hreg, hlab, hrel, hcap, hcapLab, hmsg, hmsgLab, hctl,
+          refine ih ⟨fun r => ?_, fun r => ?_, fun r => ?_, hcap, hcapLab, hmsg, hmsgLab, hctl,
             Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨_, rfl, rins, rfl, hpc1⟩)))))⟩
+          · by_cases hr : r = 0
+            · subst hr
+              show (if (0 : Reg) = 0 then 0 % 2 ^ 64 else t.reg 0) = 0
+              simp only [↓reduceIte, Nat.zero_mod]
+            · show (if r = 0 then 0 % 2 ^ 64 else t.reg r) = 0
+              rw [if_neg hr]
+              exact hreg r
+          · by_cases hr : r = 0
+            · subst hr
+              show (if (0 : Reg) = 0 then t.ctlLab else t.lab 0) = 0
+              simp only [↓reduceIte, TCtl.ctlLab, hctl, List.foldl_nil]
+            · show (if r = 0 then t.ctlLab else t.lab r) = 0
+              rw [if_neg hr]
+              exact hlab r
+          · by_cases hr : r = 0
+            · subst hr
+              show (if (0 : Reg) = 0 then false else t.rel 0) = false
+              simp only [↓reduceIte]
+            · show (if r = 0 then false else t.rel r) = false
+              rw [if_neg hr]
+              exact hrel r
       · rw [rins] at hs
         cases hs
       · rw [rins] at hs
@@ -134,7 +155,7 @@ theorem visits_bInv {x : Execution} {hw : Hw} (hc : hw.cpuFaults = false) {c : C
       rw [htk0] at htk
       cases htk
     · exact ih ⟨hreg, hlab, hrel, hcap, hcapLab, hmsg, hmsgLab, hctl,
-        Or.inl ⟨rfl, Or.inr hpc⟩⟩
+        Or.inl ⟨rfl, Or.inr (Or.inr hpc)⟩⟩
     · have hpp : p0 = p := Option.some.inj (h0.symm.trans hown)
       subst hpp
       rw [htk0] at htk
@@ -196,7 +217,7 @@ theorem k3_effectsB : ∀ p h, M0.accepts p → M0.rowsHold p h → h.faults = f
   · intro x _ c evs u rest ins _ _ _ _ hvis howed hins
     have hu : BInv u := visits_bInv hcpu hvis (bInv_init c)
     obtain (hpc | hpc | hpc) := bInv_pc hu
-    · obtain (⟨-, rins⟩ | ⟨-, rins⟩ | ⟨-, rins⟩) := p0_code_instr_cases u.pc ins hins
+    · obtain (⟨-, rins⟩ | ⟨hpc', rins⟩ | ⟨hpc'', rins⟩) := p0_code_instr_cases u.pc ins hins
       · constructor
         · intro w i e t' ef hem hef
           rw [rins] at hem
@@ -207,7 +228,7 @@ theorem k3_effectsB : ∀ p h, M0.accepts p → M0.rowsHold p h → h.faults = f
           cases hsite
       · omega
       · omega
-    · obtain (⟨-, rins⟩ | ⟨hpc', rins⟩ | ⟨-, rins⟩) := p0_code_instr_cases u.pc ins hins
+    · obtain (⟨hpc0, rins⟩ | ⟨hpc', rins⟩ | ⟨hpc2, rins⟩) := p0_code_instr_cases u.pc ins hins
       · omega
       · constructor
         · intro w i e t' ef hem hef
@@ -249,7 +270,7 @@ theorem k3_effectsB : ∀ p h, M0.accepts p → M0.rowsHold p h → h.faults = f
               refine ⟨Effect.send, ?_, List.mem_singleton.mpr rfl⟩
               simp only [Ev.effect]
       · omega
-    · obtain (⟨-, rins⟩ | ⟨-, rins⟩ | ⟨hpc', rins⟩) := p0_code_instr_cases u.pc ins hins
+    · obtain (⟨hpc0, rins⟩ | ⟨hpc1, rins⟩ | ⟨hpc', rins⟩) := p0_code_instr_cases u.pc ins hins
       · omega
       · omega
       · constructor
