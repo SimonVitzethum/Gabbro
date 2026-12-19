@@ -462,16 +462,16 @@ def ExecutionOf (code : Code) (hw : Hw) (outside device : Ctx → Bool) (dom0 : 
     (outside c = true → ∀ p ∈ evs, (∃ m, p.2 = .recv c m) ∨ (∃ h e, p.2 = .access h e none 0 ∧
       (e.kind = .write ∨ e.kind = .read) ∧ e.order = .rlx ∧ e.label = 0 ∧
       (e.kind = .write → hw.dmaCoherent = true) ∧ (hw.confined c = true → x.Holds c h p.1 ∧ (e.kind = .write → h.write = true) ∧
-        ((∀ r c' h', r < p.1 → x.event r = some (.revoke c' h') → ¬(h'.base = h.base ∧ h'.gen = h.gen)) ∨
-          x.StaleBefore hw c h p.1) ∧
+        ((∀ r c' h', r < p.1 → x.event r = some (.revoke c' h') →
+          ¬(h'.base = h.base ∧ h'.gen = h.gen)) ∨ x.StaleBefore hw c h p.1) ∧
         ∃ n c' size o lb k pu du ly shp, x.event n = some (.alloc c' h.base size h.gen o lb k pu du ly shp) ∧
           OnPages hw h.base size e.loc ∧
           (¬ x.EndedBefore h.base h.gen p.1 →
             h.base ≤ e.loc → e.loc < h.base + size → ly (e.loc - h.base) = none ∨ ly (e.loc - h.base) = some (e.ty, e.width)))) ∨
       (∃ h e, p.2 = .devWrite h e ∧ e.kind = .write ∧ hw.dmaCoherent = false ∧ e.order = .rlx ∧ e.label = 0 ∧
         (hw.confined c = true → x.Holds c h p.1 ∧ h.write = true ∧
-        ((∀ r c' h', r < p.1 → x.event r = some (.revoke c' h') → ¬(h'.base = h.base ∧ h'.gen = h.gen)) ∨
-          x.StaleBefore hw c h p.1) ∧
+        ((∀ r c' h', r < p.1 → x.event r = some (.revoke c' h') →
+          ¬(h'.base = h.base ∧ h'.gen = h.gen)) ∨ x.StaleBefore hw c h p.1) ∧
         ∃ n c' size o lb k pu du ly shp, x.event n = some (.alloc c' h.base size h.gen o lb k pu du ly shp) ∧
           OnPages hw h.base size e.loc ∧
           (¬ x.EndedBefore h.base h.gen p.1 →
