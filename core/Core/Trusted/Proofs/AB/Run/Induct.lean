@@ -222,7 +222,7 @@ theorem sim_run {decl : Decl} {code : Code} {hw : Hw} {dom : Ctx → Domain} {ru
           · subst hd
             have hτs : τ < (readX dom dR run).size := by rw [readX_size]; exact hτl
             exact simInv_resetDev (u := u) hR.wf.domain hτs he (upd_self u.ctl d (Ctl.init code d)) rfl hinv
-          · refine simInv_other (fun e' he' => ?_) rfl rfl hinv
+          · refine simInv_other (fun e' he' => ?_) (upd_other _ _ (fun h => hd h.symm)) rfl hinv
             rw [he] at he'
             rw [← Option.some.inj he']
             exact not_mine hd rfl
