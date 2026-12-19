@@ -277,19 +277,19 @@ theorem pBigExtraR_act {M : CodeModel} (hM : M.elaborate = elaborateText) {h : H
   · cases hexec <;> try simp only [Option.some.injEq] at hst <;> try cases hst
     all_goals exact ⟨True.intro, pBigExtraCap_none rfl⟩
   · cases hexec <;> try simp only [Option.some.injEq] at hst <;> try cases hst
-    exact ⟨True.intro, pBigExtraCap_usable_cap rfl hUsFree hu.sinceStart⟩
+    all_goals exact ⟨True.intro, pBigExtraCap_usable_cap rfl hUsFree hu.sinceStart⟩
   · cases hexec <;> try simp only [Option.some.injEq] at hst <;> try cases hst
-    exact ⟨True.intro, pBigExtraCap_usable_cap rfl hUsErase hu.sinceStart⟩
+    all_goals exact ⟨True.intro, pBigExtraCap_usable_cap rfl hUsErase hu.sinceStart⟩
   · cases hexec <;> try simp only [Option.some.injEq] at hst <;> try cases hst
-    exact ⟨True.intro, pBigExtraCap_usable_cap rfl hUsQuar hu.sinceStart⟩
+    all_goals exact ⟨True.intro, pBigExtraCap_usable_cap rfl hUsQuar hu.sinceStart⟩
   · cases hexec <;> try simp only [Option.some.injEq] at hst <;> try cases hst
-    exact ⟨True.intro, pBigExtraCap_usable_cap rfl hUsPers hu.sinceStart⟩
+    all_goals exact ⟨True.intro, pBigExtraCap_usable_cap rfl hUsPers hu.sinceStart⟩
   · cases hexec <;> try simp only [Option.some.injEq] at hst <;> try cases hst
-    exact ⟨True.intro, pBigExtraCap_usable_cap rfl hUsRev hu.sinceStart⟩
+    all_goals exact ⟨True.intro, pBigExtraCap_usable_cap rfl hUsRev hu.sinceStart⟩
   · cases hexec <;> try simp only [Option.some.injEq] at hst <;> try cases hst
-    exact ⟨True.intro, pBigExtraCap_usable_cap rfl hUsProt hu.sinceStart⟩
+    all_goals exact ⟨True.intro, pBigExtraCap_usable_cap rfl hUsProt hu.sinceStart⟩
   · cases hexec <;> try simp only [Option.some.injEq] at hst <;> try cases hst
-    exact ⟨hUsK, pBigExtraCap_usable_cap rfl hUsK hu.sinceStart⟩
+    all_goals exact ⟨hUsK, pBigExtraCap_usable_cap rfl hUsK hu.sinceStart⟩
   · cases hexec with
     | mac r0 key0 data0 pu0 =>
       obtain ⟨hpc132, rfl⟩ := hmac r0 key0 data0 pu0 rfl
