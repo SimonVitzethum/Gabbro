@@ -101,7 +101,7 @@ theorem started_origin (dom : Ctx → Domain) (run : Run) (c : Ctx) (hc : c ≠ 
     context requires it started) and every step of it is an outside step. -/
 theorem not_started_of_no_spawn (dom : Ctx → Domain) (run : Run) (c : Ctx) (hc : c ≠ 0)
     {n : Nat} (hn : n ≤ run.length)
-    (hno : ∀ k, k < n → ∀ c₀ d shp, run[k]? ≠ some (.spawn c₀ c d)) :
+    (hno : ∀ k, k < n → ∀ c₀ d, run[k]? ≠ some (.spawn c₀ c d)) :
     ((State.empty dom dR).after (run.take n)).started c = false := by
   cases hst : ((State.empty dom dR).after (run.take n)).started c with
   | false => rfl
@@ -111,7 +111,7 @@ theorem not_started_of_no_spawn (dom : Ctx → Domain) (run : Run) (c : Ctx) (hc
 
 /-- A context not ended at `n` whose end step lies before `n` was crashed since that step: only a crash
     resets `ended`, an end of the context sets it, and every other step keeps it. -/
-theorem ended_of_endStep {s : State} {c c' : Ctx} (hcc : c = c') :
+theorem ended_of_endStep {s : State} {c c' : Ctx} (hcc : c = c') (shp : Nat) :
     (Step.apply s (.endCtx c' shp)).ended c = true ∧ (Step.apply s (.preempt c c' shp)).ended c = true := by
   subst hcc
   exact ⟨if_pos rfl, if_pos rfl⟩
@@ -126,19 +126,19 @@ theorem ended_crash_origin (dom : Ctx → Domain) (run : Run) (c : Ctx) :
     intro _ _ e he _
     exact absurd he (Nat.not_lt_zero e)
   | succ n ih =>
-    intro hn hended e he hstep
+    intro hn hended e shp he hstep
     have hnl : n < run.length := by omega
     rw [after_succ _ run hnl] at hended
     rcases Nat.lt_or_ge e n with hen | hen
     · cases hr : run[n] with
       | crash =>
           exact ⟨n, by omega, by omega, by rw [List.getElem?_eq_getElem hnl, hr]⟩
-      | endCtx c' =>
+      | endCtx c' shp =>
           by_cases hcc : c = c'
           · subst hcc
             rw [hr] at hended
             have ht : (Step.apply ((State.empty dom dR).after (run.take n)) (.endCtx c shp)).ended c = true :=
-              (ended_of_endStep rfl).1
+              (ended_of_endStep rfl shp).1
             rw [ht] at hended
             cases hended
           · have hprev : ((State.empty dom dR).after (run.take n)).ended c = false := by
@@ -149,12 +149,12 @@ theorem ended_crash_origin (dom : Ctx → Domain) (run : Run) (c : Ctx) :
               exact h2
             obtain ⟨k, hk1, hk2, hk3⟩ := ih (by omega) hprev e hen hstep
             exact ⟨k, hk1, by omega, hk3⟩
-      | preempt c0 c' =>
+      | preempt c0 c' shp =>
           by_cases hcc : c = c'
           · subst hcc
             rw [hr] at hended
             have ht : (Step.apply ((State.empty dom dR).after (run.take n)) (.preempt c0 c shp)).ended c = true :=
-              (ended_of_endStep rfl).2
+              (ended_of_endStep rfl shp).2
             rw [ht] at hended
             cases hended
           · have hprev : ((State.empty dom dR).after (run.take n)).ended c = false := by

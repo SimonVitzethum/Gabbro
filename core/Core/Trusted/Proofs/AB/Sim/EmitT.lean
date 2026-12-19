@@ -172,13 +172,13 @@ theorem sim_emitT {hw : Hw} {s : State} {c : Ctx} {l : Ctl} {d : Nat} {tl : List
     refine ⟨t.next, readStep s pre _, ?_, rfl, fun w => Iff.rfl, fun du pre' => Iff.rfl, hnext.lab'⟩
     have hE := Emits.quarantine (x := Execution.ofList evs domB dR) (hw := hw) (dur := dur) (c := c)
       (i := τ) (t := t) k
-    rw [← hrel.cap k] at hE
+    rw [← hrel.cap k, ← hrel.capLab, ← hctl, E.createdLab] at hE
     exact hE
   | revoke k =>
     refine ⟨t.next, readStep s pre _, ?_, rfl, fun w => Iff.rfl, fun du pre' => Iff.rfl, hnext.lab'⟩
     have hE := Emits.revoke (x := Execution.ofList evs domB dR) (hw := hw) (dur := dur) (c := c) (i := τ)
       (t := t) k
-    rw [← hrel.cap k] at hE
+    rw [← hrel.cap k, ← hrel.capLab, ← hctl, E.createdLab] at hE
     exact hE
   | erase k =>
     refine ⟨t.next, readStep s pre _, ?_, rfl, fun w => Iff.rfl, fun du pre' => Iff.rfl, hnext.lab'⟩
@@ -211,7 +211,13 @@ theorem sim_emitT {hw : Hw} {s : State} {c : Ctx} {l : Ctl} {d : Nat} {tl : List
     have hE := Emits.preempt (x := Execution.ofList evs domB dR) (hw := hw) (dur := dur) (c := c) (i := τ) (t := t) r
       (by rw [← hrel.reg]; exact hne.1)
       (by rw [← hrel.reg]; simp only [Execution.ofList]; exact E.startedB (l.reg r) hne.2.1)
-      (by rw [← hrel.reg]; simp only [Execution.ofList]; exact E.endedB (l.reg r) hne.2.2.1)
+      (by
+        intro e _ hdisj
+        rcases hdisj with ⟨shp, he⟩ | ⟨c0, hsx, shp, he⟩
+        · exact E.endedB (l.reg r) hne.2.2.1 e shp (by assumption)
+            (Or.inl (show evs[e]? = some (.endCtx (l.reg r) shp) from he))
+        · exact E.endedB (l.reg r) hne.2.2.1 e shp (by assumption)
+            (Or.inr ⟨c0, hsx, shp, show evs[e]? = some (.preempt c0 (l.reg r) hsx shp) from he⟩))
       ⟨fun ll rk hl => hne.2.2.2.1 ll rk (by
         have hf : ((Execution.ofList evs domB dR).locksAt τ) ll = s.locks ll :=
           congrFun E.locksAt ll
@@ -220,10 +226,14 @@ theorem sim_emitT {hw : Hw} {s : State} {c : Ctx} {l : Ctl} {d : Nat} {tl : List
         have hf := congrArg (fun p => p.1 (t.reg r) ll) E.ticketsAt
         rw [hf, ← hrel.reg]
         exact hne.2.2.2.2 ll⟩
-    rw [← hrel.reg, ← hctl, E.held, distinct_map_toHandle, List.length_map] at hE
+    rw [← hrel.reg, ← hctl, ← hrel.lab, E.held, distinct_map_toHandle, List.length_map, List.foldl_map] at hE
+    simp only [E.createdLab] at hE
     exact hE
   | stop => exact absurd rfl hstop
-  | switchDomain dom => exact ⟨_, readStep s pre _, Emits.switchDomain dom, rfl, fun w => Iff.rfl, fun du pre' => Iff.rfl, hrel.cleared.lab'⟩
+  | switchDomain dom =>
+    have hE := Emits.switchDomain (x := Execution.ofList evs domB dR) (hw := hw) (dur := dur) (c := c) (i := τ) (t := t) dom
+    rw [← hctl] at hE
+    exact ⟨_, readStep s pre _, hE, rfl, fun w => Iff.rfl, fun du pre' => Iff.rfl, hrel.cleared.lab'⟩
   | clock r v hiv =>
     refine ⟨_, readStep s pre _, Emits.clock r v ⟨s.dom c, E.dom, fun hiso => by rw [htl]; exact hiv.2 hiso,
         fun hiso => ⟨F, hF, by rw [hel]; exact hiv.1 hiso⟩⟩, rfl, fun w => Iff.rfl, fun du pre' => Iff.rfl, ?_⟩
