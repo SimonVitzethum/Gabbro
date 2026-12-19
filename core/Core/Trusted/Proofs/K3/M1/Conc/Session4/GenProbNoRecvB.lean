@@ -28,8 +28,8 @@ theorem valid_newEvent_no_recv_sessGen {M : CodeModel} {txt : String}
     {outFirst : Bool} (F : SessGenFacts outFirst M txt) {h : Hw}
     (hc : h.cpuFaults = false)
     (hrandom : ∀ q, (M.decl txt).random q = []) {A : AdversaryB}
-    (hvalid : A.Valid (M.execsB txt h) (M.decl txt) (M.initDom txt))
-    {hs : List Execution} (hr : ReachedB (M.decl txt) (M.initDom txt) A hs) :
+    (hvalid : A.ValidF true (M.execsB txt h) (M.decl txt) (M.initDom txt))
+    {hs : List Execution} (hr : ReachedBF true (M.decl txt) (M.initDom txt) A hs) :
     ∀ c m, newEvent (M.initDom txt) hs (A hs) ≠ some (.recv c m) := by
   intro c m hne
   obtain ⟨hExt, hsize, -⟩ := valid_pick_execsB_f1 hrandom hvalid hr
@@ -62,8 +62,8 @@ theorem no_recv_lastExec_sessGen {M : CodeModel} {txt : String}
     {outFirst : Bool} (F : SessGenFacts outFirst M txt) {h : Hw}
     (hc : h.cpuFaults = false)
     (hrandom : ∀ q, (M.decl txt).random q = []) {A : AdversaryB}
-    (hvalid : A.Valid (M.execsB txt h) (M.decl txt) (M.initDom txt))
-    {hs : List Execution} (hr : ReachedB (M.decl txt) (M.initDom txt) A hs) :
+    (hvalid : A.ValidF true (M.execsB txt h) (M.decl txt) (M.initDom txt))
+    {hs : List Execution} (hr : ReachedBF true (M.decl txt) (M.initDom txt) A hs) :
     ∀ i c m, (lastExec (M.initDom txt) hs).event i ≠ some (.recv c m) := by
   have hrG : ReachedG (rndB (M.decl txt) (M.initDom txt)) (fillB (M.initDom txt)) A hs :=
     hr
@@ -104,8 +104,8 @@ theorem valid_pick_no_recv_sessGen {M : CodeModel} {txt : String}
     {outFirst : Bool} (F : SessGenFacts outFirst M txt) {h : Hw}
     (hc : h.cpuFaults = false)
     (hrandom : ∀ q, (M.decl txt).random q = []) {A : AdversaryB}
-    (hvalid : A.Valid (M.execsB txt h) (M.decl txt) (M.initDom txt))
-    {hs : List Execution} (hr : ReachedB (M.decl txt) (M.initDom txt) A hs) :
+    (hvalid : A.ValidF true (M.execsB txt h) (M.decl txt) (M.initDom txt))
+    {hs : List Execution} (hr : ReachedBF true (M.decl txt) (M.initDom txt) A hs) :
     ∀ i c m, (A hs).event i ≠ some (.recv c m) := by
   obtain ⟨hExt, hsize, hxE⟩ := valid_pick_execsB_f1 hrandom hvalid hr
   intro i c m hi

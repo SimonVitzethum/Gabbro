@@ -298,10 +298,10 @@ theorem lowObsB_eq_of_chainEqvZ_sessGen {M : CodeModel} {txt : String}
     {outFirst : Bool} (F : SessGenFacts outFirst M txt) {h : Hw}
     (hc : h.cpuFaults = false)
     (hrandom : ∀ q, (M.decl txt).random q = []) {ℓ : Nat} {A A' : AdversaryB}
-    (hvalid : A.Valid (M.execsB txt h) (M.decl txt) (M.initDom txt))
-    (hvalid' : A'.Valid (M.execsB txt h) (M.decl txt) (M.initDom txt))
-    {hs hs' : List Execution} (hr : ReachedB (M.decl txt) (M.initDom txt) A hs)
-    (hr' : ReachedB (M.decl txt) (M.initDom txt) A' hs')
+    (hvalid : A.ValidF true (M.execsB txt h) (M.decl txt) (M.initDom txt))
+    (hvalid' : A'.ValidF true (M.execsB txt h) (M.decl txt) (M.initDom txt))
+    {hs hs' : List Execution} (hr : ReachedBF true (M.decl txt) (M.initDom txt) A hs)
+    (hr' : ReachedBF true (M.decl txt) (M.initDom txt) A' hs')
     (hchain : ChainEqvZ (M.initDom txt) ℓ hs hs') :
     M.lowObsB txt h ℓ hs = M.lowObsB txt h ℓ hs' := by
   by_cases hne : hs = []
