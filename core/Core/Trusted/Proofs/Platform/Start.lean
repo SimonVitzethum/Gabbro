@@ -16,18 +16,18 @@ theorem admissibleStart_iff (s : State) :
       hkeysOnce, hlocks, hasked, hmarked, hdurable, hdirty, hreceived, hprompted, haskedBy,
       hlockRank, hsecret, hwritten, hstarted, hacquiredAt, hacquiredDom, hshared, hstartDom,
       hnextTicket, hserving, hticket, hbypass, hsince, hrevoked, hcreator, hspawner,
-      hforced, hshapeLab, harchElapsed, hdevCache, hdevPending⟩ := h
+      hforced, hshapeLab, harchElapsed, hdevCache, hdevPending, hcopies, hphysSeen⟩ := h
     cases s
     simp only [State.at, State.empty, State.mk.injEq]
     exact ⟨hcells, hword, hheld, trivial, hended, hevents, helapsed, hnonces, hkeysUsed,
       hkeysOnce, hlocks, hasked, hmarked, hdurable, hdirty, hreceived, hprompted, haskedBy,
       hlockRank, hsecret, hwritten, hstarted, hacquiredAt, hacquiredDom, hshared, hstartDom,
       hnextTicket, hserving, hticket, hbypass, hsince, hrevoked, hcreator, hspawner, hforced,
-      trivial, hshapeLab, harchElapsed, hdevCache, hdevPending⟩
+      trivial, hshapeLab, harchElapsed, hdevCache, hdevPending, hcopies, hphysSeen⟩
   · intro h
     rw [h]
     refine ⟨rfl, ?_, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, ?_, rfl, rfl, rfl, rfl, rfl,
-      rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
+      rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
     · funext l
       show (if (State.empty s.dom s.durRegion).inDurable l then s.durable l else 0) =
         (if (State.empty s.dom s.durRegion).inDurable l then
@@ -75,7 +75,7 @@ theorem State.at_zero (dom : Ctx → Domain) (dur : Option (Nat × Nat)) :
     State.at dom dur (fun _ => 0) = State.empty dom dur := by
   have hAdm : AdmissibleStart (State.at dom dur (fun _ => 0)) := by
     refine ⟨rfl, ?_, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, ?_, rfl, rfl, rfl, rfl, rfl,
-      rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
+      rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
     · funext l
       show (if (State.empty dom dur).inDurable l then (0 : Nat) else 0) =
         (if (State.empty dom dur).inDurable l then
