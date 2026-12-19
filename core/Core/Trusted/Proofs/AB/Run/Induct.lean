@@ -221,7 +221,7 @@ theorem sim_run {decl : Decl} {code : Code} {hw : Hw} {dom : Ctx → Domain} {ru
           by_cases hd : d = c
           · subst hd
             have hτs : τ < (readX dom dR run).size := by rw [readX_size]; exact hτl
-            exact simInv_resetDev (u := u) hR.wf.domain hτs he rfl rfl hinv
+            exact simInv_resetDev (u := u) hR.wf.domain hτs he (upd_self u.ctl d (Ctl.init code d)) rfl hinv
           · refine simInv_other (fun e' he' => ?_) rfl rfl hinv
             rw [he] at he'
             rw [← Option.some.inj he']
