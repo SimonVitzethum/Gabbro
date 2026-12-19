@@ -195,8 +195,8 @@ def SysRun (imgs : Nat → SImage) (oss : Nat → Os) (hws : Nat → SHw) (n : N
       dlv e.1 i' = some j' → (hws e.2.2.1).authenticLink = true →
         ∃ j, dlv e.1 i = some j ∧ j < j') ∧
     ∀ j v, RecvsOn (imgs e.2.2.1) (trs e.2.2.1) j e.2.2.2 v → (hws e.2.2.1).authenticLink = true →
-      (∀ k l, (trs e.2.2.1).input (imgs e.2.2.1) j k e.2.2.2 l v →
-        ThreadCtxAt (imgs e.2.2.1) (trs e.2.2.1) j k l.dstOf e →
+      (∀ k ps, (trs e.2.2.1).input (imgs e.2.2.1) j k e.2.2.2 ps v →
+        ThreadCtxAt (imgs e.2.2.1) (trs e.2.2.1) j k (SLink.dstOf l e) →
         ∃ i, dlv e.1 i = some j ∧ SendsOn (imgs e.1) (trs e.1) i e.2.1 v)) ∧
   ∃ rank : Nat → Nat → Nat, (∀ k i j, k < n → i < j → j < (trs k).length → rank k i < rank k j) ∧
     ∀ l ∈ w, ∀ e ∈ l.ends, ∀ i j v, dlv e.1 i = some j → SendsOn (imgs e.1) (trs e.1) i e.2.1 v →
