@@ -160,12 +160,13 @@ theorem v7_not_mem_L : v7 ∉ L := by
   apply not_mem_L_of_declLines v7_declLines
   intro q hq
   simp only [L, List.mem_cons, List.not_mem_nil, or_false] at hq
-  rcases hq with h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h <;>
-    (have hd := congrArg declLines h
-     simp only [v7_declLines, p0_declLines, pDet_text.1, pFault_text.1, pShare_text.1,
+  rcases hq with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl |
+    rfl | rfl | rfl | rfl | rfl <;>
+    (simp only [ p0_declLines, pDet_text.1, pFault_text.1, pShare_text.1,
        pSecret_text.1, pBlind_text.1, pInout_text.1, pMem_text.1, pBig_text.1, pSpawnJoin_text.1,
        pPreempt_text.1, pSessA_text.1, pSessB_text.1, Session2.pSessC_text.1, pEnds_text.1,
-       pTerm_text.1, pPriv_text.1, pGuess_text.1, pOut_text.1] at hd
+       pTerm_text.1, pPriv_text.1, pGuess_text.1, pOut_text.1]
+     intro hd
      cases hd)
 
 /-- A text without row `7` is refused, with every other forced row present: `v7` selects rows
@@ -200,7 +201,7 @@ theorem visible_row7_refuted :
         5 ∈ rowsOfText p ∧ 12 ∈ rowsOfText p ∧ 15 ∈ rowsOfText p) ∧
       (∀ c, (M1.decl p).outside c = true → 32 * c ∈ rowsOfText p) ∧
       ((devicesOfText p ≠ [] ∨ (∃ c, (M1.decl p).outside c = true)) →
-        13 ∈ rowsOfText p ∧ 21 ∈ rowsOfText p ∧ 22 ∈ rowsOfText p)) := by
+        13 ∈ rowsOfText p ∧ 21 ∈ rowsOfText p ∧ 22 ∈ rowsOfText p) := by
   have hacc : M1.accepts v7 = false := m1_accepts_false_of_not_mem v7_not_mem_L
   refine ⟨v7, by simp only [hacc, Bool.false_eq_true, not_false_eq_true], v7_wellFormed, ?_, ?_,
     ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
