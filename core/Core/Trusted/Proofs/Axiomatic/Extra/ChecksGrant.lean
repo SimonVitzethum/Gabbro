@@ -161,7 +161,7 @@ theorem typed_of (h : typedOk evs = true) : Typed (Execution.ofList evs dom) := 
   · intro i c hh d shp he
     have he' : evs[i]? = some (.free c hh d shp) := he
     have hc := List.all_eq_true.mp h i (List.mem_range.mpr (List.getElem_of_getElem? he').1)
-    rw [he'] at hc; exact hc
+    rw [he'] at hc; exact Or.inl hc
   · intro i c hh he
     have he' : evs[i]? = some (.erase c hh) := he
     have hc := List.all_eq_true.mp h i (List.mem_range.mpr (List.getElem_of_getElem? he').1)

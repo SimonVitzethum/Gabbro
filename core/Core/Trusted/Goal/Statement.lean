@@ -24,9 +24,11 @@ def GabbroGoal (M : CodeModel) : Prop :=
   (∀ p, M.accepts p → WellFormedText p) ∧
   (∀ p, M.accepts p → (stripText? 0 p.toList).isSome) ∧
   (∀ p, M.accepts p → AdmissibleStart (M.start p)) ∧
-  -- The free loader row: the canonical loader hands over every declared start, durable contents
-  -- and all, unchanged (`LoaderOkFree`), so no start a loader may deliver is outside the goal.
-  (LoaderOkFree canonicalLoaderFree) ∧
+  -- The loader is a field of the model, judged here: `LoaderOkFreeCtl M.loadFree` says the model's
+  -- loader hands over every declared start, durable contents and entry controls (top labels) and
+  -- all, unchanged. A model whose loader rewrites contents, drops a region or labels a register
+  -- below top fails this conjunct; the legs' admissibility hypotheses name every other handover.
+  (LoaderOkFreeCtl M.loadFree) ∧
   -- The unconditional site-map pinning below, with the range property of `siteOfAddr`, bounds every named site.
   (∀ p, M.elaborate p = Gabbro.Core.Ref.elaborateText p) ∧
   -- No row is added for a program: an accepted text selects the rows its legs need, visibly. Row 7
@@ -87,7 +89,7 @@ def GabbroGoal (M : CodeModel) : Prop :=
   (∀ p h, M.accepts p → M.rowsHold p h → h.faults = false → h.cpuFaults = false → ∀ ℓ, M.SecureA p h ℓ ∧ M.Secure p h ℓ
     (M.execsB p h) ∧
     ProbNoninterferent (M.code p) (M.decl p) h (M.init p) ℓ (M.lowObs p h ℓ) ∧
-    ProbNoninterferentB (M.execsB p h) (M.decl p) (M.initDom p) ℓ (M.lowObsB p h ℓ)) ∧
+    ProbNoninterferentB (M.execsB p h) (M.decl p) (M.initDom p) ℓ (M.lowObsB p h ℓ) h.freshRandom) ∧
   (∀ p h, M.accepts p → M.rowsHold p h → IdealRun.RefinesIdeal (impl M p h) (M.init p) ∧
     IdealRun.RefinesIdeal (implB (M.code p) (fun x => ∃ w, M.execsB p
       { h with isolated := fun _ => false, wall := w } x)
@@ -117,7 +119,9 @@ def GabbroGoal (M : CodeModel) : Prop :=
     ((h'.mca = true → h.mca = true) → ∀ x, M.execsB p h x → ∃ y, M.execsB p h' y ∧ SameThreads Ev.untimed x y)) ∧
   (∀ p h, M.accepts p → M.rowsHold p h → (M.decl p).deterministic = true → h.cpuFaults = false →
     DeterministicRuns (M.execsA p h) (M.decl p).outside ∧ DeterministicRuns (M.execsB p h) (M.decl p).outside) ∧
-  -- The source policy is row 17 (`h.freshRandom`, passed to B): the legs bind once-per-ask only there.
+  -- The source policy is row 17 (`h.freshRandom`, passed to B): the legs bind once-per-ask only there (on S the structural `OnceS` (always, and implied by `ValidSF`)),
+  -- and draw a random answer's payload afresh at the declared weights only there; without it the
+  -- payload is the adversary's (on S, the host's answer under the selected contract).
   (∀ p h, M.accepts p → M.rowsHold p h → h.cpuFaults = false → ∀ ℓ,
     ProbGuarantees (M.code p) (M.decl p) h (M.init p) ℓ ∧ ProbGuaranteesB (M.execsB p h) (M.decl p) h.outsideTouches
       h.wall h.isolated h.freshRandom ℓ (M.initDom p)) ∧

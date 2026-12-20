@@ -1,6 +1,7 @@
 module
 
 public import Core.Trusted.Code
+public import Core.Trusted.Platform.Start
 public import Core.Trusted.Decl.WellFormed
 public import Core.Trusted.Reading
 public import Core.Trusted.Platform.Hardware
@@ -65,9 +66,10 @@ public import Core.Trusted.Axiomatic.FlowB
   outcomes are inputs, as `InputAt` reads them), up to renaming the instances allocations receive, on hardware
   whose registers do not fault, in A and in B (a fault of a register is no answer; a clock reading is an
   answer like any other, so the declaration speaks of runs that read the same clock values); and under every
-  valid adversary (letting each answer to a declared random question arrive once per ask only on hardware
-  carrying row 17, `freshRandom`; without the row every valid adversary, replaying sources included) drawn
-  by its declared weights, every
+  adversary valid under the field's policy (letting each answer to a declared random question arrive at
+  most once per ask and drawing its payload afresh at the declared weights only on hardware carrying
+  row 17, `freshRandom`; without the row the payload is the adversary's, every such adversary and
+  replaying or correlated sources included), every
   declared bound on ending, on almost-sure ending and on the expected number of steps holds, and every
   declared private source is differentially private with its declared factor against every adversary that
   decides from its view, and no adversary that decides from its view guesses the
@@ -175,8 +177,10 @@ public import Core.Trusted.Axiomatic.FlowB
   the same view;
   the host backs the durable region with storage whose contents at a start are free (whatever a previous
   deployment, a disk from another system or loader boot data left there: no start reads zero there by
-  promise, and a program reads its first durable contents as they stand, sanitising them itself or
-  carrying its recovery invariant for every such contents; outside the region a start reads zero), and
+  promise; a first allocation of the region zeroes its words (no earlier cell there keeps them),
+  and a program carrying a declared recovery invariant carries it for every such contents (a
+  sanitising step cannot precede a crash at the first step); outside the region a start
+  reads zero), and
   between starts nothing but the program changes it, and the platform makes a line written back (a completed
   flush, an eviction) durable at once — eight aligned bytes atomically on power failure only under row 11
   (`persistAtomic`; without it a crash may tear an aligned word between its old and new halves, which a
@@ -260,15 +264,21 @@ public import Core.Trusted.Axiomatic.FlowB
   selected rows hold of the hardware before and after every update. The source that answers a declared random question
   (an entropy device
   of the catalogue or the host's random service, under the host contract) is fresh only under row 17
-  (`Hw.freshRandom` on A and B, `Os.freshRandom` under the selected contract on S, tied by
-  `OsOk.freshRandom`): it draws each answer anew, independent
-  of every earlier draw and of everything the outside chooses, with the weights the text declares for the
-  question, answers each ask at most once (no second answer to an ask arrives), and shows the draw to no
-  party but the program. Every accepted text that declares a random question or a guessing bound selects
-  row 17 (`GabbroGoal`), so the probabilistic legs (bounds on ending, on
-  expected steps and on guessing, over A, B and S) rest on the selected row there, as noninterference rests
-  on the host keeping answers to itself; without the row they quantify over every source, replaying ones
-  included.
+  (`Hw.freshRandom` on A and B, the actual field `Os.freshRandom` on S, tied to the selected contract
+  one-sidedly by `OsOk.freshRandom`: selection forces the field, the field may be set without
+  selection): under the field it draws each answer anew, independent
+  of every earlier draw and of everything the outside chooses, answers each ask at most once (no second
+  answer to an ask arrives; on S the ask is the call step itself, clause `OnceS`), and a blind
+  adversary's decisions do not depend on the draw's value (`BlindF`/`PickMatch` compare picks without
+  random payloads, the view nulls them). The weights the text declares
+  for the question are the semantics of the `random` question, not of the device or the host: the draw
+  replaces the answer's payload with a fresh draw at those weights only under the row (`expOfF` on A,
+  `probBF` on B, `probSF` on S). Every accepted text that declares a random question or a guessing bound
+  selects row 17 (`GabbroGoal`), so the probabilistic legs (bounds on ending, on expected steps and on
+  guessing, over A, B and S) rest on the selected row there, as noninterference rests on the host keeping
+  answers to itself; without the row they quantify over every valid adversary's payloads, replaying and
+  correlated ones included (the bounds on ending, expected steps and privacy, which need no fresh source,
+  hold over those histories on A, B and S alike).
 -/
 @[expose] public section
 
@@ -289,5 +299,10 @@ structure CodeModel where
   siteOf : String → Nat → Option Nat
   /-- The program rules of the translation to machine S, over forms that are pieces of the text (`S.Rules`). -/
   srules : S.Rules
+  /-- The loader of the model: from a code and a boot input to a start state with its entry
+      controls, or failure. `GabbroGoal` judges this field (`LoaderOkFreeCtl`): the canonical
+      loader delivers every declared start unchanged with the free entry controls. -/
+  loadFree : Code → (Ctx → Domain) → Option (Nat × Nat) → (Loc → Nat) →
+    Option (State × (Ctx → Ctl)) := Gabbro.Core.Ref.canonicalLoaderFreeCtl
 
 end Gabbro.Core.Goal

@@ -373,9 +373,9 @@ theorem consistent_single_dev (e0 : Ev)
     · have hi0 := (hmem i _ hi).1
       have hj0 := (hmem j _ hj).1
       omega
-    · have hi0 := (hmem i _ hn.1).1
+    · obtain ⟨hdev, -, -, hlt, -, -, -⟩ := hn
+      have hi0 := (hmem i _ hdev).1
       have hj0 := (hmem j _ hj).1
-      have hlt := hn.1.2.2.2.1
       omega
   refine ⟨ofList_wellFormed _ _ hnoSw, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_,
     required_ofList _ _ ?_, crash_ofList _ _ ?_, exclusive_ofList _ _ ?_,
