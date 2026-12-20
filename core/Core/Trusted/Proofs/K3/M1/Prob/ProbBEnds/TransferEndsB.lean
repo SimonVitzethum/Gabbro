@@ -31,7 +31,7 @@ theorem thread_transfer_append_ends {M : CodeModel} (hE : M.elaborate = elaborat
     (hnotended : ∀ i, y.event i ≠ some (.endCtx 0)) :
     ∀ {t : TCtl} {evs : List (Nat × Ev)}, Thread y (M.code p_ends) h 0 t evs → endsInvX y t →
       (∀ p ∈ evs, y.event p.1 = some p.2) →
-      ((∃ j, y.event j = some (.ask 0 0)) ∨ (t.pc = 6 ∧ t.owed = none)) →
+      ((∃ j, y.event j = some (.ask 0 0)) ∨ (t.pc = pEndsD.length ∧ t.owed = none)) →
       ∃ (tu : TCtl) (tail : List Ev),
         CtrlRel t tu ∧
         Thread (Execution.ofList (evList y ++ tail) (M.initDom p_ends) none) (M.code p_ends) h
@@ -54,10 +54,11 @@ theorem thread_transfer_append_ends {M : CodeModel} (hE : M.elaborate = elaborat
     exact hclsY i e hi
   have hcpu : h.cpuFaults = false := (pEnds_rowsHold_faultfree hE hrows).2
   have hInstrCases : ∀ pc i, (M.code p_ends).instr pc = some i →
-      (pc = 6 ∧ i = .ask 0) ∨ (pc = 7 ∧ i = .take 1 0) ∨
-      (pc = 8 ∧ i = .msgPayload 2 1) ∨ (pc = 9 ∧ i = .branch 2 11) ∨
-      (pc = 10 ∧ i = .stop) ∨ (pc = 11 ∧ i = .take 1 0) ∨
-      (pc = 12 ∧ i = .send 0 0 0 0 false none) ∨ (pc = 13 ∧ i = .jump 11) :=
+      (pc = pEndsD.length ∧ i = .ask 0) ∨ (pc = pEndsD.length + 1 ∧ i = .take 1 0) ∨
+      (pc = pEndsD.length + 2 ∧ i = .msgPayload 2 1) ∨ (pc = pEndsD.length + 3 ∧ i = .branch 2 (pEndsD.length + 5)) ∨
+      (pc = pEndsD.length + 4 ∧ i = .stop) ∨ (pc = pEndsD.length + 5 ∧ i = .take 1 0) ∨
+      (pc = pEndsD.length + 6 ∧ i = .send 0 0 0 0 false none)
+      ∨ (pc = pEndsD.length + 7 ∧ i = .jump (pEndsD.length + 5)) :=
     fun pc i hi => pEnds_instr_cases hE hi
   have hdomZ : ∀ {L tail : List Ev}, (∀ e ∈ L, endsBEventForm e) →
       (∀ e ∈ tail, endsTailForm e) → ∀ i,
@@ -161,7 +162,7 @@ theorem thread_transfer_append_ends {M : CodeModel} (hE : M.elaborate = elaborat
       cases hs
     · subst rins
       cases hs
-      exact hre (fun z n => Silent.jump 11) hAskOfPc
+      exact hre (fun z n => Silent.jump (pEndsD.length + 5)) hAskOfPc
   | @emit t t' ins i e evs dm w hown hinstr hem hdm hsub ih =>
     intro ht hev hAsk
     have hdm0 : dm = 0 := ends_domain_eq_zero hE hrows hyE hdm
@@ -274,7 +275,7 @@ theorem thread_transfer_append_ends {M : CodeModel} (hE : M.elaborate = elaborat
     have hsucc : endsInvX y {t with owed := some {p with ticked := true}} :=
       endsInvX_ticked ht hown
     have hAskSucc : (∃ j, y.event j = some (.ask 0 0)) ∨
-        ({t with owed := some {p with ticked := true}}.pc = 6 ∧
+        ({t with owed := some {p with ticked := true}}.pc = pEndsD.length ∧
           ({t with owed := some {p with ticked := true}}).owed = none) := by
       rcases hAsk with ha | ⟨-, ho2⟩
       · exact Or.inl ha
@@ -304,7 +305,7 @@ theorem thread_transfer_append_ends {M : CodeModel} (hE : M.elaborate = elaborat
     intro ht hev hAsk
     have hsucc : endsInvX y {t with owed := none} := endsInvX_unticked ht hown
     have hAskSucc : (∃ j, y.event j = some (.ask 0 0)) ∨
-        ({t with owed := none}.pc = 6 ∧ ({t with owed := none}).owed = none) := by
+        ({t with owed := none}.pc = pEndsD.length ∧ ({t with owed := none}).owed = none) := by
       rcases hAsk with ha | ⟨hpc2, -⟩
       · exact Or.inl ha
       · exact Or.inr ⟨hpc2, rfl⟩

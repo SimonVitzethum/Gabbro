@@ -16,22 +16,22 @@ theorem priv_hist_facts {M : CodeModel} (hE : M.elaborate = elaborateText)
     {a : Nat} (ha : a < 2 ^ 64) {h : List Choice}
     (hr : Reached (Decl.ofText p_priv) (M.init p_priv) (privAdv hw (M.init p_priv) a) h) :
     InvPriv (lastState (M.init p_priv) h) ∧
-    ((((lastState (M.init p_priv) h).ctl 0).pc = 10 + actsCount 0 h ∧
+    ((((lastState (M.init p_priv) h).ctl 0).pc = pPrivD.length + actsCount 0 h ∧
         (lastState (M.init p_priv) h).ref.ended 0 = false) ∨
-      (((lastState (M.init p_priv) h).ctl 0).pc = 35 ∧
+      (((lastState (M.init p_priv) h).ctl 0).pc = pPrivD.length + 25 ∧
         (lastState (M.init p_priv) h).ref.ended 0 = true ∧ actsCount 0 h = 26)) ∧
     (∀ q, newestReceived (lastState (M.init p_priv) h).ref 0 q = none ↔
       recvEvCount (Decl.ofText p_priv) 0 q h = 0) ∧
     (∀ ch ∈ h, (∀ c1 r vv dd cell w rd, ch.1 = some (.act c1 r vv dd cell w rd) →
         ∀ c2 m, r ≠ some (.recv c2 m)) ∧
       (∀ c2 m, ch.1 = some (.env (.recv c2 m)) → c2 = 0)) ∧
-    (14 ≤ ((lastState (M.init p_priv) h).ctl 0).pc → 1 ≤ asksBy 0 0 h) ∧
-    (17 ≤ ((lastState (M.init p_priv) h).ctl 0).pc → 1 ≤ asksBy 0 1 h) ∧
-    (20 ≤ ((lastState (M.init p_priv) h).ctl 0).pc → 1 ≤ asksBy 0 2 h) := by
+    (pPrivD.length + 4 ≤ ((lastState (M.init p_priv) h).ctl 0).pc → 1 ≤ asksBy 0 0 h) ∧
+    (pPrivD.length + 7 ≤ ((lastState (M.init p_priv) h).ctl 0).pc → 1 ≤ asksBy 0 1 h) ∧
+    (pPrivD.length + 10 ≤ ((lastState (M.init p_priv) h).ctl 0).pc → 1 ≤ asksBy 0 2 h) := by
   induction hr with
   | nil =>
-    have hpc0 : ((M.init p_priv).ctl 0).pc = 10 := priv_pc_init hE
-    have hpc0' : ((lastState (M.init p_priv) ([] : List Choice)).ctl 0).pc = 10 := hpc0
+    have hpc0 : ((M.init p_priv).ctl 0).pc = pPrivD.length := priv_pc_init hE
+    have hpc0' : ((lastState (M.init p_priv) ([] : List Choice)).ctl 0).pc = pPrivD.length := hpc0
     have hinit : M.init p_priv =
         codeInit (elaborateText p_priv) (fun _ => 0) none := by
       simp only [CodeModel.init, CodeModel.initDom, priv_code_eq hE, pPriv_text.2.2.2.2]

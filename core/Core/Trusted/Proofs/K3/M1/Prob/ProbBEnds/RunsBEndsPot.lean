@@ -19,10 +19,11 @@ open Gabbro.Core.Axiomatic
     the loop with its remembered nonzero answer. -/
 theorem endsPot_silent {C : Code}
     (hInstr : ∀ pc i, C.instr pc = some i →
-      (pc = 6 ∧ i = .ask 0) ∨ (pc = 7 ∧ i = .take 1 0) ∨
-      (pc = 8 ∧ i = .msgPayload 2 1) ∨ (pc = 9 ∧ i = .branch 2 11) ∨
-      (pc = 10 ∧ i = .stop) ∨ (pc = 11 ∧ i = .take 1 0) ∨
-      (pc = 12 ∧ i = .send 0 0 0 0 false none) ∨ (pc = 13 ∧ i = .jump 11))
+      (pc = pEndsD.length ∧ i = .ask 0) ∨ (pc = pEndsD.length + 1 ∧ i = .take 1 0) ∨
+      (pc = pEndsD.length + 2 ∧ i = .msgPayload 2 1) ∨ (pc = pEndsD.length + 3 ∧ i = .branch 2 (pEndsD.length + 5)) ∨
+      (pc = pEndsD.length + 4 ∧ i = .stop) ∨ (pc = pEndsD.length + 5 ∧ i = .take 1 0) ∨
+      (pc = pEndsD.length + 6 ∧ i = .send 0 0 0 0 false none)
+      ∨ (pc = pEndsD.length + 7 ∧ i = .jump (pEndsD.length + 5)))
     {x : Execution} {hashf : Nat → Nat → Nat} {n : Nat} {t t' : TCtl} {ins : Instr}
     {cell w : Nat}
     (ht : endsInvX x t) (hown : t.owed = none) (hins : C.instr t.pc = some ins)
@@ -71,7 +72,7 @@ theorem endsPot_silent {C : Code}
       simp only [endsPot, endsPot0, hown, hpc, TCtl.atJoin, TCtl.next, TCtl.put,
         Bool.false_eq_true, ↓reduceIte]; omega
   · rw [ho] at hown; cases hown
-  · have hie : ins = .branch 2 11 := by
+  · have hie : ins = .branch 2 (pEndsD.length + 5) := by
       obtain (⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ |
         ⟨h1, h2⟩ | ⟨h1, h2⟩) :=
         hInstr 9 ins (hins' 9 hpc) <;> first | exact h2 | cases h1
@@ -115,10 +116,11 @@ theorem endsPot_silent {C : Code}
     the loop with its remembered nonzero answer. -/
 theorem endsPot_emit {C : Code}
     (hInstr : ∀ pc i, C.instr pc = some i →
-      (pc = 6 ∧ i = .ask 0) ∨ (pc = 7 ∧ i = .take 1 0) ∨
-      (pc = 8 ∧ i = .msgPayload 2 1) ∨ (pc = 9 ∧ i = .branch 2 11) ∨
-      (pc = 10 ∧ i = .stop) ∨ (pc = 11 ∧ i = .take 1 0) ∨
-      (pc = 12 ∧ i = .send 0 0 0 0 false none) ∨ (pc = 13 ∧ i = .jump 11))
+      (pc = pEndsD.length ∧ i = .ask 0) ∨ (pc = pEndsD.length + 1 ∧ i = .take 1 0) ∨
+      (pc = pEndsD.length + 2 ∧ i = .msgPayload 2 1) ∨ (pc = pEndsD.length + 3 ∧ i = .branch 2 (pEndsD.length + 5)) ∨
+      (pc = pEndsD.length + 4 ∧ i = .stop) ∨ (pc = pEndsD.length + 5 ∧ i = .take 1 0) ∨
+      (pc = pEndsD.length + 6 ∧ i = .send 0 0 0 0 false none)
+      ∨ (pc = pEndsD.length + 7 ∧ i = .jump (pEndsD.length + 5)))
     {x : Execution} {hw : Hw} {t t' : TCtl} {ins : Instr} {i : Nat} {e : Ev}
     {cell w : Nat}
     (ht : endsInvX x t) (hown : t.owed = none) (hins : C.instr t.pc = some ins)
@@ -159,7 +161,7 @@ theorem endsPot_emit {C : Code}
         hInstr 8 ins (hins' 8 hpc) <;> first | exact h2 | cases h1
     rw [hie] at hem; cases hem
   · exact (Option.some_ne_none p (ho.symm.trans hown)).elim
-  · have hie : ins = .branch 2 11 := by
+  · have hie : ins = .branch 2 (pEndsD.length + 5) := by
       obtain (⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ |
         ⟨h1, h2⟩ | ⟨h1, h2⟩) :=
         hInstr 9 ins (hins' 9 hpc) <;> first | exact h2 | cases h1
@@ -179,7 +181,7 @@ theorem endsPot_emit {C : Code}
   · exact (Option.some_ne_none p (ho.symm.trans hown)).elim
   · exact Or.inr hbad
   · exact (Option.some_ne_none p (ho.symm.trans hown)).elim
-  · have hie : ins = .jump 11 := by
+  · have hie : ins = .jump (pEndsD.length + 5) := by
       obtain (⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ |
         ⟨h1, h2⟩ | ⟨h1, h2⟩) :=
         hInstr 13 ins (hins' 13 hpc) <;> first | exact h2 | cases h1

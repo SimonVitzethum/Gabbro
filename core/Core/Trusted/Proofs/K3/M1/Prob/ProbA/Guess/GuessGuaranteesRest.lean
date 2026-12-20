@@ -70,99 +70,99 @@ theorem guess_decl_random_cases : ∀ q, (Decl.ofText p_guess).random q =
 
 /-- Every instruction of `p_guess`. -/
 theorem guess_instr_cases : ∀ pc i, (elaborateText p_guess).instr pc = some i →
-    (pc = 10 ∧ i = .const 7 0) ∨ (pc = 11 ∧ i = .const 8 1) ∨
-    (pc = 12 ∧ i = .ask 7) ∨ (pc = 13 ∧ i = .take 1 7) ∨
-    (pc = 14 ∧ i = .msgPayload 2 1) ∨ (pc = 15 ∧ i = .ask 8) ∨
-    (pc = 16 ∧ i = .take 1 8) ∨ (pc = 17 ∧ i = .msgPayload 3 1) ∨
-    (pc = 18 ∧ i = .arith .add 6 2 3) ∨ (pc = 19 ∧ i = .arith .land 6 6 8) ∨
-    (pc = 20 ∧ i = .const 0 0) ∨ (pc = 21 ∧ i = .const 1 0) ∨
-    (pc = 22 ∧ i = .const 2 0) ∨ (pc = 23 ∧ i = .const 3 0) ∨
-    (pc = 24 ∧ i = .const 7 0) ∨ (pc = 25 ∧ i = .const 8 0) ∨
-    (pc = 26 ∧ i = .send 0 6 0 0 false none) ∨ (pc = 27 ∧ i = .stop) := by
+    (pc = pGuessD.length ∧ i = .const 7 0) ∨ (pc = pGuessD.length + 1 ∧ i = .const 8 1) ∨
+    (pc = pGuessD.length + 2 ∧ i = .ask 7) ∨ (pc = pGuessD.length + 3 ∧ i = .take 1 7) ∨
+    (pc = pGuessD.length + 4 ∧ i = .msgPayload 2 1) ∨ (pc = pGuessD.length + 5 ∧ i = .ask 8) ∨
+    (pc = pGuessD.length + 6 ∧ i = .take 1 8) ∨ (pc = pGuessD.length + 7 ∧ i = .msgPayload 3 1) ∨
+    (pc = pGuessD.length + 8 ∧ i = .arith .add 6 2 3) ∨ (pc = pGuessD.length + 9 ∧ i = .arith .land 6 6 8) ∨
+    (pc = pGuessD.length + 10 ∧ i = .const 0 0) ∨ (pc = pGuessD.length + 11 ∧ i = .const 1 0) ∨
+    (pc = pGuessD.length + 12 ∧ i = .const 2 0) ∨ (pc = pGuessD.length + 13 ∧ i = .const 3 0) ∨
+    (pc = pGuessD.length + 14 ∧ i = .const 7 0) ∨ (pc = pGuessD.length + 15 ∧ i = .const 8 0) ∨
+    (pc = pGuessD.length + 16 ∧ i = .send 0 6 0 0 false none) ∨ (pc = pGuessD.length + 17 ∧ i = .stop) := by
   intro pc i hi
   rw [guess_instr_elab] at hi
-  by_cases h4 : pc = 10
+  by_cases h4 : pc = pGuessD.length
   · subst h4
     simp only [↓reduceIte, Option.some.injEq] at hi
     exact Or.inl ⟨rfl, hi.symm⟩
-  · by_cases h5 : pc = 11
+  · by_cases h5 : pc = pGuessD.length + 1
     · subst h5
       simp only [h4, ↓reduceIte, Option.some.injEq] at hi
       exact Or.inr (Or.inl ⟨rfl, hi.symm⟩)
-    · by_cases h6 : pc = 12
+    · by_cases h6 : pc = pGuessD.length + 2
       · subst h6
         simp only [h4, h5, ↓reduceIte, Option.some.injEq] at hi
         exact Or.inr (Or.inr (Or.inl ⟨rfl, hi.symm⟩))
-      · by_cases h7 : pc = 13
+      · by_cases h7 : pc = pGuessD.length + 3
         · subst h7
           simp only [h4, h5, h6, ↓reduceIte, Option.some.injEq] at hi
           exact Or.inr (Or.inr (Or.inr (Or.inl ⟨rfl, hi.symm⟩)))
-        · by_cases h8 : pc = 14
+        · by_cases h8 : pc = pGuessD.length + 4
           · subst h8
             simp only [h4, h5, h6, h7, ↓reduceIte, Option.some.injEq] at hi
             exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨rfl, hi.symm⟩))))
-          · by_cases h9 : pc = 15
+          · by_cases h9 : pc = pGuessD.length + 5
             · subst h9
               simp only [h4, h5, h6, h7, h8, ↓reduceIte, Option.some.injEq] at hi
               exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨rfl, hi.symm⟩)))))
-            · by_cases h10 : pc = 16
+            · by_cases h10 : pc = pGuessD.length + 6
               · subst h10
                 simp only [h4, h5, h6, h7, h8, h9, ↓reduceIte, Option.some.injEq] at hi
                 exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨rfl,
                   hi.symm⟩))))))
-              · by_cases h11 : pc = 17
+              · by_cases h11 : pc = pGuessD.length + 7
                 · subst h11
                   simp only [h4, h5, h6, h7, h8, h9, h10, ↓reduceIte, Option.some.injEq]
                     at hi
                   exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl
                     ⟨rfl, hi.symm⟩)))))))
-                · by_cases h12 : pc = 18
+                · by_cases h12 : pc = pGuessD.length + 8
                   · subst h12
                     simp only [h4, h5, h6, h7, h8, h9, h10, h11, ↓reduceIte,
                       Option.some.injEq] at hi
                     exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
                       (Or.inl ⟨rfl, hi.symm⟩))))))))
-                  · by_cases h13 : pc = 19
+                  · by_cases h13 : pc = pGuessD.length + 9
                     · subst h13
                       simp only [h4, h5, h6, h7, h8, h9, h10, h11, h12, ↓reduceIte,
                         Option.some.injEq] at hi
                       exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
                         (Or.inr (Or.inr (Or.inl ⟨rfl, hi.symm⟩)))))))))
-                    · by_cases h14 : pc = 20
+                    · by_cases h14 : pc = pGuessD.length + 10
                       · subst h14
                         simp only [h4, h5, h6, h7, h8, h9, h10, h11, h12, h13,
                           ↓reduceIte, Option.some.injEq] at hi
                         exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
                           (Or.inr (Or.inr (Or.inr (Or.inl ⟨rfl, hi.symm⟩))))))))))
-                      · by_cases h15 : pc = 21
+                      · by_cases h15 : pc = pGuessD.length + 11
                         · subst h15
                           simp only [h4, h5, h6, h7, h8, h9, h10, h11, h12, h13, h14,
                             ↓reduceIte, Option.some.injEq] at hi
                           exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
                             (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨rfl,
                               hi.symm⟩)))))))))))
-                        · by_cases h16 : pc = 22
+                        · by_cases h16 : pc = pGuessD.length + 12
                           · subst h16
                             simp only [h4, h5, h6, h7, h8, h9, h10, h11, h12, h13, h14,
                               h15, ↓reduceIte, Option.some.injEq] at hi
                             exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
                               (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨rfl,
                                 hi.symm⟩))))))))))))
-                          · by_cases h17 : pc = 23
+                          · by_cases h17 : pc = pGuessD.length + 13
                             · subst h17
                               simp only [h4, h5, h6, h7, h8, h9, h10, h11, h12, h13,
                                 h14, h15, h16, ↓reduceIte, Option.some.injEq] at hi
                               exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
                                 (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
                                   (Or.inl ⟨rfl, hi.symm⟩)))))))))))))
-                            · by_cases h18 : pc = 24
+                            · by_cases h18 : pc = pGuessD.length + 14
                               · subst h18
                                 simp only [h4, h5, h6, h7, h8, h9, h10, h11, h12, h13,
                                   h14, h15, h16, h17, ↓reduceIte, Option.some.injEq] at hi
                                 exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
                                   (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
                                     (Or.inr (Or.inr (Or.inl ⟨rfl, hi.symm⟩))))))))))))))
-                              · by_cases h19 : pc = 25
+                              · by_cases h19 : pc = pGuessD.length + 15
                                 · subst h19
                                   simp only [h4, h5, h6, h7, h8, h9, h10, h11, h12, h13,
                                     h14, h15, h16, h17, h18, ↓reduceIte,
@@ -171,7 +171,7 @@ theorem guess_instr_cases : ∀ pc i, (elaborateText p_guess).instr pc = some i 
                                     (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
                                       (Or.inr (Or.inr (Or.inr (Or.inl ⟨rfl,
                                         hi.symm⟩)))))))))))))))
-                                · by_cases h20 : pc = 26
+                                · by_cases h20 : pc = pGuessD.length + 16
                                   · subst h20
                                     simp only [h4, h5, h6, h7, h8, h9, h10, h11, h12,
                                       h13, h14, h15, h16, h17, h18, h19, ↓reduceIte,
@@ -180,7 +180,7 @@ theorem guess_instr_cases : ∀ pc i, (elaborateText p_guess).instr pc = some i 
                                       (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
                                         (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl
                                           ⟨rfl, hi.symm⟩))))))))))))))))
-                                  · by_cases h21 : pc = 27
+                                  · by_cases h21 : pc = pGuessD.length + 17
                                     · subst h21
                                       simp only [h4, h5, h6, h7, h8, h9, h10, h11, h12,
                                         h13, h14, h15, h16, h17, h18, h19, h20,
@@ -195,9 +195,9 @@ theorem guess_instr_cases : ∀ pc i, (elaborateText p_guess).instr pc = some i 
                                       cases hi
 
 /-- The rows `p_guess` selects: the blind-host rows `5` and `15` (from
-    `os 1`), and the forced rows `7` and `3`. -/
+    `os 1`), the forced rows `7` and `3`, and the rows of `m1Rows`. -/
 theorem guess_rowsOf {M : CodeModel} (hE : M.elaborate = elaborateText) :
-    M.rowsOf p_guess = [5, 15, 7, 3, 18, 17] := by
+    M.rowsOf p_guess = [5, 15, 7, 3, 18, 17, 19, 24, 25, 26, 27] := by
   have hcode : M.code p_guess = elaborateText p_guess := guess_code_eq hE
   have hmac : ¬ ((∃ pc r k d pu, (M.code p_guess).instr pc = some (.mac r k d pu)) ∨
       (∃ pc k n pu al, (M.code p_guess).instr pc = some (.crypto k n pu al)) ∨
