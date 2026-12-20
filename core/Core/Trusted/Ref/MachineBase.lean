@@ -62,6 +62,18 @@ structure Msg where
   payload : Nat
   deriving DecidableEq
 
+/-- The control of one context: its address and its registers. `lab` is the label of the value in each number register:
+the label of the data it was computed from. -/
+structure Ctl where
+  pc : Nat
+  reg : Reg → Nat
+  cap : Reg → Cap
+  msg : Reg → Option Msg
+  lab : Reg → Nat
+  capLab : Reg → Nat := fun _ => 0
+  msgLab : Reg → Nat := fun _ => 0
+  ctl : List (Nat × Nat) := []
+
 /-- A snapshot of the running state a host restore may return to (row 27, `Step.restore`): the
     cells, the words and their durable contents, the handles and domains, the locks, the key and
     nonce bookkeeping, the questions, answers and points reached and the elapsed time — every field
