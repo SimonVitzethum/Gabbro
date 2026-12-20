@@ -566,7 +566,7 @@ theorem updates_to_upd (hpre : ∀ i, i < evs.length → R[i]? = evs[i]?) (hfres
       rw [Bool.or_eq_true]
       left
       have hevE : evs[u]? = some (.undWrite l' v) := by rw [← hx]; exact he
-      simp only [updatesIn, hevE, hl', decide_eq_true rfl]
+      simp only [updatesIn, hevE, hl', decide_eq_true trivial]
   · have hz' := zeroes_to_in hpre hfresh hcov hu hz
     rw [Bool.and_eq_true]
     refine ⟨?_, by rw [Bool.not_eq_true']; exact zeroes_not_keeps hpre hu hz⟩
