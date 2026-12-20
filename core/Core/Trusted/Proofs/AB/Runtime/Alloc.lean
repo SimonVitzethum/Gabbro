@@ -399,10 +399,10 @@ theorem disjoint_lt {s₀ : State} {run : Run} (dom : Ctx → Nat) (hms : Memory
   rotate_left 2
   · have hfl : f < run.length := by omega
     have hevf : (readRun s₀ [] run)[f]? = some .crash ∨ (readRun s₀ [] run)[f]? = some .crashWarm := by
-      rw [readRun_get s₀ run f hfl, List.getElem?_eq_getElem hfl] at hfr
+      rw [readRun_get s₀ run f hfl]
       rcases hfr with hfr | hfr
-      · exact Or.inl (by rw [Option.some.inj hfr])
-      · exact Or.inr (by rw [Option.some.inj hfr])
+      · exact Or.inl (by rw [hfr])
+      · exact Or.inr (by rw [hfr])
     rcases hevf with hevf | hevf
     · exact Or.inr ⟨f, Or.inl hevf, hb_to_crash hf1 (by rcases hea' with h | ⟨cv, h⟩ <;> simp only [h, Option.isSome_some]) hevf,
         hb_from_crash hf2 hevf (by rcases heb' with h | ⟨cv, h⟩ <;> simp only [h, Option.isSome_some])⟩
