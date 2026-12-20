@@ -1,6 +1,7 @@
 module
 
 public import Core.Trusted.Proofs.K3.M1.F1.FamB.PartnerZeroB
+public import Core.Trusted.Proofs.Axiomatic.SecrecyRefutable
 
 @[expose] public section
 
@@ -240,7 +241,7 @@ theorem f1_secureB_zero {M : CodeModel} {p : String} {head lbl ch : Nat} {qlab :
             cases hi
       · exact restoreEv_of_ge (Nat.le_of_not_lt hi2) _
     refine ⟨recvMap (restoreEv x x.size) z',
-      execsB_recvMap (restoreEv_recvOnly hx x.size) hInstr hentry hout hlabel hcpu hz', ?_, (by intro a b ha hb hreq; rw [allocRequests_recvMap (restoreEv_recvOnly hx x.size) z'] at ha; exact sameAlloc_refl z' ha hb hreq),
+      execsB_recvMap (restoreEv_recvOnly hx x.size) hInstr hentry hout hlabel hcpu hz', ?_, (by intro a b ha hb hreq; rw [allocRequests_recvMap (restoreEv_recvOnly hx x.size) z'] at hb; exact sameAlloc_refl z' ha hb hreq),
       (lowInputs_recvMap hInstr hentry hout hlabel hcpu hz' (restoreEv_recvOnly hx x.size)
         hflows).symm,
       (noiseList_recvMap hInstr hentry hout hlabel hcpu hz' (restoreEv_recvOnly hx x.size)).symm,
