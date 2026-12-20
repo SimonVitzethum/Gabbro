@@ -119,10 +119,11 @@ theorem pEnds_progressEnabledB {M : CodeModel} (hE : M.elaborate = elaborateText
     ProgressEnabledB (M.execsB p_ends h) (M.decl p_ends).outside x 0 := by
   obtain ⟨evs0, hEvOf0, -, hth0⟩ := pEnds_thread0 hE hrows hx
   have hInstrCases : ∀ pc i, (M.code p_ends).instr pc = some i →
-      (pc = 6 ∧ i = .ask 0) ∨ (pc = 7 ∧ i = .take 1 0) ∨
-      (pc = 8 ∧ i = .msgPayload 2 1) ∨ (pc = 9 ∧ i = .branch 2 11) ∨
-      (pc = 10 ∧ i = .stop) ∨ (pc = 11 ∧ i = .take 1 0) ∨
-      (pc = 12 ∧ i = .send 0 0 0 0 false none) ∨ (pc = 13 ∧ i = .jump 11) :=
+      (pc = pEndsD.length ∧ i = .ask 0) ∨ (pc = pEndsD.length + 1 ∧ i = .take 1 0) ∨
+      (pc = pEndsD.length + 2 ∧ i = .msgPayload 2 1) ∨ (pc = pEndsD.length + 3 ∧ i = .branch 2 (pEndsD.length + 5)) ∨
+      (pc = pEndsD.length + 4 ∧ i = .stop) ∨ (pc = pEndsD.length + 5 ∧ i = .take 1 0) ∨
+      (pc = pEndsD.length + 6 ∧ i = .send 0 0 0 0 false none)
+      ∨ (pc = pEndsD.length + 7 ∧ i = .jump (pEndsD.length + 5)) :=
     fun pc i hi => pEnds_instr_cases hE hi
   obtain ⟨tu, tail, hrel, hth, hforms, hprog, haskImpl, hnoc⟩ :=
     thread_transfer_append_ends hE hrows hx hcrashfree hnotended hth0
