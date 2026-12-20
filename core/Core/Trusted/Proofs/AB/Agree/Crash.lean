@@ -81,8 +81,11 @@ theorem value_BA {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR 
     ⟨l', w, hh, e, hu, hew, hkw, hloc, hval, hlt, hmax⟩ |
     ⟨c, base, size, gen, o, lb, kd, p, du, ly, shp, content, l, hu, hb1, hb2, hcv⟩ | ⟨l, hu, hv0⟩ | ⟨l, hu⟩
   all_goals
-    rw [hu] at he
-    have he' := Option.some.inj he
+    try rw [hu] at he
+  all_goals
+    first
+      | have he' := Option.some.inj he
+      | skip
   · cases r with
     | access c v' ev a' d' => injection he' with _ h2; subst h2; exact hv
     | _ => cases he'
@@ -129,10 +132,20 @@ theorem value_BA {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR 
   · cases r with
     | allocFresh c base size lb kd p du ly ex shp content => exact ⟨l, hb1, hb2, hcv⟩
     | _ => cases he'
-  · cases r with
+  · obtain ⟨d', -, -, -, -, -, -, -, -, -, heR, -, -, -, -, -, -⟩ := hu
+    have he' : Ev.resetDev d' =
+        readStep ((State.empty dom dR).after (run.take u))
+          (readRun (State.empty dom dR) [] (run.take u)) r := by
+      have h2 := he
+      rw [heR] at h2
+      exact Option.some.inj h2
+    cases r with
     | resetDev d => exact hv0
     | _ => cases he'
-  · cases r with
+  · have heF : (readX dom dR run).event u = some (.fault l v) := hu
+    rw [heF] at he
+    have he' := Option.some.inj he
+    cases r with
     | fault l' v' => injection he' with _ h2; exact h2.symm
     | _ => cases he'
 
@@ -223,7 +236,7 @@ theorem image_BA {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR 
     have huS := isSome_of_run (dR := dR) (dom := dom) hr
     refine ⟨u, r, hr, hu', value_BA hR hr hv, huk', ?_, fun u' hu'' hs hu'k hm => ?_⟩
     · rcases hmay with hz | hfresh | hreset | hf | ⟨p, hp, hpu, hpk, hnc, hup⟩ | hw | hm5
-      · exact Or.inl ((sets_iff hR u l).mp (Or.inl hz))
+      · exact Or.inl ((sets_iff hR u l).mp (Or.inl (Or.inl hz)))
       · exact Or.inl ((sets_iff hR u l).mp (Or.inl (Or.inr (Or.inl hfresh))))
       · exact Or.inl ((sets_iff hR u l).mp (Or.inl (Or.inr (Or.inr hreset))))
       · exact Or.inl ((sets_iff hR u l).mp (Or.inr hf))
