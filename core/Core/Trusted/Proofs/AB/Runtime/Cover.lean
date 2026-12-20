@@ -524,36 +524,43 @@ theorem updates_to_upd (hpre : ∀ i, i < evs.length → R[i]? = evs[i]?) (hfres
         intro w' hw'mem
         have hw2'u : w' < u := List.mem_range.mp hw'mem
         cases hew' : evs[w']? with
-        | none => rfl
+        | none => simp only [hew']
         | some e2 =>
           cases e2 with
           | devWrite h' e' =>
             by_cases hwlt : w < w'
-            · simp only [Bool.not_eq_true', Bool.and_eq_true, decide_eq_true_eq]
-              intro hw1
-              exact hmax2 w' h' e' hw1.1 hw2'u ((hpre w' (hw2'u.trans hu)).symm.trans hew') hw1.2.1 hw1.2.2
+            · by_cases hwk' : e'.kind.writes = true
+              · by_cases hloc' : e'.loc = l
+                · exfalso
+                  exact hmax2 w' h' e' hwlt hw2'u ((hpre w' (hw2'u.trans hu)).trans hew') hwk' hloc'
+                · simp only [decide_eq_false hloc', Bool.and_false, Bool.not_false]
+              · have hwf : e'.kind.writes = false := by
+                  cases hwv : e'.kind.writes with
+                  | false => rfl
+                  | true => exact absurd hwv hwk'
+                simp only [hwf, Bool.and_false, Bool.not_false]
             · simp only [decide_eq_false hwlt, Bool.false_and, Bool.not_false]
           | _ => rfl
       · apply List.all_eq_true.mpr
         intro k hkmem
         have hku : k < u := List.mem_range.mp hkmem
         cases hek : evs[k]? with
-        | none => rfl
+        | none => simp only [consumesAt, hek, Bool.and_false, Bool.not_false]
         | some e2 =>
           cases e2 with
           | drainDev l'' =>
             by_cases hwlt : w < k
             · by_cases hlk : l'' = l
               · exfalso
-                exact hnod2 k hwlt hku (by rw [← hlk]; exact (hpre k (hku.trans hu)).symm.trans hek)
+                exact hnod2 k hwlt hku (by rw [← hlk]; exact (hpre k (hku.trans hu)).trans hek)
               · simp only [consumesAt, hek, decide_eq_false hlk, Bool.and_false, Bool.not_false]
             · simp only [decide_eq_false hwlt, Bool.false_and, Bool.not_false]
           | crash =>
             by_cases hwlt : w < k
             · exfalso
-              exact hnoc2 k hwlt hku ((hpre k (hku.trans hu)).symm.trans hek)
+              exact hnoc2 k hwlt hku ((hpre k (hku.trans hu)).trans hek)
             · simp only [decide_eq_false hwlt, Bool.false_and, Bool.not_false]
-          | _ => rfl
+          | _ => simp only [consumesAt, hek, Bool.and_false, Bool.not_false]
   · have hz' := zeroes_to_in hpre hfresh hcov hu hz
     rw [Bool.and_eq_true]
     refine ⟨?_, by rw [Bool.not_eq_true']; exact zeroes_not_keeps hpre hu hz⟩
