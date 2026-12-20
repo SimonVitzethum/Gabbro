@@ -113,6 +113,7 @@ theorem noLosesH1 : ∀ l, Hb occursX 2 l → Hb occursX l 14 → ¬ occursX.Los
     have := occursHbForward _ _ hsl
     omega
   · have := uniqCrashWarm l hcw
+    have := occursHbForward _ _ hsl
     omega
   · exact False.elim (uniqResetDev l _ hres)
   · exact absurd (uniqPreempt _ _ _ _ hpe).2.2.1 (by decide)
@@ -140,6 +141,7 @@ theorem noLosesHq : ∀ l, Hb occursX 3 l → Hb occursX l 19 → ¬ occursX.Los
     have := occursHbForward _ _ hsl
     omega
   · have := uniqCrashWarm l hcw
+    have := occursHbForward _ _ hsl
     omega
   · exact False.elim (uniqResetDev l _ hres)
   · exact absurd (uniqPreempt _ _ _ _ hpe).2.2.1 (by decide)
@@ -167,6 +169,7 @@ theorem noLosesHf : ∀ l, Hb occursX 4 l → Hb occursX l 20 → ¬ occursX.Los
     have := occursHbForward _ _ hsl
     omega
   · have := uniqCrashWarm l hcw
+    have := occursHbForward _ _ hsl
     omega
   · exact False.elim (uniqResetDev l _ hres)
   · exact absurd (uniqPreempt _ _ _ _ hpe).2.2.1 (by decide)
@@ -193,6 +196,7 @@ theorem noLosesHr : ∀ l, Hb occursX 5 l → Hb occursX l 21 → ¬ occursX.Los
     have := occursHbForward _ _ hsl
     omega
   · have := uniqCrashWarm l hcw
+    have := occursHbForward _ _ hsl
     omega
   · exact False.elim (uniqResetDev l _ hres)
   · exact absurd (uniqPreempt _ _ _ _ hpe).2.2.1 (by decide)
@@ -217,6 +221,7 @@ theorem noLosesHp : ∀ l, Hb occursX 8 l → Hb occursX l 18 → ¬ occursX.Los
     have := occursHbForward _ _ hsl
     omega
   · have := uniqCrashWarm l hcw
+    have := occursHbForward _ _ hsl
     omega
   · exact False.elim (uniqResetDev l _ hres)
   · exact absurd (uniqPreempt _ _ _ _ hpe).2.2.1 (by decide)
@@ -328,6 +333,7 @@ theorem noLosesH1free : ∀ l, Hb occursX 14 l → Hb occursX l 43 → ¬ occurs
     have := occursHbForward _ _ hsl
     omega
   · have := uniqCrashWarm l hcw
+    have := occursHbForward _ _ hsl
     omega
   · exact False.elim (uniqResetDev l _ hres)
   · exact absurd (uniqPreempt _ _ _ _ hpe).2.2.1 (by decide)
@@ -355,6 +361,7 @@ theorem noLosesHeFree : ∀ l, Hb occursX 6 l → Hb occursX l 44 → ¬ occursX
     have := occursHbForward _ _ hsl
     omega
   · have := uniqCrashWarm l hcw
+    have := occursHbForward _ _ hsl
     omega
   · exact False.elim (uniqResetDev l _ hres)
   · exact absurd (uniqPreempt _ _ _ _ hpe).2.2.1 (by decide)
@@ -382,6 +389,7 @@ theorem noLosesH196 : ∀ l, Hb occursX 7 l → Hb occursX l 45 → ¬ occursX.L
     have := occursHbForward _ _ hsl
     omega
   · have := uniqCrashWarm l hcw
+    have := occursHbForward _ _ hsl
     omega
   · exact False.elim (uniqResetDev l _ hres)
   · exact absurd (uniqPreempt _ _ _ _ hpe).2.2.1 (by decide)
@@ -408,6 +416,7 @@ theorem noLosesHpR : ∀ l, Hb occursX 18 l → Hb occursX l 46 → ¬ occursX.L
     have := occursHbForward _ _ hsl
     omega
   · have := uniqCrashWarm l hcw
+    have := occursHbForward _ _ hsl
     omega
   · exact False.elim (uniqResetDev l _ hres)
   · exact absurd (uniqPreempt _ _ _ _ hpe).2.2.1 (by decide)
@@ -435,6 +444,7 @@ theorem noLosesHkeyFree : ∀ l, Hb occursX 9 l → Hb occursX l 47 → ¬ occur
     have := occursHbForward _ _ hsl
     omega
   · have := uniqCrashWarm l hcw
+    have := occursHbForward _ _ hsl
     omega
   · exact False.elim (uniqResetDev l _ hres)
   · exact absurd (uniqPreempt _ _ _ _ hpe).2.2.1 (by decide)
@@ -462,6 +472,7 @@ theorem noLosesH500 : ∀ l, Hb occursX 10 l → Hb occursX l 48 → ¬ occursX.
     have := occursHbForward _ _ hsl
     omega
   · have := uniqCrashWarm l hcw
+    have := occursHbForward _ _ hsl
     omega
   · exact False.elim (uniqResetDev l _ hres)
   · exact absurd (uniqPreempt _ _ _ _ hpe).2.2.1 (by decide)
