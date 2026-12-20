@@ -57,7 +57,8 @@ theorem survives_of_in (hpre : ∀ i, i < evs.length → R[i]? = evs[i]?)
   have hk1 := hfwd w k hwk
   have hk2 := hfwd k j hkj
   have hkl : k < evs.length := by omega
-  have hke : evs[k]? = some .crash := by rw [← hpre k hkl]; exact hk
+  have hkE : evs[k]? = some .crash ∨ evs[k]? = some .crashWarm := by
+    rw [← hpre k hkl]; exact hk
   rcases survivesIn_iff.mp hs with hz | hs
   · unfold setsIn at hz
     rw [Bool.or_eq_true] at hz
@@ -121,19 +122,26 @@ theorem survives_of_in (hpre : ∀ i, i < evs.length → R[i]? = evs[i]?)
             (fun c base size gen o lb k p du ly shp content hcon => by rw [hev] at hcon; cases hcon)
             (fun d hcon => by rw [hev] at hcon; cases hcon) hz hkw)
     · exact Or.inr (Or.inr (Or.inr (Or.inl (faults_of_in hpre (by omega) hf))))
-  · have hcr : isCrash evs[k]? = true := by rw [hke]; rfl
+  · have hcr : isCrash evs[k]? = true := by
+      rcases hkE with hkE | hkE <;> rw [hkE]
     obtain ⟨p, hpk, hwp, hps, hno⟩ := survives_first hs k hkl hk1 hcr
     refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨p, persists_of_in hpre (by omega) hps, fun hb => by have := hfwd p w hb; omega,
-      hb_to_crash hpk (by rw [hpre p (by omega)]; exact isSome_of_lt (by omega)) hk,
+      (by rcases hk with hk | hk
+          · exact hb_to_crash hpk (by rw [hpre p (by omega)]; exact isSome_of_lt (by omega)) hk
+          · exact hb_to_crashWarm hpk (by rw [hpre p (by omega)]; exact isSome_of_lt (by omega)) hk),
       fun k0 hk0 h1 h2 => ?_, hwp⟩))))
     have := hfwd w k0 h1
     have := hfwd k0 p h2
     have hk0l : k0 < evs.length := by omega
     have := hno k0 (by omega) (by omega)
     rw [← hpre k0 hk0l] at this
-    have hk0' : R[k0]? = some .crash := hk0
-    rw [hk0'] at this
-    cases this
+    rcases hk0 with hk0 | hk0
+    · have hk0' : R[k0]? = some .crash := hk0
+      rw [hk0'] at this
+      cases this
+    · have hk0' : R[k0]? = some .crashWarm := hk0
+      rw [hk0'] at this
+      cases this
 
 /-- An update that certainly holds at a later event in B survives in the reading. -/
 theorem survivesIn_of_surely (hpre : ∀ i, i < evs.length → R[i]? = evs[i]?)
@@ -145,17 +153,23 @@ theorem survivesIn_of_surely (hpre : ∀ i, i < evs.length → R[i]? = evs[i]?)
   · apply survivesIn_iff.mpr
     right
     intro k hk huk hck
-    have hke : R[k]? = some .crash := by
+    have hke : R[k]? = some .crash ∨ R[k]? = some .crashWarm := by
       rw [hpre k hk]
       cases he : evs[k]? with
       | none => rw [he] at hck; cases hck
       | some e =>
         rw [he] at hck
         cases e with
-        | crash => rfl
+        | crash => exact Or.inl he
+        | crashWarm => exact Or.inr he
         | _ => cases hck
     obtain ⟨p, c, h, hpe, hcv, hup, hpk, -⟩ :=
-      hs k hke (hb_to_crash huk (by rw [hpre u hu]; exact isSome_of_lt hu) hke) (hb_from_crash hk hke hjR)
+      hs k hke (by rcases hke with hke | hke
+                · exact hb_to_crash huk (by rw [hpre u hu]; exact isSome_of_lt hu) hke
+                · exact hb_to_crashWarm huk (by rw [hpre u hu]; exact isSome_of_lt hu) hke)
+        (by rcases hke with hke | hke
+            · exact hb_from_crash hk hke hjR
+            · exact hb_from_crashWarm hk hke hjR)
     have h1 := hfwd u p hup
     have h2 := hfwd p k hpk
     exact ⟨p, h2, h1, persists_to_in hpre hfresh hcov (by omega) (Or.inl ⟨c, h, hpe, hcv⟩)⟩
@@ -241,6 +255,7 @@ theorem reading_readsFrom {decl : Decl} {hw : Hw} {dom' : Ctx → Domain} {run :
         | drainDev _ =>
           simp only [updatesIn, hev, setsIn, zeroesIn, faultsIn, Bool.false_or, Bool.false_eq_true] at hup2
         | flushDev _ _ _ =>
+          simp only [updatesIn, hev, setsIn, zeroesIn, faultsIn, Bool.false_or, Bool.false_eq_true] at hup2
         | allocFresh c b size gen o lb k p du ly shp content =>
           have h1 := hup2
           simp only [updatesIn, hev, setsIn, zeroesIn, faultsIn, Bool.or_false] at h1
@@ -279,12 +294,15 @@ theorem reading_readsFrom {decl : Decl} {hw : Hw} {dom' : Ctx → Domain} {run :
                         ((hpre a' (by omega)).symm.trans hev'),
                      fun content' hev' => (hno a' h1 h2 c'' s'' g'' o'' l'' k'' p'' d'' y'' q'').2
                         content' ((hpre a' (by omega)).symm.trans hev')⟩⟩
-                  Or.inr ⟨d', y', q', cv', (hpre a (by omega)).trans hea⟩, hau,
+            · exact ⟨d, a, c', b, sz', g', o', l', k', p', hx, hb'.1, hb1, hb'.2,
+                Or.inr ⟨d', y', q', cv', (hpre a (by omega)).trans hea⟩, hau,
+                fun a' c'' s'' g'' o'' l'' k'' p'' d'' y'' q'' h1 h2 =>
+                  ⟨fun hev' => (hno a' h1 h2 c'' s'' g'' o'' l'' k'' p'' d'' y'' q'').1
+                      ((hpre a' (by omega)).symm.trans hev'),
+                   fun content' hev' => (hno a' h1 h2 c'' s'' g'' o'' l'' k'' p'' d'' y'' q'').2
+                      content' ((hpre a' (by omega)).symm.trans hev')⟩⟩
             · rw [hval hrd]
               simp only [valueIn, hev]
-        | devWrite _ _ => cases hup2
-        | drainDev _ => cases hup2
-        | flushDev _ _ _ => cases hup2
         | undWrite l' v =>
           obtain ⟨hk, hread⟩ := reading_at hev
           have hmem : (run.take j)[i]'hk ∈ run :=
