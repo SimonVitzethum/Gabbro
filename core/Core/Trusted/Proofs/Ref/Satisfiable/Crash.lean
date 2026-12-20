@@ -130,4 +130,36 @@ theorem crashRun_erfuellbar : ABundle crashDecl { hwZero with persistAtomic8 := 
   all_goals (repeat' (first | exact allSteps_done _ | refine allSteps_step ?_ ?_))
   all_goals first | exact True.intro | exact fun _ => rfl
 
+/-- A proper tear exists: 256 takes its first byte from 0 and its second from 258. -/
+theorem tornOf_erfuellbar : ∃ v, TornOf (fun a => a = 0 ∨ a = 258) v ∧ v ≠ 0 ∧ v ≠ 258 := by
+  refine ⟨256, fun i => ?_, by omega, by omega⟩
+  rcases i with _ | _ | i
+  · exact ⟨0, Or.inl rfl, rfl⟩
+  · exact ⟨258, Or.inr rfl, rfl⟩
+  · exact ⟨0, Or.inl rfl, by
+      rw [Nat.div_eq_of_lt (lt_self_pow₀ (by omega) (by omega)), Nat.zero_div]⟩
+
+/-- Without word atomicity a crash may leave a torn word: from the durable contents `0` and the
+    dirty write `258` at word `1`, the crash image `256` at word `1` is torn, so a recovery
+    invariant over whole words (`img 1 = 5`) is refutable at `atomic = false`. -/
+theorem not_crashConsistent_torn :
+    ¬ CrashConsistent crashDecl { (State.empty fun _ => 0) with dirty := [(1, 258)] } [.crash] false := by
+  intro h
+  have himg := h 0 _ rfl (fun l => if l = 1 then 256 else 0) (fun l => ?_)
+  · change (false = true) at himg
+    cases himg
+  · intro i
+    by_cases hl : l = 1
+    · subst hl
+      dsimp only []
+      rw [if_pos rfl]
+      rcases i with _ | _ | i
+      · exact ⟨0, Or.inl rfl, rfl⟩
+      · exact ⟨258, Or.inr (List.Mem.head _), rfl⟩
+      · exact ⟨0, Or.inl rfl, by
+          rw [Nat.div_eq_of_lt (lt_self_pow₀ (by omega) (by omega)), Nat.zero_div]⟩
+    · dsimp only []
+      rw [if_neg hl]
+      exact ⟨0, Or.inl rfl, rfl⟩
+
 end Gabbro.Core.Ref
