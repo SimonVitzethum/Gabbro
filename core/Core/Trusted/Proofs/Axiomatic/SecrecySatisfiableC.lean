@@ -752,7 +752,7 @@ theorem witBStages {t : TCtl} {sh : Shadow Nat} {evs : List (Nat × Ev)} {u : TC
       refine ih (Or.inr (Or.inl ⟨rfl, ⟨_, rfl, rfl, rfl⟩, ?_, rfl⟩))
       simp only [ShadowVisits.clearFor, Shadow.step, Instr.flow, Shadow.inAns, Shadow.ctlAns,
         Shadow.at, hplant, tookB, freeLabB, Instr.memWords, Instr.memAddr]
-      exact ⟨by simp, by simp, by simp, by simp⟩
+      exact ⟨rfl, rfl, rfl, rfl⟩
     · obtain ⟨p, hp1, -, -⟩ := howed
       rw [hp1] at howed0
       cases howed0
