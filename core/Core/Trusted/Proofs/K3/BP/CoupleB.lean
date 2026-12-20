@@ -191,8 +191,8 @@ theorem thread_couple {hw : Hw} (hc : hw.cpuFaults = false) {z z' : Execution} {
                           (t2.atJoin (M0.code p0).joinAt).ctlLab).next (.const 0 0),
                         hw.timingCell dm2, w2, false⟩ : Pending) } :=
                     bInvD_silent_const (bInvD_atJoin ht2 (M0.code p0).joinAt) hpc2 (hDom' _ dm2 hdm2)
-                  have hpc2s : (t2.atJoin (M0.code p0).joinAt).put 0 0
-                      (t2.atJoin (M0.code p0).joinAt).ctlLab |>.next.pc = 4 := by
+                  have hpc2s : (((t2.atJoin (M0.code p0).joinAt).put 0 0
+                      (t2.atJoin (M0.code p0).joinAt).ctlLab).next).pc = 4 := by
                     show t2.pc + 1 = 4
                     rw [hpc2]
                   cases htail2 with
