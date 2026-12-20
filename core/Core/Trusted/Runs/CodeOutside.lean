@@ -85,7 +85,7 @@ def OutsideStep (decl : Decl) (hw : Hw) (conf : Ctx → Bool) (faults crashes : 
           (∀ cell, s.cells cap.loc = some cell → cell.gen = cap.gen →
             cap.loc ≤ ev.loc → ev.loc < cap.loc + sz →
             cell.layout (ev.loc - cap.loc) = none ∨
-              cell.layout (ev.loc - cap.loc) = some (ev.ty, ev.width))) ∧
+              cell.layout (ev.loc - cap.loc) = some (ev.ty, ev.width)))) ∧
       ev.ctx = c ∧ (ev.kind = .write ∨ ev.kind = .read) ∧ ev.order = .rlx ∧ ev.rf = none ∧ ev.label = 0 ∧
         a = none ∧ dur = 0 ∧
       ev.value < 2 ^ 64 ∧ (ev.kind = .read → ev.value = s.word ev.loc)
@@ -102,7 +102,7 @@ def OutsideStep (decl : Decl) (hw : Hw) (conf : Ctx → Bool) (faults crashes : 
           (∀ cell, s.cells cap.loc = some cell → cell.gen = cap.gen →
             cap.loc ≤ ev.loc → ev.loc < cap.loc + sz →
             cell.layout (ev.loc - cap.loc) = none ∨
-              cell.layout (ev.loc - cap.loc) = some (ev.ty, ev.width))) ∧
+              cell.layout (ev.loc - cap.loc) = some (ev.ty, ev.width)))) ∧
       ev.ctx = c ∧ ev.order = .rlx ∧ ev.rf = none ∧ ev.label = 0 ∧ ev.value < 2 ^ 64
   | .drainDev l => hw.dmaCoherent = false ∧ ∃ c via ev, (c, via, ev) ∈ s.devPending ∧ ev.loc = l
   | .flushDev c _ _ => decl.outside c = true
