@@ -172,10 +172,14 @@ theorem mb0_step_cases {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = fals
         · simp only [Ev.untimed, reduceCtorEq] at hevxu
         · simp only [Ev.untimed, reduceCtorEq] at hevxu
         · simp only [Ev.untimed, reduceCtorEq] at hevxu
-    subst hevx
-    have hcond : ev.ctx = 0 ∧ ev.ofHw = false := by
+    have hev' : evx = .send 0 ⟨0, 0, 0⟩ 0 false none ∨
+        ∃ cell wv, evx = .touch 0 cell wv := by
+      rw [hevx]
+      exact hev
+    have hcond : evx.ctx = 0 ∧ evx.ofHw = false := by
+      rw [hevx]
       rcases hev with rfl | ⟨cell, wv, rfl⟩ <;> exact ⟨rfl, rfl⟩
-    have hmem : (s.length, ev) ∈ evs := hEv.1 _ _ hevx (Or.inl hcond)
+    have hmem : (s.length, evx) ∈ evs := hEv.1 _ _ hevx (Or.inl hcond)
     obtain ⟨φ', t', hb, hφ'eq, hth', hnext⟩ :=
       thread_trim_head (hw := {h with isolated := fun _ => false, wall := w}) hc hThread .p0
         (bPhaseOf_init 0) hsorted s.length
@@ -186,10 +190,10 @@ theorem mb0_step_cases {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = fals
       subst hφ'p0
       exact p0_suffix_no_send_touch hb hth' (hsorted.filter _)
         (fun a ha => of_decide_eq_true (List.mem_filter.mp ha).2)
-        (List.mem_filter.mpr ⟨hmem, decide_eq_true (le_refl _)⟩) hev (Or.inl rfl)
+        (List.mem_filter.mpr ⟨hmem, decide_eq_true (le_refl _)⟩) hev' (Or.inl rfl)
     · subst h2
       rcases hnext with ⟨d, rfl⟩ | ⟨m, rfl⟩ | rfl <;>
-        rcases hev with h1 | ⟨cell, wv, h1⟩ <;> exact nomatch h1
+        rcases hev' with h1 | ⟨cell, wv, h1⟩ <;> exact nomatch h1
   refine ⟨e, x, w, rfl, rfl, hx, hstart, hformU, hnot, ?_⟩
   rcases hform_evx with rfl | ⟨d, rd, rfl⟩ | ⟨cell, wv, rfl⟩ | ⟨m, rfl, -, -⟩ | rfl |
     ⟨pc, nw, cell, wv, sc, ds, rfl, -⟩ | ⟨cell, wv, rfl⟩ | ⟨lv, rfl⟩ | ⟨lv, rfl⟩
@@ -283,7 +287,7 @@ theorem mb0_step_cases {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = fals
 theorem done_ps0_mb0 {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
     {s : List Ev} (hphase : phaseOf s = .ps0) : Done (MB0 h) 0 s := by
   intro l u hstep hactor
-  obtain ⟨e, x, w, -, rfl, -, -, -, hor⟩ := mb0_step_cases hf hc hstep
+  obtain ⟨e, x, w, -, rfl, -, -, -, -, hor⟩ := mb0_step_cases hf hc hstep
   have hactor' : (implB (M0.code p0) (EB0 h) (fun _ => false) none).actor s
       (some (e.untimed, e.shown (fun _ => false) none s)) = some 0 := hactor
   rw [actor_label] at hactor'
