@@ -215,7 +215,7 @@ theorem xSpatial_temporal : Temporal xSpatial := by
         · exact h
         · cases heq2
         · cases heq2
-    exact ha0.trans hb0.symm
+      exact ha0.trans hb0.symm
   · intro i l w h e hi _
     rcases xSpatial_cases i _ hi with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
 
@@ -243,6 +243,7 @@ theorem xSpatial_disjointRace : Disjoint xSpatial ∧ RaceFree xSpatial := by
         have hc := xSpatial_cases a _ heq
         rcases hc with ⟨h, _⟩ | ⟨_, heq2⟩ | ⟨_, heq2⟩
         · exact h
+        · cases heq2
         · cases heq2
       have hb0 : b = 0 := by
         have hc := xSpatial_cases b _ heq'
