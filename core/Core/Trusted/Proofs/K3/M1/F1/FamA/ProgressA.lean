@@ -59,7 +59,7 @@ theorem f1_continues {M : CodeModel} {p : String} {K Ls Ch : Nat}
 theorem f1_progresses {M : CodeModel} {p : String} {K Ls Ch : Nat}
     (hF : F1Facts (M.code p) (M.decl p) K Ls Ch)
     (hdom : ∀ c, domainsOfText p c = 0) (hdur : durableOfText p = none)
-    {h : Hw} (hc : h.cpuFaults = false) :
+    {h : Hw} (hc : h.cpuFaults = false) (hstable : h.stableHw = true) :
     ∀ state label, IsInfRun (M.code p) (M.decl p) h (M.init p) state label →
       FairRun (M.code p) (M.decl p) h state label → M.Progresses p state label := by
   intro state label hinf hfair htail n c hstarted _ _ _
@@ -72,7 +72,7 @@ theorem f1_progresses {M : CodeModel} {p : String} {K Ls Ch : Nat}
       exact f1Inv_init hF.entry hdom hdur
     | succ m ih =>
       rcases hinf.2 m with hstep | ⟨-, hwait⟩
-      · exact (cstep_f1_class hF.cases hF.entry hF.outside hc ih hstep).1
+      · exact (cstep_f1_class hF.cases hF.entry hF.outside hc hstable ih hstep).1
       · rw [hwait]
         exact ih
   have hc0 : c = 0 := f1_ctx_eq_zero (hinv_all n) hstarted
@@ -142,11 +142,11 @@ theorem k3m1_p_det_continues {M : CodeModel} (hE : ∀ q, M.elaborate q = elabor
     {h : Hw} (hrows : M.rowsHold p_det h) (hc : h.cpuFaults = false) :
     M.Continues p_det h :=
   f1_continues (f1Facts_mk hE pDet_devices pDet_instr pDet_entry pDet_declFacts.1)
-    pDet_domains pDet_text.2.2.2.2 hc (hrows.1 29 (by rw [pDet_rowsOf hE]; exact List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ List.mem_cons_self))))
+    pDet_domains pDet_text.2.2.2.2 hc (hrows.1 29 (by rw [pDet_rowsOf hE]; exact List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ List.mem_cons_self)))) (hrows.1 29 (by rw [pDet_rowsOf hE]; exact List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ List.mem_cons_self))))
 
 /-- The Progresses leg for `p_det`. -/
 theorem k3m1_p_det_progresses {M : CodeModel} (hE : ∀ q, M.elaborate q = elaborateText q)
-    {h : Hw} (_hrows : M.rowsHold p_det h) (hc : h.cpuFaults = false) :
+    {h : Hw} (hrows : M.rowsHold p_det h) (hc : h.cpuFaults = false) :
     ∀ state label, IsInfRun (M.code p_det) (M.decl p_det) h (M.init p_det) state label →
       FairRun (M.code p_det) (M.decl p_det) h state label → M.Progresses p_det state label :=
   f1_progresses (f1Facts_mk hE pDet_devices pDet_instr pDet_entry pDet_declFacts.1)
@@ -157,11 +157,11 @@ theorem k3m1_p_fault_continues {M : CodeModel} (hE : ∀ q, M.elaborate q = elab
     {h : Hw} (hrows : M.rowsHold p_fault h) (hc : h.cpuFaults = false) :
     M.Continues p_fault h :=
   f1_continues (f1Facts_mk hE pFault_devices pFault_instr pFault_entry pFault_declFacts.1)
-    pFault_domains pFault_text.2.2.2.2 hc (hrows.1 29 (by rw [pFault_rowsOf hE]; exact List.mem_cons_of_mem _ (List.mem_cons_of_mem _ List.mem_cons_self)))
+    pFault_domains pFault_text.2.2.2.2 hc (hrows.1 29 (by rw [pFault_rowsOf hE]; exact List.mem_cons_of_mem _ (List.mem_cons_of_mem _ List.mem_cons_self))) (hrows.1 29 (by rw [pFault_rowsOf hE]; exact List.mem_cons_of_mem _ (List.mem_cons_of_mem _ List.mem_cons_self)))
 
 /-- The Progresses leg for `p_fault`. -/
 theorem k3m1_p_fault_progresses {M : CodeModel} (hE : ∀ q, M.elaborate q = elaborateText q)
-    {h : Hw} (_hrows : M.rowsHold p_fault h) (hc : h.cpuFaults = false) :
+    {h : Hw} (hrows : M.rowsHold p_fault h) (hc : h.cpuFaults = false) :
     ∀ state label, IsInfRun (M.code p_fault) (M.decl p_fault) h (M.init p_fault) state label →
       FairRun (M.code p_fault) (M.decl p_fault) h state label → M.Progresses p_fault state label :=
   f1_progresses (f1Facts_mk hE pFault_devices pFault_instr pFault_entry pFault_declFacts.1)
@@ -172,11 +172,11 @@ theorem k3m1_p_share_continues {M : CodeModel} (hE : ∀ q, M.elaborate q = elab
     {h : Hw} (hrows : M.rowsHold p_share h) (hc : h.cpuFaults = false) :
     M.Continues p_share h :=
   f1_continues (f1Facts_mk hE pShare_devices pShare_instr pShare_entry pShare_declFacts.1)
-    pShare_domains pShare_text.2.2.2.2 hc (hrows.1 29 (by rw [pShare_rowsOf hE]; exact List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ List.mem_cons_self))))
+    pShare_domains pShare_text.2.2.2.2 hc (hrows.1 29 (by rw [pShare_rowsOf hE]; exact List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ List.mem_cons_self)))) (hrows.1 29 (by rw [pShare_rowsOf hE]; exact List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ List.mem_cons_self))))
 
 /-- The Progresses leg for `p_share`. -/
 theorem k3m1_p_share_progresses {M : CodeModel} (hE : ∀ q, M.elaborate q = elaborateText q)
-    {h : Hw} (_hrows : M.rowsHold p_share h) (hc : h.cpuFaults = false) :
+    {h : Hw} (hrows : M.rowsHold p_share h) (hc : h.cpuFaults = false) :
     ∀ state label, IsInfRun (M.code p_share) (M.decl p_share) h (M.init p_share) state label →
       FairRun (M.code p_share) (M.decl p_share) h state label → M.Progresses p_share state label :=
   f1_progresses (f1Facts_mk hE pShare_devices pShare_instr pShare_entry pShare_declFacts.1)
@@ -187,11 +187,11 @@ theorem k3m1_p_secret_continues {M : CodeModel} (hE : ∀ q, M.elaborate q = ela
     {h : Hw} (hrows : M.rowsHold p_secret h) (hc : h.cpuFaults = false) :
     M.Continues p_secret h :=
   f1_continues (f1Facts_mk hE pSecret_devices pSecret_instr pSecret_entry pSecret_declFacts.1)
-    pSecret_domains pSecret_text.2.2.2.2 hc (hrows.1 29 (by rw [pSecret_rowsOf hE]; exact List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ List.mem_cons_self))))
+    pSecret_domains pSecret_text.2.2.2.2 hc (hrows.1 29 (by rw [pSecret_rowsOf hE]; exact List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ List.mem_cons_self)))) (hrows.1 29 (by rw [pSecret_rowsOf hE]; exact List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ List.mem_cons_self))))
 
 /-- The Progresses leg for `p_secret`. -/
 theorem k3m1_p_secret_progresses {M : CodeModel} (hE : ∀ q, M.elaborate q = elaborateText q)
-    {h : Hw} (_hrows : M.rowsHold p_secret h) (hc : h.cpuFaults = false) :
+    {h : Hw} (hrows : M.rowsHold p_secret h) (hc : h.cpuFaults = false) :
     ∀ state label, IsInfRun (M.code p_secret) (M.decl p_secret) h (M.init p_secret) state label →
       FairRun (M.code p_secret) (M.decl p_secret) h state label → M.Progresses p_secret state label :=
   f1_progresses (f1Facts_mk hE pSecret_devices pSecret_instr pSecret_entry pSecret_declFacts.1)
@@ -202,11 +202,11 @@ theorem k3m1_p_blind_continues {M : CodeModel} (hE : ∀ q, M.elaborate q = elab
     {h : Hw} (hrows : M.rowsHold p_blind h) (hc : h.cpuFaults = false) :
     M.Continues p_blind h :=
   f1_continues (f1Facts_mk hE pBlind_devices pBlind_instr pBlind_entry pBlind_declFacts.1)
-    pBlind_domains pBlind_text.2.2.2.2 hc (hrows.1 29 (by rw [pBlind_rowsOf hE]; exact List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ List.mem_cons_self)))))))
+    pBlind_domains pBlind_text.2.2.2.2 hc (hrows.1 29 (by rw [pBlind_rowsOf hE]; exact List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ List.mem_cons_self))))))) (hrows.1 29 (by rw [pBlind_rowsOf hE]; exact List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ List.mem_cons_self)))))))
 
 /-- The Progresses leg for `p_blind`. -/
 theorem k3m1_p_blind_progresses {M : CodeModel} (hE : ∀ q, M.elaborate q = elaborateText q)
-    {h : Hw} (_hrows : M.rowsHold p_blind h) (hc : h.cpuFaults = false) :
+    {h : Hw} (hrows : M.rowsHold p_blind h) (hc : h.cpuFaults = false) :
     ∀ state label, IsInfRun (M.code p_blind) (M.decl p_blind) h (M.init p_blind) state label →
       FairRun (M.code p_blind) (M.decl p_blind) h state label → M.Progresses p_blind state label :=
   f1_progresses (f1Facts_mk hE pBlind_devices pBlind_instr pBlind_entry pBlind_declFacts.1)

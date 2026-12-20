@@ -359,8 +359,8 @@ theorem allowed_emit_inout {base : Nat} {u : CSys} {e : Option CEv}
     exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
       (Or.inl ⟨d, rfl⟩))))))))))
   · rcases hst with rfl
-    exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
-      (Or.inr (Or.inr ⟨c, d, rfl⟩)))))))))))
+    exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
+      (Or.inr (Or.inr ⟨c, d, rfl⟩))))))))))
 
 /-- Closing the branches of an invariant control changes no field but the (empty)
     branch list. -/
