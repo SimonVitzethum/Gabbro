@@ -128,7 +128,7 @@ def CodeModel.NonVacuousRest (M : CodeModel) : Prop :=
     ¬ FlowsKeptB (M.execsB p h) (M.code p) h (M.decl
     p).outside (M.decl p).level) ∧
   (∃ p h, ¬ M.accepts p ∧ WellFormedText p ∧ M.rowsHold p h ∧ h.faults = false ∧ h.cpuFaults = false ∧
-    ¬ AnswersCurrent (M.step p h) (M.code p) (M.init p)) ∧
+    ¬ AnswersCurrent (M.step p h) (M.code p) (M.init p) (M.decl p).outside) ∧
   (∃ p h, ¬ M.accepts p ∧ WellFormedText p ∧ M.rowsHold p h ∧ h.faults = false ∧ h.cpuFaults = false ∧
     ¬ AnswersCurrentB (M.execsB p h) (M.code p) h (M.decl
     p).outside) ∧

@@ -160,16 +160,12 @@ inductive Step where
       zero). A step of the acting context, no fault of the environment. -/
   | allocFail (c : Ctx) (size : Nat) (label : Label) (kind : Kind) (purpose dur : Nat)
       (layout : Nat → Option (Nat × Nat)) (exec : Bool) (owner : Nat) (shape : Label)
-    /-- A write of an outside party (a DMA device) that is not coherent with the processors: the event
-    is recorded and the write is queued in `State.devPending` (with its handle, so a drain can be
-    checked against that handle's cell and generation); it becomes the word's contents only at its
-    drain (`drainDev`). This is a posted-write queue, not an incoherent per-processor cache: once
-    drained, the value is the word's contents for every context, and no stale pre-drain value can be
-    read after the drain. Row 13 (`dmaCoherent`) is coherence *and* visibility after completion;
-    since every text with a device or an outside party selects row 13, this queued path exists to
-    make violations of the memory-safety legs visible on hardware without the row, exactly as the
-    coherent `access` write is checked. Only hardware without row 13 takes this step; coherent
-    hardware takes the plain `access` write, visible at once. -/
+    /-- A write of an outside party (DMA device) not coherent with the processors: recorded, queued in
+    `State.devPending` with its handle (so a drain checks against that handle's cell/generation); visible
+    only at its drain (`drainDev`). A posted-write queue, not a per-processor cache: once drained the value
+    is the word's contents for every context. Row 13 (`dmaCoherent`) is coherence and visibility after
+    completion; this queued path exists to make memory-safety violations visible without the row, exactly
+    as the coherent `access` write is checked. Only hardware without row 13 takes this step. -/
   | devWrite (c : Ctx) (via : Cap) (ev : Event)
     /-- The interconnect drains the queued device writes at `l`: the newest queued value at `l`
     becomes the word's contents, and every queued write at `l` leaves the queue (an older queued

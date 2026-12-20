@@ -3,15 +3,14 @@ module
 public import Core.Trusted.Axiomatic.Behaviour
 public import Core.Trusted.Decl
 
-/-
-  Confinement of components: a context with a declared reach sends only on the channels and asks only the
-  questions of its reach, passes no handle to an outside party or a declared device (the goal names devices
-  as outside here), starts only contexts whose declared reach lies within its own, and forces no context out
-  (a forced exit hands it the victim's handles, authority it was not granted). So a component (a
-  library, a dependency) declared with a reach reaches nothing of the outside beyond it, whatever its code
-  does, and neither do the contexts it starts; what the program itself hands it (a handle to a device's
-  mailbox) is authority the program grants it.
--/
+
+  Confinement of components: a context with a declared reach sends only on the channels and asks only the questions of
+  its reach, passes no handle to an outside party or a declared device (the goal names devices as outside here), starts
+  only contexts whose declared reach lies within its own, and forces no context out (a forced exit hands it the victim's
+  handles, authority it was not granted). So a component (a library, a dependency) declared with a reach reaches nothing
+  of the outside beyond it, whatever its code does, and neither do the contexts it starts; what the program itself hands
+  it (a handle to a device's mailbox) is authority the program grants it.
+ -/
 
 @[expose] public section
 
@@ -77,14 +76,12 @@ def Execution.BeforeDetection (x : Execution) (f : Ev → Ev) (c : Ctx) (p : Opt
 def Execution.lastDetection (x : Execution) (p : Option Nat) : Option Nat :=
   ((List.range x.size).filter fun i => x.detects p i).getLast?
 
-/-- The steps the environment and the hardware choose in an execution up to step `n` (with `n` none, all of them), but
-its faults of memory, untimed, in order: crashes, faults of a register (without the address the program stands at, which
-the program decides), touches of the outside, write-backs, the writes of outside parties (what an outside party reads
-follows the program, so it is no choice of the environment), and the grants, shares and creations of outside parties
-(which handle and which cell an outside party passes or creates is its choice). The answers are compared context by
-context (`FaultsMasked`). Not fixed: where these steps fall between the steps of the program, the durations of steps
-(which a clock read shows), and the places of the program's own cells (its allocations), but where a write of an outside
-party lands. -/
+/-- The steps environment/hardware choose in an execution up to step `n` (`n` none = all), but its memory
+faults, untimed, in order: crashes, register faults (no program address — the program decides it), outside
+touches, write-backs, outside-party writes (outside reads follow the program: no environment choice), and
+outside grants/shares/creations (handle/cell chosen by the party). Answers compared context by context
+(`FaultsMasked`). Not fixed: where these fall between program steps, step durations, program cell places —
+but where an outside write lands. -/
 def Execution.envUpTo (x : Execution) (outside : Ctx → Bool) (n : Option Nat) : List Ev :=
   ((List.range x.size).filter fun i => match n with
     | some n => decide (i ≤ n)
@@ -97,17 +94,14 @@ def Execution.envUpTo (x : Execution) (outside : Ctx → Bool) (n : Option Nat) 
     | .alloc c .. => if outside c = true then some e.untimed else none
     | _ => none
 
-/-- Faults of memory are masked: every execution in `E` with at most `k` faults of the memory has an execution in `E`
-free of faults of memory (faults of registers may occur in it, and `envUpTo` fixes them to those of the faulty
-execution, so register faults are fixed here, not masked; only faults of memory are masked) in which every context
-received the answers, sent the messages, passed and received handles, created and ended cells, erased and persisted,
-spawned, joined, forced a context out, switched domain, ended, wrapped, operated cryptographically, compared and wrote
-memory it did, in the same order of those events: exactly when it detected no fault, and at least those before its
-detection at the point `p` when it detected one; with `p` none faults are corrected and never detected. After its
-detection a context follows its own fault logic, under every other guarantee. The point `p` is a detection of faults of
-memory only: no memory-fault-free execution in `E` ever marks it. The comparison execution has exactly the other choices
-of the environment and the hardware that `envUpTo` lists, up to the last detection when a context detected a fault: it
-invents none of them to stand in for a fault. -/
+/-- Faults of memory are masked: every execution in `E` with at most `k` memory faults has a fault-free
+execution in `E` (register faults fixed to those of the faulty execution by `envUpTo`, not masked) in which
+every context received/sent/passed/created/ended/erased/persisted/spawned/joined/forced-out/switched/
+ended/wrapped/operated/compared/wrote as it did, in the same order of those events: exactly when it
+detected no fault, at least those before detection at point `p` when it detected one; with `p` none, faults
+are corrected undetected. After detection a context follows its own fault logic under every other guarantee.
+`p` is a memory-fault detection only (no fault-free execution marks it). The comparison execution has
+exactly `envUpTo`'s other environment/hardware choices (to the last detection), inventing none. -/
 def FaultsMasked (E : Execution → Prop) (outside : Ctx → Bool) (k : Nat) (p : Option Nat) : Prop :=
   (∀ pt, p = some pt → ∀ y, E y → (∀ i l v, y.event i ≠ some (.fault l v)) → ∀ i c, y.event i ≠ some (.mark c pt)) ∧
   ∀ x, E x → x.FaultsAtMost k → ∃ y, E y ∧ (∀ i l v, y.event i ≠ some (.fault l v)) ∧

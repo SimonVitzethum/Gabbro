@@ -12,47 +12,24 @@ public import Core.Trusted.Platform.Hardware
 
 namespace Gabbro.Core.Ref
 
-/-- Outside steps in `s`: a message to any started context (`started` stays true after the context ended,
-    so answers to ended contexts are steps too, PERFECT §3.5), any question, any word payload (asked or
-    not), label `Decl.qlabel`; a relaxed outside write; crash when hardware/host may stop the machine;
-    memory fault when the hardware has one. A confined party (`conf`: hardware row confines it by IOMMU or
-    host protection) writes only through writable held handles, on the pages the handle-generation cell
-    touches (protection maps whole pages: a write beside the cell on such a page breaks memory safety, so
-    give outside parties only page-filling cells) — every word of those pages, executable memory too where
-    given a writable handle to it, which breaks memory safety. Written value/address are free; event `ty`/
-    `width` are no device capability but access recording, conditionally: inside the handle-generation cell
-    at a slot start, the recorded pair is that slot (`cell.layout (ev.loc - cap.loc) = some (ev.ty, ev.width)`,
-    as in B); at a layout hole (multi-word slot interior, padding, untyped field: `layout .. = none`) the
-    recording stays free and `memorySafeAt` marks the access, as beside the cell; on the rest of the page it
-    stays free. Through a cached translation (`devCache`, already an error) it is that slot while the
-    handle-generation cell is live and the access lands in it, free once the cell ended or was reallocated, as
-    in B (whose layout clause is guarded by no ending event before the access); the one difference is
-    crash-mediated: A marks a crashed cell freed, so after a crash and a reallocation in a new generation the
-    old handle's recording is free, while B, knowing no ending from a crash, still binds it to its creation
-    unless an ending event intervenes. A partial access is
-    recorded as a whole-word access with a free value: an over-approximation (every byte-merged outcome is
-    a free whole-word value), never a claim untouched bytes survive. The party keeps its handle when the
-    program frees/quarantines the cell (a device keeps its mapping), so its write may follow the cell's end,
-    breaking memory safety: end no cell an outside party may still write (as in B) unless revoking it
-    (unmapping, `State.revoked`). Its cached translation is state (`State.devCache`): free/quarantine/
-    revocation each leave that context's stale entry (one per holding context), writable through (an error
-    `memorySafeAt` marks, coherent path as queued drain, whose drain likewise requires the entry's cell
-    still live in its generation); after revocation only without row 21 (`iommuFlush`); a party's flush
-    (`Step.flushDev c ..`) empties only its own entries. A confined party also reads through any held handle
-    (write or not) on those pages (`Step.access` reading event, state unchanged, as S `.outsideRead`). An
-    unconfined party (bus master without IOMMU) writes/reads any word of any cell with any/no handle,
-    breaking memory safety (`MemorySafe`): only programs whose rows confine every outside party can be
-    accepted. Preempt: an outside party may stop a single program context between instructions
-    (`Step.preempt`, handles passing as at program `preempt`) only without row 22 (`hw.noSignals = false`);
-    stop-without-row-22-but-without-handing-handles-outside is open work (`Goal.Legs`). Providing memory:
-    an outside party may allocate a fresh whole-page data cell (host maps/device window covers whole pages;
-    no key, never executable, label = the party's clearance in its `shape` field, so landing is labelled by
-    the party as a program allocation's by its size; laid out `rawLayout`: host maps words, chooses no
-    types) outside the text's durable region (durable contents are the program's alone), granting/sharing
-    it to a program context (host-mapped region, device-register window), never to a declared-device context
-    (no outside party adds a cell to what a device unit holds; a DMA device cannot add an IOMMU mapping).
-    Provided memory stays: taking it back (unmap/unplug) stops the machine — host crash (`Hw.crashes`),
-    never a program-visible step. -/
+/-- Outside steps in `s`: a message to any started context (answers to ended contexts are steps too,
+    PERFECT §3.5), any question, any word payload (asked or not), label `Decl.qlabel`; a relaxed outside
+    write; crash/fault where hardware allows. A confined party writes only through writable held handles
+    on the pages the handle-generation cell touches (whole pages: give only page-filling cells); written
+    value/address free; `ty`/`width` are access recording: at a slot start inside the live cell the slot's
+    pair, at a layout hole or on the rest of the page free (as in B; after a crash's reallocation free on A,
+    still bound on B unless an ending intervenes). A partial access is recorded whole-word with free value
+    (over-approximation, never a claim untouched bytes survive). The party keeps its handle when the program
+    frees/quarantines the cell (device mapping), so a write may follow the end: end no such cell unless
+    revoking it. Its cached translation (`State.devCache`) keeps a stale entry per holding context through
+    free/quarantine/revocation (writable through, an error; after revocation only without row 21); its own
+    `flushDev` empties only its entries. A confined party also reads through any held handle on those pages.
+    An unconfined party writes/reads any word, breaking `MemorySafe`: only confining rows can be accepted.
+    Preempt: an outside party stops one program context between instructions only without row 22
+    (`hw.noSignals = false`); stop-without-handles-outside is open work (`Goal.Legs`). Providing memory: an
+    outside party allocates a fresh whole-page data cell (no key, never executable, label = its clearance
+    in `shape`, laid out `rawLayout`) outside the durable region, granting/sharing it to a program context,
+    never to a declared-device context. Taking it back is a host crash (`Hw.crashes`), never a step. -/
 def OutsideStep (decl : Decl) (hw : Hw) (conf : Ctx → Bool) (faults crashes : Bool) (s : State) : Step → Prop
   | .recv c m => s.started c = true ∧ m.label = decl.qlabel m.qid ∧ m.payload < 2 ^ 64
   | .access c cap ev a dur => decl.outside c = true ∧ (ev.kind = .write → hw.dmaCoherent = true) ∧

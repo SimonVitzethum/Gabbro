@@ -213,14 +213,13 @@ def InputsAgree (outside : Ctx → Bool) (x y : Execution) (n : Nat) (θ : Nat �
     (vs.map (Option.map (Ev.renamed θ))) <+: vs' ∨ vs' <+: (vs.map (Option.map (Ev.renamed θ)))
 
 /-- Determinism up to renaming of allocation instances: when some injective renaming of a start's
-    instances makes the inputs from outside agree (as far as both go), some such renaming also makes
-    every context run the same course (one a prefix of the other until a crash cuts one short; the same
-    when both end every context without a crash; a course ends at its context's end, later answers are
-    inputs only). A clock value is input; a received base or generation
-    is payload of a `recv` input (`InputAt` holds the whole message, and `Ev.renamed` leaves message
-    values unchanged), so runs receiving different bases fail the premise rather than the conclusion;
-    whether an allocation succeeds is the provider's answer and so input, for every context.
-    Interleaving, crash points and where memory fails change nothing else. -/
+    instances makes the outside inputs agree (as far as both go), some such renaming also makes every
+    context run the same course (one a prefix of the other until a crash cuts one short; the same when
+    both end every context crash-free; a course ends at its context's end, later answers are inputs only).
+    A clock value is input; a received base/generation is payload of a `recv` input (`InputAt` holds the
+    whole message, `Ev.renamed` leaves values unchanged), so different-base runs fail the premise;
+    allocation success is the provider's answer, hence input, for every context. Interleaving, crash
+    points and fault places change nothing else. -/
 def DeterministicRuns (E : Execution → Prop) (outside : Ctx → Bool) : Prop :=
   ∀ x y, E x → E y → ∀ n, (∃ θ, InputsAgree outside x y n θ) → ∃ θ, InputsAgree outside x y n θ ∧
     ∀ c es es', x.CourseIn outside c n es → y.CourseIn outside c n es' →

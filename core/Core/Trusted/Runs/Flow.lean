@@ -196,15 +196,12 @@ def Step.shapeContrib : Step → Nat
   | .preempt _ _ shp => shp
   | _ => 0
 
-/-- The shadow after instruction `ins` at `pc`, with join, post labels (`post` for number registers,
-    `postCap` for handle registers: the machine's own labels after the step, which for an allocation carry
-    the memory shape before it, so the shadow never labels a written handle below the machine does; for
-    `.pick` the machine label is the index register's label joined with the open control and the memory
-    shape before it, which `postCap` carries, and the picked handle's answers carry the shape answers,
-    as the handle it names depends on the whole held-list history), message answers, the answer a take
-    took, memory words, and the clock's timeline phantom `ph` under sentinel `phQ` (current itself).
-    The parameter `freeLab` is the label of the cell an instruction frees, grants, shares, quarantines or
-    revokes, and for a `preempt` the labels of the cells of the handles that pass on. -/
+/-- The shadow after instruction `ins` at `pc`, with join, post labels (`post`/`postCap`: the machine's
+    own labels after the step — for an allocation the memory shape before it, so the shadow never labels a
+    written handle below the machine; for `.pick` the index label joined with open control and prior shape,
+    and the picked handle's answers carry the shape answers), message answers, the take's answer, memory
+    words, and the clock phantom `ph` under `phQ`. `freeLab` is the label of a freed/granted/shared/
+    quarantined/revoked cell, for `preempt` the labels of passing handles. -/
 def Shadow.step (sh0 : Shadow α) (pc : Nat) (ins : Instr) (join : Option Nat) (post : Reg → Nat)
     (postCap : Reg → Nat)
     (msgAns : Reg → List α) (took : Option (Nat × Option α)) (words : List Nat)
@@ -366,17 +363,12 @@ noncomputable def shadowOf (code : Code) (u₀ : CSys) (tr : List (Option CEv ×
           else (shadowOf code u₀ tr k c).shapeAns ++ (preState u₀ tr k).ref.lastTaken st.ctx }
     | _ => shadowOf code u₀ tr k c
 
-/-- Flows through control in A: on every run, every effect of a context, with what it reads and its open control,
-    stays within the level of those who observe it: a send within its channel, a question asked within level
-    zero (every level sees it), a write, an end, an erasure, a narrowing, a wrap or a passing on of a handle
-    within its cell (a write under a control above level zero only into a cell of the context's own domain,
-    whose secrets erasure clears when the domain is left), a creation within the cell's label, a change of
-    domain within the level of that domain, and a value a clock read carries the top bit (the ticks of
-    every context are in it), and a start, a join, taking and releasing a lock, the end of a context and forcing one out
-    only at
-    level zero, with a course at level zero (no branch on data above it since the context started): they
-    decide which contexts can act, and when, which every scheduler sees (it never runs a context that cannot
-    act). -/
+/-- Flows through control in A: every effect, with what it reads and its open control, stays within the
+    level of its observers: a send within its channel, a question at level zero, a write/end/erasure/
+    narrowing/wrap/handle-passing within its cell (a write under control above zero only into a cell of
+    the context's own domain), a creation within the cell's label, a domain change within that domain's
+    level, a clock-read value at the top bit, and a start/join/lock/unlock/end/forced-exit only at level
+    zero with course at level zero (no branch on higher data since the start). -/
 def FlowsKept (step : CSys → Option CEv → CSys → Prop) (code : Code) (level : Nat → Nat) (u₀ : CSys) : Prop :=
   ∀ tr, Trace step u₀ tr → ∀ k c r v d cell w rd ins, (tr[k]?).map Prod.fst = some (some (.act c r v d cell w rd)) →
     code.instr ((preState u₀ tr k).ctl c).pc = some ins →
@@ -402,20 +394,24 @@ def FlowsKept (step : CSys → Option CEv → CSys → Prop) (code : Code) (leve
     | .spawn .. | .join _ | .lock .. | .unlock _ | .stop | .preempt _ => (sh.course ||| lb) = 0
     | _ => True
 
-/-- Current answers in A: on every run, every answer an effect of a context depends on, through data or
-    control, is the last answer its receiving context took for its question: no decision rests on a copy a
-    newer take of that context replaced. An answer a foreign context took into the global shape answers is
-    current exactly when it is that context's last take for its question (`takenBy`), and an own answer
-    exactly when it is the acting context's, as before. -/
-noncomputable def takenBy (code : Code) (u₀ : CSys) (tr : List (Option CEv × CSys)) (k : Nat) (c' : Ctx)
-    (q : Nat) : Option Msg :=
-  (shadowOf code u₀ tr k c').taken q
+/-- The last answer context `c'` took for question `q` in A at step `k`, symmetrically to B: a program
+    context's is its shadow's `taken`; an outside context takes nothing, so its last answer is the newest
+    it received (`newestReceived`, the per-question `State.lastTaken`). -/
+noncomputable def takenBy (outside : Ctx → Bool) (code : Code) (u₀ : CSys)
+    (tr : List (Option CEv × CSys)) (k : Nat) (c' : Ctx) (q : Nat) : Option Msg :=
+  if outside c' = true then newestReceived (preState u₀ tr k).ref c' q
+  else (shadowOf code u₀ tr k c').taken q
 
-def AnswersCurrent (step : CSys → Option CEv → CSys → Prop) (code : Code) (u₀ : CSys) : Prop :=
+/-- Current answers in A: on every run, every answer an effect depends on, through data or control, is
+    that answer's receiving context's last take for its question (`takenBy`). On A answers are values
+    without an origin index, so the receiving context is existentially quantified here (a coincidentally
+    equal message last taken by another context counts); B binds the origin by the receive event. -/
+def AnswersCurrent (step : CSys → Option CEv → CSys → Prop) (code : Code) (u₀ : CSys)
+    (outside : Ctx → Bool) : Prop :=
   ∀ tr, Trace step u₀ tr → ∀ k c r v d cell w rd ins, (tr[k]?).map Prod.fst = some (some (.act c r v d cell w rd)) →
     code.instr ((preState u₀ tr k).ctl c).pc = some ins →
     ∀ m ∈ ((shadowOf code u₀ tr k c).at ((preState u₀ tr k).ctl c).pc).deps ins
       (fun r => (((preState u₀ tr k).ctl c).msg r).toList),
-      ∃ c', takenBy code u₀ tr k c' m.qid = some m
+      ∃ c', takenBy outside code u₀ tr k c' m.qid = some m
 
 end Gabbro.Core.Ref

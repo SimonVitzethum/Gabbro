@@ -54,20 +54,13 @@ noncomputable def CodeModel.rowsOfS (M : CodeModel) (p : String) : List Nat :=
     target S, so it stands with the goal over S and not among the language's declarations. -/
 def durableMappableS (p : String) : Prop :=
   ∀ b n, some (DeclLine.durable b n) ∈ declsOf p → 0 < n ∧ 512 ∣ b ∧ 2 ^ 29 ≤ b ∧ b + n ≤ 2 ^ 44
-/-- S hardware admitted by `p`'s selected rows (`rowsOfS`): computes the release function of a choice those
-    rows admit; 4096-byte pages as both catalogue contracts (`h.pageWords = 512`); image below `2 ^ 32`,
-    strictly increasing instruction addresses; crashes/memory faults/processor faults only where that choice
-    does; data-independent arithmetic timing where `dataIndependent` is selected, then also fixed frequency
-    and no value-following prefetch (data-independent cycles alone exclude neither channel); transient
-    execution stopped at `lfence` where `speculationBarrier` is; no buffer sampling where `bufferSamplingOff`
-    is; speculation along the code where `speculationFollowsCode` is (hardware may do each also unselected);
-    confines exactly the `confined`-named parties to program-opened windows; holds at least one buffered
-    store; image intact where row 18 (`imageIntact`) is selected (its deployment duty: machines hold image/
-    bookkeeping apart from data memory every run, loader delivers exactly the elaborated image); row 20
-    (`authenticLink`) bound to its field; no processor fault where row 7 (`reliableCompute`) is selected.
-    No execution counter exposed, no supervisor access to program pages: platform duties in `Goal.Legs`, not
-    `SHw` fields. Eight aligned bytes persist atomically only under row 11 (`Hw.persistAtomic8`); S flush
-    completion writes one word per step, never a whole line. -/
+/-- S hardware admitted by `p`'s rows (`rowsOfS`): release function of an admitted choice; 4096-byte pages
+    (`h.pageWords = 512`); image below `2 ^ 32`, increasing addresses; faults/crashes only where admitted;
+    data-independent timing (+ fixed frequency, no value-following prefetch) if selected; transient stopped
+    at `lfence`/no buffer sampling/speculation along code if selected; confines exactly the `confined`
+    parties to program-opened windows; ≥1 buffered store; image intact under row 18; row 20 bound; no
+    processor fault under row 7. No execution counter, no supervisor access (duties in `Goal.Legs`).
+    Eight aligned bytes persist atomically only under row 11; S flush writes one word per step. -/
 def CodeModel.hwOkS (M : CodeModel) (p : String) (hw : S.SHw) : Prop :=
   ∃ h, (∀ i ∈ M.rowsOfS p, (catalogue i).holds h) ∧ h.PlatformOk ∧ hw.hash = h.hash ∧ hw.mac = h.mac ∧
     hw.keyOf = h.keyOf ∧ hw.pageBytes = 8 * h.pageWords ∧ hw.pageBytes = 4096 ∧
@@ -136,14 +129,13 @@ def CodeModel.WaitsGroupWitnessS (M : CodeModel) : Prop :=
       ¬ S.PendingAtEndS (fun k => M.simage (ps.getD k "")) oss hws trs p.1 p.2 ∧ ∃ p' ∈ g,
       S.WaitsOnS (fun k => M.simage (ps.getD k "")) oss hws w trs dlv p.1 p'.1 p.2
 /-- S-run ends and the explaining A run agree on started/ended contexts and each running thread's domain:
-    every S thread attributed to a program context matches its started/ended state and domain at the end,
-    and every started context besides `0` (whose S thread the start attributes only when no entry line says
-    otherwise) has its thread. Registers/PCs/memory are not tied (the crash counter already shows in the
-    exchanges); the layouts have no trusted correspondence yet. A twice-spawned context would have two S
-    threads against one A `ended` flag; once-per-start legs exclude that for accepted programs. A thread
-    under pending stop at the end counts as ended, as a forced-out context is `ended` on A from `.preempt`
-    on: on S the exchange happens at the stop call, the thread stands still (and is `done`) only at its
-    later `stopNow`, so a finite run ending in the pending window matches via the pending stop, not `done`. -/
+    every S thread attributed to a program context matches started/ended/domain at the end, and every started
+    context besides `0` (attributed by start only absent an entry line) has its thread. Registers/PCs/memory
+    untied (the crash counter already shows in exchanges); layouts have no trusted correspondence. A
+    twice-spawned context would have two S threads against one A `ended` flag; once-per-start legs exclude
+    it. A thread under pending stop counts as ended, as forced-out is `ended` on A from `.preempt` on: on S
+    the exchange is at the stop call, `done` only at the later `stopNow`, so a finite pending-window run
+    matches via the pending stop, not `done`. -/
 def CodeModel.EndRel (M : CodeModel) (p : String) (tr : S.STrace) (s : S.SState) (u : CSys) : Prop :=
   ∀ c, (M.decl p).outside c = false → (M.sdeclOf p).device c = false →
     (∀ k t, s.threads k = some t → (M.simage p).decl.ctxOf t.entry = some c →
@@ -154,32 +146,20 @@ def CodeModel.EndRel (M : CodeModel) (p : String) (tr : S.STrace) (s : S.SState)
        (t.done || (s.stopping.map Prod.fst).contains k) = u.ref.ended c ∧
        S.DomainAtEnd tr (M.simage p) k t (u.ref.dom c))
 /-- `p` runs on S as meant: every S run (OS keeping its host contract, hardware its rows admit) exchanges
-    with the outside, in one order context by context, what some A run does, and each program context
-    realises the same marked operations in order, ends/domains tied by `EndRel` (marked operations of the
-    code are the program's, none left out/made up; spawns, ends, erasures, persists, questions, fences carry
-    no mark — exchanges cover what leaves the program, S's legs cover ends/spawns, an ordinary end is an A
-    step (`endCtx`) and an S done flag, never an exchange). Plain memory behaviour between marks is not tied:
-    no trusted register/PC/memory layout correspondence yet, so a wrong private store no exchange/mark
-    observes is invisible here; threads attributed to no context (trap steps excepted, coded unconditionally)
-    drop out of exchange/mark lists — that no such thread carries program behaviour is closed by `CtxKnown`
-    and `OncePerStart` clause 3 (spawn at address `0` has context `ctxOf 0` by construction), with
-    `EntryBound` securing A-side entry lines and refusing two declared entries at one S address, not by this
-    relation. Forward direction: outside-step values are not tied to the explaining A run (only backward
-    demands byte equality); host-call stores are tied (an input's exchange carries them as the per-context
-    exchange does). An S trap has no A image, so exchange equality forbids traps in forward runs. The
-    catalogue has no clock call and join/give targets are immediates in the marks: a clock-reading or
-    dynamic-join/give program has no S image, so the concrete checker must refuse it (no goal conjunct states
-    the refusal; it is the elaborator's duty, as with `rowsHold` combinations, and A/B clock legs then do
-    not arise for accepted programs). A declared device is part of the S host: no image thread runs it, the
-    program's exchanges with it are compared, never its own. Every A run whose outside answers only asked
-    questions and passes the program no memory (S's host maps memory only on a call, which A's outside does
-    not model) is done so by an S run under an OS where outside parties/devices write through windows exactly
-    what they write/erase in that A run outside cells they created and kept, byte by byte in order (so S code
-    never waits for a write the program's outside does not make). An A run explaining an S run crashes only
-    where it does (crashes in the exchanges), takes no more memory faults, and one register fault of the same
-    context per S register fault, in order — on every S hardware with the same hash, keyed hash, key store and
-    crash/fault kinds. If A's code has only sequentially consistent atomics, no S run executes a plain store
-    marked atomic. -/
+    with the outside, in one order context by context, what some A run does; each program context realises
+    the same marked operations in order, ends/domains tied by `EndRel` (marked operations are the program's,
+    none left out/made up; spawns/ends/erasures/persists/questions/fences carry no mark — exchanges cover
+    what leaves the program, S legs cover ends/spawns). Plain memory behaviour between marks is not tied:
+    no register/PC/memory correspondence yet; threads of no context (trap steps excepted) drop out — closed
+    by `CtxKnown`/`OncePerStart` clause 3 with `EntryBound`, not by this relation. Forward: outside-step
+    values untied to the explaining A run (backward demands byte equality); host-call stores tied. An S
+    trap has no A image, so exchange equality forbids traps forward. No clock call in the catalogue and
+    join/give targets are immediates: a clock-reading/dynamic-join/give program has no S image (refusal is
+    the elaborator's duty). Every A run whose outside answers only asked questions and passes no memory is
+    done so by an S run under an OS writing through windows byte-by-byte in order what A's outside writes/
+    erases outside cells it created and kept. An A run explaining an S run crashes only where it does
+    (crashes in the exchanges), takes no more memory faults, one register fault per S fault in order. If
+    A's code has only SC atomics, no S run executes a plain store marked atomic. -/
 def CodeModel.SRealises (M : CodeModel) (p : String) : Prop :=
   (∀ os hw tr s, S.OsOk (M.scontract p) os → M.hwOkS p hw → S.SRun (M.simage p) os hw (S.SState.start os) tr s →
     S.OutsideKeeps tr (M.simage p) hw hw.confined →

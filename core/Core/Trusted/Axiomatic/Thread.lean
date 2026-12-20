@@ -5,21 +5,19 @@ public import Core.Trusted.Axiomatic.Thread.Base2
 public import Core.Trusted.Axiomatic.OfEvents
 public import Core.Trusted.Code
 
-/- Machine B executes code too, without machine A (per-step effects as in `Code`): an execution is an event
-   graph whose every context follows the code from its entry — its events in program order are those its
-   instructions produce, each followed by its tick (duration as its domain timing cell's state gives it) and
-   its touch (changing that state), every open choice read off the graph: a load returns its read-from write's
-   value (zero if none), a picked handle is at the picked position among held handles in A's order, a taken
-   answer and an effect's authority answer is the newest answer to its question received since the last
-   crash. Answers may arrive unasked, as in A; only an answer an effect cites is bound (`AuthIdx`;
-   `AskProvenance`/`Current` check the citation). A crash may come wherever hardware/host may stop the
-   machine: ordered with every event, every unended context restarts from its entry in its starting domain,
-   every word falls back to durable contents, every lock is free, earlier questions/answers are forgotten.
-   Outside parties write any word of any held cell (coherent hardware only, row 13; incoherent: queued,
-   `devWrite`) and touch any shared timing cell. Transient runs between two instructions change only the
-   acting domain's timing cell. A clock shows wall time of preceding ticks, in a time-partitioned domain
-   that domain's charged ticks (each tick to its context's domain there). Runtime (allocation ages, readable
-   values, lock holding) is `Runtime` in `Thread.Base`. Nothing else is assumed. -/
+/- Machine B executes code too, without machine A (per-step effects as in `Code`): an execution is an event graph whose
+  every context follows the code from its entry — its events in program order are those its instructions produce, each
+  followed by its tick (duration as its domain timing cell's state gives it) and its touch (changing that state), every
+  open choice read off the graph: a load returns its read-from write's value (zero if none), a picked handle is at the
+  picked position among held handles in A's order, a taken answer and an effect's authority answer is the newest answer
+  to its question received since the last crash. Answers may arrive unasked, as in A; only an answer an effect cites is
+  bound (`AuthIdx`; `AskProvenance`/`Current` check the citation). A crash may come wherever hardware/host may stop the
+  machine: ordered with every event, every unended context restarts from its entry in its starting domain, every word
+  falls back to durable contents, every lock is free, earlier questions/answers are forgotten. Outside parties write any
+  word of any held cell (coherent hardware only, row 13; incoherent: queued, `devWrite`) and touch any shared timing
+  cell. Transient runs between two instructions change only the acting domain's timing cell. A clock shows wall time of
+  preceding ticks, in a time-partitioned domain that domain's charged ticks (each tick to its context's domain there).
+  Runtime (allocation ages, readable values, lock holding) is `Runtime` in `Thread.Base`. Nothing else is assumed. -/
 
 @[expose] public section
 
@@ -441,8 +439,10 @@ def ExecutionOfFrom (code : Code) (hw : Hw) (outside device : Ctx → Bool) (cle
         (∃ pc n cell w sc ds, p.2 = .spec c pc n cell w sc ds) ∨ ∃ pc r v h, p.2 = .glitch c pc r v h) ∧
     (outside c = true → ∀ p ∈ evs, (∃ m, p.2 = .recv c m) ∨ (∃ h e, p.2 = .access h e none 0 ∧
       (e.kind = .write ∨ e.kind = .read) ∧ e.order = .rlx ∧ e.label = 0 ∧
-      (e.kind = .write → hw.dmaCoherent = true) ∧ (hw.confined c = true → x.Holds c h p.1 ∧ (e.kind = .write → h.write = true) ∧
-        ((∀ r c' h' shp, r < p.1 → x.event r = some (.revoke c' h' shp) → ¬(h'.base = h.base ∧ h'.gen = h.gen)) ∨ x.StaleBefore hw c h p.1 ∨
+      (e.kind = .write → hw.dmaCoherent = true) ∧
+        (hw.confined c = true → x.Holds c h p.1 ∧ (e.kind = .write → h.write = true) ∧
+        ((∀ r c' h' shp, r < p.1 → x.event r = some (.revoke c' h' shp) →
+          ¬(h'.base = h.base ∧ h'.gen = h.gen)) ∨ x.StaleBefore hw c h p.1 ∨
         (hw.iommuFlushOnRevoke = false ∧
           ∃ r c' h' shp, r < p.1 ∧ x.event r = some (.revoke c' h' shp) ∧ h'.base = h.base ∧
           h'.gen = h.gen ∧
@@ -454,7 +454,8 @@ def ExecutionOfFrom (code : Code) (hw : Hw) (outside device : Ctx → Bool) (cle
               ly (e.loc - h.base) = some (e.ty, e.width)))) ∨
       (∃ h e, p.2 = .devWrite h e ∧ e.kind = .write ∧ hw.dmaCoherent = false ∧ e.order = .rlx ∧ e.label = 0 ∧
         (hw.confined c = true → x.Holds c h p.1 ∧ h.write = true ∧
-        ((∀ r c' h' shp, r < p.1 → x.event r = some (.revoke c' h' shp) → ¬(h'.base = h.base ∧ h'.gen = h.gen)) ∨ x.StaleBefore hw c h p.1 ∨
+        ((∀ r c' h' shp, r < p.1 → x.event r = some (.revoke c' h' shp) →
+          ¬(h'.base = h.base ∧ h'.gen = h.gen)) ∨ x.StaleBefore hw c h p.1 ∨
         (hw.iommuFlushOnRevoke = false ∧
           ∃ r c' h' shp, r < p.1 ∧ x.event r = some (.revoke c' h' shp) ∧ h'.base = h.base ∧
           h'.gen = h.gen ∧

@@ -42,15 +42,13 @@ def newestDevWriteAt (event : Nat → Option Ev) (l w u : Nat) (h : Handle) (e :
     e'.kind.writes = true → e'.loc ≠ l) ∧
   (∀ k, w < k → k < u → event k ≠ some (.drainDev l)) ∧
   ∀ k, w < k → k < u → event k ≠ some .crash
-/-- Synchronises-with, as A's `stepSync` with B differences: releasing-write→acquiring-read same word without
-    A's blocker and without reader non-write condition (pure write's `rf` none in code executions; B read
-    currency is `ReadsFromReal` + coherence where A's blocker is operational newest read); `handoff`; spawn
+/-- Synchronises-with, as A's `stepSync` with B differences: releasing-write→acquiring-read same word
+    without A's blocker/non-write condition (B currency is `ReadsFromReal` + coherence); `handoff`; spawn
     before every later non-hardware event of the new context; end→join; context events→forced exit→join;
-    outside access/device-write/grant/share→revoke same handle (base+gen, no crash between; row-21 ordering
-    and limits as in A); queued device write→completing drain, as in A. No start separation here or in
-    happens-before (both cross crashes along handoff edges: every event→later crash, crash→later event; a
-    pre-crash spawn happens-before post-crash events). One-start guarantees name their crash condition
-    (`LiveAt`, `HoldsLock`, `DomainAt`, legs' index conditions). -/
+    outside access/device-write/grant/share→revoke same handle (base+gen, no crash between; row-21 limits
+    as in A); queued write→completing drain. No start separation here or in happens-before (both cross
+    crashes along handoff edges). One-start guarantees name their crash condition (`LiveAt`, `HoldsLock`,
+    `DomainAt`, legs' index conditions). -/
 def Sw (x : Execution) (i j : Nat) : Prop :=
   (∃ h1 e1 a1 d1 h2 e2 a2 d2, x.event i = some (.access h1 e1 a1 d1) ∧ x.event j = some (.access h2 e2 a2 d2) ∧
       e1.kind.writes = true ∧ e1.order.releases = true ∧ e2.order.acquires = true ∧ e2.rf = some i ∧ e1.loc = e2.loc ∧
@@ -83,14 +81,12 @@ inductive Hb (x : Execution) : Nat → Nat → Prop where
   | po {i j : Nat} : x.po i j → Hb x i j
   | sw {i j : Nat} : Sw x i j → Hb x i j
   | trans {i j k : Nat} : Hb x i j → Hb x j k → Hb x i k
-/-- The run is well formed: events exist exactly below `size`; program order is a strict total order on the events of
-    each context and relates only events of one context; a hand-over goes from a release to an acquire of the same lock,
-from a question to an answer to it, from a mark to a requirement of the same point, from a grant or a share to an event
-of the receiving context, from any event to a crash and from a crash to any event, from a free to a later allocation, or
-from a lock wait to a lock wait on the same lock; every event happens-before every later crash and every crash
-happens-before every later event, so a crash separates what `LiveAt`, `Holds` and `CrashBetween` read from
-happens-before alone; and the indices follow happens-before, so no event happens before itself and every index order the
-guarantees read agrees with it. -/
+/-- The run is well formed: events exist exactly below `size`; program order is a strict total order on
+    each context's events, relating only one context's events; a hand-over goes from lock release→acquire,
+    question→answer, mark→requirement, grant/share→receiver event, any event→crash, crash→any event, free→
+    later allocation, or lock wait→lock wait; every event happens-before every later crash and every crash
+    happens-before every later event, so a crash separates what `LiveAt`/`Holds`/`CrashBetween` read from
+    happens-before alone; indices follow happens-before. -/
 structure Execution.WellFormed (x : Execution) : Prop where
   domain : ∀ i, (x.event i).isSome = true ↔ i < x.size
   poSameCtx : ∀ i j e1 e2, x.po i j → x.event i = some e1 → x.event j = some e2 → e1.ctx = e2.ctx

@@ -92,13 +92,11 @@ structure Event where
   label : Nat := 0
 
 /-- One choice of a transient run, as the hardware (trained by the environment) makes it: execute the next
-    instruction, let a load take the entry `i` of the words held before an update (A keeps them in
-    `State.bypass`, B reads them off its events in `Execution.bypassAt`, newest first), send the run to an
-    address, feed a load from the entry `i` of the run's own stores, pass a lock another context holds or a
-    join of a context that has not ended as if it had succeeded, or let an allocation hand over a cell at any
-    base (the allocator runs transiently and returns the head of its free list, a cell another domain freed). A script
-    of these names every choice of a run
-    and no value. -/
+    instruction, let a load take entry `i` of words held before an update (A `State.bypass`, B
+    `Execution.bypassAt`, newest first), send the run to an address, feed a load from entry `i` of the
+    run's own stores, pass a lock held by another or an unended join as if succeeded, or let an allocation
+    hand over a cell at any base (transient allocator returns its free-list head). A script of these names
+    every choice and no value. -/
 inductive TChoice where
   | step
   | stale (i : Nat)
