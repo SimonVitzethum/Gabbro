@@ -123,13 +123,17 @@ def allocFits (h : Handle) (ev : Event) : Ev → Bool
 def typedOk (evs : List Ev) : Bool :=
   (List.range evs.length).all fun i => match evs[i]? with
     | some (.access h ev _ _) => (List.range i).any fun n => match evs[n]? with | some f => allocFits h ev f | none => false
+    | some (.devWrite h ev) => (List.range i).any fun n => match evs[n]? with | some f => allocFits h ev f | none => false
     | some (.free _ h _ _) => h.write | some (.erase _ h) => h.write
     | some (.undRead _ _) | some (.undWrite _ _) | some (.undSet _ _ _ _ _ _) |
       some (.copyOut _ _) | some (.physObs _ _) => false
+    | some (.alloc _ _ size _ _ _ _ _ _ ly _) =>
+        (List.range size).all fun off => match ly off with
+          | none => true | some (_, w) => decide (0 < w && off + w ≤ size)
     | _ => true
 
 theorem typed_of (h : typedOk evs = true) : Typed (Execution.ofList evs dom) := by
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · intro i hh e a d he
     have he' : evs[i]? = some (.access hh e a d) := he
     have hc := List.all_eq_true.mp h i (List.mem_range.mpr (List.getElem_of_getElem? he').1)
@@ -189,4 +193,36 @@ theorem typed_of (h : typedOk evs = true) : Typed (Execution.ofList evs dom) := 
     have hc := List.all_eq_true.mp h i (List.mem_range.mpr (List.getElem_of_getElem? he').1)
     rw [he'] at hc
     cases hc
-
+  · intro i hh e he
+    have he' : evs[i]? = some (.devWrite hh e) := he
+    have hc := List.all_eq_true.mp h i (List.mem_range.mpr (List.getElem_of_getElem? he').1)
+    rw [he'] at hc
+    obtain ⟨n, hnmem, hfit⟩ := List.any_eq_true.mp hc
+    have hle : n < evs.length :=
+      lt_of_lt_of_le (List.mem_range.mp hnmem) (Nat.le_of_lt (List.getElem_of_getElem? he').1)
+    have hfn : evs[n]? = some evs[n] := List.getElem?_eq_getElem hle
+    rw [hfn] at hfit
+    cases hfg : evs[n]
+    case alloc c b size g owner label kind purpose dur ly shp =>
+      rw [hfg] at hfit hfn
+      simp only [allocFits, Bool.and_eq_true, decide_eq_true_eq] at hfit
+      have hb := hfit.1.1.1.1.1.1
+      have hg := hfit.1.1.1.1.1.2
+      have hlo := hfit.1.1.1.1.2
+      have hly := hfit.1.1.1.2
+      have hsz := hfit.1.1.2
+      have hwpos := hfit.1.2
+      have hcode := hfit.2
+      rw [hb, hg] at hfn
+      refine ⟨n, c, size, owner, label, kind, purpose, dur, ly, shp, hfn, List.mem_range.mp hnmem, hlo, hly, hwpos, hsz, fun hw hk => ?_⟩
+      rw [hw, hk, Bool.not_true, Bool.false_or, decide_eq_true (rfl : CellKind.code = CellKind.code), Bool.not_true] at hcode; cases hcode
+    all_goals (rw [hfg] at hfit; change false = true at hfit; cases hfit)
+  · intro i c base size gen owner label kind purpose dur ly shp hev off ty w hoff hly
+    have he' : evs[i]? = some (.alloc c base size gen owner label kind purpose dur ly shp) := hev
+    have hc := List.all_eq_true.mp h i (List.mem_range.mpr (List.getElem_of_getElem? he').1)
+    rw [he'] at hc
+    have hc2 := List.all_eq_true.mp hc off (List.mem_range.mpr hoff)
+    rw [hly] at hc2
+    have hcc := decide_eq_true_iff.mp hc2
+    rw [Bool.and_eq_true] at hcc
+    exact ⟨decide_eq_true_iff.mp hcc.1, decide_eq_true_iff.mp hcc.2⟩
