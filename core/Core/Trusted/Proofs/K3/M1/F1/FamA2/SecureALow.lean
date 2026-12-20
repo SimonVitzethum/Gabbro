@@ -95,6 +95,36 @@ theorem allocRequests_eq_of_corr {x y : Execution} (hsize : x.size = y.size)
     | nil => rfl
     | cons a l ih =>
       simp only [List.filterMap_cons, hh a (by simp), ih (fun x hx => hh x (List.mem_cons_of_mem _ hx))]
+  have hkey : ∀ (i : Nat) (c : Nat), x.allocOrd i c = y.allocOrd i c ∧
+      x.shapeAt i = y.shapeAt i := by
+    intro i
+    induction i with
+    | zero => intro c; exact ⟨rfl, rfl⟩
+    | succ i ih =>
+      intro c
+      obtain ⟨hord, hshape⟩ := ih c
+      refine ⟨?_, ?_⟩
+      · rw [allocOrd_succ, allocOrd_succ, hord]
+        cases hx : x.event i with
+        | none => rw [hnone i hx]
+        | some a =>
+          cases hy : y.event i with
+          | none => rw [hnone' i hy] at hx; cases hx
+          | some a' =>
+            rcases hcorr i hx hy with ⟨c0, m, m', rfl, rfl⟩ | rfl
+            · rfl
+            · rfl
+      · cases hx : x.event i with
+        | none =>
+          rw [hnone i hx]
+          simp only [Execution.shapeAt, hshape]
+        | some a =>
+          cases hy : y.event i with
+          | none => rw [hnone' i hy] at hx; cases hx
+          | some a' =>
+            rcases hcorr i hx hy with ⟨c0, m, m', rfl, rfl⟩ | rfl
+            · simp only [Execution.shapeAt, hx, hy, hshape]
+            · simp only [Execution.shapeAt, hx, hy, hshape]
   apply hcong
   intro i _
   cases hx : x.event i with
@@ -108,7 +138,7 @@ theorem allocRequests_eq_of_corr {x y : Execution} (hsize : x.size = y.size)
     | some a' =>
       rcases hcorr i hx hy with ⟨c, m, m', rfl, rfl⟩ | rfl
       · rfl
-      · rfl
+      · cases a <;> simp only [(hkey i _).1, (hkey i _).2]
 
 /-- Secrecy over A for an F1 program: every trace has a secret-free mate with the same
     low observations, and both extension directions match. -/
@@ -175,7 +205,7 @@ theorem f1_secureA {M : CodeModel} {p : String} {K Ls Ch : Nat}
           have h2 := F1EvCorrList.length_eq hlist
           omega))
     intro a b ha hb hreq
-    rw [← hEq] at hb
+    rw [← hEq] at ha
     exact sameAlloc_refl _ a b ha hb hreq
   refine ⟨tr', hp'.trace_right, hsec_of hp', hSameOf hp',
     (congrArg (fun x => x.2.2.2) hObs).symm,
