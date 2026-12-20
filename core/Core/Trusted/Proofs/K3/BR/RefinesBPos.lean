@@ -134,15 +134,18 @@ theorem equiv_of_map_untimed {code : Code} {E : Execution → Prop} {outside : C
         shown_eq_of_map_untimed (by simp only [List.map_append, hm.symm]) rfl outside dur
       rw [hseen]
       exact h2 k e₁ e₂ hx1 hx2
-/-- Every run at `p0` from a prefix at phase `p0` groups into ideal units and environment steps. -/
+/-- Every run at `p0` from a prefix at phase `p0` or `ps0` groups into ideal units and
+    environment steps. -/
 theorem refinesB_aux {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false) :
-    ∀ (ls : List (Option (MB0 h).Label)) {s t : List Ev}, phaseOf s = .p0 →
+    ∀ (ls : List (Option (MB0 h).Label)) {s t : List Ev},
+      (phaseOf s = .p0 ∨ phaseOf s = .ps0) →
       (s.any fun e => e.ctx == 0 && e.readsAnswer) = false →
       Path (MB0 h) (fun _ _ => True) s ls t →
       ∃ t' obs, IRun (MB0 h) (fun c => ¬ Done (MB0 h) c t') [] s obs t' ∧
         (MB0 h).equiv t' t ∧ Hoist (MB0 h) obs (ls.filter (MB0 h).shown) := by
   have key : ∀ (N : Nat) (ls : List (Option (MB0 h).Label)) {s t : List Ev},
-      ls.length = N → phaseOf s = .p0 → (s.any fun e => e.ctx == 0 && e.readsAnswer) = false →
+      ls.length = N → (phaseOf s = .p0 ∨ phaseOf s = .ps0) →
+      (s.any fun e => e.ctx == 0 && e.readsAnswer) = false →
       Path (MB0 h) (fun _ _ => True) s ls t →
       ∃ t' obs, IRun (MB0 h) (fun c => ¬ Done (MB0 h) c t') [] s obs t' ∧
         (MB0 h).equiv t' t ∧ Hoist (MB0 h) obs (ls.filter (MB0 h).shown) := by
@@ -154,12 +157,12 @@ theorem refinesB_aux {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
       · exact ⟨s, [], IRun.nil (M := MB0 h) (E := fun c => ¬ Done (MB0 h) c s) s
           (fun c hc => absurd hc List.not_mem_nil), implB_lawful.1 s, Hoist.refl []⟩
       · subst hls
-        obtain ⟨e, x, w, rfl, rfl, hx, hstart, hformU, hor⟩ := mb0_step_cases hf hc hstep
+        obtain ⟨e, x, w, rfl, rfl, hx, hstart, hformU, hnot, hor⟩ := mb0_step_cases hf hc hstep
         have hlen' : ls'.length < N := by
           rw [List.length_cons] at hlen
           omega
         have ihmain : ∀ (ls'' : List (Option (MB0 h).Label)) {s' t' : List Ev},
-            ls''.length < N → phaseOf s' = .p0 →
+            ls''.length < N → (phaseOf s' = .p0 ∨ phaseOf s' = .ps0) →
             (s'.any fun e => e.ctx == 0 && e.readsAnswer) = false →
             Path (MB0 h) (fun _ _ => True) s' ls'' t' →
             ∃ t'' obs, IRun (MB0 h) (fun c => ¬ Done (MB0 h) c t'') [] s' obs t'' ∧
@@ -179,7 +182,8 @@ theorem refinesB_aux {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
           rw [List.any_append, hnoans]
           simp only [List.any_cons, List.any_nil, he, Bool.or_false, Bool.false_or]
         have env_case : ∀ {ev : Ev}, e.untimed = ev →
-            ev.ofEnv (fun _ => false) = true → phaseOf (s ++ [e]) = .p0 →
+            ev.ofEnv (fun _ => false) = true →
+            (phaseOf (s ++ [e]) = .p0 ∨ phaseOf (s ++ [e]) = .ps0) →
             ((s ++ [e]).any fun x => x.ctx == 0 && x.readsAnswer) = false →
             ∃ t' obs, IRun (MB0 h) (fun c => ¬ Done (MB0 h) c t') [] s obs t' ∧
               (MB0 h).equiv t' t ∧
@@ -201,104 +205,69 @@ theorem refinesB_aux {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
                 (ls'.filter (MB0 h).shown)
             exact List.filter_append _ _
           exact stepA ▸ hoist_append_left hhoist'
+        have hnoans_e : ∀ {ev : Ev}, e.untimed = ev → ev.readsAnswer = false →
+            (e.ctx == 0 && e.readsAnswer) = false := by
+          intro ev hform h1
+          simp only [h1, Bool.and_false]
         rcases hor with hnext | ⟨cell, wv, hnoise⟩ | ⟨lv, hwb⟩ | ⟨lv, hdrain⟩
-        · rw [hphase] at hnext
-          rcases hnext with hsend | ⟨m, hrecv⟩ | ⟨n, cell, wv, sc, ds, hspec⟩ | hcrash
-          · have hv : e.shown (fun _ => false) none s = true := by
-              rw [← shown_untimed e s, hsend]; exact shown_send s
-            have hactorS : (MB0 h).actor s
-                (some (e.untimed, e.shown (fun _ => false) none s)) = some 0 := by
-              have hh : (implB (M0.code p0) (EB0 h) (fun _ => false) none).actor s
-                  (some (e.untimed, e.shown (fun _ => false) none s)) = some 0 := by
-                rw [actor_label, ← ofEnv_untimed, hsend]
-                simp only [Ev.ofEnv, ↓reduceIte]
-                rw [← ctx_untimed, hsend]
-                rfl
-              exact hh
-            have hactorS' : (MB0 h).actor s
-                (some (Ev.send 0 ⟨0, 0, 0⟩ 0 false none, true)) = some 0 := by
-              rw [hsend, hv] at hactorS
-              exact hactorS
-            obtain ⟨evx, hevx, heu⟩ : ∃ evx, x.event s.length = some evx ∧
-                e.untimed = evx.untimed := by
-              have hlen_e : (s ++ [e])[s.length]?.map Ev.untimed = some e.untimed := by
-                rw [List.getElem?_append_right (Nat.le_refl _), Nat.sub_self, List.getElem?_cons_zero]
-                rfl
-              have hh2 := hstart s.length (by
-                simp only [List.length_append, List.length_singleton]; omega)
-              rw [hlen_e] at hh2
-              cases hevx : x.event s.length with
-              | none =>
-                rw [hevx] at hh2
-                cases hh2
-              | some evx =>
-                refine ⟨evx, rfl, ?_⟩
-                rw [hevx] at hh2
-                exact (Option.some.inj hh2).symm
-            have hevxsend : evx = Ev.send 0 ⟨0, 0, 0⟩ 0 false none := by
-              have hform_evx : BEventForm evx :=
-                b_class0 (hw := {h with isolated := fun _ => false, wall := w}) hf hc hx _ _ hevx
-              rcases hform_evx with rfl | ⟨d, rd, rfl⟩ | ⟨cell, wv, rfl⟩ | ⟨m, rfl, -, -⟩ | rfl |
-                ⟨pc, nw, cell, wv, sc, ds, rfl, -⟩ | ⟨cell, wv, rfl⟩ | ⟨lv, rfl⟩ | ⟨lv, rfl⟩
-              · rfl
-              all_goals
-                rw [heu] at hsend
-                simp only [Ev.untimed, reduceCtorEq] at hsend
-            subst hevxsend
-            have hmap : (s ++ [e]).map Ev.untimed =
-                (s ++ [Ev.send 0 ⟨0, 0, 0⟩ 0 false none]).map Ev.untimed := by
-              simp only [List.map_append, List.map_cons, List.map_nil, heu]
-            obtain ⟨t'', ht'', hpathrest'⟩ := path_of_map_untimed hmap hpathrest
-            have hstepS : (MB0 h).step s
-                (some (Ev.send 0 ⟨0, 0, 0⟩ 0 false none, true))
-                (s ++ [Ev.send 0 ⟨0, 0, 0⟩ 0 false none]) :=
-              ⟨Ev.send 0 ⟨0, 0, 0⟩ 0 false none, x, ⟨w, hx⟩,
-                startsWithUntimed_of_map_eq hstart hmap, rfl, by rw [shown_send]; exact rfl⟩
-            have hup0 : UnitPath (MB0 h) 0 (unitPredB (MB0 h) 0) s
-                [some (Ev.send 0 ⟨0, 0, 0⟩ 0 false none, true)]
-                (s ++ [Ev.send 0 ⟨0, 0, 0⟩ 0 false none]) 1 :=
-              UnitPath.cons hstepS (Or.inl ⟨hactorS', error_label_send true⟩) (.nil _)
-            have hφu : phaseOf (s ++ [Ev.send 0 ⟨0, 0, 0⟩ 0 false none]) = .ps1 := by
-              rw [phaseOf_append_one, hphase, ← phaseStep_untimed]
-              exact phaseStep_send_p0
-            have hopen_u : openInstr (fun _ => false)
-                (s ++ [Ev.send 0 ⟨0, 0, 0⟩ 0 false none]) 0 = true :=
-              openInstr_snoc_send
-            have hnoans' : ((s ++ [Ev.send 0 ⟨0, 0, 0⟩ 0 false none]).any
-                fun x => x.ctx == 0 && x.readsAnswer) = false := by
-              rw [List.any_append, hnoans]
-              rfl
-            have hlen'' : (([] : List (Option (MB0 h).Label)).length + ls'.length + 1 = N) := by
-              simp only [List.length_nil, List.length_cons] at hlen ⊢
-              omega
-            obtain ⟨t', obs, hrun, hequiv, hhoist⟩ :=
-              seg_auxB hf hc ihmain ls' hup0 hphase hφu
-                (by intro hcontra; cases hcontra) hopen_u hnoans' hlen'' hpathrest'
-            have hlabel : (some (e.untimed, e.shown (fun _ => false) none s) :
-                Option (MB0 h).Label) =
-                some (Ev.send 0 ⟨0, 0, 0⟩ 0 false none, true) := by rw [hsend, hv]; exact rfl
-            rw [hlabel]
-            exact ⟨t', obs, hrun, equiv_of_map_untimed hequiv ht'', hhoist⟩
-          · exact env_case hrecv rfl
-              (by rw [phaseOf_append_one, hphase, ← phaseStep_untimed, hrecv]; rfl)
-              (hnoans_snoc (by cases e <;> simp only [Ev.untimed, Ev.readsAnswer, reduceCtorEq, Bool.and_false] at hrecv ⊢))
-          · exact env_case hspec rfl
-              (by rw [phaseOf_append_one, hphase, ← phaseStep_untimed, hspec]; rfl)
-              (hnoans_snoc (by cases e <;> simp only [Ev.untimed, Ev.readsAnswer, reduceCtorEq, Bool.and_false] at hspec ⊢))
-          · exact env_case hcrash rfl
-              (by rw [phaseOf_append_one, hphase, ← phaseStep_untimed, hcrash]; exact phaseStep_crash _)
-              (hnoans_snoc (by cases e <;> simp only [Ev.untimed, Ev.readsAnswer, reduceCtorEq, Bool.and_false] at hcrash ⊢))
+        · rcases hphase with hphase | hphase
+          · rcases (hphase ▸ hnext) with ⟨d, htick⟩ | ⟨cell, wv, htouch⟩ | hsend |
+              ⟨m, hrecv⟩ | ⟨nn, cell, wv, sc, ds, hspec⟩ | ⟨nn, cell, wv, sc, ds, hspec⟩ | hcrash
+            · exact seg_auxB hf hc ihmain (l' :: ls') (UnitPath.nil s) (Nat.zero_le 1)
+                (fun hh => absurd hh Nat.zero_ne_one) (Or.inl hphase) rfl
+                (Or.inr (Or.inl hphase)) (Or.inr rfl) hnoans
+                (by simp only [List.length_nil, List.length_cons] at hlen ⊢; omega) hpath
+            · exact False.elim (hnot hphase _ (Or.inr ⟨cell, wv, rfl⟩) htouch)
+            · exact False.elim (hnot hphase _ (Or.inl rfl) hsend)
+            · exact env_case hrecv rfl
+                (by rw [phaseOf_append_one, hphase, ← phaseStep_untimed, hrecv]; exact Or.inl rfl)
+                (hnoans_snoc (hnoans_e hrecv rfl))
+            · exact env_case hspec rfl
+                (by rw [phaseOf_append_one, hphase, ← phaseStep_untimed, hspec]; exact Or.inl rfl)
+                (hnoans_snoc (hnoans_e hspec rfl))
+            · exact env_case hspec rfl
+                (by rw [phaseOf_append_one, hphase, ← phaseStep_untimed, hspec]; exact Or.inl rfl)
+                (hnoans_snoc (hnoans_e hspec rfl))
+            · exact env_case hcrash rfl
+                (by rw [phaseOf_append_one, hphase, ← phaseStep_untimed, hcrash];
+                  exact Or.inl (phaseStep_crash _))
+                (hnoans_snoc (hnoans_e hcrash rfl))
+          · rcases (hphase ▸ hnext) with hsend | ⟨m, hrecv⟩ | ⟨nn, cell, wv, sc, ds, hspec⟩ | hcrash
+            · exact seg_auxB hf hc ihmain (l' :: ls') (UnitPath.nil s) (Nat.zero_le 1)
+                (fun hh => absurd hh Nat.zero_ne_one) (Or.inr hphase) rfl
+                (Or.inr (Or.inr (Or.inr (Or.inr hphase)))) (Or.inr rfl) hnoans
+                (by simp only [List.length_nil, List.length_cons] at hlen ⊢; omega) hpath
+            · exact env_case hrecv rfl
+                (by rw [phaseOf_append_one, hphase, ← phaseStep_untimed, hrecv]; exact Or.inr rfl)
+                (hnoans_snoc (hnoans_e hrecv rfl))
+            · exact env_case hspec rfl
+                (by rw [phaseOf_append_one, hphase, ← phaseStep_untimed, hspec]; exact Or.inr rfl)
+                (hnoans_snoc (hnoans_e hspec rfl))
+            · exact env_case hcrash rfl
+                (by rw [phaseOf_append_one, hphase, ← phaseStep_untimed, hcrash];
+                  exact Or.inl (phaseStep_crash _))
+                (hnoans_snoc (hnoans_e hcrash rfl))
         · exact env_case hnoise rfl
-            (by rw [phaseOf_append_one, hphase, ← phaseStep_untimed, hnoise]; rfl)
-            (hnoans_snoc (by cases e <;> simp only [Ev.untimed, Ev.readsAnswer, reduceCtorEq, Bool.and_false] at hnoise ⊢))
+            (by rw [phaseOf_append_one, ← phaseStep_untimed, hnoise]
+                rcases hphase with h | h
+                · exact Or.inl (by rw [h])
+                · exact Or.inr (by rw [h]))
+            (hnoans_snoc (hnoans_e hnoise rfl))
         · exact env_case hwb rfl
-            (by rw [phaseOf_append_one, hphase, ← phaseStep_untimed, hwb]; rfl)
-            (hnoans_snoc (by cases e <;> simp only [Ev.untimed, Ev.readsAnswer, reduceCtorEq, Bool.and_false] at hwb ⊢))
+            (by rw [phaseOf_append_one, ← phaseStep_untimed, hwb]
+                rcases hphase with h | h
+                · exact Or.inl (by rw [h])
+                · exact Or.inr (by rw [h]))
+            (hnoans_snoc (hnoans_e hwb rfl))
         · exact env_case hdrain rfl
-            (by rw [phaseOf_append_one, hphase, ← phaseStep_untimed, hdrain]; rfl)
-            (hnoans_snoc (by cases e <;> simp only [Ev.untimed, Ev.readsAnswer, reduceCtorEq, Bool.and_false] at hdrain ⊢))
+            (by rw [phaseOf_append_one, ← phaseStep_untimed, hdrain]
+                rcases hphase with h | h
+                · exact Or.inl (by rw [h]; cases h <;> rfl)
+                · exact Or.inr (by rw [h]; cases h <;> rfl))
+            (hnoans_snoc (hnoans_e hdrain rfl))
   intro ls s t hphase hnoans hpath
   exact key ls.length ls rfl hphase hnoans hpath
+
 /-- The B leg of `GabbroGoal` holds for `M0` at `p0`: every accepted program under rows-holding hardware refines. -/
 theorem implB_refines_p0 : ∀ p h, M0.accepts p → M0.rowsHold p h →
     IdealRun.RefinesIdeal (implB (M0.code p) (fun x => ∃ w, M0.execsB p
@@ -312,6 +281,6 @@ theorem implB_refines_p0 : ∀ p h, M0.accepts p → M0.rowsHold p h →
   rw [hout, hdur]
   refine ⟨implB_lawful, fun ls t hpath => ?_⟩
   obtain ⟨t', obs, hrun, hequiv, hhoist⟩ :=
-    refinesB_aux hf hc ls (s := []) (t := t) rfl rfl hpath
+    refinesB_aux hf hc ls (s := []) (t := t) (Or.inl rfl) rfl hpath
   exact ⟨t', obs, hrun, hequiv, hhoist⟩
 end Gabbro.Core.Goal
