@@ -46,16 +46,16 @@ theorem f1_hb_append {y : Execution} (hWF : y.WellFormed)
     exact Hb.po ((po_append_iff hWF tail hi hj).mpr hpo)
   | sw hsw =>
     rcases hsw with ⟨hh1, e1, a1, d1, hh2, e2, a2, d2, hiEv, -, -, -, -, -, -, -⟩ |
-      hh | ⟨c, c', d, e, -, hsp, -, -, -⟩ | ⟨c, c', hEnd, -, -⟩ | ⟨-, hpre⟩ |
-      ⟨hh, e, a, d, c, h2, hiEv, -, -, -, -, -, -, -⟩ | ⟨hh, e, c, h2, hiEv, -, -, -, -, -, -, -⟩ |
-      ⟨hh, cg, ddg, ag, shpg, cg', h2, hiEv, -, -, -, -, -, -, -⟩ |
-      ⟨hh, csh, ddsh, shpsh, csh', h2, hiEv, -, -, -, -, -, -⟩
+      hh | ⟨c, c', d, e, -, hsp, -, -, -⟩ | ⟨c, c', shp, hEnd, -, -⟩ | ⟨-, hpre⟩ |
+      ⟨hh, e, a, d, c, h2, shp, hiEv, -, -, -, -, -, -, -⟩ | ⟨hh, e, c, h2, shp, hiEv, -, -, -, -, -, -, -⟩ |
+      ⟨hh, cg, ddg, ag, shpg, cg', h2, shp2, hiEv, -, -, -, -, -, -, -⟩ |
+      ⟨hh, csh, ddsh, shpsh, csh', h2, shp2, hiEv, -, -, -, -, -, -⟩
     · exact (f1B_not_access (hcls _ _ hiEv) rfl).elim
     · rw [hHoffY] at hh
       exact Hb.sw (Or.inr (Or.inl ((canonical_append_iff hWF tail hi hj).mpr hh)))
     · exact (f1B_not_spawn (hcls _ _ hsp) rfl).elim
     · exact (f1B_not_endCtx (hcls _ _ hEnd) rfl).elim
-    · rcases hpre with ⟨c, c', hs, e, hpreJ, -⟩ | ⟨c, c', hs, c'', hpreI, -⟩
+    · rcases hpre with ⟨c, c', hs, e, shp, hpreJ, -, -⟩ | ⟨c, c', hs, c'', shp, hpreI, -⟩
       · exact (f1B_not_preempt (hcls _ _ hpreJ) rfl).elim
       · exact (f1B_not_preempt (hcls _ _ hpreI) rfl).elim
     · exact (f1B_not_access (hcls _ _ hiEv) rfl).elim
@@ -208,7 +208,7 @@ theorem f1_execsB_append {M : CodeModel} {p : String} {head lbl ch : Nat}
         some (.preempt c₀ c hs shp) → ∀ p ∈ l, j < p.1 →
       (∃ m, p.2 = .recv c m) ∨ p.2 = .crash ∨ ∃ k, j < k ∧ k < p.1 ∧
         (Execution.ofList (evList y ++ tail) dom0 none).event k = some .crash := by
-    intro c j c₀ hs l hj
+    intro c j c₀ hs l shp hj
     exact (f1B_not_preempt (hformsZ _ (List.mem_of_getElem? hj)) rfl).elim
   have hpre2 : ∀ (c : Ctx) (j : Nat) (c₀ : Ctx) (hs : List Handle) (l : List (Nat × Ev)) shp,
       (Execution.ofList (evList y ++ tail) (M.initDom p) none).event j =
@@ -217,7 +217,7 @@ theorem f1_execsB_append {M : CodeModel} {p : String} {head lbl ch : Nat}
       (∃ m, p.2 = .recv c m) ∨ p.2 = .crash ∨ (∃ cell w, p.2 = .touch c cell w) ∨
         (∃ pc n cell w sc ds, p.2 = .spec c pc n cell w sc ds) ∨
         ∃ pc r v hh, p.2 = .glitch c pc r v hh :=
-    fun c j c₀ hs l hj => (f1B_not_preempt (hformsZ _ (List.mem_of_getElem? hj)) rfl).elim
+    fun c j c₀ hs l shp hj => (f1B_not_preempt (hformsZ _ (List.mem_of_getElem? hj)) rfl).elim
   have hCrashZ : ∀ i, (Execution.ofList (evList y ++ tail) (M.initDom p) none).event i =
         some .crash → h.crashes = true := by
     intro i hi
