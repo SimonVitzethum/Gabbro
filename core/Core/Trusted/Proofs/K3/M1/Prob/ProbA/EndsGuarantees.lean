@@ -47,47 +47,51 @@ theorem ends_decl_rest : (∀ c, (Decl.ofText p_ends).terminates c = false) ∧
 
 /-- Every instruction of `p_ends`. -/
 theorem ends_instr_cases : ∀ pc i, (elaborateText p_ends).instr pc = some i →
-    (pc = 6 ∧ i = .ask 0) ∨ (pc = 7 ∧ i = .take 1 0) ∨
-    (pc = 8 ∧ i = .msgPayload 2 1) ∨ (pc = 9 ∧ i = .branch 2 11) ∨
-    (pc = 10 ∧ i = .stop) ∨ (pc = 11 ∧ i = .take 1 0) ∨
-    (pc = 12 ∧ i = .send 0 0 0 0 false none) ∨ (pc = 13 ∧ i = .jump 11) := by
+    (pc = pEndsD.length ∧ i = .ask 0) ∨ (pc = pEndsD.length + 1 ∧ i = .take 1 0) ∨
+    (pc = pEndsD.length + 2 ∧ i = .msgPayload 2 1) ∨ (pc = pEndsD.length + 3 ∧ i = .branch 2 (pEndsD.length + 5)) ∨
+    (pc = pEndsD.length + 4 ∧ i = .stop) ∨ (pc = pEndsD.length + 5 ∧ i = .take 1 0) ∨
+    (pc = pEndsD.length + 6 ∧ i = .send 0 0 0 0 false none) ∨
+    (pc = pEndsD.length + 7 ∧ i = .jump (pEndsD.length + 5)) := by
   intro pc i hi
   rw [ends_instr_elab] at hi
-  by_cases hlt : pc < 14
-  · interval_cases pc <;>
-      norm_num at hi <;>
-      first
-        | exact Or.inl ⟨rfl, hi⟩
-        | exact Or.inl ⟨rfl, hi.symm⟩
-        | exact Or.inr (Or.inl ⟨rfl, hi⟩)
-        | exact Or.inr (Or.inl ⟨rfl, hi.symm⟩)
-        | exact Or.inr (Or.inr (Or.inl ⟨rfl, hi⟩))
-        | exact Or.inr (Or.inr (Or.inl ⟨rfl, hi.symm⟩))
-        | exact Or.inr (Or.inr (Or.inr (Or.inl ⟨rfl, hi⟩)))
-        | exact Or.inr (Or.inr (Or.inr (Or.inl ⟨rfl, hi.symm⟩)))
-        | exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨rfl, hi⟩))))
-        | exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨rfl, hi.symm⟩))))
-        | exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨rfl, hi⟩)))))
-        | exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨rfl, hi.symm⟩)))))
-        | exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨rfl, hi⟩))))))
-        | exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨rfl, hi.symm⟩))))))
-        | exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨rfl, hi⟩))))))
-        | exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨rfl, hi.symm⟩))))))
-        | cases hi
-  · have n2 : ¬ pc = 6 := by omega
-    have n3 : ¬ pc = 7 := by omega
-    have n4 : ¬ pc = 8 := by omega
-    have n5 : ¬ pc = 9 := by omega
-    have n6 : ¬ pc = 10 := by omega
-    have n7 : ¬ pc = 11 := by omega
-    have n8 : ¬ pc = 12 := by omega
-    have n9 : ¬ pc = 13 := by omega
-    rw [if_neg n2, if_neg n3, if_neg n4, if_neg n5, if_neg n6, if_neg n7, if_neg n8, if_neg n9] at hi
+  by_cases h0 : pc = pEndsD.length
+  · subst h0
+    simp only [↓reduceIte, Option.some.injEq] at hi
+    exact Or.inl ⟨rfl, hi.symm⟩
+  by_cases h1 : pc = pEndsD.length + 1
+  · subst h1
+    simp only [h0, ↓reduceIte, Option.some.injEq] at hi
+    exact Or.inr (Or.inl ⟨rfl, hi.symm⟩)
+  by_cases h2 : pc = pEndsD.length + 2
+  · subst h2
+    simp only [h0, h1, ↓reduceIte, Option.some.injEq] at hi
+    exact Or.inr (Or.inr (Or.inl ⟨rfl, hi.symm⟩))
+  by_cases h3 : pc = pEndsD.length + 3
+  · subst h3
+    simp only [h0, h1, h2, ↓reduceIte, Option.some.injEq] at hi
+    exact Or.inr (Or.inr (Or.inr (Or.inl ⟨rfl, hi.symm⟩)))
+  by_cases h4 : pc = pEndsD.length + 4
+  · subst h4
+    simp only [h0, h1, h2, h3, ↓reduceIte, Option.some.injEq] at hi
+    exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨rfl, hi.symm⟩))))
+  by_cases h5 : pc = pEndsD.length + 5
+  · subst h5
+    simp only [h0, h1, h2, h3, h4, ↓reduceIte, Option.some.injEq] at hi
+    exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨rfl, hi.symm⟩)))))
+  by_cases h6 : pc = pEndsD.length + 6
+  · subst h6
+    simp only [h0, h1, h2, h3, h4, h5, ↓reduceIte, Option.some.injEq] at hi
+    exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨rfl, hi.symm⟩))))))
+  by_cases h7 : pc = pEndsD.length + 7
+  · subst h7
+    simp only [h0, h1, h2, h3, h4, h5, h6, ↓reduceIte, Option.some.injEq] at hi
+    exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨rfl, hi.symm⟩))))))
+  · simp only [h0, h1, h2, h3, h4, h5, h6, h7, ↓reduceIte] at hi
     cases hi
 
-/-- The rows `p_ends` selects: the forced rows `7` and `3` only. -/
+/-- The rows `p_ends` selects. -/
 theorem ends_rowsOf {M : CodeModel} (hE : M.elaborate = elaborateText) :
-    M.rowsOf p_ends = [7, 3, 18, 17] := by
+    M.rowsOf p_ends = [7, 3, 18, 17, 19, 24, 25, 26, 27] := by
   have hcode : M.code p_ends = elaborateText p_ends := ends_code_eq hE
   have hmac : ¬ ((∃ pc r k d pu, (M.code p_ends).instr pc = some (.mac r k d pu)) ∨
       (∃ pc k n pu al, (M.code p_ends).instr pc = some (.crypto k n pu al)) ∨
@@ -132,15 +136,15 @@ theorem ends_rowsHold_faultfree {M : CodeModel} {h : Hw} (hE : M.elaborate = ela
     short path, `1` in the long loop. -/
 def endsB (u : CSys) : ℚ :=
   if u.ref.ended 0 then 0
-  else if (u.ctl 0).pc = 6 then 1 / 2
-  else if (u.ctl 0).pc = 7 then
+  else if (u.ctl 0).pc = pEndsD.length then 1 / 2
+  else if (u.ctl 0).pc = pEndsD.length + 1 then
     (match newestReceived u.ref 0 0 with
       | none => 1 / 2
       | some m => if m.payload = 0 then 0 else 1)
-  else if (u.ctl 0).pc = 8 then
+  else if (u.ctl 0).pc = pEndsD.length + 2 then
     (if ((u.ctl 0).msg 1).elim 0 Msg.payload = 0 then 0 else 1)
-  else if (u.ctl 0).pc = 9 then (if (u.ctl 0).reg 2 = 0 then 0 else 1)
-  else if (u.ctl 0).pc = 10 then 0
+  else if (u.ctl 0).pc = pEndsD.length + 3 then (if (u.ctl 0).reg 2 = 0 then 0 else 1)
+  else if (u.ctl 0).pc = pEndsD.length + 4 then 0
   else 1
 
 open Classical in
@@ -178,9 +182,9 @@ theorem endsB_ind_le {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaults = fal
       ends_progressEnabled hf hc _ _ hinv hnotended le_rfl
     rcases hW.1 with hacts | ⟨ch', hmem, c0, vv, d, cell, w, rd, hform⟩ | hnoProg
     · -- at least `100` acting steps: the long loop
-      have hpcases : ((lastState u0 (beforeHw h)).ctl 0).pc = 11 ∨
-          ((lastState u0 (beforeHw h)).ctl 0).pc = 12 ∨
-          ((lastState u0 (beforeHw h)).ctl 0).pc = 13 := by
+      have hpcases : ((lastState u0 (beforeHw h)).ctl 0).pc = pEndsD.length + 5 ∨
+          ((lastState u0 (beforeHw h)).ctl 0).pc = pEndsD.length + 6 ∨
+          ((lastState u0 (beforeHw h)).ctl 0).pc = pEndsD.length + 7 := by
         obtain ⟨-, -, -, -, -, hphase⟩ := hinv
         rcases hphase with ⟨hpc, -, -, -, -⟩ | ⟨hpc, -, -, -, -⟩ | ⟨hpc, -, -, -, -⟩ |
           ⟨hpc, -, -, -, -⟩ | ⟨hpc, -, -, hendseg, -⟩ | ⟨hpc, -, -, -, -⟩ |
@@ -203,15 +207,18 @@ theorem endsB_ind_le {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaults = fal
         simp only [endsB, hnotended, Bool.false_eq_true, ↓reduceIte]
         rcases hpcases with hpc | hpc | hpc <;>
           simp only [hpc, ↓reduceIte,
-            show ¬((11 : Nat) = 6) by omega, show ¬((11 : Nat) = 7) by omega,
-            show ¬((11 : Nat) = 8) by omega, show ¬((11 : Nat) = 9) by omega,
-            show ¬((11 : Nat) = 10) by omega,
-            show ¬((12 : Nat) = 6) by omega, show ¬((12 : Nat) = 7) by omega,
-            show ¬((12 : Nat) = 8) by omega, show ¬((12 : Nat) = 9) by omega,
-            show ¬((12 : Nat) = 10) by omega,
-            show ¬((13 : Nat) = 6) by omega, show ¬((13 : Nat) = 7) by omega,
-            show ¬((13 : Nat) = 8) by omega, show ¬((13 : Nat) = 9) by omega,
-            show ¬((13 : Nat) = 10) by omega]
+            show ¬(pEndsD.length + 5 = pEndsD.length) by omega, show ¬(pEndsD.length + 5 = pEndsD.length + 1) by omega,
+            show ¬(pEndsD.length + 5 = pEndsD.length + 2) by omega,
+            show ¬(pEndsD.length + 5 = pEndsD.length + 3) by omega,
+            show ¬(pEndsD.length + 5 = pEndsD.length + 4) by omega,
+            show ¬(pEndsD.length + 6 = pEndsD.length) by omega, show ¬(pEndsD.length + 6 = pEndsD.length + 1) by omega,
+            show ¬(pEndsD.length + 6 = pEndsD.length + 2) by omega,
+            show ¬(pEndsD.length + 6 = pEndsD.length + 3) by omega,
+            show ¬(pEndsD.length + 6 = pEndsD.length + 4) by omega,
+            show ¬(pEndsD.length + 7 = pEndsD.length) by omega, show ¬(pEndsD.length + 7 = pEndsD.length + 1) by omega,
+            show ¬(pEndsD.length + 7 = pEndsD.length + 2) by omega,
+            show ¬(pEndsD.length + 7 = pEndsD.length + 3) by omega,
+            show ¬(pEndsD.length + 7 = pEndsD.length + 4) by omega]
       rw [hBeq]
     · exact absurd hform (hnoPre ch' hmem c0 0 vv d cell w rd)
     · exact absurd hprog hnoProg
