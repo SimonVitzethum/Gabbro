@@ -360,9 +360,9 @@ theorem blindContractRefuser_erfuellbar : ∃ p, WellFormedText p ∧
       "declare row 5\ndeclare row 12\ndeclare row 15\ndeclare label 0 1\n" = 0 := rfl
   refine ⟨"declare row 5\ndeclare row 12\ndeclare row 15\ndeclare label 0 1\n",
     ⟨rfl, ?_, ?_, ?_⟩, ⟨0, by rw [hlab]; omega⟩, by rw [hos]; omega,
-    by rw [hrows]; exact List.mem_cons_self 5 _
-    by rw [hrows]; exact List.mem_cons_of_mem _ (List.mem_cons_self 12 _)
-    by rw [hrows]; exact List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_self 15 _))⟩
+    by rw [hrows]; exact List.mem_cons_self,
+    by rw [hrows]; exact List.mem_cons_of_mem _ List.mem_cons_self,
+    by rw [hrows]; exact List.mem_cons_of_mem _ (List.mem_cons_of_mem _ List.mem_cons_self)⟩
   · refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_,
       ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_,
       ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
