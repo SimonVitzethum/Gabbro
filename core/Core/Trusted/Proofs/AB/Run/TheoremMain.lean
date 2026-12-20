@@ -47,20 +47,8 @@ theorem readX_executionOf {code : Code} {decl : Decl} {hw : Hw} {dom : Ctx → D
         · exact Or.inr (Or.inl h)
         · exact Or.inr (Or.inr (Or.inl h))
         · exact Or.inr (Or.inr (Or.inr (Or.inl h)))
-        · exact Or.inr (Or.inr (Or.inr (Or.inr h)))
-        · exfalso
-          obtain ⟨_, hpe, _⟩ := (mem_evsFrom hdom _ 0 rfl p).mp hp
-          obtain ⟨hpl, hep⟩ := reading_at hpe
-          have hms := allSteps_at hg.memorySafe hpl
-          cases hr : (emitted CEv.emit es)[p.1] with
-          | undReg c' pc' r' v' cap' npc' =>
-            rw [hr] at hms
-            exact False.elim hms
-          | _ =>
-            rw [hr] at hep
-            simp only [readStep] at hep
-            rw [h] at hep
-            cases hep⟩
+        · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl h))))
+        · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨pc, r, v, hh, npc, h⟩))))⟩
     intro hc0 p hp hpnc
     obtain ⟨_, hpe, hpm⟩ := (mem_evsFrom hdom _ 0 rfl p).mp hp
     have hpc : p.2.ctx = c := by
@@ -176,8 +164,24 @@ theorem readX_executionOf {code : Code} {decl : Decl} {hw : Hw} {dom : Ctx → D
                 · have hev : (Execution.ofList (readRun (State.empty dom dR) [] (emitted CEv.emit es)) dom dR).event r =
                     some (.revoke hrevk.choose hrevk.choose_spec.choose hrevk.choose_spec.choose_spec.choose) := hrevk.choose_spec.choose_spec.choose_spec
                   obtain ⟨_, hs⟩ := reading_at (hev : (readRun (State.empty dom dR) [] (emitted CEv.emit es))[r]? = _)
-                  obtain ⟨cap0, shp0, hr0, hh⟩ := readStep_revoke_inv hs.symm
-                  have hin := revoked_mem_of_reading (not_mem_restore_of_cryptoHygienic hg.cryptoHygienic) (Nat.le_of_lt hpl) hrp hr0
+                  obtain ⟨cap0, _, hr0, hh⟩ := readStep_revoke_inv hs.symm
+                  have h1 : (emitted CEv.emit es)[r] = .revoke hrevk.choose cap0 _ :=
+                    hr0
+                  rw [h1] at hfreestep
+                  cases hfreestep
+                · have hev : (Execution.ofList (readRun (State.empty dom dR) [] (emitted CEv.emit es)) dom dR).event r =
+                    some (.revoke hrevk.choose hrevk.choose_spec.choose hrevk.choose_spec.choose_spec.choose) := hrevk.choose_spec.choose_spec.choose_spec
+                  obtain ⟨_, hs⟩ := reading_at (hev : (readRun (State.empty dom dR) [] (emitted CEv.emit es))[r]? = _)
+                  obtain ⟨cap0, _, hr0, hh⟩ := readStep_revoke_inv hs.symm
+                  have h1 : (emitted CEv.emit es)[r] = .revoke hrevk.choose cap0 _ :=
+                    hr0
+                  rw [h1] at hquarstep
+                  cases hquarstep
+            · left
+              intro r c' h' shp hrp hev hbg
+              obtain ⟨_, hs⟩ := reading_at (hev : (readRun (State.empty dom dR) [] (emitted CEv.emit es))[r]? = _)
+              obtain ⟨cap0, shp0, hr0, hh⟩ := readStep_revoke_inv hs.symm
+              have hin := revoked_mem_of_reading (not_mem_restore_of_cryptoHygienic hg.cryptoHygienic) (Nat.le_of_lt hpl) hrp hr0
               obtain ⟨hb, hg⟩ := hbg
               rw [hh] at hb hg
               have hl : cap0.loc = cap.loc := hb
@@ -281,8 +285,24 @@ theorem readX_executionOf {code : Code} {decl : Decl} {hw : Hw} {dom : Ctx → D
                 · have hev : (Execution.ofList (readRun (State.empty dom dR) [] (emitted CEv.emit es)) dom dR).event r =
                     some (.revoke hrevk.choose hrevk.choose_spec.choose hrevk.choose_spec.choose_spec.choose) := hrevk.choose_spec.choose_spec.choose_spec
                   obtain ⟨_, hs⟩ := reading_at (hev : (readRun (State.empty dom dR) [] (emitted CEv.emit es))[r]? = _)
-                  obtain ⟨cap0, shp0, hr0, hh⟩ := readStep_revoke_inv hs.symm
-                  have hin := revoked_mem_of_reading (not_mem_restore_of_cryptoHygienic hg.cryptoHygienic) (Nat.le_of_lt hpl) hrp hr0
+                  obtain ⟨cap0, _, hr0, hh⟩ := readStep_revoke_inv hs.symm
+                  have h1 : (emitted CEv.emit es)[r] = .revoke hrevk.choose cap0 _ :=
+                    hr0
+                  rw [h1] at hfreestep
+                  simp only [Option.some.injEq, ↓reduceCtorEq] at hfreestep
+                · have hev : (Execution.ofList (readRun (State.empty dom dR) [] (emitted CEv.emit es)) dom dR).event r =
+                    some (.revoke hrevk.choose hrevk.choose_spec.choose hrevk.choose_spec.choose_spec.choose) := hrevk.choose_spec.choose_spec.choose_spec
+                  obtain ⟨_, hs⟩ := reading_at (hev : (readRun (State.empty dom dR) [] (emitted CEv.emit es))[r]? = _)
+                  obtain ⟨cap0, _, hr0, hh⟩ := readStep_revoke_inv hs.symm
+                  have h1 : (emitted CEv.emit es)[r] = .revoke hrevk.choose cap0 _ :=
+                    hr0
+                  rw [h1] at hquarstep
+                  simp only [Option.some.injEq, ↓reduceCtorEq] at hquarstep
+            · left
+              intro r c' h' shp hrp hev hbg
+              obtain ⟨_, hs⟩ := reading_at (hev : (readRun (State.empty dom dR) [] (emitted CEv.emit es))[r]? = _)
+              obtain ⟨cap0, shp0, hr0, hh⟩ := readStep_revoke_inv hs.symm
+              have hin := revoked_mem_of_reading (not_mem_restore_of_cryptoHygienic hg.cryptoHygienic) (Nat.le_of_lt hpl) hrp hr0
               obtain ⟨hb, hg⟩ := hbg
               rw [hh] at hb hg
               have hl : cap0.loc = via.loc := hb
