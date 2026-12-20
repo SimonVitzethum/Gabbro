@@ -134,6 +134,7 @@ theorem restartCtlOk_erfuellbar (code : Code) : ∃ ctl : Ctx → Ctl, RestartCt
 /-- A crash restart control exists on B (the free entry controls). -/
 theorem restartTCtlOk_erfuellbar (code : Code) (c : Ctx) :
     ∃ t' : Gabbro.Core.Axiomatic.TCtl, Gabbro.Core.Axiomatic.RestartTCtlOk code c t' :=
-  ⟨Gabbro.Core.Axiomatic.TCtl.freeInit code c, Or.inl ((admissibleTCtl_freeInit code) c)⟩
+  ⟨Gabbro.Core.Axiomatic.TCtl.freeInit code c,
+    Or.inl ⟨rfl, fun _ => ⟨rfl, rfl, rfl, rfl, rfl, Nat.two_pow_pos 64, Nat.two_pow_pos 64⟩, rfl, rfl⟩⟩
 
 end Gabbro.Core.Ref
