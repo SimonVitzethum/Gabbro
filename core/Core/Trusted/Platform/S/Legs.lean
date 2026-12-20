@@ -78,7 +78,8 @@ def OutsideKeeps (conf : Nat → Bool) : Prop :=
 
 /-- The step at `g` gives thread `k` the region at `base`, with the right to write it when `w`: its allocation by
     `k` (which may write), a give to the context of `k` (with the right the give passes), or a protect of it by a
-    thread of the context of `k` (read-only). -/
+    thread of the context of `k` (read-only: after `protect` every thread of the context holds the region only
+    to read it, as the register copies become read-only in A and B). -/
 def GivesWith (k base g : Nat) (w : Bool) : Prop :=
   (∃ s l, Allocates tr img g base s l ∧ tr.thread g = some k ∧ w = true) ∨
   (∃ keep c, tr.op img g = some (.give c base keep w) ∧ tr.ctx img g k = some c) ∨
