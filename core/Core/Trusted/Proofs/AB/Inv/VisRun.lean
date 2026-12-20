@@ -111,7 +111,7 @@ theorem vis_run (dom : Ctx → Domain) (run : Run) (hms : MemorySafe (State.empt
   induction n with
   | zero =>
     intro _
-    refine ⟨⟨fun l => rfl, fun l => rfl, fun b => rfl, fun l c ev h => by cases h⟩, fun u c h hu => ?_⟩
+    refine ⟨⟨fun l => rfl, fun l => rfl, fun b => rfl, fun l c via ev h => by cases h⟩, fun u c h hu => ?_⟩
     rcases hu with hu | hu <;> cases hu
   | succ n ih =>
     intro hn
@@ -127,10 +127,11 @@ theorem vis_run (dom : Ctx → Domain) (run : Run) (hms : MemorySafe (State.empt
       · exact cellSize_usable dom run (by omega) hres hms'
     have hms'' := allSteps_at hms hnl
     have hdev : ∀ l, run[n] = .drainDev l →
-        ∃ c ev, (c, ev) ∈ ((State.empty dom dR).after (run.take n)).devPending ∧ ev.loc = l := by
+        ∃ c via ev, (c, via, ev) ∈ ((State.empty dom dR).after (run.take n)).devPending ∧ ev.loc = l := by
       intro l hl
       rw [hl] at hms''
-      exact hms''
+      obtain ⟨c, via, ev, hfind, hloc, -, -⟩ := hms''
+      exact ⟨c, via, ev, List.mem_of_find?_eq_some hfind, hloc⟩
     have hdevw : ∀ c via ev, run[n] = .devWrite c via ev → ev.kind = .write := by
       intro c via ev hl
       rw [hl] at hms''
