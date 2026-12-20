@@ -172,7 +172,7 @@ theorem refSatisfyingRunAll :
           simp only [List.mem_singleton] at h
           have hfst := congrArg Prod.fst h
           cases hfst
-      rw [ha0, Nat.zero_div, Nat.mod_eq_of_lt (by omega : (0 : Nat) < 256)] at hbe
+      rw [ha0, Nat.zero_div, Nat.mod_eq_of_lt (Nat.zero_lt_succ 255)] at hbe
       exact hbe
   · exact allSteps_cons_of True.intro (allSteps_cons_of True.intro (allSteps_cons_of True.intro (allSteps_cons_of True.intro (allSteps_cons_of True.intro (allSteps_singleton_of _ _ True.intro)))))
   · refine allSteps_cons_of ?_ (allSteps_cons_of ?_ (allSteps_cons_of ?_ (allSteps_cons_of ?_ (allSteps_cons_of ?_ (allSteps_singleton_of _ _ ?_)))))
