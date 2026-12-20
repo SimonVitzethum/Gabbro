@@ -65,7 +65,7 @@ theorem xRf_noSw : ∀ i j, ¬ Sw xRf i j := by
     ⟨_, _, _, _, _, _, _, hi, _, _, _, _, _⟩ |
     ⟨_, _, _, _, _, _, hi, _, _, _, _, _⟩ | ⟨_, _, _, hp, -⟩
   · obtain ⟨hr1, _, _⟩ := hw2
-    have hc := xRf_cases i _ hi
+    (try rcases hi with hi | hi) <;> have hc := xRf_cases i _ hi
     rcases hc with ⟨_, heq⟩ | ⟨rfl, he⟩
     · cases heq
     · cases he
@@ -73,23 +73,23 @@ theorem xRf_noSw : ∀ i j, ¬ Sw xRf i j := by
   · rcases h with ⟨_, ⟨_, _, _, _, hi, _, _⟩ | ⟨_, _, _, hi, _⟩ | ⟨_, _, _, _, _, _, hi, _, _⟩ | ⟨_, hi⟩ |
       ⟨_, _, _, _, _, hi, _, _⟩ | ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, hi, _⟩ | ⟨_, _, _, _, hi, _⟩ | ⟨hi, _⟩ | ⟨_, _, _, hi, _⟩⟩
     all_goals
-      have hc := xRf_cases _ _ hi
+      (try rcases hi with hi | hi) <;> have hc := xRf_cases _ _ hi
       rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
-  · have hc := xRf_cases i _ hi
+  · (try rcases hi with hi | hi) <;> have hc := xRf_cases i _ hi
     rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
-  · have hc := xRf_cases i _ hi
+  · (try rcases hi with hi | hi) <;> have hc := xRf_cases i _ hi
     rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
-  · have hc := xRf_cases _ _ hi
+  · (try rcases hi with hi | hi) <;> have hc := xRf_cases _ _ hi
     rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
-  · have hc := xRf_cases _ _ hi
+  · (try rcases hi with hi | hi) <;> have hc := xRf_cases _ _ hi
     rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
   · have hc := xRf_cases j _ hj
     rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
-  · have hc := xRf_cases _ _ hi
+  · (try rcases hi with hi | hi) <;> have hc := xRf_cases _ _ hi
     rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
-  · have hc := xRf_cases _ _ hi
+  · (try rcases hi with hi | hi) <;> have hc := xRf_cases _ _ hi
     rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
-  · have hc := xRf_cases _ _ hi
+  · (try rcases hi with hi | hi) <;> have hc := xRf_cases _ _ hi
     rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
   · have hc := xRf_cases i _ hp.1
     rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
@@ -113,14 +113,13 @@ theorem xRf_noEndsLoses : (∀ f base gen, ¬ xRf.Ends f base gen) ∧
       rcases xRf_mem_cases (xRf_mem_of heq) with h | h <;> cases h
   · intro c h l hL
     simp only [Execution.Loses] at hL
-    rcases hL with ⟨d, a, _, heq⟩ | ⟨d, _, heq⟩ | heq | heq | heq | heq | heq | heq | ⟨_, _, heq⟩ | ⟨d, heq⟩ <;>
-    rcases hL with ⟨d, a, _, heq⟩ | ⟨d, _, heq⟩ | heq | heq | ⟨_, heq, -, -⟩ | heq | heq | ⟨_, _, heq⟩ | ⟨d, heq⟩ <;>
+    rcases hL with ⟨d, a, _, heq⟩ | ⟨d, _, heq⟩ | heq | heq | ⟨_, heq, -, -⟩ | heq | heq | heq | heq | ⟨_, _, heq⟩ | ⟨d, heq⟩ <;>
       rcases xRf_mem_cases (xRf_mem_of heq) with h | h <;> cases h
 /-- The reads-from run is spatially safe. -/
 theorem xRf_spatial : Spatial xRf := by
   refine ⟨⟨?_, ?_⟩, spatialCompare_ofList _ _ rfl⟩
   intro i h e a d hi
-  have hc := xRf_cases i _ hi
+  (try rcases hi with hi | hi) <;> have hc := xRf_cases i _ hi
   rcases hc with ⟨_, heq⟩ | ⟨rfl, he⟩
   · cases heq
   · cases he
@@ -132,7 +131,7 @@ theorem xRf_spatial : Spatial xRf := by
     · exact ⟨0, 1, 0, 0, .data, 0, Or.inl ⟨0, 0, _, _, rfl⟩, le_rfl, (by show (0:ℕ) < 1; omega), (by omega), (by show (0 : Nat) + 1 ≤ 2 ^ 64; omega), fun _ h => by cases h⟩
 
   · intro i h e hi
-    have hc := xRf_cases i _ hi
+    (try rcases hi with hi | hi) <;> have hc := xRf_cases i _ hi
     rcases hc with ⟨_, heq⟩ | ⟨rfl, he⟩ <;> first | cases heq | cases he
 
 /-- Spatial safety of accesses with the creation bound is satisfiable. -/
@@ -147,7 +146,7 @@ theorem spatialCompare_erfuellbar : ∃ x : Execution, SpatialCompare x :=
 theorem xRf_temporal : Temporal xRf := by
   refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩
   · intro i ev c h hi hu
-    have hc := xRf_cases i _ hi
+    (try rcases hi with hi | hi) <;> have hc := xRf_cases i _ hi
     rcases hc with ⟨rfl, rfl⟩ | ⟨rfl, he⟩
     · exact (hu : False).elim
     · cases he
@@ -211,22 +210,14 @@ theorem xRf_disjointRace : Disjoint xRf ∧ RaceFree xRf := by
         · cases heq2
       have hb0 : b = 0 := by
         have hc := xRf_cases b _ heq'
+        rcases hc with ⟨h, _⟩ | ⟨_, heq2⟩
+        · exact h
+        · cases heq2
       exact absurd (ha0.trans hb0.symm) hne
-  · intro i j h1 e1 a1 d1 h2 e2 a2 d2 hi hj hctx hlo hwr hat
-    obtain ⟨c, dur, _, _, heq⟩ := ha
-    obtain ⟨c', dur', _, _, heq'⟩ := hb
-    have ha0 : a = 0 := by
-      have hc := xRf_cases a _ heq
-      rcases hc with ⟨h, _⟩ | ⟨_, heq2⟩
-      · exact h
-      · cases heq2
-    have hb0 : b = 0 := by
-      have hc := xRf_cases b _ heq'
-    exact absurd (ha0.trans hb0.symm) hne
   · refine ⟨?_, ?_, ?_⟩
     intro i j h1 e1 a1 d1 h2 e2 a2 d2 hi hj hctx hlo hwr hat
     have hi1 : i = 1 := by
-      have hc := xRf_cases i _ hi
+      (try rcases hi with hi | hi) <;> have hc := xRf_cases i _ hi
       rcases hc with ⟨_, heq⟩ | ⟨h, _⟩
       · cases heq
       · exact h
@@ -255,50 +246,50 @@ theorem xRf_noEffectLeak : Current xRf ∧ NoLeak xRf ∧ Confined xRf := by
   refine ⟨?_, ?_, ?_⟩
   · refine ⟨?_, ?_, ?_⟩
     · intro i h e a d hi
-      have hc := xRf_cases i _ hi
+      (try rcases hi with hi | hi) <;> have hc := xRf_cases i _ hi
       rcases hc with ⟨rfl, heq⟩ | ⟨rfl, heq⟩
       · cases heq
       · rw [Ev.access.injEq] at heq
         cases heq.2.2.1
     · intro i c m ch r a hi
-      have hc := xRf_cases i _ hi
+      (try rcases hi with hi | hi) <;> have hc := xRf_cases i _ hi
       rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
     · intro i c d h a shp hi
-      have hc := xRf_cases i _ hi
+      (try rcases hi with hi | hi) <;> have hc := xRf_cases i _ hi
       rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
   · refine ⟨?_, ?_, ?_, ?_, ?_⟩
     · intro i c h hi hh
-      have hc := xRf_cases i _ hi
+      (try rcases hi with hi | hi) <;> have hc := xRf_cases i _ hi
       rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
     · intro i c l r hi
       refine ⟨?_, ?_⟩
       · intro a ha hai
-        have hc := xRf_cases i _ hi
+        (try rcases hi with hi | hi) <;> have hc := xRf_cases i _ hi
         rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
       · intro w hw hwi
-        have hc := xRf_cases i _ hi
+        (try rcases hi with hi | hi) <;> have hc := xRf_cases i _ hi
         rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
     · intro i c d h hi hh
-      have hc := xRf_cases i _ hi
+      (try rcases hi with hi | hi) <;> have hc := xRf_cases i _ hi
       rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
     · intro i c d l r hi
       refine ⟨?_, ?_⟩
       · intro a ha hai
-        have hc := xRf_cases i _ hi
+        (try rcases hi with hi | hi) <;> have hc := xRf_cases i _ hi
         rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
       · intro w hw hwi
-        have hc := xRf_cases i _ hi
+        (try rcases hi with hi | hi) <;> have hc := xRf_cases i _ hi
         rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
     · intro i c₀ c hsx l r hi
       refine ⟨?_, ?_⟩
       · intro a ha hai
-        have hc := xRf_cases i _ hi
+        (try rcases hi with hi | hi) <;> have hc := xRf_cases i _ hi
         rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
       · intro w hw hwi
-        have hc := xRf_cases i _ hi
+        (try rcases hi with hi | hi) <;> have hc := xRf_cases i _ hi
         rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
   · intro i c d h a shp hi
-    have hc := xRf_cases i _ hi
+    (try rcases hi with hi | hi) <;> have hc := xRf_cases i _ hi
     rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
 /-- The reads-from run keeps locks, provenance, phases, time, barriers, jumps and flows. -/
 theorem xRf_controlFlow :
@@ -306,19 +297,19 @@ theorem xRf_controlFlow :
   refine ⟨?_, ?_, ?_, ?_⟩
   · constructor
     · intro i c l rank hi
-      have hc := xRf_cases i _ hi
+      (try rcases hi with hi | hi) <;> have hc := xRf_cases i _ hi
       rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
     · intro i c l hi
-      have hc := xRf_cases i _ hi
+      (try rcases hi with hi | hi) <;> have hc := xRf_cases i _ hi
       rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
   · intro _ _ i c m _ _ hi
-    have hc := xRf_cases i _ hi
+    (try rcases hi with hi | hi) <;> have hc := xRf_cases i _ hi
     rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
   · intro i c a b dur _ _ _ hi
-    have hc := xRf_cases i _ hi
+    (try rcases hi with hi | hi) <;> have hc := xRf_cases i _ hi
     rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
   · intro i c m ch r a hi
-    have hc := xRf_cases i _ hi
+    (try rcases hi with hi | hi) <;> have hc := xRf_cases i _ hi
     rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
 
 /-- The reads-from run keeps secrets, take-back order and budgets. -/
@@ -327,7 +318,7 @@ theorem xRf_rest :
   refine ⟨?_, ?_⟩
   · refine ⟨fun i c d' hi => ?_, fun i c d' hi => ?_⟩
     all_goals
-      have hc := xRf_cases i _ hi
+      (try rcases hi with hi | hi) <;> have hc := xRf_cases i _ hi
       rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
   · exact ofList_budgetsMet _ 0 0
       (by intro e he

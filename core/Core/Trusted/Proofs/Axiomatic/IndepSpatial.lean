@@ -133,15 +133,13 @@ theorem xSpatial_noLoses : ∀ l, l ≠ 1 → ¬ xSpatial.Loses 0 hSread l := by
   · rcases xSpatial_mem_cases (xSpatial_mem_of heq) with h | h | h <;> cases h
   · rcases xSpatial_mem_cases (xSpatial_mem_of heq) with h | h | h <;> cases h
   · rcases xSpatial_mem_cases (xSpatial_mem_of heq) with h | h | h <;> cases h
-  · rcases xSpatial_cases l _ heq with ⟨h1, -⟩ | ⟨h1, he⟩ | ⟨h1, he⟩ | ⟨h1, -⟩
-    · subst h1
-      cases heq
-    · subst h1
-      cases he
+  · rcases xSpatial_cases l _ heq with ⟨h1, he⟩ | ⟨h1, he⟩ | ⟨h1, he⟩
     · subst h1
       cases he
     · subst h1
       exact absurd rfl hl
+    · subst h1
+      cases he
 
 /-- The spatial run gives the handle by allocation. -/
 theorem xSpatial_gives : xSpatial.Gives 0 hS 0 :=
@@ -248,18 +246,11 @@ theorem xSpatial_disjointRace : Disjoint xSpatial ∧ RaceFree xSpatial := by
         · cases heq2
       have hb0 : b = 0 := by
         have hc := xSpatial_cases b _ heq'
+        rcases hc with ⟨h, _⟩ | ⟨_, heq2⟩ | ⟨_, heq2⟩
+        · exact h
+        · cases heq2
+        · cases heq2
       exact absurd (ha0.trans hb0.symm) hne
-  · intro i j h1 e1 a1 d1 h2 e2 a2 d2 hi hj hctx hlo hwr hat
-    obtain ⟨c, dur, _, _, heq⟩ := ha
-    obtain ⟨c', dur', _, _, heq'⟩ := hb
-    have ha0 : a = 0 := by
-      have hc := xSpatial_cases a _ heq
-      rcases hc with ⟨h, _⟩ | ⟨_, heq2⟩ | ⟨_, heq2⟩
-      · exact h
-      · cases heq2
-    have hb0 : b = 0 := by
-      have hc := xSpatial_cases b _ heq'
-    exact absurd (ha0.trans hb0.symm) hne
   · refine ⟨?_, ?_, ?_⟩
     intro i j h1 e1 a1 d1 h2 e2 a2 d2 hi hj hctx hlo hwr hat
     have hi1 : i = 2 := by
