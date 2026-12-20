@@ -124,23 +124,29 @@ theorem sets_iff {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR 
             split
             · next hb =>
               exact ⟨{ cellu with state := .freed }, by rw [← hb, hc]; rfl, hg, hsz, hcr⟩
-            · exact ⟨cellu, hc, hg, hsz, hcr⟩
+            · refine ⟨cellu, hc, hg, hsz, ?_⟩
+              exact hcr
           | quarantine c₂ via =>
             rw [apply_quarantine_cells]
             split
             · next hb =>
-exact ⟨{ cellu with state := .quarantined }, by rw [← hb, hc]; rfl, hg, hsz, hcr⟩
-            · exact ⟨cellu, hc, hg, hsz, hcr⟩
+              refine ⟨{ cellu with state := .quarantined }, ?_, hg, hsz, hcr⟩
+              rw [← hb, hc]
+            · refine ⟨cellu, hc, hg, hsz, ?_⟩
+              exact hcr
           | revoke c₂ via =>
             rw [apply_revoke_cells]
             split
             · next hb =>
-exact ⟨{ cellu with state := .quarantined }, by rw [← hb, hc]; rfl, hg, hsz, hcr⟩
-            · exact ⟨cellu, hc, hg, hsz, hcr⟩
+              refine ⟨{ cellu with state := .quarantined }, ?_, hg, hsz, hcr⟩
+              rw [← hb, hc]
+            · refine ⟨cellu, hc, hg, hsz, ?_⟩
+              exact hcr
           | crash =>
             rw [apply_crash_cells, hc]
             exact ⟨{ cellu with state := .freed }, rfl, hg, hsz, hcr⟩
           | _ =>
+            rename_i st
             rw [apply_cells_other _ _ (by cases st <;> rfl)]
             exact ⟨cellu, hc, hg, hsz, hcr⟩
       obtain ⟨cellu, hcellu, hgencell, hszcell, hcr⟩ := hpers (u - (a + 1)) (by omega)
@@ -275,6 +281,7 @@ exact ⟨{ cellu with state := .quarantined }, by rw [← hb, hc]; rfl, hg, hsz,
             rw [apply_crash_cells, hck]
             exact hg
           | _ =>
+            rename_i st
             refine ⟨g, ?_, hgg⟩
             rw [apply_cells_other _ _ (by cases st <;> rfl), hck]
             exact hg
