@@ -20,7 +20,7 @@ theorem freshFree_append_alloc {dom : Ctx → Domain} {dur : Option (Nat × Nat)
     (ih1 : l ∈ ((State.empty dom dur).after run).freshFree ↔
       (Execution.ofList (readRun (State.empty dom dur) [] run) domB dur).FreshIn
         (readRun (State.empty dom dur) [] run).length l)
-    (ih2 : List.find? (fun p => decide (p.2.2.loc = l)) ((State.empty dom dur).after run).devPending ≠ none ↔
+    (ih2 : List.find? (fun p => decide (p.2.loc = l)) ((State.empty dom dur).after run).devPending ≠ none ↔
       PendingAt (readRun (State.empty dom dur) [] run) (readRun (State.empty dom dur) [] run).length l)
     (hvis : VisInv ((State.empty dom dur).after run) (readRun (State.empty dom dur) [] run))
     (hcov : CovInv (readRun (State.empty dom dur) [] run))
@@ -32,7 +32,7 @@ theorem freshFree_append_alloc {dom : Ctx → Domain} {dur : Option (Nat × Nat)
       (Execution.ofList ((readRun (State.empty dom dur) [] run) ++
         [readStep ((State.empty dom dur).after run) (readRun (State.empty dom dur) [] run) (.alloc c base size label kind purpose dstep layout exec shp)]) domB dur).FreshIn
         ((readRun (State.empty dom dur) [] run).length + 1) l) ∧
-    ((Step.apply ((State.empty dom dur).after run) (.alloc c base size label kind purpose dstep layout exec shp)).devPending.find? (fun p => p.2.2.loc = l) ≠ none ↔
+    ((Step.apply ((State.empty dom dur).after run) (.alloc c base size label kind purpose dstep layout exec shp)).devPending.find? (fun p => p.2.loc = l) ≠ none ↔
       PendingAt ((readRun (State.empty dom dur) [] run) ++
         [readStep ((State.empty dom dur).after run) (readRun (State.empty dom dur) [] run) (.alloc c base size label kind purpose dstep layout exec shp)])
         ((readRun (State.empty dom dur) [] run).length + 1) l) := by
@@ -78,11 +78,9 @@ theorem freshFree_append_alloc {dom : Ctx → Domain} {dur : Option (Nat × Nat)
       simp only [hevlen'', reduceCtorEq, or_false, false_or, exists_false, Execution.FreshAt, Execution.ResetsAt]
       constructor
       · intro hU
-        rcases hU with (⟨hh, e', a', d', hev', -, -⟩ | ⟨l', w', hh, ee, hev', -, -, -, -, -⟩ |
-          ⟨l', vv, hev', -⟩) |
+        rcases hU with (⟨hh, e', a', d', hev', -, -⟩ | ⟨l', w', hh, ee, hev', -, -, -, -, -⟩) |
           (⟨c', base', size', gen', owner', label', kind', purpose', d', ly', shp', hev', hb1, hb2, hnk⟩ |
            ⟨cc, hh2, hev', -⟩) | hF | hR | ⟨v, hfv⟩
-        · simp at hev'
         · simp at hev'
         · simp at hev'
         · obtain ⟨rfl, rfl, rfl, -, -, -, -, -, -, -, -⟩ := Option.some.inj hev'
@@ -99,19 +97,14 @@ theorem freshFree_append_alloc {dom : Ctx → Domain} {dur : Option (Nat × Nat)
     · simp only [Step.apply, hkeep, ↓reduceIte, List.mem_filter, ih1]
       constructor
       · intro hold
-        obtain ⟨u, hF, hu, -, -⟩ := hold.1
-        refine ⟨u, hF, by omega, ?_, ?_⟩
-        · intro k hk1 hk2
-          exact ⟨fun hc => by simp only [readStep, reduceCtorEq] at hc,
-            fun hw => by simp only [readStep, reduceCtorEq] at hw⟩
-        · intro w hw1 hw2
-          refine ⟨?_, ?_, ?_⟩
-          · intro _ hU
-            exact (hupd.mp hU).1 hkeep
-          · rintro ⟨c', base', size', gen', owner', label', kind', purpose', d', ly', shp', content', heq, -, -⟩
-            simp only [readStep, reduceCtorEq] at heq
-          · intro l' heq' _ w' hh' ee' hev'' hw' hloc' hwlt
-            simp only [readStep, reduceCtorEq] at heq'
+        refine Or.inl ⟨hold.1, ?_, ?_, ?_, ?_⟩
+        · exact fun h => by simp only [readStep, reduceCtorEq] at h
+        · intro _ hU
+          exact (hupd.mp hU).1 hkeep
+        · rintro ⟨c', base', size', gen', owner', label', kind', purpose', d', ly', shp', content', heq, -, -⟩
+          simp only [readStep, reduceCtorEq] at heq
+        · intro l' heq' _ w' hh' ee' hev'' hw' hloc' hwlt
+          simp only [readStep, reduceCtorEq] at heq'
       · rintro (⟨holdF, -, -, -, -⟩ | ⟨c', base', size', gen', owner', label', kind', purpose',
           d', ly', shp', content', heq, -, -, -⟩)
         · refine ⟨holdF, ?_⟩
@@ -131,25 +124,19 @@ theorem freshFree_append_alloc {dom : Ctx → Domain} {dur : Option (Nat × Nat)
           intro hcov
           rw [decide_eq_true hcov] at hold2
           simp only [Bool.not_true, Bool.false_eq_true] at hold2
-        obtain ⟨u, hF, hu, -, -⟩ := hold1
-        refine ⟨u, hF, by omega, ?_, ?_⟩
-        · intro k hk1 hk2
-          exact ⟨fun hc => by simp only [readStep, reduceCtorEq] at hc,
-            fun hw => by simp only [readStep, reduceCtorEq] at hw⟩
-        · intro w hw1 hw2
-          refine ⟨?_, ?_, ?_⟩
-          · intro _ hU
-            exact hncov ⟨(hupd.mp hU).2.1, (hupd.mp hU).2.2⟩
-          · rintro ⟨c', base', size', gen', owner', label', kind', purpose', d', ly', shp', content', heq, -, -⟩
-            simp only [readStep, Option.some.injEq, reduceCtorEq] at heq
-          · intro l' heq' _ w' hh' ee' hev'' hw' hloc' hwlt
-            simp only [readStep, Option.some.injEq, reduceCtorEq] at heq'
+        refine Or.inl ⟨hold1, fun h => (by simp only [readStep, Option.some.injEq, reduceCtorEq] at h), ?_, ?_, ?_⟩
+        · intro _ hU
+          exact hncov ⟨(hupd.mp hU).2.1, (hupd.mp hU).2.2⟩
+        · rintro ⟨c', base', size', gen', owner', label', kind', purpose', d', ly', shp', content', heq, -, -⟩
+          simp only [readStep, Option.some.injEq, reduceCtorEq] at heq
+        · intro l' heq' _ w' hh' ee' hev'' hw' hloc' hwlt
+          simp only [readStep, Option.some.injEq, reduceCtorEq] at heq'
       · rintro (⟨holdF, -, hcl1, -, -⟩ | ⟨c', base', size', gen', owner', label', kind', purpose',
           d', ly', shp', content', heq, -, -, -⟩)
         · refine ⟨holdF, ?_⟩
           by_cases hcov : base ≤ l ∧ l < base + size
           · exfalso
-            exact (hcl1 evs.length (by omega) (by omega)).1 (by rw [hevlen]; exact absurd rfl (by simp only [readStep, Option.some.injEq, reduceCtorEq]))
+            exact hcl1 (fun l' hl' => by simp only [readStep, Option.some.injEq, reduceCtorEq] at hl') (hupd.mpr ⟨hkeep, hcov.1, hcov.2⟩)
           · simp only [decide_eq_false hcov, Bool.false_or, Bool.not_false, eq_self_iff_true]
         · simp only [readStep, Option.some.injEq, reduceCtorEq] at heq
   ·
@@ -183,7 +170,7 @@ theorem freshFree_append_allocFresh {dom : Ctx → Domain} {dur : Option (Nat ×
     (ih1 : l ∈ ((State.empty dom dur).after run).freshFree ↔
       (Execution.ofList (readRun (State.empty dom dur) [] run) domB dur).FreshIn
         (readRun (State.empty dom dur) [] run).length l)
-    (ih2 : List.find? (fun p => decide (p.2.2.loc = l)) ((State.empty dom dur).after run).devPending ≠ none ↔
+    (ih2 : List.find? (fun p => decide (p.2.loc = l)) ((State.empty dom dur).after run).devPending ≠ none ↔
       PendingAt (readRun (State.empty dom dur) [] run) (readRun (State.empty dom dur) [] run).length l)
     (hvis : VisInv ((State.empty dom dur).after run) (readRun (State.empty dom dur) [] run))
     (hcov : CovInv (readRun (State.empty dom dur) [] run))
@@ -195,7 +182,7 @@ theorem freshFree_append_allocFresh {dom : Ctx → Domain} {dur : Option (Nat ×
       (Execution.ofList ((readRun (State.empty dom dur) [] run) ++
         [readStep ((State.empty dom dur).after run) (readRun (State.empty dom dur) [] run) (.allocFresh c base size label kind purpose dstep layout exec shp content)]) domB dur).FreshIn
         ((readRun (State.empty dom dur) [] run).length + 1) l) ∧
-    ((Step.apply ((State.empty dom dur).after run) (.allocFresh c base size label kind purpose dstep layout exec shp content)).devPending.find? (fun p => p.2.2.loc = l) ≠ none ↔
+    ((Step.apply ((State.empty dom dur).after run) (.allocFresh c base size label kind purpose dstep layout exec shp content)).devPending.find? (fun p => p.2.loc = l) ≠ none ↔
       PendingAt ((readRun (State.empty dom dur) [] run) ++
         [readStep ((State.empty dom dur).after run) (readRun (State.empty dom dur) [] run) (.allocFresh c base size label kind purpose dstep layout exec shp content)])
         ((readRun (State.empty dom dur) [] run).length + 1) l) := by
