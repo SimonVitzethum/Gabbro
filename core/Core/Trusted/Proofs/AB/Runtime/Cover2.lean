@@ -200,7 +200,7 @@ theorem updates_of_in (hpre : ∀ i, i < evs.length → R[i]? = evs[i]?) {u : Na
         exact Or.inl (Or.inl ⟨hh, ev, a, d, hx, hup.1, hup.2⟩)
       | fault l' v =>
         change setsIn evs l (some (Ev.fault l' v)) = true at hup
-        simp only [setsIn, faultsIn, undWritesIn, zeroesIn, Bool.false_or] at hup
+        simp only [setsIn, faultsIn, undWritesIn, zeroesIn, Bool.false_or, Bool.or_false] at hup
         rw [decide_eq_true_eq] at hup
         subst hup
         exact Or.inr (Or.inr ⟨v, hx⟩)
