@@ -228,7 +228,8 @@ theorem hb_append_iff_term {y : Execution} (hWF : y.WellFormed)
         hh | ⟨c, c', d, e, -, hsp, -, -, -⟩ | ⟨c, c', hEnd, hJoin, -⟩ | ⟨-, hpre⟩ |
         ⟨hh1, e1, a1, d1, c, h2, hiEv, -, -, -, -, -⟩ | ⟨hh1, e1, c, h2, hiEv, -, -, -, -, -⟩ |
         ⟨hh1, cg, ddg, ag, shpg, cg', h2, hiEv, -, -, -, -, -, -⟩ |
-        ⟨hh1, csh, ddsh, shpsh, csh', h2, hiEv, -, -, -, -, -⟩
+        ⟨hh1, csh, ddsh, shpsh, csh', h2, hiEv, -, -, -, -, -⟩ |
+        ⟨hh1, e1, l, hnew, -⟩
       · exact (term_not_access (hcls _ _ hiEv) rfl).elim
       · rw [hHoffY] at hh
         exact Hb.sw (Or.inr (Or.inl ((canonical_append_iff_term (dom0 := dom0) (dur := dur) hWF tail hi hj).mpr hh)))
@@ -241,6 +242,7 @@ theorem hb_append_iff_term {y : Execution} (hWF : y.WellFormed)
       · exact (term_not_devWrite (hcls _ _ hiEv) rfl).elim
       · exact (term_not_grant (hcls _ _ hiEv) rfl).elim
       · exact (term_not_share (hcls _ _ hiEv) rfl).elim
+      · exact (term_not_devWrite (hcls _ _ hnew.1) rfl).elim
     | trans h1 h2 ih1 ih2 =>
       refine Hb.trans (ih1 hi ?_) (ih2 ?_ hj)
       · have hbc := hWF.hbForward _ _ h2
@@ -256,7 +258,8 @@ theorem hb_append_iff_term {y : Execution} (hWF : y.WellFormed)
         hh | ⟨c, c', d, e, -, hsp, -, -, -⟩ | ⟨c, c', hEnd, hJoin, -⟩ | ⟨-, hpre⟩ |
         ⟨hh1, e1, a1, d1, c, h2, hiEv, -, -, -, -, -⟩ | ⟨hh1, e1, c, h2, hiEv, -, -, -, -, -⟩ |
         ⟨hh1, cg, ddg, ag, shpg, cg', h2, hiEv, -, -, -, -, -, -⟩ |
-        ⟨hh1, csh, ddsh, shpsh, csh', h2, hiEv, -, -, -, -, -⟩
+        ⟨hh1, csh, ddsh, shpsh, csh', h2, hiEv, -, -, -, -, -⟩ |
+        ⟨hh1, e1, l, hnew, -⟩
       · exact (term_not_access (hclsZ _ _ hi hiEv) rfl).elim
       · have hhY : canonicalHandoff y.event _ _ :=
           (canonical_append_iff_term (dom0 := dom0) (dur := dur) hWF tail hi hj).mp hh
@@ -270,6 +273,7 @@ theorem hb_append_iff_term {y : Execution} (hWF : y.WellFormed)
       · exact (term_not_devWrite (hclsZ _ _ hi hiEv) rfl).elim
       · exact (term_not_grant (hclsZ _ _ hi hiEv) rfl).elim
       · exact (term_not_share (hclsZ _ _ hi hiEv) rfl).elim
+      · exact (term_not_devWrite (hclsZ _ _ hi hnew.1) rfl).elim
     | trans h1 h2 ih1 ih2 =>
       have hbc := (ofList_wellFormed_any (evs := evList y ++ tail) (dom := dom0)
         (dur := dur)).hbForward _ _ h2
