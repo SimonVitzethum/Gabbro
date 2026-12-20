@@ -40,17 +40,17 @@ theorem getElem?_take_of_lt {α : Type} {l : List α} {n i : Nat} (h : i < n) :
 /-- Every prefix of trace B names no cell by an erasure or a persist, so the
     coverage invariant the snoc lemmas for the visible update need holds for
     every prefix: trace B contains no erasure and no persist at all. -/
-theorem covInv_takeB {M : CodeModel} (n : Nat) : AB.CovInv ((r286raceRunEvsB (M := M)).take n) := by
+theorem covInv_takeB (n : Nat) : AB.CovInv (r286raceRunEvsB.take n) := by
   intro u c h hh
   have hlt : u < 38 := by
-    have h1 : u < ((r286raceRunEvsB (M := M)).take n).length := by
+    have h1 : u < (r286raceRunEvsB.take n).length := by
       rcases hh with hh | hh <;> exact (List.getElem?_eq_some_iff.mp hh).1
     rw [List.length_take, r286raceRunEvsB_length] at h1
     omega
-  have hh' : (r286raceRunEvsB (M := M))[u]? = some (.erase c h) ∨
-      (r286raceRunEvsB (M := M))[u]? = some (.persist c h) := by
+  have hh' : r286raceRunEvsB[u]? = some (.erase c h) ∨
+      r286raceRunEvsB[u]? = some (.persist c h) := by
     have hlt' : u < n := by
-      have h1 : u < ((r286raceRunEvsB (M := M)).take n).length := by
+      have h1 : u < (r286raceRunEvsB.take n).length := by
         rcases hh with hh | hh <;> exact (List.getElem?_eq_some_iff.mp hh).1
       rw [List.length_take] at h1
       omega
@@ -78,23 +78,23 @@ theorem r286raceVisWrite {evs : List Ev} {e : Ev}
 
 /-- Before the first load of trace B there is no visible update of word `0`:
     the tick and the touch at the head update nothing. -/
-theorem r286raceVuB2 {M : CodeModel} :
-    visibleUpdate none ((r286raceRunEvsB (M := M)).take 2) 0 = none := by
-  rw [show (r286raceRunEvsB (M := M)).take 2 = (r286raceRunEvsB (M := M)).take 1 ++ [.touch 0 0 0] from rfl,
+theorem r286raceVuB2 :
+    visibleUpdate none (r286raceRunEvsB.take 2) 0 = none := by
+  rw [show r286raceRunEvsB.take 2 = r286raceRunEvsB.take 1 ++ [.touch 0 0 0] from rfl,
     r286raceVisKeep (covInv_takeB 1) rfl (by unfold drainedAt; rw [AB.get_snoc_eq]) rfl,
-    show (r286raceRunEvsB (M := M)).take 1 = (r286raceRunEvsB (M := M)).take 0 ++ [.tick 0 1 false] from rfl,
+    show r286raceRunEvsB.take 1 = r286raceRunEvsB.take 0 ++ [.tick 0 1 false] from rfl,
     r286raceVisKeep (covInv_takeB 0) rfl (by unfold drainedAt; rw [AB.get_snoc_eq]) rfl]
   rfl
 
 /-- At the second load of trace B the visible update of word `0` is the store
     at index `10`: the tick and touch after it update nothing. -/
-theorem r286raceVuB13 {M : CodeModel} :
-    visibleUpdate none ((r286raceRunEvsB (M := M)).take 13) 0 = some 10 := by
-  rw [show (r286raceRunEvsB (M := M)).take 13 = (r286raceRunEvsB (M := M)).take 12 ++ [.touch 0 0 0] from rfl,
+theorem r286raceVuB13 :
+    visibleUpdate none (r286raceRunEvsB.take 13) 0 = some 10 := by
+  rw [show r286raceRunEvsB.take 13 = r286raceRunEvsB.take 12 ++ [.touch 0 0 0] from rfl,
     r286raceVisKeep (covInv_takeB 12) rfl (by unfold drainedAt; rw [AB.get_snoc_eq]) rfl,
-    show (r286raceRunEvsB (M := M)).take 12 = (r286raceRunEvsB (M := M)).take 11 ++ [.tick 0 1 false] from rfl,
+    show r286raceRunEvsB.take 12 = r286raceRunEvsB.take 11 ++ [.tick 0 1 false] from rfl,
     r286raceVisKeep (covInv_takeB 11) rfl (by unfold drainedAt; rw [AB.get_snoc_eq]) rfl,
-    show (r286raceRunEvsB (M := M)).take 11 = (r286raceRunEvsB (M := M)).take 10 ++
+    show r286raceRunEvsB.take 11 = r286raceRunEvsB.take 10 ++
       [.access ⟨0, 0, false⟩ ⟨0, .write, 0, .rlx, 1, none, 8, 0, 1 <<< 64⟩ none 1] from rfl,
     r286raceVisWrite rfl rfl]
   rfl
@@ -102,47 +102,47 @@ theorem r286raceVuB13 {M : CodeModel} :
 /-- At the first load of context `1` in trace B the visible update of word
     `0` is still the store at index `10`: the read, send and stop of context
     `0` after it update word `0` no further. -/
-theorem r286raceVuB24 {M : CodeModel} :
-    visibleUpdate none ((r286raceRunEvsB (M := M)).take 24) 0 = some 10 := by
-  rw [show (r286raceRunEvsB (M := M)).take 24 = (r286raceRunEvsB (M := M)).take 23 ++ [.touch 1 0 0] from rfl,
+theorem r286raceVuB24 :
+    visibleUpdate none (r286raceRunEvsB.take 24) 0 = some 10 := by
+  rw [show r286raceRunEvsB.take 24 = r286raceRunEvsB.take 23 ++ [.touch 1 0 0] from rfl,
     r286raceVisKeep (covInv_takeB 23) rfl (by unfold drainedAt; rw [AB.get_snoc_eq]) rfl,
-    show (r286raceRunEvsB (M := M)).take 23 = (r286raceRunEvsB (M := M)).take 22 ++ [.tick 1 1 false] from rfl,
+    show r286raceRunEvsB.take 23 = r286raceRunEvsB.take 22 ++ [.tick 1 1 false] from rfl,
     r286raceVisKeep (covInv_takeB 22) rfl (by unfold drainedAt; rw [AB.get_snoc_eq]) rfl,
-    show (r286raceRunEvsB (M := M)).take 22 = (r286raceRunEvsB (M := M)).take 21 ++ [.touch 0 0 0] from rfl,
+    show r286raceRunEvsB.take 22 = r286raceRunEvsB.take 21 ++ [.touch 0 0 0] from rfl,
     r286raceVisKeep (covInv_takeB 21) rfl (by unfold drainedAt; rw [AB.get_snoc_eq]) rfl,
-    show (r286raceRunEvsB (M := M)).take 21 = (r286raceRunEvsB (M := M)).take 20 ++ [.tick 0 1 false] from rfl,
+    show r286raceRunEvsB.take 21 = r286raceRunEvsB.take 20 ++ [.tick 0 1 false] from rfl,
     r286raceVisKeep (covInv_takeB 20) rfl (by unfold drainedAt; rw [AB.get_snoc_eq]) rfl,
-    show (r286raceRunEvsB (M := M)).take 20 = (r286raceRunEvsB (M := M)).take 19 ++ [.endCtx 0 (((r286raceB7 (M := M)).ctl 0).atJoin (M.code r286race)).ctlLab] from rfl,
+    show r286raceRunEvsB.take 20 = r286raceRunEvsB.take 19 ++ [.endCtx 0 0] from rfl,
     r286raceVisKeep (covInv_takeB 19) rfl (by unfold drainedAt; rw [AB.get_snoc_eq]) rfl,
-    show (r286raceRunEvsB (M := M)).take 19 = (r286raceRunEvsB (M := M)).take 18 ++ [.touch 0 0 0] from rfl,
+    show r286raceRunEvsB.take 19 = r286raceRunEvsB.take 18 ++ [.touch 0 0 0] from rfl,
     r286raceVisKeep (covInv_takeB 18) rfl (by unfold drainedAt; rw [AB.get_snoc_eq]) rfl,
-    show (r286raceRunEvsB (M := M)).take 18 = (r286raceRunEvsB (M := M)).take 17 ++ [.tick 0 1 false] from rfl,
+    show r286raceRunEvsB.take 18 = r286raceRunEvsB.take 17 ++ [.tick 0 1 false] from rfl,
     r286raceVisKeep (covInv_takeB 17) rfl (by unfold drainedAt; rw [AB.get_snoc_eq]) rfl,
-    show (r286raceRunEvsB (M := M)).take 17 = (r286raceRunEvsB (M := M)).take 16 ++
+    show r286raceRunEvsB.take 17 = r286raceRunEvsB.take 16 ++
       [.send 0 ⟨0, 1 <<< 64, 1⟩ 0 false none] from rfl,
     r286raceVisKeep (covInv_takeB 16) rfl (by unfold drainedAt; rw [AB.get_snoc_eq]) rfl,
-    show (r286raceRunEvsB (M := M)).take 16 = (r286raceRunEvsB (M := M)).take 15 ++ [.touch 0 0 0] from rfl,
+    show r286raceRunEvsB.take 16 = r286raceRunEvsB.take 15 ++ [.touch 0 0 0] from rfl,
     r286raceVisKeep (covInv_takeB 15) rfl (by unfold drainedAt; rw [AB.get_snoc_eq]) rfl,
-    show (r286raceRunEvsB (M := M)).take 15 = (r286raceRunEvsB (M := M)).take 14 ++ [.tick 0 1 false] from rfl,
+    show r286raceRunEvsB.take 15 = r286raceRunEvsB.take 14 ++ [.tick 0 1 false] from rfl,
     r286raceVisKeep (covInv_takeB 14) rfl (by unfold drainedAt; rw [AB.get_snoc_eq]) rfl,
-    show (r286raceRunEvsB (M := M)).take 14 = (r286raceRunEvsB (M := M)).take 13 ++
+    show r286raceRunEvsB.take 14 = r286raceRunEvsB.take 13 ++
       [.access ⟨0, 0, false⟩ ⟨0, .read, 0, .rlx, 1, some 10, 8, 0, 0⟩ none 1] from rfl,
     r286raceVisKeep (covInv_takeB 13) rfl (by unfold drainedAt; rw [AB.get_snoc_eq]) rfl, r286raceVuB13]
 
 /-- At the second load of context `1` in trace B the visible update of word
     `0` is still the store at index `10`: the first load of context `1` and
     the ticks and touches after it update word `0` no further. -/
-theorem r286raceVuB29 {M : CodeModel} :
-    visibleUpdate none ((r286raceRunEvsB (M := M)).take 29) 0 = some 10 := by
-  rw [show (r286raceRunEvsB (M := M)).take 29 = (r286raceRunEvsB (M := M)).take 28 ++ [.touch 1 0 0] from rfl,
+theorem r286raceVuB29 :
+    visibleUpdate none (r286raceRunEvsB.take 29) 0 = some 10 := by
+  rw [show r286raceRunEvsB.take 29 = r286raceRunEvsB.take 28 ++ [.touch 1 0 0] from rfl,
     r286raceVisKeep (covInv_takeB 28) rfl (by unfold drainedAt; rw [AB.get_snoc_eq]) rfl,
-    show (r286raceRunEvsB (M := M)).take 28 = (r286raceRunEvsB (M := M)).take 27 ++ [.tick 1 1 false] from rfl,
+    show r286raceRunEvsB.take 28 = r286raceRunEvsB.take 27 ++ [.tick 1 1 false] from rfl,
     r286raceVisKeep (covInv_takeB 27) rfl (by unfold drainedAt; rw [AB.get_snoc_eq]) rfl,
-    show (r286raceRunEvsB (M := M)).take 27 = (r286raceRunEvsB (M := M)).take 26 ++ [.touch 1 0 0] from rfl,
+    show r286raceRunEvsB.take 27 = r286raceRunEvsB.take 26 ++ [.touch 1 0 0] from rfl,
     r286raceVisKeep (covInv_takeB 26) rfl (by unfold drainedAt; rw [AB.get_snoc_eq]) rfl,
-    show (r286raceRunEvsB (M := M)).take 26 = (r286raceRunEvsB (M := M)).take 25 ++ [.tick 1 1 false] from rfl,
+    show r286raceRunEvsB.take 26 = r286raceRunEvsB.take 25 ++ [.tick 1 1 false] from rfl,
     r286raceVisKeep (covInv_takeB 25) rfl (by unfold drainedAt; rw [AB.get_snoc_eq]) rfl,
-    show (r286raceRunEvsB (M := M)).take 25 = (r286raceRunEvsB (M := M)).take 24 ++
+    show r286raceRunEvsB.take 25 = r286raceRunEvsB.take 24 ++
       [.access ⟨0, 0, false⟩ ⟨1, .read, 0, .rlx, 1, some 10, 8, 0, 0⟩ none 1] from rfl,
     r286raceVisKeep (covInv_takeB 24) rfl (by unfold drainedAt; rw [AB.get_snoc_eq]) rfl, r286raceVuB24]
 
@@ -265,7 +265,7 @@ theorem readStep_loadB1 {M : CodeModel} (hE : M.elaborate = elaborateText)
     AB.readStep s ([] ++ [.tick 0 1 false] ++ [.touch 0 0 0])
       (r286raceLoadStep M (r286raceB1 (M := M)) 0) =
       .access ⟨0, 0, false⟩ ⟨0, .read, 0, .rlx, 0, none, 8, 0, 0⟩ none 1 := by
-  show AB.readStep s ((r286raceRunEvsB (M := M)).take 2) (r286raceLoadStep M (r286raceB1 (M := M)) 0) = _
+  show AB.readStep s (r286raceRunEvsB.take 2) (r286raceLoadStep M (r286raceB1 (M := M)) 0) = _
   exact r286raceReadLoad s hs r286raceB1_cap0 r286raceB1_addr0 r286raceB1_word0 r286raceVuB2
 
 /-- The second load of context `0` in trace B reads `1` from the store at index `10`. -/
@@ -279,7 +279,7 @@ theorem readStep_loadB5 {M : CodeModel} (hE : M.elaborate = elaborateText)
         [.tick 0 1 false] ++ [.touch 0 0 0])
       (r286raceLoadStep M (r286raceB5 (M := M)) 0) =
       .access ⟨0, 0, false⟩ ⟨0, .read, 0, .rlx, 1, some 10, 8, 0, 0⟩ none 1 := by
-  show AB.readStep s ((r286raceRunEvsB (M := M)).take 13) (r286raceLoadStep M (r286raceB5 (M := M)) 0) = _
+  show AB.readStep s (r286raceRunEvsB.take 13) (r286raceLoadStep M (r286raceB5 (M := M)) 0) = _
   exact r286raceReadLoad s hs r286raceB5_cap0 r286raceB5_addr0 r286raceB5_word0 r286raceVuB13
 
 /-- The load of context `1` in trace B reads `1` from the store at index `10`. -/
@@ -293,11 +293,11 @@ theorem readStep_loadB9 {M : CodeModel} (hE : M.elaborate = elaborateText)
         [.tick 0 1 false] ++ [.touch 0 0 0] ++
         [.access ⟨0, 0, false⟩ ⟨0, .read, 0, .rlx, 1, some 10, 8, 0, 0⟩ none 1] ++
         [.tick 0 1 false] ++ [.touch 0 0 0] ++ [.send 0 ⟨0, 1 <<< 64, 1⟩ 0 false none] ++
-        [.tick 0 1 false] ++ [.touch 0 0 0] ++ [.endCtx 0 (((r286raceB7 (M := M)).ctl 0).atJoin (M.code r286race)).ctlLab] ++ [.tick 0 1 false] ++
+        [.tick 0 1 false] ++ [.touch 0 0 0] ++ [.endCtx 0 0] ++ [.tick 0 1 false] ++
         [.touch 0 0 0] ++ [.tick 1 1 false] ++ [.touch 1 0 0])
       (r286raceLoadStep M (r286raceB9 (M := M)) 1) =
       .access ⟨0, 0, false⟩ ⟨1, .read, 0, .rlx, 1, some 10, 8, 0, 0⟩ none 1 := by
-  show AB.readStep s ((r286raceRunEvsB (M := M)).take 24) (r286raceLoadStep M (r286raceB9 (M := M)) 1) = _
+  show AB.readStep s (r286raceRunEvsB.take 24) (r286raceLoadStep M (r286raceB9 (M := M)) 1) = _
   exact r286raceReadLoad s hs r286raceB9_cap0 r286raceB9_addr0 r286raceB9_word0 r286raceVuB24
 
 /-- The second load of context `1` in trace B reads `1` from the store at index `10`. -/
@@ -311,21 +311,21 @@ theorem readStep_loadB11 {M : CodeModel} (hE : M.elaborate = elaborateText)
         [.tick 0 1 false] ++ [.touch 0 0 0] ++
         [.access ⟨0, 0, false⟩ ⟨0, .read, 0, .rlx, 1, some 10, 8, 0, 0⟩ none 1] ++
         [.tick 0 1 false] ++ [.touch 0 0 0] ++ [.send 0 ⟨0, 1 <<< 64, 1⟩ 0 false none] ++
-        [.tick 0 1 false] ++ [.touch 0 0 0] ++ [.endCtx 0 (((r286raceB7 (M := M)).ctl 0).atJoin (M.code r286race)).ctlLab] ++ [.tick 0 1 false] ++
+        [.tick 0 1 false] ++ [.touch 0 0 0] ++ [.endCtx 0 0] ++ [.tick 0 1 false] ++
         [.touch 0 0 0] ++ [.tick 1 1 false] ++ [.touch 1 0 0] ++
         [.access ⟨0, 0, false⟩ ⟨1, .read, 0, .rlx, 1, some 10, 8, 0, 0⟩ none 1] ++
         [.tick 1 1 false] ++ [.touch 1 0 0] ++ [.tick 1 1 false] ++ [.touch 1 0 0])
       (r286raceLoadStep M (r286raceB11 (M := M)) 1) =
       .access ⟨0, 0, false⟩ ⟨1, .read, 0, .rlx, 1, some 10, 8, 0, 0⟩ none 1 := by
-  show AB.readStep s ((r286raceRunEvsB (M := M)).take 29) (r286raceLoadStep M (r286raceB11 (M := M)) 1) = _
+  show AB.readStep s (r286raceRunEvsB.take 29) (r286raceLoadStep M (r286raceB11 (M := M)) 1) = _
   exact r286raceReadLoad s hs r286raceB11_cap0 r286raceB11_addr0 r286raceB11_word0 r286raceVuB29
 
 /-- Trace A as an execution. -/
 noncomputable def r286raceRunXA {M : CodeModel} : Execution :=
-  Execution.ofList (r286raceRunEvsA (M := M)) (M.initDom r286race) (durableOfText r286race)
+  Execution.ofList r286raceRunEvsA (M.initDom r286race) (durableOfText r286race)
 
 /-- Trace B as an execution. -/
 noncomputable def r286raceRunXB {M : CodeModel} : Execution :=
-  Execution.ofList (r286raceRunEvsB (M := M)) (M.initDom r286race) (durableOfText r286race)
+  Execution.ofList r286raceRunEvsB (M.initDom r286race) (durableOfText r286race)
 
 end Gabbro.Core.Goal.M1.RefNamed

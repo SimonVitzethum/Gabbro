@@ -124,12 +124,12 @@ theorem r286raceActB_is_pairwise :
                   · exact List.Pairwise.nil
 
 /-- The untimed course of context `1` in trace B (nine events). -/
-def r286raceActEsB {M : CodeModel} : List Ev :=
+def r286raceActEsB : List Ev :=
   [.tick 1 0 false,
     .access ⟨0, 0, false⟩ ⟨1, .read, 0, .rlx, 1, none, 8, 0, 0⟩ none 0, .tick 1 0 false,
     .tick 1 0 false,
     .access ⟨0, 0, false⟩ ⟨1, .read, 0, .rlx, 1, none, 8, 0, 0⟩ none 0, .tick 1 0 false,
-    .send 1 ⟨0, 1 <<< 64, 1⟩ 0 false none, .tick 1 0 false, .endCtx 1 (((r286raceB13 (M := M)).ctl 1).atJoin (M.code r286race)).ctlLab]
+    .send 1 ⟨0, 1 <<< 64, 1⟩ 0 false none, .tick 1 0 false, .endCtx 1 0]
 
 /-- The course of context `1` in trace B. -/
 theorem r286raceActB_course {M : CodeModel} :
