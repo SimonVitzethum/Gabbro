@@ -729,6 +729,7 @@ theorem witBPlantProps (upto : Nat) (sh : Shadow Nat) :
           | none => { s with faultsTo := j + 1 }
           else s) (Shadow.plantTo witBX witCode hwZero witOutside 0 n sh) n := by
       simp only [Shadow.plantTo, List.range_succ, List.foldl_append, List.foldl_cons, List.foldl_nil]
+      rfl
     rw [hstep]
     obtain ⟨h1, h2, h3⟩ := ih
     split
