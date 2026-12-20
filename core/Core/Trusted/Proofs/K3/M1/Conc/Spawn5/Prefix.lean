@@ -109,17 +109,17 @@ theorem hb_append_iff_gen {y : Execution} (hWF : y.WellFormed)
       · obtain ⟨hh, ee, ll, hnew, hdrainEq⟩ := hdrain
         refine Hb.sw (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
           ⟨hh, ee, ll, ?_, ?_⟩)))))))))
-        · exact ⟨by rw [← hevZ a hi]; exact hnew.1, hnew.2.1, hnew.2.2.1, hnew.2.2.2.1,
+        · exact ⟨by rw [hevZ a hi]; exact hnew.1, hnew.2.1, hnew.2.2.1, hnew.2.2.2.1,
             fun w' h' e' hw1 hw2 hev hw3 hl =>
               hnew.2.2.2.2.1 w' h' e' hw1 hw2
-                (by rw [← hevZ w' (show w' < y.size by omega)]; exact hev) hw3 hl,
+                (by rw [hevZ w' (show w' < y.size by omega)]; exact hev) hw3 hl,
             fun k hk1 hk2 hev =>
               hnew.2.2.2.2.2.1 k hk1 hk2
-                (by rw [← hevZ k (show k < y.size by omega)]; exact hev),
+                (by rw [hevZ k (show k < y.size by omega)]; exact hev),
             fun k hk1 hk2 hev =>
               hnew.2.2.2.2.2.2 k hk1 hk2
-                (by rw [← hevZ k (show k < y.size by omega)]; exact hev)⟩
-        · rw [← hevZ b hj]
+                (by rw [hevZ k (show k < y.size by omega)]; exact hev)⟩
+        · rw [hevZ b hj]
           exact hdrainEq
     | @trans a b c h1 h2 ih1 ih2 =>
       refine Hb.trans (ih1 hi ?_) (ih2 ?_ hj)
