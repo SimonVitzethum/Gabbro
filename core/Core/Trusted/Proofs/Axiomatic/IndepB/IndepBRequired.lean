@@ -50,7 +50,7 @@ theorem xReq_noSw : ∀ i j, ¬ Sw xReq i j := by
     ⟨_, ⟨_, _, _, _, hi, _⟩ | ⟨_, _, _, _, hi, _⟩⟩ | ⟨_, _, _, _, _, _, hi, _, _, _, _, _⟩ |
     ⟨_, _, _, _, hi, _, _, _, _, _⟩ |
     ⟨_, _, _, _, _, _, _, hi, _, _, _, _, _⟩ |
-    ⟨_, _, _, _, _, _, hi, _, _, _, _, _⟩
+    ⟨_, _, _, _, _, _, hi, _, _, _, _, _⟩ | ⟨_, _, _, hp, -⟩
   · have hc := xReq_cases i _ hi
     rcases hc with ⟨_, heq⟩
     cases heq
@@ -84,6 +84,9 @@ theorem xReq_noSw : ∀ i j, ¬ Sw xReq i j := by
   · have hc := xReq_cases _ _ hi
     rcases hc with ⟨_, heq⟩
     cases heq
+  · have hc := xReq_cases i _ hp.1
+    rcases hc with ⟨_, heq⟩
+    cases heq
 
 /-- The requirement run is well formed. -/
 theorem xReq_wf : xReq.WellFormed := ofList_wellFormed _ _ xReq_noSw
@@ -110,7 +113,7 @@ theorem xReq_noEnds : ∀ f base gen, ¬ xReq.Ends f base gen := by
 
 /-- The requirement run is temporally safe. -/
 theorem xReq_temporal : Temporal xReq := by
-  refine ⟨?_, ?_, ?_, ?_, ?_⟩
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩
   · intro i ev c h hi hu
     have hc := xReq_cases i _ hi
     rcases hc with ⟨rfl, rfl⟩
@@ -127,7 +130,12 @@ theorem xReq_temporal : Temporal xReq := by
     rcases hc with ⟨_, heq2⟩
     cases heq2
 
+  · intro i l w h e hi _
+    obtain ⟨rfl, heq⟩ := xReq_cases i _ hi
+    cases heq
+
 /-- The requirement run satisfies every guarantee that needs a memory event. -/
+
 theorem xReq_memory : Spatial xReq ∧ Disjoint xReq ∧ RaceFree xReq ∧
     Current xReq ∧ NoLeak xReq ∧ Confined xReq := by
   have hsize : ∀ a b s g o l k p, xReq.Created a b s g o l k p →
@@ -138,21 +146,34 @@ theorem xReq_memory : Spatial xReq ∧ Disjoint xReq ∧ RaceFree xReq ∧
     rcases hc with ⟨_, heq2⟩
     cases heq2
   refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩
-  · refine ⟨?_, spatialCompare_ofList _ _ rfl⟩
+  · refine ⟨⟨?_, ?_⟩, spatialCompare_ofList _ _ rfl⟩
     intro i h e a d hi
     have hc := xReq_cases i _ hi
     rcases hc with ⟨_, heq⟩
     cases heq
+    · intro i h e hi
+      have hc := xReq_cases i _ hi
+      rcases hc with ⟨_, heq⟩
+      cases heq
   · refine ⟨hsize, ?_⟩
     intro a b b1 s1 g1 o1 l1 k1 p1 b2 s2 g2 o2 l2 k2 p2 ha hb hne h1 h2
     obtain ⟨c, dur, _, _, heq⟩ := ha
     have hc := xReq_cases a _ heq
     rcases hc with ⟨_, heq2⟩
     cases heq2
-  · intro i j h1 e1 a1 d1 h2 e2 a2 d2 hi hj hctx hlo hwr hat
+  · refine ⟨?_, ?_, ?_⟩
+    intro i j h1 e1 a1 d1 h2 e2 a2 d2 hi hj hctx hlo hwr hat
     have hc := xReq_cases i _ hi
     rcases hc with ⟨_, heq⟩
     cases heq
+    · intro i j h e a d l w hh ee _ hdrain _ _ _
+      have hc := xReq_cases j _ hdrain
+      rcases hc with ⟨_, heq⟩
+      cases heq
+    · intro i j l w hh ee h e a d hdrain _ _ _
+      have hc := xReq_cases i _ hdrain
+      rcases hc with ⟨_, heq⟩
+      cases heq
   · refine ⟨?_, ?_, ?_⟩
     · intro i h e a d hi
       have hc := xReq_cases i _ hi
