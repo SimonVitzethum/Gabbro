@@ -36,7 +36,7 @@ theorem ticket_some_origin (dom : Ctx → Domain) (run : Run) (c : Ctx) (l : Loc
     (hres : ∀ snap : Snap, .restore snap ∉ run) :
     ∀ n, n ≤ run.length → ∀ t, ((State.empty dom dR).after (run.take n)).ticket c l = some t →
       ∃ w, w < n ∧ run[w]? = some (.lockWait c l) ∧ ∀ k, w < k → k < n →
-        run[k]? ≠ some .crash ∧ ∀ r, run[k]? ≠ some (.lockAcquire c l r) := by
+        run[k]? ≠ some .crash ∧ run[k]? ≠ some .crashWarm ∧ ∀ r, run[k]? ≠ some (.lockAcquire c l r) := by
   intro n
   induction n with
   | zero =>
@@ -53,7 +53,11 @@ theorem ticket_some_origin (dom : Ctx → Domain) (run : Run) (c : Ctx) (l : Loc
       refine ⟨w, by omega, hrw, fun k hk1 hk2 => ?_⟩
       by_cases hkn : k = n
       · subst hkn
-        refine ⟨fun hc => ?_, fun r hr => ?_⟩
+        refine ⟨fun hc => ?_, fun hc => ?_, fun r hr => ?_⟩
+        · rw [hget] at hc
+          have hc' := Option.some.inj hc
+          rw [← h1, hc'] at h
+          cases h
         · rw [hget] at hc
           have hc' := Option.some.inj hc
           rw [← h1, hc'] at h
@@ -103,7 +107,7 @@ theorem ticket_none_between (dom : Ctx → Domain) (run : Run) (c : Ctx) (l : Lo
         exact ⟨k, hk1, by omega, hk⟩
       · rw [h2] at h
         cases h
-      · exact ⟨n, by omega, by omega, Or.inr ⟨rank, by rw [hget, ha]⟩⟩
+      · exact ⟨n, by omega, by omega, Or.inr (Or.inr ⟨rank, by rw [hget, ha]⟩)⟩
       · rcases hcr with hcr | hcr
         · exact ⟨n, by omega, by omega, Or.inl (by rw [hget, hcr])⟩
         · exact ⟨n, by omega, by omega, Or.inr (Or.inl (by rw [hget, hcr]))⟩
@@ -139,15 +143,19 @@ theorem reading_waitBeforeAcquire {decl : Decl} {hw : Hw} {dom : Ctx → Domain}
   · rintro ⟨k, hk, hwk, hka⟩
     have h1 := hfwd w k hwk
     have h2 := hfwd k a hka
-    obtain ⟨hkl, hek⟩ := reading_at (hk : (readRun (State.empty dom dR) [] run)[k]? = _)
-    have hrk := readStep_crash_inv hek.symm
-    exact (hbet k h1 h2).1 (by rw [List.getElem?_eq_getElem hkl, hrk])
+    rcases hk with hk | hk
+    · obtain ⟨hkl, hek⟩ := reading_at (hk : (readRun (State.empty dom dR) [] run)[k]? = _)
+      have hrk := readStep_crash_inv hek.symm
+      exact (hbet k h1 h2).1 (by rw [List.getElem?_eq_getElem hkl, hrk])
+    · obtain ⟨hkl, hek⟩ := reading_at (hk : (readRun (State.empty dom dR) [] run)[k]? = _)
+      have hrk := readStep_crashWarm_inv hek.symm
+      exact (hbet k h1 h2).2.1 (by rw [List.getElem?_eq_getElem hkl, hrk])
   · intro k r' hk hwk hka
     have h1 := hfwd w k hwk
     have h2 := hfwd k a hka
     obtain ⟨hkl, hek⟩ := reading_at (hk : (readRun (State.empty dom dR) [] run)[k]? = _)
     have hrk := readStep_lockAcquire_inv hek.symm
-    exact (hbet k h1 h2).2 r' (by rw [List.getElem?_eq_getElem hkl, hrk])
+    exact (hbet k h1 h2).2.2 r' (by rw [List.getElem?_eq_getElem hkl, hrk])
 
 /-- Between two waits of a context for a lock in the reading lies an acquisition of it or a crash. -/
 theorem reading_waitOnce {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
@@ -182,7 +190,7 @@ theorem reading_waitOnce {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : R
   rcases hk with hc | hc | ⟨r, ha⟩
   · have hec := hek _ hc
     left
-    exact ⟨k, hec, hb_to_crash hk1 (Option.isSome_iff_exists.mpr ⟨_, h1⟩) hec,
+    exact ⟨k, Or.inl hec, hb_to_crash hk1 (Option.isSome_iff_exists.mpr ⟨_, h1⟩) hec,
       hb_from_crash hk2 hec (Option.isSome_iff_exists.mpr ⟨_, h2⟩)⟩
   · have hec := hek _ hc
     left
