@@ -125,7 +125,7 @@ theorem sim_run {decl : Decl} {code : Code} {hw : Hw} {dom : Ctx → Domain} {ru
         | recv c'' m =>
           by_cases hcc : c'' = c
           · subst hcc
-            exact simInv_answer hτs he (congrFun (hnd.2 (fun h => nomatch h)) c) rfl hinv
+            exact simInv_answer hτs he (congrFun (hnd.2 (fun h => nomatch h)) _) rfl hinv
           · refine simInv_other (fun e' he' => ?_) (congrFun (hnd.2 (fun h => nomatch h)) c) rfl hinv
             rw [he] at he'
             rw [← Option.some.inj he']
@@ -222,7 +222,7 @@ theorem sim_run {decl : Decl} {code : Code} {hw : Hw} {dom : Ctx → Domain} {ru
       · by_cases hcc : c' = c
         · subst hcc
           exact simInv_spec hR hτl hrun hu hst' hend' rfl rfl hfc hbound htr htime hinv
-        · refine simInv_other (fun e' he' => ?_) (congrFun (hnd.2 (fun h => nomatch h)) c) rfl hinv
+        · refine simInv_other (fun e' he' => ?_) rfl rfl hinv
           rw [readX_at hτl hrun] at he'
           rw [← Option.some.inj he']
           exact not_mine hcc rfl
@@ -234,7 +234,7 @@ theorem sim_run {decl : Decl} {code : Code} {hw : Hw} {dom : Ctx → Domain} {ru
         rfl
       · have he : (readX dom dR run).event τ = some (.noise cell w) := readX_at hτl hrun
         have hτs : τ < (readX dom dR run).size := by rw [readX_size]; exact hτl
-        refine simInv_other (fun e' he' => ?_) (congrFun (hnd.2 (fun h => nomatch h)) c) rfl hinv
+        refine simInv_other (fun e' he' => ?_) rfl rfl hinv
         rw [he] at he'
         rw [← Option.some.inj he']
         exact not_mine_hw rfl rfl
