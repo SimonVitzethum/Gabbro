@@ -444,7 +444,7 @@ theorem occursCryptoHygiene : CryptoHygiene occursX := by
       have hlt : i < 100 := lt_of_lt_of_le (List.getElem?_eq_some_iff.mp hev2).1 (by
         simp only [occursEvs, List.length_cons, List.length_nil]; omega)
       interval_cases i <;> simp only [occursEvs, List.getElem?_cons_zero, List.getElem?_cons_succ,
-        Option.some.injEq] at hev2
+        Option.some.injEq] at hev2 <;> cases hev2
 
 theorem occursErasure : Erasure occursX (fun _ => false) := by
   refine ⟨fun i c d' _ d _ w h e a dur hw hwr _ _ _ => ?_, fun i c d' _ d _ w h e a dur hw hwr _ _ _ _ => ?_⟩
