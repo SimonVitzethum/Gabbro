@@ -236,7 +236,7 @@ theorem executionOf_recvMap {M : CodeModel} {p : String} {head lbl ch : Nat} {ql
       · intro j c0 hs shp hj p hp hlt
         obtain ⟨q, hq, rfl⟩ := List.mem_map.mp hp
         have hj0 := (hnr (fun c1 m hc => by cases hc)).mp hj
-        rcases hpre1 j c0 hs hj0 q hq hlt with ⟨m, hm⟩ | hm | ⟨k, hk1, hk2, hk3⟩
+        rcases hpre1 j c0 hs shp hj0 q hq hlt with ⟨m, hm⟩ | hm | ⟨k, hk1, hk2, hk3⟩
         · refine Or.inl ?_
           rcases hφ q.1 q.2 with h1 | ⟨c1, m1, m2, he, h2, -, -, -⟩
           · exact ⟨m, by show φ q.1 q.2 = .recv c m; rw [h1]; exact hm⟩
@@ -261,7 +261,7 @@ theorem executionOf_recvMap {M : CodeModel} {p : String} {head lbl ch : Nat} {ql
           · rw [h2] at hm'
             cases hm'
             exact ⟨m1, he⟩
-        rcases hpre2 j c0 hs hj0 q hq hlt hall0 with ⟨m, hm⟩ | hm | ⟨cell, w, hm⟩ |
+        rcases hpre2 j c0 hs shp hj0 q hq hlt hall0 with ⟨m, hm⟩ | hm | ⟨cell, w, hm⟩ |
           ⟨pc, n, cell, w, sc, ds, hm⟩ | ⟨pc, r, v, hh, hm⟩
         · refine Or.inl ?_
           rcases hφ q.1 q.2 with h1 | ⟨c1, m1, m2, he, h2, -, -, -⟩
