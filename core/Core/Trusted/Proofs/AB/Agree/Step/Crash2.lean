@@ -71,6 +71,7 @@ theorem value_AB {dom : Ctx → Domain} {run : Run} {u v : Nat} {r : Step} (hr :
     (h : Step.updateValue ((State.empty dom dR).after (run.take u)) r v) :
     (readX dom dR run).UpdateValue u v := by
   have hev := ev_of_run (dR := dR) (dom := dom) hr
+  unfold Execution.UpdateValue
   cases r with
   | access c via ev a d =>
     exact Or.inl ⟨_, _, _, _, hev, h⟩
@@ -151,7 +152,7 @@ theorem image_BA {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR 
       obtain ⟨rp, hrp, _⟩ := (persists_iff hR p l).mp hp
       exact Or.inr (Or.inr (Or.inr ⟨p, (persists_iff hR p l).mp hp,
         fun hs => by have h1 := hR.hb _ _ (stepHb_read hR hs); have h2 := hR.hb _ _ hpu; omega, hR.hb _ _ hpk,
-        (noCrash_iff hR huS (isSome_of_run hrp)).mp hnc, hR.hb _ _ hpu⟩))
+        (noCrash_iff hR huS (isSome_of_run hrp)).mp hnc⟩))
     · have hr2 := run_undWrite_of he
       have hlt : u' < run.length := (List.getElem?_eq_some_iff.mp hr2).1
       have hms := allSteps_at hR.guar.memorySafe hlt
@@ -264,8 +265,9 @@ theorem image_BA {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR 
           exact Or.inr (Or.inl ⟨l', hl'⟩)
         · have hnd : ∀ l', rs ≠ Step.drainDev l' := fun l' hl' => hdrain ⟨l', hl'⟩
           have hnc : rs ≠ Step.crash := fun hc => by subst hc; cases hvalA
-          obtain ⟨p, _hp, hb', hpk, _hncl⟩ := hmA
-          have hmB := must' us l rs hrs hnc (Nat.lt_trans (stepHb_lt hb') hpk) hmA
+          have hmB := must' us l rs hrs hnc (by
+            obtain ⟨p, _hp, hb', hpk, _hncl⟩ := hmA
+            exact Nat.lt_trans (stepHb_lt hb') hpk) hmA
           have hvB := value_AB hrs hnd hvalA
           rcases haMust us vs hmB hvB with hEq | ⟨u', hu'B, hMay', hVal', hnhb⟩
           · exact Or.inl hEq
