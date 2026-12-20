@@ -183,9 +183,9 @@ theorem outRefInv_allocCell {hw : Hw} {s : State}
       · cases hloc
         cases hcell0 : s.cells base with
         | none =>
-          obtain ⟨cell0, hcell0⟩ := hex
-          rw [hcell0] at hcell0
-          cases hcell0
+          obtain ⟨cell0, hcell0'⟩ := hex
+          rw [hcell0] at hcell0'
+          cases hcell0'
         | some cell0 =>
           rw [hcell0] at hgenle
           simp only [Option.elim_some] at hgenle
@@ -204,9 +204,9 @@ theorem outRefInv_allocCell {hw : Hw} {s : State}
       · cases hloc
         cases hcell0 : s.cells base with
         | none =>
-          obtain ⟨cell0, hcell0⟩ := hex
-          rw [hcell0] at hcell0
-          cases hcell0
+          obtain ⟨cell0, hcell0'⟩ := hex
+          rw [hcell0] at hcell0'
+          cases hcell0'
         | some cell0 =>
           simp only [hcell0, Option.elim_some] at hgennew hgenle
           omega
@@ -450,7 +450,7 @@ theorem outRefInv_revoke {hw : Hw} {s : State} (hs : OutRefInv hw s)
       · by_cases hloc : loc = via.loc
         · cases hloc
           obtain ⟨cell0, hcell0⟩ := hex
-          have heq2 : (s.cells via.loc).elim 0 Cell.gen = cell0.gen := by rw [hcell0]
+          have heq2 : (s.cells via.loc).elim 0 Cell.gen = cell0.gen := by simp only [hcell0, Option.elim_some]
           rw [heq2] at hgenle
           change gen ≤ (upd s.cells via.loc ((s.cells via.loc).map fun cell => { cell with
             state := .quarantined }) via.loc).elim 0 Cell.gen
@@ -464,8 +464,7 @@ theorem outRefInv_revoke {hw : Hw} {s : State} (hs : OutRefInv hw s)
           exact hgenle
       · intro cell hcell hgen
         rcases hcellmap loc cell hcell with ⟨hloc, cell0, hb0, rfl⟩ | ⟨-, hb0⟩
-        · rw [hloc] at hb0
-          exact hszle cell0 hb0 hgen
+        · exact hszle cell0 (hloc.symm ▸ hb0) hgen
         · exact hszle cell hb0 hgen
 
 /-- A flush of the outside party's cached translations keeps the reference
