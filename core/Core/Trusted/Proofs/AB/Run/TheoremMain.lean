@@ -198,7 +198,7 @@ theorem readX_executionOf {code : Code} {decl : Decl} {hw : Hw} {dom : Ctx → D
               rw [← hgenU]
               exact he
             · rw [hszU]
-              exact ⟨hpg.1, fun hno _ _ => absurd ⟨r, hrlt, by
+              exact ⟨hpg, fun hno _ _ => absurd ⟨r, hrlt, by
                 rcases hstep with hrevstep | ⟨d, shp2, hfreestep⟩ | hquarstep
                 · exact Or.inr (Or.inr ⟨c', toHandle via', reading_at_step (s₀ := State.empty dom dR)
                     ((List.getElem?_eq_getElem (by omega : r < (emitted CEv.emit es).length)).trans
@@ -319,7 +319,7 @@ theorem readX_executionOf {code : Code} {decl : Decl} {hw : Hw} {dom : Ctx → D
               rw [← hgenU]
               exact he
             · rw [hszU]
-              exact ⟨hpg.1, fun hno _ _ => absurd ⟨r, hrlt, by
+              exact ⟨hpg, fun hno _ _ => absurd ⟨r, hrlt, by
                 rcases hstep with hrevstep | ⟨d, shp2, hfreestep⟩ | hquarstep
                 · exact Or.inr (Or.inr ⟨c', toHandle via', reading_at_step (s₀ := State.empty dom dR)
                     ((List.getElem?_eq_getElem (by omega : r < (emitted CEv.emit es).length)).trans
