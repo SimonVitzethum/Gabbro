@@ -31,7 +31,7 @@ theorem sj1_thread_append_stop {C : Code} (hF : SjInstrTableF C)
         .stop (t.touchOf t .stop)) := by
   refine ⟨.tick 1 (hw.dur .stop (cellFold (hw.timingCell 0) L) (t.view .stop)) false,
     .touch 1 (hw.timingCell 0) (hw.touch (cellFold (hw.timingCell 0) L) .stop
-      (t.touchOf t .stop)), ?_, rfl, rfl⟩
+      (t.touchOf t .stop)), ((t.atJoin C.joinAt).ctlLab), ?_, rfl, rfl⟩
   have hown : t.owed = none := ht.2.2.2.2.2.2.2.2.2
   have hpc8 : t.pc = 11 := ht.2.2.2.2.2.2.2.2.1
   have hins : C.instr t.pc = some .stop := by
@@ -126,8 +126,8 @@ theorem sj1_thread_append_stop {C : Code} (hF : SjInstrTableF C)
     the thread by one event. -/
 theorem sj1_thread_append_stop1 {C : Code} (hF : SjInstrTableF C)
     {dom0 : Ctx → Nat} (hdom1 : dom0 1 = 0) {dur : Option (Nat × Nat)}
-    {L : List Ev} {qlab : Nat → Nat} (hL : ∀ e ∈ L shp, SjBEventForm qlab e)
-    {hw : Hw} {t : TCtl} (ht : SjBInv1 t) :
+    {L : List Ev} {qlab : Nat → Nat} (hL : ∀ e ∈ L, SjBEventForm qlab e)
+    {hw : Hw} {t : TCtl} {shp : Nat} (ht : SjBInv1 t) :
     Thread (Execution.ofList (L ++ [.endCtx 1 shp]) dom0 dur) C hw 1 t
       (idxList L.length [.endCtx 1 shp]) := by
   have hown : t.owed = none := ht.2.2.2.2.2.2.2.2.2
@@ -135,7 +135,7 @@ theorem sj1_thread_append_stop1 {C : Code} (hF : SjInstrTableF C)
   have hins : C.instr t.pc = some .stop := by
     rw [hpc8]
     exact sj_instr8 hF
-  have hdomZ : ∀ i shp, (Execution.ofList (L ++ [.endCtx 1 shp]) dom0 dur).DomainAt 1 i 0 := by
+  have hdomZ : ∀ i, (Execution.ofList (L ++ [.endCtx 1 shp]) dom0 dur).DomainAt 1 i 0 := by
     intro i
     refine domainAt_ofList_spawn0 hdom1 (fun e he => ?_) i
     rcases List.mem_append.mp he with h | h
@@ -143,7 +143,7 @@ theorem sj1_thread_append_stop1 {C : Code} (hF : SjInstrTableF C)
     · have htail : SjTailForm e := by
         simp only [List.mem_singleton] at h
         subst h
-        exact Or.inr (Or.inr (Or.inr (Or.inl rfl)))
+        exact Or.inr (Or.inr (Or.inr (Or.inl ⟨shp, rfl⟩)))
       exact sjTailForm_props1 htail
   have htail : StopTail (Execution.ofList (L ++ [.endCtx 1 shp]) dom0 dur) hw 1 0 t [] := by
     exact ⟨fun p hp => (List.not_mem_nil hp).elim, fun p hp => (List.not_mem_nil hp).elim,
