@@ -144,33 +144,35 @@ theorem erasesOrdered_of (h : noClash eraseClash evs = true) (h2 : noClash touch
                   | .alloc _ b sz g _ _ _ _ _ _ shp => decide (b = h'.base ∧ g = h'.gen) &&
                       (List.range sz).any (fun off => readsB e (h'.base + off) || writesB e (h'.base + off))
                   | .allocFresh _ b sz g _ _ _ _ _ _ shp _ => decide (b = h'.base ∧ g = h'.gen) &&
+                      (List.range sz).any (fun off => readsB e (h'.base + off) || writesB e (h'.base + off))
                   | _ => false)) = true
               simp only [decide_eq_false hcx, Bool.not_false, Bool.true_and]
               exact List.any_eq_true.mpr ⟨_, hmem, hmatch⟩
             rw [hc] at hcl
             cases hcl
           · have hmem : Ev.allocFresh c0 h'.base size h'.gen o lb kd pu du ly q cv ∈ evs :=
+              List.mem_of_getElem? haev
             have hmatch : (match Ev.allocFresh c0 h'.base size h'.gen o lb kd pu du ly q cv with
                 | .allocFresh _ b sz g _ _ _ _ _ _ shp _ => decide (b = h'.base ∧ g = h'.gen) &&
-          have hmem : Ev.alloc c0 h'.base size h'.gen o lb kd pu du ly q ∈ evs :=
-            List.mem_of_getElem? haev
-          have hmatch : (match Ev.alloc c0 h'.base size h'.gen o lb kd pu du ly q with
-              | .alloc _ b sz g _ _ _ _ _ _ shp => decide (b = h'.base ∧ g = h'.gen) &&
-                  (List.range sz).any (fun off => readsB e (h'.base + off) || writesB e (h'.base + off))
-              | _ => false) = true := by
-            show (decide (h'.base = h'.base ∧ h'.gen = h'.gen) &&
-              (List.range size).any (fun off => readsB e (h'.base + off) || writesB e (h'.base + off))) = true
-            rw [decide_eq_true ⟨rfl, rfl⟩, Bool.true_and]
-            exact List.any_eq_true.mpr ⟨l - h'.base, List.mem_range.mpr ((Nat.sub_lt_iff_lt_add h1).mpr (by rw [Nat.add_comm]; exact h2)),
-              by rw [Nat.add_sub_cancel' h1]; exact ht⟩
-          have hcl : eraseTouchClash evs e (.erase c h') = true := by
-            cases e with
-            | drainDev l =>
-              rcases htouch with ht | ht <;> cases ht
-            | _ =>
-              simp only [eraseTouchClash, decide_eq_false hcx, Bool.not_false, Bool.true_and]
-          rw [hc] at hcl
-          cases hcl
+                    (List.range sz).any (fun off => readsB e (h'.base + off) || writesB e (h'.base + off))
+                | _ => false) = true := by
+              show (decide (h'.base = h'.base ∧ h'.gen = h'.gen) &&
+                (List.range size).any (fun off => readsB e (h'.base + off) || writesB e (h'.base + off))) = true
+              rw [decide_eq_true ⟨rfl, rfl⟩, Bool.true_and]
+              exact List.any_eq_true.mpr ⟨l - h'.base, List.mem_range.mpr ((Nat.sub_lt_iff_lt_add h1).mpr (by rw [Nat.add_comm]; exact h2)),
+                by rw [Nat.add_sub_cancel' h1]; exact ht⟩
+            have hcl : eraseTouchClash evs e (.erase c h') = true := by
+              show (!decide (e.ctx = c) &&
+                evs.any (fun x => match x with
+                  | .alloc _ b sz g _ _ _ _ _ _ shp => decide (b = h'.base ∧ g = h'.gen) &&
+                      (List.range sz).any (fun off => readsB e (h'.base + off) || writesB e (h'.base + off))
+                  | .allocFresh _ b sz g _ _ _ _ _ _ shp _ => decide (b = h'.base ∧ g = h'.gen) &&
+                      (List.range sz).any (fun off => readsB e (h'.base + off) || writesB e (h'.base + off))
+                  | _ => false)) = true
+              simp only [decide_eq_false hcx, Bool.not_false, Bool.true_and]
+              exact List.any_eq_true.mpr ⟨_, hmem, hmatch⟩
+            rw [hc] at hcl
+            cases hcl
       have hofe : e.ofHw = false := ofHw_of_touch htouch
       rcases Nat.lt_or_gt_of_ne hne with hlt | hgt
       · exact Or.inl (Hb.po ⟨hlt, e, _, hi, hj, hctx, hofe, rfl⟩)
