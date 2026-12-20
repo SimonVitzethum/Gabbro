@@ -95,7 +95,7 @@ theorem endsAdv_inv_counts {M : CodeModel} (hE : M.elaborate = elaborateText)
               (h0 ++ [actChoice (elaborateText p_ends) hw (lastState (M.init p_ends) h0) 0]) =
               recvsBy 0 0 h0 := by
             rw [recvsBy_append, hev]
-            rcases hfacts.1 with rfl | ⟨q, rfl⟩ | ⟨m, ch', rel', au, rfl⟩ | rfl <;>
+            rcases hfacts.1 with rfl | ⟨q, rfl⟩ | ⟨m, ch', rel', au, rfl⟩ | ⟨shp, rfl⟩ <;>
               simp only [CEv.emit, List.nil_append, List.countP_cons, List.countP_nil,
                 ↓reduceIte, Bool.false_eq_true, add_zero, Option.toList_none,
                 Option.toList_some, List.cons_append, List.append_nil]
