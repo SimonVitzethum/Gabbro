@@ -98,9 +98,8 @@ def boundsMetAt (decl : Decl) (s : State) (r : Step) : Prop :=
   ∀ c d, r = .switchDomain c d → ∀ l lim rank, decl.holdLimit l = some lim → s.locks l ≠ some (c, rank)
 /-- Declared bounds are met in a run: every step satisfies `boundsMetAt` in the state before it. -/
 def BoundsMet (decl : Decl) (init : State) (steps : Run) : Prop := AllSteps init steps (boundsMetAt decl)
-/-- `v` is torn from the values satisfying `vals`: every byte of `v` is the byte at that position
-of some value satisfying `vals` — the closure of repeated tears within a word, as a crash during
-a write-back without row 11 (`persistAtomic8`) may produce. -/
+/-- `v` is torn from the values satisfying `vals`: every byte of `v` is the byte at that position of some such
+value — the closure of repeated within-word tears (a crash during write-back without row 11). -/
 def TornOf (vals : Nat → Prop) (v : Nat) : Prop :=
   ∀ i, ∃ a, vals a ∧ (v / 256 ^ i) % 256 = (a / 256 ^ i) % 256
 /-- Crash consistency: a crash may come at any point where the hardware or the host may stop the machine, and wherever

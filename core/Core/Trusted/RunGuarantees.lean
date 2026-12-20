@@ -86,12 +86,10 @@ def MustPersistStep (u : Nat) (l : Loc) (k : Nat) : Prop :=
   ∃ p, PersistsStep init run p l ∧ StepHb run u p ∧ p < k ∧ NoCrashStep run u p
 
 /-- `img` may be the durable contents at the crash `k`: the value of an update that may persist and that no certainly
-    durable update replaced, the initial durable
-    word where no update certainly persists, or the initial word itself where a persist or write-back before any update
-    happen-before it made it durable. Without word atomicity (`atomic = false`, no row 11) the
-    word may instead be torn byte-wise between the initial contents and the values of updates
-    that may persist, except that a certainly durable update's value is replaced only by an
-    update that does not happen-before it (its persist completed before the crash). -/
+    durable update replaced, the initial durable word where no update certainly persists, or the initial word itself
+    where a persist before any update made it durable. Without word atomicity (`atomic = false`, no row 11) a word
+    may be torn byte-wise between the initial contents and values of updates that may persist, except across a
+    certainly durable update (replaced only by updates that do not happen-before it). -/
 def DurableImageStep (k : Nat) (img : Loc → Nat) (atomic : Bool := true) : Prop :=
   match atomic with
   | true => ∀ l, (∃ u r, run[u]? = some r ∧ UpdatesStep init run u l ∧

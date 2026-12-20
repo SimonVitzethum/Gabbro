@@ -358,9 +358,8 @@ structure SHw where
   /-- No restore of an earlier state (row 27, `noRestore`, tied by `hwOkS`): only when `false`
       may a `SStep.restore` step set the whole state back to an earlier one. -/
   noRestore : Bool := true
-  /-- A word written back to durable memory is never torn within the word (row 11,
-    `persistAtomic8`, tied by `hwOkS`): only when `false` may an eviction or flush completion
-    (`SStep.evictTorn`/`flushTorn`) write some bytes of a word from memory and leave the rest. -/
+  /-- A word written back is never torn within the word (row 11, `persistAtomic8`, tied by `hwOkS`): only when
+    `false` may `SStep.evictTorn`/`flushTorn` write part of a word from memory. -/
   persistAtomic8 : Bool := false
 
 /-- The trivial S hardware choice: no crashes or faults, no store-buffer bound, unit flags. -/
