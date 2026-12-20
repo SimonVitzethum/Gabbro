@@ -151,7 +151,8 @@ theorem pBig_ctEq_formX {h : Hw} {s : State} {c : Ctx} {a b : Cap} {d : Nat}
 
 /-- The components of a freeing step in classified form at `p_big`. -/
 theorem pBig_free_formX {h : Hw} {s : State} {c : Ctx} {cap : Cap} {d shape : Nat}
-    (hf : PBigFormX h s (.free c cap d shape)) : c = 0 ∧ Usable s 0 cap ∧ cap.write = true := by
+    (hf : PBigFormX h s (.free c cap d shape)) : c = 0 ∧ Usable s 0 cap ∧
+      (cap.write = true ∨ s.creator cap.loc cap.gen = 0) := by
   rcases hf.1 with ⟨c', dd', rd', heq, -⟩ | ⟨c', cell', w', heq, -⟩ | ⟨c', pc, n, cell', w', sc, ds, heq, -⟩ |
       ⟨cell', w', heq⟩ | ⟨m, heq, -⟩ | heq | ⟨l, heq⟩ | ⟨cap', ev, aa, dd', cell', heq, -⟩ |
       ⟨base, size, label, kind, purpose, dd', layout, exec, shp, heq, -⟩ |

@@ -294,7 +294,7 @@ theorem act_mac97 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} {u
     refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ?_))))))))))
     refine ⟨((u.ctl 0).atJoin (elaborateText p_big)).cap 1, d, _, rfl, ?_, ?_⟩
     · exact husable1
-    · exact hwrite1
+    · exact Or.inl hwrite1
 /-- Act classification at the mac segment of `p_big`. -/
 theorem act_mac {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} {u : CSys}
     {c : Ctx} {i : Instr} {r : Option Step} {l : Ctl} {d w : Nat} {rd : Bool}
