@@ -14,8 +14,10 @@ namespace Gabbro.Core.Ref
   After `protect`, the protected handle is read-only in the register as in the held list
   (`Ctl.protectNext` in A, `TCtl.protectNext` in B): a read through it is memory-safe, a
   write through it is not. On A the transition itself (`Exec.protect` on a concrete
-  control with the writable handle in two registers) and both directions after it are
-  realized below; on B the access component of `SpatialAccess` is stated as a component
+  control with the writable handle in two registers, and the read-only corner: protecting
+  a register that already holds the read-only copy steps a writable sibling copy of the
+  same cell to read-only too) and both directions after it are realized below; on B the
+  access component of `SpatialAccess` is stated as a component
   pair and realized on the concrete executions `typedWitnessCreator` (free clause) and
   `typedWitnessProtect` (access clauses after a protect event).
 -/
@@ -130,6 +132,33 @@ theorem protect_transition {hw : Hw} :
       (tl := []) 1, rfl, rfl, protectState_read_memorySafeAt,
     protectState_write_not_memorySafeAt⟩
 
+/-- A control holding the writable handle in register `1` and its read-only copy in
+    register `2`. -/
+def protectCtlRO : Ctl where
+  pc := 0
+  reg := fun _ => 0
+  cap := upd (upd (fun _ => noCap) 1 protectCapW) 2 protectCap
+  msg := fun _ => none
+  lab := fun _ => 0
+  rel := fun _ => false
+
+/-- The read-only corner on A: protecting register `2`, which already holds the read-only
+    copy, steps the writable sibling copy of the same cell in register `1` to read-only
+    too, and at the successor state a read through register `1` is memory-safe while a
+    write is not. -/
+theorem protectRO_transition {hw : Hw} :
+    ∃ l', Exec hw protectBeforeState 1 protectCtlRO 0 [] (.protect 2)
+        (some (.protect 1 protectCap)) l' ∧
+      l'.cap 1 = protectCap ∧ l'.cap 2 = protectCap ∧
+      memorySafeAt (Step.apply protectBeforeState (.protect 1 protectCap))
+        (.access 1 (l'.cap 1) protectReadEv none 0) ∧
+      ¬ memorySafeAt (Step.apply protectBeforeState (.protect 1 protectCap))
+        (.access 1 (l'.cap 1) protectWriteEv none 0) :=
+  ⟨protectCtlRO.protectNext 2,
+    Exec.protect (hw := hw) (s := protectBeforeState) (c := 1) (l := protectCtlRO) (d := 0)
+      (tl := []) 2, rfl, rfl, protectState_read_memorySafeAt,
+    protectState_write_not_memorySafeAt⟩
+
 end Gabbro.Core.Ref
 
 namespace Gabbro.Core.Axiomatic
@@ -178,14 +207,41 @@ def typedWitnessOther : Execution :=
   Execution.ofList [.alloc 2 0 1 0 0 0 .data 0 0 (fun _ => some (0, 1)) 0,
     .free 1 ⟨0, 0, false⟩ 0 0] (fun _ => 0) none
 
-/-- On the creator witness, the free clause of `Typed` holds: the creator's
-    allocation precedes the free, and the cell is live at the free. -/
+/-- Happens-before in an event-list execution goes forward in the index: program order
+    and the canonical hand-over do by definition, and every synchronisation clause carries
+    its index bound. -/
+theorem typedWitness_hb_forward {evs : List Ev} {dom0 : Ctx → Nat} :
+    ∀ i j, Hb (Execution.ofList evs dom0 none) i j → i < j := by
+  intro i j h
+  induction h with
+  | po h => exact h.1
+  | sw h =>
+    rcases h with ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, _, _, hij⟩ | h | ⟨_, _, _, _, hij, _, _, _, _⟩ |
+      ⟨_, _, _, _, hij⟩ | ⟨hij, _⟩ | ⟨_, _, _, _, _, _, _, _, _, _, hij, _⟩ |
+      ⟨_, _, _, _, _, _, _, _, hij, _⟩ | ⟨_, _, _, _, _, _, _, _, _, _, _, hij, _, _, _⟩ |
+      ⟨_, _, _, _, _, _, _, _, _, _, hij, _, _, _⟩ | ⟨_, _, _, hpdr, _⟩
+    · exact hij
+    · exact h.1
+    · exact hij
+    · exact hij
+    · exact hij
+    · exact hij
+    · exact hij
+    · exact hij
+    · exact hij
+    · exact hpdr.2.2.2.1
+  | trans _ _ ih1 ih2 => exact Nat.lt_trans ih1 ih2
+
+/-- On the creator witness, the free clause of `Typed` holds: that allocation happens
+    before the free in happens-before, no crash lies between, and every end of the cell
+    is at or after the free. -/
 theorem typedFree_creator_witness :
     ∀ i c h d shp, typedWitnessCreator.event i = some (.free c h d shp) →
-      h.write = true ∨ ∃ a size owner label kind purpose dur ly shp, a < i ∧
+      h.write = true ∨ ∃ a size owner label kind purpose dur ly shp,
         typedWitnessCreator.event a =
           some (.alloc c h.base size h.gen owner label kind purpose dur ly shp) ∧
-        typedWitnessCreator.LiveAt i h.base h.gen := by
+        Hb typedWitnessCreator a i ∧ ¬ typedWitnessCreator.CrashBetween a i ∧
+        (∀ f, typedWitnessCreator.Ends f h.base h.gen → f = i ∨ Hb typedWitnessCreator i f) := by
   intro i c h d shp he
   have he0 : typedWitnessCreator.event 0 =
       some (.alloc 1 0 1 0 0 0 .data 0 0 (fun _ => some (0, 1)) 0) := rfl
@@ -205,8 +261,7 @@ theorem typedFree_creator_witness :
     | zero =>
       rw [he1] at he
       cases he
-      refine Or.inr ⟨0, 1, 0, 0, .data, 0, 0, (fun _ => some (0, 1)), 0, by omega, he0, ?_⟩
-      refine ⟨0, 1, 0, 0, .data, 0, ⟨1, 0, (fun _ => some (0, 1)), 0, he0⟩, ?_, ?_, ?_⟩
+      refine Or.inr ⟨0, 1, 0, 0, .data, 0, 0, (fun _ => some (0, 1)), 0, he0, ?_, ?_, ?_⟩
       · exact Hb.po ⟨by omega, .alloc 1 0 1 0 0 0 .data 0 0 (fun _ => some (0, 1)) 0,
           .free 1 ⟨0, 0, false⟩ 0 0, he0, he1, rfl, rfl, rfl⟩
       · rintro ⟨k, hk, -, -⟩
@@ -243,29 +298,34 @@ theorem typedFree_creator_witness :
     precedes the free. -/
 theorem not_typedFree_before_alloc :
     ¬ ∀ i c h d shp, typedWitnessBefore.event i = some (.free c h d shp) →
-      h.write = true ∨ ∃ a size owner label kind purpose dur ly shp, a < i ∧
+      h.write = true ∨ ∃ a size owner label kind purpose dur ly shp,
         typedWitnessBefore.event a =
           some (.alloc c h.base size h.gen owner label kind purpose dur ly shp) ∧
-        typedWitnessBefore.LiveAt i h.base h.gen := by
+        Hb typedWitnessBefore a i ∧ ¬ typedWitnessBefore.CrashBetween a i ∧
+        (∀ f, typedWitnessBefore.Ends f h.base h.gen → f = i ∨ Hb typedWitnessBefore i f) := by
   intro hall
   have h1 := hall 0 1 ⟨0, 0, false⟩ 0 0 rfl
-  rcases h1 with hw | ⟨a, -, -, -, -, -, -, -, -, ha, -, -⟩
+  rcases h1 with hw | ⟨a, -, -, -, -, -, -, -, -, -, hb, -, -⟩
   · cases hw
-  · omega
+  · have hlt : a < 0 := typedWitness_hb_forward hb
+    omega
 
 /-- On the non-creator witness, the free clause of `Typed` fails: the only
     allocation before the free is by another context. -/
 theorem not_typedFree_noncreator :
     ¬ ∀ i c h d shp, typedWitnessOther.event i = some (.free c h d shp) →
-      h.write = true ∨ ∃ a size owner label kind purpose dur ly shp, a < i ∧
+      h.write = true ∨ ∃ a size owner label kind purpose dur ly shp,
         typedWitnessOther.event a =
           some (.alloc c h.base size h.gen owner label kind purpose dur ly shp) ∧
-        typedWitnessOther.LiveAt i h.base h.gen := by
+        Hb typedWitnessOther a i ∧ ¬ typedWitnessOther.CrashBetween a i ∧
+        (∀ f, typedWitnessOther.Ends f h.base h.gen → f = i ∨ Hb typedWitnessOther i f) := by
   intro hall
   have h1 := hall 1 1 ⟨0, 0, false⟩ 0 0 rfl
-  rcases h1 with hw | ⟨a, s1, s2, s3, s4, s5, s6, s7, s8, ha, hev2, hl2⟩
+  rcases h1 with hw | ⟨a, s1, s2, s3, s4, s5, s6, s7, s8, hev2, hb, -, -⟩
   · cases hw
-  · have ha0 : a = 0 := by omega
+  · have ha0 : a = 0 := by
+      have hlt : a < 1 := typedWitness_hb_forward hb
+      omega
     rw [ha0] at hev2
     have he0 : typedWitnessOther.event 0 =
         some (.alloc 2 0 1 0 0 0 .data 0 0 (fun _ => some (0, 1)) 0) := rfl
@@ -299,6 +359,26 @@ theorem emits_protect_transition {hw : Hw} {dur : Instr → Nat} :
       t'.cap 2 = ⟨0, 0, false⟩ :=
   ⟨protectTCtl.protectNext 1, Emits.protect 1, rfl, rfl⟩
 
+/-- A B control holding the writable handle in register `1` and its read-only copy in
+    register `2`. -/
+def protectTCtlRO : TCtl where
+  pc := 0
+  reg := fun _ => 0
+  cap := upd (upd (fun _ => noHandle) 1 ⟨0, 0, true⟩) 2 ⟨0, 0, false⟩
+  msg := fun _ => none
+  lab := fun _ => 0
+  rel := fun _ => false
+  owed := none
+
+/-- The read-only corner on B: protecting register `2`, which already holds the read-only
+    copy, steps the writable sibling copy of the same cell in register `1` to read-only
+    too. -/
+theorem emits_protectRO_transition {hw : Hw} {dur : Instr → Nat} :
+    ∃ t', Emits typedWitnessProtect hw dur 1 1 protectTCtlRO (.protect 2)
+        (.protect 1 ⟨0, 0, false⟩) t' ∧ t'.cap 1 = ⟨0, 0, false⟩ ∧
+      t'.cap 2 = ⟨0, 0, false⟩ :=
+  ⟨protectTCtlRO.protectNext 2, Emits.protect 2, rfl, rfl⟩
+
 /-- After the protect, the read access on the witness satisfies the access component
     of `SpatialAccess`. -/
 theorem typedWitnessProtect_read :
@@ -321,9 +401,11 @@ theorem typedWitnessProtect_write_not :
     ¬ ((protectWriteEv.kind.writes = true → (⟨0, 0, false⟩ : Handle).write = true) ∧
       protectWriteEv.loc < 2 ^ 64 ∧
       ∃ n size owner label kind purpose,
-        typedWitnessProtect.Created n protectWriteEv.loc size (0 : Nat) owner label kind purpose ∧
-        protectWriteEv.loc < protectWriteEv.loc + size ∧ n < 3 ∧
-        protectWriteEv.loc + size ≤ 2 ^ 64 ∧
+        typedWitnessProtect.Created n (⟨0, 0, false⟩ : Handle).base size (⟨0, 0, false⟩ : Handle).gen
+          owner label kind purpose ∧
+        (⟨0, 0, false⟩ : Handle).base ≤ protectWriteEv.loc ∧
+        protectWriteEv.loc < (⟨0, 0, false⟩ : Handle).base + size ∧ n < 3 ∧
+        (⟨0, 0, false⟩ : Handle).base + size ≤ 2 ^ 64 ∧
         (protectWriteEv.kind.writes = true → kind ≠ .code)) := by
   rintro ⟨hc, -, -⟩
   have h1 := hc rfl

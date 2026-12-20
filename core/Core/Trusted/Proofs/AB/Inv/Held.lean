@@ -111,7 +111,10 @@ theorem held_sub (s : State) (r : Step) (c : Ctx) (cap : Cap) (h : cap ∈ (Step
       by_cases hav : a.loc = via.loc ∧ a.gen = via.gen
       · have hcap : cap = { via with write := false } := by
           rw [← hfa, if_pos hav]
-          cases a <;> cases via <;> simp_all
+          obtain ⟨la, ga, wa⟩ := a
+          obtain ⟨lv, gv, wv⟩ := via
+          simp only [Cap.mk.injEq] at hav ⊢
+          exact ⟨hav.1, hav.2, rfl⟩
         exact Or.inr ⟨rfl, hcap⟩
       · rw [if_neg hav] at hfa
         rw [← hfa]
@@ -238,7 +241,10 @@ theorem lose_kept {s : State} {pre : List Ev} {r : Step} {x : Execution} {n : Na
     by_cases hav : a.loc = cap0.loc ∧ a.gen = cap0.gen
     · have hcap : cap = { cap0 with write := false } := by
         rw [← hfa, if_pos hav]
-        cases a <;> cases cap0 <;> simp_all
+        obtain ⟨la, ga, wa⟩ := a
+        obtain ⟨lc, gc, wc⟩ := cap0
+        simp only [Cap.mk.injEq] at hav ⊢
+        exact ⟨hav.1, hav.2, rfl⟩
       exact ⟨rfl, hcap⟩
     · rw [if_neg hav] at hfa
       subst hfa

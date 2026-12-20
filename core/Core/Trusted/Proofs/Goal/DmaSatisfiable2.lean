@@ -121,12 +121,61 @@ theorem dmaLiveNoFreeEx_cases {i : Nat} {e : Ev} (h : dmaLiveNoFreeEx.event i = 
           | zero => exact Or.inr (Or.inr ⟨rfl, by cases h; rfl⟩)
           | succ i => cases h
 
+/-- The happens-before edges of `dmaLiveNoFreeEx`: program order, the device write
+    synchronising with its drain, and their composition. -/
+theorem dmaLiveNoFreeEx_hb {a b : Nat} (h : Hb dmaLiveNoFreeEx a b) :
+    (a = 0 ∧ b = 1) ∨ (a = 1 ∧ b = 2) ∨ (a = 0 ∧ b = 2) := by
+  induction h with
+  | po hp => exact Or.inl hp
+  | sw hs =>
+        rcases hs with ⟨_, _, _, _, _, _, _, _, hi, hj, _, _, _, _, _, _⟩ | hh | ⟨_, _, _, _, _, hi, hj, _, _⟩ |
+      ⟨_, _, hi, hj, _⟩ | ⟨_, ⟨_, _, _, _, hj, hi, _⟩ | ⟨_, _, _, _, hi, hj⟩⟩ |
+      ⟨_, _, _, _, _, _, hi, hj, _, _, _, _, _, _⟩ | ⟨_, _, _, _, hi, hj, _, _, _, _, _, _⟩ |
+      ⟨_, _, _, _, _, _, _, hi, hj, _, _, _, _, _, _⟩ | ⟨_, _, _, _, _, _, hi, hj, _, _, _, _, _, _⟩ |
+      ⟨_, _, _, hp, hj⟩
+    · rcases dmaLiveNoFreeEx_cases hi with ⟨rfl, -⟩ | ⟨rfl, -⟩ | ⟨rfl, -⟩ <;>
+        rcases dmaLiveNoFreeEx_cases hj with ⟨rfl, -⟩ | ⟨rfl, -⟩ | ⟨rfl, -⟩ <;>
+        cases hi <;> cases hj <;> omega
+    · exact False.elim hh
+    · rcases dmaLiveNoFreeEx_cases hi with ⟨rfl, -⟩ | ⟨rfl, -⟩ | ⟨rfl, -⟩ <;>
+        rcases dmaLiveNoFreeEx_cases hj with ⟨rfl, -⟩ | ⟨rfl, -⟩ | ⟨rfl, -⟩ <;>
+        cases hi <;> cases hj <;> omega
+    · rcases dmaLiveNoFreeEx_cases hi with ⟨rfl, -⟩ | ⟨rfl, -⟩ | ⟨rfl, -⟩ <;>
+        rcases dmaLiveNoFreeEx_cases hj with ⟨rfl, -⟩ | ⟨rfl, -⟩ | ⟨rfl, -⟩ <;>
+        cases hi <;> cases hj <;> omega
+    · rcases dmaLiveNoFreeEx_cases hi with ⟨rfl, -⟩ | ⟨rfl, -⟩ | ⟨rfl, -⟩ <;>
+        rcases dmaLiveNoFreeEx_cases hj with ⟨rfl, -⟩ | ⟨rfl, -⟩ | ⟨rfl, -⟩ <;>
+        cases hi <;> cases hj <;> omega
+    · rcases dmaLiveNoFreeEx_cases hi with ⟨rfl, -⟩ | ⟨rfl, -⟩ | ⟨rfl, -⟩ <;>
+        rcases dmaLiveNoFreeEx_cases hj with ⟨rfl, -⟩ | ⟨rfl, -⟩ | ⟨rfl, -⟩ <;>
+        cases hi <;> cases hj <;> omega
+    · rcases dmaLiveNoFreeEx_cases hi with ⟨rfl, -⟩ | ⟨rfl, -⟩ | ⟨rfl, -⟩ <;>
+        rcases dmaLiveNoFreeEx_cases hj with ⟨rfl, -⟩ | ⟨rfl, -⟩ | ⟨rfl, -⟩ <;>
+        cases hi <;> cases hj <;> omega
+    · rcases dmaLiveNoFreeEx_cases hi with ⟨rfl, -⟩ | ⟨rfl, -⟩ | ⟨rfl, -⟩ <;>
+        rcases dmaLiveNoFreeEx_cases hj with ⟨rfl, -⟩ | ⟨rfl, -⟩ | ⟨rfl, -⟩ <;>
+        cases hi <;> cases hj <;> omega
+    · rcases dmaLiveNoFreeEx_cases hi with ⟨rfl, -⟩ | ⟨rfl, -⟩ | ⟨rfl, -⟩ <;>
+        rcases dmaLiveNoFreeEx_cases hj with ⟨rfl, -⟩ | ⟨rfl, -⟩ | ⟨rfl, -⟩ <;>
+        cases hi <;> cases hj <;> omega
+    · rcases dmaLiveNoFreeEx_cases hi with ⟨rfl, -⟩ | ⟨rfl, -⟩ | ⟨rfl, -⟩ <;>
+        rcases dmaLiveNoFreeEx_cases hj with ⟨rfl, -⟩ | ⟨rfl, -⟩ | ⟨rfl, -⟩ <;>
+        cases hi <;> cases hj <;> omega
+    · rcases dmaLiveNoFreeEx_cases hp.1 with ⟨rfl, -⟩ | ⟨rfl, -⟩ | ⟨rfl, -⟩ <;>
+        rcases dmaLiveNoFreeEx_cases hj with ⟨rfl, -⟩ | ⟨rfl, -⟩ | ⟨rfl, -⟩ <;>
+        cases hp.1 <;> cases hj <;> omega
+  | trans _ _ ih1 ih2 =>
+    rcases ih1 with ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ <;>
+      rcases ih2 with ⟨h3, h4⟩ | ⟨h3, h4⟩ | ⟨h3, h4⟩ <;> omega
+
 /-- The drain-liveness conjunct of `Temporal` holds with a queued device write whose cell is
     alive at the write and never ended before the drain. -/
 theorem temporal_drain_pos_erfuellbar :
     ∃ x : Execution, (∀ i l w h e, x.event i = some (.drainDev l) →
       newestDevWriteAt x.event l w i h e → x.LiveAt w h.base h.gen ∧
-      ¬ x.EndedBefore h.base h.gen i) ∧
+      ¬ x.EndedBefore h.base h.gen i ∧
+      ¬ ∃ k, Hb x w k ∧ Hb x k i ∧ x.Loses e.ctx h k ∧
+        ∀ g, k ≤ g → g < i → ¬ x.Gives e.ctx h g) ∧
       (∃ w h e, x.event w = some (.devWrite h e)) ∧
       ∃ i l, x.event i = some (.drainDev l) := by
   refine ⟨dmaLiveNoFreeEx, ?_, ⟨1, _, _, rfl⟩, ⟨2, 0, rfl⟩⟩
@@ -142,7 +191,7 @@ theorem temporal_drain_pos_erfuellbar :
       subst hh
       subst hee
       refine ⟨⟨0, 1, 0, 0, .data, 0, ⟨0, 0, fun _ => some (0, 1), 0, rfl⟩, Hb.po ⟨rfl, rfl⟩, ?_, ?_⟩,
-        ?_⟩
+        ?_, ?_⟩
       · rintro ⟨k, hk, -, -⟩
         rcases dmaLiveNoFreeEx_cases hk with ⟨rfl, -⟩ | ⟨rfl, -⟩ | ⟨rfl, -⟩ <;> cases hk
       · intro f hf
@@ -151,6 +200,69 @@ theorem temporal_drain_pos_erfuellbar :
       · rintro ⟨f, -, hf⟩
         rcases hf with ⟨c, h2, d, shp, hf, -, -⟩ | ⟨c, h2, hf, -, -⟩ | ⟨c, h2, hf, -, -⟩ <;>
           rcases dmaLiveNoFreeEx_cases hf with ⟨rfl, -⟩ | ⟨rfl, -⟩ | ⟨rfl, -⟩ <;> cases hf
+      · rintro ⟨k, hk1, hk2, -, -⟩
+        rcases dmaLiveNoFreeEx_hb hk1 with ⟨h1, -⟩ | ⟨h1, h2⟩ | ⟨h1, -⟩
+        · cases h1
+        · subst h2
+          rcases dmaLiveNoFreeEx_hb hk2 with ⟨h3, -⟩ | ⟨h3, -⟩ | ⟨h3, -⟩ <;> cases h3
+        · cases h1
     · cases hev
+
+/-- Allocation, a queued device write, a protect of its cell by the writing context, and a
+    drain of its word, in total program order. -/
+def dmaProtectEx : Execution where
+  size := 4
+  event := fun i => match i with
+    | 0 => some (.alloc 0 0 1 0 0 0 .data 0 0 (fun _ => some (0, 1)) 0)
+    | 1 => some (.devWrite ⟨0, 0, true⟩
+        { ctx := 0, kind := .write, loc := 0, order := .rlx, value := 1, rf := none, width := 1,
+          ty := 0 })
+    | 2 => some (.protect 0 ⟨0, 0, true⟩)
+    | 3 => some (.drainDev 0)
+    | _ + 4 => none
+  po := fun i j => i < j
+  handoff := fun _ _ => False
+  domain0 := fun _ => 0
+
+/-- The drain clause of `Temporal` can fail through the new loss component alone: the cell
+    lives at the write and never ends, but the protect between the write and the drain loses
+    the writable handle with no giving-back before the drain. -/
+theorem temporal_drain_loses_refutable :
+    ∃ x : Execution, ¬ ∀ i l w h e, x.event i = some (.drainDev l) →
+      newestDevWriteAt x.event l w i h e → x.LiveAt w h.base h.gen ∧
+      ¬ x.EndedBefore h.base h.gen i ∧
+      ¬ ∃ k, Hb x w k ∧ Hb x k i ∧ x.Loses e.ctx h k ∧
+        ∀ g, k ≤ g → g < i → ¬ x.Gives e.ctx h g := by
+  refine ⟨dmaProtectEx, fun hall => ?_⟩
+  have hnew : newestDevWriteAt dmaProtectEx.event 0 1 3 ⟨0, 0, true⟩
+      { ctx := 0, kind := .write, loc := 0, order := .rlx, value := 1, rf := none, width := 1,
+        ty := 0 } := by
+    refine ⟨rfl, rfl, rfl, by omega, ?_, ?_, ?_⟩
+    · intro w' h' e' hw1 hw2 hev' _
+      have hw'2 : w' = 2 := by omega
+      subst hw'2
+      cases hev'
+    · intro k hk1 hk2 hkEv
+      have hk2' : k = 2 := by omega
+      subst hk2'
+      cases hkEv
+    · intro k hk1 hk2 hkEv
+      have hk2' : k = 2 := by omega
+      subst hk2'
+      cases hkEv
+  obtain ⟨-, -, hnl⟩ := hall 3 0 1 ⟨0, 0, true⟩ _ rfl hnew
+  refine hnl ⟨2, Hb.po (show (1 : Nat) < 2 by omega), Hb.po (show (2 : Nat) < 3 by omega),
+    Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨⟨0, 0, true⟩, rfl, rfl, rfl⟩)))), ?_⟩
+  intro g hg1 hg2 hg
+  have hg2eq : g = 2 := by omega
+  subst hg2eq
+  have he2 : dmaProtectEx.event 2 = some (.protect 0 ⟨0, 0, true⟩) := rfl
+  rcases hg with ⟨_, _, _, _, _, _, _, _, hev, -⟩ | ⟨_, _, _, hev⟩ | ⟨_, _, hev⟩ |
+    ⟨_, hev, -, -, hwf⟩ | ⟨_, _, hev, -, -⟩
+  · rw [he2] at hev; cases hev
+  · rw [he2] at hev; cases hev
+  · rw [he2] at hev; cases hev
+  · exact absurd hwf (by decide)
+  · rw [he2] at hev; cases hev
 
 end Gabbro.Core.Goal

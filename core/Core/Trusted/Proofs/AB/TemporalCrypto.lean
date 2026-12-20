@@ -17,6 +17,36 @@ open Gabbro.Core.Axiomatic
 
 variable {dR : Option (Nat × Nat)}
 
+/-- A to B for the drain clause of `Temporal`: if the pending cap is usable at the drain in
+    A, no event between the device write and the drain loses it in B without giving it back
+    before the drain. -/
+theorem drain_no_loses_of_usable {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
+    (hR : RunOk decl hw dom dR run) {i w l : Nat} {h : Handle} {e : Event} {c : Ctx} {cap : Cap}
+    (hi : run[i]? = some (.drainDev l)) (hh : toHandle cap = h) (hc : e.ctx = c)
+    (hu : Usable ((State.empty dom dR).after (run.take i)) c cap) :
+    ¬ ∃ k, Hb (readX dom dR run) w k ∧ Hb (readX dom dR run) k i ∧
+      (readX dom dR run).Loses e.ctx h k ∧
+      ∀ g, k ≤ g → g < i → ¬ (readX dom dR run).Gives e.ctx h g := by
+  rintro ⟨k, hb1, hb2, hloses, hnogive⟩
+  have hil : i < run.length := (List.getElem?_eq_some_iff.mp hi).1
+  obtain ⟨g, hgi, hgives, hnone⟩ := held_inv' dom run dom i (Nat.le_of_lt hil) c cap hu.1
+  rw [hc, ← hh] at hloses hnogive
+  rcases Nat.lt_trichotomy g k with hlt | heq | hgt
+  · exact hnone k hlt (hR.hb k i hb2) hloses
+  · exact hnogive g (by omega) hgi hgives
+  · exact hnogive g (by omega) hgi hgives
+
+/-- B to A for the drain clause of `Temporal`, contrapositive form: an unhealed loss between
+    the device write and the drain makes the pending cap not usable at the drain in A. -/
+theorem not_usable_of_drain_loses {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
+    (hR : RunOk decl hw dom dR run) {i w l : Nat} {h : Handle} {e : Event} {c : Ctx} {cap : Cap}
+    (hi : run[i]? = some (.drainDev l)) (hh : toHandle cap = h) (hc : e.ctx = c)
+    (hex : ∃ k, Hb (readX dom dR run) w k ∧ Hb (readX dom dR run) k i ∧
+      (readX dom dR run).Loses e.ctx h k ∧
+      ∀ g, k ≤ g → g < i → ¬ (readX dom dR run).Gives e.ctx h g) :
+    ¬ Usable ((State.empty dom dR).after (run.take i)) c cap :=
+  fun hu => drain_no_loses_of_usable hR hi hh hc hu hex
+
 /-- The reading of a run of A is temporally safe. -/
 theorem agree_temporal {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR : RunOk decl hw dom dR run) :
     Gabbro.Core.Axiomatic.Temporal (readX dom dR run) := by
@@ -63,7 +93,7 @@ theorem agree_temporal {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run
     have hwlen : w < run.length := (List.getElem?_eq_some_iff.mp hrw).1
     have hlive : (readX dom dR run).LiveAt w v2.loc v2.gen :=
       live_of_use hR hrw rfl
-    refine ⟨by rw [← hh2]; exact hlive, ?_⟩
+    refine ⟨by rw [← hh2]; exact hlive, ?_, ?_⟩
     rintro ⟨f, hf, hend⟩
     have hms := allSteps_at hR.guar.memorySafe (List.getElem?_eq_some_iff.mp hri).1
     rw [show run[i] = .drainDev l from
@@ -89,6 +119,38 @@ theorem agree_temporal {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run
     rw [← hh2] at hend
     exact noEnds dom run hR.guar.memorySafe (Nat.le_of_lt (List.getElem?_eq_some_iff.mp hri).1)
       hcell hgen3.symm hlive3 f hf hend
+  · obtain ⟨hw_ev2, hww2, hloc2, hwlt2, hlatest2, hnodrain2, hnocrash2⟩ := hnew
+    have hri2 : run[i]? = some (.drainDev l) := run_drain_of hi
+    obtain ⟨c4, v4, E4, hrw4, hh4, hl4, hc4, -, -⟩ := run_devWrite_of hw_ev2
+    have hms4 := allSteps_at hR.guar.memorySafe (List.getElem?_eq_some_iff.mp hri2).1
+    rw [show run[i] = .drainDev l from
+      Option.some.inj ((List.getElem?_eq_getElem (List.getElem?_eq_some_iff.mp hri2).1).symm.trans hri2)] at hms4
+    obtain ⟨c5, via5, ev5, hfind5, -, hu5, -, -⟩ := hms4
+    have hlatest5 : ∀ k, w < k → k < i → ∀ c v e, run[k]? = some (.devWrite c v e) → e.loc ≠ l := by
+      intro k hk1 hk2 c v e hk3
+      have hms5 := allSteps_at hR.guar.memorySafe (List.getElem?_eq_some_iff.mp hk3).1
+      rw [show run[k] = .devWrite c v e from
+        Option.some.inj ((List.getElem?_eq_getElem (List.getElem?_eq_some_iff.mp hk3).1).symm.trans hk3)] at hms5
+      exact hlatest2 k (toHandle v) e hk1 hk2 (ev_of_run hk3) (by rw [hms5.1]; rfl)
+    have hfind6 : ((State.empty dom dR).after (run.take i)).devPending.find?
+        (fun p => p.2.2.loc = l) = some (c4, v4, E4) :=
+      devPending_find_of_devWrite hrw4 (hl4.symm.trans hloc2) hwlt2
+        (Nat.le_of_lt (List.getElem?_eq_some_iff.mp hri2).1)
+        (fun k hk1 hk2 => ⟨fun hk3 => hnodrain2 k hk1 hk2 (ev_of_run hk3),
+          fun hk3 => hnocrash2 k hk1 hk2 (ev_of_run hk3)⟩) hlatest5
+    have hvia6 : via5 = v4 :=
+      congrArg (fun p : Ctx × Cap × Event => p.2.1) (Option.some.inj (hfind5.symm.trans hfind6))
+    subst hvia6
+    have hc5 : c5 = c4 :=
+      congrArg (fun p : Ctx × Cap × Event => p.1) (Option.some.inj (hfind5.symm.trans hfind6))
+    subst hc5
+    have hctx6 : e.ctx = c4 := by
+      have h1 := ctx_of_run hR hrw4
+      obtain ⟨hk6, hs6⟩ := reading_at (hw_ev2 : (readRun (State.empty dom dR) [] run)[w]? = _)
+      rw [List.getElem?_eq_getElem hk6, hrw4] at hs6
+      rw [hs6] at h1
+      exact h1
+    exact drain_no_loses_of_usable hR hri2 hh4 hctx6 hu5
 
 
 end Gabbro.Core.AB

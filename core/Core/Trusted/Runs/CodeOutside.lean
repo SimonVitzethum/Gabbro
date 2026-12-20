@@ -29,8 +29,11 @@ question and any payload that is a word
      handle's generation at an offset whose layout defines a slot there (a slot start), the recorded pair is
      that slot (`cell.layout (ev.loc - cap.loc) = some (ev.ty, ev.width)`), as in B; at a hole of the layout
      (an interior word of a multi-word slot, padding, an untyped field: `layout .. = none`) the recording
-     stays free and `memorySafeAt` marks the access, as beside the cell; on the rest of the page, and through
-     a cached translation (`devCache`, where the access is an error anyway), the recording stays free. A
+     stays free and `memorySafeAt` marks the access, as beside the cell; on the rest of the page the recording
+     stays free; and through a cached translation (`devCache`, where the access is an error anyway) the
+     recording is that slot wherever the cell of the handle's generation is still live and the access lands
+     inside it, and stays free once that cell has ended or been reallocated, as in B (whose layout clause for
+     an outside access is guarded by no ending event before the access). A
      partial (sub-word) access is recorded as a whole-word access with a free value reaching the word: an
      over-approximation (every byte-merged outcome is a free whole-word value), never a claim that the
      untouched bytes survive. It keeps its handle when the program frees
@@ -81,7 +84,11 @@ def OutsideStep (decl : Decl) (hw : Hw) (conf : Ctx → Bool) (faults crashes : 
                 cell.layout (ev.loc - cap.loc) = some (ev.ty, ev.width))) ∨
         ((hw.iommuFlushOnRevoke = false ∨ (cap.loc, cap.gen) ∉ s.revoked) ∧
           ∃ sz, (c, cap.loc, cap.gen, sz) ∈ s.devCache ∧
-          OnPages hw cap.loc sz ev.loc))) ∧
+          OnPages hw cap.loc sz ev.loc ∧
+          ∀ cell, s.cells cap.loc = some cell → cell.state = .live → cap.gen = cell.gen →
+            cap.loc ≤ ev.loc → ev.loc < cap.loc + cell.size →
+              cell.layout (ev.loc - cap.loc) = none ∨
+                cell.layout (ev.loc - cap.loc) = some (ev.ty, ev.width)))) ∧
       ev.ctx = c ∧ (ev.kind = .write ∨ ev.kind = .read) ∧ ev.order = .rlx ∧ ev.rf = none ∧ ev.label = 0 ∧
         a = none ∧ dur = 0 ∧
       ev.value < 2 ^ 64 ∧ (ev.kind = .read → ev.value = s.word ev.loc)
@@ -94,7 +101,11 @@ def OutsideStep (decl : Decl) (hw : Hw) (conf : Ctx → Bool) (faults crashes : 
                 cell.layout (ev.loc - cap.loc) = some (ev.ty, ev.width))) ∨
         ((hw.iommuFlushOnRevoke = false ∨ (cap.loc, cap.gen) ∉ s.revoked) ∧
           ∃ sz, (c, cap.loc, cap.gen, sz) ∈ s.devCache ∧
-          OnPages hw cap.loc sz ev.loc))) ∧
+          OnPages hw cap.loc sz ev.loc ∧
+          ∀ cell, s.cells cap.loc = some cell → cell.state = .live → cap.gen = cell.gen →
+            cap.loc ≤ ev.loc → ev.loc < cap.loc + cell.size →
+              cell.layout (ev.loc - cap.loc) = none ∨
+                cell.layout (ev.loc - cap.loc) = some (ev.ty, ev.width)))) ∧
       ev.ctx = c ∧ ev.order = .rlx ∧ ev.rf = none ∧ ev.label = 0 ∧ ev.value < 2 ^ 64
   | .drainDev l => hw.dmaCoherent = false ∧ ∃ c via ev, (c, via, ev) ∈ s.devPending ∧ ev.loc = l
   | .flushDev c _ _ => decl.outside c = true
