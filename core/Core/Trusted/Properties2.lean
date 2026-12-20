@@ -113,7 +113,7 @@ def crashConsistentAt (decl : Decl) : Bool → State → Step → Prop
       (∀ l, TornOf (fun a => a = s.durable l ∨ (l, a) ∈ s.dirty) (img l)) → decl.recover img = true
   | _, _, _ => True
 /-- Crash consistency of a run: every step satisfies `crashConsistentAt` in the state before it. -/
-def CrashConsistent (decl : Decl) (init : State) (steps : Run) (atomic : Bool := true) : Prop :=
+def CrashConsistent (decl : Decl) (init : State) (steps : Run) (atomic : Bool) : Prop :=
   AllSteps init steps (crashConsistentAt decl atomic)
 
 /-- No cell reaches an outside party or declared device above its clearance: a handle granted/shared to one names a cell
@@ -254,7 +254,9 @@ def CryptoHygienic (init : State) (steps : Run) : Prop :=
       r.writeConverges (init.after (steps.take k)) dest)
 /-- No conjunct is decoration: every property is violated by some run, and one non-empty run satisfies the trace
     guarantees listed in the witness below together for the pinned declaration (recovery `img 0 = 0`, limits 64 and
-    1000), contains a crash, and contains an access or an allocation step. -/
+    1000), contains a crash, and contains an access or an allocation step. The crash-consistency conjunct is the
+    torn one (`atomic = false`, no row 11): the pinned witness's word 0 is torn only from 0, so it holds torn
+    as well. -/
 def RefNonEmptyStatement : Prop :=
   (∃ init steps, ¬ MemorySafe init steps) ∧
   (∃ init steps, ¬ RaceFree init steps) ∧
@@ -279,7 +281,7 @@ def RefNonEmptyStatement : Prop :=
     LeakFree (State.empty dom dur) steps ∧ NoDownFlow (State.empty dom dur) steps ∧
     CryptoHygienic (State.empty dom dur) steps ∧ Erasure (fun _ => false) (State.empty dom dur) steps ∧
     Confinement (State.empty dom dur) steps ∧ ClausesHold (State.empty dom dur) steps ∧
-    CrashConsistent decl (State.empty dom dur) steps ∧
+    CrashConsistent decl (State.empty dom dur) steps false ∧
     BoundsMet decl (State.empty dom dur) steps ∧ Faithful (State.empty dom dur) steps)
 /-- Lock discipline: acquired only when free, at a rank above every held rank and the lock's one kept rank,
     in ticket order (context's ticket serving next); waiting only while holding no ticket for it; released
@@ -331,13 +333,14 @@ def Required (init : State) (steps : Run) : Prop := AllSteps init steps required
 /-- No conjunct is decoration: every new property is violated by some run, and one non-empty run satisfies the
     guarantees listed in the witness below together for the pinned declaration (recovery `img 0 = 0`, limits 64 and
     1000), its run containing an access or allocation step, a crash and a lock cycle. Kept beside the original for
-    file size. -/
+    file size. The refutation is at `atomic = true` (refuting the smaller word-atomic image set is the stronger
+    claim); the satisfying conjunct is torn (`atomic = false`), as above. -/
 def RefNonEmptyStatement2 : Prop :=
   (∃ init steps, ¬ LockDiscipline init steps) ∧
   (∃ init steps, ¬ AskProvenance init steps) ∧
   (∃ d init steps, ¬ ConstTime d init steps) ∧
   (∃ init steps, ¬ Required init steps) ∧
-  (∃ decl init steps, ¬ CrashConsistent decl init steps) ∧
+  (∃ decl init steps, ¬ CrashConsistent decl init steps true) ∧
   (∃ init steps, ¬ ClausesHold init steps) ∧
   (∃ decl init steps, ¬ BoundsMet decl init steps) ∧
   (∃ decl dom dur, ∃ steps : Run, steps ≠ [] ∧ (∃ r ∈ steps, r.effect ≠ none) ∧
@@ -354,7 +357,7 @@ def RefNonEmptyStatement2 : Prop :=
     AskProvenance (State.empty dom dur) steps ∧
     ConstTime (some 7) (State.empty dom dur) steps ∧
     Required (State.empty dom dur) steps ∧
-    CrashConsistent decl (State.empty dom dur) steps ∧ ClausesHold (State.empty dom dur) steps ∧
+    CrashConsistent decl (State.empty dom dur) steps false ∧ ClausesHold (State.empty dom dur) steps ∧
     BoundsMet decl (State.empty dom dur) steps ∧
     Faithful (State.empty dom dur) steps)
 /-- Releases are declared: a send marked as a release goes on a channel on which the program declares that its context

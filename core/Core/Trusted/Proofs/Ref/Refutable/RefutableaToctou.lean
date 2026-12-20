@@ -21,7 +21,7 @@ theorem ToctouFree_independent :
     ∃ init run, ¬ ToctouFree init run ∧ MemorySafe init run ∧ LeakFree init run ∧ NoDownFlow init run ∧
       CryptoHygienic init run ∧ Erasure (fun _ => false) init run ∧ Confinement init run ∧ LockDiscipline init run ∧
       AskProvenance init run ∧ ConstTime (some 7) init run ∧ RaceFree init run ∧
-      BudgetsMet (fun _ => none) init run ∧ Required init run ∧ CrashConsistent trivialDecl init run ∧
+      BudgetsMet (fun _ => none) init run ∧ Required init run ∧ CrashConsistent trivialDecl init run true ∧
       ClausesHold init run ∧ BoundsMet trivialDecl init run ∧ Faithful init run := by
   let msgOld : Msg := { qid := 3, label := 0, payload := 10 }
   let msgNew : Msg := { qid := 3, label := 0, payload := 11 }

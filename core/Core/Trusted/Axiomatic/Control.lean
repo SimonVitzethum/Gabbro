@@ -100,7 +100,7 @@ def Execution.TornOf (vals : Nat → Prop) (v : Nat) : Prop :=
     durable at `k` and that no later certainly durable update replaced, or the seed word when none is certainly
     durable. Without word atomicity (`atomic = false`) a word may be torn byte-wise between the seed and values of
     updates that may persist, except across a certainly durable update (as in A). -/
-def Execution.DurableImage (x : Execution) (k : Nat) (img : Nat → Nat) (atomic : Bool := true) : Prop :=
+def Execution.DurableImage (x : Execution) (k : Nat) (img : Nat → Nat) (atomic : Bool) : Prop :=
   match atomic with
   | true => ∀ l, (∃ u, x.Updates u l ∧ x.UpdateValue u (img l) ∧ Hb x u k ∧ x.MayPersist u l k ∧
             ∀ u', x.Updates u' l → Hb x u u' → Hb x u' k → x.MustPersist u' l k → False) ∨
@@ -114,7 +114,7 @@ def Execution.DurableImage (x : Execution) (k : Nat) (img : Nat → Nat) (atomic
             ∀ u, x.Updates u l → Hb x u k → x.MustPersist u l k → False)
 /-- Crash consistency: wherever a crash comes, every durable contents it may fall back to satisfy the
     declared recovery invariant `recover`. -/
-def CrashConsistent (x : Execution) (recover : (Nat → Nat) → Bool) (atomic : Bool := true) : Prop :=
+def CrashConsistent (x : Execution) (recover : (Nat → Nat) → Bool) (atomic : Bool) : Prop :=
   ∀ k, x.event k = some .crash → ∀ img, x.DurableImage k img atomic → recover img = true
 /-- Order obligations: every required point was marked before the requirement, in the same start (a crash
     forgets every point reached, as in A). -/

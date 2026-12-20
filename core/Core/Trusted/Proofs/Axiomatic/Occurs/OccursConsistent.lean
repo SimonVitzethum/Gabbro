@@ -461,7 +461,7 @@ theorem occursLockExclusive : LockExclusive occursX := by
   exact absurd rfl hne
 
 /-- Under the recovery invariant that admits every durable contents, every crash is consistent. -/
-theorem occursCrashConsistent : CrashConsistent occursX (fun _ => true) :=
+theorem occursCrashConsistent : CrashConsistent occursX (fun _ => true) true :=
   fun _ _ _ _ => rfl
 
 /-- The one requirement of the witness run follows its mark in program order. -/
@@ -480,7 +480,7 @@ theorem occursBudgetsMet : BudgetsMet occursX (fun _ => none) := by
   cases hb'
 
 /-- The witness run is consistent. -/
-theorem occursConsistent : Consistent occursX (some 0) (fun _ => none) (fun _ => true) (fun _ => false) :=
+theorem occursConsistent : Consistent occursX (some 0) (fun _ => none) (fun _ => true) (fun _ => false) true :=
   ⟨occursWf, occursSpatial, occursTemporal, occursDisjoint, occursRaceFree, occursCurrent,
     occursNoLeak, occursConfined, occursLockDiscipline, occursAskProvenance,
     occursConstTime, occursNoDownFlow, occursCryptoHygiene, occursErasure, occursBudgetsMet,

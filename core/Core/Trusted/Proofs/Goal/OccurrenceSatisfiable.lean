@@ -48,7 +48,7 @@ theorem evOccurs_erfuellbar (e : Ev)
     (_h2 : ∀ c pc g v h npc, e ≠ .undSet c pc g v h npc)
     (_h3 : ∀ l v, e ≠ .copyOut l v) (_h4 : ∀ l v, e ≠ .physObs l v) (h5 : e ≠ .restore) :
     ∃ (x : Execution) (d : Nat) (budget : Nat → Option Nat) (recover : (Nat → Nat) → Bool)
-      (outside : Ctx → Bool), Consistent x d budget recover outside ∧
+      (outside : Ctx → Bool), Consistent x d budget recover outside true ∧
       ∃ i f, x.event i = some f ∧ f.ctorIdx = e.ctorIdx := by
   exact everyEventOccurs e h5
 

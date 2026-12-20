@@ -243,7 +243,7 @@ theorem xGr_rest : CryptoHygiene xGr ∧ (∀ o : Gabbro.Core.Ref.Ctx → Bool, 
       (by show (0:ℕ) ≤ 0; omega)
 
 theorem xGr_guarantees {o : Gabbro.Core.Ref.Ctx → Bool} : ∀ j, j < guaranteeCount →
-    (GuaranteeList xGr (some 0) (fun _ => some 0) (fun _ => true) o)[j]! := by
+    (GuaranteeList xGr (some 0) (fun _ => some 0) (fun _ => true) o true)[j]! := by
   intro j hj
   have hj' : j < 19 := hj
   interval_cases j
