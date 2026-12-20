@@ -96,7 +96,8 @@ theorem waitModel_witness_hw : ∃ h hw, ∀ p, p = waitTextA ∨ p = waitTextB 
   refine ⟨⟨fun i hi => ?_, hplat, hblindEq⟩, ⟨h, ?_, hplat, rfl, rfl, rfl, rfl, rfl, ?_, ?_, ?_,
     fun i => by show i % 2 ^ 32 < 2 ^ 32; exact Nat.mod_lt i (by omega), ?_,
     fun _ => ⟨rfl, rfl, rfl⟩, fun _ => rfl, fun _ => rfl, fun _ => rfl, (fun _ => rfl),
-    fun hcon => ?_, fun hcon => ?_, ⟨0, rfl⟩, ?_,
+    fun hcon => ?_, fun hcon => ?_, (fun _ => rfl), (fun _ => rfl), (fun _ => rfl), (fun _ => rfl),
+    ⟨0, rfl⟩, ?_,
     rfl⟩⟩
   · rw [hrows] at hi
     simp only [List.not_mem_nil] at hi

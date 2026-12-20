@@ -331,9 +331,13 @@ theorem cryptoHygiene_wrap_erfuellbar : ∃ img tr, CryptoHygiene tr img ∧
   · intro i key dest j s party ad _ htr _ _ _
     obtain ⟨-, -, he⟩ := hevent htr
     cases he
-  · intro i key dest j s k n args r ps party base size w _ htr _ _ _ _
-    obtain ⟨-, -, he⟩ := hevent htr
-    cases he
+  · refine ⟨?_, ?_⟩
+    · intro i key dest j s k n args r ps party base size w _ htr _ _ _ _
+      obtain ⟨-, -, he⟩ := hevent htr
+      cases he
+    · intro i s htr
+      obtain ⟨-, -, he⟩ := hevent htr
+      cases he
 
 /-- Satisfiable: `WrapHealed` by the drain of a store issued after the wrap (step 1 stores, step 2
     drains it over the destination word), the first drain disjunct. -/
