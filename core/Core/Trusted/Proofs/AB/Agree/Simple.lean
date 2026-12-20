@@ -183,8 +183,8 @@ theorem creator_reading_alloc {dom : Ctx → Domain} {run : Run} :
         shp, by omega, ?_⟩
       subst hc2
       show (readRun (State.empty dom dR) [] run)[i]? =
-        some (.alloc c via.loc sz via.gen
-          (((State.empty dom dR).after (run.take i)).dom c) lb (toCellKind kd ex) p du ly shp)
+        some (.alloc c₂ via.loc sz via.gen
+          (((State.empty dom dR).after (run.take i)).dom c₂) lb (toCellKind kd ex) p du ly shp)
       rw [reading_at_step hri]
       simp only [readStep, helim]
     rcases creator_apply_step ((State.empty dom dR).after (run.take i)) run[i] via.loc via.gen with
@@ -194,7 +194,9 @@ theorem creator_reading_alloc {dom : Ctx → Domain} {run : Run} :
         hleft.symm.trans hcr
       rcases cells_before_of_after hcell hlive with ⟨cell0, hc0, hg0, hl0⟩ |
         ⟨c₂, sz, lb, kd, p, du, ly, ex, shp, hr, helim⟩
-      · exact ih (by omega) hcri ⟨cell0, hc0, hg0.trans hgen, hl0⟩
+      · obtain ⟨a, size, owner, label, kind, purpose, dur, ly, shp, ha, hev⟩ :=
+          ih (by omega) hcri ⟨cell0, hc0, hg0.trans hgen, hl0⟩
+        exact ⟨a, size, owner, label, kind, purpose, dur, ly, shp, by omega, hev⟩
       · have hri : run[i]? = some (.alloc c₂ via.loc sz lb kd p du ly ex shp) := by
           rw [List.getElem?_eq_getElem hnl, hr]
         have hc2 : c₂ = c := by
@@ -203,10 +205,10 @@ theorem creator_reading_alloc {dom : Ctx → Domain} {run : Run} :
             show (if via.loc = via.loc ∧ via.gen =
                 (((State.empty dom dR).after (run.take i)).cells via.loc).elim 0
                   (fun c0 => c0.gen + 1) then c₂ else _) = c₂
-            rw [if_pos ⟨rfl, helim.symm⟩]
+            rw [if_pos ⟨rfl, hgen.symm.trans helim.symm⟩]
           rw [← hr] at hcc
           exact hcc.symm.trans hcr
-        exact halloc_ev hri helim hc2
+        exact halloc_ev hri (helim.trans hgen) hc2
     · -- the step is the creating allocation
       have hri : run[i]? = some (.alloc c₂ via.loc s₂ lb₂ kd₂ p₂ du₂ ly₂ ex₂ shp₂) := by
         rw [List.getElem?_eq_getElem hnl, hr]
@@ -234,7 +236,12 @@ theorem agree_typed {dom : Ctx → Domain} {run : Run} (h : MemorySafe (State.em
     cases r with
     | free c' via d' shp =>
       cases hstep
-      exact hms.2
+      rcases hms.2 with hw | hcr
+      · exact Or.inl hw
+      · obtain ⟨cell, hcell, hlive, hgen⟩ := hms.1.2
+        obtain ⟨a, size, owner, label, kind, purpose, dur, ly, shp, -, hev⟩ :=
+          creator_reading_alloc (by omega) hcr ⟨cell, hcell, hgen.symm, hlive⟩
+        exact Or.inr ⟨a, size, owner, label, kind, purpose, dur, ly, shp, hev⟩
     | _ => cases hstep
   · obtain ⟨hk, hstep⟩ := reading_at (he : (readRun (State.empty dom dR) [] run)[i]? = _)
     have hms := allSteps_at h hk
