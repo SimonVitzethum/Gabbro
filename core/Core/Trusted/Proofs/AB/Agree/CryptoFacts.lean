@@ -57,7 +57,7 @@ theorem created_kind {dom : Ctx → Domain} {run : Run}
     injection this with h
     injection h with _ _ _ _ _ _ hk
     exact hk.symm
-  · exact (reading_freshGen _ run dom (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic) n n' _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ hnn he he').elim
+  · exact (reading_freshGen _ run dom hres n n' _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ hnn he he').elim
 theorem apply_nonces_mono {x : (Loc × Nat) × Nat} (s : State) (r : Step) (hr : ∀ snap : Snap, r ≠ .restore snap) (h : x ∈ s.noncesSeen) :
     x ∈ (Step.apply s r).noncesSeen := by
   cases r with
