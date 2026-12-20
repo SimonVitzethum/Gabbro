@@ -2,6 +2,7 @@ module
 
 public import Core.Trusted.Proofs.Axiomatic.NoRf
 public import Core.Trusted.Proofs.Axiomatic.IndepA.IndepACommon
+public import Core.Trusted.Proofs.Axiomatic.Extra.Defs
 
 /-
   Confinement is independent: a lone grant breaks confinement (the granter holds nothing)

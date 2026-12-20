@@ -5,6 +5,7 @@ public import Core.Trusted.Proofs.Axiomatic.IndepB.IndepBBase
 public import Core.Trusted.Proofs.Axiomatic.IndepA.IndepACommon
 import Init.Omega
 import Mathlib.Tactic.IntervalCases
+public import Core.Trusted.Proofs.Axiomatic.Extra.Defs
 
 /-
   Independence of guarantee 14 of machine B (`NonVacuous.GuaranteeList`): constant

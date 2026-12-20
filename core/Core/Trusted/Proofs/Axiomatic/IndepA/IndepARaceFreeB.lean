@@ -2,6 +2,7 @@ module
 
 public import Core.Trusted.Proofs.Axiomatic.NoRf
 public import Core.Trusted.Proofs.Axiomatic.IndepA.IndepARaceFree
+public import Core.Trusted.Proofs.Axiomatic.Extra.Defs
 
 /-
   Race freedom, continued: the remaining single-run guarantees of the shared-cell run and

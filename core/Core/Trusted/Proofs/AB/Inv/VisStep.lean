@@ -464,5 +464,4 @@ theorem visInv_point {s : State} {evs : List Ev} (r : Step) (hv : VisInv s evs) 
         rfl
   | _ => exact vis_keep hv hcov rfl rfl (Or.inl rfl) (by unfold drainedAt; rw [get_snoc_eq]; rfl) rfl rfl
 
-
 end Gabbro.Core.AB

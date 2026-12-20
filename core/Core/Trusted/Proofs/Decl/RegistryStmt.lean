@@ -1,6 +1,7 @@
 module
 
-public import Core.Trusted.Decl.PrintText
+public import Core.Staged.Decl.PrintText
+public import Core.Trusted.Proofs.Decl.ParseStmt
 
 public import Core.Trusted.Proofs.Decl.PrintTextTheorems
 

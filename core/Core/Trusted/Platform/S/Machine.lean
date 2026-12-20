@@ -62,7 +62,8 @@ def drainAll (j : Nat) (bs : List Pending) (m : Bytes) (st : List (Option Nat ×
     the return address in `rcx`
     and the flags in `r11`, the thread ended when the call exits, a thread it signals a stop to put on the stopping list
     as the pair (signalled thread, calling thread), once per signalled thread (a repeated stop
-    of an already signalled thread queues nothing, `SState.stopped`; it stands still at its next instruction boundary by `SStep.stopNow`,
+    of an already signalled thread queues nothing, `SState.stopped`; it stands still at its next
+    instruction boundary by `SStep.stopNow`,
     its buffered stores draining on meanwhile; the exchange and the passing of its held regions' obligation to
     the stopper happen at this call, the clearing of its registers at `SStep.stopNow`), and a new thread
     started at the least free index where the call spawns one. The call, with its calling thread, is

@@ -118,7 +118,7 @@ theorem sim_emitT {hw : Hw} {s : State} {c : Ctx} {l : Ctl} {d : Nat} {tl : List
         rfl rfl rfl rfl rfl rfl rfl rfl⟩
     have hE := Emits.load (x := Execution.ofList evs domB dR) (hw := hw) (dur := dur) (c := c) (i := τ)
       (t := t) r k off order ty width (visibleUpdate s.durRegion pre (l.addr k off)) (s.word (l.addr k off))
-      lb (readValue_of E _)
+      lb (by rw [hloc]; exact readValue_of E (l.addr k off))
       (fun w hw => by have h := readsAt_of E (l.addr k off); rw [hw] at h; exact h.2.2.1) hcl
     rw [hloc, ← hrel.cap k, ← hrel.lab, ← hrel.capLab, ← hctl] at hE
     exact hE
@@ -145,7 +145,7 @@ theorem sim_emitT {hw : Hw} {s : State} {c : Ctx} {l : Ctl} {d : Nat} {tl : List
         rfl rfl rfl rfl rfl rfl rfl rfl⟩
     have hE := Emits.swap (x := Execution.ofList evs domB dR) (hw := hw) (dur := dur) (c := c) (i := τ)
       (t := t) r k off v order ty width (visibleUpdate s.durRegion pre (l.addr k off))
-      (s.word (l.addr k off)) lb (readValue_of E _)
+      (s.word (l.addr k off)) lb (by rw [hloc]; exact readValue_of E (l.addr k off))
       (fun w hw => by have h := readsAt_of E (l.addr k off); rw [hw] at h; exact h.2.2.1) hcl
     rw [hloc, ← hrel.cap k, ← hrel.reg, ← hrel.lab, ← hrel.capLab, ← hctl] at hE
     exact hE

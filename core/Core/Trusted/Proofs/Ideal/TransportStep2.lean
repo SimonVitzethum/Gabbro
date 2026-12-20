@@ -121,13 +121,16 @@ theorem outsideStep_congr {decl : Decl} {hw : Hw} {a b : State} (h : coreEquivSt
     refine ⟨hdecl, hdma, fun hc => ?_, hctx, hkind, horder, hrf, hlabel, hauth, hdur, ?_⟩
     · obtain ⟨h1, h2, h4⟩ := hconf hc
       refine ⟨by rw [← hheld]; exact h1, h2, ?_⟩
-      rcases h4 with ⟨hnotrev, cell, hc1, hc2, hpg⟩ | ⟨hflush, sz, hcache, hpg⟩
+      rcases h4 with ⟨hnotrev, cell, hc1, hc2, hpg⟩ | ⟨hflush, sz, hcache, hpg, hlay⟩
       · exact Or.inl ⟨fun hm => hnotrev ((List.Perm.mem_iff hrevoked).mpr hm), cell,
           by rw [← hcells]; exact hc1, hc2, hpg⟩
-      · refine Or.inr ⟨?_, sz, (List.Perm.mem_iff hdevCache.1).mp hcache, hpg⟩
-        rcases hflush with hio | hnotrev
-        · exact Or.inl hio
-        · exact Or.inr (fun hm => hnotrev ((List.Perm.mem_iff hrevoked).mpr hm))
+      · refine Or.inr ⟨?_, sz, (List.Perm.mem_iff hdevCache.1).mp hcache, hpg, ?_⟩
+        · rcases hflush with hio | hnotrev
+          · exact Or.inl hio
+          · exact Or.inr (fun hm => hnotrev ((List.Perm.mem_iff hrevoked).mpr hm))
+        · intro cell hcellb hlive hgen hle hlt
+          rw [← hcells] at hcellb
+          exact hlay cell hcellb hlive hgen hle hlt
     · exact ⟨hval.1, fun hk => by rw [← hword]; exact hval.2 hk⟩
   · cases hout
   · refine ⟨?_, hout.2.1, hout.2.2⟩
@@ -184,13 +187,16 @@ theorem outsideStep_congr {decl : Decl} {hw : Hw} {a b : State} (h : coreEquivSt
     refine ⟨hdecl, hdma, hkind, fun hc => ?_, hctx, horder, hrf, hlabel, hval⟩
     obtain ⟨h1, h2, h4⟩ := hconf hc
     refine ⟨by rw [← hheld]; exact h1, h2, ?_⟩
-    rcases h4 with ⟨hnotrev, cell, hc1, hc2, hpg⟩ | ⟨hflush, sz, hcache, hpg⟩
+    rcases h4 with ⟨hnotrev, cell, hc1, hc2, hpg⟩ | ⟨hflush, sz, hcache, hpg, hlay⟩
     · exact Or.inl ⟨fun hm => hnotrev ((List.Perm.mem_iff hrevoked).mpr hm), cell,
         by rw [← hcells]; exact hc1, hc2, hpg⟩
-    · refine Or.inr ⟨?_, sz, (List.Perm.mem_iff hdevCache.1).mp hcache, hpg⟩
-      rcases hflush with hio | hnotrev
-      · exact Or.inl hio
-      · exact Or.inr (fun hm => hnotrev ((List.Perm.mem_iff hrevoked).mpr hm))
+    · refine Or.inr ⟨?_, sz, (List.Perm.mem_iff hdevCache.1).mp hcache, hpg, ?_⟩
+      · rcases hflush with hio | hnotrev
+        · exact Or.inl hio
+        · exact Or.inr (fun hm => hnotrev ((List.Perm.mem_iff hrevoked).mpr hm))
+      · intro cell hcellb hlive hgen hle hlt
+        rw [← hcells] at hcellb
+        exact hlay cell hcellb hlive hgen hle hlt
   · obtain ⟨h1, c, v, hm⟩ := hout
     exact ⟨h1, c, v, by rw [← hdevPending]; exact hm⟩
   · exact hout
@@ -344,16 +350,14 @@ theorem cstep_transport {code : Code} {decl : Decl} {hw : Hw} {a b : CSys} (h : 
               (congrFun (coreEquiv_dom happ) c0).symm
             rw [hdurEq]
             simp only [← hctl, hdomEq])
-  | env houtside =>
-      rename_i r0
+  | @env r0 ctl0 houtside hnd =>
       have hout' := outsideStep_congr hcore houtside
       have htickr : ∀ c d rd, r0 ≠ .tick c d rd := fun c d _rd hd => by
         rw [hd] at houtside; simp only [OutsideStep] at houtside
-      refine ⟨_, _, ⟨fun _ => w a.wallTimeline, CStep.env hout'⟩, Or.inl rfl, ?_⟩
+      refine ⟨_, _, ⟨fun _ => w a.wallTimeline, CStep.env (ctl' := ctl0) hout' ⟨hnd.1, fun h => (hnd.2 h).trans hctl⟩⟩, Or.inl rfl, ?_⟩
       · refine ⟨state_coreEquiv_symm (apply_coreEquiv hcore rfl htickr), ?_, huarch.symm,
           htimeline.symm⟩
-        simp only [afterOutside]
-        split <;> first | rfl | exact hctl.symm
+        rfl
   | spec hfin hout hstart hend hpc hbound htrans =>
       rename_i c0 pc0 n0 w0 ds0 sc0
       have htrans' := transient_transport hCSys htrans

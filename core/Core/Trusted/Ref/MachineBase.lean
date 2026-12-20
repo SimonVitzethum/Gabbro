@@ -369,14 +369,8 @@ def Step.dur : Step → Nat
   | .spec _ _ _ _ _ _ d => d
   | _ => 0
 
-/-- The duration a step charges to a budget or hold limit: only a tick charges. -/
-def Step.archDur : Step → Nat
-  | .tick _ d _ => d
-  | _ => 0
-
 /-- Charge the duration of a step to the domain of its context. -/
 def State.charge (s : State) (c : Ctx) (dur : Nat) : State :=
   { s with elapsed := upd s.elapsed (s.dom c) (s.elapsed (s.dom c) + dur) }
-
 
 end Gabbro.Core.Ref

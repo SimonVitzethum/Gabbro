@@ -1,6 +1,6 @@
 module
 
-public import Core.Trusted.Proofs.AB.Agree.StepHb
+public import Core.Trusted.Proofs.AB.Agree.Step.StepHb
 
 @[expose] public section
 
@@ -146,8 +146,8 @@ theorem outside_of_no_spawn {code : Code} {hw : Hw} {outside device : Ctx → Bo
   cases hb : outside e.ctx with
   | true => rfl
   | false =>
-    have hWF := hE.1
-    obtain ⟨_, _, _, _, _, _, _, _, _, _, hctxs, _⟩ := hE
+    have hWF := hE.2.2.1
+    obtain ⟨_, _, _, _, _, _, _, _, _, _, _, _, hctxs, _⟩ := hE
     obtain ⟨evs, hEv, hcInfo⟩ := hctxs e.ctx
     have hmem : (i, e) ∈ evs := hEv.1 i e he (Or.inl ⟨rfl, hof⟩)
     have hne : e ≠ .crash := by

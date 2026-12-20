@@ -1,6 +1,6 @@
 module
 
-public import Core.Trusted.Decl.PrintDecl
+public import Core.Staged.Decl.PrintDecl
 public import Core.Trusted.Proofs.Decl.PrintTheorems
 public import Core.Trusted.Proofs.Decl.PrintTextTheorems
 public import Core.Trusted.Proofs.Decl.LiteralWords

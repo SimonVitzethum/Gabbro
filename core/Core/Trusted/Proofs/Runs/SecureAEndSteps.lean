@@ -76,7 +76,7 @@ theorem endStepS1 : CStep aEndCode declIso hwEnd aU0 (some (.act 0 (some (.ask 0
   · exact Exec.ask 0
 
 theorem endStepS2 : CStep aEndCode declIso hwEnd aSU1 (some (.env (.recv 0 ⟨0, 1, 1⟩))) aSU2 := by
-  refine CStep.env ⟨rfl, rfl, ?_⟩
+  refine CStep.env ⟨rfl, rfl, ?_⟩ ⟨(fun h => nomatch h), fun _ => rfl⟩
   · show (1 : Nat) < 2 ^ 64
     omega
 
@@ -170,7 +170,7 @@ theorem endStepZ1 : CStep aEndCode declIso hwEnd aU0 (some (.act 0 (some (.ask 0
   · exact Exec.ask 0
 
 theorem endStepZ2 : CStep aEndCode declIso hwEnd aZU1 (some (.env (.recv 0 ⟨0, 1, 0⟩))) aZU2 := by
-  refine CStep.env ⟨rfl, rfl, ?_⟩
+  refine CStep.env ⟨rfl, rfl, ?_⟩ ⟨(fun h => nomatch h), fun _ => rfl⟩
   · show (0 : Nat) < 2 ^ 64
     omega
 

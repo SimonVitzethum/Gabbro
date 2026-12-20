@@ -6,6 +6,7 @@ namespace Gabbro.Core.Ref
 /-
   The name of each device kind, as `deviceOfName` reads it: `nameOfDevice` is the inverse
   printer of the lookup table in `Decl/Text`, and `deviceOfName_nameOfDevice` is its round trip.
+  Staged: this module enters the trusted base with the round trip leg, when a goal leg reads it.
 -/
 /-- The word naming a device kind, as `deviceOfName` reads it. -/
 def nameOfDevice : Gabbro.Core.LibAB.Device → List Char

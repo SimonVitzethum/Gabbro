@@ -1,9 +1,13 @@
 module
 
-public import Core.Trusted.Decl.Lexeme
+public import Core.Staged.Decl.Lexeme
 public import Init.Data.List.Lemmas
 public import Init.Data.List.TakeDrop
 
+
+/-
+  Staged: this module enters the trusted base with the full text step, when a goal leg reads it.
+-/
 @[expose] public section
 
 namespace Gabbro.Core.Text

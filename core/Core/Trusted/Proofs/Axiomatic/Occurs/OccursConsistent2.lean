@@ -2,6 +2,7 @@ module
 
 public import Core.Trusted.Proofs.Axiomatic.Occurs.OccursConsistent
 import Mathlib.Tactic.IntervalCases
+public import Core.Trusted.Proofs.Axiomatic.Extra.Defs
 
 /- Consistency of an execution is its guarantee list, entry by entry, split out of
    `OccursConsistent` for size. -/

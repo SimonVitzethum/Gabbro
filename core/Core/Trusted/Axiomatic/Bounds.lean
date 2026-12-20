@@ -50,7 +50,8 @@ def Execution.CellLabel (x : Execution) (i : Nat) (h : Handle) (lb : Nat) : Prop
 /-- No write stores data of a higher label than the label of its cell; a queued device write is a
     write for this leg exactly as a coherent one. -/
 def StoresWithinLabel (x : Execution) : Prop :=
-  (∀ i h e a d, x.event i = some (.access h e a d) → e.kind.writes = true → ∀ lb, x.CellLabel i h lb → Flows e.label lb) ∧
+  (∀ i h e a d, x.event i = some (.access h e a d) → e.kind.writes = true → ∀ lb, x.CellLabel i h lb →
+    Flows e.label lb) ∧
   ∀ i h e, x.event i = some (.devWrite h e) → e.kind.writes = true → ∀ lb, x.CellLabel i h lb → Flows e.label lb
 
 /-- No cell reaches an outside party above its clearance through a grant or a share, no key cell reaches one at all (a
@@ -107,9 +108,9 @@ def ClausesKept (x : Execution) : Prop :=
     and width of the access, which is positive and ends inside the cell, as A's memory
     safety requires of every access, and no write goes to a cell of code (writable memory
     is never executable, as A's memory safety says); and a free one, which overwrites the
-    whole cell, goes through a handle with the write right or by the cell's creator (the
-    creating allocation before it, the cell live at it), an erase one with the write
-    right, as in A; and
+    whole cell, goes through a handle with the write right or by the cell's creator (that
+    allocation happens before it, no crash between, every end of the cell at or after it),
+    an erase one with the write right, as in A; and
     an allocation lies apart from the durable region or is exactly it, as in A; a queued device
     write is typed exactly as an access, and every allocation's layout is well formed (`LayoutOk`,
     as A's `memorySafeAt`). -/
@@ -120,9 +121,10 @@ def Typed (x : Execution) : Prop :=
         ly (e.loc - h.base) = some (e.ty, e.width) ∧ 0 < e.width ∧ e.loc - h.base + e.width ≤ size ∧
         (e.kind.writes = true → kind ≠ .code)) ∧
   (∀ i c h d shp, x.event i = some (.free c h d shp) → h.write = true ∨
-    ∃ a size owner label kind purpose dur ly shp, a < i ∧
+    ∃ a size owner label kind purpose dur ly shp,
       x.event a = some (.alloc c h.base size h.gen owner label kind purpose dur ly shp) ∧
-      x.LiveAt i h.base h.gen) ∧
+      Hb x a i ∧ ¬ x.CrashBetween a i ∧
+      (∀ f, x.Ends f h.base h.gen → f = i ∨ Hb x i f)) ∧
   (∀ i c h, x.event i = some (.erase c h) → h.write = true) ∧
   (∀ i c base size gen owner label kind purpose dur ly shp,
     x.event i = some (.alloc c base size gen owner label kind purpose dur ly shp) → ∀ b n, x.durRegion = some (b, n) →

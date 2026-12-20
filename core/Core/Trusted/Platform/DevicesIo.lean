@@ -3,9 +3,7 @@ module
 public import Core.Trusted.Instr
 
 /-
-  Device programs of the trusted base (DevicesIo). A device is a program of the shared instruction set that runs as
-  a context of its own; declaring a device in the program text (`declare device`) is the named assumption that
-  the real device acts like its program here. The properties of each device are theorems in libAB.
+  Device programs of the trusted base (DevicesIo); the declaration assumption is stated in `Devices`.
 -/
 
 @[expose] public section

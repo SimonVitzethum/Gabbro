@@ -72,7 +72,7 @@ theorem emitted_block {code : Code} {decl : Decl} {hw : Hw} :
               List.getElem?_cons_zero, Option.some.injEq] at hr
             subst hr
             exact Or.inr (Or.inl ⟨_, _, _, rfl⟩)
-      | @env r' ho =>
+      | @env r' _ ho _ =>
         obtain rfl : i = 0 := by
           simp only [CEv.emit, List.length_cons, List.length_nil] at hi
           omega

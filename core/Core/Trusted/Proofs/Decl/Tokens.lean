@@ -1,6 +1,6 @@
 module
 
-public import Core.Trusted.Decl.Tokens
+public import Core.Staged.Decl.Tokens
 
 @[expose] public section
 

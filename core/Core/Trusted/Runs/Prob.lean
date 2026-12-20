@@ -5,15 +5,11 @@ public import Core.Trusted.Runs.Draws
 public import Core.Trusted.Runs.Shared
 
 /-
-  Probabilities over machine A. A probabilistic bound is a property of the program itself, decided by the
-  checker ahead of time: it holds whatever the scheduler and the outside do. A run is driven by an
-  adversary, an arbitrary function of the history so far, that picks the next step (a context step, an
-  outside step, a crash or fault when the hardware has them, or waiting); ending and expected bounds are
-  claimed up to the first crash or fault of memory. Only where the hardware carries row 17 (`Hw.freshRandom`)
-  are answers to declared random questions drawn afresh, with the declared weights, independently of
-  everything before; without the row the payload of every answer is the adversary's choice, as for every
-  other answer (replaying and correlated payloads are then runs). Probabilities are finite sums over the
-  rationals. The
+  Probabilities over machine A; the legs are stated in `Goal.Legs`. A run is driven by an adversary
+  (below) that picks the next step; ending and expected bounds are claimed up to the first crash or
+  fault of memory. Only under row 17 (`Hw.freshRandom`) are random answers drawn afresh at declared
+  weights, independently of everything before; without it every payload is the adversary's
+  (replaying/correlated included). Probabilities are finite sums over the rationals. The
   legs: every declared bound on ending, almost-sure ending and expected steps (for every adversary), and, for
   adversaries that decide from their view only, differential privacy of the declared private sources and bounds on
   guessing a random secret.
@@ -111,15 +107,6 @@ def Choice.byHardware (ch : Choice) : Bool :=
 /-- The history up to the first step the hardware or the host takes by itself. -/
 def beforeHw (h : List Choice) : List Choice := h.takeWhile fun ch => !ch.byHardware
 
-/-- The expectation of `f` over the history after `n` more steps from the history `h`, under the adversary
-    `A`: a random answer is drawn with its weights, every other step is the adversary's. This fresh-draw
-    replacement is the semantics of the source only under row 17 (`Hw.freshRandom`); `ProbGuarantees`
-    gates the once-per-ask premise on that field, and a text that declares random weights or a guessing
-    bound must select the row for the goal to promise the bounds (`Goal.GabbroGoal`). -/
-def expOf (decl : Decl) (u₀ : CSys) (A : Adversary) (f : List Choice → ℚ) (n : Nat) (h : List Choice) : ℚ :=
-  expOfG (fun _ ch => (randomDraw decl ch.1).map fun r => r.2.2) (fun h ch d => withDraw decl (lastState u₀ h) ch d)
-    A f n h
-
 /-- The expectation under the source policy `fresh`: the fresh draw replaces a random answer's payload
     only where row 17 is set (`fresh = true`); without it every step is the adversary's pick, payload
     included, exactly as for an answer to any other question. -/
@@ -127,11 +114,6 @@ def expOfF (fresh : Bool) (decl : Decl) (u₀ : CSys) (A : Adversary) (f : List 
     (h : List Choice) : ℚ :=
   expOfG (fun _ ch => rndF fresh decl ch.1) (fun h ch d => withDrawF fresh decl (lastState u₀ h) ch d)
     A f n h
-
-open Classical in
-/-- The probability that the history after `n` steps from the start satisfies `P`. -/
-noncomputable def probOf (decl : Decl) (u₀ : CSys) (A : Adversary) (P : List Choice → Prop) (n : Nat) : ℚ :=
-  expOf decl u₀ A (fun h => if P h then 1 else 0) n []
 
 open Classical in
 /-- The probability under the source policy `fresh` (`expOfF`). -/
@@ -255,7 +237,8 @@ noncomputable def enabledChanges (code : Code) (decl : Decl) (hw : Hw) (u₀ : C
     allocation and whether it is granted; which register a fault
     strikes; every other step as the view shows it; which private answer
     arrives, never a random draw's value). Its view includes enabled changes. -/
-def Adversary.BlindF (fresh : Bool) (code : Code) (decl : Decl) (hw : Hw) (u₀ : CSys) (ℓ : Nat) (A : Adversary) : Prop :=
+def Adversary.BlindF (fresh : Bool) (code : Code) (decl : Decl) (hw : Hw) (u₀ : CSys) (ℓ : Nat) (A : Adversary)
+  : Prop :=
   ∀ h h', ReachedF fresh decl u₀ A h → ReachedF fresh decl u₀ A h' → advView decl hw h = advView decl hw h' →
     enabledChanges code decl hw u₀ ℓ h = enabledChanges code decl hw u₀ ℓ h' →
     actOf (A h).1 = actOf (A h').1 ∧
@@ -318,11 +301,14 @@ def ProbGuarantees (code : Code) (decl : Decl) (hw : Hw) (u₀ : CSys) (ℓ : Na
   (∀ q ws, decl.random q = ws → ws ≠ [] → 0 < ws.sum) ∧ ∀ A, A.ValidF hw.freshRandom code decl hw u₀ →
     (hw.freshRandom = true → A.OncePerAskF hw.freshRandom decl u₀) →
     (∀ c n p r, (c, n, p, r) ∈ decl.ends → ∀ k,
-      probOfF hw.freshRandom decl u₀ A (fun h => StepsWithoutEnd code decl hw u₀ c n (beforeHw h)) k ≤ 1 - (p : ℚ) / r) ∧
+      probOfF hw.freshRandom decl u₀ A (fun h => StepsWithoutEnd code decl hw u₀ c n (beforeHw h)) k ≤ 1 - (p : ℚ) / r)
+        ∧
     (∀ c, decl.terminates c = true → ∀ ε : ℚ, 0 < ε → ∃ n, ∀ k,
       probOfF hw.freshRandom decl u₀ A (fun h => StepsWithoutEnd code decl hw u₀ c n (beforeHw h)) k ≤ ε) ∧
-    (∀ c b, decl.expected c = some b → ∀ k, expOfF hw.freshRandom decl u₀ A (fun h => (actsCount c (beforeHw h) : ℚ)) k [] ≤ b) ∧
-    (∀ q p r A', decl.privacy q = some (p, r) → A.BlindF hw.freshRandom code decl hw u₀ ℓ → A'.ValidF hw.freshRandom code decl hw u₀ →
+    (∀ c b, decl.expected c = some b → ∀ k, expOfF hw.freshRandom decl u₀ A (fun h => (actsCount c (beforeHw h) : ℚ))
+      k [] ≤ b) ∧
+    (∀ q p r A', decl.privacy q = some (p, r) → A.BlindF hw.freshRandom code decl hw u₀ ℓ →
+      A'.ValidF hw.freshRandom code decl hw u₀ →
       (hw.freshRandom = true → A'.OncePerAskF hw.freshRandom decl u₀) →
       A'.BlindF hw.freshRandom code decl hw u₀ ℓ → NeighbourF hw.freshRandom decl u₀ q A A' →
       ∀ k (T : List (Ctx × Nat × Nat × Nat) × List Nat × List ((Nat → Option Nat) × Nat) ×

@@ -2,6 +2,7 @@ module
 
 public import Core.Trusted.Proofs.Axiomatic.Occurs.OccursConsistent
 public import Core.Trusted.Proofs.Axiomatic.Occurs.OccursShare
+public import Core.Trusted.Proofs.Axiomatic.Extra.Defs
 
 /-
   Every kind of event occurs in a consistent run: the witness run is consistent and holds each of the
