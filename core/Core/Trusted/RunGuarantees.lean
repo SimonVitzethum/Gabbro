@@ -149,8 +149,8 @@ def DisjointRun (init : State) (run : Run) : Prop :=
 def LockExclusiveRun (run : Run) : Prop :=
   ∀ (i j : Nat) c c' l r r', i < j → run[i]? = some (Step.lockAcquire c l r) → run[j]? = some (Step.lockAcquire c' l r')
     →
-    (∃ t : Nat, i < t ∧ t < j ∧ run[t]? = some (Step.lockRelease c l)) ∨ ∃ k : Nat, i < k ∧ k < j ∧ run[k]? = some
-      (Step.crash ∨ Step.crashWarm)
+    (∃ t : Nat, i < t ∧ t < j ∧ run[t]? = some (Step.lockRelease c l)) ∨ ∃ k : Nat, i < k ∧ k < j ∧
+      (run[k]? = some Step.crash ∨ run[k]? = some Step.crashWarm)
 
 /-- Every access goes, at or above the base of its cell, to a slot of its cell's layout with its type and width, and no
 write goes to executable memory; a free one goes through a handle with the write right or by the cell's creator, an
