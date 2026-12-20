@@ -311,14 +311,11 @@ theorem sess_hb_append_rev {dom : Ctx → Nat} {y : Execution} (hWF : y.WellForm
         ⟨hh, e, l, ⟨?_, hw2, hw3, hwlt, ?_, ?_, ?_⟩, ?_⟩)))))))))
       · rwa [hev _ hi] at hw1
       · intro w' h'' e'' hwu2 hwu hev' hw'
-        rw [hev w' (by omega)] at hev'
-        exact hmax w' h'' e'' hwu2 hwu hev' hw'
-      · intro k hk1 hk2
-        rw [hev k (by omega)]
-        exact hnodr k hk1 hk2
-      · intro k hk1 hk2
-        rw [hev k (by omega)]
-        exact hnoc k hk1 hk2
+        exact hmax w' h'' e'' hwu2 hwu ((hev w' (by omega)).trans hev') hw'
+      · intro k hk1 hk2 hev'
+        exact hnodr k hk1 hk2 ((hev k (by omega)).trans hev')
+      · intro k hk1 hk2 hev'
+        exact hnoc k hk1 hk2 ((hev k (by omega)).trans hev')
       · rwa [hev _ hj] at hdrain
   | trans h1 h2 ih1 ih2 =>
     have hk1 : _ < y.size := Nat.lt_trans (hwfZ.hbForward _ _ h2) hj
