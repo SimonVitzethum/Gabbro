@@ -20,7 +20,7 @@ noncomputable def implA (code : Code) (decl : Decl) (hw : Hw) : IdealRun.Impl :=
 /-- A step keeps the usable-cap discipline at `u`: every access/comparison through a handle goes through
     a held, generation-live handle of the acting context, inside the cell's extent for an access (`Exec`
     is unguarded, so this is the path condition). -/
-def UsableCapStep (u : CSys) (l : Option (CEv × Bool)) : Prop :=
+def UsableCapAt (u : CSys) (l : Option (CEv × Bool)) : Prop :=
   ∀ (c : Ctx) (r : Option Step) (vis : Bool) (d cell w : Nat) (rd b : Bool),
     l = some (.act c r vis d cell w rd, b) →
     (∀ (cap : Cap) (ev : Event) (a : Option Msg) (du : Nat),
@@ -40,7 +40,7 @@ def RefinesIdealA (code : Code) (decl : Decl) (hw : Hw) : Prop :=
   (implA code decl hw).Lawful ∧ ∀ (dom : Ctx → Domain) (dur : Option (Nat × Nat))
     (ls : List (Option (CEv × Bool))) (t : CSys),
     IdealRun.Path (implA code decl hw)
-        (fun s l => UsableCapStep s l) (codeInit code dom dur) ls t →
+        (fun s l => UsableCapAt s l) (codeInit code dom dur) ls t →
     ∃ t' obs, IdealRun.IRun (implA code decl hw)
         (fun c => ¬ IdealRun.Done (implA code decl hw) c t') []
         (codeInit code dom dur) obs t' ∧ (implA code decl hw).equiv t' t ∧
