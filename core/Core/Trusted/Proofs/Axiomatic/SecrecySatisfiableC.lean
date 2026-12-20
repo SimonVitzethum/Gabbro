@@ -588,34 +588,30 @@ theorem witBEventsOf0 {evs : List (Nat × Ev)} (h : witBX.EventsOf 0 evs) : evs 
       · cases hcr
     · have hp2 : p = (2, .tick 0 0 true) := Prod.ext hk he
       subst hp2
-      simp only [witBEv0, List.mem_cons, List.mem_singleton]
-      exact Or.inl rfl
+      exact List.mem_cons_self
     · have hp2 : p = (3, .touch 0 0 0) := Prod.ext hk he
       subst hp2
-      simp only [witBEv0, List.mem_cons, List.mem_singleton]
-      exact Or.inr (Or.inl rfl)
+      exact List.mem_cons_of_mem _ List.mem_cons_self
     · have hp2 : p = (4, .access witBHandle ⟨0, .write, 4096, .rlx, 0, none, 0, 0, 0⟩ none 0) :=
         Prod.ext hk he
       subst hp2
-      simp only [witBEv0, List.mem_cons, List.mem_singleton]
-      exact Or.inr (Or.inr (Or.inl rfl))
+      exact List.mem_cons_of_mem _ (List.mem_cons_of_mem _ List.mem_cons_self)
     · have hp2 : p = (5, .tick 0 0 false) := Prod.ext hk he
       subst hp2
-      simp only [witBEv0, List.mem_cons, List.mem_singleton]
-      exact Or.inr (Or.inr (Or.inr (Or.inl rfl)))
+      exact List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ List.mem_cons_self))
     · have hp2 : p = (6, .touch 0 0 0) := Prod.ext hk he
       subst hp2
-      simp only [witBEv0, List.mem_cons, List.mem_singleton]
-      exact Or.inr (Or.inr (Or.inr (Or.inr rfl)))
+      exact List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _
+        (List.mem_cons_of_mem _ List.mem_cons_self)))
   have hsuper : ∀ p ∈ witBEv0, p ∈ evs := by
     intro p hp
     simp only [witBEv0, List.mem_cons, List.mem_singleton] at hp
-    rcases hp with hp | hp | hp | hp | hp <;> subst hp
-    · exact h1 2 _ rfl (Or.inl ⟨rfl, rfl⟩)
-    · exact h1 3 _ rfl (Or.inl ⟨rfl, rfl⟩)
-    · exact h1 4 _ rfl (Or.inl ⟨rfl, rfl⟩)
-    · exact h1 5 _ rfl (Or.inl ⟨rfl, rfl⟩)
-    · exact h1 6 _ rfl (Or.inl ⟨rfl, rfl⟩)
+    rcases hp with hp | hp | hp | hp | hp
+    · rw [← hp]; exact h1 2 _ rfl (Or.inl ⟨rfl, rfl⟩)
+    · rw [← hp]; exact h1 3 _ rfl (Or.inl ⟨rfl, rfl⟩)
+    · rw [← hp]; exact h1 4 _ rfl (Or.inl ⟨rfl, rfl⟩)
+    · rw [← hp]; exact h1 5 _ rfl (Or.inl ⟨rfl, rfl⟩)
+    · rw [← hp]; exact h1 6 _ rfl (Or.inl ⟨rfl, rfl⟩)
   have hnodup : ∀ {l : List (Nat × Ev)}, l.Pairwise (fun p q => Hb witBX p.1 q.1) → l.Nodup := by
     intro l
     induction l with
@@ -626,29 +622,17 @@ theorem witBEventsOf0 {evs : List (Nat × Ev)} (h : witBX.EventsOf 0 evs) : evs 
       rw [List.nodup_cons]
       exact ⟨fun hp => absurd (witBHb (hpair.1 p hp)) (lt_irrefl _), ih hpair.2⟩
   have hlen1 : evs.length ≤ 5 := by
-    have hsub : evs <+~ witBEv0 := List.Subset.subperm hmem (hnodup h3) (by
-      simp only [witBEv0, List.nodup_cons, List.mem_cons, List.mem_singleton, List.not_mem_nil,
-        List.nodup_nil, and_true, not_false_eq_true]
-      refine ⟨fun h => ?_, fun h => ?_, fun h => ?_, fun h => ?_⟩ <;> simp_all)
+    have hsub : List.Subperm evs witBEv0 := List.Subset.subperm hmem (hnodup h3) (by decide)
     exact List.Subperm.length_le hsub
   have hlen2 : 5 ≤ evs.length := by
-    have hsub : witBEv0 <+~ evs := List.Subset.subperm hsuper (by
-      simp only [witBEv0, List.nodup_cons, List.mem_cons, List.mem_singleton, List.not_mem_nil,
-        List.nodup_nil, and_true, not_false_eq_true]
-      refine ⟨fun h => ?_, fun h => ?_, fun h => ?_, fun h => ?_⟩ <;> simp_all) (hnodup h3)
+    have hsub : List.Subperm witBEv0 evs := List.Subset.subperm hsuper (by decide) (hnodup h3)
     have := List.Subperm.length_le hsub
     simpa only [witBEv0, List.length_cons, List.length_nil] using this
   have hlen : evs.length = 5 := by omega
   have hperm : evs ~ witBEv0 := by
     apply List.Subperm.antisymm
-    · exact List.Subset.subperm hmem (hnodup h3) (by
-        simp only [witBEv0, List.nodup_cons, List.mem_cons, List.mem_singleton, List.not_mem_nil,
-          List.nodup_nil, and_true, not_false_eq_true]
-        refine ⟨fun h => ?_, fun h => ?_, fun h => ?_, fun h => ?_⟩ <;> simp_all)
-    · exact List.Subset.subperm hsuper (by
-        simp only [witBEv0, List.nodup_cons, List.mem_cons, List.mem_singleton, List.not_mem_nil,
-          List.nodup_nil, and_true, not_false_eq_true]
-        refine ⟨fun h => ?_, fun h => ?_, fun h => ?_, fun h => ?_⟩ <;> simp_all) (hnodup h3)
+    · exact List.Subset.subperm hmem (hnodup h3) (by decide)
+    · exact List.Subset.subperm hsuper (by decide) (hnodup h3)
   have hsorted : evs.Sorted (fun p q => p.1 < q.1) := by
     rw [List.sorted_iff_pairwise] at *
     intro a ha b hb hab
