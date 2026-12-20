@@ -118,14 +118,24 @@ theorem pickB_recv_p0 {ℓ : Nat} {z : Execution} {m : Message} (hl : m.label = 
 /-- Phase `0` stands at address `0`. -/
 theorem pc_eq_zero_of_bPhase_zero {hw : Hw} {t : TCtl} (ht : BInvD hw t)
     (h : bPhase t = 0) : t.pc = 3 := by
-  rcases bInvD_phase ht with h1 | h1 | h1 | h1 | h1 | h1
+  rcases bInvD_phase ht with h1 | h1 | h1 | h1 | h1 | h1 | h1 | h1 | h1
   · exact h1.2.1
-  · rw [h] at h1
-    cases h1.1
   · obtain ⟨-, -, -, -, -, hph⟩ := h1
     rw [h] at hph
     cases hph
   · obtain ⟨-, -, -, -, -, hph⟩ := h1
+    rw [h] at hph
+    cases hph
+  · obtain ⟨hph, -, -⟩ := h1
+    rw [h] at hph
+    cases hph
+  · obtain ⟨-, -, -, -, -, hph⟩ := h1
+    rw [h] at hph
+    cases hph
+  · obtain ⟨-, -, -, -, -, hph⟩ := h1
+    rw [h] at hph
+    cases hph
+  · obtain ⟨hph, -, -⟩ := h1
     rw [h] at hph
     cases hph
   · obtain ⟨-, -, -, -, -, hph⟩ := h1
@@ -138,14 +148,25 @@ theorem pc_eq_zero_of_bPhase_zero {hw : Hw} {t : TCtl} (ht : BInvD hw t)
 /-- Phase `1` stands at address `1`. -/
 theorem pc_eq_one_of_bPhase_one {hw : Hw} {t : TCtl} (ht : BInvD hw t)
     (h : bPhase t = 1) : t.pc = 4 := by
-  rcases bInvD_phase ht with h1 | h1 | h1 | h1 | h1 | h1
-  · rw [h] at h1
-    cases h1.1
-  · exact h1.2.1
+  rcases bInvD_phase ht with h1 | h1 | h1 | h1 | h1 | h1 | h1 | h1 | h1
+  · obtain ⟨hph, -, -⟩ := h1
+    rw [h] at hph
+    cases hph
+  · obtain ⟨-, -, -, -, hpc, -⟩ := h1
+    exact hpc
+  · obtain ⟨-, -, -, -, -, hph⟩ := h1
+    rw [h] at hph
+    cases hph
+  · obtain ⟨hph, -, -⟩ := h1
+    rw [h] at hph
+    cases hph
   · obtain ⟨-, -, -, -, -, hph⟩ := h1
     rw [h] at hph
     cases hph
   · obtain ⟨-, -, -, -, -, hph⟩ := h1
+    rw [h] at hph
+    cases hph
+  · obtain ⟨hph, -, -⟩ := h1
     rw [h] at hph
     cases hph
   · obtain ⟨-, -, -, -, -, hph⟩ := h1
