@@ -32,8 +32,13 @@ question and any payload that is a word
      stays free and `memorySafeAt` marks the access, as beside the cell; on the rest of the page the recording
      stays free; and through a cached translation (`devCache`, where the access is an error anyway) the
      recording is that slot wherever the cell of the handle's generation is still live and the access lands
-     inside it, and stays free once that cell has ended or been reallocated, as in B (whose layout clause for
-     an outside access is guarded by no ending event before the access). A
+     inside it, and stays free once that cell has ended or been reallocated — as in B for an ending and for
+     a reallocation after an ending (B's layout clause for an outside access is guarded by no ending event
+     before the access); the remaining difference is crash-mediated: A marks a crashed cell freed, so after
+     a crash and a reallocation at the same base in a new generation A leaves the old handle free
+     (generation mismatch), while B knows no ending from a crash itself, so its no-ending guard still binds
+     the old handle to its creation unless an ending event intervenes (the converse, A live in the same
+     generation where B has an ending, is excluded by generation freshness on the readings). A
      partial (sub-word) access is recorded as a whole-word access with a free value reaching the word: an
      over-approximation (every byte-merged outcome is a free whole-word value), never a claim that the
      untouched bytes survive. It keeps its handle when the program frees

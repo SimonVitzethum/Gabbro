@@ -69,9 +69,13 @@ def Spatial (x : Execution) : Prop := SpatialAccess x ∧ SpatialCompare x
 /-- Temporal safety: every event that uses a handle (other than a grant or a share, see `Confined` and `SharesConfined`)
 uses a held handle of a cell alive at that event, a wrap destination and a cryptographic nonce cell are held and alive
 there too; the cell of the newest queued device write a drain takes is alive at the write, has not ended before
-the drain, and its writable handle is not lost by the writing context between the write and the drain without
-being given back before the drain (a protect, a revoke, a free or a quarantine in between bars the drain, as
-A's `Usable` at the drain bars it); a cell is ended at most once, and a cell is created once. -/
+the drain, and its handle is not lost by the writing context at any index after the write and before the drain
+without being given back at an index in between — the loss need not happen-before the drain, so a loss that was
+given back and then lost again bars the drain even when no happens-before path leads from the second loss to the
+drain, as A's index-ordered `Usable` recheck at the drain bars it (a protect, a revoke, a free or a quarantine in
+between bars it); a read-only handle is never healed by a protect (a protect is both a loss and, for a read-only
+handle alone, a giving-back, so for it any such loss bars the drain — in the package `SpatialAccess` already bars
+a read-only handle of a writing device write); a cell is ended at most once, and a cell is created once. -/
 def Temporal (x : Execution) : Prop :=
   (∀ i ev c h, x.event i = some ev → ev.Uses c h → x.Holds c h i ∧ x.LiveAt i h.base h.gen) ∧
   (∀ i c key dest, x.event i = some (.wrap c key dest) →
@@ -83,8 +87,8 @@ def Temporal (x : Execution) : Prop :=
       x.Created a base size1 gen o1 l1 k1 p1 → x.Created b base size2 gen o2 l2 k2 p2 → a = b) ∧
   (∀ i l w h e, x.event i = some (.drainDev l) → newestDevWriteAt x.event l w i h e →
     x.LiveAt w h.base h.gen ∧ ¬ x.EndedBefore h.base h.gen i ∧
-    ¬ ∃ k, Hb x w k ∧ Hb x k i ∧ x.Loses e.ctx h k ∧
-      ∀ g, k ≤ g → g < i → ¬ x.Gives e.ctx h g)
+    ¬ ∃ k, Hb x w k ∧ k < i ∧ x.Loses e.ctx h k ∧
+      (h.write = false ∨ ∀ g, k ≤ g → g < i → ¬ x.Gives e.ctx h g))
 
 /-- The cell `(base, gen)` is freed by event `f`. -/
 def Execution.Frees (x : Execution) (f base gen : Nat) : Prop :=
