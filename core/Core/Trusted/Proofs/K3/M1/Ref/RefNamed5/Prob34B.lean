@@ -346,7 +346,7 @@ theorem x34_wellFormed (v n : Nat) : (x34 v n).WellFormed := by
         ⟨c, c', lw, hi, hj⟩)))))))
     · obtain ⟨h', e', l', hnew, -⟩ := hdrain
       obtain ⟨-, he⟩ := x34_event_cases hnew.1
-      rcases ev34val_cases5 v _ with h2 | h2 | h2 | h2 | h2 | h2 <;> rw [h2] at he <;>
+      rcases ev34val_cases5 v i with h2 | h2 | h2 | h2 | h2 | h2 <;> rw [h2] at he <;>
         simp only [askEv34, tickEv34, touchEv34, recvEv34, tickTEv34, sendEv34,
           reduceCtorEq] at he
   · intro k i hk _
