@@ -43,7 +43,7 @@ theorem stepSync_read {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
       rw [hI'] at hconf
       change ((State.empty dom dR).after (run.take i)).started c' = false at hconf
       have hc0 : c' ≠ 0 := fun hc' => by
-        rw [hc', started_zero dom run i (Nat.le_of_lt hil)] at hconf
+        rw [hc', started_zero dom run (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic) i (Nat.le_of_lt hil)] at hconf
         cases hconf
       have hof : s.ofHw = false := by
         cases s with
@@ -52,6 +52,11 @@ theorem stepSync_read {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
         | noise cell w => exact (hc0 hs.symm).elim
         | writeBack l => exact (hc0 hs.symm).elim
         | drainDev l => exact (hc0 hs.symm).elim
+        | undRead _ => exact (hc0 hs.symm).elim
+        | undWrite _ _ => exact (hc0 hs.symm).elim
+        | copyOut _ => exact (hc0 hs.symm).elim
+        | physObs _ => exact (hc0 hs.symm).elim
+        | restore _ => exact (hc0 hs.symm).elim
         | _ => rfl
       exact Hb.sw (Or.inr (Or.inr (Or.inl ⟨c, c', d, _, hij, ev_of_run hI, ev_of_run hJ, (ctx_of_run hR hJ).trans hs,
         by rw [readStep_ofHw]; exact hof⟩)))
@@ -147,7 +152,7 @@ theorem outside_of_no_spawn {code : Code} {hw : Hw} {outside device : Ctx → Bo
   | true => rfl
   | false =>
     have hWF := hE.1
-    obtain ⟨_, _, _, _, _, _, _, _, _, _, hctxs, _⟩ := hE
+    obtain ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, hctxs⟩ := hE
     obtain ⟨evs, hEv, hcInfo⟩ := hctxs e.ctx
     have hmem : (i, e) ∈ evs := hEv.1 i e he (Or.inl ⟨rfl, hof⟩)
     have hne : e ≠ .crash := by
