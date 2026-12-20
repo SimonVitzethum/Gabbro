@@ -410,8 +410,9 @@ theorem sets_iff {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR 
           obtain ⟨cellk, hck, hgk⟩ := hcellk
           have ha'lt : a' < run.length := by omega
           have hga : GenAtLeast b (cellu.gen + 1) ((State.empty dom dR).after (run.take (a' + 1))) := by
-            refine ⟨⟨s'', ((State.empty dom dR).after (run.take a')).dom c'', _, l'', kd', p'',
-              .live, y'', ex⟩, ?_, ?_⟩
+            refine ⟨⟨s'', ((State.empty dom dR).after (run.take a')).dom c'',
+              (((State.empty dom dR).after (run.take a')).cells b).elim 0
+                (fun cell => cell.gen + 1), l'', kd', p'', .live, y'', ex⟩, ?_, ?_⟩
             · rw [after_succ _ run ha'lt, Option.some.inj hr', apply_alloc_cells, if_pos rfl, hck]
             · show cellu.gen + 1 ≤
                 (((State.empty dom dR).after (run.take a')).cells b).elim 0
@@ -438,8 +439,9 @@ theorem sets_iff {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR 
           obtain ⟨cellk, hck, hgk⟩ := hcellk
           have ha'lt : a' < run.length := by omega
           have hga : GenAtLeast b (cellu.gen + 1) ((State.empty dom dR).after (run.take (a' + 1))) := by
-            refine ⟨⟨s'', ((State.empty dom dR).after (run.take a')).dom c'', _, l'', kd', p'',
-              .live, y'', ex⟩, ?_, ?_⟩
+            refine ⟨⟨s'', ((State.empty dom dR).after (run.take a')).dom c'',
+              (((State.empty dom dR).after (run.take a')).cells b).elim 0
+                (fun cell => cell.gen + 1), l'', kd', p'', .live, y'', ex⟩, ?_, ?_⟩
             · rw [after_succ _ run ha'lt, Option.some.inj hr', apply_allocFresh_cells, if_pos rfl, hck]
             · show cellu.gen + 1 ≤
                 (((State.empty dom dR).after (run.take a')).cells b).elim 0
