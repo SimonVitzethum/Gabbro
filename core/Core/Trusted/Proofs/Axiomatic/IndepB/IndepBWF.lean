@@ -210,8 +210,7 @@ theorem wellFormed_independent_core :
       cases hi
     · show CrashConsistent xWfBad (fun _ => true)
       intro i hi
-      rw [xWfBad_event] at hi
-      cases hi
+      rcases hi with hi | hi <;> rw [xWfBad_event] at hi <;> cases hi
     · show LockExclusive xWfBad
       intro i j c c' l r r' hi
       rw [xWfBad_event] at hi
