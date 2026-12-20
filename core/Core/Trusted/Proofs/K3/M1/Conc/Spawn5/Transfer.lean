@@ -64,7 +64,7 @@ theorem thread_transfer_gen {C : Code} {hw : Hw} {y : Execution} (hWF : y.WellFo
     ∀ {t : TCtl} {evs : List (Nat × Ev)}, Thread y C hw c t evs → Inv t →
       (∀ p ∈ evs, y.event p.1 = some p.2) → (∀ p ∈ evs, p.1 < y.size) →
       evs.Pairwise (fun p q => Hb y p.1 q.1) →
-      (∀ p ∈ evs shp, p.2 = .endCtx c shp → ∃ q ∈ evs, p.1 < q.1 ∧ q.2 = .crash) →
+      (∀ p ∈ evs, ∀ shp : Nat, p.2 = .endCtx c shp → ∃ q ∈ evs, p.1 < q.1 ∧ q.2 = .crash) →
       (∀ e ∈ evList y, BForm e) →
       ∃ (tu : TCtl) (tail : List Ev),
         CtrlRel t tu ∧
@@ -96,13 +96,13 @@ theorem thread_transfer_gen {C : Code} {hw : Hw} {y : Execution} (hWF : y.WellFo
       (∀ e ∈ evList y, BForm e) → ∀ s d' shp,
         (Execution.ofList (evList y ++ tail') dom0 dur).event s =
           some (.switchDomain c d' shp) → False := by
-    intro tail' htail' hB' s d' hs
+    intro tail' htail' hB' s d' shp hs
     have hmem : Ev.switchDomain c d' shp ∈ evList y ++ tail' := by
       rw [ofList_event] at hs
       exact List.mem_of_getElem? hs
     rcases List.mem_append.mp hmem with h | h
-    · exact (hBFormProps _ (hB' _ h)).1 d' rfl
-    · exact (hTailProps _ (htail' _ h)).1 d' rfl
+    · exact (hBFormProps _ (hB' _ h)).1 d' shp rfl
+    · exact (hTailProps _ (htail' _ h)).1 d' shp rfl
   have hspawnY0 : (∀ e ∈ evList y, BForm e) → ∀ s c0 d',
       y.event s = some (.spawn c0 c d') → d' = 0 := by
     intro hB' s c0 d' hs
@@ -115,14 +115,14 @@ theorem thread_transfer_gen {C : Code} {hw : Hw} {y : Execution} (hWF : y.WellFo
     exact (hBFormProps _ (hB' _ hmem)).2 c0 d' rfl
   have hswitchY0 : (∀ e ∈ evList y, BForm e) → ∀ s d' shp,
       y.event s = some (.switchDomain c d' shp) → False := by
-    intro hB' s d' hs
+    intro hB' s d' shp hs
     have hslt : s < y.size := (hWF.domain s).mp (by rw [hs]; exact Option.isSome_some)
     obtain ⟨e, hev, hget⟩ := getElem_evList hWF hslt
     have heq : e = Ev.switchDomain c d' shp := Option.some.inj (hev.symm.trans hs)
     have hmem : Ev.switchDomain c d' shp ∈ evList y := by
       rw [← heq]
       exact List.mem_of_getElem? hget
-    exact (hBFormProps _ (hB' _ hmem)).1 d' rfl
+    exact (hBFormProps _ (hB' _ hmem)).1 d' shp rfl
   have hdomEq : y.domain0 = dom0 := hdom
   intro t evs hth
   induction hth with
@@ -209,9 +209,9 @@ theorem thread_transfer_gen {C : Code} {hw : Hw} {y : Execution} (hWF : y.WellFo
     intro ht hev hlt hpair hend hB'
     have hsucc : Inv { t' with owed := some ⟨ins, t.view ins, t.touchOf t' ins,
         hw.timingCell dm, w, false⟩ } := hInvEmit hown hins hem ht
-    have hend' : ∀ p ∈ evs shp, p.2 = .endCtx c shp → ∃ q ∈ evs, p.1 < q.1 ∧ q.2 = .crash := by
-      intro p hp hpe
-      obtain ⟨q, hq, hlt2, hqc⟩ := hend p (List.mem_cons_of_mem _ hp) hpe
+    have hend' : ∀ p ∈ evs, ∀ shp : Nat, p.2 = .endCtx c shp → ∃ q ∈ evs, p.1 < q.1 ∧ q.2 = .crash := by
+      intro p hp shp hpe
+      obtain ⟨q, hq, hlt2, hqc⟩ := hend p (List.mem_cons_of_mem _ hp) shp hpe
       rcases List.mem_cons.mp hq with rfl | hq2
       · exact (emits_ne_crash hem hqc).elim
       · exact ⟨q, hq2, hlt2, hqc⟩
@@ -310,9 +310,9 @@ theorem thread_transfer_gen {C : Code} {hw : Hw} {y : Execution} (hWF : y.WellFo
   | @tick t pd i evs hown htk hu hsub ih =>
     intro ht hev hlt hpair hend hB'
     have hsucc := hInvTick hown htk ht
-    have hend' : ∀ p ∈ evs shp, p.2 = .endCtx c shp → ∃ q ∈ evs, p.1 < q.1 ∧ q.2 = .crash := by
-      intro p hp hpe
-      obtain ⟨q, hq, hlt2, hqc⟩ := hend p (List.mem_cons_of_mem _ hp) hpe
+    have hend' : ∀ p ∈ evs, ∀ shp : Nat, p.2 = .endCtx c shp → ∃ q ∈ evs, p.1 < q.1 ∧ q.2 = .crash := by
+      intro p hp shp hpe
+      obtain ⟨q, hq, hlt2, hqc⟩ := hend p (List.mem_cons_of_mem _ hp) shp hpe
       rcases List.mem_cons.mp hq with rfl | hq2
       · cases hqc
       · exact ⟨q, hq2, hlt2, hqc⟩
@@ -343,9 +343,9 @@ theorem thread_transfer_gen {C : Code} {hw : Hw} {y : Execution} (hWF : y.WellFo
   | @touch t pd i evs hown htk hsub ih =>
     intro ht hev hlt hpair hend hB'
     have hsucc := hInvTouch hown htk ht
-    have hend' : ∀ p ∈ evs shp, p.2 = .endCtx c shp → ∃ q ∈ evs, p.1 < q.1 ∧ q.2 = .crash := by
-      intro p hp hpe
-      obtain ⟨q, hq, hlt2, hqc⟩ := hend p (List.mem_cons_of_mem _ hp) hpe
+    have hend' : ∀ p ∈ evs, ∀ shp : Nat, p.2 = .endCtx c shp → ∃ q ∈ evs, p.1 < q.1 ∧ q.2 = .crash := by
+      intro p hp shp hpe
+      obtain ⟨q, hq, hlt2, hqc⟩ := hend p (List.mem_cons_of_mem _ hp) shp hpe
       rcases List.mem_cons.mp hq with rfl | hq2
       · cases hqc
       · exact ⟨q, hq2, hlt2, hqc⟩
@@ -361,9 +361,9 @@ theorem thread_transfer_gen {C : Code} {hw : Hw} {y : Execution} (hWF : y.WellFo
     exact Thread.touch hown htk hth'
   | @spec t i pc n w ds sc evs dm hown hdomAt hpcEq hn htrans hsub ih =>
     intro ht hev hlt hpair hend hB'
-    have hend' : ∀ p ∈ evs shp, p.2 = .endCtx c shp → ∃ q ∈ evs, p.1 < q.1 ∧ q.2 = .crash := by
-      intro p hp hpe
-      obtain ⟨q, hq, hlt2, hqc⟩ := hend p (List.mem_cons_of_mem _ hp) hpe
+    have hend' : ∀ p ∈ evs, ∀ shp : Nat, p.2 = .endCtx c shp → ∃ q ∈ evs, p.1 < q.1 ∧ q.2 = .crash := by
+      intro p hp shp hpe
+      obtain ⟨q, hq, hlt2, hqc⟩ := hend p (List.mem_cons_of_mem _ hp) shp hpe
       rcases List.mem_cons.mp hq with rfl | hq2
       · cases hqc
       · exact ⟨q, hq2, hlt2, hqc⟩
@@ -429,9 +429,9 @@ theorem thread_transfer_gen {C : Code} {hw : Hw} {y : Execution} (hWF : y.WellFo
       ((domainAt_append_iff_gen hWF hHoffY hdomEq tail' hi).mp hdomAt) htailZ hth'
   | @answer t i m evs hsub ih =>
     intro ht hev hlt hpair hend hB'
-    have hend' : ∀ p ∈ evs shp, p.2 = .endCtx c shp → ∃ q ∈ evs, p.1 < q.1 ∧ q.2 = .crash := by
-      intro p hp hpe
-      obtain ⟨q, hq, hlt2, hqc⟩ := hend p (List.mem_cons_of_mem _ hp) hpe
+    have hend' : ∀ p ∈ evs, ∀ shp : Nat, p.2 = .endCtx c shp → ∃ q ∈ evs, p.1 < q.1 ∧ q.2 = .crash := by
+      intro p hp shp hpe
+      obtain ⟨q, hq, hlt2, hqc⟩ := hend p (List.mem_cons_of_mem _ hp) shp hpe
       rcases List.mem_cons.mp hq with rfl | hq2
       · cases hqc
       · exact ⟨q, hq2, hlt2, hqc⟩
