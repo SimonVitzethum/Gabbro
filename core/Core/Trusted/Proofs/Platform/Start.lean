@@ -19,15 +19,16 @@ theorem admissibleStart_iff (s : State) :
       hkeysOnce, hlocks, hasked, hmarked, hdurable, hdirty, hreceived, hprompted, haskedBy,
       hlockRank, hsecret, hwritten, hstarted, hacquiredAt, hacquiredDom, hshared, hstartDom,
       hnextTicket, hserving, hticket, hbypass, hsince, hrevoked, hcreator, hspawner,
-      hforced, hshapeLab, harchElapsed, hdevCache, hdevPending, hfreshFree⟩ := h
-      hforced, hshapeLab, harchElapsed, hdevCache, hdevPending, hcopies, hphysSeen, hcapCtxs⟩ := h
+      hforced, hshapeLab, harchElapsed, hdevCache, hdevPending, hcopies, hphysSeen, hcapCtxs,
+      hfreshFree⟩ := h
     cases s
     simp only [State.at, State.empty, State.mk.injEq]
     exact ⟨hcells, hword, hheld, trivial, hended, hevents, helapsed, hnonces, hkeysUsed,
       hkeysOnce, hlocks, hasked, hmarked, hdurable, hdirty, hreceived, hprompted, haskedBy,
       hlockRank, hsecret, hwritten, hstarted, hacquiredAt, hacquiredDom, hshared, hstartDom,
       hnextTicket, hserving, hticket, hbypass, hsince, hrevoked, hcreator, hspawner, hforced,
-      trivial, hshapeLab, harchElapsed, hdevCache, hdevPending, hfreshFree⟩
+      trivial, hshapeLab, harchElapsed, hdevCache, hdevPending, hcapCtxs, hcopies, hphysSeen,
+      hfreshFree⟩
   · intro h
     rw [h]
     refine ⟨rfl, ?_, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, ?_, rfl, rfl, rfl, rfl, rfl,
