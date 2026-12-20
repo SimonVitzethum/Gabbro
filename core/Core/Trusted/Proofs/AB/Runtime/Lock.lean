@@ -24,6 +24,7 @@ def isLockOp (l : Lock) : Step → Bool
   | .lockAcquire _ l' _ => Nat.beq l' l
   | .lockRelease _ l' => Nat.beq l' l
   | .crash => true
+  | .crashWarm => true
   | _ => false
 
 theorem isLockOp_acq (c : Ctx) (l : Lock) (rank : Nat) : isLockOp l (.lockAcquire c l rank) = true :=
@@ -44,6 +45,7 @@ theorem apply_locks_other {l : Lock} (s : State) (r : Step) (h : isLockOp l r = 
     show (if l = l' ∧ (s.locks l').map Prod.fst = some c then none else s.locks l) = s.locks l
     rw [if_neg (fun hh => hne hh.1)]
   | crash => cases h
+  | crashWarm => cases h
   | restore snap => exact absurd rfl (hr snap)
   | _ => rfl
 
@@ -368,7 +370,7 @@ theorem reading_lockExclusive {dom : Ctx → Domain} {run : Run} (hld : LockDisc
         (by rw [List.getElem?_eq_getElem hjl, hrj])
     · have hec := reading_at_step (s₀ := State.empty dom dR) (by rw [List.getElem?_eq_getElem ht1l, hcr] :
         run[t1]? = some .crash)
-      exact Or.inr ⟨t1, hec, hb_to_crash hit1 (by rw [hi]; rfl) hec,
+      exact Or.inr ⟨t1, Or.inl hec, hb_to_crash hit1 (by rw [hi]; rfl) hec,
         hb_from_crash (by omega) hec (by rw [hj]; rfl)⟩
   intro i j c c' l r r' hi hj hne
   rcases Nat.lt_or_gt_of_ne hne with hlt | hlt

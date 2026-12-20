@@ -88,7 +88,6 @@ theorem occursSpatial : Spatial occursX := by
   · show (100 : Nat) < 2 ^ 64
     omega
   · exact ⟨1, 1, 0, 0, .data, 0, Or.inl ⟨0, 0, _, _, rfl⟩, by decide, by decide, by omega, by show (100 : Nat) + 1 ≤ 2 ^ 64; omega, fun _ h => by cases h⟩
-  · exact ⟨1, 1, 0, 0, .data, 0, ⟨0, 0, _, _, rfl⟩, by decide, by decide, by omega, by show (100 : Nat) + 1 ≤ 2 ^ 64; omega, fun _ h => by cases h⟩
   · intro i h e hev
     exact (occursNoDevWrite hev).elim
   · obtain ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩ := uniqCtEq i cc aa bb dd fa fb hev
@@ -109,6 +108,7 @@ theorem occursTemporal : Temporal occursX := by
     | writeBack _ => cases huses
     | glitch _ _ _ _ _ => cases huses
     | clockJump => cases huses
+    | crashWarm => cases huses
     | resetDev _ => cases huses
     | allocFresh _ _ _ _ _ _ _ _ _ _ _ _ => cases huses
     | preempt _ _ _ => cases huses
