@@ -287,11 +287,11 @@ theorem domainAt_append_iff_gen {y : Execution} (hWF : y.WellFormed)
           exact hdomc
   constructor
   · intro hd
-    rcases hd with ⟨s, hpo1, hsw, hnc, hmax⟩ | ⟨hno, hst⟩
+    rcases hd with ⟨s, shp, hpo1, hsw, hnc, hmax⟩ | ⟨hno, hst⟩
     · have hs2 : s < y.size := by
         have hlt := hWF.hbForward s i (Hb.po hpo1)
         omega
-      refine Or.inl ⟨s, (hpo hs2 hi).mp hpo1, ?_, ?_, ?_⟩
+      refine Or.inl ⟨s, shp, (hpo hs2 hi).mp hpo1, ?_, ?_, ?_⟩
       · rw [hevZ s hs2]; exact hsw
       · exact fun hz => hnc ((hcb hs2 hi).mpr hz)
       · intro t d' h1 h2 ht
@@ -301,17 +301,17 @@ theorem domainAt_append_iff_gen {y : Execution} (hWF : y.WellFormed)
         exact hmax t d' ((hpo hs2 ht2).mpr h1) ((hpo ht2 hi).mpr h2)
           (by rw [← hevZ t ht2]; exact ht)
     · refine Or.inr ⟨?_, hstart.mp hst⟩
-      intro s d' h1 hsw
+      intro s d' shp h1 hsw
       have hs2 : s < y.size := by
         have hlt := hWFZ.hbForward s i (Hb.po h1)
         omega
       exact (hcb hs2 hi).mp (hno s d' ((hpo hs2 hi).mpr h1) (by rw [← hevZ s hs2]; exact hsw))
   · intro hd
-    rcases hd with ⟨s, hpo1, hsw, hnc, hmax⟩ | ⟨hno, hst⟩
+    rcases hd with ⟨s, shp, hpo1, hsw, hnc, hmax⟩ | ⟨hno, hst⟩
     · have hs2 : s < y.size := by
         have hlt := hWFZ.hbForward s i (Hb.po hpo1)
         omega
-      refine Or.inl ⟨s, (hpo hs2 hi).mpr hpo1, ?_, ?_, ?_⟩
+      refine Or.inl ⟨s, shp, (hpo hs2 hi).mpr hpo1, ?_, ?_, ?_⟩
       · rw [← hevZ s hs2]; exact hsw
       · exact fun hy => hnc ((hcb hs2 hi).mp hy)
       · intro t d' h1 h2 ht
@@ -321,7 +321,7 @@ theorem domainAt_append_iff_gen {y : Execution} (hWF : y.WellFormed)
         exact hmax t d' ((hpo hs2 ht2).mp h1) ((hpo ht2 hi).mp h2)
           (by rw [hevZ t ht2]; exact ht)
     · refine Or.inr ⟨?_, hstart.mpr hst⟩
-      intro s d' h1 hsw
+      intro s d' shp h1 hsw
       have hs2 : s < y.size := by
         have hlt := hWF.hbForward s i (Hb.po h1)
         omega
@@ -406,8 +406,8 @@ theorem domainAt_ofList_spawn0 {L : List Ev} {dom0 : Ctx → Nat}
     rw [ofList_event] at h
     exact List.mem_of_getElem? h
   refine Or.inr ⟨?_, ?_⟩
-  · intro s d' _ hsw
-    exact ((hno _ (hmem hsw)).1 d' rfl).elim
+  · intro s d' shp _ hsw
+    exact ((hno _ (hmem hsw)).1 d' shp rfl).elim
   · by_cases hex : ∃ s c0, (Execution.ofList L dom0 dur).event s =
         some (.spawn c0 c 0) ∧ Hb (Execution.ofList L dom0 dur) s i
     · classical
