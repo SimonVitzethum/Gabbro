@@ -489,7 +489,7 @@ theorem thread_couple {hw : Hw} (hc : hw.cpuFaults = false) {z z' : Execution} {
               rcases bPhase_touch_pre ht2 hown2 htk2 with ⟨hph2, hpc2v⟩ | ⟨hph2, hpc2v⟩ | ⟨hph2, hpc2v⟩ <;>
               simp only [BRel] at hrel
             · rcases hrel with h | ⟨h, -⟩ | ⟨h, -⟩ | ⟨h, -⟩ | ⟨h, -⟩
-              ·                 obtain ⟨th, th2, eh, eh', hth1, hth2, hB1, hB2, hrel', hb1, hb2, hm1,
+              · obtain ⟨th, th2, eh, eh', hth1, hth2, hB1, hB2, hrel', hb1, hb2, hm1,
                       hm2, hsub1, hsub2⟩ :=
                   ih htail2 ht1post ht2post
                     (by
@@ -525,7 +525,7 @@ theorem thread_couple {hw : Hw} (hc : hw.cpuFaults = false) {z z' : Execution} {
                   | exact absurd h (by rw [hph1, hph2]; decide)
                   | exact absurd h (by rw [hph1]; decide)
             · rcases hrel with h | ⟨h, -⟩ | ⟨h, -⟩ | ⟨h, -⟩ | ⟨h, -⟩
-              ·                 obtain ⟨th, th2, eh, eh', hth1, hth2, hB1, hB2, hrel', hb1, hb2, hm1,
+              · obtain ⟨th, th2, eh, eh', hth1, hth2, hB1, hB2, hrel', hb1, hb2, hm1,
                       hm2, hsub1, hsub2⟩ :=
                   ih htail2 ht1post ht2post
                     (by
@@ -561,7 +561,7 @@ theorem thread_couple {hw : Hw} (hc : hw.cpuFaults = false) {z z' : Execution} {
                   | exact absurd h (by rw [hph1, hph2]; decide)
                   | exact absurd h (by rw [hph1]; decide)
             · rcases hrel with h | ⟨h, -⟩ | ⟨h, -⟩ | ⟨h, -⟩ | ⟨h, -⟩
-              ·                 obtain ⟨th, th2, eh, eh', hth1, hth2, hB1, hB2, hrel', hb1, hb2, hm1,
+              · obtain ⟨th, th2, eh, eh', hth1, hth2, hB1, hB2, hrel', hb1, hb2, hm1,
                       hm2, hsub1, hsub2⟩ :=
                   ih htail2 ht1post ht2post
                     (by
