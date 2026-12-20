@@ -39,7 +39,7 @@ theorem readStep_endCtx (s : State) (evs : List Ev) (c : Ctx) (shp : Nat) :
     AB.readStep s evs (.endCtx c shp) = .endCtx c shp := rfl
 
 /-- The events of trace A, read concretely. -/
-def r286raceRunEvsA : List Ev :=
+def r286raceRunEvsA {M : CodeModel} : List Ev :=
   [.tick 0 1 false, .touch 0 0 0,
     .access ⟨0, 0, false⟩ ⟨0, .read, 0, .rlx, 0, none, 8, 0, 0⟩ none 1,
     .tick 0 1 false, .touch 0 0 0, .tick 0 1 false, .touch 0 0 0,
@@ -53,16 +53,16 @@ def r286raceRunEvsA : List Ev :=
     .access ⟨0, 0, false⟩ ⟨1, .read, 0, .rlx, 1, some 20, 8, 0, 0⟩ none 1,
     .tick 1 1 false, .touch 1 0 0,
     .send 1 ⟨0, 1 <<< 64, 1⟩ 0 false none, .tick 1 1 false, .touch 1 0 0,
-    .endCtx 1 0, .tick 1 1 false, .touch 1 0 0,
+    .endCtx 1 (((r286raceA11 (M := M)).ctl 1).atJoin (M.code r286race)).ctlLab, .tick 1 1 false, .touch 1 0 0,
     .access ⟨0, 0, false⟩ ⟨0, .write, 0, .rlx, 1, none, 8, 0, 1 <<< 64⟩ none 1,
     .tick 0 1 false, .touch 0 0 0,
     .access ⟨0, 0, false⟩ ⟨0, .read, 0, .rlx, 1, some 32, 8, 0, 0⟩ none 1,
     .tick 0 1 false, .touch 0 0 0,
     .send 0 ⟨0, 1 <<< 64, 1⟩ 0 false none, .tick 0 1 false, .touch 0 0 0,
-    .endCtx 0 0, .tick 0 1 false, .touch 0 0 0]
+    .endCtx 0 (((r286raceA15 (M := M)).ctl 0).atJoin (M.code r286race)).ctlLab, .tick 0 1 false, .touch 0 0 0]
 
 /-- The events of trace B, read concretely. -/
-def r286raceRunEvsB : List Ev :=
+def r286raceRunEvsB {M : CodeModel} : List Ev :=
   [.tick 0 1 false, .touch 0 0 0,
     .access ⟨0, 0, false⟩ ⟨0, .read, 0, .rlx, 0, none, 8, 0, 0⟩ none 1,
     .tick 0 1 false, .touch 0 0 0, .tick 0 1 false, .touch 0 0 0,
@@ -72,14 +72,14 @@ def r286raceRunEvsB : List Ev :=
     .access ⟨0, 0, false⟩ ⟨0, .read, 0, .rlx, 1, some 10, 8, 0, 0⟩ none 1,
     .tick 0 1 false, .touch 0 0 0,
     .send 0 ⟨0, 1 <<< 64, 1⟩ 0 false none, .tick 0 1 false, .touch 0 0 0,
-    .endCtx 0 0, .tick 0 1 false, .touch 0 0 0,
+    .endCtx 0 (((r286raceB7 (M := M)).ctl 0).atJoin (M.code r286race)).ctlLab, .tick 0 1 false, .touch 0 0 0,
     .tick 1 1 false, .touch 1 0 0,
     .access ⟨0, 0, false⟩ ⟨1, .read, 0, .rlx, 1, some 10, 8, 0, 0⟩ none 1,
     .tick 1 1 false, .touch 1 0 0, .tick 1 1 false, .touch 1 0 0,
     .access ⟨0, 0, false⟩ ⟨1, .read, 0, .rlx, 1, some 10, 8, 0, 0⟩ none 1,
     .tick 1 1 false, .touch 1 0 0,
     .send 1 ⟨0, 1 <<< 64, 1⟩ 0 false none, .tick 1 1 false, .touch 1 0 0,
-    .endCtx 1 0, .tick 1 1 false, .touch 1 0 0]
+    .endCtx 1 (((r286raceB13 (M := M)).ctl 1).atJoin (M.code r286race)).ctlLab, .tick 1 1 false, .touch 1 0 0]
 
 theorem r286raceRunEvsA_length : r286raceRunEvsA.length = 44 := rfl
 
@@ -402,7 +402,7 @@ theorem readStep_loadA13 {M : CodeModel} (hE : M.elaborate = elaborateText)
         [.tick 1 1 false] ++ [.touch 1 0 0] ++
         [.access ⟨0, 0, false⟩ ⟨1, .read, 0, .rlx, 1, some 20, 8, 0, 0⟩ none 1] ++
         [.tick 1 1 false] ++ [.touch 1 0 0] ++ [.send 1 ⟨0, 1 <<< 64, 1⟩ 0 false none] ++
-        [.tick 1 1 false] ++ [.touch 1 0 0] ++ [.endCtx 1 0] ++ [.tick 1 1 false] ++
+        [.tick 1 1 false] ++ [.touch 1 0 0] ++ [.endCtx 1 (((r286raceA11 (M := M)).ctl 1).atJoin (M.code r286race)).ctlLab] ++ [.tick 1 1 false] ++
         [.touch 1 0 0] ++
         [.access ⟨0, 0, false⟩ ⟨0, .write, 0, .rlx, 1, none, 8, 0, 1 <<< 64⟩ none 1] ++
         [.tick 0 1 false] ++ [.touch 0 0 0])
