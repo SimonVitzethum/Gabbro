@@ -254,14 +254,16 @@ def Execution.SecretsZero (x : Execution) (outside : Ctx → Bool) (clearance : 
     ¬ Flows (clearance c) ℓ → h.base = 0 ∧ h.gen = 0
 
 /-- An allocation request as the provider sees it: the acting context, the size, the kind, the purpose,
-    executability, the owner domain and the layout table. Duration, shape field and cell label are not
-    part of it: they are values of the run (the timing view, the open control), not of the request. -/
+    executability, the owner domain and the layout table. Duration and shape field are not part of it:
+    values of the run, not of the request. The cell label is an instruction immediate, hence a request
+    field a provider could see; it is excluded here by decision. -/
 def AllocRequestId := Ctx × Nat × Nat × Nat × Bool × Nat × List (Option (Nat × Nat))
 
 /-- The allocation requests of `x` in index order, each with its identity (`AllocRequestId`) and its
     outcome: whether the provider granted it and, when it did, the base and generation granted; a
-    refusal has base and generation `0`. Grant and refusal of one request carry the same identity
-    (both events record owner, layout and executability alike). -/
+    refusal has base and generation `0`. Grant and refusal of one request carry the same identity:
+    executability is derived from the `CellKind` on both sides (the recorded kind on a grant,
+    `CellKind.withExec kind ex` on a refusal), so `exec` outside data-to-code is inert on both. -/
 def Execution.allocRequests (x : Execution) :
     List (AllocRequestId × (Bool × Nat × Nat)) :=
   (List.range x.size).filterMap fun i => match x.event i with
@@ -272,7 +274,8 @@ def Execution.allocRequests (x : Execution) :
           (List.range size).map ly), (true, base, gen)))
     | some (.allocFail c size label kind purpose dur ly ex owner shp) =>
         some (((c, size, (match kind with
-            | .data => 0 | .key => 1 | .nonce => 2 | .code => 3), purpose, ex, owner,
+            | .data => 0 | .key => 1 | .nonce => 2 | .code => 3), purpose,
+          (match kind.withExec ex with | .code => true | _ => false), owner,
           (List.range size).map ly), (false, 0, 0)))
     | _ => none
 
