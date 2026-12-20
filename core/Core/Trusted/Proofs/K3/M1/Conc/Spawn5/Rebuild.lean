@@ -72,7 +72,7 @@ theorem emits_append_gen {y : Execution} (hWF : y.WellFormed)
       have hheld : (Execution.ofList (evList y ++ tail) dom0 dur).heldList (t.reg r) i =
           y.heldList (t.reg r) i := (hfold (t.reg r)).1
       rw [← hheld]
-      refine Emits.preempt r hne shp ?_ ?_ ⟨?_, ?_⟩
+      refine Emits.preempt r hne ?_ ?_ ⟨?_, ?_⟩
       · rcases hspawn with h0 | ⟨s, c0, d, hs1, hs2, hs3⟩
         · exact Or.inl h0
         · refine Or.inr ⟨s, c0, d, ?_, hs2, ?_⟩
@@ -82,8 +82,8 @@ theorem emits_append_gen {y : Execution} (hWF : y.WellFormed)
             exact hs3 k hk1 hk2
       · intro a ha hcase
         have ha2 : a < y.size := by omega
-        have hcaseY : y.event a = some (.endCtx (t.reg r)) ∨
-            ∃ c0 hs, y.event a = some (.preempt c0 (t.reg r) hs) := by
+        have hcaseY : (∃ shp, y.event a = some (.endCtx (t.reg r) shp)) ∨
+            ∃ c0 hs shp, y.event a = some (.preempt c0 (t.reg r) hs shp) := by
           rw [hevZ a ha2] at hcase
           exact hcase
         obtain ⟨k, hk1, hk2, hk3⟩ := hend a ha hcaseY
@@ -278,16 +278,16 @@ theorem domainAt_append_at_size {y : Execution} (hWF : y.WellFormed)
   have hWFZ : (Execution.ofList (evList y ++ tail) dom0 dur).WellFormed :=
     ofList_wellFormed_any
   have hd0 : d = 0 := by
-    rcases hd with ⟨s, -, hsw, -, -⟩ | ⟨-, hst⟩
-    · exact (hswitchY s d hsw).elim
+    rcases hd with ⟨s, shp, -, hsw, -, -⟩ | ⟨-, hst⟩
+    · exact (hswitchY s d shp hsw).elim
     · rcases hst with ⟨s, c0, hs, -, -⟩ | ⟨-, hdomc⟩
       · exact hspawnY0 s c0 d hs
       · rw [← hdomc, hdom]
         exact hdomc0
   subst hd0
   refine Or.inr ⟨?_, ?_⟩
-  · intro s d' _ hsw
-    exact (hswitchZ s d' hsw).elim
+  · intro s d' shp _ hsw
+    exact (hswitchZ s d' shp hsw).elim
   · by_cases hex : ∃ s c0,
         (Execution.ofList (evList y ++ tail) dom0 dur).event s =
           some (.spawn c0 c 0) ∧
