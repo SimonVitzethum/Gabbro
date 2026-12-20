@@ -175,12 +175,12 @@ theorem runtime_ofList_clean {L : List Ev} {dom : Ctx → Nat} {dur : Option (Na
       have h := hj
       rw [ofList_event] at h
       exact h
-    obtain ⟨e, hev, hlt, hcr⟩ := hjoin j c c' hjL
+    obtain ⟨e, shp, hev, hlt, hcr⟩ := hjoin j c c' hjL
     refine ⟨e, ?_, hlt, ?_⟩
     · rw [ofList_event]
-      rcases hev with hev | ⟨c0, hs, hev⟩
+      rcases hev with hev | ⟨c0, hs, shp2, hev⟩
       · exact Or.inl hev
-      · exact Or.inr ⟨c0, hs, hev⟩
+      · exact Or.inr ⟨c0, hs, shp2, hev⟩
     · intro k hk1 hk2 hck
       rw [ofList_event] at hck
       exact hcr k hk1 hk2 hck
