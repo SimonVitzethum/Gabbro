@@ -244,9 +244,9 @@ theorem wrcEx_wellFormed : wrcEx.WellFormed := by
   · intro i j h
     exact h.elim
   · intro k i hk _
-    rcases wrcEx_event_cases hk with ⟨rfl, h2⟩ | ⟨rfl, h2⟩ | ⟨rfl, h2⟩ | ⟨rfl, h2⟩ | ⟨rfl, h2⟩ <;> cases h2
+    rcases hk with hk | hk <;> rcases wrcEx_event_cases hk with ⟨rfl, h2⟩ | ⟨rfl, h2⟩ | ⟨rfl, h2⟩ | ⟨rfl, h2⟩ | ⟨rfl, h2⟩ <;> cases h2
   · intro k j hk _ _
-    rcases wrcEx_event_cases hk with ⟨rfl, h2⟩ | ⟨rfl, h2⟩ | ⟨rfl, h2⟩ | ⟨rfl, h2⟩ | ⟨rfl, h2⟩ <;> cases h2
+    rcases hk with hk | hk <;> rcases wrcEx_event_cases hk with ⟨rfl, h2⟩ | ⟨rfl, h2⟩ | ⟨rfl, h2⟩ | ⟨rfl, h2⟩ | ⟨rfl, h2⟩ <;> cases h2
   · intro i j h
     induction h with
     | po hpo =>
