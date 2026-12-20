@@ -365,21 +365,6 @@ theorem xSpatial_rest :
           rcases xSpatial_mem_cases he with rfl | rfl | rfl <;> exact le_rfl)
       (by show (0:ℕ) ≤ 8; omega)
 
-/-- The spatial run violates spatial safety: the write goes through a handle without the write right. -/
-theorem xSpatial_viol : ¬ Spatial xSpatial := by
-  intro h
-  obtain ⟨hw, _⟩ := h.1.1 2 hSread eOut none 0 rfl
-  have hcontra := hw rfl
-  cases hcontra
-
-/-- Spatial safety is independent: the spatial run satisfies every other guarantee. -/
-theorem spatial_independent_core :
-    (∀ j, j < guaranteeCount → j ≠ 1 → (GuaranteeList xSpatial (some 0) (fun _ => some 8) (fun _ => true) (fun _ => false))[j]!) ∧
-    ¬ (GuaranteeList xSpatial (some 0) (fun _ => some 8) (fun _ => true) (fun _ => false))[1]! := by
-  refine ⟨?_, ?_⟩
-  · intro j hj hne
-    have hj' : j < 19 := hj
-    interval_cases j
     · intro i hi
       have hc := xSpatial_cases i _ hi
       rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq

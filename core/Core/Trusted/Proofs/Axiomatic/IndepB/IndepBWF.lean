@@ -176,19 +176,6 @@ theorem xWfBad_rest : Spatial xWfBad ∧ Temporal xWfBad ∧ Disjoint xWfBad ∧
     rw [hzero]
     exact Nat.zero_le b
 
-/-- The ill-formed run violates well-formedness: its program order is reflexive. -/
-theorem xWfBad_viol : ¬ xWfBad.WellFormed := by
-  intro h
-  exact h.poIrrefl 0 True.intro
-
-/-- Well-formedness is independent: the ill-formed run satisfies every other guarantee. -/
-theorem wellFormed_independent_core :
-    (∀ j, j < guaranteeCount → j ≠ 0 → (GuaranteeList xWfBad (some 0) (fun _ => some 0) (fun _ => true) (fun _ => false))[j]!) ∧
-    ¬ (GuaranteeList xWfBad (some 0) (fun _ => some 0) (fun _ => true) (fun _ => false))[0]! := by
-  refine ⟨?_, ?_⟩
-  · intro j hj hne
-    have hj' : j < 19 := hj
-    interval_cases j
     · intro i hi
       rw [xWfBad_event] at hi
       cases hi

@@ -135,6 +135,9 @@ theorem runRaceFree_cryptohygiene : CryptoHygiene runRaceFree := by
   · intro i c key dest hi
     rcases runRaceFree_event i _ hi with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
 
+  · intro i hi
+    rcases runRaceFree_event i _ hi with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
+
 theorem runRaceFree_erasure : Erasure runRaceFree (fun _ => false) := by
   refine ⟨fun i c d' hsw => ?_, fun i c d' hsw => ?_⟩
   all_goals
@@ -151,8 +154,6 @@ theorem racefree_independent_core :
     (∀ j, j < guaranteeCount → j ≠ 4 → (GuaranteeList runRaceFree (some 0) (fun _ => none) (fun _ => true) (fun _ => false))[j]!) ∧
     ¬ (GuaranteeList runRaceFree (some 0) (fun _ => none) (fun _ => true) (fun _ => false))[4]! := by
   refine ⟨?_, ?_⟩
-  · intro i hi
-    rcases runRaceFree_event i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
   · intro j hj hne
     have hj22 : j < 19 := hj
     have hdisj : j = 0 ∨ j = 1 ∨ j = 2 ∨ j = 3 ∨ j = 5 ∨ j = 6 ∨ j = 7 ∨ j = 8 ∨ j = 9 ∨ j = 10 ∨ j = 11 ∨ j = 12 ∨ j = 13 ∨ j = 14 ∨ j = 15 ∨ j = 16 ∨ j = 17 ∨ j = 18 := by omega
