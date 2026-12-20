@@ -212,7 +212,7 @@ theorem k3m1_pEnds_bGuaranteesB {M : CodeModel} (hE : M.elaborate = elaborateTex
         ⟨cell, w, heq⟩ | ⟨l, heq⟩ | ⟨l', heq⟩ <;> rw [heq] at hcite <;> cases hcite
     · intro i c m ch r a hi
       rcases hform i _ hi with heq | ⟨dd, _rd, heq⟩ | ⟨cell, w, heq⟩ | ⟨m2, heq, -, -⟩ |
-        ⟨pc, n, cell, w, sc, ds, heq, -⟩ | ⟨m2, heq, -, -⟩ | heq | heq | ⟨l, v, heq⟩ |
+        ⟨pc, n, cell, w, sc, ds, heq, -⟩ | ⟨m2, heq, -, -⟩ | ⟨shp, heq⟩ | heq | ⟨l, v, heq⟩ |
         ⟨cell, w, heq⟩ | ⟨l, heq⟩ | ⟨l', heq⟩
       · cases heq
       · cases heq
