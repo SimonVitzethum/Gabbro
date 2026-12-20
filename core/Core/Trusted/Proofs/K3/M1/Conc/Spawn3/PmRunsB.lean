@@ -98,7 +98,7 @@ theorem pm_b_class {M : CodeModel} {p : String} {qlab : Nat → Nat}
     · have hc2 : e.ctx ≠ 2 := fun hh => by rw [hc0] at hh; cases hh
       have hform := pm_thread0_class hInstr hentry0 hcpu hc2 hth
         (pmBInv0_init_gen (hentry0 e.ctx hc2)) (i, e) hmem
-      rcases hform with hh | hh | hh | ⟨hs0, hh⟩ | hh | ⟨dd, _rd, hh⟩ | ⟨cell, w, hh⟩ |
+      rcases hform with hh | hh | hh | ⟨hs0, shp, hh⟩ | ⟨shp, hh⟩ | ⟨dd, _rd, hh⟩ | ⟨cell, w, hh⟩ |
         ⟨m, hh⟩ | hh | ⟨pc, n, cell, w, sc, ds, hh, hpc⟩
       · have hh' : e = .send e.ctx ⟨2, 0, 2⟩ 0 false none := hh
         rw [hh', hc0]
@@ -111,10 +111,10 @@ theorem pm_b_class {M : CodeModel} {p : String} {qlab : Nat → Nat}
         exact Or.inr (Or.inr (Or.inr (Or.inl rfl)))
       · have hh' : e = .preempt e.ctx 2 hs0 shp := hh
         rw [hh', hc0]
-        exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨hs0, rfl⟩))))
+        exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨hs0, shp, rfl⟩))))
       · have hh' : e = .endCtx e.ctx shp := hh
         rw [hh', hc0]
-        exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl)))))
+        exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨shp, rfl⟩)))))
       · have hh' : e = .tick e.ctx dd _rd := hh
         rw [hh', hc0]
         exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨dd, _rd, rfl⟩))))))
