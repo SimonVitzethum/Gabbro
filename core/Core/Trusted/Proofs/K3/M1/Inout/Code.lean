@@ -276,8 +276,7 @@ theorem rowsOf_inout {M : CodeModel} (hE : M.elaborate = elaborateText)
         obtain ⟨ch, q, side, ts, rfl⟩ := hd d List.mem_cons_self
         simp only [List.any_cons, Bool.false_or]
         exact ih (fun d hd' => hd d (List.mem_cons_of_mem _ hd'))
-    rw [key ds hsess, key2 ds hsess]
-    rfl
+    simp only [key ds hsess, key2 ds hsess, List.nil_append, ↓reduceIte]
   simp only [CodeModel.rowsOf, hrowstext]
 
 /-- Rows `7` and `3` selected by an ask-once text hold only of fault-free hardware. -/
