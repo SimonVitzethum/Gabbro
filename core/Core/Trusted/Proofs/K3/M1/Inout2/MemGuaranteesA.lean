@@ -271,7 +271,7 @@ theorem k3m1_memFam_aGuarantees {M : CodeModel} {txt : String} {base : Nat}
         ⟨ri, rj, l, hi, -, hw, -, -, -, -⟩ | ⟨c, a, b, d, e1, hi, -, -, -, -⟩ |
         ⟨c, key, n, p, al, d, e1, hi, -, -, -, -⟩ |
         ⟨ri, l, c', e1, -, -, hj, -, -, -, -⟩ |
-        ⟨c, v, ev, a, d, l, cw, vw, ew, hi, -, -, -, hfind, -, -, -⟩ |
+        ⟨c, v, ev, a, d, l, cw, vw, ew, hi, hj, -, -, hfind, -, -, -⟩ |
         ⟨l, cw, vw, ew, c, v, ev, a, d, hi, hj, -, -, hfind, -, -, -⟩ |
         ⟨c, v, ev, c', e1, -, hj, -, -, -, -⟩ |
         ⟨l, cw, vw, ew, c', e1, hi, hj, hfind, -, -, -, -, -⟩)
@@ -290,20 +290,20 @@ theorem k3m1_memFam_aGuarantees {M : CodeModel} {txt : String} {base : Nat}
       · exact allowed_ne_erase_mem (hallowed _ (List.mem_of_getElem? hj)) rfl
       · have hlen := (List.getElem?_eq_some_iff.mp hj).1
         have hinv := memRefInv_after_take_emitted F hf hc (memInv_init F) hr (n := j) (by omega)
-        have hpend :=
+        have hpend : ((M.start txt).after ((emitted CEv.emit es).take j)).devPending = [] :=
           hinv.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2
         rw [hpend] at hfind
         cases hfind
       · have hlen := (List.getElem?_eq_some_iff.mp hi).1
         have hinv := memRefInv_after_take_emitted F hf hc (memInv_init F) hr (n := i) (by omega)
-        have hpend :=
+        have hpend : ((M.start txt).after ((emitted CEv.emit es).take i)).devPending = [] :=
           hinv.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2
         rw [hpend] at hfind
         cases hfind
       · exact allowed_ne_erase_mem (hallowed _ (List.mem_of_getElem? hj)) rfl
       · have hlen := (List.getElem?_eq_some_iff.mp hi).1
         have hinv := memRefInv_after_take_emitted F hf hc (memInv_init F) hr (n := i) (by omega)
-        have hpend :=
+        have hpend : ((M.start txt).after ((emitted CEv.emit es).take i)).devPending = [] :=
           hinv.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2
         rw [hpend] at hfind
         cases hfind
