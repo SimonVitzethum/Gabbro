@@ -292,7 +292,7 @@ theorem pDet_rowsHold_witness {M : CodeModel} (hE : ∀ q, M.elaborate q = elabo
     · show h.faults = false
       exact hf
     · exact h18
-    · show h.stableHw = true; rfl
+    · show h.stableHw = true; exact rfl
   · rw [hb, f1_blind_false_of_os_zero pDet_text.2.2.1]
 
 theorem pShare_rowsHold_witness {M : CodeModel} (hE : ∀ q, M.elaborate q = elaborateText q) :
@@ -307,7 +307,7 @@ theorem pShare_rowsHold_witness {M : CodeModel} (hE : ∀ q, M.elaborate q = ela
     · show h.faults = false
       exact hf
     · exact h18
-    · show h.stableHw = true; rfl
+    · show h.stableHw = true; exact rfl
   · rw [hb, f1_blind_false_of_os_zero pShare_text.2.2.1]
 
 theorem pSecret_rowsHold_witness {M : CodeModel} (hE : ∀ q, M.elaborate q = elaborateText q) :
@@ -322,7 +322,7 @@ theorem pSecret_rowsHold_witness {M : CodeModel} (hE : ∀ q, M.elaborate q = el
     · show h.faults = false
       exact hf
     · exact h18
-    · show h.stableHw = true; rfl
+    · show h.stableHw = true; exact rfl
   · rw [hb, f1_blind_false_of_os_zero pSecret_text.2.2.1]
 
 /-- Some faulting hardware satisfies the rows of `p_fault` (row `7` only). -/
@@ -336,7 +336,7 @@ theorem pFault_rowsHold_witness {M : CodeModel} (hE : ∀ q, M.elaborate q = ela
     rcases hi with rfl | rfl | rfl
     · exact h7
     · exact h18
-    · show h.stableHw = true; rfl
+    · show h.stableHw = true; exact rfl
   · rw [hb, f1_blind_false_of_os_zero pFault_text.2.2.1]
 
 /-- Some blind hardware satisfies the rows of `p_blind`. -/
@@ -354,7 +354,7 @@ theorem pBlind_rowsHold_witness {M : CodeModel} (hE : ∀ q, M.elaborate q = ela
     · show h.faults = false
       exact hf
     · exact h18
-    · show h.stableHw = true; rfl
+    · show h.stableHw = true; exact rfl
   · have hblind : ((S.osCatalogue (osOfText p_blind)).map fun c => c.io.blind).getD false =
         true := by
       rw [pBlind_text.2.2.1]
