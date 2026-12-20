@@ -203,7 +203,7 @@ theorem pm_holds_none {M : CodeModel} {p : String} {qlab : Nat → Nat}
     · cases heq
     · cases heq
     · simp only [Ev.preempt.injEq] at heq
-      obtain ⟨rfl, -, rfl, rfl⟩ := heq
+      obtain ⟨rfl, rfl, rfl, rfl⟩ := heq
       rw [hpreemptHs s hs shp hev] at hmem
       cases hmem
     all_goals cases heq

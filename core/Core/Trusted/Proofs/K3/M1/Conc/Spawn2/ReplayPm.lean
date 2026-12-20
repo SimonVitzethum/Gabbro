@@ -229,9 +229,9 @@ theorem replay_pm {h h' : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
                     have hlabA : ((s.ctl 0).atJoin (elaborateText p_preempt)).lab 0 = 0 := by
                       rw [haj.2.2.1 0, pm_lab_zero hsInv, if_neg (by omega)]
                     have hctlA : ((s.ctl 0).atJoin (elaborateText p_preempt)).ctlLab = 0 := by
-                      simp only [Ctl.ctlLab, haj.2.2.2.2.2.2.2, List.foldl_nil]
+                      simp only [Ctl.ctlLab, haj.2.2.2.2.2.2, List.foldl_nil]
                     have hheld : s.ref.held 2 = [] :=
-                      hsInv.1.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1 2
+                      hsInv.1.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1 2
                     simp only [hregA, hheld, hlabA, hctlA, List.foldl_nil, joinLabel_zero_zero]
                   | env ho => simp only [Option.some.injEq, reduceCtorEq] at hev
                   | spec => simp only [Option.some.injEq, reduceCtorEq] at hev
@@ -292,7 +292,7 @@ theorem replay_pm {h h' : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
                       rw [← hr2.2]
                       have haj := ctl_atJoin_fields (hsInv.2.2.2.2.2.2.2.2.2.1 0 0).2.2.2.2.2.2.2.2
                         (elaborateText p_preempt)
-                      simp only [Ctl.ctlLab, haj.2.2.2.2.2.2.2, List.foldl_nil]
+                      simp only [Ctl.ctlLab, haj.2.2.2.2.2.2, List.foldl_nil]
                     | env ho => simp only [Option.some.injEq, reduceCtorEq] at hev
                     | spec => simp only [Option.some.injEq, reduceCtorEq] at hev
                     | noise => simp only [Option.some.injEq, reduceCtorEq] at hev

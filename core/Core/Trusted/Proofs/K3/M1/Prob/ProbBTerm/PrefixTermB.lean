@@ -226,7 +226,7 @@ theorem hb_append_iff_term {y : Execution} (hWF : y.WellFormed)
     | sw hsw =>
       rcases hsw with ⟨hh1, e1, a1, d1, hh2, e2, a2, d2, hiEv, -, -, -, -, -, -, -⟩ |
         hh | ⟨c, c', d, e, -, hsp, -, -, -⟩ | ⟨c, c', shp, -, hJoin, -⟩ | ⟨-, hpre⟩ |
-        ⟨hh1, e1, a1, d1, c, h2, hiEv, -, -, -, -, -⟩ | ⟨hh1, e1, c, h2, hiEv, -, -, -, -, -⟩ |
+        ⟨hh1, e1, a1, d1, c, h2, shp, hiEv, -, -, -, -, -⟩ | ⟨hh1, e1, c, h2, shp, hiEv, -, -, -, -, -⟩ |
         ⟨hh1, cg, ddg, ag, shpg, cg', h2, shp2, hiEv, -, -, -, -, -, -⟩ |
         ⟨hh1, csh, ddsh, shpsh, csh', h2, shp2, hiEv, -, -, -, -, -⟩
       · exact (term_not_access (hcls _ _ hiEv) rfl).elim
@@ -254,7 +254,7 @@ theorem hb_append_iff_term {y : Execution} (hWF : y.WellFormed)
     | sw hsw =>
       rcases hsw with ⟨hh1, e1, a1, d1, hh2, e2, a2, d2, hiEv, -, -, -, -, -, -, -⟩ |
         hh | ⟨c, c', d, e, -, hsp, -, -, -⟩ | ⟨c, c', shp, -, hJoin, -⟩ | ⟨-, hpre⟩ |
-        ⟨hh1, e1, a1, d1, c, h2, hiEv, -, -, -, -, -⟩ | ⟨hh1, e1, c, h2, hiEv, -, -, -, -, -⟩ |
+        ⟨hh1, e1, a1, d1, c, h2, shp, hiEv, -, -, -, -, -⟩ | ⟨hh1, e1, c, h2, shp, hiEv, -, -, -, -, -⟩ |
         ⟨hh1, cg, ddg, ag, shpg, cg', h2, shp2, hiEv, -, -, -, -, -, -⟩ |
         ⟨hh1, csh, ddsh, shpsh, csh', h2, shp2, hiEv, -, -, -, -, -⟩
       · exact (term_not_access (hclsZ _ _ hi hiEv) rfl).elim

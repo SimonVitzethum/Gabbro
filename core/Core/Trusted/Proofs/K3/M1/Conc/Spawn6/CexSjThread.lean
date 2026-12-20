@@ -234,7 +234,7 @@ theorem sjCex_thread1 {M : CodeModel} (hE : M.elaborate = elaborateText) {hw : H
       simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hp
       rcases hp with rfl | rfl
       · exact Or.inr (Or.inl (by simp only [hdur]))
-      · exact Or.inr (Or.inr (by simp only [tcell 0, htouch]))
+      · exact Or.inr (Or.inr (by simp only [tcell 0 0, htouch]))
     · intro p hp q hq hp' hq'
       simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hp hq
       rcases hp with rfl | rfl
