@@ -112,9 +112,10 @@ theorem hb_lt_readX {dom : Ctx → Domain} {run : Run} {a b : Nat} (h : Hb (read
       exact hlt
     · obtain ⟨_, _, _, _, _, _, _, _, hlt, _⟩ := h
       exact hlt
-    · obtain ⟨_, _, _, _, _, _, _, hlt, _, _, _⟩ := h
+    · obtain ⟨_, _, _, _, _, _, hlt, _, _, _⟩ := h
       exact hlt
     · obtain ⟨_, _, _, hnew, _⟩ := h
+      unfold newestDevWriteAt at hnew
       obtain ⟨_, _, _, hlt, _, _, _⟩ := hnew
       exact hlt
   | trans _ _ h1 h2 => omega
