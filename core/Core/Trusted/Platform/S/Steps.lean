@@ -102,7 +102,7 @@ inductive SEv where
   /-- A party holding a window onto `[base, base + size)` hands it (with right `w`) to another
     party inside the host: the receiver's window is the giver's, transferred (as a grant/share
     between parties on A and B); the state does not change. -/
-  | giveWin (from to base size : Nat) (w : Bool)
+  | giveWin (src dst base size : Nat) (w : Bool)
 
 /-- The thread after a row of the target table: `rcx`, `r11` and the flags as `u` gives them, `d` holds `v`. -/
 def Thread.afterRow (t : Thread) (u : Nat × Nat × Flags) (d : GReg) (v : Nat) : Thread :=
