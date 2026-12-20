@@ -2,14 +2,13 @@ module
 
 public import Core.Trusted.Machine
 
-/-
-  What a program declares, as the trusted base reads it. Every guarantee that depends on a declaration
-  (constant-time comparison, budgets, memory limits, clauses, crash recovery, the outside parties, the
-  releases) reads
-  it from here, never from a value the machine reports at a step. A machine therefore cannot make a leg
-  hold by reporting a convenient value: a clause is evaluated in the state, a limit is measured from the
-  state, and which contexts are outside parties is fixed before the run.
--/
+
+  What a program declares, as the trusted base reads it. Every guarantee that depends on a declaration (constant-time
+  comparison, budgets, memory limits, clauses, crash recovery, the outside parties, the releases) reads it from here,
+  never from a value the machine reports at a step. A machine therefore cannot make a leg hold by reporting a convenient
+  value: a clause is evaluated in the state, a limit is measured from the state, and which contexts are outside parties
+  is fixed before the run.
+ -/
 
 @[expose] public section
 

@@ -6,19 +6,17 @@ public import Core.Trusted.Decl.Text
 public import Core.Trusted.Decl.TextWords
 public import Core.Trusted.Decl.Form
 
-/-
-  The form skeleton of a program text, read by the trusted base. Every concept with a lifetime, an
-  authority or a synchronisation is an instruction with its own reference step; the text names it by a word
-  (`alloc`, `new`, `insert`, `free`, `remove`, `drop`, `grant`, `lock`, `send`, …). The trusted base reads every such
-  word after the header as
-  a site of its effects, and the model maps each site to the code addresses that perform them. The goal then
-  asks that every step with such an effect comes from an address mapped to a site of that effect, and that
-  every mapped address performs an effect of its site: no effect can appear that the text does not name.
-  An allocator, a lock or a channel a program builds from plain words performs no effect step at all, so it
-  is no site: what it does is the program's own logic, and its memory, races and locks are judged as plain
-  accesses.
-  A site word inside a literal or a comment is no site (`stripText` removes literals and comments first).
--/
+
+  The form skeleton of a program text, read by the trusted base. Every concept with a lifetime, an authority or a
+  synchronisation is an instruction with its own reference step; the text names it by a word (`alloc`, `new`, `insert`,
+  `free`, `remove`, `drop`, `grant`, `lock`, `send`, …). The trusted base reads every such word after the header as a
+  site of its effects, and the model maps each site to the code addresses that perform them. The goal then asks that
+  every step with such an effect comes from an address mapped to a site of that effect, and that every mapped address
+  performs an effect of its site: no effect can appear that the text does not name. An allocator, a lock or a channel a
+  program builds from plain words performs no effect step at all, so it is no site: what it does is the program's own
+  logic, and its memory, races and locks are judged as plain accesses. A site word inside a literal or a comment is no
+  site (`stripText` removes literals and comments first).
+ -/
 
 @[expose] public section
 

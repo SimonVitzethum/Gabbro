@@ -5,29 +5,20 @@ public import Core.Trusted.Axiomatic.Timing
 public import Core.Trusted.Axiomatic.Liveness
 public import Core.Trusted.Platform.Hardware
 
-/-
+
   Noninterference over machine B, for every observer level `ℓ`. The observer at level `ℓ` is all outside parties whose
-  clearance is
-  at most `ℓ`, together. It sees, each with the time at which it happens: every send on a channel up to `ℓ` that is not
-  a declared
-  release (declared for a context and a channel; a merely marked send is seen), every question to the outside, every
-  change to a
-  cell it can read, or to memory it can read later before it is overwritten (a write, a creation, an erasure, the end of
-  its life, a
-  making read-only, a wrap into it), every
-  word of such a cell the program reads, and every handle passed to one of its parties. Its contexts in domains of level
-  at most `ℓ`
-  belong to it too: it sees every value and clock they read. It can read a cell when one of its parties holds a handle
-  to it at some
-  event, and every cell when one is unconfined. An observation or input is timed by the wall clock; a read
-  or clock of a context is
-  timed in its domain.
-  What enters from outside is an answer, a write of an outside party, and a crash or fault of memory; an answer above
-  `ℓ` and a
-  write into a cell above `ℓ` are secret at `ℓ`. A set of executions is noninterferent at `ℓ` when every execution is
-  matched by one
-  whose secrets are all zero, with the same inputs, touches, timed observations and shared cells, as over A.
--/
+  clearance is at most `ℓ`, together. It sees, each with the time at which it happens: every send on a channel up to `ℓ`
+  that is not a declared release (declared for a context and a channel; a merely marked send is seen), every question to
+  the outside, every change to a cell it can read, or to memory it can read later before it is overwritten (a write, a
+  creation, an erasure, the end of its life, a making read-only, a wrap into it), every word of such a cell the program
+  reads, and every handle passed to one of its parties. Its contexts in domains of level at most `ℓ` belong to it too:
+  it sees every value and clock they read. It can read a cell when one of its parties holds a handle to it at some
+  event, and every cell when one is unconfined. An observation or input is timed by the wall clock; a read or clock of a
+  context is timed in its domain. What enters from outside is an answer, a write of an outside party, and a crash or
+  fault of memory; an answer above `ℓ` and a write into a cell above `ℓ` are secret at `ℓ`. A set of executions is
+  noninterferent at `ℓ` when every execution is matched by one whose secrets are all zero, with the same inputs,
+  touches, timed observations and shared cells, as over A.
+ -/
 
 @[expose] public section
 
@@ -268,78 +259,38 @@ def Execution.SecretsZero (x : Execution) (outside : Ctx → Bool) (clearance : 
   ∀ i c d h shp, x.event i = some (.share c d h shp) → outside c = true → outside d = false →
     ¬ Flows (clearance c) ℓ → h.base = 0 ∧ h.gen = 0
 
-/-- How many allocation requests of context `c` precede event `i` in `x`: the place of a request in its
-    own context's stream, so a request of another context (or an extra request in a secret branch of
-    another context) does not move it. -/
-def Execution.allocOrd (x : Execution) (i : Nat) (c : Ctx) : Nat :=
-  ((List.range i).filter fun j => match x.event j with
-    | some (.alloc c' _ _ _ _ _ _ _ _ _ _) => c' == c
-    | some (.allocFail c' _ _ _ _ _ _ _ _ _) => c' == c
-    | _ => false).length
+/-- An allocation request as the provider sees it: the acting context, the size, the kind, the purpose,
+    executability, the owner domain and the layout table. Duration, shape field and cell label are not
+    part of it: they are values of the run (the timing view, the open control), not of the request. -/
+def AllocRequestId := Ctx × Nat × Nat × Nat × Bool × Nat × List (Option (Nat × Nat))
 
-/-- The place of a request among the requests of its own class in `x`: how many earlier requests of
-    context `c` asked for the same decision-independent fields (size, label, kind, purpose,
-    executability, owner, layout table, duration and shape field). A request of another class (in
-    particular an extra allocation in a secret branch, of whatever context) does not move this place,
-    so a later request of the same class keeps its place and stays pinned; two requests of one class
-    in one run have different places. -/
-def Execution.allocClsOrd (x : Execution) (i c size label kindCode purpose : Nat) (exec : Bool)
-    (owner : Nat) (lytab : List (Option (Nat × Nat))) (dur shp : Nat) : Nat :=
-  ((List.range i).filter fun j => match x.event j with
-    | some (.alloc c' _ size' _ owner' label' kind' purpose' dur' ly' shp') =>
-        (c' == c) && (size' == size) && (label' == label) &&
-        ((match kind' with | .data => 0 | .key => 1 | .nonce => 2 | .code => 3) == kindCode) &&
-        (purpose' == purpose) && ((match kind' with | .code => true | _ => false) == exec) &&
-        (owner' == owner) && ((List.range size').map ly' == lytab) && (dur' == dur) && (shp' == shp)
-    | some (.allocFail c' size' label' kind' purpose' dur' ly' ex' owner' shp') =>
-        (c' == c) && (size' == size) && (label' == label) &&
-        ((match kind' with | .data => 0 | .key => 1 | .nonce => 2 | .code => 3) == kindCode) &&
-        (purpose' == purpose) && (ex' == exec) && (owner' == owner) &&
-        ((List.range size').map ly' == lytab) && (dur' == dur) && (shp' == shp)
-    | _ => false).length
-
-/-- The allocation requests of `x`, each with its identity and its outcome. The identity of a request
-    is formed only from decision-independent fields of the request: the acting context, its place
-    among that context's requests of the same class (`allocClsOrd`), the size, the cell's label and
-    kind, its purpose, whether the cell is executable, its owner domain, its layout (as the table of
-    its slots over its size), its duration and its shape field (the label of its size joined with the
-    open control). A refusal carries the same owner and shape field as a grant of the same request
-    would (both events record them; no field is coded `0` for a refusal), so a grant and a refusal of
-    one request have one identity. Neither the memory shape before the request (`shapeAt`, a label
-    join, not an occupancy) nor the generation is part of the identity. The outcome is whether the
-    provider granted the request and, when it did, the base and generation it granted; a refused
-    request has base and generation `0`. The provider is a party of the run whose choices a matching
-    run may not remake freely (as S's host is pinned by `SameHostChoices`). -/
+/-- The allocation requests of `x` in index order, each with its identity (`AllocRequestId`) and its
+    outcome: whether the provider granted it and, when it did, the base and generation granted; a
+    refusal has base and generation `0`. Grant and refusal of one request carry the same identity
+    (both events record owner, layout and executability alike). -/
 def Execution.allocRequests (x : Execution) :
-    List ((Ctx × Nat × Nat × Nat × Nat × Nat × Bool × Nat × List (Option (Nat × Nat)) × Nat × Nat) ×
-      (Bool × Nat × Nat)) :=
+    List (AllocRequestId × (Bool × Nat × Nat)) :=
   (List.range x.size).filterMap fun i => match x.event i with
     | some (.alloc c base size gen owner label kind purpose dur ly shp) =>
-        some ((c, x.allocClsOrd i c size label (match kind with
-            | .data => 0 | .key => 1 | .nonce => 2 | .code => 3) purpose
-          (match kind with | .code => true | _ => false) owner ((List.range size).map ly) dur shp,
-          size, label, match kind with
-            | .data => 0 | .key => 1 | .nonce => 2 | .code => 3, purpose,
-          match kind with | .code => true | _ => false, owner, (List.range size).map ly, dur, shp),
-          (true, base, gen))
+        some (((c, size, (match kind with
+            | .data => 0 | .key => 1 | .nonce => 2 | .code => 3), purpose,
+          (match kind with | .code => true | _ => false), owner,
+          (List.range size).map ly), (true, base, gen)))
     | some (.allocFail c size label kind purpose dur ly ex owner shp) =>
-        some ((c, x.allocClsOrd i c size label (match kind with
-            | .data => 0 | .key => 1 | .nonce => 2 | .code => 3) purpose ex owner
-          ((List.range size).map ly) dur shp,
-          size, label, match kind with
-            | .data => 0 | .key => 1 | .nonce => 2 | .code => 3, purpose, ex, owner,
-          (List.range size).map ly, dur, shp), (false, 0, 0))
+        some (((c, size, (match kind with
+            | .data => 0 | .key => 1 | .nonce => 2 | .code => 3), purpose, ex, owner,
+          (List.range size).map ly), (false, 0, 0)))
     | _ => none
 
-/-- The provider's choices are pinned between two runs: where the two runs make the same request —
-    same context, same place among that context's requests of the same class, same size, label, kind,
-    purpose, executability, owner, layout, duration and shape field — the provider answers it the
-    same, in grant or refusal (pinned in the outcome), in the base granted and in its generation; a
-    request that differs in any of these may be answered differently. The identity holds no form
-    history: the provider's answer to a repeated request is pinned relationally across the runs,
-    whatever allocations either run made in between. -/
+/-- The provider is a function of the request history: if two runs make the same sequence of request
+    identities (all contexts, in index order) up to and including one request, the provider answers
+    that request the same in both (grant or refusal, base and generation). An extra request before it
+    changes the history sequence, so the answer after such an insertion is not pinned. -/
 def Execution.SameAllocatorChoices (x x' : Execution) : Prop :=
-  ∀ a b, a ∈ x.allocRequests → b ∈ x'.allocRequests → a.1 = b.1 → a.2 = b.2
+  ∀ (l l' r r' : List (AllocRequestId × (Bool × Nat × Nat)))
+    (a b : AllocRequestId × (Bool × Nat × Nat)),
+    x.allocRequests = l ++ a :: r → x'.allocRequests = l' ++ b :: r' →
+    (l ++ [a]).map Prod.fst = (l' ++ [b]).map Prod.fst → a.2 = b.2
 
 /-- The first `j` events of `x`, with its relations restricted to them. -/
 def Execution.truncate (x : Execution) (j : Nat) : Execution := { x with size := j }

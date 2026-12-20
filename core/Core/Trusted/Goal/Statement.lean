@@ -214,7 +214,8 @@ def GabbroGoal (M : CodeModel) : Prop :=
       (M.siteOf p) (deviceCtx p) ∧
     FlowsKept (M.step p h) (M.code p) (M.decl p).level (M.init p) ∧ FlowsKeptB (M.execsB p h) (M.code p) h (M.decl
       p).outside (M.decl p).level ∧
-    AnswersCurrent (M.step p h) (M.code p) (M.init p) ∧ AnswersCurrentB (M.execsB p h) (M.code p) h (M.decl p).outside)
+    AnswersCurrent (M.step p h) (M.code p) (M.init p) (M.decl p).outside ∧
+      AnswersCurrentB (M.execsB p h) (M.code p) h (M.decl p).outside)
       ∧
   -- Effects, flows and answer currency hold from every free start on both machines.
   (∀ p h, M.accepts p → M.rowsHold p h → h.faults = false → h.cpuFaults = false →
@@ -227,7 +228,7 @@ def GabbroGoal (M : CodeModel) : Prop :=
       (M.siteOf p) (deviceCtx p) ∧
     FlowsKept (M.step p h) (M.code p) (M.decl p).level ⟨s, ctl, ua, []⟩ ∧
     FlowsKeptB (M.execsBFrom p h t0 img ua0) (M.code p) h (M.decl p).outside (M.decl p).level ∧
-    AnswersCurrent (M.step p h) (M.code p) ⟨s, ctl, ua, []⟩ ∧
+    AnswersCurrent (M.step p h) (M.code p) ⟨s, ctl, ua, []⟩ (M.decl p).outside ∧
     AnswersCurrentB (M.execsBFrom p h t0 img ua0) (M.code p) h (M.decl p).outside) ∧
   -- Site reachability is witnessed crash-free (`crashes = false`), so a site reached only after a
   -- crash restart (free or canonical) does not count: the witness hardware admits no crash at all.

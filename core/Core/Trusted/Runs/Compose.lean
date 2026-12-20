@@ -2,25 +2,24 @@ module
 
 public import Core.Trusted.Runs.Fair
 
-/-
+
   Programs together, each on its own machine A. A link between `a` and `b` carries what `a` sends on a channel to a
-  context of `b` as messages of a fixed question, and back, through a buffer of in-flight messages the environment
-  may delay, reorder, duplicate, discard and corrupt (payload only, label fixed), a sender's crash retracting
-  nothing already sent. Where the receiving program's hardware chooses the catalogue row `authenticLink`, the wire
-  into it is restricted instead: no one else sends on its fed questions to the context the wire names, linked
-  messages arrive in the order sent, exactly once and uncorrupted, while all else (every other message and write,
-  every crash) stays free. Each link carries one session that both ends declare, `a` as side `false` and `b` as
-  side `true`, from state `0`. Over every stretch that begins when both ends have crashed since the stretch before,
-  no message was delivered between the later crash and the stretch and no message for the link is in flight at the
-  stretch's start (a lost message ends a stretch), the messages over every authentic link walk its session from the
-  start state; a stretch after a crash of one end alone is no session stretch, since the surviving end cannot see
-  the crash. And, when the links go up a ranking (`Wiring.Ranked`), on fair system runs (`SystemFair`)
-  no group of contexts waits for ever at a point from which
-  no member crashes, no sender of an expected message crashes from its sending, and no expected
-  message (feeding a waiting context and question) is ever lost, each for a linked message from
-  another member or a program whose receiver has ended for ever (no cycle of waits; eternal
-  waiting is excused only where an awaited message was lost or one of its ends crashed).
--/
+  context of `b` as messages of a fixed question, and back, through a buffer of in-flight messages the environment may
+  delay, reorder, duplicate, discard and corrupt (payload only, label fixed), a sender's crash retracting nothing
+  already sent. Where the receiving program's hardware chooses the catalogue row `authenticLink`, the wire into it is
+  restricted instead: no one else sends on its fed questions to the context the wire names, linked messages arrive in
+  the order sent, exactly once and uncorrupted, while all else (every other message and write, every crash) stays free.
+  Each link carries one session that both ends declare, `a` as side `false` and `b` as side `true`, from state `0`. Over
+  every stretch that begins when both ends have crashed since the stretch before, no message was delivered between the
+  later crash and the stretch and no message for the link is in flight at the stretch's start (a lost message ends a
+  stretch), the messages over every authentic link walk its session from the start state; a stretch after a crash of one
+  end alone is no session stretch, since the surviving end cannot see the crash. And, when the links go up a ranking
+  (`Wiring.Ranked`), on fair system runs (`SystemFair`) no group of contexts waits for ever at a point from which no
+  member crashes, no sender of an expected message crashes from its sending, and no expected message (feeding a waiting
+  context and question) is ever lost, each for a linked message from another member or a program whose receiver has
+  ended for ever (no cycle of waits; eternal waiting is excused only where an awaited message was lost or one of its
+  ends crashed).
+ -/
 
 @[expose] public section
 
@@ -72,16 +71,12 @@ def only (k : Nat) (e : Option CEv) : Nat → Option CEv := fun k' => if k' = k 
     duty) is about this sending, as `dlv` binds an arrival to its send on B and S. -/
 abbrev Buffer := List (Nat × Nat × Ctx × Msg)
 /-- One step of the system of `n` programs over a buffer of in-flight linked messages: one program
-    steps (its own steps, including a send on a linked channel, which puts its message into the buffer
-    instead of arriving at once), or the environment acts on the buffer alone.
-
-The environment may delay a buffered message (by stepping other programs, or not at all), deliver the
-buffered messages out of order, duplicate one, discard one and corrupt one's payload (its `qid` and
-`label` stay), and a sender's crash does not retract what it already sent. Where the receiving
-program's hardware chooses the catalogue row `authenticLink`, none of that is allowed on messages to
-it: no forged answer on a fed question (`NotLinkedRecv`), deliveries in the order sent for each fed
-`(program, context, question)`, exactly once and uncorrupted; a message to a context that never
-receives stays in the buffer. -/
+    steps (its send on a linked channel puts its message into the buffer instead of arriving at once), or
+    the environment acts on the buffer alone: delay (passage of other steps or none), out-of-order
+    delivery, duplication, discard, payload corruption (`qid`/`label` stay); a sender's crash retracts
+    nothing sent. Under the receiver's `authenticLink` row none of that on messages to it: no forged
+    answer on a fed question (`NotLinkedRecv`), deliveries in sent order per fed `(program, context,
+    question)`, exactly once, uncorrupted; a message to a context that never receives stays buffered. -/
 inductive SysStep (codes : Nat → Code) (decls : Nat → Decl) (hws : Nat → Hw) (n : Nat) (w : Wiring) :
     (Nat → CSys) × Buffer → (Nat → Option CEv) → (Nat → CSys) × Buffer → Prop where
   | solo {u : Nat → CSys} {buf : Buffer} {k : Nat} {e : Option CEv} {v : CSys} :
@@ -154,19 +149,13 @@ def Broken (w : Wiring) (n : Nat) (state : Nat → (Nat → CSys) × Buffer)
   ∃ k, k < n ∧ (label t k = some (.env .crash) ∨
     ∃ kk j c m, (kk, j, c, m) ∈ (state t).2 ∧ (state (t + 1)).2 = (state t).2.erase (kk, j, c, m) ∧
       (state (t + 1)).1 = (state t).1)
-/-- The buffer is fair, per message in flight and per occurrence: for the `i`-th occurrence
-    (`i < count`) of an entry `(k, j, c, m)` (sender `k`, receiving program `j`, context `c`) in
-    flight at `t`, one of the following holds: an end of this message crashes at or after `t`
-    (its sender `k` or its receiver `j`); this occurrence is lost at or after `t` (its count in
-    the buffer drops at a step with no delivery of it -- the environment discards it with
-    `dropBuf`, or corrupts its payload with `corrupt`, which loses this sending and makes the
-    corrupted entry a new message in flight from then on); or this occurrence is delivered at
-    or after `t` (a `recv` of its payload at `c` of `j` that erases exactly this entry; the
-    delivery rewrites only its label, to the receiver's declared label of its question).
-    Occurrences are discharged in order by net count: occurrence `i` is discharged once the
-    count of this entry has dropped, net of any insertions in between, to `count_t - 1 - i`
-    (two identical sendings are two duties). A crash or
-    loss of another program or message discharges nothing. -/
+/-- The buffer is fair, per message in flight and per occurrence: for the `i`-th occurrence (`i < count`)
+    of entry `(k, j, c, m)` in flight at `t`, one holds: an end (sender `k` or receiver `j`) crashes at or
+    after `t`; this occurrence is lost at/after `t` (count drops with no delivery: `dropBuf`, or `corrupt`
+    losing this sending and making the corrupted entry new); or it is delivered at/after `t` (a `recv` of
+    its payload at `c` of `j` erasing exactly this entry; delivery rewrites only its label). Occurrences
+    discharge in order by net count (occurrence `i` once the count has dropped, net of insertions, to
+    `count_t - 1 - i`). A crash/loss of another program or message discharges nothing. -/
 def BufferFair (state : Nat → (Nat → CSys) × Buffer)
     (label : Nat → Nat → Option CEv) : Prop :=
   ∀ t k j c m i, i < (state t).2.count (k, j, c, m) →
@@ -228,21 +217,15 @@ def LinksFlow (decls : Nat → Decl) (w : Wiring) : Prop :=
     while owing a reply) is excluded by the wiring, not by a program. -/
 def Wiring.Ranked (w : Wiring) : Prop :=
   ∃ rank : Nat → Nat, ∀ l ∈ w, rank l.a < rank l.b
-/-- `n` programs together over dually-declared session links (link/stretch/ranking as in the module head):
-    on every buffer run from `u₀` (nothing initially in flight), delivered labels flow into arrival labels
-    (no secret laundering; corruption may not touch labels); over authentic-link stretches (both ends
-    crashed since stretch before, nothing delivered between later crash and stretch, nothing for the link
-    in flight at stretch start, neither end crashes inside; lost message ends a stretch, one-end-crash
-    stretch is none — survivor cannot see it) messages walk the session from its start state. Ranked +
-    fair (`SystemFair`): no group waits forever (`StuckOn`) with no member crash from that point on, no
-    sender of a message feeding a waiting context/question crashes from sending, no such expected message
-    ever lost (other member's linked message no longer coming, or receiver ended forever; eternal waiting
-    excused only by awaited-message loss or an end's crash — stuck existence below says so per expected
-    send, never by a break elsewhere; A buffer holds values not send identities: expected-send occurrence
-    attributed by net count (`BufferFair`, first step its entry count falls to threshold); copies
-    (`dup`/`dropBuf`/`corrupt`) only where receiver lacks `authenticLink`, so under selected rows attribution
-    is exact). As in B/S, a group waiting after the last loss/crash before a step extends loss/crash/fault/
-    glitch-free to a member's synchronising step. One loss/crash ends only its own stretch. -/
+/-- `n` programs over dually-declared links (as in the module head): on every buffer run from `u₀`,
+    delivered labels flow into arrival labels (corruption may not touch labels); over authentic-link
+    stretches (both ends crashed since stretch before, nothing delivered since, nothing in flight at start,
+    neither end crashes inside; a lost message ends a stretch) messages walk the session from its start.
+    Ranked + fair (`SystemFair`): no group waits forever (`StuckOn`) with no member crash from that point,
+    no feeding sender crashes from sending, no expected message lost (eternal waiting excused only by
+    awaited-message loss or an end's crash; expected-send occurrence attributed by net count,
+    `BufferFair`; copies only where receiver lacks `authenticLink`). As in B/S, a group waiting after the
+    last loss/crash extends loss/crash/fault/glitch-free to a member's synchronising step. -/
 def SystemKept (codes : Nat → Code) (decls : Nat → Decl) (hws : Nat → Hw) (n : Nat) (w : Wiring)
     (u₀ : Nat → CSys) : Prop :=
   ∀ (state : Nat → (Nat → CSys) × Buffer) (label : Nat → Nat → Option CEv),

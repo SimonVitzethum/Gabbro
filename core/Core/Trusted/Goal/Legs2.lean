@@ -14,14 +14,12 @@ def CodeModel.code (M : CodeModel) (p : String) : Code :=
 def CodeModel.decl (_ : CodeModel) (p : String) : Decl := Decl.ofText p
 /-- The domain every context of program `p` starts in, read from its text. -/
 def CodeModel.initDom (_ : CodeModel) (p : String) : Ctx → Domain := domainsOfText p
-/-- `p`'s selected rows: exactly `rowsOfText`, nothing added (`declare constTime n` → row `32 * n + 6`; no
-    `declare os` → contract `0`, generic, by omission). `GabbroGoal` forces accepted texts to select: `7`
-    (`reliableCompute`), `18` (`imageIntact`), `19` (`fair`) always; `3` (`reliable`) without fault envelope;
-    `17` (`freshRandom`) with random question/guessing bound; `5`,`10`,`12`,`15`,`23` (`crypto`) with keyed
-    op/key allocation; `5`,`12`,`15` with a secret (label >0, declared random/privacy/guessing, labelled
-    allocation, ct comparison); `32 * c` per outside party `c`; `13`,`21`,`22` with declared device/outside
-    party; `20` (`authenticLink`) with session. No deployment premise hides outside the text; legs'
-    `faults = false` follow from selected rows only without fault envelope. -/
+/-- `p`'s selected rows: exactly `rowsOfText` (`declare constTime n` → row `32 * n + 6`; no `declare os` →
+    contract `0`, generic). `GabbroGoal` forces accepted texts to select: `7`/`18`/`19` always; `3` without
+    fault envelope; `17` with random question/guessing bound; `5`,`10`,`12`,`15`,`23` with keyed op/key
+    allocation; `5`,`12`,`15` with a secret (label >0, random/privacy/guessing, labelled allocation, ct
+    comparison); `32 * c` per outside party `c`; `13`,`21`,`22` with declared device/outside party; `20`
+    with session. No deployment premise hides outside the text. -/
 noncomputable def CodeModel.rowsOf (M : CodeModel) (p : String) : List Nat :=
   rowsOfText p
 /-- The selected rows hold of `h`, and its blind host matches the selected host contract. -/

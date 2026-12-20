@@ -651,7 +651,11 @@ deterministic transport coupling, and the B ideal leg (`implB` over the canonica
 half is stated from free starts, the B half is not). The tier-2 proof of the reading (`ARunsAreBExecutions`)
 is proved from the canonical empty start; its generalisation to an arbitrary catalogue-conformant start
 at its start image is open work of `Proofs/` — the goal conjunct above is stated, its proof tower is not
-yet generalised. `ExecutionOf` is `ExecutionOfFrom` at `TCtl.init` with the zero start image; because
+yet generalised. `ExecutionOf` is `ExecutionOfFrom` at `TCtl.init` with the zero start image. Both take the outside
+clearances: an outside creation is owned by the party's starting domain and carries its clearance label,
+an outside grant or share carries the clearance as its shape field, and an outside preempt takes exactly
+the handles the victim holds with their creation labels and the party's clearance as its shape field, as
+A's outside steps do. Because
 `Thread` itself now allows a free crash restart, that alias now admits a strict superset of the former
 `ExecutionOf` (a crash as first event with a free restart) — an intended co-widening with A's `CStep.env`,
 which strengthens the universal legs over it and eases only the existential targets (`execsA→execsB`,
@@ -983,7 +987,14 @@ duration; a `timed` block whose deadline the rows allow to be missed (L18 `else 
 same total public-history policies for the low outside choices exists, and every such run has a low trace related
 by `LowEquivalent` (§2.1: equal up to each declared release); scheduler decisions of program code and high choices stay
 inside the runs. `Erasure` compares, at the same low event of two such runs, the whole architectural state without the
-storage of live secrets (§2.1).
+storage of live secrets (§2.1). The allocation provider is a function of the request history: two runs with the
+same sequence of request identities (context, size, kind, purpose, executability, owner domain, layout — no
+duration, shape or label values of the run) up to a request receive the same answer there (grant or refusal,
+base and generation); an inserted earlier request changes the history sequence and decouples later answers.
+An answer an effect rests on is current when it is its receiving context's last take for its question before
+the effect: a program context's last take as its shadow records it, an outside context's newest received
+answer (A: `newestReceived`; B: its last receive event for that question before the effect, which also binds
+the answer's origin; on A answers are values and the receiving context is existentially quantified).
 
 ## 4. Inside and outside — how TOCTOU is excluded without being named
 

@@ -141,16 +141,12 @@ def Ev.probeTouchesEv (p x : Ev) : Bool :=
 open Classical in
 /-- Executions `E` of `code` as a machine: a step adds the next event; faults are errors, transient runs
 probes, a preempt forces its context out, a crash ends every context. Over B an instruction's effect,
-tick and touch are separate events, so an environment event between them can stand inside the unit
-only as a middle step: an answer arriving while an instruction of `c` is open is a middle step
-exactly when `c` has an instruction open, no event of `c` since the last crash reads an answer, and
-no instruction reading an answer is reachable in `code` from its entry address (A's `midACan` in
-`Ideal` is the analogue from the current address). The future condition also covers an
-entry-reachable `take`/`pick`, which `readsAnswerSinceCrash` does not see: whenever such an
-instruction is reachable from the entry, the answer is no middle step, executed or not. Noise and a
-write-back arriving while an instruction is open are middle steps likewise, over A (`midACan` under
-its open unit) as here. An answer and a device drain are middle steps here; over A they stand in the
-middle run (`om`) of a split around the unit instead (the drain under an open instruction only). -/
+tick and touch are separate events: an environment event between them is a middle step only as a middle
+step — an arriving answer while `c` has an instruction open, no event of `c` since the last crash reads
+an answer, and no answer-reading instruction is reachable in `code` from entry (A's `midACan` analogue
+from the current address); the future condition also covers an entry-reachable `take`/`pick`, executed or
+not. Noise/write-back open-instruction arrivals are middle steps likewise (over A under its open unit).
+An answer and a device drain are middle steps here; over A they stand in the middle run (`om`). -/
 noncomputable def implB (code : Code) (E : Execution → Prop) (outside : Ctx → Bool)
     (dur : Option (Nat × Nat)) : IdealRun.Impl where
   State := List Ev

@@ -3,19 +3,17 @@ module
 public import Core.Trusted.Decl.Ast
 public import Core.Trusted.Decl.TextWords
 
-/-
-  The forms of a program text and their fragments (PERFECT-MODEL §8.7). A program line is an instruction
-  form (`Stmt`), an assignment `r = e` of an expression, or a line of a block: `if r {`, `} else {`,
-  `while r {`, `}`. Each line elaborates to a fragment of instructions, and the fragments are placed one after another
-  in line order, every line at the address after the fragments before it; a blank line takes no address,
-  a header or unreadable line one address with no instruction. A jump or branch form names a line, and goes to that
-  line's
-  address. So a text of instruction forms only keeps one address per line, and a block or an expression is
-  the code of its fragments. In an expression a decimal word is a constant, any other word a register;
-  `+ - * / % < = & |` are the arithmetic operations (`=` compares), binding from `|` (loosest) to
-  `* / %` (tightest), all to the left, with parentheses. An expression computes into registers above
-  every register the text can name (`tempBase`), so it changes no register but the one assigned.
--/
+
+  The forms of a program text and their fragments (PERFECT-MODEL §8.7). A program line is an instruction form (`Stmt`),
+  an assignment `r = e` of an expression, or a line of a block: `if r {`, `} else {`, `while r {`, `}`. Each line
+  elaborates to a fragment of instructions, and the fragments are placed one after another in line order, every line at
+  the address after the fragments before it; a blank line takes no address, a header or unreadable line one address with
+  no instruction. A jump or branch form names a line, and goes to that line's address. So a text of instruction forms
+  only keeps one address per line, and a block or an expression is the code of its fragments. In an expression a decimal
+  word is a constant, any other word a register; `+ - * / % < = & |` are the arithmetic operations (`=` compares),
+  binding from `|` (loosest) to `* / %` (tightest), all to the left, with parentheses. An expression computes into
+  registers above every register the text can name (`tempBase`), so it changes no register but the one assigned.
+ -/
 
 @[expose] public section
 
@@ -353,16 +351,13 @@ def fragSuccsOkFrom (text : String) (base j : Nat) : List (Option Instr × Optio
       (ins.succs (base + j)).all fun q => ((placed text)[q]?.bind Prod.fst).isSome) &&
     fragSuccsOkFrom text base (j + 1) xs
 
-/-- A line is read completely: empty, or a form whose fragment has every instruction (a bad or
-    unclosed line has none), does not allocate without a failure channel, and every successor of
-    every instruction of its fragment reaches an instruction of the placed text — never the halt
-    address just past the last line, where no instruction stands. So an atomic jump or branch is
-    read only where its target and (for a branch) its fall-through stand on an instruction, an
-    assignment only where the instruction after its last fragment instruction stands on one, and a
-    structured line only where every successor of its fragment instructions does. An allocation
-    without a failure channel (`alloc`, whose failure leaves only an empty handle no instruction can test) is
-    not read: the provider may refuse any allocation, so a program allocates with a status (`allocS`,
-    `allocP`) and branches on it. -/
+/-- A line is read completely: empty, or a form whose fragment has every instruction (a bad/unclosed line
+    has none), does not allocate without a failure channel, and every successor of every fragment
+    instruction reaches an instruction of the placed text — never the halt address past the last line. So a
+    jump/branch is read only where target (and branch fall-through) stand on instructions, an assignment
+    only where the instruction after its last fragment instruction does, a structured line only where every
+    successor does. A channel-less `alloc` is not read (the provider may refuse any allocation; programs use
+    `allocS`/`allocP` and branch on status). -/
 def lineReads (text : String) (fs : List LineForm) (sizes : List Nat) (i : Nat) (f : LineForm) : Bool :=
   match f with
   | .empty => true

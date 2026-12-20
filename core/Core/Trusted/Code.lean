@@ -6,18 +6,15 @@ public import Core.Trusted.Platform.Hardware
 public import Core.Trusted.Runs.CodeOutside
 
 /- Machine A executes code. The state of a run is the reference state together with the control of every context: its
-address and its registers. Every instruction
-   has one fixed meaning: it performs at most one reference step, the step the instruction names with the values in its
-   registers, and moves the address on. Nothing
-   is guarded: an access through a handle the context does not hold, a lock taken at a wrong rank, a key read as data —
-   each is executed and shows as a violated
-   guarantee of its step. The runtime parts of the language are fixed here too: an allocation takes an address range
-   that overlaps no cell still in use, a load
-   returns the current word (sequentially consistent) and names the write it read when that write still holds the word,
-   and a lock is taken only when it is free and
-   in the order of the tickets its waiters drew. The outside acts between steps as `OutsideStep` states
-   (`CodeOutside`); the hardware may execute code transiently, changing only the timing cell (`CodeTransient`),
-   and the outside may set every timing cell it shares at any time. -/
+  address and its registers. Every instruction has one fixed meaning: it performs at most one reference step, the step
+  the instruction names with the values in its registers, and moves the address on. Nothing is guarded: an access
+  through a handle the context does not hold, a lock taken at a wrong rank, a key read as data — each is executed and
+  shows as a violated guarantee of its step. The runtime parts of the language are fixed here too: an allocation takes
+  an address range that overlaps no cell still in use, a load returns the current word (sequentially consistent) and
+  names the write it read when that write still holds the word, and a lock is taken only when it is free and in the
+  order of the tickets its waiters drew. The outside acts between steps as `OutsideStep` states (`CodeOutside`); the
+  hardware may execute code transiently, changing only the timing cell (`CodeTransient`), and the outside may set every
+  timing cell it shares at any time. -/
 
 @[expose] public section
 
@@ -60,17 +57,13 @@ def Ctl.init (code : Code) (c : Ctx) : Ctl :=
 def Ctl.freeInit (code : Code) (c : Ctx) : Ctl :=
   { Ctl.init code c with lab := fun _ => 1 <<< 64, capLab := fun _ => 1 <<< 64 }
 
-/-- The controls a loader may hand over at a start: every context at its entry address, its number
-    registers holding any word below `2 ^ 64` and its handle registers holding any handle whose
-    location is below `2 ^ 64` (as hardware registers hold; handle generations are unbounded) that
-    a loader or firmware may have left there, labelled top (`1 <<< 64`): unknown provenance
-    is the top label, never public. There is no declarable public entry parameter: no text form
-    hands a register over at a declared label, so a boot argument a program needs publicly must
-    arrive by a declared answer or memory, not by a loader register. The remaining bookkeeping
-    is canonical (no answer taken yet, no branch label open, no release value held): a loader can
-    forge no release or answer authority, but every value it leaves is marked as data whose origin
-    nobody knows, and a program that reads a register before writing it branches, sends and
-    stores at that top label. -/
+/-- The controls a loader may hand over at a start: every context at its entry, number registers any word
+    `< 2 ^ 64`, handle registers any handle with location `< 2 ^ 64` (generations unbounded), all at the
+    top label (`1 <<< 64`): unknown provenance is top, never public. No declarable public entry parameter:
+    no text form hands a register over at a declared label, so a public boot argument must arrive by a
+    declared answer or memory. Remaining bookkeeping canonical (no answer taken, no open branch, no release
+    value): a loader forges no release/answer authority, but a value it leaves is marked unknown-origin, and
+    reading a register before writing it branches/sends/stores at top label. -/
 def AdmissibleCtlOne (code : Code) (c : Ctx) (l : Ctl) : Prop :=
   l.pc = code.entry c ∧ (∀ r, l.lab r = 1 <<< 64 ∧ l.capLab r = 1 <<< 64 ∧
     l.msgLab r = 0 ∧ l.rel r = false ∧ l.msg r = none ∧ l.taken r = 0 ∧

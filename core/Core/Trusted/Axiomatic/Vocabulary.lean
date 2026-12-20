@@ -138,14 +138,12 @@ inductive Ev where
       context receives the empty handle. In the program order of `c`, like an allocation. -/
   | allocFail (c : Ctx) (size : Nat) (label : Nat) (kind : CellKind) (purpose dur : Nat)
       (layout : Nat → Option (Nat × Nat)) (exec : Bool) (owner : Nat) (shape : Nat)
-  /-- A write of an outside party on hardware without coherent DMA (row 13): recorded like an
-    outside write, but it is the update a later read reads from only once a `drainDev` of its word
-    follows it (`visibleUpdate`); before its drain it is visible to no processor, as A's
-    `devWrite` queues it in `State.devPending`. The queue is a posted-write queue, not an
-    incoherent per-processor cache: once drained, the value is visible to every context, and no
-    stale pre-drain value reads after the drain. Row 13 is coherence and visibility after
-    completion; with it required of every text with a device or an outside party, this path exists
-    to make violations visible, exactly as the coherent outside write is checked. -/
+  /-- A write of an outside party without coherent DMA (row 13): recorded like an outside write, but the
+    update a later read reads from only once a `drainDev` of its word follows (`visibleUpdate`); before
+    its drain visible to no processor (A queues it in `State.devPending`). Posted-write queue, not a
+    per-processor cache: once drained, visible to every context. Row 13 is coherence and visibility after
+    completion; required of device/outside texts, this path exists to make violations visible, exactly as
+    the coherent outside write is checked. -/
   | devWrite (h : Handle) (e : Event)
   /-- The interconnect drains the queued device writes at `l`: the newest queued write to `l`
     becomes visible and every queued write at `l` is consumed (an older one is superseded, and a
