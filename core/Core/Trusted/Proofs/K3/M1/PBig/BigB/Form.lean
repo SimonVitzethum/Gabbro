@@ -67,7 +67,7 @@ def AllowedBEvBig (pw : Nat) (c : Ctx) (e : Ev) : Prop :=
   (∃ cell w, e = .touch c cell w) ∨
   (∃ m, e = .recv c m) ∨
   e = .crash ∨
-  (∃ pc n cell w sc ds shp, e = .spec c pc n cell w sc ds ∧
+  (∃ pc n cell w sc ds, e = .spec c pc n cell w sc ds ∧
     pBigBase ≤ pc ∧ pc ≤ pBigBase + 147) ∨
   (∃ shp : Nat, e = .endCtx c shp) ∨
   (∃ v, e = .send c ⟨512, 0, v⟩ 0 false none ∧ v < 2 ^ 64)
@@ -119,7 +119,7 @@ def BEventFormBig (pw : Nat) (e : Ev) : Prop :=
   (∃ cell w, e = .touch 0 cell w) ∨
   (∃ m, e = .recv 0 m ∧ m.label = 0 ∧ m.payload < 2 ^ 64) ∨
   e = .crash ∨
-  (∃ pc n cell w sc ds shp, e = .spec 0 pc n cell w sc ds ∧
+  (∃ pc n cell w sc ds, e = .spec 0 pc n cell w sc ds ∧
     pBigBase ≤ pc ∧ pc ≤ pBigBase + 147) ∨
   (∃ shp : Nat, e = .endCtx 0 shp) ∨
   (∃ v, e = .send 0 ⟨512, 0, v⟩ 0 false none ∧ v < 2 ^ 64) ∨
