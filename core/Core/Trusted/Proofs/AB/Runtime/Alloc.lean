@@ -79,8 +79,7 @@ theorem apply_crash_cells (s : State) (x : Nat) :
 
 /-- Whether a step changes the cell table. -/
 def touchesCells : Step → Bool
-  | .alloc .. | .allocFresh .. | .free .. | .quarantine .. | .revoke .. | .crash => true
-  | .alloc .. | .free .. | .quarantine .. | .revoke .. | .crash | .restore .. => true
+  | .alloc .. | .allocFresh .. | .free .. | .quarantine .. | .revoke .. | .crash | .crashWarm | .restore .. => true
   | _ => false
 
 theorem apply_cells_other (s : State) (r : Step) (h : touchesCells r = false) : (Step.apply s r).cells = s.cells := by
@@ -283,7 +282,7 @@ theorem reading_allocFresh {s₀ : State} {run : Run} {a : Nat} {c : Ctx} {base 
 
 theorem fresh_lt {s₀ : State} {run : Run} {a b : Nat} {c₁ c₂ : Ctx} {base s₁ s₂ g o₁ o₂ l₁ l₂ : Nat}
     {k₁ k₂ : CellKind} {p₁ p₂ d₁ d₂ q₁ q₂ : Nat} {y₁ y₂ : (Nat → Option (Nat × Nat))}
-    {content₁ content₂ : Loc → Nat} (hab : a < b)
+    {content₁ content₂ : Loc → Nat} (hres : ∀ snap : Snap, .restore snap ∉ run) (hab : a < b)
     (ha : (readRun s₀ [] run)[a]? = some (.alloc c₁ base s₁ g o₁ l₁ k₁ p₁ d₁ y₁ q₁) ∨
       (readRun s₀ [] run)[a]? = some (.allocFresh c₁ base s₁ g o₁ l₁ k₁ p₁ d₁ y₁ q₁ content₁))
     (hb : (readRun s₀ [] run)[b]? = some (.alloc c₂ base s₂ g o₂ l₂ k₂ p₂ d₂ y₂ q₂) ∨
@@ -292,42 +291,29 @@ theorem fresh_lt {s₀ : State} {run : Run} {a b : Nat} {c₁ c₂ : Ctx} {base 
     (first
       | (obtain ⟨_, _, _, ⟨cell, hc, hg, _, _⟩⟩ := reading_alloc h
          obtain ⟨hbl, _, hgb, _⟩ := reading_alloc h2)
+      | (obtain ⟨_, _, _, ⟨cell, hc, hg, _, _⟩⟩ := reading_alloc h
          obtain ⟨hbl, _, hgb, _⟩ := reading_allocFresh h2)
+      | (obtain ⟨_, _, _, ⟨cell, hc, hg, _, _⟩⟩ := reading_allocFresh h
+         obtain ⟨hbl, _, hgb, _⟩ := reading_alloc h2)
       | (obtain ⟨_, _, _, ⟨cell, hc, hg, _, _⟩⟩ := reading_allocFresh h
          obtain ⟨hbl, _, hgb, _⟩ := reading_allocFresh h2)) <;>
     (have hge : GenAtLeast base g (s₀.after (run.take (a + 1))) := ⟨cell, hc, by omega⟩
      obtain ⟨cell', hc', hg'⟩ :=
-       after_take_mono (Q := GenAtLeast base g) (fun s r h => apply_genAtLeast s r h) s₀ run (by omega : a + 1 ≤ b) hge
+       after_take_mono (Q := GenAtLeast base g) (fun s r hr h => apply_genAtLeast s r hr h) s₀ run hres
+         (by omega : a + 1 ≤ b) hge
      rw [hc'] at hgb
      have : g = cell'.gen + 1 := hgb
      omega)
+
 /-- No two allocations of the reading create the same cell, fresh (unzeroed) ones included. -/
-theorem reading_freshGenG (s₀ : State) (run : Run) (dom : Ctx → Nat) :
+theorem reading_freshGenG (s₀ : State) (run : Run) (dom : Ctx → Nat)
+    (hres : ∀ snap : Snap, .restore snap ∉ run) :
     ∀ a b c₁ c₂ base s₁ s₂ g o₁ o₂ l₁ l₂ k₁ k₂ p₁ p₂ d₁ d₂ y₁ y₂ q₁ q₂ content₁ content₂, a ≠ b →
       ((Execution.ofList (readRun s₀ [] run) dom dR).event a = some (.alloc c₁ base s₁ g o₁ l₁ k₁ p₁ d₁ y₁ q₁) ∨
         (Execution.ofList (readRun s₀ [] run) dom dR).event a = some (.allocFresh c₁ base s₁ g o₁ l₁ k₁ p₁ d₁ y₁ q₁ content₁)) →
       ((Execution.ofList (readRun s₀ [] run) dom dR).event b = some (.alloc c₂ base s₂ g o₂ l₂ k₂ p₂ d₂ y₂ q₂) ∨
         (Execution.ofList (readRun s₀ [] run) dom dR).event b = some (.allocFresh c₂ base s₂ g o₂ l₂ k₂ p₂ d₂ y₂ q₂ content₂)) → False := by
   intro a b c₁ c₂ base s₁ s₂ g o₁ o₂ l₁ l₂ k₁ k₂ p₁ p₂ d₁ d₂ y₁ y₂ q₁ q₂ content₁ content₂ hne ha hb
-    (hres : ∀ snap : Snap, .restore snap ∉ run) (hab : a < b)
-    (ha : (readRun s₀ [] run)[a]? = some (.alloc c₁ base s₁ g o₁ l₁ k₁ p₁ d₁ y₁ q₁))
-    (hb : (readRun s₀ [] run)[b]? = some (.alloc c₂ base s₂ g o₂ l₂ k₂ p₂ d₂ y₂ q₂)) : False := by
-  obtain ⟨_, _, _, ⟨cell, hc, hg, _, _⟩⟩ := reading_alloc ha
-  obtain ⟨hbl, _, hgb, _⟩ := reading_alloc hb
-  have hge : GenAtLeast base g (s₀.after (run.take (a + 1))) := ⟨cell, hc, by omega⟩
-  obtain ⟨cell', hc', hg'⟩ :=
-    after_take_mono (Q := GenAtLeast base g) (fun s r hr h => apply_genAtLeast s r hr h) s₀ run hres
-      (by omega : a + 1 ≤ b) hge
-  rw [hc'] at hgb
-  have : g = cell'.gen + 1 := hgb
-  omega
-/-- No two allocations of the reading create the same cell. -/
-theorem reading_freshGen (s₀ : State) (run : Run) (dom : Ctx → Nat)
-    (hres : ∀ snap : Snap, .restore snap ∉ run) :
-    ∀ a b c₁ c₂ base s₁ s₂ g o₁ o₂ l₁ l₂ k₁ k₂ p₁ p₂ d₁ d₂ y₁ y₂ q₁ q₂, a ≠ b →
-      (Execution.ofList (readRun s₀ [] run) dom dR).event a = some (.alloc c₁ base s₁ g o₁ l₁ k₁ p₁ d₁ y₁ q₁) →
-      (Execution.ofList (readRun s₀ [] run) dom dR).event b = some (.alloc c₂ base s₂ g o₂ l₂ k₂ p₂ d₂ y₂ q₂) → False := by
-  intro a b c₁ c₂ base s₁ s₂ g o₁ o₂ l₁ l₂ k₁ k₂ p₁ p₂ d₁ d₂ y₁ y₂ q₁ q₂ hne ha hb
   rcases Nat.lt_or_gt_of_ne hne with hlt | hlt
   · exact fresh_lt hres hlt ha hb
   · exact fresh_lt hres hlt hb ha
@@ -342,10 +328,11 @@ def FreshGen (x : Execution) : Prop :=
       False
 
 /-- No two allocations of the reading create the same cell. -/
-theorem reading_freshGen (s₀ : State) (run : Run) (dom : Ctx → Nat) :
+theorem reading_freshGen (s₀ : State) (run : Run) (dom : Ctx → Nat)
+    (hres : ∀ snap : Snap, .restore snap ∉ run) :
     FreshGen (Execution.ofList (readRun s₀ [] run) dom dR) := by
   intro a b c₁ c₂ base s₁ s₂ g o₁ o₂ l₁ l₂ k₁ k₂ p₁ p₂ d₁ d₂ y₁ y₂ q₁ q₂ content₁ content₂ hne ha hb
-  exact reading_freshGenG s₀ run dom a b c₁ c₂ base s₁ s₂ g o₁ o₂ l₁ l₂ k₁ k₂ p₁ p₂ d₁ d₂ y₁ y₂ q₁ q₂ content₁ content₂ hne ha hb
+  exact reading_freshGenG s₀ run dom hres a b c₁ c₂ base s₁ s₂ g o₁ o₂ l₁ l₂ k₁ k₂ p₁ p₂ d₁ d₂ y₁ y₂ q₁ q₂ content₁ content₂ hne ha hb
 
 /-- Of two overlapping cells of the reading, the earlier is freed before the later is created, or a crash lies
     between them. -/

@@ -714,7 +714,9 @@ theorem cellsAt_some_creation {evs : List Ev} {domB : Ctx → Nat} :
 /-- Erasures in a reading erase cells created below their index: the creation is unique by
     fresh-generation, and the erased handle's cell was created before the erasure. -/
 theorem eraseCreatedBound_append {dom : Ctx → Domain} {dur : Option (Nat × Nat)} {domB : Ctx → Nat}
-    {run : Run} {r : Step} (hs : MemorySafe (State.empty dom dur) (run ++ [r])) :
+    {run : Run} {r : Step} (hs : MemorySafe (State.empty dom dur) (run ++ [r]))
+    (hfres : FreshGen (Execution.ofList (readRun (State.empty dom dur) [] run ++
+      [readStep ((State.empty dom dur).after run) (readRun (State.empty dom dur) [] run) r]) domB dur)) :
     EraseCreatedBound dur
       (readRun (State.empty dom dur) [] run ++
         [readStep ((State.empty dom dur).after run) (readRun (State.empty dom dur) [] run) r]) domB
@@ -766,10 +768,6 @@ theorem eraseCreatedBound_append {dom : Ctx → Domain} {dur : Option (Nat × Na
       exact ⟨a1, c1, o1, l1, k1, p1, du1, ly1, shp1, szc, ha1, hev1⟩
     | _ =>
       simp [readStep, hstw2] at hstev
-  have hfres : FreshGen (Execution.ofList (readRun (State.empty dom dur) [] run ++
-      [readStep ((State.empty dom dur).after run) (readRun (State.empty dom dur) [] run) r]) domB dur) := by
-    have h := reading_freshGen (dR := dur) (State.empty dom dur) (run ++ [r]) dom
-    rwa [readRun_snoc] at h
   have ha0app : ∃ (c₁ : Ctx) (o₁ l₁ p₁ du₁ shp₁ : Nat) (k₁ : CellKind) (ly₁ : Nat → Option (Nat × Nat)), (Execution.ofList (readRun (State.empty dom dur) [] run ++
         [readStep ((State.empty dom dur).after run) (readRun (State.empty dom dur) [] run) r]) domB dur).Created
       a0 hh.base szc hh.gen o₁ l₁ k₁ p₁ := by

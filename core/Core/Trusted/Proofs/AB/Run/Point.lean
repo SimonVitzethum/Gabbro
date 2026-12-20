@@ -369,7 +369,7 @@ theorem emitCtx_of {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (h
             cv₂ cv₃ hne2 (Or.inr hev2) (Or.inr hev3)
       omega
     intro w
-    have hf := (freshFree_iff (domB := dom) (run.take τ) hsτ w).1
+    have hf := (freshFree_iff (domB := dom) (run.take τ) hsτ (fun snap hmem => not_mem_restore_of_cryptoHygienic h.guar.cryptoHygienic snap (List.mem_of_mem_take hmem)) w).1
     rw [readRun_take_length (State.empty dom dR) run (Nat.le_of_lt hτ)] at hf
     refine hf.trans ?_
     exact (freshIn_congr (fun a ha => reading_get_prefix (State.empty dom dR) run ha (Nat.le_of_lt hτ))

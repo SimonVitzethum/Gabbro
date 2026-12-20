@@ -85,7 +85,7 @@ theorem noLeak_cell {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (
             reading_at_step (s₀ := State.empty dom dR) h3
           rw [h4] at hek
           rw [hgen] at hea
-          exact reading_freshGen _ run dom a k _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+          exact reading_freshGen _ run dom (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic) a k _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
             (fun _ => 0) (fun _ => 0) (by omega) (Or.inl hea) (Or.inl hek)
         · exfalso
           have hek : (readX dom dR run).event k = some (.allocFresh c₂ h.base s₂
@@ -93,7 +93,7 @@ theorem noLeak_cell {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (
             reading_at_step (s₀ := State.empty dom dR) h3
           rw [h4] at hek
           rw [hgen] at hea
-          exact reading_freshGen _ run dom a k _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+          exact reading_freshGen _ run dom (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic) a k _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
             (fun _ => 0) content₂ (by omega) (Or.inl hea) (Or.inr hek)
       rw [hcr]
       rcases hprog a c' size o lb kd p du ly shp' (Or.inl hea) with h0 | ⟨s, c₀, d, hs, hsi, hnc⟩
@@ -181,7 +181,7 @@ theorem noLeak_cell {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (
             reading_at_step (s₀ := State.empty dom dR) h3
           rw [h4] at hek
           rw [hgen] at hea
-          exact reading_freshGen _ run dom a k _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+          exact reading_freshGen _ run dom (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic) a k _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
             cv' (fun _ => 0) (by omega) (Or.inr hea) (Or.inl hek)
         · exfalso
           have hek : (readX dom dR run).event k = some (.allocFresh c₂ h.base s₂
@@ -189,7 +189,7 @@ theorem noLeak_cell {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (
             reading_at_step (s₀ := State.empty dom dR) h3
           rw [h4] at hek
           rw [hgen] at hea
-          exact reading_freshGen _ run dom a k _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+          exact reading_freshGen _ run dom (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic) a k _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
             cv' content₂ (by omega) (Or.inr hea) (Or.inr hek)
       rw [hcr]
       rcases hprog a c' size o lb kd p du ly shp' (Or.inr ⟨cv', hea⟩) with h0 | ⟨s, c₀, d, hs, hsi, hnc⟩
