@@ -52,12 +52,10 @@ theorem pm_act_form {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
   · simp only [Option.some.injEq, CEv.act.injEq] at h1
     obtain ⟨hc0, hr, hvv, -, -, -, -⟩ := h1
     exact Or.inl ⟨hc0, Or.inr (Or.inr (Or.inr (Or.inl ⟨hpc, hr, hvv⟩)))⟩
-  · simp only [Option.some.injEq, CEv.act.injEq] at h1
-    obtain ⟨hc0, hr, hvv, -, -, -, -⟩ := h1
-    exact Or.inl ⟨hc0, Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨hpc, hr, hvv⟩))))⟩
-  · simp only [Option.some.injEq, CEv.act.injEq] at h1
-    obtain ⟨hc0, hr, hvv, -, -, -, -⟩ := h1
-    exact Or.inl ⟨hc0, Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨hpc, hr, hvv⟩))))⟩
+  · injection h1 with hc0 hr hvv _ _ _ _
+    exact Or.inl ⟨hc0, Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨hpc, ⟨shp, hr⟩, hvv⟩))))⟩
+  · injection h1 with hc0 hr hvv _ _ _ _
+    exact Or.inl ⟨hc0, Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨hpc, ⟨shp, hr⟩, hvv⟩)))))⟩
   · rcases hrest with (⟨q, d, cell, w, h1, hpc⟩ | ⟨d', cell', w', h1, hpc⟩ | hrest2)
     · simp only [Option.some.injEq, CEv.act.injEq] at h1
       obtain ⟨hc2, hr, hvv, -, -, -, -⟩ := h1
