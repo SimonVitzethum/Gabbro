@@ -58,9 +58,9 @@ theorem dmaRaceEx_hb {a b : Nat} (h : Hb dmaRaceEx a b) : a = 1 ∧ b = 2 := by
   | po hp => exact False.elim hp
   | sw hs =>
     rcases hs with ⟨_, _, _, _, _, _, _, _, hi, hj, _, _, _, _, _, _⟩ | hh | ⟨_, _, _, _, _, hi, hj, _, _⟩ |
-      ⟨_, _, hi, hj, _⟩ | ⟨_, ⟨_, _, _, _, hj, hi, _⟩ | ⟨_, _, _, _, hi, hj⟩⟩ |
-      ⟨_, _, _, _, _, _, hi, hj, _, _, _, _, _, _⟩ | ⟨_, _, _, _, hi, hj, _, _, _, _, _, _⟩ |
-      ⟨_, _, _, _, _, _, _, hi, hj, _, _, _, _, _, _⟩ | ⟨_, _, _, _, _, _, hi, hj, _, _, _, _, _, _⟩ |
+      ⟨_, _, _, hi, hj, _⟩ | ⟨_, ⟨_, _, _, _, _, hj, hi, _⟩ | ⟨_, _, _, _, _, hi, hj⟩⟩ |
+      ⟨_, _, _, _, _, _, _, hi, hj, _, _, _, _, _, _⟩ | ⟨_, _, _, _, _, hi, hj, _, _, _, _, _, _⟩ |
+      ⟨_, _, _, _, _, _, _, _, hi, hj, _, _, _, _, _, _⟩ | ⟨_, _, _, _, _, _, hi, hj, _, _, _, _, _, _⟩ |
       ⟨_, _, _, hp, hj⟩
     ·       rcases dmaRaceEx_cases hi with ⟨rfl, -⟩ | ⟨rfl, -⟩ | ⟨rfl, -⟩ <;>
         rcases dmaRaceEx_cases hj with ⟨rfl, -⟩ | ⟨rfl, -⟩ | ⟨rfl, -⟩ <;>
