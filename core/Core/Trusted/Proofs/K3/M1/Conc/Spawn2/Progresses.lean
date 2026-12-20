@@ -169,7 +169,7 @@ theorem k3m1_preempt_progresses {M : CodeModel} (hE : M.elaborate = elaborateTex
             (state m).ref.ended 0 = true ∨
             ∃ t, n ≤ t ∧ t ≤ m ∧ label t = some (.env .crash)) := by
         intro mp p hmp hpcmp hp
-        have hex2 : ∃ m, mp ≤ m ∧ ActsAt label m 0 := hfair 0 henabled0 mp
+        have hex2 : ∃ m, mp ≤ m ∧ ActsAt label m 0 := hfair.1 0 henabled0 mp
         classical
         set m2 := Nat.find hex2 with hm2def
         have hm2 : mp ≤ m2 ∧ ActsAt label m2 0 := Nat.find_spec hex2
@@ -239,7 +239,7 @@ theorem k3m1_preempt_progresses {M : CodeModel} (hE : M.elaborate = elaborateTex
                     rcases hp with hp | hp <;> omega
         | inr hR =>
           cases hR.1
-      obtain ⟨m1, hm1, r1, vv1, d1, cell1, w1, rd1, hlab1⟩ := hfair 0 henabled0 a
+      obtain ⟨m1, hm1, r1, vv1, d1, cell1, w1, rd1, hlab1⟩ := hfair.1 0 henabled0 a
       have hstep1 : CStep (elaborateText p_preempt) (Decl.ofText p_preempt) h (state m1)
           (some (.act 0 r1 vv1 d1 cell1 w1 rd1)) (state (m1 + 1)) := by
         rcases hinf.2 m1 with hstep | ⟨hwait, -⟩
@@ -289,7 +289,7 @@ theorem k3m1_preempt_progresses {M : CodeModel} (hE : M.elaborate = elaborateTex
                   have hpc5 : ((state (m1 + 1)).ctl 0).pc = 8 :=
                     (pm_act_preempt_pc hf hcpu (hinv_all m1) hstep1).1
                   have hex2 : ∃ m, m1 + 1 ≤ m ∧ ActsAt label m 0 :=
-                    hfair 0 henabled0 (m1 + 1)
+                    hfair.1 0 henabled0 (m1 + 1)
                   classical
                   set m2 := Nat.find hex2 with hm2def
                   have hm2 : m1 + 1 ≤ m2 ∧ ActsAt label m2 0 := Nat.find_spec hex2
@@ -403,7 +403,7 @@ theorem k3m1_preempt_progresses {M : CodeModel} (hE : M.elaborate = elaborateTex
           exact ⟨max n0 a, Nat.le_max_left n0 a,
             pm_enabled_two hf hcpu (hinv_all _) (hstarted2_all _ (Nat.le_max_right n0 a))
               (hend2_all _ (Nat.le_max_right n0 a))⟩
-        obtain ⟨m1, hm1, r1, vv1, d1, cell1, w1, rd1, hlab1⟩ := hfair 2 henabled2 a
+        obtain ⟨m1, hm1, r1, vv1, d1, cell1, w1, rd1, hlab1⟩ := hfair.1 2 henabled2 a
         have hstep1 : CStep (elaborateText p_preempt) (Decl.ofText p_preempt) h (state m1)
             (some (.act 2 r1 vv1 d1 cell1 w1 rd1)) (state (m1 + 1)) := by
           rcases hinf.2 m1 with hstep | ⟨hwait, -⟩
@@ -428,7 +428,7 @@ theorem k3m1_preempt_progresses {M : CodeModel} (hE : M.elaborate = elaborateTex
                 have hvv1 := hJ.2.2
                 subst hvv1
                 exact hstep1) hJ.1).1
-            have hex2 : ∃ m, m1 + 1 ≤ m ∧ ActsAt label m 2 := hfair 2 henabled2 (m1 + 1)
+            have hex2 : ∃ m, m1 + 1 ≤ m ∧ ActsAt label m 2 := hfair.1 2 henabled2 (m1 + 1)
             classical
             set m2 := Nat.find hex2 with hm2def
             have hm2 : m1 + 1 ≤ m2 ∧ ActsAt label m2 2 := Nat.find_spec hex2
