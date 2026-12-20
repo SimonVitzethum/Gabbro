@@ -118,56 +118,66 @@ theorem k3m1_memFam_bGuarantees {M : CodeModel} {txt : String} {base : Nat}
   have hno_quarantine := mem_no_quarantine hform
   have hno_revoke := mem_no_revoke hform
   have hno_protect := mem_no_protect hform
+  have hno_devWrite : ∀ i hh e, x.event i ≠ some (.devWrite hh e) := by
+    intro i hh e hi
+    rcases hform i _ hi with ⟨b, gen, owner, dd, heq, -⟩ | ⟨dd, heq⟩ | ⟨b, g, dd, heq⟩ |
+      ⟨b, g, rf, v, dd, heq⟩ | ⟨dd, _rd, heq⟩ | ⟨cell, w, heq⟩ | heq | ⟨m, heq, -, -⟩ |
+      heq | ⟨pc, n, cell, w, sc, ds, heq, -⟩ | ⟨cell, w, heq⟩ | ⟨l, heq⟩ | ⟨l', heq⟩ <;> cases heq
   refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · exact mem_consistent F hexec0 hform halloc_before hbf evs0 hevOf0 hb_of_lt
   · intro i d lim hlim
     rw [hmem d] at hlim
     cases hlim
-  · intro i hh e a d hi hwrites lb hcell
-    rcases hform i _ hi with ⟨b2, gen2, owner2, dd, heq, -⟩ | ⟨dd, heq⟩ | ⟨b, g, dd, heq⟩ |
-      ⟨b, g, rf, v, dd, heq⟩ | ⟨dd, _rd, heq⟩ | ⟨cell, w, heq⟩ | heq |
-      ⟨m, heq, -, -⟩ | heq | ⟨pc, n, cell, w, sc, ds, heq, -⟩ | ⟨cell, w, heq⟩ |
-      ⟨l, heq⟩ | ⟨l', heq⟩
-    · cases heq
-    · cases heq
-    · cases heq
-      rcases hcell with ⟨a2, size2, owner, kind2, purpose, _, -, hcreated, -, -⟩ | ⟨-, hlb0⟩
-      · obtain ⟨c2, dur2, ly2, shp2, hevent⟩ := hcreated
-        rcases hform a2 _ hevent with ⟨b3, gen3, owner3, dd3, heq3, -⟩ | ⟨dd3, heq3⟩ |
-          ⟨b3, g3, dd3, heq3⟩ | ⟨b3, g3, rf3, v3, dd3, heq3⟩ | ⟨dd3, _rd, heq3⟩ |
-          ⟨cell, w, heq3⟩ | heq3 | ⟨m, heq3, -, -⟩ | heq3 |
-          ⟨pc, n, cell, w, sc, ds, heq3, -⟩ | ⟨cell, w, heq3⟩ | ⟨l, heq3⟩ | ⟨l', heq3⟩
-        · have h2 : lb = 0 := congrArg (fun ev : Ev => match ev with
-            | .alloc _ _ _ _ _ l _ _ _ _ shp => l | _ => 0) heq3
-          rw [h2]
-          show (0 : Nat) &&& 0 = 0
+  · refine ⟨?_, ?_⟩
+    · intro i hh e a d hi hwrites lb hcell
+      rcases hform i _ hi with ⟨b2, gen2, owner2, dd, heq, -⟩ | ⟨dd, heq⟩ | ⟨b, g, dd, heq⟩ |
+        ⟨b, g, rf, v, dd, heq⟩ | ⟨dd, _rd, heq⟩ | ⟨cell, w, heq⟩ | heq |
+        ⟨m, heq, -, -⟩ | heq | ⟨pc, n, cell, w, sc, ds, heq, -⟩ | ⟨cell, w, heq⟩ |
+        ⟨l, heq⟩ | ⟨l', heq⟩
+      · cases heq
+      · cases heq
+      · cases heq
+        rcases hcell with ⟨a2, size2, owner, kind2, purpose, _, -, hcreated, -, -⟩ | ⟨-, hlb0⟩
+        · obtain ⟨c2, dur2, ly2, shp2, hevent⟩ := hcreated
+          rcases hform a2 _ hevent with ⟨b3, gen3, owner3, dd3, heq3, -⟩ | ⟨dd3, heq3⟩ |
+            ⟨b3, g3, dd3, heq3⟩ | ⟨b3, g3, rf3, v3, dd3, heq3⟩ | ⟨dd3, _rd, heq3⟩ |
+            ⟨cell, w, heq3⟩ | heq3 | ⟨m, heq3, -, -⟩ | heq3 |
+            ⟨pc, n, cell, w, sc, ds, heq3, -⟩ | ⟨cell, w, heq3⟩ | ⟨l, heq3⟩ | ⟨l', heq3⟩
+          · have h2 : lb = 0 := congrArg (fun ev : Ev => match ev with
+              | .alloc _ _ _ _ _ l _ _ _ _ shp => l | _ => 0) heq3
+            rw [h2]
+            show (0 : Nat) &&& 0 = 0
+            rfl
+          · cases heq3
+          · cases heq3
+          · cases heq3
+          · cases heq3
+          · cases heq3
+          · cases heq3
+          · cases heq3
+          · cases heq3
+          · cases heq3
+          · cases heq3
+          · cases heq3
+          · cases heq3
+        · rw [hlb0]
+          show (0 : Nat) &&& (1 <<< 64) = 0
           rfl
-        · cases heq3
-        · cases heq3
-        · cases heq3
-        · cases heq3
-        · cases heq3
-        · cases heq3
-        · cases heq3
-        · cases heq3
-        · cases heq3
-        · cases heq3
-        · cases heq3
-        · cases heq3
-      · rw [hlb0]
-        show (0 : Nat) &&& (1 <<< 64) = 0
-        rfl
-    · cases heq
-      cases hwrites
-    · cases heq
-    · cases heq
-    · cases heq
-    · cases heq
-    · cases heq
-    · cases heq
-    · cases heq
-    · cases heq
-    · cases heq
+      · cases heq
+        cases hwrites
+      · cases heq
+      · cases heq
+      · cases heq
+      · cases heq
+      · cases heq
+      · cases heq
+      · cases heq
+      · cases heq
+      · cases heq
+    · intro i hh e hi _ _ _
+      rcases hform i _ hi with ⟨b, gen, owner, dd, heq, -⟩ | ⟨dd, heq⟩ | ⟨b, g, dd, heq⟩ |
+        ⟨b, g, rf, v, dd, heq⟩ | ⟨dd, _rd, heq⟩ | ⟨cell, w, heq⟩ | heq | ⟨m, heq, -, -⟩ |
+        heq | ⟨pc, n, cell, w, sc, ds, heq, -⟩ | ⟨cell, w, heq⟩ | ⟨l, heq⟩ | ⟨l', heq⟩ <;> cases heq
   · intro i c holds hi
     exact (hno_clause i c holds hi).elim
   · refine ⟨?_, fun i c d hh a shp hi => (hno_grant i c d hh a shp hi).elim,
@@ -186,7 +196,7 @@ theorem k3m1_memFam_bGuarantees {M : CodeModel} {txt : String} {base : Nat}
       ⟨b, g, rf, v, dd, heq⟩ | ⟨dd, _rd, heq⟩ | ⟨cell, w, heq⟩ | heq |
       ⟨m2, heq, -, -⟩ | heq | ⟨pc, n, cell, w, sc, ds, heq, -⟩ | ⟨cell, w, heq⟩ |
       ⟨l, heq⟩ | ⟨l', heq⟩ <;> cases heq
-  · refine ⟨?_, ?_, ?_, ?_⟩
+  · refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩
     · intro i hh e a d hi
       rcases hform i _ hi with ⟨b2, gen2, owner2, dd, heq, -⟩ | ⟨dd, heq⟩ | ⟨b, g, dd, heq⟩ |
         ⟨b, g, rf, v, dd, heq⟩ | ⟨dd, _rd, heq⟩ | ⟨cell, w, heq⟩ | heq |
@@ -224,6 +234,18 @@ theorem k3m1_memFam_bGuarantees {M : CodeModel} {txt : String} {base : Nat}
     · intro i c base size gen owner label kind purpose dur ly shp hi b2 n hdur
       rw [hdurEq, hdurable] at hdur
       cases hdur
+    · intro i hh e hi _ _ _
+      exact (hno_devWrite i hh e hi).elim
+    · intro i c base size gen owner label kind purpose dur ly shp hi
+      rcases hform i _ hi with ⟨b, gen, owner, dd, heq, -⟩ | ⟨dd, heq⟩ | ⟨b, g, dd, heq⟩ |
+        ⟨b, g, rf, v, dd, heq⟩ | ⟨dd, _rd, heq⟩ | ⟨cell, w, heq⟩ | heq |
+        ⟨m, heq, -, -⟩ | heq | ⟨pc, n, cell, w, sc, ds, heq, -⟩ | ⟨cell, w, heq⟩ |
+        ⟨l, heq⟩ | ⟨l', heq⟩
+      · cases heq
+        intro off ty w hoff hlay
+        have hw1 : w = 1 := (congrArg Prod.snd (Option.some.inj hlay)).symm
+        exact ⟨by omega, by omega⟩
+      all_goals cases heq
   · intro ch ts hts
     rw [hproto ch] at hts
     cases hts
@@ -245,7 +267,9 @@ theorem k3m1_memFam_bGuarantees {M : CodeModel} {txt : String} {base : Nat}
       fun j c c' hs hi => (hno_preempt j c c' hs hi).elim⟩
   · intro i j c c' l r r' hi
     exact (hno_lockAcquire i c l r hi).elim
-  · refine ⟨fun i j hh e a d c hh' hi hj _ _ => (hno_erase j c hh' hj).elim, ?_, ?_, ?_⟩
+  · refine ⟨fun i j hh e a d c hh' hi hj _ _ => (hno_erase j c hh' hj).elim, ?_, ?_, ?_,
+      fun i j hh e c hh' hi => (hno_devWrite i hh e hi).elim,
+      fun i j l w hh' e' c hh _ hj => (hno_erase j c hh hj).elim⟩
     · intro i j e l _ _ _ _ hi hlm
       rcases hform i e hi with ⟨b2, gen2, owner2, dd, heq, -⟩ | ⟨dd, heq⟩ | ⟨b, g, dd, heq⟩ |
         ⟨b, g, rf, v, dd, heq⟩ | ⟨dd, _rd, heq⟩ | ⟨cell, w, heq⟩ | heq |
