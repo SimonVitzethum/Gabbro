@@ -29,7 +29,7 @@ theorem term_not_access {e : Ev} (h : termBEventForm e) {hh : Handle} {ea : Even
   intro heq
   subst heq
   rcases h with hcase | ⟨dd, _rd, hcase⟩ | ⟨cell, w, hcase⟩ | ⟨m, hcase, -, -⟩ |
-    ⟨pc, n, cell, w, sc, ds, hcase, -⟩ | hcase | hcase | ⟨l, v, hcase⟩ | ⟨cell, w, hcase⟩ |
+    ⟨pc, n, cell, w, sc, ds, hcase, -⟩ | ⟨shp, hcase⟩ | hcase | ⟨l, v, hcase⟩ | ⟨cell, w, hcase⟩ |
     ⟨l, hcase⟩ | ⟨l, hcase⟩ <;> simp only [reduceCtorEq] at hcase
 
 /-- A classified event of `p_term` is no device write. -/
@@ -38,7 +38,7 @@ theorem term_not_devWrite {e : Ev} (h : termBEventForm e) {hh : Handle} {ea : Ev
   intro heq
   subst heq
   rcases h with hcase | ⟨dd, _rd, hcase⟩ | ⟨cell, w, hcase⟩ | ⟨m, hcase, -, -⟩ |
-    ⟨pc, n, cell, w, sc, ds, hcase, -⟩ | hcase | hcase | ⟨l, v, hcase⟩ | ⟨cell, w, hcase⟩ |
+    ⟨pc, n, cell, w, sc, ds, hcase, -⟩ | ⟨shp, hcase⟩ | hcase | ⟨l, v, hcase⟩ | ⟨cell, w, hcase⟩ |
     ⟨l, hcase⟩ | ⟨l, hcase⟩ <;> simp only [reduceCtorEq] at hcase
 
 /-- A classified event of `p_term` is no grant. -/
@@ -47,7 +47,7 @@ theorem term_not_grant {e : Ev} (h : termBEventForm e) {c d : Ctx} {hh : Handle}
   intro heq
   subst heq
   rcases h with hcase | ⟨dd, _rd, hcase⟩ | ⟨cell, w, hcase⟩ | ⟨m, hcase, -, -⟩ |
-    ⟨pc, n, cell, w, sc, ds, hcase, -⟩ | hcase | hcase | ⟨l, v, hcase⟩ | ⟨cell, w, hcase⟩ |
+    ⟨pc, n, cell, w, sc, ds, hcase, -⟩ | ⟨shp, hcase⟩ | hcase | ⟨l, v, hcase⟩ | ⟨cell, w, hcase⟩ |
     ⟨l, hcase⟩ | ⟨l, hcase⟩ <;> simp only [reduceCtorEq] at hcase
 
 /-- A classified event of `p_term` is no share. -/
@@ -56,7 +56,7 @@ theorem term_not_share {e : Ev} (h : termBEventForm e) {c d : Ctx} {hh : Handle}
   intro heq
   subst heq
   rcases h with hcase | ⟨dd, _rd, hcase⟩ | ⟨cell, w, hcase⟩ | ⟨m, hcase, -, -⟩ |
-    ⟨pc, n, cell, w, sc, ds, hcase, -⟩ | hcase | hcase | ⟨l, v, hcase⟩ | ⟨cell, w, hcase⟩ |
+    ⟨pc, n, cell, w, sc, ds, hcase, -⟩ | ⟨shp, hcase⟩ | hcase | ⟨l, v, hcase⟩ | ⟨cell, w, hcase⟩ |
     ⟨l, hcase⟩ | ⟨l, hcase⟩ <;> simp only [reduceCtorEq] at hcase
 
 /-- A classified event of `p_term` is no allocation. -/
@@ -65,7 +65,7 @@ theorem term_not_alloc {e : Ev} (h : termBEventForm e) {c b s g o l p du : Nat} 
   intro heq
   subst heq
   rcases h with hcase | ⟨dd, _rd, hcase⟩ | ⟨cell, w, hcase⟩ | ⟨m, hcase, -, -⟩ |
-    ⟨pc, n, cell, w, sc, ds, hcase, -⟩ | hcase | hcase | ⟨l, v, hcase⟩ | ⟨cell, w, hcase⟩ |
+    ⟨pc, n, cell, w, sc, ds, hcase, -⟩ | ⟨shp, hcase⟩ | hcase | ⟨l, v, hcase⟩ | ⟨cell, w, hcase⟩ |
     ⟨l, hcase⟩ | ⟨l, hcase⟩ <;> simp only [reduceCtorEq] at hcase
 
 /-- A classified event of `p_term` is no spawn. -/
@@ -74,25 +74,25 @@ theorem term_not_spawn {e : Ev} (h : termBEventForm e) {c c' d : Nat} :
   intro heq
   subst heq
   rcases h with hcase | ⟨dd, _rd, hcase⟩ | ⟨cell, w, hcase⟩ | ⟨m, hcase, -, -⟩ |
-    ⟨pc, n, cell, w, sc, ds, hcase, -⟩ | hcase | hcase | ⟨l, v, hcase⟩ | ⟨cell, w, hcase⟩ |
+    ⟨pc, n, cell, w, sc, ds, hcase, -⟩ | ⟨shp, hcase⟩ | hcase | ⟨l, v, hcase⟩ | ⟨cell, w, hcase⟩ |
     ⟨l, hcase⟩ | ⟨l, hcase⟩ <;> simp only [reduceCtorEq] at hcase
 
 /-- A classified event of `p_term` is no forced exit. -/
-theorem term_not_preempt {e : Ev} (h : termBEventForm e) {c c' : Nat} {hs : List Handle} :
+theorem term_not_preempt {e : Ev} (h : termBEventForm e) {c c' shp : Nat} {hs : List Handle} :
     e ≠ .preempt c c' hs shp := by
   intro heq
   subst heq
   rcases h with hcase | ⟨dd, _rd, hcase⟩ | ⟨cell, w, hcase⟩ | ⟨m, hcase, -, -⟩ |
-    ⟨pc, n, cell, w, sc, ds, hcase, -⟩ | hcase | hcase | ⟨l, v, hcase⟩ | ⟨cell, w, hcase⟩ |
+    ⟨pc, n, cell, w, sc, ds, hcase, -⟩ | ⟨shp, hcase⟩ | hcase | ⟨l, v, hcase⟩ | ⟨cell, w, hcase⟩ |
     ⟨l, hcase⟩ | ⟨l, hcase⟩ <;> simp only [reduceCtorEq] at hcase
 
 /-- A classified event of `p_term` is no domain switch. -/
-theorem term_not_switch {e : Ev} (h : termBEventForm e) {c d : Nat} :
+theorem term_not_switch {e : Ev} (h : termBEventForm e) {c d shp : Nat} :
     e ≠ .switchDomain c d shp := by
   intro heq
   subst heq
   rcases h with hcase | ⟨dd, _rd, hcase⟩ | ⟨cell, w, hcase⟩ | ⟨m, hcase, -, -⟩ |
-    ⟨pc, n, cell, w, sc, ds, hcase, -⟩ | hcase | hcase | ⟨l, v, hcase⟩ | ⟨cell, w, hcase⟩ |
+    ⟨pc, n, cell, w, sc, ds, hcase, -⟩ | ⟨shp, hcase⟩ | hcase | ⟨l, v, hcase⟩ | ⟨cell, w, hcase⟩ |
     ⟨l, hcase⟩ | ⟨l, hcase⟩ <;> simp only [reduceCtorEq] at hcase
 
 /-- A classified event of `p_term` is no join. -/
@@ -100,7 +100,7 @@ theorem term_not_join {e : Ev} (h : termBEventForm e) {c c' : Nat} : e ≠ .join
   intro heq
   subst heq
   rcases h with hcase | ⟨dd, _rd, hcase⟩ | ⟨cell, w, hcase⟩ | ⟨m, hcase, -, -⟩ |
-    ⟨pc, n, cell, w, sc, ds, hcase, -⟩ | hcase | hcase | ⟨l, v, hcase⟩ | ⟨cell, w, hcase⟩ |
+    ⟨pc, n, cell, w, sc, ds, hcase, -⟩ | ⟨shp, hcase⟩ | hcase | ⟨l, v, hcase⟩ | ⟨cell, w, hcase⟩ |
     ⟨l, hcase⟩ | ⟨l, hcase⟩ <;> simp only [reduceCtorEq] at hcase
 
 /-- A classified event of `p_term` is no lock acquisition. -/
@@ -109,7 +109,7 @@ theorem term_not_lockAcquire {e : Ev} (h : termBEventForm e) {c l r : Nat} :
   intro heq
   subst heq
   rcases h with hcase | ⟨dd, _rd, hcase⟩ | ⟨cell, w, hcase⟩ | ⟨m, hcase, -, -⟩ |
-    ⟨pc, n, cell, w, sc, ds, hcase, -⟩ | hcase | hcase | ⟨l, v, hcase⟩ | ⟨cell, w, hcase⟩ |
+    ⟨pc, n, cell, w, sc, ds, hcase, -⟩ | ⟨shp, hcase⟩ | hcase | ⟨l, v, hcase⟩ | ⟨cell, w, hcase⟩ |
     ⟨l, hcase⟩ | ⟨l, hcase⟩ <;> simp only [reduceCtorEq] at hcase
 
 /-- A classified event of `p_term` is no lock wait. -/
@@ -118,33 +118,33 @@ theorem term_not_lockWait {e : Ev} (h : termBEventForm e) {c l : Nat} :
   intro heq
   subst heq
   rcases h with hcase | ⟨dd, _rd, hcase⟩ | ⟨cell, w, hcase⟩ | ⟨m, hcase, -, -⟩ |
-    ⟨pc, n, cell, w, sc, ds, hcase, -⟩ | hcase | hcase | ⟨l, v, hcase⟩ | ⟨cell, w, hcase⟩ |
+    ⟨pc, n, cell, w, sc, ds, hcase, -⟩ | ⟨shp, hcase⟩ | hcase | ⟨l, v, hcase⟩ | ⟨cell, w, hcase⟩ |
     ⟨l, hcase⟩ | ⟨l, hcase⟩ <;> simp only [reduceCtorEq] at hcase
 
 /-- Every classified event of `p_term` is filed under context `0`. -/
 theorem ctx0_of_term {e : Ev} (h : termBEventForm e) : e.ctx = 0 := by
   rcases h with rfl | ⟨dd, _rd, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨m, rfl, -, -⟩ |
-    ⟨pc, n, cell, w, sc, ds, rfl, -⟩ | rfl | rfl | ⟨l, v, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨l, rfl⟩ | ⟨l, rfl⟩ <;> rfl
+    ⟨pc, n, cell, w, sc, ds, rfl, -⟩ | ⟨shp, rfl⟩ | rfl | ⟨l, v, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨l, rfl⟩ | ⟨l, rfl⟩ <;> rfl
 
 /-- A built event of a `p_term` thread appendage: the ask, a tick, a touch, an answer at
     label `0` with a word payload, or the end of context `0`. -/
 def termTailForm (e : Ev) : Prop :=
   e = .ask 0 0 ∨ (∃ d _rd, e = .tick 0 d _rd) ∨ (∃ cell w, e = .touch 0 cell w) ∨
-    (∃ m shp, e = .recv 0 m ∧ m.label = 0 ∧ m.payload < 2 ^ 64) ∨ e = .endCtx 0 shp
+    (∃ m, e = .recv 0 m ∧ m.label = 0 ∧ m.payload < 2 ^ 64) ∨ (∃ shp, e = .endCtx 0 shp)
 
 /-- A built event has the classified form of `p_term`. -/
 theorem termTailForm_term {e : Ev} (h : termTailForm e) : termBEventForm e := by
-  rcases h with rfl | ⟨dd, _rd, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨m, rfl, hl, hp⟩ | rfl
+  rcases h with rfl | ⟨dd, _rd, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨m, rfl, hl, hp⟩ | ⟨shp, rfl⟩
   · exact Or.inl rfl
   · exact Or.inr (Or.inl ⟨dd, _rd, rfl⟩)
   · exact Or.inr (Or.inr (Or.inl ⟨cell, w, rfl⟩))
   · exact Or.inr (Or.inr (Or.inr (Or.inl ⟨m, rfl, hl, hp⟩)))
-  · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl)))))
+  · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨shp, rfl⟩)))))
 
 /-- A built event is filed under context `0` and is no hardware event. -/
 theorem ctx0_of_termTail {e : Ev} (h : termTailForm e) :
     e.ctx = 0 ∧ e.ofHw = false := by
-  rcases h with rfl | ⟨dd, _rd, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨m, rfl, -, -⟩ | rfl
+  rcases h with rfl | ⟨dd, _rd, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨m, rfl, -, -⟩ | ⟨shp, rfl⟩
   · exact ⟨rfl, rfl⟩
   · exact ⟨rfl, rfl⟩
   · exact ⟨rfl, rfl⟩
@@ -273,7 +273,7 @@ theorem crashPairs_pairwise_term {dom : Ctx → Nat} {dur : Option (Nat × Nat)}
       · exact ih'
     · have hbeq : (match e with | .crash => true | _ => false) = false := by
         rcases hformE with rfl | ⟨dd, _rd, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨m, rfl, -, -⟩ |
-          ⟨pc, n, cell, w, sc, ds, rfl, -⟩ | rfl | rfl | ⟨l, v, rfl⟩ | ⟨cell, w, rfl⟩ |
+          ⟨pc, n, cell, w, sc, ds, rfl, -⟩ | ⟨shp, rfl⟩ | rfl | ⟨l, v, rfl⟩ | ⟨cell, w, rfl⟩ |
           ⟨l, rfl⟩ | ⟨l, rfl⟩
         · rfl
         · rfl
@@ -350,7 +350,7 @@ theorem thread_crashPairs_term {dom : Ctx → Nat} {dur : Option (Nat × Nat)} {
       exact Thread.crash ih'
     · have hbeq : (match e with | .crash => true | _ => false) = false := by
         rcases hformE with rfl | ⟨dd, _rd, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨m, rfl, -, -⟩ |
-          ⟨pc, n, cell, w, sc, ds, rfl, -⟩ | rfl | rfl | ⟨l, v, rfl⟩ | ⟨cell, w, rfl⟩ |
+          ⟨pc, n, cell, w, sc, ds, rfl, -⟩ | ⟨shp, rfl⟩ | rfl | ⟨l, v, rfl⟩ | ⟨cell, w, rfl⟩ |
           ⟨l, rfl⟩ | ⟨l, rfl⟩
         · rfl
         · rfl
