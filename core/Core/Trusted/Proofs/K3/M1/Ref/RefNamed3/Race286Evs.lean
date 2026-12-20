@@ -97,6 +97,7 @@ theorem r286race_evsA {M : CodeModel} (hE : M.elaborate = elaborateText) :
     readRun_cons, readStep_endCtx, readRun_cons, readStep_tick, readRun_cons, readStep_touch,
     readRun_cons, readStep_storeA13 hE, readRun_cons, readStep_tick, readRun_cons,
     readStep_touch, readRun_cons]
+  rw [readRun_cons]
   rw [readStep_loadA13 hE _ (by simp only [apply_durRegion, State.empty])]
   rw [readRun_cons, readStep_tick, readRun_cons, readStep_touch, readRun_cons,
     readStep_sendA14 hE, readRun_cons, readStep_tick, readRun_cons, readStep_touch,
