@@ -55,62 +55,83 @@ theorem term_instr_exists_of_termInv {u : CSys} (hu : TermInv u) :
   · exact ⟨.ask 0, by rw [hpc, term_instr_elab]; rfl⟩
   · exact ⟨.const 3 0, by
       rw [hpc, term_instr_elab]
-      simp only [show ¬((8 : Nat) = 7) by omega, ↓reduceIte]⟩
+      simp only [show ¬(pTermD.length + 1 = pTermD.length) by omega, ↓reduceIte]⟩
   · exact ⟨.const 4 10, by
       rw [hpc, term_instr_elab]
-      simp only [show ¬((9 : Nat) = 7) by omega, show ¬((9 : Nat) = 8) by omega,
+      simp only [show ¬(pTermD.length + 2 = pTermD.length) by omega,
+        show ¬(pTermD.length + 2 = pTermD.length + 1) by omega,
         ↓reduceIte]⟩
   · exact ⟨.const 5 1, by
       rw [hpc, term_instr_elab]
-      simp only [show ¬((10 : Nat) = 7) by omega, show ¬((10 : Nat) = 8) by omega,
-        show ¬((10 : Nat) = 9) by omega, ↓reduceIte]⟩
+      simp only [show ¬(pTermD.length + 3 = pTermD.length) by omega,
+        show ¬(pTermD.length + 3 = pTermD.length + 1) by omega,
+        show ¬(pTermD.length + 3 = pTermD.length + 2) by omega, ↓reduceIte]⟩
   · exact ⟨.take 1 0, by
       rw [hpc, term_instr_elab]
-      simp only [show ¬((11 : Nat) = 7) by omega, show ¬((11 : Nat) = 8) by omega,
-        show ¬((11 : Nat) = 9) by omega, show ¬((11 : Nat) = 10) by omega, ↓reduceIte]⟩
+      simp only [show ¬(pTermD.length + 4 = pTermD.length) by omega,
+        show ¬(pTermD.length + 4 = pTermD.length + 1) by omega,
+        show ¬(pTermD.length + 4 = pTermD.length + 2) by omega,
+        show ¬(pTermD.length + 4 = pTermD.length + 3) by omega, ↓reduceIte]⟩
   · exact ⟨.msgPayload 2 1, by
       rw [hpc, term_instr_elab]
-      simp only [show ¬((12 : Nat) = 7) by omega, show ¬((12 : Nat) = 8) by omega,
-        show ¬((12 : Nat) = 9) by omega, show ¬((12 : Nat) = 10) by omega,
-        show ¬((12 : Nat) = 11) by omega, ↓reduceIte]⟩
-  · exact ⟨.branch 2 17, by
+      simp only [show ¬(pTermD.length + 5 = pTermD.length) by omega,
+        show ¬(pTermD.length + 5 = pTermD.length + 1) by omega,
+        show ¬(pTermD.length + 5 = pTermD.length + 2) by omega, show ¬(pTermD.length + 5 = pTermD.length + 3) by omega,
+        show ¬(pTermD.length + 5 = pTermD.length + 4) by omega, ↓reduceIte]⟩
+  · exact ⟨.branch 2 (pTermD.length + 10), by
       rw [hpc, term_instr_elab]
-      simp only [show ¬((13 : Nat) = 7) by omega, show ¬((13 : Nat) = 8) by omega,
-        show ¬((13 : Nat) = 9) by omega, show ¬((13 : Nat) = 10) by omega,
-        show ¬((13 : Nat) = 11) by omega, show ¬((13 : Nat) = 12) by omega, ↓reduceIte]⟩
+      simp only [show ¬(pTermD.length + 6 = pTermD.length) by omega,
+        show ¬(pTermD.length + 6 = pTermD.length + 1) by omega,
+        show ¬(pTermD.length + 6 = pTermD.length + 2) by omega, show ¬(pTermD.length + 6 = pTermD.length + 3) by omega,
+        show ¬(pTermD.length + 6 = pTermD.length + 4) by omega,
+        show ¬(pTermD.length + 6 = pTermD.length + 5) by omega, ↓reduceIte]⟩
   · exact ⟨.arith .add 3 3 5, by
       rw [hpc, term_instr_elab]
-      simp only [show ¬((14 : Nat) = 7) by omega, show ¬((14 : Nat) = 8) by omega,
-        show ¬((14 : Nat) = 9) by omega, show ¬((14 : Nat) = 10) by omega,
-        show ¬((14 : Nat) = 11) by omega, show ¬((14 : Nat) = 12) by omega,
-        show ¬((14 : Nat) = 13) by omega, ↓reduceIte]⟩
+      simp only [show ¬(pTermD.length + 7 = pTermD.length) by omega,
+        show ¬(pTermD.length + 7 = pTermD.length + 1) by omega,
+        show ¬(pTermD.length + 7 = pTermD.length + 2) by omega, show ¬(pTermD.length + 7 = pTermD.length + 3) by omega,
+        show ¬(pTermD.length + 7 = pTermD.length + 4) by omega, show ¬(pTermD.length + 7 = pTermD.length + 5) by omega,
+        show ¬(pTermD.length + 7 = pTermD.length + 6) by omega, ↓reduceIte]⟩
   · exact ⟨.arith .sub 6 4 3, by
       rw [hpc, term_instr_elab]
-      simp only [show ¬((15 : Nat) = 7) by omega, show ¬((15 : Nat) = 8) by omega,
-        show ¬((15 : Nat) = 9) by omega, show ¬((15 : Nat) = 10) by omega,
-        show ¬((15 : Nat) = 11) by omega, show ¬((15 : Nat) = 12) by omega,
-        show ¬((15 : Nat) = 13) by omega, show ¬((15 : Nat) = 14) by omega, ↓reduceIte]⟩
-  · exact ⟨.branch 6 11, by
+      simp only [show ¬(pTermD.length + 8 = pTermD.length) by omega,
+        show ¬(pTermD.length + 8 = pTermD.length + 1) by omega,
+        show ¬(pTermD.length + 8 = pTermD.length + 2) by omega, show ¬(pTermD.length + 8 = pTermD.length + 3) by omega,
+        show ¬(pTermD.length + 8 = pTermD.length + 4) by omega, show ¬(pTermD.length + 8 = pTermD.length + 5) by omega,
+        show ¬(pTermD.length + 8 = pTermD.length + 6) by omega,
+        show ¬(pTermD.length + 8 = pTermD.length + 7) by omega, ↓reduceIte]⟩
+  · exact ⟨.branch 6 (pTermD.length + 4), by
       rw [hpc, term_instr_elab]
-      simp only [show ¬((16 : Nat) = 7) by omega, show ¬((16 : Nat) = 8) by omega,
-        show ¬((16 : Nat) = 9) by omega, show ¬((16 : Nat) = 10) by omega,
-        show ¬((16 : Nat) = 11) by omega, show ¬((16 : Nat) = 12) by omega,
-        show ¬((16 : Nat) = 13) by omega, show ¬((16 : Nat) = 14) by omega,
-        show ¬((16 : Nat) = 15) by omega, ↓reduceIte]⟩
+      simp only [show ¬(pTermD.length + 9 = pTermD.length) by omega,
+        show ¬(pTermD.length + 9 = pTermD.length + 1) by omega,
+        show ¬(pTermD.length + 9 = pTermD.length + 2) by omega, show ¬(pTermD.length + 9 = pTermD.length + 3) by omega,
+        show ¬(pTermD.length + 9 = pTermD.length + 4) by omega, show ¬(pTermD.length + 9 = pTermD.length + 5) by omega,
+        show ¬(pTermD.length + 9 = pTermD.length + 6) by omega, show ¬(pTermD.length + 9 = pTermD.length + 7) by omega,
+        show ¬(pTermD.length + 9 = pTermD.length + 8) by omega, ↓reduceIte]⟩
   · exact ⟨.stop, by
       rw [hpc, term_instr_elab]
-      simp only [show ¬((17 : Nat) = 7) by omega, show ¬((17 : Nat) = 8) by omega,
-        show ¬((17 : Nat) = 9) by omega, show ¬((17 : Nat) = 10) by omega,
-        show ¬((17 : Nat) = 11) by omega, show ¬((17 : Nat) = 12) by omega,
-        show ¬((17 : Nat) = 13) by omega, show ¬((17 : Nat) = 14) by omega,
-        show ¬((17 : Nat) = 15) by omega, show ¬((17 : Nat) = 16) by omega, ↓reduceIte]⟩
+      simp only [show ¬(pTermD.length + 10 = pTermD.length) by omega,
+        show ¬(pTermD.length + 10 = pTermD.length + 1) by omega,
+        show ¬(pTermD.length + 10 = pTermD.length + 2) by omega,
+        show ¬(pTermD.length + 10 = pTermD.length + 3) by omega,
+        show ¬(pTermD.length + 10 = pTermD.length + 4) by omega,
+        show ¬(pTermD.length + 10 = pTermD.length + 5) by omega,
+        show ¬(pTermD.length + 10 = pTermD.length + 6) by omega,
+        show ¬(pTermD.length + 10 = pTermD.length + 7) by omega,
+        show ¬(pTermD.length + 10 = pTermD.length + 8) by omega,
+        show ¬(pTermD.length + 10 = pTermD.length + 9) by omega, ↓reduceIte]⟩
   · exact ⟨.stop, by
       rw [hpc, term_instr_elab]
-      simp only [show ¬((17 : Nat) = 7) by omega, show ¬((17 : Nat) = 8) by omega,
-        show ¬((17 : Nat) = 9) by omega, show ¬((17 : Nat) = 10) by omega,
-        show ¬((17 : Nat) = 11) by omega, show ¬((17 : Nat) = 12) by omega,
-        show ¬((17 : Nat) = 13) by omega, show ¬((17 : Nat) = 14) by omega,
-        show ¬((17 : Nat) = 15) by omega, show ¬((17 : Nat) = 16) by omega, ↓reduceIte]⟩
+      simp only [show ¬(pTermD.length + 10 = pTermD.length) by omega,
+        show ¬(pTermD.length + 10 = pTermD.length + 1) by omega,
+        show ¬(pTermD.length + 10 = pTermD.length + 2) by omega,
+        show ¬(pTermD.length + 10 = pTermD.length + 3) by omega,
+        show ¬(pTermD.length + 10 = pTermD.length + 4) by omega,
+        show ¬(pTermD.length + 10 = pTermD.length + 5) by omega,
+        show ¬(pTermD.length + 10 = pTermD.length + 6) by omega,
+        show ¬(pTermD.length + 10 = pTermD.length + 7) by omega,
+        show ¬(pTermD.length + 10 = pTermD.length + 8) by omega,
+        show ¬(pTermD.length + 10 = pTermD.length + 9) by omega, ↓reduceIte]⟩
 
 /-- The acting adversary makes no draw. -/
 theorem termAdv_randomDraw_none {hw : Hw} {u0 : CSys} {h : List Choice} :
@@ -221,11 +242,11 @@ theorem termAdv_first {M : CodeModel} (hE : M.elaborate = elaborateText) {hw : H
     actsCount 0 (beforeHw [termAdv hw (M.init p_term) []]) = 1 := by
   have hinv0 := termInv_init hE
   have hstarted : (M.init p_term).ref.started 0 = true := term_started0 hinv0
-  have hpc0 : ((M.init p_term).ctl 0).pc = 7 := by
+  have hpc0 : ((M.init p_term).ctl 0).pc = pTermD.length := by
     have h1 : (M.init p_term).ctl 0 = Ctl.init (elaborateText p_term) 0 := by
       simp only [CodeModel.init, term_code_eq hE, codeInit]
     rw [h1]
-    show (Ctl.init (elaborateText p_term) 0).pc = 7
+    show (Ctl.init (elaborateText p_term) 0).pc = pTermD.length
     simp only [Ctl.init, term_entry_elab]
   have hend0 : (M.init p_term).ref.ended 0 = false := by
     obtain ⟨-, -, -, -, -, hphase0⟩ := hinv0
