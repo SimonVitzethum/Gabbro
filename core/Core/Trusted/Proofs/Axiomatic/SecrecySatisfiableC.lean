@@ -500,14 +500,53 @@ theorem answersCurrent_erfuellbar :
 
 /-- The current-answers leg over B is satisfiable: over the empty set of executions it holds
     vacuously (every context's visits are then absent, so no effect is judged). -/
+def witBMsg : Message := ⟨7, 8, 42⟩
+def witBHandle : Handle := ⟨4096, 0, true⟩
+
+def witBX : Execution := Execution.ofList [
+  .recv 1 witBMsg,
+  .grant 1 0 witBHandle none 8,
+  .tick 0 0 true,
+  .touch 0 0 0,
+  .access witBHandle ⟨0, .write, 4096, .rlx, 0, none, 0, 0, 0⟩ none 0,
+  .tick 0 0 false,
+  .touch 0 0 0] (fun _ => 0)
+
+theorem witBEvent {k : Nat} {e : Ev} (h : witBX.event k = some e) :
+    (k = 0 ∧ e = .recv 1 witBMsg) ∨ (k = 1 ∧ e = .grant 1 0 witBHandle none 8) ∨
+    (k = 2 ∧ e = .tick 0 0 true) ∨ (k = 3 ∧ e = .touch 0 0 0) ∨
+    (k = 4 ∧ e = .access witBHandle ⟨0, .write, 4096, .rlx, 0, none, 0, 0, 0⟩ none 0) ∨
+    (k = 5 ∧ e = .tick 0 0 false) ∨ (k = 6 ∧ e = .touch 0 0 0) := by
+  by_cases hk : k < 7
+  · interval_cases k <;> simp only [witBX, Execution.ofList, List.getElem?_cons_zero,
+      List.getElem?_cons_succ] at h
+    · exact Or.inl ⟨rfl, (Option.some.inj h).symm⟩
+    · exact Or.inr (Or.inl ⟨rfl, (Option.some.inj h).symm⟩)
+    · exact Or.inr (Or.inr (Or.inl ⟨rfl, (Option.some.inj h).symm⟩))
+    · exact Or.inr (Or.inr (Or.inr (Or.inl ⟨rfl, (Option.some.inj h).symm⟩)))
+    · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨rfl, (Option.some.inj h).symm⟩))))
+    · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨rfl, (Option.some.inj h).symm⟩)))))
+    · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨rfl, (Option.some.inj h).symm⟩)))))
+  · have hnone : witBX.event k = none := by
+      show ([.recv 1 witBMsg, .grant 1 0 witBHandle none 8, .tick 0 0 true, .touch 0 0 0,
+        .access witBHandle ⟨0, .write, 4096, .rlx, 0, none, 0, 0, 0⟩ none 0,
+        .tick 0 0 false, .touch 0 0 0] : List Ev)[k]? = none
+      rw [List.getElem?_eq_none]
+      simp only [List.length_cons, List.length_nil]
+      omega
+    rw [hnone] at h
+    cases h
+
 theorem answersCurrentB_erfuellbar :
     ∃ (E : Execution → Prop) (code : Code) (hw : Hw) (outside : Ctx → Bool),
       AnswersCurrentB E code hw outside := by
-  refine ⟨fun _ => False, ⟨fun _ => none, fun _ => 0⟩, hwZero, fun _ => false, ?_, ?_⟩
-  · intro x hx
-    exact False.elim hx
-  · intro x hx
-    exact False.elim hx
+  refine ⟨fun x => x = witBX, witCode, hwZero, witOutside, ?_, ?_⟩
+  · intro x hx c evs u sh i e rest ins w t' hout hev hderiv howed hins hemit j hj
+    subst hx
+    sorry
+  · intro x hx c evs u sh i rest shp hout hev hderiv howed hins j hj
+    subst hx
+    sorry
 
 /-- The allocator pinning is satisfiable: two empty executions make no allocation requests. -/
 theorem sameAllocatorChoices_erfuellbar :
