@@ -5,29 +5,11 @@ public import Core.Trusted.Axiomatic.Liveness
 public import Core.Trusted.Runs.Compose
 
 /-
-  Programs running together over links, each as a B execution, without A (link/session/ranking/stuck
-  notions as in `Runs.Compose`; B differences here). Executions are tied by deliveries: a linked send
-  arrives, if at all, as an answer of the wire's question at its unended wire context, with the message's
-  question and receiver-declared label (payload may corrupt in flight); the same send may arrive repeatedly
-  (`dlv` relation, not a function, binds each extra arrival as a duplicate of the one send). Receiver
-  hardware selecting `authenticLink` (`auth`) restricts the wire: that program's sends over one wire arrive
-  in order, exactly as sent, at most once; every answer on a link-fed question at its very context is such
-  an arrival (link authentic there; all other outside messages free). Each end sees its link as its sends +
-  arrivals in its own event order, in stretches beginning only when both ends crashed since the previous
-  stretch: an unarrived send ends its stretch, steps after one end's crash alone are no stretch's steps
-  (survivor cannot see the crash), first step (send/arrival) after both ends' crashes begins a new stretch;
-  for `k`'s send the counting peer crash is its last before the send's arrival, or — send never arriving,
-  no causal peer index — its last anywhere. Each end's view walks the link session. Ranking clauses: first
-  (extension), every system execution where a group's members all wait for linked messages from other
-  members' programs extends — every end-send arriving in the extension, nothing crashing — until a member
-  advances (no fairness premise; produces arrivals itself). Secondly (stuck), on fair chains
-  (`SystemFairB = FairSysChainB`, scheduler fairness only — B loss = absence of every delivery of the send
-  in the chain, so no delivery duty in fairness) no group waits forever at a point with no member crash
-  from it on, no sender of a message feeding a waiting member's context/question crashes from its sending,
-  no such expected message ever lost (linked message from another member's program no longer coming, or a
-  program whose receiving context ended forever; eternal waiting excused only by member crash from `t₀` on,
-  sender crash from sending on, or loss any time of an expected send).
--/
+  Programs running together over links, each as a B execution, without A (notions as in `Runs.Compose`).
+  Executions are tied by deliveries: a linked send arrives, if at all, as an answer at its wire context
+  (`dlv` relation; a send may arrive repeatedly as duplicates). With `authenticLink` the wire delivers in
+  order, exactly as sent, at most once. Each end sees its sends + arrivals in stretches beginning only
+  when both ends crashed since the previous stretch. Ranking/stuck clauses as in `Runs.Compose`. -/
 
 @[expose] public section
 

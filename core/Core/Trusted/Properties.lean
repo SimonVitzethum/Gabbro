@@ -167,27 +167,12 @@ def Step.ofHw : Step → Bool
     index only in a memory-safe run (drain requires a queued entry, `memorySafeAt .drainDev`); outside such
     a run it can point past the event list. -/
 def evIndex (run : Run) (i : Nat) : Nat := ((run.take i).filter Step.isEvent).length
-/-- Step `i` synchronises with later `j`: lock release→acquire (nothing of the lock between); spawn→the
-    spawned context's steps; end→join (no crash between); crash↔every step before/after; ask→answer received
-    by the asking context; free→later allocation reusing the freed cell's memory (its last allocation at that
-    base); two waits for one lock (ticket-taking is an atomic RMW of the ticket counter, later wait reads
-    earlier ticket); releasing write read by an acquiring read seeing it (nothing between can change what the
-    read sees; B's edge has no blocker/non-write condition, `Sw` there — orders differ on abstract executions,
-    agree on readings where the newest update is visible); a context's step→its later forced exit (exit waits
-    for what it did), forced exit→join of the forced-out context, grant/share to a context→its later forced
-    exit (exit reads handles held, which grant/share wrote; giver may be an outside party nothing else orders
-    with the exit). These are B happens-before edges read on steps; no release sequences, so narrower than
-    C11 and race freedom over it stronger. Grant/share of a handle and a marked point do not synchronise here:
-    B executions may order them (`handoff`) but B legs hold without these edges too, so a handle receiver or
-    point requirer orders after the giver by lock/releasing write/join. Outside-party access/device-write/
-    grant/share through a handle→later revoke of the same handle (same loc/gen, no crash between) also
-    synchronise: under row 21 (`iommuFlush`) a revoke finishes only once every earlier outside access through
-    that mapping completed. The edge reaches only that far: only revoke (not free/quarantine), only same
-    generation, only before the revoke, only outside party (a spawned context's access stays unordered unless
-    synchronised). Without row 21 a device keeps writing through stale translation after revoke — no edge
-    claimed here. B carries the same edge (`Sw`). Queued device write→its completing drain also synchronise
-    (newest queued write at the drained word, no other drain of that word, no crash between): drain is the
-    write's completion, so ordered after the write ⇒ ordered after its visibility. B: `Sw`. -/
+/-- Step `i` synchronises with later `j`: lock release→acquire; spawn→spawned steps; end→join;
+    crash↔every step; ask→answer; free→later reallocation at the base; two waits for one lock;
+    releasing write read by acquiring read; step→later forced exit; grant/share→later forced exit;
+    outside access/device-write through a handle→later revoke of it (same loc/gen, no crash between,
+    row 21); queued device write→its drain. These are B happens-before edges read on steps (no release
+    sequences). -/
 def stepSync (run : Run) (i j : Nat) : Prop :=
   i < j ∧
   ((∃ c c' l r, run[i]? = some (.lockRelease c l) ∧ run[j]? = some (.lockAcquire c' l r) ∧

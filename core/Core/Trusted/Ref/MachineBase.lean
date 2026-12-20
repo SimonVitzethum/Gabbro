@@ -63,7 +63,8 @@ structure Msg where
   deriving DecidableEq
 
 /-- The control of one context: its address and its registers. `lab` is the label of the value in each number register:
-the label of the data it was computed from. -/
+the label of the data it was computed from. It stands here, not in `Code`, so `Snap` below can name it
+without any import cycle: reference state, its control and its snapshot stay in one stricter home. -/
 structure Ctl where
   pc : Nat
   reg : Reg → Nat
@@ -89,7 +90,9 @@ structure Ctl where
     control state of the contexts with the microarchitectural state, which a restore also sets back
     exactly: the replay is visible in the run (the program executes the snapshotted steps again),
     and independently the hygiene legs forbid the restore event itself, because the rewound key
-    bookkeeping lets a key be used twice. -/
+    bookkeeping lets a key be used twice. The device queues (`devPending`/`devCache`) are deliberately
+    no part of a snapshot: a host snapshot captures the program's reference state only, and not
+    rewinding queued device writes is the stricter choice (they stay drained-visible, never replayed). -/
 structure Snap where
   cells : Loc → Option Cell
   word : Loc → Nat
