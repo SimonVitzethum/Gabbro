@@ -94,11 +94,13 @@ def TCtl.touchOf (t t' : TCtl) (ins : Instr) : Touch :=
 /-- The next address. -/
 def TCtl.next (t : TCtl) : TCtl := { t with pc := t.pc + 1 }
 /-- The control after protecting handle register `k`: continue at the next address, and every
-    register holding the protected handle `t.cap k` now holds its read-only copy, as A's
-    `Ctl.protectNext` does; handles other contexts hold by grant or share are untouched. -/
+    register of this context holding a copy of the same cell (same `base` and `gen`) now
+    holds its read-only copy, as A's `Ctl.protectNext` does; handles other contexts hold
+    by grant or share are untouched. -/
 def TCtl.protectNext (t : TCtl) (k : Reg) : TCtl :=
-  { t.next with cap := fun r => if t.cap r = t.cap k then { t.cap k with write := false }
-      else t.cap r }
+  { t.next with cap := fun r =>
+      if (t.cap r).base = (t.cap k).base ∧ (t.cap r).gen = (t.cap k).gen
+        then { t.cap r with write := false } else t.cap r }
 /-- Set a number register to a value of label `lb`, a word: it keeps the low 64 bits, as A's `Ctl.set`. -/
 def TCtl.put (t : TCtl) (r : Reg) (v lb : Nat) : TCtl :=
   { t with reg := fun q => if q = r then v % 2 ^ 64 else t.reg q, lab := fun q => if q = r then lb else t.lab q,
@@ -178,7 +180,8 @@ def heldStep (c : Ctx) (hs : List Handle) : Ev → List Handle
   | .grant c' d h _ _ => if d = c then h :: hs else if c' = c then hs.filter fun h' => h' ≠ h else hs
   | .quarantine c' h => if c' = c then hs.filter fun h' => h' ≠ h else hs
   | .revoke c' h => if c' = c then hs.filter fun h' => h' ≠ h else hs
-  | .protect c' h => if c' = c then hs.map fun h' => if h' = h then { h' with write := false } else h'
+  | .protect c' h => if c' = c then hs.map fun h' =>
+      if h'.base = h.base ∧ h'.gen = h.gen then { h' with write := false } else h'
       else hs
   | .share _ d h _ => if d = c then h :: hs else hs
   | .endCtx c' => if c' = c then [] else hs

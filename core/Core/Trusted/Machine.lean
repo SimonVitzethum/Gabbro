@@ -106,7 +106,7 @@ def Step.apply (s : State) : Step → State
   | .ctEq .. => s
   | .protect c via =>
       { s with held := upd s.held c ((s.held c).map fun cap =>
-          if cap = via then { cap with write := false } else cap) }
+          if cap.loc = via.loc ∧ cap.gen = via.gen then { cap with write := false } else cap) }
   | .fence c _ => { s with bypass := s.bypass.map fun p => if p.1 = c then (p.1, p.2.1, p.2.2.1, true) else p }
   | .revoke c via =>
       { s with
