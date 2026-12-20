@@ -33,15 +33,15 @@ def SJRefInv (s : State) : Prop :=
 /-- The invariant of control states reachable at `p_spawnjoin`. -/
 def SjInv (u : CSys) : Prop :=
   SJRefInv u.ref ∧
-  ((u.ctl 0).pc = 4 ∨ (u.ctl 0).pc = 5 ∨ (u.ctl 0).pc = 6 ∨ (u.ctl 0).pc = 7 ∨
-    (u.ctl 0).pc = 8 ∨ (u.ctl 0).pc = 9 ∨ (u.ctl 0).pc = 10 ∨ (u.ctl 0).pc = 12 ∨
-    (u.ctl 0).pc = 13) ∧
-  ((u.ctl 0).pc = 4 ∨ (u.ctl 0).pc = 5 ∨ (u.ctl 0).pc = 6 → u.ref.started 1 = false) ∧
-  ((u.ctl 0).pc = 9 ∨ (u.ctl 0).pc = 10 ∨ (u.ctl 0).pc = 12 ∨ (u.ctl 0).pc = 13 →
+  ((u.ctl 0).pc = pSpawnJoinD.length ∨ (u.ctl 0).pc = pSpawnJoinD.length + 1 ∨ (u.ctl 0).pc = pSpawnJoinD.length + 2 ∨ (u.ctl 0).pc = pSpawnJoinD.length + 3 ∨
+    (u.ctl 0).pc = pSpawnJoinD.length + 4 ∨ (u.ctl 0).pc = pSpawnJoinD.length + 5 ∨ (u.ctl 0).pc = pSpawnJoinD.length + 6 ∨ (u.ctl 0).pc = pSpawnJoinD.length + 8 ∨
+    (u.ctl 0).pc = pSpawnJoinD.length + 9) ∧
+  ((u.ctl 0).pc = pSpawnJoinD.length ∨ (u.ctl 0).pc = pSpawnJoinD.length + 1 ∨ (u.ctl 0).pc = pSpawnJoinD.length + 2 → u.ref.started 1 = false) ∧
+  ((u.ctl 0).pc = pSpawnJoinD.length + 5 ∨ (u.ctl 0).pc = pSpawnJoinD.length + 6 ∨ (u.ctl 0).pc = pSpawnJoinD.length + 8 ∨ (u.ctl 0).pc = pSpawnJoinD.length + 9 →
     u.ref.ended 1 = true) ∧
-  ((u.ctl 0).pc = 7 ∨ (u.ctl 0).pc = 8 ∨ (u.ctl 0).pc = 9 ∨ (u.ctl 0).pc = 10 ∨
-    (u.ctl 0).pc = 12 ∨ (u.ctl 0).pc = 13 → u.ref.started 1 = true) ∧
-  (u.ctl 1).pc = 11 ∧ (∀ c, c ≠ 0 ∧ c ≠ 1 → (u.ctl c).pc = 4) ∧
+  ((u.ctl 0).pc = pSpawnJoinD.length + 3 ∨ (u.ctl 0).pc = pSpawnJoinD.length + 4 ∨ (u.ctl 0).pc = pSpawnJoinD.length + 5 ∨ (u.ctl 0).pc = pSpawnJoinD.length + 6 ∨
+    (u.ctl 0).pc = pSpawnJoinD.length + 8 ∨ (u.ctl 0).pc = pSpawnJoinD.length + 9 → u.ref.started 1 = true) ∧
+  (u.ctl 1).pc = pSpawnJoinD.length + 7 ∧ (∀ c, c ≠ 0 ∧ c ≠ 1 → (u.ctl c).pc = pSpawnJoinD.length) ∧
   ∀ c r, (u.ctl c).reg r = (if c = 0 ∧ r = 0 ∧ (u.ctl 0).pc ≠ 4 then 1 else 0) ∧
     (u.ctl c).lab r = 0 ∧ (u.ctl c).rel r = false ∧ (u.ctl c).cap r = noCap ∧
     (u.ctl c).msg r = none ∧ (u.ctl c).capLab r = 0 ∧ (u.ctl c).msgLab r = 0 ∧
@@ -56,8 +56,8 @@ def SjAllowedStep (r : Step) : Prop :=
   (∃ c m, r = .recv c m ∧ (c = 0 ∨ c = 1) ∧ m.label = 0 ∧ m.payload < 2 ^ 64) ∨
   r = .crash ∨ (∃ l, r = .writeBack l) ∨
   (∃ c pc n cell w sc ds, r = .spec c pc n cell w sc ds ∧
-    ((c = 0 ∧ (pc = 4 ∨ pc = 5 ∨ pc = 6 ∨ pc = 7 ∨ pc = 8 ∨ pc = 9 ∨ pc = 10 ∨ pc = 12 ∨
-      pc = 13)) ∨ (c = 1 ∧ pc = 11))) ∨
+    ((c = 0 ∧ (pc = pSpawnJoinD.length ∨ pc = pSpawnJoinD.length + 1 ∨ pc = pSpawnJoinD.length + 2 ∨ pc = pSpawnJoinD.length + 3 ∨ pc = pSpawnJoinD.length + 4 ∨ pc = pSpawnJoinD.length + 5 ∨ pc = pSpawnJoinD.length + 6 ∨ pc = pSpawnJoinD.length + 8 ∨
+      pc = pSpawnJoinD.length + 9)) ∨ (c = 1 ∧ pc = pSpawnJoinD.length + 7))) ∨
   ∃ cell w, r = .noise cell w
 
 /-- An event at `p_spawnjoin`: an instruction act of context `0` (invisible `const`/`jump`, the
@@ -66,21 +66,21 @@ def SjAllowedStep (r : Step) : Prop :=
     started (the control correlation of `SjInv`). -/
 def SjEvForm (u : CSys) (e : Option CEv) : Prop :=
   (∃ d cell w, e = some (.act 0 none false d cell w false) ∧
-    ((u.ctl 0).pc = 4 ∨ (u.ctl 0).pc = 10 ∨ (u.ctl 0).pc = 13)) ∨
+    ((u.ctl 0).pc = pSpawnJoinD.length ∨ (u.ctl 0).pc = pSpawnJoinD.length + 6 ∨ (u.ctl 0).pc = pSpawnJoinD.length + 9)) ∨
   (∃ d cell w, e = some (.act 0 (some (.send 0 ⟨1, 0, 1⟩ 0 false none)) true d cell w false) ∧
-    ((u.ctl 0).pc = 5 ∨ (u.ctl 0).pc = 7 ∨ (u.ctl 0).pc = 9 ∨ (u.ctl 0).pc = 12)) ∨
+    ((u.ctl 0).pc = pSpawnJoinD.length + 1 ∨ (u.ctl 0).pc = pSpawnJoinD.length + 3 ∨ (u.ctl 0).pc = pSpawnJoinD.length + 5 ∨ (u.ctl 0).pc = pSpawnJoinD.length + 8)) ∨
   (∃ d cell w, e = some (.act 0 (some (.spawn 0 1 0)) true d cell w false) ∧
-    (u.ctl 0).pc = 6 ∧ u.ref.started 1 = false) ∨
+    (u.ctl 0).pc = pSpawnJoinD.length + 2 ∧ u.ref.started 1 = false) ∨
   (∃ d cell w, e = some (.act 0 (some (.join 0 1)) true d cell w false) ∧
-    (u.ctl 0).pc = 8 ∧ u.ref.ended 1 = true) ∨
+    (u.ctl 0).pc = pSpawnJoinD.length + 4 ∧ u.ref.ended 1 = true) ∨
   (∃ d cell w, e = some (.act 1 (some (.endCtx 1)) true d cell w false) ∧
-    (u.ctl 1).pc = 11) ∨
+    (u.ctl 1).pc = pSpawnJoinD.length + 7) ∨
   (∃ c m, e = some (.env (.recv c m)) ∧ (c = 0 ∨ c = 1) ∧ m.label = 0 ∧
     m.payload < 2 ^ 64) ∨
   e = some (.env .crash) ∨ (∃ l, e = some (.env (.writeBack l))) ∨
   (∃ c pc n cell w sc ds, e = some (.spec c pc n cell w sc ds) ∧
-    ((c = 0 ∧ (pc = 4 ∨ pc = 5 ∨ pc = 6 ∨ pc = 7 ∨ pc = 8 ∨ pc = 9 ∨ pc = 10 ∨ pc = 12 ∨
-      pc = 13)) ∨ (c = 1 ∧ pc = 11))) ∨
+    ((c = 0 ∧ (pc = pSpawnJoinD.length ∨ pc = pSpawnJoinD.length + 1 ∨ pc = pSpawnJoinD.length + 2 ∨ pc = pSpawnJoinD.length + 3 ∨ pc = pSpawnJoinD.length + 4 ∨ pc = pSpawnJoinD.length + 5 ∨ pc = pSpawnJoinD.length + 6 ∨ pc = pSpawnJoinD.length + 8 ∨
+      pc = pSpawnJoinD.length + 9)) ∨ (c = 1 ∧ pc = pSpawnJoinD.length + 7))) ∨
   ∃ cell w, e = some (.noise cell w)
 
 /-- The reference invariant at the start state of `p_spawnjoin`. -/
