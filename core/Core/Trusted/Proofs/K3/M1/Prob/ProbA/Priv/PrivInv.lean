@@ -16,7 +16,7 @@ open Gabbro.Core.Ref
   holding the payload of the first taken answer, register `3` that of the
   second, register `4` that of the third, register `5` first the low bit
   of the first (`land` with register `8`) and then its `lor` with the
-  third, register `6` the `land` result, and from address `19` on the
+  third, register `6` the `land` result, and from body index `9` on the
   frozen combination `PrivCombo` of the three answer payloads (each
   either `0`, when no answer arrived, or the payload of a received
   answer), which the clearing `const`s before the send do not disturb.
@@ -73,112 +73,112 @@ def Reg6Frozen (u : CSys) : Prop :=
 def InvPriv (u : CSys) : Prop :=
   RefCore u.ref ∧ (∀ c, c ≠ 0 → u.ctl c = Ctl.init (elaborateText p_priv) c) ∧
   (∀ c, c ≠ 0 → u.ref.ended c = false) ∧ (u.ctl 0).reg 0 = 0 ∧ (u.ctl 0).reg 1 = 0 ∧
-  (((u.ctl 0).pc = 10 ∧ (u.ctl 0).reg 2 = 0 ∧ (u.ctl 0).reg 3 = 0 ∧ (u.ctl 0).reg 4 = 0 ∧
+  (((u.ctl 0).pc = pPrivD.length ∧ (u.ctl 0).reg 2 = 0 ∧ (u.ctl 0).reg 3 = 0 ∧ (u.ctl 0).reg 4 = 0 ∧
       (u.ctl 0).reg 5 = 0 ∧ (u.ctl 0).reg 6 = 0 ∧ (u.ctl 0).reg 7 = 0 ∧
       (u.ctl 0).reg 8 = 0 ∧ (u.ctl 0).reg 9 = 0 ∧ (u.ctl 0).msg 1 = none ∧
       u.ref.ended 0 = false ∧ True) ∨
-    ((u.ctl 0).pc = 11 ∧ (u.ctl 0).reg 2 = 0 ∧ (u.ctl 0).reg 3 = 0 ∧ (u.ctl 0).reg 4 = 0 ∧
+    ((u.ctl 0).pc = pPrivD.length + 1 ∧ (u.ctl 0).reg 2 = 0 ∧ (u.ctl 0).reg 3 = 0 ∧ (u.ctl 0).reg 4 = 0 ∧
       (u.ctl 0).reg 5 = 0 ∧ (u.ctl 0).reg 6 = 0 ∧ (u.ctl 0).reg 7 = 0 ∧
       (u.ctl 0).reg 8 = 0 ∧ (u.ctl 0).reg 9 = 0 ∧ (u.ctl 0).msg 1 = none ∧
       u.ref.ended 0 = false ∧ True) ∨
-    ((u.ctl 0).pc = 12 ∧ (u.ctl 0).reg 2 = 0 ∧ (u.ctl 0).reg 3 = 0 ∧ (u.ctl 0).reg 4 = 0 ∧
+    ((u.ctl 0).pc = pPrivD.length + 2 ∧ (u.ctl 0).reg 2 = 0 ∧ (u.ctl 0).reg 3 = 0 ∧ (u.ctl 0).reg 4 = 0 ∧
       (u.ctl 0).reg 5 = 0 ∧ (u.ctl 0).reg 6 = 0 ∧ (u.ctl 0).reg 7 = 0 ∧
       (u.ctl 0).reg 8 = 1 ∧ (u.ctl 0).reg 9 = 0 ∧ (u.ctl 0).msg 1 = none ∧
       u.ref.ended 0 = false ∧ True) ∨
-    ((u.ctl 0).pc = 13 ∧ (u.ctl 0).reg 2 = 0 ∧ (u.ctl 0).reg 3 = 0 ∧ (u.ctl 0).reg 4 = 0 ∧
+    ((u.ctl 0).pc = pPrivD.length + 3 ∧ (u.ctl 0).reg 2 = 0 ∧ (u.ctl 0).reg 3 = 0 ∧ (u.ctl 0).reg 4 = 0 ∧
       (u.ctl 0).reg 5 = 0 ∧ (u.ctl 0).reg 6 = 0 ∧ (u.ctl 0).reg 7 = 0 ∧
       (u.ctl 0).reg 8 = 1 ∧ (u.ctl 0).reg 9 = 2 ∧ (u.ctl 0).msg 1 = none ∧
       u.ref.ended 0 = false ∧ True) ∨
-    ((u.ctl 0).pc = 14 ∧ (u.ctl 0).reg 2 = 0 ∧ (u.ctl 0).reg 3 = 0 ∧ (u.ctl 0).reg 4 = 0 ∧
+    ((u.ctl 0).pc = pPrivD.length + 4 ∧ (u.ctl 0).reg 2 = 0 ∧ (u.ctl 0).reg 3 = 0 ∧ (u.ctl 0).reg 4 = 0 ∧
       (u.ctl 0).reg 5 = 0 ∧ (u.ctl 0).reg 6 = 0 ∧ (u.ctl 0).reg 7 = 0 ∧
       (u.ctl 0).reg 8 = 1 ∧ (u.ctl 0).reg 9 = 2 ∧ (u.ctl 0).msg 1 = none ∧
       u.ref.ended 0 = false ∧ True) ∨
-    ((u.ctl 0).pc = 15 ∧ (u.ctl 0).reg 2 = 0 ∧ (u.ctl 0).reg 3 = 0 ∧ (u.ctl 0).reg 4 = 0 ∧
+    ((u.ctl 0).pc = pPrivD.length + 5 ∧ (u.ctl 0).reg 2 = 0 ∧ (u.ctl 0).reg 3 = 0 ∧ (u.ctl 0).reg 4 = 0 ∧
       (u.ctl 0).reg 5 = 0 ∧ (u.ctl 0).reg 6 = 0 ∧ (u.ctl 0).reg 7 = 0 ∧
       (u.ctl 0).reg 8 = 1 ∧ (u.ctl 0).reg 9 = 2 ∧ MsgFrozenQ 0 u ∧
       u.ref.ended 0 = false ∧ True) ∨
-    ((u.ctl 0).pc = 16 ∧ (u.ctl 0).reg 2 = ((u.ctl 0).msg 1).elim 0 Msg.payload ∧
+    ((u.ctl 0).pc = pPrivD.length + 6 ∧ (u.ctl 0).reg 2 = ((u.ctl 0).msg 1).elim 0 Msg.payload ∧
       (u.ctl 0).reg 3 = 0 ∧ (u.ctl 0).reg 4 = 0 ∧ (u.ctl 0).reg 5 = 0 ∧
       (u.ctl 0).reg 6 = 0 ∧ (u.ctl 0).reg 7 = 0 ∧ (u.ctl 0).reg 8 = 1 ∧
       (u.ctl 0).reg 9 = 2 ∧ MsgFrozenQ 0 u ∧ u.ref.ended 0 = false ∧ True) ∨
-    ((u.ctl 0).pc = 17 ∧ RegFrozenQ 0 2 u ∧ (u.ctl 0).reg 3 = 0 ∧ (u.ctl 0).reg 4 = 0 ∧
+    ((u.ctl 0).pc = pPrivD.length + 7 ∧ RegFrozenQ 0 2 u ∧ (u.ctl 0).reg 3 = 0 ∧ (u.ctl 0).reg 4 = 0 ∧
       (u.ctl 0).reg 5 = 0 ∧ (u.ctl 0).reg 6 = 0 ∧ (u.ctl 0).reg 7 = 0 ∧
       (u.ctl 0).reg 8 = 1 ∧ (u.ctl 0).reg 9 = 2 ∧ MsgFrozenQ 0 u ∧
       u.ref.ended 0 = false ∧ True) ∨
-    ((u.ctl 0).pc = 18 ∧ RegFrozenQ 0 2 u ∧ (u.ctl 0).reg 3 = 0 ∧ (u.ctl 0).reg 4 = 0 ∧
+    ((u.ctl 0).pc = pPrivD.length + 8 ∧ RegFrozenQ 0 2 u ∧ (u.ctl 0).reg 3 = 0 ∧ (u.ctl 0).reg 4 = 0 ∧
       (u.ctl 0).reg 5 = 0 ∧ (u.ctl 0).reg 6 = 0 ∧ (u.ctl 0).reg 7 = 0 ∧
       (u.ctl 0).reg 8 = 1 ∧ (u.ctl 0).reg 9 = 2 ∧ MsgFrozenQ 1 u ∧
       u.ref.ended 0 = false ∧ True) ∨
-    ((u.ctl 0).pc = 19 ∧ RegFrozenQ 0 2 u ∧
+    ((u.ctl 0).pc = pPrivD.length + 9 ∧ RegFrozenQ 0 2 u ∧
       (u.ctl 0).reg 3 = ((u.ctl 0).msg 1).elim 0 Msg.payload ∧ (u.ctl 0).reg 4 = 0 ∧
       (u.ctl 0).reg 5 = 0 ∧ (u.ctl 0).reg 6 = 0 ∧ (u.ctl 0).reg 7 = 0 ∧
       (u.ctl 0).reg 8 = 1 ∧ (u.ctl 0).reg 9 = 2 ∧ MsgFrozenQ 1 u ∧
       u.ref.ended 0 = false ∧ True) ∨
-    ((u.ctl 0).pc = 20 ∧ RegFrozenQ 0 2 u ∧ RegFrozenQ 1 3 u ∧ (u.ctl 0).reg 4 = 0 ∧
+    ((u.ctl 0).pc = pPrivD.length + 10 ∧ RegFrozenQ 0 2 u ∧ RegFrozenQ 1 3 u ∧ (u.ctl 0).reg 4 = 0 ∧
       (u.ctl 0).reg 5 = 0 ∧ (u.ctl 0).reg 6 = 0 ∧ (u.ctl 0).reg 7 = 0 ∧
       (u.ctl 0).reg 8 = 1 ∧ (u.ctl 0).reg 9 = 2 ∧ MsgFrozenQ 1 u ∧
       u.ref.ended 0 = false ∧ True) ∨
-    ((u.ctl 0).pc = 21 ∧ RegFrozenQ 0 2 u ∧ RegFrozenQ 1 3 u ∧ (u.ctl 0).reg 4 = 0 ∧
+    ((u.ctl 0).pc = pPrivD.length + 11 ∧ RegFrozenQ 0 2 u ∧ RegFrozenQ 1 3 u ∧ (u.ctl 0).reg 4 = 0 ∧
       (u.ctl 0).reg 5 = 0 ∧ (u.ctl 0).reg 6 = 0 ∧ (u.ctl 0).reg 7 = 0 ∧
       (u.ctl 0).reg 8 = 1 ∧ (u.ctl 0).reg 9 = 2 ∧ MsgFrozenQ 2 u ∧
       u.ref.ended 0 = false ∧ True) ∨
-    ((u.ctl 0).pc = 22 ∧ RegFrozenQ 0 2 u ∧ RegFrozenQ 1 3 u ∧
+    ((u.ctl 0).pc = pPrivD.length + 12 ∧ RegFrozenQ 0 2 u ∧ RegFrozenQ 1 3 u ∧
       (u.ctl 0).reg 4 = ((u.ctl 0).msg 1).elim 0 Msg.payload ∧ (u.ctl 0).reg 5 = 0 ∧
       (u.ctl 0).reg 6 = 0 ∧ (u.ctl 0).reg 7 = 0 ∧ (u.ctl 0).reg 8 = 1 ∧
       (u.ctl 0).reg 9 = 2 ∧ MsgFrozenQ 2 u ∧ u.ref.ended 0 = false ∧ True) ∨
-    ((u.ctl 0).pc = 23 ∧ RegFrozenQ 0 2 u ∧ RegFrozenQ 1 3 u ∧ RegFrozenQ 2 4 u ∧
+    ((u.ctl 0).pc = pPrivD.length + 13 ∧ RegFrozenQ 0 2 u ∧ RegFrozenQ 1 3 u ∧ RegFrozenQ 2 4 u ∧
       (u.ctl 0).reg 5 = (Nat.land ((u.ctl 0).reg 2) ((u.ctl 0).reg 8)) % 2 ^ 64 ∧
       (u.ctl 0).reg 6 = 0 ∧ (u.ctl 0).reg 7 = 0 ∧ (u.ctl 0).reg 8 = 1 ∧
       (u.ctl 0).reg 9 = 2 ∧ MsgFrozenQ 2 u ∧ u.ref.ended 0 = false ∧ True) ∨
-    ((u.ctl 0).pc = 24 ∧ RegFrozenQ 0 2 u ∧ RegFrozenQ 1 3 u ∧ RegFrozenQ 2 4 u ∧
+    ((u.ctl 0).pc = pPrivD.length + 14 ∧ RegFrozenQ 0 2 u ∧ RegFrozenQ 1 3 u ∧ RegFrozenQ 2 4 u ∧
       (u.ctl 0).reg 5 =
         (Nat.lor ((Nat.land ((u.ctl 0).reg 2) ((u.ctl 0).reg 8)) % 2 ^ 64)
           ((u.ctl 0).reg 4)) % 2 ^ 64 ∧
       (u.ctl 0).reg 6 = 0 ∧ (u.ctl 0).reg 7 = 0 ∧ (u.ctl 0).reg 8 = 1 ∧
       (u.ctl 0).reg 9 = 2 ∧ MsgFrozenQ 2 u ∧ u.ref.ended 0 = false ∧ True) ∨
-    ((u.ctl 0).pc = 25 ∧ RegFrozenQ 0 2 u ∧ RegFrozenQ 1 3 u ∧ RegFrozenQ 2 4 u ∧
+    ((u.ctl 0).pc = pPrivD.length + 15 ∧ RegFrozenQ 0 2 u ∧ RegFrozenQ 1 3 u ∧ RegFrozenQ 2 4 u ∧
       (u.ctl 0).reg 5 =
         (Nat.lor ((Nat.land ((u.ctl 0).reg 2) ((u.ctl 0).reg 8)) % 2 ^ 64)
           ((u.ctl 0).reg 4)) % 2 ^ 64 ∧
       Reg6Frozen u ∧ (u.ctl 0).reg 7 = 0 ∧ (u.ctl 0).reg 8 = 1 ∧
       (u.ctl 0).reg 9 = 2 ∧ MsgFrozenQ 2 u ∧ u.ref.ended 0 = false ∧ True) ∨
-    ((u.ctl 0).pc = 26 ∧ RegFrozenQ 0 2 u ∧ RegFrozenQ 1 3 u ∧ RegFrozenQ 2 4 u ∧
+    ((u.ctl 0).pc = pPrivD.length + 16 ∧ RegFrozenQ 0 2 u ∧ RegFrozenQ 1 3 u ∧ RegFrozenQ 2 4 u ∧
       (u.ctl 0).reg 5 =
         (Nat.lor ((Nat.land ((u.ctl 0).reg 2) ((u.ctl 0).reg 8)) % 2 ^ 64)
           ((u.ctl 0).reg 4)) % 2 ^ 64 ∧
       Reg6Frozen u ∧ (u.ctl 0).reg 7 = 0 ∧ (u.ctl 0).reg 8 = 1 ∧
       (u.ctl 0).reg 9 = 2 ∧ MsgFrozenQ 2 u ∧ u.ref.ended 0 = false ∧ True) ∨
-    ((u.ctl 0).pc = 27 ∧ RegFrozenQ 0 2 u ∧ RegFrozenQ 1 3 u ∧ RegFrozenQ 2 4 u ∧
+    ((u.ctl 0).pc = pPrivD.length + 17 ∧ RegFrozenQ 0 2 u ∧ RegFrozenQ 1 3 u ∧ RegFrozenQ 2 4 u ∧
       (u.ctl 0).reg 5 =
         (Nat.lor ((Nat.land ((u.ctl 0).reg 2) ((u.ctl 0).reg 8)) % 2 ^ 64)
           ((u.ctl 0).reg 4)) % 2 ^ 64 ∧
       Reg6Frozen u ∧ (u.ctl 0).reg 7 = 0 ∧ (u.ctl 0).reg 8 = 1 ∧
       (u.ctl 0).reg 9 = 2 ∧ MsgFrozenQ 2 u ∧ u.ref.ended 0 = false ∧ True) ∨
-    ((u.ctl 0).pc = 28 ∧ RegFrozenQ 0 2 u ∧ RegFrozenQ 1 3 u ∧ RegFrozenQ 2 4 u ∧
+    ((u.ctl 0).pc = pPrivD.length + 18 ∧ RegFrozenQ 0 2 u ∧ RegFrozenQ 1 3 u ∧ RegFrozenQ 2 4 u ∧
       (u.ctl 0).reg 5 = 0 ∧ Reg6Frozen u ∧ (u.ctl 0).reg 7 = 0 ∧ (u.ctl 0).reg 8 = 1 ∧
       (u.ctl 0).reg 9 = 2 ∧ MsgFrozenQ 2 u ∧ u.ref.ended 0 = false ∧ True) ∨
-    ((u.ctl 0).pc = 29 ∧ (u.ctl 0).reg 2 = 0 ∧ RegFrozenQ 1 3 u ∧ RegFrozenQ 2 4 u ∧
+    ((u.ctl 0).pc = pPrivD.length + 19 ∧ (u.ctl 0).reg 2 = 0 ∧ RegFrozenQ 1 3 u ∧ RegFrozenQ 2 4 u ∧
       (u.ctl 0).reg 5 = 0 ∧ Reg6Frozen u ∧ (u.ctl 0).reg 7 = 0 ∧ (u.ctl 0).reg 8 = 1 ∧
       (u.ctl 0).reg 9 = 2 ∧ MsgFrozenQ 2 u ∧ u.ref.ended 0 = false ∧ True) ∨
-    ((u.ctl 0).pc = 30 ∧ (u.ctl 0).reg 2 = 0 ∧ (u.ctl 0).reg 3 = 0 ∧ RegFrozenQ 2 4 u ∧
+    ((u.ctl 0).pc = pPrivD.length + 20 ∧ (u.ctl 0).reg 2 = 0 ∧ (u.ctl 0).reg 3 = 0 ∧ RegFrozenQ 2 4 u ∧
       (u.ctl 0).reg 5 = 0 ∧ Reg6Frozen u ∧ (u.ctl 0).reg 7 = 0 ∧ (u.ctl 0).reg 8 = 1 ∧
       (u.ctl 0).reg 9 = 2 ∧ MsgFrozenQ 2 u ∧ u.ref.ended 0 = false ∧ True) ∨
-    ((u.ctl 0).pc = 31 ∧ (u.ctl 0).reg 2 = 0 ∧ (u.ctl 0).reg 3 = 0 ∧ (u.ctl 0).reg 4 = 0 ∧
+    ((u.ctl 0).pc = pPrivD.length + 21 ∧ (u.ctl 0).reg 2 = 0 ∧ (u.ctl 0).reg 3 = 0 ∧ (u.ctl 0).reg 4 = 0 ∧
       (u.ctl 0).reg 5 = 0 ∧ Reg6Frozen u ∧ (u.ctl 0).reg 7 = 0 ∧ (u.ctl 0).reg 8 = 1 ∧
       (u.ctl 0).reg 9 = 2 ∧ MsgFrozenQ 2 u ∧ u.ref.ended 0 = false ∧ True) ∨
-    ((u.ctl 0).pc = 32 ∧ (u.ctl 0).reg 2 = 0 ∧ (u.ctl 0).reg 3 = 0 ∧ (u.ctl 0).reg 4 = 0 ∧
+    ((u.ctl 0).pc = pPrivD.length + 22 ∧ (u.ctl 0).reg 2 = 0 ∧ (u.ctl 0).reg 3 = 0 ∧ (u.ctl 0).reg 4 = 0 ∧
       (u.ctl 0).reg 5 = 0 ∧ Reg6Frozen u ∧ (u.ctl 0).reg 7 = 0 ∧ (u.ctl 0).reg 8 = 1 ∧
       (u.ctl 0).reg 9 = 2 ∧ MsgFrozenQ 2 u ∧ u.ref.ended 0 = false ∧ True) ∨
-    ((u.ctl 0).pc = 33 ∧ (u.ctl 0).reg 2 = 0 ∧ (u.ctl 0).reg 3 = 0 ∧ (u.ctl 0).reg 4 = 0 ∧
+    ((u.ctl 0).pc = pPrivD.length + 23 ∧ (u.ctl 0).reg 2 = 0 ∧ (u.ctl 0).reg 3 = 0 ∧ (u.ctl 0).reg 4 = 0 ∧
       (u.ctl 0).reg 5 = 0 ∧ Reg6Frozen u ∧ (u.ctl 0).reg 7 = 0 ∧ (u.ctl 0).reg 8 = 0 ∧
       (u.ctl 0).reg 9 = 2 ∧ MsgFrozenQ 2 u ∧ u.ref.ended 0 = false ∧ True) ∨
-    ((u.ctl 0).pc = 34 ∧ (u.ctl 0).reg 2 = 0 ∧ (u.ctl 0).reg 3 = 0 ∧ (u.ctl 0).reg 4 = 0 ∧
-      (u.ctl 0).reg 5 = 0 ∧ Reg6Frozen u ∧ (u.ctl 0).reg 7 = 0 ∧ (u.ctl 0).reg 8 = 0 ∧
-      (u.ctl 0).reg 9 = 0 ∧ MsgFrozenQ 2 u ∧ u.ref.ended 0 = false ∧ True) ∨
-    ((u.ctl 0).pc = 35 ∧ (u.ctl 0).reg 2 = 0 ∧ (u.ctl 0).reg 3 = 0 ∧ (u.ctl 0).reg 4 = 0 ∧
+    ((u.ctl 0).pc = pPrivD.length + 24 ∧ (u.ctl 0).reg 2 = 0 ∧ (u.ctl 0).reg 3 = 0 ∧ (u.ctl 0).reg 4 = 0 ∧
       (u.ctl 0).reg 5 = 0 ∧ Reg6Frozen u ∧ (u.ctl 0).reg 7 = 0 ∧ (u.ctl 0).reg 8 = 0 ∧
       (u.ctl 0).reg 9 = 0 ∧ MsgFrozenQ 2 u ∧ u.ref.ended 0 = false ∧ True) ∨
-    ((u.ctl 0).pc = 35 ∧ (u.ctl 0).reg 2 = 0 ∧ (u.ctl 0).reg 3 = 0 ∧ (u.ctl 0).reg 4 = 0 ∧
+    ((u.ctl 0).pc = pPrivD.length + 25 ∧ (u.ctl 0).reg 2 = 0 ∧ (u.ctl 0).reg 3 = 0 ∧ (u.ctl 0).reg 4 = 0 ∧
+      (u.ctl 0).reg 5 = 0 ∧ Reg6Frozen u ∧ (u.ctl 0).reg 7 = 0 ∧ (u.ctl 0).reg 8 = 0 ∧
+      (u.ctl 0).reg 9 = 0 ∧ MsgFrozenQ 2 u ∧ u.ref.ended 0 = false ∧ True) ∨
+    ((u.ctl 0).pc = pPrivD.length + 25 ∧ (u.ctl 0).reg 2 = 0 ∧ (u.ctl 0).reg 3 = 0 ∧ (u.ctl 0).reg 4 = 0 ∧
       (u.ctl 0).reg 5 = 0 ∧ Reg6Frozen u ∧ (u.ctl 0).reg 7 = 0 ∧ (u.ctl 0).reg 8 = 0 ∧
       (u.ctl 0).reg 9 = 0 ∧ MsgFrozenQ 2 u ∧ u.ref.ended 0 = true ∧ True))
 
@@ -197,7 +197,7 @@ theorem invPriv_init {M : CodeModel} (hE : M.elaborate = elaborateText) :
   rw [hinit]
   refine ⟨refCore_init, fun c _ => rfl, fun c _ => rfl, rfl, rfl, Or.inl ⟨?_, rfl, rfl, rfl,
     rfl, rfl, rfl, rfl, rfl, rfl, rfl, True.intro⟩⟩
-  show (Ctl.init (elaborateText p_priv) 0).pc = 10
+  show (Ctl.init (elaborateText p_priv) 0).pc = pPrivD.length
   simp only [Ctl.init, priv_entry_elab]
 
 /-- A frozen payload value stays frozen when the received answers grow. -/
@@ -432,7 +432,7 @@ theorem invPriv_crash {u : CSys} (hu : InvPriv u) :
   obtain ⟨hcore, -, -, -, -, -⟩ := hu
   refine ⟨refCore_crash hcore, fun c _ => rfl, fun c _ => rfl, rfl, rfl,
     Or.inl ⟨?_, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, True.intro⟩⟩
-  show (Ctl.init (elaborateText p_priv) 0).pc = 10
+  show (Ctl.init (elaborateText p_priv) 0).pc = pPrivD.length
   simp only [Ctl.init, priv_entry_elab]
 
 /-- A received answer in a core state carries a word payload. -/
