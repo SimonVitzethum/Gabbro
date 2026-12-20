@@ -122,6 +122,24 @@ theorem filterMap_session {α : Type} {ds : List DeclLine}
     · simp only [List.filterMap_cons, hrow, Option.toList_none, List.nil_append]
       exact ih (fun d hd => h d (List.mem_cons_of_mem _ hd))
 
+/-- Every selected row line of `m1RowDecls` is a row line. -/
+theorem mem_m1RowDecls_row {d : DeclLine} (hd : d ∈ m1RowDecls) : ∃ n, d = .row n := by
+  simp only [m1RowDecls, List.mem_map] at hd
+  obtain ⟨n, -, rfl⟩ := hd
+  exact ⟨n, rfl⟩
+
+/-- Appending the selected row lines to a header of session and row lines keeps every line
+    a session or a row line. -/
+theorem sess_or_row_append_m1 {ds : List DeclLine}
+    (hds : ∀ d ∈ ds, (∃ ch q side ts, d = .session ch q side ts) ∨ ∃ n, d = .row n) :
+    ∀ d ∈ ds ++ m1RowDecls,
+      (∃ ch q side ts, d = .session ch q side ts) ∨ ∃ n, d = .row n := by
+  intro d hd
+  rw [List.mem_append] at hd
+  rcases hd with hd | hd
+  · exact hds d hd
+  · exact Or.inr (mem_m1RowDecls_row hd)
+
 /-- No instruction of an ask-once text stands at or above `ds.length + 5`, and every
     instruction there is one of the five body forms (the `instrCases` field). -/
 theorem inout_elaborate_instr_cases {ds : List DeclLine}
@@ -425,10 +443,11 @@ theorem inoutFacts_print {M : CodeModel} (hE : M.elaborate = elaborateText)
 
 /-- The facts of `p_inout` under a model elaborating by `elaborateText`. -/
 theorem inoutFacts_p_inout {M : CodeModel} (hE : M.elaborate = elaborateText) :
-    InoutFacts M p_inout 3 := by
+    InoutFacts M p_inout pInoutD.length := by
   have hsess : ∀ d ∈ pInoutD, (∃ ch q side ts, d = .session ch q side ts) ∨ ∃ n, d = .row n := by
+    apply sess_or_row_append_m1
     intro d hd
-    simp only [pInoutD, List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hd
+    simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hd
     rcases hd with rfl | rfl | rfl
     · exact Or.inr ⟨7, rfl⟩
     · exact Or.inr ⟨3, rfl⟩
@@ -446,15 +465,17 @@ theorem inoutFacts_p_inout {M : CodeModel} (hE : M.elaborate = elaborateText) :
 /-- The facts of `p_sessA` under a model elaborating by `elaborateText`, for reuse by
     the session pair classification. -/
 theorem inoutFacts_p_sessA {M : CodeModel} (hE : M.elaborate = elaborateText) :
-    InoutFacts M p_sessA 4 := by
+    InoutFacts M p_sessA pSessAD.length := by
   have hsess : ∀ d ∈ pSessAD, (∃ ch q side ts, d = .session ch q side ts) ∨ ∃ n, d = .row n := by
+    apply sess_or_row_append_m1
     intro d hd
-    simp only [pSessAD, List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hd
-    rcases hd with rfl | rfl | rfl | rfl
+    simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hd
+    rcases hd with rfl | rfl | rfl | rfl | rfl
     · exact Or.inl ⟨0, 0, false, [(0, false, 0, 0), (0, true, 0, 0)], rfl⟩
     · exact Or.inr ⟨7, rfl⟩
     · exact Or.inr ⟨3, rfl⟩
     · exact Or.inr ⟨18, rfl⟩
+    · exact Or.inr ⟨20, rfl⟩
   have h3mem : 3 ∈ rowsOfText (printTextOf pSessAD (inoutBody pSessAD.length)) := by
     show 3 ∈ rowsOfText p_sessA
     rw [pSessA_text.2.1]
@@ -468,15 +489,17 @@ theorem inoutFacts_p_sessA {M : CodeModel} (hE : M.elaborate = elaborateText) :
 /-- The facts of `p_sessB` under a model elaborating by `elaborateText`, for reuse by
     the session pair classification. -/
 theorem inoutFacts_p_sessB {M : CodeModel} (hE : M.elaborate = elaborateText) :
-    InoutFacts M p_sessB 4 := by
+    InoutFacts M p_sessB pSessBD.length := by
   have hsess : ∀ d ∈ pSessBD, (∃ ch q side ts, d = .session ch q side ts) ∨ ∃ n, d = .row n := by
+    apply sess_or_row_append_m1
     intro d hd
-    simp only [pSessBD, List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hd
-    rcases hd with rfl | rfl | rfl | rfl
+    simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hd
+    rcases hd with rfl | rfl | rfl | rfl | rfl
     · exact Or.inl ⟨0, 0, true, [(0, false, 0, 0), (0, true, 0, 0)], rfl⟩
     · exact Or.inr ⟨7, rfl⟩
     · exact Or.inr ⟨3, rfl⟩
     · exact Or.inr ⟨18, rfl⟩
+    · exact Or.inr ⟨20, rfl⟩
   have h3mem : 3 ∈ rowsOfText (printTextOf pSessBD (inoutBody pSessBD.length)) := by
     show 3 ∈ rowsOfText p_sessB
     rw [pSessB_text.2.1]
