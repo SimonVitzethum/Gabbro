@@ -345,7 +345,7 @@ theorem stripText?_zero_id {cs : List Char}
       | exact False.elim (h1 rfl)
       | exact False.elim (h2 rfl)
       | exact False.elim (h3 rfl)
-      | rw [ih']
+      | (rw [ih'] <;> rfl)
 
 /-- Dropping while a predicate holds everywhere drops everything. -/
 theorem dropWhile_all_true {p : List Char → Bool} {ls : List (List Char)}
