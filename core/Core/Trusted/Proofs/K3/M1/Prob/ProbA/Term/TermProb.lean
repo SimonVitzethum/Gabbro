@@ -86,16 +86,7 @@ theorem term_progressEnabled {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaul
       exact absurd hfuel (not_le_of_gt hpos)
     · have hi : (elaborateText p_term).instr (u.ctl 0).pc = some .stop := by
         rw [hpc, term_instr_elab]
-        simp only [show ¬(pTermD.length + 10 = pTermD.length) by omega,
-          show ¬(pTermD.length + 10 = pTermD.length + 1) by omega,
-          show ¬(pTermD.length + 10 = pTermD.length + 2) by omega,
-          show ¬(pTermD.length + 10 = pTermD.length + 3) by omega,
-          show ¬(pTermD.length + 10 = pTermD.length + 4) by omega,
-          show ¬(pTermD.length + 10 = pTermD.length + 5) by omega,
-          show ¬(pTermD.length + 10 = pTermD.length + 6) by omega,
-          show ¬(pTermD.length + 10 = pTermD.length + 7) by omega,
-          show ¬(pTermD.length + 10 = pTermD.length + 8) by omega,
-          show ¬(pTermD.length + 10 = pTermD.length + 9) by omega, ↓reduceIte]
+        simp only [show ¬(pTermD.length + 10 = pTermD.length) by omega, show ¬(pTermD.length + 10 = pTermD.length + 1) by omega, show ¬(pTermD.length + 10 = pTermD.length + 2) by omega, show ¬(pTermD.length + 10 = pTermD.length + 3) by omega, show ¬(pTermD.length + 10 = pTermD.length + 4) by omega, show ¬(pTermD.length + 10 = pTermD.length + 5) by omega, show ¬(pTermD.length + 10 = pTermD.length + 6) by omega, show ¬(pTermD.length + 10 = pTermD.length + 7) by omega, show ¬(pTermD.length + 10 = pTermD.length + 8) by omega, show ¬(pTermD.length + 10 = pTermD.length + 9) by omega, ↓reduceIte]
       obtain ⟨hstep, -⟩ := term_actChoice_step hf hc hu' hend
       obtain ⟨vv, d, cell, w, rd, hev⟩ := actChoice_stop_event hi
       rw [hev] at hstep
@@ -128,86 +119,49 @@ theorem term_progressEnabled {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaul
         exact hend
       · have hi : (elaborateText p_term).instr (u.ctl 0).pc = some (.const 4 10) := by
           rw [hpc, term_instr_elab]
-          simp only [show ¬(pTermD.length + 2 = pTermD.length) by omega,
-            show ¬(pTermD.length + 2 = pTermD.length + 1) by omega,
-            ↓reduceIte]
+          simp only [show ¬(pTermD.length + 2 = pTermD.length) by omega, show ¬(pTermD.length + 2 = pTermD.length + 1) by omega, ↓reduceIte]
         rw [hu1def]
         simp only [actChoice, hi, execStepOf]
         exact hend
       · have hi : (elaborateText p_term).instr (u.ctl 0).pc = some (.const 5 1) := by
           rw [hpc, term_instr_elab]
-          simp only [show ¬(pTermD.length + 3 = pTermD.length) by omega,
-            show ¬(pTermD.length + 3 = pTermD.length + 1) by omega,
-            show ¬(pTermD.length + 3 = pTermD.length + 2) by omega, ↓reduceIte]
+          simp only [show ¬(pTermD.length + 3 = pTermD.length) by omega, show ¬(pTermD.length + 3 = pTermD.length + 1) by omega, show ¬(pTermD.length + 3 = pTermD.length + 2) by omega, ↓reduceIte]
         rw [hu1def]
         simp only [actChoice, hi, execStepOf]
         exact hend
       · have hi : (elaborateText p_term).instr (u.ctl 0).pc = some (.take 1 0) := by
           rw [hpc, term_instr_elab]
-          simp only [show ¬(pTermD.length + 4 = pTermD.length) by omega,
-            show ¬(pTermD.length + 4 = pTermD.length + 1) by omega,
-            show ¬(pTermD.length + 4 = pTermD.length + 2) by omega,
-            show ¬(pTermD.length + 4 = pTermD.length + 3) by omega, ↓reduceIte]
+          simp only [show ¬(pTermD.length + 4 = pTermD.length) by omega, show ¬(pTermD.length + 4 = pTermD.length + 1) by omega, show ¬(pTermD.length + 4 = pTermD.length + 2) by omega, show ¬(pTermD.length + 4 = pTermD.length + 3) by omega, ↓reduceIte]
         rw [hu1def]
         simp only [actChoice, hi, execStepOf]
         exact hend
       · have hi : (elaborateText p_term).instr (u.ctl 0).pc = some (.msgPayload 2 1) := by
           rw [hpc, term_instr_elab]
-          simp only [show ¬(pTermD.length + 5 = pTermD.length) by omega,
-            show ¬(pTermD.length + 5 = pTermD.length + 1) by omega,
-            show ¬(pTermD.length + 5 = pTermD.length + 2) by omega,
-            show ¬(pTermD.length + 5 = pTermD.length + 3) by omega,
-            show ¬(pTermD.length + 5 = pTermD.length + 4) by omega, ↓reduceIte]
+          simp only [show ¬(pTermD.length + 5 = pTermD.length) by omega, show ¬(pTermD.length + 5 = pTermD.length + 1) by omega, show ¬(pTermD.length + 5 = pTermD.length + 2) by omega, show ¬(pTermD.length + 5 = pTermD.length + 3) by omega, show ¬(pTermD.length + 5 = pTermD.length + 4) by omega, ↓reduceIte]
         rw [hu1def]
         simp only [actChoice, hi, execStepOf]
         exact hend
       · have hi : (elaborateText p_term).instr (u.ctl 0).pc = some (.branch 2 (pTermD.length + 10)) := by
           rw [hpc, term_instr_elab]
-          simp only [show ¬(pTermD.length + 6 = pTermD.length) by omega,
-            show ¬(pTermD.length + 6 = pTermD.length + 1) by omega,
-            show ¬(pTermD.length + 6 = pTermD.length + 2) by omega,
-            show ¬(pTermD.length + 6 = pTermD.length + 3) by omega,
-            show ¬(pTermD.length + 6 = pTermD.length + 4) by omega,
-            show ¬(pTermD.length + 6 = pTermD.length + 5) by omega, ↓reduceIte]
+          simp only [show ¬(pTermD.length + 6 = pTermD.length) by omega, show ¬(pTermD.length + 6 = pTermD.length + 1) by omega, show ¬(pTermD.length + 6 = pTermD.length + 2) by omega, show ¬(pTermD.length + 6 = pTermD.length + 3) by omega, show ¬(pTermD.length + 6 = pTermD.length + 4) by omega, show ¬(pTermD.length + 6 = pTermD.length + 5) by omega, ↓reduceIte]
         rw [hu1def]
         simp only [actChoice, hi, execStepOf]
         exact hend
       · have hi : (elaborateText p_term).instr (u.ctl 0).pc = some (.arith .add 3 3 5) := by
           rw [hpc, term_instr_elab]
-          simp only [show ¬(pTermD.length + 7 = pTermD.length) by omega,
-            show ¬(pTermD.length + 7 = pTermD.length + 1) by omega,
-            show ¬(pTermD.length + 7 = pTermD.length + 2) by omega,
-            show ¬(pTermD.length + 7 = pTermD.length + 3) by omega,
-            show ¬(pTermD.length + 7 = pTermD.length + 4) by omega,
-            show ¬(pTermD.length + 7 = pTermD.length + 5) by omega,
-            show ¬(pTermD.length + 7 = pTermD.length + 6) by omega, ↓reduceIte]
+          simp only [show ¬(pTermD.length + 7 = pTermD.length) by omega, show ¬(pTermD.length + 7 = pTermD.length + 1) by omega, show ¬(pTermD.length + 7 = pTermD.length + 2) by omega, show ¬(pTermD.length + 7 = pTermD.length + 3) by omega, show ¬(pTermD.length + 7 = pTermD.length + 4) by omega, show ¬(pTermD.length + 7 = pTermD.length + 5) by omega, show ¬(pTermD.length + 7 = pTermD.length + 6) by omega, ↓reduceIte]
         rw [hu1def]
         simp only [actChoice, hi, execStepOf]
         exact hend
       · have hi : (elaborateText p_term).instr (u.ctl 0).pc = some (.arith .sub 6 4 3) := by
           rw [hpc, term_instr_elab]
-          simp only [show ¬(pTermD.length + 8 = pTermD.length) by omega,
-            show ¬(pTermD.length + 8 = pTermD.length + 1) by omega,
-            show ¬(pTermD.length + 8 = pTermD.length + 2) by omega,
-            show ¬(pTermD.length + 8 = pTermD.length + 3) by omega,
-            show ¬(pTermD.length + 8 = pTermD.length + 4) by omega,
-            show ¬(pTermD.length + 8 = pTermD.length + 5) by omega,
-            show ¬(pTermD.length + 8 = pTermD.length + 6) by omega,
-            show ¬(pTermD.length + 8 = pTermD.length + 7) by omega, ↓reduceIte]
+          simp only [show ¬(pTermD.length + 8 = pTermD.length) by omega, show ¬(pTermD.length + 8 = pTermD.length + 1) by omega, show ¬(pTermD.length + 8 = pTermD.length + 2) by omega, show ¬(pTermD.length + 8 = pTermD.length + 3) by omega, show ¬(pTermD.length + 8 = pTermD.length + 4) by omega, show ¬(pTermD.length + 8 = pTermD.length + 5) by omega, show ¬(pTermD.length + 8 = pTermD.length + 6) by omega, show ¬(pTermD.length + 8 = pTermD.length + 7) by omega, ↓reduceIte]
         rw [hu1def]
         simp only [actChoice, hi, execStepOf]
         exact hend
       · have hi : (elaborateText p_term).instr (u.ctl 0).pc = some (.branch 6 (pTermD.length + 4)) := by
           rw [hpc, term_instr_elab]
-          simp only [show ¬(pTermD.length + 9 = pTermD.length) by omega,
-            show ¬(pTermD.length + 9 = pTermD.length + 1) by omega,
-            show ¬(pTermD.length + 9 = pTermD.length + 2) by omega,
-            show ¬(pTermD.length + 9 = pTermD.length + 3) by omega,
-            show ¬(pTermD.length + 9 = pTermD.length + 4) by omega,
-            show ¬(pTermD.length + 9 = pTermD.length + 5) by omega,
-            show ¬(pTermD.length + 9 = pTermD.length + 6) by omega,
-            show ¬(pTermD.length + 9 = pTermD.length + 7) by omega,
-            show ¬(pTermD.length + 9 = pTermD.length + 8) by omega, ↓reduceIte]
+          simp only [show ¬(pTermD.length + 9 = pTermD.length) by omega, show ¬(pTermD.length + 9 = pTermD.length + 1) by omega, show ¬(pTermD.length + 9 = pTermD.length + 2) by omega, show ¬(pTermD.length + 9 = pTermD.length + 3) by omega, show ¬(pTermD.length + 9 = pTermD.length + 4) by omega, show ¬(pTermD.length + 9 = pTermD.length + 5) by omega, show ¬(pTermD.length + 9 = pTermD.length + 6) by omega, show ¬(pTermD.length + 9 = pTermD.length + 7) by omega, show ¬(pTermD.length + 9 = pTermD.length + 8) by omega, ↓reduceIte]
         rw [hu1def]
         simp only [actChoice, hi, execStepOf]
         exact hend
@@ -234,9 +188,7 @@ theorem term_progressEnabled {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaul
         omega
       · have hi : (elaborateText p_term).instr (u.ctl 0).pc = some (.const 4 10) := by
           rw [hpc, term_instr_elab]
-          simp only [show ¬(pTermD.length + 2 = pTermD.length) by omega,
-            show ¬(pTermD.length + 2 = pTermD.length + 1) by omega,
-            ↓reduceIte]
+          simp only [show ¬(pTermD.length + 2 = pTermD.length) by omega, show ¬(pTermD.length + 2 = pTermD.length + 1) by omega, ↓reduceIte]
         have hpcA : ((u.ctl 0).atJoin (elaborateText p_term)).pc = (u.ctl 0).pc := rfl
         have hpc1 : (u1.ctl 0).pc = pTermD.length + 3 := by
           rw [hu1def, actChoice_succ_pc hi]
@@ -246,9 +198,7 @@ theorem term_progressEnabled {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaul
         omega
       · have hi : (elaborateText p_term).instr (u.ctl 0).pc = some (.const 5 1) := by
           rw [hpc, term_instr_elab]
-          simp only [show ¬(pTermD.length + 3 = pTermD.length) by omega,
-            show ¬(pTermD.length + 3 = pTermD.length + 1) by omega,
-            show ¬(pTermD.length + 3 = pTermD.length + 2) by omega, ↓reduceIte]
+          simp only [show ¬(pTermD.length + 3 = pTermD.length) by omega, show ¬(pTermD.length + 3 = pTermD.length + 1) by omega, show ¬(pTermD.length + 3 = pTermD.length + 2) by omega, ↓reduceIte]
         have hpcA : ((u.ctl 0).atJoin (elaborateText p_term)).pc = (u.ctl 0).pc := rfl
         have hpc1 : (u1.ctl 0).pc = pTermD.length + 4 := by
           rw [hu1def, actChoice_succ_pc hi]
@@ -262,10 +212,7 @@ theorem term_progressEnabled {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaul
         omega
       · have hi : (elaborateText p_term).instr (u.ctl 0).pc = some (.take 1 0) := by
           rw [hpc, term_instr_elab]
-          simp only [show ¬(pTermD.length + 4 = pTermD.length) by omega,
-            show ¬(pTermD.length + 4 = pTermD.length + 1) by omega,
-            show ¬(pTermD.length + 4 = pTermD.length + 2) by omega,
-            show ¬(pTermD.length + 4 = pTermD.length + 3) by omega, ↓reduceIte]
+          simp only [show ¬(pTermD.length + 4 = pTermD.length) by omega, show ¬(pTermD.length + 4 = pTermD.length + 1) by omega, show ¬(pTermD.length + 4 = pTermD.length + 2) by omega, show ¬(pTermD.length + 4 = pTermD.length + 3) by omega, ↓reduceIte]
         have hpcA : ((u.ctl 0).atJoin (elaborateText p_term)).pc = (u.ctl 0).pc := rfl
         have hpc1 : (u1.ctl 0).pc = pTermD.length + 5 := by
           rw [hu1def, actChoice_succ_pc hi]
@@ -283,11 +230,7 @@ theorem term_progressEnabled {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaul
         exact Nat.lt_succ_self _
       · have hi : (elaborateText p_term).instr (u.ctl 0).pc = some (.msgPayload 2 1) := by
           rw [hpc, term_instr_elab]
-          simp only [show ¬(pTermD.length + 5 = pTermD.length) by omega,
-            show ¬(pTermD.length + 5 = pTermD.length + 1) by omega,
-            show ¬(pTermD.length + 5 = pTermD.length + 2) by omega,
-            show ¬(pTermD.length + 5 = pTermD.length + 3) by omega,
-            show ¬(pTermD.length + 5 = pTermD.length + 4) by omega, ↓reduceIte]
+          simp only [show ¬(pTermD.length + 5 = pTermD.length) by omega, show ¬(pTermD.length + 5 = pTermD.length + 1) by omega, show ¬(pTermD.length + 5 = pTermD.length + 2) by omega, show ¬(pTermD.length + 5 = pTermD.length + 3) by omega, show ¬(pTermD.length + 5 = pTermD.length + 4) by omega, ↓reduceIte]
         have hpcA : ((u.ctl 0).atJoin (elaborateText p_term)).pc = (u.ctl 0).pc := rfl
         have hpc1 : (u1.ctl 0).pc = pTermD.length + 6 := by
           rw [hu1def, actChoice_succ_pc hi]
@@ -305,12 +248,7 @@ theorem term_progressEnabled {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaul
         exact Nat.lt_succ_self _
       · have hi : (elaborateText p_term).instr (u.ctl 0).pc = some (.branch 2 (pTermD.length + 10)) := by
           rw [hpc, term_instr_elab]
-          simp only [show ¬(pTermD.length + 6 = pTermD.length) by omega,
-            show ¬(pTermD.length + 6 = pTermD.length + 1) by omega,
-            show ¬(pTermD.length + 6 = pTermD.length + 2) by omega,
-            show ¬(pTermD.length + 6 = pTermD.length + 3) by omega,
-            show ¬(pTermD.length + 6 = pTermD.length + 4) by omega,
-            show ¬(pTermD.length + 6 = pTermD.length + 5) by omega, ↓reduceIte]
+          simp only [show ¬(pTermD.length + 6 = pTermD.length) by omega, show ¬(pTermD.length + 6 = pTermD.length + 1) by omega, show ¬(pTermD.length + 6 = pTermD.length + 2) by omega, show ¬(pTermD.length + 6 = pTermD.length + 3) by omega, show ¬(pTermD.length + 6 = pTermD.length + 4) by omega, show ¬(pTermD.length + 6 = pTermD.length + 5) by omega, ↓reduceIte]
         have hregA : ((u.ctl 0).atJoin (elaborateText p_term)).reg 2 = (u.ctl 0).reg 2 := rfl
         have hpcA : ((u.ctl 0).atJoin (elaborateText p_term)).pc = (u.ctl 0).pc := rfl
         have hreg3 : (u1.ctl 0).reg 3 = (u.ctl 0).reg 3 := by
@@ -338,13 +276,7 @@ theorem term_progressEnabled {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaul
       · have hi : (elaborateText p_term).instr (u.ctl 0).pc =
             some (.arith .add 3 3 5) := by
           rw [hpc, term_instr_elab]
-          simp only [show ¬(pTermD.length + 7 = pTermD.length) by omega,
-            show ¬(pTermD.length + 7 = pTermD.length + 1) by omega,
-            show ¬(pTermD.length + 7 = pTermD.length + 2) by omega,
-            show ¬(pTermD.length + 7 = pTermD.length + 3) by omega,
-            show ¬(pTermD.length + 7 = pTermD.length + 4) by omega,
-            show ¬(pTermD.length + 7 = pTermD.length + 5) by omega,
-            show ¬(pTermD.length + 7 = pTermD.length + 6) by omega, ↓reduceIte]
+          simp only [show ¬(pTermD.length + 7 = pTermD.length) by omega, show ¬(pTermD.length + 7 = pTermD.length + 1) by omega, show ¬(pTermD.length + 7 = pTermD.length + 2) by omega, show ¬(pTermD.length + 7 = pTermD.length + 3) by omega, show ¬(pTermD.length + 7 = pTermD.length + 4) by omega, show ¬(pTermD.length + 7 = pTermD.length + 5) by omega, show ¬(pTermD.length + 7 = pTermD.length + 6) by omega, ↓reduceIte]
         have hpcA : ((u.ctl 0).atJoin (elaborateText p_term)).pc = (u.ctl 0).pc := rfl
         have hpc1 : (u1.ctl 0).pc = pTermD.length + 8 := by
           rw [hu1def, actChoice_succ_pc hi]
@@ -374,14 +306,7 @@ theorem term_progressEnabled {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaul
       · have hi : (elaborateText p_term).instr (u.ctl 0).pc =
             some (.arith .sub 6 4 3) := by
           rw [hpc, term_instr_elab]
-          simp only [show ¬(pTermD.length + 8 = pTermD.length) by omega,
-            show ¬(pTermD.length + 8 = pTermD.length + 1) by omega,
-            show ¬(pTermD.length + 8 = pTermD.length + 2) by omega,
-            show ¬(pTermD.length + 8 = pTermD.length + 3) by omega,
-            show ¬(pTermD.length + 8 = pTermD.length + 4) by omega,
-            show ¬(pTermD.length + 8 = pTermD.length + 5) by omega,
-            show ¬(pTermD.length + 8 = pTermD.length + 6) by omega,
-            show ¬(pTermD.length + 8 = pTermD.length + 7) by omega, ↓reduceIte]
+          simp only [show ¬(pTermD.length + 8 = pTermD.length) by omega, show ¬(pTermD.length + 8 = pTermD.length + 1) by omega, show ¬(pTermD.length + 8 = pTermD.length + 2) by omega, show ¬(pTermD.length + 8 = pTermD.length + 3) by omega, show ¬(pTermD.length + 8 = pTermD.length + 4) by omega, show ¬(pTermD.length + 8 = pTermD.length + 5) by omega, show ¬(pTermD.length + 8 = pTermD.length + 6) by omega, show ¬(pTermD.length + 8 = pTermD.length + 7) by omega, ↓reduceIte]
         have hpcA : ((u.ctl 0).atJoin (elaborateText p_term)).pc = (u.ctl 0).pc := rfl
         have hpc1 : (u1.ctl 0).pc = pTermD.length + 9 := by
           rw [hu1def, actChoice_succ_pc hi]
@@ -395,15 +320,7 @@ theorem term_progressEnabled {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaul
         exact Nat.add_lt_add_right (by omega) _
       · have hi : (elaborateText p_term).instr (u.ctl 0).pc = some (.branch 6 (pTermD.length + 4)) := by
           rw [hpc, term_instr_elab]
-          simp only [show ¬(pTermD.length + 9 = pTermD.length) by omega,
-            show ¬(pTermD.length + 9 = pTermD.length + 1) by omega,
-            show ¬(pTermD.length + 9 = pTermD.length + 2) by omega,
-            show ¬(pTermD.length + 9 = pTermD.length + 3) by omega,
-            show ¬(pTermD.length + 9 = pTermD.length + 4) by omega,
-            show ¬(pTermD.length + 9 = pTermD.length + 5) by omega,
-            show ¬(pTermD.length + 9 = pTermD.length + 6) by omega,
-            show ¬(pTermD.length + 9 = pTermD.length + 7) by omega,
-            show ¬(pTermD.length + 9 = pTermD.length + 8) by omega, ↓reduceIte]
+          simp only [show ¬(pTermD.length + 9 = pTermD.length) by omega, show ¬(pTermD.length + 9 = pTermD.length + 1) by omega, show ¬(pTermD.length + 9 = pTermD.length + 2) by omega, show ¬(pTermD.length + 9 = pTermD.length + 3) by omega, show ¬(pTermD.length + 9 = pTermD.length + 4) by omega, show ¬(pTermD.length + 9 = pTermD.length + 5) by omega, show ¬(pTermD.length + 9 = pTermD.length + 6) by omega, show ¬(pTermD.length + 9 = pTermD.length + 7) by omega, show ¬(pTermD.length + 9 = pTermD.length + 8) by omega, ↓reduceIte]
         have hregA : ((u.ctl 0).atJoin (elaborateText p_term)).reg 6 = (u.ctl 0).reg 6 := rfl
         have hpcA : ((u.ctl 0).atJoin (elaborateText p_term)).pc = (u.ctl 0).pc := rfl
         have hreg3 : (u1.ctl 0).reg 3 = (u.ctl 0).reg 3 := by
@@ -447,89 +364,34 @@ theorem term_progressEnabled {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaul
           simp only [↓reduceIte, Option.some_ne_none, not_false_eq_true]
           intro hcon; cases hcon
         · rw [hpc, term_instr_elab]
-          simp only [show ¬(pTermD.length + 1 = pTermD.length) by omega, ↓reduceIte, Option.some_ne_none,
-            not_false_eq_true]
+        simp only [show ¬(pTermD.length + 1 = pTermD.length) by omega, ↓reduceIte, Option.some_ne_none, not_false_eq_true]
           intro hcon; cases hcon
         · rw [hpc, term_instr_elab]
-          simp only [show ¬(pTermD.length + 2 = pTermD.length) by omega,
-            show ¬(pTermD.length + 2 = pTermD.length + 1) by omega,
-            ↓reduceIte, Option.some_ne_none, not_false_eq_true]
+        simp only [show ¬(pTermD.length + 2 = pTermD.length) by omega, show ¬(pTermD.length + 2 = pTermD.length + 1) by omega, ↓reduceIte, Option.some_ne_none, not_false_eq_true]
           intro hcon; cases hcon
         · rw [hpc, term_instr_elab]
-          simp only [show ¬(pTermD.length + 3 = pTermD.length) by omega,
-            show ¬(pTermD.length + 3 = pTermD.length + 1) by omega,
-            show ¬(pTermD.length + 3 = pTermD.length + 2) by omega, ↓reduceIte, Option.some_ne_none,
-            not_false_eq_true]
+        simp only [show ¬(pTermD.length + 3 = pTermD.length) by omega, show ¬(pTermD.length + 3 = pTermD.length + 1) by omega, show ¬(pTermD.length + 3 = pTermD.length + 2) by omega, ↓reduceIte, Option.some_ne_none, not_false_eq_true]
           intro hcon; cases hcon
         · rw [hpc, term_instr_elab]
-          simp only [show ¬(pTermD.length + 4 = pTermD.length) by omega,
-            show ¬(pTermD.length + 4 = pTermD.length + 1) by omega,
-            show ¬(pTermD.length + 4 = pTermD.length + 2) by omega,
-            show ¬(pTermD.length + 4 = pTermD.length + 3) by omega, ↓reduceIte,
-            Option.some_ne_none, not_false_eq_true]
+        simp only [show ¬(pTermD.length + 4 = pTermD.length) by omega, show ¬(pTermD.length + 4 = pTermD.length + 1) by omega, show ¬(pTermD.length + 4 = pTermD.length + 2) by omega, show ¬(pTermD.length + 4 = pTermD.length + 3) by omega, ↓reduceIte, Option.some_ne_none, not_false_eq_true]
           intro hcon; cases hcon
         · rw [hpc, term_instr_elab]
-          simp only [show ¬(pTermD.length + 5 = pTermD.length) by omega,
-            show ¬(pTermD.length + 5 = pTermD.length + 1) by omega,
-            show ¬(pTermD.length + 5 = pTermD.length + 2) by omega,
-            show ¬(pTermD.length + 5 = pTermD.length + 3) by omega,
-            show ¬(pTermD.length + 5 = pTermD.length + 4) by omega, ↓reduceIte, Option.some_ne_none,
-            not_false_eq_true]
+        simp only [show ¬(pTermD.length + 5 = pTermD.length) by omega, show ¬(pTermD.length + 5 = pTermD.length + 1) by omega, show ¬(pTermD.length + 5 = pTermD.length + 2) by omega, show ¬(pTermD.length + 5 = pTermD.length + 3) by omega, show ¬(pTermD.length + 5 = pTermD.length + 4) by omega, ↓reduceIte, Option.some_ne_none, not_false_eq_true]
           intro hcon; cases hcon
         · rw [hpc, term_instr_elab]
-          simp only [show ¬(pTermD.length + 6 = pTermD.length) by omega,
-            show ¬(pTermD.length + 6 = pTermD.length + 1) by omega,
-            show ¬(pTermD.length + 6 = pTermD.length + 2) by omega,
-            show ¬(pTermD.length + 6 = pTermD.length + 3) by omega,
-            show ¬(pTermD.length + 6 = pTermD.length + 4) by omega,
-            show ¬(pTermD.length + 6 = pTermD.length + 5) by omega, ↓reduceIte,
-            Option.some_ne_none, not_false_eq_true]
+        simp only [show ¬(pTermD.length + 6 = pTermD.length) by omega, show ¬(pTermD.length + 6 = pTermD.length + 1) by omega, show ¬(pTermD.length + 6 = pTermD.length + 2) by omega, show ¬(pTermD.length + 6 = pTermD.length + 3) by omega, show ¬(pTermD.length + 6 = pTermD.length + 4) by omega, show ¬(pTermD.length + 6 = pTermD.length + 5) by omega, ↓reduceIte, Option.some_ne_none, not_false_eq_true]
           intro hcon; cases hcon
         · rw [hpc, term_instr_elab]
-          simp only [show ¬(pTermD.length + 7 = pTermD.length) by omega,
-            show ¬(pTermD.length + 7 = pTermD.length + 1) by omega,
-            show ¬(pTermD.length + 7 = pTermD.length + 2) by omega,
-            show ¬(pTermD.length + 7 = pTermD.length + 3) by omega,
-            show ¬(pTermD.length + 7 = pTermD.length + 4) by omega,
-            show ¬(pTermD.length + 7 = pTermD.length + 5) by omega,
-            show ¬(pTermD.length + 7 = pTermD.length + 6) by omega, ↓reduceIte, Option.some_ne_none,
-            not_false_eq_true]
+        simp only [show ¬(pTermD.length + 7 = pTermD.length) by omega, show ¬(pTermD.length + 7 = pTermD.length + 1) by omega, show ¬(pTermD.length + 7 = pTermD.length + 2) by omega, show ¬(pTermD.length + 7 = pTermD.length + 3) by omega, show ¬(pTermD.length + 7 = pTermD.length + 4) by omega, show ¬(pTermD.length + 7 = pTermD.length + 5) by omega, show ¬(pTermD.length + 7 = pTermD.length + 6) by omega, ↓reduceIte, Option.some_ne_none, not_false_eq_true]
           intro hcon; cases hcon
         · rw [hpc, term_instr_elab]
-          simp only [show ¬(pTermD.length + 8 = pTermD.length) by omega,
-            show ¬(pTermD.length + 8 = pTermD.length + 1) by omega,
-            show ¬(pTermD.length + 8 = pTermD.length + 2) by omega,
-            show ¬(pTermD.length + 8 = pTermD.length + 3) by omega,
-            show ¬(pTermD.length + 8 = pTermD.length + 4) by omega,
-            show ¬(pTermD.length + 8 = pTermD.length + 5) by omega,
-            show ¬(pTermD.length + 8 = pTermD.length + 6) by omega,
-            show ¬(pTermD.length + 8 = pTermD.length + 7) by omega, ↓reduceIte,
-            Option.some_ne_none, not_false_eq_true]
+        simp only [show ¬(pTermD.length + 8 = pTermD.length) by omega, show ¬(pTermD.length + 8 = pTermD.length + 1) by omega, show ¬(pTermD.length + 8 = pTermD.length + 2) by omega, show ¬(pTermD.length + 8 = pTermD.length + 3) by omega, show ¬(pTermD.length + 8 = pTermD.length + 4) by omega, show ¬(pTermD.length + 8 = pTermD.length + 5) by omega, show ¬(pTermD.length + 8 = pTermD.length + 6) by omega, show ¬(pTermD.length + 8 = pTermD.length + 7) by omega, ↓reduceIte, Option.some_ne_none, not_false_eq_true]
           intro hcon; cases hcon
         · rw [hpc, term_instr_elab]
-          simp only [show ¬(pTermD.length + 9 = pTermD.length) by omega,
-            show ¬(pTermD.length + 9 = pTermD.length + 1) by omega,
-            show ¬(pTermD.length + 9 = pTermD.length + 2) by omega,
-            show ¬(pTermD.length + 9 = pTermD.length + 3) by omega,
-            show ¬(pTermD.length + 9 = pTermD.length + 4) by omega,
-            show ¬(pTermD.length + 9 = pTermD.length + 5) by omega,
-            show ¬(pTermD.length + 9 = pTermD.length + 6) by omega,
-            show ¬(pTermD.length + 9 = pTermD.length + 7) by omega,
-            show ¬(pTermD.length + 9 = pTermD.length + 8) by omega, ↓reduceIte, Option.some_ne_none,
-            not_false_eq_true]
+        simp only [show ¬(pTermD.length + 9 = pTermD.length) by omega, show ¬(pTermD.length + 9 = pTermD.length + 1) by omega, show ¬(pTermD.length + 9 = pTermD.length + 2) by omega, show ¬(pTermD.length + 9 = pTermD.length + 3) by omega, show ¬(pTermD.length + 9 = pTermD.length + 4) by omega, show ¬(pTermD.length + 9 = pTermD.length + 5) by omega, show ¬(pTermD.length + 9 = pTermD.length + 6) by omega, show ¬(pTermD.length + 9 = pTermD.length + 7) by omega, show ¬(pTermD.length + 9 = pTermD.length + 8) by omega, ↓reduceIte, Option.some_ne_none, not_false_eq_true]
           intro hcon; cases hcon
         · rw [hpc, term_instr_elab]
-          simp only [show ¬(pTermD.length + 10 = pTermD.length) by omega,
-            show ¬(pTermD.length + 10 = pTermD.length + 1) by omega,
-            show ¬(pTermD.length + 10 = pTermD.length + 2) by omega,
-            show ¬(pTermD.length + 10 = pTermD.length + 3) by omega,
-            show ¬(pTermD.length + 10 = pTermD.length + 4) by omega,
-            show ¬(pTermD.length + 10 = pTermD.length + 5) by omega,
-            show ¬(pTermD.length + 10 = pTermD.length + 6) by omega,
-            show ¬(pTermD.length + 10 = pTermD.length + 7) by omega,
-            show ¬(pTermD.length + 10 = pTermD.length + 8) by omega,
-            show ¬(pTermD.length + 10 = pTermD.length + 9) by omega, ↓reduceIte,
-            Option.some_ne_none, not_false_eq_true]
+        simp only [show ¬(pTermD.length + 10 = pTermD.length) by omega, show ¬(pTermD.length + 10 = pTermD.length + 1) by omega, show ¬(pTermD.length + 10 = pTermD.length + 2) by omega, show ¬(pTermD.length + 10 = pTermD.length + 3) by omega, show ¬(pTermD.length + 10 = pTermD.length + 4) by omega, show ¬(pTermD.length + 10 = pTermD.length + 5) by omega, show ¬(pTermD.length + 10 = pTermD.length + 6) by omega, show ¬(pTermD.length + 10 = pTermD.length + 7) by omega, show ¬(pTermD.length + 10 = pTermD.length + 8) by omega, show ¬(pTermD.length + 10 = pTermD.length + 9) by omega, ↓reduceIte, Option.some_ne_none, not_false_eq_true]
           intro hcon; cases hcon
         · rw [hend12] at hend
           cases hend
