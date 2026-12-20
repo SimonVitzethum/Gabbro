@@ -142,7 +142,11 @@ theorem outStepPred_event {hw : Hw} (hpw : hw.pageWords ≠ 0)
           .tick 0 d rd, .touch 0 cell w] := rfl
     rw [hemit]
     refine Gabbro.Core.Goal.M1.Inout.allSteps_cons ⟨⟨hover, hfreed, fun h => (by cases h),
-      Nat.pos_of_ne_zero hpw, hbound, fun off ty w2 hw2 => rawLayout_width_pos hw2,
+      Nat.pos_of_ne_zero hpw, hbound, fun off ty w2 hoff hlay =>
+        ⟨rawLayout_width_pos hlay, by
+          simp only [rawLayout, hoff, ↓reduceIte] at hlay
+          have h1w : w2 = 1 := congrArg Prod.snd (Option.some.inj hlay).symm
+          omega⟩,
       fun b2 n2 hd => (by rw [hdurf] at hd; cases hd)⟩, True.intro, True.intro,
       True.intro, True.intro, True.intro, True.intro, True.intro, Or.inl True.intro,
       True.intro, True.intro, fun _ cap hcap => (by cases hcap),
@@ -346,10 +350,13 @@ theorem outStepPred_event {hw : Hw} (hpw : hw.pageWords ≠ 0)
           · exact (hnotrev hmemr).elim
         have husable1 : Usable u.ref 1 cap := ⟨hheld1, cellU, hcellU, hstateU, hgenU⟩
         obtain ⟨hlo, hhi⟩ := onPages_in_cell hpw halignU hmodU hpg
-        have hlayoutcap : cellU.layout (ev.loc - cap.loc) = some (ev.ty, ev.width) :=
-          hrec hlo hhi
         have hofflt : ev.loc - cap.loc < cellU.size :=
           (Nat.sub_lt_iff_lt_add hlo).mpr (by rw [Nat.add_comm]; exact hhi)
+        have hlayoutcap : cellU.layout (ev.loc - cap.loc) = some (ev.ty, ev.width) := by
+          rcases hrec hlo hhi with hn | hs
+          · rw [hlayU] at hn
+            simp only [rawLayout, hofflt, ↓reduceIte, reduceCtorEq] at hn
+          · exact hs
         have hty : (ev.ty, ev.width) = (0, 1) := by
           have h1 := hlayoutcap
           rw [hlayU] at h1
@@ -411,7 +418,11 @@ theorem outStepPred_event {hw : Hw} (hpw : hw.pageWords ≠ 0)
         [.alloc 1 base size 0 .data pup 0 (rawLayout size) false 0] := rfl
     rw [hemit]
     exact Gabbro.Core.Goal.M1.Inout.allSteps_cons ⟨⟨hover, hfreed, fun h => (by cases h),
-      hsizepos, hbound, fun off ty w2 hw2 => rawLayout_width_pos hw2,
+      hsizepos, hbound, fun off ty w2 hoff hlay =>
+        ⟨rawLayout_width_pos hlay, by
+          simp only [rawLayout, hoff, ↓reduceIte] at hlay
+          have h1w : w2 = 1 := congrArg Prod.snd (Option.some.inj hlay).symm
+          omega⟩,
       fun b2 n2 hd => (by rw [hdurf] at hd; cases hd)⟩, True.intro, True.intro,
       True.intro, True.intro, True.intro, True.intro, True.intro, Or.inl True.intro,
       True.intro, True.intro,
