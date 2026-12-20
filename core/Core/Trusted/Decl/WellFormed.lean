@@ -78,8 +78,9 @@ guessing bound has `p < r` with `0 < k`, a declared share is above zero), a boun
     asking devices ask disjoint question progressions, a monitor device's secure domain differs from its
     normal domain, no device parameter the trusted base would correct (stride, size, width, period) is
     written zero, the device base is above zero, every declared word fits below `2 ^ 64` (a durable
-    region fits the address word), sends and asks are declared together (both or neither), and no line
-    after the header looks like a declaration (`declareLine`), except an assignment head. -/
+    region fits the address word), sends and asks are declared together (both or neither), a selected row
+    of a kind that reads no argument (every kind except 0, 1, 2, 4, 6 and 16) carries argument zero, and
+    no line after the header looks like a declaration (`declareLine`), except an assignment head. -/
 def DeclsWellFormed (text : String) : Prop :=
   (∀ d ∈ declsOf text, d.isSome = true) ∧
     (∀ dv c ps, some (DeclLine.device dv c ps) ∈ declsOf text → c ≠ 0 ∧ (deviceAsks dv = true → ps ≠ []) ∧ (∀ k, some
@@ -110,8 +111,9 @@ def DeclsWellFormed (text : String) : Prop :=
       ((splitCharsAll (· == '\n') (stripText 0 text.toList)).takeWhile headerLine).length ≤ l ∧
       l < (splitCharsAll (· == '\n') (stripText 0 text.toList)).length) ∧
     (∀ n, some (DeclLine.constTime n) ∈ declsOf text → 0 < n ∧ n < 2 ^ 64) ∧
-    (∀ i, some (DeclLine.row i) ∈ declsOf text → i < 2 ^ 64 ∧ i % 32 ≤ 22 ∧
-      ((i % 32 = 4 ∨ i % 32 = 6) → 0 < i / 32)) ∧
+    (∀ i, some (DeclLine.row i) ∈ declsOf text → i < 2 ^ 64 ∧ i % 32 ≤ 23 ∧
+      ((i % 32 = 4 ∨ i % 32 = 6) → 0 < i / 32) ∧
+      (i % 32 = 0 ∨ i % 32 = 1 ∨ i % 32 = 2 ∨ i % 32 = 4 ∨ i % 32 = 6 ∨ i % 32 = 16 ∨ i / 32 = 0)) ∧
     (∀ n i, some (DeclLine.constTime n) ∈ declsOf text → some (DeclLine.row i) ∈ declsOf text →
       (i % 32 = 6 → i / 32 = n) ∧ (i % 32 = 4 → n ≤ i / 32)) ∧
     (∀ i j, some (DeclLine.row i) ∈ declsOf text → some (DeclLine.row j) ∈ declsOf text →

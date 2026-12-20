@@ -20,6 +20,18 @@ open Gabbro.Core.Axiomatic
 /-- The rest of `CodeModel.NonVacuous`: every premise witness and refuter after the image-list refuter,
     verbatim as in `Goal.StatementNonVacuous` before the split. -/
 def CodeModel.NonVacuousRest (M : CodeModel) : Prop :=
+  -- The free-start A leg is not vacuous: some refused well-formed text keeps every canonical leg
+  -- from the empty start and breaks the free-start leg from a catalogue-conformant start (reading
+  -- an entry register it never wrote, at the top label), so replacing that leg by `True` falsifies
+  -- this conjunct; the text is refused exactly for the free start, not for a canonical failure.
+  -- (Placed here, not in `Goal.StatementNonVacuous`, only for the size of that file.)
+  (∃ p h s ctl, ¬ M.accepts p ∧ WellFormedText p ∧ M.rowsHold p h ∧ h.faults = false ∧
+    h.cpuFaults = false ∧
+    AdmissibleStart s ∧ s.dom = M.initDom p ∧ s.durRegion = durableOfText p ∧
+    AdmissibleCtl (M.code p) ctl ∧
+    (∀ {es u}, ReachesBy (M.step p h) (M.init p) es u → M.AGuarantees p h es) ∧
+    ∃ es u, ReachesBy (M.step p h) ⟨s, ctl, fun _ => 0, []⟩ es u ∧
+      ¬ M.AGuaranteesFrom p h s es) ∧
   (∃ p, ¬ M.accepts p ∧ WellFormedText p ∧ ¬ M.SRealises p) ∧
   (∃ p h, ¬ M.accepts p ∧ WellFormedText p ∧ M.rowsHold p h ∧ h.faults = false ∧ h.cpuFaults = false ∧
     ∃ ℓ, ¬ M.SecureA p h ℓ) ∧

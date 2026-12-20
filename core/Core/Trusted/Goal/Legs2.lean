@@ -13,10 +13,16 @@ def CodeModel.decl (_ : CodeModel) (p : String) : Decl := Decl.ofText p
 /-- The domain every context of program `p` starts in, read from its text. -/
 def CodeModel.initDom (_ : CodeModel) (p : String) : Ctx → Domain := domainsOfText p
 /-- The catalogue rows program `p` selects: exactly the rows its text selects (`rowsOfText`), nothing
-    added. What an accepted text must select is stated in `GabbroGoal` (rows `7`, `18` and `19` always,
-    row `3` without a fault envelope, rows `5`, `10`, `12`, `15` with a keyed operation, row `17` with a
-    declared random question or guessing bound, row `20` with a declared session), so no deployment
-    premise hides outside the text. -/
+    added beyond the text's own selection syntax — `declare constTime n` selects row `32 * n + 6`, and a
+    text with no `declare os` selects host contract `0` (`osOfText`), the generic contract, by omission.
+    What an accepted text must select is stated in `GabbroGoal`: row `7` (`reliableCompute`) always, row
+    `18` (`imageIntact`) always, row `19` (`fair`) always, row `3` (`reliable`) without a fault envelope, row `17` (`freshRandom`)
+    with a declared random question or guessing bound, rows `5`, `10`, `12`, `15` and `23` (`crypto`)
+    with a keyed operation or a key allocation, rows `5`, `12`, `15` with a secret (a label above zero,
+    a declared random, privacy or guessing bound, a labelled allocation or a constant-time comparison),
+    row `32 * c` for every declared outside party `c`, and rows `13`, `21`, `22` with a declared device
+    or outside party, and row `20` (`authenticLink`) with a declared session — so no deployment premise hides outside the text, and the `faults = false`
+    hypotheses of the legs follow from the selected rows only without a fault envelope. -/
 noncomputable def CodeModel.rowsOf (M : CodeModel) (p : String) : List Nat :=
   rowsOfText p
 /-- The selected rows hold of `h`, and its blind host matches the selected host contract. -/
