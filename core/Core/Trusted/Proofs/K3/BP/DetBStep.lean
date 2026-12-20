@@ -176,6 +176,93 @@ theorem pc_eq_one_of_bPhase_one {hw : Hw} {t : TCtl} (ht : BInvD hw t)
     rw [h] at hph
     cases hph
 
+/-- The phase after a tick: the write's at `2`, the send's at `5`, the jump's at `8`, with
+    the instruction and address of the ticked control. -/
+theorem bPhase_tick_post {hw : Hw} {t : TCtl} {p : Pending} (ht : BInvD hw t)
+    (h0 : t.owed = some p) (htk : p.ticked = false) :
+    (bPhase { t with owed := some { p with ticked := true } } = 2 ∧ p.ins = .const 0 0 ∧
+      t.pc = 4) ∨
+    (bPhase { t with owed := some { p with ticked := true } } = 5 ∧
+      p.ins = .send 0 0 0 0 false none ∧ t.pc = 5) ∨
+    (bPhase { t with owed := some { p with ticked := true } } = 8 ∧ p.ins = .jump 3 ∧
+      t.pc = 3) := by
+  rcases bInvD_phase ht with h | h | h | h | h | h | h | h | h
+  · obtain ⟨-, -, h0'⟩ := h
+    rw [h0] at h0'
+    cases h0'
+  · obtain ⟨p', h0', hins, -, hpc, -⟩ := h
+    have hpp : p' = p := Option.some.inj (h0'.symm.trans h0)
+    subst hpp
+    exact Or.inl ⟨by simp only [bPhase, hins], hins, hpc⟩
+  · obtain ⟨p', h0', -, htk', -, -⟩ := h
+    have hpp : p' = p := Option.some.inj (h0'.symm.trans h0)
+    rw [hpp, htk] at htk'
+    cases htk'
+  · obtain ⟨-, -, h0'⟩ := h
+    rw [h0] at h0'
+    cases h0'
+  · obtain ⟨p', h0', hins, -, hpc, -⟩ := h
+    have hpp : p' = p := Option.some.inj (h0'.symm.trans h0)
+    subst hpp
+    exact Or.inr (Or.inl ⟨by simp only [bPhase, hins], hins, hpc⟩)
+  · obtain ⟨p', h0', -, htk', -, -⟩ := h
+    have hpp : p' = p := Option.some.inj (h0'.symm.trans h0)
+    rw [hpp, htk] at htk'
+    cases htk'
+  · obtain ⟨-, -, h0'⟩ := h
+    rw [h0] at h0'
+    cases h0'
+  · obtain ⟨p', h0', hins, -, hpc, -⟩ := h
+    have hpp : p' = p := Option.some.inj (h0'.symm.trans h0)
+    subst hpp
+    exact Or.inr (Or.inr ⟨by simp only [bPhase, hins], hins, hpc⟩)
+  · obtain ⟨p', h0', -, htk', -, -⟩ := h
+    have hpp : p' = p := Option.some.inj (h0'.symm.trans h0)
+    rw [hpp, htk] at htk'
+    cases htk'
+
+/-- The phase after a touch: the write's at `3`, the send's at `6`, the jump's at `0`, with
+    the instruction and address of the touched control. -/
+theorem bPhase_touch_post {hw : Hw} {t : TCtl} {p : Pending} (ht : BInvD hw t)
+    (h0 : t.owed = some p) (htk : p.ticked = true) :
+    (bPhase { t with owed := none } = 3 ∧ p.ins = .const 0 0 ∧ t.pc = 4) ∨
+    (bPhase { t with owed := none } = 6 ∧ p.ins = .send 0 0 0 0 false none ∧ t.pc = 5) ∨
+    (bPhase { t with owed := none } = 0 ∧ p.ins = .jump 3 ∧ t.pc = 3) := by
+  rcases bInvD_phase ht with h | h | h | h | h | h | h | h | h
+  · obtain ⟨-, -, h0'⟩ := h
+    rw [h0] at h0'
+    cases h0'
+  · obtain ⟨p', h0', -, htk', -, -⟩ := h
+    have hpp : p' = p := Option.some.inj (h0'.symm.trans h0)
+    rw [hpp, htk] at htk'
+    cases htk'
+  · obtain ⟨p', h0', hins, -, hpc, -⟩ := h
+    have hpp : p' = p := Option.some.inj (h0'.symm.trans h0)
+    subst hpp
+    exact Or.inl ⟨by simp only [bPhase, hpc], hins, hpc⟩
+  · obtain ⟨-, -, h0'⟩ := h
+    rw [h0] at h0'
+    cases h0'
+  · obtain ⟨p', h0', -, htk', -, -⟩ := h
+    have hpp : p' = p := Option.some.inj (h0'.symm.trans h0)
+    rw [hpp, htk] at htk'
+    cases htk'
+  · obtain ⟨p', h0', hins, -, hpc, -⟩ := h
+    have hpp : p' = p := Option.some.inj (h0'.symm.trans h0)
+    subst hpp
+    exact Or.inr (Or.inl ⟨by simp only [bPhase, hpc], hins, hpc⟩)
+  · obtain ⟨-, -, h0'⟩ := h
+    rw [h0] at h0'
+    cases h0'
+  · obtain ⟨p', h0', -, htk', -, -⟩ := h
+    have hpp : p' = p := Option.some.inj (h0'.symm.trans h0)
+    rw [hpp, htk] at htk'
+    cases htk'
+  · obtain ⟨p', h0', hins, -, hpc, -⟩ := h
+    have hpp : p' = p := Option.some.inj (h0'.symm.trans h0)
+    subst hpp
+    exact Or.inr (Or.inr ⟨by simp only [bPhase, hpc], hins, hpc⟩)
+
 /-- A touch of `p0` shows in its pick only as a mark of its context. -/
 theorem pickB_touch_p0 {ℓ : Nat} {z : Execution} {cell w : Nat} :
     pickB (M0.decl p0) ℓ z (.touch 0 cell w) =
