@@ -7,7 +7,6 @@ public import Core.Trusted.Code
 @[expose] public section
 
 namespace Gabbro.Core.Ref
-
 /-- The choice `ch` of a transient run of context `c` fits where the run stands (control `l`, its own stores `fw`): the
 next instruction runs transiently; a load
     takes an entry of the bypass that exists and the hardware lets it take; the run is sent where the hardware may send
@@ -33,7 +32,6 @@ def TChoice.Fits (code : Code) (hw : Hw) (s : State) (c : Ctx) (fw : List (Loc �
       ∃ k st pages label purpose, code.instr l.pc = some (.allocP k st pages label purpose)
   | .current _ => (∃ r k off order ty width, code.instr l.pc = some (.load r k off order ty width)) ∧
       (hw.bufferSampling = true ∨ hw.specFollowsCode = false)
-
 /-- A transient execution of context `c` from the control `l` along the script `sc` of the
     hardware's choices: instructions of the code run with the context's registers and the
     current memory, without any architectural effect, and change only the state `w` of
@@ -179,7 +177,6 @@ inductive Transient (code : Code) (hw : Hw) (s : State) (c : Ctx) (tl : List (Ct
           (touchOf l ((l.withCap k ⟨base, 0, true⟩).set st 1 0) (.allocP k st pages label purpose))) w' ds sc →
       Transient code hw s c tl done fw (n + 1) l w w' (hw.dur (.allocP k st pages label purpose) w
         (ctlView l (.allocP k st pages label purpose)) + ds) (.alloc base :: sc)
-
 /-- The events of a code run: a step of context `c` with its reference step and whether it is visible, or a step of the
 outside. -/
 inductive CEv where
@@ -197,23 +194,33 @@ inductive CEv where
     result of an instruction): its number to `v`
       and its handle to `cap`, which may be any handle, since a pointer is a number in a register. -/
   | glitch (c : Ctx) (pc : Nat) (r : Reg) (v : Nat) (cap : Cap)
+  /-- An undeclared party sets register/handle/IP of `c` (row 24; value labelled top); only without the row. -/
+  | undSet (c : Ctx) (pc : Nat) (r : Reg) (v : Nat) (cap : Cap) (npc : Nat)
+  /-- The host restores a snapshot of the whole running state (row 27); only without the row. -/
+  | restore (snap : Snap)
     /-- The wall clock jumps by the timeline entry `(c, d)`: the clock thereafter shows what the
       hardware's wall function gives the extended timeline. Only hardware that deviates from row 28
       (`monotonicClock`) at the current timeline takes this step. -/
   | clockJump (c d : Nat)
-
 /-- Apply an optional reference step. -/
 def applyOpt (s : State) : Option Step → State
   | none => s
   | some r => r.apply s
-
-/-- The control after an outside step: a crash restarts every context at its entry. -/
+/-- The control after a non-crash outside step (a crash restart is `RestartCtlOk`, per context). -/
 def afterOutside (code : Code) (r : Step) (ctl : Ctx → Ctl) : Ctx → Ctl :=
   match r with
   | .crash => Ctl.init code
   | .resetDev d => upd ctl d ((Ctl.init code) d)
   | _ => ctl
-
+/-- The controls a crash restart may hand over, per context independently as on B
+    (`RestartTCtlOk`): an admissible free entry (`AdmissibleCtlOne`, top labels, loader-chosen
+    values) or the canonical entry (`Ctl.init`), chosen per context, so contexts may mix the
+    two at one restart. A reboot is a fresh loader/firmware pass, so what holds for the first
+    entry holds after every crash. The timing-cell state is not reset: it carries over a crash
+    (a warm restart keeps its caches and predictors), on A (`CStep.env` keeps `u.uarch`) as on
+    B (`Execution.uarchAt` folds on); only a first start's timing state is free. -/
+def RestartCtlOk (code : Code) (ctl : Ctx → Ctl) : Prop :=
+  ∀ c, AdmissibleCtlOne code c (ctl c) ∨ ctl c = Ctl.init code c
 /-- One step of the code `code` with declarations `decl` under the hardware choice `hw`: the duration of an instruction
 depends on the state of its domain's timing
     cell, which the instruction then changes; a started, not ended context of the program executes the instruction at
@@ -235,9 +242,10 @@ inductive CStep (code : Code) (decl : Decl) (hw : Hw) : CSys → Option CEv → 
             (hw.touch (u.uarch (hw.timingCell (u.ref.dom c))) i (touchOf (u.ctl c) l i)),
           u.timeline ++ [(c, (applyOpt u.ref r).dom c, hw.dur i (u.uarch (hw.timingCell (u.ref.dom c))) (ctlView (u.ctl
             c) i))]⟩
-  | env {u : CSys} {r : Step} :
+  | env {u : CSys} {r : Step} {ctl' : Ctx → Ctl} :
       OutsideStep decl hw hw.confined hw.faults hw.crashes u.ref r →
-      CStep code decl hw u (some (.env r)) ⟨r.apply u.ref, afterOutside code r u.ctl, u.uarch, u.timeline⟩
+      (r = .crash → RestartCtlOk code ctl') ∧ (r ≠ .crash → ctl' = u.ctl) →
+      CStep code decl hw u (some (.env r)) ⟨r.apply u.ref, ctl', u.uarch, u.timeline⟩
   | spec {u : CSys} {c : Ctx} {pc n w ds : Nat} {sc : List TChoice} :
       ¬ CodeFinal decl u → decl.outside c = false → u.ref.started c = true → u.ref.ended c = false →
       pc = (u.ctl c).pc → n ≤ hw.specWindow →
@@ -261,11 +269,21 @@ inductive CStep (code : Code) (decl : Decl) (hw : Hw) : CSys → Option CEv → 
       CStep code decl hw u (some (.glitch c (u.ctl c).pc r v cap))
         ⟨u.ref, upd u.ctl c { (u.ctl c).set r v ((u.ctl c).lab r) with cap := upd (u.ctl c).cap r cap },
           u.uarch, u.timeline⟩
+  | undSet {u : CSys} {c : Ctx} {r : Reg} {v : Nat} {cap : Cap} {npc : Nat} :
+      ¬ CodeFinal decl u → hw.noUndeclaredAccess = false → decl.outside c = false →
+      u.ref.started c = true → u.ref.ended c = false → v < 2 ^ 64 → npc < 2 ^ 64 → r < 64 →
+      CStep code decl hw u (some (.undSet c (u.ctl c).pc r v cap npc))
+        ⟨u.ref, upd u.ctl c
+          { (u.ctl c).set r v (1 <<< 64) with cap := upd (u.ctl c).cap r cap, pc := npc },
+          u.uarch, u.timeline⟩
+  | restore {u : CSys} {snap : Snap} :
+      hw.noRestore = false →
+      CStep code decl hw u (some (.restore snap))
+        ⟨(Step.restore snap).apply u.ref, snap.ctl, snap.uarch, u.timeline⟩
   | clockJump {u : CSys} {c d : Nat} :
       hw.wall (u.wallTimeline ++ [(c, d)]) < hw.wall u.wallTimeline + d →
       CStep code decl hw u (some (.clockJump c d))
         ⟨u.ref, u.ctl, u.uarch, u.timeline ++ [(c, u.ref.dom c, d)]⟩
-
 /-- The reference steps an event emits: an instruction its step, if any, then its tick and then its touch of the timing
 cell; an outside step itself; a transient run
     and a touch of the outside their timing step; a fault of a register its step, which B reads as an event of the
@@ -277,8 +295,9 @@ def CEv.emit : Option CEv → List Step
   | some (.noise cell w) => [.noise cell w]
   | some (.glitch c pc r v cap) => [.glitch c pc r v cap]
   | some (.clockJump c d) => [.clockJump c d]
+  | some (.undSet c pc r v cap npc) => [.undReg c pc r v cap npc]
+  | some (.restore snap) => [.restore snap]
   | none => []
-
 /-- The start of a code run: the empty reference state and every context at its entry. -/
 def codeInit (code : Code) (dom : Ctx → Domain) (dur : Option (Nat × Nat) := none) : CSys :=
   ⟨State.empty dom dur, Ctl.init code, fun _ => 0, []⟩

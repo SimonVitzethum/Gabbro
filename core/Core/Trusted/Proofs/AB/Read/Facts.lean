@@ -130,7 +130,8 @@ def Origin (decl : Decl) (hw : Hw) (s : State) (r : Step) : Prop :=
       hw.outsideTouches cell = true ∨ (∃ d, hw.timingCell d = cell ∧ hw.memPartitioned d = false) ∨
         hw.stableHw = false)
 
-theorem apply_started {s : State} {c : Ctx} (r : Step) (hr : r ≠ .crash) (h : s.started c = true) :
+theorem apply_started {s : State} {c : Ctx} (r : Step) (hr : r ≠ .crash)
+    (hres : ∀ snap : Snap, r ≠ .restore snap) (h : s.started c = true) :
     (Step.apply s r).started c = true := by
   cases r with
   | spawn a c' d =>
@@ -139,13 +140,14 @@ theorem apply_started {s : State} {c : Ctx} (r : Step) (hr : r ≠ .crash) (h : 
     · rfl
     · exact h
   | crash => exact absurd rfl hr
+  | restore snap => exact absurd rfl (hres snap)
   | drainDev l =>
-    cases hf : s.devPending.find? (fun p => p.2.loc = l) with
+    cases hf : s.devPending.find? (fun p => p.2.2.loc = l) with
     | none =>
       simp only [Step.apply, hf]
       exact h
     | some p0 =>
-      obtain ⟨c1, e1⟩ := p0
+      obtain ⟨c1, via1, e1⟩ := p0
       simp only [Step.apply, hf]
       exact h
   | _ => exact h
@@ -173,7 +175,8 @@ theorem exec_not_fault {hw : Hw} {s : State} {c : Ctx} {l : Ctl} {d : Nat} {tl :
     forced exit, makes a context run again. -/
 def ForcedEnded (s : State) : Prop := ∀ c ∈ s.forced, s.ended c = true
 
-theorem apply_forcedEnded (s : State) (r : Step) (h : ForcedEnded s) : ForcedEnded (Step.apply s r) := by
+theorem apply_forcedEnded (s : State) (r : Step) (h : ForcedEnded s)
+    (hres : ∀ snap : Snap, r ≠ .restore snap) : ForcedEnded (Step.apply s r) := by
   intro c hc
   cases r with
   | preempt c₀ c' =>
@@ -189,18 +192,20 @@ theorem apply_forcedEnded (s : State) (r : Step) (h : ForcedEnded s) : ForcedEnd
     · rfl
     · exact h c hc
   | crash => exact absurd (show c ∈ ([] : List Ctx) from hc) List.not_mem_nil
+  | restore snap => exact absurd rfl (hres snap)
   | drainDev l =>
-    cases hf : s.devPending.find? (fun p => p.2.loc = l) with
+    cases hf : s.devPending.find? (fun p => p.2.2.loc = l) with
     | none =>
       simp only [Step.apply, hf] at hc ⊢
       exact h c hc
     | some p0 =>
-      obtain ⟨c1, e1⟩ := p0
+      obtain ⟨c1, via1, e1⟩ := p0
       simp only [Step.apply, hf] at hc ⊢
       exact h c hc
   | _ => exact h c hc
 
-theorem notForced_apply {s : State} {c : Ctx} (r : Step) (hr : ∀ c₀, r ≠ .preempt c₀ c) (hc : c ∉ s.forced) :
+theorem notForced_apply {s : State} {c : Ctx} (r : Step) (hr : ∀ c₀, r ≠ .preempt c₀ c)
+    (hc : c ∉ s.forced) (hres : ∀ snap : Snap, r ≠ .restore snap) :
     c ∉ (Step.apply s r).forced := by
   cases r with
   | preempt c₀ c' =>
@@ -210,13 +215,14 @@ theorem notForced_apply {s : State} {c : Ctx} (r : Step) (hr : ∀ c₀, r ≠ .
       exact hr c₀ rfl
     · exact hc hm
   | crash => exact List.not_mem_nil
+  | restore snap => exact absurd rfl (hres snap)
   | drainDev l =>
-    cases hf : s.devPending.find? (fun p => p.2.loc = l) with
+    cases hf : s.devPending.find? (fun p => p.2.2.loc = l) with
     | none =>
       simp only [Step.apply, hf]
       exact hc
     | some p0 =>
-      obtain ⟨c1, e1⟩ := p0
+      obtain ⟨c1, via1, e1⟩ := p0
       simp only [Step.apply, hf]
       exact hc
   | _ => exact hc
@@ -231,27 +237,42 @@ theorem exec_preempt_other {hw : Hw} {s : State} {c : Ctx} {l : Ctl} {d : Nat} {
   | _ => cases he
 
 theorem cstep_forcedEnded {code : Code} {decl : Decl} {hw : Hw} {u t : CSys} {e : Option CEv}
-    (hst : CStep code decl hw u e t) (h : ForcedEnded u.ref) : ForcedEnded t.ref := by
+    (hst : CStep code decl hw u e t) (h : ForcedEnded u.ref)
+    (hres : ∀ snap : Snap, e ≠ some (.restore snap)) :
+    ForcedEnded t.ref := by
   cases hst with
-  | @act c i r l _ _ _ _ _ _ =>
+  | @act c i r l _ _ _ _ _ hx =>
     apply apply_forcedEnded
     cases r with
     | none => exact h
-    | some r => exact apply_forcedEnded _ r h
-  | env => exact apply_forcedEnded _ _ h
+    | some r => exact apply_forcedEnded _ r h (exec_ne_restore hx)
+    exact fun snap heq => by cases heq
+  | env hov =>
+    refine apply_forcedEnded _ _ h (fun snap heq => by subst heq; exact (hov : False).elim)
   | spec => exact h
   | noise => exact h
   | glitch => exact h
   | clockJump => exact h
+  | undSet _ _ _ _ _ _ _ _ => exact h
+  | restore _ => exact absurd rfl (hres _)
 
 /-- A code run reaches the reference state of the steps it emits, and each of them has its origin. -/
 theorem reaches_origin {code : Code} {decl : Decl} {hw : Hw} {u₀ u : CSys} {es : List (Option CEv)}
-    (h : ReachesBy (CStep code decl hw) u₀ es u) (hinv : ForcedEnded u₀.ref) :
+    (h : ReachesBy (CStep code decl hw) u₀ es u) (hinv : ForcedEnded u₀.ref)
+    (hres : ∀ snap : Snap, .restore snap ∉ emitted CEv.emit es) :
     u.ref = u₀.ref.after (emitted CEv.emit es) ∧ AllSteps u₀.ref (emitted CEv.emit es) (Origin decl hw) := by
+  revert hres
   induction h with
-  | refl s => exact ⟨rfl, fun k st hk => by cases hk⟩
+  | refl s => intro _; exact ⟨rfl, fun k st hk => by cases hk⟩
   | @cons s t u e es hst _ ih =>
-    obtain ⟨hu, hall⟩ := ih (cstep_forcedEnded hst hinv)
+    intro hres
+    have hres_tail : ∀ snap : Snap, .restore snap ∉ emitted CEv.emit es :=
+      fun snap hmem => hres snap (by
+        simp only [emitted, List.flatMap_cons, List.mem_append]
+        exact Or.inr hmem)
+    obtain ⟨hu, hall⟩ := ih (cstep_forcedEnded hst hinv (fun snap heq => hres snap (by
+      rw [heq]
+      exact List.mem_append_left _ List.mem_cons_self))) hres_tail
     have hnf : ∀ c, s.ref.ended c = false → c ∉ s.ref.forced := fun c hend hm => by
       rw [hinv c hm] at hend
       cases hend
@@ -266,12 +287,13 @@ theorem reaches_origin {code : Code} {decl : Decl} {hw : Hw} {u₀ u : CSys} {es
           exact hnf c hend, fun _ _ h => by cases h⟩), (allSteps_cons _ _ _).mpr ⟨Or.inr (Or.inr ⟨rfl,
           fun c' hc' => by
             cases hc'
-            exact ⟨apply_started _ (fun h => by cases h) hs, hout⟩, fun c' hc' => by
+            exact ⟨apply_started _ (fun h => by cases h) (fun snap heq => by cases heq) hs, hout⟩, fun c' hc' => by
             cases hc'
             exact hnf c hend, fun _ _ h => by cases h⟩), hall⟩⟩⟩
       | some r =>
-        have hs' := apply_started r (exec_ctx hx).2 hs
-        have hnf' : c ∉ (Step.apply s.ref r).forced := notForced_apply r (exec_preempt_other hx) (hnf c hend)
+        have hs' := apply_started r (exec_ctx hx).2 (exec_ne_restore hx) hs
+        have hnf' : c ∉ (Step.apply s.ref r).forced :=
+          notForced_apply r (exec_preempt_other hx) (hnf c hend) (exec_ne_restore hx)
         refine ⟨hu, (allSteps_cons _ _ _).mpr ⟨Or.inl ⟨c, hs, hend, hout, (exec_ctx hx).1, exec_progStep hx,
           exec_not_fault hx⟩, (allSteps_cons _ _ _).mpr ⟨Or.inr (Or.inr ⟨rfl, fun c' hc' => by
             cases hc'
@@ -280,10 +302,10 @@ theorem reaches_origin {code : Code} {decl : Decl} {hw : Hw} {u₀ u : CSys} {es
             exact hnf', fun _ _ h => by cases h⟩), (allSteps_cons _ _ _).mpr ⟨Or.inr (Or.inr ⟨rfl,
             fun c' hc' => by
               cases hc'
-              exact ⟨apply_started _ (fun h => by cases h) hs', hout⟩, fun c' hc' => by
+              exact ⟨apply_started _ (fun h => by cases h) (fun snap heq => by cases heq) hs', hout⟩, fun c' hc' => by
               cases hc'
               exact hnf', fun _ _ h => by cases h⟩), hall⟩⟩⟩⟩
-    | @env r ho =>
+    | @env r _ ho _ =>
       exact ⟨hu, (allSteps_cons _ _ _).mpr ⟨Or.inr (Or.inl ho), hall⟩⟩
     | @spec c _ _ _ _ _ _ hout hs hend _ _ =>
       exact ⟨hu, (allSteps_cons _ _ _).mpr ⟨Or.inr (Or.inr ⟨rfl, fun c' hc' => by
@@ -302,16 +324,30 @@ theorem reaches_origin {code : Code} {decl : Decl} {hw : Hw} {u₀ u : CSys} {es
     | @clockJump c d _ =>
       exact ⟨hu, (allSteps_cons _ _ _).mpr ⟨Or.inr (Or.inr ⟨rfl, (fun c' hc' => by cases hc'),
         (fun c' hc' => by cases hc'), fun _ _ h => by cases h⟩), hall⟩⟩
+    | @undSet c _ _ _ _ _ _ hout hs hend _ _ _ =>
+      exact ⟨hu, (allSteps_cons _ _ _).mpr ⟨Or.inl ⟨c, hs, hend, hout, rfl, True.intro,
+        fun _ _ h => by cases h⟩, hall⟩⟩
+    | @restore snap _ =>
+      exact absurd (by
+        simp only [emitted, List.flatMap_cons, CEv.emit]
+        exact List.mem_append_left _ List.mem_cons_self) (hres snap)
 
 /-- A property every step keeps holds after every list of steps. -/
-theorem foldl_keeps {Q : State → Prop} (hQ : ∀ s r, Q s → Q (Step.apply s r)) (rest : Run) (t : State)
+theorem foldl_keeps {Q : State → Prop}
+    (hQ : ∀ s r, (∀ snap : Snap, r ≠ .restore snap) → Q s → Q (Step.apply s r))
+    (rest : Run) (hres : ∀ snap : Snap, .restore snap ∉ rest) (t : State)
     (ht : Q t) : Q (List.foldl Step.apply t rest) := by
   induction rest generalizing t with
   | nil => exact ht
-  | cons r rest ih => exact ih (Step.apply t r) (hQ t r ht)
+  | cons r rest ih =>
+    exact ih (fun snap hmem => hres snap (List.mem_cons_of_mem r hmem)) (Step.apply t r)
+      (hQ t r (fun snap heq => hres snap (heq ▸ List.mem_cons_self)) ht)
 
 /-- A property every step keeps holds after every longer prefix of a run. -/
-theorem after_take_mono {Q : State → Prop} (hQ : ∀ s r, Q s → Q (Step.apply s r)) (s : State) (run : Run)
+theorem after_take_mono {Q : State → Prop}
+    (hQ : ∀ s r, (∀ snap : Snap, r ≠ .restore snap) → Q s → Q (Step.apply s r))
+    (s : State) (run : Run)
+    (hres : ∀ snap : Snap, .restore snap ∉ run)
     {i j : Nat} (hij : i ≤ j) (hi : Q (s.after (run.take i))) : Q (s.after (run.take j)) := by
   have hsplit : run.take j = run.take i ++ (run.take j).drop i := by
     have h := (List.take_append_drop i (run.take j)).symm
@@ -320,6 +356,6 @@ theorem after_take_mono {Q : State → Prop} (hQ : ∀ s r, Q s → Q (Step.appl
   rw [hsplit]
   show Q (List.foldl Step.apply s (run.take i ++ (run.take j).drop i))
   rw [List.foldl_append]
-  exact foldl_keeps hQ _ _ hi
+  exact foldl_keeps hQ _ (fun snap hmem => hres snap (List.mem_of_mem_take (List.mem_of_mem_drop hmem))) _ hi
 
 end Gabbro.Core.AB

@@ -22,24 +22,25 @@ theorem indep_erasure : IndependentLeg 5 := by
         simp only [Step.apply, State.empty, upd, decide_true, ↓reduceIte, List.mem_filter,
           List.mem_singleton, secretCap] at hc
         obtain ⟨h1, h2⟩ := hc
-        exact ((decide_eq_true_eq.mp h2) h1).elim
+        exact (((decide_eq_false_iff_not).mp (Eq.mp (Bool.not_eq_true' _) h2)) h1).elim
       · intro l r hl
         cases hl
       · intro l
         rfl
     have hmem : MemorySafe (State.empty fun _ => 0) runErasure := by
       unfold MemorySafe runErasure
-      refine allSteps_step (allocAt_safe (B := 1) (fun _ => 0) [] rfl (by omega)) (allSteps_step ?_
-        (allSteps_step ?_ (allSteps_step True.intro (allSteps_done _))))
+      refine allSteps_step
+        (allocAt_safe (B := 1) (fun _ => 0) [] rfl (fun snap hmem => by cases hmem) (by omega))
+        (allSteps_step ?_ (allSteps_step ?_ (allSteps_step True.intro (allSteps_done _))))
       · exact ⟨⟨List.Mem.head _, _, rfl, rfl, rfl⟩, by show (1 : Nat) < 2 ^ 64; exact Nat.le_of_ble_eq_true rfl, _, rfl,
           Nat.le_refl _, Nat.lt_succ_self _, fun _ => rfl, rfl, fun _ => rfl, Nat.le_refl 1⟩
-      · exact ⟨⟨List.Mem.head _, _, rfl, rfl, rfl⟩, rfl⟩
+      · exact ⟨⟨List.Mem.head _, _, rfl, rfl, rfl⟩, Or.inl rfl⟩
     have hctx : ∀ r ∈ runErasure, r.ctx = 0 := oneCtx_of_all rfl
     rcases i with _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | i
     all_goals first | exact absurd rfl hne | omega | skip
     all_goals (try (show Required _ _; refine ⟨?_, requiredOrdered_of_all rfl⟩))
     all_goals first
-      | exact raceFree_of_oneCtx hctx
+      | exact raceFree_of_oneCtx hctx (noDrain_of_all rfl)
       | exact hleak
       | exact hmem
       | (intro d b hb; cases hb)
@@ -56,7 +57,7 @@ theorem indep_erasure : IndependentLeg 5 := by
       | rfl
       | (intro _ h; cases h; done)
       | (intro h; cases h; done)
-      | exact allocAt_safe (B := 1) (fun _ => 0) [] rfl (by omega)
+      | exact allocAt_safe (B := 1) (fun _ => 0) [] rfl (fun snap hmem => by cases hmem) (by omega)
       | exact ⟨List.Mem.head _, _, rfl, rfl, rfl⟩
       | exact ⟨⟨List.Mem.head _, _, rfl, rfl, rfl⟩, ⟨List.Mem.head _, _, rfl, rfl, rfl⟩⟩
       | exact ⟨⟨List.Mem.head _, _, rfl, rfl, rfl⟩, ⟨List.Mem.head _, _, rfl, rfl, rfl⟩,
@@ -72,14 +73,14 @@ theorem indep_erasure : IndependentLeg 5 := by
           rw [h3] at h
           injection h with h'
           subst h'
-          decide, fun cell h => by
+          rfl, fun cell h => by
           have h3 : ((State.empty fun _ => 0).after (runConstTime.take 1)).cells (capAt 1).loc =
               some ({ size := 1, owner := 0, gen := 0, label := 0, kind := .data, purpose := 0, state := .live, layout := secretLayout, exec := false } : Cell) := rfl
           change ((State.empty fun _ => 0).after (runConstTime.take 1)).cells (capAt 1).loc = some cell at h
           rw [h3] at h
           injection h with h'
           subst h'
-          decide⟩
+          rfl⟩
       | (refine ⟨fun _ _ h => ?_, rfl, fun _ h => ?_⟩ <;> cases h <;> done)
       | exact fun _ => rfl
       | exact Or.inr rfl
@@ -92,7 +93,7 @@ theorem indep_erasure : IndependentLeg 5 := by
          refine ⟨?_, fun l r hl => by cases hl, fun l => rfl⟩
          intro cap hc
          obtain ⟨h1, h2⟩ := hc
-         exact ((decide_eq_true_eq.mp h2) h1).elim)
+         exact (((decide_eq_false_iff_not).mp (Eq.mp (Bool.not_eq_true' _) h2)) h1).elim)
       | (constructor <;> first | (intro h; cases h; done) | (intro _ _; rfl))
       | exact List.Mem.head _
 

@@ -71,19 +71,19 @@ def Platform.supports (p : Platform) (h : Hw) : Prop :=
 def Platform.row (p : Platform) : Row :=
   ⟨"platform-" ++ p.name, p.supports⟩
 
-/-- Every platform row holds jointly with the platform premise bundle: the `CryptoOk` witness
-    at the platform's granule, on x86-64 and AArch64 with multi-copy atomicity, unit durations
-    and the summed timeline as its clock (the `CryptoOk` witness under the
-    `Hw.PlatformOk_erfuellbar` construction, with the platform fields set). -/
+/-- Every platform row holds jointly with the platform premise bundle: a hardware choice at the
+    platform's granule, on x86-64 and AArch64 with multi-copy atomicity, unit durations and the
+    summed timeline as its clock (the `Hw.PlatformOk_erfuellbar` construction, with the platform
+    fields set; `CryptoOk` is row 23 now, no part of `PlatformOk`). -/
 theorem Platform.satisfiable (p : Platform) : ∃ h : Hw, h.PlatformOk ∧ p.supports h := by
-  obtain ⟨h, hh⟩ := Hw.CryptoOk_erfuellbar
+  obtain ⟨h, _⟩ := Hw.CryptoOk_erfuellbar
   cases p with
   | x86_64 =>
-      refine ⟨{ h with pageWords := 512, dur := fun _ _ _ => 1, wall := fun tl => tl.foldl (fun acc p => acc + p.2) 0, dmaCoherent := true, iommuFlushOnRevoke := true, persistAtomic8 := true, mca := true }, ⟨hh, ⟨9, by omega, rfl⟩, fun _ _ _ => Nat.zero_lt_one⟩, rfl, rfl⟩
+      refine ⟨{ h with pageWords := 512, dur := fun _ _ _ => 1, wall := fun tl => tl.foldl (fun acc p => acc + p.2) 0, dmaCoherent := true, iommuFlushOnRevoke := true, persistAtomic8 := true, mca := true }, ⟨⟨9, by omega, rfl⟩, fun _ _ _ => Nat.zero_lt_one⟩, rfl, rfl⟩
   | aarch64 =>
-      refine ⟨{ h with pageWords := 512, dur := fun _ _ _ => 1, wall := fun tl => tl.foldl (fun acc p => acc + p.2) 0, dmaCoherent := true, iommuFlushOnRevoke := true, persistAtomic8 := true, mca := true }, ⟨hh, ⟨9, by omega, rfl⟩, fun _ _ _ => Nat.zero_lt_one⟩, rfl, rfl⟩
+      refine ⟨{ h with pageWords := 512, dur := fun _ _ _ => 1, wall := fun tl => tl.foldl (fun acc p => acc + p.2) 0, dmaCoherent := true, iommuFlushOnRevoke := true, persistAtomic8 := true, mca := true }, ⟨⟨9, by omega, rfl⟩, fun _ _ _ => Nat.zero_lt_one⟩, rfl, rfl⟩
   | riscv64 =>
-      refine ⟨{ h with pageWords := 512, dur := fun _ _ _ => 1, wall := fun tl => tl.foldl (fun acc p => acc + p.2) 0, dmaCoherent := true, iommuFlushOnRevoke := true, persistAtomic8 := true }, ⟨hh, ⟨9, by omega, rfl⟩, fun _ _ _ => Nat.zero_lt_one⟩, rfl⟩
+      refine ⟨{ h with pageWords := 512, dur := fun _ _ _ => 1, wall := fun tl => tl.foldl (fun acc p => acc + p.2) 0, dmaCoherent := true, iommuFlushOnRevoke := true, persistAtomic8 := true }, ⟨⟨9, by omega, rfl⟩, fun _ _ _ => Nat.zero_lt_one⟩, rfl⟩
 
 /-- Every name selects at most its own platform: a name that selects `p` is `p`'s name. -/
 theorem Platform.name_ofName {s : String} {p : Platform}

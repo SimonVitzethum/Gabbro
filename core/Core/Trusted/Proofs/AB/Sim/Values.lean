@@ -2,14 +2,10 @@ module
 
 public import Core.Trusted.Proofs.AB.Sim.Silent
 public import Core.Trusted.Proofs.AB.Runtime.Seen
+public import Core.Trusted.Proofs.AB.Sim.ValuesAuth
 
-/-
-  The facts at a point of an A run that the simulation of an event-producing step uses (`EmitCtx`), and the
-  two value facts B demands: the value A reads is the value of the update the reading names, or zero
-  (`ReadValue`), and a word A reads
-  besides an access shows the update the reading names, the latest surviving one, or zero, as B's coherence
-  demands (`ReadsAt`).
--/
+/- The authority-index facts at a point of an A run (`authIdx_take` on), split out of `AB.Sim.Values`
+   so that file stays below the size guard; the facts before them stand in `ValuesAuth`. -/
 
 @[expose] public section
 
@@ -123,7 +119,6 @@ theorem shownUpdate_vis {s : State} {evs pre : List Ev} {τ : Nat} (hvis : VisIn
         rw [Bool.and_eq_true, decide_eq_true_eq, decide_eq_true_eq] at hU
         refine Or.inr (Or.inr (Or.inr (Or.inl ⟨c, base, size, gen, owner, label, kind, purpose, dur, ly, shp,
           content, hx.symm, hU.1, hU.2, ?_⟩)))
-        simp only [valueIn, hev]
       | resetDev d =>
         have hz : zeroesIn pre addr i = true := by
           simpa only [updatesIn, hev, setsIn, faultsIn, Bool.or_false] using hup
@@ -154,13 +149,7 @@ theorem shownUpdate_vis {s : State} {evs pre : List Ev} {τ : Nat} (hvis : VisIn
                     ((hpre a' (by omega)).trans hev'),
                  fun content' hev' => (hno a' h1 h2 c'' s'' g'' o'' l'' k'' p'' d'' y'' q'').2
                     content' ((hpre a' (by omega)).trans hev')⟩⟩
-          · exact ⟨d, a, c', b, sz', g', o', l', k', p', hx.symm, hb'.1, hb1, hb'.2,
               Or.inr ⟨d', y', q', cv', (hpre a (by omega)).symm.trans hea⟩, hau,
-              fun a' c'' s'' g'' o'' l'' k'' p'' d'' y'' q'' h1 h2 =>
-                ⟨fun hev' => (hno a' h1 h2 c'' s'' g'' o'' l'' k'' p'' d'' y'' q'').1
-                    ((hpre a' (by omega)).trans hev'),
-                 fun content' hev' => (hno a' h1 h2 c'' s'' g'' o'' l'' k'' p'' d'' y'' q'').2
-                    content' ((hpre a' (by omega)).trans hev')⟩⟩
       | _ =>
         have h1 := hup
         simp only [updatesIn, hev, setsIn, zeroesIn, faultsIn, Bool.false_or, Bool.false_eq_true] at h1
@@ -215,13 +204,11 @@ theorem shownUpdate_vis {s : State} {evs pre : List Ev} {τ : Nat} (hvis : VisIn
                 exact absurd hmax (by decide))⟩))
           | _ => cases hpred
       | _ => cases hdrain
-
 /-- The value A holds in a word is the value of the update the events `pre` name, or zero when they name none. -/
 theorem readValue_vis {s : State} {evs pre : List Ev} {domB : Ctx → Nat} {τ : Nat} (hvis : VisInv s pre)
     (hpre : ∀ k, k < τ → pre[k]? = evs[k]?) (hlen : pre.length = τ) (addr : Loc) :
     ReadValue (Execution.ofList evs domB dR) (visibleUpdate s.durRegion pre addr) (s.word addr) := by
   cases hv : visibleUpdate s.durRegion pre addr with
-  | none =>
     have hword := hvis.word addr
     rw [hv] at hword
     exact hword
@@ -239,43 +226,23 @@ theorem readValue_vis {s : State} {evs pre : List Ev} {domB : Ctx → Nat} {τ :
         content, addr, hev, h1, h2, hval⟩)))
     · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨l, hres, h0⟩))))
     · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨addr, hf⟩))))
-
 /-- The update a word shows is an update among the events read so far, and A's word holds its value. -/
 theorem shown_update {s : State} {c : Ctx} {evs pre : List Ev} {domB : Ctx → Nat} {τ : Nat}
     (E : EmitCtx s c evs pre domB dR τ) {addr : Loc} {i : Nat} (hv : visibleUpdate s.durRegion pre addr = some i) :
-    i < τ ∧ ((∃ h e a d, evs[i]? = some (.access h e a d) ∧ e.kind.writes = true ∧ e.loc = addr ∧
-        e.value = s.word addr) ∨
-      (((∃ c base size gen owner label kind purpose dur ly shp,
-          evs[i]? = some (.alloc c base size gen owner label kind purpose dur ly shp)) ∨
-        (∃ c h, evs[i]? = some (.erase c h))) ∧ s.word addr = 0) ∨
-      (∃ l' w h e, evs[i]? = some (.drainDev l') ∧ l' = addr ∧ evs[w]? = some (.devWrite h e) ∧
-        e.kind.writes = true ∧ e.loc = addr ∧ e.value = s.word addr ∧ w < i ∧
-        (∀ w' h' e', w < w' → w' < i → evs[w']? = some (.devWrite h' e') →
-          e'.kind.writes = true → e'.loc ≠ addr)) ∨
-      (∃ c base size gen owner label kind purpose dur ly shp content,
-        evs[i]? = some (.allocFresh c base size gen owner label kind purpose dur ly shp content) ∧
-        base ≤ addr ∧ addr < base + size ∧ content addr = s.word addr) ∨
-      (∃ l, (Execution.ofList evs domB dR).ResetsAt i l ∧ s.word addr = 0) ∨
       evs[i]? = some (.fault addr (s.word addr))) :=
   shownUpdate_vis E.vis E.hpre E.hlen hv
-
 /-- The value A reads is the value of the update the reading names, or zero when it names none. -/
 theorem readValue_of {s : State} {c : Ctx} {evs pre : List Ev} {domB : Ctx → Nat} {τ : Nat}
     (E : EmitCtx s c evs pre domB dR τ) (addr : Loc) :
     ReadValue (Execution.ofList evs domB dR) (visibleUpdate s.durRegion pre addr) (s.word addr) :=
   readValue_vis E.vis E.hpre E.hlen addr
-
 /-- The value of a word A shows at `τ` is the value B's coherence allows there, read from the update the reading
     names: the latest update of the word that survives, or zero when none does. -/
 theorem readsAt_of {s : State} {c : Ctx} {evs pre : List Ev} {domB : Ctx → Nat} {τ : Nat}
-    (E : EmitCtx s c evs pre domB dR τ) (addr : Loc) :
     ReadsAt (Execution.ofList evs domB dR) τ addr (visibleUpdate s.durRegion pre addr) (s.word addr) := by
   have hpre' : ∀ i, i < pre.length → evs[i]? = pre[i]? := fun i hi => (E.hpre i (E.hlen ▸ hi)).symm
   have hjR : (evs[pre.length]?).isSome = true := by rw [E.hlen]; exact E.here
-  cases hv : visibleUpdate s.durRegion pre addr with
-  | none =>
     have hword := E.vis.word addr
-    rw [hv] at hword
     refine ⟨hword, fun u hu huτ hsure => ?_⟩
     rw [E.durEq, visibleUpdate_eq] at hv
     have hnone := lastWhere_none hv
@@ -323,7 +290,6 @@ theorem readsAt_of {s : State} {c : Ctx} {evs pre : List Ev} {domB : Ctx → Nat
       have := hmax u hwu' hul
       rw [hup, hsv] at this
       cases this
-
 /-- An effect keeping TOCTOU freedom cites a real newest answer when it names a question: a missing
     answer would be cited as the phantom (payload `2 ^ 64`), which is not the newest received answer. -/
 theorem newestReceived_some_of {s : State} {c : Ctx} {l : Ctl} {q : Reg} {a : Msg}
@@ -331,7 +297,6 @@ theorem newestReceived_some_of {s : State} {c : Ctx} {l : Ctl} {q : Reg} {a : Ms
     ∃ m, newestReceived s c (l.reg q) = some m := by
   cases hn : newestReceived s c (l.reg q) with
   | some m => exact ⟨m, rfl⟩
-  | none =>
     exfalso
     have h2 : authMsg s c l (some q) = some ⟨l.reg q, 0, 2 ^ 64⟩ := by
       simp only [authMsg, hn, Option.getD]
@@ -342,7 +307,6 @@ theorem newestReceived_some_of {s : State} {c : Ctx} {l : Ctl} {q : Reg} {a : Ms
         ((s.received.filter fun p => decide (p.1 = c ∧ p.2.qid = l.reg q)).getLast?).map Prod.snd from rfl,
       show ((s.received.filter fun p => decide (p.1 = c ∧ p.2.qid = l.reg q)).getLast?).map Prod.snd = none from hn] at ht
     cases ht
-
 /-- The answer index the reading gives the authority an effect of A takes at `τ` is the one B's effect takes,
     when the effect cites a real newest answer. -/
 theorem authIdx_take {s : State} {c : Ctx} {evs pre : List Ev} {domB : Ctx → Nat} {τ : Nat} {l : Ctl} {t : TCtl}

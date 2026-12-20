@@ -37,7 +37,7 @@ theorem mem_of_mem_filter' {xs : List (Loc × Nat)} {f : Loc × Nat → Bool} {x
     (h : x ∈ xs.filter f) : x ∈ xs :=
   (List.mem_filter.mp h).1
 
-theorem effect_of {s : State} {r : Step} (hm : memorySafeAt s r) (l : Loc) : WordEffect s (r.apply s) r l := by
+theorem effect_of {s : State} {r : Step} (hm : memorySafeAt s r) (hr : ∀ snap : Snap, r ≠ .restore snap) (l : Loc) : WordEffect s (r.apply s) r l := by
   cases r with
   | access c via ev a d =>
     cases hw : ev.kind.writes with
@@ -169,32 +169,32 @@ theorem effect_of {s : State} {r : Step} (hm : memorySafeAt s r) (l : Loc) : Wor
       exact if_neg fun e => hl e.symm
   | drainDev l' =>
     by_cases hl : l' = l
-    · obtain ⟨c0, e0, hp, hloc0⟩ := hm
-      obtain ⟨p0, hp0⟩ : ∃ p0, s.devPending.find? (fun p => p.2.loc = l') = some p0 :=
+    · obtain ⟨c0, v0, e0, hp, hloc0, _⟩ := hm
+      obtain ⟨p0, hp0⟩ : ∃ p0, s.devPending.find? (fun p => p.2.2.loc = l') = some p0 :=
         Option.isSome_iff_exists.mp
-          ((List.find?_isSome (p := fun p : Ctx × Event => decide (p.2.loc = l'))).mpr
-            ⟨(c0, e0), hp, decide_eq_true hloc0⟩)
-      obtain ⟨c1, E1⟩ := p0
+          ((List.find?_isSome (p := fun p : Ctx × Cap × Event => decide (p.2.2.loc = l'))).mpr
+            ⟨(c0, v0, e0), List.mem_of_find?_eq_some hp, decide_eq_true hloc0⟩)
+      obtain ⟨c1, _, E1⟩ := p0
       refine WordEffect.write E1.value ?_ rfl (by
         intro v' hv
-        have hv' : (l, v') ∈ (s.devPending.find? (fun p => p.2.loc = l')).elim s.dirty
-            (fun p => (l', p.2.value) :: s.dirty) := hv
+        have hv' : (l, v') ∈ (s.devPending.find? (fun p => p.2.2.loc = l')).elim s.dirty
+            (fun p => (l', p.2.2.value) :: s.dirty) := hv
         rw [hp0] at hv'
         exact (List.mem_cons.mp hv').elim (fun h => Or.inl (Prod.mk.inj h).2) Or.inr) hl ?_
         (fun h => h) (fun h => h)
         (fun h => by cases h)
-      · show (if l = l' then ((s.devPending.find? (fun p => p.2.loc = l')).elim (s.word l)
-          (fun p => p.2.value)) else s.word l) = E1.value
+      · show (if l = l' then ((s.devPending.find? (fun p => p.2.2.loc = l')).elim (s.word l)
+          (fun p => p.2.2.value)) else s.word l) = E1.value
         rw [if_pos hl.symm, hp0]
         rfl
-      · show ((s.devPending.find? (fun p => p.2.loc = l')).elim (s.word l') (fun p => p.2.value)) = E1.value
+      · show ((s.devPending.find? (fun p => p.2.2.loc = l')).elim (s.word l') (fun p => p.2.2.value)) = E1.value
         rw [hp0]
         rfl
     · refine WordEffect.none ?_ rfl (by
         intro v hv
-        have hv' : (l, v) ∈ (s.devPending.find? (fun p => p.2.loc = l')).elim s.dirty
-            (fun p => (l', p.2.value) :: s.dirty) := hv
-        cases hf : s.devPending.find? (fun p => p.2.loc = l') with
+        have hv' : (l, v) ∈ (s.devPending.find? (fun p => p.2.2.loc = l')).elim s.dirty
+            (fun p => (l', p.2.2.value) :: s.dirty) := hv
+        cases hf : s.devPending.find? (fun p => p.2.2.loc = l') with
         | none => rw [hf] at hv'; simpa only [Option.elim_none] using hv'
         | some p0 =>
           rw [hf] at hv'
@@ -202,9 +202,11 @@ theorem effect_of {s : State} {r : Step} (hm : memorySafeAt s r) (l : Loc) : Wor
           · exact absurd (Prod.mk.inj h).1 (fun hh => hl hh.symm)
           · exact h) (fun h => hl h) (fun h => h) (fun h => h)
         (fun h => by cases h)
-      show (if l = l' then ((s.devPending.find? (fun p => p.2.loc = l')).elim (s.word l)
-        (fun p => p.2.value)) else s.word l) = s.word l
+      show (if l = l' then ((s.devPending.find? (fun p => p.2.2.loc = l')).elim (s.word l)
+        (fun p => p.2.2.value)) else s.word l) = s.word l
       exact if_neg (fun h => hl h.symm)
+  | undWrite l' v' => exact False.elim hm
+  | restore snap => exact absurd rfl (hr snap)
   | _ => exact WordEffect.none rfl rfl (fun _ h => h) (fun h => h) (fun h => h) (fun h => h) (fun h => by cases h)
 
 end Gabbro.Core.Ref

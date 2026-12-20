@@ -196,7 +196,7 @@ theorem osOk_genericOs : OsOk genericContract genericOs ∧ OsOk blindContract g
           rw [hr] at hcond
           exact he hcond
     · intro x; rfl
-    · intro hist n args args' view mapped r ps hblind _ hlen hagree hanswer
+    · intro hist _ n args args' view mapped r ps _ hblind _ hlen hagree hanswer
       cases hblind
     · intro hist n args view mapped r ps hrevoke hanswer
       have hn7 : n = 7 := by
@@ -286,7 +286,6 @@ theorem osOk_erfuellbar (c : OsContract)
       rw [hio] at hinput
       exact hg.inputsFree hist n args view view' mapped r r' ps ps' hinput hanswer hr' hbytes hps'
     · intro hist n args v v' mapped r ps hinput hsame hanswer
-      rw [hio] at hinput
       have hsame' : SameReads c₀ n args v v' := by
         intro a b len hr hab hlt
         exact hsame a b len (by rwa [← hio] at hr) hab hlt
@@ -307,33 +306,24 @@ theorem osOk_erfuellbar (c : OsContract)
     · intro n args k
       have h := hg.stops n args k
       rw [← hio] at h
-      exact h
     · exact hg.spawnAnswers
     · intro hist n args view mapped r ps h1 h2 hanswer
       rw [hio] at h1
       exact hg.spawnFails hist n args view mapped r ps h1 h2 hanswer
     · intro hist n args view mapped r ps h1 hanswer
-      rw [hio] at h1
       exact hg.stopAnswer hist n args view mapped r ps h1 hanswer
     · intro hist n args view mapped r ps h1 hanswer hr
-      rw [hio] at h1
-      rw [hio]
       exact hg.mapsFixed hist n args view mapped r ps h1 hanswer hr
     · intro x; rfl
     · intro hist n args args' view mapped r ps hblind houtput hlen hagree hanswer
       rw [hio] at hblind houtput hagree
       exact hg.blindAnswers hist n args args' view mapped r ps hblind houtput hlen hagree hanswer
-    · intro hist n args view mapped r ps h1 hanswer
-      rw [hio] at h1
       exact hg.revokeAnswer hist n args view mapped r ps h1 hanswer
     · intro n args regs f r _
-      rfl
     · intro n args regs f _
-      rfl
     · intro n args r
       show genericOs.maps n args r = c.io.maps n args r
       rw [hio]; exact hg.mapsAgree n args r
-    · intro n
       show genericOs.fixed n = c.io.fixed n
       rw [hio]; exact hg.fixedAgree n
     · intro n args
@@ -341,7 +331,6 @@ theorem osOk_erfuellbar (c : OsContract)
       rw [hio]; exact hg.blocksAgree n args
     · intro hist n args view mapped r ps a len a' len' hanswer hmaps hmem
       exact hg.disjointMaps hist n args view mapped r ps a len a' len' hanswer hmaps hmem
-    · intro _
       refine ⟨rfl, ?_⟩
       intro hist hist' n args view view' mapped mapped' r ps hinput hanswer
       rw [hio, hinput0] at hinput
@@ -352,20 +341,14 @@ theorem osOk_erfuellbar (c : OsContract)
       subst hn0
       obtain ⟨hps, hcond⟩ := hanswer
       exact ⟨hps, by rw [if_pos rfl]; exact hcond⟩
-    · intro _
-      rfl
-    · intro _
-      rfl
   rcases hc with hc | hc
   · exact ⟨_, transfer osOk_genericOs.1 hc rfl rfl rfl⟩
   · exact ⟨_, transfer osOk_genericOs.2 hc rfl rfl rfl⟩
-
 /-- The blocking wait is satisfiable: the first thread of the generic host, at call `0` (a blocking input of
     the generic contract), waits. -/
 theorem wait_erfuellbar : ∃ s e s', SStep (fun a => if a = 0 then some SInstr.syscall else none)
     genericOs shwZero s e s' ∧ e = .wait 0 :=
   ⟨SState.start genericOs, .wait 0, _, SStep.wait rfl rfl rfl rfl rfl List.not_mem_nil, rfl⟩
-
 /-- Satisfiable: an outside act makes the blocking call `0` of the first thread ready (`SStep.outsideOffer`),
     with the offer outstanding in the state after it. -/
 theorem offer_erfuellbar : ∃ s s', SStep (fun _ => some SInstr.syscall) genericOs shwZero s
@@ -373,7 +356,6 @@ theorem offer_erfuellbar : ∃ s s', SStep (fun _ => some SInstr.syscall) generi
   ⟨SState.start genericOs, _,
     @SStep.outsideOffer _ genericOs shwZero (SState.start genericOs) 0
       (Thread.start genericOs.startRegs genericOs.startFlags) rfl rfl rfl rfl, rfl⟩
-
 /-- Satisfiable: a blocked thread whose exact call an offer has made ready answers it (`SStep.call` with its
     offer premise): the offer is consumed and the thread is unblocked in the state after it. -/
 theorem call_offer_erfuellbar : ∃ s s', SStep (fun _ => some SInstr.syscall) genericOs shwZero s
@@ -402,14 +384,12 @@ theorem call_offer_erfuellbar : ∃ s s', SStep (fun _ => some SInstr.syscall) g
   · intro p hp; cases hp
   · refine ⟨rfl, ?_⟩
     change (0 : Nat) < 2 ^ 64; exact hpos
-
 /-- Satisfiable: the generic host answers a mapping call `2` successfully in a case that occurs — with no
     range mapped yet, the address `2 ^ 32` for `4096` bytes is aligned, disjoint from the (empty) mapped
     ranges, ends by `2 ^ 47`, and the contract maps it. -/
 theorem genericOs_call2_erfuellbar : ∃ args r ps, genericOs.answer [] 2 args (fun _ => 0) [] r ps ∧
     r ≠ 0 ∧ ps = [] ∧ genericOs.maps 2 args r = some (r, args.getD 0 0) := by
   refine ⟨[2 ^ 32, 4096], 2 ^ 32, [], ?_, by omega, rfl, ?_⟩
-  · refine ⟨rfl, ?_⟩
     rw [if_neg (by decide : ¬ ((2 : Nat) = 0)), if_neg (by decide : ¬ ((2 : Nat) = 1)), if_pos rfl]
     have hle : (2 : Nat) ^ 32 + [2 ^ 32, 4096].getD 0 0 ≤ 2 ^ 47 := by
       show (2 : Nat) ^ 32 + (2 : Nat) ^ 32 ≤ 2 ^ 47
@@ -420,15 +400,12 @@ theorem genericOs_call2_erfuellbar : ∃ args r ps, genericOs.answer [] 2 args (
         2 ^ 32 ≤ (2 : Nat) ^ 32 ∧ (2 : Nat) ^ 32 % 4096 = 0 ∧
         (2 : Nat) ^ 32 + [2 ^ 32, 4096].getD (if (2 : Nat) = 2 then 0 else 1) 0 ≤ 2 ^ 47 := by
       refine ⟨Or.inl rfl, le_rfl, by omega, ?_⟩
-      show (2 : Nat) ^ 32 + (2 : Nat) ^ 32 ≤ 2 ^ 47
-      omega
     show (if (2 = 2 ∨ 2 = 5 ∧ (2 : Nat) ^ 32 = [2 ^ 32, 4096].getD 0 0) ∧ 2 ^ 32 ≤ (2 : Nat) ^ 32 ∧
         (2 : Nat) ^ 32 % 4096 = 0 ∧
         (2 : Nat) ^ 32 + [2 ^ 32, 4096].getD (if (2 : Nat) = 2 then 0 else 1) 0 ≤ 2 ^ 47
       then some ((2 : Nat) ^ 32, [2 ^ 32, 4096].getD (if (2 : Nat) = 2 then 0 else 1) 0) else none) =
       some ((2 : Nat) ^ 32, [2 ^ 32, 4096].getD 0 0)
     rw [if_pos hc, if_pos rfl]
-
 /-- Satisfiable: a thread fetching where the image holds nothing, or an instruction with no encoding on
     x86-64 (a displacement of `2 ^ 63`), traps and ends every thread (`SStep.udTrap`, step `.trap 0`),
     with every register but `rsp` and the flags cleared, as a faulting division does. -/
@@ -455,22 +432,7 @@ theorem udTrap_erfuellbar : ∃ s s', SStep (fun _ => none) genericOs shwZero s 
       rw [← hj']
       exact ⟨rfl, fun r hr => by
         show (if r = .rsp then u.reg r else 0) = 0; rw [if_neg hr], rfl⟩
-  · intro j t hj
-    change ((SState.start genericOs).threads j).map (fun u => { u with done := true, buf := if j = 0 then [] else u.buf, reg := fun q => if q = .rsp then u.reg q else 0, flags := cmpFlags 0 0 }) = some t at hj
-    cases h : (SState.start genericOs).threads j with
-    | none => rw [h] at hj; cases hj
-    | some u =>
-      have hj0 : j = 0 := by
-        by_contra hj0
-        change (if j = 0 then some (Thread.start genericOs.startRegs genericOs.startFlags)
-          else none) = some u at h
-        rw [if_neg hj0] at h; cases h
-      rw [h, Option.map_some] at hj
-      injection hj with hj'
-      rw [← hj']
       exact ⟨fun r hr => by
-        show (if r = .rsp then u.reg r else 0) = 0; rw [if_neg hr], rfl⟩
-
 /-- The end-state legs at the trace end are satisfiable on the empty trace, with any final state. -/
 theorem noLeak_erasure_erfuellbar (img : SImage) (s : SState) : NoLeak [] img s ∧ Erasure [] img s := by
   constructor
@@ -483,11 +445,9 @@ theorem noLeak_erasure_erfuellbar (img : SImage) (s : SState) : NoLeak [] img s 
       rw [List.getElem?_nil] at htr; cases htr
     · intro i k d' hthread
       cases hthread
-
 /-- A dead thread still holding one buffered store, for `sampleBufDead_erfuellbar`. -/
 def deadBufThread : Thread :=
   { Thread.start genericOs.startRegs genericOs.startFlags with done := true, buf := [⟨0, [7]⟩] }
-
 /-- Satisfiable: a dead thread's buffered store is sampleable until it has drained, as a live thread's is. -/
 theorem sampleBufDead_erfuellbar : ∃ (s : SState) (hw : SHw),
     (s.sampleOf hw 0 none (.buf 0 0 0)).isSome = true ∧
@@ -495,5 +455,44 @@ theorem sampleBufDead_erfuellbar : ∃ (s : SState) (hw : SHw),
   refine ⟨{ SState.start genericOs with threads := fun j => if j = 0 then some deadBufThread else none },
     { shwZero with sampling := true }, rfl, deadBufThread, rfl, rfl, ?_⟩
   intro h; cases h
+    · intro hb
+      cases hb
+    hg.disjointMaps, hg.freshRandom, hg.fairSched, ?_⟩⟩
+  intro hist hist' n args args' view mapped r ps _ hblind _ hlen hagree hanswer
+  by_cases hn1 : n = 1
+  · subst hn1
+    have hn0 : (1 : Nat) ≠ 0 := Nat.ne_of_gt (by decide : 1 > 0)
+    rw [if_neg hn0, if_pos rfl] at hcond
+    refine ⟨rfl, ?_⟩
+    rw [if_neg hn0, if_pos rfl, hcond]
+    have heq : ∀ j, j ≠ 2 → args.getD j 0 = args'.getD j 0 := by
+      intro j hj
+      have h := hagree j (by
+        intro hc
+        obtain ⟨-, hc2⟩ := hc
+        change (some 2) = some j at hc2
+        injection hc2 with hc3
+        exact hj hc3.symm)
+      show (args[j]?).getD 0 = (args'[j]?).getD 0
+      rw [h]
+    rw [heq 0 (Nat.ne_of_lt (by decide : 0 < 2)), heq 1 (Nat.ne_of_lt (by decide : 1 < 2)), heq 3 (Nat.ne_of_gt (by decide : 3 > 2)), heq 4 (Nat.ne_of_gt (by decide : 4 > 2))]
+  · have hargs : args = args' := by
+      apply List.ext_getElem?
+      intro j
+      exact hagree j (by
+        obtain ⟨hc1, -⟩ := hc
+        change (if n = 1 then some (args.getD 0 0, args.getD 1 0, args.getD 2 0) else none).isSome = true at hc1
+        rw [if_neg hn1] at hc1
+        cases hc1)
+    subst hargs
+    exact ⟨rfl, hcond⟩
+  · intro hb n args hout
+    have hn1 : n = 1 := by
+      by_contra hn
+      change (if n = 1 then some (args.getD 0 0, args.getD 1 0, args.getD 2 0) else none).isSome = true at hout
+      rw [if_neg hn] at hout
+      cases hout
+    subst hn1
+    rfl
 
 end Gabbro.Core.S

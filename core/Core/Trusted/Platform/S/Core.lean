@@ -18,13 +18,10 @@ public import Mathlib.Data.Nat.Basic
   S has no page faults, unmapping or protection change: memory is total, the generic contract offers no such
   call, and an access outside every mapped region is refused by the legs (`MemSafe`).
 
-  Two things are assumed and nothing else: that x86-64 hardware executes these instructions so (with the
-  rows `hash` and `mac` as the target table gives them, `SHw.undef`), and that the
-  operating system answers a system call within its contract (`Os`): it returns a value the contract allows,
-  writes into the calling thread's memory only bytes the contract allows (through the thread's store
-  buffer, as stores of the same core), starts a thread where the contract says, and ends a thread that
-  exits. A device the program text declares is part of the host on S; where the row `confined` names it, it
-  reads and writes only the windows the program opens to it (`OutsideKeeps`).
+  Two things are assumed and nothing else: x86-64 hardware executes these instructions so (with the
+  rows `hash` and `mac` as the target table gives them, `SHw.undef`), and the operating system answers
+  a system call within its contract (`Os`, in `Platform.S.Contract`); a declared device is part of the
+  host on S (confined to its windows where `confined` names it, `OutsideKeeps`).
 -/
 
 @[expose] public section
@@ -192,9 +189,10 @@ structure Pending where
   addr : Nat
   bytes : List Nat
 
-/-- The host history: every call answered so far in this start (call number, arguments, result and
-    stores), in order; the host's answer relation reads it (`Os.answer`). -/
-abbrev HostHist := List (Nat × List Nat × Nat × List Pending)
+/-- The host history: every call answered so far in this run (calling thread, call number, arguments,
+    result and stores), in order; the host's answer relation reads it (`Os.answer`). A crash keeps it
+    (the host survives the machine), and a fresh start state begins with the empty history. -/
+abbrev HostHist := List (Nat × Nat × List Nat × Nat × List Pending)
 
 /-- The memory with a buffered store applied. -/
 def Pending.apply (p : Pending) (m : Bytes) : Bytes :=
@@ -254,15 +252,17 @@ structure SState where
   /-- The outside acts outstanding for blocking calls: the (thread, call number) each outside offer made
       ready and the answering call consumes; several threads may be ready at once. -/
   offer : List (Nat × Nat) := []
-  /-- The host history of this start: every call answered so far (its number, arguments, result and
-      stores), in order; the answer relation reads it (`Os.answer`), so a host with state (file offsets,
-      sequence numbers, time) is representable. A crash keeps it (the host survives the machine), and a
-      start begins with the empty history. -/
+  /-- The host history of this run: every call answered so far (its calling thread, number, arguments,
+      result and stores), in order; the answer relation reads it (`Os.answer`), so a host with state
+      (file offsets, sequence numbers, time, thread-local state) is representable. A crash keeps it
+      (the host survives the machine), and a fresh start state begins with the empty history. -/
   hist : HostHist := []
-  /-- The threads a stop call has signalled and that have not yet stood still (`SStep.stopNow`): a
-      signalled thread executes no further instruction, but it is not yet ended, its registers are not
-      yet cleared and its store buffer not yet drained. -/
-  stopping : List Nat := []
+  /-- The stops a stop call has signalled and that have not yet taken effect (`SStep.stopNow`), as
+      pairs (signalled thread, stopping thread): a signalled thread executes no further instruction,
+      but it is not yet ended, its registers are not yet cleared and its store buffer not yet drained.
+      A trap clears the list (every thread of the start is ended there) and a crash clears it
+      with the threads of the old start (thread 0 of the new start runs). -/
+  stopping : List (Nat × Nat) := []
 
 /-- What the hardware may do beyond executing the program (crash, change a byte of memory, or change a register
     of a thread), how deep its store buffers are, and the functions it computes (`hash`, and the keyed hash
@@ -331,15 +331,33 @@ structure SHw where
   /-- Whether split-lock detection traps a line-crossing locked instruction; without it the instruction keeps
       atomicity under a bus lock, as on processors without detection (Intel SDM §8.1.2, AMD APM §7.3.3). -/
   splitDetect : Bool := false
-  /-- The platform keeps the image (the bytes of the code at its addresses, held in `SState.mem`) and the
-      runtime's bookkeeping intact against faults of memory and every outside party (row 18,
-      `imageIntact`, tied by `hwOkS`); without it a fault or an outside write may overwrite them. -/
+  /-- The platform duty of row 18 (`imageIntact`, tied by `hwOkS`): the image and the runtime's
+      bookkeeping are kept intact in reality (RX/W^X pages, IOMMU protection of the image region, ECC
+      over code and metadata, the loader delivering exactly the elaborated image). Fetch on S reads the
+      code table, never `SState.mem`, and no step reads this field: without the row the model is
+      unchanged, so the goal forces every accepted text to select it. -/
   imageIntact : Bool := false
-  /-- The links into this program are authentic (the `authenticLink` row, as on A and B): no message is
-      forged on a linked channel into it, linked messages arrive in the order sent, exactly once and
-      uncorrupted; without it the environment may delay, reorder, duplicate, discard and corrupt linked
-      messages in flight (`Platform/S/System.lean`). -/
+  /-- The links into this program are authentic (the `authenticLink` row, as on A and B): no message
+      is forged on a linked channel at the context the wire names (`SLink.dstOf`; a forged receipt
+      by a thread of another context stays allowed, as on A and B at contexts other than the wire's),
+      linked messages arrive in the order sent, exactly once and uncorrupted; without it the
+      environment may delay, reorder, duplicate, discard and corrupt linked messages in flight
+      (`Platform/S/System.lean`). -/
   authenticLink : Bool := false
+  /-- No party outside the declarations reads or writes the program's memory or registers
+      (row 24, `noUndeclaredAccess`, tied by `hwOkS`): only when `false` may a `SStep.undWrite`,
+      `SStep.undRead` or `SStep.undSet` step occur. -/
+  noUndeclaredAccess : Bool := true
+  /-- The program's memory stays resident and private (row 25, `residentPrivate`, tied by
+      `hwOkS`): only when `false` may a `SStep.copyOut` step place a copy of a byte where an
+      observer can read it. -/
+  residentPrivate : Bool := true
+  /-- No physical observation of a byte (row 26, `noPhysicalObservation`, tied by `hwOkS`):
+      only when `false` may a `SStep.physObs` step observe any byte at observer level zero. -/
+  noPhysicalObservation : Bool := true
+  /-- No restore of an earlier state (row 27, `noRestore`, tied by `hwOkS`): only when `false`
+      may a `SStep.restore` step set the whole state back to an earlier one. -/
+  noRestore : Bool := true
   /-- The clock is monotonic (row 28, `monotonicClock`; bound by `hwOkS`): without it a `clockJump`
     step may move the wall clock. S has no clock value of its own; the step is the visible jump. -/
   monotonicClock : Bool := false
@@ -385,7 +403,7 @@ def shwZero : SHw where
     its rules say (`SysIO`). -/
 structure Os where
   /-- `answer hist n args view mapped r ps`: with the host history `hist` (every earlier call and answer
-      of this start), the ranges mapped in this start (`mapped`, which the host sees as
+      of this run, with its calling thread), the ranges mapped in this start (`mapped`, which the host sees as
       its own mappings) and the memory as the thread reads it, the call may return `r` and make the stores `ps`. -/
   answer : HostHist → Nat → List Nat → Bytes → List (Nat × Nat) → Nat → List Pending → Prop
   /-- The call starts a new thread at instruction `entry` with stack pointer `sp`, if any. -/
@@ -408,8 +426,9 @@ structure Os where
   /-- The thread the call signals a stop to, if any (a call that names its own thread has no
       step, as a context that
       preempts itself has none on A): the call returns at once, the signalled thread stands still at its
-      next instruction boundary (`SStep.stopNow`, its buffer draining only afterwards by ordinary drain
-      steps), as with a signal to another thread (`tgkill`). -/
+      next instruction boundary (`SStep.stopNow`; its already buffered stores drain on meanwhile
+      by ordinary drain steps, also before the standstill), as with a signal to another thread
+      (`tgkill`). A repeated stop of an already signalled thread signals nothing new. -/
   stops : Nat → List Nat → Option Nat := fun _ _ => none
   /-- The registers and flags the first thread of start `n` (after `n` crashes) begins with. -/
   restartRegs : Nat → GReg → Nat := fun _ _ => 0
@@ -423,21 +442,37 @@ structure Os where
       outside act makes exactly this call ready (`SStep.outsideOffer`) and answers only with its answer (`SStep.call`).
       -/
   blocks : Nat → List Nat → Bool := fun _ _ => false
-  /-- The host zeroes a fresh range it maps (row 31, `zeroesFresh`; `OsOk.zeroesMaps` binds it and
-      `callState` zeroes only under it): without it a fresh range holds the earlier bytes. -/
-  zeroesMaps : Bool := true
   /-- The ranges a call maps memory into, as the contract classifies them: the machine zeroes a fresh range
       exactly where `zeroesMaps` holds (persistent bytes keep their contents either way) and keeps host-chosen ranges apart. -/
   maps : Nat → List Nat → Nat → Option (Nat × Nat) := fun _ _ _ => none
   /-- The mappings at an address the program passes. -/
   fixed : Nat → Bool := fun _ => false
-  /-- The host's scheduler is fair: a thread that can step again and again does step again and again
-      (row 19, `fair`; the progress legs on S name it through the contract, `OsOk.fairSched`). -/
+  /-- The platform owes fair runs (row 19, `fair`): this field is the named assumption and no step of
+      the machine reads it; every accepted text selects the row (`GabbroGoal`), its contract carries
+      the selection (`OsOk.fairSched`), so real runs are fair: a thread that can step again and again
+      does step again and again (`Fair`), and bounded fair. The progress legs on S quantify over fair
+      runs, the shares leg over runs fair with every positive bound (no leg takes this field's bound
+      below as its bound); the fields name the host's duty that the runs it produces are such runs,
+      never a scheduler's semantics. -/
   fairSched : Bool := false
+  /-- The bound of the fair scheduler row 19 names as the platform's assumption; the contract duty
+      (`OsOk.fairSched`) requires it positive where row 19 is selected. No leg uses this field's
+      value as its bound (the shares leg quantifies over every bound). -/
+  fairBound : Nat := 0
   /-- The host's random service answers each input that asks a declared random question with a fresh draw,
-      independent of every earlier answer and of the memory and mappings the host has seen, at the declared
-      weights (row 17, `freshRandom`; `drawS`/`fillS` draw only under it, `OsOk.freshRandom`). -/
+      independent of every earlier answer and of the memory and mappings the host has seen (row 17,
+      `freshRandom`). This field names that semantics: in the model, freshness comes from `fillSF`
+      under this field together with `OsOk.freshRandom` (relation independence above); the declared
+      weights are the semantics of the `random` question, not of the host. -/
   freshRandom : Bool := false
+  /-- The bytes the host's persistent storage holds at a start, at the addresses `persistent` names:
+      whatever a previous deployment or a disk from another system left there. Nothing fixes them, so a
+      program may not read its first persistent contents as if they were fresh; outside `persistent`
+      a start reads zero. The default is the zero contents. -/
+  startDurable : Bytes := fun _ => 0
+  /-- The host zeroes a fresh range it maps (row 31, `zeroesFresh`; `OsOk.zeroesMaps` binds it and
+      `callState` zeroes only under it): without it a fresh range holds the earlier bytes. -/
+  zeroesMaps : Bool := true
 
 /-- The arguments of a system call. -/
 def Thread.args (t : Thread) : List Nat := [t.reg .rdi, t.reg .rsi, t.reg .rdx, t.reg .r10, t.reg .r8, t.reg .r9]

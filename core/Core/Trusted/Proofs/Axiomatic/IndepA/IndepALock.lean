@@ -2,6 +2,7 @@ module
 
 public import Core.Trusted.Proofs.Axiomatic.NoRf
 public import Core.Trusted.Proofs.Axiomatic.IndepA.IndepACommon
+public import Core.Trusted.Proofs.Axiomatic.Extra.Defs
 
 /-
   Lock discipline and answer provenance are independent. Releasing a lock nobody holds
@@ -38,7 +39,7 @@ theorem runLockDiscipline_event : ∀ i v, runLockDiscipline.event i = some v �
 /-- Synchronisation of the run goes forward. -/
 theorem runLockDiscipline_sw : ∀ i j, Sw runLockDiscipline i j → i < j := by
   intro i j h
-  rcases h with h | h | h | h | h | h | h | h | h
+  rcases h with h | h | h | h | h | h | h | h | h | h
   · obtain ⟨h1, e1, a1, d1, h2, e2, a2, d2, hi, hj, hw, hr1, ha1, hrf⟩ := h
     obtain ⟨rfl, heq⟩ := runLockDiscipline_event i _ hi
     cases heq
@@ -59,6 +60,9 @@ theorem runLockDiscipline_sw : ∀ i j, Sw runLockDiscipline i j → i < j := by
     exact hij
   · obtain ⟨_, _, _, _, _, _, _, _, _, _, hij, _, _, _⟩ := h
     exact hij
+  · obtain ⟨_, _, _, hp, -⟩ := h
+    obtain ⟨rfl, heq⟩ := runLockDiscipline_event i _ hp.1
+    cases heq
 theorem runLockDiscipline_wf : runLockDiscipline.WellFormed := by
   have w := ofList_wf [Ev.lockRelease 0 7] (fun _ => 0) runLockDiscipline_sw
   exact w
@@ -69,13 +73,16 @@ theorem runLockDiscipline_fwd : ∀ i j, Hb runLockDiscipline i j → i < j := b
   exact hb_forward_of (fun a b (hh : runLockDiscipline.po a b) => hh.1) runLockDiscipline_sw h
 
 theorem runLockDiscipline_spatial : Spatial runLockDiscipline := by
-  refine ⟨?_, spatialCompare_ofList _ _ rfl⟩
+  refine ⟨⟨?_, ?_⟩, spatialCompare_ofList _ _ rfl⟩
   intro i h e a d hacc
   obtain ⟨rfl, heq⟩ := runLockDiscipline_event i _ hacc
   cases heq
+  · intro i h e hacc
+    obtain ⟨rfl, heq⟩ := runLockDiscipline_event i _ hacc
+    cases heq
 
 theorem runLockDiscipline_temporal : Temporal runLockDiscipline := by
-  refine ⟨?_, ?_, ?_, ?_, ?_⟩
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩
   · intro i ev c h hev huses
     obtain ⟨rfl, heq⟩ := runLockDiscipline_event i _ hev
     cases heq
@@ -95,6 +102,11 @@ theorem runLockDiscipline_temporal : Temporal runLockDiscipline := by
   · intro a b base size1 size2 gen o1 o2 l1 l2 k1 k2 p1 p2 ha hb
     rcases ha with ⟨c, dur, _, _, hev⟩ | ⟨c, dur, _, _, _, hev⟩ <;>
       obtain ⟨rfl, heq⟩ := runLockDiscipline_event a _ hev <;> cases heq
+    obtain ⟨c, dur, _, _, hev⟩ := ha
+    obtain ⟨rfl, heq⟩ := runLockDiscipline_event a _ hev
+    cases heq
+  · intro i l w h e hi _
+    obtain ⟨rfl, heq⟩ := runLockDiscipline_event i _ hi
 
 theorem runLockDiscipline_disjoint : Disjoint runLockDiscipline := by
   have hsize : ∀ a b s g o l k p, runLockDiscipline.Created a b s g o l k p →
@@ -108,9 +120,16 @@ theorem runLockDiscipline_disjoint : Disjoint runLockDiscipline := by
     obtain ⟨rfl, heq⟩ := runLockDiscipline_event a _ hev <;> cases heq
 
 theorem runLockDiscipline_racefree : RaceFree runLockDiscipline := by
+  refine ⟨?_, ?_, ?_⟩
   intro i j h1 e1 a1 d1 h2 e2 a2 d2 hi hj _ _ _ _
   obtain ⟨rfl, heq⟩ := runLockDiscipline_event i _ hi
   cases heq
+  · intro i j h e a d l w hh ee _ hdrain _ _ _
+    obtain ⟨rfl, heq⟩ := runLockDiscipline_event j _ hdrain
+    cases heq
+  · intro i j l w hh ee h e a d hdrain _ _ _
+    obtain ⟨rfl, heq⟩ := runLockDiscipline_event i _ hdrain
+    cases heq
 
 theorem runLockDiscipline_current : Current runLockDiscipline := by
   refine ⟨?_, ?_, ?_⟩
@@ -175,7 +194,7 @@ theorem runLockDiscipline_nodownflow : NoDownFlow runLockDiscipline := by
   cases heq
 
 theorem runLockDiscipline_cryptohygiene : CryptoHygiene runLockDiscipline := by
-  refine ⟨?_, ?_, ?_, ?_, CryptoHygiene.wrapClauses_of_noWrap ?_⟩
+  refine ⟨?_, ?_, ?_, ?_, CryptoHygiene.wrapClauses_of_noWrap ?_ ?_⟩
   · intro i h e a d hacc n size owner label purpose hcr
     obtain ⟨rfl, heq⟩ := runLockDiscipline_event i _ hacc
     cases heq
@@ -192,6 +211,10 @@ theorem runLockDiscipline_cryptohygiene : CryptoHygiene runLockDiscipline := by
     · obtain ⟨rfl, heq⟩ := runLockDiscipline_event i _ hct
       cases heq
   · intro i c key dest hi
+    obtain ⟨rfl, heq⟩ := runLockDiscipline_event i _ hi
+    cases heq
+
+  · intro i hi
     obtain ⟨rfl, heq⟩ := runLockDiscipline_event i _ hi
     cases heq
 

@@ -205,7 +205,7 @@ theorem callState_equiv {os : Os} {hw : SHw} {a b : SState} (h : equivS a b) {k 
   have hhist := h.2.2.2.2.2.2.2.2.1
   have hstopping := h.2.2.2.2.2.2.2.2.2.1
   have hstale := h.2.2.2.2.2.2.2.2.2.2
-  have hstop : a.stopped os k t = b.stopped os k t := by simp only [SState.stopped, hthr]
+  have hstop : a.stopped os k t = b.stopped os k t := by simp only [SState.stopped, hthr, hstopping]
   cases hsa : a.stopped os k t with
   | none =>
       have hsb : b.stopped os k t = none := by rw [← hstop, hsa]

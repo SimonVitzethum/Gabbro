@@ -138,10 +138,10 @@ def Refines (E H ρ ι) : Prop :=
   ∧ WithinBounds E ρ                                      -- stack, memory, cost, time
 
 def NI : Prop :=
-  ∀ E H₁ H₂ ρ₁ s₂, Accepted E → HardwareCore (catalogue E) H₁ → HardwareCore (catalogue E) H₂ →
-    Runs E H₁ ρ₁ → SameLowEnvironment E H₁ H₂ → AdmissibleStart E H₂ s₂ → LowEqual E (start ρ₁) s₂ →
-      (∃ ρ₂, Runs E H₂ ρ₂ ∧ start ρ₂ = s₂ ∧ SamePolicy E ρ₁ ρ₂)
-    ∧ ∀ ρ₂, Runs E H₂ ρ₂ → start ρ₂ = s₂ → SamePolicy E ρ₁ ρ₂ →
+  ∀ E H s, Accepted E → HardwareCore (catalogue E) H → AdmissibleStart E H s →
+    ∀ ρ₁, Runs E H ρ₁ → start ρ₁ = s →
+      (∃ ρ₂, Runs E H ρ₂ ∧ start ρ₂ = s ∧ SamePolicy E ρ₁ ρ₂)
+    ∧ ∀ ρ₂, Runs E H ρ₂ → start ρ₂ = s → SamePolicy E ρ₁ ρ₂ →
         LowEquivalent E (LowObservation E ρ₁) (LowObservation E ρ₂)
 
 def Erasure : Prop :=
@@ -248,7 +248,9 @@ Bindings that are part of the definitions:
   high parts (answers to high questions, secret device and outside contents) range freely, so two environments
   that differ only in a secret are always compared. `LowEqual E s₁ s₂` is the same equality of the public
   projection of two starts. The domain of comparison starts is defined independently of the existence claim; for
-  every admitted run and every such start a comparison run exists (first part of `NI`). `LowObservation` is the low
+  every admitted run and every such start a comparison run exists from that same start (first part of `NI`):
+  the two compared runs start at one and the same admissible start, as built in `SecureAFrom`/`Secure` over
+  `execsBFrom` in `GabbroGoal` — no second, merely low-equal start is compared. `LowObservation` is the low
   trace: EVERY low event of §3.4 with its public metadata — outside questions, answer arrivals, committed device
   accesses with their addresses (a secret bit choosing between two public MMIO addresses is observed), public
   memory and outputs, low termination, the declared time of `timed` blocks, for declared
@@ -307,7 +309,8 @@ meaning, in the refinement, in the implementation rules or in the error marks ca
 on EVERY run, fair or not, and follow from `Local` alone:
 - `MemorySafe`: every memory access is to an allocated, live (current generation), in-extent location through
   a handle the acting context holds with the needed right, with the type and width of the layout that
-  generation was allocated for; no write to executable code; no release of a released or foreign object; no
+  generation was allocated for; no write to executable code; no release of a released or foreign object; a free one
+  with the write right or by the cell's creator, an erase one with the write right; no
   integer becomes an address. Every releasable slot, frame and scope region is an allocation of its own (§8.3).
 - `InvariantsPreserved`: every declared invariant (type, lock-protected, module, loop) holds at every cut at which
   no context is inside a writer of it, at every release and at every acquisition of its lock.
@@ -380,33 +383,82 @@ kinds, and only the first two kinds are premises of the promise at all:
   all memory, so no software can defend against it; such a device is enabled only with its checked identity,
   LOW-LEVEL-SYNTAX-PLAN §4.6) — and the privileged software below the program that it cannot exclude (firmware in
   system management mode, a secure monitor, a hypervisor it runs under), unless a confidential-computing row
-  isolates it. A link row (`authenticLink`) states whether the wire into the program is authentic: without it
+  isolates it. Four further hardware rows are selected by every accepted text, because legs rested on
+  them silently as prose and each has an attacker step on A, B and S that only the row excludes:
+  `noUndeclaredAccess` (kind 24: no party outside the declarations — no hypervisor without
+  confidential computing, no system-management or secure-monitor firmware, no management engine, no
+  tracer, debugger, profiler or core dump — takes an `undeclared` step: it reads or writes any word
+  of the program's memory and sets any register, the instruction pointer included; without the row
+  that step occurs), `residentPrivate` (kind 25: the mapping stays resident and private, no copy of
+  its pages leaves memory — no swap, hibernation or snapshot image; without the row a `copyOut`
+  step places a copy where an observer reads it), `noPhysicalObservation` (kind 26: no physical
+  measurement — power, electromagnetic or bus — and no remanence after a power loss observes a word;
+  without the row a `physObs` step observes any word at observer level zero) and `noRestore` (kind 27:
+  no snapshot restore, rollback, fork or duplicate of the running state; without the row a `restore`
+  step rewinds the whole state, key and nonce bookkeeping included, and the hygiene legs see the
+second use of a rewound key). Three attacker classes have no step on any machine and stay outside
+these rows' promise (open work of the model, to be closed as attacker steps in a later delivery):
+host remapping, merging or aliasing of pages (kind 25's
+  step is a copy out, not an alias), reading a register or setting S flags without setting a register
+  (kind 24's steps write words and set registers), and a physical trace that decodes control flow
+  without observing a word (kind 26's step observes a word). On B a restore is the hardware event `.restore`, which
+  `CryptoHygiene` forbids in every execution; its effect on the contexts is not modelled, since
+  every execution containing it already breaks that leg. On S, `OutsideKeeps` filters no run the goal speaks of: the
+  undeclared steps are excluded by kind 24 through `hwOkS` together with the step guard, not by
+  `OutsideKeeps`. A link row (`authenticLink`) states whether the wire into the program is authentic: without it
   the environment may delay, reorder, duplicate, discard and corrupt linked messages in flight (payload only,
   the label fixed), a sender's crash retracting nothing already sent; with it no message is forged on a fed
-  question, and linked messages arrive in the order sent, exactly once and uncorrupted. A memory row states that memory holds what was written only together with a hammering defence —
+  question at the context the wire names (`Wire.dst` on A and B, `SLink.dstOf` on S; a forged receipt by a thread of another context of the receiving program stays
+  allowed, as on A and B outside the wire's context), and linked messages arrive in the order sent, exactly once and
+  uncorrupted. A memory row states that memory holds what was written only together with a hammering defence —
   in hardware, or guard rows between domains that the checker decides for the program's frame allocator
   (LOW-LEVEL-SYNTAX-PLAN §4.22); DRAM without one has no selectable row. Three further hardware
   facts are named fields with rows of their own, because legs rested on them silently: freshness of the
-  random source (row `freshRandom`, kind 17: each ask answered exactly once, independently of every earlier
-  draw and of everything the outside chooses, at the declared weights), the platform keeping the image and
-  the runtime's bookkeeping intact (row `imageIntact`, kind 18), and fairness of hardware and host (row
-  `fair`, kind 19). No leg assumes any of them without its row: the probabilistic legs bind once-per-ask
-  only under `freshRandom` and otherwise quantify over every source, replaying ones included, and the
-  progress legs name `fair`. Rows come only from the text, and none is added for a program: the goal
-  requires every accepted text to select rows `7` and `18`, row `3` without a fault envelope, rows `5`,
-  `10`, `12` and `15` with a keyed operation or a key allocation, and row `17` with a declared random
-  question or guessing bound, so the `cpuFaults = false` and `faults = false` premises of the legs follow
-  from the visible rows through `rowsHold`.
+  random source (row `freshRandom`, kind 17: each ask answered at most once, independently of every earlier
+  draw and of everything the outside chooses; the declared weights are the semantics of the `random`
+  question, not of the device or the host), the platform keeping the image and
+  the runtime's bookkeeping intact (row `imageIntact`, kind 18), fairness of hardware and host (row
+  `fair`, kind 19), and the cryptographic hardness of the keyed hash and key store (row `crypto`, kind 23,
+  `CryptoOk` with its fourth clause over the observable output modulo `2 ^ 64`; no clause claims
+  collision resistance or unforgeability). Row 18 is a deployment duty, not a machine step: all three
+  machines hold image and bookkeeping apart from the data memory in every run and no step reads the
+  field; the row names what the deployment owes (RX/W^X pages, IOMMU protection of the image region, ECC
+  over code and metadata, the loader delivering exactly the elaborated image), and every accepted text
+  selects it so that no leg claims the duty for hardware without it. No leg assumes any of them without
+  its row, and the probabilistic legs name the field in their premises: they bind once-per-ask (on S: the
+  structural `OnceS` clause (always, and implied by `ValidSF`), the ask is the call) and draw a random
+  answer's payload afresh at the declared weights only under `freshRandom`, with premises and
+  probabilities over the same field-dependent histories; without the row the payload is the adversary's
+  (on S, the host's answer as picked), so they quantify over every source whose picks are machine steps,
+  replaying and correlated ones included, on A, B and S alike; the progress legs quantify over fair runs
+  themselves, the shares legs over runs fair with every positive bound (no leg takes row 19's named
+  bound as its bound -- the legs are stronger); row 19 is the named assumption that real runs are fair --
+  no step reads the field. Rows come only from the text, and none is added for a program (the text's own
+  selection syntax counts as its selection: `declare constTime n` selects row `32n + 6`, and no
+  `declare os` selects host contract `0`): the goal requires every accepted text to select rows `7`,
+  `18`, `19` and rows 24–27 (always; see above), row `3` without a fault envelope, row `17` with a declared random question or guessing
+  bound, rows `5`, `10`, `12`, `15` and `23` with a keyed operation or a key allocation, rows `5`, `12`
+  and `15` with a secret (a label above zero anywhere: a declared question label, the clearance of an
+  outside party whose provided memory carries that label, or the domain level of a declared device whose
+  writes carry it; a declared random, privacy or guessing bound, a labelled allocation or send, or a
+  constant-time comparison), row `32c` for every declared outside party `c`, and rows `13`, `21`, `22`
+  with a declared device or outside party, and row `20` with a declared session, so the `cpuFaults =
+  false` premise of the legs follows from the visible rows through `rowsHold`, and `faults = false` only
+  without a fault envelope.
 - The OS row (`os`, named per hosted platform): the declared contract of the host operating system of a hosted
   program — syscall semantics and scheduling fairness for the program's threads. On the hosted target the
   contract carries the same two named fields as the hardware rows above: `fairSched` for scheduler fairness
   and `freshRandom` for the host's random service, the latter tied by the contract field `OsOk.freshRandom`
-  (answers to inputs independent of the host history, the memory and the mappings seen; on S the draw
-  replacement of the probabilistic semantics applies only under it). Firmware calls (UEFI, SBI,
+  (answers to inputs independent of the host history, the memory and the mappings seen; the tie is
+  one-sided — selection forces the field, the field may be set without selection — and on S the draw
+  replacement of the probabilistic semantics applies under the actual field `Os.freshRandom`). Firmware calls (UEFI, SBI,
   PSCI, BIOS) are NOT OS rows. The host's answer relation takes the host history (every earlier call and
-  answer) as an argument, so a stateful host (file offsets, sequence numbers, time) is representable; a stop
-  call signals its thread, which stands still at its next instruction boundary, its buffer draining
-  afterwards and its handles passing to the stopper only then, so tgkill-like hosts satisfy the row.
+  answer, with the thread that made it) as an argument, so a stateful host (file offsets, sequence
+  numbers, time, thread-local state) is representable; a stop call signals its thread (once in a
+  start: a repeated stop of an already signalled thread signals nothing new), which stands
+  still at its next instruction boundary, its already buffered stores draining on meanwhile; the
+  exchange and the passing of its handles to the stopper happen at the call, the clearing of its
+  registers at the standstill, so tgkill-like hosts satisfy the row.
 - The OTHER ENVIRONMENT rows: firmware services, outside software across a channel, foreign callers of an
   `entry`, guests and VMs, network peers, devices confined by an IOMMU or by `dma` values. No leg of the
   promise names them as a premise: every answer of such software is an unbounded outside event (every value of
@@ -531,8 +583,13 @@ theorem gabbro_confined :                       -- dependencies act only with gr
 - `compile a` is the image the verified compiler makes from `a` (C10); `Verifies q h` checks a quote against a
   hash, `RunsImage m i` says machine `m` runs image `i` from its measured boot on. A digest that passes
   through a register is truncated to a word there, so no injectivity of the hash or the mac over register
-  outputs is assumed: a collision is a possible event, excluded only by a declared probabilistic bound,
-  never by the cryptographic premise (`CryptoOk` claims no injectivity). With the image gate, the
+  outputs is assumed, and no clause claims collision resistance or unforgeability of either at any use:
+  a collision is a possible event that no clause of the cryptographic premise (`CryptoOk`, row 23, whose
+  fourth clause speaks of the observable output modulo `2 ^ 64`; its key-uniqueness clause is injective
+  over all key pairs only as an idealisation no finite key store meets literally) and no declared
+  probabilistic bound of the model excludes, against an unbounded opponent. Equality of a digest or a
+  tag is therefore no authenticity: whether an image or a quote is genuine is program logic (`Genuine`),
+  never a consequence of the equality. With the image gate, the
   attested machine has the whole promise of `gabbro_goal` for `E`.
 - `DifferentiallyPrivate ε law s`: for every two values of the source `s` that differ in one record, the law of the
   low outputs (M9P) differs at most by the factor `e^ε` on every event; `budget s` is its declared budget, and the
@@ -580,34 +637,87 @@ names:
   `TimeIsolation`, `ConjunctNonEmpty` exhibits a program whose run
   violates exactly that conjunct and which `Local` refuses; replacing any such conjunct by `True` makes one of these
   theorems false, so no part of a definition is decoration. In the built goal the refuters stand as conjuncts of
-  `CodeModel.NonVacuous`, each over a well-formed text (the `DeclsWellFormed` refuter and the text-leg refuter
-  excepted): for the A/B legs executed independence theorems in `Proofs/` exhibit them, while for the structural
-  legs (entry bound, boundedness, closedness, the device tail, the text leg) the refuter conjuncts are asserted
-  there and no executed independence theorem exists yet — that remainder is open work, like the clause kinds below,
+  `CodeModel.NonVacuous`, each over a well-formed text (the `DeclsWellFormed` refuter, the text-leg refuter and
+  the closedness refuter excepted — the closedness refuter shows a text whose lines all parse to forms past its
+  header but whose successor check refuses it, the successor check being part of well-formedness itself, so no
+  well-formed text over the elaboration is unclosed): for the A/B legs executed independence theorems in
+  `Proofs/` exhibit them, while for the structural legs (entry bound, boundedness, closedness, the device tail,
+  the text leg) the refuter conjuncts are asserted there and no executed independence theorem exists yet — that
+  remainder is open work, like the clause kinds below,
   and `ConjunctNonEmpty` claims nothing about it beyond the asserted refuter. Two further classes have no program
 refuter: definitional conjuncts (the unconditional elaboration and site-map pinning, the start leg
 `AdmissibleStart (M.start p)` — definitional, since the start is by definition the empty start — and the
 unconditional `Splits` of the program rules, whose templates the reference rules pin only at M0.2), and the clause kinds,
 whose refusers remain open (the G2 row above). The start leg being definitional for the model's own start does not
 make start contents vacuous: `AdmissibleStart` admits every durable contents the declared region holds (free at a
-start, `State.at`) and free entry registers (`AdmissibleCtl`), the A legs quantify over every such start at the
-text's declared domains and region, and a free loader judgement (`LoaderOkFree`) is named in the goal, so a program
-that does not sanitise its first durable contents reads attacker-chosen values observably. Likewise DMA is not
-coherent or flushed by platform fiat: device writes are queued and become visible on draining (coherent at once
-only under the `dmaCoherent` row), a device may write through a stale cached translation after revocation until
-a flush (only under the `iommuFlushOnRevoke` row), and eight aligned bytes persist atomically only under the
-`persistAtomic` row; an asynchronous stop of a single thread is an outside step, and under the
+start, `State.at`), free entry registers at the top label (`AdmissibleCtl` — no text form hands a register over
+at a declared public label, so there is no declarable public entry parameter), and a free timing-cell state.
+The A safety legs, the B legs (`execsBFrom` at every `AdmissibleTCtl` and every start image `img`/`ua0`:
+the durable contents and the timing-cell state the execution starts with, read by `ReadValue`/`ReadsAt`
+at a first read, by `DurableImage` at a first crash, and by the `uarchAt` fold from `ua0`), and the
+relational, probabilistic (under the same fault gates as the canonical legs: secrecy under
+`faults = false`, the probabilistic guarantees under `cpuFaults = false` only), progress, shares,
+determinism, composition, effects/flows/answers and fault legs quantify over every such start at the
+text's declared domains and region on both machines; the A→B reading coupling is stated at the canonical
+start and from every free start at its corresponding start image (`execsAFrom … → execsBFrom … s.durable ua`
+at the same execution, from an entry control agreeing with A's (`CtlAgrees`: same address, registers,
+labels, handles, messages and release marks per context)). Inside a run, a crash restarts every context from a `RestartCtlOk`/`RestartTCtlOk`
+control, free admissible or canonical chosen per context independently on both machines; the timing-cell
+state is not reset by a crash but carries over unchanged — a warm restart keeps its timing cells, caches
+and predictors (`CStep.env` keeps `u.uarch`; `uarchAt` folds on over a crash) — so only the first start's
+timing state is free, on both machines alike. A first allocation of the region zeroes its words (the free
+contents act at a crash through the recovery invariant). The remaining restrictions, stated not hidden,
+are exactly these empty-start legs: site reachability (whose witness hardware is pinned crash-free,
+`crashes = false`, so no crash or crash restart reaches a site), the `ScOnly` B-to-A coupling, the
+deterministic transport coupling, and the B ideal leg (`implB` over the canonical `execsB`; the A ideal
+half is stated from free starts, the B half is not). The tier-2 proof of the reading (`ARunsAreBExecutions`)
+is proved from the canonical empty start; its generalisation to an arbitrary catalogue-conformant start
+at its start image is open work of `Proofs/` — the goal conjunct above is stated, its proof tower is not
+yet generalised. `ExecutionOf` is `ExecutionOfFrom` at `TCtl.init` with the zero start image; because
+`Thread` itself now allows a free crash restart, that alias now admits a strict superset of the former
+`ExecutionOf` (a crash as first event with a free restart) — an intended co-widening with A's `CStep.env`,
+which strengthens the universal legs over it and eases only the existential targets (`execsA→execsB`,
+transport, ideal), synchronised on both machines. Separately, the model's loader
+field is judged in the goal (`LoaderOkFreeCtl M.loadFree`): a loader that rewrites contents or labels a
+register below the top label fails that conjunct, while a program whose recovery invariant fails on
+attacker-chosen contents, or that reads an entry register, is caught by the free-start quantification itself
+(no leg reads `M.loadFree`). The `NonVacuous` refuters of the free-start legs are such texts: refused
+well-formed texts that keep the canonical single-run guarantees (`AGuarantees`, resp. `BGuarantees`) from the
+empty start and break the free-start leg from an admissible free start by reading an entry register it never
+wrote; each refuter isolates its free-start leg against that canonical single-run family only, not against
+every canonical leg. Their witness hardware selects row 8 (`crashes = false`), so no canonical run of the
+refuter text reaches a crash restart and the entry-register reading is reached only from the free start. Likewise DMA is not
+coherent or flushed by platform fiat: without the `dmaCoherent` row a device write enters a posted-write queue
+and becomes the word's contents, for every context, at its drain — the model has no incoherent per-processor
+cache (a stale value read after the drain, or a dirty cache line overwriting a neighbour word after it, is not
+modelled; hardware with a cache the program does not invalidate is outside this model unless it selects the
+row). Row 13 is therefore coherence *and* visibility after completion: coherent at once, and visible to all
+once completed. A device may still write through a stale cached translation of its own after the program ends
+the cell by a revocation, a free or a quarantine — one stale entry per holding context, forgotten by that
+context's own flush and cleared like the queue by a crash — after a revocation only without the
+`iommuFlushOnRevoke` row, which guarantees the flush at the revocation; and eight aligned bytes persist
+atomically only under the `persistAtomic` row; an asynchronous stop of a single thread is an outside step, and under the
 `noSignals` row (`22`) the host stops no single context of the program and lets no handler run in
 one, so no outside `preempt` step occurs there (in A and in B alike: it needs `noSignals = false`).
 A text that declares a device or an outside party selects rows 13 (`dmaCoherent`), 21
-(`iommuFlushOnRevoke`) and 22 (`noSignals`), visibly in its catalogue selection. Open work of the
+(`iommuFlushOnRevoke`) and 22 (`noSignals`), visibly in its catalogue selection — so on every accepted text
+with a device the queued path is not taken at all: it stands in the legs to make a violation of them visible
+on hardware without the rows, exactly as the coherent write is checked, and no accepted program may rest on
+the queue's delay. On machine S there is no DMA step of either kind: devices act only through the host
+contract, whose outside writes are immediate coherent byte writes behind that contract, and rows 13 and 21
+have no S step (on S they bind only the existential hardware choice of `hwOkS`, never a step of the machine).
+Open work of the
 model: a host that stops a single thread without row 22, yet without handing that thread's handles
 to the outside party, is not yet carried by the legs (they would have to carry the stop without
 giving the outside party rights beyond its confinement); it is recorded as open, not assumed away.
 An outside party's
 write reaches every word of the pages its handle covers, in A as in B, with no regard for the cell's slot
 layout: a DMA device writes every word the same way, so a program that ends or reshapes a cell an outside
-party may still write breaks memory safety in both machines alike.
+party may still write breaks memory safety in both machines alike — on the queued path exactly as on the
+coherent one (the queued write is checked as a writing access, and its drain only while the entry's cell
+still lives in its generation). The one regard the model pays the layout is the recording: at a slot start
+the recorded type and width are the slot's, at a hole (an interior word, padding, an untyped field) the
+recording is free and the leg marks the access.
 
 ## 3. The definitions
 
@@ -679,7 +789,10 @@ interrupt delivery, devices, firmware, operating-system interfaces, float hardwa
 rows by name and never writes one (AGENTS.md §1: the user "chooses named assumptions" = selects rows). A row's
 vocabulary is hardware and environment entities only; it never mentions the program's functions or carriers
 except through regions granted to it. In the built catalogue the rows above are kinds 17 (`freshRandom`),
-  18 (`imageIntact`) and 19 (`fair`) beside kinds 0–16, and a text that selects a kind above 19 is refused.
+  18 (`imageIntact`), 19 (`fair`), 20 (`authenticLink`), 21 (`iommuFlush`), 22 (`noSignals`), kind 23
+  (`crypto`) and kinds 24–27 beside kinds 0–16, and a text that selects a kind above 27 is refused. A kind that
+  reads no argument — every kind except 0, 1, 2, 4, 6 and 16 — is selected only with argument zero, so
+  `k ∈ rowsOf` is literally the kind chosen.
   Satisfiability is proved jointly for the rows a platform uses. Hardware
 events in a run come only from rows. Same-address-space foreign code (`extern fn`) does not exist; in-image
 bindings are ordinary Gabbro functions.
@@ -722,11 +835,18 @@ instruction), so an answer, noise or a write-back may stand inside a unit even a
 that opened it. On A, an answer arriving
 while the context's next step is silent may stand inside its unit likewise only when no instruction reachable
 from its current address — over successors and over the transient fall-through past a jump — reads an answer.
-In both machines an answer may stand inside a unit only under the common conditions: the context has read no
-answer since its last crash or start (over A: it has received none this start, which the state carries; over
-B: no event of it since the last crash reads an answer), and no instruction reading an answer is reachable
-(over A from the current address; over B, whose state is the event list and carries no address, from the
-entry address, the reachable over-approximation).
+Over A an answer may stand inside a unit only when the context has received none this start and taken none
+this start (which the state carries and a crash clears) and no instruction reading an answer is reachable
+from its current address. Over B an answer may stand inside a unit only when the context has an instruction
+open, no event of it since the last crash reads an answer, and no instruction reading an answer is reachable
+from its entry address (B's state is the event list and carries no address, so the entry is the reachable
+over-approximation); an answer already standing there unread does not bar a further one. The past conditions
+differ because the machines cut units differently: over B an instruction's effect, tick and touch are separate
+events, so an environment event between them can stand inside the unit only as a middle step, whereas over A
+it falls between atomic steps, where the stricter past condition is met by splitting the unit around it. Noise
+and a write-back are middle steps on both machines. An answer and a device drain have no middle-step counterpart
+over A: there they stand in the middle run of a split around the unit; over B, where effect, tick and touch are
+separate events, both are middle steps while an instruction is open.
 It may stand there because a noise step on the timing cell can follow it inside the same unit, and then
 neither the shown order nor the closing instruction's duration, read from the timing cell after the noise,
 permits the answer to stand after the unit. On S, the drain of a thread's buffered store and a sample of the
@@ -867,8 +987,13 @@ taking the step or by a specified exit or cancellation.
 The promise is `¬ Hangs` for EVERY context, per-thread. `ClassProgress (progressClass E)` is proved in addition per checked
 progress class (`lock_free` constructs also give system-wide progress); it never replaces `¬ Hangs`. Fairness
 assumed of the environment is hardware only (cores step, interrupts are delivered): the named `fair` row
-(kind 19) on A and B and the `fairSched` field of the selected host contract on S, named by the progress
-legs, so progress is promised only where the row is selected. A kernel's
+(kind 19, selected by every accepted text; its named bound is the assumption's content, not any
+leg's bound -- the shares legs quantify over every positive bound) on
+A and B and the `fairSched` field of the selected host contract on S name the platform's duty that
+real runs are fair; the progress legs quantify over fair runs themselves, and the composition legs
+over fair system runs (on A with buffer delivery as part of fairness, per message; on B and S
+scheduler fairness only, the delivery duties in the stuck and extension clauses, loss there being
+the absence of delivery). A kernel's
 scheduler is code, never assumed. `WithinBounds` compares the cost, memory and stack determined by the run with the
 concrete bounds of `E`; for `timed` blocks §3.4 fixes which time observation `I` shares and where its values come
 from (catalogue rows). A numeric time bound holds only under a selected row with a guaranteed maximum
@@ -977,8 +1102,11 @@ ratchet:
    large terms. Budget, measured from the build log by the lead's acceptance: every declaration under 2 s, every
    module under 30 s, a full build of `core/` under 15 min with 12 threads; a slower module is a finding and is
    fixed before more is built on it.
-9. Trusted size: tier 1 is the module list `trustedBaseModules` in `Core/Waechter/Package.lean`; the guard
-   counts the lines of those files in the build log and fails above `trustedBaseLimit` (17 400). For the
+9. Trusted size: tier 1 is exactly the modules under `core/Core/Trusted/` outside `Proofs/`, minus tier 3
+   (the module list `trustedBaseModules` in `Core/Waechter/Package.lean`); the guard
+   counts the lines of those files in the build log and fails above `trustedBaseLimit` (13 100; today
+   13 037 weighted lines); tier 3
+   (`trustedHardwareModules`) is counted separately against `trustedHardwareLimit` (6 250; today 6 193). For the
    closure audit theorems are leaves (`Core/Waechter/Dependencies.lean`), but their lines in a listed file
    count toward the budget — which is why proof-only files live outside the list (`Core/Trusted/Proofs/`).
    Every growth of tier 1 shows in the diff of its count.
@@ -997,18 +1125,62 @@ silicon behaves like its model), and the declared contract of the host operating
 limit of the language is restated as one of the four; every other limit
 named anywhere is open work of the model.
 
+The tier-3 platform and host duties beyond the selected rows (named here, not conjuncts of
+`GabbroGoal`; `Goal.LegsS` states the `SHw` fields they bound) are: no execution counter exposed and
+no supervisor access to program pages (no `ptrace`/`perf`/`/proc` reading of saved registers, flags
+or IP, and no third-party register, flag or IP change or handler in a thread, except a row-22
+preemption; a whole-program signal is a crash or is ignored, and a stop without row 22 and without
+handles outside is open work); the S image loaded below `2^32` with no host mapping there and
+strictly increasing instruction addresses; host calls keeping the `SysIO.keeps` registers and flags
+(generically all but `rax`/`rcx`/`r11`), a stop completing and a revocation closing its window
+before the call returns zero, an outside grant or share ordered after the party's prior acts, and
+memory-reachers (bus masters) declared by the text only; x86-64 running S instructions as S defines
+them (x86-TSO, transients only as `S.Transient`/`SState.sampleOf` describes, the target `hash`/`mac`
+rows as `SHw` says); declared devices acting as catalogue programs of their kind, confined to their
+windows where `confined` names them, reaching memory only through selected rows; durable backing
+free at the start (prior, foreign or loader contents, no zero promise — the first allocation
+zeroes, the recovery invariant holds of all contents, only the program changes it between starts,
+offline edits are outside the durable contract, a write-back is durable at once with 8-byte
+atomicity only under row 11 and tearing shown by `fault` otherwise, a crash ends the host windows
+and non-durable bytes start zero); timed observations as S shows them (page time and footprint:
+address only; call time and cache footprint: the number and the read, filled and stored ranges,
+the arguments and, non-blind, all caller registers, the bytes read and the input answer with its
+stores — never the output payload); and the crypto duties of row 23 (the key store volatile, every
+key including attestation keys fresh per start — a persistent endorsement key certifies fresh keys
+only — no injectivity, collision resistance or unforgeability claimed anywhere, digest or tag
+equality is not authenticity, mid-run microcode updates change no row, and `wrap` leaving the
+destination words unchanged is a modelling choice, its divergence unobservable). The declarations
+are read from the header only (empty and `declare` lines up to the first other line, an assignment
+head counting as code; `Decl.TextWords` and `Decl.ofText` decide): a repeated scalar declaration
+takes the last per key, list declarations (rows, entries, ends) accumulate, every `recover` line
+must hold with its atoms disjoined, of two devices for one context only the first is placed, and a
+first word merely beginning with `declare` in any case, or spelling it with look-alike letters, is
+a mistyped declaration line. On S a faulting division (by zero, or a quotient too wide, `#DE`)
+ends every thread — without a handler it kills the program, the trapping thread's older stores
+drained and every other thread's buffer kept; on A division or remainder by zero is the model's
+convention and an accepted program never divides by zero. The host mitigates its own branch-target
+and return speculation (BTB/return stack) at every entry, so speculation the host's own entries
+let in is not the program's transient envelope (kind 12's gloss in `Platform/Hardware`).
+
 Trusted, in two tiers that a guard counts (§6.9); the meaning of the forms is not trusted: the goal fixes the meaning of the core text, and every form is translated into core text outside the trusted base, with a proved theorem per form (§8.7):
 
 | Tier | What one trusts it for | Text | Size |
 |---|---|---|---|
-| 1 | every guarantee: safety, information flow, erasure, time isolation, leaks, confinement, bounds, budgets, and what a core text means | the Lean kernel; the two base machines A and B, the shared event type `Event` and the instruction set `Instr`, `Goal` (§7.1), the declaration reader `Decl` and the compositional elaboration of the forms (§8.7) — the module list `trustedBaseModules` (`core/Core/Waechter/Package.lean`), all in `core/Core/Trusted/` outside `Proofs/`; the modules listed there as `trustedOutsideGoal` are not yet in the import closure of `Goal.Statement` and constrain no leg until a goal leg reads them (the guard refuses an entry the goal imports, and a tier-1 module that is neither imported nor listed) | at most 12 000 lines without proofs (guard `trustedBaseLimit`, falling to it; today 17 400, with no proof in tier 1), the elaboration a named part of it |
-| 3 | that the hardware behaves as described | the HARDWARE rows (§2.4; the OS row with them is a premise of progress only, other environment rows of nothing): `Platform/Hardware`, the device rows and machine S of x86-64 (`Platform/S`); no CPU is verified, so these stay assumptions, sourced from vendor documentation and measured on silicon | counted separately |
+| 1 | every guarantee: safety, information flow, erasure, time isolation, leaks, confinement, bounds, budgets, and what a core text means | the Lean kernel; the two base machines A and B, the shared event type `Event` and the instruction set `Instr`, `Goal` (§7.1), the declaration reader `Decl` and the compositional elaboration of the forms (§8.7) — tier 1 = the modules under `core/Core/Trusted/` outside `Proofs/`, exactly the import closure of the goal minus tier 3 (the module lists `trustedBaseModules` and `trustedHardwareModules` in `core/Core/Waechter/Package.lean`); modules a later step brings into the goal wait in `core/Core/Staged/` and are trusted only once moved (the guard refuses a module under `core/Core/Trusted/` outside `Proofs/` that stands in neither or both lists, a counted module the goal does not import, and a tier-1 import of a staged module) | at most 12 000 lines without proofs (guard `trustedBaseLimit`, falling to it; today 13 037, with no proof in tier 1), the elaboration a named part of it |
+| 3 | that the hardware behaves as described | the HARDWARE rows (§2.4; the OS row with them is a premise of progress only, other environment rows of nothing): `Platform/Hardware`, the device rows and machine S of x86-64 (`Platform/S`); no CPU is verified, so these stay assumptions, sourced from vendor documentation and measured on silicon | counted separately (guard `trustedHardwareLimit`, today 6 193) |
 
 Not trusted in any tier: the parser of the full syntax into the forms, the checker, the decision procedures, the instruction
 machine, the compiler and every proof, since each is proved against the texts above. Until B6/C9 the bytes. The promise of §1 covers every effect the pinned semantics records (internal state
-changes and authority effects included); physical dimensions outside it stay invisible (undeclared side
-channels, speculation beyond its envelope; `Erasure` covers the architectural state, and microarchitectural copies
-of a secret only as far as the constant-time and speculation observations do). The rows describe hardware without
+changes and authority effects included); physical dimensions outside it stay invisible only under the
+rows that name them — kind 26 (`noPhysicalObservation`) excludes power, electromagnetic and bus
+measurement and remanence after a power loss as observations of a word (a trace decoding control flow
+without observing a word is not excluded by it), kind 25 (`residentPrivate`)
+excludes copies of a word leaving memory (swap, hibernation or snapshot page, core dump; `Erasure`
+covers the architectural state, and a copy out is covered only by the `MemorySafe`/`Typed` ban on the
+step — no leg reads the copies the machines record), and kind 24
+(`noUndeclaredAccess`) excludes reading or writing a word or register by an undeclared party
+(register reads and S flag settings have no step);
+speculation beyond its envelope stays invisible as before. The rows describe hardware without
 silent faults: a fault the hardware reports (machine check, ECC report) is an event of its row and is handled; a
 bit flip the hardware neither corrects nor reports (memory without ECC, a register, Rowhammer beyond the row's
 mitigation) is outside every row and outside the promise, except in the part a program protects (§2.5). `Local` is decidable and the real checker decides it exactly
@@ -1019,15 +1191,15 @@ Everything a reader must trust for the guarantees lies in `core/Core/Trusted/` (
 imports nothing but itself and Mathlib/Init, uses only Lean's three standard axioms (the ZFC level: `propext`,
 `Classical.choice`, `Quot.sound`; no `axiom` declaration) and contains no runnable code (no `main`, `IO`, `#eval`,
 `partial`, `unsafe`, `extern`, compiled table). It consists of
-- **base machine A**, operational (`Machine`, `Properties`, `Properties2`, `Textbook`, `Reach`,
+- **base machine A**, operational (`Machine`, `Properties`, `Properties2`, `Reach`,
   `RunGuarantees`, `Code`): a reference machine whose steps carry the per-step guarantees, with unsafe behaviour only as a
   stopping error step;
 - **base machine B**, axiomatic (`Axiomatic/`): a run is a finite event graph with program order and
   synchronisation, and every guarantee is a statement over that graph (memory, control, information and time
   guarantees; noninterference and time isolation over pairs of runs; `Consistent`, `NonVacuousB`);
 - the **shared texts** `Event.lean` (the shared event type), `Instr` and `Platform/Hardware`, which A and B
-  have in common. The core of B (`Execution`, `Memory`, `Control`, `Flow`, `Consistent`, `ThreadBase`,
-  `Thread`, over `Vocabulary`, which imports `Event`) imports no module of A, and A imports no module of B.
+  have in common. The core of B (`Execution`, `Memory`, `Control`, `Flow`, `Consistent`, `Thread/Base`,
+  `Thread/Base2`, `Thread`, over `Vocabulary`, which imports `Event`) imports no module of A, and A imports no module of B.
   B's comparison modules do import A and `Runs.*` modules: `Behaviour` imports A's `Machine` and `Properties`
   (its `ProtocolsKept` states the A form beside B's), `FlowB` imports `Runs.Flow` and `Sites` imports
   `Runs.Forms`, `ComposeB` imports `Runs.Compose`, and `ProbB` imports `Runs.Draws` and `Behaviour`;
@@ -1066,9 +1238,9 @@ does not count as done. Sizes are ranges of new Lean lines.
 
 | Step | Done when | Depends on |
 |---|---|---|
-| **H Hygiene** | tier 1 holds definitions and statements only (proofs in `Proofs/`); every tier-1 module lies in the import closure of `Goal.Statement` or is named with its reason in `trustedOutsideGoal`, a list that only shrinks; no hardware definition known to be false (no aliases standing in for an architecture's model); the size limit falls to 12 000 lines | — |
-| **K3 The goal is satisfiable** | `goal_satisfiable : ∃ M, GabbroGoal M` for a small model whose checker accepts a finite list of programs: first the legs without `NonVacuous` for one program, then each part of `NonVacuous` with its own program, then together. Until it builds, no new infrastructure beside M₀ | H |
-| **M₀.1 Syntax and §8.7** | the forms of the inventory as one inductive family read by the grammar of `Text`, in `Lang/` outside the trusted base; `lower` into core text with a proved theorem per form (§8.7) | K3 |
+| **H Hygiene** | tier 1 holds definitions and statements only (proofs in `Proofs/`); every module under `core/Core/Trusted/` outside `Proofs/` stands in exactly one trusted list (tier 1 or tier 3) and lies in the import closure of `Goal.Statement`, and modules waiting for a later step stand in `core/Core/Staged/`; no hardware definition known to be false (no aliases standing in for an architecture's model); the size limit falls to 12 000 lines | — |
+| **M₀.0 The minimal language** | a minimal syntax of Gabbro as one inductive family in `Lang/`, outside the trusted base (register constants and arithmetic, branch and loop, allocation, typed load and store, free, send and receive, end), with `lower` into core text and a proved theorem per form (§8.7), a computed `accepts` for it, one invariant kept by every step, and every leg of A and of B for every accepted text of this syntax — no proof about a particular program; `goal_satisfiable : ∃ M, GabbroGoal M` follows from these legs with the programs of `NonVacuous` written in this syntax. Until it builds, no new infrastructure beside it | H |
+| **M₀.1 Syntax and §8.7** | the forms of the inventory as one inductive family read by the grammar of `Text`, in `Lang/` outside the trusted base; `lower` into core text with a proved theorem per form (§8.7) | M₀.0 |
 | **M₀.2 Fragments** | every form elaborates into a fragment of `Instr` with its interface (registers, handles before and after, reference steps it may emit, points it marks); no form inserts a run-time check | M₀.1 |
 | **M₀.3 Checker** | `accepts` as a computed function of the text: typing with labels, ownership and authority, lock ranks and hold limits, the clause calculus deciding every clause, static bounds, reach and sessions; it decides or refuses | M₀.2 |
 | **M₀.4 Preservation** | one invariant of the reference state and the controls, kept by every instruction of every fragment, every outside step, crash, fault, transient run and noise; every leg of A follows, B by `aRunsAreBExecutions` | M₀.3 |
@@ -1080,7 +1252,7 @@ does not count as done. Sizes are ranges of new Lean lines.
 | **G6 Modules and attestation** | the module, measurement and attestation forms with the linking theorem (§8.2 item 5) and `gabbro_attested`; `Genuine` stays the one premise about a module's bytes | M₀.5 |
 | **M12 Closing** | every row of the table of §2 is stated; zero open registry entries; the closing guard of §6 | all |
 
-Critical path: H → K3 → M₀.1 → M₀.2 → M₀.3 → M₀.4 → M₀.5. G2–G6 follow
+Critical path: H → M₀.0 → M₀.1 → M₀.2 → M₀.3 → M₀.4 → M₀.5. G2–G6 follow
 the step they depend on.
 
 **Image gate** (PLAN-COMPILER-READY B6 in phase B, C9 in phase C; outside this plan): it lifts the WHOLE promise
@@ -1161,7 +1333,9 @@ model reports at the granularity the language offers:
    release memory outside items 1–3, the release of a region (`Ref.Step.free`) and the quarantine of §2.2.
 5. **Typed memory.** A `Ref` cell carries the layout its allocation was made for, and an access carries the type
    and width it reads or writes at its offset; `memorySafeAt` requires them to match the layout of the live
-   generation. Reading a variant's payload under another case, a slot under a foreign type, or one location with
+   generation. The layout is well formed (`LayoutOk`): the elaborated layouts define it only at slot starts
+   — an interior word of a multi-word slot, padding and an untyped field are holes with no
+   entry — every slot has positive width and a slot inside the cell ends inside it. Reading a variant's payload under another case, a slot under a foreign type, or one location with
    accesses of different widths is a `MemorySafe` violation; a checked decoding (a `format` view, L3) is the only way
    to read bytes as a type, and it is an access of that type.
 6. **No undefined contents.** A `Ref` allocation starts zero; the model machine matches it: a read of a slot or
@@ -1272,9 +1446,13 @@ nothing and projects nothing.
 4. **The outside may do anything.** In both machines answers arrive at any point with any payload,
    outside parties write any word of any cell they hold, and a crash comes at any point. A guarantee never
    rests on the behaviour of the outside. The value written and the address reached are free; an access's
-   `ty` and `width` are no capability of the party but the recording of the access: where it lands inside a
-   live cell through a held handle, the recorded pair is the layout slot it hits (in A and in B alike); on the
-   rest of the page, and through a cached translation after a revocation, the recording stays free.
+   `ty` and `width` are no capability of the party but the recording of the access, conditionally: where it
+   lands inside a cell no step has ended, at an offset whose layout defines a slot there, the recorded pair
+   is that slot (in A and in B alike); at a hole of the layout (an interior word, padding, an untyped
+   field) the recording stays free and the leg marks the access; on the rest of the page, and through a
+   cached translation after an ending step, the recording stays free. A partial, sub-word access is
+   recorded as a whole-word access with a free value: an over-approximation (every byte-merged outcome is
+   a free whole-word value), and the survival of the untouched bytes is never assumed.
 5. **Only accepted programs, and every one of them.** Every guarantee is stated for exactly the programs
    the checker accepts, never for fewer. The checker and the elaboration are computed functions of the
    program text (`accepts : String → Bool`); the guard refuses a goal theorem whose model uses a Core
@@ -1282,17 +1460,26 @@ nothing and projects nothing.
    proposition about the program's runs.
 6. **The only premises are hardware and OS.** `rows` (the selected hardware rows) is the only premise of
    every guarantee; fairness of hardware and host is added only for progress, as a property of the run
-   (`FairRun`: a context enabled at infinitely many steps acts at infinitely many steps); durations are the
+   (`FairRun`: a context enabled at infinitely many steps acts at infinitely many steps, and, where
+   device DMA is not coherent, a device write that stays queued is drained later); durations are the
     hardware's. Fair runs exist from every state (`fairRun_exists`), so the progress leg is never vacuous.
     The selection itself is fixed: every program selects row 7 (`reliableCompute`), so no register of a
     computer faults, and a program that declares no fault envelope also selects row 3 (`reliable`); a
     declared envelope covers faults of memory only (`FaultsMasked`), never faults of registers.
 7. **The goal is `GabbroGoal M₀`** (`Trusted/Goal`) for the one model `M₀` of `core/`: for every accepted
-   program and every hardware choice its rows admit, every run of A satisfies every guarantee of A — from
-   the model's empty start and from every catalogue-conformant start at the text's declared domains and
-   durable region alike, durable contents and entry registers free, with the free loader
-   (`LoaderOkFree canonicalLoaderFree`) named — every
-   execution in B satisfies every guarantee of B, every run of A read event by event is an execution in B,
+   program and every hardware choice its rows admit, the A safety legs hold from the model's empty start
+   and from every catalogue-conformant start at the text's declared domains and durable region alike,
+   durable contents, entry registers and timing-cell state free — and the B, relational, probabilistic,
+   progress, shares, determinism, composition, effects/flows/answers and fault legs hold from every such
+   free start on their machine as well, at every B start image (`img`/`ua0`), with every in-run crash
+   restarting from a free admissible or canonical control chosen per context (the timing-cell state
+   itself carries over a crash, a warm restart, on both machines); §2.1 names the remaining restrictions:
+   the site-reachability, `ScOnly`, deterministic-transport and B-ideal legs still quantify from the
+   empty start (site reachability with a crash-free witness); the model's loader field is judged separately
+   (`LoaderOkFreeCtl M.loadFree`) — every
+   execution in B satisfies every guarantee of B, every run of A from the model's empty start read event
+   by event is an execution in B, and likewise every run of A from a free start at its corresponding
+   start image,
    every release is declared, the runs of A and the executions of B are noninterferent at every observer
    level with timed observations, the program refines its ideal run, on every fair infinite run every started
    context of the program that has not ended advances again (a synchronising step, or waiting for the
@@ -1348,9 +1535,21 @@ makes the current contents of its cell durable); a read in B returns the latest 
 crash since may have kept and sees no update that certainly holds after it, and a read that names no update
 sees none that certainly holds; crash consistency is a leg of both machines (in B: every durable contents a
 crash may fall back to satisfies the declared recovery invariant); over links, sessions run only in
-stretches after crashes of both ends (a crash of one end alone starts no new stretch, since the
-surviving end cannot see it), so after a single crash only label flow, deadlock-freedom after the last crash
-and, where the `authenticLink` row is selected, not-linked authenticity remain of the composition; the IOMMU engine caches translations like real hardware, so unmapping needs an invalidation and a
+  stretches after crashes of both ends (a crash of one end alone starts no new stretch, since the
+  surviving end cannot see it), so after a single crash only label flow, deadlock-freedom (excused only
+  by a crash of a member from t₀ on, a crash of the sender of an expected send from its sending on,
+  or the loss (at any time) of an expected send -- expected by a member's waiting thread (S) or
+  context (A, B) at its question/channel; on S an input takes from every link feeding its channel,
+  so the model counts a loss on any such link as the loss of an expected send; on A the buffer holds values, not send
+  identities: the occurrence of an expected send is attributed by net count as in `BufferFair`
+  (the first step at which the count of its entry falls to its threshold); copies (`dup`,
+  `dropBuf`, `corrupt`) exist only where the receiver lacks `authenticLink`, so under the selected
+  rows the attribution is exact; the external-sender case, whose context has ended for ever (the
+  context the wire names in that program has a thread and every thread in it has ended, from t₀ on,
+  as A's `ended x.dst`), is the second disjunct on A, B and S)
+  and, where the receiving end selects the `authenticLink` row (row 20, which every text declaring a session
+  selects), not-linked authenticity remain of the composition (both ends select it only for the
+  session-walk clause); the IOMMU engine caches translations like real hardware, so unmapping needs an invalidation and a
 stale translation to a freed region is a memory-safety violation; the ideal run executes every private
 stretch of a context as one indivisible unit (a step is visible only when another context or the outside
 can see it: an access to a cell that was ever shared or an atomic access, synchronisation, the outside,
@@ -1374,8 +1573,8 @@ is well formed, satisfies B's runtime (fresh and disjoint cells, real reads that
 exclusive locks, answered questions, crashes ordered with every event), every context of the program follows
 its thread in B from its entry and again after every crash and acts only after its spawn, and every outside party only receives answers and writes as B
 allows. Both sides state the same discipline: a question reaches its answer by hand-over, an allocation reuses
-a base only where the cell is freed, a comparison goes through usable handles, a protection changes only the
-handle it is applied to, a nonce is read without synchronisation, and equal answers authorise alike. The
+a base only where the cell is freed, a comparison goes through usable handles, a protection changes only the copies of the handle it is applied to, in the acting
+context (copies another context holds by grant or share keep their right), a nonce is read without synchronisation, and equal answers authorise alike. The
 declarations are not supplied by the model: `CodeModel` gives only the code of a program text and the checker,
 and the trusted base reads budgets, limits, recovery, outside parties, clearance, starting domains and catalogue
 rows from the text (`Trusted/DeclText`); an accepted program has no `declare` line of an unlisted form. Every

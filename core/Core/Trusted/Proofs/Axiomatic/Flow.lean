@@ -11,7 +11,8 @@ open Gabbro.Core.Ref
 
 /-- An execution with no wrap step at all satisfies the wrap-read conjuncts of `CryptoHygiene`. -/
 theorem CryptoHygiene.wrapClauses_of_noWrap {x : Execution}
-    (h : ∀ i c key dest, x.event i ≠ some (.wrap c key dest)) :
+    (h : ∀ i c key dest, x.event i ≠ some (.wrap c key dest))
+    (h2 : ∀ i, x.event i ≠ some .restore) :
     (∀ i c key dest j h' e a d, x.event i = some (.wrap c key dest) → x.event j = some (.access h' e a d) →
       i < j → e.loc = dest → e.kind ≠ .write →
       ∃ k, x.Updates k dest ∧ i < k ∧ k < j) ∧
@@ -21,14 +22,17 @@ theorem CryptoHygiene.wrapClauses_of_noWrap {x : Execution}
       ∃ k, x.Updates k dest ∧ i < k ∧ k < j) ∧
     (∀ i c key dest j c' hh, x.event i = some (.wrap c key dest) → x.event j = some (.persist c' hh) →
       i < j → hh.base = dest →
-      ∃ k, x.Updates k dest ∧ i < k ∧ k < j) := by
-  refine ⟨?_, ?_, ?_⟩
+      ∃ k, x.Updates k dest ∧ i < k ∧ k < j) ∧
+    (∀ i, x.event i = some .restore → False) := by
+  refine ⟨?_, ?_, ?_, ?_⟩
   · intro i c key dest j _ _ _ _ hi
     exact absurd hi (h i c key dest)
   · intro i c key dest j _ _ _ _ _ _ hi
     exact absurd hi (h i c key dest)
   · intro i c key dest j _ _ hi
     exact absurd hi (h i c key dest)
+  · intro i hi
+    exact absurd hi (h2 i)
 
 /-- The handle of the key cell in the wrap execution below. -/
 def wrapKeyH : Handle := ⟨1, 0, true⟩
@@ -72,6 +76,7 @@ theorem wrapX_noEnds : ∀ f base gen, ¬ wrapX.Ends f base gen := by
 theorem wrapX_noLoses : ∀ c h l, ¬ wrapX.Loses c h l := by
   intro c h l hL
   rcases hL with ⟨_, _, _, heq⟩ | ⟨_, _, heq⟩ | heq | heq | heq | heq | heq | heq | ⟨_, _, heq⟩ | ⟨d, heq⟩ <;>
+  rcases hL with ⟨_, _, _, heq⟩ | ⟨_, _, heq⟩ | heq | heq | ⟨_, heq, -, -⟩ | heq | heq | ⟨_, _, heq⟩ | ⟨d, heq⟩ <;>
     rcases wrapX_cases l _ heq with ⟨_, h⟩ | ⟨_, h⟩ | ⟨_, h⟩ | ⟨_, h⟩ | ⟨_, h⟩ <;> cases h
 
 /-- The strengthened `CryptoHygiene` (wrap read-backs by index, as in A) and `Erasure` (only a covering
@@ -106,11 +111,14 @@ theorem cryptoErasure_erfuellbar :
     rcases wrapX_cases j _ hj with ⟨_, h⟩ | ⟨_, h⟩ | ⟨_, h⟩ | ⟨_, h⟩ | ⟨_, h⟩ <;> cases h
   · intro i c key dest j c' a b dur fa fb _ hj
     rcases wrapX_cases j _ hj with ⟨_, h⟩ | ⟨_, h⟩ | ⟨_, h⟩ | ⟨_, h⟩ | ⟨_, h⟩ <;> cases h
-  · intro i c key dest j c' hh hi hj hij _
-    rcases wrapX_cases i _ hi with ⟨_, h⟩ | ⟨_, h⟩ | ⟨_, h⟩ | ⟨rfl, h⟩ | ⟨_, h⟩ <;> cases h
-    rcases wrapX_cases j _ hj with ⟨_, h⟩ | ⟨_, h⟩ | ⟨rfl, h⟩ | ⟨_, h⟩ | ⟨_, h⟩ <;> cases h
-    exfalso
-    omega
+  · refine ⟨?_, ?_⟩
+    · intro i c key dest j c' hh hi hj hij _
+      rcases wrapX_cases i _ hi with ⟨_, h⟩ | ⟨_, h⟩ | ⟨_, h⟩ | ⟨rfl, h⟩ | ⟨_, h⟩ <;> cases h
+      rcases wrapX_cases j _ hj with ⟨_, h⟩ | ⟨_, h⟩ | ⟨rfl, h⟩ | ⟨_, h⟩ | ⟨_, h⟩ <;> cases h
+      exfalso
+      omega
+    · intro i hi
+      rcases wrapX_cases i _ hi with ⟨_, h⟩ | ⟨_, h⟩ | ⟨_, h⟩ | ⟨_, h⟩ | ⟨_, h⟩ <;> cases h
   · intro outside
     refine ⟨?_, ?_⟩
     · intro i _ _ hi

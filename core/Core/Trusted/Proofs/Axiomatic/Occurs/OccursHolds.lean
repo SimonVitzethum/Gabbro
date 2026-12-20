@@ -18,6 +18,7 @@ open Gabbro.Core.Ref
 theorem noLosesH0 : ∀ l, 0 < l → l < 42 → ¬ occursX.Loses 0 occursH0 l := by
   intro l hl0 hl42 h
   rcases h with ⟨d, a, shp, hg⟩ | ⟨d, shp, hf⟩ | hq | hr | hp | he | hcr | hres | ⟨_, _, hpe⟩ | ⟨d, hsw⟩
+  rcases h with ⟨d, a, shp, hg⟩ | ⟨d, shp, hf⟩ | hq | hr | ⟨h0, hp, hb, -⟩ | he | hcr | ⟨_, _, hpe⟩ | ⟨d, hsw⟩
   · obtain ⟨_, _, _, hh, _, _⟩ := uniqGrant l 0 d occursH0 a shp hg
     cases hh
   · rcases uniqFree l 0 occursH0 d shp hf with ⟨-, -, hh, -⟩ | ⟨rfl, -, -, -⟩ | ⟨-, -, hh, -⟩ |
@@ -26,8 +27,10 @@ theorem noLosesH0 : ∀ l, 0 < l → l < 42 → ¬ occursX.Loses 0 occursH0 l :=
   · rcases uniqQuarantine l 0 occursH0 hq with ⟨-, -, hh⟩ | ⟨-, -, hh⟩ <;> cases hh
   · obtain ⟨_, _, hh⟩ := uniqRevoke l 0 occursH0 hr
     cases hh
-  · obtain ⟨_, _, hh⟩ := uniqProtect l 0 occursH0 hp
-    cases hh
+  · obtain ⟨_, _, hh⟩ := uniqProtect l 0 h0 hp
+    subst hh
+    change (212 : Nat) = 100 at hb
+    omega
   · rcases uniqEndCtx l 0 he with ⟨_, hc⟩ | ⟨_, hc⟩ <;> cases hc
   · have := uniqCrash l hcr
     omega
@@ -40,6 +43,7 @@ theorem noLosesH0 : ∀ l, 0 < l → l < 42 → ¬ occursX.Loses 0 occursH0 l :=
 theorem noLosesHe : ∀ l, 0 < l → l < 42 → ¬ occursX.Loses 0 occursHe l := by
   intro l hl0 hl42 h
   rcases h with ⟨d, a, shp, hg⟩ | ⟨d, shp, hf⟩ | hq | hr | hp | he | hcr | hres | ⟨_, _, hpe⟩ | ⟨d, hsw⟩
+  rcases h with ⟨d, a, shp, hg⟩ | ⟨d, shp, hf⟩ | hq | hr | ⟨h0, hp, hb, -⟩ | he | hcr | ⟨_, _, hpe⟩ | ⟨d, hsw⟩
   · obtain ⟨_, _, _, hh, _, _⟩ := uniqGrant l 0 d occursHe a shp hg
     cases hh
   · rcases uniqFree l 0 occursHe d shp hf with ⟨-, -, hh, -⟩ | ⟨-, -, hh, -⟩ | ⟨-, -, hh, -⟩ |
@@ -48,8 +52,10 @@ theorem noLosesHe : ∀ l, 0 < l → l < 42 → ¬ occursX.Loses 0 occursHe l :=
   · rcases uniqQuarantine l 0 occursHe hq with ⟨-, -, hh⟩ | ⟨-, -, hh⟩ <;> cases hh
   · obtain ⟨_, _, hh⟩ := uniqRevoke l 0 occursHe hr
     cases hh
-  · obtain ⟨_, _, hh⟩ := uniqProtect l 0 occursHe hp
-    cases hh
+  · obtain ⟨_, _, hh⟩ := uniqProtect l 0 h0 hp
+    subst hh
+    change (212 : Nat) = 180 at hb
+    omega
   · rcases uniqEndCtx l 0 he with ⟨_, hc⟩ | ⟨_, hc⟩ <;> cases hc
   · have := uniqCrash l hcr
     omega
@@ -62,6 +68,7 @@ theorem noLosesHe : ∀ l, 0 < l → l < 42 → ¬ occursX.Loses 0 occursHe l :=
 theorem noLosesHkey : ∀ l, 0 < l → l < 42 → ¬ occursX.Loses 0 occursHkey l := by
   intro l hl0 hl42 h
   rcases h with ⟨d, a, shp, hg⟩ | ⟨d, shp, hf⟩ | hq | hr | hp | he | hcr | hres | ⟨_, _, hpe⟩ | ⟨d, hsw⟩
+  rcases h with ⟨d, a, shp, hg⟩ | ⟨d, shp, hf⟩ | hq | hr | ⟨h0, hp, hb, -⟩ | he | hcr | ⟨_, _, hpe⟩ | ⟨d, hsw⟩
   · obtain ⟨_, _, _, hh, _, _⟩ := uniqGrant l 0 d occursHkey a shp hg
     cases hh
   · rcases uniqFree l 0 occursHkey d shp hf with ⟨-, -, hh, -⟩ | ⟨-, -, hh, -⟩ | ⟨-, -, hh, -⟩ |
@@ -70,8 +77,10 @@ theorem noLosesHkey : ∀ l, 0 < l → l < 42 → ¬ occursX.Loses 0 occursHkey 
   · rcases uniqQuarantine l 0 occursHkey hq with ⟨-, -, hh⟩ | ⟨-, -, hh⟩ <;> cases hh
   · obtain ⟨_, _, hh⟩ := uniqRevoke l 0 occursHkey hr
     cases hh
-  · obtain ⟨_, _, hh⟩ := uniqProtect l 0 occursHkey hp
-    cases hh
+  · obtain ⟨_, _, hh⟩ := uniqProtect l 0 h0 hp
+    subst hh
+    change (212 : Nat) = 300 at hb
+    omega
   · rcases uniqEndCtx l 0 he with ⟨_, hc⟩ | ⟨_, hc⟩ <;> cases hc
   · have := uniqCrash l hcr
     omega
@@ -84,6 +93,7 @@ theorem noLosesHkey : ∀ l, 0 < l → l < 42 → ¬ occursX.Loses 0 occursHkey 
 theorem noLosesH1 : ∀ l, Hb occursX 2 l → Hb occursX l 14 → ¬ occursX.Loses 0 occursH1 l := by
   intro l hsl hli hlos
   rcases hlos with ⟨d, a, shp, hg⟩ | ⟨d, shp, hf⟩ | hq | hr | hp | he | hcr | hres | ⟨_, _, hpe⟩ | ⟨d, hsw⟩
+  rcases hlos with ⟨d, a, shp, hg⟩ | ⟨d, shp, hf⟩ | hq | hr | ⟨h0, hp, hb, -⟩ | he | hcr | ⟨_, _, hpe⟩ | ⟨d, hsw⟩
   · obtain ⟨rfl, _, _, _, _, _⟩ := uniqGrant l 0 d occursH1 a shp hg
     exact (Nat.lt_irrefl 14) (occursHbForward 14 14 hli)
   · rcases uniqFree l 0 occursH1 d shp hf with ⟨-, -, hh, -⟩ | ⟨-, -, hh, -⟩ | ⟨rfl, -, -, -⟩ |
@@ -92,8 +102,10 @@ theorem noLosesH1 : ∀ l, Hb occursX 2 l → Hb occursX l 14 → ¬ occursX.Los
   · rcases uniqQuarantine l 0 occursH1 hq with ⟨-, -, hh⟩ | ⟨-, -, hh⟩ <;> cases hh
   · obtain ⟨_, _, hh⟩ := uniqRevoke l 0 occursH1 hr
     cases hh
-  · obtain ⟨_, _, hh⟩ := uniqProtect l 0 occursH1 hp
-    cases hh
+  · obtain ⟨_, _, hh⟩ := uniqProtect l 0 h0 hp
+    subst hh
+    change (212 : Nat) = 116 at hb
+    omega
   · rcases uniqEndCtx l 0 he with ⟨_, hc⟩ | ⟨_, hc⟩ <;> cases hc
   · have := uniqCrash l hcr
     have := occursHbForward _ _ hsl
@@ -107,6 +119,7 @@ theorem noLosesH1 : ∀ l, Hb occursX 2 l → Hb occursX l 14 → ¬ occursX.Los
 theorem noLosesHq : ∀ l, Hb occursX 3 l → Hb occursX l 19 → ¬ occursX.Loses 0 occursHq l := by
   intro l hsl hli hlos
   rcases hlos with ⟨d, a, shp, hg⟩ | ⟨d, shp, hf⟩ | hq | hr | hp | he | hcr | hres | ⟨_, _, hpe⟩ | ⟨d, hsw⟩
+  rcases hlos with ⟨d, a, shp, hg⟩ | ⟨d, shp, hf⟩ | hq | hr | ⟨h0, hp, hb, -⟩ | he | hcr | ⟨_, _, hpe⟩ | ⟨d, hsw⟩
   · obtain ⟨_, _, _, hh, _, _⟩ := uniqGrant l 0 d occursHq a shp hg
     cases hh
   · rcases uniqFree l 0 occursHq d shp hf with ⟨-, -, hh, -⟩ | ⟨-, -, hh, -⟩ | ⟨-, -, hh, -⟩ |
@@ -115,8 +128,10 @@ theorem noLosesHq : ∀ l, Hb occursX 3 l → Hb occursX l 19 → ¬ occursX.Los
       first | cases hh | (have hf2 := occursHbForward _ _ hli; omega)
   · obtain ⟨_, _, hh⟩ := uniqRevoke l 0 occursHq hr
     cases hh
-  · obtain ⟨_, _, hh⟩ := uniqProtect l 0 occursHq hp
-    cases hh
+  · obtain ⟨_, _, hh⟩ := uniqProtect l 0 h0 hp
+    subst hh
+    change (212 : Nat) = 132 at hb
+    omega
   · rcases uniqEndCtx l 0 he with ⟨_, hc⟩ | ⟨_, hc⟩ <;> cases hc
   · have := uniqCrash l hcr
     have := occursHbForward _ _ hsl
@@ -130,6 +145,7 @@ theorem noLosesHq : ∀ l, Hb occursX 3 l → Hb occursX l 19 → ¬ occursX.Los
 theorem noLosesHf : ∀ l, Hb occursX 4 l → Hb occursX l 20 → ¬ occursX.Loses 0 occursHf l := by
   intro l hsl hli hlos
   rcases hlos with ⟨d, a, shp, hg⟩ | ⟨d, shp, hf⟩ | hq | hr | hp | he | hcr | hres | ⟨_, _, hpe⟩ | ⟨d, hsw⟩
+  rcases hlos with ⟨d, a, shp, hg⟩ | ⟨d, shp, hf⟩ | hq | hr | ⟨h0, hp, hb, -⟩ | he | hcr | ⟨_, _, hpe⟩ | ⟨d, hsw⟩
   · obtain ⟨_, _, _, hh, _, _⟩ := uniqGrant l 0 d occursHf a shp hg
     cases hh
   · rcases uniqFree l 0 occursHf d shp hf with ⟨rfl, -, -, -⟩ | ⟨-, -, hh, -⟩ | ⟨-, -, hh, -⟩ |
@@ -138,8 +154,10 @@ theorem noLosesHf : ∀ l, Hb occursX 4 l → Hb occursX l 20 → ¬ occursX.Los
   · rcases uniqQuarantine l 0 occursHf hq with ⟨-, -, hh⟩ | ⟨-, -, hh⟩ <;> cases hh
   · obtain ⟨_, _, hh⟩ := uniqRevoke l 0 occursHf hr
     cases hh
-  · obtain ⟨_, _, hh⟩ := uniqProtect l 0 occursHf hp
-    cases hh
+  · obtain ⟨_, _, hh⟩ := uniqProtect l 0 h0 hp
+    subst hh
+    change (212 : Nat) = 148 at hb
+    omega
   · rcases uniqEndCtx l 0 he with ⟨_, hc⟩ | ⟨_, hc⟩ <;> cases hc
   · have := uniqCrash l hcr
     have := occursHbForward _ _ hsl
@@ -153,6 +171,7 @@ theorem noLosesHf : ∀ l, Hb occursX 4 l → Hb occursX l 20 → ¬ occursX.Los
 theorem noLosesHr : ∀ l, Hb occursX 5 l → Hb occursX l 21 → ¬ occursX.Loses 0 occursHr l := by
   intro l hsl hli hlos
   rcases hlos with ⟨d, a, shp, hg⟩ | ⟨d, shp, hf⟩ | hq | hr | hp | he | hcr | hres | ⟨_, _, hpe⟩ | ⟨d, hsw⟩
+  rcases hlos with ⟨d, a, shp, hg⟩ | ⟨d, shp, hf⟩ | hq | hr | ⟨h0, hp, hb, -⟩ | he | hcr | ⟨_, _, hpe⟩ | ⟨d, hsw⟩
   · obtain ⟨_, _, _, hh, _, _⟩ := uniqGrant l 0 d occursHr a shp hg
     cases hh
   · rcases uniqFree l 0 occursHr d shp hf with ⟨-, -, hh, -⟩ | ⟨-, -, hh, -⟩ | ⟨-, -, hh, -⟩ |
@@ -160,8 +179,10 @@ theorem noLosesHr : ∀ l, Hb occursX 5 l → Hb occursX l 21 → ¬ occursX.Los
   · rcases uniqQuarantine l 0 occursHr hq with ⟨-, -, hh⟩ | ⟨-, -, hh⟩ <;> cases hh
   · obtain ⟨rfl, _, _⟩ := uniqRevoke l 0 occursHr hr
     exact (Nat.lt_irrefl 21) (occursHbForward 21 21 hli)
-  · obtain ⟨_, _, hh⟩ := uniqProtect l 0 occursHr hp
-    cases hh
+  · obtain ⟨_, _, hh⟩ := uniqProtect l 0 h0 hp
+    subst hh
+    change (212 : Nat) = 164 at hb
+    omega
   · rcases uniqEndCtx l 0 he with ⟨_, hc⟩ | ⟨_, hc⟩ <;> cases hc
   · have := uniqCrash l hcr
     have := occursHbForward _ _ hsl
@@ -175,6 +196,7 @@ theorem noLosesHr : ∀ l, Hb occursX 5 l → Hb occursX l 21 → ¬ occursX.Los
 theorem noLosesHp : ∀ l, Hb occursX 8 l → Hb occursX l 18 → ¬ occursX.Loses 0 occursHp l := by
   intro l hsl hli hlos
   rcases hlos with ⟨d, a, shp, hg⟩ | ⟨d, shp, hf⟩ | hq | hr | hp | he | hcr | hres | ⟨_, _, hpe⟩ | ⟨d, hsw⟩
+  rcases hlos with ⟨d, a, shp, hg⟩ | ⟨d, shp, hf⟩ | hq | hr | ⟨h0, hp, hb, -⟩ | he | hcr | ⟨_, _, hpe⟩ | ⟨d, hsw⟩
   · obtain ⟨_, _, _, hh, _, _⟩ := uniqGrant l 0 d occursHp a shp hg
     cases hh
   · rcases uniqFree l 0 occursHp d shp hf with ⟨-, -, hh, -⟩ | ⟨-, -, hh, -⟩ | ⟨-, -, hh, -⟩ |
@@ -182,7 +204,7 @@ theorem noLosesHp : ∀ l, Hb occursX 8 l → Hb occursX l 18 → ¬ occursX.Los
   · rcases uniqQuarantine l 0 occursHp hq with ⟨-, -, hh⟩ | ⟨-, -, hh⟩ <;> cases hh
   · obtain ⟨_, _, hh⟩ := uniqRevoke l 0 occursHp hr
     cases hh
-  · obtain ⟨rfl, _, _⟩ := uniqProtect l 0 occursHp hp
+  · obtain ⟨rfl, _, _⟩ := uniqProtect l 0 h0 hp
     exact (Nat.lt_irrefl 18) (occursHbForward 18 18 hli)
   · rcases uniqEndCtx l 0 he with ⟨_, hc⟩ | ⟨_, hc⟩ <;> cases hc
   · have := uniqCrash l hcr
@@ -281,6 +303,7 @@ theorem holdsHrRevoke : occursX.Holds 0 occursHr 21 := by
 theorem noLosesH1free : ∀ l, Hb occursX 14 l → Hb occursX l 43 → ¬ occursX.Loses 0 occursH1 l := by
   intro l hsl hli hlos
   rcases hlos with ⟨d, a, shp, hg⟩ | ⟨d, shp, hf⟩ | hq | hr | hp | he | hcr | hres | ⟨_, _, hpe⟩ | ⟨d, hsw⟩
+  rcases hlos with ⟨d, a, shp, hg⟩ | ⟨d, shp, hf⟩ | hq | hr | ⟨h0, hp, hb, -⟩ | he | hcr | ⟨_, _, hpe⟩ | ⟨d, hsw⟩
   · obtain ⟨rfl, _, _, _, _, _⟩ := uniqGrant l 0 d occursH1 a shp hg
     exact (Nat.lt_irrefl 14) (occursHbForward 14 14 hsl)
   · rcases uniqFree l 0 occursH1 d shp hf with ⟨-, -, hh, -⟩ | ⟨-, -, hh, -⟩ | ⟨rfl, -, -, -⟩ |
@@ -289,8 +312,10 @@ theorem noLosesH1free : ∀ l, Hb occursX 14 l → Hb occursX l 43 → ¬ occurs
   · rcases uniqQuarantine l 0 occursH1 hq with ⟨-, -, hh⟩ | ⟨-, -, hh⟩ <;> cases hh
   · obtain ⟨_, _, hh⟩ := uniqRevoke l 0 occursH1 hr
     cases hh
-  · obtain ⟨_, _, hh⟩ := uniqProtect l 0 occursH1 hp
-    cases hh
+  · obtain ⟨_, _, hh⟩ := uniqProtect l 0 h0 hp
+    subst hh
+    change (212 : Nat) = 116 at hb
+    omega
   · rcases uniqEndCtx l 0 he with ⟨_, hc⟩ | ⟨_, hc⟩ <;> cases hc
   · have := uniqCrash l hcr
     have := occursHbForward _ _ hsl
@@ -304,6 +329,7 @@ theorem noLosesH1free : ∀ l, Hb occursX 14 l → Hb occursX l 43 → ¬ occurs
 theorem noLosesHeFree : ∀ l, Hb occursX 6 l → Hb occursX l 44 → ¬ occursX.Loses 0 occursHe l := by
   intro l hsl hli hlos
   rcases hlos with ⟨d, a, shp, hg⟩ | ⟨d, shp, hf⟩ | hq | hr | hp | he | hcr | hres | ⟨_, _, hpe⟩ | ⟨d, hsw⟩
+  rcases hlos with ⟨d, a, shp, hg⟩ | ⟨d, shp, hf⟩ | hq | hr | ⟨h0, hp, hb, -⟩ | he | hcr | ⟨_, _, hpe⟩ | ⟨d, hsw⟩
   · obtain ⟨_, _, _, hh, _, _⟩ := uniqGrant l 0 d occursHe a shp hg
     cases hh
   · rcases uniqFree l 0 occursHe d shp hf with ⟨-, -, hh, -⟩ | ⟨-, -, hh, -⟩ | ⟨-, -, hh, -⟩ |
@@ -312,8 +338,10 @@ theorem noLosesHeFree : ∀ l, Hb occursX 6 l → Hb occursX l 44 → ¬ occursX
   · rcases uniqQuarantine l 0 occursHe hq with ⟨-, -, hh⟩ | ⟨-, -, hh⟩ <;> cases hh
   · obtain ⟨_, _, hh⟩ := uniqRevoke l 0 occursHe hr
     cases hh
-  · obtain ⟨_, _, hh⟩ := uniqProtect l 0 occursHe hp
-    cases hh
+  · obtain ⟨_, _, hh⟩ := uniqProtect l 0 h0 hp
+    subst hh
+    change (212 : Nat) = 180 at hb
+    omega
   · rcases uniqEndCtx l 0 he with ⟨_, hc⟩ | ⟨_, hc⟩ <;> cases hc
   · have := uniqCrash l hcr
     have := occursHbForward _ _ hsl
@@ -327,6 +355,7 @@ theorem noLosesHeFree : ∀ l, Hb occursX 6 l → Hb occursX l 44 → ¬ occursX
 theorem noLosesH196 : ∀ l, Hb occursX 7 l → Hb occursX l 45 → ¬ occursX.Loses 0 occursH196 l := by
   intro l hsl hli hlos
   rcases hlos with ⟨d, a, shp, hg⟩ | ⟨d, shp, hf⟩ | hq | hr | hp | he | hcr | hres | ⟨_, _, hpe⟩ | ⟨d, hsw⟩
+  rcases hlos with ⟨d, a, shp, hg⟩ | ⟨d, shp, hf⟩ | hq | hr | ⟨h0, hp, hb, -⟩ | he | hcr | ⟨_, _, hpe⟩ | ⟨d, hsw⟩
   · obtain ⟨_, _, _, hh, _, _⟩ := uniqGrant l 0 d occursH196 a shp hg
     cases hh
   · rcases uniqFree l 0 occursH196 d shp hf with ⟨-, -, hh, -⟩ | ⟨-, -, hh, -⟩ | ⟨-, -, hh, -⟩ |
@@ -335,8 +364,10 @@ theorem noLosesH196 : ∀ l, Hb occursX 7 l → Hb occursX l 45 → ¬ occursX.L
   · rcases uniqQuarantine l 0 occursH196 hq with ⟨-, -, hh⟩ | ⟨-, -, hh⟩ <;> cases hh
   · obtain ⟨_, _, hh⟩ := uniqRevoke l 0 occursH196 hr
     cases hh
-  · obtain ⟨_, _, hh⟩ := uniqProtect l 0 occursH196 hp
-    cases hh
+  · obtain ⟨_, _, hh⟩ := uniqProtect l 0 h0 hp
+    subst hh
+    change (212 : Nat) = 196 at hb
+    omega
   · rcases uniqEndCtx l 0 he with ⟨_, hc⟩ | ⟨_, hc⟩ <;> cases hc
   · have := uniqCrash l hcr
     have := occursHbForward _ _ hsl
@@ -350,6 +381,7 @@ theorem noLosesH196 : ∀ l, Hb occursX 7 l → Hb occursX l 45 → ¬ occursX.L
 theorem noLosesHpR : ∀ l, Hb occursX 18 l → Hb occursX l 46 → ¬ occursX.Loses 0 occursHpR l := by
   intro l hsl hli hlos
   rcases hlos with ⟨d, a, shp, hg⟩ | ⟨d, shp, hf⟩ | hq | hr | hp | he | hcr | hres | ⟨_, _, hpe⟩ | ⟨d, hsw⟩
+  rcases hlos with ⟨d, a, shp, hg⟩ | ⟨d, shp, hf⟩ | hq | hr | ⟨h0, hp, hb, -⟩ | he | hcr | ⟨_, _, hpe⟩ | ⟨d, hsw⟩
   · obtain ⟨_, _, _, hh, _, _⟩ := uniqGrant l 0 d occursHpR a shp hg
     cases hh
   · rcases uniqFree l 0 occursHpR d shp hf with ⟨-, -, hh, -⟩ | ⟨-, -, hh, -⟩ | ⟨-, -, hh, -⟩ |
@@ -358,8 +390,9 @@ theorem noLosesHpR : ∀ l, Hb occursX 18 l → Hb occursX l 46 → ¬ occursX.L
       first | cases hh | (have hf2 := occursHbForward _ _ hli; omega)
   · obtain ⟨_, _, hh⟩ := uniqRevoke l 0 occursHpR hr
     cases hh
-  · obtain ⟨_, _, hh⟩ := uniqProtect l 0 occursHpR hp
-    cases hh
+  · obtain ⟨hl, -, hh⟩ := uniqProtect l 0 h0 hp
+    subst hl
+    exact (Nat.lt_irrefl 18) (occursHbForward 18 18 hsl)
   · rcases uniqEndCtx l 0 he with ⟨_, hc⟩ | ⟨_, hc⟩ <;> cases hc
   · have := uniqCrash l hcr
     have := occursHbForward _ _ hsl
@@ -373,6 +406,7 @@ theorem noLosesHpR : ∀ l, Hb occursX 18 l → Hb occursX l 46 → ¬ occursX.L
 theorem noLosesHkeyFree : ∀ l, Hb occursX 9 l → Hb occursX l 47 → ¬ occursX.Loses 0 occursHkey l := by
   intro l hsl hli hlos
   rcases hlos with ⟨d, a, shp, hg⟩ | ⟨d, shp, hf⟩ | hq | hr | hp | he | hcr | hres | ⟨_, _, hpe⟩ | ⟨d, hsw⟩
+  rcases hlos with ⟨d, a, shp, hg⟩ | ⟨d, shp, hf⟩ | hq | hr | ⟨h0, hp, hb, -⟩ | he | hcr | ⟨_, _, hpe⟩ | ⟨d, hsw⟩
   · obtain ⟨_, _, _, hh, _, _⟩ := uniqGrant l 0 d occursHkey a shp hg
     cases hh
   · rcases uniqFree l 0 occursHkey d shp hf with ⟨-, -, hh, -⟩ | ⟨-, -, hh, -⟩ | ⟨-, -, hh, -⟩ |
@@ -381,8 +415,10 @@ theorem noLosesHkeyFree : ∀ l, Hb occursX 9 l → Hb occursX l 47 → ¬ occur
   · rcases uniqQuarantine l 0 occursHkey hq with ⟨-, -, hh⟩ | ⟨-, -, hh⟩ <;> cases hh
   · obtain ⟨_, _, hh⟩ := uniqRevoke l 0 occursHkey hr
     cases hh
-  · obtain ⟨_, _, hh⟩ := uniqProtect l 0 occursHkey hp
-    cases hh
+  · obtain ⟨_, _, hh⟩ := uniqProtect l 0 h0 hp
+    subst hh
+    change (212 : Nat) = 300 at hb
+    omega
   · rcases uniqEndCtx l 0 he with ⟨_, hc⟩ | ⟨_, hc⟩ <;> cases hc
   · have := uniqCrash l hcr
     have := occursHbForward _ _ hsl
@@ -396,6 +432,7 @@ theorem noLosesHkeyFree : ∀ l, Hb occursX 9 l → Hb occursX l 47 → ¬ occur
 theorem noLosesH500 : ∀ l, Hb occursX 10 l → Hb occursX l 48 → ¬ occursX.Loses 0 occursH500 l := by
   intro l hsl hli hlos
   rcases hlos with ⟨d, a, shp, hg⟩ | ⟨d, shp, hf⟩ | hq | hr | hp | he | hcr | hres | ⟨_, _, hpe⟩ | ⟨d, hsw⟩
+  rcases hlos with ⟨d, a, shp, hg⟩ | ⟨d, shp, hf⟩ | hq | hr | ⟨h0, hp, hb, -⟩ | he | hcr | ⟨_, _, hpe⟩ | ⟨d, hsw⟩
   · obtain ⟨_, _, _, hh, _, _⟩ := uniqGrant l 0 d occursH500 a shp hg
     cases hh
   · rcases uniqFree l 0 occursH500 d shp hf with ⟨-, -, hh, -⟩ | ⟨-, -, hh, -⟩ | ⟨-, -, hh, -⟩ |
@@ -404,8 +441,10 @@ theorem noLosesH500 : ∀ l, Hb occursX 10 l → Hb occursX l 48 → ¬ occursX.
   · rcases uniqQuarantine l 0 occursH500 hq with ⟨-, -, hh⟩ | ⟨-, -, hh⟩ <;> cases hh
   · obtain ⟨_, _, hh⟩ := uniqRevoke l 0 occursH500 hr
     cases hh
-  · obtain ⟨_, _, hh⟩ := uniqProtect l 0 occursH500 hp
-    cases hh
+  · obtain ⟨_, _, hh⟩ := uniqProtect l 0 h0 hp
+    subst hh
+    change (212 : Nat) = 500 at hb
+    omega
   · rcases uniqEndCtx l 0 he with ⟨_, hc⟩ | ⟨_, hc⟩ <;> cases hc
   · have := uniqCrash l hcr
     have := occursHbForward _ _ hsl

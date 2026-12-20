@@ -4,6 +4,7 @@ public import Core.Trusted.Proofs.Axiomatic.NoRf
 public import Core.Trusted.Proofs.Axiomatic.IndepB.IndepBBase
 import Init.Omega
 import Mathlib.Tactic.IntervalCases
+public import Core.Trusted.Proofs.Axiomatic.Extra.Defs
 
 /-
   Independence of guarantee 0 of machine B (NonVacuous.GuaranteeList): well-formedness
@@ -39,9 +40,17 @@ theorem xWfBad_rest : Spatial xWfBad ∧ Temporal xWfBad ∧ Disjoint xWfBad ∧
       rw [xWfBad_event] at heq <;> cases heq
   refine ⟨?_, ⟨?_, ?_, ?_, ?_, ?_⟩, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · refine ⟨?_, fun i _ _ _ _ _ _ hi => by rw [xWfBad_event] at hi; cases hi⟩
+    obtain ⟨c, dur, _, _, heq⟩ := ha
+    rw [xWfBad_event] at heq
+    cases heq
+  refine ⟨?_, ⟨?_, ?_, ?_, ?_, ?_, ?_⟩, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  · refine ⟨⟨?_, ?_⟩, fun i _ _ _ _ _ _ hi => by rw [xWfBad_event] at hi; cases hi⟩
     intro i h e a d hi
     rw [xWfBad_event] at hi
     cases hi
+    · intro i h e hi
+      rw [xWfBad_event] at hi
+      cases hi
   · intro i ev c h hi hu
     rw [xWfBad_event] at hi
     cases hi
@@ -61,10 +70,24 @@ theorem xWfBad_rest : Spatial xWfBad ∧ Temporal xWfBad ∧ Disjoint xWfBad ∧
   · refine ⟨hsize, ?_⟩
     intro a b b1 s1 g1 o1 l1 k1 p1 b2 s2 g2 o2 l2 k2 p2 ha hb hne h1 h2
     rcases ha with ⟨c, dur, _, _, heq⟩ | ⟨c, dur, _, _, _, heq⟩ <;>
-      rw [xWfBad_event] at heq <;> cases heq
   · intro i j h1 e1 a1 d1 h2 e2 a2 d2 hi hj hctx hlo hwr hat
+    obtain ⟨c, dur, _, _, heq⟩ := hca
+    rw [xWfBad_event] at heq
+    cases heq
+  · intro i l w h e hi _
     rw [xWfBad_event] at hi
     cases hi
+    obtain ⟨c, dur, _, _, heq⟩ := ha
+  · refine ⟨?_, ?_, ?_⟩
+    intro i j h1 e1 a1 d1 h2 e2 a2 d2 hi hj hctx hlo hwr hat
+    rw [xWfBad_event] at hi
+    cases hi
+    · intro i j h e a d l w hh ee _ hdrain _ _ _
+      rw [xWfBad_event] at hdrain
+      cases hdrain
+    · intro i j l w hh ee h e a d hdrain _ _ _
+      rw [xWfBad_event] at hdrain
+      cases hdrain
   · refine ⟨?_, ?_, ?_⟩
     · intro i h e a d hi
       rw [xWfBad_event] at hi
@@ -125,7 +148,7 @@ theorem xWfBad_rest : Spatial xWfBad ∧ Temporal xWfBad ∧ Disjoint xWfBad ∧
   · intro i c m ch r a hi
     rw [xWfBad_event] at hi
     cases hi
-  · refine ⟨?_, ?_, ?_, ?_, CryptoHygiene.wrapClauses_of_noWrap ?_⟩
+  · refine ⟨?_, ?_, ?_, ?_, CryptoHygiene.wrapClauses_of_noWrap ?_ ?_⟩
     · intro i h e a d hi n size owner label purpose hc
       rcases hc with ⟨c, dur, _, _, heq⟩ | ⟨c, dur, _, _, _, heq⟩ <;>
         rw [xWfBad_event] at heq <;> cases heq
@@ -142,6 +165,9 @@ theorem xWfBad_rest : Spatial xWfBad ∧ Temporal xWfBad ∧ Disjoint xWfBad ∧
       · rw [xWfBad_event] at hct
         cases hct
     · intro i c key dest hi
+      rw [xWfBad_event] at hi
+      cases hi
+    · intro i hi
       rw [xWfBad_event] at hi
       cases hi
   · refine ⟨fun i c d' hi => ?_, fun i c d' hi => ?_⟩

@@ -107,7 +107,7 @@ theorem ctEq_use {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR 
       cases b'
       cases hh
       rfl
-  obtain ⟨g, hg, hgive, hnone⟩ := held_inv dom run dom i (Nat.le_of_lt hk) c cap hcapU.1 (notEnded_ctEq hR hri)
+  obtain ⟨g, hg, hgive, hnone⟩ := held_inv dom run dom (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic) i (Nat.le_of_lt hk) c cap hcapU.1 (notEnded_ctEq hR hri)
   have hholds : (readX dom dR run).Holds c (toHandle cap) i :=
     holds_of_given hR.sw (Nat.le_refl i) (ev_of_run hri) (Or.inl ⟨ctx_of_run hR hri, rfl⟩)
       (fun l _ h1 h2 _ => absurd h2 (by omega)) hg hgive hnone
@@ -119,7 +119,7 @@ theorem ctEq_use {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR 
   have hnc := noCrash_of_live hR (Nat.le_of_lt hk) hcell hlive hcr'
   refine ⟨a0, size, o, lb, kd, p, hcr, hb0, hnc, fun f hf => ?_⟩
   rcases Nat.lt_trichotomy f i with hlt | heq | hgt
-  · exact (noEnds dom run hR.guar.memorySafe (Nat.le_of_lt hk) hcell hgen.symm hlive f hlt hf).elim
+  · exact (noEnds dom run hR.guar.memorySafe (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic) (Nat.le_of_lt hk) hcell hgen.symm hlive f hlt hf).elim
   · exact Or.inl heq
   · right
     obtain ⟨hfl, c', via, hb', hg', hr'⟩ := ends_step hf
@@ -175,6 +175,9 @@ theorem use_of_ev {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR
     obtain ⟨h1, h2⟩ := hu
     exact ⟨_, v, hr, rfl, h2.symm, h1.symm⟩
   | ctEq c0 a b d => exact (hne _ _ _ _ _ _ rfl).elim
+  | devWrite c0 v E =>
+    obtain ⟨h1, h2⟩ := hu
+    exact ⟨_, v, hr, rfl, h1.symm, hctx.symm.trans h2⟩
   | _ => exact hu.elim
 
 /-- A step that ends a cell uses its handle. -/

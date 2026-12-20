@@ -38,9 +38,11 @@ def Ev.noiseOf : Ev → Option Ev
   | _ => none
 
 /-- The state of the timing cell `cell` before event `j`: what the last touch, transient run or touch of the
-    outside on it before `j` left, or zero. -/
+    outside on it before `j` left, or the run's start timing state `x.ua0 cell` when none did (a crash
+    keeps the cells, so the fold runs on over a crash; only the first start is seeded). -/
 def Execution.uarchAt (x : Execution) (j cell : Nat) : Nat :=
-  (List.range j).foldl (fun w i => ((x.event i).bind Ev.setsCell).elim w fun p => if p.1 = cell then p.2 else w) 0
+  (List.range j).foldl (fun w i => ((x.event i).bind Ev.setsCell).elim w fun p => if p.1 = cell then p.2 else w)
+    (x.ua0 cell)
 
 /-- The ticks before event `j`, each with its context and duration, in order, with the entries a clock
     jump added: the program's timeline, as A keeps it. -/

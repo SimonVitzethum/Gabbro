@@ -32,7 +32,8 @@ theorem readStep_lockWait_inv {s : State} {evs : List Ev} {r : Step} {c : Ctx} {
   | _ => cases hr
 
 /-- A context holding a ticket for a lock waited for it since its last acquisition and the last crash. -/
-theorem ticket_some_origin (dom : Ctx → Domain) (run : Run) (c : Ctx) (l : Lock) :
+theorem ticket_some_origin (dom : Ctx → Domain) (run : Run) (c : Ctx) (l : Lock)
+    (hres : ∀ snap : Snap, .restore snap ∉ run) :
     ∀ n, n ≤ run.length → ∀ t, ((State.empty dom dR).after (run.take n)).ticket c l = some t →
       ∃ w, w < n ∧ run[w]? = some (.lockWait c l) ∧ ∀ k, w < k → k < n →
         run[k]? ≠ some .crash ∧ ∀ r, run[k]? ≠ some (.lockAcquire c l r) := by
@@ -46,7 +47,7 @@ theorem ticket_some_origin (dom : Ctx → Domain) (run : Run) (c : Ctx) (l : Loc
     have hnl : n < run.length := by omega
     rw [after_succ _ run hnl] at h
     have hget : run[n]? = some run[n] := List.getElem?_eq_getElem hnl
-    rcases apply_ticket ((State.empty dom dR).after (run.take n)) run[n] c l with h1 | ⟨hw, _⟩ | ⟨rank, ha, hnone⟩ | hcr
+    rcases apply_ticket ((State.empty dom dR).after (run.take n)) run[n] (fun snap heq => hres snap (heq ▸ List.getElem_mem hnl)) c l with h1 | ⟨hw, _⟩ | ⟨rank, ha, hnone⟩ | hcr
     · rw [h1] at h
       obtain ⟨w, hw, hrw, hbet⟩ := ih (by omega) t h
       refine ⟨w, by omega, hrw, fun k hk1 hk2 => ?_⟩
@@ -73,7 +74,8 @@ theorem ticket_some_origin (dom : Ctx → Domain) (run : Run) (c : Ctx) (l : Loc
       cases h
 
 /-- A context without a ticket for a lock acquired it or saw a crash after every earlier wait for it. -/
-theorem ticket_none_between (dom : Ctx → Domain) (run : Run) (c : Ctx) (l : Lock) :
+theorem ticket_none_between (dom : Ctx → Domain) (run : Run) (c : Ctx) (l : Lock)
+    (hres : ∀ snap : Snap, .restore snap ∉ run) :
     ∀ n, n ≤ run.length → ((State.empty dom dR).after (run.take n)).ticket c l = none →
       ∀ w, w < n → run[w]? = some (.lockWait c l) → ∃ k, w < k ∧ k < n ∧
         (run[k]? = some .crash ∨ ∃ r, run[k]? = some (.lockAcquire c l r)) := by
@@ -96,7 +98,7 @@ theorem ticket_none_between (dom : Ctx → Domain) (run : Run) (c : Ctx) (l : Lo
           some (((State.empty dom dR).after (run.take w)).nextTicket l) := ticket_upd_hit _ c l _
       rw [hz] at h
       cases h
-    · rcases apply_ticket ((State.empty dom dR).after (run.take n)) run[n] c l with h1 | ⟨hwt, h2⟩ | ⟨rank, ha, _⟩ | hcr
+    · rcases apply_ticket ((State.empty dom dR).after (run.take n)) run[n] (fun snap heq => hres snap (heq ▸ List.getElem_mem hnl)) c l with h1 | ⟨hwt, h2⟩ | ⟨rank, ha, _⟩ | hcr
       · rw [h1] at h
         obtain ⟨k, hk1, hk2, hk⟩ := ih (by omega) h w (by omega) hrw
         exact ⟨k, hk1, by omega, hk⟩
@@ -109,6 +111,7 @@ theorem ticket_none_between (dom : Ctx → Domain) (run : Run) (c : Ctx) (l : Lo
     acquisition of the lock by the context between them. -/
 theorem reading_waitBeforeAcquire {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
     (horig : AllSteps (State.empty dom dR) run (Origin decl hw))
+    (hres : ∀ snap : Snap, .restore snap ∉ run)
     (hfwd : ∀ i j, Hb (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR) i j → i < j) :
     ∀ a c l r, (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR).event a = some (.lockAcquire c l r) →
       ∃ w, (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR).event w = some (.lockWait c l) ∧
@@ -128,7 +131,7 @@ theorem reading_waitBeforeAcquire {decl : Decl} {hw : Hw} {dom : Ctx → Domain}
     · exact hp
     · exact (ho : False).elim
     · cases hTk
-  obtain ⟨w, hwa, hrw, hbet⟩ := ticket_some_origin dom run c l a (Nat.le_of_lt hal) _ ht
+  obtain ⟨w, hwa, hrw, hbet⟩ := ticket_some_origin dom run c l hres a (Nat.le_of_lt hal) _ ht
   have hew := reading_at_step (s₀ := State.empty dom dR) hrw
   have hea : (readRun (State.empty dom dR) [] run)[a]? = some (Ev.lockAcquire c l r) := ha
   refine ⟨w, hew, Hb.po ⟨hwa, _, _, hew, hea, rfl, rfl, rfl⟩, ?_, ?_⟩
@@ -148,6 +151,7 @@ theorem reading_waitBeforeAcquire {decl : Decl} {hw : Hw} {dom : Ctx → Domain}
 /-- Between two waits of a context for a lock in the reading lies an acquisition of it or a crash. -/
 theorem reading_waitOnce {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
     (horig : AllSteps (State.empty dom dR) run (Origin decl hw))
+    (hres : ∀ snap : Snap, .restore snap ∉ run)
     (hfwd : ∀ i j, Hb (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR) i j → i < j) :
     ∀ w₁ w₂ c l, (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR).event w₁ = some (.lockWait c l) →
       (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR).event w₂ = some (.lockWait c l) →
@@ -169,7 +173,7 @@ theorem reading_waitOnce {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : R
     · exact hp
     · exact (ho : False).elim
     · cases hTk
-  obtain ⟨k, hk1, hk2, hk⟩ := ticket_none_between dom run c l w₂ (Nat.le_of_lt hl2) ht w₁ hlt
+  obtain ⟨k, hk1, hk2, hk⟩ := ticket_none_between dom run c l hres w₂ (Nat.le_of_lt hl2) ht w₁ hlt
     (by rw [List.getElem?_eq_getElem hl1, hr1])
   have hek : ∀ r', run[k]? = some r' →
       (readRun (State.empty dom dR) [] run)[k]? = some (readStep ((State.empty dom dR).after (run.take k))

@@ -15,21 +15,25 @@ namespace Gabbro.Core.Ref
 /-- From a final state, the only step is an answer arriving; it leaves the started contexts, the
 controls, the timing cells and the timeline unchanged and the state final. -/
 theorem final_step_recv {u v : CSys} {e : Option CEv} (hfin : CodeFinal declIso u)
+    (hpend : u.ref.devPending = [])
     (hstep : CStep aEndCode declIso hwEnd u e v) :
     ∃ c m, e = some (.env (.recv c m)) ∧ u.ref.started c = true ∧ m.label = 1 ∧
       CodeFinal declIso v ∧ v.ref.started = u.ref.started ∧ v.uarch = u.uarch ∧
-      v.timeline = u.timeline ∧ v.ctl = u.ctl := by
+      v.timeline = u.timeline ∧ v.ctl = u.ctl ∧ v.ref.devPending = [] := by
   cases hstep with
   | act _ hout hstart hend _ _ =>
       have hend' := hfin _ hstart hout
       rw [hend] at hend'
       cases hend'
-  | env ho =>
-      rename_i r
+  | @env r ctl' ho hnd =>
       cases r <;> simp only [OutsideStep, hwEnd, hwIso, aHw, hwZero, declIso, aDecl, ↓reduceCtorEq, false_and] at ho
-      refine ⟨_, _, rfl, ho.1, ho.2.1, ?_, rfl, rfl, rfl, rfl⟩
-      intro c' hstart' hout'
-      exact hfin c' hstart' hout'
+      refine ⟨_, _, rfl, ho.1, ho.2.1, ?_, rfl, rfl, rfl, hnd.2 (fun h => nomatch h), ?_⟩
+      · intro c' hstart' hout'
+        exact hfin c' hstart' hout'
+      · exact hpend
+      · obtain ⟨-, c, via, ev, hm, -⟩ := ho
+        rw [hpend] at hm
+        cases hm
   | spec _ hout hstart hend _ _ _ =>
       have hend' := hfin _ hstart hout
       rw [hend] at hend'
@@ -39,6 +43,11 @@ theorem final_step_recv {u v : CSys} {e : Option CEv} (hfin : CodeFinal declIso 
       have hend' := hfin _ hstart hout
       rw [hend] at hend'
       cases hend'
+  | undSet _ _ hout hstart hend _ _ _ =>
+      have hend' := hfin _ hstart hout
+      rw [hend] at hend'
+      cases hend'
+  | restore hno => simp only [hwEnd, hwIso, ↓reduceCtorEq] at hno
 
 /-- No context can act in a final state. -/
 theorem final_notEnabled {u : CSys} (hfin : CodeFinal declIso u) (c : Ctx) :
@@ -54,63 +63,66 @@ theorem final_notEnabled {u : CSys} (hfin : CodeFinal declIso u) (c : Ctx) :
 final with the start's started contexts, controls, timing cells and timeline. -/
 theorem trace_final_classify : ∀ {u : CSys} {suf : List (Option CEv × CSys)},
     Trace (CStep aEndCode declIso hwEnd) u suf → CodeFinal declIso u →
+    u.ref.devPending = [] →
     ∀ p ∈ suf, ∃ c m, p.1 = some (.env (.recv c m)) ∧ m.label = 1 ∧
       CodeFinal declIso p.2 ∧ p.2.timeline = u.timeline ∧ p.2.uarch = u.uarch ∧
-      p.2.ctl = u.ctl ∧ p.2.ref.started = u.ref.started := by
+      p.2.ctl = u.ctl ∧ p.2.ref.started = u.ref.started ∧ p.2.ref.devPending = [] := by
   intro u suf htr
   induction htr with
   | nil =>
-      intro _ p hp
+      intro _ _ p hp
       exact absurd hp List.not_mem_nil
   | cons hstep htr ih =>
-      intro hwfin p hp
-      obtain ⟨c, m, rfl, -, hlabel, hfinw, hstartw, huarchw, htlw, hctlw⟩ :=
-        final_step_recv hwfin hstep
+      intro hwfin hpendw p hp
+      obtain ⟨c, m, rfl, -, hlabel, hfinw, hstartw, huarchw, htlw, hctlw, hpendv⟩ :=
+        final_step_recv hwfin hpendw hstep
       rcases List.mem_cons.mp hp with rfl | hp
-      · exact ⟨c, m, rfl, hlabel, hfinw, htlw, huarchw, hctlw, hstartw⟩
-      · obtain ⟨c', m', h1, h2, h3, h4, h5, h6, h7⟩ := ih hfinw p hp
+      · exact ⟨c, m, rfl, hlabel, hfinw, htlw, huarchw, hctlw, hstartw, hpendv⟩
+      · obtain ⟨c', m', h1, h2, h3, h4, h5, h6, h7, h8⟩ := ih hfinw hpendv p hp
         exact ⟨c', m', h1, h2, h3, h4.trans htlw, h5.trans huarchw, h6.trans hctlw,
-          h7.trans hstartw⟩
+          h7.trans hstartw, h8⟩
 
 /-- Answers after the end replay from another final state with the same started contexts, their
 payloads zeroed; every replayed state is final with the target's started contexts, controls, timing
 cells and timeline. -/
 theorem trace_final_replay : ∀ {u : CSys} {suf : List (Option CEv × CSys)},
     Trace (CStep aEndCode declIso hwEnd) u suf → CodeFinal declIso u →
+    u.ref.devPending = [] →
     ∀ {v : CSys}, CodeFinal declIso v → v.ref.started = u.ref.started →
+      v.ref.devPending = [] →
       ∃ suf', Trace (CStep aEndCode declIso hwEnd) v suf' ∧
         (∀ p ∈ suf', ∃ c m, p.1 = some (.env (.recv c m)) ∧ m.label = 1 ∧ m.payload = 0 ∧
           CodeFinal declIso p.2 ∧ p.2.timeline = v.timeline ∧ p.2.uarch = v.uarch ∧
-          p.2.ctl = v.ctl ∧ p.2.ref.started = v.ref.started) ∧
+          p.2.ctl = v.ctl ∧ p.2.ref.started = v.ref.started ∧ p.2.ref.devPending = []) ∧
         suf'.length = suf.length := by
   intro u suf htr
   induction htr with
   | nil =>
-      intro _ v _ _
+      intro _ _ v _ _ _
       exact ⟨[], Trace.nil v, fun p hp => absurd hp List.not_mem_nil, rfl⟩
   | cons hstep htr ih =>
-      intro hu v hv hstart
-      obtain ⟨c, m, rfl, hstartc, hlabel, hfinw, hstartw, -, -, -⟩ :=
-        final_step_recv hu hstep
+      intro hu hpendu v hv hstart hvpend
+      obtain ⟨c, m, rfl, hstartc, hlabel, hfinw, hstartw, -, -, -, hpendw⟩ :=
+        final_step_recv hu hpendu hstep
       have hstepv : CStep aEndCode declIso hwEnd v
           (some (.env (.recv c ⟨m.qid, m.label, 0⟩)))
           ⟨(Step.recv c ⟨m.qid, m.label, 0⟩).apply v.ref, v.ctl, v.uarch, v.timeline⟩ :=
         CStep.env 
           ⟨(congrFun hstart c).trans hstartc, hlabel,
-            Nat.pow_pos (show (0 : Nat) < 2 by decide)⟩
-      obtain ⟨-, -, -, -, -, hfinw₂, hstartw₂, huarchw₂, htlw₂, hctlw₂⟩ :=
-        final_step_recv hv hstepv
+            Nat.pow_pos (show (0 : Nat) < 2 by decide)⟩ ⟨(fun h => nomatch h), fun _ => rfl⟩
+      obtain ⟨-, -, -, -, -, hfinw₂, hstartw₂, huarchw₂, htlw₂, hctlw₂, hpendw₂⟩ :=
+        final_step_recv hv hvpend hstepv
       obtain ⟨suf'', htr'', hprop'', hlen''⟩ :=
-        ih hfinw hfinw₂ (hstartw₂.trans (hstart.trans hstartw.symm))
+        ih hfinw hpendw hfinw₂ (hstartw₂.trans (hstart.trans hstartw.symm)) hpendw₂
       refine ⟨_ :: suf'', Trace.cons hstepv htr'', ?_,
         by simp only [List.length_cons, hlen'']⟩
       intro p hp
       rcases List.mem_cons.mp hp with rfl | hp
       · exact ⟨c, ⟨m.qid, m.label, 0⟩, rfl, hlabel, rfl, hfinw₂, htlw₂, huarchw₂, hctlw₂,
-          hstartw₂⟩
-      · obtain ⟨c', m', h1, h2, h3, h4, h5, h6, h7, h8⟩ := hprop'' p hp
+          hstartw₂, hpendw₂⟩
+      · obtain ⟨c', m', h1, h2, h3, h4, h5, h6, h7, h8, h9⟩ := hprop'' p hp
         exact ⟨c', m', h1, h2, h3, h4, h5.trans htlw₂, h6.trans huarchw₂, h7.trans hctlw₂,
-          h8.trans hstartw₂⟩
+          h8.trans hstartw₂, h9⟩
 
 /-- A trace and a suffix from its last state are one trace. -/
 theorem trace_append_last {Sys Ev : Type} {step : Sys → Option Ev → Sys → Prop} {u : Sys} :
@@ -342,6 +354,6 @@ theorem final_recv_erfuellbar :
   exact ⟨aEndS, ⟨(Step.recv 0 ⟨0, 1, 0⟩).apply aEndS.ref, aEndS.ctl, aEndS.uarch,
       aEndS.timeline⟩, 0, ⟨0, 1, 0⟩, hfin,
     CStep.env 
-      ⟨rfl, rfl, Nat.pow_pos (show (0 : Nat) < 2 by decide)⟩⟩
+      ⟨rfl, rfl, Nat.pow_pos (show (0 : Nat) < 2 by decide)⟩ ⟨(fun h => nomatch h), fun _ => rfl⟩⟩
 
 end Gabbro.Core.Ref

@@ -55,7 +55,8 @@ theorem evsFrom_head {x : Execution} {c : Ctx} (hdom : ∀ i, (x.event i).isSome
         · exact h4 k e' hlt hk2 hk
 
 /-- A started context other than `0` was spawned by an earlier step, with no crash since. -/
-theorem started_origin (dom : Ctx → Domain) (run : Run) (c : Ctx) (hc : c ≠ 0) :
+theorem started_origin (dom : Ctx → Domain) (run : Run) (c : Ctx) (hc : c ≠ 0)
+    (hres : ∀ snap : Snap, .restore snap ∉ run) :
     ∀ n, n ≤ run.length → ((State.empty dom dR).after (run.take n)).started c = true →
       ∃ k c0 d, k < n ∧ run[k]? = some (.spawn c0 c d) ∧ ∀ m, k < m → m < n → run[m]? ≠ some .crash := by
   intro n
@@ -91,6 +92,7 @@ theorem started_origin (dom : Ctx → Domain) (run : Run) (c : Ctx) (hc : c ≠ 
       rw [hr] at h
       have : decide (c = 0) = true := h
       exact absurd (decide_eq_true_iff.mp this) hc
+    | restore snap => exact absurd (hr ▸ List.getElem_mem hnl) (hres snap)
     | _ =>
       rw [hr] at h
       obtain ⟨k, c1, d1, hk, hrk, hnk⟩ := ih (by omega) h
@@ -100,13 +102,14 @@ theorem started_origin (dom : Ctx → Domain) (run : Run) (c : Ctx) (hc : c ≠ 
     other than `0` only by a spawn, so without a spawn it has no program steps (an acting step of a
     context requires it started) and every step of it is an outside step. -/
 theorem not_started_of_no_spawn (dom : Ctx → Domain) (run : Run) (c : Ctx) (hc : c ≠ 0)
+    (hres : ∀ snap : Snap, .restore snap ∉ run)
     {n : Nat} (hn : n ≤ run.length)
     (hno : ∀ k, k < n → ∀ c₀ d, run[k]? ≠ some (.spawn c₀ c d)) :
     ((State.empty dom dR).after (run.take n)).started c = false := by
   cases hst : ((State.empty dom dR).after (run.take n)).started c with
   | false => rfl
   | true =>
-    obtain ⟨k, c₀, d, hk, hrk, -⟩ := started_origin dom run c hc n hn hst
+    obtain ⟨k, c₀, d, hk, hrk, -⟩ := started_origin dom run c hc hres n hn hst
     exact absurd hrk (hno k hk c₀ d)
 
 /-- A context not ended at `n` whose end step lies before `n` was crashed since that step: only a crash
@@ -116,7 +119,8 @@ theorem ended_of_endStep {s : State} {c c' : Ctx} (hcc : c = c') :
   subst hcc
   exact ⟨if_pos rfl, if_pos rfl⟩
 
-theorem ended_crash_origin (dom : Ctx → Domain) (run : Run) (c : Ctx) :
+theorem ended_crash_origin (dom : Ctx → Domain) (run : Run) (c : Ctx)
+    (hres : ∀ snap : Snap, .restore snap ∉ run) :
     ∀ n, n ≤ run.length → ((State.empty dom dR).after (run.take n)).ended c = false →
       ∀ e, e < n → (run[e]? = some (.endCtx c) ∨ ∃ c0, run[e]? = some (.preempt c0 c)) →
         ∃ k, e ≤ k ∧ k < n ∧ run[k]? = some .crash := by
@@ -165,6 +169,7 @@ theorem ended_crash_origin (dom : Ctx → Domain) (run : Run) (c : Ctx) :
               exact h2
             obtain ⟨k, hk1, hk2, hk3⟩ := ih (by omega) hprev e hen hstep
             exact ⟨k, hk1, by omega, hk3⟩
+      | restore snap => exact absurd (hr ▸ List.getElem_mem hnl) (hres snap)
       | _ =>
           rw [hr] at hended
           obtain ⟨k, hk1, hk2, hk3⟩ := ih (by omega) hended e hen hstep
@@ -187,7 +192,8 @@ theorem ended_crash_origin (dom : Ctx → Domain) (run : Run) (c : Ctx) :
         cases hended
 
 /-- The context A records as the spawner of `c'` spawned it, with no crash since. -/
-theorem spawner_origin (dom : Ctx → Domain) (run : Run) (c c' : Ctx) :
+theorem spawner_origin (dom : Ctx → Domain) (run : Run) (c c' : Ctx)
+    (hres : ∀ snap : Snap, .restore snap ∉ run) :
     ∀ n, n ≤ run.length → ((State.empty dom dR).after (run.take n)).spawner c' = some c →
       ∃ k d, k < n ∧ run[k]? = some (.spawn c c' d) ∧ ∀ m, k < m → m < n → run[m]? ≠ some .crash := by
   intro n
@@ -225,6 +231,7 @@ theorem spawner_origin (dom : Ctx → Domain) (run : Run) (c c' : Ctx) :
       rw [hr] at h
       have h0 : (none : Option Ctx) = some c := h
       cases h0
+    | restore snap => exact absurd (hr ▸ List.getElem_mem hnl) (hres snap)
     | _ =>
       rw [hr] at h
       obtain ⟨k, d1, hk, hrk, hnk⟩ := ih (by omega) h

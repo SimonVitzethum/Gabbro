@@ -46,7 +46,8 @@ theorem created_hb_of_holds {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run 
 theorem toCellKind_key {k : Kind} {e : Bool} (h : toCellKind k e = .key) : k = .key := by
   cases e <;> cases k <;> first | rfl | cases h
 /-- A cell A keeps at `τ` with a generation matching a creation B finds was created with A's kind. -/
-theorem created_kind {dom : Ctx → Domain} {run : Run} {τ : Nat} (hτ : τ ≤ run.length) {base : Loc} {cell : Cell}
+theorem created_kind {dom : Ctx → Domain} {run : Run}
+    (hres : ∀ snap : Snap, Step.restore snap ∉ run) {τ : Nat} (hτ : τ ≤ run.length) {base : Loc} {cell : Cell}
     (hc : ((State.empty dom dR).after (run.take τ)).cells base = some cell) {n size o lb : Nat} {k : CellKind} {p : Nat}
     (hcr : (readX dom dR run).Created n base size cell.gen o lb k p) : k = toCellKind cell.kind cell.exec := by
   obtain ⟨n', c', du', shp', hn', he'⟩ := cells_created_kind dom run τ hτ base cell hc
@@ -59,37 +60,36 @@ theorem created_kind {dom : Ctx → Domain} {run : Run} {τ : Nat} (hτ : τ ≤
         injection h2 with h
         injection h with _ _ _ _ _ _ hk
         exact hk.symm
-      · have h2 : (readRun (State.empty dom dR) [] run)[n]? = _ := he
-        rw [he'] at h2
         cases h2
     · rcases he' with he' | ⟨cv', he'⟩
       · exact (reading_freshGen _ run dom n n' _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ (fun _ => 0) (fun _ => 0) hnn (Or.inl he) (Or.inl he')).elim
       · exact (reading_freshGen _ run dom n n' _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ (fun _ => 0) cv' hnn (Or.inl he) (Or.inr he')).elim
-  · by_cases hnn : n = n'
-    · subst hnn
-      rcases he' with he' | ⟨cv', he'⟩
-      · have h2 : (readRun (State.empty dom dR) [] run)[n]? = _ := he
-        rw [he'] at h2
-        cases h2
-      · have h2 : (readRun (State.empty dom dR) [] run)[n]? = _ := he
-        rw [he'] at h2
-        injection h2 with h
-        injection h with _ _ _ _ _ _ hk
-        exact hk.symm
-    · rcases he' with he' | ⟨cv', he'⟩
       · exact (reading_freshGen _ run dom n n' _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ cv'' (fun _ => 0) hnn (Or.inr he) (Or.inl he')).elim
       · exact (reading_freshGen _ run dom n n' _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ cv'' cv' hnn (Or.inr he) (Or.inr he')).elim
 theorem apply_nonces_mono {x : (Loc × Nat) × Nat} (s : State) (r : Step) (h : x ∈ s.noncesSeen) :
+  obtain ⟨n', c', du', shp', hn', he'⟩ := cells_created_kind dom run hres τ hτ base cell hc
+  obtain ⟨c'', du'', ly'', shp'', he⟩ := hcr
+  by_cases hnn : n = n'
+  · subst hnn
+    have : (readRun (State.empty dom dR) [] run)[n]? = _ := he
+    rw [he'] at this
+    injection this with h
+    injection h with _ _ _ _ _ _ hk
+    exact hk.symm
+  · exact (reading_freshGen _ run dom hres n n' _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ hnn he he').elim
+theorem apply_nonces_mono {x : (Loc × Nat) × Nat} (s : State) (r : Step) (hr : ∀ snap : Snap, r ≠ .restore snap) (h : x ∈ s.noncesSeen) :
     x ∈ (Step.apply s r).noncesSeen := by
   cases r with
   | crypto c key nonce p a d =>
     cases nonce with
     | none => exact h
     | some n => exact List.mem_cons_of_mem _ h
+  | restore snap => exact absurd rfl (hr snap)
   | _ => exact h
 /-- A nonce value an operation of A used with a key stays seen. -/
 theorem nonce_seen {dom : Ctx → Domain} {run : Run} {k : Nat} {c : Ctx} {key : Cap} {n : Loc} {p : Nat}
-    {a : Option Msg} {d : Nat} (hk : run[k]? = some (.crypto c key (some n) p a d)) :
+    {a : Option Msg} {d : Nat} (hk : run[k]? = some (.crypto c key (some n) p a d))
+    (hres : ∀ snap : Snap, Step.restore snap ∉ run) :
     ∀ m, k + 1 + m ≤ run.length →
       ((key.loc, key.gen), ((State.empty dom dR).after (run.take k)).word n) ∈ ((State.empty dom dR).after (run.take (k + 1 + m))).noncesSeen := by
   have hkl : k < run.length := (List.getElem?_eq_some_iff.mp hk).1
@@ -104,23 +104,26 @@ theorem nonce_seen {dom : Ctx → Domain} {run : Run} {k : Nat} {c : Ctx} {key :
   | succ m ih =>
     intro hm
     rw [show k + 1 + (m + 1) = k + 1 + m + 1 from rfl, after_succ _ run (by omega)]
-    exact apply_nonces_mono _ _ (ih (by omega))
-theorem apply_keysUsed_mono {x : Loc × Nat} (s : State) (r : Step) (h : x ∈ s.keysUsed) :
+    exact apply_nonces_mono _ _ (fun snap heq => hres snap (heq ▸ List.getElem_mem (by omega))) (ih (by omega))
+theorem apply_keysUsed_mono {x : Loc × Nat} (s : State) (r : Step) (hr : ∀ snap : Snap, r ≠ .restore snap) (h : x ∈ s.keysUsed) :
     x ∈ (Step.apply s r).keysUsed := by
   cases r with
   | crypto c key nonce p a d => exact List.mem_cons_of_mem _ h
+  | restore snap => exact absurd rfl (hr snap)
   | _ => exact h
-theorem apply_keysOnce_mono {x : Loc × Nat} (s : State) (r : Step) (h : x ∈ s.keysOnce) :
+theorem apply_keysOnce_mono {x : Loc × Nat} (s : State) (r : Step) (hr : ∀ snap : Snap, r ≠ .restore snap) (h : x ∈ s.keysOnce) :
     x ∈ (Step.apply s r).keysOnce := by
   cases r with
   | crypto c key nonce p a d =>
     cases nonce with
     | none => exact List.mem_cons_of_mem _ h
     | some n => exact h
+  | restore snap => exact absurd rfl (hr snap)
   | _ => exact h
 /-- A key an operation of A used stays used. -/
 theorem key_used {dom : Ctx → Domain} {run : Run} {k : Nat} {c : Ctx} {key : Cap} {nonce : Option Loc} {p : Nat}
-    {a : Option Msg} {d : Nat} (hk : run[k]? = some (.crypto c key nonce p a d)) :
+    {a : Option Msg} {d : Nat} (hk : run[k]? = some (.crypto c key nonce p a d))
+    (hres : ∀ snap : Snap, Step.restore snap ∉ run) :
     ∀ m, k + 1 + m ≤ run.length →
       (key.loc, key.gen) ∈ ((State.empty dom dR).after (run.take (k + 1 + m))).keysUsed := by
   have hkl : k < run.length := (List.getElem?_eq_some_iff.mp hk).1
@@ -135,10 +138,11 @@ theorem key_used {dom : Ctx → Domain} {run : Run} {k : Nat} {c : Ctx} {key : C
   | succ m ih =>
     intro hm
     rw [show k + 1 + (m + 1) = k + 1 + m + 1 from rfl, after_succ _ run (by omega)]
-    exact apply_keysUsed_mono _ _ (ih (by omega))
+    exact apply_keysUsed_mono _ _ (fun snap heq => hres snap (heq ▸ List.getElem_mem (by omega))) (ih (by omega))
 /-- A key an operation of A used without a nonce stays marked as such. -/
 theorem key_once {dom : Ctx → Domain} {run : Run} {k : Nat} {c : Ctx} {key : Cap} {p : Nat}
-    {a : Option Msg} {d : Nat} (hk : run[k]? = some (.crypto c key none p a d)) :
+    {a : Option Msg} {d : Nat} (hk : run[k]? = some (.crypto c key none p a d))
+    (hres : ∀ snap : Snap, Step.restore snap ∉ run) :
     ∀ m, k + 1 + m ≤ run.length →
       (key.loc, key.gen) ∈ ((State.empty dom dR).after (run.take (k + 1 + m))).keysOnce := by
   have hkl : k < run.length := (List.getElem?_eq_some_iff.mp hk).1
@@ -153,7 +157,7 @@ theorem key_once {dom : Ctx → Domain} {run : Run} {k : Nat} {c : Ctx} {key : C
   | succ m ih =>
     intro hm
     rw [show k + 1 + (m + 1) = k + 1 + m + 1 from rfl, after_succ _ run (by omega)]
-    exact apply_keysOnce_mono _ _ (ih (by omega))
+    exact apply_keysOnce_mono _ _ (fun snap heq => hres snap (heq ▸ List.getElem_mem (by omega))) (ih (by omega))
 theorem run_crypto_of {dom : Ctx → Domain} {run : Run} {k : Nat} {c : Ctx} {key : Handle}
     {nonce : Option (Nat × Nat)} {p : Nat} {algo : Option Nat} {d : Nat} {nf : Option Nat}
     (he : (readX dom dR run).event k = some (.crypto c key nonce p algo d nf)) :
@@ -196,7 +200,7 @@ theorem key_created {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (
   obtain ⟨_, cell', hcell', _, hgen⟩ := usable_of_use hR hr hu
   rw [hcell] at hcell'
   cases hcell'
-  obtain ⟨n', c', du', shp', _, he'⟩ := cells_created_kind dom run i (Nat.le_of_lt hil) key.loc cell hcell
+  obtain ⟨n', c', du', shp', _, he'⟩ := cells_created_kind dom run (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic) i (Nat.le_of_lt hil) key.loc cell hcell
   rw [hkind] at he'
   rcases he' with he' | ⟨cv', he'⟩
   · refine ⟨n', cell.size, cell.owner, cell.label, Or.inl ⟨c', du', cell.layout, shp', ?_⟩, hpos⟩
@@ -230,8 +234,8 @@ theorem crypto_keepsAt_run {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run :
     fun i hi => reading_get_prefix _ run (by rw [hlen1] at hi; exact hi) (Nat.succ_le_of_lt hu)
   have hk := keepsAt_iff (dom := dom) (dR := dR) hpre (u := u) (by rw [hlen1]; omega)
   rw [hk, take_succ_get hu, readRun_snoc, hru]
-  have hv := (vis_run dom run hR.guar.memorySafe u (Nat.le_of_lt hu)).1
-  have hd : ((State.empty dom dR).after (run.take u)).durRegion = dR := empty_after_durRegion _ _ _
+  have hv := (vis_run dom run hR.guar.memorySafe (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic) (not_mem_undWrite_of_memorySafe hR.guar.memorySafe) u (Nat.le_of_lt hu)).1
+  have hd : ((State.empty dom dR).after (run.take u)).durRegion = dR := empty_after_durRegion _ _ _ (fun snap hmem => not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic snap (List.mem_of_mem_take hmem))
   have hkeep := keepsIn_alloc hv.labels c base size lb kd p du ly ex shp
   rw [hd, hlen] at hkeep
   rw [hkeep]
@@ -279,13 +283,17 @@ theorem crypto_covers_of_erase {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {r
       Or.inl ⟨c', du', cell.layout, shp', hn'⟩, h1, h2⟩
   · have hn' : (readX dom dR run).event n' = some (.allocFresh c' via.loc cell.size via.gen cell.owner cell.label
         (toCellKind cell.kind cell.exec) cell.purpose du' cell.layout shp' cv') := by
-      show (readRun (State.empty dom dR) [] run)[n']? = _
-      rw [he', hgen]
-    obtain ⟨cell', hc', h1, h2⟩ := hc
-    rw [hcell] at hc'
-    cases hc'
-    exact ⟨n', cell.size, cell.owner, cell.label, toCellKind cell.kind cell.exec, cell.purpose,
       Or.inr ⟨c', du', cell.layout, shp', cv', hn'⟩, h1, h2⟩
+  obtain ⟨n', c', du', shp', _, he'⟩ := cells_created_kind dom run (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic) u (Nat.le_of_lt hul) via.loc cell hcell
+  have hn' : (readX dom dR run).event n' = some (.alloc c' via.loc cell.size via.gen cell.owner cell.label
+      (toCellKind cell.kind cell.exec) cell.purpose du' cell.layout shp') := by
+    show (readRun (State.empty dom dR) [] run)[n']? = _
+    rw [he', hgen]
+  obtain ⟨cell', hc', h1, h2⟩ := hc
+  rw [hcell] at hc'
+  cases hc'
+  exact ⟨n', cell.size, cell.owner, cell.label, toCellKind cell.kind cell.exec, cell.purpose,
+    ⟨c', du', cell.layout, shp', hn'⟩, h1, h2⟩
 
 /-- A step of A that settles a word and its durable contents (`Step.writeConverges`) is an update of
     that word in B's reading. -/

@@ -20,7 +20,6 @@ public import Core.Trusted.Axiomatic.Consistent
 namespace Gabbro.Core.Axiomatic
 
 open Gabbro.Core.Ref
-
 /-- The handoff edges of an event function: a lock handed from each release to the next acquire of the
     same lock, a marked point to every later requirement of it, a granted or shared handle to every later
     event of its receiver, every event to a later crash and a crash to every later event, a free to every
@@ -52,9 +51,9 @@ def canonicalHandoff (event : Nat → Option Ev) : Nat → Nat → Prop :=
     (∃ c q m, event i = some (.ask c q) ∧ event j = some (.recv c m) ∧ m.qid = q) ∨
     (event i = some .crash ∧ ∃ e, event j = some e) ∨
     (∃ c c' l, event i = some (.lockWait c l) ∧ event j = some (.lockWait c' l)))
-
 /-- The `i`-th event of an event list, if there is one. -/
-def Execution.ofList (evs : List Ev) (dom0 : Ctx → Nat) (dur : Option (Nat × Nat) := none) : Execution where
+def Execution.ofList (evs : List Ev) (dom0 : Ctx → Nat) (dur : Option (Nat × Nat) := none)
+    (img0 : Nat → Nat := fun _ => 0) (ua0 : Nat → Nat := fun _ => 0) : Execution where
   size := evs.length
   event := fun i => evs[i]?
   po := fun i j => i < j ∧ ∃ a b, evs[i]? = some a ∧ evs[j]? = some b ∧ a.ctx = b.ctx ∧ a.ofHw = false ∧
@@ -62,5 +61,7 @@ def Execution.ofList (evs : List Ev) (dom0 : Ctx → Nat) (dur : Option (Nat × 
   handoff := canonicalHandoff (fun i => evs[i]?)
   domain0 := dom0
   durRegion := dur
+  img0 := img0
+  ua0 := ua0
 
 end Gabbro.Core.Axiomatic

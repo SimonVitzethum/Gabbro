@@ -45,7 +45,7 @@ theorem indep_memorySafe : IndependentLeg 0 := by
     all_goals first | exact absurd rfl hne | omega | skip
     all_goals (try (show Required _ _; refine ⟨?_, requiredOrdered_of_all rfl⟩))
     all_goals first
-      | exact raceFree_of_oneCtx hctx
+      | exact raceFree_of_oneCtx hctx (noDrain_of_all rfl)
       | exact budgetsMet_none
       | exact boundsMet_of_none (fun _ => rfl) (fun _ => rfl)
       | exact crashImages_of_noCrash (noCrash_of_all rfl)
@@ -101,7 +101,7 @@ theorem indep_toctou : IndependentLeg 1 := by
     all_goals first | exact absurd rfl hne | omega | skip
     all_goals (try (show Required _ _; refine ⟨?_, requiredOrdered_of_all rfl⟩))
     all_goals first
-      | exact raceFree_of_oneCtx hctx
+      | exact raceFree_of_oneCtx hctx (noDrain_of_all rfl)
       | exact budgetsMet_none
       | exact boundsMet_of_none (fun _ => rfl) (fun _ => rfl)
       | exact crashImages_of_noCrash (noCrash_of_all rfl)
@@ -156,7 +156,7 @@ theorem indep_leak : IndependentLeg 2 := by
     all_goals first | exact absurd rfl hne | omega | skip
     all_goals (try (show Required _ _; refine ⟨?_, requiredOrdered_of_all rfl⟩))
     all_goals first
-      | exact raceFree_of_oneCtx hctx
+      | exact raceFree_of_oneCtx hctx (noDrain_of_all rfl)
       | exact budgetsMet_none
       | exact boundsMet_of_none (fun _ => rfl) (fun _ => rfl)
       | exact crashImages_of_noCrash (noCrash_of_all rfl)
@@ -199,7 +199,13 @@ theorem indep_leak : IndependentLeg 2 := by
       | exact Or.inr rfl
       | exact Or.inl rfl
       | (constructor <;> first | (intro h; cases h; done) | (intro _ _; rfl))
-      | exact List.Mem.head _
+      | (refine ⟨?_, ?_, ?_, by omega, by omega, ?_, ?_⟩ <;>
+          first
+            | (intro _ _ h; cases h; done)
+            | (intro _ h; cases h; done)
+            | (intro h; cases h; done)
+            | (intro off ty w _ hl; exact ⟨secretLayout_pos off ty w hl, secretLayout_fits off ty w hl⟩)
+            | (intro _ _ hd; cases hd; done))
 
 /-- A secret sent on a public channel breaks only the flow leg. -/
 theorem indep_downFlow : IndependentLeg 3 := by
@@ -211,7 +217,7 @@ theorem indep_downFlow : IndependentLeg 3 := by
     all_goals first | exact absurd rfl hne | omega | skip
     all_goals (try (show Required _ _; refine ⟨?_, requiredOrdered_of_all rfl⟩))
     all_goals first
-      | exact raceFree_of_oneCtx hctx
+      | exact raceFree_of_oneCtx hctx (noDrain_of_all rfl)
       | exact budgetsMet_none
       | exact boundsMet_of_none (fun _ => rfl) (fun _ => rfl)
       | exact crashImages_of_noCrash (noCrash_of_all rfl)
@@ -266,7 +272,7 @@ theorem indep_crypto : IndependentLeg 4 := by
     all_goals first | exact absurd rfl hne | omega | skip
     all_goals (try (show Required _ _; refine ⟨?_, requiredOrdered_of_all rfl⟩))
     all_goals first
-      | exact raceFree_of_oneCtx hctx
+      | exact raceFree_of_oneCtx hctx (noDrain_of_all rfl)
       | exact budgetsMet_none
       | exact boundsMet_of_none (fun _ => rfl) (fun _ => rfl)
       | exact crashImages_of_noCrash (noCrash_of_all rfl)
@@ -309,5 +315,11 @@ theorem indep_crypto : IndependentLeg 4 := by
       | exact Or.inr rfl
       | exact Or.inl rfl
       | (constructor <;> first | (intro h; cases h; done) | (intro _ _; rfl))
-      | exact List.Mem.head _
+      | (refine ⟨?_, ?_, ?_, by omega, by omega, ?_, ?_⟩ <;>
+          first
+            | (intro _ _ h; cases h; done)
+            | (intro _ h; cases h; done)
+            | (intro h; cases h; done)
+            | (intro off ty w _ hl; exact ⟨secretLayout_pos off ty w hl, secretLayout_fits off ty w hl⟩)
+            | (intro _ _ hd; cases hd; done))
 end Gabbro.Core.Ref

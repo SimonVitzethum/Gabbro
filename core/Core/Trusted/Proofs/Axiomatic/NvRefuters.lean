@@ -24,7 +24,7 @@ still holding it, and the address since reallocated at generation `2`. -/
 def dmaState : State :=
   { State.empty (fun _ => 0) none with
     cells := fun b => if b = 0 then some ⟨512, 0, 2, 0, .data, 0, .live, fun _ => some (0, 1), false⟩ else none,
-    revoked := [(0, 1)], devCache := [(0, 1, 512)], held := fun _ => [⟨0, 1, true⟩] }
+    revoked := [(0, 1)], devCache := [(0, 0, 1, 512)], held := fun _ => [⟨0, 1, true⟩] }
 
 /-- The read a device at stale translation makes after the revocation, writing `7`. -/
 def dmaCap : Cap := ⟨0, 1, true⟩
@@ -38,10 +38,21 @@ false, so the flush row (21) is load-bearing where a text wants it. -/
 theorem dmaStale_step :
     OutsideStep dmaDecl dmaHw (fun _ => true) false false dmaState (.devWrite 0 dmaCap dmaEv) := by
   refine ⟨rfl, rfl, rfl, fun _ => ⟨List.mem_cons_self, rfl,
-    Or.inr ⟨rfl, 512, List.mem_cons_self, ?_⟩⟩, rfl, rfl, rfl, rfl, ?_⟩
+    Or.inr ⟨Or.inl rfl, 512, List.mem_cons_self, ?_, ?_⟩⟩, rfl, rfl, rfl, rfl, ?_⟩
   · refine ⟨Nat.le_refl 0, ?_⟩
     show (0 : Nat) < (0 + 512 + 512 - 1) / 512 * 512
     omega
+  · intro cell hcell _ hgen _ _
+    have hcell0 : cell =
+        ⟨512, 0, 2, 0, .data, 0, .live, fun _ => some (0, 1), false⟩ := by
+      have h : dmaState.cells 0 =
+          some ⟨512, 0, 2, 0, .data, 0, .live, fun _ => some (0, 1), false⟩ := rfl
+      have hloc : dmaCap.loc = 0 := rfl
+      rw [hloc, h] at hcell
+      exact (Option.some.inj hcell).symm
+    rw [hcell0] at hgen
+    change (1 : Nat) = 2 at hgen
+    cases hgen
   · show (7 : Nat) < 2 ^ 64
     omega
 
@@ -58,6 +69,7 @@ def staleStart : State := State.at (fun _ => 0) (some (0, 1)) (fun _ => 7)
 theorem staleStart_admissible : AdmissibleStart staleStart := by
   refine ⟨rfl, ?_, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, ?_, rfl, rfl, rfl, rfl, rfl,
     rfl, rfl,     rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, ⟨rfl, rfl⟩⟩
+    rfl,     rfl, rfl,     rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
   · funext l
     show (if (State.empty (fun _ => 0) (some (0, 1))).inDurable l then (7 : Nat) else 0) =
       (if (State.empty (fun _ => 0) (some (0, 1))).inDurable l then
@@ -91,6 +103,7 @@ theorem startFault_refutable :
   intro h
   have hv : (Execution.ofList [.fault 0 7] fun _ => 0).UpdateValue 0 7 :=
     Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨0, rfl⟩))))
+    Or.inr (Or.inr (Or.inr (Or.inl ⟨0, rfl⟩)))
   exact absurd (h 7 hv) (by decide)
 
 /-- The read event of an unconfined outside party at word `0` of the empty start. -/

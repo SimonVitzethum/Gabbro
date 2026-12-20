@@ -49,8 +49,9 @@ structure Message where
     to the domain of the acting context. -/
 inductive Ev where
   /-- A cell `[base, base + size)` of generation `gen` is created for `owner`, with a label, a kind,
-      (for keys) a purpose and the layout of its slots (for an offset, the type and width of the slot
-      there). The acting context receives the full handle. -/
+      (for keys) a purpose and the layout of its slots: by the start convention, `layout off` gives the
+      type and width of the slot beginning at `off`, and is `none` at an interior word of a slot, at
+      padding and at an untyped field (see `LayoutOk`). The acting context receives the full handle. -/
   | alloc (c : Ctx) (base size gen owner label : Nat) (kind : CellKind) (purpose dur : Nat)
       (layout : Nat → Option (Nat × Nat)) (shape : Nat)
   /-- The cell of the handle ends its life. -/
@@ -140,15 +141,46 @@ inductive Ev where
   /-- A write of an outside party on hardware without coherent DMA (row 13): recorded like an
     outside write, but it is the update a later read reads from only once a `drainDev` of its word
     follows it (`visibleUpdate`); before its drain it is visible to no processor, as A's
-    `devWrite` queues it in `State.devPending`. -/
+    `devWrite` queues it in `State.devPending`. The queue is a posted-write queue, not an
+    incoherent per-processor cache: once drained, the value is visible to every context, and no
+    stale pre-drain value reads after the drain. Row 13 is coherence and visibility after
+    completion; with it required of every text with a device or an outside party, this path exists
+    to make violations visible, exactly as the coherent outside write is checked. -/
   | devWrite (h : Handle) (e : Event)
-  /-- The interconnect drains the queued device write at `l`: the newest queued write to `l`
-    becomes visible. A hardware event, in no context's program order. -/
+  /-- The interconnect drains the queued device writes at `l`: the newest queued write to `l`
+    becomes visible and every queued write at `l` is consumed (an older one is superseded, and a
+    crash in between forgets the queue, as in A). A hardware event, in no context's program order. -/
   | drainDev (l : Nat)
-  /-- An outside party flushes a device translation cache for the cell at `l` of generation `gen`:
-    the stale translation a revocation left behind is forgotten (row 21 guarantees it at the
-    revocation; without the row this step may come late or never). -/
+  /-- An outside party flushes its own device translation cache for the cell at `l` of generation
+    `gen`: the stale translation a revocation, free or quarantine left behind for it is forgotten
+    (row 21 guarantees the flush at a revocation itself, in `ExecutionOf`'s stale clauses; a free
+    or quarantine leaves the entry without that row, and a crash clears every cache, as in A;
+    without the row this step may come late or never). -/
   | flushDev (c : Ctx) (l gen : Nat)
+  /-- An undeclared party reads the word `l`, whose value is `v` (row 24, `noUndeclaredAccess`):
+    seen at the top observer. Only hardware without the row admits it (`ExecutionOf`). -/
+  | undRead (l v : Nat)
+  /-- An undeclared party writes the word `l` with `v` (row 24): any word, any value, no handle;
+    A's `undWrite` changes the word and its durable contents, and B reads it as a write
+    (`WritesAt`/`UpdateValue`). Only hardware without the row admits it. -/
+  | undWrite (l v : Nat)
+  /-- An undeclared party sets register `r` of context `c` to `v` and its handle to `h` and the
+    instruction pointer to `npc` (row 24), between two instructions of `c`, in its program
+    order. Only hardware without the row admits it. -/
+  | undSet (c : Ctx) (pc : Nat) (r v : Nat) (h : Handle) (npc : Nat)
+  /-- The host copies the word `l`, whose value is `v`, out of memory to a place an observer can
+    read (row 25, `residentPrivate`): swap, hibernation or snapshot page, core dump; the event
+    itself is what `Typed` reads and forbids. Only hardware without the row admits it. -/
+  | copyOut (l v : Nat)
+  /-- A party observes the word `l`, whose value is `v`, physically — power, electromagnetic or
+    bus measurement, remanence after a power loss (row 26, `noPhysicalObservation`), at observer
+    level zero; the event itself is what `Typed` reads and forbids. Only hardware without the row
+    admits it. -/
+  | physObs (l v : Nat)
+  /-- The host restores a snapshot of the running state (row 27, `noRestore`): a snapshot
+    restore or rollback, a fork or a duplicate, key and nonce bookkeeping included; the second
+    use of a rewound key is what the hygiene legs see. Only hardware without the row admits it. -/
+  | restore
   /-- The wall clock jumps by the timeline entry `(c, d)`; only hardware deviating from row 28
     (`monotonicClock`) at that timeline takes it. In no program order. -/
   | clockJump (c d : Nat)
@@ -169,6 +201,11 @@ def Ev.ofHw : Ev → Bool
   | .writeBack .. => true
   | .drainDev .. => true
   | .clockJump .. => true
+  | .undRead .. => true
+  | .undWrite .. => true
+  | .copyOut .. => true
+  | .physObs .. => true
+  | .restore => true
   | _ => false
 
 /-- The context that acts in an event. -/
@@ -217,6 +254,12 @@ def Ev.ctx : Ev → Ctx
   | .clockJump .. => 0
   | .resetDev d => d
   | .allocFresh c .. => c
+  | .undRead .. => 0
+  | .undWrite .. => 0
+  | .undSet c .. => c
+  | .copyOut .. => 0
+  | .physObs .. => 0
+  | .restore => 0
 
 /-- The duration an event charges to its context's domain: a tick charges the duration of its instruction;
     the duration fields of other events record the duration of their instruction, which its tick charges. -/

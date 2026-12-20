@@ -1,6 +1,6 @@
 module
 
-public import Core.Trusted.Axiomatic
+public import Core.Staged.Axiomatic
 public import Core.Trusted.Proofs.Axiomatic.Required
 import Init.Omega
 import Mathlib.Tactic.IntervalCases
@@ -226,7 +226,7 @@ theorem ofList_hb_forward_all (evs : List Ev) (dom0 : Ctx → Nat) :
     rcases h with ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, _, _, hij⟩ | h | ⟨_, _, _, _, hij, _, _, _, _⟩ |
       ⟨_, _, _, _, hij⟩ | ⟨hij, _⟩ | ⟨_, _, _, _, _, _, _, _, _, _, hij, _⟩ |
       ⟨_, _, _, _, _, _, _, _, hij, _⟩ | ⟨_, _, _, _, _, _, _, _, _, _, _, hij, _, _, _⟩ |
-      ⟨_, _, _, _, _, _, _, _, _, _, hij, _, _, _⟩
+      ⟨_, _, _, _, _, _, _, _, _, _, hij, _, _, _⟩ | ⟨_, _, _, hpdr, _⟩
     · exact hij
     · exact h.1
     · exact hij
@@ -236,6 +236,7 @@ theorem ofList_hb_forward_all (evs : List Ev) (dom0 : Ctx → Nat) :
     · exact hij
     · exact hij
     · exact hij
+    · exact hpdr.2.2.2.1
   | trans _ _ ih1 ih2 => exact Nat.lt_trans ih1 ih2
 
 /-- The persist alternative of `MayPersist` is satisfiable with the update before the persist: a write, a

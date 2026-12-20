@@ -41,6 +41,7 @@ theorem reading_waitsOrdered (dom : Ctx → Domain) (run : Run) :
 /-- In the reading, no later waiter takes a lock first. -/
 theorem reading_lockFifo {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
     (horig : AllSteps (State.empty dom dR) run (Origin decl hw)) (hld : LockDiscipline (State.empty dom dR) run)
+    (hres : ∀ snap : Snap, .restore snap ∉ run)
     (hfwd : ∀ i j, Hb (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR) i j → i < j) :
     ∀ w₁ w₂ a₂ c₁ c₂ l r₂,
       (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR).event w₁ = some (.lockWait c₁ l) →
@@ -73,7 +74,7 @@ theorem reading_lockFifo {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : R
     have hw₁' : (readRun (State.empty dom dR) [] run)[w₁]? = some (.lockWait c₁ l) := hw₁
     have ha₂' : (readRun (State.empty dom dR) [] run)[a₂]? = some (.lockAcquire c₂ l r₂) := ha₂
     exact ⟨k, hX, hb_to_crash h1 (by rw [hw₁']; rfl) hX, hb_from_crash h2 hX (by rw [ha₂']; rfl)⟩
-  obtain ⟨a₁, r₁, h1, h2, ha₁⟩ := fifo_run horig rw₁ rw₂ i12 ra₂ i2a hnc
+  obtain ⟨a₁, r₁, h1, h2, ha₁⟩ := fifo_run horig hres rw₁ rw₂ i12 ra₂ i2a hnc
   have hXa₁ : (readRun (State.empty dom dR) [] run)[a₁]? = some (.lockAcquire c₁ l r₁) := by
     rw [reading_at_step ha₁]
     rfl
@@ -89,7 +90,7 @@ theorem reading_lockFifo {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : R
   have hex : ∃ k, a₁ < k ∧ k ≤ a₂ - 1 ∧ ∃ r, run[k]? = some r ∧ isLockOp l r = true := by
     apply Classical.byContradiction
     intro hno
-    have hst := locks_stable (State.empty dom dR) run l (a₁ + 1) (a₂ - (a₁ + 1)) (by omega) (fun k hk h1' h2' => by
+    have hst := locks_stable (State.empty dom dR) run l (a₁ + 1) hres (a₂ - (a₁ + 1)) (by omega) (fun k hk h1' h2' => by
       cases hop : isLockOp l run[k]
       · rfl
       · exact absurd ⟨k, by omega, by omega, run[k], List.getElem?_eq_getElem hk, hop⟩ hno)
@@ -100,7 +101,7 @@ theorem reading_lockFifo {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : R
   obtain ⟨t, ht1, ht2, ⟨r, hr, hop⟩, hfirst⟩ := exists_first _ a₁ (a₂ - 1) hex
   have htl : t < run.length := by omega
   have hlocks : (stAt dom dR run t).locks l = some (c₁, r₁) := by
-    have hst := locks_stable (State.empty dom dR) run l (a₁ + 1) (t - (a₁ + 1)) (by omega) (fun k hk h1' h2' => by
+    have hst := locks_stable (State.empty dom dR) run l (a₁ + 1) hres (t - (a₁ + 1)) (by omega) (fun k hk h1' h2' => by
       cases hop' : isLockOp l run[k]
       · rfl
       · exact absurd ⟨run[k], List.getElem?_eq_getElem hk, hop'⟩ (hfirst k (by omega) (by omega)))
@@ -123,7 +124,7 @@ theorem reading_lockFifo {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : R
       rw [reading_at_step hr]
       rfl
     exact Hb.trans (Hb.po ⟨ht1, _, _, hXa₁, hXt, rfl, rfl, rfl⟩)
-      (release_before_acquire hld l dom (a₂ + 1) a₂ (Nat.lt_succ_self _) t c₁ c₂ r₂ (by omega) hr ra₂)
+      (release_before_acquire hld hres l dom (a₂ + 1) a₂ (Nat.lt_succ_self _) t c₁ c₂ r₂ (by omega) hr ra₂)
   · rw [hrc] at hr
     exact absurd hr (hnc t (by omega) (by omega))
 
@@ -161,7 +162,8 @@ theorem reading_scOrder {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Ru
     have hvl : v < (readRun (State.empty dom dR) [] (run.take j)).length := by rw [hlen]; exact hvj'
     have hP := hmax v hlt hvl
     have hpre := prefix_get (dR := dR) (dom' := dom) hjl
-    rcases hwr with ⟨h', e', a', d', hv', hw', hl'⟩ | ⟨l', w, hh, ee, hv', hl'eq, hew, hww, hlw, hltw⟩
+    rcases hwr with ⟨h', e', a', d', hv', hw', hl'⟩ | ⟨l', w, hh, ee, hv', hl'eq, hew, hww, hlw,
+      hltw, hlatest, hnodrain, hnocrash⟩ | ⟨l', vv, hv', hl'eq⟩
     · have hvpre : (readRun (State.empty dom dR) [] (run.take j))[v]? = some (.access h' e' a' d') := by rw [← hpre v hvl]; exact hv'
       have hU : updatesIn (readRun (State.empty dom dR) [] (run.take j)) e.loc v = true := by
         simp only [updatesIn, hvpre]
@@ -199,7 +201,15 @@ theorem reading_scOrder {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Ru
         unfold drainedAt
         rw [hvpre]
         show (decide (l' = e.loc) && (List.range v).any (fun w => match (readRun (State.empty dom dR) [] (run.take j))[w]? with
-          | some (.devWrite _ ee) => ee.kind.writes && decide (ee.loc = e.loc) | _ => false)) = true
+          | some (.devWrite h eo) =>
+            eo.kind.writes && decide (eo.loc = e.loc) &&
+              ((List.range v).all fun w' =>
+                match (readRun (State.empty dom dR) [] (run.take j))[w']? with
+                | some (.devWrite h e') => !(decide (w < w') && e'.kind.writes && decide (e'.loc = e.loc))
+                | _ => true) &&
+              ((List.range v).all fun k =>
+                !(decide (w < k) && consumesAt (readRun (State.empty dom dR) [] (run.take j)) e.loc k))
+          | _ => false)) = true
         rw [hl'eq, decide_eq_true rfl, Bool.true_and]
         apply List.any_eq_true.mpr
         refine ⟨w, List.mem_range.mpr hltw, ?_⟩
@@ -207,9 +217,61 @@ theorem reading_scOrder {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Ru
           rw [← hpre w (hltw.trans hvl)]
           exact hew
         rw [hwev]
-        show (ee.kind.writes && decide (ee.loc = e.loc)) = true
-        rw [hww, decide_eq_true hlw]
-        rfl
+        show (ee.kind.writes && decide (ee.loc = e.loc) &&
+          ((List.range v).all fun w' =>
+            match (readRun (State.empty dom dR) [] (run.take j))[w']? with
+            | some (.devWrite h e') => !(decide (w < w') && e'.kind.writes && decide (e'.loc = e.loc))
+            | _ => true) &&
+          ((List.range v).all fun k =>
+            !(decide (w < k) && consumesAt (readRun (State.empty dom dR) [] (run.take j)) e.loc k))) = true
+        simp only [Bool.and_eq_true]
+        refine ⟨⟨⟨hww, decide_eq_true hlw⟩, ?_⟩, ?_⟩
+        · apply List.all_eq_true.mpr
+          intro w' hw'
+          rw [List.mem_range] at hw'
+          cases hev' : (readRun (State.empty dom dR) [] (run.take j))[w']? with
+          | none => rfl
+          | some x =>
+            cases x with
+            | devWrite hh' ee' =>
+              dsimp only
+              by_cases hlt2 : w < w'
+              · rw [decide_eq_true hlt2]
+                by_cases hw'w : ee'.kind.writes = true
+                · have hlne : ee'.loc ≠ e.loc := fun hloc =>
+                    hlatest w' hh' ee' hlt2 hw'
+                      ((hpre w' (hw'.trans hvl)).trans hev') hw'w hloc
+                  rw [hw'w, decide_eq_false hlne]
+                  rfl
+                · cases hkw : ee'.kind.writes with
+                  | false => rfl
+                  | true => exact absurd hkw hw'w
+              · simp only [decide_eq_false hlt2, Bool.false_and, Bool.not_false]
+            | _ => rfl
+        · apply List.all_eq_true.mpr
+          intro k hk
+          rw [List.mem_range] at hk
+          by_cases hkw : w < k
+          · simp only [decide_eq_true hkw, Bool.true_and]
+            unfold consumesAt
+            cases hev' : (readRun (State.empty dom dR) [] (run.take j))[k]? with
+            | none => rfl
+            | some x =>
+              cases x with
+              | drainDev l'' =>
+                dsimp only
+                by_cases hl'' : l'' = e.loc
+                · have heq2 : (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR).event k =
+                      some (Ev.drainDev l'') := (hpre k (hk.trans hvl)).trans hev'
+                  subst hl''
+                  exact absurd heq2 (hnodrain k hkw hk)
+                · simp only [decide_eq_false hl'', Bool.not_false]
+              | crash =>
+                have heq2 : (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR).event k =
+                    some Ev.crash := (hpre k (hk.trans hvl)).trans hev'
+                exact absurd heq2 (hnocrash k hkw hk)
+              | _ => rfl
+          · simp only [decide_eq_false hkw, Bool.false_and, Bool.not_false]
       have hS : survivesIn (readRun (State.empty dom dR) [] (run.take j)) e.loc v = true := by
         apply survivesIn_iff.mpr
         right
@@ -236,6 +298,38 @@ theorem reading_scOrder {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Ru
         exact Or.inr hD
       rw [hE, hS] at hP
       cases hP
+    · have hvpre : (readRun (State.empty dom dR) [] (run.take j))[v]? = some (.undWrite l' vv) := by
+        rw [← hpre v hvl]
+        exact hv'
+      have hS : survivesIn (readRun (State.empty dom dR) [] (run.take j)) e.loc v = true := by
+        apply survivesIn_iff.mpr
+        right
+        intro k hk' hvk hck
+        exfalso
+        apply hnc
+        have hkj : k < j := by rw [hlen] at hk'; exact hk'
+        have hkc : (readRun (State.empty dom dR) [] run)[k]? = some .crash := by
+          rw [hpre k hk']
+          cases hx : (readRun (State.empty dom dR) [] (run.take j))[k]? with
+          | none => rw [hx] at hck; cases hck
+          | some x =>
+            rw [hx] at hck
+            cases x <;> first | rfl | cases hck
+        have hv'' : (readRun (State.empty dom dR) [] run)[v]? = some (.undWrite l' vv) := hv'
+        have hj' : (readRun (State.empty dom dR) [] run)[j]? = some (.access h e a d) := hj
+        exact ⟨k, hkc, hb_to_crash hvk (by rw [hv'']; rfl) hkc, hb_from_crash hkj hkc (by rw [hj']; rfl)⟩
+      have hE : effIn ((State.empty dom dR).after (run.take j)).durRegion
+          (readRun (State.empty dom dR) [] (run.take j)) e.loc v = true := by
+        unfold effIn
+        rw [Bool.and_eq_true]
+        refine ⟨?_, by rw [Bool.not_eq_true']; exact keepsIn_none_of (by rw [hvpre]; rfl)⟩
+        rw [Bool.or_eq_true]
+        left
+        rw [hvpre]
+        show decide (l' = e.loc) = true
+        exact decide_eq_true hl'eq
+      rw [hE, hS] at hP
+      cases hP
 /-- The reading of a code run that keeps A's guarantees satisfies every runtime axiom of B. -/
 theorem reading_runtime {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
     (horig : AllSteps (State.empty dom dR) run (Origin decl hw))
@@ -249,9 +343,22 @@ theorem reading_runtime {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Ru
     reading_coherent hg.memorySafe (reading_hb_forward horig hg) (reading_freshGen _ run dom),
     reading_lockExclusive hg.lockDiscipline dom,
     reading_fresh hg.memorySafe (reading_hb_forward horig hg) (reading_freshGen _ run dom),
+  ⟨reading_disjoint dom hg.memorySafe (not_mem_restore_of_cryptoHygienic hg.cryptoHygienic),
+    reading_freshGen _ run dom (not_mem_restore_of_cryptoHygienic hg.cryptoHygienic),
+    reading_readsFrom horig hg.memorySafe (reading_hb_forward horig hg)
+      (not_mem_restore_of_cryptoHygienic hg.cryptoHygienic) (not_mem_undWrite_of_memorySafe hg.memorySafe),
+    reading_coherent hg.memorySafe (reading_hb_forward horig hg)
+      (reading_freshGen _ run dom (not_mem_restore_of_cryptoHygienic hg.cryptoHygienic))
+    reading_lockExclusive hg.lockDiscipline (not_mem_restore_of_cryptoHygienic hg.cryptoHygienic) dom,
+    reading_fresh hg.memorySafe (reading_hb_forward horig hg)
     reading_crashTotal _ dom, reading_waitsOrdered dom run,
-    reading_lockFifo horig hg.lockDiscipline (reading_hb_forward horig hg),
-    reading_scOrder (decl := decl) (hw := hw) (reading_hb_forward horig hg), reading_joinEnded horig,
-    reading_waitBeforeAcquire horig (reading_hb_forward horig hg), reading_waitOnce horig (reading_hb_forward horig hg)⟩
+    reading_lockFifo horig hg.lockDiscipline (not_mem_restore_of_cryptoHygienic hg.cryptoHygienic)
+      (reading_hb_forward horig hg),
+    reading_scOrder (decl := decl) (hw := hw) (reading_hb_forward horig hg),
+    reading_joinEnded horig (not_mem_restore_of_cryptoHygienic hg.cryptoHygienic),
+    reading_waitBeforeAcquire horig (not_mem_restore_of_cryptoHygienic hg.cryptoHygienic)
+      (reading_hb_forward horig hg),
+    reading_waitOnce horig (not_mem_restore_of_cryptoHygienic hg.cryptoHygienic)
+      (reading_hb_forward horig hg)⟩
 
 end Gabbro.Core.AB
