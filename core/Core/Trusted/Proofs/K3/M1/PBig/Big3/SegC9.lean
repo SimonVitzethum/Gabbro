@@ -141,7 +141,7 @@ theorem act_quarantine43 {M : CodeModel} (hM : M.elaborate = elaborateText) {h :
   obtain ⟨cq0, hc0q, hliveq, -⟩ := husable.2
   have hpcge : (u.ctl 0).pc ≤ (((((u.ctl 0).atJoin (elaborateText p_big))).next)).pc := by omega
   have hphase : PBigPhase ⟨Step.apply (Step.apply u.ref (.quarantine 0 (((u.ctl 0).atJoin
-      (elaborateText p_big)).cap 1) joinLabel (joinLabel (cellLabel u.ref (((u.ctl 0).atJoin (elaborateText p_big)).cap 1)) (((u.ctl 0).atJoin (elaborateText p_big)).capLab 1)) (((u.ctl 0).atJoin (elaborateText p_big))).ctlLab)) (.tick 0 d rd),
+      (elaborateText p_big)).cap 1) (joinLabel (joinLabel (cellLabel u.ref (((u.ctl 0).atJoin (elaborateText p_big)).cap 1)) (((u.ctl 0).atJoin (elaborateText p_big)).capLab 1)) (((u.ctl 0).atJoin (elaborateText p_big))).ctlLab))) (.tick 0 d rd),
       upd u.ctl 0 ((((u.ctl 0).atJoin (elaborateText p_big))).next), upd u.uarch 0 w,
       u.timeline ++ [(0, u.ref.dom 0, d)]⟩ := by
     refine pBigPhase_intro (q := pBigBase + 60) ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_
@@ -201,7 +201,8 @@ theorem act_quarantine43 {M : CodeModel} (hM : M.elaborate = elaborateText) {h :
           rw [hcellq]
           simp only [hliveq, (hu.cells _ _ hcellq).2.1, hc0q, ↓reduceIte]
         show u.ref.shapeLab ||| joinLabel (joinLabel (cellLabel u.ref (((u.ctl 0).atJoin (elaborateText p_big)).cap 1)) (((u.ctl 0).atJoin (elaborateText p_big)).capLab 1)) (((u.ctl 0).atJoin (elaborateText p_big))).ctlLab = u.ref.shapeLab
-        rw [hu.shapeLab, joinLabel_eq_zero (joinLabel_eq_zero hcellLabel0 hcapLab1) hctlLab0])
+        simp only [hu.shapeLab, joinLabel_eq_zero (joinLabel_eq_zero hcellLabel0 hcapLab1) hctlLab0,
+          show ((0 : Nat) ||| 0) = (0 : Nat) from rfl])
   · intro st hst
     simp only [Option.some.injEq] at hst
     subst hst
