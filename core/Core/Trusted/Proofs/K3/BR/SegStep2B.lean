@@ -147,7 +147,8 @@ theorem seg_case_ps0 {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
             ((some (Ev.send 0 ⟨0, 0, 0⟩ 0 false none, true) : Option (MB0 h).Label)) &&
             !(MB0 h).midCan s
             ((some (Ev.send 0 ⟨0, 0, 0⟩ 0 false none, true) : Option (MB0 h).Label)) 0) = true from by
-          rw [visible_label_send, midCan_label_send]] at hup0
+          rw [visible_label_send, midCan_label_send]
+          rfl] at hup0
         exact hup0
       have hopen' : openInstr (fun _ => false)
           (s ++ [Ev.send 0 ⟨0, 0, 0⟩ 0 false none]) 0 = true := by
