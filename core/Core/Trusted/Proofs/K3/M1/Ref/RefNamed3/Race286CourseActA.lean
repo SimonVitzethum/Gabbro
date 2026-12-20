@@ -17,10 +17,10 @@ open Gabbro.Core.Axiomatic
 -/
 
 theorem r286raceActA_event {M : CodeModel} (i : Nat) :
-    (r286raceRunXA (M := M)).event i = r286raceRunEvsA[i]? := rfl
+    (r286raceRunXA (M := M)).event i = (r286raceRunEvsA (M := M))[i]? := rfl
 
-theorem r286raceActA_crashFree :
-    ∀ (i : Nat) (e : Ev), r286raceRunEvsA[i]? = some e → e ≠ Ev.crash := by
+theorem r286raceActA_crashFree {M : CodeModel} :
+    ∀ (i : Nat) (e : Ev), (r286raceRunEvsA (M := M))[i]? = some e → e ≠ Ev.crash := by
   intro i e hi
   by_cases hlt : i < 44
   · interval_cases i <;> intro hc <;> subst hc <;>
@@ -33,7 +33,7 @@ theorem r286raceActA_crashFree :
 
 theorem r286raceActA_startOf {M : CodeModel} (i : Nat) :
     (r286raceRunXA (M := M)).startOf i = 0 := by
-  show (Execution.ofList r286raceRunEvsA (M.initDom r286race)
+  show (Execution.ofList (r286raceRunEvsA (M := M)) (M.initDom r286race)
     (durableOfText r286race)).startOf i = 0
   rw [r286race_durable_none]
   exact startOf_eq_zero_of_crashFree r286raceActA_crashFree i
