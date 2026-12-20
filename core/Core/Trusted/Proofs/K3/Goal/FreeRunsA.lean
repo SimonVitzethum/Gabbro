@@ -35,7 +35,7 @@ def AllowedStepFree (r : Step) : Prop :=
   (∃ cell w, r = .touch 0 cell w) ∨
   (∃ m, r = .recv 0 m ∧ m.label = 0 ∧ m.payload < 2 ^ 64) ∨ r = .crash ∨
   (∃ l, r = .writeBack l) ∨ (∃ pc n cell w sc ds, r = .spec 0 pc n cell w sc ds) ∨
-  ∃ cell w, r = .noise cell w
+  (∃ cell w, r = .noise cell w) ∨ ∃ c d, r = .clockJump c d
 
 /-- An event of a step at `p0` from a free start. -/
 def P0EvFormFree (u : CSys) (e : Option CEv) : Prop :=
@@ -45,7 +45,7 @@ def P0EvFormFree (u : CSys) (e : Option CEv) : Prop :=
   (∃ m, e = some (.env (.recv 0 m)) ∧ m.label = 0 ∧ m.payload < 2 ^ 64) ∨
   e = some (.env .crash) ∨ (∃ l, e = some (.env (.writeBack l))) ∨
   (∃ pc n cell w sc ds, e = some (.spec 0 pc n cell w sc ds) ∧ (pc = 3 ∨ pc = 4)) ∨
-  ∃ cell w, e = some (.noise cell w)
+  (∃ cell w, e = some (.noise cell w)) ∨ ∃ c d, e = some (.clockJump c d)
 
 /-- The context of a step from a free-start invariant state which has started is `0`. -/
 theorem p0_ctx_eq_zero_free {u : CSys} (hu : P0InvFree u) {c : Ctx} (hst : u.ref.started c = true) :
@@ -61,7 +61,7 @@ theorem allowed_emit_free {u : CSys} {e : Option CEv} (he : @P0EvFormFree u e) :
     ∀ st ∈ CEv.emit e, AllowedStepFree st := by
   intro st hst
   rcases he with (⟨d, cell, w, m, rfl, hmlab, -⟩ | ⟨d, cell, w, rfl, -⟩ | ⟨m, rfl, hl, hp⟩ | rfl |
-    ⟨l, rfl⟩ | ⟨pc, n, cell, w, sc, ds, rfl, -⟩ | ⟨cell, w, rfl⟩) <;>
+    ⟨l, rfl⟩ | ⟨pc, n, cell, w, sc, ds, rfl, -⟩ | ⟨cell, w, rfl⟩ | ⟨c, d, rfl⟩) <;>
     simp only [CEv.emit, Option.toList_some, Option.toList_none, List.cons_append,
       List.nil_append, List.mem_cons, List.not_mem_nil, or_false] at hst
   · rcases hst with rfl | rfl | rfl
@@ -80,10 +80,13 @@ theorem allowed_emit_free {u : CSys} {e : Option CEv} (he : @P0EvFormFree u e) :
   · rcases hst with rfl
     exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨pc, n, cell, w, sc, ds, rfl⟩))))))
   · rcases hst with rfl
-    exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨cell, w, rfl⟩))))))
+    exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨cell, w, rfl⟩)))))))
+  · rcases hst with rfl
+    exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨c, d, rfl⟩)))))))
 
 /-- Step classification at `p0` from a free start. -/
 theorem cstep_p0_class_free {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
+    (hstable : h.stableHw = true)
     {u : CSys} (hu : P0InvFree u) {e : Option CEv} {v : CSys}
     (hstep : CStep (M0.code p0) (M0.decl p0) h u e v) :
     P0InvFree v ∧ @P0EvFormFree u e ∧ (∀ st ∈ CEv.emit e, AllowedStepFree st) := by
@@ -194,7 +197,7 @@ theorem cstep_p0_class_free {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults =
           ?_, hpc1⟩)
         simp only [visibleTo, Instr.readsArrival]
   | env houtStep =>
-    rcases outsideStep_p0_class hf href houtStep with (⟨c, m, rfl, hc0, hl, hp⟩ | rfl | ⟨l, rfl⟩)
+    rcases outsideStep_p0_class hf hstable href houtStep with (⟨c, m, rfl, hc0, hl, hp⟩ | rfl | ⟨l, rfl⟩)
     · subst hc0
       refine ⟨⟨p0RefInv_recv href hl hp, hpcInv, hpcOther, hctlInv⟩, ?_, ?_⟩
       · refine Or.inr (Or.inr (Or.inl ⟨m, rfl, hl, hp⟩))
@@ -229,15 +232,21 @@ theorem cstep_p0_class_free {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults =
         wS, scS, dsS, rfl, hpcEq.symm ▸ hpcInv⟩)))))
   | noise htouches =>
     refine ⟨⟨href, hpcInv, hpcOther, hctlInv⟩, ?_, ?_⟩
-    · refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨_, _, rfl⟩)))))
+    · refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨_, _, rfl⟩))))))
     · refine allowed_emit_free (u := u) ?_
-      refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨_, _, rfl⟩)))))
+      refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨_, _, rfl⟩))))))
   | glitch hfin hcpu hout hstarted hended =>
-    rw [hc] at hcpu
-    cases hcpu
+    rcases hcpu with h | h <;>
+      first
+        | exact absurd h (fun hh => by rw [hc] at hh; cases hh)
+        | exact absurd h (fun hh => by rw [hstable] at hh; cases hh)
+  | clockJump _ =>
+    refine ⟨⟨href, hpcInv, hpcOther, hctlInv⟩, Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨_, _, rfl⟩)))))), ?_⟩
+    exact allowed_emit_free (u := u) (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨_, _, rfl⟩)))))))
 
 /-- Reachable-state classification at `p0` from a free start (`a_class_free`). -/
-theorem a_class_free {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false) :
+theorem a_class_free {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
+    (hstable : h.stableHw = true) :
     ∀ {s : CSys} {es : List (Option CEv)} {u : CSys}, P0InvFree s →
     ReachesBy (CStep (M0.code p0) (M0.decl p0) h) s es u →
     P0InvFree u ∧ (∀ e ∈ es, ∃ s, @P0EvFormFree s e) ∧
@@ -251,7 +260,7 @@ theorem a_class_free {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
     · intro st hst
       cases hst
   | cons e hstep _ ih =>
-    obtain ⟨hinv, hev, hemit⟩ := cstep_p0_class_free hf hc hs hstep
+    obtain ⟨hinv, hev, hemit⟩ := cstep_p0_class_free hf hc hstable hs hstep
     obtain ⟨ihinv, ihevs, ihsteps⟩ := ih hinv
     refine ⟨ihinv, ?_, ?_⟩
     · intro e' he'
