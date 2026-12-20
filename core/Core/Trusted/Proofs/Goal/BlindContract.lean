@@ -88,43 +88,52 @@ theorem blindContractRefuser_erfuellbar : ∃ (M : CodeModel) (p : String),
     show (declLines P).filterMap (fun d => match d with
       | .row i => some i | .constTime n => some (32 * n + 6) | _ => none) = _
     rw [hdl]
+    rfl
   have hlab : labelOfText P 0 = 1 := by
     show (declLines P).foldl (fun n d => match d with
       | .label q' m => if q' = 0 then m else n | _ => n) 0 = 1
     rw [hdl]
+    rfl
   have hos : osOfText P = 0 := by
     show (declLines P).foldl (fun b d => match d with | .os n => n | _ => b) 0 = 0
     rw [hdl]
+    rfl
   have hdev : devicesOfText P = [] := by
     show ((declLines P).filterMap (fun d => match d with
         | .device dv c ps => some (dv, c, (paramsOf ps).normalize) | _ => none)).foldl
       (fun acc x => if acc.any (fun y => y.2.1 == x.2.1) then acc else acc ++ [x]) [] = []
     rw [hdl]
+    rfl
   have hcode : (M.code P).instr = fun _ => none := by
     show (Gabbro.Core.LibAB.withDevices (M.elaborate P) (deviceBaseOfText P)
       (devicesOfText P)).instr = fun _ => none
     rw [hdev]
+    rfl
   have hsession : ∀ ch, (M.decl P).session ch = none := by
     intro ch
     show (declLines P).foldl (fun o d => match d with
       | .session ch' q side ts => if ch' = ch then some (q, side, ts) else o | _ => o) none =
       none
     rw [hdl]
+    rfl
   have hrandom : ∀ q, (M.decl P).random q = [] := by
     intro q
     show (declLines P).foldl (fun o d => match d with
       | .random q' ws => if q' = q then ws else o | _ => o) [] = []
     rw [hdl]
+    rfl
   have hguess : ∀ q, (M.decl P).guess q = none := by
     intro q
     show (declLines P).foldl (fun o d => match d with
       | .guess q' p r k => if q' = q then some (p, r, k) else o | _ => o) none = none
     rw [hdl]
+    rfl
   have houtside : ∀ c, (M.decl P).outside c = false := by
     intro c
     show (declLines P).any (fun d => match d with | .outside c' _ => c' == c | _ => false) =
       false
     rw [hdl]
+    rfl
   have hchars : ∀ c ∈ joinLines (ds.map fun d => joinWords (printDeclWords d)),
       c ≠ '/' ∧ c ≠ '"' ∧ c ≠ '\'' := by
     intro c hc
@@ -190,6 +199,7 @@ theorem blindContractRefuser_erfuellbar : ∃ (M : CodeModel) (p : String),
     show (declLines P).filterMap (fun d => match d with
       | .entry c l => some (c, l) | _ => none) = []
     rw [hdl]
+    rfl
   have h3 : 3 ∈ rowsOfText P := by rw [hrows]; exact List.mem_cons_self
   have h5 : 5 ∈ rowsOfText P := by rw [hrows]; exact List.mem_cons_of_mem _ List.mem_cons_self
   have h7 : 7 ∈ rowsOfText P := by
