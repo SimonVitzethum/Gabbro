@@ -153,7 +153,7 @@ theorem inv_allocStep {code : Code} {u : CSys} {c : Ctx} {l0 : Ctl} {k sizeR lab
     ⟨hReg0a, hReg0b, hReg0c⟩, ⟨hRegVals.1, hRegVals.2.1, hRegVals.2.2, hReg5⟩,
     ⟨hCap1, hCapKey, hCap4, hCap2, hCap3⟩,
     hCapDist, hContent, hMarked, hAsked, ?_, hNoncesS, ?_, hKeysUS,
-    ?_, hKeysOS, hTicket, hu.received, ?_, hFail, hshape0, hu.devPending⟩, ?_⟩
+    ?_, hKeysOS, hTicket, hu.received, ?_, hFail, hshape0, hu.devPending, ?_⟩, ?_⟩
   · intro c'
     exact hu.started c'
   · intro b cell hb
@@ -305,6 +305,23 @@ theorem inv_allocStep {code : Code} {u : CSys} {c : Ctx} {l0 : Ctl} {k sizeR lab
     apply hu.msgFacts m
     rw [hl0] at hm
     exact hm
+  · intro b cell hb
+    have hb' : (Step.apply u.ref
+        (.alloc 0 base sz label (kindOf kind) purpose d layout execFlag (joinLabel (l0.lab sizeR) l0.ctlLab))).cells b =
+        some cell := hb
+    rw [hcells] at hb'
+    show (if b = base ∧ cell.gen =
+        (u.ref.cells base).elim 0 (fun cell0 => cell0.gen + 1) then 0
+      else u.ref.creator b cell.gen) = 0
+    by_cases hb1 : b = base
+    · subst hb1
+      rw [updAtSelf] at hb'
+      simp only [Option.some.injEq] at hb'
+      subst hb'
+      rw [if_pos ⟨rfl, rfl⟩]
+    · rw [updAtOther _ _ hb1] at hb'
+      rw [if_neg (fun h => hb1 h.1)]
+      exact hu.creator0 b cell hb'
   · refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ?_))))))))
     refine ⟨base, sz, label, kindOf kind, purpose, d, layout, execFlag,
       joinLabel (l0.lab sizeR) l0.ctlLab, rfl,
