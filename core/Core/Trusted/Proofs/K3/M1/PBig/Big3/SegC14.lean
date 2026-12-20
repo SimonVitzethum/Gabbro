@@ -152,11 +152,11 @@ theorem act_protectJump {M : CodeModel} (hM : M.elaborate = elaborateText) {h : 
   subst hc0
   rw [pBig_code_eq hM] at hinstr hexec
   rw [hpc] at hinstr
-  have hs : pBigS[81]? = some (.jump (pBigBase + 86)) := by
+  have hs : pBigS[81]? = some (.jump (pBigBase + 87)) := by
     rw [pBigS_protect (show (3 : Nat) < 8 by omega)]
     simp only [pBigProtectSeg, allocOpBody, List.getElem?_cons_succ, List.getElem?_cons_zero]
   have hi : (elaborateText p_big).instr (pBigBase + 81) =
-      some (.jump (pBigBase + 86)) := by
+      some (.jump (pBigBase + 87)) := by
     have hh := pBig_instr_at hM hs
     simp only [pBig_code_eq hM, elaborateStmt, elaborateOperand] at hh
     exact hh
@@ -164,12 +164,12 @@ theorem act_protectJump {M : CodeModel} (hM : M.elaborate = elaborateText) {h : 
   simp only [Option.some.injEq] at hinstr
   subst hinstr
   cases hexec
-  have hpcnew : ({(((u.ctl 0).atJoin (elaborateText p_big))) with pc := pBigBase + 86}).pc = pBigBase + 86 := rfl
+  have hpcnew : ({(((u.ctl 0).atJoin (elaborateText p_big))) with pc := pBigBase + 87}).pc = pBigBase + 87 := rfl
   refine ⟨?_, fun st hst => by cases hst⟩
   refine inv_jumpStep0 hu rfl rfl ?_ ?_
-  · show (u.ctl 0).pc ≤ pBigBase + 86
+  · show (u.ctl 0).pc ≤ pBigBase + 87
     omega
-  · refine pBigPhase_intro (q := pBigBase + 86) ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_
+  · refine pBigPhase_intro (q := pBigBase + 87) ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_
     · exact hpcnew
     · exact ended_convert hu.ended (by omega) (by omega)
     · refine ⟨by omega, by omega, ?_⟩
