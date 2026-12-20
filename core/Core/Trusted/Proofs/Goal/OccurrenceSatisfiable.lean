@@ -99,10 +99,11 @@ theorem sevOccurs_erfuellbar (e : SEv)
     obtain ⟨s, s', hs, -, -⟩ := call_offer_erfuellbar
     exact ⟨_, genericOs, shwZero, s, s', _, hs, rfl, rfl, rfl, rfl, rfl⟩
   | flush k a =>
-    refine ⟨fun _ => some (.clflush ⟨.rax, 0⟩), genericOs, shwZero, SState.start genericOs, _, _,
-      ?_, rfl, rfl, rfl, rfl, rfl⟩
-    exact SStep.flush rfl rfl rfl rfl
+    have hstep := @SStep.flush (fun _ => some (.clflush ⟨.rax, 0⟩)) genericOs shwZero
+      (SState.start genericOs) 0 (Thread.start genericOs.startRegs genericOs.startFlags) ⟨.rax, 0⟩
+      rfl rfl rfl rfl
       (by simp only [SInstr.encodable, Mem.encodable, decide_eq_true_eq]; omega) List.not_mem_nil
+    exact ⟨_, genericOs, shwZero, _, _, _, hstep, rfl, rfl, rfl, rfl, rfl⟩
   | evict w =>
     exact ⟨fun _ => none, genericOs, shwZero, SState.start genericOs, _, _, SStep.evict,
       rfl, rfl, rfl, rfl, rfl⟩
