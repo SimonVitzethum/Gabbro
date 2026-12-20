@@ -235,9 +235,7 @@ theorem xAF_cryptoHygiene : CryptoHygiene xAF := by
   have hnw : ∀ i c key dest, xAF.event i ≠ some (.wrap c key dest) := by
     intro i c key dest hi
     rcases xAF_cases _ _ hi with ⟨_, heq⟩; cases heq
-  refine ⟨?_, ?_, ?_, ?_, (CryptoHygiene.wrapClauses_of_noWrap hnw).1,
-    (CryptoHygiene.wrapClauses_of_noWrap hnw).2.1,
-    ⟨(CryptoHygiene.wrapClauses_of_noWrap hnw).2.2, ?_⟩⟩
+  refine ⟨?_, ?_, ?_, ?_, CryptoHygiene.wrapClauses_of_noWrap hnw ?_⟩
   · intro i h e a d hi n size owner label purpose hc
     rcases xAF_cases _ _ hi with ⟨_, heq⟩; cases heq
   · intro i c key nonce purpose algo d nf hi

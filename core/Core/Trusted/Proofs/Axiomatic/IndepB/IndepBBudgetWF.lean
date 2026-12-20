@@ -252,7 +252,7 @@ theorem xBudget_rest :
     have hc := xBudget_cases i _ hi
     rcases hc with ⟨_, heq⟩
     cases heq
-  · refine ⟨?_, ?_, ?_, ?_, CryptoHygiene.wrapClauses_of_noWrap ?_⟩
+  · refine ⟨?_, ?_, ?_, ?_, CryptoHygiene.wrapClauses_of_noWrap ?_ ?_⟩
     · intro i h e a d hi n size owner label purpose hc
       obtain ⟨c, dur, _, _, heq⟩ := hc
       have hcases := xBudget_cases n _ heq
@@ -275,6 +275,43 @@ theorem xBudget_rest :
         rcases hc with ⟨_, heq⟩
         cases heq
     · intro i c key dest hi
+      have hc := xBudget_cases i _ hi
+      rcases hc with ⟨_, heq⟩
+      cases heq
+  · refine ⟨fun i c d' hi => ?_, fun i c d' hi => ?_⟩
+    all_goals
+      have hc := xBudget_cases i _ hi
+      rcases hc with ⟨_, heq⟩
+      cases heq
+
+/-- The budget run violates budgets: one charged unit exceeds the zero budget. -/
+theorem xBudget_viol : ¬ BudgetsMet xBudget (fun _ => some 0) := by
+  intro h
+  have hall : ∀ i ∈ ([0] : List Nat),
+      ∃ e, xBudget.event i = some e ∧ xBudget.DomainAt e.ctx i 0 := by
+    intro i hi
+    simp only [List.mem_singleton] at hi
+    subst hi
+    exact ⟨_, rfl, Or.inr ⟨fun s d' hs =>
+      absurd (ofList_hb_lt xBudget_noSw s 0 (Hb.po hs)) (Nat.not_lt_zero s),
+      Or.inr ⟨fun s _ _ _ hb => absurd (ofList_hb_lt xBudget_noSw s 0 hb) (Nat.not_lt_zero s), rfl⟩⟩⟩
+  have hsum := h 0 0 rfl [0] (List.nodup_cons.mpr ⟨List.not_mem_nil, List.nodup_nil⟩)
+    (fun i j k hi hj h1 h2 => by
+      simp only [List.mem_singleton] at hi hj
+      omega) hall
+  have heq : (([0].filterMap fun i => (xBudget.event i).map Ev.archDuration)).sum = 1 := rfl
+  rw [heq] at hsum
+  omega
+
+/-- Budgets are independent: the budget run satisfies every other guarantee. -/
+theorem budgetsMet_independent_core :
+    (∀ j, j < guaranteeCount → j ≠ 14 → (GuaranteeList xBudget (some 0) (fun _ => some 0) (fun _ => true) (fun _ => false))[j]!) ∧
+    ¬ (GuaranteeList xBudget (some 0) (fun _ => some 0) (fun _ => true) (fun _ => false))[14]! := by
+  refine ⟨?_, ?_⟩
+  · intro j hj hne
+    have hj' : j < 19 := hj
+    interval_cases j
+    · intro i hi
       have hc := xBudget_cases i _ hi
       rcases hc with ⟨_, heq⟩
       cases heq

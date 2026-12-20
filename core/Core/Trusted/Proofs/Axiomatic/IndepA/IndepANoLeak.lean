@@ -212,7 +212,7 @@ theorem runNoLeak_nodownflow : NoDownFlow runNoLeak := by
   rcases runNoLeak_event i _ hs with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
 
 theorem runNoLeak_cryptohygiene : CryptoHygiene runNoLeak := by
-  refine ⟨?_, ?_, ?_, ?_, CryptoHygiene.wrapClauses_of_noWrap ?_⟩
+  refine ⟨?_, ?_, ?_, ?_, CryptoHygiene.wrapClauses_of_noWrap ?_ ?_⟩
   · intro i h e a d hacc n size owner label purpose hcr
     rcases runNoLeak_event i _ hacc with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
   · intro i c key nonce purpose algo d nf hcr
@@ -241,6 +241,8 @@ theorem noleak_independent_core :
     (∀ j, j < guaranteeCount → j ≠ 6 → (GuaranteeList runNoLeak (some 0) (fun _ => none) (fun _ => true) (fun _ => false))[j]!) ∧
     ¬ (GuaranteeList runNoLeak (some 0) (fun _ => none) (fun _ => true) (fun _ => false))[6]! := by
   refine ⟨?_, ?_⟩
+  · intro i hi
+    rcases runNoLeak_event i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
   · intro j hj hne
     have hj22 : j < 19 := hj
     have hdisj : j = 0 ∨ j = 1 ∨ j = 2 ∨ j = 3 ∨ j = 4 ∨ j = 5 ∨ j = 7 ∨ j = 8 ∨ j = 9 ∨ j = 10 ∨ j = 11 ∨ j = 12 ∨ j = 13 ∨ j = 14 ∨ j = 15 ∨ j = 16 ∨ j = 17 ∨ j = 18 := by omega

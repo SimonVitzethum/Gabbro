@@ -109,7 +109,7 @@ theorem runCurrent_nodownflow : NoDownFlow runCurrent := by
     ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
 
 theorem runCurrent_cryptohygiene : CryptoHygiene runCurrent := by
-  refine ⟨?_, ?_, ?_, ?_, CryptoHygiene.wrapClauses_of_noWrap ?_⟩
+  refine ⟨?_, ?_, ?_, ?_, CryptoHygiene.wrapClauses_of_noWrap ?_ ?_⟩
   · intro i h e a d hacc n size owner label purpose hcr
     rcases runCurrent_event i _ hacc with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩ |
       ⟨rfl, heq⟩ | ⟨rfl, heq⟩
@@ -156,6 +156,8 @@ theorem current_independent_core :
     (∀ j, j < guaranteeCount → j ≠ 5 → (GuaranteeList runCurrent (some 0) (fun _ => none) (fun _ => true) (fun _ => false))[j]!) ∧
     ¬ (GuaranteeList runCurrent (some 0) (fun _ => none) (fun _ => true) (fun _ => false))[5]! := by
   refine ⟨?_, ?_⟩
+  · intro i hi
+    rcases runCurrent_event i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
   · intro j hj hne
     have hj22 : j < 19 := hj
     have hdisj : j = 0 ∨ j = 1 ∨ j = 2 ∨ j = 3 ∨ j = 4 ∨ j = 6 ∨ j = 7 ∨ j = 8 ∨ j = 9 ∨ j = 10 ∨ j = 11 ∨ j = 12 ∨ j = 13 ∨ j = 14 ∨ j = 15 ∨ j = 16 ∨ j = 17 ∨ j = 18 := by omega

@@ -194,7 +194,7 @@ theorem runLockDiscipline_nodownflow : NoDownFlow runLockDiscipline := by
   cases heq
 
 theorem runLockDiscipline_cryptohygiene : CryptoHygiene runLockDiscipline := by
-  refine ⟨?_, ?_, ?_, ?_, CryptoHygiene.wrapClauses_of_noWrap ?_⟩
+  refine ⟨?_, ?_, ?_, ?_, CryptoHygiene.wrapClauses_of_noWrap ?_ ?_⟩
   · intro i h e a d hacc n size owner label purpose hcr
     obtain ⟨rfl, heq⟩ := runLockDiscipline_event i _ hacc
     cases heq
@@ -211,6 +211,26 @@ theorem runLockDiscipline_cryptohygiene : CryptoHygiene runLockDiscipline := by
     · obtain ⟨rfl, heq⟩ := runLockDiscipline_event i _ hct
       cases heq
   · intro i c key dest hi
+    obtain ⟨rfl, heq⟩ := runLockDiscipline_event i _ hi
+    cases heq
+
+theorem runLockDiscipline_erasure : Erasure runLockDiscipline (fun _ => false) := by
+  refine ⟨fun i c d' hsw => ?_, fun i c d' hsw => ?_⟩
+  all_goals
+    obtain ⟨rfl, heq⟩ := runLockDiscipline_event i _ hsw
+    cases heq
+
+theorem runLockDiscipline_budgetsmet : BudgetsMet runLockDiscipline (fun _ => none) := by
+  intro d b hb
+  change (none : Option Nat) = some b at hb
+  cases hb
+
+/-- Lock discipline is independent: some run breaks it and satisfies all other guarantees. -/
+theorem lockdiscipline_independent_core :
+    (∀ j, j < guaranteeCount → j ≠ 8 → (GuaranteeList runLockDiscipline (some 0) (fun _ => none) (fun _ => true) (fun _ => false))[j]!) ∧
+    ¬ (GuaranteeList runLockDiscipline (some 0) (fun _ => none) (fun _ => true) (fun _ => false))[8]! := by
+  refine ⟨?_, ?_⟩
+  · intro i hi
     obtain ⟨rfl, heq⟩ := runLockDiscipline_event i _ hi
     cases heq
 
