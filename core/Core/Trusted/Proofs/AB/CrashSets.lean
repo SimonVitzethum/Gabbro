@@ -168,19 +168,21 @@ theorem sets_iff {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR 
       obtain ⟨b, cellu, hcellu, hcreator, hb1, hb2⟩ := hs
       have hul : u < run.length := (List.getElem?_eq_some_iff.mp hr).1
       obtain ⟨a, c₀, du, shp, hau, hev⟩ := cells_created_kind dom run u hul.le b cellu hcellu
-      have hra : run[a]? = some (.alloc c₀ b cellu.size _ _ _ du cellu.layout _ shp) ∨
-          ∃ content, run[a]? = some (.allocFresh c₀ b cellu.size _ _ _ du cellu.layout _ shp content) := by
+      have hra : (∃ kd ex, run[a]? = some (.alloc c₀ b cellu.size cellu.label kd cellu.purpose
+            du cellu.layout ex shp)) ∨
+          ∃ content kd ex, run[a]? = some (.allocFresh c₀ b cellu.size cellu.label kd
+            cellu.purpose du cellu.layout ex shp content) := by
         rcases hev with hev | ⟨cv, hev⟩
         · have hevX : (readX dom dR run).event a = some (.alloc c₀ b cellu.size cellu.gen
               cellu.owner cellu.label (toCellKind cellu.kind cellu.exec) cellu.purpose du
               cellu.layout shp) := hev
           obtain ⟨kd', ex, _, hr', _, _⟩ := run_alloc_of hevX
-          exact Or.inl hr'
+          exact Or.inl ⟨kd', ex, hr'⟩
         · have hevX : (readX dom dR run).event a = some (.allocFresh c₀ b cellu.size cellu.gen
               cellu.owner cellu.label (toCellKind cellu.kind cellu.exec) cellu.purpose du
               cellu.layout shp cv) := hev
           obtain ⟨kd', ex, _, cv', hr', _, _⟩ := run_allocFresh_of hevX
-          exact Or.inr ⟨cv', hr'⟩
+          exact Or.inr ⟨cv, kd', ex, hr'⟩
       have hgen : cellu.gen = (((State.empty dom dR).after (run.take a)).cells b).elim 0
           (fun cell => cell.gen + 1) := by
         rcases hev with hev | ⟨cv, hev⟩
@@ -288,7 +290,7 @@ theorem sets_iff {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR 
             rw [apply_cells_other _ _ (by cases st <;> rfl), hck]
             exact hg
       have hPa : ∃ sz, (run[a]?).bind Step.allocExtent = some (b, sz) := by
-        rcases hra with hra | ⟨content, hra⟩
+        rcases hra with ⟨kd₀, ex₀, hra⟩ | ⟨content, kd₀, ex₀, hra⟩
         · exact ⟨cellu.size, by rw [hra]; rfl⟩
         · exact ⟨cellu.size, by rw [hra]; rfl⟩
       letI : DecidablePred (fun k => ∃ sz, (run[k]?).bind Step.allocExtent = some (b, sz)) :=
@@ -318,16 +320,28 @@ theorem sets_iff {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR 
       rw [hmapu] at hgenu
       have hcontra : g + 1 = cellu.gen := Option.some.inj hgenu
       have hcr : (((State.empty dom dR).after (run.take u))).creator b cellu.gen = c₀ := by
-        rcases creator_until (s₀ := State.empty dom dR) hra (u - (a + 1)) (by omega) with hc' |
-            ⟨k, c₂, s₂, lb₂, kd₂, p₂, du₂, ly₂, ex₂, shp₂, hk1, hk2, hk3, hk4⟩ |
-            ⟨k, c₂, s₂, lb₂, kd₂, p₂, du₂, ly₂, ex₂, shp₂, content₂, hk1, hk2, hk3, hk4⟩
-        · rwa [show a + 1 + (u - (a + 1)) = u by omega, ← hgen] at hc'
-        · exfalso
-          have hmge : k ≤ m := hle k (by omega) ⟨s₂, by rw [hk3]; rfl⟩
-          omega
-        · exfalso
-          have hmge : k ≤ m := hle k (by omega) ⟨s₂, by rw [hk3]; rfl⟩
-          omega
+        rcases hra with ⟨kd₀, ex₀, hra'⟩ | ⟨content₀, kd₀, ex₀, hra'⟩
+        · rcases creator_until (s₀ := State.empty dom dR) (Or.inl hra') (u - (a + 1)) (by omega) with hc' |
+              ⟨k, c₂, s₂, lb₂, kd₂, p₂, du₂, ly₂, ex₂, shp₂, hk1, hk2, hk3, hk4⟩ |
+              ⟨k, c₂, s₂, lb₂, kd₂, p₂, du₂, ly₂, ex₂, shp₂, content₂, hk1, hk2, hk3, hk4⟩
+          · rwa [show a + 1 + (u - (a + 1)) = u by omega, ← hgen] at hc'
+          · exfalso
+            have hmge : k ≤ m := hle k (by omega) ⟨s₂, by rw [hk3]; rfl⟩
+            omega
+          · exfalso
+            have hmge : k ≤ m := hle k (by omega) ⟨s₂, by rw [hk3]; rfl⟩
+            omega
+        · rcases creator_until (s₀ := State.empty dom dR) (Or.inr ⟨content₀, hra'⟩)
+              (u - (a + 1)) (by omega) with hc' |
+              ⟨k, c₂, s₂, lb₂, kd₂, p₂, du₂, ly₂, ex₂, shp₂, hk1, hk2, hk3, hk4⟩ |
+              ⟨k, c₂, s₂, lb₂, kd₂, p₂, du₂, ly₂, ex₂, shp₂, content₂, hk1, hk2, hk3, hk4⟩
+          · rwa [show a + 1 + (u - (a + 1)) = u by omega, ← hgen] at hc'
+          · exfalso
+            have hmge : k ≤ m := hle k (by omega) ⟨s₂, by rw [hk3]; rfl⟩
+            omega
+          · exfalso
+            have hmge : k ≤ m := hle k (by omega) ⟨s₂, by rw [hk3]; rfl⟩
+            omega
       refine Or.inl (Or.inr (Or.inl ⟨d, a, c₀, b, cellu.size, cellu.gen, cellu.owner, cellu.label, _, _,
         ev_of_run hr, hcr.symm.trans hcreator, hb1, hb2, ?_, hau, ?_⟩))
       · rcases hev with hev | ⟨cv, hev⟩
@@ -424,24 +438,28 @@ theorem updates_AB {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (h
         fun hk => absurd ((crypto_keepsAt_run_fresh hR hr).mp hk) (by rw [hs.1]; exact Bool.false_ne_true)⟩))
     | erase c via => exact Or.inr (Or.inl (Or.inr ⟨c, toHandle via, ev_of_run hr, (cover_iff hR hr rfl l).mp hs⟩))
     | resetDev d =>
-      rcases (sets_iff hR u l).mpr ⟨Step.resetDev d, hr, hs⟩ with
-        ⟨c, base, size, gen, o, lb, kd, p, du, ly, shp, he, -, -, -⟩ | ⟨c, hh, he, -⟩ |
-        ⟨c', base', size', gen', o', lb', kd', p', du', ly', shp', content', he', -, -, -⟩ |
-        hreset | ⟨v, he⟩
-      · have hev2 : (readX dom dR run).event u = some (.resetDev d) :=
-          ev_of_run (dR := dR) (dom := dom) hr
-        rw [he] at hev2
-        cases hev2
-      · have hev2 : (readX dom dR run).event u = some (.resetDev d) :=
-          ev_of_run (dR := dR) (dom := dom) hr
-        rw [he] at hev2
-        cases hev2
-      · have hev2 : (readX dom dR run).event u = some (.resetDev d) :=
-          ev_of_run (dR := dR) (dom := dom) hr
-        rw [he'] at hev2
-        cases hev2
-      · exact Or.inr (Or.inr (Or.inr (Or.inl hreset)))
-      · have heF : (readX dom dR run).event u = some (.fault l v) := he
+      rcases (sets_iff hR u l).mpr ⟨Step.resetDev d, hr, hs⟩ with hcase | hf
+      · rcases hcase with hz | hfr
+        · rcases hz with ⟨c, base, size, gen, o, lb, kd, p, du, ly, shp, he, -, -, -⟩ |
+            ⟨c, hh, he, -⟩
+          · have hev2 : (readX dom dR run).event u = some (.resetDev d) :=
+              ev_of_run (dR := dR) (dom := dom) hr
+            rw [he] at hev2
+            cases hev2
+          · have hev2 : (readX dom dR run).event u = some (.resetDev d) :=
+              ev_of_run (dR := dR) (dom := dom) hr
+            rw [he] at hev2
+            cases hev2
+        · rcases hfr with hfresh | hreset
+          · obtain ⟨c', base', size', gen', o', lb', kd', p', du', ly', shp', content', he',
+              -, -, -⟩ := hfresh
+            have hev2 : (readX dom dR run).event u = some (.resetDev d) :=
+              ev_of_run (dR := dR) (dom := dom) hr
+            rw [he'] at hev2
+            cases hev2
+          · exact Or.inr (Or.inr (Or.inr (Or.inl hreset)))
+      · obtain ⟨v, he⟩ := hf
+        have heF : (readX dom dR run).event u = some (.fault l v) := he
         have hev2 : (readX dom dR run).event u = some (.resetDev d) :=
           ev_of_run (dR := dR) (dom := dom) hr
         rw [heF] at hev2
