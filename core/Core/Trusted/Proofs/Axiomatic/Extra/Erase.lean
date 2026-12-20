@@ -126,7 +126,7 @@ theorem xEr_noHb2 : ∀ a b, Hb xEr a b → a = 3 → False := by
       all_goals first
         | (rcases xEr_cases 3 _ hx with ⟨h, _⟩ | ⟨h, _⟩ | ⟨h, _⟩ | ⟨_, heq⟩ | ⟨h, _⟩ <;> first | omega | cases heq
            done)
-        | (rcases hy with hy | hy <;> rcases xEr_cases j _ hy with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> simp only [reduceCtorEq] at heq)
+        | (rcases hy with hy | hy <;> (have hj5 : j < 5 := by have h2 := (List.getElem?_eq_some_iff.mp hy).1; rwa [show evsEr.length = 5 from rfl] at h2; interval_cases j <;> simp only [evsEr, List.getElem?_cons_zero, List.getElem?_cons_succ, Option.some.injEq, reduceCtorEq] at hy))
     · rcases xEr_cases 3 _ hx with ⟨h, _⟩ | ⟨h, _⟩ | ⟨h, _⟩ | ⟨_, heq⟩ | ⟨h, _⟩ <;> first | omega | cases heq
     · rcases xEr_cases 3 _ hx with ⟨h, _⟩ | ⟨h, _⟩ | ⟨h, _⟩ | ⟨_, heq⟩ | ⟨h, _⟩ <;> first | omega | cases heq
     · rcases xEr_cases _ _ hy with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
@@ -168,6 +168,13 @@ theorem xEr_temporal : Temporal xEr := by
 
   · rcases xEr_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
 
+theorem xEr_guarantees {o : Gabbro.Core.Ref.Ctx → Bool} : ∀ j, j < guaranteeCount →
+    (GuaranteeList xEr (some 0) (fun _ => none) (fun _ => true) o)[j]! := by
+  intro j hj
+  have hj' : j < 19 := hj
+  interval_cases j
+  · exact ofList_wf _ _ xEr_sw
+  · show Spatial xEr
     refine ⟨⟨?_, ?_⟩, spatialCompare_ofList _ _ rfl⟩
     · intro i h e a d hi
       rcases xEr_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨rfl, heq⟩ | ⟨_, heq⟩ <;> cases heq
