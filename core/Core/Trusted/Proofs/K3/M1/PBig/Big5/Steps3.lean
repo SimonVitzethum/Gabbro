@@ -177,7 +177,19 @@ theorem pBig_noDownFlowAt_formX {h : Hw} {s : State} {r : Step} (hf : PBigFormX 
   | glitch x1 x2 x3 x4 x5 => exact True.intro
   | preempt x1 x2 => exact True.intro
   | allocFail x1 x2 x3 x4 x5 x6 x7 x8 => exact True.intro
-  | devWrite x1 x2 x3 => exact True.intro
+  | devWrite x1 x2 x3 =>
+    rcases hf.1 with ⟨c, d, rd, heq, -⟩ | ⟨c, cell, w, heq, -⟩ |
+      ⟨c, pc, n, cell, w, sc, ds, heq, -⟩ | ⟨cell, w, heq⟩ | ⟨m, heq, -, -⟩ | heq |
+      ⟨l, heq⟩ | ⟨cap, ev, a, d, cell, heq, -⟩ |
+      ⟨base, size, label, kind, purpose, d, layout, exec, shp, heq, -⟩ |
+      ⟨size, label, kind, purpose, d, layout, exec, heq, -⟩ |
+      ⟨cap, d, shp, heq, -⟩ | ⟨cap, heq, -⟩ | ⟨cap, heq, -⟩ | ⟨cap, heq, -⟩ |
+      ⟨cap, heq, -⟩ | ⟨cap, heq, -⟩ |
+      ⟨key, nloc, purpose, alg, d, cell, ncell, ncap, heq, -⟩ |
+      ⟨key, purpose, d, cell, heq, -⟩ | ⟨key, dest, dcell, dcap, heq, -⟩ |
+      ⟨a, b, d, heq, -⟩ | ⟨o, heq, -⟩ | heq | heq | heq | heq | heq | heq |
+      ⟨heq, -⟩ | ⟨heq, -⟩ | heq | ⟨m, ch, heq, -⟩ | ⟨m, heq, -⟩ | ⟨m, heq, -⟩ | heq <;>
+      cases heq
   | drainDev x1 => exact True.intro
   | flushDev x1 x2 x3 => exact True.intro
 
