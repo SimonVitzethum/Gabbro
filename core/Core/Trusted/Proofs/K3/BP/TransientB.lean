@@ -77,8 +77,8 @@ theorem transientB_det_p0 {x x' : Execution} {hw : Hw} {c i : Nat}
                       exact ⟨by rw [hn], hw', by rw [hdureq, hd]⟩
                 · have hcontra : False := by omega
                   cases hcontra
-                · rw [rins2] at hsil2
-                  cases hsil2
+                · have hcontra : False := by omega
+                  cases hcontra
             | @emit done2 fw2 n2 t2 t2' ins2 e2 w2 w2' ds2 sc2 lab2 hinstr2 htrans2
                 hpass2 _ hem2 _ _ htail2 =>
                 obtain (⟨hpc2, rins2⟩ | ⟨hpc2, rins2⟩ | ⟨hpc2, rins2⟩) :=
