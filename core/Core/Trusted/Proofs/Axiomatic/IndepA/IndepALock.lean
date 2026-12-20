@@ -59,8 +59,6 @@ theorem runLockDiscipline_sw : ∀ i j, Sw runLockDiscipline i j → i < j := by
     exact hij
   · obtain ⟨_, _, _, _, _, _, _, _, _, _, _, hij, _, _, _⟩ := h
     exact hij
-  · obtain ⟨_, _, _, _, _, _, _, _, _, _, hij, _, _, _⟩ := h
-    exact hij
   · obtain ⟨_, _, _, hp, -⟩ := h
     obtain ⟨rfl, heq⟩ := runLockDiscipline_event i _ hp.1
     cases heq

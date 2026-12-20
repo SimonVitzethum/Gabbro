@@ -55,8 +55,6 @@ theorem runAskProvenance_sw : ∀ i j, Sw runAskProvenance i j → i < j := by
     exact hij
   · obtain ⟨_, _, _, _, _, _, _, _, _, _, _, hij, _, _, _⟩ := h
     exact hij
-  · obtain ⟨_, _, _, _, _, _, _, _, _, _, hij, _, _, _⟩ := h
-    exact hij
   · obtain ⟨_, _, _, hpdr, _⟩ := h
     exact hpdr.2.2.2.1
 theorem runAskProvenance_wf : runAskProvenance.WellFormed := by

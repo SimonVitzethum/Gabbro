@@ -59,8 +59,6 @@ theorem runTemporal_sw : ∀ i j, Sw runTemporal i j → i < j := by
     exact hij
   · obtain ⟨_, _, _, _, _, _, _, _, _, _, _, hij, _, _, _⟩ := h
     exact hij
-  · obtain ⟨_, _, _, _, _, _, _, _, _, _, hij, _, _, _⟩ := h
-    exact hij
   · obtain ⟨_, _, _, hp, -⟩ := h
     obtain ⟨rfl, heq⟩ := runTemporal_event i _ hp.1
     cases heq
