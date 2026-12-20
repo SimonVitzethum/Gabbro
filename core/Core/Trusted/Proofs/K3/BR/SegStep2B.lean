@@ -127,6 +127,7 @@ theorem seg_case_ps0 {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
         have hmap : (s ++ [e]).map Ev.untimed =
             (s ++ [Ev.send 0 ⟨0, 0, 0⟩ 0 false none]).map Ev.untimed := by
           simp only [List.map_append, List.map_cons, List.map_nil, hsend]
+          rfl
         obtain ⟨t'', ht'', hpathrest'⟩ := seg_path_of_map_untimed hmap hpathrest
         have hstepS : (MB0 h).step s
             (some (Ev.send 0 ⟨0, 0, 0⟩ 0 false none, true))
