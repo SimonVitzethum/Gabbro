@@ -374,6 +374,7 @@ public import Core.Trusted.Proofs.K3.B.PortableBSteps
 public import Core.Trusted.Proofs.K3.B.PortableB
 public import Core.Trusted.Proofs.K3.BR.PhaseB
 public import Core.Trusted.Proofs.K3.BR.PhaseAfterB
+public import Core.Trusted.Proofs.K3.BR.SuffixB
 public import Core.Trusted.Proofs.K3.BR.ThreadTrimB
 public import Core.Trusted.Proofs.K3.BR.PhaseCorrB
 public import Core.Trusted.Proofs.K3.BR.DoneB
