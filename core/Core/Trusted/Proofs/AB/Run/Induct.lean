@@ -221,23 +221,23 @@ theorem sim_run {decl : Decl} {code : Code} {hw : Hw} {dom : Ctx → Domain} {ru
           rw [← Option.some.inj he']
           exact not_mine hoc rfl
         | undRead l =>
-          refine simInv_other (fun e' he' => ?_) rfl rfl hinv
+          refine simInv_other (u := u) (fun e' he' => ?_) rfl rfl hinv
           rw [he] at he'
           rw [← Option.some.inj he']
           exact not_mine_hw rfl rfl
         | undWrite l v =>
-          refine simInv_other (fun e' he' => ?_) rfl rfl hinv
+          refine simInv_other (u := u) (fun e' he' => ?_) rfl rfl hinv
           rw [he] at he'
           rw [← Option.some.inj he']
           exact not_mine_hw rfl rfl
         | undReg o pc r v cap npc => exact (ho : False).elim
         | copyOut l =>
-          refine simInv_other (fun e' he' => ?_) rfl rfl hinv
+          refine simInv_other (u := u) (fun e' he' => ?_) rfl rfl hinv
           rw [he] at he'
           rw [← Option.some.inj he']
           exact not_mine_hw rfl rfl
         | physObs l =>
-          refine simInv_other (fun e' he' => ?_) rfl rfl hinv
+          refine simInv_other (u := u) (fun e' he' => ?_) rfl rfl hinv
           rw [he] at he'
           rw [← Option.some.inj he']
           exact not_mine_hw rfl rfl
