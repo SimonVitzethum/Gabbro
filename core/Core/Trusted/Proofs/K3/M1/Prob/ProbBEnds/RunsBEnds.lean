@@ -103,7 +103,7 @@ def endsAllowedEv (c : Ctx) (e : Ev) : Prop :=
   e = .ask c 0 ∨ (∃ d rd, e = .tick c d rd) ∨ (∃ cell w, e = .touch c cell w) ∨
   (∃ m, e = .recv c m) ∨ e = .crash ∨ e = .endCtx c ∨
   (∃ m, e = .send c m 0 false none ∧ m.qid = 0 ∧ m.payload = 0) ∨
-  ∃ pc n cell w sc ds, e = .spec c pc n cell w sc ds ∧ pc ≤ 14
+  ∃ pc n cell w sc ds, e = .spec c pc n cell w sc ds ∧ pc ≤ pEndsD.length + 8
 
 /-- The number of asks of question `0` by context `0` in an event list. -/
 def askCountOf (evs : List (Nat × Ev)) : Nat :=
