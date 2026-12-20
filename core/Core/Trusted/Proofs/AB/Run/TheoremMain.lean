@@ -47,8 +47,20 @@ theorem readX_executionOf {code : Code} {decl : Decl} {hw : Hw} {dom : Ctx → D
         · exact Or.inr (Or.inl h)
         · exact Or.inr (Or.inr (Or.inl h))
         · exact Or.inr (Or.inr (Or.inr (Or.inl h)))
-        · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl h))))
-        · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨pc, r, v, hh, npc, h⟩))))⟩
+        · exact Or.inr (Or.inr (Or.inr (Or.inr h)))
+        · exfalso
+          obtain ⟨_, hpe, _⟩ := (mem_evsFrom hdom _ 0 rfl p).mp hp
+          obtain ⟨hpl, hep⟩ := reading_at hpe
+          have hms := allSteps_at hg.memorySafe hpl
+          cases hr : (emitted CEv.emit es)[p.1] with
+          | undReg c' pc' r' v' cap' npc' =>
+            rw [hr] at hms
+            exact False.elim hms
+          | _ =>
+            rw [hr] at hep
+            simp only [readStep] at hep
+            rw [h] at hep
+            cases hep⟩
     intro hc0 p hp hpnc
     obtain ⟨_, hpe, hpm⟩ := (mem_evsFrom hdom _ 0 rfl p).mp hp
     have hpc : p.2.ctx = c := by
