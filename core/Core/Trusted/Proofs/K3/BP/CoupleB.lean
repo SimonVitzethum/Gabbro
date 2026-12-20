@@ -467,54 +467,106 @@ theorem thread_couple {hw : Hw} (hc : hw.cpuFaults = false) {z z' : Execution} {
         have ht1post := bInvD_touch ht hown htk
         cases h2 with
         | @silent t2 t2' ins2 evs2 dm2 w2 hown2 hins2 hs2 hdm2 htail2 =>
-            obtain (⟨hpc2, rins2⟩ | ⟨hpc2, rins2⟩) :=
+            obtain (⟨hpc2, rins2⟩ | ⟨hpc2, rins2⟩ | ⟨hpc2, rins2⟩) :=
               p0_code_instr_cases t2.pc ins2 hins2
+            · subst rins2
+              cases hs2 with
+              | const r2 v2 =>
+                  have hph2 : bPhase t2 = 0 := by
+                    simp only [bPhase, hown2, hpc2] <;> rfl
+                  rcases bPhase_touch_pre ht hown htk with ⟨hph1, -⟩ | ⟨hph1, -⟩ | ⟨hph1, -⟩ <;>
+                    simp only [BRel, hph1, hph2] at hrel <;>
+                    exact absurd hrel (by omega)
             · rw [rins2] at hs2
               cases hs2
-            · have hph2 : bPhase t2 = 1 := by
-                simp only [bPhase, hown2, hpc2] <;> rfl
-              rcases bPhase_touch_pre ht hown htk with ⟨hph1, -⟩ | ⟨hph1, -⟩ <;>
-                simp only [BRel, hph1, hph2] at hrel <;>
-                exact absurd hrel (by omega)
+            · subst rins2
+              cases hs2 with
+              | jump k =>
+                  have hph2 : bPhase t2 = 6 := by
+                    simp only [bPhase, hown2, hpc2] <;> rfl
+                  rcases bPhase_touch_pre ht hown htk with ⟨hph1, -⟩ | ⟨hph1, -⟩ | ⟨hph1, -⟩ <;>
+                    simp only [BRel, hph1, hph2] at hrel <;>
+                    exact absurd hrel (by omega)
         | @touch t2 p2 i2 evs2 hown2 htk2 htail2 =>
             have hev'' := hev'
             simp only [List.cons.injEq] at hev'
             obtain ⟨-, rfl⟩ := hev'
             rw [hev'']
             have ht2post := bInvD_touch ht2 hown2 htk2
-            rcases bPhase_touch_pre ht hown htk with ⟨hph1, hpc1v⟩ | ⟨hph1, hpc1v⟩
-            · rcases bPhase_touch_pre ht2 hown2 htk2 with ⟨hph2, hpc2v⟩ | ⟨hph2, hpc2v⟩
-              · simp only [BRel, hph1, hph2] at hrel
-                rcases hrel with h | ⟨h, -⟩ | ⟨h, -⟩
-                · obtain ⟨th, th2, eh, eh', hth1, hth2, hB1, hB2, hrel', hb1, hb2, hm1,
-                      hm2, hsub1, hsub2⟩ :=
-                    ih (evs' := evs2) htail2 ht1post ht2post
-                      (by simp only [BRel, bPhase, hpc1v, hpc2v] <;> exact Or.inl True.intro)
-                      (by exact (List.pairwise_cons.mp hpair1).2)
-                      (by exact (List.pairwise_cons.mp hpair2).2)
-                      (by exact hmem1')
-                      (by exact hmem2')
-                  exact couple_lift hiN hth1 hth2 hB1 hB2 hrel' hb1 hb2 hm1 hm2 hsub1 hsub2
-                · cases h
-                · cases h
-              · simp only [BRel, hph1, hph2] at hrel
-                exact absurd hrel (by omega)
-            · rcases bPhase_touch_pre ht2 hown2 htk2 with ⟨hph2, hpc2v⟩ | ⟨hph2, hpc2v⟩
-              · simp only [BRel, hph1, hph2] at hrel
-                exact absurd hrel (by omega)
-              · simp only [BRel, hph1, hph2] at hrel
-                rcases hrel with h | ⟨h, -⟩ | ⟨h, -⟩
-                · obtain ⟨th, th2, eh, eh', hth1, hth2, hB1, hB2, hrel', hb1, hb2, hm1,
-                      hm2, hsub1, hsub2⟩ :=
-                    ih (evs' := evs2) htail2 ht1post ht2post
-                      (by simp only [BRel, bPhase, hpc1v, hpc2v] <;> exact Or.inl True.intro)
-                      (by exact (List.pairwise_cons.mp hpair1).2)
-                      (by exact (List.pairwise_cons.mp hpair2).2)
-                      (by exact hmem1')
-                      (by exact hmem2')
-                  exact couple_lift hiN hth1 hth2 hB1 hB2 hrel' hb1 hb2 hm1 hm2 hsub1 hsub2
-                · cases h
-                · cases h
+            rcases bPhase_touch_pre ht hown htk with ⟨hph1, hpc1v⟩ | ⟨hph1, hpc1v⟩ | ⟨hph1, hpc1v⟩ <;>
+              rcases bPhase_touch_pre ht2 hown2 htk2 with ⟨hph2, hpc2v⟩ | ⟨hph2, hpc2v⟩ | ⟨hph2, hpc2v⟩ <;>
+              simp only [BRel, hph1, hph2] at hrel
+            · rcases hrel with h | ⟨h, -⟩ | ⟨h, -⟩ | ⟨h, -⟩ | ⟨h, -⟩
+              · obtain ⟨th, th2, eh, eh', hth1, hth2, hB1, hB2, hrel', hb1, hb2, hm1,
+                    hm2, hsub1, hsub2⟩ :=
+                  ih htail2 ht1post ht2post
+                    (by
+                      rcases bPhase_touch_post ht hown htk with ⟨hp1, -, hpc1'⟩ | ⟨hp1, -, hpc1'⟩ | ⟨hp1, -, hpc1'⟩ <;>
+                        rcases bPhase_touch_post ht2 hown2 htk2 with ⟨hp2, -, hpc2'⟩ | ⟨hp2, -, hpc2'⟩ | ⟨hp2, -, hpc2'⟩ <;>
+                        simp only [BRel, hp1, hp2] <;>
+                        first
+                          | exact True.intro
+                          | exact Or.inl True.intro
+                          | (rw [hpc2v] at hpc2'; exact absurd hpc2' (by decide))
+                          | (rw [hpc1v] at hpc1'; exact absurd hpc1' (by decide)))
+                    (by exact (List.pairwise_cons.mp hpair1).2)
+                    (by exact (List.pairwise_cons.mp hpair2).2)
+                    (by exact hmem1')
+                    (by exact hmem2')
+                exact couple_lift hiN hth1 hth2 hB1 hB2 hrel' hb1 hb2 hm1 hm2 hsub1 hsub2
+              · cases h
+              · cases h
+              · cases h
+              · cases h
+            · rcases hrel with h | ⟨h, -⟩ | ⟨h, -⟩ | ⟨h, -⟩ | ⟨h, -⟩ <;> cases h
+            · rcases hrel with h | ⟨h, -⟩ | ⟨h, -⟩ | ⟨h, -⟩ | ⟨h, -⟩ <;> cases h
+            · rcases hrel with h | ⟨h, -⟩ | ⟨h, -⟩ | ⟨h, -⟩ | ⟨h, -⟩ <;> cases h
+            · rcases hrel with h | ⟨h, -⟩ | ⟨h, -⟩ | ⟨h, -⟩ | ⟨h, -⟩
+              · obtain ⟨th, th2, eh, eh', hth1, hth2, hB1, hB2, hrel', hb1, hb2, hm1,
+                    hm2, hsub1, hsub2⟩ :=
+                  ih htail2 ht1post ht2post
+                    (by
+                      rcases bPhase_touch_post ht hown htk with ⟨hp1, -, hpc1'⟩ | ⟨hp1, -, hpc1'⟩ | ⟨hp1, -, hpc1'⟩ <;>
+                        rcases bPhase_touch_post ht2 hown2 htk2 with ⟨hp2, -, hpc2'⟩ | ⟨hp2, -, hpc2'⟩ | ⟨hp2, -, hpc2'⟩ <;>
+                        simp only [BRel, hp1, hp2] <;>
+                        first
+                          | exact True.intro
+                          | exact Or.inl True.intro
+                          | (rw [hpc2v] at hpc2'; exact absurd hpc2' (by decide))
+                          | (rw [hpc1v] at hpc1'; exact absurd hpc1' (by decide)))
+                    (by exact (List.pairwise_cons.mp hpair1).2)
+                    (by exact (List.pairwise_cons.mp hpair2).2)
+                    (by exact hmem1')
+                    (by exact hmem2')
+                exact couple_lift hiN hth1 hth2 hB1 hB2 hrel' hb1 hb2 hm1 hm2 hsub1 hsub2
+              · cases h
+              · cases h
+              · cases h
+              · cases h
+            · rcases hrel with h | ⟨h, -⟩ | ⟨h, -⟩ | ⟨h, -⟩ | ⟨h, -⟩ <;> cases h
+            · rcases hrel with h | ⟨h, -⟩ | ⟨h, -⟩ | ⟨h, -⟩ | ⟨h, -⟩ <;> cases h
+            · rcases hrel with h | ⟨h, -⟩ | ⟨h, -⟩ | ⟨h, -⟩ | ⟨h, -⟩
+              · obtain ⟨th, th2, eh, eh', hth1, hth2, hB1, hB2, hrel', hb1, hb2, hm1,
+                    hm2, hsub1, hsub2⟩ :=
+                  ih htail2 ht1post ht2post
+                    (by
+                      rcases bPhase_touch_post ht hown htk with ⟨hp1, -, hpc1'⟩ | ⟨hp1, -, hpc1'⟩ | ⟨hp1, -, hpc1'⟩ <;>
+                        rcases bPhase_touch_post ht2 hown2 htk2 with ⟨hp2, -, hpc2'⟩ | ⟨hp2, -, hpc2'⟩ | ⟨hp2, -, hpc2'⟩ <;>
+                        simp only [BRel, hp1, hp2] <;>
+                        first
+                          | exact True.intro
+                          | exact Or.inl True.intro
+                          | (rw [hpc2v] at hpc2'; exact absurd hpc2' (by decide))
+                          | (rw [hpc1v] at hpc1'; exact absurd hpc1' (by decide)))
+                    (by exact (List.pairwise_cons.mp hpair1).2)
+                    (by exact (List.pairwise_cons.mp hpair2).2)
+                    (by exact hmem1')
+                    (by exact hmem2')
+                exact couple_lift hiN hth1 hth2 hB1 hB2 hrel' hb1 hb2 hm1 hm2 hsub1 hsub2
+              · cases h
+              · cases h
+              · cases h
+              · cases h
         | @done _ => cases hev'
         | @emit t2 t2' ins2 i2 e2 evs2 dm2 w2 hown2 hins2 hem2 hdm2 htail2 =>
             simp only [List.cons.injEq, Prod.mk.injEq] at hev'
@@ -523,7 +575,7 @@ theorem thread_couple {hw : Hw} (hc : hw.cpuFaults = false) {z z' : Execution} {
         | @tick _ _ _ _ _ _ _ _ => simp only [List.cons.injEq, Prod.mk.injEq] at hev'; cases hev'.1.2
         | @spec _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ => simp only [List.cons.injEq, Prod.mk.injEq] at hev'; cases hev'.1.2
         | @stop _ _ _ _ _ _ _ _ => simp only [List.cons.injEq, Prod.mk.injEq] at hev'; cases hev'.1.2
-        | @stopCrash _ _ _ _ _ _ _ _ _ _ _ => simp only [List.cons.injEq, Prod.mk.injEq] at hev'; cases hev'.1.2
+        | @stopCrash _ _ _ _ _ _ _ _ _ _ => simp only [List.cons.injEq, Prod.mk.injEq] at hev'; cases hev'.1.2
         | @answer _ _ _ _ _ => simp only [List.cons.injEq, Prod.mk.injEq] at hev'; cases hev'.1.2
         | @crash _ _ _ _ => simp only [List.cons.injEq, Prod.mk.injEq] at hev'; cases hev'.1.2
         | @glitch _ _ _ _ _ _ _ _ _ => simp only [List.cons.injEq, Prod.mk.injEq] at hev'; cases hev'.1.2
