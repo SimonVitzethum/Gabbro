@@ -129,7 +129,7 @@ theorem sjBad_thread0 {M : CodeModel} (hE : M.elaborate = elaborateText) {hw : H
       have hu10 : xSjBad.uarchAt 10 0 = 3 := sjBad_uarchAt_values 10 (by omega)
       rw [show (.touch 0 0 4 : Ev) = .touch 0 (hw.timingCell 0)
           (hw.touch (xSjBad.uarchAt 10 (hw.timingCell 0)) (.spawn 0 0)
-            (b2.touchOf s2 (.spawn 0 0))) from by rw [tcell 0 0, htouch, hu10]]
+            (b2.touchOf s2 (.spawn 0 0))) from by rw [tcell 0, htouch, hu10]]
       exact @Thread.touch xSjBad C hw 0 { s2 with owed := some ⟨.spawn 0 0,
           b2.view (.spawn 0 0), b2.touchOf s2 (.spawn 0 0), hw.timingCell 0, 2, true⟩ }
         ⟨.spawn 0 0, b2.view (.spawn 0 0),
@@ -161,7 +161,7 @@ theorem sjBad_thread0 {M : CodeModel} (hE : M.elaborate = elaborateText) {hw : H
       have hu4 : xSjBad.uarchAt 4 0 = 1 := sjBad_uarchAt_values 4 (by omega)
       nth_rewrite 1 [show (.touch 0 0 2 : Ev) = .touch 0 (hw.timingCell 0)
           (hw.touch (xSjBad.uarchAt 4 (hw.timingCell 0)) (.send 0 0 0 0 false none)
-            (b1.touchOf s1 (.send 0 0 0 0 false none))) from by rw [tcell 0 0, htouch, hu4]]
+            (b1.touchOf s1 (.send 0 0 0 0 false none))) from by rw [tcell 0, htouch, hu4]]
       exact @Thread.touch xSjBad C hw 0 { s1 with owed := some ⟨.send 0 0 0 0 false none,
             b1.view (.send 0 0 0 0 false none),
             b1.touchOf s1 (.send 0 0 0 0 false none), hw.timingCell 0, 1, true⟩ }
@@ -195,7 +195,7 @@ theorem sjBad_thread0 {M : CodeModel} (hE : M.elaborate = elaborateText) {hw : H
       have hu1 : xSjBad.uarchAt 1 0 = 0 := sjBad_uarchAt_values 1 (by omega)
       nth_rewrite 1 [show (.touch 0 0 1 : Ev) = .touch 0 (hw.timingCell 0)
           (hw.touch (xSjBad.uarchAt 1 (hw.timingCell 0)) (.const 0 1)
-            (t0.touchOf a1 (.const 0 1))) from by rw [tcell 0 0, htouch, hu1]]
+            (t0.touchOf a1 (.const 0 1))) from by rw [tcell 0, htouch, hu1]]
       exact @Thread.touch xSjBad C hw 0 { a1 with owed := some ⟨.const 0 1,
             t0.view (.const 0 1), t0.touchOf a1 (.const 0 1), hw.timingCell 0, 0, true⟩ }
         ⟨.const 0 1, t0.view (.const 0 1),

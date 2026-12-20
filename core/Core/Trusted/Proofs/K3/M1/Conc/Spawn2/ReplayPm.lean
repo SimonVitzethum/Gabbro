@@ -200,47 +200,47 @@ theorem replay_pm {h h' : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
                   ((pm_ended0_of_pc_ne hinvv (by omega)).trans (pm_ended0_of_pc_ne hinv1' (by omega)).symm)
                   (by rw [pm_spawner_of_pc_ge4 hinvv (show (v0.ctl 0).pc = 7 ∨ (v0.ctl 0).pc = 8 ∨ (v0.ctl 0).pc = 9 ∨ (v0.ctl 0).pc = 10 from Or.inr (Or.inl hpcval)),
                     pm_spawner_of_pc_ge4 hinv1' (show (v1'.ctl 0).pc = 7 ∨ (v1'.ctl 0).pc = 8 ∨ (v1'.ctl 0).pc = 9 ∨ (v1'.ctl 0).pc = 10 from Or.inr (Or.inl hpc1'))])
-              have hshp0 : shp = 0 := by
-                cases hstep with
-                | act hfin hout hstarted hended hinstr hexec =>
-                  rw [hpc4, pPreempt_instr] at hinstr
-                  simp only [show ¬ ((7 : Nat) = 4) by omega, show ¬ ((7 : Nat) = 5) by omega,
-                    show ¬ ((7 : Nat) = 6) by omega, ↓reduceIte, Option.some.injEq] at hinstr
-                  subst hinstr
-                  cases hexec
-                  have haj := ctl_atJoin_fields (hu.2.2.2.2.2.2.2.2.2.1 0 0).2.2.2.2.2.2.2.2
-                    (elaborateText p_preempt)
-                  have hregA : ((s0.ctl 0).atJoin (elaborateText p_preempt)).reg 0 = 2 := by
-                    rw [haj.2.1 0, pm_reg_zero hu, if_pos (Or.inr (Or.inr hpc4))]
-                  have hlabA : ((s0.ctl 0).atJoin (elaborateText p_preempt)).lab 0 = 0 := by
-                    rw [haj.2.2.1 0, pm_lab_zero hu, if_neg (by omega)]
-                  have hctlA : ((s0.ctl 0).atJoin (elaborateText p_preempt)).ctlLab = 0 := by
-                    simp only [Ctl.ctlLab, haj.2.2.2.2.2.2.2, List.foldl_nil]
-                  have hheld : s0.ref.held 2 = [] :=
-                    hu.1.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1 2
-                  simp only [hregA, hheld, hlabA, hctlA, List.foldl_nil, joinLabel_zero_zero]
-              have hshp0' : shp' = 0 := by
-                cases hstep1' with
-                | act hfin hout hstarted hended hinstr hexec =>
-                  rw [hpc'0, pPreempt_instr] at hinstr
-                  simp only [show ¬ ((7 : Nat) = 4) by omega, show ¬ ((7 : Nat) = 5) by omega,
-                    show ¬ ((7 : Nat) = 6) by omega, ↓reduceIte, Option.some.injEq] at hinstr
-                  subst hinstr
-                  cases hexec
-                  have haj := ctl_atJoin_fields (hu'.2.2.2.2.2.2.2.2.2.1 0 0).2.2.2.2.2.2.2.2
-                    (elaborateText p_preempt)
-                  have hregA : ((u'.ctl 0).atJoin (elaborateText p_preempt)).reg 0 = 2 := by
-                    rw [haj.2.1 0, pm_reg_zero hu', if_pos (Or.inr (Or.inr hpc'0))]
-                  have hlabA : ((u'.ctl 0).atJoin (elaborateText p_preempt)).lab 0 = 0 := by
-                    rw [haj.2.2.1 0, pm_lab_zero hu', if_neg (by omega)]
-                  have hctlA : ((u'.ctl 0).atJoin (elaborateText p_preempt)).ctlLab = 0 := by
-                    simp only [Ctl.ctlLab, haj.2.2.2.2.2.2.2, List.foldl_nil]
-                  have hheld : u'.ref.held 2 = [] :=
-                    hu'.1.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1 2
-                  simp only [hregA, hheld, hlabA, hctlA, List.foldl_nil, joinLabel_zero_zero]
-              subst hshp0
-              subst hshp0'
-              refine ⟨some (.act 0 (some (.preempt 0 2 shp')) true d' cell' w' false) :: es'', v',
+              have hz : ∀ {hh : Hw} {s : CSys} {shp : Nat} {d cell w : Nat} {v : CSys},
+                  PmInv s → (s.ctl 0).pc = 7 →
+                  CStep (elaborateText p_preempt) (Decl.ofText p_preempt) hh s
+                    (some (.act 0 (some (.preempt 0 2 shp)) true d cell w false)) v → shp = 0 := by
+                intro hh s shp d cell w v hsInv hpc7 hs
+                have hgen : ∀ {e : Option CEv} {v' : CSys},
+                    CStep (elaborateText p_preempt) (Decl.ofText p_preempt) hh s e v' →
+                    e = some (.act 0 (some (.preempt 0 2 shp)) true d cell w false) → shp = 0 := by
+                  intro e v' hs' hev
+                  induction hs' with
+                  | act hfin hout hstarted hended hinstr hexec =>
+                    simp only [Option.some.injEq, CEv.act.injEq] at hev
+                    obtain ⟨hc1eq, hr, -⟩ := hev
+                    subst hc1eq
+                    rw [hpc7, pPreempt_instr] at hinstr
+                    simp only [show ¬ ((7 : Nat) = 4) by omega, show ¬ ((7 : Nat) = 5) by omega,
+                      show ¬ ((7 : Nat) = 6) by omega, ↓reduceIte, Option.some.injEq] at hinstr
+                    subst hinstr
+                    cases hexec
+                    injection hr with hr2
+                    simp only [Step.preempt.injEq] at hr2
+                    rw [← hr2.2.2]
+                    have haj := ctl_atJoin_fields (hsInv.2.2.2.2.2.2.2.2.2.1 0 0).2.2.2.2.2.2.2.2
+                      (elaborateText p_preempt)
+                    have hregA : ((s.ctl 0).atJoin (elaborateText p_preempt)).reg 0 = 2 := by
+                      rw [haj.2.1 0, pm_reg_zero hsInv, if_pos (Or.inr (Or.inr hpc7))]
+                    have hlabA : ((s.ctl 0).atJoin (elaborateText p_preempt)).lab 0 = 0 := by
+                      rw [haj.2.2.1 0, pm_lab_zero hsInv, if_neg (by omega)]
+                    have hctlA : ((s.ctl 0).atJoin (elaborateText p_preempt)).ctlLab = 0 := by
+                      simp only [Ctl.ctlLab, haj.2.2.2.2.2.2.2, List.foldl_nil]
+                    have hheld : s.ref.held 2 = [] :=
+                      hsInv.1.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1 2
+                    simp only [hregA, hheld, hlabA, hctlA, List.foldl_nil, joinLabel_zero_zero]
+                  | env ho => simp only [Option.some.injEq, reduceCtorEq] at hev
+                  | spec => simp only [Option.some.injEq, reduceCtorEq] at hev
+                  | noise => simp only [Option.some.injEq, reduceCtorEq] at hev
+                  | glitch => simp only [Option.some.injEq, reduceCtorEq] at hev
+                exact hgen hs rfl
+              have hshpeq : shp = shp' := (hz hu hpc4 hstep).trans (hz hu' hpc'0 hstep1').symm
+              subst hshpeq
+              refine ⟨some (.act 0 (some (.preempt 0 2 shp)) true d' cell' w' false) :: es'', v',
                 ReachesBy.cons _ hstep1' hr', hinv', hpcEq', hpc2Eq', hstartedEq', hended2Eq',
                 hended0Eq', hspwEq', ?_⟩
               rw [hseg]
@@ -266,36 +266,42 @@ theorem replay_pm {h h' : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
                     (by rw [hendv, hend1'])
                     (by rw [pm_spawner_of_pc_ge4 hinvv (Or.inr (Or.inr (Or.inr hpcval))),
                       pm_spawner_of_pc_ge4 hinv1' (Or.inr (Or.inr (Or.inr hpc1')))])
-                have hshp0 : shp = 0 := by
-                  cases hstep with
-                  | act hfin hout hstarted hended hinstr hexec =>
-                    rw [hpc7, pPreempt_instr] at hinstr
-                    simp only [show ¬ ((10 : Nat) = 4) by omega, show ¬ ((10 : Nat) = 5) by omega,
-                      show ¬ ((10 : Nat) = 6) by omega, show ¬ ((10 : Nat) = 7) by omega,
-                      show ¬ ((10 : Nat) = 8) by omega, show ¬ ((10 : Nat) = 9) by omega,
-                      ↓reduceIte, Option.some.injEq] at hinstr
-                    subst hinstr
-                    cases hexec
-                    have haj := ctl_atJoin_fields (hu.2.2.2.2.2.2.2.2.2.1 0 0).2.2.2.2.2.2.2.2
-                      (elaborateText p_preempt)
-                    simp only [Ctl.ctlLab, haj.2.2.2.2.2.2.2, List.foldl_nil]
-                have hshp0' : shp' = 0 := by
-                  have hpc'0 : (u'.ctl 0).pc = 10 := by rw [← hpcEq]; exact hpc7
-                  cases hstep1' with
-                  | act hfin hout hstarted hended hinstr hexec =>
-                    rw [hpc'0, pPreempt_instr] at hinstr
-                    simp only [show ¬ ((10 : Nat) = 4) by omega, show ¬ ((10 : Nat) = 5) by omega,
-                      show ¬ ((10 : Nat) = 6) by omega, show ¬ ((10 : Nat) = 7) by omega,
-                      show ¬ ((10 : Nat) = 8) by omega, show ¬ ((10 : Nat) = 9) by omega,
-                      ↓reduceIte, Option.some.injEq] at hinstr
-                    subst hinstr
-                    cases hexec
-                    have haj := ctl_atJoin_fields (hu'.2.2.2.2.2.2.2.2.2.1 0 0).2.2.2.2.2.2.2.2
-                      (elaborateText p_preempt)
-                    simp only [Ctl.ctlLab, haj.2.2.2.2.2.2.2, List.foldl_nil]
-                subst hshp0
-                subst hshp0'
-                refine ⟨some (.act 0 (some (.endCtx 0 shp')) true d' cell' w' false) :: es'', v',
+                have hz : ∀ {hh : Hw} {s : CSys} {shp : Nat} {d cell w : Nat} {v : CSys},
+                    PmInv s → (s.ctl 0).pc = 10 →
+                    CStep (elaborateText p_preempt) (Decl.ofText p_preempt) hh s
+                      (some (.act 0 (some (.endCtx 0 shp)) true d cell w false)) v → shp = 0 := by
+                  intro hh s shp d cell w v hsInv hpc10 hs
+                  have hgen : ∀ {e : Option CEv} {v' : CSys},
+                      CStep (elaborateText p_preempt) (Decl.ofText p_preempt) hh s e v' →
+                      e = some (.act 0 (some (.endCtx 0 shp)) true d cell w false) → shp = 0 := by
+                    intro e v' hs' hev
+                    induction hs' with
+                    | act hfin hout hstarted hended hinstr hexec =>
+                      simp only [Option.some.injEq, CEv.act.injEq] at hev
+                      obtain ⟨hc1eq, hr, -⟩ := hev
+                      subst hc1eq
+                      rw [hpc10, pPreempt_instr] at hinstr
+                      simp only [show ¬ ((10 : Nat) = 4) by omega, show ¬ ((10 : Nat) = 5) by omega,
+                        show ¬ ((10 : Nat) = 6) by omega, show ¬ ((10 : Nat) = 7) by omega,
+                        show ¬ ((10 : Nat) = 8) by omega, show ¬ ((10 : Nat) = 9) by omega,
+                        ↓reduceIte, Option.some.injEq] at hinstr
+                      subst hinstr
+                      cases hexec
+                      injection hr with hr2
+                      simp only [Step.endCtx.injEq] at hr2
+                      rw [← hr2.2]
+                      have haj := ctl_atJoin_fields (hsInv.2.2.2.2.2.2.2.2.2.1 0 0).2.2.2.2.2.2.2.2
+                        (elaborateText p_preempt)
+                      simp only [Ctl.ctlLab, haj.2.2.2.2.2.2.2, List.foldl_nil]
+                    | env ho => simp only [Option.some.injEq, reduceCtorEq] at hev
+                    | spec => simp only [Option.some.injEq, reduceCtorEq] at hev
+                    | noise => simp only [Option.some.injEq, reduceCtorEq] at hev
+                    | glitch => simp only [Option.some.injEq, reduceCtorEq] at hev
+                  exact hgen hs rfl
+                have hpc'0 : (u'.ctl 0).pc = 10 := by rw [← hpcEq]; exact hpc7
+                have hshpeq : shp = shp' := (hz hu hpc7 hstep).trans (hz hu' hpc'0 hstep1').symm
+                subst hshpeq
+                refine ⟨some (.act 0 (some (.endCtx 0 shp)) true d' cell' w' false) :: es'', v',
                   ReachesBy.cons _ hstep1' hr', hinv', hpcEq', hpc2Eq', hstartedEq', hended2Eq',
                   hended0Eq', hspwEq', ?_⟩
                 rw [hseg]
