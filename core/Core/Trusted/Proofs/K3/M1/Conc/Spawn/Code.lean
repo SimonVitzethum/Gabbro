@@ -96,6 +96,7 @@ theorem pSpawnJoin_instr : ∀ pc, (elaborateText p_spawnjoin).instr pc =
     have h := hbody 9 (.jump (pSpawnJoinD.length + 8)) (by rfl)
     simpa only [Nat.add_zero, elaborateStmt, elaborateOperand, Option.map_none] using h
   · have hlen : (placed p_spawnjoin).length ≤ pc := by
+      have hlen9 : pSpawnJoinD.length = 9 := rfl
       have hge : pSpawnJoinD.length + 10 ≤ pc := by omega
       simp only [p_spawnjoin, placed_printTextOf pSpawnJoin_textOk pSpawnJoin_ne,
         List.length_map, List.length_range]
@@ -180,6 +181,7 @@ theorem pPreempt_instr : ∀ pc, (elaborateText p_preempt).instr pc =
     have h := hbody 8 (.jump (pPreemptD.length + 7)) (by rfl)
     simpa only [Nat.add_zero, elaborateStmt, elaborateOperand, Option.map_none] using h
   · have hlen : (placed p_preempt).length ≤ pc := by
+      have hlen9 : pPreemptD.length = 9 := rfl
       have hge : pPreemptD.length + 9 ≤ pc := by omega
       simp only [p_preempt, placed_printTextOf pPreempt_textOk pPreempt_ne,
         List.length_map, List.length_range]
