@@ -151,18 +151,18 @@ theorem readX_executionOf {code : Code} {decl : Decl} {hw : Hw} {dom : Ctx → D
                 rcases hstep with ⟨_, hrevstep⟩ | ⟨d, shp, hfreestep⟩ | ⟨_, hquarstep⟩
                 · exact hio
                 · have hev : (Execution.ofList (readRun (State.empty dom dR) [] (emitted CEv.emit es)) dom dR).event r =
-                    some (.revoke hrevk.1 hrevk.2.1 hrevk.2.2.1) := hrevk.2.2.2.1
+                    some (.revoke hrevk.choose hrevk.choose_spec.choose hrevk.choose_spec.choose_spec.choose) := hrevk.choose_spec.choose_spec.choose_spec.1
                   obtain ⟨_, hs⟩ := reading_at (hev : (readRun (State.empty dom dR) [] (emitted CEv.emit es))[r]? = _)
                   obtain ⟨cap0, _, hr0, hh⟩ := readStep_revoke_inv hs.symm
-                  have h1 : (emitted CEv.emit es)[r] = .revoke hrevk.1 cap0 _ :=
+                  have h1 : (emitted CEv.emit es)[r] = .revoke hrevk.choose cap0 _ :=
                     hr0
                   rw [h1] at hfreestep
                   cases hfreestep
                 · have hev : (Execution.ofList (readRun (State.empty dom dR) [] (emitted CEv.emit es)) dom dR).event r =
-                    some (.revoke hrevk.1 hrevk.2.1 hrevk.2.2.1) := hrevk.2.2.2.1
+                    some (.revoke hrevk.choose hrevk.choose_spec.choose hrevk.choose_spec.choose_spec.choose) := hrevk.choose_spec.choose_spec.choose_spec.1
                   obtain ⟨_, hs⟩ := reading_at (hev : (readRun (State.empty dom dR) [] (emitted CEv.emit es))[r]? = _)
                   obtain ⟨cap0, _, hr0, hh⟩ := readStep_revoke_inv hs.symm
-                  have h1 : (emitted CEv.emit es)[r] = .revoke hrevk.1 cap0 _ :=
+                  have h1 : (emitted CEv.emit es)[r] = .revoke hrevk.choose cap0 _ :=
                     hr0
                   rw [h1] at hquarstep
                   cases hquarstep
@@ -274,18 +274,18 @@ theorem readX_executionOf {code : Code} {decl : Decl} {hw : Hw} {dom : Ctx → D
                 rcases hstep with ⟨_, hrevstep⟩ | ⟨d, shp, hfreestep⟩ | ⟨_, hquarstep⟩
                 · exact hio
                 · have hev : (Execution.ofList (readRun (State.empty dom dR) [] (emitted CEv.emit es)) dom dR).event r =
-                    some (.revoke hrevk.1 hrevk.2.1 hrevk.2.2.1) := hrevk.2.2.2.1
+                    some (.revoke hrevk.choose hrevk.choose_spec.choose hrevk.choose_spec.choose_spec.choose) := hrevk.choose_spec.choose_spec.choose_spec.1
                   obtain ⟨_, hs⟩ := reading_at (hev : (readRun (State.empty dom dR) [] (emitted CEv.emit es))[r]? = _)
                   obtain ⟨cap0, _, hr0, hh⟩ := readStep_revoke_inv hs.symm
-                  have h1 : (emitted CEv.emit es)[r] = .revoke hrevk.1 cap0 _ :=
+                  have h1 : (emitted CEv.emit es)[r] = .revoke hrevk.choose cap0 _ :=
                     hr0
                   rw [h1] at hfreestep
                   cases hfreestep
                 · have hev : (Execution.ofList (readRun (State.empty dom dR) [] (emitted CEv.emit es)) dom dR).event r =
-                    some (.revoke hrevk.1 hrevk.2.1 hrevk.2.2.1) := hrevk.2.2.2.1
+                    some (.revoke hrevk.choose hrevk.choose_spec.choose hrevk.choose_spec.choose_spec.choose) := hrevk.choose_spec.choose_spec.choose_spec.1
                   obtain ⟨_, hs⟩ := reading_at (hev : (readRun (State.empty dom dR) [] (emitted CEv.emit es))[r]? = _)
                   obtain ⟨cap0, _, hr0, hh⟩ := readStep_revoke_inv hs.symm
-                  have h1 : (emitted CEv.emit es)[r] = .revoke hrevk.1 cap0 _ :=
+                  have h1 : (emitted CEv.emit es)[r] = .revoke hrevk.choose cap0 _ :=
                     hr0
                   rw [h1] at hquarstep
                   cases hquarstep
