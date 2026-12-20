@@ -63,7 +63,10 @@ theorem simple_noSw (h : simpleOk evs = true) : ∀ i j, ¬ Sw (Execution.ofList
   · rcases hh with ⟨_, _, _, _, hi, _⟩ | ⟨_, _, _, hi, _⟩ | ⟨_, _, _, _, _, _, hi, _⟩ | ⟨_, hi⟩ |
       ⟨_, _, _, _, _, hi, _⟩ | ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, hi, _⟩ | ⟨_, _, _, _, hi, _⟩ |
       ⟨hi, _⟩ | ⟨_, _, _, hi, _⟩
-    all_goals (have := simple_of (dom := dom) h hi; cases this)
+    all_goals
+      first
+        | (have := simple_of (dom := dom) h hi; cases this)
+        | (rcases hi with hi | hi <;> (have := simple_of (dom := dom) h hi; cases this))
   · have hf := List.all_eq_true.mp (Bool.and_eq_true _ _ ▸ h).2 _ (mem_of_event hi)
     have := List.all_eq_true.mp hf _ (mem_of_event hj)
     rw [hc] at this
@@ -102,7 +105,7 @@ theorem simple_guarantees {o : Gabbro.Core.Ref.Ctx → Bool} (h : simpleOk evs =
   · show Temporal (Execution.ofList evs dom)
     refine ⟨fun i ev c hh hi hu => ?_, fun i c key dest hi => ?_,
       fun i c key nl v purpose algo dur nf hi => ?_, fun f g base gen hf _ => ?_, fun a b base s1 s2 gen o1 o2 l1 l2 k1 k2 p1 p2
-      ha _ => ?_, fun i l w hh e hi _ => ?_⟩
+      ha _ => ?_, fun i l w hh e hi ha => ?_⟩
     · have := hs hi
       cases ev <;> first | (cases this; done) | cases hu
     · have := hs hi
@@ -115,7 +118,6 @@ theorem simple_guarantees {o : Gabbro.Core.Ref.Ctx → Bool} (h : simpleOk evs =
     · obtain ⟨_, _, _, _, ha⟩ := ha
       have := hs ha
       cases this
-    · have := hs hi
   · show Disjoint (Execution.ofList evs dom)
     refine ⟨?_, ?_⟩
     · intro a b s g o l k p ha
