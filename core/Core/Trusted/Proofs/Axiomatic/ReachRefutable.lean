@@ -349,11 +349,11 @@ theorem FaultsMasked_erfuellbar :
         (∃ e, x.event j = some e ∧ e.ctx = c ∧ e.ofHw = false ∧ e.timing = false) →
         x.po i j ∨ x.po j i := by
     intro x hx
-    refine ⟨hx.1.1.poIrrefl, hx.1.1.poTrans, ?_⟩
+    refine ⟨hx.1.2.2.1.poIrrefl, hx.1.2.2.1.poTrans, ?_⟩
     intro c i j hij hi hj
     obtain ⟨e1, he1, hctx1, hw1, -⟩ := hi
     obtain ⟨e2, he2, hctx2, hw2, -⟩ := hj
-    exact hx.1.1.poTotal i j e1 e2 hij he1 he2 (by rw [hctx1, hctx2]) hw1 hw2
+    exact hx.1.2.2.1.poTotal i j e1 e2 hij he1 he2 (by rw [hctx1, hctx2]) hw1 hw2
   have hpoA : ∀ x, M.execsA "declare faults 0\n" h x → (∀ i, ¬ x.po i i) ∧
       (∀ i j k, x.po i j → x.po j k → x.po i k) ∧
       ∀ c i j, i ≠ j →
