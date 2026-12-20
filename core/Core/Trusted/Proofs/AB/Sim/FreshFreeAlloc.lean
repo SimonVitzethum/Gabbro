@@ -100,14 +100,17 @@ theorem freshFree_append_alloc {dom : Ctx → Domain} {dur : Option (Nat × Nat)
       constructor
       · intro hold
         refine Or.inl ⟨hold.1, ?_, ?_, ?_, ?_, ?_⟩
-        · simp [readStep]
-        · simp [readStep]
-        · intro l' hl'
-          simp [readStep] at hl'
+        · simp only [readStep, reduceCtorEq, not_false_eq_true]
+        · simp only [readStep, reduceCtorEq, not_false_eq_true]
+        · intro _ hU
+          simp only [Execution.Updates, Execution.WritesAt, Execution.Zeroes, Execution.FreshAt,
+            Execution.ResetsAt, Execution.Faults, hevlen'', reduceCtorEq] at hU
+          obtain ⟨c', base', size', gen', owner', label', kind', purpose', d', ly', shp', hev', hb1, hb2, hnk⟩ := hU
+          exact hnk (hkeepsiff.mpr hkeep)
         · rintro ⟨c', base', size', gen', owner', label', kind', purpose', d', ly', shp', content', heq, -, -⟩
-          simp [readStep] at heq
+          simp only [readStep, reduceCtorEq] at heq
         · intro l' heq' _ w' hh' ee' hev'' hw' hloc' hwlt
-          simp [readStep] at heq'
+          simp only [readStep, reduceCtorEq] at heq'
       · rintro (⟨holdF, -, -, -, -⟩ | ⟨c', base', size', gen', owner', label', kind', purpose',
           d', ly', shp', content', heq, -, -, -⟩)
         · refine ⟨holdF, ?_⟩
@@ -128,21 +131,22 @@ theorem freshFree_append_alloc {dom : Ctx → Domain} {dur : Option (Nat × Nat)
           rw [decide_eq_true hcov] at hold2
           simp only [Bool.not_true, Bool.false_eq_true] at hold2
         refine Or.inl ⟨hold1, ?_, ?_, ?_, ?_, ?_⟩
-        · simp [readStep]
-        · simp [readStep]
-        · intro l' hl'
-          simp [readStep] at hl'
+        · simp only [reduceCtorEq, not_false_eq_true]
+        · simp only [reduceCtorEq, not_false_eq_true]
+        · intro _ hP
+          rw [hkf] at hP
+          cases hP.1
         · rintro ⟨c', base', size', gen', owner', label', kind', purpose', d', ly', shp', content', heq, -, -⟩
-          simp [readStep] at heq
+          simp only [reduceCtorEq] at heq
         · intro l' heq' _ w' hh' ee' hev'' hw' hloc' hwlt
-          simp [readStep] at heq'
+          simp only [reduceCtorEq] at heq'
       · rintro (⟨holdF, -, -, hcl1, -, -⟩ | ⟨c', base', size', gen', owner', label', kind', purpose',
           d', ly', shp', content', heq, -, -, -⟩)
         · refine ⟨holdF, ?_⟩
           by_cases hcov : base ≤ l ∧ l < base + size
           · exfalso
-            exact absurd (hupd.mpr (by simp [hkf])) (hcl1 (fun l' hl' => by simp only [readStep, Option.some.injEq, reduceCtorEq] at hl'))
-          · simp only [decide_eq_false hcov, Bool.false_or, Bool.not_false, eq_self_iff_true]
+            exact absurd (hupd.mpr (fun h => by rw [hkf] at h; cases h.1)) (hcl1 (fun l' hl' => by simp only [readStep, Option.some.injEq, reduceCtorEq] at hl'))
+          · simp only [decide_eq_false hcov, hcov, Bool.false_or, Bool.not_false, eq_self_iff_true]
         · simp only [readStep, Option.some.injEq, reduceCtorEq] at heq
   ·
     simp only [Step.apply, PendingAt, readStep, hevlen, reduceCtorEq, hpt]
@@ -231,18 +235,8 @@ theorem freshFree_append_allocFresh {dom : Ctx → Domain} {dur : Option (Nat ×
       · intro hold
         refine Or.inl ⟨hold.1, fun h => (by simp only [readStep, Option.some.injEq, reduceCtorEq] at h), fun h => (by simp only [readStep, Option.some.injEq, reduceCtorEq] at h), ?_, ?_, ?_⟩
         · intro _ hU
-          rcases hU with (⟨hh, e', a', d', hev', -, -⟩ | ⟨l', w', hh', ee', hev', -, -, -, -, -⟩) |
-            (⟨c', base', size', gen', owner', label', kind', purpose', d', ly', shp', hev', -, -, -⟩ |
-             ⟨cc, hh2, hev', -⟩) | hF | hR | ⟨v, hfv⟩
-          · exact absurd (hevlen'.symm.trans hev') (by simp only [readStep, Option.some.injEq, reduceCtorEq, not_false_eq_true])
-          · exact absurd (hevlen'.symm.trans hev') (by simp only [readStep, Option.some.injEq, reduceCtorEq, not_false_eq_true])
-          · exact absurd (hevlen'.symm.trans hev') (by simp only [readStep, Option.some.injEq, reduceCtorEq, not_false_eq_true])
-          · exact absurd (hevlen'.symm.trans hev') (by simp only [readStep, Option.some.injEq, reduceCtorEq, not_false_eq_true])
-          · obtain ⟨c', base', size', gen', owner', label', kind', purpose', d', ly', shp', content', hev', hb1, hb2, hnk⟩ := hF
-            exact hnk (hkeepsiff.mpr hkeep)
-          · obtain ⟨d', a', c', b', s', g', o', lab', k', p', hev', -⟩ := hR
-            exact absurd (hevlen'.symm.trans hev') (by simp only [readStep, Option.some.injEq, reduceCtorEq, not_false_eq_true])
-          · exact absurd (hevlen'.symm.trans hfv) (by simp only [readStep, Option.some.injEq, reduceCtorEq, not_false_eq_true])
+          obtain ⟨c', base', size', gen', owner', label', kind', purpose', d', ly', shp', content', hev', hb1, hb2, hnk⟩ := hU
+          exact hnk (hkeepsiff.mpr hkeep)
         · rintro ⟨c', base', size', gen', owner', label', kind', purpose', d', ly', shp', content', heq, hb1, hb2⟩
           obtain ⟨rfl, -, -, -, -, -, -, -, -, -, -, -⟩ := heq
           obtain ⟨hold1, hold2⟩ := hold
@@ -290,18 +284,9 @@ theorem freshFree_append_allocFresh {dom : Ctx → Domain} {dur : Option (Nat ×
           · intro _ hU
             simp only [Execution.Updates, Execution.WritesAt, Execution.Zeroes, Execution.FreshAt,
               Execution.ResetsAt, Execution.Faults, hevlen', reduceCtorEq, or_false, false_or] at hU
-            rcases hU with (⟨hh, e', a', d', hev', -, -⟩ | ⟨l', w', hh', ee', hev', -, -, -, -, -⟩) |
-              (⟨c', base', size', gen', owner', label', kind', purpose', d', ly', shp', hev', -, -, -⟩ |
-               ⟨cc, hh2, hev', -⟩) | hF | hR | ⟨v, hfv⟩
-            · simp at hev'
-            · simp at hev'
-            · simp at hev'
-            · simp at hev'
-            · obtain ⟨c', base', size', gen', owner', label', kind', purpose', d', ly', shp', content', hev', hb1, hb2, -⟩ := hF
-              obtain ⟨rfl, -, -, -, -, -, -, -, -, -, -⟩ := Option.some.inj hev'
-              exact hncov ⟨hb1, hb2⟩
-            · simp at hR
-            · simp at hfv
+            obtain ⟨c', base', size', gen', owner', label', kind', purpose', d', ly', shp', content', hev', hb1, hb2, -⟩ := hU
+            obtain ⟨rfl, -, -, -, -, -, -, -, -, -, -, -⟩ := Option.some.inj hev'
+            exact hncov ⟨hb1, hb2⟩
           · rintro ⟨c', base', size', gen', owner', label', kind', purpose', d', ly', shp', content', heq, hb1, hb2⟩
             simp only [readStep] at heq
             obtain ⟨rfl, -, -, -, -, -, -, -, -, -, -, -⟩ := heq
