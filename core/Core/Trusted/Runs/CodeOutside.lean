@@ -16,7 +16,10 @@ namespace Gabbro.Core.Ref
     question, any word payload, label `Decl.qlabel` (a random answer at most once per ask under
     row 17); a relaxed outside write; crash/fault when the hardware allows. A confined party writes
     only through writable held handles on the pages its handle-generation cell touches (whole pages,
-    beside the cell too, which breaks memory safety).
+    beside the cell too, which breaks memory safety), or through a stale cached translation in its
+    `devCache` entry (left when it lost its last handle of the cell, gate held-any at the loss
+    time) on the pages of the cached extent — the write right is read from the step's `cap` in
+    either branch, as in B (`Holds ∨ StaleBefore`).
     Recorded `ty`/`width` are access recording, not a capability: the slot pair inside the live cell at a
     slot start, free at layout holes, beside the cell, and through a stale cached translation once the
     cell ended/was reallocated, as in B. Rows 24–26: an undeclared party reads/writes any word, copies a
@@ -28,7 +31,7 @@ def OutsideStep (decl : Decl) (hw : Hw) (conf : Ctx → Bool) (faults crashes : 
         (s.received.filter fun p => p.1 == c && p.2.qid == m.qid).length <
         (s.askedBy.filter fun p => p.1 == c && p.2 == m.qid).length)
   | .access c cap ev a dur => decl.outside c = true ∧ (ev.kind = .write → hw.dmaCoherent = true) ∧
-      (conf c = true → cap ∈ s.held c ∧ (ev.kind = .write → cap.write = true) ∧
+      (conf c = true → ((cap ∈ s.held c ∧ (ev.kind = .write → cap.write = true) ∧
         (((cap.loc, cap.gen) ∉ s.revoked ∧
           ∃ cell, s.cells cap.loc = some cell ∧ cap.gen = cell.gen ∧ OnPages hw cap.loc cell.size ev.loc ∧
             (cap.loc ≤ ev.loc → ev.loc < cap.loc + cell.size →
@@ -40,12 +43,20 @@ def OutsideStep (decl : Decl) (hw : Hw) (conf : Ctx → Bool) (faults crashes : 
           ∀ cell, s.cells cap.loc = some cell → cell.state = .live → cap.gen = cell.gen →
             cap.loc ≤ ev.loc → ev.loc < cap.loc + cell.size →
               cell.layout (ev.loc - cap.loc) = none ∨
-                cell.layout (ev.loc - cap.loc) = some (ev.ty, ev.width)))) ∧
+                cell.layout (ev.loc - cap.loc) = some (ev.ty, ev.width))))) ∨
+      ((ev.kind = .write → cap.write = true) ∧
+        ((hw.iommuFlushOnRevoke = false ∨ (cap.loc, cap.gen) ∉ s.revoked) ∧
+          ∃ sz, (c, cap.loc, cap.gen, sz) ∈ s.devCache ∧
+          OnPages hw cap.loc sz ev.loc ∧
+          ∀ cell, s.cells cap.loc = some cell → cell.state = .live → cap.gen = cell.gen →
+            cap.loc ≤ ev.loc → ev.loc < cap.loc + cell.size →
+              cell.layout (ev.loc - cap.loc) = none ∨
+                cell.layout (ev.loc - cap.loc) = some (ev.ty, ev.width))))) ∧
       ev.ctx = c ∧ (ev.kind = .write ∨ ev.kind = .read) ∧ ev.order = .rlx ∧ ev.rf = none ∧ ev.label = 0 ∧
         a = none ∧ dur = 0 ∧
       ev.value < 2 ^ 64 ∧ (ev.kind = .read → ev.value = s.word ev.loc)
   | .devWrite c cap ev => decl.outside c = true ∧ hw.dmaCoherent = false ∧ ev.kind = .write ∧
-      (conf c = true → cap ∈ s.held c ∧ cap.write = true ∧
+      (conf c = true → ((cap ∈ s.held c ∧ cap.write = true ∧
         (((cap.loc, cap.gen) ∉ s.revoked ∧
           ∃ cell, s.cells cap.loc = some cell ∧ cap.gen = cell.gen ∧ OnPages hw cap.loc cell.size ev.loc ∧
             (cap.loc ≤ ev.loc → ev.loc < cap.loc + cell.size →
@@ -57,7 +68,15 @@ def OutsideStep (decl : Decl) (hw : Hw) (conf : Ctx → Bool) (faults crashes : 
           ∀ cell, s.cells cap.loc = some cell → cell.state = .live → cap.gen = cell.gen →
             cap.loc ≤ ev.loc → ev.loc < cap.loc + cell.size →
               cell.layout (ev.loc - cap.loc) = none ∨
-                cell.layout (ev.loc - cap.loc) = some (ev.ty, ev.width)))) ∧
+                cell.layout (ev.loc - cap.loc) = some (ev.ty, ev.width))))) ∨
+      (cap.write = true ∧
+        ((hw.iommuFlushOnRevoke = false ∨ (cap.loc, cap.gen) ∉ s.revoked) ∧
+          ∃ sz, (c, cap.loc, cap.gen, sz) ∈ s.devCache ∧
+          OnPages hw cap.loc sz ev.loc ∧
+          ∀ cell, s.cells cap.loc = some cell → cell.state = .live → cap.gen = cell.gen →
+            cap.loc ≤ ev.loc → ev.loc < cap.loc + cell.size →
+              cell.layout (ev.loc - cap.loc) = none ∨
+                cell.layout (ev.loc - cap.loc) = some (ev.ty, ev.width))))) ∧
       ev.ctx = c ∧ ev.order = .rlx ∧ ev.rf = none ∧ ev.label = 0 ∧ ev.value < 2 ^ 64
   | .drainDev l => hw.dmaCoherent = false ∧ ∃ c via ev, (c, via, ev) ∈ s.devPending ∧ ev.loc = l
   | .flushDev c _ _ => decl.outside c = true
