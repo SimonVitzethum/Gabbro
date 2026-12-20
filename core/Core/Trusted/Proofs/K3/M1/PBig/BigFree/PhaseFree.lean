@@ -199,7 +199,7 @@ theorem pBigPhase_intro_free {v : CSys} {q : Nat} (hpc : (v.ctl 0).pc = q)
       (q ≠ pBigBase + 136 ∧ q ≠ pBigBase + 135 → v.ref.locks 0 = none)))
     (hfail : PBigFailAt q v := by
       unfold PBigFailAt
-      refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, fun h => absurd h (by omega)⟩ <;> intro h <;>
+      refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;> intro h <;>
         first | exact absurd h.1 (by omega) | exact absurd h (by omega)) :
     PBigPhaseFree v := by
   unfold PBigPhaseFree

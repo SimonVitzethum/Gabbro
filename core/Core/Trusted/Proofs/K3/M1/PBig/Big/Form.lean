@@ -43,8 +43,7 @@ def PBigForm (s : State) (r : Step) : Prop :=
       (∀ off, off < size → layout off = some (0, 1)) ∧
       ((kind = .data ∧ purpose = 0) ∨ (kind = .key ∧ purpose = 3) ∨
         (kind = .nonce ∧ purpose = 0))) ∨
-  (∃ cap d shp, r = .free 0 cap d shp ∧ Usable s 0 cap ∧
-    (cap.write = true ∨ s.creator cap.loc cap.gen = 0)) ∨
+  (∃ cap d shp, r = .free 0 cap d shp ∧ Usable s 0 cap ∧ cap.write = true) ∨
   (∃ cap, r = .erase 0 cap ∧ Usable s 0 cap ∧ cap.write = true) ∨
   (∃ cap, r = .quarantine 0 cap ∧ Usable s 0 cap) ∨
   (∃ cap, r = .persist 0 cap ∧ Usable s 0 cap) ∨

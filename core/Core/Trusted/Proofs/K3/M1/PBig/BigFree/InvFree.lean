@@ -392,7 +392,7 @@ theorem pBigInvFree_init {M : CodeModel} (hM : M.elaborate = elaborateText)
       fun h => absurd h (by omega), fun h => absurd h.1 (by omega),
       fun h => absurd h (by omega),
       fun h => absurd h (by omega), fun h => absurd h (by omega),
-      fun h => absurd h (by omega), fun h => absurd h (by omega)⟩
+      fun h => absurd h (by omega)⟩
   · exact hshapeLab
   · exact hdevPending.1
   · intro b cell hb

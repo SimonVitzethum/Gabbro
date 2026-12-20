@@ -62,9 +62,8 @@ theorem allocPairBody_textOk {ok next : Nat} {op : Stmt} (hop : StmtTextOk op) :
   · exact stmtTextOk_free
 
 /-- An allocation pair around one operation on its handle, with no trailing free: for the
-    operations that end the cell's usability themselves (quarantine, revoke) a following free
-    would name a handle that is no longer usable; for `protect` the free follows as the head
-    of the next segment (`pBigRevokeSeg` at `p_big`), through the creator disjunct.
+    operations that end the cell's usability themselves (quarantine, revoke) or take its
+    write right (protect), a following free would name a handle that is no longer usable.
     The allocation is status-checked exactly as in `allocPairBody`. -/
 def allocOpBody (ok next : Nat) (op : Stmt) : List Stmt :=
   [.const (.num 0) 512, .allocS (.num 1) (.num 8) (.num 0) 0 0 0 false,

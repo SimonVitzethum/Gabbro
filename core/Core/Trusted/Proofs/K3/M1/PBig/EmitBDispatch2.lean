@@ -118,7 +118,7 @@ theorem instrCases_93_98 {M : CodeModel} (F : PBigFacts M) {pc : Nat} {ins : Ins
 theorem instrCases_98_102 {M : CodeModel} (F : PBigFacts M) {pc : Nat} {ins : Instr}
     (hins : (M.code p_big).instr pc = some ins)
     (hlo : pBigBase + 98 ≤ pc) (hhi : pc < pBigBase + 102) :
-    (pc = pBigBase + 98 ∧ ins = .free 1) ∨
+    (pc = pBigBase + 98 ∧ ins = .const 3 1) ∨
     (pc = pBigBase + 99 ∧ ins = .const 3 1) ∨
     (pc = pBigBase + 100 ∧ ins = .const 3 1) ∨
     (pc = pBigBase + 101 ∧ ins = .allocP 1 9 3 0 0) := by
