@@ -80,6 +80,13 @@ theorem protectState_write_not_memorySafeAt :
   have h1 := hw rfl
   cases h1
 
+/-- An erase by the read-only creator is still not memory-safe in A: an erase
+    keeps the write right. -/
+theorem protectState_erase_not_memorySafeAt :
+    ¬ memorySafeAt protectState (.erase 1 protectCap) := by
+  rintro ⟨-, hw⟩
+  cases hw
+
 end Gabbro.Core.Ref
 
 namespace Gabbro.Core.Axiomatic
@@ -111,5 +118,116 @@ theorem not_spatialAccess_write_component {x : Execution} {i : Nat} {h : Handle}
   have h1 := hc hw
   rw [hwr] at h1
   cases h1
+
+/-- The creator-witness execution: allocation by context `1`, then its free
+    through the read-only handle. -/
+def typedWitnessCreator : Execution :=
+  Execution.ofList [.alloc 1 0 1 0 0 0 .data 0 0 (fun _ => some (0, 1)) 0,
+    .free 1 ⟨0, 0, false⟩ 0 0] (fun _ => 0) none
+
+/-- The before-witness execution: the free precedes the allocation. -/
+def typedWitnessBefore : Execution :=
+  Execution.ofList [.free 1 ⟨0, 0, false⟩ 0 0,
+    .alloc 1 0 1 0 0 0 .data 0 0 (fun _ => some (0, 1)) 0] (fun _ => 0) none
+
+/-- The non-creator-witness execution: allocation by context `2`, free by `1`. -/
+def typedWitnessOther : Execution :=
+  Execution.ofList [.alloc 2 0 1 0 0 0 .data 0 0 (fun _ => some (0, 1)) 0,
+    .free 1 ⟨0, 0, false⟩ 0 0] (fun _ => 0) none
+
+/-- On the creator witness, the free clause of `Typed` holds: the creator's
+    allocation precedes the free, and the cell is live at the free. -/
+theorem typedFree_creator_witness :
+    ∀ i c h d shp, typedWitnessCreator.event i = some (.free c h d shp) →
+      h.write = true ∨ ∃ a size owner label kind purpose dur ly shp, a < i ∧
+        typedWitnessCreator.event a =
+          some (.alloc c h.base size h.gen owner label kind purpose dur ly shp) ∧
+        typedWitnessCreator.LiveAt i h.base h.gen := by
+  intro i c h d shp he
+  have he0 : typedWitnessCreator.event 0 =
+      some (.alloc 1 0 1 0 0 0 .data 0 0 (fun _ => some (0, 1)) 0) := rfl
+  have he1 : typedWitnessCreator.event 1 = some (.free 1 ⟨0, 0, false⟩ 0 0) := rfl
+  have hen : ∀ k, 2 ≤ k → typedWitnessCreator.event k = none := by
+    intro k hk
+    show ([.alloc 1 0 1 0 0 0 .data 0 0 (fun _ => some (0, 1)) 0,
+      .free 1 ⟨0, 0, false⟩ 0 0] : List Ev)[k]? = none
+    rw [List.getElem?_eq_none_iff]
+    exact hk
+  cases i with
+  | zero =>
+    rw [he0] at he
+    cases he
+  | succ i =>
+    cases i with
+    | zero =>
+      rw [he1] at he
+      cases he
+      refine Or.inr ⟨0, 1, 0, 0, .data, 0, 0, (fun _ => some (0, 1)), 0, by omega, he0, ?_⟩
+      refine ⟨0, 1, 0, 0, .data, 0, ⟨1, 0, (fun _ => some (0, 1)), 0, he0⟩, ?_, ?_, ?_⟩
+      · exact Hb.po ⟨by omega, .alloc 1 0 1 0 0 0 .data 0 0 (fun _ => some (0, 1)) 0,
+          .free 1 ⟨0, 0, false⟩ 0 0, he0, he1, rfl, rfl, rfl⟩
+      · rintro ⟨k, hk, -, -⟩
+        cases k with
+        | zero =>
+          rw [he0] at hk
+          cases hk
+        | succ k =>
+          cases k with
+          | zero =>
+            rw [he1] at hk
+            cases hk
+          | succ k =>
+            rw [hen (by omega)] at hk
+            cases hk
+      · intro f hf
+        rcases hf with ⟨c', h', d', shp', hev, -, -⟩ | ⟨c', h', hev, -, -⟩ | ⟨c', h', hev, -, -⟩
+        all_goals
+          cases f with
+          | zero =>
+            rw [he0] at hev
+            cases hev
+          | succ f =>
+            cases f with
+            | zero => exact Or.inl rfl
+            | succ f =>
+              rw [hen (by omega)] at hev
+              cases hev
+    | succ i =>
+      rw [hen (by omega)] at he
+      cases he
+
+/-- On the before-witness, the free clause of `Typed` fails: no allocation
+    precedes the free. -/
+theorem not_typedFree_before_alloc :
+    ¬ ∀ i c h d shp, typedWitnessBefore.event i = some (.free c h d shp) →
+      h.write = true ∨ ∃ a size owner label kind purpose dur ly shp, a < i ∧
+        typedWitnessBefore.event a =
+          some (.alloc c h.base size h.gen owner label kind purpose dur ly shp) ∧
+        typedWitnessBefore.LiveAt i h.base h.gen := by
+  intro hall
+  have h1 := hall 0 1 ⟨0, 0, false⟩ 0 0 rfl
+  rcases h1 with hw | ⟨a, -, -, -, -, -, -, -, -, ha, -, -⟩
+  · cases hw
+  · omega
+
+/-- On the non-creator witness, the free clause of `Typed` fails: the only
+    allocation before the free is by another context. -/
+theorem not_typedFree_noncreator :
+    ¬ ∀ i c h d shp, typedWitnessOther.event i = some (.free c h d shp) →
+      h.write = true ∨ ∃ a size owner label kind purpose dur ly shp, a < i ∧
+        typedWitnessOther.event a =
+          some (.alloc c h.base size h.gen owner label kind purpose dur ly shp) ∧
+        typedWitnessOther.LiveAt i h.base h.gen := by
+  intro hall
+  have h1 := hall 1 1 ⟨0, 0, false⟩ 0 0 rfl
+  rcases h1 with hw | ⟨a, -, -, -, -, -, -, -, -, ha, hev, -⟩
+  · cases hw
+  · have ha0 : a = 0 := by omega
+    subst ha0
+    have he0 : typedWitnessOther.event 0 =
+        some (.alloc 2 0 1 0 0 0 .data 0 0 (fun _ => some (0, 1)) 0) := rfl
+    rw [he0] at hev
+    simp only [Option.some.injEq, Ev.alloc.injEq] at hev
+    omega
 
 end Gabbro.Core.Axiomatic
