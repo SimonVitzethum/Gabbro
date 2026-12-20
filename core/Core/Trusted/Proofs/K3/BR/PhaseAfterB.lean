@@ -123,7 +123,7 @@ theorem trim_step {x : Execution} {hw : Hw} {φ φ₁ : BPhaseL} {t : TCtl} {i :
           · show decide (n ≤ i) = true
             exact decide_eq_true (by omega)
           · have hi1 : i < p.1 := hhead p hp
-            show decide (n ≤ i) = true
+            show decide (n ≤ p.1) = true
             exact decide_eq_true (by omega))
       rwa [hself]
     · intro j e' hmem hj
@@ -172,7 +172,11 @@ theorem phaseAfter_p0_pc1 {x : Execution} {hw : Hw} {t : TCtl} {evs : List (Nat 
         List.filter_cons_of_pos (decide_eq_true hi)
       rw [hfilt, hinsq]
       exact Or.inl (by
-        simp only [phaseAfter_cons, phaseStep_tick_p0, phaseStep_tick_pc1])
+        change phaseAfter .p0 ((i, Ev.tick 0 (hw.dur (.const 0 0) p.w p.view) false) ::
+            evs.filter (fun p => decide (p.1 < n))) =
+          phaseAfter .pc1 ((i, Ev.tick 0 (hw.dur (.const 0 0) p.w p.view) false) ::
+            evs.filter (fun p => decide (p.1 < n)))
+        rw [phaseAfter_cons, phaseAfter_cons, phaseStep_tick_p0, phaseStep_tick_pc1])
     · have hfilt : ((i, Ev.tick 0 (hw.dur p.ins p.w p.view) p.ins.readsArrival) :: evs).filter
           (fun p => decide (p.1 < n)) = evs.filter (fun p => decide (p.1 < n)) :=
         List.filter_cons_of_neg (by simp only [decide_eq_true_eq]; exact hi)
@@ -211,8 +215,9 @@ theorem phaseAfter_p0_pc1 {x : Execution} {hw : Hw} {t : TCtl} {evs : List (Nat 
     · have hfilt : ((i, Ev.recv 0 m) :: evs).filter (fun p => decide (p.1 < n)) =
           (i, Ev.recv 0 m) :: evs.filter (fun p => decide (p.1 < n)) :=
         List.filter_cons_of_pos (decide_eq_true hi)
-      rw [hfilt, phaseAfter_cons, phaseAfter_cons, (phaseStep_stay .p0).1,
-        (phaseStep_stay .pc1).1]
+      have hs0 : phaseStep .p0 (.recv 0 m) = .p0 := rfl
+      have hs1 : phaseStep .pc1 (.recv 0 m) = .pc1 := rfl
+      rw [hfilt, phaseAfter_cons, phaseAfter_cons, hs0, hs1]
       exact ih ht (List.pairwise_cons.mp hsorted).2
     · have hfilt : ((i, Ev.recv 0 m) :: evs).filter (fun p => decide (p.1 < n)) =
           evs.filter (fun p => decide (p.1 < n)) :=
