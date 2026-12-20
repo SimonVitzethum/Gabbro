@@ -395,7 +395,13 @@ theorem reading_runtime {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Ru
     reading_lockExclusive hg.lockDiscipline (not_mem_restore_of_cryptoHygienic hg.cryptoHygienic) dom,
     reading_fresh hg.memorySafe (reading_hb_forward horig hg)
       (reading_freshGen (State.empty dom dR) run dom (not_mem_restore_of_cryptoHygienic hg.cryptoHygienic)) (not_mem_restore_of_cryptoHygienic hg.cryptoHygienic) (not_mem_undWrite_of_memorySafe hg.memorySafe),
-    reading_crashTotal _ dom, reading_waitsOrdered dom run,
+    fun k i hk hi hne => by
+      rcases hk with hk | hk
+      · exact reading_crashTotal (readRun (State.empty dom dR) [] run) dom k i hk hi hne
+      · rcases Nat.lt_or_gt_of_ne hne with hik | hik
+        · exact Or.inl (hb_to_crashWarm hik (by exact isSome_of_lt hi) hk)
+        · exact Or.inr (hb_from_crashWarm hik hk (by exact isSome_of_lt hi)),
+    reading_waitsOrdered dom run,
     reading_lockFifo horig hg.lockDiscipline (not_mem_restore_of_cryptoHygienic hg.cryptoHygienic)
       (reading_hb_forward horig hg),
     reading_scOrder (decl := decl) (hw := hw) (reading_hb_forward horig hg),
