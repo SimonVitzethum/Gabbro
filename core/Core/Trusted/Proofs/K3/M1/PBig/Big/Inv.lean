@@ -271,39 +271,74 @@ theorem creator_apply_of_cells_eq {s : State} {st : Step}
   all_goals rfl
 
 /-- A step whose cells are the old cells with the cell at `a` mapped by a
-    generation-preserving function changes no creator either: every step but
-    `alloc` leaves the creator field untouched, and an `alloc` cannot have
-    this cell form (its new cell has a fresh generation). -/
-theorem creator_apply_of_cells_upd_map {s : State} {st : Step} {a : Nat} {f : Cell → Cell}
+    generation-preserving function keeps every cell's creator at `0`, given
+    the step before it did: every step but `alloc` leaves the creator field
+    untouched, and an `alloc` cannot have this cell form at `a` or at its own
+    base (its new cell has a fresh generation). -/
+theorem creator0_apply_of_cells_upd_map {s : State} {st : Step} {a : Nat} {f : Cell → Cell}
     (hgen : ∀ cell, (f cell).gen = cell.gen)
     (h : ∀ b, (Step.apply s st).cells b =
-      upd s.cells a ((s.cells a).map f) b) :
-    (Step.apply s st).creator = s.creator := by
+      upd s.cells a ((s.cells a).map f) b)
+    (h0 : ∀ b cell, s.cells b = some cell → s.creator b cell.gen = 0) :
+    ∀ b cell, (Step.apply s st).cells b = some cell →
+      (Step.apply s st).creator b cell.gen = 0 := by
+  intro b cell hb
   cases st
-  · -- `alloc`: the recorded cell has a fresh generation; contradictory.
+  · -- `alloc`: contradictory at its base, whichever `a` is.
     exfalso
     rename_i c base size label kind purpose dur layout exec shape
-    have hb := h base
+    have hbA := h base
     have hcells : (Step.apply s (.alloc c base size label kind purpose dur layout exec
         shape)).cells = upd s.cells base (some
         { size := size, owner := s.dom c,
           gen := (s.cells base).elim 0 (fun cell => cell.gen + 1), label := label, kind := kind,
           purpose := purpose, state := CellState.live, layout := layout, exec := exec }) :=
       rfl
-    rw [hcells, updAtSelf] at hb
-    cases hcb : s.cells base with
-    | none =>
-      rw [hcb] at hb
-      simp only [Option.map_none] at hb
-      cases hb
-    | some old =>
-      rw [hcb] at hb
-      simp only [Option.map_some, Option.some.injEq] at hb
-      have hgen2 := congrArg Cell.gen hb
-      rw [hgen old] at hgen2
-      have hgen3 : old.gen + 1 = old.gen := hgen2
-      omega
-  all_goals rfl
+    rw [hcells, updAtSelf] at hbA
+    by_cases ha : a = base
+    · subst ha
+      rw [updAtSelf] at hbA
+      cases hcb : s.cells base with
+      | none =>
+        rw [hcb] at hbA
+        cases hbA
+      | some old =>
+        rw [hcb] at hbA
+        simp only [Option.map_some, Option.some.injEq] at hbA
+        have hgen2 := congrArg Cell.gen hbA
+        rw [hgen old] at hgen2
+        have hgen3 : old.gen + 1 = old.gen := hgen2
+        omega
+    · rw [updAtOther _ _ (Ne.symm ha)] at hbA
+      cases hcb : s.cells base with
+      | none =>
+        rw [hcb] at hbA
+        cases hbA
+      | some old =>
+        rw [hcb] at hbA
+        simp only [Option.some.injEq] at hbA
+        have hgen2 := congrArg Cell.gen hbA
+        have hgen3 : old.gen + 1 = old.gen := hgen2.symm
+        omega
+  all_goals
+    show s.creator b cell.gen = 0
+    have hb' := hb
+    rw [h b] at hb'
+    by_cases hb1 : b = a
+    · subst hb1
+      rw [updAtSelf] at hb'
+      cases hcv : s.cells a with
+      | none =>
+        rw [hcv] at hb'
+        cases hb'
+      | some c0 =>
+        rw [hcv] at hb'
+        simp only [Option.map_some, Option.some.injEq] at hb'
+        subst hb'
+        rw [hgen c0]
+        exact h0 a c0 hcv
+    · rw [updAtOther _ _ hb1] at hb'
+      exact h0 b cell hb'
 
 /-- A transient run changes none of the reference fields the invariant reads. -/
 theorem spec_fields {s : State} {c : Ctx} {pc n cell w ds : Nat} {sc : List TChoice} :
