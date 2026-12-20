@@ -59,27 +59,19 @@ def deviceQuestionsDisjoint (ps₁ ps₂ : List Nat) : Prop :=
   (paramsOf ps₁).qbase % Nat.gcd (max 1 (paramsOf ps₁).stride) (max 1 (paramsOf ps₂).stride) ≠
     (paramsOf ps₂).qbase % Nat.gcd (max 1 (paramsOf ps₁).stride) (max 1 (paramsOf ps₂).stride)
 
-/-- The declarations of the text are well formed: every `declare` line of the header has a listed form, no
-    device is declared for context `0` (which it would replace), no device context is an outside party or an
-    entry, context `0` is no outside party, every bound `p / r` is non-degenerate (an ending bound has `0 < p ≤ r`, a
-    privacy factor has `0 < r ≤ p`, a
-guessing bound has `p < r` with `0 < k`, a declared share is above zero), a bound on the time
-    to end counts at least one step (none is no bound, and A, B and S read it alike), the
-    weights of every random question add up to more than zero and number at most `2 ^ 64` (every draw a word),
-    a guessing bound is declared only of a random question and a privacy bound only of one that is not
-    random (whose answer the outside gives), no entry names an outside party (whose code
-    runs outside the program), two contexts share no entry line, no item is declared twice (`DeclLine.key`), the answers
-    of a question with a
-    declared privacy or guessing bound carry a label above the lowest and one no outside party may read (so
-    noninterference at the lowest level keeps them out of the time of every step and the shared cells a
-    co-resident party probes, and at each party's clearance out of the memory that party reads: neither of
-    which the privacy bound measures), a recovery condition stands only with a declared durable region of
-    positive size holding every atom's words, an asking device declares its queue base explicitly and two
-    asking devices ask disjoint question progressions, a monitor device's secure domain differs from its
-    normal domain, no device parameter the trusted base would correct (stride, size, width, period) is
-    written zero, the device base is above zero, every declared word fits below `2 ^ 64` (a durable
-    region fits the address word), sends and asks are declared together (both or neither), and no line
-    after the header looks like a declaration (`declareLine`), except an assignment head. -/
+/-- The declarations of the text are well formed: every `declare` line of the header has a listed form;
+no device for context `0`, no device context an outside party or entry, context `0` no outside party;
+bounds non-degenerate (ending `0 < p ≤ r`, privacy `0 < r ≤ p`, guessing `p < r` with `0 < k`, shares
+above zero), an ending bound counting at least one step; random-question weights summing above zero
+and numbering at most `2 ^ 64`; guessing only of a random question, privacy only of a non-random one;
+no entry naming an outside party, no two contexts sharing an entry line, no item declared twice
+(`DeclLine.key`); answers of privacy/guessing questions labelled above the lowest and unreadable by
+outside parties; recovery only with a declared durable region of positive size holding every atom's
+words; an asking device declaring its queue base, two asking devices' progressions disjoint; a
+monitor's secure domain differing from its normal domain; no zero the trusted base would correct
+(stride/size/width/period); device base above zero; every declared word below `2 ^ 64`; sends and
+asks declared together; and no later line looking like a declaration (`declareLine`), except an
+assignment head. -/
 def DeclsWellFormed (text : String) : Prop :=
   (∀ d ∈ declsOf text, d.isSome = true) ∧
     (∀ dv c ps, some (DeclLine.device dv c ps) ∈ declsOf text → c ≠ 0 ∧ (deviceAsks dv = true → ps ≠ []) ∧ (∀ k, some
