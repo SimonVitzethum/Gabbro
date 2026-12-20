@@ -739,7 +739,7 @@ theorem witBPlantProps (upto : Nat) (sh : Shadow Nat) :
       | some e =>
         cases e <;> first
           | exact ⟨h1, h2, h3⟩
-          | (split <;> exact ⟨h1, h2, h3⟩)
+          | (simp only [apply_ite]; split <;> exact ⟨h1, h2, h3⟩)
     · exact ⟨h1, h2, h3⟩
 
 theorem witBStages {t : TCtl} {sh : Shadow Nat} {evs : List (Nat × Ev)} {u : TCtl}
