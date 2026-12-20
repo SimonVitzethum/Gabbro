@@ -59,11 +59,12 @@ theorem freshFree_append_access {dom : Ctx → Domain} {dur : Option (Nat × Nat
       unfold Execution.Updates Execution.WritesAt Execution.Zeroes Execution.Faults
       constructor
       · intro hU
-        rcases hU with (⟨hh, e', a', d', hev', hw', hl'⟩ | ⟨l', w', hh, ee, hev', -, -, -, -, -⟩) |
+        rcases hU with (⟨hh, e', a', d', hev', hw', hl'⟩ | ⟨l', w', hh, ee, hev', -, -, -, -, -⟩ | ⟨l', vv, hev', -⟩) |
           (⟨c', base', size', gen', owner', label', kind', purpose', d', ly', shp', hev', -, -, -⟩ |
            ⟨cc, hh2, hev', -⟩) | hF | hR | ⟨v, hfv⟩
         · obtain ⟨-, -, -, -⟩ := Option.some.inj (hevlen'.symm.trans hev')
           exact ⟨hw', hl'⟩
+        · exact absurd (hevlen'.symm.trans hev') (by simp only [readStep, Option.some.injEq, reduceCtorEq, not_false_eq_true])
         · exact absurd (hevlen'.symm.trans hev') (by simp only [readStep, Option.some.injEq, reduceCtorEq, not_false_eq_true])
         · exact absurd (hevlen'.symm.trans hev') (by simp only [readStep, Option.some.injEq, reduceCtorEq, not_false_eq_true])
         · exact absurd (hevlen'.symm.trans hev') (by simp only [readStep, Option.some.injEq, reduceCtorEq, not_false_eq_true])
@@ -78,13 +79,13 @@ theorem freshFree_append_access {dom : Ctx → Domain} {dur : Option (Nat × Nat
     · simp only [Step.apply, hw, ↓reduceIte, List.mem_filter, ih1, readStep, hevlen', reduceCtorEq]
       constructor
       · rintro ⟨hold1, hold2⟩
-        refine Or.inl ⟨hold1, fun h => (by simp only [readStep, Option.some.injEq, reduceCtorEq] at h), ?_, ?_,
-          fun _ _ _ _ _ _ _ _ => (by simp only [readStep, Option.some.injEq, reduceCtorEq] at *)⟩
+        refine Or.inl ⟨hold1, fun h => (by simp only [readStep, Option.some.injEq, reduceCtorEq] at h), fun h => (by simp only [readStep, Option.some.injEq, reduceCtorEq] at h), ?_, ?_,
+          fun _ _ _ _ _ _ _ _ _ _ => (by simp only [readStep, Option.some.injEq, reduceCtorEq] at *)⟩
         · intro _ hU
           exact (decide_eq_true_iff.mp hold2) (hupd.mp hU).2.symm
         · rintro ⟨c', base', size', gen', owner', label', kind', purpose', d', ly', shp', content', heq, -, -⟩
           cases heq
-      · rintro (⟨holdF, -, hcl1, -, -⟩ | ⟨c', base', size', gen', owner', label', kind', purpose',
+      · rintro (⟨holdF, -, -, hcl1, -, -⟩ | ⟨c', base', size', gen', owner', label', kind', purpose',
           d', ly', shp', content', heq, -, -, -⟩)
         · refine ⟨holdF, ?_⟩
           apply decide_eq_true
@@ -99,8 +100,8 @@ theorem freshFree_append_access {dom : Ctx → Domain} {dur : Option (Nat × Nat
       simp only [Step.apply, hrf, ↓reduceIte, ih1, readStep, hevlen', reduceCtorEq]
       constructor
       · intro hold
-        refine Or.inl ⟨hold, fun h => (by simp only [readStep, Option.some.injEq, reduceCtorEq] at h), ?_, ?_,
-          fun _ _ _ _ _ _ _ _ => (by simp only [readStep, Option.some.injEq, reduceCtorEq] at *)⟩
+        refine Or.inl ⟨hold, fun h => (by simp only [readStep, Option.some.injEq, reduceCtorEq] at h), fun h => (by simp only [readStep, Option.some.injEq, reduceCtorEq] at h), ?_, ?_,
+          fun _ _ _ _ _ _ _ _ _ _ => (by simp only [readStep, Option.some.injEq, reduceCtorEq] at *)⟩
         · intro _ hU
           have hw2 := (hupd.mp hU).1
           rw [hrf] at hw2
@@ -116,7 +117,9 @@ theorem freshFree_append_access {dom : Ctx → Domain} {dur : Option (Nat × Nat
     constructor
     · intro h
       obtain ⟨w', hw', hdev, hclearx⟩ := ih2.mp h
-      refine Or.inl ⟨⟨w', by omega, ?_, ?_⟩, by simp [readStep], by simp [readStep], by intro d; simp [readStep]⟩
+      refine Or.inl ⟨⟨w', by omega, ?_, ?_⟩, by simp only [readStep, reduceCtorEq, not_false_eq_true],
+        by simp only [readStep, reduceCtorEq, not_false_eq_true],
+        by intro d; simp only [readStep, reduceCtorEq]⟩
       · obtain ⟨hh', ee', hev', hw3, hl3⟩ := hdev
         exact ⟨hh', ee', hev', hw3, hl3⟩
       · intro k hk1 hk2
