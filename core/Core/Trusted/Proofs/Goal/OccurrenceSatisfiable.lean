@@ -65,9 +65,10 @@ theorem cevOccurs_erfuellbar (e : CEv)
       rfl rfl rfl rfl (Nat.zero_le _) Transient.stop
     exact ⟨aCode, declIso, hwIso, aU0, _, _, hstep, rfl, rfl, rfl, rfl, rfl⟩
   | noise cell w =>
-    refine ⟨aCode, declIso, { hwZero with outsideTouches := fun _ => true }, aU0, _, _, ?_,
+    have hstep := @CStep.noise aCode declIso { hwZero with outsideTouches := fun _ => true }
+      aU0 cell w rfl
+    exact ⟨aCode, declIso, { hwZero with outsideTouches := fun _ => true }, aU0, _, _, hstep,
       rfl, rfl, rfl, rfl, rfl⟩
-    exact CStep.noise rfl
   | glitch c pc r v cap => exact absurd rfl (hgl c pc r v cap)
   | undSet c pc r v cap npc => exact absurd rfl (hus c pc r v cap npc)
   | restore snap => exact absurd rfl (hre snap)
@@ -88,7 +89,7 @@ theorem sevOccurs_erfuellbar (e : SEv)
     obtain ⟨s, _, s', hs, rfl⟩ := exec_erfuellbar
     exact ⟨_, genericOs, shwZero, s, s', _, hs, rfl, rfl, rfl, rfl, rfl⟩
   | drain k p =>
-    have hstep := @SStep.drain _ genericOs shwZero
+    have hstep := @SStep.drain (fun _ => none) genericOs shwZero
       { SState.start genericOs with
         threads := fun j => if j = 0 then
           some { Thread.start genericOs.startRegs genericOs.startFlags with buf := [p] } else none }
