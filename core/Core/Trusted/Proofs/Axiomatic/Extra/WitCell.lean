@@ -65,7 +65,7 @@ theorem indepLabel : (∀ j, j < bLegCount → j ≠ 20 → (bFullList (xCell 0 
     ¬ (bFullList (xCell 0 1 (fun _ => some (0, 1))) PLabel).getD 20 True := by
   refine ⟨bFull_of (fun j hj _ => xCell_guarantees j hj) extraLabel, fun h => ?_⟩
   have h' : StoresWithinLabel (xCell 0 1 (fun _ => some (0, 1))) := h
-  have := h' 1 hC (eW 1) none 0 rfl rfl 0
+  have := h'.1 1 hC (eW 1) none 0 rfl rfl 0
     (Or.inl ⟨0, 1, 0, .data, 0, CellState.live, Nat.succ_pos 0, ⟨0, 0, _, _, rfl⟩, rfl, (by decide)⟩)
   exact absurd this (by decide)
 

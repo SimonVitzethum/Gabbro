@@ -56,7 +56,7 @@ theorem refCore_of_admissible {s : State} (hs : AdmissibleStart s)
   · intro p hp
     rw [hprompted] at hp
     cases hp
-  · refine ⟨?_, hdevPending⟩
+  · refine ⟨?_, hdevPending.1⟩
     intro p hp
     rw [haskedBy] at hp
     cases hp

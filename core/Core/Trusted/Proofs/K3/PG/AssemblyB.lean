@@ -42,7 +42,8 @@ theorem hb_append_of_hb {y : Execution} (hWF : y.WellFormed)
       hh | ⟨c, c', d, e, -, hsp, -, -, -⟩ | ⟨c, c', hEnd, -, -⟩ | ⟨-, hpre⟩ |
       ⟨hh1, e1, a1, d1, c, h2, hiEv, -, -, -, -, -⟩ | ⟨hh1, e1, c, h2, hiEv, -, -, -, -, -⟩ |
       ⟨hh1, cg, ddg, ag, shpg, cg', h2, hiEv, -, -, -, -, -, -⟩ |
-      ⟨hh1, csh, ddsh, shpsh, csh', h2, hiEv, -, -, -, -, -⟩
+      ⟨hh1, csh, ddsh, shpsh, csh', h2, hiEv, -, -, -, -, -⟩ |
+      ⟨hh, e, l, hw, hjEv⟩
     · exact (bform_not_access (hcls _ _ hiEv) rfl).elim
     · rw [hHoffY] at hh
       exact Hb.sw (Or.inr (Or.inl ((canonical_append_iff hWF tail hi hj).mpr hh)))
@@ -55,6 +56,27 @@ theorem hb_append_of_hb {y : Execution} (hWF : y.WellFormed)
     · exact (bform_not_devWrite (hcls _ _ hiEv) rfl).elim
     · exact (bform_not_grant (hcls _ _ hiEv) rfl).elim
     · exact (bform_not_share (hcls _ _ hiEv) rfl).elim
+    · apply Hb.sw
+      apply Or.inr
+      apply Or.inr
+      apply Or.inr
+      apply Or.inr
+      apply Or.inr
+      apply Or.inr
+      apply Or.inr
+      apply Or.inr
+      apply Or.inr
+      refine ⟨hh, e, l, ⟨(ofList_append_event hWF tail hi).trans hw.1, hw.2.1, hw.2.2.1,
+        hw.2.2.2.1, ?_, ?_, ?_⟩, (ofList_append_event hWF tail hj).trans hjEv⟩
+      · intro w' h' e' hw1 hw2 hev hw3
+        exact hw.2.2.2.2.1 w' h' e' hw1 hw2
+          ((ofList_append_event hWF tail (by omega)).symm.trans hev) hw3
+      · intro k hk1 hk2 hkcr
+        exact hw.2.2.2.2.2.1 k hk1 hk2
+          ((ofList_append_event hWF tail (by omega)).symm.trans hkcr)
+      · intro k hk1 hk2 hkcr
+        exact hw.2.2.2.2.2.2 k hk1 hk2
+          ((ofList_append_event hWF tail (by omega)).symm.trans hkcr)
   | trans h1 h2 ih1 ih2 =>
     refine Hb.trans (ih1 hi ?_) (ih2 ?_ hj)
     · have hbc := hWF.hbForward _ _ h2

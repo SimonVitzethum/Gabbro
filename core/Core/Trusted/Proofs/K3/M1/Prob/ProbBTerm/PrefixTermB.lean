@@ -228,7 +228,8 @@ theorem hb_append_iff_term {y : Execution} (hWF : y.WellFormed)
         hh | ⟨c, c', d, e, -, hsp, -, -, -⟩ | ⟨c, c', hEnd, hJoin, -⟩ | ⟨-, hpre⟩ |
         ⟨hh1, e1, a1, d1, c, h2, hiEv, -, -, -, -, -⟩ | ⟨hh1, e1, c, h2, hiEv, -, -, -, -, -⟩ |
         ⟨hh1, cg, ddg, ag, shpg, cg', h2, hiEv, -, -, -, -, -, -⟩ |
-        ⟨hh1, csh, ddsh, shpsh, csh', h2, hiEv, -, -, -, -, -⟩
+        ⟨hh1, csh, ddsh, shpsh, csh', h2, hiEv, -, -, -, -, -⟩ |
+        ⟨hh, e, l, hw, hjEv⟩
       · exact (term_not_access (hcls _ _ hiEv) rfl).elim
       · rw [hHoffY] at hh
         exact Hb.sw (Or.inr (Or.inl ((canonical_append_iff_term (dom0 := dom0) (dur := dur) hWF tail hi hj).mpr hh)))
@@ -241,6 +242,24 @@ theorem hb_append_iff_term {y : Execution} (hWF : y.WellFormed)
       · exact (term_not_devWrite (hcls _ _ hiEv) rfl).elim
       · exact (term_not_grant (hcls _ _ hiEv) rfl).elim
       · exact (term_not_share (hcls _ _ hiEv) rfl).elim
+      · apply Hb.sw
+        apply Or.inr
+        apply Or.inr
+        apply Or.inr
+        apply Or.inr
+        apply Or.inr
+        apply Or.inr
+        apply Or.inr
+        apply Or.inr
+        apply Or.inr
+        refine ⟨hh, e, l, ⟨(hevZ _ hi).trans hw.1, hw.2.1, hw.2.2.1, hw.2.2.2.1, ?_, ?_, ?_⟩,
+          (hevZ _ hj).trans hjEv⟩
+        · intro w' h' e' hw1 hw2 hev hw3
+          exact hw.2.2.2.2.1 w' h' e' hw1 hw2 ((hevZ _ (by omega)).symm.trans hev) hw3
+        · intro k hk1 hk2 hkcr
+          exact hw.2.2.2.2.2.1 k hk1 hk2 ((hevZ _ (by omega)).symm.trans hkcr)
+        · intro k hk1 hk2 hkcr
+          exact hw.2.2.2.2.2.2 k hk1 hk2 ((hevZ _ (by omega)).symm.trans hkcr)
     | trans h1 h2 ih1 ih2 =>
       refine Hb.trans (ih1 hi ?_) (ih2 ?_ hj)
       · have hbc := hWF.hbForward _ _ h2
@@ -256,7 +275,8 @@ theorem hb_append_iff_term {y : Execution} (hWF : y.WellFormed)
         hh | ⟨c, c', d, e, -, hsp, -, -, -⟩ | ⟨c, c', hEnd, hJoin, -⟩ | ⟨-, hpre⟩ |
         ⟨hh1, e1, a1, d1, c, h2, hiEv, -, -, -, -, -⟩ | ⟨hh1, e1, c, h2, hiEv, -, -, -, -, -⟩ |
         ⟨hh1, cg, ddg, ag, shpg, cg', h2, hiEv, -, -, -, -, -, -⟩ |
-        ⟨hh1, csh, ddsh, shpsh, csh', h2, hiEv, -, -, -, -, -⟩
+        ⟨hh1, csh, ddsh, shpsh, csh', h2, hiEv, -, -, -, -, -⟩ |
+        ⟨hh, e, l, hw, hjEv⟩
       · exact (term_not_access (hclsZ _ _ hi hiEv) rfl).elim
       · have hhY : canonicalHandoff y.event _ _ :=
           (canonical_append_iff_term (dom0 := dom0) (dur := dur) hWF tail hi hj).mp hh
@@ -270,6 +290,24 @@ theorem hb_append_iff_term {y : Execution} (hWF : y.WellFormed)
       · exact (term_not_devWrite (hclsZ _ _ hi hiEv) rfl).elim
       · exact (term_not_grant (hclsZ _ _ hi hiEv) rfl).elim
       · exact (term_not_share (hclsZ _ _ hi hiEv) rfl).elim
+      · apply Hb.sw
+        apply Or.inr
+        apply Or.inr
+        apply Or.inr
+        apply Or.inr
+        apply Or.inr
+        apply Or.inr
+        apply Or.inr
+        apply Or.inr
+        apply Or.inr
+        refine ⟨hh, e, l, ⟨(hevZ _ hi).symm.trans hw.1, hw.2.1, hw.2.2.1, hw.2.2.2.1, ?_, ?_, ?_⟩,
+          (hevZ _ hj).symm.trans hjEv⟩
+        · intro w' h' e' hw1 hw2 hev hw3
+          exact hw.2.2.2.2.1 w' h' e' hw1 hw2 ((hevZ _ (by omega)).trans hev) hw3
+        · intro k hk1 hk2 hkcr
+          exact hw.2.2.2.2.2.1 k hk1 hk2 ((hevZ _ (by omega)).trans hkcr)
+        · intro k hk1 hk2 hkcr
+          exact hw.2.2.2.2.2.2 k hk1 hk2 ((hevZ _ (by omega)).trans hkcr)
     | trans h1 h2 ih1 ih2 =>
       have hbc := (ofList_wellFormed_any (evs := evList y ++ tail) (dom := dom0)
         (dur := dur)).hbForward _ _ h2
