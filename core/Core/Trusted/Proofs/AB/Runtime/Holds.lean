@@ -75,7 +75,7 @@ theorem reading_lockFifo {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : R
         rfl
       have hw₁' : (readRun (State.empty dom dR) [] run)[w₁]? = some (.lockWait c₁ l) := hw₁
       have ha₂' : (readRun (State.empty dom dR) [] run)[a₂]? = some (.lockAcquire c₂ l r₂) := ha₂
-      exact ⟨k, hX, hb_to_crash h1 (by rw [hw₁']; rfl) hX, hb_from_crash h2 hX (by rw [ha₂']; rfl)⟩
+      exact ⟨k, Or.inl hX, hb_to_crash h1 (by rw [hw₁']; rfl) hX, hb_from_crash h2 hX (by rw [ha₂']; rfl)⟩
     · intro hk
       apply hcb
       have hX : (readRun (State.empty dom dR) [] run)[k]? = some .crashWarm := by
@@ -137,13 +137,13 @@ theorem reading_lockFifo {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : R
     exact Hb.trans (Hb.po ⟨ht1, _, _, hXa₁, hXt, rfl, rfl, rfl⟩)
       (release_before_acquire hld hres l dom (a₂ + 1) a₂ (Nat.lt_succ_self _) t c₁ c₂ r₂ (by omega) hr ra₂)
   · rw [hrc] at hr
-    exact absurd hr (hnc t (by omega) (by omega))
+    exact absurd hr (hnc t (by omega) (by omega)).1
   · rw [hcrw] at hr
     have hXt : (readRun (State.empty dom dR) [] run)[t]? = some (.crashWarm) := by
       rw [reading_at_step hr]
       rfl
-    exact Hb.trans (Hb.po ⟨ht1, _, _, hXa₁, hXt, rfl, rfl, rfl⟩)
-      (hb_from_crashWarm (by omega) hXt (by rw [reading_at_step ra₂]))
+    exact Hb.trans (Hb.po ⟨ht1, _, _, hXa₁, hXt, rfl, rfl, by rfl⟩)
+      (hb_from_crashWarm (by omega) hXt (by simp only [reading_at_step ra₂, Option.isSome_some]))
 
 /-- In the reading, the order of the events orders the sequentially consistent accesses, and a sequentially
     consistent read names the latest surviving update of its word, which is no earlier than the latest
@@ -194,16 +194,26 @@ theorem reading_scOrder {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Ru
         exfalso
         apply hnc
         have hkj : k < j := by rw [hlen] at hk'; exact hk'
-        have hkc : (readRun (State.empty dom dR) [] run)[k]? = some .crash := by
+        have hkc : (readRun (State.empty dom dR) [] run)[k]? = some .crash ∨
+            (readRun (State.empty dom dR) [] run)[k]? = some .crashWarm := by
           rw [hpre k hk']
           cases hx : (readRun (State.empty dom dR) [] (run.take j))[k]? with
           | none => rw [hx] at hck; cases hck
           | some x =>
             rw [hx] at hck
-            cases x <;> first | rfl | cases hck
+            cases x with
+            | crash => exact Or.inl rfl
+            | crashWarm => exact Or.inr rfl
+            | _ => cases hck
         have hv'' : (readRun (State.empty dom dR) [] run)[v]? = some (.access h' e' a' d') := hv'
         have hj' : (readRun (State.empty dom dR) [] run)[j]? = some (.access h e a d) := hj
-        exact ⟨k, hkc, hb_to_crash hvk (by rw [hv'']; rfl) hkc, hb_from_crash hkj hkc (by rw [hj']; rfl)⟩
+        refine ⟨k, hkc, ?_, ?_⟩
+        · rcases hkc with hkc | hkc
+          · exact hb_to_crash hvk (by rw [hv'']; rfl) hkc
+          · exact hb_to_crashWarm hvk (by rw [hv'']; rfl) hkc
+        · rcases hkc with hkc | hkc
+          · exact hb_from_crash hkj hkc (by rw [hj']; rfl)
+          · exact hb_from_crashWarm hkj hkc (by rw [hj']; rfl)
       have hE : effIn ((State.empty dom dR).after (run.take j)).durRegion
           (readRun (State.empty dom dR) [] (run.take j)) e.loc v = true := by
         unfold effIn
@@ -296,16 +306,26 @@ theorem reading_scOrder {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Ru
         exfalso
         apply hnc
         have hkj : k < j := by rw [hlen] at hk'; exact hk'
-        have hkc : (readRun (State.empty dom dR) [] run)[k]? = some .crash := by
+        have hkc : (readRun (State.empty dom dR) [] run)[k]? = some .crash ∨
+            (readRun (State.empty dom dR) [] run)[k]? = some .crashWarm := by
           rw [hpre k hk']
           cases hx : (readRun (State.empty dom dR) [] (run.take j))[k]? with
           | none => rw [hx] at hck; cases hck
           | some x =>
             rw [hx] at hck
-            cases x <;> first | rfl | cases hck
+            cases x with
+            | crash => exact Or.inl rfl
+            | crashWarm => exact Or.inr rfl
+            | _ => cases hck
         have hv'' : (readRun (State.empty dom dR) [] run)[v]? = some (.drainDev l') := hv'
         have hj' : (readRun (State.empty dom dR) [] run)[j]? = some (.access h e a d) := hj
-        exact ⟨k, hkc, hb_to_crash hvk (by rw [hv'']; rfl) hkc, hb_from_crash hkj hkc (by rw [hj']; rfl)⟩
+        refine ⟨k, hkc, ?_, ?_⟩
+        · rcases hkc with hkc | hkc
+          · exact hb_to_crash hvk (by rw [hv'']; rfl) hkc
+          · exact hb_to_crashWarm hvk (by rw [hv'']; rfl) hkc
+        · rcases hkc with hkc | hkc
+          · exact hb_from_crash hkj hkc (by rw [hj']; rfl)
+          · exact hb_from_crashWarm hkj hkc (by rw [hj']; rfl)
       have hE : effIn ((State.empty dom dR).after (run.take j)).durRegion
           (readRun (State.empty dom dR) [] (run.take j)) e.loc v = true := by
         unfold effIn
@@ -325,16 +345,26 @@ theorem reading_scOrder {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Ru
         exfalso
         apply hnc
         have hkj : k < j := by rw [hlen] at hk'; exact hk'
-        have hkc : (readRun (State.empty dom dR) [] run)[k]? = some .crash := by
+        have hkc : (readRun (State.empty dom dR) [] run)[k]? = some .crash ∨
+            (readRun (State.empty dom dR) [] run)[k]? = some .crashWarm := by
           rw [hpre k hk']
           cases hx : (readRun (State.empty dom dR) [] (run.take j))[k]? with
           | none => rw [hx] at hck; cases hck
           | some x =>
             rw [hx] at hck
-            cases x <;> first | rfl | cases hck
+            cases x with
+            | crash => exact Or.inl rfl
+            | crashWarm => exact Or.inr rfl
+            | _ => cases hck
         have hv'' : (readRun (State.empty dom dR) [] run)[v]? = some (.undWrite l' vv) := hv'
         have hj' : (readRun (State.empty dom dR) [] run)[j]? = some (.access h e a d) := hj
-        exact ⟨k, hkc, hb_to_crash hvk (by rw [hv'']; rfl) hkc, hb_from_crash hkj hkc (by rw [hj']; rfl)⟩
+        refine ⟨k, hkc, ?_, ?_⟩
+        · rcases hkc with hkc | hkc
+          · exact hb_to_crash hvk (by rw [hv'']; rfl) hkc
+          · exact hb_to_crashWarm hvk (by rw [hv'']; rfl) hkc
+        · rcases hkc with hkc | hkc
+          · exact hb_from_crash hkj hkc (by rw [hj']; rfl)
+          · exact hb_from_crashWarm hkj hkc (by rw [hj']; rfl)
       have hE : effIn ((State.empty dom dR).after (run.take j)).durRegion
           (readRun (State.empty dom dR) [] (run.take j)) e.loc v = true := by
         unfold effIn
@@ -342,6 +372,7 @@ theorem reading_scOrder {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Ru
         refine ⟨?_, by rw [Bool.not_eq_true']; exact keepsIn_none_of (by rw [hvpre]; rfl)⟩
         rw [Bool.or_eq_true]
         left
+        unfold updatesIn
         rw [hvpre]
         show decide (l' = e.loc) = true
         exact decide_eq_true hl'eq
@@ -351,15 +382,7 @@ theorem reading_scOrder {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Ru
 theorem reading_runtime {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
     (horig : AllSteps (State.empty dom dR) run (Origin decl hw))
     (hg : RunGuarantees decl (State.empty dom dR) run hw) :
-    Runtime (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR) :=
-  ⟨reading_disjoint dom hg.memorySafe,
-    fun a b c₁ c₂ base s₁ s₂ g o₁ o₂ l₁ l₂ k₁ k₂ p₁ p₂ d₁ d₂ y₁ y₂ q₁ q₂ hne ha hb =>
-      reading_freshGen _ run dom a b c₁ c₂ base s₁ s₂ g o₁ o₂ l₁ l₂ k₁ k₂ p₁ p₂ d₁ d₂ y₁ y₂ q₁ q₂
-        (fun _ => 0) (fun _ => 0) hne (Or.inl ha) (Or.inl hb),
-    reading_readsFrom horig hg.memorySafe (reading_hb_forward horig hg),
-    reading_coherent hg.memorySafe (reading_hb_forward horig hg) (reading_freshGen _ run dom),
-    reading_lockExclusive hg.lockDiscipline dom,
-    reading_fresh hg.memorySafe (reading_hb_forward horig hg) (reading_freshGen _ run dom),
+    Runtime (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR) := by
   ⟨reading_disjoint dom hg.memorySafe (not_mem_restore_of_cryptoHygienic hg.cryptoHygienic),
     reading_freshGen _ run dom (not_mem_restore_of_cryptoHygienic hg.cryptoHygienic),
     reading_readsFrom horig hg.memorySafe (reading_hb_forward horig hg)
