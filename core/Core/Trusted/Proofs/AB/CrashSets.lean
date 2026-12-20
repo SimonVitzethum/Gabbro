@@ -21,16 +21,16 @@ theorem sets_iff {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR 
       (readX dom dR run).ResetsAt u l) ∨ ∃ v, (readX dom dR run).Faults u l v) ↔
       ∃ r, run[u]? = some r ∧ r.setsWord ((State.empty dom dR).after (run.take u)) l := by
   constructor
-  · rintro ((⟨c, base, size, gen, o, lb, kd, p, du, ly, shp, he, h1, h2, hnk⟩ | ⟨c, hh, he, hcov⟩) |
+  · rintro (((⟨c, base, size, gen, o, lb, kd, p, du, ly, shp, he, h1, h2, hnk⟩ | ⟨c, hh, he, hcov⟩) |
       ⟨c, base, size, gen, o, lb, kd, p, du, ly, shp, content, he, h1, h2, hnk⟩ |
-      ⟨d, a, c, base, size, gen, o, lb, kd, p, he, hcd, hb1, hb2, hcrea, hau, huniq⟩) | ⟨v, he⟩
+      ⟨d, a, c, base, size, gen, o, lb, kd, p, he, hcd, hb1, hb2, hcrea, hau, huniq⟩) | ⟨v, he⟩)
     · obtain ⟨kd', ex, shp, hr, _, _⟩ := run_alloc_of he
-      exact ⟨_, hr, Bool.eq_false_iff.mpr fun ht => hnk ((keepsAt_run hR hr).mp ht), h1, h2⟩
+      exact ⟨_, hr, Bool.eq_false_iff.mpr fun ht => hnk ((keepsAt_run hR hr).mpr ht), h1, h2⟩
     · obtain ⟨via, hr, hv⟩ := run_erase_of he
       subst hv
       exact ⟨_, hr, (cover_iff hR hr rfl l).mpr hcov⟩
     · obtain ⟨kd', ex, shp, content2, hr, _, _⟩ := run_allocFresh_of he
-      exact ⟨_, hr, Bool.eq_false_iff.mpr fun ht => hnk ((crypto_keepsAt_run_fresh hR hr).mp ht), h1, h2⟩
+      exact ⟨_, hr, Bool.eq_false_iff.mpr fun ht => hnk ((crypto_keepsAt_run_fresh hR hr).mpr ht), h1, h2⟩
     · obtain ⟨hul, hsu⟩ := reading_at (he : (readRun (State.empty dom dR) [] run)[u]? = _)
       have hr : run[u]? = some (.resetDev d) := by
         rw [List.getElem?_eq_getElem hul]
@@ -341,13 +341,13 @@ theorem updates_BA {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (h
   · rcases hz with ⟨c, base, size, gen, o, lb, kd, p, du, ly, shp, he, h1, h2, hnk⟩ |
       ⟨c, hh, he, hcov⟩
     · obtain ⟨kd', ex, shp, hr, _, _⟩ := run_alloc_of he
-      exact ⟨_, hr, Or.inr ⟨Bool.eq_false_iff.mpr fun ht => hnk ((keepsAt_run hR hr).mp ht), h1, h2⟩⟩
+      exact ⟨_, hr, Or.inr ⟨Bool.eq_false_iff.mpr fun ht => hnk ((keepsAt_run hR hr).mpr ht), h1, h2⟩⟩
     · obtain ⟨via, hr, hv⟩ := run_erase_of he
       subst hv
       exact ⟨_, hr, Or.inr ((cover_iff hR hr rfl l).mpr hcov)⟩
   · obtain ⟨c, base, size, gen, o, lb, kd, p, du, ly, shp, content, he, h1, h2, hnk⟩ := hfresh
     obtain ⟨kd', ex, shp2, content2, hr, _, _⟩ := run_allocFresh_of he
-    exact ⟨_, hr, Or.inr ⟨Bool.eq_false_iff.mpr fun ht => hnk ((crypto_keepsAt_run_fresh hR hr).mp ht), h1, h2⟩⟩
+    exact ⟨_, hr, Or.inr ⟨Bool.eq_false_iff.mpr fun ht => hnk ((crypto_keepsAt_run_fresh hR hr).mpr ht), h1, h2⟩⟩
   · obtain ⟨r, hr, hs⟩ := (sets_iff hR u l).mp (Or.inl (Or.inr (Or.inr hreset)))
     exact ⟨r, hr, Or.inr hs⟩
   · obtain ⟨v, he⟩ := hf

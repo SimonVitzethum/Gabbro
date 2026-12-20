@@ -167,7 +167,7 @@ theorem cstep_inout_class {M : CodeModel} {txt : String} {base : Nat}
           | _ => cases hm
         · cases h2 : (declLines txt).any
               (fun l => match l with | .device _ c' _ => c' == d | _ => false) with
-          | false => exact h2
+          | false => rfl
           | true => exact absurd h2 htrue
       have h1 : (M.decl txt).device d = true := houtStep.1
       rw [hdev] at h1
