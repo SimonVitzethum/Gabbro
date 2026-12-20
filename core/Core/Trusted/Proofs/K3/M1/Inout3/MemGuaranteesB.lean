@@ -234,7 +234,7 @@ theorem k3m1_memFam_bGuarantees {M : CodeModel} {txt : String} {base : Nat}
     · intro i c base size gen owner label kind purpose dur ly shp hi b2 n hdur
       rw [hdurEq, hdurable] at hdur
       cases hdur
-    · intro i hh e hi _ _ _
+    · intro i hh e hi
       exact (hno_devWrite i hh e hi).elim
     · intro i c base size gen owner label kind purpose dur ly shp hi
       rcases hform i _ hi with ⟨b, gen, owner, dd, heq, -⟩ | ⟨dd, heq⟩ | ⟨b, g, dd, heq⟩ |
