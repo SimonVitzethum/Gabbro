@@ -707,9 +707,6 @@ theorem answersCurrentB_erfuellbar :
         | here _ => cases howed
         | silent _ _ h1 _ _ _ _ => cases h1
         | tick _ _ _ hsub2 =>
-          have htail := congrArg List.tail hev0
-          simp only [witBEv0, List.tail_cons] at htail
-          obtain rfl := htail
           cases hsub2 with
           | here _ => cases howed
           | silent _ _ h1 _ _ _ _ => cases h1
@@ -859,9 +856,6 @@ theorem answersCurrentB_erfuellbar :
           cases hhead
         | silent _ _ h1 _ _ _ _ => cases h1
         | tick _ _ _ hsub2 =>
-          have htail := congrArg List.tail hev0
-          simp only [witBEv0, List.tail_cons] at htail
-          obtain rfl := htail
           cases hsub2 with
           | here _ =>
             simp only [witBEv0] at hev0
@@ -907,9 +901,6 @@ theorem answersCurrentB_erfuellbar :
               injection htail with hhead _
               cases hhead
               cases hem
-          | touch ht1 ht2 _ =>
-            obtain rfl := Option.some.inj ht1
-            cases ht2
           | emit _ _ _ hins2 hem _ _ =>
             cases hsil
             cases hins2
@@ -918,6 +909,9 @@ theorem answersCurrentB_erfuellbar :
             injection htail with hhead _
             cases hhead
             cases hem
+        | touch ht1 ht2 _ =>
+          obtain rfl := Option.some.inj ht1
+          cases ht2
         | emit _ _ _ hins1 hem _ _ =>
           cases hsil
           cases hins1
