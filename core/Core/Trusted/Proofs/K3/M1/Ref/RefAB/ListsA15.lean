@@ -14,23 +14,23 @@ theorem r5_run {M : CodeModel} (hE : M.elaborate = elaborateText) {h : Hw}
     (hpage : h.pageWords = 512) :
     ∃ dC cell1 w1 visA dA cell2 w2 visBr dBr cellBr wBr visAsk dAsk cellAsk wAsk visTake dTake cellTake
         wTake visMsg dMsg cellMsg wMsg visStore dStore cellStore wStore visSw dSw
-        cellSw wSw u,
+        cellSw wSw shp u,
       ReachesBy (M.step r5 h) (M.init r5)
         (r5Evs dC cell1 w1 visA dA cell2 w2 visBr dBr cellBr wBr visAsk dAsk cellAsk wAsk visTake dTake
           cellTake wTake visMsg dMsg cellMsg wMsg visStore dStore cellStore wStore
-          visSw dSw cellSw wSw) u ∧
+          visSw dSw cellSw wSw shp) u ∧
       (emitted CEv.emit
         (r5Evs dC cell1 w1 visA dA cell2 w2 visBr dBr cellBr wBr visAsk dAsk cellAsk wAsk visTake dTake
           cellTake wTake visMsg dMsg cellMsg wMsg visStore dStore cellStore wStore
-          visSw dSw cellSw wSw))[18]? = some (.switchDomain 0 1 shp) ∧
+          visSw dSw cellSw wSw shp))[18]? = some (.switchDomain 0 1 shp) ∧
       ((M.start r5).after (List.take 18 (emitted CEv.emit
         (r5Evs dC cell1 w1 visA dA cell2 w2 visBr dBr cellBr wBr visAsk dAsk cellAsk wAsk visTake dTake
           cellTake wTake visMsg dMsg cellMsg wMsg visStore dStore cellStore wStore
-          visSw dSw cellSw wSw)))).secretWrites = [(0, 7, 0, 0)] ∧
+          visSw dSw cellSw wSw shp)))).secretWrites = [(0, 7, 0, 0)] ∧
       ((M.start r5).after (List.take 18 (emitted CEv.emit
         (r5Evs dC cell1 w1 visA dA cell2 w2 visBr dBr cellBr wBr visAsk dAsk cellAsk wAsk visTake dTake
           cellTake wTake visMsg dMsg cellMsg wMsg visStore dStore cellStore wStore
-          visSw dSw cellSw wSw)))).dom 0 = 0 ∧
+          visSw dSw cellSw wSw shp)))).dom 0 = 0 ∧
       (M.decl r5).outside 0 = false ∧ (M.decl r5).qlabel 0 = 1 ∧
       M.code r5 = elaborateText r5 := by
   obtain ⟨es1, dC, cell1, w1, visA, dA, cell2, w2, visBr, dBr, cellBr, wBr, visAsk, dAsk,
@@ -208,11 +208,11 @@ theorem r5_run {M : CodeModel} (hE : M.elaborate = elaborateText) {h : Hw}
       have hexec6 : Exec h v7.ref 0 ((v7.ctl 0).atJoin (M.code r5))
           (h.dur (.switchDomain 1) (v7.uarch (h.timingCell (v7.ref.dom 0)))
             (ctlView (v7.ctl 0) (.switchDomain 1)))
-          v7.wallTimeline (.switchDomain 1) (some (.switchDomain 0 1 shp))
+          v7.wallTimeline (.switchDomain 1) (some (.switchDomain 0 1 (((v7.ctl 0).atJoin (M.code r5)).ctlLab)))
           (((v7.ctl 0).atJoin (M.code r5)).cleared) :=
         Exec.switchDomain 1
       obtain ⟨v8, hstep8, -, -, -⟩ := act_from (M := M) (p := r5) (h := h)
-        (u := v7) (c := 0) (instr := .switchDomain 1) (r := some (.switchDomain 0 1 shp))
+        (u := v7) (c := 0) (instr := .switchDomain 1) (r := some (.switchDomain 0 1 (((v7.ctl 0).atJoin (M.code r5)).ctlLab)))
         (l := (((v7.ctl 0).atJoin (M.code r5)).cleared))
         (not_codeFinal_of hstart7' hend7 hout0) hout0 hstart7' hend7 hinstr6 hexec6
       have hdom6 : v6.ref.dom 0 = 0 := by
@@ -371,16 +371,16 @@ theorem r5_run {M : CodeModel} (hE : M.elaborate = elaborateText) {h : Hw}
         | refl => exact h2
         | cons e hstep _ ih => exact ReachesBy.cons _ hstep (ih h2)
       have hsplitR : ∀ (visMsg visStore visSw : Bool)
-            (dMsg cellMsg wMsg dStore cellStore wStore dSw cellSw wSw : Nat),
+            (dMsg cellMsg wMsg dStore cellStore wStore dSw cellSw wSw shp : Nat),
           (r5Evs dC cell1 w1 visA dA cell2 w2 visBr dBr cellBr wBr visAsk dAsk cellAsk wAsk
             visTake dTake cellTake wTake visMsg dMsg cellMsg wMsg visStore dStore cellStore
-            wStore visSw dSw cellSw wSw) =
+            wStore visSw dSw cellSw wSw shp) =
           es1 ++ [some (.act 0 none visMsg dMsg cellMsg wMsg (Instr.msgPayload 2 4).readsArrival),
             some (.act 0 (some (.access 0 ⟨0, 0, true⟩ ⟨0, .write, 7, .sc, 7, none, 1, 0, 1⟩ none dStore))
               visStore dStore cellStore wStore (Instr.store 1 2 2 .sc 0 1 none).readsArrival),
             some (.act 0 (some (.switchDomain 0 1 shp)) visSw dSw cellSw wSw
               (Instr.switchDomain 1).readsArrival)] := by
-        intro visMsg visStore visSw dMsg cellMsg wMsg dStore cellStore wStore dSw cellSw wSw
+        intro visMsg visStore visSw dMsg cellMsg wMsg dStore cellStore wStore dSw cellSw wSw shp
         rw [hes1]
         simp only [r5Evs]
         exact rfl
@@ -402,10 +402,10 @@ theorem r5_run {M : CodeModel} (hE : M.elaborate = elaborateText) {h : Hw}
         (h.dur (.store 1 2 2 .sc 0 1 none) (v6.uarch (h.timingCell (v6.ref.dom 0))) (ctlView (v6.ctl 0) (.store 1 2 2 .sc 0 1 none))),
         (h.timingCell (v6.ref.dom 0)),
         (h.touch (v6.uarch (h.timingCell (v6.ref.dom 0))) (.store 1 2 2 .sc 0 1 none) (touchOf (v6.ctl 0) (((v6.ctl 0).atJoin (M.code r5)).next) (.store 1 2 2 .sc 0 1 none))),
-        (visibleTo v7.ref (some (.switchDomain 0 1 shp))),
+        (visibleTo v7.ref (some (.switchDomain 0 1 (((v7.ctl 0).atJoin (M.code r5)).ctlLab)))),
         (h.dur (.switchDomain 1) (v7.uarch (h.timingCell (v7.ref.dom 0))) (ctlView (v7.ctl 0) (.switchDomain 1))),
         (h.timingCell (v7.ref.dom 0)),
-        (h.touch (v7.uarch (h.timingCell (v7.ref.dom 0))) (.switchDomain 1) (touchOf (v7.ctl 0) (((v7.ctl 0).atJoin (M.code r5)).cleared) (.switchDomain 1))), v8,
+        (h.touch (v7.uarch (h.timingCell (v7.ref.dom 0))) (.switchDomain 1) (touchOf (v7.ctl 0) (((v7.ctl 0).atJoin (M.code r5)).cleared) (.switchDomain 1))), (((v7.ctl 0).atJoin (M.code r5)).ctlLab), v8,
         by rw [hsplitR]; exact happR hreach1 (ReachesBy.cons _ hstep6 (ReachesBy.cons _ hstep7 (ReachesBy.cons _ hstep8 (ReachesBy.refl v8)))),
         by rfl,
         by convert hsw7 using 2; exact hstate _ (by rw [hdC, hdBr, hcellBr, hwBr, hdAsk, hcellAsk, hwAsk, hdTake, hcellTake, hwTake, hdA]; exact rfl),

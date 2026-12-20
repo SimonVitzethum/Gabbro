@@ -318,7 +318,7 @@ def r5Evs (dC cell1 w1 : Nat) (visA : Bool) (dA cell2 w2 : Nat) (visBr : Bool)
     (dBr cellBr wBr : Nat) (visAsk : Bool)
     (dAsk cellAsk wAsk : Nat) (visTake : Bool) (dTake cellTake wTake : Nat)
     (visMsg : Bool) (dMsg cellMsg wMsg : Nat) (visStore : Bool)
-    (dStore cellStore wStore : Nat) (visSw : Bool) (dSw cellSw wSw : Nat) :
+    (dStore cellStore wStore : Nat) (visSw : Bool) (dSw cellSw wSw : Nat) (shp : Nat) :
     List (Option CEv) :=
   [some (.act 0 none false dC cell1 w1 false),
     some (.act 0 (some (.alloc 0 0 512 1 .data 0 dA (fun _ => some (0, 1)) false 0))
