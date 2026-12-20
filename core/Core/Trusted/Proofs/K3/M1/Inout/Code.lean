@@ -256,7 +256,7 @@ theorem rowsOf_inout {M : CodeModel} (hE : M.elaborate = elaborateText)
         ds.filterMap (fun d => match d with
           | .row i => some i
           | .constTime n => some (32 * n + 6)
-          | x => none) = [] := by
+          | _ => none) = [] := by
       intro ds hd
       induction ds with
       | nil => rfl
@@ -264,18 +264,19 @@ theorem rowsOf_inout {M : CodeModel} (hE : M.elaborate = elaborateText)
         obtain ⟨ch, q, side, ts, rfl⟩ := hd d List.mem_cons_self
         simp only [List.filterMap_cons, Option.toList_none, List.nil_append]
         exact ih (fun d hd' => hd d (List.mem_cons_of_mem _ hd'))
-    have key2 : ds.any (fun d => match d with
-        | .device .. => true
-        | .outside .. => true
-        | _ => false) = false := by
+    have key2 : ∀ ds : List DeclLine, (∀ d ∈ ds, ∃ ch q side ts, d = .session ch q side ts) →
+        ds.any (fun d => match d with
+          | .device .. => true
+          | .outside .. => true
+          | _ => false) = false := by
+      intro ds hd
       induction ds with
       | nil => rfl
       | cons d ds ih =>
-        obtain ⟨ch, q, side, ts, rfl⟩ := hsess d List.mem_cons_self
+        obtain ⟨ch, q, side, ts, rfl⟩ := hd d List.mem_cons_self
         simp only [List.any_cons, Bool.false_or]
-        exact ih (fun d hd' => hds d (List.mem_cons_of_mem _ hd'))
-          (fun d hd' => hsess d (List.mem_cons_of_mem _ hd'))
-    rw [key ds hsess, key2]
+        exact ih (fun d hd' => hd d (List.mem_cons_of_mem _ hd'))
+    rw [key ds hsess, key2 ds hsess]
     rfl
   simp only [CodeModel.rowsOf, hrowstext]
 
