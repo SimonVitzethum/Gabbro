@@ -725,7 +725,9 @@ theorem visInv_point {s : State} {evs : List Ev} (r : Step) (hv : VisInv s evs) 
           | some cell =>
             simp only [hc2, Option.map_some, Option.some.injEq] at hb2
             obtain ⟨h1, h2⟩ := decide_eq_true_iff.mp hb2
-            exact (Bool.and_eq_true).mpr ⟨decide_eq_true h1, decide_eq_true h2⟩
+            show (decide (s.creator b cell.gen = d) && decide (l < b + cell.size)) = true
+            simp only [Bool.and_eq_true, decide_eq_true_eq]
+            exact ⟨h1, h2⟩
         · exact Bool.eq_false_iff.mpr hc
       refine vis_keep hv hcov ?_ ?_ (Or.inl ?_) (by unfold drainedAt; rw [get_snoc_eq]; rfl) rfl rfl
       · show (if (List.range (l + 1)).any (fun b => match s.cells b with
