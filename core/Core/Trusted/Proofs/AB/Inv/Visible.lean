@@ -255,4 +255,41 @@ theorem snoc_crash_durable {evs : List Ev} (hcov : CovInv evs) (l : Loc) :
   rw [length_snoc, lastWhere_succ, effIn_last_false (evs := evs) (e := .crash) (l := l) (Or.inl (by simp only [updatesIn, zeroesIn, faultsIn, setsIn, get_snoc_eq, Bool.false_or])) (by unfold drainedAt; rw [get_snoc_eq]), Bool.false_and]
   exact lastWhere_congr fun v hv => by rw [effIn_snoc hcov hv, persistedIn_snoc hcov rfl hv]
 
+/-- A warm restart persists nothing either: the durable updates stay, as at a crash. -/
+theorem snoc_crashWarm_visible {evs : List Ev} (hcov : CovInv evs) (l : Loc) :
+    visibleUpdate dur (evs ++ [.crashWarm]) l = durableUpdate dur evs l := by
+  have hp : persistsIn (evs ++ [.crashWarm]) l (some .crashWarm) = false := rfl
+  unfold durableUpdate
+  rw [visibleUpdate_eq dur, length_snoc, lastWhere_succ, effIn_last_false (evs := evs) (e := .crashWarm) (l := l) (Or.inl (by simp only [updatesIn, zeroesIn, faultsIn, setsIn, get_snoc_eq, Bool.false_or])) (by unfold drainedAt; rw [get_snoc_eq]), Bool.false_and]
+  refine lastWhere_congr fun v hv => ?_
+  rw [effIn_snoc hcov hv]
+  congr 1
+  apply Bool.eq_iff_iff.mpr
+  constructor
+  · intro h
+    rcases survivesIn_iff.mp h with hz | hs
+    · rw [setsIn_snoc hcov hv] at hz
+      exact persistedIn_iff.mpr (Or.inl hz)
+    · have hsurv : survivesIn evs l v = true := by
+        apply survivesIn_iff.mpr
+        right
+        intro k hk huk hck
+        rw [← isCrash_snoc (e := .crashWarm) hk] at hck
+        obtain ⟨p, hpk, hup, hps⟩ := hs k (by rw [length_snoc]; omega) huk hck
+        exact ⟨p, hpk, hup, by rw [← persistsIn_snoc (e := .crashWarm) hcov (by omega)]; exact hps⟩
+      have hlast : isCrash (evs ++ [Ev.crashWarm])[evs.length]? = true := by rw [get_snoc_eq]; rfl
+      obtain ⟨p, hpk, hup, hps⟩ := hs evs.length (by rw [length_snoc]; omega) hv hlast
+      rw [persistsIn_snoc hcov hpk] at hps
+      exact persisted_of_survives hsurv hpk hup hps
+  · intro h
+    rw [← persistedIn_snoc (e := .crashWarm) hcov hp hv] at h
+    exact survives_of_persisted h
+
+/-- A warm restart persists nothing: the durable updates stay, as at a crash. -/
+theorem snoc_crashWarm_durable {evs : List Ev} (hcov : CovInv evs) (l : Loc) :
+    durableUpdate dur (evs ++ [.crashWarm]) l = durableUpdate dur evs l := by
+  unfold durableUpdate
+  rw [length_snoc, lastWhere_succ, effIn_last_false (evs := evs) (e := .crashWarm) (l := l) (Or.inl (by simp only [updatesIn, zeroesIn, faultsIn, setsIn, get_snoc_eq, Bool.false_or])) (by unfold drainedAt; rw [get_snoc_eq]), Bool.false_and]
+  exact lastWhere_congr fun v hv => by rw [effIn_snoc hcov hv, persistedIn_snoc hcov rfl hv]
+
 end Gabbro.Core.AB

@@ -26,7 +26,7 @@ theorem visInv_step {s : State} {evs : List Ev} (r : Step) (hv : VisInv s evs) (
     exact (visInv_point r hv hcov hcell hdev l).2
   · rw [length_snoc, lastKeyAt_last, ← hv.labels b]
     exact labels_step s evs r b
-  · rw [creator_step s evs r b, length_snoc]
+  · rw [creator_step s evs r hres b, length_snoc]
     cases hread : readStep s evs r with
     | alloc c b' size _ _ _ _ _ _ _ _ =>
       by_cases hb : b' = b

@@ -178,7 +178,7 @@ theorem keyFlowsInto_cellKey (cell : Cell) (owner : Domain) (label : Label) (kin
 
 /-- A step keeps the creator and extent `lastCreationAt` records for the cell at `b`, but a creation
     there, which records the creating context and extent. -/
-theorem creator_step (s : State) (evs : List Ev) (r : Step) (b : Nat) :
+theorem creator_step (s : State) (evs : List Ev) (r : Step) (hr : ∀ snap : Snap, r ≠ .restore snap) (b : Nat) :
     ((Step.apply s r).cells b).map (fun cell => ((Step.apply s r).creator b cell.gen, cell.size)) =
       match readStep s evs r with
       | .alloc c b' size .. => if b' = b then some (c, size)
@@ -221,6 +221,7 @@ theorem creator_step (s : State) (evs : List Ev) (r : Step) (b : Nat) :
   | crashWarm =>
     show ((s.cells b).map fun cell => { cell with state := .freed }).map _ = (s.cells b).map _
     cases s.cells b <;> rfl
+  | restore snap => exact absurd rfl (hr snap)
   | _ => rfl
 
 /-- The reading counts the creation of a cell as the durable cell created again exactly when A keeps its
@@ -480,6 +481,11 @@ theorem visInv_point {s : State} {evs : List Ev} (r : Step) (hv : VisInv s evs) 
     show s.durable l = valueIn l (evs ++ [Ev.crash]) (visibleUpdate s.durRegion (evs ++ [Ev.crash]) l) ∧
       s.durable l = valueIn l (evs ++ [Ev.crash]) (durableUpdate s.durRegion (evs ++ [Ev.crash]) l)
     rw [snoc_crash_visible hcov, snoc_crash_durable hcov, valueIn_snoc (fun u h => durableUpdate_lt h)]
+    exact ⟨hv.durable l, hv.durable l⟩
+  | crashWarm =>
+    show s.durable l = valueIn l (evs ++ [Ev.crashWarm]) (visibleUpdate s.durRegion (evs ++ [Ev.crashWarm]) l) ∧
+      s.durable l = valueIn l (evs ++ [Ev.crashWarm]) (durableUpdate s.durRegion (evs ++ [Ev.crashWarm]) l)
+    rw [snoc_crashWarm_visible hcov, snoc_crashWarm_durable hcov, valueIn_snoc (fun u h => durableUpdate_lt h)]
     exact ⟨hv.durable l, hv.durable l⟩
   | fault l' v =>
     by_cases hl : l' = l
