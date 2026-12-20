@@ -25,7 +25,7 @@ theorem ev_of_run {dom : Ctx → Domain} {run : Run} {k : Nat} {r : Step} (h : r
       (readRun (State.empty dom dR) [] (run.take k)) r) :=
   reading_at_step h
 
-theorem apply_cells_gen {base : Loc} (s : State) (r : Step) (h : ∀ sz, r.allocExtent ≠ some (base, sz)) :
+theorem apply_cells_gen {base : Loc} (s : State) (r : Step) (hr : ∀ snap : Snap, r ≠ .restore snap) (h : ∀ sz, r.allocExtent ≠ some (base, sz)) :
     ((Step.apply s r).cells base).map Cell.gen = (s.cells base).map Cell.gen := by
   cases r with
   | alloc c b size label kind purpose dur layout exec shp =>
@@ -56,11 +56,13 @@ theorem apply_cells_gen {base : Loc} (s : State) (r : Step) (h : ∀ sz, r.alloc
   | crash =>
     show ((s.cells base).map fun (cell : Cell) => { cell with state := .freed }).map Cell.gen = _
     cases s.cells base <;> rfl
+  | restore snap => exact absurd rfl (hr snap)
   | _ => rfl
 
 /-- The cell at a base has the generation its last allocation there gave it. -/
 theorem gen_last_alloc {dom : Ctx → Domain} {run : Run} {a : Nat} {base : Loc} {asz : Nat}
-    (ha : (run[a]?).bind Step.allocExtent = some (base, asz)) :
+    (ha : (run[a]?).bind Step.allocExtent = some (base, asz))
+    (hres : ∀ snap : Snap, Step.restore snap ∉ run) :
     ∀ d, a + 1 + d ≤ run.length →
       (∀ k, a < k → k < a + 1 + d → ∀ sz, (run[k]?).bind Step.allocExtent ≠ some (base, sz)) →
       (((State.empty dom dR).after (run.take (a + 1 + d))).cells base).map Cell.gen =
@@ -87,7 +89,8 @@ theorem gen_last_alloc {dom : Ctx → Domain} {run : Run} {a : Nat} {base : Loc}
     intro hl hno
     have hn : a + 1 + d < run.length := by omega
     rw [show a + 1 + (d + 1) = a + 1 + d + 1 from rfl, after_succ _ run hn,
-      apply_cells_gen _ _ (fun sz he => hno (a + 1 + d) (by omega) (by omega) sz
+      apply_cells_gen _ _ (fun snap heq => hres snap (heq ▸ List.getElem_mem hn))
+        (fun sz he => hno (a + 1 + d) (by omega) (by omega) sz
         (by rw [List.getElem?_eq_getElem hn]; exact he))]
     exact ih (by omega) fun k h1 h2 => hno k h1 (by omega)
 
