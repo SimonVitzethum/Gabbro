@@ -422,7 +422,9 @@ inductive Thread (x : Execution) (code : Code) (hw : Hw) (c : Ctx) : TCtl → Li
 /-- `x` is an execution of `code` in B on `hw` from entry controls `t0` and start image `img`/`ua0`: every context
     follows the code from its start control, again after every crash from a `RestartTCtlOk` control (a context other
     than `0` only after a spawn since the last crash; a forced-out context does nothing until the next crash but
-    receive answers), outside parties write (a confined one only through held writable handles on the pages its cell
+    receive answers, and, forced out between two instructions, its last event before the exit, answers aside, ends
+    an instruction with its touch, is a transient run, a hardware register change or a crash), outside parties write
+    (a confined one only through held writable handles on the pages its cell
     touches; a write on coherent hardware, row 13, else queued as `devWrite`), touch shared timing cells, may preempt
     only without row 22, and may not grant/share to a device; faults and crashes only as `hw` allows; the runtime holds;
     handoff edges are exactly the canonical ones. The start image seeds first reads and the first crash image (`img`,

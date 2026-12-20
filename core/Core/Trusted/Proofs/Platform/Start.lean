@@ -3,6 +3,7 @@ module
 public import Core.Trusted.Platform.Start
 public import Core.Trusted.Axiomatic.ThreadBase
 public import Core.Trusted.Runs.CodeTransient
+public import Core.Trusted.Goal.Legs2
 
 @[expose] public section
 
@@ -151,16 +152,19 @@ theorem restartCtlMixed_erfuellbar (code : Code) :
       rw [if_neg (by decide : ¬ ((1 : Ctx) = 0))]
       exact admissibleCtl_freeInit code 1⟩
 
-/-- The free-start bundle with a B start image (`img`, `ua0`) is satisfiable: the empty start,
-    the free entry controls on A and B, zero durable contents and zero timing cells witness it. -/
+/-- The free-start bundle with a B start image (`img`, `ua0`) is satisfiable, with the coupling
+    relations exposed (`img = s.durable`, `ua0 = ua`, `CtlAgrees ctl t0`): the empty start, the
+    free entry controls on A and B, zero durable contents and zero timing cells witness it. -/
 theorem freeStartBundleImg_erfuellbar (code : Code) (dom : Ctx → Domain) (dur : Option (Nat × Nat)) :
     ∃ (s : State) (ctl : Ctx → Ctl) (ua : Nat → Nat) (t0 : Ctx → Gabbro.Core.Axiomatic.TCtl)
       (img ua0 : Nat → Nat),
       AdmissibleStart s ∧ s.dom = dom ∧ s.durRegion = dur ∧ AdmissibleCtl code ctl ∧
-        Gabbro.Core.Axiomatic.AdmissibleTCtl code t0 :=
+        Gabbro.Core.Axiomatic.AdmissibleTCtl code t0 ∧ img = s.durable ∧ ua0 = ua ∧
+        Gabbro.Core.Goal.CtlAgrees ctl t0 :=
   ⟨State.empty dom dur, Ctl.freeInit code, fun _ => 0, Gabbro.Core.Axiomatic.TCtl.freeInit code,
     fun _ => 0, fun _ => 0,
-    admissibleStart_empty dom dur, rfl, rfl, admissibleCtl_freeInit code, admissibleTCtl_freeInit code⟩
+    admissibleStart_empty dom dur, rfl, rfl, admissibleCtl_freeInit code, admissibleTCtl_freeInit code,
+    rfl, rfl, fun c => ⟨rfl, rfl, rfl, rfl, rfl, rfl, fun _ => rfl, rfl, fun _ => rfl⟩⟩
 
 /-- A crash restart control exists on B (the free entry controls). -/
 theorem restartTCtlOk_erfuellbar (code : Code) (c : Ctx) :

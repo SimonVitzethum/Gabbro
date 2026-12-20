@@ -638,7 +638,8 @@ relational, probabilistic (under the same fault gates as the canonical legs: sec
 determinism, composition, effects/flows/answers and fault legs quantify over every such start at the
 text's declared domains and region on both machines; the A→B reading coupling is stated at the canonical
 start and from every free start at its corresponding start image (`execsAFrom … → execsBFrom … s.durable ua`
-at the same execution). Inside a run, a crash restarts every context from a `RestartCtlOk`/`RestartTCtlOk`
+at the same execution, from an entry control agreeing with A's (`CtlAgrees`: same address, registers,
+labels, handles, messages and release marks per context)). Inside a run, a crash restarts every context from a `RestartCtlOk`/`RestartTCtlOk`
 control, free admissible or canonical chosen per context independently on both machines; the timing-cell
 state is not reset by a crash but carries over unchanged — a warm restart keeps its timing cells, caches
 and predictors (`CStep.env` keeps `u.uarch`; `uarchAt` folds on over a crash) — so only the first start's
