@@ -209,7 +209,7 @@ theorem cryptoHygiene_wrap_erfuellbar : ∃ img tr, CryptoHygiene tr img ∧
   have hthread1 : witWrapTrace.thread 1 = some 0 := rfl
   have hholdsKey : HoldsAt witWrapTrace witWrapImg 0 4096 2 := by
     refine HoldsWith.given (w' := true) (hb (x := 0) (y := 2) (by omega) (by omega)) (hcrash _ _) ?_
-      (fun h => by cases h) ?_
+      (fun h => nomatch h) ?_
     · exact Or.inl ⟨8, 0, halloc0, hthread0, rfl⟩
     · intro l hl1 hl2 hlos
       have hl : l = 1 := by
