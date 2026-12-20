@@ -76,7 +76,7 @@ theorem readRun_cons (s : State) (evs : List Ev) (r : Step) (rs : List Step) :
 /-- The events read off trace A are the explicit list. -/
 theorem r286race_evsA {M : CodeModel} (hE : M.elaborate = elaborateText) :
     AB.readRun (M.start r286race) [] (emitted CEv.emit (r286raceLabelsA (M := M))) =
-      r286raceRunEvsA := by
+      (r286raceRunEvsA (M := M)) := by
   rw [r286race_start]
   simp only [r286raceLabelsA, emitted, CEv.emit, Option.toList_some, Option.toList_none,
     List.flatMap_cons, List.flatMap_nil, List.append_nil, List.cons_append, List.nil_append]
@@ -121,7 +121,7 @@ theorem r286race_evsA {M : CodeModel} (hE : M.elaborate = elaborateText) :
 /-- The events read off trace B are the explicit list. -/
 theorem r286race_evsB {M : CodeModel} (hE : M.elaborate = elaborateText) :
     AB.readRun (M.start r286race) [] (emitted CEv.emit (r286raceLabelsB (M := M))) =
-      r286raceRunEvsB := by
+      (r286raceRunEvsB (M := M)) := by
   rw [r286race_start]
   simp only [r286raceLabelsB, emitted, CEv.emit, Option.toList_some, Option.toList_none,
     List.flatMap_cons, List.flatMap_nil, List.append_nil, List.cons_append, List.nil_append]
