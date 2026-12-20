@@ -455,8 +455,8 @@ theorem cstep_p0_class {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = fals
   | glitch hfin hcpu hout hstarted hended =>
     rcases hcpu with h | h <;>
       first
-        | exact absurd h (by rw [hc]; simp only [reduceCtorEq])
-        | exact absurd h (by rw [hstable]; simp only [reduceCtorEq])
+        | exact absurd h (fun hh => by rw [hc] at hh; cases hh)
+        | exact absurd h (fun hh => by rw [hstable] at hh; cases hh)
   | clockJump _ =>
     refine ⟨⟨href, hpcInv, hpcOther, hctlInv⟩, Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨_, _, rfl⟩)))))), ?_⟩
     exact allowed_emit (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨_, _, rfl⟩)))))))
