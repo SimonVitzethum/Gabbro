@@ -196,8 +196,8 @@ theorem randomDraw_privacyDecl_none (ch : Choice) : randomDraw privacyDecl ch.1 
 theorem noOutsideStep_idle (r : Step) :
     OutsideStep privacyDecl plainHw plainHw.confined plainHw.faults plainHw.crashes idleStart.ref r → False := by
   intro ho
-  cases r <;> simp only [OutsideStep, privacyDecl, probDecl, plainHw, idleStart] at ho <;>
-    first | cases ho.1 | cases ho
+  cases r <;> simp only [OutsideStep, privacyDecl, probDecl, plainHw, idleStart, List.mem_nil_iff] at ho <;>
+    first | cases ho.1 | cases ho | (obtain ⟨-, ⟨-, -, -, hp, -⟩⟩ := ho; cases hp)
 
 /-- A valid adversary from `idleStart` waits at every reached history. -/
 theorem wait_of_valid_idle (A : Adversary) (hA : A.Valid emptyCode privacyDecl plainHw idleStart)
