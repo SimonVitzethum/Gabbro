@@ -209,24 +209,6 @@ theorem xCell_disjointRace : Disjoint (xCell lbl wl ly) ∧ RaceFree (xCell lbl 
         · exact h
         · cases heq2
       exact absurd (ha0.trans hb0.symm) hne
-  · intro i j h1 e1 a1 d1 h2 e2 a2 d2 hi hj hctx hlo hwr hat
-    have hi1 : i = 1 := by
-      have hc := xCell_cases i _ hi
-      rcases hc with ⟨_, heq⟩ | ⟨h, _⟩
-      · cases heq
-      · exact h
-    have hj1 : j = 1 := by
-      have hc := xCell_cases j _ hj
-      rcases hc with ⟨_, heq⟩ | ⟨h, _⟩
-      · cases heq
-      · exact h
-    subst hi1
-    subst hj1
-    rw [hj] at hi
-    simp only [Option.some.injEq, Ev.access.injEq] at hi
-    have he12 : e2 = e1 := hi.2.1
-    rw [he12] at hctx
-    exact (hctx rfl).elim
   · refine ⟨?_, ?_, ?_⟩
     · intro i j h1 e1 a1 d1 h2 e2 a2 d2 hi hj hctx hlo hwr hat
       have hi1 : i = 1 := by
