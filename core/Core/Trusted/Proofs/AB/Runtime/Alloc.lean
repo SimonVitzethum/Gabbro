@@ -77,6 +77,9 @@ theorem apply_revoke_cells (s : State) (c : Ctx) (via : Cap) (x : Nat) :
 theorem apply_crash_cells (s : State) (x : Nat) :
     (Step.apply s .crash).cells x = (s.cells x).map fun (cell : Cell) => { cell with state := .freed } := rfl
 
+theorem apply_crashWarm_cells (s : State) (x : Nat) :
+    (Step.apply s .crashWarm).cells x = (s.cells x).map fun (cell : Cell) => { cell with state := .freed } := rfl
+
 /-- Whether a step changes the cell table. -/
 def touchesCells : Step → Bool
   | .alloc .. | .allocFresh .. | .free .. | .quarantine .. | .revoke .. | .crash | .crashWarm | .restore .. => true
@@ -149,6 +152,10 @@ theorem apply_genAtLeast {base g : Nat} (s : State) (r : Step)
       unfold GenAtLeast
       rw [apply_crash_cells, hc]
       exact ⟨_, rfl, hg⟩
+    | crashWarm =>
+      unfold GenAtLeast
+      rw [apply_crashWarm_cells, hc]
+      exact ⟨_, rfl, hg⟩
     | restore snap => exact absurd rfl (hr snap)
     | _ => cases ht
 
@@ -160,7 +167,7 @@ def Alive (base gen size : Nat) (s : State) : Prop :=
 theorem apply_alive {base g sz : Nat} {s : State} {r : Step} (h : Alive base g sz s)
     (hr : ∀ snap : Snap, r ≠ .restore snap) (hms : memorySafeAt s r) :
     Alive base g sz (Step.apply s r) ∨ (∃ c via d shp, r = .free c via d shp ∧ via.loc = base ∧ via.gen = g) ∨
-      r = .crash := by
+      (r = .crash ∨ r = .crashWarm) := by
   obtain ⟨cell, hc, hg, hsz, hst⟩ := h
   cases ht : touchesCells r with
   | false => exact Or.inl ⟨cell, by rw [apply_cells_other s r ht]; exact hc, hg, hsz, hst⟩
@@ -215,7 +222,8 @@ theorem apply_alive {base g sz : Nat} {s : State} {r : Step} (h : Alive base g s
         rw [hc]
         exact ⟨_, rfl, hg, hsz, fun h => by cases h⟩
       · exact ⟨cell, hc, hg, hsz, hst⟩
-    | crash => exact Or.inr (Or.inr rfl)
+    | crash => exact Or.inr (Or.inr (Or.inl rfl))
+    | crashWarm => exact Or.inr (Or.inr (Or.inr rfl))
     | restore snap => exact absurd rfl (hr snap)
     | _ => cases ht
 
@@ -230,7 +238,7 @@ theorem alive_or_freed {s₀ : State} {run : Run} (hms : MemorySafe s₀ run)
     (h0 : Alive base g sz (s₀.after (run.take (a + 1)))) :
     ∀ k, a + 1 + k ≤ run.length → Alive base g sz (s₀.after (run.take (a + 1 + k))) ∨
       (∃ f c via d shp, a < f ∧ f < a + 1 + k ∧ run[f]? = some (.free c via d shp) ∧ via.loc = base ∧ via.gen = g) ∨
-      ∃ f, a < f ∧ f < a + 1 + k ∧ run[f]? = some .crash := by
+      ∃ f, a < f ∧ f < a + 1 + k ∧ (run[f]? = some .crash ∨ run[f]? = some .crashWarm) := by
   intro k
   induction k with
   | zero => exact fun _ => Or.inl h0
@@ -244,7 +252,9 @@ theorem alive_or_freed {s₀ : State} {run : Run} (hms : MemorySafe s₀ run)
       · exact Or.inl hal'
       · exact Or.inr (Or.inl ⟨a + 1 + k, c, via, d, shp, by omega, by omega,
           by rw [List.getElem?_eq_getElem hn, hr], hloc, hgen⟩)
-      · exact Or.inr (Or.inr ⟨a + 1 + k, by omega, by omega, by rw [List.getElem?_eq_getElem hn, hr]⟩)
+      · rcases hr with hr | hr
+        · exact Or.inr (Or.inr ⟨a + 1 + k, by omega, by omega, Or.inl (by rw [List.getElem?_eq_getElem hn, hr])⟩)
+        · exact Or.inr (Or.inr ⟨a + 1 + k, by omega, by omega, Or.inr (by rw [List.getElem?_eq_getElem hn, hr])⟩)
     · exact Or.inr (Or.inl ⟨f, c, via, d, shp, hf1, by omega, hfr, hloc, hgen⟩)
     · exact Or.inr (Or.inr ⟨f, hf1, by omega, hfr⟩)
 
@@ -393,7 +403,7 @@ theorem disjoint_lt {s₀ : State} {run : Run} (dom : Ctx → Nat) (hms : Memory
       rw [List.getElem?_eq_getElem hfl] at hfr
       rw [Option.some.inj hfr]
       rfl
-    exact Or.inr ⟨f, hevf, hb_to_crash hf1 (by rcases hea' with h | ⟨cv, h⟩ <;> simp only [h, Option.isSome_some]) hevf,
+    exact Or.inr ⟨f, Or.inl hevf, hb_to_crash hf1 (by rcases hea' with h | ⟨cv, h⟩ <;> simp only [h, Option.isSome_some]) hevf,
       hb_from_crash hf2 hevf (by rcases heb' with h | ⟨cv, h⟩ <;> simp only [h, Option.isSome_some])⟩
   · exfalso
     rcases hdisj b1 cell hc hstate with h | h
@@ -423,11 +433,17 @@ theorem disjoint_lt {s₀ : State} {run : Run} (dom : Ctx → Nat) (hms : Memory
             some (.alloc c'' via.loc sz'' via.gen o'' l'' k'' p'' d'' ly'' shp'') := heq'
         rw [hloc, hgen] at heq''
         rcases hea' with h | ⟨cv, h⟩
-        · exact reading_freshGenG s₀ run dom a a' ca c'' b1 s1 sz'' g1 o1 o'' l1 l'' k1 k'' p1 p''
+        · exact reading_freshGenG s₀ run dom hres a a' ca c'' b1 s1 sz'' g1 o1 o'' l1 l'' k1 k'' p1 p''
             da d'' ya ly'' qa shp'' (fun _ => 0) (fun _ => 0) (by omega) (Or.inl h) (Or.inl heq'')
+        · exact reading_freshGenG s₀ run dom hres a a' ca c'' b1 s1 sz'' g1 o1 o'' l1 l'' k1 k'' p1 p''
             da d'' ya ly'' qa shp'' cv (fun _ => 0) (by omega) (Or.inr h) (Or.inl heq'')
+      · have heq'' : (Execution.ofList (readRun s₀ [] run) dom dR).event a' =
             some (.allocFresh c'' via.loc sz'' via.gen o'' l'' k'' p'' d'' ly'' shp'' content) := heq'
+        rw [hloc, hgen] at heq''
+        rcases hea' with h | ⟨cv, h⟩
+        · exact reading_freshGenG s₀ run dom hres a a' ca c'' b1 s1 sz'' g1 o1 o'' l1 l'' k1 k'' p1 p''
             da d'' ya ly'' qa shp'' (fun _ => 0) content (by omega) (Or.inl h) (Or.inr heq'')
+        · exact reading_freshGenG s₀ run dom hres a a' ca c'' b1 s1 sz'' g1 o1 o'' l1 l'' k1 k'' p1 p''
             da d'' ya ly'' qa shp'' cv content (by omega) (Or.inr h) (Or.inr heq'')
     · rcases heb' with h | ⟨cv, h⟩
       · exact Or.inl h
@@ -520,7 +536,7 @@ theorem apply_written_keep (s : State) (r : Step) {x : Ctx × Loc}
         b ≤ x.2 ∧ x.2 < b + size) ∨
       (∃ cz e, r = .erase cz e ∧ e.loc ≤ x.2 ∧ x.2 < e.loc + (s.cells e.loc).elim 1 Cell.size) ∨
       (r = .fault x.2 0) ∨
-      (r = .crash ∧ s.inDurable x.2 = false) := by
+      ((r = .crash ∨ r = .crashWarm) ∧ s.inDurable x.2 = false) := by
   cases r with
   | alloc c b size lb kd p du ly ex shp =>
     cases hk : s.keeps c b size lb kd ex with
@@ -570,7 +586,11 @@ theorem apply_written_keep (s : State) (r : Step) {x : Ctx × Loc}
   | crash =>
     cases hd : s.inDurable x.2 with
     | true => exact Or.inl (List.mem_filter.mpr ⟨h, hd⟩)
-    | false => exact Or.inr (Or.inr (Or.inr (Or.inr ⟨rfl, rfl⟩)))
+    | false => exact Or.inr (Or.inr (Or.inr (Or.inr ⟨Or.inl rfl, rfl⟩)))
+  | crashWarm =>
+    cases hd : s.inDurable x.2 with
+    | true => exact Or.inl (List.mem_filter.mpr ⟨h, hd⟩)
+    | false => exact Or.inr (Or.inr (Or.inr (Or.inr ⟨Or.inr rfl, rfl⟩)))
   | devWrite c via ev => exact Or.inl (List.mem_cons_of_mem _ h)
   | restore snap => exact absurd rfl (hr snap)
   | _ => exact Or.inl h
@@ -653,6 +673,9 @@ theorem cell_fields_stay {dom : Ctx → Domain} {run : Run} {base m : Nat} {cell
         · exact ⟨c1, h1, ho, hl, hs⟩
       | crash =>
         rw [apply_crash_cells, h1]
+        exact ⟨_, rfl, ho, hl, hs⟩
+      | crashWarm =>
+        rw [apply_crashWarm_cells, h1]
         exact ⟨_, rfl, ho, hl, hs⟩
       | restore snap =>
         exact absurd (List.mem_iff_getElem?.mpr ⟨m + d, hget⟩) (hres snap)
