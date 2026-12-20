@@ -416,8 +416,10 @@ theorem seg_auxB {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false) {N 
           by_cases hsh : (MB0 h).shown
               ((some (e.untimed, e.shown (fun _ => false) none s) : Option (MB0 h).Label)) = true
           · rw [List.filter_cons_of_pos hsh, List.filter_cons_of_pos hsh]
+            rfl
           · rw [List.filter_cons_of_neg (fun hh => (hsh hh).elim),
               List.filter_cons_of_neg (fun hh => (hsh hh).elim)]
+            rfl
         exact eR ▸ hoist_append_left hhoist'
       have spec_case : ∀ {φ' : BPhaseL} {pc : Nat},
           (∃ nn cell wv sc ds, e.untimed = .spec 0 pc nn cell wv sc ds) →
