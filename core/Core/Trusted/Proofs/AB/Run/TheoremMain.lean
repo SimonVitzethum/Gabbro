@@ -269,14 +269,14 @@ theorem readX_executionOf {code : Code} {decl : Decl} {hw : Hw} {dom : Ctx → D
                     by_contra hne
                     rw [hgenU] at he
                     rw [← hgenNow] at he2
-                    exact (reading_runtime horig hg).freshGen a a2 hne he he2
+                    exact (reading_runtime horig hg).freshGen a a2 (fun h => hne h.symm) he he2
                   subst haa
-                  have hly : cellNow.layout = cellU.layout := by
+                  have hly : cellU.layout = cellNow.layout := by
                     have h := he.symm.trans he2
                     simp only [Option.some.injEq, Ev.alloc.injEq] at h
                     obtain ⟨_, _, _, _, _, _, _, _, _, hly, _⟩ := h
                     exact hly
-                  exact Or.inr (by rw [← hly]; exact hlayoutEq)
+                  exact Or.inr (by rw [hly]; exact hlayoutEq)
               rcases hstep with hrevstep | ⟨d, shp2, hfreestep⟩ | hquarstep | ⟨d, a3, shp2, hgrantstep⟩ | hendstep | ⟨d, hswitchstep⟩
               · exact absurd ⟨r, hrlt, Or.inr (Or.inr ⟨c', toHandle via', reading_at_step (s₀ := State.empty dom dR)
                   ((List.getElem?_eq_getElem (by omega : r < (emitted CEv.emit es).length)).trans
@@ -447,14 +447,14 @@ theorem readX_executionOf {code : Code} {decl : Decl} {hw : Hw} {dom : Ctx → D
                     by_contra hne
                     rw [hgenU] at he
                     rw [← hgenNow] at he2
-                    exact (reading_runtime horig hg).freshGen a a2 hne he he2
+                    exact (reading_runtime horig hg).freshGen a a2 (fun h => hne h.symm) he he2
                   subst haa
-                  have hly : cellNow.layout = cellU.layout := by
+                  have hly : cellU.layout = cellNow.layout := by
                     have h := he.symm.trans he2
                     simp only [Option.some.injEq, Ev.alloc.injEq] at h
                     obtain ⟨_, _, _, _, _, _, _, _, _, hly, _⟩ := h
                     exact hly
-                  exact Or.inr (by rw [← hly]; exact hlayoutEq)
+                  exact Or.inr (by rw [hly]; exact hlayoutEq)
               rcases hstep with hrevstep | ⟨d, shp2, hfreestep⟩ | hquarstep | ⟨d, a3, shp2, hgrantstep⟩ | hendstep | ⟨d, hswitchstep⟩
               · exact absurd ⟨r, hrlt, Or.inr (Or.inr ⟨c', toHandle via', reading_at_step (s₀ := State.empty dom dR)
                   ((List.getElem?_eq_getElem (by omega : r < (emitted CEv.emit es).length)).trans
