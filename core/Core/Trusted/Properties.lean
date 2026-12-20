@@ -104,8 +104,15 @@ def memorySafeAt (s : State) : Step → Prop
       ∃ cell, s.cells b.loc = some cell ∧ 0 < cell.size
   | .grant c _ cap _ _ => Usable s c cap
   | .share c _ cap _ => Usable s c cap
-  | .drainDev l => ∃ c ev, (c, ev) ∈ s.devPending ∧ ev.loc = l
-  | .devWrite _ _ ev => ev.kind = .write
+  | .drainDev l => ∃ c via ev, s.devPending.find? (fun p => p.2.2.loc = l) = some (c, via, ev) ∧ ev.loc = l ∧ Usable s c via ∧ via.write = true ∧
+      ∃ cell, s.cells via.loc = some cell ∧ via.loc ≤ ev.loc ∧ ev.loc < via.loc + cell.size ∧
+        cell.layout (ev.loc - via.loc) = some (ev.ty, ev.width) ∧ cell.exec = false ∧
+        ev.loc - via.loc + ev.width ≤ cell.size
+  | .devWrite c via ev =>
+      ev.kind = .write ∧ Usable s c via ∧ ev.loc < 2 ^ 64 ∧ ∃ cell, s.cells via.loc = some cell ∧
+        via.loc ≤ ev.loc ∧ ev.loc < via.loc + cell.size ∧ via.write = true ∧
+        cell.layout (ev.loc - via.loc) = some (ev.ty, ev.width) ∧ cell.exec = false ∧
+        ev.loc - via.loc + ev.width ≤ cell.size
     /- Rows 24-26: accesses by a party holding no cell are never memory-safe. -/
   | .undRead _ | .copyOut _ | .physObs _ => False
   | .undWrite _ _ | .undReg .. => False
@@ -240,7 +247,11 @@ def stepSync (run : Run) (i j : Nat) : Prop :=
     (∃ c v dd shp c' h, run[i]? = some (.share c dd v shp) ∧ run[j]? = some (.revoke c' h) ∧
       v.loc = h.loc ∧ v.gen = h.gen ∧ c ≠ 0 ∧
       (∀ k, k < j → ∀ c₀ d, run[k]? ≠ some (.spawn c₀ c d)) ∧
-      ∀ k, i < k → k < j → run[k]? ≠ some .crash))
+      ∀ k, i < k → k < j → run[k]? ≠ some .crash) ∨
+    (∃ c v e l, run[i]? = some (.devWrite c v e) ∧ run[j]? = some (.drainDev l) ∧ e.loc = l ∧
+      (∀ k, i < k → k < j → ∀ c' v' e', run[k]? = some (.devWrite c' v' e') → e'.loc ≠ l) ∧
+      (∀ k, i < k → k < j → run[k]? ≠ some (.drainDev l)) ∧
+      (∀ k, i < k → k < j → run[k]? ≠ some .crash)))
 
 /-- Happens-before on the steps of a run: program order (steps of one context in order, the hardware's steps in none)
 and synchronisation, closed under transitivity. -/

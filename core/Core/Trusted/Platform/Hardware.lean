@@ -112,13 +112,13 @@ structure Hw where
   pageWords : Nat := 512
   /-- A device's write is visible to the processors at once, as a store is (coherent DMA); on a platform
       without it, a device's writes reach memory when the interconnect decides. -/
-  dmaCoherent : Bool := true
+  dmaCoherent : Bool := false
   /-- Revoking a confined party's window (unmapping it) completes the invalidation of every device translation
       cache (as PCIe ATS keeps one) and drains the writes translated before, before any later access. -/
-  iommuFlushOnRevoke : Bool := true
+  iommuFlushOnRevoke : Bool := false
   /-- Eight aligned bytes persist atomically on power failure (ADR/eADR): a crash never tears a word
       between its old and new durable contents. -/
-  persistAtomic8 : Bool := true
+  persistAtomic8 : Bool := false
   /-- The most instructions one transient run may execute (its window). Its summed hardware duration
       charges the timeline and observation time, never a declared budget or hold limit. -/
   specWindow : Nat := 0
