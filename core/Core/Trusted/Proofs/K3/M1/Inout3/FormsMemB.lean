@@ -68,7 +68,7 @@ theorem bformMem_not_switch {base : Nat} {e : Ev} (h : BEventFormMem base e)
 
 /-- A classified event of `p_mem` is no end of a context. -/
 theorem bformMem_not_endCtx {base : Nat} {e : Ev} (h : BEventFormMem base e)
-    {c : Nat} (heq : e = .endCtx c shp) : False := by
+    {c shp : Nat} (heq : e = .endCtx c shp) : False := by
   rcases h with ⟨b, gen, owner, dd, rfl, -⟩ | ⟨dd, rfl⟩ | ⟨b, g, dd, rfl⟩ |
     ⟨b, g, rf, v, d, rfl⟩ | ⟨dd, _rd, rfl⟩ | ⟨cell, w, rfl⟩ | rfl |
     ⟨m, rfl, -, -⟩ | rfl | ⟨pc, n, cell, w, sc, ds, rfl, -⟩ | ⟨cell, w, rfl⟩ |
@@ -280,7 +280,7 @@ theorem hb_append_iff_gen {y : Execution} (hWF : y.WellFormed)
       · have hiEv' : y.event i = some (.grant cg ddg h ag shpg) := by
           rw [← hevEq hi]
           exact hiEv
-        have hjEv' : y.event j = some (.revoke c h2 shp) := by
+        have hjEv' : y.event j = some (.revoke c h2 shp2) := by
           rw [← hevEq hj]
           exact hjEv
         have hnoc' : ∀ k, i < k → k < j → y.event k ≠ some .crash := by
@@ -296,7 +296,7 @@ theorem hb_append_iff_gen {y : Execution} (hWF : y.WellFormed)
       · have hiEv' : y.event i = some (.share csh ddsh h shpsh) := by
           rw [← hevEq hi]
           exact hiEv
-        have hjEv' : y.event j = some (.revoke c h2 shp) := by
+        have hjEv' : y.event j = some (.revoke c h2 shp2) := by
           rw [← hevEq hj]
           exact hjEv
         have hnoc' : ∀ k, i < k → k < j → y.event k ≠ some .crash := by
@@ -345,7 +345,7 @@ theorem hb_append_iff_gen {y : Execution} (hWF : y.WellFormed)
           rw [hevEq hi]
           exact hiEv
         have hjEv' : (Execution.ofList (evList y ++ tail) dom none).event j =
-            some (.revoke c h2 shp) := by
+            some (.revoke c h2 shp2) := by
           rw [hevEq hj]
           exact hjEv
         have hnoc' : ∀ k, i < k → k < j →
@@ -366,7 +366,7 @@ theorem hb_append_iff_gen {y : Execution} (hWF : y.WellFormed)
           rw [hevEq hi]
           exact hiEv
         have hjEv' : (Execution.ofList (evList y ++ tail) dom none).event j =
-            some (.revoke c h2 shp) := by
+            some (.revoke c h2 shp2) := by
           rw [hevEq hj]
           exact hjEv
         have hnoc' : ∀ k, i < k → k < j →
@@ -387,7 +387,7 @@ theorem hb_append_iff_gen {y : Execution} (hWF : y.WellFormed)
           rw [hevEq hi]
           exact hiEv
         have hjEv' : (Execution.ofList (evList y ++ tail) dom none).event j =
-            some (.revoke c h2 shp) := by
+            some (.revoke c h2 shp2) := by
           rw [hevEq hj]
           exact hjEv
         have hnoc' : ∀ k, i < k → k < j →
@@ -408,7 +408,7 @@ theorem hb_append_iff_gen {y : Execution} (hWF : y.WellFormed)
           rw [hevEq hi]
           exact hiEv
         have hjEv' : (Execution.ofList (evList y ++ tail) dom none).event j =
-            some (.revoke c h2 shp) := by
+            some (.revoke c h2 shp2) := by
           rw [hevEq hj]
           exact hjEv
         have hnoc' : ∀ k, i < k → k < j →
@@ -437,8 +437,8 @@ theorem hb_append_iff_mem {base : Nat} {y : Execution} (hWF : y.WellFormed)
     Hb (Execution.ofList (evList y ++ tail) dom none) i j ↔ Hb y i j :=
   hb_append_iff_gen hWF
     (fun i e hi c0 c d heq => bformMem_not_spawn (hcls i e hi) heq)
-    (fun i e hi c heq => bformMem_not_endCtx (hcls i e hi) heq)
-    (fun i e hi c0 c hs heq => bformMem_not_preempt (hcls i e hi) heq)
+    (fun i e hi c shp heq => bformMem_not_endCtx (hcls i e hi) heq)
+    (fun i e hi c0 c hs shp heq => bformMem_not_preempt (hcls i e hi) heq)
     hHoffY dom tail hi hj
 
 /-- A crash lies between two prefix indices of an appended execution of
