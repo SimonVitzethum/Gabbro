@@ -93,7 +93,7 @@ theorem arch_read (dom : Ctx → Domain) (run : Run)
         rw [htd]
       rw [hch]
     | spec c pc n cell w sc ds =>
-      rw [apply_archElapsed_notick _ _ (fun _ _ _ h => by cases h)
+      rw [← hr, apply_archElapsed_notick _ _ (fun _ _ _ h => absurd (hr.symm.trans h) (by simp only [reduceCtorEq, not_false_eq_true]))
         (fun snap heq => absurd (hr.symm.trans heq) (by simp only [reduceCtorEq, not_false_eq_true]))]
       have hch : chargeOf (readX dom dR run) (tickDom dom dR run) d τ = 0 := by
         unfold chargeOf
@@ -101,7 +101,7 @@ theorem arch_read (dom : Ctx → Domain) (run : Run)
         rfl
       rw [hch, Nat.add_zero]
     | _ =>
-      rw [← hr, apply_archElapsed_notick _ _ (fun _ _ _ h => by cases h)
+      rw [← hr, apply_archElapsed_notick _ _ (fun _ _ _ h => absurd (hr.symm.trans h) (by simp only [reduceCtorEq, not_false_eq_true]))
         (fun snap heq => hres snap (heq ▸ List.getElem_mem hl))]
       have hch : chargeOf (readX dom dR run) (tickDom dom dR run) d τ = 0 := by
         unfold chargeOf
@@ -113,6 +113,7 @@ theorem arch_read (dom : Ctx → Domain) (run : Run)
             (evs := readRun (State.empty dom dR) [] (run.take τ)) (r := run[τ])
             (fun c dur _rd h => by rw [hr] at h; cases h)
             (fun c pc n cell w sc ds h => by rw [hr] at h; cases h)
+            (fun snap heq => hres snap (heq ▸ List.getElem_mem hl))
           rw [hst] at ht
           cases ht
         | _ => rfl
