@@ -36,17 +36,18 @@ theorem map_filter_ne (l : List Cap) (via : Cap) :
   exact decide_eq_decide.mpr ⟨fun h => h ▸ rfl, toHandle_inj⟩
 
 theorem map_protect (l : List Cap) (via : Cap) :
-    (l.map fun cap => if cap = via then { cap with write := false } else cap).map toHandle =
-      (l.map toHandle).map fun h => if h = toHandle via then { h with write := false } else h := by
+    (l.map fun cap => if cap.loc = via.loc ∧ cap.gen = via.gen then { cap with write := false }
+      else cap).map toHandle =
+      (l.map toHandle).map fun h => if h.base = via.loc ∧ h.gen = via.gen then
+        { h with write := false } else h := by
   rw [List.map_map, List.map_map]
   apply List.map_congr_left
   intro x _
   simp only [Function.comp_apply]
-  by_cases hx : x = via
-  · subst hx
-    rw [if_pos rfl, if_pos rfl]
+  by_cases hx : x.loc = via.loc ∧ x.gen = via.gen
+  · rw [if_pos hx, if_pos hx]
     rfl
-  · rw [if_neg hx, if_neg (fun h => hx (toHandle_inj h))]
+  · rw [if_neg hx, if_neg hx]
 
 /-- One step of A changes the handles of `c` as its reading changes B's list. -/
 theorem heldStep_read (c : Ctx) (s : State) (evs : List Ev) (r : Step) :
