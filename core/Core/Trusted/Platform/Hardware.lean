@@ -112,14 +112,20 @@ structure Hw where
   /-- The words of a page: an IOMMU and a host's memory protection map whole pages, so a party confined to a
       cell reaches every word of the pages its extent touches. -/
   pageWords : Nat := 512
-  /-- A device's write is visible to the processors at once, as a store is (coherent DMA); on a platform
-      without it, a device's writes reach memory when the interconnect decides. -/
+  /-- A device's write is visible to the processors at once, as a store is, and its completion makes it
+      visible to every processor (coherent DMA, row 13); on a platform without it, a device's writes are
+      queued (a posted-write queue, no per-processor cache is modelled) and reach memory when the
+      interconnect drains them. The default is the unselected case, like every row's: an unlabelled
+      hardware choice selects no row. -/
   dmaCoherent : Bool := false
   /-- Revoking a confined party's window (unmapping it) completes the invalidation of every device translation
-      cache (as PCIe ATS keeps one) and drains the writes translated before, before any later access. -/
+      cache (as PCIe ATS keeps one) and drains the writes translated before, before any later access
+      (row 21). The step itself records the stale translations per holding context in `State.devCache`;
+      this row then forbids writing through them (and B's executions require the flush at the revocation).
+      The default is the unselected case. -/
   iommuFlushOnRevoke : Bool := false
   /-- Eight aligned bytes persist atomically on power failure (ADR/eADR): a crash never tears a word
-      between its old and new durable contents. -/
+      between its old and new durable contents (row 11). The default is the unselected case. -/
   persistAtomic8 : Bool := false
   /-- The most instructions one transient run may execute (its window). Its summed hardware duration
       charges the timeline and observation time, never a declared budget or hold limit. -/

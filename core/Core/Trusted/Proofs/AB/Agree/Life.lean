@@ -286,11 +286,13 @@ theorem live_of_use {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (
 /-- Every access of the reading of a memory-safe run goes to a slot its cell declares, with its type and
     width. -/
 theorem agree_typed {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
-    (hR : RunOk decl hw dom dR run) :
+    (hR : RunOk decl hw dom dR run) (hres : ∀ snap : Snap, .restore snap ∉ run) :
     Typed (readX dom dR run) := by
   have h : MemorySafe (State.empty dom dR) run := hR.guar.memorySafe
   refine ⟨?_, fun i c hd d shp he => ?_, fun i c hd he => ?_,
-    fun i c base size gen owner label kind purpose du ly shp he b n hdr => ?_, ?_, ?_⟩
+    fun i c base size gen owner label kind purpose du ly shp he b n hdr => ?_,
+    fun i l v he => ?_, fun i l v he => ?_, fun i c pc r v hh npc he => ?_,
+    fun i l v he => ?_, fun i l v he => ?_, ?_, ?_⟩
   rotate_left
   · obtain ⟨hk, hstep⟩ := reading_at (he : (readRun (State.empty dom dR) [] run)[i]? = _)
     have hms := allSteps_at h hk
@@ -304,7 +306,7 @@ theorem agree_typed {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
       · exact Or.inl hw
       · obtain ⟨cell, hcell, hlive, hgen⟩ := hms.1.2
         obtain ⟨a, size, owner, label, kind, purpose, dur, ly, shp, ha, hev⟩ :=
-          creator_reading_alloc (by omega) hcr ⟨cell, hcell, hgen.symm, hlive⟩
+          creator_reading_alloc hres (by omega) hcr ⟨cell, hcell, hgen.symm, hlive⟩
         exact Or.inr ⟨a, size, owner, label, kind, purpose, dur, ly, shp, ha, hev,
           live_of_use hR hri rfl⟩
     | _ => cases hstep
@@ -324,7 +326,49 @@ theorem agree_typed {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
       injection hstep with _ hb0 hs0
       subst hb0
       subst hs0
-      exact hms.2.2.2.2.2.2 b n (by rw [empty_after_durRegion]; exact hdr)
+      exact hms.2.2.2.2.2.2 b n (by
+        rw [empty_after_durRegion _ _ _ (fun snap hmem => hres snap (List.mem_of_mem_take hmem))]
+        exact hdr)
+    | _ => cases hstep
+  · obtain ⟨hk, hstep⟩ := reading_at he
+    have hms := allSteps_at h hk
+    generalize run[i] = r at hstep hms
+    cases r with
+    | undRead l' =>
+      cases hstep
+      exact False.elim hms
+    | _ => cases hstep
+  · obtain ⟨hk, hstep⟩ := reading_at he
+    have hms := allSteps_at h hk
+    generalize run[i] = r at hstep hms
+    cases r with
+    | undWrite l' v' =>
+      cases hstep
+      exact False.elim hms
+    | _ => cases hstep
+  · obtain ⟨hk, hstep⟩ := reading_at he
+    have hms := allSteps_at h hk
+    generalize run[i] = r at hstep hms
+    cases r with
+    | undReg c' pc' r' v' cap' npc' =>
+      cases hstep
+      exact False.elim hms
+    | _ => cases hstep
+  · obtain ⟨hk, hstep⟩ := reading_at he
+    have hms := allSteps_at h hk
+    generalize run[i] = r at hstep hms
+    cases r with
+    | copyOut l' =>
+      cases hstep
+      exact False.elim hms
+    | _ => cases hstep
+  · obtain ⟨hk, hstep⟩ := reading_at he
+    have hms := allSteps_at h hk
+    generalize run[i] = r at hstep hms
+    cases r with
+    | physObs l' =>
+      cases hstep
+      exact False.elim hms
     | _ => cases hstep
   · intro i hd e he
     obtain ⟨hk, hstep⟩ := reading_at (he : (readRun (State.empty dom dR) [] run)[i]? = _)
@@ -336,7 +380,7 @@ theorem agree_typed {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
       obtain ⟨_, ⟨_, cell, hcell, _, hgen⟩, _, cell', hcell', hlo, hhi, _, hly, hexec, hfit⟩ := hms
       rw [hcell] at hcell'
       cases hcell'
-      obtain ⟨n, c', du, shp', hnlt, hev⟩ := cells_created_kind dom run i (Nat.le_of_lt hk) via.loc cell hcell
+      obtain ⟨n, c', du, shp', hnlt, hev⟩ := cells_created_kind dom run hres i (Nat.le_of_lt hk) via.loc cell hcell
       have hposw : ∀ off ty w, off < cell.size → cell.layout off = some (ty, w) → 0 < w := by
         obtain ⟨hnl, hsn⟩ := reading_at hev
         have hmsn := allSteps_at h hnl
@@ -381,7 +425,7 @@ theorem agree_typed {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
     obtain ⟨⟨_, cell, hcell, _, hgen⟩, _, cell', hcell', hlo, hhi, _, hly, hexec, hfit⟩ := hms
     rw [hcell] at hcell'
     cases hcell'
-    obtain ⟨n, c', du, shp', hnlt, hev⟩ := cells_created_kind dom run i (Nat.le_of_lt hk) via.loc cell hcell
+    obtain ⟨n, c', du, shp', hnlt, hev⟩ := cells_created_kind dom run hres i (Nat.le_of_lt hk) via.loc cell hcell
     have hposw : ∀ off ty w, off < cell.size → cell.layout off = some (ty, w) → 0 < w := by
       obtain ⟨hnl, hsn⟩ := reading_at hev
       have hmsn := allSteps_at h hnl
