@@ -395,7 +395,7 @@ theorem k3m1_nv_boundedFair {M : CodeModel} (hE : ∀ q, M.elaborate q = elabora
         exact ⟨r', v', d', cell', w', rd', hl⟩
       · cases hcontra
     · exact (hno 0 (f1_enabled_zero hF hcpu hinv_n)).elim
-    · rw [hinv_n.1.2.2.2.2.2.2.2.2.2.2.1] at hmem
+    · rw [hinv_n.1.2.2.2.2.2.2.2.2.2.2.2.1] at hmem
       cases hmem
   refine ⟨p_share, h, 1,
     fun n => (fairSched (M.code p_share) (M.decl p_share) h (M.init p_share) n).1,
