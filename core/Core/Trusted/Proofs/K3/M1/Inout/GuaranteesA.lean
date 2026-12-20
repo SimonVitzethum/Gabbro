@@ -274,7 +274,7 @@ theorem k3m1_inoutFam_aGuarantees {M : CodeModel} {txt : String} {base : Nat}
         · cases hstep with
           | env hout =>
             simp only [OutsideStep] at hout
-            obtain ⟨c, ev, hm, -⟩ := hout.2
+            obtain ⟨c, via, ev0, hm, -⟩ := hout.2
             have hpend : u.ref.devPending = [] := hu.1.2.2.2.2.2.2.2.2.2.2.2.2
             rw [hpend] at hm
             cases hm
