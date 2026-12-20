@@ -160,7 +160,11 @@ theorem out_no_stepRace {hw : Hw} {s : State} {run : Run}
     induction run generalizing s with
     | nil =>
       intro _ hp n
-      exact hp
+      cases n with
+      | zero => exact hp
+      | succ n =>
+        simp only [List.take_nil]
+        exact hp
     | cons r run ih =>
       intro hall hp n
       cases n with
@@ -274,6 +278,13 @@ theorem out_no_stepRace {hw : Hw} {s : State} {run : Run}
       exact absurd hHb hnot
   · exact absurd rfl (out_free_ne_wrap (hallowed _ (List.mem_of_getElem? hi)))
   · exact absurd rfl (out_free_ne_erase (hallowed _ (List.mem_of_getElem? hj)))
+  · rcases hri with h | h
+    · exact (out_free_not_readsMem (hallowed _ (List.mem_of_getElem? hi)) h).elim
+    · exact (out_free_not_writesMem (hallowed _ (List.mem_of_getElem? hi)) h).elim
+  · exact (out_free_not_writesMem (hallowed _ (List.mem_of_getElem? hi)) hw2).elim
+  · exact absurd rfl (out_free_ne_ctEq (hallowed _ (List.mem_of_getElem? hi)))
+  · exact absurd rfl (out_free_ne_crypto (hallowed _ (List.mem_of_getElem? hi)))
+  · exact absurd rfl (out_free_ne_erase (hallowed _ (List.mem_of_getElem? hj)))
   · have hinv := hpendAll hallowed hpend j
     rw [hinv] at hfind
     cases hfind
@@ -284,13 +295,6 @@ theorem out_no_stepRace {hw : Hw} {s : State} {run : Run}
   · have hinv := hpendAll hallowed hpend i
     rw [hinv] at hfind
     cases hfind
-  · rcases hri with h | h
-    · exact (out_free_not_readsMem (hallowed _ (List.mem_of_getElem? hi)) h).elim
-    · exact (out_free_not_writesMem (hallowed _ (List.mem_of_getElem? hi)) h).elim
-  · exact (out_free_not_writesMem (hallowed _ (List.mem_of_getElem? hi)) hw2).elim
-  · exact absurd rfl (out_free_ne_ctEq (hallowed _ (List.mem_of_getElem? hi)))
-  · exact absurd rfl (out_free_ne_crypto (hallowed _ (List.mem_of_getElem? hi)))
-  · exact absurd rfl (out_free_ne_erase (hallowed _ (List.mem_of_getElem? hj)))
 
 /-- Race freedom of a free-start `p_out` run. -/
 theorem k3m1_out_raceFreeFree {M : CodeModel} (hE : M.elaborate = elaborateText) :
@@ -303,7 +307,7 @@ theorem k3m1_out_raceFreeFree {M : CodeModel} (hE : M.elaborate = elaborateText)
   exact ⟨fun i j hrace => out_no_stepRace
       (out_hallowed hE h hrows hf hc s ctl hs hdom hdurr hctl hr)
       (by obtain ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, hdevPending⟩ := hs
-          exact hdevPending.1) hrace,
+          exact hdevPending.2.1) hrace,
     k3m1_out_raceRestFree hE h hrows hf hc s ctl hs hdom hdurr hctl hr⟩
 
 /-- Race freedom of a canonical `p_out` run. -/
