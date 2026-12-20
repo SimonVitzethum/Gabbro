@@ -229,6 +229,32 @@ theorem inoutRefInv_drainDev {s : State} (hs : InoutRefInv s) (l : Loc) :
     rw [h13]
     rfl
 
+/-- A partial reset keeps the reference invariant. -/
+theorem inoutRefInv_resetDev {s : State} (hs : InoutRefInv s) (d : Ctx) :
+    InoutRefInv (Step.apply s (.resetDev d)) := by
+  obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12⟩ := hs
+  refine ⟨h1, h2, h3, h4, h5, ?_, ?_, h8, ?_, h10, h11, rfl⟩
+  · intro l
+    show (if (List.range (l + 1)).any (fun b => match s.cells b with
+        | some cell => decide (s.creator b cell.gen = d ∧ l < b + cell.size)
+        | none => false) then 0 else s.word l) = 0
+    split
+    · rfl
+    · exact h6 l
+  · intro l
+    show (if (List.range (l + 1)).any (fun b => match s.cells b with
+        | some cell => decide (s.creator b cell.gen = d ∧ l < b + cell.size)
+        | none => false) then 0 else s.durable l) = 0
+    split
+    · rfl
+    · exact h7 l
+  · have hd : (Step.apply s (.resetDev d)).dirty =
+        s.dirty.filter (fun p => !((List.range (p.1 + 1)).any fun b => match s.cells b with
+          | some cell => decide (s.creator b cell.gen = d ∧ p.1 < b + cell.size)
+          | none => false)) := rfl
+    rw [hd, h10]
+    rfl
+
 /-- Applying a send step changes no reference state. -/
 theorem apply_send_eq_inout (s : State) (c : Ctx) (m : Msg) (ch : Nat) (rel : Bool)
     (a : Option Msg) : Step.apply s (.send c m ch rel a) = s := rfl
@@ -236,12 +262,13 @@ theorem apply_send_eq_inout (s : State) (c : Ctx) (m : Msg) (ch : Nat) (rel : Bo
 /-- An outside step at an ask-once text is a receive of context `0` at label `0`, a
     crash, a write-back, or a drain. -/
 theorem outsideStep_inout_class {M : CodeModel} {txt : String} {base : Nat}
-    (F : InoutFacts M txt base) {h : Hw} (hf : h.faults = false) {s : State}
+    (F : InoutFacts M txt base) {h : Hw} (hf : h.faults = false) (hstable : h.stableHw = true)
+    {s : State}
     (hs : InoutRefInv s) {r : Step}
     (hOut : OutsideStep (M.decl txt) h h.confined h.faults h.crashes s r) :
     (∃ c m, r = .recv c m ∧ c = 0 ∧ m.label = 0 ∧ m.payload < 2 ^ 64) ∨ r = .crash ∨
-    (∃ l, r = .writeBack l) ∨ ∃ l, r = .drainDev l := by
-  cases r <;> simp only [OutsideStep, F.outsideF, hf, Bool.false_eq_true, false_and] at hOut
+    (∃ l, r = .writeBack l) ∨ (∃ l, r = .drainDev l) ∨ ∃ d, r = .resetDev d := by
+  cases r <;> simp only [OutsideStep, F.outsideF, hf, hstable, Bool.false_eq_true, Bool.true_eq_false, false_or, false_and] at hOut
   · refine Or.inl ⟨_, _, rfl, ?_, ?_, hOut.2.2⟩
     · have hst := hOut.1
       rw [hs.1] at hst
@@ -253,6 +280,7 @@ theorem outsideStep_inout_class {M : CodeModel} {txt : String} {base : Nat}
   · exact Or.inr (Or.inl rfl)
   · exact Or.inr (Or.inr (Or.inl ⟨_, rfl⟩))
   · exact Or.inr (Or.inr (Or.inr ⟨_, rfl⟩))
+  · exact Or.inr (Or.inr (Or.inr (Or.inr ⟨_, rfl⟩)))
 
 /-- A reference step of a run of the ask-once family: the ask of context `0`, a send
     at label `0` with a word payload, its tick or touch, a receive of context `0` at
@@ -262,7 +290,8 @@ def AllowedStepInout (r : Step) : Prop :=
   (∃ d _rd, r = .tick 0 d _rd) ∨ (∃ cell w, r = .touch 0 cell w) ∨
   (∃ m, r = .recv 0 m ∧ m.label = 0 ∧ m.payload < 2 ^ 64) ∨ r = .crash ∨
   (∃ l, r = .writeBack l) ∨ (∃ pc n cell w sc ds, r = .spec 0 pc n cell w sc ds) ∨
-  (∃ cell w, r = .noise cell w) ∨ ∃ l, r = .drainDev l
+  (∃ cell w, r = .noise cell w) ∨ (∃ l, r = .drainDev l) ∨ (∃ d, r = .resetDev d) ∨
+  ∃ c d, r = .clockJump c d
 
 /-- An event of a step of the ask-once family. -/
 def InoutEvForm (base : Nat) (u : CSys) (e : Option CEv) : Prop :=
@@ -280,7 +309,8 @@ def InoutEvForm (base : Nat) (u : CSys) (e : Option CEv) : Prop :=
   e = some (.env .crash) ∨ (∃ l, e = some (.env (.writeBack l))) ∨
   (∃ pc n cell w sc ds, e = some (.spec 0 pc n cell w sc ds) ∧
     (pc = base ∨ pc = base + 1 ∨ pc = base + 2 ∨ pc = base + 3 ∨ pc = base + 4)) ∨
-  (∃ cell w, e = some (.noise cell w)) ∨ ∃ l, e = some (.env (.drainDev l))
+  (∃ cell w, e = some (.noise cell w)) ∨ (∃ l, e = some (.env (.drainDev l))) ∨
+  (∃ d, e = some (.env (.resetDev d))) ∨ ∃ c d, e = some (.clockJump c d)
 
 /-- The steps a classified event emits are allowed steps. -/
 theorem allowed_emit_inout {base : Nat} {u : CSys} {e : Option CEv}
@@ -289,7 +319,8 @@ theorem allowed_emit_inout {base : Nat} {u : CSys} {e : Option CEv}
   intro st hst
   rcases he with (⟨d, cell, w, rfl, -⟩ | ⟨d, cell, w, rfl, -⟩ | ⟨d, cell, w, rfl, -⟩ |
     ⟨v, d, cell, w, rfl, -, hv⟩ | ⟨d, cell, w, rfl, -⟩ | ⟨m, rfl, hl, hp⟩ | rfl |
-    ⟨l, rfl⟩ | ⟨pc, n, cell, w, sc, ds, rfl, -⟩ | ⟨cell, w, rfl⟩ | ⟨l, rfl⟩) <;>
+    ⟨l, rfl⟩ | ⟨pc, n, cell, w, sc, ds, rfl, -⟩ | ⟨cell, w, rfl⟩ | ⟨l, rfl⟩ |
+    ⟨d, rfl⟩ | ⟨c, d, rfl⟩) <;>
     simp only [CEv.emit, Option.toList_some, Option.toList_none, List.cons_append,
       List.nil_append, List.mem_cons, List.not_mem_nil, or_false] at hst
   · rcases hst with rfl | rfl | rfl
@@ -323,7 +354,13 @@ theorem allowed_emit_inout {base : Nat} {u : CSys} {e : Option CEv}
       ⟨cell, w, rfl⟩)))))))))
   · rcases hst with rfl
     exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (
-      ⟨l, rfl⟩)))))))))
+      (Or.inl ⟨l, rfl⟩)))))))))))
+  · rcases hst with rfl
+    exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
+      (Or.inr (Or.inl ⟨d, rfl⟩))))))))
+  · rcases hst with rfl
+    exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
+      (Or.inr (Or.inr ⟨c, d, rfl⟩))))))))))
 
 /-- Closing the branches of an invariant control changes no field but the (empty)
     branch list. -/
