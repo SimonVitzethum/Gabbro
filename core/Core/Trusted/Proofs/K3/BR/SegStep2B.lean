@@ -123,62 +123,62 @@ theorem seg_case_ps0 {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
       rw [List.filter_append]
       exact hoist_append_left hhoist'
     · have hn0 : n = 0 := by omega
-        have hv : e.shown (fun _ => false) none s = true := hv_of_form hsend (shown_send s)
-        have hmap : (s ++ [e]).map Ev.untimed =
-            (s ++ [Ev.send 0 ⟨0, 0, 0⟩ 0 false none]).map Ev.untimed := by
-          simp only [List.map_append, List.map_cons, List.map_nil, hsend]
-          rfl
-        obtain ⟨t'', ht'', hpathrest'⟩ := seg_path_of_map_untimed hmap hpathrest
-        have hstepS : (MB0 h).step s
-            (some (Ev.send 0 ⟨0, 0, 0⟩ 0 false none, true))
-            (s ++ [Ev.send 0 ⟨0, 0, 0⟩ 0 false none]) :=
-          ⟨Ev.send 0 ⟨0, 0, 0⟩ 0 false none, x, ⟨w, hx⟩,
-            seg_startsWithUntimed_of_map_eq hstart hmap, rfl, by rw [shown_send]; exact rfl⟩
-        have hactorS : (MB0 h).actor s
-            (some (Ev.send 0 ⟨0, 0, 0⟩ 0 false none, true)) = some 0 := by
-          have hh := actor_some hsend rfl rfl
-          rw [hsend, hv] at hh
-          exact hh
-        have hup1 : UnitPath (MB0 h) 0 (unitPredB (MB0 h) 0) s0
-            (lab ++ ([(some (Ev.send 0 ⟨0, 0, 0⟩ 0 false none, true) : Option (MB0 h).Label)] :
-              List (Option (MB0 h).Label))) (s ++ [Ev.send 0 ⟨0, 0, 0⟩ 0 false none]) 1 := by
-          have hup0 := UnitPath.append_step hup hstepS (Or.inl ⟨hactorS, error_label_send true⟩)
-          rw [hn0, show ((MB0 h).visible
-              ((some (Ev.send 0 ⟨0, 0, 0⟩ 0 false none, true) : Option (MB0 h).Label)) &&
-              !(MB0 h).midCan s
-              ((some (Ev.send 0 ⟨0, 0, 0⟩ 0 false none, true) : Option (MB0 h).Label)) 0) = true from by
-            rw [visible_label_send, midCan_label_send]] at hup0
-          exact hup0
-        have hopen' : openInstr (fun _ => false)
-            (s ++ [Ev.send 0 ⟨0, 0, 0⟩ 0 false none]) 0 = true := by
-          rw [openInstr_append]
-          simp only [List.foldl_cons, List.foldl_nil]
-          rfl
-        have hnoans' : ((s ++ [Ev.send 0 ⟨0, 0, 0⟩ 0 false none]).any
-            fun x => x.ctx == 0 && x.readsAnswer) = false := by
-          rw [List.any_append, hnoans]
-          rfl
-        have hlen'' : (lab ++ ([(some (Ev.send 0 ⟨0, 0, 0⟩ 0 false none, true) :
-              Option (MB0 h).Label)] : List (Option (MB0 h).Label))).length +
-            ls.length ≤ N := by
-          simp only [List.length_append, List.length_cons, List.length_nil] at hlen ⊢
-          omega
-        obtain ⟨t', obs', hrun', hequiv', hhoist'⟩ :=
-          ih hup1 (le_refl 1) (fun _ => hopen') hφ0
-            (show phaseOf (s ++ [Ev.send 0 ⟨0, 0, 0⟩ 0 false none]) = .ps1 by
-              rw [phaseOf_append_one, hφs]; exact phaseStep_send_ps0)
-            (Or.inl rfl) (Or.inl hopen') hnoans' hlen'' hpathrest'
-        have hlabel : (some (e.untimed, e.shown (fun _ => false) none s) :
-            Option (MB0 h).Label) =
-            some (Ev.send 0 ⟨0, 0, 0⟩ 0 false none, true) := by rw [hsend, hv]; exact rfl
-        refine ⟨t', _, hrun', seg_equiv_of_map_untimed hequiv' ht'', ?_⟩
-        rw [hlabel]
-        have heq' : ((lab ++ ([(some (Ev.send 0 ⟨0, 0, 0⟩ 0 false none, true) :
-              Option (MB0 h).Label)] : List (Option (MB0 h).Label))) ++ ls) =
-            (lab ++ (((some (Ev.send 0 ⟨0, 0, 0⟩ 0 false none, true) :
-              Option (MB0 h).Label) :: ls) : List (Option (MB0 h).Label))) := by
-          simp only [List.append_assoc, List.cons_append, List.nil_append]
-        exact heq' ▸ hhoist'
+      have hv : e.shown (fun _ => false) none s = true := hv_of_form hsend (shown_send s)
+      have hmap : (s ++ [e]).map Ev.untimed =
+          (s ++ [Ev.send 0 ⟨0, 0, 0⟩ 0 false none]).map Ev.untimed := by
+        simp only [List.map_append, List.map_cons, List.map_nil, hsend]
+        rfl
+      obtain ⟨t'', ht'', hpathrest'⟩ := seg_path_of_map_untimed hmap hpathrest
+      have hstepS : (MB0 h).step s
+          (some (Ev.send 0 ⟨0, 0, 0⟩ 0 false none, true))
+          (s ++ [Ev.send 0 ⟨0, 0, 0⟩ 0 false none]) :=
+        ⟨Ev.send 0 ⟨0, 0, 0⟩ 0 false none, x, ⟨w, hx⟩,
+          seg_startsWithUntimed_of_map_eq hstart hmap, rfl, by rw [shown_send]; exact rfl⟩
+      have hactorS : (MB0 h).actor s
+          (some (Ev.send 0 ⟨0, 0, 0⟩ 0 false none, true)) = some 0 := by
+        have hh := actor_some hsend rfl rfl
+        rw [hsend, hv] at hh
+        exact hh
+      have hup1 : UnitPath (MB0 h) 0 (unitPredB (MB0 h) 0) s0
+          (lab ++ ([(some (Ev.send 0 ⟨0, 0, 0⟩ 0 false none, true) : Option (MB0 h).Label)] :
+            List (Option (MB0 h).Label))) (s ++ [Ev.send 0 ⟨0, 0, 0⟩ 0 false none]) 1 := by
+        have hup0 := UnitPath.append_step hup hstepS (Or.inl ⟨hactorS, error_label_send true⟩)
+        rw [hn0, show ((MB0 h).visible
+            ((some (Ev.send 0 ⟨0, 0, 0⟩ 0 false none, true) : Option (MB0 h).Label)) &&
+            !(MB0 h).midCan s
+            ((some (Ev.send 0 ⟨0, 0, 0⟩ 0 false none, true) : Option (MB0 h).Label)) 0) = true from by
+          rw [visible_label_send, midCan_label_send]] at hup0
+        exact hup0
+      have hopen' : openInstr (fun _ => false)
+          (s ++ [Ev.send 0 ⟨0, 0, 0⟩ 0 false none]) 0 = true := by
+        rw [openInstr_append]
+        simp only [List.foldl_cons, List.foldl_nil]
+        rfl
+      have hnoans' : ((s ++ [Ev.send 0 ⟨0, 0, 0⟩ 0 false none]).any
+          fun x => x.ctx == 0 && x.readsAnswer) = false := by
+        rw [List.any_append, hnoans]
+        rfl
+      have hlen'' : (lab ++ ([(some (Ev.send 0 ⟨0, 0, 0⟩ 0 false none, true) :
+            Option (MB0 h).Label)] : List (Option (MB0 h).Label))).length +
+          ls.length ≤ N := by
+        simp only [List.length_append, List.length_cons, List.length_nil] at hlen ⊢
+        omega
+      obtain ⟨t', obs', hrun', hequiv', hhoist'⟩ :=
+        ih hup1 (le_refl 1) (fun _ => hopen') hφ0
+          (show phaseOf (s ++ [Ev.send 0 ⟨0, 0, 0⟩ 0 false none]) = .ps1 by
+            rw [phaseOf_append_one, hφs]; exact phaseStep_send_ps0)
+          (Or.inl rfl) (Or.inl hopen') hnoans' hlen'' hpathrest'
+      have hlabel : (some (e.untimed, e.shown (fun _ => false) none s) :
+          Option (MB0 h).Label) =
+          some (Ev.send 0 ⟨0, 0, 0⟩ 0 false none, true) := by rw [hsend, hv]; exact rfl
+      refine ⟨t', _, hrun', seg_equiv_of_map_untimed hequiv' ht'', ?_⟩
+      rw [hlabel]
+      have heq' : ((lab ++ ([(some (Ev.send 0 ⟨0, 0, 0⟩ 0 false none, true) :
+            Option (MB0 h).Label)] : List (Option (MB0 h).Label))) ++ ls) =
+          (lab ++ (((some (Ev.send 0 ⟨0, 0, 0⟩ 0 false none, true) :
+            Option (MB0 h).Label) :: ls) : List (Option (MB0 h).Label))) := by
+        simp only [List.append_assoc, List.cons_append, List.nil_append]
+      exact heq' ▸ hhoist'
   · by_cases hlab : lab = []
     · exact env_case_seg hrecv rfl (by
         have h1 : e.readsAnswer = false := by
