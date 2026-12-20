@@ -61,8 +61,8 @@ theorem endViewSeg_eq_sessViewStep (l : Link) (xs : Nat → Execution)
   rfl
 
 /-- A sent question of a session execution on channel `0` is question `0`. -/
-theorem sentQid_sess_zero {x : Execution}
-    (hform : ∀ i e, x.event i = some e → SessBEventForm e) {i q : Nat}
+theorem sentQid_sess_zero {base : Nat} {x : Execution}
+    (hform : ∀ i e, x.event i = some e → SessBEventForm base e) {i q : Nat}
     (h : sentQid x 0 i = some q) : q = 0 := by
   cases hev : x.event i with
   | none =>
@@ -96,8 +96,8 @@ theorem sentQid_sess_zero {x : Execution}
       cases h
 
 /-- One session step of the pair over B is nothing or `(dir, 0)`. -/
-theorem endStep_sess_form {xs : Nat → Execution}
-    (hform : ∀ kk, kk < 2 → ∀ i e, (xs kk).event i = some e → SessBEventForm e)
+theorem endStep_sess_form {base : Nat} {xs : Nat → Execution}
+    (hform : ∀ kk, kk < 2 → ∀ i e, (xs kk).event i = some e → SessBEventForm base e)
     {k : Nat} (hk : k < 2) (dlv : DlvB) (i : Nat) :
     endStep sessLink xs dlv k i = none ∨
       ∃ b, endStep sessLink xs dlv k i = some (b, 0) := by
@@ -287,8 +287,8 @@ theorem sessViewStep_foldl_mem {l : Link} {xs : Nat → Execution}
 
 /-- Every element of an end's view of the session link over B is a marker or a
     session self-loop step. -/
-theorem endViewSeg_sess_mem {xs : Nat → Execution}
-    (hform : ∀ kk, kk < 2 → ∀ i e, (xs kk).event i = some e → SessBEventForm e)
+theorem endViewSeg_sess_mem {base : Nat} {xs : Nat → Execution}
+    (hform : ∀ kk, kk < 2 → ∀ i e, (xs kk).event i = some e → SessBEventForm base e)
     {k : Nat} (hk : k < 2) (dlv : DlvB) :
     ∀ z ∈ endViewSeg sessLink xs dlv k,
       z = none ∨ z = some (false, 0) ∨ z = some (true, 0) := by
@@ -302,11 +302,11 @@ theorem sess_pair_b_class {M : CodeModel} (hE : M.elaborate = elaborateText)
     {hs : Nat → Hw} (hrows : ∀ k, k < 2 → M.rowsHold (sessPair.getD k "") (hs k))
     {xs : Nat → Execution}
     (hxs : ∀ k, k < 2 → M.execsB (sessPair.getD k "") (hs k) (xs k)) :
-    ∀ kk, kk < 2 → ∀ i e, (xs kk).event i = some e → SessBEventForm e := by
+    ∀ kk, kk < 2 → ∀ i e, (xs kk).event i = some e → SessBEventForm pSessAD.length e := by
   intro kk hk
   obtain ⟨FA, FB⟩ := sessPair_facts hE
   have hc : (hs kk).cpuFaults = false := (sessPair_faultfree hE hrows hk).2
-  have hFk : SessFacts M (sessPair.getD kk "") := by
+  have hFk : SessFacts M (sessPair.getD kk "") pSessAD.length := by
     rcases (by omega : kk = 0 ∨ kk = 1) with hh | hh
     · rw [hh]; exact FA
     · rw [hh]; exact FB
@@ -388,7 +388,7 @@ theorem sess_waitsOnB_char {M : CodeModel} (hE : M.elaborate = elaborateText)
       (∃ evs u, (xs k).EventsOf c evs ∧
         Visits (xs k) (M.code (sessPair.getD k "")) (hs k) c
           (TCtl.init (M.code (sessPair.getD k "")) c) evs u [] ∧
-        u.owed = none ∧ u.pc = 5 ∧ u.reg 0 = 0 ∧
+        u.owed = none ∧ u.pc = pSessAD.length + 1 ∧ u.reg 0 = 0 ∧
         (xs k).StartedThisStart c ∧ (xs k).NotEnded c ∧
         (∀ j msg, (xs k).event j = some (.recv c msg) → msg.qid = u.reg 0 →
           (∃ i, (xs k).event i = some .crash ∧ Hb (xs k) j i) ∨
@@ -403,7 +403,7 @@ theorem sess_waitsOnB_char {M : CodeModel} (hE : M.elaborate = elaborateText)
     · have hk0 : k = 0 := hprog.symm
       exact ⟨by omega, by omega, Or.inl ⟨hk0, hkx⟩⟩
   obtain ⟨FA, FB⟩ := sessPair_facts hE
-  have hFk : SessFacts M (sessPair.getD k "") := by
+  have hFk : SessFacts M (sessPair.getD k "") pSessAD.length := by
     rcases hk2.2.2 with ⟨hh, -⟩ | ⟨hh, -⟩
     · rw [hh]; exact FA
     · rw [hh]; exact FB

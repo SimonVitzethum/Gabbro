@@ -21,7 +21,7 @@ open Gabbro.Core.Goal
 -/
 
 /-- The assembled appended execution. -/
-theorem sess_execsB_append {M : CodeModel} {txt : String} (F : SessFacts M txt)
+theorem sess_execsB_append {M : CodeModel} {txt : String} {base : Nat} (F : SessFacts M txt base)
     {h : Hw} (hc : h.cpuFaults = false) {y : Execution}
     (hyE : M.execsB txt h y) {tail : List Ev}
     (htail : ∀ e ∈ tail, SessYEvForm e) (htailnc : ∀ e ∈ tail, e ≠ .crash)
@@ -38,9 +38,9 @@ theorem sess_execsB_append {M : CodeModel} {txt : String} (F : SessFacts M txt)
         some (.glitch c' pc r v hh)) ∧
     (Execution.ofList (evList y ++ tail) (M.initDom txt) none).size =
       y.size + tail.length := by
-  have hcls : ∀ i e, y.event i = some e → SessBEventForm e :=
+  have hcls : ∀ i e, y.event i = some e → SessBEventForm base e :=
     sess_b_class F hc hyE
-  have hformsZ : ∀ e ∈ evList y ++ tail, SessBEventForm e :=
+  have hformsZ : ∀ e ∈ evList y ++ tail, SessBEventForm base e :=
     fun e he => (List.mem_append.mp he).elim
       (sessBform_evList F hc hyE e)
       (fun hh => sessY_to_sessB (htail e hh))

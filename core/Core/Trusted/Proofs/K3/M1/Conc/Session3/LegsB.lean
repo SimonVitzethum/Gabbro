@@ -21,10 +21,10 @@ open Gabbro.Core.Axiomatic
 -/
 
 /-- Every execution of the session body is secret-free at every level. -/
-theorem sess_execsB_secretsZero {M : CodeModel} {txt : String} (F : SessFacts M txt)
+theorem sess_execsB_secretsZero {M : CodeModel} {txt : String} {base : Nat} (F : SessFacts M txt base)
     {h : Hw} (hc : h.cpuFaults = false) (ℓ : Nat) {x : Execution}
     (hx : M.execsB txt h x) : x.SecretsZero (M.decl txt).outside (M.decl txt).clearance ℓ := by
-  have hform : ∀ i e, x.event i = some e → SessBEventForm e :=
+  have hform : ∀ i e, x.event i = some e → SessBEventForm base e :=
     sess_b_class F hc hx
   refine ⟨?_, ?_, ?_, ?_, ?_⟩
   · intro i c m hev hnot
@@ -63,7 +63,7 @@ theorem sess_execsB_secretsZero {M : CodeModel} {txt : String} (F : SessFacts M 
       ⟨cell, w, heq⟩ | ⟨l, heq⟩ | ⟨l, heq⟩ <;> cases heq
 
 /-- Secrecy over B for the session body, by the identity pairing. -/
-theorem k3m1_sessFam_secureB {M : CodeModel} {txt : String} (F : SessFacts M txt)
+theorem k3m1_sessFam_secureB {M : CodeModel} {txt : String} {base : Nat} (F : SessFacts M txt base)
     {h : Hw} (hc : h.cpuFaults = false) (ℓ : Nat) :
     M.Secure txt h ℓ (M.execsB txt h) := by
   intro x hx
@@ -88,8 +88,8 @@ theorem k3m1_sessB_secureB {M : CodeModel} (hE : M.elaborate = elaborateText)
     (pSessB_rowsHold_faultfree hE hr).2 ℓ
 
 /-- The probabilistic guarantees over B of the session body are vacuous. -/
-theorem k3m1_sessFam_probGuaranteesB {M : CodeModel} {txt : String}
-    (F : SessFacts M txt) {h : Hw} (ℓ : Nat) :
+theorem k3m1_sessFam_probGuaranteesB {M : CodeModel} {txt : String} {base : Nat}
+    (F : SessFacts M txt base) {h : Hw} (ℓ : Nat) :
     ProbGuaranteesB (M.execsB txt h) (M.decl txt) h.outsideTouches h.wall h.isolated h.freshRandom ℓ
       (M.initDom txt) := by
   refine ⟨?_, ?_⟩
@@ -130,8 +130,8 @@ theorem k3m1_sessB_probGuaranteesB {M : CodeModel} (hE : M.elaborate = elaborate
   k3m1_sessFam_probGuaranteesB (sessFacts_p_sessB hE) ℓ
 
 /-- Determinism over B for the session body is vacuous: it declares none. -/
-theorem k3m1_sessFam_deterministicB {M : CodeModel} {txt : String}
-    (F : SessFacts M txt) {h : Hw} :
+theorem k3m1_sessFam_deterministicB {M : CodeModel} {txt : String} {base : Nat}
+    (F : SessFacts M txt base) {h : Hw} :
     (M.decl txt).deterministic = true →
       DeterministicRuns (M.execsB txt h) (M.decl txt).outside := by
   intro hdet
@@ -153,7 +153,7 @@ theorem k3m1_sessB_deterministicB {M : CodeModel} (hE : M.elaborate = elaborateT
   k3m1_sessFam_deterministicB (sessFacts_p_sessB hE) hdet
 
 /-- Shares over B for the session body are vacuous: it declares none. -/
-theorem k3m1_sessFam_sharesB {M : CodeModel} {txt : String} (F : SessFacts M txt)
+theorem k3m1_sessFam_sharesB {M : CodeModel} {txt : String} {base : Nat} (F : SessFacts M txt base)
     {h : Hw} :
     SharesKeptB (M.execsB txt h) (M.code txt) h
       (fun c => (M.decl txt).outside c || deviceCtx txt c) (deviceCtx txt)
@@ -183,8 +183,8 @@ theorem k3m1_sessB_sharesB {M : CodeModel} (hE : M.elaborate = elaborateText)
   k3m1_sessFam_sharesB (sessFacts_p_sessB hE)
 
 /-- Masked faults over B are vacuous for the session body: it declares none. -/
-theorem k3m1_sessFam_faultsMaskedB {M : CodeModel} {txt : String}
-    (F : SessFacts M txt) {h : Hw} (k : Nat) (pt : Option Nat) :
+theorem k3m1_sessFam_faultsMaskedB {M : CodeModel} {txt : String} {base : Nat}
+    (F : SessFacts M txt base) {h : Hw} (k : Nat) (pt : Option Nat) :
     (M.decl txt).faults = some (k, pt) →
       FaultsMasked (M.execsB txt h) (M.decl txt).outside k pt := by
   intro hf

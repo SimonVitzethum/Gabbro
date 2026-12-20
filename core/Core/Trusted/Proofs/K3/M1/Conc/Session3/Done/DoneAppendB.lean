@@ -28,9 +28,9 @@ theorem sess_uarchAt_append_add {dom : Ctx → Nat} {L tail : List Ev} (k cell :
 
 /-- From a control standing at the send owing nothing, the send event alone
     extends the thread by one event. -/
-theorem sess_thread_append_send {M : CodeModel} {txt : String} (F : SessFacts M txt)
-    {hw : Hw} {L : List Ev} (hL : ∀ e ∈ L, SessBEventForm e) {u : TCtl}
-    (hu : SessBInv u) (h0 : u.owed = none) (hpc : u.pc = 7) :
+theorem sess_thread_append_send {M : CodeModel} {txt : String} {base : Nat} (F : SessFacts M txt base)
+    {hw : Hw} {L : List Ev} (hL : ∀ e ∈ L, SessBEventForm base e) {u : TCtl}
+    (hu : SessBInv base u) (h0 : u.owed = none) (hpc : u.pc = base + 3) :
     Thread (Execution.ofList
         (L ++ [.send 0 ⟨0, 0, (u.atJoin (M.code txt).joinAt).reg 2⟩ 0 false none])
         (M.initDom txt) none) (M.code txt) hw 0 u
@@ -48,9 +48,9 @@ theorem sess_thread_append_send {M : CodeModel} {txt : String} (F : SessFacts M 
 
 /-- From a control standing at the payload read owing nothing, its tick and
     touch and the next send extend the thread. -/
-theorem sess_thread_append_msg {M : CodeModel} {txt : String} (F : SessFacts M txt)
-    {hw : Hw} {L : List Ev} (hL : ∀ e ∈ L, SessBEventForm e) {u : TCtl}
-    (hu : SessBInv u) (h0 : u.owed = none) (hpc : u.pc = 6) :
+theorem sess_thread_append_msg {M : CodeModel} {txt : String} {base : Nat} (F : SessFacts M txt base)
+    {hw : Hw} {L : List Ev} (hL : ∀ e ∈ L, SessBEventForm base e) {u : TCtl}
+    (hu : SessBInv base u) (h0 : u.owed = none) (hpc : u.pc = base + 2) :
     ∃ (t' : TCtl) (tickEv touchEv : Ev) (vv : Nat),
       t' = ((u.atJoin (M.code txt).joinAt).put 2
         (((u.atJoin (M.code txt).joinAt).msg 1).elim 0 fun p => p.2.payload)
@@ -88,11 +88,11 @@ theorem sess_thread_append_msg {M : CodeModel} {txt : String} (F : SessFacts M t
       u.touchOf t' (Instr.msgPayload 2 1), hw.timingCell 0, cellFold (hw.timingCell 0) L, true⟩ } :=
     sessBInv_tick ht'' rfl rfl
   have htouch0 := sessBInv_touch htick rfl rfl
-  have htouch : SessBInv u1 := htouch0
-  have hpc1 : u1.pc = 7 := by
-    show u.pc + 1 = 7
+  have htouch : SessBInv base u1 := htouch0
+  have hpc1 : u1.pc = base + 3 := by
+    show u.pc + 1 = base + 3
     rw [hpc]
-  have hL' : ∀ e ∈ L ++ [tickEv, touchEv], SessBEventForm e := by
+  have hL' : ∀ e ∈ L ++ [tickEv, touchEv], SessBEventForm base e := by
     intro e he
     rcases List.mem_append.mp he with h | h
     · exact hL e h

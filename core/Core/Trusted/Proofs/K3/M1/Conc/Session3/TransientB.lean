@@ -21,8 +21,8 @@ open Gabbro.Core.Goal
 -/
 
 /-- The transient-run transfer at a session text under appending. -/
-theorem sess_transientB_transfer_append {M : CodeModel} {txt : String}
-    (F : SessFacts M txt) {h : Hw} (hc : h.cpuFaults = false) {y : Execution}
+theorem sess_transientB_transfer_append {M : CodeModel} {txt : String} {base : Nat}
+    (F : SessFacts M txt base) {h : Hw} (hc : h.cpuFaults = false) {y : Execution}
     (hyE : M.execsB txt h y) {tail : List Ev} (htailY : ∀ e ∈ tail, SessYEvForm e)
     {c i : Nat} {done : List (Ctx × Nat)} {fw : List (Nat × Nat)} (hi : i < y.size) :
     ∀ {n : Nat} {t : TCtl} {w w1 ds : Nat} {sc : List TChoice},
@@ -36,7 +36,7 @@ theorem sess_transientB_transfer_append {M : CodeModel} {txt : String}
           (M.code txt) h c i done fw n t2 w w1 ds sc := by
   have hWF : y.WellFormed := hyE.1.1
   have hHoffY : y.handoff = canonicalHandoff y.event := hyE.1.2.2.2.2.2.2.2.2.2.2.2
-  have hcls : ∀ i e, y.event i = some e → SessBEventForm e := sess_b_class F hc hyE
+  have hcls : ∀ i e, y.event i = some e → SessBEventForm base e := sess_b_class F hc hyE
   intro n t w w1 ds sc h1
   induction h1 with
   | @done done fw t w =>
@@ -267,18 +267,18 @@ theorem sess_transientB_transfer_append {M : CodeModel} {txt : String}
       subst rins
       cases hsil with
       | jump k =>
-        have hview : t2.view (Instr.jump 5) = t.view (Instr.jump 5) := by
-          have h1 : t2.view (Instr.jump 5) = ⟨t2.pc, t2.reg, 0, []⟩ := rfl
-          have h2 : t.view (Instr.jump 5) = ⟨t.pc, t.reg, 0, []⟩ := rfl
+        have hview : t2.view (Instr.jump (base + 1)) = t.view (Instr.jump (base + 1)) := by
+          have h1 : t2.view (Instr.jump (base + 1)) = ⟨t2.pc, t2.reg, 0, []⟩ := rfl
+          have h2 : t.view (Instr.jump (base + 1)) = ⟨t.pc, t.reg, 0, []⟩ := rfl
           rw [h1, h2, hpc, show t2.reg = t.reg from funext hreg]
         rw [← hview]
-        have htouch : t2.touchOf {t2 with pc := 5} (Instr.jump 5) =
-            t.touchOf {t with pc := 5} (Instr.jump 5) := by
+        have htouch : t2.touchOf {t2 with pc := base + 1} (Instr.jump (base + 1)) =
+            t.touchOf {t with pc := base + 1} (Instr.jump (base + 1)) := by
           show (⟨t2.pc, 5, 0, t2.reg, t2.reg, [], 0⟩ : Touch) =
             ⟨t.pc, 5, 0, t.reg, t.reg, [], 0⟩
           rw [hpc, show t2.reg = t.reg from funext hreg]
         refine TransientB.silent lab (by rw [hpc]; exact hinstr) htrans hpass
-          (Silent.jump 5) ?_
+          (Silent.jump (base + 1)) ?_
         rw [hview, htouch]
         apply ih
         · rfl

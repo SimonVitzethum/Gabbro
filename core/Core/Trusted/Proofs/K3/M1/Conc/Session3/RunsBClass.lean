@@ -14,10 +14,10 @@ open Gabbro.Core.Axiomatic
     form. A hardware event is a crash, a fault, noise or a write-back; an event of a
     context other than `0` would need a spawn of it since the last crash, and no spawn
     occurs. -/
-theorem sess_b_class {M : CodeModel} {txt : String} (F : SessFacts M txt)
+theorem sess_b_class {M : CodeModel} {txt : String} {base : Nat} (F : SessFacts M txt base)
     {h : Hw} (hc : h.cpuFaults = false)
     {x : Execution} (hx : M.execsB txt h x) :
-    ∀ i e, x.event i = some e → SessBEventForm e := by
+    ∀ i e, x.event i = some e → SessBEventForm base e := by
   obtain ⟨hexec, -, hrecvB, -, -, -⟩ := hx
   obtain ⟨-, -, -, -, -, -, -, -, -, -, hctxs, -⟩ := hexec
   have hrecv : ∀ (c : Ctx) (j : Nat) (m : Message), x.event j = some (.recv c m) →
@@ -88,15 +88,15 @@ theorem sess_b_class {M : CodeModel} {txt : String} (F : SessFacts M txt)
         exact absurd hs (hspawn s c₀ e.ctx d)
 
 /-- Execution classification at `p_sessA`. -/
-theorem sessB_class_pSessA {M : CodeModel} (hE : M.elaborate = elaborateText)
+theorem sessB_class_pSessA {M : CodeModel} {base : Nat} (hE : M.elaborate = elaborateText)
     {h : Hw} (hr : M.rowsHold p_sessA h) {x : Execution} (hx : M.execsB p_sessA h x) :
-    ∀ i e, x.event i = some e → SessBEventForm e :=
+    ∀ i e, x.event i = some e → SessBEventForm base e :=
   sess_b_class (sessFacts_p_sessA hE) (pSessA_rowsHold_faultfree hE hr).2 hx
 
 /-- Execution classification at `p_sessB`. -/
-theorem sessB_class_pSessB {M : CodeModel} (hE : M.elaborate = elaborateText)
+theorem sessB_class_pSessB {M : CodeModel} {base : Nat} (hE : M.elaborate = elaborateText)
     {h : Hw} (hr : M.rowsHold p_sessB h) {x : Execution} (hx : M.execsB p_sessB h x) :
-    ∀ i e, x.event i = some e → SessBEventForm e :=
+    ∀ i e, x.event i = some e → SessBEventForm base e :=
   sess_b_class (sessFacts_p_sessB hE) (pSessB_rowsHold_faultfree hE hr).2 hx
 
 end Gabbro.Core.Goal.M1.Session

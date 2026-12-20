@@ -134,12 +134,12 @@ theorem sessSysRun_infRun {M : CodeModel} (hE : M.elaborate = elaborateText)
 
 /-- The next act (with step and address) of a fair infinite session run after
     the last crash. -/
-theorem sess_next_act {M : CodeModel} {txt : String}
-    (F : SessFacts M txt) {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
+theorem sess_next_act {M : CodeModel} {txt : String} {base : Nat}
+    (F : SessFacts M txt base) {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
     {state : Nat → CSys} {label : Nat → Option CEv}
     (hinf : IsInfRun (M.code txt) (M.decl txt) h (M.init txt) state label)
     (hfair : FairRun (M.code txt) (M.decl txt) h state label)
-    (hinv_all : ∀ m, SessInv (state m))
+    (hinv_all : ∀ m, SessInv base (state m))
     {N : Nat} (hcrash : ∀ k, N ≤ k → label k ≠ some (.env .crash)) (a : Nat)
     (haN : N ≤ a) :
     ∃ m r vv d cell w rd, a ≤ m ∧ label m = some (.act 0 r vv d cell w rd) ∧
@@ -159,12 +159,12 @@ theorem sess_next_act {M : CodeModel} {txt : String}
   exact ⟨m, r, vv, d, cell, w, rd, ham, hlab, hpc, by rw [hlab]; exact hstep⟩
 
 /-- An act at the send address of the session body is the (visible) send. -/
-theorem sess_act_send_form {M : CodeModel} {txt : String}
-    (F : SessFacts M txt) {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
-    {u : CSys} (hu : SessInv u) {e : Option CEv} {v : CSys}
+theorem sess_act_send_form {M : CodeModel} {txt : String} {base : Nat}
+    (F : SessFacts M txt base) {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
+    {u : CSys} (hu : SessInv base u) {e : Option CEv} {v : CSys}
     (hs : CStep (M.code txt) (M.decl txt) h u e v)
     {r : Option Step} {vv : Bool} {d cell w : Nat} {rd : Bool}
-    (he : e = some (.act 0 r vv d cell w rd)) (hpc : (u.ctl 0).pc = 7) :
+    (he : e = some (.act 0 r vv d cell w rd)) (hpc : (u.ctl 0).pc = base + 3) :
     ∃ vvv, r = some (.send 0 ⟨0, 0, vvv⟩ 0 false none) ∧ vv = true ∧ rd = false := by
   obtain ⟨-, hev, -⟩ := cstep_sess_class F hf hc hu hs
   rw [he] at hev
@@ -193,12 +193,12 @@ theorem sess_act_send_form {M : CodeModel} {txt : String}
     simp only [Option.some.injEq, reduceCtorEq] at h1
 
 /-- After the last crash, context `0` of a fair infinite session run sends. -/
-theorem sess_send_after {M : CodeModel} {txt : String}
-    (F : SessFacts M txt) {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
+theorem sess_send_after {M : CodeModel} {txt : String} {base : Nat}
+    (F : SessFacts M txt base) {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
     {state : Nat → CSys} {label : Nat → Option CEv}
     (hinf : IsInfRun (M.code txt) (M.decl txt) h (M.init txt) state label)
     (hfair : FairRun (M.code txt) (M.decl txt) h state label)
-    (hinv_all : ∀ m, SessInv (state m))
+    (hinv_all : ∀ m, SessInv base (state m))
     {N : Nat} (hcrash : ∀ k, N ≤ k → label k ≠ some (.env .crash)) (a : Nat)
     (haN : N ≤ a) :
     ∃ m vv d cell w, a ≤ m ∧
@@ -208,20 +208,20 @@ theorem sess_send_after {M : CodeModel} {txt : String}
   · obtain ⟨m1, r1, vv1, d1, cell1, w1, rd1, ham1, hlab1, hpc1, hstep1⟩ :=
       sess_next_act F hf hc hinf hfair hinv_all hcrash a haN
     have hpcnext1 := act_pc_next_sess F hf hc (hinv_all m1) hstep1 hlab1
-    have hpcA1 : ((state m1).ctl 0).pc = 4 := by rw [hpc1]; exact hpcA
+    have hpcA1 : ((state m1).ctl 0).pc = base := by rw [hpc1]; exact hpcA
     obtain ⟨m2, r2, vv2, d2, cell2, w2, rd2, ham2, hlab2, hpc2, hstep2⟩ :=
       sess_next_act F hf hc hinf hfair hinv_all hcrash (m1 + 1) (by omega)
     have hpcnext2 := act_pc_next_sess F hf hc (hinv_all m2) hstep2 hlab2
-    have hpcB : ((state m2).ctl 0).pc = 5 := by
+    have hpcB : ((state m2).ctl 0).pc = base + 1 := by
       rw [hpc2, hpcnext1.1 hpcA1]
     obtain ⟨m3, r3, vv3, d3, cell3, w3, rd3, ham3, hlab3, hpc3, hstep3⟩ :=
       sess_next_act F hf hc hinf hfair hinv_all hcrash (m2 + 1) (by omega)
     have hpcnext3 := act_pc_next_sess F hf hc (hinv_all m3) hstep3 hlab3
-    have hpcC : ((state m3).ctl 0).pc = 6 := by
+    have hpcC : ((state m3).ctl 0).pc = base + 2 := by
       rw [hpc3, hpcnext2.2.1 hpcB]
     obtain ⟨m4, r4, vv4, d4, cell4, w4, rd4, ham4, hlab4, hpc4, hstep4⟩ :=
       sess_next_act F hf hc hinf hfair hinv_all hcrash (m3 + 1) (by omega)
-    have hpcD : ((state m4).ctl 0).pc = 7 := by
+    have hpcD : ((state m4).ctl 0).pc = base + 3 := by
       rw [hpc4, hpcnext3.2.2.1 hpcC]
     obtain ⟨vv5, hr4, hvv4, hrd4⟩ :=
       sess_act_send_form F hf hc (hinv_all m4) hstep4 hlab4 hpcD
@@ -229,15 +229,15 @@ theorem sess_send_after {M : CodeModel} {txt : String}
   · obtain ⟨m1, r1, vv1, d1, cell1, w1, rd1, ham1, hlab1, hpc1, hstep1⟩ :=
       sess_next_act F hf hc hinf hfair hinv_all hcrash a haN
     have hpcnext1 := act_pc_next_sess F hf hc (hinv_all m1) hstep1 hlab1
-    have hpcA1 : ((state m1).ctl 0).pc = 5 := by rw [hpc1]; exact hpcA
+    have hpcA1 : ((state m1).ctl 0).pc = base + 1 := by rw [hpc1]; exact hpcA
     obtain ⟨m2, r2, vv2, d2, cell2, w2, rd2, ham2, hlab2, hpc2, hstep2⟩ :=
       sess_next_act F hf hc hinf hfair hinv_all hcrash (m1 + 1) (by omega)
     have hpcnext2 := act_pc_next_sess F hf hc (hinv_all m2) hstep2 hlab2
-    have hpcB : ((state m2).ctl 0).pc = 6 := by
+    have hpcB : ((state m2).ctl 0).pc = base + 2 := by
       rw [hpc2, hpcnext1.2.1 hpcA1]
     obtain ⟨m3, r3, vv3, d3, cell3, w3, rd3, ham3, hlab3, hpc3, hstep3⟩ :=
       sess_next_act F hf hc hinf hfair hinv_all hcrash (m2 + 1) (by omega)
-    have hpcC : ((state m3).ctl 0).pc = 7 := by
+    have hpcC : ((state m3).ctl 0).pc = base + 3 := by
       rw [hpc3, hpcnext2.2.2.1 hpcB]
     obtain ⟨vv4, hr3, hvv3, hrd3⟩ :=
       sess_act_send_form F hf hc (hinv_all m3) hstep3 hlab3 hpcC
@@ -245,37 +245,37 @@ theorem sess_send_after {M : CodeModel} {txt : String}
   · obtain ⟨m1, r1, vv1, d1, cell1, w1, rd1, ham1, hlab1, hpc1, hstep1⟩ :=
       sess_next_act F hf hc hinf hfair hinv_all hcrash a haN
     have hpcnext1 := act_pc_next_sess F hf hc (hinv_all m1) hstep1 hlab1
-    have hpcA1 : ((state m1).ctl 0).pc = 6 := by rw [hpc1]; exact hpcA
+    have hpcA1 : ((state m1).ctl 0).pc = base + 2 := by rw [hpc1]; exact hpcA
     obtain ⟨m2, r2, vv2, d2, cell2, w2, rd2, ham2, hlab2, hpc2, hstep2⟩ :=
       sess_next_act F hf hc hinf hfair hinv_all hcrash (m1 + 1) (by omega)
-    have hpcB : ((state m2).ctl 0).pc = 7 := by
+    have hpcB : ((state m2).ctl 0).pc = base + 3 := by
       rw [hpc2, hpcnext1.2.2.1 hpcA1]
     obtain ⟨vv3, hr2, hvv2, hrd2⟩ :=
       sess_act_send_form F hf hc (hinv_all m2) hstep2 hlab2 hpcB
     exact ⟨m2, vv3, d2, cell2, w2, by omega, by rw [hlab2, hr2, hvv2, hrd2]⟩
   · obtain ⟨m1, r1, vv1, d1, cell1, w1, rd1, ham1, hlab1, hpc1, hstep1⟩ :=
       sess_next_act F hf hc hinf hfair hinv_all hcrash a haN
-    have hpcA1 : ((state m1).ctl 0).pc = 7 := by rw [hpc1]; exact hpcA
+    have hpcA1 : ((state m1).ctl 0).pc = base + 3 := by rw [hpc1]; exact hpcA
     obtain ⟨vv2, hr1, hvv1, hrd1⟩ :=
       sess_act_send_form F hf hc (hinv_all m1) hstep1 hlab1 hpcA1
     exact ⟨m1, vv2, d1, cell1, w1, ham1, by rw [hlab1, hr1, hvv1, hrd1]⟩
   · obtain ⟨m1, r1, vv1, d1, cell1, w1, rd1, ham1, hlab1, hpc1, hstep1⟩ :=
       sess_next_act F hf hc hinf hfair hinv_all hcrash a haN
     have hpcnext1 := act_pc_next_sess F hf hc (hinv_all m1) hstep1 hlab1
-    have hpcA1 : ((state m1).ctl 0).pc = 8 := by rw [hpc1]; exact hpcA
+    have hpcA1 : ((state m1).ctl 0).pc = base + 4 := by rw [hpc1]; exact hpcA
     obtain ⟨m2, r2, vv2, d2, cell2, w2, rd2, ham2, hlab2, hpc2, hstep2⟩ :=
       sess_next_act F hf hc hinf hfair hinv_all hcrash (m1 + 1) (by omega)
     have hpcnext2 := act_pc_next_sess F hf hc (hinv_all m2) hstep2 hlab2
-    have hpcB : ((state m2).ctl 0).pc = 5 := by
+    have hpcB : ((state m2).ctl 0).pc = base + 1 := by
       rw [hpc2, hpcnext1.2.2.2.2 hpcA1]
     obtain ⟨m3, r3, vv3, d3, cell3, w3, rd3, ham3, hlab3, hpc3, hstep3⟩ :=
       sess_next_act F hf hc hinf hfair hinv_all hcrash (m2 + 1) (by omega)
     have hpcnext3 := act_pc_next_sess F hf hc (hinv_all m3) hstep3 hlab3
-    have hpcC : ((state m3).ctl 0).pc = 6 := by
+    have hpcC : ((state m3).ctl 0).pc = base + 2 := by
       rw [hpc3, hpcnext2.2.1 hpcB]
     obtain ⟨m4, r4, vv4, d4, cell4, w4, rd4, ham4, hlab4, hpc4, hstep4⟩ :=
       sess_next_act F hf hc hinf hfair hinv_all hcrash (m3 + 1) (by omega)
-    have hpcD : ((state m4).ctl 0).pc = 7 := by
+    have hpcD : ((state m4).ctl 0).pc = base + 3 := by
       rw [hpc4, hpcnext3.2.2.1 hpcC]
     obtain ⟨vv5, hr4, hvv4, hrd4⟩ :=
       sess_act_send_form F hf hc (hinv_all m4) hstep4 hlab4 hpcD
@@ -443,7 +443,7 @@ theorem k3m1_sess_sysStuck {M : CodeModel} (hE : M.elaborate = elaborateText)
     -- The fed-from program `p'.1` sends after `t0` (fair, crash-free there).
     have hcrash : ∀ k, t0 ≤ k → label k p'.1 ≠ some (.env .crash) :=
       fun k hk => hcrashFree k hk p' hp'mem
-    have hF : SessFacts M (sessPair.getD p'.1 "") := by
+    have hF : SessFacts M (sessPair.getD p'.1 "") pSessAD.length := by
       rcases (by omega : p'.1 = 0 ∨ p'.1 = 1) with hh | hh
       · rw [hh]
         exact (sessPair_facts hE).1
@@ -476,7 +476,7 @@ theorem k3m1_sess_sysStuck {M : CodeModel} (hE : M.elaborate = elaborateText)
     have hi_lt : (state m).2.count (p'.1, p.1, 0, ⟨0, 0, vv⟩) <
         (state (m + 1)).2.count (p'.1, p.1, 0, ⟨0, 0, vv⟩) := by
       rw [hcountEq]; omega
-    have hFp : SessFacts M (sessPair.getD p.1 "") := by
+    have hFp : SessFacts M (sessPair.getD p.1 "") pSessAD.length := by
       rcases (by omega : p.1 = 0 ∨ p.1 = 1) with hh | hh
       · rw [hh]
         exact (sessPair_facts hE).1

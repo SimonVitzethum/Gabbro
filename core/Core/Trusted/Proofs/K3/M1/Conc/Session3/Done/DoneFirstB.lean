@@ -21,15 +21,15 @@ open Gabbro.Core.Goal
 
 /-- Appending to a finished thread of the session body: its next single
     event extends it in the appended execution. -/
-theorem sess_thread_done_append_first {M : CodeModel} {txt : String} (F : SessFacts M txt)
-    {hw : Hw} {y : Execution} (hL : ∀ e ∈ evList y, SessBEventForm e)
+theorem sess_thread_done_append_first {M : CodeModel} {txt : String} {base : Nat} (F : SessFacts M txt base)
+    {hw : Hw} {y : Execution} (hL : ∀ e ∈ evList y, SessBEventForm base e)
     (hmode : (∀ (j : Nat) (msg : Message), (evList y)[j]? = some (Ev.recv 0 msg) →
         msg.qid = 0 → ∃ k, j < k ∧ (evList y)[k]? = some Ev.crash) ∨
       ∃ (j : Nat) (msg : Message), (evList y)[j]? = some (Ev.recv 0 msg) ∧ msg.qid = 0 ∧
         msg.label = 0 ∧ msg.payload < 2 ^ 64 ∧ (∀ k, j < k → (evList y)[k]? ≠ some Ev.crash) ∧
         ∀ (j' : Nat) (msg' : Message), (evList y)[j']? = some (Ev.recv 0 msg') →
           msg'.qid = 0 → (∃ k, j' < k ∧ (evList y)[k]? = some Ev.crash) ∨ j' ≤ j)
-    {t : TCtl} (ht : SessBInv t) :
+    {t : TCtl} (ht : SessBInv base t) :
     ∃ (tu : TCtl) (e : Ev),
       CtrlRel t tu ∧
       Thread (Execution.ofList (evList y ++ [e]) (M.initDom txt) none)
@@ -37,7 +37,7 @@ theorem sess_thread_done_append_first {M : CodeModel} {txt : String} (F : SessFa
       SessYEvForm e ∧ e.ctx = 0 ∧
       (e.acts = true ∨ ∃ cell w, e = Ev.touch 0 cell w) := by
   obtain ⟨hreg, hreg2, hlab, hmsgLab, hctl, hmsg, hmsg1, howed⟩ := ht
-  have ht' : SessBInv t := ⟨hreg, hreg2, hlab, hmsgLab, hctl, hmsg, hmsg1, howed⟩
+  have ht' : SessBInv base t := ⟨hreg, hreg2, hlab, hmsgLab, hctl, hmsg, hmsg1, howed⟩
   have hreg0 : (t.atJoin (M.code txt).joinAt).reg 0 = 0 :=
     hreg 0 (fun hh => Nat.succ_ne_zero 1 hh.symm)
   rcases howed with ⟨h0, hpc | hpc | hpc | hpc | hpc⟩ |
@@ -218,14 +218,14 @@ theorem sess_thread_done_append_first {M : CodeModel} {txt : String} (F : SessFa
       Or.inl rfl⟩
     exact Or.inr (Or.inl ⟨_, rfl, ht'.2.1⟩)
   · -- At the jump: its tick alone.
-    set tickEv : Ev := .tick 0 (hw.dur (Instr.jump 5) (cellFold (hw.timingCell 0) (evList y))
-      (t.view (Instr.jump 5))) (Instr.jump 5).readsArrival with htickdef
+    set tickEv : Ev := .tick 0 (hw.dur (Instr.jump (base + 1)) (cellFold (hw.timingCell 0) (evList y))
+      (t.view (Instr.jump (base + 1)))) (Instr.jump (base + 1)).readsArrival with htickdef
     have huarch0 : (Execution.ofList (evList y ++ [tickEv]) (M.initDom txt) none).uarchAt
         (evList y).length (hw.timingCell 0) = cellFold (hw.timingCell 0) (evList y) :=
       sess_uarchAt_append_take
     refine ⟨t, tickEv, Or.inl rfl, ?_, ?_, rfl, Or.inl ?_⟩
     · refine Thread.silent 0 (cellFold (hw.timingCell 0) (evList y)) h0 ?_
-        (Silent.jump 5) ?_ ?_
+        (Silent.jump (base + 1)) ?_ ?_
       · rw [hpc]
         exact F.instrJump
       · exact sess_domainAt_append (F.domainsF 0) hL (fun e he => by

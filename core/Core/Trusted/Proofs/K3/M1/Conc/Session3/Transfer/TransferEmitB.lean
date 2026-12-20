@@ -12,14 +12,14 @@ open Gabbro.Core.Axiomatic
 open Gabbro.Core.Goal
 
 /-- The emit case of the thread transfer at a session text. -/
-theorem sess_thread_transfer_emit {M : CodeModel} {txt : String} (F : SessFacts M txt)
+theorem sess_thread_transfer_emit {M : CodeModel} {txt : String} {base : Nat} (F : SessFacts M txt base)
     {h : Hw} (hc : h.cpuFaults = false) {y : Execution} (hyE : M.execsB txt h y)
     {P : List Ev → Prop} {t t' : TCtl} {ins : Instr} {e : Ev} {i : Nat}
     {evs : List (Nat × Ev)} {dm w : Nat}
     (hown : t.owed = none) (hins : (M.code txt).instr t.pc = some ins)
     (hem : Emits y h (fun ins' => h.dur ins' w (t.view ins')) 0 i
       (t.atJoin (M.code txt).joinAt) ins e t')
-    (hdm : y.DomainAt 0 i dm) (ht : SessBInv t)
+    (hdm : y.DomainAt 0 i dm) (ht : SessBInv base t)
     (hev : ∀ p ∈ (i, e) :: evs, y.event p.1 = some p.2)
     (ih : SessBInv { t' with owed := some ⟨ins, t.view ins, t.touchOf t' ins,
         h.timingCell dm, w, false⟩ } → (∀ p ∈ evs, y.event p.1 = some p.2) →
@@ -32,11 +32,11 @@ theorem sess_thread_transfer_emit {M : CodeModel} {txt : String} (F : SessFacts 
       Thread (Execution.ofList (evList y ++ tail) (M.initDom txt) none) (M.code txt) h 0 tu
         (((i, e) :: evs) ++ idxList (evList y).length tail) ∧
       (∀ e ∈ tail, SessYEvForm e) ∧ tail ≠ [] ∧ P tail := by
-  have hLforms : ∀ e ∈ evList y, SessBEventForm e := sessBform_evList F hc hyE
+  have hLforms : ∀ e ∈ evList y, SessBEventForm base e := sessBform_evList F hc hyE
   have hdomZ : ∀ (tail : List Ev), (∀ e ∈ tail, SessYEvForm e) → ∀ i,
       (Execution.ofList (evList y ++ tail) (M.initDom txt) none).DomainAt 0 i 0 :=
     fun tail ht i => sess_domainAt_append (F.domainsF 0) hLforms ht i
-  have ht' : SessBInv t := ht
+  have ht' : SessBInv base t := ht
   obtain ⟨hreg, hreg2, hlab, hmsgLab, hctl, hmsg, hmsg1, howed⟩ := ht
   have hdm0 : dm = 0 := sess_domainAt_zero F hc hyE _ dm hdm
   subst hdm0
