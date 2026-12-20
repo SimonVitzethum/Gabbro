@@ -330,8 +330,51 @@ theorem memSafe_erfuellbar : ∃ img tr, MemSafe tr img ∧
     exact (hflush hi).elim
   · intro f k b _ hend
     exact absurd hend hends
-  · intro i s k htr
-    exact htrap htr
+  · refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+    · intro i s k htr
+      exact htrap htr
+    · intro i s party a v hi
+      have hi3 : i < 3 := by
+        by_contra hn
+        rw [List.getElem?_eq_none (by simp only [witTrace, List.length_cons, List.length_nil]; omega)] at hi
+        cases hi
+      interval_cases i <;> simp only [witTrace, List.getElem?_cons_zero, List.getElem?_cons_succ,
+        Option.some.injEq, reduceCtorEq] at hi
+    · intro i s party a hi
+      have hi3 : i < 3 := by
+        by_contra hn
+        rw [List.getElem?_eq_none (by simp only [witTrace, List.length_cons, List.length_nil]; omega)] at hi
+        cases hi
+      interval_cases i <;> simp only [witTrace, List.getElem?_cons_zero, List.getElem?_cons_succ,
+        Option.some.injEq, reduceCtorEq] at hi
+    · intro i s k r v hi
+      have hi3 : i < 3 := by
+        by_contra hn
+        rw [List.getElem?_eq_none (by simp only [witTrace, List.length_cons, List.length_nil]; omega)] at hi
+        cases hi
+      interval_cases i <;> simp only [witTrace, List.getElem?_cons_zero, List.getElem?_cons_succ,
+        Option.some.injEq, reduceCtorEq] at hi
+    · intro i s k npc hi
+      have hi3 : i < 3 := by
+        by_contra hn
+        rw [List.getElem?_eq_none (by simp only [witTrace, List.length_cons, List.length_nil]; omega)] at hi
+        cases hi
+      interval_cases i <;> simp only [witTrace, List.getElem?_cons_zero, List.getElem?_cons_succ,
+        Option.some.injEq, reduceCtorEq] at hi
+    · intro i s a v hi
+      have hi3 : i < 3 := by
+        by_contra hn
+        rw [List.getElem?_eq_none (by simp only [witTrace, List.length_cons, List.length_nil]; omega)] at hi
+        cases hi
+      interval_cases i <;> simp only [witTrace, List.getElem?_cons_zero, List.getElem?_cons_succ,
+        Option.some.injEq, reduceCtorEq] at hi
+    · intro i s a v hi
+      have hi3 : i < 3 := by
+        by_contra hn
+        rw [List.getElem?_eq_none (by simp only [witTrace, List.length_cons, List.length_nil]; omega)] at hi
+        cases hi
+      interval_cases i <;> simp only [witTrace, List.getElem?_cons_zero, List.getElem?_cons_succ,
+        Option.some.injEq, reduceCtorEq] at hi
   · have h2 : witTrace.access witImg 2 = some ⟨0, word (2 ^ 32), false, 0, false, false⟩ := rfl
     rw [h2, wit_word32]
 

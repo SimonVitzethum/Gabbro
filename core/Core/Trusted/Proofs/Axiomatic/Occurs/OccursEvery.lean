@@ -125,10 +125,12 @@ theorem xAF_wf : xAF.WellFormed := ofList_wellFormed _ _ xAF_noSw
 
 /-- Spatial safety of the allocation-failure run: it has no access and no comparison. -/
 theorem xAF_spatial : Spatial xAF := by
-  refine ⟨?_, fun i _ _ _ _ _ _ hi => by
+  refine ⟨⟨?_, ?_⟩, fun i _ _ _ _ _ _ hi => by
     rcases xAF_cases _ _ hi with ⟨_, heq⟩; cases heq⟩
-  intro i h e a d hi
-  rcases xAF_cases _ _ hi with ⟨_, heq⟩; cases heq
+  · intro i h e a d hi
+    rcases xAF_cases _ _ hi with ⟨_, heq⟩; cases heq
+  · intro i h e hi
+    rcases xAF_cases _ _ hi with ⟨_, heq⟩; cases heq
 
 /-- Temporality of the allocation-failure run: the failed allocation uses no handle, ends no cell and
     creates none. -/
@@ -376,8 +378,11 @@ theorem consistent_single_dev (e0 : Ev)
     required_ofList _ _ ?_, crash_ofList _ _ ?_, exclusive_ofList _ _ ?_,
     readsFromReal_ofList _ _ ?_⟩
   · refine ⟨?_, spatialCompare_ofList _ _ ?_⟩
-    · intro i h e a d hi
-      exact (hcontra hi (by simp only [List.mem_cons, List.not_mem_nil, or_false]; repeat (first | exact Or.inl rfl | apply Or.inr | exact rfl))).elim
+    · refine ⟨?_, ?_⟩
+      · intro i h e a d hi
+        exact (hcontra hi (by simp only [List.mem_cons, List.not_mem_nil, or_false]; repeat (first | exact Or.inl rfl | apply Or.inr | exact rfl))).elim
+      · intro i h e hi
+        exact (hcontra hi (by simp only [List.mem_cons, List.not_mem_nil, or_false]; repeat (first | exact Or.inl rfl | apply Or.inr | exact rfl))).elim
     · simp only [List.all_cons, List.all_nil, hct, Bool.not_false, Bool.and_true]
   · refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩
     · intro i ev c h hi hu
