@@ -389,10 +389,12 @@ def State.staleEntries (s : State) (via : Cap) (size : Nat) : List (Ctx × Loc �
 
 /-- The translation entry losing `cap` by `c` itself leaves in the device cache: a device keeps the
 mapping it cached for a cell until a flush or a revocation, whether `c` ends the cell, grants the
-handle away, ends, or changes domain. -/
+handle away, ends, or changes domain; only a holder that had cached the translation leaves one. -/
 def State.loseEntries (s : State) (c : Ctx) (cap : Cap) : List (Ctx × Loc × Nat × Nat) :=
   match s.cells cap.loc with
-  | some cell => if cap.gen = cell.gen then [(c, cap.loc, cap.gen, cell.size)] else []
+  | some cell => if cap.gen = cell.gen ∧
+      (s.held c).any (fun x => x.loc == cap.loc && x.gen == cap.gen) then
+        [(c, cap.loc, cap.gen, cell.size)] else []
   | none => []
 
 /-- The start state: no allocation, no event, every context running in its domain `dom c`, with the durable region `dur`
