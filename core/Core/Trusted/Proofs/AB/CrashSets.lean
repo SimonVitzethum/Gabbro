@@ -168,21 +168,21 @@ theorem sets_iff {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR 
       obtain ⟨b, cellu, hcellu, hcreator, hb1, hb2⟩ := hs
       have hul : u < run.length := (List.getElem?_eq_some_iff.mp hr).1
       obtain ⟨a, c₀, du, shp, hau, hev⟩ := cells_created_kind dom run u hul.le b cellu hcellu
-      have hra : (∃ kd ex, run[a]? = some (.alloc c₀ b cellu.size cellu.label kd cellu.purpose
-            du cellu.layout ex shp)) ∨
-          ∃ content kd ex, run[a]? = some (.allocFresh c₀ b cellu.size cellu.label kd
-            cellu.purpose du cellu.layout ex shp content) := by
+      have hra : (∃ kd ex shp', run[a]? = some (.alloc c₀ b cellu.size cellu.label kd
+            cellu.purpose du cellu.layout ex shp')) ∨
+          ∃ content kd ex shp', run[a]? = some (.allocFresh c₀ b cellu.size cellu.label kd
+            cellu.purpose du cellu.layout ex shp' content) := by
         rcases hev with hev | ⟨cv, hev⟩
         · have hevX : (readX dom dR run).event a = some (.alloc c₀ b cellu.size cellu.gen
               cellu.owner cellu.label (toCellKind cellu.kind cellu.exec) cellu.purpose du
               cellu.layout shp) := hev
-          obtain ⟨kd', ex, _, hr', _, _⟩ := run_alloc_of hevX
-          exact Or.inl ⟨kd', ex, hr'⟩
+          obtain ⟨kd', ex, shp', hr', _, _⟩ := run_alloc_of hevX
+          exact Or.inl ⟨kd', ex, shp', hr'⟩
         · have hevX : (readX dom dR run).event a = some (.allocFresh c₀ b cellu.size cellu.gen
               cellu.owner cellu.label (toCellKind cellu.kind cellu.exec) cellu.purpose du
               cellu.layout shp cv) := hev
-          obtain ⟨kd', ex, _, cv', hr', _, _⟩ := run_allocFresh_of hevX
-          exact Or.inr ⟨cv, kd', ex, hr'⟩
+          obtain ⟨kd', ex, shp', cv', hr', _, _⟩ := run_allocFresh_of hevX
+          exact Or.inr ⟨cv, kd', ex, shp', hr'⟩
       have hgen : cellu.gen = (((State.empty dom dR).after (run.take a)).cells b).elim 0
           (fun cell => cell.gen + 1) := by
         rcases hev with hev | ⟨cv, hev⟩
@@ -210,16 +210,14 @@ theorem sets_iff {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR 
                 cellu.owner cellu.label (toCellKind cellu.kind cellu.exec) cellu.purpose du
                 cellu.layout shp) := hev
             obtain ⟨kd', ex, shp', hr', _, _⟩ := run_alloc_of hevX
-            rw [after_succ _ run hal, List.getElem?_eq_getElem hal] at hr' ⊢
-            rw [Option.some.inj hr', apply_alloc_cells, if_pos rfl, ← hgen]
-            rfl
+            rw [List.getElem?_eq_getElem hal] at hr'
+            rw [after_succ _ run hal, Option.some.inj hr', apply_alloc_cells, if_pos rfl, ← hgen]
           · have hevX : (readX dom dR run).event a = some (.allocFresh c₀ b cellu.size cellu.gen
                 cellu.owner cellu.label (toCellKind cellu.kind cellu.exec) cellu.purpose du
                 cellu.layout shp cv) := hev
             obtain ⟨kd', ex, shp', cv', hr', _, _⟩ := run_allocFresh_of hevX
-            rw [after_succ _ run hal, List.getElem?_eq_getElem hal] at hr' ⊢
-            rw [Option.some.inj hr', apply_allocFresh_cells, if_pos rfl, ← hgen]
-            rfl
+            rw [List.getElem?_eq_getElem hal] at hr'
+            rw [after_succ _ run hal, Option.some.inj hr', apply_allocFresh_cells, if_pos rfl, ← hgen]
         | succ d' ih =>
           intro hd'
           obtain ⟨g, hg, hgg⟩ := ih (by omega)
@@ -244,42 +242,44 @@ theorem sets_iff {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR 
             · subst hb
               refine ⟨g + 1, ?_, by omega⟩
               rw [apply_alloc_cells, if_pos rfl, hck]
-              rfl
+              show some (cellk.gen + 1) = some (g + 1)
+              rw [hgk]
             · exact ⟨g, by rw [apply_alloc_cells, if_neg hb, hck]; exact hg, hgg⟩
           | allocFresh c₂ b₂ sz₂ lb₂ kd₂ p₂ du₂ ly₂ ex₂ shp₂ content₂ =>
             by_cases hb : b = b₂
             · subst hb
               refine ⟨g + 1, ?_, by omega⟩
               rw [apply_allocFresh_cells, if_pos rfl, hck]
-              rfl
+              show some (cellk.gen + 1) = some (g + 1)
+              rw [hgk]
             · exact ⟨g, by rw [apply_allocFresh_cells, if_neg hb, hck]; exact hg, hgg⟩
           | free c₂ via du₂ shp₂ =>
             refine ⟨g, ?_, hgg⟩
             rw [apply_free_cells]
             split
             · next hb =>
-              rw [if_pos hb, hck]
-              rfl
-            · rw [if_neg ‹b ≠ via.loc›, hck]
-              exact hg
+              rw [← hb, hck]
+              show some cellk.gen = some g
+              rw [hgk]
+            · exact hg
           | quarantine c₂ via =>
             refine ⟨g, ?_, hgg⟩
             rw [apply_quarantine_cells]
             split
             · next hb =>
-              rw [if_pos hb, hck]
-              rfl
-            · rw [if_neg ‹b ≠ via.loc›, hck]
-              exact hg
+              rw [← hb, hck]
+              show some cellk.gen = some g
+              rw [hgk]
+            · exact hg
           | revoke c₂ via =>
             refine ⟨g, ?_, hgg⟩
             rw [apply_revoke_cells]
             split
             · next hb =>
-              rw [if_pos hb, hck]
-              rfl
-            · rw [if_neg ‹b ≠ via.loc›, hck]
-              exact hg
+              rw [← hb, hck]
+              show some cellk.gen = some g
+              rw [hgk]
+            · exact hg
           | crash =>
             refine ⟨g, ?_, hgg⟩
             rw [apply_crash_cells, hck]
@@ -290,7 +290,7 @@ theorem sets_iff {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR 
             rw [apply_cells_other _ _ (by cases st <;> rfl), hck]
             exact hg
       have hPa : ∃ sz, (run[a]?).bind Step.allocExtent = some (b, sz) := by
-        rcases hra with ⟨kd₀, ex₀, hra⟩ | ⟨content, kd₀, ex₀, hra⟩
+        rcases hra with ⟨kd₀, ex₀, shp₀, hra⟩ | ⟨content, kd₀, ex₀, shp₀, hra⟩
         · exact ⟨cellu.size, by rw [hra]; rfl⟩
         · exact ⟨cellu.size, by rw [hra]; rfl⟩
       letI : DecidablePred (fun k => ∃ sz, (run[k]?).bind Step.allocExtent = some (b, sz)) :=
@@ -320,7 +320,7 @@ theorem sets_iff {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR 
       rw [hmapu] at hgenu
       have hcontra : g + 1 = cellu.gen := Option.some.inj hgenu
       have hcr : (((State.empty dom dR).after (run.take u))).creator b cellu.gen = c₀ := by
-        rcases hra with ⟨kd₀, ex₀, hra'⟩ | ⟨content₀, kd₀, ex₀, hra'⟩
+        rcases hra with ⟨kd₀, ex₀, shp₀, hra'⟩ | ⟨content₀, kd₀, ex₀, shp₀, hra'⟩
         · rcases creator_until (s₀ := State.empty dom dR) (Or.inl hra') (u - (a + 1)) (by omega) with hc' |
               ⟨k, c₂, s₂, lb₂, kd₂, p₂, du₂, ly₂, ex₂, shp₂, hk1, hk2, hk3, hk4⟩ |
               ⟨k, c₂, s₂, lb₂, kd₂, p₂, du₂, ly₂, ex₂, shp₂, content₂, hk1, hk2, hk3, hk4⟩
