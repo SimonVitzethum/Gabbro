@@ -49,9 +49,11 @@ theorem freeCreatorState_creator_memorySafeAt :
       (.free 1 { loc := 0, gen := 0, write := false } 0 0) := by
   apply memorySafeAt_free_of_creator
   · refine ⟨?_, ?_⟩
-    · decide
+    · show ({ loc := 0, gen := 0, write := false } : Cap) ∈
+        [{ loc := 0, gen := 0, write := false }]
+      exact List.mem_cons_self _ _
     · refine ⟨({ size := 1, owner := 0, gen := 0, label := 0, kind := Kind.data, purpose := 0,
-        state := CellState.live, layout := fun _ => some (0, 1), exec := false } : Cell, ?_, rfl, rfl⟩
+        state := CellState.live, layout := fun _ => some (0, 1), exec := false } : Cell), ?_, rfl, rfl⟩
       rfl
   · rfl
 
@@ -61,9 +63,11 @@ theorem freeCreatorState_noncreator_not_memorySafeAt :
       (.free 2 { loc := 0, gen := 0, write := false } 0 0) := by
   apply not_memorySafeAt_free_of_noncreator
   · refine ⟨?_, ?_⟩
-    · decide
+    · show ({ loc := 0, gen := 0, write := false } : Cap) ∈
+        [{ loc := 0, gen := 0, write := false }]
+      exact List.mem_cons_self _ _
     · refine ⟨({ size := 1, owner := 0, gen := 0, label := 0, kind := Kind.data, purpose := 0,
-        state := CellState.live, layout := fun _ => some (0, 1), exec := false } : Cell, ?_, rfl, rfl⟩
+        state := CellState.live, layout := fun _ => some (0, 1), exec := false } : Cell), ?_, rfl, rfl⟩
       rfl
   · rfl
   · decide
