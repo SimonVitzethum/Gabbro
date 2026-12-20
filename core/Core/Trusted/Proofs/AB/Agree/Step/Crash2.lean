@@ -78,7 +78,7 @@ theorem value_AB {dom : Ctx → Domain} {run : Run} {u v : Nat} {r : Step} (hr :
   | alloc c base size label kind purpose dur layout exec shp =>
     exact Or.inr (Or.inl ⟨Or.inl ⟨c, base, size, _, _, label, _, purpose, dur, layout, shp, hev⟩, h⟩)
   | erase c via =>
-    exact Or.inr (Or.inl ⟨Or.inr ⟨c, via, hev⟩, h⟩)
+    exact Or.inr (Or.inl ⟨Or.inr ⟨c, toHandle via, hev⟩, h⟩)
   | fault l' v' =>
     subst h
     exact Or.inr (Or.inr (Or.inr (Or.inl ⟨l', hev⟩)))
