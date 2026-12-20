@@ -302,9 +302,7 @@ theorem visInv_point {s : State} {evs : List Ev} (r : Step) (hv : VisInv s evs) 
     · subst hl
       have hu : updatesIn (evs ++ [readStep s evs (.fault l' v)]) l' (some (readStep s evs (.fault l' v))) = true := by
         show setsIn (evs ++ [Ev.fault l' v]) l' (some (Ev.fault l' v)) = true
-        simp only [setsIn, faultsIn, undWritesIn, zeroesIn]
-        rw [decide_eq_true rfl]
-        simp only [Bool.or_true, Bool.true_or]
+        simp only [setsIn, faultsIn, undWritesIn, zeroesIn, decide_true, Bool.true_or, Bool.or_true]
       have hu2 : (updatesIn (evs ++ [readStep s evs (.fault l' v)]) l'
           (some (readStep s evs (.fault l' v))) ||
           drainedAt (evs ++ [readStep s evs (.fault l' v)]) l' evs.length) = true :=
