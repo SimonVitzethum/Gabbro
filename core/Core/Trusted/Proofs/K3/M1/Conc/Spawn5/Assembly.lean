@@ -251,7 +251,7 @@ theorem execsB_append_one {M : CodeModel} {p : String} {h : Hw}
     · obtain ⟨hh, e, hacc2, -⟩ := hacc
       exact (hprops.2.1 q.2 hF hh e none 0 hacc2).elim
     · obtain ⟨hh, e, h2, hkind, hdma, hord, hlab, hconf⟩ := hdev
-      refine Or.inr (Or.inr ⟨hh, e, h2, hkind, hdma, hord, hlab, ?_⟩)
+      refine Or.inr (Or.inr (Or.inl ⟨hh, e, h2, hkind, hdma, hord, hlab, ?_⟩))
       intro hc
       obtain ⟨hholds, hwrite, hrev, n, c', size, o, lb, k, pu, du, ly, shp, hev, honp, hly⟩ :=
         hconf hc
