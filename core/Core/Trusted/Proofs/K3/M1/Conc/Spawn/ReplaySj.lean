@@ -244,9 +244,11 @@ theorem replay_sj {h h' : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
                   cases hm
               have hshp0 : shp = 0 := by
                 have h1 : shp = ((s0.ctl 1).atJoin (elaborateText p_spawnjoin)).ctlLab := by
+                  revert hstep
                   generalize hev : (some (.act 1 (some (.endCtx 1 shp)) true d cell w false) :
                     Option CEv) = e0'
-                  induction hstep with
+                  intro h2
+                  induction h2 with
                   | act hfin hout hstarted hended hinstr hexec =>
                     have hpc1 : (s0.ctl 1).pc = 11 := hu.2.2.2.2.2.1
                     rw [hpc1, pSpawnJoin_instr] at hinstr
@@ -273,9 +275,11 @@ theorem replay_sj {h h' : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
                 exact Gabbro.Core.Goal.M1.Ac.ctlLab_atJoin_zero hbook0
               have hshp0' : shp' = 0 := by
                 have h1 : shp' = ((u'.ctl 1).atJoin (elaborateText p_spawnjoin)).ctlLab := by
+                  revert hstep1'
                   generalize hev : (some (.act 1 (some (.endCtx 1 shp')) true d' cell' w' false) :
                     Option CEv) = e0'
-                  induction hstep1' with
+                  intro h2
+                  induction h2 with
                   | act hfin hout hstarted hended hinstr hexec =>
                     have hpc1' : (u'.ctl 1).pc = 11 := hu'.2.2.2.2.2.1
                     rw [hpc1', pSpawnJoin_instr] at hinstr
