@@ -198,12 +198,12 @@ theorem apply_canon_b2b_generic_b {s s' : State} (h : coreEquivState s s') {t : 
                   | (apply List.Perm.filter <;> assumption) | (simp only [← hcells, hdevCache, hdevPending]; split <;> split <;> simp only [hdevCache, hdevPending, ↓reduceIte]) | (simp_all only [hshapeLab, hdevPending, hdevCache, ← hcells, ↓reduceIte, eq_self_iff_true])))
 
 
-/-- The first-half case of the generic remaining-constructors proof of `apply_canon_a2b_timing2`,
-    split by constructor half for its heartbeat budget. -/
+
+
+/-- The first-half case of `apply_canon_a2b_timing2`'s generic proof (heartbeat split). -/
 theorem apply_canon_a2b_timing2_first {s s' : State} (h : coreEquivState s s') {t : Step}
     (hh : halfA t = false) (hq : quarterB t = false) (hthird : thirdC t = true) (hfourth : fourthD t = false)
-    (htick : ∀ c d rd, t ≠ .tick c d rd)
-    (hhalf : stepFirstHalf t = true) :
+    (htick : ∀ c d rd, t ≠ .tick c d rd) (hhalf : stepFirstHalf t = true) :
     coreEquivState (t.apply s) ((Step.ofUntimed (Step.untimed t)).apply s') := by
   have hcore := h
   obtain ⟨hcells, hword, hdurable, hheld, hdom, hstartDom, hended, hstarted, helapsed, harchElapsed, hlocks,
@@ -218,6 +218,8 @@ theorem apply_canon_a2b_timing2_first {s s' : State} (h : coreEquivState s s') {
   cases t <;>
     first
       | (dsimp only [stepFirstHalf] at hhalf; exact (Bool.false_ne_true hhalf).elim)
+      | (dsimp only [thirdC] at hthird; exact ((by decide : ¬(false = true)) hthird).elim)
+      | (dsimp only [fourthD] at hfourth; exact ((by decide : ¬(true = false)) hfourth).elim)
       | (dsimp only [quarterB] at hq; exact ((by decide : ¬(true = false)) hq).elim)
       | exact (htick _ _ _ rfl).elim
       | (dsimp only [Step.untimed, Step.ofUntimed]; exact apply_access_coreEquiv hcore rfl rfl rfl)
@@ -268,12 +270,10 @@ theorem apply_canon_a2b_timing2_first {s s' : State} (h : coreEquivState s s') {
                 | ((try simp only [← hword, ← hdom, ← hcells]); apply List.Perm.cons <;> first | rfl | exact List.Perm.refl _ | assumption)
                 | (apply List.Perm.filter <;> assumption) | (simp only [← hcells, hdevCache, hdevPending]; split <;> split <;> simp only [hdevCache, hdevPending, ↓reduceIte]) | (simp_all only [hshapeLab, hdevPending, hdevCache, ← hcells, ↓reduceIte, eq_self_iff_true])))
 
-/-- The second-half case of the generic remaining-constructors proof of `apply_canon_a2b_timing2`,
-    split by constructor half for its heartbeat budget. -/
+/-- The second-half case of `apply_canon_a2b_timing2`'s generic proof (heartbeat split). -/
 theorem apply_canon_a2b_timing2_second {s s' : State} (h : coreEquivState s s') {t : Step}
     (hh : halfA t = false) (hq : quarterB t = false) (hthird : thirdC t = true) (hfourth : fourthD t = false)
-    (htick : ∀ c d rd, t ≠ .tick c d rd)
-    (hhalf : stepFirstHalf t = false) :
+    (htick : ∀ c d rd, t ≠ .tick c d rd) (hhalf : stepFirstHalf t = false) :
     coreEquivState (t.apply s) ((Step.ofUntimed (Step.untimed t)).apply s') := by
   have hcore := h
   obtain ⟨hcells, hword, hdurable, hheld, hdom, hstartDom, hended, hstarted, helapsed, harchElapsed, hlocks,
@@ -288,6 +288,8 @@ theorem apply_canon_a2b_timing2_second {s s' : State} (h : coreEquivState s s') 
   cases t <;>
     first
       | (dsimp only [stepFirstHalf] at hhalf; exact ((by decide : ¬(true = false)) hhalf).elim)
+      | (dsimp only [thirdC] at hthird; exact ((by decide : ¬(false = true)) hthird).elim)
+      | (dsimp only [fourthD] at hfourth; exact ((by decide : ¬(true = false)) hfourth).elim)
       | (dsimp only [quarterB] at hq; exact ((by decide : ¬(true = false)) hq).elim)
       | exact (htick _ _ _ rfl).elim
       | (dsimp only [Step.untimed, Step.ofUntimed]; exact apply_access_coreEquiv hcore rfl rfl rfl)
@@ -338,8 +340,7 @@ theorem apply_canon_a2b_timing2_second {s s' : State} (h : coreEquivState s s') 
                 | ((try simp only [← hword, ← hdom, ← hcells]); apply List.Perm.cons <;> first | rfl | exact List.Perm.refl _ | assumption)
                 | (apply List.Perm.filter <;> assumption) | (simp only [← hcells, hdevCache, hdevPending]; split <;> split <;> simp only [hdevCache, hdevPending, ↓reduceIte]) | (simp_all only [hshapeLab, hdevPending, hdevCache, ← hcells, ↓reduceIte, eq_self_iff_true])))
 
-/-- The first-half case of the generic remaining-constructors proof of `apply_canon_a2b_rest`,
-    split by constructor half for its heartbeat budget. -/
+/-- The first-half case of `apply_canon_a2b_rest`'s generic proof (heartbeat split). -/
 theorem apply_canon_a2b_rest_first {s s' : State} (h : coreEquivState s s') {t : Step}
     (hh : halfA t = false) (hq : quarterB t = false) (hthird : thirdC t = false) (htick : ∀ c d rd, t ≠ .tick c d rd)
     (hhalf : stepFirstHalf t = true) :
@@ -357,6 +358,13 @@ theorem apply_canon_a2b_rest_first {s s' : State} (h : coreEquivState s s') {t :
   cases t <;>
     first
       | (dsimp only [stepFirstHalf] at hhalf; exact (Bool.false_ne_true hhalf).elim)
+      | (dsimp only [thirdC] at hthird; exact ((by decide : ¬(true = false)) hthird).elim)
+      | (show coreEquivState ((Step.devWrite _ _ _).apply s) ((Step.devWrite _ _ _).apply s'); exact apply_devWrite_coreEquiv hcore)
+      | (show coreEquivState ((Step.drainDev _).apply s) ((Step.drainDev _).apply s'); exact apply_drainDev_coreEquiv hcore)
+      | (show coreEquivState ((Step.flushDev _ _ _).apply s) ((Step.flushDev _ _ _).apply s'); exact apply_flushDev_coreEquiv hcore)
+      | exact hcore
+      | exact coreEquivState_undWrite hcore _ _
+      | exact coreEquivState_restore hcore _
       | (dsimp only [quarterB] at hq; exact ((by decide : ¬(true = false)) hq).elim)
       | exact (htick _ _ _ rfl).elim
       | (dsimp only [Step.untimed, Step.ofUntimed]; exact apply_access_coreEquiv hcore rfl rfl rfl)
@@ -407,8 +415,7 @@ theorem apply_canon_a2b_rest_first {s s' : State} (h : coreEquivState s s') {t :
                 | ((try simp only [← hword, ← hdom, ← hcells]); apply List.Perm.cons <;> first | rfl | exact List.Perm.refl _ | assumption)
                 | (apply List.Perm.filter <;> assumption) | (simp only [← hcells, hdevCache, hdevPending]; split <;> split <;> simp only [hdevCache, hdevPending, ↓reduceIte]) | (simp_all only [hshapeLab, hdevPending, hdevCache, ← hcells, ↓reduceIte, eq_self_iff_true])))
 
-/-- The second-half case of the generic remaining-constructors proof of `apply_canon_a2b_rest`,
-    split by constructor half for its heartbeat budget. -/
+/-- The second-half case of `apply_canon_a2b_rest`'s generic proof (heartbeat split). -/
 theorem apply_canon_a2b_rest_second {s s' : State} (h : coreEquivState s s') {t : Step}
     (hh : halfA t = false) (hq : quarterB t = false) (hthird : thirdC t = false) (htick : ∀ c d rd, t ≠ .tick c d rd)
     (hhalf : stepFirstHalf t = false) :
@@ -426,6 +433,13 @@ theorem apply_canon_a2b_rest_second {s s' : State} (h : coreEquivState s s') {t 
   cases t <;>
     first
       | (dsimp only [stepFirstHalf] at hhalf; exact ((by decide : ¬(true = false)) hhalf).elim)
+      | (dsimp only [thirdC] at hthird; exact ((by decide : ¬(true = false)) hthird).elim)
+      | (show coreEquivState ((Step.devWrite _ _ _).apply s) ((Step.devWrite _ _ _).apply s'); exact apply_devWrite_coreEquiv hcore)
+      | (show coreEquivState ((Step.drainDev _).apply s) ((Step.drainDev _).apply s'); exact apply_drainDev_coreEquiv hcore)
+      | (show coreEquivState ((Step.flushDev _ _ _).apply s) ((Step.flushDev _ _ _).apply s'); exact apply_flushDev_coreEquiv hcore)
+      | exact hcore
+      | exact coreEquivState_undWrite hcore _ _
+      | exact coreEquivState_restore hcore _
       | (dsimp only [quarterB] at hq; exact ((by decide : ¬(true = false)) hq).elim)
       | exact (htick _ _ _ rfl).elim
       | (dsimp only [Step.untimed, Step.ofUntimed]; exact apply_access_coreEquiv hcore rfl rfl rfl)
