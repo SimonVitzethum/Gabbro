@@ -270,9 +270,8 @@ theorem inv_switchStep {code : Code} {u : CSys} {c : Ctx} {l0 : Ctl} {domv d w :
       have hlab0 : l0.ctlLab = 0 :=
         ctlLab_eq_zero_of_all_zero (l := l0) (fun e he => (hu.labs 0 0).2.2.2 e (by
           rw [hl0] at he; exact (List.mem_filter.mp he).1))
-      rw [show ((Step.apply (Step.apply u.ref (.switchDomain 0 domv l0.ctlLab))
-          (.tick 0 d rd)).shapeLab) = u.ref.shapeLab ||| l0.ctlLab from rfl, hlab0,
-        hu.shapeLab], hu.devPending⟩
+      show u.ref.shapeLab ||| l0.ctlLab = 0
+      simp only [hlab0, hu.shapeLab, show ((0 : Nat) ||| 0) = 0 from rfl], hu.devPending⟩
   · intro c'
     exact hu.started c'
   · intro b cell hb
