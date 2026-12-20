@@ -96,7 +96,7 @@ theorem witBStages {t : TCtl} {sh : Shadow Nat} {evs : List (Nat × Ev)} {u : TC
       have hrecv : recvIdxTo witBX witCode hwZero witOutside 1 1 = [0] := by
         simp only [recvIdxTo, List.range_one, List.filterMap_cons, List.filterMap_nil, hev0]
         have hcond : (1 = 1 ∧ TakenByB witBX witCode hwZero witOutside 1 witBMsg.qid 0 1) :=
-          ⟨rfl, Or.inl ⟨rfl, witBMsg, rfl, rfl, fun r msg hr _ _ => by
+          ⟨rfl, Or.inl ⟨rfl, Nat.zero_lt_one, witBMsg, rfl, rfl, fun r msg hr _ _ => by
             interval_cases r
             exact Nat.le_refl 0⟩⟩
         rw [if_pos hcond]
