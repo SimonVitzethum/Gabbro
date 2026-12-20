@@ -117,9 +117,7 @@ theorem freshFree_append_access {dom : Ctx → Domain} {dur : Option (Nat × Nat
     constructor
     · intro h
       obtain ⟨w', hw', hdev, hclearx⟩ := ih2.mp h
-      refine Or.inl ⟨⟨w', by omega, ?_, ?_⟩, by intro h; cases h,
-        by intro h; cases h,
-        by intro d h; cases h⟩
+      refine Or.inl ⟨⟨w', by omega, ?_, ?_⟩, ?_, ?_, ?_⟩
       · obtain ⟨hh', ee', hev', hw3, hl3⟩ := hdev
         exact ⟨hh', ee', hev', hw3, hl3⟩
       · intro k hk1 hk2
@@ -130,6 +128,9 @@ theorem freshFree_append_access {dom : Ctx → Domain} {dur : Option (Nat × Nat
         · intro d
           have := h3 d
           exact this
+      · intro h; cases h
+      · intro h; cases h
+      · intro d h; cases h
     · rintro (⟨⟨w', hw', ⟨hh', ee', hev', hw3, hl3⟩, hclearx⟩, -, -, -⟩ | ⟨hh', ee', heq, -, -⟩)
       · exact ih2.mpr ⟨w', by omega, ⟨hh', ee', hev', hw3, hl3⟩,
           fun k hk1 hk2 => by
