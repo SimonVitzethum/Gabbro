@@ -264,7 +264,7 @@ theorem out_no_stepRace {hw : Hw} {s : State} {run : Run}
             (StepHb.sync ⟨hk1, Or.inr (Or.inr (Or.inr (Or.inl ⟨⟨_, hi2⟩, hkc⟩)))⟩)
             (StepHb.sync ⟨hk2, Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨hkc, _, hj2⟩))))⟩)
         · refine StepHb.sync ⟨hij, Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨1, cap, dd, 0, 0, ⟨b2, g2, true⟩, hi2, hj2, hloc, hgen,
-              by decide, ?_, ?_⟩)))))))))))))))⟩
+              by decide, ?_, ?_⟩))))))))))))))⟩
           · intro k _ c0 dd0 hsp
             exact out_free_ne_spawn (hallowed _ (List.mem_of_getElem? hsp)) rfl
           · intro k hk1 hk2 hk
