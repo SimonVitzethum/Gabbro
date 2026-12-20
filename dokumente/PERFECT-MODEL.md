@@ -394,8 +394,8 @@ kinds, and only the first two kinds are premises of the promise at all:
   question, not of the device or the host), the platform keeping the image and
   the runtime's bookkeeping intact (row `imageIntact`, kind 18), and fairness of hardware and host (row
   `fair`, kind 19). No leg assumes any of them without its row, and the probabilistic legs name the
-  field in their premises: they bind once-per-ask (on S: the structural `OnceS` clause, the ask is
-  the call) and draw a random answer's payload afresh at the declared weights only under
+  field in their premises: they bind once-per-ask (on S: the structural `OnceS` clause (always, and implied by
+  `ValidSF`), the ask is the call) and draw a random answer's payload afresh at the declared weights only under
   `freshRandom`, with premises and probabilities over the same field-dependent histories; without
   the row the payload is the adversary's (on S, the host's answer as picked), so they quantify over
   every source whose picks are machine steps, replaying and correlated ones included, on A, B and S

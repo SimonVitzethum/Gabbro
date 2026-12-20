@@ -107,7 +107,7 @@ def GabbroGoal (M : CodeModel) : Prop :=
     ((h'.mca = true → h.mca = true) → ∀ x, M.execsB p h x → ∃ y, M.execsB p h' y ∧ SameThreads Ev.untimed x y)) ∧
   (∀ p h, M.accepts p → M.rowsHold p h → (M.decl p).deterministic = true → h.cpuFaults = false →
     DeterministicRuns (M.execsA p h) (M.decl p).outside ∧ DeterministicRuns (M.execsB p h) (M.decl p).outside) ∧
-  -- The source policy is row 17 (`h.freshRandom`, passed to B): the legs bind once-per-ask only there,
+  -- The source policy is row 17 (`h.freshRandom`, passed to B): the legs bind once-per-ask only there (on S the structural `OnceS` (always, and implied by `ValidSF`)),
   -- and draw a random answer's payload afresh at the declared weights only there; without it the
   -- payload is the adversary's (on S, the host's answer under the selected contract).
   (∀ p h, M.accepts p → M.rowsHold p h → h.cpuFaults = false → ∀ ℓ,

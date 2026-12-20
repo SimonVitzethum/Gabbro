@@ -274,7 +274,7 @@ def Execution.countEv (x : Execution) (p : Ev → Bool) : Nat :=
   ((List.range x.size).filter fun i => (x.event i).any p).length
 
 /-- The adversary lets an answer to a random question reach a context only for a question the context asked
-    and not yet had answered, as over A (`Adversary.OncePerAsk`): the source policy of row 17, assumed by
+    and not yet had answered, as over A (`Adversary.OncePerAskF`): the source policy of row 17, assumed by
     `ProbGuaranteesB` only where its `freshRandom` argument is set. -/
 def AdversaryB.OncePerAskF (freshRandom : Bool) (decl : Decl) (dom0 : Ctx → Nat) (A : AdversaryB) : Prop :=
   ∀ h c m, ReachedBF freshRandom decl dom0 A h → newEvent dom0 h (A h) = some (.recv c m) → decl.random m.qid ≠ [] →

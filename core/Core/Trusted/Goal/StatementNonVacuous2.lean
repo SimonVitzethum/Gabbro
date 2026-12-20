@@ -33,12 +33,16 @@ def CodeModel.NonVacuousRest (M : CodeModel) : Prop :=
     (∃ hs, ReachedF h.freshRandom (M.decl p) (M.init p) A hs ∧ ReachedF h.freshRandom (M.decl p) (M.init p) A' hs ∧ A hs ≠ A' hs) ∧
     A.ValidF h.freshRandom (M.code p) (M.decl p) h (M.init p) ∧ A'.ValidF h.freshRandom (M.code p) (M.decl p) h (M.init p) ∧
     A.BlindAtF h.freshRandom (M.decl p) (M.init p) ℓ (M.lowObs p h ℓ) ∧ A'.BlindAtF h.freshRandom (M.decl p) (M.init p) ℓ (M.lowObs p h ℓ) ∧
-    A.SameLowF h.freshRandom (M.decl p) (M.init p) ℓ (M.lowObs p h ℓ) A') ∧
+    A.SameLowF h.freshRandom (M.decl p) (M.init p) ℓ (M.lowObs p h ℓ) A' ∧
+    (h.freshRandom = true → A.OncePerAskF h.freshRandom (M.decl p) (M.init p)) ∧
+    (h.freshRandom = true → A'.OncePerAskF h.freshRandom (M.decl p) (M.init p))) ∧
   (∃ p h ℓ, ∃ A A' : AdversaryB, M.accepts p ∧ M.rowsHold p h ∧
     (∃ hs, ReachedBF h.freshRandom (M.decl p) (M.initDom p) A hs ∧ ReachedBF h.freshRandom (M.decl p) (M.initDom p) A' hs ∧ A hs ≠ A' hs) ∧
     A.ValidF h.freshRandom (M.execsB p h) (M.decl p) (M.initDom p) ∧ A'.ValidF h.freshRandom (M.execsB p h) (M.decl p) (M.initDom p) ∧
     A.BlindAtF h.freshRandom (M.decl p) (M.initDom p) ℓ (M.lowObsB p h ℓ) ∧ A'.BlindAtF h.freshRandom (M.decl p) (M.initDom p) ℓ (M.lowObsB p h ℓ) ∧
-    A.SameLowF h.freshRandom (M.decl p) (M.initDom p) ℓ (M.lowObsB p h ℓ) A') ∧
+    A.SameLowF h.freshRandom (M.decl p) (M.initDom p) ℓ (M.lowObsB p h ℓ) A' ∧
+    (h.freshRandom = true → A.OncePerAskF h.freshRandom (M.decl p) (M.initDom p)) ∧
+    (h.freshRandom = true → A'.OncePerAskF h.freshRandom (M.decl p) (M.initDom p))) ∧
   (∃ p, ¬ M.accepts p ∧ ¬ DeclsWellFormed p) ∧
   (∃ p, ¬ M.accepts p ∧ WellFormedText p ∧ (S.osCatalogue (osOfText p)).isNone) ∧
   (∃ p h, ¬ M.accepts p ∧ WellFormedText p ∧ M.rowsHold p h ∧ h.faults = false ∧ h.cpuFaults = false ∧
@@ -225,26 +229,29 @@ def CodeModel.NonVacuousRest (M : CodeModel) : Prop :=
       (beforeHwB hs).map (viewB (M.decl p) h.outsideTouches h.wall h.isolated) ≠ (beforeHwB hs').map (viewB (M.decl p)
         h.outsideTouches h.wall h.isolated)) ∧
   (∃ p os hw ℓ, ∃ A A' : S.SAdversary, M.accepts p ∧ M.hwOkS p hw ∧ S.OsOk (M.scontract p) os ∧
-    S.ValidSF (M.simage p) os hw A ∧ S.ValidSF (M.simage p) os hw A' ∧ S.BlindSF (M.simage p) os hw ℓ A A ∧
+    S.ValidSF (M.simage p) os hw A ∧ S.OnceS (M.simage p) os hw A ∧ S.ValidSF (M.simage p) os hw A' ∧
+    S.OnceS (M.simage p) os hw A' ∧ S.BlindSF (M.simage p) os hw ℓ A A ∧
     S.BlindSF (M.simage p) os hw ℓ A' A' ∧ S.BlindSF (M.simage p) os hw ℓ A A' ∧
     ∃ h, S.ReachedSF (M.simage p) os hw A h ∧ S.ReachedSF (M.simage p) os hw A' h ∧ A h ≠ A' h) ∧
   (∃ p os hw c n pr r, ∃ A : S.SAdversary, M.accepts p ∧ M.hwOkS p hw ∧ S.OsOk (M.scontract p) os ∧
     (c, n, pr, r) ∈ (M.simage p).decl.ends ∧ 0 < pr ∧ (pr : ℚ) < (r : ℚ) ∧ S.ValidSF (M.simage p) os hw A ∧
+    S.OnceS (M.simage p) os hw A ∧
     ∃ m, 0 < S.probSF (M.simage p) os hw A (fun h => S.WithoutEndS (M.simage p) os c n (S.beforeHwS h)) m ∧
       S.probSF (M.simage p) os hw A (fun h => S.WithoutEndS (M.simage p) os c n (S.beforeHwS h)) m < 1) ∧
   (∃ p os hw c, ∃ A : S.SAdversary, M.accepts p ∧ M.hwOkS p hw ∧ S.OsOk (M.scontract p) os ∧
-    (M.simage p).decl.terminates c = true ∧ S.ValidSF (M.simage p) os hw A ∧
+    (M.simage p).decl.terminates c = true ∧ S.ValidSF (M.simage p) os hw A ∧ S.OnceS (M.simage p) os hw A ∧
     ∃ h, S.ReachedSF (M.simage p) os hw A h ∧ 0 < S.stepsOfS (M.simage p) os c (S.beforeHwS h) ∧
     (∀ ε : ℚ, 0 < ε → ∃ n, ∀ m, S.probSF (M.simage p) os hw A
       (fun hh => S.WithoutEndS (M.simage p) os c n (S.beforeHwS hh)) m ≤ ε)) ∧
   (∃ p os hw c b, ∃ A : S.SAdversary, M.accepts p ∧ M.hwOkS p hw ∧ S.OsOk (M.scontract p) os ∧
-    (M.simage p).decl.expected c = some b ∧ S.ValidSF (M.simage p) os hw A ∧
+    (M.simage p).decl.expected c = some b ∧ S.ValidSF (M.simage p) os hw A ∧ S.OnceS (M.simage p) os hw A ∧
     ∃ h, S.ReachedSF (M.simage p) os hw A h ∧ 0 < S.stepsOfS (M.simage p) os c (S.beforeHwS h) ∧
     ∃ m, 0 < S.expSF (M.simage p) os hw A (fun hh => (S.stepsOfS (M.simage p) os c (S.beforeHwS hh) : ℚ)) m ∧
       S.expSF (M.simage p) os hw A (fun hh => (S.stepsOfS (M.simage p) os c (S.beforeHwS hh) : ℚ)) m ≤ b) ∧
   (∃ p os hw q pr r ℓ, ∃ A A' : S.SAdversary, M.accepts p ∧ M.hwOkS p hw ∧ S.OsOk (M.scontract p) os ∧
     (M.simage p).decl.privacy q = some (pr, r) ∧ (M.simage p).decl.random q = [] ∧
-    S.ValidSF (M.simage p) os hw A ∧ S.ValidSF (M.simage p) os hw A' ∧ S.NeighbourSF (M.simage p) os hw q A A' ∧
+    S.ValidSF (M.simage p) os hw A ∧ S.OnceS (M.simage p) os hw A ∧ S.ValidSF (M.simage p) os hw A' ∧
+    S.OnceS (M.simage p) os hw A' ∧ S.NeighbourSF (M.simage p) os hw q A A' ∧
     S.BlindSF (M.simage p) os hw ℓ A A ∧ S.BlindSF (M.simage p) os hw ℓ A' A' ∧ S.PayloadBlindSF (M.simage p) os hw ℓ A ∧
     S.PayloadBlindSF (M.simage p) os hw ℓ A' ∧
     (∃ h, S.ReachedSF (M.simage p) os hw A h ∧ S.ReachedSF (M.simage p) os hw A' h ∧ A h ≠ A' h ∧ S.beforeHwS h = h) ∧
@@ -253,7 +260,8 @@ def CodeModel.NonVacuousRest (M : CodeModel) : Prop :=
         S.probSF (M.simage p) os hw A' (fun h => T (S.observe (M.simage p) hw ℓ (S.traceOf os (S.beforeHwS h)))) m) ∧
   (∃ p os hw q pr r b, ∃ A : S.SAdversary, M.accepts p ∧ M.hwOkS p hw ∧ S.OsOk (M.scontract p) os ∧
     (M.simage p).decl.guess q = some (pr, r, b) ∧ (M.simage p).decl.random q ≠ [] ∧ 0 < b ∧ pr < r ∧
-    S.ValidSF (M.simage p) os hw A ∧ S.BlindSF (M.simage p) os hw 0 A A ∧ S.PayloadBlindSF (M.simage p) os hw 0 A ∧
+    S.ValidSF (M.simage p) os hw A ∧ S.OnceS (M.simage p) os hw A ∧ S.BlindSF (M.simage p) os hw 0 A A ∧
+    S.PayloadBlindSF (M.simage p) os hw 0 A ∧
     (∃ h, S.ReachedSF (M.simage p) os hw A h ∧ (S.firstAnswerS (M.simage p) q (S.beforeHwS h)).isSome ∧ S.answersAllS
       (M.simage p) (S.beforeHwS h) ≤ b) ∧
     ∃ h h' a a', S.ReachedSF (M.simage p) os hw A h ∧ S.ReachedSF (M.simage p) os hw A h' ∧ h.length = h'.length ∧

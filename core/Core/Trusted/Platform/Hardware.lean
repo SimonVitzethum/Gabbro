@@ -138,8 +138,8 @@ structure Hw where
       every other answer, and the probabilistic legs quantify over every adversary valid under the
       field's policy (raw picks are machine steps; payloads arbitrary words), replaying and
       correlated sources included. The catalogue predicate of kind 17 is this field itself: at most
-      once is the legs' gated `OncePerAskF` premise where the field is set (on S, the structural
-      `OnceS` clause), not a further checkable restriction of the field. -/
+      once is the legs' gated `OncePerAskF` premise where the field is set (on S the structural
+      `OnceS` (always, and implied by `ValidSF`)), not a further checkable restriction of the field. -/
   freshRandom : Bool := false
   /-- The platform keeps the program's image and the runtime's bookkeeping (which cells exist, which
       handles and locks are held, the return addresses) intact: no fault of memory and no party outside
