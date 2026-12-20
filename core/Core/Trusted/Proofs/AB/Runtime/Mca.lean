@@ -35,7 +35,7 @@ theorem drainedAt_of_newest {evs : List Ev} {l l' w u : Nat} {h : Handle} {e : E
         | some (.devWrite _ e') => !(decide (w < w') && e'.kind.writes && decide (e'.loc = l))
         | _ => true)) &&
       ((List.range u).all (fun k => !(decide (w < k) && consumesAt evs l k)))) = true
-  rw [Bool.and_eq_true, Bool.and_eq_true, Bool.and_eq_true]
+  simp only [Bool.and_eq_true]
   refine ⟨hww, decide_eq_true hloc, ?_, ?_⟩
   · apply List.all_eq_true.mpr
     intro w' hw'
