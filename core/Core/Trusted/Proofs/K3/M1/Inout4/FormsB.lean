@@ -60,6 +60,12 @@ theorem bformInout_not_endCtx {base : Nat} {e : Ev} (h : BEventFormInout base e)
     ⟨l, rfl⟩ | ⟨l', rfl⟩ <;> cases heq
 
 /-- A classified event of the family is no forced exit. -/
+theorem bformInout_not_devWrite {base : Nat} {e : Ev} (h : BEventFormInout base e)
+    {hh : Handle} {ea : Event} (heq : e = .devWrite hh ea) : False := by
+  rcases h with rfl | ⟨v, rfl, -⟩ | ⟨dd, _rd, rfl⟩ | ⟨cell, w, rfl⟩ |
+    ⟨m, rfl, -, -⟩ | rfl | ⟨pc, n, cell, w, sc, ds, rfl, -⟩ | ⟨cell, w, rfl⟩ |
+    ⟨l, rfl⟩ | ⟨l', rfl⟩ <;> cases heq
+
 theorem bformInout_not_preempt {base : Nat} {e : Ev} (h : BEventFormInout base e)
     {c0 c : Nat} {hs : List Handle} (heq : e = .preempt c0 c hs) : False := by
   rcases h with rfl | ⟨v, rfl, -⟩ | ⟨dd, _rd, rfl⟩ | ⟨cell, w, rfl⟩ |
@@ -177,8 +183,8 @@ theorem hb_append_iff_inout {base : Nat} {y : Execution} (hWF : y.WellFormed)
           ⟨hh, e, c, h2, hiEv, hjEv, hbase, hgen, hlt, hnc, hctx, hns⟩ |
           ⟨hh, cg, ddg, ag, shpg, c, h2, hiEv, hjEv, hbase, hgen, hlt, hnc, hctx, hns⟩ |
           ⟨hh, csh, ddsh, shpsh, c, h2, hiEv, hjEv, hbase, hgen, hlt, hnc, hctx, hns⟩ |
-          ⟨hh, e, l, hnew, -⟩ |
-          ⟨hh, e, l, hnew, -⟩
+          ⟨hh1, e1, l, hnew, -⟩ |
+          ⟨hh1, e1, l, hnew, -⟩
         · apply Hb.sw
           apply Or.inr
           apply Or.inr
@@ -249,7 +255,7 @@ theorem hb_append_iff_inout {base : Nat} {y : Execution} (hWF : y.WellFormed)
             exact hnc k hk1 hk2 ((hev k (by omega)).trans hkcr)
           · rintro ⟨s, c0, d, hsj, hsp⟩
             exact hns ⟨s, c0, d, hsj, (hev s (by omega)).trans hsp⟩
-        · have hiy : y.event i = some (.devWrite hh e) := by
+        · have hiy : y.event i = some (.devWrite hh1 e1) := by
             rw [← ofList_append_event hWF tail hi]
             exact hnew.1
           exact (bformInout_not_devWrite (hcls _ _ hiy) rfl).elim
