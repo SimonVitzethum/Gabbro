@@ -72,7 +72,7 @@ theorem apply_held_keep (s : State) (r : Step) {c : Ctx} {cap : Cap} (hc : cap �
     · next h =>
       subst h
       by_cases hv : cap.loc = via.loc ∧ cap.gen = via.gen
-      · exact Or.inr (Or.inr (Or.inr (Or.inl ⟨via, rfl, hv⟩)))
+      · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨via, rfl, hv⟩))))
       · exact Or.inl (List.mem_map.mpr ⟨cap, hc, if_neg hv⟩)
     · exact Or.inl hc
   | revoke c' via =>
