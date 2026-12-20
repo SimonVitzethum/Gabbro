@@ -74,6 +74,7 @@ theorem apply_started_zero (s : State) (r : Step) (hres : ∀ snap : Snap, r ≠
     · rfl
     · exact h
   | crash => rfl
+  | crashWarm => rfl
   | restore snap => exact absurd rfl (hres snap)
   | drainDev l =>
     cases hf : s.devPending.find? (fun p => p.2.2.loc = l) with
@@ -115,7 +116,11 @@ theorem started_until {s₀ : State} {run : Run} {c : Ctx} {a : Nat}
       rcases ih (by omega) (by omega) with hs | ⟨k, h1, h2, h3⟩
       · rw [after_take_succ_fw s₀ run hbl]
         by_cases hr : run[b] = .crash ∨ run[b] = .crashWarm
-        · exact Or.inr ⟨b, by omega, by omega, by rcases hr with hr | hr <;> rw [List.getElem?_eq_getElem hbl, hr]⟩
+        · refine Or.inr ⟨b, by omega, by omega, ?_⟩
+          rw [List.getElem?_eq_getElem hbl]
+          rcases hr with hr | hr
+          · exact Or.inl (by rw [hr])
+          · exact Or.inr (by rw [hr])
         · exact Or.inl (apply_started _ (fun h => hr (Or.inl h)) (fun h => hr (Or.inr h))
             (fun snap heq => hres snap (heq ▸ List.getElem_mem hbl)) hs)
       · exact Or.inr ⟨k, h1, by omega, h3⟩
@@ -224,6 +229,7 @@ theorem origin_ctx {decl : Decl} {hw : Hw} {s : State} {r : Step} (h : Origin de
     | copyOut l => exact absurd rfl hf
     | physObs l => exact absurd rfl hf
     | restore snap => exact absurd rfl hf
+    | crashWarm => exact absurd rfl hf
     | _ => exact (ho : False).elim
   · cases r with
     | tick c d => exact Or.inl (hTb.1 c rfl).1
