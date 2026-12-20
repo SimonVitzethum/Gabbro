@@ -211,6 +211,8 @@ theorem probB_ends_zero_eq_one {E : Execution → Prop} {decl : Decl}
     simp only [beforeHwB, List.takeWhile_nil, lastExec, List.getLast?_nil,
       Option.getD_none, Execution.ofList, List.getElem?_nil] at hi
     cases hi
-  simp only [probB, expB, expOfG, hstep, ↓reduceIte]
+  show (if StepsWithoutEndB E decl.outside dom0 0 0 (beforeHwB ([] : List Execution))
+      then (1 : ℚ) else 0) = 1
+  rw [if_pos hstep]
 
 end Gabbro.Core.Goal.M1.ProbB
