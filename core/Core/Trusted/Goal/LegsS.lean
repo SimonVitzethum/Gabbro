@@ -62,7 +62,7 @@ def durableMappableS (p : String) : Prop :=
     exactly the `confined`-named parties; ≥1 buffered store; image intact where row 18 is; row 20 bound
     to its field; no processor fault where row 7 is; rows 24–27 bound to their fields where selected
     (every accepted text selects all four, so on S none of those steps occurs and `S.OutsideKeeps`
-    filters no goal run). No counter exposed, no supervisor access: platform duties in `Goal.Legs`. -/
+    filters no goal run). No counter exposed, no supervisor access: duties in PERFECT-MODEL §7. -/
 def CodeModel.hwOkS (M : CodeModel) (p : String) (hw : S.SHw) : Prop :=
   ∃ h, (∀ i ∈ M.rowsOfS p, (catalogue i).holds h) ∧ h.PlatformOk ∧ hw.hash = h.hash ∧ hw.mac = h.mac ∧
     hw.keyOf = h.keyOf ∧ hw.pageBytes = 8 * h.pageWords ∧ hw.pageBytes = 4096 ∧

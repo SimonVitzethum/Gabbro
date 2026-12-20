@@ -143,6 +143,10 @@ theorem updatesIn_read (s : State) (evs' evs : List Ev) (l : Loc) :
     show (false || decide (l' = l)) = false
     rw [show decide (l' = l) = false from h]
     rfl
+  | undWrite l' v =>
+    show (false || decide (l' = l)) = false
+    rw [show decide (l' = l) = false from h]
+    rfl
   | crash => cases h
   | _ => rfl
 

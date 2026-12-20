@@ -183,6 +183,22 @@ theorem reading_readsFrom {decl : Decl} {hw : Hw} {dom' : Ctx → Domain} {run :
         | devWrite _ _ => cases hup2
         | drainDev _ => cases hup2
         | flushDev _ _ _ => cases hup2
+        | undWrite l' v =>
+          obtain ⟨hk, hread⟩ := reading_at hev
+          have hmem : (run.take j)[i]'hk ∈ run :=
+            List.mem_of_mem_take (List.getElem_mem hk)
+          cases hst : (run.take j)[i]'hk with
+          | undWrite l'' v'' =>
+            rw [hst] at hread hmem
+            dsimp only [readStep] at hread
+            injection hread with h1 h2
+            subst h1
+            subst h2
+            exact (huw l' v hmem).elim
+          | _ =>
+            rw [hst] at hread
+            dsimp only [readStep] at hread
+            cases hread
         | _ =>
           have h1 := hup2
           simp only [updatesIn, setsIn, faultsIn, Bool.or_false] at h1

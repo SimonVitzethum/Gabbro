@@ -230,9 +230,11 @@ def zeroesIn (evs : List Ev) (l : Nat) : Option Ev → Bool
   | some (.alloc _ base size _ _ _ _ _ _ _ _) => decide (base ≤ l) && decide (l < base + size)
   | some (.erase _ h) => coversIn evs h l
   | _ => false
-/-- The event `e` is a fault of the word `l`. -/
+/-- The event `e` is a fault of the word `l`, or an undeclared write of it (both set the word and
+    its durable contents at once, as in A). -/
 def faultsIn (l : Nat) : Option Ev → Bool
   | some (.fault l' _) => decide (l' = l)
+  | some (.undWrite l' _) => decide (l' = l)
   | _ => false
 /-- The event `e` sets the word `l` and its durable contents at once: a zeroing or a fault. -/
 def setsIn (evs : List Ev) (l : Nat) (e : Option Ev) : Bool := zeroesIn evs l e || faultsIn l e
