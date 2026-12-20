@@ -236,7 +236,7 @@ theorem agree_outsideCleared {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run
         · rw [hcell] at hf
           rw [cellLabel_read (Nat.le_of_lt hk) hres hcell hgen (by rw [hstL]; decide) lb hlb,
             domainAtIdx_readX hres i (Nat.le_of_lt hk) d]
-          rwa [if_neg hne] at hf
+          rwa [if_neg (fun h => by rw [h] at hne; cases hne)] at hf
     · cases ha
   | share c' d' cap shp' =>
     rcases hform with ⟨a, shp, ha⟩ | ⟨shp, ha⟩
@@ -271,7 +271,7 @@ theorem agree_outsideCleared {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run
         · rw [hcell] at hf
           rw [cellLabel_read (Nat.le_of_lt hk) hres hcell hgen (by rw [hstL]; decide) lb hlb,
             domainAtIdx_readX hres i (Nat.le_of_lt hk) d]
-          rwa [if_neg hne] at hf
+          rwa [if_neg (fun h => by rw [h] at hne; cases hne)] at hf
   | _ => rcases hform with ⟨a, shp, ha⟩ | ⟨shp, ha⟩ <;> cases ha
   intro i c d h shp he houtc hout
   obtain ⟨hk, hstep⟩ := reading_at (he : (readRun (State.empty dom dR) [] run)[i]? = _)
