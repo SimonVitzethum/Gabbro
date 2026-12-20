@@ -41,11 +41,11 @@ theorem ends_segInv {M : CodeModel} (hE : M.elaborate = elaborateText) {hw : Hw}
   induction hr with
   | nil =>
     have hinv0 := invEnds_init hE
-    have hpc0 : ((M.init p_ends).ctl 0).pc = 6 := by
+    have hpc0 : ((M.init p_ends).ctl 0).pc = pEndsD.length := by
       have h1 : (M.init p_ends).ctl 0 = Ctl.init (elaborateText p_ends) 0 := by
         simp only [CodeModel.init, ends_code_eq hE, codeInit]
       rw [h1]
-      show (Ctl.init (elaborateText p_ends) 0).pc = 6
+      show (Ctl.init (elaborateText p_ends) 0).pc = pEndsD.length
       simp only [Ctl.init, ends_entry_elab]
     refine ⟨hinv0, fun _ => rfl, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
     · intro hpc
