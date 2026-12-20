@@ -76,7 +76,7 @@ def CodeModel.NonVacuous (M : CodeModel) : Prop :=
   (∃ p h state label n c, M.accepts p ∧ M.rowsHold p h ∧ h.faults = false ∧ h.cpuFaults = false ∧ h.crashes = false ∧
     h.fair = true ∧ 0 < h.fairBound ∧ 19 ∈ M.rowsOf p ∧
     (∃ N, ∀ m, N ≤ m → (∀ l v, label m ≠ some (.env (.fault l v))) ∧ (∀ c pc r v cap, label m ≠ some (.glitch c pc r v
-      cap)) ∧ label m ≠ some (.env .crash)) ∧
+      cap)) ∧ label m ≠ some (.env .crash) ∧ label m ≠ some (.env .crashWarm)) ∧
     IsInfRun (M.code p) (M.decl p) h (M.init p) state label ∧
     FairRun (M.code p) (M.decl p) h state label ∧ (state n).ref.started c = true ∧ (M.decl p).outside c = false ∧
       deviceCtx p c = false ∧
@@ -117,7 +117,8 @@ def CodeModel.NonVacuous (M : CodeModel) : Prop :=
     S.SysRun (fun k => M.simage (ps.getD k "")) oss hws ps.length w trs dlv ∧
     ∃ l ∈ w, ∃ e ∈ l.ends, ∃ i j v, dlv e.1 i = some j ∧ S.SendsOn (M.simage (ps.getD e.1 "")) (trs e.1) i e.2.1 v ∧
     ∃ kk tt th, S.AtEndS (fun k => M.simage (ps.getD k "")) oss hws trs kk tt th ∧ th.done = false ∧
-      ∀ k, k < ps.length → ∀ (i : Nat) (s : S.SState), (trs k)[i]? ≠ some (s, S.SEv.crash)) ∧
+      ∀ k, k < ps.length → ∀ (i : Nat) (s : S.SState), (trs k)[i]? ≠ some (s,
+        S.SEv.crash) ∧ (trs k)[i]? ≠ some (s, S.SEv.crashWarm)) ∧
   (∃ (ps : List String) (hs : Nat → Hw) (w : Wiring) (xs : Nat → Nat → Execution) (dlvs : Nat → DlvB),
     w ≠ [] ∧ w.Ranked ∧ (∀ p ∈ ps, M.accepts p) ∧ (∀ k, k < ps.length → M.rowsHold (ps.getD k "") (hs k)) ∧
     DualSessions (fun k => M.decl (ps.getD k "")) ps.length w ∧
@@ -125,7 +126,7 @@ def CodeModel.NonVacuous (M : CodeModel) : Prop :=
       (fun k => (hs k).authenticLink) ps.length w xs dlvs ∧
     SystemFairB (fun k => M.execsB (ps.getD k "") (hs k)) (fun k => (M.decl (ps.getD k "")).qlabel)
       (fun k => (hs k).authenticLink) ps.length w xs dlvs ∧
-    (∀ t k i, k < ps.length → (xs t k).event i ≠ some .crash) ∧
+    (∀ t k i, k < ps.length → (xs t k).event i ≠ some .crash ∧ (xs t k).event i ≠ some .crashWarm) ∧
     (∀ k, k < ps.length → (hs k).fair = true ∧ 0 < (hs k).fairBound)) ∧
   (∃ (ps : List String) (oss : Nat → S.Os) (hws : Nat → S.SHw) (w : List S.SLink) (trs : Nat → Nat → S.STrace)
     (dlvs : Nat → Nat → Nat → Option Nat), w ≠ [] ∧
@@ -134,14 +135,16 @@ def CodeModel.NonVacuous (M : CodeModel) : Prop :=
     S.CallersBelow (fun k => M.simage (ps.getD k "")) w ∧ (∀ l ∈ w, S.DualLink (fun k => M.simage (ps.getD k "")) l) ∧
     S.SysChainS (fun k => M.simage (ps.getD k "")) oss hws ps.length w trs dlvs ∧
     S.SystemFairS (fun k => M.simage (ps.getD k "")) oss hws ps.length w trs dlvs ∧
-    (∀ t k (i : Nat) (s : S.SState), k < ps.length → (trs t k)[i]? ≠ some (s, S.SEv.crash)) ∧
+    (∀ t k (i : Nat) (s : S.SState), k < ps.length → (trs t k)[i]? ≠ some (s,
+      S.SEv.crash) ∧ (trs t k)[i]? ≠ some (s, S.SEv.crashWarm)) ∧
     (∀ k, k < ps.length → (oss k).fairSched = true ∧ 0 < (oss k).fairBound)) ∧
   M.WaitsGroupWitnessA ∧ M.WaitsGroupWitnessB ∧ M.WaitsGroupWitnessS ∧
   (∃ p h k state label i c n, M.accepts p ∧ M.rowsHold p h ∧ h.faults = false ∧ h.crashes = false ∧
     h.cpuFaults = false ∧
     h.fair = true ∧ k = h.fairBound ∧ 19 ∈ M.rowsOf p
     ∧ IsInfRun (M.code p) (M.decl p) h (M.init p) state label ∧
-    0 < k ∧ BoundedFairRun (M.code p) (M.decl p) h k state label ∧ (∃ N', ∀ m, N' ≤ m → label m ≠ some (.env .crash)) ∧
+    0 < k ∧ BoundedFairRun (M.code p) (M.decl p) h k state label ∧ (∃ N', ∀ m,
+      N' ≤ m → label m ≠ some (.env .crash) ∧ label m ≠ some (.env .crashWarm)) ∧
     (∃ N, ∀ m, N ≤ m → (∀ l v, label m ≠ some (.env (.fault l v))) ∧ (∀ c pc r v cap, label m ≠ some (.glitch c pc r
       v cap))) ∧
     (state i).ref.started c = true ∧
@@ -151,25 +154,28 @@ def CodeModel.NonVacuous (M : CodeModel) : Prop :=
     h.fair = true ∧ 0 < h.fairBound ∧ 19 ∈ M.rowsOf p ∧ ChainB
     (M.execsB p h) xs ∧
     FairChainB (M.execsB p h) xs ∧ (∃ N, ∀ m, N ≤ m → (∀ l v, chainEvent xs m ≠ some (.fault l v)) ∧ (∀ c pc r v h,
-      chainEvent xs m ≠ some (.glitch c pc r v h)) ∧ chainEvent xs m ≠ some .crash) ∧
+      chainEvent xs m ≠ some (.glitch c pc r v h)) ∧
+        chainEvent xs m ≠ some .crash ∧ chainEvent xs m ≠ some .crashWarm) ∧
     (M.decl p).outside c = false ∧ deviceCtx p c = false ∧ (xs n).StartedThisStart c ∧ (xs n).NotEnded c) ∧
   (∃ p h b xs k c d n, M.accepts p ∧ M.rowsHold p h ∧ h.faults = false ∧ h.crashes = false ∧ h.cpuFaults = false ∧
     h.fair = true ∧ b = h.fairBound ∧ 19 ∈ M.rowsOf p ∧ ChainB (M.execsB p h) xs ∧
     0 < b ∧ BoundedFairChainB (M.execsB p h) (fun d => ((M.decl p).outside d || deviceCtx p d) && !(deviceCtx p d)) b xs
-      ∧ (∃ N', ∀ m, N' ≤ m → chainEvent xs m ≠ some .crash) ∧ (∃ N, ∀ m, N ≤ m → (∀ l v, chainEvent xs m ≠ some
+      ∧ (∃ N', ∀ m, N' ≤ m → chainEvent xs m ≠ some .crash ∧
+        chainEvent xs m ≠ some .crashWarm) ∧ (∃ N, ∀ m, N ≤ m → (∀ l v, chainEvent xs m ≠ some
         (.fault l v)) ∧ (∀ c pc r v h, chainEvent xs m ≠ some (.glitch c pc r v h))) ∧
     (M.decl p).outside c = false ∧ deviceCtx p c = false ∧ (M.decl p).share d = some n ∧ 0 < n ∧
     (xs k).StartedThisStart c ∧ (xs k).LastDomain c d ∧ (xs k).NotEnded c) ∧
   (∃ p os hw st lb n k t, M.accepts p ∧ M.hwOkS p hw ∧ hw.faults = false ∧ hw.cpuFaults = false ∧ S.OsOk (M.scontract p)
     os ∧ os.fairSched = true ∧ 0 < os.fairBound ∧ 19 ∈ M.rowsOfS p ∧
     S.InfRun (M.simage p) os hw st lb ∧ S.Fair (M.simage p) os hw st lb ∧
-    (∃ N, ∀ m, N ≤ m → (∀ a v, lb m ≠ .fault a v) ∧ (∀ k r v, lb m ≠ .glitch k r v) ∧ lb m ≠ .crash) ∧
+    (∃ N, ∀ m, N ≤ m → (∀ a v, lb m ≠ .fault a v) ∧ (∀ k r v,
+      lb m ≠ .glitch k r v) ∧ lb m ≠ .crash ∧ lb m ≠ .crashWarm) ∧
     (st n).threads k = some t ∧
     t.done = false) ∧
   (∃ p os hw b st lb n k t d sh, M.accepts p ∧ M.hwOkS p hw ∧ S.OsOk (M.scontract p) os ∧
     os.fairSched = true ∧ b = os.fairBound ∧ 19 ∈ M.rowsOfS p ∧
     S.InfRun (M.simage p) os hw st lb ∧ S.BoundedFair (M.simage p) os hw b st lb ∧
-    (∃ N, ∀ m, N ≤ m → lb m ≠ .crash) ∧
+    (∃ N, ∀ m, N ≤ m → lb m ≠ .crash ∧ lb m ≠ .crashWarm) ∧
     (∃ N, ∀ m, N ≤ m → (∀ a v, lb m ≠ .fault a v) ∧ (∀ k r v, lb m ≠ .glitch k r v)) ∧ (st n).threads k = some t ∧
     t.done = false ∧ (M.simage p).decl.share d = some sh ∧ S.DomainAt (S.prefixOf st lb (n + 1)) (M.simage p) k n d) ∧
   (∀ e : S.SEv, (∀ k r v, e ≠ .glitch k r v) → (∀ k, e ≠ .trap k) →
@@ -456,13 +462,17 @@ def CodeModel.NonVacuous (M : CodeModel) : Prop :=
   -- refused well-formed text carrying every other forced row (always and conditional, `ForcedRows`
   -- whole) but not the row in question; without its field the row's step breaks its leg (refuters).
   (∃ p, ¬ M.accepts p ∧ WellFormedText p ∧ 24 ∉ rowsOfText p ∧ 7 ∈ rowsOfText p ∧ 18 ∈ rowsOfText p ∧
-    19 ∈ rowsOfText p ∧ 25 ∈ rowsOfText p ∧ 26 ∈ rowsOfText p ∧ 27 ∈ rowsOfText p ∧ 29 ∈ rowsOfText p ∧ 31 ∈ rowsOfText p ∧ ForcedRows M p) ∧
+    19 ∈ rowsOfText p ∧ 25 ∈ rowsOfText p ∧ 26 ∈ rowsOfText p ∧ 27 ∈ rowsOfText p ∧
+      29 ∈ rowsOfText p ∧ 31 ∈ rowsOfText p ∧ ForcedRows M p) ∧
   (∃ p, ¬ M.accepts p ∧ WellFormedText p ∧ 25 ∉ rowsOfText p ∧ 7 ∈ rowsOfText p ∧ 18 ∈ rowsOfText p ∧
-    19 ∈ rowsOfText p ∧ 24 ∈ rowsOfText p ∧ 26 ∈ rowsOfText p ∧ 27 ∈ rowsOfText p ∧ 29 ∈ rowsOfText p ∧ 31 ∈ rowsOfText p ∧ ForcedRows M p) ∧
+    19 ∈ rowsOfText p ∧ 24 ∈ rowsOfText p ∧ 26 ∈ rowsOfText p ∧ 27 ∈ rowsOfText p ∧
+      29 ∈ rowsOfText p ∧ 31 ∈ rowsOfText p ∧ ForcedRows M p) ∧
   (∃ p, ¬ M.accepts p ∧ WellFormedText p ∧ 26 ∉ rowsOfText p ∧ 7 ∈ rowsOfText p ∧ 18 ∈ rowsOfText p ∧
-    19 ∈ rowsOfText p ∧ 24 ∈ rowsOfText p ∧ 25 ∈ rowsOfText p ∧ 27 ∈ rowsOfText p ∧ 29 ∈ rowsOfText p ∧ 31 ∈ rowsOfText p ∧ ForcedRows M p) ∧
+    19 ∈ rowsOfText p ∧ 24 ∈ rowsOfText p ∧ 25 ∈ rowsOfText p ∧ 27 ∈ rowsOfText p ∧
+      29 ∈ rowsOfText p ∧ 31 ∈ rowsOfText p ∧ ForcedRows M p) ∧
   (∃ p, ¬ M.accepts p ∧ WellFormedText p ∧ 27 ∉ rowsOfText p ∧ 7 ∈ rowsOfText p ∧ 18 ∈ rowsOfText p ∧
-    19 ∈ rowsOfText p ∧ 24 ∈ rowsOfText p ∧ 25 ∈ rowsOfText p ∧ 26 ∈ rowsOfText p ∧ 29 ∈ rowsOfText p ∧ 31 ∈ rowsOfText p ∧ ForcedRows M p) ∧
+    19 ∈ rowsOfText p ∧ 24 ∈ rowsOfText p ∧ 25 ∈ rowsOfText p ∧ 26 ∈ rowsOfText p ∧
+      29 ∈ rowsOfText p ∧ 31 ∈ rowsOfText p ∧ ForcedRows M p) ∧
   (∃ p h es u, h.noUndeclaredAccess = false ∧ ReachesBy (M.step p h) (M.init p) es u ∧
     ¬ MemorySafe (M.start p) (emitted CEv.emit es)) ∧
   (∃ p h x, h.noUndeclaredAccess = false ∧ M.execsB p h x ∧ ¬ Typed x) ∧

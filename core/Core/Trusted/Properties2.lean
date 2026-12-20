@@ -61,7 +61,8 @@ def TimeIsolation (isolated : Domain → Prop) (runs : State × Run → Prop) : 
     most the budget. Speculative durations charge clock/timeline, not budget: hardware may repeat a transient
     run between two instructions unboundedly, so no tick budget could bound them. -/
 def BudgetsMet (budget : Domain → Option Nat) (init : State) (steps : Run) : Prop :=
-  ∀ d b, budget d = some b → ∀ j k, j ≤ k → (∀ m, j ≤ m → m < k → steps[m]? ≠ some .crash) →
+  ∀ d b, budget d = some b → ∀ j k, j ≤ k → (∀ m, j ≤ m → m < k →
+    steps[m]? ≠ some .crash ∧ steps[m]? ≠ some .crashWarm) →
       (init.after (steps.take k)).archElapsed d - (init.after (steps.take j)).archElapsed d ≤ b
 /-- The public inputs of a run. -/
 def lowInputs (steps : Run) : List Nat :=
@@ -103,6 +104,7 @@ it comes the durable contents it falls back to
     satisfy the declared recovery invariant. -/
 def crashConsistentAt (decl : Decl) (s : State) : Step → Prop
   | .crash => ∀ img : Loc → Nat, (∀ l, img l = s.durable l ∨ (l, img l) ∈ s.dirty) → decl.recover img = true
+  | .crashWarm => ∀ img : Loc → Nat, (∀ l, img l = s.durable l ∨ (l, img l) ∈ s.dirty) → decl.recover img = true
   | _ => True
 /-- Crash consistency of a run: every step satisfies `crashConsistentAt` in the state before it. -/
 def CrashConsistent (decl : Decl) (init : State) (steps : Run) : Prop :=
@@ -313,7 +315,7 @@ def requiredAt (s : State) : Step → Prop
     context's mark reaches it only through synchronisation, not trace listing order. -/
 def RequiredOrdered (steps : Run) : Prop :=
   ∀ i c p, steps[i]? = some (.require c p) → ∃ j c', steps[j]? = some (.mark c' p) ∧ StepHb steps j i ∧
-    ∀ k, j < k → k < i → steps[k]? ≠ some .crash
+    ∀ k, j < k → k < i → steps[k]? ≠ some .crash ∧ steps[k]? ≠ some .crashWarm
 /-- Order obligations in a run: every step satisfies `requiredAt` in the state before it, and every requirement follows
 a mark of its point in happens-before
     (`RequiredOrdered`). -/

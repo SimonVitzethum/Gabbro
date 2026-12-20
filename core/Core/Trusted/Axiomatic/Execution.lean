@@ -63,19 +63,19 @@ def Sw (x : Execution) (i j : Nat) : Prop :=
     (∃ c c' hs c'', x.event i = some (.preempt c c' hs) ∧ x.event j = some (.join c'' c'))) ∨
   (∃ h e a d c h2, x.event i = some (.access h e a d) ∧ x.event j = some (.revoke c h2) ∧
       h.base = h2.base ∧ h.gen = h2.gen ∧ i < j ∧
-      (∀ k, i < k → k < j → x.event k ≠ some .crash) ∧ e.ctx ≠ 0 ∧
+      (∀ k, i < k → k < j → x.event k ≠ some .crash ∧ x.event k ≠ some .crashWarm) ∧ e.ctx ≠ 0 ∧
       ¬ ∃ s c₀ d, s < j ∧ x.event s = some (.spawn c₀ e.ctx d)) ∨
   (∃ h e c h2, x.event i = some (.devWrite h e) ∧ x.event j = some (.revoke c h2) ∧
       h.base = h2.base ∧ h.gen = h2.gen ∧ i < j ∧
-      (∀ k, i < k → k < j → x.event k ≠ some .crash) ∧ e.ctx ≠ 0 ∧
+      (∀ k, i < k → k < j → x.event k ≠ some .crash ∧ x.event k ≠ some .crashWarm) ∧ e.ctx ≠ 0 ∧
       ¬ ∃ s c₀ d, s < j ∧ x.event s = some (.spawn c₀ e.ctx d)) ∨
   (∃ h c dd a shp c' h2, x.event i = some (.grant c dd h a shp) ∧ x.event j = some (.revoke c' h2) ∧
       h.base = h2.base ∧ h.gen = h2.gen ∧ i < j ∧
-      (∀ k, i < k → k < j → x.event k ≠ some .crash) ∧ c ≠ 0 ∧
+      (∀ k, i < k → k < j → x.event k ≠ some .crash ∧ x.event k ≠ some .crashWarm) ∧ c ≠ 0 ∧
       ¬ ∃ s c₀ d, s < j ∧ x.event s = some (.spawn c₀ c d)) ∨
   (∃ h c dd shp c' h2, x.event i = some (.share c dd h shp) ∧ x.event j = some (.revoke c' h2) ∧
       h.base = h2.base ∧ h.gen = h2.gen ∧ i < j ∧
-      (∀ k, i < k → k < j → x.event k ≠ some .crash) ∧ c ≠ 0 ∧
+      (∀ k, i < k → k < j → x.event k ≠ some .crash ∧ x.event k ≠ some .crashWarm) ∧ c ≠ 0 ∧
       ¬ ∃ s c₀ d, s < j ∧ x.event s = some (.spawn c₀ c d)) ∨
   (∃ h e l, newestDevWriteAt x.event l i j h e ∧ x.event j = some (.drainDev l)))
 /-- Happens-before: the transitive closure of program order and synchronises-with. -/
@@ -103,17 +103,18 @@ structure Execution.WellFormed (x : Execution) : Prop where
     (∃ c c' l rank, x.event i = some (.lockRelease c l) ∧ x.event j = some (.lockAcquire c' l rank)) ∨
     (∃ c c' p, x.event i = some (.mark c p) ∧ x.event j = some (.require c' p)) ∨
     (∃ c d h a shp e, x.event i = some (.grant c d h a shp) ∧ x.event j = some e ∧ e.ctx = d) ∨
-    ((∃ e, x.event i = some e) ∧ x.event j = some .crash) ∨
+    ((∃ e, x.event i = some e) ∧ (x.event j = some .crash ∨ x.event j = some .crashWarm)) ∨
     (∃ c d h shp e, x.event i = some (.share c d h shp) ∧ x.event j = some e ∧ e.ctx = d) ∨
     ((∃ c h d shp, x.event i = some (.free c h d shp)) ∧
       ∃ c b s g o l k p d ly shp, x.event j = some (.alloc c b s g o l k p d ly shp) ∨
         ∃ c b s g o l k p d ly shp content, x.event j = some (.allocFresh c b s g o l k p d ly shp content))
       ∨
     (∃ c q m, x.event i = some (.ask c q) ∧ x.event j = some (.recv c m) ∧ m.qid = q) ∨
-    (x.event i = some .crash ∧ ∃ e, x.event j = some e) ∨
+    ((x.event i = some .crash ∨ x.event i = some .crashWarm) ∧ ∃ e, x.event j = some e) ∨
     (∃ c c' l, x.event i = some (.lockWait c l) ∧ x.event j = some (.lockWait c' l))
-  crashIn : ∀ k i, x.event k = some .crash → i < k → Hb x i k
-  crashOut : ∀ k j, x.event k = some .crash → (∃ e, x.event j = some e) → k < j → Hb x k j
+  crashIn : ∀ k i, (x.event k = some .crash ∨ x.event k = some .crashWarm) → i < k → Hb x i k
+  crashOut : ∀ k j, (x.event k = some .crash ∨ x.event k = some .crashWarm) →
+    (∃ e, x.event j = some e) → k < j → Hb x k j
   hbForward : ∀ i j, Hb x i j → i < j
 /-- The cell `(base, gen)` was created by event `a` with the given extent, owner, label, kind, purpose. -/
 def Execution.Created (x : Execution) (a base size gen owner label : Nat) (kind : CellKind) (purpose : Nat) : Prop :=
@@ -152,7 +153,7 @@ def Execution.WritesAt (x : Execution) (i l : Nat) : Prop :=
   (∃ l' v, x.event i = some (.undWrite l' v) ∧ l' = l)
 /-- A crash lies between the events `a` and `b`. -/
 def Execution.CrashBetween (x : Execution) (a b : Nat) : Prop :=
-  ∃ k, x.event k = some .crash ∧ Hb x a k ∧ Hb x k b
+  ∃ k, (x.event k = some .crash ∨ x.event k = some .crashWarm) ∧ Hb x a k ∧ Hb x k b
 /-- The cell `(base, gen)` is in use at event `i`: it was created before `i` in happens-before, no crash lies between (a
 crash ends every cell, as in A), and every
     event that ends its life is `i` itself or comes after `i`. -/
@@ -174,6 +175,7 @@ def Execution.cellsStep (e : Option Ev) (cells : Nat → Option (Nat × Nat × C
   | some (.revoke _ h) =>
       if b = h.base then (cells b).map fun c => (c.1, c.2.1, CellState.quarantined) else cells b
   | some .crash => (cells b).map fun c => (c.1, c.2.1, CellState.freed)
+  | some .crashWarm => (cells b).map fun c => (c.1, c.2.1, CellState.freed)
   | _ => cells b
 /-- The cells an execution has recorded before event `i`, folded over its events in index order as A records them: an
 allocation records its cell live, a free frees
@@ -221,7 +223,7 @@ def Execution.Loses (x : Execution) (c : Ctx) (h : Handle) (l : Nat) : Prop :=
   x.event l = some (.revoke c h) ∨
   (∃ h0, x.event l = some (.protect c h0) ∧ h0.base = h.base ∧ h0.gen = h.gen) ∨
   x.event l = some (.endCtx c) ∨
-  x.event l = some .crash ∨
+  x.event l = some .crash ∨ x.event l = some .crashWarm ∨
   x.event l = some (.resetDev c) ∨
   (∃ c₀ hs, x.event l = some (.preempt c₀ c hs)) ∨
   ∃ d, x.event l = some (.switchDomain c d)
@@ -320,7 +322,8 @@ def Execution.ResetsAt (x : Execution) (u l : Nat) : Prop :=
   ∃ d a c base size gen owner label kind purpose,
     x.event u = some (.resetDev d) ∧ c = d ∧ base ≤ l ∧ l < base + size ∧
     ((∃ dur ly shp, x.event a = some (.alloc c base size gen owner label kind purpose dur ly shp)) ∨
-     (∃ dur ly shp content, x.event a = some (.allocFresh c base size gen owner label kind purpose dur ly shp content))) ∧
+     (∃ dur ly shp content,
+       x.event a = some (.allocFresh c base size gen owner label kind purpose dur ly shp content))) ∧
     a < u ∧
     ∀ a' c'' s'' g'' o'' l'' k'' p'' d'' y'' q'', a < a' → a' < u →
       x.event a' ≠ some (.alloc c'' base s'' g'' o'' l'' k'' p'' d'' y'' q'') ∧
@@ -343,7 +346,7 @@ open Classical in
     of it carries top label. -/
 def Execution.FreshIn (x : Execution) (i l : Nat) : Prop :=
   ∃ u, x.FreshAt u l ∧ u < i ∧
-    (∀ k, u < k → k < i → x.event k ≠ some .crash) ∧
+    (∀ k, u < k → k < i → x.event k ≠ some .crash ∧ x.event k ≠ some .crashWarm) ∧
     ∀ w, u < w → w < i →
       ((∀ l', x.event w = some (.drainDev l') → l' ≠ l) → ¬ x.Updates w l) ∧
       (∀ c base size gen owner label kind purpose d ly shp content,
@@ -363,7 +366,7 @@ def Execution.Persists (x : Execution) (p l : Nat) : Prop :=
   (∃ c h, x.event p = some (.persist c h) ∧ x.Covers h l) ∨ x.event p = some (.writeBack l)
 /-- No crash lies between the events `a` and `b`. -/
 def Execution.NoCrashBetween (x : Execution) (a b : Nat) : Prop :=
-  ∀ k, x.event k = some .crash → Hb x a k → Hb x k b → False
+  ∀ k, (x.event k = some .crash ∨ x.event k = some .crashWarm) → Hb x a k → Hb x k b → False
 /-- The update `u` of `l` may be in the durable contents at the crash `k`: it sets `l` to
     zero, a fault or an undeclared write (`undWrite`, as A's sets word and durable at once),
     or a persist of `l` after `u` (`u < p`) that does not happen before `u`, with no crash
@@ -373,7 +376,8 @@ def Execution.NoCrashBetween (x : Execution) (a b : Nat) : Prop :=
     contents it made survive every later crash. A write lost at an earlier crash stays
     lost: a write-back before that crash is an event of its own. -/
 def Execution.MayPersist (x : Execution) (u l k : Nat) : Prop :=
-  x.Zeroes u l ∨ x.FreshAt u l ∨ x.ResetsAt u l ∨ (∃ v, x.Faults u l v) ∨ (∃ p, x.Persists p l ∧ ¬ Hb x p u ∧ Hb x p k ∧ x.NoCrashBetween u p ∧ u < p) ∨
+  x.Zeroes u l ∨ x.FreshAt u l ∨ x.ResetsAt u l ∨ (∃ v, x.Faults u l v) ∨ (∃ p,
+    x.Persists p l ∧ ¬ Hb x p u ∧ Hb x p k ∧ x.NoCrashBetween u p ∧ u < p) ∨
     (x.WritesAt u l ∧ x.NoCrashBetween u k) ∨ (∃ p, x.Persists p l ∧ Hb x u p ∧ Hb x p k ∧ x.NoCrashBetween u p) ∨
     (∃ l' v, x.event u = some (.undWrite l' v) ∧ l' = l)
 /-- The update `u` of `l` is certainly made durable before the crash `k`: a persist of a cell covering `l` by the
@@ -386,10 +390,10 @@ def Execution.MustPersist (x : Execution) (u l k : Nat) : Prop :=
   ∃ p c h, x.event p = some (.persist c h) ∧ x.Covers h l ∧ Hb x u p ∧ Hb x p k ∧ x.NoCrashBetween u p
 /-- The update `u` of `l` may still hold at event `j`: every crash between them may have kept it. -/
 def Execution.Survives (x : Execution) (u l j : Nat) : Prop :=
-  ∀ k, x.event k = some .crash → Hb x u k → Hb x k j → x.MayPersist u l k
+  ∀ k, (x.event k = some .crash ∨ x.event k = some .crashWarm) → Hb x u k → Hb x k j → x.MayPersist u l k
 /-- The update `u` of `l` certainly holds at event `j` unless overwritten: every crash between them kept it. -/
 def Execution.SurelySurvives (x : Execution) (u l j : Nat) : Prop :=
-  ∀ k, x.event k = some .crash → Hb x u k → Hb x k j → x.MustPersist u l k
+  ∀ k, (x.event k = some .crash ∨ x.event k = some .crashWarm) → Hb x u k → Hb x k j → x.MustPersist u l k
 /-- The value the update `u` gives its word: the value of a write, zero for an allocation or erasure, the value of a
 fault or of an undeclared write, or, for a drain, the value of the newest queued device write of its
 word before it that no earlier drain of the word and no crash has consumed or forgotten (as in A). -/

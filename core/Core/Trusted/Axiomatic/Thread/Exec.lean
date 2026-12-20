@@ -31,7 +31,9 @@ def ExecutionOfFrom (code : Code) (hw : Hw) (outside device : Ctx → Bool) (dom
   (∀ i l v, x.event i = some (.copyOut l v) → hw.residentPrivate = false ∧ v < 2 ^ 64) ∧
   (∀ i l v, x.event i = some (.physObs l v) → hw.noPhysicalObservation = false ∧ v < 2 ^ 64) ∧
   (∀ i, x.event i = some .restore → hw.noRestore = false) ∧
-  (∀ i, x.event i = some .crash → hw.crashes = true ∨ hw.stableHw = false) ∧ (hw.mca = true → x.MultiCopyAtomic outside) ∧
+  (∀ i, x.event i = some .crash → hw.crashes = true ∨ hw.stableHw = false) ∧
+  (∀ i, x.event i = some .crashWarm → (hw.crashes = true ∨ hw.stableHw = false) ∧ hw.noPartialReset = false) ∧
+  (hw.mca = true → x.MultiCopyAtomic outside) ∧
   (∀ i cell w, x.event i = some (.noise cell w) → hw.outsideTouches cell = true ∨
     (∃ d, hw.timingCell d = cell ∧ hw.memPartitioned d = false) ∨ hw.stableHw = false) ∧
   (∀ i l, x.event i = some (.writeBack l) → hw.crashes = true ∨ hw.stableHw = false) ∧
@@ -42,14 +44,15 @@ def ExecutionOfFrom (code : Code) (hw : Hw) (outside device : Ctx → Bool) (dom
   (∀ i h e, x.event i = some (.devWrite h e) → hw.dmaCoherent = false) ∧
   (∀ c, ∃ evs, x.EventsOf c evs ∧
     (outside c = false → Thread x code hw c (t0 c) evs ∧
-      (c ≠ 0 → ∀ p ∈ evs, p.2 ≠ .crash → ∃ s c₀ d, x.event s = some (.spawn c₀ c d) ∧ Hb x s p.1 ∧
+      (c ≠ 0 → ∀ p ∈ evs, p.2 ≠ .crash ∧ p.2 ≠ .crashWarm → ∃ s c₀ d, x.event s = some (.spawn c₀ c d) ∧ Hb x s p.1 ∧
         ¬ x.CrashBetween s p.1) ∧
       (∀ j c₀ hs, x.event j = some (.preempt c₀ c hs) → ∀ p ∈ evs, j < p.1 →
-        (∃ m, p.2 = .recv c m) ∨ p.2 = .crash ∨ (∃ k, j < k ∧ k < p.1 ∧ x.event k = some .crash) ∨
+        (∃ m, p.2 = .recv c m) ∨ p.2 = .crash ∨ p.2 = .crashWarm ∨ (∃ k, j < k ∧
+          k < p.1 ∧ (x.event k = some .crash ∨ x.event k = some .crashWarm)) ∨
         ∃ c' d, p.2 = .clockJump c' d) ∧
       ∀ j c₀ hs, x.event j = some (.preempt c₀ c hs) → ∀ p ∈ evs, p.1 < j →
         (∀ q ∈ evs, p.1 < q.1 → q.1 < j → ∃ m, q.2 = .recv c m) →
-        (∃ m, p.2 = .recv c m) ∨ p.2 = .crash ∨ (∃ cell w, p.2 = .touch c cell w) ∨
+        (∃ m, p.2 = .recv c m) ∨ p.2 = .crash ∨ p.2 = .crashWarm ∨ (∃ cell w, p.2 = .touch c cell w) ∨
         (∃ pc n cell w sc ds, p.2 = .spec c pc n cell w sc ds) ∨ (∃ pc r v h, p.2 = .glitch c pc r v h) ∨
         p.2 = .resetDev c ∨ ∃ c' d, p.2 = .clockJump c' d) ∧
     (outside c = true → ∀ p ∈ evs, (∃ m, p.2 = .recv c m) ∨ (∃ h e, p.2 = .access h e none 0 ∧
@@ -82,7 +85,7 @@ def ExecutionOfFrom (code : Code) (hw : Hw) (outside device : Ctx → Bool) (dom
           (¬ x.EndedBefore h.base h.gen p.1 →
             h.base ≤ e.loc → e.loc < h.base + size → ly (e.loc - h.base) = none ∨
               ly (e.loc - h.base) = some (e.ty, e.width)))) ∨
-        p.2 = .crash ∨
+        p.2 = .crash ∨ p.2 = .crashWarm ∨
       (∃ base size gen owner label purpose,
         p.2 = .alloc c base size gen owner label .data purpose 0 (rawLayout size) label ∧
         (∀ b n, x.durRegion = some (b, n) → base + size ≤ b ∨ b + n ≤ base) ∧

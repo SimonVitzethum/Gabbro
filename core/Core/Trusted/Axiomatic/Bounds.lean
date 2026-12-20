@@ -69,13 +69,15 @@ def OutsideCleared (x : Execution) (hw : Hw) (outside : Ctx → Bool) (clearance
       ∀ a size owner l k purpose, x.Created a h.base size h.gen owner l k purpose →
         h.base % hw.pageWords = 0 ∧ size % hw.pageWords = 0) ∧
   (∀ i c d h a shp, x.event i = some (.grant c d h a shp) → outside c = false → outside d = false →
-    (d = 0 ∨ ∃ s c₀ dm, x.event s = some (.spawn c₀ d dm) ∧ s < i ∧ ∀ k, s < k → k < i → x.event k ≠ some .crash) ∧
+    (d = 0 ∨ ∃ s c₀ dm, x.event s = some (.spawn c₀ d dm) ∧ s < i ∧ ∀ k,
+      s < k → k < i → x.event k ≠ some .crash ∧ x.event k ≠ some .crashWarm) ∧
     ∀ e, e < i → (x.event e = some (.endCtx d) ∨ ∃ c₀ hs, x.event e = some (.preempt c₀ d hs)) →
-      ∃ k, e ≤ k ∧ k < i ∧ x.event k = some .crash) ∧
+      ∃ k, e ≤ k ∧ k < i ∧ (x.event k = some .crash ∨ x.event k = some .crashWarm)) ∧
   (∀ i c d h shp, x.event i = some (.share c d h shp) → outside c = false → outside d = false →
-    (d = 0 ∨ ∃ s c₀ dm, x.event s = some (.spawn c₀ d dm) ∧ s < i ∧ ∀ k, s < k → k < i → x.event k ≠ some .crash) ∧
+    (d = 0 ∨ ∃ s c₀ dm, x.event s = some (.spawn c₀ d dm) ∧ s < i ∧ ∀ k,
+      s < k → k < i → x.event k ≠ some .crash ∧ x.event k ≠ some .crashWarm) ∧
     ∀ e, e < i → (x.event e = some (.endCtx d) ∨ ∃ c₀ hs, x.event e = some (.preempt c₀ d hs)) →
-      ∃ k, e ≤ k ∧ k < i ∧ x.event k = some .crash) ∧
+      ∃ k, e ≤ k ∧ k < i ∧ (x.event k = some .crash ∨ x.event k = some .crashWarm)) ∧
   ∀ i c c' d, x.event i = some (.spawn c c' d) → outside c' = false
 
 /-- A share passes only a handle the sharing context holds, of a cell alive there. -/
@@ -118,7 +120,8 @@ def Typed (x : Execution) : Prop :=
   (∀ i h e a d, x.event i = some (.access h e a d) →
     ∃ n c size owner label kind purpose dur ly shp,
       (x.event n = some (.alloc c h.base size h.gen owner label kind purpose dur ly shp) ∨
-        ∃ content, x.event n = some (.allocFresh c h.base size h.gen owner label kind purpose dur ly shp content)) ∧ n < i ∧ h.base ≤ e.loc ∧
+        ∃ content, x.event n = some (.allocFresh c h.base size h.gen owner label kind purpose dur ly shp content)) ∧
+          n < i ∧ h.base ≤ e.loc ∧
         ly (e.loc - h.base) = some (e.ty, e.width) ∧ 0 < e.width ∧ e.loc - h.base + e.width ≤ size ∧
         (e.kind.writes = true → kind ≠ .code)) ∧
   (∀ i c h d shp, x.event i = some (.free c h d shp) → h.write = true ∨

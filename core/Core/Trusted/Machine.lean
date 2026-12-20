@@ -183,6 +183,29 @@ def Step.apply (s : State) : Step → State
         freshFree := []
         forced := []
         sinceStart := [] }
+  | .crashWarm =>
+      { s with
+        cells := fun l => (s.cells l).map fun cell => { cell with state := .freed }
+        held := fun _ => []
+        written := s.written.filter fun p => s.inDurable p.2
+        secretWrites := s.secretWrites.filter fun w => s.inDurable w.2.1
+        word := s.durable
+        dirty := []
+        locks := fun _ => none
+        serving := s.nextTicket
+        ticket := fun _ _ => none
+        dom := s.startDom
+        started := fun c => decide (c = 0)
+        asked := []
+        received := []
+        prompted := []
+        askedBy := []
+        marked := []
+        ended := fun _ => false
+        spawner := fun _ => none
+        freshFree := []
+        forced := []
+        sinceStart := [] }
   | .clause .. => s
   | .share c d cap shape =>
       { s with

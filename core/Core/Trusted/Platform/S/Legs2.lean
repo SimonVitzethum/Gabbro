@@ -53,7 +53,8 @@ def WrapHealed (w m dest : Nat) (own : Option Nat) : Prop :=
   (∃ s₂ k₂ p, tr[m]? = some (s₂, SEv.drain k₂ p) ∧ p.addr ≤ dest ∧ dest + 8 ≤ p.addr + p.bytes.length ∧
     ((∃ o, w < o ∧ tr.DrainOf img o m) ∨
       (∃ o s₃ n args r ps pre suf a, tr[o]? = some (s₃, SEv.call k₂ n args r ps) ∧ ps = pre ++ p :: suf ∧
-        w < o ∧ a ≤ o ∧ (a = 0 ∨ ∃ sc, tr[a - 1]? = some (sc, SEv.crash)) ∧
+        w < o ∧ a ≤ o ∧ (a = 0 ∨ ∃ sc, tr[a - 1]? = some (sc,
+          SEv.crash) ∨ ∃ sc, tr[a - 1]? = some (sc, SEv.crashWarm)) ∧
         ¬ CrashBetween tr (a - 1) (m + 1) ∧ tr.storesIn img k₂ a o + pre.length = tr.drainsIn img k₂ a m))) ∨
   (∃ s₂ k₂ rip₂ t₂ o₂, tr[m]? = some (s₂, SEv.exec k₂ rip₂) ∧ s₂.threads k₂ = some t₂ ∧
     ((∃ r, img.code rip₂ = some (.xchg o₂ r)) ∨
@@ -170,7 +171,8 @@ def HoldWithin : Prop :=
 /-- Crash consistency on S: wherever a crash comes, the durable memory it falls back to satisfies the declared
     recovery invariant (lines a completed flush or the cache by itself wrote back are durable). -/
 def CrashConsistent : Prop :=
-  ∀ (i : Nat) (s : SState), tr[i]? = some (s, SEv.crash) → img.decl.recover s.durable = true
+  ∀ (i : Nat) (s : SState), (tr[i]? = some (s, SEv.crash) ∨
+    tr[i]? = some (s, SEv.crashWarm)) → img.decl.recover s.durable = true
 
 /-- A protocol walk from a state over questions: each follows a transition of the protocol. -/
 def walks (ts : List (Nat × Nat × Nat)) : Nat → List Nat → Bool
@@ -192,7 +194,8 @@ def sentKinds (ch a b : Nat) : List Nat :=
     | _ => none
 
 /-- A start begins at step `a`: the first step, or the step after a crash. -/
-def StartsAt (a : Nat) : Prop := a = 0 ∨ ∃ (s : SState), tr[a - 1]? = some (s, SEv.crash)
+def StartsAt (a : Nat) : Prop := a = 0 ∨ ∃ (s : SState), tr[a - 1]? = some (s,
+  SEv.crash) ∨ ∃ (s : SState), tr[a - 1]? = some (s, SEv.crashWarm)
 
 /-- Protocols on S, as in A and B: in every start, the outputs on a channel with a declared protocol, of all
     threads together, walk it from its first state, and two outputs on such a channel with no crash between them

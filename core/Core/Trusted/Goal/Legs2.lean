@@ -55,7 +55,8 @@ def CodeModel.execsB (M : CodeModel) (p : String) (h : Hw) : Execution → Prop 
     ∀ i c base size gen owner label kind purpose dur ly shp, x.event i = some (.alloc c base size gen owner label kind
       purpose dur ly shp) →
       (M.decl p).outside c = true → label = (M.decl p).clearance c ∧ owner = M.initDom p c ∧
-    (∀ i c base size gen owner label kind purpose dur ly shp content, x.event i = some (.allocFresh c base size gen owner label kind
+    (∀ i c base size gen owner label kind purpose dur ly shp content,
+      x.event i = some (.allocFresh c base size gen owner label kind
       purpose dur ly shp content) →
       (M.decl p).outside c = true → label = (M.decl p).clearance c ∧ owner = M.initDom p c ∧ h.zeroesFresh = false) ∧
     (∀ i c d h a shp, x.event i = some (.grant c d h a shp) → (M.decl p).outside c = true →
@@ -249,16 +250,18 @@ def CodeModel.BList (M : CodeModel) (p : String) (hw : Hw) (x : Execution) : Lis
 def CodeModel.Progresses (M : CodeModel) (p : String) (state : Nat → CSys) (label : Nat → Option CEv) :
     Prop :=
   (∃ N, ∀ m, N ≤ m → (∀ l v, label m ≠ some (.env (.fault l v))) ∧ (∀ c pc r v cap, label m ≠ some (.glitch c pc r v
-    cap)) ∧ label m ≠ some (.env .crash)) →
+    cap)) ∧ label m ≠ some (.env .crash) ∧ label m ≠ some (.env .crashWarm)) →
   ∀ n c, (state n).ref.started c = true → (M.decl p).outside c = false → deviceCtx p c = false →
     (state n).ref.ended c = false → ∃ m, n ≤ m ∧ (AdvancesAt (M.code p) (deviceCtx p) (M.decl p).outside state label m c
       ∨
-      (state m).ref.ended c = true ∨ ∃ t, n ≤ t ∧ t ≤ m ∧ label t = some (.env .crash))
+      (state m).ref.ended c = true ∨ ∃ t, n ≤ t ∧ t ≤ m ∧
+        (label t = some (.env .crash) ∨ label t = some (.env .crashWarm)))
 /-- Every reached, started, unended non-device context waits or synchronises, crash- and fault-free. -/
 def CodeModel.ContinuesFrom (M : CodeModel) (p : String) (h : Hw) (u0 : CSys) : Prop :=
   ∀ es u c, ReachesBy (M.step p h) u0 es u → u.ref.started c = true → (M.decl p).outside c = false →
     deviceCtx p c = false → u.ref.ended c = false → Waiting (M.code p) (deviceCtx p) u c ∨ ∃ es' u' r v d cell w rd t,
-      ReachesBy (M.step p h) u es' u' ∧ some (.env .crash) ∉ es' ∧ (∀ l v, some (.env (.fault l v)) ∉ es') ∧
+      ReachesBy (M.step p h) u es' u' ∧ some (.env .crash) ∉ es' ∧
+        some (.env .crashWarm) ∉ es' ∧ (∀ l v, some (.env (.fault l v)) ∉ es') ∧
       (∀ c' pc r' v' cap, some (.glitch c' pc r' v' cap) ∉ es') ∧ M.step p h u' (some (.act c (some r) v d cell w rd)) t
         ∧
       r.synchronizes (fun d => (M.decl p).outside d && !deviceCtx p d) = true ∧ r.givesFresh u'.ref
@@ -321,7 +324,7 @@ def probeTouchesA : CEv → CEv → Bool
     | .recv c' _ => c' == c
     | .grant _ d _ _ _ => d == c
     | .share _ d _ _ => d == c
-    | .fault .. | .writeBack _ | .access _ _ _ _ _ | .alloc .. | .allocFresh .. | .crash => true
+    | .fault .. | .writeBack _ | .access _ _ _ _ _ | .alloc .. | .allocFresh .. | .crash | .crashWarm => true
     | _ => false
   | .spec _ _ _ cell _ _ _, .spec _ _ _ cell' _ _ _ => cell == cell'
   | .spec c _ _ cell _ _ _, .glitch d .. => d == c
@@ -464,6 +467,7 @@ noncomputable def implOf (code : Code) (decl : Decl) (hw : Hw) : IdealRun.Impl w
     | _ => none
   endsAll e := match e with
     | some (.env .crash, _) => true
+    | some (.env .crashWarm, _) => true
     | _ => false
   midCan := midACan code decl hw
 /-- The implementation machine of program `p` as the ideal construction reads it (`implOf`). -/

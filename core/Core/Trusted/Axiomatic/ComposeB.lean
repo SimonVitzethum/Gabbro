@@ -52,7 +52,7 @@ def SysExecB (E : Nat → Execution → Prop) (qlabel : Nat → Nat → Nat) (au
     wireOf w k ch = some x ∧
     (∀ i', i' < j → ((xs x.prog).event i' = some (.endCtx x.dst) ∨
       ∃ c₀ hs, (xs x.prog).event i' = some (.preempt c₀ x.dst hs)) →
-      ∃ k', i' < k' ∧ k' < j ∧ (xs x.prog).event k' = some .crash) ∧
+      ∃ k', i' < k' ∧ k' < j ∧ ((xs x.prog).event k' = some .crash ∨ (xs x.prog).event k' = some .crashWarm)) ∧
     ∃ m'', (xs x.prog).event j = some (.recv x.dst m'') ∧ m''.qid = x.qid ∧
       m''.label = qlabel x.prog x.qid ∧ (auth x.prog = true → m''.payload = m.payload)) ∧
   (∀ k i i' j j', dlv k i j = true → dlv k i' j' = true → sendWire w xs k i = sendWire w xs k i' → i < i' →
@@ -111,16 +111,19 @@ noncomputable def endViewSeg (l : Link) (xs : Nat → Execution) (dlv : DlvB) (k
     let (out, stopped, lastReset, ownCrash) := acc
     match (xs k).event i with
     | some .crash => (out, true, lastReset, true)
+    | some .crashWarm => (out, true, lastReset, true)
     | _ => match endStep l xs dlv k i with
       | none => acc
       | some step =>
         let bc := (arrivalFrom xs dlv peer peerCh i).bind fun i' =>
-          ((List.range i').filter fun c => match (xs peer).event c with | some .crash => true | _ => false).getLast?
+          ((List.range i').filter fun c => match (xs peer).event c with
+              | some .crash => true | some .crashWarm => true | _ => false)
+            .getLast?
         let pc := match sentArrival xs dlv k peer i with
           | some j => ((List.range j).filter fun c =>
-              match (xs peer).event c with | some .crash => true | _ => false).getLast?
+              match (xs peer).event c with | some .crash => true | some .crashWarm => true | _ => false).getLast?
           | none => ((List.range (xs peer).size).filter fun c =>
-              match (xs peer).event c with | some .crash => true | _ => false).getLast?
+              match (xs peer).event c with | some .crash => true | some .crashWarm => true | _ => false).getLast?
         if bc.any (fun cMax => lastReset.all (· < cMax)) && ownCrash then
           (out ++ [none, some step], false, bc, false)
         else if bc.any (fun cMax => lastReset.all (· < cMax)) then (out, true, lastReset, ownCrash)
@@ -139,14 +142,16 @@ noncomputable def endViewSeg (l : Link) (xs : Nat → Execution) (dlv : DlvB) (k
 def WaitsOnB (w : Wiring) (code : Code) (hw : Hw) (k k' : Nat) (x : Execution) (c : Ctx) : Prop :=
   ∃ evs u m q, x.StartedThisStart c ∧ x.NotEnded c ∧ x.EventsOf c evs ∧ Visits x code hw c (TCtl.init code c) evs u [] ∧
     u.owed = none ∧ code.instr u.pc = some (.take m q) ∧ w.Feeds k' k c (u.reg q) ∧
-    ∀ j msg, x.event j = some (.recv c msg) → msg.qid = u.reg q → (∃ i, x.event i = some .crash ∧ Hb x j i) ∨
+    ∀ j msg, x.event j = some (.recv c msg) → msg.qid = u.reg q → (∃ i,
+      (x.event i = some .crash ∨ x.event i = some .crashWarm) ∧ Hb x j i) ∨
       ∃ j' msg', u.msg m = some (j', msg') ∧ (j' = j ∨ Hb x j j')
 /-- Context `c` of program `k` waits at the end of `x` at question `qid` for a linked message
     from program `k'`: `WaitsOnB` with the waiting question named (`u.reg q = qid`). -/
 def WaitsOnBQ (w : Wiring) (code : Code) (hw : Hw) (k k' : Nat) (x : Execution) (c qid : Ctx) : Prop :=
   ∃ evs u m q, x.StartedThisStart c ∧ x.NotEnded c ∧ x.EventsOf c evs ∧ Visits x code hw c (TCtl.init code c) evs u [] ∧
     u.owed = none ∧ code.instr u.pc = some (.take m q) ∧ u.reg q = qid ∧ w.Feeds k' k c qid ∧
-    ∀ j msg, x.event j = some (.recv c msg) → msg.qid = u.reg q → (∃ i, x.event i = some .crash ∧ Hb x j i) ∨
+    ∀ j msg, x.event j = some (.recv c msg) → msg.qid = u.reg q → (∃ i,
+      (x.event i = some .crash ∨ x.event i = some .crashWarm) ∧ Hb x j i) ∨
       ∃ j' msg', u.msg m = some (j', msg') ∧ (j' = j ∨ Hb x j j')
 /-- A send at event `i` of chain step `t` by program `k` over wire `x` is *expected* by waiting
     context `(x.prog, x.dst)` from `t₀` on if at some chain step `t' ≥ t₀` that context waits
@@ -159,7 +164,7 @@ def ExpectedSendB (w : Wiring) (codes : Nat → Code) (hws : Nat → Hw)
   ∃ t', t₀ ≤ t' ∧ WaitsOnBQ w (codes x.prog) (hws x.prog) x.prog k (xs t' x.prog) x.dst x.qid
 /-- Nothing of the system executions `xs` is broken: no program crashes and every linked send arrived. -/
 def SysIntactB (w : Wiring) (n : Nat) (xs : Nat → Execution) (dlv : DlvB) : Prop :=
-  ∀ k i, k < n → (xs k).event i ≠ some .crash ∧
+  ∀ k i, k < n → (xs k).event i ≠ some .crash ∧ (xs k).event i ≠ some .crashWarm ∧
     ((sendWire w xs k i).isSome → ∃ j, dlv k i j = true)
 /-- An infinite chain of system executions: each is a system execution, and from one to the next exactly one
     program's execution grows by one event while the others stay and every delivery stays. -/
@@ -221,7 +226,7 @@ def SystemKeptB (E : Nat → Execution → Prop) (codes : Nat → Code) (decls :
     (w.Ranked → ∀ g : List (Nat × Ctx), g ≠ [] →
       (∀ p ∈ g, p.1 < n ∧ ∃ p' ∈ g, WaitsOnB w (codes p.1) (hws p.1) p.1 p'.1 (xs p.1) p.2) →
       ∃ ys dlv', SysExecB E (fun k q => (decls k).qlabel q) (fun k => (hws k).authenticLink) n w ys dlv' ∧
-        (∀ k i, k < n → (xs k).size ≤ i → (ys k).event i ≠ some .crash ∧
+        (∀ k i, k < n → (xs k).size ≤ i → (ys k).event i ≠ some .crash ∧ (ys k).event i ≠ some .crashWarm ∧
           ((sendWire w ys k i).isSome → ∃ j, dlv' k i j = true)) ∧
         (∀ k, k < n → (xs k).Extends (ys k)) ∧
         (∀ k i j, dlv k i j = true → dlv' k i j = true) ∧
@@ -234,10 +239,11 @@ def SystemKeptB (E : Nat → Execution → Prop) (codes : Nat → Code) (decls :
   (w.Ranked → ∀ xs dlvs, SysChainB E (fun k q => (decls k).qlabel q) (fun k => (hws k).authenticLink) n w xs dlvs →
     SystemFairB E (fun k q => (decls k).qlabel q) (fun k => (hws k).authenticLink) n w xs dlvs →
     ¬ ∃ (t₀ : Nat) (g : List (Nat × Ctx)), g ≠ [] ∧
-      (∀ t, t₀ ≤ t → ∀ p ∈ g, ∀ i, (xs t₀ p.1).size ≤ i → (xs t p.1).event i ≠ some .crash) ∧
+      (∀ t, t₀ ≤ t → ∀ p ∈ g, ∀ i, (xs t₀ p.1).size ≤ i →
+        (xs t p.1).event i ≠ some .crash ∧ (xs t p.1).event i ≠ some .crashWarm) ∧
       (∀ t k i x, (∃ p ∈ g, p.1 = x.prog ∧ p.2 = x.dst) →
         ExpectedSendB w codes hws xs t₀ t k i x →
-        (∀ s i', t ≤ s → (xs t k).size ≤ i' → (xs s k).event i' ≠ some .crash) ∧
+        (∀ s i', t ≤ s → (xs t k).size ≤ i' → (xs s k).event i' ≠ some .crash ∧ (xs s k).event i' ≠ some .crashWarm) ∧
         (∃ t' j, dlvs t' k i j = true)) ∧ ∀ p ∈ g, p.1 < n ∧
       ((∃ p' ∈ g, (∀ t i msg, t₀ ≤ t → (xs t₀ p.1).size ≤ i → (xs t p.1).event i = some (.recv p.2 msg) →
           ¬ w.Feeds p'.1 p.1 p.2 msg.qid) ∧

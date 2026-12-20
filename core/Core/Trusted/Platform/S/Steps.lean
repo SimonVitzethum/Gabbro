@@ -98,6 +98,9 @@ inductive SEv where
   | clockJump (v : Nat)
   /-- A partial reset resets thread `k` alone; only hardware without row 30 (`noPartialReset`) takes it. -/
   | resetDev (k : Nat)
+  /-- A warm restart (row 30): every thread starts again as at a crash, but the host's mappings
+    survive. Only hardware without the row takes it. -/
+  | crashWarm
 
 /-- The thread after a row of the target table: `rcx`, `r11` and the flags as `u` gives them, `d` holds `v`. -/
 def Thread.afterRow (t : Thread) (u : Nat × Nat × Flags) (d : GReg) (v : Nat) : Thread :=

@@ -62,7 +62,7 @@ def UpdatesStep (u : Nat) (l : Loc) : Prop :=
   ∃ r, run[u]? = some r ∧ (r.writesWord l ∨ r.setsWord (init.after (run.take u)) l)
 
 /-- No crash lies strictly between the steps `a` and `b`. -/
-def NoCrashStep (a b : Nat) : Prop := ∀ k, run[k]? = some .crash → a < k → k < b → False
+def NoCrashStep (a b : Nat) : Prop := ∀ k, (run[k]? = some .crash ∨ run[k]? = some .crashWarm) → a < k → k < b → False
 
 /-- Step `p` makes the word `l` durable. -/
 def PersistsStep (p : Nat) (l : Loc) : Prop :=
@@ -100,7 +100,7 @@ def DurableImageStep (k : Nat) (img : Loc → Nat) : Prop :=
           ∀ u', UpdatesStep init run u' l → StepHb run u u' → u' < k → MustPersistStep init run u' l k → False) ∨
        (img l = init.durable l ∧ ∀ u, UpdatesStep init run u l → u < k → MustPersistStep init run u l k → False) ∨
        (∃ p, PersistsStep init run p l ∧ p < k ∧
-          (∀ c, c < p → run[c]? ≠ some .crash) ∧
+          (∀ c, c < p → run[c]? ≠ some .crash ∧ run[c]? ≠ some .crashWarm) ∧
           img l = init.word l ∧
           (∀ u, UpdatesStep init run u l → StepHb run u p → False) ∧
           ∀ u, UpdatesStep init run u l → u < k → MustPersistStep init run u l k → False)
@@ -111,7 +111,8 @@ end
 steps satisfies the declared recovery
     invariant. -/
 def CrashImages (decl : Decl) (init : State) (run : Run) : Prop :=
-  ∀ k, run[k]? = some .crash → ∀ img, DurableImageStep init run k img → decl.recover img = true
+  ∀ k, (run[k]? = some .crash ∨ run[k]? = some .crashWarm) → ∀ img,
+    DurableImageStep init run k img → decl.recover img = true
 
 /-- The guarantees of a run, as the named properties of `Properties` and `Properties2`. -/
 structure RunGuarantees (decl : Decl) (init : State) (run : Run) (hw : Hw) : Prop where
@@ -149,7 +150,7 @@ def LockExclusiveRun (run : Run) : Prop :=
   ∀ (i j : Nat) c c' l r r', i < j → run[i]? = some (Step.lockAcquire c l r) → run[j]? = some (Step.lockAcquire c' l r')
     →
     (∃ t : Nat, i < t ∧ t < j ∧ run[t]? = some (Step.lockRelease c l)) ∨ ∃ k : Nat, i < k ∧ k < j ∧ run[k]? = some
-      Step.crash
+      (Step.crash ∨ Step.crashWarm)
 
 /-- Every access goes, at or above the base of its cell, to a slot of its cell's layout with its type and width, and no
 write goes to executable memory; a free one goes through a handle with the write right or by the cell's creator, an

@@ -443,7 +443,8 @@ structure Os where
       -/
   blocks : Nat → List Nat → Bool := fun _ _ => false
   /-- The ranges a call maps memory into, as the contract classifies them: the machine zeroes a fresh range
-      exactly where `zeroesMaps` holds (persistent bytes keep their contents either way) and keeps host-chosen ranges apart. -/
+      exactly where `zeroesMaps` holds (persistent bytes keep their contents either way) and keeps
+      host-chosen ranges apart. -/
   maps : Nat → List Nat → Nat → Option (Nat × Nat) := fun _ _ _ => none
   /-- The mappings at an address the program passes. -/
   fixed : Nat → Bool := fun _ => false

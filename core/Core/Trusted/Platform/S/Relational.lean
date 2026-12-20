@@ -51,6 +51,7 @@ def envIn (low : Bool) (ℓ : Nat) (tr : STrace) : List (Nat × SEv) :=
     | some (_, SEv.outside to a v) =>
       if decide (img.decl.partyLabel to &&& ℓ = img.decl.partyLabel to) = low then some (i, .outside to a v) else none
     | some (_, SEv.crash) => if low then some (i, .crash) else none
+    | some (_, SEv.crashWarm) => if low then some (i, .crashWarm) else none
     | some (_, SEv.fault a v) => if low then some (i, .fault a v) else none
     | some (_, SEv.glitch k r v) => if low then some (i, .glitch k r v) else none
     | some (_, SEv.spec k sc _) => if low then some (i, .spec k sc []) else none
@@ -76,6 +77,7 @@ def SEv.written : SEv → Nat
 def STrace.domainAt (tr : STrace) (k i : Nat) : Option Nat :=
   ((List.range i).foldl (fun acc j => match tr[j]? with
     | some (_, SEv.crash) => none
+    | some (_, SEv.crashWarm) => none
     | _ => if tr.thread j = some k then (match tr.op img j with
         | some (.switchDomain d) => some d
         | _ => acc) else acc) none).orElse fun _ => (tr.ctx img i k).map img.decl.domain0
@@ -321,12 +323,14 @@ def Secure (os : Os) (hw : SHw) (ℓ : Nat) (timed : Bool) : Prop :=
 def STrace.startOf (tr : STrace) (i : Nat) : Nat :=
   ((List.range i).filter fun m => match tr[m]? with
     | some (_, SEv.crash) => true
+    | some (_, SEv.crashWarm) => true
     | _ => false).length
 
 /-- The first step of the start of step `i`: the step after the last crash before it, or `0`. -/
 def STrace.startBegin (tr : STrace) (i : Nat) : Nat :=
   (List.range i).foldl (fun b m => match tr[m]? with
     | some (_, SEv.crash) => m + 1
+    | some (_, SEv.crashWarm) => m + 1
     | _ => b) 0
 
 /-- The byte at `x`, as memory holds it before the step `i`, came into the start from outside it: it was left

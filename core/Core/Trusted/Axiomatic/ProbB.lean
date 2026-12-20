@@ -79,7 +79,8 @@ open Classical in
 /-- The chain up to the first execution with a crash or a fault of memory, which no program logic controls (a
     fault of a register is not cut, as over A). -/
 noncomputable def beforeHwB (h : List Execution) : List Execution :=
-  h.takeWhile fun x => decide (∀ i, x.event i ≠ some .crash ∧ ∀ l v, x.event i ≠ some (.fault l v))
+  h.takeWhile fun x => decide (∀ i, x.event i ≠ some .crash ∧
+    x.event i ≠ some .crashWarm ∧ ∀ l v, x.event i ≠ some (.fault l v))
 
 /-- The expectation of `f` over the chain after `n` steps from the start. -/
 def expB (decl : Decl) (dom0 : Ctx → Nat) (A : AdversaryB) (f : List Execution → ℚ) (n : Nat) : ℚ :=
@@ -111,7 +112,7 @@ noncomputable def Execution.actsOf (x : Execution) (c : Ctx) : Nat :=
     deadlock cycle, from which no such extension exists, is. -/
 def ProgressEnabledB (E : Execution → Prop) (outside : Ctx → Bool) (x : Execution) (c : Ctx) : Prop :=
   ∃ y, E y ∧ x.Extends y ∧
-    (∀ i, x.size ≤ i → y.event i ≠ some .crash ∧ (∀ l v, y.event i ≠ some (.fault l v)) ∧
+    (∀ i, x.size ≤ i → y.event i ≠ some .crash ∧ y.event i ≠ some .crashWarm ∧ (∀ l v, y.event i ≠ some (.fault l v)) ∧
       ∀ c' pc r v h, y.event i ≠ some (.glitch c' pc r v h)) ∧
     ((∃ i, x.size ≤ i ∧ y.AdvancesIn outside c i) ∨
       ∃ i cell w j, x.size ≤ i ∧ y.event i = some (.touch c cell w) ∧
@@ -167,6 +168,7 @@ def shapeOf (decl : Decl) : Ev → Ev
       | .read => 1 | .write => 2 | .rmw => 3))
   | .alloc c base size _ _ _ kind _ _ _ _ => .alloc c base size 0 0 0 kind 0 0 (fun _ => none) 0
   | .crash => .crash
+  | .crashWarm => .crashWarm
   | .fault l v => .fault l v
   | .noise cell w => .noise cell w
   | .writeBack l => .writeBack l
@@ -202,6 +204,7 @@ open Classical in
 noncomputable def pickB (decl : Decl) (ℓ : Nat) (x : Execution) : Ev → Ev
   | .recv c m => if Flows m.label ℓ then .recv c m else .recv c { m with payload := 0 }
   | .crash => .crash
+  | .crashWarm => .crashWarm
   | .fault l v => .fault l v
   | .noise cell w => .noise cell w
   | .writeBack l => .writeBack l

@@ -60,6 +60,7 @@ def OutsideStep (decl : Decl) (hw : Hw) (conf : Ctx → Bool) (faults crashes : 
   | .preempt c c' => decl.outside c = true ∧ decl.outside c' = false ∧ s.started c' = true ∧
       s.ended c' = false ∧ hw.noSignals = false
   | .crash => crashes = true ∨ hw.stableHw = false
+  | .crashWarm => (crashes = true ∨ hw.stableHw = false) ∧ hw.noPartialReset = false
   | .fault _ v => (faults = true ∨ hw.stableHw = false) ∧ v < 2 ^ 64
   | .writeBack _ => crashes = true ∨ hw.stableHw = false
   | .resetDev d => decl.device d = true ∧ hw.noPartialReset = false ∧ s.started d = true ∧ s.ended d = false
@@ -70,7 +71,8 @@ def OutsideStep (decl : Decl) (hw : Hw) (conf : Ctx → Bool) (faults crashes : 
       (∀ b cell, s.cells b = some cell → cell.state ≠ .freed → b + cell.size ≤ base ∨ base + size ≤ b) ∧
       (∀ cell, s.cells base = some cell → cell.state = .freed) ∧
       layout = rawLayout size ∧ base % hw.pageWords = 0 ∧ size % hw.pageWords = 0 ∧ base + size ≤ 2 ^ 64
-  | .allocFresh c base size label kind _ dur layout exec shape _content => decl.outside c = true ∧ dur = 0 ∧ shape = label ∧
+  | .allocFresh c base size label kind _ dur layout exec shape _content => decl.outside c = true ∧
+    dur = 0 ∧ shape = label ∧
       hw.zeroesFresh = false ∧ s.keeps c base size label kind exec = false ∧
       kind = .data ∧ 0 < size ∧
       exec = false ∧ label = decl.clearance c ∧

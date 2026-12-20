@@ -78,6 +78,7 @@ def probeTouchesEv (img : SImage) (os : Os) (p x : SEv) : Bool :=
     | _ => false
   | .trap _ => true
   | .crash => true
+  | .crashWarm => true
   | .stopNow j _ => match p with
     | .spec _ _ _ => true
     | .sampled (.buf ..) _ => true
@@ -131,6 +132,7 @@ noncomputable def transportSEvS (a b : SState) : SEv → SEv
   | .flush k addr => .flush k addr
   | .evict w => .evict w
   | .crash => .crash
+  | .crashWarm => .crashWarm
   | .fault addr v => .fault addr v
   | .glitch k r v => .glitch k r v
   | .spec k sc obs => .spec k (sc.map (renumberSpecStepS a b)) obs
@@ -233,7 +235,7 @@ noncomputable def implS (img : SImage) (os : Os) (hw : SHw) : IdealRun.Impl wher
     | some (.stopNow j k, _) => if j = k then none else some j
     | _ => none
   endsAll l := match l with
-    | some (.crash, _) | some (.trap .., _) => true
+    | some (.crash, _) | some (.crashWarm, _) | some (.trap .., _) => true
     | _ => false
   peek l := match l with
     | some (.sampled (.mem _) _, _) | some (.sampled (.stale _) _, _) => true

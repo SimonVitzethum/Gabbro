@@ -222,8 +222,8 @@ def StopTail (x : Execution) (hw : Hw) (c : Ctx) (dm : Nat) (t : TCtl) (evs : Li
   (∀ p ∈ evs, ∀ q ∈ evs, (∃ a b, p.2 = .touch c a b) → (∃ a b, q.2 = .touch c a b) → p.1 = q.1)
 /-- `evs` lists the events of context `c` and the crashes with their indices, in happens-before order. -/
 def Execution.EventsOf (x : Execution) (c : Ctx) (evs : List (Nat × Ev)) : Prop :=
-  (∀ i e, x.event i = some e → ((e.ctx = c ∧ e.ofHw = false) ∨ e = .crash) → (i, e) ∈ evs) ∧
-  (∀ p ∈ evs, x.event p.1 = some p.2 ∧ ((p.2.ctx = c ∧ p.2.ofHw = false) ∨ p.2 = .crash)) ∧
+  (∀ i e, x.event i = some e → ((e.ctx = c ∧ e.ofHw = false) ∨ e = .crash ∨ e = .crashWarm) → (i, e) ∈ evs) ∧
+  (∀ p ∈ evs, x.event p.1 = some p.2 ∧ ((p.2.ctx = c ∧ p.2.ofHw = false) ∨ p.2 = .crash ∨ p.2 = .crashWarm)) ∧
   evs.Pairwise fun p q => Hb x p.1 q.1
 /-- Event `i` is a sequentially consistent access. -/
 def Execution.IsSc (x : Execution) (i : Nat) : Prop :=
@@ -272,7 +272,7 @@ structure Runtime (x : Execution) : Prop where
   lockExclusive : LockExclusive x
   fresh : ∀ j h e a d, x.event j = some (.access h e a d) → e.kind ≠ .write → e.rf = none →
     ∀ u, x.Updates u e.loc → Hb x u j → ¬ x.SurelySurvives u e.loc j
-  crashTotal : ∀ k i, x.event k = some .crash → i < x.size → i ≠ k → Hb x i k ∨ Hb x k i
+  crashTotal : ∀ k i, (x.event k = some .crash ∨ x.event k = some .crashWarm) → i < x.size → i ≠ k → Hb x i k ∨ Hb x k i
   waitsOrdered : ∀ i j c c' l, x.event i = some (.lockWait c l) → x.event j = some (.lockWait c' l) → i ≠ j →
     Hb x i j ∨ Hb x j i
   lockFifo : ∀ w₁ w₂ a₂ c₁ c₂ l r₂, x.event w₁ = some (.lockWait c₁ l) → x.event w₂ = some (.lockWait c₂ l) →
@@ -286,7 +286,8 @@ structure Runtime (x : Execution) : Prop where
     joined context before it with no crash between (so
       it synchronises with the join, `Sw`). -/
   joinEnded : ∀ j c c', x.event j = some (.join c c') → ∃ e, (x.event e = some (.endCtx c') ∨
-    ∃ c₀ hs, x.event e = some (.preempt c₀ c' hs)) ∧ e < j ∧ ∀ k, e < k → k < j → x.event k ≠ some .crash
+    ∃ c₀ hs, x.event e = some (.preempt c₀ c' hs)) ∧ e < j ∧ ∀ k, e < k →
+      k < j → x.event k ≠ some .crash ∧ x.event k ≠ some .crashWarm
   /-- A context acquires a lock only after waiting for it since its last acquisition and the last crash. -/
   waitBeforeAcquire : ∀ a c l r, x.event a = some (.lockAcquire c l r) →
     ∃ w, x.event w = some (.lockWait c l) ∧ Hb x w a ∧ ¬ x.CrashBetween w a ∧

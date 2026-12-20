@@ -190,6 +190,7 @@ def heldStep (c : Ctx) (hs : List Handle) : Ev → List Handle
   | .endCtx c' => if c' = c then [] else hs
   | .switchDomain c' _ => if c' = c then [] else hs
   | .crash => []
+  | .crashWarm => []
   | .preempt c₀ c' hs' => if c' = c then [] else if c₀ = c then hs ++ hs' else hs
   | _ => hs
 /-- The handles context `c` holds before event `n`, in order: the events before `n` applied in the order of
@@ -202,12 +203,14 @@ def lockStep (lk : Nat → Option (Ctx × Nat)) : Ev → Nat → Option (Ctx × 
   | .lockAcquire c l rank => fun l' => if l' = l then some (c, rank) else lk l'
   | .lockRelease c l => fun l' => if l' = l ∧ (lk l).map Prod.fst = some c then none else lk l'
   | .crash => fun _ => none
+  | .crashWarm => fun _ => none
   | _ => lk
 def ticketStep (tk : (Ctx → Nat → Option Nat) × (Nat → Nat)) : Ev → (Ctx → Nat → Option Nat) × (Nat → Nat)
   | .lockAcquire c l _ => ((fun c' => if c' = c then (fun l' => if l' = l then none else tk.1 c l') else tk.1 c'), tk.2)
   | .lockWait c l => ((fun c' => if c' = c then (fun l' => if l' = l then some (tk.2 l) else tk.1 c l') else tk.1 c'),
     (fun l' => if l' = l then tk.2 l + 1 else tk.2 l'))
   | .crash => (fun _ _ => none, tk.2)
+  | .crashWarm => (fun _ _ => none, tk.2)
   | _ => tk
 /-- The locks held before event `i` and the tickets outstanding with their next numbers before it, folded from the
 events before it. -/
@@ -277,8 +280,10 @@ theorem lastCreationAt_stable {evs : List Ev} {b a c size : Nat} :
 theorem lastCreationAt_spec {evs : List Ev} {b u c size : Nat}
     (h : lastCreationAt evs b u = some (c, size)) :
     ∃ a, a < u ∧ lastCreationAt evs b (a + 1) = some (c, size) ∧
-      ((∃ gen owner label kind purpose dur ly shp, evs[a]? = some (.alloc c b size gen owner label kind purpose dur ly shp)) ∨
-        (∃ gen owner label kind purpose dur ly shp content, evs[a]? = some (.allocFresh c b size gen owner label kind purpose dur ly shp content))) ∧
+      ((∃ gen owner label kind purpose dur ly shp,
+        evs[a]? = some (.alloc c b size gen owner label kind purpose dur ly shp)) ∨
+        (∃ gen owner label kind purpose dur ly shp content,
+          evs[a]? = some (.allocFresh c b size gen owner label kind purpose dur ly shp content))) ∧
       (∀ i, a < i → i < u → ∀ c' sz' g' o' l' k' p' d' y' q',
         evs[i]? ≠ some (.alloc c' b sz' g' o' l' k' p' d' y' q') ∧
         ∀ content, evs[i]? ≠ some (.allocFresh c' b sz' g' o' l' k' p' d' y' q' content)) := by
@@ -332,7 +337,8 @@ theorem lastCreationAt_spec {evs : List Ev} {b u c size : Nat}
           by_cases hb : b' = b
           · simp only [hev, hb, ↓reduceIte, Option.some.injEq, Prod.mk.injEq] at h
             obtain ⟨rfl, rfl⟩ := h
-            refine ⟨u, by omega, ?_, Or.inl ⟨g', o', l', k', p', d', y', q', by rw [hev, hb]⟩, (fun i h1 h2 => absurd h2 (by omega))⟩
+            refine ⟨u, by omega, ?_, Or.inl ⟨g', o', l', k', p', d', y',
+              q', by rw [hev, hb]⟩, (fun i h1 h2 => absurd h2 (by omega))⟩
             simp only [lastCreationAt, hev]
             rw [if_pos hb]
           · simp only [hev, hb, ↓reduceIte] at h
@@ -348,7 +354,8 @@ theorem lastCreationAt_spec {evs : List Ev} {b u c size : Nat}
           by_cases hb : b' = b
           · simp only [hev, hb, ↓reduceIte, Option.some.injEq, Prod.mk.injEq] at h
             obtain ⟨rfl, rfl⟩ := h
-            refine ⟨u, by omega, ?_, Or.inr ⟨g', o', l', k', p', d', y', q', content, by rw [hev, hb]⟩, (fun i h1 h2 => absurd h2 (by omega))⟩
+            refine ⟨u, by omega, ?_, Or.inr ⟨g', o', l', k', p', d', y', q',
+              content, by rw [hev, hb]⟩, (fun i h1 h2 => absurd h2 (by omega))⟩
             simp only [lastCreationAt, hev]
             rw [if_pos hb]
           · simp only [hev, hb, ↓reduceIte] at h
@@ -408,6 +415,7 @@ def persistsIn (evs : List Ev) (l : Nat) : Option Ev → Bool
 /-- Whether the event `e` is a crash. -/
 def isCrash : Option Ev → Bool
   | some .crash => true
+  | some .crashWarm => true
   | _ => false
 /-- The update at `u` of the word `l` still holds after the events read so far: it set the word to zero,
     or every crash after it comes after a persist of the word after it. -/

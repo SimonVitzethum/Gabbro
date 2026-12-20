@@ -476,6 +476,13 @@ def CodeModel.NonVacuousRest (M : CodeModel) : Prop :=
     h.zeroesFresh = false ∧ M.execsB p h x ∧
     x.event i = some (.allocFresh c base size gen owner label kind purpose dur ly shp content)) ∧
   (∃ p os hw tr, os.zeroesMaps = false ∧ S.Runs (M.simage p) os hw tr ∧
-    ¬ S.MemSafe tr (M.simage p))
+    ¬ S.MemSafe tr (M.simage p)) ∧
+  -- Row 30's warm restart (F5a): without the row a restart leaves device state alive.
+  (∃ p h es u, h.noPartialReset = false ∧ (h.crashes = true ∨ h.stableHw = false) ∧
+    ReachesBy (M.step p h) (M.init p) es u ∧ (some (.env .crashWarm)) ∈ es) ∧
+  (∃ p h x i, h.noPartialReset = false ∧ (h.crashes = true ∨ h.stableHw = false) ∧
+    M.execsB p h x ∧ x.event i = some .crashWarm) ∧
+  (∃ p os hw tr i st, hw.noPartialReset = false ∧ (hw.crashes = true ∨ hw.stableHw = false) ∧
+    S.Runs (M.simage p) os hw tr ∧ tr[i]? = some (st, .crashWarm))
 
 end Gabbro.Core.Goal

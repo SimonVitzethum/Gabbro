@@ -117,7 +117,7 @@ def CodeModel.WaitsGroupWitnessB (M : CodeModel) : Prop :=
     DualSessions (fun k => M.decl (ps.getD k "")) ps.length w ∧
     SysExecB (fun k => M.execsB (ps.getD k "") (hs k))
       (fun k => (M.decl (ps.getD k "")).qlabel) (fun k => (hs k).authenticLink) ps.length w xs dlv ∧
-    (∀ k i, k < ps.length → (xs k).event i ≠ some .crash) ∧ g ≠ [] ∧
+    (∀ k i, k < ps.length → (xs k).event i ≠ some .crash ∧ (xs k).event i ≠ some .crashWarm) ∧ g ≠ [] ∧
     ∀ p ∈ g, p.1 < ps.length ∧ ∃ p' ∈ g,
       WaitsOnB w (M.code (ps.getD p.1 "")) (hs p.1) p.1 p'.1 (xs p.1) p.2
 /-- Waiting group over up-going links on S: premise bundle of `S.SystemKept`'s group-extension conjunct
@@ -132,7 +132,7 @@ def CodeModel.WaitsGroupWitnessS (M : CodeModel) : Prop :=
       S.OsOk (M.scontract (ps.getD k "")) (oss k)) ∧
     (∀ l ∈ w, S.DualLink (fun k => M.simage (ps.getD k "")) l) ∧
     S.SysRun (fun k => M.simage (ps.getD k "")) oss hws ps.length w trs dlv ∧
-    (∀ k (i : Nat) (s : S.SState), (trs k)[i]? ≠ some (s, S.SEv.crash)) ∧
+    (∀ k (i : Nat) (s : S.SState), (trs k)[i]? ≠ some (s, S.SEv.crash) ∧ (trs k)[i]? ≠ some (s, S.SEv.crashWarm)) ∧
     S.CallersBelow (fun k => M.simage (ps.getD k "")) w ∧ g ≠ [] ∧
     ∀ p ∈ g, p.1 < ps.length ∧
       ¬ S.PendingAtEndS (fun k => M.simage (ps.getD k "")) oss hws trs p.1 p.2 ∧ ∃ p' ∈ g,

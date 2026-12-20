@@ -29,6 +29,7 @@ def aExchangesAll (run : Run) : List (Nat × Bool × Nat × Nat × Nat × List N
     | .send c m ch _ _ => some (c, true, ch, m.qid, m.payload, [])
     | .recv c m => some (c, false, 0, m.qid, m.payload, [])
     | .crash => some crashExchange
+    | .crashWarm => some crashExchange
     | .preempt c c' => some (c, false, 2, c', 0, [])
     | _ => none
 
@@ -163,7 +164,8 @@ def OwnStep (c : Ctx) (st : Step) : Prop :=
     which returns it to the asking thread before the thread goes on, so only such runs of A can be done on S. -/
 def AnswersAsked (run : Run) : Prop :=
   (∀ (i : Nat) (c : Ctx) (m : Msg), run[i]? = some (Step.recv c m) → ∃ j : Nat, j < i ∧
-    run[j]? = some (Step.ask c m.qid) ∧ ∀ k : Nat, j < k → k < i → run[k]? ≠ some Step.crash ∧
+    run[j]? = some (Step.ask c m.qid) ∧ ∀ k : Nat, j < k → k < i →
+      run[k]? ≠ some Step.crash ∧ run[k]? ≠ some Step.crashWarm ∧
       (∀ m' : Msg, run[k]? = some (Step.recv c m') → m'.qid ≠ m.qid) ∧ ∀ st, run[k]? = some st → ¬ OwnStep c st) ∧
   ∀ (j : Nat) (c : Ctx) (q : Nat), run[j]? = some (Step.ask c q) → ∀ (k : Nat) st, j < k → run[k]? = some st →
     OwnStep c st → ∃ i m, j < i ∧ i < k ∧ run[i]? = some (Step.recv c m) ∧ m.qid = q

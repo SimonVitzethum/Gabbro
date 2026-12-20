@@ -83,7 +83,8 @@ def callState (os : Os) (hw : SHw) (s : SState) (k : Nat) (t : Thread) (r : Nat)
     | some _ => let d1 := drainAll k t.buf s.mem s.stale; drainAll k ps d1.1 d1.2
     | none => (s.mem, s.stale)
   let mem0 : Bytes := match rng with
-    | some (a, len) => fun x => if a ≤ x ∧ x < a + len ∧ os.persistent x = false ∧ os.zeroesMaps = true then 0 else dm'.1 x
+    | some (a, len) => fun x => if a ≤ x ∧ x < a + len ∧
+      os.persistent x = false ∧ os.zeroesMaps = true then 0 else dm'.1 x
     | none => dm'.1
   let mapped' : List (Nat × Nat) := match rng with
     | some (a, len) => (a, len) :: s.mapped
@@ -208,13 +209,21 @@ inductive SStep (code : Nat → Option SInstr) (os : Os) (hw : SHw) : SState →
         ⟨fun j => if j = 0 then some (Thread.start (os.restartRegs (s.starts + 1)) (os.restartFlags (s.starts + 1)))
           else none, fun x => if os.persistent x then s.durable x else 0,
           s.durable, s.stale.map (fun e => (e.1, e.2.1, e.2.2.1, [])), s.starts + 1, s.quot, [], [], [], s.hist, []⟩
+  | crashWarm {s : SState} :
+      (hw.crashes = true ∨ hw.stableHw = false) ∧ hw.noPartialReset = false →
+      SStep code os hw s .crashWarm
+        ⟨fun j => if j = 0 then some (Thread.start (os.restartRegs (s.starts + 1)) (os.restartFlags (s.starts + 1)))
+          else none, fun x => if os.persistent x then s.durable x else 0,
+          s.durable, s.stale.map (fun e => (e.1, e.2.1, e.2.2.1,
+            [])), s.starts + 1, s.quot, [], s.mapped, [], s.hist, []⟩
   | fault {s : SState} {a v : Nat} :
       (hw.faults = true ∨ hw.stableHw = false) → v < 256 → SStep code os hw s (.fault a v)
         ⟨s.threads, setByte s.mem a v, if os.persistent a then setByte s.durable a v else s.durable,
           (none, a / 8 * 8, read64 s.mem (a / 8 * 8), []) :: s.stale, s.starts, s.quot, s.flushing,
           s.mapped, s.offer, s.hist, s.stopping⟩
   | glitch {s : SState} {k : Nat} {t : Thread} {r : GReg} {v : Nat} :
-      (hw.cpuFaults = true ∨ hw.stableHw = false) → v < 2 ^ 64 → s.threads k = some t → t.done = false → t.blocked = false →
+      (hw.cpuFaults = true ∨ hw.stableHw = false) → v < 2 ^ 64 →
+        s.threads k = some t → t.done = false → t.blocked = false →
       k ∉ s.stopping.map Prod.fst →
       SStep code os hw s (.glitch k r v) ⟨fun j => if j = k then some (t.set r v) else s.threads j, s.mem, s.durable,
         s.stale, s.starts, s.quot, s.flushing, s.mapped, s.offer, s.hist, s.stopping⟩

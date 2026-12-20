@@ -101,6 +101,7 @@ def Adversary.OncePerAskF (fresh : Bool) (decl : Decl) (u₀ : CSys) (A : Advers
 def Choice.byHardware (ch : Choice) : Bool :=
   match ch.1 with
   | some (.env .crash) => true
+  | some (.env .crashWarm) => true
   | some (.env (.fault ..)) => true
   | _ => false
 
@@ -277,7 +278,7 @@ def firstAnswer (q : Nat) (h : List Choice) : Option Nat :=
     blocked; only a context in a deadlock cycle, from which no such continuation exists, is. -/
 def ProgressEnabled (code : Code) (decl : Decl) (hw : Hw) (u : CSys) (c : Ctx) : Prop :=
   ∃ es u' st v d cell w rd t, ReachesBy (CStep code decl hw) u es u' ∧
-    (∀ e ∈ es, e ≠ some (.env .crash) ∧ (∀ l v, e ≠ some (.env (.fault l v))) ∧
+    (∀ e ∈ es, e ≠ some (.env .crash) ∧ e ≠ some (.env .crashWarm) ∧ (∀ l v, e ≠ some (.env (.fault l v))) ∧
       ∀ c' pc r v' cap, e ≠ some (.glitch c' pc r v' cap)) ∧
     CStep code decl hw u' (some (.act c (some st) v d cell w rd)) t ∧
       st.synchronizes (fun d => decl.outside d && !decl.device d) = true ∧ st.givesFresh u'.ref

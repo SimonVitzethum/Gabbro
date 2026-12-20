@@ -191,7 +191,8 @@ inductive Exec (hw : Hw) (s : State) (c : Ctx) (l : Ctl) (d : Nat) (tl : List (C
           (joinLabel (joinLabel (l.lab size) l.ctlLab) s.shapeLab))
   /-- An allocation on hardware without row 31 (`zeroesFresh`): the cell is created with the free contents
       `content` the earlier owner left there, labelled top where read unwritten. -/
-  | allocFresh (k : Reg) (size : Reg) (label : Nat) (kind : Nat) (purpose : Nat) (layout : Nat → Option (Nat × Nat)) (exec :
+  | allocFresh (k : Reg) (size : Reg) (label : Nat) (kind : Nat) (purpose : Nat) (layout : Nat →
+    Option (Nat × Nat)) (exec :
     Bool) (base : Nat) (content : Loc → Nat) :
       hw.zeroesFresh = false →
       s.keeps c base (l.reg size) label (kindOf kind) exec = false →
@@ -215,7 +216,8 @@ inductive Exec (hw : Hw) (s : State) (c : Ctx) (l : Ctl) (d : Nat) (tl : List (C
       Exec hw s c l d tl (.load r k off order ty width)
         (some (.access c (l.cap k) ⟨c, .read, l.addr k off, order, s.word (l.addr k off),
           readsFrom s (l.addr k off), width, ty, 0⟩ none d))
-        (l.set r (s.word (l.addr k off)) (joinLabel (joinLabel (s.wordLabel (l.cap k) (l.addr k off)) (l.lab off)) (joinLabel (l.capLab
+        (l.set r (s.word (l.addr k off))
+          (joinLabel (joinLabel (s.wordLabel (l.cap k) (l.addr k off)) (l.lab off)) (joinLabel (l.capLab
           k) l.ctlLab))).next
   | store (k : Reg) (off : Reg) (v : Reg) (order : Order) (ty : Nat) (width : Nat) (auth : Option Reg) :
       Exec hw s c l d tl (.store k off v order ty width auth)
@@ -227,7 +229,8 @@ inductive Exec (hw : Hw) (s : State) (c : Ctx) (l : Ctl) (d : Nat) (tl : List (C
       Exec hw s c l d tl (.swap r k off v order ty width)
         (some (.access c (l.cap k) ⟨c, .rmw, l.addr k off, order, l.reg v, readsFrom s (l.addr k off),
           width, ty, joinLabel (joinLabel (l.lab v) (l.lab off)) (joinLabel (l.capLab k) l.ctlLab)⟩ none d))
-        (l.set r (s.word (l.addr k off)) (joinLabel (joinLabel (s.wordLabel (l.cap k) (l.addr k off)) (l.lab off)) (joinLabel (l.capLab
+        (l.set r (s.word (l.addr k off))
+          (joinLabel (joinLabel (s.wordLabel (l.cap k) (l.addr k off)) (l.lab off)) (joinLabel (l.capLab
           k) l.ctlLab))).next
   | fence (order : Order) : Exec hw s c l d tl (.fence order) (some (.fence c order)) l.next
   | send (qid : Reg) (payload : Reg) (label : Nat) (channel : Nat) (released : Bool) (auth : Option Reg) :
@@ -324,7 +327,8 @@ inductive Exec (hw : Hw) (s : State) (c : Ctx) (l : Ctl) (d : Nat) (tl : List (C
           (joinLabel (joinLabel (l.lab size) l.ctlLab) s.shapeLab)).set st 1
           (joinLabel (joinLabel (l.lab size) l.ctlLab) s.shapeLab))
   /-- A reporting allocation on hardware without row 31 (`zeroesFresh`), with free contents. -/
-  | allocSFresh (k st size : Reg) (label kind purpose : Nat) (layout : Nat → Option (Nat × Nat)) (exec : Bool) (base : Nat)
+  | allocSFresh (k st size : Reg) (label kind purpose : Nat) (layout : Nat →
+    Option (Nat × Nat)) (exec : Bool) (base : Nat)
       (content : Loc → Nat) :
       hw.zeroesFresh = false →
       s.keeps c base (l.reg size) label (kindOf kind) exec = false →
@@ -375,7 +379,8 @@ inductive Exec (hw : Hw) (s : State) (c : Ctx) (l : Ctl) (d : Nat) (tl : List (C
       (∀ b n, s.durRegion = some (b, n) → base + l.reg pages * hw.pageWords ≤ b ∨ b + n ≤ base ∨
         (base = b ∧ l.reg pages * hw.pageWords = n)) →
       Exec hw s c l d tl (.allocP k st pages label purpose)
-        (some (.allocFresh c base (l.reg pages * hw.pageWords) label .data purpose d (rawLayout (l.reg pages * hw.pageWords))
+        (some (.allocFresh c base (l.reg pages * hw.pageWords) label .data purpose d
+          (rawLayout (l.reg pages * hw.pageWords))
           false (joinLabel (l.lab pages) l.ctlLab) content))
         (((l.withCap k ⟨base, (s.cells base).elim 0 fun cell => cell.gen + 1, true⟩).withCapLab k
           (joinLabel (joinLabel (l.lab pages) l.ctlLab) s.shapeLab)).set st 1

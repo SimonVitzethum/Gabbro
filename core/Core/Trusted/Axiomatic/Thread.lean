@@ -49,7 +49,8 @@ inductive Emits (x : Execution) (hw : Hw) (dur : Instr → Nat) (c : Ctx) (i : N
       Emits x hw dur c i t (.load r k off order ty width)
         (.access (t.cap k) ⟨c, .read, t.addr k off, order, v, rf, width, ty, 0⟩ none
           (dur (.load r k off order ty width)))
-        (t.put r v (joinLabel (joinLabel (x.wordLabel i (t.addr k off) lb) (t.lab off)) (joinLabel (t.capLab k) t.ctlLab))).next
+        (t.put r v (joinLabel (joinLabel (x.wordLabel i (t.addr k off) lb) (t.lab off))
+          (joinLabel (t.capLab k) t.ctlLab))).next
   | store (k off v : Reg) (order : Order) (ty width : Nat) (auth : Option Reg) (ai : Option Nat) :
       AuthIdx x c i t auth ai →
       Emits x hw dur c i t (.store k off v order ty width auth)
@@ -63,7 +64,8 @@ inductive Emits (x : Execution) (hw : Hw) (dur : Instr → Nat) (c : Ctx) (i : N
         (.access (t.cap k) ⟨c, .rmw, t.addr k off, order, t.reg v, rf, width, ty, joinLabel (joinLabel (t.lab v) (t.lab
           off)) (joinLabel (t.capLab k) t.ctlLab)⟩ none
           (dur (.swap r k off v order ty width)))
-        (t.put r old (joinLabel (joinLabel (x.wordLabel i (t.addr k off) lb) (t.lab off)) (joinLabel (t.capLab k) t.ctlLab))).next
+        (t.put r old (joinLabel (joinLabel (x.wordLabel i (t.addr k off) lb) (t.lab off))
+          (joinLabel (t.capLab k) t.ctlLab))).next
   | fence (order : Order) : Emits x hw dur c i t (.fence order) (.fence c order) t.next
   | send (q p : Reg) (label channel : Nat) (released : Bool) (auth : Option Reg) (ai : Option Nat) :
       AuthIdx x c i t auth ai →
@@ -125,9 +127,9 @@ inductive Emits (x : Execution) (hw : Hw) (dur : Instr → Nat) (c : Ctx) (i : N
   context's release leaves the victim's entry standing, as `HoldsLock`/`NoLeak` read holding; under lock
   discipline+exclusivity the readings agree). -/
   | preempt (r : Reg) : t.reg r ≠ c → (t.reg r = 0 ∨ ∃ s c₀ d, x.event s = some (.spawn c₀ (t.reg r) d) ∧ s < i ∧ ∀ k, s
-    < k → k < i → x.event k ≠ some .crash) →
+    < k → k < i → x.event k ≠ some .crash ∧ x.event k ≠ some .crashWarm) →
       (∀ e, e < i → (x.event e = some (.endCtx (t.reg r)) ∨ ∃ c₀ hs, x.event e = some (.preempt c₀ (t.reg r) hs)) → ∃ k,
-        e ≤ k ∧ k < i ∧ x.event k = some .crash) →
+        e ≤ k ∧ k < i ∧ (x.event k = some .crash ∨ x.event k = some .crashWarm)) →
       (∀ l rk, (x.locksAt i) l ≠ some (t.reg r, rk)) ∧ (∀ l, (x.ticketsAt i).1 (t.reg r) l = none) →
       Emits x hw dur c i t (.preempt r) (.preempt c (t.reg r) (x.heldList (t.reg r) i))
         (t.put r (distinct (x.heldList (t.reg r) i)).length (joinLabel (1 <<< 64) t.ctlLab)).next
@@ -468,5 +470,13 @@ inductive Thread (x : Execution) (code : Code) (hw : Hw) (c : Ctx) : TCtl → Li
     /-- A partial reset of this context (a device): it starts again from its entry, the rest runs on. -/
   | resetDev {t : TCtl} {i : Nat} {evs : List (Nat × Ev)} :
       Thread x code hw c (TCtl.init code c) evs → Thread x code hw c t ((i, .resetDev c) :: evs)
+    /-- A warm restart: the context starts again from an admissible free entry control. -/
+  | crashWarm {t t' : TCtl} {i : Nat} {evs : List (Nat × Ev)} :
+      RestartTCtlOk code c t' → Thread x code hw c t' evs → Thread x code hw c t ((i, .crashWarm) :: evs)
+    /-- Context ends; after stop tick/touch + answers a warm restart, then on from an entry. -/
+  | stopCrashWarm {t t' : TCtl} {i k : Nat} {evs rest : List (Nat × Ev)} (dm : Nat) :
+      t.owed = none → code.instr t.pc = some .stop → x.DomainAt c i dm → StopTail x hw c dm t evs →
+      RestartTCtlOk code c t' → Thread x code hw c t' rest →
+      Thread x code hw c t ((i, .endCtx c) :: (evs ++ (k, .crashWarm) :: rest))
 
 end Gabbro.Core.Axiomatic

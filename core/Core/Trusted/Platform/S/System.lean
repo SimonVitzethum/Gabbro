@@ -76,6 +76,7 @@ def exchangesAll (img : SImage) (tr : STrace) : List (Nat × Bool × Nat × Nat 
         | none, none => none
       | none => none
     | some (_, SEv.crash) => some (0, false, 1, 0, 0, [])
+    | some (_, SEv.crashWarm) => some (0, false, 1, 0, 0, [])
     | some (_, SEv.trap _) => some (0, false, 3, 0, 0, [])
     | _ => none
 
@@ -100,7 +101,7 @@ def detection (img : SImage) (tr : STrace) (c p : Nat) : Option Nat :=
     such a program fails this leg. -/
 def envMasked (tr : STrace) : List SEv :=
   tr.filterMap fun p => match p.2 with
-    | .outside .. | .crash | .glitch .. | .evict _ => some p.2
+    | .outside .. | .crash | .crashWarm | .glitch .. | .evict _ => some p.2
     | _ => none
 
 /-- The last step at which some context detects a fault at the point `p`, if any. -/
@@ -230,6 +231,7 @@ noncomputable def endViewSegS (imgs : Nat → SImage) (trs : Nat → STrace) (dl
     let (out, lastReset) := acc
     match (trs e.1)[i]? with
     | some (_, SEv.crash) => (out ++ [none], lastReset)
+    | some (_, SEv.crashWarm) => (out ++ [none], lastReset)
     | some (_, SEv.call _ n args _ _) => match (imgs e.1).io.output n args with
       | some (ch, q, _) => if ch = e.2.1 then (out ++ [some (side, q)], lastReset) else acc
       | none =>
@@ -243,6 +245,7 @@ noncomputable def endViewSegS (imgs : Nat → SImage) (trs : Nat → STrace) (dl
               let bc := ((List.range (Classical.choose h.2)).filter fun j =>
                 match (trs e.2.2.1)[j]? with
                 | some (_, SEv.crash) => true
+                | some (_, SEv.crashWarm) => true
                 | _ => false).getLast?
               match bc with
               | some cMax =>
@@ -336,12 +339,12 @@ def FairSysS (imgs : Nat → SImage) (oss : Nat → Os) (hws : Nat → SHw) (n :
   (∀ k t th, k < n → (∀ s, SRun (imgs k) (oss k) (hws k) (SState.start (oss k)) (trs t k) s →
       ∃ u, s.threads th = some u ∧ u.buf ≠ []) →
     ∃ t' p, t ≤ t' ∧ trs (t' + 1) k = trs t' k ++ [p] ∧
-      ((∃ q, p.2 = .drain th q) ∨ p.2 = .crash ∨
+      ((∃ q, p.2 = .drain th q) ∨ p.2 = .crash ∨ p.2 = .crashWarm ∨
         ∀ s, SRun (imgs k) (oss k) (hws k) (SState.start (oss k)) (trs (t' + 1) k) s →
           ∀ u, s.threads th = some u → u.buf = [])) ∧
   ∀ k t th a, k < n → (∀ s, SRun (imgs k) (oss k) (hws k) (SState.start (oss k)) (trs t k) s →
       (th, a) ∈ s.flushing) →
-    ∃ t' p, t ≤ t' ∧ trs (t' + 1) k = trs t' k ++ [p] ∧ (p.2 = .flushDone th a ∨ p.2 = .crash)
+    ∃ t' p, t ≤ t' ∧ trs (t' + 1) k = trs t' k ++ [p] ∧ (p.2 = .flushDone th a ∨ p.2 = .crash ∨ p.2 = .crashWarm)
 
 /-- A chain of system runs is fair (`SystemFairS`): it is a strongly fair chain (`FairSysS`).
     On S there is no delivery duty in fairness: a loss is the absence of every delivery of the
@@ -381,13 +384,14 @@ def SystemKept (imgs : Nat → SImage) (oss : Nat → Os) (hws : Nat → SHw) (n
     (∀ l ∈ w, (hws l.a).authenticLink = true → (hws l.b).authenticLink = true →
       ∀ e ∈ l.ends, ∀ q side ts, (imgs e.1).decl.session e.2.1 = some (q, side, ts) →
       SessionWalksStarts ts 0 (endViewSegS imgs trs dlv e side)) ∧
-    ((∀ k (i : Nat) (s : SState), (trs k)[i]? ≠ some (s, SEv.crash)) →
+    ((∀ k (i : Nat) (s : SState), (trs k)[i]? ≠ some (s, SEv.crash) ∧ (trs k)[i]? ≠ some (s, SEv.crashWarm)) →
     (CallersBelow imgs w → ∀ k t th s, k < n → SRun (imgs k) (oss k) (hws k) (SState.start (oss k)) (trs k) s →
       s.threads t = some th → th.done = false → t ∉ s.stopping.map Prod.fst →
       (∃ k', WaitsOnS imgs oss hws w trs dlv k k' t) ∨
       ∃ trs' dlv', SysRun imgs oss hws n w trs' dlv' ∧ (∀ k', k' < n → trs k' <+: trs' k') ∧
         (∀ k' i j, dlv k' i = some j → dlv' k' i = some j) ∧
-        (∀ k' (i : Nat) (s : SState), k' < n → (trs' k')[i]? ≠ some (s, SEv.crash)) ∧
+        (∀ k' (i : Nat) (s : SState), k' < n → (trs' k')[i]? ≠ some (s,
+          SEv.crash) ∧ (trs' k')[i]? ≠ some (s, SEv.crashWarm)) ∧
         (∀ k' (i : Nat) (s : SState) a v, k' < n → (trs k').length ≤ i → (trs' k')[i]? ≠ some (s, SEv.fault a v)) ∧
         (∀ k' (i : Nat) (s : SState) q r v, k' < n → (trs k').length ≤ i → (trs' k')[i]? ≠ some (s, SEv.glitch q r v)) ∧
         ∃ i, (trs k).length ≤ i ∧ AdvancesAt (imgs k) (oss k) (hws k) (trs' k) i t) ∧
@@ -397,7 +401,8 @@ def SystemKept (imgs : Nat → SImage) (oss : Nat → Os) (hws : Nat → SHw) (n
       (∃ p ∈ g, ¬ PendingAtEndS imgs oss hws trs p.1 p.2) →
       ∃ trs' dlv', SysRun imgs oss hws n w trs' dlv' ∧ (∀ k', k' < n → trs k' <+: trs' k') ∧
         (∀ k' i j, dlv k' i = some j → dlv' k' i = some j) ∧
-        (∀ k' (i : Nat) (s : SState), k' < n → (trs' k')[i]? ≠ some (s, SEv.crash)) ∧
+        (∀ k' (i : Nat) (s : SState), k' < n → (trs' k')[i]? ≠ some (s,
+          SEv.crash) ∧ (trs' k')[i]? ≠ some (s, SEv.crashWarm)) ∧
         (∀ k' (i : Nat) (s : SState) a v, k' < n → (trs k').length ≤ i → (trs' k')[i]? ≠ some (s, SEv.fault a v)) ∧
         (∀ k' (i : Nat) (s : SState) q r v, k' < n → (trs k').length ≤ i → (trs' k')[i]? ≠ some (s, SEv.glitch q r v)) ∧
         ∃ p ∈ g, ∃ i, (trs p.1).length ≤ i ∧ AdvancesAt (imgs p.1) (oss p.1) (hws p.1) (trs' p.1) i p.2))) ∧
@@ -405,10 +410,11 @@ def SystemKept (imgs : Nat → SImage) (oss : Nat → Os) (hws : Nat → SHw) (n
     SystemFairS imgs oss hws n w trs dlvs →
     ¬ ∃ (t₀ : Nat) (g : List (Nat × Nat)), g ≠ [] ∧
       (∀ s, t₀ ≤ s → ∀ p ∈ g, ∀ (st : SState) i, (trs t₀ p.1).length ≤ i →
-        (trs s p.1)[i]? ≠ some (st, SEv.crash)) ∧
+        (trs s p.1)[i]? ≠ some (st, SEv.crash) ∧ (trs s p.1)[i]? ≠ some (st, SEv.crashWarm)) ∧
       (∀ t l e i v kt, (e.2.2.1, kt) ∈ g →
         ExpectedSendS imgs oss hws w trs t₀ t i l e v kt →
-        (∀ s st i', t ≤ s → (trs t e.1).length ≤ i' → (trs s e.1)[i']? ≠ some (st, SEv.crash)) ∧
+        (∀ s st i', t ≤ s → (trs t e.1).length ≤ i' → (trs s e.1)[i']? ≠ some (st,
+          SEv.crash) ∧ (trs s e.1)[i']? ≠ some (st, SEv.crashWarm)) ∧
         (∃ t', (dlvs t' e.1 i).isSome)) ∧ ∀ p ∈ g, p.1 < n ∧
       ((∃ p' ∈ g, (∀ t j q l v, t₀ ≤ t → (trs t₀ p.1).length ≤ j → (trs t p.1).input (imgs p.1) j p.2 q l v →
           ¬ ∃ lk ∈ w, ∃ e ∈ lk.ends, e.1 = p.1 ∧ e.2.1 = q ∧ e.2.2.1 = p'.1) ∧
