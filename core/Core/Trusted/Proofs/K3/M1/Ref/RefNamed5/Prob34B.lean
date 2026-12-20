@@ -259,7 +259,8 @@ theorem x34_hb_lt {v n a b : Nat} (h : Hb (x34 v n) a b) : a < b := by
       ⟨hlt, hor⟩ | ⟨_, _, _, _, _, _, -, -, -, -, hlt, -, -, -⟩ |
       ⟨_, _, _, _, -, -, -, -, hlt, -, -, -⟩ |
       ⟨_, _, _, _, _, _, _, _, _, _, _, hlt, -, -, -⟩ |
-      ⟨_, _, _, _, _, _, _, _, _, _, hlt, -, -, -⟩ | hdrain
+      ⟨_, _, _, _, _, _, _, _, _, _, hlt, -, -, -⟩ |
+      ⟨_, _, _, hw, -⟩
     · exact hlt
     · exact h.1
     · exact hlt
@@ -269,8 +270,7 @@ theorem x34_hb_lt {v n a b : Nat} (h : Hb (x34 v n) a b) : a < b := by
     · exact hlt
     · exact hlt
     · exact hlt
-    · obtain ⟨h', e', l', hnew, -⟩ := hdrain
-      exact hnew.2.2.2.1
+    · exact hw.2.2.2.1
   | trans _ _ ih1 ih2 => exact Nat.lt_trans ih1 ih2
 
 /-- A prefix execution is well formed. -/
