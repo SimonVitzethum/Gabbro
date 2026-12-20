@@ -84,8 +84,9 @@ public meta def trustedBaseModules : List Name := [
    `Core.Trusted.Axiomatic.Reach, `Core.Trusted.Axiomatic.ProbB, `Core.Trusted.Axiomatic.Timing,
    `Core.Trusted.Axiomatic.Sites, `Core.Trusted.Axiomatic.ComposeB, `Core.Trusted.Axiomatic.IdealB,
    `Core.Trusted.Goal.Legs, `Core.Trusted.Goal.Legs2, `Core.Trusted.Goal.LegsS,
-   `Core.Trusted.Goal.StatementBase, `Core.Trusted.Goal.StatementNonVacuous,
-   `Core.Trusted.Goal.StatementNonVacuous2, `Core.Trusted.Goal.Statement]
+   `Core.Trusted.Goal.StatementBase, `Core.Trusted.Goal.StatementNonVacuousHead,
+   `Core.Trusted.Goal.StatementNonVacuous, `Core.Trusted.Goal.StatementNonVacuous2,
+   `Core.Trusted.Goal.Statement]
 
 /-- Tier 3 of the trusted base (PERFECT-MODEL §7): the HARDWARE rows, `Platform/Hardware`, the device rows
     (`Platform/Devices`, `DevicesIo`, `DevicesSoc`, `DevicesAccel`, `DevicesStd`, and submodules of these
@@ -143,14 +144,18 @@ public meta def trustedPureModules : List Name := trustedBaseModules ++ trustedH
 
 /-- The size limit of tier 1, in weighted lines: every physical line counts
     `max(1, ⌈codepoints/120⌉)`, so a long line cannot hide trusted text, and a tier-1 line over
-    120 codepoints is itself an error (the width rule in `packageErrors`). The value is the measured
-    size (13 135 weighted lines), raised from 13 100 to the measured value for the tier-1 findings
-    (NV presence, the row-16 bound and the blind-contract conjunct) after comment-only cuts, and
-    for the merged `agent/tb-allocfail` tier-1 text. -/
-public meta def trustedBaseLimit : Nat := 13135
+    120 codepoints is itself an error (the width rule in `packageErrors`). The limit only falls;
+    it rises only to the measured value when a verified finding requires tier-1 text that
+    comment-only cuts cannot fit (PERFECT-MODEL §7 states the same rule). The value is the measured
+    size (13 155 weighted lines), raised from 13 100 to the measured value for the tier-1 findings
+    (NV presence, the row-16 bound and the blind-contract conjunct), for the merged
+    `agent/tb-allocfail` tier-1 text, and for the `StatementNonVacuous` split (rows 24–27 in the
+    blind-contract conjunct) after comment-only cuts. -/
+public meta def trustedBaseLimit : Nat := 13155
 
 /-- The size limit of tier 3 (the hardware rows), in the same weighted lines as `trustedBaseLimit` and
-    under the same width rule. The value is the measured size (6 266 weighted lines), raised from
+    under the same width rule. The limit only falls; it rises only to the measured value under the
+    rule at `trustedBaseLimit`. The value is the measured size (6 266 weighted lines), raised from
     6 250 to the measured value for the tier-3 findings (S ask-once, label flow, source uniqueness
     and injective delivery) after comment-only cuts. -/
 public meta def trustedHardwareLimit : Nat := 6266
