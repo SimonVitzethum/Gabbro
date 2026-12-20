@@ -262,7 +262,7 @@ theorem temporal_drain_loses_refutable :
   · rw [he2] at hev; cases hev
   · rw [he2] at hev; cases hev
   · rw [he2] at hev; cases hev
-  · exact absurd hwf (by decide)
+  · cases hwf
   · rw [he2] at hev; cases hev
 
 end Gabbro.Core.Goal

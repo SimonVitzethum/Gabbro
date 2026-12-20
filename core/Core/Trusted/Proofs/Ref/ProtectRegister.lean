@@ -307,7 +307,7 @@ theorem not_typedFree_before_alloc :
   have h1 := hall 0 1 ⟨0, 0, false⟩ 0 0 rfl
   rcases h1 with hw | ⟨a, -, -, -, -, -, -, -, -, -, hb, -, -⟩
   · cases hw
-  · have hlt : a < 0 := typedWitness_hb_forward hb
+  · have hlt : a < 0 := typedWitness_hb_forward a 0 hb
     omega
 
 /-- On the non-creator witness, the free clause of `Typed` fails: the only
@@ -324,7 +324,7 @@ theorem not_typedFree_noncreator :
   rcases h1 with hw | ⟨a, s1, s2, s3, s4, s5, s6, s7, s8, hev2, hb, -, -⟩
   · cases hw
   · have ha0 : a = 0 := by
-      have hlt : a < 1 := typedWitness_hb_forward hb
+      have hlt : a < 1 := typedWitness_hb_forward a 1 hb
       omega
     rw [ha0] at hev2
     have he0 : typedWitnessOther.event 0 =
