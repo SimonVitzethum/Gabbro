@@ -22,6 +22,19 @@ variable {dur : Option (Nat × Nat)}
 /-- The value the update at the index gives its word `l`: the value of a write or a fault, the free
     contents of a fresh allocation at `l`; zero for none, an allocation, an erasure or a partial reset. -/
 def valueIn (l : Nat) (evs : List Ev) : Option Nat → Nat
+  | some u => match evs[u]? with
+    | some (.access _ e _ _) => e.value
+    | some (.devWrite _ e) => e.value
+    | some (.fault _ v) => v
+    | some (.allocFresh _ _ _ _ _ _ _ _ _ _ _ content) => content l
+    | some (.drainDev l') => ((lastWhere u (fun k => match evs[k]? with
+        | some (.devWrite _ e) => e.kind.writes && decide (e.loc = l')
+        | _ => false)).bind fun k => match evs[k]? with
+        | some (.devWrite _ e) => some e.value
+        | _ => none).getD 0
+    | _ => 0
+  | none => 0
+
 /-- The label, owner and kind A records for a cell, as B reads them. -/
 def cellKey (cell : Cell) : Nat × Nat × CellKind := (cell.label, cell.owner, toCellKind cell.kind cell.exec)
 
@@ -50,7 +63,6 @@ structure VisInv (s : State) (evs : List Ev) : Prop where
   labels : ∀ b, (s.cells b).map cellKey = lastKeyAt evs b evs.length
   creator : ∀ b, (s.cells b).map (fun cell => (s.creator b cell.gen, cell.size)) =
     lastCreationAt evs b evs.length
-  pending : ∀ l c ev, s.devPending.find? (fun p => p.2.loc = l) = some (c, ev) →
   pending : ∀ l c via ev, s.devPending.find? (fun p => p.2.2.loc = l) = some (c, via, ev) →
     ∃ (w : Nat) (h : Handle) (e : Event), evs[w]? = some (Ev.devWrite h e) ∧ e.kind.writes = true ∧
       e.loc = l ∧ e.value = ev.value ∧

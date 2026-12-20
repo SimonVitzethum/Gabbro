@@ -187,6 +187,8 @@ theorem lockStep_read {s : State} {evs : List Ev} {lk : Nat → Option (Ctx × N
     simp only [readStep, lockStep, Step.apply, h]
   | crash =>
     simp only [readStep, lockStep, Step.apply]
+  | crashWarm =>
+    simp only [readStep, lockStep, Step.apply]
   | restore snap => exact absurd rfl (hr snap)
   | _ =>
     simp only [readStep, Step.apply]
@@ -240,6 +242,9 @@ theorem ticketStep_read {s : State} {evs : List Ev}
       · unfold Gabbro.Core.Ref.upd
         simp only [hl, ↓reduceIte]
   | crash =>
+    simp only [readStep, ticketStep, Step.apply]
+    exact Prod.ext rfl h2
+  | crashWarm =>
     simp only [readStep, ticketStep, Step.apply]
     exact Prod.ext rfl h2
   | restore snap => exact absurd rfl (hr snap)
