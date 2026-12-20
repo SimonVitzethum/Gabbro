@@ -102,11 +102,9 @@ theorem runLockDiscipline_temporal : Temporal runLockDiscipline := by
   · intro a b base size1 size2 gen o1 o2 l1 l2 k1 k2 p1 p2 ha hb
     rcases ha with ⟨c, dur, _, _, hev⟩ | ⟨c, dur, _, _, _, hev⟩ <;>
       obtain ⟨rfl, heq⟩ := runLockDiscipline_event a _ hev <;> cases heq
-    obtain ⟨c, dur, _, _, hev⟩ := ha
-    obtain ⟨rfl, heq⟩ := runLockDiscipline_event a _ hev
-    cases heq
   · intro i l w h e hi _
     obtain ⟨rfl, heq⟩ := runLockDiscipline_event i _ hi
+    cases heq
 
 theorem runLockDiscipline_disjoint : Disjoint runLockDiscipline := by
   have hsize : ∀ a b s g o l k p, runLockDiscipline.Created a b s g o l k p →

@@ -83,8 +83,9 @@ theorem runCurrent_askprovenance : AskProvenance runCurrent := by
     exact Hb.trans runCurrent_hb23 runCurrent_hb34
   have hnc : ∀ a b, ¬ runCurrent.CrashBetween a b := by
     rintro a b ⟨k, hk, _⟩
-    rcases runCurrent_event k _ hk with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩ |
-      ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
+    rcases hk with hk | hk <;>
+      rcases runCurrent_event k _ hk with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩ |
+        ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
   have hctx : e.ctx = 0 := by
     rcases runCurrent_event i _ hev with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩ |
       ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq <;> rfl
