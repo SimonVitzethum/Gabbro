@@ -176,7 +176,9 @@ theorem hb_append_iff_inout {base : Nat} {y : Execution} (hWF : y.WellFormed)
       · rcases hrev with ⟨hh, e, a, d, c, h2, hiEv, hjEv, hbase, hgen, hlt, hnc, hctx, hns⟩ |
           ⟨hh, e, c, h2, hiEv, hjEv, hbase, hgen, hlt, hnc, hctx, hns⟩ |
           ⟨hh, cg, ddg, ag, shpg, c, h2, hiEv, hjEv, hbase, hgen, hlt, hnc, hctx, hns⟩ |
-          ⟨hh, csh, ddsh, shpsh, c, h2, hiEv, hjEv, hbase, hgen, hlt, hnc, hctx, hns⟩
+          ⟨hh, csh, ddsh, shpsh, c, h2, hiEv, hjEv, hbase, hgen, hlt, hnc, hctx, hns⟩ |
+          ⟨hh, e, l, hnew, -⟩ |
+          ⟨hh, e, l, hnew, -⟩
         · apply Hb.sw
           apply Or.inr
           apply Or.inr
@@ -237,6 +239,7 @@ theorem hb_append_iff_inout {base : Nat} {y : Execution} (hWF : y.WellFormed)
           apply Or.inr
           apply Or.inr
           apply Or.inr
+          apply Or.inl
           refine ⟨hh, csh, ddsh, shpsh, c, h2, ?_, ?_, hbase, hgen, hlt, ?_, hctx, ?_⟩
           · rw [← ofList_append_event hWF tail hi]
             exact hiEv
@@ -246,6 +249,10 @@ theorem hb_append_iff_inout {base : Nat} {y : Execution} (hWF : y.WellFormed)
             exact hnc k hk1 hk2 ((hev k (by omega)).trans hkcr)
           · rintro ⟨s, c0, d, hsj, hsp⟩
             exact hns ⟨s, c0, d, hsj, (hev s (by omega)).trans hsp⟩
+        · have hiy : y.event i = some (.devWrite hh e) := by
+            rw [← ofList_append_event hWF tail hi]
+            exact hnew.1
+          exact (bformInout_not_devWrite (hcls _ _ hiy) rfl).elim
     | @trans i m j h1 h2 ih1 ih2 =>
       have hzWF := ofList_wellFormed_any (evs := evList y ++ tail) (dom := dom)
         (dur := none)
@@ -334,6 +341,7 @@ theorem hb_append_iff_inout {base : Nat} {y : Execution} (hWF : y.WellFormed)
           apply Or.inr
           apply Or.inr
           apply Or.inr
+          apply Or.inl
           refine ⟨hh, csh, ddsh, shpsh, c, h2, ?_, ?_, hbase, hgen, hlt, ?_, hctx, ?_⟩
           · rw [hev i hi]
             exact hiEv
@@ -344,6 +352,7 @@ theorem hb_append_iff_inout {base : Nat} {y : Execution} (hWF : y.WellFormed)
           · rintro ⟨s, c0, d, hsj, hsp⟩
             exact hns ⟨s, c0, d, hsj,
               (hev s (by omega)).symm.trans hsp⟩
+        · exact (bformInout_not_devWrite (hcls _ _ hnew.1) rfl).elim
     | @trans i m j h1 h2 ih1 ih2 =>
       have hki : i < m := hWF.hbForward _ _ h1
       have hkj : m < j := hWF.hbForward _ _ h2
