@@ -130,7 +130,7 @@ theorem ends_noEndCtx_h2 {M : CodeModel} (hE : M.elaborate = elaborateText)
       ∀ vv dd cell w rd shp, ch.1 ≠ some (.act 0 (some (.endCtx 0 shp)) vv dd cell w rd) := by
   have hfirst := endsAdv_first hE hf hc
   have hsecond := endsAdv_second hE hf hc hd
-  intro ch hmem vv dd cell w rd hcon
+  intro ch hmem vv dd cell w rd shp hcon
   rw [List.mem_append] at hmem
   rcases hmem with h1 | h1
   · simp only [List.mem_singleton] at h1
