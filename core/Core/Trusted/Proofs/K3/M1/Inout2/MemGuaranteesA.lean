@@ -271,19 +271,15 @@ theorem k3m1_memFam_aGuarantees {M : CodeModel} {txt : String} {base : Nat}
         ⟨ri, rj, l, hi, -, hw, -, -, -, -⟩ | ⟨c, a, b, d, e1, hi, -, -, -, -⟩ |
         ⟨c, key, n, p, al, d, e1, hi, -, -, -, -⟩ |
         ⟨ri, l, c', e1, -, -, hj, -, -, -, -⟩ |
-        ⟨c, v, ev, a, d, l, cw, vw, ew, hi, hj, -, -, -, -, -, -⟩ |
-        ⟨l, cw, vw, ew, c, v, ev, a, d, hi, hj, -, -, -, -, -, -⟩ |
+        ⟨c, v, ev, a, d, l, cw, vw, ew, hi, hj, -, -, hfind, -, -, -⟩ |
+        ⟨l, cw, vw, ew, c, v, ev, a, d, hi, hj, -, -, hfind, -, -, -⟩ |
         ⟨c, v, ev, c', e, hi, hj, -, -, -, -⟩ |
-        ⟨l, cw, vw, ew, c', e, hi, hj, -, -, -, -, -, -⟩)
+        ⟨l, cw, vw, ew, c', e, hi, hj, hfind, -, -, -, -, -⟩)
       · exact hconf.2.1 ((allowed_access_ctx_mem
           (hallowed _ (List.mem_of_getElem? hi))).2.trans
           (allowed_access_ctx_mem (hallowed _ (List.mem_of_getElem? hj))).2.symm)
       · exact allowed_bind_capEnded_false_mem hallowed he1
       · exact allowed_ne_wrap_mem (hallowed _ (List.mem_of_getElem? hi)) rfl
-      · exact allowed_ne_erase_mem (hallowed _ (List.mem_of_getElem? hj)) rfl
-      · exact allowed_ne_access_mem (hallowed _ (List.mem_of_getElem? hi)) rfl
-      · exact allowed_ne_access_mem (hallowed _ (List.mem_of_getElem? hj)) rfl
-      · exact allowed_ne_erase_mem (hallowed _ (List.mem_of_getElem? hj)) rfl
       · exact allowed_ne_erase_mem (hallowed _ (List.mem_of_getElem? hj)) rfl
       · rcases hri with hr1 | hr1
         · exact allowed_not_readsMem_mem (hallowed _ (List.mem_of_getElem? hi)) hr1
@@ -292,6 +288,16 @@ theorem k3m1_memFam_aGuarantees {M : CodeModel} {txt : String} {base : Nat}
       · exact allowed_ne_ctEq_mem (hallowed _ (List.mem_of_getElem? hi)) rfl
       · exact allowed_ne_crypto_mem (hallowed _ (List.mem_of_getElem? hi)) rfl
       · exact allowed_ne_erase_mem (hallowed _ (List.mem_of_getElem? hj)) rfl
+      · have hinv := memRefInv_after_take_emitted F hf hc (memInv_init F) hr (List.getElem?_eq_some_iff.mp hj).1
+        rw [hinv.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2] at hfind
+        cases hfind
+      · have hinv := memRefInv_after_take_emitted F hf hc (memInv_init F) hr (List.getElem?_eq_some_iff.mp hi).1
+        rw [hinv.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2] at hfind
+        cases hfind
+      · exact allowed_ne_erase_mem (hallowed _ (List.mem_of_getElem? hj)) rfl
+      · have hinv := memRefInv_after_take_emitted F hf hc (memInv_init F) hr (List.getElem?_eq_some_iff.mp hi).1
+        rw [hinv.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2] at hfind
+        cases hfind
     · intro d b hb
       rw [hbudget d] at hb
       cases hb
