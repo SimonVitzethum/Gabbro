@@ -182,8 +182,8 @@ theorem witTraceFrom0 {tr : List (Option CEv × CSys)} (h : Trace witStep witU0 
 
 /-- The current-answers leg over A, satisfiable by the concrete two-context witness: the outside
     party `1` receives an answer and grants a handle (shape `8`); context `0` picks it and stores
-    through it. The store's only answer dependence is that outside answer, current at `1` as its
-    newest received answer for its question. -/
+    through it. The store's only answer dependence is that outside answer, tagged with its receiving
+    context `1` and receipt index `0`, current at `1` as its newest received answer for its question. -/
 theorem answersCurrent_erfuellbar :
     ∃ (step : CSys → Option CEv → CSys → Prop) (code : Code) (u₀ : CSys) (outside : Ctx → Bool),
       AnswersCurrent step code u₀ outside :=
@@ -245,9 +245,11 @@ theorem answersCurrent_erfuellbar :
               [(some witEv1, witU1), (some witEv2, witU2), (some witEv3, witU3)] 2 0).at
             ((preState witU0
               [(some witEv1, witU1), (some witEv2, witU2), (some witEv3, witU3)] 2).ctl 0).pc).deps
-            (.pick 0 1) (fun rr => (((preState witU0
-              [(some witEv1, witU1), (some witEv2, witU2), (some witEv3, witU3)] 2).ctl 0).msg rr).toList) =
-            ([] : List Msg) := rfl
+            (.pick 0 1) (fun rr => msgAnsOf ((preState witU0
+              [(some witEv1, witU1), (some witEv2, witU2), (some witEv3, witU3)] 2).ref)
+              (crashEpoch [(some witEv1, witU1), (some witEv2, witU2), (some witEv3, witU3)] 2) 0
+              ((preState witU0 [(some witEv1, witU1), (some witEv2, witU2), (some witEv3, witU3)] 2).ctl 0) rr) =
+            ([] : List Ans) := rfl
         rw [hdeps] at hm
         cases hm
     · have hk : k < 4 := by
@@ -279,9 +281,13 @@ theorem answersCurrent_erfuellbar :
               [(some witEv1, witU1), (some witEv2, witU2), (some witEv3, witU3), (some witEv3, witU4)]
               2 0).at ((preState witU0
               [(some witEv1, witU1), (some witEv2, witU2), (some witEv3, witU3), (some witEv3, witU4)]
-              2).ctl 0).pc).deps (.pick 0 1) (fun rr => (((preState witU0
+              2).ctl 0).pc).deps (.pick 0 1) (fun rr => msgAnsOf ((preState witU0
               [(some witEv1, witU1), (some witEv2, witU2), (some witEv3, witU3), (some witEv3, witU4)]
-              2).ctl 0).msg rr).toList) = ([] : List Msg) := rfl
+              2).ref) (crashEpoch
+              [(some witEv1, witU1), (some witEv2, witU2), (some witEv3, witU3), (some witEv3, witU4)] 2) 0
+              ((preState witU0
+              [(some witEv1, witU1), (some witEv2, witU2), (some witEv3, witU3), (some witEv3, witU4)]
+              2).ctl 0) rr) = ([] : List Ans) := rfl
         rw [hdeps] at hm
         cases hm
       · simp only [witEv3, List.getElem?_cons_succ, List.getElem?_cons_zero, Option.map_some,
@@ -298,17 +304,21 @@ theorem answersCurrent_erfuellbar :
               [(some witEv1, witU1), (some witEv2, witU2), (some witEv3, witU3), (some witEv3, witU4)]
               3 0).at ((preState witU0
               [(some witEv1, witU1), (some witEv2, witU2), (some witEv3, witU3), (some witEv3, witU4)]
-              3).ctl 0).pc).deps (.store 0 2 3 .rlx 0 0 none) (fun rr => (((preState witU0
+              3).ctl 0).pc).deps (.store 0 2 3 .rlx 0 0 none) (fun rr => msgAnsOf ((preState witU0
               [(some witEv1, witU1), (some witEv2, witU2), (some witEv3, witU3), (some witEv3, witU4)]
-              3).ctl 0).msg rr).toList) = [witMsg] := rfl
+              3).ref) (crashEpoch
+              [(some witEv1, witU1), (some witEv2, witU2), (some witEv3, witU3), (some witEv3, witU4)] 3) 0
+              ((preState witU0
+              [(some witEv1, witU1), (some witEv2, witU2), (some witEv3, witU3), (some witEv3, witU4)]
+              3).ctl 0) rr) = [Ans.receipt 1 0 0 witMsg] := rfl
         rw [hdeps] at hm
-        have hm2 : m = witMsg := List.mem_singleton.mp hm
+        have hm2 : m = Ans.receipt 1 0 0 witMsg := List.mem_singleton.mp hm
         subst hm2
-        refine ⟨1, ?_⟩
+        refine Or.inr ?_
         show takenBy witOutside witCode witU0
           [(some witEv1, witU1), (some witEv2, witU2), (some witEv3, witU3), (some witEv3, witU4)]
-          3 1 witMsg.qid = some witMsg
-        rfl⟩
+          3 (Ans.receipt 1 0 0 witMsg) = some (Ans.receipt 1 0 0 witMsg)
+        rfl
 
 
 end Gabbro.Core.Axiomatic

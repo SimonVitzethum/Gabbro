@@ -4,14 +4,11 @@ public import Core.Trusted.Runs.Forms
 
 /-
   Flow through control and the provenance of answers, as legs over the code of A (and, with the same rules,
-  of B in `Axiomatic.FlowB`): the machines stay as they are, and the legs follow each context along a run with
-  a shadow of its registers. A branch puts the label and the answers of its register on the control of the
-  context until the branch joins, at the nearest address every way on from it comes to (`Code.joinAt`); a
-  branch without one stays on the control for the rest of the start. Every value written under a control
-  carries it, a handle chosen by an index carries the index, and a payload taken from an answer carries the answer. A
-  branch that runs again (a loop) keeps the labels it gathered and depends on its newest answers
-  only. A value a context keeps in memory carries the label of its cell (the flow legs bound what is written
-  there); its answers are followed through registers, control and the words it stores and loads again.
+  of B in `Axiomatic.FlowB`): each context is followed by a shadow of its registers. A branch puts its
+  register's label and answers on the control until the nearest join (`Code.joinAt`), or for the rest of
+  the start without one; a loop keeps gathered labels and depends on its newest answers only. Values under
+  a control, index-chosen handles and taken payloads carry what they depend on; answers in memory are
+  followed through stored and loaded words, whose cell label the flow legs bound.
 -/
 
 @[expose] public section
@@ -84,11 +81,10 @@ structure Shadow (α : Type) where
   /-- Memory faults at event indices below this bound have been planted in `memAns` (on B, where faults are
       not steps of a context; on A they are steps and plant themselves). -/
   faultsTo : Nat
-  /-- The label of the memory shape, globally: of every shape-carrying step of every context and of the
-      outside (an allocation's size and control; a free, grant, share, quarantine or revoke's cell, handle
-      and control; a preempt's passed-on cells, victim and control; an end's or domain change's control), as
-      the machine's `shapeLab`/`shapeAt` collects them. Whether a further allocation fits and which handle
-      a `pick` sees depends on the whole shape, so every context's shadow collects all of it. -/
+  /-- The global memory-shape label: every shape-carrying step's contribution (allocation size and control;
+      free/grant/share/quarantine/revoke cell, handle and control; preempt's passed-on cells, victim and
+      control; an end's or domain change's control), as `shapeLab`/`shapeAt` collects it. Whether an
+      allocation fits and which handle `pick` sees depends on the whole shape, so every shadow collects it. -/
   shape : Nat
   /-- The answers the shape label depends on, as `shape` collects them: an allocation's status and handle
       and a picked handle carry the shape answers from before it, and each shape-carrying step adds its own
@@ -106,8 +102,8 @@ def Shadow.empty : Shadow α :=
 
 /-- A register a fault of the processor set carries a value of the fault's choosing, not the program's:
     taint it with bit 64, so no flow from it reaches a cell or channel below that bit (`FlowsKept`), and
-    record the phantom answer `ph` (one no take produced: on A a payload of `2 ^ 64`, which no receive
-    carries; on B an event index past the end of the execution) in its answer dependence and its handle's,
+    record the phantom answer `ph` (one no take produced: on A the phantom tag, on B an event index
+    past the end of the execution) in its answer dependence and its handle's,
     for data and for authority alike — so a glitched value reaching an effect breaks the answers legs
     whatever its label. On hardware selected without the `reliablecompute` row such a run is not carried
     by the goal: the checker must refuse the program or the row must be selected, as for the memory-safety leg. -/
@@ -280,9 +276,59 @@ def Shadow.sendLab (sh : Shadow α) (qid payload label : Nat) (released : Bool) 
 def Shadow.deps (sh : Shadow α) (ins : Instr) (msgAns : Reg → List α) : List α :=
   if ins.effect then sh.inAns ins msgAns else []
 
+/-- An answer with its provenance on A, as B names an answer by its receive event: a receipt carries the
+    receiving context, the crash epoch (a crash empties `received`, so indices alone would repeat) and the
+    index in `received` since that crash, and the message; the clock phantom is current itself (B's index
+    past the end); a fault or glitch phantom is never current. -/
+inductive Ans where
+  | receipt (c : Ctx) (epoch idx : Nat) (m : Msg)
+  | clock
+  | phantom
+  deriving DecidableEq
+
+/-- The question a tagged answer belongs to; a phantom belongs to the clock's question. -/
+def Ans.qid : Ans → Nat
+  | .receipt _ _ _ m => m.qid
+  | .clock => 2 ^ 64
+  | .phantom => 2 ^ 64
+
+/-- The last receipt before `bound` among the first `bound` entries of `received` matching `p`, by index. -/
+def lastReceivedIdx (s : State) (bound : Nat) (p : Ctx × Msg → Bool) : Option (Nat × Msg) :=
+  ((List.range s.received.length).reverse.find? fun i => i < bound && match s.received[i]? with
+    | some e => p e
+    | none => false).bind fun i => (s.received[i]?).map fun e => (i, e.2)
+
+/-- The tagged newest receipt for question `q` of context `c` in `s`, in crash epoch `ep`. -/
+def newestTagged (s : State) (ep : Nat) (c : Ctx) (q : Nat) : Option Ans :=
+  (lastReceivedIdx s s.received.length (fun e => decide (e.1 = c ∧ e.2.qid = q))).map fun p =>
+    Ans.receipt c ep p.1 p.2
+
+/-- The crashes among the first `k` steps of `tr`: the receipt epoch at step `k`. -/
+def crashEpoch (tr : List (Option CEv × CSys)) (k : Nat) : Nat :=
+  ((List.range k).filter fun i => match (tr[i]?).map Prod.fst with
+    | some (some (.env .crash)) => true
+    | _ => false).length
+
+/-- The tagged answer message register `m` of `l` in state `s` holds: a take filled it at the received
+    length `l.taken m`, so its receipt is the last matching receipt before that bound (the newest for its
+    question then); a register no take filled, or none matching, carries the phantom, never current. -/
+def msgAnsOf (s : State) (ep : Nat) (c : Ctx) (l : Ctl) (m : Reg) : List Ans :=
+  match l.msg m with
+  | none => []
+  | some msg =>
+    match lastReceivedIdx s (l.taken m) (fun e => decide (e.1 = c ∧ e.2 = msg)) with
+    | some p => [Ans.receipt c ep p.1 msg]
+    | none => [.phantom]
+
+/-- The tagged newest receipt per question of `c` in `s`, in epoch `ep` (as `State.lastTaken`, tagged). -/
+def lastTakenTagged (s : State) (ep : Nat) (c : Ctx) : List Ans :=
+  ((List.range s.received.length).filterMap fun i => match s.received[i]? with
+    | some e => if e.1 = c then some (Ans.receipt c ep i e.2) else none
+    | none => none).foldr (fun a acc => if acc.any (fun a' => a'.qid == a.qid) then acc else a :: acc) []
+
 /-- The shadow of each context after the first `k` steps of a trace of A from `u₀`: a step of a context moves its
     shadow, and a crash starts every shadow anew. -/
-noncomputable def shadowOf (code : Code) (u₀ : CSys) (tr : List (Option CEv × CSys)) : Nat → Ctx → Shadow Msg
+noncomputable def shadowOf (code : Code) (u₀ : CSys) (tr : List (Option CEv × CSys)) : Nat → Ctx → Shadow Ans
   | 0, _ => Shadow.empty
   | k + 1, c =>
     match (tr[k]?).map Prod.fst with
@@ -293,9 +339,9 @@ noncomputable def shadowOf (code : Code) (u₀ : CSys) (tr : List (Option CEv ×
         match code.instr l.pc with
         | some ins =>
           let sh := (shadowOf code u₀ tr k c).step l.pc ins (code.joinAt l.pc) l'.lab l'.capLab
-            (fun m => (l.msg m).toList)
+            (fun m => msgAnsOf (preState u₀ tr k).ref (crashEpoch tr k) c l m)
             (match ins with
-              | .take _ q => some (l.reg q, newestReceived (preState u₀ tr k).ref c (l.reg q))
+              | .take _ q => some (l.reg q, newestTagged (preState u₀ tr k).ref (crashEpoch tr k) c (l.reg q))
               | _ => none)
             (ins.memWords (fun r => (l.cap r).loc) l.addr)
             (match ins with
@@ -307,7 +353,7 @@ noncomputable def shadowOf (code : Code) (u₀ : CSys) (tr : List (Option CEv ×
               | .preempt rr => ((preState u₀ tr k).ref.held (l.reg rr)).foldl
                   (fun a h => joinLabel a (cellLabel (preState u₀ tr k).ref h)) 0
               | _ => 0)
-            ⟨2 ^ 64, 0, 2 ^ 64⟩ (2 ^ 64)
+            .clock (2 ^ 64)
           match ins with
           | .alloc k size label kind _ _ exec =>
             match r with
@@ -345,22 +391,24 @@ noncomputable def shadowOf (code : Code) (u₀ : CSys) (tr : List (Option CEv ×
         match r, code.instr ((preState u₀ tr k).ctl c').pc with
         | some st, some ins =>
           { shC with shape := shC.shape ||| st.shapeContrib
-                     shapeAns := shC.shapeAns ++ (shadowOf code u₀ tr k c').shapeAnsOf ins
-                       (fun m => (((preState u₀ tr k).ctl c').msg m).toList) }
+                 shapeAns := shC.shapeAns ++ (shadowOf code u₀ tr k c').shapeAnsOf ins
+                        (fun m => msgAnsOf (preState u₀ tr k).ref (crashEpoch tr k) c'
+                          ((preState u₀ tr k).ctl c') m) }
         | some st, none => { shC with shape := shC.shape ||| st.shapeContrib }
         | none, _ => shC
     | some (some (.env .crash)) =>
       (shadowOf code u₀ tr k c).keepDur (preState u₀ tr k).ref.inDurable
     | some (some (.glitch c' _ r _ _)) =>
-      if c' = c then (shadowOf code u₀ tr k c).taintReg ⟨0, 0, 2 ^ 64⟩ r else shadowOf code u₀ tr k c
+      if c' = c then (shadowOf code u₀ tr k c).taintReg .phantom r else shadowOf code u₀ tr k c
     | some (some (.env (.fault l _))) =>
       { shadowOf code u₀ tr k c with
-        memAns := fun x => if x = l then [⟨0, 0, 2 ^ 64⟩] else (shadowOf code u₀ tr k c).memAns x }
+        memAns := fun x => if x = l then [.phantom] else (shadowOf code u₀ tr k c).memAns x }
     | some (some (.env st)) =>
       { shadowOf code u₀ tr k c with
         shape := (shadowOf code u₀ tr k c).shape ||| st.shapeContrib,
         shapeAns := if st.shapeContrib = 0 then (shadowOf code u₀ tr k c).shapeAns
-          else (shadowOf code u₀ tr k c).shapeAns ++ (preState u₀ tr k).ref.lastTaken st.ctx }
+          else (shadowOf code u₀ tr k c).shapeAns ++
+            lastTakenTagged (preState u₀ tr k).ref (crashEpoch tr k) st.ctx }
     | _ => shadowOf code u₀ tr k c
 
 /-- Flows through control in A: every effect, with what it reads and its open control, stays within the
@@ -394,24 +442,28 @@ def FlowsKept (step : CSys → Option CEv → CSys → Prop) (code : Code) (leve
     | .spawn .. | .join _ | .lock .. | .unlock _ | .stop | .preempt _ => (sh.course ||| lb) = 0
     | _ => True
 
-/-- The last answer context `c'` took for question `q` in A at step `k`, symmetrically to B: a program
-    context's is its shadow's `taken`; an outside context takes nothing, so its last answer is the newest
-    it received (`newestReceived`, the per-question `State.lastTaken`). -/
+/-- The last take of the tagged receipt `a`'s own receiving context in A at step `k`, symmetrically
+    to B (`TakenByB` binds the same origin by its receive event): a program context's is its shadow's
+    `taken` for the question; an outside context takes nothing, so its last answer is its newest tagged
+    receipt for the question (`newestTagged`). A phantom is taken by no context. -/
 noncomputable def takenBy (outside : Ctx → Bool) (code : Code) (u₀ : CSys)
-    (tr : List (Option CEv × CSys)) (k : Nat) (c' : Ctx) (q : Nat) : Option Msg :=
-  if outside c' = true then newestReceived (preState u₀ tr k).ref c' q
-  else (shadowOf code u₀ tr k c').taken q
+    (tr : List (Option CEv × CSys)) (k : Nat) (a : Ans) : Option Ans :=
+  match a with
+  | .receipt c' _ _ m =>
+    if outside c' = true then newestTagged (preState u₀ tr k).ref (crashEpoch tr k) c' m.qid
+    else (shadowOf code u₀ tr k c').taken m.qid
+  | _ => none
 
-/-- Current answers in A: on every run, every answer an effect depends on, through data or control, is
-    that answer's receiving context's last take for its question (`takenBy`). On A answers are values
-    without an origin index, so the receiving context is existentially quantified here (a coincidentally
-    equal message last taken by another context counts); B binds the origin by the receive event. -/
+/-- Current answers in A: on every run, every tagged answer an effect depends on, through data or
+    control, is still the last take of its own receiving context (`takenBy` on that context, its epoch
+    and its receipt index) — never merely an equal message last taken by another context. The clock
+    phantom is current itself, as B's index past the end is; a fault or glitch phantom never is. -/
 def AnswersCurrent (step : CSys → Option CEv → CSys → Prop) (code : Code) (u₀ : CSys)
     (outside : Ctx → Bool) : Prop :=
   ∀ tr, Trace step u₀ tr → ∀ k c r v d cell w rd ins, (tr[k]?).map Prod.fst = some (some (.act c r v d cell w rd)) →
     code.instr ((preState u₀ tr k).ctl c).pc = some ins →
-    ∀ m ∈ ((shadowOf code u₀ tr k c).at ((preState u₀ tr k).ctl c).pc).deps ins
-      (fun r => (((preState u₀ tr k).ctl c).msg r).toList),
-      ∃ c', takenBy outside code u₀ tr k c' m.qid = some m
+    ∀ a ∈ ((shadowOf code u₀ tr k c).at ((preState u₀ tr k).ctl c).pc).deps ins
+      (fun r => msgAnsOf (preState u₀ tr k).ref (crashEpoch tr k) c ((preState u₀ tr k).ctl c) r),
+      a = .clock ∨ takenBy outside code u₀ tr k a = some a
 
 end Gabbro.Core.Ref
