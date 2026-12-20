@@ -194,7 +194,7 @@ theorem memorySafe_inout {M : CodeModel} {txt : String} {base : Nat}
         show memorySafeAt u.ref (.drainDev l)
         cases hstep with
         | env houtStep =>
-          have hmem1 := houtStep.2.2.2.2.1
+          obtain ⟨-, c1, v1, e1, hmem1, -⟩ := houtStep
           exact absurd hmem1 (by rw [hu.1.2.2.2.2.2.2.2.2.2.2.2.2]; exact List.not_mem_nil _))
     (inoutInv_init F) hr).2
   exact hall
