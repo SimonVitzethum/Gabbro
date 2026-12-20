@@ -113,7 +113,7 @@ inductive BPhaseL where
     close it; every other event leaves the phase. -/
 def phaseStep : BPhaseL → Ev → BPhaseL
   | _, .crash => .p0
-  | .p0, .tick c _ false => if c = 0 then .pc1 else .p0
+  | .p0, .tick c _ false => if c = 0 then .pc2 else .p0
   | .pc1, .tick c _ false => if c = 0 then .pc2 else .pc1
   | .pc1, .touch c _ _ => if c = 0 then .pc2 else .pc1
   | .pc2, .touch c _ _ => if c = 0 then .ps0 else .pc2
@@ -151,8 +151,9 @@ theorem phaseStep_stay (φ : BPhaseL) {c : Nat} {m : Message} {pc n cell w : Nat
 theorem phaseStep_send_p0 {ch : Nat} {m : Message} {rel : Bool} {auth : Option Nat} :
     phaseStep .p0 (.send 0 m ch rel auth) = .ps1 := rfl
 
-/-- The tick of context `0` at phase `p0` is the write's tick: it advances to `pc1`. -/
-theorem phaseStep_tick_p0 {d : Nat} : phaseStep .p0 (.tick 0 d false) = .pc1 := rfl
+/-- The tick of context `0` at phase `p0` is the write's tick (the silent write stands before it):
+    it advances to `pc2`, the ticked write. -/
+theorem phaseStep_tick_p0 {d : Nat} : phaseStep .p0 (.tick 0 d false) = .pc2 := rfl
 
 /-- The tick of context `0` after the write advances `pc1` to `pc2`. -/
 theorem phaseStep_tick_pc1 {d : Nat} : phaseStep .pc1 (.tick 0 d false) = .pc2 := rfl

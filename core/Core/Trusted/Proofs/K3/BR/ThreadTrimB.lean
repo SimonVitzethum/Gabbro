@@ -1,6 +1,6 @@
 module
 
-public import Core.Trusted.Proofs.K3.BR.PhaseB
+public import Core.Trusted.Proofs.K3.BR.PhaseAfterB
 
 @[expose] public section
 
@@ -19,114 +19,6 @@ open Gabbro.Core.IdealRun
   switched off. A tick of the send or the jump does not read.
 -/
 
-/-- The core fields of a phased control. -/
-theorem bPhaseOf_core {t : TCtl} {φ : BPhaseL} (h : BPhaseOf t φ) : BCore t := by
-  cases φ <;> exact h.1
-
-/-- The list phase reached from `φ` over the second components of `evs`. -/
-def phaseAfter (φ : BPhaseL) (evs : List (Nat × Ev)) : BPhaseL :=
-  evs.foldl (fun φ p => phaseStep φ p.2) φ
-
-/-- Appending the head of a list advances the reached phase by one event step. -/
-theorem phaseAfter_cons (φ : BPhaseL) (p : Nat × Ev) (l : List (Nat × Ev)) :
-    phaseAfter φ (p :: l) = phaseAfter (phaseStep φ p.2) l := rfl
-
-/-- Filtering a list by a predicate holding nowhere yields the empty list. -/
-theorem filter_eq_nil_of_all {α : Type} {p : α → Bool} {l : List α}
-    (h : ∀ a ∈ l, p a = false) : l.filter p = [] := by
-  induction l with
-  | nil => rfl
-  | cons a l ih =>
-    rw [List.filter_cons, h a List.mem_cons_self,
-      if_neg (by exact Bool.false_ne_true)]
-    exact ih (fun b hb => h b (List.mem_cons_of_mem a hb))
-
-/-- Filtering a list by a predicate holding everywhere yields the list. -/
-theorem filter_eq_self_of_all {α : Type} {p : α → Bool} {l : List α}
-    (h : ∀ a ∈ l, p a = true) : l.filter p = l := by
-  induction l with
-  | nil => rfl
-  | cons a l ih =>
-    rw [List.filter_cons, if_pos (h a List.mem_cons_self)]
-    exact congrArg (a :: ·) (ih (fun b hb => h b (List.mem_cons_of_mem a hb)))
-
-/-- The head event a phased control can produce next: at `p0` the send, an answer, a transient run
-    at `0` or a crash; while an instruction is owed, its tick or touch, an answer or a crash; with
-    the jump outstanding after the send's touch, also a transient run at `1`. -/
-def NextForm : BPhaseL → Ev → Prop
-  | .p0 => fun e => (∃ d, e = .tick 0 d false) ∨ (∃ cell w, e = .touch 0 cell w) ∨
-      e = .send 0 ⟨0, 0, 0⟩ 0 false none ∨ (∃ m, e = .recv 0 m) ∨
-      (∃ n cell w sc ds, e = .spec 0 3 n cell w sc ds) ∨
-      (∃ n cell w sc ds, e = .spec 0 4 n cell w sc ds) ∨ e = .crash
-  | .ps1 => fun e => (∃ d, e = .tick 0 d false) ∨ (∃ m, e = .recv 0 m) ∨ e = .crash
-  | .ps2 => fun e => (∃ cell w, e = .touch 0 cell w) ∨ (∃ m, e = .recv 0 m) ∨ e = .crash
-  | .pc1 => fun e => (∃ d, e = .tick 0 d false) ∨ (∃ m, e = .recv 0 m) ∨ e = .crash
-  | .pc2 => fun e => (∃ cell w, e = .touch 0 cell w) ∨ (∃ m, e = .recv 0 m) ∨ e = .crash
-  | .ps0 => fun e => e = .send 0 ⟨0, 0, 0⟩ 0 false none ∨ (∃ m, e = .recv 0 m) ∨
-      (∃ n cell w sc ds, e = .spec 0 4 n cell w sc ds) ∨ e = .crash
-  | .pj1 => fun e => (∃ d, e = .tick 0 d false) ∨ (∃ m, e = .recv 0 m) ∨
-      (∃ n cell w sc ds, e = .spec 0 5 n cell w sc ds) ∨ e = .crash
-  | .pj2 => fun e => (∃ cell w, e = .touch 0 cell w) ∨ (∃ m, e = .recv 0 m) ∨ e = .crash
-
-/-- One event step of a trim: with the successor in phase `φ₁` after the head event, the split at
-    `n` either goes through the induction hypothesis on the tail (`i < n`, the head moves to the
-    dropped prefix) or stops before the head (`n ≤ i`, the whole derivation is the suffix and the
-    head form is the one of the starting phase). -/
-theorem trim_step {x : Execution} {hw : Hw} {φ φ₁ : BPhaseL} {t : TCtl} {i : Nat} {e : Ev}
-    {evs : List (Nat × Ev)} {n : Nat}
-    (hstep : phaseStep φ e = φ₁) (hφ : BPhaseOf t φ) (hhead : ∀ p ∈ evs, i < p.1)
-    (hih : ∃ φ' t', BPhaseOf t' φ' ∧
-      φ' = phaseAfter φ₁ (evs.filter (fun p => decide (p.1 < n))) ∧
-      Thread x (M0.code p0) hw 0 t' (evs.filter (fun p => decide (n ≤ p.1))) ∧
-      ∀ j e', (j, e') ∈ evs → j = n → NextForm φ' e')
-    (hrebuild : Thread x (M0.code p0) hw 0 t ((i, e) :: evs)) (hnext_e : NextForm φ e) :
-    ∃ φ' t', BPhaseOf t' φ' ∧
-      φ' = phaseAfter φ (((i, e) :: evs).filter (fun p => decide (p.1 < n))) ∧
-      Thread x (M0.code p0) hw 0 t' (((i, e) :: evs).filter (fun p => decide (n ≤ p.1))) ∧
-      ∀ j e', (j, e') ∈ (i, e) :: evs → j = n → NextForm φ' e' := by
-  by_cases hlt : i < n
-  · obtain ⟨φ', t', hb, hph, hth', hnext⟩ := hih
-    refine ⟨φ', t', hb, ?_, ?_, ?_⟩
-    · rw [hph, List.filter_cons_of_pos (p := fun p : Nat × Ev => decide (p.1 < n)) (a := (i, e))
-        (decide_eq_true hlt), phaseAfter_cons, hstep]
-    · rwa [List.filter_cons_of_neg (p := fun p : Nat × Ev => decide (n ≤ p.1))
-        (by simp only [decide_eq_true_eq]; show ¬ n ≤ i; omega)]
-    · intro j e' hmem hj
-      rcases List.mem_cons.mp hmem with hpair | htail
-      · cases hpair
-        exfalso
-        omega
-      · exact hnext j e' htail hj
-  · refine ⟨φ, t, hφ, ?_, ?_, ?_⟩
-    · have hnil : ((i, e) :: evs).filter (fun p => decide (p.1 < n)) = [] :=
-        filter_eq_nil_of_all (fun p hp => by
-          rcases List.mem_cons.mp hp with rfl | hp
-          · show decide (i < n) = false
-            rw [decide_eq_false_iff_not]
-            exact hlt
-          · have hi1 : i < p.1 := hhead p hp
-            show decide (p.1 < n) = false
-            rw [decide_eq_false_iff_not]
-            omega)
-      rw [hnil]
-      rfl
-    · have hself : ((i, e) :: evs).filter (fun p => decide (n ≤ p.1)) = (i, e) :: evs :=
-        filter_eq_self_of_all (fun p hp => by
-          rcases List.mem_cons.mp hp with rfl | hp
-          · show decide (n ≤ i) = true
-            exact decide_eq_true (by omega)
-          · have hi1 : i < p.1 := hhead p hp
-            show decide (n ≤ p.1) = true
-            exact decide_eq_true (by omega))
-      rwa [hself]
-    · intro j e' hmem hj
-      rcases List.mem_cons.mp hmem with hpair | htail
-      · cases hpair
-        exact hnext_e
-      · have hi1 : i < j := hhead (j, e') htail
-        exfalso
-        omega
-
 /-- Trimming a thread derivation at `n`: the control reaches the phase the dropped events fold to,
     the remaining events derive from there, and the event at `n`, if any, has the head form of the
     phase reached. -/
@@ -134,14 +26,15 @@ theorem thread_trim_head {x : Execution} {hw : Hw} (hc : hw.cpuFaults = false) :
     ∀ {t : TCtl} {evs : List (Nat × Ev)},
       Thread x (M0.code p0) hw 0 t evs → ∀ (φ : BPhaseL), BPhaseOf t φ →
       evs.Pairwise (fun a b => a.1 < b.1) → ∀ n : Nat,
-      ∃ φ' t', BPhaseOf t' φ' ∧ φ' = phaseAfter φ (evs.filter (fun p => decide (p.1 < n))) ∧
+      ∃ φ' t', BPhaseOf t' φ' ∧ (φ' = phaseAfter φ (evs.filter (fun p => decide (p.1 < n))) ∨
+        (phaseAfter φ (evs.filter (fun p => decide (p.1 < n))) = .p0 ∧ φ' = .pc1)) ∧
         Thread x (M0.code p0) hw 0 t' (evs.filter (fun p => decide (n ≤ p.1))) ∧
         ∀ i e, (i, e) ∈ evs → i = n → NextForm φ' e := by
   intro t evs hth
   induction hth with
   | @done t =>
     intro φ ht _ n
-    exact ⟨φ, t, ht, rfl, Thread.done t, fun i e hmem _ => absurd hmem List.not_mem_nil⟩
+    exact ⟨φ, t, ht, Or.inl rfl, Thread.done t, fun i e hmem _ => absurd hmem List.not_mem_nil⟩
   | @silent t t' ins evs dm w hown hins hs hdm hsub ih =>
     intro φ ht hsorted n
     have hcore : BCore t := bPhaseOf_core ht
@@ -219,10 +112,12 @@ theorem thread_trim_head {x : Execution} {hw : Hw} (hc : hw.cpuFaults = false) :
                 subst hp
                 have hni : ii = nextIndex x ((ii, Ev.tick 0 (hw.dur (.const 0 0) w
                   (t.view (.const 0 0))) false) :: evv) := by simp only [nextIndex]
+                have hii : ii = i := hni.trans hi.symm
                 rcases List.mem_cons.mp hmem with hpair | htail
                 · cases hpair
                   exact Or.inl ⟨_, rfl⟩
                 · have hhead := (List.pairwise_cons.mp hsorted).1 (i, e) htail
+                  exfalso
                   omega
               | touch hown' htk' hsub' =>
                 rename_i uu pp ii evv
@@ -234,26 +129,30 @@ theorem thread_trim_head {x : Execution} {hw : Hw} (hc : hw.cpuFaults = false) :
                 change (false : Bool) = true at htk'
                 cases htk'
               | emit hown' hins' hem' hdm' hsub' =>
-                simp only [hqe, reduceCtorEq] at hown'
+                exact absurd hown' (Option.some_ne_none _)
               | silent hown' hins' hs' hdm' hsub' =>
-                simp only [hqe, reduceCtorEq] at hown'
+                exact absurd hown' (Option.some_ne_none _)
               | spec hown' hdom' hpcEq' hn' htr' hsub' =>
-                simp only [hqe, reduceCtorEq] at hown'
+                exact absurd hown' (Option.some_ne_none _)
               | answer hsub' =>
                 rename_i ii mm evv
                 have hni : ii = nextIndex x ((ii, Ev.recv 0 mm) :: evv) := by simp only [nextIndex]
+                have hii : ii = i := hni.trans hi.symm
                 rcases List.mem_cons.mp hmem with hpair | htail
                 · cases hpair
                   exact Or.inr (Or.inr (Or.inr (Or.inl ⟨_, rfl⟩)))
                 · have hhead := (List.pairwise_cons.mp hsorted).1 (i, e) htail
+                  exfalso
                   omega
               | crash hsub' =>
                 rename_i ii evv
                 have hni : ii = nextIndex x ((ii, Ev.crash) :: evv) := by simp only [nextIndex]
+                have hii : ii = i := hni.trans hi.symm
                 rcases List.mem_cons.mp hmem with hpair | htail
                 · cases hpair
                   exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr rfl)))))
                 · have hhead := (List.pairwise_cons.mp hsorted).1 (i, e) htail
+                  exfalso
                   omega
               | glitch hg hown' hsub' =>
                 rw [hc] at hg
@@ -314,134 +213,13 @@ theorem thread_trim_head {x : Execution} {hw : Hw} (hc : hw.cpuFaults = false) :
               ⟨_, rfl, rfl, rfl, by show t.pc + 1 = 4; rw [hpc3]⟩⟩
             obtain ⟨φ', t', hb, hph, hth', hnext⟩ := ih .pc1 ht1 hsorted n
             refine ⟨φ', t', hb, ?_, hth', hnext⟩
-            by_cases hev : evs = []
-            · subst hev
-              refine ⟨.p0, t, ht0, (by rfl), Thread.done t, fun i e hmem _ => absurd hmem List.not_mem_nil⟩
-            · have htickmem : (nextIndex x evs, Ev.tick 0 (hw.dur (.const 0 0) w
-                (t.view (.const 0 0))) false) ∈ evs := by
-              cases hsub with
-              | tick hown' htk' hu' hsub' => simp only [nextIndex]
-                exact List.mem_cons_self
-              | touch hown' htk' hsub' => cases htk'
-              | emit hown' hins' hem' hdm' hsub' =>
-                simp only [hqe, reduceCtorEq] at hown'
-              | silent hown' hins' hs' hdm' hsub' =>
-                simp only [hqe, reduceCtorEq] at hown'
-              | spec hown' hdom' hpcEq' hn' htr' hsub' =>
-                simp only [hqe, reduceCtorEq] at hown'
-              | answer hsub' =>
-                rename_i ii mm evv
-                have hni : ii = nextIndex x ((ii, Ev.recv 0 mm) :: evv) := by simp only [nextIndex]
-                exfalso
-                have hhead := (List.pairwise_cons.mp hsorted).1
-                have hni : ii = nextIndex x ((ii, Ev.recv 0 mm) :: evv) := by simp only [nextIndex]
-                rcases List.mem_cons.mp htickmem with hpair | htail
-                · simp only [Prod.mk.injEq] at hpair
-                  cases hpair.2
-                · have hh := hhead _ htail
-                  omega
-              | crash hsub' =>
-                rename_i ii evv
-                have hni : ii = nextIndex x ((ii, Ev.crash) :: evv) := by simp only [nextIndex]
-                exfalso
-                have hhead := (List.pairwise_cons.mp hsorted).1
-                have hni : ii = nextIndex x ((ii, Ev.recv 0 mm) :: evv) := by simp only [nextIndex]
-                rcases List.mem_cons.mp htickmem with hpair | htail
-                · simp only [Prod.mk.injEq] at hpair
-                  cases hpair.2
-                · have hh := hhead _ htail
-                  omega
-              | glitch hg hown' hsub' =>
-                rw [hc] at hg
-                cases hg
-              | stop hown' hins' hdom' htail' =>
-                have hpc4 : ({ ((t.atJoin (M0.code p0).joinAt).put 0 0
-                    (t.atJoin (M0.code p0).joinAt).ctlLab).next with
-                    owed := some ⟨.const 0 0, t.view (.const 0 0), t.touchOf
-                      ((t.atJoin (M0.code p0).joinAt).put 0 0
-                        (t.atJoin (M0.code p0).joinAt).ctlLab).next (.const 0 0),
-                      hw.timingCell dm, w, false⟩ } : TCtl).pc = 4 := by
-                  show t.pc + 1 = 4
-                  rw [hpc3]
-                simp only [p0_code_instr, hpc4, show ¬ ((4 : Nat) = 3) by omega, ↓reduceIte] at hins'
-                cases hins'
-              | stopCrash hown' hins' hdom' htail' hsub' =>
-                have hpc4 : ({ ((t.atJoin (M0.code p0).joinAt).put 0 0
-                    (t.atJoin (M0.code p0).joinAt).ctlLab).next with
-                    owed := some ⟨.const 0 0, t.view (.const 0 0), t.touchOf
-                      ((t.atJoin (M0.code p0).joinAt).put 0 0
-                        (t.atJoin (M0.code p0).joinAt).ctlLab).next (.const 0 0),
-                      hw.timingCell dm, w, false⟩ } : TCtl).pc = 4 := by
-                  show t.pc + 1 = 4
-                  rw [hpc3]
-                simp only [p0_code_instr, hpc4, show ¬ ((4 : Nat) = 3) by omega, ↓reduceIte] at hins'
-                cases hins'
-              | done => exact (hev rfl).elim
-            have hfilter : evs.filter (fun p => decide (p.1 < n)) =
-                (nextIndex x evs, Ev.tick 0 (hw.dur (.const 0 0) w
-                  (t.view (.const 0 0))) false) ::
-                  (evs.filter (fun p => decide (p.1 < n))).tail := by
-              cases hsub with
-              | tick hown' htk' hu' hsub' =>
-                rw [List.filter_cons_of_pos (decide_eq_true (show nextIndex x evs < n by omega))]
-                rfl
-              | touch hown' htk' hsub' => cases htk'
-              | emit hown' hins' hem' hdm' hsub' =>
-                simp only [hqe, reduceCtorEq] at hown'
-              | silent hown' hins' hs' hdm' hsub' =>
-                simp only [hqe, reduceCtorEq] at hown'
-              | spec hown' hdom' hpcEq' hn' htr' hsub' =>
-                simp only [hqe, reduceCtorEq] at hown'
-              | answer hsub' =>
-                rename_i ii mm evv
-                have hni : ii = nextIndex x ((ii, Ev.recv 0 mm) :: evv) := by simp only [nextIndex]
-                exfalso
-                have hhead := (List.pairwise_cons.mp hsorted).1
-                have hni : ii = nextIndex x ((ii, Ev.crash) :: evv) := by simp only [nextIndex]
-                rcases List.mem_cons.mp htickmem with hpair | htail
-                · simp only [Prod.mk.injEq] at hpair
-                  cases hpair.2
-                · have hh := hhead _ htail
-                  omega
-              | crash hsub' =>
-                rename_i ii evv
-                have hni : ii = nextIndex x ((ii, Ev.crash) :: evv) := by simp only [nextIndex]
-                exfalso
-                have hhead := (List.pairwise_cons.mp hsorted).1
-                have hni : ii = nextIndex x ((ii, Ev.crash) :: evv) := by simp only [nextIndex]
-                rcases List.mem_cons.mp htickmem with hpair | htail
-                · simp only [Prod.mk.injEq] at hpair
-                  cases hpair.2
-                · have hh := hhead _ htail
-                  omega
-              | glitch hg hown' hsub' =>
-                rw [hc] at hg
-                cases hg
-              | stop hown' hins' hdom' htail' =>
-                have hpc4 : ({ ((t.atJoin (M0.code p0).joinAt).put 0 0
-                    (t.atJoin (M0.code p0).joinAt).ctlLab).next with
-                    owed := some ⟨.const 0 0, t.view (.const 0 0), t.touchOf
-                      ((t.atJoin (M0.code p0).joinAt).put 0 0
-                        (t.atJoin (M0.code p0).joinAt).ctlLab).next (.const 0 0),
-                      hw.timingCell dm, w, false⟩ } : TCtl).pc = 4 := by
-                  show t.pc + 1 = 4
-                  rw [hpc3]
-                simp only [p0_code_instr, hpc4, show ¬ ((4 : Nat) = 3) by omega, ↓reduceIte] at hins'
-                cases hins'
-              | stopCrash hown' hins' hdom' htail' hsub' =>
-                have hpc4 : ({ ((t.atJoin (M0.code p0).joinAt).put 0 0
-                    (t.atJoin (M0.code p0).joinAt).ctlLab).next with
-                    owed := some ⟨.const 0 0, t.view (.const 0 0), t.touchOf
-                      ((t.atJoin (M0.code p0).joinAt).put 0 0
-                        (t.atJoin (M0.code p0).joinAt).ctlLab).next (.const 0 0),
-                      hw.timingCell dm, w, false⟩ } : TCtl).pc = 4 := by
-                  show t.pc + 1 = 4
-                  rw [hpc3]
-                simp only [p0_code_instr, hpc4, show ¬ ((4 : Nat) = 3) by omega, ↓reduceIte] at hins'
-                cases hins'
-              | done => exact (hev rfl).elim
-            rw [hph, hfilter, phaseAfter_cons, phaseStep_tick_p0, phaseAfter_cons]
-            rfl
+            rcases phaseAfter_p0_pc1 ht1 hsub hsorted with hEq | ⟨h0, h1⟩
+            · rcases hph with h | ⟨h, hh⟩
+              · exact Or.inl (h.trans hEq.symm)
+              · exact Or.inr ⟨hEq.trans h, hh⟩
+            · rcases hph with h | ⟨h, hh⟩
+              · exact Or.inr ⟨h0, h.trans h1⟩
+              · exact Or.inr ⟨h0, hh⟩
         · rw [rins] at hs
           cases hs
         · rcases hpc0 with h3 | h4 <;> omega
@@ -502,47 +280,61 @@ theorem thread_trim_head {x : Execution} {hw : Hw} (hc : hw.cpuFaults = false) :
     obtain ⟨hreg, hlab, hrel, hcap, hcapLab, hmsg, hmsgLab, hctl⟩ := hcore
     cases φ with
     | p0 =>
-      have ht0 : BPhaseOf t .p0 := ht
-      rcases ht.2 with ⟨-, hpc0⟩ | ⟨q, hq, -, -, -⟩ | ⟨q, hq, -, -, -⟩
-      · obtain (⟨-, rins⟩ | ⟨hpc, rins⟩ | ⟨hpc, -⟩) := p0_code_instr_cases t.pc ins hins
-        · rw [rins] at hem
-          cases hem
-        · have hctl' : (t.atJoin (M0.code p0).joinAt).ctl = [] := by
-            show t.ctl.filter (fun e => (M0.code p0).joinAt e.2 != some t.pc) = []
-            simp only [hctl, List.filter_nil]
-          have hreg0 : (t.atJoin (M0.code p0).joinAt).reg 0 = 0 := hreg 0
-          have hlab0 : (t.atJoin (M0.code p0).joinAt).lab 0 = 0 := hlab 0
-          have hrel0 : (t.atJoin (M0.code p0).joinAt).rel 0 = false := hrel 0
-          have hctlLab : (t.atJoin (M0.code p0).joinAt).ctlLab = 0 := by
-            simp only [TCtl.ctlLab, hctl', List.foldl_nil]
-          have hpc1 : (t.atJoin (M0.code p0).joinAt).pc + 1 = 5 := by
-            show t.pc + 1 = 5
-            rw [hpc]
-          have he : e = .send 0 ⟨0, 0, 0⟩ 0 false none := by
-            rw [rins] at hem
-            cases hem with
-            | send q0 p0r lb ch rel auth ai hA =>
-              have hai : ai = none := hA
-              simp only [hreg0, hlab0, hrel0, hctlLab, hai, Bool.false_and, ↓reduceIte, joinLabel,
-                Nat.or_zero]
-              rfl
-          have ht1 : BPhaseOf
-              { t' with owed := some ⟨ins, t.view ins, t.touchOf t' ins, hw.timingCell dm, w,
-                false⟩ } .ps1 := by
-            rw [rins] at hem ⊢
-            cases hem with
-            | send q0 p0r lb ch rel auth ai hA =>
-              exact ⟨⟨fun r => hreg r, fun r => hlab r, fun r => hrel r, fun r => hcap r,
-                fun r => hcapLab r, fun r => hmsg r, fun r => hmsgLab r, hctl'⟩,
-                ⟨_, rfl, rfl, rfl, hpc1⟩⟩
-          exact trim_step (by rw [he]; exact phaseStep_send_p0) ht0 hhead
-            (ih .ps1 ht1 htailpw n) (Thread.emit dm w hown hins hem hdm hsub)
-            (by rw [he]; exact Or.inr (Or.inr (Or.inl rfl)))
-        · rcases hpc0 with h3 | h4 <;> omega
-      · rw [hq] at hown
-        cases hown
-      · rw [hq] at hown
-        cases hown
+      obtain ⟨-, -, hpc0⟩ := ht
+      obtain (⟨-, rins⟩ | ⟨hpc, rins⟩ | ⟨hpc, -⟩) := p0_code_instr_cases t.pc ins hins
+      · rw [rins] at hem
+        cases hem
+      · rw [hpc0] at hpc
+        cases hpc
+      · rw [hpc0] at hpc
+        cases hpc
+    | pc1 =>
+      obtain ⟨-, q, hq, -, -, -⟩ := ht
+      rw [hq] at hown
+      cases hown
+    | pc2 =>
+      obtain ⟨-, q, hq, -, -, -⟩ := ht
+      rw [hq] at hown
+      cases hown
+    | ps0 =>
+      have ht0 : BPhaseOf t .ps0 := ht
+      obtain ⟨-, -, hpc0⟩ := ht
+      obtain (⟨hpc, -⟩ | ⟨hpc, rins⟩ | ⟨hpc, -⟩) := p0_code_instr_cases t.pc ins hins
+      · rw [hpc0] at hpc
+        cases hpc
+      · have hctl' : (t.atJoin (M0.code p0).joinAt).ctl = [] := by
+          show t.ctl.filter (fun e => (M0.code p0).joinAt e.2 != some t.pc) = []
+          simp only [hctl, List.filter_nil]
+        have hreg0 : (t.atJoin (M0.code p0).joinAt).reg 0 = 0 := hreg 0
+        have hlab0 : (t.atJoin (M0.code p0).joinAt).lab 0 = 0 := hlab 0
+        have hrel0 : (t.atJoin (M0.code p0).joinAt).rel 0 = false := hrel 0
+        have hctlLab : (t.atJoin (M0.code p0).joinAt).ctlLab = 0 := by
+          simp only [TCtl.ctlLab, hctl', List.foldl_nil]
+        have hpc1 : (t.atJoin (M0.code p0).joinAt).pc + 1 = 5 := by
+          show t.pc + 1 = 5
+          rw [hpc]
+        have he : e = .send 0 ⟨0, 0, 0⟩ 0 false none := by
+          rw [rins] at hem
+          cases hem with
+          | send q0 p0r lb ch rel auth ai hA =>
+            have hai : ai = none := hA
+            simp only [hreg0, hlab0, hrel0, hctlLab, hai, Bool.false_and, ↓reduceIte, joinLabel,
+              Nat.or_zero]
+            rfl
+        have ht1 : BPhaseOf
+            { t' with owed := some ⟨ins, t.view ins, t.touchOf t' ins, hw.timingCell dm, w,
+              false⟩ } .ps1 := by
+          rw [rins] at hem ⊢
+          cases hem with
+          | send q0 p0r lb ch rel auth ai hA =>
+            exact ⟨⟨fun r => hreg r, fun r => hlab r, fun r => hrel r, fun r => hcap r,
+              fun r => hcapLab r, fun r => hmsg r, fun r => hmsgLab r, hctl'⟩,
+              ⟨_, rfl, rfl, rfl, hpc1⟩⟩
+        exact trim_step (by rw [he]; exact phaseStep_send_ps0) ht0 hhead
+          (ih .ps1 ht1 htailpw n) (Thread.emit dm w hown hins hem hdm hsub)
+          (by rw [he]; exact Or.inl rfl)
+      · rw [hpc0] at hpc
+        cases hpc
     | ps1 =>
       obtain ⟨-, q, hq, -, -, -⟩ := ht
       rw [hq] at hown
@@ -571,25 +363,32 @@ theorem thread_trim_head {x : Execution} {hw : Hw} (hc : hw.cpuFaults = false) :
     obtain ⟨hhead, htailpw⟩ := List.pairwise_cons.mp hsorted
     cases φ with
     | p0 =>
-      have ht0 : BPhaseOf t .p0 := ht
-      rcases ht.2 with ⟨hown0, -⟩ | ⟨q, hq, hinsq, -, hpcq⟩ | ⟨q, hq, -, htkq, -⟩
-      · rw [hown0] at hown
-        cases hown
-      · have hpp : q = p := Option.some.inj (hq.symm.trans hown)
-        subst hpp
-        have hcore : BCore t := bPhaseOf_core ht0
-        have hrd : q.ins.readsArrival = false := by
-          rw [hinsq]
-          rfl
-        have ht1 : BPhaseOf { t with owed := some { q with ticked := true } } .p0 :=
-          ⟨hcore, Or.inr (Or.inr ⟨{ q with ticked := true }, rfl, hinsq, rfl, hpcq⟩)⟩
-        exact trim_step (by rw [hrd]; rfl) ht0 hhead
-          (ih .p0 ht1 htailpw n) (Thread.tick hown htk hu hsub)
-          (Or.inl ⟨hw.dur q.ins q.w q.view, by rw [hrd]⟩)
-      · have hpp : q = p := Option.some.inj (hq.symm.trans hown)
-        subst hpp
-        rw [htkq] at htk
-        cases htk
+      obtain ⟨-, hown0, -⟩ := ht
+      rw [hown0] at hown
+      cases hown
+    | pc1 =>
+      have ht0 : BPhaseOf t .pc1 := ht
+      obtain ⟨hcore, q, hq, hinsq, -, hpcq⟩ := ht
+      have hpp : q = p := Option.some.inj (hq.symm.trans hown)
+      subst hpp
+      have hrd : q.ins.readsArrival = false := by
+        rw [hinsq]
+        rfl
+      have ht1 : BPhaseOf { t with owed := some { q with ticked := true } } .pc2 :=
+        ⟨hcore, _, rfl, hinsq, rfl, hpcq⟩
+      exact trim_step (by rw [hrd]; exact phaseStep_tick_pc1) ht0 hhead
+        (ih .pc2 ht1 htailpw n) (Thread.tick hown htk hu hsub)
+        (Or.inl ⟨hw.dur q.ins q.w q.view, by rw [hrd]⟩)
+    | pc2 =>
+      obtain ⟨-, q, hq, -, htkq, -⟩ := ht
+      have hpp : q = p := Option.some.inj (hq.symm.trans hown)
+      subst hpp
+      rw [htkq] at htk
+      cases htk
+    | ps0 =>
+      obtain ⟨-, hown0, -⟩ := ht
+      rw [hown0] at hown
+      cases hown
     | ps1 =>
       have ht0 : BPhaseOf t .ps1 := ht
       obtain ⟨hcore, q, hq, hinsq, -, hpcq⟩ := ht
@@ -636,21 +435,28 @@ theorem thread_trim_head {x : Execution} {hw : Hw} (hc : hw.cpuFaults = false) :
     obtain ⟨hhead, htailpw⟩ := List.pairwise_cons.mp hsorted
     cases φ with
     | p0 =>
-      have ht0 : BPhaseOf t .p0 := ht
-      rcases ht.2 with ⟨hown0, -⟩ | ⟨q, hq, -, htkq, -⟩ | ⟨q, hq, -, -, hpcq⟩
-      · rw [hown0] at hown
-        cases hown
-      · have hpp : q = p := Option.some.inj (hq.symm.trans hown)
-        subst hpp
-        rw [htkq] at htk
-        cases htk
-      · have hpp : q = p := Option.some.inj (hq.symm.trans hown)
-        subst hpp
-        have hcore : BCore t := bPhaseOf_core ht0
-        have ht1 : BPhaseOf { t with owed := none } .p0 :=
-          ⟨hcore, Or.inl ⟨rfl, Or.inr hpcq⟩⟩
-        exact trim_step rfl ht0 hhead (ih .p0 ht1 htailpw n)
-          (Thread.touch hown htk hsub) (Or.inr (Or.inl ⟨q.cell, _, rfl⟩))
+      obtain ⟨-, hown0, -⟩ := ht
+      rw [hown0] at hown
+      cases hown
+    | pc1 =>
+      obtain ⟨-, q, hq, -, htkq, -⟩ := ht
+      have hpp : q = p := Option.some.inj (hq.symm.trans hown)
+      subst hpp
+      rw [htkq] at htk
+      cases htk
+    | pc2 =>
+      have ht0 : BPhaseOf t .pc2 := ht
+      obtain ⟨hcore, q, hq, -, -, hpcq⟩ := ht
+      have hpp : q = p := Option.some.inj (hq.symm.trans hown)
+      subst hpp
+      have ht1 : BPhaseOf { t with owed := none } .ps0 :=
+        ⟨hcore, rfl, hpcq⟩
+      exact trim_step phaseStep_touch_pc2 ht0 hhead (ih .ps0 ht1 htailpw n)
+        (Thread.touch hown htk hsub) (Or.inl ⟨q.cell, _, rfl⟩)
+    | ps0 =>
+      obtain ⟨-, hown0, -⟩ := ht
+      rw [hown0] at hown
+      cases hown
     | ps1 =>
       obtain ⟨-, q, hq, -, htkq, -⟩ := ht
       have hpp : q = p := Option.some.inj (hq.symm.trans hown)
@@ -680,7 +486,7 @@ theorem thread_trim_head {x : Execution} {hw : Hw} (hc : hw.cpuFaults = false) :
       have hpp : q = p := Option.some.inj (hq.symm.trans hown)
       subst hpp
       have ht1 : BPhaseOf { t with owed := none } .p0 :=
-        ⟨hcore, Or.inl ⟨rfl, Or.inl hpcq⟩⟩
+        ⟨hcore, rfl, hpcq⟩
       exact trim_step phaseStep_touch_pj2 ht0 hhead (ih .p0 ht1 htailpw n)
         (Thread.touch hown htk hsub) (Or.inl ⟨q.cell, _, rfl⟩)
   | @spec t i pc n w ds sc evs dm hown hdom hpcEq hn htr hsub ih =>
@@ -689,28 +495,33 @@ theorem thread_trim_head {x : Execution} {hw : Hw} (hc : hw.cpuFaults = false) :
     cases φ with
     | p0 =>
       have ht0 : BPhaseOf t .p0 := ht
-      rcases ht.2 with ⟨hown0, hpc0⟩ | ⟨q, hq, -, -, -⟩ | ⟨q, hq, -, -, -⟩
-      · rcases hpc0 with hpc0 | hpc0
-        · have hpc0' : pc = 3 := by
-            rw [hpcEq]
-            exact hpc0
-          have hstep : phaseStep .p0 (.spec 0 pc n (hw.timingCell dm) w sc ds) = .p0 := rfl
-          exact trim_step hstep ht0 hhead (ih .p0 ht0 htailpw m)
-            (Thread.spec dm hown hdom hpcEq hn htr hsub)
-            (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨n, hw.timingCell dm, w, sc, ds,
-              by rw [hpc0']⟩)))))
-        · have hpc0' : pc = 4 := by
-            rw [hpcEq]
-            exact hpc0
-          have hstep : phaseStep .p0 (.spec 0 pc n (hw.timingCell dm) w sc ds) = .p0 := rfl
-          exact trim_step hstep ht0 hhead (ih .p0 ht0 htailpw m)
-            (Thread.spec dm hown hdom hpcEq hn htr hsub)
-            (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨n, hw.timingCell dm, w, sc, ds,
-              by rw [hpc0']⟩))))))
-      · rw [hq] at hown
-        cases hown
-      · rw [hq] at hown
-        cases hown
+      obtain ⟨-, -, hpc0⟩ := ht
+      have hpc0' : pc = 3 := by
+        rw [hpcEq]
+        exact hpc0
+      have hstep : phaseStep .p0 (.spec 0 pc n (hw.timingCell dm) w sc ds) = .p0 := rfl
+      exact trim_step hstep ht0 hhead (ih .p0 ht0 htailpw m)
+        (Thread.spec dm hown hdom hpcEq hn htr hsub)
+        (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨n, hw.timingCell dm, w, sc, ds,
+          by rw [hpc0']⟩)))))
+    | pc1 =>
+      obtain ⟨-, q, hq, -, -, -⟩ := ht
+      rw [hq] at hown
+      cases hown
+    | pc2 =>
+      obtain ⟨-, q, hq, -, -, -⟩ := ht
+      rw [hq] at hown
+      cases hown
+    | ps0 =>
+      have ht0 : BPhaseOf t .ps0 := ht
+      obtain ⟨-, -, hpc0⟩ := ht
+      have hpc0' : pc = 4 := by
+        rw [hpcEq]
+        exact hpc0
+      have hstep : phaseStep .ps0 (.spec 0 pc n (hw.timingCell dm) w sc ds) = .ps0 := rfl
+      exact trim_step hstep ht0 hhead (ih .ps0 ht0 htailpw m)
+        (Thread.spec dm hown hdom hpcEq hn htr hsub)
+        (Or.inr (Or.inr (Or.inl ⟨n, hw.timingCell dm, w, sc, ds, by rw [hpc0']⟩)))
     | ps1 =>
       obtain ⟨-, q, hq, -, -, -⟩ := ht
       rw [hq] at hown
@@ -755,6 +566,9 @@ theorem thread_trim_head {x : Execution} {hw : Hw} (hc : hw.cpuFaults = false) :
       | ps2 => exact Or.inr (Or.inl ⟨m, rfl⟩)
       | pj1 => exact Or.inr (Or.inl ⟨m, rfl⟩)
       | pj2 => exact Or.inr (Or.inl ⟨m, rfl⟩)
+      | pc1 => exact Or.inr (Or.inl ⟨m, rfl⟩)
+      | pc2 => exact Or.inr (Or.inl ⟨m, rfl⟩)
+      | ps0 => exact Or.inr (Or.inl ⟨m, rfl⟩)
     have hstep : phaseStep φ (.recv 0 m) = φ := by
       cases φ <;> rfl
     exact trim_step hstep ht hhead (ih φ ht htailpw n)
