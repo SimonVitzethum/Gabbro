@@ -132,6 +132,20 @@ theorem crashBetween_readX {dom : Ctx → Domain} {run : Run} {k j : Nat}
       isSome_of_lt (by rw [readRun_length]; simp only [List.length_nil]; omega)
     exact crash_between_of (by omega) hks hjs ⟨m, h1, h2, hm⟩
 
+/-- A step that is not an ask reads as no ask event. -/
+theorem readStep_ne_ask {s : State} {evs : List Ev} {st : Step}
+    (hst : ∀ c' q', st ≠ .ask c' q') : ∀ c' q', readStep s evs st ≠ .ask c' q' := by
+  intro c' q' heq
+  cases st <;> simp only [readStep] at heq <;> cases heq
+  exact (hst _ _) rfl
+
+/-- A step that is not a receipt reads as no receive event. -/
+theorem readStep_ne_recv {s : State} {evs : List Ev} {st : Step}
+    (hst : ∀ c' (m : Msg), st ≠ .recv c' m) : ∀ c' (m : Msg), readStep s evs st ≠ .recv c' (toMessage m) := by
+  intro c' m heq
+  cases st <;> simp only [readStep] at heq <;> cases heq
+  exact (hst _ _) rfl
+
 /-- The ask count does not change over a step that is not an ask, when no crash enters
 between the endpoints. -/
 theorem askCount_step_other {dom : Ctx → Domain} {run : Run} {j c q : Nat} {s : State} {evs : List Ev}
@@ -438,11 +452,8 @@ theorem counts_agree {dom : Ctx → Domain} {run : Run} (c : Ctx) (q : Nat) :
         · have hstepA : (readX dom dR run).askCount (j + 1) c q =
               (readX dom dR run).askCount j c q :=
             askCount_step_other hevj
-              (fun c' q' heq => by
-                cases hr : run[j] <;> rw [hr] at heq <;> simp only [readStep] at heq <;>
-                  first
-                    | exact absurd (hst.symm.trans hr) (by simp only [reduceCtorEq, not_false_eq_true])
-                    | cases heq)
+              (readStep_ne_ask (fun c' q' heq => absurd (hst.symm.trans heq)
+                (by simp only [reduceCtorEq, not_false_eq_true])))
               hCBiffAll
           have hstepA' : (((State.empty dom dR).after (run.take (j + 1))).askedBy).count (c, q) =
               (((State.empty dom dR).after (run.take j)).askedBy).count (c, q) := by
@@ -453,11 +464,8 @@ theorem counts_agree {dom : Ctx → Domain} {run : Run} (c : Ctx) (q : Nat) :
         · have hstepR : (readX dom dR run).recvCount (j + 1) c q =
               (readX dom dR run).recvCount j c q :=
             recvCount_step_other hevj
-              (fun c' m heq => by
-                cases hr : run[j] <;> rw [hr] at heq <;> simp only [readStep] at heq <;>
-                  first
-                    | exact absurd (hst.symm.trans hr) (by simp only [reduceCtorEq, not_false_eq_true])
-                    | cases heq)
+              (readStep_ne_recv (fun c' m heq => absurd (hst.symm.trans heq)
+                (by simp only [reduceCtorEq, not_false_eq_true])))
               hCBiffAll
           have hstepR' : (((State.empty dom dR).after (run.take (j + 1))).received).countP
                 (fun p => p.1 == c && p.2.qid == q) =
