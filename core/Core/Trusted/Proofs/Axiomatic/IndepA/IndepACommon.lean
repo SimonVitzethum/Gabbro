@@ -154,8 +154,8 @@ theorem ofList_wf (evs : List Ev) (dom0 : Ctx → Nat)
     · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨hi, e, hj⟩)))))))
     · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨c, c', lw, hi, hj⟩)))))))
   · intro k i hk hik
-    have hk' : evs[k]? = some .crash := hk
-    have hkl : k < evs.length := (List.getElem_of_getElem? hk').1
+    have hk' : evs[k]? = some .crash ∨ evs[k]? = some .crashWarm := hk
+    have hkl : k < evs.length := by rcases hk' with h1 | h1 <;> exact (List.getElem_of_getElem? h1).1
     cases he : evs[i]? with
     | none =>
       rw [List.getElem?_eq_none_iff] at he
@@ -164,7 +164,7 @@ theorem ofList_wf (evs : List Ev) (dom0 : Ctx → Nat)
       exact Hb.sw (Or.inr (Or.inl ⟨hik, Or.inr (Or.inr (Or.inr (Or.inl ⟨⟨e, he⟩, hk'⟩)))⟩))
   · intro k j hk hj hkj
     obtain ⟨e, he⟩ := hj
-    have hk' : evs[k]? = some .crash := hk
+    have hk' : evs[k]? = some .crash ∨ evs[k]? = some .crashWarm := hk
     have he' : evs[j]? = some e := he
     exact Hb.sw (Or.inr (Or.inl ⟨hkj, Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨hk', e, he'⟩)))))))⟩))
   · intro i j h
