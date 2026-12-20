@@ -314,7 +314,7 @@ theorem instrCases_74_93 {M : CodeModel} (F : PBigFacts M) {pc : Nat} {ins : Ins
     (pc = pBigBase + 78 ∧ ins = .const 0 512) ∨
     (pc = pBigBase + 79 ∧ ins = .allocS 1 8 0 0 0 0 (fun _ => some (0, 1)) false) ∨
     (pc = pBigBase + 80 ∧ ins = .branch 8 (pBigBase + 82)) ∨
-    (pc = pBigBase + 81 ∧ ins = .jump (pBigBase + 86)) ∨
+    (pc = pBigBase + 81 ∧ ins = .jump (pBigBase + 87)) ∨
     (pc = pBigBase + 82 ∧ ins = .const 2 7) ∨
     (pc = pBigBase + 83 ∧ ins = .const 3 0) ∨
     (pc = pBigBase + 84 ∧ ins = .store 1 3 2 .sc 0 1 none) ∨
