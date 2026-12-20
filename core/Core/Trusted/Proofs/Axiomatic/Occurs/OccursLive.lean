@@ -347,8 +347,8 @@ theorem occursNoLeakSwitch :
         Hb.po ⟨by decide, _, _, rfl, rfl, rfl, rfl, rfl⟩⟩
     · obtain ⟨d, shp, hes⟩ := hg
       exact absurd hes (occursNoShare s d 0 h shp)
-    · obtain ⟨h0, hes, hb0, hg0, -⟩ := hg
-      obtain ⟨rfl, -, rfl⟩ := uniqProtect s 0 h0 hes
+    · obtain ⟨h0, shp, hes, hb0, hg0, -⟩ := hg
+      obtain ⟨rfl, -, rfl⟩ := uniqProtect s 0 h0 shp hes
       exact ⟨46, Or.inr (Or.inl ⟨0, occursHpR, 0, rfl, hb0, hg0⟩),
         Hb.po ⟨by decide, _, _, rfl, rfl, rfl, rfl, rfl⟩⟩
     · obtain ⟨c', hs, _shp, hes, -, hmem⟩ := hg
