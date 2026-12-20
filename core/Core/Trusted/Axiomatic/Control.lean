@@ -96,11 +96,10 @@ def ConstTime (x : Execution) (d : Option Nat) : Prop :=
 of some value satisfying `vals` — the closure of repeated tears within a word, as in A. -/
 def Execution.TornOf (vals : Nat → Prop) (v : Nat) : Prop :=
   ∀ i, ∃ a, vals a ∧ (v / 256 ^ i) % 256 = (a / 256 ^ i) % 256
-/-- `img` may be the durable contents at the crash `k`: every word holds the value of an update before `k`
-    that may be durable at `k` and that no later update certainly durable at `k` replaced, or the start
-    word `x.seedVal l` when no update of the word is certainly durable at `k`. Without word
-    atomicity (`atomic = false`) the word may be torn byte-wise between the seed and the values
-    of updates that may persist, except across a certainly durable update (as in A). -/
+/-- `img` may be the durable contents at the crash `k`: every word holds the value of an update before `k` that may be
+    durable at `k` and that no later certainly durable update replaced, or the seed word when none is certainly
+    durable. Without word atomicity (`atomic = false`) a word may be torn byte-wise between the seed and values of
+    updates that may persist, except across a certainly durable update (as in A). -/
 def Execution.DurableImage (x : Execution) (k : Nat) (img : Nat → Nat) (atomic : Bool := true) : Prop :=
   match atomic with
   | true => ∀ l, (∃ u, x.Updates u l ∧ x.UpdateValue u (img l) ∧ Hb x u k ∧ x.MayPersist u l k ∧

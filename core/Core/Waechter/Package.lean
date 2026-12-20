@@ -143,15 +143,16 @@ public meta def trustedPureModules : List Name := trustedBaseModules ++ trustedH
 
 /-- The size limit of tier 1, in weighted lines: every physical line counts
     `max(1, ⌈codepoints/120⌉)`, so a long line cannot hide trusted text, and a tier-1 line over
-    120 codepoints is itself an error (the width rule in `packageErrors`). The value is the measured
-    size at the last lowering (13 037 weighted lines), rounded up to the next multiple of 50 plus a
-    reserve of 50. It only falls. -/
-public meta def trustedBaseLimit : Nat := 13100
+    120 codepoints is itself an error (the width rule in `packageErrors`). The value is the measured size (13 174 weighted lines) after the R10B repairs (torn words
+    without row 11, outside grant/share and stale translations, one-shot gate), raised by the
+    lead's decision that the findings outrank the size limit. It only falls thereafter. -/
+public meta def trustedBaseLimit : Nat := 13174
 
 /-- The size limit of tier 3 (the hardware rows), in the same weighted lines as `trustedBaseLimit` and
-    under the same width rule. The value is the measured size (6 193 weighted lines), rounded up to
-    the next multiple of 50 plus a reserve of 50. It only falls. -/
-public meta def trustedHardwareLimit : Nat := 6250
+    under the same width rule. The value is the measured size (6 292 weighted lines) after the
+    R10B repairs (torn steps on S), raised by the lead's decision that the findings outrank the
+    size limit. It only falls thereafter. -/
+public meta def trustedHardwareLimit : Nat := 6292
 
 /-- The module of the goal statement: every guarantee is read from its import closure. -/
 public meta def goalModule : Name := `Core.Trusted.Goal.Statement

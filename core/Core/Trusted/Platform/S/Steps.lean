@@ -94,9 +94,8 @@ inductive SEv where
   /-- The host restored a snapshot of the whole state (row 27, `noRestore`): host history,
     threads, memory and clock back to an earlier state of the run. -/
   | restore
-  /-- An eviction writes the word `word` back torn (row 11 absent, `persistAtomic8 = false`):
-    bit `i` of `mask` set means byte `i` of the word comes from memory, else it
-    keeps its durable byte. -/
+  /-- An eviction writes word `word` back torn (no row 11): bit `i` of `mask` set means byte `i`
+    comes from memory, else it keeps its durable byte. -/
   | evictTorn (word mask : Nat)
   /-- A flush completion writes the word at `addr` back torn (as `evictTorn`). -/
   | flushTorn (k addr mask : Nat)
