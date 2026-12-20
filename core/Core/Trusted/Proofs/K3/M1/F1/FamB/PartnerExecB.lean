@@ -210,10 +210,10 @@ theorem executionOf_recvMap {M : CodeModel} {p : String} {head lbl ch : Nat} {ql
         pp.2 = .alloc c base size gen owner label .data purpose 0 (rawLayout size) label ∧
         (∀ b n, (recvMap φ x).durRegion = some (b, n) → base + size ≤ b ∨ b + n ≤ base) ∧
         0 < size ∧ base % h.pageWords = 0 ∧ size % h.pageWords = 0 ∧ base + size ≤ 2 ^ 64 ∧
-        gen = (((recvMap φ x).cellsAt pp.1 base).elim 0 fun c => c.2.1 + 1)) ∨
-      (∃ d h shp, pp.2 = .grant c d h none shp ∧ (M.decl p).outside d = false ∧ (M.decl p).device d = false ∧ (recvMap φ x).Holds c h pp.1 ∧
+        gen = (((recvMap φ x).cellsAt pp.1 base).elim 0 fun c => c.2.1 + 1) ∧ label = (M.decl p).clearance c) ∨
+      (∃ d h shp, pp.2 = .grant c d h none shp ∧ shp = (M.decl p).clearance c ∧ (M.decl p).outside d = false ∧ (M.decl p).device d = false ∧ (recvMap φ x).Holds c h pp.1 ∧
         (recvMap φ x).LiveAt pp.1 h.base h.gen) ∨
-      (∃ d h shp, pp.2 = .share c d h shp ∧ (M.decl p).outside d = false ∧ (M.decl p).device d = false ∧ (recvMap φ x).Holds c h pp.1 ∧
+      (∃ d h shp, pp.2 = .share c d h shp ∧ shp = (M.decl p).clearance c ∧ (M.decl p).outside d = false ∧ (M.decl p).device d = false ∧ (recvMap φ x).Holds c h pp.1 ∧
         (recvMap φ x).LiveAt pp.1 h.base h.gen) ∨
       (∃ c' hs shp, pp.2 = .preempt c c' hs shp ∧ (M.decl p).outside c' = false ∧ h.noSignals = false) ∨
       (∃ l g, pp.2 = .flushDev c l g)) := by
