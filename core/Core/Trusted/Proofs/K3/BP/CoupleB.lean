@@ -204,6 +204,7 @@ theorem thread_couple {hw : Hw} (hc : hw.cpuFaults = false) {z z' : Execution} {
                       obtain ⟨-, rfl⟩ := hev'
                       rw [hev'']
                       have ht2post := bInvD_tick ht2s hown3 htk3
+                      have hpc2s' : t2s.pc = 4 := hpc2s
                       rcases bPhase_tick_pre ht hown htk with ⟨hph1, hpc1v⟩ | ⟨hph1, hpc1v⟩ | ⟨hph1, hpc1v⟩
                       · simp only [BRel, hph1, hph2] at hrel
                         rcases hrel with h | ⟨h, -⟩ | ⟨-, h⟩ | ⟨h, -⟩ | ⟨h, -⟩
@@ -218,7 +219,8 @@ theorem thread_couple {hw : Hw} (hc : hw.cpuFaults = false) {z z' : Execution} {
                                   simp only [BRel, hp1, hp2] <;>
                                   first
                                     | exact Or.inl True.intro
-                                    | omega)
+                                    | (rw [hpc2s'] at hpc2'; cases hpc2')
+                                    | (rw [hpc1v] at hpc1'; cases hpc1'))
                               (List.pairwise_cons.mp hpair1).2
                               (List.pairwise_cons.mp hpair2).2 hmem1' hmem2'
                           exact couple_lift hiN hth1 hth2 hB1 hB2 hrel' hb1 hb2 hm1 hm2 hsub1 hsub2
@@ -252,7 +254,6 @@ theorem thread_couple {hw : Hw} (hc : hw.cpuFaults = false) {z z' : Execution} {
                         t2.touchOf { (t2.atJoin (M0.code p0).joinAt) with pc := 3 } (.jump 3),
                         hw.timingCell dm2, w2, false⟩ : Pending) } :=
                     bInvD_silent_jump ht2j hpcj2 (hDom' _ dm2 hdm2)
-                  have hpc2s : t2s.pc = 3 := rfl
                   cases htail2 with
                   | @silent t2s t2s' ins3 evs3 dm3 w3 hown3 _ _ _ _ =>
                       cases hown3
@@ -262,6 +263,7 @@ theorem thread_couple {hw : Hw} (hc : hw.cpuFaults = false) {z z' : Execution} {
                       obtain ⟨-, rfl⟩ := hev'
                       rw [hev'']
                       have ht2post := bInvD_tick ht2s hown3 htk3
+                      have hpc2s : t2s.pc = 3 := rfl
                       rcases bPhase_tick_pre ht hown htk with ⟨hph1, hpc1v⟩ | ⟨hph1, hpc1v⟩ | ⟨hph1, hpc1v⟩
                       · simp only [BRel, hph1, hph2] at hrel
                         rcases hrel with h | ⟨h, -⟩ | ⟨-, h⟩ | ⟨h, -⟩ | ⟨h, -⟩ <;> cases h
@@ -278,7 +280,8 @@ theorem thread_couple {hw : Hw} (hc : hw.cpuFaults = false) {z z' : Execution} {
                                   simp only [BRel, hp1, hp2] <;>
                                   first
                                     | exact Or.inl True.intro
-                                    | omega)
+                                    | (rw [hpc2s] at hpc2'; cases hpc2')
+                                    | (rw [hpc1v] at hpc1'; cases hpc1'))
                               (List.pairwise_cons.mp hpair1).2
                               (List.pairwise_cons.mp hpair2).2 hmem1' hmem2'
                           exact couple_lift hiN hth1 hth2 hB1 hB2 hrel' hb1 hb2 hm1 hm2 hsub1 hsub2
@@ -293,7 +296,8 @@ theorem thread_couple {hw : Hw} (hc : hw.cpuFaults = false) {z z' : Execution} {
                                   simp only [BRel, hp1, hp2] <;>
                                   first
                                     | exact Or.inl True.intro
-                                    | omega)
+                                    | (rw [hpc2s] at hpc2'; cases hpc2')
+                                    | (rw [hpc1v] at hpc1'; cases hpc1'))
                               (List.pairwise_cons.mp hpair1).2
                               (List.pairwise_cons.mp hpair2).2 hmem1' hmem2'
                           exact couple_lift hiN hth1 hth2 hB1 hB2 hrel' hb1 hb2 hm1 hm2 hsub1 hsub2
@@ -327,7 +331,8 @@ theorem thread_couple {hw : Hw} (hc : hw.cpuFaults = false) {z z' : Execution} {
                         simp only [BRel, hp1, hp2] <;>
                         first
                           | exact Or.inl True.intro
-                          | omega)
+                          | (rw [hpc2v] at hpc2'; cases hpc2')
+                          | (rw [hpc1v] at hpc1'; cases hpc1'))
                     (List.pairwise_cons.mp hpair1).2
                     (List.pairwise_cons.mp hpair2).2 hmem1' hmem2'
                 exact couple_lift hiN hth1 hth2 hB1 hB2 hrel' hb1 hb2 hm1 hm2 hsub1 hsub2
@@ -348,7 +353,8 @@ theorem thread_couple {hw : Hw} (hc : hw.cpuFaults = false) {z z' : Execution} {
                         simp only [BRel, hp1, hp2] <;>
                         first
                           | exact Or.inl True.intro
-                          | omega)
+                          | (rw [hpc2v] at hpc2'; cases hpc2')
+                          | (rw [hpc1v] at hpc1'; cases hpc1'))
                     (List.pairwise_cons.mp hpair1).2
                     (List.pairwise_cons.mp hpair2).2 hmem1' hmem2'
                 exact couple_lift hiN hth1 hth2 hB1 hB2 hrel' hb1 hb2 hm1 hm2 hsub1 hsub2
@@ -369,7 +375,8 @@ theorem thread_couple {hw : Hw} (hc : hw.cpuFaults = false) {z z' : Execution} {
                         simp only [BRel, hp1, hp2] <;>
                         first
                           | exact Or.inl True.intro
-                          | omega)
+                          | (rw [hpc2v] at hpc2'; cases hpc2')
+                          | (rw [hpc1v] at hpc1'; cases hpc1'))
                     (List.pairwise_cons.mp hpair1).2
                     (List.pairwise_cons.mp hpair2).2 hmem1' hmem2'
                 exact couple_lift hiN hth1 hth2 hB1 hB2 hrel' hb1 hb2 hm1 hm2 hsub1 hsub2
@@ -384,7 +391,8 @@ theorem thread_couple {hw : Hw} (hc : hw.cpuFaults = false) {z z' : Execution} {
                         simp only [BRel, hp1, hp2] <;>
                         first
                           | exact Or.inl True.intro
-                          | omega)
+                          | (rw [hpc2v] at hpc2'; cases hpc2')
+                          | (rw [hpc1v] at hpc1'; cases hpc1'))
                     (List.pairwise_cons.mp hpair1).2
                     (List.pairwise_cons.mp hpair2).2 hmem1' hmem2'
                 exact couple_lift hiN hth1 hth2 hB1 hB2 hrel' hb1 hb2 hm1 hm2 hsub1 hsub2
