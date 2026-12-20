@@ -28,11 +28,17 @@ def MemStepPred (s : State) (r : Step) : Prop :=
        cell.layout (ev.loc - via.loc) = some (ev.ty, ev.width) ∧
        (ev.kind.writes = true → cell.exec = false) ∧
        0 < ev.width ∧ ev.loc - via.loc + ev.width ≤ cell.size
+   | .devWrite _ via ev => ∃ cell, s.cells via.loc = some cell ∧ via.loc ≤ ev.loc ∧
+       cell.layout (ev.loc - via.loc) = some (ev.ty, ev.width) ∧
+       (ev.kind.writes = true → cell.exec = false) ∧
+       0 < ev.width ∧ ev.loc - via.loc + ev.width ≤ cell.size
    | .free _ via _ shp => via.write = true
    | .erase _ via => via.write = true
    | _ => True) ∧
   (match r with
    | .access _ via ev _ _ => ev.kind.writes = true →
+       Flows ev.label (cellLabel s via)
+   | .devWrite _ via ev => ev.kind.writes = true →
        Flows ev.label (cellLabel s via)
    | _ => True) ∧
   (match r with
@@ -83,8 +89,8 @@ theorem memStepPred_event {M : CodeModel} {txt : String} {base : Nat}
       exact hfreed (Or.inr hpc) b cell2 hc2
     · intro hexec
       cases hexec
-    · intro off ty w2 hw2
-      have hw3 : (0, 1) = (ty, w2) := Option.some.inj hw2
+    · intro off ty w2 hoff hly
+      have hw3 : (0, 1) = (ty, w2) := Option.some.inj hly
       have h1w : 1 = w2 := congrArg Prod.snd hw3
       omega
     · intro b2 n2 hd
@@ -306,7 +312,7 @@ theorem memStepPred_event {M : CodeModel} {txt : String} {base : Nat}
     cases hstep with
     | env hout =>
       simp only [OutsideStep] at hout
-      obtain ⟨c, ev, hm, -⟩ := hout.2
+      obtain ⟨c, via, ev, hm, -⟩ := hout.2
       have hpend : u.ref.devPending = [] := href.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2
       rw [hpend] at hm
       cases hm
