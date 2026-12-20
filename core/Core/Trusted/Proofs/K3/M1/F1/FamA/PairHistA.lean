@@ -455,11 +455,11 @@ theorem f1_empty_of_complete : ∀ {decl : Decl} {n : Nat} {x : Execution} {evsy
     · rw [hout] at h1
       cases h1.1
   have hcomplete := hcompl 0 (hout 0) ⟨i, e, hev, hctx0, hof⟩
-  rcases hcomplete with ⟨i2, hi2⟩
-  rcases hi2 with ⟨shp, h2⟩ | ⟨c0, hs, shp, h2⟩
+  obtain ⟨i2, shp, hi2⟩ := hcomplete
+  rcases hi2 with h2 | ⟨c0, hs, shp2, h2⟩
   · have hmem2 : Ev.endCtx 0 shp ∈ evsy := hxev i2 _ h2
     exact hnoend _ hmem2 0 shp rfl
-  · have hmem2 : Ev.preempt c0 0 hs shp ∈ evsy := hxev i2 _ h2
+  · have hmem2 : Ev.preempt c0 0 hs shp2 ∈ evsy := hxev i2 _ h2
     rcases hforms _ hmem2 with h | ⟨d, h⟩ | ⟨cell, w, h⟩ | ⟨m, h, -, -⟩ | h |
       ⟨l, h⟩ | ⟨pc, nn, cell, w, sc, ds, h⟩ | ⟨cell, w, h⟩ <;> cases h
 theorem f1_empty_of_ctx : ∀ {decl : Decl} {n : Nat} {x : Execution} {evsy : List Ev} {c : Nat} {esy : List Ev}
