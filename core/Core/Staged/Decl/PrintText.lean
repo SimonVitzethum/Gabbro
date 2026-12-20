@@ -38,7 +38,7 @@ def StmtTextOk (s : Stmt) : Prop :=
 
 /-- One step of the fold behind `splitChars`, named so the lemmas in `Proofs/Decl/PrintTextTheorems` rewrite at one
 shape. -/
-def splitStep (sep : Char → Bool) (ch : Char) (acc : List (List Char)) : List (List Char) :=
+def splitAcc (sep : Char → Bool) (ch : Char) (acc : List (List Char)) : List (List Char) :=
   if sep ch then [] :: acc else
     match acc with
     | [] => [[ch]]
