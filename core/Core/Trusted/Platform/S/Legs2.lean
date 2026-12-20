@@ -243,11 +243,9 @@ def SwitchesDeclared : Prop :=
     img.decl.switches d0 d = true
 
 /-- Every context is started once per start, and the context of the first thread is never started by a
-    system call. An input call is its own ask and answer, consumed once (`SStep.call` advances the thread,
-    `Prob.OnceS` says the same for adversaries), so a second input to the same question is a new ask after
-    a consumed answer, as A's `AskOnceRun` and B's `AskOnce` count asks against received answers per
-    context and question since the last crash; no separate per-start question clause stands here, and the
-    provenance and currency of answers are `AskProvenance` and `Current`. -/
+    system call. An input call is its own ask and answer, consumed once (`SStep.call`, `Prob.OnceS`), so a
+    second input is a new ask after a consumed answer, as A's `AskOnceRun` and B's `AskOnce` count per
+    context and question since the last crash; provenance/currency are `AskProvenance` and `Current`. -/
 def OncePerStart : Prop :=
   (∀ i j t t' c, i < j → tr.starts i t → tr.starts j t' → tr.ctx img (i + 1) t = some c →
     tr.ctx img (j + 1) t' = some c → CrashBetween tr i j) ∧
