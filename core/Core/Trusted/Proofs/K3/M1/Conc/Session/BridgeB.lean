@@ -51,8 +51,8 @@ theorem labelOfText_eq_qlabel {M : CodeModel} {txt : String} (q : Nat) :
     labelOfText txt q = (M.decl txt).qlabel q := rfl
 
 /-- The A-to-B bridge conjunct for the session body: every A run is a B execution. -/
-theorem k3m1_sessFam_execsAB {M : CodeModel} {txt : String}
-    (F : SessFacts M txt)
+theorem k3m1_sessFam_execsAB {M : CodeModel} {txt : String} {base : Nat}
+    (F : SessFacts M txt base)
     (hff : ∀ h, M.rowsHold txt h → h.faults = false ∧ h.cpuFaults = false) :
     ∀ h, M.rowsHold txt h → ∀ x, M.execsA txt h x → M.execsB txt h x := by
   intro h hrows x hx

@@ -19,14 +19,14 @@ open Gabbro.Core.Axiomatic
 -/
 
 /-- Continuation over A for the session body. -/
-theorem k3m1_sessFam_continues {M : CodeModel} {txt : String}
-    (F : SessFacts M txt)
+theorem k3m1_sessFam_continues {M : CodeModel} {txt : String} {base : Nat}
+    (F : SessFacts M txt base)
     (hff : ∀ h, M.rowsHold txt h → h.faults = false ∧ h.cpuFaults = false)
     {h : Hw} (hrows : M.rowsHold txt h)
     (hcpu : h.cpuFaults = false) : M.Continues txt h := by
   obtain ⟨hf, -⟩ := hff h hrows
   intro es u c hr hstarted _ _ _
-  have hinv : SessInv u := (a_class_sess F hf hcpu (sessInv_init F) hr).1
+  have hinv : SessInv base u := (a_class_sess F hf hcpu (sessInv_init F) hr).1
   have hc0 : c = 0 := sess_ctx_eq_zero hinv hstarted
   subst hc0
   obtain (hpc | hpc | hpc | hpc | hpc) := hinv.2.1

@@ -130,8 +130,8 @@ theorem readRun_sess_form {s : State} {rs : Run} (hallow : ∀ r ∈ rs, Allowed
 
 /-- The read run of a trace of the session body is secret-free at every level: its
     receipts carry label `0`, which flows everywhere, and it holds no access. -/
-theorem readOf_secretsZero_sess {M : CodeModel} {txt : String}
-    (F : SessFacts M txt) {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
+theorem readOf_secretsZero_sess {M : CodeModel} {txt : String} {base : Nat}
+    (F : SessFacts M txt base) {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
     (ℓ : Nat) {tr : List (Option CEv × CSys)}
     (htr : Trace (M.step txt h) (M.init txt) tr) :
     (M.readOf txt tr).SecretsZero (M.decl txt).outside (M.decl txt).clearance ℓ := by
@@ -165,8 +165,8 @@ theorem readOf_secretsZero_sess {M : CodeModel} {txt : String}
     cases hout
 
 /-- Secrecy over machine A for the session body, by the identity pairing. -/
-theorem k3m1_sessFam_secureA {M : CodeModel} {txt : String}
-    (F : SessFacts M txt) {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
+theorem k3m1_sessFam_secureA {M : CodeModel} {txt : String} {base : Nat}
+    (F : SessFacts M txt base) {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
     (ℓ : Nat) : M.SecureA txt h ℓ := by
   intro tr htr
   refine ⟨tr, htr, readOf_secretsZero_sess F hf hc ℓ htr, (fun i a b ha hb _ => congrArg Prod.snd (Option.some.inj (ha.symm.trans hb))), rfl, rfl, rfl, rfl, rfl, ?_, ?_⟩
@@ -196,8 +196,8 @@ theorem k3m1_sessB_secureA {M : CodeModel} (hE : M.elaborate = elaborateText) :
 
 /-- The probabilistic guarantees over A for the session body are vacuous: it
     declares no bound. -/
-theorem k3m1_sessFam_probGuarantees {M : CodeModel} {txt : String}
-    (F : SessFacts M txt) {h : Hw} (ℓ : Nat) :
+theorem k3m1_sessFam_probGuarantees {M : CodeModel} {txt : String} {base : Nat}
+    (F : SessFacts M txt base) {h : Hw} (ℓ : Nat) :
     ProbGuarantees (M.code txt) (M.decl txt) h (M.init txt) ℓ := by
   refine ⟨?_, ?_⟩
   · intro q ws hws hne
@@ -223,8 +223,8 @@ theorem k3m1_sessFam_probGuarantees {M : CodeModel} {txt : String}
       cases hguess'
 
 /-- Determinism over A for the session body is vacuous: it declares none. -/
-theorem k3m1_sessFam_deterministic {M : CodeModel} {txt : String}
-    (F : SessFacts M txt) {h : Hw} :
+theorem k3m1_sessFam_deterministic {M : CodeModel} {txt : String} {base : Nat}
+    (F : SessFacts M txt base) {h : Hw} :
     (M.decl txt).deterministic = true →
       DeterministicRuns (M.execsA txt h) (M.decl txt).outside := by
   intro hdet
@@ -232,8 +232,8 @@ theorem k3m1_sessFam_deterministic {M : CodeModel} {txt : String}
   cases hdet
 
 /-- Shares over A for the session body are vacuous: it declares none. -/
-theorem k3m1_sessFam_shares {M : CodeModel} {txt : String}
-    (F : SessFacts M txt) {h : Hw} :
+theorem k3m1_sessFam_shares {M : CodeModel} {txt : String} {base : Nat}
+    (F : SessFacts M txt base) {h : Hw} :
     SharesKept (M.code txt) (M.decl txt) h (M.init txt) (deviceCtx txt) := by
   refine ⟨?_, ?_⟩
   · intro es u c n _ _ _ _ _ hsh _
@@ -246,8 +246,8 @@ theorem k3m1_sessFam_shares {M : CodeModel} {txt : String}
     cases hsh
 
 /-- Masked faults over A for the session body are vacuous: it declares none. -/
-theorem k3m1_sessFam_faultsMasked {M : CodeModel} {txt : String}
-    (F : SessFacts M txt) {h : Hw} (k : Nat) (pt : Option Nat) :
+theorem k3m1_sessFam_faultsMasked {M : CodeModel} {txt : String} {base : Nat}
+    (F : SessFacts M txt base) {h : Hw} (k : Nat) (pt : Option Nat) :
     (M.decl txt).faults = some (k, pt) →
       FaultsMasked (M.execsA txt h) (M.decl txt).outside k pt := by
   intro hf
