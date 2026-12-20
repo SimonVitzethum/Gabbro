@@ -84,13 +84,13 @@ theorem shownUpdate_vis {s : State} {evs pre : List Ev} {τ : Nat} (hvis : VisIn
   cases hev : pre[i]? with
   | none =>
     have h1 : effIn s.durRegion pre addr i = false := by
-      unfold effIn drainedAt
-      rw [hev]
-      rfl
+      unfold effIn drainedAt updatesIn
+      simp only [hev, zeroesIn, faultsIn, setsIn, Bool.false_or, Bool.false_and]
     rw [h1] at hP
     cases hP.1
   | some x =>
     unfold effIn at hP
+    unfold updatesIn drainedAt at hP
     rw [hev] at hP hx
     rw [hword]
     have hE := hP.1
@@ -268,13 +268,13 @@ theorem readValue_vis {s : State} {evs pre : List Ev} {domB : Ctx → Nat} {τ :
       ⟨l', w, hh, ee, he1, hl'eq, he2, hw2, hl2, hval, hlt, hlast, hnodrain, hnocrash⟩ | hf
     · exact Or.inl ⟨h, e, a, d, he, hval⟩
     · exact Or.inr (Or.inl ⟨hz, h0⟩)
-    · exact Or.inr (Or.inr (Or.inl ⟨l', w, hh, ee, he1, hval, he2, hw2, hl2.trans hl'eq.symm,
+    · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨l', w, hh, ee, he1, hval, he2, hw2, hl2.trans hl'eq,
         hlt, fun w' h' e' hw' hwi hev' hw'w hloc =>
           hlast w' h' e' hw' hwi hev' hw'w (hloc.trans hl'eq),
         fun k hk1 hk2 hkEv => hnodrain k hk1 hk2 (by
           rw [← hl'eq]; exact hkEv),
         fun k hk1 hk2 hkEv => hnocrash k hk1 hk2 hkEv⟩))
-    · exact Or.inr (Or.inr (Or.inr (Or.inl ⟨addr, hf⟩)))
+    · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨addr, hf⟩))))
 
 /-- The update a word shows is an update among the events read so far, and A's word holds its value. -/
 theorem shown_update {s : State} {c : Ctx} {evs pre : List Ev} {domB : Ctx → Nat} {τ : Nat}
@@ -350,13 +350,13 @@ theorem readsAt_of {s : State} {c : Ctx} {evs pre : List Ev} {domB : Ctx → Nat
         ⟨l', w, hh, ee, he1, hl'eq, he2, hw2, hl2, hval, hlt, hlast, hnodrain, hnocrash⟩ | hf
       · exact Or.inl ⟨h, e, a, d, he, hval⟩
       · exact Or.inr (Or.inl ⟨hz, h0⟩)
-      · exact Or.inr (Or.inr (Or.inl ⟨l', w, hh, ee, he1, hval, he2, hw2, hl2.trans hl'eq.symm,
+      · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨l', w, hh, ee, he1, hval, he2, hw2, hl2.trans hl'eq,
           hlt, fun w' h' e' hw' hwi hev' hw'w hloc =>
             hlast w' h' e' hw' hwi hev' hw'w (hloc.trans hl'eq),
           fun k hk1 hk2 hkEv => hnodrain k hk1 hk2 (by
             rw [← hl'eq]; exact hkEv),
           fun k hk1 hk2 hkEv => hnocrash k hk1 hk2 hkEv⟩))
-      · exact Or.inr (Or.inr (Or.inr (Or.inl ⟨addr, hf⟩)))
+      · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨addr, hf⟩))))
     refine ⟨updates_of_in hpre' hwl hP.1, hval, (by rw [← E.hlen]; exact hwl), fun hb => ?_,
       survives_of_in hpre' E.hb E.hlen.symm hP.2 hkw, fun u hu hwu huτ hsure => ?_⟩
     · have := E.hb _ _ hb
