@@ -262,9 +262,10 @@ noncomputable def Taint.step0 (img : SImage) (τ : Taint) : SState × SEv → Ta
                  rel := fun k' q => if k' = k ∧ (q = .rax ∨ q = .rdx) then rr else τ.rel k' q,
                  ans := fun k' q => if k' = k ∧ (q = .rax ∨ q = .rdx) then as else τ.ans k' q, flagAns := setFA as,
                  quot := l }
-      | .cmp a b => { τ with shape := τ.shape ||| frShape, shapeAns := τ.shapeAns ++ frAns, 
-          flag := setF (τ.reg k a ||| τ.reg k b ||| c),
-          flagAns := setFA (τ.ans k a ++ τ.ans k b ++ ca) }
+      | .cmp a b => { τ with shape := τ.shape ||| frShape,
+                             shapeAns := τ.shapeAns ++ frAns,
+                             flag := setF (τ.reg k a ||| τ.reg k b ||| c),
+                             flagAns := setFA (τ.ans k a ++ τ.ans k b ++ ca) }
       | .jcc _ _ =>
         let old := (((τ.pcs k).find? fun e => e.2.2.2 == rip).map Prod.fst).getD 0
         { τ with shape := τ.shape ||| frShape, shapeAns := τ.shapeAns ++ frAns, pcs := fun k' => if k' = k then
