@@ -127,6 +127,9 @@ theorem implStep_sj_class {M : CodeModel} (hE : M.elaborate = elaborateText) {h 
         have h1 : shp = ((u.ctl 1).atJoin (elaborateText p_spawnjoin)).ctlLab := by
           induction hcstep with
           | act hfin hout hstarted hended hinstr hexec =>
+            simp only [Option.some.injEq, CEv.act.injEq] at he'
+            obtain ⟨hc1eq, hr, -⟩ := he'
+            subst hc1eq
             rw [hpc1, pSpawnJoin_instr] at hinstr
             simp only [show ¬ ((11 : Nat) = 4) by omega, show ¬ ((11 : Nat) = 5) by omega,
               show ¬ ((11 : Nat) = 6) by omega, show ¬ ((11 : Nat) = 7) by omega,
@@ -134,8 +137,6 @@ theorem implStep_sj_class {M : CodeModel} (hE : M.elaborate = elaborateText) {h 
               show ¬ ((11 : Nat) = 10) by omega, ↓reduceIte, Option.some.injEq] at hinstr
             subst hinstr
             cases hexec
-            simp only [Option.some.injEq, CEv.act.injEq] at he'
-            obtain ⟨-, hr, -⟩ := he'
             injection hr with hr2
             injection hr2 with hr3
             exact hr3
