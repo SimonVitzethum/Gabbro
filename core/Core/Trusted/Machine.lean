@@ -68,8 +68,11 @@ def Step.apply (s : State) : Step → State
           | some cell => if cell.gen = via.gen then s.staleEntries via cell.size ++ s.devCache else s.devCache
           | none => s.devCache)
         held := upd s.held c ((s.held c).filter fun x => x ≠ via) }
-  | .endCtx c => { s with ended := upd s.ended c true, held := upd s.held c [],
-      devCache := (s.held c).flatMap (s.loseEntries c) ++ s.devCache }
+  | .endCtx c =>
+      { s with
+        ended := upd s.ended c true
+        held := upd s.held c []
+        devCache := (s.held c).flatMap (s.loseEntries c) ++ s.devCache }
   | .spawn c c' d =>
       { s with
         dom := upd s.dom c' d
@@ -77,8 +80,11 @@ def Step.apply (s : State) : Step → State
         startDom := upd s.startDom c' d
         spawner := upd s.spawner c' (some c) }
   | .join .. => s
-  | .switchDomain c d => { s with dom := upd s.dom c d, held := upd s.held c [],
-      devCache := (s.held c).flatMap (s.loseEntries c) ++ s.devCache }
+  | .switchDomain c d =>
+      { s with
+        dom := upd s.dom c d
+        held := upd s.held c []
+        devCache := (s.held c).flatMap (s.loseEntries c) ++ s.devCache }
   | .clockRead .. => s
   | .crypto c key nonce _ _ dur =>
       ({ s with
