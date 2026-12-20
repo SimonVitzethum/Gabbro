@@ -377,6 +377,6 @@ theorem trace_preState_shadowInv_p0 {h : Hw} (hf : h.faults = false) (hc : h.cpu
     · exact hshadowk c
     · exact hshadowk c
     · exact hshadowk c
-    · exact hshadowk c
+    · show ShadowInv (shadowOf (M0.code p0) (M0.init p0) tr k c); exact hshadowk c
 
 end Gabbro.Core.Goal
