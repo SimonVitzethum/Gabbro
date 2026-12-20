@@ -64,7 +64,8 @@ theorem crashWarm_reading {dom : Ctx → Domain} {run : Run} {k : Nat} :
 /-- What B's `take` needs at the next event of `c` from `τ` on holds for the newest answers A finds at `τ`. -/
 theorem takeFacts_of {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (h : RunOk decl hw dom dR run)
     {τ : Nat} (hτ : τ ≤ run.length) {c : Ctx} {p : Nat × Ev} {rest : List (Nat × Ev)}
-    (hhead : evsFrom (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR) c τ = p :: rest) :
+    (hhead : evsFrom (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR) c τ = p :: rest)
+    (hp1 : p.1 = τ) :
     TakeFacts (readRun (State.empty dom dR) [] run) dom dR c τ p.1
       (newestReceived ((State.empty dom dR).after (run.take τ)) c) := by
   obtain ⟨hτn, hn0, hc0, hfirst⟩ := evsFrom_head h.wf.domain _ τ rfl p rest hhead
@@ -77,20 +78,27 @@ theorem takeFacts_of {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} 
     have hjk := h.hb j k h1
     have hkn := h.hb k p.1 h2
     by_cases hkτ : k < τ
-    · exact hno k hjk hkτ (crash_reading.mpr hk)
-    · exact hfirst k _ (by omega) hkn hk (Or.inr rfl)
+    · rcases hk with hk | hk
+      · exact (hno k hjk hkτ).1 (crash_reading.mpr hk)
+      · exact (hno k hjk hkτ).2 (crashWarm_reading.mpr hk)
+    · rcases hk with hk | hk
+      · exact hfirst k _ (by omega) hkn hk (Or.inr rfl)
+      · omega
   have hcross : ∀ j, j < τ → ¬ NoCrashIn' run j τ →
       (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR).CrashBetween j p.1 := by
     intro j hj hno
-    have : ∃ k, j < k ∧ k < τ ∧ run[k]? = some .crash := by
+    have : ∃ k, j < k ∧ k < τ ∧ (run[k]? = some .crash ∨ run[k]? = some .crashWarm) := by
       apply Classical.byContradiction
       intro hne
-      exact hno fun k h1 h2 hk => hne ⟨k, h1, h2, hk⟩
+      exact hno fun k h1 h2 => ⟨fun hc => hne ⟨k, h1, h2, Or.inl hc⟩, fun hw => hne ⟨k, h1, h2, Or.inr hw⟩⟩
     obtain ⟨k, h1, h2, hk⟩ := this
-    have hkR := (crash_reading (dR := dR) (dom := dom)).mp hk
     have hjR : ((readRun (State.empty dom dR) [] run)[j]?).isSome = true :=
       isSome_of_lt (by rw [readRun_length]; simp only [List.length_nil]; omega)
-    exact ⟨k, hkR, hb_to_crash h1 hjR hkR, hb_from_crash (by omega) hkR hnR⟩
+    rcases hk with hk | hk
+    · have hkR := (crash_reading (dR := dR) (dom := dom)).mp hk
+      exact ⟨k, Or.inl hkR, hb_to_crash h1 hjR hkR, hb_from_crash (by omega) hkR hnR⟩
+    · have hkR := (crashWarm_reading (dR := dR) (dom := dom)).mp hk
+      exact ⟨k, Or.inr hkR, hb_to_crashWarm h1 hjR hkR, hb_from_crashWarm (by omega) hkR hnR⟩
   -- a receipt of `c` that happens before the next event lies before `τ`
   have hbefore : ∀ j msg, (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR).event j = some (.recv c msg) →
       Hb (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR) j p.1 → j < τ := by
@@ -105,7 +113,7 @@ theorem takeFacts_of {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} 
     rw [hm] at hrf
     obtain ⟨hq, j, hj, hrj, hnoj, hmax⟩ := hrf
     have hevj := reading_at_step (s₀ := State.empty dom dR) hrj
-    refine ⟨j, hj, hevj, hq, fun k h1 h2 hk => hnoj k h1 h2 (crash_reading.mpr hk),
+    refine ⟨j, hj, hevj, hq, fun k h1 h2 hk => (hnoj k h1 h2).1 (crash_reading.mpr hk),
       hb_to_mine (by omega) hevj ⟨rfl, rfl⟩ hn0 hc0, fun hcb => hbetween j hj hcb hnoj,
       fun j' msg' hej' hq' hb' hnc' => ?_⟩
     have hj'τ := hbefore j' msg' hej' hb'
@@ -396,7 +404,7 @@ theorem emitCtx_of {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (h
       rw [readRun_length]
       simp only [List.length_nil]
       omega
-    exact takeFacts_of h (Nat.le_of_lt hτ) (evsFrom_mine hτs he hctx hhw)
+    exact takeFacts_of h (Nat.le_of_lt hτ) (evsFrom_mine hτs he hctx hhw) rfl
   held := fun c' => heldList_read dom dom run c' (not_mem_restore_of_cryptoHygienic h.guar.cryptoHygienic) (Nat.le_of_lt hτ)
   locksAt := locksAt_read dom dom run (not_mem_restore_of_cryptoHygienic h.guar.cryptoHygienic) (Nat.le_of_lt hτ)
   ticketsAt := ticketsAt_read dom dom run (not_mem_restore_of_cryptoHygienic h.guar.cryptoHygienic) (Nat.le_of_lt hτ)
