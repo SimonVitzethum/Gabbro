@@ -17,6 +17,11 @@ public import Core.Trusted.Proofs.AB.Read.Forward
 
 namespace Gabbro.Core.Ref
 
+
+/-- The duration a step charges to a budget or hold limit: only a tick charges. -/
+def Step.archDur : Step → Nat
+  | .tick _ d _ => d
+  | _ => 0
 /-- The step is a crash. -/
 def Step.isCrash : Step → Bool
   | .crash => true
@@ -128,7 +133,6 @@ theorem budgetsMet_of_total {budget : Domain → Option Nat} {init : State} {run
   rw [h0 d] at h1
   omega
 
-
 /-- No step changes the durable region a state records. -/
 theorem durRegion_after (s : State) (run : Run) (hres : ∀ snap : Snap, .restore snap ∉ run) :
     (s.after run).durRegion = s.durRegion := by
@@ -194,7 +198,6 @@ theorem typedRun_of_memorySafe {dom : Ctx → Domain} {run : Run}
   | free c via d shp => exact hm.2
   | erase c via => exact hm.2
   | _ => exact True.intro
-
 
 /-- The step switches domain. -/
 def Step.isSwitch : Step → Bool

@@ -11,8 +11,8 @@ namespace Gabbro.Core.Waechter
     nothing ties to the model (a degenerate choice proves it), a pinned statement with no non-triviality lemma.
     These checks read the elaborated statement only; they decide nothing about its meaning and report what a
     reviewer should look at. A finding in the namespace of the correctness statements, or on a statement declared
-    in a tier-1 module (`trustedBaseModules`), is an error; elsewhere it is reported as
-    information, so the existing statements outside tier 1 are measured before the rule is
+    in a counted trusted module (`trustedPureModules`: tier 1 and tier 3), is an error; elsewhere it is reported as
+    information, so the existing statements outside the trusted lists are measured before the rule is
     made strict there too. -/
 public meta structure BinderFindings where
   errors : Array String
@@ -109,12 +109,12 @@ public meta def statementScan (env : Environment) (name : Name) (info : Definiti
 
 private meta def correctnessNamespace : Name := `Gabbro.Core.Ziel.Korrektheit
 
-/-- Whether `name` is declared in a tier-1 module (`trustedBaseModules`): tier-1 statement
-    texts are trusted guarantee formulations, so the strict binder and pin rules apply to
-    every `…Statement`/`…Aussage` there, not only inside the goal closure. -/
+/-- Whether `name` is declared in a counted trusted module (`trustedPureModules`: tier 1 or tier 3):
+    counted trusted statement texts are trusted formulations, so the strict binder and pin rules apply
+    to every `…Statement`/`…Aussage` there, not only inside the goal closure. -/
 private meta def inTrustedBase (env : Environment) (name : Name) : Bool :=
   match env.getModuleIdxFor? name with
-  | some idx => trustedBaseModules.contains env.header.modules[idx.toNat]!.module
+  | some idx => trustedPureModules.contains env.header.modules[idx.toNat]!.module
   | none => false
 
 /-- Scan every statement (`…Statement`, legacy `…Aussage`, returning a proposition, parameters included). Reports unused data binders

@@ -15,18 +15,9 @@ address and its registers. Every instruction
    that overlaps no cell still in use, a load
    returns the current word (sequentially consistent) and names the write it read when that write still holds the word,
    and a lock is taken only when it is free and
-   in the order of the tickets its waiters drew. The outside acts freely between any two steps: it answers every asked
-   question with any payload, an outside party
-   writes any word of any cell it holds a writable handle to, and a crash restarts every context while the memory falls
-   back to its durable contents. Durations are
-   the hardware's: a run is taken under one assignment `dur` of durations to instructions, and they depend on the state
-   of the domain's timing cell, which every
-   instruction changes by what it is and the address it accesses. The hardware speculates: at any point it may execute
-   code of a context transiently, from any
-   address, with the context's registers and the current memory; that changes nothing but the timing cell; a fence stops
-   it only on hardware with a speculation
-   barrier, and its accesses reach any word. The outside may set the state of every timing cell it shares at any time
-   (other software on the same core or cache). -/
+   in the order of the tickets its waiters drew. The outside acts between steps as `OutsideStep` states
+   (`CodeOutside`); the hardware may execute code transiently, changing only the timing cell (`CodeTransient`),
+   and the outside may set every timing cell it shares at any time. -/
 
 @[expose] public section
 
@@ -51,27 +42,37 @@ def Ctl.freeInit (code : Code) (c : Ctx) : Ctl :=
   { Ctl.init code c with lab := fun _ => 1 <<< 64, capLab := fun _ => 1 <<< 64 }
 
 /-- The controls a loader may hand over at a start: every context at its entry address, its number
-    and handle registers holding any word or handle (each below `2 ^ 64`, as a hardware register
-    holds) a loader or firmware may have left there, labelled top (`1 <<< 64`): unknown provenance
-    is the top label, never public. The remaining bookkeeping is canonical (no answer taken yet, no
-    branch label open, no release value held): a loader can forge no release or answer authority,
-    but every value it leaves is marked as data whose origin nobody knows, and a program that reads
-    a register before writing it branches, sends and stores at that top label. -/
+    registers holding any word below `2 ^ 64` and its handle registers holding any handle whose
+    location is below `2 ^ 64` (as hardware registers hold; handle generations are unbounded) that
+    a loader or firmware may have left there, labelled top (`1 <<< 64`): unknown provenance
+    is the top label, never public. There is no declarable public entry parameter: no text form
+    hands a register over at a declared label, so a boot argument a program needs publicly must
+    arrive by a declared answer or memory, not by a loader register. The remaining bookkeeping
+    is canonical (no answer taken yet, no branch label open, no release value held): a loader can
+    forge no release or answer authority, but every value it leaves is marked as data whose origin
+    nobody knows, and a program that reads a register before writing it branches, sends and
+    stores at that top label. -/
+def AdmissibleCtlOne (code : Code) (c : Ctx) (l : Ctl) : Prop :=
+  l.pc = code.entry c ∧ (∀ r, l.lab r = 1 <<< 64 ∧ l.capLab r = 1 <<< 64 ∧
+    l.msgLab r = 0 ∧ l.rel r = false ∧ l.msg r = none ∧ l.taken r = 0 ∧
+    l.reg r < 2 ^ 64 ∧ (l.cap r).loc < 2 ^ 64) ∧ l.ctl = []
+
+/-- The controls a loader may hand over at a start: every context admissible (`AdmissibleCtlOne`). -/
 def AdmissibleCtl (code : Code) (ctl : Ctx → Ctl) : Prop :=
-  ∀ c, (ctl c).pc = code.entry c ∧ (∀ r, (ctl c).lab r = 1 <<< 64 ∧ (ctl c).capLab r = 1 <<< 64 ∧
-    (ctl c).msgLab r = 0 ∧ (ctl c).rel r = false ∧ (ctl c).msg r = none ∧ (ctl c).taken r = 0 ∧
-    (ctl c).reg r < 2 ^ 64 ∧ ((ctl c).cap r).loc < 2 ^ 64) ∧ (ctl c).ctl = []
+  ∀ c, AdmissibleCtlOne code c (ctl c)
 
 /-- Continue at the next address. -/
 def Ctl.next (l : Ctl) : Ctl := { l with pc := l.pc + 1 }
 
 /-- The control after protecting handle register `k`: continue at the next address, and every
-    register holding the protected handle `l.cap k` now holds its read-only copy, as the
-    reference state's held list does; registers of other contexts are untouched (they are
-    other controls), and a copy another context holds by grant or share is untouched. -/
+    register of this context holding a copy of the same cell (same `loc` and `gen`) now holds
+    its read-only copy, as the reference state's held list does; registers of other contexts
+    are untouched (they are other controls), and a copy another context holds by grant or
+    share is untouched. -/
 def Ctl.protectNext (l : Ctl) (k : Reg) : Ctl :=
-  { l.next with cap := fun r => if l.cap r = l.cap k then { l.cap k with write := false }
-      else l.cap r }
+  { l.next with cap := fun r =>
+      if (l.cap r).loc = (l.cap k).loc ∧ (l.cap r).gen = (l.cap k).gen
+        then { l.cap r with write := false } else l.cap r }
 
 /-- The control after a domain switch: the next instruction, with every register empty (no value, label, handle or
 message of the old domain stays in a register;
@@ -340,7 +341,6 @@ inductive Exec (hw : Hw) (s : State) (c : Ctx) (l : Ctl) (d : Nat) (tl : List (C
           (rawLayout (l.reg pages * hw.pageWords)) false))
         (((l.withCap k noCap).withCapLab k (joinLabel (joinLabel (l.lab pages) l.ctlLab) s.shapeLab)).set st 0
           (joinLabel (joinLabel (l.lab pages) l.ctlLab) s.shapeLab))
-
 
 /-- The state of a code run: the reference state, the control of every context, and the state of every timing cell of
 the hardware. -/

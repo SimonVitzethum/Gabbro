@@ -5,23 +5,20 @@ public import Mathlib.Data.Nat.Pairing
 
 /-
   What the hardware and the host contribute. The rows here are the hardware assumptions a program selects; the
-  further named assumptions of the platform and the host (no undeclared bus master, an intact
-  image, faults that miss the runtime's bookkeeping, the persistence domain, the host contract) are listed in
-  the header of `Goal.Legs`, the one list of named assumptions. A hardware choice `Hw`
+  further named assumptions of the platform and the host (no undeclared bus master, the persistence domain,
+  the host contract) are listed in the header of `Goal.Legs`, the one list of named assumptions. The image
+  and the runtime's bookkeeping lie outside the modelled data memory on every machine, in every run: row 18
+  (`imageIntact`, selected by every accepted text) is the deployment duty to keep them so in reality
+  (write-xor-execute pages, IOMMU protection of the image region, ECC over code and metadata, a loader that
+  delivers exactly the elaborated image), not a step of any machine. A hardware choice `Hw`
   fixes the durations of the instructions, which outside parties the hardware confines to the cells they hold
-  (an IOMMU or the host's memory protection) and the hash function. Fairness of hardware and host is a field
-  (`Hw.fair` with its bound `Hw.fairBound`, row 19): it is a property of a run (`FairRun`, and
-  `BoundedFairRun` with the bound), and the field is the named assumption, no semantics of a step: every
-  accepted text selects the row, so the platform owes that real runs are fair (with that bound). The
-  random source's freshness (row 17, `Hw.freshRandom`) and the
-  platform keeping the image and the runtime's bookkeeping intact (row 18, `Hw.imageIntact`) are fields too,
-  selected like every row; the probabilistic legs name the field in their premises
-  (`ValidF`/`BlindF` under `hw.freshRandom`, `os.freshRandom` on S), so freshness is never a silent
-  premise of a leg or of the goal. A row of the
-  catalogue is a named property of hardware choices; a program selects rows, and the goal assumes the
-  selected rows of the one fixed catalogue `catalogue` defined here, with the named assumptions of `Goal.Legs`. The
-  model of the language selects
-  rows; it never writes one, and no goal theorem chooses its own catalogue.
+  (`Hw.fair`/`Hw.fairBound`, row 19; `Hw.freshRandom`, row 17; `Hw.imageIntact`, row 18 — each a field,
+  selected like every row; the probabilistic legs name the fresh field in their premises
+  (`ValidF`/`BlindF` under `hw.freshRandom`, `os.freshRandom` on S), never a silent premise). A row of
+  the catalogue (`Row`, below) is a named property of hardware choices; a program selects rows, and the
+  goal assumes the selected rows of the one fixed catalogue `catalogue` here, with the named assumptions
+  above. The model of the language selects rows; it never writes one, and no goal theorem chooses its
+  own catalogue.
 -/
 
 @[expose] public section
@@ -141,9 +138,13 @@ structure Hw where
       once is the legs' gated `OncePerAskF` premise where the field is set (on S the structural
       `OnceS` (always, and implied by `ValidSF`)), not a further checkable restriction of the field. -/
   freshRandom : Bool := false
-  /-- The platform keeps the program's image and the runtime's bookkeeping (which cells exist, which
-      handles and locks are held, the return addresses) intact: no fault of memory and no party outside
-      overwrites them (row 18, `imageIntact`); without it they may be overwritten like any data word. -/
+  /-- The platform duty of row 18 (`imageIntact`): the program's image and the runtime's bookkeeping
+      (which cells exist, which handles and locks are held, the return addresses) are kept intact in
+      reality — RX/W^X pages, IOMMU protection of the image region, ECC over code and metadata, the loader
+      delivering exactly the elaborated image. The machines hold image and bookkeeping apart from the data
+      memory in every run and no step reads this field: without the row the model is unchanged, which is
+      why the goal forces every accepted text to select it — no leg claims the duty for hardware that does
+      not carry it. -/
   imageIntact : Bool := false
   /-- The platform owes fair runs (row 19, `fair`): this field is the named assumption and no semantics
       of a step reads it; every accepted text selects the row (`GabbroGoal`), so real runs are fair: a
@@ -173,56 +174,47 @@ structure Hw where
       single thread without this row, without giving the outside party its handles, is open work
       of the model (PERFECT-MODEL), not an assumption here. -/
   noSignals : Bool := false
-  /-- No party outside the declarations reads or writes the program's memory or registers (row 24,
-      `noUndeclaredAccess`): no privileged software below the program (a hypervisor without
-      confidential computing, system-management or secure-monitor firmware, a management engine),
-      no tracer, debugger or profiler (ptrace, /proc, perf, a core dump) reaches a word or a
-      register of the program; only when this field is `false` may an `undeclared` step read or
-      write any word or set any register, the instruction pointer included. Every accepted text
-      selects all four rows 24 to 27, so on S an undeclared party cannot occur, and
-      `S.OutsideKeeps` filters no run the goal speaks of: the protection is the row through
-      `hwOkS` together with the step guard, never the filtering of `OutsideKeeps`. -/
+  /-- No undeclared party (privileged software below the program, a tracer/debugger/profiler) reads or
+      writes memory or registers (row 24): only when `false` may an undeclared step do so, IP included.
+      Every accepted text selects rows 24–27, so on S no undeclared party occurs and `S.OutsideKeeps`
+      filters no run the goal speaks of: the row guards the step, never the filter. -/
   noUndeclaredAccess : Bool := true
-  /-- The program's mapping stays resident and private (row 25, `residentPrivate`): no copy of its
-      pages leaves memory (no swap or compression, no hibernation or snapshot image, no host
-      remap, merging or aliasing); only when this field is `false` may a `copyOut` step place a
-      copy of a word where an observer can read it. -/
+  /-- Mapping stays resident and private (row 25): no copy of its pages leaves memory; only when `false`
+      may a `copyOut` step place a readable copy of a word. -/
   residentPrivate : Bool := true
-  /-- No party observes the program physically beyond what the machines show (row 26,
-      `noPhysicalObservation`): no power, electromagnetic or bus measurement and no remanence
-      after a power loss observes a word; only when this field is `false` may a `physObs` step
-      observe any word at observer level zero. -/
+  /-- No physical observation beyond the machines (row 26): only when `false` may a `physObs` step
+      observe any word at level zero. -/
   noPhysicalObservation : Bool := true
-  /-- No snapshot restore, rollback, fork or duplicate of the running state (row 27, `noRestore`):
-      only when this field is `false` may a `restore` step set the whole state, key and nonce
-      bookkeeping included, back to an earlier state of the run. -/
+  /-- No snapshot restore/rollback/fork of the running state (row 27): only when `false` may a `restore`
+      step rewind the whole state, key and nonce bookkeeping included. -/
   noRestore : Bool := true
 
-/-- The cryptographic hardness the goal assumes of the hardware's hash functions and key store, as a
-    predicate on the hardware choice: the keyed hash reveals nothing of its data to one who lacks the key
-    (perfect secrecy form: every output is reachable for every datum under some key), and a known datum
+/-- The cryptographic hardness row 23 (`crypto`) assumes of the hardware's keyed hash and key store, as a
+    predicate on the hardware choice, selected by a text that uses a keyed operation or a key allocation and
+    never a premise of `PlatformOk`: the keyed hash reveals nothing of its data to one who lacks the key
+    (perfect secrecy form: the ranges the issued keys reach are the same at every datum), and a known datum
     with its value determines neither the key nor the value at any other datum under that key (some other
-    issued key agrees on the datum and differs on the other); and distinct key cells hold distinct keys.
-    No clause claims injectivity of the unkeyed or the keyed hash: a register holds a word modulo `2 ^ 64`,
-    so two distinct data whose hashes differ only above the truncation collide in every register, and a
-    realising hash or mac need only be collision resistant at its uses, never injective over unbounded
-    words. A digest through a register therefore fixes nothing by itself; a unit that installs only what
-    hashes to a fused digest carries the collision as a possible event that only a declared probabilistic
-    bound excludes, which no clause of `CryptoOk` states. The quantifiers range over all (base,
-    generation) pairs, not only over pairs a key cell is created at: an idealisation over the key store's
-    issued keys. The key-uniqueness clause is used by the hygiene counting per (base, generation); the mac
-    secrecy clauses state the assumption for the mac's nonce-free use, whose single use per key hygiene
-    enforces. -/
+    issued key agrees on the datum and differs on the other); the fourth clause states that difference over
+    the observable output modulo `2 ^ 64`, for data words below `2 ^ 64`, since a register holds only the
+    truncated word; and distinct key cells hold distinct keys. No clause claims injectivity of the unkeyed
+    or the keyed hash, and no clause claims collision resistance or unforgeability at any use: equality of
+    a digest or a tag in a register is no authenticity, an unbounded opponent produces collisions, and
+    whether an image is genuine is program logic (`Genuine`), for which the model states no probabilistic
+    bound. The quantifiers range over all (base, generation) pairs, not only over pairs a key cell is
+    created at: clause three demands `keyOf` injective over every pair of naturals, an idealisation no
+    finite key store meets literally — a realising key store is abstracted by an unbounded key space. The
+    key-uniqueness clause is used by the hygiene counting per (base, generation); the mac secrecy clauses
+    state the assumption for the mac's nonce-free use, whose single use per key hygiene enforces. -/
 def Hw.CryptoOk (h : Hw) : Prop :=
   (∀ d₁ d₂ b g, ∃ b' g', h.mac (h.keyOf b' g') d₁ = h.mac (h.keyOf b g) d₂) ∧
     (∀ b g d, ∃ b' g', h.keyOf b' g' ≠ h.keyOf b g ∧
       h.mac (h.keyOf b' g') d = h.mac (h.keyOf b g) d) ∧
     (∀ b g b' g', h.keyOf b g = h.keyOf b' g' → b = b' ∧ g = g') ∧
-    (∀ b g d d', d ≠ d' → ∃ b'' g'',
-      h.mac (h.keyOf b'' g'') d = h.mac (h.keyOf b g) d ∧
-      h.mac (h.keyOf b'' g'') d' ≠ h.mac (h.keyOf b g) d')
+    (∀ b g d d', d ≠ d' → d < 2 ^ 64 → d' < 2 ^ 64 → ∃ b'' g'',
+      h.mac (h.keyOf b'' g'') d % 2 ^ 64 = h.mac (h.keyOf b g) d % 2 ^ 64 ∧
+      h.mac (h.keyOf b'' g'') d' % 2 ^ 64 ≠ h.mac (h.keyOf b g) d' % 2 ^ 64)
 
-/-- The platform assumptions beyond `CryptoOk`: a page is a power of two words of exponent at most `63`
+/-- The platform assumptions: a page is a power of two words of exponent at most `63`
     (one page lies in the address space), every instruction takes
     positive time, and the unshared clock starts at zero and advances by every appended duration.
     Coherent DMA (row 13, `Hw.dmaCoherent`), a flush of every device translation cache at a revocation
@@ -235,15 +227,17 @@ def Hw.CryptoOk (h : Hw) : Prop :=
     undeclared bus master, no physical observation): timing-partition rows hold only
     where the memory controller, DRAM banks and interconnect are time-partitioned too (a timing flush only
     where shared timing state is partitioned or held still), a wrap reveals neither key (no field or clause
-    of `CryptoOk` carries it), and cache lines are 64 bytes. The random source's draw replacement in the
+    of row 23 carries it), and cache lines are 64 bytes. The random source's draw replacement in the
     probabilistic legs (`expOfF`/`probBF`/`probSF`, with premises `ValidF`/`BlindF` over the same
-    histories) is fresh and independent only under row 17 (`freshRandom`), the image and bookkeeping intact only under
-    row 18 (`imageIntact`), and fairness with its bound only under row 19 (`fair`, `fairBound`).
-    `CryptoOk` idealises over unbounded
-    words and claims no injectivity over register-truncated outputs; a realising hash and mac must be
-    collision-resistant and unforgeable at their uses. -/
+    histories) is fresh and independent only under row 17 (`freshRandom`), the image and bookkeeping
+    intact only under row 18 (`imageIntact`, the deployment duty its field names), fairness only under
+    row 19 (`fair` with its bound `fairBound`), and the cryptographic hardness of `CryptoOk` only under
+    row 23 (`crypto`), which a text with a keyed operation or a key allocation selects. `CryptoOk`
+    idealises over unbounded words and claims no injectivity over register-truncated outputs, and no
+    clause of it claims collision resistance or unforgeability of hash or mac at any use: equality of a
+    digest or tag is no authenticity, and whether an image is genuine is program logic. -/
 def Hw.PlatformOk (h : Hw) : Prop :=
-  h.CryptoOk ∧ (∃ k, k ≤ 63 ∧ h.pageWords = 2 ^ k) ∧ (∀ ins w v, 0 < h.dur ins w v) ∧
+  (∃ k, k ≤ 63 ∧ h.pageWords = 2 ^ k) ∧ (∀ ins w v, 0 < h.dur ins w v) ∧
     h.wall [] = 0 ∧ (∀ tl x, h.wall tl + x.2 ≤ h.wall (tl ++ [x]))
 
 /-- The trivial hardware choice: no duration, no timing state, nothing isolated or confined, no faults
@@ -281,19 +275,18 @@ def allocWords (pw : Nat) (ins : Instr) (v : View) : Nat := match ins with
   | .allocP _ _ pages .. => v.reg pages * pw
   | _ => 0
 
-/-- Exactly the row kinds that have a catalogue row: 0 to 22 and 24 to 27. Kind 23 and kinds
-28 to 31 have no row yet and are refused by `DeclsWellFormed` (which requires the kind of every
-selected row to lie in this list). -/
+/-- Exactly the row kinds with a catalogue row: 0 to 27. Kinds 28 to 31 have no row and are refused by
+`DeclsWellFormed` (the kind of every selected row lies in this list). -/
 def rowKinds : List Nat :=
-  [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 24, 25, 26, 27]
+  [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27]
 
 /-- The one catalogue of rows. Row `i` is read as `i = 32 * arg + kind`: kind 0 confines the outside
     party `arg` to the pages of the cells it holds (an IOMMU or the host's memory protection, which map whole
     pages, `OnPages`), until the program revokes the cell (the unmapping and the invalidation of the
 translation
-    cache of a device (as PCIe ATS keeps one) is model state: after a revocation the device may still
+    cache of a device is model state: after a revocation the device may still
     write through the translation it cached until a flush step empties the cache, unless row 21
-    (`iommuFlush`) holds, which guarantees the flush at the revocation, as stock VFIO does not);
+    (`iommuFlush`) holds, which guarantees the flush at the revocation);
     kind 1 makes the clock of domain `arg` show its own elapsed time; kind 2 gives domain `arg` a timing cell
     that no other domain and not the outside uses (rows 1 and 2 hold only of hardware whose shared memory
     controller, DRAM banks and interconnect are partitioned in time too, as row 14 names); kind 3 is reliable memory
@@ -320,9 +313,8 @@ translation
     under
     a named defence (lockstep cores, hardened logic); kind 8 is a machine that never stops by itself
     (uninterrupted power, a host that never ends the program); kind 9 is multi-copy-atomic hardware; kind 10
-    is a speculation barrier with every fence (on AMD only where `lfence` is made dispatch-serialising, MSR
-    `C001_1029` bit 1, as Linux sets it; no out-of-order RISC-V core has one, so a program that needs the row,
-    every program with a key among them, cannot be deployed there); kind 11 is eight aligned
+    is a speculation barrier with every fence (on AMD only where `lfence` is made dispatch-serialising;
+    not every processor has one); kind 11 is eight aligned
     bytes persisting atomically on power failure (ADR/eADR), selected like every row and required of no
     hardware choice by `PlatformOk` (without it a crash may tear a word); kind 13 is coherent device
     writes (without it a device write is visible only at its drain);
@@ -337,20 +329,21 @@ translation
     whose
     timing cells are state of one core: every state shared between cores (the last-level cache, DRAM row
     buffers, frequency scaling) is partitioned between the domains or held still (row `partitioned`, cache
-    colouring, fixed frequency), since no flush of a core resets it; RISC-V, without a standard flush, has no
-    such row; kind 15 is hardware on which no context reads another's data transiently from the core: immune to
-    every class of such reading, including every buffer-sampling class (MSBDS, MFBDS, MLPDS, TAA, GDS, stale
-    MMIO data, CacheOut/L1DES, SRBDS/CrossTalk where a key store or a random source uses the shared staging
-    buffer), cache-tag based forwarding (L1TF/Foreshadow), the transient scheduler attacks of AMD (TSA-SQ,
-    TSA-L1), register-file leaks (RFDS, Zenbleed), load value injection (LVI), load-address and load-value
-    prediction (SLAP, FLOP) and forwarding stale data of another context; kind 16 bounds the page size of the
+    colouring, fixed frequency), since no flush of a core resets it;
+    kind 15 is hardware on which no context reads another's data transiently from the core: immune to
+    every class of such reading, including every buffer-sampling, cache-tag-forwarding, transient-
+    scheduler and register-file class, prediction and stale-data forwarding; kind 16 bounds the page size of the
     hardware by `2 ^ arg` words, which a program that allocates whole pages for an outside party selects so
     that a page allocation of it has room in the address word; kind 17 is a random source that answers each
     ask at most once with a fresh draw independent of every earlier draw and of everything the outside
     chooses (the declared weights are the semantics of the `random` question, not of the device; the
     catalogue predicate is the field `Hw.freshRandom` itself: `expOfF`/`probBF`/`probSF` draw afresh
-    only under it, and at most once is the legs' gated premise there); kind 18 is a platform that keeps the image and the
-    runtime's bookkeeping intact against faults of memory and every outside party (`Hw.imageIntact`); kind
+    only under it, at the declared weights, and at most once is the legs' gated premise there);
+    kind 18 is the deployment duty to keep the image and the runtime's bookkeeping intact against faults
+    of memory and every outside party — RX/W^X pages, IOMMU protection of the image region, ECC over
+    code and metadata, a loader delivering exactly the elaborated image (`Hw.imageIntact`); the machines
+    hold image and bookkeeping apart from the data memory in every run and no step reads the field, so
+    the row names what the deployment owes, and every accepted text selects it; kind
     19 is fairness of hardware and host (`Hw.fair` with `0 < Hw.fairBound`: the platform owes that real
      runs are fair -- `FairRun`: enabled again and again (at infinitely many steps) implies acts again
      and again; and bounded fair for every positive bound -- `BoundedFairRun k`: enabled at every step
@@ -363,17 +356,12 @@ translation
      and uncorrupted); kind 21 is a flush of every device
     translation cache at a revocation (`iommuFlushOnRevoke`); kind 22 is no signals (`noSignals`:
     the host stops no single context of the program and lets no handler run in one, so no outside
-    `preempt` step occurs); kind 24 is no undeclared access (`noUndeclaredAccess`: no party outside
-    the declarations — no hypervisor without confidential computing, no system-management or
-    secure-monitor firmware, no management engine, no tracer, debugger, profiler or core dump —
-    reads or writes the program's memory or registers); kind 25 is resident private memory
-    (`residentPrivate`: the mapping stays resident, no copy of its pages leaves memory, no host
-    remap, merging or aliasing); kind 26 is no physical observation (`noPhysicalObservation`: no
-    power, electromagnetic or bus measurement and no remanence after a power loss observes a word);
-    kind 27 is no restore (`noRestore`: no snapshot restore, rollback, fork or duplicate of the
-    running state, key and nonce bookkeeping included). Kinds 23 and 28 to 31 are no rows:
-    `rowKinds` is exactly 0 to 22 and 24 to 27, and `DeclsWellFormed` refuses a text that
-    selects any other kind. -/
+<    `preempt` step occurs); kind 23 is the cryptographic hardness of the keyed hash and key store
+    (`CryptoOk`, fourth clause over the observable output modulo `2 ^ 64`); kind 24 is no undeclared
+    access (`noUndeclaredAccess`); kind 25 resident private (`residentPrivate`); kind 26 no physical
+    observation (`noPhysicalObservation`); kind 27 no restore (`noRestore`). Kinds 28 to 31 are no
+    rows: `rowKinds` is exactly 0 to 27 and `DeclsWellFormed` refuses any other kind. A kind that
+    reads no argument (every kind except 0, 1, 2, 4, 6 and 16) is selected only with argument zero. -/
 def catalogue (i : Nat) : Row :=
   match i % 32 with
   | 0 => ⟨"confined", fun h => h.confined (i / 32) = true ∧ h.pageWords ≠ 0⟩
@@ -415,6 +403,7 @@ def catalogue (i : Nat) : Row :=
   | 20 => ⟨"authenticLink", fun h => h.authenticLink = true⟩
   | 21 => ⟨"iommuFlush", fun h => h.iommuFlushOnRevoke = true⟩
   | 22 => ⟨"noSignals", fun h => h.noSignals = true⟩
+<  | 23 => ⟨"crypto", fun h => h.CryptoOk⟩
   | 24 => ⟨"noUndeclaredAccess", fun h => h.noUndeclaredAccess = true⟩
   | 25 => ⟨"residentPrivate", fun h => h.residentPrivate = true⟩
   | 26 => ⟨"noPhysicalObservation", fun h => h.noPhysicalObservation = true⟩

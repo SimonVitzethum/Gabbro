@@ -3,6 +3,7 @@ module
 public import Core.Trusted.Axiomatic.Bounds
 public import Core.Trusted.Axiomatic.OfEvents
 public import Core.Trusted.Proofs.Axiomatic.Required
+public import Core.Trusted.Properties2
 
 /-
   The memory limit of machine B is not decoration: one live cell of one word in a domain whose limit is

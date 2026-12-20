@@ -1,6 +1,6 @@
 module
 
-public import Core.Trusted.Axiomatic
+public import Core.Staged.Axiomatic
 public import Core.Trusted.Axiomatic.Bounds
 public import Core.Trusted.Axiomatic.Secrecy
 public import Core.Trusted.Axiomatic.Reach
@@ -124,5 +124,8 @@ theorem extra_of_neutral {x : Execution} {d : Option Nat} {budget : Nat → Opti
   · exact h9
   · exact h10
   · omega
+
+/-- The number of single-run guarantees of B. -/
+def guaranteeCount : Nat := 19
 
 end Gabbro.Core.Axiomatic

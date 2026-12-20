@@ -23,7 +23,7 @@ inductive SplitLabel where
 /-- Steps of the split machine on states `(pc0, pc1, timing)`: `x` moves pc `1` from `0` to `1` and the
     timing cell `w` to `2w + 1`, `y` moves it from `1` to `2` and `w` to `3w + 5`, `z` moves pc `0` from
     `0` to `1` and `w` to `w + 10`. -/
-def splitStep (s : Nat × Nat × Nat) (l : Option SplitLabel) (t : Nat × Nat × Nat) : Prop :=
+def splitAcc (s : Nat × Nat × Nat) (l : Option SplitLabel) (t : Nat × Nat × Nat) : Prop :=
   (s.2.1 = 0 ∧ l = some .x ∧ t = (s.1, 1, 2 * s.2.2 + 1)) ∨
   (s.2.1 = 1 ∧ l = some .y ∧ t = (s.1, 2, 3 * s.2.2 + 5)) ∨
   (s.1 = 0 ∧ l = some .z ∧ t = (1, s.2.1, s.2.2 + 10))
@@ -39,7 +39,7 @@ def splitActor : Option SplitLabel → Option Nat
 abbrev splitMachine : Impl where
   State := Nat × Nat × Nat
   Label := SplitLabel
-  step := splitStep
+  step := splitAcc
   actor _ l := splitActor l
   visible l := match l with
     | none => false

@@ -24,14 +24,11 @@ theorem readX_executionOf {code : Code} {decl : Decl} {hw : Hw} {dom : Ctx → D
   have horig := (reaches_origin hreach (fun _ h => absurd h List.not_mem_nil) (not_mem_restore_of_cryptoHygienic hg.cryptoHygienic)).2
   have hR : RunOk decl hw dom dR (emitted CEv.emit es) := ⟨horig, hg⟩
   have hdom := hR.wf.domain
-  refine ⟨hR.wf, rfl, reading_runtime horig hg, reading_faults horig,
-    reading_undRead hreach (not_mem_restore_of_cryptoHygienic hg.cryptoHygienic)
-      (not_mem_undWrite_of_memorySafe hg.memorySafe),
+  refine ⟨rfl, rfl, hR.wf, rfl, reading_runtime horig hg, reading_faults horig,
+    reading_undRead hreach (not_mem_restore_of_cryptoHygienic hg.cryptoHygienic) (not_mem_undWrite_of_memorySafe hg.memorySafe),
     reading_undWrite hreach, reading_undSet hreach,
-    reading_copyOut hreach (not_mem_restore_of_cryptoHygienic hg.cryptoHygienic)
-      (not_mem_undWrite_of_memorySafe hg.memorySafe),
-    reading_physObs hreach (not_mem_restore_of_cryptoHygienic hg.cryptoHygienic)
-      (not_mem_undWrite_of_memorySafe hg.memorySafe),
+    reading_copyOut hreach (not_mem_restore_of_cryptoHygienic hg.cryptoHygienic) (not_mem_undWrite_of_memorySafe hg.memorySafe),
+    reading_physObs hreach (not_mem_restore_of_cryptoHygienic hg.cryptoHygienic) (not_mem_undWrite_of_memorySafe hg.memorySafe),
     reading_restore hreach, reading_crashes horig,
     fun _ => reading_mca decl.outside (reading_hb_forward horig hg), reading_noise horig, reading_writeBack horig,
     reading_drainDev horig, reading_devWrite horig,
@@ -129,7 +126,7 @@ theorem readX_executionOf {code : Code} {decl : Decl} {hw : Hw} {dom : Ctx → D
           (outside_not_ended hR hc p.1 (Nat.le_of_lt hpl))
         refine ⟨holds_of_given hR.sw (Nat.le_refl _) hpe (Or.inl hpc) (fun l _ h1 h2 _ => absurd h2 (by omega))
           hg' hgive hnone, hwr, ?_, ?_⟩
-        · rcases hrev with ⟨hnotrev, cellU, hcellU, hgenU, hpg⟩ | ⟨hflush, sz, hcache, hpg⟩
+        · rcases hrev with ⟨hnotrev, cellU, hcellU, hgenU, hpg⟩ | ⟨hflush, sz, hcache, hpg, -⟩
           · left
             intro r c' h' hrp hev hbg
             obtain ⟨_, hs⟩ := reading_at (hev : (readRun (State.empty dom dR) [] (emitted CEv.emit es))[r]? = _)
@@ -203,7 +200,7 @@ theorem readX_executionOf {code : Code} {decl : Decl} {hw : Hw} {dom : Ctx → D
               have hgg : cap0.gen = cap.gen := hg
               rw [hl, hgg] at hin
               exact hnotrev hin
-        · rcases hrev with ⟨hnotrev, cellU, hcellU, hgenU, hpg⟩ | ⟨hflush, sz, hcache, hpg⟩
+        · rcases hrev with ⟨hnotrev, cellU, hcellU, hgenU, hpg⟩ | ⟨hflush, sz, hcache, hpg, -⟩
           · obtain ⟨a, c', du, shp, _, he⟩ :=
               cells_created_kind dom (emitted CEv.emit es) (not_mem_restore_of_cryptoHygienic hg.cryptoHygienic) p.1 (Nat.le_of_lt hpl) cap.loc cellU hcellU
             refine ⟨a, c', cellU.size, cellU.owner, cellU.label, toCellKind cellU.kind cellU.exec,
@@ -250,7 +247,7 @@ theorem readX_executionOf {code : Code} {decl : Decl} {hw : Hw} {dom : Ctx → D
           (outside_not_ended hR hc p.1 (Nat.le_of_lt hpl))
         refine ⟨holds_of_given hR.sw (Nat.le_refl _) hpe (Or.inl hpc)
           (fun l _ h1 h2 _ => absurd h2 (by omega)) hg' hgive hnone, hwr, ?_, ?_⟩
-        · rcases hrev with ⟨hnotrev, cellU, hcellU, hgenU, hpg⟩ | ⟨hflush, sz, hcache, hpg⟩
+        · rcases hrev with ⟨hnotrev, cellU, hcellU, hgenU, hpg⟩ | ⟨hflush, sz, hcache, hpg, -⟩
           · left
             intro r c' h' hrp hev hbg
             obtain ⟨_, hs⟩ := reading_at (hev : (readRun (State.empty dom dR) [] (emitted CEv.emit es))[r]? = _)
@@ -324,7 +321,7 @@ theorem readX_executionOf {code : Code} {decl : Decl} {hw : Hw} {dom : Ctx → D
               have hgg : cap0.gen = via.gen := hg
               rw [hl, hgg] at hin
               exact hnotrev hin
-        · rcases hrev with ⟨hnotrev, cellU, hcellU, hgenU, hpg⟩ | ⟨hflush, sz, hcache, hpg⟩
+        · rcases hrev with ⟨hnotrev, cellU, hcellU, hgenU, hpg⟩ | ⟨hflush, sz, hcache, hpg, -⟩
           · obtain ⟨a, c', du, shp, _, he⟩ :=
               cells_created_kind dom (emitted CEv.emit es) (not_mem_restore_of_cryptoHygienic hg.cryptoHygienic) p.1 (Nat.le_of_lt hpl) via.loc cellU hcellU
             refine ⟨a, c', cellU.size, cellU.owner, cellU.label, toCellKind cellU.kind cellU.exec,

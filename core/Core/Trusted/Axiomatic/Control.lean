@@ -13,13 +13,11 @@ public import Core.Trusted.Axiomatic.Memory
 namespace Gabbro.Core.Axiomatic
 
 open Gabbro.Core.Ref
-
 /-- The context `c` holds the lock `l` at event `i`: it acquired it before `i` in program order and has not
     released it since, and no crash freed it since. -/
 def Execution.HoldsLock (x : Execution) (c l i : Nat) : Prop :=
   ∃ s rank, x.po s i ∧ x.event s = some (.lockAcquire c l rank) ∧ ¬ x.CrashBetween s i ∧
     ∀ t, x.po s t → x.po t i → x.event t ≠ some (.lockRelease c l)
-
 /-- Lock discipline: a lock is acquired at a rank above every rank the context already holds, a lock the
     context already holds is not acquired again, and a lock is released only by a context that holds it; that
     every acquisition carries the one rank of its lock is `LockRanked`. -/
@@ -28,11 +26,9 @@ def LockDiscipline (x : Execution) : Prop :=
     ¬ x.HoldsLock c l i ∧
     ∀ s l' r', x.po s i → x.event s = some (.lockAcquire c l' r') → x.HoldsLock c l' i → r' < rank) ∧
   (∀ i c l, x.event i = some (.lockRelease c l) → x.HoldsLock c l i)
-
 /-- Every acquisition of a lock carries the one rank of the lock, in every start. -/
 def LockRanked (x : Execution) : Prop :=
   ∀ i j c c' l r r', x.event i = some (.lockAcquire c l r) → x.event j = some (.lockAcquire c' l r') → r = r'
-
 /-- Mutual exclusion: of two acquisitions of one lock, the first is released before the second in
     happens-before, or a crash, which frees every lock, lies between them. -/
 def LockExclusive (x : Execution) : Prop :=
@@ -40,7 +36,6 @@ def LockExclusive (x : Execution) : Prop :=
     (∃ t, x.event t = some (.lockRelease c l) ∧ Hb x i t ∧ Hb x t j) ∨
     (∃ t, x.event t = some (.lockRelease c' l) ∧ Hb x j t ∧ Hb x t i) ∨
     x.CrashBetween i j ∨ x.CrashBetween j i
-
 /-- The answer an event cites as its authority, if any. -/
 def Ev.cites : Ev → Option Nat
   | .access _ _ a _ => a
@@ -48,7 +43,6 @@ def Ev.cites : Ev → Option Nat
   | .grant _ _ _ a _ => a
   | .crypto _ _ _ _ a _ _ => a
   | _ => none
-
 /-- Answer provenance: the outside may send any message at any time, so an event takes as its authority only
     an answer its own context received, before the event, to a question that context asked before the answer
     arrived, all in one start: no crash between the asking and the answer, nor between the answer and the event
@@ -57,7 +51,6 @@ def AskProvenance (x : Execution) : Prop :=
   ∀ i e a c m, x.event i = some e → e.cites = some a → x.event a = some (.recv c m) →
     e.ctx = c ∧ Hb x a i ∧ ∃ q, x.event q = some (.ask c m.qid) ∧ Hb x q a ∧ ¬ x.CrashBetween q a ∧
       ¬ x.CrashBetween a i
-
 /-- Domain changes are declared, as A's `SwitchesDeclared`: a context switches to a domain only where its
     current domain may go, and spawns a context only into the domain the text declares for it. -/
 def Execution.SwitchesDeclared (x : Execution) (sw : Nat → Nat → Bool) : Prop :=
@@ -79,7 +72,6 @@ noncomputable def Execution.recvCount (x : Execution) (j c q : Nat) : Nat :=
   ((List.range j).countP fun k => match x.event k with
     | some (.recv c' m) => (c' == c && m.qid == q) && !(decide (x.CrashBetween k j))
     | _ => false)
-
 /-- A question is asked only when no question of the same context to the same question is still
     unanswered in this start: at every ask, the asks of the context to the question before it with no
     crash between them are no more than the answers to the question it received before it with no
@@ -87,7 +79,6 @@ noncomputable def Execution.recvCount (x : Execution) (j c q : Nat) : Nat :=
     question since the last crash. -/
 def AskOnce (x : Execution) : Prop :=
   ∀ j c q, x.event j = some (.ask c q) → x.askCount j c q ≤ x.recvCount j c q
-
 /-- Spawns are confined: every context is spawned once per start and context `0` never (two spawns of one
     context have a crash between them), and a context forces out only a context it spawned in the same start
     that runs no declared device (`device`) (A's confinement of spawns and forced exits). -/
@@ -97,25 +88,21 @@ def SpawnsConfined (x : Execution) (device : Ctx → Bool) : Prop :=
       x.CrashBetween i j ∨ x.CrashBetween j i) ∧
     ∀ j c c' hs, x.event j = some (.preempt c c' hs) → device c' = false ∧ ∃ s d, x.event s = some (.spawn c c' d) ∧
       s < j ∧ ∀ k, s < k → k < j → x.event k ≠ some .crash
-
 /-- Constant time: when a fixed duration `d` is declared, every comparison carries it. It carries the selected
     row `compare` into the execution; timing secrecy is the timed noninterference of the goal. -/
 def ConstTime (x : Execution) (d : Option Nat) : Prop :=
   ∀ i c a b dur fa fb n, x.event i = some (.ctEq c a b dur fa fb) → d = some n → dur = n
-
 /-- `img` may be the durable contents at the crash `k`: every word holds the value of an update before `k`
-    that may be durable at `k` and that no later update certainly durable at `k` replaced, or zero when no
-    update of the word is certainly durable at `k`. -/
+    that may be durable at `k` and that no later update certainly durable at `k` replaced, or the start
+    word `x.seedVal l` when no update of the word is certainly durable at `k`. -/
 def Execution.DurableImage (x : Execution) (k : Nat) (img : Nat → Nat) : Prop :=
   ∀ l, (∃ u, x.Updates u l ∧ x.UpdateValue u (img l) ∧ Hb x u k ∧ x.MayPersist u l k ∧
           ∀ u', x.Updates u' l → Hb x u u' → Hb x u' k → x.MustPersist u' l k → False) ∨
-       (img l = 0 ∧ ∀ u, x.Updates u l → Hb x u k → x.MustPersist u l k → False)
-
+       (img l = x.seedVal l ∧ ∀ u, x.Updates u l → Hb x u k → x.MustPersist u l k → False)
 /-- Crash consistency: wherever a crash comes, every durable contents it may fall back to satisfy the
     declared recovery invariant `recover`. -/
 def CrashConsistent (x : Execution) (recover : (Nat → Nat) → Bool) : Prop :=
   ∀ k, x.event k = some .crash → ∀ img, x.DurableImage k img → recover img = true
-
 /-- Order obligations: every required point was marked before the requirement, in the same start (a crash
     forgets every point reached, as in A). -/
 def Required (x : Execution) : Prop :=

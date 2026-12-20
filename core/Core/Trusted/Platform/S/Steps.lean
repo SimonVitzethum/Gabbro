@@ -52,18 +52,10 @@ inductive SpecStep where
   | divFault (q v : Src)
   | pastCall
 
-/-- What a step of S shows: thread `k` executed the instruction at `rip`, a buffered store of thread `k`
-    reached memory, thread `k` made a system call with its number, arguments, result and stores, thread `k`
-    issued a flush of the line of an address, a cache line was written back to durable memory by itself, the machine
-    crashed, a fault set a byte, a fault of the processor set a register of a thread, a transient run with its
-    script of choices and what it showed, a party
-    outside the program wrote a byte, a party outside the program read a byte (a device reading by DMA, the
-    host reading a mapped page), a party sharing the core sampled a word the core still holds from a source
-    (buffer sampling needs no victim at a load), a division of thread `k` faulted and the host ended the
-program, an issued flush of thread `k` completed (a word of its line written back to durable memory), an
-outside act made the blocking call of thread `k` ready (its number), or thread `k`'s stop of thread `j`
-took effect (`stopNow`: `j` was signalled by an earlier stop call and now stands still, its buffer
-undrained). -/
+/-- What a step of S shows (`SEv` below): an execution, drain, system call (number, arguments, result,
+    stores), flush, write-back, crash, fault, processor fault, transient run, outside read/write, buffer
+    sample, division fault, completed flush, blocking call, blocking-call-ready, or a `stopNow` taking effect (its
+    buffer undrained). -/
 inductive SEv where
   | exec (k rip : Nat)
   | drain (k : Nat) (p : Pending)

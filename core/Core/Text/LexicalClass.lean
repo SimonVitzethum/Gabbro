@@ -1,7 +1,7 @@
 module
 
 public import Core.Text.Numeral
-public import Core.Trusted.Decl.Lexed
+public import Core.Staged.Decl.Lexed
 import Init.Omega
 
 @[expose] public section

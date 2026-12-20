@@ -146,7 +146,7 @@ public meta def auditSource (env : Environment) (source : Source) : SourceAudit 
   if witnessName.contains "witness" || witnessName.contains "zeuge" then
     errors := errors.push s!"{source.path}: forbidden witness module name"
   let mayDeclare := declarationCommandModules.contains source.moduleName
-  let isTier1 := trustedBaseModules.contains source.moduleName
+  let isTier1 := trustedPureModules.contains source.moduleName
   for i in [0:ts.size] do
     let t := ts[i]!
     let after := (ts[i+1]?.map (·.text)).getD ""

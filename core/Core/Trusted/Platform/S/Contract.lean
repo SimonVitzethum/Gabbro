@@ -3,26 +3,11 @@ module
 public import Core.Trusted.Platform.S.TraceOut
 
 /-
-  The host contract: the named assumption about the operating system a program runs under on S. A program text selects
-  one contract of the catalogue (`declare os N`), as it selects hardware rows; the model of the
-  language supplies none of it, and a number the catalogue does not hold selects none. A contract says which
-  system calls are inputs, outputs, mappings of memory (one of them at an address the program passes), the
-  start of a thread and the exit of a thread. An operating system keeps it when it answers every call; answers
-  an input with any value the outside chooses, whatever memory holds (the outside is free, as in A and B);
-  answers every other call from its arguments and the memory the call reads, nothing else; stores only into the
-  memory the call names; starts a thread exactly for the start call, at the address and with the stack the
-  program passes, whether a start succeeds being a function of the call and its arguments in this model;
-  ends the calling thread exactly for the exit call; signals the thread a stop call names (once per
-  thread in a start; a repeated stop of an already signalled thread signals nothing new), which
-  stands still at its next instruction boundary, its already buffered stores draining on meanwhile
-  (the stop itself drains nothing), and has no step
-  for a stop that names the calling thread itself; the answer to a call may depend on the whole host
-  history of the run (earlier calls, their callers and their answers), on the call's arguments, the memory it reads
-  and the mapped ranges, and on nothing else; opens and
-  closes windows exactly for the window calls; maps at the address the program passes for the fixed mapping;
-  and maps fresh memory: the machine zeroes a fresh range itself (`SStep.call` with `Os.maps`, which `OsOk`
-  ties to this contract), persistent bytes keeping their contents, and keeps the host's own ranges apart,
-  choosing a host-chosen range from the ranges mapped in this start that every answer is given.
+  The host contract: the named assumption about the operating system a program runs under on S. A
+  program text selects one contract of the catalogue (`declare os N`), as it selects hardware rows;
+  the model supplies none of it, and a number the catalogue does not hold selects none. A contract
+  classifies the system calls (inputs, outputs, mappings, thread start/exit/stop, windows); what
+  keeping it owes is stated field by field at `OsOk` below.
 -/
 
 @[expose] public section
@@ -168,7 +153,8 @@ channel `rdi` as an answer to
     party `rdi` a window onto `rdx`
     bytes at `rsi`, writable when `r10` is not zero, and call `7` closes the window of party `rdi` at `rsi`; call `8`
     signals the thread `rdi`, which stands still at its next instruction boundary, its already buffered
-    stores draining on meanwhile (a stop of the calling thread has no step; S blocks per thread, A per context, so a program whose
+    stores draining on meanwhile (a stop of the calling thread has no step; S blocks per thread, A per
+    context, so a program whose
     threads share a context and
     stop each other does not run on S as on A, `SRealises`). Every call keeps every register but `rax`, `rcx` and `r11`,
     and the flags (as Linux keeps
