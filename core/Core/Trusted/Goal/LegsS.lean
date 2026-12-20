@@ -74,8 +74,10 @@ the rows of S (`rowsOfS`)
     the code where the row
     `speculationFollowsCode` is (hardware may do each also where its row is not selected), confines exactly
     the parties the row `confined` names to the windows the program opens to them, holds at least one store in its
-    buffer, keeps the image intact where row 18 (`imageIntact`) is selected, carries authentic links
-    where row 20 (`authenticLink`) is selected, and does not fault in the processor
+    buffer, keeps the image intact where row 18 (`imageIntact`) is selected (the deployment duty that
+    row names: the machines hold image and bookkeeping apart from data memory in every run, and the
+    loader delivers exactly the elaborated image), binds row 20 (`authenticLink`) to its authentic-link
+    field, and does not fault in the processor
     where row 7 (`reliableCompute`) is selected. The host exposes no
     counter of the execution and refuses supervisor access to the program's pages: duties of the platform in
     `Goal.Legs`, not fields of `SHw`. Eight

@@ -24,20 +24,30 @@ def GabbroGoal (M : CodeModel) : Prop :=
   (∀ p, M.accepts p → WellFormedText p) ∧
   (∀ p, M.accepts p → (stripText? 0 p.toList).isSome) ∧
   (∀ p, M.accepts p → AdmissibleStart (M.start p)) ∧
-  -- The loader is a field of the model, judged here: `LoaderOkFreeCtl M.loadFree` says the model's
-  -- loader hands over every declared start, durable contents and entry controls (top labels) and
-  -- all, unchanged. A model whose loader rewrites contents, drops a region or labels a register
-  -- below top fails this conjunct; the legs' admissibility hypotheses name every other handover.
+  -- The loader is a field of the model, judged here separately from the legs: `LoaderOkFreeCtl
+  -- M.loadFree` says the model's loader hands over every declared start, durable contents and
+  -- entry controls (top labels) and all, unchanged, so a model whose loader rewrites contents,
+  -- drops a region or labels a register below top fails this conjunct. That a program is caught
+  -- reading an entry register or free durable contents follows from the free-start legs below
+  -- quantifying over every admissible start, not from this conjunct (no leg reads `M.loadFree`).
   (LoaderOkFreeCtl M.loadFree) ∧
   -- The unconditional site-map pinning below, with the range property of `siteOfAddr`, bounds every named site.
   (∀ p, M.elaborate p = Gabbro.Core.Ref.elaborateText p) ∧
-  -- No row is added for a program: an accepted text selects the rows its legs need, visibly. Row 7
-  -- (`reliableCompute`), row 18 (`imageIntact`) and row 19 (`fair`, with its scheduler bound) always;
-  -- row 3 (`reliable`) without a fault envelope; row 17 (`freshRandom`) with a declared random question
-  -- or guessing bound; rows 5, 10, 12, 15 with a keyed operation or a key allocation; row 20
-  -- (`authenticLink`) with a declared session. The `cpuFaults = false` and
-  -- `faults = false` hypotheses of the legs below then follow from the selected rows through
-  -- `rowsHold`, not from a silent premise.
+  -- No row is added for a program: an accepted text selects the rows its legs need, visibly, and the
+  -- selection syntax itself is part of the text: `declare constTime n` selects row `32 * n + 6`
+  -- (`rowsOfText`), and a text with no `declare os` selects host contract `0`, the generic contract
+  -- (`osOfText` folds from `0`). Row 7 (`reliableCompute`), row 18 (`imageIntact`) and row 19 (`fair`, with its bound) always; row 3
+  -- (`reliable`) without a fault envelope; row 17 (`freshRandom`) with a declared random question or
+  -- guessing bound; rows 5, 10, 12, 15 and 23 (`crypto`) with a keyed operation or a key allocation;
+  -- rows 5, 12 and 15 with a secret (a label above zero anywhere: a declared question label, the clearance
+  -- of an outside party whose provided memory carries that label, or the domain level of a declared device
+  -- whose writes carry it; a declared random, privacy or guessing bound, a labelled allocation or send, or
+  -- a constant-time comparison); row `32 * c` for every declared outside
+  -- party `c`; rows 13, 21 and 22 with a declared device or outside party (below); row 20
+  -- (`authenticLink`) with a declared session. The
+  -- `cpuFaults = false` hypothesis of the legs below then follows from the selected rows through
+  -- `rowsHold`, and `faults = false` only without a fault envelope (`(M.decl p).faults = none`): a text
+  -- with an envelope carries that hypothesis explicitly in its legs instead.
   (∀ p, M.accepts p → 7 ∈ M.rowsOf p) ∧
   (∀ p, M.accepts p → 18 ∈ M.rowsOf p) ∧
   (∀ p, M.accepts p → 19 ∈ M.rowsOf p) ∧
@@ -53,7 +63,32 @@ def GabbroGoal (M : CodeModel) : Prop :=
       (∃ pc k sz lb pu ly ex, (M.code p).instr pc = some (.alloc k sz lb 1 pu ly ex)) ∨
       ∃ pc k st sz lb pu ly ex, (M.code p).instr pc =
         some (.allocS k st sz lb 1 pu ly ex)) →
-    5 ∈ M.rowsOf p ∧ 10 ∈ M.rowsOf p ∧ 12 ∈ M.rowsOf p ∧ 15 ∈ M.rowsOf p) ∧
+    5 ∈ M.rowsOf p ∧ 10 ∈ M.rowsOf p ∧ 12 ∈ M.rowsOf p ∧ 15 ∈ M.rowsOf p ∧ 23 ∈ M.rowsOf p) ∧
+  -- A text that holds a secret — a label above zero declared for a question, memory an outside party
+  -- provides at its clearance above zero, what a declared device writes at the level of its domain above
+  -- zero, a declared random, privacy or guessing bound, an allocation of label above zero, a send of
+  -- label above zero, or a constant-time comparison (which compares words that may be secret) — selects
+  -- the rows that keep a secret out of the timing and transient behaviour: data-independent timing (5),
+  -- speculation following the code (12) and no buffer sampling (15). The trigger overapproximates
+  -- deliberately: refusal follows visibly from the text's selection.
+  (∀ p, M.accepts p →
+    ((∃ q, labelOfText p q ≠ 0) ∨
+      (∃ c, (M.decl p).clearance c ≠ 0) ∨
+      (∃ c, (M.decl p).device c = true ∧ (M.decl p).level (domainsOfText p c) ≠ 0) ∨
+      (∃ q, (M.decl p).random q ≠ []) ∨
+      (∃ q a b, (M.decl p).privacy q = some (a, b)) ∨
+      (∃ q a b k, (M.decl p).guess q = some (a, b, k)) ∨
+      (∃ pc k sz lb kd pu ly ex, (M.code p).instr pc = some (.alloc k sz lb kd pu ly ex) ∧ lb ≠ 0) ∨
+      (∃ pc k st sz lb kd pu ly ex, (M.code p).instr pc = some (.allocS k st sz lb kd pu ly ex) ∧
+        lb ≠ 0) ∨
+      (∃ pc k st pg lb pu, (M.code p).instr pc = some (.allocP k st pg lb pu) ∧ lb ≠ 0) ∨
+      (∃ pc q pl lb ch rel au, (M.code p).instr pc = some (.send q pl lb ch rel au) ∧ lb ≠ 0) ∨
+      ∃ pc r a b, (M.code p).instr pc = some (.ctEq r a b)) →
+    5 ∈ M.rowsOf p ∧ 12 ∈ M.rowsOf p ∧ 15 ∈ M.rowsOf p) ∧
+  -- Every declared outside party is confined: the text selects row `32 * c` (`confined` for party `c`),
+  -- so an outside step of that party touches only the cells it holds; without the row it would reach
+  -- any word.
+  (∀ p c, M.accepts p → (M.decl p).outside c = true → 32 * c ∈ M.rowsOf p) ∧
   -- A text that declares a device or an outside party, whose writes reach memory through handles
   -- and cached translations, selects the DMA rows: coherence (13) and a flush of every device
   -- translation cache at a revocation (21); and row 22 (`noSignals`), under which the host stops
@@ -65,25 +100,44 @@ def GabbroGoal (M : CodeModel) : Prop :=
     (M.init p) es u →
     M.AGuarantees p h es) ∧
   -- The A legs hold from every catalogue-conformant start at the text's declared domains and
-  -- durable region, durable contents and entry registers free, not only from the model's own
-  -- empty start: a program may not read its first durable contents or its entry registers as if
-  -- they were fresh.
+  -- durable region, durable contents, entry registers and timing-cell state free, not only from
+  -- the model's own empty start: a program may not read its first durable contents or its entry
+  -- registers as if they were fresh. The same freedom holds at every crash restart inside a run
+  -- (`CStep.env` restarts from a `RestartCtlOk` control with free timing-cell state).
   (∀ p h, M.accepts p → M.rowsHold p h → h.faults = false → h.cpuFaults = false →
-    ∀ (s : State) (ctl : Ctx → Ctl), AdmissibleStart s → s.dom = M.initDom p →
+    ∀ (s : State) (ctl : Ctx → Ctl) (ua : Nat → Nat), AdmissibleStart s → s.dom = M.initDom p →
       s.durRegion = durableOfText p → AdmissibleCtl (M.code p) ctl → ∀ {es u},
-        ReachesBy (M.step p h) ⟨s, ctl, fun _ => 0, []⟩ es u →
+        ReachesBy (M.step p h) ⟨s, ctl, ua, []⟩ es u →
         M.AGuaranteesFrom p h s es) ∧
   (∀ p h, M.accepts p → M.rowsHold p h → h.faults = false → h.cpuFaults = false → ∀ x, M.execsB p h x → M.BGuarantees p
     h x) ∧
+  -- The B legs hold from every admissible free entry control, as A's do from free entry states.
+  (∀ p h, M.accepts p → M.rowsHold p h → h.faults = false → h.cpuFaults = false →
+    ∀ t0, AdmissibleTCtl (M.code p) t0 → ∀ x, M.execsBFrom p h t0 x → M.BGuarantees p h x) ∧
   (∀ p h, M.accepts p → M.rowsHold p h → ∀ x, M.execsA p h x → M.execsB p h x) ∧
   (∀ p h, M.accepts p → M.rowsHold p h → h.faults = false → h.cpuFaults = false → ∀ ℓ, M.SecureA p h ℓ ∧ M.Secure p h ℓ
     (M.execsB p h) ∧
     ProbNoninterferent (M.code p) (M.decl p) h (M.init p) ℓ (M.lowObs p h ℓ) ∧
     ProbNoninterferentB (M.execsB p h) (M.decl p) (M.initDom p) ℓ (M.lowObsB p h ℓ) h.freshRandom) ∧
+  -- The relational and probabilistic legs hold from every free start on both machines.
+  (∀ p h, M.accepts p → M.rowsHold p h → h.faults = false → h.cpuFaults = false → ∀ ℓ
+    (s : State) (ctl : Ctx → Ctl) (ua : Nat → Nat) (t0 : Ctx → TCtl), AdmissibleStart s →
+    s.dom = M.initDom p → s.durRegion = durableOfText p → AdmissibleCtl (M.code p) ctl →
+    AdmissibleTCtl (M.code p) t0 →
+    M.SecureAFrom p h ℓ ⟨s, ctl, ua, []⟩ s ∧ M.Secure p h ℓ (M.execsBFrom p h t0) ∧
+    ProbNoninterferent (M.code p) (M.decl p) h ⟨s, ctl, ua, []⟩ ℓ (M.lowObsFrom p h ℓ ⟨s, ctl, ua, []⟩ s) ∧
+    ProbNoninterferentB (M.execsBFrom p h t0) (M.decl p) (M.initDom p) ℓ
+      (M.lowObsBFrom p h ℓ (M.execsBFrom p h t0)) h.freshRandom ∧
+    ProbGuarantees (M.code p) (M.decl p) h ⟨s, ctl, ua, []⟩ ℓ ∧
+    ProbGuaranteesB (M.execsBFrom p h t0) (M.decl p) h.outsideTouches h.wall h.isolated h.freshRandom ℓ
+      (M.initDom p)) ∧
   (∀ p h, M.accepts p → M.rowsHold p h → IdealRun.RefinesIdeal (impl M p h) (M.init p) ∧
     IdealRun.RefinesIdeal (implB (M.code p) (fun x => ∃ w, M.execsB p
       { h with isolated := fun _ => false, wall := w } x)
       (M.decl p).outside (durableOfText p)) [] ∧
+    (∀ (s : State) (ctl : Ctx → Ctl) (ua : Nat → Nat), AdmissibleStart s → s.dom = M.initDom p →
+      s.durRegion = durableOfText p → AdmissibleCtl (M.code p) ctl →
+      IdealRun.RefinesIdeal (impl M p h) ⟨s, ctl, ua, []⟩) ∧
     (∀ os hw, M.hwOkS p hw → S.OsOk (M.scontract p) os → (S.implS (M.simage p) os hw).Lawful)) ∧
   -- Fairness is row 19: every accepted text selects it, and the fields are the named assumption that
   -- real runs are fair -- no step reads them, and no `h.fair` gate stands before a leg. The legs
@@ -98,6 +152,16 @@ def GabbroGoal (M : CodeModel) : Prop :=
   (∀ p h, M.accepts p → M.rowsHold p h → h.cpuFaults = false → ProgressesB (M.execsB p h) (M.code p) h
     (fun c => (M.decl p).outside c || deviceCtx p c)
     (deviceCtx p)) ∧
+  -- Progress and continuation hold from every free start on both machines.
+  (∀ p h, M.accepts p → M.rowsHold p h → h.cpuFaults = false →
+    ∀ (s : State) (ctl : Ctx → Ctl) (ua : Nat → Nat) (t0 : Ctx → TCtl), AdmissibleStart s →
+    s.dom = M.initDom p → s.durRegion = durableOfText p → AdmissibleCtl (M.code p) ctl →
+    AdmissibleTCtl (M.code p) t0 →
+    (∀ state label, IsInfRun (M.code p) (M.decl p) h ⟨s, ctl, ua, []⟩ state label →
+      FairRun (M.code p) (M.decl p) h state label → M.Progresses p state label) ∧
+    M.ContinuesFrom p h ⟨s, ctl, ua, []⟩ ∧
+    ProgressesB (M.execsBFrom p h t0) (M.code p) h (fun c => (M.decl p).outside c || deviceCtx p c)
+      (deviceCtx p)) ∧
   (∀ p h, M.accepts p → M.rowsHold p h → Code.ScOnly (M.code p) → Code.ClockFree (M.code p) →
     ∀ x, M.execsB p h x → (x.NoOutsideWrites (M.decl p).outside ∨ h.mca = true) →
       ∃ y, M.execsA p h y ∧ SameThreadsComm x y) ∧
@@ -121,12 +185,34 @@ def GabbroGoal (M : CodeModel) : Prop :=
     SharesKept (M.code p) (M.decl p) h (M.init p) (deviceCtx p) ∧
       SharesKeptB (M.execsB p h) (M.code p) h (fun c => (M.decl p).outside c || deviceCtx p c)
       (deviceCtx p) (M.decl p).share) ∧
+  -- Shares and determinism hold from every free start on both machines.
+  (∀ p h, M.accepts p → M.rowsHold p h → h.cpuFaults = false →
+    ∀ (s : State) (ctl : Ctx → Ctl) (ua : Nat → Nat) (t0 : Ctx → TCtl), AdmissibleStart s →
+    s.dom = M.initDom p → s.durRegion = durableOfText p → AdmissibleCtl (M.code p) ctl →
+    AdmissibleTCtl (M.code p) t0 →
+    SharesKept (M.code p) (M.decl p) h ⟨s, ctl, ua, []⟩ (deviceCtx p) ∧
+    SharesKeptB (M.execsBFrom p h t0) (M.code p) h (fun c => (M.decl p).outside c || deviceCtx p c)
+      (deviceCtx p) (M.decl p).share ∧
+    ((M.decl p).deterministic = true → DeterministicRuns (M.execsAFrom p h s ctl ua) (M.decl p).outside ∧
+      DeterministicRuns (M.execsBFrom p h t0) (M.decl p).outside)) ∧
   (∀ (ps : List String) (hs : Nat → Hw) w, (∀ p ∈ ps, M.accepts p) →
     (∀ k, k < ps.length → M.rowsHold (ps.getD k "") (hs k)) →
     DualSessions (fun k => M.decl (ps.getD k "")) ps.length w →
     SystemKept (fun k => M.code (ps.getD k "")) (fun k => M.decl (ps.getD k "")) hs ps.length w
       (fun k => M.init (ps.getD k "")) ∧
     SystemKeptB (fun k => M.execsB (ps.getD k "") (hs k)) (fun k => M.code (ps.getD k ""))
+      (fun k => M.decl (ps.getD k "")) hs ps.length w) ∧
+  -- Composition holds from free starts on both machines.
+  (∀ (ps : List String) (hs : Nat → Hw) w, (∀ p ∈ ps, M.accepts p) →
+    (∀ k, k < ps.length → M.rowsHold (ps.getD k "") (hs k)) →
+    DualSessions (fun k => M.decl (ps.getD k "")) ps.length w →
+    ∀ (ss : Nat → State) (ctls : Nat → Ctx → Ctl) (uas : Nat → Nat → Nat) (t0s : Nat → Ctx → TCtl),
+    (∀ k, k < ps.length → AdmissibleStart (ss k) ∧ (ss k).dom = M.initDom (ps.getD k "") ∧
+      (ss k).durRegion = durableOfText (ps.getD k "") ∧
+      AdmissibleCtl (M.code (ps.getD k "")) (ctls k) ∧ AdmissibleTCtl (M.code (ps.getD k "")) (t0s k)) →
+    SystemKept (fun k => M.code (ps.getD k "")) (fun k => M.decl (ps.getD k "")) hs ps.length w
+      (fun k => ⟨ss k, ctls k, uas k, []⟩ : Nat → CSys) ∧
+    SystemKeptB (fun k => M.execsBFrom (ps.getD k "") (hs k) (t0s k)) (fun k => M.code (ps.getD k ""))
       (fun k => M.decl (ps.getD k "")) hs ps.length w) ∧
   (∀ p h, M.accepts p → M.rowsHold p h → h.faults = false → h.cpuFaults = false →
     EffectsFaithful (M.step p h) (M.init p) (sitesOf p) (M.siteOf p)
@@ -137,12 +223,31 @@ def GabbroGoal (M : CodeModel) : Prop :=
       p).outside (M.decl p).level ∧
     AnswersCurrent (M.step p h) (M.code p) (M.init p) ∧ AnswersCurrentB (M.execsB p h) (M.code p) h (M.decl p).outside)
       ∧
+  -- Effects, flows and answer currency hold from every free start on both machines.
+  (∀ p h, M.accepts p → M.rowsHold p h → h.faults = false → h.cpuFaults = false →
+    ∀ (s : State) (ctl : Ctx → Ctl) (ua : Nat → Nat) (t0 : Ctx → TCtl), AdmissibleStart s →
+    s.dom = M.initDom p → s.durRegion = durableOfText p → AdmissibleCtl (M.code p) ctl →
+    AdmissibleTCtl (M.code p) t0 →
+    EffectsFaithful (M.step p h) ⟨s, ctl, ua, []⟩ (sitesOf p) (M.siteOf p) (deviceCtx p) ∧
+    EffectsFaithfulB (M.execsBFrom p h t0) (M.code p) h (M.decl p).outside (sitesOf p)
+      (M.siteOf p) (deviceCtx p) ∧
+    FlowsKept (M.step p h) (M.code p) (M.decl p).level ⟨s, ctl, ua, []⟩ ∧
+    FlowsKeptB (M.execsBFrom p h t0) (M.code p) h (M.decl p).outside (M.decl p).level ∧
+    AnswersCurrent (M.step p h) (M.code p) ⟨s, ctl, ua, []⟩ ∧
+    AnswersCurrentB (M.execsBFrom p h t0) (M.code p) h (M.decl p).outside) ∧
   (∀ p, M.accepts p → ∀ s, s < (sitesOf p).length → ∃ h, M.rowsHold p h ∧
     SiteReached (M.step p h) (M.init p) (M.siteOf p) (deviceCtx p) s ∧
     SiteReachedB (M.execsB p h) (M.code p) h (M.decl p).outside (M.siteOf p)
       (deviceCtx p) s) ∧
   (∀ p h k pt, M.accepts p → M.rowsHold p h → (M.decl p).faults = some (k, pt) →
     FaultsMasked (M.execsA p h) (M.decl p).outside k pt ∧ FaultsMasked (M.execsB p h) (M.decl p).outside k pt) ∧
+  -- Fault masking holds from every free start on both machines.
+  (∀ p h k pt, M.accepts p → M.rowsHold p h → (M.decl p).faults = some (k, pt) →
+    ∀ (s : State) (ctl : Ctx → Ctl) (ua : Nat → Nat) (t0 : Ctx → TCtl), AdmissibleStart s →
+    s.dom = M.initDom p → s.durRegion = durableOfText p → AdmissibleCtl (M.code p) ctl →
+    AdmissibleTCtl (M.code p) t0 →
+    FaultsMasked (M.execsAFrom p h s ctl ua) (M.decl p).outside k pt ∧
+    FaultsMasked (M.execsBFrom p h t0) (M.decl p).outside k pt) ∧
   (∀ p, M.srules.Splits p) ∧
   S.SGoal M.srules M.sdeclOf M.scontract (fun p => M.accepts p = true) M.hwOkS ∧
   ∀ p, M.accepts p → (S.osCatalogue (osOfText p)).isSome ∧ durableMappableS p ∧ (M.srules.code p).length ≤ 2 ^ 32 ∧

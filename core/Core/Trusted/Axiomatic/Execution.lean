@@ -228,7 +228,7 @@ def Execution.Loses (x : Execution) (c : Ctx) (h : Handle) (l : Nat) : Prop :=
   (∃ d shp, x.event l = some (.free c h d shp)) ∨
   x.event l = some (.quarantine c h) ∨
   x.event l = some (.revoke c h) ∨
-  x.event l = some (.protect c h) ∨
+  (∃ h0, x.event l = some (.protect c h0) ∧ h0.base = h.base ∧ h0.gen = h.gen) ∨
   x.event l = some (.endCtx c) ∨
   x.event l = some .crash ∨
   (∃ c₀ hs, x.event l = some (.preempt c₀ c hs)) ∨

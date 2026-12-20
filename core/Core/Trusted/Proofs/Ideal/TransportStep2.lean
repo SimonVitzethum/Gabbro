@@ -338,16 +338,14 @@ theorem cstep_transport {code : Code} {decl : Decl} {hw : Hw} {a b : CSys} (h : 
               (congrFun (coreEquiv_dom happ) c0).symm
             rw [hdurEq]
             simp only [← hctl, hdomEq])
-  | env houtside =>
-      rename_i r0
+  | @env r0 ctl0 houtside hnd =>
       have hout' := outsideStep_congr hcore houtside
       have htickr : ∀ c d rd, r0 ≠ .tick c d rd := fun c d _rd hd => by
         rw [hd] at houtside; simp only [OutsideStep] at houtside
-      refine ⟨_, _, ⟨fun _ => w a.wallTimeline, CStep.env hout'⟩, Or.inl rfl, ?_⟩
+      refine ⟨_, _, ⟨fun _ => w a.wallTimeline, CStep.env (ctl' := ctl0) hout' ⟨hnd.1, fun h => (hnd.2 h).trans hctl⟩⟩, Or.inl rfl, ?_⟩
       · refine ⟨state_coreEquiv_symm (apply_coreEquiv hcore rfl htickr), ?_, huarch.symm,
           htimeline.symm⟩
-        simp only [afterOutside]
-        split <;> first | rfl | exact hctl.symm
+        rfl
   | spec hfin hout hstart hend hpc hbound htrans =>
       rename_i c0 pc0 n0 w0 ds0 sc0
       have htrans' := transient_transport hCSys htrans
