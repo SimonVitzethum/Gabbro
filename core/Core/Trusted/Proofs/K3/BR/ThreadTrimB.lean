@@ -163,14 +163,14 @@ theorem thread_trim_head {x : Execution} {hw : Hw} (hc : hw.cpuFaults = false) :
                   show t.pc + 1 = 4
                   rw [hpc3]
                 simp only [p0_code_instr, hpc4, show ¬ ((4 : Nat) = 3) by omega, ↓reduceIte, reduceCtorEq] at hins'
-                discriminate hins'
+                exact nomatch Option.some.inj hins'
               | stopCrash dm' hown' hins' hdom' htail' hsub' =>
                 have hpc4 : (((t.atJoin (M0.code p0).joinAt).put 0 0
                     (t.atJoin (M0.code p0).joinAt).ctlLab).next).pc = 4 := by
                   show t.pc + 1 = 4
                   rw [hpc3]
                 simp only [p0_code_instr, hpc4, show ¬ ((4 : Nat) = 3) by omega, ↓reduceIte, reduceCtorEq] at hins'
-                discriminate hins'
+                exact nomatch Option.some.inj hins'
               | done => cases hmem
           · have ht1 : BPhaseOf
                 { ((t.atJoin (M0.code p0).joinAt).put 0 0
