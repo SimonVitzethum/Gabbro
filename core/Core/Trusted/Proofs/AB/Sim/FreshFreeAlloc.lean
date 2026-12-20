@@ -99,7 +99,8 @@ theorem freshFree_append_alloc {dom : Ctx → Domain} {dur : Option (Nat × Nat)
     · simp only [Step.apply, hkeep, ↓reduceIte, List.mem_filter, ih1]
       constructor
       · intro hold
-        refine Or.inl ⟨hold.1, by have := hold.1.2.1; omega, ?_, ?_⟩
+        obtain ⟨u, hF, hu, -, -⟩ := hold.1
+        refine Or.inl ⟨u, hF, by omega, ?_, ?_⟩
         · intro k hk1 hk2
           exact ⟨fun hc => by simp only [readStep, reduceCtorEq] at hc,
             fun hw => by simp only [readStep, reduceCtorEq] at hw⟩
@@ -130,7 +131,8 @@ theorem freshFree_append_alloc {dom : Ctx → Domain} {dur : Option (Nat × Nat)
           intro hcov
           rw [decide_eq_true hcov] at hold2
           simp only [Bool.not_true, Bool.false_eq_true] at hold2
-        refine Or.inl ⟨hold1, by have := hold1.2.1; omega, ?_, ?_⟩
+        obtain ⟨u, hF, hu, -, -⟩ := hold1
+        refine Or.inl ⟨u, hF, by omega, ?_, ?_⟩
         · intro k hk1 hk2
           exact ⟨fun hc => by simp only [readStep, reduceCtorEq] at hc,
             fun hw => by simp only [readStep, reduceCtorEq] at hw⟩
