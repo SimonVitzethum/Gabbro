@@ -142,7 +142,7 @@ theorem pm_send_step {h : Hw} {u : CSys} (hpc : (u.ctl 0).pc = pPreemptD.length 
   rw [hvis, hr] at hstep0
   refine ⟨_, _, _, _, hstep0, ?_, ?_, rfl, rfl, rfl, rfl, rfl, rfl, ?_, ?_⟩
   · simp only [upd, ↓reduceIte]
-    show ((u.ctl 0).atJoin (elaborateText p_preempt)).pc + 1 = 6
+    show ((u.ctl 0).atJoin (elaborateText p_preempt)).pc + 1 = pPreemptD.length + 2
     rw [haj.1, hpc]
   · simp only [upd, ↓reduceIte]
     show ((u.ctl 0).atJoin (elaborateText p_preempt)).lab 0 = 0
@@ -192,7 +192,7 @@ theorem pm_spawn_step {h : Hw} {u : CSys} (hpc : (u.ctl 0).pc = pPreemptD.length
   rw [hvis, hr] at hstep0
   refine ⟨_, _, _, _, hstep0, ?_, ?_, ?_, ?_, ?_, rfl, rfl, ?_, ?_, ?_, ?_⟩
   · simp only [upd, ↓reduceIte]
-    show ((u.ctl 0).atJoin (elaborateText p_preempt)).pc + 1 = 7
+    show ((u.ctl 0).atJoin (elaborateText p_preempt)).pc + 1 = pPreemptD.length + 3
     rw [haj.1, hpc]
   · simp only [upd, ↓reduceIte]
     show ((u.ctl 0).atJoin (elaborateText p_preempt)).reg 0 = 2
@@ -272,7 +272,7 @@ theorem pm_preempt_step {h : Hw} {u : CSys} (hpc : (u.ctl 0).pc = pPreemptD.leng
   rw [hvis, hr] at hstep0
   refine ⟨_, _, _, _, hstep0, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · simp only [upd, ↓reduceIte]
-    show ((u.ctl 0).atJoin (elaborateText p_preempt)).pc + 1 = 8
+    show ((u.ctl 0).atJoin (elaborateText p_preempt)).pc + 1 = pPreemptD.length + 4
     rw [haj.1, hpc]
   · simp only [upd, ↓reduceIte]
     show upd ((u.ctl 0).atJoin (elaborateText p_preempt)).reg 0
@@ -325,7 +325,7 @@ theorem pm_const0_step {h : Hw} {u : CSys} (hpc : (u.ctl 0).pc = pPreemptD.lengt
   rw [hvis] at hstep0
   refine ⟨_, _, _, _, hstep0, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · simp only [upd, ↓reduceIte]
-    show ((u.ctl 0).atJoin (elaborateText p_preempt)).pc + 1 = 9
+    show ((u.ctl 0).atJoin (elaborateText p_preempt)).pc + 1 = pPreemptD.length + 5
     rw [haj.1, hpc]
   · simp only [upd, ↓reduceIte]
     show upd ((u.ctl 0).atJoin (elaborateText p_preempt)).reg 0 (0 % 2 ^ 64) 0 = 0
@@ -412,7 +412,7 @@ theorem pm_send0_step {h : Hw} {u : CSys} (hpc : (u.ctl 0).pc = pPreemptD.length
   rw [hvis, hr] at hstep0
   refine ⟨_, _, _, _, hstep0, ?_, ?_, rfl, rfl, rfl, rfl, rfl, rfl, ?_, ?_⟩
   · simp only [upd, ↓reduceIte]
-    show ((u.ctl 0).atJoin (elaborateText p_preempt)).pc + 1 = 10
+    show ((u.ctl 0).atJoin (elaborateText p_preempt)).pc + 1 = pPreemptD.length + 6
     rw [haj.1, hpc]
   · simp only [upd, ↓reduceIte]
     show ((u.ctl 0).atJoin (elaborateText p_preempt)).lab 0 = 0
