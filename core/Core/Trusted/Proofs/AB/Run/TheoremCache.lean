@@ -19,8 +19,8 @@ theorem devCache_mem_revoke {dom : Ctx → Domain} {run : Run} :
     ∀ n, n ≤ run.length → ∀ (c0 : Ctx) (l : Loc) (g sz : Nat),
       (c0, l, g, sz) ∈ ((State.empty dom dR).after (run.take n)).devCache →
       ∃ (r : Nat) (hrlen : r < run.length) (c' : Ctx) (via' : Cap) (cell : Cell), r < n ∧
-        (∃ shp, run[r] = .revoke c' via' shp) ∨ (∃ d shp, run[r] = .free c' via' d shp) ∨
-          (∃ shp, run[r] = .quarantine c' via' shp) ∧ via'.loc = l ∧ via'.gen = g ∧
+        ((∃ shp, run[r] = .revoke c' via' shp) ∨ (∃ d shp, run[r] = .free c' via' d shp) ∨
+          (∃ shp, run[r] = .quarantine c' via' shp)) ∧ via'.loc = l ∧ via'.gen = g ∧
         (((State.empty dom dR).after (run.take r)).cells l) = some cell ∧ cell.gen = g ∧
         cell.size = sz ∧ c0 ∈ ((State.empty dom dR).after (run.take r)).capCtxs ∧
         (∃ x ∈ ((State.empty dom dR).after (run.take r)).held c0, x.loc = via'.loc ∧ x.gen = via'.gen) ∧
