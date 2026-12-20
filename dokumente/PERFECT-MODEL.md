@@ -1106,8 +1106,8 @@ does not count as done. Sizes are ranges of new Lean lines.
 | Step | Done when | Depends on |
 |---|---|---|
 | **H Hygiene** | tier 1 holds definitions and statements only (proofs in `Proofs/`); every tier-1 module lies in the import closure of `Goal.Statement` or is named with its reason in `trustedOutsideGoal`, a list that only shrinks; no hardware definition known to be false (no aliases standing in for an architecture's model); the size limit falls to 12 000 lines | — |
-| **K3 The goal is satisfiable** | `goal_satisfiable : ∃ M, GabbroGoal M` for a small model whose checker accepts a finite list of programs: first the legs without `NonVacuous` for one program, then each part of `NonVacuous` with its own program, then together. Until it builds, no new infrastructure beside M₀ | H |
-| **M₀.1 Syntax and §8.7** | the forms of the inventory as one inductive family read by the grammar of `Text`, in `Lang/` outside the trusted base; `lower` into core text with a proved theorem per form (§8.7) | K3 |
+| **M₀.0 The minimal language** | a minimal syntax of Gabbro as one inductive family in `Lang/`, outside the trusted base (register constants and arithmetic, branch and loop, allocation, typed load and store, free, send and receive, end), with `lower` into core text and a proved theorem per form (§8.7), a computed `accepts` for it, one invariant kept by every step, and every leg of A and of B for every accepted text of this syntax — no proof about a particular program; `goal_satisfiable : ∃ M, GabbroGoal M` follows from these legs with the programs of `NonVacuous` written in this syntax. Until it builds, no new infrastructure beside it | H |
+| **M₀.1 Syntax and §8.7** | the forms of the inventory as one inductive family read by the grammar of `Text`, in `Lang/` outside the trusted base; `lower` into core text with a proved theorem per form (§8.7) | M₀.0 |
 | **M₀.2 Fragments** | every form elaborates into a fragment of `Instr` with its interface (registers, handles before and after, reference steps it may emit, points it marks); no form inserts a run-time check | M₀.1 |
 | **M₀.3 Checker** | `accepts` as a computed function of the text: typing with labels, ownership and authority, lock ranks and hold limits, the clause calculus deciding every clause, static bounds, reach and sessions; it decides or refuses | M₀.2 |
 | **M₀.4 Preservation** | one invariant of the reference state and the controls, kept by every instruction of every fragment, every outside step, crash, fault, transient run and noise; every leg of A follows, B by `aRunsAreBExecutions` | M₀.3 |
@@ -1119,7 +1119,7 @@ does not count as done. Sizes are ranges of new Lean lines.
 | **G6 Modules and attestation** | the module, measurement and attestation forms with the linking theorem (§8.2 item 5) and `gabbro_attested`; `Genuine` stays the one premise about a module's bytes | M₀.5 |
 | **M12 Closing** | every row of the table of §2 is stated; zero open registry entries; the closing guard of §6 | all |
 
-Critical path: H → K3 → M₀.1 → M₀.2 → M₀.3 → M₀.4 → M₀.5. G2–G6 follow
+Critical path: H → M₀.0 → M₀.1 → M₀.2 → M₀.3 → M₀.4 → M₀.5. G2–G6 follow
 the step they depend on.
 
 **Image gate** (PLAN-COMPILER-READY B6 in phase B, C9 in phase C; outside this plan): it lifts the WHOLE promise
