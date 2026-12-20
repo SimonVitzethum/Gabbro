@@ -360,7 +360,7 @@ theorem occursNoLeakSwitch :
       (∀ n c' size o lb k pu du ly shp, (occursX.event n = some (.alloc c' h.base size h.gen o lb k pu du ly shp) ∨
           ∃ content, occursX.event n = some (.allocFresh c' h.base size h.gen o lb k pu du ly shp content)) →
         c' = 0 ∨ ∃ s c₀ d, occursX.event s = some (.spawn c₀ c' d) ∧ s < i ∧
-          ∀ k, s < k → k < i → occursX.event k ≠ some .crash) →
+          ∀ k, s < k → k < i → occursX.event k ≠ some .crash ∧ occursX.event k ≠ some .crashWarm) →
       ∃ f, occursX.Ends f h.base h.gen ∧ Hb occursX f i) ∧
     (∀ i c d l r, occursX.event i = some (.switchDomain c d) →
       (∀ a, occursX.event a = some (.lockAcquire c l r) → Hb occursX a i →
