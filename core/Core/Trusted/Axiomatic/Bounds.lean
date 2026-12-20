@@ -119,8 +119,9 @@ def Typed (x : Execution) : Prop :=
         ly (e.loc - h.base) = some (e.ty, e.width) ∧ 0 < e.width ∧ e.loc - h.base + e.width ≤ size ∧
         (e.kind.writes = true → kind ≠ .code)) ∧
   (∀ i c h d shp, x.event i = some (.free c h d shp) → h.write = true ∨
-    ∃ a size owner label kind purpose dur ly shp,
-      x.event a = some (.alloc c h.base size h.gen owner label kind purpose dur ly shp)) ∧
+    ∃ a size owner label kind purpose dur ly shp, a < i ∧
+      x.event a = some (.alloc c h.base size h.gen owner label kind purpose dur ly shp) ∧
+      x.LiveAt i h.base h.gen) ∧
   (∀ i c h, x.event i = some (.erase c h) → h.write = true) ∧
   (∀ i c base size gen owner label kind purpose dur ly shp,
     x.event i = some (.alloc c base size gen owner label kind purpose dur ly shp) → ∀ b n, x.durRegion = some (b, n) →
