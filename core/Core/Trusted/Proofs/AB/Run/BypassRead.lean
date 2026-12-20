@@ -305,7 +305,7 @@ theorem bypass_read {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (
     show _ = ((readX dom dR run).bypassStep n ((readX dom dR run).bypassAt n)).map (entryOf dom dR run)
     unfold Execution.bypassStep
     rw [hev]
-    have hc0 := allSteps_at hR.guar.cryptoHygienic hnl
+    have hc0 := allSteps_at hR.guar.cryptoHygienic.1 hnl
     revert hf hms hup hc0
     generalize run[n] = st
     intro hf hms hup hc0
