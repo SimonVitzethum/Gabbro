@@ -284,9 +284,8 @@ theorem creator0_apply_of_cells_upd_map {s : State} {st : Step} {a : Nat} {f : C
       (Step.apply s st).creator b cell.gen = 0 := by
   intro b cell hb
   cases st
-  · -- `alloc`: contradictory at its base, whichever `a` is.
+  case alloc c base size label kind purpose dur layout exec shape =>
     exfalso
-    rename_i c base size label kind purpose dur layout exec shape
     have hbA := h base
     have hcells : (Step.apply s (.alloc c base size label kind purpose dur layout exec
         shape)).cells = upd s.cells base (some
@@ -318,7 +317,7 @@ theorem creator0_apply_of_cells_upd_map {s : State} {st : Step} {a : Nat} {f : C
         rw [hcb] at hbA
         simp only [Option.some.injEq] at hbA
         have hgen2 := congrArg Cell.gen hbA
-        have hgen3 : old.gen + 1 = old.gen := hgen2.symm
+        have hgen3 : old.gen + 1 = old.gen := hgen2
         omega
   all_goals
     show s.creator b cell.gen = 0
@@ -327,7 +326,7 @@ theorem creator0_apply_of_cells_upd_map {s : State} {st : Step} {a : Nat} {f : C
     by_cases hb1 : b = a
     · subst hb1
       rw [updAtSelf] at hb'
-      cases hcv : s.cells a with
+      cases hcv : s.cells b with
       | none =>
         rw [hcv] at hb'
         cases hb'
@@ -336,7 +335,7 @@ theorem creator0_apply_of_cells_upd_map {s : State} {st : Step} {a : Nat} {f : C
         simp only [Option.map_some, Option.some.injEq] at hb'
         subst hb'
         rw [hgen c0]
-        exact h0 a c0 hcv
+        exact h0 b c0 hcv
     · rw [updAtOther _ _ hb1] at hb'
       exact h0 b cell hb'
 
