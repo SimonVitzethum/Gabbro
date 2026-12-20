@@ -268,7 +268,7 @@ theorem f1_portableB {M : CodeModel} {p : String} {head lbl ch : Nat} {qlab : Na
         some (.preempt c₀ c hs shp) → ∀ q ∈ l, j < q.1 →
       (∃ m, q.2 = .recv c m) ∨ q.2 = .crash ∨ ∃ k, j < k ∧ k < q.1 ∧
         (Execution.ofList tail (M.initDom p) none).event k = some .crash :=
-    fun c j c₀ hs l hj => (f1_forms_no_preempt hforms' hj).elim
+    fun c j c₀ hs l shp hj => (f1_forms_no_preempt hforms' hj).elim
   have hpre2 : ∀ (c : Ctx) (j : Nat) (c₀ : Ctx) (hs : List Handle) (l : List (Nat × Ev)) shp,
       (Execution.ofList tail (M.initDom p) none).event j =
         some (.preempt c₀ c hs shp) → ∀ q ∈ l, q.1 < j →
@@ -276,7 +276,7 @@ theorem f1_portableB {M : CodeModel} {p : String} {head lbl ch : Nat} {qlab : Na
       (∃ m, q.2 = .recv c m) ∨ q.2 = .crash ∨ (∃ cell w, q.2 = .touch c cell w) ∨
         (∃ pc n cell w sc ds, q.2 = .spec c pc n cell w sc ds) ∨
         ∃ pc r v hh, q.2 = .glitch c pc r v hh :=
-    fun c j c₀ hs l hj => (f1_forms_no_preempt hforms' hj).elim
+    fun c j c₀ hs l shp hj => (f1_forms_no_preempt hforms' hj).elim
   refine ⟨Execution.ofList tail (M.initDom p) none, ?_, ?_⟩
   · refine ⟨⟨f1_ofList_wellFormed_forms hforms', rfl, f1_forms_runtime hforms',
       fun i l v hi => (f1_forms_no_fault hforms' hi).elim, ?_,
