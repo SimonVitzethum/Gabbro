@@ -282,17 +282,23 @@ theorem reading_readsFrom {decl : Decl} {hw : Hw} {dom' : Ctx → Domain} {run :
               exact hb
             simp only [Bool.and_eq_true, decide_eq_true_eq] at hb'
             obtain ⟨a, hau, _, hcreation, hno⟩ := lastCreationAt_spec hlast
-            refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨?_, hij, hnot, fun hrd => ?_⟩))))
-            · refine ⟨d, a, c', b, sz', g', o', l', k', p', hx, hb'.1, hb1, hb'.2, ?_, hau, ?_⟩
-              · rcases hcreation with ⟨g', o', l', k', p', d', y', q', hea⟩ |
-                  ⟨g', o', l', k', p', d', y', q', cv', hea⟩
-                · exact Or.inl ⟨d', y', q', (hpre a (by omega)).trans hea⟩
-                · exact Or.inr ⟨d', y', q', cv', (hpre a (by omega)).trans hea⟩
-              · intro a' c'' s'' g'' o'' l'' k'' p'' d'' y'' q'' h1 h2
-                exact ⟨fun hev' => (hno a' h1 h2 c'' s'' g'' o'' l'' k'' p'' d'' y'' q'').1
-                    ((hpre a' (by omega)).symm.trans hev'),
-                  fun content' hev' => (hno a' h1 h2 c'' s'' g'' o'' l'' k'' p'' d'' y'' q'').2
-                    content' ((hpre a' (by omega)).symm.trans hev')⟩
+            rcases hcreation with ⟨g', o', l', k', p', d', y', q', hea⟩ |
+              ⟨g', o', l', k', p', d', y', q', cv', hea⟩ <;>
+              refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨⟨d, a, c', b, sz', g', o', l', k', p', hx, hb'.1, hb1, hb'.2, ?_, hau, ?_⟩, hij, hnot, fun hrd => ?_⟩))))
+            · exact Or.inl ⟨d', y', q', (hpre a (by omega)).trans hea⟩
+            · intro a' c'' s'' g'' o'' l'' k'' p'' d'' y'' q'' h1 h2
+              exact ⟨fun hev' => (hno a' h1 h2 c'' s'' g'' o'' l'' k'' p'' d'' y'' q'').1
+                  ((hpre a' (by omega)).symm.trans hev'),
+                fun content' hev' => (hno a' h1 h2 c'' s'' g'' o'' l'' k'' p'' d'' y'' q'').2
+                  content' ((hpre a' (by omega)).symm.trans hev')⟩
+            · rw [hval hrd]
+              simp only [valueIn, hev]
+            · exact Or.inr ⟨d', y', q', cv', (hpre a (by omega)).trans hea⟩
+            · intro a' c'' s'' g'' o'' l'' k'' p'' d'' y'' q'' h1 h2
+              exact ⟨fun hev' => (hno a' h1 h2 c'' s'' g'' o'' l'' k'' p'' d'' y'' q'').1
+                  ((hpre a' (by omega)).symm.trans hev'),
+                fun content' hev' => (hno a' h1 h2 c'' s'' g'' o'' l'' k'' p'' d'' y'' q'').2
+                  content' ((hpre a' (by omega)).symm.trans hev')⟩
             · rw [hval hrd]
               simp only [valueIn, hev]
         | undWrite l' v =>
@@ -407,7 +413,7 @@ theorem reading_readsFrom {decl : Decl} {hw : Hw} {dom' : Ctx → Domain} {run :
                       change (ee'.kind.writes && decide (ee'.loc = ev.loc)) = false
                       exact h1v'
                     | _ => rfl
-              refine Or.inr (Or.inr (Or.inr ⟨ev.loc, w, hh, ee, hx, rfl,
+              refine Or.inr (Or.inr (Or.inr (Or.inl ⟨ev.loc, w, hh, ee, hx, rfl,
                 (hpre w (hlt.trans hil)).trans hw2, hwrites, hlocl, hlt, hij, hnot,
                 fun w' hh' ee' hlt2 hlt3 hev' hw'w => by
                   intro hlocEq
@@ -439,7 +445,7 @@ theorem reading_readsFrom {decl : Decl} {hw : Hw} {dom' : Ctx → Domain} {run :
                     exact h2
                   rw [decide_eq_true hk1] at h2'
                   exact absurd h2' (by decide),
-                fun hrd => ?_⟩))
+                fun hrd => ?_⟩)))
               rw [hval hrd]
               simp only [valueIn, hev]
               show ((lastWhere i (fun k => match (readRun (State.empty dom' dR) [] (run.take j))[k]? with
