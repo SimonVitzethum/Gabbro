@@ -40,14 +40,19 @@ theorem bEventForm_untimed {e : Ev} (h : BEventForm e) : BEventForm e.untimed :=
   · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨lv, rfl⟩)))))))
 
 /-- The head form of a phase is preserved by untiming. -/
+/-- The head form of a phase is preserved by untiming. -/
 theorem nextForm_untimed {φ : BPhaseL} {e : Ev} (h : NextForm φ e) : NextForm φ e.untimed := by
   cases φ with
   | p0 =>
-    rcases h with rfl | ⟨m, rfl⟩ | ⟨n, cell, w, sc, ds, rfl⟩ | rfl
-    · exact Or.inl rfl
-    · exact Or.inr (Or.inl ⟨m, rfl⟩)
-    · exact Or.inr (Or.inr (Or.inl ⟨n, 0, 0, sc, ds, rfl⟩))
-    · exact Or.inr (Or.inr (Or.inr rfl))
+    rcases h with ⟨d, rfl⟩ | ⟨cell, w, rfl⟩ | rfl | ⟨m, rfl⟩ |
+      ⟨n, cell, w, sc, ds, rfl⟩ | ⟨n, cell, w, sc, ds, rfl⟩ | rfl
+    · exact Or.inl ⟨0, rfl⟩
+    · exact Or.inr (Or.inl ⟨cell, w, rfl⟩)
+    · exact Or.inr (Or.inr (Or.inl rfl))
+    · exact Or.inr (Or.inr (Or.inr (Or.inl ⟨m, rfl⟩)))
+    · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨n, 0, 0, sc, ds, rfl⟩))))
+    · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨n, 0, 0, sc, ds, rfl⟩)))))
+    · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr rfl)))))
   | ps1 =>
     rcases h with ⟨d, rfl⟩ | ⟨m, rfl⟩ | rfl
     · exact Or.inl ⟨0, rfl⟩
@@ -58,6 +63,22 @@ theorem nextForm_untimed {φ : BPhaseL} {e : Ev} (h : NextForm φ e) : NextForm 
     · exact Or.inl ⟨cell, w, rfl⟩
     · exact Or.inr (Or.inl ⟨m, rfl⟩)
     · exact Or.inr (Or.inr rfl)
+  | pc1 =>
+    rcases h with ⟨d, rfl⟩ | ⟨m, rfl⟩ | rfl
+    · exact Or.inl ⟨0, rfl⟩
+    · exact Or.inr (Or.inl ⟨m, rfl⟩)
+    · exact Or.inr (Or.inr rfl)
+  | pc2 =>
+    rcases h with ⟨cell, w, rfl⟩ | ⟨m, rfl⟩ | rfl
+    · exact Or.inl ⟨cell, w, rfl⟩
+    · exact Or.inr (Or.inl ⟨m, rfl⟩)
+    · exact Or.inr (Or.inr rfl)
+  | ps0 =>
+    rcases h with rfl | ⟨m, rfl⟩ | ⟨n, cell, w, sc, ds, rfl⟩ | rfl
+    · exact Or.inl rfl
+    · exact Or.inr (Or.inl ⟨m, rfl⟩)
+    · exact Or.inr (Or.inr (Or.inl ⟨n, 0, 0, sc, ds, rfl⟩))
+    · exact Or.inr (Or.inr (Or.inr rfl))
   | pj1 =>
     rcases h with ⟨d, rfl⟩ | ⟨m, rfl⟩ | ⟨n, cell, w, sc, ds, rfl⟩ | rfl
     · exact Or.inl ⟨0, rfl⟩
@@ -69,6 +90,23 @@ theorem nextForm_untimed {φ : BPhaseL} {e : Ev} (h : NextForm φ e) : NextForm 
     · exact Or.inl ⟨cell, w, rfl⟩
     · exact Or.inr (Or.inl ⟨m, rfl⟩)
     · exact Or.inr (Or.inr rfl)
+
+/-- The head form at the trimmed phase is a head form at the phase of the prefix: the two
+    phases agree, or the prefix stands at `p0` (no tick of the prefix has synchronized the
+    folds) while the trimmed control already stands in phase `pc1`, whose head forms are
+    among those of `p0`. -/
+theorem nextForm_of_phaseAfter {φ' : BPhaseL} {s : List Ev} {e : Ev}
+    (hφ : φ' = phaseOf s ∨ (phaseOf s = .p0 ∧ φ' = .pc1)) (h : NextForm φ' e) :
+    NextForm (phaseOf s) e := by
+  rcases hφ with h1 | ⟨h1, h2⟩
+  · subst h1
+    exact h
+  · rw [h2] at h
+    rw [h1]
+    rcases h with ⟨d, rfl⟩ | ⟨m, rfl⟩ | rfl
+    · exact Or.inl ⟨d, rfl⟩
+    · exact Or.inr (Or.inr (Or.inr (Or.inl ⟨m, rfl⟩)))
+    · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr rfl)))))
 
 /-- One step of machine B at `p0`: the appended event read untimed has the classified form, and
     either it is a context-`0` or crash event with the head form of the phase of the prefix, or it
@@ -121,45 +159,65 @@ theorem mb0_step_cases {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = fals
     obtain ⟨φ', t', -, hφ'eq, -, hnext⟩ :=
       thread_trim_head (hw := {h with isolated := fun _ => false, wall := w}) hc hThread .p0
         (bPhaseOf_init 0) hsorted s.length
-    have hφ : φ' = phaseOf s := by
-      rw [hφ'eq]
-      exact phaseAfter_eq_phaseOf hf hc ⟨w, hx⟩ hstart_s hEv hsorted
-    exact Or.inl (heu.symm ▸ (hφ ▸ nextForm_untimed (hnext s.length _ hmem rfl)))
+    have hφ : φ' = phaseOf s ∨ (phaseOf s = .p0 ∧ φ' = .pc1) := by
+      have hEq : phaseAfter .p0 (evs.filter (fun p => decide (p.1 < s.length))) =
+          phaseOf s := phaseAfter_eq_phaseOf hf hc ⟨w, hx⟩ hstart_s hEv hsorted
+      rcases hφ'eq with h1 | ⟨h1, h2⟩
+      · exact Or.inl (h1.trans hEq)
+      · exact Or.inr ⟨hEq.symm.trans h1, h2⟩
+    exact Or.inl (heu.symm ▸ nextForm_of_phaseAfter hφ
+      (nextForm_untimed (hnext s.length _ hmem rfl)))
   · have hcond : (Ev.tick 0 d rd).ctx = 0 ∧ (Ev.tick 0 d rd).ofHw = false := ⟨rfl, rfl⟩
     have hmem : (s.length, Ev.tick 0 d rd) ∈ evs := hEv.1 _ _ hevx (Or.inl hcond)
     obtain ⟨φ', t', -, hφ'eq, -, hnext⟩ :=
       thread_trim_head (hw := {h with isolated := fun _ => false, wall := w}) hc hThread .p0
         (bPhaseOf_init 0) hsorted s.length
-    have hφ : φ' = phaseOf s := by
-      rw [hφ'eq]
-      exact phaseAfter_eq_phaseOf hf hc ⟨w, hx⟩ hstart_s hEv hsorted
-    exact Or.inl (heu.symm ▸ (hφ ▸ nextForm_untimed (hnext s.length _ hmem rfl)))
+    have hφ : φ' = phaseOf s ∨ (phaseOf s = .p0 ∧ φ' = .pc1) := by
+      have hEq : phaseAfter .p0 (evs.filter (fun p => decide (p.1 < s.length))) =
+          phaseOf s := phaseAfter_eq_phaseOf hf hc ⟨w, hx⟩ hstart_s hEv hsorted
+      rcases hφ'eq with h1 | ⟨h1, h2⟩
+      · exact Or.inl (h1.trans hEq)
+      · exact Or.inr ⟨hEq.symm.trans h1, h2⟩
+    exact Or.inl (heu.symm ▸ nextForm_of_phaseAfter hφ
+      (nextForm_untimed (hnext s.length _ hmem rfl)))
   · have hcond : (Ev.touch 0 cell wv).ctx = 0 ∧ (Ev.touch 0 cell wv).ofHw = false := ⟨rfl, rfl⟩
     have hmem : (s.length, Ev.touch 0 cell wv) ∈ evs := hEv.1 _ _ hevx (Or.inl hcond)
     obtain ⟨φ', t', -, hφ'eq, -, hnext⟩ :=
       thread_trim_head (hw := {h with isolated := fun _ => false, wall := w}) hc hThread .p0
         (bPhaseOf_init 0) hsorted s.length
-    have hφ : φ' = phaseOf s := by
-      rw [hφ'eq]
-      exact phaseAfter_eq_phaseOf hf hc ⟨w, hx⟩ hstart_s hEv hsorted
-    exact Or.inl (heu.symm ▸ (hφ ▸ nextForm_untimed (hnext s.length _ hmem rfl)))
+    have hφ : φ' = phaseOf s ∨ (phaseOf s = .p0 ∧ φ' = .pc1) := by
+      have hEq : phaseAfter .p0 (evs.filter (fun p => decide (p.1 < s.length))) =
+          phaseOf s := phaseAfter_eq_phaseOf hf hc ⟨w, hx⟩ hstart_s hEv hsorted
+      rcases hφ'eq with h1 | ⟨h1, h2⟩
+      · exact Or.inl (h1.trans hEq)
+      · exact Or.inr ⟨hEq.symm.trans h1, h2⟩
+    exact Or.inl (heu.symm ▸ nextForm_of_phaseAfter hφ
+      (nextForm_untimed (hnext s.length _ hmem rfl)))
   · have hcond : (Ev.recv 0 m).ctx = 0 ∧ (Ev.recv 0 m).ofHw = false := ⟨rfl, rfl⟩
     have hmem : (s.length, Ev.recv 0 m) ∈ evs := hEv.1 _ _ hevx (Or.inl hcond)
     obtain ⟨φ', t', -, hφ'eq, -, hnext⟩ :=
       thread_trim_head (hw := {h with isolated := fun _ => false, wall := w}) hc hThread .p0
         (bPhaseOf_init 0) hsorted s.length
-    have hφ : φ' = phaseOf s := by
-      rw [hφ'eq]
-      exact phaseAfter_eq_phaseOf hf hc ⟨w, hx⟩ hstart_s hEv hsorted
-    exact Or.inl (heu.symm ▸ (hφ ▸ nextForm_untimed (hnext s.length _ hmem rfl)))
+    have hφ : φ' = phaseOf s ∨ (phaseOf s = .p0 ∧ φ' = .pc1) := by
+      have hEq : phaseAfter .p0 (evs.filter (fun p => decide (p.1 < s.length))) =
+          phaseOf s := phaseAfter_eq_phaseOf hf hc ⟨w, hx⟩ hstart_s hEv hsorted
+      rcases hφ'eq with h1 | ⟨h1, h2⟩
+      · exact Or.inl (h1.trans hEq)
+      · exact Or.inr ⟨hEq.symm.trans h1, h2⟩
+    exact Or.inl (heu.symm ▸ nextForm_of_phaseAfter hφ
+      (nextForm_untimed (hnext s.length _ hmem rfl)))
   · have hmem : (s.length, Ev.crash) ∈ evs := hEv.1 _ _ hevx (Or.inr rfl)
     obtain ⟨φ', t', -, hφ'eq, -, hnext⟩ :=
       thread_trim_head (hw := {h with isolated := fun _ => false, wall := w}) hc hThread .p0
         (bPhaseOf_init 0) hsorted s.length
-    have hφ : φ' = phaseOf s := by
-      rw [hφ'eq]
-      exact phaseAfter_eq_phaseOf hf hc ⟨w, hx⟩ hstart_s hEv hsorted
-    exact Or.inl (heu.symm ▸ (hφ ▸ nextForm_untimed (hnext s.length _ hmem rfl)))
+    have hφ : φ' = phaseOf s ∨ (phaseOf s = .p0 ∧ φ' = .pc1) := by
+      have hEq : phaseAfter .p0 (evs.filter (fun p => decide (p.1 < s.length))) =
+          phaseOf s := phaseAfter_eq_phaseOf hf hc ⟨w, hx⟩ hstart_s hEv hsorted
+      rcases hφ'eq with h1 | ⟨h1, h2⟩
+      · exact Or.inl (h1.trans hEq)
+      · exact Or.inr ⟨hEq.symm.trans h1, h2⟩
+    exact Or.inl (heu.symm ▸ nextForm_of_phaseAfter hφ
+      (nextForm_untimed (hnext s.length _ hmem rfl)))
   · have hcond : (Ev.spec 0 pc nw cell wv sc ds).ctx = 0 ∧
         (Ev.spec 0 pc nw cell wv sc ds).ofHw = false := ⟨rfl, rfl⟩
     have hmem : (s.length, Ev.spec 0 pc nw cell wv sc ds) ∈ evs :=
@@ -167,17 +225,22 @@ theorem mb0_step_cases {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = fals
     obtain ⟨φ', t', -, hφ'eq, -, hnext⟩ :=
       thread_trim_head (hw := {h with isolated := fun _ => false, wall := w}) hc hThread .p0
         (bPhaseOf_init 0) hsorted s.length
-    have hφ : φ' = phaseOf s := by
-      rw [hφ'eq]
-      exact phaseAfter_eq_phaseOf hf hc ⟨w, hx⟩ hstart_s hEv hsorted
-    exact Or.inl (heu.symm ▸ (hφ ▸ nextForm_untimed (hnext s.length _ hmem rfl)))
+    have hφ : φ' = phaseOf s ∨ (phaseOf s = .p0 ∧ φ' = .pc1) := by
+      have hEq : phaseAfter .p0 (evs.filter (fun p => decide (p.1 < s.length))) =
+          phaseOf s := phaseAfter_eq_phaseOf hf hc ⟨w, hx⟩ hstart_s hEv hsorted
+      rcases hφ'eq with h1 | ⟨h1, h2⟩
+      · exact Or.inl (h1.trans hEq)
+      · exact Or.inr ⟨hEq.symm.trans h1, h2⟩
+    exact Or.inl (heu.symm ▸ nextForm_of_phaseAfter hφ
+      (nextForm_untimed (hnext s.length _ hmem rfl)))
   · exact Or.inr (Or.inl ⟨cell, wv, heu⟩)
   · exact Or.inr (Or.inr (Or.inl ⟨lv, heu⟩))
   · exact Or.inr (Or.inr (Or.inr ⟨lv, heu⟩))
 
-/-- At phase `p0` machine B is done for context `0`: its only step is the visible send. -/
-theorem done_p0_mb0 {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
-    {s : List Ev} (hphase : phaseOf s = .p0) : Done (MB0 h) 0 s := by
+/-- At phase `ps0` machine B is done for context `0`: with the write done, its only step is
+    the visible send. -/
+theorem done_ps0_mb0 {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
+    {s : List Ev} (hphase : phaseOf s = .ps0) : Done (MB0 h) 0 s := by
   intro l u hstep hactor
   obtain ⟨e, x, w, -, rfl, -, -, -, hor⟩ := mb0_step_cases hf hc hstep
   have hactor' : (implB (M0.code p0) (EB0 h) (fun _ => false) none).actor s
