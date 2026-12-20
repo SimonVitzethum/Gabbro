@@ -24,9 +24,11 @@ def GabbroGoal (M : CodeModel) : Prop :=
   (∀ p, M.accepts p → WellFormedText p) ∧
   (∀ p, M.accepts p → (stripText? 0 p.toList).isSome) ∧
   (∀ p, M.accepts p → AdmissibleStart (M.start p)) ∧
-  -- The free loader row: the canonical loader hands over every declared start, durable contents
-  -- and all, unchanged (`LoaderOkFree`), so no start a loader may deliver is outside the goal.
-  (LoaderOkFree canonicalLoaderFree) ∧
+  -- The loader is a field of the model, judged here: `LoaderOkFreeCtl M.loadFree` says the model's
+  -- loader hands over every declared start, durable contents and entry controls (top labels) and
+  -- all, unchanged. A model whose loader rewrites contents, drops a region or labels a register
+  -- below top fails this conjunct; the legs' admissibility hypotheses name every other handover.
+  (LoaderOkFreeCtl M.loadFree) ∧
   -- The unconditional site-map pinning below, with the range property of `siteOfAddr`, bounds every named site.
   (∀ p, M.elaborate p = Gabbro.Core.Ref.elaborateText p) ∧
   -- No row is added for a program: an accepted text selects the rows its legs need, visibly. Row 7

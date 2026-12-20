@@ -1,6 +1,7 @@
 module
 
 public import Core.Trusted.Code
+public import Core.Trusted.Platform.Start
 public import Core.Trusted.Decl.WellFormed
 public import Core.Trusted.Reading
 public import Core.Trusted.Platform.Hardware
@@ -154,8 +155,10 @@ public import Core.Trusted.Axiomatic.FlowB
   the same view;
   the host backs the durable region with storage whose contents at a start are free (whatever a previous
   deployment, a disk from another system or loader boot data left there: no start reads zero there by
-  promise, and a program reads its first durable contents as they stand, sanitising them itself or
-  carrying its recovery invariant for every such contents; outside the region a start reads zero), and
+  promise; a first allocation of the region zeroes its words (no earlier cell there keeps them),
+  and a program carrying a declared recovery invariant carries it for every such contents (a
+  sanitising step cannot precede a crash at the first step); outside the region a start
+  reads zero), and
   between starts nothing but the program changes it, and the platform makes a line written back (a completed
   flush, an eviction) durable at once — eight aligned bytes atomically on power failure only under row 11
   (`persistAtomic`; without it a crash may tear an aligned word between its old and new halves, which a
@@ -257,5 +260,10 @@ structure CodeModel where
   siteOf : String → Nat → Option Nat
   /-- The program rules of the translation to machine S, over forms that are pieces of the text (`S.Rules`). -/
   srules : S.Rules
+  /-- The loader of the model: from a code and a boot input to a start state with its entry
+      controls, or failure. `GabbroGoal` judges this field (`LoaderOkFreeCtl`): the canonical
+      loader delivers every declared start unchanged with the free entry controls. -/
+  loadFree : Code → (Ctx → Domain) → Option (Nat × Nat) → (Loc → Nat) →
+    Option (State × (Ctx → Ctl)) := Gabbro.Core.Ref.canonicalLoaderFreeCtl
 
 end Gabbro.Core.Goal
