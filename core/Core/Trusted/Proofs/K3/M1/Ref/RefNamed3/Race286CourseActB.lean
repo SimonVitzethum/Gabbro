@@ -17,23 +17,23 @@ open Gabbro.Core.Axiomatic
 -/
 
 theorem r286raceActB_event {M : CodeModel} (i : Nat) :
-    (r286raceRunXB (M := M)).event i = r286raceRunEvsB[i]? := rfl
+    (r286raceRunXB (M := M)).event i = (r286raceRunEvsB (M := M))[i]? := rfl
 
-theorem r286raceActB_crashFree :
-    ∀ (i : Nat) (e : Ev), r286raceRunEvsB[i]? = some e → e ≠ Ev.crash := by
+theorem r286raceActB_crashFree {M : CodeModel} :
+    ∀ (i : Nat) (e : Ev), (r286raceRunEvsB (M := M))[i]? = some e → e ≠ Ev.crash := by
   intro i e hi
   by_cases hlt : i < 38
   · interval_cases i <;> intro hc <;> subst hc <;>
       simp only [r286raceRunEvsB, List.getElem?_cons_succ, List.getElem?_cons_zero,
         Option.some.injEq, reduceCtorEq] at hi
-  · have hnone : r286raceRunEvsB[i]? = none :=
+  · have hnone : (r286raceRunEvsB (M := M))[i]? = none :=
       List.getElem?_eq_none_iff.mpr (by rw [r286raceRunEvsB_length]; omega)
     rw [hnone] at hi
     cases hi
 
 theorem r286raceActB_startOf {M : CodeModel} (i : Nat) :
     (r286raceRunXB (M := M)).startOf i = 0 := by
-  show (Execution.ofList r286raceRunEvsB (M.initDom r286race)
+  show (Execution.ofList (r286raceRunEvsB (M := M)) (M.initDom r286race)
     (durableOfText r286race)).startOf i = 0
   rw [r286race_durable_none]
   exact startOf_eq_zero_of_crashFree r286raceActB_crashFree i
@@ -141,7 +141,7 @@ theorem r286raceActB_course {M : CodeModel} :
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hi
       rcases hi with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
         refine ⟨⟨_, rfl, Or.inl rfl, rfl, rfl, r286raceActB_startOf _⟩, ?_⟩ <;>
-        intro j hj _ hjev <;>
+        intro j shp hj _ hjev <;>
         have h35 := r286raceActB_end1 hjev <;>
         omega
     · intro hIn
@@ -188,10 +188,10 @@ theorem r286raceActB_complete {M : CodeModel} :
   obtain ⟨i, e, hi, hctx, _hOfHw⟩ := hfrom
   by_cases hc1 : c = 1
   · subst hc1
-    exact ⟨35, Or.inl rfl⟩
+    exact ⟨35, (((r286raceB13 (M := M)).ctl 1).atJoin (M.code r286race)).ctlLab, Or.inl (by rw [r286raceActB_event]; simp only [r286raceRunEvsB, List.getElem?_cons_succ, List.getElem?_cons_zero])⟩
   · by_cases hc0 : c = 0
     · subst hc0
-      exact ⟨19, Or.inl rfl⟩
+      exact ⟨19, (((r286raceB7 (M := M)).ctl 0).atJoin (M.code r286race)).ctlLab, Or.inl (by rw [r286raceActB_event]; simp only [r286raceRunEvsB, List.getElem?_cons_succ, List.getElem?_cons_zero])⟩
     · obtain h01 | h01 := r286raceActB_ctx i e hi
       · exact absurd (h01.symm.trans hctx) (fun h => hc0 h.symm)
       · exact absurd (h01.symm.trans hctx) (fun h => hc1 h.symm)
