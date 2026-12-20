@@ -126,7 +126,7 @@ theorem k3m1_preempt_aGuaranteesFree {M : CodeModel} (hE : M.elaborate = elabora
           cases hstep with
           | env ho => exact ho
         have hfound : ∃ c via ev, (c, via, ev) ∈ u.ref.devPending ∧ ev.loc = l := ho.2
-        obtain ⟨-, -, -, hmemd, -⟩ := hfound
+        obtain ⟨c1, via1, ev1, hmemd, -⟩ := hfound
         rw [hpend] at hmemd
         cases hmemd
     · exact pm_allSteps_allowed_free hallowed (by
