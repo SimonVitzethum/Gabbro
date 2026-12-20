@@ -140,9 +140,9 @@ theorem updatesIn_read (s : State) (evs' evs : List Ev) (l : Loc) :
       rw [decide_eq_false hnle]
       rfl
   | fault l' v =>
-    show (false || decide (l' = l)) = false
-    rw [show decide (l' = l) = false from h]
-    rfl
+    show setsIn evs l (some (Ev.fault l' v)) = false
+    simp only [setsIn, faultsIn, undWritesIn, zeroesIn, Bool.or_false, Bool.false_or]
+    exact h
   | undWrite l' v =>
     show (false || decide (l' = l)) = false
     rw [show decide (l' = l) = false from h]
