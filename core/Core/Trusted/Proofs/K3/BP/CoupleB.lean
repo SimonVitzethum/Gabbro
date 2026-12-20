@@ -498,7 +498,10 @@ theorem thread_couple {hw : Hw} (hc : hw.cpuFaults = false) {z z' : Execution} {
                         simp only [BRel, hp1, hp2] <;>
                         first
                           | exact Or.inl rfl
-                          | omega)
+                          | exact True.intro
+                          | exact Or.inl True.intro
+                          | (rw [hpc2v] at hpc2'; cases hpc2'; done)
+                          | (rw [hpc1v] at hpc1'; cases hpc1'; done))
                     (by exact (List.pairwise_cons.mp hpair1).2)
                     (by exact (List.pairwise_cons.mp hpair2).2)
                     (by exact hmem1')
@@ -521,7 +524,10 @@ theorem thread_couple {hw : Hw} (hc : hw.cpuFaults = false) {z z' : Execution} {
                         simp only [BRel, hp1, hp2] <;>
                         first
                           | exact Or.inl rfl
-                          | omega)
+                          | exact True.intro
+                          | exact Or.inl True.intro
+                          | (rw [hpc2v] at hpc2'; cases hpc2'; done)
+                          | (rw [hpc1v] at hpc1'; cases hpc1'; done))
                     (by exact (List.pairwise_cons.mp hpair1).2)
                     (by exact (List.pairwise_cons.mp hpair2).2)
                     (by exact hmem1')
@@ -543,7 +549,10 @@ theorem thread_couple {hw : Hw} (hc : hw.cpuFaults = false) {z z' : Execution} {
                         simp only [BRel, hp1, hp2] <;>
                         first
                           | exact Or.inl rfl
-                          | omega)
+                          | exact True.intro
+                          | exact Or.inl True.intro
+                          | (rw [hpc2v] at hpc2'; cases hpc2'; done)
+                          | (rw [hpc1v] at hpc1'; cases hpc1'; done))
                     (by exact (List.pairwise_cons.mp hpair1).2)
                     (by exact (List.pairwise_cons.mp hpair2).2)
                     (by exact hmem1')
