@@ -112,7 +112,7 @@ theorem r286raceVuB24 :
     r286raceVisKeep (covInv_takeB 21) rfl (by unfold drainedAt; rw [AB.get_snoc_eq]) rfl,
     show r286raceRunEvsB.take 21 = r286raceRunEvsB.take 20 ++ [.tick 0 1 false] from rfl,
     r286raceVisKeep (covInv_takeB 20) rfl (by unfold drainedAt; rw [AB.get_snoc_eq]) rfl,
-    show r286raceRunEvsB.take 20 = r286raceRunEvsB.take 19 ++ [.endCtx 0 0] from rfl,
+    show r286raceRunEvsB.take 20 = r286raceRunEvsB.take 19 ++ [.endCtx 0 (((r286raceB7 (M := M)).ctl 0).atJoin (M.code r286race)).ctlLab] from rfl,
     r286raceVisKeep (covInv_takeB 19) rfl (by unfold drainedAt; rw [AB.get_snoc_eq]) rfl,
     show r286raceRunEvsB.take 19 = r286raceRunEvsB.take 18 ++ [.touch 0 0 0] from rfl,
     r286raceVisKeep (covInv_takeB 18) rfl (by unfold drainedAt; rw [AB.get_snoc_eq]) rfl,
@@ -293,7 +293,7 @@ theorem readStep_loadB9 {M : CodeModel} (hE : M.elaborate = elaborateText)
         [.tick 0 1 false] ++ [.touch 0 0 0] ++
         [.access ⟨0, 0, false⟩ ⟨0, .read, 0, .rlx, 1, some 10, 8, 0, 0⟩ none 1] ++
         [.tick 0 1 false] ++ [.touch 0 0 0] ++ [.send 0 ⟨0, 1 <<< 64, 1⟩ 0 false none] ++
-        [.tick 0 1 false] ++ [.touch 0 0 0] ++ [.endCtx 0 0] ++ [.tick 0 1 false] ++
+        [.tick 0 1 false] ++ [.touch 0 0 0] ++ [.endCtx 0 (((r286raceB7 (M := M)).ctl 0).atJoin (M.code r286race)).ctlLab] ++ [.tick 0 1 false] ++
         [.touch 0 0 0] ++ [.tick 1 1 false] ++ [.touch 1 0 0])
       (r286raceLoadStep M (r286raceB9 (M := M)) 1) =
       .access ⟨0, 0, false⟩ ⟨1, .read, 0, .rlx, 1, some 10, 8, 0, 0⟩ none 1 := by
@@ -311,7 +311,7 @@ theorem readStep_loadB11 {M : CodeModel} (hE : M.elaborate = elaborateText)
         [.tick 0 1 false] ++ [.touch 0 0 0] ++
         [.access ⟨0, 0, false⟩ ⟨0, .read, 0, .rlx, 1, some 10, 8, 0, 0⟩ none 1] ++
         [.tick 0 1 false] ++ [.touch 0 0 0] ++ [.send 0 ⟨0, 1 <<< 64, 1⟩ 0 false none] ++
-        [.tick 0 1 false] ++ [.touch 0 0 0] ++ [.endCtx 0 0] ++ [.tick 0 1 false] ++
+        [.tick 0 1 false] ++ [.touch 0 0 0] ++ [.endCtx 0 (((r286raceB7 (M := M)).ctl 0).atJoin (M.code r286race)).ctlLab] ++ [.tick 0 1 false] ++
         [.touch 0 0 0] ++ [.tick 1 1 false] ++ [.touch 1 0 0] ++
         [.access ⟨0, 0, false⟩ ⟨1, .read, 0, .rlx, 1, some 10, 8, 0, 0⟩ none 1] ++
         [.tick 1 1 false] ++ [.touch 1 0 0] ++ [.tick 1 1 false] ++ [.touch 1 0 0])
