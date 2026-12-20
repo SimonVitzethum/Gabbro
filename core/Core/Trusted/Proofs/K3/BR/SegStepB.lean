@@ -204,7 +204,7 @@ theorem seg_equiv_of_map_untimed {code : Code} {E : Execution → Prop} {outside
     the step helpers. -/
 theorem seg_case_pc1 {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false) {N : Nat}
     (ihmain : ∀ (ls' : List (Option (MB0 h).Label)) {s t : List Ev}, ls'.length < N →
-      (phaseOf s = .p0 ∨ phaseOf s = .pc1 ∨ phaseOf s = .pc2 ∨ phaseOf s = .ps0) →
+      (phaseOf s = .p0 ∨ phaseOf s = .ps0) →
       (s.any fun e => e.ctx == 0 && e.readsAnswer) = false →
       Path (MB0 h) (fun _ _ => True) s ls' t →
       ∃ t' obs, IRun (MB0 h) (fun c => ¬ Done (MB0 h) c t') [] s obs t' ∧
@@ -315,7 +315,7 @@ theorem seg_case_pc1 {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
     the step helpers. -/
 theorem seg_case_pc2 {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false) {N : Nat}
     (ihmain : ∀ (ls' : List (Option (MB0 h).Label)) {s t : List Ev}, ls'.length < N →
-      (phaseOf s = .p0 ∨ phaseOf s = .pc1 ∨ phaseOf s = .pc2 ∨ phaseOf s = .ps0) →
+      (phaseOf s = .p0 ∨ phaseOf s = .ps0) →
       (s.any fun e => e.ctx == 0 && e.readsAnswer) = false →
       Path (MB0 h) (fun _ _ => True) s ls' t →
       ∃ t' obs, IRun (MB0 h) (fun c => ¬ Done (MB0 h) c t') [] s obs t' ∧
