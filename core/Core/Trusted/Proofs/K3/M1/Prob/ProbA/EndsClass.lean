@@ -44,7 +44,7 @@ theorem outside_ends_class {hw : Hw} (hf : hw.faults = false) {s : State} (hs : 
       exact hl
   · exact Or.inr (Or.inl rfl)
   · exact Or.inr (Or.inr ⟨_, rfl⟩)
-  · obtain ⟨c, ev, hm, -⟩ := hOut.2
+  · obtain ⟨c, via, ev0, hm, -⟩ := hOut.2
     rw [hpend] at hm
     cases hm
 
