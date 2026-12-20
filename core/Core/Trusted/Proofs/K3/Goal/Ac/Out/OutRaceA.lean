@@ -71,7 +71,8 @@ theorem not_stepHb_adjacent_programGrant_revoke {run : Run} {i c c' dd : Nat} {c
       ⟨c0, v, e, a0, d0, c0', hcap, hi1, hj1, -, -, -⟩ |
       ⟨c0, v, e, c0', hcap, hi1, hj1, -, -, -⟩ |
       ⟨cg, vg, ddg, ag, shpg, cg', hg, hi1, _, -, -, hne, hnospawn, -⟩ |
-      ⟨csh, vsh, ddsh, shpsh, csh', hsh, hi1, hj1, -, -, -, -, -⟩
+      ⟨csh, vsh, ddsh, shpsh, csh', hsh, hi1, hj1, -, -, -, -, -⟩ |
+      ⟨c0, v0, e0, l0, hi1, hj1, -, -, -, -⟩
     · cases Option.some.inj (hi1.symm.trans hi)
     · cases Option.some.inj (hi1.symm.trans hi)
     · cases Option.some.inj (hi1.symm.trans hi)
@@ -91,6 +92,7 @@ theorem not_stepHb_adjacent_programGrant_revoke {run : Run} {i c c' dd : Nat} {c
       rcases hc with hc0 | ⟨s, c0s, ds, hsj, hsp⟩
       · exact hne hc0
       · exact hnospawn s hsj c0s ds hsp
+    · cases Option.some.inj (hi1.symm.trans hi)
     · cases Option.some.inj (hi1.symm.trans hi)
   | trans h1 h2 ih1 ih2 => exact ih1 hx (Nat.le_trans (stepHb_le h2) hy)
 
