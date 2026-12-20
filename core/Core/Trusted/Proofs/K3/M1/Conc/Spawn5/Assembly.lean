@@ -245,6 +245,13 @@ theorem execsB_append_one {M : CodeModel} {p : String} {h : Hw}
   · exact hconds.1
   · intro ht q hq
     convert hconds.2 ht q hq using 4
-    rfl
+    have hF : F q.2 := hforms q.2 (List.mem_of_getElem?
+      (show (evList y ++ tail)[q.1]? = some q.2 from (hEvOf.2.1 q hq).1))
+    apply propext
+    constructor
+    · rintro ⟨e, hacc, -⟩
+      exact (hprops.2.1 q.2 hF _ e none 0 hacc).elim
+    · rintro ⟨e, hacc, -⟩
+      exact (hprops.2.1 q.2 hF _ e none 0 hacc).elim
 
 end Gabbro.Core.Goal.M1.Spawn5
