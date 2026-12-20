@@ -409,6 +409,7 @@ theorem sets_iff {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR 
             | some cellk => exact ⟨cellk, rfl, by rw [hc] at hg'; exact Option.some.inj hg'⟩
           obtain ⟨cellk, hck, hgk⟩ := hcellk
           have ha'lt : a' < run.length := by omega
+          rw [List.getElem?_eq_getElem ha'lt] at hr'
           have hga : GenAtLeast b (cellu.gen + 1) ((State.empty dom dR).after (run.take (a' + 1))) := by
             refine ⟨⟨s'', ((State.empty dom dR).after (run.take a')).dom c'',
               (((State.empty dom dR).after (run.take a')).cells b).elim 0
@@ -418,7 +419,7 @@ theorem sets_iff {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR 
                 (((State.empty dom dR).after (run.take a')).cells b).elim 0
                   (fun cell => cell.gen + 1)
               rw [hck]
-              simp only [Option.elim_some]
+              show cellu.gen + 1 ≤ cellk.gen + 1
               omega
           have hgu := after_take_mono (Q := GenAtLeast b (cellu.gen + 1))
             (fun s r h => apply_genAtLeast s r h) (State.empty dom dR) run (by omega) hga
@@ -438,6 +439,7 @@ theorem sets_iff {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR 
             | some cellk => exact ⟨cellk, rfl, by rw [hc] at hg'; exact Option.some.inj hg'⟩
           obtain ⟨cellk, hck, hgk⟩ := hcellk
           have ha'lt : a' < run.length := by omega
+          rw [List.getElem?_eq_getElem ha'lt] at hr'
           have hga : GenAtLeast b (cellu.gen + 1) ((State.empty dom dR).after (run.take (a' + 1))) := by
             refine ⟨⟨s'', ((State.empty dom dR).after (run.take a')).dom c'',
               (((State.empty dom dR).after (run.take a')).cells b).elim 0
@@ -447,7 +449,7 @@ theorem sets_iff {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR 
                 (((State.empty dom dR).after (run.take a')).cells b).elim 0
                   (fun cell => cell.gen + 1)
               rw [hck]
-              simp only [Option.elim_some]
+              show cellu.gen + 1 ≤ cellk.gen + 1
               omega
           have hgu := after_take_mono (Q := GenAtLeast b (cellu.gen + 1))
             (fun s r h => apply_genAtLeast s r h) (State.empty dom dR) run (by omega) hga
