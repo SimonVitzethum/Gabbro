@@ -19,6 +19,9 @@ open Gabbro.Core.Axiomatic
 
 variable {dur : Option (Nat × Nat)}
 
+/-- The label, owner and kind A records for a cell, as B reads them. -/
+def cellKey (cell : Cell) : Nat × Nat × CellKind := (cell.label, cell.owner, toCellKind cell.kind cell.exec)
+
 /-- The value the update at the index gives its word: the value of a write or a fault; zero for none, an
     allocation or an erasure. -/
 def valueIn (evs : List Ev) : Option Nat → Nat
@@ -249,8 +252,5 @@ theorem snoc_crash_durable {evs : List Ev} (hcov : CovInv evs) (l : Loc) :
   unfold durableUpdate
   rw [length_snoc, lastWhere_succ, effIn_last_false (evs := evs) (e := .crash) (l := l) (Or.inl rfl) (by unfold drainedAt; rw [get_snoc_eq]), Bool.false_and]
   exact lastWhere_congr fun v hv => by rw [effIn_snoc hcov hv, persistedIn_snoc hcov rfl hv]
-
-/-- The label, owner and kind A records for a cell, as B reads them. -/
-def cellKey (cell : Cell) : Nat × Nat × CellKind := (cell.label, cell.owner, toCellKind cell.kind cell.exec)
 
 end Gabbro.Core.AB
