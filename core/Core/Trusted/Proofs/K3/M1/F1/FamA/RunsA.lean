@@ -185,7 +185,7 @@ theorem f1_allowed_emit {decl : Decl} {K Ls Ch : Nat} {h : Hw} {u : CSys} {e : O
   · rcases hst with rfl
     exact Or.inl (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨cell, w, rfl⟩))))))))
   · rcases hst with rfl
-    exact Or.inl (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨d, rfl⟩))))))))
+    exact Or.inl (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨d, rfl⟩)))))))))
   · rcases hst with rfl
     exact Or.inl (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨c, d, rfl⟩)))))))))
 
@@ -392,7 +392,32 @@ theorem cstep_f1_class {code : Code} {decl : Decl} {K Ls Ch : Nat}
       · refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨l, v, rfl, hv, hftrue⟩)))))
       · refine f1_allowed_emit (h := h) (K := K) (u := u) ?_
         refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨l, v, rfl, hv, hftrue⟩)))))
-    · refine ⟨⟨f1RefInv_resetDev href d, hpcInv, hpcOther, hctlInv⟩, ?_, ?_⟩
+    · refine ⟨⟨f1RefInv_resetDev href d, ?_, ?_, ?_⟩, ?_, ?_⟩
+      · by_cases hd0 : d = 0
+        · subst hd0
+          refine Or.inl ?_
+          show ((Ctl.init code) 0).pc = K
+          simp only [Ctl.init, hentry 0]
+        · simp only [upd, if_neg (show ¬ ((0 : Ctx) = d) from fun hh => hd0 hh.symm)]
+          exact hpcInv
+      · intro c hcne
+        show (upd u.ctl d (Ctl.init code d) c).pc = K
+        by_cases hcd : c = d
+        · subst hcd
+          simp only [upd, if_pos rfl, Ctl.init, hentry c]
+        · simp only [upd, if_neg hcd]
+          exact hpcOther c hcne
+      · intro c r
+        show (upd u.ctl d (Ctl.init code d) c).reg r = 0 ∧ (upd u.ctl d (Ctl.init code d) c).lab r = 0 ∧
+          (upd u.ctl d (Ctl.init code d) c).rel r = false ∧ (upd u.ctl d (Ctl.init code d) c).cap r = noCap ∧
+          (upd u.ctl d (Ctl.init code d) c).msg r = none ∧ (upd u.ctl d (Ctl.init code d) c).capLab r = 0 ∧
+          (upd u.ctl d (Ctl.init code d) c).taken r = 0 ∧ (upd u.ctl d (Ctl.init code d) c).ctl = []
+        by_cases hcd : c = d
+        · subst hcd
+          simp only [upd, if_pos rfl, Ctl.init]
+          exact ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
+        · simp only [upd, if_neg hcd]
+          exact hctlInv c r
       · refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨d, rfl⟩)))))))
       · refine f1_allowed_emit (h := h) (K := K) (u := u) ?_
         refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨d, rfl⟩)))))))
