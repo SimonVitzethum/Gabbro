@@ -266,7 +266,8 @@ right itself (as in A and B,
     of it that has not exited),
     as in A and B, so no give parks a region where no exit checks it; a window handed party to
     party inside the host (`giveWin`) only over a region the giver's window covers, to a party
-    within the region's label, as a grant on A and B; and a stop forces out only a thread that a thread
+    within the region's label, and to an outside party or a device only the exact aligned
+    allocation the window covers (pages whole, as for a give); and a stop forces out only a thread that a thread
     of the stopping thread's
     context started in the same start (as A forces out only a context the forcing one spawned). -/
 def Confined : Prop :=
@@ -291,7 +292,9 @@ def Confined : Prop :=
       WindowOpen tr img hw src a i w) ∧
     (∃ c s l, Allocates tr img c base s l ∧ LiveAt tr img c i) ∧
     (img.decl.outside dst = true ∨ img.decl.device dst = true →
-      ∀ c s l, Allocates tr img c base s l → LiveAt tr img c i → LFlows l (img.decl.partyLabel dst)))
+      (∀ c s l, Allocates tr img c base s l → LiveAt tr img c i → LFlows l (img.decl.partyLabel dst)) ∧
+      (∃ c l, Allocates tr img c base size l ∧ LiveAt tr img c i) ∧
+      base % hw.pageBytes = 0 ∧ size % hw.pageBytes = 0))
 
 /-- Leak freedom on S: when a thread exits by its own call, or the program traps (ending every thread, so
     the obligation binds every thread the trap ends and not only the trapping one), every region it holds has
