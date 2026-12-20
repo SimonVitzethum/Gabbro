@@ -1,6 +1,6 @@
 module
 
-public import Core.Trusted.Proofs.K3.BR.DoneB
+public import Core.Trusted.Proofs.K3.BR.SegStep3B
 
 @[expose] public section
 
@@ -11,76 +11,11 @@ open Gabbro.Core.Axiomatic
 open Gabbro.Core.IdealRun
 
 /-!
-  The sending instruction at `p0` as one unit, from the send on: middle steps
-  stand in the unit, a crash or the run end ends it suspended, and the jump's
-  touch closes it. Continued by `refinesB_aux` in `BR/RefinesBPos.lean`.
+  The sending instruction at `p0` as one unit, from a counted prefix: middle steps stand in
+  the unit, a crash or the run end ends it suspended, and the write's touch closes it at
+  phase `ps0`. The per-phase step cases are in `BR/SegStepB.lean`, `BR/SegStep2B.lean` and
+  `BR/SegStep3B.lean`. Continued by `ihmain` (see `refinesB_aux` in `BR/RefinesBPos.lean`).
 -/
-
-def SegResultB (h : Hw) (s0 s : List Ev) (lab : List (Option (MB0 h).Label)) (e : Ev)
-    (ls : List (Option (MB0 h).Label)) (t : List Ev) : Prop :=
-  ∃ t' obs, IRun (MB0 h) (fun c => ¬ Done (MB0 h) c t') [] s0 obs t' ∧
-    (MB0 h).equiv t' t ∧
-    Hoist (MB0 h) obs
-      ((lab ++ (((some (e.untimed, e.shown (fun _ => false) none s) : Option (MB0 h).Label) :: ls) :
-          List (Option (MB0 h).Label))).filter (MB0 h).shown)
-theorem unitPath_append_zero {M : IdealRun.Impl} {c : Nat}
-    {P : M.State → Option M.Label → Prop} {s0 s t : M.State}
-    {ls : List (Option M.Label)} {n : Nat} {l : Option M.Label}
-    (h : UnitPath M c P s0 ls s n) (hstep : M.step s l t) (hp : P s l)
-    (hc : (if M.visible l && !M.midCan s l c then 1 else 0) = 0) :
-    UnitPath M c P s0 (ls ++ [l]) t n := by
-  have h' := UnitPath.append_step h hstep hp
-  rw [hc] at h'
-  exact h'
-/-- No answer-reading instruction of `p0` is reachable: only its send (citing none) and its jump. -/
-theorem p0_not_reachReadsB : ∀ pc, ¬ ReachReadsB (M0.code p0) pc := by
-  intro pc h
-  induction h with
-  | here hi hr =>
-    obtain ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ := p0_code_instr_cases _ _ hi <;> exact Bool.noConfusion hr
-  | step _ _ _ ih => exact ih
-  | stepT _ _ ih => exact ih
-
-/-- If no event of a list reads an answer of context `0`, the fold since the last crash is `false`. -/
-theorem readsAnswerSinceCrash_eq_false_of_any {s : List Ev}
-    (h : (s.any fun e => e.ctx == 0 && e.readsAnswer) = false) :
-    readsAnswerSinceCrash s 0 = false := by
-  have key : ∀ (t : List Ev) (st : Bool), st = false →
-      (t.any fun e => e.ctx == 0 && e.readsAnswer) = false →
-      t.foldl (fun st e => match e with | .crash => false | _ => st || (e.ctx == 0 && e.readsAnswer)) st = false := by
-    intro t
-    induction t with
-    | nil =>
-      intro st hst _
-      exact hst
-    | cons e t ih =>
-      intro st hst hany
-      rw [List.any_cons, Bool.or_eq_false_iff] at hany
-      obtain ⟨he, ht⟩ := hany
-      cases e with
-      | crash => exact ih false rfl ht
-      | _ => simp only [List.foldl_cons, hst, he, Bool.false_or]; exact ih false rfl ht
-  unfold readsAnswerSinceCrash
-  exact key s false rfl h
-
-
-/-- The `midCan` test for a receipt at `p0` from an open instruction over a list none of whose
-    events reads an answer of context `0`. -/
-theorem midCan_recv_true_of_any {h : Hw} {s : List Ev} {m : Message} {v : Bool}
-    (hopen : openInstr (fun _ => false) s 0 = true)
-    (hnoans : (s.any fun e => e.ctx == 0 && e.readsAnswer) = false) :
-    (MB0 h).midCan s (some (.recv 0 m, v)) 0 = true := by
-  rw [midCan_label_recv]
-  letI := Classical.propDecidable (ReachReadsB (M0.code p0) ((M0.code p0).entry 0))
-  simp only [hopen, readsAnswerSinceCrash_eq_false_of_any hnoans,
-    decide_eq_false (p0_not_reachReadsB _)]
-  rfl
-
-/-- A unit path with no labels stands at its start with count zero. -/
-theorem unitPath_nil_inv {M : IdealRun.Impl} {c : Nat} {P : M.State → Option M.Label → Prop}
-    {s0 s : M.State} {n : Nat} (h : UnitPath M c P s0 [] s n) : s = s0 ∧ n = 0 := by
-  cases h
-  exact ⟨rfl, rfl⟩
 
 /-- One unit of `p0` from a counted prefix `lab`: a unit path of at most one counted step
     stands in one of the pre-send phases or mid-unit; middle steps stand in the unit, a crash
@@ -481,14 +416,54 @@ theorem seg_auxB {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false) {N 
         rw [hφs] at hnext0
         cases φ with
         | p0 =>
-          rcases hnext0 with ⟨d, htick⟩ | ⟨cell, wv, htouch⟩ | hsend | ⟨m, hrecv⟩ |
-            ⟨nn, cell, wv, sc, ds, hspec⟩ | ⟨nn, cell, wv, sc, ds, hspec⟩ | hcrash
-          · exact tick_case ⟨d, htick⟩
-              (show phaseOf (s ++ [e]) = .pc2 by rw [hφstep htick]; exact phaseStep_tick_p0)
-              (Or.inr (Or.inr (Or.inr (Or.inl rfl))))
-          · exact False.elim (hnot hφs _ (Or.inr ⟨cell, wv, rfl⟩) htouch)
-          · exact False.elim (hnot hφs _ (Or.inl rfl) hsend)
-          · by_cases hlab : lab = []
+          rw [hφs] at hnext0
+          exact seg_case_p0 hf hc ihmain ih hup hn hn1open hφ0 hφs hentry hopenInv hnoans hlen
+            hpath hstep hpathrest hφstep actor_none actor_some hv_of_form hcr_of_form
+            hnoans_snoc heq hlen' hopen_of_lab hnot mid_case tick_case touch_case crash_case
+            close_case env_case_seg spec_case hnext0
+        | pc1 =>
+          rw [hφs] at hnext0
+          exact seg_case_pc1 hf hc ihmain ih hup hn hn1open hφ0 hφs hentry hopenInv hnoans hlen
+            hpath hstep hpathrest hφstep actor_none actor_some hv_of_form hcr_of_form
+            hnoans_snoc heq hlen' hopen_of_lab hnot mid_case tick_case touch_case crash_case
+            close_case env_case_seg spec_case hnext0
+        | pc2 =>
+          rw [hφs] at hnext0
+          exact seg_case_pc2 hf hc ihmain ih hup hn hn1open hφ0 hφs hentry hopenInv hnoans hlen
+            hpath hstep hpathrest hφstep actor_none actor_some hv_of_form hcr_of_form
+            hnoans_snoc heq hlen' hopen_of_lab hnot mid_case tick_case touch_case crash_case
+            close_case env_case_seg spec_case hnext0
+        | ps0 =>
+          rw [hφs] at hnext0
+          exact seg_case_ps0 hf hc ihmain ih hup hn hn1open hφ0 hφs hentry hopenInv hnoans hlen
+            hpath hstep hpathrest hφstep actor_none actor_some hv_of_form hcr_of_form
+            hnoans_snoc heq hlen' hopen_of_lab hnot mid_case tick_case touch_case crash_case
+            close_case env_case_seg spec_case hnext0
+        | ps1 =>
+          rw [hφs] at hnext0
+          exact seg_case_ps1 hf hc ihmain ih hup hn hn1open hφ0 hφs hentry hopenInv hnoans hlen
+            hpath hstep hpathrest hφstep actor_none actor_some hv_of_form hcr_of_form
+            hnoans_snoc heq hlen' hopen_of_lab hnot mid_case tick_case touch_case crash_case
+            close_case env_case_seg spec_case hnext0
+        | ps2 =>
+          rw [hφs] at hnext0
+          exact seg_case_ps2 hf hc ihmain ih hup hn hn1open hφ0 hφs hentry hopenInv hnoans hlen
+            hpath hstep hpathrest hφstep actor_none actor_some hv_of_form hcr_of_form
+            hnoans_snoc heq hlen' hopen_of_lab hnot mid_case tick_case touch_case crash_case
+            close_case env_case_seg spec_case hnext0
+        | pj1 =>
+          rw [hφs] at hnext0
+          exact seg_case_pj1 hf hc ihmain ih hup hn hn1open hφ0 hφs hentry hopenInv hnoans hlen
+            hpath hstep hpathrest hφstep actor_none actor_some hv_of_form hcr_of_form
+            hnoans_snoc heq hlen' hopen_of_lab hnot mid_case tick_case touch_case crash_case
+            close_case env_case_seg spec_case hnext0
+        | pj2 =>
+          rw [hφs] at hnext0
+          exact seg_case_pj2 hf hc ihmain ih hup hn hn1open hφ0 hφs hentry hopenInv hnoans hlen
+            hpath hstep hpathrest hφstep actor_none actor_some hv_of_form hcr_of_form
+            hnoans_snoc heq hlen' hopen_of_lab hnot mid_case tick_case touch_case crash_case
+            close_case env_case_seg spec_case hnext0
+      · by_cases hlab : lab = []
             · exact env_case_seg hrecv rfl (by
                 have h1 : e.readsAnswer = false := by
                   cases e <;> first
