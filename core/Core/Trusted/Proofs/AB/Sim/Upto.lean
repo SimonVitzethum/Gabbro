@@ -171,7 +171,7 @@ inductive Upto (x : Execution) (code : Code) (hw : Hw) (c : Ctx) (t₀ : TCtl) :
   | crash {τ : Nat} {t : TCtl} : Upto x code hw c t₀ τ t → τ < x.size → x.event τ = some .crash →
       Upto x code hw c t₀ (τ + 1) (TCtl.init code c)
   | resetDev {τ : Nat} {t : TCtl} : Upto x code hw c t₀ τ t → τ < x.size → x.event τ = some (.resetDev c) →
-      Upto x code hw c t₀ (τ + 1) t
+      Upto x code hw c t₀ (τ + 1) (TCtl.init code c)
   | glitch {τ : Nat} {t : TCtl} {r : Reg} {v : Nat} {h : Handle} : Upto x code hw c t₀ τ t →
       (hw.cpuFaults = true ∨ hw.stableHw = false) → t.owed = none → τ < x.size → x.event τ = some (.glitch c t.pc r v h) →
       Upto x code hw c t₀ (τ + 1) { t.put r v (t.lab r) with cap := fun q => if q = r then h else t.cap q }
@@ -310,7 +310,7 @@ theorem upto_thread {x : Execution} {code : Code} {hw : Hw} {c : Ctx} {t₀ t : 
       evsFrom_mine (c := c) hsz htouch rfl rfl, hsplit]
     rcases hev with hev | hev
     · rw [evsFrom_crash hτ hev]
-      exact Thread.stopCrash dm hown hins hdm (stopTail_build hL) ht
+      exact Thread.stopCrash dm hown hins hdm (stopTail_build hL) (Or.inr rfl) ht
     · rw [evsFrom_mine (c := c) hτ hev rfl rfl]
       exact Thread.stopResetDev dm hown hins hdm (stopTail_build hL) ht
   | undSet _ hg hown hτ he ih =>
