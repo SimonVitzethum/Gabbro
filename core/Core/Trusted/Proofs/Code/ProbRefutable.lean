@@ -198,7 +198,7 @@ theorem noOutsideStep_idle (r : Step) :
   intro ho
   cases r <;> simp only [OutsideStep, privacyDecl, probDecl, plainHw, idleStart, State.empty, List.mem_nil_iff,
       false_and, exists_false, Bool.false_eq_true] at ho <;>
-    first | cases ho.1 | cases ho | cases ho.2
+    first | exact False.elim ho.2 | cases ho.1 | cases ho
 
 /-- A valid adversary from `idleStart` waits at every reached history. -/
 theorem wait_of_valid_idle (A : Adversary) (hA : A.Valid emptyCode privacyDecl plainHw idleStart)
