@@ -60,7 +60,7 @@ theorem inv_cryptoStep {code : Code} {u : CSys} {c : Ctx} {l0 : Ctl} {d w : Nat}
   refine ⟨⟨?_, hEnded, hPc, hDom, hu.startDom, ?_, hu.disjoint, ?_, hu.durRegion, ?_, ?_,
     ⟨hReg0a, hReg0b, hReg0c⟩, ⟨hRegVals.1, hRegVals.2.1, hRegVals.2.2, hReg5⟩, ⟨hCap1, hCapKey, hCap4, hCap2, hCap3⟩,
     hCapDist, hContent, hMarked, hAsked, ?_, hNoncesS, ?_, hKeysUS,
-    hu.keysOnceWeak, hKeysOS, hTicket, hu.received, ?_, hFail, by exact hu.shapeLab, hu.devPending⟩, ?_⟩
+    hu.keysOnceWeak, hKeysOS, hTicket, hu.received, ?_, hFail, by exact hu.shapeLab, hu.devPending, ?_⟩, ?_⟩
   · intro c'
     exact hu.started c'
   · intro b cell hb
@@ -125,6 +125,8 @@ theorem inv_cryptoStep {code : Code} {u : CSys} {c : Ctx} {l0 : Ctl} {d w : Nat}
     apply hu.msgFacts m
     rw [hl0] at hm
     exact hm
+  · intro b cell hb
+    exact hu.creator0 b cell hb
   · refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
       (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ?_))))))))))))))))
     refine ⟨l0.cap 1, (l0.cap 2).loc, 3, none, d, cellk, celln, (u.ctl 0).cap 2, rfl, rfl, rfl,
@@ -234,7 +236,7 @@ theorem inv_freeStep {code : Code} {u : CSys} {c : Ctx} {l0 : Ctl} {k d w : Nat}
   refine ⟨?_, hEnded, hPc, hDom, hu.startDom, ?_, ?_, ?_, hu.durRegion, ?_, ?_,
     ⟨hReg0a, hReg0b, hReg0c⟩, ⟨hRegVals.1, hRegVals.2.1, hRegVals.2.2, hReg5⟩, ⟨hCap1, hCapKey, hCap4, hCap2, hCap3⟩,
     hCapDist, hContent, hMarked, hAsked, ?_, hNoncesS, ?_, hKeysUS,
-    ?_, hKeysOS, hTicket, hu.received, ?_, hFail, hshape0, hu.devPending⟩
+    ?_, hKeysOS, hTicket, hu.received, ?_, hFail, hshape0, hu.devPending, ?_⟩
   · intro c'
     exact hu.started c'
   · intro b cell hb
@@ -354,6 +356,26 @@ theorem inv_freeStep {code : Code} {u : CSys} {c : Ctx} {l0 : Ctl} {k d w : Nat}
 
 
 
+  · intro b cell hb
+    have hb' : (Step.apply u.ref (.free 0 (l0.cap k) d
+      (joinLabel (joinLabel (cellLabel u.ref (l0.cap k)) (l0.capLab k)) l0.ctlLab))).cells b =
+        some cell := hb
+    rw [hcells] at hb'
+    by_cases hb1 : b = (l0.cap k).loc
+    · subst hb1
+      rw [updAtSelf] at hb'
+      cases hcv : u.ref.cells (l0.cap k).loc with
+      | none =>
+        rw [hcv] at hb'
+        cases hb'
+      | some c0 =>
+        rw [hcv] at hb'
+        simp only [Option.map_some, Option.some.injEq] at hb'
+        subst hb'
+        exact hu.creator0 _ _ hcv
+    · rw [updAtOther _ _ hb1] at hb'
+      exact hu.creator0 b cell hb'
+
 /-- Preservation by a `wrap`: the reference step is the identity, the control advances by
     one, and the phase bundle at the new state is supplied by the segment lemma. -/
 theorem inv_wrapStep {code : Code} {u : CSys} {c : Ctx} {l0 : Ctl} {key dest : Cap}
@@ -371,7 +393,7 @@ theorem inv_wrapStep {code : Code} {u : CSys} {c : Ctx} {l0 : Ctl} {key dest : C
   refine ⟨?_, hEnded, hPc, hDom, hu.startDom, ?_, hu.disjoint, ?_, hu.durRegion, ?_, ?_,
     ⟨hReg0a, hReg0b, hReg0c⟩, ⟨hRegVals.1, hRegVals.2.1, hRegVals.2.2, hReg5⟩, ⟨hCap1, hCapKey, hCap4, hCap2, hCap3⟩,
     hCapDist, hContent, hMarked, hAsked, hu.noncesWeak, hNoncesS,
-    hu.keysUsedWeak, hKeysUS, hu.keysOnceWeak, hKeysOS, hTicket, hu.received, ?_, hFail, by exact hu.shapeLab, hu.devPending⟩
+    hu.keysUsedWeak, hKeysUS, hu.keysOnceWeak, hKeysOS, hTicket, hu.received, ?_, hFail, by exact hu.shapeLab, hu.devPending, hu.creator0⟩
   · intro c'
     exact hu.started c'
   · intro b cell hb
