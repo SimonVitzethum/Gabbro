@@ -15,7 +15,7 @@ open Gabbro.Core.Axiomatic
 theorem visInv_step {s : State} {evs : List Ev} (r : Step) (hv : VisInv s evs) (hcov : CovInv evs)
     (hcell : ∀ c via, (r = .erase c via ∨ r = .persist c via) →
       cellSizeIn evs (toHandle via) = some (capSize s via))
-    (hdev : ∀ l, r = .drainDev l → ∃ c ev, (c, ev) ∈ s.devPending ∧ ev.loc = l)
+    (hdev : ∀ l, r = .drainDev l → ∃ c via ev, (c, via, ev) ∈ s.devPending ∧ ev.loc = l)
     (hdevw : ∀ c via ev, r = .devWrite c via ev → ev.kind = .write)
     (hres : ∀ snap : Snap, r ≠ .restore snap)
     (huw : ∀ l v, r ≠ .undWrite l v) :
@@ -27,30 +27,36 @@ theorem visInv_step {s : State} {evs : List Ev} (r : Step) (hv : VisInv s evs) (
     exact (visInv_point r hv hcov hcell hdev hres huw l).2
   · rw [length_snoc, lastKeyAt_last, ← hv.labels b]
     exact labels_step s evs r hres b
-  · intro l c E hf
+  · intro l c via0 E hf
     cases r with
     | devWrite c0 via ev =>
       by_cases hl : ev.loc = l
-      · have hf1 : ((c0, ev) :: s.devPending).find? (fun p => p.2.loc = l) =
-            some (c0, ev) := by
+      · have hf1 : ((c0, via, ev) :: s.devPending).find? (fun p => p.2.2.loc = l) =
+            some (c0, via, ev) := by
           rw [List.find?_cons, decide_eq_true hl]
-        change ((c0, ev) :: s.devPending).find? (fun p => p.2.loc = l) = some (c, E) at hf
+        change ((c0, via, ev) :: s.devPending).find? (fun p => p.2.2.loc = l) = some (c, via0, E) at hf
         rw [hf1] at hf
         cases hf
-        refine ⟨evs.length, toHandle via, E, ?_, by rw [hdevw c via E rfl]; rfl, hl, rfl, ?_⟩
+        refine ⟨evs.length, toHandle via0, E, ?_, by rw [hdevw c via0 E rfl]; rfl, hl, rfl, ?_, ?_, ?_⟩
         · rw [get_snoc_eq]
           rfl
         · intro w' h' e' hw' hev
           have h2 := (List.getElem?_eq_some_iff.mp hev).1
           rw [length_snoc] at h2
           omega
-      · have hf' : s.devPending.find? (fun p => p.2.loc = l) = some (c, E) := by
-          change ((c0, ev) :: s.devPending).find? (fun p => p.2.loc = l) =
-            some (c, E) at hf
+        · intro k hk1 hk2 _
+          rw [length_snoc] at hk2
+          omega
+        · intro k hk1 hk2 _
+          rw [length_snoc] at hk2
+          omega
+      · have hf' : s.devPending.find? (fun p => p.2.2.loc = l) = some (c, via0, E) := by
+          change ((c0, via, ev) :: s.devPending).find? (fun p => p.2.2.loc = l) =
+            some (c, via0, E) at hf
           rw [List.find?_cons, decide_eq_false hl] at hf
           exact hf
-        obtain ⟨w, _hh, e, hw, hkind, hloc, hval, hmax⟩ := hv.pending l c E hf'
-        refine ⟨w, _hh, e, ?_, hkind, hloc, hval, ?_⟩
+        obtain ⟨w, _hh, e, hw, hkind, hloc, hval, hmax, hnod, hnoc⟩ := hv.pending l c via0 E hf'
+        refine ⟨w, _hh, e, ?_, hkind, hloc, hval, ?_, ?_, ?_⟩
         · rw [get_snoc_lt (List.getElem?_eq_some_iff.mp hw).1]
           exact hw
         · intro w' h' e' hw' hev
@@ -64,38 +70,60 @@ theorem visInv_step {s : State} {evs : List Ev} (r : Step) (hv : VisInv s evs) (
             rw [get_snoc_eq] at hev
             cases hev
             exact Or.inl hl
+        · intro k hk1 hk2 hkEv
+          by_cases hkn : k < evs.length
+          · exact hnod k hk1 hkn (by rw [get_snoc_lt hkn] at hkEv; exact hkEv)
+          · have hkeq : k = evs.length := by
+              have h2 := (List.getElem?_eq_some_iff.mp hkEv).1
+              rw [length_snoc] at h2
+              omega
+            subst hkeq
+            rw [get_snoc_eq] at hkEv
+            simp only [readStep] at hkEv
+            cases hkEv
+        · intro k hk1 hk2 hkEv
+          by_cases hkn : k < evs.length
+          · exact hnoc k hk1 hkn (by rw [get_snoc_lt hkn] at hkEv; exact hkEv)
+          · have hkeq : k = evs.length := by
+              have h2 := (List.getElem?_eq_some_iff.mp hkEv).1
+              rw [length_snoc] at h2
+              omega
+            subst hkeq
+            rw [get_snoc_eq] at hkEv
+            simp only [readStep] at hkEv
+            cases hkEv
     | drainDev l0 =>
       by_cases hl : l0 = l
       · obtain rfl : l = l0 := hl.symm
         exfalso
-        change (s.devPending.filter (fun p => p.2.loc ≠ l)).find? (fun p => p.2.loc = l) =
-          some (c, E) at hf
-        have hmem : (c, E) ∈ s.devPending.filter (fun p => p.2.loc ≠ l) :=
+        change (s.devPending.filter (fun p => p.2.2.loc ≠ l)).find? (fun p => p.2.2.loc = l) =
+          some (c, via0, E) at hf
+        have hmem : (c, via0, E) ∈ s.devPending.filter (fun p => p.2.2.loc ≠ l) :=
           List.mem_of_find?_eq_some hf
         rw [List.mem_filter] at hmem
         have h2 := decide_eq_true_iff.mp hmem.2
-        have h3 := decide_eq_true_iff.mp (List.find?_some (p := fun p : Ctx × Event => decide (p.2.loc = l)) hf)
+        have h3 := decide_eq_true_iff.mp (List.find?_some (p := fun p : Ctx × Cap × Event => decide (p.2.2.loc = l)) hf)
         exact h2 h3
-      · have hfind : (s.devPending.filter (fun p => p.2.loc ≠ l0)).find? (fun p => p.2.loc = l) =
-            s.devPending.find? (fun p => p.2.loc = l) := by
+      · have hfind : (s.devPending.filter (fun p => p.2.2.loc ≠ l0)).find? (fun p => p.2.2.loc = l) =
+            s.devPending.find? (fun p => p.2.2.loc = l) := by
           induction s.devPending with
           | nil => rfl
           | cons x xs ih =>
-            by_cases hx : x.2.loc = l
-            · by_cases hx0 : x.2.loc = l0
+            by_cases hx : x.2.2.loc = l
+            · by_cases hx0 : x.2.2.loc = l0
               · exact (hl (hx0.symm.trans hx)).elim
               · rw [List.filter_cons, decide_eq_true hx0, if_pos rfl, List.find?_cons, List.find?_cons, decide_eq_true hx]
-            · by_cases hx0 : x.2.loc = l0
-              · rw [List.filter_cons, decide_eq_false (p := x.2.loc ≠ l0) (fun h => h hx0), if_neg Bool.false_ne_true,
+            · by_cases hx0 : x.2.2.loc = l0
+              · rw [List.filter_cons, decide_eq_false (p := x.2.2.loc ≠ l0) (fun h => h hx0), if_neg Bool.false_ne_true,
                   List.find?_cons, decide_eq_false hx, ih]
               · rw [List.filter_cons, decide_eq_true hx0, if_pos rfl, List.find?_cons, List.find?_cons, decide_eq_false hx, ih]
-        have hf' : s.devPending.find? (fun p => p.2.loc = l) = some (c, E) := by
-          change (s.devPending.filter (fun p => p.2.loc ≠ l0)).find? (fun p => p.2.loc = l) =
-            some (c, E) at hf
+        have hf' : s.devPending.find? (fun p => p.2.2.loc = l) = some (c, via0, E) := by
+          change (s.devPending.filter (fun p => p.2.2.loc ≠ l0)).find? (fun p => p.2.2.loc = l) =
+            some (c, via0, E) at hf
           rw [hfind] at hf
           exact hf
-        obtain ⟨w, _hh, e, hw, hkind, hloc, hval, hmax⟩ := hv.pending l c E hf'
-        refine ⟨w, _hh, e, ?_, hkind, hloc, hval, ?_⟩
+        obtain ⟨w, _hh, e, hw, hkind, hloc, hval, hmax, hnod, hnoc⟩ := hv.pending l c via0 E hf'
+        refine ⟨w, _hh, e, ?_, hkind, hloc, hval, ?_, ?_, ?_⟩
         · rw [get_snoc_lt (List.getElem?_eq_some_iff.mp hw).1]
           exact hw
         · intro w' h' e' hw' hev
@@ -108,13 +136,35 @@ theorem visInv_step {s : State} {evs : List Ev} (r : Step) (hv : VisInv s evs) (
             subst hlen
             rw [get_snoc_eq] at hev
             cases hev
+        · intro k hk1 hk2 hkEv
+          by_cases hkn : k < evs.length
+          · exact hnod k hk1 hkn (by rw [get_snoc_lt hkn] at hkEv; exact hkEv)
+          · have hkeq : k = evs.length := by
+              have h2 := (List.getElem?_eq_some_iff.mp hkEv).1
+              rw [length_snoc] at h2
+              omega
+            subst hkeq
+            rw [get_snoc_eq] at hkEv
+            simp only [readStep] at hkEv
+            cases hkEv
+            exact hl rfl
+        · intro k hk1 hk2 hkEv
+          by_cases hkn : k < evs.length
+          · exact hnoc k hk1 hkn (by rw [get_snoc_lt hkn] at hkEv; exact hkEv)
+          · have hkeq : k = evs.length := by
+              have h2 := (List.getElem?_eq_some_iff.mp hkEv).1
+              rw [length_snoc] at h2
+              omega
+            subst hkeq
+            rw [get_snoc_eq] at hkEv
+            simp only [readStep] at hkEv
+            cases hkEv
     | crash =>
       cases hf
-    | restore snap => exact absurd rfl (hres snap)
     | _ =>
-      have hf' : s.devPending.find? (fun p => p.2.loc = l) = some (c, E) := hf
-      obtain ⟨w, _hh, e, hw, hkind, hloc, hval, hmax⟩ := hv.pending l c E hf'
-      refine ⟨w, _hh, e, ?_, hkind, hloc, hval, ?_⟩
+      have hf' : s.devPending.find? (fun p => p.2.2.loc = l) = some (c, via0, E) := hf
+      obtain ⟨w, _hh, e, hw, hkind, hloc, hval, hmax, hnod, hnoc⟩ := hv.pending l c via0 E hf'
+      refine ⟨w, _hh, e, ?_, hkind, hloc, hval, ?_, ?_, ?_⟩
       · rw [get_snoc_lt (List.getElem?_eq_some_iff.mp hw).1]
         exact hw
       · intro w' h' e' hw' hev
@@ -127,6 +177,28 @@ theorem visInv_step {s : State} {evs : List Ev} (r : Step) (hv : VisInv s evs) (
           subst hlen
           rw [get_snoc_eq] at hev
           cases hev
+      · intro k hk1 hk2 hkEv
+        by_cases hkn : k < evs.length
+        · exact hnod k hk1 hkn (by rw [get_snoc_lt hkn] at hkEv; exact hkEv)
+        · have hkeq : k = evs.length := by
+            have h2 := (List.getElem?_eq_some_iff.mp hkEv).1
+            rw [length_snoc] at h2
+            omega
+          subst hkeq
+          rw [get_snoc_eq] at hkEv
+          simp only [readStep] at hkEv
+          cases hkEv
+      · intro k hk1 hk2 hkEv
+        by_cases hkn : k < evs.length
+        · exact hnoc k hk1 hkn (by rw [get_snoc_lt hkn] at hkEv; exact hkEv)
+        · have hkeq : k = evs.length := by
+            have h2 := (List.getElem?_eq_some_iff.mp hkEv).1
+            rw [length_snoc] at h2
+            omega
+          subst hkeq
+          rw [get_snoc_eq] at hkEv
+          simp only [readStep] at hkEv
+          cases hkEv
 
 /-- A step of A keeps `CovInv`. -/
 theorem covInv_step {s : State} {evs : List Ev} (r : Step) (hcov : CovInv evs)
