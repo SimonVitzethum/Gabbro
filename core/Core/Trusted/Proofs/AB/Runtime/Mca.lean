@@ -111,16 +111,26 @@ theorem reading_mca {dom : Ctx → Domain} {run : Run} (outside : Ctx → Bool)
         exfalso
         apply hnc
         have hkj : k < j := by rw [hlen] at hk'; exact hk'
-        have hkc : (readRun (State.empty dom dR) [] run)[k]? = some .crash := by
+        have hkc : (readRun (State.empty dom dR) [] run)[k]? = some .crash ∨
+            (readRun (State.empty dom dR) [] run)[k]? = some .crashWarm := by
           rw [hpre k hk']
           cases hx : (readRun (State.empty dom dR) [] (run.take j))[k]? with
           | none => rw [hx] at hck; cases hck
           | some x =>
             rw [hx] at hck
-            cases x <;> first | rfl | cases hck
+            cases x with
+            | crash => exact Or.inl rfl
+            | crashWarm => exact Or.inr rfl
+            | _ => cases hck
         have hv'' : (readRun (State.empty dom dR) [] run)[v]? = some (.access h' e' a' d') := hv'
         have hj' : (readRun (State.empty dom dR) [] run)[j]? = some (.access h e a d) := hj
-        exact ⟨k, hkc, hb_to_crash hvk (by rw [hv'']; rfl) hkc, hb_from_crash hkj hkc (by rw [hj']; rfl)⟩
+        refine ⟨k, hkc, ?_, ?_⟩
+        · rcases hkc with hkc | hkc
+          · exact hb_to_crash hvk (by rw [hv'']; rfl) hkc
+          · exact hb_to_crashWarm hvk (by rw [hv'']; rfl) hkc
+        · rcases hkc with hkc | hkc
+          · exact hb_from_crash hkj hkc (by rw [hj']; rfl)
+          · exact hb_from_crashWarm hkj hkc (by rw [hj']; rfl)
       have hE : effIn ((State.empty dom dR).after (run.take j)).durRegion
           (readRun (State.empty dom dR) [] (run.take j)) e.loc v = true := by
         unfold effIn
@@ -156,16 +166,26 @@ theorem reading_mca {dom : Ctx → Domain} {run : Run} (outside : Ctx → Bool)
         exfalso
         apply hnc
         have hkj : k < j := by rw [hlen] at hk'; exact hk'
-        have hkc : (readRun (State.empty dom dR) [] run)[k]? = some .crash := by
+        have hkc : (readRun (State.empty dom dR) [] run)[k]? = some .crash ∨
+            (readRun (State.empty dom dR) [] run)[k]? = some .crashWarm := by
           rw [hpre k hk']
           cases hx : (readRun (State.empty dom dR) [] (run.take j))[k]? with
           | none => rw [hx] at hck; cases hck
           | some x =>
             rw [hx] at hck
-            cases x <;> first | rfl | cases hck
+            cases x with
+            | crash => exact Or.inl rfl
+            | crashWarm => exact Or.inr rfl
+            | _ => cases hck
         have hv'' : (readRun (State.empty dom dR) [] run)[v]? = some (.drainDev l') := hv'
         have hj' : (readRun (State.empty dom dR) [] run)[j]? = some (.access h e a d) := hj
-        exact ⟨k, hkc, hb_to_crash hvk (by rw [hv'']; rfl) hkc, hb_from_crash hkj hkc (by rw [hj']; rfl)⟩
+        refine ⟨k, hkc, ?_, ?_⟩
+        · rcases hkc with hkc | hkc
+          · exact hb_to_crash hvk (by rw [hv'']; rfl) hkc
+          · exact hb_to_crashWarm hvk (by rw [hv'']; rfl) hkc
+        · rcases hkc with hkc | hkc
+          · exact hb_from_crash hkj hkc (by rw [hj']; rfl)
+          · exact hb_from_crashWarm hkj hkc (by rw [hj']; rfl)
       have hE : effIn ((State.empty dom dR).after (run.take j)).durRegion
           (readRun (State.empty dom dR) [] (run.take j)) e.loc v = true := by
         unfold effIn
@@ -178,8 +198,8 @@ theorem reading_mca {dom : Ctx → Domain} {run : Run} (outside : Ctx → Bool)
     · have hvpre : (readRun (State.empty dom dR) [] (run.take j))[v]? = some (.undWrite l' vv) := by
         rw [← hpre v hvl]
         exact hv'
-      have hU : updatesIn (readRun (State.empty dom dR) [] (run.take j)) e.loc
-          (readRun (State.empty dom dR) [] (run.take j))[v]? = true := by
+      have hU : updatesIn (readRun (State.empty dom dR) [] (run.take j)) e.loc v = true := by
+        unfold updatesIn
         rw [hvpre]
         show decide (l' = e.loc) = true
         exact decide_eq_true hl'eq
@@ -191,16 +211,26 @@ theorem reading_mca {dom : Ctx → Domain} {run : Run} (outside : Ctx → Bool)
         exfalso
         apply hnc
         have hkj : k < j := by rw [hlen] at hk'; exact hk'
-        have hkc : (readRun (State.empty dom dR) [] run)[k]? = some .crash := by
+        have hkc : (readRun (State.empty dom dR) [] run)[k]? = some .crash ∨
+            (readRun (State.empty dom dR) [] run)[k]? = some .crashWarm := by
           rw [hpre k hk']
           cases hx : (readRun (State.empty dom dR) [] (run.take j))[k]? with
           | none => rw [hx] at hck; cases hck
           | some x =>
             rw [hx] at hck
-            cases x <;> first | rfl | cases hck
+            cases x with
+            | crash => exact Or.inl rfl
+            | crashWarm => exact Or.inr rfl
+            | _ => cases hck
         have hv'' : (readRun (State.empty dom dR) [] run)[v]? = some (.undWrite l' vv) := hv'
         have hj' : (readRun (State.empty dom dR) [] run)[j]? = some (.access h e a d) := hj
-        exact ⟨k, hkc, hb_to_crash hvk (by rw [hv'']; rfl) hkc, hb_from_crash hkj hkc (by rw [hj']; rfl)⟩
+        refine ⟨k, hkc, ?_, ?_⟩
+        · rcases hkc with hkc | hkc
+          · exact hb_to_crash hvk (by rw [hv'']; rfl) hkc
+          · exact hb_to_crashWarm hvk (by rw [hv'']; rfl) hkc
+        · rcases hkc with hkc | hkc
+          · exact hb_from_crash hkj hkc (by rw [hj']; rfl)
+          · exact hb_from_crashWarm hkj hkc (by rw [hj']; rfl)
       have hE : effIn ((State.empty dom dR).after (run.take j)).durRegion
           (readRun (State.empty dom dR) [] (run.take j)) e.loc v = true := by
         unfold effIn
@@ -246,16 +276,26 @@ theorem reading_mca {dom : Ctx → Domain} {run : Run} (outside : Ctx → Bool)
           exfalso
           apply hnc
           have hkj : k < j := by rw [hlen] at hk'; exact hk'
-          have hkc : (readRun (State.empty dom dR) [] run)[k]? = some .crash := by
+          have hkc : (readRun (State.empty dom dR) [] run)[k]? = some .crash ∨
+              (readRun (State.empty dom dR) [] run)[k]? = some .crashWarm := by
             rw [hpre k hk']
             cases hx : (readRun (State.empty dom dR) [] (run.take j))[k]? with
             | none => rw [hx] at hck; cases hck
             | some x =>
               rw [hx] at hck
-              cases x <;> first | rfl | cases hck
+              cases x with
+              | crash => exact Or.inl rfl
+              | crashWarm => exact Or.inr rfl
+              | _ => cases hck
           have hv'' : (readRun (State.empty dom dR) [] run)[v]? = some (.access h' e' a' d') := hv'
           have hj' : (readRun (State.empty dom dR) [] run)[j]? = some (.access h e a d) := hj
-          exact ⟨k, hkc, hb_to_crash hvk (by rw [hv'']; rfl) hkc, hb_from_crash hkj hkc (by rw [hj']; rfl)⟩
+          refine ⟨k, hkc, ?_, ?_⟩
+          · rcases hkc with hkc | hkc
+            · exact hb_to_crash hvk (by rw [hv'']; rfl) hkc
+            · exact hb_to_crashWarm hvk (by rw [hv'']; rfl) hkc
+          · rcases hkc with hkc | hkc
+            · exact hb_from_crash hkj hkc (by rw [hj']; rfl)
+            · exact hb_from_crashWarm hkj hkc (by rw [hj']; rfl)
         have hE : effIn ((State.empty dom dR).after (run.take j)).durRegion
             (readRun (State.empty dom dR) [] (run.take j)) e.loc v = true := by
           unfold effIn
@@ -290,16 +330,26 @@ theorem reading_mca {dom : Ctx → Domain} {run : Run} (outside : Ctx → Bool)
           exfalso
           apply hnc
           have hkj : k < j := by rw [hlen] at hk'; exact hk'
-          have hkc : (readRun (State.empty dom dR) [] run)[k]? = some .crash := by
+          have hkc : (readRun (State.empty dom dR) [] run)[k]? = some .crash ∨
+              (readRun (State.empty dom dR) [] run)[k]? = some .crashWarm := by
             rw [hpre k hk']
             cases hx : (readRun (State.empty dom dR) [] (run.take j))[k]? with
             | none => rw [hx] at hck; cases hck
             | some x =>
               rw [hx] at hck
-              cases x <;> first | rfl | cases hck
+              cases x with
+              | crash => exact Or.inl rfl
+              | crashWarm => exact Or.inr rfl
+              | _ => cases hck
           have hv'' : (readRun (State.empty dom dR) [] run)[v]? = some (.drainDev l') := hv'
           have hj' : (readRun (State.empty dom dR) [] run)[j]? = some (.access h e a d) := hj
-          exact ⟨k, hkc, hb_to_crash hvk (by rw [hv'']; rfl) hkc, hb_from_crash hkj hkc (by rw [hj']; rfl)⟩
+          refine ⟨k, hkc, ?_, ?_⟩
+          · rcases hkc with hkc | hkc
+            · exact hb_to_crash hvk (by rw [hv'']; rfl) hkc
+            · exact hb_to_crashWarm hvk (by rw [hv'']; rfl) hkc
+          · rcases hkc with hkc | hkc
+            · exact hb_from_crash hkj hkc (by rw [hj']; rfl)
+            · exact hb_from_crashWarm hkj hkc (by rw [hj']; rfl)
         have hE : effIn ((State.empty dom dR).after (run.take j)).durRegion
             (readRun (State.empty dom dR) [] (run.take j)) e.loc v = true := by
           unfold effIn
@@ -324,16 +374,26 @@ theorem reading_mca {dom : Ctx → Domain} {run : Run} (outside : Ctx → Bool)
           exfalso
           apply hnc
           have hkj : k < j := by rw [hlen] at hk'; exact hk'
-          have hkc : (readRun (State.empty dom dR) [] run)[k]? = some .crash := by
+          have hkc : (readRun (State.empty dom dR) [] run)[k]? = some .crash ∨
+              (readRun (State.empty dom dR) [] run)[k]? = some .crashWarm := by
             rw [hpre k hk']
             cases hx : (readRun (State.empty dom dR) [] (run.take j))[k]? with
             | none => rw [hx] at hck; cases hck
             | some x =>
               rw [hx] at hck
-              cases x <;> first | rfl | cases hck
+              cases x with
+              | crash => exact Or.inl rfl
+              | crashWarm => exact Or.inr rfl
+              | _ => cases hck
           have hv'' : (readRun (State.empty dom dR) [] run)[v]? = some (.undWrite l' vv) := hv'
           have hj' : (readRun (State.empty dom dR) [] run)[j]? = some (.access h e a d) := hj
-          exact ⟨k, hkc, hb_to_crash hvk (by rw [hv'']; rfl) hkc, hb_from_crash hkj hkc (by rw [hj']; rfl)⟩
+          refine ⟨k, hkc, ?_, ?_⟩
+          · rcases hkc with hkc | hkc
+            · exact hb_to_crash hvk (by rw [hv'']; rfl) hkc
+            · exact hb_to_crashWarm hvk (by rw [hv'']; rfl) hkc
+          · rcases hkc with hkc | hkc
+            · exact hb_from_crash hkj hkc (by rw [hj']; rfl)
+            · exact hb_from_crashWarm hkj hkc (by rw [hj']; rfl)
         have hE : effIn ((State.empty dom dR).after (run.take j)).durRegion
             (readRun (State.empty dom dR) [] (run.take j)) e.loc v = true := by
           unfold effIn
