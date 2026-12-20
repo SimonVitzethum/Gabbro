@@ -319,25 +319,25 @@ theorem k3m1_nv_fairRun {M : CodeModel} (hE : ∀ q, M.elaborate q = elaborateTe
       · rw [hm] at hcontra
         cases hcontra
       · rw [hm] at hcontra
-        simp only [Option.some.injEq, reduceCtorEq] at hcontra
+        simp only [Option.some.injEq, CEv.env.injEq, reduceCtorEq] at hcontra
       · rw [hm] at hcontra
-        simp only [Option.some.injEq, reduceCtorEq] at hcontra
+        simp only [Option.some.injEq, CEv.env.injEq, reduceCtorEq] at hcontra
     · intro c pc r v cap hcontra
       rcases hkind m with hm | ⟨c', r', vv, d, cell, w, rd, hm⟩ | ⟨ld, hm⟩
       · rw [hm] at hcontra
         cases hcontra
       · rw [hm] at hcontra
-        simp only [Option.some.injEq, reduceCtorEq] at hcontra
+        simp only [Option.some.injEq, CEv.env.injEq, reduceCtorEq] at hcontra
       · rw [hm] at hcontra
-        simp only [Option.some.injEq, reduceCtorEq] at hcontra
+        simp only [Option.some.injEq, CEv.env.injEq, reduceCtorEq] at hcontra
     · intro hcontra
       rcases hkind m with hm | ⟨c, r, vv, d, cell, w, rd, hm⟩ | ⟨ld, hm⟩
       · rw [hm] at hcontra
         cases hcontra
       · rw [hm] at hcontra
-        simp only [Option.some.injEq, reduceCtorEq] at hcontra
+        simp only [Option.some.injEq, CEv.env.injEq, reduceCtorEq] at hcontra
       · rw [hm] at hcontra
-        simp only [Option.some.injEq, reduceCtorEq] at hcontra
+        simp only [Option.some.injEq, CEv.env.injEq, reduceCtorEq] at hcontra
   · rw [hinf.1]
     exact (hu0.1.1 0).trans rfl
   · exact pDet_declFacts.1 0
@@ -386,7 +386,7 @@ theorem k3m1_nv_boundedFair {M : CodeModel} (hE : ∀ q, M.elaborate q = elabora
     subst hc0
     refine ⟨n, Nat.le_refl n, by omega, ?_⟩
     rcases fairSched_last_step (M.code p_share) (M.decl p_share) h (M.init p_share) n with
-      ⟨c', r', v', d', cell', w', rd', hl, -, -⟩ | ⟨hno, -⟩
+      ⟨c', r', v', d', cell', w', rd', hl, -, -⟩ | ⟨hno, -⟩ | ⟨l, hl, -, c, via, ev, hmem, -, -⟩
     · have hstepn := (fairSched_ok (M.code p_share) (M.decl p_share) h (M.init p_share) n).1
       rw [hl] at hstepn
       rcases hstepn with hstepn | ⟨hcontra, -⟩
@@ -395,6 +395,8 @@ theorem k3m1_nv_boundedFair {M : CodeModel} (hE : ∀ q, M.elaborate q = elabora
         exact ⟨r', v', d', cell', w', rd', hl⟩
       · cases hcontra
     · exact (hno 0 (f1_enabled_zero hF hcpu hinv_n)).elim
+    · rw [hinv_n.1.2.2.2.2.2.2.2.2.2.2.1] at hmem
+      cases hmem
   refine ⟨p_share, h, 1,
     fun n => (fairSched (M.code p_share) (M.decl p_share) h (M.init p_share) n).1,
     fairLabel (M.code p_share) (M.decl p_share) h (M.init p_share), 0, 0, 3,
@@ -407,9 +409,9 @@ theorem k3m1_nv_boundedFair {M : CodeModel} (hE : ∀ q, M.elaborate q = elabora
     · rw [hm] at hcontra
       cases hcontra
     · rw [hm] at hcontra
-      simp only [Option.some.injEq, reduceCtorEq] at hcontra
+      simp only [Option.some.injEq, CEv.env.injEq, reduceCtorEq] at hcontra
     · rw [hm] at hcontra
-      simp only [Option.some.injEq, reduceCtorEq] at hcontra
+      simp only [Option.some.injEq, CEv.env.injEq, reduceCtorEq] at hcontra
   · intro m _
     constructor
     · intro l v hcontra
@@ -418,18 +420,18 @@ theorem k3m1_nv_boundedFair {M : CodeModel} (hE : ∀ q, M.elaborate q = elabora
       · rw [hm] at hcontra
         cases hcontra
       · rw [hm] at hcontra
-        simp only [Option.some.injEq, reduceCtorEq] at hcontra
+        simp only [Option.some.injEq, CEv.env.injEq, reduceCtorEq] at hcontra
       · rw [hm] at hcontra
-        simp only [Option.some.injEq, reduceCtorEq] at hcontra
+        simp only [Option.some.injEq, CEv.env.injEq, reduceCtorEq] at hcontra
     · intro c pc r v cap hcontra
       rcases fairLabel_kind (M.code p_share) (M.decl p_share) h (M.init p_share) m with
         hm | ⟨c', r', vv, d, cell, w, rd, hm⟩ | ⟨ld, hm⟩
       · rw [hm] at hcontra
         cases hcontra
       · rw [hm] at hcontra
-        simp only [Option.some.injEq, reduceCtorEq] at hcontra
+        simp only [Option.some.injEq, CEv.env.injEq, reduceCtorEq] at hcontra
       · rw [hm] at hcontra
-        simp only [Option.some.injEq, reduceCtorEq] at hcontra
+        simp only [Option.some.injEq, CEv.env.injEq, reduceCtorEq] at hcontra
   · exact (hu0.1.1 0).trans rfl
   · exact pShare_declFacts.1 0
   · simp only [deviceCtx, pShare_devices, List.any_nil]
