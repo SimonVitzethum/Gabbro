@@ -70,12 +70,16 @@ def Ctl.freeInit (code : Code) (c : Ctx) : Ctl :=
   { Ctl.init code c with lab := fun _ => 1 <<< 64, capLab := fun _ => 1 <<< 64 }
 
 /-- The controls a loader may hand over at a start: every context at its entry address, its number
-    and handle registers holding any word or handle (each below `2 ^ 64`, as a hardware register
-    holds) a loader or firmware may have left there, labelled top (`1 <<< 64`): unknown provenance
-    is the top label, never public. The remaining bookkeeping is canonical (no answer taken yet, no
-    branch label open, no release value held): a loader can forge no release or answer authority,
-    but every value it leaves is marked as data whose origin nobody knows, and a program that reads
-    a register before writing it branches, sends and stores at that top label. -/
+    registers holding any word below `2 ^ 64` and its handle registers holding any handle whose
+    location is below `2 ^ 64` (as hardware registers hold; handle generations are unbounded) that
+    a loader or firmware may have left there, labelled top (`1 <<< 64`): unknown provenance
+    is the top label, never public. There is no declarable public entry parameter: no text form
+    hands a register over at a declared label, so a boot argument a program needs publicly must
+    arrive by a declared answer or memory, not by a loader register. The remaining bookkeeping
+    is canonical (no answer taken yet, no branch label open, no release value held): a loader can
+    forge no release or answer authority, but every value it leaves is marked as data whose origin
+    nobody knows, and a program that reads a register before writing it branches, sends and
+    stores at that top label. -/
 def AdmissibleCtl (code : Code) (ctl : Ctx → Ctl) : Prop :=
   ∀ c, (ctl c).pc = code.entry c ∧ (∀ r, (ctl c).lab r = 1 <<< 64 ∧ (ctl c).capLab r = 1 <<< 64 ∧
     (ctl c).msgLab r = 0 ∧ (ctl c).rel r = false ∧ (ctl c).msg r = none ∧ (ctl c).taken r = 0 ∧

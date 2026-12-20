@@ -51,13 +51,22 @@ def TCtl.init (code : Code) (c : Ctx) : TCtl :=
     label, values zero. -/
 def TCtl.freeInit (code : Code) (c : Ctx) : TCtl :=
   { TCtl.init code c with lab := fun _ => 1 <<< 64, capLab := fun _ => 1 <<< 64 }
-/-- The controls a loader may hand over at a start on B, mirroring A's `AdmissibleCtl`: entry
-    address, any word or handle values (each below `2 ^ 64`) at the top label, canonical remaining
-    bookkeeping and nothing owed. -/
+/-- The entry control of context `c` a loader may hand over at a start on B, mirroring A's
+    `AdmissibleCtl`: entry address, any word values in number registers and any handle bases
+    below `2 ^ 64` at the top label (handle generations are unbounded, as on A), canonical
+    remaining bookkeeping and nothing owed. -/
+def AdmissibleTCtlOne (code : Code) (c : Ctx) (t : TCtl) : Prop :=
+  t.pc = code.entry c ∧ (∀ r, t.lab r = 1 <<< 64 ∧ t.capLab r = 1 <<< 64 ∧
+    t.msgLab r = 0 ∧ t.rel r = false ∧ t.msg r = none ∧ t.reg r < 2 ^ 64 ∧
+    ((t.cap r).base < 2 ^ 64)) ∧ t.ctl = [] ∧ t.owed = none
+/-- The controls a loader may hand over at a start on B: every context's entry control
+    admissible (`AdmissibleTCtlOne`). -/
 def AdmissibleTCtl (code : Code) (ctl : Ctx → TCtl) : Prop :=
-  ∀ c, (ctl c).pc = code.entry c ∧ (∀ r, (ctl c).lab r = 1 <<< 64 ∧ (ctl c).capLab r = 1 <<< 64 ∧
-    (ctl c).msgLab r = 0 ∧ (ctl c).rel r = false ∧ (ctl c).msg r = none ∧ (ctl c).reg r < 2 ^ 64 ∧
-    ((ctl c).cap r).base < 2 ^ 64) ∧ (ctl c).ctl = [] ∧ (ctl c).owed = none
+  ∀ c, AdmissibleTCtlOne code c (ctl c)
+/-- A control B may restart context `c` with after a crash: an admissible free entry control
+    or the canonical entry control. -/
+def RestartTCtlOk (code : Code) (c : Ctx) (t : TCtl) : Prop :=
+  AdmissibleTCtlOne code c t ∨ t = TCtl.init code c
 /-- The address an access through handle register `k` and offset register `off` names, modulo `2 ^ 64`, as
     in A. -/
 def TCtl.addr (t : TCtl) (k off : Reg) : Nat := wrapLoc ((t.cap k).base + t.reg off)

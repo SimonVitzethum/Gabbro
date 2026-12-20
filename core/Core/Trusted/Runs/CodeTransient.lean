@@ -209,6 +209,12 @@ def afterOutside (code : Code) (r : Step) (ctl : Ctx → Ctl) : Ctx → Ctl :=
   | .crash => Ctl.init code
   | _ => ctl
 
+/-- The controls a crash restart may hand over: an admissible free entry (`AdmissibleCtl`,
+    top labels, loader-chosen values) or the canonical entry (`Ctl.init`). A reboot is a
+    fresh loader/firmware pass, so what holds for the first entry holds after every crash. -/
+def RestartCtlOk (code : Code) (ctl : Ctx → Ctl) : Prop :=
+  AdmissibleCtl code ctl ∨ ctl = Ctl.init code
+
 /-- One step of the code `code` with declarations `decl` under the hardware choice `hw`: the duration of an instruction
 depends on the state of its domain's timing
     cell, which the instruction then changes; a started, not ended context of the program executes the instruction at
@@ -230,9 +236,10 @@ inductive CStep (code : Code) (decl : Decl) (hw : Hw) : CSys → Option CEv → 
             (hw.touch (u.uarch (hw.timingCell (u.ref.dom c))) i (touchOf (u.ctl c) l i)),
           u.timeline ++ [(c, (applyOpt u.ref r).dom c, hw.dur i (u.uarch (hw.timingCell (u.ref.dom c))) (ctlView (u.ctl
             c) i))]⟩
-  | env {u : CSys} {r : Step} :
+  | env {u : CSys} {r : Step} {ctl' : Ctx → Ctl} {ua : Nat → Nat} :
       OutsideStep decl hw hw.confined hw.faults hw.crashes u.ref r →
-      CStep code decl hw u (some (.env r)) ⟨r.apply u.ref, afterOutside code r u.ctl, u.uarch, u.timeline⟩
+      (r = .crash → RestartCtlOk code ctl') ∧ (r ≠ .crash → ctl' = u.ctl ∧ ua = u.uarch) →
+      CStep code decl hw u (some (.env r)) ⟨r.apply u.ref, ctl', ua, u.timeline⟩
   | spec {u : CSys} {c : Ctx} {pc n w ds : Nat} {sc : List TChoice} :
       ¬ CodeFinal decl u → decl.outside c = false → u.ref.started c = true → u.ref.ended c = false →
       pc = (u.ctl c).pc → n ≤ hw.specWindow →
