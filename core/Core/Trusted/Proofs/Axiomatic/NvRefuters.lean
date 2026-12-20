@@ -47,7 +47,8 @@ theorem dmaStale_step :
         ⟨512, 0, 2, 0, .data, 0, .live, fun _ => some (0, 1), false⟩ := by
       have h : dmaState.cells 0 =
           some ⟨512, 0, 2, 0, .data, 0, .live, fun _ => some (0, 1), false⟩ := rfl
-      rw [h] at hcell
+      have hloc : dmaCap.loc = 0 := rfl
+      rw [hloc, h] at hcell
       exact (Option.some.inj hcell).symm
     rw [hcell0] at hgen
     change (1 : Nat) = 2 at hgen
