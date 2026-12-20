@@ -282,10 +282,10 @@ theorem creator0_apply_of_cells_upd_map {s : State} {st : Step} {a : Nat} {f : C
     (h0 : ∀ b cell, s.cells b = some cell → s.creator b cell.gen = 0) :
     ∀ b cell, (Step.apply s st).cells b = some cell →
       (Step.apply s st).creator b cell.gen = 0 := by
-  intro b cell hb
   cases st
-  case alloc c base size label kind purpose dur layout exec shape =>
+  · -- `alloc`: contradictory at its base, whichever `a` is.
     exfalso
+    rename_i c base size label kind purpose dur layout exec shape
     have hbA := h base
     have hcells : (Step.apply s (.alloc c base size label kind purpose dur layout exec
         shape)).cells = upd s.cells base (some
@@ -320,6 +320,7 @@ theorem creator0_apply_of_cells_upd_map {s : State} {st : Step} {a : Nat} {f : C
         have hgen3 : old.gen + 1 = old.gen := hgen2
         omega
   all_goals
+    intro b cell hb
     show s.creator b cell.gen = 0
     have hb' := hb
     rw [h b] at hb'
