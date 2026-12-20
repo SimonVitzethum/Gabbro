@@ -138,10 +138,18 @@ theorem restartCtlMixed_erfuellbar (code : Code) :
     ∃ ctl : Ctx → Ctl, RestartCtlOk code ctl ∧ ctl 0 = Ctl.init code 0 ∧
       AdmissibleCtlOne code 1 (ctl 1) :=
   ⟨fun c => if c = 0 then Ctl.init code c else Ctl.freeInit code c, fun c => by
+    show AdmissibleCtlOne code c (if c = 0 then Ctl.init code c else Ctl.freeInit code c) ∨
+      (if c = 0 then Ctl.init code c else Ctl.freeInit code c) = Ctl.init code c
     by_cases hc : c = 0
     · exact Or.inr (by rw [if_pos hc])
     · exact Or.inl (by rw [if_neg hc]; exact admissibleCtl_freeInit code c),
-    by rw [if_pos rfl], by rw [if_neg one_ne_zero]; exact admissibleCtl_freeInit code 1⟩
+    by
+      show (if (0 : Ctx) = 0 then Ctl.init code 0 else Ctl.freeInit code 0) = Ctl.init code 0
+      rw [if_pos rfl],
+    by
+      show AdmissibleCtlOne code 1 (if (1 : Ctx) = 0 then Ctl.init code 1 else Ctl.freeInit code 1)
+      rw [if_neg (by omega : ¬ ((1 : Ctx) = 0))]
+      exact admissibleCtl_freeInit code 1⟩
 
 /-- The free-start bundle with a B start image (`img`, `ua0`) is satisfiable: the empty start,
     the free entry controls on A and B, zero durable contents and zero timing cells witness it. -/
