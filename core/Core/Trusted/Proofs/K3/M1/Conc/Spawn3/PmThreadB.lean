@@ -47,7 +47,7 @@ def PmBInv0 (t : TCtl) : Prop :=
 /-- An event of a context-`0`-shaped thread of `p_preempt`. -/
 def PmAllowedB0Ev (c : Ctx) (e : Ev) : Prop :=
   e = .send c ⟨2, 0, 2⟩ 0 false none ∨ e = .send c ⟨0, 0, 0⟩ 0 false none ∨
-  e = .spawn c 2 0 ∨ (∃ hs shp, e = .preempt c 2 hs shp) ∨ e = .endCtx c shp ∨
+  e = .spawn c 2 0 ∨ (∃ hs shp, e = .preempt c 2 hs shp) ∨ (∃ shp, e = .endCtx c shp) ∨
   (∃ d rd, e = .tick c d rd) ∨
   (∃ cell w, e = .touch c cell w) ∨
   (∃ m, e = .recv c m) ∨
@@ -286,7 +286,7 @@ theorem pm_thread0_class {C : Code} (hInstr : PmInstrTable C)
           simp only [List.mem_cons] at hq
           rcases hq with rfl | hq
           · rw [hreg0]
-            exact Or.inr (Or.inr (Or.inr (Or.inl ⟨_, rfl⟩)))
+            exact Or.inr (Or.inr (Or.inr (Or.inl ⟨_, _, rfl⟩)))
           · refine ih ⟨?_, ?_, ?_, hcap, hcapLab, hmsg, hmsgLab, pmBInv0_atJoin_ctl htInv, ?_, ?_,
               Or.inr (Or.inl ⟨_, rfl, rfl, Or.inr (Or.inr (Or.inr (Or.inl ⟨rins, hpc1⟩)))⟩)⟩ q hq
             · intro r' hr'
