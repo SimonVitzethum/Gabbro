@@ -88,19 +88,24 @@ def Erasure (x : Execution) (outside : Ctx → Bool) : Prop :=
         (∃ z, ((∃ c h, x.event z = some (.erase c h) ∧ x.Covers h e.loc) ∧ Hb x w z ∧ Hb x z i) ∨
           (((∃ c base size gen owner label kind purpose d ly shp, x.event z = some (.alloc c base size gen owner label
               kind purpose d ly shp) ∧ base ≤ e.loc ∧ e.loc < base + size ∧ ¬ x.KeepsAt z) ∨
+            x.FreshAt z e.loc ∨
             ∃ v, x.Faults z e.loc v ∧ v = 0) ∧ w < z ∧ z < i)) ∨
         (x.CrashBetween w i ∧ ∀ b n, x.durRegion = some (b, n) → ¬ (b ≤ e.loc ∧ e.loc < b + n))) ∧
   ∀ i c d', x.event i = some (.switchDomain c d') → ∀ d, x.DomainAt c i d →
     ∀ w h e a dur, x.event w = some (.access h e a dur) → e.kind.writes = true → outside e.ctx = false → w < i →
       (∃ n size label kind purpose, x.Created n h.base size h.gen d label kind purpose ∧ 0 < label) →
       (∀ u c' size' gen' o' l' k' p' d'' ly' shp, w < u → u < i →
-        x.event u = some (.alloc c' h.base size' gen' o' l' k' p' d'' ly' shp) → e.loc < h.base + size' → x.KeepsAt u) →
+        (x.event u = some (.alloc c' h.base size' gen' o' l' k' p' d'' ly' shp) ∨
+          ∃ content, x.event u = some (.allocFresh c' h.base size' gen' o' l' k' p' d'' ly' shp content)) →
+          e.loc < h.base + size' → x.KeepsAt u) →
       (∃ u c' size' gen' o' l' k' p' d'' ly' shp, u < i ∧
-        x.event u = some (.alloc c' h.base size' gen' o' l' k' p' d'' ly' shp) ∧
+        (x.event u = some (.alloc c' h.base size' gen' o' l' k' p' d'' ly' shp) ∨
+          ∃ content, x.event u = some (.allocFresh c' h.base size' gen' o' l' k' p' d'' ly' shp content)) ∧
           e.loc < h.base + size' ∧ o' = d ∧ 0 < l' ∧
         ∀ u' c'' size'' gen'' o'' l'' k'' p'' d''' ly'' shp', u < u' → u' < i →
-          x.event u' ≠ some (.alloc c'' h.base size'' gen'' o'' l'' k'' p'' d''' ly'' shp')) →
-      (∃ z, (x.Zeroes z e.loc ∨ ∃ v, x.Faults z e.loc v ∧ v = 0) ∧ w < z ∧ z < i) ∨
+          x.event u' ≠ some (.alloc c'' h.base size'' gen'' o'' l'' k'' p'' d''' ly'' shp') ∧
+          ∀ content, x.event u' ≠ some (.allocFresh c'' h.base size'' gen'' o'' l'' k'' p'' d''' ly'' shp' content)) →
+      (∃ z, (x.Zeroes z e.loc ∨ x.FreshAt z e.loc ∨ ∃ v, x.Faults z e.loc v ∧ v = 0) ∧ w < z ∧ z < i) ∨
       ((∃ k, x.event k = some .crash ∧ w < k ∧ k < i) ∧
         ∀ b n, x.durRegion = some (b, n) → ¬ (b ≤ e.loc ∧ e.loc < b + n))
 

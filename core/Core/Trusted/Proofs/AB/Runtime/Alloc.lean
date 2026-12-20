@@ -504,6 +504,8 @@ theorem apply_written_keep (s : State) (r : Step) {x : Ctx × Loc} (h : x ∈ s.
     x ∈ (Step.apply s r).written ∨
       (∃ c b size lb kd p du ly ex shp, r = .alloc c b size lb kd p du ly ex shp ∧ s.keeps c b size lb kd ex = false ∧
         b ≤ x.2 ∧ x.2 < b + size) ∨
+      (∃ c b size lb kd p du ly ex shp content, r = .allocFresh c b size lb kd p du ly ex shp content ∧
+        s.keeps c b size lb kd ex = false ∧ b ≤ x.2 ∧ x.2 < b + size) ∨
       (∃ cz e, r = .erase cz e ∧ e.loc ≤ x.2 ∧ x.2 < e.loc + (s.cells e.loc).elim 1 Cell.size) ∨
       (r = .fault x.2 0) ∨
       (r = .crash ∧ s.inDurable x.2 = false) := by
@@ -519,6 +521,22 @@ theorem apply_written_keep (s : State) (r : Step) {x : Ctx × Loc} (h : x ∈ s.
     | false =>
       by_cases hm : b ≤ x.2 ∧ x.2 < b + size
       · exact Or.inr (Or.inl ⟨c, b, size, lb, kd, p, du, ly, ex, shp, rfl, hk, hm.1, hm.2⟩)
+      · left
+        refine List.mem_filter.mpr ⟨h, ?_⟩
+        show (s.keeps c b size lb kd ex || !decide (b ≤ x.2 ∧ x.2 < b + size)) = true
+        rw [hk, decide_eq_false hm]
+        rfl
+  | allocFresh c b size lb kd p du ly ex shp content =>
+    cases hk : s.keeps c b size lb kd ex with
+    | true =>
+      left
+      refine List.mem_filter.mpr ⟨h, ?_⟩
+      show (s.keeps c b size lb kd ex || !decide (b ≤ x.2 ∧ x.2 < b + size)) = true
+      rw [hk]
+      rfl
+    | false =>
+      by_cases hm : b ≤ x.2 ∧ x.2 < b + size
+      · exact Or.inr (Or.inr (Or.inl ⟨c, b, size, lb, kd, p, du, ly, ex, shp, content, rfl, hk, hm.1, hm.2⟩))
       · left
         refine List.mem_filter.mpr ⟨h, ?_⟩
         show (s.keeps c b size lb kd ex || !decide (b ≤ x.2 ∧ x.2 < b + size)) = true
