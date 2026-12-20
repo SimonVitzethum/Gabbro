@@ -58,21 +58,7 @@ def F1EvFormFree (decl : Decl) (K Ls Ch : Nat) (h : Hw) (u : CSys) (e : Option C
 theorem f1RefInvFree_resetDev {decl : Decl} {s : State} (hs : F1RefInv decl s) (d : Ctx) :
     F1RefInv decl (Step.apply s (.resetDev d)) := by
   obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12⟩ := hs
-  refine ⟨h1, h2, h3, h4, h5, ?_, ?_, h8, ?_, h10, h11, rfl⟩
-  · intro l
-    show (if (List.range (l + 1)).any (fun b => match s.cells b with
-        | some cell => decide (s.creator b cell.gen = d ∧ l < b + cell.size)
-        | none => false) then 0 else s.word l) = 0
-    split
-    · rfl
-    · exact h6 l
-  · intro l
-    show (if (List.range (l + 1)).any (fun b => match s.cells b with
-        | some cell => decide (s.creator b cell.gen = d ∧ l < b + cell.size)
-        | none => false) then 0 else s.durable l) = 0
-    split
-    · rfl
-    · exact h7 l
+  refine ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, ?_, h11, rfl⟩
   · have hd : (Step.apply s (.resetDev d)).dirty =
         s.dirty.filter (fun p => !((List.range (p.1 + 1)).any fun b => match s.cells b with
           | some cell => decide (s.creator b cell.gen = d ∧ p.1 < b + cell.size)
@@ -119,10 +105,10 @@ theorem f1_allowedFree_emit {decl : Decl} {K Ls Ch : Nat} {h : Hw} {u : CSys} {e
       ⟨pc, n, cell, w, sc, ds, rfl⟩)))))))
   · rcases hst with rfl
     exact Or.inl (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl
-      ⟨cell, w, rfl⟩))))))))
+      ⟨cell, w, rfl⟩)))))))))
   · rcases hst with rfl
     exact Or.inl (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl
-      ⟨d, rfl⟩))))))))
+      ⟨d, rfl⟩)))))))))
   · rcases hst with rfl
     exact Or.inl (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
       (Or.inr ⟨c, d, rfl⟩))))))))))
