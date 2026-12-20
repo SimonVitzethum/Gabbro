@@ -196,7 +196,7 @@ theorem readStep_protect_inv {s : State} {evs : List Ev} {r : Step} {c : Ctx} {h
 theorem lose_kept {s : State} {pre : List Ev} {r : Step} {x : Execution} {n : Nat} {c : Ctx} {cap : Cap}
     (hev : x.event n = some (readStep s pre r)) (hl : x.Loses c (toHandle cap) n)
     (h : cap ∈ (Step.apply s r).held c) : NewHeld s c cap r := by
-  rcases hl with ⟨d, a, _, he⟩ | ⟨d, _, he⟩ | ⟨_, he⟩ | ⟨_, he⟩ | ⟨h0, _, he, hb0, hg0⟩ | ⟨_, he⟩ | he | ⟨c₀, hs, _, he⟩ | ⟨d, _, he⟩ <;> rw [hev] at he <;>
+  rcases hl with ⟨d, a, _, he⟩ | ⟨d, _, he⟩ | ⟨_, he⟩ | ⟨_, he⟩ | ⟨h0, _, he, hb0, hg0⟩ | ⟨_, he⟩ | he | ⟨c₀, hs, _, he⟩ | ⟨d, shp, he⟩ <;> rw [hev] at he <;>
     have he := Option.some.inj he
   · obtain ⟨cap0, auth, rfl, hh⟩ := readStep_grant_inv he
     have hc := toHandle_inj hh
