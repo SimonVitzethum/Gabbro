@@ -54,14 +54,14 @@ theorem apply_canon_a2b_timing1 {s s' : State} (h : coreEquivState s s') {t : St
             | rfl
             | (exact True.intro)
             | exact List.Perm.refl _
-            | exact List.Perm.cons _ (List.Perm.cons _ hcapCtxs)
             | assumption
+            | exact List.Perm.cons _ (List.Perm.cons _ hcapCtxs)
                   | (apply List.Perm.append <;> first
                 | rfl
                 | (exact True.intro)
                 | exact List.Perm.refl _
-                | exact List.Perm.cons _ (List.Perm.cons _ hcapCtxs)
                 | assumption
+                | exact List.Perm.cons _ (List.Perm.cons _ hcapCtxs)
                 | (apply List.Perm.map <;> first | assumption | exact List.Perm.of_eq (congrFun hheld _)))
             | ((try simp only [← hword, ← hdom, ← hcells]); apply List.Perm.cons <;> first | rfl | exact List.Perm.refl _ | assumption)
             | ((try simp only [State.keeps, State.inDurable, ← hdom, ← hcells, ← hdurRegion]);
@@ -82,8 +82,8 @@ theorem apply_canon_a2b_timing1 {s s' : State} (h : coreEquivState s s') {t : St
                 | rfl
                 | (exact True.intro)
                 | exact List.Perm.refl _
-                | exact List.Perm.cons _ (List.Perm.cons _ hcapCtxs)
                 | assumption
+                | exact List.Perm.cons _ (List.Perm.cons _ hcapCtxs)
                 | (apply List.Perm.append <;> first
                     | rfl
                     | (exact True.intro)
@@ -134,14 +134,14 @@ theorem apply_canon_a2b_timing2 {s s' : State} (h : coreEquivState s s') {t : St
             | rfl
             | (exact True.intro)
             | exact List.Perm.refl _
-            | exact List.Perm.cons _ (List.Perm.cons _ hcapCtxs)
             | assumption
+            | exact List.Perm.cons _ (List.Perm.cons _ hcapCtxs)
                   | (apply List.Perm.append <;> first
                 | rfl
                 | (exact True.intro)
                 | exact List.Perm.refl _
-                | exact List.Perm.cons _ (List.Perm.cons _ hcapCtxs)
                 | assumption
+                | exact List.Perm.cons _ (List.Perm.cons _ hcapCtxs)
                 | (apply List.Perm.map <;> first | assumption | exact List.Perm.of_eq (congrFun hheld _)))
             | ((try simp only [← hword, ← hdom, ← hcells]); apply List.Perm.cons <;> first | rfl | exact List.Perm.refl _ | assumption)
             | ((try simp only [State.keeps, State.inDurable, ← hdom, ← hcells, ← hdurRegion]);
@@ -162,8 +162,8 @@ theorem apply_canon_a2b_timing2 {s s' : State} (h : coreEquivState s s') {t : St
                 | rfl
                 | (exact True.intro)
                 | exact List.Perm.refl _
-                | exact List.Perm.cons _ (List.Perm.cons _ hcapCtxs)
                 | assumption
+                | exact List.Perm.cons _ (List.Perm.cons _ hcapCtxs)
                 | (apply List.Perm.append <;> first
                     | rfl
                     | (exact True.intro)
@@ -231,14 +231,14 @@ theorem apply_canon_a2b_rest {s s' : State} (h : coreEquivState s s') {t : Step}
             | rfl
             | (exact True.intro)
             | exact List.Perm.refl _
-            | exact List.Perm.cons _ (List.Perm.cons _ hcapCtxs)
             | assumption
+            | exact List.Perm.cons _ (List.Perm.cons _ hcapCtxs)
                   | (apply List.Perm.append <;> first
                 | rfl
                 | (exact True.intro)
                 | exact List.Perm.refl _
-                | exact List.Perm.cons _ (List.Perm.cons _ hcapCtxs)
                 | assumption
+                | exact List.Perm.cons _ (List.Perm.cons _ hcapCtxs)
                 | (apply List.Perm.map <;> first | assumption | exact List.Perm.of_eq (congrFun hheld _)))
             | ((try simp only [← hword, ← hdom, ← hcells]); apply List.Perm.cons <;> first | rfl | exact List.Perm.refl _ | assumption)
             | ((try simp only [State.keeps, State.inDurable, ← hdom, ← hcells, ← hdurRegion]);
@@ -259,8 +259,8 @@ theorem apply_canon_a2b_rest {s s' : State} (h : coreEquivState s s') {t : Step}
                 | rfl
                 | (exact True.intro)
                 | exact List.Perm.refl _
-                | exact List.Perm.cons _ (List.Perm.cons _ hcapCtxs)
                 | assumption
+                | exact List.Perm.cons _ (List.Perm.cons _ hcapCtxs)
                 | (apply List.Perm.append <;> first
                     | rfl
                     | (exact True.intro)
@@ -309,8 +309,8 @@ theorem apply_canon_b1 {s s' : State} (h : coreEquivState s s') {t : Step}
                 | rfl
                 | (exact True.intro)
                 | exact List.Perm.refl _
-                | exact List.Perm.cons _ (List.Perm.cons _ hcapCtxs)
                 | assumption
+                | exact List.Perm.cons _ (List.Perm.cons _ hcapCtxs)
                 | (apply List.Perm.map <;> first | assumption | exact List.Perm.of_eq (congrFun hheld _)))
               | ((try simp only [← hword, ← hdom, ← hcells]); apply List.Perm.cons <;> first | rfl | exact List.Perm.refl _ | assumption)
               | ((try simp only [State.keeps, State.inDurable, ← hdom, ← hcells, ← hdurRegion]);
@@ -384,8 +384,8 @@ theorem apply_canon_b2a {s s' : State} (h : coreEquivState s s') {t : Step}
                 | rfl
                 | (exact True.intro)
                 | exact List.Perm.refl _
-                | exact List.Perm.cons _ (List.Perm.cons _ hcapCtxs)
                 | assumption
+                | exact List.Perm.cons _ (List.Perm.cons _ hcapCtxs)
                 | (apply List.Perm.map <;> first | assumption | exact List.Perm.of_eq (congrFun hheld _)))
               | ((try simp only [← hword, ← hdom, ← hcells]); apply List.Perm.cons <;> first | rfl | exact List.Perm.refl _ | assumption)
               | ((try simp only [State.keeps, State.inDurable, ← hdom, ← hcells, ← hdurRegion]);

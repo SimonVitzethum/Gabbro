@@ -53,7 +53,7 @@ theorem waitModel_witness_hw : ∃ h hw, ∀ p, p = waitTextA ∨ p = waitTextB 
     hash := h.hash, mac := h.mac, keyOf := h.keyOf,
     retAddr := fun i => i % 2 ^ 32, doit := true, fixedFreq := true, valPrefetch := false,
     specBarrier := true, specFollowsCode := true, sampling := false, bufLimit := some 0,
-    pageBytes := 4096, confined := fun _ => false } with hwdef
+    pageBytes := 4096, confined := fun _ => false, persistAtomic8 := true } with hwdef
   refine ⟨h, hw, fun p hp => ?_⟩
   have htext : rowsOfText p = [] := by rcases hp with rfl | rfl <;> rfl
   have hfault : (waitModel.decl p).faults = none := by rcases hp with rfl | rfl <;> rfl
@@ -97,7 +97,7 @@ theorem waitModel_witness_hw : ∃ h hw, ∀ p, p = waitTextA ∨ p = waitTextB 
     fun i => by show i % 2 ^ 32 < 2 ^ 32; exact Nat.mod_lt i (by omega), ?_,
     fun _ => ⟨rfl, rfl, rfl⟩, fun _ => rfl, fun _ => rfl, fun _ => rfl, (fun _ => rfl),
     fun hcon => ?_, fun hcon => ?_, (fun _ => rfl), (fun _ => rfl), (fun _ => rfl), (fun _ => rfl),
-    ⟨0, rfl⟩, ?_,
+    (fun _ => rfl), ⟨0, rfl⟩, ?_,
     rfl⟩⟩
   · rw [hrows] at hi
     simp only [List.not_mem_nil] at hi
@@ -279,6 +279,7 @@ theorem waitsGroupWitnessB_erfuellbar : ∃ M : CodeModel, M.WaitsGroupWitnessB 
       rw [hempty i] at hi
       cases hi
     refine ⟨?_, rfl, fun i c m hi => (ofList_nil_event_false hi).elim,
+      fun _ i c m hi _ => (ofList_nil_event_false hi).elim,
       fun i hh e a d hi => (ofList_nil_event_false hi).elim,
       fun i l v hi => (ofList_nil_event_false hi).elim,
       fun i c base size gen owner label kind purpose dur ly shp hi =>
