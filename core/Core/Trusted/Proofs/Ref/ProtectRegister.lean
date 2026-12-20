@@ -1,8 +1,10 @@
 module
 
 public import Core.Trusted.Properties
+public import Core.Trusted.Code
 public import Core.Trusted.Axiomatic.Memory
 public import Core.Trusted.Axiomatic.OfEvents
+public import Core.Trusted.Axiomatic.Thread
 
 @[expose] public section
 
@@ -11,8 +13,11 @@ namespace Gabbro.Core.Ref
 /-!
   After `protect`, the protected handle is read-only in the register as in the held list
   (`Ctl.protectNext` in A, `TCtl.protectNext` in B): a read through it is memory-safe, a
-  write through it is not. The pair is stated on A (`memorySafeAt` of an access) and on B
-  (the access component of `SpatialAccess`); both directions are realized on one state.
+  write through it is not. On A the transition itself (`Exec.protect` on a concrete
+  control with the writable handle in two registers) and both directions after it are
+  realized below; on B the access component of `SpatialAccess` is stated as a component
+  pair and realized on the concrete executions `typedWitnessCreator` (free clause) and
+  `typedWitnessProtect` (access clauses after a protect event).
 -/
 
 /-- The live cell of the protect pair, at base `0` with generation `0`. -/
@@ -87,6 +92,43 @@ theorem protectState_erase_not_memorySafeAt :
     ¬ memorySafeAt protectState (.erase 1 protectCap) := by
   rintro ⟨-, hw⟩
   cases hw
+
+/-- The writable handle before the protect. -/
+def protectCapW : Cap where
+  loc := 0
+  gen := 0
+  write := true
+
+/-- The state before the protect: the cell is live, the writable handle is held. -/
+def protectBeforeState : State :=
+  { (State.empty fun _ => 0) with
+    cells := upd (fun _ => none) 0 (some protectCell)
+    held := upd (fun _ => []) 1 [protectCapW] }
+
+/-- A control holding the writable handle in registers `1` and `2`. -/
+def protectCtl : Ctl where
+  pc := 0
+  reg := fun _ => 0
+  cap := upd (upd (fun _ => noCap) 1 protectCapW) 2 protectCapW
+  msg := fun _ => none
+  lab := fun _ => 0
+  rel := fun _ => false
+
+/-- The protect transition itself: `Exec.protect 1` on `protectCtl` steps both register
+    copies to the read-only handle, and at the successor state a read through register
+    `1` is memory-safe while a write is not. -/
+theorem protect_transition {hw : Hw} :
+    ∃ l', Exec hw protectBeforeState 1 protectCtl 0 [] (.protect 1)
+        (some (.protect 1 protectCapW)) l' ∧
+      l'.cap 1 = protectCap ∧ l'.cap 2 = protectCap ∧
+      memorySafeAt (Step.apply protectBeforeState (.protect 1 protectCapW))
+        (.access 1 (l'.cap 1) protectReadEv none 0) ∧
+      ¬ memorySafeAt (Step.apply protectBeforeState (.protect 1 protectCapW))
+        (.access 1 (l'.cap 1) protectWriteEv none 0) :=
+  ⟨protectCtl.protectNext 1,
+    Exec.protect (hw := hw) (s := protectBeforeState) (c := 1) (l := protectCtl) (d := 0)
+      (tl := []) 1, rfl, rfl, protectState_read_memorySafeAt,
+    protectState_write_not_memorySafeAt⟩
 
 end Gabbro.Core.Ref
 
@@ -231,5 +273,60 @@ theorem not_typedFree_noncreator :
     simp only [Option.some.injEq, Ev.alloc.injEq] at hev2
     obtain ⟨h21, -⟩ := hev2
     exact absurd h21 (by decide)
+
+/-- The execution with allocation, protect, then read and write accesses through the
+    read-only handle. -/
+def typedWitnessProtect : Execution :=
+  Execution.ofList [.alloc 1 0 1 0 0 0 .data 0 0 (fun _ => some (0, 1)) 0,
+    .protect 1 ⟨0, 0, true⟩, .access ⟨0, 0, false⟩ protectReadEv none 0,
+    .access ⟨0, 0, false⟩ protectWriteEv none 0] (fun _ => 0) none
+
+/-- A B control holding the writable handle in registers `1` and `2`. -/
+def protectTCtl : TCtl where
+  pc := 0
+  reg := fun _ => 0
+  cap := upd (upd (fun _ => noHandle) 1 ⟨0, 0, true⟩) 2 ⟨0, 0, true⟩
+  msg := fun _ => none
+  lab := fun _ => 0
+  rel := fun _ => false
+  owed := none
+
+/-- The protect transition on B: `Emits.protect 1` steps both register copies to the
+    read-only handle. -/
+theorem emits_protect_transition {hw : Hw} {dur : Instr → Nat} :
+    ∃ t', Emits typedWitnessProtect hw dur 1 1 protectTCtl (.protect 1)
+        (.protect 1 ⟨0, 0, true⟩) t' ∧ t'.cap 1 = ⟨0, 0, false⟩ ∧
+      t'.cap 2 = ⟨0, 0, false⟩ :=
+  ⟨protectTCtl.protectNext 1, Emits.protect 1, rfl, rfl⟩
+
+/-- After the protect, the read access on the witness satisfies the access component
+    of `SpatialAccess`. -/
+theorem typedWitnessProtect_read :
+    (protectReadEv.kind.writes = true → (⟨0, 0, false⟩ : Handle).write = true) ∧
+      protectReadEv.loc < 2 ^ 64 ∧
+      ∃ n size owner label kind purpose,
+        typedWitnessProtect.Created n (⟨0, 0, false⟩ : Handle).base size (⟨0, 0, false⟩ : Handle).gen
+          owner label kind purpose ∧
+        (⟨0, 0, false⟩ : Handle).base ≤ protectReadEv.loc ∧
+        protectReadEv.loc < (⟨0, 0, false⟩ : Handle).base + size ∧ n < 2 ∧
+        (⟨0, 0, false⟩ : Handle).base + size ≤ 2 ^ 64 ∧
+        (protectReadEv.kind.writes = true → kind ≠ .code) :=
+  ⟨(fun h1 => by cases h1), Nat.one_le_pow 64 2 (by omega),
+    ⟨0, 1, 0, 0, .data, 0, ⟨1, 0, (fun _ => some (0, 1)), 0, rfl⟩, Nat.le_refl _,
+      Nat.zero_lt_one, by omega, Nat.one_le_pow 64 2 (by omega), fun h1 => by cases h1⟩⟩
+
+/-- After the protect, the write access on the witness does not satisfy the access
+    component of `SpatialAccess`. -/
+theorem typedWitnessProtect_write_not :
+    ¬ ((protectWriteEv.kind.writes = true → (⟨0, 0, false⟩ : Handle).write = true) ∧
+      protectWriteEv.loc < 2 ^ 64 ∧
+      ∃ n size owner label kind purpose,
+        typedWitnessProtect.Created n protectWriteEv.loc size (0 : Nat) owner label kind purpose ∧
+        protectWriteEv.loc < protectWriteEv.loc + size ∧ n < 3 ∧
+        protectWriteEv.loc + size ≤ 2 ^ 64 ∧
+        (protectWriteEv.kind.writes = true → kind ≠ .code)) := by
+  rintro ⟨hc, -, -⟩
+  have h1 := hc rfl
+  cases h1
 
 end Gabbro.Core.Axiomatic

@@ -20,7 +20,7 @@ variable {dR : Option (Nat × Nat)}
 /-- The step makes the context `c` lose the handle `cap` from its list. -/
 def LosesStep (r : Step) (c : Ctx) (cap : Cap) : Prop :=
   (∃ d shp, r = .free c cap d shp) ∨ (∃ d a shp, r = .grant c d cap a shp ∧ d ≠ c) ∨ r = .quarantine c cap ∨
-    (r = .protect c cap) ∨ r = .revoke c cap ∨ r = .endCtx c ∨ r = .crash ∨ (∃ c₀, r = .preempt c₀ c) ∨
+    (∃ via, r = .protect c via ∧ cap.loc = via.loc ∧ cap.gen = via.gen) ∨ r = .revoke c cap ∨ r = .endCtx c ∨ r = .crash ∨ (∃ c₀, r = .preempt c₀ c) ∨
     ∃ d, r = .switchDomain c d
 
 /-- A step keeps a handle in a context's list unless it makes the context lose it. -/
@@ -71,9 +71,8 @@ theorem apply_held_keep (s : State) (r : Step) {c : Ctx} {cap : Cap} (hc : cap �
     split
     · next h =>
       subst h
-      by_cases hv : cap = via
-      · subst hv
-        exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl))))
+      by_cases hv : cap.loc = via.loc ∧ cap.gen = via.gen
+      · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨via, rfl, hv⟩))))
       · exact Or.inl (List.mem_map.mpr ⟨cap, hc, if_neg hv⟩)
     · exact Or.inl hc
   | revoke c' via =>
@@ -124,11 +123,11 @@ theorem apply_held_keep (s : State) (r : Step) {c : Ctx} {cap : Cap} (hc : cap �
 theorem loses_read {dom : Ctx → Domain} {run : Run} {k : Nat} {c : Ctx} {cap : Cap} (hk : k < run.length)
     (h : LosesStep run[k] c cap) : (readX dom dR run).Loses c (toHandle cap) k := by
   have hr : run[k]? = some run[k] := List.getElem?_eq_getElem hk
-  rcases h with ⟨d, shp, he⟩ | ⟨d, a, shp, he, _⟩ | he | he | he | he | he | ⟨c₀, he⟩ | ⟨d, he⟩ <;> rw [he] at hr
+  rcases h with ⟨d, shp, he⟩ | ⟨d, a, shp, he, _⟩ | he | ⟨via, he, hloc, hgen⟩ | he | he | he | ⟨c₀, he⟩ | ⟨d, he⟩ <;> rw [he] at hr
   · exact Or.inr (Or.inl ⟨d, shp, ev_of_run hr⟩)
   · exact Or.inl ⟨d, _, _, ev_of_run hr⟩
   · exact Or.inr (Or.inr (Or.inl (ev_of_run hr)))
-  · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl (ev_of_run hr)))))
+  · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨toHandle via, ev_of_run hr, hloc.symm, hgen.symm⟩))))
   · exact Or.inr (Or.inr (Or.inr (Or.inl (ev_of_run hr))))
   · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl (ev_of_run hr))))))
   · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl (ev_of_run hr)))))))
@@ -239,7 +238,7 @@ theorem holds_to_held {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
     · rw [Option.some.inj hrs]
       show _ ∈ (if c = c then _ else _)
       rw [if_pos rfl]
-      exact List.mem_map.mpr ⟨via, hv, if_pos rfl⟩
+      exact List.mem_map.mpr ⟨via, hv, if_pos ⟨rfl, rfl⟩⟩
   · obtain ⟨_, hst⟩ := reading_at (hes : (readRun (State.empty dom dR) [] run)[s]? = _)
     obtain ⟨hrr, hhs⟩ := readStep_preempt_inv hst.symm
     rw [hhs] at hm3
