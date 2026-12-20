@@ -20,6 +20,59 @@ open Gabbro.Core.Goal
   instruction with its handle register.
 -/
 
+/-- The store clause of the extra classification, from the flat disjunction of
+    the store positions with their handle registers. -/
+theorem extraStoreClass {pc k : Nat}
+    (h : (pc = pBigBase + 117 ∧ k = 4) ∨
+      (pc = pBigBase + 35 ∧ k = 1) ∨ (pc = pBigBase + 44 ∧ k = 1) ∨
+      (pc = pBigBase + 58 ∧ k = 1) ∨ (pc = pBigBase + 66 ∧ k = 1) ∨
+      (pc = pBigBase + 75 ∧ k = 1) ∨ (pc = pBigBase + 84 ∧ k = 1) ∨
+      (pc = pBigBase + 92 ∧ k = 1) ∨ (pc = pBigBase + 116 ∧ k = 1)) :
+    (pc = pBigBase + 117 ∧ k = 4) ∨
+      ((pc = pBigBase + 35 ∨ pc = pBigBase + 44 ∨ pc = pBigBase + 58 ∨
+        pc = pBigBase + 66 ∨ pc = pBigBase + 75 ∨ pc = pBigBase + 84 ∨
+        pc = pBigBase + 92 ∨ pc = pBigBase + 116) ∧ k = 1) := by
+  rcases h with ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ |
+    ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩
+  all_goals
+    first
+      | exact Or.inl ⟨h1, h2⟩
+      | exact Or.inr ⟨by omega, h2⟩
+
+/-- The domain-switch clause of the extra classification, from the flat
+    disjunction of the two switch positions with their domains. -/
+theorem extraSwitchClass {pc d : Nat}
+    (h : (pc = pBigBase + 141 ∧ d = 1) ∨ (pc = pBigBase + 142 ∧ d = 0)) :
+    (pc = pBigBase + 141 ∧ d = 1) ∨ (pc = pBigBase + 142 ∧ d = 0) := h
+
+/-- The free clause of the extra classification, from the flat disjunction
+    of the free positions with their handle registers. -/
+theorem extraFreeClass {pc k : Nat}
+    (h : (pc = pBigBase + 16 ∧ k = 1) ∨ (pc = pBigBase + 21 ∧ k = 1) ∨
+      (pc = pBigBase + 26 ∧ k = 1) ∨ (pc = pBigBase + 37 ∧ k = 1) ∨
+      (pc = pBigBase + 46 ∧ k = 1) ∨ (pc = pBigBase + 51 ∧ k = 1) ∨
+      (pc = pBigBase + 68 ∧ k = 1) ∨ (pc = pBigBase + 77 ∧ k = 1) ∨
+      (pc = pBigBase + 119 ∧ k = 1) ∨ (pc = pBigBase + 122 ∧ k = 1) ∨
+      (pc = pBigBase + 133 ∧ k = 1) ∨ (pc = pBigBase + 17 ∧ k = 2) ∨
+      (pc = pBigBase + 18 ∧ k = 3) ∨ (pc = pBigBase + 20 ∧ k = 2) ∨
+      (pc = pBigBase + 120 ∧ k = 4)) :
+    ((pc = pBigBase + 16 ∨ pc = pBigBase + 21 ∨ pc = pBigBase + 26 ∨
+        pc = pBigBase + 37 ∨ pc = pBigBase + 46 ∨ pc = pBigBase + 51 ∨
+        pc = pBigBase + 68 ∨ pc = pBigBase + 77 ∨ pc = pBigBase + 119 ∨
+        pc = pBigBase + 122 ∨ pc = pBigBase + 133) ∧ k = 1) ∨
+      (pc = pBigBase + 17 ∧ k = 2) ∨ (pc = pBigBase + 18 ∧ k = 3) ∨
+      (pc = pBigBase + 20 ∧ k = 2) ∨ (pc = pBigBase + 120 ∧ k = 4) := by
+  rcases h with ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ |
+    ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ |
+    ⟨h1, h2⟩ | ⟨h1, h2⟩
+  all_goals
+    first
+      | exact Or.inl ⟨by omega, h2⟩
+      | exact Or.inr (Or.inl ⟨h1, h2⟩)
+      | exact Or.inr (Or.inr (Or.inl ⟨h1, h2⟩))
+      | exact Or.inr (Or.inr (Or.inr (Or.inl ⟨h1, h2⟩)))
+      | exact Or.inr (Or.inr (Or.inr (Or.inr ⟨h1, h2⟩)))
+
 /-- Instruction classification of `p_big` at body offsets below `94` for the
     instructions whose residual facts are program-counter sensitive. -/
 theorem pBig_class_extra_low {M : CodeModel} (hM : M.elaborate = elaborateText) {pc : Nat}
@@ -78,7 +131,7 @@ theorem pBig_class_extra_low {M : CodeModel} (hM : M.elaborate = elaborateText) 
       simp only [Option.some.injEq] at hi2 <;> subst hi2 <;>
       refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;>
     first
-      | (intro k off v o ty w a he; cases he <;> first | exact Or.inl (And.intro (by omega) rfl) | exact Or.inr (And.intro (by omega) rfl))
+      | (intro k off v o ty w a he; cases he <;> exact extraStoreClass (by omega))
       | (intro r k off o ty w he; cases he <;> exact ⟨by omega, rfl⟩)
       | (intro r k off v o ty w he; cases he <;> exact ⟨by omega, rfl⟩)
       | (intro r key data pu he; cases he <;> exact ⟨by omega, rfl⟩)
@@ -87,8 +140,8 @@ theorem pBig_class_extra_low {M : CodeModel} (hM : M.elaborate = elaborateText) 
       | (intro l he; cases he <;> exact ⟨by omega, rfl⟩)
       | (intro q he; cases he <;> exact ⟨by omega, rfl⟩)
       | (intro p he; cases he <;> exact ⟨by omega, rfl⟩)
-      | (intro d he; cases he <;> first | exact Or.inl (And.intro (by omega) rfl) | exact Or.inr (And.intro (by omega) rfl))
-      | (intro k he; cases he <;> first | exact Or.inl (And.intro (by omega) rfl) | exact Or.inr (Or.inl (And.intro (by omega) rfl)) | exact Or.inr (Or.inr (Or.inl (And.intro (by omega) rfl))) | exact Or.inr (Or.inr (Or.inr (Or.inl (And.intro (by omega) rfl)))) | exact Or.inr (Or.inr (Or.inr (Or.inr (And.intro (by omega) rfl)))))
+      | (intro d he; cases he <;> exact extraSwitchClass (by omega))
+      | (intro k he; cases he <;> exact extraFreeClass (by omega))
   by_cases hr4 : k < 22
   · obtain ⟨kk, hkk⟩ : ∃ kk, k = 4 + kk := ⟨k - 4, by omega⟩
     subst hkk
@@ -106,7 +159,7 @@ theorem pBig_class_extra_low {M : CodeModel} (hM : M.elaborate = elaborateText) 
       simp only [Option.some.injEq] at hi2 <;> subst hi2 <;>
       refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;>
     first
-      | (intro k off v o ty w a he; cases he <;> first | exact Or.inl (And.intro (by omega) rfl) | exact Or.inr (And.intro (by omega) rfl))
+      | (intro k off v o ty w a he; cases he <;> exact extraStoreClass (by omega))
       | (intro r k off o ty w he; cases he <;> exact ⟨by omega, rfl⟩)
       | (intro r k off v o ty w he; cases he <;> exact ⟨by omega, rfl⟩)
       | (intro r key data pu he; cases he <;> exact ⟨by omega, rfl⟩)
@@ -115,8 +168,8 @@ theorem pBig_class_extra_low {M : CodeModel} (hM : M.elaborate = elaborateText) 
       | (intro l he; cases he <;> exact ⟨by omega, rfl⟩)
       | (intro q he; cases he <;> exact ⟨by omega, rfl⟩)
       | (intro p he; cases he <;> exact ⟨by omega, rfl⟩)
-      | (intro d he; cases he <;> first | exact Or.inl (And.intro (by omega) rfl) | exact Or.inr (And.intro (by omega) rfl))
-      | (intro k he; cases he <;> first | exact Or.inl (And.intro (by omega) rfl) | exact Or.inr (Or.inl (And.intro (by omega) rfl)) | exact Or.inr (Or.inr (Or.inl (And.intro (by omega) rfl))) | exact Or.inr (Or.inr (Or.inr (Or.inl (And.intro (by omega) rfl)))) | exact Or.inr (Or.inr (Or.inr (Or.inr (And.intro (by omega) rfl)))))
+      | (intro d he; cases he <;> exact extraSwitchClass (by omega))
+      | (intro k he; cases he <;> exact extraFreeClass (by omega))
   by_cases hr22 : k < 27
   · obtain ⟨kk, hkk⟩ : ∃ kk, k = 22 + kk := ⟨k - 22, by omega⟩
     subst hkk
@@ -134,7 +187,7 @@ theorem pBig_class_extra_low {M : CodeModel} (hM : M.elaborate = elaborateText) 
       simp only [Option.some.injEq] at hi2 <;> subst hi2 <;>
       refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;>
     first
-      | (intro k off v o ty w a he; cases he <;> first | exact Or.inl (And.intro (by omega) rfl) | exact Or.inr (And.intro (by omega) rfl))
+      | (intro k off v o ty w a he; cases he <;> exact extraStoreClass (by omega))
       | (intro r k off o ty w he; cases he <;> exact ⟨by omega, rfl⟩)
       | (intro r k off v o ty w he; cases he <;> exact ⟨by omega, rfl⟩)
       | (intro r key data pu he; cases he <;> exact ⟨by omega, rfl⟩)
@@ -143,8 +196,8 @@ theorem pBig_class_extra_low {M : CodeModel} (hM : M.elaborate = elaborateText) 
       | (intro l he; cases he <;> exact ⟨by omega, rfl⟩)
       | (intro q he; cases he <;> exact ⟨by omega, rfl⟩)
       | (intro p he; cases he <;> exact ⟨by omega, rfl⟩)
-      | (intro d he; cases he <;> first | exact Or.inl (And.intro (by omega) rfl) | exact Or.inr (And.intro (by omega) rfl))
-      | (intro k he; cases he <;> first | exact Or.inl (And.intro (by omega) rfl) | exact Or.inr (Or.inl (And.intro (by omega) rfl)) | exact Or.inr (Or.inr (Or.inl (And.intro (by omega) rfl))) | exact Or.inr (Or.inr (Or.inr (Or.inl (And.intro (by omega) rfl)))) | exact Or.inr (Or.inr (Or.inr (Or.inr (And.intro (by omega) rfl)))))
+      | (intro d he; cases he <;> exact extraSwitchClass (by omega))
+      | (intro k he; cases he <;> exact extraFreeClass (by omega))
   by_cases hr27 : k < 29
   · obtain ⟨kk, hkk⟩ : ∃ kk, k = 27 + kk := ⟨k - 27, by omega⟩
     subst hkk
@@ -162,7 +215,7 @@ theorem pBig_class_extra_low {M : CodeModel} (hM : M.elaborate = elaborateText) 
       simp only [Option.some.injEq] at hi2 <;> subst hi2 <;>
       refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;>
     first
-      | (intro k off v o ty w a he; cases he <;> first | exact Or.inl (And.intro (by omega) rfl) | exact Or.inr (And.intro (by omega) rfl))
+      | (intro k off v o ty w a he; cases he <;> exact extraStoreClass (by omega))
       | (intro r k off o ty w he; cases he <;> exact ⟨by omega, rfl⟩)
       | (intro r k off v o ty w he; cases he <;> exact ⟨by omega, rfl⟩)
       | (intro r key data pu he; cases he <;> exact ⟨by omega, rfl⟩)
@@ -171,8 +224,8 @@ theorem pBig_class_extra_low {M : CodeModel} (hM : M.elaborate = elaborateText) 
       | (intro l he; cases he <;> exact ⟨by omega, rfl⟩)
       | (intro q he; cases he <;> exact ⟨by omega, rfl⟩)
       | (intro p he; cases he <;> exact ⟨by omega, rfl⟩)
-      | (intro d he; cases he <;> first | exact Or.inl (And.intro (by omega) rfl) | exact Or.inr (And.intro (by omega) rfl))
-      | (intro k he; cases he <;> first | exact Or.inl (And.intro (by omega) rfl) | exact Or.inr (Or.inl (And.intro (by omega) rfl)) | exact Or.inr (Or.inr (Or.inl (And.intro (by omega) rfl))) | exact Or.inr (Or.inr (Or.inr (Or.inl (And.intro (by omega) rfl)))) | exact Or.inr (Or.inr (Or.inr (Or.inr (And.intro (by omega) rfl)))))
+      | (intro d he; cases he <;> exact extraSwitchClass (by omega))
+      | (intro k he; cases he <;> exact extraFreeClass (by omega))
   by_cases hr29 : k < 38
   · obtain ⟨kk, hkk⟩ : ∃ kk, k = 29 + kk := ⟨k - 29, by omega⟩
     subst hkk
@@ -190,7 +243,7 @@ theorem pBig_class_extra_low {M : CodeModel} (hM : M.elaborate = elaborateText) 
       simp only [Option.some.injEq] at hi2 <;> subst hi2 <;>
       refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;>
     first
-      | (intro k off v o ty w a he; cases he <;> first | exact Or.inl (And.intro (by omega) rfl) | exact Or.inr (And.intro (by omega) rfl))
+      | (intro k off v o ty w a he; cases he <;> exact extraStoreClass (by omega))
       | (intro r k off o ty w he; cases he <;> exact ⟨by omega, rfl⟩)
       | (intro r k off v o ty w he; cases he <;> exact ⟨by omega, rfl⟩)
       | (intro r key data pu he; cases he <;> exact ⟨by omega, rfl⟩)
@@ -199,8 +252,8 @@ theorem pBig_class_extra_low {M : CodeModel} (hM : M.elaborate = elaborateText) 
       | (intro l he; cases he <;> exact ⟨by omega, rfl⟩)
       | (intro q he; cases he <;> exact ⟨by omega, rfl⟩)
       | (intro p he; cases he <;> exact ⟨by omega, rfl⟩)
-      | (intro d he; cases he <;> first | exact Or.inl (And.intro (by omega) rfl) | exact Or.inr (And.intro (by omega) rfl))
-      | (intro k he; cases he <;> first | exact Or.inl (And.intro (by omega) rfl) | exact Or.inr (Or.inl (And.intro (by omega) rfl)) | exact Or.inr (Or.inr (Or.inl (And.intro (by omega) rfl))) | exact Or.inr (Or.inr (Or.inr (Or.inl (And.intro (by omega) rfl)))) | exact Or.inr (Or.inr (Or.inr (Or.inr (And.intro (by omega) rfl)))))
+      | (intro d he; cases he <;> exact extraSwitchClass (by omega))
+      | (intro k he; cases he <;> exact extraFreeClass (by omega))
   by_cases hr38 : k < 47
   · obtain ⟨kk, hkk⟩ : ∃ kk, k = 38 + kk := ⟨k - 38, by omega⟩
     subst hkk
@@ -218,7 +271,7 @@ theorem pBig_class_extra_low {M : CodeModel} (hM : M.elaborate = elaborateText) 
       simp only [Option.some.injEq] at hi2 <;> subst hi2 <;>
       refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;>
     first
-      | (intro k off v o ty w a he; cases he <;> first | exact Or.inl (And.intro (by omega) rfl) | exact Or.inr (And.intro (by omega) rfl))
+      | (intro k off v o ty w a he; cases he <;> exact extraStoreClass (by omega))
       | (intro r k off o ty w he; cases he <;> exact ⟨by omega, rfl⟩)
       | (intro r k off v o ty w he; cases he <;> exact ⟨by omega, rfl⟩)
       | (intro r key data pu he; cases he <;> exact ⟨by omega, rfl⟩)
@@ -227,8 +280,8 @@ theorem pBig_class_extra_low {M : CodeModel} (hM : M.elaborate = elaborateText) 
       | (intro l he; cases he <;> exact ⟨by omega, rfl⟩)
       | (intro q he; cases he <;> exact ⟨by omega, rfl⟩)
       | (intro p he; cases he <;> exact ⟨by omega, rfl⟩)
-      | (intro d he; cases he <;> first | exact Or.inl (And.intro (by omega) rfl) | exact Or.inr (And.intro (by omega) rfl))
-      | (intro k he; cases he <;> first | exact Or.inl (And.intro (by omega) rfl) | exact Or.inr (Or.inl (And.intro (by omega) rfl)) | exact Or.inr (Or.inr (Or.inl (And.intro (by omega) rfl))) | exact Or.inr (Or.inr (Or.inr (Or.inl (And.intro (by omega) rfl)))) | exact Or.inr (Or.inr (Or.inr (Or.inr (And.intro (by omega) rfl)))))
+      | (intro d he; cases he <;> exact extraSwitchClass (by omega))
+      | (intro k he; cases he <;> exact extraFreeClass (by omega))
   by_cases hr47 : k < 52
   · obtain ⟨kk, hkk⟩ : ∃ kk, k = 47 + kk := ⟨k - 47, by omega⟩
     subst hkk
@@ -246,7 +299,7 @@ theorem pBig_class_extra_low {M : CodeModel} (hM : M.elaborate = elaborateText) 
       simp only [Option.some.injEq] at hi2 <;> subst hi2 <;>
       refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;>
     first
-      | (intro k off v o ty w a he; cases he <;> first | exact Or.inl (And.intro (by omega) rfl) | exact Or.inr (And.intro (by omega) rfl))
+      | (intro k off v o ty w a he; cases he <;> exact extraStoreClass (by omega))
       | (intro r k off o ty w he; cases he <;> exact ⟨by omega, rfl⟩)
       | (intro r k off v o ty w he; cases he <;> exact ⟨by omega, rfl⟩)
       | (intro r key data pu he; cases he <;> exact ⟨by omega, rfl⟩)
@@ -255,8 +308,8 @@ theorem pBig_class_extra_low {M : CodeModel} (hM : M.elaborate = elaborateText) 
       | (intro l he; cases he <;> exact ⟨by omega, rfl⟩)
       | (intro q he; cases he <;> exact ⟨by omega, rfl⟩)
       | (intro p he; cases he <;> exact ⟨by omega, rfl⟩)
-      | (intro d he; cases he <;> first | exact Or.inl (And.intro (by omega) rfl) | exact Or.inr (And.intro (by omega) rfl))
-      | (intro k he; cases he <;> first | exact Or.inl (And.intro (by omega) rfl) | exact Or.inr (Or.inl (And.intro (by omega) rfl)) | exact Or.inr (Or.inr (Or.inl (And.intro (by omega) rfl))) | exact Or.inr (Or.inr (Or.inr (Or.inl (And.intro (by omega) rfl)))) | exact Or.inr (Or.inr (Or.inr (Or.inr (And.intro (by omega) rfl)))))
+      | (intro d he; cases he <;> exact extraSwitchClass (by omega))
+      | (intro k he; cases he <;> exact extraFreeClass (by omega))
   by_cases hr52 : k < 60
   · obtain ⟨kk, hkk⟩ : ∃ kk, k = 52 + kk := ⟨k - 52, by omega⟩
     subst hkk
@@ -274,7 +327,7 @@ theorem pBig_class_extra_low {M : CodeModel} (hM : M.elaborate = elaborateText) 
       simp only [Option.some.injEq] at hi2 <;> subst hi2 <;>
       refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;>
     first
-      | (intro k off v o ty w a he; cases he <;> first | exact Or.inl (And.intro (by omega) rfl) | exact Or.inr (And.intro (by omega) rfl))
+      | (intro k off v o ty w a he; cases he <;> exact extraStoreClass (by omega))
       | (intro r k off o ty w he; cases he <;> exact ⟨by omega, rfl⟩)
       | (intro r k off v o ty w he; cases he <;> exact ⟨by omega, rfl⟩)
       | (intro r key data pu he; cases he <;> exact ⟨by omega, rfl⟩)
@@ -283,8 +336,8 @@ theorem pBig_class_extra_low {M : CodeModel} (hM : M.elaborate = elaborateText) 
       | (intro l he; cases he <;> exact ⟨by omega, rfl⟩)
       | (intro q he; cases he <;> exact ⟨by omega, rfl⟩)
       | (intro p he; cases he <;> exact ⟨by omega, rfl⟩)
-      | (intro d he; cases he <;> first | exact Or.inl (And.intro (by omega) rfl) | exact Or.inr (And.intro (by omega) rfl))
-      | (intro k he; cases he <;> first | exact Or.inl (And.intro (by omega) rfl) | exact Or.inr (Or.inl (And.intro (by omega) rfl)) | exact Or.inr (Or.inr (Or.inl (And.intro (by omega) rfl))) | exact Or.inr (Or.inr (Or.inr (Or.inl (And.intro (by omega) rfl)))) | exact Or.inr (Or.inr (Or.inr (Or.inr (And.intro (by omega) rfl)))))
+      | (intro d he; cases he <;> exact extraSwitchClass (by omega))
+      | (intro k he; cases he <;> exact extraFreeClass (by omega))
   by_cases hr60 : k < 69
   · obtain ⟨kk, hkk⟩ : ∃ kk, k = 60 + kk := ⟨k - 60, by omega⟩
     subst hkk
@@ -302,7 +355,7 @@ theorem pBig_class_extra_low {M : CodeModel} (hM : M.elaborate = elaborateText) 
       simp only [Option.some.injEq] at hi2 <;> subst hi2 <;>
       refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;>
     first
-      | (intro k off v o ty w a he; cases he <;> first | exact Or.inl (And.intro (by omega) rfl) | exact Or.inr (And.intro (by omega) rfl))
+      | (intro k off v o ty w a he; cases he <;> exact extraStoreClass (by omega))
       | (intro r k off o ty w he; cases he <;> exact ⟨by omega, rfl⟩)
       | (intro r k off v o ty w he; cases he <;> exact ⟨by omega, rfl⟩)
       | (intro r key data pu he; cases he <;> exact ⟨by omega, rfl⟩)
@@ -311,8 +364,8 @@ theorem pBig_class_extra_low {M : CodeModel} (hM : M.elaborate = elaborateText) 
       | (intro l he; cases he <;> exact ⟨by omega, rfl⟩)
       | (intro q he; cases he <;> exact ⟨by omega, rfl⟩)
       | (intro p he; cases he <;> exact ⟨by omega, rfl⟩)
-      | (intro d he; cases he <;> first | exact Or.inl (And.intro (by omega) rfl) | exact Or.inr (And.intro (by omega) rfl))
-      | (intro k he; cases he <;> first | exact Or.inl (And.intro (by omega) rfl) | exact Or.inr (Or.inl (And.intro (by omega) rfl)) | exact Or.inr (Or.inr (Or.inl (And.intro (by omega) rfl))) | exact Or.inr (Or.inr (Or.inr (Or.inl (And.intro (by omega) rfl)))) | exact Or.inr (Or.inr (Or.inr (Or.inr (And.intro (by omega) rfl)))))
+      | (intro d he; cases he <;> exact extraSwitchClass (by omega))
+      | (intro k he; cases he <;> exact extraFreeClass (by omega))
   by_cases hr69 : k < 78
   · obtain ⟨kk, hkk⟩ : ∃ kk, k = 69 + kk := ⟨k - 69, by omega⟩
     subst hkk
@@ -330,7 +383,7 @@ theorem pBig_class_extra_low {M : CodeModel} (hM : M.elaborate = elaborateText) 
       simp only [Option.some.injEq] at hi2 <;> subst hi2 <;>
       refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;>
     first
-      | (intro k off v o ty w a he; cases he <;> first | exact Or.inl (And.intro (by omega) rfl) | exact Or.inr (And.intro (by omega) rfl))
+      | (intro k off v o ty w a he; cases he <;> exact extraStoreClass (by omega))
       | (intro r k off o ty w he; cases he <;> exact ⟨by omega, rfl⟩)
       | (intro r k off v o ty w he; cases he <;> exact ⟨by omega, rfl⟩)
       | (intro r key data pu he; cases he <;> exact ⟨by omega, rfl⟩)
@@ -339,8 +392,8 @@ theorem pBig_class_extra_low {M : CodeModel} (hM : M.elaborate = elaborateText) 
       | (intro l he; cases he <;> exact ⟨by omega, rfl⟩)
       | (intro q he; cases he <;> exact ⟨by omega, rfl⟩)
       | (intro p he; cases he <;> exact ⟨by omega, rfl⟩)
-      | (intro d he; cases he <;> first | exact Or.inl (And.intro (by omega) rfl) | exact Or.inr (And.intro (by omega) rfl))
-      | (intro k he; cases he <;> first | exact Or.inl (And.intro (by omega) rfl) | exact Or.inr (Or.inl (And.intro (by omega) rfl)) | exact Or.inr (Or.inr (Or.inl (And.intro (by omega) rfl))) | exact Or.inr (Or.inr (Or.inr (Or.inl (And.intro (by omega) rfl)))) | exact Or.inr (Or.inr (Or.inr (Or.inr (And.intro (by omega) rfl)))))
+      | (intro d he; cases he <;> exact extraSwitchClass (by omega))
+      | (intro k he; cases he <;> exact extraFreeClass (by omega))
   by_cases hr78 : k < 86
   · obtain ⟨kk, hkk⟩ : ∃ kk, k = 78 + kk := ⟨k - 78, by omega⟩
     subst hkk
@@ -358,7 +411,7 @@ theorem pBig_class_extra_low {M : CodeModel} (hM : M.elaborate = elaborateText) 
       simp only [Option.some.injEq] at hi2 <;> subst hi2 <;>
       refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;>
     first
-      | (intro k off v o ty w a he; cases he <;> first | exact Or.inl (And.intro (by omega) rfl) | exact Or.inr (And.intro (by omega) rfl))
+      | (intro k off v o ty w a he; cases he <;> exact extraStoreClass (by omega))
       | (intro r k off o ty w he; cases he <;> exact ⟨by omega, rfl⟩)
       | (intro r k off v o ty w he; cases he <;> exact ⟨by omega, rfl⟩)
       | (intro r key data pu he; cases he <;> exact ⟨by omega, rfl⟩)
@@ -367,8 +420,8 @@ theorem pBig_class_extra_low {M : CodeModel} (hM : M.elaborate = elaborateText) 
       | (intro l he; cases he <;> exact ⟨by omega, rfl⟩)
       | (intro q he; cases he <;> exact ⟨by omega, rfl⟩)
       | (intro p he; cases he <;> exact ⟨by omega, rfl⟩)
-      | (intro d he; cases he <;> first | exact Or.inl (And.intro (by omega) rfl) | exact Or.inr (And.intro (by omega) rfl))
-      | (intro k he; cases he <;> first | exact Or.inl (And.intro (by omega) rfl) | exact Or.inr (Or.inl (And.intro (by omega) rfl)) | exact Or.inr (Or.inr (Or.inl (And.intro (by omega) rfl))) | exact Or.inr (Or.inr (Or.inr (Or.inl (And.intro (by omega) rfl)))) | exact Or.inr (Or.inr (Or.inr (Or.inr (And.intro (by omega) rfl)))))
+      | (intro d he; cases he <;> exact extraSwitchClass (by omega))
+      | (intro k he; cases he <;> exact extraFreeClass (by omega))
   by_cases hr86 : k < 94
   · obtain ⟨kk, hkk⟩ : ∃ kk, k = 86 + kk := ⟨k - 86, by omega⟩
     subst hkk
@@ -386,7 +439,7 @@ theorem pBig_class_extra_low {M : CodeModel} (hM : M.elaborate = elaborateText) 
       simp only [Option.some.injEq] at hi2 <;> subst hi2 <;>
       refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;>
     first
-      | (intro k off v o ty w a he; cases he <;> first | exact Or.inl (And.intro (by omega) rfl) | exact Or.inr (And.intro (by omega) rfl))
+      | (intro k off v o ty w a he; cases he <;> exact extraStoreClass (by omega))
       | (intro r k off o ty w he; cases he <;> exact ⟨by omega, rfl⟩)
       | (intro r k off v o ty w he; cases he <;> exact ⟨by omega, rfl⟩)
       | (intro r key data pu he; cases he <;> exact ⟨by omega, rfl⟩)
@@ -395,8 +448,8 @@ theorem pBig_class_extra_low {M : CodeModel} (hM : M.elaborate = elaborateText) 
       | (intro l he; cases he <;> exact ⟨by omega, rfl⟩)
       | (intro q he; cases he <;> exact ⟨by omega, rfl⟩)
       | (intro p he; cases he <;> exact ⟨by omega, rfl⟩)
-      | (intro d he; cases he <;> first | exact Or.inl (And.intro (by omega) rfl) | exact Or.inr (And.intro (by omega) rfl))
-      | (intro k he; cases he <;> first | exact Or.inl (And.intro (by omega) rfl) | exact Or.inr (Or.inl (And.intro (by omega) rfl)) | exact Or.inr (Or.inr (Or.inl (And.intro (by omega) rfl))) | exact Or.inr (Or.inr (Or.inr (Or.inl (And.intro (by omega) rfl)))) | exact Or.inr (Or.inr (Or.inr (Or.inr (And.intro (by omega) rfl)))))
+      | (intro d he; cases he <;> exact extraSwitchClass (by omega))
+      | (intro k he; cases he <;> exact extraFreeClass (by omega))
   omega
 
 end Gabbro.Core.Goal.M1
