@@ -205,13 +205,9 @@ theorem refinesB_aux {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
                 (ls'.filter (MB0 h).shown)
             exact List.filter_append _ _
           exact stepA ▸ hoist_append_left hhoist'
-        have hnoans_e : ∀ {ev : Ev}, e.untimed = ev → ev.readsAnswer = false →
+        have hnoans_e : ∀ {ev : Ev}, e.untimed = ev → e.readsAnswer = false →
             (e.ctx == 0 && e.readsAnswer) = false := by
-          intro ev hform h1
-          have he : e.readsAnswer = false := by
-            cases e <;> first
-              | rfl
-              | (exact nomatch hform)
+          intro ev _ he
           simp only [he, Bool.and_false]
         rcases hor with hnext | ⟨cell, wv, hnoise⟩ | ⟨lv, hwb⟩ | ⟨lv, hdrain⟩
         · rcases hphase with hphase | hphase
@@ -226,13 +222,13 @@ theorem refinesB_aux {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
             · exact False.elim (hnot hphase _ (Or.inl rfl) hsend)
             · exact env_case hrecv rfl
                 (by rw [phaseOf_append_one, hphase, ← phaseStep_untimed, hrecv]; exact Or.inl rfl)
-                (hnoans_snoc (hnoans_e hrecv rfl))
+                (hnoans_snoc (hnoans_e hrecv (by cases e <;> first | rfl | (exact nomatch hrecv))))
             · exact env_case hspec rfl
                 (by rw [phaseOf_append_one, hphase, ← phaseStep_untimed, hspec]; exact Or.inl rfl)
-                (hnoans_snoc (hnoans_e hspec rfl))
+                (hnoans_snoc (hnoans_e hspec (by cases e <;> first | rfl | (exact nomatch hspec))))
             · exact env_case hspec rfl
                 (by rw [phaseOf_append_one, hphase, ← phaseStep_untimed, hspec]; exact Or.inl rfl)
-                (hnoans_snoc (hnoans_e hspec rfl))
+                (hnoans_snoc (hnoans_e hspec (by cases e <;> first | rfl | (exact nomatch hspec))))
             · exact env_case hcrash rfl
                 (by rw [phaseOf_append_one, hphase, ← phaseStep_untimed, hcrash]; exact Or.inl (phaseStep_crash _))
                 (hnoans_snoc (hnoans_e hcrash rfl))
@@ -243,10 +239,10 @@ theorem refinesB_aux {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
                 (show ([] : List (Option (MB0 h).Label)).length + ((((some (e.untimed, e.shown (fun _ => false) none s) : Option (MB0 h).Label)) :: ls')).length ≤ N by simp only [List.length_nil, List.length_cons] at hlen ⊢; omega) hpath
             · exact env_case hrecv rfl
                 (by rw [phaseOf_append_one, hphase, ← phaseStep_untimed, hrecv]; exact Or.inr rfl)
-                (hnoans_snoc (hnoans_e hrecv rfl))
+                (hnoans_snoc (hnoans_e hrecv (by cases e <;> first | rfl | (exact nomatch hrecv))))
             · exact env_case hspec rfl
                 (by rw [phaseOf_append_one, hphase, ← phaseStep_untimed, hspec]; exact Or.inr rfl)
-                (hnoans_snoc (hnoans_e hspec rfl))
+                (hnoans_snoc (hnoans_e hspec (by cases e <;> first | rfl | (exact nomatch hspec))))
             · exact env_case hcrash rfl
                 (by rw [phaseOf_append_one, hphase, ← phaseStep_untimed, hcrash]; exact Or.inl (phaseStep_crash _))
                 (hnoans_snoc (hnoans_e hcrash rfl))
@@ -255,19 +251,19 @@ theorem refinesB_aux {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
                 rcases hphase with h | h
                 · exact Or.inl (by rw [h]; rfl)
                 · exact Or.inr (by rw [h]; rfl))
-            (hnoans_snoc (hnoans_e hnoise rfl))
+            (hnoans_snoc (hnoans_e hnoise (by cases e <;> first | rfl | (exact nomatch hnoise))))
         · exact env_case hwb rfl
             (by rw [phaseOf_append_one, ← phaseStep_untimed, hwb]
                 rcases hphase with h | h
                 · exact Or.inl (by rw [h]; rfl)
                 · exact Or.inr (by rw [h]; rfl))
-            (hnoans_snoc (hnoans_e hwb rfl))
+            (hnoans_snoc (hnoans_e hwb (by cases e <;> first | rfl | (exact nomatch hwb))))
         · exact env_case hdrain rfl
             (by rw [phaseOf_append_one, ← phaseStep_untimed, hdrain]
                 rcases hphase with h | h
                 · exact Or.inl (by rw [h]; rfl)
                 · exact Or.inr (by rw [h]; rfl))
-            (hnoans_snoc (hnoans_e hdrain rfl))
+            (hnoans_snoc (hnoans_e hdrain (by cases e <;> first | rfl | (exact nomatch hdrain))))
   intro ls s t hphase hnoans hpath
   exact key ls.length ls rfl hphase hnoans hpath
 
