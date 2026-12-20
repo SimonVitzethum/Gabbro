@@ -82,7 +82,7 @@ theorem f1_progresses {M : CodeModel} {p : String} {K Ls Ch : Nat}
   set a := max n N with hadef
   have hna : n ≤ a := Nat.le_max_left n N
   have hNa : N ≤ a := Nat.le_max_right n N
-  obtain ⟨m1, ham1, r1, vv1, d1, cell1, w1, _rd1, hlab1⟩ := hfair 0 henabled a
+  obtain ⟨m1, ham1, r1, vv1, d1, cell1, w1, _rd1, hlab1⟩ := hfair.1 0 henabled a
   have hstep1 : CStep (M.code p) (M.decl p) h (state m1)
       (some (.act 0 r1 vv1 d1 cell1 w1 _rd1)) (state (m1 + 1)) := by
     rcases hinf.2 m1 with hstep | ⟨hwait, -⟩
