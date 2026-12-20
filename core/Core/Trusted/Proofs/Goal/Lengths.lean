@@ -390,26 +390,33 @@ theorem blindContractRefuser_erfuellbar : ∃ p, WellFormedText p ∧
     · intro i h
       rcases hmem h with hh | hh | hh | hh | hh | hh | hh | hh
       · injection hh with hi; subst hi
-        exact ⟨by omega, by simp only [rowKinds, List.mem_cons, List.mem_singleton];
-          omega, fun hk => by omega, fun hk => by omega, by omega⟩
+        refine ⟨by omega, ?_, fun hk => by omega, fun hk => by omega, by omega⟩
+        simp only [rowKinds, List.mem_cons, List.mem_singleton]
+        omega
       · injection hh with hi; subst hi
-        exact ⟨by omega, by simp only [rowKinds, List.mem_cons, List.mem_singleton];
-          omega, fun hk => by omega, fun hk => by omega, by omega⟩
+        refine ⟨by omega, ?_, fun hk => by omega, fun hk => by omega, by omega⟩
+        simp only [rowKinds, List.mem_cons, List.mem_singleton]
+        omega
       · injection hh with hi; subst hi
-        exact ⟨by omega, by simp only [rowKinds, List.mem_cons, List.mem_singleton];
-          omega, fun hk => by omega, fun hk => by omega, by omega⟩
+        refine ⟨by omega, ?_, fun hk => by omega, fun hk => by omega, by omega⟩
+        simp only [rowKinds, List.mem_cons, List.mem_singleton]
+        omega
       · injection hh with hi; subst hi
-        exact ⟨by omega, by simp only [rowKinds, List.mem_cons, List.mem_singleton];
-          omega, fun hk => by omega, fun hk => by omega, by omega⟩
+        refine ⟨by omega, ?_, fun hk => by omega, fun hk => by omega, by omega⟩
+        simp only [rowKinds, List.mem_cons, List.mem_singleton]
+        omega
       · injection hh with hi; subst hi
-        exact ⟨by omega, by simp only [rowKinds, List.mem_cons, List.mem_singleton];
-          omega, fun hk => by omega, fun hk => by omega, by omega⟩
+        refine ⟨by omega, ?_, fun hk => by omega, fun hk => by omega, by omega⟩
+        simp only [rowKinds, List.mem_cons, List.mem_singleton]
+        omega
       · injection hh with hi; subst hi
-        exact ⟨by omega, by simp only [rowKinds, List.mem_cons, List.mem_singleton];
-          omega, fun hk => by omega, fun hk => by omega, by omega⟩
+        refine ⟨by omega, ?_, fun hk => by omega, fun hk => by omega, by omega⟩
+        simp only [rowKinds, List.mem_cons, List.mem_singleton]
+        omega
       · injection hh with hi; subst hi
-        exact ⟨by omega, by simp only [rowKinds, List.mem_cons, List.mem_singleton];
-          omega, fun hk => by omega, fun hk => by omega, by omega⟩
+        refine ⟨by omega, ?_, fun hk => by omega, fun hk => by omega, by omega⟩
+        simp only [rowKinds, List.mem_cons, List.mem_singleton]
+        omega
       · cases hh
     · intro n i _ h; rcases hmem h with hh | hh | hh | hh | hh | hh | hh | hh <;> cases hh
     · intro i j h _; rcases hmem h with hh | hh | hh | hh | hh | hh | hh | hh <;> cases hh
