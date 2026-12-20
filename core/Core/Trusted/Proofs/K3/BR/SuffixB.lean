@@ -30,7 +30,7 @@ theorem p0_suffix_no_send_touch {x : Execution} {hw : Hw} {t : TCtl} {φ : BPhas
   revert hb hsorted hmin hmem hφ φ
   induction hth with
   | @done t =>
-    intro φ _ _ _ hmem _ _
+    intro φ _ _ _ hmem _
     exact (List.not_mem_nil _ hmem).elim
   | @silent t t' ins suffix dm w hown hins hs hdm hsub ih =>
     intro φ hb hsorted hmin hmem hφ
@@ -87,7 +87,7 @@ theorem p0_suffix_no_send_touch {x : Execution} {hw : Hw} {t : TCtl} {φ : BPhas
     intro φ hb hsorted hmin hmem hφ
     have hhead := (List.pairwise_cons.mp hsorted).1
     rcases List.mem_cons.mp hmem with hpair | htail
-    · have hev2 : e = ev := congrArg Prod.snd hpair
+    · have hev2 : ev = e := congrArg Prod.snd hpair
       subst hev2
       rcases hev with rfl | ⟨cell, wv, rfl⟩
       · rcases hφ with rfl | rfl
@@ -101,11 +101,7 @@ theorem p0_suffix_no_send_touch {x : Execution} {hw : Hw} {t : TCtl} {φ : BPhas
             cases hpc
         · obtain ⟨-, q, hq, -, -, -⟩ := hb
           exact absurd (hq.symm.trans hown) (Option.some_ne_none _)
-      · rcases hφ with rfl | rfl
-        · obtain ⟨-, hown0, -⟩ := hb
-          exact absurd (hown.symm.trans hown0) (Option.some_ne_none _)
-        · obtain ⟨-, q, hq, -, -, -⟩ := hb
-          exact absurd (hq.symm.trans hown) (Option.some_ne_none _)
+      · cases hem
     · have hh : i < n := hhead (n, ev) htail
       have hni : n ≤ i := hmin (i, e) List.mem_cons_self
       omega
@@ -133,7 +129,7 @@ theorem p0_suffix_no_send_touch {x : Execution} {hw : Hw} {t : TCtl} {φ : BPhas
     · have hh : i < n := hhead (n, ev) htail
       have hni : n ≤ i := hmin (i, _) List.mem_cons_self
       omega
-  | @spec t i pc n w ds sc suffix dm hown hdom hpcEq hn htr hsub ih =>
+  | @spec t i pc ns w ds sc suffix dm hown hdom hpcEq hn htr hsub ih =>
     intro φ hb hsorted hmin hmem hφ
     have hhead := (List.pairwise_cons.mp hsorted).1
     rcases List.mem_cons.mp hmem with hpair | htail
