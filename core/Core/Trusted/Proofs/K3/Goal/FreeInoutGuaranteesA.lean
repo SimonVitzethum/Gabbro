@@ -48,6 +48,12 @@ theorem allowedFree_ne_erase {r : Step} (hr : AllowedStepInoutFree r) {c : Ctx} 
   rcases hr with ⟨q, rfl⟩ | ⟨q, v, rfl, -⟩ | ⟨d0, _rd, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨m, rfl, -, -⟩ |
     rfl | ⟨l, rfl⟩ | ⟨pc, n, cell, w, sc, ds, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨l, rfl⟩ <;> intro h <;> cases h
 
+/-- An allowed free-start step is no device write. -/
+theorem allowedFree_ne_devWrite {r : Step} (hr : AllowedStepInoutFree r) {c : Ctx} {via : Cap}
+    {ev : Event} : r ≠ .devWrite c via ev := by
+  rcases hr with ⟨q, rfl⟩ | ⟨q, v, rfl, -⟩ | ⟨d0, _rd, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨m, rfl, -, -⟩ |
+    rfl | ⟨l, rfl⟩ | ⟨pc, n, cell, w, sc, ds, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨l, rfl⟩ <;> intro h <;> cases h
+
 /-- An allowed free-start step is no lock acquisition. -/
 theorem allowedFree_ne_lockAcquire {r : Step} (hr : AllowedStepInoutFree r) {c : Ctx} {l : Nat}
     {rk : Nat} : r ≠ .lockAcquire c l rk := by
@@ -193,7 +199,7 @@ theorem memorySafe_inout_free {M : CodeModel} {txt : String} {base : Nat}
         cases hstep with
         | env houtStep =>
           obtain ⟨c, via, ev, hmem, -⟩ := houtStep.2
-          have hpend : u.ref.devPending = [] := hinv.1.2.2.2.2.2.2.2.2.2.2.2
+          have hpend : u.ref.devPending = [] := hu.1.2.2.2.2.2.2.2.2.2.2.2.2
           rw [hpend] at hmem
           cases hmem)
     hinit hr).2
