@@ -40,8 +40,9 @@ theorem p0_rowsHold_faultfree {h : Hw} (hr : M0.rowsHold p0 h) :
   have h3 : (catalogue 3).holds h :=
     hr.1 3 (by rw [p0_rowsOf]; exact List.mem_cons_of_mem _ List.mem_cons_self)
   have h29 : (catalogue 29).holds h :=
-    hr.1 29 (by rw [p0_rowsOf];
-      exact List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ List.mem_cons_self))))
+    hr.1 29 (by
+      rw [p0_rowsOf]
+      exact List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ List.mem_cons_self)))
   exact ⟨h3, h7, h29⟩
 
 /-- The reference-state invariant of the states reachable at `p0`: only context `0` is started,
@@ -452,7 +453,10 @@ theorem cstep_p0_class {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = fals
     · refine allowed_emit (u := u) ?_
       refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨_, _, rfl⟩))))))
   | glitch hfin hcpu hout hstarted hended =>
-    all_goals exact absurd hcpu (by rw [hc]; simp only [reduceCtorEq])
+    rcases hcpu with h | h <;>
+      first
+        | exact absurd h (by rw [hc]; simp only [reduceCtorEq])
+        | exact absurd h (by rw [hstable]; simp only [reduceCtorEq])
   | clockJump _ =>
     refine ⟨⟨href, hpcInv, hpcOther, hctlInv⟩, Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨_, _, rfl⟩)))))), ?_⟩
     exact allowed_emit (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨_, _, rfl⟩)))))))
