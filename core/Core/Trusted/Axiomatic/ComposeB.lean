@@ -116,9 +116,9 @@ noncomputable def endViewSeg (l : Link) (xs : Nat → Execution) (dlv : DlvB) (k
       | none => acc
       | some step =>
         let bc := (arrivalFrom xs dlv peer peerCh i).bind fun i' =>
-          ((List.range i').filter fun c => match (xs peer).event c with
-              | some .crash => true | some .crashWarm => true | _ => false)
-            .getLast?
+          ((List.range i').filter fun c =>
+            match (xs peer).event c with
+            | some .crash => true | some .crashWarm => true | _ => false).getLast?
         let pc := match sentArrival xs dlv k peer i with
           | some j => ((List.range j).filter fun c =>
               match (xs peer).event c with | some .crash => true | some .crashWarm => true | _ => false).getLast?
