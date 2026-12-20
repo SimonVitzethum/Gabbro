@@ -125,7 +125,7 @@ theorem k3m1_preempt_aGuaranteesFree {M : CodeModel} (hE : M.elaborate = elabora
             (Step.drainDev l) := by
           cases hstep with
           | env ho => exact ho
-        obtain ⟨-, c, ev, hmem, -⟩ := ho
+        obtain ⟨-, c, via, ev0, hmem, -⟩ := ho
         rw [hpend] at hmem
         cases hmem
     · exact pm_allSteps_allowed_free hallowed (by
