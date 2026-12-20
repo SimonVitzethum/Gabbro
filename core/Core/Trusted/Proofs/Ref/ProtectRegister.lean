@@ -2,6 +2,7 @@ module
 
 public import Core.Trusted.Properties
 public import Core.Trusted.Axiomatic.Memory
+public import Core.Trusted.Axiomatic.OfEvents
 
 @[expose] public section
 
