@@ -101,12 +101,12 @@ theorem jump_step_p0 {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
     {u : CSys} (hu : P0Inv u) (hpc : (u.ctl 0).pc = p0D.length + 1) :
     ∃ d cell w v, CStep (M0.code p0) (M0.decl p0) h u
         (some (.act 0 none false d cell w false)) v ∧
-      P0Inv v ∧ (v.ctl 0).pc = 4 := by
+      P0Inv v ∧ (v.ctl 0).pc = p0D.length := by
   obtain ⟨href, hpcInv, hpcOther, hctlInv⟩ := hu
   obtain ⟨-, -, -, -, -, -, -, -, hctl0⟩ := hctlInv 0 0
-  have hinstr : (M0.code p0).instr (u.ctl 0).pc = some (.jump 4) := by
+  have hinstr : (M0.code p0).instr (u.ctl 0).pc = some (.jump p0D.length) := by
     rw [hpc, p0_code_instr]
-    simp only [show ¬ ((5 : Nat) = 4) by omega, ↓reduceIte, ↓reduceIte]
+    simp only [show ¬ (p0D.length + 1 = p0D.length) by omega, ↓reduceIte]
   have hexec : Exec h u.ref 0 ((u.ctl 0).atJoin (M0.code p0))
       (h.dur (.jump 4) (u.uarch (h.timingCell (u.ref.dom 0)))
         (ctlView (u.ctl 0) (.jump 4))) u.wallTimeline
