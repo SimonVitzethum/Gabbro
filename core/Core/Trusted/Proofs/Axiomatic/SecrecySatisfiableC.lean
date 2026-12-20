@@ -709,7 +709,6 @@ theorem answersCurrentB_erfuellbar :
         | tick _ _ _ hsub2 =>
           simp only [witBEv0] at hev0
           injection hev0 with _ htail
-          subst htail
           cases hsub2 with
           | here _ => cases howed
           | silent _ _ h1 _ _ _ _ => cases h1
@@ -744,7 +743,7 @@ theorem answersCurrentB_erfuellbar :
                     List.getElem?_cons_zero] at hev2
                   cases hev2
             | silent _ _ _ hins3 hsil3 _ _ => cases hsil3
-            | emit _ _ _ _ hsub4 =>
+            | emit _ _ _ _ hem _ hsub4 =>
               cases hsub4 with
               | silent _ _ h1 _ _ _ _ => cases h1
               | tick _ _ _ hsub5 =>
@@ -757,24 +756,24 @@ theorem answersCurrentB_erfuellbar :
                     cases hsil
                     cases hins6
                   | tick ht1 _ _ _ => cases ht1
-                  | touch ht1 _ _ _ => cases ht1
+                  | touch ht1 _ _ => cases ht1
                 | tick ht1 ht2 _ hsub6 =>
                   obtain rfl := Option.some.inj ht1
                   cases ht2
-                | emit _ _ _ hins5 _ _ => cases hins5
+                | emit _ _ _ hins5 _ _ => cases hsil; cases hem; cases hins5
               | touch ht1 ht2 _ =>
                 obtain rfl := Option.some.inj ht1
                 cases ht2
-              | emit _ _ _ hins4 _ _ => cases hins4
-            | tick ht1 _ _ _ => cases ht1
-            | touch ht1 _ _ _ => cases ht1
+              | emit _ _ _ hins4 _ _ => cases hsil; cases hem; cases hins4
           | emit _ _ _ hins2 hem _ _ =>
+            cases hsil
             cases hins2
             cases hem
         | touch ht1 ht2 _ =>
           obtain rfl := Option.some.inj ht1
           cases ht2
         | emit _ _ _ hins1 hem _ _ =>
+          cases hsil
           cases hins1
           cases hem
         | spec _ _ _ _ _ =>
@@ -801,7 +800,7 @@ theorem answersCurrentB_erfuellbar :
         cases hins1
         cases hem
       | tick ht1 _ _ _ => cases ht1
-      | touch ht1 _ _ _ => cases ht1
+      | touch ht1 _ _ => cases ht1
       | spec _ _ _ _ _ =>
         simp only [witBEv0] at hev0
         injection hev0 with hhead _
@@ -854,7 +853,6 @@ theorem answersCurrentB_erfuellbar :
         | tick _ _ _ hsub2 =>
           simp only [witBEv0] at hev0
           injection hev0 with _ htail
-          subst htail
           cases hsub2 with
           | here _ =>
             simp only [witBEv0] at hev0
@@ -871,7 +869,7 @@ theorem answersCurrentB_erfuellbar :
               injection hev0 with hhead _
               cases hhead
             | silent _ _ _ hins3 hsil3 _ _ => cases hsil3
-            | emit _ _ _ _ hsub4 =>
+            | emit _ _ _ _ hem _ hsub4 =>
               cases hsub4 with
               | silent _ _ h1 _ _ _ _ => cases h1
               | tick _ _ _ hsub5 =>
@@ -883,24 +881,28 @@ theorem answersCurrentB_erfuellbar :
                     cases hsil
                     cases hins6
                   | tick ht1 _ _ _ => cases ht1
-                  | touch ht1 _ _ _ => cases ht1
+                  | touch ht1 _ _ => cases ht1
                 | tick ht1 ht2 _ hsub6 =>
                   obtain rfl := Option.some.inj ht1
                   cases ht2
-                | emit _ _ _ hins5 _ _ => cases hins5
+                | emit _ _ _ hins5 _ _ => cases hsil; cases hem; cases hins5
               | touch ht1 ht2 _ =>
                 obtain rfl := Option.some.inj ht1
                 cases ht2
-              | emit _ _ _ hins4 _ _ => cases hins4
-            | tick ht1 _ _ _ => cases ht1
-            | touch ht1 _ _ _ => cases ht1
+              | emit _ _ _ hins4 _ _ => cases hsil; cases hem; cases hins4
             | emit _ _ _ hins3 hem _ _ =>
+              cases hsil
               cases hins3
               cases hem
+          | touch ht1 ht2 _ =>
+            obtain rfl := Option.some.inj ht1
+            cases ht2
           | emit _ _ _ hins2 hem _ _ =>
+            cases hsil
             cases hins2
             cases hem
         | emit _ _ _ hins1 hem _ _ =>
+          cases hsil
           cases hins1
           cases hem
         | spec _ _ _ _ _ =>
@@ -927,7 +929,7 @@ theorem answersCurrentB_erfuellbar :
         cases hins1
         cases hem
       | tick ht1 _ _ _ => cases ht1
-      | touch ht1 _ _ _ => cases ht1
+      | touch ht1 _ _ => cases ht1
       | spec _ _ _ _ _ =>
         simp only [witBEv0] at hev0
         injection hev0 with hhead _
