@@ -121,11 +121,11 @@ def protectCtl : Ctl where
     `1` is memory-safe while a write is not. -/
 theorem protect_transition {hw : Hw} :
     ∃ l', Exec hw protectBeforeState 1 protectCtl 0 [] (.protect 1)
-        (some (.protect 1 protectCapW)) l' ∧
+        (some (.protect 1 protectCapW 0)) l' ∧
       l'.cap 1 = protectCap ∧ l'.cap 2 = protectCap ∧
-      memorySafeAt (Step.apply protectBeforeState (.protect 1 protectCapW))
+      memorySafeAt (Step.apply protectBeforeState (.protect 1 protectCapW 0))
         (.access 1 (l'.cap 1) protectReadEv none 0) ∧
-      ¬ memorySafeAt (Step.apply protectBeforeState (.protect 1 protectCapW))
+      ¬ memorySafeAt (Step.apply protectBeforeState (.protect 1 protectCapW 0))
         (.access 1 (l'.cap 1) protectWriteEv none 0) :=
   ⟨protectCtl.protectNext 1,
     Exec.protect (hw := hw) (s := protectBeforeState) (c := 1) (l := protectCtl) (d := 0)
@@ -148,11 +148,11 @@ def protectCtlRO : Ctl where
     write is not. -/
 theorem protectRO_transition {hw : Hw} :
     ∃ l', Exec hw protectBeforeState 1 protectCtlRO 0 [] (.protect 2)
-        (some (.protect 1 protectCap)) l' ∧
+        (some (.protect 1 protectCap 0)) l' ∧
       l'.cap 1 = protectCap ∧ l'.cap 2 = protectCap ∧
-      memorySafeAt (Step.apply protectBeforeState (.protect 1 protectCap))
+      memorySafeAt (Step.apply protectBeforeState (.protect 1 protectCap 0))
         (.access 1 (l'.cap 1) protectReadEv none 0) ∧
-      ¬ memorySafeAt (Step.apply protectBeforeState (.protect 1 protectCap))
+      ¬ memorySafeAt (Step.apply protectBeforeState (.protect 1 protectCap 0))
         (.access 1 (l'.cap 1) protectWriteEv none 0) :=
   ⟨protectCtlRO.protectNext 2,
     Exec.protect (hw := hw) (s := protectBeforeState) (c := 1) (l := protectCtlRO) (d := 0)
@@ -217,9 +217,9 @@ theorem typedWitness_hb_forward {evs : List Ev} {dom0 : Ctx → Nat} :
   | po h => exact h.1
   | sw h =>
     rcases h with ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, _, _, hij⟩ | h | ⟨_, _, _, _, hij, _, _, _, _⟩ |
-      ⟨_, _, _, _, hij⟩ | ⟨hij, _⟩ | ⟨_, _, _, _, _, _, _, _, _, _, hij, _⟩ |
-      ⟨_, _, _, _, _, _, _, _, hij, _⟩ | ⟨_, _, _, _, _, _, _, _, _, _, _, hij, _, _, _⟩ |
-      ⟨_, _, _, _, _, _, _, _, _, _, hij, _, _, _⟩ | ⟨_, _, _, hpdr, _⟩
+      ⟨_, _, _, _, _, hij⟩ | ⟨hij, _⟩ | ⟨_, _, _, _, _, _, _, _, _, _, _, hij, _⟩ |
+      ⟨_, _, _, _, _, _, _, _, _, hij, _⟩ | ⟨_, _, _, _, _, _, _, _, _, _, _, _, hij, _, _, _⟩ |
+      ⟨_, _, _, _, _, _, _, _, _, _, _, hij, _, _, _⟩ | ⟨_, _, _, hpdr, _⟩
     · exact hij
     · exact h.1
     · exact hij
@@ -278,7 +278,7 @@ theorem typedFree_creator_witness :
             rw [hen (k + 1 + 1) (by omega)] at hk
             cases hk
       · intro f hf
-        rcases hf with ⟨c', h', d', shp', hev, -, -⟩ | ⟨c', h', hev, -, -⟩ | ⟨c', h', hev, -, -⟩
+        rcases hf with ⟨c', h', d', shp', hev, -, -⟩ | ⟨c', h', _shp, hev, -, -⟩ | ⟨c', h', _shp, hev, -, -⟩
         all_goals
           cases f with
           | zero =>
@@ -338,7 +338,7 @@ theorem not_typedFree_noncreator :
     read-only handle. -/
 def typedWitnessProtect : Execution :=
   Execution.ofList [.alloc 1 0 1 0 0 0 .data 0 0 (fun _ => some (0, 1)) 0,
-    .protect 1 ⟨0, 0, true⟩, .access ⟨0, 0, false⟩ protectReadEv none 0,
+    .protect 1 ⟨0, 0, true⟩ 0, .access ⟨0, 0, false⟩ protectReadEv none 0,
     .access ⟨0, 0, false⟩ protectWriteEv none 0] (fun _ => 0) none
 
 /-- A B control holding the writable handle in registers `1` and `2`. -/
@@ -355,7 +355,7 @@ def protectTCtl : TCtl where
     read-only handle. -/
 theorem emits_protect_transition {hw : Hw} {dur : Instr → Nat} :
     ∃ t', Emits typedWitnessProtect hw dur 1 1 protectTCtl (.protect 1)
-        (.protect 1 ⟨0, 0, true⟩) t' ∧ t'.cap 1 = ⟨0, 0, false⟩ ∧
+        (.protect 1 ⟨0, 0, true⟩ 0) t' ∧ t'.cap 1 = ⟨0, 0, false⟩ ∧
       t'.cap 2 = ⟨0, 0, false⟩ :=
   ⟨protectTCtl.protectNext 1, Emits.protect 1, rfl, rfl⟩
 
@@ -375,7 +375,7 @@ def protectTCtlRO : TCtl where
     too. -/
 theorem emits_protectRO_transition {hw : Hw} {dur : Instr → Nat} :
     ∃ t', Emits typedWitnessProtect hw dur 1 1 protectTCtlRO (.protect 2)
-        (.protect 1 ⟨0, 0, false⟩) t' ∧ t'.cap 1 = ⟨0, 0, false⟩ ∧
+        (.protect 1 ⟨0, 0, false⟩ 0) t' ∧ t'.cap 1 = ⟨0, 0, false⟩ ∧
       t'.cap 2 = ⟨0, 0, false⟩ :=
   ⟨protectTCtlRO.protectNext 2, Emits.protect 2, rfl, rfl⟩
 
