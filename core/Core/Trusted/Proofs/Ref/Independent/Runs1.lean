@@ -199,9 +199,13 @@ theorem indep_leak : IndependentLeg 2 := by
       | exact Or.inr rfl
       | exact Or.inl rfl
       | (constructor <;> first | (intro h; cases h; done) | (intro _ _; rfl))
-      | exact ⟨fun _ _ h => by cases h, fun _ h => by cases h, fun h => by cases h, by omega, by omega,
-          fun off ty w _ hl => ⟨secretLayout_pos off ty w hl, secretLayout_fits off ty w hl⟩,
-          fun _ _ hd => by cases hd⟩
+      | (refine ⟨?_, ?_, ?_, by omega, by omega, ?_, ?_⟩ <;>
+          first
+            | (intro _ _ h; cases h; done)
+            | (intro _ h; cases h; done)
+            | (intro h; cases h; done)
+            | (intro off ty w _ hl; exact ⟨secretLayout_pos off ty w hl, secretLayout_fits off ty w hl⟩)
+            | (intro _ _ hd; cases hd; done))
 
 /-- A secret sent on a public channel breaks only the flow leg. -/
 theorem indep_downFlow : IndependentLeg 3 := by
@@ -311,7 +315,11 @@ theorem indep_crypto : IndependentLeg 4 := by
       | exact Or.inr rfl
       | exact Or.inl rfl
       | (constructor <;> first | (intro h; cases h; done) | (intro _ _; rfl))
-      | exact ⟨fun _ _ h => by cases h, fun _ h => by cases h, fun h => by cases h, by omega, by omega,
-          fun off ty w _ hl => ⟨secretLayout_pos off ty w hl, secretLayout_fits off ty w hl⟩,
-          fun _ _ hd => by cases hd⟩
+      | (refine ⟨?_, ?_, ?_, by omega, by omega, ?_, ?_⟩ <;>
+          first
+            | (intro _ _ h; cases h; done)
+            | (intro _ h; cases h; done)
+            | (intro h; cases h; done)
+            | (intro off ty w _ hl; exact ⟨secretLayout_pos off ty w hl, secretLayout_fits off ty w hl⟩)
+            | (intro _ _ hd; cases hd; done))
 end Gabbro.Core.Ref
