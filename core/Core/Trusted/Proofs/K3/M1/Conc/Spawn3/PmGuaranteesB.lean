@@ -154,14 +154,14 @@ theorem pm_bGuarantees {M : CodeModel} {p : String} {qlab : Nat → Nat}
       ⟨pc, n, cell, w, sc, ds, heq, -⟩ | ⟨pc, n, cell, w, sc, ds, heq, -⟩ |
       ⟨l0, v, heq⟩ | ⟨cell, w, heq⟩ | ⟨l, heq⟩ | ⟨l, heq⟩ <;> cases heq
   have hno_quarantine : ∀ i c hh shp, x.event i ≠ some (.quarantine c hh shp) := by
-    intro i c hh hi
+    intro i c hh shp hi
     rcases hform i _ hi with heq | heq | heq | heq | ⟨hsP, shp, heq⟩ | ⟨shp, heq⟩ |
       ⟨dd, _rd, heq⟩ | ⟨dd, _rd, heq⟩ | ⟨cell, w, heq⟩ | ⟨cell, w, heq⟩ |
       ⟨m2, heq, -, -⟩ | ⟨m2, heq, -, -⟩ | heq |
       ⟨pc, n, cell, w, sc, ds, heq, -⟩ | ⟨pc, n, cell, w, sc, ds, heq, -⟩ |
       ⟨l0, v, heq⟩ | ⟨cell, w, heq⟩ | ⟨l, heq⟩ | ⟨l, heq⟩ <;> cases heq
   have hno_revoke : ∀ i c hh shp, x.event i ≠ some (.revoke c hh shp) := by
-    intro i c hh hi
+    intro i c hh shp hi
     rcases hform i _ hi with heq | heq | heq | heq | ⟨hsP, shp, heq⟩ | ⟨shp, heq⟩ |
       ⟨dd, _rd, heq⟩ | ⟨dd, _rd, heq⟩ | ⟨cell, w, heq⟩ | ⟨cell, w, heq⟩ |
       ⟨m2, heq, -, -⟩ | ⟨m2, heq, -, -⟩ | heq |
@@ -180,13 +180,13 @@ theorem pm_bGuarantees {M : CodeModel} {p : String} {qlab : Nat → Nat}
         (hno_access i h1 e1 a1 d1 hi).elim
       current := ⟨fun i hh e a d hi => (hno_access i hh e a d hi).elim, ?_,
         fun i c d hh a shp hi => (hno_grant i c d hh a shp hi).elim⟩
-      noLeak := ⟨fun i c hh _ hholds _ =>
+      noLeak := ⟨fun i c hh shp _ hholds _ =>
         (pm_holds_none hInstr hentry0 hentry2 hout hlabel hcpu hx2 c hh i hholds).elim,
-        fun i c l r _ => ⟨fun a ha => (hno_lockAcquire a c l r ha).elim,
+        fun i c l r shp _ => ⟨fun a ha => (hno_lockAcquire a c l r ha).elim,
           fun w hw => (hno_lockWait w c l hw).elim⟩,
-        fun i c d hh hi => (hno_switch i c d hi).elim,
-        fun i c d l r hi => (hno_switch i c d hi).elim,
-        fun i c0 c hs l r _ => ⟨fun a ha => (hno_lockAcquire a c l r ha).elim,
+        fun i c d hh shp hi _ _ => (hno_switch i c d shp hi).elim,
+        fun i c d l r shp hi => (hno_switch i c d shp hi).elim,
+        fun i c0 c hs l r shp _ => ⟨fun a ha => (hno_lockAcquire a c l r ha).elim,
           fun w hw => (hno_lockWait w c l hw).elim⟩⟩
       confined := fun i c d hh a shp hi => (hno_grant i c d hh a shp hi).elim
       lockDiscipline := ⟨fun i c l r hi => (hno_lockAcquire i c l r hi).elim,
@@ -203,8 +203,8 @@ theorem pm_bGuarantees {M : CodeModel} {p : String} {qlab : Nat → Nat}
         fun i c key dest j hh e a d hi => (hno_wrap i c key dest hi).elim,
         fun i c key dest j c' a b dur fa fb hi => (hno_wrap i c key dest hi).elim,
         fun i c key dest j c' hh hi => (hno_wrap i c key dest hi).elim⟩
-      erasure := ⟨fun i c d' hi => (hno_switch i c d' hi).elim,
-        fun i c d' hi => (hno_switch i c d' hi).elim⟩
+      erasure := ⟨fun i c d' shp hi => (hno_switch i c d' shp hi).elim,
+        fun i c d' shp hi => (hno_switch i c d' shp hi).elim⟩
       budgetsMet := ?_
       required := fun i c p hi => (hno_require i c p hi).elim
       crashConsistent := fun k _ img _ => hrecover img
@@ -218,10 +218,10 @@ theorem pm_bGuarantees {M : CodeModel} {p : String} {qlab : Nat → Nat}
         ⟨l0, v, heq⟩ | ⟨cell, w, heq⟩ | ⟨l, heq⟩ | ⟨l, heq⟩ <;>
         rw [heq] at huses <;> cases huses
     · intro f g base gen hf _
-      rcases hf with ⟨c, hh, d, shp, he⟩ | ⟨c, hh, he⟩ | ⟨c, hh, he⟩
+      rcases hf with ⟨c, hh, d, shp, he⟩ | ⟨c, hh, shp, he⟩ | ⟨c, hh, shp, he⟩
       · exact (hno_free f c hh d shp he.1).elim
-      · exact (hno_quarantine f c hh he.1).elim
-      · exact (hno_revoke f c hh he.1).elim
+      · exact (hno_quarantine f c hh shp he.1).elim
+      · exact (hno_revoke f c hh shp he.1).elim
     · intro a b base sz1 _sz2 gen o1 o2 l1 l2 k1 k2 p1 _p2 h1 _
       obtain ⟨c, dur, ly, shp, ha⟩ := h1
       exact (hno_alloc a c base sz1 gen o1 l1 k1 p1 dur ly shp ha).elim
@@ -356,7 +356,7 @@ theorem pm_bGuarantees {M : CodeModel} {p : String} {qlab : Nat → Nat}
             rcases hpost with h | h | h | h <;> omega)
         hentryPre0 hx.1.1 hth hevOf.2.2 (fun p hp => (hevOf.2.1 p hp).1)
         hmem i j 0 0 hi hj hij
-    · intro j c c' hs hi
+    · intro j c c' hs shp hi
       have hpre : c = 0 ∧ c' = 2 := by
         rcases hform j _ hi with heq | heq | heq | heq | ⟨hsP, shp, heq⟩ | ⟨shp, heq⟩ |
           ⟨dd, _rd, heq⟩ | ⟨dd, _rd, heq⟩ | ⟨cell, w, heq⟩ | ⟨cell, w, heq⟩ |
