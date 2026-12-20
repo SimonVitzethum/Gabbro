@@ -186,7 +186,33 @@ theorem devCache_mem_revoke {dom : Ctx → Domain} {run : Run}
             · simp only [hheld, ↓reduceIte] at hd
               cases hd
           · obtain ⟨r, hrlen, ce, via0, cell0, hr, hstep, hloc, hgen0, hcell0, hgen00, hsz0, hcap0,
-              hheld0, hfree, hnocr0⟩ := ih (by omega) c0 l g sz htail
+                hheld0, hfree, hnocr0⟩ := ih (by omega) c0 l g sz htail
+              refine ⟨r, hrlen, ce, via0, cell0, by omega, hstep, hloc, hgen0, hcell0, hgen00, hsz0,
+                hcap0, hheld0, ?_, ?_⟩
+              · intro f hf1 hf2 _ hcon
+                by_cases hf3 : f < n
+                · exact hfree f hf1 hf3 (by omega) hcon
+                · have hfn : f = n := by omega
+                  subst hfn
+                  rw [hgenx] at hcon
+                  cases hcon
+              · intro k hk1 hk2 _ hkcon
+                by_cases hk3 : k < n
+                · exact hnocr0 k hk1 hk3 (by omega) hkcon
+                · have hkn : k = n := by omega
+                  subst hkn
+                  rw [hgenx] at hkcon
+                  cases hkcon
+          · change (c0, l, g, sz) ∈ (match ((State.empty dom dR).after (run.take n)).cells via'.loc with
+              | some cell => if cell.gen = via'.gen then
+                  ((State.empty dom dR).after (run.take n)).staleEntries via' cell.size ++
+                    ((State.empty dom dR).after (run.take n)).devCache
+                else ((State.empty dom dR).after (run.take n)).devCache
+              | none => ((State.empty dom dR).after (run.take n)).devCache) at h
+            rw [hcell] at h
+            simp only [hgen, ↓reduceIte] at h
+            obtain ⟨r, hrlen, ce, via0, cell0, hr, hstep, hloc, hgen0, hcell0, hgen00, hsz0, hcap0,
+              hheld0, hfree, hnocr0⟩ := ih (by omega) c0 l g sz h
             refine ⟨r, hrlen, ce, via0, cell0, by omega, hstep, hloc, hgen0, hcell0, hgen00, hsz0,
               hcap0, hheld0, ?_, ?_⟩
             · intro f hf1 hf2 _ hcon
@@ -203,32 +229,6 @@ theorem devCache_mem_revoke {dom : Ctx → Domain} {run : Run}
                 subst hkn
                 rw [hgenx] at hkcon
                 cases hkcon
-        · change (c0, l, g, sz) ∈ (match ((State.empty dom dR).after (run.take n)).cells via'.loc with
-            | some cell => if cell.gen = via'.gen then
-                ((State.empty dom dR).after (run.take n)).staleEntries via' cell.size ++
-                  ((State.empty dom dR).after (run.take n)).devCache
-              else ((State.empty dom dR).after (run.take n)).devCache
-            | none => ((State.empty dom dR).after (run.take n)).devCache) at h
-          rw [hcell] at h
-          simp only [hgen, ↓reduceIte] at h
-          obtain ⟨r, hrlen, ce, via0, cell0, hr, hstep, hloc, hgen0, hcell0, hgen00, hsz0, hcap0,
-            hheld0, hfree, hnocr0⟩ := ih (by omega) c0 l g sz h
-          refine ⟨r, hrlen, ce, via0, cell0, by omega, hstep, hloc, hgen0, hcell0, hgen00, hsz0,
-            hcap0, hheld0, ?_, ?_⟩
-          · intro f hf1 hf2 _ hcon
-            by_cases hf3 : f < n
-            · exact hfree f hf1 hf3 (by omega) hcon
-            · have hfn : f = n := by omega
-              subst hfn
-              rw [hgenx] at hcon
-              cases hcon
-          · intro k hk1 hk2 _ hkcon
-            by_cases hk3 : k < n
-            · exact hnocr0 k hk1 hk3 (by omega) hkcon
-            · have hkn : k = n := by omega
-              subst hkn
-              rw [hgenx] at hkcon
-              cases hkcon
     | flushDev cf' loc' gen' =>
       change (c0, l, g, sz) ∈ (((State.empty dom dR).after (run.take n)).devCache.filter
         (fun e => !(e.1 = cf' ∧ e.2.1 = loc' ∧ e.2.2.1 = gen'))) at h
@@ -274,7 +274,8 @@ theorem devCache_mem_revoke {dom : Ctx → Domain} {run : Run}
           · have h2 := hhead
             unfold State.loseEntries at h2
             rw [hcell] at h2
-            simp only [hgen, ↓reduceIte, List.mem_singleton, Prod.mk.injEq] at h2
+            rw [if_pos hgen] at h2
+            simp only [List.mem_singleton, Prod.mk.injEq] at h2
             obtain ⟨rfl, rfl, rfl, rfl⟩ := h2
             obtain ⟨x, hxmem, hxeq⟩ := List.any_eq_true.mp hgen.2
             refine ⟨n, hnl, cf', cap', cell, by omega, ?_, rfl, rfl, hcell, hgen.1.symm, rfl, ?_, ?_,
@@ -286,26 +287,26 @@ theorem devCache_mem_revoke {dom : Ctx → Domain} {run : Run}
           · have h2 := hhead
             unfold State.loseEntries at h2
             rw [hcell] at h2
-            simp only [hgen, ↓reduceIte] at h2
+            rw [if_neg hgen] at h2
             cases h2
       · obtain ⟨r, hrlen, ce, via0, cell0, hr, hstep, hloc, hgen0, hcell0, hgen00, hsz0, hcap0,
-        hheld0, hfree, hnocr0⟩ := ih (by omega) c0 l g sz htail
-      refine ⟨r, hrlen, ce, via0, cell0, by omega, hstep, hloc, hgen0, hcell0, hgen00, hsz0, hcap0,
-        hheld0, ?_, ?_⟩
-      · intro f hf1 hf2 _ hcon
-        by_cases hf3 : f < n
-        · exact hfree f hf1 hf3 (by omega) hcon
-        · have hfn : f = n := by omega
-          subst hfn
-          rw [hgenx] at hcon
-          cases hcon
-      · intro k hk1 hk2 _ hkcon
-        by_cases hk3 : k < n
-        · exact hnocr0 k hk1 hk3 (by omega) hkcon
-        · have hkn : k = n := by omega
-          subst hkn
-          rw [hgenx] at hkcon
-          cases hkcon
+          hheld0, hfree, hnocr0⟩ := ih (by omega) c0 l g sz htail
+        refine ⟨r, hrlen, ce, via0, cell0, by omega, hstep, hloc, hgen0, hcell0, hgen00, hsz0, hcap0,
+          hheld0, ?_, ?_⟩
+        · intro f hf1 hf2 _ hcon
+          by_cases hf3 : f < n
+          · exact hfree f hf1 hf3 (by omega) hcon
+          · have hfn : f = n := by omega
+            subst hfn
+            rw [hgenx] at hcon
+            cases hcon
+        · intro k hk1 hk2 _ hkcon
+          by_cases hk3 : k < n
+          · exact hnocr0 k hk1 hk3 (by omega) hkcon
+          · have hkn : k = n := by omega
+            subst hkn
+            rw [hgenx] at hkcon
+            cases hkcon
 
     | endCtx cf' =>
       change (c0, l, g, sz) ∈ (((State.empty dom dR).after (run.take n)).held cf').flatMap
@@ -326,7 +327,8 @@ theorem devCache_mem_revoke {dom : Ctx → Domain} {run : Run}
           · have h2 := hentry
             unfold State.loseEntries at h2
             rw [hcell] at h2
-            simp only [hgen, ↓reduceIte, List.mem_singleton, Prod.mk.injEq] at h2
+            rw [if_pos hgen] at h2
+            simp only [List.mem_singleton, Prod.mk.injEq] at h2
             obtain ⟨rfl, rfl, rfl, rfl⟩ := h2
             refine ⟨n, hnl, cf', cap', cell, by omega, ?_, rfl, rfl, hcell, hgen.1.symm, rfl, ?_, ?_,
               fun f hf1 _ _ => by omega, fun k hk1 _ _ => by omega⟩
@@ -336,26 +338,26 @@ theorem devCache_mem_revoke {dom : Ctx → Domain} {run : Run}
           · have h2 := hentry
             unfold State.loseEntries at h2
             rw [hcell] at h2
-            simp only [hgen, ↓reduceIte] at h2
+            rw [if_neg hgen] at h2
             cases h2
       · obtain ⟨r, hrlen, ce, via0, cell0, hr, hstep, hloc, hgen0, hcell0, hgen00, hsz0, hcap0,
-        hheld0, hfree, hnocr0⟩ := ih (by omega) c0 l g sz htail
-      refine ⟨r, hrlen, ce, via0, cell0, by omega, hstep, hloc, hgen0, hcell0, hgen00, hsz0, hcap0,
-        hheld0, ?_, ?_⟩
-      · intro f hf1 hf2 _ hcon
-        by_cases hf3 : f < n
-        · exact hfree f hf1 hf3 (by omega) hcon
-        · have hfn : f = n := by omega
-          subst hfn
-          rw [hgenx] at hcon
-          cases hcon
-      · intro k hk1 hk2 _ hkcon
-        by_cases hk3 : k < n
-        · exact hnocr0 k hk1 hk3 (by omega) hkcon
-        · have hkn : k = n := by omega
-          subst hkn
-          rw [hgenx] at hkcon
-          cases hkcon
+          hheld0, hfree, hnocr0⟩ := ih (by omega) c0 l g sz htail
+        refine ⟨r, hrlen, ce, via0, cell0, by omega, hstep, hloc, hgen0, hcell0, hgen00, hsz0, hcap0,
+          hheld0, ?_, ?_⟩
+        · intro f hf1 hf2 _ hcon
+          by_cases hf3 : f < n
+          · exact hfree f hf1 hf3 (by omega) hcon
+          · have hfn : f = n := by omega
+            subst hfn
+            rw [hgenx] at hcon
+            cases hcon
+        · intro k hk1 hk2 _ hkcon
+          by_cases hk3 : k < n
+          · exact hnocr0 k hk1 hk3 (by omega) hkcon
+          · have hkn : k = n := by omega
+            subst hkn
+            rw [hgenx] at hkcon
+            cases hkcon
 
     | switchDomain cf' df' =>
       change (c0, l, g, sz) ∈ (((State.empty dom dR).after (run.take n)).held cf').flatMap
@@ -376,7 +378,8 @@ theorem devCache_mem_revoke {dom : Ctx → Domain} {run : Run}
           · have h2 := hentry
             unfold State.loseEntries at h2
             rw [hcell] at h2
-            simp only [hgen, ↓reduceIte, List.mem_singleton, Prod.mk.injEq] at h2
+            rw [if_pos hgen] at h2
+            simp only [List.mem_singleton, Prod.mk.injEq] at h2
             obtain ⟨rfl, rfl, rfl, rfl⟩ := h2
             refine ⟨n, hnl, cf', cap', cell, by omega, ?_, rfl, rfl, hcell, hgen.1.symm, rfl, ?_, ?_,
               fun f hf1 _ _ => by omega, fun k hk1 _ _ => by omega⟩
@@ -386,26 +389,26 @@ theorem devCache_mem_revoke {dom : Ctx → Domain} {run : Run}
           · have h2 := hentry
             unfold State.loseEntries at h2
             rw [hcell] at h2
-            simp only [hgen, ↓reduceIte] at h2
+            rw [if_neg hgen] at h2
             cases h2
       · obtain ⟨r, hrlen, ce, via0, cell0, hr, hstep, hloc, hgen0, hcell0, hgen00, hsz0, hcap0,
-        hheld0, hfree, hnocr0⟩ := ih (by omega) c0 l g sz htail
-      refine ⟨r, hrlen, ce, via0, cell0, by omega, hstep, hloc, hgen0, hcell0, hgen00, hsz0, hcap0,
-        hheld0, ?_, ?_⟩
-      · intro f hf1 hf2 _ hcon
-        by_cases hf3 : f < n
-        · exact hfree f hf1 hf3 (by omega) hcon
-        · have hfn : f = n := by omega
-          subst hfn
-          rw [hgenx] at hcon
-          cases hcon
-      · intro k hk1 hk2 _ hkcon
-        by_cases hk3 : k < n
-        · exact hnocr0 k hk1 hk3 (by omega) hkcon
-        · have hkn : k = n := by omega
-          subst hkn
-          rw [hgenx] at hkcon
-          cases hkcon
+          hheld0, hfree, hnocr0⟩ := ih (by omega) c0 l g sz htail
+        refine ⟨r, hrlen, ce, via0, cell0, by omega, hstep, hloc, hgen0, hcell0, hgen00, hsz0, hcap0,
+          hheld0, ?_, ?_⟩
+        · intro f hf1 hf2 _ hcon
+          by_cases hf3 : f < n
+          · exact hfree f hf1 hf3 (by omega) hcon
+          · have hfn : f = n := by omega
+            subst hfn
+            rw [hgenx] at hcon
+            cases hcon
+        · intro k hk1 hk2 _ hkcon
+          by_cases hk3 : k < n
+          · exact hnocr0 k hk1 hk3 (by omega) hkcon
+          · have hkn : k = n := by omega
+            subst hkn
+            rw [hgenx] at hkcon
+            cases hkcon
 
     | _ =>
       obtain ⟨r, hrlen, ce, via0, cell0, hr, hstep, hloc, hgen0, hcell0, hgen00, hsz0, hcap0,
