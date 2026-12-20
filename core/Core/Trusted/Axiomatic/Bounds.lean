@@ -126,7 +126,8 @@ def Typed (x : Execution) : Prop :=
         (e.kind.writes = true → kind ≠ .code)) ∧
   (∀ i c h d shp, x.event i = some (.free c h d shp) → h.write = true ∨
     ∃ a size owner label kind purpose dur ly shp,
-      x.event a = some (.alloc c h.base size h.gen owner label kind purpose dur ly shp) ∧
+      (x.event a = some (.alloc c h.base size h.gen owner label kind purpose dur ly shp) ∨
+        ∃ content, x.event a = some (.allocFresh c h.base size h.gen owner label kind purpose dur ly shp content)) ∧
       Hb x a i ∧ ¬ x.CrashBetween a i ∧
       (∀ f, x.Ends f h.base h.gen → f = i ∨ Hb x i f)) ∧
   (∀ i c h, x.event i = some (.erase c h) → h.write = true) ∧
@@ -143,7 +144,8 @@ def Typed (x : Execution) : Prop :=
   (∀ i l v, x.event i = some (.physObs l v) → False) ∧
   (∀ i h e, x.event i = some (.devWrite h e) →
     ∃ n c size owner label kind purpose dur ly shp,
-      x.event n = some (.alloc c h.base size h.gen owner label kind purpose dur ly shp) ∧ n < i ∧ h.base ≤ e.loc ∧
+      (x.event n = some (.alloc c h.base size h.gen owner label kind purpose dur ly shp) ∨
+        ∃ content, x.event n = some (.allocFresh c h.base size h.gen owner label kind purpose dur ly shp content)) ∧ n < i ∧ h.base ≤ e.loc ∧
         ly (e.loc - h.base) = some (e.ty, e.width) ∧ 0 < e.width ∧ e.loc - h.base + e.width ≤ size ∧
         (e.kind.writes = true → kind ≠ .code)) ∧
   ∀ i c base size gen owner label kind purpose dur ly shp,
