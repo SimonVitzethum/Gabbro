@@ -276,8 +276,12 @@ theorem outsideStep_p0_class {h : Hw} (hf : h.faults = false)
   · rw [hnd] at hOut
     cases hOut.1
   · cases hOut
-  · simp only [hrp, Bool.true_eq_false] at *
-  · simp only [hnpo, Bool.true_eq_false] at *
+  · rename_i _ hres
+    rw [hrp] at hres
+    cases hres
+  · rename_i _ hres
+    rw [hnpo] at hres
+    cases hres
   · cases hOut
 
 /-- Step classification at `p0`: from an invariant state, a step of machine A at `p0` under
