@@ -22,8 +22,11 @@ open Gabbro.Core.Ref
     (`Goal.Legs`).
     A quote is the keyed hash, under the attestation key, of the hash of the register and the caller's nonce
     (word `3`), as a TPM quote signs the register together with the caller's qualifying data: the quote names
-    the nonce it answers and the key never leaves the unit; that an old quote cannot pass for a new one is the
-    hardware's keyed hash being unforgeable (`Hw.mac`, a named assumption of the rows that select it). A keyed
+    the nonce it answers and the key never leaves the unit. No clause of the model makes the keyed hash
+    unforgeable or collision-resistant (`Hw.mac`, row 23, states its secrecy form only), and the opponent
+    is unbounded: equality of a tag is no authenticity, so that an old quote cannot pass for a new one is
+    not a consequence of any row — whether a quote is genuine is program logic (`Genuine`), whose
+    collision case no clause or declared bound excludes. A keyed
     hash is deterministic, so under cryptographic hygiene a key without a nonce serves one operation: an
     attestation key gives one quote, and a program that quotes again needs a unit with a fresh key.
     The unit creates its two cells with a status (register `10`); when the provider refuses one, the unit stays
@@ -214,11 +217,14 @@ def perfCounterProgram (bit : Nat) : List Instr :=
 /-- A microcode update unit: on a request it computes the hardware's hash of the image (word `0` of handle `1`)
     and installs the image as the version (word `1` of handle `0`) only when the hash equals the digest its row
     fixes (`digest`, a public value fused into the processor, as a vendor's key hash is); it clears the request
-    either way. No key of the program takes part, so nothing the program or an outside party holds can make
-    another image pass: an image passes only if its hash is the fused digest, which the hardness of the hash the
-    goal assumes ties to the one image the vendor released. The version word lies in the request cell, which
-    the driver may write too: the unit's own write of the version names an image that passed; what the word
-    holds otherwise is what the program wrote. -/
+    either way. No key of the program takes part. The unit installs exactly the images whose (truncated)
+    hash is the fused digest: no clause makes the hash collision-resistant (`CryptoOk` states no clause
+    about the unkeyed hash at all, and row 23 none about unforgeability), and the opponent is unbounded,
+    so any image colliding with the fused digest passes — equality of a digest is no authenticity, and
+    whether an image is the vendor's is program logic (`Genuine`), whose collision case no clause or
+    declared bound excludes. The version word lies in the request cell, which
+    the driver may write too: the unit's own write of the version names an image that passed the digest
+    check; what the word holds otherwise is what the program wrote. -/
 def microcodeProgram (digest : Nat) : List Instr :=
   [ .const 0 0, .const 1 1, .const 2 digest,
     .pick 0 0, .pick 1 1,

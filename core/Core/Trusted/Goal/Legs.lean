@@ -180,12 +180,14 @@ public import Core.Trusted.Axiomatic.FlowB
   lockstep cores or hardened logic), that a fault of memory never changes the
   code and never changes the runtime's own bookkeeping either — which cells exist with which extent,
   generation, kind and label, which handles a context holds, which locks are held, and the return addresses
-  of calls — only under row 18 (`imageIntact`, `Hw.imageIntact`, selected by every accepted text: the
-  platform keeps the image intact and keeps the bookkeeping in memory a fault does not reach, such as memory
-  with error correction, and no party outside, confined or not, reaches either; the model keeps the
-  bookkeeping outside of memory, so a memory fault hits only the data words of cells there, and on S the
-  image's bytes lie in memory at its addresses, which a fault or an outside write overwrites only without
-  the row), that no party observes the platform physically beyond what the machines show
+  of calls — only under row 18 (`imageIntact`, `Hw.imageIntact`, selected by every accepted text). All
+  three machines hold the image and the bookkeeping apart from the data memory in every run (fetch reads
+  the code table, never the data words, on A, B and S alike, and no step writes a cell table, a held list
+  or a code entry), so no step reads the row's field: row 18 names the deployment duty that keeps reality
+  so — RX/W^X pages for the image, IOMMU protection of the image region against every outside party
+  reached by DMA, ECC over code and metadata pages against faults of memory, and a loader that delivers
+  exactly the elaborated image — and because every accepted text selects it, no leg claims that duty for
+  hardware without it, that no party observes the platform physically beyond what the machines show
   (power
   draw, electromagnetic emanation, probing of buses or memory, remanence of memory after power-off), that a
   device the text declares
@@ -202,25 +204,30 @@ public import Core.Trusted.Axiomatic.FlowB
   duties in the stuck and extension clauses));
   the outside is otherwise free in all three machines. The legs
   treat the hardware's release functions as functions and nothing more: a declared release sends their value,
-  and the one cryptographic assumption is that a keyed hash the hardware computes (`Hw.mac`, the same on A, B
-  and S, where it is a row of the target table: the processor's key store or the host's key service) reveals nothing of
+  and the one cryptographic assumption, row 23 (`crypto`, selected by every text with a keyed operation or
+  a key allocation, never a premise of `PlatformOk`), is that a keyed hash the hardware computes (`Hw.mac`,
+  the same on A, B and S, where it is a row of the target table: the processor's key store or the host's
+  key service) reveals nothing of
   its data to the outside, whose keys the hardware generates and holds in its key
   store (`Hw.keyOf`) out of reach of every program, access and system call, and each of which hashes one data
   only (`CryptoHygiene`: an operation without a nonce is the one use of its key, so no released result is
   compared against another); a wrap (`wrap`, a row of the target table as well) puts the key under another
   key into its destination, and that the wrapped key reveals nothing of either key is an instantiation
-  duty of the platform (named with `PlatformOk`), not a predicate on `Hw`: A and B leave the destination's words as they
-  are, as if the wrapped key were a value
+  duty of the platform (no clause of row 23 carries it), not a predicate on `Hw`: A and B leave the
+  destination's words as they are, as if the wrapped key were a value
   independent of the key (a modelling choice, not part of the assumption: A and B leave the destination's
   words as they are, and no wrap goes into the durable range, so the hygiene legs forbid reading or
   read-modifying the destination's words back, or comparing such a word against a different word,
   before a write to them intervenes (a comparison of a destination word against itself reads the same
   word twice and is excepted), and the divergence stays unobservable). An unkeyed hash releases
   nothing (a dictionary would invert it). No injectivity of `Hw.hash` or `Hw.mac` is assumed (`CryptoOk`
-  carries none): a digest in a register is truncated to a word, so distinct data collide there, and that no
-  one finds a second word with the hash of a given one is no part of the statement — a unit that installs only
-  what hashes to a fused digest (the microcode unit) carries a collision as a possible event, excluded only
-  by a declared probabilistic bound, never by `CryptoOk`. A keyed operation
+  carries none), and no clause claims collision resistance or unforgeability of either at any use: a
+  digest in a register is truncated to a word, so distinct data collide there, and the opponent of the
+  machines is unbounded, so a second word with the hash — or a tag — of a given one is a possible event
+  that no clause and no declared probabilistic bound of the model excludes. Equality of a digest or a tag
+  is therefore no authenticity: a unit that installs only what hashes to a fused digest (the microcode
+  unit) installs whatever collides with that digest, and whether an image is genuine is program logic
+  (`Genuine`), never a consequence of the equality. A keyed operation
   (`mac`, `crypto`, `wrap`) takes time and leaves a footprint independent of the value of its key (the
   hardware's durations see no key). The key store is
   volatile, so every key, the attestation key of a measurement unit included, is fresh at every start; that a
