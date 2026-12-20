@@ -222,7 +222,7 @@ theorem creator_live {s₀ : State} (hs : AdmissibleStart s₀) {run : Run} (hre
     · obtain ⟨a, c', sz, lb, kd, p, du, ly, ex, shp, ha, hra, hcr⟩ := ih (by omega) hc0 hl0
       refine ⟨a, c', sz, lb, kd, p, du, ly, ex, shp, by omega, hra, ?_⟩
       rw [after_succ _ run hnl]
-      rcases apply_creator ((s₀.after (run.take i))) run[i] loc cell.gen with
+      rcases apply_creator ((s₀.after (run.take i))) run[i] (fun snap heq => hres snap (heq ▸ List.getElem_mem hnl)) loc cell.gen with
         hleft | ⟨c₃, s₃, lb₃, kd₃, p₃, du₃, ly₃, ex₃, shp₃, hr3, helim3⟩
       · rw [hg0] at hcr
         exact hleft.trans hcr
