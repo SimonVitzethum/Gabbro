@@ -130,7 +130,12 @@ theorem value_BA {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR 
       exact hval'.symm.trans hval
     | _ => cases he'
   · cases r with
-    | allocFresh c base size lb kd p du ly ex shp content => exact ⟨l, hb1, hb2, hcv⟩
+    | allocFresh c base size lb kd p du ly ex shp content =>
+      injection he' with _ hb hs _ _ _ _ _ _ _ _ hc
+      rw [hb] at hb1
+      rw [hb, hs] at hb2
+      rw [hc] at hcv
+      exact ⟨l, hb1, hb2, hcv⟩
     | _ => cases he'
   · obtain ⟨d', -, -, -, -, -, -, -, -, -, heR, -, -, -, -, -, -⟩ := hu
     have he' : Ev.resetDev d' =
@@ -142,10 +147,7 @@ theorem value_BA {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR 
     cases r with
     | resetDev d => exact hv0
     | _ => cases he'
-  · have heF : (readX dom dR run).event u = some (.fault l v) := hu
-    rw [heF] at he
-    have he' := Option.some.inj he
-    cases r with
+  · cases r with
     | fault l' v' => injection he' with _ h2; exact h2.symm
     | _ => cases he'
 
