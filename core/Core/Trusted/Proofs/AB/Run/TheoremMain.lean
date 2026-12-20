@@ -254,7 +254,7 @@ theorem readX_executionOf {code : Code} {decl : Decl} {hw : Hw} {dom : Ctx → D
             · rw [hszU]
               refine ⟨hpg, ?_⟩
               intro hno hb1 hb2
-                have hlayoutLoss : cellU.layout (ev.loc - cap.loc) = none ∨
+              have hlayoutLoss : cellU.layout (ev.loc - cap.loc) = none ∨
                     cellU.layout (ev.loc - cap.loc) = some (ev.ty, ev.width) := by
                   have hms := allSteps_at hg.memorySafe hpl
                   rw [hr] at hms
@@ -432,7 +432,7 @@ theorem readX_executionOf {code : Code} {decl : Decl} {hw : Hw} {dom : Ctx → D
             · rw [hszU]
               refine ⟨hpg, ?_⟩
               intro hno hb1 hb2
-                have hlayoutLoss : cellU.layout (ev.loc - via.loc) = none ∨
+              have hlayoutLoss : cellU.layout (ev.loc - via.loc) = none ∨
                     cellU.layout (ev.loc - via.loc) = some (ev.ty, ev.width) := by
                   have hms := allSteps_at hg.memorySafe hpl
                   rw [hr] at hms
