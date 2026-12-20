@@ -91,7 +91,7 @@ theorem cstep_time_isolated {code : Code} {decl : Decl} {hw : Hw} {u t : CSys} {
     have hne : hw.timingCell d ≠ cell := fun e => by rw [e, hn] at hout; cases hout
     simp only [upd]
     rw [if_neg hne]
-  | @env r ho =>
+  | @env r _ ho _ =>
     refine ⟨?_, rfl⟩
     cases r with
     | drainDev l =>
