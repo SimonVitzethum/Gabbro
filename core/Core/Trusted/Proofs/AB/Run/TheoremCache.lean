@@ -186,33 +186,7 @@ theorem devCache_mem_revoke {dom : Ctx → Domain} {run : Run}
             · simp only [hheld, ↓reduceIte] at hd
               cases hd
           · obtain ⟨r, hrlen, ce, via0, cell0, hr, hstep, hloc, hgen0, hcell0, hgen00, hsz0, hcap0,
-                hheld0, hfree, hnocr0⟩ := ih (by omega) c0 l g sz htail
-              refine ⟨r, hrlen, ce, via0, cell0, by omega, hstep, hloc, hgen0, hcell0, hgen00, hsz0,
-                hcap0, hheld0, ?_, ?_⟩
-              · intro f hf1 hf2 _ hcon
-                by_cases hf3 : f < n
-                · exact hfree f hf1 hf3 (by omega) hcon
-                · have hfn : f = n := by omega
-                  subst hfn
-                  rw [hgenx] at hcon
-                  cases hcon
-              · intro k hk1 hk2 _ hkcon
-                by_cases hk3 : k < n
-                · exact hnocr0 k hk1 hk3 (by omega) hkcon
-                · have hkn : k = n := by omega
-                  subst hkn
-                  rw [hgenx] at hkcon
-                  cases hkcon
-          · change (c0, l, g, sz) ∈ (match ((State.empty dom dR).after (run.take n)).cells via'.loc with
-              | some cell => if cell.gen = via'.gen then
-                  ((State.empty dom dR).after (run.take n)).staleEntries via' cell.size ++
-                    ((State.empty dom dR).after (run.take n)).devCache
-                else ((State.empty dom dR).after (run.take n)).devCache
-              | none => ((State.empty dom dR).after (run.take n)).devCache) at h
-            rw [hcell] at h
-            simp only [hgen, ↓reduceIte] at h
-            obtain ⟨r, hrlen, ce, via0, cell0, hr, hstep, hloc, hgen0, hcell0, hgen00, hsz0, hcap0,
-              hheld0, hfree, hnocr0⟩ := ih (by omega) c0 l g sz h
+              hheld0, hfree, hnocr0⟩ := ih (by omega) c0 l g sz htail
             refine ⟨r, hrlen, ce, via0, cell0, by omega, hstep, hloc, hgen0, hcell0, hgen00, hsz0,
               hcap0, hheld0, ?_, ?_⟩
             · intro f hf1 hf2 _ hcon
@@ -229,6 +203,32 @@ theorem devCache_mem_revoke {dom : Ctx → Domain} {run : Run}
                 subst hkn
                 rw [hgenx] at hkcon
                 cases hkcon
+        · change (c0, l, g, sz) ∈ (match ((State.empty dom dR).after (run.take n)).cells via'.loc with
+            | some cell => if cell.gen = via'.gen then
+                ((State.empty dom dR).after (run.take n)).staleEntries via' cell.size ++
+                  ((State.empty dom dR).after (run.take n)).devCache
+              else ((State.empty dom dR).after (run.take n)).devCache
+            | none => ((State.empty dom dR).after (run.take n)).devCache) at h
+          rw [hcell] at h
+          simp only [hgen, ↓reduceIte] at h
+          obtain ⟨r, hrlen, ce, via0, cell0, hr, hstep, hloc, hgen0, hcell0, hgen00, hsz0, hcap0,
+            hheld0, hfree, hnocr0⟩ := ih (by omega) c0 l g sz h
+          refine ⟨r, hrlen, ce, via0, cell0, by omega, hstep, hloc, hgen0, hcell0, hgen00, hsz0,
+            hcap0, hheld0, ?_, ?_⟩
+          · intro f hf1 hf2 _ hcon
+            by_cases hf3 : f < n
+            · exact hfree f hf1 hf3 (by omega) hcon
+            · have hfn : f = n := by omega
+              subst hfn
+              rw [hgenx] at hcon
+              cases hcon
+          · intro k hk1 hk2 _ hkcon
+            by_cases hk3 : k < n
+            · exact hnocr0 k hk1 hk3 (by omega) hkcon
+            · have hkn : k = n := by omega
+              subst hkn
+              rw [hgenx] at hkcon
+              cases hkcon
     | flushDev cf' loc' gen' =>
       change (c0, l, g, sz) ∈ (((State.empty dom dR).after (run.take n)).devCache.filter
         (fun e => !(e.1 = cf' ∧ e.2.1 = loc' ∧ e.2.2.1 = gen'))) at h
