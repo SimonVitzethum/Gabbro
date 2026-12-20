@@ -115,7 +115,7 @@ theorem f1_thread_append_jump {M : CodeModel} {p : String} {head lbl ch : Nat}
         (Instr.jump head) (u.touchOf {u.atJoin (M.code p).joinAt with pc := head} (Instr.jump head))),
       f1SendEv lbl ch]) (M.initDom p) none).DomainAt 0 i 0 :=
     fun i => f1_domainAt_ofList hdom0 (fun j e hj =>
-      ⟨fun c d => f1B_not_switch (hforms e (List.mem_of_getElem? hj)),
+      ⟨fun c d shp => f1B_not_switch (hforms e (List.mem_of_getElem? hj)),
         fun c c' d => f1B_not_spawn (hforms e (List.mem_of_getElem? hj))⟩) i
   refine Thread.silent 0 (cellFold (hw.timingCell 0) L) h0 (f1_instr_jump_of_pc hInstrF hpc)
     (Silent.jump head) (hdom _) ?_
