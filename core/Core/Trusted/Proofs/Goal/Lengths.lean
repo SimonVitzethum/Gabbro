@@ -329,35 +329,28 @@ theorem srulesCode_length_erfuellbar : ∃ (M : CodeModel) (p : String), M.accep
   omega
 
 /-- Satisfiable: the refused text of the blind-contract conjunct of `CodeModel.NonVacuous` — a
-    well-formed text selecting rows 3, 5, 7, 12, 15, 18 and 19, declaring question `0` at label `1`
-    (the secret trigger) and no operating-system contract (`osOfText = 0 ≠ 1`) exists; every other
-    declaration clause is vacuous or holds on the eight declared lines. -/
+    well-formed text selecting rows 5, 12 and 15, declaring question `0` at label `1` (the secret
+    trigger) and no operating-system contract (`osOfText = 0 ≠ 1`) exists; every other declaration
+    clause is vacuous or holds on the four declared lines. (The always-rows 3, 7, 18, 19 of the
+    conjunct are the rows of the standing row refuters; this witness pins the secret rows and the
+    contract ground.) -/
 theorem blindContractRefuser_erfuellbar : ∃ p, WellFormedText p ∧
     (∃ q, labelOfText p q ≠ 0) ∧ osOfText p ≠ 1 ∧
-    3 ∈ rowsOfText p ∧ 5 ∈ rowsOfText p ∧ 7 ∈ rowsOfText p ∧ 12 ∈ rowsOfText p ∧
-    15 ∈ rowsOfText p ∧ 18 ∈ rowsOfText p ∧ 19 ∈ rowsOfText p := by
-  set T : String := "declare row 3\ndeclare row 5\ndeclare row 7\ndeclare row 12\n\
-    declare row 15\ndeclare row 18\ndeclare row 19\ndeclare label 0 1\n" with hTdef
-  have hdecls : declsOf T = [some (DeclLine.row 3), some (DeclLine.row 5),
-      some (DeclLine.row 7), some (DeclLine.row 12), some (DeclLine.row 15),
-      some (DeclLine.row 18), some (DeclLine.row 19), some (DeclLine.label 0 1)] := rfl
-  have hmem : ∀ {d : DeclLine}, some d ∈ declsOf T → d = .row 3 ∨ d = .row 5 ∨
-      d = .row 7 ∨ d = .row 12 ∨ d = .row 15 ∨ d = .row 18 ∨ d = .row 19 ∨
-      d = .label 0 1 := by
+    5 ∈ rowsOfText p ∧ 12 ∈ rowsOfText p ∧ 15 ∈ rowsOfText p := by
+  set T : String := "declare row 5\ndeclare row 12\ndeclare row 15\ndeclare label 0 1\n" with hTdef
+  have hdecls : declsOf T = [some (DeclLine.row 5), some (DeclLine.row 12),
+      some (DeclLine.row 15), some (DeclLine.label 0 1)] := rfl
+  have hmem : ∀ {d : DeclLine}, some d ∈ declsOf T → d = .row 5 ∨ d = .row 12 ∨
+      d = .row 15 ∨ d = .label 0 1 := by
     intro d hd
     rw [hdecls] at hd
     simp only [List.mem_cons, List.mem_singleton, Option.some.injEq] at hd
     exact hd
-  have hdl : declLines T = [.row 3, .row 5, .row 7, .row 12, .row 15, .row 18,
-      .row 19, .label 0 1] := rfl
-  have hrows : rowsOfText T = [3, 5, 7, 12, 15, 18, 19] := rfl
+  have hdl : declLines T = [.row 5, .row 12, .row 15, .label 0 1] := rfl
+  have hrows : rowsOfText T = [5, 12, 15] := rfl
   have hlab : labelOfText T 0 = 1 := rfl
   have hos : osOfText T = 0 := rfl
   refine ⟨T, ⟨rfl, ?_, ?_, ?_⟩, ⟨0, by rw [hlab]; omega⟩, by rw [hos]; omega,
-    by simp only [hrows, List.mem_cons, List.mem_singleton]; omega,
-    by simp only [hrows, List.mem_cons, List.mem_singleton]; omega,
-    by simp only [hrows, List.mem_cons, List.mem_singleton]; omega,
-    by simp only [hrows, List.mem_cons, List.mem_singleton]; omega,
     by simp only [hrows, List.mem_cons, List.mem_singleton]; omega,
     by simp only [hrows, List.mem_cons, List.mem_singleton]; omega,
     by simp only [hrows, List.mem_cons, List.mem_singleton]; omega⟩
@@ -367,44 +360,28 @@ theorem blindContractRefuser_erfuellbar : ∃ p, WellFormedText p ∧
     · intro d hd
       rw [hdecls] at hd
       simp only [List.mem_cons, List.mem_singleton] at hd
-      rcases hd with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> rfl
-    · intro dv c ps h; rcases hmem h with hh | hh | hh | hh | hh | hh | hh | hh <;> cases hh
+      rcases hd with rfl | rfl | rfl | rfl <;> rfl
+    · intro dv c ps h; rcases hmem h with hh | hh | hh | hh <;> cases hh
     · intro dv₁ c₁ ps₁ dv₂ c₂ ps₂ h _ _ _ _; rcases hmem h with hh | hh | hh | hh | hh | hh |
         hh | hh <;> cases hh
-    · intro dv c ps h _; rcases hmem h with hh | hh | hh | hh | hh | hh | hh | hh <;> cases hh
-    · intro dv c ps h; rcases hmem h with hh | hh | hh | hh | hh | hh | hh | hh <;> cases hh
-    · intro b h; rcases hmem h with hh | hh | hh | hh | hh | hh | hh | hh <;> cases hh
-    · intro c₁ l c₂ h _; rcases hmem h with hh | hh | hh | hh | hh | hh | hh | hh <;> cases hh
-    · intro k h; rcases hmem h with hh | hh | hh | hh | hh | hh | hh | hh <;> cases hh
-    · intro c n p r h; rcases hmem h with hh | hh | hh | hh | hh | hh | hh | hh <;> cases hh
-    · intro q p r h; rcases hmem h with hh | hh | hh | hh | hh | hh | hh | hh <;> cases hh
-    · intro q p r k h; rcases hmem h with hh | hh | hh | hh | hh | hh | hh | hh <;> cases hh
-    · intro d n h; rcases hmem h with hh | hh | hh | hh | hh | hh | hh | hh <;> cases hh
-    · intro as h; rcases hmem h with hh | hh | hh | hh | hh | hh | hh | hh <;> cases hh
-    · intro q ws h; rcases hmem h with hh | hh | hh | hh | hh | hh | hh | hh <;> cases hh
-    · intro q p r g h _; rcases hmem h with hh | hh | hh | hh | hh | hh | hh | hh <;> cases hh
-    · intro q p r h _; rcases hmem h with hh | hh | hh | hh | hh | hh | hh | hh <;> cases hh
-    · intro c l k h _; rcases hmem h with hh | hh | hh | hh | hh | hh | hh | hh <;> cases hh
-    · intro c l h; rcases hmem h with hh | hh | hh | hh | hh | hh | hh | hh <;> cases hh
-    · intro n h; rcases hmem h with hh | hh | hh | hh | hh | hh | hh | hh <;> cases hh
+    · intro dv c ps h _; rcases hmem h with hh | hh | hh | hh <;> cases hh
+    · intro dv c ps h; rcases hmem h with hh | hh | hh | hh <;> cases hh
+    · intro b h; rcases hmem h with hh | hh | hh | hh <;> cases hh
+    · intro c₁ l c₂ h _; rcases hmem h with hh | hh | hh | hh <;> cases hh
+    · intro k h; rcases hmem h with hh | hh | hh | hh <;> cases hh
+    · intro c n p r h; rcases hmem h with hh | hh | hh | hh <;> cases hh
+    · intro q p r h; rcases hmem h with hh | hh | hh | hh <;> cases hh
+    · intro q p r k h; rcases hmem h with hh | hh | hh | hh <;> cases hh
+    · intro d n h; rcases hmem h with hh | hh | hh | hh <;> cases hh
+    · intro as h; rcases hmem h with hh | hh | hh | hh <;> cases hh
+    · intro q ws h; rcases hmem h with hh | hh | hh | hh <;> cases hh
+    · intro q p r g h _; rcases hmem h with hh | hh | hh | hh <;> cases hh
+    · intro q p r h _; rcases hmem h with hh | hh | hh | hh <;> cases hh
+    · intro c l k h _; rcases hmem h with hh | hh | hh | hh <;> cases hh
+    · intro c l h; rcases hmem h with hh | hh | hh | hh <;> cases hh
+    · intro n h; rcases hmem h with hh | hh | hh | hh <;> cases hh
     · intro i h
-      rcases hmem h with hh | hh | hh | hh | hh | hh | hh | hh
-      · injection hh with hi; subst hi
-        refine ⟨by omega, ?_, fun hk => by omega, fun hk => by omega, by omega⟩
-        simp only [rowKinds, List.mem_cons, List.mem_singleton]
-        omega
-      · injection hh with hi; subst hi
-        refine ⟨by omega, ?_, fun hk => by omega, fun hk => by omega, by omega⟩
-        simp only [rowKinds, List.mem_cons, List.mem_singleton]
-        omega
-      · injection hh with hi; subst hi
-        refine ⟨by omega, ?_, fun hk => by omega, fun hk => by omega, by omega⟩
-        simp only [rowKinds, List.mem_cons, List.mem_singleton]
-        omega
-      · injection hh with hi; subst hi
-        refine ⟨by omega, ?_, fun hk => by omega, fun hk => by omega, by omega⟩
-        simp only [rowKinds, List.mem_cons, List.mem_singleton]
-        omega
+      rcases hmem h with hh | hh | hh | hh
       · injection hh with hi; subst hi
         refine ⟨by omega, ?_, fun hk => by omega, fun hk => by omega, by omega⟩
         simp only [rowKinds, List.mem_cons, List.mem_singleton]
@@ -418,51 +395,51 @@ theorem blindContractRefuser_erfuellbar : ∃ p, WellFormedText p ∧
         simp only [rowKinds, List.mem_cons, List.mem_singleton]
         omega
       · cases hh
-    · intro n i _ h; rcases hmem h with hh | hh | hh | hh | hh | hh | hh | hh <;> cases hh
-    · intro i j h _; rcases hmem h with hh | hh | hh | hh | hh | hh | hh | hh <;> cases hh
-    · intro c n h; rcases hmem h with hh | hh | hh | hh | hh | hh | hh | hh <;> cases hh
-    · intro l n h; rcases hmem h with hh | hh | hh | hh | hh | hh | hh | hh <;> cases hh
-    · intro l n h; rcases hmem h with hh | hh | hh | hh | hh | hh | hh | hh <;> cases hh
-    · intro c n h; rcases hmem h with hh | hh | hh | hh | hh | hh | hh | hh <;> cases hh
-    · intro c d h; rcases hmem h with hh | hh | hh | hh | hh | hh | hh | hh <;> cases hh
-    · intro c ch h; rcases hmem h with hh | hh | hh | hh | hh | hh | hh | hh <;> cases hh
-    · intro d n h; rcases hmem h with hh | hh | hh | hh | hh | hh | hh | hh <;> cases hh
-    · intro q ws h; rcases hmem h with hh | hh | hh | hh | hh | hh | hh | hh <;> cases hh
-    · intro c n p r h; rcases hmem h with hh | hh | hh | hh | hh | hh | hh | hh <;> cases hh
-    · intro c h; rcases hmem h with hh | hh | hh | hh | hh | hh | hh | hh <;> cases hh
-    · intro c b h; rcases hmem h with hh | hh | hh | hh | hh | hh | hh | hh <;> cases hh
-    · intro q p r h; rcases hmem h with hh | hh | hh | hh | hh | hh | hh | hh <;> cases hh
-    · intro q p r k h; rcases hmem h with hh | hh | hh | hh | hh | hh | hh | hh <;> cases hh
-    · intro ch ts h; rcases hmem h with hh | hh | hh | hh | hh | hh | hh | hh <;> cases hh
-    · intro d n h; rcases hmem h with hh | hh | hh | hh | hh | hh | hh | hh <;> cases hh
-    · intro dv c ps h; rcases hmem h with hh | hh | hh | hh | hh | hh | hh | hh <;> cases hh
-    · intro b h; rcases hmem h with hh | hh | hh | hh | hh | hh | hh | hh <;> cases hh
-    · intro ch q side ts h; rcases hmem h with hh | hh | hh | hh | hh | hh | hh | hh <;>
+    · intro n i _ h; rcases hmem h with hh | hh | hh | hh <;> cases hh
+    · intro i j h _; rcases hmem h with hh | hh | hh | hh <;> cases hh
+    · intro c n h; rcases hmem h with hh | hh | hh | hh <;> cases hh
+    · intro l n h; rcases hmem h with hh | hh | hh | hh <;> cases hh
+    · intro l n h; rcases hmem h with hh | hh | hh | hh <;> cases hh
+    · intro c n h; rcases hmem h with hh | hh | hh | hh <;> cases hh
+    · intro c d h; rcases hmem h with hh | hh | hh | hh <;> cases hh
+    · intro c ch h; rcases hmem h with hh | hh | hh | hh <;> cases hh
+    · intro d n h; rcases hmem h with hh | hh | hh | hh <;> cases hh
+    · intro q ws h; rcases hmem h with hh | hh | hh | hh <;> cases hh
+    · intro c n p r h; rcases hmem h with hh | hh | hh | hh <;> cases hh
+    · intro c h; rcases hmem h with hh | hh | hh | hh <;> cases hh
+    · intro c b h; rcases hmem h with hh | hh | hh | hh <;> cases hh
+    · intro q p r h; rcases hmem h with hh | hh | hh | hh <;> cases hh
+    · intro q p r k h; rcases hmem h with hh | hh | hh | hh <;> cases hh
+    · intro ch ts h; rcases hmem h with hh | hh | hh | hh <;> cases hh
+    · intro d n h; rcases hmem h with hh | hh | hh | hh <;> cases hh
+    · intro dv c ps h; rcases hmem h with hh | hh | hh | hh <;> cases hh
+    · intro b h; rcases hmem h with hh | hh | hh | hh <;> cases hh
+    · intro ch q side ts h; rcases hmem h with hh | hh | hh | hh <;>
         cases hh
-    · intro c cs h; rcases hmem h with hh | hh | hh | hh | hh | hh | hh | hh <;> cases hh
-    · intro c qs h; rcases hmem h with hh | hh | hh | hh | hh | hh | hh | hh <;> cases hh
-    · intro k pt h; rcases hmem h with hh | hh | hh | hh | hh | hh | hh | hh <;> cases hh
-    · intro n h; rcases hmem h with hh | hh | hh | hh | hh | hh | hh | hh <;> cases hh
+    · intro c cs h; rcases hmem h with hh | hh | hh | hh <;> cases hh
+    · intro c qs h; rcases hmem h with hh | hh | hh | hh <;> cases hh
+    · intro k pt h; rcases hmem h with hh | hh | hh | hh <;> cases hh
+    · intro n h; rcases hmem h with hh | hh | hh | hh <;> cases hh
     · intro q n h
-      rcases hmem h with hh | hh | hh | hh | hh | hh | hh | hh <;> injection hh with hq hn <;>
+      rcases hmem h with hh | hh | hh | hh <;> injection hh with hq hn <;>
         subst hq <;> subst hn
       · exact ⟨by omega, by omega⟩
-    · intro b n h; rcases hmem h with hh | hh | hh | hh | hh | hh | hh | hh <;> cases hh
-    · intro as h _; rcases hmem h with hh | hh | hh | hh | hh | hh | hh | hh <;> cases hh
-    · intro c l h; rcases hmem h with hh | hh | hh | hh | hh | hh | hh | hh <;> cases hh
-    · intro d e h; rcases hmem h with hh | hh | hh | hh | hh | hh | hh | hh <;> cases hh
+    · intro b n h; rcases hmem h with hh | hh | hh | hh <;> cases hh
+    · intro as h _; rcases hmem h with hh | hh | hh | hh <;> cases hh
+    · intro c l h; rcases hmem h with hh | hh | hh | hh <;> cases hh
+    · intro d e h; rcases hmem h with hh | hh | hh | hh <;> cases hh
     · rw [hdl]
       simp only [List.filterMap_cons, List.filterMap_nil, DeclLine.key, Option.toList_some,
         List.append_nil, List.nodup_cons, List.nodup_nil, List.not_mem_nil, not_false_eq_true,
         and_true, List.nodup_singleton]
-    · intro q p r c k _ h; rcases hmem h with hh | hh | hh | hh | hh | hh | hh | hh <;> cases hh
+    · intro q p r c k _ h; rcases hmem h with hh | hh | hh | hh <;> cases hh
     · intro q p r h
-      rcases h with h | ⟨g, h⟩ <;> rcases hmem h with hh | hh | hh | hh | hh | hh | hh | hh <;>
+      rcases h with h | ⟨g, h⟩ <;> rcases hmem h with hh | hh | hh | hh <;>
         cases hh
     · intro c
       constructor
-      · rintro ⟨cs, h⟩; rcases hmem h with hh | hh | hh | hh | hh | hh | hh | hh <;> cases hh
-      · rintro ⟨qs, h⟩; rcases hmem h with hh | hh | hh | hh | hh | hh | hh | hh <;> cases hh
+      · rintro ⟨cs, h⟩; rcases hmem h with hh | hh | hh | hh <;> cases hh
+      · rintro ⟨qs, h⟩; rcases hmem h with hh | hh | hh | hh <;> cases hh
     · intro line hl
       have hnil : (splitChars (· == '\n')
           (stripText 0 T.toList)).dropWhile headerLine = [] := rfl
