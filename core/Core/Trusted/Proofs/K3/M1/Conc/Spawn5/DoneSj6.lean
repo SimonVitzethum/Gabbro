@@ -23,7 +23,7 @@ theorem sj1_thread_append_stop {C : Code} (hF : SjInstrTableF C)
     {dom0 : Ctx → Nat} (hdom1 : dom0 1 = 0) {dur : Option (Nat × Nat)}
     {L : List Ev} {qlab : Nat → Nat} (hL : ∀ e ∈ L, SjBEventForm qlab e)
     {hw : Hw} {t : TCtl} (ht : SjBInv1 t) :
-    ∃ tickEv touchEv shp,
+    ∃ tickEv touchEv (shp : Nat),
       Thread (Execution.ofList (L ++ [.endCtx 1 ((t.atJoin C.joinAt).ctlLab), tickEv, touchEv]) dom0 dur) C hw 1 t
           (idxList L.length [.endCtx 1 ((t.atJoin C.joinAt).ctlLab), tickEv, touchEv]) ∧
       tickEv = .tick 1 (hw.dur .stop (cellFold (hw.timingCell 0) L) (t.view .stop)) false ∧
