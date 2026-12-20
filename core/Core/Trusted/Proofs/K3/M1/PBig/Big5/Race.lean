@@ -40,7 +40,11 @@ theorem pBig_raceFree_of_reaches {M : CodeModel} {h : Hw}
         ⟨ri, rj, l, hi, hj, hwi, hrj, hne, hnhb1, hnhb2⟩ |
         ⟨c, a, b, d, ee, hi, hj, -, hij, hnhb⟩ |
         ⟨c, key, n, p, al, d, ee, hi, hj, -, hij, hnhb⟩ |
-        ⟨ri, l, c', ee, hi, hri, hj, -, -, hnhb1, hnhb2⟩)
+        ⟨ri, l, c', ee, hi, hri, hj, -, -, hnhb1, hnhb2⟩ |
+        ⟨c, v, ev, a, d, l, cw, vw, ew, hi, hj, -, -, -, -, hnhb1, hnhb2⟩ |
+        ⟨l, cw, vw, ew, c, v, ev, a, d, hi, hj, -, -, -, -, hnhb1, hnhb2⟩ |
+        ⟨c, v, ev, c', e, hi, hj, -, -, hnhb1, hnhb2⟩ |
+        ⟨l, cw, vw, ew, c', e, hi, hj, -, -, -, -, hnhb1, hnhb2⟩)
     · rcases hstep hi with ⟨d, rd, heq⟩ | ⟨cell, w, heq⟩ | hfi
       · cases heq
       · cases heq
@@ -261,6 +265,29 @@ theorem pBig_raceFree_of_reaches {M : CodeModel} {h : Hw}
         · exact hnhb1 (pBig_hb_po hlt hi hj hctxi.1 hctxi.2 rfl)
         · exact absurd heq hijne
         · exact hnhb2 (pBig_hb_po hgt hj hi hctxi.1.symm rfl hctxi.2)
+    · rcases hstep hi with ⟨d0, rd0, heq⟩ | ⟨cell, w, heq⟩ | hfi
+      · cases heq
+      · cases heq
+      · rcases hstep hj with ⟨d0, rd0, heq⟩ | ⟨cell, w, heq⟩ | hfj
+        · cases heq
+        · cases heq
+        · have h1 := hfj.1
+          simp only [PBigForm, reduceCtorEq, false_or, exists_false, false_and, or_false] at h1
+    · rcases hstep hi with ⟨d0, rd0, heq⟩ | ⟨cell, w, heq⟩ | hfi
+      · cases heq
+      · cases heq
+      · have h1 := hfi.1
+        simp only [PBigForm, reduceCtorEq, false_or, exists_false, false_and, or_false] at h1
+    · rcases hstep hi with ⟨d0, rd0, heq⟩ | ⟨cell, w, heq⟩ | hfi
+      · cases heq
+      · cases heq
+      · have h1 := hfi.1
+        simp only [PBigForm, reduceCtorEq, false_or, exists_false, false_and, or_false] at h1
+    · rcases hstep hi with ⟨d0, rd0, heq⟩ | ⟨cell, w, heq⟩ | hfi
+      · cases heq
+      · cases heq
+      · have h1 := hfi.1
+        simp only [PBigForm, reduceCtorEq, false_or, exists_false, false_and, or_false] at h1
   · intro i f c cap e hi _ hfbind _ _ hfilt
     rcases hstep hi with ⟨d, rd, heq⟩ | ⟨cell, w, heq⟩ | hfi
     · cases heq
