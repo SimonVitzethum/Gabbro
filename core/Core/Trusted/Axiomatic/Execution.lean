@@ -36,6 +36,13 @@ structure Execution where
   img0 : Nat → Nat := fun _ => 0
   ua0 : Nat → Nat := fun _ => 0
 
+/-- The word `l` holds at the start of `x`: its start durable image `x.img0 l` inside the durable
+    region, zero outside it (and everywhere at the canonical zero start). -/
+def Execution.seedVal (x : Execution) (l : Nat) : Nat :=
+  match x.durRegion with
+  | some (b, n) => if b ≤ l ∧ l < b + n then x.img0 l else 0
+  | none => 0
+
 /-- The device write `e` through handle `h` at `w` is the newest unconsumed device write at `l`
     before `u`: it writes `l`, no later writing device write at `l` intervenes, and no drain of
     `l` and no crash between it and `u` consumed or forgot it (the propositional form of the

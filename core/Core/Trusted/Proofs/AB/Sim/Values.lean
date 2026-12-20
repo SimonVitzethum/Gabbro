@@ -249,7 +249,12 @@ theorem readValue_vis {s : State} {evs pre : List Ev} {domB : Ctx → Nat} {τ :
     have hword := hvis.word addr
     rw [hv] at hword
     have hs0 : (Execution.ofList evs domB dR).seedVal addr = 0 := by
-      cases dR <;> simp [Execution.seedVal]
+      cases dR with
+      | none => rfl
+      | some bn =>
+        obtain ⟨b, n⟩ := bn
+        show (if b ≤ addr ∧ addr < b + n then (0 : Nat) else 0) = 0
+        split <;> rfl
     show s.word addr = (Execution.ofList evs domB dR).seedVal addr
     rw [hs0]
     exact hword
@@ -306,7 +311,12 @@ theorem readsAt_of {s : State} {c : Ctx} {evs pre : List Ev} {domB : Ctx → Nat
     have hword := E.vis.word addr
     rw [hv] at hword
     have hs0 : (Execution.ofList evs domB dR).seedVal addr = 0 := by
-      cases dR <;> simp [Execution.seedVal]
+      cases dR with
+      | none => rfl
+      | some bn =>
+        obtain ⟨b, n⟩ := bn
+        show (if b ≤ addr ∧ addr < b + n then (0 : Nat) else 0) = 0
+        split <;> rfl
     refine ⟨?_, fun u hu huτ hsure => ?_⟩
     · show s.word addr = (Execution.ofList evs domB dR).seedVal addr
       rw [hs0]
