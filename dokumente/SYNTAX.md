@@ -17,10 +17,13 @@ attributes are satisfied.
 > **Logic** the programmer writes anyway, in every language.
 
 The model in `core/` is the definition of the language; `PERFECT-MODEL.md` is the sole
-definition of the goal. The attributed grammar is a typed inductive family there,
-its meaning a **total** function, and the outcome type of that function has
-exactly two error constructors — `logik` (a clause the writer wrote does not hold) and
-`hardware` (an assumption about the machine does not hold). §16 below lists what the theorem does **not** say.
+definition of the goal. The trusted base reads a program as core text: one instruction,
+declaration or clause per line. Its skeleton forms (`Stmt` in `Core.Trusted.Decl.Ast`)
+elaborate to instructions (`elaborateStmt`), its `declare` header is read from the text
+itself (`Decl.ofText`, `rowsOfText`, `osOfText`), and the goal (`GabbroGoal`) speaks over
+machines A, B and S under the selected catalogue rows. Surface forms beyond that skeleton
+live outside tier 1 (PERFECT-MODEL §8.7); where this file names a form the model has no
+constructor for, the form is marked **open** below. §16 states the goal in those terms.
 
 > **Marks in this file.** «SG-n» numbers are stable identifiers for productions, attributes
 > and words. `SUGAR` is a spelling that rewrites to the attributed form. Every
@@ -32,12 +35,15 @@ exactly two error constructors — `logik` (a clause the writer wrote does not h
 ## State
 
 Every EBNF rule used in this file is defined in this file, and every production
-carries an attribute reading: it names its constructor or its sugar. The vocabulary
-in §Vocabulary is closed; words reserved solely for removal refusals (`asm`, `prim`,
-`raw`, `entrust`, `extern`) are not vocabulary words. The guardian
-(`instrumente/pruefe-lean.py`) holds closure of the rules, reachability from
-`program`, terminals covered by the vocabulary, and the reserved-word table. A number
-in this file that a guardian contradicted is wrong here, not there.
+carries an attribute reading: it names its constructor or its sugar, or says **open**
+where the model in `core/` has no constructor for the form. The vocabulary
+in §Vocabulary is closed; words reserved solely for refusal (`asm`, `prim`,
+`raw`, `entrust`, `extern`) are not vocabulary words. No guardian checks this file:
+`instrumente/pruefe-lean.py` builds the Lean package and checks the Lean rules, and it
+has no SYNTAX check (no closure, reachability or vocabulary check over this text). The
+inventories in `core/` (`Core.Ast.Inventory`, `Core.Staged.Decl.Inventory`) list the
+productions and forms as data; they do not make this file checked. A form listed there
+without a constructor is open, not admitted.
 
 ---
 
@@ -60,26 +66,25 @@ in this file that a guardian contradicted is wrong here, not there.
 
 ---
 
-## Vocabulary — closed, 254 words
+## Vocabulary — closed
 
 ```
   Structure  module pub use type opaque linear ghost tagged const static fn
              spec impl divergent section arch when
   Contracts  requires ensures maintains refines breaking effects costs where in
-              exhaustive old narrow to induction order advances retires deadline
+              exhaustive old narrow to induction order advances retires
   Effects    reads writes locks masks allocs consumes borrows moves mints publishes diverges pure
   Control    if else match traverse over by touches retry forever while for until
-             bounded progress on_exceeded per_pass return let mut
+             bounded on_exceeded per_pass return let mut
              unvisited consuming leave leaves next ops result
              exchange update returns insert remove relabel
   Pointers   ptr normal mmio dma code boot r w rw x own
   Library    format table slot invariant reason state transition device reg
              class fields bank at stride count backed mirrors from depends owner
-             assume falsifier unfalsifiable axiom lock protects rank group concurrent rcu observes reclaims
+             lock protects rank group concurrent rcu observes reclaims
              check checks claim measures gates can_fail floor counterprobe expects
              endian little big reserved
-             library payload translator for
-             profile rounding fp_contract memory_model interrupt_routing
+             payload
              arena capacity alloc reset grow pb blw free
              offset_into index into option chain wrapping
              atomic acquire release seq relaxed nothing accumulates merge decreases
@@ -89,7 +94,7 @@ in this file that a guardian contradicted is wrong here, not there.
              per cpu ist nested masked awaits port step via
   Foreign      syscall abi number errors kernel target
   Domains    slots of chain descendants ancestors queue elems fields threads
-             reaches via tree parent child sibling observed occupied
+             reaches via tree parent child sibling occupied
   Types      u8 u16 u32 u64 i8 i16 i32 i64 f32 f64 rounded finite bool never w1c rc
   Builtin    sizeof lenof aligned forall exists true false Self Some None
   Images     image interface implements unload accel area mem
@@ -114,7 +119,7 @@ production and a name, and each is decided by the grammar and not by a list:
 2. **`old` and `result`** — words inside a contract clause, names everywhere else;
 3. **a named `typeexpr` and a named `space`** — the keyword arms stand above the name arm.
 
-**Sixteen of the 247 are still not names.**
+**The following are still not names.**
 Every one of the sixteen names below the position that forces it -- a use-site occurrence
 always parses as the keyword form, so a variable of that name could be bound and never
 read back:
@@ -145,8 +150,7 @@ above the name arm at their positions.
 
 Contextual words include `syscall` `abi` `number` `errors` `kernel`, `target` (§12.3),
 `arena` `capacity` `alloc` `reset`, `grow` (§9.1), `pb` + `blw` (unbounded heap with
-sampling, §9.1), `free` (slot release, §9.1), `profile` `rounding` `fp_contract`
-`memory_model` `interrupt_routing`, `translator` `for`, `payload`, `depends`. A word
+sampling, §9.1), `free` (slot release, §9.1), `payload`, `depends`. A word
 of the table is a keyword only where the grammar expects one; freeing one of the
 sixteen would break a read at the forcing position.
 
@@ -215,7 +219,7 @@ entry name is an identifier, and `syscall` as a `ctx` word stays one there.
 reports, the vocabulary table. German stays in the working documents of the folder, in source
 comments and in every identifier a *user* chooses.
 
-Strings only in `claim`, `reason`, `assume`, `retires … unfalsifiable` and `section`.
+Strings only in `claim`, `reason` and `section`.
 
 *Lean:* the lexis has no constructor. A Lean term is a **tree**, and a tree has no tokens; the
 map from the token stream to the tree is the parser. Nothing in the theorem depends on it.
@@ -228,9 +232,9 @@ map from the token stream to the tree is the parser. Nothing in the theorem depe
 program    = { item } ;
 item       = [ buildgate ]
              ( moduledecl | usedecl | typedecl | constdecl | staticdecl | fndecl
-             | format | table | arena | reason | state | device | assume | axiom | check
+             | format | table | arena | reason | state | device | check
              | atomicdecl | lockdecl | rcudecl | groupDecl | concurrentdecl | accdecl | walkdecl | entrydecl
-             | bootdecl | syscalldecl | targetdecl | translatordecl | profiledecl | requiresprofile ) ;
+             | bootdecl | syscalldecl | targetdecl ) ;
 buildgate  = "when" "TESTBUILD" ;                              (* «TB» *)
 (* The build gate: `gabbro build --testbuild` opens it, its absence is the shipping build, and a
    gated item then produces NO line of C. `G001` holds the one direction that breaks (ungated
@@ -252,11 +256,13 @@ entrydecl  = "entry" ident [ "vector" constexpr ] [ "via" ident ] "arch" ident "
 entryextra = "stack" ident [ "per" "cpu" ] [ "ist" constexpr ]
              [ "nested" ( "never" | "masked" | "bounded" constexpr ) ] ;
 (* The user side of a system call («SS-1», §12.1). The checker holds the
-   declaration against its own shape (`N063`-`N068`, `A005`/`A006`). *)
+   declaration against its own shape (`N063`-`N068`, `A005`/`A006`). The `arch` words at
+   `boot`, `entry`, `syscall`/`target` bindings are platform-unit and target-selection
+   data only (LOW-LEVEL-SYNTAX-PLAN §1 rule 3); no other form binds an architecture. *)
 syscalldecl = "syscall" ident
               ( ";"                                               (* a variable *)
               | "(" [ params ] ")" [ "->" typeexpr ] [ "or" ident ]
-                ( "abi" ident "arch" ident sysbind syscontract syspair
+                ( "abi" ident "arch" ident sysbind syscontract ";"
                 | "via" ident syscontract ";" ) ) ;
 sysbind     = "number" constexpr
               "regs" "in"  "{" [ regbind { "," regbind } [ "," ] ] "}"
@@ -268,17 +274,17 @@ syscontract = [ "requires" predlist ]
               [ "ensures"  predlist ]
               "effects" "{" efflist "}"
               [ "costs" "<=" expr "ops" ] ;
-syspair     = "assume" ident ( "falsifier" ident | "unfalsifiable" string ) ";"
-            | "kernel" path ";" ;
 targetdecl  = "target" ident
               ( ";"                                               (* the selection *)
               | "abi" ident "arch" ident "{" { targetbind } "}" ) ;
-targetbind  = ident "=" sysbind syspair ;
+targetbind  = ident "=" sysbind ;
+(* No pairing clause stands at a gate or a binding: which host contract applies is the
+   selected catalogue row (`declare os N`, §12), never a per-gate assumption. *)
 (* A system call as a NAMED VARIABLE (§12.3): `syscall V;`
    declares it; a gate written `via V` carries its contract, effects and costs and NO
-   kernel; each `target T abi A arch X { V = sysbind syspair }` binds the variable for one
+   kernel; each `target T abi A arch X { V = sysbind }` binds the variable for one
    kernel ABI, and `target T;` selects the active one (or `--target T`). The literal form
-   (`abi … sysbind … syspair` at the gate) stays for units without targets (`N567`). *)
+   (`abi … sysbind;` at the gate) stays for units without targets (`N567`). *)
 (* `{ "stack" ident }` between `regs out` and `clobbers` names
    the handed-stack register AS a stack -- the one clause that may claim stack-ness, at
    most once (`N447`). It names a register bound in `regs in`, kept and answered (`N446`).
@@ -288,11 +294,10 @@ errmap     = ident [ "=" constexpr ] "=>" ident ;
    binding sends; without it, the reason case's declared value. *)
 accdecl    = "accumulates" ident ":" typeexpr
              "merge" ( "max" | "min" | "add" | "or" | "and" )
-             [ "per" "cpu" constexpr ] [ "assume" ident ] ";" ;
+             [ "per" "cpu" constexpr ] ";" ;
 (* `per cpu N` is the CELL COUNT, optional in the grammar and compulsory for lowering. The
-   current core is a machine question, a foreign body (`gabbro_kern()`), not an expression.
-   `assume a` names the hardware assumption witnessing the generated query:
-   without it the unit elaborates but no query list admits it. *)
+   current core is a machine question, not an expression. No assumption is named here:
+   which core a cell belongs to is read from the run, not assumed in the text. *)
 moduledecl = [ "pub" ] "module" path [ "[" gparams "]" ] "{" { item } "}" ;
 usedecl    = [ "pub" ] "use" ( path | ident "=" path "::" "[" garglist "]" ) ";" ;
 (* Name spaces of linked projects: a project writes paths from its OWN root. A path whose first segment is the local name of a
@@ -358,13 +363,13 @@ An item without a module substitution rule is refused as `parametric-module-item
 | production | reading | Lean |
 |---|---|---|
 | `program`, `moduledecl`, `usedecl` | names are static; a module is a namespace, not a construct | `Deklaration` — one per translation unit |
-| `constdecl` | a `const` is a **literal** at every use | `Expr.lit n : Expr Γ Λ (.int n n)` |
-| `constdecl` of array type (`arraylit`) | a const table is its **folded elements** at every use; the count is the declared one, each element lies in the element type (`K191`/`K194`) | no constructor; the model certificate is the `List.all` predicate `konstZert` |
-| `staticdecl` | a `static` is a **global carrier** with its guards (§11) | `D.Glob`, `D.gtyp`, `D.gbraucht` |
-| `bootdecl`, `entrydecl` | a foreign body with a contract: what enters, what leaves, what it clobbers | `D.Ax` — an axiom with `aparams`, `aerg`, `aschreibt` («SG-18») |
-| `syscalldecl` (§12.1) | the user side of a system call: ABI binding, generated errno decoding, ghost OS state, assumption or kernel pairing; **`stack` + `child`** — the checked clone handoff (`N446`–`N452`, `N456`/`N457`) | `D.Ax` with `sysabi` — number, register map, clobbers; the answer type is the `ok value | reason r` sum, `einpassen` holds the raw answer against it; the child is a spawned thread |
-| `targetdecl`, `syscall V;`, `via V` (§12.3) | **a gate's kernel is a binding, not its text**: the parser fills every `via` gate from the active target's binding before any pass runs, and the checker holds every binding (`N562`-`N567`, inactive targets included) | none of its own — the filled gate is the `syscalldecl` row above; the target's named assumption is the gate's `D.Ax` assumption |
-| `accdecl` | a global plus a **generated** assignment `A = merge(A, v)` | `D.Glob` + `Stmt.assignGlob` (SUGAR) |
+| `constdecl` | a `const` is a **literal** at every use | `open` |
+| `constdecl` of array type (`arraylit`) | a const table is its **folded elements** at every use; the count is the declared one, each element lies in the element type (`K191`/`K194`) | no constructor; the model certificate is the `open` predicate `konstZert` |
+| `staticdecl` | a `static` is a **global carrier** with its guards (§11) | `open` |
+| `bootdecl`, `entrydecl` | a platform entry binding with a contract: what enters, what leaves, what it clobbers | open — no constructor in tier 1 |
+| `syscalldecl` (§12.1) | the user side of a system call: ABI binding, generated errno decoding, ghost OS state; the host contract is the selected row (`declare os N`, §12); **`stack` + `child`** — the checked clone handoff (`N446`–`N452`, `N456`/`N457`) | open in tier 1; the host side is `S.osCatalogue` |
+| `targetdecl`, `syscall V;`, `via V` (§12.3) | **a gate's kernel is a binding, not its text**: the parser fills every `via` gate from the active target's binding before any pass runs, and the checker holds every binding (`N562`-`N567`, inactive targets included) | open — no constructor in tier 1 |
+| `accdecl` | a global plus a **generated** assignment `A = merge(A, v)` | `open` + `open` (SUGAR) |
 | `buildgate` | a filter on the item list; the theorem is about the items that are there | none |
 
 > **What `entry … dispatch` does NOT carry — named in §16.** The contract says what a foreign
@@ -585,19 +590,19 @@ change, address table or allocation is introduced.
 
 | production | attribute | Lean |
 |---|---|---|
-| `intty` with `in lo .. hi` | a value **is** a number with its two bound proofs; a value outside its range is not constructible | `Ty.int lo hi`, `Wert D (.int lo hi) = Zahl lo hi` |
-| `indexty` | `0 ..< count` of the named table; `option` adds `None` | `Ty.index n := .int 0 (n-1)`, `Ty.opt n`, value `Option (Zahl 0 (n-1))` («SG-4») |
-| `floatty` with `in` | a value is a machine float **with proofs** that it is finite and inside the range | `Ty.fl lo hi`, `Gleit lo hi` («SG-17») |
-| `boolty` | | `Ty.bool` |
-| `nevertype` | the type without a value: a body `-> never` can derive **no** `return` | `Ty.never`, `Wert D .never = Empty` («SG-18») |
-| `variants` (`tagged`) | a case index **and** its payload, no other shape | `Ty.sum cases`, value `Σ i, Nutzlast (cases.get i)` |
-| `reason` values (§9) | one of `n` declared grounds; a parameter, a result, an argument, a bound call value | `Ty.why n`, value `Fin n` |
-| `fnptr` | the value is a function that **conforms to this signature** — the proof travels with the value | `Ty.fnptr sig`, value `{f // D.passt f sig = true}` («SG-8», `SigPasst`) |
-| `ptrty` (§3) | a capability naming a declared carrier and a right | `Ty.ptr tab rw` |
-| `linear type m [order]` | a resource in the context Λ, with a stage | `D.Marke`, `D.stufen`, `Res.marke m stufe` («SG-14») |
-| `structty`, `array`, `path` to a type | Named records retain a nominal identity and ordered field types; arrays retain element type and count. Carrier access separately uses the declared table schema (§9). | `Ty.prodOf`, `Ty.arr`; `URecord.ty` in `Parser/Elab/Uebersetze/Records/Schema.lean` |
+| `intty` with `in lo .. hi` | a value **is** a number with its two bound proofs; a value outside its range is not constructible | `open`, `Wert D (.int lo hi) = Zahl lo hi` |
+| `indexty` | `0 ..< count` of the named table; `option` adds `None` | `open`, value `Option (Zahl 0 (n-1))` («SG-4») |
+| `floatty` with `in` | a value is a machine float **with proofs** that it is finite and inside the range | `open`, `Gleit lo hi` («SG-17») |
+| `boolty` | | `open` |
+| `nevertype` | the type without a value: a body `-> never` can derive **no** `return` | `open`, `Wert D .never = Empty` («SG-18») |
+| `variants` (`tagged`) | a case index **and** its payload, no other shape | `open`, value `open` |
+| `reason` values (§9) | one of `n` declared grounds; a parameter, a result, an argument, a bound call value | `open`, value `Fin n` |
+| `fnptr` | the value is a function that **conforms to this signature** — the proof travels with the value | `open`, value `open` («SG-8», `open`) |
+| `ptrty` (§3) | a capability naming a declared carrier and a right | `open` |
+| `linear type m [order]` | a resource in the context Λ, with a stage | `open` («SG-14») |
+| `structty`, `array`, `path` to a type | Named records retain a nominal identity and ordered field types; arrays retain element type and count. Carrier access separately uses the declared table schema (§9). | `open` in `open` |
 | a record as a **value** (`-> P`, `p : P`, `let x : P`, `P(a: …)`) | Construction supplies each declared field once with its declared type; parameters, results and projections preserve the record identity. One-field records use the same rule. `bool` fields remain truth values through construction, inference, projection, calls and returns (`if r.ok`, `!r.ok`); numeric fields are not predicates. Missing/duplicate/unknown fields and unsupported placement/where/resource metadata refuse. | `URecord` |
-| `opaque` | no operation but equality and passing — a range `n .. n`-free `int` with no arithmetic derivable *(by absence of a constructor, not by a rule)* | `Ty.int` without `add`/… at the use site; the pass `M1` today, the derivation tomorrow |
+| `opaque` | no operation but equality and passing — a range `n .. n`-free `int` with no arithmetic derivable *(by absence of a constructor, not by a rule)* | `open` without `add`/… at the use site; the pass `M1` today, the derivation tomorrow |
 | `field … @ bitpos`, `embeds`, `offset_into`, `reserved`, `where` | layout is the EMITTER's; the value read is of the field's type and `where` is a check at the read (§9, `Block.check`) | layout: none («SG-16», §16 (4)) |
 
 ### Tuples
@@ -649,13 +654,13 @@ out of a carrier is a copy, not a view.
 
 | | rule | Lean |
 |---|---|---|
-| **what a pointer points at** | a `ptr<space, right> T` is a value of type *"the carrier `T`, number `n`, with right `rw`"*. Its only producer is the name of a **declared** carrier (`&T`, §4); there is no address of an expression and no arithmetic on a pointer | `Ty.ptr n rw`; `Expr.ptrOf t n (ht : D.tabNr n = some t) rw` |
-| **an access through a pointer** | `p->f`, `p[i].f` is **the same access as `T.slots[i].f`**, with the same guards: `Held(L)` for a `protects`-guarded carrier, the ownership mark for an `owner`-guarded one (§9), and the index of the carrier's index type. A pointer is not a way past the guards | `Expr.thru p t ht f i hL` with `hL : darf D t Λ`; theorem `zeiger_hat_waechter` |
-| **a write through a pointer** | needs the type `ptr<…, rw>` **and** the write right of the enclosing contract on `T` (`R002`/`R003` as shape) | `Stmt.assignThru (p : Expr … (.ptr n true)) … (hw : V.schreibt t = true)`; theorem `zeiger_schreibt_mit_recht` |
-| **two pointers to one carrier** | are two names for the same slots, and that is **harmless**: there is one world, an access reads the world, a write writes it — the stale-answer case of `udp-echo.gab` is a *value* stored in a variable, not a *view*. **A value copied out of a carrier is a copy**; the grammar has no reference to a value. **At a CALL it is not harmless:** two pointer arguments of one root, one of the two parameters writable or `own`, are refused (`R014`; an untraceable pointer is unknown and equals every root), and an exported function that assumes two pointer parameters distinct says so (`R015`, a hint) | no alias question arises in `World D`: theorem `exec_rahmen` holds for every alias; at the call boundary `ParamGetrennt` / `ObjGetrennt` and `r014_objGetrennt` |
-| **`own`** | the ownership **mark** of §9 (`table … owner m`): a parameter `ptr<…, own@m> T` is SUGAR for *"`T` is `owner m` and the callee `borrows m`"* — the mark is loaned for the call (`OwnerFlow.loans`) and comes back on normal return (`nachSig` erases and re-appends it; ordinary `produziert` still never mints an ownership mark). Two `own` parameters of one carrier are then not derivable (`R004`): the mark is one («SG-9») | `D.eigner`, `eigner_nie_erzeugt`, `Expr.thruOwn`, `Stmt.assignThruOwn` |
+| **what a pointer points at** | a `ptr<space, right> T` is a value of type *"the carrier `T`, number `n`, with right `rw`"*. Its only producer is the name of a **declared** carrier (`&T`, §4); there is no address of an expression and no arithmetic on a pointer | `open` |
+| **an access through a pointer** | `p->f`, `p[i].f` is **the same access as `T.slots[i].f`**, with the same guards: `Held(L)` for a `protects`-guarded carrier, the ownership mark for an `owner`-guarded one (§9), and the index of the carrier's index type. A pointer is not a way past the guards | `open` with `hL : darf D t Λ`; theorem `open` |
+| **a write through a pointer** | needs the type `ptr<…, rw>` **and** the write right of the enclosing contract on `T` (`R002`/`R003` as shape) | `open`; theorem `open` |
+| **two pointers to one carrier** | are two names for the same slots, and that is **harmless**: there is one world, an access reads the world, a write writes it — the stale-answer case of `udp-echo.gab` is a *value* stored in a variable, not a *view*. **A value copied out of a carrier is a copy**; the grammar has no reference to a value. **At a CALL it is not harmless:** two pointer arguments of one root, one of the two parameters writable or `own`, are refused (`R014`; an untraceable pointer is unknown and equals every root), and an exported function that assumes two pointer parameters distinct says so (`R015`, a hint) | no alias question arises in `World D`: theorem `open` holds for every alias; at the call boundary `open` / `open` and `r014_objGetrennt` |
+| **`own`** | the ownership **mark** of §9 (`table … owner m`): a parameter `ptr<…, own@m> T` is SUGAR for *"`T` is `owner m` and the callee `borrows m`"* — the mark is loaned for the call (`OwnerFlow.loans`) and comes back on normal return (`nachSig` erases and re-appends it; ordinary `produziert` still never mints an ownership mark). Two `own` parameters of one carrier are then not derivable (`R004`): the mark is one («SG-9») | `open`, `open` |
 | **`space`** | the barrier follows from the space; the space of a carrier is a declaration fact and the lowering's concern | none — a declaration attribute; `retires … from space` (§6) names it |
-| **`x`** | code space; a pointer with `x` is a `fnptr` (§2) for executable code | `Ty.fnptr` |
+| **`x`** | code space; a pointer with `x` is a `fnptr` (§2) for executable code | `open` |
 
 > **Bytes («SG-16»).** A byte carrier is a table
 > whose field is `u8 in 0 .. 255`; `n` bytes from index `i` are ONE number in `0 .. 256ⁿ−1`
@@ -887,43 +892,43 @@ overhead. These syntax extensions do not change the model's guarantees.
 
 | spelling | attribute on the operands | range of the result | Lean |
 |---|---|---|---|
-| `a + b` | `a : lo₁..hi₁`, `b : lo₂..hi₂` | `lo₁+lo₂ .. hi₁+hi₂` | `Expr.add` |
-| `a - b` | | `lo₁−hi₂ .. hi₁−lo₂` | `Expr.sub` |
-| `-a` | | `−hi .. −lo` | `Expr.neg` |
-| `a * b` | | the min and max of the four corners | `Expr.mul` |
-| `a / b`, `a % b` over `0 ..` | **`a : 0 ..`, `b : 1 ..`**: over non-negative operands truncating division and integer division coincide, and `0 ≤ a/b ≤ hi₁`, `0 ≤ a%b ≤ hi₂−1` are theorems | `0 .. hi₁`, `0 .. hi₂−1` | `Expr.div h0 h1`, `Expr.rem` |
-| `a / b`, `a % b` signed | **`b : 1 ..` or `b : .. −1`** — the divisor's range excludes zero (`M102` exactly); the quotient is truncating `tdiv`, and `\|a/b\| ≤ \|a\|`, `\|a%b\| < \|b\|` are theorems («SG-3») | `−M .. M` with `M = max \|lo₁\| \|hi₁\|`; `−(N−1) .. N−1` with `N = max \|lo₂\| \|hi₂\|` | `Expr.sdiv hb`, `Expr.srem hb`; theorem `sdivision_ohne_null` |
-| `a & b` | both `0 ..` | `0 .. hi₁` | `Expr.band` |
-| `a \| b`, `a ^ b`, `~a` | both `0 ..`, and the declared width `w` with `hi₁, hi₂ < 2^w` (`M137`) | `0 .. 2^w − 1` | `Expr.bor w`, `Expr.bxor w` |
-| `a << b`, `a >> b` | both `0 ..` | `0 .. hi₁·2^hi₂`, `0 .. hi₁` | `Expr.shl`, `Expr.shr` |
-| `a +% b`, `a -% b`, `a *% b` | both exactly `0 .. 2^N − 1`, unsigned, same width (`M153` otherwise, naming `+\|`); a literal operand takes the other's range when its value lies in it | `0 .. 2^N − 1` | `Zahl.addW/subW/mulW` |
-| `a <<% b` | `a` exactly `0 .. 2^N − 1` unsigned, `b : 0 .. N − 1` | `0 .. 2^N − 1` | `Zahl.shlW` |
-| `a +\| b` | one shared integer range `lo .. hi` (`M154` otherwise); a literal operand takes the other's range | `lo .. hi`, the sum clamped to it | `Zahl.addS` |
-| `< <= == != > >=` on integers | | `bool` | `Expr.lt le eq` (the rest by `nicht`, swapped operands) |
-| `< <=` on floats | both operands finite by type — the comparison is **total**, the NaN quadrant of «F» does not exist («SG-17») | `bool` | `Expr.fllt`, `Expr.flle` |
-| `&& \|\| !` | | `bool` | `Expr.and oder nicht` |
-| a narrower range at a wider place | `lo' ≤ lo ∧ hi ≤ hi'` — the ONE implicit widening («SG-1», E3) | `lo' .. hi'` | `Expr.widen h1 h2` |
-| `int` literal `n` | | `n .. n` | `Expr.lit n` |
-| `true`, `false` | | `bool` | `Expr.tru`, `Expr.fls` |
-| `place` = a local | | its type | `Expr.var x` |
-| `place` = a `static`/`atomic` | **the guards of the global are in Λ** (`H007`, §11) | its type | `Expr.glob g (hL : gdarf D g Λ)` |
-| `place` = `T.slots[i].f`, `r[i].f` | **`i : index into T`** («SG-4»: no other type reaches an index — a wider number reaches it through `narrow`, §7; an index into a table of the same `count` is one, `Ty.index` being the count) **and the guards of `T` are in Λ** («SG-6a») | the field's type | `Expr.slot t f i hL` |
-| `n` bytes at `i` of a byte carrier | `i : lo .. hi` with `0 ≤ lo` and `hi + n ≤ count`; guards of the carrier in Λ («SG-16») | `0 .. 256ⁿ − 1` | `Expr.getBytes`; theorem `bytes_in_tabelle` |
-| `place` = `p->f`, `p[i].f` | the same, through a pointer (§3) | | `Expr.thru` |
-| `Some(e)`, `None` | `e : index into T` | `option index into T` | `Expr.some`, `Expr.none` |
-| `x.is_some()` / match on `option` | `x` an `option index into T` at a place (`N593` otherwise): a call through a place whose last suffix is `.is_some`, with no argument, IS the test | `bool` | `Expr.istSome` |
-| `Variant(e)` (a `tagged` case) | the payload has the case's type; the case index is in range by shape | the sum type | `Expr.case cs i nutz` |
-| `Variant()` / bare `Variant` (a nullary `tagged` case) | nothing to carry — the case index alone says which case it is | the sum type | `Expr.case cs i` with the empty payload |
+| `a + b` | `a : lo₁..hi₁`, `b : lo₂..hi₂` | `lo₁+lo₂ .. hi₁+hi₂` | `open` |
+| `a - b` | | `lo₁−hi₂ .. hi₁−lo₂` | `open` |
+| `-a` | | `−hi .. −lo` | `open` |
+| `a * b` | | the min and max of the four corners | `open` |
+| `a / b`, `a % b` over `0 ..` | **`a : 0 ..`, `b : 1 ..`**: over non-negative operands truncating division and integer division coincide, and `0 ≤ a/b ≤ hi₁`, `0 ≤ a%b ≤ hi₂−1` are theorems | `0 .. hi₁`, `0 .. hi₂−1` | `open` |
+| `a / b`, `a % b` signed | **`b : 1 ..` or `b : .. −1`** — the divisor's range excludes zero (`M102` exactly); the quotient is truncating `tdiv`, and `\|a/b\| ≤ \|a\|`, `\|a%b\| < \|b\|` are theorems («SG-3») | `−M .. M` with `M = max \|lo₁\| \|hi₁\|`; `−(N−1) .. N−1` with `N = max \|lo₂\| \|hi₂\|` | `open`; theorem `open` |
+| `a & b` | both `0 ..` | `0 .. hi₁` | `open` |
+| `a \| b`, `a ^ b`, `~a` | both `0 ..`, and the declared width `w` with `hi₁, hi₂ < 2^w` (`M137`) | `0 .. 2^w − 1` | `open` |
+| `a << b`, `a >> b` | both `0 ..` | `0 .. hi₁·2^hi₂`, `0 .. hi₁` | `open` |
+| `a +% b`, `a -% b`, `a *% b` | both exactly `0 .. 2^N − 1`, unsigned, same width (`M153` otherwise, naming `+\|`); a literal operand takes the other's range when its value lies in it | `0 .. 2^N − 1` | `open` |
+| `a <<% b` | `a` exactly `0 .. 2^N − 1` unsigned, `b : 0 .. N − 1` | `0 .. 2^N − 1` | `open` |
+| `a +\| b` | one shared integer range `lo .. hi` (`M154` otherwise); a literal operand takes the other's range | `lo .. hi`, the sum clamped to it | `open` |
+| `< <= == != > >=` on integers | | `bool` | `open` (the rest by `nicht`, swapped operands) |
+| `< <=` on floats | both operands finite by type — the comparison is **total**, the NaN quadrant of «F» does not exist («SG-17») | `bool` | `open` |
+| `&& \|\| !` | | `bool` | `open` |
+| a narrower range at a wider place | `lo' ≤ lo ∧ hi ≤ hi'` — the ONE implicit widening («SG-1», E3) | `lo' .. hi'` | `open` |
+| `int` literal `n` | | `n .. n` | `open` |
+| `true`, `false` | | `bool` | `open` |
+| `place` = a local | | its type | `open` |
+| `place` = a `static`/`atomic` | **the guards of the global are in Λ** (`H007`, §11) | its type | `open` |
+| `place` = `T.slots[i].f`, `r[i].f` | **`i : index into T`** («SG-4»: no other type reaches an index — a wider number reaches it through `narrow`, §7; an index into a table of the same `count` is one, `Ty.index` being the count) **and the guards of `T` are in Λ** («SG-6a») | the field's type | `open` |
+| `n` bytes at `i` of a byte carrier | `i : lo .. hi` with `0 ≤ lo` and `hi + n ≤ count`; guards of the carrier in Λ («SG-16») | `0 .. 256ⁿ − 1` | `open`; theorem `open` |
+| `place` = `p->f`, `p[i].f` | the same, through a pointer (§3) | | `open` |
+| `Some(e)`, `None` | `e : index into T` | `option index into T` | `open` |
+| `x.is_some()` / match on `option` | `x` an `option index into T` at a place (`N593` otherwise): a call through a place whose last suffix is `.is_some`, with no argument, IS the test | `bool` | `open` |
+| `Variant(e)` (a `tagged` case) | the payload has the case's type; the case index is in range by shape | the sum type | `open` |
+| `Variant()` / bare `Variant` (a nullary `tagged` case) | nothing to carry — the case index alone says which case it is | the sum type | `open` with the empty payload |
 | `Variant(e)` refused | an unknown or ambiguous case, a missing payload, a payload on a nullary case, a bare name over a payload case, labels at a case (`N280`-`N284`); the payload RANGE stays `M101`'s, its SHAPE `M140`'s | — | — |
-| `R::F` | | `reason R` | `Expr.why n r` |
-| `&f` | `f` conforms to the `fnptr` at the place (a `let p : fn(…) = &f;`, an argument for a parameter of that type; without a written type, `f`'s own signature) | `fn(…)` | `Expr.fnref f n (h : D.passt f n = true)` |
-| `&T` | `T` is the declared carrier number `n` | `ptr<…> T` | `Expr.ptrOf` |
-| `old(place)` | only in `ensures`: the value at entry — **under the guards of the place**, like the place | the place's type | `Expr.oldG hL`, `Expr.oldS hL` |
-| `result` | only in `ensures`: the answer (a number in a comparison, a truth value as a predicate) | the return type | the head variable of the `ensures` context (`ErgCtx`) |
-| `sizeof`, `lenof`, `aligned` | translation-time numbers | `n .. n` | `Expr.lit` (SUGAR) |
+| `R::F` | | `reason R` | `open` |
+| `&f` | `f` conforms to the `fnptr` at the place (a `let p : fn(…) = &f;`, an argument for a parameter of that type; without a written type, `f`'s own signature) | `fn(…)` | `open` |
+| `&T` | `T` is the declared carrier number `n` | `ptr<…> T` | `open` |
+| `old(place)` | only in `ensures`: the value at entry — **under the guards of the place**, like the place | the place's type | `open` |
+| `result` | only in `ensures`: the answer (a number in a comparison, a truth value as a predicate) | the return type | the head variable of the `ensures` context (`open`) |
+| `sizeof`, `lenof`, `aligned` | translation-time numbers | `n .. n` | `open` (SUGAR) |
 | `[e₀, …]` as const initializer | each element folds; the count is the declared one; each element lies in the element type (`K190`/`K191`/`K194`) | the element type, per element | no constructor; the model certificate is `konstZert` |
-| a call in expression position | SUGAR for `let t = call; … t …` (§7) | | `Block.bindCall` |
-| `x += e` etc. (§7) | SUGAR for `x = x + e` under the rules above | | `Expr.add` |
+| a call in expression position | SUGAR for `let t = call; … t …` (§7) | | `open` |
+| `x += e` etc. (§7) | SUGAR for `x = x + e` under the rules above | | `open` |
 
 For a direct condition `if a == b` or `if a != b` on tagged local names of the same declared
 type, tag equality expands to exhaustive matches and compares payloads only for equal
@@ -983,8 +988,8 @@ and `expr` is a line of the **surface** (what may stand in a contract), not of t
 
 | spelling | reading | Lean |
 |---|---|---|
-| `forall k in slots of T : p`, `elems of` | the binder has type `index into T`; the body runs over `0 ..< count`; **the guards of `T` are in Λ** — a quantifier reads the table | `Expr.forallSlots t body hL` |
-| `exists k in slots of T : p` | | `Expr.existsSlots t body hL` |
+| `forall k in slots of T : p`, `elems of` | the binder has type `index into T`; the body runs over `0 ..< count`; **the guards of `T` are in Λ** — a quantifier reads the table | `open` |
+| `exists k in slots of T : p` | | `open` |
 
 `exists` and `forall` are boolean expressions in bodies as well as predicates in contracts:
 they can initialize an inferred or explicit `bool` binding, be returned, passed to a boolean
@@ -992,13 +997,13 @@ parameter, stored in a boolean destination, or combined with boolean operators a
 For example, `let b = exists k in slots of T : T.slots[k].v > 10;` uses the same
 quantifier elaboration and `Expr.existsSlots` lowering as a contract predicate. Table lookup,
 index binding and held-guard requirements remain identical. Unsupported domains are refused.
-| `a reaches b via f` | `f` is an `option index into Self` field of `T` (`T001`–`T003`); the chain is followed for at most `count` steps — more steps than slots repeat one | `Expr.reaches t f hf a b hL` |
+| `a reaches b via f` | `f` is an `option index into Self` field of `T` (`T001`–`T003`); the chain is followed for at most `count` steps — more steps than slots repeat one | `open` |
 | `descendants of s`, `ancestors of s`, `chain(a, b) in T` | SUGAR: `forall k in slots of T : (s reaches k via child) => …` and the mirror with `parent`; `chain` names its field at the site | `forallSlots` + `reaches` |
 | `queue T`, `fields of T` | SUGAR over `slots of` and over the record's fields | `forallSlots` |
 | `threads` | the domain of the scheduler table | `forallSlots` over the declared `Threads` table |
 | `mappings of root` | the leaves of a `walk` (§9): a nested `traverse` per level, which is a nested `forallSlots` | `forallSlots` per level (SUGAR, «SG-16») |
-| `Held(L)`, `Held(L, shared)` | **`Res.held L ∈ Λ`** — not a value, a fact about the derivation; `shared` is a second witness kind of the same lock (a `locks shared` block adds it) | the index `Λ` of every `Expr`/`Stmt`; theorem `slot_hat_waechter` |
-| `p => q` | `!p \|\| q` | `Expr.or (Expr.not p) q` |
+| `Held(L)`, `Held(L, shared)` | **`Res.held L ∈ Λ`** — not a value, a fact about the derivation; `shared` is a second witness kind of the same lock (a `locks shared` block adds it) | the index `Λ` of every `Expr`/`Stmt`; theorem `open` |
+| `p => q` | `!p \|\| q` | `open` |
 | `e in domain` | `exists k in domain : k == e` | SUGAR |
 
 > **The price is unquantified and probably the largest of the whole design:** there is no
@@ -1011,14 +1016,9 @@ index binding and held-guard requirements remain identical. Unsupported domains 
 ## 6. Functions and contracts — E4
 
 ```ebnf
-fndecl   = [ "pub" ] [ "library" ] [ "spec" | "const" | "impl" | "divergent" ]
+fndecl   = [ "pub" ] [ "spec" | "const" | "impl" | "divergent" ]
            "fn" ident [ "[" gparams "]" ] "(" [ params ] ")" [ "->" typeexpr ] [ "or" ident ]
            (* «C3a»: `or <reason>` -- the error channel, and it stands in the SIGNATURE. *)
-           [ "payload" path ]
-           (* «E2» (§7.1): only on a `library fn` (`P043` without it) -- the payload
-              type, a table (a tree table is a table), held against the declared
-              tables (`N060`). It stands behind the signature because it extends
-              the call shape, not the contract. *)
            [ "refines"   path ]
            (* «P6a»: only at an `impl fn`; the path names a declared `spec fn` (`M130`/`M131`). *)
            [ "requires"  predlist ]
@@ -1034,18 +1034,16 @@ fndecl   = [ "pub" ] [ "library" ] [ "spec" | "const" | "impl" | "divergent" ]
            [ "advances"  ident "->" ident ]
            (* «B37»: which step this function takes on a mark with `order`. «SG-14»:
               the mark is in Λ at stage `a`, the body leaves it at stage `b = a + 1`. *)
-           [ "retires"   ident "from" space
-             ( "falsifier" ident | "unfalsifiable" string ) ]    (* S3 *)
-           (* ONE clause with three parts: the mark (the same that `effects` consumes, `O011`),
-              the space, and the class of the assumption. «SG-14»: the mark leaves Λ
-              and the assumption is NAMED in the term. *)
+           [ "retires"   ident "from" space ]                   (* S3 *)
+           (* ONE clause with two parts: the mark (the same that `effects` consumes, `O011`) and
+               the space. «SG-14»: the mark leaves Λ. *)
             [ "effects"   "{" efflist "}" ]
             [ "costs"     "<=" expr "ops" ]
-            [ "deadline"  "<=" expr "ops" "arch" ident
-              ( "falsifier" ident | "unfalsifiable" string ) ]   (* «SG-22» *)
+            (* No `deadline` clause: a time bound is a budget (`costs`, §18) or a
+               selected duration row (§12), never a per-function machine assumption. *)
             [ "decreases" expr ]                                 (* «K5.4» *)
            [ "by"        inductlist ]
-           [ "section" string ] [ "arch" ident ] [ buildgate ]
+           [ "section" string ] [ buildgate ]
            { "checks" pred "else" path }
            (* A run-time checked precondition, the last clauses before the body:
               `if !pred { return path; }` at the start of the body; the caller owes nothing. *)
@@ -1053,8 +1051,7 @@ fndecl   = [ "pub" ] [ "library" ] [ "spec" | "const" | "impl" | "divergent" ]
            (* «SG-5»: the body of a `fn` is an `endblock` -- a block that does NOT fall
               off. A function with a return type ends in `return e;`, one without in `return;`
               or falls to the closing `}` which is SUGAR for `return;`. `"=" pred` only for
-              `spec fn`. «E2» (§7.1): a `library fn` takes the `endblock` and nothing else
-              (`P044`) -- it IS safe Gabbro, not a foreign promise. *)
+               `spec fn`. *)
 gparams  = gparam { "," gparam } ;
 gparam   = ident [ ":" ident { "+" ident } ]
          | ident ":" "const" typeexpr
@@ -1115,7 +1112,7 @@ fn use_callback() {
 Calls supply all translation-time arguments explicitly; generic functions do not infer them from
 ordinary call arguments. Constants also accept `N: const u64` and declared integer ranges. Each constant
 argument passes the existing bounded evaluator. Parameter types, result types, local annotations,
-contracts, effects and complete bodies are substituted before the library expansion in `elabU`.
+contracts, effects and complete bodies are substituted before expansion in `elabU`.
 The resulting functions and direct calls use only the ordinary G export and lowering rules. Every
 instance retains its own declared contracts; no contract is derived or bypassed.
 
@@ -1209,25 +1206,24 @@ not fall.
 
 | clause | reading | Lean |
 |---|---|---|
-| `fn f(params) -> T or R` | the **signature** `S`: parameter types, return type, `n` grounds, write rights, consumed and produced marks (with stages) | `Signatur`, `D.sigNr`, `D.sig f`, `vertragVon D f` |
-| `requires p` | at every call of `f`, `p` holds — or the outcome is **`logik (vorbedingung f)`** | `Programm.requires f`; `rufAt` |
-| `ensures p` | at every `return` of `f`, `p` holds over `result`, `old(…)` and the parameters — or **`logik (nachbedingung f)`** | `Programm.ensures f` in `ErgCtx`, `eval σ₀` with the entry world for `old` |
-| `refines g` | `ensures` of `g` ⊆ `ensures` of `f` — a conjunction, not a second channel; a violation is `nachbedingung` | `Programm.ensures` (SUGAR) |
+| `fn f(params) -> T or R` | the **signature** `S`: parameter types, return type, `n` grounds, write rights, consumed and produced marks (with stages) | `Signatur`, `open`, `vertragVon D f` |
+| `requires p` | at every call of `f`, `p` holds — or the outcome is **`logik (vorbedingung f)`** | `open`; `rufAt` |
+| `ensures p` | at every `return` of `f`, `p` holds over `result`, `old(…)` and the parameters — or **`logik (nachbedingung f)`** | `open` in `open`, `eval σ₀` with the entry world for `old` |
+| `refines g` | `ensures` of `g` ⊆ `ensures` of `f` — a conjunction, not a second channel; a violation is `nachbedingung` | `open` (SUGAR) |
 | `maintains I` | SUGAR (see the production) — the owed invariants are `schuldet f i` | `schuldet`, `rufAt` → `logik (invariante i)` |
-| `advances a -> b` | the body's Λ starts with `marke m a` and the `advances` statement moves it (§7) | `Stmt.advances`, `Res.marke` |
-| `retires m from s …` | the body consumes `m`; the assumption is named | `Stmt.retires m s h a` |
-| `effects { writes T, consumes m, allocs m' }` | the contract `V` of the body | `Vertrag`, `RufPasst`, `Λ` |
-| `costs <= n ops` | a **budget in the logic**: statically computed ops held against the declaration — §18 («SG-22») | `Budget.lean` `runOps_within` / `per_pass_respected` (no axioms); `held <=` and `bounded` are the same budget under the lock and loop names (`held_respected`, `bounded_respected`); the deadline mapping is `fristAlsAnnahme` |
-| `deadline <= n ops arch X falsifier p` | **by when in cycles on `X`** — a hardware outcome, not a second budget | `Hardware.fortschritt a` (the named `progress`-class assumption with its probe); §18 («SG-22») |
+| `advances a -> b` | the body's Λ starts with `marke m a` and the `advances` statement moves it (§7) | `open` |
+| `retires m from s` | the body consumes `m` | open in tier 1 |
+| `effects { writes T, consumes m, allocs m' }` | the contract `V` of the body | `Vertrag`, `open`, `Λ` |
+| `costs <= n ops` | a **budget in the logic**: statically computed ops held against the declaration — §18 («SG-22») | open in tier 1 |
 | `decreases e` | the recursion depth is a parameter of the meaning | `rufAt (fuel)` → `logik (abstieg f)` |
 | `by induction over d` | names the scheme; no term | none |
 | `spec fn … = pred` | a typed predicate helper, checked before substitution (below) | SUGAR |
-| `const fn` | a translation-time number: a literal at every use | `Expr.lit` (SUGAR) |
-| `extern fn` | no form: same-address-space foreign code does not exist; in-image bindings are ordinary Gabbro functions; foreign code runs only outside the address space through a channel to a pinned catalogue row (see §14); the spelling is refused | `D.Ax` with `aparams`/`aerg`/`aschreibt`; `Stmt.axiomCall`, `Block.bindAxiom` («SG-18») |
-| `-> never`, `divergent fn` | no `return` derivable; the only exits are `leave`/`next` of an enclosing loop or a `return R::F` | `Ty.never`, theorem `never_leer` |
-| `requires Held(L), …` | **the lock set is part of the contract**: the `Held` list of a signature names EXACTLY the locks held at every call — `∀ L, Held(L) ∈ Λ ↔ L ∈ haelt(S)` («SG-20»). Only so can a `locks` inside the callee stand above *everything* held (`H006` across call boundaries); a helper used under two lock sets is two signatures; **at a call every `Held(L)` of the callee stands in the caller's Λ** (`N587`: an enclosing `locks L` or the caller's own `Held(L)`, never an `effects` line) | `Signatur.haelt`, `RufPasst.hh`, `Signatur.anfang`, `Vertrag.ende` |
-| a **call** `f(a, b);` | the callee's `writes` ⊆ the caller's, its `consumes` ⊆ Λ, its `Held` = the held set, and a callee with `or R` is callable only through `let … else` | `Stmt.call f args hp hr` with `hp : RufPasst`, `hr : gruende = 0`; theorem `ruf_hat_alles` |
-| an **indirect call** `p(a, b);` | the same, against the signature at the **type** of `p` («SG-8») | `Stmt.callInd`, `Block.bindCallInd`; theorem `zeigerruf_hat_alles` |
+| `const fn` | a translation-time number: a literal at every use | `open` (SUGAR) |
+| `extern fn` | no form: same-address-space foreign code does not exist; in-image bindings are ordinary Gabbro functions; foreign code runs only outside the address space through a channel to a pinned catalogue row (see §14); the spelling is refused | open — refused, no term |
+| `-> never`, `divergent fn` | no `return` derivable; the only exits are `leave`/`next` of an enclosing loop or a `return R::F` | `open`, theorem `open` |
+| `requires Held(L), …` | **the lock set is part of the contract**: the `Held` list of a signature names EXACTLY the locks held at every call — `∀ L, Held(L) ∈ Λ ↔ L ∈ haelt(S)` («SG-20»). Only so can a `locks` inside the callee stand above *everything* held (`H006` across call boundaries); a helper used under two lock sets is two signatures; **at a call every `Held(L)` of the callee stands in the caller's Λ** (`N587`: an enclosing `locks L` or the caller's own `Held(L)`, never an `effects` line) | `open` |
+| a **call** `f(a, b);` | the callee's `writes` ⊆ the caller's, its `consumes` ⊆ Λ, its `Held` = the held set, and a callee with `or R` is callable only through `let … else` | `open` with `open`, `hr : gruende = 0`; theorem `open` |
+| an **indirect call** `p(a, b);` | the same, against the signature at the **type** of `p` («SG-8») | `open`; theorem `open` |
 
 For example, `spec fn small(x : u32 in 0 .. 100) -> bool = x < 10;` checks each use against
 that parameter type before inlining. Integer argument intervals must be contained in the declared
@@ -1388,7 +1384,6 @@ endstmt    = "return" [ expr ] ";" | "leave" ident ";" | "next" ident ";" ;
 stmt       = letstmt | allocstmt | resetstmt | growstmt | freestmt | childstmt | startstmt | assign | stateassign | ifstmt | matchstmt | loopform | breakstmt
            | narrowstmt | lockstmt | observestmt | leavestmt | nextstmt | publishstmt
            | awaitload | exchstmt | advstmt | "return" [ expr ] ";" | exprstmt
-           | libcall ";"
            | checkstmt ;
 checkstmt  = "check" expr "else" endblock ;   (* a run-time check; the statements
    after it run where expr holds. Sugar over a branch on `!expr` (`Block.check`). *)
@@ -1413,7 +1408,6 @@ letstmt    = "let" tuplepattern [ ":" tupletype ] "=" expr ";"
            | "let" [ "mut" ] ident [ ":" typeexpr ] "=" expr ";"
            | "let" ident [ ":" typeexpr ] "=" ( call | place ) "else" "(" ident ")" endblock ;   (* «B14b»; «SG-5»: endblock *)
            | "let" ident [ ":" typeexpr ] "=" call "?" ";" ;   (* reason propagation, below *)
-           | "let" [ "mut" ] ident [ ":" typeexpr ] "=" libcall ";" ;
 (* Reason propagation `?`: `let x = f(args) ?;`
    (resp. `f(args) ?;`, value discarded) is the explicit `else` form with the re-raise
    spelled out — `let x = f(…) else (e) { match e { F1 => { return R::F1; } … } };` with one
@@ -1598,43 +1592,42 @@ enclosing `locks` blocks and the statements before the position:
 
 | statement | attribute | outcome where one fails at run time | Lean |
 |---|---|---|---|
-| `x = e;` (local) | `e` has the type of `x` | — | `Stmt.assignVar` |
-| `T.slots[i].f = e;` | `i : index into T`; guards of `T` in Λ; **`writes T` in the contract** | — | `Stmt.assignSlot t f i e hw hL`; theorem `zuweisung_hat_recht` |
-| `p->f = e;` | the same, and `p : ptr<…, rw>` | — | `Stmt.assignThru` |
-| `G = e;` (static) | guards of `G` in Λ; `writes G` | — | `Stmt.assignGlob` |
-| `transition T.slots[i].s : A -> B;` | `A -> B` declared at `state`; `B` in the field's range; `writes T`; guards | **`logik vorzustand`** if the field is not on `A` | `Stmt.shift`; theorem `uebergang_erklaert` |
-| `x += e;` etc. | SUGAR for `x = x + e;` | — | `Expr.add` |
-| `let x = e;` | binds; `mut` is a surface flag | — | `Block.bind e rest` |
-| `let x = f(…);` | as a call; `f` has a return type and no `or` | — | `Block.bindCall` |
-| `let x = p(…);` | indirect, against the type of `p` | — | `Block.bindCallInd` |
-| `let x = f(…) else (e) endblock;` | `f` has `or R`; `e : reason R` in the `else`; the `else` does not fall off | — | `Block.bindCallElse f args he hp hr err rest` |
-| `let x? = ax(…);` / `let x? = ax(…) else (e) endblock;` | foreign call with an optional result; success binds `x` only when the declared result exists; the `else` handles the declared reason channel | — | `Block.bindAxiomOpt` / `Block.bindAxiomOptElse` (connected elaboration) |
-| `let x = axiom(…);` | the axiom's `writes` ⊆ the contract's | **`hardware (annahme a)`** if the answer is outside the declared type (every type has a decoding: a sum is `marke + cases * last` (`cases` the number of cases), a float its binary64 bits, a pointer an address the loaded image names; `einpassen_voll`); a declared type WITHOUT a value (`-> never`, an empty range) admits no answer: the call does not return, named `HaltArt.nieZurueck` | `Block.bindAxiom` |
-| `let x = R;` (register) | `R` has a readable class (§10); the value is held against the type AND against the register's declared promise (`requires` without `else`) | **`hardware (register r)`** if outside the type; **`hardware (geraet r)`** if the promise fails — the device assumption, named at the register | `Block.regRead r hk rest`, `D.rzusage`; theorem `register_lesbar` |
-| `let x = R else (e) endblock;` | `R` carries `requires … else` (§10): the promise is checked on the binding | — (the `else` runs) | `Block.regReadElse` |
-| `let x = A awaits { p, q };` | `{ p, q }` is **exactly** the payload declared at `A` («SG-13») | **`hardware (sichtbarkeit A10)`** if the machine does not deliver the publication — the memory model, as an outcome | `Block.awaits g payload hp hL rest`, `Orakel.sichtbar`; theorem `awaits_paart` |
-| `let x = A exchange update(v) { … } …;` | read, compute, write as **one** statement; `bounded`/`on_exceeded` as at `retry` | — | `Block.exchange g neu hw hL rest` |
-| `A = e publishes { p, q };` | the declared payload; `writes A` | — | `Stmt.publish`; theorem `publish_paart` |
-| `if c blk else blk` | | — | `Stmt.ite` |
-| `match e { arms }` | one arm per case (see production) | — | `Stmt.onTag`, `Stmt.onOption`, `Stmt.onWhy`; `Arms`, `GrundArms` |
-| `narrow x to lo .. hi else endblock` | the `else` does not fall off; after it `x : lo .. hi` | — | `Block.narrow e lo hi sonst rest` |
-| `let i = alloc A (v) else blk` | `i : index into A` of the current generation; `v` has the element type; `writes A`; the `else` is owed past the reservation (`N212`) | — (the `else` runs when the arena is full) | **SUGAR**: `Block.arenaAlloc` = `Block.narrow` on the `used` counter + `Stmt.assignSlot` + `Stmt.assignGlob`; theorems `arenaAlloc_unter_schranke`/`_an_schranke`, bridge `arenaAlloc_gdw_modell` to `Arena.alloc`. *The generation stays checker state (`N211`)* |
-| `reset A;` | `A` is a declared arena; `writes A` | — | **SUGAR**: `Stmt.arenaReset` = `Stmt.assignGlob zaehl 0`; theorem `arenaReset_stand`. The model function `Arena.reset` keeps the generation half: every older index is stale by typing |
-| `narrow x to finite` / a float range | | — | `Block.floatNarrow` |
-| `let y = a op b;` on floats, `let y = 1.5 rounded;`, `let y = f64(n);` | the result **range is declared** (by the type of `y`); the machine computes | **`logik bereich`** if the result is outside or not finite — the program's own logic under the kernel IEEE model, which the user proves never happens | `Block.float`, `gleitLit`, `gleitVon` («SG-17») |
-| `f(…);` | see §6 | `logik (vorbedingung f)` … from the callee | `Stmt.call`, `Stmt.callInd` |
-| `axiom(…);` | | `hardware (annahme a)` | `Stmt.axiomCall` |
-| `R = e;` (register) | `R` has a writable class (§10) | — (the device is outside the world) | `Stmt.regWrite`; theorem `register_schreibbar` |
-| `transition t { R.b : 0 -> 1 }` | `R` writable, its declared mirror `m` readable; one read of `m`, one write of `R` with the bits under the mask replaced | — | `Stmt.transition r hk m hm hl maske bits`; theorem `transition_hat_spiegel` |
-| `T.slots[i].f = e` on `n` bytes | a byte-carrier write of `n` bytes at `i`, `hi(i) + n ≤ count`, `writes T`, guards | — | `Stmt.putBytes` |
-| `locks L blk`, `observes D blk` | §11 | — | `Stmt.locks L hr body` |
-| `breaking I blk` | §6 | — | `Stmt.breaking` |
-| `advances a -> b;` | the mark is at `a` in Λ, `b = a+1 < stages` | — | `Stmt.advances m a h hs`; theorem `stufe_steigt` |
-| `retires` (at the head, §6) | the mark at stage `s` in Λ | — | `Stmt.retires m s h a` |
-| `return e;` | `e` has the return type; **Λ ≡ allocs** | `logik (nachbedingung f)`, `logik (invariante i)` at the call | `Stmt.ret`, `Endblock.ret`; theorem `rueckgabe_bilanziert` |
-| `return R::F;` | the function has `or R` | — | `Stmt.retWhy`, `Endblock.retWhy` |
-| `leave l;`, `next l;` | inside a loop (`l = true`) | — | `Stmt.leave`, `Stmt.next` |
-| a `format` field's `where`, a `requires` at a read | the condition, or the named `else` (§9) | — | `Block.check c sonst rest` |
+| `x = e;` (local) | `e` has the type of `x` | — | `open` |
+| `T.slots[i].f = e;` | `i : index into T`; guards of `T` in Λ; **`writes T` in the contract** | — | `open`; theorem `open` |
+| `p->f = e;` | the same, and `p : ptr<…, rw>` | — | `open` |
+| `G = e;` (static) | guards of `G` in Λ; `writes G` | — | `open` |
+| `transition T.slots[i].s : A -> B;` | `A -> B` declared at `state`; `B` in the field's range; `writes T`; guards | **`logik vorzustand`** if the field is not on `A` | `open`; theorem `open` |
+| `x += e;` etc. | SUGAR for `x = x + e;` | — | `open` |
+| `let x = e;` | binds; `mut` is a surface flag | — | `open` |
+| `let x = f(…);` | as a call; `f` has a return type and no `or` | — | `open` |
+| `let x = p(…);` | indirect, against the type of `p` | — | `open` |
+| `let x = f(…) else (e) endblock;` | `f` has `or R`; `e : reason R` in the `else`; the `else` does not fall off | — | `open` |
+| `let x = f(…);` through a `syscall` gate (§12.1) | the gate's contract and the selected host row (§12); an answer outside the declared type is not an assumption outcome — the row does not hold | open in tier 1 |
+| `let x = R;` (register) | `R` has a readable class (§10); the value is held against the type AND against the register's declared promise (`requires` without `else`) | **outside the declared type** if the device answers outside it; the device is outside the world | open in tier 1 |
+| `let x = R else (e) endblock;` | `R` carries `requires … else` (§10): the promise is checked on the binding | — (the `else` runs) | `open` |
+| `let x = A awaits { p, q };` | `{ p, q }` is **exactly** the payload declared at `A` («SG-13`) | the machine delivers the publication or not — the memory model of the machine, a selected row where the catalogue has one (§12), never a user assumption | open in tier 1 |
+| `let x = A exchange update(v) { … } …;` | read, compute, write as **one** statement; `bounded`/`on_exceeded` as at `retry` | — | `open` |
+| `A = e publishes { p, q };` | the declared payload; `writes A` | — | `open`; theorem `open` |
+| `if c blk else blk` | | — | `open` |
+| `match e { arms }` | one arm per case (see production) | — | `open`; `Arms`, `open` |
+| `narrow x to lo .. hi else endblock` | the `else` does not fall off; after it `x : lo .. hi` | — | `open` |
+| `let i = alloc A (v) else blk` | `i : index into A` of the current generation; `v` has the element type; `writes A`; the `else` is owed past the reservation (`N212`) | — (the `else` runs when the arena is full) | **SUGAR**: `open` = `open` on the `used` counter + `open` + `open`; theorems `open`/`open`, bridge `open` to `open`. *The generation stays checker state (`N211`)* |
+| `reset A;` | `A` is a declared arena; `writes A` | — | **SUGAR**: `open` = `open`; theorem `open`. The model function `open` keeps the generation half: every older index is stale by typing |
+| `narrow x to finite` / a float range | | — | `open` |
+| `let y = a op b;` on floats, `let y = 1.5 rounded;`, `let y = f64(n);` | the result **range is declared** (by the type of `y`); the machine computes | **`logik bereich`** if the result is outside or not finite — the program's own logic under the kernel IEEE model, which the user proves never happens | `open`, `gleitLit`, `gleitVon` («SG-17») |
+| `f(…);` | see §6 | `logik (vorbedingung f)` … from the callee | `open` |
+| `f(…);` through a `syscall` gate | as above (§12.1) | open in tier 1 |
+| `R = e;` (register) | `R` has a writable class (§10) | — (the device is outside the world) | `open`; theorem `open` |
+| `transition t { R.b : 0 -> 1 }` | `R` writable, its declared mirror `m` readable; one read of `m`, one write of `R` with the bits under the mask replaced | — | `open`; theorem `open` |
+| `T.slots[i].f = e` on `n` bytes | a byte-carrier write of `n` bytes at `i`, `hi(i) + n ≤ count`, `writes T`, guards | — | `open` |
+| `locks L blk`, `observes D blk` | §11 | — | `open` |
+| `breaking I blk` | §6 | — | `open` |
+| `advances a -> b;` | the mark is at `a` in Λ, `b = a+1 < stages` | — | `open`; theorem `open` |
+| `retires` (at the head, §6) | the mark at stage `s` in Λ | — | `open` |
+| `return e;` | `e` has the return type; **Λ ≡ allocs** | `logik (nachbedingung f)`, `logik (invariante i)` at the call | `open`; theorem `open` |
+| `return R::F;` | the function has `or R` | — | `open` |
+| `leave l;`, `next l;` | inside a loop (`l = true`) | — | `open` |
+| a `format` field's `where`, a `requires` at a read | the condition, or the named `else` (§9) | — | `open` |
 
 *Lean:* `Stmt`, `Block` (falls off: outcome `ok`), `Endblock` (does not: outcome `EndAusgang`
 has no `ok`), `Arms`, `GrundArms` — `Syntax.lean` §4. **Theorem `exec_rahmen`** (`Satz.lean`
@@ -1655,9 +1648,8 @@ its normal answer. `else (reason) { ... };` additionally names the reason inside
 the handler, using the same reason binding as `let ... else (reason) { ... }`.
 The handler must end with a return or another valid block exit. Success continues
 with the original local scope; the discarded answer introduces no local.
-A user function or an infallible foreign callee with a statement handler is
-refused by the named `call else needs an axiom callee` or
-`call else needs a fallible axiom callee` elaboration error, respectively.
+A user function or an infallible callee with a statement handler is
+refused by the named elaboration errors for a handler on a non-fallible callee.
 The existing foreign result-type and contract admission rules still apply.
 
 For a function pointer, `p(args) else { ... };` and
@@ -1698,242 +1690,53 @@ differ (advance changes the stage, never the owning thread), threads may not.
 The model forms are `Stand`, `MarkenSchritt`, `Verlauf`, `Einfaedig`, projected
 into `Gesittet.marke_eindeutig`.
 
-### Library calls — `@library#function ( args ) { region }`
+### 7.1 Accelerator kernels — `kernel fn … over grid(n) group(g)` — open
 
-A library call is a **run-time call** of `function` in `library`.
-It stands in statement position and in binding position:
-
-```ebnf
-libcall    = "@" ident "#" ident "(" [ arglist ] ")" "{" libregion "}" ;
-libregion  = ? brace-balanced token tree, captured without interpreting ? ;
-```
-
-`stmt` carries `libcall ";"`, `letstmt` carries `"=" libcall ";"`; `arglist`
-is the ordinary argument list. The region is a brace-balanced token tree the
-reader captures WITHOUT interpreting: the opening `{`, nested `{ … }` pairs,
-the closing `}`. What the region MEANS — compiled at translation time into a
-payload the call carries — is translated in §7.3: an exact-length row of integer
-literals through the identity translator. A call that resolves `lib` to a used module and
-`function` to a declared `library fn` in it (§7.1) is checked like an
-ordinary call — arguments, effects, `or R`, costs — and where §7.3
-cannot translate it refused with `N069`, which names the translator that
-WOULD run it (§7.2). A call
-that resolves nowhere is refused with `N057`; the refusal is controlled —
-never a crash and never a silent acceptance. In any other expression position
-the reader refuses the `@` with `P011`.
+An accelerator is a device that runs Gabbro code (LOW-LEVEL-SYNTAX-PLAN §4.20).
+A kernel is checked like every function and compiled for the accelerator's table;
+everything else — its address space, queues, doorbells, completion fences, reset —
+is driver code the program writes. There is no library-call surface, no translator
+and no payload region: a call to a kernel is a dispatch packet the driver builds.
 
 ```gabbro
-@spirv#kernel(n) { dispatch 0 };
-let code = @spirv#kernel(n) { dispatch 0 };
+kernel fn saxpy(a: f32, x: &[f32] in global, y: &mut [f32] in global, n: u32) over grid(n) group(256) {
+    let i = grid.index();
+    if i < n { y[i] = a * x[i] + y[i]; }
+}
+
+// the driver, written by the program (LOW-LEVEL §4.20, shortened)
+let gpu  = device at bar0 len 16 MiB as amd_rdna3 in io else not_owned;
+let gs   = gpu.space.new(tables) else no_memory;
+let code = image.kernel(saxpy for amd_rdna3);
+let xa   = gs.map(lend xs for gpu, read) else no_space;
+let ya   = gs.map(lend ys for gpu, read_write) else no_space;
+let args = saxpy.args(2.0, xa, ya, n) into arg_region;
+ring.write(dispatch { code: code, args: args, grid: n, group: 256, fence: f + 1 });
+gpu.doorbell.store64(ring.tail);
+await fence.read() >= f + 1 within budget else hung { … };
+gs.unmap(xa); gs.flush(); take back xs else quarantined;
 ```
 
-| spelling | attribute | Lean |
-|---|---|---|
-| `@lib#fn(args) { region };` | a run-time call; the region is captured uninterpreted; resolved calls §7.3 cannot translate refused with `N069`, unresolved with `N057` | no term — refused by `N057`/`N069` |
-| `let x = @lib#fn(args) { region };` | binds; the call is a run-time call; translated or refused like the statement form | no term — refused by `N057`/`N069` |
+`accel_code<K>` is the compiled code of kernel `K`; `kernel_args<K>` is the typed
+argument record of the same `K`; a dispatch packet pairs only matching code and
+arguments. Grid and group sizes are plain integers, decided by the kernel's own
+bounds checks; a kernel without a cost bound is refused in the same way as any
+function without one. Writes by different lanes go to disjoint places, through
+scoped atomics named by the kernel's rows, or are separated by a group barrier on
+uniform control flow. A completion that does not arrive takes the driver's `else`
+channel; lent regions then go to quarantine.
 
-### 7.1 `library fn` — the declaration with a payload type
+A family whose ISA is reachable only through a vendor compiler (NVIDIA PTX,
+SPIR-V drivers) has that compiler as the last step of its table, named as an
+outside-software catalogue row: its output is checked like every module load
+(genuine by the program's own hash or attestation), and no guarantee rests on the
+row itself. No source form names SPIR-V or PTX, and no `module gpu::…` library
+declares a kernel for the compiler to translate.
 
-A library module declares a run-time function with a contract and a PAYLOAD TYPE; the
-example block is an excerpt (`…`), not a translation unit.
-
-**The surface** — a `library fn` is an ordinary function with a body, every
-clause in the fixed order of §6, and one extra clause behind the signature:
-
-```gabbro
-module gpu::spirv {
-table KernelTab count 1 {
-    slot {
-        words : u32,
-    }
-}
-…
-pub library fn kernel(n : u32) -> u32 payload KernelTab
-    requires n <= 1024
-    ensures result == n
-    effects { pure }
-    costs <= 8 ops
-{
-    return n;
-}
-…
-```
-
-```gabbro
-module app {
-use gpu::spirv;
-…
-@spirv#kernel(n) { dispatch 0 };
-…
-}
-```
-
-**The checks** — each names what an ordinary declaration already carries,
-plus the four things only a library declaration can fail:
-
-* **payload** — the clause is mandatory on a `library fn` (`P043`); it names
-  a declared table — a tree table is a table — resolved from the declaring
-  module outward (`N060`). It stands behind the signature because it extends
-  the call shape (what the translator fills), not the contract.
-* **body** — a Gabbro block, nothing else (`P044`: no `;`, no `= pred ;`,
-   no foreign body). The transitive call hull holds no foreign body (`N059`) — structure, never prose
-   comparison.
-* **call** — `@lib#f` resolves `lib` like any name (own module, enclosing,
-  root, `use` lines) and `f` to a `library fn` in it; arguments, effects
-  (through the call graph), `or R` and costs are checked exactly like an
-  ordinary call. Resolved calls are refused with `N069` unless their
-  translator runs them (§7.2, §7.3); unresolved calls with `N057`.
-* **no bypass** — a direct call to a `library fn` is refused (`N061`):
-  without a region there is no payload.
-
-*Lean:* a library call is an `Ax` whose parameter list is the ordinary
-parameters with the payload appended — no new statement constructor.
-Theorem `bibliotheksruf_ist_ax`: the typing and effect obligations
-of such a call are exactly the `Stmt.axiomCall` premises for the serving
-axiom, as an equivalence.
-
-### 7.2 `translator` — the declaration from region to payload
-
-A library declares, for each of its run-time functions, the *translator*: a total,
-effect-free Gabbro function from the call region's AST (a tree table type)
-to the function's payload type. Running it needs the compile-time evaluator.
-A resolved call whose region the translation stage (§7.3) cannot translate
-is refused with `N069`, which names the translator that WOULD run.
-
-**The surface** — one translator per library function, in the same module,
-named after its own job and linked with `for`:
-
-```ebnf
-translatordecl = [ "pub" ] "translator" ident "for" ident "(" ident ":" typeexpr ")"
-                 [ "->" typeexpr ]
-                 (* The result names the served function's payload table;
-                    absent or naming anything else it is `N204`. *)
-                 [ "requires" predlist ] [ "ensures" predlist ]
-                 [ "effects" "{" efflist "}" ]
-                 (* `effects { pure }`, held by `N202`, not by the grammar:
-                    a translator with effects must be REFUSED, not unwritable. *)
-                 [ "costs" "<=" expr "ops" ]
-                 [ "decreases" expr ]
-                 (* The termination witness, held by `N203` for the same reason. *)
-                 endblock ;
-                 (* A Gabbro block, nothing else (`P044`) -- the translator IS
-                    ordinary Gabbro checked by the ordinary checker. *)
-```
-
-```gabbro
-module gpu::spirv {
-table KernelTab count 1 {
-    slot {
-        words : u32,
-    }
-}
-…
-pub translator build for kernel(region : KernelTab) -> KernelTab
-    effects { pure }
-    costs <= 8 ops
-    decreases region.words
-{
-    return region;
-}
-…
-```
-
-The example translates by identity: the region AST already stands in
-payload form. A translator between two DIFFERENT tables needs
-translation-time value construction -- building a fresh payload value
-without a run-time effect -- which is the compile-time evaluator's work:
-a `pure` body cannot construct a table value out of another table's
-(`M140` is nominal, and a carrier read under `pure` is `E010`). The
-declaration and the typing are checked; calls stay refused until a translator
-RUNS.
-
-**The checks** — the body is an ordinary function body: types, contracts,
-effects and costs are checked by the ordinary checker, and the transitive
-call hull holds no foreign body (`N059`). Five refusals hold the five things only the
-linkage can fail:
-
-* **one translator** — every `library fn` with a payload type has exactly
-  one translator in its module: none is `N200` on the function, a second
-  one — and a translator naming no library function at all — is `N201` on
-  the translator;
-* **pure** — the translator's signature is `effects { pure }` (`N202` for
-  anything else, including a missing clause);
-* **total** — it carries a `decreases` clause (`N203` without one);
-* **fitting** — its result type names the served function's payload table
-  (`N204` for anything else, including a missing result).
-
-| spelling | attribute | Lean |
-|---|---|---|
-| `translator build for kernel(region : RegionAst) -> KernelTab effects { pure } decreases e { … }` | a total, effect-free map from the region AST to the payload; checked like any function body; runs only at translation time (§7.3) | no new term — an ordinary pure function; the certificate checks its OUTPUT |
-
-*Lean:* nothing new. A translator is an ordinary Gabbro function with a
-`pure` contract and a termination witness; the translation certificate
-checks the produced payload, never the translator.
-
-### 7.3 The translation stage
-
-**Checked, translated, and lowered.** Where the region is an exact-length
-row of integer literals and the translator is the identity
-(`return <region>;`, the region already standing in payload form), the
-checker runs the translation at translation time: token `i` fills row `i`
-of the payload table's single integer field, every value held against the
-field range. The region fills the library function's LAST parameter, which
-is a pointer at the payload table -- so the call passes one argument
-short, the ordinary arguments held against the shortened signature like
-any call's. The accepted payload is passed as a payload-table argument,
-one table per call site, named by call span. Anything else is refused,
-each fault in its own code:
-
-| code | what falls | where it points |
-|---|---|---|
-| `N230` | the integer count misses the payload count (short or long) | the first homeless token, or the region where rows stay empty |
-| `N231` | the translator body is not `return <region>;` | the translator |
-| `N232` | a payload entry outside the field range | the offending region token |
-| `N233` | the declaration fits no translation stage form: a payload table with anything but one integer field and a constant count, a library function with no payload pointer to fill, a call passing that pointer explicitly | the payload clause, the function, the bypassed argument |
-| `N234` | the contract names the payload parameter -- no source value could ever discharge it | the contract predicate |
-
-A region with any non-integer token stays `N069`: the region is captured,
-not interpreted. The translator itself is never
-verified -- the certificate is the payload's TYPING, every entry in its
-field range as a `List.all` predicate, closed by `decide`.
-
-```gabbro
-module summe {
-table SumTab count 4 {
-    slot {
-        v : u32 in 0 .. 100,
-    }
-}
-library fn sum(t : ptr<normal, r> SumTab) -> u32 in 0 .. 400 payload SumTab
-    ensures result <= 400
-    effects { reads t.slots }
-    costs <= 16 ops
-{
-    return t.slots[0].v + t.slots[1].v + t.slots[2].v + t.slots[3].v;
-}
-translator build for sum(region : SumTab) -> SumTab
-    effects { pure }
-    costs <= 8 ops
-    decreases region.v
-{
-    return region;
-}
-impl fn hole_summe() -> u32 in 0 .. 400
-    effects { reads SumTab.slots }
-    costs <= 64 ops
-{
-    let s = @summe#sum() { 10 20 30 40 };
-    return s;
-}
-}
-```
-
-| spelling | attribute | Lean |
-|---|---|---|
-| `@lib#fn(args) { 10 20 30 40 }` with an identity translator | translated at compile time; the payload is a well-typed value of the payload table; the call lowers with `&<payload>` | the payload typing, certified; the translator has no term |
-
-*Lean:* the payload as a certificate, never the translator that filled
-it -- `Uebersetzung.nutzlastZert` and the closed `sumPayload_zert`.
+*Lean:* **open** — tier 1 has no `kernel fn`, `accel_code` or dispatch constructor;
+the accelerator forms are inventoried in `Core.Ast.Inventory.LowLevel` (L19) and
+their model rules are LOW-LEVEL §4.20's open work. Until they exist the forms are
+refused, not translated through a library mechanism.
 
 ---
 
@@ -1947,7 +1750,7 @@ loopform   = traverse | retry | forever | whileloop | forrange ;
 whileloop  = "while" pred "bounded" constexpr "ops" "on_exceeded" ident block ;
 forrange   = "for" ident "in" constexpr "..<" constexpr
              [ "on_exceeded" ident ] block ;
-(* Both use the existing retry rule, without a `progress` clause. *)
+(* Both use the existing retry rule. *)
 
 traverse   = "traverse" ident [ "of" expr ]
              "over"  domain
@@ -1961,7 +1764,6 @@ traverse   = "traverse" ident [ "of" expr ]
 
 retry      = "retry" [ ident ] [ "until" pred ]
              "bounded"     expr "ops"
-             [ "progress"  ident ]
              "on_exceeded" ( ident | endblock )                  (* «SG-11» *)
              [ "effects" "{" efflist "}" ]
              [ "invariant" pred ]
@@ -1973,14 +1775,13 @@ forever    = "forever" [ ident ]
              "per_pass"  "bounded" expr "ops"
              "on_exceeded" ident
              "effects"   "{" efflist "}"
-             "progress"  ident                                  (* «SG-11»: COMPULSORY *)
              [ "leaves"    identlist ]
              [ "invariant" pred ]
              block ;
-(* `progress` names WHO ends the loop -- an assumption with a falsifier. A wait loop
-   with no `progress` would be writable, and no latch could ever close it. In the
-   core a `forever` ends by `leave` or by the environment, and
-   the environment's contribution IS the named assumption: outcome `hardware (fortschritt a)`.
+(* A `forever` ends by `leave`, or it does not end: it is the divergent form of a
+   thread root. What ends a wait is the environment's answer, read as data;
+   fairness of the scheduler is the platform's selected row 19 (§12), never a
+   clause at the loop. A loop that names nobody ends only by leaving. *)
    A loop that names nobody would have a third kind of end. *)
 ```
 
@@ -1991,10 +1792,10 @@ says nothing about the run that `unvisited` does not.
 
 | Form | ends? | what discharges the plumbing | outcome where a clause fails | Lean |
 |---|---|---|---|---|
-| **`traverse`** | yes, through the set | range **and** termination by the finite index set; `by consuming` additionally the removal as a generated `ops` operation | `logik schleife` if `invariant` fails at a pass boundary | `Stmt.traverse t inv body` — iterates `alleIndizes (count t)`; the binder is `index into T` |
+| **`traverse`** | yes, through the set | range **and** termination by the finite index set; `by consuming` additionally the removal as a generated `ops` operation | `logik schleife` if `invariant` fails at a pass boundary | `open` — iterates `alleIndizes (count t)`; the binder is `index into T` |
 | **`retry`** | yes, through `bounded` | termination as a **number**; the overrun is **named** | `logik schleife`; the overrun runs the `on_exceeded` block | `Stmt.retry n bis body ueberlauf` |
-| **`while` / `for`** | yes, through the static pass bound | `while` names an overrun; `for` derives its bound from the range | the existing retry overrun; no progress assumption | `Stmt.wloop n c body overflow = Stmt.retry n (.not c) body overflow` |
-| **`forever`** | **no — and that is permitted** | every **pass** is bounded, the **frame** stands in `effects`, the end is named | `logik schleife`; **`hardware (fortschritt a)`** if the environment does not end it | `Stmt.forever a inv body` — the passes come from outside (H2) |
+| **`while` / `for`** | yes, through the static pass bound | `while` names an overrun; `for` derives its bound from the range | the existing retry overrun | `open` (= `Stmt.retry n (.not c) body overflow`) |
+| **`forever`** | **no — and that is permitted** | every **pass** is bounded, the **frame** stands in `effects`, the end is by `leave` | `logik schleife` if `invariant` fails; a pass that never returns is a divergent thread root, not a hardware outcome | open in tier 1 |
 
 `while` exports as `retry N (!c)` with no progress duty. `N` is a nonnegative closed
 integer expression over literals and declared constants; locals do not count as static.
@@ -2015,7 +1816,6 @@ forever
     per_pass bounded 4096 ops
     on_exceeded watchdog_schlug_an
     effects  { reads READY, writes CURRENT, locks SCHEDS }
-    progress timer_tick_arrives
 { … }
 ```
 
@@ -2128,26 +1928,26 @@ versions; two `format`s of one name in one scope fall to `N001`, and `@version` 
 
 | declaration | reading | Lean |
 |---|---|---|
-| `table T count N { slot { f : τ } }` | a carrier with `N` slots; every access carries `i : index into T` and the guards of `T` | `D.Tab`, `D.count`, `D.Feld`, `D.typ`, `D.braucht` |
-| `arena A capacity lo .. hi of T` | a monotone region: `lo` the reservation, `hi` the hard bound (`0 <= lo <= hi`, both constants — `N210`); `A[i]` reads `T`, `alloc` stores it, `reset` starts a fresh generation | `Arena k g`, `ArenaIdx g n`, `Marke g`; theorems `alloc_innerhalb_reserve`, `keine_fragmentierung`, `reset_used`. `ArenaForm D` — a table of `count = hi` slots beside a global `used` counter, which is what the lowering writes |
-| `arena A capacity lo .. hi max M of T` | the dynamic form: address reserved for `M` slots, storage committed up to `hi` (`0 <= lo <= hi <= M`, all three constants — `N210`) | the static `ArenaForm` of `hi` slots beside `used` is exactly the committed-prefix behavior, so the static lowering is sound where no `grow` stands; the dynamic form is future work, not a second model |
-| `arena A capacity lo .. hi of T pb P blw B` | the UNBOUNDED form: no `max`, the ceiling is the counter room (`u32::MAX`); the generator reserves address space once (`mmap(PROT_NONE)`, no RAM) and commits per 1 MiB on demand (`mprotect`); before each commit it asks `P` for free bytes, below `B` the `else` runs (OOM path) — one probe per MiB, zero on the fast path; freestanding `P` measures itself | `ArenaDyn.lean`: ceiling `M`, committed prefix `c`, past-ceiling refusal, real OOM below `M` (the `else` is the program's); the 1 MiB steps overshoot the need invisibly (no introspection), hence refinement-true |
+| `table T count N { slot { f : τ } }` | a carrier with `N` slots; every access carries `i : index into T` and the guards of `T` | `open`, `open` |
+| `arena A capacity lo .. hi of T` | a monotone region: `lo` the reservation, `hi` the hard bound (`0 <= lo <= hi`, both constants — `N210`); `A[i]` reads `T`, `alloc` stores it, `reset` starts a fresh generation | `Arena k g`, `open`, `Marke g`; theorems `open`, `open`. `open` — a table of `count = hi` slots beside a global `used` counter, which is what the lowering writes |
+| `arena A capacity lo .. hi max M of T` | the dynamic form: address reserved for `M` slots, storage committed up to `hi` (`0 <= lo <= hi <= M`, all three constants — `N210`) | the static `open` of `hi` slots beside `used` is exactly the committed-prefix behavior, so the static lowering is sound where no `grow` stands; the dynamic form is future work, not a second model |
+| `arena A capacity lo .. hi of T pb P blw B` | the UNBOUNDED form: no `max`, the ceiling is the counter room (`u32::MAX`); the generator reserves address space once (`mmap(PROT_NONE)`, no RAM) and commits per 1 MiB on demand (`mprotect`); before each commit it asks `P` for free bytes, below `B` the `else` runs (OOM path) — one probe per MiB, zero on the fast path; freestanding `P` measures itself | `open`: ceiling `M`, committed prefix `c`, past-ceiling refusal, real OOM below `M` (the `else` is the program's); the 1 MiB steps overshoot the need invisibly (no introspection), hence refinement-true |
 | `reset X at i count n;` | gives `n` elements of the zero-initialised `static mut` array `X` back, from element `i`: they read as zero afterwards, and whole pages of the range go back to the operating system through the program's own `gabbro_os_leeren`. `N569`; the END of the range is held against the length (`M103`); it is a store (`writes X`) | none: the exporter refuses the statement by name (`LG005`) — the exporter has no model of a released page |
 | `grow A by n else { … };` | commit `n` constant slots below the ceiling, or run the `else` (OOM below the ceiling); the `else` always stands (`N426`; the decidable refusal and `N213`) | no constructor yet: the committed prefix is checker flow, and the lowering refuses the statement by name until the dynamic arm lands |
-| `free A[i];` | give exactly one slot back: the name dies statically (`N586` refuses any later read, any second `free`, borrowed and computed shapes); no `else` (freeing a live slot cannot fail) | `FreiZustand`: high-water plus freed slots, `freiAlloc`/`freiFree` with four proved preservation theorems; the exporter refuses by name (`LG005`) until the Block form lands |
-| `owner m` | `marke m ∈ Λ` at every access — **refused as `D026` until the producer stands**: a declared `linear` mark, exactly one foreign minter executed once, every access holding it (`D265`/`D266`/`D267`/`D268`); the first mark is minted once and travels by handoff | `D.eigner`, `D.braucht` (`.inr (m, s)`) — **the one construction that makes memory safety a matter of Λ**: no ownership mark, no access; one mint, one execution, no second ownership mark |
-| `backed k` | `narrow i to 0 ..< k` before the access — SUGAR over `narrow` | `Block.narrow` |
-| `invariant I : p;` | `I` is owed by every function whose `effects` writes `T` («SG-10»); evaluated at every value return, within the writer's declared `costs`. **Such a function holds the locks of every carrier of `I`** (`U003`: `invarianten_gehalten`), because it reads them all at return. Reason exits retain the invariant proof obligation. | `D.Inv`, `D.traeger`, `Programm.invariante`, `schuldet` → `logik (invariante i)` |
-| `owner m`, `shared` | a shared carrier has a guard; an unshared one belongs to one thread | `D.geteilt`, `D.geteilt_bewacht` («SG-21») |
-| `ops insert, remove` | **generated functions** with `requires` (the slot is fresh, the parent reachable, `s` a leaf — `D012`) and `writes T`; called like any function | `D.Fn` with a `Signatur`; `Stmt.call` — SUGAR over §6 |
-| `tree { parent p, child c }` | which field `reaches … via` and the domains use | `Expr.reaches t f hf` with `hf : typ t f = opt (count t)` |
+| `free A[i];` | give exactly one slot back: the name dies statically (`N586` refuses any later read, any second `free`, borrowed and computed shapes); no `else` (freeing a live slot cannot fail) | `open`: high-water plus freed slots, `freiAlloc`/`freiFree` with four proved preservation theorems; the exporter refuses by name (`LG005`) until the Block form lands |
+| `owner m` | `marke m ∈ Λ` at every access — **refused as `D026` until the producer stands**: a declared `linear` mark, exactly one foreign minter executed once, every access holding it (`D265`/`D266`/`D267`/`D268`); the first mark is minted once and travels by handoff | `open` (`.inr (m, s)`) — **the one construction that makes memory safety a matter of Λ**: no ownership mark, no access; one mint, one execution, no second ownership mark |
+| `backed k` | `narrow i to 0 ..< k` before the access — SUGAR over `narrow` | `open` |
+| `invariant I : p;` | `I` is owed by every function whose `effects` writes `T` («SG-10»); evaluated at every value return, within the writer's declared `costs`. **Such a function holds the locks of every carrier of `I`** (`U003`: `invarianten_gehalten`), because it reads them all at return. Reason exits retain the invariant proof obligation. | `open`, `schuldet` → `logik (invariante i)` |
+| `owner m`, `shared` | a shared carrier has a guard; an unshared one belongs to one thread | `open` («SG-21») |
+| `ops insert, remove` | **generated functions** with `requires` (the slot is fresh, the parent reachable, `s` a leaf — `D012`) and `writes T`; called like any function | `open` with a `Signatur`; `open` — SUGAR over §6 |
+| `tree { parent p, child c }` | which field `reaches … via` and the domains use | `open` with `hf : typ t f = opt (count t)` |
 | `occupied f` | the field the generated `ops` test | the generated `requires` |
-| `wrapping` | a field whose width, not range, is the type: `+` on it is `(a + b) % 2^w` — SUGAR over `rem` with the width as denominator | `Expr.rem` with a literal `2^w` |
-| `by ops` | the field is in the `writes` of the generated operations and of no other function | `D.sigNr … .schreibt` |
-| `walk W levels n { node : [Pte; 512], down : f when p, leaf : q }` | `n` tables of `count 512`, one per level; `mappings of` is a `traverse` per level, nested `n` deep, filtered by `p`/`q` — SUGAR («SG-16») | `D.Tab` per level; `Stmt.traverse` nested; `Expr.forallSlots` nested |
-| `format F endian e { field @bitpos where p, … }` | a **view** on a byte carrier: a field `@[hi:lo]` at offset `o` is `(bytes(o, n) >> lo) & mask`, `embeds … scale s` multiplies, `endian big` reverses the byte list, `offset_into` is the offset's bound at the read; **`where p` is a check at the field's read**: the condition, or the named `else` of the enclosing `let … else` | `Expr.getBytes`, `Zucker.Expr.bitfeld/embeds`, `bytesZuZahlBig`; `Block.check c sonst rest` («SG-16») |
-| `reason R { A = 1 "…", B = 2 "…" }` | `n` grounds; the number is for the report, not the calculation (`M124`). **`pub`** — see below | `Ty.why n` |
-| `state S { transition t { f : A -> B } }` | the declared transitions of a field; `transition T.slots[i].f : A -> B;` is derivable only for a declared pair. **The stages of `S` are the numbers 0, 1, 2, … in the order the stage names are first written** in its `transition` lines; each line allows its one pair; **the field a `transition` statement is applied to is the field `S` governs** (one state per field; a pair declared by two states is ambiguous and refused); the target stage lies in the field's range | `D.erlaubt t f von nach`; `Stmt.shift` («SG-19») |
+| `wrapping` | a field whose width, not range, is the type: `+` on it is `(a + b) % 2^w` — SUGAR over `rem` with the width as denominator | `open` with a literal `2^w` |
+| `by ops` | the field is in the `writes` of the generated operations and of no other function | `open` |
+| `walk W levels n { node : [Pte; 512], down : f when p, leaf : q }` | `n` tables of `count 512`, one per level; `mappings of` is a `traverse` per level, nested `n` deep, filtered by `p`/`q` — SUGAR («SG-16») | `open` per level; `open` nested; `open` nested |
+| `format F endian e { field @bitpos where p, … }` | a **view** on a byte carrier: a field `@[hi:lo]` at offset `o` is `(bytes(o, n) >> lo) & mask`, `embeds … scale s` multiplies, `endian big` reverses the byte list, `offset_into` is the offset's bound at the read; **`where p` is a check at the field's read**: the condition, or the named `else` of the enclosing `let … else` | `open` («SG-16») |
+| `reason R { A = 1 "…", B = 2 "…" }` | `n` grounds; the number is for the report, not the calculation (`M124`). **`pub`** — see below | `open` |
+| `state S { transition t { f : A -> B } }` | the declared transitions of a field; `transition T.slots[i].f : A -> B;` is derivable only for a declared pair. **The stages of `S` are the numbers 0, 1, 2, … in the order the stage names are first written** in its `transition` lines; each line allows its one pair; **the field a `transition` statement is applied to is the field `S` governs** (one state per field; a pair declared by two states is ambiguous and refused); the target stage lies in the field's range | `open` («SG-19») |
 
 ### Nominal table spaces
 
@@ -2435,17 +2235,17 @@ the write replaces; every other bit comes from the mirror.
 
 | spelling | attribute | outcome | Lean |
 |---|---|---|---|
-| `reg R : τ @off class K` | a register of type `τ` and class `K` — **outside the world**: a device is not a carrier. `τ` is an integer range or `bool` (a truth-valued register: `D.rtyp R = Ty.bool`, its promise read at `0`/`1`; a write takes a truth value) | | `D.Reg`, `D.rtyp`, `D.rklasse`, `Regklasse` |
-| `let x = R;` | `K` is readable (`r`, `rw`, `w1c`, `rc`); the machine answers **raw**, the answer is held against `τ` | **`hardware (register r)`** if outside `τ` | `Block.regRead r hk rest`; `Orakel.regLies` |
-| `let x = R else (e) endblock;` | additionally `R`'s `requires p` is checked **on the binding**; the `else` does not fall off | — | `Block.regReadElse r hk zusage sonst rest` |
-| `R = e;` | `K` is writable (`w`, `rw`, `w1c`) | — (the world is unchanged: the device is not in it) | `Stmt.regWrite r hk e`; `Orakel.regSchreib` |
-| `transition t { R.b : 0 -> 1 }` | `R` writable, `m = mirrors(R)` readable (a declaration fact, `D.spiegel`); ONE read of `m`, ONE write of `R`: `(m & ~mask) \| bits` | | `Stmt.transition` — core, not sugar («SG-15») |
-| `class rw in setup, r in live` | the class is a function of the **stage** of the order mark in Λ: `hk` is `(rklasse r (stage of m in Λ)).lesbar` | | `D.rklasse` per stage — the core carries one class per register and the staged form is its `D` built per stage |
-| `fields { b @31 class r }` | a field with its own class: a register per field — SUGAR | | `D.Reg` per field |
-| `bank B at e stride s count n { reg … }` | `n` registers with an index of `index into B` — a table of registers | | `D.Reg` per index; the index is `Ty.index n` |
+| `reg R : τ @off class K` | a register of type `τ` and class `K` — **outside the world**: a device is not a carrier. `τ` is an integer range or `bool` (a truth-valued register: `D.rtyp R = Ty.bool`, its promise read at `0`/`1`; a write takes a truth value) | | `open`, `Regklasse` |
+| `let x = R;` | `K` is readable (`r`, `rw`, `w1c`, `rc`); the machine answers **raw**, the answer is held against `τ` | **outside `τ`** if the device answers outside it | `open` |
+| `let x = R else (e) endblock;` | additionally `R`'s `requires p` is checked **on the binding**; the `else` does not fall off | — | `open` |
+| `R = e;` | `K` is writable (`w`, `rw`, `w1c`) | — (the world is unchanged: the device is not in it) | `open` |
+| `transition t { R.b : 0 -> 1 }` | `R` writable, `m = mirrors(R)` readable (a declaration fact, `D.spiegel`); ONE read of `m`, ONE write of `R`: `(m & ~mask) \| bits` | | `open` — core, not sugar («SG-15») |
+| `class rw in setup, r in live` | the class is a function of the **stage** of the order mark in Λ: `hk` is `(rklasse r (stage of m in Λ)).lesbar` | | `open` per stage — the core carries one class per register and the staged form is its `D` built per stage |
+| `fields { b @31 class r }` | a field with its own class: a register per field — SUGAR | | `open` per field |
+| `bank B at e stride s count n { reg … }` | `n` registers with an index of `index into B` — a table of registers | | `open` per index; the index is `open` |
 | `mirrors W from R` | the source of the carried bits — a declaration fact read by the `transition` sugar | | none |
-| `requires p` at `reg` without `else` | **the device's promise, held at every read** — a value that breaks it is `hardware (geraet r)`: the assumption about the device, named at its register | `hardware (geraet r)` | `D.rzusage r`, `Block.regRead` |
-| `reg R : τ @off class K … depends { C1, C2 }` | the device-state carriers the answer of `R` may rest on — tables or globals of this unit, bare names (`N258` refuses `T.feld`: a slot is not a carrier in the model); a function reading `R` holds by signature a lock guarding each carrier some function writes, or the carrier is written by none (`N256`) | `hardware (reglokal R)`, one manifest line per register with its carriers | `D.rtraeger r` |
+| `requires p` at `reg` without `else` | **the device's promise, held at every read** — a value that breaks it is **outside the promise**: the assumption about the device, named at its register | **outside the promise** | `open` |
+| `reg R : τ @off class K … depends { C1, C2 }` | the device-state carriers the answer of `R` may rest on — tables or globals of this unit, bare names (`N258` refuses `T.feld`: a slot is not a carrier in the model); a function reading `R` holds by signature a lock guarding each carrier some function writes, or the carrier is written by none (`N256`) | one manifest line per register with its carriers, as a selected-row/platform duty (§12), not a user assumption | `open` |
 
 **`depends` carries the device into the footprint.** `ziel_ort_geraet` admits a
 register read only under two premises the checker establishes per program. The first is
@@ -2454,8 +2254,8 @@ two reads agree wherever those carriers agree. The second is a decidable program
 `fussOrtGB` — every such carrier is guarded by a lock the reading function holds BY
 SIGNATURE, or is written by no function at all. `depends { … }` is where the declaration
 names those carriers, and the manifest lists the assumption per register with them
-(`hardware (reglokal R)`), beside the named `assume` items — it is a hardware assumption,
-not a proof.
+(`hardware (reglokal R)` in the old naming), as a platform duty of the selected rows (§12),
+not a proof and not a user assumption.
 
 Three refusals hold the clause itself: `N255` (a name nothing declares), `N257` (a declared
 item that is no carrier — a lock, a device, a register, a function), `N258` (a dotted
@@ -2508,10 +2308,10 @@ impl fn schreiben(i : index into Zustand, w : u32) -> u32
 > That is *"a hostile device may report anything"* as semantics. What the grammar holds it to
 > is the DECLARATION: the type (`hardware (register r)`), the promise (`hardware (geraet r)`),
 > the mirror (`transition` reads it, by construction), the class (not derivable otherwise). The
-> **order** in which the device sees two accesses is the one thing left to an `assume` with a
-> falsifier (`dma_visibility_in_order`) — and it is left there because no grammar can see a
-> bus.
-
+> **order** in which the device sees two accesses is a property of the platform, selected
+> as catalogue row 13 (`dmaCoherent`) / row 21 (`iommuFlush`, §12) where it holds; without
+> the row a device write is visible only when the interconnect drains it. No grammar
+> sees a bus, and no user assumption names its order.
 ---
 
 ## 11. Concurrency
@@ -2520,9 +2320,8 @@ impl fn schreiben(i : index into Zustand, w : u32) -> u32
 atomicdecl  = [ "pub" ] "atomic" ident ":" typeexpr
               [ "publishes" payload ]                           (* G1 *)
               [ "acquire" | "release" | "seq" | "relaxed" ]
-              [ "observed" "by" ident ] ";" ;
-(* «V9»: `observed by <assume>` -- the other side stands in SILICON; the assumption carries
-   the pairing, with a falsifier (`N031`). *)
+(* No `observed by` clause: the other side of a publication is the machine's memory
+   model (§12), never a named user assumption. *)
 publishstmt = place "=" expr "publishes" payload ";" ;
 payload     = "{" placelist "}" | "nothing" ;
 lockdecl   = [ "pub" ] "lock" ident "protects" "{" placelist "}"
@@ -2560,22 +2359,21 @@ group Zustellung over { Endpunkte, Faeden } {
 
 | spelling | attribute | Lean |
 |---|---|---|
-| `lock L protects { T, G } rank n` | every access to `T`/`G` carries **`Held(L) ∈ Λ`** (`H007`); reads and writes alike («SG-6a») | `D.Lock`, `D.rang`, `D.braucht t = [.inl L]`, `darf` |
-| `lock L protects { T, G } rank n invariant p` | **`p` reads only `T`/`G` and named constants** (`N275`/`N277`) and is a **pure** contract expression — no `old`, no `result`, no call, no `Held`, no quantifier (`N276`); every `locks L` body re-establishes it at release, and that duty is **recorded, not decided** (obligation kind `L`, like `ensures`) | `SperrInv`: `orte L = [T, G]`, `inv L` the predicate over the snapshot |
-| `locks L blk` | **`rank(L) > rank(M)` for every `Held(M) ∈ Λ`** (`H006`), `L` itself included: a lock held by an enclosing block, by `requires Held(L)` or by a callee that takes it is not taken again (`N588`) — «SG-7»; the body's Λ is `Λ + Held(L)` and ends with it (the witness is not consumable); the lock is released at the closing `}` | `Stmt.locks L hr body` with `hr : ∀ M, Res.held M ∈ Λ → rang M < rang L`; theorem `sperre_steigt`, **`keine_verklemmung`**: two bodies each holding one lock and each deriving a `locks` on the other's do not exist — `rang L1 < rang L2 < rang L1` |
-| `locks shared L blk` | a second witness kind on the same lock: `Held(L, shared)`; a write under it is not derivable | a second `D.Lock` value paired with `L` in `D` (SUGAR) |
+| `lock L protects { T, G } rank n` | every access to `T`/`G` carries **`Held(L) ∈ Λ`** (`H007`); reads and writes alike («SG-6a») | `open`, `darf` |
+| `lock L protects { T, G } rank n invariant p` | **`p` reads only `T`/`G` and named constants** (`N275`/`N277`) and is a **pure** contract expression — no `old`, no `result`, no call, no `Held`, no quantifier (`N276`); every `locks L` body re-establishes it at release, and that duty is **recorded, not decided** (obligation kind `L`, like `ensures`) | `open`: `orte L = [T, G]`, `inv L` the predicate over the snapshot |
+| `locks L blk` | **`rank(L) > rank(M)` for every `Held(M) ∈ Λ`** (`H006`), `L` itself included: a lock held by an enclosing block, by `requires Held(L)` or by a callee that takes it is not taken again (`N588`) — «SG-7»; the body's Λ is `Λ + Held(L)` and ends with it (the witness is not consumable); the lock is released at the closing `}` | `open` with `open`; theorem `open`, **`open`**: two bodies each holding one lock and each deriving a `locks` on the other's do not exist — `rang L1 < rang L2 < rang L1` |
+| `locks shared L blk` | a second witness kind on the same lock: `Held(L, shared)`; a write under it is not derivable | a second `open` value paired with `L` in `D` (SUGAR) |
 | `held <= n ops`, `shared held <= n ops` | cost bounds — the emitter's, §16 (7) | none |
 | `masks irqs` | the state the lock establishes; `H102` reads it against `via idt` entries — a statement about two bodies, §16 (1) | none (declaration fact) |
-| `rcu D protects { T } reclaims p` | `observes D` is a **lock without rank** whose witness the reads of `T` require (`H009`); a write of `T` requires a real lock in addition (`H010`); `reclaims` names the return site, which must stand under the writer's lock and not in `observes` (`H011`/`H012`) — all four as `braucht` lists | `D.Lock` (rank `0`, never compared: `observes` derives no `locks` inside it) + `D.braucht`; the **grace period** is an `assume` |
-| `observes D blk` | | `Stmt.locks` on the RCU lock (SUGAR) |
-| `atomic A : τ publishes { p, q } release` | a global whose writes carry the payload; `V001`–`V004` (every publication has an `awaits` with the **same** set) as shape («SG-13») | `D.Glob`, `D.nutzlast g` |
-| `A = e publishes { p, q };` | `{ p, q } = payload(A)`; `writes A` | `Stmt.publish g e payload hp hw hL`; theorem `publish_paart` |
-| `let x = A awaits { p, q };` | the same set | `Block.awaits`; theorem `awaits_paart`. The awaits-then-act gap (a load that rebinds clean and is never revalidated) is named in §16.2 item 10 |
-| `let x = A exchange update(v) { … } …;` | read–compute–write as one statement | `Block.exchange` |
-| `acquire` `release` `seq` `relaxed` | the memory order — **the meaning of the publication is the memory model**, assumption A10 (`assume c11_release_acquire_*`), §16 (2) | none |
-| `observed by a` | the other side is the assumption `a` | `D.Annahme` |
-| `group G over { T, U } { invariant I }` | `I` has carriers `T` and `U`: owed by every function that writes either («SG-10»); `U003` (a function writing two carriers holds all their locks) is the `braucht` of each access, `U005` (two ranks equal) is `keine_verklemmung`'s premise, `U006` (leaving between the writes) is `schuldet` at every `return` | `D.Inv` with `traeger = [T, U]` |
-| `concurrent { f, g }` | the declared-concurrent bodies («SG-23»): pairwise non-interference over the transitive hulls — shared writes fall (`W001`), undeclared overlapping roots fall (`W002`), incomplete hulls refuse (`W003`) | `Nebeneinander` premise in `Wettlauf.lean` — what stands in no set never runs concurrently. The joint run of N declared bodies is `GemeinsamerLauf` (`InterferenzAllgemein.lean`): one world chain, each step in its own frame, every pair declared; lock-shared carriers carry an invariant each (`TraegerInv`), and `AllgemeinStabil` proves it: sequentially valid assertions survive to the last chain world (shared-side preservation per step assumed, entry validity at the chain head). Reads already overlap freely under W001 (only writes need the lock); the stable-reads shape below names why they stay stable |
+| `rcu D protects { T } reclaims p` | `observes D` is a **lock without rank** whose witness the reads of `T` require (`H009`); a write of `T` requires a real lock in addition (`H010`); `reclaims` names the return site, which must stand under the writer's lock and not in `observes` (`H011`/`H012`) — all four as `braucht` lists | `open` (rank `0`, never compared: `observes` derives no `locks` inside it) + `open`; the grace period ending is read from the run (open in tier 1) |
+| `observes D blk` | | `open` on the RCU lock (SUGAR) |
+| `atomic A : τ publishes { p, q } release` | a global whose writes carry the payload; `V001`–`V004` (every publication has an `awaits` with the **same** set) as shape («SG-13») | `open` |
+| `A = e publishes { p, q };` | `{ p, q } = payload(A)`; `writes A` | `open`; theorem `open` |
+| `let x = A awaits { p, q };` | the same set | `open`; theorem `open`. The awaits-then-act gap (a load that rebinds clean and is never revalidated) is named in §16.2 item 10 |
+| `let x = A exchange update(v) { … } …;` | read–compute–write as one statement | `open` |
+| `acquire` `release` `seq` `relaxed` | the memory order of the machine model (B axiomatic semantics / S), a platform property selected by rows where the catalogue has one (§12) | open in tier 1 |
+| `group G over { T, U } { invariant I }` | `I` has carriers `T` and `U`: owed by every function that writes either («SG-10»); `U003` (a function writing two carriers holds all their locks) is the `braucht` of each access, `U005` (two ranks equal) is `keine_verklemmung`'s premise, `U006` (leaving between the writes) is `schuldet` at every `return` | `open` with `traeger = [T, U]` |
+| `concurrent { f, g }` | the declared-concurrent bodies («SG-23»): pairwise non-interference over the transitive hulls — shared writes fall (`W001`), undeclared overlapping roots fall (`W002`), incomplete hulls refuse (`W003`) | `Nebeneinander` premise in `open` — what stands in no set never runs concurrently. The joint run of N declared bodies is `open` (`open`): one world chain, each step in its own frame, every pair declared; lock-shared carriers carry an invariant each (`open`), and `open` proves it: sequentially valid assertions survive to the last chain world (shared-side preservation per step assumed, entry validity at the chain head). Reads already overlap freely under W001 (only writes need the lock); the stable-reads shape below names why they stay stable |
 | `accumulates` (§1) | a global plus a generated `merge` assignment; `per cpu N` is the cell table | SUGAR |
 
 **What the discipline proves — over interleavings.** Every
@@ -2589,9 +2387,9 @@ traces and proves:
 
 | theorem | statement | premise beyond the traces |
 |---|---|---|
-| `kein_wettlauf` | two accesses of different threads to one table are ordered by happens-before (program order, and `gibt L` before `nimmt L`) | (W3) a lock excludes: whoever takes `L` takes it while no other thread holds it — what a lock IS, the promise of the lock primitive (a foreign body); (W4) a mark is in one thread — linearity, no statement moves a mark across threads; (W5) an unshared carrier belongs to one thread — `shared` |
+| `kein_wettlauf` | two accesses of different threads to one table are ordered by happens-before (program order, and `gibt L` before `nimmt L`) | (W3) a lock excludes: whoever takes `L` takes it while no other thread holds it — the lock primitive's platform duty (row-selected, §12), open in tier 1; (W4) a mark is in one thread — linearity, no statement moves a mark across threads; (W5) an unshared carrier belongs to one thread — `shared` |
 | `kein_wettlauf_global` | the same for a global, **or the global is `atomic`** — and then the machine orders it (A10, `hardware (sichtbarkeit)`) | the same |
-| `keine_ueberkreuzung` | no thread takes `L2` holding `L1` while another takes `L1` holding `L2` — the wait chain a deadlock needs has no beginning | none: it is `keine_verklemmung` over runs |
+| `keine_ueberkreuzung` | no thread takes `L2` holding `L1` while another takes `L1` holding `L2` — the wait chain a deadlock needs has no beginning | none: it is `open` over runs |
 
 **There is no third case.** A conflicting pair of accesses is either happens-before ordered, or
 on an `atomic` — whose ordering is the memory model, a named hardware assumption. The remaining
@@ -2607,9 +2405,9 @@ row carries its price. A sequence form is refused as self-sufficient and
 names the exact guarantee that redeems it. Only lock-prefixed instructions
 are atomic read-modify-write; a single non-locked read-modify-write
 instruction is one instruction with two observable halves, a sequence in
-consequence, not an atomic form. Machine shapes are named per target-table
-row and per optimisation level; a port names its arch and re-checks the
-atomic rows.
+Machine shapes are named per target-table
+row and per optimisation level; a port is a platform-unit/target selection (§1) and
+re-checks the atomic rows there.
 
 Admitted — single access, with price:
 
@@ -2629,8 +2427,8 @@ Refused as self-sufficient, with consequence:
 | guarded compound assign | compound assign inside a guard | load, operate, store triple | exclusive access; the guard sits beside the sequence, never merges it | the same lost update; the guard refines when the sequence runs without merging it |
 | relaxed merge-add | accumulates report path | load, add, store sequence | single-writer-per-cell | concurrent writes to one cell tear; mid-sequence reads see the middle |
 
-Volatile register access carries no verdict here; the `fluechtig` row is
-carried as an axiom by name.
+Volatile register access carries no verdict here; its coherence is a selected
+platform row (§12), not a per-register assumption.
 
 ### Stable reads — the read half beside the write half
 
@@ -2722,144 +2520,73 @@ stepped from canonical initialisation.
 
 ---
 
-## 12. Hardware assumptions and axioms — **load-bearing, not trimming**
+## 12. Hardware and host: selected catalogue rows
 
-```ebnf
-assume = "assume" ident [ "arch" ident ] string
-         ( "falsifier" ident | "unfalsifiable" string ) ";" ;
-axiom  = "axiom" ident "(" [ params ] ")" [ "->" typeexpr ]
-         [ "requires" pred ]                                    (* G2 *)
-         "effects" "{" efflist "}"
-         ( "falsifier" ident | "unfalsifiable" string ) ";" ;
-```
+A program **selects** rows of the one catalogue; it never writes an assumption.
+There is no `assume`, no `axiom … falsifier`, no `falsifier` or `unfalsifiable`
+word, and no pairing clause at a gate, a target or a loop. A probe that could
+refute a row belongs to the catalogue row, not to the source text.
+
+Selection stands in the `declare` header the trusted base reads from the text
+itself (`DeclLine` in `Core.Trusted.Decl.Text`, glossed by `rowsOfText` in
+`Core.Trusted.Decl.TextWords`):
 
 ```gabbro
-assume vtd_te_effective
-    "GCMD.TE switches translation on; DMA without a context entry faults."
-    falsifier probe_vtd_te;
-
-assume dma_visibility_in_order arch x86_64
-    "Two volatile accesses in program order become visible to the device in that order."
-    falsifier probe_dma_order;
-
-assume x2apic_two_step
-    "EN and EXTD in one write is a forbidden transition."
-    unfalsifiable "qemu64 has no x2APIC";
-
-axiom write_cr3(p: Pa) effects { writes tlb, writes active_table } falsifier probe_cr3;
+declare row N;              // row N of the catalogue, directly
+declare reliable;           // row 3 av: no faults
+declare dataindependent;    // row 5: timing independent of values
+declare reliablecompute;    // row 7: no CPU faults
+declare nocrash;            // row 8: never stops by itself
+declare multicopy;          // row 9: multi-copy atomic
+declare specbarrier;        // row 10: speculation barrier at every fence
+declare confined N;         // row 32*N: outside party N confined to its pages
+declare isolated N;         // row 32*N+1: domain N's clock shows its own time
+declare partitioned N;      // row 32*N+2: domain N alone in its timing cell
+declare bounded N;          // row 32*N+4: every duration at most N
+declare consttime N;        // row 32*N+6: constant-time comparisons take N
+declare pagebound N;        // row 32*N+16: page size at most 2^N words
+declare os N;               // host contract N of S.osCatalogue (0 generic, 1 blind)
 ```
 
-**`arch` at an assumption is OPTIONAL** («B40»): an assumption about a timer holds on every
-machine this unit targets; one about caches, barriers or register semantics names one
-architecture, and `A005` holds the name against a declared `arch`. **Three classes, and the
-third does not exist syntactically:** *falsified*, *not falsifiable* (with a reason), *not
-run* — the absence of both statements, a compile error.
+Row `i` is read as `i = 32 * arg + kind` for kinds 0–27 (`catalogue` in
+`Core.Trusted.Platform.Hardware`: confined, isolated, partitioned, reliable,
+bounded, dataIndependent, compare, reliableCompute, noCrash, multiCopyAtomic,
+speculationBarrier, persistAtomic, speculationFollowsCode, dmaCoherent,
+timingFlush, bufferSamplingOff, pageBound, freshRandom, imageIntact, fair,
+authenticLink, iommuFlush, noSignals, crypto, noUndeclaredAccess,
+residentPrivate, noPhysicalObservation, noRestore). A kind reading no argument is
+selected only with argument zero; kinds outside 0–27 have no row and are refused.
+`declare os N` selects the host contract; numbers other than 0 and 1 select none
+and are refused (`S.osCatalogue` in `Core.Trusted.Platform.S.Contract`).
 
-**The assumption set is emitted into the artefact** ("proved under A1…An") as a **set of names
-with a class**. The promise is relative, and that stands in the artefact instead of in a
-footnote: *memory-safe under A1…An*.
+The goal assumes the selected rows of the fixed catalogue (`CodeModel.rowsHold`)
+and the tier-3 platform/host duties of PERFECT-MODEL §7 — never a row a program
+wrote. Every accepted text selects rows 7, 18 and 19 (`reliableCompute`, `imageIntact`, `fair`) and
+rows 24–27 (`noUndeclaredAccess`, `residentPrivate`, `noPhysicalObservation`,
+`noRestore`) always, row 3 without a faults envelope, row 17 with a random
+question, rows 5, 10, 12, 15 and 23 with a keyed operation, and rows 5, 12, 15
+where the text holds a secret (`GabbroGoal`). Without a row the corresponding step or deviation occurs in the
+machines: an incoherent device write is visible only at its drain, a crash may
+tear a word without row 11, a transient run may read another context's buffers
+without row 15. That is the model's answer, visible in A and B alike — no
+per-site assumption name is needed to state it.
 
-**Attributes and Lean — this is where `hardware` comes from.**
-
-| spelling | reading | Lean |
-|---|---|---|
-| `assume a "…" falsifier p` | a **named** assumption; the grammar makes sure it is named at every site that rests on it (`progress`, `retires`, `observed by`) | `D.Annahme`; `Hardware.fortschritt a` |
-| `axiom x(params) -> τ requires p effects { … } falsifier q` | a **foreign body**: the machine acts (H1, the `Orakel`), the answer is held against `τ`; `requires p` is a `pruefung` before the call (SUGAR); the axiom's `writes` ⊆ the caller's | `D.Ax`, `Orakel.wirkt`; `Stmt.axiomCall`, `Block.bindAxiom` → **`hardware (annahme a)`** |
-| that an axiom writes **only** its `effects` | **an assumption, not a theorem** — the premise `RahmenO` of `exec_rahmen` | `RahmenO O` |
-
-> **The axiom layer is the largest unproved surface of the language** — larger than the
-> compiler — and therefore countable and ratchetable. In the theorem it is exactly the
-> parameter `O : Orakel D`, and `#print axioms` shows that nothing
-> else was assumed.
+Instruction-shaped access is a construct of the language, not a function per
+instruction and not an `axiom` body: activating an address space is `activate s;`,
+not `axiom write_cr3(…)` (LOW-LEVEL-SYNTAX-PLAN §1 rule 1, §4.3). Where the model
+has no rule for a construct it is refused (§14), never assumed.
 
 ### 12.1 `syscall` — the user side of a system call
 
-What follows is the surface of `LANGUAGE.md` §16 («SS-1»), written as grammar,
-named checks and one example. Every `syscall`
-item is held against its own shape -- register map, errno decoding, machine and
-counterpart. The example block is an excerpt (`…`), not a
-translation unit.
-
-Syscall number `56` is reserved for generated thread startup. Gates bound to
-`exit` (`60`) or `exit_group` (`231`) must declare `-> never`.
-
-**The checks** — each names the passes of §1 it mirrors (`G4`, `G7` at
-`entrydecl`; `A005` at `assume`). The `syscalldecl` production whose lines
-they point at stands in §1 beside `entrydecl`.
-
-* **arch** — the `arch` after `abi` is held against a declared `arch`, as for
-  `assume` (`A005`). A syscall for a machine no `arch` declares is refused.
-  **`x86_64` and `aarch64` are open** (`A006` refuses every other machine).
-* **register map** — `regs in` / `regs out` / `clobbers` carry the same checks
-  as `entry` (`G4`, `G7` at `entrydecl`): the in-registers are pairwise
-  distinct (`N063`), no out register is clobbered (`N064`), every parameter is
-  bound exactly once (`N065`), and every named register is a general register of
-  the declared `arch` (`N066`; the sixteen x86_64 ones, or the aarch64 set); `clobbers` may be empty.
-* **error map** — `errors` is a total map from the errnos the contract admits
-  to the declared reasons (`or R`): every admitted errno has exactly one arm,
-  every target is a case of the declared channel (`N067`). The decoding is
-  generated; an errno outside the table is `hardware (annahme a)` — the kernel
-  answered outside its contract.
-* **a REGION answer** (memory from outside comes as a region, never from a
-  number) — `-> ptr<normal, …> u8 or R`:
-  the word zero is `hardware`; without the `or R` channel the declaration is
-  refused (`C186`). The contract names the extent —
-  `ensures n <= lenof(result)`, over the gate's parameters — and a `let … else`
-  that binds the answer to a name bound once and never assigned carries it:
-  every index through the name is held against it (`N571`), and so is every
-  length it is passed with (`N463`). No expression turns a number into a
-  pointer (`M140`). Machine G has no byte pointers (`LG002`).
-* **`assume … falsifier …` or `kernel <path>`** — with `kernel`, the call is
-  paired with a Gabbro kernel's dispatch `entry` for the same `number` and no
-  assumption is named (refused as `N068` until the pairing check lands); with
-  `assume`, the per-call assumption is named with its falsifier, as for a
-  device (`N004`/`N005` shape).
-* **`costs <= n ops`** — the declared cost of one call through the gate. A
-  call counts it on top of the dispatch step (`1 + fa`, never zero); without
-  a countable promise the declaration falls (`N322`), no bounded loop can
-  host a call through it, and a caller with a cost promise meets `K003` over
-   it. A promise about the kernel, like `costs` at a gate — counted.
-* **buffers: `requires x <= lenof(p)`** — a
-  parameter that points at numbers is a buffer the kernel moves BYTES
-  through: it points at `u8`/`i8`, and the gate bounds it by a clause
-  `requires x <= lenof(p)` (or `<`) over one of its integer parameters
-   (`N464`). A pointer parameter that points at numbers beside a length
-   parameter is held to the same clause; a lone object pointer with
-  no length beside it is one object, not a transfer. `lenof` of a pointer
-  parameter is the number of elements the
-  caller's object holds from the pointer on. At every call, of any callee,
-  the clause is decided (`N463`): an array passed for `p` bounds the range of
-  `x`'s argument by its length where it decays; a forwarded pointer must be
-  the caller's own parameter under the caller's own clause. A kernel that
-  finds the end of its data by a terminator (a path read up to its NUL) owes
-  that as a named caller obligation in the contract — `examples/149`:
-  `spec fn path_nul_terminated`, required by the gate and counted `V` at
-  every call; where the program builds the buffer itself the checker decides
-  it (`N507`: a proved `buf[L-1] = 0` store, an untouched zeroed buffer, or
-  forwarding under the caller's own clause).
-* **`stack r` + `child { … }`** — the checked clone handoff.
-  The `stack` clause names the handed-stack register AS a stack — the one
-  clause that may claim stack-ness, between `regs out` and `clobbers`, at
-  most once (`N447`); it names a register bound in `regs in`, kept out of
-  `clobbers` and out of `regs out` (`N446`). The `child` block is the child
-  path: it never returns into the caller's frame (`N448`), never falls
-  through past the block (`N449`) and runs behind a call of a gate claiming
-  a stack that dominates it, one call per region (`N450`). It is a thread of
-  its own: no `child` inside `locks`/`observes`/`breaking` or
-  under `requires Held` (`N456`), and every carrier its path or its callees
-  touch that anyone writes is guarded, atomic or per-core (`N457`). The gate's number, registers and error map stay user-made in
-  the declaration; the stack switch is the runtime's assumption. The
-  spill-read rule (`N451`/`N452`) keeps the path off unhanded caller slots.
-  A `child` outside the gate+guard+region triple is refused by name (`C185`).
-  **The checker's reading assumes the lowering enters the child by jump at the
-  region** (the statements between the gate call and the region are parent code)
-  -- a lowering that changes `C185` keeps that or re-checks the gap.
-
-The §1 production line says `regbind` (`ident ":" ident`, entry order) for both
-maps, but the examples write `regs in { rdi = fd }` (register first, `=`) and
-`regs out { rax }` (bare registers). What parses is what the examples write,
-with `:` accepted beside `=` at `regs in`; a `regs out` pair has no reading
-(the out value has no Gabbro-side name) and falls at the parser.
+The gate (§1 `syscalldecl`) is platform-unit data: ABI, number, register map,
+clobbers and the generated errno decoding. Which host contract answers it is the
+selected row (`declare os N` above; LOW-LEVEL §4.8: the row supplies the service
+contracts, a program never writes one). The checks of §1 stand (register map
+`N063`–`N066`, error map `N067`, buffer bounds `N463`/`N464`, the `stack`/`child`
+handoff `N446`–`N452`); the answer is held against the gate's declared type and
+`or` channel, and a host answering outside its selected contract is a host outside
+the contract — the S legs are stated over contract-keeping hosts (`S.SGoal`),
+not a per-call assumption with a probe.
 
 ```gabbro
 syscall write(fd : Fd, buf : ptr<normal, r> Bytes, len : u64 in 0 .. MAXLEN)
@@ -2872,151 +2599,47 @@ syscall write(fd : Fd, buf : ptr<normal, r> Bytes, len : u64 in 0 .. MAXLEN)
     requires Open(fd)
     ensures  result <= len
     effects  { reads buf, writes os.fds }
-    costs    <= 8 ops
-    assume   linux_write_contract falsifier sonde_write;
-…
+    costs    <= 8 ops;
 ```
 
-**Foreign result areas.** A target binding may declare `result area REGISTER`
-immediately after `regs out { ... }`, before any `stack` or `clobbers` clause:
+The `arch` after `abi` is target selection in the platform unit (§1, rule 3
+above), held against the declared machines; a gate in the kernel proper carries
+no architecture. A foreign result area (`result area REGISTER` after `regs out`)
+keeps its §1 reading: the area is caller-owned, the provider initializes it under
+its contract, and freshness and disjointness are the binding's own obligations —
+no integer becomes a pointer and no assumption is named.
 
-```ebnf
-result_area = "result" "area" ident ;
-sysbind     = "number" expr "regs" "in" regmap "regs" "out" regmap
-              [ result_area ] { "stack" ident } "clobbers" names "errors" errmap ;
-```
+*Lean:* the gate surface is **open** in tier 1 (no `syscalldecl` constructor);
+the host side exists as `S.osCatalogue` / `S.genericContract` and the S rules.
 
-The register is an explicit hidden argument containing the address of a
-caller-owned result area. It must be an unused request argument register;
-overlap with a source parameter is refused by name. Source arguments retain
-their existing order. This profile supports scalar request arguments;
-combining it with the separate pointer-buffer profile is refused.
+### 12.2 No `profile`
 
-The area uses the ordinary internal value ABI: exactly `valueWords(resultType)`
-64-bit words, in canonical word order. The provider must initialize the complete
-value and preserve every other frame byte and all permission maps. Declared
-world effects retain their original source contract. This realization is a
-binding/user-logic duty, not a hardware assumption. The compiler copies the
-complete value into the local binding with the ordinary value transport.
-
-For a fallible call, the normal answer register carries only a tag: zero means
-success, and a listed negative errno selects its declared reason. Unknown
-nonzero tags stop with 110 before reading the payload. An infallible area
-provider supplies a valid typed result under its contract; its answer register
-is ignored. Without an explicit area clause, a multiword answer is refused by
-name. One-word integer, Bool and capability profiles remain available.
-
-Reference answers name cells of their nominal represented open region. Region
-capabilities retain their nominal identity and canonical capability encoding.
-Freshness and disjointness remain obligations of the binding's source contract;
-the clause introduces no integer-to-pointer conversion or implicit region storage.
-
-*Lean:* a `syscall` declaration is an `Ax` with `sysabi` (number, register
-map, clobbers); the answer type is the sum `ok value | reason r`, filled by
-the generated errno decoding; `einpassen` holds the raw answer against it.
-Ghost OS state (`os.fds`, …) is tables the semantics treats like any carrier.
-
-### 12.2 `profile` — the one hardware profile, and what libraries require
-
-The main program declares the profile: the one set of hardware
-assumptions the whole program runs under. A library does not assert
-assumptions; it requires profile entries, by reference to the declared
-assumption, never by a copy of its text. Linking refuses a library whose
-requirements are not in the profile — consistency is a subset check
-against one set, decidable and cheap.
-
-```ebnf
-profiledecl     = "profile" "{" { profileentry } "}" ";" ;
-requiresprofile = "requires" "profile" "{" { profileentry } "}" ";" ;
-profileentry    = ( "arch" | "rounding" | "fp_contract" | "memory_model"
-                  | "interrupt_routing" | "environment" ) ident ";"
-                | "assume" ident ";" ;
-```
-
-```gabbro
-assume gpu_progress
-    "The GPU retires one work item per clock."
-    falsifier sonde_gpu_tick;
-
-module gpu::spirv {
-…
-requires profile {
-    arch x86_64;
-    fp_contract off;
-    assume gpu_progress;
-};
-…
-}
-
-profile {
-    arch x86_64;
-    rounding nearest;
-    fp_contract off;
-    memory_model c11;
-    assume gpu_progress;
-};
-```
-
-**The checks** — each names what the declaration carries, plus the five
-things only a profile can fail:
-
-* **one profile** — at most one `profile` block per unit; the second falls
-  (`N219`). Two profiles are two sets, and merging them silently would hide
-  exactly the conflict below.
-* **key agreement** — two keyed entries with one key and different values
-  are refused at the block itself (`N215`), in `profile` and in `requires
-  profile` alike. Duplicates with one value are silent: a set holds them
-  once.
-* **same name, same content** — an `assume <name>` entry references the
-  declared assumption; where two declarations under that name carry
-  different statements, the reference is ambiguous and falls (`N216`). A
-  reference naming no declared assumption falls beside it (`N219`).
-* **linking** — every requirement of every library stands in the program's
-  profile with identical content (`N217`): a keyed requirement needs the
-  key with the value, an `assume` requirement a profile reference to a
-  declaration with the same name and content.
-* **platform** — `fp_contract` other than `off` contradicts the float
-  prelude, which binds `-ffp-contract=off` for every compiler
-  (`LANGUAGE.md` §3.4); an `arch` the unit never declares contradicts the
-  declared machines (`N218`). Without declared machines nothing is
-  refused — a unit with no machine named constrains no machine.
-
-`environment linux;` selects the ticket lock's private futex WAIT and WAKE-all binding;
-`environment freestanding;` selects a syscall-free spin retry on the serving ticket. `environment`
-is contextual inside a profile, not a reserved identifier elsewhere. Both bindings retain the same
-FIFO ticket order and lock safety. `--environment linux|freestanding`, when supplied,
-must agree with the source profile; without either declaration the Linux binding
-is selected. This binds lock waiting only; other image facilities retain their own checked bindings.
-
-**The manifest** lists every keyed profile entry and
-every requirement with its library and the calls relying on it.
-
-| spelling | attribute | Lean |
-|---|---|---|
-| `profile { … }` | the ONE assumption set of the program theorem | `Profil`, `Profil.gut`, `profil_modell` |
-| `requires profile { … }` | the library's requirements as name references | `Bibliothek`, `Profil.bindet`, `bindung_fuegt_nichts_hinzu` |
-| `arch x86_64;` etc. | a keyed mode assumption: key plus value | `AnnahmeEintrag.modus`, `istModus` |
-| `assume a;` | the declared assumption, referenced, never copied | `AnnahmeEintrag.frei`, `anforderungEintrag` |
-
-*Lean:* the program theorem takes one assumption set, the profile; a
-library's set is required to be a subset, so linking adds no premise. For
-keyed mode assumptions the profile induces its own model
-(`modusVonProfil`).
-
----
+There is no `profile { … assume … memory_model … }` form and no `requires
+profile`: a program selects rows in its header (§12) and a library adds no
+assumption of its own. Mode words an earlier profile named (`rounding`,
+`fp_contract`, `interrupt_routing`) are not source forms; float rounding is the
+machine's IEEE model of the kernel, interrupt routing is low-level platform data
+(LOW-LEVEL §4.4), and a memory model is the machine semantics (B's axiomatic
+model, S's rules), selected rows where the catalogue has one — never a keyed
+entry a program writes. A library that needs a row its program did not select
+does not run under that program; the needed row is visible in the selecting
+text, and linking adds no premise beyond the selected rows and the named duties.
 
 ### 12.3 `target` — system calls as named variables, bound per kernel
 
-A gate need not carry its kernel in its own text:
-`abi linux arch x86_64 number 1`, the register map, the errno map, the named assumption.
-A gate can name a **variable** instead, and ONE statement elsewhere
-binds it for a kernel:
+A gate need not carry its kernel binding in its own text (§1 `targetdecl`):
+`syscall V;` declares the variable, `via V` carries the gate's contract, and one
+`target T abi A arch X { V = sysbind; }` binds it per kernel ABI. The binding
+carries the number, register map, `stack`, clobbers and error map — target
+selection data, the one place besides the platform unit where `arch` stands
+(§1). It carries no assumption and no falsifier: the host contract is the
+selected `os` row (§12.1), the same for every target of the text.
 
 ```gabbro
-syscall sys_write;                                   // the variable
+syscall sys_write;
 
 syscall write(fd : u64, buf : u64, len : u64) -> u64 or IoError
-    via sys_write                                    // no number, no registers here
+    via sys_write
     requires len <= 1024
     ensures result <= len
     effects { pure }
@@ -3028,64 +2651,21 @@ target linux_x86_64 abi linux arch x86_64 {
         regs out { rax }
         clobbers { rcx, r11 }
         errors { EBADF => BadFd, EINTR => Interrupted }
-        assume linux_write_contract falsifier sonde_write;
 }
 
-target metal abi metal arch x86_64 {                 // the bare-metal image's kernel entry
-    sys_write = number 1
-        regs in { rdi = fd, rsi = buf, rdx = len }
-        regs out { rax }
-        clobbers { }
-        errors { EBADF = 9 => BadFd, EINTR = 4 => Interrupted }
-        assume metal_kernel_contract falsifier sonde_metall_systemruf;
-}
-
-target linux_x86_64;                                 // the active one
-…
+target linux_x86_64;
 ```
 
-**What a binding carries** — exactly the target-dependent half of a gate: the number, the
-register map (`regs in`/`regs out`/`stack`), what the kernel destroys (`clobbers`), the
-error convention (`errors`, with an explicit errno number where the kernel numbers it
-differently from the reason case), and the named assumption with its falsifier. **What the
-gate keeps** — its parameters, answer, `or R` channel, `requires`/`ensures`, `effects`,
-`costs`: the contract the program relies on, the same for every kernel.
+The active target is `--target T` (or `GABBRO_TARGET=T`), else the one
+`target T;` selection, else the one block. Every binding of every target is held
+to the gate's shape checks (`N562`–`N567` as in §1); switching targets changes
+the binding, never the contract, and no clause at a loop or a call names a
+target's assumption. The templates admitted for a binding are as before
+(`abi linux arch x86_64` executes `syscall`; `abi metal arch x86_64` enters the
+image's kernel entry); a target with its own convention needs its own named
+template. Variables and targets are unit-global names.
 
-The build accepts `--testbuild` alongside `--arch` and `--target`; it selects `when TESTBUILD` items before name resolution (shipping selection is the default).
-
-**The active target** is `--target T` (or `GABBRO_TARGET=T`) when given, else the one
-`target T;` selection, else the one block name. The Lean parser fills every `via` gate from
-the active binding before any pass runs, so every
-pass and the exporter read an ordinary gate. `progress V` over a variable
-names the assumption the active target binds for it.
-
-**The checks** (`N562`-`N567`):
-
-* `N562` — `via V` names a declared `syscall V;`, and no second gate uses `V`;
-* `N563` — EVERY target binds every variable a gate uses (switching never meets an
-  unbound gate); a `via` gate in a unit with no target falls here too;
-* `N564` — a binding names a declared variable, once per target;
-* `N565` — the active target is determined: one selection or one block name; a selection
-  (or `--target`) names a block; one name is one ABI;
-* `N566` — a different target is a different named assumption: two targets never bind one
-  variable under ONE assumption, and no `progress` clause names an assumption a target
-  binds (it would keep resting on it under the other target);
-* `N567` — a unit with targets writes no literal gate;
-* every binding of an INACTIVE target is filled into a copy of its gate and held to
-  `N063`-`N068`, `A006` and `N004`/`N005` like the active one;
-* `N568` — linking: two units call ONE kernel (the same active target, or literal
-  gates of the same ABI) — linking is claimed only under the same hardware assumptions.
-
-**The templates** admitted for a binding are (`C182` refuses every other pair):
-`abi linux arch x86_64` executes `syscall` (destroys `rcx`, `r11`),
-`abi metal arch x86_64` executes `int $0x80` into the image's kernel entry
-(the vector-0x80 slot hands the saved frame to the image's kernel service
-`metall_systemruf`; or the program's own `entry … vector 0x80` takes the slot), which
-destroys nothing but `rax` and memory. Both answer `-errno` in `-4095..-1`. A target
-with its own trap instruction and convention needs its own named template.
-
-**Not claimed:** variables and targets are unit-global names (a module path does not scope
-them); the template rules run for the emitted target only.
+---
 
 ## 13. `check` — the linear checking obligation
 
@@ -3129,14 +2709,15 @@ language constructs described in [LOW-LEVEL-SYNTAX-PLAN.md](LOW-LEVEL-SYNTAX-PLA
 
 | refused form | refusal | poison probe |
 |---|---|---|
-| `= asm { … }` | `N594` | `1488-assembly-refused.gab` |
-| `prim fn` | `N595` | `1489-prim-function-refused.gab` |
-| `raw fn` | `N596` | `1490-raw-function-refused.gab` |
-| `entrust` | `N597` | `1491-entrust-refused.gab` |
+| `= asm { … }` | `N594` | `open` |
+| `prim fn` | `N595` | `open` |
+| `raw fn` | `N596` | `open` |
+| `entrust` | `N597` | `open` |
 
-`entry`, `boot`, `axiom`/`assume`, `syscall` and device registers remain language forms.
+`entry`, `boot`, `syscall` and device registers are platform forms; there is no
+`axiom` or `assume` item.
 Boot phase marks use the ordinary linear ownership and stage discipline. A retirement clause
-consumes its named mark and carries its declared mapping obligation and falsifier; it grants
+consumes its named mark and carries its declared mapping obligation; it grants
 no unchecked access to a numeric address. Unsupported machine constructs are refused until
 model rules and verified lowering exist. There is no instruction-text escape hatch.
 
@@ -3150,7 +2731,7 @@ address of an expression** · non-exhaustive matching · exceptions · inheritan
 assignment as an expression · forward declaration · self-hosting · user-defined quantifier
 domains · recursion in `spec fn` · hand-written lemmas · **the braced compound literal** (`P037`)
 · **migration between format versions** · **signed division** («SG-3»: `narrow` to `0 ..`
-first) · **a `forever` without `progress`** («SG-11») · **an `else` that falls off** («SG-5») ·
+first) · **a `forever` claimed to terminate** («SG-11»: it ends by `leave` or not at all) · **an `else` that falls off** («SG-5») ·
 **a `state` write that is not a declared transition** («SG-19») · **a register access against
 its class** («SG-15») · **a publication without its declared payload** («SG-13») · **a second
 ownership mark for a carrier** («SG-9»).
@@ -3162,185 +2743,137 @@ cannot be written. Example: `x / x` — `.div` demands `1 ≤ 0`.
 
 ## 16. What the theorem says — and what it does NOT cover even with this syntax
 
-The goal is stated in `PERFECT-MODEL.md`; the model in `core/` proves it.
-What follows, in the language of this file: the theorems (§16.1); the premise
-classes, with the surface construct or checker rule behind each decidable
-premise (§16.2); and what the theorems do not cover (§16.3).
+The goal is `GabbroGoal` in `core/Core/Trusted/Goal/Statement.lean` (PERFECT-MODEL
+§2); this section states it in the language of this file. The model supplies, per
+program text, elaborated code and a checker (`CodeModel.elaborate`, `CodeModel.accepts`);
+the trusted base reads the declarations, start domains and selected rows from the
+text itself (§12). A surface form with no tier-1 constructor is open (§8.7) and no
+leg speaks of it until its form and lowering exist in `Core/Lang/`.
 
-### 16.1 The theorems
+### 16.1 The goal
 
-**`ziel_ort_geraet`**. Over the model —
-no bare lock steps, every memory step carrying `HeldGenau`, every live frame's
-static holdings held by its thread (`rufG_haelt_statisch`) and
-two threads never holding one lock (`exklusivG`) — every machine
-reachable from the start machine satisfies `vertragAmOrtG`: at every `eintritt`
-event of every thread log the callee's `requires` holds with the logged actual
-parameters at the logged entry world (`ReqAmEintritt`), and
-at every `rueck` event the `ensures` holds with the logged entry world as the
-`old` side, the logged return world, and the actual parameters and result
-(`EnsAmRueck`). Contracts hold at their place — entry and return, with the
-actual values — nothing is quantified away. Its legs are
-`ziel_ort` (the loop-free, oracle-free fragment) and `ziel_ort_voll` (loops,
-exits, reasons, axioms, indirect calls through `KandOk`, no register reads) —
-and `ziel_ort_voll` on a register-local oracle follows from the flagship
-(`ziel_ort_voll_lokal`). Axioms: `propext`, `Classical.choice`, `Quot.sound` only.
+`GabbroGoal M` is: the model is non-vacuous (`CodeModel.NonVacuous` — every
+breakable leg is broken by a refused program and every step or event kind occurs
+in an accepted text, except on the always-selected rows 24–27), every accepted
+text is well-formed, its `stripText?` reading exists and its start is admissible,
+and every leg holds over A, B and S for every accepted text and every hardware
+choice satisfying the selected rows (`CodeModel.rowsHold` over `catalogue`,
+§12) and `Hw.PlatformOk`, with the host legs over contract-keeping hosts of the
+selected `os` row (`S.SGoal`, `S.osCatalogue`). In the file's terms: memory,
+label, clause, clearance, confinement, hold-limit, release and timing guarantees
+hold on A runs and B executions alike; noninterference (and its probabilistic
+form) holds at every level; an ideal refinement relates the implementation to
+the ideal machine; progress holds on fair runs (row 19, selected by every
+accepted text); sequential consistency and clock-free portability hold; and on S
+the runs are as meant under the selected host contract. The exact conjuncts are
+the statement's; no conjunct is paraphrased away here.
 
-**`rennfrei_g`**. On any reachable run, a step that changes a
-guarded carrier holds every guard of that carrier before the step, and after the
-step no other thread holds that guard — two threads writing one guarded carrier
-are always ordered through the lock. The adjacent form `rennfrei_g_nah` says two
-steps back to back by different threads never both change one guarded carrier.
+Where an outcome is named in earlier sections (`logik …`, `hardware (…)`), read
+it through the machines: a clause the writer wrote failing is the program's own
+logic (the checker refuses it, or the leg does not hold), and a selected row not
+holding is hardware outside the goal's premise (`rowsHold` false — no leg is
+claimed), never a user assumption outcome. In particular an `axiom` answer and a
+`forever … progress` outcome do not exist: there is no such form (§§7–8, 12).
 
-**`frame_schritte_beschraenkt` and `kosten_passt_deklaration`**.
-On any run, a frame's own steps between its entry and its return are bounded by
-a syntax-directed cost of its body — each call counting the callee's cost one
-depth down (`rufTief`) or the callee's declared cost under the decidable check
-`kostenPasst` over a closed function list. The Lean bound meets the checker's
-number from above (`frame_schritte_pruefer`, per form). Counted are the frame's
-own thread steps; other threads' steps and waiting time are not — see the
-scheduler assumption in §16.2.
+### 16.2 The premise classes
 
-**The single-body legs underneath.** `zwei_fehler`: every outcome
-of a body is control flow or `logik` or `hardware`, and the type has no further
-constructor. `exec_rahmen`: a body under contract writes only what its contract
-names, gives every lock back, and every access carries its guards in rank order.
-`AllgemeinStabil` proves what the joint model consumes — context, coverage,
-per-thread frame dependence and chain-head entry validity, every assertion at
-the last world. Frame-bound reader assertions survive disjoint steps
-(`requiresStabil_kette`, `ensuresStabil_kette`, `invarianteStabil_kette`):
-ordered writes stay writes, preserved reads stay reads. The inversion theorems
-(`slot_hat_waechter`, `zeiger_hat_waechter`, `bytes_in_tabelle`,
-`zuweisung_hat_recht`, `sdivision_ohne_null`, `register_schreibbar`,
-`transition_hat_spiegel`, `uebergang_erklaert`, `publish_paart`, `stufe_steigt`, …)
-say for each site what its derivation had to carry. Every sugar is defined as a
-term of the core, so it has no meaning of its own to get wrong.
-
-| where the outcome comes from | outcome | class |
-|---|---|---|
-| `requires` of the callee false at the call | `logik (vorbedingung f)` | logic |
-| `ensures` false at `return` | `logik (nachbedingung f)` | logic |
-| an owed `invariant` false at `return` | `logik (invariante i)` | logic |
-| a loop `invariant` false at a pass boundary | `logik schleife` | logic |
-| the recursion does not bottom out (`decreases`) | `logik (abstieg f)` | logic |
-| a `state` field is not on the pre-state of its transition | `logik vorzustand` | logic |
-| an `axiom` or foreign body answers outside its declared type | `hardware (annahme a)` | hardware |
-| a `forever … progress a` is not ended by the environment | `hardware (fortschritt a)` | hardware |
-| a float result leaves its declared range or is not finite (the kernel IEEE model decides it) | `logik bereich` | logic |
-| a register answers outside its declared type | `hardware (register r)` | hardware |
-| a register answers against its declared promise (`requires` at the `reg`) | `hardware (geraet r)` | hardware |
-| an `awaits` does not see the publication it pairs with (the memory model) | `hardware (sichtbarkeit A10)` | hardware |
-
-**And there is no thirteenth row.** Index out of range, overflow, division by zero (signed or
-not), an unguarded access (direct, through a pointer, through a byte view, in a quantifier, in
-`old(…)`), a missing write right, a dropped or duplicated mark, a lock taken out of rank or
-twice, a callee that does not declare the held set, a non-exhaustive match, a fall-off
-`else`, a call with the wrong signature, a write through a read-only pointer, a byte run past
-its carrier, a register written against its class, a `transition` without its mirror, a
-publication with the wrong payload, a phase step out of order, a shared carrier without a
-guard, a data race on a guarded carrier, a crossing of the lock order — **none of these has
-an outcome, because none of these has a term or a run.**
-
-### 16.2 The premise classes — and what establishes each decidable premise
-
-Classes: USER (the user's own logic), HARDWARE (a named assumption), DECIDABLE (a
-Bool the checker computes, with its soundness theorem), START (a fact about the start
-configuration), DATA (an object, not an obligation).
+Four assumptions, nothing else (AGENTS.md §2; PERFECT-MODEL §2): the user's
+program logic, the Lean kernel, the selected hardware rows, and the declared
+contract of a hosted program's OS. Every other premise of a leg is established
+inside the model or is a datum (a start configuration, a finite list) — never a
+user-written assumption, a falsifier probe, or a premise a program carries.
 
 | premise | class | established by |
 |---|---|---|
-| `KoerperGutG` — one triple per function plus caller duty | USER | the `requires` / `ensures` / `invariant` / `decreases` clauses and the `state` pre-state (§§5–8); Lean legs `hoare_call` and `rufG_treu`. It quantifies over ALL frame-respecting register-local oracles, so the sequential proof must survive register answers that change between reads — locality may be assumed, stability may not. |
-| `StartGut` — every start function's `requires` at the start world | USER (boot) | the boot assignment `init` against the entry contracts. |
-| `GutO` — axiom answers inside declared frames, held locks and trace untouched | HARDWARE | the `effects` of every `axiom` / `extern` body (§§1, 6, 14); the per-syscall instance from the kernel contract (`syscall_paarung`). |
-| `RegLokal` — register answers from the register's device carriers, `awaits` visibility from the awaited global only | HARDWARE, named | the `device` / `reg` declarations with `mirrors`, class, and `requires` promises (§10); transfer `regLies_gleich` / `sichtbar_gleich`. |
-| waiting — fair scheduling (`FairF`) | runtime assumption, named | the waiting bound `GabbroZielWarten` (`wartezeit`) holds under the fairness window `F`; the hold time of every section is no assumption: it follows from the checked hold bound (`lock L … held <= N ops`, §11, `K002` as the model Bool `haltPasst`) by `haltezeit_aus`. |
-| `programmImFragmentG = true` — every body in the widened `gOk` fragment | DECIDABLE | all forms including loops, exits, reasons, axioms; indirect calls only where `KandOk` holds (every function of the pointer's signature keeps its contract carriers in the caller's footprint); register reads only with their device carriers in the footprint. Soundness: `programmImFragmentG_ok`. |
-| `fussOrtGB = true` — every widened-footprint carrier guarded by a signature lock or written by none | DECIDABLE | the footprint covers direct callees' contract carriers and read registers' device carriers; surface: `effects { writes T }`, the `requires Held(L)` signature lock sets, `H007` guard-per-access, `W001` / `W002` concurrent-write refusal. Soundness: `fussOrtGB_ok`. |
-| `StartExklusiv` — no two start threads share a signature lock | START | the `concurrent` member list against the entry functions' held sets (§11); decidable for constant assignments (`audit_startExklusiv_const`). |
-| `kostenPasst = true` — every body cost fits its `costs` declaration over a closed list | DECIDABLE | the `costs <= n ops`, `bounded`, `per_pass bounded` clauses (§§6, 8); checker `K001` (declared costs hold), `K006` / `K007` (loop bounds), `K008` / `K009` (recursion measure), `K005`; Lean `kosten_passt_deklaration` with correspondence `frame_schritte_pruefer`. |
-| `hvoll`, `e0` — the member list is complete; the declaration has a carrier | DATA | a finite enumeration check; a declaration-shape datum (carrier-less programs are out — §16.3). |
+| the user's clauses (`requires`/`ensures`/`invariant`/`decreases`, `state` pre-state) | USER | the program text (§§5–8); the checker and the legs judge them, no proof of a clause is written |
+| the selected rows (kinds 0–27) and `PlatformOk` | HARDWARE (selected) | `declare` selection (§12); `open`-style satisfiability is part of `NonVacuous` |
+| the tier-3 platform/host duties (PERFECT-MODEL §7) | HARDWARE (named) | the platform and host, named in the goal header — not conjuncts of `GabbroGoal` and not source forms |
+| the host contract (`S.SGoal`) | HOST (declared contract) | the selected `os` row (`S.osCatalogue`); contract-keeping hosts only |
+| start admissibility, entry and device placement | START / DATA | `AdmissibleStart`, the text's declared domains, entries and devices (§§1, 10, 12) |
+| well-formedness of the text and its declarations | DECIDABLE | `WellFormedText`, `DeclsWellFormed`, `stripText?` — computed from the text |
 
-### 16.3 What the three theorems do NOT cover
+### 16.3 What the goal does NOT cover
 
-- **Fragment edge.** `ziel_ort` covers `kOk` bodies only; `ziel_ort_voll` adds loops, exits, reasons, axioms and indirect calls but no `regLies`, `regLiesElse` or `awaits`. The flagship admits those under `RegLokal` and `fussOrtGB`. Indirect calls stay restricted to `KandOk`. Every read is a trace event; whether `ziel_ort_voll` extends to the register and awaits forms is open.
-- **Carrier-less declarations.** With no table, global or lock every world has the empty trace and the replay would need an unproved determinism lemma — out of all three (`e0`).
-- **Locks-block-only readers.** Footprint carriers and device carriers need a guard held BY SIGNATURE, or no writer at all. A reader that takes the lock only in a `locks` block is not covered.
-- **Non-local oracles.** Without `RegLokal` the flagship does not apply (`ziel_ort_voll` stays as proved and covers no registers or awaits). `RegLokal`'s visibility half is minimal — the awaited global only; answers depending on `publishes` payload globals are outside it. G has no asynchronous device step (`GeraetSchreibt` is a shape beside the run): a register whose answer changes between reads with no write to its carriers violates `RegLokal`.
-- **Waiting, termination, time.** G steps are not checker ops and not cycles. TARGET 4 (a waiting bound under fairness from the `held` declarations) is not stated. Termination is not proved: a frame may stop stepping for good (an unfreed lock, an invisible payload, a spent `passes` budget, a failed leaf, `leave` / `next` in an `else` block) — then it takes fewer steps, never more. Stuck states are not violations: G does not step, and `VertragAmOrtG` covers only logged steps.
-- **Converse adequacy.** Forward adequacy is existential, against the contract-ignoring handler `rufRumpf` — never the checking `rufAt`. Calls need `Tief` depth admission; indirect calls are not done; axioms and `bindAxiom` are not simulated; `ret` under `locks` is excluded. The converse covers the loop-free, error-channel-free, axiom-free, oracle-free fragment only.
-- **Lock-free sharing.** Atomic globals (`AtomarAusgenommen`) and published payloads (`PaarungAusgenommen`) are allowed races by design and excluded from `SchreibRasse`. Unshared carriers are checker duty (`PCUnsharedSep`). No non-adjacent race with explicit release.
-- **Witness shape.** The `voll` witness moves one thread under `true` contracts; the `geraet` witness has no device-driven change and no `awaits`; no witness interleaves inside a critical section (the lock forbids it).
-- **User-copy hazard (§3).** The region check stands beside the run and the world has no user partition — check-then-copy across the user/kernel boundary has shapes but no discharge; the validated copy is proved under the named snapshot premise only.
-- **The parser.** `Syntax.lean` is a tree and this file a token grammar; the map between them is translation validation T3 — an open item below.
-- **Handler scheduling (§1).** When a handler runs stays a scheduling fact (a handler is a thread in the run model); `masks irqs` is a declaration the run's well-formedness may use.
-
+- **Surface forms without a tier-1 constructor.** Blocks, calls, contracts,
+  tables, devices, `syscall` gates, accelerator kernels and the low-level
+  constructs are surface forms (§8.7): until each has its translation into core
+  text and its per-form theorem in `Core/Lang/`, no leg is claimed for it.
+  The skeleton (`Stmt`, `elaborateStmt`) covers one instruction per line.
+- **The lowering.** That a compiler emits the bytes of the elaborated core text
+  is the compiler's theorem (producer contract, §21), not a conjunct over the
+  text; a wrong lowering breaks correspondence, never a leg of the text.
+- **Waiting and fairness beyond row 19.** Progress is over fair runs; no bound
+  on waiting time follows from a source clause, and a lock held forever is a
+  divergent run inside the legs, not a violation.
+- **Termination.** A frame may diverge (a `forever` without `leave`, a recursion
+  whose measure does not fall); divergence is not a machine error.
+- **Outside software.** A service, firmware row or vendor compiler (§§7.1, 12.1)
+  is outside the image: its answers are outside events checked at arrival, and
+  no leg rests on them.
+- **The parser.** The token-to-tree map from this grammar to the core text is
+  open (§8.7); the goal speaks over texts, and `stripText?` judges the text's
+  lexical form in tier 1.
 
 ## 18. Time, order, and the last expressiveness
 
-**What must not be left on the writer that is not logic and not a
-hardware measure.** Each item below names its «SG-n», its Lean carrier, and
-what the writer still owes by hand.
+**What must not be left on the writer that is not logic and not a hardware
+measure.** The writer proves only their own logic (`requires`, `ensures`,
+`invariant`, `decreases`, a `state` pre-state). Time and order on the machine
+side are selected rows (§12) or the machine semantics — never a per-function
+deadline, a falsifier probe, or a named assumption at a loop.
 
-**The goal, repeated so the additions can be checked against it:** whoever
-verifies a Gabbro program proves **only** their own logic (`requires`,
-`ensures`, `invariant`, `decreases`, a `state` pre-state) and their hardware
-measures (`assume`/`axiom` with `falsifier`, `progress`, a register promise, the
-memory model A10) — **and nothing else**. Everything else is carried by Gabbro,
-assuming Gabbro is formally verified. The model in `core/` states this, and
-its `#print axioms` shows nothing but `propext`/`Classical.choice`/`Quot.sound`.
+| | production | carried by |
+|---|---|---|
+| **«SG-22» time split (revised)** | `costs <= n ops`, `bounded`, `per_pass bounded`, `declare bounded N` / `declare consttime N` (§§6, 8, 12) | the `ops` budget is logic checked against the declaration; how long an instruction takes is the hardware choice (`open`), bounded where row 4 or row 6 is selected. There is no `deadline … arch … falsifier` clause: cycles on a named machine are not writable, and a missed budget is a logic failure of the declaration, not a hardware outcome. Tier-1 **open**: no cost constructor exists in the skeleton. |
+| **«SG-23» payload order** | `A = e publishes {p,q};` after the writes of `{p,q}`, `let x = A awaits {p,q};` before their reads (same sets as «SG-13») | the **order** — the rule stands in the grammar, with refusals `V006`/`V007`. Which orders the machine delivers is its memory model (B axiomatic semantics), a platform property, not a user assumption. Open in tier 1. |
+| **«SG-24» counting** | `count k in slots of T : p` as an expression (§4) | SUGAR for a call to the table's **generated** count function, like `ops insert/remove` (§9): over **one** table only; a cross-table count is a `group` invariant. Open in tier 1. |
+| **«SG-25» first match** | NO new syntax: bind the result into a variable before the loop, `leave` out, read it after | termination and the bound — still from the domain; never a hand-threaded cursor or bitmap. Open in tier 1. |
+| **«SG-26» general option** | NO new syntax: over non-index `T` spell the two-case `tagged` sum; `match` over it is exhaustive by shape | the shape. Open in tier 1. |
+| **«SG-27» variable tails** | NO new syntax: `backed k` plus `narrow i to 0 ..< k` before the access (§9) | everything after: the bound as an attribute at every access — a runtime length the declaration does not know would be manual plumbing. Open in tier 1. |
 
-| | production | writer still proves by hand | carried by | Lean |
-|---|---|---|---|---|
-| **«SG-22» time split** | `deadline <= n ops arch X falsifier p` at `fn` (§6) | the `ops` number, honestly and tightly, like `costs`; the falsifier probe for the cycles on `X` | the budget (`costs`, `held <=`, `bounded`, `per_pass … ops`) is logic checked against the declaration; a missed deadline is **`hardware (fortschritt a)`** — the named environment assumption, not a silent reinterpretation of `ops`. Structural checks: the number reads (`K011`), the machine is declared (`K012`); the probe's shape, when it resolves in-unit, is held by `N056` (same tail as `retires`), an unresolved probe is a program next to the tree; `unfalsifiable` stays legal and marked, and the manifest carries `frist_<fn>_eingehalten` with the class. The Lean side names the mapping `fristAlsAnnahme` and proves nothing about time; `fristlauf_erschöpfend` mirrors that mapping by shape and proves exhaustiveness — every run is `ok` or expiry | `Hardware.fortschritt`; `fristAlsAnnahme`; `fristlauf_erschöpfend` |
-| **«SG-23» payload order** | `A = e publishes {p,q};` after the writes of `{p,q}`, `let x = A awaits {p,q};` before their reads (same sets as «SG-13») | the logic of what is published | the **order** — the rule stands in the grammar (`Stmt.publish`, `Block.awaits`), with refusals `V006`/`V007` | `Stmt.publish`, `Block.awaits` |
-| **«SG-24» counting** | `count k in slots of T : p` as an expression (§4) | the predicate `p` | the traversal that counts it — SUGAR for a call to the table's **generated** count function, like `ops insert/remove` (§9): `Block.bindCall` with its `requires`; over **one** table only, a cross-table count is a `group` invariant, never a hand-maintained counter | `Block.bindCall` |
-| **«SG-25» first match** | NO new syntax: bind the result into a variable before the loop, `leave` out, read it after | which match is first (the logic) | termination and the bound — still from the domain; `assignVar` plus `leave`, never a hand-threaded cursor or bitmap | `Stmt.assignVar`, `Stmt.leave` |
-| **«SG-26» general option** | NO new syntax: over non-index `T` spell the two-case `tagged` sum; `match` over it is exhaustive by shape | the case split | the shape — over `index into T` it stays the carrier's index option (`Expr.some`/`none`); nothing is lost and no constructor is added for what a declaration already says | `Ty.sum`, `Arms` |
-| **«SG-27» variable tails** | NO new syntax: `backed k` plus `narrow i to 0 ..< k` before the access (§9) | that the entry length check holds once | everything after: the bound as an attribute at every access (`leseBytes`/`schreibBytes` with the run's bound) — a runtime length the declaration does not know would be a hand-threaded check at every access, i.e. manual plumbing | `Expr.getBytes`, `Block.narrow` |
-
-**What deliberately stays a hardware assumption** (no new constructor, no new
-proof duty): the lock primitive's exclusion (W3), the memory-model pairing A10
-(`hardware (sichtbarkeit)`), the device bus order (`assume
-dma_visibility_in_order` named at the `transition` site), IEEE rounding (`assume
-ieee754_round_to_nearest_even`), RCU grace (`reclaims … after grace a` naming
-its `assume`, same pattern as `retires … falsifier`), IRQ arrival (`progress`
-plus probe), and the whole axiom layer. The lowering is a **closed list of
-forms** (`CForm`); nothing else is lowered without a ruling. Each primitive
-expands boundedly, and the `ops` count is preserved across lowering.
-Wall-clock and cycles never enter the logic — they enter through
-`deadline` and its falsifier.
+**What stays a platform property** (selected rows, §12 — no source constructor):
+multi-copy atomicity and speculation barriers (rows 9, 10), speculation
+following code (row 12), coherent DMA and translation-cache flush (rows 13, 21),
+persistence atomicity (row 11), timing independence and flush (rows 5, 14),
+fresh randomness (row 17), fairness (row 19), authentic links (row 20), the
+cryptographic hardness row (23), and the always-selected rows 18 and 24–27.
+Device-bus order, IEEE rounding, RCU grace and IRQ arrival are readings of a
+run on the machines, not assumptions a program names. The lowering is a closed
+list of forms (`CForm`); nothing else is lowered without a ruling (§21).
 
 **Maximal writability without leaking plumbing.** `count` (SUGAR over a generated
 call), the first-match idiom, the `tagged`-spelled option, and `backed` +
-`narrow` are named idioms; `count` gets its generated function like `ops`.
-`deadline` and payload order close the two time/race remainders.
-No manual plumbing enters through any of them. What stays unwritable stays
+`narrow` are named idioms; `count` gets its generated function like `ops`. No
+manual plumbing enters through any of them. What stays unwritable stays
 unwritable on purpose: user-defined domains, recursion in `spec fn`,
 hand-written lemmas, a TAL self-proof of the entry path, and the bus as seen
 by the grammar (§15, §16.2).
 
-### Expiry shapes — check at `t`, run at `t'`, expiry strictly between
+### Expiry shapes — open
 
-A deadline names by when, in cycles on a named machine, with a probe that
-can refute it. The model gives that statement named shapes: a check-use pair
-with carried order, a deadline as named assumption plus probe, expiry as the
-strict betweenness of check, moment and use, and an answer mapping expiry
-onto `Hardware.fortschritt` (the `fristAlsAnnahme` mapping, mirrored by
-shape). Time never enters as wall-clock — a moment is a step index. Endpoint
-coincidence is `ok`, not expiry; every run is `ok` or expiry, no third
-outcome. Each deadline carries the fourfold linkage (clause, falsifier,
-manifest entry, register row). Time stays a hardware outcome.
-
----
+There is no deadline form and no expiry outcome in the model. A check-use pair
+whose moment falls strictly between check and use is program logic over the
+run's steps (a value read at `t` is stale at `t'` unless the program re-reads
+it under its guards); time as cycles enters only through a selected duration
+row (row 4 bounded, row 6 compare) on the hardware choice. A deadline clause,
+its probe and its manifest row are **open** — LOW-LEVEL §4.18 (L18/L19 timing
+constructs) owns any future form, and until its rules exist the form does not
+exist.
 
 ## Open items
 
+- **Surface forms without a tier-1 constructor** — blocks, calls, contracts,
+  tables, devices, `syscall` gates, accelerator kernels and the low-level
+  constructs (§§7.1, 12.1): each needs its translation into core text and its
+  per-form theorem in `Core/Lang/` (PERFECT-MODEL §8.7) before any leg speaks
+  of it. The inventories in `core/` list them as open; they are refused until
+  then, never assumed.
 - **The parser from this grammar into the model tree** — translation validation:
   the token-to-tree map needs a certificate, so the handwritten parser leaves
   the trusted base. Every production must map to its constructor or be named
   as unmapped.
 - **The `owner` producer** — the first mark is minted once, by a single
-  foreign body returning the mark without taking it (a named assumption, like
-  every foreign body); the single mint executes exactly once (one static site
+  in-image routine returning the mark without taking it; the single mint executes exactly once (one static site
   outside every loop, in a root nothing calls, started at most once,
   `D268`); it travels by linear handoff, and every access to the table, read
   or write, holds it (`D267`, reads through the `E010` walk). `D026` refuses
@@ -3352,15 +2885,14 @@ manifest entry, register row). Time stays a hardware outcome.
   check inside the run, no user partition in the world (§16.3). Until both
   stand, check-then-copy across the user/kernel boundary has shapes but no
   discharge.
-- **The lock hold bound** — `held <= N ops` (`lockdecl`, §11, `K002`) is the
-  model Bool `haltPasst`; the hold time of a section on every run follows from
-  it (`haltezeit_aus`), and the waiting bound `GabbroZielWarten` takes it
-  instead of a hold-time premise. Fair scheduling (`FairF`) stays a named
-  runtime assumption.
+- **The lock hold bound** — `held <= N ops` (`lockdecl`, §11) bounds a section's
+  own steps in tier 1's hold-limit leg (`holdLimit` in `Decl.ofText`); the hold
+  time of a section on every run and any waiting bound are open. Fair scheduling
+  is the platform's selected row 19 (§12), not a source premise.
 - **What is not covered — named, not forgotten:** the seam CPU ↔ device has
-  no mechanised model; the entry path has no downstream prover; liveness and
-  progress fall under no mechanism except the named assumption
-  (`hardware (fortschritt a)`). The full list is §16.3.
+  no mechanised surface model (§10 is open in tier 1); the entry path has no
+  downstream prover; progress is row 19's fairness over runs, and a `forever`
+  without `leave` diverges (§8). The full list is §16.3.
 
 ---
 
@@ -3399,9 +2931,10 @@ invariant, `leave` ends the visitation early. Recursion through a loop body
 nests the inductions in a fixed order: the measure induction outside, the
 loop rule inside.
 
-**Foreign bodies stay hypotheses.** `extern` services
-have no row and hence no duty; their contracts remain hypotheses about the
-environment, threaded through rather than closed.
+**Outside services stay outside.** A service reached through a channel to a
+selected catalogue row (§§12.1, 14) has no body in the image and hence no duty
+in this table; its answers are outside events, checked at arrival, and no
+leg rests on them.
 
 ### Separate images including accelerator images
 
@@ -3467,9 +3000,10 @@ The composition shapes are `def`s in the model.
 Four faults have names: `index` (index out of range), `ueberlauf` (store
 outside its declared width), `nenner` (zero denominator), `gestalt` (shape
 mismatch). They live in a PARALLEL outcome (`ErgebnisF`: `wert` or `fehler`)
-next to `Semantik.lean`, never inside it: `eval` stays total, `exec` keeps
-its two error exits (`logik`, `hardware`), and no third exit is added to
-`Ausgang`.
+next to the machine semantics, never inside it: the tier-1 machines step by
+`Exec` (A), executions (B) and S steps, and no fault exit is part of those
+outcome types. The parallel fault outcome is **open** — no constructor in
+tier 1.
 
 Why the parallel outcome never faults — and that is the statement,
 not a gap: a `slot` index has type `.index (count t)` and carries its range
@@ -3545,8 +3079,8 @@ happens to the number across lowering is a claim with a named carrier
 The Gabbro-side leg is the bounded lowering (`senkungBegrenzt` over
 `Absenkung`: one primitive becomes at most `proPrimitiv` lowered statements).
 `satz_kosten` conjoins all three legs. Wall-clock and cycles never enter:
-same boundary as §18 «SG-22» — a deadline is `hardware (fortschritt a)`
-with its probe, not a second budget.
+same boundary as §18 «SG-22» — there is no deadline form; a budget is logic,
+and machine time is a selected row (§12), not a second budget.
 
 ### 21.4 The ruling table — named shapes, census slots, one status field
 
@@ -3559,7 +3093,7 @@ instead of invisible; `entschieden` says when a row stopped being debt.
   their semantics named. Two prices carry real trust and say so:
   `beschraenkt` exports the effects-promise into the lowered image's
   undefined-behaviour rules (priced option, never default), `fluechtig`
-  is an axiom by name. These admissions are the TEMPLATE ruling, not
+  is a selected platform row (§12). These admissions are the TEMPLATE ruling, not
   rulings per shape.
 - A **census slot** (`OffeneForm`) stands `offen` until it is ruled onto
   the list with the price of its semantics or out of the lowering with
