@@ -34,6 +34,26 @@ theorem out_free_ne_crypto {hw : Hw} {r : Step} (hr : AllowedOutFree hw r)
     ⟨dd, cap, rfl, -, -⟩ | ⟨d, rd, rfl⟩ | ⟨cell, w, rfl⟩ | rfl | ⟨l, rfl⟩ |
     ⟨pc, n, cell, w, sc, ds, rfl⟩ | ⟨cell, w, rfl⟩ <;> intro h <;> cases h
 
+/-- An allowed step of `p_out` is no device write. -/
+theorem out_free_ne_devWrite {hw : Hw} {r : Step} (hr : AllowedOutFree hw r)
+    {c : Ctx} {v : Cap} {ev : Event} :
+    r ≠ .devWrite c v ev := by
+  rcases hr with ⟨b, d, rfl⟩ | ⟨d, rfl⟩ | ⟨b, g, d, rfl⟩ | ⟨b, g, rfl⟩ | ⟨b, g, rfl⟩ |
+    ⟨b, g, rfl⟩ | ⟨q, rfl⟩ | ⟨cap, ev, rfl, -, -, -, -, -, -, -⟩ | ⟨m, rfl, -, -⟩ |
+    ⟨loc, gen, rfl⟩ | ⟨rfl, -⟩ | ⟨base, size, pup, rfl, -, -, -, -⟩ | ⟨dd, cap, rfl, -, -⟩ |
+    ⟨dd, cap, rfl, -, -⟩ | ⟨d, rd, rfl⟩ | ⟨cell, w, rfl⟩ | rfl | ⟨l, rfl⟩ |
+    ⟨pc, n, cell, w, sc, ds, rfl⟩ | ⟨cell, w, rfl⟩ <;> intro h <;> cases h
+
+/-- An allowed step of `p_out` is no device drain. -/
+theorem out_free_ne_drainDev {hw : Hw} {r : Step} (hr : AllowedOutFree hw r)
+    {l : Loc} :
+    r ≠ .drainDev l := by
+  rcases hr with ⟨b, d, rfl⟩ | ⟨d, rfl⟩ | ⟨b, g, d, rfl⟩ | ⟨b, g, rfl⟩ | ⟨b, g, rfl⟩ |
+    ⟨b, g, rfl⟩ | ⟨q, rfl⟩ | ⟨cap, ev, rfl, -, -, -, -, -, -, -⟩ | ⟨m, rfl, -, -⟩ |
+    ⟨loc, gen, rfl⟩ | ⟨rfl, -⟩ | ⟨base, size, pup, rfl, -, -, -, -⟩ | ⟨dd, cap, rfl, -, -⟩ |
+    ⟨dd, cap, rfl, -, -⟩ | ⟨d, rd, rfl⟩ | ⟨cell, w, rfl⟩ | rfl | ⟨l, rfl⟩ |
+    ⟨pc, n, cell, w, sc, ds, rfl⟩ | ⟨cell, w, rfl⟩ <;> intro h <;> cases h
+
 /-- An allowed access of `p_out` is atomic: the program store is `sc` and an
     outside access is `rlx`. -/
 theorem out_access_order_atomic {hw : Hw} {r : Step} (hr : AllowedOutFree hw r)
@@ -163,7 +183,11 @@ theorem out_no_stepRace {hw : Hw} {s : State} {run : Run}
     ⟨ri, rj, l, hi, -, hw2, -, -, -, -⟩ |
     ⟨c, a, b, d, e, hi, -, -, -, -⟩ |
     ⟨c, key, n, p, al, d, e, hi, -, -, -, -⟩ |
-    ⟨ri, l, c', e, -, -, hj, -, -, -, -⟩)
+    ⟨ri, l, c', e, -, -, hj, -, -, -, -⟩ |
+    ⟨c10, v10, ev10, a10, d10, l10, cw, vw, ew, hi, hj, hloc, hne, hfind, hewloc, -, -⟩ |
+    ⟨l11, cw, vw, ew, c11, v11, ev11, a11, d11, hi, hj, hloc, hne, hfind, hewloc, -, -⟩ |
+    ⟨c12, v12, ev12, c12', e12, hi, hj, hloc, hgen, -, -⟩ |
+    ⟨l13, cw, vw, ew, c13, e13, hi, hj, hfind, hewloc, hloc, hsize, -, -⟩)
   · have h1 := out_access_order_atomic (hallowed _ (List.mem_of_getElem? hi)) rfl
     have h2 := out_access_order_atomic (hallowed _ (List.mem_of_getElem? hj)) rfl
     rcases hatom with h | h
@@ -239,8 +263,8 @@ theorem out_no_stepRace {hw : Hw} {s : State} {run : Run}
           exact StepHb.trans
             (StepHb.sync ⟨hk1, Or.inr (Or.inr (Or.inr (Or.inl ⟨⟨_, hi2⟩, hkc⟩)))⟩)
             (StepHb.sync ⟨hk2, Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨hkc, _, hj2⟩))))⟩)
-        · refine StepHb.sync ⟨hij, Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (⟨1, cap, dd, 0, 0, ⟨b2, g2, true⟩, hi2, hj2, hloc, hgen,
-              by decide, ?_, ?_⟩))))))))))))))⟩
+        · refine StepHb.sync ⟨hij, Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨1, cap, dd, 0, 0, ⟨b2, g2, true⟩, hi2, hj2, hloc, hgen,
+              by decide, ?_, ?_⟩)))))))))))))))⟩
           · intro k _ c0 dd0 hsp
             exact out_free_ne_spawn (hallowed _ (List.mem_of_getElem? hsp)) rfl
           · intro k hk1 hk2 hk
@@ -255,6 +279,10 @@ theorem out_no_stepRace {hw : Hw} {s : State} {run : Run}
   · exact absurd rfl (out_free_ne_ctEq (hallowed _ (List.mem_of_getElem? hi)))
   · exact absurd rfl (out_free_ne_crypto (hallowed _ (List.mem_of_getElem? hi)))
   · exact absurd rfl (out_free_ne_erase (hallowed _ (List.mem_of_getElem? hj)))
+  · exact absurd rfl (out_free_ne_drainDev (hallowed _ (List.mem_of_getElem? hj)))
+  · exact absurd rfl (out_free_ne_drainDev (hallowed _ (List.mem_of_getElem? hi)))
+  · exact absurd rfl (out_free_ne_devWrite (hallowed _ (List.mem_of_getElem? hi)))
+  · exact absurd rfl (out_free_ne_drainDev (hallowed _ (List.mem_of_getElem? hi)))
 
 /-- Race freedom of a free-start `p_out` run. -/
 theorem k3m1_out_raceFreeFree {M : CodeModel} (hE : M.elaborate = elaborateText) :

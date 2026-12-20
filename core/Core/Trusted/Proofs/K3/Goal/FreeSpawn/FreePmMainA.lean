@@ -125,9 +125,9 @@ theorem k3m1_preempt_aGuaranteesFree {M : CodeModel} (hE : M.elaborate = elabora
             (Step.drainDev l) := by
           cases hstep with
           | env ho => exact ho
-        obtain ⟨-, -, -, -, hmem, -⟩ := ho
-        rw [hpend] at hmem
-        cases hmem
+        obtain ⟨-, -, -, -, hmemd, -⟩ := ho
+        rw [hpend] at hmemd
+        cases hmemd
     · exact pm_allSteps_allowed_free hallowed (by
         intro s r hr
         rcases hr with rfl | rfl | ⟨q₁, rfl⟩ | rfl | rfl | rfl | ⟨c, d, rd, rfl, -⟩ | ⟨c, cell, w, rfl, -⟩ |
@@ -202,11 +202,13 @@ theorem k3m1_preempt_aGuaranteesFree {M : CodeModel} (hE : M.elaborate = elabora
       · exact pm_allowed_ne_free_crypto (hallowed _ (List.mem_of_getElem? hi)) rfl
       · exact pm_allowed_ne_free_erase (hallowed _ (List.mem_of_getElem? hj)) rfl
       · have hpendj : (s.after (List.take j (emitted CEv.emit es))).devPending = [] :=
-          pm_allSteps_transfer_free hf hc (pm_hPdevPending_free hf hc) hinit hr' j _ hj
+          pm_allSteps_transfer_free (P := fun s _ => s.devPending = []) hf hc
+            (pm_hPdevPending_free hf hc) hinit hr' j _ hj
         rw [hpendj] at hfind
         cases hfind
       · have hpendi : (s.after (List.take i (emitted CEv.emit es))).devPending = [] :=
-          pm_allSteps_transfer_free hf hc (pm_hPdevPending_free hf hc) hinit hr' i _ hi
+          pm_allSteps_transfer_free (P := fun s _ => s.devPending = []) hf hc
+            (pm_hPdevPending_free hf hc) hinit hr' i _ hi
         rw [hpendi] at hfind
         cases hfind
       · exact pm_allowed_ne_free_erase (hallowed _ (List.mem_of_getElem? hj)) rfl
