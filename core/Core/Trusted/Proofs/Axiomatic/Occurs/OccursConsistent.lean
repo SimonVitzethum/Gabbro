@@ -441,9 +441,10 @@ theorem occursCryptoHygiene : CryptoHygiene occursX := by
       exact absurd hb (by omega)
     · intro i hi
       have hev2 : occursEvs[i]? = some (Ev.restore) := hi
-      have hlt : i < occursEvs.length := (List.getElem?_eq_some_iff.mp hev2).1
+      have hlt : i < 100 := lt_of_lt_of_le (List.getElem?_eq_some_iff.mp hev2).1 (by
+        simp only [occursEvs, List.length_cons, List.length_nil]; omega)
       interval_cases i <;> simp only [occursEvs, List.getElem?_cons_zero, List.getElem?_cons_succ,
-        Option.some.injEq, reduceCtorEq] at hev2
+        Option.some.injEq] at hev2
 
 theorem occursErasure : Erasure occursX (fun _ => false) := by
   refine ⟨fun i c d' _ d _ w h e a dur hw hwr _ _ _ => ?_, fun i c d' _ d _ w h e a dur hw hwr _ _ _ _ => ?_⟩
