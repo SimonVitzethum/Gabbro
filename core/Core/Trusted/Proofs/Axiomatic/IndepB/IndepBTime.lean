@@ -61,8 +61,7 @@ theorem xTime_noSw : ∀ i j, ¬ Sw xTime i j := by
   · rcases xTime_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
   · rcases h with ⟨_, ⟨_, _, _, _, hi, _, _⟩ | ⟨_, _, _, hi, _⟩ | ⟨_, _, _, _, _, _, hi, _, _⟩ | ⟨_, hi⟩ |
       ⟨_, _, _, _, _, hi, _, _⟩ | ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, hi, _⟩ | ⟨_, _, _, _, hi, _⟩ | ⟨hi, _⟩ | ⟨_, _, _, hi, _⟩⟩
-    all_goals
-      rcases xTime_cases _ _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
+    all_goals (try rcases hi with hi | hi) <;> have hc := xTime_cases _ _ hi <;> rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
   · rcases xTime_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
   · rcases xTime_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
   · rcases xTime_cases _ _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
@@ -176,7 +175,6 @@ theorem xTime_memory : Spatial xTime ∧ Disjoint xTime ∧ RaceFree xTime ∧
       · cases heq3
     · cases heq2
     · cases heq2
-  · intro i j h1 e1 a1 d1 h2 e2 a2 d2 hi hj hctx hlo hwr hat
   · refine ⟨?_, ?_, ?_⟩
     intro i j h1 e1 a1 d1 h2 e2 a2 d2 hi hj hctx hlo hwr hat
     rcases xTime_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
