@@ -139,7 +139,7 @@ theorem pEnds_b_class {M : CodeModel} (hE : M.elaborate = elaborateText) {h : Hw
       by_cases hc0 : e.ctx = 0
       · have hmem : (i, e) ∈ evs0 := hevOf0.1 i e hi (Or.inl ⟨hc0, hofF⟩)
         have hf := hforms0 (i, e) hmem
-        rcases hf with rfl | ⟨d, rd, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨m, rfl⟩ | rfl | rfl |
+        rcases hf with rfl | ⟨d, rd, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨m, rfl⟩ | rfl | ⟨shp, rfl⟩ |
           ⟨m, rfl, hqid, hpay⟩ | ⟨pc, n, cell, w, sc, ds, rfl, hpc⟩
         · exact Or.inl rfl
         · exact Or.inr (Or.inl ⟨d, rd, rfl⟩)
@@ -161,7 +161,7 @@ theorem pEnds_b_class {M : CodeModel} (hE : M.elaborate = elaborateText) {h : Hw
           apply Or.inr
           apply Or.inr
           apply Or.inr
-          exact Or.inl rfl
+          exact Or.inl ⟨shp, rfl⟩
         · apply Or.inr
           apply Or.inr
           apply Or.inr
