@@ -139,12 +139,12 @@ theorem apply_started {s : State} {c : Ctx} (r : Step) (hr : r ≠ .crash)
   | crash => exact absurd rfl hr
   | restore snap => exact absurd rfl (hres snap)
   | drainDev l =>
-    cases hf : s.devPending.find? (fun p => p.2.loc = l) with
+    cases hf : s.devPending.find? (fun p => p.2.2.loc = l) with
     | none =>
       simp only [Step.apply, hf]
       exact h
     | some p0 =>
-      obtain ⟨c1, e1⟩ := p0
+      obtain ⟨c1, via1, e1⟩ := p0
       simp only [Step.apply, hf]
       exact h
   | _ => exact h
@@ -191,12 +191,12 @@ theorem apply_forcedEnded (s : State) (r : Step) (h : ForcedEnded s)
   | crash => exact absurd (show c ∈ ([] : List Ctx) from hc) List.not_mem_nil
   | restore snap => exact absurd rfl (hres snap)
   | drainDev l =>
-    cases hf : s.devPending.find? (fun p => p.2.loc = l) with
+    cases hf : s.devPending.find? (fun p => p.2.2.loc = l) with
     | none =>
       simp only [Step.apply, hf] at hc ⊢
       exact h c hc
     | some p0 =>
-      obtain ⟨c1, e1⟩ := p0
+      obtain ⟨c1, via1, e1⟩ := p0
       simp only [Step.apply, hf] at hc ⊢
       exact h c hc
   | _ => exact h c hc
@@ -214,12 +214,12 @@ theorem notForced_apply {s : State} {c : Ctx} (r : Step) (hr : ∀ c₀, r ≠ .
   | crash => exact List.not_mem_nil
   | restore snap => exact absurd rfl (hres snap)
   | drainDev l =>
-    cases hf : s.devPending.find? (fun p => p.2.loc = l) with
+    cases hf : s.devPending.find? (fun p => p.2.2.loc = l) with
     | none =>
       simp only [Step.apply, hf]
       exact hc
     | some p0 =>
-      obtain ⟨c1, e1⟩ := p0
+      obtain ⟨c1, via1, e1⟩ := p0
       simp only [Step.apply, hf]
       exact hc
   | _ => exact hc
