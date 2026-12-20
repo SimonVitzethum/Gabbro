@@ -119,9 +119,8 @@ theorem agree_temporal {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run
     rw [← hh2] at hend
     exact noEnds dom run hR.guar.memorySafe (Nat.le_of_lt (List.getElem?_eq_some_iff.mp hri).1)
       hcell hgen3.symm hlive3 f hf hend
-    obtain ⟨hw_ev2, hww2, hloc2, hwlt2, hlatest2, hnodrain2, hnocrash2⟩ := hnew
     have hri2 : run[i]? = some (.drainDev l) := run_drain_of hi
-    obtain ⟨c4, v4, E4, hrw4, hh4, hl4, hc4, -, -⟩ := run_devWrite_of hw_ev2
+    obtain ⟨c4, v4, E4, hrw4, hh4, hl4, hc4, -, -⟩ := run_devWrite_of hw_ev
     have hms4 := allSteps_at hR.guar.memorySafe (List.getElem?_eq_some_iff.mp hri2).1
     rw [show run[i] = .drainDev l from
       Option.some.inj ((List.getElem?_eq_getElem (List.getElem?_eq_some_iff.mp hri2).1).symm.trans hri2)] at hms4
@@ -131,13 +130,13 @@ theorem agree_temporal {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run
       have hms5 := allSteps_at hR.guar.memorySafe (List.getElem?_eq_some_iff.mp hk3).1
       rw [show run[k] = .devWrite c v e from
         Option.some.inj ((List.getElem?_eq_getElem (List.getElem?_eq_some_iff.mp hk3).1).symm.trans hk3)] at hms5
-      exact hlatest2 k (toHandle v) e hk1 hk2 (ev_of_run hk3) (by rw [hms5.1]; rfl)
+      exact hlatest k (toHandle v) e hk1 hk2 (ev_of_run hk3) (by rw [hms5.1]; rfl)
     have hfind6 : ((State.empty dom dR).after (run.take i)).devPending.find?
         (fun p => p.2.2.loc = l) = some (c4, v4, E4) :=
-      devPending_find_of_devWrite hrw4 (hl4.symm.trans hloc2) hwlt2
+      devPending_find_of_devWrite hrw4 (hl4.symm.trans hloc) hwlt
         (Nat.le_of_lt (List.getElem?_eq_some_iff.mp hri2).1)
-        (fun k hk1 hk2 => ⟨fun hk3 => hnodrain2 k hk1 hk2 (ev_of_run hk3),
-          fun hk3 => hnocrash2 k hk1 hk2 (ev_of_run hk3)⟩) hlatest5
+        (fun k hk1 hk2 => ⟨fun hk3 => hnodrain k hk1 hk2 (ev_of_run hk3),
+          fun hk3 => hnocrash k hk1 hk2 (ev_of_run hk3)⟩) hlatest5
     have hvia6 : via5 = v4 :=
       congrArg (fun p : Ctx × Cap × Event => p.2.1) (Option.some.inj (hfind5.symm.trans hfind6))
     subst hvia6
@@ -146,7 +145,7 @@ theorem agree_temporal {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run
     subst hc5
     have hctx6 : e.ctx = c4 := by
       have h1 := ctx_of_run hR hrw4
-      obtain ⟨hk6, hs6⟩ := reading_at (hw_ev2 : (readRun (State.empty dom dR) [] run)[w]? = _)
+      obtain ⟨hk6, hs6⟩ := reading_at (hw_ev : (readRun (State.empty dom dR) [] run)[w]? = _)
       rw [List.getElem?_eq_getElem hk6, hrw4] at hs6
       rw [hs6] at h1
       exact h1
