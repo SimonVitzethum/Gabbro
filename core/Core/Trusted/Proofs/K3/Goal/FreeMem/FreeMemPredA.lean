@@ -65,8 +65,8 @@ theorem memStepPredFree_event {M : CodeModel} {txt : String} {base : Nat}
       exact hfreed (Or.inr hpc) b cell2 hc2
     · intro hexec
       cases hexec
-    · intro off ty w2 hw2
-      have hw3 : (0, 1) = (ty, w2) := Option.some.inj hw2
+    · intro off ty w2 hw2 hl
+      have hw3 : (0, 1) = (ty, w2) := Option.some.inj hl
       have h1w : 1 = w2 := congrArg Prod.snd hw3
       omega
     · intro b2 n2 hd
@@ -298,7 +298,11 @@ theorem memStepPredFree_event {M : CodeModel} {txt : String} {base : Nat}
       True.intro, True.intro⟩ allSteps_nil
     show memorySafeAt u.ref (.drainDev l)
     cases hstep with
-    | env houtStep => exact houtStep.2
+    | env houtStep =>
+      obtain ⟨c, via, ev, hmem, -⟩ := houtStep.2
+      have hpend : u.ref.devPending = [] := href.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2
+      rw [hpend] at hmem
+      cases hmem
 
 /-- The combined predicate on the emitted run of a free-start `p_mem` run. -/
 theorem memStepPredFree_allSteps {M : CodeModel} {txt : String} {base : Nat}
