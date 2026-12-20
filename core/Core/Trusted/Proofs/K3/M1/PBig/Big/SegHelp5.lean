@@ -252,12 +252,12 @@ theorem inv_stateStep {code : Code} {u : CSys} {c : Ctx} {l0 : Ctl} {st : Step} 
 theorem inv_switchStep {code : Code} {u : CSys} {c : Ctx} {l0 : Ctl} {domv d w : Nat}
     {rd : Bool} (hu : PBigInv u) (hc0 : c = 0) (hl0 : l0 = (u.ctl c).atJoin code)
     (hpcge : (u.ctl 0).pc ≤ l0.cleared.pc)
-    (hphase : PBigPhase ⟨Step.apply (Step.apply u.ref (.switchDomain c domv shp)) (.tick c d rd),
+    (hphase : PBigPhase ⟨Step.apply (Step.apply u.ref (.switchDomain c domv l0.ctlLab)) (.tick c d rd),
       upd u.ctl c l0.cleared, upd u.uarch c w,
-      u.timeline ++ [(c, (Step.apply u.ref (.switchDomain c domv shp)).dom c, d)]⟩) :
-    PBigInv ⟨Step.apply (Step.apply u.ref (.switchDomain c domv shp)) (.tick c d rd),
+      u.timeline ++ [(c, (Step.apply u.ref (.switchDomain c domv l0.ctlLab)).dom c, d)]⟩) :
+    PBigInv ⟨Step.apply (Step.apply u.ref (.switchDomain c domv l0.ctlLab)) (.tick c d rd),
       upd u.ctl c l0.cleared, upd u.uarch c w,
-      u.timeline ++ [(c, (Step.apply u.ref (.switchDomain c domv shp)).dom c, d)]⟩ := by
+      u.timeline ++ [(c, (Step.apply u.ref (.switchDomain c domv l0.ctlLab)).dom c, d)]⟩ := by
   subst hc0
   obtain ⟨hEnded, hPc, hDom, hReg0a, hReg0b, hReg0c, hRegVals, hReg5, hCap1, hCapKey, hCap4, hCap2,
     hCap3, hCapDist, hContent, hMarked, hAsked, hRel6, hNoncesS, hKeysUS, hKeysOS,
@@ -266,7 +266,13 @@ theorem inv_switchStep {code : Code} {u : CSys} {c : Ctx} {l0 : Ctl} {domv d w :
   refine ⟨?_, hEnded, hPc, hDom, hu.startDom, ?_, hu.disjoint, ?_, hu.durRegion, ?_, ?_,
     ⟨hReg0a, hReg0b, hReg0c⟩, ⟨hRegVals.1, hRegVals.2.1, hRegVals.2.2, hReg5⟩, ⟨hCap1, hCapKey, hCap4, hCap2, hCap3⟩,
     hCapDist, hContent, hMarked, hAsked, hu.noncesWeak, hNoncesS,
-    hu.keysUsedWeak, hKeysUS, hu.keysOnceWeak, hKeysOS, hTicket, hu.received, ?_, hFail, by exact hu.shapeLab, hu.devPending⟩
+    hu.keysUsedWeak, hKeysUS, hu.keysOnceWeak, hKeysOS, hTicket, hu.received, ?_, hFail, by
+      have hlab0 : l0.ctlLab = 0 :=
+        ctlLab_eq_zero_of_all_zero (l := l0) (fun e he => (hu.labs 0 0).2.2.2 e (by
+          rw [hl0] at he; exact (List.mem_filter.mp he).2))
+      rw [show ((Step.apply (Step.apply u.ref (.switchDomain 0 domv l0.ctlLab))
+          (.tick 0 d rd)).shapeLab) = u.ref.shapeLab ||| l0.ctlLab from rfl, hlab0,
+        hu.shapeLab], hu.devPending⟩
   · intro c'
     exact hu.started c'
   · intro b cell hb
