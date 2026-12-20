@@ -70,8 +70,9 @@ def Usable (s : State) (c : Ctx) (cap : Cap) : Prop :=
     positive size, ends inside the address word, overlaps only freed cells (a live or
     quarantined cell is never reused) and lies apart from the durable region or is
     exactly it (so the cell created again at a crash holds the contents of that one
-    cell only). Persist and protect also need a usable handle, a free and an erase one
-    with the write right, a cryptographic operation a usable handle of its key and of
+    cell only). Persist and protect also need a usable handle, a free one with the write
+    right or by the cell's creator, an erase one with the write right, a cryptographic
+    operation a usable handle of its key and of
     its nonce cell, a wrap a writable handle of a live cell that is not executable to
     wrap into, and a comparison needs two live cells of positive size. A grant or share
     passes only a usable handle; a spawn's once-per-start confinement is `Confinement`'s
@@ -93,7 +94,7 @@ def memorySafeAt (s : State) : Step → Prop
         cell.size ∧
         (ev.kind.writes = true → via.write = true) ∧ cell.layout (ev.loc - via.loc) = some (ev.ty, ev.width) ∧
         (ev.kind.writes = true → cell.exec = false) ∧ ev.loc - via.loc + ev.width ≤ cell.size
-  | .free c via .. => Usable s c via ∧ via.write = true
+  | .free c via .. => Usable s c via ∧ (via.write = true ∨ s.creator via.loc via.gen = c)
   | .quarantine c via => Usable s c via
   | .crypto c key nonce .. => Usable s c key ∧ ∀ n, nonce = some n → ∃ ncap, Usable s c ncap ∧ ncap.loc = n
   | .wrap c key dest => Usable s c key ∧ ∃ cell, s.cells dest = some cell ∧ cell.state = .live ∧ 0 < cell.size ∧
