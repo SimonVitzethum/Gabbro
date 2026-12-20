@@ -90,7 +90,7 @@ theorem reading_lockFifo {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : R
   have hex : ∃ k, a₁ < k ∧ k ≤ a₂ - 1 ∧ ∃ r, run[k]? = some r ∧ isLockOp l r = true := by
     apply Classical.byContradiction
     intro hno
-    have hst := locks_stable (State.empty dom dR) run l (a₁ + 1) (a₂ - (a₁ + 1)) (by omega) (fun k hk h1' h2' => by
+    have hst := locks_stable (State.empty dom dR) run l (a₁ + 1) hres (a₂ - (a₁ + 1)) (by omega) (fun k hk h1' h2' => by
       cases hop : isLockOp l run[k]
       · rfl
       · exact absurd ⟨k, by omega, by omega, run[k], List.getElem?_eq_getElem hk, hop⟩ hno)
@@ -101,7 +101,7 @@ theorem reading_lockFifo {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : R
   obtain ⟨t, ht1, ht2, ⟨r, hr, hop⟩, hfirst⟩ := exists_first _ a₁ (a₂ - 1) hex
   have htl : t < run.length := by omega
   have hlocks : (stAt dom dR run t).locks l = some (c₁, r₁) := by
-    have hst := locks_stable (State.empty dom dR) run l (a₁ + 1) (t - (a₁ + 1)) (by omega) (fun k hk h1' h2' => by
+    have hst := locks_stable (State.empty dom dR) run l (a₁ + 1) hres (t - (a₁ + 1)) (by omega) (fun k hk h1' h2' => by
       cases hop' : isLockOp l run[k]
       · rfl
       · exact absurd ⟨run[k], List.getElem?_eq_getElem hk, hop'⟩ (hfirst k (by omega) (by omega)))
@@ -124,7 +124,7 @@ theorem reading_lockFifo {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : R
       rw [reading_at_step hr]
       rfl
     exact Hb.trans (Hb.po ⟨ht1, _, _, hXa₁, hXt, rfl, rfl, rfl⟩)
-      (release_before_acquire hld l dom (a₂ + 1) a₂ (Nat.lt_succ_self _) t c₁ c₂ r₂ (by omega) hr ra₂)
+      (release_before_acquire hld hres l dom (a₂ + 1) a₂ (Nat.lt_succ_self _) t c₁ c₂ r₂ (by omega) hr ra₂)
   · rw [hrc] at hr
     exact absurd hr (hnc t (by omega) (by omega))
 
