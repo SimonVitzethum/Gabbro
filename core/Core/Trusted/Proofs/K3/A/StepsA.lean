@@ -34,6 +34,7 @@ theorem p0_started_zero {u : CSys} (hu : P0Inv u) : u.ref.started 0 = true :=
 /-- The send step of context `0` from an invariant state at address `0`: it is a step of machine
     A, the successor keeps the invariant and stands at address `1`. -/
 theorem send_step_p0 {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
+    (hstable : h.stableHw = true)
     {u : CSys} (hu : P0Inv u) (hpc : (u.ctl 0).pc = 3) :
     ∃ d cell w v, CStep (M0.code p0) (M0.decl p0) h u
         (some (.act 0 (some (.send 0 ⟨0, 0, 0⟩ 0 false none)) true d cell w false)) v ∧
@@ -86,7 +87,7 @@ theorem send_step_p0 {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
         (authMsg u.ref 0 ((u.ctl 0).atJoin (M0.code p0)) none))) = true := by
     simp only [hr, visibleTo]
   rw [hvis, hr] at hstep0
-  refine ⟨_, _, _, _, hstep0, (cstep_p0_class hf hc ⟨href, hpcInv, hpcOther, hctlInv⟩ hstep0).1, ?_⟩
+  refine ⟨_, _, _, _, hstep0, (cstep_p0_class hf hc hstable ⟨href, hpcInv, hpcOther, hctlInv⟩ hstep0).1, ?_⟩
   simp only [upd, ↓reduceIte]
   show ((u.ctl 0).atJoin (M0.code p0)).pc + 1 = 4
   rw [haj.1, hpc]
@@ -94,6 +95,7 @@ theorem send_step_p0 {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
 /-- The jump step of context `0` from an invariant state at address `1`: it is a step of machine
     A through control only, the successor keeps the invariant and stands at address `0`. -/
 theorem jump_step_p0 {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
+    (hstable : h.stableHw = true)
     {u : CSys} (hu : P0Inv u) (hpc : (u.ctl 0).pc = 4) :
     ∃ d cell w v, CStep (M0.code p0) (M0.decl p0) h u
         (some (.act 0 none false d cell w false)) v ∧
@@ -113,29 +115,31 @@ theorem jump_step_p0 {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
     hinstr hexec
   have hvis : visibleTo u.ref (none : Option Step) = false := rfl
   rw [hvis] at hstep0
-  refine ⟨_, _, _, _, hstep0, (cstep_p0_class hf hc ⟨href, hpcInv, hpcOther, hctlInv⟩ hstep0).1, ?_⟩
+  refine ⟨_, _, _, _, hstep0, (cstep_p0_class hf hc hstable ⟨href, hpcInv, hpcOther, hctlInv⟩ hstep0).1, ?_⟩
   simp only [upd, ↓reduceIte]
 
 /-- From an invariant state no step at `p0` is final, and context `0` can always act: at address
     `0` by the send, at address `1` by the jump. -/
 theorem p0_enabled_zero {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
+    (hstable : h.stableHw = true)
     {u : CSys} (hu : P0Inv u) : Enabled (M0.code p0) (M0.decl p0) h u 0 := by
   obtain (hpc | hpc) := hu.2.1
-  · obtain ⟨d, cell, w, v, hstep, -, -⟩ := send_step_p0 hf hc hu hpc
+  · obtain ⟨d, cell, w, v, hstep, -, -⟩ := send_step_p0 hf hc hstable hu hpc
     exact ⟨some (.send 0 ⟨0, 0, 0⟩ 0 false none), true, d, cell, w, false, v, hstep⟩
-  · obtain ⟨d, cell, w, v, hstep, -, -⟩ := jump_step_p0 hf hc hu hpc
+  · obtain ⟨d, cell, w, v, hstep, -, -⟩ := jump_step_p0 hf hc hstable hu hpc
     exact ⟨none, false, d, cell, w, false, v, hstep⟩
 
 /-- An acting step from an invariant state at `p0` is the send of context `0` at address `0`
     (visible) or the jump of context `0` at address `1` (control only). -/
 theorem act_form_p0 {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
+    (hstable : h.stableHw = true)
     {u : CSys} (hu : P0Inv u) {e : Option CEv} {v : CSys}
     (hs : CStep (M0.code p0) (M0.decl p0) h u e v)
     {c : Ctx} {r : Option Step} {vv : Bool} {d cell w : Nat} {rd : Bool}
     (he : e = some (.act c r vv d cell w rd)) :
     c = 0 ∧ (((u.ctl 0).pc = 3 ∧ r = some (.send 0 ⟨0, 0, 0⟩ 0 false none) ∧ vv = true) ∨
       ((u.ctl 0).pc = 4 ∧ r = none ∧ vv = false)) := by
-  obtain ⟨-, hev, -⟩ := cstep_p0_class hf hc hu hs
+  obtain ⟨-, hev, -⟩ := cstep_p0_class hf hc hstable hu hs
   rw [he] at hev
   rcases hev with hcase | hcase | hcase | hcase | hcase | hcase | hcase
   · obtain ⟨_, _, _, h1, hpc⟩ := hcase
@@ -159,10 +163,11 @@ theorem act_form_p0 {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
 /-- The jump back: an acting step of context `0` at address `1` (control only) lands at
     address `0`. -/
 theorem act_jump_pc_p0 {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
+    (hstable : h.stableHw = true)
     {u v : CSys} (hu : P0Inv u) {d cell w : Nat} {rd : Bool}
     (hs : CStep (M0.code p0) (M0.decl p0) h u (some (.act 0 none false d cell w rd)) v)
     : (v.ctl 0).pc = 3 := by
-  obtain ⟨-, hform⟩ := act_form_p0 hf hc hu hs rfl
+  obtain ⟨-, hform⟩ := act_form_p0 hf hc hstable hu hs rfl
   rcases hform with ⟨-, hr, -⟩ | ⟨-, -, -⟩
   · cases hr
   · cases hs with
@@ -176,6 +181,7 @@ theorem act_jump_pc_p0 {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = fals
     a receive or write-back of the environment, a transient run and noise change no control of
     context `0`, and a crash (which resets it) is excluded. -/
 theorem pc_preserved_p0 {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
+    (hstable : h.stableHw = true)
     {u v : CSys} (hu : P0Inv u) {e : Option CEv}
     (hs : CStep (M0.code p0) (M0.decl p0) h u e v)
     (hnoact : ∀ r vv d cell w rd, e ≠ some (.act 0 r vv d cell w rd))
@@ -189,7 +195,7 @@ theorem pc_preserved_p0 {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = fal
     exact (hnoact _ _ _ _ _ _ rfl).elim
   | env hout =>
     rename_i r
-    rcases outsideStep_p0_class hf href hout with (⟨c, m, rfl, hc0, hl, hp⟩ | rfl | ⟨l, rfl⟩)
+    rcases outsideStep_p0_class hf hstable href hout with (⟨c, m, rfl, hc0, hl, hp⟩ | rfl | ⟨l, rfl⟩)
     · show (afterOutside (M0.code p0) (.recv c m) u.ctl 0).pc = (u.ctl 0).pc
       simp only [afterOutside]
     · exact (hnocrash rfl).elim
@@ -200,8 +206,12 @@ theorem pc_preserved_p0 {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = fal
   | noise htouches =>
     rfl
   | glitch hfin hcpu hout hstarted hended =>
-    rw [hc] at hcpu
-    cases hcpu
+    rcases hcpu with h | h <;>
+      first
+        | exact absurd h (fun hh => by rw [hc] at hh; cases hh)
+        | exact absurd h (fun hh => by rw [hstable] at hh; cases hh)
+  | clockJump _ =>
+    rfl
 
 /-- The state before a step of a consed trace: the successor state before the same index of the
     tail. -/
@@ -236,7 +246,8 @@ theorem preState_cons_succ (u0 : CSys) (e : Option CEv) (v : CSys)
 
 /-- The step at index `k` of a trace of `p0` starts in the state before it, and the invariant
     holds before it and after it. -/
-theorem trace_step_at_p0 {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false) :
+theorem trace_step_at_p0 {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
+    (hstable : h.stableHw = true) :
     ∀ {u0 : CSys} {tr : List (Option CEv × CSys)},
       Trace (M0.step p0 h) u0 tr → P0Inv u0 → ∀ k e v, tr[k]? = some (e, v) →
         M0.step p0 h (preState u0 tr k) e v ∧ P0Inv (preState u0 tr k) ∧ P0Inv v := by
@@ -249,7 +260,7 @@ theorem trace_step_at_p0 {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = fa
   | cons hstep _ ih =>
     rename_i s0 v0 e0 tr' htr'
     intro hu k e v hk
-    have hv0 : P0Inv v0 := (cstep_p0_class hf hc hu hstep).1
+    have hv0 : P0Inv v0 := (cstep_p0_class hf hc hstable hu hstep).1
     cases k with
     | zero =>
       simp only [List.getElem?_cons_zero, Option.some.injEq] at hk
@@ -303,6 +314,7 @@ theorem shadowInv_step_p0 {sh : Shadow Msg} (h : ShadowInv sh) {pc : Nat}
     and a crash restarts every shadow from the empty one; faults and register faults do not
     occur on fault-free hardware. -/
 theorem trace_preState_shadowInv_p0 {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
+    (hstable : h.stableHw = true)
     {tr : List (Option CEv × CSys)} (htr : Trace (M0.step p0 h) (M0.init p0) tr) :
     ∀ k, k ≤ tr.length →
       P0Inv (preState (M0.init p0) tr k) ∧
@@ -324,14 +336,14 @@ theorem trace_preState_shadowInv_p0 {h : Hw} (hf : h.faults = false) (hc : h.cpu
         omega
       | some p =>
         exact ⟨p.1, p.2, rfl⟩
-    obtain ⟨hstepk, -, hinvv⟩ := trace_step_at_p0 hf hc htr p0Inv_init k e v hk
+    obtain ⟨hstepk, -, hinvv⟩ := trace_step_at_p0 hf hc hstable htr p0Inv_init k e v hk
     have hpre : P0Inv (preState (M0.init p0) tr (k + 1)) := by
       have hdef : preState (M0.init p0) tr (k + 1) = v := by
         simp only [preState, hk, Option.map_some, Option.getD_some]
       rw [hdef]
       exact hinvv
     refine ⟨hpre, fun c => ?_⟩
-    obtain ⟨-, hform, -⟩ := cstep_p0_class hf hc hinvk hstepk
+    obtain ⟨-, hform, -⟩ := cstep_p0_class hf hc hstable hinvk hstepk
     simp only [shadowOf, hk, Option.map_some]
     rcases hform with ⟨d, cell, w, rfl, hpc0⟩ | ⟨d, cell, w, rfl, hpc1⟩ |
       ⟨m, rfl, -, -⟩ | rfl | ⟨l, rfl⟩ | ⟨pc, n, cell, w, sc, ds, rfl, -⟩ | ⟨cell, w, rfl⟩
