@@ -117,9 +117,9 @@ theorem freshFree_append_access {dom : Ctx → Domain} {dur : Option (Nat × Nat
     constructor
     · intro h
       obtain ⟨w', hw', hdev, hclearx⟩ := ih2.mp h
-      refine Or.inl ⟨⟨w', by omega, ?_, ?_⟩, by simp only [reduceCtorEq, not_false_eq_true],
-        by simp only [reduceCtorEq, not_false_eq_true],
-        by intro d; simp only [reduceCtorEq]⟩
+      refine Or.inl ⟨⟨w', by omega, ?_, ?_⟩, by intro h; cases h,
+        by intro h; cases h,
+        by intro d h; cases h⟩
       · obtain ⟨hh', ee', hev', hw3, hl3⟩ := hdev
         exact ⟨hh', ee', hev', hw3, hl3⟩
       · intro k hk1 hk2
@@ -184,7 +184,17 @@ theorem freshFree_append_devWrite {dom : Ctx → Domain} {dur : Option (Nat × N
           (readRun (State.empty dom dur) [] run).length =
           some (.devWrite (toHandle via) ev) := hevlen
       unfold Execution.Updates Execution.WritesAt Execution.Zeroes Execution.Faults at hU
-      simp only [hevlen', reduceCtorEq, or_false, false_or, exists_false, Execution.FreshAt, Execution.ResetsAt, false_and, and_false] at hU
+      simp only [Execution.FreshAt, Execution.ResetsAt] at hU
+      rcases hU with (⟨hh, e', a', d', hev', -, -⟩ | ⟨l', w', hh', ee', hev', -, -, -, -, -⟩ | ⟨l', vv, hev', -⟩) |
+        (⟨c', base', size', gen', owner', label', kind', purpose', d', ly', shp', hev', -, -, -⟩ |
+         ⟨cc, hh2, hev', -⟩) | hF | hR | ⟨v, hfv⟩
+      · simp only [hevlen', reduceCtorEq] at hev'
+      · simp only [hevlen', reduceCtorEq] at hev'
+      · simp only [hevlen', reduceCtorEq] at hev'
+      · simp only [hevlen', reduceCtorEq] at hev'
+      · simp only [hevlen', reduceCtorEq] at hF
+      · simp only [hevlen', reduceCtorEq] at hR
+      · simp only [hevlen', reduceCtorEq] at hfv
     simp only [Step.apply, ih1, readStep, hevlen, reduceCtorEq]
     constructor
     · intro hold
@@ -201,7 +211,7 @@ theorem freshFree_append_devWrite {dom : Ctx → Domain} {dur : Option (Nat × N
   ·
     by_cases hl : ev.loc = l
     · have hmsr' : memorySafeAt ((State.empty dom dur).after run) (.devWrite c via ev) := hmsr
-      have hwk : ev.kind = .write := hmsr'
+      have hwk : ev.kind = .write := hmsr'.1
       simp only [Step.apply, hl, List.find?_cons, decide_eq_true_eq, decide_true, reduceCtorEq, ih2, PendingAt, readStep, hevlen]
       constructor
       · intro _
@@ -220,16 +230,15 @@ theorem freshFree_append_devWrite {dom : Ctx → Domain} {dur : Option (Nat × N
         · intro k hk1 hk2
           obtain ⟨h1, h2, h3⟩ := hclearx k hk1 hk2
           exact ⟨h1, h2, h3⟩
-        · simp only [reduceCtorEq, not_false_eq_true]
-        · simp only [reduceCtorEq, not_false_eq_true]
-        · intro d
-          simp only [reduceCtorEq]
+        · intro h; cases h
+        · intro h; cases h
+        · intro d h; cases h
       · rintro (⟨⟨w', hw', ⟨hh', ee', hev', hw3, hl3⟩, hclearx⟩, -, -, -⟩ | ⟨hh', ee', heq, -, hl3⟩)
         · exact ⟨w', by omega, ⟨hh', ee', hev', hw3, hl3⟩, fun k hk1 hk2 => by
             obtain ⟨h1, h2, h3⟩ := hclearx k hk1 (by omega)
             exact ⟨fun h => h1 h, fun h => h2 h,
               fun d h => h3 d h⟩⟩
-        · obtain ⟨-, rfl⟩ := Option.some.inj heq
+        · obtain ⟨-, rfl⟩ := heq
           exact absurd hl3 hl
 
 /-- Appended-step case of `freshFree_iff`: drainDev. -/

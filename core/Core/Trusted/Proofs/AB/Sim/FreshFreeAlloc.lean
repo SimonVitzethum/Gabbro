@@ -100,13 +100,22 @@ theorem freshFree_append_alloc {dom : Ctx → Domain} {dur : Option (Nat × Nat)
       constructor
       · intro hold
         refine Or.inl ⟨hold.1, ?_, ?_, ?_, ?_, ?_⟩
-        · simp only [readStep, reduceCtorEq, not_false_eq_true]
-        · simp only [readStep, reduceCtorEq, not_false_eq_true]
+        · intro h; simp only [readStep] at h; cases h
+        · intro h; simp only [readStep] at h; cases h
         · intro _ hU
-          simp only [Execution.Updates, Execution.WritesAt, Execution.Zeroes, Execution.FreshAt,
-            Execution.ResetsAt, Execution.Faults, hevlen'', reduceCtorEq] at hU
-          obtain ⟨c', base', size', gen', owner', label', kind', purpose', d', ly', shp', hev', hb1, hb2, hnk⟩ := hU
-          exact hnk (hkeepsiff.mpr hkeep)
+          rcases hU with (⟨hh, e', a', d', hev', -, -⟩ | ⟨l', w', hh', ee', hev', -, -, -, -, -⟩ | ⟨l', vv, hev', -⟩) |
+            (⟨c', base', size', gen', owner', label', kind', purpose', d', ly', shp', hev', hb1, hb2, hnk⟩ |
+             ⟨cc, hh2, hev', -⟩) | hF | hR | ⟨v, hfv⟩
+          · exact absurd (hevlen''.symm.trans hev') (fun h => by cases h)
+          · exact absurd (hevlen''.symm.trans hev') (fun h => by cases h)
+          · exact absurd (hevlen''.symm.trans hev') (fun h => by cases h)
+          · exact hnk (hkeepsiff.mpr hkeep)
+          · exact absurd (hevlen''.symm.trans hev') (fun h => by cases h)
+          · obtain ⟨c', base', size', gen', owner', label', kind', purpose', d', ly', shp', content', hev', -, -, -⟩ := hF
+            exact absurd (hevlen''.symm.trans hev') (fun h => by cases h)
+          · obtain ⟨d', a', c', b', s', g', o', lab', k', p', hev', -⟩ := hR
+            exact absurd (hevlen''.symm.trans hev') (fun h => by cases h)
+          · exact absurd (hevlen''.symm.trans hfv) (fun h => by cases h)
         · rintro ⟨c', base', size', gen', owner', label', kind', purpose', d', ly', shp', content', heq, -, -⟩
           simp only [readStep, reduceCtorEq] at heq
         · intro l' heq' _ w' hh' ee' hev'' hw' hloc' hwlt
@@ -131,8 +140,8 @@ theorem freshFree_append_alloc {dom : Ctx → Domain} {dur : Option (Nat × Nat)
           rw [decide_eq_true hcov] at hold2
           simp only [Bool.not_true, Bool.false_eq_true] at hold2
         refine Or.inl ⟨hold1, ?_, ?_, ?_, ?_, ?_⟩
-        · simp only [reduceCtorEq, not_false_eq_true]
-        · simp only [reduceCtorEq, not_false_eq_true]
+        · intro h; cases h
+        · intro h; cases h
         · intro _ hP
           rw [hkf] at hP
           cases hP.1
