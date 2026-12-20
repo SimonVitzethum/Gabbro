@@ -60,7 +60,7 @@ theorem pDet_declF1 : (∀ c, (Decl.ofText p_det).outside c = false) ∧
   refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_,
     ?_, ?_, ?_, ?_, ?_, ?_⟩ <;>
     simp only [Decl.ofText, hdl, domainsOfText, labelOfText, durableOfText, pDetD,
-      List.foldl_cons, List.foldl_nil, List.any_cons, List.any_nil, List.all_cons, List.all_nil,
+      m1RowDecls_eq, List.cons_append, List.nil_append, List.any_append, List.all_append, List.filterMap_append, List.foldl_cons, List.foldl_nil, List.any_cons, List.any_nil, List.all_cons, List.all_nil,
       List.filterMap_cons, List.filterMap_nil, Bool.false_or, Bool.or_false, Bool.false_eq_true,
       ite_false] <;>
     first
@@ -92,7 +92,7 @@ theorem pFault_declF1 : (∀ c, (Decl.ofText p_fault).outside c = false) ∧
   refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_,
     ?_, ?_, ?_, ?_, ?_, ?_⟩ <;>
     simp only [Decl.ofText, hdl, domainsOfText, labelOfText, durableOfText, pFaultD,
-      List.foldl_cons, List.foldl_nil, List.any_cons, List.any_nil, List.all_cons, List.all_nil,
+      m1RowDecls_eq, List.cons_append, List.nil_append, List.any_append, List.all_append, List.filterMap_append, List.foldl_cons, List.foldl_nil, List.any_cons, List.any_nil, List.all_cons, List.all_nil,
       List.filterMap_cons, List.filterMap_nil, Bool.false_or, Bool.or_false, Bool.false_eq_true,
       ite_false] <;>
     first
@@ -126,7 +126,7 @@ theorem pShare_declF1 : (∀ c, (Decl.ofText p_share).outside c = false) ∧
   refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, pShare_decl, ?_, ?_, ?_,
     ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;>
     simp only [Decl.ofText, hdl, domainsOfText, labelOfText, durableOfText, pShareD,
-      List.foldl_cons, List.foldl_nil, List.any_cons, List.any_nil, List.all_cons, List.all_nil,
+      m1RowDecls_eq, List.cons_append, List.nil_append, List.any_append, List.all_append, List.filterMap_append, List.foldl_cons, List.foldl_nil, List.any_cons, List.any_nil, List.all_cons, List.all_nil,
       List.filterMap_cons, List.filterMap_nil, Bool.false_or, Bool.or_false, Bool.false_eq_true,
       ite_false] <;>
     first
@@ -160,7 +160,7 @@ theorem pSecret_declF1 : (∀ c, (Decl.ofText p_secret).outside c = false) ∧
   refine ⟨?_, ?_, ?_, pSecret_qlabelIf, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_,
     ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, pSecret_labelOfText⟩ <;>
     simp only [Decl.ofText, hdl, domainsOfText, labelOfText, durableOfText, pSecretD,
-      List.foldl_cons, List.foldl_nil, List.any_cons, List.any_nil, List.all_cons, List.all_nil,
+      m1RowDecls_eq, List.cons_append, List.nil_append, List.any_append, List.all_append, List.filterMap_append, List.foldl_cons, List.foldl_nil, List.any_cons, List.any_nil, List.all_cons, List.all_nil,
       List.filterMap_cons, List.filterMap_nil, Bool.false_or, Bool.or_false, Bool.false_eq_true,
       ite_false] <;>
     first
@@ -193,7 +193,7 @@ theorem pBlind_declF1 : (∀ c, (Decl.ofText p_blind).outside c = false) ∧
   refine ⟨?_, ?_, pBlind_decl, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_,
     ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;>
     simp only [Decl.ofText, hdl, domainsOfText, labelOfText, durableOfText, pBlindD,
-      List.foldl_cons, List.foldl_nil, List.any_cons, List.any_nil, List.all_cons, List.all_nil,
+      m1RowDecls_eq, List.cons_append, List.nil_append, List.any_append, List.all_append, List.filterMap_append, List.foldl_cons, List.foldl_nil, List.any_cons, List.any_nil, List.all_cons, List.all_nil,
       List.filterMap_cons, List.filterMap_nil, Bool.false_or, Bool.or_false, Bool.false_eq_true,
       ite_false] <;>
     first

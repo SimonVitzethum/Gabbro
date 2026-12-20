@@ -275,14 +275,12 @@ theorem outsideStep_p0_class {h : Hw} (hf : h.faults = false)
     cases hOut.1
   · rw [hnd] at hOut
     cases hOut.1
-  · first
-      | (rename_i ll hres hr2; rw [hrp] at hres; cases hres)
-      | (rename_i hres hr2; rw [hrp] at hres; cases hres)
-      | simp only [hrp, Bool.true_eq_false] at *
-  · first
-      | (rename_i ll hres hr2; rw [hnpo] at hres; cases hres)
-      | (rename_i hres hr2; rw [hnpo] at hres; cases hres)
-      | simp only [hnpo, Bool.true_eq_false] at *
+  · obtain ⟨hres, -⟩ := hOut
+    rw [hrp] at hres
+    cases hres
+  · obtain ⟨hres, -⟩ := hOut
+    rw [hnpo] at hres
+    cases hres
 
 /-- Step classification at `p0`: from an invariant state, a step of machine A at `p0` under
     fault-free hardware keeps the invariant, its event is a send, a jump, a receive, a crash,
