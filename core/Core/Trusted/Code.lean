@@ -30,15 +30,6 @@ address and its registers. Every instruction
 
 @[expose] public section
 
-namespace Gabbro.Core.Ref
-    /-- The number register holds the direct result of a release function (a keyed hash `mac`, a comparison in constant
-    time): only such a value may leave as a
-      declared release. -/
-  rel : Reg → Bool
-    /-- The number of answers the reference state had received in this start when the context last took into message
-    register `m`: an answer received at a later
-      position is one the context has not taken. -/
-  taken : Reg → Nat := fun _ => 0
 
 /-- The handle an empty handle register holds: read-only and with no rights; it grants nothing a context does not hold
 already (an allocation at address zero,
