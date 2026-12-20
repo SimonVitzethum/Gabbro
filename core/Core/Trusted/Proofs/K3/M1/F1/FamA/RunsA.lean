@@ -404,19 +404,19 @@ theorem cstep_f1_class {code : Code} {decl : Decl} {K Ls Ch : Nat}
         show (upd u.ctl d (Ctl.init code d) c).pc = K
         by_cases hcd : c = d
         · subst hcd
-          simp only [afterOutside, upd, if_pos rfl, Ctl.init, hentry c]
+          simp only [afterOutside, upd, if_pos rfl, ↓reduceIte, Ctl.init, hentry c]
         · simp only [afterOutside, upd, if_neg hcd]
           exact hpcOther c hcne
       · intro c r
         by_cases hcd : c = d
         · subst hcd
-          simp only [afterOutside, upd, if_pos rfl, Ctl.init]
+          simp only [afterOutside, upd, if_pos rfl, ↓reduceIte, Ctl.init]
           exact ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
         · simp only [afterOutside, upd, if_neg hcd]
           exact hctlInv c r
-      · refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨d, rfl⟩)))))))
+      · refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨d, rfl⟩))))))))
       · refine f1_allowed_emit (h := h) (K := K) (u := u) ?_
-        refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨d, rfl⟩)))))))
+        refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨d, rfl⟩))))))))
   | spec hfin hout' hstarted hended hpcEq hwin htrans =>
     have hc0 := f1_ctx_eq_zero ⟨href, hpcInv, hpcOther, hctlInv⟩ hstarted
     subst hc0
