@@ -40,7 +40,6 @@ theorem bEventForm_untimed {e : Ev} (h : BEventForm e) : BEventForm e.untimed :=
   · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨lv, rfl⟩)))))))
 
 /-- The head form of a phase is preserved by untiming. -/
-/-- The head form of a phase is preserved by untiming. -/
 theorem nextForm_untimed {φ : BPhaseL} {e : Ev} (h : NextForm φ e) : NextForm φ e.untimed := by
   cases φ with
   | p0 =>
