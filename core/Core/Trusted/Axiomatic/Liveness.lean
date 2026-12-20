@@ -244,7 +244,7 @@ def SharesKeptB (E : Execution → Prop) (code : Code) (hw : Hw) (outside device
       y.event i ≠ some .crashWarm) → y.NotEnded c → y.CurrentDomain c d →
     y.WaitingB code hw device c ∨
     ∃ z, E z ∧ y.Extends z ∧ z.stepsIn (fun d => outside d && !device d) y.size z.size < n ∧ (∀ i, y.size ≤ i → z.event
-      i ≠ some .crash ∧ i ≠ some .crashWarm ∧
+      i ≠ some .crash ∧ z.event i ≠ some .crashWarm ∧
       (∀ l v, z.event i ≠ some (.fault l v)) ∧ ∀ c' pc r v h, z.event i ≠ some (.glitch c' pc r v h)) ∧
       ∃ i, y.size ≤ i ∧ z.AdvancesIn (fun d => outside d && !device d) c i) ∧
   ∀ b xs, ChainB E xs → BoundedFairChainB E (fun d => outside d && !device d) b xs → 0 < b →
