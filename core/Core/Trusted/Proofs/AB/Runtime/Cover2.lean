@@ -148,7 +148,7 @@ theorem updates_to_upd (hpre : ∀ i, i < evs.length → R[i]? = evs[i]?) (hfres
       left
       rw [he]
       show (false || decide (l' = l)) = true
-      rw [decide_eq_true hl']
+      rw [decide_eq_true hl', Bool.false_or]
   · have hz' := zeroes_to_in hpre hfresh hcov hu hz
     rw [Bool.and_eq_true]
     refine ⟨?_, by rw [Bool.not_eq_true']; exact zeroes_not_keeps hpre hu hz⟩
@@ -206,7 +206,7 @@ theorem updates_of_in (hpre : ∀ i, i < evs.length → R[i]? = evs[i]?) {u : Na
         change (false || decide (l' = l)) = true at hup
         rw [Bool.false_or, decide_eq_true_eq] at hup
         subst hup
-        exact Or.inl (Or.inr (Or.inr ⟨l, v, hx, rfl⟩))
+        exact Or.inl (Or.inr (Or.inr ⟨l', v, hx, rfl⟩))
       | _ =>
         simp only [updatesIn, setsIn, faultsIn, Bool.or_false] at hup
         exact Or.inr (Or.inl (zeroes_of_in hpre hu (by rw [he]; exact hup) h.2))
@@ -244,7 +244,7 @@ theorem updates_of_in (hpre : ∀ i, i < evs.length → R[i]? = evs[i]?) {u : Na
             simp only [Bool.and_eq_true] at hpred
             obtain ⟨⟨⟨hwrites, hlocl⟩, hall1⟩, hall2⟩ := hpred
             rw [decide_eq_true_eq] at hlocl
-            exact Or.inl (Or.inr ⟨l', w, hh, ee, by rw [hx, he], hdrain.1,
+            exact Or.inl (Or.inr (Or.inl ⟨l', w, hh, ee, by rw [hx, he], hdrain.1,
               (hpre w (hlt.trans hu)).trans hw2, hwrites, hlocl, hlt,
               fun w' hh' ee' hlt2 hlt3 hev' hw'w hlocEq => by
                 have h1 := List.all_eq_true.mp hall1 w' (List.mem_range.mpr hlt3)
@@ -275,7 +275,7 @@ theorem updates_of_in (hpre : ∀ i, i < evs.length → R[i]? = evs[i]?) {u : Na
                   rw [hev2] at h2
                   exact h2
                 rw [decide_eq_true hk1] at h2'
-                exact absurd h2' (by decide)⟩)
+                exact absurd h2' (by decide)⟩))
           | _ => cases hpred
       | _ => cases hdrain
 
