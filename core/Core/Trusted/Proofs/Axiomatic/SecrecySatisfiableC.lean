@@ -833,7 +833,7 @@ theorem witBStages {t : TCtl} {sh : Shadow Nat} {evs : List (Nat × Ev)} {u : TC
       · simp only [ShadowVisits.clearForEv, ShadowVisits.clearFor, Shadow.step, Instr.flow, Shadow.at,
           List.mem_nil_iff, if_false, Instr.memWords, Instr.memAddr, Option.map_some,
           Option.toList_some, (witBPlantProps _ _).2.2, hctl]
-        try split <;> simp only [(witBPlantProps _ _).2.2, hctl]
+        try split <;> simp only [(witBPlantProps _ _).2.2, List.filter_nil, hctl]
     · obtain ⟨p, hp1, -, -⟩ := howed
       rw [hp1] at howed0
       cases howed0
