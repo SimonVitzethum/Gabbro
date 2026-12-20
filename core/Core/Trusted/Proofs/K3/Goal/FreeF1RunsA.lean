@@ -110,8 +110,7 @@ theorem f1_allowedFree_emit {decl : Decl} {K Ls Ch : Nat} {h : Hw} {u : CSys} {e
     exact Or.inl (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl
       ⟨d, rfl⟩)))))))))
   · rcases hst with rfl
-    exact Or.inl (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
-      (Or.inr ⟨c, d, rfl⟩))))))))
+    exact Or.inl (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (⟨c, d, rfl⟩))))))))))
 
 /-- Under fault-free hardware the emitted steps of a classified free-start event are
     fault-free allowed. -/
@@ -167,8 +166,7 @@ theorem f1_allowedNFFree_emit {decl : Decl} {K Ls Ch : Nat} {h : Hw} (hf : h.fau
   · simp only [CEv.emit, Option.toList_some, Option.toList_none, List.cons_append, List.nil_append,
       List.mem_cons, List.not_mem_nil, or_false] at hst
     rcases hst with rfl
-    exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
-      (Or.inr ⟨c, d, rfl⟩)))))))))
+    exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (⟨c, d, rfl⟩)))))))))
 
 /-- Step classification at F1 from a free start. -/
 theorem cstep_f1_class_free {code : Code} {decl : Decl} {K Ls Ch : Nat}
