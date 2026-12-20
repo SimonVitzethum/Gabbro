@@ -141,7 +141,7 @@ theorem act_form_p0 {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
       ((u.ctl 0).pc = 4 ∧ r = none ∧ vv = false)) := by
   obtain ⟨-, hev, -⟩ := cstep_p0_class hf hc hstable hu hs
   rw [he] at hev
-  rcases hev with hcase | hcase | hcase | hcase | hcase | hcase | hcase
+  rcases hev with hcase | hcase | hcase | hcase | hcase | hcase | hcase | hcase
   · obtain ⟨_, _, _, h1, hpc⟩ := hcase
     simp only [Option.some.injEq, CEv.act.injEq] at h1
     obtain ⟨hc0, hr, hvv, -, -, -, -⟩ := h1
@@ -156,6 +156,8 @@ theorem act_form_p0 {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
   · obtain ⟨_, h1⟩ := hcase
     cases h1
   · obtain ⟨_, _, _, _, _, _, h1, -⟩ := hcase
+    cases h1
+  · obtain ⟨_, _, h1⟩ := hcase
     cases h1
   · obtain ⟨_, _, h1⟩ := hcase
     cases h1
@@ -346,7 +348,8 @@ theorem trace_preState_shadowInv_p0 {h : Hw} (hf : h.faults = false) (hc : h.cpu
     obtain ⟨-, hform, -⟩ := cstep_p0_class hf hc hstable hinvk hstepk
     simp only [shadowOf, hk, Option.map_some]
     rcases hform with ⟨d, cell, w, rfl, hpc0⟩ | ⟨d, cell, w, rfl, hpc1⟩ |
-      ⟨m, rfl, -, -⟩ | rfl | ⟨l, rfl⟩ | ⟨pc, n, cell, w, sc, ds, rfl, -⟩ | ⟨cell, w, rfl⟩
+      ⟨m, rfl, -, -⟩ | rfl | ⟨l, rfl⟩ | ⟨pc, n, cell, w, sc, ds, rfl, -⟩ | ⟨cell, w, rfl⟩ |
+      ⟨c, d, rfl⟩
     · by_cases hc0 : c = 0
       · subst hc0
         have hinstr : (M0.code p0).instr ((preState (M0.init p0) tr k).ctl 0).pc =
@@ -371,6 +374,7 @@ theorem trace_preState_shadowInv_p0 {h : Hw} (hf : h.faults = false) (hc : h.cpu
         exact hshadowk c
     · exact hshadowk c
     · exact shadowInv_keepDur (hshadowk c) _
+    · exact hshadowk c
     · exact hshadowk c
     · exact hshadowk c
     · exact hshadowk c
