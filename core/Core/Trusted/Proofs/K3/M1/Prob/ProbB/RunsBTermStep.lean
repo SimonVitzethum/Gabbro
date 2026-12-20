@@ -19,12 +19,12 @@ open Gabbro.Core.Axiomatic
     of the step) and does not increase the potential. -/
 theorem termInv_silent {C : Code}
     (hInstr : ∀ pc i, C.instr pc = some i →
-      (pc = 7 ∧ i = .ask 0) ∨ (pc = 8 ∧ i = .const 3 0) ∨
-      (pc = 9 ∧ i = .const 4 10) ∨ (pc = 10 ∧ i = .const 5 1) ∨
-      (pc = 11 ∧ i = .take 1 0) ∨ (pc = 12 ∧ i = .msgPayload 2 1) ∨
-      (pc = 13 ∧ i = .branch 2 17) ∨ (pc = 14 ∧ i = .arith .add 3 3 5) ∨
-      (pc = 15 ∧ i = .arith .sub 6 4 3) ∨ (pc = 16 ∧ i = .branch 6 11) ∨
-      (pc = 17 ∧ i = .stop))
+      (pc = pTermD.length ∧ i = .ask 0) ∨ (pc = pTermD.length + 1 ∧ i = .const 3 0) ∨
+      (pc = pTermD.length + 2 ∧ i = .const 4 10) ∨ (pc = pTermD.length + 3 ∧ i = .const 5 1) ∨
+      (pc = pTermD.length + 4 ∧ i = .take 1 0) ∨ (pc = pTermD.length + 5 ∧ i = .msgPayload 2 1) ∨
+      (pc = pTermD.length + 6 ∧ i = .branch 2 (pTermD.length + 10)) ∨ (pc = pTermD.length + 7 ∧ i = .arith .add 3 3 5) ∨
+      (pc = pTermD.length + 8 ∧ i = .arith .sub 6 4 3) ∨ (pc = pTermD.length + 9 ∧ i = .branch 6 (pTermD.length + 4)) ∨
+      (pc = pTermD.length + 10 ∧ i = .stop))
     {x : Execution} {hashf : Nat → Nat → Nat} {n : Nat} {t t' : TCtl} {ins : Instr}
     {cell w : Nat}
     (ht : termInv t) (hown : t.owed = none) (hins : C.instr t.pc = some ins)
@@ -51,7 +51,7 @@ theorem termInv_silent {C : Code}
     ⟨p, ho, -, hpc, hr6, hr3, hr6eq, hr4, hr5, hr2, hmsg1⟩ |
     ⟨p, ho, -, hpc, hr6, hr3, hr4, hr5, hr2, hmsg1⟩ |
     ⟨ho, hpc, hr6, hr3, hr4, hr5, hr2, hmsg1⟩)
-  · -- pc = 7, ins = ask: no silent constructor.
+  · -- pc = pTermD.length, ins = ask: no silent constructor.
     have hie : ins = .ask 0 := by
       obtain (⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ |
         ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩) :=
@@ -59,7 +59,7 @@ theorem termInv_silent {C : Code}
     rw [hie] at hs
     cases hs
   · rw [ho] at hown; cases hown
-  · -- pc = 8, const 3 0.
+  · -- pc = pTermD.length + 1, const 3 0.
     have hie : ins = .const 3 0 := by
       obtain (⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ |
         ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩) :=
@@ -95,7 +95,7 @@ theorem termInv_silent {C : Code}
           hown, Bool.false_eq_true, ↓reduceIte]
         exact Nat.le_refl _
   · rw [ho] at hown; cases hown
-  · -- pc = 9, const 4 10.
+  · -- pc = pTermD.length + 2, const 4 10.
     have hie : ins = .const 4 10 := by
       obtain (⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ |
         ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩) :=
@@ -134,7 +134,7 @@ theorem termInv_silent {C : Code}
           hown, Bool.false_eq_true, ↓reduceIte]
         exact Nat.le_refl _
   · rw [ho] at hown; cases hown
-  · -- pc = 10, const 5 1.
+  · -- pc = pTermD.length + 3, const 5 1.
     have hie : ins = .const 5 1 := by
       obtain (⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ |
         ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩) :=
@@ -171,7 +171,7 @@ theorem termInv_silent {C : Code}
           hown, Bool.false_eq_true, ↓reduceIte]
         exact Nat.le_refl _
   · rw [ho] at hown; cases hown
-  · -- pc = 11, take 1 0.
+  · -- pc = pTermD.length + 4, take 1 0.
     have hie : ins = .take 1 0 := by
       obtain (⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ |
         ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩) :=
@@ -227,7 +227,7 @@ theorem termInv_silent {C : Code}
           ↓reduceIte]
         exact Nat.le_refl _
   · rw [ho] at hown; cases hown
-  · -- pc = 12, msgPayload 2 1.
+  · -- pc = pTermD.length + 5, msgPayload 2 1.
     have hie : ins = .msgPayload 2 1 := by
       obtain (⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ |
         ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩) :=
@@ -262,8 +262,8 @@ theorem termInv_silent {C : Code}
           hown, Bool.false_eq_true, show ¬ ((3 : Nat) = 2) from (by intro h; cases h), ↓reduceIte]
         exact sub1_add_one_le (six_le_mul_sub hr3)
   · rw [ho] at hown; cases hown
-  · -- pc = 13, branch on the payload.
-    have hie : ins = .branch 2 17 := by
+  · -- pc = pTermD.length + 6, branch on the payload.
+    have hie : ins = .branch 2 (pTermD.length + 10) := by
       obtain (⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ |
         ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩) :=
         hInstr 13 ins (hins' 13 hpc) <;> first | exact h2 | cases h1
@@ -306,7 +306,7 @@ theorem termInv_silent {C : Code}
           Bool.false_eq_true, ↓reduceIte]
         exact sub_two_add_one_le (six_le_mul_sub hr3)
   · rw [ho] at hown; cases hown
-  · -- pc = 14, add 3 3 5.
+  · -- pc = pTermD.length + 7, add 3 3 5.
     have hie : ins = .arith .add 3 3 5 := by
       obtain (⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ |
         ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩) :=
@@ -354,7 +354,7 @@ theorem termInv_silent {C : Code}
         rw [hmod]
         exact add_pot_aux hr3
   · rw [ho] at hown; cases hown
-  · -- pc = 17 (taken stop): no silent constructor for stop.
+  · -- pc = pTermD.length + 10 (taken stop): no silent constructor for stop.
     have hie : ins = .stop := by
       obtain (⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ |
         ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩) :=
@@ -362,7 +362,7 @@ theorem termInv_silent {C : Code}
     rw [hie] at hs
     cases hs
   · rw [ho] at hown; cases hown
-  · -- pc = 15, sub 6 4 3.
+  · -- pc = pTermD.length + 8, sub 6 4 3.
     have hie : ins = .arith .sub 6 4 3 := by
       obtain (⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ |
         ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩) :=
@@ -416,8 +416,8 @@ theorem termInv_silent {C : Code}
           hown, Bool.false_eq_true, show ¬ ((3 : Nat) = 6) from (by intro h; cases h), ↓reduceIte]
         exact Nat.le_refl _
   · rw [ho] at hown; cases hown
-  · -- pc = 16, branch on the counter difference.
-    have hie : ins = .branch 6 11 := by
+  · -- pc = pTermD.length + 9, branch on the counter difference.
+    have hie : ins = .branch 6 (pTermD.length + 4) := by
       obtain (⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ |
         ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩) :=
         hInstr 16 ins (hins' 16 hpc) <;> first | exact h2 | cases h1
@@ -471,7 +471,7 @@ theorem termInv_silent {C : Code}
         exact Nat.le_add_left 2 _
   · rw [ho] at hown; cases hown
   · rw [ho] at hown; cases hown
-  · -- pc = 17 (next stop): no silent constructor for stop.
+  · -- pc = pTermD.length + 10 (next stop): no silent constructor for stop.
     have hie : ins = .stop := by
       obtain (⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ |
         ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩) :=
