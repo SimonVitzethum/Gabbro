@@ -37,7 +37,7 @@ theorem k3m1_memFam_execsAB {M : CodeModel} {txt : String} {base : Nat}
   have hag : RunGuarantees (M.decl txt) (M.start txt) (emitted CEv.emit es) h :=
     (k3m1_memFam_aGuarantees F h hrows hfaults hcpu hr).1
   have hexec : ExecutionOf (M.code txt) h (M.decl txt).outside (M.decl txt).device
-      (M.initDom txt) (Execution.ofList
+      (M.decl txt).clearance (M.initDom txt) (Execution.ofList
         (AB.readRun (M.start txt) [] (emitted CEv.emit es)) (M.initDom txt)
         (durableOfText txt)) :=
     AB.aRunsAreBExecutions (M.code txt) (M.decl txt) h (M.initDom txt)

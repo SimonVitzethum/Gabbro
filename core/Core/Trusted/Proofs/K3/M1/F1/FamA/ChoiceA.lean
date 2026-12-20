@@ -423,9 +423,9 @@ theorem f1_course_view {decl : Decl} {evs : List Ev} {dom : Ctx → Nat}
       have h1 := (hmemVs i).mp hi
       rcases h1.2 with h2 | h2
       · exact (hmem i).mpr h2
-      · exact (hmem i).mpr ⟨h1.1, fun j _ _ hje => by
+      · exact (hmem i).mpr ⟨h1.1, fun j shp _ _ hje => by
           have hmem2 : Ev.endCtx 0 shp ∈ evs := List.mem_of_getElem? hje
-          exact hnoend _ hmem2 0 rfl⟩
+          exact hnoend _ hmem2 0 shp rfl⟩
     · intro hi
       have h1 := (hmem i).mp hi
       exact (hmemVs i).mpr ⟨h1.1, Or.inl h1⟩
