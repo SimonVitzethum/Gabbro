@@ -37,8 +37,8 @@ theorem not_memorySafeAt_free_of_noncreator {s : State} {c : Ctx} {via : Cap} {d
 def freeCreatorState : State :=
   { (State.empty fun _ => 0) with
     cells := upd (fun _ => none) 0
-        (some { size := 1, owner := 0, gen := 0, label := 0, kind := .data, purpose := 0,
-          state := .live, layout := fun _ => some (0, 1), exec := false })
+        (some { size := 1, owner := 0, gen := 0, label := 0, kind := Kind.data, purpose := 0,
+          state := CellState.live, layout := fun _ => some (0, 1), exec := false })
     held := upd (upd (fun _ => []) 1 [{ loc := 0, gen := 0, write := false }]) 2
         [{ loc := 0, gen := 0, write := false }]
     creator := fun _ _ => 1 }
@@ -50,8 +50,8 @@ theorem freeCreatorState_creator_memorySafeAt :
   apply memorySafeAt_free_of_creator
   · refine ⟨?_, ?_⟩
     · decide
-    · refine ⟨{ size := 1, owner := 0, gen := 0, label := 0, kind := .data, purpose := 0,
-        state := .live, layout := fun _ => some (0, 1), exec := false }, ?_, rfl, rfl⟩
+    · refine ⟨{ size := 1, owner := 0, gen := 0, label := 0, kind := Kind.data, purpose := 0,
+        state := CellState.live, layout := fun _ => some (0, 1), exec := false }, ?_, rfl, rfl⟩
       rfl
   · rfl
 
@@ -62,8 +62,8 @@ theorem freeCreatorState_noncreator_not_memorySafeAt :
   apply not_memorySafeAt_free_of_noncreator
   · refine ⟨?_, ?_⟩
     · decide
-    · refine ⟨{ size := 1, owner := 0, gen := 0, label := 0, kind := .data, purpose := 0,
-        state := .live, layout := fun _ => some (0, 1), exec := false }, ?_, rfl, rfl⟩
+    · refine ⟨{ size := 1, owner := 0, gen := 0, label := 0, kind := Kind.data, purpose := 0,
+        state := CellState.live, layout := fun _ => some (0, 1), exec := false }, ?_, rfl, rfl⟩
       rfl
   · rfl
   · decide
