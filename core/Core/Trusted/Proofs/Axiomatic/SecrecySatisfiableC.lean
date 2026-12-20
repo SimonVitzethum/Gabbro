@@ -631,7 +631,22 @@ theorem witBEventsOf0 {evs : List (Nat × Ev)} (h : witBX.EventsOf 0 evs) : evs 
       exact ⟨fun hp => absurd (witBHb (hpair.1 p hp)) (lt_irrefl _), ih hpair.2⟩
   have hpair : evs.Pairwise (fun p q => p.1 < q.1) :=
     h3.imp (fun h => witBHb h)
-  have hpair0 : witBEv0.Pairwise (fun p q => p.1 < q.1) := by decide
+  have hpair0 : witBEv0.Pairwise (fun p q => p.1 < q.1) := by
+    simp only [witBEv0, List.pairwise_cons, List.pairwise_nil, and_true]
+    refine ⟨?_, ?_, ?_, ?_, List.Pairwise.nil⟩
+    · intro x hx
+      simp only [List.mem_cons, List.mem_singleton] at hx
+      rcases hx with rfl | rfl | rfl | rfl <;> omega
+    · intro x hx
+      simp only [List.mem_cons, List.mem_singleton] at hx
+      rcases hx with rfl | rfl | rfl <;> omega
+    · intro x hx
+      simp only [List.mem_cons, List.mem_singleton] at hx
+      rcases hx with rfl | rfl <;> omega
+    · intro x hx
+      simp only [List.mem_singleton] at hx
+      obtain rfl := hx
+      omega
   have hirr : Std.Irrefl (fun p q : Nat × Ev => p.1 < q.1) :=
     ⟨fun a h => (lt_irrefl a.1 h).elim⟩
   exact List.Subset.antisymm_of_pairwise hpair hpair0 hmem hsuper
