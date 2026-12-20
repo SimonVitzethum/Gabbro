@@ -136,7 +136,7 @@ theorem xSpatial_holds : xSpatial.Holds 0 hS 1 :=
 
 /-- The spatial run gives the protected handle by its protection. -/
 theorem xSpatial_givesRead : xSpatial.Gives 0 hSread 1 :=
-  Or.inr (Or.inr (Or.inr (Or.inl ⟨hS, rfl, rfl, rfl, rfl⟩)))
+  Or.inr (Or.inr (Or.inr (Or.inl ⟨hS, 0, rfl, rfl, rfl, rfl⟩)))
 
 /-- Program order links the protection to the write. -/
 theorem xSpatial_po12 : xSpatial.po 1 2 := ⟨by omega, _, _, rfl, rfl, rfl, rfl, rfl⟩
