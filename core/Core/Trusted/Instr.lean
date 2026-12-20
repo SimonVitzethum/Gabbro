@@ -51,7 +51,8 @@ handle's base plus the offset register. `auth` and
     never kept for a later decision. An answer taken into a message register (`take`) and its payload read into a number
     register (`msgPayload`) are a checked copy,
     carrying the answer's label; every effect that depends on it, through data or control, must depend on the answer its
-    context took last for that question
+    receiving context took last for that question, by that origin (context, epoch and receipt index on A,
+    the receive event on B)
     (`AnswersCurrent`), so no decision rests on a stale copy; a nonce and a wrap destination are handle-named. -/
 inductive Instr where
   | const (r : Reg) (n : Nat)

@@ -1011,12 +1011,14 @@ by `LowEquivalent` (§2.1: equal up to each declared release); scheduler decisio
 inside the runs. `Erasure` compares, at the same low event of two such runs, the whole architectural state without the
 storage of live secrets (§2.1). The allocation provider is a function of the request history: two runs with the
 same sequence of request identities (context, size, kind, purpose, executability, owner domain, layout — no
-duration, shape or label values of the run) up to a request receive the same answer there (grant or refusal,
-base and generation); an inserted earlier request changes the history sequence and decouples later answers.
+duration or shape values of the run; the label, an instruction immediate and thus a field of the request,
+is excluded by decision) up to a request receive the same answer there (grant or refusal, base and
+generation); an inserted earlier request changes the history sequence and decouples later answers.
 An answer an effect rests on is current when it is its receiving context's last take for its question before
 the effect: a program context's last take as its shadow records it, an outside context's newest received
-answer (A: `newestReceived`; B: its last receive event for that question before the effect, which also binds
-the answer's origin; on A answers are values and the receiving context is existentially quantified).
+answer (A: `newestReceived` tagged with the receiving context, crash epoch and receipt index, compared by
+that origin; B: its last receive event for that question before the effect, which binds the origin), so a
+coincidentally equal message last taken by another context never makes a stale answer current.
 
 ## 4. Inside and outside — how TOCTOU is excluded without being named
 
