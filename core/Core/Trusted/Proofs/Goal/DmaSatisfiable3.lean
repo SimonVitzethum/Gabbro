@@ -40,9 +40,9 @@ theorem dmaEraseDevEx_hb {a b : Nat} (h : Hb dmaEraseDevEx a b) : False := by
   | po hp => exact False.elim hp
   | sw hs =>
     rcases hs with ⟨_, _, _, _, _, _, _, _, hi, hj, _, _, _, _, _, _⟩ | hh | ⟨_, _, _, _, _, hi, hj, _, _⟩ |
-      ⟨_, _, hi, hj, _⟩ | ⟨_, ⟨_, _, _, _, hj, hi, _⟩ | ⟨_, _, _, _, hi, hj⟩⟩ |
-      ⟨_, _, _, _, _, _, hi, hj, _, _, _, _, _, _⟩ | ⟨_, _, _, _, hi, hj, _, _, _, _, _, _⟩ |
-      ⟨_, _, _, _, _, _, _, hi, hj, _, _, _, _, _, _⟩ | ⟨_, _, _, _, _, _, hi, hj, _, _, _, _, _, _⟩ |
+      ⟨_, _, _, hi, hj, _⟩ | ⟨_, ⟨_, _, _, _, _, hj, hi, _⟩ | ⟨_, _, _, _, _, hi, hj⟩⟩ |
+      ⟨_, _, _, _, _, _, _, hi, hj, _, _, _, _, _, _⟩ | ⟨_, _, _, _, _, hi, hj, _, _, _, _, _, _⟩ |
+      ⟨_, _, _, _, _, _, _, _, hi, hj, _, _, _, _, _, _⟩ | ⟨_, _, _, _, _, _, _, hi, hj, _, _, _, _, _, _⟩ |
       ⟨_, _, _, hp, hj⟩
     ·       rcases dmaEraseDevEx_cases hi with ⟨rfl, -⟩ | ⟨rfl, -⟩ <;>
         rcases dmaEraseDevEx_cases hj with ⟨rfl, -⟩ | ⟨rfl, -⟩ <;>
@@ -150,9 +150,9 @@ theorem dmaDrainEraseEx_hb {a b : Nat} (h : Hb dmaDrainEraseEx a b) : a = 1 ∧ 
   | po hp => exact False.elim hp
   | sw hs =>
     rcases hs with ⟨_, _, _, _, _, _, _, _, hi, hj, _, _, _, _, _, _⟩ | hh | ⟨_, _, _, _, _, hi, hj, _, _⟩ |
-      ⟨_, _, hi, hj, _⟩ | ⟨_, ⟨_, _, _, _, hj, hi, _⟩ | ⟨_, _, _, _, hi, hj⟩⟩ |
-      ⟨_, _, _, _, _, _, hi, hj, _, _, _, _, _, _⟩ | ⟨_, _, _, _, hi, hj, _, _, _, _, _, _⟩ |
-      ⟨_, _, _, _, _, _, _, hi, hj, _, _, _, _, _, _⟩ | ⟨_, _, _, _, _, _, hi, hj, _, _, _, _, _, _⟩ |
+      ⟨_, _, _, hi, hj, _⟩ | ⟨_, ⟨_, _, _, _, _, hj, hi, _⟩ | ⟨_, _, _, _, _, hi, hj⟩⟩ |
+      ⟨_, _, _, _, _, _, _, hi, hj, _, _, _, _, _, _⟩ | ⟨_, _, _, _, _, hi, hj, _, _, _, _, _, _⟩ |
+      ⟨_, _, _, _, _, _, _, _, hi, hj, _, _, _, _, _, _⟩ | ⟨_, _, _, _, _, _, _, hi, hj, _, _, _, _, _, _⟩ |
       ⟨_, _, _, hp, hj⟩
     ·       rcases dmaDrainEraseEx_cases hi with ⟨rfl, -⟩ | ⟨rfl, -⟩ | ⟨rfl, -⟩ | ⟨rfl, -⟩ <;>
         rcases dmaDrainEraseEx_cases hj with ⟨rfl, -⟩ | ⟨rfl, -⟩ | ⟨rfl, -⟩ | ⟨rfl, -⟩ <;>
