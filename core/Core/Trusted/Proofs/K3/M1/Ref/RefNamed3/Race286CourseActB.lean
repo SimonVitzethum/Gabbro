@@ -77,7 +77,7 @@ theorem r286raceActB_end1 {M : CodeModel} {j shp : Nat}
   · interval_cases j <;>
       simp only [r286raceActB_event, r286raceRunEvsB, List.getElem?_cons_succ,
         List.getElem?_cons_zero, Option.some.injEq, Ev.endCtx.injEq, reduceCtorEq,
-        eq_self_iff_true, show ¬ ((0 : Nat) = 1) by omega] at hj <;> rfl
+        eq_self_iff_true, false_and, show ¬ ((0 : Nat) = 1) by omega] at hj <;> rfl
   · have hnone : (r286raceRunXB (M := M)).event j = none :=
       List.getElem?_eq_none_iff.mpr (by rw [r286raceRunEvsB_length]; omega)
     rw [hnone] at hj
@@ -133,7 +133,7 @@ noncomputable def r286raceActEsB {M : CodeModel} : List Ev :=
 
 /-- The course of context `1` in trace B. -/
 theorem r286raceActB_course {M : CodeModel} :
-    (r286raceRunXB (M := M)).CourseIn (M.decl r286race).outside 1 0 r286raceActEsB := by
+    (r286raceRunXB (M := M)).CourseIn (M.decl r286race).outside 1 0 (r286raceActEsB (M := M)) := by
   refine ⟨[22, 24, 25, 27, 29, 30, 32, 33, 35], r286raceActB_is_pairwise, ?_, ?_⟩
   · intro i
     constructor
@@ -156,7 +156,7 @@ theorem r286raceActB_course {M : CodeModel} :
             first
               | (exfalso; omega)
               | (simp only [List.mem_cons, List.not_mem_nil, or_false]; tauto)
-              | exact (hend 35 (by omega) (r286raceActB_startOf 35) rfl).elim
+              | exact (hend 35 _ (by omega) (r286raceActB_startOf 35) rfl).elim
               | simp only [Ev.timing, Bool.true_eq_false] at htim
       · have hnone : (r286raceRunXB (M := M)).event i = none :=
           List.getElem?_eq_none_iff.mpr (by rw [r286raceRunEvsB_length]; omega)
