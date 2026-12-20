@@ -133,7 +133,7 @@ theorem cstep_bounds {code : Code} {decl : Decl} {hw : Hw} {u t : CSys} {e : Opt
     · cases hx <;> simp only [applyOpt, Step.apply] at hp <;> exact hpend p hp
   | spec => exact ⟨hreg, fun x => hword x, fun x => hdurable x, hpend⟩
   | noise => exact ⟨hreg, fun x => hword x, fun x => hdurable x, hpend⟩
-  | @env r' ho =>
+  | @env r' ctl' ho hnd =>
     cases r' with
     | undWrite l v =>
       exact absurd (by simp [CEv.emit]) (huw l v)
@@ -212,6 +212,7 @@ theorem cstep_bounds {code : Code} {decl : Decl} {hw : Hw} {u t : CSys} {e : Opt
         exact hword x
     | _ => exact ⟨by
         intro c r
+        rw [hnd.2 (fun h => nomatch h)]
         exact hreg c r, fun x => by
         have hx2 := hword x
         have hx3 := hdurable x
@@ -319,7 +320,7 @@ theorem word_lt_take {code : Code} {decl : Decl} {hw : Hw} :
             exact (exec_state_lt hx hword0 hdurable0 (fun q => hreg0 c q)).1 l
           · simp only [State.after, List.foldl_cons, List.foldl_nil, Step.apply]
             exact (exec_state_lt hx hword0 hdurable0 (fun q => hreg0 c q)).1 l
-      | @env r' ho =>
+      | @env r' ctl' ho hnd =>
         simp only [CEv.emit, List.length_cons, List.length_nil] at hi
         interval_cases i
         simp [State.after]
@@ -439,7 +440,7 @@ theorem emitted_und_bounds {code : Code} {decl : Decl} {hw : Hw} :
                 fun _ h => absurd h (by simp only [reduceCtorEq, not_false_eq_true]),
                 fun _ h => absurd h (by simp only [reduceCtorEq, not_false_eq_true]),
                 fun _ h => absurd h (by simp only [reduceCtorEq, not_false_eq_true])⟩
-      | @env r' ho =>
+      | @env r' ctl' ho hnd =>
         simp only [CEv.emit, List.length_cons, List.length_nil] at hi
         interval_cases i
         simp only [CEv.emit, List.getElem?_cons_zero, Option.some.injEq] at hr
