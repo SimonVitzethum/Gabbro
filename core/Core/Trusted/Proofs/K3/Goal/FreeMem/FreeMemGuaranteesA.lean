@@ -156,7 +156,11 @@ theorem k3m1_memFam_aGuaranteesFree {M : CodeModel} {txt : String} {base : Nat}
         ⟨ri, l, c₂, v₂, e₂, a₂, d₂, hi, hri, -, -, -, -, -⟩ |
         ⟨ri, rj, l, hi, -, hw, -, -, -, -⟩ | ⟨c, a, b, d, e1, hi, -, -, -, -⟩ |
         ⟨c, key, n, p, al, d, e1, hi, -, -, -, -⟩ |
-        ⟨ri, l, c', e1, -, -, hj, -, -, -, -⟩)
+        ⟨ri, l, c', e1, -, -, hj, -, -, -, -⟩ |
+        ⟨c10, v10, ev10, a10, d10, l10, cw, vw, ew, hi, hj, hloc, hne, hfind, hewloc, -, -⟩ |
+        ⟨l11, cw, vw, ew, c11, v11, ev11, a11, d11, hi, hj, hloc, hne, hfind, hewloc, -, -⟩ |
+        ⟨_, _, _, _, _, _, hj, _, _, _, _⟩ |
+        ⟨_, _, _, _, _, _, _, hj, _, _, _, _, _, _⟩)
       · exact hconf.2.1 ((allowed_access_ctx_mem
           (hallowed _ (List.mem_of_getElem? hi))).2.trans
           (allowed_access_ctx_mem (hallowed _ (List.mem_of_getElem? hj))).2.symm)
@@ -169,6 +173,18 @@ theorem k3m1_memFam_aGuaranteesFree {M : CodeModel} {txt : String} {base : Nat}
       · exact allowed_not_writesMem_mem (hallowed _ (List.mem_of_getElem? hi)) hw
       · exact allowed_ne_ctEq_mem (hallowed _ (List.mem_of_getElem? hi)) rfl
       · exact allowed_ne_crypto_mem (hallowed _ (List.mem_of_getElem? hi)) rfl
+      · exact allowed_ne_erase_mem (hallowed _ (List.mem_of_getElem? hj)) rfl
+      · have hpend : (s.after (List.take j (emitted CEv.emit es))).devPending = [] :=
+          (memRefInvFree_after_take_emitted F hf hc hinit hr
+            (Nat.le_of_lt (List.getElem?_eq_some_iff.mp hj).1)).2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2
+        rw [hpend] at hfind
+        cases hfind
+      · have hpend : (s.after (List.take i (emitted CEv.emit es))).devPending = [] :=
+          (memRefInvFree_after_take_emitted F hf hc hinit hr
+            (Nat.le_of_lt (List.getElem?_eq_some_iff.mp hi).1)).2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2
+        rw [hpend] at hfind
+        cases hfind
+      · exact allowed_ne_erase_mem (hallowed _ (List.mem_of_getElem? hj)) rfl
       · exact allowed_ne_erase_mem (hallowed _ (List.mem_of_getElem? hj)) rfl
     · intro d b hb
       rw [hbudget d] at hb
