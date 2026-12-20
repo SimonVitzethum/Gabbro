@@ -273,7 +273,7 @@ theorem f1_hw_witness (bf bb : Bool) : ∃ h, h.PlatformOk ∧ h.faults = bf ∧
     bufferSampling := false, specBarrier := true, specFollowsCode := true, cpuFaults := false,
     faults := bf, crashes := false, dmaCoherent := true, iommuFlushOnRevoke := true,
     persistAtomic8 := true, blindHost := bb, specWindow := 0,
-    imageIntact := true, freshRandom := true, fair := true } with hhdef
+    imageIntact := true, freshRandom := true, fair := true, stableHw := true } with hhdef
   have hplat : h.PlatformOk := by
     exact ⟨hh0, ⟨9, by decide, rfl⟩, fun _ _ _ => Nat.zero_lt_one⟩
   refine ⟨h, hplat, rfl, rfl, rfl, rfl, ?_, rfl, rfl, rfl⟩
@@ -287,11 +287,12 @@ theorem pDet_rowsHold_witness {M : CodeModel} (hE : ∀ q, M.elaborate q = elabo
   · intro i hi
     rw [pDet_rowsOf hE] at hi
     simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hi
-    rcases hi with rfl | rfl | rfl
+    rcases hi with rfl | rfl | rfl | rfl
     · exact h7
     · show h.faults = false
       exact hf
     · exact h18
+    · exact rfl
   · rw [hb, f1_blind_false_of_os_zero pDet_text.2.2.1]
 
 theorem pShare_rowsHold_witness {M : CodeModel} (hE : ∀ q, M.elaborate q = elaborateText q) :
@@ -301,11 +302,12 @@ theorem pShare_rowsHold_witness {M : CodeModel} (hE : ∀ q, M.elaborate q = ela
   · intro i hi
     rw [pShare_rowsOf hE] at hi
     simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hi
-    rcases hi with rfl | rfl | rfl
+    rcases hi with rfl | rfl | rfl | rfl
     · exact h7
     · show h.faults = false
       exact hf
     · exact h18
+    · exact rfl
   · rw [hb, f1_blind_false_of_os_zero pShare_text.2.2.1]
 
 theorem pSecret_rowsHold_witness {M : CodeModel} (hE : ∀ q, M.elaborate q = elaborateText q) :
@@ -315,11 +317,12 @@ theorem pSecret_rowsHold_witness {M : CodeModel} (hE : ∀ q, M.elaborate q = el
   · intro i hi
     rw [pSecret_rowsOf hE] at hi
     simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hi
-    rcases hi with rfl | rfl | rfl
+    rcases hi with rfl | rfl | rfl | rfl
     · exact h7
     · show h.faults = false
       exact hf
     · exact h18
+    · exact rfl
   · rw [hb, f1_blind_false_of_os_zero pSecret_text.2.2.1]
 
 /-- Some faulting hardware satisfies the rows of `p_fault` (row `7` only). -/
@@ -330,9 +333,10 @@ theorem pFault_rowsHold_witness {M : CodeModel} (hE : ∀ q, M.elaborate q = ela
   · intro i hi
     rw [pFault_rowsOf hE] at hi
     simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hi
-    rcases hi with rfl | rfl
+    rcases hi with rfl | rfl | rfl
     · exact h7
     · exact h18
+    · exact rfl
   · rw [hb, f1_blind_false_of_os_zero pFault_text.2.2.1]
 
 /-- Some blind hardware satisfies the rows of `p_blind`. -/
@@ -343,13 +347,14 @@ theorem pBlind_rowsHold_witness {M : CodeModel} (hE : ∀ q, M.elaborate q = ela
   · intro i hi
     rw [pBlind_rowsOf hE] at hi
     simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hi
-    rcases hi with rfl | rfl | rfl | rfl | rfl
+    rcases hi with rfl | rfl | rfl | rfl | rfl | rfl
     · exact h5
     · exact h15
     · exact h7
     · show h.faults = false
       exact hf
     · exact h18
+    · exact rfl
   · have hblind : ((S.osCatalogue (osOfText p_blind)).map fun c => c.io.blind).getD false =
         true := by
       rw [pBlind_text.2.2.1]
