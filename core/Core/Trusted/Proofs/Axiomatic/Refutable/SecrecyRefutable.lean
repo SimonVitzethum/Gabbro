@@ -80,11 +80,9 @@ theorem allocClsOrd_succ {x : Execution} {j c size label kindCode purpose : Nat}
   | some e =>
     cases e with
     | alloc c' base size' gen owner' label' kind' purpose' dur' ly' shp' =>
-      rw [hxj]
       dsimp only
       split <;> split <;> simp_all
     | allocFail c' size' label' kind' purpose' dur' ly' ex' owner' shp' =>
-      rw [hxj]
       dsimp only
       split <;> split <;> simp_all
     | _ => simp [hxj]
