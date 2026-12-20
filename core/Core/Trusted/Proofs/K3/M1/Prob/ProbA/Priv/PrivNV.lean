@@ -25,9 +25,9 @@ def privMsg (q p : Nat) : Msg := ⟨q, 0, p⟩
 /-- Responses are due exactly at the three takes, while the newest answer
     to the asked question has not arrived yet. -/
 def recvAtPriv (a : Nat) (u : CSys) : Option Msg :=
-  if (u.ctl 0).pc = 14 ∧ newestReceived u.ref 0 0 = none then some (privMsg 0 a)
-  else if (u.ctl 0).pc = 17 ∧ newestReceived u.ref 0 1 = none then some (privMsg 1 0)
-  else if (u.ctl 0).pc = 20 ∧ newestReceived u.ref 0 2 = none then some (privMsg 2 0)
+  if (u.ctl 0).pc = pPrivD.length + 4 ∧ newestReceived u.ref 0 0 = none then some (privMsg 0 a)
+  else if (u.ctl 0).pc = pPrivD.length + 7 ∧ newestReceived u.ref 0 1 = none then some (privMsg 1 0)
+  else if (u.ctl 0).pc = pPrivD.length + 10 ∧ newestReceived u.ref 0 2 = none then some (privMsg 2 0)
   else none
 
 /-- The privacy adversary at `p_priv` under hardware `hw`, letting the
@@ -37,40 +37,40 @@ noncomputable def privAdv (hw : Hw) (u0 : CSys) (a : Nat) : Adversary :=
 
 /-- A due response at `p_priv` is one of the three templates at its take. -/
 theorem recvAtPriv_eq_some {a : Nat} {u : CSys} {m : Msg} (h : recvAtPriv a u = some m) :
-    ((u.ctl 0).pc = 14 ∧ newestReceived u.ref 0 0 = none ∧ m = privMsg 0 a) ∨
-      ((u.ctl 0).pc = 17 ∧ newestReceived u.ref 0 1 = none ∧ m = privMsg 1 0) ∨
-      ((u.ctl 0).pc = 20 ∧ newestReceived u.ref 0 2 = none ∧ m = privMsg 2 0) := by
-  by_cases h1 : (u.ctl 0).pc = 14 ∧ newestReceived u.ref 0 0 = none
+    ((u.ctl 0).pc = pPrivD.length + 4 ∧ newestReceived u.ref 0 0 = none ∧ m = privMsg 0 a) ∨
+      ((u.ctl 0).pc = pPrivD.length + 7 ∧ newestReceived u.ref 0 1 = none ∧ m = privMsg 1 0) ∨
+      ((u.ctl 0).pc = pPrivD.length + 10 ∧ newestReceived u.ref 0 2 = none ∧ m = privMsg 2 0) := by
+  by_cases h1 : (u.ctl 0).pc = pPrivD.length + 4 ∧ newestReceived u.ref 0 0 = none
   · have h2 : recvAtPriv a u = some (privMsg 0 a) := by
-      show (if (u.ctl 0).pc = 14 ∧ newestReceived u.ref 0 0 = none then some (privMsg 0 a)
-        else if (u.ctl 0).pc = 17 ∧ newestReceived u.ref 0 1 = none then some (privMsg 1 0)
-        else if (u.ctl 0).pc = 20 ∧ newestReceived u.ref 0 2 = none then some (privMsg 2 0)
+      show (if (u.ctl 0).pc = pPrivD.length + 4 ∧ newestReceived u.ref 0 0 = none then some (privMsg 0 a)
+        else if (u.ctl 0).pc = pPrivD.length + 7 ∧ newestReceived u.ref 0 1 = none then some (privMsg 1 0)
+        else if (u.ctl 0).pc = pPrivD.length + 10 ∧ newestReceived u.ref 0 2 = none then some (privMsg 2 0)
         else none) = some (privMsg 0 a)
       rw [if_pos h1]
     rw [h2] at h
     exact Or.inl ⟨h1.1, h1.2, (Option.some.inj h).symm⟩
-  · by_cases h2 : (u.ctl 0).pc = 17 ∧ newestReceived u.ref 0 1 = none
+  · by_cases h2 : (u.ctl 0).pc = pPrivD.length + 7 ∧ newestReceived u.ref 0 1 = none
     · have h2' : recvAtPriv a u = some (privMsg 1 0) := by
-        show (if (u.ctl 0).pc = 14 ∧ newestReceived u.ref 0 0 = none then some (privMsg 0 a)
-          else if (u.ctl 0).pc = 17 ∧ newestReceived u.ref 0 1 = none then some (privMsg 1 0)
-          else if (u.ctl 0).pc = 20 ∧ newestReceived u.ref 0 2 = none then some (privMsg 2 0)
+        show (if (u.ctl 0).pc = pPrivD.length + 4 ∧ newestReceived u.ref 0 0 = none then some (privMsg 0 a)
+          else if (u.ctl 0).pc = pPrivD.length + 7 ∧ newestReceived u.ref 0 1 = none then some (privMsg 1 0)
+          else if (u.ctl 0).pc = pPrivD.length + 10 ∧ newestReceived u.ref 0 2 = none then some (privMsg 2 0)
           else none) = some (privMsg 1 0)
         rw [if_neg h1, if_pos h2]
       rw [h2'] at h
       exact Or.inr (Or.inl ⟨h2.1, h2.2, (Option.some.inj h).symm⟩)
-    · by_cases h3 : (u.ctl 0).pc = 20 ∧ newestReceived u.ref 0 2 = none
+    · by_cases h3 : (u.ctl 0).pc = pPrivD.length + 10 ∧ newestReceived u.ref 0 2 = none
       · have h3' : recvAtPriv a u = some (privMsg 2 0) := by
-          show (if (u.ctl 0).pc = 14 ∧ newestReceived u.ref 0 0 = none then some (privMsg 0 a)
-            else if (u.ctl 0).pc = 17 ∧ newestReceived u.ref 0 1 = none then some (privMsg 1 0)
-            else if (u.ctl 0).pc = 20 ∧ newestReceived u.ref 0 2 = none then some (privMsg 2 0)
+          show (if (u.ctl 0).pc = pPrivD.length + 4 ∧ newestReceived u.ref 0 0 = none then some (privMsg 0 a)
+            else if (u.ctl 0).pc = pPrivD.length + 7 ∧ newestReceived u.ref 0 1 = none then some (privMsg 1 0)
+            else if (u.ctl 0).pc = pPrivD.length + 10 ∧ newestReceived u.ref 0 2 = none then some (privMsg 2 0)
             else none) = some (privMsg 2 0)
           rw [if_neg h1, if_neg h2, if_pos h3]
         rw [h3'] at h
         exact Or.inr (Or.inr ⟨h3.1, h3.2, (Option.some.inj h).symm⟩)
       · have h4 : recvAtPriv a u = none := by
-          show (if (u.ctl 0).pc = 14 ∧ newestReceived u.ref 0 0 = none then some (privMsg 0 a)
-            else if (u.ctl 0).pc = 17 ∧ newestReceived u.ref 0 1 = none then some (privMsg 1 0)
-            else if (u.ctl 0).pc = 20 ∧ newestReceived u.ref 0 2 = none then some (privMsg 2 0)
+          show (if (u.ctl 0).pc = pPrivD.length + 4 ∧ newestReceived u.ref 0 0 = none then some (privMsg 0 a)
+            else if (u.ctl 0).pc = pPrivD.length + 7 ∧ newestReceived u.ref 0 1 = none then some (privMsg 1 0)
+            else if (u.ctl 0).pc = pPrivD.length + 10 ∧ newestReceived u.ref 0 2 = none then some (privMsg 2 0)
             else none) = none
           rw [if_neg h1, if_neg h2, if_neg h3]
         rw [h4] at h
@@ -78,21 +78,21 @@ theorem recvAtPriv_eq_some {a : Nat} {u : CSys} {m : Msg} (h : recvAtPriv a u = 
 
 /-- No response is due away from the three takes. -/
 theorem recvAtPriv_none_of_pc {a : Nat} {u : CSys}
-    (hpc : (u.ctl 0).pc ≠ 14 ∧ (u.ctl 0).pc ≠ 17 ∧ (u.ctl 0).pc ≠ 20) :
+    (hpc : (u.ctl 0).pc ≠ pPrivD.length + 4 ∧ (u.ctl 0).pc ≠ pPrivD.length + 7 ∧ (u.ctl 0).pc ≠ pPrivD.length + 10) :
     recvAtPriv a u = none := by
-  show (if (u.ctl 0).pc = 14 ∧ newestReceived u.ref 0 0 = none then some (privMsg 0 a)
-    else if (u.ctl 0).pc = 17 ∧ newestReceived u.ref 0 1 = none then some (privMsg 1 0)
-    else if (u.ctl 0).pc = 20 ∧ newestReceived u.ref 0 2 = none then some (privMsg 2 0)
+  show (if (u.ctl 0).pc = pPrivD.length + 4 ∧ newestReceived u.ref 0 0 = none then some (privMsg 0 a)
+    else if (u.ctl 0).pc = pPrivD.length + 7 ∧ newestReceived u.ref 0 1 = none then some (privMsg 1 0)
+    else if (u.ctl 0).pc = pPrivD.length + 10 ∧ newestReceived u.ref 0 2 = none then some (privMsg 2 0)
     else none) = none
   rw [if_neg (fun h => hpc.1 h.1), if_neg (fun h => hpc.2.1 h.1),
     if_neg (fun h => hpc.2.2 h.1)]
 
 /-- A response is due at the first take while nothing is newest there. -/
-theorem recvAtPriv_some_first {a : Nat} {u : CSys} (hpc : (u.ctl 0).pc = 14)
+theorem recvAtPriv_some_first {a : Nat} {u : CSys} (hpc : (u.ctl 0).pc = pPrivD.length + 4)
     (hnew : newestReceived u.ref 0 0 = none) : recvAtPriv a u = some (privMsg 0 a) := by
-  show (if (u.ctl 0).pc = 14 ∧ newestReceived u.ref 0 0 = none then some (privMsg 0 a)
-    else if (u.ctl 0).pc = 17 ∧ newestReceived u.ref 0 1 = none then some (privMsg 1 0)
-    else if (u.ctl 0).pc = 20 ∧ newestReceived u.ref 0 2 = none then some (privMsg 2 0)
+  show (if (u.ctl 0).pc = pPrivD.length + 4 ∧ newestReceived u.ref 0 0 = none then some (privMsg 0 a)
+    else if (u.ctl 0).pc = pPrivD.length + 7 ∧ newestReceived u.ref 0 1 = none then some (privMsg 1 0)
+    else if (u.ctl 0).pc = pPrivD.length + 10 ∧ newestReceived u.ref 0 2 = none then some (privMsg 2 0)
     else none) = some (privMsg 0 a)
   rw [if_pos ⟨hpc, hnew⟩]
 
