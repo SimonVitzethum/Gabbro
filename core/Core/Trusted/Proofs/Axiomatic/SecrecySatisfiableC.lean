@@ -632,16 +632,16 @@ theorem witBEventsOf0 {evs : List (Nat × Ev)} (h : witBX.EventsOf 0 evs) : evs 
   have hpair : evs.Pairwise (fun p q => p.1 < q.1) :=
     h3.imp (fun h => witBHb h)
   have hpair0 : witBEv0.Pairwise (fun p q => p.1 < q.1) := by
-    simp only [witBEv0, List.pairwise_cons, List.pairwise_nil, and_true]
+    simp only [witBEv0, List.pairwise_cons, and_true]
     refine ⟨?_, ?_, ?_, ?_, List.Pairwise.nil⟩
     · intro x hx
-      simp only [List.mem_cons, List.mem_singleton] at hx
+      simp only [List.mem_cons, List.mem_singleton, List.mem_nil_iff] at hx
       rcases hx with rfl | rfl | rfl | rfl <;> omega
     · intro x hx
-      simp only [List.mem_cons, List.mem_singleton] at hx
+      simp only [List.mem_cons, List.mem_singleton, List.mem_nil_iff] at hx
       rcases hx with rfl | rfl | rfl <;> omega
     · intro x hx
-      simp only [List.mem_cons, List.mem_singleton] at hx
+      simp only [List.mem_cons, List.mem_singleton, List.mem_nil_iff] at hx
       rcases hx with rfl | rfl <;> omega
     · intro x hx
       simp only [List.mem_singleton] at hx
