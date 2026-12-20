@@ -327,7 +327,7 @@ theorem sj_allowed_emit {u : CSys} {e : Option CEv} (he : SjEvForm u e) :
       (Or.inl ⟨cell, w, rfl⟩))))))))))
   · rcases hst with rfl
     exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
-      (Or.inl ⟨d, rfl⟩)))))))))))
+      (Or.inl ⟨d, rfl⟩))))))))))))
   · rcases hst with rfl
     exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
       (Or.inr (Or.inr ⟨c, d, rfl⟩)))))))))))
