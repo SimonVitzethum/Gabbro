@@ -365,7 +365,7 @@ theorem endsHist0_step {M : CodeModel} (hE : M.elaborate = elaborateText)
         · have h1 := hendSuccFalse (by omega)
           rw [h1] at hendSuccT
           cases hendSuccT
-        · have hr6 : r = some (.endCtx 0 shp) := (hfacts.2.2.2.2.2.1 hpc).2
+        · obtain ⟨shp, hr6⟩ : ∃ shp, r = some (.endCtx 0 shp) := (hfacts.2.2.2.2.2.1 hpc).2
           rw [hAdv]
           refine ⟨actChoice (elaborateText p_ends) hw (lastState (M.init p_ends) h) 0,
             List.mem_append_right _ (List.mem_singleton_self _), vv, dd, cell, w, rd, ?_⟩
