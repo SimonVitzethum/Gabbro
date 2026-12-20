@@ -88,7 +88,7 @@ theorem k3m1_nv488_spawnjoin_join {M : CodeModel} (hE : M.elaborate = elaborateT
 theorem k3m1_nv488_preempt_preempt {M : CodeModel} (hE : M.elaborate = elaborateText) :
     ∃ h, M.rowsHold p_preempt h ∧ ∃ x i hs shp, M.execsB p_preempt h x ∧
       x.event i = some (.preempt 0 2 hs shp) := by
-  obtain ⟨h, hrows, s, t, d, cell, w, hreach, hstep⟩ := k3m1_nv485_preempt_preempt hE
+  obtain ⟨h, hrows, s, t, d, cell, w, shp, hreach, hstep⟩ := k3m1_nv485_preempt_preempt hE
   obtain ⟨es1, hr1⟩ := reachesBy_of_reaches hreach
   have hr2 : ReachesBy (M.step p_preempt h) (M.init p_preempt)
       (es1 ++ [some (.act 0 (some (.preempt 0 2 shp)) true d cell w false)]) t :=
@@ -107,6 +107,6 @@ theorem k3m1_nv488_preempt_preempt {M : CodeModel} (hE : M.elaborate = elaborate
     (k := (emitted CEv.emit es1).length) hkstep
   simp only [List.length_nil, Nat.zero_add] at hk
   obtain ⟨x, hxB, hxev⟩ := nv488_execution (k3m1_preempt_execsAB hE hrows) hr2 hk
-  exact ⟨h, hrows, x, _, hs, hxB, hxev⟩
+  exact ⟨h, hrows, x, _, hs, shp, hxB, hxev⟩
 
 end Gabbro.Core.Goal.M1
