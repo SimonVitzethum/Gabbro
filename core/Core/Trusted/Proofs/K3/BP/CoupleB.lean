@@ -320,7 +320,23 @@ theorem thread_couple {hw : Hw} (hc : hw.cpuFaults = false) {z z' : Execution} {
                               (by exact hmem1')
                               (by exact hmem2')
                           exact couple_lift hiN hth1 hth2 hB1 hB2 hrel' hb1 hb2 hm1 hm2 hsub1 hsub2
-                        · cases h
+                        · obtain ⟨th, th2, eh, eh', hth1, hth2, hB1, hB2, hrel', hb1, hb2,
+                              hm1, hm2, hsub1, hsub2⟩ :=
+                            ih (evs' := evs3) htail3 ht1post ht2post
+                              (by
+                                rcases bPhase_tick_post ht hown htk with ⟨hp1, -, hpc1'⟩ | ⟨hp1, -, hpc1'⟩ | ⟨hp1, -, hpc1'⟩ <;>
+                                  rcases bPhase_tick_post ht2s hown3 htk3 with ⟨hp2, -, hpc2'⟩ | ⟨hp2, -, hpc2'⟩ | ⟨hp2, -, hpc2'⟩ <;>
+                                  simp only [BRel, hp1, hp2] <;>
+                                  first
+                                    | exact True.intro
+                                    | exact Or.inl True.intro
+                                    | (rw [hpc2s''] at hpc2'; exact absurd hpc2' (by decide))
+                                    | (rw [hpc1v] at hpc1'; exact absurd hpc1' (by decide)))
+                              (by exact (List.pairwise_cons.mp hpair1).2)
+                              (by exact (List.pairwise_cons.mp hpair2).2)
+                              (by exact hmem1')
+                              (by exact hmem2')
+                          exact couple_lift hiN hth1 hth2 hB1 hB2 hrel' hb1 hb2 hm1 hm2 hsub1 hsub2
                   | @done _ => cases hev'
                   | @emit t2s t2s' ins3 i3 e3 evs3 dm3 w3 hown3 hins3 hem3 hdm3 htail3 =>
                       cases hown3
