@@ -16,7 +16,7 @@ open Gabbro.Core.Ref
 /-- A nondraw step of machine A does not increase the phase bound. -/
 theorem endsB_le_of_step_nondraw {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaults = false)
     {u v : CSys} {e : Option CEv} (hu : InvEnds u)
-    (hpc2new : (u.ctl 0).pc = 6 → newestReceived u.ref 0 0 = none)
+    (hpc2new : (u.ctl 0).pc = pEndsD.length → newestReceived u.ref 0 0 = none)
     (hstep : CStepOrWait (elaborateText p_ends) (Decl.ofText p_ends) hw u e v)
     (hrnd : randomDraw (Decl.ofText p_ends) e = none)
     (hby : ¬ Choice.byHardware (e, v)) :
@@ -25,8 +25,8 @@ theorem endsB_le_of_step_nondraw {hw : Hw} (hf : hw.faults = false) (hc : hw.cpu
       (∀ (r : Option Step) (vv : Bool) (d cell w : Nat) (rd : Bool),
         e = some (.act 0 r vv d cell w rd) →
           newestReceived v.ref 0 0 = newestReceived u.ref 0 0 ∧ u.ref.ended 0 = false ∧
-            ((v.ctl 0).reg 2 = (u.ctl 0).reg 2 ∨ (u.ctl 0).pc = 8) ∧
-            ((v.ctl 0).msg 1 = (u.ctl 0).msg 1 ∨ (u.ctl 0).pc = 7 ∨ (u.ctl 0).pc = 11)) ∧
+            ((v.ctl 0).reg 2 = (u.ctl 0).reg 2 ∨ (u.ctl 0).pc = pEndsD.length + 2) ∧
+            ((v.ctl 0).msg 1 = (u.ctl 0).msg 1 ∨ (u.ctl 0).pc = pEndsD.length + 1 ∨ (u.ctl 0).pc = pEndsD.length + 5)) ∧
       (∀ (m : Msg), e = some (.env (.recv 0 m)) → v.ctl = u.ctl ∧ v.ref.ended 0 = u.ref.ended 0 ∧
           (m.qid = 0 → newestReceived v.ref 0 0 = some m) ∧
           (m.qid ≠ 0 → newestReceived v.ref 0 0 = newestReceived u.ref 0 0)) ∧
@@ -84,7 +84,7 @@ theorem endsB_le_of_step_nondraw {hw : Hw} (hf : hw.faults = false) (hc : hw.cpu
             hpc2new hpc
           have hBeq : endsB v = 1 / 2 := by
             simp only [endsB, hendSucc, hendPred, hpcSucc, hnsucc, hn0,
-              ↓reduceIte, Bool.false_eq_true, show ¬((7 : Nat) = 6) by omega]
+              ↓reduceIte, Bool.false_eq_true, show ¬(pEndsD.length + 1 = pEndsD.length) by omega]
           have hBeqPred : endsB u = 1 / 2 := by
             simp only [endsB, hendPred, hpc, ↓reduceIte, Bool.false_eq_true]
           rw [hBeq, hBeqPred]
@@ -100,10 +100,11 @@ theorem endsB_le_of_step_nondraw {hw : Hw} (hf : hw.faults = false) (hc : hw.cpu
             have hBeq : endsB v = 0 := by
               simp only [endsB, hendSucc, hendPred, hpcSucc, hmsgSucc, hnew,
                 Option.elim_none, ↓reduceIte, Bool.false_eq_true,
-                show ¬((8 : Nat) = 6) by omega, show ¬((8 : Nat) = 7) by omega]
+                show ¬(pEndsD.length + 2 = pEndsD.length) by omega,
+                show ¬(pEndsD.length + 2 = pEndsD.length + 1) by omega]
             have hBeqPred : endsB u = 1 / 2 := by
               simp only [endsB, hendPred, hpc, hnew, ↓reduceIte, Bool.false_eq_true,
-                show ¬((7 : Nat) = 6) by omega]
+                show ¬(pEndsD.length + 1 = pEndsD.length) by omega]
             rw [hBeq, hBeqPred]
             norm_num
           | some m =>
@@ -111,18 +112,20 @@ theorem endsB_le_of_step_nondraw {hw : Hw} (hf : hw.faults = false) (hc : hw.cpu
             · have hBeq : endsB v = 0 := by
                 simp only [endsB, hendSucc, hendPred, hpcSucc, hmsgSucc, hnew,
                   Option.elim_some, hp0, ↓reduceIte, Bool.false_eq_true,
-                  show ¬((8 : Nat) = 6) by omega, show ¬((8 : Nat) = 7) by omega]
+                  show ¬(pEndsD.length + 2 = pEndsD.length) by omega,
+                  show ¬(pEndsD.length + 2 = pEndsD.length + 1) by omega]
               have hBeqPred : endsB u = 0 := by
                 simp only [endsB, hendPred, hpc, hnew, hp0, ↓reduceIte,
-                  Bool.false_eq_true, show ¬((7 : Nat) = 6) by omega]
+                  Bool.false_eq_true, show ¬(pEndsD.length + 1 = pEndsD.length) by omega]
               rw [hBeq, hBeqPred]
             · have hBeq : endsB v = 1 := by
                 simp only [endsB, hendSucc, hendPred, hpcSucc, hmsgSucc, hnew,
                   Option.elim_some, hp0, ↓reduceIte, Bool.false_eq_true,
-                  show ¬((8 : Nat) = 6) by omega, show ¬((8 : Nat) = 7) by omega]
+                  show ¬(pEndsD.length + 2 = pEndsD.length) by omega,
+                  show ¬(pEndsD.length + 2 = pEndsD.length + 1) by omega]
               have hBeqPred : endsB u = 1 := by
                 simp only [endsB, hendPred, hpc, hnew, hp0, ↓reduceIte,
-                  Bool.false_eq_true, show ¬((7 : Nat) = 6) by omega]
+                  Bool.false_eq_true, show ¬(pEndsD.length + 1 = pEndsD.length) by omega]
               rw [hBeq, hBeqPred]
         · -- message payload
           have hpcSucc := hfacts.2.2.2.1 hpc
@@ -157,7 +160,8 @@ theorem endsB_le_of_step_nondraw {hw : Hw} (hf : hw.faults = false) (hc : hw.cpu
               ↓reduceIte, Bool.false_eq_true,
               show ¬((5 : Nat) = 2) by omega, show ¬((5 : Nat) = 3) by omega,
               show ¬((5 : Nat) = 4) by omega,
-              show ¬((8 : Nat) = 6) by omega, show ¬((8 : Nat) = 7) by omega]
+              show ¬(pEndsD.length + 2 = pEndsD.length) by omega,
+              show ¬(pEndsD.length + 2 = pEndsD.length + 1) by omega]
             exact le_rfl
           | some m =>
             by_cases hp0 : m.payload = 0
@@ -165,13 +169,15 @@ theorem endsB_le_of_step_nondraw {hw : Hw} (hf : hw.faults = false) (hc : hw.cpu
                 ↓reduceIte, Bool.false_eq_true,
                 show ¬((5 : Nat) = 2) by omega, show ¬((5 : Nat) = 3) by omega,
                 show ¬((5 : Nat) = 4) by omega,
-                show ¬((8 : Nat) = 6) by omega, show ¬((8 : Nat) = 7) by omega]
+              show ¬(pEndsD.length + 2 = pEndsD.length) by omega,
+              show ¬(pEndsD.length + 2 = pEndsD.length + 1) by omega]
               exact le_rfl
             · simp only [endsB, hendSucc, hendPred, hpc, hpcSucc, hregSucc, hmsgEq, hmsg1, hp0,
                 ↓reduceIte, Bool.false_eq_true,
                 show ¬((5 : Nat) = 2) by omega, show ¬((5 : Nat) = 3) by omega,
                 show ¬((5 : Nat) = 4) by omega,
-                show ¬((8 : Nat) = 6) by omega, show ¬((8 : Nat) = 7) by omega]
+              show ¬(pEndsD.length + 2 = pEndsD.length) by omega,
+              show ¬(pEndsD.length + 2 = pEndsD.length + 1) by omega]
               exact le_rfl
         · -- branch
           have hendSucc :=
@@ -196,7 +202,7 @@ theorem endsB_le_of_step_nondraw {hw : Hw} (hf : hw.faults = false) (hc : hw.cpu
               ↓reduceIte, Bool.false_eq_true,
               show ¬((7 : Nat) = 2) by omega, show ¬((7 : Nat) = 3) by omega,
               show ¬((7 : Nat) = 4) by omega, show ¬((7 : Nat) = 5) by omega,
-              show ¬((7 : Nat) = 6) by omega,
+              show ¬(pEndsD.length + 1 = pEndsD.length) by omega,
               show ¬((5 : Nat) = 2) by omega, show ¬((5 : Nat) = 3) by omega,
               show ¬((5 : Nat) = 4) by omega]
             exact le_rfl
@@ -205,8 +211,10 @@ theorem endsB_le_of_step_nondraw {hw : Hw} (hf : hw.faults = false) (hc : hw.cpu
             cases hCStep with
             | act hfin2 hout2 hstarted2 hended2 hinstr2 hexec2 =>
               rw [hpc, ends_instr_elab] at hinstr2
-              simp only [show ¬((10 : Nat) = 6) by omega, show ¬((10 : Nat) = 7) by omega,
-                show ¬((10 : Nat) = 8) by omega, show ¬((10 : Nat) = 9) by omega,
+              simp only [show ¬(pEndsD.length + 4 = pEndsD.length) by omega,
+                show ¬(pEndsD.length + 4 = pEndsD.length + 1) by omega,
+                show ¬(pEndsD.length + 4 = pEndsD.length + 2) by omega,
+                show ¬(pEndsD.length + 4 = pEndsD.length + 3) by omega,
                 ↓reduceIte, Option.some.injEq] at hinstr2
               subst hinstr2
               cases hexec2
@@ -223,14 +231,18 @@ theorem endsB_le_of_step_nondraw {hw : Hw} (hf : hw.faults = false) (hc : hw.cpu
               ends_act_ended hu hCStep
                 (by rw [hpc]; omega)
             simp only [endsB, hendSucc, hendPred, hpcSucc, ↓reduceIte,
-              Bool.false_eq_true, show ¬((12 : Nat) = 6) by omega,
-              show ¬((12 : Nat) = 7) by omega, show ¬((12 : Nat) = 8) by omega,
-              show ¬((12 : Nat) = 9) by omega, show ¬((12 : Nat) = 10) by omega]
+              Bool.false_eq_true, show ¬(pEndsD.length + 6 = pEndsD.length) by omega,
+              show ¬(pEndsD.length + 6 = pEndsD.length + 1) by omega,
+              show ¬(pEndsD.length + 6 = pEndsD.length + 2) by omega,
+              show ¬(pEndsD.length + 6 = pEndsD.length + 3) by omega,
+              show ¬(pEndsD.length + 6 = pEndsD.length + 4) by omega]
           have hBeqPred : endsB u = 1 := by
             simp only [endsB, hendPred, hpc, ↓reduceIte, Bool.false_eq_true,
-              show ¬((11 : Nat) = 6) by omega, show ¬((11 : Nat) = 7) by omega,
-              show ¬((11 : Nat) = 8) by omega, show ¬((11 : Nat) = 9) by omega,
-              show ¬((11 : Nat) = 10) by omega]
+              show ¬(pEndsD.length + 5 = pEndsD.length) by omega,
+              show ¬(pEndsD.length + 5 = pEndsD.length + 1) by omega,
+              show ¬(pEndsD.length + 5 = pEndsD.length + 2) by omega,
+              show ¬(pEndsD.length + 5 = pEndsD.length + 3) by omega,
+              show ¬(pEndsD.length + 5 = pEndsD.length + 4) by omega]
           rw [hBeqPred, hBeq]
         · -- send `8 → 9`
           have hBeq : endsB v = 1 := by
@@ -239,14 +251,18 @@ theorem endsB_le_of_step_nondraw {hw : Hw} (hf : hw.faults = false) (hc : hw.cpu
               ends_act_ended hu hCStep
                 (by rw [hpc]; omega)
             simp only [endsB, hendSucc, hendPred, hpcSucc, ↓reduceIte,
-              Bool.false_eq_true, show ¬((13 : Nat) = 6) by omega,
-              show ¬((13 : Nat) = 7) by omega, show ¬((13 : Nat) = 8) by omega,
-              show ¬((13 : Nat) = 9) by omega, show ¬((13 : Nat) = 10) by omega]
+              Bool.false_eq_true, show ¬(pEndsD.length + 7 = pEndsD.length) by omega,
+              show ¬(pEndsD.length + 7 = pEndsD.length + 1) by omega,
+              show ¬(pEndsD.length + 7 = pEndsD.length + 2) by omega,
+              show ¬(pEndsD.length + 7 = pEndsD.length + 3) by omega,
+              show ¬(pEndsD.length + 7 = pEndsD.length + 4) by omega]
           have hBeqPred : endsB u = 1 := by
             simp only [endsB, hendPred, hpc, ↓reduceIte, Bool.false_eq_true,
-              show ¬((12 : Nat) = 6) by omega, show ¬((12 : Nat) = 7) by omega,
-              show ¬((12 : Nat) = 8) by omega, show ¬((12 : Nat) = 9) by omega,
-              show ¬((12 : Nat) = 10) by omega]
+              show ¬(pEndsD.length + 6 = pEndsD.length) by omega,
+              show ¬(pEndsD.length + 6 = pEndsD.length + 1) by omega,
+              show ¬(pEndsD.length + 6 = pEndsD.length + 2) by omega,
+              show ¬(pEndsD.length + 6 = pEndsD.length + 3) by omega,
+              show ¬(pEndsD.length + 6 = pEndsD.length + 4) by omega]
           rw [hBeqPred, hBeq]
         · -- jump `13 → 11`
           have hBeq : endsB v = 1 := by
@@ -255,14 +271,18 @@ theorem endsB_le_of_step_nondraw {hw : Hw} (hf : hw.faults = false) (hc : hw.cpu
               ends_act_ended hu hCStep
                 (by rw [hpc]; omega)
             simp only [endsB, hendSucc, hendPred, hpcSucc, ↓reduceIte,
-              Bool.false_eq_true, show ¬((11 : Nat) = 6) by omega,
-              show ¬((11 : Nat) = 7) by omega, show ¬((11 : Nat) = 8) by omega,
-              show ¬((11 : Nat) = 9) by omega, show ¬((11 : Nat) = 10) by omega]
+              Bool.false_eq_true, show ¬(pEndsD.length + 5 = pEndsD.length) by omega,
+              show ¬(pEndsD.length + 5 = pEndsD.length + 1) by omega,
+              show ¬(pEndsD.length + 5 = pEndsD.length + 2) by omega,
+              show ¬(pEndsD.length + 5 = pEndsD.length + 3) by omega,
+              show ¬(pEndsD.length + 5 = pEndsD.length + 4) by omega]
           have hBeqPred : endsB u = 1 := by
             simp only [endsB, hendPred, hpc, ↓reduceIte, Bool.false_eq_true,
-              show ¬((13 : Nat) = 6) by omega, show ¬((13 : Nat) = 7) by omega,
-              show ¬((13 : Nat) = 8) by omega, show ¬((13 : Nat) = 9) by omega,
-              show ¬((13 : Nat) = 10) by omega]
+              show ¬(pEndsD.length + 7 = pEndsD.length) by omega,
+              show ¬(pEndsD.length + 7 = pEndsD.length + 1) by omega,
+              show ¬(pEndsD.length + 7 = pEndsD.length + 2) by omega,
+              show ¬(pEndsD.length + 7 = pEndsD.length + 3) by omega,
+              show ¬(pEndsD.length + 7 = pEndsD.length + 4) by omega]
           rw [hBeqPred, hBeq]
         · -- ended at the stop: no acting step
           cases hCStep with
