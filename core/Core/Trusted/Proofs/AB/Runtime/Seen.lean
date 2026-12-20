@@ -242,7 +242,8 @@ theorem reading_readsFrom {decl : Decl} {hw : Hw} {dom' : Ctx → Domain} {run :
             cases e2 with
             | devWrite hh ee =>
               simp only [Bool.and_eq_true] at hpred
-              obtain ⟨⟨hw1, hw2⟩, -, -⟩ := hpred
+              have hw1 := hpred.1.1.1
+              have hw2 := hpred.1.1.2
               refine Or.inr (Or.inr (Or.inr ⟨ev.loc, w, hh, ee, hx, rfl,
                 (hpre w (hlt.trans hil)).trans hw2, hw1, decide_eq_true_eq.mp hw2, hlt, hij, hnot,
                 fun hrd => ?_⟩))
