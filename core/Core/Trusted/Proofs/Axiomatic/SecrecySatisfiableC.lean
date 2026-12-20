@@ -697,6 +697,12 @@ theorem answersCurrentB_erfuellbar :
     by_cases hc0 : c = 0
     · subst hc0
       have hev0 : evs = witBEv0 := witBEventsOf0 hev
+      have hrecv : recvIdxTo witBX witCode hwZero witOutside 1 1 = [0] := by
+        simp only [recvIdxTo, List.range_succ, List.range_zero, List.filterMap_cons,
+          List.filterMap_nil, witBX, Execution.ofList, List.getElem?_cons_zero]
+        rw [if_pos ⟨rfl, Or.inl ⟨rfl, witBMsg, rfl, rfl, fun r msg hr hev2 _ => by
+          interval_cases r
+          exact Nat.le_refl 0⟩⟩]
       cases hderiv with
       | here _ =>
         obtain rfl : ins = .pick 0 1 := (Option.some.inj hins).symm
@@ -720,10 +726,11 @@ theorem answersCurrentB_erfuellbar :
               have hins2 : ins = .store 0 2 3 .rlx 0 0 none :=
                 (Option.some.inj hins).symm
               subst hins2
-              have hdeps : (sh.at u.pc).deps (.store 0 2 3 .rlx 0 0 none)
-                  (fun m => ((u.msg m).map Prod.fst).toList) = [0] := rfl
-              rw [hdeps] at hj
-              have hj0 : j = 0 := List.mem_singleton.mp hj
+              simp only [Shadow.deps, Instr.effect, Shadow.inAns, Instr.flow, Shadow.at,
+                Shadow.ctlAns, Shadow.step, Shadow.plantTo, witBX, Execution.ofList,
+                List.range_succ, List.foldl_cons, List.foldl_nil, Ev.shapeCarrying,
+                Ev.shapeContrib, hrecv] at hj
+              have hj0 : j = 0 := by simpa only [List.mem_singleton] using hj
               subst hj0
               refine Or.inr ⟨1, witBMsg, rfl, rfl, ?_⟩
               intro r msg hr hev2 _
@@ -741,7 +748,7 @@ theorem answersCurrentB_erfuellbar :
                 · simp only [witBX, Execution.ofList, List.getElem?_cons_succ,
                     List.getElem?_cons_zero] at hev2
                   cases hev2
-            | silent _ _ _ hins3 hsil3 _ _ => cases hsil3
+            | silent _ _ _ hins3 hsil3 _ _ => cases hsil; cases hins3; cases hsil3
             | emit _ _ _ _ hem _ hsub4 =>
               cases hsub4 with
               | silent _ _ h1 _ _ _ _ => cases h1
@@ -872,7 +879,7 @@ theorem answersCurrentB_erfuellbar :
               simp only [witBEv0] at hev0
               injection hev0 with hhead _
               cases hhead
-            | silent _ _ _ hins3 hsil3 _ _ => cases hsil3
+            | silent _ _ _ hins3 hsil3 _ _ => cases hsil; cases hins3; cases hsil3
             | emit _ _ _ _ hem _ hsub4 =>
               cases hsub4 with
               | silent _ _ h1 _ _ _ _ => cases h1
