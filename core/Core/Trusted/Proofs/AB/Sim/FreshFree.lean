@@ -143,8 +143,8 @@ theorem updates_congr {evs pre : List Ev} {domB : Ctx → Nat} {τ w l : Nat}
       (⟨c, base, size, gen, owner, label, kind, purpose, d, ly, shp, hev, hb1, hb2, hnk⟩ |
        ⟨c, hh, hev, hcov⟩) | hF | hR | ⟨v, hfv⟩
     · exact Or.inl (Or.inl ⟨hh, e, a, d, by rw [← heq w hw]; exact hev, hw2, hl⟩)
-    · exact Or.inl (Or.inr ⟨l', w', hh, ee, by rw [← heq w hw]; exact hev, hl',
-        by rw [← heq w' (by omega)]; exact hew, hw2, hl, hlt⟩)
+    · exact Or.inl (Or.inr (Or.inl ⟨l', w', hh, ee, by rw [← heq w hw]; exact hev, hl',
+        by rw [← heq w' (by omega)]; exact hew, hw2, hl, hlt⟩))
     · exact Or.inl (Or.inr (Or.inr ⟨l', vv, by rw [← heq w hw]; exact hev, hl'⟩))
     · exact Or.inr (Or.inl (Or.inl ⟨c, base, size, gen, owner, label, kind, purpose, d, ly, shp,
         by rw [← heq w hw]; exact hev, hb1, hb2, (fun hk => hnk ((keepsAt_congr h hle hle' hw).mpr hk))⟩))
@@ -172,8 +172,8 @@ theorem updates_congr {evs pre : List Ev} {domB : Ctx → Nat} {τ w l : Nat}
       (⟨c, base, size, gen, owner, label, kind, purpose, d, ly, shp, hev, hb1, hb2, hnk⟩ |
        ⟨c, hh, hev, hcov⟩) | hF | hR | ⟨v, hfv⟩
     · exact Or.inl (Or.inl ⟨hh, e, a, d, by rw [heq w hw]; exact hev, hw2, hl⟩)
-    · exact Or.inl (Or.inr ⟨l', w', hh, ee, by rw [heq w hw]; exact hev, hl',
-        by rw [heq w' (by omega)]; exact hew, hw2, hl, hlt⟩)
+    · exact Or.inl (Or.inr (Or.inl ⟨l', w', hh, ee, by rw [heq w hw]; exact hev, hl',
+        by rw [heq w' (by omega)]; exact hew, hw2, hl, hlt⟩))
     · exact Or.inl (Or.inr (Or.inr ⟨l', vv, by rw [heq w hw]; exact hev, hl'⟩))
     · exact Or.inr (Or.inl (Or.inl ⟨c, base, size, gen, owner, label, kind, purpose, d, ly, shp,
         by rw [heq w hw]; exact hev, hb1, hb2, (fun hk => hnk ((keepsAt_congr h hle hle' hw).mp hk))⟩))
@@ -285,7 +285,7 @@ theorem freshIn_congr {evs pre : List Ev} {domB : Ctx → Nat} {τ l : Nat}
 theorem freshIn_append {evs : List Ev} {domB : Ctx → Nat} {e : Ev} {l : Loc}
     (herase : EraseCreatedBound dR (evs ++ [e]) domB evs.length) :
     (Execution.ofList (evs ++ [e]) domB dR).FreshIn (evs.length + 1) l ↔
-    (((Execution.ofList evs domB dR).FreshIn evs.length l ∧ e ≠ .crash ∧
+    (((Execution.ofList evs domB dR).FreshIn evs.length l ∧ e ≠ .crash ∧ e ≠ .crashWarm ∧
       ((∀ l', e = .drainDev l' → l' ≠ l) → ¬ (Execution.ofList (evs ++ [e]) domB dR).Updates evs.length l) ∧
       (¬ ∃ c base size gen owner label kind purpose d ly shp content,
         e = .allocFresh c base size gen owner label kind purpose d ly shp content ∧
@@ -313,7 +313,7 @@ theorem freshIn_append {evs : List Ev} {domB : Ctx → Nat} {e : Ev} {l : Loc}
     · left
       have hF' : (Execution.ofList evs domB dR).FreshAt u l :=
         (freshAt_congr hpt (by simp) hle2 hlt).mp hF
-      refine ⟨⟨u, hF', hlt, ?_, ?_⟩, ?_, ?_, ?_, ?_⟩
+      refine ⟨⟨u, hF', hlt, ?_, ?_⟩, ?_, ?_, ?_, ?_, ?_⟩
       · intro k hk1 hk2
         have hev := hcrash k hk1 (by omega)
         have hev' : (evs ++ [e])[k]? ≠ some .crash := hev
@@ -355,7 +355,8 @@ theorem freshIn_append {evs : List Ev} {domB : Ctx → Nat} {e : Ev} {l : Loc}
               exact hk3⟩)
       · intro hec
         subst hec
-        exact hcrash evs.length hlt (by omega) hevlen
+        exact (hcrash evs.length hlt (by omega)).1 hevlen
+      · exact (hcrash evs.length hlt (by omega)).2 hevlen
       · intro hdrain
         exact (hupd evs.length hlt (by omega)).1 (fun l' hl' => hdrain l' (by
           rw [hevlen] at hl'
@@ -379,16 +380,22 @@ theorem freshIn_append {evs : List Ev} {domB : Ctx → Nat} {e : Ev} {l : Loc}
       rw [hevlen] at hev
       obtain ⟨rfl, -, -, -, -, -, -, -, -, -, -⟩ := Option.some.inj hev
       exact ⟨c, base, size, gen, owner, label, kind, purpose, d, ly, shp, content, rfl, hb1, hb2, hnk⟩
-  · rintro (⟨⟨u, hF, hu, hcrash, hupd⟩, hecrash, hupdlen, hnoalloc, hdrain⟩ |
+  · rintro (⟨⟨u, hF, hu, hcrash, hupd⟩, hecrash, hecrashWarm, hupdlen, hnoalloc, hdrain⟩ |
       ⟨c, base, size, gen, owner, label, kind, purpose, d, ly, shp, content, rfl, hb1, hb2, hnk⟩)
     · refine ⟨u, (freshAt_congr hpt (by simp) hle2 hu).mpr hF, by omega, ?_, ?_⟩
       · intro k hk1 hk2
         rcases Nat.lt_succ_iff_lt_or_eq.mp hk2 with hlt | rfl
         · have hev := hcrash k hk1 hlt
-          have hev' : evs[k]? ≠ some .crash := hev
-          rwa [← hpt k hlt] at hev'
-        · rw [hevlen]
-          exact fun h => hecrash (Option.some.inj h)
+          refine ⟨fun hc => ?_, fun hw => ?_⟩
+          · have hev' : (evs ++ [e])[k]? ≠ some .crash := hev.1
+            exact hev' (by rw [← hpt k hlt]; exact hc)
+          · have hev' : (evs ++ [e])[k]? ≠ some .crashWarm := hev.2
+            exact hev' (by rw [← hpt k hlt]; exact hw)
+        · refine ⟨fun hc => ?_, fun hw => ?_⟩
+          · rw [hevlen] at hc
+            exact hecrash (Option.some.inj hc)
+          · rw [hevlen] at hw
+            exact hecrashWarm (Option.some.inj hw)
       · intro w hw1 hw2
         rcases Nat.lt_succ_iff_lt_or_eq.mp hw2 with hlt | rfl
         · obtain ⟨h1, h2, h3⟩ := hupd w hw1 hlt
