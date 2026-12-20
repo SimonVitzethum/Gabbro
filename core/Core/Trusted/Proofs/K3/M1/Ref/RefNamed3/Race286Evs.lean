@@ -76,7 +76,7 @@ theorem readRun_cons (s : State) (evs : List Ev) (r : Step) (rs : List Step) :
 /-- The events read off trace A are the explicit list. -/
 theorem r286race_evsA {M : CodeModel} (hE : M.elaborate = elaborateText) :
     AB.readRun (M.start r286race) [] (emitted CEv.emit (r286raceLabelsA (M := M))) =
-      r286raceRunEvsA := by
+      (r286raceRunEvsA (M := M)) := by
   rw [r286race_start]
   simp only [r286raceLabelsA, emitted, CEv.emit, Option.toList_some, Option.toList_none,
     List.flatMap_cons, List.flatMap_nil, List.append_nil, List.cons_append, List.nil_append]
@@ -101,12 +101,12 @@ theorem r286race_evsA {M : CodeModel} (hE : M.elaborate = elaborateText) :
   rw [readRun_cons, readStep_tick, readRun_cons, readStep_touch, readRun_cons,
     readStep_sendA14 hE, readRun_cons, readStep_tick, readRun_cons, readStep_touch,
     readRun_cons, readStep_endCtx, readRun_cons, readStep_tick, readRun_cons, readStep_touch]
-  exact rfl
+  simp only [r286raceRunEvsA]
 
 /-- The events read off trace B are the explicit list. -/
 theorem r286race_evsB {M : CodeModel} (hE : M.elaborate = elaborateText) :
     AB.readRun (M.start r286race) [] (emitted CEv.emit (r286raceLabelsB (M := M))) =
-      r286raceRunEvsB := by
+      (r286raceRunEvsB (M := M)) := by
   rw [r286race_start]
   simp only [r286raceLabelsB, emitted, CEv.emit, Option.toList_some, Option.toList_none,
     List.flatMap_cons, List.flatMap_nil, List.append_nil, List.cons_append, List.nil_append]
@@ -128,6 +128,6 @@ theorem r286race_evsB {M : CodeModel} (hE : M.elaborate = elaborateText) :
   rw [readRun_cons, readStep_tick, readRun_cons, readStep_touch, readRun_cons,
     readStep_sendB12 hE, readRun_cons, readStep_tick, readRun_cons, readStep_touch,
     readRun_cons, readStep_endCtx, readRun_cons, readStep_tick, readRun_cons, readStep_touch]
-  exact rfl
+  simp only [r286raceRunEvsB]
 
 end Gabbro.Core.Goal.M1.RefNamed
