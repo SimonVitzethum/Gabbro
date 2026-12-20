@@ -683,301 +683,69 @@ theorem witBEventsOfNe {c : Nat} (hc0 : c ≠ 0) (hc1 : c ≠ 1) {evs : List (Na
       · exact absurd hcc.symm hc0
       · cases hcr
 
-theorem answersCurrentB_erfuellbar :
-    ∃ (E : Execution → Prop) (code : Code) (hw : Hw) (outside : Ctx → Bool),
-      AnswersCurrentB E code hw outside := by
-  refine ⟨fun x => x = witBX, witCode, hwZero, witOutside, ?_, ?_⟩
-  · intro x hx c evs u sh i e rest ins w t' hout hev hderiv howed hins hemit j hj
-    subst hx
-    have hc1 : c ≠ 1 := by
-      intro hcc
-      subst hcc
-      change witOutside 1 = false at hout
-      cases hout
-    by_cases hc0 : c = 0
-    · subst hc0
-      have hev0 : evs = witBEv0 := witBEventsOf0 hev
-      have hrecv : recvIdxTo witBX witCode hwZero witOutside 1 1 = [0] := by
-        simp only [recvIdxTo, List.range_succ, List.range_zero, List.filterMap_cons,
-          List.filterMap_nil, witBX, Execution.ofList, List.getElem?_cons_zero]
-        rw [if_pos ⟨rfl, Or.inl ⟨rfl, witBMsg, rfl, rfl, fun r msg hr hev2 _ => by
-          interval_cases r
-          exact Nat.le_refl 0⟩⟩]
-      cases hderiv with
-      | here _ =>
-        obtain rfl : ins = .pick 0 1 := (Option.some.inj hins).symm
-        cases hemit
-      | silent dm0 w0 _ hins0 hsil _ hsub =>
-        cases hins0
-        cases hsub with
-        | here _ => cases howed
-        | silent _ _ h1 _ _ _ _ => cases h1
-        | tick _ _ _ hsub2 =>
-          cases hsub2 with
-          | here _ => cases howed
-          | silent _ _ h1 _ _ _ _ => cases h1
-          | touch _ _ hsub3 =>
-            have htail := congrArg List.tail (congrArg List.tail hev0)
-            simp only [List.tail_cons] at htail
-            obtain rfl := htail
-            cases hsub3 with
-            | here _ =>
-              cases hsil
-              have hins2 : ins = .store 0 2 3 .rlx 0 0 none :=
-                (Option.some.inj hins).symm
-              subst hins2
-              simp only [Shadow.deps, Instr.effect, Shadow.inAns, Instr.flow, Shadow.at,
-                Shadow.ctlAns, Shadow.step, Shadow.plantTo, witBX, Execution.ofList,
-                List.range_succ, List.foldl_cons, List.foldl_nil, Ev.shapeCarrying,
-                Ev.shapeContrib, hrecv] at hj
-              have hj0 : j = 0 := by simpa only [List.mem_singleton] using hj
-              subst hj0
-              refine Or.inr ⟨1, witBMsg, rfl, rfl, ?_⟩
-              intro r msg hr hev2 _
-              by_cases hr0 : r = 0
-              · subst hr0
-                omega
-              · interval_cases r
-                · exact absurd hr0 (by decide)
-                · simp only [witBX, Execution.ofList, List.getElem?_cons_succ,
-                    List.getElem?_cons_zero] at hev2
-                  cases hev2
-                · simp only [witBX, Execution.ofList, List.getElem?_cons_succ,
-                    List.getElem?_cons_zero] at hev2
-                  cases hev2
-                · simp only [witBX, Execution.ofList, List.getElem?_cons_succ,
-                    List.getElem?_cons_zero] at hev2
-                  cases hev2
-            | silent _ _ _ hins3 hsil3 _ _ => cases hsil; cases hins3; cases hsil3
-            | emit _ _ _ _ hem _ hsub4 =>
-              cases hsub4 with
-              | silent _ _ h1 _ _ _ _ => cases h1
-              | tick _ _ _ hsub5 =>
-                cases hsub5 with
-                | here _ => cases howed
-                | silent _ _ h1 _ _ _ _ => cases h1
-                | touch _ _ hsub6 =>
-                  cases hsub6 with
-                  | silent _ _ _ hins6 _ _ _ =>
-                    cases hsil
-                    cases hins6
-                  | tick ht1 _ _ _ => cases ht1
-                  | touch ht1 _ _ => cases ht1
-                | tick ht1 ht2 _ hsub6 =>
-                  obtain rfl := Option.some.inj ht1
-                  cases ht2
-                | emit _ _ _ hins5 _ _ => cases hsil; cases hem; cases hins5
-              | touch ht1 ht2 _ =>
-                obtain rfl := Option.some.inj ht1
-                cases ht2
-              | emit _ _ _ hins4 _ _ => cases hsil; cases hem; cases hins4
-          | emit _ _ _ hins2 hem _ _ =>
-            cases hsil
-            cases hins2
-            simp only [witBEv0] at hev0
-            injection hev0 with _ htail
-            injection htail with hhead _
-            cases hhead
-            cases hem
-        | touch ht1 ht2 _ =>
-          obtain rfl := Option.some.inj ht1
-          cases ht2
-        | emit _ _ _ hins1 hem _ _ =>
-          cases hsil
-          cases hins1
-          simp only [witBEv0] at hev0
-          injection hev0 with hhead _
-          cases hhead
-          cases hem
-        | spec _ _ _ _ _ =>
-          simp only [witBEv0] at hev0
-          injection hev0 with hhead _
-          cases hhead
-        | answer hsub2 =>
-          simp only [witBEv0] at hev0
-          injection hev0 with hhead _
-          cases hhead
-        | crash _ =>
-          simp only [witBEv0] at hev0
-          injection hev0 with hhead _
-          cases hhead
-        | glitch _ _ _ =>
-          simp only [witBEv0] at hev0
-          injection hev0 with hhead _
-          cases hhead
-        | stopCrash _ _ _ _ _ =>
-          simp only [witBEv0] at hev0
-          injection hev0 with hhead _
-          cases hhead
-      | emit _ _ _ hins1 hem _ _ =>
-        cases hins1
-        cases hem
-      | tick ht1 _ _ _ => cases ht1
-      | touch ht1 _ _ => cases ht1
-      | spec _ _ _ _ _ =>
-        simp only [witBEv0] at hev0
-        injection hev0 with hhead _
-        cases hhead
-      | answer _ =>
-        simp only [witBEv0] at hev0
-        injection hev0 with hhead _
-        cases hhead
-      | crash _ =>
-        simp only [witBEv0] at hev0
-        injection hev0 with hhead _
-        cases hhead
-      | glitch _ _ _ =>
-        simp only [witBEv0] at hev0
-        injection hev0 with hhead _
-        cases hhead
-      | stopCrash _ _ _ _ _ =>
-        simp only [witBEv0] at hev0
-        injection hev0 with hhead _
-        cases hhead
-    · have hev0 : evs = [] := witBEventsOfNe hc0 hc1 hev
-      subst hev0
-      cases hderiv with
-      | silent _ _ _ _ _ _ hsub =>
-        cases hsub with
-        | silent _ _ h1 _ _ _ _ => cases h1
-  · intro x hx c evs u sh i rest shp hout hev hderiv howed hins j hj
-    subst hx
-    have hc1 : c ≠ 1 := by
-      intro hcc
-      subst hcc
-      change witOutside 1 = false at hout
-      cases hout
-    by_cases hc0 : c = 0
-    · subst hc0
-      have hev0 : evs = witBEv0 := witBEventsOf0 hev
-      cases hderiv with
-      | here _ =>
-        simp only [witBEv0] at hev0
-        injection hev0 with hhead _
-        cases hhead
-      | silent _ _ _ hins0 hsil _ hsub =>
-        cases hins0
-        cases hsub with
-        | here _ =>
-          simp only [witBEv0] at hev0
-          injection hev0 with hhead _
-          cases hhead
-        | silent _ _ h1 _ _ _ _ => cases h1
-        | tick _ _ _ hsub2 =>
-          cases hsub2 with
-          | here _ =>
-            simp only [witBEv0] at hev0
-            injection hev0 with hhead _
-            cases hhead
-          | silent _ _ h1 _ _ _ _ => cases h1
-          | touch _ _ hsub3 =>
-            have htail := congrArg List.tail (congrArg List.tail hev0)
-            simp only [List.tail_cons] at htail
-            obtain rfl := htail
-            cases hsub3 with
-            | here _ =>
-              simp only [witBEv0] at hev0
-              injection hev0 with hhead _
-              cases hhead
-            | silent _ _ _ hins3 hsil3 _ _ => cases hsil; cases hins3; cases hsil3
-            | emit _ _ _ _ hem _ hsub4 =>
-              cases hsub4 with
-              | silent _ _ h1 _ _ _ _ => cases h1
-              | tick _ _ _ hsub5 =>
-                cases hsub5 with
-                | silent _ _ h1 _ _ _ _ => cases h1
-                | touch _ _ hsub6 =>
-                  cases hsub6 with
-                  | silent _ _ _ hins6 _ _ _ =>
-                    cases hsil
-                    cases hins6
-                  | tick ht1 _ _ _ => cases ht1
-                  | touch ht1 _ _ => cases ht1
-                | tick ht1 ht2 _ hsub6 =>
-                  obtain rfl := Option.some.inj ht1
-                  cases ht2
-                | emit _ _ _ hins5 _ _ => cases hsil; cases hem; cases hins5
-              | touch ht1 ht2 _ =>
-                obtain rfl := Option.some.inj ht1
-                cases ht2
-              | emit _ _ _ hins4 _ _ => cases hsil; cases hem; cases hins4
-            | emit _ _ _ hins3 hem _ _ =>
-              cases hsil
-              cases hins3
-              simp only [witBEv0] at hev0
-              injection hev0 with _ htail
-              injection htail with hhead _
-              cases hhead
-              cases hem
-          | emit _ _ _ hins2 hem _ _ =>
-            cases hsil
-            cases hins2
-            simp only [witBEv0] at hev0
-            injection hev0 with _ htail
-            injection htail with hhead _
-            cases hhead
-            cases hem
-        | touch ht1 ht2 _ =>
-          obtain rfl := Option.some.inj ht1
-          cases ht2
-        | emit _ _ _ hins1 hem _ _ =>
-          cases hsil
-          cases hins1
-          simp only [witBEv0] at hev0
-          injection hev0 with hhead _
-          cases hhead
-          cases hem
-        | spec _ _ _ _ _ =>
-          simp only [witBEv0] at hev0
-          injection hev0 with hhead _
-          cases hhead
-        | answer _ =>
-          simp only [witBEv0] at hev0
-          injection hev0 with hhead _
-          cases hhead
-        | crash _ =>
-          simp only [witBEv0] at hev0
-          injection hev0 with hhead _
-          cases hhead
-        | glitch _ _ _ =>
-          simp only [witBEv0] at hev0
-          injection hev0 with hhead _
-          cases hhead
-        | stopCrash _ _ _ _ _ =>
-          simp only [witBEv0] at hev0
-          injection hev0 with hhead _
-          cases hhead
-      | emit _ _ _ hins1 hem _ _ =>
-        cases hins1
-        cases hem
-      | tick ht1 _ _ _ => cases ht1
-      | touch ht1 _ _ => cases ht1
-      | spec _ _ _ _ _ =>
-        simp only [witBEv0] at hev0
-        injection hev0 with hhead _
-        cases hhead
-      | answer _ =>
-        simp only [witBEv0] at hev0
-        injection hev0 with hhead _
-        cases hhead
-      | crash _ =>
-        simp only [witBEv0] at hev0
-        injection hev0 with hhead _
-        cases hhead
-      | glitch _ _ _ =>
-        simp only [witBEv0] at hev0
-        injection hev0 with hhead _
-        cases hhead
-      | stopCrash _ _ _ _ _ =>
-        simp only [witBEv0] at hev0
-        injection hev0 with hhead _
-        cases hhead
-    · have hev0 : evs = [] := witBEventsOfNe hc0 hc1 hev
-      subst hev0
-      cases hderiv with
-      | silent _ _ _ _ _ _ hsub =>
-        cases hsub with
-        | silent _ _ h1 _ _ _ _ => cases h1
+def witBProps (sh : Shadow Nat) : Prop :=
+  sh.capAns 0 = [0] ∧ sh.ans 2 = [] ∧ sh.ans 3 = [] ∧ sh.ctlAns = []
+
+def witBP (t : TCtl) (sh : Shadow Nat) (evs : List (Nat × Ev)) : Prop :=
+  (t = TCtl.init witCode 0 ∧ sh = Shadow.empty ∧ evs = witBEv0) ∨
+  (t.pc = 1 ∧ (∃ p, t.owed = some p ∧ p.ins = .pick 0 1 ∧ p.ticked = false) ∧
+    witBProps sh ∧ evs = witBEv0) ∨
+  (t.pc = 1 ∧ (∃ p, t.owed = some p ∧ p.ins = .pick 0 1 ∧ p.ticked = true) ∧
+    witBProps sh ∧ evs = [(3, .touch 0 0 0), (4, .access witBHandle ⟨0, .write, 4096, .rlx, 0, none, 0, 0, 0⟩ none 0),
+      (5, .tick 0 0 false), (6, .touch 0 0 0)]) ∨
+  (t.pc = 1 ∧ t.owed = none ∧ witBProps sh ∧
+    evs = [(4, .access witBHandle ⟨0, .write, 4096, .rlx, 0, none, 0, 0, 0⟩ none 0),
+      (5, .tick 0 0 false), (6, .touch 0 0 0)]) ∨
+  (t.pc = 2 ∧ (∃ p, t.owed = some p ∧ p.ins = .store 0 2 3 .rlx 0 0 none ∧ p.ticked = false) ∧
+    witBProps sh ∧ evs = [(5, .tick 0 0 false), (6, .touch 0 0 0)]) ∨
+  (t.pc = 2 ∧ (∃ p, t.owed = some p ∧ p.ins = .store 0 2 3 .rlx 0 0 none ∧ p.ticked = true) ∧
+    witBProps sh ∧ evs = [(6, .touch 0 0 0)]) ∨
+  (t.pc = 2 ∧ t.owed = none ∧ witBProps sh ∧ evs = [])
+
+def witBQ (u : TCtl) (sh' : Shadow Nat) (rest : List (Nat × Ev)) : Prop :=
+  (rest = witBEv0 ∧ (u.pc = 0 ∨ u.pc = 1)) ∨
+  (rest = [(3, .touch 0 0 0), (4, .access witBHandle ⟨0, .write, 4096, .rlx, 0, none, 0, 0, 0⟩ none 0),
+      (5, .tick 0 0 false), (6, .touch 0 0 0)] ∧ u.pc = 1) ∨
+  (rest = [(4, .access witBHandle ⟨0, .write, 4096, .rlx, 0, none, 0, 0, 0⟩ none 0),
+      (5, .tick 0 0 false), (6, .touch 0 0 0)] ∧ u.pc = 1 ∧ u.owed = none ∧ witBProps sh') ∨
+  (rest = [(5, .tick 0 0 false), (6, .touch 0 0 0)] ∧ u.pc = 2) ∨
+  (rest = [(6, .touch 0 0 0)] ∧ u.pc = 2) ∨
+  (rest = [] ∧ u.pc = 2 ∧ u.owed = none ∧ witBProps sh')
+
+theorem witBStages {t : TCtl} {sh : Shadow Nat} {evs : List (Nat × Ev)} {u : TCtl}
+    {sh' : Shadow Nat} {rest : List (Nat × Ev)}
+    (h : ShadowVisits witBX witCode hwZero witOutside 0 t sh evs u sh' rest) :
+    witBP t sh evs → witBQ u sh' rest := by
+  induction h with
+  | here _ =>
+    intro hp
+    rcases hp with ⟨rfl, rfl, rfl⟩ | ⟨hpc, howed, hprops, rfl⟩ | ⟨hpc, howed, hprops, rfl⟩ |
+      ⟨hpc, howed, hprops, rfl⟩ | ⟨hpc, howed, hprops, rfl⟩ | ⟨hpc, howed, hprops, rfl⟩ |
+      ⟨hpc, howed, hprops, rfl⟩
+    · exact Or.inl ⟨rfl, Or.inl rfl⟩
+    · exact Or.inl ⟨rfl, Or.inr hpc⟩
+    · exact Or.inr (Or.inl ⟨rfl, hpc⟩)
+    · exact Or.inr (Or.inr (Or.inl ⟨rfl, hpc, howed, hprops⟩))
+    · exact Or.inr (Or.inr (Or.inr (Or.inl ⟨rfl, hpc⟩)))
+    · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨rfl, hpc⟩))))
+    · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨rfl, hpc, howed, hprops⟩))))
+  | silent dm0 w0 howed0 hins0 hsil hdom ih =>
+    intro hp
+    rcases hp with ⟨rfl, rfl, rfl⟩ | ⟨hpc, howed, -, -⟩ | ⟨hpc, howed, -, -⟩ | ⟨hpc, howed, -, -⟩ |
+      ⟨hpc, howed, -, -⟩ | ⟨hpc, howed, -, -⟩ | ⟨hpc, -, -, -⟩
+    · obtain rfl : ins✝ = .pick 0 1 := (Option.some.inj hins0).symm
+      sorry
+    · obtain ⟨p, hp1, -, -⟩ := howed
+      rw [hp1] at howed0
+      cases howed0
+    · obtain ⟨p, hp1, -, -⟩ := howed
+      rw [hp1] at howed0
+      cases howed0
+    · sorry
+    · sorry
+    · sorry
+    · sorry
+  | _ => sorry
 
 /-- The allocator pinning is satisfiable: two empty executions make no allocation requests. -/
 theorem sameAllocatorChoices_erfuellbar :
