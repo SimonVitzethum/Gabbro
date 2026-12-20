@@ -32,7 +32,7 @@ theorem coreEquivState_undWrite {s s' : State} (h : coreEquivState s s') (l : Lo
     hlocks, hlockRank, hacquiredAt, hacquiredDom, hnextTicket, hserving, hticket, hdurRegion,
     hcreator, hspawner, hreceived, hprompted, hasked, haskedBy, hmarked, hevents, hnonces,
     hkeysUsed, hkeysOnce, hwritten, hdirty, hsecret, hbypass, hsince, hrevoked, hshared, hforced,
-    hshapeLab, hdevPending, hdevCache⟩ := h
+    hshapeLab, hdevPending, hdevCache, hcapCtxs⟩ := h
   refine ⟨hcells, ?_, ?_, hheld, hdom, hstartDom, hended, hstarted, helapsed, harchElapsed,
     hlocks, hlockRank, hacquiredAt, hacquiredDom, hnextTicket, hserving, hticket, hdurRegion,
     hcreator, hspawner, hreceived, hprompted, hasked, haskedBy, hmarked, hevents, hnonces,
@@ -48,11 +48,12 @@ theorem coreEquivState_undWrite {s s' : State} (h : coreEquivState s s') (l : Lo
 theorem coreEquivState_restore {s s' : State} (h : coreEquivState s s') (snap : Snap) :
     coreEquivState ((Step.restore snap).apply s) ((Step.restore snap).apply s') := by
   obtain ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, hevents,
-    _, _, _, _, _, _, _, _, _, _, _, _, _⟩ := h
+    _, _, _, _, _, _, _, _, _, _, _, _, hdevPending, hdevCache, hcapCtxs⟩ := h
   exact ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl,
     rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, hevents, List.Perm.refl _, List.Perm.refl _,
     List.Perm.refl _, List.Perm.refl _, List.Perm.refl _, List.Perm.refl _, List.Perm.refl _,
-    List.Perm.refl _, List.Perm.refl _, List.Perm.refl _, List.Perm.refl _, rfl, rfl, rfl⟩
+    List.Perm.refl _, List.Perm.refl _, List.Perm.refl _, List.Perm.refl _, rfl, hdevPending,
+    hdevCache, hcapCtxs⟩
 
 
 /-- The a case of the generic remaining-constructors proof of `apply_canon_b2b`,
@@ -65,7 +66,7 @@ theorem apply_canon_b2b_generic_a {s s' : State} (h : coreEquivState s s') {t : 
   obtain ⟨hcells, hword, hdurable, hheld, hdom, hstartDom, hended, hstarted, helapsed, harchElapsed, hlocks,
     hlockRank, hacquiredAt, hacquiredDom, hnextTicket, hserving, hticket, hdurRegion, hcreator,
     hspawner, hreceived, hprompted, hasked, haskedBy, hmarked, hevents, hnonces,
-    hkeysUsed, hkeysOnce, hwritten, hdirty, hsecret, hbypass, hsince, hrevoked, hshared, hforced, hshapeLab, hdevPending, hdevCache⟩ := h
+    hkeysUsed, hkeysOnce, hwritten, hdirty, hsecret, hbypass, hsince, hrevoked, hshared, hforced, hshapeLab, hdevPending, hdevCache, hcapCtxs⟩ := h
   have hkeeps : ∀ (c : Ctx) (base size : Nat) (label : Label) (kind : Kind) (exec : Bool),
       s.keeps c base size label kind exec = s'.keeps c base size label kind exec :=
     fun c base size label kind exec => by
@@ -77,7 +78,7 @@ theorem apply_canon_b2b_generic_a {s s' : State} (h : coreEquivState s s') {t : 
       | (dsimp only [quarterB] at hq; exact ((by decide : ¬(true = false)) hq).elim)
       | (apply apply_access_coreEquiv hcore <;> rfl)
       | (cases hnorm;
-          refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, apply_devPending_self hdevPending _, apply_devCache_self hcells hdevCache _⟩ <;>
+          refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, apply_devPending_self hdevPending _, apply_devCache_self hcells hheld hdevCache hcapCtxs _, ?_⟩ <;>
             dsimp only [hshapeLab, ← hcells, Step.apply, Step.untimed, Step.ofUntimed, State.charge, List.map_append, List.map_cons, List.map_nil] <;>
             first
               | rfl
@@ -129,7 +130,7 @@ theorem apply_canon_b2b_generic_b {s s' : State} (h : coreEquivState s s') {t : 
   obtain ⟨hcells, hword, hdurable, hheld, hdom, hstartDom, hended, hstarted, helapsed, harchElapsed, hlocks,
     hlockRank, hacquiredAt, hacquiredDom, hnextTicket, hserving, hticket, hdurRegion, hcreator,
     hspawner, hreceived, hprompted, hasked, haskedBy, hmarked, hevents, hnonces,
-    hkeysUsed, hkeysOnce, hwritten, hdirty, hsecret, hbypass, hsince, hrevoked, hshared, hforced, hshapeLab, hdevPending, hdevCache⟩ := h
+    hkeysUsed, hkeysOnce, hwritten, hdirty, hsecret, hbypass, hsince, hrevoked, hshared, hforced, hshapeLab, hdevPending, hdevCache, hcapCtxs⟩ := h
   have hkeeps : ∀ (c : Ctx) (base size : Nat) (label : Label) (kind : Kind) (exec : Bool),
       s.keeps c base size label kind exec = s'.keeps c base size label kind exec :=
     fun c base size label kind exec => by
@@ -150,7 +151,7 @@ theorem apply_canon_b2b_generic_b {s s' : State} (h : coreEquivState s s') {t : 
       | (dsimp only [quarterB] at hq; exact ((by decide : ¬(true = false)) hq).elim)
       | (apply apply_access_coreEquiv hcore <;> rfl)
       | (cases hnorm;
-          refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, apply_devPending_self hdevPending _, apply_devCache_self hcells hdevCache _⟩ <;>
+          refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, apply_devPending_self hdevPending _, apply_devCache_self hcells hheld hdevCache hcapCtxs _, ?_⟩ <;>
             dsimp only [hshapeLab, ← hcells, Step.apply, Step.untimed, Step.ofUntimed, State.charge, List.map_append, List.map_cons, List.map_nil] <;>
             first
               | rfl
