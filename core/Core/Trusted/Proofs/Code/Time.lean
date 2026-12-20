@@ -75,8 +75,7 @@ theorem cstep_time_isolated {code : Code} {decl : Decl} {hw : Hw} {u t : CSys} {
     (hother : ∀ c r v dur cell w rd, e = some (.act c r v dur cell w rd) → u.ref.dom c ≠ d ∧ t.ref.dom c ≠ d)
     (hspec : ∀ c pc n cell w sc ds, e = some (.spec c pc n cell w sc ds) → u.ref.dom c ≠ d)
     (hout : hw.outsideTouches (hw.timingCell d) = false) (hmem : hw.memPartitioned d = true)
-    (hstable : hw.stableHw = true) :
-    (hout : hw.outsideTouches (hw.timingCell d) = false) (hres : hw.noRestore = true) :
+    (hstable : hw.stableHw = true) (hres : hw.noRestore = true) :
     t.ref.elapsed d = u.ref.elapsed d ∧ t.uarch (hw.timingCell d) = u.uarch (hw.timingCell d) := by
   cases h with
   | @act c i r l _ _ _ _ _ hx =>
