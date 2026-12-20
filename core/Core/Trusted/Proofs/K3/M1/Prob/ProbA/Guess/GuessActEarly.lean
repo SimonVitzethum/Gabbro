@@ -21,17 +21,18 @@ open Gabbro.Core.Ref
 /-- Acting-step classification at `p_guess` in the early range. -/
 theorem guess_act_class_early {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaults = false)
     {u : CSys} (hu : InvGuess u)
-    (hpcr : (u.ctl 0).pc = 10 ∨ (u.ctl 0).pc = 11 ∨ (u.ctl 0).pc = 12 ∨
-      (u.ctl 0).pc = 13 ∨ (u.ctl 0).pc = 14 ∨ (u.ctl 0).pc = 15 ∨ (u.ctl 0).pc = 16 ∨
-      (u.ctl 0).pc = 17 ∨ (u.ctl 0).pc = 18 ∨ (u.ctl 0).pc = 19)
+    (hpcr : (u.ctl 0).pc = pGuessD.length ∨ (u.ctl 0).pc = pGuessD.length + 1 ∨ (u.ctl 0).pc = pGuessD.length + 2 ∨
+      (u.ctl 0).pc = pGuessD.length + 3 ∨ (u.ctl 0).pc = pGuessD.length + 4 ∨ (u.ctl 0).pc = pGuessD.length + 5
+      ∨ (u.ctl 0).pc = pGuessD.length + 6 ∨
+      (u.ctl 0).pc = pGuessD.length + 7 ∨ (u.ctl 0).pc = pGuessD.length + 8 ∨ (u.ctl 0).pc = pGuessD.length + 9)
     {r : Option Step} {vv : Bool} {d cell w : Nat} {rd : Bool} {v : CSys}
     (hs : CStep (elaborateText p_guess) (Decl.ofText p_guess) hw u
       (some (.act 0 r vv d cell w rd)) v) :
     InvGuess v ∧
     newestReceived v.ref 0 0 = newestReceived u.ref 0 0 ∧
     u.ref.ended 0 = false ∧
-    ((v.ctl 0).msg 1 = (u.ctl 0).msg 1 ∨ (u.ctl 0).pc = 13 ∨ (u.ctl 0).pc = 16) ∧
-    ((v.ctl 0).pc = (u.ctl 0).pc + 1 ∨ ((u.ctl 0).pc = 27 ∧ (v.ctl 0).pc = 27)) := by
+    ((v.ctl 0).msg 1 = (u.ctl 0).msg 1 ∨ (u.ctl 0).pc = pGuessD.length + 3 ∨ (u.ctl 0).pc = pGuessD.length + 6) ∧
+    ((v.ctl 0).pc = (u.ctl 0).pc + 1 ∨ ((u.ctl 0).pc = pGuessD.length + 17 ∧ (v.ctl 0).pc = pGuessD.length + 17)) := by
   have hu' := hu
   obtain ⟨hcore, hctlOther, hendedOther, hreg0, hreg1, hphase⟩ := hu
   cases hs with
@@ -68,7 +69,7 @@ theorem guess_act_class_early {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFau
         rw [updAtSelf]
     · -- const `8` at `5` to `6`
       rw [hpc, guess_instr_elab] at hinstr
-      simp only [show ¬((11 : Nat) = 10) by omega, ↓reduceIte, Option.some.injEq] at hinstr
+      simp only [show ¬(pGuessD.length + 1 = pGuessD.length) by omega, ↓reduceIte, Option.some.injEq] at hinstr
       subst hinstr
       cases hexec
       refine ⟨ ⟨?_,
@@ -88,7 +89,8 @@ theorem guess_act_class_early {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFau
         rw [updAtSelf]
     · -- ask at `6` to `7`
       rw [hpc, guess_instr_elab] at hinstr
-      simp only [show ¬((12 : Nat) = 10) by omega, show ¬((12 : Nat) = 11) by omega,
+      simp only [show ¬(pGuessD.length + 2 = pGuessD.length) by omega,
+        show ¬(pGuessD.length + 2 = pGuessD.length + 1) by omega,
         ↓reduceIte, Option.some.injEq] at hinstr
       subst hinstr
       cases hexec
@@ -101,8 +103,9 @@ theorem guess_act_class_early {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFau
       · exact congrArg (· + 1) hpc
     · -- take at `7` to `8`
       rw [hpc, guess_instr_elab] at hinstr
-      simp only [show ¬((13 : Nat) = 10) by omega, show ¬((13 : Nat) = 11) by omega,
-        show ¬((13 : Nat) = 12) by omega, ↓reduceIte, Option.some.injEq] at hinstr
+      simp only [show ¬(pGuessD.length + 3 = pGuessD.length) by omega,
+        show ¬(pGuessD.length + 3 = pGuessD.length + 1) by omega,
+        show ¬(pGuessD.length + 3 = pGuessD.length + 2) by omega, ↓reduceIte, Option.some.injEq] at hinstr
       subst hinstr
       cases hexec
       have hreg7A : ((u.ctl 0).atJoin (elaborateText p_guess)).reg 7 = 0 := h7
@@ -127,8 +130,10 @@ theorem guess_act_class_early {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFau
             (newestReceived_some_mem hnew).2⟩
     · -- message payload at `8` to `9`
       rw [hpc, guess_instr_elab] at hinstr
-      simp only [show ¬((14 : Nat) = 10) by omega, show ¬((14 : Nat) = 11) by omega,
-        show ¬((14 : Nat) = 12) by omega, show ¬((14 : Nat) = 13) by omega, ↓reduceIte,
+      simp only [show ¬(pGuessD.length + 4 = pGuessD.length) by omega,
+        show ¬(pGuessD.length + 4 = pGuessD.length + 1) by omega,
+        show ¬(pGuessD.length + 4 = pGuessD.length + 2) by omega,
+        show ¬(pGuessD.length + 4 = pGuessD.length + 3) by omega, ↓reduceIte,
         Option.some.injEq] at hinstr
       subst hinstr
       cases hexec
@@ -167,9 +172,11 @@ theorem guess_act_class_early {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFau
             exact priv_refCore_payload_lt hcore hmem
     · -- ask at `9` to `10`
       rw [hpc, guess_instr_elab] at hinstr
-      simp only [show ¬((15 : Nat) = 10) by omega, show ¬((15 : Nat) = 11) by omega,
-        show ¬((15 : Nat) = 12) by omega, show ¬((15 : Nat) = 13) by omega,
-        show ¬((15 : Nat) = 14) by omega, ↓reduceIte, Option.some.injEq] at hinstr
+      simp only [show ¬(pGuessD.length + 5 = pGuessD.length) by omega,
+        show ¬(pGuessD.length + 5 = pGuessD.length + 1) by omega,
+        show ¬(pGuessD.length + 5 = pGuessD.length + 2) by omega,
+        show ¬(pGuessD.length + 5 = pGuessD.length + 3) by omega,
+        show ¬(pGuessD.length + 5 = pGuessD.length + 4) by omega, ↓reduceIte, Option.some.injEq] at hinstr
       subst hinstr
       cases hexec
       refine ⟨ ⟨?_,
@@ -191,9 +198,12 @@ theorem guess_act_class_early {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFau
           rw [Nat.mod_eq_of_lt (priv_refCore_payload_lt hcore hmem)]
     · -- take at `10` to `11`
       rw [hpc, guess_instr_elab] at hinstr
-      simp only [show ¬((16 : Nat) = 10) by omega, show ¬((16 : Nat) = 11) by omega,
-        show ¬((16 : Nat) = 12) by omega, show ¬((16 : Nat) = 13) by omega,
-        show ¬((16 : Nat) = 14) by omega, show ¬((16 : Nat) = 15) by omega, ↓reduceIte,
+      simp only [show ¬(pGuessD.length + 6 = pGuessD.length) by omega,
+        show ¬(pGuessD.length + 6 = pGuessD.length + 1) by omega,
+        show ¬(pGuessD.length + 6 = pGuessD.length + 2) by omega,
+        show ¬(pGuessD.length + 6 = pGuessD.length + 3) by omega,
+        show ¬(pGuessD.length + 6 = pGuessD.length + 4) by omega,
+        show ¬(pGuessD.length + 6 = pGuessD.length + 5) by omega, ↓reduceIte,
         Option.some.injEq] at hinstr
       subst hinstr
       cases hexec
@@ -220,10 +230,13 @@ theorem guess_act_class_early {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFau
             (newestReceived_some_mem hnew).2⟩
     · -- message payload at `11` to `12`
       rw [hpc, guess_instr_elab] at hinstr
-      simp only [show ¬((17 : Nat) = 10) by omega, show ¬((17 : Nat) = 11) by omega,
-        show ¬((17 : Nat) = 12) by omega, show ¬((17 : Nat) = 13) by omega,
-        show ¬((17 : Nat) = 14) by omega, show ¬((17 : Nat) = 15) by omega,
-        show ¬((17 : Nat) = 16) by omega, ↓reduceIte, Option.some.injEq] at hinstr
+      simp only [show ¬(pGuessD.length + 7 = pGuessD.length) by omega,
+        show ¬(pGuessD.length + 7 = pGuessD.length + 1) by omega,
+        show ¬(pGuessD.length + 7 = pGuessD.length + 2) by omega,
+        show ¬(pGuessD.length + 7 = pGuessD.length + 3) by omega,
+        show ¬(pGuessD.length + 7 = pGuessD.length + 4) by omega,
+        show ¬(pGuessD.length + 7 = pGuessD.length + 5) by omega,
+        show ¬(pGuessD.length + 7 = pGuessD.length + 6) by omega, ↓reduceIte, Option.some.injEq] at hinstr
       subst hinstr
       cases hexec
       refine ⟨ ⟨?_,
@@ -262,10 +275,14 @@ theorem guess_act_class_early {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFau
             exact priv_refCore_payload_lt hcore hmem
     · -- add at `12` to `13`
       rw [hpc, guess_instr_elab] at hinstr
-      simp only [show ¬((18 : Nat) = 10) by omega, show ¬((18 : Nat) = 11) by omega,
-        show ¬((18 : Nat) = 12) by omega, show ¬((18 : Nat) = 13) by omega,
-        show ¬((18 : Nat) = 14) by omega, show ¬((18 : Nat) = 15) by omega,
-        show ¬((18 : Nat) = 16) by omega, show ¬((18 : Nat) = 17) by omega, ↓reduceIte,
+      simp only [show ¬(pGuessD.length + 8 = pGuessD.length) by omega,
+        show ¬(pGuessD.length + 8 = pGuessD.length + 1) by omega,
+        show ¬(pGuessD.length + 8 = pGuessD.length + 2) by omega,
+        show ¬(pGuessD.length + 8 = pGuessD.length + 3) by omega,
+        show ¬(pGuessD.length + 8 = pGuessD.length + 4) by omega,
+        show ¬(pGuessD.length + 8 = pGuessD.length + 5) by omega,
+        show ¬(pGuessD.length + 8 = pGuessD.length + 6) by omega,
+        show ¬(pGuessD.length + 8 = pGuessD.length + 7) by omega, ↓reduceIte,
         Option.some.injEq] at hinstr
       subst hinstr
       cases hexec
@@ -309,11 +326,15 @@ theorem guess_act_class_early {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFau
         rfl
     · -- land at `13` to `14`
       rw [hpc, guess_instr_elab] at hinstr
-      simp only [show ¬((19 : Nat) = 10) by omega, show ¬((19 : Nat) = 11) by omega,
-        show ¬((19 : Nat) = 12) by omega, show ¬((19 : Nat) = 13) by omega,
-        show ¬((19 : Nat) = 14) by omega, show ¬((19 : Nat) = 15) by omega,
-        show ¬((19 : Nat) = 16) by omega, show ¬((19 : Nat) = 17) by omega,
-        show ¬((19 : Nat) = 18) by omega, ↓reduceIte, Option.some.injEq] at hinstr
+      simp only [show ¬(pGuessD.length + 9 = pGuessD.length) by omega,
+        show ¬(pGuessD.length + 9 = pGuessD.length + 1) by omega,
+        show ¬(pGuessD.length + 9 = pGuessD.length + 2) by omega,
+        show ¬(pGuessD.length + 9 = pGuessD.length + 3) by omega,
+        show ¬(pGuessD.length + 9 = pGuessD.length + 4) by omega,
+        show ¬(pGuessD.length + 9 = pGuessD.length + 5) by omega,
+        show ¬(pGuessD.length + 9 = pGuessD.length + 6) by omega,
+        show ¬(pGuessD.length + 9 = pGuessD.length + 7) by omega,
+        show ¬(pGuessD.length + 9 = pGuessD.length + 8) by omega, ↓reduceIte, Option.some.injEq] at hinstr
       subst hinstr
       cases hexec
       refine ⟨ ⟨?_,
