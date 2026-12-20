@@ -223,7 +223,7 @@ theorem outsideStep_sess_class {M : CodeModel} {txt : String}
       exact hl
   · exact Or.inr (Or.inl rfl)
   · exact Or.inr (Or.inr ⟨_, rfl⟩)
-  · obtain ⟨c, v, hc, -⟩ := hOut.2
+  · obtain ⟨c, v, ev, hc, -⟩ := hOut.2
     rw [hpend] at hc
     cases hc
 
