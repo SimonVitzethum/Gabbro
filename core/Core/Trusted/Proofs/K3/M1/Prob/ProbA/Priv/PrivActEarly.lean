@@ -68,7 +68,7 @@ theorem priv_act_class_early {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaul
       ⟨hpc, h2, h3, h4, h5, h6, h7, h8, h9, hm, hend, -⟩ |
       ⟨hpc, h2, h3, h4, h5, h6, h7, h8, h9, hm, hend, -⟩ |
       ⟨hpc, h2, h3, h4, h5, h6, h7, h8, h9, hm, hend, -⟩
-    · -- const `7` at `4` to `5`
+    · -- const `7`
       rw [hpc, priv_instr_elab] at hinstr
       simp only [↓reduceIte, Option.some.injEq] at hinstr
       subst hinstr
@@ -88,7 +88,7 @@ theorem priv_act_class_early {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaul
       · exact congrArg (· + 1) hpc
       · show upd ((u.ctl 0).atJoin (elaborateText p_priv)).reg 7 (0 % 2 ^ 64) 7 = 0
         rw [updAtSelf]
-    · -- const `8` at `5` to `6`
+    · -- const `8`
       rw [hpc, priv_instr_elab] at hinstr
       simp only [show ¬(pPrivD.length + 1 = pPrivD.length) by omega, ↓reduceIte, Option.some.injEq] at hinstr
       subst hinstr
@@ -108,7 +108,7 @@ theorem priv_act_class_early {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaul
       · exact congrArg (· + 1) hpc
       · show upd ((u.ctl 0).atJoin (elaborateText p_priv)).reg 8 (1 % 2 ^ 64) 8 = 1
         rw [updAtSelf]
-    · -- const `9` at `6` to `7`
+    · -- const `9`
       rw [hpc, priv_instr_elab] at hinstr
       simp only [show ¬(pPrivD.length + 2 = pPrivD.length) by omega,
         show ¬(pPrivD.length + 2 = pPrivD.length + 1) by omega,
@@ -130,7 +130,7 @@ theorem priv_act_class_early {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaul
       · exact congrArg (· + 1) hpc
       · show upd ((u.ctl 0).atJoin (elaborateText p_priv)).reg 9 (2 % 2 ^ 64) 9 = 2
         rw [updAtSelf]
-    · -- ask at `7` to `8`
+    · -- ask
       rw [hpc, priv_instr_elab] at hinstr
       simp only [show ¬(pPrivD.length + 3 = pPrivD.length) by omega,
         show ¬(pPrivD.length + 3 = pPrivD.length + 1) by omega,
@@ -144,7 +144,7 @@ theorem priv_act_class_early {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaul
           hend, True.intro⟩))))⟩, rfl, rfl, rfl, hend, Or.inl rfl, Or.inl rfl⟩
       · exact refCore_actRef hcore (Or.inr (Or.inl ⟨_, rfl⟩)) 0 _ false
       · exact congrArg (· + 1) hpc
-    · -- take at `8` to `9`
+    · -- take
       rw [hpc, priv_instr_elab] at hinstr
       simp only [show ¬(pPrivD.length + 4 = pPrivD.length) by omega,
         show ¬(pPrivD.length + 4 = pPrivD.length + 1) by omega,
@@ -174,7 +174,7 @@ theorem priv_act_class_early {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaul
         | some m =>
           exact Or.inr ⟨m, rfl, (newestReceived_some_mem hnew).1,
             (newestReceived_some_mem hnew).2⟩
-    · -- message payload at `9` to `10`
+    · -- message payload
       rw [hpc, priv_instr_elab] at hinstr
       simp only [show ¬(pPrivD.length + 5 = pPrivD.length) by omega,
         show ¬(pPrivD.length + 5 = pPrivD.length + 1) by omega,
@@ -216,7 +216,7 @@ theorem priv_act_class_early {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaul
               simp only [Option.some.injEq] at hm'
               exact hm'.symm
             exact priv_refCore_payload_lt hcore hmem
-    · -- ask at `10` to `11`
+    · -- ask
       rw [hpc, priv_instr_elab] at hinstr
       simp only [show ¬(pPrivD.length + 6 = pPrivD.length) by omega,
         show ¬(pPrivD.length + 6 = pPrivD.length + 1) by omega,
@@ -244,7 +244,7 @@ theorem priv_act_class_early {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaul
           rw [h2, hm']
           simp only [Option.elim_some]
           rw [Nat.mod_eq_of_lt (priv_refCore_payload_lt hcore hmem)]
-    · -- take at `11` to `12`
+    · -- take
       rw [hpc, priv_instr_elab] at hinstr
       simp only [show ¬(pPrivD.length + 7 = pPrivD.length) by omega,
         show ¬(pPrivD.length + 7 = pPrivD.length + 1) by omega,
@@ -274,7 +274,7 @@ theorem priv_act_class_early {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaul
         | some m =>
           exact Or.inr ⟨m, rfl, (newestReceived_some_mem hnew).1,
             (newestReceived_some_mem hnew).2⟩
-    · -- message payload at `12` to `13`
+    · -- message payload
       rw [hpc, priv_instr_elab] at hinstr
       simp only [show ¬(pPrivD.length + 8 = pPrivD.length) by omega,
         show ¬(pPrivD.length + 8 = pPrivD.length + 1) by omega,
@@ -319,7 +319,7 @@ theorem priv_act_class_early {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaul
               simp only [Option.some.injEq] at hm'
               exact hm'.symm
             exact priv_refCore_payload_lt hcore hmem
-    · -- ask at `13` to `14`
+    · -- ask
       rw [hpc, priv_instr_elab] at hinstr
       simp only [show ¬(pPrivD.length + 9 = pPrivD.length) by omega,
         show ¬(pPrivD.length + 9 = pPrivD.length + 1) by omega,
@@ -347,7 +347,7 @@ theorem priv_act_class_early {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaul
           rw [h3, hm']
           simp only [Option.elim_some]
           rw [Nat.mod_eq_of_lt (priv_refCore_payload_lt hcore hmem)]
-    · -- take at `14` to `15`
+    · -- take
       rw [hpc, priv_instr_elab] at hinstr
       simp only [show ¬(pPrivD.length + 10 = pPrivD.length) by omega,
         show ¬(pPrivD.length + 10 = pPrivD.length + 1) by omega,
