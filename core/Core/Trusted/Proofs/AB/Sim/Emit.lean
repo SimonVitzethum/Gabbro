@@ -342,14 +342,6 @@ theorem sim_emit {code : Code} {hw : Hw} {s : State} {c : Ctx} {l : Ctl} {d : Na
       exact hE
     · rw [← hlab]
       exact (hrel.set _ _ _).next.mono (Nat.le_succ τ) hnc1
-    refine ⟨((t.atJoin code.joinAt).put r (s.word (l.addr k off)) (joinLabel (joinLabel (cellLabel s (l.cap k)) ((l.atJoin code).lab off)) (joinLabel ((l.atJoin code).capLab k) (l.atJoin code).ctlLab))).next, ?_,
-      (hrel.set _ _ _).next.mono (Nat.le_succ τ) hnc1⟩
-    have hE := Emits.load (x := Execution.ofList evs domB dR) (hw := hw) (dur := fun ins => hw.dur ins w (ctlView l ins)) (c := c) (i := τ)
-      (t := t.atJoin code.joinAt) r k off order ty width (visibleUpdate s.durRegion pre (l.addr k off)) (s.word (l.addr k off))
-      (cellLabel s (l.cap k)) (by rw [hloc]; exact readValue_of E (l.addr k off))
-      (fun w hw => by have h := readsAt_of E (l.addr k off); rw [hw] at h; exact h.2.2.1) hcl
-    rw [hloc, ← hrel.cap k, ← hrel.lab, ← hrel.capLab, ← hctl] at hE
-    exact hE
   | store k off v order ty width auth =>
     have hloc : (t.atJoin code.joinAt).addr k off = ((l.atJoin code).addr k off) := by
       show wrapLoc (((t.atJoin code.joinAt).cap k).base + (t.atJoin code.joinAt).reg off) =
@@ -389,14 +381,6 @@ theorem sim_emit {code : Code} {hw : Hw} {s : State} {c : Ctx} {l : Ctl} {d : Na
       exact hE
     · rw [← hlab]
       exact (hrel.set _ _ _).next.mono (Nat.le_succ τ) hnc1
-    refine ⟨((t.atJoin code.joinAt).put r (s.word (l.addr k off)) (joinLabel (joinLabel (cellLabel s (l.cap k)) ((l.atJoin code).lab off)) (joinLabel ((l.atJoin code).capLab k) (l.atJoin code).ctlLab))).next, ?_,
-      (hrel.set _ _ _).next.mono (Nat.le_succ τ) hnc1⟩
-    have hE := Emits.swap (x := Execution.ofList evs domB dR) (hw := hw) (dur := fun ins => hw.dur ins w (ctlView l ins)) (c := c) (i := τ)
-      (t := t.atJoin code.joinAt) r k off v order ty width (visibleUpdate s.durRegion pre (l.addr k off))
-      (s.word (l.addr k off)) (cellLabel s (l.cap k)) (by rw [hloc]; exact readValue_of E (l.addr k off))
-      (fun w hw => by have h := readsAt_of E (l.addr k off); rw [hw] at h; exact h.2.2.1) hcl
-    rw [hloc, ← hrel.cap k, ← hrel.reg, ← hrel.lab, ← hrel.capLab, ← hctl] at hE
-    exact hE
   | fence order => exact ⟨_, Emits.fence order, hnext⟩
   | send qid payload label channel released auth =>
     refine ⟨(t.atJoin code.joinAt).next, ?_, hnext⟩

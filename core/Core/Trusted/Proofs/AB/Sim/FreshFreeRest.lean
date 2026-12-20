@@ -502,7 +502,7 @@ theorem freshFree_iff {dom : Ctx → Domain} {dur : Option (Nat × Nat)} {domB :
           rw [List.getElem?_append_right (by simp)] at hb
           simp only [readStep, Nat.sub_self, List.getElem?_cons_zero, Option.some.injEq, reduceCtorEq] at hb
           rcases hb with hb | hb <;> cases hb
-        ·           have ha' : (readRun (State.empty dom dur) [] run)[a]? =
+        · have ha' : (readRun (State.empty dom dur) [] run)[a]? =
               some (.alloc c₁ base s₁ g o₁ l₁ k₁ p₁ d₁ y₁ q₁) ∨
               (readRun (State.empty dom dur) [] run)[a]? =
               some (.allocFresh c₁ base s₁ g o₁ l₁ k₁ p₁ d₁ y₁ q₁ content₁) := by
