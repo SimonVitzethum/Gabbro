@@ -811,26 +811,32 @@ gs.unmap(xa); gs.flush(); take back xs else quarantined;  // as for every lent r
     may collide;
   - **scoped atomics** (`scope subgroup | group | device | system`, under the accelerator's scoped memory model, a
     catalogue row extending RC11), or writes separated by a barrier of the right scope.
-- **Uniformity is a type.** `uniform<cluster> T`, `uniform T` (the group), `uniform<subgroup> T` and
-  `uniform<quad> T` are values that are the same for every lane of the cluster, group, subgroup or quad. The scopes
-  nest, so the types form a chain: `uniform<cluster> T` is a `uniform T`, which is a `uniform<subgroup> T`, which
-  is a `uniform<quad> T`, which is a `T`; each converts implicitly to the next and never back.
-  - **Sources.** Uniform (group) are: the argument record of a dispatch or draw (the parameters of a compute kernel,
-    and the parameters of a geometry or fragment kernel that are not stage inputs), constants, grid and group sizes,
-    `group.index()`, `view.index()`, the results of group reductions, and a load at a uniform index from a `&`
-    region that no lane of the same dispatch writes. Results of subgroup reductions and `subgroup.broadcast` are
-    `uniform<subgroup>`. **Stage inputs are never uniform:** the vertex record `v: V` of a fragment kernel, the
+- **Uniformity is a type.** `uniform<grid> T`, `uniform<cluster> T`, `uniform T` (the group), `uniform<subgroup> T`
+  and `uniform<quad> T` are values that are the same for every lane of the grid, cluster, group, subgroup or quad.
+  The scopes nest, so the types form a chain: `uniform<grid> T` is a `uniform<cluster> T`, which is a `uniform T`,
+  which is a `uniform<subgroup> T`, which is a `uniform<quad> T`, which is a `T`; each converts implicitly to the
+  next and never back.
+  - **Sources.** `uniform<grid>` are: the argument record of a dispatch or draw (the parameters of a compute kernel,
+    and the parameters of a geometry or fragment kernel that are not stage inputs), constants, and the grid,
+    cluster and group sizes. `uniform<cluster>` are `cluster.index()` and the results of cluster reductions;
+    `uniform` (the group) are `group.index()`, `view.index()` and the results of group reductions. A load at an
+    index of some scope from a `&` region that no lane of the same dispatch writes has the scope of its index.
+    Results of subgroup reductions and `subgroup.broadcast` are `uniform<subgroup>`. **Stage inputs are never uniform:** the vertex record `v: V` of a fragment kernel, the
     per-vertex index of an `indexed` source and the lane's own indices (`grid.index()`, `lane`,
     `lane.vertex()`) are plain values. An operation on values of one scope has that scope; a value that depends
     on a plain value is plain.
   - **Control.** A statement is under scope `s` when every enclosing condition, loop bound and `match` scrutinee has
-    type `uniform<s>` or a wider scope. **Divergent exits:** a `return`, `break`, `continue` or taken `else` channel
-    under a condition of narrower scope makes the rest of the enclosing body (respectively loop) narrower too, so a
-    barrier after a divergent exit is refused. **Joins:** a variable assigned in the branches of a condition of
+    type `uniform<s>` or a wider scope. **Divergent exits:** the predicate of a `return`, `break`, `continue` or taken
+    `else`/`inactive` channel has the scope of the values deciding it, and its handler is under that scope. A
+    channel taken under a condition narrower than `s` makes the handler, the rest of the enclosing body, every later
+    iteration of the enclosing loop **including its head**, and all code after the loop join narrower than `s` (the
+    meet over lanes that can still arrive). A scoped operation under `s` is admitted only if every lane of `s` can
+    still arrive at it in that iteration. **Joins:** a variable assigned in the branches of a condition of
     scope `s` has at most scope `s` after the join.
   - **Calls.** A function that contains a scoped operation states the scope it needs as `fn f(…) under uniform<s>`;
     it may be called only from a statement under that scope, and its parameters keep their declared uniform types.
-  - **Uses.** `group.barrier()` needs `uniform`, `cluster.barrier()` `uniform<cluster>`, subgroup operations
+  - **Uses.** `grid.barrier()` needs `uniform<grid>`, `cluster.barrier()` `uniform<cluster>`, `group.barrier()`
+    `uniform`, subgroup operations
     `uniform<subgroup>`, and derivatives and implicit mip levels `uniform<quad>`. In a fragment kernel, quads are
     completed by **helper lanes**: they run the code so that derivatives are defined, their writes and atomics
     have no effect, and `discard` turns a lane into a helper lane instead of ending it, so a quad stays complete
@@ -850,9 +856,10 @@ gs.unmap(xa); gs.flush(); take back xs else quarantined;  // as for every lent r
   the compiler lowers non-uniform indexing to what the row's table gives.
 - **Special units are cells of GIR, reachable from Gabbro** (MACHINE-IR-PLAN §4.4):
   - matrix units (tensor cores, matrix cores, NPUs): `mma<m, n, k>(a, b, acc) by subgroup | group | cluster` over
-    tiles, under `uniform<subgroup>`, `uniform` or `uniform<cluster>` control respectively and with `m`, `n`, `k` and
-    the tile operands uniform in that scope, the element types read from the operand types (`f16`, `bf16`, `f8` as OCP E4M3, `f8e5m2`, `f4` as OCP
-    E2M1, `i8`, `i4`, `tf32`), structured-sparse variants as their own family (`mma_sparse<…>`);
+    tiles, under `uniform<subgroup>`, `uniform` or `uniform<cluster>` control respectively and with `m`, `n`, `k`
+    and the tile descriptors uniform in that scope; the per-lane operand fragments are the distinct values the cell
+    assigns to the lanes. The element types are read from the operand types (`f16`, `bf16`, `f8` as OCP E4M3,
+    `f8e5m2`, `f4` as OCP E2M1, `i8`, `i4`, `tf32`), structured-sparse variants as their own family (`mma_sparse<…>`);
   - ray tracing units (RT cores, ray accelerators): `ray.intersect_box(node, ray)`, `ray.intersect_triangle(tri,
     ray)` and `ray.traverse(bvh, ray, query) -> hit` over a BVH in a declared layout, the any-hit and closest-hit
     logic as Gabbro closures the traversal calls; `hits.reorder(key)` reorders lanes by a key (shader execution
@@ -899,9 +906,10 @@ linear and tiled texture formats) is built by the program.
     no recursion, so their stack is bounded); the dispatch's time is charged to the budget of the domain that
     issues it.
   - **Information flow and timing.** Flow rules apply in kernels as on the CPU: a branch, loop bound, index,
-    texture coordinate or bindless index that depends on a high value is admitted only under the accelerator
-    family's data-independent-timing row (the accelerator counterpart of row kind 5); otherwise it is refused. Divergence is
-    such a branch. Kernels of different isolation domains on one accelerator are isolated in time only with the
+    texture coordinate or bindless index that depends on a high value would need a data-independent-timing row of
+    the accelerator family, and divergence is such a branch. **Open:** the catalogue has no per-family accelerator
+    row (kinds 2, 5 and 14 are machine-wide); it needs a per-family accelerator row in `core/` first, and until
+    then a kernel under a timing or flow duty is refused. Kernels of different isolation domains on one accelerator are isolated in time only with the
     time protection of §4.21 for the accelerator: its shared caches and translation caches partitioned by colour,
     or flushed by the family's flush unit at every switch between domains, and no concurrent execution of two
     domains' kernels on shared units unless the row partitions them.
@@ -909,8 +917,8 @@ linear and tiled texture formats) is built by the program.
     `private` memory and the lane's registers at the end of its lane (the compiler emits the clearing, so a later
     dispatch of any domain finds no trace), and global regions as on the CPU.
   - **Cryptographic hygiene.** `key<purpose>` values, nonces and MAC comparisons follow the same rules in kernels;
-    a comparison of a MAC or signature in a kernel takes the same steps for every secret value, so it is
-    admitted only under the data-independent-timing row of the family.
+    a comparison of a MAC or signature in a kernel takes the same steps for every secret value, so it is a timing
+    duty and refused until the per-family accelerator row above exists.
   - **Determinism.** In a program with `declare deterministic`, every kernel result is a function of its inputs:
     reductions fold in fixed lane order, no fast-math, and atomics are admitted only when the final value is
     independent of their order (integer `add`, `min`, `max`, `and`, `or`, `xor` whose returned old values are
@@ -920,11 +928,14 @@ linear and tiled texture formats) is built by the program.
       that cannot run that width is refused by name for that kernel, and `subgroup.size()` is that constant;
     - every special unit and every fixed-function stage (rasterization coverage and the top-left rule, attribute
       interpolation, texture filtering and addressing, format conversion, blending, depth and stencil tests,
-      matrix and transcendental operations) has one exact meaning in the language, the same as its GIR form. A
-      family whose unit computes anything else for some input is not admitted for that unit, and the compiler emits
-      the GIR form instead; a catalogue row never widens the meaning to "every result the row allows".
+      matrix and transcendental operations) has one exact meaning in the language, its GIR form. What a vendor
+      leaves undefined (raster tie rules, orders) stays free on the device, so a unit is admitted only when a
+      catalogue row promises it exactly the GIR meaning; otherwise the compiler emits the GIR form. A catalogue row
+      never widens the meaning to "every result the row allows". **Open:** these rows are model work (PERFECT-MODEL
+      §8.6 item 2, one libAB program per unit); until a unit's row exists in `core/`, the GIR form is emitted.
   - **Fault protection** (PERFECT-MODEL §2.5). Protected types, variables and blocks keep their meaning in kernels;
-    the fault envelope of the accelerator's memory and registers is a row of its family.
+    the fault envelope of the accelerator's memory and registers needs a per-family accelerator row (open, as for
+    timing above); until it exists, a protected form in a kernel is refused.
   - **Persistence.** Persistent places are not reachable from kernels; a kernel argument of a persistent region is
     refused.
 - **Targets.** An accelerator family is a target table of GIR (wave width as vector length, register files as
@@ -979,7 +990,7 @@ kernel fn shade_mesh(m: &Meshlets<max 256 vertices, max 256 primitives> in globa
     }
 }
 
-kernel fn shade_vert(vs: &[Vertex] in global, idx: &[u32] in global) over indexed(idx, triangle) group(8)
+kernel fn shade_vert(vs: &[Vertex] in global, idx: &indices<N> in global) over indexed(idx, triangle) group(8)
     -> mesh<V, P, max 256 vertices, max 128 primitives> cost <= 100 ops { … }
 
 kernel fn shade_amp(objs: &[Object] in global) over grid(16) group(4)
@@ -995,6 +1006,11 @@ the meshlet's vertex count (an invariant established where the meshlets are writ
 language). `emit launch(groups, payload) else too_many` is its counterpart for
 amplification. Inside the arms, `lane.vertex()`, `group.lane()` and `grid.group()` are available. No tessellation or
 geometry shaders.
+
+The `indexed` source likewise carries an invariant: `idx` has a buffer type `indices<N>` (every value `< N`),
+established where it is written like every invariant; the pipeline declaration pairs it with the vertex source and
+the checker decides `N` equals that source's length. A plain `&[u32]` indexed source without the invariant is
+refused.
 
 The fragment stage returns its render targets by name and format; `depth` is a target like the others:
 
@@ -1038,11 +1054,12 @@ draw_indirect(shade_pipe, from: cmds, count: n, max: cmds.len(), args: shade_arg
   - **the clamp is the hardware's:** that the command processor reads `*n` once and draws `min(*n, m)` records is
     the behaviour of the family's command-processor catalogue row, a named row with `m` as its parameter that the
     program selects with the pipeline (no leg rests on `*n` itself, which is an answer of the device memory);
-  - **records are valid by type:** `draw_args<P>` is a record with an invariant: its group or vertex and instance
-    counts lie within the row's limits and the pipeline's declared maxima, and its index range, vertex offset and
-    first instance lie within the buffers bound in `args`. A kernel creates one only through
-    `draw_args<P>::new(…) else outside`, which checks the invariant, so every record the command processor reads
-    satisfies it;
+  - **records are valid by type:** `draw_args<P>` carries as type parameters the lengths of the buffers it was
+    validated against; its group/vertex and instance counts lie within the row's limits and the pipeline's declared
+    maxima, and its index range, vertex offset and first instance lie within buffers of those lengths. A kernel
+    creates one only through `draw_args<P>::new(…) else outside` against the buffers of its own dispatch.
+    `draw_indirect` accepts the record array only when each carried buffer length is ≤ the corresponding length
+    bound in its `args`, decided from region metadata where the packet is built;
   - **order and disjointness:** the writing dispatch holds `cmds` and `n` as `&mut` until its completion fence; a
     `draw_indirect` takes them as `&`, which is available only after that fence has been awaited, and no dispatch
     may hold them as `&mut` until the draw's own fence has been awaited.
@@ -1057,9 +1074,9 @@ row); pipeline state is typed parameters of these rows. Stage meaning: lanes per
 raster coverage, blending, depth and stencil with the one exact meaning of the language (portability above), so a
 family's row describes how its units realise that meaning, never a range of results; Early-Z is an optimisation
 without meaning change. Checker: geometry output equals fragment input per field, counts under maxima, primitive indices
-under vertex count, one `emit` in tail position with uniform counts and no exit before it, derivatives under
-`uniform<quad>`, `max ≤ cmds.len()` at every `draw_indirect`, fragments
-write only bound targets in declared format, cost bound per stage; memory, isolation, NI and erasure as for
+under vertex count, `indices<N>` with `N` the vertex source's length, one `emit` in tail position with uniform
+counts and no exit before it, derivatives under `uniform<quad>`, `max ≤ cmds.len()` and the carried buffer lengths
+at every `draw_indirect`, fragments write only bound targets in declared format, cost bound per stage; memory, isolation, NI and erasure as for
 compute kernels.
 
 ### 4.20a Performance cells
@@ -1079,19 +1096,22 @@ decides each of them, the compiler has no per-program work beyond tiling them in
     participating (decided from `p`, or `else inactive`); its result is `uniform<subgroup>`.
   - **`shuffle(x, from: l)`** allows a different `l` per lane; `l < subgroup.size()` must be decided for every lane
     (or the shuffle takes `else outside`), and a source lane that does not participate takes `else inactive`. Its
-    result is a plain value. Reductions fold lane values in lane
-  order; the order is fixed, never a fast-math variant.
+    result is a plain value.
+  Reductions fold lane values in lane order; the order is fixed, never a fast-math variant.
 - **Asynchronous copies.** `group.copy_async(src -> dst)` and `tensor.load_async(desc, coords -> tile)` issue a
   linear token and guard the destination; the destination is unreadable and unwritable until `token.wait()` after
   the device answer. An unissued token takes the `else` channel; before the answer the queue stays pending.
-- **Cluster.** `over grid(n) group(g) cluster(c)`, `cluster.barrier()`, `cluster.rank()`, `cluster.shared(…)`: the
-  barrier needs `uniform` conditions over the cluster, the rank lies below the cluster size, a shared buffer is held
+- **Cluster.** `over grid(n) group(g) cluster(c)` requires `g*c` to divide `n`, decided where the packet is built;
+  a partial cluster is refused. `cluster.barrier()`, `cluster.rank()`, `cluster.shared(…)`: the barrier needs
+  `uniform<cluster>` conditions, the rank lies below the cluster size, a shared buffer is held
   with its rank in range.
-- **Grid-wide barrier.** `grid.barrier() else not_resident` in a `cooperative` kernel advances only when every group
-  is resident within the row capacity; otherwise the `else` channel is taken and no lane hangs.
+- **Grid-wide barrier.** `grid.barrier() else not_resident` in a `cooperative` kernel needs `uniform<grid>`
+  control and advances only when every group is resident within the row capacity; otherwise the `else` channel is
+  taken and no lane hangs.
 - **Asynchronous matrix operations.** `mma_async<m, n, k>(a_tile, b, acc) by group else unsupported` issues
-  asynchronously with a token and a wait like a copy; the element types come from the operands, and a format the
-  row does not name takes `else unsupported`.
+  asynchronously with a token and a wait like a copy. Admitted only under `uniform` control, with `m`, `n`, `k` and
+  the descriptors uniform; the wait follows the same rule. The element types come from the operands, and a format
+  the row does not name takes `else unsupported`.
   Named gap: the `f4` format has no catalogue constructor (`MmaFormat` ends at `tf32`);
   the model reads the row's format list, so adding the constructor needs no model change beyond the row.
 - **Producer–consumer groups.** `group.split(producers: p, consumers: c, stages: s)` is hang-free exactly for
@@ -1108,7 +1128,10 @@ non-uniform condition, read before wait, non-resident grid barrier, hanging prod
 writing one place in one phase, plain and atomic access to one place in one phase, a release–acquire pair across
 groups at `scope group`, a spin wait on another group, an unwaited token, a high-dependent branch without the
 timing row, a floating-point atomic under `declare deterministic`, a subgroup operation without a declared width,
-and a `draw_indirect` with `max` above `cmds.len()`. Each guarantee of PERFECT-MODEL §2 is exercised by an accepted
+a `draw_indirect` with `max` above `cmds.len()`, a barrier in a loop after a loop-carried divergent `break`,
+a `grid.barrier()` under `group.index() == 0`, `mma` with lane-dependent `m`, `n`, `k` or descriptors,
+an `indexed` source over a plain `&[u32]`, a `draw_indirect` whose records were validated against longer
+buffers than those bound, and a partial cluster. Each guarantee of PERFECT-MODEL §2 is exercised by an accepted
 kernel program and broken by a refused one (`NonVacuous` for accelerators).
 
 ### 4.21 Time protection between domains (B41)
