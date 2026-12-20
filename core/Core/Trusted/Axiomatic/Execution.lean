@@ -72,7 +72,8 @@ def Sw (x : Execution) (i j : Nat) : Prop :=
   (∃ h c dd shp c' h2, x.event i = some (.share c dd h shp) ∧ x.event j = some (.revoke c' h2) ∧
       h.base = h2.base ∧ h.gen = h2.gen ∧ i < j ∧
       (∀ k, i < k → k < j → x.event k ≠ some .crash) ∧ c ≠ 0 ∧
-      ¬ ∃ s c₀ d, s < j ∧ x.event s = some (.spawn c₀ c d)))
+      ¬ ∃ s c₀ d, s < j ∧ x.event s = some (.spawn c₀ c d))) ∨
+  (∃ h e l, newestDevWriteAt x.event l i j h e ∧ x.event j = some (.drainDev l)))
 
 /-- Happens-before: the transitive closure of program order and synchronises-with. -/
 inductive Hb (x : Execution) : Nat → Nat → Prop where
