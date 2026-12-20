@@ -62,9 +62,21 @@ theorem survives_of_in (hpre : ∀ i, i < evs.length → R[i]? = evs[i]?)
   rcases survivesIn_iff.mp hs with hz | hs
   · unfold setsIn at hz
     rw [Bool.or_eq_true] at hz
-    rcases hz with hz | hf
-    · exact Or.inl (zeroes_of_in hpre (by omega) hz hkw)
-    · exact Or.inr (Or.inl (faults_of_in hpre (by omega) hf))
+    rcases hz with hz | hu
+    · rw [Bool.or_eq_true] at hz
+      rcases hz with hz | hf
+      · exact Or.inl (zeroes_of_in hpre (by omega) hz hkw)
+      · exact Or.inr (Or.inl (faults_of_in hpre (by omega) hf))
+    · have hx : (Execution.ofList R dom dR).event w = evs[w]? := hpre w (by omega)
+      cases he : evs[w]? with
+      | none => rw [he] at hu; cases hu
+      | some e =>
+        rw [he] at hu hx
+        cases e with
+        | undWrite l' v =>
+          refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨l', v, hx, ?_⟩))))
+          exact decide_eq_true_iff.mp hu
+        | _ => cases hu
   · have hcr : isCrash evs[k]? = true := by rw [hke]; rfl
     obtain ⟨p, hpk, hwp, hps, hno⟩ := survives_first hs k hkl hk1 hcr
     refine Or.inr (Or.inr (Or.inl ⟨p, persists_of_in hpre (by omega) hps, fun hb => by have := hfwd p w hb; omega,
@@ -173,8 +185,9 @@ theorem reading_readsFrom {decl : Decl} {hw : Hw} {dom' : Ctx → Domain} {run :
         | fault l' v =>
           have hl : l' = ev.loc := by
             have h1 := hup2
-            change (false || decide (l' = ev.loc)) = true at h1
-            rw [Bool.false_or, decide_eq_true_eq] at h1
+            change setsIn _ ev.loc (some (Ev.fault l' v)) = true at h1
+            simp only [setsIn, faultsIn, undWritesIn, zeroesIn, Bool.false_or, Bool.or_false] at h1
+            rw [decide_eq_true_eq] at h1
             exact h1
           subst hl
           refine Or.inr (Or.inr (Or.inl ⟨v, hx, hij, hnot, fun hrd => ?_⟩))
@@ -201,7 +214,7 @@ theorem reading_readsFrom {decl : Decl} {hw : Hw} {dom' : Ctx → Domain} {run :
             cases hread
         | _ =>
           have h1 := hup2
-          simp only [updatesIn, setsIn, faultsIn, Bool.or_false] at h1
+          simp only [updatesIn, setsIn, faultsIn, undWritesIn, Bool.or_false] at h1
           refine Or.inr (Or.inl ⟨zeroes_of_in hpre hil (by rw [hev]; exact h1) hk2, hij, hnot, fun hrd => ?_⟩)
           rw [hval hrd]
           simp only [valueIn, hev]
