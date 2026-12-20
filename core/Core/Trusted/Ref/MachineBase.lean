@@ -352,8 +352,10 @@ def Cell.keepsFor (cell : Cell) (owner : Domain) (label : Label) (kind : Kind) (
 
 /-- Context `c` creating a cell at `base` with `size` words, label `label`, kind `kind` and executability `exec` keeps
 the contents there: the cell is the declared
-    durable region, and the cell created there before it may pass its contents to it (`Cell.keepsFor`). Every other
-    creation zeroes its words. -/
+    durable region, and the cell created there before it may pass its contents to it (`Cell.keepsFor`). With
+    no earlier cell there the creation zeroes its words: the free contents at a start act at a crash before
+    any creation (the recovery invariant), not through a first allocation. Every other creation zeroes
+    its words. -/
 def State.keeps (s : State) (c : Ctx) (base size : Nat) (label : Label) (kind : Kind) (exec : Bool) : Bool :=
   match s.durRegion, s.cells base with
   | some (b, n), some cell => decide (base = b) && decide (size = n) && cell.keepsFor (s.dom c) label kind exec

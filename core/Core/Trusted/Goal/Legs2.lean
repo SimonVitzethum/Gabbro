@@ -65,6 +65,88 @@ def CodeModel.execsA (M : CodeModel) (p : String) (h : Hw) : Execution → Prop 
   ∃ es u, ReachesBy (M.step p h) (M.init p) es u ∧
     x = Execution.ofList (AB.readRun (M.start p) [] (emitted CEv.emit es)) (M.initDom p)
       (durableOfText p)
+/-- The runs of A of program `p` from a free start `⟨s, ctl, fun _ => 0, []⟩`, read event by
+    event as executions starting from `s` (its free durable contents seed the reading). -/
+def CodeModel.execsAFrom (M : CodeModel) (p : String) (h : Hw) (s : State) (ctl : Ctx → Ctl) :
+    Execution → Prop := fun x =>
+  ∃ es u, ReachesBy (M.step p h) ⟨s, ctl, fun _ => 0, []⟩ es u ∧
+    x = Execution.ofList (AB.readRun s [] (emitted CEv.emit es)) (M.initDom p) (durableOfText p)
+/-- An execution of `code` in B whose program contexts start from the given entry controls
+    `t0` instead of `TCtl.init`: `ExecutionOf` with `Thread … (t0 c)`. The crash restarts
+    inside `Thread` and the durable seed of `ReadValue` still start from the empty start;
+    `execsBFrom` below carries that restriction by name. -/
+def ExecutionOfFrom (code : Code) (hw : Hw) (outside device : Ctx → Bool) (dom0 : Ctx → Nat)
+    (t0 : Ctx → TCtl) (x : Execution) : Prop :=
+  x.WellFormed ∧ x.domain0 = dom0 ∧ Runtime x ∧
+    (∀ i l v, x.event i = some (.fault l v) → hw.faults = true) ∧
+  (∀ i, x.event i = some .crash → hw.crashes = true) ∧ (hw.mca = true → x.MultiCopyAtomic outside) ∧
+  (∀ i cell w, x.event i = some (.noise cell w) → hw.outsideTouches cell = true) ∧
+  (∀ i l, x.event i = some (.writeBack l) → hw.crashes = true) ∧
+  (∀ i l, x.event i = some (.drainDev l) → hw.dmaCoherent = false) ∧
+  (∀ i h e, x.event i = some (.devWrite h e) → hw.dmaCoherent = false) ∧
+  (∀ c, ∃ evs, x.EventsOf c evs ∧
+    (outside c = false → Thread x code hw c (t0 c) evs ∧
+      (c ≠ 0 → ∀ p ∈ evs, p.2 ≠ .crash → ∃ s c₀ d, x.event s = some (.spawn c₀ c d) ∧ Hb x s p.1 ∧
+        ¬ x.CrashBetween s p.1) ∧
+      (∀ j c₀ hs, x.event j = some (.preempt c₀ c hs) → ∀ p ∈ evs, j < p.1 →
+        (∃ m, p.2 = .recv c m) ∨ p.2 = .crash ∨ ∃ k, j < k ∧ k < p.1 ∧ x.event k = some .crash) ∧
+      ∀ j c₀ hs, x.event j = some (.preempt c₀ c hs) → ∀ p ∈ evs, p.1 < j →
+        (∀ q ∈ evs, p.1 < q.1 → q.1 < j → ∃ m, q.2 = .recv c m) →
+        (∃ m, p.2 = .recv c m) ∨ p.2 = .crash ∨ (∃ cell w, p.2 = .touch c cell w) ∨
+        (∃ pc n cell w sc ds, p.2 = .spec c pc n cell w sc ds) ∨ ∃ pc r v h, p.2 = .glitch c pc r v h) ∧
+    (outside c = true → ∀ p ∈ evs, (∃ m, p.2 = .recv c m) ∨ (∃ h e, p.2 = .access h e none 0 ∧
+      (e.kind = .write ∨ e.kind = .read) ∧ e.order = .rlx ∧ e.label = 0 ∧
+        (hw.confined c = true → x.Holds c h p.1 ∧ (e.kind = .write → h.write = true) ∧
+        ((∀ r c' h', r < p.1 → x.event r = some (.revoke c' h') → ¬ (h'.base = h.base ∧ h'.gen = h.gen)) ∨
+        (hw.iommuFlushOnRevoke = false ∧ ∃ r c' h',
+          r < p.1 ∧ x.event r = some (.revoke c' h') ∧ h'.base = h.base ∧ h'.gen = h.gen ∧
+          ∀ f, r < f → f < p.1 → x.event f ≠ some (.flushDev c h.base h.gen))) ∧
+        ∃ n c' size o lb k pu du ly shp, x.event n = some (.alloc c' h.base size h.gen o lb k pu du ly shp) ∧
+          OnPages hw h.base size e.loc ∧
+          ((∀ r c' h', r < p.1 → x.event r = some (.revoke c' h') → ¬ (h'.base = h.base ∧ h'.gen = h.gen)) →
+            h.base ≤ e.loc → e.loc < h.base + size → ly (e.loc - h.base) = some (e.ty, e.width)))) ∨
+      (∃ h e, p.2 = .devWrite h e ∧ e.kind = .write ∧ hw.dmaCoherent = false ∧ e.order = .rlx ∧
+        e.label = 0 ∧
+        (hw.confined c = true → x.Holds c h p.1 ∧ h.write = true ∧
+        ((∀ r c' h', r < p.1 → x.event r = some (.revoke c' h') → ¬ (h'.base = h.base ∧ h'.gen = h.gen)) ∨
+        (hw.iommuFlushOnRevoke = false ∧ ∃ r c' h',
+          r < p.1 ∧ x.event r = some (.revoke c' h') ∧ h'.base = h.base ∧ h'.gen = h.gen ∧
+          ∀ f, r < f → f < p.1 → x.event f ≠ some (.flushDev c h.base h.gen))) ∧
+        ∃ n c' size o lb k pu du ly shp, x.event n = some (.alloc c' h.base size h.gen o lb k pu du ly shp) ∧
+          OnPages hw h.base size e.loc ∧
+          ((∀ r c' h', r < p.1 → x.event r = some (.revoke c' h') → ¬ (h'.base = h.base ∧ h'.gen = h.gen)) →
+            h.base ≤ e.loc → e.loc < h.base + size → ly (e.loc - h.base) = some (e.ty, e.width)))) ∨
+        p.2 = .crash ∨
+      (∃ base size gen owner label purpose,
+        p.2 = .alloc c base size gen owner label .data purpose 0 (rawLayout size) label ∧
+        (∀ b n, x.durRegion = some (b, n) → base + size ≤ b ∨ b + n ≤ base) ∧
+        0 < size ∧ base % hw.pageWords = 0 ∧ size % hw.pageWords = 0 ∧ base + size ≤ 2 ^ 64 ∧
+        gen = ((x.cellsAt p.1 base).elim 0 fun c => c.2.1 + 1)) ∨
+      (∃ d h shp, p.2 = .grant c d h none shp ∧ outside d = false ∧ device d = false ∧ x.Holds c h p.1 ∧
+        x.LiveAt p.1 h.base h.gen) ∨
+      (∃ d h shp, p.2 = .share c d h shp ∧ outside d = false ∧ device d = false ∧ x.Holds c h p.1 ∧
+        x.LiveAt p.1 h.base h.gen) ∨
+      (∃ c' hs, p.2 = .preempt c c' hs ∧ outside c' = false ∧ hw.noSignals = false) ∨
+      (∃ l g, p.2 = .flushDev c l g))) ∧
+  x.handoff = canonicalHandoff x.event
+/-- The executions of B of program `p` from free entry controls `t0`: `ExecutionOfFrom` with
+    its durable region and the `execsB` pinning clauses. The start controls are admissible
+    (`AdmissibleTCtl`); the durable seed of a first read is still the zero word, as in
+    `ExecutionOf` — the start-image parameter is open work, named here. -/
+def CodeModel.execsBFrom (M : CodeModel) (p : String) (h : Hw) (t0 : Ctx → TCtl) :
+    Execution → Prop := fun x =>
+  ExecutionOfFrom (M.code p) h (M.decl p).outside (M.decl p).device (M.initDom p) t0 x ∧
+    x.durRegion = durableOfText p ∧ AdmissibleTCtl (M.code p) t0 ∧
+    (∀ i c m, x.event i = some (.recv c m) → m.label = labelOfText p m.qid ∧ m.payload < 2 ^ 64) ∧
+    (∀ i h e a d, x.event i = some (.access h e a d) → (M.decl p).outside e.ctx = true → e.value < 2 ^ 64) ∧
+    (∀ i l v, x.event i = some (.fault l v) → v < 2 ^ 64) ∧
+    ∀ i c base size gen owner label kind purpose dur ly shp, x.event i = some (.alloc c base size gen owner label kind
+      purpose dur ly shp) →
+      (M.decl p).outside c = true → label = (M.decl p).clearance c ∧ owner = M.initDom p c ∧
+    (∀ i c d h a shp, x.event i = some (.grant c d h a shp) → (M.decl p).outside c = true →
+      shp = (M.decl p).clearance c) ∧
+    ∀ i c d h shp, x.event i = some (.share c d h shp) → (M.decl p).outside c = true →
+      shp = (M.decl p).clearance c
 /-- The set of executions `E` of program `p` is noninterferent at observer level `ℓ` under the declared
     outside parties, clearances, releases and domain levels and the confinement of the hardware choice `h`. -/
 def CodeModel.Secure (M : CodeModel) (p : String) (h : Hw) (ℓ : Nat) (E : Execution → Prop) : Prop :=

@@ -1,6 +1,7 @@
 module
 
 public import Core.Trusted.Code
+public import Core.Trusted.Platform.Start
 public import Core.Trusted.Decl.WellFormed
 public import Core.Trusted.Reading
 public import Core.Trusted.Platform.Hardware
@@ -92,10 +93,11 @@ public import Core.Trusted.Axiomatic.FlowB
   value-independently), bytes read and, of an input, its answer and stored bytes shown to a co-resident
   party, but not an output's payload nor an input's answer under a blind contract (`S.SysIO.blind`,
   contract 1), which also answers an output alike whatever its payload in the arguments, at the same
-  view; durable backing contents at a start are free (no start reads zero there by promise — a program
-  sanitises its first durable contents itself or carries its recovery invariant for every such contents;
-  outside the region a start reads zero), between starts only the program changes them, and a completed
-  flush/eviction is durable at once (eight aligned bytes atomic on power failure only under row 11
+  view; durable backing contents at a start are free (no start reads zero there by promise; a first
+  allocation of the region zeroes its words (no earlier cell there keeps them), and a program carrying a
+  declared recovery invariant carries it for every such contents (a sanitising step cannot precede a crash
+  at the first step); outside the region a start reads zero), between starts only the program changes them, and
+  a completed flush/eviction is durable at once (eight aligned bytes atomic on power failure only under row 11
   `persistAtomic`; without it a crash may tear an aligned word, shown by a `fault` step; an
   offline-edited store is no store of this contract); a call keeps what `S.SysIO.keeps` says (generic:
   all but `rax`/`rcx`/`r11`); a stop completes before returning; a revoke closes its
@@ -169,5 +171,10 @@ structure CodeModel where
   siteOf : String → Nat → Option Nat
   /-- The program rules of the translation to machine S, over forms that are pieces of the text (`S.Rules`). -/
   srules : S.Rules
+  /-- The loader of the model: from a code and a boot input to a start state with its entry
+      controls, or failure. `GabbroGoal` judges this field (`LoaderOkFreeCtl`): the canonical
+      loader delivers every declared start unchanged with the free entry controls. -/
+  loadFree : Code → (Ctx → Domain) → Option (Nat × Nat) → (Loc → Nat) →
+    Option (State × (Ctx → Ctl)) := Gabbro.Core.Ref.canonicalLoaderFreeCtl
 
 end Gabbro.Core.Goal
