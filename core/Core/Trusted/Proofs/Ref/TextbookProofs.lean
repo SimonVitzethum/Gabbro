@@ -1,6 +1,6 @@
 module
 
-public import Core.Trusted.Textbook
+public import Core.Staged.Textbook
 
 /-
   Proofs of the textbook implications of `Textbook`. Every theorem here is a leaf checked by the

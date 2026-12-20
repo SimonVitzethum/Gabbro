@@ -5,6 +5,7 @@ public import Core.Trusted.Goal.Legs2
 /-
   Machine A as an implementation of the ideal run: `implA` is `implOf` at `(code, decl, hw)`.
   `RefinesIdealA` is the refinement from `codeInit` over runs keeping the usable-cap discipline.
+  Staged: this module enters the trusted base with the ideal-run refinement leg over A, when a goal leg reads it.
 -/
 
 @[expose] public section

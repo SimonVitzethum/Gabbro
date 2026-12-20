@@ -40,7 +40,9 @@ order in which it is built. `PERFECT-MODEL.md` §7 states the honest limits, §8
   It imports nothing but itself and Mathlib/Init; the guard's `trustedBaseModules` lists every counted module.
 - Size and content: the limit of PERFECT-MODEL §7 (guard `trustedBaseLimit`), doc comments included; a doc
   comment for every declaration; no tactics, `decide`, meta definitions or computed tables in base files;
-  every module in the import closure of `Goal.Statement` or named in `trustedOutsideGoal` with its reason.
+  every module under `core/Core/Trusted/` outside `Proofs/` stands in exactly one trusted list (tier 1 or
+  tier 3) and lies in the import closure of `Goal.Statement`; modules a later step brings into the goal
+  wait in `core/Core/Staged/` and are trusted only once moved there.
 - **Axioms are ZFC only:** no `axiom` declaration; `#print axioms` shows `propext`, `Classical.choice`,
   `Quot.sound`. The guarantees of B are definitions over natural numbers, finite lists and relations.
 - **Not vacuous:** every guarantee of A and B is refutable by a run that violates exactly it, one non-trivial run

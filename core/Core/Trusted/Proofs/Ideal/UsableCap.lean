@@ -1,6 +1,6 @@
 module
 
-public import Core.Trusted.Platform.IdealA
+public import Core.Staged.Platform.IdealA
 
 /-
   The premise of `RefinesIdealA` comes from the memory-safety leg: a step that keeps

@@ -83,7 +83,7 @@ public meta def openAuxiliaryEntries : Array (Name × Name) := #[]
 public meta def flowEntries : Array RegistryPacket := #[]
 
 /-- The collective pin root of the guard configuration: one definition whose value bundles the
-    configuration lists themselves (the tier-1 module list and its outside-goal reasons, the
+    configuration lists themselves (the tier-1 module list, the
     goal module, the registry configuration above, the three allow-lists, the structure
     allow-list and the required pin roots, the tier-3 hardware list, and the size rules of both
     tiers: the weighted-line limits, the line width, the pure-module alias, and the declaration-command words with the
@@ -93,7 +93,7 @@ public meta def flowEntries : Array RegistryPacket := #[]
     hashed against the companions' types directly. It stands here because this module already
     holds the registry configuration and is imported by the root outside the pin cycle. -/
 public meta def waechterConfigPinRoot :=
-  (trustedBaseModules, trustedHardwareModules, trustedOutsideGoal, goalModule, registry,
+  (trustedBaseModules, trustedHardwareModules, goalModule, registry,
     constructorSchemas, scopedEntries, auxiliaryEntries, openAuxiliaryEntries, flowEntries,
     valueRelationAllowlist, dataDecisionAllowlist, embeddedProofAllowlist,
     strukturPropErlaubt, requiredPinRoots, trustedBaseLimit, trustedHardwareLimit, tier1LineWidth,

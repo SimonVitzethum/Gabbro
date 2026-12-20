@@ -1,6 +1,7 @@
 module
 
-public import Core.Trusted.Axiomatic.ThreadBase
+public import Core.Trusted.Axiomatic.Thread.Base
+public import Core.Trusted.Axiomatic.Thread.Base2
 public import Core.Trusted.Axiomatic.OfEvents
 public import Core.Trusted.Code
 
@@ -18,15 +19,14 @@ follows the code from its entry: the events of a
    with every event, every context that has not
    ended starts again from its entry in its starting domain, every word falls back to its durable contents, every lock
    is free, and every earlier question and answer
-   is forgotten. Outside parties write any word of any cell they hold (a write only on coherent hardware,
-   row 13; on
+   is forgotten. Outside parties write any word of any cell they hold (a write only on coherent hardware, row 13; on
      incoherent hardware the write is queued, `devWrite`) and touch any timing cell they share. The hardware
    may run instructions transiently between two
    of a context; that changes only the timing cell of its domain. A clock shows the wall clock of the ticks before it,
    and in a time-partitioned domain the time of
    the ticks charged to that domain, each tick to the domain its context is in there. The runtime of an
    execution (allocation ages, what a read may return, lock holding) is stated at `Runtime` in
-   `ThreadBase`; answers may arrive unasked, as in A, and only an answer an effect cites is bound
+   `Thread.Base`; answers may arrive unasked, as in A, and only an answer an effect cites is bound
    (`AuthIdx`, with `AskProvenance` and `Current` checking the citation). Nothing else is assumed:
    every guarantee is then a claim about the program. -/
 

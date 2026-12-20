@@ -17,12 +17,14 @@ def CodeModel.initDom (_ : CodeModel) (p : String) : Ctx → Domain := domainsOf
     added beyond the text's own selection syntax — `declare constTime n` selects row `32 * n + 6`, and a
     text with no `declare os` selects host contract `0` (`osOfText`), the generic contract, by omission.
     What an accepted text must select is stated in `GabbroGoal`: row `7` (`reliableCompute`) always, row
-    `18` (`imageIntact`) always, row `19` (`fair`) always, row `3` (`reliable`) without a fault envelope, row `17` (`freshRandom`)
+    `18` (`imageIntact`) always, row `19` (`fair`) always, row `3` (`reliable`) without a fault envelope,
+    row `17` (`freshRandom`)
     with a declared random question or guessing bound, rows `5`, `10`, `12`, `15` and `23` (`crypto`)
     with a keyed operation or a key allocation, rows `5`, `12`, `15` with a secret (a label above zero,
     a declared random, privacy or guessing bound, a labelled allocation or a constant-time comparison),
     row `32 * c` for every declared outside party `c`, and rows `13`, `21`, `22` with a declared device
-    or outside party, and row `20` (`authenticLink`) with a declared session — so no deployment premise hides outside the text, and the `faults = false`
+    or outside party, and row `20` (`authenticLink`) with a declared session —
+    so no deployment premise hides outside the text, and the `faults = false`
     hypotheses of the legs follow from the selected rows only without a fault envelope. -/
 noncomputable def CodeModel.rowsOf (M : CodeModel) (p : String) : List Nat :=
   rowsOfText p
@@ -140,7 +142,8 @@ def CodeModel.SecureAFrom (M : CodeModel) (p : String) (h : Hw) (ℓ : Nat) (u0 
         (M.readOfFrom p s z).lowInputs (M.decl p).outside (M.decl p).clearance h.wall h.isolated ℓ ∧
       noiseOf z' = noiseOf z ∧
       (M.readOfFrom p s z').lowOutputs h (M.decl p).outside h.confined (M.decl p).clearance (M.decl p).release (M.decl
-        p).level h.isolated ℓ = (M.readOfFrom p s z).lowOutputs h (M.decl p).outside h.confined (M.decl p).clearance (M.decl
+        p).level h.isolated ℓ =
+        (M.readOfFrom p s z).lowOutputs h (M.decl p).outside h.confined (M.decl p).clearance (M.decl
         p).release (M.decl p).level h.isolated ℓ ∧
       sharedSeen h z' = sharedSeen h z ∧ enabledChanges (M.code p) (M.decl p) h u0 ℓ z' = enabledChanges (M.code
         p) (M.decl p) h u0 ℓ z) ∧
@@ -150,7 +153,8 @@ def CodeModel.SecureAFrom (M : CodeModel) (p : String) (h : Hw) (ℓ : Nat) (u0 
         (M.readOfFrom p s z).lowInputs (M.decl p).outside (M.decl p).clearance h.wall h.isolated ℓ ∧
       noiseOf z' = noiseOf z ∧
       (M.readOfFrom p s z').lowOutputs h (M.decl p).outside h.confined (M.decl p).clearance (M.decl p).release (M.decl
-        p).level h.isolated ℓ = (M.readOfFrom p s z).lowOutputs h (M.decl p).outside h.confined (M.decl p).clearance (M.decl
+        p).level h.isolated ℓ =
+        (M.readOfFrom p s z).lowOutputs h (M.decl p).outside h.confined (M.decl p).clearance (M.decl
         p).release (M.decl p).level h.isolated ℓ ∧
       sharedSeen h z' = sharedSeen h z ∧ enabledChanges (M.code p) (M.decl p) h u0 ℓ z' = enabledChanges (M.code
         p) (M.decl p) h u0 ℓ z)
