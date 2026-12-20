@@ -239,9 +239,9 @@ theorem thread_ends_ask_separated {C : Code}
           simp only [hpask, reduceCtorEq] at hm
         | inr h =>
           simp only [hpask, reduceCtorEq] at h
-    have hcrlt : ∀ p ∈ rest shp, k < p.1 :=
+    have hcrlt : ∀ p ∈ rest, k < p.1 :=
       (List.pairwise_cons.mp hpair2).1
-    have hmemcr : (k, .crash) ∈ (i, .endCtx 0 shp) :: (evs ++ (k, .crash) :: rest) :=
+    have hmemcr : (k, .crash) ∈ (i, .endCtx 0 (TCtl.atJoin C.joinAt t).ctlLab) :: (evs ++ (k, .crash) :: rest) :=
       List.mem_cons_of_mem _ (List.mem_append_right _ List.mem_cons_self)
     refine ⟨fun p hp hpask => ?_, fun p hp q hq hpask hqask => ?_⟩
     · rcases List.mem_cons.mp hp with rfl | hp
@@ -347,7 +347,7 @@ theorem pEnds_askOnce {M : CodeModel} (hE : M.elaborate = elaborateText) {h : Hw
   have hform := (pEnds_b_class hE hrows hx).1 j _ hj
   have hc0q0 : c = 0 ∧ q = 0 := by
     rcases hform with heq | ⟨d, rd, heq⟩ | ⟨cell, w, heq⟩ | ⟨m, heq, -, -⟩ |
-      ⟨pc, n, cell, w, sc, ds, heq, -⟩ | ⟨m, heq, -, -⟩ | heq | heq | ⟨l, v, heq⟩ |
+      ⟨pc, n, cell, w, sc, ds, heq, -⟩ | ⟨m, heq, -, -⟩ | ⟨shp, heq⟩ | heq | ⟨l, v, heq⟩ |
       ⟨cell, w, heq⟩ | ⟨l, heq⟩ | ⟨l', heq⟩
     · cases heq
       exact ⟨rfl, rfl⟩
