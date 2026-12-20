@@ -71,7 +71,7 @@ theorem ends_expOf_le_draw {M : CodeModel} (hE : M.elaborate = elaborateText) {h
     · simp only [recvChoice] at hve1
       cases hve1
   subst hc0
-  have hendOfPc3 : ((lastState (M.init p_ends) h).ctl 0).pc = 7 →
+  have hendOfPc3 : ((lastState (M.init p_ends) h).ctl 0).pc = pEndsD.length + 1 →
       (lastState (M.init p_ends) h).ref.ended 0 = false := by
     intro h3
     rcases hinv0'.2.2.2.2.2 with ⟨hpc, -, -, -, -⟩ | ⟨hpc, -, -, hend, -⟩ |
@@ -90,7 +90,7 @@ theorem ends_expOf_le_draw {M : CodeModel} (hE : M.elaborate = elaborateText) {h
   have hBh : ∀ dd : Nat, dd < 2 →
       endsBh hw (M.init p_ends)
         (h ++ [recvChoice (lastState (M.init p_ends) h) 0 { m with payload := dd }]) =
-      (if ((lastState (M.init p_ends) h).ctl 0).pc = 7 then (dd : ℚ)
+      (if ((lastState (M.init p_ends) h).ctl 0).pc = pEndsD.length + 1 then (dd : ℚ)
         else endsB (lastState (M.init p_ends) h)) := by
     intro dd hdd
     have hnot : ¬ ∃ ch ∈ h ++ [recvChoice (lastState (M.init p_ends) h) 0
@@ -133,9 +133,9 @@ theorem ends_expOf_le_draw {M : CodeModel} (hE : M.elaborate = elaborateText) {h
         (m := { m with payload := dd })
       have hidx : ({ m with payload := dd } : Msg).qid = 0 := hmq
       exact hidx ▸ h1
-    by_cases hpc3 : ((lastState (M.init p_ends) h).ctl 0).pc = 7
+    by_cases hpc3 : ((lastState (M.init p_ends) h).ctl 0).pc = pEndsD.length + 1
     · simp only [hpc3, if_true, endsBh, if_neg hnot, happend, hlast, endsB, hendEq, hpcEq,
-        hnewestEq, hendOfPc3 hpc3, show ¬((7 : Nat) = 6) by omega, ↓reduceIte,
+        hnewestEq, hendOfPc3 hpc3, show ¬(pEndsD.length + 1 = pEndsD.length) by omega, ↓reduceIte,
         Bool.false_eq_true, Nat.cast_zero, Nat.cast_one]
       interval_cases dd <;> simp only [show ¬((1 : Nat) = 0) by omega, ↓reduceIte,
         Bool.false_eq_true, Nat.cast_zero, Nat.cast_one]
@@ -229,7 +229,7 @@ theorem ends_expOf_le_draw {M : CodeModel} (hE : M.elaborate = elaborateText) {h
       have hBeq : endsB (lastState (M.init p_ends) h) = 1 / 2 := by
         have hend0 : (lastState (M.init p_ends) h).ref.ended 0 = false :=
           hendPred
-        simp only [endsB, hend0, hpc, hnew, show ¬((7 : Nat) = 6) by omega, ↓reduceIte,
+        simp only [endsB, hend0, hpc, hnew, show ¬(pEndsD.length + 1 = pEndsD.length) by omega, ↓reduceIte,
           Bool.false_eq_true]
       rw [hBeq]
       exact hsum
@@ -260,7 +260,7 @@ theorem ends_expOf_le_draw {M : CodeModel} (hE : M.elaborate = elaborateText) {h
       · have hBeq : endsB (lastState (M.init p_ends) h) = 1 := by
           have hend0 : (lastState (M.init p_ends) h).ref.ended 0 = false :=
             hendPred
-          simp only [endsB, hend0, hpc, hnew, hp0, show ¬((7 : Nat) = 6) by omega,
+          simp only [endsB, hend0, hpc, hnew, hp0, show ¬(pEndsD.length + 1 = pEndsD.length) by omega,
             ↓reduceIte, Bool.false_eq_true]
         rw [hBeq]
         exact le_trans hsum (by norm_num)
