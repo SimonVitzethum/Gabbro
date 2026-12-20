@@ -386,12 +386,6 @@ theorem FaultsMasked_erfuellbar :
     subst hi
     show h.stableHw = true
     exact rfl
-  · exact ⟨hh0, ⟨9, by decide, rfl⟩, fun _ _ _ => Nat.zero_lt_one⟩
-    simp only [List.not_mem_nil] at hi
-  · refine ⟨⟨9, by decide, rfl⟩, fun _ _ _ => Nat.zero_lt_one, rfl, ?_⟩
-    intro tl x
-    show tl.foldl (fun acc p => acc + p.2) 0 + x.2 ≤ (tl ++ [x]).foldl (fun acc p => acc + p.2) 0
-    rw [List.foldl_append]
-    exact Nat.le_refl _
+  · exact ⟨⟨9, by decide, rfl⟩, fun _ _ _ => Nat.zero_lt_one⟩
 
 end Gabbro.Core.Axiomatic

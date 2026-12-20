@@ -249,6 +249,7 @@ theorem cellLabel_agrees {dom : Ctx → Domain} {run : Run} {n : Nat} (hn : n �
       Or.inl ⟨c', du, cell.layout, shp, ?_⟩, ?_, hst⟩
     · show (readRun (State.empty dom dR) [] run)[a]? = _
       rw [h, ← hg]
+      simp only [toHandle]
     · show (Execution.ofList (readRun (State.empty dom dR) [] run) domB dR).cellsAt n cap.loc =
         some (cell.size, cap.gen, cell.state)
       rw [cellsAt_after dom domB run hres n hn cap.loc, hc]
@@ -257,6 +258,7 @@ theorem cellLabel_agrees {dom : Ctx → Domain} {run : Run} {n : Nat} (hn : n �
       Or.inr ⟨c', du, cell.layout, shp, content, ?_⟩, ?_, hst⟩
     · show (readRun (State.empty dom dR) [] run)[a]? = _
       rw [h, ← hg]
+      simp only [toHandle]
     · show (Execution.ofList (readRun (State.empty dom dR) [] run) domB dR).cellsAt n cap.loc =
         some (cell.size, cap.gen, cell.state)
       rw [cellsAt_after dom domB run hres n hn cap.loc, hc]
