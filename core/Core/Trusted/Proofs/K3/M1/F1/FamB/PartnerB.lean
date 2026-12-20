@@ -264,7 +264,7 @@ theorem sw_recvMap {φ : Nat → Ev → Ev} (hφ : recvOnly φ) (x : Execution) 
         ⟨(hdev i hh e).mp hw.1, hw.2.1, hw.2.2.1, hw.2.2.2.1,
           fun w' h' e' a b hev c => hw.2.2.2.2.1 w' h' e' a b ((hdev w' h' e').mpr hev) c,
           fun k hk1 hk2 hev => hw.2.2.2.2.2.1 k hk1 hk2 ((hdrain k l).mpr hev),
-          fun k a b hev => hw.2.2.2.2.2.2 k a b ((hcr k).mpr hev)⟩, (hdrain j l).mp hjEv⟩)))))))))
+          fun k a b hev => hw.2.2.2.2.2.2 k a b ((hcr k).mpr hev)⟩, (hdrain j l).mp hjEv⟩))))))))
   · rcases h with ⟨h1, e1, a1, d1, h2, e2, a2, d2, hi1, hi2, hw, hr, ha, hrf, hloc, hlt⟩ |
       h | ⟨c, c', d, e, hlt, hi1, hi2, hctx, hof⟩ | ⟨c, c', hi1, hi2, hlt⟩ |
       ⟨hlt, (⟨c, c', hs, e, hjpre, hi2, hcases⟩ | ⟨c0, c1, hs, c2, hi1, hi2⟩)⟩ |
@@ -327,7 +327,7 @@ theorem sw_recvMap {φ : Nat → Ev → Ev} (hφ : recvOnly φ) (x : Execution) 
         ⟨(hdev i hh e).mpr hw.1, hw.2.1, hw.2.2.1, hw.2.2.2.1,
           fun w' h' e' a b hev c => hw.2.2.2.2.1 w' h' e' a b ((hdev w' h' e').mp hev) c,
           fun k hk1 hk2 hev => hw.2.2.2.2.2.1 k hk1 hk2 ((hdrain k l).mp hev),
-          fun k a b hev => hw.2.2.2.2.2.2 k a b ((hcr k).mp hev)⟩, (hdrain j l).mpr hjEv⟩)))))))))
+          fun k a b hev => hw.2.2.2.2.2.2 k a b ((hcr k).mp hev)⟩, (hdrain j l).mpr hjEv⟩))))))))
 /-- Happens-before is the same for a partner execution. -/
 theorem hb_recvMap {φ : Nat → Ev → Ev} (hφ : recvOnly φ) (x : Execution) {i j : Nat} :
     Hb (recvMap φ x) i j ↔ Hb x i j := by
