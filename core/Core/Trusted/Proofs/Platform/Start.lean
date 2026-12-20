@@ -118,4 +118,22 @@ theorem State.at_zero (dom : Ctx → Domain) (dur : Option (Nat × Nat)) :
   rw [hF]
   exact h2.symm ▸ rfl
 
+/-- The free-start premise bundle is satisfiable at every code, domains and durable region:
+    the empty start, the free entry controls on A and B and the zero timing state. -/
+theorem freeStartBundle_erfuellbar (code : Code) (dom : Ctx → Domain) (dur : Option (Nat × Nat)) :
+    ∃ (s : State) (ctl : Ctx → Ctl) (ua : Nat → Nat) (t0 : Ctx → Gabbro.Core.Axiomatic.TCtl),
+      AdmissibleStart s ∧ s.dom = dom ∧ s.durRegion = dur ∧ AdmissibleCtl code ctl ∧
+        Gabbro.Core.Axiomatic.AdmissibleTCtl code t0 :=
+  ⟨State.empty dom dur, Ctl.freeInit code, fun _ => 0, Gabbro.Core.Axiomatic.TCtl.freeInit code,
+    admissibleStart_empty dom dur, rfl, rfl, admissibleCtl_freeInit code, admissibleTCtl_freeInit code⟩
+
+/-- A crash restart control exists on A (the free entry controls). -/
+theorem restartCtlOk_erfuellbar (code : Code) : ∃ ctl : Ctx → Ctl, RestartCtlOk code ctl :=
+  ⟨Ctl.freeInit code, Or.inl (admissibleCtl_freeInit code)⟩
+
+/-- A crash restart control exists on B (the free entry controls). -/
+theorem restartTCtlOk_erfuellbar (code : Code) (c : Ctx) :
+    ∃ t' : Gabbro.Core.Axiomatic.TCtl, Gabbro.Core.Axiomatic.RestartTCtlOk code c t' :=
+  ⟨Gabbro.Core.Axiomatic.TCtl.freeInit code c, Or.inl ((admissibleTCtl_freeInit code) c)⟩
+
 end Gabbro.Core.Ref

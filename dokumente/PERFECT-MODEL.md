@@ -138,10 +138,10 @@ def Refines (E H ρ ι) : Prop :=
   ∧ WithinBounds E ρ                                      -- stack, memory, cost, time
 
 def NI : Prop :=
-  ∀ E H₁ H₂ ρ₁ s₂, Accepted E → HardwareCore (catalogue E) H₁ → HardwareCore (catalogue E) H₂ →
-    Runs E H₁ ρ₁ → SameLowEnvironment E H₁ H₂ → AdmissibleStart E H₂ s₂ → LowEqual E (start ρ₁) s₂ →
-      (∃ ρ₂, Runs E H₂ ρ₂ ∧ start ρ₂ = s₂ ∧ SamePolicy E ρ₁ ρ₂)
-    ∧ ∀ ρ₂, Runs E H₂ ρ₂ → start ρ₂ = s₂ → SamePolicy E ρ₁ ρ₂ →
+  ∀ E H s, Accepted E → HardwareCore (catalogue E) H → AdmissibleStart E H s →
+    ∀ ρ₁, Runs E H ρ₁ → start ρ₁ = s →
+      (∃ ρ₂, Runs E H ρ₂ ∧ start ρ₂ = s ∧ SamePolicy E ρ₁ ρ₂)
+    ∧ ∀ ρ₂, Runs E H ρ₂ → start ρ₂ = s → SamePolicy E ρ₁ ρ₂ →
         LowEquivalent E (LowObservation E ρ₁) (LowObservation E ρ₂)
 
 def Erasure : Prop :=
@@ -248,7 +248,9 @@ Bindings that are part of the definitions:
   high parts (answers to high questions, secret device and outside contents) range freely, so two environments
   that differ only in a secret are always compared. `LowEqual E s₁ s₂` is the same equality of the public
   projection of two starts. The domain of comparison starts is defined independently of the existence claim; for
-  every admitted run and every such start a comparison run exists (first part of `NI`). `LowObservation` is the low
+  every admitted run and every such start a comparison run exists from that same start (first part of `NI`):
+  the two compared runs start at one and the same admissible start, as built in `SecureAFrom`/`Secure` over
+  `execsBFrom` in `GabbroGoal` — no second, merely low-equal start is compared. `LowObservation` is the low
   trace: EVERY low event of §3.4 with its public metadata — outside questions, answer arrivals, committed device
   accesses with their addresses (a secret bit choosing between two public MMIO addresses is observed), public
   memory and outputs, low termination, the declared time of `timed` blocks, for declared
@@ -601,16 +603,26 @@ refuter: definitional conjuncts (the unconditional elaboration and site-map pinn
 unconditional `Splits` of the program rules, whose templates the reference rules pin only at M0.2), and the clause kinds,
 whose refusers remain open (the G2 row above). The start leg being definitional for the model's own start does not
 make start contents vacuous: `AdmissibleStart` admits every durable contents the declared region holds (free at a
-start, `State.at`) and free entry registers at the top label (`AdmissibleCtl`), the A safety legs quantify over
-every such start at the text's declared domains and region (the relational, probabilistic, progress and B legs
-quantify from the model's empty start only — that restriction is stated, not hidden), a first allocation of the
-region zeroes its words (the free contents act at a crash through the recovery invariant), and the model's loader
-field is judged in the goal
-(`LoaderOkFreeCtl M.loadFree`), so a program whose recovery invariant fails on attacker-chosen contents, or that
-reads an entry register, is caught observably. The `NonVacuous` refuter of the free-start leg is such a text: a
-refused well-formed text that keeps every canonical guarantee from the empty start and breaks the free-start leg
-from an admissible free start by reading an entry register it never wrote, so it is refused exactly for the free
-start. Likewise DMA is not
+start, `State.at`), free entry registers at the top label (`AdmissibleCtl` — no text form hands a register over
+at a declared public label, so there is no declarable public entry parameter), and a free timing-cell state.
+The A safety legs, the B legs (`execsBFrom` at every `AdmissibleTCtl`), and the relational, probabilistic,
+progress, shares, composition, effects/flows/answers and fault legs quantify over every such start at the
+text's declared domains and region on both machines; inside a run, a crash restarts from a
+`RestartCtlOk`/`RestartTCtlOk` control (free admissible or canonical; the timing-cell state carries over). A
+first allocation of the region zeroes its words (the free contents act at a crash through the recovery
+invariant). Two restrictions remain, stated not hidden: B has no start-image parameter, so a first durable
+read and the first crash image in B are seeded with zero where A's free start may hold any contents — the
+`execsAFrom → execsBFrom` coupling at the same execution is therefore not stated, and the free durable
+contents are caught by A's free legs; and site reachability, the `ScOnly` B-to-A coupling and the
+deterministic transport coupling still quantify from the model's empty start. Separately, the model's loader
+field is judged in the goal (`LoaderOkFreeCtl M.loadFree`): a loader that rewrites contents or labels a
+register below the top label fails that conjunct, while a program whose recovery invariant fails on
+attacker-chosen contents, or that reads an entry register, is caught by the free-start quantification itself
+(no leg reads `M.loadFree`). The `NonVacuous` refuters of the free-start legs are such texts: refused
+well-formed texts that keep the canonical single-run guarantees (`AGuarantees`, resp. `BGuarantees`) from the
+empty start and break the free-start leg from an admissible free start by reading an entry register it never
+wrote; each refuter isolates its free-start leg against that canonical single-run family only, not against
+every canonical leg. Likewise DMA is not
 coherent or flushed by platform fiat: without the `dmaCoherent` row a device write enters a posted-write queue
 and becomes the word's contents, for every context, at its drain — the model has no incoherent per-processor
 cache (a stale value read after the drain, or a dirty cache line overwriting a neighbour word after it, is not
@@ -1341,11 +1353,14 @@ nothing and projects nothing.
     computer faults, and a program that declares no fault envelope also selects row 3 (`reliable`); a
     declared envelope covers faults of memory only (`FaultsMasked`), never faults of registers.
 7. **The goal is `GabbroGoal M₀`** (`Trusted/Goal`) for the one model `M₀` of `core/`: for every accepted
-   program and every hardware choice its rows admit, every run of A satisfies every guarantee of A — from
-   the model's empty start and from every catalogue-conformant start at the text's declared domains and
-   durable region alike, durable contents and entry registers free at the top label, with the model's
-   loader field judged (`LoaderOkFreeCtl M.loadFree`); the other A legs and every B leg quantify from the
-   model's empty start (§2.1 names the restriction) — every
+   program and every hardware choice its rows admit, the A safety legs hold from the model's empty start
+   and from every catalogue-conformant start at the text's declared domains and durable region alike,
+   durable contents, entry registers and timing-cell state free — and the B, relational, probabilistic,
+   progress, shares, composition, effects/flows/answers and fault legs hold from every such free start on
+   their machine as well, with every in-run crash restarting from a free admissible or canonical control
+   (§2.1 names the two remaining restrictions: B's zero durable seed, and the site-reachability and
+   coupling legs that still quantify from the empty start); the model's loader field is judged separately
+   (`LoaderOkFreeCtl M.loadFree`) — every
    execution in B satisfies every guarantee of B, every run of A read event by event is an execution in B,
    every release is declared, the runs of A and the executions of B are noninterferent at every observer
    level with timed observations, the program refines its ideal run, on every fair infinite run every started
