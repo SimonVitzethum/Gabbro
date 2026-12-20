@@ -99,7 +99,7 @@ theorem freshFree_append_alloc {dom : Ctx → Domain} {dur : Option (Nat × Nat)
     · simp only [Step.apply, hkeep, ↓reduceIte, List.mem_filter, ih1]
       constructor
       · intro hold
-        refine (freshIn_append herase).mpr (Or.inl ⟨hold.1, ?_, ?_, ?_, ?_, ?_⟩)
+        refine Or.inl ⟨hold.1, ?_, ?_, ?_, ?_, ?_⟩
         · simp [readStep]
         · simp [readStep]
         · intro l' hl'
@@ -127,7 +127,7 @@ theorem freshFree_append_alloc {dom : Ctx → Domain} {dur : Option (Nat × Nat)
           intro hcov
           rw [decide_eq_true hcov] at hold2
           simp only [Bool.not_true, Bool.false_eq_true] at hold2
-        refine (freshIn_append herase).mpr (Or.inl ⟨hold1, ?_, ?_, ?_, ?_, ?_⟩)
+        refine Or.inl ⟨hold1, ?_, ?_, ?_, ?_, ?_⟩
         · simp [readStep]
         · simp [readStep]
         · intro l' hl'
@@ -136,12 +136,12 @@ theorem freshFree_append_alloc {dom : Ctx → Domain} {dur : Option (Nat × Nat)
           simp [readStep] at heq
         · intro l' heq' _ w' hh' ee' hev'' hw' hloc' hwlt
           simp [readStep] at heq'
-      · rintro (⟨holdF, hu, hcl1, -, -⟩ | ⟨c', base', size', gen', owner', label', kind', purpose',
+      · rintro (⟨holdF, -, -, hcl1, -, -⟩ | ⟨c', base', size', gen', owner', label', kind', purpose',
           d', ly', shp', content', heq, -, -, -⟩)
         · refine ⟨holdF, ?_⟩
           by_cases hcov : base ≤ l ∧ l < base + size
           · exfalso
-            exact (hcl1 (readRun (State.empty dom dur) [] run).length (by omega) (by omega)).1 (by rw [hevlen]; exact absurd rfl (by simp only [readStep, Option.some.injEq, reduceCtorEq]))
+            exact absurd (hupd.mpr (by simp [hkf])) (hcl1 (fun l' hl' => by simp only [readStep, Option.some.injEq, reduceCtorEq] at hl'))
           · simp only [decide_eq_false hcov, Bool.false_or, Bool.not_false, eq_self_iff_true]
         · simp only [readStep, Option.some.injEq, reduceCtorEq] at heq
   ·
@@ -229,7 +229,7 @@ theorem freshFree_append_allocFresh {dom : Ctx → Domain} {dur : Option (Nat ×
         Execution.Faults, hkeepsiff]
       constructor
       · intro hold
-        refine Or.inl ⟨hold.1, fun h => (by simp only [readStep, Option.some.injEq, reduceCtorEq] at h), ?_, ?_, ?_⟩
+        refine Or.inl ⟨hold.1, fun h => (by simp only [readStep, Option.some.injEq, reduceCtorEq] at h), fun h => (by simp only [readStep, Option.some.injEq, reduceCtorEq] at h), ?_, ?_, ?_⟩
         · intro _ hU
           rcases hU with (⟨hh, e', a', d', hev', -, -⟩ | ⟨l', w', hh', ee', hev', -, -, -, -, -⟩) |
             (⟨c', base', size', gen', owner', label', kind', purpose', d', ly', shp', hev', -, -, -⟩ |
@@ -252,7 +252,7 @@ theorem freshFree_append_allocFresh {dom : Ctx → Domain} {dur : Option (Nat ×
             simp only [Bool.not_true, Bool.false_eq_true] at hold2)
         · intro l' heq' _ w' hh' ee' hev'' hw' hloc' hwlt
           exact heq'.elim
-      · rintro (⟨holdF, -, hcl1, hcl2, -⟩ | ⟨c', base', size', gen', owner', label', kind', purpose', d', ly', shp', content', heq, hb1, hb2, hnk⟩)
+      · rintro (⟨holdF, -, -, -, hcl2, -⟩ | ⟨c', base', size', gen', owner', label', kind', purpose', d', ly', shp', content', heq, hb1, hb2, hnk⟩)
         · refine ⟨holdF, ?_⟩
           by_cases hcov : base ≤ l ∧ l < base + size
           · exfalso
@@ -286,7 +286,7 @@ theorem freshFree_append_allocFresh {dom : Ctx → Domain} {dur : Option (Nat ×
             intro hcov
             rw [decide_eq_true hcov] at hold2
             simp only [Bool.not_true, Bool.false_eq_true] at hold2
-          refine Or.inl ⟨ih1.mp hold1, fun h => (by simp only [readStep, Option.some.injEq, reduceCtorEq] at h), ?_, ?_, ?_⟩
+          refine Or.inl ⟨ih1.mp hold1, fun h => (by simp only [readStep, Option.some.injEq, reduceCtorEq] at h), fun h => (by simp only [readStep, Option.some.injEq, reduceCtorEq] at h), ?_, ?_, ?_⟩
           · intro _ hU
             simp only [Execution.Updates, Execution.WritesAt, Execution.Zeroes, Execution.FreshAt,
               Execution.ResetsAt, Execution.Faults, hevlen', reduceCtorEq, or_false, false_or] at hU
@@ -313,7 +313,7 @@ theorem freshFree_append_allocFresh {dom : Ctx → Domain} {dur : Option (Nat ×
             (List.range size).map (fun k => base + k) ++
               ((State.empty dom dur).after run).freshFree.filter (fun l => !decide (base ≤ l ∧ l < base + size)) := by
           simp only [Step.apply, hkf, ↓reduceIte] <;> rfl
-        rintro (⟨holdF, -, hcl1, hcl2, -⟩ | ⟨c', base', size', gen', owner', label', kind', purpose', d', ly', shp', content', heq, hb1, hb2, hnk⟩)
+        rintro (⟨holdF, -, -, hcl1, -, -⟩ | ⟨c', base', size', gen', owner', label', kind', purpose', d', ly', shp', content', heq, hb1, hb2, hnk⟩)
         · rw [happly]
           simp only [List.mem_append, List.mem_map, List.mem_range, List.mem_filter]
           refine Or.inr ⟨ih1.mpr holdF, ?_⟩
