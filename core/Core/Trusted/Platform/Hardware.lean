@@ -193,12 +193,9 @@ def Hw.CryptoOk (h : Hw) : Prop :=
 
 /-- The platform assumptions beyond `CryptoOk` are the conjuncts of the definition below (a page a power
     of two of exponent at most `63`, positive durations, the unshared clock from zero, monotone).
-    Coherent DMA (row 13, `Hw.dmaCoherent`), a flush of every device translation cache at a revocation
-    (row 21, `Hw.iommuFlushOnRevoke`) and eight aligned bytes persisting atomically (row 11,
-    `Hw.persistAtomic8`) are catalogue rows a text selects, never premises of `PlatformOk`: without
-    row 13 a device write is visible only at its drain, without row 21 a device may still write
-    through the translation it cached before a revocation until a flush step empties that cache, and
-    without row 11 a crash may tear a word between its old and new durable contents. Beyond any
+    Coherent DMA (row 13), a flush of every device translation cache at a revocation (row 21) and eight
+    aligned bytes persisting atomically (row 11) are catalogue rows a text selects, never premises of
+    `PlatformOk` (their consequences are in `Goal.Legs`). Beyond any
     predicate on `Hw` the platform also owes what the legs' header lists (the host's behaviour, no
     undeclared bus master, no physical observation): timing-partition rows hold only
     where the memory controller, DRAM banks and interconnect are time-partitioned too (a timing flush only

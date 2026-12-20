@@ -107,15 +107,6 @@ def Choice.byHardware (ch : Choice) : Bool :=
 /-- The history up to the first step the hardware or the host takes by itself. -/
 def beforeHw (h : List Choice) : List Choice := h.takeWhile fun ch => !ch.byHardware
 
-/-- The expectation of `f` over the history after `n` more steps from the history `h`, under the adversary
-    `A`: a random answer is drawn with its weights, every other step is the adversary's. This fresh-draw
-    replacement is the semantics of the source only under row 17 (`Hw.freshRandom`); `ProbGuarantees`
-    gates the once-per-ask premise on that field, and a text that declares random weights or a guessing
-    bound must select the row for the goal to promise the bounds (`Goal.GabbroGoal`). -/
-def expOf (decl : Decl) (u₀ : CSys) (A : Adversary) (f : List Choice → ℚ) (n : Nat) (h : List Choice) : ℚ :=
-  expOfG (fun _ ch => (randomDraw decl ch.1).map fun r => r.2.2) (fun h ch d => withDraw decl (lastState u₀ h) ch d)
-    A f n h
-
 /-- The expectation under the source policy `fresh`: the fresh draw replaces a random answer's payload
     only where row 17 is set (`fresh = true`); without it every step is the adversary's pick, payload
     included, exactly as for an answer to any other question. -/
@@ -123,11 +114,6 @@ def expOfF (fresh : Bool) (decl : Decl) (u₀ : CSys) (A : Adversary) (f : List 
     (h : List Choice) : ℚ :=
   expOfG (fun _ ch => rndF fresh decl ch.1) (fun h ch d => withDrawF fresh decl (lastState u₀ h) ch d)
     A f n h
-
-open Classical in
-/-- The probability that the history after `n` steps from the start satisfies `P`. -/
-noncomputable def probOf (decl : Decl) (u₀ : CSys) (A : Adversary) (P : List Choice → Prop) (n : Nat) : ℚ :=
-  expOf decl u₀ A (fun h => if P h then 1 else 0) n []
 
 open Classical in
 /-- The probability under the source policy `fresh` (`expOfF`). -/
