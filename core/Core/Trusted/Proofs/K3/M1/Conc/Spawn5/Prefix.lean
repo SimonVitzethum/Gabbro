@@ -208,7 +208,7 @@ theorem hb_append_iff_gen {y : Execution} (hWF : y.WellFormed)
             fun k hk1 hk2 hev =>
               hnew.2.2.2.2.2.2 k hk1 hk2
                 (by rw [hevZ k (show k < y.size by omega)]; exact hev)⟩
-        · rw [hevZ b hj]
+        · rw [← hevZ b hj]
           exact hdrainEq
     | @trans a b c h1 h2 ih1 ih2 =>
       have hbc := (ofList_wellFormed_any (evs := evList y ++ tail) (dom := dom0)
