@@ -342,7 +342,9 @@ theorem stripText?_zero_id {cs : List Char}
     have ih' := ih hcs
     unfold stripText?
     split <;> first
-      | contradiction
+      | exact absurd rfl h1
+      | exact absurd rfl h2
+      | exact absurd rfl h3
       | (subst_eqs; rw [ih'])
 
 /-- Dropping while a predicate holds everywhere drops everything. -/
