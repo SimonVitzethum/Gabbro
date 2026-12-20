@@ -30,6 +30,11 @@ theorem drainedAt_of_newest {evs : List Ev} {l l' w u : Nat} {h : Handle} {e : E
   apply List.any_eq_true.mpr
   refine ⟨w, List.mem_range.mpr hltw, ?_⟩
   rw [hew]
+  show (e.kind.writes && decide (e.loc = l) &&
+      ((List.range u).all (fun w' => match evs[w']? with
+        | some (.devWrite _ e') => !(decide (w < w') && e'.kind.writes && decide (e'.loc = l))
+        | _ => true)) &&
+      ((List.range u).all (fun k => !(decide (w < k) && consumesAt evs l k)))) = true
   rw [Bool.and_eq_true, Bool.and_eq_true, Bool.and_eq_true]
   refine ⟨hww, decide_eq_true hloc, ?_, ?_⟩
   · apply List.all_eq_true.mpr
@@ -127,14 +132,20 @@ theorem reading_mca {dom : Ctx → Domain} {run : Run} (outside : Ctx → Bool)
       have hD : drainedAt (readRun (State.empty dom dR) [] (run.take j)) e.loc v = true := by
         exact drainedAt_of_newest hvpre hl'eq (by rw [← hpre w (hltw.trans hvl)]; exact hew) hww hlw hltw
           (fun w' h' e' hlt hw'v hev hw2 => hnewest w' h' e' hlt hw'v
-            (by show (readRun (State.empty dom dR) [] run)[w']? = some (.devWrite h' e');
-              rw [hpre w' (hw'v.trans hvl)]; exact hev) hw2)
+            (by
+              show (readRun (State.empty dom dR) [] run)[w']? = some (.devWrite h' e')
+              rw [hpre w' (hw'v.trans hvl)]
+              exact hev) hw2)
           (fun k hlt hkv hkev => hnodrain k hlt hkv
-            (by show (readRun (State.empty dom dR) [] run)[k]? = some (.drainDev e.loc);
-              rw [hpre k (hkv.trans hvl)]; exact hkev))
+            (by
+              show (readRun (State.empty dom dR) [] run)[k]? = some (.drainDev e.loc)
+              rw [hpre k (hkv.trans hvl)]
+              exact hkev))
           (fun k hlt hkv hkev => hnocrash k hlt hkv
-            (by show (readRun (State.empty dom dR) [] run)[k]? = some Ev.crash;
-              rw [hpre k (hkv.trans hvl)]; exact hkev))
+            (by
+              show (readRun (State.empty dom dR) [] run)[k]? = some Ev.crash
+              rw [hpre k (hkv.trans hvl)]
+              exact hkev))
       refine Classical.byContradiction fun hnc => ?_
       have hS : survivesIn (readRun (State.empty dom dR) [] (run.take j)) e.loc v = true := by
         apply survivesIn_iff.mpr
@@ -223,13 +234,20 @@ theorem reading_mca {dom : Ctx → Domain} {run : Run} (outside : Ctx → Bool)
         have hD : drainedAt (readRun (State.empty dom dR) [] (run.take j)) e.loc v = true := by
           exact drainedAt_of_newest hvpre hl'eq (by rw [← hpre w (hltw.trans hvl)]; exact hew) hww hlw hltw
             (fun w' h' e' hlt hw'v hev hw2 => hnewest w' h' e' hlt hw'v
-              (by rw [hpre w' (hw'v.trans hvl)]; exact hev) hw2)
+              (by
+                show (readRun (State.empty dom dR) [] run)[w']? = some (.devWrite h' e')
+                rw [hpre w' (hw'v.trans hvl)]
+                exact hev) hw2)
             (fun k hlt hkv hkev => hnodrain k hlt hkv
-            (by show (readRun (State.empty dom dR) [] run)[k]? = some (.drainDev e.loc);
-              rw [hpre k (hkv.trans hvl)]; exact hkev))
+            (by
+              show (readRun (State.empty dom dR) [] run)[k]? = some (.drainDev e.loc)
+              rw [hpre k (hkv.trans hvl)]
+              exact hkev))
             (fun k hlt hkv hkev => hnocrash k hlt hkv
-            (by show (readRun (State.empty dom dR) [] run)[k]? = some Ev.crash;
-              rw [hpre k (hkv.trans hvl)]; exact hkev))
+            (by
+              show (readRun (State.empty dom dR) [] run)[k]? = some Ev.crash
+              rw [hpre k (hkv.trans hvl)]
+              exact hkev))
         have hS : survivesIn (readRun (State.empty dom dR) [] (run.take j)) e.loc v = true := by
           apply survivesIn_iff.mpr
           right
