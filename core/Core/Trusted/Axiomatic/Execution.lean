@@ -356,9 +356,9 @@ def Execution.FreshIn (x : Execution) (i l : Nat) : Prop :=
         ∀ w' hh' ee', x.event w' = some (.devWrite hh' ee') → ee'.kind.writes = true → ee'.loc = l → w' < w →
           ∃ k, w' < k ∧ k < w ∧ (x.event k = some (.drainDev l) ∨ x.event k = some .crash ∨
             ∃ d, x.event k = some (.resetDev d)))
+open Classical in
 /-- The label a read of word `l` at `i` through a cell labelled `lb` carries: top while the word is
     unwritten fresh content, `lb` otherwise. -/
-open Classical in
 noncomputable def Execution.wordLabel (x : Execution) (i l lb : Nat) : Nat :=
   if x.FreshIn i l then 1 <<< 64 else lb
 /-- Event `p` makes the current contents of the word `l` durable: a persist of a cell that covers `l`, or a write-back
