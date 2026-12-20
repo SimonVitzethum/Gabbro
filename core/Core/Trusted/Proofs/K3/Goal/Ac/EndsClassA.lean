@@ -18,6 +18,7 @@ open Gabbro.Core.Axiomatic
 
 /-- Step classification at `p_ends` from a free start. -/
 theorem ends_class_free {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaults = false)
+    (hstable : hw.stableHw = true)
     {u : CSys} (hu : InvEndsFree u) {e : Option CEv} {v : CSys}
     (hs : CStep (elaborateText p_ends) (Decl.ofText p_ends) hw u e v) :
     InvEndsFree v ∧ EndsEvForm u e ∧ (∀ st ∈ CEv.emit e, AllowedEndsFree st) := by
@@ -35,7 +36,7 @@ theorem ends_class_free {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaults = 
         (u.ctl 0).pc = 12 ∨ (u.ctl 0).pc = 13) hC
     exact ⟨hinv, hev, ends_allowed_emit hev⟩
   | env houtStep =>
-    rcases ends_outside_free hf hcore hpend houtStep with
+    rcases ends_outside_free hf hstable hcore hpend houtStep with
       (⟨c, m, rfl, hc0, hl, hp⟩ | rfl | ⟨l, rfl⟩)
     · subst hc0
       have hev : EndsEvForm u (some (.env (.recv 0 m))) :=
@@ -79,14 +80,21 @@ theorem ends_class_free {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaults = 
     rename_i cellS wS
     have hev : EndsEvForm u (some (.noise cellS wS)) :=
       Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
-        (⟨cellS, wS, rfl⟩))))))))
+        (Or.inl ⟨cellS, wS, rfl⟩)))))))))
     exact ⟨hu', hev, ends_allowed_emit hev⟩
   | glitch hfin hcpu hout hstarted hended =>
-    rw [hc] at hcpu
-    cases hcpu
+    rcases hcpu with h | h
+    · rw [hc] at h; cases h
+    · rw [hstable] at h; cases h
+  | clockJump _ =>
+    refine ⟨hu', Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
+      ⟨_, _, rfl⟩)))))))), ?_⟩
+    exact ends_allowed_emit (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
+      (Or.inr ⟨_, _, rfl⟩))))))))
 
 /-- Reachable-state classification at `p_ends` from a free start. -/
-theorem ends_class_reaches {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaults = false) :
+theorem ends_class_reaches {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaults = false)
+    (hstable : hw.stableHw = true) :
     ∀ {s : CSys} {es : List (Option CEv)} {u : CSys}, InvEndsFree s →
     ReachesBy (CStep (elaborateText p_ends) (Decl.ofText p_ends) hw) s es u →
     InvEndsFree u ∧ (∀ e ∈ es, ∃ s, EndsEvForm s e) ∧
@@ -100,7 +108,7 @@ theorem ends_class_reaches {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaults
     · intro st hst
       cases hst
   | cons e hstep _ ih =>
-    obtain ⟨hinv, hev, hemit⟩ := ends_class_free hf hc hs hstep
+    obtain ⟨hinv, hev, hemit⟩ := ends_class_free hf hc hstable hs hstep
     obtain ⟨ihinv, ihevs, ihsteps⟩ := ih hinv
     refine ⟨ihinv, ?_, ?_⟩
     · intro e' he'
