@@ -142,7 +142,7 @@ theorem reading_lockFifo {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : R
     have hXt : (readRun (State.empty dom dR) [] run)[t]? = some (.crashWarm) := by
       rw [reading_at_step hr]
       rfl
-    exact Hb.trans (Hb.po ⟨ht1, _, _, hXa₁, hXt, rfl, rfl, by rfl⟩)
+    exact Hb.trans (hb_to_crashWarm ht1 (by simp only [hXa₁, Option.isSome_some]) hXt)
       (hb_from_crashWarm (by omega) hXt (by simp only [reading_at_step ra₂, Option.isSome_some]))
 
 /-- In the reading, the order of the events orders the sequentially consistent accesses, and a sequentially
@@ -382,7 +382,7 @@ theorem reading_scOrder {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Ru
 theorem reading_runtime {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
     (horig : AllSteps (State.empty dom dR) run (Origin decl hw))
     (hg : RunGuarantees decl (State.empty dom dR) run hw) :
-    Runtime (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR) := by
+    Runtime (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR) :=
   ⟨reading_disjoint dom hg.memorySafe (not_mem_restore_of_cryptoHygienic hg.cryptoHygienic),
     reading_freshGen _ run dom (not_mem_restore_of_cryptoHygienic hg.cryptoHygienic),
     reading_readsFrom horig hg.memorySafe (reading_hb_forward horig hg)
