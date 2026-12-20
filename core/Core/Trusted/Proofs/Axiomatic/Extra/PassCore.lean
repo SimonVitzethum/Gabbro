@@ -67,8 +67,9 @@ theorem xShB_noSw : ∀ i j, ¬ Sw xShB i j := by
       rcases hi1 with ⟨hi0, he⟩ | ⟨hi1, he⟩ <;> rcases hj with ⟨hj0, _⟩ | ⟨hj1, _⟩ <;>
         first | omega | cases he
     all_goals
-      have hc := xShB_cases _ _ hi
-      rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
+      first
+        | (have hc := xShB_cases _ _ hi; rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq)
+        | (rcases hi with hi | hi <;> (have hc := xShB_cases _ _ hi; rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq))
   · have hc := xShB_cases i _ hi
     rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
   · have hc := xShB_cases i _ hi
@@ -104,8 +105,7 @@ theorem xShB_noEndsLoses : (∀ f base gen, ¬ xShB.Ends f base gen) ∧
       rcases xShB_mem_cases (xShB_mem_of heq) with h | h <;> cases h
   · intro c h l hL
     simp only [Execution.Loses] at hL
-    rcases hL with ⟨d, a, _, heq⟩ | ⟨d, _, heq⟩ | heq | heq | heq | heq | heq | heq | ⟨_, _, heq⟩ | ⟨d, heq⟩ <;>
-    rcases hL with ⟨d, a, _, heq⟩ | ⟨d, _, heq⟩ | heq | heq | ⟨_, heq, -, -⟩ | heq | heq | ⟨_, _, heq⟩ | ⟨d, heq⟩ <;>
+    rcases hL with ⟨d, a, _, heq⟩ | ⟨d, _, heq⟩ | heq | heq | ⟨_, heq, -, -⟩ | heq | heq | heq | heq | ⟨_, _, heq⟩ | ⟨d, heq⟩ <;>
       rcases xShB_mem_cases (xShB_mem_of heq) with h | h <;> cases h
 
 /-- The unheld share run is spatially safe: it has no access. -/
@@ -171,17 +171,9 @@ theorem xShB_disjointRace : Disjoint xShB ∧ RaceFree xShB := by
         · cases heq2
       have hb0 : b = 0 := by
         rcases xShB_cases b _ heq' with ⟨h, _⟩ | ⟨_, heq2⟩
+        · exact h
+        · cases heq2
       exact absurd (ha0.trans hb0.symm) hne
-  · intro i j h1 e1 a1 d1 h2 e2 a2 d2 hi
-    obtain ⟨c, dur, _, _, heq⟩ := ha
-    obtain ⟨c', dur', _, _, heq'⟩ := hb
-    have ha0 : a = 0 := by
-      rcases xShB_cases a _ heq with ⟨h, _⟩ | ⟨_, heq2⟩
-      · exact h
-      · cases heq2
-    have hb0 : b = 0 := by
-      rcases xShB_cases b _ heq' with ⟨h, _⟩ | ⟨_, heq2⟩
-    exact absurd (ha0.trans hb0.symm) hne
   · refine ⟨?_, ?_, ?_⟩
     intro i j h1 e1 a1 d1 h2 e2 a2 d2 hi
     rcases xShB_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq

@@ -68,8 +68,7 @@ def staleStart : State := State.at (fun _ => 0) (some (0, 1)) (fun _ => 7)
 
 theorem staleStart_admissible : AdmissibleStart staleStart := by
   refine ⟨rfl, ?_, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, ?_, rfl, rfl, rfl, rfl, rfl,
-    rfl, rfl,     rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, ⟨rfl, rfl⟩⟩
-    rfl,     rfl, rfl,     rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
+    rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
   · funext l
     show (if (State.empty (fun _ => 0) (some (0, 1))).inDurable l then (7 : Nat) else 0) =
       (if (State.empty (fun _ => 0) (some (0, 1))).inDurable l then
@@ -102,8 +101,7 @@ theorem startFault_refutable :
     ¬ ∀ v : Nat, (Execution.ofList [.fault 0 7] fun _ => 0).UpdateValue 0 v → v = 0 := by
   intro h
   have hv : (Execution.ofList [.fault 0 7] fun _ => 0).UpdateValue 0 7 :=
-    Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨0, rfl⟩))))
-    Or.inr (Or.inr (Or.inr (Or.inl ⟨0, rfl⟩)))
+    Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨0, rfl⟩))))
   exact absurd (h 7 hv) (by decide)
 
 /-- The read event of an unconfined outside party at word `0` of the empty start. -/
