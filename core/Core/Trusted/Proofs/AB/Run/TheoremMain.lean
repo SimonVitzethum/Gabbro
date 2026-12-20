@@ -150,14 +150,14 @@ theorem readX_executionOf {code : Code} {decl : Decl} {hw : Hw} {dom : Ctx → D
               · intro hrevk
                 rcases hstep with ⟨_, hrevstep⟩ | ⟨d, shp, hfreestep⟩ | ⟨_, hquarstep⟩
                 · exact hio
-                · obtain ⟨c'', h'', hev⟩ := hrevk
+                · obtain ⟨c'', h'', _, hev⟩ := hrevk
                   obtain ⟨_, hs⟩ := reading_at (hev : (readRun (State.empty dom dR) [] (emitted CEv.emit es))[r]? = _)
                   obtain ⟨cap0, _, hr0, hh⟩ := readStep_revoke_inv hs.symm
                   have h1 : (emitted CEv.emit es)[r] = .revoke c'' cap0 _ :=
                     hr0
                   rw [h1] at hfreestep
                   cases hfreestep
-                · obtain ⟨c'', h'', hev⟩ := hrevk
+                · obtain ⟨c'', h'', _, hev⟩ := hrevk
                   obtain ⟨_, hs⟩ := reading_at (hev : (readRun (State.empty dom dR) [] (emitted CEv.emit es))[r]? = _)
                   obtain ⟨cap0, _, hr0, hh⟩ := readStep_revoke_inv hs.symm
                   have h1 : (emitted CEv.emit es)[r] = .revoke c'' cap0 _ :=
@@ -271,14 +271,14 @@ theorem readX_executionOf {code : Code} {decl : Decl} {hw : Hw} {dom : Ctx → D
               · intro hrevk
                 rcases hstep with ⟨_, hrevstep⟩ | ⟨d, shp, hfreestep⟩ | ⟨_, hquarstep⟩
                 · exact hio
-                · obtain ⟨c'', h'', hev⟩ := hrevk
+                · obtain ⟨c'', h'', _, hev⟩ := hrevk
                   obtain ⟨_, hs⟩ := reading_at (hev : (readRun (State.empty dom dR) [] (emitted CEv.emit es))[r]? = _)
                   obtain ⟨cap0, _, hr0, hh⟩ := readStep_revoke_inv hs.symm
                   have h1 : (emitted CEv.emit es)[r] = .revoke c'' cap0 _ :=
                     hr0
                   rw [h1] at hfreestep
                   cases hfreestep
-                · obtain ⟨c'', h'', hev⟩ := hrevk
+                · obtain ⟨c'', h'', _, hev⟩ := hrevk
                   obtain ⟨_, hs⟩ := reading_at (hev : (readRun (State.empty dom dR) [] (emitted CEv.emit es))[r]? = _)
                   obtain ⟨cap0, _, hr0, hh⟩ := readStep_revoke_inv hs.symm
                   have h1 : (emitted CEv.emit es)[r] = .revoke c'' cap0 _ :=
@@ -350,8 +350,42 @@ theorem readX_executionOf {code : Code} {decl : Decl} {hw : Hw} {dom : Ctx → D
               base).elim 0 fun c => c.2.1 + 1) := by
           rw [cellsAt_after dom dom _ p.1 (Nat.le_of_lt hpl) base]
           cases hc : ((State.empty dom dR).after ((emitted CEv.emit es).take p.1)).cells base <;> rfl
+        have hdomc : ((State.empty dom dR).after ((emitted CEv.emit es).take p.1)).dom c = dom c := by
+          rcases domCase dom (emitted CEv.emit es) c p.1 (Nat.le_of_lt hpl) with ⟨-, hdom⟩ |
+            ⟨s, hs, hcase, -⟩
+          · exact hdom
+          · rcases hcase with ⟨c0, hs0⟩ | ⟨shp, hs0⟩ | ⟨hs0, hcrashdom⟩
+            · have hconf := allSteps_at hg.outsideCleared (show s < (emitted CEv.emit es).length by omega)
+              have hseq : (emitted CEv.emit es)[s] =
+                  .spawn c0 c (((State.empty dom dR).after ((emitted CEv.emit es).take p.1)).dom c) :=
+                Option.some.inj ((List.getElem?_eq_getElem (by omega)).symm.trans hs0)
+              rw [hseq] at hconf
+              have hconf' : decl.outside c = false := hconf
+              exact absurd hc hconf'
+            · have horigs := allSteps_at horig (show s < (emitted CEv.emit es).length by omega)
+              have hseq : (emitted CEv.emit es)[s] =
+                  .switchDomain c (((State.empty dom dR).after ((emitted CEv.emit es).take p.1)).dom c) shp :=
+                Option.some.inj ((List.getElem?_eq_getElem (by omega)).symm.trans hs0)
+              rw [hseq] at horigs
+              rcases horigs with ⟨c1, -, -, hout1, hctx1, -, -⟩ | ho | ⟨hT, -, -⟩
+              · have hcc1 : c = c1 := hctx1
+                subst hcc1
+                exact absurd hc hout1
+              · exact (ho : False).elim
+              · cases hT
+            · rw [hcrashdom]
+              rcases startCase dom (emitted CEv.emit es) c p.1 (Nat.le_of_lt hpl) with ⟨-, hstart⟩ |
+                ⟨s2, hs2, hs0, -⟩
+              · exact hstart
+              · have hconf := allSteps_at hg.outsideCleared (show s2 < (emitted CEv.emit es).length by omega)
+                have hseq : (emitted CEv.emit es)[s2] =
+                    .spawn _ c (((State.empty dom dR).after ((emitted CEv.emit es).take p.1)).startDom c) :=
+                  Option.some.inj ((List.getElem?_eq_getElem (by omega)).symm.trans hs0)
+                rw [hseq] at hconf
+                have hconf' : decl.outside c = false := hconf
+                exact absurd hc hconf'
         refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨_, _, _, _, _, _, hep, ?_, hpos, hpb, hps, hbnd,
-          ⟨hgen, hlab⟩⟩))))
+⟨hgen, hlab, hdomc⟩
         exact fun b n hd => hdr b n ((empty_after_durRegion _ _ _).trans hd)
       | grant c' d cap a shp =>
         rw [hr] at ho hctx hep
@@ -381,10 +415,23 @@ theorem readX_executionOf {code : Code} {decl : Decl} {hw : Hw} {dom : Ctx → D
         cases h2
       | preempt o c' =>
         rw [hr] at ho hctx hep
-        obtain ⟨_, hout', _, _, hnoSig, _hshp⟩ := ho
+        obtain ⟨_, hout', _, _, hnoSig, hshpA⟩ := ho
         have hoc : o = c := hctx
         subst hoc
-        exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨c' , _, _, hep, hout', hnoSig⟩)))))))
+        have hfold : ∀ (l : List Cap) (acc : Nat),
+            l.foldl (fun a h => joinLabel a (cellLabel ((State.empty dom dR).after ((emitted CEv.emit es).take p.1)) h)) acc =
+              (l.map toHandle).foldl (fun a h => joinLabel a ((Execution.ofList (readRun (State.empty dom dR) [] (emitted CEv.emit es)) dom dR).createdLabelAt h p.1)) acc := by
+          intro l acc
+          induction l generalizing acc with
+          | nil => rfl
+          | cons cap rest ih =>
+            simp only [List.foldl_cons, List.map_cons]
+            rw [ih, createdLabelAt_after_take p.1 (Nat.le_of_lt hpl) cap]
+        exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨c' , _, _, hep, hout', hnoSig,
+          (heldList_read dom dom _ c' (Nat.le_of_lt hpl)).symm, by
+            rw [hshpA, heldList_read dom dom _ c' (Nat.le_of_lt hpl)]
+            congr 1
+            exact hfold _ _⟩)))))))
       | flushDev o loc gen =>
         rw [hr] at hep hctx
         have hoc : o = c := hctx
