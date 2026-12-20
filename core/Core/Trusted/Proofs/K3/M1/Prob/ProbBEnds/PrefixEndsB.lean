@@ -246,7 +246,8 @@ theorem hb_append_iff_ends {y : Execution} (hWF : y.WellFormed)
       · rcases hrev with ⟨hh, e, a, d, c, h2, hiEv, hjEv, hbase, hgen, hlt, hnc, hctx, hns⟩ |
           ⟨hh, e, c, h2, hiEv, hjEv, hbase, hgen, hlt, hnc, hctx, hns⟩ |
           ⟨hh, cg, ddg, ag, shpg, c, h2, hiEv, hjEv, hbase, hgen, hlt, hnc, hctx, hns⟩ |
-          ⟨hh, csh, ddsh, shpsh, c, h2, hiEv, hjEv, hbase, hgen, hlt, hnc, hctx, hns⟩
+          ⟨hh, csh, ddsh, shpsh, c, h2, hiEv, hjEv, hbase, hgen, hlt, hnc, hctx, hns⟩ |
+          ⟨hh, e, l, hnew, hdrain⟩
         · apply Hb.sw
           apply Or.inr
           apply Or.inr
@@ -301,6 +302,7 @@ theorem hb_append_iff_ends {y : Execution} (hWF : y.WellFormed)
           apply Or.inr
           apply Or.inr
           apply Or.inr
+          apply Or.inl
           refine ⟨hh, csh, ddsh, shpsh, c, h2, ?_, ?_, hbase, hgen, hlt, ?_, hctx, ?_⟩
           · exact (hevZ _ hi).trans hiEv
           · exact (hevZ _ hj).trans hjEv
@@ -308,6 +310,16 @@ theorem hb_append_iff_ends {y : Execution} (hWF : y.WellFormed)
             exact hnc k hk1 hk2 ((hevZ k (by omega)).symm.trans hkcr)
           · rintro ⟨s, c0, d, hsj, hsp⟩
             exact hns ⟨s, c0, d, hsj, (hevZ s (by omega)).symm.trans hsp⟩
+        · refine Hb.sw (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
+            ⟨hh, e, l, ⟨?_, hnew.2.1, hnew.2.2.1, hnew.2.2.2.1, ?_, ?_, ?_⟩, ?_⟩)))))))))
+          · exact (hevZ _ hi).symm.trans hnew.1
+          · intro w' h' e' hw1 hw2 hdev' hww
+            exact hnew.2.2.2.2.1 w' h' e' hw1 hw2 ((hevZ _ (show w' < y.size by omega)).trans hdev') hww
+          · intro k hk1 hk2 hkd
+            exact hnew.2.2.2.2.2.1 k hk1 hk2 ((hevZ _ (show k < y.size by omega)).trans hkd)
+          · intro k hk1 hk2 hkc
+            exact hnew.2.2.2.2.2.2 k hk1 hk2 ((hevZ _ (show k < y.size by omega)).trans hkc)
+          · exact (hevZ _ hj).symm.trans hdrain
     | trans h1 h2 ih1 ih2 =>
       refine Hb.trans (ih1 hi ?_) (ih2 ?_ hj)
       · have hbc := hWF.hbForward _ _ h2
@@ -333,7 +345,8 @@ theorem hb_append_iff_ends {y : Execution} (hWF : y.WellFormed)
       · rcases hrev with ⟨hh, e, a, d, c, h2, hiEv, hjEv, hbase, hgen, hlt, hnc, hctx, hns⟩ |
           ⟨hh, e, c, h2, hiEv, hjEv, hbase, hgen, hlt, hnc, hctx, hns⟩ |
           ⟨hh, cg, ddg, ag, shpg, c, h2, hiEv, hjEv, hbase, hgen, hlt, hnc, hctx, hns⟩ |
-          ⟨hh, csh, ddsh, shpsh, c, h2, hiEv, hjEv, hbase, hgen, hlt, hnc, hctx, hns⟩
+          ⟨hh, csh, ddsh, shpsh, c, h2, hiEv, hjEv, hbase, hgen, hlt, hnc, hctx, hns⟩ |
+          ⟨hh, e, l, hnew, hdrain⟩
         · apply Hb.sw
           apply Or.inr
           apply Or.inr
@@ -388,6 +401,7 @@ theorem hb_append_iff_ends {y : Execution} (hWF : y.WellFormed)
           apply Or.inr
           apply Or.inr
           apply Or.inr
+          apply Or.inl
           refine ⟨hh, csh, ddsh, shpsh, c, h2, ?_, ?_, hbase, hgen, hlt, ?_, hctx, ?_⟩
           · exact (hevZ _ hi).symm.trans hiEv
           · exact (hevZ _ hj).symm.trans hjEv
@@ -395,6 +409,16 @@ theorem hb_append_iff_ends {y : Execution} (hWF : y.WellFormed)
             exact hnc k hk1 hk2 ((hevZ k (by omega)).trans hkcr)
           · rintro ⟨s, c0, d, hsj, hsp⟩
             exact hns ⟨s, c0, d, hsj, (hevZ s (by omega)).trans hsp⟩
+        · refine Hb.sw (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
+            ⟨hh, e, l, ⟨?_, hnew.2.1, hnew.2.2.1, hnew.2.2.2.1, ?_, ?_, ?_⟩, ?_⟩)))))))))
+          · exact (hevZ _ hi).trans hnew.1
+          · intro w' h' e' hw1 hw2 hdev' hww
+            exact hnew.2.2.2.2.1 w' h' e' hw1 hw2 ((hevZ _ (show w' < y.size by omega)).symm.trans hdev') hww
+          · intro k hk1 hk2 hkd
+            exact hnew.2.2.2.2.2.1 k hk1 hk2 ((hevZ _ (show k < y.size by omega)).symm.trans hkd)
+          · intro k hk1 hk2 hkc
+            exact hnew.2.2.2.2.2.2 k hk1 hk2 ((hevZ _ (show k < y.size by omega)).symm.trans hkc)
+          · exact (hevZ _ hj).trans hdrain
     | trans h1 h2 ih1 ih2 =>
       have hbc := (ofList_wellFormed_any (evs := evList y ++ tail) (dom := dom0)
         (dur := dur)).hbForward _ _ h2
