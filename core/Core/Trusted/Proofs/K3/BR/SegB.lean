@@ -436,7 +436,7 @@ theorem seg_auxB {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false) {N 
         | ps0 =>
           rw [hφs] at hnext0
           exact seg_case_ps0 hf hc ihmain ih hup hn hn1open hφ0 hφs hentry hopenInv hnoans hlen
-            hpath hstep hpathrest hφstep actor_none actor_some hv_of_form hcr_of_form
+            hpath hstep hpathrest hx hstart hφstep actor_none actor_some hv_of_form hcr_of_form
             hnoans_snoc heq hlen' hopen_of_lab hnot mid_case tick_case touch_case crash_case
             close_case env_case_seg spec_case hnext0
         | ps1 =>
