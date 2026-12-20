@@ -269,7 +269,7 @@ theorem readX_executionOf {code : Code} {decl : Decl} {hw : Hw} {dom : Ctx → D
                     by_contra hne
                     rw [hgenU] at he
                     rw [← hgenNow] at he2
-                    exact (reading_runtime horig hg).freshGen a a2 _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ (fun h => hne h.symm) he he2
+                    exact (reading_runtime horig hg).freshGen (a := a) (b := a2) (fun h : a = a2 => hne h.symm) he he2
                   subst haa
                   have hly : cellU.layout = cellNow.layout := by
                     have h := he.symm.trans he2
@@ -447,7 +447,7 @@ theorem readX_executionOf {code : Code} {decl : Decl} {hw : Hw} {dom : Ctx → D
                     by_contra hne
                     rw [hgenU] at he
                     rw [← hgenNow] at he2
-                    exact (reading_runtime horig hg).freshGen a a2 _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ (fun h => hne h.symm) he he2
+                    exact (reading_runtime horig hg).freshGen (a := a) (b := a2) (fun h : a = a2 => hne h.symm) he he2
                   subst haa
                   have hly : cellU.layout = cellNow.layout := by
                     have h := he.symm.trans he2
