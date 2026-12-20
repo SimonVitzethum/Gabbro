@@ -55,8 +55,8 @@ def LiveAt (c i : Nat) : Prop :=
     that closes that window came since (up to `i` itself); or a party holding such a window handed it
     to `party` inside the host (`giveWin`, as a grant/share between parties on A and B), no crash or
     closing call since. The host sees these calls, never the marks of the image. -/
-inductive WindowOpen (party a i : Nat) (w : Bool) : Prop where
-  | program {g s k n args r ps base size w'} :
+inductive WindowOpen : Nat → Nat → Nat → Bool → Prop where
+  | program {party a i g s k n args r ps base size w'} :
       g < i → tr[g]? = some (s, SEv.call k n args r ps) →
       img.io.grants n args = some (party, base, size, w') →
       base / hw.pageBytes * hw.pageBytes ≤ a →
@@ -65,7 +65,7 @@ inductive WindowOpen (party a i : Nat) (w : Bool) : Prop where
       (∀ j s' k' n' args' r' ps', g < j → j ≤ i → tr[j]? = some (s', SEv.call k' n' args' r' ps') →
         img.io.revokes n' args' ≠ some (party, base)) →
       WindowOpen party a i w
-  | transfer {g s src base size w'} :
+  | transfer {party a i g s src base size w'} :
       g < i → tr[g]? = some (s, SEv.giveWin src party base size w') →
       base / hw.pageBytes * hw.pageBytes ≤ a →
       a < (base + size + hw.pageBytes - 1) / hw.pageBytes * hw.pageBytes →
@@ -272,8 +272,8 @@ right itself (as in A and B,
 def Confined : Prop :=
   (∀ i k to base keep w, tr.thread i = some k → tr.op img i = some (.give to base keep w) →
     HoldsWith tr img k base i w ∧ (∃ c s l, Allocates tr img c base s l ∧ LiveAt tr img c i) ∧
-    (img.decl.outside dst = true ∨ img.decl.device dst = true → (∀ c s l, Allocates tr img c base s l →
-      LiveAt tr img c i → LFlows l (img.decl.partyLabel dst)) ∧
+    (img.decl.outside to = true ∨ img.decl.device to = true → (∀ c s l, Allocates tr img c base s l →
+      LiveAt tr img c i → LFlows l (img.decl.partyLabel to)) ∧
       ∃ s n args r ps c size l, tr[i]? = some (s, SEv.call k n args r ps) ∧
         img.io.grants n args = some (to, base, size, w) ∧ Allocates tr img c base size l ∧ LiveAt tr img c i ∧
         base % hw.pageBytes = 0 ∧ size % hw.pageBytes = 0)) ∧
