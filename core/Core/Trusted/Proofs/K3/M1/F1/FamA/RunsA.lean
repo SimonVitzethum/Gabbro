@@ -410,7 +410,7 @@ theorem cstep_f1_class {code : Code} {decl : Decl} {K Ls Ch : Nat}
       · intro c r
         by_cases hcd : c = d
         · subst hcd
-          simp only [afterOutside, upd, if_pos rfl, ↓reduceIte, Ctl.init]
+          simp only [afterOutside, upd, eq_self_iff_true, if_true, Ctl.init]
           exact ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
         · simp only [afterOutside, upd, if_neg hcd]
           exact hctlInv c r
@@ -439,7 +439,7 @@ theorem cstep_f1_class {code : Code} {decl : Decl} {K Ls Ch : Nat}
         | exact absurd h (fun hh => by rw [hc] at hh; cases hh)
         | exact absurd h (fun hh => by rw [hstable] at hh; cases hh)
   | clockJump _ =>
-    refine ⟨⟨href, hpcInv, hpcOther, hctlInv⟩, Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨_, _, rfl⟩))))))), ?_⟩
+    refine ⟨⟨href, hpcInv, hpcOther, hctlInv⟩, Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨_, _, rfl⟩)))))))), ?_⟩
     exact f1_allowed_emit (h := h) (K := K) (u := u) (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨_, _, rfl⟩)))))))))
 
 /-- Reachable-state classification at F1 (`f1_class`): by induction on the run. -/
