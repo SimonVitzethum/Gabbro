@@ -149,11 +149,6 @@ theorem xFlow_memory :
     intro a b b1 s1 g1 o1 l1 k1 p1 b2 s2 g2 o2 l2 k2 p2 ha hb hne h1 h2
     rcases ha with ⟨c, dur, _, _, heq⟩ | ⟨c, dur, _, _, _, heq⟩ <;>
       have hc := xFlow_cases a _ heq <;> rcases hc with ⟨_, heq2⟩ <;> cases heq2
-  · intro i j h1 e1 a1 d1 h2 e2 a2 d2 hi hj hctx hlo hwr hat
-    obtain ⟨c, dur, _, _, heq⟩ := ha
-    have hc := xFlow_cases a _ heq
-    rcases hc with ⟨_, heq2⟩
-    cases heq2
   · refine ⟨?_, ?_, ?_⟩
     intro i j h1 e1 a1 d1 h2 e2 a2 d2 hi hj hctx hlo hwr hat
     have hc := xFlow_cases i _ hi
