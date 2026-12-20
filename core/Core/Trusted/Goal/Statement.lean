@@ -53,10 +53,8 @@ def GabbroGoal (M : CodeModel) : Prop :=
         some (.allocS k st sz lb 1 pu ly ex)) →
     5 ∈ M.rowsOf p ∧ 10 ∈ M.rowsOf p ∧ 12 ∈ M.rowsOf p ∧ 15 ∈ M.rowsOf p ∧ 23 ∈ M.rowsOf p) ∧
   -- A text holding a secret (any label above zero: question, outside clearance, device writes at its domain
-  -- level, a bound, a labelled allocation/send, or a constant-time comparison) selects rows 5, 12, 15, which
-  -- keep secrets out of timing/transient behaviour, and the blind S contract `os 1` (a non-blind host could
-  -- carry a secret from an earlier call's history into a later answer). The trigger overapproximates
-  -- deliberately.
+  -- level, a bound, a labelled allocation/send, or a constant-time comparison) selects rows 5, 12, 15 and
+  -- the blind S contract `os 1`. The trigger overapproximates deliberately.
   (∀ p, M.accepts p →
     ((∃ q, labelOfText p q ≠ 0) ∨
       (∃ c, (M.decl p).clearance c ≠ 0) ∨

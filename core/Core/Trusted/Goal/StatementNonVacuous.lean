@@ -413,8 +413,7 @@ def CodeModel.NonVacuous (M : CodeModel) : Prop :=
     (∀ c, (M.decl p).outside c = true → 32 * c ∈ rowsOfText p) ∧
     ((devicesOfText p ≠ [] ∨ (∃ c, (M.decl p).outside c = true)) →
       13 ∈ rowsOfText p ∧ 21 ∈ rowsOfText p ∧ 22 ∈ rowsOfText p)) ∧
-  -- The blind-contract conjunct of `GabbroGoal` is not vacuous, with the refusal ground pinned: a refused
-  -- well-formed secret text (the full trigger) that selects every other forced row but contract `0`.
+  -- The blind-contract conjunct is not vacuous, refusal ground pinned (`osOfText ≠ 1`, all else forced).
   (∃ p, ¬ M.accepts p ∧ WellFormedText p ∧
     ((∃ q, labelOfText p q ≠ 0) ∨ (∃ c, (M.decl p).clearance c ≠ 0) ∨
           (∃ c, (M.decl p).device c = true ∧ (M.decl p).level (domainsOfText p c) ≠ 0) ∨

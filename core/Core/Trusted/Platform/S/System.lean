@@ -158,18 +158,15 @@ def SLink.dstOf (l : SLink) (e : Nat × Nat × Nat × Nat) : Nat :=
 /-- The two ends of a link, each with its program, channel, peer program and peer channel. -/
 def SLink.ends (l : SLink) : List (Nat × Nat × Nat × Nat) := [(l.a, l.ch₁, l.b, l.ch₂), (l.b, l.ch₂, l.a, l.ch₁)]
 
-/-- The two programs of a link declare its session dually (the same transitions, from opposite sides),
-    and the link respects labels, as A's `LinksFlow`: the label of each sending channel flows into the
-    label the peer declares for the question its messages arrive as, so no link launders a secret into a
-    lower-labelled question. -/
+/-- The two programs of a link declare its session dually (same transitions, opposite sides), and the link
+    respects labels, as A's `LinksFlow`: each sending channel's label flows into the peer's arrival label. -/
 def DualLink (imgs : Nat → SImage) (l : SLink) : Prop :=
   ∃ q q' side ts, (imgs l.a).decl.session l.ch₁ = some (q, side, ts) ∧
     (imgs l.b).decl.session l.ch₂ = some (q', !side, ts) ∧
     LFlows l.ch₁ ((imgs l.b).decl.qlabel l.ch₂) ∧ LFlows l.ch₂ ((imgs l.a).decl.qlabel l.ch₁)
 
-/-- At most one link out of each (program, channel): a send on a channel is the message of the one end
-    that leaves it, never of a second peer's link from the same channel (as A's `DualSessions` keeps one
-    wire out of each program and channel). Feeding a channel from several links stays allowed. -/
+/-- At most one link out of each (program, channel), as A's `DualSessions` keeps one wire out of each
+    program and channel; feeding a channel from several links stays allowed. -/
 def SourceUnique (w : List SLink) : Prop :=
   ∀ l ∈ w, ∀ l' ∈ w, ∀ e ∈ l.ends, ∀ e' ∈ l'.ends,
     e.1 = e'.1 → e.2.1 = e'.2.1 → e = e'
@@ -198,9 +195,8 @@ def ThreadCtxAt (img : SImage) (tr : STrace) (j k c : Nat) : Prop :=
     holds at the receiver (a send on the channel whose receiver carries it arrives only after every
     earlier send on it, and later), every receipt on a linked channel by a thread standing in the
     wire's context (`SLink.dstOf`, static in the wiring as `Wire.dst` on A and B) is a delivered
-    send where that row holds at the receiver (a receipt by a thread of another context may be
-    forged, as on A and B at contexts other than the wire's; and under that row one receipt index
-    binds at most one send, as B's `SysExecB`), and the system ran in one causal
+    send where that row holds at the receiver (receipts by other contexts may be forged, as on A and
+    B; under that row one receipt index binds at most one send), and the system ran in one causal
     order (`rank`): each program's
     steps in trace order and every delivered send before its receipt (as in A and B). -/
 def SysRun (imgs : Nat → SImage) (oss : Nat → Os) (hws : Nat → SHw) (n : Nat) (w : List SLink)
@@ -368,11 +364,10 @@ def SystemFairS (imgs : Nat → SImage) (oss : Nat → Os) (hws : Nat → SHw) (
     (trs : Nat → Nat → STrace) (dlvs : Nat → Nat → Nat → Option Nat) : Prop :=
   FairSysS imgs oss hws n w trs dlvs
 
-/-- The system kept on S: when every link is declared dually and label-respecting (`DualLink`), at most
-    one link leaves each (program, channel) (`SourceUnique`), in every system run the messages over a link
-    flow from its sending channel into the peer's arrival label (as A's `LinksFlow` conclusion) and, over
-    every stretch between crashes of an end's program, walk its session from the start state again, as
-    each end sees them (as in A and B, whatever the order of the links), where both ends'
+/-- The system kept on S: when every link is declared dually and label-respecting (`DualLink`), at most one
+    link leaves each channel (`SourceUnique`), messages flow into the peer's arrival label (as A's
+    `LinksFlow`) and, over every stretch between crashes, walk the session from its start state again, as
+    each end sees them (as in A and B), where both ends'
     hardware carries `authenticLink`;
     and when moreover the links go up from lower to higher programs, a thread of a program that has not exited
     and is not under a pending stop
