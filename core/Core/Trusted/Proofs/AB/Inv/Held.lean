@@ -224,8 +224,12 @@ theorem lose_kept {s : State} {pre : List Ev} {r : Step} {x : Execution} {n : Na
     rw [if_pos rfl] at h
     exact absurd rfl (mem_filter_ne h).2
   · obtain ⟨cap0, rfl, hh⟩ := readStep_protect_inv he
-    have hl : cap0.loc = cap.loc := (congrArg Handle.base hh).trans hb0
-    have hg : cap0.gen = cap.gen := (congrArg Handle.gen hh).trans hg0
+    have hl : cap0.loc = cap.loc := by
+      rw [← hh] at hb0
+      exact hb0
+    have hg : cap0.gen = cap.gen := by
+      rw [← hh] at hg0
+      exact hg0
     change cap ∈ (if c = c then (s.held c).map
         (fun x => if x.loc = cap0.loc ∧ x.gen = cap0.gen then { x with write := false } else x)
       else s.held c) at h
