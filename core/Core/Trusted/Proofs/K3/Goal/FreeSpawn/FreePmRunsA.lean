@@ -157,7 +157,7 @@ theorem pmRefInvFree_init {s : State} (hs : AdmissibleStart s)
   refine ⟨?_, ?_, fun c _ => congrFun hended c, hdom, fun c => (congrFun hstartDom c).trans (hdom c),
     fun l => congrFun hcells l, fun l => ?_, fun l => ?_, hdurn, hasked, haskedBy, hprompted,
     hdirty, fun lk => congrFun hlocks lk, fun c lk => congrFun (congrFun hticket c) lk,
-    fun c => congrFun hheld c, ?_, hdevPending⟩
+    fun c => congrFun hheld c, ?_, hdevPending.1⟩
   · rw [congrFun hstarted 0]
     rfl
   · intro c hc

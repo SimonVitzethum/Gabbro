@@ -233,7 +233,8 @@ theorem k3m1_nv228_j10 {M : CodeModel} (hE : M.elaborate = elaborateText)
         ⟨c, v, e, a, d, c', hh, hi, hj, -, -, -, -, -⟩ |
         ⟨c, v, e, c', hh, hi, hj, -, -, -, -, -⟩ |
         ⟨c, v, dd, a, shp, c', hh, hi, hj, -, -, -, -, -⟩ |
-        ⟨c, v, dd, shp, c', hh, hi, hj, -, -, -, -, -⟩ <;>
+        ⟨c, v, dd, shp, c', hh, hi, hj, -, -, -, -, -⟩ |
+        ⟨c, v, e, l, hi, hj, -, -, -, -⟩ <;>
         first
           | exact absurd hj (hnoRevoke j _ _)
           | exact absurd hj (hnoCrash j)

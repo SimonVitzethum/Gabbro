@@ -393,6 +393,6 @@ theorem pBigInvFree_init {M : CodeModel} (hM : M.elaborate = elaborateText)
       fun h => absurd h (by omega), fun h => absurd h (by omega),
       fun h => absurd h (by omega)⟩
   · exact hshapeLab
-  · exact hdevPending
+  · exact hdevPending.1
 
 end Gabbro.Core.Goal.M1

@@ -372,8 +372,8 @@ theorem hbEraseB12_bound : ∀ {i j : Nat}, Hb xEraseB12 i j → i < 15 →
         ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ |
         ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ <;>
         simp only [allocEv16, spawnEvB11, storeEvB12, eraseEvB12, tickEvB11, touchEvB11, tickEvN, touchEvN, reduceCtorEq] at hcase
-    · obtain ⟨-, -, -, -, evj⟩ := h
-      have hjc := evsEraseB12_cases evj
+    · obtain ⟨hh, e, l, hw, evjd⟩ := h
+      have hjc := evsEraseB12_cases evjd
       rcases hjc with ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ |
         ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ |
         ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ |

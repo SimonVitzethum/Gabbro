@@ -194,6 +194,8 @@ theorem sw_recvMap {φ : Nat → Ev → Ev} (hφ : recvOnly φ) (x : Execution) 
   have hcr : ∀ k : Nat,
       (recvMap φ x).event k = some .crash ↔ x.event k = some .crash :=
     fun k => recvMap_event_eq_of_not_recv hφ (fun c m hc => by cases hc)
+  have hdrain : ∀ k l, (recvMap φ x).event k = some (.drainDev l) ↔ x.event k = some (.drainDev l) :=
+    fun k l => recvMap_event_eq_of_not_recv hφ (fun c m hc => by cases hc)
   simp only [Gabbro.Core.Axiomatic.Sw]
   constructor <;> intro h
   · rcases h with ⟨h1, e1, a1, d1, h2, e2, a2, d2, hi1, hi2, hw, hr, ha, hrf, hloc, hlt⟩ |
@@ -202,7 +204,7 @@ theorem sw_recvMap {φ : Nat → Ev → Ev} (hφ : recvOnly φ) (x : Execution) 
       ⟨hh, e, a, d, c, h2, hi1, hi2, hb, hg, hlt, hncrash, hctxne, hnospawn⟩ |
       ⟨hh, e, c, h2, hi1, hi2, hb, hg, hlt, hncrash, hctxne, hnospawn⟩ |
       ⟨hh, cg, ddg, ag, shpg, c, h2, hi1, hi2, hb, hg, hlt, hncrash, hctxne, hnospawn⟩ |
-      ⟨hh, csh, ddsh, shpsh, c, h2, hi1, hi2, hb, hg, hlt, hncrash, hctxne, hnospawn⟩
+      ⟨hh, csh, ddsh, shpsh, c, h2, hi1, hi2, hb, hg, hlt, hncrash, hctxne, hnospawn⟩ | ⟨hh, e, l, hw, hjEv⟩
     · exact Or.inl ⟨h1, e1, a1, d1, h2, e2, a2, d2, (hacc i h1 e1 a1 d1).mp hi1,
         (hacc j h2 e2 a2 d2).mp hi2, hw, hr, ha, hrf, hloc, hlt⟩
     · exact Or.inr (Or.inl h)
@@ -254,17 +256,22 @@ theorem sw_recvMap {φ : Nat → Ev → Ev} (hφ : recvOnly φ) (x : Execution) 
         (hgrant i cg ddg hh ag shpg).mp hi1, (hrev j c h2).mp hi2, hb, hg, hlt,
         fun k k1 k2 hev => hncrash k k1 k2 ((hcr k).mpr hev), hctxne,
         fun ⟨s, c0, d0, hsj, hev⟩ => hnospawn ⟨s, c0, d0, hsj, (hspawn s c0 cg d0).mpr hev⟩⟩)))))))
-    · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨hh, csh, ddsh, shpsh, c, h2,
+    · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨hh, csh, ddsh, shpsh, c, h2,
         (hshare i csh ddsh hh shpsh).mp hi1, (hrev j c h2).mp hi2, hb, hg, hlt,
         fun k k1 k2 hev => hncrash k k1 k2 ((hcr k).mpr hev), hctxne,
-        fun ⟨s, c0, d0, hsj, hev⟩ => hnospawn ⟨s, c0, d0, hsj, (hspawn s c0 csh d0).mpr hev⟩⟩)))))))
+        fun ⟨s, c0, d0, hsj, hev⟩ => hnospawn ⟨s, c0, d0, hsj, (hspawn s c0 csh d0).mpr hev⟩⟩))))))))
+    · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨hh, e, l,
+        ⟨(hdev i hh e).mp hw.1, hw.2.1, hw.2.2.1, hw.2.2.2.1,
+          fun w' h' e' a b hev c => hw.2.2.2.2.1 w' h' e' a b ((hdev w' h' e').mpr hev) c,
+          fun k hk1 hk2 hev => hw.2.2.2.2.2.1 k hk1 hk2 ((hdrain k l).mpr hev),
+          fun k a b hev => hw.2.2.2.2.2.2 k a b ((hcr k).mpr hev)⟩, (hdrain j l).mp hjEv⟩)))))))))
   · rcases h with ⟨h1, e1, a1, d1, h2, e2, a2, d2, hi1, hi2, hw, hr, ha, hrf, hloc, hlt⟩ |
       h | ⟨c, c', d, e, hlt, hi1, hi2, hctx, hof⟩ | ⟨c, c', hi1, hi2, hlt⟩ |
       ⟨hlt, (⟨c, c', hs, e, hjpre, hi2, hcases⟩ | ⟨c0, c1, hs, c2, hi1, hi2⟩)⟩ |
       ⟨hh, e, a, d, c, h2, hi1, hi2, hb, hg, hlt, hncrash, hctxne, hnospawn⟩ |
       ⟨hh, e, c, h2, hi1, hi2, hb, hg, hlt, hncrash, hctxne, hnospawn⟩ |
       ⟨hh, cg, ddg, ag, shpg, c, h2, hi1, hi2, hb, hg, hlt, hncrash, hctxne, hnospawn⟩ |
-      ⟨hh, csh, ddsh, shpsh, c, h2, hi1, hi2, hb, hg, hlt, hncrash, hctxne, hnospawn⟩
+      ⟨hh, csh, ddsh, shpsh, c, h2, hi1, hi2, hb, hg, hlt, hncrash, hctxne, hnospawn⟩ | ⟨hh, e, l, hw, hjEv⟩
     · exact Or.inl ⟨h1, e1, a1, d1, h2, e2, a2, d2, (hacc i h1 e1 a1 d1).mpr hi1,
         (hacc j h2 e2 a2 d2).mpr hi2, hw, hr, ha, hrf, hloc, hlt⟩
     · exact Or.inr (Or.inl h)
@@ -312,11 +319,15 @@ theorem sw_recvMap {φ : Nat → Ev → Ev} (hφ : recvOnly φ) (x : Execution) 
         (hgrant i cg ddg hh ag shpg).mpr hi1, (hrev j c h2).mpr hi2, hb, hg, hlt,
         fun k k1 k2 hev => hncrash k k1 k2 ((hcr k).mp hev), hctxne,
         fun ⟨s, c0, d0, hsj, hev⟩ => hnospawn ⟨s, c0, d0, hsj, (hspawn s c0 cg d0).mp hev⟩⟩)))))))
-    · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨hh, csh, ddsh, shpsh, c, h2,
+    · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨hh, csh, ddsh, shpsh, c, h2,
         (hshare i csh ddsh hh shpsh).mpr hi1, (hrev j c h2).mpr hi2, hb, hg, hlt,
         fun k k1 k2 hev => hncrash k k1 k2 ((hcr k).mp hev), hctxne,
-        fun ⟨s, c0, d0, hsj, hev⟩ => hnospawn ⟨s, c0, d0, hsj, (hspawn s c0 csh d0).mp hev⟩⟩)))))))
-
+        fun ⟨s, c0, d0, hsj, hev⟩ => hnospawn ⟨s, c0, d0, hsj, (hspawn s c0 csh d0).mp hev⟩⟩))))))))
+    · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨hh, e, l,
+        ⟨(hdev i hh e).mpr hw.1, hw.2.1, hw.2.2.1, hw.2.2.2.1,
+          fun w' h' e' a b hev c => hw.2.2.2.2.1 w' h' e' a b ((hdev w' h' e').mp hev) c,
+          fun k hk1 hk2 hev => hw.2.2.2.2.2.1 k hk1 hk2 ((hdrain k l).mp hev),
+          fun k a b hev => hw.2.2.2.2.2.2 k a b ((hcr k).mp hev)⟩, (hdrain j l).mpr hjEv⟩)))))))))
 /-- Happens-before is the same for a partner execution. -/
 theorem hb_recvMap {φ : Nat → Ev → Ev} (hφ : recvOnly φ) (x : Execution) {i j : Nat} :
     Hb (recvMap φ x) i j ↔ Hb x i j := by

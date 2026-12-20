@@ -134,6 +134,11 @@ theorem k3m1_nv277 {M : CodeModel} (hE : M.elaborate = elaborateText)
     induction n with
     | zero => exact hdomInit
     | succ k ih => rw [r277State_succ]; exact ih
+  have hpend277 : ∀ n, (r277State (M := M) n).ref.devPending = [] := by
+    intro n
+    induction n with
+    | zero => rfl
+    | succ k ih => rw [r277State_succ]; exact ih
   have hctlOther : ∀ (n : Nat) (c : Ctx), c ≠ 0 →
       (r277State (M := M) n).ctl c = Ctl.init (M.code r277) c := by
     intro n
@@ -226,23 +231,27 @@ theorem k3m1_nv277 {M : CodeModel} (hE : M.elaborate = elaborateText)
   refine ⟨r277, h, by simp only [hacc, Bool.false_eq_true, not_false_eq_true],
     r277_wellFormed, hrows, hcpuF, r277State, r277Label, ⟨rfl, fun n => Or.inl (hstep n)⟩,
     ?_, ?_⟩
-  · -- fairness: context `0` acts at every step; no other context is ever enabled
-    intro c henabled n
-    by_cases hc : c = 0
-    · subst hc
-      exact ⟨n, Nat.le_refl n, none, false, 1, 0, 0, false, rfl⟩
-    · exfalso
-      obtain ⟨m, -, hm⟩ := henabled 0
-      obtain ⟨r', v', d', cell', w', rd', t', hstep'⟩ := hm
-      cases hstep' with
-      | act _ _ hstarted' _ _ _ =>
-        have hc0 : c = 0 := by
-          have h2 : decide (c = 0) = true := by
-            rw [← hstartedAll m c]
-            exact hstarted'
-          simp only [decide_eq_true_eq] at h2
-          exact h2
-        exact hc hc0
+  · refine ⟨?_, ?_⟩
+    · intro c henabled n
+      by_cases hc : c = 0
+      · subst hc
+        exact ⟨n, Nat.le_refl n, none, false, 1, 0, 0, false, rfl⟩
+      · exfalso
+        obtain ⟨m, -, hm⟩ := henabled 0
+        obtain ⟨r', v', d', cell', w', rd', t', hstep'⟩ := hm
+        cases hstep' with
+        | act _ _ hstarted' _ _ _ =>
+          have hc0 : c = 0 := by
+            have h2 : decide (c = 0) = true := by
+              rw [← hstartedAll m c]
+              exact hstarted'
+            simp only [decide_eq_true_eq] at h2
+            exact h2
+          exact hc hc0
+    · intro l n _ hpendq
+      obtain ⟨c, via, ev, hm, -⟩ := hpendq n (Nat.le_refl n)
+      rw [hpend277 n] at hm
+      cases hm
   · -- no progress: no step synchronises, and the context never waits or ends
     intro hprog
     have htail : ∃ N, ∀ m, N ≤ m →
