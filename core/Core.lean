@@ -19,7 +19,7 @@ public import Core.MemoryModel.Consistency
 public import Core.MemoryModel.DRF
 public import Core.MemoryModel.DRFSc
 public import Core.MemoryModel.Arch
-public import Core.Trusted.Platform.IdealA
+public import Core.Staged.Platform.IdealA
 public import Core.Trusted.Proofs.Platform.BaseImpl.Base
 public import Core.Trusted.Proofs.Platform.BaseImpl.ImplA
 public import Core.MemoryModel.Exhibits
@@ -31,6 +31,7 @@ public import Core.Trusted.Platform.Devices
 public import Core.Trusted.Runs.CodeOutside
 public import Core.Trusted.Code
 public import Core.Trusted.Runs.CodeTransient
+public import Core.Trusted.Axiomatic.Thread.Base2
 public import Core.Trusted.Axiomatic.Thread
 public import Core.Trusted.Properties
 public import Core.Trusted.Properties2
@@ -208,7 +209,7 @@ public import Core.Trusted.Platform.S.Prob
 public import Core.Trusted.Platform.S.System
 public import Core.Trusted.Platform.S.Contract
 public import Core.Trusted.Platform.S.Rules
-public import Core.Trusted.Textbook
+public import Core.Staged.Textbook
 public import Core.Katalog.Rows.Mma.Zeilen
 public import Core.Katalog.Rows.Form
 public import Core.Katalog.Rows.Beispiel
@@ -228,14 +229,14 @@ public import Core.Waechter.Table.RootImports3
 public import Core.Trusted.Decl.Text
 public import Core.Trusted.Decl.TextWords
 public import Core.Trusted.Decl.Ast
-public import Core.Trusted.Decl.Print
+public import Core.Staged.Decl.Print
 public import Core.Trusted.Proofs.Decl.RoundTrip
-public import Core.Trusted.Decl.PrintText
+public import Core.Staged.Decl.PrintText
 public import Core.Trusted.Proofs.Decl.LiteralWords
 public import Core.Trusted.Proofs.Decl.TextInstances
-public import Core.Trusted.Decl.DeviceNames
+public import Core.Staged.Decl.DeviceNames
 public import Core.Trusted.Proofs.Decl.DeclWords
-public import Core.Trusted.Decl.PrintDecl
+public import Core.Staged.Decl.PrintDecl
 public import Core.Trusted.Proofs.Decl.DeclRoundTrip
 public import Core.Trusted.Proofs.Decl.PrintDeclText
 public import Core.Trusted.Proofs.Decl.PrintTheorems
@@ -250,8 +251,8 @@ public import Core.Trusted.Proofs.Decl.LexedTokensUnique
 public import Core.Trusted.Proofs.Decl.Tokens
 public import Core.Trusted.Proofs.Decl.WellFormed
 public import Core.Trusted.Decl.Elaborate
-public import Core.Trusted.Decl.Tokens
-public import Core.Trusted.Decl.Inventory
+public import Core.Staged.Decl.Tokens
+public import Core.Staged.Decl.Inventory
 public import Core.Trusted.Decl.WellFormed
 
 
@@ -261,7 +262,7 @@ public import Core.Trusted.Proofs.Ref.TextbookProofs
 public import Core.Trusted.Proofs.Ref.TextbookSatisfiable
 public import Core.Trusted.Proofs.Ref.FreeCreator
 public import Core.Trusted.Proofs.Ref.ProtectRegister
-public import Core.Trusted.Axiomatic
+public import Core.Staged.Axiomatic
 public import Core.Trusted.Proofs.Axiomatic.Constructions
 public import Core.Trusted.Proofs.Axiomatic.IndepA.IndepACommon
 public import Core.Trusted.Proofs.Axiomatic.IndepA.IndepATemporal

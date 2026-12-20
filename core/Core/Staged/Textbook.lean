@@ -139,6 +139,7 @@ def ctxEndsCleanAt (s : State) : Step → Prop
 def CtxEndsClean (init : State) (steps : Run) : Prop := AllSteps init steps ctxEndsCleanAt
 
 /-- Leak freedom gives clean context ends: no context ends holding a live allocation a context of the program created.
+  Staged: this module enters the trusted base with the textbook leg, when a goal leg over it is stated.
 -/
 def leakFree_cleanAussage : Prop :=
   ∀ (init : State) (steps : Run), LeakFree init steps → CtxEndsClean init steps

@@ -57,11 +57,13 @@ public meta def readCoreSources (root : FilePath) : IO (Array Source × Array St
 /-- Tier 1 of the trusted base (PERFECT-MODEL §7): the bases A and B, their properties and shared texts,
     the goal, and the declaration reader `Decl.Text`. Every guarantee is trusted only through these files;
     they must stay below `trustedBaseLimit` weighted lines in total and import nothing but the counted
-    trusted modules (`trustedPureModules`) and the libraries (the base is standalone). Tier-1-ness is
-    this list, not a directory: a module is tier 1 iff it is listed here. A module that belongs to tier 1
-    is listed here, so that growing the trusted text is a visible change of this file. Proof-only files
-    stay outside the list (they live in `Core/Trusted/Proofs/`). The hardware rows are tier 3
-    (`trustedHardwareModules`), counted separately. -/
+    trusted modules (`trustedPureModules`) and the libraries (the base is standalone). Tier 1 is exactly
+    the modules under `core/Core/Trusted/` outside `Proofs/`, minus tier 3: every such module stands in
+    exactly one of the two lists, and the union is exactly the import closure of the goal, so growing the
+    trusted text is a visible change of this file. Modules a later step brings into the goal wait in
+    `core/Core/Staged/` and are trusted only once moved here; no counted module imports a staged module.
+    Proof-only files stay outside the lists (they live in `Core/Trusted/Proofs/`). The hardware rows are
+    tier 3 (`trustedHardwareModules`), counted separately. -/
 public meta def trustedBaseModules : List Name := [
    `Core.Trusted.Event, `Core.Trusted.Axiomatic.Vocabulary, `Core.Trusted.Axiomatic.Execution,
    `Core.Trusted.Axiomatic.Memory, `Core.Trusted.Axiomatic.Control, `Core.Trusted.Axiomatic.Flow,
@@ -73,7 +75,8 @@ public meta def trustedBaseModules : List Name := [
    `Core.Trusted.Decl.WellFormed, `Core.Trusted.Reading, `Core.Trusted.Ideal, `Core.Trusted.Instr,
    `Core.Trusted.Platform.Start, `Core.Trusted.Code, `Core.Trusted.Runs.CodeOutside,
    `Core.Trusted.Runs.CodeTransient,
-   `Core.Trusted.Axiomatic.ThreadBase, `Core.Trusted.Axiomatic.Thread, `Core.Trusted.Axiomatic.Bounds,
+   `Core.Trusted.Axiomatic.Thread.Base, `Core.Trusted.Axiomatic.Thread.Base2,
+   `Core.Trusted.Axiomatic.Thread, `Core.Trusted.Axiomatic.Bounds,
    `Core.Trusted.Axiomatic.Secrecy, `Core.Trusted.Axiomatic.Liveness, `Core.Trusted.Axiomatic.Behaviour,
    `Core.Trusted.Runs.Fair, `Core.Trusted.Runs.Draws, `Core.Trusted.Runs.Prob, `Core.Trusted.Runs.Compose,
    `Core.Trusted.Runs.Shared, `Core.Trusted.Runs.Forms, `Core.Trusted.Runs.ProbSecure,
@@ -103,9 +106,21 @@ public meta def trustedHardwareModules : List Name := [
 /-- Whether a module name matches the tier-3 hardware pattern of PERFECT-MODEL §7: `Platform/Hardware`,
     a `Platform/Devices*` module or a `Platform/S/*` module. -/
 private meta def isHardwareModule (name : Name) : Bool :=
-  name == `Core.Trusted.Platform.Hardware ||
+  name.toString.startsWith "Core.Trusted.Platform.Hardware" ||
     name.toString.startsWith "Core.Trusted.Platform.Devices" ||
+    name == `Core.Trusted.Platform.S ||
     name.toString.startsWith "Core.Trusted.Platform.S."
+
+/-- Whether a module waits in `core/Core/Staged/`, outside the trusted base until a later step moves
+    it under `core/Core/Trusted/`. -/
+private meta def isStagedModule (name : Name) : Bool :=
+  name == `Core.Staged || name.toString.startsWith "Core.Staged."
+
+/-- Whether a module stands under `core/Core/Trusted/` outside `Proofs/`: exactly the counted modules
+    (tier 1 and tier 3 together). -/
+private meta def isTrustedBaseModule (name : Name) : Bool :=
+  (name == `Core.Trusted || name.toString.startsWith "Core.Trusted.") &&
+    !(name == `Core.Trusted.Proofs || name.toString.startsWith "Core.Trusted.Proofs.")
 
 /-- All counted trusted text (tiers 1 and 3) is self-contained: its definitions and statements depend
     only on counted trusted text itself (theorems are leaves, a proof may live anywhere). The guard
@@ -115,23 +130,18 @@ public meta def trustedPureModules : List Name := trustedBaseModules ++ trustedH
 /-- The size limit of tier 1, in weighted lines: every physical line counts
     `max(1, ⌈codepoints/120⌉)`, so a long line cannot hide trusted text, and a tier-1 line over
     120 codepoints is itself an error (the width rule in `packageErrors`). The value is the measured
-    size (13 060 weighted lines), rounded up to the next multiple of 50 plus a reserve of 50. It only
-    falls. -/
+    size at the last lowering (13 060 weighted lines), rounded up to the next multiple of 50 plus a
+    reserve of 50. It only falls: the merged free-start conjuncts measure 13 544 weighted lines today,
+    above this limit, which is not raised here. -/
 public meta def trustedBaseLimit : Nat := 13150
 
 /-- The size limit of tier 3 (the hardware rows), in the same weighted lines as `trustedBaseLimit` and
-    under the same width rule. The value is the measured size (6 155 weighted lines), rounded up to
+    under the same width rule. The value is the measured size (6 192 weighted lines), rounded up to
     the next multiple of 50 plus a reserve of 50. It only falls. -/
 public meta def trustedHardwareLimit : Nat := 6250
 
 /-- The module of the goal statement: every guarantee is read from its import closure. -/
 public meta def goalModule : Name := `Core.Trusted.Goal.Statement
-
-/-- Tier-1 modules that the goal statement does not import yet, each with the reason it is still counted as
-    trusted text. Tier-1 text outside the goal's closure constrains no leg, so this list only shrinks: an
-    entry leaves when a leg reads the module or the module leaves tier 1, and the guard refuses an entry the
-    goal already imports. -/
-public meta def trustedOutsideGoal : List (Name × String) := []
 
 /-- Normalises every line ending (`\r\n`, `\r`, `\n`) to `\n`, so a carriage-return-only file
     cannot hide its line count from the size rules. -/
@@ -273,6 +283,8 @@ public meta def packageErrors (sources : Array Source) : Array String × NameSet
     for imp in source.header.imports do
       unless allowedImport imp.module do
         errors := errors.push s!"{source.moduleName} imports {imp.module}, outside the package boundary"
+      if trustedPureModules.contains source.moduleName && isStagedModule imp.module then
+        errors := errors.push s!"trusted module {source.moduleName} imports staged module {imp.module}: no tier-1 module imports a staged module; a staged module is trusted only once moved under Core/Trusted/"
       if trustedPureModules.contains source.moduleName &&
           !(trustedPureModules.contains imp.module || trustedLibraryRoots.contains imp.module.getRoot) then
         errors := errors.push s!"trusted module {source.moduleName} imports {imp.module}; the trusted base imports only itself and the libraries"
@@ -319,24 +331,8 @@ public meta def packageErrors (sources : Array Source) : Array String × NameSet
           if isCoreModule imp.module then
             todo := imp.module :: todo
   for name in trustedPureModules do
-    let listed := trustedOutsideGoal.any (·.1 == name)
-    if goalClosure.contains name && listed then
-      errors := errors.push s!"trusted module {name} is listed as outside the goal but the goal imports it; drop it from trustedOutsideGoal"
-    if !goalClosure.contains name && !listed then
-      errors := errors.push s!"trusted module {name} is not imported by {goalModule}: trusted text that no leg reads constrains nothing; connect it to a leg or move it out of the trusted lists"
-  let mut seenOutside : NameSet := {}
-  for (name, reason) in trustedOutsideGoal do
-    unless trustedPureModules.contains name do
-      errors := errors.push s!"trustedOutsideGoal names {name}, which is not a counted trusted module"
-    -- Form only (length, word count, full stop): the truth of a reason is review
-    -- convention, not a decidable property, and no guard claims otherwise.
-    let reasonTrimmed := trimWhitespace reason
-    let reasonWords := (reasonTrimmed.splitOn " ").filter (· ≠ "")
-    if reasonTrimmed.length < 20 || !reasonTrimmed.endsWith "." || reasonWords.length < 3 then
-      errors := errors.push s!"trustedOutsideGoal entry {name} has no complete-sentence reason (at least 20 characters, at least three words, ending in a full stop): each entry carries why it is still counted as trusted text"
-    if seenOutside.contains name then
-      errors := errors.push s!"duplicate trustedOutsideGoal entry {name}"
-    seenOutside := seenOutside.insert name
+    if !goalClosure.contains name then
+      errors := errors.push s!"trusted module {name} is not imported by {goalModule}: counted trusted text is exactly the goal's import closure; connect it to a leg or move it to Core/Staged/ until a leg reads it"
   let mut seenBase : NameSet := {}
   for name in trustedBaseModules do
     if seenBase.contains name then
@@ -354,6 +350,12 @@ public meta def packageErrors (sources : Array Source) : Array String × NameSet
       errors := errors.push s!"trusted module {name} is listed both in tier 1 and in tier 3: every counted module stands in exactly one list"
     seenHardware := seenHardware.insert name
   for source in sources do
+    if isTrustedBaseModule source.moduleName &&
+        (seenBase.contains source.moduleName == seenHardware.contains source.moduleName) then
+      errors := errors.push s!"trusted module {source.moduleName} stands in neither or both trusted lists: every module under Core/Trusted/ outside Proofs/ stands in exactly one of trustedBaseModules and trustedHardwareModules, and a module a later step brings into the goal waits in Core/Staged/"
+    if isTrustedBaseModule source.moduleName && goalClosure.contains source.moduleName &&
+        !trustedPureModules.contains source.moduleName then
+      errors := errors.push s!"{goalModule} imports trusted module {source.moduleName}, which stands in neither trusted list: the counted trusted modules are exactly the goal's import closure under Core/Trusted/ outside Proofs/"
     if isHardwareModule source.moduleName && !seenHardware.contains source.moduleName then
       errors := errors.push s!"hardware module {source.moduleName} is in neither trusted list: every Platform/Hardware, Platform/Devices* and Platform/S/* module stands in trustedHardwareModules, so no counted module falls through"
     if trustedPureModules.contains source.moduleName then
@@ -408,6 +410,8 @@ public meta def compiledImportErrors (env : Environment) : Array String := Id.ru
       for imp in data.imports do
         unless allowedImport imp.module do
           errors := errors.push s!"compiled module {moduleInfo.module} imports {imp.module} outside the package boundary"
+        if trustedPureModules.contains moduleInfo.module && isStagedModule imp.module then
+          errors := errors.push s!"compiled trusted module {moduleInfo.module} imports staged module {imp.module}: no tier-1 module imports a staged module (checked on the serialized imports, not only on the source header)"
         if trustedPureModules.contains moduleInfo.module &&
             !(trustedPureModules.contains imp.module || trustedLibraryRoots.contains imp.module.getRoot) then
           errors := errors.push s!"compiled trusted module {moduleInfo.module} imports {imp.module}; the trusted base imports only itself and the libraries (checked on the serialized imports, not only on the source header)"

@@ -1,6 +1,6 @@
 module
 
-public import Core.Trusted.Decl.PrintText
+public import Core.Staged.Decl.PrintText
 public import Core.Trusted.Proofs.Decl.RoundTrip
 public import Core.Trusted.Decl.Elaborate
 public import Core.Trusted.Proofs.Decl.PrintTheorems

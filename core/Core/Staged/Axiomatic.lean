@@ -7,6 +7,7 @@ module
   time, bounds, threads, behaviour, liveness, probabilities, sites, reach and masking, composition, flows over
   the code, the ideal run) are imported where the
   goal uses them.
+  Staged: this module enters the trusted base with the aggregate import of machine B, when a goal leg reads it.
 -/
 
 public import Core.Trusted.Event

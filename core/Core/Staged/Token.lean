@@ -3,6 +3,10 @@ module
 public import Init.Data.Char.Basic
 public import Init.Data.List.Basic
 
+
+/-
+  Staged: this module enters the trusted base with the full text step, when a goal leg reads it.
+-/
 @[expose] public section
 
 namespace Gabbro.Core.Text

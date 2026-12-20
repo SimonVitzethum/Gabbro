@@ -1,6 +1,6 @@
 module
 
-public import Core.Trusted.Axiomatic
+public import Core.Staged.Axiomatic
 public import Core.Trusted.Axiomatic.Bounds
 public import Core.Trusted.Axiomatic.Secrecy
 public import Core.Trusted.Axiomatic.Reach

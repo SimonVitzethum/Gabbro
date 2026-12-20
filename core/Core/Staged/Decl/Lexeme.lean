@@ -1,8 +1,12 @@
 module
 
-public import Core.Trusted.Token
+public import Core.Staged.Token
 public import Init.Data.Int.Basic
 
+
+/-
+  Staged: this module enters the trusted base with the full text step, when a goal leg reads it.
+-/
 @[expose] public section
 
 namespace Gabbro.Core.Text

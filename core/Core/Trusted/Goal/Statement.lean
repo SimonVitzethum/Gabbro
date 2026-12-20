@@ -36,7 +36,8 @@ def GabbroGoal (M : CodeModel) : Prop :=
   -- No row is added for a program: an accepted text selects the rows its legs need, visibly, and the
   -- selection syntax itself is part of the text: `declare constTime n` selects row `32 * n + 6`
   -- (`rowsOfText`), and a text with no `declare os` selects host contract `0`, the generic contract
-  -- (`osOfText` folds from `0`). Row 7 (`reliableCompute`), row 18 (`imageIntact`) and row 19 (`fair`, with its bound) always; row 3
+  -- (`osOfText` folds from `0`). Row 7 (`reliableCompute`),
+  -- row 18 (`imageIntact`) and row 19 (`fair`, with its bound) always; row 3
   -- (`reliable`) without a fault envelope; row 17 (`freshRandom`) with a declared random question or
   -- guessing bound; rows 5, 10, 12, 15 and 23 (`crypto`) with a keyed operation or a key allocation;
   -- rows 5, 12 and 15 with a secret (a label above zero anywhere: a declared question label, the clearance

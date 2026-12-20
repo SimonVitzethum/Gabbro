@@ -54,7 +54,7 @@ inductive SpecStep where
 
 /-- What a step of S shows (`SEv` below): an execution, drain, system call (number, arguments, result,
     stores), flush, write-back, crash, fault, processor fault, transient run, outside read/write, buffer
-    sample, division fault, completed flush, blocking-call-ready, or a `stopNow` taking effect (its
+    sample, division fault, completed flush, blocking call, blocking-call-ready, or a `stopNow` taking effect (its
     buffer undrained). -/
 inductive SEv where
   | exec (k rip : Nat)

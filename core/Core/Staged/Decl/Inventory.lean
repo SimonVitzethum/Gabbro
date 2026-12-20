@@ -11,6 +11,7 @@ public import Core.Trusted.Decl.Ast
   (async and the M6F categories, the §0 forms, P1, B11, B22) — each with its source and the step
   that owns its registry entry. A form enters the language only with its registry entry (§6.5);
   this table is the checklist that entry is owed for.
+  Staged: this module enters the trusted base with the compositional elaboration, when a goal leg reads it.
 -/
 
 @[expose] public section

@@ -21,7 +21,8 @@ public import Core.Trusted.Code
   below `2 ^ 64`, no answer taken); a program that reads a register before writing it reads
   loader-chosen contents at that label. No register is handed over at a declared public label:
   there is no text form or catalogue row for a public entry parameter, so a boot argument must
-  arrive by a declared answer or by memory under declared labels. `State.at dom dur img` is the start at the declared domains and
+  arrive by a declared answer or by memory under declared labels.
+  `State.at dom dur img` is the start at the declared domains and
   region with durable contents `img`; `AdmissibleStart s` is exactly `s = State.at s.dom
   s.durRegion s.durable` (`admissibleStart_iff` in the proofs), and the empty start `State.empty`
   is the one with zero contents, so the predicate is satisfiable at every declaration and not
