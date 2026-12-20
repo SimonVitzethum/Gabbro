@@ -59,11 +59,10 @@ theorem xGr_noSw : ∀ i j, ¬ Sw xGr i j := by
     all_goals first
       | (rcases xGr_cases _ _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq; done)
       | (rcases xGr_cases _ _ hj with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq; done)
-      | (rcases hj with hj | hj <;> have hle := hb _ _ hj <;>
-         rcases hi with hi | hi <;>
-         (rcases xGr_cases _ _ hi with ⟨_, heq⟩ | ⟨h1, _⟩
-          · cases heq
-          · omega))
+      | (have hle := hb _ _ hj
+         rcases xGr_cases _ _ hi with ⟨_, heq⟩ | ⟨h1, _⟩
+         · cases heq
+         · omega)
       | (rcases hi with hi | hi <;> rcases xGr_cases _ _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> simp only [reduceCtorEq] at heq)
       | (rcases hj with hj | hj <;> rcases xGr_cases _ _ hj with ⟨_, heq⟩ | ⟨_, heq⟩ <;> simp only [reduceCtorEq] at heq)
   · rcases xGr_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
