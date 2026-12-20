@@ -109,7 +109,7 @@ theorem reading_lockFifo {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : R
     exact hst.trans hheld
   have hdt := allSteps_at hld htl
   rw [get_of_some hr htl] at hdt
-  rcases isLockOp_true hop with ⟨c, rank, hra⟩ | ⟨c, hrr⟩ | hrc
+  rcases isLockOp_true hop with ⟨c, rank, hra⟩ | ⟨c, hrr⟩ | hrc | hcrw
   · rw [hra] at hdt
     have hd2 : (stAt dom dR run t).locks l = none := hdt.2.1
     rw [hlocks] at hd2
@@ -127,6 +127,12 @@ theorem reading_lockFifo {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : R
       (release_before_acquire hld hres l dom (a₂ + 1) a₂ (Nat.lt_succ_self _) t c₁ c₂ r₂ (by omega) hr ra₂)
   · rw [hrc] at hr
     exact absurd hr (hnc t (by omega) (by omega))
+  · rw [hcrw] at hr
+    have hXt : (readRun (State.empty dom dR) [] run)[t]? = some (.crashWarm) := by
+      rw [reading_at_step hr]
+      rfl
+    exact Hb.trans (Hb.po ⟨ht1, _, _, hXa₁, hXt, rfl, rfl, rfl⟩)
+      (hb_from_crashWarm (by omega) hXt (by rw [reading_at_step ra₂]))
 
 /-- In the reading, the order of the events orders the sequentially consistent accesses, and a sequentially
     consistent read names the latest surviving update of its word, which is no earlier than the latest

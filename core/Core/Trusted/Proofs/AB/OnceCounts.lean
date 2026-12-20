@@ -143,7 +143,7 @@ theorem crashBetween_readX {dom : Ctx → Domain} {run : Run} {k j : Nat}
       isSome_of_lt (by rw [readRun_length]; simp only [List.length_nil]; omega)
     have hjs : ((readRun (State.empty dom dR) [] run)[j]?).isSome = true :=
       isSome_of_lt (by rw [readRun_length]; simp only [List.length_nil]; omega)
-    exact crash_between_of (by omega) hks hjs ⟨m, h1, h2, hm⟩
+    exact crash_between_of (by omega) hks hjs ⟨m, h1, h2, Or.inl hm⟩
 
 open Classical in
 /-- The ask count at `j + 1` is the count at `j` (with crashes read at `j + 1`) plus the contribution

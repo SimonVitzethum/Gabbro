@@ -156,12 +156,19 @@ theorem agree_noLeak {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} 
         push_neg at hno
         have hai' : a < i := hR.hb _ _ hai
         have hacq : run[a]? = some (.lockAcquire c l r) := run_acquire_of ha
-        have hnc : ∀ t, a < t → t < i → run[t]? ≠ some .crash := by
-          intro t ht1 ht2 htc
-          apply hcr
-          have hkB : (readX dom dR run).event t = some .crash :=
-            (crash_reading (dR := dR) (dom := dom)).mp htc
-          exact ⟨t, hkB, hb_to_crash ht1 (hss hacq) hkB, hb_from_crash ht2 hkB (hss hri)⟩
+        have hnc : ∀ t, a < t → t < i → run[t]? ≠ some .crash ∧ run[t]? ≠ some .crashWarm := by
+          intro t ht1 ht2
+          constructor
+          · intro htc
+            apply hcr
+            have hkB : (readX dom dR run).event t = some .crash :=
+              (crash_reading (dR := dR) (dom := dom)).mp htc
+            exact ⟨t, Or.inl hkB, hb_to_crash ht1 (hss hacq) hkB, hb_from_crash ht2 hkB (hss hri)⟩
+          · intro htc
+            apply hcr
+            have hkB : (readX dom dR run).event t = some .crashWarm :=
+              (crashWarm_reading (dR := dR) (dom := dom)).mp htc
+            exact ⟨t, Or.inr hkB, hb_to_crashWarm ht1 (hss hacq) hkB, hb_from_crashWarm ht2 hkB (hss hri)⟩
         have hnrel : ∀ t, a < t → t < i → run[t]? ≠ some (.lockRelease c l) := by
           intro t ht1 ht2 htr
           have htB : (readX dom dR run).event t = some (.lockRelease c l) := ev_of_run htr

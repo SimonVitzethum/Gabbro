@@ -80,6 +80,11 @@ theorem readStep_crash_inv {s : State} {evs : List Ev} {r : Step} (h : readStep 
   | crash => rfl
   | _ => cases h
 
+theorem readStep_crashWarm_inv {s : State} {evs : List Ev} {r : Step} (h : readStep s evs r = .crashWarm) : r = .crashWarm := by
+  cases r with
+  | crashWarm => rfl
+  | _ => cases h
+
 theorem take_succ_get {run : Run} {i : Nat} (hi : i < run.length) : run.take (i + 1) = run.take i ++ [run[i]] := by
   rw [List.take_succ, List.getElem?_eq_getElem hi]
   rfl

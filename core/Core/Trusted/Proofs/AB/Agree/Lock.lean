@@ -94,7 +94,7 @@ theorem rank_unique {dom : Ctx → Domain} {run : Run} (hld : LockDiscipline (St
 theorem held_forward {dom : Ctx → Domain} {run : Run} (hld : LockDiscipline (State.empty dom dR) run)
     (hres : ∀ snap : Snap, .restore snap ∉ run) {l : Lock}
     {s n : Nat} {c : Ctx} {r : Nat} (hs : run[s]? = some (.lockAcquire c l r)) (hsn : s < n) (hn : n ≤ run.length)
-    (hnc : ∀ t, s < t → t < n → run[t]? ≠ some .crash)
+    (hnc : ∀ t, s < t → t < n → run[t]? ≠ some .crash ∧ run[t]? ≠ some .crashWarm)
     (hnr : ∀ t, s < t → t < n → run[t]? ≠ some (.lockRelease c l)) :
     ((State.empty dom dR).after (run.take n)).locks l = some (c, r) := by
   have hsl : s < run.length := by omega
@@ -117,7 +117,7 @@ theorem held_forward {dom : Ctx → Domain} {run : Run} (hld : LockDiscipline (S
       rw [this, hat]
     have hd := allSteps_at hld ht1
     have hget : run[t1]? = some run[t1] := List.getElem?_eq_getElem ht1
-    rcases isLockOp_true hop1 with ⟨c', r', hra⟩ | ⟨c', hrr⟩ | hcr
+    rcases isLockOp_true hop1 with ⟨c', r', hra⟩ | ⟨c', hrr⟩ | hcr | hcrw
     · rw [hra] at hd
       rw [hd.2.1] at hst
       cases hst
@@ -126,7 +126,8 @@ theorem held_forward {dom : Ctx → Domain} {run : Run} (hld : LockDiscipline (S
       rw [hst] at hh
       cases hh
       exact hnr t1 h1 (by omega) (by rw [hget, hrr])
-    · exact hnc t1 h1 (by omega) (by rw [hget, hcr])
+    · exact (hnc t1 h1 (by omega)).1 (by rw [hget, hcr])
+    · exact (hnc t1 h1 (by omega)).2 (by rw [hget, hcrw])
   · have := locks_stable (State.empty dom dR) run l (s + 1) hres (n - (s + 1)) (by omega)
       (fun k hk k1 k2 => by
         cases hb : isLockOp l run[k] with
@@ -172,10 +173,11 @@ theorem holds_to_locks {dom : Ctx → Domain} {run : Run} (hld : LockDiscipline 
     rw [ha] at this
     exact Option.some.inj this
   subst ha'
-  refine ⟨s, rank, hrs, held_forward hld hres hrs hsi (Nat.le_of_lt hil) (fun t h1 h2 hc => ?_) (fun t h1 h2 hr => ?_)⟩
-  · have hsS : ((readRun (State.empty dom dR) [] run)[s]?).isSome = true := by rw [ha]; rfl
-    have hiS : ((readRun (State.empty dom dR) [] run)[i]?).isSome = true := by rw [hb]; rfl
-    exact hnc (crash_between_of hsi hsS hiS ⟨t, h1, h2, hc⟩)
+  have hsS : ((readRun (State.empty dom dR) [] run)[s]?).isSome = true := by rw [ha]; rfl
+  have hiS : ((readRun (State.empty dom dR) [] run)[i]?).isSome = true := by rw [hb]; rfl
+  refine ⟨s, rank, hrs, held_forward hld hres hrs hsi (Nat.le_of_lt hil) (fun t h1 h2 => ⟨fun hc => ?_, fun hc => ?_⟩) (fun t h1 h2 hr => ?_)⟩
+  · exact hnc (crash_between_of hsi hsS hiS ⟨t, h1, h2, Or.inl hc⟩)
+  · exact hnc (crash_between_of hsi hsS hiS ⟨t, h1, h2, Or.inr hc⟩)
   · have het := reading_at_step (s₀ := State.empty dom dR) hr
     exact hnr t ⟨h1, _, _, ha, het, rfl, hfa, rfl⟩ ⟨h2, _, _, het, hb, hab, rfl, hfb⟩ het
 
