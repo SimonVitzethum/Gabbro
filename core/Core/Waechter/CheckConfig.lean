@@ -85,18 +85,18 @@ public meta def flowEntries : Array RegistryPacket := #[]
 /-- The collective pin root of the guard configuration: one definition whose value bundles the
     configuration lists themselves (the tier-1 module list and its outside-goal reasons, the
     goal module, the registry configuration above, the three allow-lists, the structure
-    allow-list and the required pin roots, and the size rules of tier 1: the weighted-line
-    limit, the line width, the pure-module alias, and the declaration-command words with the
+    allow-list and the required pin roots, the tier-3 hardware list, and the size rules of both
+    tiers: the weighted-line limits, the line width, the pure-module alias, and the declaration-command words with the
     modules exempted from their scan), so a one-line edit to any of them moves this pin's
     hash instead of silently disabling the rule that reads the list. The pin table and the
     companion table are not bundled: a table cannot pin itself, and the companion entries are
     hashed against the companions' types directly. It stands here because this module already
     holds the registry configuration and is imported by the root outside the pin cycle. -/
 public meta def waechterConfigPinRoot :=
-  (trustedBaseModules, trustedOutsideGoal, goalModule, registry, constructorSchemas,
-    scopedEntries, auxiliaryEntries, openAuxiliaryEntries, flowEntries,
+  (trustedBaseModules, trustedHardwareModules, trustedOutsideGoal, goalModule, registry,
+    constructorSchemas, scopedEntries, auxiliaryEntries, openAuxiliaryEntries, flowEntries,
     valueRelationAllowlist, dataDecisionAllowlist, embeddedProofAllowlist,
-    strukturPropErlaubt, requiredPinRoots, trustedBaseLimit, tier1LineWidth,
+    strukturPropErlaubt, requiredPinRoots, trustedBaseLimit, trustedHardwareLimit, tier1LineWidth,
     trustedPureModules, declarationCommands, declarationCommandModules)
 
 end Gabbro.Core.Waechter
