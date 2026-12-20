@@ -784,7 +784,7 @@ theorem witBStages {t : TCtl} {sh : Shadow Nat} {evs : List (Nat × Ev)} {u : TC
       rw [hp1] at howed0
       cases howed0
     · cases hem
-      refine ih (Or.inr (Or.inr (Or.inr (Or.inl ⟨rfl, ⟨_, rfl, rfl, rfl⟩, ?_, rfl⟩))))
+      refine ih (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨rfl, ⟨_, rfl, rfl, rfl⟩, ?_, rfl⟩)))))
       obtain ⟨hcap, hans2, hans3, hctl⟩ := hprops
       simp only [ShadowVisits.clearForEv, ShadowVisits.clearFor, Shadow.step, Instr.flow,
         Shadow.plantTo, List.range_succ, List.foldl_cons, List.foldl_nil, witBX,
@@ -805,22 +805,22 @@ theorem witBStages {t : TCtl} {sh : Shadow Nat} {evs : List (Nat × Ev)} {u : TC
       ⟨hpc, howed, hprops, rfl⟩
     · cases ht1
     · obtain ⟨p, hp1, hpins, -⟩ := howed
-      obtain rfl := Option.some.inj ht1
+      obtain rfl := Option.some.inj (ht1.trans hp1.symm)
       refine ih (Or.inr (Or.inr (Or.inl ⟨hpc, ⟨_, rfl, hpins, rfl⟩, hprops, ?_⟩)))
       simp only [witBEv0, List.tail_cons]
       rfl
     · obtain ⟨p, hp1, -, hticked⟩ := howed
-      obtain rfl := Option.some.inj ht1
+      obtain rfl := Option.some.inj (ht1.trans hp1.symm)
       rw [hticked] at ht2
       cases ht2
     · rw [howed] at ht1
       cases ht1
     · obtain ⟨p, hp1, hpins, -⟩ := howed
-      obtain rfl := Option.some.inj ht1
+      obtain rfl := Option.some.inj (ht1.trans hp1.symm)
       refine ih (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨hpc, ⟨_, rfl, hpins, rfl⟩, hprops, ?_⟩)))))
       rfl
     · obtain ⟨p, hp1, -, hticked⟩ := howed
-      obtain rfl := Option.some.inj ht1
+      obtain rfl := Option.some.inj (ht1.trans hp1.symm)
       rw [hticked] at ht2
       cases ht2
     · rw [howed] at ht1
@@ -832,7 +832,7 @@ theorem witBStages {t : TCtl} {sh : Shadow Nat} {evs : List (Nat × Ev)} {u : TC
       ⟨hpc, howed, hprops, rfl⟩
     · cases ht1
     · obtain ⟨p, hp1, -, hticked⟩ := howed
-      obtain rfl := Option.some.inj ht1
+      obtain rfl := Option.some.inj (ht1.trans hp1.symm)
       rw [hticked] at ht2
       cases ht2
     · refine ih (Or.inr (Or.inr (Or.inr (Or.inl ⟨hpc, rfl, hprops, ?_⟩))))
@@ -840,7 +840,7 @@ theorem witBStages {t : TCtl} {sh : Shadow Nat} {evs : List (Nat × Ev)} {u : TC
     · rw [howed] at ht1
       cases ht1
     · obtain ⟨p, hp1, -, hticked⟩ := howed
-      obtain rfl := Option.some.inj ht1
+      obtain rfl := Option.some.inj (ht1.trans hp1.symm)
       rw [hticked] at ht2
       cases ht2
     · refine ih (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨hpc, rfl, hprops, ?_⟩)))))
@@ -851,87 +851,37 @@ theorem witBStages {t : TCtl} {sh : Shadow Nat} {evs : List (Nat × Ev)} {u : TC
     intro hp
     rcases hp with ⟨-, -, hev⟩ | ⟨-, -, -, hev⟩ | ⟨-, -, -, hev⟩ | ⟨-, -, -, hev⟩ |
       ⟨-, -, -, hev⟩ | ⟨-, -, -, hev⟩ | ⟨-, -, -, hev⟩ <;>
-      simp only [witBEv0] at hev
-    · injection hev with hhead _
-      cases hhead
-    · injection hev with hhead _
-      cases hhead
-    · injection hev with hhead _
-      cases hhead
-    · injection hev with hhead _
-      cases hhead
-    · injection hev with hhead _
-      cases hhead
-    · injection hev with hhead _
-      cases hhead
+      first
+        | (simp only [witBEv0] at hev; injection hev with hhead _; cases hhead)
+        | cases hev
   | answer _ =>
     intro hp
     rcases hp with ⟨-, -, hev⟩ | ⟨-, -, -, hev⟩ | ⟨-, -, -, hev⟩ | ⟨-, -, -, hev⟩ |
       ⟨-, -, -, hev⟩ | ⟨-, -, -, hev⟩ | ⟨-, -, -, hev⟩ <;>
-      simp only [witBEv0] at hev
-    · injection hev with hhead _
-      cases hhead
-    · injection hev with hhead _
-      cases hhead
-    · injection hev with hhead _
-      cases hhead
-    · injection hev with hhead _
-      cases hhead
-    · injection hev with hhead _
-      cases hhead
-    · injection hev with hhead _
-      cases hhead
+      first
+        | (simp only [witBEv0] at hev; injection hev with hhead _; cases hhead)
+        | cases hev
   | crash _ =>
     intro hp
     rcases hp with ⟨-, -, hev⟩ | ⟨-, -, -, hev⟩ | ⟨-, -, -, hev⟩ | ⟨-, -, -, hev⟩ |
       ⟨-, -, -, hev⟩ | ⟨-, -, -, hev⟩ | ⟨-, -, -, hev⟩ <;>
-      simp only [witBEv0] at hev
-    · injection hev with hhead _
-      cases hhead
-    · injection hev with hhead _
-      cases hhead
-    · injection hev with hhead _
-      cases hhead
-    · injection hev with hhead _
-      cases hhead
-    · injection hev with hhead _
-      cases hhead
-    · injection hev with hhead _
-      cases hhead
+      first
+        | (simp only [witBEv0] at hev; injection hev with hhead _; cases hhead)
+        | cases hev
   | glitch _ _ _ =>
     intro hp
     rcases hp with ⟨-, -, hev⟩ | ⟨-, -, -, hev⟩ | ⟨-, -, -, hev⟩ | ⟨-, -, -, hev⟩ |
       ⟨-, -, -, hev⟩ | ⟨-, -, -, hev⟩ | ⟨-, -, -, hev⟩ <;>
-      simp only [witBEv0] at hev
-    · injection hev with hhead _
-      cases hhead
-    · injection hev with hhead _
-      cases hhead
-    · injection hev with hhead _
-      cases hhead
-    · injection hev with hhead _
-      cases hhead
-    · injection hev with hhead _
-      cases hhead
-    · injection hev with hhead _
-      cases hhead
+      first
+        | (simp only [witBEv0] at hev; injection hev with hhead _; cases hhead)
+        | cases hev
   | stopCrash _ _ _ _ _ _ =>
     intro hp
     rcases hp with ⟨-, -, hev⟩ | ⟨-, -, -, hev⟩ | ⟨-, -, -, hev⟩ | ⟨-, -, -, hev⟩ |
       ⟨-, -, -, hev⟩ | ⟨-, -, -, hev⟩ | ⟨-, -, -, hev⟩ <;>
-      simp only [witBEv0] at hev
-    · injection hev with hhead _
-      cases hhead
-    · injection hev with hhead _
-      cases hhead
-    · injection hev with hhead _
-      cases hhead
-    · injection hev with hhead _
-      cases hhead
-    · injection hev with hhead _
-      cases hhead
-    · injection hev with hhead _
-      cases hhead
+      first
+        | (simp only [witBEv0] at hev; injection hev with hhead _; cases hhead)
+        | cases hev
 
 theorem answersCurrentB_erfuellbar :
     ∃ (E : Execution → Prop) (code : Code) (hw : Hw) (outside : Ctx → Bool),
