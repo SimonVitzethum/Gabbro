@@ -17,8 +17,9 @@ open Gabbro.Core.Ref
 -/
 
 /-- The header of `p_big` has eleven lines. -/
-theorem pBigD_length : pBigD.length = 11 := by
-  simp only [pBigD, List.length_cons, List.length_nil, Nat.reduceAdd]
+theorem pBigD_length : pBigD.length = 11 + m1Rows.length := by
+  simp only [pBigD, m1RowDecls, List.length_append, List.length_map, List.length_cons,
+    List.length_nil]
 
 /-- The body of `p_big` has 148 forms. -/
 theorem pBigS_length : pBigS.length = 148 := by
@@ -154,7 +155,8 @@ theorem pBig_declAt : (∀ c, (Decl.ofText p_big).outside c = false) ∧
     rfl
   · intro c
     simp only [p_big, decl_clearance_printTextOf pBig_declPrintable pBig_textOk pBig_ne]
-    simp only [pBigD, List.foldl_cons, List.foldl_nil]
+    simp only [pBigD, m1RowDecls_eq, List.cons_append, List.nil_append, List.foldl_cons,
+      List.foldl_nil]
   · intro ch
     simp only [p_big, decl_session_printTextOf pBig_declPrintable pBig_textOk pBig_ne]
     simp only [pBigD]
