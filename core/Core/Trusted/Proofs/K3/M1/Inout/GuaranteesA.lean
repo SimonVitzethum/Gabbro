@@ -195,7 +195,7 @@ theorem memorySafe_inout {M : CodeModel} {txt : String} {base : Nat}
         cases hstep with
         | env houtStep =>
           have hmem1 := houtStep.2.2.2.2.1
-          rw [hu.1.2.2.2.2.2.2.2.2.2.2.2] at hmem1
+          rw [hu.1.2.2.2.2.2.2.2.2.2.2.2.2] at hmem1
           cases hmem1)
     (inoutInv_init F) hr).2
   exact hall
