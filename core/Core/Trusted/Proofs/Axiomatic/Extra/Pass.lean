@@ -59,10 +59,13 @@ theorem xGr_noSw : ∀ i j, ¬ Sw xGr i j := by
     all_goals first
       | (rcases xGr_cases _ _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq; done)
       | (rcases xGr_cases _ _ hj with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq; done)
-      | (have := hb _ _ hj
-         rcases xGr_cases _ _ hi with ⟨_, heq⟩ | ⟨h1, _⟩
-         · cases heq
-         · omega)
+      | (rcases hj with hj | hj <;> have hle := hb _ _ hj <;>
+         rcases hi with hi | hi <;>
+         (rcases xGr_cases _ _ hi with ⟨_, heq⟩ | ⟨h1, _⟩
+          · cases heq
+          · omega))
+      | (rcases hi with hi | hi <;> rcases xGr_cases _ _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq)
+      | (rcases hj with hj | hj <;> rcases xGr_cases _ _ hj with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq)
   · rcases xGr_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
   · rcases xGr_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
   · rcases xGr_cases _ _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
@@ -152,17 +155,9 @@ theorem xGr_disjointRace : Disjoint xGr ∧ RaceFree xGr := by
         · cases heq2
       have hb0 : b = 0 := by
         rcases xGr_cases b _ heq' with ⟨h, _⟩ | ⟨_, heq2⟩
+        · exact h
+        · cases heq2
       exact absurd (ha0.trans hb0.symm) hne
-  · intro i j h1 e1 a1 d1 h2 e2 a2 d2 hi
-    obtain ⟨c, dur, _, _, heq⟩ := ha
-    obtain ⟨c', dur', _, _, heq'⟩ := hb
-    have ha0 : a = 0 := by
-      rcases xGr_cases a _ heq with ⟨h, _⟩ | ⟨_, heq2⟩
-      · exact h
-      · cases heq2
-    have hb0 : b = 0 := by
-      rcases xGr_cases b _ heq' with ⟨h, _⟩ | ⟨_, heq2⟩
-    exact absurd (ha0.trans hb0.symm) hne
   · refine ⟨?_, ?_, ?_⟩
     intro i j h1 e1 a1 d1 h2 e2 a2 d2 hi
     rcases xGr_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
@@ -317,9 +312,8 @@ theorem indepGrant : (∀ j, j < bLegCount → j ≠ 22 → (bFullList xGr PGran
     ¬ (bFullList xGr PGrant).getD 22 True := by
   refine ⟨bFull_of (fun j hj _ => xGr_guarantees j hj) extraGrant, fun h => ?_⟩
   have h' : OutsideCleared xGr PGrant.hw (fun c => decide (c = 3)) (fun _ => 0) := h
-  have := (h'.1 1 0 3 hGr (Or.inl ⟨none, 0, rfl⟩) rfl).2.1 1 (Or.inl ⟨0, 1, 0, .data, 0, CellState.live, Or.inl ⟨0, 0, _, _, rfl⟩, rfl, (by decide)⟩)
   have := (h'.1 1 0 3 hGr (Or.inl ⟨none, 0, rfl⟩) rfl).2.1 1
-    (Or.inl ⟨0, 1, 0, .data, 0, CellState.live, Nat.succ_pos 0, ⟨0, 0, _, _, rfl⟩, rfl, (by decide)⟩)
+    (Or.inl ⟨0, 1, 0, .data, 0, CellState.live, Nat.succ_pos 0, Or.inl ⟨0, 0, _, _, rfl⟩, rfl, (by decide)⟩)
   exact absurd this (by decide)
 
 end Gabbro.Core.Axiomatic

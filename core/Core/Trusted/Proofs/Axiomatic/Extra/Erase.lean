@@ -77,8 +77,7 @@ theorem xEr_noEnds : ∀ f base gen, ¬ xEr.Ends f base gen := by
 
 theorem xEr_noLoses : ∀ c h l, ¬ xEr.Loses c h l := by
   intro c h l hL
-  rcases hL with ⟨_, _, _, heq⟩ | ⟨_, _, heq⟩ | heq | heq | heq | heq | heq | heq | ⟨_, _, heq⟩ | ⟨d, heq⟩ <;>
-  rcases hL with ⟨_, _, _, heq⟩ | ⟨_, _, heq⟩ | heq | heq | ⟨_, heq, -, -⟩ | heq | heq | ⟨_, _, heq⟩ | ⟨d, heq⟩ <;>
+  rcases hL with ⟨_, _, _, heq⟩ | ⟨_, _, heq⟩ | heq | heq | ⟨_, heq, -, -⟩ | heq | heq | heq | heq | ⟨_, _, heq⟩ | ⟨d, heq⟩ <;>
     rcases xEr_cases l _ heq with ⟨_, h⟩ | ⟨_, h⟩ | ⟨_, h⟩ | ⟨_, h⟩ | ⟨_, h⟩ <;> cases h
 
 theorem xEr_live (i : Nat) (hi : Hb xEr 1 i) : xEr.LiveAt i 0 0 :=
@@ -127,13 +126,12 @@ theorem xEr_noHb2 : ∀ a b, Hb xEr a b → a = 3 → False := by
       all_goals first
         | (rcases xEr_cases 3 _ hx with ⟨h, _⟩ | ⟨h, _⟩ | ⟨h, _⟩ | ⟨_, heq⟩ | ⟨h, _⟩ <;> first | omega | cases heq
            done)
-        | (rcases xEr_cases j _ hy with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
-           done)
+        | (rcases hy with hy | hy <;> rcases xEr_cases j _ hy with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq)
     · rcases xEr_cases 3 _ hx with ⟨h, _⟩ | ⟨h, _⟩ | ⟨h, _⟩ | ⟨_, heq⟩ | ⟨h, _⟩ <;> first | omega | cases heq
     · rcases xEr_cases 3 _ hx with ⟨h, _⟩ | ⟨h, _⟩ | ⟨h, _⟩ | ⟨_, heq⟩ | ⟨h, _⟩ <;> first | omega | cases heq
-    · rcases xEr_cases _ _ hy with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
+    · rcases hy with hy | hy <;> rcases xEr_cases _ _ hy with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
     · rcases xEr_cases 3 _ hx with ⟨h, _⟩ | ⟨h, _⟩ | ⟨h, _⟩ | ⟨_, heq⟩ | ⟨h, _⟩ <;> first | omega | cases heq
-    · rcases xEr_cases _ _ hy with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
+    · rcases hy with hy | hy <;> rcases xEr_cases _ _ hy with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
     · rcases xEr_cases 3 _ hx with ⟨h, _⟩ | ⟨h, _⟩ | ⟨h, _⟩ | ⟨_, heq⟩ | ⟨h, _⟩ <;> first | omega | cases heq
     · rcases xEr_cases 3 _ hx with ⟨h, _⟩ | ⟨h, _⟩ | ⟨h, _⟩ | ⟨_, heq⟩ | ⟨h, _⟩ <;> first | omega | cases heq
     · rcases xEr_cases 3 _ hx with ⟨h, _⟩ | ⟨h, _⟩ | ⟨h, _⟩ | ⟨_, heq⟩ | ⟨h, _⟩ <;> first | omega | cases heq
@@ -273,10 +271,10 @@ theorem xEr_guarantees {o : Gabbro.Core.Ref.Ctx → Bool} : ∀ j, j < guarantee
     refine ⟨fun i h e a d hi n size owner label purpose hc => ?_, fun i c key nonce purpose algo d _ hi => ?_,
       fun i c key dest hi => ?_, fun i c a b dur fa fb hi => ?_,
       fun i c key dest j h e a d hi => ?_, fun i c key dest j c' a b dur fa fb hi => ?_,
-      fun i c key dest j c' hh hi => ?_⟩
+      ⟨fun i c key dest j c' hh hi => ?_, fun i hi => ?_⟩⟩
     · rcases hc with ⟨c, dur, _, _, hn⟩ | ⟨c, dur, _, _, _, hn⟩ <;>
         rcases xEr_cases n _ hn with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;>
-      ⟨fun i c key dest j c' hh hi => ?_, fun i hi => ?_⟩⟩
+        first | (simp only [Ev.alloc.injEq, reduceCtorEq, and_false, false_and] at heq) | cases heq
     · obtain ⟨_, _, _, _, hn⟩ := hc
       rcases xEr_cases n _ hn with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;>
         first | (simp only [Ev.alloc.injEq, reduceCtorEq, and_false, false_and] at heq) | cases heq
