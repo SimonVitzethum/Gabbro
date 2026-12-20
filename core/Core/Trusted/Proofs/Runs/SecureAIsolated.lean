@@ -306,12 +306,12 @@ theorem isoStepZFin : CStep aCode declIso hwIso aZU10 (some (.act 0 none (visibl
   · exact Exec.jump 9
 
 theorem isoStepS2 : CStep aCode declIso hwIso aSU1 (some (.env (.recv 0 ⟨0, 1, 1⟩))) aSU2 := by
-  refine CStep.env ⟨rfl, rfl, ?_⟩
+  refine CStep.env ⟨rfl, rfl, ?_⟩ ⟨(fun h => nomatch h), fun _ => rfl⟩
   show (1 : Nat) < 2 ^ 64
   omega
 
 theorem isoStepZ2 : CStep aCode declIso hwIso aZU1 (some (.env (.recv 0 ⟨0, 1, 0⟩))) aZU2 := by
-  refine CStep.env ⟨rfl, rfl, ?_⟩
+  refine CStep.env ⟨rfl, rfl, ?_⟩ ⟨(fun h => nomatch h), fun _ => rfl⟩
   show (0 : Nat) < 2 ^ 64
   omega
 theorem isoTraceS : Trace (CStep aCode declIso hwIso) aU0 aTrS :=
