@@ -383,7 +383,7 @@ theorem f1_courseIn_iff {evs : List Ev} {dom : Ctx → Nat} {dur : Option (Nat �
         exact hcount
       · intro j shp _ _ hje
         have hmem : Ev.endCtx c shp ∈ evs := List.mem_of_getElem? hje
-        exact hnoendy _ hmem c shp rfl
+        exact hnoend _ hmem c shp rfl
     · intro hinc
       obtain ⟨⟨e, hev, hctx, hof, htim, hstart⟩, -⟩ := hinc
       have hctxc : e.ctx = c := by
