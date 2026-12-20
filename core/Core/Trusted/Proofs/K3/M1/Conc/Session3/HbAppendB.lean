@@ -200,7 +200,8 @@ theorem sess_hb_append {dom : Ctx → Nat} {y : Execution} (hWF : y.WellFormed)
       hh | ⟨c, c', d, e, -, hsp, -, -, -⟩ | ⟨c, c', hEnd, -, -⟩ | ⟨-, hpre⟩ |
       ⟨hh1, e1, a1, d1, c, h2, hiEv, -, -, -, -, -⟩ | ⟨hh1, e1, c, h2, hiEv, -, -, -, -, -⟩ |
       ⟨hh1, cg, ddg, ag, shpg, cg', h2, hiEv, -, -, -, -, -, -⟩ |
-      ⟨hh1, csh, ddsh, shpsh, csh', h2, hiEv, -, -, -, -, -⟩
+      ⟨hh1, csh, ddsh, shpsh, csh', h2, hiEv, -, -, -, -, -⟩ |
+      ⟨hh, e, l, hnew, hdrain⟩
     · exact (sessB_not_access (hcls _ _ hiEv) rfl).elim
     · rw [hHoffY] at hh
       exact Hb.sw (Or.inr (Or.inl ((sess_canonical_append_iff (dom := dom) hWF tail hi hj).mpr hh)))
@@ -213,6 +214,23 @@ theorem sess_hb_append {dom : Ctx → Nat} {y : Execution} (hWF : y.WellFormed)
     · exact (sessB_not_devWrite (hcls _ _ hiEv) rfl).elim
     · exact (sessB_not_grant (hcls _ _ hiEv) rfl).elim
     · exact (sessB_not_share (hcls _ _ hiEv) rfl).elim
+    · obtain ⟨hw1, hw2, hw3, hwlt, hmax, hnodr, hnoc⟩ := hnew
+      have hev : ∀ k, k < y.size →
+          (Execution.ofList (evList y ++ tail) dom none).event k = y.event k :=
+        fun k hk => sess_ofList_append_event hWF tail hk
+      refine Hb.sw (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
+        ⟨hh, e, l, ⟨?_, hw2, hw3, hwlt, ?_, ?_, ?_⟩, ?_⟩)))))))))
+      · rwa [hev _ hi]
+      · intro w' h'' e'' hww' hwu hev' hw'
+        rw [hev w' (by omega)] at hev'
+        exact hmax w' h'' e'' hww' hwu hev' hw'
+      · intro k hk1 hk2
+        rw [hev k (by omega)]
+        exact hnodr k hk1 hk2
+      · intro k hk1 hk2
+        rw [hev k (by omega)]
+        exact hnoc k hk1 hk2
+      · rwa [hev _ hj]
   | trans h1 h2 ih1 ih2 =>
     have hk1 : _ < y.size := Nat.lt_trans (hWF.hbForward _ _ h2) hj
     exact Hb.trans (ih1 hi hk1) (ih2 hk1 hj)
@@ -234,7 +252,8 @@ theorem sess_hb_append_rev {dom : Ctx → Nat} {y : Execution} (hWF : y.WellForm
       hh | ⟨c, c', d, e, -, hsp, -, -, -⟩ | ⟨c, c', hEnd, -, -⟩ | ⟨-, hpre⟩ |
       ⟨hh1, e1, a1, d1, c, h2, hiEv, -, -, -, -, -⟩ | ⟨hh1, e1, c, h2, hiEv, -, -, -, -, -⟩ |
       ⟨hh1, cg, ddg, ag, shpg, cg', h2, hiEv, -, -, -, -, -, -⟩ |
-      ⟨hh1, csh, ddsh, shpsh, csh', h2, hiEv, -, -, -, -, -⟩
+      ⟨hh1, csh, ddsh, shpsh, csh', h2, hiEv, -, -, -, -, -⟩ |
+      ⟨hh, e, l, hnew, hdrain⟩
     · exact (sessB_not_access (hcls _ _ (by
         have h2 : (evList y ++ tail)[_]? = some (Ev.access hh1 e1 a1 d1) := hiEv
         rw [List.getElem?_append_left (by rw [length_evList hWF]; exact hi)] at h2
@@ -284,6 +303,23 @@ theorem sess_hb_append_rev {dom : Ctx → Nat} {y : Execution} (hWF : y.WellForm
         rw [List.getElem?_append_left (by rw [length_evList hWF]; exact hi)] at h2
         obtain ⟨e, he, hi'⟩ := getElem_evList hWF hi
         rw [he, Option.some.inj (hi'.symm.trans h2)])) rfl).elim
+    · obtain ⟨hw1, hw2, hw3, hwlt, hmax, hnodr, hnoc⟩ := hnew
+      have hev : ∀ k, k < y.size →
+          (Execution.ofList (evList y ++ tail) dom none).event k = y.event k :=
+        fun k hk => sess_ofList_append_event hWF tail hk
+      refine Hb.sw (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
+        ⟨hh, e, l, ⟨?_, hw2, hw3, hwlt, ?_, ?_, ?_⟩, ?_⟩)))))))))
+      · rwa [hev _ hi] at hw1
+      · intro w' h'' e'' hwu2 hwu hev' hw'
+        rw [hev w' (by omega)] at hev'
+        exact hmax w' h'' e'' hwu2 hwu hev' hw'
+      · intro k hk1 hk2
+        rw [hev k (by omega)]
+        exact hnodr k hk1 hk2
+      · intro k hk1 hk2
+        rw [hev k (by omega)]
+        exact hnoc k hk1 hk2
+      · rwa [hev _ hj] at hdrain
   | trans h1 h2 ih1 ih2 =>
     have hk1 : _ < y.size := Nat.lt_trans (hwfZ.hbForward _ _ h2) hj
     exact Hb.trans (ih1 hi hk1) (ih2 hk1 hj)
