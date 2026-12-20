@@ -30,6 +30,11 @@ theorem shapeLab_after_eq_zero {s : State} {l : List Step} (hs : s.shapeLab = 0)
       | .free _ _ _ shp => shp = 0
       | .grant _ _ _ _ shp => shp = 0
       | .share _ _ _ shp => shp = 0
+      | .quarantine _ _ shp => shp = 0
+      | .revoke _ _ shp => shp = 0
+      | .endCtx _ shp => shp = 0
+      | .switchDomain _ _ shp => shp = 0
+      | .preempt _ _ shp => shp = 0
       | _ => True) :
     (s.after l).shapeLab = 0 := by
   induction l generalizing s with
@@ -53,6 +58,31 @@ theorem shapeLab_after_eq_zero {s : State} {l : List Step} (hs : s.shapeLab = 0)
         rw [hs, hshp]
         rfl
       | share c d hh shp =>
+        have hshp : shp = 0 := h _ List.mem_cons_self
+        show joinLabel s.shapeLab shp = 0
+        rw [hs, hshp]
+        rfl
+      | quarantine c via shp =>
+        have hshp : shp = 0 := h _ List.mem_cons_self
+        show joinLabel s.shapeLab shp = 0
+        rw [hs, hshp]
+        rfl
+      | revoke c via shp =>
+        have hshp : shp = 0 := h _ List.mem_cons_self
+        show joinLabel s.shapeLab shp = 0
+        rw [hs, hshp]
+        rfl
+      | endCtx c shp =>
+        have hshp : shp = 0 := h _ List.mem_cons_self
+        show joinLabel s.shapeLab shp = 0
+        rw [hs, hshp]
+        rfl
+      | switchDomain c d shp =>
+        have hshp : shp = 0 := h _ List.mem_cons_self
+        show joinLabel s.shapeLab shp = 0
+        rw [hs, hshp]
+        rfl
+      | preempt c c' shp =>
         have hshp : shp = 0 := h _ List.mem_cons_self
         show joinLabel s.shapeLab shp = 0
         rw [hs, hshp]
