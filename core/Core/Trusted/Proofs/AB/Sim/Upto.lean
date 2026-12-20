@@ -283,7 +283,7 @@ theorem upto_thread {x : Execution} {code : Code} {hw : Hw} {c : Ctx} {t₀ t : 
     intro ht
     apply ih
     rw [evsFrom_crash hτ he]
-    exact Thread.crash ht
+    exact Thread.crash (Or.inr rfl) ht
   | glitch _ hg hown hτ he ih =>
     intro ht
     apply ih
@@ -294,7 +294,7 @@ theorem upto_thread {x : Execution} {code : Code} {hw : Hw} {c : Ctx} {t₀ t : 
     apply ih
     rw [evsFrom_mine (c := c) (by omega) hend rfl rfl, evsFrom_mine (c := c) (by omega) htick rfl rfl,
       evsFrom_mine (c := c) hsz htouch rfl rfl, hsplit, evsFrom_crash hτ hev]
-    exact Thread.stopCrash dm hown hins hdm (stopTail_build hL) ht
+    exact Thread.stopCrash dm hown hins hdm (stopTail_build hL) (Or.inr rfl) ht
 
 /-- After a stop only answers of the context follow. -/
 theorem stopped_recv {x : Execution} {c : Ctx} (hdom : ∀ i, (x.event i).isSome = true ↔ i < x.size)

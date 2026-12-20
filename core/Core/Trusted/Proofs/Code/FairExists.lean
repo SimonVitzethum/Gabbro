@@ -60,7 +60,7 @@ theorem fairSchedOk_exists (code : Code) (decl : Decl) (hw : Hw) (n : Nat) (q : 
     exact ⟨(some (.env (.drainDev ev.loc)),
       ⟨Step.apply q.1.ref (.drainDev ev.loc), afterOutside code (.drainDev ev.loc) q.1.ctl, q.1.uarch,
         q.1.timeline⟩, q.2),
-      Or.inl (CStep.env ⟨hcoh, c, via, ev, hmem, rfl⟩),
+      Or.inl (CStep.env ⟨hcoh, c, via, ev, hmem, rfl⟩ ⟨fun h => by cases h, fun _ => rfl⟩),
       fun _ => ⟨ev.loc, c, via, ev, rfl, rfl, hmem, rfl⟩,
       fun _ hnd => (hnd ⟨hcoh, c, via, ev, hmem⟩).elim, fun _ hnd => (hnd ⟨hcoh, c, via, ev, hmem⟩).elim⟩
   · by_cases hen : ∃ c, Enabled code decl hw q.1 c
