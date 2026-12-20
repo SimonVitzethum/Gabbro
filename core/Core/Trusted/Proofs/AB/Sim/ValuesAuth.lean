@@ -308,9 +308,11 @@ theorem readValue_vis {s : State} {evs pre : List Ev} {domB : Ctx → Nat} {τ :
     rw [hs0]
     exact hword
   | some i =>
-    have hshown := shownUpdate_vis (domB := domB) hvis hpre hlen huw hv
+    have hshown := shownUpdate_vis (domB := domB) (dR := dR) hvis hpre hlen huw hv
     rcases hshown.2 with ⟨h, e, a, d, he, _, _, hval⟩ | ⟨hz, h0⟩ |
-      ⟨l', w, hh, ee, he1, hl'eq, he2, hw2, hl2, hval, hlt, hlast, hnodrain, hnocrash⟩ | hf
+      ⟨l', w, hh, ee, he1, hl'eq, he2, hw2, hl2, hval, hlt, hlast, hnodrain, hnocrash⟩ |
+      ⟨c, base, size, gen, owner, label, kind, purpose, dur, ly, shp, content, l, hev, hb1, hb2, hval⟩ |
+      ⟨l, hres, h0⟩ | hf
     · exact Or.inl ⟨h, e, a, d, he, hval⟩
     · exact Or.inr (Or.inl ⟨hz, h0⟩)
     · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨l', w, hh, ee, he1, hval, he2, hw2, hl2.trans hl'eq.symm,
@@ -319,7 +321,10 @@ theorem readValue_vis {s : State} {evs pre : List Ev} {domB : Ctx → Nat} {τ :
         fun k hk1 hk2 hkEv => hnodrain k hk1 hk2 (by
           rw [← hl'eq]; exact hkEv),
         fun k hk1 hk2 hkEv => hnocrash k hk1 hk2 hkEv⟩)))))
-    · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨addr, hf⟩))))
+    · exact Or.inr (Or.inr (Or.inr (Or.inl ⟨c, base, size, gen, owner, label, kind, purpose, dur, ly, shp,
+        content, l, hev, hb1, hb2, hval⟩)))
+    · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨l, hres, h0⟩))))
+    · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨addr, hf⟩))))
 
 /-- The update a word shows is an update among the events read so far, and A's word holds its value. -/
 theorem shown_update {s : State} {c : Ctx} {evs pre : List Ev} {domB : Ctx → Nat} {τ : Nat}
@@ -338,7 +343,7 @@ theorem shown_update {s : State} {c : Ctx} {evs pre : List Ev} {domB : Ctx → N
             base ≤ l ∧ l < base + size ∧ content l = s.word addr) ∨
       (∃ l, (Execution.ofList evs domB dR).ResetsAt i l ∧ s.word addr = 0) ∨
       evs[i]? = some (.fault addr (s.word addr))) := by
-  obtain ⟨hlt, hdisj⟩ := shownUpdate_vis (domB := domB) E.vis E.hpre E.hlen E.noUnd hv
+  obtain ⟨hlt, hdisj⟩ := shownUpdate_vis (domB := domB) (dR := dR) E.vis E.hpre E.hlen E.noUnd hv
   refine ⟨hlt, ?_⟩
   rcases hdisj with h | h | ⟨l', w, hh, ee, he1, hl'eq, he2, hw2, hl2, hval, hlt2, hlast, -, -⟩ |
     ⟨c, base, size, gen, owner, label, kind, purpose, dur, ly, shp, content, l, hev, hb1, hb2, hval⟩ |
@@ -389,7 +394,7 @@ theorem readsAt_of {s : State} {c : Ctx} {evs pre : List Ev} {domB : Ctx → Nat
     rw [hup, hsv] at this
     cases this
   | some w =>
-    obtain ⟨hwτ, hcase⟩ := shownUpdate_vis E.vis E.hpre E.hlen E.noUnd hv
+    obtain ⟨hwτ, hcase⟩ := shownUpdate_vis (domB := domB) (dR := dR) E.vis E.hpre E.hlen E.noUnd hv
     have hv' := hv
     rw [E.durEq, visibleUpdate_eq] at hv'
     obtain ⟨hwl, hP, hmax⟩ := lastWhere_some hv'
