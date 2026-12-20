@@ -450,10 +450,13 @@ theorem persists_to_in (hpre : ∀ i, i < evs.length → R[i]? = evs[i]?) (hfres
   · rw [hx] at he
     rw [he]
     exact covers_to_in hpre hfresh (hcov u c hh (Or.inr he)) hc
+  · rw [hx] at he
+    rw [he]
     exact decide_eq_true rfl
 
 theorem faults_of_in (hpre : ∀ i, i < evs.length → R[i]? = evs[i]?) {u : Nat} {l : Loc} (hu : u < evs.length)
     (h : faultsIn evs l u = true) : ∃ v, (Execution.ofList R dom dR).Faults u l v := by
+  have hx : (Execution.ofList R dom dR).event u = evs[u]? := hpre u hu
   cases he : evs[u]? with
   | none => simp only [faultsIn, he, Bool.false_eq_true] at h
   | some e =>
@@ -468,6 +471,7 @@ theorem faults_of_in (hpre : ∀ i, i < evs.length → R[i]? = evs[i]?) {u : Nat
     | _ => cases h
 theorem faults_to_in (hpre : ∀ i, i < evs.length → R[i]? = evs[i]?) {u : Nat} {l v : Loc} (hu : u < evs.length)
     (h : (Execution.ofList R dom dR).Faults u l v) : faultsIn evs l u = true := by
+  have hx : (Execution.ofList R dom dR).event u = evs[u]? := hpre u hu
   have hf : evs[u]? = some (.fault l v) := by rw [← hx]; exact h
   simp only [faultsIn, hf]
   rfl
@@ -484,6 +488,7 @@ theorem updates_to_upd (hpre : ∀ i, i < evs.length → R[i]? = evs[i]?) (hfres
     (h : (Execution.ofList R dom dR).Updates u l) :
     effIn dR evs l u = true := by
   unfold effIn
+  have hx : (Execution.ofList R dom dR).event u = evs[u]? := hpre u hu
   rcases h with hup | hz | hfreshAt | hreset | hfault
   · rcases hup with ⟨hh, e, a, d, he, hw, hl⟩ | ⟨l', w, hh, e, he, hl', hw2ev, hw, hl, hlt⟩
     · rw [hx] at he
@@ -517,9 +522,10 @@ theorem updates_to_upd (hpre : ∀ i, i < evs.length → R[i]? = evs[i]?) (hfres
       | devWrite _ _ => simp only [zeroesIn, he, Bool.false_eq_true] at hz'
       | drainDev _ => simp only [zeroesIn, he, Bool.false_eq_true] at hz'
       | flushDev _ _ _ => simp only [zeroesIn, he, Bool.false_eq_true] at hz'
-      | _ => simp only [updatesIn, he, setsIn, hz', Bool.true_or]
+      | _ => simp only [updatesIn, he, setsIn, hz', Bool.or_true, Bool.true_or]
   · obtain ⟨c, base, size, gen, o, lb, k, p, du, ly, shp, cv, hev, h1, h2, hnk⟩ := hfreshAt
     rw [hx] at hev
+    rw [Bool.and_eq_true]
     refine ⟨?_, by
       rw [Bool.not_eq_true']
       cases hc : keepsIn dR evs u with
@@ -528,6 +534,7 @@ theorem updates_to_upd (hpre : ∀ i, i < evs.length → R[i]? = evs[i]?) (hfres
     simp only [updatesIn, hev, setsIn, zeroesIn, decide_eq_true h1, decide_eq_true h2, Bool.true_and,
       Bool.true_or]
   · obtain ⟨d, a, c, base, size, gen, o, lb, k, p, hevU, hcd, h1, h2, hcr, hau, hno⟩ := hreset
+    rw [Bool.and_eq_true]
     refine ⟨?_, by rw [Bool.not_eq_true']; exact keepsIn_none_of (by rw [← hx]; exact congrArg allocExtent hevU)⟩
     have hevE : evs[u]? = some (.resetDev d) := by rw [← hx]; exact hevU
     unfold updatesIn setsIn zeroesIn
@@ -550,22 +557,28 @@ theorem updates_to_upd (hpre : ∀ i, i < evs.length → R[i]? = evs[i]?) (hfres
   · cases hfault with
     | intro v hf =>
       have hf' : evs[u]? = some (.fault l v) := by rw [← hx]; exact hf
+      rw [Bool.and_eq_true]
       refine ⟨?_, by rw [Bool.not_eq_true']; exact keepsIn_none_of (by rw [hf']; rfl)⟩
       simp only [updatesIn, hf', setsIn, zeroesIn, faultsIn, Bool.false_or]
       rfl
 /-- An update of B is one the reading counts. -/
 theorem updates_to_in (hpre : ∀ i, i < evs.length → R[i]? = evs[i]?) (hfresh : FreshGen (Execution.ofList R dom dR))
-  exact updates_to_upd hpre hfresh hcov hu h
+    (hcov : CovInv evs) {u : Nat} {l : Loc} (hu : u < evs.length)
+    (h : (Execution.ofList R dom dR).Updates u l) : effIn dR evs l u = true :=
+  updates_to_upd hpre hfresh hcov hu h
 /-- An update the reading counts is one of B. -/
 theorem updates_of_in (hpre : ∀ i, i < evs.length → R[i]? = evs[i]?) {u : Nat} {l : Loc} (hu : u < evs.length)
     (h : effIn dR evs l u = true) : (Execution.ofList R dom dR).Updates u l := by
+  have hx : (Execution.ofList R dom dR).event u = evs[u]? := hpre u hu
   unfold effIn at h
   rw [Bool.and_eq_true, Bool.or_eq_true, Bool.not_eq_true'] at h
   rcases h.1 with hup | hdrain
   · cases he : evs[u]? with
     | none => simp only [updatesIn, he, setsIn, zeroesIn, faultsIn, Bool.false_or, Bool.false_eq_true] at hup
+    | some e =>
       simp only [updatesIn, he] at hup
       rw [he] at hx
+      cases e with
       | access hh ev a d =>
         change (ev.kind.writes && decide (ev.loc = l)) = true at hup
         rw [Bool.and_eq_true, decide_eq_true_eq] at hup
@@ -584,6 +597,8 @@ theorem updates_of_in (hpre : ∀ i, i < evs.length → R[i]? = evs[i]?) {u : Na
             rw [htrue] at h
             cases h.2⟩))
       | resetDev d =>
+        have hup2 := hup
+        simp only [updatesIn, he, setsIn, zeroesIn, faultsIn, Bool.or_false] at hup2
         obtain ⟨b, hbmem, hb⟩ := List.any_eq_true.mp hup2
         have hb1 : b ≤ l := by
           have := List.mem_range.mp hbmem
@@ -601,26 +616,43 @@ theorem updates_of_in (hpre : ∀ i, i < evs.length → R[i]? = evs[i]?) {u : Na
           obtain ⟨a, hau, hcrea, hcreation, hno⟩ := lastCreationAt_spec hlast
           have hevE : evs[u]? = some (.resetDev d) := he
           rcases hcreation with ⟨g', o', l', k', p', d', y', q', hea⟩ | ⟨g', o', l', k', p', d', y', q', cv', hea⟩
-          · exact Or.inr (Or.inr (Or.inr (Or.inl ⟨d, a, c', b, sz', g', o', l', k', p',
+          · exact Or.inr <| Or.inr <| Or.inr <| Or.inl ⟨d, a, c', b, sz', g', o', l', k', p',
               hx, hb'.1, hb1, hb'.2,
               Or.inl ⟨d', y', q', (hpre a (by omega)).trans hea⟩, hau,
               fun a' c'' s'' g'' o'' l'' k'' p'' d'' y'' q'' h1 h2 =>
                 ⟨fun hev => (hno a' h1 h2 c'' s'' g'' o'' l'' k'' p'' d'' y'' q'').1 ((hpre a' (by omega)).symm.trans hev),
-                 fun content hev => (hno a' h1 h2 c'' s'' g'' o'' l'' k'' p'' d'' y'' q'').2 content ((hpre a' (by omega)).symm.trans hev)⟩⟩)))
+                 fun content hev => (hno a' h1 h2 c'' s'' g'' o'' l'' k'' p'' d'' y'' q'').2 content ((hpre a' (by omega)).symm.trans hev)⟩⟩
+          · exact Or.inr <| Or.inr <| Or.inr <| Or.inl ⟨d, a, c', b, sz', g', o', l', k', p',
+              hx, hb'.1, hb1, hb'.2,
               Or.inr ⟨d', y', q', cv', (hpre a (by omega)).trans hea⟩, hau,
+              fun a' c'' s'' g'' o'' l'' k'' p'' d'' y'' q'' h1 h2 =>
+                ⟨fun hev => (hno a' h1 h2 c'' s'' g'' o'' l'' k'' p'' d'' y'' q'').1 ((hpre a' (by omega)).symm.trans hev),
+                 fun content hev => (hno a' h1 h2 c'' s'' g'' o'' l'' k'' p'' d'' y'' q'').2 content ((hpre a' (by omega)).symm.trans hev)⟩⟩
       | alloc c base size gen o lb k p du ly shp =>
         simp only [updatesIn, he, setsIn, faultsIn, Bool.or_false] at hup
         exact Or.inr (Or.inl (zeroes_of_in hpre hu (fun c' base' size' gen' o' lb' k' p' du' ly' shp' content' hcon => by rw [he] at hcon; cases hcon) (fun d' hcon => by rw [he] at hcon; cases hcon) (by exact hup) h.2))
       | erase c hh =>
+        simp only [updatesIn, he, setsIn, faultsIn, Bool.or_false] at hup
+        exact Or.inr (Or.inl (zeroes_of_in hpre hu (fun c' base' size' gen' o' lb' k' p' du' ly' shp' content' hcon => by rw [he] at hcon; cases hcon) (fun d' hcon => by rw [he] at hcon; cases hcon) (by exact hup) h.2))
       | _ =>
         simp only [updatesIn, he, setsIn, zeroesIn, faultsIn, Bool.or_false, Bool.false_or, Bool.false_eq_true] at hup
+  · cases he : evs[u]? with
     | none =>
       unfold drainedAt at hdrain
       rw [he] at hdrain
       cases hdrain
+    | some e =>
+      cases e with
       | drainDev l' =>
+        unfold drainedAt at hdrain
+        rw [he] at hdrain
         change (decide (l' = l) && (List.range u).any (fun w => match evs[w]? with
-          | some (.devWrite _ ee) => ee.kind.writes && decide (ee.loc = l) | _ => false)) = true at hdrain
+          | some (.devWrite _ e) => e.kind.writes && decide (e.loc = l) &&
+              ((List.range u).all fun w' => match evs[w']? with
+                | some (.devWrite _ e') => !(decide (w < w') && e'.kind.writes && decide (e'.loc = l))
+                | _ => true) &&
+              ((List.range u).all fun k => !(decide (w < k) && consumesAt evs l k))
+          | _ => false)) = true at hdrain
         rw [Bool.and_eq_true, decide_eq_true_eq] at hdrain
         obtain ⟨w, hwmem, hpred⟩ := List.any_eq_true.mp hdrain.2
         have hlt : w < u := List.mem_range.mp hwmem
@@ -630,10 +662,41 @@ theorem updates_of_in (hpre : ∀ i, i < evs.length → R[i]? = evs[i]?) {u : Na
           rw [hw2] at hpred
           cases e2 with
           | devWrite hh ee =>
-            change (ee.kind.writes && decide (ee.loc = l)) = true at hpred
-            rw [Bool.and_eq_true, decide_eq_true_eq] at hpred
-            exact Or.inl (Or.inr ⟨l', w, hh, ee, by rw [hx, he], hdrain.1,
-              (hpre w (hlt.trans hu)).trans hw2, hpred.1, hpred.2, hlt⟩)
+            change (ee.kind.writes && decide (ee.loc = l) &&
+              ((List.range u).all fun w' => match evs[w']? with
+                | some (.devWrite _ e') => !(decide (w < w') && e'.kind.writes && decide (e'.loc = l))
+                | _ => true) &&
+              ((List.range u).all fun k => !(decide (w < k) && consumesAt evs l k))) = true at hpred
+            simp only [Bool.and_eq_true, decide_eq_true_eq] at hpred
+            obtain ⟨hwk, hloc, hmax, hnoc⟩ := hpred
+            refine Or.inl (Or.inr ⟨l', w, hh, ee, by rw [hx, he], hdrain.1,
+              (hpre w (hlt.trans hu)).trans hw2, hwk, hloc, hlt, ?_, ?_, ?_⟩)
+            · intro w' h' e' hw1 hw2' hev hwk' hl'
+              have hall := List.all_eq_true.mp hmax w' (List.mem_range.mpr hw2')
+              have hevE : evs[w']? = some (.devWrite h' e') := (hpre w' (hw2'.trans hu)).symm.trans hev
+              rw [hevE] at hall
+              change (!(decide (w < w') && e'.kind.writes && decide (e'.loc = l))) = true at hall
+              have ht : (decide (w < w') && e'.kind.writes && decide (e'.loc = l)) = true := by
+                simp only [decide_eq_true hw1, hwk', decide_eq_true hl', Bool.and_true]
+              rw [ht] at hall
+              cases hall
+            · intro k hk1 hk2 hkEv
+              have hall := List.all_eq_true.mp hnoc k (List.mem_range.mpr hk2)
+              have hevE : evs[k]? = some (.drainDev l) := (hpre k (hk2.trans hu)).symm.trans hkEv
+              have hcons : consumesAt evs l k = true := by
+                unfold consumesAt
+                rw [hevE]
+                exact decide_eq_true rfl
+              rw [hcons, decide_eq_true hk1, Bool.and_true] at hall
+              cases hall
+            · intro k hk1 hk2 hkEv
+              have hall := List.all_eq_true.mp hnoc k (List.mem_range.mpr hk2)
+              have hevE : evs[k]? = some .crash := (hpre k (hk2.trans hu)).symm.trans hkEv
+              have hcons : consumesAt evs l k = true := by
+                unfold consumesAt
+                rw [hevE]
+              rw [hcons, decide_eq_true hk1, Bool.and_true] at hall
+              cases hall
           | _ => cases hpred
       | _ => cases hdrain
 /-- An event of context `c` happens before a later event `c` follows: one of its own or a crash. -/
