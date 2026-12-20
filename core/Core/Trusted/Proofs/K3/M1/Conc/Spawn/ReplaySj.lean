@@ -250,6 +250,9 @@ theorem replay_sj {h h' : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
                   intro h2
                   induction h2 with
                   | act hfin hout hstarted hended hinstr hexec =>
+                    simp only [Option.some.injEq, CEv.act.injEq] at hev
+                    obtain ⟨hc1eq, hr, -⟩ := hev
+                    subst hc1eq
                     have hpc1 : (s0.ctl 1).pc = 11 := hu.2.2.2.2.2.1
                     rw [hpc1, pSpawnJoin_instr] at hinstr
                     simp only [show ¬ ((11 : Nat) = 4) by omega, show ¬ ((11 : Nat) = 5) by omega,
@@ -258,8 +261,6 @@ theorem replay_sj {h h' : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
                       show ¬ ((11 : Nat) = 10) by omega, ↓reduceIte, Option.some.injEq] at hinstr
                     subst hinstr
                     cases hexec
-                    simp only [Option.some.injEq, CEv.act.injEq] at hev
-                    obtain ⟨-, hr, -⟩ := hev
                     injection hr with hr2
                     injection hr2 with hr3
                     exact hr3
@@ -281,6 +282,9 @@ theorem replay_sj {h h' : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
                   intro h2
                   induction h2 with
                   | act hfin hout hstarted hended hinstr hexec =>
+                    simp only [Option.some.injEq, CEv.act.injEq] at hev
+                    obtain ⟨hc1eq, hr, -⟩ := hev
+                    subst hc1eq
                     have hpc1' : (u'.ctl 1).pc = 11 := hu'.2.2.2.2.2.1
                     rw [hpc1', pSpawnJoin_instr] at hinstr
                     simp only [show ¬ ((11 : Nat) = 4) by omega, show ¬ ((11 : Nat) = 5) by omega,
@@ -289,8 +293,6 @@ theorem replay_sj {h h' : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
                       show ¬ ((11 : Nat) = 10) by omega, ↓reduceIte, Option.some.injEq] at hinstr
                     subst hinstr
                     cases hexec
-                    simp only [Option.some.injEq, CEv.act.injEq] at hev
-                    obtain ⟨-, hr, -⟩ := hev
                     injection hr with hr2
                     injection hr2 with hr3
                     exact hr3
