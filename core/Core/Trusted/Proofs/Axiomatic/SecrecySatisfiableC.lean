@@ -716,6 +716,7 @@ theorem answersCurrentB_erfuellbar :
             obtain rfl := htail
             cases hsub3 with
             | here _ =>
+              cases hsil
               have hins2 : ins = .store 0 2 3 .rlx 0 0 none :=
                 (Option.some.inj hins).symm
               subst hins2
