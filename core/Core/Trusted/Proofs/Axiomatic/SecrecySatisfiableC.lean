@@ -737,9 +737,11 @@ theorem witBStages {t : TCtl} {sh : Shadow Nat} {evs : List (Nat × Ev)} {u : TC
       have hrecv : recvIdxTo witBX witCode hwZero witOutside 1 1 = [0] := by
         simp only [recvIdxTo, List.range_one, List.filterMap_cons, List.filterMap_nil, witBX,
           Execution.ofList, List.getElem?_cons_zero]
-        rw [if_pos ⟨rfl, Or.inl ⟨rfl, witBMsg, rfl, rfl, fun r msg hr _ _ => by
-          interval_cases r
-          exact Nat.le_refl 0⟩⟩]
+        have hcond : (1 = 1 ∧ TakenByB witBX witCode hwZero witOutside 1 witBMsg.qid 0 1) :=
+          ⟨rfl, Or.inl ⟨rfl, witBMsg, rfl, rfl, fun r msg hr _ _ => by
+            interval_cases r
+            exact Nat.le_refl 0⟩⟩
+        rw [if_pos hcond]
       have hplant : Shadow.plantTo witBX witCode hwZero witOutside 0 2 Shadow.empty =
           { Shadow.empty with faultsTo := 2, shape := 8, shapeAns := [0] } := by
         simp only [Shadow.plantTo, List.range_succ, List.range_zero, List.foldl_cons,
