@@ -221,7 +221,7 @@ theorem not_typedFree_noncreator :
         typedWitnessOther.LiveAt i h.base h.gen := by
   intro hall
   have h1 := hall 1 1 ⟨0, 0, false⟩ 0 0 rfl
-  rcases h1 with hw | ⟨a, -, -, -, -, -, -, -, -, ha, hev2, -⟩
+  rcases h1 with hw | ⟨a, s1, s2, s3, s4, s5, s6, s7, s8, ha, hev2, hl2⟩
   · cases hw
   · have ha0 : a = 0 := by omega
     rw [ha0] at hev2
