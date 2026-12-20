@@ -125,7 +125,7 @@ theorem readX_executionOf {code : Code} {decl : Decl} {hw : Hw} {dom : Ctx → D
         obtain ⟨g, hg', hgive, hnone⟩ := held_inv dom _ dom (not_mem_restore_of_cryptoHygienic hg.cryptoHygienic) p.1 (Nat.le_of_lt hpl) o cap hheld
           (outside_not_ended hR hc p.1 (Nat.le_of_lt hpl))
         refine ⟨Or.inl (holds_of_given hR.sw (Nat.le_refl _) hpe (Or.inl hpc) (fun l _ h1 h2 _ => absurd h2 (by omega))
-          hg' hgive hnone, hwr, ?_, ?_⟩
+          hg' hgive hnone), hwr, ?_, ?_⟩
         · rcases hrev with ⟨hnotrev, cellU, hcellU, hgenU, hpg⟩ | ⟨hflush, sz, hcache, hpg, -⟩
           · left
             intro r c' h' hrp hev hbg
@@ -276,7 +276,7 @@ theorem readX_executionOf {code : Code} {decl : Decl} {hw : Hw} {dom : Ctx → D
         obtain ⟨g, hg', hgive, hnone⟩ := held_inv dom _ dom (not_mem_restore_of_cryptoHygienic hg.cryptoHygienic) p.1 (Nat.le_of_lt hpl) o via hheld
           (outside_not_ended hR hc p.1 (Nat.le_of_lt hpl))
         refine ⟨Or.inl (holds_of_given hR.sw (Nat.le_refl _) hpe (Or.inl hpc)
-          (fun l _ h1 h2 _ => absurd h2 (by omega)) hg' hgive hnone, hwr, ?_, ?_⟩
+          (fun l _ h1 h2 _ => absurd h2 (by omega)) hg' hgive hnone), hwr, ?_, ?_⟩
         · rcases hrev with ⟨hnotrev, cellU, hcellU, hgenU, hpg⟩ | ⟨hflush, sz, hcache, hpg, -⟩
           · left
             intro r c' h' hrp hev hbg
