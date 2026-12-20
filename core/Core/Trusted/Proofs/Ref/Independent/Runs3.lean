@@ -152,7 +152,7 @@ theorem indep_crashImages : IndependentLeg 14 := by
       | rfl
       | (intro _ h; cases h; done)
       | (intro h; cases h; done)
-      | exact allocAt_safe (B := 1) (fun _ => 0) [] rfl (by omega)
+      | exact allocAt_safe (B := 1) (fun _ => 0) [] rfl (fun snap hmem => by cases hmem) (by omega)
       | exact ⟨List.Mem.head _, _, rfl, rfl, rfl⟩
       | exact ⟨⟨List.Mem.head _, _, rfl, rfl, rfl⟩, ⟨List.Mem.head _, _, rfl, rfl, rfl⟩⟩
       | exact ⟨⟨List.Mem.head _, _, rfl, rfl, rfl⟩, by show (1 : Nat) < 2 ^ 64; omega, _, rfl, Nat.le_refl _, Nat.lt_succ_self _, fun _ => rfl, rfl,
@@ -192,7 +192,7 @@ theorem indep_confinement : IndependentLeg 6 := by
       | rfl
       | (intro _ h; cases h; done)
       | (intro h; cases h; done)
-      | exact allocAt_safe (B := 1) (fun _ => 0) [] rfl (by omega)
+      | exact allocAt_safe (B := 1) (fun _ => 0) [] rfl (fun snap hmem => by cases hmem) (by omega)
       | exact ⟨List.Mem.head _, _, rfl, rfl, rfl⟩
       | exact ⟨⟨List.Mem.head _, _, rfl, rfl, rfl⟩, ⟨List.Mem.head _, _, rfl, rfl, rfl⟩⟩
       | exact ⟨⟨List.Mem.head _, _, rfl, rfl, rfl⟩, ⟨List.Mem.head _, _, rfl, rfl, rfl⟩,
@@ -249,7 +249,7 @@ theorem indep_lock : IndependentLeg 7 := by
       | rfl
       | (intro _ h; cases h; done)
       | (intro h; cases h; done)
-      | exact allocAt_safe (B := 1) (fun _ => 0) [] rfl (by omega)
+      | exact allocAt_safe (B := 1) (fun _ => 0) [] rfl (fun snap hmem => by cases hmem) (by omega)
       | exact ⟨List.Mem.head _, _, rfl, rfl, rfl⟩
       | exact ⟨⟨List.Mem.head _, _, rfl, rfl, rfl⟩, ⟨List.Mem.head _, _, rfl, rfl, rfl⟩⟩
       | exact ⟨⟨List.Mem.head _, _, rfl, rfl, rfl⟩, ⟨List.Mem.head _, _, rfl, rfl, rfl⟩,
@@ -306,7 +306,7 @@ theorem indep_ask : IndependentLeg 8 := by
       | rfl
       | (intro _ h; cases h; done)
       | (intro h; cases h; done)
-      | exact allocAt_safe (B := 1) (fun _ => 0) [] rfl (by omega)
+      | exact allocAt_safe (B := 1) (fun _ => 0) [] rfl (fun snap hmem => by cases hmem) (by omega)
       | exact ⟨List.Mem.head _, _, rfl, rfl, rfl⟩
       | exact ⟨⟨List.Mem.head _, _, rfl, rfl, rfl⟩, ⟨List.Mem.head _, _, rfl, rfl, rfl⟩⟩
       | exact ⟨⟨List.Mem.head _, _, rfl, rfl, rfl⟩, ⟨List.Mem.head _, _, rfl, rfl, rfl⟩,
@@ -363,7 +363,7 @@ theorem indep_constTime : IndependentLeg 9 := by
       | rfl
       | (intro _ h; cases h; done)
       | (intro h; cases h; done)
-      | exact allocAt_safe (B := 1) (fun _ => 0) [] rfl (by omega)
+      | exact allocAt_safe (B := 1) (fun _ => 0) [] rfl (fun snap hmem => by cases hmem) (by omega)
       | exact ⟨List.Mem.head _, _, rfl, rfl, rfl⟩
       | exact ⟨⟨List.Mem.head _, _, rfl, rfl, rfl⟩, ⟨List.Mem.head _, _, rfl, rfl, rfl⟩⟩
       | exact ⟨⟨List.Mem.head _, _, rfl, rfl, rfl⟩, ⟨List.Mem.head _, _, rfl, rfl, rfl⟩,
