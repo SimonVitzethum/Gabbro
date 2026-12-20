@@ -53,7 +53,7 @@ public import Core.Trusted.Axiomatic.FlowB
   physObs/restore as events only and undSet as a step; S splits undSet/undRip). The remaining S/host
   duties (x86-TSO, target `hash`/`mac` rows, image below `2^32`, timed observations, blind contracts,
   host/speculation mitigation, durable backing, call/page footprints, crash windows, device confinement,
-  fairness row 19) are as PERFECT-MODEL §7 and `LegsS` state them. Row 23 (`crypto`) is the one crypto
+  fairness row 19) are as `LegsS` states the fields and PERFECT-MODEL §7 states the duties. Row 23 is the
   assumption (keyed hash/key store, never a `PlatformOk` premise; no injectivity, collision resistance or
   unforgeability is claimed anywhere). Randomness is fresh only under row 17.
 -/

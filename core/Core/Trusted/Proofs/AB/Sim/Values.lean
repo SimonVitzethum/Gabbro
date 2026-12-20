@@ -352,7 +352,7 @@ theorem readsAt_of {s : State} {c : Ctx} {evs pre : List Ev} {domB : Ctx → Nat
           fun k hk1 hk2 hkEv => hnodrain k hk1 hk2 (by
             rw [← hl'eq]; exact hkEv),
           fun k hk1 hk2 hkEv => hnocrash k hk1 hk2 hkEv⟩))
-      · exact Or.inr (Or.inr (Or.inr ⟨addr, hf⟩))
+      · exact Or.inr (Or.inr (Or.inr (Or.inl ⟨addr, hf⟩)))
     refine ⟨updates_of_in hpre' hwl hP.1, hval, (by rw [← E.hlen]; exact hwl), fun hb => ?_,
       survives_of_in hpre' E.hb E.hlen.symm hP.2 hkw, fun u hu hwu huτ hsure => ?_⟩
     · have := E.hb _ _ hb

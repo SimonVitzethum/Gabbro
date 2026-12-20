@@ -161,20 +161,21 @@ inductive Ev where
     seen at the top observer. Only hardware without the row admits it (`ExecutionOf`). -/
   | undRead (l v : Nat)
   /-- An undeclared party writes the word `l` with `v` (row 24): any word, any value, no handle;
-    no later read reads from it in B (as A's `undWrite` is no access event). Only hardware
-    without the row admits it. -/
+    A's `undWrite` changes the word and its durable contents, and B reads it as a write
+    (`WritesAt`/`UpdateValue`). Only hardware without the row admits it. -/
   | undWrite (l v : Nat)
   /-- An undeclared party sets register `r` of context `c` to `v` and its handle to `h` and the
     instruction pointer to `npc` (row 24), between two instructions of `c`, in its program
     order. Only hardware without the row admits it. -/
   | undSet (c : Ctx) (pc : Nat) (r v : Nat) (h : Handle) (npc : Nat)
   /-- The host copies the word `l`, whose value is `v`, out of memory to a place an observer can
-    read (row 25, `residentPrivate`): swap, hibernation or snapshot page, core dump. Only
-    hardware without the row admits it. -/
+    read (row 25, `residentPrivate`): swap, hibernation or snapshot page, core dump; the event
+    itself is what `Typed` reads and forbids. Only hardware without the row admits it. -/
   | copyOut (l v : Nat)
   /-- A party observes the word `l`, whose value is `v`, physically — power, electromagnetic or
     bus measurement, remanence after a power loss (row 26, `noPhysicalObservation`), at observer
-    level zero. Only hardware without the row admits it. -/
+    level zero; the event itself is what `Typed` reads and forbids. Only hardware without the row
+    admits it. -/
   | physObs (l v : Nat)
   /-- The host restores a snapshot of the running state (row 27, `noRestore`): a snapshot
     restore or rollback, a fork or a duplicate, key and nonce bookkeeping included; the second

@@ -337,14 +337,20 @@ def CodeModel.NonVacuousRest (M : CodeModel) : Prop :=
       ¬ IdealRun.Done (S.implS (M.simage p) os hw) j s₂) ∧
     ((tr.map fun q => some (q.2, S.touchedWords (M.simage p) os q.1 q.2)).filter
       (S.implS (M.simage p) os hw).shown).length ≥ 2) ∧
-  (∀ e : CEv, (∀ c pc r v cap, e ≠ .glitch c pc r v cap) → ∃ p h, M.accepts p ∧ M.rowsHold p h ∧ ∃ s t e', Reaches
+  -- Occurrence of every CEv/Step/Ev kind except glitch/clockRead and the kinds rows 24–27 forbid
+  -- (accepted texts always select those rows; their refuters are in `StatementNonVacuous`).
+  (∀ e : CEv, (∀ c pc r v cap, e ≠ .glitch c pc r v cap) → (∀ c pc r v cap npc, e ≠ .undSet c pc r v
+    cap npc) → (∀ snap, e ≠ .restore snap) → ∃ p h, M.accepts p ∧ M.rowsHold p h ∧ ∃ s t e', Reaches
     (M.step p h) (M.init p) s ∧ M.step p h s (some e') t ∧ e'.ctorIdx = e.ctorIdx) ∧
-  (∀ r : Step, (∀ c pc g v cap, r ≠ .glitch c pc g v cap) → (∀ c v, r ≠ .clockRead c v) → ∃ p h, M.accepts p ∧
-    M.rowsHold p h ∧ ∃ s e t r', Reaches (M.step p h) (M.init p) s ∧ M.step p h s e t ∧ r' ∈ CEv.emit e ∧ r'.ctorIdx =
-    r.ctorIdx) ∧
-  (∀ e : Ev, (∀ c pc r v h, e ≠ .glitch c pc r v h) → (∀ c v, e ≠ .clockRead c v) → ∃ p h, M.accepts p ∧ M.rowsHold p h
-    ∧ ∃ x i e', M.execsB p h x ∧ x.event i = some e' ∧
-    e'.ctorIdx = e.ctorIdx) ∧
+  (∀ r : Step, (∀ c pc g v cap, r ≠ .glitch c pc g v cap) → (∀ c v, r ≠ .clockRead c v) →
+    (∀ l, r ≠ .undRead l) → (∀ l v, r ≠ .undWrite l v) → (∀ c pc g v cap npc, r ≠ .undReg c pc g v cap
+    npc) → (∀ l, r ≠ .copyOut l) → (∀ l, r ≠ .physObs l) → (∀ snap, r ≠ .restore snap) → ∃ p h,
+    M.accepts p ∧ M.rowsHold p h ∧ ∃ s e t r', Reaches (M.step p h) (M.init p) s ∧ M.step p h s e t ∧
+    r' ∈ CEv.emit e ∧ r'.ctorIdx = r.ctorIdx) ∧
+  (∀ e : Ev, (∀ c pc r v h, e ≠ .glitch c pc r v h) → (∀ c v, e ≠ .clockRead c v) →
+    (∀ l v, e ≠ .undRead l v) → (∀ l v, e ≠ .undWrite l v) → (∀ c pc g v h npc, e ≠ .undSet c pc g v h
+    npc) → (∀ l v, e ≠ .copyOut l v) → (∀ l v, e ≠ .physObs l v) → e ≠ .restore → ∃ p h, M.accepts p ∧
+    M.rowsHold p h ∧ ∃ x i e', M.execsB p h x ∧ x.event i = some e' ∧ e'.ctorIdx = e.ctorIdx) ∧
   (∀ ch : TChoice, ∃ p h, M.accepts p ∧ M.rowsHold p h ∧ ∃ s t c pc n cell w ch' sc ds,
     Reaches (M.step p h) (M.init p) s ∧ M.step p h s (some (.spec c pc n cell w sc ds)) t ∧ ch' ∈ sc ∧
     ch'.ctorIdx = ch.ctorIdx ∧ TakenWhole n sc) ∧

@@ -86,7 +86,7 @@ structure Ctl where
 /-- A snapshot of the running state a host restore may return to (row 27, `Step.restore`): the
     cells, the words and their durable contents, the handles and domains, the locks, the key and
     nonce bookkeeping, the questions, answers and points reached and the elapsed time — every field
-    of `State` but the event list and the copies and physical observations recorded so far — and the
+    of `State` but the event list, `capCtxs` and the copies/observations recorded so far — and the
     control state of the contexts with the microarchitectural state, which a restore also sets back
     exactly: the replay is visible in the run (the program executes the snapshotted steps again),
     and independently the hygiene legs forbid the restore event itself, because the rewound key
