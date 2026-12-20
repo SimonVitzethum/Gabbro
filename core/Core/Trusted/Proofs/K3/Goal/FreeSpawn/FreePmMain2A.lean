@@ -116,6 +116,79 @@ theorem pm_hPmem_free {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false
     simp only [List.length_cons, List.length_nil] at hlen
     interval_cases k <;> simp only [List.getElem?_cons_zero, List.getElem?_cons_succ,
       Option.some.injEq] at hk <;> subst hk <;> exact True.intro
+/-- No device write is pending at any prefix of a classified event at `p_preempt`:
+the invariant's pending list is empty and no classified step queues a write. -/
+theorem pm_hPdevPending_free {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false) :
+    ∀ {u : CSys} (hu : PmInvFree u) {e : Option CEv} {v : CSys},
+    CStep (elaborateText p_preempt) (Decl.ofText p_preempt) h u e v →
+    ∀ k st, (CEv.emit e)[k]? = some st →
+      (u.ref.after ((CEv.emit e).take k)).devPending = [] := by
+  intro u hu e v hstep k st hk
+  obtain ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, hpend⟩ := hu.1
+  obtain ⟨-, hev, -⟩ := cstep_pm_class_free hf hc hu hstep
+  rcases hev with (⟨d, cell, w, rfl, -⟩ | ⟨d, cell, w, rfl, -⟩ | ⟨d, cell, w, rfl, -⟩ |
+    ⟨d, cell, w, rfl, -, -⟩ | ⟨d, cell, w, rfl, -, -, -⟩ | ⟨d, cell, w, rfl, -⟩ |
+    ⟨q, d, cell, w, rfl, -⟩ | ⟨d, cell, w, rfl, -⟩ | ⟨c, m, rfl, -, -, -⟩ | rfl | ⟨l, rfl⟩ |
+    ⟨c, pc, n, cell, w, sc, ds, rfl, -⟩ | ⟨cell, w, rfl⟩ | ⟨l, rfl⟩) <;>
+    simp only [CEv.emit, Option.toList_some, Option.toList_none, List.cons_append,
+      List.nil_append] at hk
+  · have hlen := (List.getElem?_eq_some_iff.mp hk).1
+    simp only [List.length_cons, List.length_nil] at hlen
+    interval_cases k <;> simp only [List.getElem?_cons_zero, List.getElem?_cons_succ,
+      Option.some.injEq] at hk <;> subst hk <;> exact hpend
+  · have hlen := (List.getElem?_eq_some_iff.mp hk).1
+    simp only [List.length_cons, List.length_nil] at hlen
+    interval_cases k <;> simp only [List.getElem?_cons_zero, List.getElem?_cons_succ,
+      Option.some.injEq] at hk <;> subst hk <;> exact hpend
+  · have hlen := (List.getElem?_eq_some_iff.mp hk).1
+    simp only [List.length_cons, List.length_nil] at hlen
+    interval_cases k <;> simp only [List.getElem?_cons_zero, List.getElem?_cons_succ,
+      Option.some.injEq] at hk <;> subst hk <;> exact hpend
+  · have hlen := (List.getElem?_eq_some_iff.mp hk).1
+    simp only [List.length_cons, List.length_nil] at hlen
+    interval_cases k <;> simp only [List.getElem?_cons_zero, List.getElem?_cons_succ,
+      Option.some.injEq] at hk <;> subst hk <;> exact hpend
+  · have hlen := (List.getElem?_eq_some_iff.mp hk).1
+    simp only [List.length_cons, List.length_nil] at hlen
+    interval_cases k <;> simp only [List.getElem?_cons_zero, List.getElem?_cons_succ,
+      Option.some.injEq] at hk <;> subst hk <;> exact hpend
+  · have hlen := (List.getElem?_eq_some_iff.mp hk).1
+    simp only [List.length_cons, List.length_nil] at hlen
+    interval_cases k <;> simp only [List.getElem?_cons_zero, List.getElem?_cons_succ,
+      Option.some.injEq] at hk <;> subst hk <;> exact hpend
+  · have hlen := (List.getElem?_eq_some_iff.mp hk).1
+    simp only [List.length_cons, List.length_nil] at hlen
+    interval_cases k <;> simp only [List.getElem?_cons_zero, List.getElem?_cons_succ,
+      Option.some.injEq] at hk <;> subst hk <;> exact hpend
+  · have hlen := (List.getElem?_eq_some_iff.mp hk).1
+    simp only [List.length_cons, List.length_nil] at hlen
+    interval_cases k <;> simp only [List.getElem?_cons_zero, List.getElem?_cons_succ,
+      Option.some.injEq] at hk <;> subst hk <;> exact hpend
+  · have hlen := (List.getElem?_eq_some_iff.mp hk).1
+    simp only [List.length_cons, List.length_nil] at hlen
+    interval_cases k <;> simp only [List.getElem?_cons_zero, List.getElem?_cons_succ,
+      Option.some.injEq] at hk <;> subst hk <;> exact hpend
+  · have hlen := (List.getElem?_eq_some_iff.mp hk).1
+    simp only [List.length_cons, List.length_nil] at hlen
+    interval_cases k <;> simp only [List.getElem?_cons_zero, List.getElem?_cons_succ,
+      Option.some.injEq] at hk <;> subst hk <;> exact hpend
+  · have hlen := (List.getElem?_eq_some_iff.mp hk).1
+    simp only [List.length_cons, List.length_nil] at hlen
+    interval_cases k <;> simp only [List.getElem?_cons_zero, List.getElem?_cons_succ,
+      Option.some.injEq] at hk <;> subst hk <;> exact hpend
+  · have hlen := (List.getElem?_eq_some_iff.mp hk).1
+    simp only [List.length_cons, List.length_nil] at hlen
+    interval_cases k <;> simp only [List.getElem?_cons_zero, List.getElem?_cons_succ,
+      Option.some.injEq] at hk <;> subst hk <;> exact hpend
+  · have hlen := (List.getElem?_eq_some_iff.mp hk).1
+    simp only [List.length_cons, List.length_nil] at hlen
+    interval_cases k <;> simp only [List.getElem?_cons_zero, List.getElem?_cons_succ,
+      Option.some.injEq] at hk <;> subst hk <;> exact hpend
+  · have hlen := (List.getElem?_eq_some_iff.mp hk).1
+    simp only [List.length_cons, List.length_nil] at hlen
+    interval_cases k <;> simp only [List.getElem?_cons_zero, List.getElem?_cons_succ,
+      Option.some.injEq] at hk <;> subst hk <;> exact hpend
+
 theorem pm_hPspawn_free {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false) :
     ∀ {u : CSys} (hu : PmInvFree u) {e : Option CEv} {v : CSys},
     CStep (elaborateText p_preempt) (Decl.ofText p_preempt) h u e v →
