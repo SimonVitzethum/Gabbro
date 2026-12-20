@@ -330,7 +330,7 @@ theorem sj_bGuarantees {M : CodeModel} {p : String} {qlab : Nat → Nat}
         hmem i j 0 0 hi hj hij
   · intro i j c c' l r r' hi
     exact (hno_lockAcquire i c l r hi).elim
-  · refine ⟨fun i j hh e a d c hh' hi => (hno_access i hh e a d hi).elim, ?_, ?_, ?_⟩
+  · refine ⟨fun i j hh e a d c hh' hi => (hno_access i hh e a d hi).elim, ?_, ?_, ?_, ?_, ?_⟩
     · intro i j e l _ _ _ _ hi hlm
       rcases hform i e hi with heq | heq | heq | heq | ⟨dd, _rd, heq⟩ | ⟨dd, _rd, heq⟩ |
         ⟨cell, w, heq⟩ | ⟨cell, w, heq⟩ | ⟨m2, heq, -, -⟩ | ⟨m2, heq, -, -⟩ | heq |
@@ -351,6 +351,10 @@ theorem sj_bGuarantees {M : CodeModel} {p : String} {qlab : Nat → Nat}
         ⟨l0, v, heq⟩ | ⟨cell, w, heq⟩ | ⟨l, heq⟩ | ⟨l, heq⟩ <;>
         rw [heq] at hlm <;> rcases hlm with hu | hu <;>
         simp only [Ev.ReadsMem, Ev.WritesMem] at hu
+    · intro i j hh e c hh' hi _ _ _
+      exact (hno_devWrite i hh e hi).elim
+    · intro i j l w hh' e' c hh hi _ hnew _
+      exact absurd hnew.1 (hno_devWrite w hh' e')
   · refine ⟨?_, ?_⟩
     · intro i e c hh hi huse
       rcases hform i e hi with heq | heq | heq | heq | ⟨dd, _rd, heq⟩ | ⟨dd, _rd, heq⟩ |
