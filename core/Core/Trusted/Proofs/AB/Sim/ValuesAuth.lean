@@ -50,6 +50,8 @@ structure EmitCtx (s : State) (c : Ctx) (evs pre : List Ev) (domB : Ctx → Nat)
   createdLab : ∀ cap, (Execution.ofList evs domB dR).createdLabelAt (toHandle cap) τ =
       cellLabel s cap
   noUnd : ∀ (l v i : Nat), pre[i]? ≠ some (Ev.undWrite l v)
+  /-- Fresh words of A at the point are exactly the words fresh in the reading at `τ`. -/
+  freshIn : ∀ l, l ∈ s.freshFree ↔ (Execution.ofList evs domB dR).FreshIn τ l
 
 /-- The update a word shows after the events `pre` (the first `τ` of `evs`) is an update among them, and A's word
     holds its value. -/

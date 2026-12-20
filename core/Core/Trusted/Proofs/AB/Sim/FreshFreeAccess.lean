@@ -189,13 +189,14 @@ theorem freshFree_append_devWrite {dom : Ctx → Domain} {dur : Option (Nat × N
       rcases hU with (⟨hh, e', a', d', hev', -, -⟩ | ⟨l', w', hh', ee', hev', -, -, -, -, -⟩ | ⟨l', vv, hev', -⟩) |
         (⟨c', base', size', gen', owner', label', kind', purpose', d', ly', shp', hev', -, -, -⟩ |
          ⟨cc, hh2, hev', -⟩) | hF | hR | ⟨v, hfv⟩
-      · simp only [hevlen', reduceCtorEq] at hev'
-      · simp only [hevlen', reduceCtorEq] at hev'
-      · simp only [hevlen', reduceCtorEq] at hev'
-      · simp only [hevlen', reduceCtorEq] at hev'
-      · simp only [hevlen', reduceCtorEq] at hF
-      · simp only [hevlen', reduceCtorEq] at hR
-      · simp only [hevlen', reduceCtorEq] at hfv
+      · simp only [hevlen', Option.some.injEq, reduceCtorEq] at hev'
+      · simp only [hevlen', Option.some.injEq, reduceCtorEq] at hev'
+      · simp only [hevlen', Option.some.injEq, reduceCtorEq] at hev'
+      · simp only [hevlen', Option.some.injEq, reduceCtorEq] at hev'
+      · simp only [hevlen', Option.some.injEq, reduceCtorEq] at hev'
+      · simp only [hevlen', Option.some.injEq, reduceCtorEq, exists_false, false_and, and_false] at hF
+      · simp only [hevlen', Option.some.injEq, reduceCtorEq, exists_false, false_and, and_false] at hR
+      · simp only [hevlen', Option.some.injEq, reduceCtorEq] at hfv
     simp only [Step.apply, ih1, readStep, hevlen, reduceCtorEq]
     constructor
     · intro hold
