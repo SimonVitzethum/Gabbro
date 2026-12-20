@@ -77,7 +77,7 @@ def PBigFailAt (q : Nat) (u : CSys) : Prop :=
   ((q = pBigBase + 96 ∨ q = pBigBase + 102) →
     (u.ctl 0).reg 9 = 0 ∨ (u.ctl 0).reg 9 = 1) ∧
   ((q = pBigBase + 97 ∨ q = pBigBase + 103) → (u.ctl 0).reg 9 = 0) ∧
-  (q = pBigBase + 86 → Usable u.ref 0 ((u.ctl 0).cap 1))
+  (q = pBigBase + 86 → Usable u.ref 0 ((u.ctl 0).cap 1)))
 
 /-- The invariant of the states reachable at `p_big`. -/
 structure PBigInv (u : CSys) : Prop where
