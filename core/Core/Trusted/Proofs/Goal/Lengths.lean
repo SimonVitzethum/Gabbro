@@ -342,10 +342,10 @@ theorem stripText?_zero_id {cs : List Char}
     have ih' := ih hcs
     unfold stripText?
     split <;> first
-      | exact absurd rfl h1
-      | exact absurd rfl h2
-      | exact absurd rfl h3
-      | (subst_eqs; rw [ih'])
+      | exact False.elim (h1 rfl)
+      | exact False.elim (h2 rfl)
+      | exact False.elim (h3 rfl)
+      | (subst_eqs <;> rw [ih'])
 
 /-- Dropping while a predicate holds everywhere drops everything. -/
 theorem dropWhile_all_true {p : List Char → Bool} {ls : List (List Char)}
