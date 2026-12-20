@@ -158,7 +158,7 @@ theorem ends_segInv {M : CodeModel} (hE : M.elaborate = elaborateText) {hw : Hw}
                     · rw [recvsBy_append]
                       simp only [CEv.emit, List.countP_cons, List.countP_nil, ↓reduceIte,
                         Bool.false_eq_true, add_zero]
-                    · intro x y vv' d' cell' w' rd' hcon
+                    · intro x y vv' d' cell' w' rd' shp hcon
                       cases hcon
                 | fault l v =>
                   cases hCStep with
