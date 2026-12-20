@@ -48,10 +48,9 @@ theorem started_zero (dom : Ctx → Domain) (run : Run)
   | succ n ih =>
     intro hn
     rw [after_succ _ run (by omega)]
-    by_cases hc : run[n] = .crash
-    · rw [hc]
-      rfl
-    · exact apply_started _ hc
+    by_cases hc : run[n] = .crash ∨ run[n] = .crashWarm
+    · rcases hc with hc | hc <;> rw [hc]
+    · exact apply_started _ (fun h => hc (Or.inl h)) (fun h => hc (Or.inr h))
         (fun snap heq => hres snap (heq ▸ List.getElem_mem (show n < run.length by omega))) (ih (by omega))
 
 theorem spawn_crash {dom : Ctx → Domain} {run : Run} (h : Confinement (State.empty dom dR) run)
@@ -78,7 +77,7 @@ theorem spawn_crash {dom : Ctx → Domain} {run : Run} (h : Confinement (State.e
   have hjS : ((readRun (State.empty dom dR) [] run)[j]?).isSome = true := by
     rw [show (readRun (State.empty dom dR) [] run)[j]? = _ from hj]
     rfl
-  by_cases hc : ∃ k, i < k ∧ k < j ∧ run[k]? = some .crash
+  by_cases hc : ∃ k, i < k ∧ k < j ∧ (run[k]? = some .crash ∨ run[k]? = some .crashWarm)
   · exact crash_between_of hij hiS hjS hc
   · exfalso
     have hin : ((State.empty dom dR).after (run.take (i + 1))).started c' = true := by
@@ -88,7 +87,7 @@ theorem spawn_crash {dom : Ctx → Domain} {run : Run} (h : Confinement (State.e
       rw [if_pos rfl]
     have hst : ((State.empty dom dR).after (run.take j)).started c' = true := by
       have hgen : ∀ k, i + 1 + k ≤ run.length →
-          (∀ m, i + 1 ≤ m → m < i + 1 + k → run[m]? ≠ some .crash) →
+          (∀ m, i + 1 ≤ m → m < i + 1 + k → run[m]? ≠ some .crash ∧ run[m]? ≠ some .crashWarm) →
           ((State.empty dom dR).after (run.take (i + 1 + k))).started c' = true := by
         intro k
         induction k with
@@ -96,12 +95,13 @@ theorem spawn_crash {dom : Ctx → Domain} {run : Run} (h : Confinement (State.e
         | succ k ih =>
           intro hk hnc
           rw [← Nat.add_assoc, after_succ _ run (by omega)]
-          refine apply_started _ (fun hcr => hnc (i + 1 + k) (by omega) (by omega) ?_)
+          refine apply_started _ (fun hcr => (hnc (i + 1 + k) (by omega) (by omega)).1 (by
+              rw [List.getElem?_eq_getElem (by omega : i + 1 + k < run.length)]; exact congrArg some hcr))
+            (fun hcr => (hnc (i + 1 + k) (by omega) (by omega)).2 (by
+              rw [List.getElem?_eq_getElem (by omega : i + 1 + k < run.length)]; exact congrArg some hcr))
             (fun snap heq => hres snap (heq ▸ List.getElem_mem (show i + 1 + k < run.length by omega)))
             (ih (by omega) (fun m h1 h2 => hnc m h1 (by omega)))
-          rw [List.getElem?_eq_getElem (by omega : i + 1 + k < run.length)]
-          exact congrArg some hcr
-      have := hgen (j - (i + 1)) (by omega) (fun m h1 h2 h3 => hc ⟨m, by omega, by omega, h3⟩)
+      have := hgen (j - (i + 1)) (by omega) (fun m h1 h2 => ⟨fun h3 => hc ⟨m, by omega, by omega, Or.inl h3⟩, fun h3 => hc ⟨m, by omega, by omega, Or.inr h3⟩⟩)
       rwa [show i + 1 + (j - (i + 1)) = j by omega] at this
     have hcf := allSteps_at h hkj
     rw [hrj] at hcf
