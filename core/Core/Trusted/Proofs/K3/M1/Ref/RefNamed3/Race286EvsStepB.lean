@@ -45,7 +45,7 @@ theorem covInv_takeB {M : CodeModel} (n : Nat) : AB.CovInv ((r286raceRunEvsB (M 
   have hlt : u < 38 := by
     have h1 : u < ((r286raceRunEvsB (M := M)).take n).length := by
       rcases hh with hh | hh <;> exact (List.getElem?_eq_some_iff.mp hh).1
-    rw [List.length_take, (r286raceRunEvsB (M := M))_length] at h1
+    rw [List.length_take, r286raceRunEvsB_length] at h1
     omega
   have hh' : (r286raceRunEvsB (M := M))[u]? = some (.erase c h) ∨
       (r286raceRunEvsB (M := M))[u]? = some (.persist c h) := by
@@ -78,7 +78,7 @@ theorem r286raceVisWrite {evs : List Ev} {e : Ev}
 
 /-- Before the first load of trace B there is no visible update of word `0`:
     the tick and the touch at the head update nothing. -/
-theorem r286raceVuB2 : {M : CodeModel} :
+theorem r286raceVuB2 {M : CodeModel} :
     visibleUpdate none ((r286raceRunEvsB (M := M)).take 2) 0 = none := by
   rw [show (r286raceRunEvsB (M := M)).take 2 = (r286raceRunEvsB (M := M)).take 1 ++ [.touch 0 0 0] from rfl,
     r286raceVisKeep (covInv_takeB 1) rfl (by unfold drainedAt; rw [AB.get_snoc_eq]) rfl,
@@ -88,7 +88,7 @@ theorem r286raceVuB2 : {M : CodeModel} :
 
 /-- At the second load of trace B the visible update of word `0` is the store
     at index `10`: the tick and touch after it update nothing. -/
-theorem r286raceVuB13 : {M : CodeModel} :
+theorem r286raceVuB13 {M : CodeModel} :
     visibleUpdate none ((r286raceRunEvsB (M := M)).take 13) 0 = some 10 := by
   rw [show (r286raceRunEvsB (M := M)).take 13 = (r286raceRunEvsB (M := M)).take 12 ++ [.touch 0 0 0] from rfl,
     r286raceVisKeep (covInv_takeB 12) rfl (by unfold drainedAt; rw [AB.get_snoc_eq]) rfl,
@@ -102,7 +102,7 @@ theorem r286raceVuB13 : {M : CodeModel} :
 /-- At the first load of context `1` in trace B the visible update of word
     `0` is still the store at index `10`: the read, send and stop of context
     `0` after it update word `0` no further. -/
-theorem r286raceVuB24 : {M : CodeModel} :
+theorem r286raceVuB24 {M : CodeModel} :
     visibleUpdate none ((r286raceRunEvsB (M := M)).take 24) 0 = some 10 := by
   rw [show (r286raceRunEvsB (M := M)).take 24 = (r286raceRunEvsB (M := M)).take 23 ++ [.touch 1 0 0] from rfl,
     r286raceVisKeep (covInv_takeB 23) rfl (by unfold drainedAt; rw [AB.get_snoc_eq]) rfl,
@@ -132,7 +132,7 @@ theorem r286raceVuB24 : {M : CodeModel} :
 /-- At the second load of context `1` in trace B the visible update of word
     `0` is still the store at index `10`: the first load of context `1` and
     the ticks and touches after it update word `0` no further. -/
-theorem r286raceVuB29 : {M : CodeModel} :
+theorem r286raceVuB29 {M : CodeModel} :
     visibleUpdate none ((r286raceRunEvsB (M := M)).take 29) 0 = some 10 := by
   rw [show (r286raceRunEvsB (M := M)).take 29 = (r286raceRunEvsB (M := M)).take 28 ++ [.touch 1 0 0] from rfl,
     r286raceVisKeep (covInv_takeB 28) rfl (by unfold drainedAt; rw [AB.get_snoc_eq]) rfl,
