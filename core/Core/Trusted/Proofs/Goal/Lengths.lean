@@ -337,21 +337,44 @@ theorem srulesCode_length_erfuellbar : ∃ (M : CodeModel) (p : String), M.accep
 theorem blindContractRefuser_erfuellbar : ∃ p, WellFormedText p ∧
     (∃ q, labelOfText p q ≠ 0) ∧ osOfText p ≠ 1 ∧
     5 ∈ rowsOfText p ∧ 12 ∈ rowsOfText p ∧ 15 ∈ rowsOfText p := by
-  let T : String := "declare row 5\ndeclare row 12\ndeclare row 15\ndeclare label 0 1\n"
   have hdecls : declsOf "declare row 5\ndeclare row 12\ndeclare row 15\ndeclare label 0 1\n" =
       [some (DeclLine.row 5), some (DeclLine.row 12),
       some (DeclLine.row 15), some (DeclLine.label 0 1)] := rfl
-  have hmem : ∀ {d : DeclLine}, some d ∈ declsOf T → d = .row 5 ∨ d = .row 12 ∨
+  have hmem : ∀ {d : DeclLine}, some d ∈ declsOf "declare row 5
+declare row 12
+declare row 15
+declare label 0 1
+" → d = .row 5 ∨ d = .row 12 ∨
       d = .row 15 ∨ d = .label 0 1 := by
     intro d hd
     rw [hdecls] at hd
     simp only [List.mem_cons, List.mem_singleton, Option.some.injEq] at hd
     exact hd
-  have hdl : declLines T = [.row 5, .row 12, .row 15, .label 0 1] := rfl
-  have hrows : rowsOfText T = [5, 12, 15] := rfl
-  have hlab : labelOfText T 0 = 1 := rfl
-  have hos : osOfText T = 0 := rfl
-  refine ⟨T, ⟨rfl, ?_, ?_, ?_⟩, ⟨0, by rw [hlab]; omega⟩, by rw [hos]; omega,
+  have hdl : declLines "declare row 5
+declare row 12
+declare row 15
+declare label 0 1
+" = [.row 5, .row 12, .row 15, .label 0 1] := rfl
+  have hrows : rowsOfText "declare row 5
+declare row 12
+declare row 15
+declare label 0 1
+" = [5, 12, 15] := rfl
+  have hlab : labelOfText "declare row 5
+declare row 12
+declare row 15
+declare label 0 1
+" 0 = 1 := rfl
+  have hos : osOfText "declare row 5
+declare row 12
+declare row 15
+declare label 0 1
+" = 0 := rfl
+  refine ⟨"declare row 5
+declare row 12
+declare row 15
+declare label 0 1
+", ⟨rfl, ?_, ?_, ?_⟩, ⟨0, by rw [hlab]; omega⟩, by rw [hos]; omega,
     by simp only [hrows, List.mem_cons, List.mem_singleton]; omega,
     by simp only [hrows, List.mem_cons, List.mem_singleton]; omega,
     by simp only [hrows, List.mem_cons, List.mem_singleton]; omega⟩
@@ -443,20 +466,44 @@ theorem blindContractRefuser_erfuellbar : ∃ p, WellFormedText p ∧
       · rintro ⟨qs, h⟩; rcases hmem h with hh | hh | hh | hh <;> cases hh
     · intro line hl
       have hnil : (splitChars (· == '\n')
-          (stripText 0 T.toList)).dropWhile headerLine = [] := rfl
+          (stripText 0 "declare row 5
+declare row 12
+declare row 15
+declare label 0 1
+".toList)).dropWhile headerLine = [] := rfl
       rw [hnil] at hl
       exact absurd hl List.not_mem_nil
   · intro i f h
     refine Or.inl ?_
-    have hhead : headerLen T = (lineForms T).length := rfl
-    have hi : i < (lineForms T).length := by
+    have hhead : headerLen "declare row 5
+declare row 12
+declare row 15
+declare label 0 1
+" = (lineForms "declare row 5
+declare row 12
+declare row 15
+declare label 0 1
+").length := rfl
+    have hi : i < (lineForms "declare row 5
+declare row 12
+declare row 15
+declare label 0 1
+").length := by
       by_contra hc
-      have hnone : (lineForms T)[i]? = none := List.getElem?_eq_none (Nat.le_of_not_lt hc)
+      have hnone : (lineForms "declare row 5
+declare row 12
+declare row 15
+declare label 0 1
+")[i]? = none := List.getElem?_eq_none (Nat.le_of_not_lt hc)
       rw [hnone] at h
       cases h
     omega
   · intro c l h
-    have hnil : entriesOfText T = [] := rfl
+    have hnil : entriesOfText "declare row 5
+declare row 12
+declare row 15
+declare label 0 1
+" = [] := rfl
     rw [hnil] at h
     simp only [List.not_mem_nil] at h
 
