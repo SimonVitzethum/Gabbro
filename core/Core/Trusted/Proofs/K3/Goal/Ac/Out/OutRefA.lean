@@ -33,7 +33,7 @@ theorem outRefInv_access_label0 {hw : Hw} {s : State} (hs : OutRefInv hw s)
     {c : Ctx} {via : Cap} {ev : Event} {a : Option Msg} {d : Nat} (hl : ev.label = 0) :
     OutRefInv hw (Step.apply s (.access c via ev a d)) := by
   obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13, h14, h15, h16, h17,
-    h18, h19, h20, h21, h22, h23, h24, h25⟩ := hs
+    h18, h19, h20, h21, h22, h23, h24, h25, h26⟩ := hs
   have hsw : (Step.apply s (.access c via ev a d)).secretWrites = [] := by
     show (if ev.kind.writes && decide (0 < ev.label) then
       (s.dom c, ev.loc, via.loc, via.gen) :: s.secretWrites else s.secretWrites) = []
@@ -42,7 +42,7 @@ theorem outRefInv_access_label0 {hw : Hw} {s : State} (hs : OutRefInv hw s)
     simp only [Bool.and_false, ↓reduceIte]
     exact h15
   exact ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13, h14, hsw, h16, h17,
-    h18, h19, h20, h21, h22, h23, h24, h25⟩
+    h18, h19, h20, h21, h22, h23, h24, h25, h26⟩
 
 /-- An allocation of a whole number of pages at label `0` and shape `0` keeps the
     reference invariant: the new cell is aligned, disjoint from every cell that is
@@ -58,7 +58,7 @@ theorem outRefInv_allocCell {hw : Hw} {s : State}
     OutRefInv hw (Step.apply s (.alloc c base size 0 .data pup d
       (rawLayout size) false 0)) := by
   obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13, h14, h15, h16, h17,
-    h18, h19, h20, h21, h22, h23, h24, h25⟩ := hs
+    h18, h19, h20, h21, h22, h23, h24, h25, h26⟩ := hs
   have hcellnew : ∀ b cell, (Step.apply s (.alloc c base size 0 .data pup d
       (rawLayout size) false 0)).cells b = some cell →
       (b = base ∧ cell.size = size ∧
@@ -102,7 +102,7 @@ theorem outRefInv_allocCell {hw : Hw} {s : State}
     change s.shapeLab ||| 0 = 0
     rw [h14, Nat.or_zero], by
     change s.secretWrites.filter _ = []
-    rw [h15]; rfl, h16, h17, h18, h19, h20, h21, h22, h23, h24, h25⟩
+    rw [h15]; rfl, h16, h17, h18, h19, h20, h21, h22, h23, h24, h25, h26⟩
   · intro b cell hb
     rcases hcellnew b cell hb with ⟨hbb, hsz, -, -, hkind, hlab, hlay, hexec, -, hown⟩ |
       ⟨-, hb'⟩
@@ -173,10 +173,10 @@ theorem outRefInv_grant {hw : Hw} {s : State} (hs : OutRefInv hw s)
       cell.state = .live) :
     OutRefInv hw (Step.apply s (.grant c d cap a 0)) := by
   obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13, h14, h15, h16, h17,
-    h18, h19, h20, h21, h22, h23, h24, h25⟩ := hs
+    h18, h19, h20, h21, h22, h23, h24, h25, h26⟩ := hs
   refine ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, ?_, by
     change s.shapeLab ||| 0 = 0
-    rw [h14, Nat.or_zero], h15, h16, h17, h18, h19, h20, h21, h22, h23, h24, h25⟩
+    rw [h14, Nat.or_zero], h15, h16, h17, h18, h19, h20, h21, h22, h23, h24, h25, h26⟩
   intro c' cap' hcap'
   by_cases hc' : c' = d
   · rw [hc'] at hcap'
@@ -216,10 +216,10 @@ theorem outRefInv_share {hw : Hw} {s : State} (hs : OutRefInv hw s)
       cell.state = .live) :
     OutRefInv hw (Step.apply s (.share c d cap 0)) := by
   obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13, h14, h15, h16, h17,
-    h18, h19, h20, h21, h22, h23, h24, h25⟩ := hs
+    h18, h19, h20, h21, h22, h23, h24, h25, h26⟩ := hs
   refine ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, ?_, by
     show s.shapeLab ||| 0 = 0
-    rw [h14, Nat.or_zero], h15, h16, h17, h18, h19, h20, h21, h22, h23, h24, h25⟩
+    rw [h14, Nat.or_zero], h15, h16, h17, h18, h19, h20, h21, h22, h23, h24, h25, h26⟩
   intro c' cap' hcap'
   by_cases hc' : c' = d
   · rw [hc'] at hcap'
@@ -249,7 +249,7 @@ theorem outRefInv_revoke {hw : Hw} {s : State} (hs : OutRefInv hw s)
       cell.state = .live) :
     OutRefInv hw (Step.apply s (.revoke c via)) := by
   obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13, h14, h15, h16, h17,
-    h18, h19, h20, h21, h22, h23, h24, h25⟩ := hs
+    h18, h19, h20, h21, h22, h23, h24, h25, h26⟩ := hs
   have hcellmap : ∀ b cell, (Step.apply s (.revoke c via)).cells b = some cell →
       (b = via.loc ∧ ∃ cell0, s.cells via.loc = some cell0 ∧
         cell = { cell0 with state := .quarantined }) ∨
@@ -275,7 +275,7 @@ theorem outRefInv_revoke {hw : Hw} {s : State} (hs : OutRefInv hw s)
       rw [updAtOther _ _ hbb] at h
       exact h
   refine ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, ?_, ?_, ?_, ?_, h14, h15, h16, h17,
-    h18, h19, h20, h21, h22, h23, h24, h25⟩
+    h18, h19, h20, h21, h22, h23, h24, h25, ?_⟩
   · intro b cell hb
     rcases hcellmap b cell hb with ⟨rfl, cell0, hb0, rfl⟩ | ⟨-, hb0⟩
     · obtain ⟨hsz, hbnd, hbase, hszm, hkind, hexec, hlab, hlay, hown⟩ := h10 _ cell0 hb0
@@ -350,5 +350,23 @@ theorem outRefInv_revoke {hw : Hw} {s : State} (hs : OutRefInv hw s)
         · refine Or.inr ⟨hstt, ?_⟩
           change (cap'.loc, cap'.gen) ∈ (via.loc, via.gen) :: s.revoked
           exact List.mem_cons_of_mem _ hmemr
+  · intro e he
+    obtain ⟨cellv, hvcell, hvgen, -⟩ := hlive
+    have he2 : e ∈ (match s.cells via.loc with
+        | some cell => if cell.gen = via.gen then
+            s.staleEntries via cell.size ++ s.devCache else s.devCache
+        | none => s.devCache) := he
+    rw [hvcell, if_pos hvgen.symm] at he2
+    simp only [List.mem_append] at he2
+    rcases he2 with he2 | he2
+    · obtain ⟨d, -, hd⟩ := List.mem_filterMap.mp he2
+      by_cases hh : (s.held d).any (fun x => x.loc == via.loc && x.gen == via.gen)
+      · rw [if_pos hh] at hd
+        have heq : e = (d, via.loc, via.gen, cellv.size) := Option.some.inj hd.symm
+        rw [heq]
+        exact List.mem_cons_self
+      · rw [if_neg hh] at hd
+        cases hd
+    · exact List.mem_cons_of_mem _ (h26 e he2)
 
 end Gabbro.Core.Goal.M1.Ac

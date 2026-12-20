@@ -18,6 +18,9 @@ open Gabbro.Core.Goal.M1.OutNV
   (every allocation asked for at label `0`: the program's page count is booked, the
   outside party `1` has clearance `0`), no secret write, question or answer bookkeeping
   beyond label-`0` answers to context `0`, no pending device write, and no spawner.
+  Every entry of the device translation cache stands revoked: only a revoke of the
+  program creates such an entry on these runs, and it revokes the same cell in the
+  same step.
 
   Every cell is a data cell of a whole number of pages at a page-aligned base, not
   executable, at label `0`, with a raw layout and owner domain `0`; the cells that are
@@ -156,7 +159,8 @@ def OutRefInv (hw : Hw) (s : State) : Prop :=
   s.shapeLab = 0 ∧ s.secretWrites = [] ∧ s.askedBy = [] ∧ s.asked = [] ∧
   (∀ p ∈ s.received, p.1 = 0 ∧ p.2.label = 0 ∧ p.2.payload < 2 ^ 64) ∧
   s.prompted = [] ∧ s.marked = [] ∧ s.noncesSeen = [] ∧ s.keysUsed = [] ∧
-  s.keysOnce = [] ∧ (∀ c, s.spawner c = none) ∧ s.devPending = []
+  s.keysOnce = [] ∧ (∀ c, s.spawner c = none) ∧ s.devPending = [] ∧
+  (∀ e ∈ s.devCache, (e.2.1, e.2.2.1) ∈ s.revoked)
 
 /-- The phase facts of context `0` of `p_out`, while it has not been forced out. -/
 def OutPhase (hw : Hw) (u : CSys) : Prop :=
@@ -290,12 +294,14 @@ theorem invOutFree_init {M : CodeModel} (hE : M.elaborate = elaborateText)
     intro p hp
     rw [hreceived] at hp
     cases hp
+  have hcacheRev : ∀ e ∈ s.devCache, (e.2.1, e.2.2.1) ∈ s.revoked :=
+    fun e he => by rw [hdevCache] at he; cases he
   refine ⟨⟨fun c => congrFun hstarted c, hdom0, fun c => (congrFun hstartDom c).trans (hdom0 c),
     hdurn, fun l => congrFun hlocks l, fun l => congrFun hlockRank l,
     fun c l => congrFun (congrFun hticket c) l, fun l => congrFun hserving l,
     fun l => congrFun hnextTicket l, hcellFact, hdisjFact, hsinceFact, hheldFact,
     hshapeLab, hsecret, haskedBy, hasked, hrecvFact, hprompted, hmarked, hnonces,
-    hkeysUsed, hkeysOnce, fun c => congrFun hspawner c, hdevPending.1⟩,
+    hkeysUsed, hkeysOnce, fun c => congrFun hspawner c, hdevPending.1, hcacheRev⟩,
     fun c _ => ⟨hentry c, ctlBook_of_admissible hctl c⟩, fun c _ => hended c,
     ctlBook_of_admissible hctl 0, Or.inl (hentry 0), fun h => by
       rw [hentry 0] at h
