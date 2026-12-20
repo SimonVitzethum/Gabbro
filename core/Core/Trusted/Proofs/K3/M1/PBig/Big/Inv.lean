@@ -238,7 +238,7 @@ theorem creator0_apply {s : State}
       (Step.apply s st).creator b cell.gen = 0 := by
   intro b cell hb
   obtain ⟨cell', hb', hgen⟩ := hcell b cell hb
-  rw [hcr, hgen]
+  rw [hcr, ← hgen]
   exact h0 b cell' hb'
 
 /-- A transient run changes none of the reference fields the invariant reads. -/
