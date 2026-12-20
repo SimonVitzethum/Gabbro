@@ -18,7 +18,7 @@ variable {dR : Option (Nat × Nat)}
 
 /-- Layout fact at an outside access/write step, from memory safety (the live cell at the handle's
     base at index `n` has this generation and slot layout at `ev.loc`). -/
-def LayoutAt (dom : Ctx → Domain) (run : Run) (n : Nat) (hnd : Cap) (ev : Event) : Prop :=
+def LayoutAt (dR : Option (Nat × Nat)) (dom : Ctx → Domain) (run : Run) (n : Nat) (hnd : Cap) (ev : Event) : Prop :=
   ∃ cellNow : Cell, ((State.empty dom dR).after (run.take n)).cells hnd.loc = some cellNow ∧
     hnd.gen = cellNow.gen ∧
     cellNow.layout (ev.loc - hnd.loc) = some (ev.ty, ev.width)
@@ -57,7 +57,7 @@ theorem confined_transport {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run :
     (hpe : (readRun (State.empty dom dR) [] run)[n]? = some e)
     (hmine : Mine o e)
     (hout : decl.outside o = true)
-    (hmem : LayoutAt dom run n hnd ev)
+    (hmem : LayoutAt dR dom run n hnd ev)
     (hconfA : ConfinedA hw ((State.empty dom dR).after (run.take n)) o hnd ev) :
     ((readX dom dR run).Holds o (toHandle hnd) n ∨
       (readX dom dR run).StaleBefore hw o (toHandle hnd) n) ∧
@@ -215,7 +215,7 @@ theorem confined_transport {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run :
               by_contra hne
               rw [hgenU] at he
               rw [← hgenNow] at he2
-              exact (reading_runtime hR.origin hg).freshGen a a2 _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+              exact (reading_runtime hR.origin hg).freshGen a a2 _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
                 (fun h : a = a2 => hne h.symm) he he2
             subst haa
             have hly : cellU.layout = cellNow.layout := by
@@ -348,7 +348,7 @@ theorem confined_transport {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run :
             by_contra hne
             rw [hgenU] at he
             rw [← hgenNow] at he2
-            exact (reading_runtime hR.origin hg).freshGen a a2 _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+            exact (reading_runtime hR.origin hg).freshGen a a2 _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
               (fun h : a = a2 => hne h.symm) he he2
           subst haa
           have hly : cellU.layout = cellNow.layout := by
