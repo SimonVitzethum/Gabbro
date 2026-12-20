@@ -181,15 +181,21 @@ theorem eq_zero_of_forall_byte_zero : ∀ x : Nat, (∀ i, (x / 256 ^ i) % 256 =
     intro hx
     by_cases hx0 : x = 0
     · exact hx0
-    · have hlt : x / 256 < x := Nat.div_lt_self (Nat.pos_of_ne_zero hx0) (by omega)
+    · have hlt : x / 256 < x := Nat.div_lt_self (Nat.pos_of_ne_zero hx0)
+        (Nat.succ_lt_succ (Nat.zero_lt_succ 254))
       have hdiv : x / 256 = 0 := ih _ hlt (fun i => by
         have h1 := hx (i + 1)
         rw [pow_succ', ← Nat.div_div_eq_div_mul] at h1
         exact h1)
-      have hlt256 : x < 256 := by omega
+      have hlt256 : x < 256 := by
+        by_contra hge
+        have hpos : 0 < x / 256 := Nat.div_pos (Nat.not_lt.mp hge) (Nat.zero_lt_succ 255)
+        rw [hdiv] at hpos
+        exact Nat.not_succ_le_zero 0 hpos
       have hmod := hx 0
       simp only [pow_zero, Nat.div_one] at hmod
-      omega
+      rw [Nat.mod_eq_of_lt hlt256] at hmod
+      exact hmod
 
 theorem refSatisfyingRunNonTrivial :
     ∃ decl dom dur steps, steps ≠ [] ∧ (∃ r ∈ steps, r.effect ≠ none) ∧
@@ -286,7 +292,7 @@ theorem refSatisfyingRunNonTrivial :
           simp only [List.mem_singleton] at h
           have hfst := congrArg Prod.fst h
           cases hfst
-      rw [ha0, Nat.zero_div, Nat.mod_eq_of_lt (by omega : (0 : Nat) < 256)] at hbe
+      rw [ha0, Nat.zero_div, Nat.mod_eq_of_lt (Nat.zero_lt_succ 255)] at hbe
       exact hbe
   · refine allSteps_cons_of ?_ (allSteps_cons_of ?_ (allSteps_singleton_of _ _ ?_))
     · apply boundsMetAt_pinned
