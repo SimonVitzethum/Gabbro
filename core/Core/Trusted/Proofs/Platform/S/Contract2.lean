@@ -20,7 +20,7 @@ theorem osOk_erfuellbar (c : OsContract)
       c₀.spawnCall = 3 → c₀.exitCall = 4 → c₀.io.input = genericContract.io.input →
       OsOk c { genericOs with persistent := c.persistent } := by
     intro c₀ hg hio h3₀ h4₀ hinput0
-    refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+    refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
     · exact hg.total
     · exact hg.answerWord
     · intro hist n args view view' mapped r r' ps ps' hinput hanswer hr' hbytes hps'
@@ -95,6 +95,8 @@ theorem osOk_erfuellbar (c : OsContract)
       subst hn0
       obtain ⟨hps, hcond⟩ := hanswer
       exact ⟨hps, by rw [if_pos rfl]; exact hcond⟩
+    · intro _
+      rfl
     · intro _
       exact ⟨rfl, Nat.zero_lt_one⟩
     · intro hb n args hout
