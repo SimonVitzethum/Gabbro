@@ -95,7 +95,7 @@ inductive Step where
     /-- Make the handle `via` read-only: a handle to pass on that its receiver (a device, another context) can read and
     not write (it may still end the cell's life by
       a quarantine or a revocation, as every holder may). -/
-  | protect (c : Ctx) (via : Cap)
+  | protect (c : Ctx) (via : Cap) (shape : Label)
   /-- A memory-ordering fence; an event without a location. -/
   | fence (c : Ctx) (order : Order)
   /-- Revoke a lent handle. -/
@@ -159,7 +159,7 @@ inductive Step where
     is created, and the handle register receives `noCap` (read-only, generation
       zero). A step of the acting context, no fault of the environment. -/
   | allocFail (c : Ctx) (size : Nat) (label : Label) (kind : Kind) (purpose dur : Nat)
-      (layout : Nat → Option (Nat × Nat)) (exec : Bool)
+      (layout : Nat → Option (Nat × Nat)) (exec : Bool) (owner : Nat) (shape : Label)
     /-- A write of an outside party (a DMA device) that is not coherent with the processors: the event
     is recorded and the write is queued in `State.devPending` (with its handle, so a drain can be
     checked against that handle's cell and generation); it becomes the word's contents only at its

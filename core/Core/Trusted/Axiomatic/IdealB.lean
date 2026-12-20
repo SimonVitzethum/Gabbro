@@ -30,7 +30,7 @@ def visibleAfter (dur : Option (Nat × Nat)) (evs : List Ev) : Ev → Bool
   | .erase _ h => sharedIn evs h.base
   | .quarantine _ h shp => sharedIn evs h.base
   | .revoke _ h shp => sharedIn evs h.base
-  | .protect _ h => sharedIn evs h.base
+  | .protect _ h _ => sharedIn evs h.base
   | .wrap _ _ dest => sharedIn evs dest
   | .ctEq _ a b _ _ _ => sharedIn evs a.base || sharedIn evs b.base
   | .crypto _ key nonce _ _ _ _ =>

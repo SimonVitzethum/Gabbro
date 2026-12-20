@@ -93,7 +93,7 @@ inductive Ev where
       read from (none: no update, the word was zero). -/
   | ctEq (c : Ctx) (a b : Handle) (dur : Nat) (aFrom bFrom : Option Nat)
   /-- The handle is made read-only. -/
-  | protect (c : Ctx) (h : Handle)
+  | protect (c : Ctx) (h : Handle) (shape : Nat)
   /-- A memory fence. -/
   | fence (c : Ctx) (order : Order)
   /-- A lent handle is revoked. -/
@@ -137,7 +137,7 @@ inductive Ev where
   /-- An allocation of `c` the provider refuses (always one no base admits): nothing is created, and the acting
       context receives the empty handle. In the program order of `c`, like an allocation. -/
   | allocFail (c : Ctx) (size : Nat) (label : Nat) (kind : CellKind) (purpose dur : Nat)
-      (layout : Nat → Option (Nat × Nat)) (exec : Bool)
+      (layout : Nat → Option (Nat × Nat)) (exec : Bool) (owner : Nat) (shape : Nat)
   /-- A write of an outside party on hardware without coherent DMA (row 13): recorded like an
     outside write, but it is the update a later read reads from only once a `drainDev` of its word
     follows it (`visibleUpdate`); before its drain it is visible to no processor, as A's

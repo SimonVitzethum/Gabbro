@@ -90,7 +90,7 @@ theorem occursTemporal : Temporal occursX := by
   · intro i ev c h hev huses
     cases ev with
     | alloc _ _ _ _ _ _ _ _ _ shp => cases huses
-    | allocFail _ _ _ _ _ _ _ _ => cases huses
+    | allocFail _ _ _ _ _ _ _ _ _ _ => cases huses
     | fault _ _ => cases huses
     | lockWait _ _ => cases huses
     | tick _ _ => cases huses

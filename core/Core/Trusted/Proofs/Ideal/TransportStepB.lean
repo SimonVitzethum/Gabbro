@@ -31,7 +31,7 @@ theorem apply_canon_a2b_timing1 {s s' : State} (h : coreEquivState s s') {t : St
   | flushDev a1 a2 a3 => dsimp only [thirdC] at hthird; cases hthird
   | glitch a1 a2 a3 a4 a5 => dsimp only [thirdC] at hthird; cases hthird
   | preempt a1 a2 => dsimp only [thirdC] at hthird; cases hthird
-  | allocFail a1 a2 a3 a4 a5 a6 a7 a8 => dsimp only [thirdC] at hthird; cases hthird
+  | allocFail a1 a2 a3 a4 a5 a6 a7 a8 a9 a10 => dsimp only [thirdC] at hthird; cases hthird
   | spec a1 a2 a3 a4 a5 a6 a7 => dsimp only [fourthD] at hfourth; cases hfourth
   | noise a1 a2 => dsimp only [fourthD] at hfourth; cases hfourth
   | writeBack a1 => dsimp only [fourthD] at hfourth; cases hfourth
@@ -103,7 +103,7 @@ theorem apply_canon_a2b_timing2 {s s' : State} (h : coreEquivState s s') {t : St
   | flushDev a1 a2 a3 => dsimp only [thirdC] at hthird; cases hthird
   | glitch a1 a2 a3 a4 a5 => dsimp only [thirdC] at hthird; cases hthird
   | preempt a1 a2 => dsimp only [thirdC] at hthird; cases hthird
-  | allocFail a1 a2 a3 a4 a5 a6 a7 a8 => dsimp only [thirdC] at hthird; cases hthird
+  | allocFail a1 a2 a3 a4 a5 a6 a7 a8 a9 a10 => dsimp only [thirdC] at hthird; cases hthird
   | lockWait a1 a2 => dsimp only [fourthD] at hfourth; cases hfourth
   | tick a1 a2 a3 => dsimp only [fourthD] at hfourth; cases hfourth
   | touch a1 a2 a3 => dsimp only [fourthD] at hfourth; cases hfourth

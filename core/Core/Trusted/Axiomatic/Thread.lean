@@ -97,8 +97,8 @@ inductive Emits (x : Execution) (hw : Hw) (dur : Instr → Nat) (c : Ctx) (i : N
       (joinLabel (joinLabel (x.createdLabelAt (t.cap k) i) (t.capLab k)) t.ctlLab)) t.next
   | erase (k : Reg) : Emits x hw dur c i t (.erase k) (.erase c (t.cap k)) t.next
   | persist (k : Reg) : Emits x hw dur c i t (.persist k) (.persist c (t.cap k)) t.next
-  | protect (k : Reg) : Emits x hw dur c i t (.protect k) (.protect c (t.cap k))
-      (t.protectNext k)
+  | protect (k : Reg) : Emits x hw dur c i t (.protect k) (.protect c (t.cap k)
+      (joinLabel (joinLabel (x.createdLabelAt (t.cap k) i) (t.capLab k)) t.ctlLab)) (t.protectNext k)
   | spawn (r : Reg) (d : Nat) : Emits x hw dur c i t (.spawn r d) (.spawn c (t.reg r) d) t.next
   | join (r : Reg) : Emits x hw dur c i t (.join r) (.join c (t.reg r)) t.next
   | switchDomain (d : Nat) : Emits x hw dur c i t (.switchDomain d)
@@ -153,10 +153,13 @@ inductive Emits (x : Execution) (hw : Hw) (dur : Instr → Nat) (c : Ctx) (i : N
         (t.put r (distinct (x.heldList (t.reg r) i)).length (joinLabel (1 <<< 64) t.ctlLab)).next
     /-- A failed allocation at `i`: the provider may refuse any allocation, and one no base admits or of size zero
       always fails. Nothing is created; the handle register receives the empty handle. -/
-  | allocFail (k size : Reg) (label kind purpose : Nat) (layout : Nat → Option (Nat × Nat)) (exec : Bool) :
+  | allocFail (k size : Reg) (label kind purpose : Nat) (layout : Nat → Option (Nat × Nat)) (exec : Bool)
+      (owner : Nat) :
+      x.DomainAt c i owner →
       Emits x hw dur c i t (.alloc k size label kind purpose layout exec)
         (.allocFail c (t.reg size) label ((cellKindOf kind).withExec exec) purpose
-          (dur (.alloc k size label kind purpose layout exec)) layout exec)
+          (dur (.alloc k size label kind purpose layout exec)) layout exec owner
+          (joinLabel (t.lab size) t.ctlLab))
         { t with
           cap := fun r => if r = k then noHandle else t.cap r,
           capLab := fun r => if r = k then joinLabel (joinLabel (t.lab size) t.ctlLab) (x.shapeAt i) else t.capLab r,
@@ -182,10 +185,13 @@ inductive Emits (x : Execution) (hw : Hw) (dur : Instr → Nat) (c : Ctx) (i : N
   /-- A failed allocation, reporting failure in register `st`: the provider may refuse any allocation, and one no base
       admits or of size zero always fails. The status carries the label of the size, of the open control and of the
       memory shape before it (`x.shapeAt i`). -/
-  | allocSFail (k st size : Reg) (label kind purpose : Nat) (layout : Nat → Option (Nat × Nat)) (exec : Bool) :
+  | allocSFail (k st size : Reg) (label kind purpose : Nat) (layout : Nat → Option (Nat × Nat)) (exec : Bool)
+      (owner : Nat) :
+      x.DomainAt c i owner →
       Emits x hw dur c i t (.allocS k st size label kind purpose layout exec)
         (.allocFail c (t.reg size) label ((cellKindOf kind).withExec exec) purpose
-          (dur (.allocS k st size label kind purpose layout exec)) layout exec)
+          (dur (.allocS k st size label kind purpose layout exec)) layout exec owner
+          (joinLabel (t.lab size) t.ctlLab))
         (({ t with
           cap := fun r => if r = k then noHandle else t.cap r,
           capLab := fun r => if r = k then joinLabel (joinLabel (t.lab size) t.ctlLab) (x.shapeAt i) else t.capLab r,
@@ -211,10 +217,12 @@ inductive Emits (x : Execution) (hw : Hw) (dur : Instr → Nat) (c : Ctx) (i : N
   /-- A failed page allocation, reporting failure in register `st`: the provider may refuse any allocation, and one no
       page-aligned base admits or of zero pages always fails. The status carries the label of the page count, of the
       open control and of the memory shape before it (`x.shapeAt i`). -/
-  | allocPFail (k st pages : Reg) (label purpose : Nat) :
+  | allocPFail (k st pages : Reg) (label purpose : Nat) (owner : Nat) :
+      x.DomainAt c i owner →
       Emits x hw dur c i t (.allocP k st pages label purpose)
         (.allocFail c (t.reg pages * hw.pageWords) label ((cellKindOf 0).withExec false) purpose
-          (dur (.allocP k st pages label purpose)) (rawLayout (t.reg pages * hw.pageWords)) false)
+          (dur (.allocP k st pages label purpose)) (rawLayout (t.reg pages * hw.pageWords)) false owner
+          (joinLabel (t.lab pages) t.ctlLab))
         (({ t with
           cap := fun r => if r = k then noHandle else t.cap r,
           capLab := fun r => if r = k then joinLabel (joinLabel (t.lab pages) t.ctlLab) (x.shapeAt i) else t.capLab r,
@@ -448,7 +456,10 @@ domains `dom0`: every context of the program
     declared device (`device`), only handles they
      hold of cells in use (as A's `Usable`), an outside party preempts a context of the program only
      when row 22 does not hold (`hw.noSignals = false`: under row 22 the host stops no single context
-     and lets no handler run in one), the memory has faults, the machine crashes and the outside touches a timing
+     and lets no handler run in one), taking exactly the handles the victim holds at the forced exit
+     (`hs = x.heldList c' p.1`, as A's state holds them) with their creation labels and its clearance as
+     the shape field (as in A), and an outside creation is owned by the party's starting domain
+     (`owner = dom0 c`), the memory has faults, the machine crashes and the outside touches a timing
      cell only when the hardware lets it, the
     runtime holds, and its handoff edges are exactly the canonical ones its events justify (`canonicalHandoff`). -/
 def ExecutionOf (code : Code) (hw : Hw) (outside device : Ctx → Bool) (clearance : Ctx → Nat)
@@ -497,12 +508,15 @@ def ExecutionOf (code : Code) (hw : Hw) (outside device : Ctx → Bool) (clearan
         p.2 = .alloc c base size gen owner label .data purpose 0 (rawLayout size) label ∧
         (∀ b n, x.durRegion = some (b, n) → base + size ≤ b ∨ b + n ≤ base) ∧
         0 < size ∧ base % hw.pageWords = 0 ∧ size % hw.pageWords = 0 ∧ base + size ≤ 2 ^ 64 ∧
-        gen = ((x.cellsAt p.1 base).elim 0 fun c => c.2.1 + 1) ∧ label = clearance c) ∨
+        gen = ((x.cellsAt p.1 base).elim 0 fun c => c.2.1 + 1) ∧ label = clearance c ∧ owner = dom0 c) ∨
       (∃ d h shp, p.2 = .grant c d h none shp ∧ shp = clearance c ∧ outside d = false ∧ device d = false ∧
         x.Holds c h p.1 ∧ x.LiveAt p.1 h.base h.gen) ∨
       (∃ d h shp, p.2 = .share c d h shp ∧ shp = clearance c ∧ outside d = false ∧ device d = false ∧
         x.Holds c h p.1 ∧ x.LiveAt p.1 h.base h.gen) ∨
-      (∃ c' hs shp, p.2 = .preempt c c' hs shp ∧ outside c' = false ∧ hw.noSignals = false) ∨
+      (∃ c' hs shp, p.2 = .preempt c c' hs shp ∧ outside c' = false ∧ hw.noSignals = false ∧
+        hs = x.heldList c' p.1 ∧
+        shp = joinLabel ((x.heldList c' p.1).foldl
+          (fun a h => joinLabel a (x.createdLabelAt h p.1)) 0) (clearance c)) ∨
       (∃ l g, p.2 = .flushDev c l g))) ∧
   x.handoff = canonicalHandoff x.event
 

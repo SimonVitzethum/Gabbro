@@ -92,8 +92,10 @@ structure Shadow (α : Type) where
   shape : Nat
   /-- The answers the shape label depends on, as `shape` collects them: an allocation's status and handle
       and a picked handle carry the shape answers from before it, and each shape-carrying step adds its own
-      (the answers of its size or handle and its control, of the acting or outside step) for the steps after
-      it. -/
+      (the answers of its size or handle and its control, of the acting context, or an outside step's last
+      taken answers for the questions the outside context took) for the steps after it. Foreign answers in
+      this list are judged current against their own receiving context's last take, as `AnswersCurrent`
+      reads them. -/
   shapeAns : List α
 
 variable {α : Type}
@@ -175,7 +177,7 @@ def Shadow.inAns (sh : Shadow α) (ins : Instr) (msgAns : Reg → List α) : Lis
 def Shadow.shapeAnsOf (sh : Shadow α) (ins : Instr) (msgAns : Reg → List α) : List α :=
   match ins with
   | .alloc .. | .allocS .. | .allocP .. | .stop | .switchDomain _ => sh.inAns ins msgAns
-  | .free k | .grant k _ _ | .share k _ | .quarantine k | .revoke k => sh.capAns k ++ sh.ctlAns
+  | .free k | .grant k _ _ | .share k _ | .quarantine k | .revoke k | .protect k => sh.capAns k ++ sh.ctlAns
   | .preempt r => sh.ans r ++ sh.ctlAns
   | _ => []
 
@@ -188,6 +190,7 @@ def Step.shapeContrib : Step → Nat
   | .share _ _ _ shp => shp
   | .quarantine _ _ shp => shp
   | .revoke _ _ shp => shp
+  | .protect _ _ shp => shp
   | .endCtx _ shp => shp
   | .switchDomain _ _ shp => shp
   | .preempt _ _ shp => shp
@@ -245,7 +248,7 @@ def Shadow.step (sh0 : Shadow α) (pc : Nat) (ins : Instr) (join : Option Nat) (
       | .alloc .. | .allocS .. | .allocP .. => true
       | _ => false
     let handleIns := match ins with
-      | .free _ | .grant _ _ _ | .share _ _ | .quarantine _ | .revoke _ => true
+      | .free _ | .grant _ _ _ | .share _ _ | .quarantine _ | .revoke _ | .protect _ => true
       | _ => false
     let preemptIns := match ins with
       | .preempt _ => true
@@ -302,7 +305,7 @@ noncomputable def shadowOf (code : Code) (u₀ : CSys) (tr : List (Option CEv ×
               | .take _ q => ((newestReceived (preState u₀ tr k).ref c (l.reg q)).elim 0 Msg.label)
               | _ => 0)
             (match ins with
-              | .free kk | .grant kk _ _ | .share kk _ | .quarantine kk | .revoke kk =>
+              | .free kk | .grant kk _ _ | .share kk _ | .quarantine kk | .revoke kk | .protect kk =>
                   cellLabel (preState u₀ tr k).ref (l.cap kk)
               | .preempt rr => ((preState u₀ tr k).ref.held (l.reg rr)).foldl
                   (fun a h => joinLabel a (cellLabel (preState u₀ tr k).ref h)) 0
@@ -358,7 +361,9 @@ noncomputable def shadowOf (code : Code) (u₀ : CSys) (tr : List (Option CEv ×
         memAns := fun x => if x = l then [⟨0, 0, 2 ^ 64⟩] else (shadowOf code u₀ tr k c).memAns x }
     | some (some (.env st)) =>
       { shadowOf code u₀ tr k c with
-        shape := (shadowOf code u₀ tr k c).shape ||| st.shapeContrib }
+        shape := (shadowOf code u₀ tr k c).shape ||| st.shapeContrib,
+        shapeAns := if st.shapeContrib = 0 then (shadowOf code u₀ tr k c).shapeAns
+          else (shadowOf code u₀ tr k c).shapeAns ++ (preState u₀ tr k).ref.lastTaken st.ctx }
     | _ => shadowOf code u₀ tr k c
 
 /-- Flows through control in A: on every run, every effect of a context, with what it reads and its open control,
@@ -398,12 +403,19 @@ def FlowsKept (step : CSys → Option CEv → CSys → Prop) (code : Code) (leve
     | _ => True
 
 /-- Current answers in A: on every run, every answer an effect of a context depends on, through data or
-    control, is the answer the context took last for its question: no decision rests on a copy a newer take
-    replaced. -/
+    control, is the last answer its receiving context took for its question: no decision rests on a copy a
+    newer take of that context replaced. An answer a foreign context took into the global shape answers is
+    current exactly when it is that context's last take for its question (`takenBy`), and an own answer
+    exactly when it is the acting context's, as before. -/
+def takenBy (code : Code) (u₀ : CSys) (tr : List (Option CEv × CSys)) (k : Nat) (c' : Ctx) (q : Nat) :
+    Option Msg :=
+  (shadowOf code u₀ tr k c').taken q
+
 def AnswersCurrent (step : CSys → Option CEv → CSys → Prop) (code : Code) (u₀ : CSys) : Prop :=
   ∀ tr, Trace step u₀ tr → ∀ k c r v d cell w rd ins, (tr[k]?).map Prod.fst = some (some (.act c r v d cell w rd)) →
     code.instr ((preState u₀ tr k).ctl c).pc = some ins →
     ∀ m ∈ ((shadowOf code u₀ tr k c).at ((preState u₀ tr k).ctl c).pc).deps ins
-      (fun r => (((preState u₀ tr k).ctl c).msg r).toList), (shadowOf code u₀ tr k c).taken m.qid = some m
+      (fun r => (((preState u₀ tr k).ctl c).msg r).toList),
+      ∃ c', takenBy code u₀ tr k c' m.qid = some m
 
 end Gabbro.Core.Ref

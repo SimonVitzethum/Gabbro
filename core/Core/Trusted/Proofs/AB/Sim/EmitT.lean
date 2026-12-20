@@ -62,7 +62,7 @@ theorem sim_emitT {hw : Hw} {s : State} {c : Ctx} {l : Ctl} {d : Nat} {tl : List
     refine ⟨{ t with cap := fun r => if r = k then noHandle else t.cap r, capLab := fun r => if r = k then joinLabel (joinLabel (l.lab size) l.ctlLab) s.shapeLab else t.capLab r, pc := t.pc + 1 }, readStep s pre _, ?_, rfl, fun w => Iff.rfl, fun du pre' => Iff.rfl,
       (hrel.withCapLab k noCap (joinLabel (joinLabel (l.lab size) l.ctlLab) s.shapeLab)).lab'⟩
     have hE := Emits.allocFail (x := Execution.ofList evs domB dR) (hw := hw) (dur := dur) (c := c) (i := τ)
-      (t := t) k size label kind purpose layout exec
+      (t := t) k size label kind purpose layout exec (s.dom c) E.dom
     rw [← toCellKind_kindOf] at hE
     rw [hrel.reg, hrel.lab, hrel.ctlLab, E.shapeEq]
     exact hE
@@ -78,7 +78,7 @@ theorem sim_emitT {hw : Hw} {s : State} {c : Ctx} {l : Ctl} {d : Nat} {tl : List
   | allocSFail k st size label kind purpose layout exec =>
     refine ⟨_, readStep s pre _, ?_, rfl, fun w => Iff.rfl, fun du pre' => Iff.rfl, ((hrel.withCapLab k noCap (joinLabel (joinLabel (l.lab size) l.ctlLab) s.shapeLab)).set st 0 (joinLabel (joinLabel (l.lab size) l.ctlLab) s.shapeLab)).lab'⟩
     have hE := Emits.allocSFail (x := Execution.ofList evs domB dR) (hw := hw) (dur := dur) (c := c) (i := τ)
-      (t := t) k st size label kind purpose layout exec
+      (t := t) k st size label kind purpose layout exec (s.dom c) E.dom
     rw [← toCellKind_kindOf] at hE
     rw [hrel.reg, hrel.lab, hrel.ctlLab, E.shapeEq]
     exact hE
@@ -96,7 +96,7 @@ theorem sim_emitT {hw : Hw} {s : State} {c : Ctx} {l : Ctl} {d : Nat} {tl : List
     refine ⟨_, readStep s pre _, ?_, rfl, fun w => Iff.rfl, fun du pre' => Iff.rfl,
       ((hrel.withCapLab k noCap (joinLabel (joinLabel (l.lab pages) l.ctlLab) s.shapeLab)).set st 0 (joinLabel (joinLabel (l.lab pages) l.ctlLab) s.shapeLab)).lab'⟩
     have hE := Emits.allocPFail (x := Execution.ofList evs domB dR) (hw := hw) (dur := dur) (c := c) (i := τ)
-      (t := t) k st pages label purpose
+      (t := t) k st pages label purpose (s.dom c) E.dom
     rw [hrel.reg, hrel.lab, hrel.ctlLab, E.shapeEq]
     exact hE
   | free k =>
@@ -198,7 +198,7 @@ theorem sim_emitT {hw : Hw} {s : State} {c : Ctx} {l : Ctl} {d : Nat} {tl : List
       (hrel.protectNext k).lab'⟩
     have hE := Emits.protect (x := Execution.ofList evs domB dR) (hw := hw) (dur := dur) (c := c)
       (i := τ) (t := t) k
-    rw [← hrel.cap k] at hE
+    rw [← hrel.cap k, E.createdLab, hrel.capLab, hrel.ctlLab] at hE
     exact hE
   | spawn r dom =>
     refine ⟨t.next, readStep s pre _, ?_, rfl, fun w => Iff.rfl, fun du pre' => Iff.rfl, hnext.lab'⟩

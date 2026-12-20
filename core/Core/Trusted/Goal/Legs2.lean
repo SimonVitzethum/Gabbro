@@ -121,12 +121,14 @@ def ExecutionOfFrom (code : Code) (hw : Hw) (outside device : Ctx → Bool) (dom
         p.2 = .alloc c base size gen owner label .data purpose 0 (rawLayout size) label ∧
         (∀ b n, x.durRegion = some (b, n) → base + size ≤ b ∨ b + n ≤ base) ∧
         0 < size ∧ base % hw.pageWords = 0 ∧ size % hw.pageWords = 0 ∧ base + size ≤ 2 ^ 64 ∧
-        gen = ((x.cellsAt p.1 base).elim 0 fun c => c.2.1 + 1)) ∨
+        gen = ((x.cellsAt p.1 base).elim 0 fun c => c.2.1 + 1) ∧ owner = dom0 c) ∨
       (∃ d h shp, p.2 = .grant c d h none shp ∧ outside d = false ∧ device d = false ∧ x.Holds c h p.1 ∧
         x.LiveAt p.1 h.base h.gen) ∨
       (∃ d h shp, p.2 = .share c d h shp ∧ outside d = false ∧ device d = false ∧ x.Holds c h p.1 ∧
         x.LiveAt p.1 h.base h.gen) ∨
-      (∃ c' hs shp, p.2 = .preempt c c' hs shp ∧ outside c' = false ∧ hw.noSignals = false) ∨
+      (∃ c' hs shp, p.2 = .preempt c c' hs shp ∧ outside c' = false ∧ hw.noSignals = false ∧
+        hs = x.heldList c' p.1 ∧
+        shp = (x.heldList c' p.1).foldl (fun a h => joinLabel a (x.createdLabelAt h p.1)) 0) ∨
       (∃ l g, p.2 = .flushDev c l g))) ∧
   x.handoff = canonicalHandoff x.event
 /-- The executions of B of program `p` from free entry controls `t0`: `ExecutionOfFrom` with
@@ -291,7 +293,8 @@ def CodeModel.Continues (M : CodeModel) (p : String) (h : Hw) : Prop :=
 /-- A reference step without duration and the indices of other events it names (the ideal run reorders). -/
 def Step.untimed : Step → Step
   | .alloc c base size label kind purpose _ layout exec shp => .alloc c base size label kind purpose 0 layout exec shp
-  | .allocFail c size label kind purpose _ layout exec => .allocFail c size label kind purpose 0 layout exec
+  | .allocFail c size label kind purpose _ layout exec owner shp =>
+      .allocFail c size label kind purpose 0 layout exec owner shp
   | .free c via _ shp => .free c via 0 shp
   | .access c via ev a _ => .access c via { ev with rf := none } a 0
   | .crypto c key nonce purpose algo _ => .crypto c key nonce purpose algo 0

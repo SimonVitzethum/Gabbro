@@ -184,7 +184,7 @@ noncomputable def Execution.obsOf (x : Execution) (hw : Hw) (outside conf : Ctx 
         ∃ l, x.Covers h l ∧ x.ReadableLocLaterAt hw outside conf clearance ℓ i l) then
       some (.ended c h.base h.gen)
     else none
-  | some (.protect c h) =>
+  | some (.protect c h _) =>
     if outside c = false ∧ (x.ReadableCell outside conf clearance ℓ h.base h.gen ∨
         ∃ l, x.Covers h l ∧ x.ReadableLocLaterAt hw outside conf clearance ℓ i l) then
       some (.narrowed c h.base h.gen)
@@ -276,37 +276,70 @@ def Execution.SecretsZero (x : Execution) (outside : Ctx → Bool) (clearance : 
 def Execution.allocOrd (x : Execution) (i : Nat) (c : Ctx) : Nat :=
   ((List.range i).filter fun j => match x.event j with
     | some (.alloc c' _ _ _ _ _ _ _ _ _ _) => c' == c
-    | some (.allocFail c' _ _ _ _ _ _ _) => c' == c
+    | some (.allocFail c' _ _ _ _ _ _ _ _ _) => c' == c
     | _ => false).length
 
-/-- The allocation requests of `x`, each with its outcome: the request is the acting context, its place
-    among that context's requests, the size, the cell's label and kind, its purpose, whether the cell is
-    executable, its owner domain, the memory shape before the request (`shapeAt i`, which a provider's
-    fitting answer depends on) and the request's own shape field (its size's label joined with the open
-    control; `0` for a refusal, whose event carries none; a refusal's owner is likewise `0`). The outcome
-    is whether the provider granted the request and, when it did, the base and generation it granted; a
-    refused request has base and generation `0`. The provider is a party of the run whose choices a
-    matching run may not remake freely (as S's host is pinned by `SameHostChoices`). -/
+/-- The place of a request among the requests of its own class in `x`: how many earlier requests of
+    context `c` asked for the same decision-independent fields (size, label, kind, purpose,
+    executability, owner, layout table, duration and shape field). A request of another class (in
+    particular an extra allocation in a secret branch, of whatever context) does not move this place,
+    so a later request of the same class keeps its place and stays pinned; two requests of one class
+    in one run have different places. -/
+def Execution.allocClsOrd (x : Execution) (i c size label kindCode purpose : Nat) (exec : Bool)
+    (owner : Nat) (lytab : List (Option (Nat × Nat))) (dur shp : Nat) : Nat :=
+  ((List.range i).filter fun j => match x.event j with
+    | some (.alloc c' _ size' _ owner' label' kind' purpose' dur' ly' shp') =>
+        (c' == c) && (size' == size) && (label' == label) &&
+        ((match kind' with | .data => 0 | .key => 1 | .nonce => 2 | .code => 3) == kindCode) &&
+        (purpose' == purpose) && ((match kind' with | .code => true | _ => false) == exec) &&
+        (owner' == owner) && ((List.range size').map ly' == lytab) && (dur' == dur) && (shp' == shp)
+    | some (.allocFail c' size' label' kind' purpose' dur' ly' ex' owner' shp') =>
+        (c' == c) && (size' == size) && (label' == label) &&
+        ((match kind' with | .data => 0 | .key => 1 | .nonce => 2 | .code => 3) == kindCode) &&
+        (purpose' == purpose) && (ex' == exec) && (owner' == owner) &&
+        ((List.range size').map ly' == lytab) && (dur' == dur) && (shp' == shp)
+    | _ => false).length
+
+/-- The allocation requests of `x`, each with its identity and its outcome. The identity of a request
+    is formed only from decision-independent fields of the request: the acting context, its place
+    among that context's requests of the same class (`allocClsOrd`), the size, the cell's label and
+    kind, its purpose, whether the cell is executable, its owner domain, its layout (as the table of
+    its slots over its size), its duration and its shape field (the label of its size joined with the
+    open control). A refusal carries the same owner and shape field as a grant of the same request
+    would (both events record them; no field is coded `0` for a refusal), so a grant and a refusal of
+    one request have one identity. Neither the memory shape before the request (`shapeAt`, a label
+    join, not an occupancy) nor the generation is part of the identity. The outcome is whether the
+    provider granted the request and, when it did, the base and generation it granted; a refused
+    request has base and generation `0`. The provider is a party of the run whose choices a matching
+    run may not remake freely (as S's host is pinned by `SameHostChoices`). -/
 def Execution.allocRequests (x : Execution) :
-    List ((Ctx × Nat × Nat × Nat × Nat × Nat × Bool × Nat × Nat × Nat) × (Bool × Nat × Nat)) :=
+    List ((Ctx × Nat × Nat × Nat × Nat × Nat × Bool × Nat × List (Option (Nat × Nat)) × Nat × Nat) ×
+      (Bool × Nat × Nat)) :=
   (List.range x.size).filterMap fun i => match x.event i with
-    | some (.alloc c base size gen owner label kind purpose _ _ shp) =>
-        some ((c, x.allocOrd i c, size, label, match kind with
-          | .data => 0 | .key => 1 | .nonce => 2 | .code => 3, purpose,
-          match kind with | .code => true | _ => false, owner, x.shapeAt i, shp), (true, base, gen))
-    | some (.allocFail c size label kind purpose _ _ ex) =>
-        some ((c, x.allocOrd i c, size, label, match kind with
-          | .data => 0 | .key => 1 | .nonce => 2 | .code => 3, purpose, ex, 0, x.shapeAt i, 0),
-          (false, 0, 0))
+    | some (.alloc c base size gen owner label kind purpose dur ly shp) =>
+        some ((c, x.allocClsOrd i c size label (match kind with
+            | .data => 0 | .key => 1 | .nonce => 2 | .code => 3) purpose
+          (match kind with | .code => true | _ => false) owner ((List.range size).map ly) dur shp,
+          size, label, match kind with
+            | .data => 0 | .key => 1 | .nonce => 2 | .code => 3, purpose,
+          match kind with | .code => true | _ => false, owner, (List.range size).map ly, dur, shp),
+          (true, base, gen))
+    | some (.allocFail c size label kind purpose dur ly ex owner shp) =>
+        some ((c, x.allocClsOrd i c size label (match kind with
+            | .data => 0 | .key => 1 | .nonce => 2 | .code => 3) purpose ex owner
+          ((List.range size).map ly) dur shp,
+          size, label, match kind with
+            | .data => 0 | .key => 1 | .nonce => 2 | .code => 3, purpose, ex, owner,
+          (List.range size).map ly, dur, shp), (false, 0, 0))
     | _ => none
 
-/-- The provider's choices are pinned between two runs: where the two runs make the same request — same
-    context, same place among that context's requests, same size, label, kind, purpose, executability and
-    owner, and the same memory shape and shape field at the request — the provider answers it the same,
-    in grant or refusal, in the base granted and in its generation; a request that differs in any of
-    these may be answered differently. The provider answer is thus a function of the request and the
-    form history at it, pinned relationally: a matching run may not remake the provider's answer to a
-    request it repeats under the same form. -/
+/-- The provider's choices are pinned between two runs: where the two runs make the same request —
+    same context, same place among that context's requests of the same class, same size, label, kind,
+    purpose, executability, owner, layout, duration and shape field — the provider answers it the
+    same, in grant or refusal (pinned in the outcome), in the base granted and in its generation; a
+    request that differs in any of these may be answered differently. The identity holds no form
+    history: the provider's answer to a repeated request is pinned relationally across the runs,
+    whatever allocations either run made in between. -/
 def Execution.SameAllocatorChoices (x x' : Execution) : Prop :=
   ∀ a b, a ∈ x.allocRequests → b ∈ x'.allocRequests → a.1 = b.1 → a.2 = b.2
 

@@ -11,7 +11,8 @@ theorem Exec.allocFail_erfuellbar :
     ∃ (hw : Hw) (s : State) (c : Ctx) (l : Ctl) (d : Nat) (tl : List (Ctx × Nat)) (k size : Reg) (label kind purpose : Nat)
       (layout : Nat → Option (Nat × Nat)) (exec : Bool),
       Exec hw s c l d tl (.alloc k size label kind purpose layout exec)
-        (some (.allocFail c (l.reg size) label (kindOf kind) purpose d layout exec)) ((l.withCap k noCap).withCapLab k (joinLabel (joinLabel (l.lab size) l.ctlLab) s.shapeLab)) := by
+        (some (.allocFail c (l.reg size) label (kindOf kind) purpose d layout exec (s.dom c)
+          (joinLabel (l.lab size) l.ctlLab))) ((l.withCap k noCap).withCapLab k (joinLabel (joinLabel (l.lab size) l.ctlLab) s.shapeLab)) := by
   refine ⟨hwZero,
     { State.empty (fun _ => 0) none with
         cells := fun b => if b = 0 then some ⟨2 ^ 64, 0, 0, 0, .data, 0, .live, fun _ => none, false⟩ else none },
@@ -49,7 +50,8 @@ theorem Exec.allocSFail_erfuellbar :
     ∃ (hw : Hw) (s : State) (c : Ctx) (l : Ctl) (d : Nat) (tl : List (Ctx × Nat)) (k st size : Reg) (label kind purpose : Nat)
       (layout : Nat → Option (Nat × Nat)) (exec : Bool),
       Exec hw s c l d tl (.allocS k st size label kind purpose layout exec)
-        (some (.allocFail c (l.reg size) label (kindOf kind) purpose d layout exec))
+        (some (.allocFail c (l.reg size) label (kindOf kind) purpose d layout exec (s.dom c)
+          (joinLabel (l.lab size) l.ctlLab)))
         (((l.withCap k noCap).withCapLab k (joinLabel (joinLabel (l.lab size) l.ctlLab) s.shapeLab)).set st 0 (joinLabel (joinLabel (l.lab size) l.ctlLab) s.shapeLab)) := by
   refine ⟨hwZero,
     { State.empty (fun _ => 0) none with
@@ -62,7 +64,8 @@ theorem Exec.allocFail_zero_erfuellbar :
     ∃ (hw : Hw) (s : State) (c : Ctx) (l : Ctl) (d : Nat) (tl : List (Ctx × Nat)) (k size : Reg) (label kind purpose : Nat)
       (layout : Nat → Option (Nat × Nat)) (exec : Bool),
       Exec hw s c l d tl (.alloc k size label kind purpose layout exec)
-        (some (.allocFail c 0 label (kindOf kind) purpose d layout exec)) ((l.withCap k noCap).withCapLab k (joinLabel (joinLabel (l.lab size) l.ctlLab) s.shapeLab)) ∧
+        (some (.allocFail c 0 label (kindOf kind) purpose d layout exec (s.dom c)
+          (joinLabel (l.lab size) l.ctlLab))) ((l.withCap k noCap).withCapLab k (joinLabel (joinLabel (l.lab size) l.ctlLab) s.shapeLab)) ∧
       l.reg size = 0 := by
   refine ⟨hwZero, State.empty (fun _ => 0) none, 0,
     { Ctl.init { instr := fun _ => none, entry := fun _ => 0 } 0 with reg := fun _ => 0 }, 0, [],
@@ -118,7 +121,7 @@ theorem Exec.allocPFail_erfuellbar :
       (label purpose : Nat),
       Exec hw s c l d tl (.allocP k st pages label purpose)
         (some (.allocFail c (l.reg pages * hw.pageWords) label .data purpose d
-          (rawLayout (l.reg pages * hw.pageWords)) false))
+          (rawLayout (l.reg pages * hw.pageWords)) false (s.dom c) (joinLabel (l.lab pages) l.ctlLab)))
         (((l.withCap k noCap).withCapLab k (joinLabel (joinLabel (l.lab pages) l.ctlLab) s.shapeLab)).set st 0
           (joinLabel (joinLabel (l.lab pages) l.ctlLab) s.shapeLab)) := by
   refine ⟨hwZero,

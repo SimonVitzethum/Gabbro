@@ -19,7 +19,7 @@ theorem allocOrd_succ {x : Execution} {j c : Nat} :
     x.allocOrd (j + 1) c = x.allocOrd j c +
       (if (match x.event j with
            | some (.alloc c' _ _ _ _ _ _ _ _ _ _) => c' == c
-           | some (.allocFail c' _ _ _ _ _ _ _) => c' == c
+           | some (.allocFail c' _ _ _ _ _ _ _ _ _) => c' == c
            | _ => false) = true then 1 else 0) := by
   unfold Execution.allocOrd
   rw [List.range_succ, List.filter_append, List.length_append]
@@ -29,7 +29,7 @@ theorem allocOrd_succ {x : Execution} {j c : Nat} :
     cases e with
     | alloc c' base size gen owner label kind purpose dur ly shp =>
       by_cases hcc : c' = c <;> simp [hxj, hcc]
-    | allocFail c' size label kind purpose dur ly ex =>
+    | allocFail c' size label kind purpose dur ly ex owner shp =>
       by_cases hcc : c' = c <;> simp [hxj, hcc]
     | _ => simp [hxj]
 
@@ -37,7 +37,7 @@ theorem allocOrd_succ {x : Execution} {j c : Nat} :
 theorem allocOrd_lt_of_alloc {x : Execution} {i j c : Nat} (hij : i < j)
     (hi : (match x.event i with
       | some (.alloc c' _ _ _ _ _ _ _ _ _ _) => c' == c
-      | some (.allocFail c' _ _ _ _ _ _ _) => c' == c
+      | some (.allocFail c' _ _ _ _ _ _ _ _ _) => c' == c
       | _ => false) = true) :
     x.allocOrd i c < x.allocOrd j c := by
   obtain ⟨k, rfl⟩ : ∃ k, j = i + 1 + k := ⟨j - (i + 1), by omega⟩
@@ -55,35 +55,137 @@ theorem allocOrd_lt_of_alloc {x : Execution} {i j c : Nat} (hij : i < j)
   have hk := hmono k
   omega
 
+/-- The same-class request place at the next index counts a request of the class there. -/
+theorem allocClsOrd_succ {x : Execution} {j c size label kindCode purpose : Nat} {exec : Bool}
+    {owner dur shp : Nat} {lytab : List (Option (Nat × Nat))} :
+    x.allocClsOrd (j + 1) c size label kindCode purpose exec owner lytab dur shp =
+      x.allocClsOrd j c size label kindCode purpose exec owner lytab dur shp +
+      (if (match x.event j with
+           | some (.alloc c' _ size' _ owner' label' kind' purpose' dur' ly' shp') =>
+               (c' == c) && (size' == size) && (label' == label) &&
+               ((match kind' with | .data => 0 | .key => 1 | .nonce => 2 | .code => 3) == kindCode) &&
+               (purpose' == purpose) && ((match kind' with | .code => true | _ => false) == exec) &&
+               (owner' == owner) && ((List.range size').map ly' == lytab) && (dur' == dur) && (shp' == shp)
+           | some (.allocFail c' size' label' kind' purpose' dur' ly' ex' owner' shp') =>
+               (c' == c) && (size' == size) && (label' == label) &&
+               ((match kind' with | .data => 0 | .key => 1 | .nonce => 2 | .code => 3) == kindCode) &&
+               (purpose' == purpose) && (ex' == exec) && (owner' == owner) &&
+               ((List.range size').map ly' == lytab) && (dur' == dur) && (shp' == shp)
+           | _ => false) = true then 1 else 0) := by
+  unfold Execution.allocClsOrd
+  rw [List.range_succ, List.filter_append, List.length_append]
+  cases hP : (match x.event j with
+    | some (.alloc c' _ size' _ owner' label' kind' purpose' dur' ly' shp') =>
+        (c' == c) && (size' == size) && (label' == label) &&
+        ((match kind' with | .data => 0 | .key => 1 | .nonce => 2 | .code => 3) == kindCode) &&
+        (purpose' == purpose) && ((match kind' with | .code => true | _ => false) == exec) &&
+        (owner' == owner) && ((List.range size').map ly' == lytab) && (dur' == dur) && (shp' == shp)
+    | some (.allocFail c' size' label' kind' purpose' dur' ly' ex' owner' shp') =>
+        (c' == c) && (size' == size) && (label' == label) &&
+        ((match kind' with | .data => 0 | .key => 1 | .nonce => 2 | .code => 3) == kindCode) &&
+        (purpose' == purpose) && (ex' == exec) && (owner' == owner) &&
+        ((List.range size').map ly' == lytab) && (dur' == dur) && (shp' == shp)
+    | _ => false) <;> simp [hP]
+
+/-- A same-class request place strictly grows along requests of its class. -/
+theorem allocClsOrd_lt_of_alloc {x : Execution} {i j c size label kindCode purpose : Nat}
+    {exec : Bool} {owner dur shp : Nat} {lytab : List (Option (Nat × Nat))} (hij : i < j)
+    (hi : (match x.event i with
+      | some (.alloc c' _ size' _ owner' label' kind' purpose' dur' ly' shp') =>
+          (c' == c) && (size' == size) && (label' == label) &&
+          ((match kind' with | .data => 0 | .key => 1 | .nonce => 2 | .code => 3) == kindCode) &&
+          (purpose' == purpose) && ((match kind' with | .code => true | _ => false) == exec) &&
+          (owner' == owner) && ((List.range size').map ly' == lytab) && (dur' == dur) && (shp' == shp)
+      | some (.allocFail c' size' label' kind' purpose' dur' ly' ex' owner' shp') =>
+          (c' == c) && (size' == size) && (label' == label) &&
+          ((match kind' with | .data => 0 | .key => 1 | .nonce => 2 | .code => 3) == kindCode) &&
+          (purpose' == purpose) && (ex' == exec) && (owner' == owner) &&
+          ((List.range size').map ly' == lytab) && (dur' == dur) && (shp' == shp)
+      | _ => false) = true) :
+    x.allocClsOrd i c size label kindCode purpose exec owner lytab dur shp <
+      x.allocClsOrd j c size label kindCode purpose exec owner lytab dur shp := by
+  obtain ⟨k, rfl⟩ : ∃ k, j = i + 1 + k := ⟨j - (i + 1), by omega⟩
+  have h1 : x.allocClsOrd (i + 1) c size label kindCode purpose exec owner lytab dur shp =
+      x.allocClsOrd i c size label kindCode purpose exec owner lytab dur shp + 1 := by
+    rw [allocClsOrd_succ, hi]; simp
+  have hmono : ∀ m, x.allocClsOrd (i + 1) c size label kindCode purpose exec owner lytab dur shp ≤
+      x.allocClsOrd (i + 1 + m) c size label kindCode purpose exec owner lytab dur shp := by
+    intro m
+    induction m with
+    | zero => exact Nat.le_refl _
+    | succ m ih =>
+      have hs := allocClsOrd_succ (x := x) (j := i + 1 + m) (c := c) (size := size)
+        (label := label) (kindCode := kindCode) (purpose := purpose) (exec := exec)
+        (owner := owner) (lytab := lytab) (dur := dur) (shp := shp)
+      have heq : i + 1 + (m + 1) = (i + 1 + m) + 1 := by omega
+      rw [heq, hs]
+      omega
+  have hk := hmono k
+  omega
+
 /-- An execution stands for itself allocator-wise: equal requests at equal places get equal answers. -/
 theorem sameAlloc_refl (x : Execution) : x.SameAllocatorChoices x := by
   intro a b ha hb hreq
   rw [Execution.allocRequests, List.mem_filterMap] at ha hb
   obtain ⟨i, _, hi⟩ := ha
   obtain ⟨j, _, hj⟩ := hb
+  have hord_of : ∀ {c c' size size' label label' kindCode kindCode' purpose purpose' : Nat}
+      {exec exec' : Bool} {owner owner' dur dur' shp shp' : Nat}
+      {lytab lytab' : List (Option (Nat × Nat))},
+      c = c' → size = size' → label = label' → kindCode = kindCode' → purpose = purpose' →
+      exec = exec' → owner = owner' → lytab = lytab' → dur = dur' → shp = shp' →
+      x.allocClsOrd i c size label kindCode purpose exec owner lytab dur shp =
+        x.allocClsOrd j c' size' label' kindCode' purpose' exec' owner' lytab' dur' shp' →
+      (match x.event i with
+        | some (.alloc c'' _ size'' _ owner'' label'' kind'' purpose'' dur'' ly'' shp'') =>
+            (c'' == c) && (size'' == size) && (label'' == label) &&
+            ((match kind'' with | .data => 0 | .key => 1 | .nonce => 2 | .code => 3) == kindCode) &&
+            (purpose'' == purpose) && ((match kind'' with | .code => true | _ => false) == exec) &&
+            (owner'' == owner) && ((List.range size'').map ly'' == lytab) && (dur'' == dur) && (shp'' == shp)
+        | some (.allocFail c'' size'' label'' kind'' purpose'' dur'' ly'' ex'' owner'' shp'') =>
+            (c'' == c) && (size'' == size) && (label'' == label) &&
+            ((match kind'' with | .data => 0 | .key => 1 | .nonce => 2 | .code => 3) == kindCode) &&
+            (purpose'' == purpose) && (ex'' == exec) && (owner'' == owner) &&
+            ((List.range size'').map ly'' == lytab) && (dur'' == dur) && (shp'' == shp)
+        | _ => false) = true →
+      (match x.event j with
+        | some (.alloc c'' _ size'' _ owner'' label'' kind'' purpose'' dur'' ly'' shp'') =>
+            (c'' == c') && (size'' == size') && (label'' == label') &&
+            ((match kind'' with | .data => 0 | .key => 1 | .nonce => 2 | .code => 3) == kindCode') &&
+            (purpose'' == purpose') && ((match kind'' with | .code => true | _ => false) == exec') &&
+            (owner'' == owner') && ((List.range size'').map ly'' == lytab') && (dur'' == dur') &&
+            (shp'' == shp')
+        | some (.allocFail c'' size'' label'' kind'' purpose'' dur'' ly'' ex'' owner'' shp'') =>
+            (c'' == c') && (size'' == size') && (label'' == label') &&
+            ((match kind'' with | .data => 0 | .key => 1 | .nonce => 2 | .code => 3) == kindCode') &&
+            (purpose'' == purpose') && (ex'' == exec') && (owner'' == owner') &&
+            ((List.range size'').map ly'' == lytab') && (dur'' == dur') && (shp'' == shp')
+        | _ => false) = true → i = j := by
+    intro c c' size size' label label' kindCode kindCode' purpose purpose' exec exec' owner owner'
+      dur dur' shp shp' lytab lytab' hcc hsize hlabel hkc hpurpose hexec howner hlytab hdur hshp
+      hord hpi hpj
+    subst hcc
+    subst hsize
+    subst hlabel
+    subst hkc
+    subst hpurpose
+    subst hexec
+    subst howner
+    subst hlytab
+    subst hdur
+    subst hshp
+    rcases Nat.lt_trichotomy i j with h | h | h
+    · have hlt := allocClsOrd_lt_of_alloc h hpi
+      omega
+    · exact h
+    · have hlt := allocClsOrd_lt_of_alloc h hpj
+      omega
   cases hxi : x.event i with
   | none => simp [hxi] at hi
   | some e =>
     cases hxj : x.event j with
     | none => simp [hxj] at hj
     | some e2 =>
-      have hord_of : ∀ {c c' : Nat}, c = c' → x.allocOrd i c = x.allocOrd j c' →
-          (match x.event i with
-           | some (.alloc c'' _ _ _ _ _ _ _ _ _ _) => c'' == c
-           | some (.allocFail c'' _ _ _ _ _ _ _) => c'' == c
-           | _ => false) = true →
-          (match x.event j with
-           | some (.alloc c'' _ _ _ _ _ _ _ _ _ _) => c'' == c
-           | some (.allocFail c'' _ _ _ _ _ _ _) => c'' == c
-           | _ => false) = true → i = j := by
-        intro c c' hcc hord hpi hpj
-        subst hcc
-        rcases Nat.lt_trichotomy i j with h | h | h
-        · have hlt := allocOrd_lt_of_alloc h hpi
-          omega
-        · exact h
-        · have hlt := allocOrd_lt_of_alloc h hpj
-          omega
       cases e with
       | alloc c base size gen owner label kind purpose dur ly shp =>
         cases e2 with
@@ -94,28 +196,52 @@ theorem sameAlloc_refl (x : Execution) : x.SameAllocatorChoices x := by
           have hbj := Option.some.inj hj
           rw [← hai, ← hbj] at hreq
           have hctx : c = c2 := congrArg Prod.fst hreq
-          have hord : x.allocOrd i c = x.allocOrd j c2 := congrArg (fun r => r.2.1) hreq
-          have hij : i = j := hord_of hctx hord (by rw [hxi]; simp) (by rw [hxj]; simp [hctx])
+          have hord : x.allocClsOrd i c size label (match kind with
+                | .data => 0 | .key => 1 | .nonce => 2 | .code => 3) purpose
+              (match kind with | .code => true | _ => false) owner ((List.range size).map ly) dur shp =
+              x.allocClsOrd j c2 size2 label2 (match kind2 with
+                | .data => 0 | .key => 1 | .nonce => 2 | .code => 3) purpose2
+              (match kind2 with | .code => true | _ => false) owner2 ((List.range size2).map ly2) dur2 shp2 :=
+            congrArg (fun r => r.2.1) hreq
+          have hij : i = j := hord_of hctx (congrArg (fun r => r.2.2.1) hreq)
+            (congrArg (fun r => r.2.2.2.1) hreq) (congrArg (fun r => r.2.2.2.2.1) hreq)
+            (congrArg (fun r => r.2.2.2.2.2.1) hreq) (congrArg (fun r => r.2.2.2.2.2.2.1) hreq)
+            (congrArg (fun r => r.2.2.2.2.2.2.2.1) hreq) (congrArg (fun r => r.2.2.2.2.2.2.2.2.1) hreq)
+            (congrArg (fun r => r.2.2.2.2.2.2.2.2.2.1) hreq)
+            (congrArg (fun r => r.2.2.2.2.2.2.2.2.2.2) hreq) hord (by rw [hxi]; simp)
+            (by rw [hxj]; simp)
           subst hij
           have hee : Ev.alloc c2 base2 size2 gen2 owner2 label2 kind2 purpose2 dur2 ly2 shp2 =
               Ev.alloc c base size gen owner label kind purpose dur ly shp :=
             Option.some.inj (hxj.symm.trans hxi)
           cases hee
           exact congrArg Prod.snd (hai.symm.trans hbj)
-        | allocFail c2 size2 label2 kind2 purpose2 dur2 ly2 ex2 =>
+        | allocFail c2 size2 label2 kind2 purpose2 dur2 ly2 ex2 owner2 shp2 =>
           rw [hxi] at hi
           have hai := Option.some.inj hi
           rw [hxj] at hj
           have hbj := Option.some.inj hj
           rw [← hai, ← hbj] at hreq
           have hctx : c = c2 := congrArg Prod.fst hreq
-          have hord : x.allocOrd i c = x.allocOrd j c2 := congrArg (fun r => r.2.1) hreq
-          have hij : i = j := hord_of hctx hord (by rw [hxi]; simp) (by rw [hxj]; simp [hctx])
+          have hord : x.allocClsOrd i c size label (match kind with
+                | .data => 0 | .key => 1 | .nonce => 2 | .code => 3) purpose
+              (match kind with | .code => true | _ => false) owner ((List.range size).map ly) dur shp =
+              x.allocClsOrd j c2 size2 label2 (match kind2 with
+                | .data => 0 | .key => 1 | .nonce => 2 | .code => 3) purpose2
+              ex2 owner2 ((List.range size2).map ly2) dur2 shp2 :=
+            congrArg (fun r => r.2.1) hreq
+          have hij : i = j := hord_of hctx (congrArg (fun r => r.2.2.1) hreq)
+            (congrArg (fun r => r.2.2.2.1) hreq) (congrArg (fun r => r.2.2.2.2.1) hreq)
+            (congrArg (fun r => r.2.2.2.2.2.1) hreq) (congrArg (fun r => r.2.2.2.2.2.2.1) hreq)
+            (congrArg (fun r => r.2.2.2.2.2.2.2.2.1) hreq) (congrArg (fun r => r.2.2.2.2.2.2.2.2.1) hreq)
+            (congrArg (fun r => r.2.2.2.2.2.2.2.2.2.1) hreq)
+            (congrArg (fun r => r.2.2.2.2.2.2.2.2.2.2) hreq) hord (by rw [hxi]; simp)
+            (by rw [hxj]; simp)
           subst hij
           rw [hxj] at hxi
           cases hxi
         | _ => simp [hxj] at hj
-      | allocFail c size label kind purpose dur ly ex =>
+      | allocFail c size label kind purpose dur ly ex owner shp =>
         cases e2 with
         | alloc c2 base2 size2 gen2 owner2 label2 kind2 purpose2 dur2 ly2 shp2 =>
           rw [hxi] at hi
@@ -124,23 +250,48 @@ theorem sameAlloc_refl (x : Execution) : x.SameAllocatorChoices x := by
           have hbj := Option.some.inj hj
           rw [← hai, ← hbj] at hreq
           have hctx : c = c2 := congrArg Prod.fst hreq
-          have hord : x.allocOrd i c = x.allocOrd j c2 := congrArg (fun r => r.2.1) hreq
-          have hij : i = j := hord_of hctx hord (by rw [hxi]; simp) (by rw [hxj]; simp [hctx])
+          have hord : x.allocClsOrd i c size label (match kind with
+                | .data => 0 | .key => 1 | .nonce => 2 | .code => 3) purpose
+              ex owner ((List.range size).map ly) dur shp =
+              x.allocClsOrd j c2 size2 label2 (match kind2 with
+                | .data => 0 | .key => 1 | .nonce => 2 | .code => 3) purpose2
+              (match kind2 with | .code => true | _ => false) owner2 ((List.range size2).map ly2) dur2 shp2 :=
+            congrArg (fun r => r.2.1) hreq
+          have hij : i = j := hord_of hctx (congrArg (fun r => r.2.2.1) hreq)
+            (congrArg (fun r => r.2.2.2.1) hreq) (congrArg (fun r => r.2.2.2.2.1) hreq)
+            (congrArg (fun r => r.2.2.2.2.2.1) hreq) (congrArg (fun r => r.2.2.2.2.2.2.1) hreq)
+            (congrArg (fun r => r.2.2.2.2.2.2.2.2.1) hreq) (congrArg (fun r => r.2.2.2.2.2.2.2.2.1) hreq)
+            (congrArg (fun r => r.2.2.2.2.2.2.2.2.2.1) hreq)
+            (congrArg (fun r => r.2.2.2.2.2.2.2.2.2.2) hreq) hord (by rw [hxi]; simp)
+            (by rw [hxj]; simp)
           subst hij
           rw [hxj] at hxi
           cases hxi
-        | allocFail c2 size2 label2 kind2 purpose2 dur2 ly2 ex2 =>
+        | allocFail c2 size2 label2 kind2 purpose2 dur2 ly2 ex2 owner2 shp2 =>
           rw [hxi] at hi
           have hai := Option.some.inj hi
           rw [hxj] at hj
           have hbj := Option.some.inj hj
           rw [← hai, ← hbj] at hreq
           have hctx : c = c2 := congrArg Prod.fst hreq
-          have hord : x.allocOrd i c = x.allocOrd j c2 := congrArg (fun r => r.2.1) hreq
-          have hij : i = j := hord_of hctx hord (by rw [hxi]; simp) (by rw [hxj]; simp [hctx])
+          have hord : x.allocClsOrd i c size label (match kind with
+                | .data => 0 | .key => 1 | .nonce => 2 | .code => 3) purpose
+              ex owner ((List.range size).map ly) dur shp =
+              x.allocClsOrd j c2 size2 label2 (match kind2 with
+                | .data => 0 | .key => 1 | .nonce => 2 | .code => 3) purpose2
+              ex2 owner2 ((List.range size2).map ly2) dur2 shp2 :=
+            congrArg (fun r => r.2.1) hreq
+          have hij : i = j := hord_of hctx (congrArg (fun r => r.2.2.1) hreq)
+            (congrArg (fun r => r.2.2.2.1) hreq) (congrArg (fun r => r.2.2.2.2.1) hreq)
+            (congrArg (fun r => r.2.2.2.2.2.1) hreq) (congrArg (fun r => r.2.2.2.2.2.1) hreq)
+            (congrArg (fun r => r.2.2.2.2.2.2.1) hreq) (congrArg (fun r => r.2.2.2.2.2.2.2.2.1) hreq)
+            (congrArg (fun r => r.2.2.2.2.2.2.2.2.1) hreq)
+            (congrArg (fun r => r.2.2.2.2.2.2.2.2.2.1) hreq)
+            (congrArg (fun r => r.2.2.2.2.2.2.2.2.2.2) hreq) hord (by rw [hxi]; simp)
+            (by rw [hxj]; simp)
           subst hij
-          have hee : Ev.allocFail c2 size2 label2 kind2 purpose2 dur2 ly2 ex2 =
-              Ev.allocFail c size label kind purpose dur ly ex :=
+          have hee : Ev.allocFail c2 size2 label2 kind2 purpose2 dur2 ly2 ex2 owner2 shp2 =
+              Ev.allocFail c size label kind purpose dur ly ex owner shp :=
             Option.some.inj (hxj.symm.trans hxi)
           cases hee
           exact congrArg Prod.snd (hai.symm.trans hbj)

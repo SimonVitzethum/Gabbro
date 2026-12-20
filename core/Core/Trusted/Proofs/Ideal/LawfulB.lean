@@ -105,7 +105,7 @@ theorem visibleAfter_eq_of_map_untimed {l l' : List Ev} {e e' : Ev}
           have hb := congrArg (fun s : Ev => match s with
             | .access h _ _ _ => h.base | .alloc _ b _ _ _ _ _ _ _ _ _ => b
             | .free _ h _ _ => h.base | .erase _ h => h.base | .quarantine _ h shp => h.base
-            | .revoke _ h shp => h.base | .protect _ h => h.base | .wrap _ _ d => d | _ => 0) he;
+            | .revoke _ h shp => h.base | .protect _ h _ => h.base | .wrap _ _ d => d | _ => 0) he;
           have hb1 := congrArg (fun s : Ev => match s with
             | .ctEq _ a _ _ _ _ => a.base | _ => 0) he;
           have hb2 := congrArg (fun s : Ev => match s with

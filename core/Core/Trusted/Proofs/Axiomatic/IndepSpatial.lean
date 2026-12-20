@@ -28,17 +28,17 @@ def hSread : Handle := ⟨0, 0, false⟩
 def eOut : Event := ⟨0, .write, 0, .na, 0, none, 1, 0, 0⟩
 
 /-- The event list for spatial independence: allocation, protection, write through the protected handle. -/
-def evsS : List Ev := [.alloc 0 0 1 0 0 0 .data 0 0 (fun _ => some (0, 1)) 0, .protect 0 hS, .access hSread eOut none 0]
+def evsS : List Ev := [.alloc 0 0 1 0 0 0 .data 0 0 (fun _ => some (0, 1)) 0, .protect 0 hS 0, .access hSread eOut none 0]
 
 /-- The run for spatial independence. -/
 def xSpatial : Execution := Execution.ofList evsS (fun _ => 0)
 
 /-- Every event of the spatial run is one of its three list entries. -/
 theorem xSpatial_cases : ∀ i (e : Ev), xSpatial.event i = some e →
-    (i = 0 ∧ e = .alloc 0 0 1 0 0 0 .data 0 0 (fun _ => some (0, 1)) 0) ∨ (i = 1 ∧ e = .protect 0 hS) ∨
+    (i = 0 ∧ e = .alloc 0 0 1 0 0 0 .data 0 0 (fun _ => some (0, 1)) 0) ∨ (i = 1 ∧ e = .protect 0 hS 0) ∨
       (i = 2 ∧ e = .access hSread eOut none 0) := by
   intro i e h
-  have h' : ([.alloc 0 0 1 0 0 0 .data 0 0 (fun _ => some (0, 1)) 0, .protect 0 hS, .access hSread eOut none 0] : List Ev)[i]? = some e := h
+  have h' : ([.alloc 0 0 1 0 0 0 .data 0 0 (fun _ => some (0, 1)) 0, .protect 0 hS 0, .access hSread eOut none 0] : List Ev)[i]? = some e := h
   have hlt : i < 3 := (List.getElem?_eq_some_iff.mp h').1
   interval_cases i
   · simp only [List.getElem?_cons_zero, Option.some.injEq] at h'
@@ -50,7 +50,7 @@ theorem xSpatial_cases : ∀ i (e : Ev), xSpatial.event i = some e →
 
 /-- Membership in the spatial list is one of the three entries. -/
 theorem xSpatial_mem_cases : ∀ {e : Ev}, e ∈ evsS →
-    e = .alloc 0 0 1 0 0 0 .data 0 0 (fun _ => some (0, 1)) 0 ∨ e = .protect 0 hS ∨ e = .access hSread eOut none 0 := by
+    e = .alloc 0 0 1 0 0 0 .data 0 0 (fun _ => some (0, 1)) 0 ∨ e = .protect 0 hS 0 ∨ e = .access hSread eOut none 0 := by
   intro e he
   simp only [evsS, List.mem_cons, List.not_mem_nil, or_false] at he
   exact he
