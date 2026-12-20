@@ -31,18 +31,6 @@ address and its registers. Every instruction
 @[expose] public section
 
 namespace Gabbro.Core.Ref
-
-/-- The control of one context: its address and its registers. `lab` is the label of the value in each number register:
-the label of the data it was computed from. -/
-structure Ctl where
-  pc : Nat
-  reg : Reg → Nat
-  cap : Reg → Cap
-  msg : Reg → Option Msg
-  lab : Reg → Nat
-  capLab : Reg → Nat := fun _ => 0
-  msgLab : Reg → Nat := fun _ => 0
-  ctl : List (Nat × Nat) := []
     /-- The number register holds the direct result of a release function (a keyed hash `mac`, a comparison in constant
     time): only such a value may leave as a
       declared release. -/
