@@ -184,8 +184,9 @@ inductive Emits (x : Execution) (hw : Hw) (dur : Instr → Nat) (c : Ctx) (i : N
           cap := fun r => if r = k then ⟨base, gen, true⟩ else t.cap r,
           capLab := fun r => if r = k then joinLabel (joinLabel (t.lab pages) t.ctlLab) (x.shapeAt i) else t.capLab r,
           pc := t.pc + 1 }).put st 1 (joinLabel (joinLabel (t.lab pages) t.ctlLab) (x.shapeAt i)))
-  /-- Failed page allocation, failure in `st` (as in `Code`): refusal as `allocPFail`'s success case; status
-    label as in `allocP` (page count, open control, `x.shapeAt i`). -/
+  /-- Failed page allocation, failure in `st` (as in `Code`): provider may refuse any allocation; one no
+    page-aligned base admits or of zero pages always fails; status label as in `allocP` (page count,
+    open control, `x.shapeAt i`). -/
   | allocPFail (k st pages : Reg) (label purpose : Nat) :
       Emits x hw dur c i t (.allocP k st pages label purpose)
         (.allocFail c (t.reg pages * hw.pageWords) label ((cellKindOf 0).withExec false) purpose

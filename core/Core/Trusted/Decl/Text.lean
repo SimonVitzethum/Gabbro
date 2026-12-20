@@ -8,7 +8,8 @@ public import Core.Trusted.Platform.Devices
   between what the programmer wrote and what the guarantees are measured against. A declaration is a line
   whose first word is `declare`; every other line belongs to the language and is not read here. Words are
   separated by spaces and tabs, numbers are decimal. The forms (each `declare …` selects its row where
-  the gloss says so; the mapping to rows is in `declOfWords` below):
+  the gloss says so; rows are mapped by `rowsOfText` in `Decl/TextWords` (`constTime n` → row `32 * n + 6`),
+  while `declOfWords` below only parses each line into a `DeclLine`):
 
     consttime N (row; every constant-time comparison takes N) · budget D N (domain D's time budget) ·
     memlimit D N (domain D's live cells at most N words) · holdlimit L N (lock L held at most N of its
