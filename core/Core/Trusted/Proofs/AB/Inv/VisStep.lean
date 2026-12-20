@@ -508,7 +508,6 @@ theorem visInv_point {s : State} {evs : List Ev} (r : Step) (hv : VisInv s evs) 
         rw [if_pos rfl]
         simp only [valueIn, get_snoc_eq]
     · refine vis_keep hv hcov ?_ rfl (Or.inl ?_) (by unfold drainedAt; rw [get_snoc_eq]; rfl) rfl rfl
-      refine vis_keep hv hcov ?_ ?_ (Or.inl ?_) (by unfold drainedAt; rw [get_snoc_eq]; rfl) rfl rfl
       · show (if l = l' then v else s.word l) = s.word l
         rw [if_neg (fun h => hl h.symm)]
       · show (if l = l' then v else s.durable l) = s.durable l
@@ -704,7 +703,8 @@ theorem visInv_point {s : State} {evs : List Ev} (r : Step) (hv : VisInv s evs) 
       · rw [zeroesIn_last]
         exact hz
       · show valueIn l (evs ++ [_]) (some evs.length) = 0
-        simp only [valueIn, get_snoc_eq, readStep]
+        unfold valueIn
+        rw [get_snoc_eq]
     · have hdevCell : (List.range (l + 1)).any (fun b => match s.cells b with
           | some cell => decide (s.creator b cell.gen = d ∧ l < b + cell.size)
           | none => false) = false := by
@@ -739,6 +739,7 @@ theorem visInv_point {s : State} {evs : List Ev} (r : Step) (hv : VisInv s evs) 
         rw [if_neg (fun h => by rw [hdevCell] at h; cases h)]
       · rw [updatesIn_last]
         show setsIn _ l _ = false
+        unfold setsIn
         rw [zeroesIn_last]
         simp only [faultsIn_last, readStep, Bool.false_or, Bool.or_false]
         cases hrz : resetZeroes (evs ++ [Ev.resetDev d]) d l evs.length with
