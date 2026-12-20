@@ -187,9 +187,11 @@ theorem outRefInv_allocCell {hw : Hw} {s : State}
           rw [hcell0] at hcell0
           cases hcell0
         | some cell0 =>
+          rw [hcell0] at hgenle
+          simp only [Option.elim_some] at hgenle
           change gen ≤ (upd s.cells base _ base).elim 0 Cell.gen
-          rw [updAtSelf, hcell0] at hgenle ⊢
-          simp only [Option.elim_some] at hgenle ⊢
+          rw [updAtSelf, hcell0]
+          simp only [Option.elim_some]
           omega
       · have heq : (Step.apply s (.alloc c base size 0 .data pup d
             (rawLayout size) false 0)).cells loc = s.cells loc := by
@@ -206,8 +208,7 @@ theorem outRefInv_allocCell {hw : Hw} {s : State}
           rw [hcell0] at hcell0
           cases hcell0
         | some cell0 =>
-          rw [hcell0] at hgennew hgenle
-          simp only [Option.elim_some] at hgennew hgenle
+          simp only [hcell0, Option.elim_some] at hgennew hgenle
           omega
       · exact hszle cell hcell0 hgen
 
@@ -451,7 +452,7 @@ theorem outRefInv_revoke {hw : Hw} {s : State} (hs : OutRefInv hw s)
           obtain ⟨cell0, hcell0⟩ := hex
           have heq2 : (s.cells via.loc).elim 0 Cell.gen = cell0.gen := by rw [hcell0]
           rw [heq2] at hgenle
-          change via.gen ≤ (upd s.cells via.loc ((s.cells via.loc).map fun cell => { cell with
+          change gen ≤ (upd s.cells via.loc ((s.cells via.loc).map fun cell => { cell with
             state := .quarantined }) via.loc).elim 0 Cell.gen
           rw [updAtSelf, hcell0]
           simp only [Option.map_some, Option.elim_some]
@@ -463,7 +464,8 @@ theorem outRefInv_revoke {hw : Hw} {s : State} (hs : OutRefInv hw s)
           exact hgenle
       · intro cell hcell hgen
         rcases hcellmap loc cell hcell with ⟨hloc, cell0, hb0, rfl⟩ | ⟨-, hb0⟩
-        · exact hszle cell0 hb0 hgen
+        · rw [hloc] at hb0
+          exact hszle cell0 hb0 hgen
         · exact hszle cell hb0 hgen
 
 /-- A flush of the outside party's cached translations keeps the reference
