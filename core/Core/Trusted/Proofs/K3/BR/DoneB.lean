@@ -156,9 +156,22 @@ theorem mb0_step_cases {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = fals
     intro hphase ev hev hEq
     have hevxu : evx.untimed = ev := heu.symm.trans hEq
     have hevx : evx = ev := by
-      rcases hev with rfl | ⟨cell, wv, rfl⟩ <;> cases evx <;> first
-        | exact hevxu
-        | (simp only [Ev.untimed, reduceCtorEq] at hevxu)
+      rcases hev with rfl | ⟨cell, wv, rfl⟩
+      · rcases hform_evx with rfl | ⟨d, rd, rfl⟩ | ⟨cell, wv, rfl⟩ | ⟨m, rfl, -, -⟩ | rfl |
+          ⟨pc, nw, cell, wv, sc, ds, rfl, -⟩ | ⟨cell, wv, rfl⟩ | ⟨lv, rfl⟩ | ⟨lv, rfl⟩
+        · rfl
+        all_goals simp only [Ev.untimed, reduceCtorEq] at hevxu
+      · rcases hform_evx with rfl | ⟨d, rd, rfl⟩ | ⟨cell, wv, rfl⟩ | ⟨m, rfl, -, -⟩ | rfl |
+          ⟨pc, nw, cell, wv, sc, ds, rfl, -⟩ | ⟨cell, wv, rfl⟩ | ⟨lv, rfl⟩ | ⟨lv, rfl⟩
+        · simp only [Ev.untimed, reduceCtorEq] at hevxu
+        · simp only [Ev.untimed, reduceCtorEq] at hevxu
+        · exact hevxu
+        · simp only [Ev.untimed, reduceCtorEq] at hevxu
+        · simp only [Ev.untimed, reduceCtorEq] at hevxu
+        · simp only [Ev.untimed, reduceCtorEq] at hevxu
+        · simp only [Ev.untimed, reduceCtorEq] at hevxu
+        · simp only [Ev.untimed, reduceCtorEq] at hevxu
+        · simp only [Ev.untimed, reduceCtorEq] at hevxu
     subst hevx
     have hcond : ev.ctx = 0 ∧ ev.ofHw = false := by
       rcases hev with rfl | ⟨cell, wv, rfl⟩ <;> exact ⟨rfl, rfl⟩
