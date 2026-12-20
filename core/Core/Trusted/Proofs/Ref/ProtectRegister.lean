@@ -66,7 +66,7 @@ theorem protectState_usable : Usable protectState 1 protectCap :=
 /-- After the protect, a read through the read-only register handle is memory-safe in A. -/
 theorem protectState_read_memorySafeAt :
     memorySafeAt protectState (.access 1 protectCap protectReadEv none 0) := by
-  refine ⟨protectState_usable, by show (0 : Nat) < 2 ^ 64; positivity, protectCell, rfl, by omega,
+  refine ⟨protectState_usable, (pow_pos (show (0 : Nat) < 2 by omega) 64), protectCell, rfl, by omega,
     by omega, ?_, rfl, ?_, by omega⟩
   · intro h
     cases h
@@ -97,7 +97,7 @@ theorem spatialAccess_read_component {x : Execution} {i : Nat} {h : Handle} {e :
       ∃ n size owner label kind purpose, x.Created n h.base size h.gen owner label kind purpose ∧
         h.base ≤ e.loc ∧ e.loc < h.base + size ∧ n < i ∧ h.base + size ≤ 2 ^ 64 ∧
         (e.kind.writes = true → kind ≠ .code) :=
-  ⟨fun h1 => by rw [hw] at h1; cases h1, hloc, hcr⟩
+  ⟨(fun h1 => by rw [hw] at h1; cases h1), hloc, hcr⟩
 
 /-- After the protect, a write through the read-only handle does not satisfy the access
     component of B's spatial safety. -/
