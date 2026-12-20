@@ -147,17 +147,18 @@ public meta def trustedPureModules : List Name := trustedBaseModules ++ trustedH
     120 codepoints is itself an error (the width rule in `packageErrors`). The limit only falls;
     it rises only to the measured value when a verified finding requires tier-1 text that
     comment-only cuts cannot fit (PERFECT-MODEL §7 states the same rule). The value is the measured
-    size (13 330 weighted lines), raised from 13 100 to the measured value for the tier-1 findings
-    (NV presence, the row-16 bound, the blind-contract conjunct with rows 24–27, the provenance
-    tagging of answers on A and the alloc line-form conjunct) after comment-only cuts. -/
-public meta def trustedBaseLimit : Nat := 13330
+    size (13 469 weighted lines), raised from 13 330 to the measured value for the R10B merge
+    (device clearance at the current domain, stale writes after handle loss, explicit word
+    atomicity, outside creation/grant/preempt shapes) after the tier-1 findings above. -/
+public meta def trustedBaseLimit : Nat := 13469
 
 /-- The size limit of tier 3 (the hardware rows), in the same weighted lines as `trustedBaseLimit` and
     under the same width rule. The limit only falls; it rises only to the measured value under the
-    rule at `trustedBaseLimit`. The value is the measured size (6 308 weighted lines), raised from
-    6 250 to the measured value for the tier-3 findings (rows 24–27 on A/B/S, S ask-once, label flow,
-    source uniqueness and injective delivery) after comment-only cuts. -/
-public meta def trustedHardwareLimit : Nat := 6308
+    rule at `trustedBaseLimit`. The value is the measured size (6 388 weighted lines), raised from
+    6 308 to the measured value for the R10B merge (window hand-on between parties on S with exact
+    aligned allocation to outside/device recipients, `giveWin` named in `envMasked`) after the
+    tier-3 findings above. -/
+public meta def trustedHardwareLimit : Nat := 6388
 
 /-- The module of the goal statement: every guarantee is read from its import closure. -/
 public meta def goalModule : Name := `Core.Trusted.Goal.Statement
