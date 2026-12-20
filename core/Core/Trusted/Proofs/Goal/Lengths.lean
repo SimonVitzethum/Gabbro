@@ -341,9 +341,11 @@ theorem stripText?_zero_id {cs : List Char}
       fun x hx => h x (List.mem_cons_of_mem c hx)
     have ih' := ih hcs
     unfold stripText?
-    split <;> first
-      | falso
-      | (subst_eqs <;> rw [ih'])
+    split <;> subst_eqs <;> first
+      | exact False.elim (h1 rfl)
+      | exact False.elim (h2 rfl)
+      | exact False.elim (h3 rfl)
+      | rw [ih']
 
 /-- Dropping while a predicate holds everywhere drops everything. -/
 theorem dropWhile_all_true {p : List Char → Bool} {ls : List (List Char)}
