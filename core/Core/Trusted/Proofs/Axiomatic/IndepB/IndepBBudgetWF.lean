@@ -278,12 +278,6 @@ theorem xBudget_rest :
       have hc := xBudget_cases i _ hi
       rcases hc with ⟨_, heq⟩
       cases heq
-  · refine ⟨fun i c d' hi => ?_, fun i c d' hi => ?_⟩
-    all_goals
-      have hc := xBudget_cases i _ hi
-      rcases hc with ⟨_, heq⟩
-      cases heq
-
     · intro i hi
       have hc := xBudget_cases i _ hi
       rcases hc with ⟨_, heq⟩
@@ -293,6 +287,7 @@ theorem xBudget_rest :
       have hc := xBudget_cases i _ hi
       rcases hc with ⟨_, heq⟩
       cases heq
+
 
 /-- The budget run violates budgets: one charged unit exceeds the zero budget. -/
 theorem xBudget_viol : ¬ BudgetsMet xBudget (fun _ => some 0) := by

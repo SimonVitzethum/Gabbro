@@ -387,11 +387,6 @@ theorem xErase_rest : CryptoHygiene xErase ∧ BudgetsMet xErase (fun _ => some 
     · intro i c key dest hi
       have hc := xErase_cases i _ hi
       rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
-  · exact ofList_budgetsMet _ 0 8
-      (by intro e he
-          rcases xErase_mem_cases he with rfl | rfl | rfl | rfl <;> exact le_rfl)
-      (by show (0:ℕ) ≤ 8; omega)
-
     · intro i hi
       have hc := xErase_cases i _ hi
       rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
@@ -399,6 +394,7 @@ theorem xErase_rest : CryptoHygiene xErase ∧ BudgetsMet xErase (fun _ => some 
       (by intro e he
           rcases xErase_mem_cases he with rfl | rfl | rfl | rfl <;> exact le_rfl)
       (by show (0:ℕ) ≤ 8; omega)
+
 
 /-- The erasure run violates erasure: the secret cell was written after its creation and never erased. -/
 theorem xErase_viol : ¬ Erasure xErase (fun _ => false) := by
