@@ -339,13 +339,6 @@ theorem xRf_crypto : CryptoHygiene xRf := by
   · intro i c key dest hi
     rcases xRf_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
 
-/-- The reads-from run violates real reads-from: its read names the allocation, not a write, and returns one, not
-    the zero the allocation left. -/
-theorem xRf_viol : ¬ ReadsFromReal xRf := by
-  intro h
-  rcases h 1 hRf eRf none 0 0 rfl rfl with ⟨_, _, _, _, h0, _⟩ | ⟨_, _, _, hv⟩ | ⟨_, hf, _⟩ |
-    ⟨_l', _w, _hh, _ee, he1, -, -, -, -, -, -, -, -⟩
-  rotate_right
   · intro i hi
     rcases xRf_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
 

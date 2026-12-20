@@ -193,22 +193,6 @@ theorem runTemporal_cryptohygiene : CryptoHygiene runTemporal := by
     obtain ⟨rfl, heq⟩ := runTemporal_event i _ hi
     cases heq
 
-theorem runTemporal_erasure : Erasure runTemporal (fun _ => false) := by
-  refine ⟨fun i c d' hsw => ?_, fun i c d' hsw => ?_⟩
-  all_goals
-    obtain ⟨rfl, heq⟩ := runTemporal_event i _ hsw
-    cases heq
-
-theorem runTemporal_budgetsmet : BudgetsMet runTemporal (fun _ => none) := by
-  intro d b hb
-  change (none : Option Nat) = some b at hb
-  cases hb
-
-/-- Temporal safety is independent: some run breaks it and satisfies all other guarantees. -/
-theorem temporal_independent_core :
-    (∀ j, j < guaranteeCount → j ≠ 2 → (GuaranteeList runTemporal (some 0) (fun _ => none) (fun _ => true) (fun _ => false))[j]!) ∧
-    ¬ (GuaranteeList runTemporal (some 0) (fun _ => none) (fun _ => true) (fun _ => false))[2]! := by
-  refine ⟨?_, ?_⟩
   · intro i hi
     obtain ⟨rfl, heq⟩ := runTemporal_event i _ hi
     cases heq

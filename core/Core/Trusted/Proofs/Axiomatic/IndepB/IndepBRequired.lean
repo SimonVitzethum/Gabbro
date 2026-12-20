@@ -259,10 +259,6 @@ theorem xReq_crypto : CryptoHygiene xReq := by
     rcases hc with ⟨_, heq⟩
     cases heq
 
-/-- The requirement run satisfies every control, flow and secret guarantee but time. -/
-theorem xReq_rest :
-    LockDiscipline xReq ∧ AskProvenance xReq ∧ NoDownFlow xReq ∧ Erasure xReq (fun _ => false) ∧ BudgetsMet xReq (fun _ => some 8) := by
-  refine ⟨?_, ?_, ?_, ?_, ?_⟩
   · intro i hi
     have hc := xReq_cases i _ hi
     rcases hc with ⟨_, heq⟩

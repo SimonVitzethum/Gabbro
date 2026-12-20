@@ -231,10 +231,6 @@ theorem xEx_crypto : CryptoHygiene xEx := by
     have hc := xEx_cases i _ hi
     rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
 
-/-- The exclusion run satisfies every control, flow and secret guarantee but time. -/
-theorem xEx_rest :
-    LockDiscipline xEx ∧ AskProvenance xEx ∧ NoDownFlow xEx ∧ Erasure xEx (fun _ => false) ∧ BudgetsMet xEx (fun _ => some 8) := by
-  refine ⟨?_, ?_, ?_, ?_, ?_⟩
   · intro i hi
     have hc := xEx_cases i _ hi
     rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq

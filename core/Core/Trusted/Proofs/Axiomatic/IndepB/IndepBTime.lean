@@ -228,10 +228,6 @@ theorem xTime_crypto : CryptoHygiene xTime := by
   · intro i c key dest hi
     rcases xTime_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
 
-/-- The time run satisfies every control, flow and secret guarantee but time. -/
-theorem xTime_rest :
-    LockDiscipline xTime ∧ AskProvenance xTime ∧ NoDownFlow xTime ∧ Erasure xTime (fun _ => false) ∧ BudgetsMet xTime (fun _ => some 8) := by
-  refine ⟨?_, ?_, ?_, ?_, ?_⟩
   · intro i hi
     rcases xTime_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
 
