@@ -85,15 +85,11 @@ theorem refSatisfyingRunAll :
       · intro cell hmem
         change none = some cell at hmem
         cases hmem
-      · intro off ty w hl
-        simp only at hl
-        by_cases hoff : off < 1
-        · simp only [hoff, ite_true] at hl
-          injection hl with hp
-          cases hp
-          omega
-        · simp only [hoff, Nat.lt_irrefl, ite_false] at hl
-          cases hl
+      · intro off ty w hoff hl
+        simp only [hoff, ite_true] at hl
+        injection hl with hp
+        cases hp
+        omega
     · refine ⟨?_, ?_, dataCell, rfl, Nat.le_refl 1, Nat.lt_succ_self 1, ?_, rfl, ?_, ?_⟩
       · refine ⟨?_, dataCell, rfl, rfl, rfl⟩
         · change cap ∈ [cap]

@@ -151,7 +151,7 @@ theorem dup_sysExec :
   refine ⟨fun k _ => rfl, fun k i j h => ?_, fun k i i' j j' h h' _ hi _ => ?_,
     fun k k' i i' j j' h h' _ hauth => ?_,
     fun j idx c m _ _ _ hauth => (Bool.false_ne_true hauth).elim, fun k i => 2 * k + i,
-    fun k i j _ hij _ => by show 2 * k + i < 2 * k + j; omega, fun k i j x h hx => ?_⟩
+    fun k i j _ hij _ => by show 2 * k + i < 2 * k + j; exact Nat.add_lt_add_left hij _, fun k i j x h hx => ?_⟩
   · obtain ⟨rfl, rfl, hj⟩ := dupDlv_eq h
     have h0 : (dupExecs 1).event 0 = some (.recv 0 ⟨4, 0, 0⟩) := rfl
     have h1 : (dupExecs 1).event 1 = some (.recv 0 ⟨4, 0, 0⟩) := rfl
@@ -160,7 +160,7 @@ theorem dup_sysExec :
     · intro i' shp hi' hend
       rcases hj with rfl | rfl
       · exact absurd hi' (Nat.not_lt_zero i')
-      · have hi0 : i' = 0 := by omega
+      · have hi0 : i' = 0 := Nat.lt_one_iff.mp hi'
         subst hi0
         rw [h0] at hend
         rcases hend with hend | ⟨_, _, _, hend⟩ <;> cases hend
@@ -180,7 +180,8 @@ theorem dup_sysExec :
     rw [hw] at hx
     cases hx
     show 2 * 0 + 0 < 2 * 1 + j
-    omega
+    simp only [mul_zero, mul_one, add_zero]
+    exact Nat.lt_of_lt_of_le Nat.zero_lt_two (Nat.le_add_right 2 j)
 
 /-- A duplicating wire without `authenticLink` breaks the naive session leg on B: the duplicated send is
     a system execution, yet the receiving end's view is two arrivals of the one send, which does not walk

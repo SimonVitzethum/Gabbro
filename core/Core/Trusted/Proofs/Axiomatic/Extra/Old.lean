@@ -128,18 +128,21 @@ theorem extra_occursX : ∀ j, j < 16 →
 theorem extra_xWfBad : ∀ j, j < 16 →
     (bExtraList xWfBad (BParams.neutral (some 0) (fun _ => some 0) (fun _ => true))).getD j True := by
   have hn : ∀ i e, xWfBad.event i = some e → False := fun i e h => by cases h
-  exact extra_of_neutral (fun i _ _ _ _ _ he => (hn i _ (by assumption)).elim) (fun i _ _ he => (hn i _ (by assumption)).elim)
-    (fun i _ _ _ _ he => (hn i _ (by assumption)).elim)
-    ⟨fun i _ _ _ _ he => (hn i _ (by assumption)).elim, fun i _ _ _ _ he => (hn i _ (by assumption)).elim, fun i _ _ he => (hn i _ (by assumption)).elim,
-      fun i _ _ _ _ _ _ _ _ _ _ _ shp he => (hn i _ (by assumption)).elim⟩
-    (fun j c q he => (hn j _ (by assumption)).elim)
-    ⟨fun i _ _ he => hn i _ (by assumption), fun i _ _ _ _ _ _ he => (hn i _ (by assumption)).elim, fun j _ _ _ _ he => (hn j _ (by assumption)).elim⟩
-    (fun i _ _ _ _ _ _ _ he => (hn i _ (by assumption)).elim)
-    ⟨fun i _ _ _ _ _ _ _ he => (hn i _ (by assumption)).elim, fun i _ _ _ _ _ _ _ he => (hn i _ (by assumption)).elim,
-      fun i _ _ _ _ he => (hn i _ (by assumption)).elim, fun i _ _ _ _ _ he => (hn i _ (by assumption)).elim⟩
-    ⟨fun i _ _ _ he => (hn i _ (by assumption)).elim, fun _ _ _ _ _ _ _ _ _ _ _ hd => by cases hd⟩
-    ⟨fun i _ _ _ he => (hn i _ (by assumption)).elim, fun i _ _ _ he => (hn i _ (by assumption)).elim⟩
-    (fun _ => ⟨fun i _ _ _ _ ho => (by cases ho), fun i _ _ _ _ _ shp he => (hn i _ (by assumption)).elim,
-      fun i _ _ _ shp he _ _ => (hn i _ (by assumption)).elim, fun _ _ _ _ _ => rfl⟩)
+  exact extra_of_neutral ⟨fun i _ _ _ _ he => (hn i _ he).elim, fun i _ _ he => (hn i _ he).elim⟩
+    (fun i _ _ he => (hn i _ he).elim)
+    (fun i _ _ _ _ he => (hn i _ he).elim)
+    ⟨fun i _ _ _ _ he => (hn i _ he).elim, fun i _ _ _ _ he => (hn i _ he).elim, fun i _ _ he => (hn i _ he).elim,
+      fun i _ _ _ _ _ _ _ _ _ _ _ he => (hn i _ he).elim, fun i _ _ he => (hn i _ he).elim,
+      fun i _ _ _ _ _ _ _ _ _ _ _ he => (hn i _ he).elim⟩
+    (fun j c q he => (hn j _ he).elim)
+    ⟨fun i _ _ he => hn i _ he, fun i _ _ _ _ _ _ he => (hn i _ he).elim, fun j _ _ _ _ he => (hn j _ he).elim⟩
+    (fun i _ _ _ _ _ _ _ he => (hn i _ he).elim)
+    ⟨fun i _ _ _ _ _ _ _ he => (hn i _ he).elim, fun i _ _ _ _ _ _ _ he => (hn i _ he).elim,
+      fun i _ _ _ _ he => (hn i _ he).elim, fun i _ _ _ _ _ he => (hn i _ he).elim,
+      fun i _ _ _ _ _ he => (hn i _ he).elim, fun i _ _ _ _ _ _ _ _ he => (hn i _ he).elim⟩
+    ⟨fun i _ _ _ he => (hn i _ he).elim, fun _ _ _ _ _ _ _ _ _ _ _ hd => by cases hd⟩
+    ⟨fun i _ _ he => (hn i _ he).elim, fun i _ _ _ he => (hn i _ he).elim⟩
+    (fun _ => ⟨fun i _ _ _ _ ho => (by cases ho), fun i _ _ _ _ _ he => (hn i _ he).elim,
+      fun i _ _ _ _ he _ _ => (hn i _ he).elim, fun _ _ _ _ _ => rfl⟩)
 
 end Gabbro.Core.Axiomatic

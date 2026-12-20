@@ -43,8 +43,8 @@ def Step.updateValue (s : State) : Step → Nat → Prop
   | .alloc .., v => v = 0
   | .erase .., v => v = 0
   | .fault _ v', v => v' = v
-  | .drainDev l, v => ((s.devPending.find? (fun p => p.2.loc = l)).elim (s.word l)
-      (fun p => p.2.value)) = v
+  | .drainDev l, v => ((s.devPending.find? (fun p => p.2.2.loc = l)).elim (s.word l)
+      (fun p => p.2.2.value)) = v
   | _, _ => False
 
 section
@@ -145,13 +145,16 @@ def LockExclusiveRun (run : Run) : Prop :=
       Step.crash
 
 /-- Every access goes, at or above the base of its cell, to a slot of its cell's layout with its type and width, and no
-write goes to executable memory; a free and
-    an erasure go through a handle with the right to write. -/
+write goes to executable memory; a free one goes through a handle with the write right or by the cell's creator, an
+    erase one with the write right. -/
 def TypedRun (init : State) (run : Run) : Prop := AllSteps init run fun s r => match r with
   | .access _ via ev _ _ => ∃ cell, s.cells via.loc = some cell ∧ via.loc ≤ ev.loc ∧
       cell.layout (ev.loc - via.loc) = some (ev.ty, ev.width) ∧ (ev.kind.writes = true → cell.exec = false) ∧
       0 < ev.width ∧ ev.loc - via.loc + ev.width ≤ cell.size
-  | .free _ via _ _ => via.write = true
+  | .devWrite _ via ev => ∃ cell, s.cells via.loc = some cell ∧ via.loc ≤ ev.loc ∧
+      cell.layout (ev.loc - via.loc) = some (ev.ty, ev.width) ∧ (ev.kind.writes = true → cell.exec = false) ∧
+      0 < ev.width ∧ ev.loc - via.loc + ev.width ≤ cell.size
+  | .free c via _ _ => via.write = true ∨ s.creator via.loc via.gen = c
   | .erase _ via => via.write = true
   | _ => True
 
@@ -169,6 +172,7 @@ def SpawnOnceRun (init : State) (run : Run) : Prop := AllSteps init run fun s r 
 /-- Every write stores data within the label of its cell. -/
 def StoresWithinLabelRun (init : State) (run : Run) : Prop := AllSteps init run fun s r => match r with
   | .access _ via ev _ _ => ev.kind.writes = true → Flows ev.label (cellLabel s via)
+  | .devWrite _ via ev => ev.kind.writes = true → Flows ev.label (cellLabel s via)
   | _ => True
 
 /-- Every share passes a usable handle of its context. -/

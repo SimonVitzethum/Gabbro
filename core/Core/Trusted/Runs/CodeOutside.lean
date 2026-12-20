@@ -13,7 +13,8 @@ public import Core.Trusted.Platform.Hardware
 namespace Gabbro.Core.Ref
 
 /-- The outside steps in state `s`: a message to any started context (`started` stays true after the
-context ended, so answers to ended contexts are steps too, as PERFECT-MODEL §3.5 states), with any question and any payload that is a word
+context ended, so answers to ended contexts are steps too, as PERFECT-MODEL §3.5 states), with any
+question and any payload that is a word
 (asked or not) and the label the text declares
     for answers to its question (`Decl.qlabel`), a relaxed write of an outside party, a crash when the hardware or the
     host may stop the machine, and a fault of the
@@ -24,22 +25,32 @@ context ended, so answers to ended contexts are steps too, as PERFECT-MODEL §3.
      breaks memory safety, so a program gives an outside party only cells that fill their pages) — every word of
      those pages, into executable memory too where it was given a writable handle to it, which breaks memory safety.
      The value written and the address reached are free; the event's `ty` and `width` are no capability of the
-     device but the recording of the access: where the access, through a live cell, lands inside that cell, the
-     recorded pair is the layout slot it hits (`cell.layout (ev.loc - cap.loc) = some (ev.ty, ev.width)`), as in B;
-     on the rest of the page, and through a cached translation (`devCache`, where the access is an error anyway),
-     the recording stays free. It keeps its handle when the program frees
+     device but the recording of the access, conditionally: where the access lands inside the cell of its
+     handle's generation at an offset whose layout defines a slot there (a slot start), the recorded pair is
+     that slot (`cell.layout (ev.loc - cap.loc) = some (ev.ty, ev.width)`), as in B; at a hole of the layout
+     (an interior word of a multi-word slot, padding, an untyped field: `layout .. = none`) the recording
+     stays free and `memorySafeAt` marks the access, as beside the cell; on the rest of the page, and through
+     a cached translation (`devCache`, where the access is an error anyway), the recording stays free. A
+     partial (sub-word) access is recorded as a whole-word access with a free value reaching the word: an
+     over-approximation (every byte-merged outcome is a free whole-word value), never a claim that the
+     untouched bytes survive. It keeps its handle when the program frees
     or quarantines the cell (a device keeps its
     mapping), so its write may come after the end of the cell, which breaks memory safety: a program ends no cell an
     outside party may still write (as in B), unless
     it revokes the cell, which takes the mapping away (an unmapping, `State.revoked`) — the mapping a
-    device cached in its own translation cache is state (`State.devCache`): without row 21
-    (`iommuFlush`) the device may still write through that cached translation after the revocation,
-    until a flush step (`Step.flushDev`) empties the cache; a confined party also reads, through a
+    device cached in its own translation cache is state (`State.devCache`): a free, a quarantine and a
+    revocation each leave that context's stale entry behind (one per holding context), and the party may
+    write through it (an error `memorySafeAt` marks, on the coherent path as on the queued one, whose
+    drain likewise requires the entry's cell to still live in its generation); after a revocation only
+    without row 21
+    (`iommuFlush`) — a flush step of that party (`Step.flushDev c ..`) empties only its own entries;
+    a confined party also reads, through a
     handle it holds (write or not), on the pages above (`Step.access` with a reading
     event: the outside read, state unchanged, as on S `.outsideRead`); an unconfined party (a bus master
     without an IOMMU) writes and reads any word of any
-    cell, with any handle or none of the above limits, which breaks memory safety (`MemorySafe`), so only programs whose rows confine every outside party can be
-     accepted. An outside party may also stop a single context of the program between two of its
+    cell, with any handle or none of the above limits, which breaks memory safety (`MemorySafe`), so only
+    programs whose rows confine every outside party can be accepted.
+    An outside party may also stop a single context of the program between two of its
      instructions (`Step.preempt`, its handles passing to the outside party as at a program `preempt`)
      only when row 22 does not hold (`hw.noSignals = false`): under row 22 (`noSignals`) the host
      stops no single context of the program and lets no handler run in one (the language has no
@@ -66,21 +77,26 @@ def OutsideStep (decl : Decl) (hw : Hw) (conf : Ctx → Bool) (faults crashes : 
         (((cap.loc, cap.gen) ∉ s.revoked ∧
           ∃ cell, s.cells cap.loc = some cell ∧ cap.gen = cell.gen ∧ OnPages hw cap.loc cell.size ev.loc ∧
             (cap.loc ≤ ev.loc → ev.loc < cap.loc + cell.size →
-              cell.layout (ev.loc - cap.loc) = some (ev.ty, ev.width))) ∨
-        (hw.iommuFlushOnRevoke = false ∧ ∃ sz, (cap.loc, cap.gen, sz) ∈ s.devCache ∧
+              cell.layout (ev.loc - cap.loc) = none ∨
+                cell.layout (ev.loc - cap.loc) = some (ev.ty, ev.width))) ∨
+        ((hw.iommuFlushOnRevoke = false ∨ (cap.loc, cap.gen) ∉ s.revoked) ∧
+          ∃ sz, (c, cap.loc, cap.gen, sz) ∈ s.devCache ∧
           OnPages hw cap.loc sz ev.loc))) ∧
-      ev.ctx = c ∧ (ev.kind = .write ∨ ev.kind = .read) ∧ ev.order = .rlx ∧ ev.rf = none ∧ ev.label = 0 ∧ a = none ∧ dur = 0 ∧
+      ev.ctx = c ∧ (ev.kind = .write ∨ ev.kind = .read) ∧ ev.order = .rlx ∧ ev.rf = none ∧ ev.label = 0 ∧
+        a = none ∧ dur = 0 ∧
       ev.value < 2 ^ 64 ∧ (ev.kind = .read → ev.value = s.word ev.loc)
   | .devWrite c cap ev => decl.outside c = true ∧ hw.dmaCoherent = false ∧ ev.kind = .write ∧
       (conf c = true → cap ∈ s.held c ∧ cap.write = true ∧
         (((cap.loc, cap.gen) ∉ s.revoked ∧
           ∃ cell, s.cells cap.loc = some cell ∧ cap.gen = cell.gen ∧ OnPages hw cap.loc cell.size ev.loc ∧
             (cap.loc ≤ ev.loc → ev.loc < cap.loc + cell.size →
-              cell.layout (ev.loc - cap.loc) = some (ev.ty, ev.width))) ∨
-        (hw.iommuFlushOnRevoke = false ∧ ∃ sz, (cap.loc, cap.gen, sz) ∈ s.devCache ∧
+              cell.layout (ev.loc - cap.loc) = none ∨
+                cell.layout (ev.loc - cap.loc) = some (ev.ty, ev.width))) ∨
+        ((hw.iommuFlushOnRevoke = false ∨ (cap.loc, cap.gen) ∉ s.revoked) ∧
+          ∃ sz, (c, cap.loc, cap.gen, sz) ∈ s.devCache ∧
           OnPages hw cap.loc sz ev.loc))) ∧
       ev.ctx = c ∧ ev.order = .rlx ∧ ev.rf = none ∧ ev.label = 0 ∧ ev.value < 2 ^ 64
-  | .drainDev l => hw.dmaCoherent = false ∧ ∃ c ev, (c, ev) ∈ s.devPending ∧ ev.loc = l
+  | .drainDev l => hw.dmaCoherent = false ∧ ∃ c via ev, (c, via, ev) ∈ s.devPending ∧ ev.loc = l
   | .flushDev c _ _ => decl.outside c = true
   | .preempt c c' shp => decl.outside c = true ∧ decl.outside c' = false ∧ s.started c' = true ∧
       s.ended c' = false ∧ hw.noSignals = false ∧

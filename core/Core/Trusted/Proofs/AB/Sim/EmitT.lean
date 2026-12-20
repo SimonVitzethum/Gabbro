@@ -22,12 +22,13 @@ variable {dR : Option (Nat × Nat)}
 /-- Every handle names a cell label in B: the label its creation gave it, or the top label when no
     creation names its generation. -/
 theorem cellLabel_ex (x : Execution) (i : Nat) (h : Handle) : ∃ lb, x.CellLabel i h lb := by
-  by_cases hc : ∃ a size owner lb kind purpose st, x.Created a h.base size h.gen owner lb kind purpose ∧
+  by_cases hc : ∃ a size owner lb kind purpose st, a < i ∧
+      x.Created a h.base size h.gen owner lb kind purpose ∧
       x.cellsAt i h.base = some (size, h.gen, st) ∧ st ≠ CellState.freed
-  · obtain ⟨a, size, owner, lb, kind, purpose, st, hcr, hcells, hst⟩ := hc
-    exact ⟨lb, Or.inl ⟨a, size, owner, kind, purpose, st, hcr, hcells, hst⟩⟩
-  · exact ⟨1 <<< 64, Or.inr ⟨fun a size owner l kind purpose st hcr =>
-      hc ⟨a, size, owner, l, kind, purpose, st, hcr⟩, rfl⟩⟩
+  · obtain ⟨a, size, owner, lb, kind, purpose, st, hai, hcr, hcells, hst⟩ := hc
+    exact ⟨lb, Or.inl ⟨a, size, owner, kind, purpose, st, hai, hcr, hcells, hst⟩⟩
+  · exact ⟨1 <<< 64, Or.inr ⟨fun a size owner l kind purpose st h =>
+      hc ⟨a, size, owner, l, kind, purpose, st, h⟩, rfl⟩⟩
 
 theorem sim_emitT {hw : Hw} {s : State} {c : Ctx} {l : Ctl} {d : Nat} {tl : List (Ctx × Nat)} {i : Instr} {r : Step} {l' : Ctl}
     {evs pre : List Ev} {domB : Ctx → Nat} {τ : Nat} {t : TCtl} {e₀ : Ev} (dur : Instr → Nat)
@@ -193,7 +194,8 @@ theorem sim_emitT {hw : Hw} {s : State} {c : Ctx} {l : Ctl} {d : Nat} {tl : List
     rw [← hrel.cap k] at hE
     exact hE
   | protect k =>
-    refine ⟨t.next, readStep s pre _, ?_, rfl, fun w => Iff.rfl, fun du pre' => Iff.rfl, hnext.lab'⟩
+    refine ⟨t.protectNext k, readStep s pre _, ?_, rfl, fun w => Iff.rfl, fun du pre' => Iff.rfl,
+      (hrel.protectNext k).lab'⟩
     have hE := Emits.protect (x := Execution.ofList evs domB dR) (hw := hw) (dur := dur) (c := c)
       (i := τ) (t := t) k
     rw [← hrel.cap k] at hE

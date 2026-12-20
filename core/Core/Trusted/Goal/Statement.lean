@@ -24,18 +24,25 @@ def GabbroGoal (M : CodeModel) : Prop :=
   (∀ p, M.accepts p → WellFormedText p) ∧
   (∀ p, M.accepts p → (stripText? 0 p.toList).isSome) ∧
   (∀ p, M.accepts p → AdmissibleStart (M.start p)) ∧
-  -- The free loader row: the canonical loader hands over every declared start, durable contents
-  -- and all, unchanged (`LoaderOkFree`), so no start a loader may deliver is outside the goal.
-  (LoaderOkFree canonicalLoaderFree) ∧
+  -- The loader is a field of the model, judged here: `LoaderOkFreeCtl M.loadFree` says the model's
+  -- loader hands over every declared start, durable contents and entry controls (top labels) and
+  -- all, unchanged. A model whose loader rewrites contents, drops a region or labels a register
+  -- below top fails this conjunct; the legs' admissibility hypotheses name every other handover.
+  (LoaderOkFreeCtl M.loadFree) ∧
   -- The unconditional site-map pinning below, with the range property of `siteOfAddr`, bounds every named site.
   (∀ p, M.elaborate p = Gabbro.Core.Ref.elaborateText p) ∧
   -- No row is added for a program: an accepted text selects the rows its legs need, visibly. Row 7
-  -- (`reliableCompute`) and row 18 (`imageIntact`) always; row 3 (`reliable`) without a fault envelope;
-  -- row 17 (`freshRandom`) with a declared random question or guessing bound; rows 5, 10, 12, 15 with a
-  -- keyed operation or a key allocation. The `cpuFaults = false` and `faults = false` hypotheses of the
-  -- legs below then follow from the selected rows through `rowsHold`, not from a silent premise.
+  -- (`reliableCompute`), row 18 (`imageIntact`) and row 19 (`fair`, with its scheduler bound) always;
+  -- row 3 (`reliable`) without a fault envelope; row 17 (`freshRandom`) with a declared random question
+  -- or guessing bound; rows 5, 10, 12, 15 with a keyed operation or a key allocation; row 20
+  -- (`authenticLink`) with a declared session. The `cpuFaults = false` and
+  -- `faults = false` hypotheses of the legs below then follow from the selected rows through
+  -- `rowsHold`, not from a silent premise.
   (∀ p, M.accepts p → 7 ∈ M.rowsOf p) ∧
   (∀ p, M.accepts p → 18 ∈ M.rowsOf p) ∧
+  (∀ p, M.accepts p → 19 ∈ M.rowsOf p) ∧
+  (∀ p, M.accepts p → (∃ ch q side ts, (M.decl p).session ch = some (q, side, ts)) →
+    20 ∈ M.rowsOf p) ∧
   (∀ p, M.accepts p → (M.decl p).faults = none → 3 ∈ M.rowsOf p) ∧
   (∀ p, M.accepts p → (∃ q, (M.decl p).random q ≠ []) → 17 ∈ M.rowsOf p) ∧
   (∀ p, M.accepts p → (∃ q a b k, (M.decl p).guess q = some (a, b, k)) → 17 ∈ M.rowsOf p) ∧
@@ -72,19 +79,24 @@ def GabbroGoal (M : CodeModel) : Prop :=
   (∀ p h, M.accepts p → M.rowsHold p h → h.faults = false → h.cpuFaults = false → ∀ ℓ, M.SecureA p h ℓ ∧ M.Secure p h ℓ
     (M.execsB p h) ∧
     ProbNoninterferent (M.code p) (M.decl p) h (M.init p) ℓ (M.lowObs p h ℓ) ∧
-    ProbNoninterferentB (M.execsB p h) (M.decl p) (M.initDom p) ℓ (M.lowObsB p h ℓ)) ∧
+    ProbNoninterferentB (M.execsB p h) (M.decl p) (M.initDom p) ℓ (M.lowObsB p h ℓ) h.freshRandom) ∧
   (∀ p h, M.accepts p → M.rowsHold p h → IdealRun.RefinesIdeal (impl M p h) (M.init p) ∧
-    IdealRun.RefinesIdeal (implB (M.code p) (fun x => ∃ w, M.execsB p { h with isolated := fun _ => false, wall := w } x)
+    IdealRun.RefinesIdeal (implB (M.code p) (fun x => ∃ w, M.execsB p
+      { h with isolated := fun _ => false, wall := w } x)
       (M.decl p).outside (durableOfText p)) [] ∧
     (∀ os hw, M.hwOkS p hw → S.OsOk (M.scontract p) os → (S.implS (M.simage p) os hw).Lawful)) ∧
-  -- Fairness is row 19: the progress and shares legs name `h.fair`, and a text that wants them selects
-  -- the row, so `rowsHold` demands the field only through the selection.
-  (∀ p h, M.accepts p → M.rowsHold p h → h.fair = true → h.cpuFaults = false → ∀ state label,
+  -- Fairness is row 19: every accepted text selects it, and the fields are the named assumption that
+  -- real runs are fair -- no step reads them, and no `h.fair` gate stands before a leg. The legs
+  -- quantify over fair runs themselves (`FairRun`/`Fair` for progress, `BoundedFairRun`/`BoundedFair`
+  -- with every positive bound for shares; no leg takes `fairBound`/`os.fairBound` as its bound, the
+  -- legs are stronger); row 19 names the platform's duty that the runs it produces are such runs
+  -- (`Hw.fair`/`Hw.fairBound`, `Os.fairSched`/`Os.fairBound` on S).
+  (∀ p h, M.accepts p → M.rowsHold p h → h.cpuFaults = false → ∀ state label,
     IsInfRun (M.code p) (M.decl p) h (M.init p) state label → FairRun (M.code p) (M.decl p) h state label →
     M.Progresses p state label) ∧
   (∀ p h, M.accepts p → M.rowsHold p h → h.cpuFaults = false → M.Continues p h) ∧
-  (∀ p h, M.accepts p → M.rowsHold p h → h.fair = true → h.cpuFaults = false → ProgressesB (M.execsB p h) (M.code p) h (fun c => (M.decl
-    p).outside c || deviceCtx p c)
+  (∀ p h, M.accepts p → M.rowsHold p h → h.cpuFaults = false → ProgressesB (M.execsB p h) (M.code p) h
+    (fun c => (M.decl p).outside c || deviceCtx p c)
     (deviceCtx p)) ∧
   (∀ p h, M.accepts p → M.rowsHold p h → Code.ScOnly (M.code p) → Code.ClockFree (M.code p) →
     ∀ x, M.execsB p h x → (x.NoOutsideWrites (M.decl p).outside ∨ h.mca = true) →
@@ -97,11 +109,13 @@ def GabbroGoal (M : CodeModel) : Prop :=
     ((h'.mca = true → h.mca = true) → ∀ x, M.execsB p h x → ∃ y, M.execsB p h' y ∧ SameThreads Ev.untimed x y)) ∧
   (∀ p h, M.accepts p → M.rowsHold p h → (M.decl p).deterministic = true → h.cpuFaults = false →
     DeterministicRuns (M.execsA p h) (M.decl p).outside ∧ DeterministicRuns (M.execsB p h) (M.decl p).outside) ∧
-  -- The source policy is row 17 (`h.freshRandom`, passed to B): the legs bind once-per-ask only there.
+  -- The source policy is row 17 (`h.freshRandom`, passed to B): the legs bind once-per-ask only there (on S the structural `OnceS` (always, and implied by `ValidSF`)),
+  -- and draw a random answer's payload afresh at the declared weights only there; without it the
+  -- payload is the adversary's (on S, the host's answer under the selected contract).
   (∀ p h, M.accepts p → M.rowsHold p h → h.cpuFaults = false → ∀ ℓ,
     ProbGuarantees (M.code p) (M.decl p) h (M.init p) ℓ ∧ ProbGuaranteesB (M.execsB p h) (M.decl p) h.outsideTouches
       h.wall h.isolated h.freshRandom ℓ (M.initDom p)) ∧
-  (∀ p h, M.accepts p → M.rowsHold p h → h.fair = true → h.cpuFaults = false →
+  (∀ p h, M.accepts p → M.rowsHold p h → h.cpuFaults = false →
     SharesKept (M.code p) (M.decl p) h (M.init p) (deviceCtx p) ∧
       SharesKeptB (M.execsB p h) (M.code p) h (fun c => (M.decl p).outside c || deviceCtx p c)
       (deviceCtx p) (M.decl p).share) ∧

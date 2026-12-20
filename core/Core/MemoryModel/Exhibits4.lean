@@ -122,16 +122,29 @@ theorem wrcEx_sw_false {i j : Nat} (h : Sw wrcEx i j) : False := by
                   rcases wrcEx_event_cases hev with ⟨rfl, h2⟩ | ⟨rfl, h2⟩ | ⟨rfl, h2⟩ |
                     ⟨rfl, h2⟩ | ⟨rfl, h2⟩ <;> cases h2
               | inr hpre =>
-                  obtain ⟨_hlt, hpre⟩ := hpre
-                  cases hpre with
-                  | inl hp1 =>
-                      obtain ⟨c, c', hs, e, hev, _hpre, _hcrash⟩ := hp1
-                      rcases wrcEx_event_cases hev with ⟨rfl, h2⟩ | ⟨rfl, h2⟩ | ⟨rfl, h2⟩ |
-                        ⟨rfl, h2⟩ | ⟨rfl, h2⟩ <;> cases h2
-                  | inr hp2 =>
-                      obtain ⟨c, c', hs, c'', hev, _hpre⟩ := hp2
-                      rcases wrcEx_event_cases hev with ⟨rfl, h2⟩ | ⟨rfl, h2⟩ | ⟨rfl, h2⟩ |
-                        ⟨rfl, h2⟩ | ⟨rfl, h2⟩ <;> cases h2
+                  rcases hpre with ⟨_hlt, hp1 | hp2⟩ | hrv | hrv | hrv | hrv | hrv
+                  · obtain ⟨c, c', hs, e, hev, _hpre, _hcrash⟩ := hp1
+                    rcases wrcEx_event_cases hev with ⟨rfl, h2⟩ | ⟨rfl, h2⟩ | ⟨rfl, h2⟩ |
+                      ⟨rfl, h2⟩ | ⟨rfl, h2⟩ <;> cases h2
+                  · obtain ⟨c, c', hs, c'', hev, _hpre⟩ := hp2
+                    rcases wrcEx_event_cases hev with ⟨rfl, h2⟩ | ⟨rfl, h2⟩ | ⟨rfl, h2⟩ |
+                      ⟨rfl, h2⟩ | ⟨rfl, h2⟩ <;> cases h2
+                  · obtain ⟨_, _, _, _, _, _, _, hev, -⟩ := hrv
+                    rcases wrcEx_event_cases hev with ⟨rfl, h2⟩ | ⟨rfl, h2⟩ | ⟨rfl, h2⟩ |
+                      ⟨rfl, h2⟩ | ⟨rfl, h2⟩ <;> cases h2
+                  · obtain ⟨_, _, _, _, _, hev, -⟩ := hrv
+                    rcases wrcEx_event_cases hev with ⟨rfl, h2⟩ | ⟨rfl, h2⟩ | ⟨rfl, h2⟩ |
+                      ⟨rfl, h2⟩ | ⟨rfl, h2⟩ <;> cases h2
+                  · obtain ⟨_, _, _, _, _, _, _, hev, -⟩ := hrv
+                    rcases wrcEx_event_cases hev with ⟨rfl, h2⟩ | ⟨rfl, h2⟩ | ⟨rfl, h2⟩ |
+                      ⟨rfl, h2⟩ | ⟨rfl, h2⟩ <;> cases h2
+                  · obtain ⟨_, _, _, _, _, _, hev, -⟩ := hrv
+                    rcases wrcEx_event_cases hev with ⟨rfl, h2⟩ | ⟨rfl, h2⟩ | ⟨rfl, h2⟩ |
+                      ⟨rfl, h2⟩ | ⟨rfl, h2⟩ <;> cases h2
+
+                  · obtain ⟨_, _, _, _, hev⟩ := hrv
+                    rcases wrcEx_event_cases hev with ⟨rfl, h2⟩ | ⟨rfl, h2⟩ | ⟨rfl, h2⟩ |
+                      ⟨rfl, h2⟩ | ⟨rfl, h2⟩ <;> cases h2
 
 theorem wrcEx_hb_cases {i j : Nat} (h : Hb wrcEx i j) :
     (i = 1 ∧ j = 2) ∨ (i = 3 ∧ j = 4) := by

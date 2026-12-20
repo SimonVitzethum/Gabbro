@@ -66,7 +66,8 @@ open Gabbro.Core.Axiomatic
     rules' templates rather than on a text alone) carry no program refuter, and pinning the rules' templates to
     reference rules is M0.2; every refuter here is over a well-formed text except the `DeclsWellFormed` refuter, the
     text-leg refuter, the plain-`alloc`-line and halt-entry text refuters and the plain-`alloc`-in-code refuters
-    (a well-formed text has no plain `alloc` line, so no well-formed text carries one in its code); the `WaitsOn`/`StuckOn`
+    (a well-formed text has no plain `alloc` line, so no well-formed text carries one in its code);
+    the `WaitsOn`/`StuckOn`
     extension conjuncts are sub-conjuncts of the system legs and are refuted with them; an accepted program with a
     secret above a level that sends at that level
     with its time, over A and over B, so noninterference speaks of programs that hold secrets; the systems of linked
@@ -96,7 +97,11 @@ open Gabbro.Core.Axiomatic
     kind of
     transient choice occurs in a transient run that takes its whole script, over A and in B; on S a fault of a register,
     a fault of a division and a trap aside: S assumes reliable registers, and a division of an accepted program
-    never faults (S could not realise it on A). -/
+    never faults (S could not realise it on A). The progress, shares and system witnesses carry the
+    row-19 premise bundle (the fair field with its positive bound, bounded runs at that bound, and on
+    systems `SystemFair` (with buffer delivery) / `SystemFairB` / `SystemFairS` (scheduler fairness
+    only; delivery duties live in the stuck and extension clauses)), and rows 19 and 20 have
+    refused-program witnesses beside row 7's. -/
 def CodeModel.NonVacuous (M : CodeModel) : Prop :=
   (∃ p, M.accepts p) ∧
   (∃ p h, M.accepts p ∧ M.rowsHold p h ∧ (M.decl p).deterministic = true ∧ h.cpuFaults = false) ∧
@@ -117,6 +122,7 @@ def CodeModel.NonVacuous (M : CodeModel) : Prop :=
   (∃ p os hw k pt, M.accepts p ∧ M.hwOkS p hw ∧ S.OsOk (M.scontract p) os ∧ (M.decl p).faults = some (k, pt) ∧
     hw.faults = true ∧ 0 < k ∧ ∃ tr, S.Runs (M.simage p) os hw tr ∧ 0 < S.faultsIn tr ∧ S.faultsIn tr ≤ k) ∧
   (∃ p h state label n c, M.accepts p ∧ M.rowsHold p h ∧ h.faults = false ∧ h.cpuFaults = false ∧ h.crashes = false ∧
+    h.fair = true ∧ 0 < h.fairBound ∧ 19 ∈ M.rowsOf p ∧
     (∃ N, ∀ m, N ≤ m → (∀ l v, label m ≠ some (.env (.fault l v))) ∧ (∀ c pc r v cap, label m ≠ some (.glitch c pc r v
       cap)) ∧ label m ≠ some (.env .crash)) ∧
     IsInfRun (M.code p) (M.decl p) h (M.init p) state label ∧
@@ -138,15 +144,17 @@ def CodeModel.NonVacuous (M : CodeModel) : Prop :=
     state 0 = ((fun k => M.init (ps.getD k "")), []) ∧
     (∀ t, SysStep (fun k => M.code (ps.getD k "")) (fun k => M.decl (ps.getD k "")) hs ps.length w (state t) (label t)
       (state (t + 1))) ∧
-    (∀ k, k < ps.length → FairRun (M.code (ps.getD k "")) (M.decl (ps.getD k "")) (hs k) (fun t => (state t).1 k)
-      (fun t => label t k)) ∧ (∀ t, ¬ Broken w ps.length state label t) ∧
+    SystemFair (fun k => M.code (ps.getD k "")) (fun k => M.decl (ps.getD k "")) hs ps.length w state label ∧
+    (∀ k, k < ps.length → (hs k).fair = true ∧ 0 < (hs k).fairBound) ∧
+    (∀ t, ¬ Broken w ps.length state label t) ∧
     LinksFlow (fun k => M.decl (ps.getD k "")) w ∧
     ∃ t k, (deliver (w.out k) (label t k)).isSome) ∧
   (∃ (ps : List String) (hs : Nat → Hw) (w : Wiring) (xs : Nat → Execution) (dlv : DlvB),
     w ≠ [] ∧ w.Ranked ∧ (∀ p ∈ ps, M.accepts p) ∧
     (∀ k, k < ps.length → M.rowsHold (ps.getD k "") (hs k)) ∧ DualSessions (fun k => M.decl (ps.getD k "")) ps.length w
       ∧
-    SysExecB (fun k => M.execsB (ps.getD k "") (hs k)) (fun k => (M.decl (ps.getD k "")).qlabel) (fun k => (hs k).authenticLink) ps.length w xs dlv ∧
+    SysExecB (fun k => M.execsB (ps.getD k "") (hs k)) (fun k => (M.decl (ps.getD k "")).qlabel)
+      (fun k => (hs k).authenticLink) ps.length w xs dlv ∧
       SysIntactB w ps.length xs dlv ∧
     LinksFlow (fun k => M.decl (ps.getD k "")) w ∧ ∃ k i j, dlv k i j = true) ∧
   (∃ (ps : List String) (oss : Nat → S.Os) (hws : Nat → S.SHw) (w : List S.SLink) (trs : Nat → S.STrace)
@@ -161,23 +169,25 @@ def CodeModel.NonVacuous (M : CodeModel) : Prop :=
   (∃ (ps : List String) (hs : Nat → Hw) (w : Wiring) (xs : Nat → Nat → Execution) (dlvs : Nat → DlvB),
     w ≠ [] ∧ w.Ranked ∧ (∀ p ∈ ps, M.accepts p) ∧ (∀ k, k < ps.length → M.rowsHold (ps.getD k "") (hs k)) ∧
     DualSessions (fun k => M.decl (ps.getD k "")) ps.length w ∧
-    SysChainB (fun k => M.execsB (ps.getD k "") (hs k)) (fun k => (M.decl (ps.getD k "")).qlabel) (fun k => (hs k).authenticLink) ps.length w xs dlvs ∧
-    FairSysChainB (fun k => M.execsB (ps.getD k "") (hs k)) (fun k => (M.decl (ps.getD k "")).qlabel) (fun k => (hs k).authenticLink) ps.length w xs
-      dlvs ∧
+    SysChainB (fun k => M.execsB (ps.getD k "") (hs k)) (fun k => (M.decl (ps.getD k "")).qlabel)
+      (fun k => (hs k).authenticLink) ps.length w xs dlvs ∧
+    SystemFairB (fun k => M.execsB (ps.getD k "") (hs k)) (fun k => (M.decl (ps.getD k "")).qlabel)
+      (fun k => (hs k).authenticLink) ps.length w xs dlvs ∧
     (∀ t k i, k < ps.length → (xs t k).event i ≠ some .crash) ∧
-    (∀ t k i, (sendWire w (xs t) k i).isSome → ∃ t' j, dlvs t' k i j = true)) ∧
+    (∀ k, k < ps.length → (hs k).fair = true ∧ 0 < (hs k).fairBound)) ∧
   (∃ (ps : List String) (oss : Nat → S.Os) (hws : Nat → S.SHw) (w : List S.SLink) (trs : Nat → Nat → S.STrace)
     (dlvs : Nat → Nat → Nat → Option Nat), w ≠ [] ∧
     (∀ p ∈ ps, M.accepts p) ∧ (∀ k, k < ps.length → M.hwOkS (ps.getD k "") (hws k) ∧
       S.OsOk (M.scontract (ps.getD k "")) (oss k)) ∧
     S.CallersBelow (fun k => M.simage (ps.getD k "")) w ∧ (∀ l ∈ w, S.DualLink (fun k => M.simage (ps.getD k "")) l) ∧
     S.SysChainS (fun k => M.simage (ps.getD k "")) oss hws ps.length w trs dlvs ∧
-    S.FairSysS (fun k => M.simage (ps.getD k "")) oss hws ps.length w trs dlvs ∧
+    S.SystemFairS (fun k => M.simage (ps.getD k "")) oss hws ps.length w trs dlvs ∧
     (∀ t k (i : Nat) (s : S.SState), k < ps.length → (trs t k)[i]? ≠ some (s, S.SEv.crash)) ∧
-    (∀ t, ∀ l ∈ w, ∀ e ∈ l.ends, ∀ i v, S.SendsOn (M.simage (ps.getD e.1 "")) (trs t e.1) i e.2.1 v →
-      ∃ t', (dlvs t' e.1 i).isSome)) ∧
+    (∀ k, k < ps.length → (oss k).fairSched = true ∧ 0 < (oss k).fairBound)) ∧
   M.WaitsGroupWitnessA ∧ M.WaitsGroupWitnessB ∧ M.WaitsGroupWitnessS ∧
-  (∃ p h k state label i c n, M.accepts p ∧ M.rowsHold p h ∧ h.faults = false ∧ h.crashes = false ∧ h.cpuFaults = false
+  (∃ p h k state label i c n, M.accepts p ∧ M.rowsHold p h ∧ h.faults = false ∧ h.crashes = false ∧
+    h.cpuFaults = false ∧
+    h.fair = true ∧ k = h.fairBound ∧ 19 ∈ M.rowsOf p
     ∧ IsInfRun (M.code p) (M.decl p) h (M.init p) state label ∧
     0 < k ∧ BoundedFairRun (M.code p) (M.decl p) h k state label ∧ (∃ N', ∀ m, N' ≤ m → label m ≠ some (.env .crash)) ∧
     (∃ N, ∀ m, N ≤ m → (∀ l v, label m ≠ some (.env (.fault l v))) ∧ (∀ c pc r v cap, label m ≠ some (.glitch c pc r
@@ -185,25 +195,27 @@ def CodeModel.NonVacuous (M : CodeModel) : Prop :=
     (state i).ref.started c = true ∧
     (M.decl p).outside c = false ∧ deviceCtx p c = false ∧ (state i).ref.ended c = false ∧ (M.decl p).share ((state
       i).ref.dom c) = some n ∧ 0 < n) ∧
-  (∃ p h xs n c, M.accepts p ∧ M.rowsHold p h ∧ h.faults = false ∧ h.cpuFaults = false ∧ h.crashes = false ∧ ChainB
+  (∃ p h xs n c, M.accepts p ∧ M.rowsHold p h ∧ h.faults = false ∧ h.cpuFaults = false ∧ h.crashes = false ∧
+    h.fair = true ∧ 0 < h.fairBound ∧ 19 ∈ M.rowsOf p ∧ ChainB
     (M.execsB p h) xs ∧
     FairChainB (M.execsB p h) xs ∧ (∃ N, ∀ m, N ≤ m → (∀ l v, chainEvent xs m ≠ some (.fault l v)) ∧ (∀ c pc r v h,
       chainEvent xs m ≠ some (.glitch c pc r v h)) ∧ chainEvent xs m ≠ some .crash) ∧
     (M.decl p).outside c = false ∧ deviceCtx p c = false ∧ (xs n).StartedThisStart c ∧ (xs n).NotEnded c) ∧
   (∃ p h b xs k c d n, M.accepts p ∧ M.rowsHold p h ∧ h.faults = false ∧ h.crashes = false ∧ h.cpuFaults = false ∧
-    ChainB (M.execsB p h) xs ∧
+    h.fair = true ∧ b = h.fairBound ∧ 19 ∈ M.rowsOf p ∧ ChainB (M.execsB p h) xs ∧
     0 < b ∧ BoundedFairChainB (M.execsB p h) (fun d => ((M.decl p).outside d || deviceCtx p d) && !(deviceCtx p d)) b xs
       ∧ (∃ N', ∀ m, N' ≤ m → chainEvent xs m ≠ some .crash) ∧ (∃ N, ∀ m, N ≤ m → (∀ l v, chainEvent xs m ≠ some
         (.fault l v)) ∧ (∀ c pc r v h, chainEvent xs m ≠ some (.glitch c pc r v h))) ∧
     (M.decl p).outside c = false ∧ deviceCtx p c = false ∧ (M.decl p).share d = some n ∧ 0 < n ∧
     (xs k).StartedThisStart c ∧ (xs k).LastDomain c d ∧ (xs k).NotEnded c) ∧
   (∃ p os hw st lb n k t, M.accepts p ∧ M.hwOkS p hw ∧ hw.faults = false ∧ hw.cpuFaults = false ∧ S.OsOk (M.scontract p)
-    os ∧
+    os ∧ os.fairSched = true ∧ 0 < os.fairBound ∧ 19 ∈ M.rowsOfS p ∧
     S.InfRun (M.simage p) os hw st lb ∧ S.Fair (M.simage p) os hw st lb ∧
     (∃ N, ∀ m, N ≤ m → (∀ a v, lb m ≠ .fault a v) ∧ (∀ k r v, lb m ≠ .glitch k r v) ∧ lb m ≠ .crash) ∧
     (st n).threads k = some t ∧
     t.done = false) ∧
   (∃ p os hw b st lb n k t d sh, M.accepts p ∧ M.hwOkS p hw ∧ S.OsOk (M.scontract p) os ∧
+    os.fairSched = true ∧ b = os.fairBound ∧ 19 ∈ M.rowsOfS p ∧
     S.InfRun (M.simage p) os hw st lb ∧ S.BoundedFair (M.simage p) os hw b st lb ∧
     (∃ N, ∀ m, N ≤ m → lb m ≠ .crash) ∧
     (∃ N, ∀ m, N ≤ m → (∀ a v, lb m ≠ .fault a v) ∧ (∀ k r v, lb m ≠ .glitch k r v)) ∧ (st n).threads k = some t ∧
@@ -248,11 +260,12 @@ def CodeModel.NonVacuous (M : CodeModel) : Prop :=
     S.OsOk (M.scontract p) os ∧ S.Runs (M.simage p) os hw tr ∧ S.SRun (M.simage p) os hw (S.SState.start os) tr s ∧
     S.OutsideKeeps tr (M.simage p) hw hw.confined ∧ ¬
       (sRunList tr (M.simage p) hw s).getD j True) ∧
-  (∀ j, j < (sImageList (M.simage "") ⟨fun _ _ _ _ _ _ _ => False, fun _ _ => none, fun _ => false, fun _ => false, fun _
-    => 0, ⟨false, false, false, false, false, false, false⟩, fun _ _ _ _ _ => 0, fun _ _ _ _ => ⟨false, false, false,
+  (∀ j, j < (sImageList (M.simage "") ⟨fun _ _ _ _ _ _ _ => False, fun _ _ => none, fun _ => false,
+    fun _ => false, fun _ => 0, ⟨false, false, false, false, false, false, false⟩, fun _ _ _ _ _ => 0,
+    fun _ _ _ _ => ⟨false, false, false,
     false, false, false, false⟩, fun _ _ => none,
       fun _ _ => 0, fun _ => ⟨false, false, false, false, false, false, false⟩, fun _ _ regs _ => regs, fun _ _ _ f =>
-        f, fun _ _ => false, fun _ _ _ => none, fun _ => false, true, true⟩
+        f, fun _ _ => false, fun _ _ _ => none, fun _ => false, true, 1, true, fun _ => 0⟩
       ⟨false, false, none, false, fun _ _ => 0, fun _ _ => 0, fun _ _ => 0, fun _ _ _ => ⟨false, false, false, false,
         false, false, false⟩, fun _ _ _ => ⟨false, false, false, false, false, false, false⟩, fun _ => 0, fun _ => 0,
         false, false, false, false,
@@ -260,10 +273,24 @@ def CodeModel.NonVacuous (M : CodeModel) : Prop :=
           false, false, false⟩).length →
     ∃ p os hw, ¬ M.accepts p ∧ WellFormedText p ∧ M.hwOkS p hw ∧ S.OsOk (M.scontract p) os ∧
       ¬ (sImageList (M.simage p) os hw).getD j True) ∧
+  -- The free-start A leg is not vacuous: some refused well-formed text keeps every canonical leg
+  -- from the empty start and breaks the free-start leg from a catalogue-conformant start (reading
+  -- an entry register it never wrote, at the top label), so replacing that leg by `True` falsifies
+  -- this conjunct; the text is refused exactly for the free start, not for a canonical failure.
+  (∃ p h s ctl, ¬ M.accepts p ∧ WellFormedText p ∧ M.rowsHold p h ∧ h.faults = false ∧
+    h.cpuFaults = false ∧
+    AdmissibleStart s ∧ s.dom = M.initDom p ∧ s.durRegion = durableOfText p ∧
+    AdmissibleCtl (M.code p) ctl ∧
+    (∀ {es u}, ReachesBy (M.step p h) (M.init p) es u → M.AGuarantees p h es) ∧
+    ∃ es u, ReachesBy (M.step p h) ⟨s, ctl, fun _ => 0, []⟩ es u ∧
+      ¬ M.AGuaranteesFrom p h s es) ∧
   -- The visible-row conjuncts of `GabbroGoal` are not vacuous: a text without row 7 is refused, a text
   -- with a declared random question but without row 17 is refused, and a replaying source (a hardware
   -- choice without row 17) breaks a probabilistic leg of a program that declares random weights.
   (∃ p, ¬ M.accepts p ∧ 7 ∉ rowsOfText p) ∧
+  (∃ p, ¬ M.accepts p ∧ 19 ∉ rowsOfText p) ∧
+  (∃ p, ¬ M.accepts p ∧ (∃ ch q side ts, (M.decl p).session ch = some (q, side, ts)) ∧
+    20 ∉ rowsOfText p) ∧
   (∃ p, ¬ M.accepts p ∧ (∃ q, (M.decl p).random q ≠ []) ∧ 17 ∉ rowsOfText p) ∧
   (∃ p h, h.freshRandom = false ∧ (∃ q, (M.decl p).random q ≠ []) ∧
     ¬ ProbGuaranteesB (M.execsB p h) (M.decl p) h.outsideTouches h.wall h.isolated

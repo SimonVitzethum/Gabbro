@@ -293,198 +293,110 @@ theorem no_spawn_read {dom : Ctx → Domain} {run : Run} {ctx j : Nat}
   have hr : run[s] = .spawn c₀ ctx d := readStep_spawn hstep.symm
   exact hno s hsj c₀ d (by rw [List.getElem?_eq_getElem hslen, hr])
 
-/-- Every synchronisation edge of A between two steps is a happens-before edge of the reading. -/
-theorem stepSync_read {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR : RunOk decl hw dom dR run)
-    {i j : Nat} (h : stepSync run i j) : Hb (readX dom dR run) i j := by
-  obtain ⟨hij, h⟩ := h
-  rcases h with ⟨c, c', l, r, hI, hJ, hno⟩ | ⟨c, c', d, s, hI, hJ, hs⟩ | ⟨c, c', _shp, hI, hJ, hnoc⟩ | ⟨⟨s, hI⟩, hJ⟩ |
-    ⟨hI, s, hJ⟩ | ⟨c, q, m, hI, hJ, hq⟩ |     ⟨c, cap, d, shp, b, s, a, asz, hI, hJ, hai, ha, hno, h1, h2⟩ |
-    ⟨c, c', l, hI, hJ⟩ |     ⟨c1, v1, e1, a1, d1, c2, v2, e2, a2, d2, hI, hJ, hw, hrel, hacq, _, hk, hloc, hblk⟩ |
-    ⟨c, c', s, _shp, hJ, hI, hgive, hnoc⟩ | ⟨c, c', c'', _shp, hI, hJ, hnoc⟩ |
-    ⟨c, v, e, a, d, c', h, _shp, hI, hJ, hloc, hgen, hc0, hnospawn, hnoc⟩ |
-    ⟨c, v, e, c', h, _shp, hI, hJ, hloc, hgen, hc0, hnospawn, hnoc⟩ |
-    ⟨c, v, dd, a, shp, c', h, _shp2, hI, hJ, hloc, hgen, hc0, hnospawn, hnoc⟩ |
-    ⟨c, v, dd, shp, c', h, _shp2, hI, hJ, hloc, hgen, hc0, hnospawn, hnoc⟩
-  · exact Hb.sw (Or.inr (Or.inl ⟨hij, Or.inl ⟨c, c', l, r, ev_of_run hI, ev_of_run hJ,
-      fun k k1 k2 c'' r'' => ⟨fun he => (hno k k1 k2 c'' r'').1 (run_release_of (dR := dR) (dom := dom) he),
-        fun he => (hno k k1 k2 c'' r'').2 (run_acquire_of (dR := dR) (dom := dom) he)⟩⟩⟩))
-  · have hil : i < run.length := (List.getElem?_eq_some_iff.mp hI).1
-    have hjl : j < run.length := (List.getElem?_eq_some_iff.mp hJ).1
-    by_cases hcr : ∃ k, i < k ∧ k < j ∧ run[k]? = some .crash
-    · obtain ⟨k, hik, hkj, hk⟩ := hcr
-      have hkB := (crash_reading (dR := dR) (dom := dom)).mp hk
-      have hsome : ∀ n, n < run.length → ((readRun (State.empty dom dR) [] run)[n]?).isSome = true :=
-        fun n hn => isSome_of_lt (by rw [readRun_length]; simp only [List.length_nil]; omega)
-      exact Hb.trans (hb_to_crash hik (hsome i (by omega)) hkB)
-        (hb_from_crash hkj hkB (hsome j (by omega)))
-    ·
-      have hconf := allSteps_at hR.guar.confinement hil
-      have hI' : run[i] = .spawn c c' d :=
-        Option.some.inj ((List.getElem?_eq_getElem hil).symm.trans hI)
-      rw [hI'] at hconf
-      change ((State.empty dom dR).after (run.take i)).started c' = false at hconf
-      have hc0 : c' ≠ 0 := fun hc' => by
-        rw [hc', started_zero dom run i (Nat.le_of_lt hil)] at hconf
-        cases hconf
-      have hof : s.ofHw = false := by
-        cases s with
-        | crash => exact (hc0 hs.symm).elim
-        | fault l v => exact (hc0 hs.symm).elim
-        | noise cell w => exact (hc0 hs.symm).elim
-        | writeBack l => exact (hc0 hs.symm).elim
-        | drainDev l => exact (hc0 hs.symm).elim
-        | _ => rfl
-      exact Hb.sw (Or.inr (Or.inr (Or.inl ⟨c, c', d, _, hij, ev_of_run hI, ev_of_run hJ, (ctx_of_run hR hJ).trans hs,
-        by rw [readStep_ofHw]; exact hof⟩)))
-  · exact Hb.sw (Or.inr (Or.inr (Or.inr (Or.inl ⟨c, c', _, ev_of_run hI, ev_of_run hJ, hij⟩))))
-  · exact Hb.sw (Or.inr (Or.inl ⟨hij, Or.inr (Or.inr (Or.inr (Or.inl ⟨⟨_, ev_of_run hI⟩, ev_of_run hJ⟩)))⟩))
-  · exact Hb.sw (Or.inr (Or.inl ⟨hij, Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl
-      ⟨ev_of_run hI, _, ev_of_run hJ⟩)))))))⟩))
-  · exact Hb.sw (Or.inr (Or.inl ⟨hij, Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl
-      ⟨c, q, _, ev_of_run hI, ev_of_run hJ, hq⟩))))))⟩))
-  · exact freeAlloc_read hR hij hI hJ hai ha hno h1 h2
-  · exact Hb.sw (Or.inr (Or.inl ⟨hij, Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
-      ⟨c, c', l, ev_of_run hI, ev_of_run hJ⟩)))))))⟩))
-  · have hjl : j < run.length := (List.getElem?_eq_some_iff.mp hJ).1
-    rw [← hloc] at hblk
-    have hvis := visible_read (dR := dR) (dom := dom) hij (Nat.le_of_lt hjl) hI hw hblk
-    have hrf : (if e2.kind = .write then none else visibleUpdate ((State.empty dom dR).after (run.take j)).durRegion (readRun (State.empty dom dR) [] (run.take j)) e2.loc) =
-        some i := by
-      rw [if_neg hk, ← hloc]
-      exact hvis
-    exact Hb.sw (Or.inl ⟨_, _, _, _, _, _, _, _, ev_of_run hI, ev_of_run hJ, hw, hrel, hacq, hrf, hloc, hij⟩)
-  · refine Hb.sw (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨hij, Or.inl ⟨c, c', _, _, _, ev_of_run hJ, ev_of_run hI, ?_⟩⟩)))))
-    rcases hgive with ⟨hctx, hofhw⟩ | ⟨c₁, h, a, shp, rfl⟩ | ⟨c₁, h, shp, rfl⟩
-    · exact Or.inl ⟨(ctx_of_run hR hI).trans hctx, by rw [readStep_ofHw]; exact hofhw⟩
-    · exact Or.inr (Or.inl ⟨c₁, toHandle h, _, _, rfl⟩)
-    · exact Or.inr (Or.inr ⟨c₁, toHandle h, _, rfl⟩)
-  · exact Hb.sw (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨hij, Or.inr ⟨c, c', _, c'', _, ev_of_run hI, ev_of_run hJ⟩⟩)))))
-  · have hctx : e.ctx = c := ctx_of_run hR hI
-    refine Hb.sw (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨_, _, _, _, _, _, _, ev_of_run hI, ev_of_run hJ,
-      hloc, hgen, hij, fun k k1 k2 hev => hnoc k k1 k2 ((crash_reading (dR := dR) (dom := dom)).mpr hev), ?_, ?_⟩))))))
-    · intro h0
-      exact hc0 (hctx.symm.trans h0)
-    · intro hsp
-      obtain ⟨s, c₀, d, hsj, hev⟩ := hsp
-      exact no_spawn_read (ctx := c) hnospawn ⟨s, c₀, d, hsj, by rwa [hctx] at hev⟩
-  · have hctx : e.ctx = c := ctx_of_run hR hI
-    refine Hb.sw (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨toHandle v, e, c', toHandle h, _,
-      ev_of_run hI, ev_of_run hJ, hloc, hgen, hij,
-      fun k k1 k2 hev => hnoc k k1 k2 ((crash_reading (dR := dR) (dom := dom)).mpr hev), ?_, ?_⟩)))))))
-    · intro h0
-      exact hc0 (hctx.symm.trans h0)
-    · intro hsp
-      obtain ⟨s, c₀, d, hsj, hev⟩ := hsp
-      exact no_spawn_read (ctx := c) hnospawn ⟨s, c₀, d, hsj, by rwa [hctx] at hev⟩
-  · refine Hb.sw (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨toHandle v, c, dd, _, shp, c', toHandle h, _,
-      ev_of_run hI, ev_of_run hJ, hloc, hgen, hij,
-      fun k k1 k2 hev => hnoc k k1 k2 ((crash_reading (dR := dR) (dom := dom)).mpr hev), hc0, ?_⟩))))))))
-    intro hsp
-    obtain ⟨s, c₀, d, hsj, hev⟩ := hsp
-    exact no_spawn_read (ctx := c) hnospawn ⟨s, c₀, d, hsj, hev⟩
-  · refine Hb.sw (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨toHandle v, c, dd, shp, c', toHandle h, _,
-      ev_of_run hI, ev_of_run hJ, hloc, hgen, hij,
-      fun k k1 k2 hev => hnoc k k1 k2 ((crash_reading (dR := dR) (dom := dom)).mpr hev), hc0, ?_⟩))))))))
-    intro hsp
-    obtain ⟨s, c₀, d, hsj, hev⟩ := hsp
-    exact no_spawn_read (ctx := c) hnospawn ⟨s, c₀, d, hsj, hev⟩
-
-/-- A's happens-before on the steps of a run is part of B's on its reading. -/
-theorem stepHb_read {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR : RunOk decl hw dom dR run)
-    {i j : Nat} (h : StepHb run i j) : Hb (readX dom dR run) i j := by
-  induction h with
-  | po hij ha hb hc haf hbf =>
-    exact Hb.po ⟨hij, _, _, ev_of_run ha, ev_of_run hb, by rw [ctx_of_run hR ha, ctx_of_run hR hb]; exact hc,
-      by rw [readStep_ofHw]; exact haf, by rw [readStep_ofHw]; exact hbf⟩
-  | sync hs => exact stepSync_read hR hs
-  | trans _ _ ih1 ih2 => exact Hb.trans ih1 ih2
-
-/-- In an execution of a text, the actor of a non-hardware event other than a crash whose context
-    no spawn before a later index creates is an outside party: a context of the program other than
-    `0` acts only after a spawn of it since the last crash (`ExecutionOf`), so it has no program
-    events at all without a spawn. -/
-theorem outside_of_no_spawn {code : Code} {hw : Hw} {outside device : Ctx → Bool}
-    {clearance dom0 : Ctx → Nat} {x : Execution}
-    (hE : ExecutionOf code hw outside device clearance dom0 x)
-    {i j : Nat} {e : Ev} (he : x.event i = some e) (hctx : e.ctx ≠ 0) (hof : e.ofHw = false)
-    (hij : i < j) (hno : ¬ ∃ s c₀ d, s < j ∧ x.event s = some (.spawn c₀ e.ctx d)) :
-    outside e.ctx = true := by
-  cases hb : outside e.ctx with
-  | true => rfl
-  | false =>
-    have hWF := hE.1
-    obtain ⟨_, _, _, _, _, _, _, _, _, _, hctxs, _⟩ := hE
-    obtain ⟨evs, hEv, hcInfo⟩ := hctxs e.ctx
-    have hmem : (i, e) ∈ evs := hEv.1 i e he (Or.inl ⟨rfl, hof⟩)
-    have hne : e ≠ .crash := by
-      intro hcr
-      rw [hcr] at hctx
-      exact hctx rfl
-    obtain ⟨s, c₀, d, hsp, hhb, -⟩ := (hcInfo.1 hb).2.1 hctx (i, e) hmem hne
-    exact (hno ⟨s, c₀, d, Nat.lt_trans (hWF.hbForward s i hhb) hij, hsp⟩).elim
-
-/-- An access of the reading is the reading of an access step with the same address, context, kind and order. -/
-theorem run_access_of {dom : Ctx → Domain} {run : Run} {k : Nat} {h : Handle} {e : Event} {a : Option Nat} {d : Nat}
-    (he : (readX dom dR run).event k = some (.access h e a d)) :
-    ∃ c v E a' d', run[k]? = some (.access c v E a' d') ∧ e.loc = E.loc ∧ e.ctx = E.ctx ∧ e.kind = E.kind ∧
-      e.order = E.order := by
+/-- A device write of the reading is the reading of a device-write step with the same address,
+    context, kind, order and generation. -/
+theorem run_devWrite_of {dom : Ctx → Domain} {run : Run} {k : Nat} {h : Handle} {e : Event}
+    (he : (readX dom dR run).event k = some (.devWrite h e)) :
+    ∃ c v E, run[k]? = some (.devWrite c v E) ∧ toHandle v = h ∧ e.loc = E.loc ∧ e.ctx = E.ctx ∧
+      e.kind = E.kind ∧ e.order = E.order := by
   obtain ⟨hk, hs⟩ := reading_at (he : (readRun (State.empty dom dR) [] run)[k]? = _)
   rw [List.getElem?_eq_getElem hk]
   revert hs
   generalize run[k] = st
   intro hs
   cases st with
-  | access c v E a' d' =>
-    injection hs with _ he' _ _
+  | devWrite c v E =>
+    injection hs with hh' he'
     subst he'
-    exact ⟨c, v, E, a', d', rfl, rfl, rfl, rfl, rfl⟩
+    exact ⟨c, v, e, rfl, hh'.symm, rfl, rfl, rfl, rfl⟩
   | _ => cases hs
 
-/-- A grant or share of the reading is one of the run, to the same context. -/
-theorem run_give_of {dom : Ctx → Domain} {run : Run} {k : Nat} {c d : Ctx} {h : Handle}
-    (he : (∃ a shp, (readX dom dR run).event k = some (.grant c d h a shp)) ∨
-      ∃ shp, (readX dom dR run).event k = some (.share c d h shp)) :
-    ∃ cap a' shp', run[k]? = some (.grant c d cap a' shp') ∨
-      ∃ shp', run[k]? = some (.share c d cap shp') := by
-  rcases he with ⟨a, shp, he⟩ | ⟨shp, he⟩
-  all_goals
-    obtain ⟨hk, hs⟩ := reading_at (he : (readRun (State.empty dom dR) [] run)[k]? = _)
-    rw [List.getElem?_eq_getElem hk]
-    revert hs
-    generalize run[k] = st
-    intro hs
-    cases st with
-    | grant c' d' cap a' shp' => cases hs <;> exact ⟨cap, a', shp, Or.inl rfl⟩
-    | share c' d' cap shp2 => cases hs <;> exact ⟨cap, none, 0, Or.inr ⟨shp, rfl⟩⟩
-    | _ => cases hs
-
-/-- A forced exit of the reading is one of the run, of the same context. -/
-theorem run_preempt_of {dom : Ctx → Domain} {run : Run} {k : Nat} {c₀ d : Ctx} {hs : List Handle}
-    (he : (readX dom dR run).event k = some (.preempt c₀ d hs shp)) : run[k]? = some (.preempt c₀ d shp) := by
-  obtain ⟨hk, hst⟩ := reading_at (he : (readRun (State.empty dom dR) [] run)[k]? = _)
+/-- A drain of the reading is the reading of a drain step. -/
+theorem run_drain_of {dom : Ctx → Domain} {run : Run} {k : Nat} {l : Loc}
+    (he : (readX dom dR run).event k = some (.drainDev l)) : run[k]? = some (.drainDev l) := by
+  obtain ⟨hk, hs⟩ := reading_at (he : (readRun (State.empty dom dR) [] run)[k]? = _)
   rw [List.getElem?_eq_getElem hk]
-  revert hst
+  revert hs
   generalize run[k] = st
-  intro hst
+  intro hs
   cases st with
-  | preempt a b =>
-    cases hst
+  | drainDev l' =>
+    injection hs with hl'
+    subst hl'
     rfl
-  | _ => cases hst
+  | _ => cases hs
 
-/-- The reading of a race-free run of A is race-free. -/
-theorem agree_raceFree {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR : RunOk decl hw dom dR run) :
-    Gabbro.Core.Axiomatic.RaceFree (readX dom dR run) := by
-  intro i j h1 e1 a1 d1 h2 e2 a2 d2 hi hj hctx hloc hwr hat
-  obtain ⟨c1, v1, E1, a1', d1', hri, hl1, hc1, hk1, ho1⟩ := run_access_of hi
-  obtain ⟨c2, v2, E2, a2', d2', hrj, hl2, hc2, hk2, ho2⟩ := run_access_of hj
-  by_cases hij : StepHb run i j
-  · exact Or.inl (stepHb_read hR hij)
-  · by_cases hji : StepHb run j i
-    · exact Or.inr (stepHb_read hR hji)
-    · exfalso
-      refine hR.guar.raceFree.1 i j (Or.inl ⟨c1, v1, E1, a1', d1', c2, v2, E2, a2', d2', hri, hrj,
-        ⟨by rw [← hl1, ← hl2]; exact hloc, by rw [← hc1, ← hc2]; exact hctx, by rw [← hk1, ← hk2]; exact hwr⟩,
-        by rw [← ho1, ← ho2]; exact hat, hij, hji⟩)
-
+/-- A queued device write is the one a drain of its word takes: it stays the first pending entry
+    at its word until the drain, when no later device write at its word, no drain of its word and
+    no crash intervenes (a flush filters only the translation cache, never the queue). -/
+theorem devPending_find_of_devWrite {dom : Ctx → Domain} {run : Run} {w j : Nat} {c2 : Ctx} {v2 : Cap}
+    {E2 : Event} {l : Loc} (hrw : run[w]? = some (.devWrite c2 v2 E2)) (hl2 : E2.loc = l)
+    (hwj : w < j) (hjlen : j ≤ run.length)
+    (hno : ∀ k, w < k → k < j → run[k]? ≠ some (.drainDev l) ∧ run[k]? ≠ some .crash)
+    (hlatest : ∀ k, w < k → k < j → ∀ c v e, run[k]? = some (.devWrite c v e) → e.loc ≠ l) :
+    ((State.empty dom dR).after (run.take j)).devPending.find? (fun p => p.2.2.loc = l) =
+      some (c2, v2, E2) := by
+  have hwlen : w < run.length := (List.getElem?_eq_some_iff.mp hrw).1
+  have hle : ∀ m, w + 1 ≤ m → m ≤ j →
+      (∀ k, w < k → k < m → run[k]? ≠ some (.drainDev l) ∧ run[k]? ≠ some .crash) →
+      (∀ k, w < k → k < m → ∀ c v e, run[k]? = some (.devWrite c v e) → e.loc ≠ l) →
+      ((State.empty dom dR).after (run.take m)).devPending.find? (fun p => p.2.2.loc = l) =
+        some (c2, v2, E2) := by
+    intro m hm1
+    induction m, hm1 using Nat.le_induction with
+    | base =>
+      intro _ _ _
+      have hrw' : run[w] = .devWrite c2 v2 E2 :=
+        Option.some.inj ((List.getElem?_eq_getElem hwlen).symm.trans hrw)
+      rw [after_succ _ run hwlen, hrw']
+      change ((c2, v2, E2) :: ((State.empty dom dR).after (run.take w)).devPending).find?
+        (fun p => p.2.2.loc = l) = some (c2, v2, E2)
+      rw [List.find?_cons, decide_eq_true hl2]
+    | succ m hm1 ih =>
+      intro hmj hno hlatest
+      have hfind := ih (by omega) (fun k hk1 hk2 => hno k hk1 (by omega))
+        (fun k hk1 hk2 => hlatest k hk1 (by omega))
+      have hmlen : m < run.length := by omega
+      rw [after_succ _ run hmlen]
+      revert hfind
+      generalize hstep : run[m] = st
+      intro hfind
+      cases st with
+      | drainDev l0 =>
+        by_cases hl0 : l0 = l
+        · subst hl0
+          exact absurd (by rw [List.getElem?_eq_getElem hmlen, hstep]) (hno m (by omega) (by omega)).1
+        · change (((State.empty dom dR).after (run.take m)).devPending.filter
+              (fun p => p.2.2.loc ≠ l0)).find? (fun p => p.2.2.loc = l) = some (c2, v2, E2)
+          have hfind0 : ∀ P : List (Ctx × Cap × Event),
+              (P.filter (fun p => p.2.2.loc ≠ l0)).find? (fun p => p.2.2.loc = l) =
+                P.find? (fun p => p.2.2.loc = l) := by
+            intro P
+            induction P with
+            | nil => rfl
+            | cons x xs ihx =>
+              by_cases hx : x.2.2.loc = l
+              · by_cases hx0 : x.2.2.loc = l0
+                · exact (hl0 (hx0.symm.trans hx)).elim
+                · rw [List.filter_cons, decide_eq_true hx0, if_pos rfl, List.find?_cons, List.find?_cons,
+                    decide_eq_true hx]
+              · by_cases hx0 : x.2.2.loc = l0
+                · rw [List.filter_cons, decide_eq_false (fun h => h hx0), if_neg Bool.false_ne_true,
+                    List.find?_cons, decide_eq_false hx, ihx]
+                · rw [List.filter_cons, decide_eq_true hx0, if_pos rfl, List.find?_cons, List.find?_cons,
+                    decide_eq_false hx, ihx]
+          rw [hfind0]
+          exact hfind
+      | crash =>
+        exact absurd (by rw [List.getElem?_eq_getElem hmlen, hstep]) (hno m (by omega) (by omega)).2
+      | devWrite c3 v3 E3 =>
+        change (((c3, v3, E3) :: ((State.empty dom dR).after (run.take m)).devPending)).find?
+          (fun p => p.2.2.loc = l) = some (c2, v2, E2)
+        rw [List.find?_cons]
+        have hne : E3.loc ≠ l := hlatest m (by omega) (by omega) c3 v3 E3
+          (by rw [List.getElem?_eq_getElem hmlen, hstep])
+        simp only [decide_eq_false hne, ↓reduceIte]
+        exact hfind
+      | _ => exact hfind
+  exact hle j (by omega) (Nat.le_refl j) hno hlatest
 end Gabbro.Core.AB
