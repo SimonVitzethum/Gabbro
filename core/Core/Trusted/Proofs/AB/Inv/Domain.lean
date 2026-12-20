@@ -75,13 +75,13 @@ theorem isDomStep_switch (c : Ctx) (d : Nat) : isDomStep c (.switchDomain c d) =
 /-- The domain of `c` is its starting domain and no step set it, or the last step that set it names it: a spawn
     or switch with that domain, or a crash, after which it is the domain `c` started in. -/
 def DomCase (dom : Ctx → Domain) (dR : Option (Nat × Nat)) (run : Run) (τ : Nat) (c : Ctx) : Prop :=
-  ((∀ s (hs : s < run.length), s < τ → isDomStep c run[s] = false) ∧
+  ((∀ s (hs : s < run.length), s < τ → isDomStep c run[s] = false ∧ run[s]? ≠ some .crashWarm) ∧
       ((State.empty dom dR).after (run.take τ)).dom c = dom c) ∨
   ∃ s, s < τ ∧ ((∃ c0, run[s]? = some (.spawn c0 c (((State.empty dom dR).after (run.take τ)).dom c))) ∨
       run[s]? = some (.switchDomain c (((State.empty dom dR).after (run.take τ)).dom c)) ∨
       ((run[s]? = some .crash ∨ run[s]? = some .crashWarm) ∧
         ((State.empty dom dR).after (run.take τ)).dom c = ((State.empty dom dR).after (run.take τ)).startDom c)) ∧
-    ∀ s' (hs' : s' < run.length), s < s' → s' < τ → isDomStep c run[s'] = false
+    ∀ s' (hs' : s' < run.length), s < s' → s' < τ → isDomStep c run[s'] = false ∧ run[s']? ≠ some .crashWarm
 
 theorem domCase (dom : Ctx → Domain) (run : Run) (c : Ctx)
     (hres : ∀ snap : Snap, .restore snap ∉ run) : ∀ τ, τ ≤ run.length → DomCase dom dR run τ c := by
@@ -110,7 +110,7 @@ theorem domCase (dom : Ctx → Domain) (run : Run) (c : Ctx)
         rw [if_pos rfl]
       · right
         right
-        refine ⟨by rw [List.getElem?_eq_getElem hl, hr], ?_⟩
+        refine ⟨Or.inl (by rw [List.getElem?_eq_getElem hl, hr]), ?_⟩
         rw [hr]
         rfl
     | false =>
@@ -118,13 +118,14 @@ theorem domCase (dom : Ctx → Domain) (run : Run) (c : Ctx)
       · refine Or.inr ⟨τ, by omega, Or.inr (Or.inr ⟨Or.inr (by rw [List.getElem?_eq_getElem hl, hwarm]), ?_⟩),
           fun s' _ h1 h2 => absurd h2 (by omega)⟩
         rw [hwarm]
+        rfl
       · have hns : ∀ c0 d, run[τ] ≠ .spawn c0 c d := fun c0 d h => by rw [h, isDomStep_spawn] at hd; cases hd
         rw [apply_dom_other _ _ c hd hwarm (fun snap heq => hres snap (heq ▸ List.getElem_mem hl)), apply_startDom_other _ _ c hns (fun snap heq => hres snap (heq ▸ List.getElem_mem hl))]
         rcases ih (by omega) with ⟨hnone, hdom⟩ | ⟨s, hs, hset, hlast⟩
         · refine Or.inl ⟨fun s hs' h => ?_, hdom⟩
           by_cases hsτ : s = τ
           · subst hsτ
-            exact hd
+            exact ⟨hd, fun hc => hwarm (Option.some.inj (by rwa [List.getElem?_eq_getElem hl] at hc))⟩
           · exact hnone s hs' (by omega)
         · refine Or.inr ⟨s, by omega, hset, fun s' hs' h1 h2 => ?_⟩
           by_cases hsτ : s' = τ
@@ -261,7 +262,7 @@ theorem domainAt_of {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
   rcases domCase dom run c hres τ (Nat.le_of_lt hτl) with ⟨hnone, hdom⟩ | ⟨s, hs, hset, hlast⟩
   · refine Or.inr ⟨fun s d' hpo hev => ?_, ?_⟩
     · have hsl : s < run.length := by have := hpo.1; omega
-      have := hnone s hsl hpo.1
+      have := (hnone s hsl hpo.1).1
       rw [run_switch hsl hev, isDomStep_switch] at this
       cases this
     · rw [hdom]
@@ -270,7 +271,7 @@ theorem domainAt_of {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
       have hsl : s < run.length := by omega
       have hre := reading_lock_event hsl hev
       have hr : run[s] = .spawn c0 c d' := readStep_spawn hre.symm
-      have := hnone s hsl hlt
+      have := (hnone s hsl hlt).1
       rw [hr, isDomStep_spawn] at this
       cases this
   · have hsl : s < run.length := by omega
@@ -279,7 +280,7 @@ theorem domainAt_of {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
       have hlastsp : ∀ s' c1 d', s < s' → s' < τ → run[s']? ≠ some (.spawn c1 c d') := by
         intro s' c1 d' h1 h2 hsp'
         have hs'l : s' < run.length := by omega
-        have := hlast s' hs'l h1 h2
+        have := (hlast s' hs'l h1 h2).1
         rw [List.getElem?_eq_getElem hs'l] at hsp'
         rw [Option.some.inj hsp', isDomStep_spawn] at this
         cases this
@@ -288,7 +289,7 @@ theorem domainAt_of {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
       have hr := run_switch hs'l hev
       rcases Nat.lt_or_ge s s' with hss | hss
       · exfalso
-        have := hlast s' hs'l hss hpo.1
+        have := (hlast s' hs'l hss hpo.1).1
         rw [hr, isDomStep_switch] at this
         cases this
       · rcases Nat.eq_or_lt_of_le hss with heq | hlt'
@@ -311,17 +312,15 @@ theorem domainAt_of {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
         have hsk := hfwd _ _ h1
         have hkτ := hfwd _ _ h2
         have hkl : k < run.length := by omega
+        have hlastk := hlast k hkl hsk hkτ
         rcases hk with hk | hk
         · obtain ⟨_, hke⟩ := reading_at hk
-          have := hlast k hkl hsk hkτ
-          rw [readStep_crash_inv hke.symm] at this
-          cases this
+          rw [readStep_crash_inv hke.symm] at hlastk
+          cases hlastk.1
         · obtain ⟨_, hke⟩ := reading_at hk
-          have := hlast k hkl hsk hkτ
-          rw [readStep_crashWarm_inv hke.symm] at this
-          cases this
+          exact hlastk.2 (by rw [List.getElem?_eq_getElem hkl, readStep_crashWarm_inv hke.symm])
       · have htl : t < run.length := by have := hpo2.1; omega
-        have := hlast t htl hpo1.1 hpo2.1
+        have := (hlast t htl hpo1.1 hpo2.1).1
         rw [run_switch htl hev, isDomStep_switch] at this
         cases this
     · -- the last setting step is a crash or warm restart: `c` is back in the domain it started in
@@ -339,7 +338,7 @@ theorem domainAt_of {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
             · subst heq
               rw [List.getElem?_eq_getElem hs'l, hr] at hcr
               cases hcr
-            · have := hlast s' hs'l hlt' hpo.1
+            · have := (hlast s' hs'l hlt' hpo.1).1
               rw [hr, isDomStep_switch] at this
               cases this
         have hev' : (readRun (State.empty dom dR) [] run)[s']? = some (.switchDomain c d') := hev
@@ -358,7 +357,7 @@ theorem domainAt_of {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
             · subst heq
               rw [List.getElem?_eq_getElem hs'l, hr] at hcr
               cases hcr
-            · have := hlast s' hs'l hlt' hpo.1
+            · have := (hlast s' hs'l hlt' hpo.1).1
               rw [hr, isDomStep_switch] at this
               cases this
         have hev' : (readRun (State.empty dom dR) [] run)[s']? = some (.switchDomain c d') := hev
