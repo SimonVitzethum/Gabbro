@@ -38,7 +38,7 @@ theorem mem_capCtxs_of_held {dom : Ctx → Domain} {run : Run}
       by_cases hc : c = c₀
       · subst hc
         exact List.Mem.head _
-      · simp only [Step.apply, upd, hc, ↓reduceIte] at hx ⊢
+      · simp only [Step.apply, upd, if_neg hc] at hx ⊢
         exact List.Mem.tail _ (ih (by omega) c x hx)
     | grant c₀ d _ _ _ =>
       by_cases hd : c = d
@@ -47,7 +47,7 @@ theorem mem_capCtxs_of_held {dom : Ctx → Domain} {run : Run}
       · by_cases hc : c = c₀
         · subst hc
           exact List.Mem.tail _ (List.Mem.head _)
-        · simp only [Step.apply, upd, hd, hc, ↓reduceIte] at hx ⊢
+        · simp only [Step.apply, upd, if_neg hd, if_neg hc] at hx ⊢
           exact List.Mem.tail _ (List.Mem.tail _ (ih (by omega) c x hx))
     | share c₀ d _ _ =>
       by_cases hd : c = d
@@ -56,7 +56,7 @@ theorem mem_capCtxs_of_held {dom : Ctx → Domain} {run : Run}
       · by_cases hc : c = c₀
         · subst hc
           exact List.Mem.tail _ (List.Mem.head _)
-        · simp only [Step.apply, upd, hd, ↓reduceIte] at hx ⊢
+        · simp only [Step.apply, upd, if_neg hd] at hx ⊢
           exact List.Mem.tail _ (List.Mem.tail _ (ih (by omega) c x hx))
     | preempt c₀ c' =>
       by_cases hc : c = c₀
@@ -66,14 +66,14 @@ theorem mem_capCtxs_of_held {dom : Ctx → Domain} {run : Run}
         · subst hc'
           simp only [Step.apply, upd, ↓reduceIte] at hx
           cases hx
-        · simp only [Step.apply, upd, hc, ↓reduceIte] at hx ⊢
+        · simp only [Step.apply, upd, if_neg hc, if_neg hc'] at hx ⊢
           exact List.Mem.tail _ (List.Mem.tail _ (ih (by omega) c x hx))
     | free c₀ _ _ _ | quarantine c₀ _ | revoke c₀ _ =>
       by_cases hc : c = c₀
       · subst hc
         simp only [Step.apply, upd, ↓reduceIte] at hx ⊢
         exact ih (by omega) c x (List.mem_filter.mp hx).1
-      · simp only [Step.apply, upd, hc, ↓reduceIte] at hx ⊢
+      · simp only [Step.apply, upd, if_neg hc] at hx ⊢
         exact ih (by omega) c x hx
     | protect c₀ _ =>
       by_cases hc : c = c₀
@@ -81,14 +81,14 @@ theorem mem_capCtxs_of_held {dom : Ctx → Domain} {run : Run}
         simp only [Step.apply, upd, ↓reduceIte] at hx ⊢
         obtain ⟨y, hy, _⟩ := List.mem_map.mp hx
         exact ih (by omega) c y hy
-      · simp only [Step.apply, upd, hc, ↓reduceIte] at hx ⊢
+      · simp only [Step.apply, upd, if_neg hc] at hx ⊢
         exact ih (by omega) c x hx
     | endCtx c₀ | switchDomain c₀ _ =>
       by_cases hc : c = c₀
       · subst hc
         simp only [Step.apply, upd, ↓reduceIte] at hx
         cases hx
-      · simp only [Step.apply, upd, hc, ↓reduceIte] at hx ⊢
+      · simp only [Step.apply, upd, if_neg hc] at hx ⊢
         exact ih (by omega) c x hx
     | crash =>
       simp only [Step.apply] at hx
@@ -182,7 +182,7 @@ theorem devCache_mem_revoke {dom : Ctx → Domain} {run : Run}
               first
                 | exact Or.inl hgenx
                 | exact Or.inr (Or.inl ⟨_, _, hgenx⟩)
-                | exact Or.inr (Or.inr hgenx)
+                | exact Or.inr (Or.inr (Or.inl hgenx))
             · simp only [hheld, ↓reduceIte] at hd
               cases hd
           · obtain ⟨r, hrlen, ce, via0, cell0, hr, hstep, hloc, hgen0, hcell0, hgen00, hsz0, hcap0,
@@ -264,13 +264,18 @@ theorem devCache_mem_revoke {dom : Ctx → Domain} {run : Run}
       rcases h with hhead | htail
       · cases hcell : ((State.empty dom dR).after (run.take n)).cells cap'.loc with
         | none =>
-          simp only [State.loseEntries, hcell] at hhead
-          cases hhead
+          have h2 := hhead
+          unfold State.loseEntries at h2
+          rw [hcell] at h2
+          cases h2
         | some cell =>
           by_cases hgen : cap'.gen = cell.gen ∧ (((State.empty dom dR).after (run.take n)).held cf').any
               (fun x => x.loc == cap'.loc && x.gen == cap'.gen) = true
-          · simp only [State.loseEntries, hcell, hgen, ↓reduceIte, List.mem_singleton, Prod.mk.injEq] at hhead
-            obtain ⟨rfl, rfl, rfl, rfl⟩ := hhead
+          · have h2 := hhead
+            unfold State.loseEntries at h2
+            rw [hcell] at h2
+            simp only [hgen, ↓reduceIte, List.mem_singleton, Prod.mk.injEq] at h2
+            obtain ⟨rfl, rfl, rfl, rfl⟩ := h2
             obtain ⟨x, hxmem, hxeq⟩ := List.any_eq_true.mp hgen.2
             refine ⟨n, hnl, cf', cap', cell, by omega, ?_, rfl, rfl, hcell, hgen.1.symm, rfl, ?_, ?_,
               fun f hf1 _ _ => by omega, fun k hk1 _ _ => by omega⟩
@@ -278,10 +283,12 @@ theorem devCache_mem_revoke {dom : Ctx → Domain} {run : Run}
             · exact mem_capCtxs_of_held hres n (by omega) cf' x hxmem
             · exact ⟨x, hxmem, beq_iff_eq.mp ((Bool.and_eq_true _ _).mp hxeq).1,
                 beq_iff_eq.mp ((Bool.and_eq_true _ _).mp hxeq).2⟩
-          · simp only [State.loseEntries, hcell, hgen, ↓reduceIte] at hhead
-            cases hhead
-      ·
-      obtain ⟨r, hrlen, ce, via0, cell0, hr, hstep, hloc, hgen0, hcell0, hgen00, hsz0, hcap0,
+          · have h2 := hhead
+            unfold State.loseEntries at h2
+            rw [hcell] at h2
+            simp only [hgen, ↓reduceIte] at h2
+            cases h2
+      · obtain ⟨r, hrlen, ce, via0, cell0, hr, hstep, hloc, hgen0, hcell0, hgen00, hsz0, hcap0,
         hheld0, hfree, hnocr0⟩ := ih (by omega) c0 l g sz htail
       refine ⟨r, hrlen, ce, via0, cell0, by omega, hstep, hloc, hgen0, hcell0, hgen00, hsz0, hcap0,
         hheld0, ?_, ?_⟩
@@ -309,22 +316,29 @@ theorem devCache_mem_revoke {dom : Ctx → Domain} {run : Run}
       · obtain ⟨cap', hcapmem, hentry⟩ := List.mem_flatMap.mp hhead
         cases hcell : ((State.empty dom dR).after (run.take n)).cells cap'.loc with
         | none =>
-          simp only [State.loseEntries, hcell] at hentry
-          cases hentry
+          have h2 := hentry
+          unfold State.loseEntries at h2
+          rw [hcell] at h2
+          cases h2
         | some cell =>
           by_cases hgen : cap'.gen = cell.gen ∧ (((State.empty dom dR).after (run.take n)).held cf').any
               (fun x => x.loc == cap'.loc && x.gen == cap'.gen) = true
-          · simp only [State.loseEntries, hcell, hgen, ↓reduceIte, List.mem_singleton, Prod.mk.injEq] at hentry
-            obtain ⟨rfl, rfl, rfl, rfl⟩ := hentry
+          · have h2 := hentry
+            unfold State.loseEntries at h2
+            rw [hcell] at h2
+            simp only [hgen, ↓reduceIte, List.mem_singleton, Prod.mk.injEq] at h2
+            obtain ⟨rfl, rfl, rfl, rfl⟩ := h2
             refine ⟨n, hnl, cf', cap', cell, by omega, ?_, rfl, rfl, hcell, hgen.1.symm, rfl, ?_, ?_,
               fun f hf1 _ _ => by omega, fun k hk1 _ _ => by omega⟩
             · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl hgenx))))
             · exact mem_capCtxs_of_held hres n (by omega) cf' cap' hcapmem
             · exact ⟨cap', hcapmem, rfl, rfl⟩
-          · simp only [State.loseEntries, hcell, hgen, ↓reduceIte] at hentry
-            cases hentry
-      ·
-      obtain ⟨r, hrlen, ce, via0, cell0, hr, hstep, hloc, hgen0, hcell0, hgen00, hsz0, hcap0,
+          · have h2 := hentry
+            unfold State.loseEntries at h2
+            rw [hcell] at h2
+            simp only [hgen, ↓reduceIte] at h2
+            cases h2
+      · obtain ⟨r, hrlen, ce, via0, cell0, hr, hstep, hloc, hgen0, hcell0, hgen00, hsz0, hcap0,
         hheld0, hfree, hnocr0⟩ := ih (by omega) c0 l g sz htail
       refine ⟨r, hrlen, ce, via0, cell0, by omega, hstep, hloc, hgen0, hcell0, hgen00, hsz0, hcap0,
         hheld0, ?_, ?_⟩
@@ -352,22 +366,29 @@ theorem devCache_mem_revoke {dom : Ctx → Domain} {run : Run}
       · obtain ⟨cap', hcapmem, hentry⟩ := List.mem_flatMap.mp hhead
         cases hcell : ((State.empty dom dR).after (run.take n)).cells cap'.loc with
         | none =>
-          simp only [State.loseEntries, hcell] at hentry
-          cases hentry
+          have h2 := hentry
+          unfold State.loseEntries at h2
+          rw [hcell] at h2
+          cases h2
         | some cell =>
           by_cases hgen : cap'.gen = cell.gen ∧ (((State.empty dom dR).after (run.take n)).held cf').any
               (fun x => x.loc == cap'.loc && x.gen == cap'.gen) = true
-          · simp only [State.loseEntries, hcell, hgen, ↓reduceIte, List.mem_singleton, Prod.mk.injEq] at hentry
-            obtain ⟨rfl, rfl, rfl, rfl⟩ := hentry
+          · have h2 := hentry
+            unfold State.loseEntries at h2
+            rw [hcell] at h2
+            simp only [hgen, ↓reduceIte, List.mem_singleton, Prod.mk.injEq] at h2
+            obtain ⟨rfl, rfl, rfl, rfl⟩ := h2
             refine ⟨n, hnl, cf', cap', cell, by omega, ?_, rfl, rfl, hcell, hgen.1.symm, rfl, ?_, ?_,
               fun f hf1 _ _ => by omega, fun k hk1 _ _ => by omega⟩
             · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨df', hgenx⟩))))
             · exact mem_capCtxs_of_held hres n (by omega) cf' cap' hcapmem
             · exact ⟨cap', hcapmem, rfl, rfl⟩
-          · simp only [State.loseEntries, hcell, hgen, ↓reduceIte] at hentry
-            cases hentry
-      ·
-      obtain ⟨r, hrlen, ce, via0, cell0, hr, hstep, hloc, hgen0, hcell0, hgen00, hsz0, hcap0,
+          · have h2 := hentry
+            unfold State.loseEntries at h2
+            rw [hcell] at h2
+            simp only [hgen, ↓reduceIte] at h2
+            cases h2
+      · obtain ⟨r, hrlen, ce, via0, cell0, hr, hstep, hloc, hgen0, hcell0, hgen00, hsz0, hcap0,
         hheld0, hfree, hnocr0⟩ := ih (by omega) c0 l g sz htail
       refine ⟨r, hrlen, ce, via0, cell0, by omega, hstep, hloc, hgen0, hcell0, hgen00, hsz0, hcap0,
         hheld0, ?_, ?_⟩
