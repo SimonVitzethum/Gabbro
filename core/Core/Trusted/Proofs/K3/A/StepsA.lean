@@ -349,7 +349,7 @@ theorem trace_preState_shadowInv_p0 {h : Hw} (hf : h.faults = false) (hc : h.cpu
     simp only [shadowOf, hk, Option.map_some]
     rcases hform with ⟨d, cell, w, rfl, hpc0⟩ | ⟨d, cell, w, rfl, hpc1⟩ |
       ⟨m, rfl, -, -⟩ | rfl | ⟨l, rfl⟩ | ⟨pc, n, cell, w, sc, ds, rfl, -⟩ | ⟨cell, w, rfl⟩ |
-      ⟨c, d, rfl⟩
+      ⟨cc, dd, rfl⟩
     · by_cases hc0 : c = 0
       · subst hc0
         have hinstr : (M0.code p0).instr ((preState (M0.init p0) tr k).ctl 0).pc =
