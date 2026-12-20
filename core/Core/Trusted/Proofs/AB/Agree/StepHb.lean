@@ -236,7 +236,7 @@ theorem freeAlloc_read {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run
   rw [List.getElem?_eq_getElem hil] at hI
   rw [Option.some.inj hI] at hms
   obtain ⟨⟨_, cell, hcell, _, hgen⟩, _⟩ := hms
-  have hg := gen_last_alloc (dR := dR) (dom := dom) ha (i - (a + 1)) (by omega) (fun k k1 k2 => hno k k1 (by omega))
+  have hg := gen_last_alloc (dR := dR) (dom := dom) ha (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic) (i - (a + 1)) (by omega) (fun k k1 k2 => hno k k1 (by omega))
   rw [show a + 1 + (i - (a + 1)) = i by omega, hcell] at hg
   have hcg := hgen.trans (Option.some.inj hg)
   have hI' : run[i]? = some (.free c cap d shp) := by rw [List.getElem?_eq_getElem hil, hI]
