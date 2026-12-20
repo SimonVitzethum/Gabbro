@@ -12,12 +12,9 @@ open Gabbro.Core.Axiomatic
 
 /-!
   Code and declaration facts for the ask-once family of M1 (`inoutBody` over a header of
-  session lines only), parametrized over the header list `ds` so that `p_inout` (empty
-  header) and `p_sessA`/`p_sessB` (one session line) share one classification. The body
-  elaborates, at absolute addresses `ds.length + 0 .. ds.length + 4`, to
-  `ask 0; take 1 0; msgPayload 2 1; send 0 2 0 0; jump (ds.length + 1)`, every context
-  enters at `ds.length`, no device is declared, and the declarations read only the
-  defaults of an empty header except for `session`, which no field below reads.
+  session lines only), parametrized over the header list `ds`. The body elaborates, at
+  `ds.length + 0 .. ds.length + 4`, to `ask 0; take 1 0; msgPayload 2 1; send 0 2 0 0;
+  jump (ds.length + 1)`, every context enters at `ds.length`, and no device is declared.
 -/
 
 /-- The facts about a code model at an ask-once text that the A/B legs read. -/
@@ -128,12 +125,10 @@ theorem mem_m1RowDecls_row {d : DeclLine} (hd : d ∈ m1RowDecls) : ∃ n, d = .
   obtain ⟨n, -, rfl⟩ := hd
   exact ⟨n, rfl⟩
 
-/-- Appending the selected row lines to a header of session and row lines keeps every line
-    a session or a row line. -/
+/-- Appending the selected row lines to session/row lines keeps every line a session or row. -/
 theorem sess_or_row_append_m1 {ds : List DeclLine}
     (hds : ∀ d ∈ ds, (∃ ch q side ts, d = .session ch q side ts) ∨ ∃ n, d = .row n) :
-    ∀ d ∈ ds ++ m1RowDecls,
-      (∃ ch q side ts, d = .session ch q side ts) ∨ ∃ n, d = .row n := by
+    ∀ d ∈ ds ++ m1RowDecls, (∃ ch q side ts, d = .session ch q side ts) ∨ ∃ n, d = .row n := by
   intro d hd
   rw [List.mem_append] at hd
   rcases hd with hd | hd
@@ -445,13 +440,9 @@ theorem inoutFacts_print {M : CodeModel} (hE : M.elaborate = elaborateText)
 theorem inoutFacts_p_inout {M : CodeModel} (hE : M.elaborate = elaborateText) :
     InoutFacts M p_inout pInoutD.length := by
   have hsess : ∀ d ∈ pInoutD, (∃ ch q side ts, d = .session ch q side ts) ∨ ∃ n, d = .row n := by
-    apply sess_or_row_append_m1
-    intro d hd
+    refine sess_or_row_append_m1 fun d hd => ?_
     simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hd
-    rcases hd with rfl | rfl | rfl
-    · exact Or.inr ⟨7, rfl⟩
-    · exact Or.inr ⟨3, rfl⟩
-    · exact Or.inr ⟨18, rfl⟩
+    rcases hd with rfl | rfl | rfl <;> exact Or.inr ⟨_, rfl⟩
   have h3mem : 3 ∈ rowsOfText (printTextOf pInoutD (inoutBody pInoutD.length)) := by
     show 3 ∈ rowsOfText p_inout
     rw [pInout_text.2.1]
@@ -467,15 +458,12 @@ theorem inoutFacts_p_inout {M : CodeModel} (hE : M.elaborate = elaborateText) :
 theorem inoutFacts_p_sessA {M : CodeModel} (hE : M.elaborate = elaborateText) :
     InoutFacts M p_sessA pSessAD.length := by
   have hsess : ∀ d ∈ pSessAD, (∃ ch q side ts, d = .session ch q side ts) ∨ ∃ n, d = .row n := by
-    apply sess_or_row_append_m1
-    intro d hd
+    refine sess_or_row_append_m1 fun d hd => ?_
     simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hd
-    rcases hd with rfl | rfl | rfl | rfl | rfl
-    · exact Or.inl ⟨0, 0, false, [(0, false, 0, 0), (0, true, 0, 0)], rfl⟩
-    · exact Or.inr ⟨7, rfl⟩
-    · exact Or.inr ⟨3, rfl⟩
-    · exact Or.inr ⟨18, rfl⟩
-    · exact Or.inr ⟨20, rfl⟩
+    rcases hd with rfl | rfl | rfl | rfl | rfl <;>
+      first
+        | exact Or.inl ⟨0, 0, false, [(0, false, 0, 0), (0, true, 0, 0)], rfl⟩
+        | exact Or.inr ⟨_, rfl⟩
   have h3mem : 3 ∈ rowsOfText (printTextOf pSessAD (inoutBody pSessAD.length)) := by
     show 3 ∈ rowsOfText p_sessA
     rw [pSessA_text.2.1]
@@ -491,15 +479,12 @@ theorem inoutFacts_p_sessA {M : CodeModel} (hE : M.elaborate = elaborateText) :
 theorem inoutFacts_p_sessB {M : CodeModel} (hE : M.elaborate = elaborateText) :
     InoutFacts M p_sessB pSessBD.length := by
   have hsess : ∀ d ∈ pSessBD, (∃ ch q side ts, d = .session ch q side ts) ∨ ∃ n, d = .row n := by
-    apply sess_or_row_append_m1
-    intro d hd
+    refine sess_or_row_append_m1 fun d hd => ?_
     simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hd
-    rcases hd with rfl | rfl | rfl | rfl | rfl
-    · exact Or.inl ⟨0, 0, true, [(0, false, 0, 0), (0, true, 0, 0)], rfl⟩
-    · exact Or.inr ⟨7, rfl⟩
-    · exact Or.inr ⟨3, rfl⟩
-    · exact Or.inr ⟨18, rfl⟩
-    · exact Or.inr ⟨20, rfl⟩
+    rcases hd with rfl | rfl | rfl | rfl | rfl <;>
+      first
+        | exact Or.inl ⟨0, 0, true, [(0, false, 0, 0), (0, true, 0, 0)], rfl⟩
+        | exact Or.inr ⟨_, rfl⟩
   have h3mem : 3 ∈ rowsOfText (printTextOf pSessBD (inoutBody pSessBD.length)) := by
     show 3 ∈ rowsOfText p_sessB
     rw [pSessB_text.2.1]
