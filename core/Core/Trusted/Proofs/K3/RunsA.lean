@@ -459,7 +459,7 @@ theorem cstep_p0_class {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = fals
         | exact absurd h (fun hh => by rw [hstable] at hh; cases hh)
   | clockJump _ =>
     refine ⟨⟨href, hpcInv, hpcOther, hctlInv⟩, Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨_, _, rfl⟩)))))), ?_⟩
-    exact allowed_emit (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨_, _, rfl⟩)))))))
+    exact allowed_emit (u := u) (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨_, _, rfl⟩)))))))
 
 /-- Reachable-state classification at `p0` (`a_class`): by induction on the run, the end state
     keeps the invariant, every event of the run is a classified event, and every reference step
