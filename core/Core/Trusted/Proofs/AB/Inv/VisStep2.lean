@@ -21,11 +21,11 @@ theorem visInv_step {s : State} {evs : List Ev} (r : Step) (hv : VisInv s evs) (
     (huw : ∀ l v, r ≠ .undWrite l v) :
     VisInv (Step.apply s r) (evs ++ [readStep s evs r]) := by
   refine ⟨fun l => ?_, fun l => ?_, fun b => ?_, fun b => ?_, ?_⟩
-  · rw [apply_durRegion]
-    exact (visInv_point r hv hcov hcell hdev l).1
-    exact (visInv_point r hv hcov hcell hdev l).2
+  · rw [apply_durRegion hres]
+    exact (visInv_point r hv hcov hcell hdev hres huw l).1
+    exact (visInv_point r hv hcov hcell hdev hres huw l).2
   · rw [length_snoc, lastKeyAt_last, ← hv.labels b]
-    exact labels_step s evs r b
+    exact labels_step s evs r hres b
   · rw [creator_step s evs r hres b, length_snoc]
     cases hread : readStep s evs r with
     | alloc c b' size _ _ _ _ _ _ _ _ =>
@@ -35,14 +35,14 @@ theorem visInv_step {s : State} {evs : List Ev} (r : Step) (hv : VisInv s evs) (
       · simp only [lastCreationAt, get_snoc_eq, hread, hb, ↓reduceIte]
         rw [lastCreationAt_snoc (Nat.le_refl _), ← hv.creator b]
     | allocFresh c b' size _ _ _ _ _ _ _ _ _ =>
+      by_cases hb : b' = b
+      · subst hb
+        simp only [lastCreationAt, get_snoc_eq, hread, ↓reduceIte]
+      · simp only [lastCreationAt, get_snoc_eq, hread, hb, ↓reduceIte]
+        rw [lastCreationAt_snoc (Nat.le_refl _), ← hv.creator b]
     | _ =>
       simp only [lastCreationAt, get_snoc_eq, hread]
       rw [lastCreationAt_snoc (Nat.le_refl _), ← hv.creator b]
-  · intro l c E hf
-  refine ⟨fun l => ?_, fun l => ?_, fun b => ?_, ?_⟩
-  · rw [apply_durRegion hres]
-    exact (visInv_point r hv hcov hcell hdev hres huw l).1
-    exact (visInv_point r hv hcov hcell hdev hres huw l).2
     exact labels_step s evs r hres b
   · intro l c via0 E hf
     cases r with
