@@ -81,7 +81,9 @@ theorem indep_race : IndependentLeg 10 := by
       | exact Or.inr rfl
       | exact Or.inl rfl
       | (constructor <;> first | (intro h; cases h; done) | (intro _ _; rfl))
-      | exact List.Mem.head _
+      | exact ⟨fun _ _ h => by cases h, fun _ h => by cases h, fun h => by cases h, by omega,
+          fun off ty w _ hl => ⟨secretLayout_pos off ty w hl, secretLayout_fits off ty w hl⟩,
+          fun _ _ hd => by cases hd⟩
 
 /-- Time beyond a budget of zero breaks only budgets. -/
 theorem indep_budget : IndependentLeg 11 := by
@@ -121,7 +123,9 @@ theorem indep_budget : IndependentLeg 11 := by
       | exact Or.inr rfl
       | exact Or.inl rfl
       | (constructor <;> first | (intro h; cases h; done) | (intro _ _; rfl))
-      | exact List.Mem.head _
+      | exact ⟨fun _ _ h => by cases h, fun _ h => by cases h, fun h => by cases h, by omega,
+          fun off ty w _ hl => ⟨secretLayout_pos off ty w hl, secretLayout_fits off ty w hl⟩,
+          fun _ _ hd => by cases hd⟩
 
 /-- Requiring a point never marked breaks only order obligations. -/
 theorem indep_required : IndependentLeg 12 := by
@@ -160,7 +164,9 @@ theorem indep_required : IndependentLeg 12 := by
       | exact Or.inr rfl
       | exact Or.inl rfl
       | (constructor <;> first | (intro h; cases h; done) | (intro _ _; rfl))
-      | exact List.Mem.head _
+      | exact ⟨fun _ _ h => by cases h, fun _ h => by cases h, fun h => by cases h, by omega,
+          fun off ty w _ hl => ⟨secretLayout_pos off ty w hl, secretLayout_fits off ty w hl⟩,
+          fun _ _ hd => by cases hd⟩
 
 /-- A clause that does not hold breaks only the clauses. -/
 theorem indep_clause : IndependentLeg 15 := by
@@ -199,7 +205,9 @@ theorem indep_clause : IndependentLeg 15 := by
       | exact Or.inr rfl
       | exact Or.inl rfl
       | (constructor <;> first | (intro h; cases h; done) | (intro _ _; rfl))
-      | exact List.Mem.head _
+      | exact ⟨fun _ _ h => by cases h, fun _ h => by cases h, fun h => by cases h, by omega,
+          fun off ty w _ hl => ⟨secretLayout_pos off ty w hl, secretLayout_fits off ty w hl⟩,
+          fun _ _ hd => by cases hd⟩
 
 /-- Waiting for a lock, taking it in ticket order, and time passing while holding it with a hold
     limit of zero breaks only the bounds. -/
@@ -240,7 +248,9 @@ theorem indep_hold : IndependentLeg 16 := by
       | exact Or.inr rfl
       | exact Or.inl rfl
       | (constructor <;> first | (intro h; cases h; done) | (intro _ _; rfl))
-      | exact List.Mem.head _
+      | exact ⟨fun _ _ h => by cases h, fun _ h => by cases h, fun h => by cases h, by omega,
+          fun off ty w _ hl => ⟨secretLayout_pos off ty w hl, secretLayout_fits off ty w hl⟩,
+          fun _ _ hd => by cases hd⟩
 
 /-- A read reporting a value it does not read breaks only faithful events. -/
 theorem indep_faithful : IndependentLeg 17 := by
@@ -279,7 +289,9 @@ theorem indep_faithful : IndependentLeg 17 := by
       | exact Or.inr rfl
       | exact Or.inl rfl
       | (constructor <;> first | (intro h; cases h; done) | (intro _ _; rfl))
-      | exact List.Mem.head _
+      | exact ⟨fun _ _ h => by cases h, fun _ h => by cases h, fun h => by cases h, by omega,
+          fun off ty w _ hl => ⟨secretLayout_pos off ty w hl, secretLayout_fits off ty w hl⟩,
+          fun _ _ hd => by cases hd⟩
 
 /-- Starting an outside party as a context breaks only outside clearance. -/
 theorem indep_outside : IndependentLeg 18 := by
@@ -318,7 +330,9 @@ theorem indep_outside : IndependentLeg 18 := by
       | exact Or.inr rfl
       | exact Or.inl rfl
       | (constructor <;> first | (intro h; cases h; done) | (intro _ _; rfl))
-      | exact List.Mem.head _
+      | exact ⟨fun _ _ h => by cases h, fun _ h => by cases h, fun h => by cases h, by omega,
+          fun off ty w _ hl => ⟨secretLayout_pos off ty w hl, secretLayout_fits off ty w hl⟩,
+          fun _ _ hd => by cases hd⟩
 
 /-- A release on a channel without a declared release breaks only declared releases. -/
 theorem indep_release : IndependentLeg 19 := by
@@ -357,7 +371,9 @@ theorem indep_release : IndependentLeg 19 := by
       | exact Or.inr rfl
       | exact Or.inl rfl
       | (constructor <;> first | (intro h; cases h; done) | (intro _ _; rfl))
-      | exact List.Mem.head _
+      | exact ⟨fun _ _ h => by cases h, fun _ h => by cases h, fun h => by cases h, by omega,
+          fun off ty w _ hl => ⟨secretLayout_pos off ty w hl, secretLayout_fits off ty w hl⟩,
+          fun _ _ hd => by cases hd⟩
 
 /-- A send on a channel whose protocol allows none breaks only the protocols. -/
 theorem indep_protocol : IndependentLeg 20 := by
@@ -397,7 +413,9 @@ theorem indep_protocol : IndependentLeg 20 := by
       | exact Or.inr rfl
       | exact Or.inl rfl
       | (constructor <;> first | (intro h; cases h; done) | (intro _ _; rfl))
-      | exact List.Mem.head _
+      | exact ⟨fun _ _ h => by cases h, fun _ h => by cases h, fun h => by cases h, by omega,
+          fun off ty w _ hl => ⟨secretLayout_pos off ty w hl, secretLayout_fits off ty w hl⟩,
+          fun _ _ hd => by cases hd⟩
 
 /-- A send outside an empty reach breaks only reach. -/
 theorem indep_reach : IndependentLeg 21 := by
@@ -436,6 +454,8 @@ theorem indep_reach : IndependentLeg 21 := by
       | exact Or.inr rfl
       | exact Or.inl rfl
       | (constructor <;> first | (intro h; cases h; done) | (intro _ _; rfl))
-      | exact List.Mem.head _
+      | exact ⟨fun _ _ h => by cases h, fun _ h => by cases h, fun h => by cases h, by omega,
+          fun off ty w _ hl => ⟨secretLayout_pos off ty w hl, secretLayout_fits off ty w hl⟩,
+          fun _ _ hd => by cases hd⟩
 
 end Gabbro.Core.Ref

@@ -205,6 +205,7 @@ theorem effect_of {s : State} {r : Step} (hm : memorySafeAt s r) (l : Loc) : Wor
       show (if l = l' then ((s.devPending.find? (fun p => p.2.2.loc = l')).elim (s.word l)
         (fun p => p.2.2.value)) else s.word l) = s.word l
       exact if_neg (fun h => hl h.symm)
+  | undWrite l' v' => exact False.elim hm
   | _ => exact WordEffect.none rfl rfl (fun _ h => h) (fun h => h) (fun h => h) (fun h => h) (fun h => by cases h)
 
 end Gabbro.Core.Ref
