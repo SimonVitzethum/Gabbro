@@ -50,7 +50,7 @@ theorem secretRun_memorySafe : MemorySafe (State.empty fun _ => 0) secretRun := 
     simp only [secretRun, List.mem_cons, List.not_mem_nil, or_false, reduceCtorEq] at hmem
   unfold MemorySafe secretRun
   exact allSteps_step ⟨fun _ _ h => (by cases h), fun _ h => (by cases h), fun h => (by cases h), by omega,
-    by show (1 : Nat) + 1 ≤ 2 ^ 64; omega, secretLayout_pos,
+    by show (1 : Nat) + 1 ≤ 2 ^ 64; omega, fun off ty w _ hl => ⟨secretLayout_pos off ty w hl, secretLayout_fits off ty w hl⟩,
     fun _ _ hd => (by first | cases hd | (rw [durRegion_after _ _ hres] at hd; cases hd))⟩
     (allSteps_step ⟨⟨List.Mem.head _, _, rfl, rfl, rfl⟩, by show (1 : Nat) < 2 ^ 64; omega, _, rfl, Nat.le_refl _, Nat.lt_succ_self _, fun _ => rfl,
       rfl, fun _ => rfl, Nat.le_refl 1⟩
@@ -160,7 +160,7 @@ theorem totalLayoutRun_memorySafe_erfuellbar :
   unfold MemorySafe totalRun
   exact allSteps_step ⟨fun _ _ h => (by cases h), fun _ h => (by cases h), fun h => (by cases h), by omega,
       by show (10 : Nat) + 2 ≤ 2 ^ 64; omega,
-      (by intro off ty w hl; simp only [Option.some.injEq, Prod.mk.injEq] at hl; obtain ⟨-, hw⟩ := hl; omega),
+      (by intro off ty w hoff hl; simp only [Option.some.injEq, Prod.mk.injEq] at hl; obtain ⟨-, hw⟩ := hl; omega),
       fun _ _ hd => (by cases hd)⟩
     (allSteps_step ⟨⟨List.Mem.head _, _, rfl, rfl, rfl⟩, by show (11 : Nat) < 2 ^ 64; omega, _, rfl, by show (10 : Nat) ≤ 11; omega,
       by show (11 : Nat) < 10 + 2; omega, fun _ => rfl,
