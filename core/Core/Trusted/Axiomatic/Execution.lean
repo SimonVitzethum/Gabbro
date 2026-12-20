@@ -285,7 +285,7 @@ def Execution.domIdxFrom (x : Execution) (c : Ctx) (start : Nat) : Nat â†’ Nat Ã
   | 0 => (start, start)
   | n + 1 =>
     match x.event n with
-    | some (.switchDomain c' d) =>
+    | some (.switchDomain c' d _) =>
         if c' == c then (d, (x.domIdxFrom c start n).2) else x.domIdxFrom c start n
     | some (.spawn _ c' d) => if c' == c then (d, d) else x.domIdxFrom c start n
     | some .crash => ((x.domIdxFrom c start n).2, (x.domIdxFrom c start n).2)
