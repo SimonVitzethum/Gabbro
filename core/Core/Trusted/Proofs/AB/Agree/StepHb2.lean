@@ -153,7 +153,8 @@ theorem outside_of_no_spawn {code : Code} {hw : Hw} {outside device : Ctx → Bo
   | false =>
     have hWF := hE.1
     obtain ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, hctxs⟩ := hE
-    obtain ⟨evs, hEv, hcInfo⟩ := hctxs e.ctx
+    have hcE := hctxs e.ctx
+    obtain ⟨evs, hEv, hcInfo⟩ := hcE
     have hmem : (i, e) ∈ evs := hEv.1 i e he (Or.inl ⟨rfl, hof⟩)
     have hne : e ≠ .crash := by
       intro hcr
