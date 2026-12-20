@@ -94,6 +94,12 @@ inductive SEv where
   /-- The host restored a snapshot of the whole state (row 27, `noRestore`): host history,
     threads, memory and clock back to an earlier state of the run. -/
   | restore
+  /-- An eviction writes the word `word` back torn (row 11 absent, `persistAtomic8 = false`):
+    bit `i` of `mask` (below 256) set means byte `i` of the word comes from memory, else it
+    keeps its durable byte. -/
+  | evictTorn (word mask : Nat)
+  /-- A flush completion writes the word at `addr` back torn (as `evictTorn`). -/
+  | flushTorn (k addr mask : Nat)
 
 /-- The thread after a row of the target table: `rcx`, `r11` and the flags as `u` gives them, `d` holds `v`. -/
 def Thread.afterRow (t : Thread) (u : Nat × Nat × Flags) (d : GReg) (v : Nat) : Thread :=

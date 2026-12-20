@@ -216,7 +216,8 @@ def CodeModel.AGuaranteesFrom (M : CodeModel) (p : String) (hw : Hw) (s : State)
     SwitchesDeclared (M.decl p) s (emitted CEv.emit es)
 /-- The guarantees of the B execution `x` of program `p`. -/
 def CodeModel.BGuarantees (M : CodeModel) (p : String) (hw : Hw) (x : Execution) : Prop :=
-  Consistent x (M.decl p).constDuration (M.decl p).budget (M.decl p).recover (M.decl p).outside ∧ MemoryWithin x (M.decl
+  Consistent x (M.decl p).constDuration (M.decl p).budget (M.decl p).recover (M.decl p).outside
+    hw.persistAtomic8 ∧ MemoryWithin x (M.decl
     p).memLimit ∧
     StoresWithinLabel x ∧ ClausesKept x ∧ OutsideCleared x hw (M.decl p).outside
       (fun c => if (M.decl p).device c then (M.decl p).level (M.initDom p c) else (M.decl p).clearance c)
@@ -235,7 +236,8 @@ def CodeModel.AList (M : CodeModel) (p : String) (hw : Hw) (es : List (Option CE
    Gabbro.Core.Ref.Erasure d.outside i r, Confinement i r, Gabbro.Core.Ref.LockDiscipline i r,
    Gabbro.Core.Ref.AskProvenance i r, Gabbro.Core.Ref.ConstTime d.constDuration i r,
    Gabbro.Core.Ref.RaceFree i r, Gabbro.Core.Ref.BudgetsMet d.budget i r, Gabbro.Core.Ref.Required i r,
-   Gabbro.Core.Ref.CrashConsistent d i r, CrashImages d i r, ClausesHold i r, BoundsMet d i r, Faithful i r,
+   Gabbro.Core.Ref.CrashConsistent d i r hw.persistAtomic8, CrashImages d i r hw.persistAtomic8,
+   ClausesHold i r, BoundsMet d i r, Faithful i r,
    Gabbro.Core.Ref.OutsideCleared d hw i r, DisjointRun i r, LockExclusiveRun r, TypedRun i r, AskOnceRun i r,
    SpawnOnceRun i r, StoresWithinLabelRun i r, SharesConfinedRun i r, ReadsFromRealRun i r,
    ReleasesDeclared d i r, Gabbro.Core.Axiomatic.ProtocolsKept d.protocol r, Gabbro.Core.Ref.ReachKept { d with
@@ -248,7 +250,7 @@ def bBuiltIn : List Nat := [0, 3, 10, 17, 18]
 /-- The legs of B for program `p` on the execution `x`, one by one. -/
 def CodeModel.BList (M : CodeModel) (p : String) (hw : Hw) (x : Execution) : List Prop :=
   let d := M.decl p
-  GuaranteeList x d.constDuration d.budget d.recover d.outside ++
+  GuaranteeList x d.constDuration d.budget d.recover d.outside hw.persistAtomic8 ++
   [MemoryWithin x d.memLimit, StoresWithinLabel x, ClausesKept x,
     Gabbro.Core.Axiomatic.OutsideCleared x hw d.outside
       (fun c => if d.device c then d.level (M.initDom p c) else d.clearance c) d.device, SharesConfined x,

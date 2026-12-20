@@ -86,28 +86,48 @@ def MustPersistStep (u : Nat) (l : Loc) (k : Nat) : Prop :=
   ∃ p, PersistsStep init run p l ∧ StepHb run u p ∧ p < k ∧ NoCrashStep run u p
 
 /-- `img` may be the durable contents at the crash `k`: the value of an update that may persist and that no certainly
-durable update replaced, the initial durable
+    durable update replaced, the initial durable
     word where no update certainly persists, or the initial word itself where a persist or write-back before any update
-    happen-before it made it durable. -/
-def DurableImageStep (k : Nat) (img : Loc → Nat) : Prop :=
-  ∀ l, (∃ u r, run[u]? = some r ∧ UpdatesStep init run u l ∧
-          r.updateValue (init.after (run.take u)) (img l) ∧ u < k ∧
-          MayPersistStep init run u l k ∧
-          ∀ u', UpdatesStep init run u' l → StepHb run u u' → u' < k → MustPersistStep init run u' l k → False) ∨
-       (img l = init.durable l ∧ ∀ u, UpdatesStep init run u l → u < k → MustPersistStep init run u l k → False) ∨
-       (∃ p, PersistsStep init run p l ∧ p < k ∧
-          (∀ c, c < p → run[c]? ≠ some .crash) ∧
-          img l = init.word l ∧
-          (∀ u, UpdatesStep init run u l → StepHb run u p → False) ∧
-          ∀ u, UpdatesStep init run u l → u < k → MustPersistStep init run u l k → False)
+    happen-before it made it durable. Without word atomicity (`atomic = false`, no row 11) the
+    word may instead be torn byte-wise between the initial contents and the values of updates
+    that may persist, except that a certainly durable update's value is replaced only by an
+    update that does not happen-before it (its persist completed before the crash). -/
+def DurableImageStep (k : Nat) (img : Loc → Nat) (atomic : Bool := true) : Prop :=
+  match atomic with
+  | true => ∀ l, (∃ u r, run[u]? = some r ∧ UpdatesStep init run u l ∧
+            r.updateValue (init.after (run.take u)) (img l) ∧ u < k ∧
+            MayPersistStep init run u l k ∧
+            ∀ u', UpdatesStep init run u' l → StepHb run u u' → u' < k → MustPersistStep init run u' l k → False) ∨
+         (img l = init.durable l ∧ ∀ u, UpdatesStep init run u l → u < k → MustPersistStep init run u l k → False) ∨
+         (∃ p, PersistsStep init run p l ∧ p < k ∧
+            (∀ c, c < p → run[c]? ≠ some .crash) ∧
+            img l = init.word l ∧
+            (∀ u, UpdatesStep init run u l → StepHb run u p → False) ∧
+            ∀ u, UpdatesStep init run u l → u < k → MustPersistStep init run u l k → False)
+  | false => ∀ l, (∃ u r, run[u]? = some r ∧ UpdatesStep init run u l ∧ u < k ∧
+            MayPersistStep init run u l k ∧
+            TornOf (fun a => (a = init.durable l ∨ a = init.word l ∨
+              ∃ u' r', run[u']? = some r' ∧ UpdatesStep init run u' l ∧ MayPersistStep init run u' l k ∧
+                r'.updateValue (init.after (run.take u')) a) ∧
+              ∀ u* r* v*, run[u*]? = some r* → MustPersistStep init run u* l k →
+                r*.updateValue (init.after (run.take u*)) v* → a = v* ∨
+                ∃ u' r', run[u']? = some r' ∧ UpdatesStep init run u' l ∧ MayPersistStep init run u' l k ∧
+                  r'.updateValue (init.after (run.take u')) a ∧ ¬ StepHb run u' u*) (img l)) ∨
+         (TornOf (fun a => a = init.durable l) (img l) ∧
+            ∀ u, UpdatesStep init run u l → u < k → MustPersistStep init run u l k → False) ∨
+         (∃ p, PersistsStep init run p l ∧ p < k ∧
+            (∀ c, c < p → run[c]? ≠ some .crash) ∧
+            TornOf (fun a => a = init.durable l ∨ a = init.word l) (img l) ∧
+            (∀ u, UpdatesStep init run u l → StepHb run u p → False) ∧
+            ∀ u, UpdatesStep init run u l → u < k → MustPersistStep init run u l k → False)
 
 end
 
 /-- Crash images: wherever a crash comes, every durable contents it may fall back to in any order of the run's unordered
 steps satisfies the declared recovery
     invariant. -/
-def CrashImages (decl : Decl) (init : State) (run : Run) : Prop :=
-  ∀ k, run[k]? = some .crash → ∀ img, DurableImageStep init run k img → decl.recover img = true
+def CrashImages (decl : Decl) (init : State) (run : Run) (atomic : Bool := true) : Prop :=
+  ∀ k, run[k]? = some .crash → ∀ img, DurableImageStep init run k img atomic → decl.recover img = true
 
 /-- The guarantees of a run, as the named properties of `Properties` and `Properties2`. -/
 structure RunGuarantees (decl : Decl) (init : State) (run : Run) (hw : Hw) : Prop where
@@ -124,8 +144,8 @@ structure RunGuarantees (decl : Decl) (init : State) (run : Run) (hw : Hw) : Pro
   raceFree : RaceFree init run
   budgetsMet : BudgetsMet decl.budget init run
   required : Required init run
-  crashConsistent : CrashConsistent decl init run
-  crashImages : CrashImages decl init run
+  crashConsistent : CrashConsistent decl init run hw.persistAtomic8
+  crashImages : CrashImages decl init run hw.persistAtomic8
   clausesHold : ClausesHold init run
   boundsMet : BoundsMet decl init run
   faithful : Faithful init run
