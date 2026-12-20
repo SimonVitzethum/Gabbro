@@ -167,7 +167,7 @@ theorem freshFree_append_alloc {dom : Ctx → Domain} {dur : Option (Nat × Nat)
           by_cases hcov : base ≤ l ∧ l < base + size
           · exfalso
             exact absurd (hupd.mpr (by refine ⟨?_, hcov.1, hcov.2⟩; intro hh; rw [hkf] at hh; cases hh)) (hcl1 (fun _ hl' => False.elim hl'))
-          · simp only [decide_eq_false hcov, hcov, Bool.false_or, Bool.not_false, eq_self_iff_true]
+          · simp only [decide_eq_false hcov, hcov, decide_false, Bool.not_false, not_false_eq_true, eq_self_iff_true, Bool.false_or]
         · simp only [readStep, Option.some.injEq, reduceCtorEq] at heq
   ·
     simp only [Step.apply, PendingAt, readStep, hevlen, reduceCtorEq, hpt]
