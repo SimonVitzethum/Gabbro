@@ -24,7 +24,8 @@ theorem p0_witnesses : ∃ h hw, M0.rowsHold p0 h ∧ M0.hwOkS p0 hw ∧
     bufferSampling := false, specBarrier := true, specFollowsCode := true, cpuFaults := false,
     faults := false, crashes := false, dmaCoherent := true, iommuFlushOnRevoke := true,
     persistAtomic8 := true, blindHost := false, specWindow := 0, imageIntact := true,
-    fair := true, fairBound := 1 } with hhdef
+    fair := true, fairBound := 1, noUndeclaredAccess := true,
+    residentPrivate := true, noPhysicalObservation := true, noRestore := true } with hhdef
   set hw : S.SHw := { S.shwZero with
     hash := h.hash, mac := h.mac, keyOf := h.keyOf,
     retAddr := fun i => i % 2 ^ 32, doit := true, fixedFreq := true, valPrefetch := false,
@@ -52,7 +53,7 @@ theorem p0_witnesses : ∃ h hw, M0.rowsHold p0 h ∧ M0.hwOkS p0 hw ∧
   · intro i hi
     rw [p0_rowsOf] at hi
     simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hi
-    rcases hi with rfl | rfl | rfl | rfl
+    rcases hi with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
     · show h.cpuFaults = false
       rfl
     · show h.faults = false
@@ -60,10 +61,14 @@ theorem p0_witnesses : ∃ h hw, M0.rowsHold p0 h ∧ M0.hwOkS p0 hw ∧
     · show h.imageIntact = true
       rfl
     · exact ⟨rfl, Nat.zero_lt_one⟩
+    · rfl
+    · rfl
+    · rfl
+    · rfl
   · intro i hi
     rw [p0_rowsOfS] at hi
     simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hi
-    rcases hi with rfl | rfl | rfl | rfl
+    rcases hi with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
     · show h.cpuFaults = false
       rfl
     · show h.faults = false
@@ -71,6 +76,10 @@ theorem p0_witnesses : ∃ h hw, M0.rowsHold p0 h ∧ M0.hwOkS p0 hw ∧
     · show h.imageIntact = true
       rfl
     · exact ⟨rfl, Nat.zero_lt_one⟩
+    · rfl
+    · rfl
+    · rfl
+    · rfl
   · intro hc
     change (false = true) at hc
     cases hc
@@ -101,7 +110,7 @@ theorem p0_witnesses : ∃ h hw, M0.rowsHold p0 h ∧ M0.hwOkS p0 hw ∧
     obtain ⟨i, hi, hm⟩ := hcon
     rw [p0_rowsOfS] at hi
     simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hi
-    rcases hi with rfl | rfl | rfl | rfl <;> omega
+    rcases hi with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> omega
   · intro c
     constructor
     · intro hc
@@ -112,11 +121,11 @@ theorem p0_witnesses : ∃ h hw, M0.rowsHold p0 h ∧ M0.hwOkS p0 hw ∧
       rw [p0_rowsOfS] at hi
       simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hi
       exfalso
-      rcases hi with rfl | rfl | rfl | rfl <;> omega
+      rcases hi with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> omega
   · intro i hi
     rw [p0_rowsOfS] at hi
     simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hi
-    rcases hi with rfl | rfl | rfl | rfl <;> refine ⟨by omega, by omega, by omega, by omega⟩
+    rcases hi with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> refine ⟨by omega, by omega, by omega, by omega⟩
 
 /-- Some hardware choice satisfies the selected rows of `p0`. -/
 theorem p0_rowsHold_witness : ∃ h, M0.rowsHold p0 h := by
