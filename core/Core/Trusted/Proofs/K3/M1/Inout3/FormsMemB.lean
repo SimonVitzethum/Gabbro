@@ -312,7 +312,7 @@ theorem hb_append_iff_gen {y : Execution} (hWF : y.WellFormed)
           (Or.inl ⟨h, csh, ddsh, shpsh, c, h2, hiEv', hjEv', hbase, hgen, hij2, hnoc', hctx, hnosp'⟩)))))))))
         · obtain ⟨hh, ee, ll, hnew, hdrainEq⟩ := hdrain
           refine Hb.sw (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
-            ⟨hh, ee, ll, ?_, ?_⟩))))))))))
+            ⟨hh, ee, ll, ?_, ?_⟩)))))))))
           · exact ⟨(hevEq hi).symm.trans hnew.1, hnew.2.1, hnew.2.2.1, hnew.2.2.2.1,
               fun w' h' e' hw1 hw2 hev hw3 hl =>
                 hnew.2.2.2.2.1 w' h' e' hw1 hw2
@@ -442,7 +442,7 @@ theorem hb_append_iff_gen {y : Execution} (hWF : y.WellFormed)
           (Or.inl ⟨h, csh, ddsh, shpsh, c, h2, hiEv', hjEv', hbase, hgen, hij2, hnoc', hctx, hnosp'⟩)))))))))
         · obtain ⟨hh, ee, ll, hnew, hdrainEq⟩ := hdrain
           refine Hb.sw (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
-            ⟨hh, ee, ll, ?_, ?_⟩))))))))))
+            ⟨hh, ee, ll, ?_, ?_⟩)))))))))
           · exact ⟨(hevEq hi).trans hnew.1, hnew.2.1, hnew.2.2.1, hnew.2.2.2.1,
               fun w' h' e' hw1 hw2 hev' hw3 hl =>
                 hnew.2.2.2.2.1 w' h' e' hw1 hw2 ((hevEq (show w' < y.size by omega)).symm.trans hev') hw3 hl,
