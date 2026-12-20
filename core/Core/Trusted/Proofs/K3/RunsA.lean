@@ -276,12 +276,14 @@ theorem outsideStep_p0_class {h : Hw} (hf : h.faults = false)
   · rw [hnd] at hOut
     cases hOut.1
   · cases hOut
-  · rename_i ll hres hr2
-    rw [hrp] at hres
-    cases hres
-  · rename_i ll hres hr2
-    rw [hnpo] at hres
-    cases hres
+  · first
+      | (rename_i ll hres hr2; rw [hrp] at hres; cases hres)
+      | (rename_i hres hr2; rw [hrp] at hres; cases hres)
+      | simp only [hrp, Bool.true_eq_false] at *
+  · first
+      | (rename_i ll hres hr2; rw [hnpo] at hres; cases hres)
+      | (rename_i hres hr2; rw [hnpo] at hres; cases hres)
+      | simp only [hnpo, Bool.true_eq_false] at *
   · cases hOut
 
 /-- Step classification at `p0`: from an invariant state, a step of machine A at `p0` under
@@ -497,6 +499,8 @@ theorem a_class_p0 {h : Hw} (hrows : M0.rowsHold p0 h) {es : List (Option CEv)} 
     (hr : ReachesBy (M0.step p0 h) (M0.init p0) es u) :
     P0Inv u ∧ (∀ e ∈ es, ∃ s, @P0EvForm s e) ∧ (∀ st ∈ emitted CEv.emit es, AllowedStep st) := by
   obtain ⟨hf, hc⟩ := p0_rowsHold_faultfree hrows
-  exact a_class hf hc p0Inv_init hr
+  exact a_class hf hc (hr.1 24 (by rw [p0_rowsOf]; decide))
+    (hr.1 25 (by rw [p0_rowsOf]; decide)) (hr.1 26 (by rw [p0_rowsOf]; decide))
+    (hr.1 27 (by rw [p0_rowsOf]; decide)) p0Inv_init hr
 
 end Gabbro.Core.Goal
