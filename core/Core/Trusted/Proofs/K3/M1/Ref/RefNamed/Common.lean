@@ -56,7 +56,7 @@ theorem refHwExists : ∃ h : Hw, h.PlatformOk ∧ h.faults = false ∧ h.cpuFau
     · exact rfl
     · exact rfl
     · exact rfl
-    · exact ⟨rfl, by decide⟩
+    · exact ⟨rfl, Nat.zero_lt_one⟩
     · exact rfl
     · exact rfl
     · exact rfl
