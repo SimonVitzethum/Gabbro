@@ -69,8 +69,9 @@ theorem xShare_noSw : ∀ i j, ¬ Sw xShare i j := by
       rcases hi1 with ⟨hi0, he⟩ | ⟨hi1, he⟩ <;> rcases hj with ⟨hj0, _⟩ | ⟨hj1, _⟩ <;>
         first | omega | cases he
     all_goals
-      have hc := xShare_cases _ _ hi
-      rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
+      first
+        | (have hc := xShare_cases _ _ hi; rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq)
+        | (rcases hi with hi | hi <;> (have hc := xShare_cases _ _ hi; rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq))
   · have hc := xShare_cases i _ hi
     rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
   · have hc := xShare_cases i _ hi
@@ -113,8 +114,7 @@ theorem xShare_noEndsLoses : (∀ f base gen, ¬ xShare.Ends f base gen) ∧
       rcases xShare_mem_cases (xShare_mem_of heq) with h | h <;> cases h
   · intro c h l hL
     simp only [Execution.Loses] at hL
-    rcases hL with ⟨d, a, _, heq⟩ | ⟨d, _, heq⟩ | heq | heq | heq | heq | heq | heq | ⟨_, _, heq⟩ | ⟨d, heq⟩ <;>
-    rcases hL with ⟨d, a, _, heq⟩ | ⟨d, _, heq⟩ | heq | heq | ⟨_, heq, -, -⟩ | heq | heq | ⟨_, _, heq⟩ | ⟨d, heq⟩ <;>
+    rcases hL with ⟨d, a, _, heq⟩ | ⟨d, _, heq⟩ | heq | heq | ⟨_, heq, -, -⟩ | heq | heq | heq | heq | ⟨_, _, heq⟩ | ⟨d, heq⟩ <;>
       rcases xShare_mem_cases (xShare_mem_of heq) with h | h <;> cases h
 
 /-- The share run is spatially safe: it has no access. -/
@@ -148,16 +148,9 @@ theorem xShare_temporal : Temporal xShare := by
         · cases heq2
       have hb0 : b = 0 := by
         rcases xShare_cases b _ heq' with ⟨h, _⟩ | ⟨_, heq2⟩
+        · exact h
+        · cases heq2
       exact ha0.trans hb0.symm
-    obtain ⟨c, dur, _, _, heq⟩ := hca
-    obtain ⟨c', dur', _, _, heq'⟩ := hcb
-    have ha0 : a = 0 := by
-      rcases xShare_cases a _ heq with ⟨h, _⟩ | ⟨_, heq2⟩
-      · exact h
-      · cases heq2
-    have hb0 : b = 0 := by
-      rcases xShare_cases b _ heq' with ⟨h, _⟩ | ⟨_, heq2⟩
-    exact ha0.trans hb0.symm
   · intro i l w h e hi _
     rcases xShare_cases i _ hi with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
 
@@ -185,17 +178,9 @@ theorem xShare_disjointRace : Disjoint xShare ∧ RaceFree xShare := by
         · cases heq2
       have hb0 : b = 0 := by
         rcases xShare_cases b _ heq' with ⟨h, _⟩ | ⟨_, heq2⟩
+        · exact h
+        · cases heq2
       exact absurd (ha0.trans hb0.symm) hne
-  · intro i j h1 e1 a1 d1 h2 e2 a2 d2 hi
-    obtain ⟨c, dur, _, _, heq⟩ := ha
-    obtain ⟨c', dur', _, _, heq'⟩ := hb
-    have ha0 : a = 0 := by
-      rcases xShare_cases a _ heq with ⟨h, _⟩ | ⟨_, heq2⟩
-      · exact h
-      · cases heq2
-    have hb0 : b = 0 := by
-      rcases xShare_cases b _ heq' with ⟨h, _⟩ | ⟨_, heq2⟩
-    exact absurd (ha0.trans hb0.symm) hne
   · refine ⟨?_, ?_, ?_⟩
     intro i j h1 e1 a1 d1 h2 e2 a2 d2 hi
     rcases xShare_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
