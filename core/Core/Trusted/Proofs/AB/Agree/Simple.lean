@@ -58,169 +58,10 @@ theorem agree_reach {decl : Decl} {dom : Ctx → Domain} {run : Run} (h : ReachK
   generalize run[i] = r at h'
   cases r <;> first | exact h' | trivial
 
-<<<<<<< HEAD
-/-- Every access of the reading of a memory-safe run goes to a slot its cell declares, with its type and
-    width. -/
-theorem agree_typed {dom : Ctx → Domain} {run : Run} (h : MemorySafe (State.empty dom dR) run)
-    (hres : ∀ snap : Snap, .restore snap ∉ run) :
-    Typed (readX dom dR run) := by
-  refine ⟨?_, fun i c hd d shp he => ?_, fun i c hd he => ?_,
-    fun i c base size gen owner label kind purpose du ly shp he b n hdr => ?_,
-    fun i l v he => ?_, fun i l v he => ?_, fun i c pc r v hh npc he => ?_,
-    fun i l v he => ?_, fun i l v he => ?_, ?_, ?_⟩
-  rotate_left
-  · obtain ⟨hk, hstep⟩ := reading_at (he : (readRun (State.empty dom dR) [] run)[i]? = _)
-    have hms := allSteps_at h hk
-    generalize run[i] = r at hstep hms
-    cases r with
-    | free c' via d' shp =>
-      cases hstep
-      exact hms.2
-    | _ => cases hstep
-  · obtain ⟨hk, hstep⟩ := reading_at (he : (readRun (State.empty dom dR) [] run)[i]? = _)
-    have hms := allSteps_at h hk
-    generalize run[i] = r at hstep hms
-    cases r with
-    | erase c' via =>
-      cases hstep
-      exact hms.2
-    | _ => cases hstep
-  · obtain ⟨hk, hstep⟩ := reading_at (he : (readRun (State.empty dom dR) [] run)[i]? = _)
-    have hms := allSteps_at h hk
-    generalize run[i] = r at hstep hms
-    cases r with
-    | alloc c0 b0 s0 l0 k0 p0 d0 ly0 e0 shp =>
-      injection hstep with _ hb0 hs0
-      subst hb0
-      subst hs0
-      exact hms.2.2.2.2.2.2 b n (by rw [empty_after_durRegion _ _ _ (fun snap hmem => hres snap (List.mem_of_mem_take hmem))]; exact hdr)
-    | _ => cases hstep
-  · obtain ⟨hk, hstep⟩ := reading_at he
-    have hms := allSteps_at h hk
-    generalize run[i] = r at hstep hms
-    cases r with
-    | undRead l' =>
-      cases hstep
-      exact False.elim hms
-    | _ => cases hstep
-  · obtain ⟨hk, hstep⟩ := reading_at he
-    have hms := allSteps_at h hk
-    generalize run[i] = r at hstep hms
-    cases r with
-    | undWrite l' v' =>
-      cases hstep
-      exact False.elim hms
-    | _ => cases hstep
-  · obtain ⟨hk, hstep⟩ := reading_at he
-    have hms := allSteps_at h hk
-    generalize run[i] = r at hstep hms
-    cases r with
-    | undReg c' pc' r' v' cap' npc' =>
-      cases hstep
-      exact False.elim hms
-    | _ => cases hstep
-  · obtain ⟨hk, hstep⟩ := reading_at he
-    have hms := allSteps_at h hk
-    generalize run[i] = r at hstep hms
-    cases r with
-    | copyOut l' =>
-      cases hstep
-      exact False.elim hms
-    | _ => cases hstep
-  · obtain ⟨hk, hstep⟩ := reading_at he
-    have hms := allSteps_at h hk
-    generalize run[i] = r at hstep hms
-    cases r with
-    | physObs l' =>
-      cases hstep
-      exact False.elim hms
-    | _ => cases hstep
-  · intro i hd e he
-    obtain ⟨hk, hstep⟩ := reading_at (he : (readRun (State.empty dom dR) [] run)[i]? = _)
-    have hms := allSteps_at h hk
-    generalize run[i] = r at hstep hms
-    cases r with
-    | devWrite c via ev =>
-      cases hstep
-      obtain ⟨_, ⟨_, cell, hcell, _, hgen⟩, _, cell', hcell', hlo, hhi, _, hly, hexec, hfit⟩ := hms
-      rw [hcell] at hcell'
-      cases hcell'
-      obtain ⟨n, c', du, shp', hnlt, hev⟩ := cells_created_kind dom run hres i (Nat.le_of_lt hk) via.loc cell hcell
-      have hposw : ∀ off ty w, off < cell.size → cell.layout off = some (ty, w) → 0 < w := by
-        obtain ⟨hnl, hsn⟩ := reading_at hev
-        have hmsn := allSteps_at h hnl
-        revert hsn hmsn
-        generalize run[n] = rn
-        intro hsn hmsn
-        cases rn with
-        | alloc c0 b0 s0 l0 k0 p0 d0 ly0 e0 shp =>
-          injection hsn with _ _ hs0 _ _ _ _ _ _ hly0 _
-          rw [hs0, hly0]
-          intro off ty w hoff hl
-          exact (hmsn.2.2.2.2.2.1 off ty w hoff hl).1
-        | _ => cases hsn
-      refine ⟨n, c', cell.size, cell.owner, cell.label, toCellKind cell.kind cell.exec, cell.purpose, du, cell.layout, shp', ?_, hnlt, hlo,
-        hly, hposw _ _ _ ((Nat.sub_lt_iff_lt_add' hlo).mpr hhi) hly, hfit, fun hw => ?_⟩
-      · show (readRun (State.empty dom dR) [] run)[n]? = _
-        rw [hev]
-        show some (Ev.alloc c' via.loc cell.size cell.gen cell.owner cell.label (toCellKind cell.kind cell.exec) cell.purpose du
-            cell.layout shp') =
-          some (Ev.alloc c' via.loc cell.size via.gen cell.owner cell.label (toCellKind cell.kind cell.exec) cell.purpose du
-            cell.layout shp')
-        rw [hgen]
-      · rw [hexec]
-        cases cell.kind <;> exact fun h => CellKind.noConfusion h
-    | _ => cases hstep
-  · intro i c base size gen owner label kind purpose du ly shp he
-    obtain ⟨hk, hstep⟩ := reading_at (he : (readRun (State.empty dom dR) [] run)[i]? = _)
-    have hms := allSteps_at h hk
-    generalize run[i] = r at hstep hms
-    cases r with
-    | alloc c0 b0 s0 l0 k0 p0 d0 ly0 e0 shp =>
-      cases hstep
-      exact hms.2.2.2.2.2.1
-    | _ => cases hstep
-  intro i hd e a d he
-  obtain ⟨hk, hstep⟩ := reading_at (he : (readRun (State.empty dom dR) [] run)[i]? = _)
-  have hms := allSteps_at h hk
-  generalize run[i] = r at hstep hms
-  cases r with
-  | access c via ev a' d' =>
-    cases hstep
-    obtain ⟨⟨_, cell, hcell, _, hgen⟩, _, cell', hcell', hlo, hhi, _, hly, hexec, hfit⟩ := hms
-    rw [hcell] at hcell'
-    cases hcell'
-    obtain ⟨n, c', du, shp', hnlt, hev⟩ := cells_created_kind dom run hres i (Nat.le_of_lt hk) via.loc cell hcell
-    have hposw : ∀ off ty w, off < cell.size → cell.layout off = some (ty, w) → 0 < w := by
-      obtain ⟨hnl, hsn⟩ := reading_at hev
-      have hmsn := allSteps_at h hnl
-      revert hsn hmsn
-      generalize run[n] = rn
-      intro hsn hmsn
-      cases rn with
-      | alloc c0 b0 s0 l0 k0 p0 d0 ly0 e0 shp =>
-        injection hsn with _ _ hs0 _ _ _ _ _ _ hly0 _
-        rw [hs0, hly0]
-        intro off ty w hoff hl
-        exact (hmsn.2.2.2.2.2.1 off ty w hoff hl).1
-      | _ => cases hsn
-    refine ⟨n, c', cell.size, cell.owner, cell.label, toCellKind cell.kind cell.exec, cell.purpose, du, cell.layout, shp', ?_, hnlt, hlo,
-        hly, hposw _ _ _ ((Nat.sub_lt_iff_lt_add' hlo).mpr hhi) hly, hfit, fun hw => ?_⟩
-    · show (readRun (State.empty dom dR) [] run)[n]? = _
-      rw [hev]
-      show some (Ev.alloc c' via.loc cell.size cell.gen cell.owner cell.label (toCellKind cell.kind cell.exec) cell.purpose du
-          cell.layout shp') =
-        some (Ev.alloc c' via.loc cell.size via.gen cell.owner cell.label (toCellKind cell.kind cell.exec) cell.purpose du
-          cell.layout shp')
-      rw [hgen]
-    · rw [hexec hw]
-      cases cell.kind <;> exact fun h => CellKind.noConfusion h
-  | _ => cases hstep
-=======
 /-- One step leaves the creator of a creation recorded, unless it creates the cell
     at that base and generation (the creator step of `NoLeakParts`, restated here
     to keep the import order). -/
-theorem creator_apply_step (s : State) (r : Step) (base g : Nat) :
+theorem creator_apply_step (s : State) (r : Step) (hr : ∀ snap : Snap, r ≠ .restore snap) (base g : Nat) :
     (Step.apply s r).creator base g = s.creator base g ∨
       ∃ c₂ s₂ lb₂ kd₂ p₂ du₂ ly₂ ex₂ shp₂,
         r = .alloc c₂ base s₂ lb₂ kd₂ p₂ du₂ ly₂ ex₂ shp₂ ∧
@@ -234,11 +75,13 @@ theorem creator_apply_step (s : State) (r : Step) (base g : Nat) :
       exact Or.inr ⟨_, _, _, _, _, _, _, _, shp₂, rfl, rfl⟩
     · rw [if_neg h]
       exact Or.inl rfl
+  | restore snap => exact (hr snap rfl).elim
   | _ => exact Or.inl rfl
 
 /-- A live cell after one step was already there with the same generation before it, or the
     step is the allocation that created it at that base. -/
 theorem cells_before_of_after {s : State} {r : Step} {loc : Nat} {cell : Cell}
+    (hr : ∀ snap : Snap, r ≠ .restore snap)
     (h : (Step.apply s r).cells loc = some cell) (hlive : cell.state = .live) :
     (∃ cell0, s.cells loc = some cell0 ∧ cell0.gen = cell.gen ∧ cell0.state = .live) ∨
     (∃ c₂ sz lb kd p du ly ex shp, r = .alloc c₂ loc sz lb kd p du ly ex shp ∧
@@ -306,11 +149,13 @@ theorem cells_before_of_after {s : State} {r : Step} {loc : Nat} {cell : Cell}
         rw [hc] at h
         cases h
         cases hlive
+    | restore snap => exact (hr snap rfl).elim
     | _ => cases ht
 
 /-- The creator of a live cell recorded at `i` allocated it in the reading, by that
     context and with that generation. -/
-theorem creator_reading_alloc {dom : Ctx → Domain} {run : Run} :
+theorem creator_reading_alloc {dom : Ctx → Domain} {run : Run}
+    (hres : ∀ snap : Snap, .restore snap ∉ run) :
     ∀ {i : Nat}, i ≤ run.length → ∀ {c : Ctx} {via : Cap},
       ((State.empty dom dR).after (run.take i)).creator via.loc via.gen = c →
       (∃ cell, ((State.empty dom dR).after (run.take i)).cells via.loc = some cell ∧
@@ -346,12 +191,14 @@ theorem creator_reading_alloc {dom : Ctx → Domain} {run : Run} :
           (((State.empty dom dR).after (run.take i)).dom c₂) lb (toCellKind kd ex) p du ly shp)
       rw [reading_at_step hri]
       simp only [readStep, helim]
-    rcases creator_apply_step ((State.empty dom dR).after (run.take i)) run[i] via.loc via.gen with
+    rcases creator_apply_step ((State.empty dom dR).after (run.take i)) run[i]
+        (fun snap heq => hres snap (heq ▸ List.getElem_mem hnl)) via.loc via.gen with
       hleft | ⟨c₂, s₂, lb₂, kd₂, p₂, du₂, ly₂, ex₂, shp₂, hr, helim⟩
     · -- creator before the step, and the cell was already there or the step created it
       have hcri : ((State.empty dom dR).after (run.take i)).creator via.loc via.gen = c :=
         hleft.symm.trans hcr
-      rcases cells_before_of_after hcell hlive with ⟨cell0, hc0, hg0, hl0⟩ |
+      rcases cells_before_of_after (fun snap heq => hres snap (heq ▸ List.getElem_mem hnl)) hcell hlive with
+        ⟨cell0, hc0, hg0, hl0⟩ |
         ⟨c₂, sz, lb, kd, p, du, ly, ex, shp, hr, helim⟩
       · obtain ⟨a, size, owner, label, kind, purpose, dur, ly, shp, ha, hev⟩ :=
           ih (by omega) hcri ⟨cell0, hc0, hg0.trans hgen, hl0⟩
@@ -381,7 +228,6 @@ theorem creator_reading_alloc {dom : Ctx → Domain} {run : Run} :
         rw [← hr] at hcc
         exact hcc.symm.trans hcr
       exact halloc_ev hri helim hc2
->>>>>>> 8dec99d5775850f5a825f23b7da6f79d15f25466
 
 /-- Every access of the reading of a memory-safe run lies in the extent of the cell its handle names, and
     writes only through a writable handle. -/

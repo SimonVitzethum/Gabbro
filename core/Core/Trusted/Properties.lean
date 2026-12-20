@@ -80,9 +80,6 @@ def Usable (s : State) (c : Ctx) (cap : Cap) : Prop :=
     passes only a usable handle; a spawn's once-per-start confinement is `Confinement`'s
     conjunct beside this one. Executable memory holds code only (it is of kind data)
     and is never written; A runs only the instructions of its code, never memory, so no
-<<<<<<< HEAD
-    written data is executed. -/
-=======
     written data is executed. A queued device write (`devWrite`) is checked exactly as a writing
     access, and its drain exactly as the visibility of that write: the pending entry's handle must
     still name the live cell of its generation, in extent, layout, width end and non-executability,
@@ -91,7 +88,6 @@ def Usable (s : State) (c : Ctx) (cap : Cap) : Prop :=
     from an admissible start the creator field names the allocating context of every live
     cell (`creator_live` in the proofs), so its default `0` at unallocated generations
     never satisfies the free clause for a live cell. -/
->>>>>>> 8dec99d5775850f5a825f23b7da6f79d15f25466
 def memorySafeAt (s : State) : Step → Prop
   | .alloc _ base size _ kind _ _ layout exec _ =>
       (∀ b cell, s.cells b = some cell → cell.state ≠ .freed → b + cell.size ≤ base ∨ base + size ≤ b) ∧
@@ -180,8 +176,10 @@ def Step.ofHw : Step → Bool
   | _ => false
 
 /-- The index in the event list of the event-recording step at step `i`: the recorded events
-    before it. A drain of a memory-safe run records the drained write, so the count below is the
-    event-list index of an access or device write (and of its drain) in such a run. -/
+    before it. The count includes every `drainDev` step, also one with nothing queued, which
+    records no event; so the count is the event-list index of an access or device write (and of its
+    drain) only in a memory-safe run, where a drain requires a queued entry
+    (`memorySafeAt .drainDev`). Outside such a run the count can point past the event list. -/
 def evIndex (run : Run) (i : Nat) : Nat := ((run.take i).filter Step.isEvent).length
 
 /-- Step `i` synchronises with the later step `j` of the run: a lock released and then acquired with nothing of the lock
@@ -217,7 +215,10 @@ between, a context spawned and its steps, a
      context of the program other than `0` is started only by a spawn, so an access of a spawned context before a
      revoke stays unordered unless the program synchronises it). Without row `21` a device keeps writing through
      its stale translation cache after the revoke; those legs read that behaviour otherwise, so no edge is claimed
-     for it here. B carries the same edge (`Sw` there). -/
+      for it here. B carries the same edge (`Sw` there). A queued device write and the drain that
+      completes it also synchronise (the newest queued write at the drained word, no other drain of
+      that word and no crash between): the drain is the completion of the write, so a program that
+      is ordered after the write is ordered after its visibility. B carries this edge in `Sw`. -/
 def stepSync (run : Run) (i j : Nat) : Prop :=
   i < j ∧
   ((∃ c c' l r, run[i]? = some (.lockRelease c l) ∧ run[j]? = some (.lockAcquire c' l r) ∧
@@ -316,7 +317,11 @@ atomic, ordered by no happens-before; or a
     end unordered; or an access through a handle
     and an erasure of its cell unordered; or a word a comparison, nonce or wrap touches and a write of it unordered; or
     a comparison or nonce and a later end of its
-    cell unordered; or such a step and an erasure of the cell it touches unordered. -/
+    cell unordered; or such a step and an erasure of the cell it touches unordered; or an access
+    and the drain that makes a device write of another context visible at its word unordered (the
+    drain is the visibility point of the queued write; the write itself synchronises with its
+    drain, `stepSync`), a device write and an erasure of its cell unordered, or a drain and an
+    erasure covering the drained word unordered. -/
 def StepRace (init : State) (run : Run) (i j : Nat) : Prop :=
   (∃ c1 v1 e1 a1 d1 c2 v2 e2 a2 d2, run[i]? = some (.access c1 v1 e1 a1 d1) ∧
     run[j]? = some (.access c2 v2 e2 a2 d2) ∧ Conflict e1 e2 ∧
@@ -464,6 +469,7 @@ payload, the result of a release function, and
 def noDownFlowAt (s : State) : Step → Prop
   | .send _ m channel .. => Flows m.label channel
   | .access _ via ev _ _ => ev.kind.writes = true → Flows ev.label (cellLabel s via)
+  | .devWrite _ via ev => ev.kind.writes = true → Flows ev.label (cellLabel s via)
   | _ => True
 
 /-- No downward flow in a run: every step satisfies `noDownFlowAt`. -/
