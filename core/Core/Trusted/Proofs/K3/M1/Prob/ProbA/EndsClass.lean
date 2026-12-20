@@ -256,8 +256,8 @@ theorem ends_class {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaults = false
     · -- branch at `5`
       rw [hpc, ends_instr_elab] at hinstr
       simp only [show ¬(pEndsD.length + 3 = pEndsD.length) by omega,
-        show ¬(pEndsD.length + 3 = pEndsD.length + 1) by omega,
-        show ¬(pEndsD.length + 3 = pEndsD.length + 2) by omega, ↓reduceIte, Option.some.injEq] at hinstr
+        show ¬(pEndsD.length + 3 = pEndsD.length + 1) by omega, show ¬(pEndsD.length + 3 = pEndsD.length + 2) by omega,
+        ↓reduceIte, Option.some.injEq] at hinstr
       subst hinstr
       cases hexec with
       | branchTaken _ _ hreg =>
@@ -313,8 +313,7 @@ theorem ends_class {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaults = false
     · -- stop at `6` to ended
       rw [hpc, ends_instr_elab] at hinstr
       simp only [show ¬(pEndsD.length + 4 = pEndsD.length) by omega,
-        show ¬(pEndsD.length + 4 = pEndsD.length + 1) by omega,
-        show ¬(pEndsD.length + 4 = pEndsD.length + 2) by omega,
+        show ¬(pEndsD.length + 4 = pEndsD.length + 1) by omega, show ¬(pEndsD.length + 4 = pEndsD.length + 2) by omega,
         show ¬(pEndsD.length + 4 = pEndsD.length + 3) by omega, ↓reduceIte, Option.some.injEq] at hinstr
       subst hinstr
       cases hexec
@@ -343,10 +342,9 @@ theorem ends_class {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaults = false
     · -- loop take at `7` to `8`
       rw [hpc, ends_instr_elab] at hinstr
       simp only [show ¬(pEndsD.length + 5 = pEndsD.length) by omega,
-        show ¬(pEndsD.length + 5 = pEndsD.length + 1) by omega,
-        show ¬(pEndsD.length + 5 = pEndsD.length + 2) by omega,
-        show ¬(pEndsD.length + 5 = pEndsD.length + 3) by omega,
-        show ¬(pEndsD.length + 5 = pEndsD.length + 4) by omega, ↓reduceIte, Option.some.injEq] at hinstr
+        show ¬(pEndsD.length + 5 = pEndsD.length + 1) by omega, show ¬(pEndsD.length + 5 = pEndsD.length + 2) by omega,
+        show ¬(pEndsD.length + 5 = pEndsD.length + 3) by omega, show ¬(pEndsD.length + 5 = pEndsD.length + 4) by omega,
+        ↓reduceIte, Option.some.injEq] at hinstr
       subst hinstr
       cases hexec
       have hreg0A : ((u.ctl 0).atJoin (elaborateText p_ends)).reg 0 = 0 := hreg0
@@ -379,10 +377,8 @@ theorem ends_class {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaults = false
     · -- send at `8` to `9`
       rw [hpc, ends_instr_elab] at hinstr
       simp only [show ¬(pEndsD.length + 6 = pEndsD.length) by omega,
-        show ¬(pEndsD.length + 6 = pEndsD.length + 1) by omega,
-        show ¬(pEndsD.length + 6 = pEndsD.length + 2) by omega,
-        show ¬(pEndsD.length + 6 = pEndsD.length + 3) by omega,
-        show ¬(pEndsD.length + 6 = pEndsD.length + 4) by omega,
+        show ¬(pEndsD.length + 6 = pEndsD.length + 1) by omega, show ¬(pEndsD.length + 6 = pEndsD.length + 2) by omega,
+        show ¬(pEndsD.length + 6 = pEndsD.length + 3) by omega, show ¬(pEndsD.length + 6 = pEndsD.length + 4) by omega,
         show ¬(pEndsD.length + 6 = pEndsD.length + 5) by omega, ↓reduceIte, Option.some.injEq] at hinstr
       subst hinstr
       cases hexec
@@ -404,12 +400,10 @@ theorem ends_class {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaults = false
     · -- jump at `9` to `7`
       rw [hpc, ends_instr_elab] at hinstr
       simp only [show ¬(pEndsD.length + 7 = pEndsD.length) by omega,
-        show ¬(pEndsD.length + 7 = pEndsD.length + 1) by omega,
-        show ¬(pEndsD.length + 7 = pEndsD.length + 2) by omega,
-        show ¬(pEndsD.length + 7 = pEndsD.length + 3) by omega,
-        show ¬(pEndsD.length + 7 = pEndsD.length + 4) by omega,
-        show ¬(pEndsD.length + 7 = pEndsD.length + 5) by omega,
-        show ¬(pEndsD.length + 7 = pEndsD.length + 6) by omega, ↓reduceIte, Option.some.injEq] at hinstr
+        show ¬(pEndsD.length + 7 = pEndsD.length + 1) by omega, show ¬(pEndsD.length + 7 = pEndsD.length + 2) by omega,
+        show ¬(pEndsD.length + 7 = pEndsD.length + 3) by omega, show ¬(pEndsD.length + 7 = pEndsD.length + 4) by omega,
+        show ¬(pEndsD.length + 7 = pEndsD.length + 5) by omega, show ¬(pEndsD.length + 7 = pEndsD.length + 6) by omega,
+        ↓reduceIte, Option.some.injEq] at hinstr
       subst hinstr
       cases hexec
       refine ⟨⟨?_,
