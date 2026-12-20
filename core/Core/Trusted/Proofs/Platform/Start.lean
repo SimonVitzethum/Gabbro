@@ -2,6 +2,7 @@ module
 
 public import Core.Trusted.Platform.Start
 public import Core.Trusted.Axiomatic.ThreadBase
+public import Core.Trusted.Runs.CodeTransient
 
 @[expose] public section
 
