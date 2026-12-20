@@ -157,17 +157,17 @@ noncomputable def Execution.obsOf (x : Execution) (hw : Hw) (outside conf : Ctx 
         ∃ l, x.Covers h l ∧ x.ReadableLocLaterAt hw outside conf clearance ℓ i l) then
       some (.ended c h.base h.gen)
     else none
-  | some (.quarantine c h) =>
+  | some (.quarantine c h shp) =>
     if outside c = false ∧ (x.ReadableCell outside conf clearance ℓ h.base h.gen ∨
         ∃ l, x.Covers h l ∧ x.ReadableLocLaterAt hw outside conf clearance ℓ i l) then
       some (.ended c h.base h.gen)
     else none
-  | some (.revoke c h) =>
+  | some (.revoke c h shp) =>
     if outside c = false ∧ (x.ReadableCell outside conf clearance ℓ h.base h.gen ∨
         ∃ l, x.Covers h l ∧ x.ReadableLocLaterAt hw outside conf clearance ℓ i l) then
       some (.ended c h.base h.gen)
     else none
-  | some (.protect c h) =>
+  | some (.protect c h _) =>
     if outside c = false ∧ (x.ReadableCell outside conf clearance ℓ h.base h.gen ∨
         ∃ l, x.Covers h l ∧ x.ReadableLocLaterAt hw outside conf clearance ℓ i l) then
       some (.narrowed c h.base h.gen)
@@ -178,8 +178,8 @@ noncomputable def Execution.obsOf (x : Execution) (hw : Hw) (outside conf : Ctx 
     if outside c = false ∧ Observer outside clearance ℓ d then some (.gained d h) else none
   | some (.share c d h _) =>
     if outside c = false ∧ Observer outside clearance ℓ d then some (.gained d h) else none
-  | some (.endCtx c) => if outside c = false then some (.ctxEnded c) else none
-  | some (.preempt _ c _) => if outside c = false then some (.ctxEnded c) else none
+  | some (.endCtx c shp) => if outside c = false then some (.ctxEnded c) else none
+  | some (.preempt _ c _ shp) => if outside c = false then some (.ctxEnded c) else none
   | _ => none
 
 open Classical in
@@ -253,26 +253,41 @@ def Execution.SecretsZero (x : Execution) (outside : Ctx → Bool) (clearance : 
   ∀ i c d h shp, x.event i = some (.share c d h shp) → outside c = true → outside d = false →
     ¬ Flows (clearance c) ℓ → h.base = 0 ∧ h.gen = 0
 
-/-- The allocation requests of `x` in order, each with its outcome: the request is the acting context, the
-    size, the cell's label and the kind of the cell; the outcome is whether the provider granted it and, when
-    it did, the base it granted. A refused request has base `0`. The provider is a party of the run whose
-    choices a matching run may not remake freely (as S's host is pinned by `SameHostChoices`). -/
-def Execution.allocRequests (x : Execution) : List ((Ctx × Nat × Nat × Nat) × (Bool × Nat)) :=
+/-- An allocation request as the provider sees it: the acting context, the size, the kind, the purpose,
+    executability, the owner domain and the layout table. Duration and shape field are not part of it:
+    values of the run, not of the request. The cell label is an instruction immediate, hence a request
+    field a provider could see; it is excluded here by decision. -/
+def AllocRequestId := Ctx × Nat × Nat × Nat × Bool × Nat × List (Option (Nat × Nat))
+
+/-- The allocation requests of `x` in index order, each with its identity (`AllocRequestId`) and its
+    outcome: whether the provider granted it and, when it did, the base and generation granted; a
+    refusal has base and generation `0`. Grant and refusal of one request carry the same identity:
+    executability is derived from the `CellKind` on both sides (the recorded kind on a grant,
+    `CellKind.withExec kind ex` on a refusal), so `exec` outside data-to-code is inert on both. -/
+def Execution.allocRequests (x : Execution) :
+    List (AllocRequestId × (Bool × Nat × Nat)) :=
   (List.range x.size).filterMap fun i => match x.event i with
-    | some (.alloc c base size _ _ label kind _ _ _ _) =>
-        some ((c, size, label, match kind with
-          | .data => 0 | .key => 1 | .nonce => 2 | .code => 3), (true, base))
-    | some (.allocFail c size label kind _ _ _ _) =>
-        some ((c, size, label, match kind with
-          | .data => 0 | .key => 1 | .nonce => 2 | .code => 3), (false, 0))
+    | some (.alloc c base size gen owner label kind purpose dur ly shp) =>
+        some (((c, size, (match kind with
+            | .data => 0 | .key => 1 | .nonce => 2 | .code => 3), purpose,
+          (match kind with | .code => true | _ => false), owner,
+          (List.range size).map ly), (true, base, gen)))
+    | some (.allocFail c size label kind purpose dur ly ex owner shp) =>
+        some (((c, size, (match kind with
+            | .data => 0 | .key => 1 | .nonce => 2 | .code => 3), purpose,
+          (match kind.withExec ex with | .code => true | _ => false), owner,
+          (List.range size).map ly), (false, 0, 0)))
     | _ => none
 
-/-- The provider's choices are pinned between two runs: at the same place among the allocation requests,
-    where the two runs make the same request (context, size, label, kind), the provider answers it the same,
-    in grant or refusal and in the base granted; a request that differs may be answered differently. -/
+/-- The provider is a function of the request history: if two runs make the same sequence of request
+    identities (all contexts, in index order) up to and including one request, the provider answers
+    that request the same in both (grant or refusal, base and generation). An extra request before it
+    changes the history sequence, so the answer after such an insertion is not pinned. -/
 def Execution.SameAllocatorChoices (x x' : Execution) : Prop :=
-  ∀ (i : Nat) (a b : (Ctx × Nat × Nat × Nat) × (Bool × Nat)), x'.allocRequests[i]? = some a →
-    x.allocRequests[i]? = some b → a.1 = b.1 → a.2 = b.2
+  ∀ (l l' r r' : List (AllocRequestId × (Bool × Nat × Nat)))
+    (a b : AllocRequestId × (Bool × Nat × Nat)),
+    x.allocRequests = l ++ a :: r → x'.allocRequests = l' ++ b :: r' →
+    (l ++ [a]).map Prod.fst = (l' ++ [b]).map Prod.fst → a.2 = b.2
 
 /-- The first `j` events of `x`, with its relations restricted to them. -/
 def Execution.truncate (x : Execution) (j : Nat) : Execution := { x with size := j }

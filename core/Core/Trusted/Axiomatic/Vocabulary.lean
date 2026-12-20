@@ -65,15 +65,15 @@ inductive Ev where
   /-- The handle moves from `c` to `d`. -/
   | grant (c d : Ctx) (h : Handle) (auth : Option Nat) (shape : Nat)
   /-- The cell of the handle is quarantined: no further use. -/
-  | quarantine (c : Ctx) (h : Handle)
+  | quarantine (c : Ctx) (h : Handle) (shape : Nat)
   /-- A context ends. -/
-  | endCtx (c : Ctx)
+  | endCtx (c : Ctx) (shape : Nat)
   /-- A context creates the context `c'` in domain `d`. -/
   | spawn (c c' d : Nat)
   /-- A context waits for the end of `c'`. -/
   | join (c c' : Ctx)
   /-- A context changes its domain. -/
-  | switchDomain (c : Ctx) (d : Nat)
+  | switchDomain (c : Ctx) (d : Nat) (shape : Nat)
   /-- A clock reading. -/
   | clockRead (c : Ctx) (observed : Nat)
   /-- A cryptographic operation with a key handle, an optional nonce (its cell and the value read from it),
@@ -93,11 +93,11 @@ inductive Ev where
       read from (none: no update, the word was zero). -/
   | ctEq (c : Ctx) (a b : Handle) (dur : Nat) (aFrom bFrom : Option Nat)
   /-- The handle is made read-only. -/
-  | protect (c : Ctx) (h : Handle)
+  | protect (c : Ctx) (h : Handle) (shape : Nat)
   /-- A memory fence. -/
   | fence (c : Ctx) (order : Order)
   /-- A lent handle is revoked. -/
-  | revoke (c : Ctx) (h : Handle)
+  | revoke (c : Ctx) (h : Handle) (shape : Nat)
   /-- The contents of the handle's cell are erased to zero. -/
   | erase (c : Ctx) (h : Handle)
   /-- The context reaches the point `p`. -/
@@ -133,19 +133,17 @@ inductive Ev where
   | glitch (c : Ctx) (pc r v : Nat) (h : Handle)
   /-- Context `c` forces context `c'` out: `c'` ends between two of its instructions, and the handles `hs` it
       held pass to `c`. -/
-  | preempt (c c' : Ctx) (hs : List Handle)
+  | preempt (c c' : Ctx) (hs : List Handle) (shape : Nat)
   /-- An allocation of `c` the provider refuses (always one no base admits): nothing is created, and the acting
       context receives the empty handle. In the program order of `c`, like an allocation. -/
   | allocFail (c : Ctx) (size : Nat) (label : Nat) (kind : CellKind) (purpose dur : Nat)
-      (layout : Nat → Option (Nat × Nat)) (exec : Bool)
-  /-- A write of an outside party on hardware without coherent DMA (row 13): recorded like an
-    outside write, but it is the update a later read reads from only once a `drainDev` of its word
-    follows it (`visibleUpdate`); before its drain it is visible to no processor, as A's
-    `devWrite` queues it in `State.devPending`. The queue is a posted-write queue, not an
-    incoherent per-processor cache: once drained, the value is visible to every context, and no
-    stale pre-drain value reads after the drain. Row 13 is coherence and visibility after
-    completion; with it required of every text with a device or an outside party, this path exists
-    to make violations visible, exactly as the coherent outside write is checked. -/
+      (layout : Nat → Option (Nat × Nat)) (exec : Bool) (owner : Nat) (shape : Nat)
+  /-- A write of an outside party without coherent DMA (row 13): recorded like an outside write, but the
+    update a later read reads from only once a `drainDev` of its word follows (`visibleUpdate`); before
+    its drain visible to no processor (A queues it in `State.devPending`). Posted-write queue, not a
+    per-processor cache: once drained, visible to every context. Row 13 is coherence and visibility after
+    completion; required of device/outside texts, this path exists to make violations visible, exactly as
+    the coherent outside write is checked. -/
   | devWrite (h : Handle) (e : Event)
   /-- The interconnect drains the queued device writes at `l`: the newest queued write to `l`
     becomes visible and every queued write at `l` is consumed (an older one is superseded, and a
@@ -206,7 +204,7 @@ def Ev.ctx : Ev → Ctx
   | .recv c .. => c
   | .grant c .. => c
   | .quarantine c .. => c
-  | .endCtx c => c
+  | .endCtx c shp => c
   | .spawn c .. => c
   | .join c .. => c
   | .switchDomain c .. => c

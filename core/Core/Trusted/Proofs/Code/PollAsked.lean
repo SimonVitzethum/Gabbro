@@ -45,7 +45,7 @@ theorem pollExecB_event_cases {i : Nat} {e : Ev} (h : pollExecB.event i = some e
 
 /-- No event of `pollExecB` switches a domain or spawns, so context `0` is in domain `0` at every index. -/
 theorem pollExecB_domainAt (i : Nat) : pollExecB.DomainAt 0 i 0 := by
-  refine Or.inr ⟨fun s d' _ hs => ?_, Or.inr ⟨fun s c0 d' hs => ?_, rfl⟩⟩
+  refine Or.inr ⟨fun s d' _ _ hs => ?_, Or.inr ⟨fun s c0 d' hs => ?_, rfl⟩⟩
   · have hm := pollExecB_event_cases hs
     rcases hm with h | h | h | h | h | h | h | h | h | h | h | h | h | h <;> cases h
   · have hm := pollExecB_event_cases hs
@@ -100,12 +100,12 @@ theorem waitingB_pollAsked_erfuellbar :
     ∃ (x : Execution) (code : Code) (hw : Hw) (device : Ctx → Bool) (c : Ctx),
       x.WaitingB code hw device c := by
   have hnot1 : pollExecB.NotEnded 1 := by
-    intro i hi
-    rcases hi with hi | ⟨_, _, hi⟩ <;>
+    intro i shp hi
+    rcases hi with hi | ⟨_, _, _, hi⟩ <;>
       (rcases pollExecB_event_cases hi with h | h | h | h | h | h | h | h | h | h | h | h | h | h <;> cases h)
   have hnot0 : pollExecB.NotEnded 0 := by
-    intro i hi
-    rcases hi with hi | ⟨_, _, hi⟩ <;>
+    intro i shp hi
+    rcases hi with hi | ⟨_, _, _, hi⟩ <;>
       (rcases pollExecB_event_cases hi with h | h | h | h | h | h | h | h | h | h | h | h | h | h <;> cases h)
   have hev1 : pollExecB.EventsOf 1 [] := by
     refine ⟨?_, ?_, List.Pairwise.nil⟩
@@ -148,7 +148,7 @@ theorem waitingB_pollAsked_erfuellbar :
     rfl rfl rfl ?_ hnot0 (Or.inl rfl) pollExecB_eventsOf ?_ rfl rfl ?_ ?_ ?_
   · refine ⟨0, 1, 0, 0, .data, 0, ⟨2, 0, fun _ => none, _, rfl⟩, by decide, ?_, ?_⟩
     · intro f hf
-      rcases hf with ⟨_, _, _, _, hf, -, -⟩ | ⟨_, _, hf, -, -⟩ | ⟨_, _, hf, -, -⟩ <;>
+      rcases hf with ⟨_, _, _, _, hf, -, -⟩ | ⟨_, _, _, hf, -, -⟩ | ⟨_, _, _, hf, -, -⟩ <;>
         (rcases pollExecB_event_cases hf with h | h | h | h | h | h | h | h | h | h | h | h | h | h <;>
           cases h)
     · intro k hk

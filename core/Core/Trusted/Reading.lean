@@ -6,14 +6,13 @@ public import Core.Trusted.Axiomatic.Thread
 public import Core.Trusted.Axiomatic.OfEvents
 
 /-
-  The reading of a run of machine A as a run of machine B, and the statement that B does not admit too
-  little: every run of A that keeps A's guarantees, crashes included, read event by event, is an execution of
-  B of the same code. The reading is part of the trusted base: the goal names it. A step becomes the event
-  of the same kind; an allocation gets the generation and the owner A gives it; a read names the latest
-  update of its word that still holds (every crash since kept it); an effect authorised by an answer names the B index
-  of the newest receipt of that answer by
-  its context; a nonce is read with its value.
--/
+  The reading of a run of machine A as a run of machine B, and the statement that B does not admit too little: every run
+  of A that keeps A's guarantees, crashes included, read event by event, is an execution of B of the same code. The
+  reading is part of the trusted base: the goal names it. A step becomes the event of the same kind; an allocation gets
+  the generation and the owner A gives it; a read names the latest update of its word that still holds (every crash
+  since kept it); an effect authorised by an answer names the B index of the newest receipt of that answer by its
+  context; a nonce is read with its value.
+ -/
 
 @[expose] public section
 
@@ -56,8 +55,8 @@ def readStep (s : State) (evs : List Ev) : Step → Ev
       .alloc c base size ((s.cells base).elim 0 fun cell => cell.gen + 1) (s.dom c) label (toCellKind kind exec) purpose
         dur
         layout shp
-  | .allocFail c size label kind purpose dur layout exec =>
-      .allocFail c size label (toCellKind kind exec) purpose dur layout exec
+  | .allocFail c size label kind purpose dur layout exec owner shp =>
+      .allocFail c size label (toCellKind kind exec) purpose dur layout exec owner shp
   | .free c via dur shp => .free c (toHandle via) dur shp
   | .access c via ev authBy dur =>
       .access (toHandle via) { ev with rf := if ev.kind = .write then none else visibleUpdate s.durRegion evs ev.loc }
@@ -66,11 +65,11 @@ def readStep (s : State) (evs : List Ev) : Step → Ev
       .send c (toMessage m) channel released (authBy.bind (answerIndex evs c))
   | .recv c m => .recv c (toMessage m)
   | .grant c d cap authBy shp => .grant c d (toHandle cap) (authBy.bind (answerIndex evs c)) shp
-  | .quarantine c via => .quarantine c (toHandle via)
-  | .endCtx c => .endCtx c
+  | .quarantine c via shp => .quarantine c (toHandle via) shp
+  | .endCtx c shp => .endCtx c shp
   | .spawn c c' d => .spawn c c' d
   | .join c c' => .join c c'
-  | .switchDomain c d => .switchDomain c d
+  | .switchDomain c d shp => .switchDomain c d shp
   | .clockRead c o => .clockRead c o
   | .crypto c key nonce purpose algoFrom dur =>
       .crypto c (toHandle key) (nonce.map fun n => (n, s.word n)) purpose (algoFrom.bind (answerIndex evs c)) dur
@@ -81,9 +80,9 @@ def readStep (s : State) (evs : List Ev) : Step → Ev
   | .ask c q => .ask c q
   | .ctEq c a b dur => .ctEq c (toHandle a) (toHandle b) dur (visibleUpdate s.durRegion evs a.loc)
       (visibleUpdate s.durRegion evs b.loc)
-  | .protect c via => .protect c (toHandle via)
+  | .protect c via shp => .protect c (toHandle via) shp
   | .fence c o => .fence c o
-  | .revoke c via => .revoke c (toHandle via)
+  | .revoke c via shp => .revoke c (toHandle via) shp
   | .erase c via => .erase c (toHandle via)
   | .mark c p => .mark c p
   | .require c p => .require c p
@@ -96,7 +95,7 @@ def readStep (s : State) (evs : List Ev) : Step → Ev
   | .spec c pc n cell w sc ds => .spec c pc n cell w sc ds
   | .noise cell w => .noise cell w
   | .glitch c pc r v cap => .glitch c pc r v (toHandle cap)
-  | .preempt c c' => .preempt c c' ((s.held c').map toHandle)
+  | .preempt c c' shp => .preempt c c' ((s.held c').map toHandle) shp
   | .devWrite c via ev => .devWrite (toHandle via) ev
   | .drainDev l => .drainDev l
   | .flushDev c loc gen => .flushDev c loc gen
@@ -119,7 +118,7 @@ def ARunsAreBExecutionsAussage : Prop :=
     (es : List (Option CEv)) (u : CSys),
     ReachesBy (CStep code decl hw) (codeInit code dom dur) es u →
     RunGuarantees decl (State.empty dom dur) (emitted CEv.emit es) hw →
-    ExecutionOf code hw decl.outside decl.device dom
+    ExecutionOf code hw decl.outside decl.device decl.clearance dom
       (Execution.ofList (readRun (State.empty dom dur) [] (emitted CEv.emit es)) dom dur)
 
 end Gabbro.Core.AB

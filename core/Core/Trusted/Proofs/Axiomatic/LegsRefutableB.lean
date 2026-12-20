@@ -65,8 +65,8 @@ theorem linkedDlv_eq {k i j : Nat} (h : linkedDlv k i j = true) : k = 0 ∧ i = 
 
 /-- The receiving context of the linked execution has not ended: its only event is the arrival. -/
 theorem linkedExecs_notEnded : (linkedExecs 1).NotEnded 0 := by
-  intro i hi
-  rcases hi with hi | ⟨_, _, hi⟩ <;>
+  intro i shp hi
+  rcases hi with hi | ⟨_, _, _, hi⟩ <;>
     cases i with
     | zero =>
       have h0 : (linkedExecs 1).event 0 = some (.recv 0 ⟨4, 0, 0⟩) := rfl
@@ -85,7 +85,7 @@ theorem linked_sysExec : SysExecB (fun k x => x = linkedExecs k) (fun _ _ => 0) 
     fun j idx c m hj he _ _ => ?_, fun k _ => k, fun k i j _ hij hj => ?_, fun k i j x h hx => ?_⟩
   · obtain ⟨rfl, rfl, rfl⟩ := linkedDlv_eq h
     exact ⟨Nat.zero_lt_two, 0, ⟨1, 0, 0⟩, 7, false, none, ⟨7, 1, 0, 4⟩, rfl, rfl,
-      fun i' hi' => absurd hi' (Nat.not_lt_zero i'), ⟨4, 0, 0⟩, rfl, rfl, rfl, fun _ => rfl⟩
+      fun i' _ hi' _ => absurd hi' (Nat.not_lt_zero i'), ⟨4, 0, 0⟩, rfl, rfl, rfl, fun _ => rfl⟩
   · obtain ⟨rfl, rfl, rfl⟩ := linkedDlv_eq h
     obtain ⟨_, rfl, rfl⟩ := linkedDlv_eq h'
     exact absurd hi (Nat.lt_irrefl 0)
@@ -157,13 +157,13 @@ theorem dup_sysExec :
     have h1 : (dupExecs 1).event 1 = some (.recv 0 ⟨4, 0, 0⟩) := rfl
     refine ⟨Nat.zero_lt_two, 0, ⟨0, 0, 0⟩, 7, false, none, ⟨7, 1, 0, 4⟩, rfl, rfl, ?_,
       ⟨4, 0, 0⟩, ?_, rfl, rfl, fun hm => rfl⟩
-    · intro i' hi' hend
+    · intro i' shp hi' hend
       rcases hj with rfl | rfl
       · exact absurd hi' (Nat.not_lt_zero i')
       · have hi0 : i' = 0 := Nat.lt_one_iff.mp hi'
         subst hi0
         rw [h0] at hend
-        rcases hend with hend | ⟨_, _, hend⟩ <;> cases hend
+        rcases hend with hend | ⟨_, _, _, hend⟩ <;> cases hend
     · rcases hj with rfl | rfl
       · exact h0
       · exact h1
@@ -199,9 +199,9 @@ theorem waitsOnB_notEnded_erfuellbar : ∃ (w : Wiring) (code : Code) (hw : Hw) 
     (x : Execution) (c : Ctx), WaitsOnB w code hw k k' x c ∧ x.NotEnded c := by
   have ho : Wiring.out [⟨0, 1, 0, 0, 0, 0, 0, 0⟩] 0 = [⟨0, 1, 0, 0⟩] := rfl
   have hne : emptyExec.NotEnded 0 := by
-    intro i hi
+    intro i shp hi
     have h1 : emptyExec.event i = none := List.getElem?_nil
-    rcases hi with hi | ⟨_, _, hi⟩ <;> rw [h1] at hi <;> cases hi
+    rcases hi with hi | ⟨_, _, _, hi⟩ <;> rw [h1] at hi <;> cases hi
   refine ⟨[⟨0, 1, 0, 0, 0, 0, 0, 0⟩], { instr := fun _ => some (.take 0 0), entry := fun _ => 0 },
     plainHw, 1, 0, emptyExec, 0, ⟨[], TCtl.init _ 0, 0, 0, Or.inl rfl, hne, emptyExec_eventsOf 0,
     .here (.done _), rfl, rfl, ⟨⟨0, 1, 0, 0⟩, by rw [ho]; exact List.mem_cons_self, rfl, rfl, rfl⟩, ?_⟩, hne⟩
@@ -234,8 +234,8 @@ theorem stepsWithoutEndB_blocked_erfuellbar :
       cases he
     · rw [hnone i hi] at htev
       cases htev
-  have hne : ∀ i, (Execution.ofList [.ask 0 7] (fun _ => 0)).event i ≠ some (.endCtx 0) := by
-    intro i hi
+  have hne : ∀ i shp, (Execution.ofList [.ask 0 7] (fun _ => 0)).event i ≠ some (.endCtx 0 shp) := by
+    intro i shp hi
     cases i with
     | zero =>
       have h0 : (Execution.ofList [.ask 0 7] (fun _ => 0)).event 0 = some (.ask 0 7) := rfl

@@ -16,8 +16,8 @@ def spawnedCtx : Option Ev → Option Ctx
   | _ => none
 
 def endedCtx : Option Ev → Option Ctx
-  | some (.endCtx d) => some d
-  | some (.preempt _ d _) => some d
+  | some (.endCtx d shp) => some d
+  | some (.preempt _ d _ shp) => some d
   | _ => none
 
 theorem spawnedCtx_some {o : Option Ev} {d : Ctx} (h : spawnedCtx o = some d) : ∃ c₀ dm, o = some (.spawn c₀ d dm) := by
@@ -57,7 +57,7 @@ theorem outsideCleared_of {hw : Hw} (h : grantsRun evs = true) (hs : sharesRun e
   simp only [grantRunsAt, Bool.and_eq_true, Bool.or_eq_true, List.any_eq_true, List.all_eq_true,
     List.mem_range, decide_eq_true_eq] at hg
   obtain ⟨h0, hend⟩ := hg
-  refine ⟨?_, fun e he hee => ?_⟩
+  refine ⟨?_, fun e _shp he hee => ?_⟩
   · rcases h0 with h0 | ⟨s, hs, hsp, hnc⟩
     · exact Or.inl h0
     · obtain ⟨c₀, dm, hes⟩ := spawnedCtx_some hsp
@@ -66,11 +66,11 @@ theorem outsideCleared_of {hw : Hw} (h : grantsRun evs = true) (hs : sharesRun e
       rw [show evs[k]? = some .crash from hk] at hc
       cases hc
   · have hc := hend e he
-    rcases hee with hee | ⟨c₀, hs, hee⟩
-    · have hee' : evs[e]? = some (.endCtx d) := hee
+    rcases hee with hee | ⟨c₀, hs, shp2, hee⟩
+    · have hee' : evs[e]? = some (.endCtx d _shp) := hee
       rw [hee'] at hc
       exact absurd rfl hc
-    · have hee' : evs[e]? = some (.preempt c₀ d hs) := hee
+    · have hee' : evs[e]? = some (.preempt c₀ d hs shp2) := hee
       rw [hee'] at hc
       exact absurd rfl hc
   have he' : evs[i]? = some (.share c d hh shp) := he
@@ -82,7 +82,7 @@ theorem outsideCleared_of {hw : Hw} (h : grantsRun evs = true) (hs : sharesRun e
   simp only [grantRunsAt, Bool.and_eq_true, Bool.or_eq_true, List.any_eq_true, List.all_eq_true,
     List.mem_range, decide_eq_true_eq] at hg
   obtain ⟨h0, hend⟩ := hg
-  refine ⟨?_, fun e he hee => ?_⟩
+  refine ⟨?_, fun e _shp he hee => ?_⟩
   · rcases h0 with h0 | ⟨s, hs2, hsp, hnc⟩
     · exact Or.inl h0
     · obtain ⟨c₀, dm, hes⟩ := spawnedCtx_some hsp
@@ -91,11 +91,11 @@ theorem outsideCleared_of {hw : Hw} (h : grantsRun evs = true) (hs : sharesRun e
       rw [show evs[k]? = some .crash from hk] at hc
       cases hc
   · have hc := hend e he
-    rcases hee with hee | ⟨c₀, hsx, hee⟩
-    · have hee' : evs[e]? = some (.endCtx d) := hee
+    rcases hee with hee | ⟨c₀, hsx, shp2, hee⟩
+    · have hee' : evs[e]? = some (.endCtx d _shp) := hee
       rw [hee'] at hc
       exact absurd rfl hc
-    · have hee' : evs[e]? = some (.preempt c₀ d hsx) := hee
+    · have hee' : evs[e]? = some (.preempt c₀ d hsx shp2) := hee
       rw [hee'] at hc
       exact absurd rfl hc
 

@@ -219,16 +219,30 @@ noncomputable def Taint.step0 (img : SImage) (τ : Taint) : SState × SEv → Ta
       let inCt' : Nat → Bool := fun k' => if k' = k then ct else τ.inCt k'
       let ctCmp' : Nat → Bool := fun k' => if k' = k then cc else τ.ctCmp k'
       let τ := { τ with inCt := inCt', ctCmp := ctCmp' }
+      let frShape : Nat := match img.ann rip with
+        | some (.finishRegion b _) => τ.reg k b ||| c
+        | _ => 0
+      let frAns : List (Nat × Nat) := match img.ann rip with
+        | some (.finishRegion b _) => τ.ans k b ++ ca
+        | _ => []
       let setV := fun (r : GReg) (b : Bool) => fun k' q => if k' = k ∧ q = r then b else τ.rel k' q
       match i with
-      | .movRI d _ => { τ with reg := setR d c, rel := setV d rr, ans := setA d ca }
+      | .movRI d _ => { τ with shape := τ.shape ||| frShape,
+                               shapeAns := τ.shapeAns ++ frAns,
+                               reg := setR d c, rel := setV d rr, ans := setA d ca }
       | .movRR d r =>
-        { τ with reg := setR d (τ.reg k r ||| c), rel := setV d (τ.rel k r || rr), ans := setA d (τ.ans k r ++ ca) }
+        { τ with shape := τ.shape ||| frShape,
+                 shapeAns := τ.shapeAns ++ frAns,
+                 reg := setR d (τ.reg k r ||| c), rel := setV d (τ.rel k r || rr), ans := setA d (τ.ans k r ++ ca) }
       | .load d o =>
-        { τ with reg := setR d (τ.word t k (t.addr o) ||| τ.reg k o.base ||| c), rel := setV d rr,
+        { τ with shape := τ.shape ||| frShape,
+                 shapeAns := τ.shapeAns ++ frAns,
+                 reg := setR d (τ.word t k (t.addr o) ||| τ.reg k o.base ||| c), rel := setV d rr,
                  ans := setA d (τ.ans k o.base ++ τ.wordAns t k (t.addr o) ++ ca) }
       | .store o r =>
-        { τ with buf := fun k' => if k' = k then τ.buf k ++ [τ.reg k r ||| τ.reg k o.base ||| c] else τ.buf k',
+        { τ with shape := τ.shape ||| frShape,
+                 shapeAns := τ.shapeAns ++ frAns,
+                 buf := fun k' => if k' = k then τ.buf k ++ [τ.reg k r ||| τ.reg k o.base ||| c] else τ.buf k',
                  bufAns := fun k' => if k' = k then τ.bufAns k ++ [τ.ans k r ++ τ.ans k o.base ++ ca] else τ.bufAns k' }
       | .alu _ d r =>
         let l := τ.reg k d ||| τ.reg k r ||| c
@@ -237,24 +251,31 @@ noncomputable def Taint.step0 (img : SImage) (τ : Taint) : SState × SEv → Ta
         let fa := match i with
           | .alu .imul .. | .alu .and .. | .alu .or .. | .alu .xor .. => as ++ τ.flagAns k
           | _ => as
-        { τ with reg := setR d l, flag := setF lf, rel := setV d rr, ans := setA d as, flagAns := setFA fa }
+        { τ with shape := τ.shape ||| frShape,
+                 shapeAns := τ.shapeAns ++ frAns,
+                 reg := setR d l, flag := setF lf, rel := setV d rr, ans := setA d as, flagAns := setFA fa }
       | .div r =>
         let l := τ.reg k r ||| τ.reg k .rax ||| τ.reg k .rdx ||| c ||| τ.flag k
         let as := τ.ans k r ++ τ.ans k .rax ++ τ.ans k .rdx ++ ca ++ τ.flagAns k
-        { τ with reg := fun k' q => if k' = k ∧ (q = .rax ∨ q = .rdx) then l else τ.reg k' q, flag := setF l,
+        { τ with shape := τ.shape ||| frShape,
+                 shapeAns := τ.shapeAns ++ frAns,
+                 reg := fun k' q => if k' = k ∧ (q = .rax ∨ q = .rdx) then l else τ.reg k' q, flag := setF l,
                  rel := fun k' q => if k' = k ∧ (q = .rax ∨ q = .rdx) then rr else τ.rel k' q,
                  ans := fun k' q => if k' = k ∧ (q = .rax ∨ q = .rdx) then as else τ.ans k' q, flagAns := setFA as,
                  quot := l }
-      | .cmp a b => { τ with
-          flag := setF (τ.reg k a ||| τ.reg k b ||| c),
-          flagAns := setFA (τ.ans k a ++ τ.ans k b ++ ca) }
+      | .cmp a b => { τ with shape := τ.shape ||| frShape,
+                             shapeAns := τ.shapeAns ++ frAns,
+                             flag := setF (τ.reg k a ||| τ.reg k b ||| c),
+                             flagAns := setFA (τ.ans k a ++ τ.ans k b ++ ca) }
       | .jcc _ _ =>
         let old := (((τ.pcs k).find? fun e => e.2.2.2 == rip).map Prod.fst).getD 0
-        { τ with pcs := fun k' => if k' = k then
+        { τ with shape := τ.shape ||| frShape, shapeAns := τ.shapeAns ++ frAns, pcs := fun k' => if k' = k then
             (τ.flag k ||| old, τ.flagAns k, sJoinAt img.code rip, rip) :: (τ.pcs k).filter (fun e => e.2.2.2 != rip)
             else τ.pcs k' }
       | .xchg o r =>
-        { τ with reg := setR r (τ.word t k (t.addr o) ||| τ.reg k o.base ||| c),
+        { τ with shape := τ.shape ||| frShape,
+                 shapeAns := τ.shapeAns ++ frAns,
+                 reg := setR r (τ.word t k (t.addr o) ||| τ.reg k o.base ||| c),
                  mem := wr (t.addr o) (τ.reg k r ||| τ.reg k o.base ||| c), rel := setV r rr,
                  ans := setA r (τ.ans k o.base ++ τ.wordAns t k (t.addr o) ++ ca),
                  memAns := fun x => if t.addr o ≤ x ∧ x < t.addr o + 8 then
@@ -263,17 +284,24 @@ noncomputable def Taint.step0 (img : SImage) (τ : Taint) : SState × SEv → Ta
         let l := τ.word t k (t.addr o) ||| τ.reg k r ||| τ.reg k .rax ||| τ.reg k o.base ||| c
         let as := τ.ans k r ++ τ.ans k .rax ++ τ.ans k o.base ++ τ.wordAns t k (t.addr o) ++ ca
         if read64 s.mem (t.addr o) % wordMod = t.reg .rax % wordMod then
-          { τ with reg := setR .rax l, flag := setF l, mem := wr (t.addr o) l, rel := setV .rax rr, ans := setA .rax as,
+          { τ with shape := τ.shape ||| frShape,
+                   shapeAns := τ.shapeAns ++ frAns,
+                   reg := setR .rax l, flag := setF l, mem := wr (t.addr o) l, rel := setV .rax rr, ans := setA .rax as,
                    flagAns := setFA as,
                    memAns := fun x => if t.addr o ≤ x ∧ x < t.addr o + 8 then
                      τ.ans k r ++ τ.ans k o.base ++ ca else τ.memAns x }
         else
-          { τ with reg := setR .rax l, flag := setF l, rel := setV .rax rr, ans := setA .rax as,
+          { τ with shape := τ.shape ||| frShape,
+                   shapeAns := τ.shapeAns ++ frAns,
+                   reg := setR .rax l, flag := setF l, rel := setV .rax rr, ans := setA .rax as,
                    flagAns := setFA as }
       | .hash d a b =>
         let l := τ.reg k a ||| τ.reg k b ||| c ||| τ.flag k
         let as := τ.ans k a ++ τ.ans k b ++ ca ++ τ.flagAns k
-        { τ with reg := fun k' q => if k' = k ∧ (q = d ∨ q = .rcx ∨ q = .r11) then l else τ.reg k' q, flag := setF l,
+        { τ with shape := τ.shape ||| frShape,
+                 shapeAns := τ.shapeAns ++ frAns,
+                 reg := fun k' q => if k' = k ∧ (q = d ∨ q = .rcx ∨ q = .r11) then l else τ.reg k' q,
+                 flag := setF l,
                  flagAns := setFA as,
                  rel := fun k' q => if k' = k ∧ (q = d ∨ q = .rcx ∨ q = .r11) then false else τ.rel k' q,
                  ans := fun k' q => if k' = k ∧ (q = d ∨ q = .rcx ∨ q = .r11) then as else τ.ans k' q }
@@ -283,21 +311,21 @@ noncomputable def Taint.step0 (img : SImage) (τ : Taint) : SState × SEv → Ta
           | _ => false
         let l := τ.reg k a ||| τ.reg k kr ||| c ||| τ.flag k
         let as := τ.ans k a ++ τ.ans k kr ++ ca ++ τ.flagAns k
-        { τ with reg := fun k' q => if k' = k ∧ (q = d ∨ q = .rcx ∨ q = .r11) then l else τ.reg k' q, flag := setF l,
+        { τ with shape := τ.shape ||| frShape,
+                 shapeAns := τ.shapeAns ++ frAns,
+                 reg := fun k' q => if k' = k ∧ (q = d ∨ q = .rcx ∨ q = .r11) then l else τ.reg k' q,
+                 flag := setF l,
                  flagAns := setFA as,
                  rel := fun k' q => if k' = k ∧ q = d then keyed else if k' = k ∧ (q = .rcx ∨ q = .r11) then false
                    else τ.rel k' q,
                  ans := fun k' q => if k' = k ∧ (q = d ∨ q = .rcx ∨ q = .r11) then as else τ.ans k' q }
       | .setcc d _ =>
         let keep : Bool := decide (t.reg d < 256)
-        { τ with reg := setR d (τ.flag k ||| τ.reg k d ||| c), rel := setV d (rr && keep),
+        { τ with shape := τ.shape ||| frShape,
+                 shapeAns := τ.shapeAns ++ frAns,
+                 reg := setR d (τ.flag k ||| τ.reg k d ||| c), rel := setV d (rr && keep),
                  ans := setA d (τ.flagAns k ++ τ.ans k d ++ ca) }
-      | _ => match img.ann rip with
-        | some (.finishRegion b _) =>
-            { τ with
-              shape := τ.shape ||| τ.reg k b ||| c
-              shapeAns := τ.shapeAns ++ τ.ans k b ++ ca }
-        | _ => τ
+      | _ => { τ with shape := τ.shape ||| frShape, shapeAns := τ.shapeAns ++ frAns }
     | _, _ => τ
   | (_, .drain k p) =>
     { τ with mem := fun x => if p.addr ≤ x ∧ x < p.addr + p.bytes.length then (τ.buf k).headD 0 else τ.mem x,

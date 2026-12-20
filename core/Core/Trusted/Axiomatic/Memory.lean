@@ -19,13 +19,13 @@ def Ev.Uses : Ev → Ctx → Handle → Prop
   | .access h e .., c, h' => h' = h ∧ e.ctx = c
   | .devWrite h e, c, h' => h' = h ∧ e.ctx = c
   | .free c h .., c', h' => c' = c ∧ h' = h
-  | .quarantine c h, c', h' => c' = c ∧ h' = h
-  | .protect c h, c', h' => c' = c ∧ h' = h
+  | .quarantine c h shp, c', h' => c' = c ∧ h' = h
+  | .protect c h _, c', h' => c' = c ∧ h' = h
   | .crypto c key .., c', h' => c' = c ∧ h' = key
   | .wrap c key _, c', h' => c' = c ∧ h' = key
   | .erase c h, c', h' => c' = c ∧ h' = h
   | .persist c h, c', h' => c' = c ∧ h' = h
-  | .revoke c h, c', h' => c' = c ∧ h' = h
+  | .revoke c h shp, c', h' => c' = c ∧ h' = h
   | .ctEq c a b _ _ _, c', h' => c' = c ∧ (h' = a ∨ h' = b)
   | _, _, _ => False
 
@@ -66,16 +66,15 @@ def SpatialCompare (x : Execution) : Prop :=
 /-- Spatial safety: accesses and comparisons stay inside the cells of their handles. -/
 def Spatial (x : Execution) : Prop := SpatialAccess x ∧ SpatialCompare x
 
-/-- Temporal safety: every event that uses a handle (other than a grant or a share, see `Confined` and `SharesConfined`)
-uses a held handle of a cell alive at that event, a wrap destination and a cryptographic nonce cell are held and alive
-there too; the cell of the newest queued device write a drain takes is alive at the write, has not ended before
-the drain, and its handle is not lost by the writing context at any index after the write and before the drain
-without being given back at an index in between — the loss need not happen-before the drain, so a loss that was
-given back and then lost again bars the drain even when no happens-before path leads from the second loss to the
-drain, as A's index-ordered `Usable` recheck at the drain bars it (a protect, a revoke, a free or a quarantine in
-between bars it); a read-only handle is never healed by a protect (a protect is both a loss and, for a read-only
-handle alone, a giving-back, so for it any such loss bars the drain — in the package `SpatialAccess` already bars
-a read-only handle of a writing device write); a cell is ended at most once, and a cell is created once. -/
+/-- Temporal safety: every handle-using event (other than grant/share, see `Confined`/`SharesConfined`)
+uses a held handle of a cell alive there; a wrap destination and crypto nonce cell likewise. The newest
+queued device write a drain takes: its cell alive at the write, not ended before the drain, and its handle
+not lost by the writing context after the write and before the drain without a giving-back in between
+(loss need not happen-before the drain; lost-given-back-lost bars it even without a happens-before path,
+as A's index-ordered `Usable` recheck bars it; a protect/revoke/free/quarantine between bars it); a
+read-only handle is never healed by a protect (protect is loss and, for read-only alone, giving-back, so
+any such loss bars the drain; in the package `SpatialAccess` bars a read-only writing device write). A
+cell is ended at most once and created once. -/
 def Temporal (x : Execution) : Prop :=
   (∀ i ev c h, x.event i = some ev → ev.Uses c h → x.Holds c h i ∧ x.LiveAt i h.base h.gen) ∧
   (∀ i c key dest, x.event i = some (.wrap c key dest) →
@@ -164,23 +163,23 @@ def Current (x : Execution) : Prop :=
     (named by the forced exit's handle list); the clause checks only that it holds no lock and has no
     outstanding ticket. -/
 def NoLeak (x : Execution) : Prop :=
-  (∀ i c h, x.event i = some (.endCtx c) → x.Holds c h i →
+  (∀ i c h shp, x.event i = some (.endCtx c shp) → x.Holds c h i →
     (∀ n c' size o lb k pu du ly shp, x.event n = some (.alloc c' h.base size h.gen o lb k pu du ly shp) →
       c' = 0 ∨ ∃ s c₀ d, x.event s = some (.spawn c₀ c' d) ∧ s < i ∧ ∀ k, s < k → k < i → x.event k ≠ some .crash) →
     ∃ f, x.Ends f h.base h.gen ∧ Hb x f i) ∧
-  (∀ i c l r, x.event i = some (.endCtx c) → (∀ a, x.event a = some (.lockAcquire c l r) → Hb x a i →
+  (∀ i c l r shp, x.event i = some (.endCtx c shp) → (∀ a, x.event a = some (.lockAcquire c l r) → Hb x a i →
         x.CrashBetween a i ∨ ∃ t, Hb x a t ∧ Hb x t i ∧ x.event t = some (.lockRelease c l)) ∧
       ∀ w, x.event w = some (.lockWait c l) → Hb x w i →
         x.CrashBetween w i ∨ ∃ a r', x.event a = some (.lockAcquire c l r') ∧ Hb x w a ∧ Hb x a i) ∧
-  (∀ i c d h, x.event i = some (.switchDomain c d) → x.Holds c h i →
+  (∀ i c d h shp, x.event i = some (.switchDomain c d shp) → x.Holds c h i →
     (∀ n c' size o lb k pu du ly shp, x.event n = some (.alloc c' h.base size h.gen o lb k pu du ly shp) →
       c' = 0 ∨ ∃ s c₀ d, x.event s = some (.spawn c₀ c' d) ∧ s < i ∧ ∀ k, s < k → k < i → x.event k ≠ some .crash) →
     ∃ f, x.Ends f h.base h.gen ∧ Hb x f i) ∧
-  (∀ i c d l r, x.event i = some (.switchDomain c d) → (∀ a, x.event a = some (.lockAcquire c l r) → Hb x a i →
+  (∀ i c d l r shp, x.event i = some (.switchDomain c d shp) → (∀ a, x.event a = some (.lockAcquire c l r) → Hb x a i →
         x.CrashBetween a i ∨ ∃ t, Hb x a t ∧ Hb x t i ∧ x.event t = some (.lockRelease c l)) ∧
       ∀ w, x.event w = some (.lockWait c l) → Hb x w i →
         x.CrashBetween w i ∨ ∃ a r', x.event a = some (.lockAcquire c l r') ∧ Hb x w a ∧ Hb x a i) ∧
-  ∀ i c₀ c hs l r, x.event i = some (.preempt c₀ c hs) →
+  ∀ i c₀ c hs l r shp, x.event i = some (.preempt c₀ c hs shp) →
       (∀ a, x.event a = some (.lockAcquire c l r) → Hb x a i →
         x.CrashBetween a i ∨ ∃ t, Hb x a t ∧ Hb x t i ∧ x.event t = some (.lockRelease c l)) ∧
       ∀ w, x.event w = some (.lockWait c l) → Hb x w i →

@@ -251,11 +251,11 @@ theorem actStopStep (code : Code) (decl : Decl) (hw : Hw) (u : CSys) (c : Ctx)
     (hfin : ¬ CodeFinal decl u) (hout : decl.outside c = false)
     (hstart : u.ref.started c = true) (hend : u.ref.ended c = false)
     (hinstr : code.instr (u.ctl c).pc = some .stop) :
-    ∃ (t : CSys) (v : Bool × Nat × Nat × Nat),
-      CStep code decl hw u (some (.act c (some (.endCtx c)) v.1 v.2.1 v.2.2.1 v.2.2.2 false)) t ∧
+    ∃ (t : CSys) (v : Bool × Nat × Nat × Nat) (shp : Nat),
+      CStep code decl hw u (some (.act c (some (.endCtx c shp)) v.1 v.2.1 v.2.2.1 v.2.2.2 false)) t ∧
         t.ref.ended = upd u.ref.ended c true ∧ t.ref.started = u.ref.started ∧
         t.ctl = upd u.ctl c ((u.ctl c).atJoin code) := by
-  refine ⟨_, ⟨_, _, _, _⟩, CStep.act hfin hout hstart hend hinstr Exec.stop, rfl, rfl, rfl⟩
+  refine ⟨_, ⟨_, _, _, _⟩, _, CStep.act hfin hout hstart hend hinstr Exec.stop, rfl, rfl, rfl⟩
 
 /-- A join step of a started, unended, non-outside context whose join target has ended, with the state
     it leaves: this context at its next instruction, the ended and started fields unchanged. -/
@@ -297,7 +297,7 @@ theorem stepsWithoutEnd_joinNotBlocked_erfuellbar :
     have h0 := hfin 0 rfl rfl
     change (false : Bool) = true at h0
     exact Bool.false_ne_true h0
-  obtain ⟨u1, v1, hstep1, hended1, hstarted1, hctl1⟩ :=
+  obtain ⟨u1, v1, shp1, hstep1, hended1, hstarted1, hctl1⟩ :=
     actStopStep joinWorkerCode (probDecl []) plainHw joinWorkerState 1 hfin0 rfl rfl rfl rfl
   have he0 : u1.ref.ended 0 = false := by rw [hended1]; rfl
   have hs0 : u1.ref.started 0 = true := by rw [hstarted1]; rfl
@@ -318,12 +318,12 @@ theorem stepsWithoutEnd_joinNotBlocked_erfuellbar :
     rw [he02] at h0
     exact Bool.false_ne_true h0
   have hinstr2 : joinWorkerCode.instr (u2.ctl 0).pc = some .stop := by rw [hctl2, hctl1]; rfl
-  obtain ⟨u3, v3, hstep3, -, -, -⟩ :=
+  obtain ⟨u3, v3, shp3, hstep3, -, -, -⟩ :=
     actStopStep joinWorkerCode (probDecl []) plainHw u2 0 hfin2 rfl hs02 he02 hinstr2
   have hprog : ProgressEnabled joinWorkerCode (probDecl []) plainHw joinWorkerState 0 := by
-    refine ⟨[some (.act 1 (some (.endCtx 1)) v1.1 v1.2.1 v1.2.2.1 v1.2.2.2 false),
+    refine ⟨[some (.act 1 (some (.endCtx 1 shp1)) v1.1 v1.2.1 v1.2.2.1 v1.2.2.2 false),
       some (.act 0 (some (.join 0 ((u1.ctl 0).reg 0))) v2.1 v2.2.1 v2.2.2.1 v2.2.2.2 false)], u2,
-      .endCtx 0, v3.1, v3.2.1, v3.2.2.1, v3.2.2.2, false, u3,
+      .endCtx 0 shp3, v3.1, v3.2.1, v3.2.2.1, v3.2.2.2, false, u3,
       ReachesBy.cons _ hstep1 (ReachesBy.cons _ hstep2 (ReachesBy.refl _)), ?_, hstep3, rfl, True.intro⟩
     intro e he
     simp only [List.mem_cons, List.mem_nil_iff, or_false] at he

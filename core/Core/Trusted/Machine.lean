@@ -6,14 +6,11 @@ public import Core.Trusted.Ref.MachineBase
 
 namespace Gabbro.Core.Ref
 
-/-- The state after one step. A new allocation starts with all its words zero, in memory and in their
-    durable contents, so no data of an earlier owner of the same addresses is visible through it, not
-    even after a crash; only the durable cell created again keeps its contents (`State.keeps`), and a
-    secret written into the earlier cell is then still owed its erasure. An erasure of a cell covering a
-    word discharges every secret written there, whichever cell it was written through (so the durable
-    cell created again can erase what was written into the earlier one, as in B and S), and a creation
-    covering a word that does not keep its contents discharges the secrets written there, as it zeroes
-    the word, just as a fault writing zero to a word does. An erasure clears the durable contents too. -/
+/-- The state after one step. A new allocation starts zeroed (memory and durable contents), so no earlier
+    owner's data is visible through it, not even after a crash; only a recreated durable cell keeps its
+    contents (`State.keeps`), its earlier secrets still owed erasure. An erasure covering a word discharges
+    every secret written there (whichever cell it was written through, as in B/S); a non-keeping creation or
+    a fault writing zero discharges likewise. An erasure clears durable contents too. -/
 def Step.apply (s : State) : Step → State
   | .alloc c base size label kind purpose dur layout exec shape =>
       let gen : Nat := (s.cells base).elim 0 fun cell => cell.gen + 1
@@ -61,15 +58,17 @@ def Step.apply (s : State) : Step → State
                devCache := s.loseEntries c cap ++ s.devCache,
                held := upd (upd s.held c ((s.held c).filter fun x => decide (x ≠ cap))) d (cap :: s.held d),
                sharedCells := cap.loc :: s.sharedCells }
-  | .quarantine c via =>
+  | .quarantine c via shp =>
       { s with
+        shapeLab := s.shapeLab ||| shp
         cells := upd s.cells via.loc ((s.cells via.loc).map fun (cell : Cell) => { cell with state := .quarantined })
         devCache := (match s.cells via.loc with
           | some cell => if cell.gen = via.gen then s.staleEntries via cell.size ++ s.devCache else s.devCache
           | none => s.devCache)
         held := upd s.held c ((s.held c).filter fun x => x ≠ via) }
-  | .endCtx c =>
+  | .endCtx c shp =>
       { s with
+        shapeLab := s.shapeLab ||| shp
         ended := upd s.ended c true
         held := upd s.held c []
         devCache := (s.held c).flatMap (s.loseEntries c) ++ s.devCache }
@@ -80,8 +79,9 @@ def Step.apply (s : State) : Step → State
         startDom := upd s.startDom c' d
         spawner := upd s.spawner c' (some c) }
   | .join .. => s
-  | .switchDomain c d =>
+  | .switchDomain c d shp =>
       { s with
+        shapeLab := s.shapeLab ||| shp
         dom := upd s.dom c d
         held := upd s.held c []
         devCache := (s.held c).flatMap (s.loseEntries c) ++ s.devCache }
@@ -113,12 +113,14 @@ def Step.apply (s : State) : Step → State
         locks := fun l' => if l' = l ∧ (s.locks l).map Prod.fst = some c then none else s.locks l' }
   | .ask c qid => { s with asked := s.asked ++ [qid], askedBy := s.askedBy ++ [(c, qid)] }
   | .ctEq .. => s
-  | .protect c via =>
-      { s with held := upd s.held c ((s.held c).map fun cap =>
+  | .protect c via shp =>
+      { s with shapeLab := s.shapeLab ||| shp,
+               held := upd s.held c ((s.held c).map fun cap =>
           if cap.loc = via.loc ∧ cap.gen = via.gen then { cap with write := false } else cap) }
   | .fence c _ => { s with bypass := s.bypass.map fun p => if p.1 = c then (p.1, p.2.1, p.2.2.1, true) else p }
-  | .revoke c via =>
+  | .revoke c via shp =>
       { s with
+        shapeLab := s.shapeLab ||| shp
         revoked := (via.loc, via.gen) :: s.revoked
         devCache := (match s.cells via.loc with
           | some cell => if cell.gen = via.gen then s.staleEntries via cell.size ++ s.devCache else s.devCache
@@ -187,8 +189,9 @@ def Step.apply (s : State) : Step → State
   | .writeBack l =>
       { s with durable := upd s.durable l (s.word l), dirty := s.dirty.filter fun p => !decide (p.1 = l) }
   | .glitch .. => s
-  | .preempt c c' =>
-      { s with ended := upd s.ended c' true, capCtxs := c :: c' :: s.capCtxs,
+  | .preempt c c' shp =>
+      { s with shapeLab := s.shapeLab ||| shp, ended := upd s.ended c' true,
+               capCtxs := c :: c' :: s.capCtxs,
                held := upd (upd s.held c (s.held c ++ s.held c')) c' [],
                sharedCells := (s.held c').map Cap.loc ++ s.sharedCells, forced := c' :: s.forced }
   | .devWrite c via ev =>

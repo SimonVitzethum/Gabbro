@@ -131,14 +131,13 @@ def CodeModel.WaitsGroupWitnessS (M : CodeModel) : Prop :=
       ¬ S.PendingAtEndS (fun k => M.simage (ps.getD k "")) oss hws trs p.1 p.2 ∧ ∃ p' ∈ g,
       S.WaitsOnS (fun k => M.simage (ps.getD k "")) oss hws w trs dlv p.1 p'.1 p.2
 /-- S-run ends and the explaining A run agree on started/ended contexts and each running thread's domain:
-    every S thread attributed to a program context matches its started/ended state and domain at the end,
-    and every started context besides `0` (whose S thread the start attributes only when no entry line says
-    otherwise) has its thread. Registers/PCs/memory are not tied (the crash counter already shows in the
-    exchanges); the layouts have no trusted correspondence yet. A twice-spawned context would have two S
-    threads against one A `ended` flag; once-per-start legs exclude that for accepted programs. A thread
-    under pending stop at the end counts as ended, as a forced-out context is `ended` on A from `.preempt`
-    on: on S the exchange happens at the stop call, the thread stands still (and is `done`) only at its
-    later `stopNow`, so a finite run ending in the pending window matches via the pending stop, not `done`. -/
+    every S thread attributed to a program context matches started/ended/domain at the end, and every started
+    context besides `0` (attributed by start only absent an entry line) has its thread. Registers/PCs/memory
+    untied (the crash counter already shows in exchanges); layouts have no trusted correspondence. A
+    twice-spawned context would have two S threads against one A `ended` flag; once-per-start legs exclude
+    it. A thread under pending stop counts as ended, as forced-out is `ended` on A from `.preempt` on: on S
+    the exchange is at the stop call, `done` only at the later `stopNow`, so a finite pending-window run
+    matches via the pending stop, not `done`. -/
 def CodeModel.EndRel (M : CodeModel) (p : String) (tr : S.STrace) (s : S.SState) (u : CSys) : Prop :=
   ∀ c, (M.decl p).outside c = false → (M.sdeclOf p).device c = false →
     (∀ k t, s.threads k = some t → (M.simage p).decl.ctxOf t.entry = some c →

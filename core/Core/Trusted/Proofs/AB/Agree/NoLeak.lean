@@ -23,8 +23,8 @@ holds has ended before, and its locks and tickets are settled before it, as at i
 theorem agree_noLeak {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR : RunOk decl hw dom dR run) :
     NoLeak (readX dom dR run) := by
   refine ⟨?_, ?_, ?_, ?_, ?_⟩
-  · intro i c h he hh hprog
-    have hri : run[i]? = some (.endCtx c) := by
+  · intro i c h shp he hh hprog
+    have hri : run[i]? = some (.endCtx c shp) := by
       obtain ⟨hk, hs⟩ := reading_at (he : (readRun (State.empty dom dR) [] run)[i]? = _)
       rw [List.getElem?_eq_getElem hk]
       revert hs
@@ -43,7 +43,7 @@ theorem agree_noLeak {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} 
         exact hend
       · exact (ho : False).elim
       · cases hT
-    have hri' : run[i] = .endCtx c := by
+    have hri' : run[i] = .endCtx c shp := by
       have hh' := hri
       rw [List.getElem?_eq_getElem hil] at hh'
       exact Option.some.inj hh'
@@ -51,10 +51,10 @@ theorem agree_noLeak {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} 
     rw [hri'] at hleak
     simp only [leakFreeAt] at hleak
     exact noLeak_cell hR he rfl rfl hri hnend hleak.1
-      (fun f cap e hcap he2 hl hg hf => hR.guar.raceFree.2.1 i f c cap e hri hcap he2 hl hg hf)
+      (fun f cap e hcap he2 hl hg hf => hR.guar.raceFree.2.1 i f c cap e shp hri hcap he2 hl hg hf)
       h hh hprog
-  · intro i c l r hev
-    have hri : run[i]? = some (.endCtx c) := by
+  · intro i c l r shp hev
+    have hri : run[i]? = some (.endCtx c shp) := by
       obtain ⟨hk, hs⟩ := reading_at (hev : (readRun (State.empty dom dR) [] run)[i]? = _)
       rw [List.getElem?_eq_getElem hk]
       revert hs
@@ -63,7 +63,7 @@ theorem agree_noLeak {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} 
       cases st <;> cases hs
       rfl
     have hil : i < run.length := (List.getElem?_eq_some_iff.mp hri).1
-    have hri' : run[i] = .endCtx c := by
+    have hri' : run[i] = .endCtx c shp := by
       have hh := hri
       rw [List.getElem?_eq_getElem hil] at hh
       exact Option.some.inj hh
@@ -71,8 +71,8 @@ theorem agree_noLeak {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} 
     rw [hri'] at hleak
     simp only [leakFreeAt] at hleak
     exact noLeak_locks hR hri rfl rfl hleak.2.1 hleak.2.2 l r
-  · intro i c d h he hh hprog
-    have hri : run[i]? = some (.switchDomain c d) := by
+  · intro i c d h shp he hh hprog
+    have hri : run[i]? = some (.switchDomain c d shp) := by
       obtain ⟨hk, hs⟩ := reading_at (he : (readRun (State.empty dom dR) [] run)[i]? = _)
       rw [List.getElem?_eq_getElem hk]
       revert hs
@@ -91,7 +91,7 @@ theorem agree_noLeak {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} 
         exact hend
       · exact (ho : False).elim
       · cases hT
-    have hri' : run[i] = .switchDomain c d := by
+    have hri' : run[i] = .switchDomain c d shp := by
       have hh' := hri
       rw [List.getElem?_eq_getElem hil] at hh'
       exact Option.some.inj hh'
@@ -99,10 +99,10 @@ theorem agree_noLeak {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} 
     rw [hri'] at hleak
     simp only [leakFreeAt] at hleak
     exact noLeak_cell hR he rfl rfl hri hnend hleak.1
-      (fun f cap e hcap he2 hl hg hf => hR.guar.raceFree.2.2.2.2 i f c d cap e hri hcap he2 hl hg hf)
+      (fun f cap e hcap he2 hl hg hf => hR.guar.raceFree.2.2.2.2 i f c d cap e shp hri hcap he2 hl hg hf)
       h hh hprog
-  · intro i c d l r hev
-    have hri : run[i]? = some (.switchDomain c d) := by
+  · intro i c d l r shp hev
+    have hri : run[i]? = some (.switchDomain c d shp) := by
       obtain ⟨hk, hs⟩ := reading_at (hev : (readRun (State.empty dom dR) [] run)[i]? = _)
       rw [List.getElem?_eq_getElem hk]
       revert hs
@@ -111,7 +111,7 @@ theorem agree_noLeak {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} 
       cases st <;> cases hs
       rfl
     have hil : i < run.length := (List.getElem?_eq_some_iff.mp hri).1
-    have hri' : run[i] = .switchDomain c d := by
+    have hri' : run[i] = .switchDomain c d shp := by
       have hh := hri
       rw [List.getElem?_eq_getElem hil] at hh
       exact Option.some.inj hh
@@ -119,8 +119,8 @@ theorem agree_noLeak {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} 
     rw [hri'] at hleak
     simp only [leakFreeAt] at hleak
     exact noLeak_locks hR hri rfl rfl hleak.2.1 hleak.2.2 l r
-  · intro i c₀ c hs l r hev
-    have hri : run[i]? = some (.preempt c₀ c) := by
+  · intro i c₀ c hs l r shp hev
+    have hri : run[i]? = some (.preempt c₀ c shp) := by
       obtain ⟨hk, hst⟩ := reading_at (hev : (readRun (State.empty dom dR) [] run)[i]? = _)
       rw [List.getElem?_eq_getElem hk]
       revert hst
@@ -132,7 +132,7 @@ theorem agree_noLeak {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} 
         rfl
       | _ => cases hst
     have hil : i < run.length := (List.getElem?_eq_some_iff.mp hri).1
-    have hri' : run[i] = .preempt c₀ c := by
+    have hri' : run[i] = .preempt c₀ c shp := by
       have hh := hri
       rw [List.getElem?_eq_getElem hil] at hh
       exact Option.some.inj hh
@@ -146,7 +146,7 @@ theorem agree_noLeak {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} 
         (∀ k, t < k → k < i → run[k]? ≠ some .crash) → Hb (readX dom dR run) t i := by
       intro t st ht hst hctx hof hnc
       exact stepHb_read hR (StepHb.sync ⟨ht, Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl
-        ⟨c₀, c, st, hri, hst, Or.inl ⟨hctx, hof⟩, hnc⟩)))))))))⟩)
+        ⟨c₀, c, st, _, hri, hst, Or.inl ⟨hctx, hof⟩, hnc⟩)))))))))⟩)
     refine ⟨fun a ha hai => ?_, fun w hw hwi => ?_⟩
     · by_cases hcr : (readX dom dR run).CrashBetween a i
       · exact Or.inl hcr

@@ -116,13 +116,13 @@ theorem allocAt_safe {B : Nat} (d : Ctx → Domain) (l : Run) (hl : l.all (Step.
   · exact absurd (hinv B cell h).1 (Nat.lt_irrefl B)
 
 /-- Satisfiable: a failed size-zero allocation step creates nothing and is memory-safe. -/
-theorem allocFail_zero_memorySafe {c : Ctx} {label : Label} {kind : Kind} {purpose dur : Nat}
-    {layout : Nat → Option (Nat × Nat)} {exec : Bool} (s : State) :
-    MemorySafe s [.allocFail c 0 label kind purpose dur layout exec] := by
+theorem allocFail_zero_memorySafe {c : Ctx} {label : Label} {kind : Kind} {purpose dur owner : Nat}
+    {layout : Nat → Option (Nat × Nat)} {exec : Bool} {shp : Label} (s : State) :
+    MemorySafe s [.allocFail c 0 label kind purpose dur layout exec owner shp] := by
   intro k st hk
   cases k with
   | zero =>
-    have h : st = .allocFail c 0 label kind purpose dur layout exec := by
+    have h : st = .allocFail c 0 label kind purpose dur layout exec owner shp := by
       have h' := hk
       simp only [List.getElem?_cons_zero, Option.some.injEq] at h'
       exact h'.symm
@@ -265,8 +265,8 @@ theorem cryptoRun_erfuellbar : ABundle trivialDecl hwZero (State.empty fun _ => 
 /-- A cell whose rights are kept and which is then quarantined, a cell revoked, a context spawned and a cell
     shared with it, and a cell granted to context `0`, which runs. -/
 def cellRun : Run :=
-  [.alloc 0 1 1 0 .data 0 0 secretLayout false 0, .protect 0 (capAt 1), .quarantine 0 { capAt 1 with write := false },
-   .alloc 0 2 1 0 .data 0 0 secretLayout false 0, .revoke 0 (capAt 2),
+  [.alloc 0 1 1 0 .data 0 0 secretLayout false 0, .protect 0 (capAt 1) 0, .quarantine 0 { capAt 1 with write := false } 0,
+   .alloc 0 2 1 0 .data 0 0 secretLayout false 0, .revoke 0 (capAt 2) 0,
    .alloc 0 3 1 0 .data 0 0 secretLayout false 0, .spawn 0 1 0, .share 0 1 (capAt 3) 0,
    .alloc 0 4 1 0 .data 0 0 secretLayout false 0, .grant 0 0 (capAt 4) none 0]
 

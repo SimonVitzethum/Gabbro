@@ -6,14 +6,13 @@ public import Core.Trusted.Ref.Reach
 
 /-
   Infinite runs of machine A and the fairness of hardware and host. At every step a context acts, the outside acts, or
-  nothing happens; a run that waits forever while nothing can act is a run (a deadlock is
-  not hidden behind a crash). A context is enabled in a state when it can act there. Hardware and host are
-  fair (`FairRun` below). Fairness says nothing about the outside: it answers, writes and crashes as it
-  likes, only it cannot keep an enabled context from acting forever. A context advances when it
-  takes a synchronising step (a lock, a
-  join, a spawn, its end, a send, a question, passing a handle) or waits for the outside, directly for an
-  answer or through a chain of locks and joins that ends at a context waiting for an answer.
--/
+  nothing happens; a run that waits forever while nothing can act is a run (a deadlock is not hidden behind a crash). A
+  context is enabled in a state when it can act there. Hardware and host are fair (`FairRun` below). Fairness says
+  nothing about the outside: it answers, writes and crashes as it likes, only it cannot keep an enabled context from
+  acting forever. A context advances when it takes a synchronising step (a lock, a join, a spawn, its end, a send, a
+  question, passing a handle) or waits for the outside, directly for an answer or through a chain of locks and joins
+  that ends at a context waiting for an answer.
+ -/
 
 @[expose] public section
 
@@ -48,17 +47,13 @@ def FairRun (code : Code) (decl : Decl) (hw : Hw) (state : Nat → CSys) (label 
     (∀ m, n ≤ m → ∃ c via ev, (c, via, ev) ∈ (state m).ref.devPending ∧ ev.loc = l) →
     ∃ m, n ≤ m ∧ label m = some (.env (.drainDev l))
 
-/-- Context `c` waits for the outside in `u`: its next instruction takes a message of a question it asked in this start
-more often than answers to it have arrived, and of which it has received none since it last took into that register (by
-position of receipt; a question never asked is no waiting); or it waits for a lock whose holder waits for the outside;
-or it waits for the end of a context that waits
-    for the outside; or its next instruction loads from a cell a declared device (`device`) holds a handle to and may
-    write, while the device itself waits for the outside at a take of a question it asked in this start (more asks than
-    answers to it, and none untaken since it last took into that register), so a device that merely asked a question and
-    then waits on the program over memory excuses no poller; or it is at a forced exit whose victim holds a lock or a
-    ticket for one and itself waits for the outside, so the guard
-    of the exit blocks it. Every context of the chain runs (has not ended). A cycle of waits is no waiting for the
-    outside: it is a deadlock. -/
+/-- Context `c` waits for the outside in `u`: its next instruction takes a message of a question asked in
+this start more often than answers arrived, none received since it last took into that register (a question
+never asked is no waiting); or it waits for a lock whose holder waits for the outside; or for the end of a
+context waiting for the outside; or its next instruction loads from a cell a declared device holds a handle
+to while the device waits at a take of its asked question (all answers since taken; a device merely asking
+then waiting on the program excuses no poller); or it is at a forced exit whose victim holds a lock/ticket
+for one waiting for the outside. Every context of the chain runs; a cycle of waits is a deadlock. -/
 inductive Waiting (code : Code) (device : Ctx → Bool) (u : CSys) : Ctx → Prop where
   | answer {c : Ctx} {m q : Reg} : u.ref.ended c = false → code.instr (u.ctl c).pc = some (.take m q) →
       (c, (u.ctl c).reg q) ∈ u.ref.askedBy →
