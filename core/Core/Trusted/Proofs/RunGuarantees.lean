@@ -43,7 +43,7 @@ theorem emptyRun_guarantees {decl : Decl} {hw : Hw} {init : State}
     · intro k st hk; cases hk
     · intro i c p hi; cases hi
   · intro k st hk; cases hk
-  · intro k hk; cases hk
+  · intro k hk; rcases hk with hk | hk <;> cases hk
   · intro k st hk; cases hk
   · intro k st hk; cases hk
   · intro k st hk; cases hk
