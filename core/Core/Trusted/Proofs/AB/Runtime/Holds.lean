@@ -384,7 +384,9 @@ theorem reading_runtime {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Ru
     (hg : RunGuarantees decl (State.empty dom dR) run hw) :
     Runtime (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR) :=
   ⟨reading_disjoint dom hg.memorySafe (not_mem_restore_of_cryptoHygienic hg.cryptoHygienic),
-    reading_freshGen (dR := dR) (State.empty dom dR) run dom (not_mem_restore_of_cryptoHygienic hg.cryptoHygienic),
+    fun a b c₁ c₂ base s₁ s₂ g o₁ o₂ l₁ l₂ k₁ k₂ p₁ p₂ d₁ d₂ y₁ y₂ q₁ q₂ hne ha hb =>
+      reading_freshGenG (dR := dR) (State.empty dom dR) run dom (not_mem_restore_of_cryptoHygienic hg.cryptoHygienic)
+        a b c₁ c₂ base s₁ s₂ g o₁ o₂ l₁ l₂ k₁ k₂ p₁ p₂ d₁ d₂ y₁ y₂ q₁ q₂ (fun _ => 0) (fun _ => 0) hne (Or.inl ha) (Or.inl hb),
     reading_readsFrom horig hg.memorySafe (reading_hb_forward horig hg)
       (not_mem_restore_of_cryptoHygienic hg.cryptoHygienic) (not_mem_undWrite_of_memorySafe hg.memorySafe),
     reading_coherent hg.memorySafe (reading_hb_forward horig hg)
