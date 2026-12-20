@@ -94,14 +94,14 @@ theorem arch_read (dom : Ctx → Domain) (run : Run)
       rw [hch]
     | spec c pc n cell w sc ds =>
       rw [apply_archElapsed_notick _ _ (fun _ _ _ h => by cases h)
-        (fun snap heq => by rw [hr] at heq; cases heq)]
+        (fun snap heq => absurd (hr.symm.trans heq) (by simp only [reduceCtorEq, not_false_eq_true]))]
       have hch : chargeOf (readX dom dR run) (tickDom dom dR run) d τ = 0 := by
         unfold chargeOf
         rw [readX_at hl hr]
         rfl
       rw [hch, Nat.add_zero]
     | _ =>
-      rw [apply_archElapsed_notick _ _ (fun _ _ _ h => by cases h)
+      rw [← hr, apply_archElapsed_notick _ _ (fun _ _ _ h => by cases h)
         (fun snap heq => hres snap (heq ▸ List.getElem_mem hl))]
       have hch : chargeOf (readX dom dR run) (tickDom dom dR run) d τ = 0 := by
         unfold chargeOf
