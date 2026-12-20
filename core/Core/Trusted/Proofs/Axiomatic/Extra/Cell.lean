@@ -313,7 +313,7 @@ theorem xCell_rest :
 
 /-- The cell run keeps cryptographic hygiene: it touches no key cell. -/
 theorem xCell_crypto : CryptoHygiene (xCell lbl wl ly) := by
-  refine ⟨?_, ?_, ?_, ?_, ⟨CryptoHygiene.wrapClauses_of_noWrap ?_, fun i hi => by rcases xCell_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq⟩⟩
+  refine ⟨?_, ?_, ?_, ?_, CryptoHygiene.wrapClauses_of_noWrap ?_, fun i hi => by rcases xCell_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq⟩
   · intro i h e a d hi n size owner label purpose hc
     obtain ⟨c, dur, _, _, hn⟩ := hc
     rcases xCell_cases n _ hn with ⟨_, heq⟩ | ⟨_, heq⟩ <;>
