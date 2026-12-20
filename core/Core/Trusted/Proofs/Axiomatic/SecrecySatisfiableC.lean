@@ -684,7 +684,7 @@ theorem witBEventsOfNe {c : Nat} (hc0 : c ≠ 0) (hc1 : c ≠ 1) {evs : List (Na
       · cases hcr
 
 def witBProps (sh : Shadow Nat) : Prop :=
-  sh.capAns 0 = [0] ∧ sh.ans 2 = [] ∧ sh.ans 3 = [] ∧ sh.ctlAns = []
+  sh.capAns 0 = [0] ∧ sh.ans 2 = [] ∧ sh.ans 3 = [] ∧ sh.ctl = []
 
 def witBP (t : TCtl) (sh : Shadow Nat) (evs : List (Nat × Ev)) : Prop :=
   (t = TCtl.init witCode 0 ∧ sh = Shadow.empty ∧ evs = witBEv0) ∨
@@ -773,7 +773,7 @@ theorem witBStages {t : TCtl} {sh : Shadow Nat} {evs : List (Nat × Ev)} {u : TC
       cases hins0
   | emit dm0 w0 howed0 hins0 hem _ hsub ih =>
     intro hp
-    rcases hp with ⟨rfl, rfl, -⟩ | ⟨hpc, howed, -, -⟩ | ⟨hpc, howed, -, -⟩ | ⟨hpc, -, hprops, -⟩ |
+    rcases hp with ⟨rfl, rfl, -⟩ | ⟨hpc, howed, -, -⟩ | ⟨hpc, howed, -, -⟩ | ⟨hpc, -, hprops, hev⟩ |
       ⟨hpc, howed, -, -⟩ | ⟨hpc, howed, -, -⟩ | ⟨hpc, -, -, -⟩
     · cases hins0
       cases hem
@@ -784,6 +784,8 @@ theorem witBStages {t : TCtl} {sh : Shadow Nat} {evs : List (Nat × Ev)} {u : TC
       rw [hp1] at howed0
       cases howed0
     · cases hem
+      injection hev with _ htail
+      subst htail
       refine ih (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨rfl, ⟨_, rfl, rfl, rfl⟩, ?_, rfl⟩)))))
       obtain ⟨hcap, hans2, hans3, hctl⟩ := hprops
       simp only [ShadowVisits.clearForEv, ShadowVisits.clearFor, Shadow.step, Instr.flow,
@@ -800,15 +802,15 @@ theorem witBStages {t : TCtl} {sh : Shadow Nat} {evs : List (Nat × Ev)} {u : TC
       cases hins0
   | tick ht1 ht2 _ hsub ih =>
     intro hp
-    rcases hp with ⟨rfl, rfl, -⟩ | ⟨hpc, howed, hprops, rfl⟩ | ⟨hpc, howed, hprops, rfl⟩ |
-      ⟨hpc, howed, hprops, rfl⟩ | ⟨hpc, howed, hprops, rfl⟩ | ⟨hpc, howed, hprops, rfl⟩ |
-      ⟨hpc, howed, hprops, rfl⟩
+    rcases hp with ⟨rfl, rfl, -⟩ | ⟨hpc, howed, hprops, hev⟩ | ⟨hpc, howed, hprops, hev⟩ |
+      ⟨hpc, howed, hprops, hev⟩ | ⟨hpc, howed, hprops, hev⟩ | ⟨hpc, howed, hprops, hev⟩ |
+      ⟨hpc, howed, hprops, hev⟩
     · cases ht1
     · obtain ⟨p, hp1, hpins, -⟩ := howed
       obtain rfl := Option.some.inj (ht1.trans hp1.symm)
       refine ih (Or.inr (Or.inr (Or.inl ⟨hpc, ⟨_, rfl, hpins, rfl⟩, hprops, ?_⟩)))
-      simp only [witBEv0, List.tail_cons]
-      rfl
+      have h2 := congrArg List.tail hev
+      simpa only [witBEv0, List.tail_cons] using h2
     · obtain ⟨p, hp1, -, hticked⟩ := howed
       obtain rfl := Option.some.inj (ht1.trans hp1.symm)
       rw [hticked] at ht2
@@ -818,7 +820,8 @@ theorem witBStages {t : TCtl} {sh : Shadow Nat} {evs : List (Nat × Ev)} {u : TC
     · obtain ⟨p, hp1, hpins, -⟩ := howed
       obtain rfl := Option.some.inj (ht1.trans hp1.symm)
       refine ih (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨hpc, ⟨_, rfl, hpins, rfl⟩, hprops, ?_⟩)))))
-      rfl
+      have h2 := congrArg List.tail hev
+      simpa only [List.tail_cons] using h2
     · obtain ⟨p, hp1, -, hticked⟩ := howed
       obtain rfl := Option.some.inj (ht1.trans hp1.symm)
       rw [hticked] at ht2
@@ -827,16 +830,17 @@ theorem witBStages {t : TCtl} {sh : Shadow Nat} {evs : List (Nat × Ev)} {u : TC
       cases ht1
   | touch ht1 ht2 hsub ih =>
     intro hp
-    rcases hp with ⟨rfl, rfl, -⟩ | ⟨hpc, howed, hprops, rfl⟩ | ⟨hpc, howed, hprops, rfl⟩ |
-      ⟨hpc, howed, hprops, rfl⟩ | ⟨hpc, howed, hprops, rfl⟩ | ⟨hpc, howed, hprops, rfl⟩ |
-      ⟨hpc, howed, hprops, rfl⟩
+    rcases hp with ⟨rfl, rfl, -⟩ | ⟨hpc, howed, hprops, hev⟩ | ⟨hpc, howed, hprops, hev⟩ |
+      ⟨hpc, howed, hprops, hev⟩ | ⟨hpc, howed, hprops, hev⟩ | ⟨hpc, howed, hprops, hev⟩ |
+      ⟨hpc, howed, hprops, hev⟩
     · cases ht1
     · obtain ⟨p, hp1, -, hticked⟩ := howed
       obtain rfl := Option.some.inj (ht1.trans hp1.symm)
       rw [hticked] at ht2
       cases ht2
     · refine ih (Or.inr (Or.inr (Or.inr (Or.inl ⟨hpc, rfl, hprops, ?_⟩))))
-      rfl
+      have h2 := congrArg List.tail hev
+      simpa only [List.tail_cons] using h2
     · rw [howed] at ht1
       cases ht1
     · obtain ⟨p, hp1, -, hticked⟩ := howed
@@ -844,7 +848,8 @@ theorem witBStages {t : TCtl} {sh : Shadow Nat} {evs : List (Nat × Ev)} {u : TC
       rw [hticked] at ht2
       cases ht2
     · refine ih (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨hpc, rfl, hprops, ?_⟩)))))
-      rfl
+      have h2 := congrArg List.tail hev
+      simpa only [List.tail_cons] using h2
     · rw [howed] at ht1
       cases ht1
   | spec _ _ _ _ _ _ =>
@@ -922,10 +927,10 @@ theorem answersCurrentB_erfuellbar :
           exact (Option.some.inj hins).symm
         subst hins2
         simp only [Shadow.deps, Instr.effect, Shadow.inAns, Instr.flow, Shadow.at, Shadow.ctlAns,
-          hcap, hans2, hans3, hctl] at hj
+          List.flatMap_cons, List.flatMap_nil, List.append_nil, if_true, hcap, hans2, hans3, hctl] at hj
         have hj0 : j = 0 := by simpa only [List.mem_singleton] using hj
         subst hj0
-        refine Or.inr ⟨1, witBMsg, rfl, rfl, ?_⟩
+        refine Or.inr ⟨1, witBMsg, rfl, Or.inl ⟨rfl, witBMsg, rfl, rfl, ?_⟩⟩
         intro r msg hr hev2 _
         by_cases hr0 : r = 0
         · subst hr0
@@ -963,18 +968,10 @@ theorem answersCurrentB_erfuellbar :
     · subst hc0
       have hq := witBStages hderiv (Or.inl ⟨rfl, rfl, witBEventsOf0 hev⟩)
       rcases hq with ⟨hrest, -⟩ | ⟨hrest, -⟩ | ⟨hrest, -, -, -⟩ | ⟨hrest, -⟩ | ⟨hrest, -⟩ |
-        ⟨hrest, -, -, -⟩ <;> simp only [witBEv0] at hrest
-      · injection hrest with hhead _
-        cases hhead
-      · injection hrest with hhead _
-        cases hhead
-      · injection hrest with hhead _
-        cases hhead
-      · injection hrest with hhead _
-        cases hhead
-      · injection hrest with hhead _
-        cases hhead
-      · cases hrest
+        ⟨hrest, -, -, -⟩ <;>
+        first
+          | (simp only [witBEv0] at hrest; injection hrest with hhead _; cases hhead)
+          | cases hrest
     · have hev0 : evs = [] := witBEventsOfNe hc0 hc1 hev
       subst hev0
       cases hderiv with
