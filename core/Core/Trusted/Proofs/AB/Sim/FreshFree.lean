@@ -727,7 +727,8 @@ theorem cellsAt_some_creation {evs : List Ev} {domB : Ctx → Nat} :
 theorem eraseCreatedBound_append {dom : Ctx → Domain} {dur : Option (Nat × Nat)} {domB : Ctx → Nat}
     {run : Run} {r : Step} (hs : MemorySafe (State.empty dom dur) (run ++ [r]))
     (hfres : FreshGen (Execution.ofList (readRun (State.empty dom dur) [] run ++
-      [readStep ((State.empty dom dur).after run) (readRun (State.empty dom dur) [] run) r]) domB dur)) :
+      [readStep ((State.empty dom dur).after run) (readRun (State.empty dom dur) [] run) r]) domB dur))
+    (hres : ∀ snap : Snap, .restore snap ∉ run) :
     EraseCreatedBound dur
       (readRun (State.empty dom dur) [] run ++
         [readStep ((State.empty dom dur).after run) (readRun (State.empty dom dur) [] run) r]) domB
@@ -771,7 +772,7 @@ theorem eraseCreatedBound_append {dom : Ctx → Domain} {dur : Option (Nat × Na
         rfl
       have hcells : (Execution.ofList (readRun (State.empty dom dur) [] run) domB dur).cellsAt w hh.base =
           some (szc, hh.gen, stc) := by
-        rw [cellsAt_after dom domB run w (Nat.le_of_lt hwlen) hh.base, hhbase, hcell]
+        rw [cellsAt_after dom domB run hres w (Nat.le_of_lt hwlen) hh.base, hhbase, hcell]
         simp only [hhgen]
         rfl
       obtain ⟨a1, c1, o1, l1, k1, p1, du1, ly1, shp1, ha1, -, hev1⟩ :=
