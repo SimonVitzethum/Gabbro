@@ -22,7 +22,7 @@ open Gabbro.Core.Axiomatic
 theorem rowsHold_r290 {M : CodeModel} {t : String} {h : Hw}
     (hrows : M.rowsOf t = [7, 3]) (hos : osOfText t = 0)
     (hplat : h.PlatformOk)
-    (hholds : ∀ i ∈ ([3, 5, 7, 10, 12, 15, 18] : List Nat), (catalogue i).holds h)
+    (hholds : ∀ i ∈ ([3, 5, 7, 10, 12, 15, 18, 19, 20, 24, 27] : List Nat), (catalogue i).holds h)
     (hblind : h.blindHost = false) : M.rowsHold t h := by
   refine ⟨?_, hplat, ?_⟩
   · intro i hi
@@ -73,7 +73,7 @@ theorem k3m1_nv290_k0 {M : CodeModel} (hE : M.elaborate = elaborateText)
   have honly : ProbOnly (M.decl r290e) 0 :=
     ⟨fun hk => (hk rfl).elim, fun _ => ht, fun _ => hx, fun _ => hpv, fun _ => hg⟩
   have hnotprog : ¬ ProgressEnabled (M.code r290e) (M.decl r290e) h0 (M.init r290e) 0 :=
-    notProgressEnabled_r290 (r290e_code hE) r290e_outside hcrashes0 (r290e_entry hE)
+    notProgressEnabled_r290 (r290e_code hE) r290e_outside hcrashes0 (hholds 24 (by decide)) (hholds 27 (by decide)) (r290e_entry hE)
   refine ⟨r290e, h0, by simp only [hacc, Bool.false_eq_true, not_false_eq_true],
     r290e_wellFormed, hrows, honly, hcpuF, ?_⟩
   intro hPG
@@ -127,7 +127,7 @@ theorem k3m1_nv290_k1 {M : CodeModel} (hE : M.elaborate = elaborateText)
   have honly : ProbOnly (M.decl r290t) 1 :=
     ⟨fun _ => hends, fun hk => (hk rfl).elim, fun _ => hx, fun _ => hpv, fun _ => hg⟩
   have hnotprog : ¬ ProgressEnabled (M.code r290t) (M.decl r290t) h0 (M.init r290t) 0 :=
-    notProgressEnabled_r290 (r290t_code hE) r290t_outside hcrashes0 (r290t_entry hE)
+    notProgressEnabled_r290 (r290t_code hE) r290t_outside hcrashes0 (hholds 24 (by decide)) (hholds 27 (by decide)) (r290t_entry hE)
   refine ⟨r290t, h0, by simp only [hacc, Bool.false_eq_true, not_false_eq_true],
     r290t_wellFormed, hrows, honly, hcpuF, ?_⟩
   intro hPG
