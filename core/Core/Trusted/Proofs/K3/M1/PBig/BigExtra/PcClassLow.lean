@@ -52,6 +52,7 @@ theorem extraFreeClass {pc k : Nat}
       (pc = pBigBase + 26 ∧ k = 1) ∨ (pc = pBigBase + 37 ∧ k = 1) ∨
       (pc = pBigBase + 46 ∧ k = 1) ∨ (pc = pBigBase + 51 ∧ k = 1) ∨
       (pc = pBigBase + 68 ∧ k = 1) ∨ (pc = pBigBase + 77 ∧ k = 1) ∨
+      (pc = pBigBase + 86 ∧ k = 1) ∨ (pc = pBigBase + 98 ∧ k = 1) ∨
       (pc = pBigBase + 119 ∧ k = 1) ∨ (pc = pBigBase + 122 ∧ k = 1) ∨
       (pc = pBigBase + 133 ∧ k = 1) ∨ (pc = pBigBase + 17 ∧ k = 2) ∨
       (pc = pBigBase + 18 ∧ k = 3) ∨ (pc = pBigBase + 20 ∧ k = 2) ∨
