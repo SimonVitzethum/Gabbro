@@ -193,7 +193,7 @@ theorem bPhase_tick_post {hw : Hw} {t : TCtl} {p : Pending} (ht : BInvD hw t)
   · obtain ⟨p', h0', hins, -, hpc, -⟩ := h
     have hpp : p' = p := Option.some.inj (h0'.symm.trans h0)
     subst hpp
-    exact Or.inl ⟨by simp only [bPhase, hins, ↓reduceIte] <;> rfl, hins, hpc⟩
+    exact Or.inl ⟨by simp only [bPhase, hins, hpc, ↓reduceIte] <;> rfl, hins, hpc⟩
   · obtain ⟨p', h0', -, htk', -, -⟩ := h
     have hpp : p' = p := Option.some.inj (h0'.symm.trans h0)
     rw [hpp, htk] at htk'
@@ -204,7 +204,7 @@ theorem bPhase_tick_post {hw : Hw} {t : TCtl} {p : Pending} (ht : BInvD hw t)
   · obtain ⟨p', h0', hins, -, hpc, -⟩ := h
     have hpp : p' = p := Option.some.inj (h0'.symm.trans h0)
     subst hpp
-    exact Or.inr (Or.inl ⟨by simp only [bPhase, hins, ↓reduceIte] <;> rfl, hins, hpc⟩)
+    exact Or.inr (Or.inl ⟨by simp only [bPhase, hins, hpc, ↓reduceIte] <;> rfl, hins, hpc⟩)
   · obtain ⟨p', h0', -, htk', -, -⟩ := h
     have hpp : p' = p := Option.some.inj (h0'.symm.trans h0)
     rw [hpp, htk] at htk'
@@ -215,7 +215,7 @@ theorem bPhase_tick_post {hw : Hw} {t : TCtl} {p : Pending} (ht : BInvD hw t)
   · obtain ⟨p', h0', hins, -, hpc, -⟩ := h
     have hpp : p' = p := Option.some.inj (h0'.symm.trans h0)
     subst hpp
-    exact Or.inr (Or.inr ⟨by simp only [bPhase, hins, ↓reduceIte] <;> rfl, hins, hpc⟩)
+    exact Or.inr (Or.inr ⟨by simp only [bPhase, hins, hpc, ↓reduceIte] <;> rfl, hins, hpc⟩)
   · obtain ⟨p', h0', -, htk', -, -⟩ := h
     have hpp : p' = p := Option.some.inj (h0'.symm.trans h0)
     rw [hpp, htk] at htk'
