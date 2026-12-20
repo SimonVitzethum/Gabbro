@@ -22,9 +22,10 @@ theorem pSecret_labelOfText : ∀ q, labelOfText p_secret q = if q = 0 then 1 el
   intro q
   by_cases hq : q = 0
   · subst hq
-    simp only [↓reduceIte, labelOfText, pSecret_text.1, pSecretD, List.foldl_cons, List.foldl_nil]
+    simp only [↓reduceIte, labelOfText, pSecret_text.1, pSecretD, m1RowDecls_eq, List.cons_append, List.nil_append, List.foldl_cons, List.foldl_nil]
   · have hnot : ¬ ((0 : Nat) = q) := by omega
-    simp only [hq, ↓reduceIte, labelOfText, pSecret_text.1, pSecretD, List.foldl_cons,
+    simp only [hq, ↓reduceIte, labelOfText, pSecret_text.1, pSecretD, m1RowDecls_eq,
+      List.cons_append, List.nil_append, List.foldl_cons,
       List.foldl_nil, hnot, ↓reduceIte]
 
 /-- The declared answer labels of `p_secret`: question `0` at `1`, every other at `0`. -/
