@@ -22,7 +22,7 @@ theorem indep_erasure : IndependentLeg 5 := by
         simp only [Step.apply, State.empty, upd, decide_true, ↓reduceIte, List.mem_filter,
           List.mem_singleton, secretCap] at hc
         obtain ⟨h1, h2⟩ := hc
-        exact (((decide_eq_false_iff_not).mp (Eq.mp (Bool.not_eq_true' _) h2)) h1).elim
+        exact ((decide_eq_true_eq.mp h2) h1).elim
       · intro l r hl
         cases hl
       · intro l
@@ -39,7 +39,7 @@ theorem indep_erasure : IndependentLeg 5 := by
     all_goals first | exact absurd rfl hne | omega | skip
     all_goals (try (show Required _ _; refine ⟨?_, requiredOrdered_of_all rfl⟩))
     all_goals first
-      | exact raceFree_of_oneCtx hctx (noDrain_of_all rfl)
+      | exact raceFree_of_oneCtx hctx
       | exact hleak
       | exact hmem
       | (intro d b hb; cases hb)
@@ -72,14 +72,14 @@ theorem indep_erasure : IndependentLeg 5 := by
           rw [h3] at h
           injection h with h'
           subst h'
-          rfl, fun cell h => by
+          decide, fun cell h => by
           have h3 : ((State.empty fun _ => 0).after (runConstTime.take 1)).cells (capAt 1).loc =
               some ({ size := 1, owner := 0, gen := 0, label := 0, kind := .data, purpose := 0, state := .live, layout := secretLayout, exec := false } : Cell) := rfl
           change ((State.empty fun _ => 0).after (runConstTime.take 1)).cells (capAt 1).loc = some cell at h
           rw [h3] at h
           injection h with h'
           subst h'
-          rfl⟩
+          decide⟩
       | (refine ⟨fun _ _ h => ?_, rfl, fun _ h => ?_⟩ <;> cases h <;> done)
       | exact fun _ => rfl
       | exact Or.inr rfl
@@ -92,7 +92,7 @@ theorem indep_erasure : IndependentLeg 5 := by
          refine ⟨?_, fun l r hl => by cases hl, fun l => rfl⟩
          intro cap hc
          obtain ⟨h1, h2⟩ := hc
-         exact (((decide_eq_false_iff_not).mp (Eq.mp (Bool.not_eq_true' _) h2)) h1).elim)
+         exact ((decide_eq_true_eq.mp h2) h1).elim)
       | (constructor <;> first | (intro h; cases h; done) | (intro _ _; rfl))
       | exact List.Mem.head _
 

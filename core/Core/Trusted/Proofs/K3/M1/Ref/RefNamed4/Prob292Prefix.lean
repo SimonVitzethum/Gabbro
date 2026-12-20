@@ -151,7 +151,7 @@ theorem noLoop_sw (n : Nat) : ∀ i j, ¬ Sw (prefixExec n) i j := by
     fun hk => noLoop_access hk
   have hnoC : ∀ {k : Nat}, (prefixExec n).event k = some .crash → False :=
     fun hk => noLoop_crash hk
-  rcases hsw with h | h | h | h | h | h | h | h | h | h
+  rcases hsw with h | h | h | h | h | h | h | h | h
   · obtain ⟨h1, e1, a1, d1, h2, e2, a2, d2, hi, -, -⟩ := h
     exact hnoA hi
   · obtain ⟨-, hh⟩ := h
@@ -199,8 +199,6 @@ theorem noLoop_sw (n : Nat) : ∀ i j, ¬ Sw (prefixExec n) i j := by
   · obtain ⟨hh, csh, ddsh, shpsh, csh', h2, hi, hj, -, -, -, -, -, -⟩ := h
     have hc := loopEvs_cases hi
     rcases hc with hcase | hcase <;> simp only [reduceCtorEq] at hcase
-  · obtain ⟨hh, e, l, hw, -⟩ := h
-    exact noLoop_devWrite hw.1
 
 /-- A prefix execution is well formed. -/
 theorem prefixExec_wellFormed (n : Nat) : (prefixExec n).WellFormed :=

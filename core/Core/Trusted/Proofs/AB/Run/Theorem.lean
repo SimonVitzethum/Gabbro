@@ -3,7 +3,6 @@ module
 public import Core.Trusted.Proofs.AB.Runtime.Mca
 public import Core.Trusted.Proofs.AB.Run.Between
 public import Mathlib.Tactic.IntervalCases
-public import Core.Trusted.Proofs.AB.Run.TheoremCache
 
 /-
   Every run of A that keeps A's guarantees, crashes included, read as events, is an execution of B of the same
@@ -948,5 +947,124 @@ theorem reading_preempted {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : 
     | _ =>
       rw [hr] at hTk
       cases hTk
+
+/-- A device translation cache entry still present after the first `n` steps was seeded by the
+revocation at its index (whose cell it names), and no flush of its window came since. -/
+theorem devCache_mem_revoke {dom : Ctx → Domain} {run : Run}
+    (hres : ∀ snap : Snap, .restore snap ∉ run) :
+    ∀ n, n ≤ run.length → ∀ (l : Loc) (g sz : Nat),
+      (l, g, sz) ∈ ((State.empty dom dR).after (run.take n)).devCache →
+      ∃ (r : Nat) (hrlen : r < run.length) (c' : Ctx) (via' : Cap) (cell : Cell), r < n ∧ run[r] = .revoke c' via' ∧ via'.loc = l ∧
+        via'.gen = g ∧
+        (((State.empty dom dR).after (run.take r)).cells l) = some cell ∧ cell.gen = g ∧
+        cell.size = sz ∧
+        ∀ f cf, r < f → f < n → ∀ (hf : f < run.length), run[f] ≠ .flushDev cf l g := by
+  intro n
+  induction n with
+  | zero =>
+    intro _ l g sz h
+    cases h
+  | succ n ih =>
+    intro hn l g sz h
+    have hnl : n < run.length := by omega
+    rw [after_succ _ run hnl] at h
+    revert h
+    generalize hgenx : run[n] = st
+    intro h
+    cases st with
+    | revoke c' via' =>
+      cases hcell : ((State.empty dom dR).after (run.take n)).cells via'.loc with
+      | none =>
+        change (l, g, sz) ∈ (match ((State.empty dom dR).after (run.take n)).cells via'.loc with
+          | some cell => if cell.gen = via'.gen then
+              (via'.loc, via'.gen, cell.size) :: ((State.empty dom dR).after (run.take n)).devCache
+            else ((State.empty dom dR).after (run.take n)).devCache
+          | none => ((State.empty dom dR).after (run.take n)).devCache) at h
+        rw [hcell] at h
+        obtain ⟨r, hrlen, c0, via0, cell, hr, hstep, hloc, hgen, hcell0, hgen0, hsz0, hfree⟩ :=
+          ih (by omega) l g sz h
+        refine ⟨r, hrlen, c0, via0, cell, by omega, hstep, hloc, hgen, hcell0, hgen0, hsz0, ?_⟩
+        intro f cf hf1 hf2 _ hcon
+        by_cases hf3 : f < n
+        · exact hfree f cf hf1 hf3 (by omega) hcon
+        · have hfn : f = n := by omega
+          subst hfn
+          rw [hgenx] at hcon
+          cases hcon
+      | some cell =>
+        by_cases hgen : cell.gen = via'.gen
+        · change (l, g, sz) ∈ (match ((State.empty dom dR).after (run.take n)).cells via'.loc with
+            | some cell => if cell.gen = via'.gen then
+                (via'.loc, via'.gen, cell.size) :: ((State.empty dom dR).after (run.take n)).devCache
+              else ((State.empty dom dR).after (run.take n)).devCache
+            | none => ((State.empty dom dR).after (run.take n)).devCache) at h
+          rw [hcell] at h
+          simp only [hgen, ↓reduceIte] at h
+          rcases List.mem_cons.mp h with hhead | htail
+          · cases hhead
+            exact ⟨n, by omega, c', via', cell, Nat.lt_succ_self n, hgenx, rfl, rfl, hcell, hgen, rfl,
+              fun f cf hf1 hf2 _ _ => by omega⟩
+          · obtain ⟨r, hrlen, c0, via0, cell0, hr, hstep, hloc, hgen0, hcell0, hgen00, hsz0, hfree⟩ :=
+              ih (by omega) l g sz htail
+            refine ⟨r, hrlen, c0, via0, cell0, by omega, hstep, hloc, hgen0, hcell0, hgen00, hsz0, ?_⟩
+            intro f cf hf1 hf2 _ hcon
+            by_cases hf3 : f < n
+            · exact hfree f cf hf1 hf3 (by omega) hcon
+            · have hfn : f = n := by omega
+              subst hfn
+              rw [hgenx] at hcon
+              cases hcon
+        · change (l, g, sz) ∈ (match ((State.empty dom dR).after (run.take n)).cells via'.loc with
+            | some cell => if cell.gen = via'.gen then
+                (via'.loc, via'.gen, cell.size) :: ((State.empty dom dR).after (run.take n)).devCache
+              else ((State.empty dom dR).after (run.take n)).devCache
+            | none => ((State.empty dom dR).after (run.take n)).devCache) at h
+          rw [hcell] at h
+          simp only [hgen, ↓reduceIte] at h
+          obtain ⟨r, hrlen, c0, via0, cell0, hr, hstep, hloc, hgen0, hcell0, hgen00, hsz0, hfree⟩ :=
+            ih (by omega) l g sz h
+          refine ⟨r, hrlen, c0, via0, cell0, by omega, hstep, hloc, hgen0, hcell0, hgen00, hsz0, ?_⟩
+          intro f cf hf1 hf2 _ hcon
+          by_cases hf3 : f < n
+          · exact hfree f cf hf1 hf3 (by omega) hcon
+          · have hfn : f = n := by omega
+            subst hfn
+            rw [hgenx] at hcon
+            cases hcon
+    | flushDev cf' loc' gen' =>
+      change (l, g, sz) ∈ (((State.empty dom dR).after (run.take n)).devCache.filter
+        (fun e => !(e.1 = loc' ∧ e.2.1 = gen'))) at h
+      rw [List.mem_filter] at h
+      obtain ⟨hmem, hne⟩ := h
+      obtain ⟨r, hrlen, c0, via0, cell0, hr, hstep, hloc, hgen0, hcell0, hgen00, hsz0, hfree⟩ :=
+        ih (by omega) l g sz hmem
+      refine ⟨r, hrlen, c0, via0, cell0, by omega, hstep, hloc, hgen0, hcell0, hgen00, hsz0, ?_⟩
+      intro f cf hf1 hf2 _ hcon
+      by_cases hf3 : f < n
+      · exact hfree f cf hf1 hf3 (by omega) hcon
+      · have hfn : f = n := by omega
+        subst hfn
+        rw [hgenx] at hcon
+        cases hcon
+        have hcontra := hne
+        simp only [Bool.not_eq_true, decide_eq_false_iff_not] at hcontra
+        have hcontra' : Bool.false = true := hcontra
+        cases hcontra'
+    | crash =>
+      change (l, g, sz) ∈ ([] : List (Loc × Nat × Nat)) at h
+      cases h
+    | restore snap =>
+      exact absurd (List.mem_of_getElem? (hgenx ▸ List.getElem?_eq_getElem hnl)) (hres snap)
+    | _ =>
+      obtain ⟨r, hrlen, c0, via0, cell0, hr, hstep, hloc, hgen0, hcell0, hgen00, hsz0, hfree⟩ :=
+        ih (by omega) l g sz h
+      refine ⟨r, hrlen, c0, via0, cell0, by omega, hstep, hloc, hgen0, hcell0, hgen00, hsz0, ?_⟩
+      intro f cf hf1 hf2 _ hcon
+      by_cases hf3 : f < n
+      · exact hfree f cf hf1 hf3 (by omega) hcon
+      · have hfn : f = n := by omega
+        subst hfn
+        rw [hgenx] at hcon
+        cases hcon
 
 end Gabbro.Core.AB
