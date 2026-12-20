@@ -119,7 +119,7 @@ theorem f1_progressesB_chain {M : CodeModel} {p : String} {head lbl ch : Nat}
     have hEnabledAll : ∀ n', ∃ m, n' ≤ m ∧ EnabledB (M.execsB p h) (xs m) 0 :=
       fun n' => ⟨n', Nat.le_refl _,
         f1_enabledB hInstrF hInstr hentry hout hlabel hdom0 hdurable hcpu (xs n') (hchain n').1⟩
-    have hFairApp := hfair.1 0 hEnabledAll
+    have hFairApp := hfair 0 hEnabledAll
     obtain ⟨t1, e1, ht1, hev1, -, hact1⟩ := hFairApp a
     obtain ⟨t2, e2, ht2, hev2, -, hact2⟩ := hFairApp (t1 + 1)
     obtain ⟨t3, e3, ht3, hev3, -, hact3⟩ := hFairApp (t2 + 1)
