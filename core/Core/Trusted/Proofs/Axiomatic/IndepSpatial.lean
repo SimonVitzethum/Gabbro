@@ -126,12 +126,12 @@ theorem xSpatial_noLoses : ∀ l, l ≠ 1 → ¬ xSpatial.Loses 0 hSread l := by
     · exact absurd h1 hl
     · cases h
   · rcases xSpatial_mem_cases (xSpatial_mem_of heq) with h | h | h <;> cases h
+  · rcases xSpatial_mem_cases (xSpatial_mem_of heq) with h | h | h <;> cases h
   · rcases xSpatial_cases l _ heq with ⟨-, he⟩ | ⟨h1, he⟩ | ⟨-, he⟩
     · cases he
     · subst h1
       exact absurd rfl hl
     · cases he
-  · rcases xSpatial_mem_cases (xSpatial_mem_of heq) with h | h | h <;> cases h
   · rcases xSpatial_mem_cases (xSpatial_mem_of heq) with h | h | h <;> cases h
   · rcases xSpatial_mem_cases (xSpatial_mem_of heq) with h | h | h <;> cases h
   · rcases xSpatial_mem_cases (xSpatial_mem_of heq) with h | h | h <;> cases h
