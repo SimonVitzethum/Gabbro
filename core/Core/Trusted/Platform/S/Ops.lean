@@ -47,7 +47,10 @@ inductive SOp where
   | ctEnd
   /-- The output system call is a declared release. -/
   | released
-  /-- The thread keeps the region at `base` only to read it from now on (as A's `protect`). -/
+  /-- The thread keeps the region at `base` only to read it from now on (as A's `protect`):
+      a thread on S holds regions by the trace-derived `HoldsWith`, so after this operation
+      every thread of the acting context holds the region only to read it (`GivesWith` gives
+      it read-only from here on), as the register copies become read-only in A and B. -/
   | protect (base : GReg)
   /-- The region at `base` ends for every thread that holds it (as A's `revoke`, which quarantines it). -/
   | revoke (base : GReg)
