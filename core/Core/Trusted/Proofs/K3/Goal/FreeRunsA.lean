@@ -306,65 +306,65 @@ theorem p0InvFree_init {s : State} {ctl : Ctx → Ctl} (hs : AdmissibleStart s)
 theorem allowedFree_ne_access {r : Step} (hr : AllowedStepFree r) {c : Ctx} {cap : Cap} {ev : Event}
     {a : Option Msg} {d : Nat} : r ≠ .access c cap ev a d := by
   rcases hr with ⟨m, rfl, -⟩ | ⟨d, _rd, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨m, rfl, -, -⟩ | rfl | ⟨l, rfl⟩ |
-    ⟨pc, n, cell, w, sc, ds, rfl⟩ | ⟨cell, w, rfl⟩ <;> intro h <;> cases h
+    ⟨pc, n, cell, w, sc, ds, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨c, d, rfl⟩ <;> intro h <;> cases h
 
 /-- An allowed free-start step is no wrap. -/
 theorem allowedFree_ne_wrap {r : Step} (hr : AllowedStepFree r) {c : Ctx} {key : Cap} {dest : Loc} :
     r ≠ .wrap c key dest := by
   rcases hr with ⟨m, rfl, -⟩ | ⟨d, _rd, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨m, rfl, -, -⟩ | rfl | ⟨l, rfl⟩ |
-    ⟨pc, n, cell, w, sc, ds, rfl⟩ | ⟨cell, w, rfl⟩ <;> intro h <;> cases h
+    ⟨pc, n, cell, w, sc, ds, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨c, d, rfl⟩ <;> intro h <;> cases h
 
 /-- An allowed free-start step is no constant-time comparison. -/
 theorem allowedFree_ne_ctEq {r : Step} (hr : AllowedStepFree r) {c : Ctx} {a b : Cap} {d : Nat} :
     r ≠ .ctEq c a b d := by
   rcases hr with ⟨m, rfl, -⟩ | ⟨d, _rd, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨m, rfl, -, -⟩ | rfl | ⟨l, rfl⟩ |
-    ⟨pc, n, cell, w, sc, ds, rfl⟩ | ⟨cell, w, rfl⟩ <;> intro h <;> cases h
+    ⟨pc, n, cell, w, sc, ds, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨c, d, rfl⟩ <;> intro h <;> cases h
 
 /-- An allowed free-start step is no cryptographic step. -/
 theorem allowedFree_ne_crypto {r : Step} (hr : AllowedStepFree r) {c : Ctx} {key : Cap} {n : Option Loc}
     {p : Nat} {al : Option Msg} {d : Nat} : r ≠ .crypto c key n p al d := by
   rcases hr with ⟨m, rfl, -⟩ | ⟨d, _rd, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨m, rfl, -, -⟩ | rfl | ⟨l, rfl⟩ |
-    ⟨pc, n, cell, w, sc, ds, rfl⟩ | ⟨cell, w, rfl⟩ <;> intro h <;> cases h
+    ⟨pc, n, cell, w, sc, ds, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨c, d, rfl⟩ <;> intro h <;> cases h
 
 /-- An allowed free-start step is no erasure. -/
 theorem allowedFree_ne_erase {r : Step} (hr : AllowedStepFree r) {c : Ctx} {via : Cap} :
     r ≠ .erase c via := by
   rcases hr with ⟨m, rfl, -⟩ | ⟨d, _rd, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨m, rfl, -, -⟩ | rfl | ⟨l, rfl⟩ |
-    ⟨pc, n, cell, w, sc, ds, rfl⟩ | ⟨cell, w, rfl⟩ <;> intro h <;> cases h
+    ⟨pc, n, cell, w, sc, ds, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨c, d, rfl⟩ <;> intro h <;> cases h
 
 /-- An allowed free-start step is no lock acquisition. -/
 theorem allowedFree_ne_lockAcquire {r : Step} (hr : AllowedStepFree r) {c : Ctx} {l : Nat} {rk : Nat} :
     r ≠ .lockAcquire c l rk := by
   rcases hr with ⟨m, rfl, -⟩ | ⟨d, _rd, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨m, rfl, -, -⟩ | rfl | ⟨l, rfl⟩ |
-    ⟨pc, n, cell, w, sc, ds, rfl⟩ | ⟨cell, w, rfl⟩ <;> intro h <;> cases h
+    ⟨pc, n, cell, w, sc, ds, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨c, d, rfl⟩ <;> intro h <;> cases h
 
 /-- An allowed free-start step ends no context. -/
 theorem allowedFree_ne_endCtx {r : Step} (hr : AllowedStepFree r) {c : Ctx} : r ≠ .endCtx c := by
   rcases hr with ⟨m, rfl, -⟩ | ⟨d, _rd, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨m, rfl, -, -⟩ | rfl | ⟨l, rfl⟩ |
-    ⟨pc, n, cell, w, sc, ds, rfl⟩ | ⟨cell, w, rfl⟩ <;> intro h <;> cases h
+    ⟨pc, n, cell, w, sc, ds, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨c, d, rfl⟩ <;> intro h <;> cases h
 
 /-- An allowed free-start step switches no domain. -/
 theorem allowedFree_ne_switchDomain {r : Step} (hr : AllowedStepFree r) {c : Ctx} {d : Domain} :
     r ≠ .switchDomain c d := by
   rcases hr with ⟨m, rfl, -⟩ | ⟨d, _rd, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨m, rfl, -, -⟩ | rfl | ⟨l, rfl⟩ |
-    ⟨pc, n, cell, w, sc, ds, rfl⟩ | ⟨cell, w, rfl⟩ <;> intro h <;> cases h
+    ⟨pc, n, cell, w, sc, ds, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨c, d, rfl⟩ <;> intro h <;> cases h
 
 /-- An allowed free-start step requires no point. -/
 theorem allowedFree_ne_require {r : Step} (hr : AllowedStepFree r) {c : Ctx} {p : Nat} :
     r ≠ .require c p := by
   rcases hr with ⟨m, rfl, -⟩ | ⟨d, _rd, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨m, rfl, -, -⟩ | rfl | ⟨l, rfl⟩ |
-    ⟨pc, n, cell, w, sc, ds, rfl⟩ | ⟨cell, w, rfl⟩ <;> intro h <;> cases h
+    ⟨pc, n, cell, w, sc, ds, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨c, d, rfl⟩ <;> intro h <;> cases h
 
 /-- An allowed free-start step uses no handle. -/
 theorem allowedFree_capUsed_none {r : Step} (hr : AllowedStepFree r) : r.capUsed = none := by
   rcases hr with ⟨m, rfl, -⟩ | ⟨d, _rd, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨m, rfl, -, -⟩ | rfl | ⟨l, rfl⟩ |
-    ⟨pc, n, cell, w, sc, ds, rfl⟩ | ⟨cell, w, rfl⟩ <;> rfl
+    ⟨pc, n, cell, w, sc, ds, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨c, d, rfl⟩ <;> rfl
 
 /-- An allowed free-start step writes no word by wrapping. -/
 theorem allowedFree_not_writesMem {r : Step} (hr : AllowedStepFree r) {l : Loc} :
     ¬ r.WritesMem l := by
   rcases hr with ⟨m, rfl, -⟩ | ⟨d, _rd, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨m, rfl, -, -⟩ | rfl | ⟨l, rfl⟩ |
-    ⟨pc, n, cell, w, sc, ds, rfl⟩ | ⟨cell, w, rfl⟩ <;> intro h <;> exact h
+    ⟨pc, n, cell, w, sc, ds, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨c, d, rfl⟩ <;> intro h <;> exact h
 
 /-- No step of an allowed free-start run uses a handle. -/
 theorem allowedFree_bind_capUsed_false {run : Run} (hallowed : ∀ r ∈ run, AllowedStepFree r) {i : Nat}
