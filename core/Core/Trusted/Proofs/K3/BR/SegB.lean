@@ -37,7 +37,7 @@ theorem p0_not_reachReadsB : ∀ pc, ¬ ReachReadsB (M0.code p0) pc := by
   intro pc h
   induction h with
   | here hi hr =>
-    obtain ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ := p0_code_instr_cases _ _ hi <;> exact Bool.noConfusion hr
+    obtain ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ := p0_code_instr_cases _ _ hi <;> exact Bool.noConfusion hr
   | step _ _ _ ih => exact ih
   | stepT _ _ ih => exact ih
 
@@ -76,6 +76,12 @@ theorem midCan_recv_true_of_any {h : Hw} {s : List Ev} {m : Message} {v : Bool}
     decide_eq_false (p0_not_reachReadsB _)]
   rfl
 
+/-- A unit path with no labels stands at its start with count zero. -/
+theorem unitPath_nil_inv {M : IdealRun.Impl} {c : Nat} {P : M.State → Option M.Label → Prop}
+    {s0 s : M.State} {n : Nat} (h : UnitPath M c P s0 [] s n) : s = s0 ∧ n = 0 := by
+  cases h
+  exact ⟨rfl, rfl⟩
+
 /-- One unit of `p0` from a counted prefix `lab`: a unit path of at most one counted step
     stands in one of the pre-send phases or mid-unit; middle steps stand in the unit, a crash
     ends it suspended and recurses at the main level, and the write's touch after the jump's
@@ -102,33 +108,35 @@ theorem seg_auxB {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false) {N 
   induction ls with
   | nil =>
     intro s0 s t φ lab n hup hn hn1open hφ0 hφs hentry hopenInv hnoans hlen hpath
-    by_cases hlab : lab = []
-    · subst hlab
-      obtain ⟨rfl, rfl⟩ : s0 = s ∧ n = 0 := by cases hup <;> exact ⟨rfl, rfl⟩
-      refine ⟨s, [], IRun.nil (M := MB0 h) (E := fun c => ¬ Done (MB0 h) c s) s
-        (fun c hc => absurd hc List.not_mem_nil), implB_lawful.1 s, ?_⟩
-      exact Hoist.refl _
-    · by_cases hdone : Done (MB0 h) 0 s
-      · have hunit : IsUnit (MB0 h) 0 s0 lab s :=
-          ⟨hlab, ⟨n, hup, hn⟩, hdone⟩
-        refine ⟨s, _, IRun.cons (IStep.unit hunit) (fun c _ hc => by cases hc)
-          (IRun.nil (M := MB0 h) (E := fun c => ¬ Done (MB0 h) c s) s
-            (fun c hc => absurd hc List.not_mem_nil)), implB_lawful.1 s, ?_⟩
-        rw [List.append_nil]
+    rcases Path.inv hpath with ⟨-, rfl⟩ | ⟨l', u', ms, hls, -, -, -⟩
+    · by_cases hlab : lab = []
+      · subst hlab
+        obtain ⟨rfl, rfl⟩ : s = s0 ∧ n = 0 := unitPath_nil_inv hup
+        refine ⟨s, [], IRun.nil (M := MB0 h) (E := fun c => ¬ Done (MB0 h) c s) s
+          (fun c hc => absurd hc List.not_mem_nil), implB_lawful.1 s, ?_⟩
         exact Hoist.refl _
-      · have htail : IRun (MB0 h) (fun c => ¬ Done (MB0 h) c s)
-            (0 :: List.filter (fun d => !Releases (MB0 h) d
-              (lab.filter (MB0 h).shown)) [])
-            s [] s :=
-          IRun.nil (M := MB0 h) (E := fun c => ¬ Done (MB0 h) c s) s
-            (fun c hc => by
-              simp only [List.filter_nil, List.mem_cons, List.not_mem_nil, or_false] at hc
-              rw [hc]
-              exact hdone)
-        refine ⟨s, _, IRun.part ⟨n, hup, hn⟩ hlab (by intro hc; cases hc) htail,
-          implB_lawful.1 s, ?_⟩
-        rw [List.append_nil]
-        exact Hoist.refl _
+      · by_cases hdone : Done (MB0 h) 0 s
+        · have hunit : IsUnit (MB0 h) 0 s0 lab s :=
+            ⟨hlab, ⟨n, hup, hn⟩, hdone⟩
+          refine ⟨s, _, IRun.cons (IStep.unit hunit) (fun c _ hc => by cases hc)
+            (IRun.nil (M := MB0 h) (E := fun c => ¬ Done (MB0 h) c s) s
+              (fun c hc => absurd hc List.not_mem_nil)), implB_lawful.1 s, ?_⟩
+          simp only [List.append_nil]
+          exact Hoist.refl _
+        · have htail : IRun (MB0 h) (fun c => ¬ Done (MB0 h) c s)
+              (0 :: List.filter (fun d => !Releases (MB0 h) d
+                (lab.filter (MB0 h).shown)) [])
+              s [] s :=
+            IRun.nil (M := MB0 h) (E := fun c => ¬ Done (MB0 h) c s) s
+              (fun c hc => by
+                simp only [List.filter_nil, List.mem_cons, List.not_mem_nil, or_false] at hc
+                rw [hc]
+                exact hdone)
+          refine ⟨s, _, IRun.part ⟨n, hup, hn⟩ hlab (by intro hc; cases hc) htail,
+            implB_lawful.1 s, ?_⟩
+          simp only [List.append_nil]
+          exact Hoist.refl _
+    · cases hls
   | cons l ls ih =>
     intro s0 s t φ lab n hup hn hn1open hφ0 hφs hentry hopenInv hnoans hlen hpath
     rcases Path.inv hpath with ⟨h1, -⟩ | ⟨l', u, ms, hls, hstep, -, hpathrest⟩
@@ -293,21 +301,18 @@ theorem seg_auxB {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false) {N 
         obtain ⟨t', obs', hrun', hequiv', hhoist'⟩ :=
           ihmain ls hlenlt (Or.inl hφu0)
             (hnoans_snoc (by cases e <;> simp only [Ev.untimed, Ev.readsAnswer, reduceCtorEq, Bool.and_false] at hcrash ⊢)) hpathrest
-        have hrun'' : IRun (MB0 h) (fun c => ¬ Done (MB0 h) c t') ([] : List Nat) (s ++ [e]) obs' t' := by
-          have hconv : ([0].filter (fun d => !Releases (MB0 h) d
-              (([(some (e.untimed, e.shown (fun _ => false) none s) :
-                Option (MB0 h).Label)]).filter (MB0 h).shown))) = [] :=
-            List.filter_cons_of_neg (fun hh => by
-              rw [hrel] at hh
-              simp only [Bool.not_true, Bool.false_eq_true] at hh)
-          rw [← hconv]
+        have hrun'' : IRun (MB0 h) (fun c => ¬ Done (MB0 h) c t') ([0].filter (fun d =>
+            !Releases (MB0 h) d (([(some (e.untimed, e.shown (fun _ => false) none s) :
+              Option (MB0 h).Label)]).filter (MB0 h).shown))) (s ++ [e]) obs' t' := by
+          rw [List.filter_cons_of_neg (fun hh => by
+            rw [hrel] at hh
+            simp only [Bool.not_true, Bool.false_eq_true] at hh)]
           exact hrun'
         by_cases hlab : lab = []
-        · obtain ⟨rfl, rfl⟩ : s0 = s ∧ n = 0 := by
-            subst hlab
-            cases hup <;> exact ⟨rfl, rfl⟩
+        · subst hlab
+          obtain ⟨rfl, rfl⟩ : s = s0 ∧ n = 0 := unitPath_nil_inv hup
           refine ⟨t', _, IRun.cons (IStep.env hstep hactor) (fun c _ hc => by cases hc)
-            hrun'', hequiv', ?_⟩
+            hrun', hequiv', ?_⟩
           simp only [List.nil_append]
           have eR : (((some (e.untimed, e.shown (fun _ => false) none s) :
                 Option (MB0 h).Label) :: ls).filter (MB0 h).shown) =
@@ -342,7 +347,7 @@ theorem seg_auxB {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false) {N 
         have hunit : IsUnit (MB0 h) 0 s0
             (lab ++ ([(some (e.untimed, e.shown (fun _ => false) none s) : Option (MB0 h).Label)] :
               List (Option (MB0 h).Label))) (s ++ [e]) :=
-          ⟨(by intro hcon; cases hcon), ⟨n, hup1, hn⟩, done_ps0_mb0 hf hc hφu0⟩
+          ⟨(by intro hcon; cases (List.append_eq_nil.mp hcon).2), ⟨n, hup1, hn⟩, done_ps0_mb0 hf hc hφu0⟩
         have hlenlt : ls.length < N := by
           simp only [List.length_cons] at hlen
           omega
@@ -379,7 +384,7 @@ theorem seg_auxB {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false) {N 
           lab = [] → SegResultB h s0 s lab e ls t := by
         intro ev φ' hform hof hφ' hφ0' hlab
         subst hlab
-        obtain ⟨rfl, rfl⟩ : s0 = s ∧ n = 0 := by cases hup <;> exact ⟨rfl, rfl⟩
+        obtain ⟨rfl, rfl⟩ : s = s0 ∧ n = 0 := unitPath_nil_inv hup
         have hactor := actor_none hform hof
         have hentry' : (0 : Nat) = 1 ∨ φ' = .p0 ∨ φ' = .pc1 ∨ φ' = .pc2 ∨ φ' = .ps0 := by
           rcases hφ0' with rfl | rfl | rfl | rfl <;> first
