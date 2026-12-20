@@ -163,6 +163,24 @@ theorem apply_devCache_self {s s' : State} (hcells : s.cells = s'.cells) (hheld 
           | exact List.Perm.append (List.Perm.filterMap _ hcapCtxs) hdevCache)
   all_goals exact hdevCache
 
+theorem apply_capCtxs_canon {s s' : State} (hcapCtxs : s.capCtxs.Perm s'.capCtxs) (t : Step) :
+    ((t.apply s).capCtxs).Perm (((Step.ofUntimed (Step.untimed t)).apply s').capCtxs) := by
+  cases t <;> simp only [Step.apply, Step.untimed, Step.ofUntimed, State.charge] <;>
+    first
+      | exact hcapCtxs
+      | exact List.Perm.refl _
+      | exact List.Perm.cons _ hcapCtxs
+      | exact List.Perm.cons _ (List.Perm.cons _ hcapCtxs)
+
+theorem apply_capCtxs_self {s s' : State} (hcapCtxs : s.capCtxs.Perm s'.capCtxs) (t : Step) :
+    ((t.apply s).capCtxs).Perm ((t.apply s').capCtxs) := by
+  cases t <;> simp only [Step.apply, State.charge] <;>
+    first
+      | exact hcapCtxs
+      | exact List.Perm.refl _
+      | exact List.Perm.cons _ hcapCtxs
+      | exact List.Perm.cons _ (List.Perm.cons _ hcapCtxs)
+
 /-- The queued device writes after a step: only a device write (which queues) and a drain (which
     drops the drained location) change them, and both read only the queue itself. -/
 theorem apply_devPending_canon {s s' : State} (hdevPending : s.devPending = s'.devPending) (t : Step) :

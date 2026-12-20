@@ -128,7 +128,7 @@ theorem shownUpdate_vis {s : State} {evs pre : List Ev} {τ : Nat} (hvis : VisIn
               ((List.range i).all (fun w' => match pre[w']? with
                 | some (.devWrite _ e') => !(decide (w < w') && e'.kind.writes && decide (e'.loc = addr))
                 | _ => true)) &&
-              ((List.range i).all (fun k => !(decide (w < k) && consumesAt pre addr k)))) | _ => false)) = true at hdrain
+              ((List.range i).all (fun k => !(decide (w < k) && consumesAt pre addr k))) | _ => false)) = true at hdrain
         rw [Bool.and_eq_true, decide_eq_true_eq] at hdrain
         obtain ⟨hl'eq, hdiag⟩ := hdrain
         have hex : ∃ w, lastWhere i (fun k => match pre[k]? with
