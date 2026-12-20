@@ -158,7 +158,7 @@ theorem ends_class {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaults = false
       ⟨hpc, hreg2, hmsg, hend, -⟩ | ⟨hpc, hreg2, hmsg, hend, hextra⟩ |
       ⟨hpc, hreg2, hmsg, hend, hextra⟩ | ⟨hpc, hreg2, hmsg, hend, hextra⟩ |
       ⟨hpc, hreg2, hmsg, hend, -⟩
-    · -- ask at `2` to `3`
+    · -- ask
       rw [hpc, ends_instr_elab] at hinstr
       simp only [↓reduceIte, Option.some.injEq] at hinstr
       subst hinstr
@@ -177,7 +177,7 @@ theorem ends_class {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaults = false
       · intro l heq; cases heq
       · intro c pc n cell w sc ds heq; cases heq
       · intro cell w heq; cases heq
-    · -- take at `7` to `8`
+    · -- take
       rw [hpc, ends_instr_elab] at hinstr
       simp only [show ¬(pEndsD.length + 1 = pEndsD.length) by omega, ↓reduceIte, Option.some.injEq] at hinstr
       subst hinstr
@@ -208,7 +208,7 @@ theorem ends_class {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaults = false
       · intro l heq; cases heq
       · intro c pc n cell w sc ds heq; cases heq
       · intro cell w heq; cases heq
-    · -- message payload at `4` to `5`
+    · -- message payload
       rw [hpc, ends_instr_elab] at hinstr
       simp only [show ¬(pEndsD.length + 2 = pEndsD.length) by omega,
         show ¬(pEndsD.length + 2 = pEndsD.length + 1) by omega, ↓reduceIte, Option.some.injEq] at hinstr
@@ -253,7 +253,7 @@ theorem ends_class {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaults = false
       · intro l heq; cases heq
       · intro c pc n cell w sc ds heq; cases heq
       · intro cell w heq; cases heq
-    · -- branch at `5`
+    · -- branch
       rw [hpc, ends_instr_elab] at hinstr
       simp only [show ¬(pEndsD.length + 3 = pEndsD.length) by omega,
         show ¬(pEndsD.length + 3 = pEndsD.length + 1) by omega, show ¬(pEndsD.length + 3 = pEndsD.length + 2) by omega,
@@ -339,7 +339,7 @@ theorem ends_class {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaults = false
       · intro l heq; cases heq
       · intro c pc n cell w sc ds heq; cases heq
       · intro cell w heq; cases heq
-    · -- loop take at `7` to `8`
+    · -- loop take
       rw [hpc, ends_instr_elab] at hinstr
       simp only [show ¬(pEndsD.length + 5 = pEndsD.length) by omega,
         show ¬(pEndsD.length + 5 = pEndsD.length + 1) by omega, show ¬(pEndsD.length + 5 = pEndsD.length + 2) by omega,
@@ -374,7 +374,7 @@ theorem ends_class {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaults = false
       · intro l heq; cases heq
       · intro c pc n cell w sc ds heq; cases heq
       · intro cell w heq; cases heq
-    · -- send at `8` to `9`
+    · -- send
       rw [hpc, ends_instr_elab] at hinstr
       simp only [show ¬(pEndsD.length + 6 = pEndsD.length) by omega,
         show ¬(pEndsD.length + 6 = pEndsD.length + 1) by omega, show ¬(pEndsD.length + 6 = pEndsD.length + 2) by omega,
@@ -397,7 +397,7 @@ theorem ends_class {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaults = false
       · intro l heq; cases heq
       · intro c pc n cell w sc ds heq; cases heq
       · intro cell w heq; cases heq
-    · -- jump at `9` to `7`
+    · -- jump
       rw [hpc, ends_instr_elab] at hinstr
       simp only [show ¬(pEndsD.length + 7 = pEndsD.length) by omega,
         show ¬(pEndsD.length + 7 = pEndsD.length + 1) by omega, show ¬(pEndsD.length + 7 = pEndsD.length + 2) by omega,
