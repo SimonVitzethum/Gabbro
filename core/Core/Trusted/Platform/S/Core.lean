@@ -435,6 +435,11 @@ structure Os where
       independent of every earlier answer and of the memory and mappings the host has seen, at the declared
       weights (row 17, `freshRandom`; `drawS`/`fillS` draw only under it, `OsOk.freshRandom`). -/
   freshRandom : Bool := false
+  /-- The bytes the host's persistent storage holds at a start, at the addresses `persistent` names:
+      whatever a previous deployment or a disk from another system left there. Nothing fixes them, so a
+      program may not read its first persistent contents as if they were fresh; outside `persistent`
+      a start reads zero. The default is the zero contents. -/
+  startDurable : Bytes := fun _ => 0
 
 /-- The arguments of a system call. -/
 def Thread.args (t : Thread) : List Nat := [t.reg .rdi, t.reg .rsi, t.reg .rdx, t.reg .r10, t.reg .r8, t.reg .r9]

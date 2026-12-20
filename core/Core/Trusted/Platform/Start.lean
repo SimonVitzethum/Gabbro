@@ -1,6 +1,7 @@
 module
 
 public import Core.Trusted.Machine
+public import Core.Trusted.Code
 
 /-
   Catalogue-conformant starts (PERFECT-MODEL §8 step M2): a start the hardware and the loader
@@ -11,29 +12,34 @@ public import Core.Trusted.Machine
   deployment, a disk from another system or a loader's boot data left there: the contents of the
   declared durable region are free (`durable` there is any function, and `word` there is those
   contents), and every word outside the region is zero. A program therefore may not read its
-  durable cell at a start as if it were fresh: it must sanitise, or its declared recovery invariant
-  must hold for every such starting contents (`crashConsistentAt` at the first crash quantifies over
-  The register contents a context starts with are likewise free in value (`AdmissibleCtl`;
-  see there).
-  region with durable contents `img`; `AdmissibleStart s` is exactly `s = State.at s.dom
-  s.durRegion s.durable` (`admissibleStart_iff` in the proofs), and the empty start `State.empty`
-  is the one with zero contents, so the predicate is satisfiable at every declaration and not
-  The model's own starts are admissible (`CodeModel.start` in `Goal.Legs2` is the empty start;
-  `GabbroGoal` quantifies over every admissible start, see `Goal.Statement`).
-  That the image a start runs is intact is not part of this predicate (row 18, `Goal.Legs`). A loader is
-  judged independently of its own success: `LoaderOkFree` (every
-  declared start, durable contents and all, delivered as `State.at` of exactly those contents)
-  states what a loading function owes; `canonicalLoaderFree` delivers it (the empty-start loader
-  `LoaderOk`/`canonicalLoader` stand with their proofs in `Proofs.Platform.Start`), and `GabbroGoal`
-  names the free loader, so admissibility
-  A loader that rewrites the durable contents or drops a declared region is caught by `LoaderOkFree`.
+  durable cell at a start as if it were fresh: a first allocation of the region zeroes its words
+  (no earlier cell there keeps them, `State.keeps`), and its declared recovery invariant must hold
+  for every such starting contents (`crashConsistentAt` at the first crash quantifies over exactly
+  those contents, sanitising in code cannot precede a crash at the first step). The register
+  contents a context starts with are likewise free in value at the top label (`AdmissibleCtl`;
+  see there). `State.at dom dur img` is the start at the declared domains and region with durable
+  contents `img`; `AdmissibleStart s` is exactly `s = State.at s.dom s.durRegion s.durable`
+  (`admissibleStart_iff` in the proofs), and the empty start `State.empty` is the one with zero
+  contents, so the predicate is satisfiable at every declaration and not stronger than any declared
+  start. The model's own starts are admissible (`CodeModel.start` in `Goal.Legs2` is the empty
+  start; `GabbroGoal` quantifies over every admissible start, see `Goal.Statement`). That the image
+  a start runs is intact is not part of this predicate (row 18, `Goal.Legs`). A loader is judged
+  independently of its own success: `LoaderOkFree` (every declared start, with its contents) and
+  `LoaderOkFreeCtl` (state and entry controls together) state what a loading function owes;
+  `canonicalLoaderFree`/`canonicalLoaderFreeCtl` deliver them (the empty-start `LoaderOk`/
+  `canonicalLoader` stand with their proofs in `Proofs.Platform.Start`). The loader is a field of
+  the model (`CodeModel.loadFree`), judged by `GabbroGoal`: a loader rewriting the durable
+  contents, dropping a declared region or handing over registers with any label but the top one
+  fails its own loader conjunct; admissibility in the legs is a hypothesis on every handover, not
+  a consequence of the canonical loader. A loader failure at an admissible start stays in scope.
 -/
 
 @[expose] public section
 
 namespace Gabbro.Core.Ref
 
-/-- A catalogue-conformant start: the empty start at its declared domains and durable region. -/
+/-- A catalogue-conformant start: a start state at its declared domains and durable region, with
+    the durable contents free there and zero elsewhere (`State.at` of its own durable contents). -/
 def AdmissibleStart (s : State) : Prop :=
   s.cells = (fun _ => none) ∧
   s.word = (fun l => if s.inDurable l then s.durable l else 0) ∧ s.held = (fun _ => []) ∧
@@ -65,5 +71,20 @@ def LoaderOkFree (load : (Ctx → Domain) → Option (Nat × Nat) → (Loc → N
 def canonicalLoaderFree (dom : Ctx → Domain) (dur : Option (Nat × Nat)) (img : Loc → Nat) :
     Option State :=
   some (State.at dom dur img)
+
+/-- The free loader row for state and controls together: a loading function from a code and a boot
+    input (the declared domains, the declared durable region and the durable contents found there)
+    to a start state and entry controls, or failure, that drops no legal boot input — every such
+    input is delivered as the start at exactly its declared domains and region with exactly its
+    contents, and the controls `Ctl.freeInit` of that code (entry address, top labels). -/
+def LoaderOkFreeCtl (load : Code → (Ctx → Domain) → Option (Nat × Nat) → (Loc → Nat) →
+    Option (State × (Ctx → Ctl))) : Prop :=
+  ∀ code dom dur img, load code dom dur img = some (State.at dom dur img, Ctl.freeInit code)
+
+/-- The loader that hands every declared start over with its contents unchanged and the free entry
+    controls of its code. -/
+def canonicalLoaderFreeCtl (code : Code) (dom : Ctx → Domain) (dur : Option (Nat × Nat))
+    (img : Loc → Nat) : Option (State × (Ctx → Ctl)) :=
+  some (State.at dom dur img, Ctl.freeInit code)
 
 end Gabbro.Core.Ref
