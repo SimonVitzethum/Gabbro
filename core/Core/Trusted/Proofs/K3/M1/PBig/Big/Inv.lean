@@ -241,6 +241,34 @@ theorem creator0_apply {s : State}
   rw [hcr, ← hgen]
   exact h0 b cell' hb'
 
+/-- A step that changes no cell changes no creator either: every step but `alloc`
+    leaves the creator field untouched, and an `alloc` always records a new cell. -/
+theorem creator_apply_of_cells_eq {s : State} {st : Step}
+    (h : (Step.apply s st).cells = s.cells) :
+    (Step.apply s st).creator = s.creator := by
+  cases st
+  · -- `alloc`: the recorded cell differs; the hypothesis is contradictory.
+    exfalso
+    rename_i c base size label kind purpose dur layout exec shape
+    have hb := congrFun h base
+    have hb' : s.cells base = some
+        { size := size, owner := s.dom c,
+          gen := (s.cells base).elim 0 (fun cell => cell.gen + 1), label := label, kind := kind,
+          purpose := purpose, state := CellState.live, layout := layout, exec := exec } :=
+      hb.symm
+    cases hcb : s.cells base with
+    | none =>
+      rw [hcb] at hb'
+      cases hb'
+    | some old =>
+      rw [hcb] at hb'
+      simp only [Option.some.injEq] at hb'
+      have hgen := congrArg Cell.gen hb'
+      rw [hcb] at hgen
+      have hgen2 : old.gen + 1 = old.gen := hgen
+      omega
+  all_goals rfl
+
 /-- A transient run changes none of the reference fields the invariant reads. -/
 theorem spec_fields {s : State} {c : Ctx} {pc n cell w ds : Nat} {sc : List TChoice} :
     (Step.apply s (.spec c pc n cell w sc ds)).cells = s.cells ∧
