@@ -29,7 +29,7 @@ theorem ends_not_access {e : Ev} (h : endsBEventForm e) {hh : Handle} {ea : Even
   intro heq
   subst heq
   rcases h with hcase | ⟨dd, _rd, hcase⟩ | ⟨cell, w, hcase⟩ | ⟨m, hcase, -, -⟩ |
-    ⟨pc, n, cell, w, sc, ds, hcase, -⟩ | ⟨m, hcase, -, -⟩ | hcase | hcase |
+    ⟨pc, n, cell, w, sc, ds, hcase, -⟩ | ⟨m, hcase, -, -⟩ | ⟨shp, hcase⟩ | hcase |
     ⟨l, v, hcase⟩ | ⟨cell, w, hcase⟩ | ⟨l, hcase⟩ | ⟨l', hcase⟩ <;> simp only [reduceCtorEq] at hcase
 
 /-- A classified event of `p_ends` is no allocation. -/
@@ -38,7 +38,7 @@ theorem ends_not_alloc {e : Ev} (h : endsBEventForm e) {c b s g o l p du shp : N
   intro heq
   subst heq
   rcases h with hcase | ⟨dd, _rd, hcase⟩ | ⟨cell, w, hcase⟩ | ⟨m, hcase, -, -⟩ |
-    ⟨pc, n, cell, w, sc, ds, hcase, -⟩ | ⟨m, hcase, -, -⟩ | hcase | hcase |
+    ⟨pc, n, cell, w, sc, ds, hcase, -⟩ | ⟨m, hcase, -, -⟩ | ⟨shp, hcase⟩ | hcase |
     ⟨l, v, hcase⟩ | ⟨cell, w, hcase⟩ | ⟨l, hcase⟩ | ⟨l', hcase⟩ <;> simp only [reduceCtorEq] at hcase
 
 /-- A classified event of `p_ends` is no spawn. -/
@@ -47,25 +47,25 @@ theorem ends_not_spawn {e : Ev} (h : endsBEventForm e) {c c' d : Nat} :
   intro heq
   subst heq
   rcases h with hcase | ⟨dd, _rd, hcase⟩ | ⟨cell, w, hcase⟩ | ⟨m, hcase, -, -⟩ |
-    ⟨pc, n, cell, w, sc, ds, hcase, -⟩ | ⟨m, hcase, -, -⟩ | hcase | hcase |
+    ⟨pc, n, cell, w, sc, ds, hcase, -⟩ | ⟨m, hcase, -, -⟩ | ⟨shp, hcase⟩ | hcase |
     ⟨l, v, hcase⟩ | ⟨cell, w, hcase⟩ | ⟨l, hcase⟩ | ⟨l', hcase⟩ <;> simp only [reduceCtorEq] at hcase
 
 /-- A classified event of `p_ends` is no forced exit. -/
-theorem ends_not_preempt {e : Ev} (h : endsBEventForm e) {c c' : Nat} {hs : List Handle} :
+theorem ends_not_preempt {e : Ev} (h : endsBEventForm e) {c c' shp : Nat} {hs : List Handle} :
     e ≠ .preempt c c' hs shp := by
   intro heq
   subst heq
   rcases h with hcase | ⟨dd, _rd, hcase⟩ | ⟨cell, w, hcase⟩ | ⟨m, hcase, -, -⟩ |
-    ⟨pc, n, cell, w, sc, ds, hcase, -⟩ | ⟨m, hcase, -, -⟩ | hcase | hcase |
+    ⟨pc, n, cell, w, sc, ds, hcase, -⟩ | ⟨m, hcase, -, -⟩ | ⟨shp, hcase⟩ | hcase |
     ⟨l, v, hcase⟩ | ⟨cell, w, hcase⟩ | ⟨l, hcase⟩ | ⟨l', hcase⟩ <;> simp only [reduceCtorEq] at hcase
 
 /-- A classified event of `p_ends` is no domain switch. -/
-theorem ends_not_switch {e : Ev} (h : endsBEventForm e) {c d : Nat} :
+theorem ends_not_switch {e : Ev} (h : endsBEventForm e) {c d shp : Nat} :
     e ≠ .switchDomain c d shp := by
   intro heq
   subst heq
   rcases h with hcase | ⟨dd, _rd, hcase⟩ | ⟨cell, w, hcase⟩ | ⟨m, hcase, -, -⟩ |
-    ⟨pc, n, cell, w, sc, ds, hcase, -⟩ | ⟨m, hcase, -, -⟩ | hcase | hcase |
+    ⟨pc, n, cell, w, sc, ds, hcase, -⟩ | ⟨m, hcase, -, -⟩ | ⟨shp, hcase⟩ | hcase |
     ⟨l, v, hcase⟩ | ⟨cell, w, hcase⟩ | ⟨l, hcase⟩ | ⟨l', hcase⟩ <;> simp only [reduceCtorEq] at hcase
 
 /-- A classified event of `p_ends` is no join. -/
@@ -73,7 +73,7 @@ theorem ends_not_join {e : Ev} (h : endsBEventForm e) {c c' : Nat} : e ≠ .join
   intro heq
   subst heq
   rcases h with hcase | ⟨dd, _rd, hcase⟩ | ⟨cell, w, hcase⟩ | ⟨m, hcase, -, -⟩ |
-    ⟨pc, n, cell, w, sc, ds, hcase, -⟩ | ⟨m, hcase, -, -⟩ | hcase | hcase |
+    ⟨pc, n, cell, w, sc, ds, hcase, -⟩ | ⟨m, hcase, -, -⟩ | ⟨shp, hcase⟩ | hcase |
     ⟨l, v, hcase⟩ | ⟨cell, w, hcase⟩ | ⟨l, hcase⟩ | ⟨l', hcase⟩ <;> simp only [reduceCtorEq] at hcase
 
 /-- A classified event of `p_ends` is no lock acquisition. -/
@@ -82,7 +82,7 @@ theorem ends_not_lockAcquire {e : Ev} (h : endsBEventForm e) {c l r : Nat} :
   intro heq
   subst heq
   rcases h with hcase | ⟨dd, _rd, hcase⟩ | ⟨cell, w, hcase⟩ | ⟨m, hcase, -, -⟩ |
-    ⟨pc, n, cell, w, sc, ds, hcase, -⟩ | ⟨m, hcase, -, -⟩ | hcase | hcase |
+    ⟨pc, n, cell, w, sc, ds, hcase, -⟩ | ⟨m, hcase, -, -⟩ | ⟨shp, hcase⟩ | hcase |
     ⟨l, v, hcase⟩ | ⟨cell, w, hcase⟩ | ⟨l, hcase⟩ | ⟨l', hcase⟩ <;> simp only [reduceCtorEq] at hcase
 
 /-- A classified event of `p_ends` is no lock wait. -/
@@ -91,13 +91,13 @@ theorem ends_not_lockWait {e : Ev} (h : endsBEventForm e) {c l : Nat} :
   intro heq
   subst heq
   rcases h with hcase | ⟨dd, _rd, hcase⟩ | ⟨cell, w, hcase⟩ | ⟨m, hcase, -, -⟩ |
-    ⟨pc, n, cell, w, sc, ds, hcase, -⟩ | ⟨m, hcase, -, -⟩ | hcase | hcase |
+    ⟨pc, n, cell, w, sc, ds, hcase, -⟩ | ⟨m, hcase, -, -⟩ | ⟨shp, hcase⟩ | hcase |
     ⟨l, v, hcase⟩ | ⟨cell, w, hcase⟩ | ⟨l, hcase⟩ | ⟨l', hcase⟩ <;> simp only [reduceCtorEq] at hcase
 
 /-- Every classified event of `p_ends` is filed under context `0`. -/
 theorem ctx0_of_ends {e : Ev} (h : endsBEventForm e) : e.ctx = 0 := by
   rcases h with rfl | ⟨dd, _rd, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨m, rfl, -, -⟩ |
-    ⟨pc, n, cell, w, sc, ds, rfl, -⟩ | ⟨m, rfl, -, -⟩ | rfl | rfl | ⟨l, v, rfl⟩ |
+    ⟨pc, n, cell, w, sc, ds, rfl, -⟩ | ⟨m, rfl, -, -⟩ | ⟨shp, rfl⟩ | rfl | ⟨l, v, rfl⟩ |
     ⟨cell, w, rfl⟩ | ⟨l, rfl⟩ | ⟨l', rfl⟩ <;> rfl
 
 /-- A built event of a `p_ends` thread appendage: the ask, a tick, a touch, an answer
@@ -105,12 +105,13 @@ theorem ctx0_of_ends {e : Ev} (h : endsBEventForm e) : e.ctx = 0 := by
 def endsTailForm (e : Ev) : Prop :=
   e = .ask 0 0 ∨ (∃ d _rd, e = .tick 0 d _rd) ∨ (∃ cell w, e = .touch 0 cell w) ∨
     (∃ m, e = .recv 0 m ∧ m.label = 0 ∧ m.payload < 2 ^ 64) ∨
-    (∃ m shp, e = .send 0 m 0 false none ∧ m.qid = 0 ∧ m.payload = 0) ∨ e = .endCtx 0 shp
+    (∃ m, e = .send 0 m 0 false none ∧ m.qid = 0 ∧ m.payload = 0) ∨
+    (∃ shp : Nat, e = .endCtx 0 shp)
 
 /-- A built event has the classified form of `p_ends`. -/
 theorem endsTailForm_ends {e : Ev} (h : endsTailForm e) : endsBEventForm e := by
   rcases h with rfl | ⟨dd, _rd, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨m, rfl, hl, hp⟩ |
-    ⟨m, rfl, hq, hp⟩ | rfl
+    ⟨m, rfl, hq, hp⟩ | ⟨shp, rfl⟩
   · exact Or.inl rfl
   · exact Or.inr (Or.inl ⟨dd, _rd, rfl⟩)
   · exact Or.inr (Or.inr (Or.inl ⟨cell, w, rfl⟩))
@@ -127,7 +128,7 @@ theorem endsTailForm_ends {e : Ev} (h : endsTailForm e) : endsBEventForm e := by
     apply Or.inr
     apply Or.inr
     apply Or.inr
-    exact Or.inl rfl
+    exact Or.inl ⟨shp, rfl⟩
 
 /-- A built event is filed under context `0` and is no hardware event. -/
 theorem ctx0_of_endsTail {e : Ev} (h : endsTailForm e) :
@@ -262,7 +263,7 @@ theorem crashPairs_pairwise_ends {dom : Ctx → Nat} {dur : Option (Nat × Nat)}
       · exact ih'
     · have hbeq : (match e with | .crash => true | _ => false) = false := by
         rcases hformE with rfl | ⟨dd, _rd, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨m, rfl, -, -⟩ |
-          ⟨pc, n, cell, w, sc, ds, rfl, -⟩ | ⟨m, rfl, -, -⟩ | rfl | rfl | ⟨l, v, rfl⟩ |
+          ⟨pc, n, cell, w, sc, ds, rfl, -⟩ | ⟨m, rfl, -, -⟩ | ⟨shp, rfl⟩ | rfl | ⟨l, v, rfl⟩ |
           ⟨cell, w, rfl⟩ | ⟨l, rfl⟩ | ⟨l', rfl⟩
         · rfl
         · rfl
@@ -340,7 +341,7 @@ theorem thread_crashPairs_ends {dom : Ctx → Nat} {dur : Option (Nat × Nat)} {
       exact Thread.crash ih'
     · have hbeq : (match e with | .crash => true | _ => false) = false := by
         rcases hformE with rfl | ⟨dd, _rd, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨m, rfl, -, -⟩ |
-          ⟨pc, n, cell, w, sc, ds, rfl, -⟩ | ⟨m, rfl, -, -⟩ | rfl | rfl | ⟨l, v, rfl⟩ |
+          ⟨pc, n, cell, w, sc, ds, rfl, -⟩ | ⟨m, rfl, -, -⟩ | ⟨shp, rfl⟩ | rfl | ⟨l, v, rfl⟩ |
           ⟨cell, w, rfl⟩ | ⟨l, rfl⟩ | ⟨l', rfl⟩
         · rfl
         · rfl
