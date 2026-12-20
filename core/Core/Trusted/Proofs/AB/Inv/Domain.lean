@@ -333,4 +333,103 @@ theorem domainAt_of {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
       have hs'R : ((readRun (State.empty dom dR) [] run)[s']?).isSome = true := by rw [hev']; rfl
       exact ⟨s, hcrR, hb_to_crash hs's hs'R hcrR, hb_from_crash hs hcrR heR⟩
 
+/-- The index domain of the reading is A's domain: `domainAtIdx` folds the events in index order
+    (a grant to `c` at the index is judged by it though the event is another context's), and the
+    fold steps exactly with `Step.apply`'s `dom`/`startDom` on the run's steps. -/
+theorem domainAtIdx_readX {dom : Ctx → Domain} {run : Run}
+    (hres : ∀ snap : Snap, .restore snap ∉ run) :
+    ∀ τ, τ ≤ run.length → ∀ c, (readX dom dR run).domainAtIdx c τ =
+      ((State.empty dom dR).after (run.take τ)).dom c := by
+  have key : ∀ τ, τ ≤ run.length → ∀ c,
+      (readX dom dR run).domIdxFrom c (dom c) τ =
+        (((State.empty dom dR).after (run.take τ)).dom c,
+          ((State.empty dom dR).after (run.take τ)).startDom c) := by
+    intro τ
+    induction τ with
+    | zero =>
+      intro _ c
+      rfl
+    | succ τ ih =>
+      intro hτ c
+      have hl : τ < run.length := by omega
+      have ih' := ih (by omega) c
+      have hevX : (readX dom dR run).event τ = some
+          (readStep ((State.empty dom dR).after (run.take τ))
+            (readRun (State.empty dom dR) [] (run.take τ)) run[τ]) :=
+        reading_at_step (s₀ := State.empty dom dR) (List.getElem?_eq_getElem hl)
+      have hfold : (readX dom dR run).domIdxFrom c (dom c) (τ + 1) =
+          (match (readX dom dR run).event τ with
+          | some (.switchDomain c' d) =>
+              if c' == c then (d, ((readX dom dR run).domIdxFrom c (dom c) τ).2)
+              else (readX dom dR run).domIdxFrom c (dom c) τ
+          | some (.spawn _ c' d) =>
+              if c' == c then (d, d) else (readX dom dR run).domIdxFrom c (dom c) τ
+          | some .crash =>
+              (((readX dom dR run).domIdxFrom c (dom c) τ).2,
+                ((readX dom dR run).domIdxFrom c (dom c) τ).2)
+          | _ => (readX dom dR run).domIdxFrom c (dom c) τ) := by
+        simp only [Execution.domIdxFrom, List.range_succ, List.map_append,
+          List.foldl_append, List.foldl_cons, List.foldl_nil]
+      rw [after_succ _ run hl, hfold, ih']
+      cases hst : run[τ] with
+      | switchDomain c' d =>
+        rw [hst] at hevX
+        rw [hevX]
+        simp only [readStep]
+        by_cases hcc : c' = c
+        · subst hcc
+          rw [if_pos (Nat.beq_refl c)]
+          refine Prod.ext ?_ ?_
+          · show d = (if c = c then d else ((State.empty dom dR).after (run.take τ)).dom c)
+            rw [if_pos rfl]
+          · exact (apply_startDom_other _ _ c (fun c0 dd hc => by cases hc)
+              (fun snap heq => by cases heq)).symm
+        · rw [if_neg (fun hb => hcc (beq_iff_eq.mp hb))]
+          refine Prod.ext ?_ ?_
+          · show ((State.empty dom dR).after (run.take τ)).dom c =
+              (if c = c' then d else ((State.empty dom dR).after (run.take τ)).dom c)
+            rw [if_neg (fun h => hcc h.symm)]
+          · exact (apply_startDom_other _ _ c (fun c0 dd hc => by cases hc)
+              (fun snap heq => by cases heq)).symm
+      | spawn c0 c' d =>
+        rw [hst] at hevX
+        rw [hevX]
+        simp only [readStep]
+        by_cases hcc : c' = c
+        · subst hcc
+          rw [if_pos (Nat.beq_refl c)]
+          refine Prod.ext ?_ ?_
+          · show d = (if c = c then d else ((State.empty dom dR).after (run.take τ)).dom c)
+            rw [if_pos rfl]
+          · show d = (if c = c then d else ((State.empty dom dR).after (run.take τ)).startDom c)
+            rw [if_pos rfl]
+        · rw [if_neg (fun hb => hcc (beq_iff_eq.mp hb))]
+          refine Prod.ext ?_ ?_
+          · show ((State.empty dom dR).after (run.take τ)).dom c =
+              (if c = c' then d else ((State.empty dom dR).after (run.take τ)).dom c)
+            rw [if_neg (fun h => hcc h.symm)]
+          · show ((State.empty dom dR).after (run.take τ)).startDom c =
+              (if c = c' then d else ((State.empty dom dR).after (run.take τ)).startDom c)
+            rw [if_neg (fun h => hcc h.symm)]
+      | crash =>
+        rw [hst] at hevX
+        rw [hevX]
+        simp only [readStep]
+        refine Prod.ext ?_ ?_
+        · rfl
+        · exact (apply_startDom_other _ _ c (fun c0 dd hc => by cases hc)
+            (fun snap heq => by cases heq)).symm
+      | restore snap =>
+        exact absurd (hst ▸ List.getElem_mem hl) (hres snap)
+      | _ =>
+        rw [hst] at hevX
+        rw [hevX]
+        simp only [readStep]
+        refine Prod.ext ?_ ?_
+        · exact (apply_dom_other _ _ c rfl (fun snap heq => by cases heq)).symm
+        · exact (apply_startDom_other _ _ c (fun c0 dd hc => by cases hc)
+            (fun snap heq => by cases heq)).symm
+  intro τ hτ c
+  exact congrArg Prod.fst (key τ hτ c)
+
 end Gabbro.Core.AB
