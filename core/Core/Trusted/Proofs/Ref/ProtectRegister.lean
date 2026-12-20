@@ -230,6 +230,6 @@ theorem not_typedFree_noncreator :
     rw [he0] at hev2
     simp only [Option.some.injEq, Ev.alloc.injEq] at hev2
     obtain ⟨h21, -⟩ := hev2
-    omega
+    exact absurd h21 (by decide)
 
 end Gabbro.Core.Axiomatic
