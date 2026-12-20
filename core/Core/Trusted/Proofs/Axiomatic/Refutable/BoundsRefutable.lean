@@ -84,7 +84,7 @@ theorem outsideCleared_device_refutable (hw : Hw) :
     ¬ OutsideCleared xGrantDev hw (fun _ => false) (fun _ => 1) (fun _ => true) id := by
   intro h
   have hl := ((h.1 2 0 1 ⟨0, 0, true⟩ (Or.inl ⟨none, 0, rfl⟩) (Or.inr rfl)).2.1 1
-    (Or.inl ⟨0, 1, 0, .data, 0, CellState.live, Nat.succ_pos 0, ⟨0, 0, _, _, rfl⟩, rfl, (by decide)⟩)).2 rfl
+    (Or.inl ⟨0, 1, 0, .data, 0, CellState.live, (by omega), ⟨0, 0, _, _, rfl⟩, rfl, (by decide)⟩)).2 rfl
   exact absurd hl (by decide)
 
 /-- B's declared clauses can be violated: a run reaching a clause that does not hold. -/
