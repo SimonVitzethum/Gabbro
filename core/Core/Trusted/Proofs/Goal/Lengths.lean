@@ -360,9 +360,9 @@ theorem blindContractRefuser_erfuellbar : ∃ p, WellFormedText p ∧
       "declare row 5\ndeclare row 12\ndeclare row 15\ndeclare label 0 1\n" = 0 := rfl
   refine ⟨"declare row 5\ndeclare row 12\ndeclare row 15\ndeclare label 0 1\n",
     ⟨rfl, ?_, ?_, ?_⟩, ⟨0, by rw [hlab]; omega⟩, by rw [hos]; omega,
-    by rw [hrows]; decide,
-    by rw [hrows]; decide,
-    by rw [hrows]; decide⟩
+    by rw [hrows]; exact List.mem_cons_self 5 _
+    by rw [hrows]; exact List.mem_cons_of_mem _ (List.mem_cons_self 12 _)
+    by rw [hrows]; exact List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_self 15 _))⟩
   · refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_,
       ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_,
       ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
@@ -392,13 +392,21 @@ theorem blindContractRefuser_erfuellbar : ∃ p, WellFormedText p ∧
       rcases hmem h with hh | hh | hh | hh
       · injection hh with hi; subst hi
         refine ⟨by omega, ?_, fun hk => by omega, fun hk => by omega, by omega⟩
-        decide
+        exact List.mem_cons_of_mem _ <| List.mem_cons_of_mem _ <| List.mem_cons_of_mem _ <|
+          List.mem_cons_of_mem _ <| List.mem_cons_of_mem _ <| List.mem_cons_self _ _
       · injection hh with hi; subst hi
         refine ⟨by omega, ?_, fun hk => by omega, fun hk => by omega, by omega⟩
-        decide
+        exact List.mem_cons_of_mem _ <| List.mem_cons_of_mem _ <| List.mem_cons_of_mem _ <|
+          List.mem_cons_of_mem _ <| List.mem_cons_of_mem _ <| List.mem_cons_of_mem _ <| List.mem_cons_of_mem _ <|
+          List.mem_cons_of_mem _ <| List.mem_cons_of_mem _ <| List.mem_cons_of_mem _ <| List.mem_cons_of_mem _ <|
+          List.mem_cons_of_mem _ <| List.mem_cons_self _ _
       · injection hh with hi; subst hi
         refine ⟨by omega, ?_, fun hk => by omega, fun hk => by omega, by omega⟩
-        decide
+        exact List.mem_cons_of_mem _ <| List.mem_cons_of_mem _ <| List.mem_cons_of_mem _ <|
+          List.mem_cons_of_mem _ <| List.mem_cons_of_mem _ <| List.mem_cons_of_mem _ <| List.mem_cons_of_mem _ <|
+          List.mem_cons_of_mem _ <| List.mem_cons_of_mem _ <| List.mem_cons_of_mem _ <| List.mem_cons_of_mem _ <|
+          List.mem_cons_of_mem _ <| List.mem_cons_of_mem _ <| List.mem_cons_of_mem _ <| List.mem_cons_of_mem _ <|
+          List.mem_cons_self _ _
       · cases hh
     · intro n i h _; rcases hmem h with hh | hh | hh | hh <;> cases hh
     · intro i j h h'
