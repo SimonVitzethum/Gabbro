@@ -223,9 +223,9 @@ theorem outsideStep_sess_class {M : CodeModel} {txt : String}
       exact hl
   · exact Or.inr (Or.inl rfl)
   · exact Or.inr (Or.inr ⟨_, rfl⟩)
-  · obtain ⟨c, v, hc, -⟩ := hOut.2
-    rw [hpend] at hc
-    cases hc
+  · obtain ⟨c, v, ev, hm, -⟩ := hOut.2
+    rw [hpend] at hm
+    cases hm
 
 /-- A reference step of a run of the session body: the ask of context `0`, a send
     at label `0` with a word payload, its tick or touch, a receive of context `0` at
