@@ -70,74 +70,22 @@ def CodeModel.execsA (M : CodeModel) (p : String) (h : Hw) : Execution → Prop 
   ∃ es u, ReachesBy (M.step p h) (M.init p) es u ∧
     x = Execution.ofList (AB.readRun (M.start p) [] (emitted CEv.emit es)) (M.initDom p)
       (durableOfText p)
-/-- The runs of A of program `p` from a free start `⟨s, ctl, fun _ => 0, []⟩`, read event by
-    event as executions starting from `s` (its free durable contents seed the reading). -/
-def CodeModel.execsAFrom (M : CodeModel) (p : String) (h : Hw) (s : State) (ctl : Ctx → Ctl) :
-    Execution → Prop := fun x =>
-  ∃ es u, ReachesBy (M.step p h) ⟨s, ctl, fun _ => 0, []⟩ es u ∧
+/-- The runs of A of program `p` from a free start `⟨s, ctl, ua, []⟩` (`ua` the free timing-cell
+    state, as at any cold start), read event by event as executions starting from `s` (its free
+    durable contents seed the reading). The start is catalogue-conformant: an admissible state
+    at the text's declared domains and durable region with admissible entry controls. -/
+def CodeModel.execsAFrom (M : CodeModel) (p : String) (h : Hw) (s : State) (ctl : Ctx → Ctl)
+    (ua : Nat → Nat) : Execution → Prop := fun x =>
+  AdmissibleStart s ∧ s.dom = M.initDom p ∧ s.durRegion = durableOfText p ∧
+    AdmissibleCtl (M.code p) ctl ∧
+  ∃ es u, ReachesBy (M.step p h) ⟨s, ctl, ua, []⟩ es u ∧
     x = Execution.ofList (AB.readRun s [] (emitted CEv.emit es)) (M.initDom p) (durableOfText p)
-/-- An execution of `code` in B whose program contexts start from the given entry controls
-    `t0` instead of `TCtl.init`: `ExecutionOf` with `Thread … (t0 c)`. The crash restarts
-    inside `Thread` and the durable seed of `ReadValue` still start from the empty start;
-    `execsBFrom` below carries that restriction by name. -/
-def ExecutionOfFrom (code : Code) (hw : Hw) (outside device : Ctx → Bool) (dom0 : Ctx → Nat)
-    (t0 : Ctx → TCtl) (x : Execution) : Prop :=
-  x.WellFormed ∧ x.domain0 = dom0 ∧ Runtime x ∧
-    (∀ i l v, x.event i = some (.fault l v) → hw.faults = true) ∧
-  (∀ i, x.event i = some .crash → hw.crashes = true) ∧ (hw.mca = true → x.MultiCopyAtomic outside) ∧
-  (∀ i cell w, x.event i = some (.noise cell w) → hw.outsideTouches cell = true) ∧
-  (∀ i l, x.event i = some (.writeBack l) → hw.crashes = true) ∧
-  (∀ i l, x.event i = some (.drainDev l) → hw.dmaCoherent = false) ∧
-  (∀ i h e, x.event i = some (.devWrite h e) → hw.dmaCoherent = false) ∧
-  (∀ c, ∃ evs, x.EventsOf c evs ∧
-    (outside c = false → Thread x code hw c (t0 c) evs ∧
-      (c ≠ 0 → ∀ p ∈ evs, p.2 ≠ .crash → ∃ s c₀ d, x.event s = some (.spawn c₀ c d) ∧ Hb x s p.1 ∧
-        ¬ x.CrashBetween s p.1) ∧
-      (∀ j c₀ hs, x.event j = some (.preempt c₀ c hs) → ∀ p ∈ evs, j < p.1 →
-        (∃ m, p.2 = .recv c m) ∨ p.2 = .crash ∨ ∃ k, j < k ∧ k < p.1 ∧ x.event k = some .crash) ∧
-      ∀ j c₀ hs, x.event j = some (.preempt c₀ c hs) → ∀ p ∈ evs, p.1 < j →
-        (∀ q ∈ evs, p.1 < q.1 → q.1 < j → ∃ m, q.2 = .recv c m) →
-        (∃ m, p.2 = .recv c m) ∨ p.2 = .crash ∨ (∃ cell w, p.2 = .touch c cell w) ∨
-        (∃ pc n cell w sc ds, p.2 = .spec c pc n cell w sc ds) ∨ ∃ pc r v h, p.2 = .glitch c pc r v h) ∧
-    (outside c = true → ∀ p ∈ evs, (∃ m, p.2 = .recv c m) ∨ (∃ h e, p.2 = .access h e none 0 ∧
-      (e.kind = .write ∨ e.kind = .read) ∧ e.order = .rlx ∧ e.label = 0 ∧
-        (hw.confined c = true → x.Holds c h p.1 ∧ (e.kind = .write → h.write = true) ∧
-        ((∀ r c' h', r < p.1 → x.event r = some (.revoke c' h') → ¬ (h'.base = h.base ∧ h'.gen = h.gen)) ∨
-        (hw.iommuFlushOnRevoke = false ∧ ∃ r c' h',
-          r < p.1 ∧ x.event r = some (.revoke c' h') ∧ h'.base = h.base ∧ h'.gen = h.gen ∧
-          ∀ f, r < f → f < p.1 → x.event f ≠ some (.flushDev c h.base h.gen))) ∧
-        ∃ n c' size o lb k pu du ly shp, x.event n = some (.alloc c' h.base size h.gen o lb k pu du ly shp) ∧
-          OnPages hw h.base size e.loc ∧
-          ((∀ r c' h', r < p.1 → x.event r = some (.revoke c' h') → ¬ (h'.base = h.base ∧ h'.gen = h.gen)) →
-            h.base ≤ e.loc → e.loc < h.base + size → ly (e.loc - h.base) = some (e.ty, e.width)))) ∨
-      (∃ h e, p.2 = .devWrite h e ∧ e.kind = .write ∧ hw.dmaCoherent = false ∧ e.order = .rlx ∧
-        e.label = 0 ∧
-        (hw.confined c = true → x.Holds c h p.1 ∧ h.write = true ∧
-        ((∀ r c' h', r < p.1 → x.event r = some (.revoke c' h') → ¬ (h'.base = h.base ∧ h'.gen = h.gen)) ∨
-        (hw.iommuFlushOnRevoke = false ∧ ∃ r c' h',
-          r < p.1 ∧ x.event r = some (.revoke c' h') ∧ h'.base = h.base ∧ h'.gen = h.gen ∧
-          ∀ f, r < f → f < p.1 → x.event f ≠ some (.flushDev c h.base h.gen))) ∧
-        ∃ n c' size o lb k pu du ly shp, x.event n = some (.alloc c' h.base size h.gen o lb k pu du ly shp) ∧
-          OnPages hw h.base size e.loc ∧
-          ((∀ r c' h', r < p.1 → x.event r = some (.revoke c' h') → ¬ (h'.base = h.base ∧ h'.gen = h.gen)) →
-            h.base ≤ e.loc → e.loc < h.base + size → ly (e.loc - h.base) = some (e.ty, e.width)))) ∨
-        p.2 = .crash ∨
-      (∃ base size gen owner label purpose,
-        p.2 = .alloc c base size gen owner label .data purpose 0 (rawLayout size) label ∧
-        (∀ b n, x.durRegion = some (b, n) → base + size ≤ b ∨ b + n ≤ base) ∧
-        0 < size ∧ base % hw.pageWords = 0 ∧ size % hw.pageWords = 0 ∧ base + size ≤ 2 ^ 64 ∧
-        gen = ((x.cellsAt p.1 base).elim 0 fun c => c.2.1 + 1)) ∨
-      (∃ d h shp, p.2 = .grant c d h none shp ∧ outside d = false ∧ device d = false ∧ x.Holds c h p.1 ∧
-        x.LiveAt p.1 h.base h.gen) ∨
-      (∃ d h shp, p.2 = .share c d h shp ∧ outside d = false ∧ device d = false ∧ x.Holds c h p.1 ∧
-        x.LiveAt p.1 h.base h.gen) ∨
-      (∃ c' hs, p.2 = .preempt c c' hs ∧ outside c' = false ∧ hw.noSignals = false) ∨
-      (∃ l g, p.2 = .flushDev c l g))) ∧
-  x.handoff = canonicalHandoff x.event
 /-- The executions of B of program `p` from free entry controls `t0`: `ExecutionOfFrom` with
     its durable region and the `execsB` pinning clauses. The start controls are admissible
-    (`AdmissibleTCtl`); the durable seed of a first read is still the zero word, as in
-    `ExecutionOf` — the start-image parameter is open work, named here. -/
+    (`AdmissibleTCtl`), and a crash inside `Thread` restarts from a `RestartTCtlOk` control.
+    The durable seed of a first read (and of the first crash image) is still the zero word, as
+    in `ExecutionOf`: B has no start-image parameter yet, so a free durable contents is read
+    by A's free-start legs and only there (PERFECT-MODEL §2.1 names this restriction). -/
 def CodeModel.execsBFrom (M : CodeModel) (p : String) (h : Hw) (t0 : Ctx → TCtl) :
     Execution → Prop := fun x =>
   ExecutionOfFrom (M.code p) h (M.decl p).outside (M.decl p).device (M.initDom p) t0 x ∧
@@ -157,62 +105,80 @@ def CodeModel.execsBFrom (M : CodeModel) (p : String) (h : Hw) (t0 : Ctx → TCt
 def CodeModel.Secure (M : CodeModel) (p : String) (h : Hw) (ℓ : Nat) (E : Execution → Prop) : Prop :=
   NoninterferentAt E h (M.decl p).outside h.confined (M.decl p).clearance (M.decl p).release (M.decl p).level
     h.isolated h.outsideTouches h.wall ℓ
-/-- The run of A of program `p` along the trace `tr`, read event by event as an execution. -/
-def CodeModel.readOf (M : CodeModel) (p : String) (tr : List (Option CEv × CSys)) : Execution :=
-  Execution.ofList (AB.readRun (M.start p) [] (emitted CEv.emit (tr.map Prod.fst))) (M.initDom p)
+/-- The run of A of program `p` along `tr`, read event by event as an execution whose durable
+    seed is the start state `s`. -/
+def CodeModel.readOfFrom (M : CodeModel) (p : String) (s : State) (tr : List (Option CEv × CSys)) :
+    Execution :=
+  Execution.ofList (AB.readRun s [] (emitted CEv.emit (tr.map Prod.fst))) (M.initDom p)
     (durableOfText p)
+/-- The run of A of program `p` along `tr` from the model's empty start. -/
+def CodeModel.readOf (M : CodeModel) (p : String) (tr : List (Option CEv × CSys)) : Execution :=
+  M.readOfFrom p (M.start p) tr
 /-- Noninterference over A at `ℓ`: every extension of the given trace is matched by a secret-free
     extension of the secret-free trace (the first direction below); in the converse direction an extension
     of the secret-free trace is answered by an extension of the given trace, which need not itself be
     secret-free, so that direction asks for no `SecretsZero` of the answering trace. -/
-def CodeModel.SecureA (M : CodeModel) (p : String) (h : Hw) (ℓ : Nat) : Prop :=
-  ∀ tr, Trace (M.step p h) (M.init p) tr → ∃ tr', Trace (M.step p h) (M.init p) tr' ∧
-    (M.readOf p tr').SecretsZero (M.decl p).outside (M.decl p).clearance ℓ ∧
-    (M.readOf p tr').SameAllocatorChoices (M.readOf p tr) ∧
-    (M.readOf p tr').lowInputs (M.decl p).outside (M.decl p).clearance h.wall h.isolated ℓ =
-      (M.readOf p tr).lowInputs (M.decl p).outside (M.decl p).clearance h.wall h.isolated ℓ ∧
+def CodeModel.SecureAFrom (M : CodeModel) (p : String) (h : Hw) (ℓ : Nat) (u0 : CSys) (s : State) : Prop :=
+  ∀ tr, Trace (M.step p h) u0 tr → ∃ tr', Trace (M.step p h) u0 tr' ∧
+    (M.readOfFrom p s tr').SecretsZero (M.decl p).outside (M.decl p).clearance ℓ ∧
+    (M.readOfFrom p s tr').SameAllocatorChoices (M.readOfFrom p s tr) ∧
+    (M.readOfFrom p s tr').lowInputs (M.decl p).outside (M.decl p).clearance h.wall h.isolated ℓ =
+      (M.readOfFrom p s tr).lowInputs (M.decl p).outside (M.decl p).clearance h.wall h.isolated ℓ ∧
     noiseOf tr' = noiseOf tr ∧
-    (M.readOf p tr').lowOutputs h (M.decl p).outside h.confined (M.decl p).clearance (M.decl p).release
+    (M.readOfFrom p s tr').lowOutputs h (M.decl p).outside h.confined (M.decl p).clearance (M.decl p).release
         (M.decl p).level h.isolated ℓ =
-      (M.readOf p tr).lowOutputs h (M.decl p).outside h.confined (M.decl p).clearance (M.decl p).release
+      (M.readOfFrom p s tr).lowOutputs h (M.decl p).outside h.confined (M.decl p).clearance (M.decl p).release
         (M.decl p).level h.isolated ℓ ∧
     sharedSeen h tr' = sharedSeen h tr ∧
-    enabledChanges (M.code p) (M.decl p) h (M.init p) ℓ tr' = enabledChanges (M.code p) (M.decl p) h (M.init p) ℓ tr ∧
-    (∀ z, Trace (M.step p h) (M.init p) z → (∃ suf, tr ++ suf = z) → ∃ z', Trace (M.step p h) (M.init p) z' ∧ (∃ suf',
+    enabledChanges (M.code p) (M.decl p) h u0 ℓ tr' = enabledChanges (M.code p) (M.decl p) h u0 ℓ tr ∧
+    (∀ z, Trace (M.step p h) u0 z → (∃ suf, tr ++ suf = z) → ∃ z', Trace (M.step p h) u0 z' ∧ (∃ suf',
       tr' ++ suf' = z') ∧
-      (M.readOf p z').SecretsZero (M.decl p).outside (M.decl p).clearance ℓ ∧
-      (M.readOf p z').SameAllocatorChoices (M.readOf p z) ∧
-      (M.readOf p z').lowInputs (M.decl p).outside (M.decl p).clearance h.wall h.isolated ℓ =
-        (M.readOf p z).lowInputs (M.decl p).outside (M.decl p).clearance h.wall h.isolated ℓ ∧
+      (M.readOfFrom p s z').SecretsZero (M.decl p).outside (M.decl p).clearance ℓ ∧
+      (M.readOfFrom p s z').SameAllocatorChoices (M.readOfFrom p s z) ∧
+      (M.readOfFrom p s z').lowInputs (M.decl p).outside (M.decl p).clearance h.wall h.isolated ℓ =
+        (M.readOfFrom p s z).lowInputs (M.decl p).outside (M.decl p).clearance h.wall h.isolated ℓ ∧
       noiseOf z' = noiseOf z ∧
-      (M.readOf p z').lowOutputs h (M.decl p).outside h.confined (M.decl p).clearance (M.decl p).release (M.decl
-        p).level h.isolated ℓ = (M.readOf p z).lowOutputs h (M.decl p).outside h.confined (M.decl p).clearance (M.decl
+      (M.readOfFrom p s z').lowOutputs h (M.decl p).outside h.confined (M.decl p).clearance (M.decl p).release (M.decl
+        p).level h.isolated ℓ = (M.readOfFrom p s z).lowOutputs h (M.decl p).outside h.confined (M.decl p).clearance (M.decl
         p).release (M.decl p).level h.isolated ℓ ∧
-      sharedSeen h z' = sharedSeen h z ∧ enabledChanges (M.code p) (M.decl p) h (M.init p) ℓ z' = enabledChanges (M.code
-        p) (M.decl p) h (M.init p) ℓ z) ∧
-    (∀ z', Trace (M.step p h) (M.init p) z' → (∃ suf', tr' ++ suf' = z') → ∃ z, Trace (M.step p h) (M.init p) z ∧ (∃
-      suf, tr ++ suf = z) ∧ (M.readOf p z').SameAllocatorChoices (M.readOf p z) ∧
-      (M.readOf p z').lowInputs (M.decl p).outside (M.decl p).clearance h.wall h.isolated ℓ =
-        (M.readOf p z).lowInputs (M.decl p).outside (M.decl p).clearance h.wall h.isolated ℓ ∧
+      sharedSeen h z' = sharedSeen h z ∧ enabledChanges (M.code p) (M.decl p) h u0 ℓ z' = enabledChanges (M.code
+        p) (M.decl p) h u0 ℓ z) ∧
+    (∀ z', Trace (M.step p h) u0 z' → (∃ suf', tr' ++ suf' = z') → ∃ z, Trace (M.step p h) u0 z ∧ (∃
+      suf, tr ++ suf = z) ∧ (M.readOfFrom p s z').SameAllocatorChoices (M.readOfFrom p s z) ∧
+      (M.readOfFrom p s z').lowInputs (M.decl p).outside (M.decl p).clearance h.wall h.isolated ℓ =
+        (M.readOfFrom p s z).lowInputs (M.decl p).outside (M.decl p).clearance h.wall h.isolated ℓ ∧
       noiseOf z' = noiseOf z ∧
-      (M.readOf p z').lowOutputs h (M.decl p).outside h.confined (M.decl p).clearance (M.decl p).release (M.decl
-        p).level h.isolated ℓ = (M.readOf p z).lowOutputs h (M.decl p).outside h.confined (M.decl p).clearance (M.decl
+      (M.readOfFrom p s z').lowOutputs h (M.decl p).outside h.confined (M.decl p).clearance (M.decl p).release (M.decl
+        p).level h.isolated ℓ = (M.readOfFrom p s z).lowOutputs h (M.decl p).outside h.confined (M.decl p).clearance (M.decl
         p).release (M.decl p).level h.isolated ℓ ∧
-      sharedSeen h z' = sharedSeen h z ∧ enabledChanges (M.code p) (M.decl p) h (M.init p) ℓ z' = enabledChanges (M.code
-        p) (M.decl p) h (M.init p) ℓ z)
+      sharedSeen h z' = sharedSeen h z ∧ enabledChanges (M.code p) (M.decl p) h u0 ℓ z' = enabledChanges (M.code
+        p) (M.decl p) h u0 ℓ z)
+/-- Noninterference over A at `ℓ` from the model's empty start: `SecureAFrom` at `M.init p`. -/
+def CodeModel.SecureA (M : CodeModel) (p : String) (h : Hw) (ℓ : Nat) : Prop :=
+  M.SecureAFrom p h ℓ (M.init p) (M.start p)
 /-- What the observer at `ℓ` sees of an A run: timed observations, shared timing cells, enabled changes, inputs. -/
+noncomputable def CodeModel.lowObsFrom (M : CodeModel) (p : String) (h : Hw) (ℓ : Nat) (u0 : CSys)
+    (s : State) (tr : List Choice) :
+    List (Obs × Nat) × List ((Nat → Option Nat) × Nat) × List ((Ctx → Prop) × Nat) × List (Input × Nat) :=
+  ((M.readOfFrom p s tr).lowOutputs h (M.decl p).outside h.confined (M.decl p).clearance (M.decl p).release
+    (M.decl p).level h.isolated ℓ, sharedSeen h tr, enabledChanges (M.code p) (M.decl p) h u0 ℓ tr,
+    (M.readOfFrom p s tr).lowInputs (M.decl p).outside (M.decl p).clearance h.wall h.isolated ℓ)
+/-- What the observer at `ℓ` sees of an A run from the model's empty start. -/
 noncomputable def CodeModel.lowObs (M : CodeModel) (p : String) (h : Hw) (ℓ : Nat) (tr : List Choice) :
     List (Obs × Nat) × List ((Nat → Option Nat) × Nat) × List ((Ctx → Prop) × Nat) × List (Input × Nat) :=
-  ((M.readOf p tr).lowOutputs h (M.decl p).outside h.confined (M.decl p).clearance (M.decl p).release (M.decl p).level
-    h.isolated ℓ, sharedSeen h tr, enabledChanges (M.code p) (M.decl p) h (M.init p) ℓ tr, (M.readOf p tr).lowInputs
-    (M.decl p).outside (M.decl p).clearance h.wall h.isolated ℓ)
+  M.lowObsFrom p h ℓ (M.init p) (M.start p) tr
 /-- What the observer at `ℓ` sees of a B chain: timed observations, shared timing cells, enabled changes, inputs. -/
-noncomputable def CodeModel.lowObsB (M : CodeModel) (p : String) (h : Hw) (ℓ : Nat) (hs : List Execution) :
+noncomputable def CodeModel.lowObsBFrom (M : CodeModel) (p : String) (h : Hw) (ℓ : Nat)
+    (E : Execution → Prop) (hs : List Execution) :
     List (Obs × Nat) × List ((Nat → Option Nat) × Nat) × List ((Ctx → Prop) × Nat) × List (Input × Nat) :=
   ((lastExec (M.initDom p) hs).lowOutputs h (M.decl p).outside h.confined (M.decl p).clearance (M.decl p).release
     (M.decl p).level h.isolated ℓ, (lastExec (M.initDom p) hs).sharedSeen h.outsideTouches h.wall, enabledChangesB
-    (M.execsB p h) (M.decl p) h.wall h.isolated ℓ (M.initDom p) hs, (lastExec (M.initDom p) hs).lowInputs (M.decl
+    E (M.decl p) h.wall h.isolated ℓ (M.initDom p) hs, (lastExec (M.initDom p) hs).lowInputs (M.decl
     p).outside (M.decl p).clearance h.wall h.isolated ℓ)
+/-- What the observer at `ℓ` sees of a B chain from the model's empty start. -/
+noncomputable def CodeModel.lowObsB (M : CodeModel) (p : String) (h : Hw) (ℓ : Nat) (hs : List Execution) :
+    List (Obs × Nat) × List ((Nat → Option Nat) × Nat) × List ((Ctx → Prop) × Nat) × List (Input × Nat) :=
+  M.lowObsBFrom p h ℓ (M.execsB p h) hs
 /-- The contexts program `p` declares as devices: their liveness is the device's named assumption. -/
 def deviceCtx (p : String) (c : Ctx) : Bool := (devicesOfText p).any fun dv => dv.2.1 == c
 /-- The guarantees of the A run taking `es`. -/
@@ -286,13 +252,16 @@ def CodeModel.Progresses (M : CodeModel) (p : String) (state : Nat → CSys) (la
       ∨
       (state m).ref.ended c = true ∨ ∃ t, n ≤ t ∧ t ≤ m ∧ label t = some (.env .crash))
 /-- Every reached, started, unended non-device context waits or synchronises, crash- and fault-free. -/
-def CodeModel.Continues (M : CodeModel) (p : String) (h : Hw) : Prop :=
-  ∀ es u c, ReachesBy (M.step p h) (M.init p) es u → u.ref.started c = true → (M.decl p).outside c = false →
+def CodeModel.ContinuesFrom (M : CodeModel) (p : String) (h : Hw) (u0 : CSys) : Prop :=
+  ∀ es u c, ReachesBy (M.step p h) u0 es u → u.ref.started c = true → (M.decl p).outside c = false →
     deviceCtx p c = false → u.ref.ended c = false → Waiting (M.code p) (deviceCtx p) u c ∨ ∃ es' u' r v d cell w rd t,
       ReachesBy (M.step p h) u es' u' ∧ some (.env .crash) ∉ es' ∧ (∀ l v, some (.env (.fault l v)) ∉ es') ∧
       (∀ c' pc r' v' cap, some (.glitch c' pc r' v' cap) ∉ es') ∧ M.step p h u' (some (.act c (some r) v d cell w rd)) t
         ∧
       r.synchronizes (fun d => (M.decl p).outside d && !deviceCtx p d) = true ∧ r.givesFresh u'.ref
+/-- Every reached, started, unended non-device context of the empty start waits or synchronises. -/
+def CodeModel.Continues (M : CodeModel) (p : String) (h : Hw) : Prop :=
+  M.ContinuesFrom p h (M.init p)
 /-- A reference step without duration and the indices of other events it names (the ideal run reorders). -/
 def Step.untimed : Step → Step
   | .alloc c base size label kind purpose _ layout exec shp => .alloc c base size label kind purpose 0 layout exec shp

@@ -400,16 +400,16 @@ inductive Thread (x : Execution) (code : Code) (hw : Hw) (c : Ctx) : TCtl → Li
       Thread x code hw c t ((i, .endCtx c) :: evs)
     /-- The context ends, and after the tick and touch of its stop and answers a crash comes: the context starts again
     from its entry. -/
-  | stopCrash {t : TCtl} {i k : Nat} {evs rest : List (Nat × Ev)} (dm : Nat) :
+  | stopCrash {t t' : TCtl} {i k : Nat} {evs rest : List (Nat × Ev)} (dm : Nat) :
       t.owed = none → code.instr t.pc = some .stop → x.DomainAt c i dm → StopTail x hw c dm t evs →
-      Thread x code hw c (TCtl.init code c) rest →
+      RestartTCtlOk code c t' → Thread x code hw c t' rest →
       Thread x code hw c t ((i, .endCtx c) :: (evs ++ (k, .crash) :: rest))
   /-- An answer arrives. -/
   | answer {t : TCtl} {i : Nat} {m : Message} {evs : List (Nat × Ev)} :
       Thread x code hw c t evs → Thread x code hw c t ((i, .recv c m) :: evs)
   /-- A crash: the context starts again from its entry. -/
-  | crash {t : TCtl} {i : Nat} {evs : List (Nat × Ev)} :
-      Thread x code hw c (TCtl.init code c) evs → Thread x code hw c t ((i, .crash) :: evs)
+  | crash {t t' : TCtl} {i : Nat} {evs : List (Nat × Ev)} :
+      RestartTCtlOk code c t' → Thread x code hw c t' evs → Thread x code hw c t ((i, .crash) :: evs)
     /-- On hardware whose registers may fail, a register changes by itself between two instructions, as an event that
     names the address the context is at: its number
       and its handle. -/
@@ -420,30 +420,27 @@ inductive Thread (x : Execution) (code : Code) (hw : Hw) (c : Ctx) : TCtl → Li
       Thread x code hw c t ((i, .glitch c t.pc r v h) :: evs)
 
 /-- `x` is an execution of the code `code` in B on the hardware `hw`, with outside parties `outside` and starting
-domains `dom0`: every context of the program
-    follows the code from its entry, again after every crash (a context other than 0 acts only after a spawn of it since
-    the last crash, and a context forced out
-    does nothing until the next crash but receive answers: no instruction, no tick and no transient run; it is forced
-    out between two of its instructions, so its
-     last event before the exit, answers aside, ends an instruction with its touch, is a transient run, a change of a
-     register by the hardware or a crash), outside
-     parties write, a confined one only through writable handles it holds, on the pages the cell touches. The value
-     written and the address reached are free; the event's `ty` and `width` are no capability of the party but the
-     recording of the access, conditionally: where it lands inside a cell no event has ended yet, at an
-     offset whose layout defines a slot there (a slot start), the recorded pair is that slot; at a hole
-     of the layout (`ly .. = none`: an interior word, padding, an untyped field) the recording stays free
-     and the typed leg marks it, as in A; on the rest of the page, and through a cached translation after
-     an ending event (a revocation without row 21, a free or a quarantine, with no flush of the party and
-     no crash since, `StaleBefore`), the recording stays free. An unconfined
-     one writes any word, outside parties create cells outside the durable region and grant or share, never to a
-     context of a
-    declared device (`device`), only handles they
-     hold of cells in use (as A's `Usable`), an outside party preempts a context of the program only
-     when row 22 does not hold (`hw.noSignals = false`: under row 22 the host stops no single context
-     and lets no handler run in one), the memory has faults, the machine crashes and the outside touches a timing
-     cell only when the hardware lets it, the
-    runtime holds, and its handoff edges are exactly the canonical ones its events justify (`canonicalHandoff`). -/
-def ExecutionOf (code : Code) (hw : Hw) (outside device : Ctx → Bool) (dom0 : Ctx → Nat) (x : Execution) : Prop :=
+    domains `dom0`, from the entry controls `t0` (`ExecutionOf` is the instance at `TCtl.init code`): every context of
+    the program follows the code from its start control, again after every crash from a restart control
+    (`RestartTCtlOk`: free admissible or canonical) (a context other than 0 acts only after a spawn of it since the last
+    crash, and a context forced out does nothing until the next crash but receive answers: no instruction, no tick and
+    no transient run; it is forced out between two of its instructions, so its last event before the exit, answers
+    aside, ends an instruction with its touch, is a transient run, a change of a register by the hardware or a crash),
+    outside parties write, a confined one only through writable handles it holds, on the pages the cell touches. The
+    value written and the address reached are free; the event's `ty` and `width` are no capability of the party but the
+    recording of the access, conditionally: where it lands inside a cell no event has ended yet, at an offset whose
+    layout defines a slot there (a slot start), the recorded pair is that slot; at a hole of the layout (`ly .. = none`:
+    an interior word, padding, an untyped field) the recording stays free and the typed leg marks it, as in A; on the
+    rest of the page, and through a cached translation after an ending event (a revocation without row 21, a free or a
+    quarantine, with no flush of the party and no crash since, `StaleBefore`), the recording stays free. An unconfined
+    one writes any word, outside parties create cells outside the durable region and grant or share, never to a context
+    of a declared device (`device`), only handles they hold of cells in use (as A's `Usable`), an outside party preempts
+    a context of the program only when row 22 does not hold (`hw.noSignals = false`: under row 22 the host stops no
+    single context and lets no handler run in one), the memory has faults, the machine crashes and the outside touches a
+    timing cell only when the hardware lets it, the runtime holds, and its handoff edges are exactly the canonical ones
+    its events justify (`canonicalHandoff`). -/
+def ExecutionOfFrom (code : Code) (hw : Hw) (outside device : Ctx → Bool) (dom0 : Ctx → Nat)
+    (t0 : Ctx → TCtl) (x : Execution) : Prop :=
   x.WellFormed ∧ x.domain0 = dom0 ∧ Runtime x ∧ (∀ i l v, x.event i = some (.fault l v) → hw.faults = true) ∧
   (∀ i, x.event i = some .crash → hw.crashes = true) ∧ (hw.mca = true → x.MultiCopyAtomic outside) ∧
   (∀ i cell w, x.event i = some (.noise cell w) → hw.outsideTouches cell = true) ∧
@@ -451,7 +448,7 @@ def ExecutionOf (code : Code) (hw : Hw) (outside device : Ctx → Bool) (dom0 : 
   (∀ i l, x.event i = some (.drainDev l) → hw.dmaCoherent = false) ∧
   (∀ i h e, x.event i = some (.devWrite h e) → hw.dmaCoherent = false) ∧
   (∀ c, ∃ evs, x.EventsOf c evs ∧
-    (outside c = false → Thread x code hw c (TCtl.init code c) evs ∧
+    (outside c = false → Thread x code hw c (t0 c) evs ∧
       (c ≠ 0 → ∀ p ∈ evs, p.2 ≠ .crash → ∃ s c₀ d, x.event s = some (.spawn c₀ c d) ∧ Hb x s p.1 ∧
         ¬ x.CrashBetween s p.1) ∧
       (∀ j c₀ hs, x.event j = some (.preempt c₀ c hs) → ∀ p ∈ evs, j < p.1 →
@@ -496,5 +493,7 @@ def ExecutionOf (code : Code) (hw : Hw) (outside device : Ctx → Bool) (dom0 : 
       (∃ c' hs, p.2 = .preempt c c' hs ∧ outside c' = false ∧ hw.noSignals = false) ∨
       (∃ l g, p.2 = .flushDev c l g))) ∧
   x.handoff = canonicalHandoff x.event
-
+/-- An execution of `code` in B from the canonical entry controls (`ExecutionOfFrom` at `TCtl.init code`). -/
+def ExecutionOf (code : Code) (hw : Hw) (outside device : Ctx → Bool) (dom0 : Ctx → Nat) (x : Execution) : Prop :=
+  ExecutionOfFrom code hw outside device dom0 (TCtl.init code) x
 end Gabbro.Core.Axiomatic
