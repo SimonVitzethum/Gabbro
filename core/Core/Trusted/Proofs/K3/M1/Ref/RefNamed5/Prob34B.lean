@@ -331,24 +331,13 @@ theorem x34_wellFormed (v n : Nat) : (x34 v n).WellFormed := by
     simp only [ofList_event] at h ⊢
     rcases h with ⟨_, ⟨c, c', l, rank, hi, hj, _⟩ | ⟨c, c', p, hi, hj⟩ |
       ⟨c, d, hh, a, e, hi, hj, he⟩ | ⟨⟨e, hi⟩, hj⟩ | ⟨c, d, hh, e, hi, hj, he⟩ |
-      ⟨c, hh, d, sz, aa, shp, c2, b, s, g, o, l, k, p, du, ly, hi, _, ⟨_, _, _, _, _, _, _, _, _⟩,
-        shp2, hj, _, _⟩ | ⟨c, q, m, hi, hj, hq⟩ | ⟨hi, e, hj⟩ | ⟨c, c', lw, hi, hj⟩ | hdrain⟩
-    · exact Or.inl ⟨c, c', l, rank, hi, hj⟩
-    · exact Or.inr (Or.inl ⟨c, c', p, hi, hj⟩)
-    · exact Or.inr (Or.inr (Or.inl ⟨c, d, hh, a, e, hi, hj, he⟩))
-    · exact Or.inr (Or.inr (Or.inr (Or.inl ⟨⟨e, hi⟩, hj⟩)))
-    · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨c, d, hh, e, hi, hj, he⟩))))
-    · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl
-        ⟨⟨c, hh, d, shp, hi⟩, c2, b, s, g, o, l, k, p, du, ly, shp2, hj⟩)))))
-    · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨c, q, m, hi, hj, hq⟩))))))
-    · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨hi, e, hj⟩)))))))
-    · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
-        ⟨c, c', lw, hi, hj⟩)))))))
     · obtain ⟨h', e', l', hnew, -⟩ := hdrain
       obtain ⟨-, he⟩ := x34_event_cases hnew.1
       rcases ev34val_cases5 v i with h2 | h2 | h2 | h2 | h2 | h2 <;> rw [h2] at he <;>
         simp only [askEv34, tickEv34, touchEv34, recvEv34, tickTEv34, sendEv34,
           reduceCtorEq] at he
+      ⟨c, hh, d, sz, aa, shp, c2, b, s, g, o, l, k, p, du, ly, hi, _, ⟨_, _, _, _, _, _, _, _, _⟩,
+        shp2, hj, _, _⟩ | ⟨c, q, m, hi, hj, hq⟩ | ⟨hi, e, hj⟩ | ⟨c, c', lw, hi, hj⟩ | hdrain⟩
   · intro k i hk _
     exact (no34_crash hk).elim
   · intro k j hk _
