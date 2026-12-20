@@ -91,8 +91,6 @@ theorem runNoLeak_sw : ∀ i j, Sw runNoLeak i j → i < j := by
     exact hij
   · obtain ⟨_, _, _, _, _, _, _, _, _, _, _, hij, _, _, _⟩ := h
     exact hij
-  · obtain ⟨_, _, _, _, _, _, _, _, _, _, hij, _, _, _⟩ := h
-    exact hij
   · obtain ⟨_, _, _, hp, -⟩ := h
     rcases runNoLeak_event i _ hp.1 with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
 theorem runNoLeak_wf : runNoLeak.WellFormed := by
