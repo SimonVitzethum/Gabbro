@@ -362,5 +362,9 @@ inductive SStep (code : Nat → Option SInstr) (os : Os) (hw : SHw) : SState →
       history, clock — to any earlier state of the run. -/
   | restore {s t : SState} :
       hw.noRestore = false → SStep code os hw s .restore t
+  /-- A party hands a window it holds to another party inside the host; the state does not
+    change (`Confined` checks the handover, `WindowOpen.transfer` reads the receiver's window). -/
+  | giveWin {s : SState} {from to base size : Nat} {w : Bool} :
+      SStep code os hw s (.giveWin from to base size w) s
 
 end Gabbro.Core.S
