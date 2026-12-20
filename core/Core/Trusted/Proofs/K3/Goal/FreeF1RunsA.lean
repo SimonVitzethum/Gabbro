@@ -110,8 +110,8 @@ theorem f1_allowedFree_emit {decl : Decl} {K Ls Ch : Nat} {h : Hw} {u : CSys} {e
     exact Or.inl (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl
       ⟨d, rfl⟩)))))))))
   · rcases hst with rfl
-    exact Or.inl (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
-      (Or.inr ⟨c, d, rfl⟩)))))))))
+    exact Or.inl (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
+      (Or.inr ⟨c, d, rfl⟩))))))))
 
 /-- Under fault-free hardware the emitted steps of a classified free-start event are
     fault-free allowed. -/
@@ -376,9 +376,9 @@ theorem cstep_f1_class_free {code : Code} {decl : Decl} {K Ls Ch : Nat}
         h.timingCell (u.ref.dom 0), wS, scS, dsS, rfl, hpcEq.symm ▸ hpcInv⟩))))))
   | noise htouches =>
     refine ⟨⟨href, hpcInv, hpcOther, hctlInv⟩, ?_, ?_⟩
-    · refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨_, _, rfl⟩))))))
+    · refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨_, _, rfl⟩)))))))
     · refine f1_allowedFree_emit (h := h) (K := K) (u := u) ?_
-      refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨_, _, rfl⟩))))))
+      refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨_, _, rfl⟩)))))))
   | glitch hfin hcpu hout' hstarted hended =>
     rcases hcpu with h | h <;>
       first
