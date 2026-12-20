@@ -128,14 +128,21 @@ revoke, a free or a quarantine, as A's three ending steps each leave a stale dev
 entry for every holder. -/
 def Execution.EndedBefore (x : Execution) (base gen i : Nat) : Prop :=
   ∃ r, r < i ∧ x.Ends r base gen
+/-- Context `c` itself loses the handle `h` at `l` by granting it away, ending, or taking another
+domain: its cached translation of the cell stays in its device cache until a flush, as in A. -/
+def Execution.LosesSelf (x : Execution) (c : Ctx) (h : Handle) (l : Nat) : Prop :=
+  (∃ d a shp, x.event l = some (.grant c d h a shp)) ∨
+  x.event l = some (.endCtx c) ∨
+  (∃ d, x.event l = some (.switchDomain c d))
 /-- Context `c` may still write through a stale translation of the handle `h`'s cell at event `i`:
-an ending event `r` of that cell (a revoke, a free or a quarantine) lies before `i`, no flush by
+an ending event `r` of that cell (a revoke, a free or a quarantine), or `c`'s own loss of `h`
+(grant away, end, domain change), lies before `i`, no flush by
 `c` of that cell and no crash lies between `r` and `i` (a crash clears the translation caches, as
 in A, and a flush of `c` forgets only `c`'s entries), and if the ending was a revocation the flush
 row `21` does not hold (a free or quarantine leaves the entry with or without that row; the row
 guarantees the flush at a revocation only). -/
 def Execution.StaleBefore (x : Execution) (hw : Hw) (c : Ctx) (h : Handle) (i : Nat) : Prop :=
-  ∃ r, r < i ∧ x.Ends r h.base h.gen ∧
+  ∃ r, r < i ∧ (x.Ends r h.base h.gen ∨ x.LosesSelf c h r) ∧
     (∀ f, r < f → f < i → x.event f ≠ some (.flushDev c h.base h.gen)) ∧
     (∀ k, r < k → k < i → x.event k ≠ some .crash) ∧
     ((∃ c' h', x.event r = some (.revoke c' h')) → hw.iommuFlushOnRevoke = false)

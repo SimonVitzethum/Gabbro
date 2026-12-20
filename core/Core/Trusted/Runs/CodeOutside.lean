@@ -13,16 +13,20 @@ public import Core.Trusted.Platform.Hardware
 namespace Gabbro.Core.Ref
 
 /-- Outside steps in `s`: a message to any started context (answers to ended contexts are steps too), any
-    question, any word payload, label `Decl.qlabel`; a relaxed outside write; crash/fault when the
-    hardware allows. A confined party writes only through writable held handles on the pages its
-    handle-generation cell touches (whole pages, beside the cell too, which breaks memory safety).
+    question, any word payload, label `Decl.qlabel` (a random answer at most once per ask under
+    row 17); a relaxed outside write; crash/fault when the hardware allows. A confined party writes
+    only through writable held handles on the pages its handle-generation cell touches (whole pages,
+    beside the cell too, which breaks memory safety).
     Recorded `ty`/`width` are access recording, not a capability: the slot pair inside the live cell at a
     slot start, free at layout holes, beside the cell, and through a stale cached translation once the
     cell ended/was reallocated, as in B. Rows 24–26: an undeclared party reads/writes any word, copies a
     word out, or observes a word physically, only without the row; a restore is a `CStep` step, not an
     outside step here. -/
 def OutsideStep (decl : Decl) (hw : Hw) (conf : Ctx → Bool) (faults crashes : Bool) (s : State) : Step → Prop
-  | .recv c m => s.started c = true ∧ m.label = decl.qlabel m.qid ∧ m.payload < 2 ^ 64
+  | .recv c m => s.started c = true ∧ m.label = decl.qlabel m.qid ∧ m.payload < 2 ^ 64 ∧
+      (decl.random m.qid ≠ [] → hw.freshRandom = true →
+        (s.received.filter fun p => p.1 == c && p.2.qid == m.qid).length <
+        (s.askedBy.filter fun p => p.1 == c && p.2 == m.qid).length)
   | .access c cap ev a dur => decl.outside c = true ∧ (ev.kind = .write → hw.dmaCoherent = true) ∧
       (conf c = true → cap ∈ s.held c ∧ (ev.kind = .write → cap.write = true) ∧
         (((cap.loc, cap.gen) ∉ s.revoked ∧
@@ -69,10 +73,10 @@ def OutsideStep (decl : Decl) (hw : Hw) (conf : Ctx → Bool) (faults crashes : 
       (∀ b cell, s.cells b = some cell → cell.state ≠ .freed → b + cell.size ≤ base ∨ base + size ≤ b) ∧
       (∀ cell, s.cells base = some cell → cell.state = .freed) ∧
       layout = rawLayout size ∧ base % hw.pageWords = 0 ∧ size % hw.pageWords = 0 ∧ base + size ≤ 2 ^ 64
-  | .grant c d cap a shp => decl.outside c = true ∧ decl.outside d = false ∧ Usable s c cap ∧ a = none ∧
-      shp = decl.clearance c ∧ decl.device d = false
-  | .share c d cap shp => decl.outside c = true ∧ decl.outside d = false ∧ Usable s c cap ∧
-      shp = decl.clearance c ∧ decl.device d = false
+  | .grant c d cap a shp => decl.outside c = true ∧ Usable s c cap ∧ a = none ∧
+      shp = decl.clearance c
+  | .share c d cap shp => decl.outside c = true ∧ Usable s c cap ∧
+      shp = decl.clearance c
     /- Row 24 (`noUndeclaredAccess`): without the row an undeclared party — privileged software
       below the program, a tracer, a debugger — reads any word and writes any word with any value.
       The reading is seen at the top observer level; the write breaks `MemorySafe`. Setting a

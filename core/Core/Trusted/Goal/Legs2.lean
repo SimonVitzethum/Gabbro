@@ -55,6 +55,8 @@ def CodeModel.EntryBound (M : CodeModel) (p : String) : Prop :=
 def CodeModel.execsB (M : CodeModel) (p : String) (h : Hw) : Execution → Prop := fun x =>
   ExecutionOf (M.code p) h (M.decl p).outside (M.decl p).device (M.initDom p) x ∧ x.durRegion = durableOfText p ∧
     (∀ i c m, x.event i = some (.recv c m) → m.label = labelOfText p m.qid ∧ m.payload < 2 ^ 64) ∧
+    (h.freshRandom = true → ∀ i c m, x.event i = some (.recv c m) → (M.decl p).random m.qid ≠ [] →
+      x.recvCount i c m.qid < x.askCount i c m.qid) ∧
     (∀ i h e a d, x.event i = some (.access h e a d) → (M.decl p).outside e.ctx = true → e.value < 2 ^ 64) ∧
     (∀ i l v, x.event i = some (.fault l v) → v < 2 ^ 64) ∧
     ∀ i c base size gen owner label kind purpose dur ly shp, x.event i = some (.alloc c base size gen owner label kind
@@ -97,6 +99,8 @@ def CodeModel.execsBFrom (M : CodeModel) (p : String) (h : Hw) (t0 : Ctx → TCt
   ExecutionOfFrom (M.code p) h (M.decl p).outside (M.decl p).device (M.initDom p) t0 img ua0 x ∧
     x.durRegion = durableOfText p ∧ AdmissibleTCtl (M.code p) t0 ∧
     (∀ i c m, x.event i = some (.recv c m) → m.label = labelOfText p m.qid ∧ m.payload < 2 ^ 64) ∧
+    (h.freshRandom = true → ∀ i c m, x.event i = some (.recv c m) → (M.decl p).random m.qid ≠ [] →
+      x.recvCount i c m.qid < x.askCount i c m.qid) ∧
     (∀ i h e a d, x.event i = some (.access h e a d) → (M.decl p).outside e.ctx = true → e.value < 2 ^ 64) ∧
     (∀ i l v, x.event i = some (.fault l v) → v < 2 ^ 64) ∧
     ∀ i c base size gen owner label kind purpose dur ly shp, x.event i = some (.alloc c base size gen owner label kind
@@ -214,7 +218,9 @@ def CodeModel.AGuaranteesFrom (M : CodeModel) (p : String) (hw : Hw) (s : State)
 def CodeModel.BGuarantees (M : CodeModel) (p : String) (hw : Hw) (x : Execution) : Prop :=
   Consistent x (M.decl p).constDuration (M.decl p).budget (M.decl p).recover (M.decl p).outside ∧ MemoryWithin x (M.decl
     p).memLimit ∧
-    StoresWithinLabel x ∧ ClausesKept x ∧ OutsideCleared x hw (M.decl p).outside (M.decl p).clearance ∧
+    StoresWithinLabel x ∧ ClausesKept x ∧ OutsideCleared x hw (M.decl p).outside
+      (fun c => if (M.decl p).device c then (M.decl p).level (M.initDom p c) else (M.decl p).clearance c)
+      (M.decl p).device ∧
     SharesConfined x ∧ HoldWithin x (M.decl p).holdLimit ∧ x.ReleasesDeclared (M.decl p).release ∧ Typed x ∧
     x.ProtocolsKept (M.decl p).protocol ∧ x.ReachKept (M.decl p).reach (fun c => (M.decl p).outside c || deviceCtx p c)
       ∧ AskOnce x ∧ SpawnsConfined x (M.decl p).device ∧
@@ -244,7 +250,8 @@ def CodeModel.BList (M : CodeModel) (p : String) (hw : Hw) (x : Execution) : Lis
   let d := M.decl p
   GuaranteeList x d.constDuration d.budget d.recover d.outside ++
   [MemoryWithin x d.memLimit, StoresWithinLabel x, ClausesKept x,
-    Gabbro.Core.Axiomatic.OutsideCleared x hw d.outside d.clearance, SharesConfined x,
+    Gabbro.Core.Axiomatic.OutsideCleared x hw d.outside
+      (fun c => if d.device c then d.level (M.initDom p c) else d.clearance c) d.device, SharesConfined x,
     HoldWithin x d.holdLimit, x.ReleasesDeclared d.release, Typed x, x.ProtocolsKept d.protocol,
     x.ReachKept d.reach (fun c => d.outside c || deviceCtx p c), AskOnce x, SpawnsConfined x d.device,
     LockRanked x, ErasesOrdered x,
