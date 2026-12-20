@@ -49,7 +49,7 @@ theorem askedBy_from (dom : Ctx → Domain) (run : Run)
     | ask c' q' =>
       rcases List.mem_append.mp hq with h | h
       · obtain ⟨j, hj, hm, hnc⟩ := ih (by omega) c q h
-        exact ⟨j, by omega, hm, noCrashIn_succ hnc (by rw [hget]; intro e; cases e)⟩
+        exact ⟨j, by omega, hm, noCrashIn_succ hnc (by rw [hget]; constructor <;> intro e <;> cases e)⟩
       · have he : (c, q) = (c', q') := List.mem_singleton.mp h
         cases he
         exact ⟨n, by omega, hget, noCrashIn_self run n⟩
@@ -57,7 +57,7 @@ theorem askedBy_from (dom : Ctx → Domain) (run : Run)
     | restore snap => exact absurd (List.mem_iff_getElem?.mpr ⟨n, hget⟩) (hres snap)
     | _ =>
       obtain ⟨j, hj, hm, hnc⟩ := ih (by omega) c q hq
-      exact ⟨j, by omega, hm, noCrashIn_succ hnc (by rw [hget]; intro e; cases e)⟩
+      exact ⟨j, by omega, hm, noCrashIn_succ hnc (by rw [hget]; constructor <;> intro e <;> cases e)⟩
 
 /-- An answer A finds prompted was received by an earlier step while its question was asked, with no crash
     since. -/
@@ -83,17 +83,17 @@ theorem prompted_from (dom : Ctx → Domain) (run : Run)
       · next hq =>
         rcases List.mem_append.mp hp with h | h
         · obtain ⟨j, hj, hr, ha, hnc⟩ := ih (by omega) c m h
-          exact ⟨j, by omega, hr, ha, noCrashIn_succ hnc (by rw [hget]; intro e; cases e)⟩
+          exact ⟨j, by omega, hr, ha, noCrashIn_succ hnc (by rw [hget]; constructor <;> intro e <;> cases e)⟩
         · have he : (c, m) = (c', m') := List.mem_singleton.mp h
           cases he
           exact ⟨n, by omega, hget, hq, noCrashIn_self run n⟩
       · obtain ⟨j, hj, hr, ha, hnc⟩ := ih (by omega) c m hp
-        exact ⟨j, by omega, hr, ha, noCrashIn_succ hnc (by rw [hget]; intro e; cases e)⟩
+        exact ⟨j, by omega, hr, ha, noCrashIn_succ hnc (by rw [hget]; constructor <;> intro e <;> cases e)⟩
     | crash => cases hp
     | restore snap => exact absurd (List.mem_iff_getElem?.mpr ⟨n, hget⟩) (hres snap)
     | _ =>
       obtain ⟨j, hj, hr, ha, hnc⟩ := ih (by omega) c m hp
-      exact ⟨j, by omega, hr, ha, noCrashIn_succ hnc (by rw [hget]; intro e; cases e)⟩
+      exact ⟨j, by omega, hr, ha, noCrashIn_succ hnc (by rw [hget]; constructor <;> intro e <;> cases e)⟩
 
 /-- The index the reading cites for an answer is a receipt of it by the context, among the events before,
     or, for the phantom answer alone, the index just past the events read so far. -/
@@ -194,8 +194,7 @@ theorem cite_asked {dom : Ctx → Domain} {run : Run} {i : Nat} (hi : i < run.le
     · rcases Nat.eq_or_lt_of_le hk with e | e
       · subst e
         rw [hrj]
-        intro h
-        cases h
+        constructor <;> intro h <;> cases h
       · exact hnj k e h2
   exact ⟨q, hqe, Hb.sw (Or.inr (Or.inl hho)), hae', by omega, hal, hnc⟩
 
