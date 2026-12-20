@@ -422,7 +422,7 @@ theorem sets_iff {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR 
               show cellu.gen + 1 ≤ cellk.gen + 1
               omega
           have hgu := after_take_mono (Q := GenAtLeast b (cellu.gen + 1))
-            (fun s r h => apply_genAtLeast s r h) (State.empty dom dR) run (by omega) hga
+            (fun s r h => apply_genAtLeast s r h) (State.empty dom dR) run (i := a' + 1) (j := u) (by omega) hga
           obtain ⟨cellx, hcellx, hgenx⟩ := hgu
           rw [hcellu] at hcellx
           cases hcellx
@@ -452,7 +452,7 @@ theorem sets_iff {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR 
               show cellu.gen + 1 ≤ cellk.gen + 1
               omega
           have hgu := after_take_mono (Q := GenAtLeast b (cellu.gen + 1))
-            (fun s r h => apply_genAtLeast s r h) (State.empty dom dR) run (by omega) hga
+            (fun s r h => apply_genAtLeast s r h) (State.empty dom dR) run (i := a' + 1) (j := u) (by omega) hga
           obtain ⟨cellx, hcellx, hgenx⟩ := hgu
           rw [hcellu] at hcellx
           cases hcellx
