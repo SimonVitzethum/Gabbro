@@ -107,7 +107,7 @@ def TornOf (vals : Nat → Prop) (v : Nat) : Prop :=
 it comes the durable contents it falls back to
     satisfy the declared recovery invariant. Without word atomicity (`atomic = false`) a word may
     be torn byte-wise between its durable contents and a dirty write. -/
-def crashConsistentAt (decl : Decl) (s : State) : Bool → Step → Prop
+def crashConsistentAt (decl : Decl) (atomic : Bool) (s : State) : Step → Prop
   | true, .crash => ∀ img : Loc → Nat, (∀ l, img l = s.durable l ∨ (l, img l) ∈ s.dirty) →
       decl.recover img = true
   | false, .crash => ∀ img : Loc → Nat,
@@ -115,7 +115,7 @@ def crashConsistentAt (decl : Decl) (s : State) : Bool → Step → Prop
   | _, _ => True
 /-- Crash consistency of a run: every step satisfies `crashConsistentAt` in the state before it. -/
 def CrashConsistent (decl : Decl) (init : State) (steps : Run) (atomic : Bool := true) : Prop :=
-  AllSteps init steps fun s r => crashConsistentAt decl s atomic r
+  AllSteps init steps (crashConsistentAt decl atomic)
 
 /-- No cell reaches an outside party or declared device above its clearance: a handle granted/shared to one names a cell
     whose
