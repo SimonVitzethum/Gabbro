@@ -315,12 +315,12 @@ theorem aBundle_erfuellbar (r : Step)
   · exact covers miscRun_erfuellbar (i := 18) rfl rfl
   · exact covers devRun_erfuellbar (i := 1) rfl rfl
   · exact covers devRun_erfuellbar (i := 2) rfl rfl
+  · exact covers devRun_erfuellbar (i := 3) rfl rfl
   · exact absurd rfl (hr0 _)
   · exact absurd rfl (hr1 _ _)
   · exact absurd rfl (hr2 _ _ _ _ _ _)
   · exact absurd rfl (hr3 _)
   · exact absurd rfl (hr4 _)
   · exact absurd rfl (hr5 _)
-  · exact covers devRun_erfuellbar (i := 3) rfl rfl
 
 end Gabbro.Core.Ref
