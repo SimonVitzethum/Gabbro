@@ -56,7 +56,7 @@ theorem implStep_pm_class {M : CodeModel} (hE : M.elaborate = elaborateText) {h 
   have hlabel : PmLabelForm l := by
     rcases hform with ⟨d, cell, wt, he', hpc⟩ | ⟨d, cell, wt, he', hpc⟩ |
       ⟨d, cell, wt, he', hpc⟩ | ⟨d, cell, wt, he', hpc, -⟩ |
-      ⟨d, cell, wt, he', hpc, -, -⟩ | ⟨d, cell, wt, he', hpc⟩ |
+      ⟨d, cell, wt, shp, he', hpc, -, -⟩ | ⟨d, cell, wt, shp, he', hpc⟩ |
       ⟨d, cell, wt, he', hpc⟩ | ⟨d, cell, wt, he', hpc⟩ |
       ⟨c, m, he', hc0, -, -⟩ | he' | ⟨x, he'⟩ | ⟨c, pc, n, cell, wt, sc, ds, he', hcc⟩ |
       ⟨cell, wt, he'⟩ | ⟨ld, he'⟩
@@ -266,11 +266,14 @@ theorem implStep_pm_class {M : CodeModel} (hE : M.elaborate = elaborateText) {h 
             simp only [upd, show ¬ ((2 : Ctx) = 0) by decide, ↓reduceIte]
           have hregA : ((u.ctl 0).atJoin (elaborateText p_preempt)).reg 0 = 2 := by
             rw [hregA0, if_pos (Or.inr (Or.inr hpc))]
+          have hheld2 : u.ref.held 2 = [] :=
+            href.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1 2
           have hlab : l = some pmPreemptLabel := by
             rw [hl]
             simp only [Option.map_some, CEv.untimed, Option.map_some, Step.untimed,
               pmPreemptLabel, readsOthers]
-            simp only [hregA, visibleTo, Instr.readsArrival]
+            simp only [hregA, hheld2, hlabA0, hctlLabA0, List.foldl_nil, joinLabel_zero_zero,
+              visibleTo, Instr.readsArrival]
           have hst2 : u.ref.started 2 = true := hstT (Or.inl hpc)
           have hend2 : u.ref.ended 2 = false := hendF (Or.inr (Or.inr (Or.inr hpc)))
           apply Or.inr; apply Or.inr; apply Or.inr; apply Or.inr; apply Or.inl
@@ -341,7 +344,7 @@ theorem implStep_pm_class {M : CodeModel} (hE : M.elaborate = elaborateText) {h 
             rw [hl]
             simp only [Option.map_some, CEv.untimed, Option.map_some, Step.untimed,
               pmEnd0Label, readsOthers]
-            simp only [visibleTo, Instr.readsArrival]
+            simp only [hctlLabA0, visibleTo, Instr.readsArrival]
           apply Or.inr; apply Or.inr; apply Or.inr; apply Or.inr; apply Or.inr; apply Or.inl
           exact ⟨hlab, hpc, hvpc, hstarted, hended, hvpc2⟩
         · exfalso
