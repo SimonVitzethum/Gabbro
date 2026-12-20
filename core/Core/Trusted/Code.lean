@@ -4,6 +4,7 @@ public import Core.Trusted.Instr
 public import Core.Trusted.RunGuarantees
 public import Core.Trusted.Platform.Hardware
 public import Core.Trusted.Runs.CodeOutside
+public import Core.Trusted.Ref.MachineBase
 
 /- Machine A executes code. The state of a run is the reference state together with the control of every context: its
 address and its registers. Every instruction
