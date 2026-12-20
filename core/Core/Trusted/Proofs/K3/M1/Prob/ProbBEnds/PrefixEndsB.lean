@@ -312,14 +312,14 @@ theorem hb_append_iff_ends {y : Execution} (hWF : y.WellFormed)
             exact hns ⟨s, c0, d, hsj, (hevZ s (by omega)).symm.trans hsp⟩
         · refine Hb.sw (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
             ⟨hh, e, l, ⟨?_, hnew.2.1, hnew.2.2.1, hnew.2.2.2.1, ?_, ?_, ?_⟩, ?_⟩)))))))))
-          · exact (hevZ _ hi).symm.trans hnew.1
+          · exact (hevZ _ hi).trans hnew.1
           · intro w' h' e' hw1 hw2 hdev' hww
-            exact hnew.2.2.2.2.1 w' h' e' hw1 hw2 ((hevZ _ (show w' < y.size by omega)).trans hdev') hww
+            exact hnew.2.2.2.2.1 w' h' e' hw1 hw2 ((hevZ _ (show w' < y.size by omega).symm.trans hdev') hww
           · intro k hk1 hk2 hkd
-            exact hnew.2.2.2.2.2.1 k hk1 hk2 ((hevZ _ (show k < y.size by omega)).trans hkd)
+            exact hnew.2.2.2.2.2.1 k hk1 hk2 ((hevZ _ (show k < y.size by omega).symm.trans hkd)
           · intro k hk1 hk2 hkc
-            exact hnew.2.2.2.2.2.2 k hk1 hk2 ((hevZ _ (show k < y.size by omega)).trans hkc)
-          · exact (hevZ _ hj).symm.trans hdrain
+            exact hnew.2.2.2.2.2.2 k hk1 hk2 ((hevZ _ (show k < y.size by omega).symm.trans hkc)
+          · exact (hevZ _ hj).trans hdrain
     | trans h1 h2 ih1 ih2 =>
       refine Hb.trans (ih1 hi ?_) (ih2 ?_ hj)
       · have hbc := hWF.hbForward _ _ h2
@@ -411,13 +411,13 @@ theorem hb_append_iff_ends {y : Execution} (hWF : y.WellFormed)
             exact hns ⟨s, c0, d, hsj, (hevZ s (by omega)).trans hsp⟩
         · refine Hb.sw (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
             ⟨hh, e, l, ⟨?_, hnew.2.1, hnew.2.2.1, hnew.2.2.2.1, ?_, ?_, ?_⟩, ?_⟩)))))))))
-          · exact (hevZ _ hi).trans hnew.1
+          · exact (hevZ _ hi).symm.trans hnew.1
           · intro w' h' e' hw1 hw2 hdev' hww
-            exact hnew.2.2.2.2.1 w' h' e' hw1 hw2 ((hevZ _ (show w' < y.size by omega)).symm.trans hdev') hww
+            exact hnew.2.2.2.2.1 w' h' e' hw1 hw2 ((hevZ _ (show w' < y.size by omega))).trans hdev') hww
           · intro k hk1 hk2 hkd
-            exact hnew.2.2.2.2.2.1 k hk1 hk2 ((hevZ _ (show k < y.size by omega)).symm.trans hkd)
+            exact hnew.2.2.2.2.2.1 k hk1 hk2 ((hevZ _ (show k < y.size by omega)).trans hkd)
           · intro k hk1 hk2 hkc
-            exact hnew.2.2.2.2.2.2 k hk1 hk2 ((hevZ _ (show k < y.size by omega)).symm.trans hkc)
+            exact hnew.2.2.2.2.2.2 k hk1 hk2 ((hevZ _ (show k < y.size by omega)).trans hkc)
           · exact (hevZ _ hj).trans hdrain
     | trans h1 h2 ih1 ih2 =>
       have hbc := (ofList_wellFormed_any (evs := evList y ++ tail) (dom := dom0)
