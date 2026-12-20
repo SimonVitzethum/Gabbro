@@ -32,5 +32,4 @@ def ProbOnly (d : Decl) (k : Nat) : Prop :=
   (k ≠ 0 → d.ends = []) ∧ (k ≠ 1 → ∀ c, d.terminates c = false) ∧ (k ≠ 2 → ∀ c, d.expected c = none) ∧
     (k ≠ 3 → ∀ q, d.privacy q = none) ∧ (k ≠ 4 → ∀ q, d.guess q = none)
 
-
 end Gabbro.Core.Goal

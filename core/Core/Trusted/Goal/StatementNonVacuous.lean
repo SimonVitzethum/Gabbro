@@ -17,64 +17,50 @@ namespace Gabbro.Core.Goal
 open Gabbro.Core.Ref
 open Gabbro.Core.Axiomatic
 
-/-- The model is not degenerate. Accepted programs exist, their selected rows can hold (on S together
-    with a host that keeps the selected contract), and the premise bundles of the conditional legs hold
-    for accepted programs at full strength (hardware fields and eventually clauses): a deterministic
-    program on register-nonfaulting hardware; a fault-masking program on faulting hardware, over A and on
-    S; an infinite fair A run with a started, unended context, eventually fault/crash-free; the same with
-    a bound and a started share-domain context; fair B chains, strongly and with a bound, eventually
-    fault/crash-free, with a started (acted or not), unended context (share domain if bounded); fair
-    infinite S runs, strongly and with a bound, with an unexited thread (share domain if bounded); a
-    sequentially-consistent clock-free program with a B execution where the outside writes no memory, and
-    one on multi-copy-atomic hardware where it writes; two admitted hardware choices of the same kinds;
-    dual-linked accepted programs over a ranked wiring with a fair A system run no link breaks, an intact
-    B system execution and an S system run over up-going links with an unexited thread, and an A run that
-    asked and received with no outside grant/share (the backward S premise); premise witnesses for the
-    three group-extension conjuncts (a waiting group, after the last loss or crash on A, crash-free on B
-    and on S). Every kind of S event and marked operation occurs in an `S.Runs` run of an accepted program
-    (host maps fresh memory, outside writes only what it was given), every transient kind runs there (its
-    head choice fits where the thread stands, so it is not squashed) but a faulting division (where it
-    fits it faults for real, which no accepted S run does — S could not realise the trap on A; transiently
-    a sampled zero at a division does run), every source kind gives a sampled or transiently loaded word,
-    and every observation kind is seen but a host read (an accepted call makes the host read no memory: A
-    sends none with an output) and a trap; and so does an output, and an undeclared-release output sending
-    above the lowest label (under a blind output path, `S.SysIO.blind`), so channel clearances are not
-    vacuous on S. Each breakable leg is broken by some refused program: each A (`AList`) and B (`BList`)
-    guarantee but those holding by construction (`aBuiltIn`, `bBuiltIn`; `execsA` to `execsB` and
-    portability by construction, named below), each S run (`sRunList`, on fresh-mapping runs) and code
-    (`sImageList`) guarantee; noninterference over A and B; ideal refinement over A and B on faulting and
-    nonfaulting hardware; probabilistic noninterference over A and B (two adversaries choosing differently
-    on a common history); well-formed declarations and a catalogue host contract; progress on fair A runs
-    and in B and continuing on A; sequential consistency; determinism over A and B; the probabilistic
-    guarantees, shares, effects, flows, current answers and masked faults over A and B (portability by
-    construction); site reaching over A and B; entry, boundedness, closedness, device-tail and text legs
-    by refused well-formed texts (the text leg by a non-stripping text); durable mappability on S by an
-    empty-durable-region text; the definitional conjuncts (unconditional elaboration/site pinning,
-    `AdmissibleStart (M.start p)` definitional, unconditional `Splits`, image length from the rules'
-    templates) carry no refuter (pinning templates to reference rules is M0.2); refuters are over
-    well-formed texts except the `DeclsWellFormed`, text-leg, plain-`alloc`-line, halt-entry and
-    plain-`alloc`-in-code refuters (no well-formed text has a plain `alloc` line); the `WaitsOn`/`StuckOn`
-    conjuncts are refuted with the system legs; a secret-holding program sending at the secret's level
-    with its time over A and B (noninterference speaks of secret-holders); linked systems, among them one
-    whose links respect labels and deliver, over A and B; and running on S as meant. Ideal refinement's
-    premises are satisfiable: a two-step unit ending outside all units, over A and B, and on sampling S
-    hardware a register sample inside a unit between an invisible step and the next. Each probabilistic
-    bound's premises are satisfiable non-trivially, over A and B under once-per-ask adversaries: an ending
-    bound above zero for an uncertain ending (probability strictly between 0 and 1), an almost-surely
-    ending context, an expected-steps bound — each acting under a valid adversary; a privacy bound of a
-    non-random question with two blind neighbours differing on a common pre-crash/fault history with
-    differing output probability (output depends on the private answer); a guessing bound below one of a
-    random question with a valid blind adversary whose answer arrives in bound, views differing only in
-    the answer (the program reveals part of it); and so on S (probabilistic noninterference: adversaries
-    alike where the observer sees alike, differing on a common history). Each bound kind is broken by a
-    refused program declaring only that kind, over A and B. Every reference step and A code-run event kind
-    occurs in an accepted A run, every B event kind in an accepted B execution — a register fault (row 7
-    always) and a clock reading (no host clock call: no S image) aside; every transient-choice kind occurs
-    in a whole-script transient run over A and B; on S a register fault, division fault and trap aside
-    (reliable registers; an accepted division never faults, S could not realise it on A). Progress, shares
-    and system witnesses carry the row-19 bundle (fair field with positive bound, bounded runs at that
-    bound, `SystemFair` with buffer delivery / `SystemFairB` / `SystemFairS` scheduler-only elsewhere,
-    delivery duties in the stuck/extension clauses), and rows 19/20 have refused witnesses beside row 7's. -/
+/-- Not degenerate. Accepted programs exist; selected rows can hold (S: with contract-keeping host);
+    conditional premise bundles hold accepted at full strength (hardware fields, eventually clauses):
+    deterministic/register-nonfaulting; fault-masking on faulting hardware A + S; infinite fair A run
+    (started unended, eventually fault/crash-free) + bounded share variant; fair B chains strong/bounded
+    (eventually fault/crash-free, started acted-or-not unended; share domain if bounded); fair infinite S
+    runs strong/bounded (unexited thread; share if bounded); SC clock-free + B execution (outside writes
+    none / MCA writes); two admitted same-kind hardware choices; dual-linked accepted programs over ranked
+    wiring: fair A system run no link breaks, intact B system execution, S run over up-going links with
+    unexited thread, A asked-and-received run with no outside grant/share (backward S premise); waiting-group
+    witnesses for the three group-extension conjuncts (A after last loss/crash; B, S crash-free). Every S
+    event/marked-operation kind occurs in accepted `S.Runs` (host maps fresh, outside writes only given);
+    every transient kind there (head fits where thread stands, unsquashed) but faulting division (fits ⇒
+    faults really, no accepted S run does — S unrealisable as A trap; transient sampled-zero division runs);
+    every source kind sampled/transiently loaded; every observation kind seen but host read (accepted calls:
+    host reads no memory, A sends none with output) and trap; an output; undeclared-release output above
+    lowest label (blind `S.SysIO.blind`) — S channel clearances non-vacuous.
+    Each breakable leg broken by a refused program: A (`AList`)/B (`BList`) guarantees but construction-held
+    (`aBuiltIn`/`bBuiltIn`; `execsA`→`execsB`, portability by construction — named below); S run (`sRunList`,
+    fresh-mapping) and code (`sImageList`) guarantees; A/B noninterference, ideal refinement (faulting +
+    nonfaulting hardware), probabilistic NI (two adversaries differing on a common history); well-formed
+    declarations; catalogue host contract; A-fair/B progress, A continuing; sequential consistency; A/B
+    determinism, probabilistic guarantees, shares, effects, flows, current answers, masked faults
+    (portability by construction), site reaching; entry/boundedness/closedness/device-tail/text legs (refused
+    well-formed texts; text leg: non-stripping text); S durable mappability (empty-durable-region text).
+    Definitional conjuncts carry no refuter: unconditional elaboration/site pinning, definitional
+    `AdmissibleStart (M.start p)`, unconditional `Splits`, rule-template image length (template→reference
+    pinning is M0.2). Refuters over well-formed texts except `DeclsWellFormed`, text-leg, plain-`alloc`-line,
+    halt-entry, plain-`alloc`-in-code (no well-formed text has a plain `alloc` line). `WaitsOn`/`StuckOn`
+    refuted with system legs; secret-holder sending at secret level with its time over A/B (NI speaks of
+    secret-holders); linked systems A/B (one with label-respecting delivering links); S-as-meant. Ideal
+    premises satisfiable: two-step unit ending outside all units (A/B); sampling-S register sample inside a
+    unit between invisible step and next. Probabilistic premises satisfiable non-trivially A/B, once-per-ask
+    adversaries: ending bound >0, uncertain ending (probability in (0,1)); almost-sure ending; expected-steps
+    bound — each under a valid adversary; privacy of a non-random question (blind neighbours differing on a
+    common pre-crash/fault history, output probability differing via the private answer); guessing <1 of a
+    random question (blind adversary, answer in bound, views differing only in revealed part); on S:
+    probabilistic NI (alike where observer sees alike, differing on common history). Each bound kind broken
+    by a refused program declaring only it, A/B. Every reference step/A code-run event kind occurs accepted
+    A, every B event kind accepted B — register fault (row 7 always), clock reading (no host clock call/no S
+    image) aside; every transient-choice kind in whole-script transient runs A/B; S: register/division fault,
+    trap aside (reliable registers; accepted division never faults — S could not realise it on A).
+    Progress/shares/system witnesses carry the row-19 bundle (fair field, positive bound, bounded runs at
+    that bound, `SystemFair` with buffer delivery / `SystemFairB`/`SystemFairS` scheduler-only elsewhere,
+    delivery duties in stuck/extension clauses); rows 19/20 have refused witnesses beside row 7's. -/
 def CodeModel.NonVacuous (M : CodeModel) : Prop :=
   (∃ p, M.accepts p) ∧
   (∃ p h, M.accepts p ∧ M.rowsHold p h ∧ (M.decl p).deterministic = true ∧ h.cpuFaults = false) ∧

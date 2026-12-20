@@ -14,7 +14,6 @@ do in the state before it; `NI` and
 @[expose] public section
 
 namespace Gabbro.Core.Ref
-
 /-- The context that performs a step. -/
 def Step.ctx : Step → Ctx
   | .alloc c .. => c
@@ -58,34 +57,25 @@ def Step.ctx : Step → Ctx
   | .devWrite c .. => c
   | .drainDev .. => 0
   | .flushDev c .. => c
-
 /-- Context `c` holds the handle `cap`, and it names the live allocation of its generation. -/
 def Usable (s : State) (c : Ctx) (cap : Cap) : Prop :=
   cap ∈ s.held c ∧ ∃ cell, s.cells cap.loc = some cell ∧ cell.state = .live ∧ cap.gen = cell.gen
-
-/-- Memory safety: every access is inside the extent of a live allocation, at a slot its
-    layout declares whose width ends inside the cell, through a held handle of its
-    generation (with a write right for a write) and to an address inside the 64-bit
-    address word; every layout slot has positive width, every new allocation has
-    positive size, ends inside the address word, overlaps only freed cells (a live or
-    quarantined cell is never reused) and lies apart from the durable region or is
-    exactly it (so the cell created again at a crash holds the contents of that one
-    cell only). Persist and protect also need a usable handle, a free one with the write
-    right or by the cell's creator, an erase one with the write right, a cryptographic
-    operation a usable handle of its key and of
-    its nonce cell, a wrap a writable handle of a live cell that is not executable to
-    wrap into, and a comparison needs two live cells of positive size. A grant or share
-    passes only a usable handle; a spawn's once-per-start confinement is `Confinement`'s
-    conjunct beside this one. Executable memory holds code only (it is of kind data)
-    and is never written; A runs only the instructions of its code, never memory, so no
-    written data is executed. A queued device write (`devWrite`) is checked exactly as a writing
-    access, and its drain exactly as the visibility of that write: the pending entry's handle must
-    still name the live cell of its generation, in extent, layout, width end and non-executability,
-    so a device write through a cached translation after the cell ended (or a drain of one queued
-    before the end) breaks memory safety on the incoherent path exactly as on the coherent one. On a run
-    from an admissible start the creator field names the allocating context of every live
-    cell (`creator_live` in the proofs), so its default `0` at unallocated generations
-    never satisfies the free clause for a live cell. -/
+/-- Memory safety: every access inside a live allocation's extent, at a layout-declared slot whose width
+    ends inside the cell, through a held handle of its generation (write right for writes), address inside
+    the 64-bit word; every layout slot positive width; every new allocation positive size, ends inside the
+    address word, overlaps only freed cells (live/quarantined never reused), lies apart from the durable
+    region or exactly is it (the crash-recreated cell holds that one cell's contents only). Persist/protect
+    also need a usable handle, free one with write right or by the cell's creator, erase one with write
+    right, crypto a usable key and nonce-cell handle, wrap a writable handle of a live non-executable cell
+    to wrap into, comparison two usable handles of positive-size cells. Grant/share pass only usable handles
+    (spawn once-per-start confinement is `Confinement`'s conjunct beside this one). Executable memory holds
+    code only (kind data), never written; A runs only its code's instructions, never memory, so no written
+    data is executed. Queued `devWrite` is checked exactly as a writing access and its drain as that write's
+    visibility: the pending handle must still name the live cell of its generation (extent, layout, width
+    end, non-executability), so a cached-translation device write after the cell ended (or drain of one
+    queued before the end) breaks memory safety incoherently exactly as coherently. From an admissible start
+    the creator field names every live cell's allocating context (`creator_live` in proofs), so its default
+    `0` at unallocated generations never satisfies the free clause for a live cell. -/
 def memorySafeAt (s : State) : Step → Prop
   | .alloc _ base size _ kind _ _ layout exec _ =>
       (∀ b cell, s.cells b = some cell → cell.state ≠ .freed → b + cell.size ≤ base ∨ base + size ≤ b) ∧
@@ -121,16 +111,13 @@ def memorySafeAt (s : State) : Step → Prop
         cell.layout (ev.loc - via.loc) = some (ev.ty, ev.width) ∧ cell.exec = false ∧
         ev.loc - via.loc + ev.width ≤ cell.size
   | _ => True
-
 /-- Memory safety of a run: every step satisfies `memorySafeAt` in the state before it, the steps of outside parties and
 of the hardware included. -/
 def MemorySafe (init : State) (steps : Run) : Prop := AllSteps init steps memorySafeAt
-
 /-- The step is an access of memory. -/
 def Step.isAccess : Step → Bool
   | .access .. => true
   | _ => false
-
 /-- The step records an event in the state: an access, or a device write, or a drain (which
     records the drained device write, where one waits). -/
 def Step.isEvent : Step → Bool
@@ -138,12 +125,10 @@ def Step.isEvent : Step → Bool
   | .devWrite .. => true
   | .drainDev .. => true
   | _ => false
-
 /-- The extent `(base, size)` a step allocates, if it is an allocation. -/
 def Step.allocExtent : Step → Option (Loc × Nat)
   | .alloc _ base size .. => some (base, size)
   | _ => none
-
 /-- The step may change what a read of the word `l` sees: a write of `l`, a fault of `l`, an allocation covering `l`, an
 erasure of a cell starting at or below `l`
     (its end is not consulted, so it may block reads past its extent), a drain of `l` (it makes the
@@ -156,7 +141,6 @@ def Step.blocksRead (l : Loc) : Step → Bool
   | .drainDev l' => decide (l' = l)
   | .crash => true
   | _ => false
-
 /-- The step is the hardware's: a crash, a fault of memory, noise or a write-back of the cache. `Step.ctx` files it
 under context `0`, but it is in no context's
     program order. -/
@@ -167,45 +151,32 @@ def Step.ofHw : Step → Bool
   | .writeBack .. => true
   | .drainDev .. => true
   | _ => false
-
-/-- The index in the event list of the event-recording step at step `i`: the recorded events
-    before it. The count includes every `drainDev` step, also one with nothing queued, which
-    records no event; so the count is the event-list index of an access or device write (and of its
-    drain) only in a memory-safe run, where a drain requires a queued entry
-    (`memorySafeAt .drainDev`). Outside such a run the count can point past the event list. -/
+/-- Event-list index of the event-recording step at `i`: recorded events before it. Every `drainDev` counts,
+    even nothing-queued ones recording no event; so the count is the access/device-write (and its drain)
+    index only in a memory-safe run (drain requires a queued entry, `memorySafeAt .drainDev`); outside such
+    a run it can point past the event list. -/
 def evIndex (run : Run) (i : Nat) : Nat := ((run.take i).filter Step.isEvent).length
-
-/-- Step `i` synchronises with the later step `j` of the run: a lock released and then acquired with nothing of the lock
-between, a context spawned and its steps, a
-    context ended and joined, a crash and every step before or after it, a question asked and an answer to it received
-    by the asking context, a free and a later
-    allocation that reuses the memory of the freed cell (the cell its last allocation at that base created), two waits
-    for one lock (taking a ticket is an atomic
-    read-modify-write of the lock's ticket counter, so the later wait reads the earlier one's ticket), a releasing write
-    read by an acquiring read that sees it
-    (nothing between them can change what the read sees; B's edge has no blocker and no non-write condition, see `Sw`
-    there: the orders differ on abstract executions
-    and agree on readings, where the newest update is visible), every step of a context and its forced exit after it
-    (the exit waits for what the context did), and a
-    forced exit and a join of the context it forced out, and a grant or share to a context and its later forced exit
-    (the exit reads the handles the context holds,
-    which the grant or share wrote; the giver may be an outside party, which nothing else orders with the exit). These
-    are edges of B's happens-before, read on the
-    steps; there are no release sequences, so this order is narrower than C11's and race freedom over it stronger. A
-    grant or share of a handle and a marked point do
-    not synchronise here: B's executions may order them (`handoff`), but its legs hold for executions without these
-    edges too, so a context that receives a handle or
-     requires a point orders itself after the giver by a lock, a releasing write or a join. An access, device write,
-     grant or share of an outside party through a handle and a later revoke of the same handle (same location
-     and generation, no crash between) also synchronise: under row `21` (`iommuFlush`) a revoke is finished only
-     once every earlier outside access through that mapping has completed. The edge reaches only as far as that
-     ordering: only a revoke (not a free/quarantine), only the same generation, only before the revoke, and
-     only for an outside party — a spawned context's access stays unordered unless synchronised. Without
-     row `21` a device keeps writing through its stale translation cache after the revoke, so no edge is
-     claimed for it here. B carries the same edge (`Sw` there). A queued device write and the drain that
-      completes it also synchronise (the newest queued write at the drained word, no other drain of
-      that word and no crash between): the drain is the completion of the write, so a program that
-      is ordered after the write is ordered after its visibility. B carries this edge in `Sw`. -/
+/-- Step `i` synchronises with later `j`: lock release→acquire (nothing of the lock between); spawn→the
+    spawned context's steps; end→join (no crash between); crash↔every step before/after; ask→answer received
+    by the asking context; free→later allocation reusing the freed cell's memory (its last allocation at that
+    base); two waits for one lock (ticket-taking is an atomic RMW of the ticket counter, later wait reads
+    earlier ticket); releasing write read by an acquiring read seeing it (nothing between can change what the
+    read sees; B's edge has no blocker/non-write condition, `Sw` there — orders differ on abstract executions,
+    agree on readings where the newest update is visible); a context's step→its later forced exit (exit waits
+    for what it did), forced exit→join of the forced-out context, grant/share to a context→its later forced
+    exit (exit reads handles held, which grant/share wrote; giver may be an outside party nothing else orders
+    with the exit). These are B happens-before edges read on steps; no release sequences, so narrower than
+    C11 and race freedom over it stronger. Grant/share of a handle and a marked point do not synchronise here:
+    B executions may order them (`handoff`) but B legs hold without these edges too, so a handle receiver or
+    point requirer orders after the giver by lock/releasing write/join. Outside-party access/device-write/
+    grant/share through a handle→later revoke of the same handle (same loc/gen, no crash between) also
+    synchronise: under row 21 (`iommuFlush`) a revoke finishes only once every earlier outside access through
+    that mapping completed. The edge reaches only that far: only revoke (not free/quarantine), only same
+    generation, only before the revoke, only outside party (a spawned context's access stays unordered unless
+    synchronised). Without row 21 a device keeps writing through stale translation after revoke — no edge
+    claimed here. B carries the same edge (`Sw`). Queued device write→its completing drain also synchronise
+    (newest queued write at the drained word, no other drain of that word, no crash between): drain is the
+    write's completion, so ordered after the write ⇒ ordered after its visibility. B: `Sw`. -/
 def stepSync (run : Run) (i j : Nat) : Prop :=
   i < j ∧
   ((∃ c c' l r, run[i]? = some (.lockRelease c l) ∧ run[j]? = some (.lockAcquire c' l r) ∧
@@ -252,7 +223,6 @@ def stepSync (run : Run) (i j : Nat) : Prop :=
       (∀ k, i < k → k < j → ∀ c' v' e', run[k]? = some (.devWrite c' v' e') → e'.loc ≠ l) ∧
       (∀ k, i < k → k < j → run[k]? ≠ some (.drainDev l)) ∧
       ∀ k, i < k → k < j → run[k]? ≠ some .crash))
-
 /-- Happens-before on the steps of a run: program order (steps of one context in order, the hardware's steps in none)
 and synchronisation, closed under transitivity. -/
 inductive StepHb (run : Run) : Nat → Nat → Prop
@@ -260,7 +230,6 @@ inductive StepHb (run : Run) : Nat → Nat → Prop
       a.ofHw = false → b.ofHw = false → StepHb run i j
   | sync {i j : Nat} : stepSync run i j → StepHb run i j
   | trans {i j k : Nat} : StepHb run i j → StepHb run j k → StepHb run i k
-
 /-- The handle a step uses or passes on, if any. -/
 def Step.capUsed : Step → Option Cap
   | .access _ via .. => some via
@@ -276,14 +245,12 @@ def Step.capUsed : Step → Option Cap
   | .share _ _ cap _ => some cap
   | .devWrite _ via _ => some via
   | _ => none
-
 /-- The handle whose cell a step ends, if any. -/
 def Step.capEnded : Step → Option Cap
   | .free _ via _ _ => some via
   | .quarantine _ via => some via
   | .revoke _ via => some via
   | _ => none
-
 /-- A word a step reads from memory besides an access: a word a comparison compares, the nonce of a cryptographic
 operation. A persist reads its whole cell, which
     has no single location here; its unordered durable outcomes are `CrashImages`' claim, so it is not a `ReadsMem`
@@ -292,23 +259,17 @@ def Step.ReadsMem : Step → Loc → Prop
   | .ctEq _ a b _, l => l = a.loc ∨ l = b.loc
   | .crypto _ _ (some n) .., l => l = n
   | _, _ => False
-
 /-- A word a step writes to memory besides an access: the destination of a wrap. -/
 def Step.WritesMem : Step → Loc → Prop
   | .wrap _ _ dest, l => l = dest
   | _, _ => False
-
-/-- A race between steps `i` and `j`: two accesses of different contexts to one address, one of them a write and one not
-atomic, ordered by no happens-before; or a
-    use of a cell and a later end of the same cell that does not happen after the use; or a wrap into a cell and a later
-    end unordered; or an access through a handle
-    and an erasure of its cell unordered; or a word a comparison, nonce or wrap touches and a write of it
-    unordered; or
-    a comparison or nonce and a later end of its
-    cell unordered; or such a step and an erasure of the cell it touches unordered; or an access
-    and the drain that makes a device write of another context visible at its word unordered (the
-    drain is the visibility point of the queued write; the write itself synchronises with its
-    drain, `stepSync`), a device write and an erasure of its cell unordered, or a drain and an
+/-- Race between `i` and `j`: different contexts' accesses to one address, one a write, one non-atomic, no
+    happens-before either way; or a cell use and a later end of it not happening after the use; wrap into a
+    cell and its later end unordered; access through a handle and erasure of its cell unordered; a word a
+    comparison/nonce/wrap touches and a write of it unordered; comparison/nonce and later end of its cell
+    unordered; such a step and erasure of the touched cell unordered; access and the drain making another
+    context's device write visible at its word unordered (drain = queued write's visibility point; write
+    synchronises with its drain, `stepSync`); device write and erasure of its cell unordered; drain and an
     erasure covering the drained word unordered. -/
 def StepRace (init : State) (run : Run) (i j : Nat) : Prop :=
   (∃ c1 v1 e1 a1 d1 c2 v2 e2 a2 d2, run[i]? = some (.access c1 v1 e1 a1 d1) ∧
@@ -344,15 +305,12 @@ def StepRace (init : State) (run : Run) (i j : Nat) : Prop :=
     (init.after (run.take i)).devPending.find? (fun p => p.2.2.loc = l) = some (cw, vw, ew) ∧ ew.loc = l ∧ e.loc ≤ l ∧
     l < e.loc + ((init.after (run.take j)).cells e.loc).elim 1 Cell.size ∧
     ¬ StepHb run i j ∧ ¬ StepHb run j i)
-
-/-- Race freedom over the steps of the run, with the synchronisations of `stepSync` only (no release sequences, so it is
-stronger than race freedom in the C11
-    sense): locks, spawns, joins, questions, crashes, reuse of freed memory and release-acquire accesses; and every end
-    of a cell happens after every earlier use of
-    it, a context ends only after every end of a cell it still holds, a context leaves its domain only after every
-    erasure of a secret its domain wrote, every
-    erasure happens after every earlier write of a word it covers in the same start, and a context leaves its domain
-    only after every end of a cell it still holds (as at its end). -/
+/-- Race freedom over the run with `stepSync` synchronisations only (no release sequences; stronger than C11
+    race freedom): locks, spawns, joins, questions, crashes, freed-memory reuse, release-acquire accesses;
+    every cell end after every earlier use of it; a context ends only after every end of a cell it still
+    holds; domain-leaving only after every erasure of a secret its domain wrote; every erasure after every
+    earlier same-start write of a covered word; domain-leaving only after every end of a still-held cell (as
+    at end). -/
 def RaceFree (init : State) (steps : Run) : Prop :=
   (∀ i j, ¬ StepRace init steps i j) ∧
   (∀ i f c cap e, steps[i]? = some (.endCtx c) → cap ∈ (init.after (steps.take i)).held c →

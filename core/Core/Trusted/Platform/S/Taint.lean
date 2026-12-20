@@ -170,10 +170,10 @@ thread, and a value loaded or stored at an address also the label of the address
     until the thread comes to the jump's nearest join (`sJoinAt`, as A's `Code.joinAt`), or for the rest of
     the start when it has none (a jump that runs again keeps its labels and its newest answers); the answers
      each value depends on follow the same ways, an input adding its own (question, step); a store gives its label to
-     the buffer and the bytes take it only when it reaches
-     the buffer and the bytes take it only when it reaches memory (a mapping call drains buffers and zeroes
-     the fresh range outside the durable range first, and a trap drains the trapping thread's buffer and
-     clears every register but `rsp`, the flags and the quotient; see `SStep.call`/`SStep.trap`);
+     the buffer and the bytes take it only when it reaches memory (a mapping call drains the caller's
+     buffer and the stores of the call and zeroes the fresh range outside the durable range first, and
+     a trap drains only the trapping thread's buffer — the other buffers stay — and clears every register
+     but `rsp`, the flags and the quotient; see `SStep.call`/`SStep.trap`);
      the result of a system call, and what
      the operating system stores with it, carries the arguments
     and control of the call, the range of memory the call reads and, for an input, the label the text
