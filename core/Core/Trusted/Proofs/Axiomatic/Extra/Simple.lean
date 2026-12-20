@@ -115,7 +115,7 @@ theorem simple_guarantees {o : Gabbro.Core.Ref.Ctx → Bool} (h : simpleOk evs =
     · rcases hf with ⟨_, _, _, _, hf, _⟩ | ⟨_, _, hf, _⟩ | ⟨_, _, hf, _⟩ <;>
         (have := hs hf; cases this)
     · rcases ha with ⟨_, _, _, _, ha⟩ | ⟨_, _, _, _, _, ha⟩ <;> have := hs ha <;> cases this
-    · obtain ⟨_, _, _, ha, _⟩ := ha
+    · obtain ⟨ha, _, _, _, _⟩ := ha
       have := hs ha
       cases this
   · show Disjoint (Execution.ofList evs dom)
