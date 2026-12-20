@@ -93,7 +93,6 @@ public import Core.Trusted.Proofs.AB.Runtime.Reads
 public import Core.Trusted.Proofs.AB.Runtime.Alloc
 public import Core.Trusted.Proofs.AB.Runtime.Lock
 public import Core.Trusted.Proofs.AB.Runtime.Cover
-public import Core.Trusted.Proofs.AB.Runtime.Cover2
 public import Core.Trusted.Proofs.AB.Runtime.Seen
 public import Core.Trusted.Proofs.AB.Runtime.Holds
 public import Core.Trusted.Proofs.AB.Inv.Cells
