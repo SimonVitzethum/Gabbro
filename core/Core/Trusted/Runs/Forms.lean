@@ -6,7 +6,7 @@ public import Core.Trusted.Decl.Text
 public import Core.Trusted.Decl.TextWords
 public import Core.Trusted.Decl.Form
 
-
+/-
   The form skeleton of a program text, read by the trusted base. Every concept with a lifetime, an authority or a
   synchronisation is an instruction with its own reference step; the text names it by a word (`alloc`, `new`, `insert`,
   `free`, `remove`, `drop`, `grant`, `lock`, `send`, …). The trusted base reads every such word after the header as a

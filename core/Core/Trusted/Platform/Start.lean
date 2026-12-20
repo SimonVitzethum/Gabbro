@@ -3,7 +3,7 @@ module
 public import Core.Trusted.Machine
 public import Core.Trusted.Code
 
-
+/-
   Catalogue-conformant starts (PERFECT-MODEL §8 step M2): a start the hardware and the loader may hand to a program has
   no cell allocated, no context ended, no event recorded, no nonce or key used, no lock held, no answer received or
   asked, every context running in the domain the start declares for it (`dom`, with `startDom` the same), context 0

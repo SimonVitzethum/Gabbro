@@ -4,7 +4,7 @@ public import Core.Trusted.Axiomatic.Execution
 public import Core.Trusted.Axiomatic.Behaviour
 public import Core.Trusted.Axiomatic.Sites
 
-
+/-
   Progress over machine B. An execution of B is finite, so progress is stated as extension: once a context of the
   program has acted, every execution it reaches without a crash and without having ended, however the run went on,
   extends again, without a crash or a fault, to an execution of the same set in which that context advances: a

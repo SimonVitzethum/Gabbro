@@ -2,7 +2,7 @@ module
 
 public import Core.Trusted.Runs.Fair
 
-
+/-
   Programs together, each on its own machine A. A link between `a` and `b` carries what `a` sends on a channel to a
   context of `b` as messages of a fixed question, and back, through a buffer of in-flight messages the environment may
   delay, reorder, duplicate, discard and corrupt (payload only, label fixed), a sender's crash retracting nothing

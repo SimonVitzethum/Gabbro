@@ -4,7 +4,7 @@ public import Core.Trusted.Code
 public import Core.Trusted.Runs.CodeTransient
 public import Core.Trusted.Ref.Reach
 
-
+/-
   Infinite runs of machine A and the fairness of hardware and host. At every step a context acts, the outside acts, or
   nothing happens; a run that waits forever while nothing can act is a run (a deadlock is not hidden behind a crash). A
   context is enabled in a state when it can act there. Hardware and host are fair (`FairRun` below). Fairness says

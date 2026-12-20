@@ -4,7 +4,7 @@ public import Core.Trusted.Axiomatic.Sites
 public import Core.Trusted.Axiomatic.Liveness
 public import Core.Trusted.Runs.Compose
 
-
+/-
   Programs running together over links, each as a B execution, without A (link/session/ranking/stuck notions as in
   `Runs.Compose`; B differences here). Executions are tied by deliveries: a linked send arrives, if at all, as an answer
   of the wire's question at its unended wire context, with the message's question and receiver-declared label (payload
