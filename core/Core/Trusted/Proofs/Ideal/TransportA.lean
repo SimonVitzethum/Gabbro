@@ -335,7 +335,7 @@ theorem exec_congr {hw hw' : Hw} (hiso : hw'.isolated = hw.isolated)
   | allocFail k1 size1 label1 kind1 purpose1 layout1 exec1 =>
       rw [hshapeLab]
       try simp only [hcells, hword, hreceived, hheld, hcellLabel, newestReceived, hhash, hmac, hkey]
-      exact ⟨_, Exec.allocFail (hw := hw') (s := b) (c := c) (l := l) (d := d) k1 size1 label1 kind1 purpose1 layout1 exec1, by first | rfl | simp only [Step.untimed, Option.map_some, Option.map_none, ← hword, ← hdevPending, ← hreceived, newestReceived, authMsg_received hreceived], by first | rfl | simp only [visibleTo, hshared.contains_eq, State.inDurable, hdurRegion], fun v hv => by first | exact hv | simp only [Option.some.injEq, ↓reduceCtorEq] at hv, fun cc dd _rd h => by simp only [Option.some.injEq, ↓reduceCtorEq] at h, fun cc dd _rd h => by simp only [Option.some.injEq, ↓reduceCtorEq] at h⟩
+      exact ⟨_, Exec.allocFail (hw := hw') (s := b) (c := c) (l := l) (d := d) k1 size1 label1 kind1 purpose1 layout1 exec1, by first | rfl | simp only [Step.untimed, Option.map_some, Option.map_none, ← hword, ← hdevPending, ← hreceived, newestReceived, authMsg_received hreceived, hdom], by first | rfl | simp only [visibleTo, hshared.contains_eq, State.inDurable, hdurRegion], fun v hv => by first | exact hv | simp only [Option.some.injEq, ↓reduceCtorEq] at hv, fun cc dd _rd h => by simp only [Option.some.injEq, ↓reduceCtorEq] at h, fun cc dd _rd h => by simp only [Option.some.injEq, ↓reduceCtorEq] at h⟩
   | allocS k1 st1 size1 label1 kind1 purpose1 layout1 exec1 base1 h0 h1 h2 h3 h4 h5 =>
       rw [hshapeLab]
       try simp only [hcells, hword, hreceived, hheld, hcellLabel, newestReceived, hhash, hmac, hkey]
@@ -343,7 +343,7 @@ theorem exec_congr {hw hw' : Hw} (hiso : hw'.isolated = hw.isolated)
   | allocSFail k1 st1 size1 label1 kind1 purpose1 layout1 exec1 =>
       rw [hshapeLab]
       try simp only [hcells, hword, hreceived, hheld, hcellLabel, newestReceived, hhash, hmac, hkey]
-      exact ⟨_, Exec.allocSFail (hw := hw') (s := b) (c := c) (l := l) (d := d) k1 st1 size1 label1 kind1 purpose1 layout1 exec1, by first | rfl | simp only [Step.untimed, Option.map_some, Option.map_none, ← hword, ← hdevPending, ← hreceived, newestReceived, authMsg_received hreceived], by first | rfl | simp only [visibleTo, hshared.contains_eq, State.inDurable, hdurRegion], fun v hv => by first | exact hv | simp only [Option.some.injEq, ↓reduceCtorEq] at hv, fun cc dd _rd h => by simp only [Option.some.injEq, ↓reduceCtorEq] at h, fun cc dd _rd h => by simp only [Option.some.injEq, ↓reduceCtorEq] at h⟩
+      exact ⟨_, Exec.allocSFail (hw := hw') (s := b) (c := c) (l := l) (d := d) k1 st1 size1 label1 kind1 purpose1 layout1 exec1, by first | rfl | simp only [Step.untimed, Option.map_some, Option.map_none, ← hword, ← hdevPending, ← hreceived, newestReceived, authMsg_received hreceived, hdom], by first | rfl | simp only [visibleTo, hshared.contains_eq, State.inDurable, hdurRegion], fun v hv => by first | exact hv | simp only [Option.some.injEq, ↓reduceCtorEq] at hv, fun cc dd _rd h => by simp only [Option.some.injEq, ↓reduceCtorEq] at h, fun cc dd _rd h => by simp only [Option.some.injEq, ↓reduceCtorEq] at h⟩
   | allocP k1 st1 pages1 label1 purpose1 base1 h0 h1 h2 h3 h4 h5 =>
       rw [hshapeLab]
       try simp only [hcells, hword, hreceived, hheld, hcellLabel, newestReceived, hhash, hmac, hkey]
@@ -351,6 +351,6 @@ theorem exec_congr {hw hw' : Hw} (hiso : hw'.isolated = hw.isolated)
   | allocPFail k1 st1 pages1 label1 purpose1 =>
       rw [hshapeLab]
       try simp only [hcells, hword, hreceived, hheld, hcellLabel, newestReceived, hhash, hmac, hkey]
-      exact ⟨_, Exec.allocPFail (hw := hw') (s := b) (c := c) (l := l) (d := d) k1 st1 pages1 label1 purpose1, by first | rfl | simp only [Step.untimed, Option.map_some, Option.map_none, hpage, ← hword, ← hdevPending, ← hreceived, newestReceived, authMsg_received hreceived], by first | rfl | simp only [visibleTo, hshared.contains_eq, State.inDurable, hdurRegion, hpage], fun v hv => by first | exact hv | simp only [Option.some.injEq, ↓reduceCtorEq] at hv, fun cc dd _rd h => by simp only [Option.some.injEq, ↓reduceCtorEq] at h, fun cc dd _rd h => by simp only [Option.some.injEq, ↓reduceCtorEq] at h⟩
+      exact ⟨_, Exec.allocPFail (hw := hw') (s := b) (c := c) (l := l) (d := d) k1 st1 pages1 label1 purpose1, by first | rfl | simp only [Step.untimed, Option.map_some, Option.map_none, hpage, ← hword, ← hdevPending, ← hreceived, newestReceived, authMsg_received hreceived, hdom], by first | rfl | simp only [visibleTo, hshared.contains_eq, State.inDurable, hdurRegion, hpage], fun v hv => by first | exact hv | simp only [Option.some.injEq, ↓reduceCtorEq] at hv, fun cc dd _rd h => by simp only [Option.some.injEq, ↓reduceCtorEq] at h, fun cc dd _rd h => by simp only [Option.some.injEq, ↓reduceCtorEq] at h⟩
 
 end Gabbro.Core.IdealRun
