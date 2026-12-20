@@ -113,10 +113,46 @@ theorem implStep_sj_class {M : CodeModel} (hE : M.elaborate = elaborateText) {h 
       rw [hl, he']
       simp only [Option.map_some, CEv.untimed, Option.map_some, Step.untimed, sjJoinLabel, hro]
     · apply Or.inr; apply Or.inr; apply Or.inr; apply Or.inr; apply Or.inl
+      have hbook1 : Gabbro.Core.Goal.M1.Ac.CtlBook (u.ctl 1) := by
+        refine ⟨fun r => (hctlInv 1 r).2.1, fun r => (hctlInv 1 r).2.2.2.2.2.1,
+          fun r => (hctlInv 1 r).2.2.2.2.2.2.1, fun r => (hctlInv 1 r).2.2.1, ?_,
+          fun r _ => (hctlInv 1 r).2.2.2.2.1, ?_⟩
+        · intro e he
+          rw [(hctlInv 1 0).2.2.2.2.2.2.2.2] at he
+          cases he
+        · intro m hm
+          rw [(hctlInv 1 1).2.2.2.2.1] at hm
+          cases hm
+      have hshp0 : shp = 0 := by
+        have h1 : shp = ((u.ctl 1).atJoin (elaborateText p_spawnjoin)).ctlLab := by
+          induction hcstep with
+          | act hfin hout hstarted hended hinstr hexec =>
+            rw [hpc1, pSpawnJoin_instr] at hinstr
+            simp only [show ¬ ((11 : Nat) = 4) by omega, show ¬ ((11 : Nat) = 5) by omega,
+              show ¬ ((11 : Nat) = 6) by omega, show ¬ ((11 : Nat) = 7) by omega,
+              show ¬ ((11 : Nat) = 8) by omega, show ¬ ((11 : Nat) = 9) by omega,
+              show ¬ ((11 : Nat) = 10) by omega, ↓reduceIte, Option.some.injEq] at hinstr
+            subst hinstr
+            cases hexec
+            simp only [Option.some.injEq, CEv.act.injEq] at he'
+            obtain ⟨-, hr, -⟩ := he'
+            injection hr with hr2
+            injection hr2 with hr3
+            exact hr3
+          | env ho =>
+            simp only [Option.some.injEq, reduceCtorEq] at he'
+          | spec =>
+            simp only [Option.some.injEq, reduceCtorEq] at he'
+          | noise =>
+            simp only [Option.some.injEq, reduceCtorEq] at he'
+          | glitch =>
+            simp only [Option.some.injEq, reduceCtorEq] at he'
+        rw [h1]
+        exact Gabbro.Core.Goal.M1.Ac.ctlLab_atJoin_zero hbook1
       have hro : readsOthers (M.code p_spawnjoin) u
           (.act 1 (some (.endCtx 1 shp)) true d cell wt false) = false := rfl
       rw [hl, he']
-      simp only [Option.map_some, CEv.untimed, Option.map_some, Step.untimed, sjEndLabel, hro]
+      simp only [Option.map_some, CEv.untimed, Option.map_some, Step.untimed, sjEndLabel, hro, hshp0]
     · apply Or.inr; apply Or.inr; apply Or.inr; apply Or.inr; apply Or.inr; apply Or.inl
       refine ⟨c, m, ?_, hc0⟩
       have hro : readsOthers (M.code p_spawnjoin) u (.env (.recv c m)) = false := rfl
