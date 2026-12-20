@@ -138,16 +138,19 @@ theorem cstep_bounds {code : Code} {decl : Decl} {hw : Hw} {u t : CSys} {e : Opt
     | undWrite l v =>
       exact absurd (by simp [CEv.emit]) (huw l v)
     | devWrite c0 via ev =>
-      refine ⟨hreg, fun x => hword x, fun x => hdurable x, fun p hp => ?_⟩
+      refine ⟨fun c r => by rw [hnd.2 (fun h => nomatch h)]; exact hreg c r, fun x => hword x, fun x => hdurable x, fun p hp => ?_⟩
       simp only [Step.apply, List.mem_cons] at hp
       rcases hp with rfl | hp
       · exact ho.2.2.2.2.2.2.2.2
       · exact hpend p hp
     | crash =>
-      refine ⟨fun c r => by show (0 : Nat) < 2 ^ 64; omega, fun x => hdurable x,
+      refine ⟨fun c r => by
+        rcases hnd.1 rfl c with hadm | hinit
+        · exact (hadm.2.1 r).2.2.2.2.2.2.1
+        · rw [hinit]; show (0 : Nat) < 2 ^ 64; omega, fun x => hdurable x,
         fun x => hdurable x, fun p hp => by simp [Step.apply] at hp⟩
     | fault l v =>
-      refine ⟨hreg, fun x => ?_, fun x => ?_, hpend⟩
+      refine ⟨fun c r => by rw [hnd.2 (fun h => nomatch h)]; exact hreg c r, fun x => ?_, fun x => ?_, hpend⟩
       · by_cases hxx : x = l
         · subst hxx
           simp only [Step.apply, upd, if_pos rfl]
@@ -161,7 +164,7 @@ theorem cstep_bounds {code : Code} {decl : Decl} {hw : Hw} {u t : CSys} {e : Opt
         · simp only [Step.apply, upd, if_neg hxx]
           exact hdurable x
     | drainDev ll =>
-      refine ⟨hreg, fun x => ?_, fun x => hdurable x, fun p hp => ?_⟩
+      refine ⟨fun c r => by rw [hnd.2 (fun h => nomatch h)]; exact hreg c r, fun x => ?_, fun x => hdurable x, fun p hp => ?_⟩
       · by_cases hxx : x = ll
         · simp only [Step.apply, if_pos hxx]
           cases hfind : u.ref.devPending.find? (fun p => p.2.2.loc = ll) with
