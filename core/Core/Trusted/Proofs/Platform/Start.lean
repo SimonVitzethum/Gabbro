@@ -128,9 +128,31 @@ theorem freeStartBundle_erfuellbar (code : Code) (dom : Ctx → Domain) (dur : O
   ⟨State.empty dom dur, Ctl.freeInit code, fun _ => 0, Gabbro.Core.Axiomatic.TCtl.freeInit code,
     admissibleStart_empty dom dur, rfl, rfl, admissibleCtl_freeInit code, admissibleTCtl_freeInit code⟩
 
-/-- A crash restart control exists on A (the free entry controls). -/
+/-- A crash restart control exists on A (the free entry controls, per context). -/
 theorem restartCtlOk_erfuellbar (code : Code) : ∃ ctl : Ctx → Ctl, RestartCtlOk code ctl :=
-  ⟨Ctl.freeInit code, Or.inl (admissibleCtl_freeInit code)⟩
+  ⟨Ctl.freeInit code, fun c => Or.inl (admissibleCtl_freeInit code c)⟩
+
+/-- A mixed crash restart exists on A: context `0` canonical, every other free (or the reverse),
+    so the per-context restart choice is not vacuous. -/
+theorem restartCtlMixed_erfuellbar (code : Code) :
+    ∃ ctl : Ctx → Ctl, RestartCtlOk code ctl ∧ ctl 0 = Ctl.init code 0 ∧
+      AdmissibleCtlOne code 1 (ctl 1) :=
+  ⟨fun c => if c = 0 then Ctl.init code c else Ctl.freeInit code c, fun c => by
+    by_cases hc : c = 0
+    · exact Or.inr (by rw [if_pos hc])
+    · exact Or.inl (by rw [if_neg hc]; exact admissibleCtl_freeInit code c),
+    by rw [if_pos rfl], by rw [if_neg (by decide : ¬ ((1 : Ctx) = 0))]; exact admissibleCtl_freeInit code 1⟩
+
+/-- The free-start bundle with a B start image (`img`, `ua0`) is satisfiable: the empty start,
+    the free entry controls on A and B, zero durable contents and zero timing cells witness it. -/
+theorem freeStartBundleImg_erfuellbar (code : Code) (dom : Ctx → Domain) (dur : Option (Nat × Nat)) :
+    ∃ (s : State) (ctl : Ctx → Ctl) (ua : Nat → Nat) (t0 : Ctx → Gabbro.Core.Axiomatic.TCtl)
+      (img ua0 : Nat → Nat),
+      AdmissibleStart s ∧ s.dom = dom ∧ s.durRegion = dur ∧ AdmissibleCtl code ctl ∧
+        Gabbro.Core.Axiomatic.AdmissibleTCtl code t0 :=
+  ⟨State.empty dom dur, Ctl.freeInit code, fun _ => 0, Gabbro.Core.Axiomatic.TCtl.freeInit code,
+    fun _ => 0, fun _ => 0,
+    admissibleStart_empty dom dur, rfl, rfl, admissibleCtl_freeInit code, admissibleTCtl_freeInit code⟩
 
 /-- A crash restart control exists on B (the free entry controls). -/
 theorem restartTCtlOk_erfuellbar (code : Code) (c : Ctx) :

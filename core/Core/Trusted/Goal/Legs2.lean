@@ -80,15 +80,16 @@ def CodeModel.execsAFrom (M : CodeModel) (p : String) (h : Hw) (s : State) (ctl 
     AdmissibleCtl (M.code p) ctl ∧
   ∃ es u, ReachesBy (M.step p h) ⟨s, ctl, ua, []⟩ es u ∧
     x = Execution.ofList (AB.readRun s [] (emitted CEv.emit es)) (M.initDom p) (durableOfText p)
-/-- The executions of B of program `p` from free entry controls `t0`: `ExecutionOfFrom` with
-    its durable region and the `execsB` pinning clauses. The start controls are admissible
+      s.durable ua
+/-- The executions of B of program `p` from free entry controls `t0` and the start image
+    (`img` durable contents, `ua0` timing-cell state): `ExecutionOfFrom` with its durable
+    region and the `execsB` pinning clauses. The start controls are admissible
     (`AdmissibleTCtl`), and a crash inside `Thread` restarts from a `RestartTCtlOk` control.
-    The durable seed of a first read (and of the first crash image) is still the zero word, as
-    in `ExecutionOf`: B has no start-image parameter yet, so a free durable contents is read
-    by A's free-start legs and only there (PERFECT-MODEL §2.1 names this restriction). -/
-def CodeModel.execsBFrom (M : CodeModel) (p : String) (h : Hw) (t0 : Ctx → TCtl) :
-    Execution → Prop := fun x =>
-  ExecutionOfFrom (M.code p) h (M.decl p).outside (M.decl p).device (M.initDom p) t0 x ∧
+    A first read of a word no update names and the first crash image read `seedVal` from `img`
+    inside the durable region, and the timing fold starts at `ua0`, as A's free start does. -/
+def CodeModel.execsBFrom (M : CodeModel) (p : String) (h : Hw) (t0 : Ctx → TCtl)
+    (img ua0 : Nat → Nat) : Execution → Prop := fun x =>
+  ExecutionOfFrom (M.code p) h (M.decl p).outside (M.decl p).device (M.initDom p) t0 img ua0 x ∧
     x.durRegion = durableOfText p ∧ AdmissibleTCtl (M.code p) t0 ∧
     (∀ i c m, x.event i = some (.recv c m) → m.label = labelOfText p m.qid ∧ m.payload < 2 ^ 64) ∧
     (∀ i h e a d, x.event i = some (.access h e a d) → (M.decl p).outside e.ctx = true → e.value < 2 ^ 64) ∧

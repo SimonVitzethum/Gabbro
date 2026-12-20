@@ -25,9 +25,11 @@ def CodeModel.NonVacuousRest (M : CodeModel) : Prop :=
   -- from a catalogue-conformant start (reading an entry register it never wrote, at the top
   -- label; the zero timing-cell state is one free timing state), so replacing that leg by
   -- `True` falsifies this conjunct. The conjunct isolates the free-start leg against the
-  -- canonical A single-run family only, not against every canonical leg.
+  -- canonical A single-run family only, not against every canonical leg. The witness hardware
+  -- selects row 8 (`crashes = false`), so no canonical run reaches a crash restart at all and
+  -- the entry-register reading is reached only from the free start.
   (∃ p h s ctl, ¬ M.accepts p ∧ WellFormedText p ∧ M.rowsHold p h ∧ h.faults = false ∧
-    h.cpuFaults = false ∧
+    h.cpuFaults = false ∧ h.crashes = false ∧
     AdmissibleStart s ∧ s.dom = M.initDom p ∧ s.durRegion = durableOfText p ∧
     AdmissibleCtl (M.code p) ctl ∧
     (∀ {es u}, ReachesBy (M.step p h) (M.init p) es u → M.AGuarantees p h es) ∧
@@ -35,13 +37,15 @@ def CodeModel.NonVacuousRest (M : CodeModel) : Prop :=
       ¬ M.AGuaranteesFrom p h s es) ∧
   -- The free-start B leg is not vacuous: some refused well-formed text keeps the canonical B
   -- single-run guarantees (`BGuarantees`) on every execution from the empty start and breaks
-  -- them on an execution from an admissible free entry control (reading an entry register it
-  -- never wrote, at the top label), so replacing that leg by `True` falsifies this conjunct.
-  -- The conjunct isolates the free-start B leg against the canonical B single-run family only.
-  (∃ p h t0, ¬ M.accepts p ∧ WellFormedText p ∧ M.rowsHold p h ∧ h.faults = false ∧
-    h.cpuFaults = false ∧ AdmissibleTCtl (M.code p) t0 ∧
+  -- them on an execution from an admissible free entry control at a free start image (reading
+  -- an entry register it never wrote, at the top label), so replacing that leg by `True`
+  -- falsifies this conjunct. The conjunct isolates the free-start B leg against the canonical
+  -- B single-run family only. As on A, the witness hardware selects row 8 (`crashes = false`),
+  -- so no canonical execution reaches a crash restart.
+  (∃ p h t0 img ua0, ¬ M.accepts p ∧ WellFormedText p ∧ M.rowsHold p h ∧ h.faults = false ∧
+    h.cpuFaults = false ∧ h.crashes = false ∧ AdmissibleTCtl (M.code p) t0 ∧
     (∀ x, M.execsB p h x → M.BGuarantees p h x) ∧
-    ∃ x, M.execsBFrom p h t0 x ∧ ¬ M.BGuarantees p h x) ∧
+    ∃ x, M.execsBFrom p h t0 img ua0 x ∧ ¬ M.BGuarantees p h x) ∧
   (∃ p, ¬ M.accepts p ∧ WellFormedText p ∧ ¬ M.SRealises p) ∧
   (∃ p h, ¬ M.accepts p ∧ WellFormedText p ∧ M.rowsHold p h ∧ h.faults = false ∧ h.cpuFaults = false ∧
     ∃ ℓ, ¬ M.SecureA p h ℓ) ∧
@@ -147,7 +151,7 @@ def CodeModel.NonVacuousRest (M : CodeModel) : Prop :=
     ¬ SiteReached (M.step p h) (M.init p) (M.siteOf p) (deviceCtx p) s ∧
     ¬ SiteReachedB (M.execsB p h) (M.code p) h (M.decl p).outside (M.siteOf p)
       (deviceCtx p) s) ∧
-  (∃ p h s, M.accepts p ∧ M.rowsHold p h ∧ s < (sitesOf p).length ∧
+  (∃ p h s, M.accepts p ∧ M.rowsHold p h ∧ h.crashes = false ∧ s < (sitesOf p).length ∧
     SiteReached (M.step p h) (M.init p) (M.siteOf p) (deviceCtx p) s ∧
     SiteReachedB (M.execsB p h) (M.code p) h (M.decl p).outside (M.siteOf p) (deviceCtx p) s) ∧
   (∃ p, ¬ M.accepts p ∧ WellFormedText p ∧ ¬ M.EntryBound p) ∧

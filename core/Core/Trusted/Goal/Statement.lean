@@ -113,24 +113,35 @@ def GabbroGoal (M : CodeModel) : Prop :=
     h x) ∧
   -- The B legs hold from every admissible free entry control, as A's do from free entry states.
   (∀ p h, M.accepts p → M.rowsHold p h → h.faults = false → h.cpuFaults = false →
-    ∀ t0, AdmissibleTCtl (M.code p) t0 → ∀ x, M.execsBFrom p h t0 x → M.BGuarantees p h x) ∧
-  (∀ p h, M.accepts p → M.rowsHold p h → ∀ x, M.execsA p h x → M.execsB p h x) ∧
+    ∀ t0 (img ua0 : Nat → Nat), AdmissibleTCtl (M.code p) t0 → ∀ x, M.execsBFrom p h t0 img ua0 x →
+      M.BGuarantees p h x) ∧
+  -- The A-to-B reading coupling, canonical and from every free start at its start image: the same
+  -- execution, read from the corresponding start (`s.durable`, `ua`, a `t0` agreeing with `ctl`).
+  ((∀ p h, M.accepts p → M.rowsHold p h → ∀ x, M.execsA p h x → M.execsB p h x) ∧
+    (∀ p h, M.accepts p → M.rowsHold p h → ∀ (s : State) (ctl : Ctx → Ctl) (ua : Nat → Nat),
+      AdmissibleStart s → s.dom = M.initDom p → s.durRegion = durableOfText p →
+      AdmissibleCtl (M.code p) ctl → ∀ x, M.execsAFrom p h s ctl ua x →
+      ∃ t0, AdmissibleTCtl (M.code p) t0 ∧ M.execsBFrom p h t0 s.durable ua x)) ∧
   (∀ p h, M.accepts p → M.rowsHold p h → h.faults = false → h.cpuFaults = false → ∀ ℓ, M.SecureA p h ℓ ∧ M.Secure p h ℓ
     (M.execsB p h) ∧
     ProbNoninterferent (M.code p) (M.decl p) h (M.init p) ℓ (M.lowObs p h ℓ) ∧
     ProbNoninterferentB (M.execsB p h) (M.decl p) (M.initDom p) ℓ (M.lowObsB p h ℓ) h.freshRandom) ∧
-  -- The relational and probabilistic legs hold from every free start on both machines.
-  (∀ p h, M.accepts p → M.rowsHold p h → h.faults = false → h.cpuFaults = false → ∀ ℓ
-    (s : State) (ctl : Ctx → Ctl) (ua : Nat → Nat) (t0 : Ctx → TCtl), AdmissibleStart s →
+  -- The relational and probabilistic legs hold from every free start on both machines, under the
+  -- same fault gates as the canonical legs: secrecy under `faults = false`, the probabilistic
+  -- guarantees under `cpuFaults = false` only.
+  (∀ p h, M.accepts p → M.rowsHold p h → h.cpuFaults = false → ∀ ℓ
+    (s : State) (ctl : Ctx → Ctl) (ua : Nat → Nat) (t0 : Ctx → TCtl) (img ua0 : Nat → Nat),
+    AdmissibleStart s →
     s.dom = M.initDom p → s.durRegion = durableOfText p → AdmissibleCtl (M.code p) ctl →
     AdmissibleTCtl (M.code p) t0 →
-    M.SecureAFrom p h ℓ ⟨s, ctl, ua, []⟩ s ∧ M.Secure p h ℓ (M.execsBFrom p h t0) ∧
-    ProbNoninterferent (M.code p) (M.decl p) h ⟨s, ctl, ua, []⟩ ℓ (M.lowObsFrom p h ℓ ⟨s, ctl, ua, []⟩ s) ∧
-    ProbNoninterferentB (M.execsBFrom p h t0) (M.decl p) (M.initDom p) ℓ
-      (M.lowObsBFrom p h ℓ (M.execsBFrom p h t0)) h.freshRandom ∧
+    (h.faults = false → M.SecureAFrom p h ℓ ⟨s, ctl, ua, []⟩ s ∧
+      M.Secure p h ℓ (M.execsBFrom p h t0 img ua0) ∧
+      ProbNoninterferent (M.code p) (M.decl p) h ⟨s, ctl, ua, []⟩ ℓ (M.lowObsFrom p h ℓ ⟨s, ctl, ua, []⟩ s) ∧
+      ProbNoninterferentB (M.execsBFrom p h t0 img ua0) (M.decl p) (M.initDom p) ℓ
+        (M.lowObsBFrom p h ℓ (M.execsBFrom p h t0 img ua0)) h.freshRandom) ∧
     ProbGuarantees (M.code p) (M.decl p) h ⟨s, ctl, ua, []⟩ ℓ ∧
-    ProbGuaranteesB (M.execsBFrom p h t0) (M.decl p) h.outsideTouches h.wall h.isolated h.freshRandom ℓ
-      (M.initDom p)) ∧
+    ProbGuaranteesB (M.execsBFrom p h t0 img ua0) (M.decl p) h.outsideTouches h.wall h.isolated
+      h.freshRandom ℓ (M.initDom p)) ∧
   (∀ p h, M.accepts p → M.rowsHold p h → IdealRun.RefinesIdeal (impl M p h) (M.init p) ∧
     IdealRun.RefinesIdeal (implB (M.code p) (fun x => ∃ w, M.execsB p
       { h with isolated := fun _ => false, wall := w } x)
@@ -154,13 +165,14 @@ def GabbroGoal (M : CodeModel) : Prop :=
     (deviceCtx p)) ∧
   -- Progress and continuation hold from every free start on both machines.
   (∀ p h, M.accepts p → M.rowsHold p h → h.cpuFaults = false →
-    ∀ (s : State) (ctl : Ctx → Ctl) (ua : Nat → Nat) (t0 : Ctx → TCtl), AdmissibleStart s →
+    ∀ (s : State) (ctl : Ctx → Ctl) (ua : Nat → Nat) (t0 : Ctx → TCtl) (img ua0 : Nat → Nat),
+    AdmissibleStart s →
     s.dom = M.initDom p → s.durRegion = durableOfText p → AdmissibleCtl (M.code p) ctl →
     AdmissibleTCtl (M.code p) t0 →
     (∀ state label, IsInfRun (M.code p) (M.decl p) h ⟨s, ctl, ua, []⟩ state label →
       FairRun (M.code p) (M.decl p) h state label → M.Progresses p state label) ∧
     M.ContinuesFrom p h ⟨s, ctl, ua, []⟩ ∧
-    ProgressesB (M.execsBFrom p h t0) (M.code p) h (fun c => (M.decl p).outside c || deviceCtx p c)
+    ProgressesB (M.execsBFrom p h t0 img ua0) (M.code p) h (fun c => (M.decl p).outside c || deviceCtx p c)
       (deviceCtx p)) ∧
   (∀ p h, M.accepts p → M.rowsHold p h → Code.ScOnly (M.code p) → Code.ClockFree (M.code p) →
     ∀ x, M.execsB p h x → (x.NoOutsideWrites (M.decl p).outside ∨ h.mca = true) →
@@ -185,14 +197,15 @@ def GabbroGoal (M : CodeModel) : Prop :=
       (deviceCtx p) (M.decl p).share) ∧
   -- Shares and determinism hold from every free start on both machines.
   (∀ p h, M.accepts p → M.rowsHold p h → h.cpuFaults = false →
-    ∀ (s : State) (ctl : Ctx → Ctl) (ua : Nat → Nat) (t0 : Ctx → TCtl), AdmissibleStart s →
+    ∀ (s : State) (ctl : Ctx → Ctl) (ua : Nat → Nat) (t0 : Ctx → TCtl) (img ua0 : Nat → Nat),
+    AdmissibleStart s →
     s.dom = M.initDom p → s.durRegion = durableOfText p → AdmissibleCtl (M.code p) ctl →
     AdmissibleTCtl (M.code p) t0 →
     SharesKept (M.code p) (M.decl p) h ⟨s, ctl, ua, []⟩ (deviceCtx p) ∧
-    SharesKeptB (M.execsBFrom p h t0) (M.code p) h (fun c => (M.decl p).outside c || deviceCtx p c)
+    SharesKeptB (M.execsBFrom p h t0 img ua0) (M.code p) h (fun c => (M.decl p).outside c || deviceCtx p c)
       (deviceCtx p) (M.decl p).share ∧
     ((M.decl p).deterministic = true → DeterministicRuns (M.execsAFrom p h s ctl ua) (M.decl p).outside ∧
-      DeterministicRuns (M.execsBFrom p h t0) (M.decl p).outside)) ∧
+      DeterministicRuns (M.execsBFrom p h t0 img ua0) (M.decl p).outside)) ∧
   (∀ (ps : List String) (hs : Nat → Hw) w, (∀ p ∈ ps, M.accepts p) →
     (∀ k, k < ps.length → M.rowsHold (ps.getD k "") (hs k)) →
     DualSessions (fun k => M.decl (ps.getD k "")) ps.length w →
@@ -204,13 +217,14 @@ def GabbroGoal (M : CodeModel) : Prop :=
   (∀ (ps : List String) (hs : Nat → Hw) w, (∀ p ∈ ps, M.accepts p) →
     (∀ k, k < ps.length → M.rowsHold (ps.getD k "") (hs k)) →
     DualSessions (fun k => M.decl (ps.getD k "")) ps.length w →
-    ∀ (ss : Nat → State) (ctls : Nat → Ctx → Ctl) (uas : Nat → Nat → Nat) (t0s : Nat → Ctx → TCtl),
+    ∀ (ss : Nat → State) (ctls : Nat → Ctx → Ctl) (uas : Nat → Nat → Nat) (t0s : Nat → Ctx → TCtl)
+      (imgs ua0s : Nat → Nat → Nat),
     (∀ k, k < ps.length → AdmissibleStart (ss k) ∧ (ss k).dom = M.initDom (ps.getD k "") ∧
       (ss k).durRegion = durableOfText (ps.getD k "") ∧
       AdmissibleCtl (M.code (ps.getD k "")) (ctls k) ∧ AdmissibleTCtl (M.code (ps.getD k "")) (t0s k)) →
     SystemKept (fun k => M.code (ps.getD k "")) (fun k => M.decl (ps.getD k "")) hs ps.length w
       (fun k => ⟨ss k, ctls k, uas k, []⟩ : Nat → CSys) ∧
-    SystemKeptB (fun k => M.execsBFrom (ps.getD k "") (hs k) (t0s k)) (fun k => M.code (ps.getD k ""))
+    SystemKeptB (fun k => M.execsBFrom (ps.getD k "") (hs k) (t0s k) (imgs k) (ua0s k)) (fun k => M.code (ps.getD k ""))
       (fun k => M.decl (ps.getD k "")) hs ps.length w) ∧
   (∀ p h, M.accepts p → M.rowsHold p h → h.faults = false → h.cpuFaults = false →
     EffectsFaithful (M.step p h) (M.init p) (sitesOf p) (M.siteOf p)
@@ -223,17 +237,20 @@ def GabbroGoal (M : CodeModel) : Prop :=
       ∧
   -- Effects, flows and answer currency hold from every free start on both machines.
   (∀ p h, M.accepts p → M.rowsHold p h → h.faults = false → h.cpuFaults = false →
-    ∀ (s : State) (ctl : Ctx → Ctl) (ua : Nat → Nat) (t0 : Ctx → TCtl), AdmissibleStart s →
+    ∀ (s : State) (ctl : Ctx → Ctl) (ua : Nat → Nat) (t0 : Ctx → TCtl) (img ua0 : Nat → Nat),
+    AdmissibleStart s →
     s.dom = M.initDom p → s.durRegion = durableOfText p → AdmissibleCtl (M.code p) ctl →
     AdmissibleTCtl (M.code p) t0 →
     EffectsFaithful (M.step p h) ⟨s, ctl, ua, []⟩ (sitesOf p) (M.siteOf p) (deviceCtx p) ∧
-    EffectsFaithfulB (M.execsBFrom p h t0) (M.code p) h (M.decl p).outside (sitesOf p)
+    EffectsFaithfulB (M.execsBFrom p h t0 img ua0) (M.code p) h (M.decl p).outside (sitesOf p)
       (M.siteOf p) (deviceCtx p) ∧
     FlowsKept (M.step p h) (M.code p) (M.decl p).level ⟨s, ctl, ua, []⟩ ∧
-    FlowsKeptB (M.execsBFrom p h t0) (M.code p) h (M.decl p).outside (M.decl p).level ∧
+    FlowsKeptB (M.execsBFrom p h t0 img ua0) (M.code p) h (M.decl p).outside (M.decl p).level ∧
     AnswersCurrent (M.step p h) (M.code p) ⟨s, ctl, ua, []⟩ ∧
-    AnswersCurrentB (M.execsBFrom p h t0) (M.code p) h (M.decl p).outside) ∧
-  (∀ p, M.accepts p → ∀ s, s < (sitesOf p).length → ∃ h, M.rowsHold p h ∧
+    AnswersCurrentB (M.execsBFrom p h t0 img ua0) (M.code p) h (M.decl p).outside) ∧
+  -- Site reachability is witnessed crash-free (`crashes = false`), so a site reached only after a
+  -- crash restart (free or canonical) does not count: the witness hardware admits no crash at all.
+  (∀ p, M.accepts p → ∀ s, s < (sitesOf p).length → ∃ h, M.rowsHold p h ∧ h.crashes = false ∧
     SiteReached (M.step p h) (M.init p) (M.siteOf p) (deviceCtx p) s ∧
     SiteReachedB (M.execsB p h) (M.code p) h (M.decl p).outside (M.siteOf p)
       (deviceCtx p) s) ∧
@@ -241,11 +258,12 @@ def GabbroGoal (M : CodeModel) : Prop :=
     FaultsMasked (M.execsA p h) (M.decl p).outside k pt ∧ FaultsMasked (M.execsB p h) (M.decl p).outside k pt) ∧
   -- Fault masking holds from every free start on both machines.
   (∀ p h k pt, M.accepts p → M.rowsHold p h → (M.decl p).faults = some (k, pt) →
-    ∀ (s : State) (ctl : Ctx → Ctl) (ua : Nat → Nat) (t0 : Ctx → TCtl), AdmissibleStart s →
+    ∀ (s : State) (ctl : Ctx → Ctl) (ua : Nat → Nat) (t0 : Ctx → TCtl) (img ua0 : Nat → Nat),
+    AdmissibleStart s →
     s.dom = M.initDom p → s.durRegion = durableOfText p → AdmissibleCtl (M.code p) ctl →
     AdmissibleTCtl (M.code p) t0 →
     FaultsMasked (M.execsAFrom p h s ctl ua) (M.decl p).outside k pt ∧
-    FaultsMasked (M.execsBFrom p h t0) (M.decl p).outside k pt) ∧
+    FaultsMasked (M.execsBFrom p h t0 img ua0) (M.decl p).outside k pt) ∧
   (∀ p, M.srules.Splits p) ∧
   S.SGoal M.srules M.sdeclOf M.scontract (fun p => M.accepts p = true) M.hwOkS ∧
   ∀ p, M.accepts p → (S.osCatalogue (osOfText p)).isSome ∧ durableMappableS p ∧ (M.srules.code p).length ≤ 2 ^ 32 ∧

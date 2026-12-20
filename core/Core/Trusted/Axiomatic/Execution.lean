@@ -30,6 +30,11 @@ structure Execution where
   handoff : Nat → Nat → Prop
   domain0 : Ctx → Nat
   durRegion : Option (Nat × Nat) := none
+  /-- The start image: the durable contents the run starts with (`img0`, read inside `durRegion`
+      by `seedVal`, zero outside and at the canonical zero start) and the timing-cell state it
+      starts with (`ua0`, the fold seed of `uarchAt`, zero at the canonical start). -/
+  img0 : Nat → Nat := fun _ => 0
+  ua0 : Nat → Nat := fun _ => 0
 
 /-- The device write `e` through handle `h` at `w` is the newest unconsumed device write at `l`
     before `u`: it writes `l`, no later writing device write at `l` intervenes, and no drain of

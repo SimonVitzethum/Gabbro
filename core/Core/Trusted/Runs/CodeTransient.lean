@@ -203,17 +203,21 @@ def applyOpt (s : State) : Option Step → State
   | none => s
   | some r => r.apply s
 
-/-- The control after an outside step: a crash restarts every context at its entry. -/
+/-- The control after a non-crash outside step (a crash restart is `RestartCtlOk`, per context). -/
 def afterOutside (code : Code) (r : Step) (ctl : Ctx → Ctl) : Ctx → Ctl :=
   match r with
   | .crash => Ctl.init code
   | _ => ctl
 
-/-- The controls a crash restart may hand over: an admissible free entry (`AdmissibleCtl`,
-    top labels, loader-chosen values) or the canonical entry (`Ctl.init`). A reboot is a
-    fresh loader/firmware pass, so what holds for the first entry holds after every crash. -/
+/-- The controls a crash restart may hand over, per context independently as on B
+    (`RestartTCtlOk`): an admissible free entry (`AdmissibleCtlOne`, top labels, loader-chosen
+    values) or the canonical entry (`Ctl.init`), chosen per context, so contexts may mix the
+    two at one restart. A reboot is a fresh loader/firmware pass, so what holds for the first
+    entry holds after every crash. The timing-cell state is not reset: it carries over a crash
+    (a warm restart keeps its caches and predictors), on A (`CStep.env` keeps `u.uarch`) as on
+    B (`Execution.uarchAt` folds on); only a first start's timing state is free. -/
 def RestartCtlOk (code : Code) (ctl : Ctx → Ctl) : Prop :=
-  AdmissibleCtl code ctl ∨ ctl = Ctl.init code
+  ∀ c, AdmissibleCtlOne code c (ctl c) ∨ ctl c = Ctl.init code c
 
 /-- One step of the code `code` with declarations `decl` under the hardware choice `hw`: the duration of an instruction
 depends on the state of its domain's timing
