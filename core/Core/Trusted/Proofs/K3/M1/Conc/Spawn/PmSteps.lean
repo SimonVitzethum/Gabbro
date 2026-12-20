@@ -28,7 +28,7 @@ theorem pm_not_codeFinal {u : CSys} (hst : u.ref.started 0 = true)
   cases hended
 
 /-- The `const` step of context `0` at address `4` of `p_preempt`. -/
-theorem pm_const_step {h : Hw} {u : CSys} (hpc : (u.ctl 0).pc = 4)
+theorem pm_const_step {h : Hw} {u : CSys} (hpc : (u.ctl 0).pc = pPreemptD.length)
     (hctlLab : ((u.ctl 0).atJoin (elaborateText p_preempt)).ctlLab = 0)
     (hst0 : u.ref.started 0 = true) (hend0 : u.ref.ended 0 = false)
     (hfin : ¬ CodeFinal (Decl.ofText p_preempt) u) (hctl : (u.ctl 0).ctl = []) :
@@ -42,7 +42,7 @@ theorem pm_const_step {h : Hw} {u : CSys} (hpc : (u.ctl 0).pc = 4)
   have haj := ctl_atJoin_fields hctl (elaborateText p_preempt)
   have hinstr : (elaborateText p_preempt).instr (u.ctl 0).pc = some (.const 0 2) := by
     rw [hpc, pPreempt_instr]
-    simp only [↓reduceIte]
+    rw [if_pos rfl]
   have hexec : Exec h u.ref 0 ((u.ctl 0).atJoin (elaborateText p_preempt))
       (h.dur (.const 0 2) (u.uarch (h.timingCell (u.ref.dom 0)))
         (ctlView (u.ctl 0) (.const 0 2))) u.wallTimeline
@@ -78,7 +78,7 @@ theorem pm_const_step {h : Hw} {u : CSys} (hpc : (u.ctl 0).pc = 4)
 
 /-- The first send step of context `0` at address `5` of `p_preempt`: register `0` holds `2`
     with label `0`, so the message is `⟨2, 0, 2⟩` on channel `0`. -/
-theorem pm_send_step {h : Hw} {u : CSys} (hpc : (u.ctl 0).pc = 5)
+theorem pm_send_step {h : Hw} {u : CSys} (hpc : (u.ctl 0).pc = pPreemptD.length + 1)
     (hreg : (u.ctl 0).reg 0 = 2) (hlab : (u.ctl 0).lab 0 = 0)
     (hrel : (u.ctl 0).rel 0 = false) (hctl : (u.ctl 0).ctl = [])
     (hst0 : u.ref.started 0 = true) (hend0 : u.ref.ended 0 = false)
@@ -155,7 +155,7 @@ theorem pm_send_step {h : Hw} {u : CSys} (hpc : (u.ctl 0).pc = 5)
 
 /-- The spawn step of context `0` at address `6` of `p_preempt`: it spawns context `2` in
     domain `0`, preserving locks, tickets and held handles. -/
-theorem pm_spawn_step {h : Hw} {u : CSys} (hpc : (u.ctl 0).pc = 6)
+theorem pm_spawn_step {h : Hw} {u : CSys} (hpc : (u.ctl 0).pc = pPreemptD.length + 2)
     (hreg : (u.ctl 0).reg 0 = 2) (hlab : (u.ctl 0).lab 0 = 0) (hctl : (u.ctl 0).ctl = [])
     (hst0 : u.ref.started 0 = true) (hend0 : u.ref.ended 0 = false)
     (hfin : ¬ CodeFinal (Decl.ofText p_preempt) u)
@@ -220,7 +220,7 @@ theorem pm_spawn_step {h : Hw} {u : CSys} (hpc : (u.ctl 0).pc = 6)
 /-- The preempt step of context `0` at address `7` of `p_preempt`: register `0` becomes the
     number of distinct handles of context `2` (here `0`, its held list being empty) with the
     phantom label `1 <<< 64`, and context `2` ends. -/
-theorem pm_preempt_step {h : Hw} {u : CSys} (hpc : (u.ctl 0).pc = 7)
+theorem pm_preempt_step {h : Hw} {u : CSys} (hpc : (u.ctl 0).pc = pPreemptD.length + 3)
     (hreg : (u.ctl 0).reg 0 = 2) (hctl : (u.ctl 0).ctl = [])
     (hst0 : u.ref.started 0 = true) (hend0 : u.ref.ended 0 = false)
     (hfin : ¬ CodeFinal (Decl.ofText p_preempt) u)
@@ -299,7 +299,7 @@ theorem pm_preempt_step {h : Hw} {u : CSys} (hpc : (u.ctl 0).pc = 7)
 
 /-- The overwriting `const` step of context `0` at address `8` of `p_preempt`: register `0`
     becomes `0` with label `0`, discarding the phantom label of the preceding preempt. -/
-theorem pm_const0_step {h : Hw} {u : CSys} (hpc : (u.ctl 0).pc = 8)
+theorem pm_const0_step {h : Hw} {u : CSys} (hpc : (u.ctl 0).pc = pPreemptD.length + 4)
     (hctlLab : ((u.ctl 0).atJoin (elaborateText p_preempt)).ctlLab = 0)
     (hst0 : u.ref.started 0 = true) (hend0 : u.ref.ended 0 = false)
     (hfin : ¬ CodeFinal (Decl.ofText p_preempt) u) (hctl : (u.ctl 0).ctl = []) :
@@ -350,7 +350,7 @@ theorem pm_const0_step {h : Hw} {u : CSys} (hpc : (u.ctl 0).pc = 8)
 
 /-- The first send step of context `0` at address `9` of `p_preempt`: register `0` holds `0`
     with label `0`, so the message is `⟨0, 0, 0⟩` on channel `0`. -/
-theorem pm_send0_step {h : Hw} {u : CSys} (hpc : (u.ctl 0).pc = 9)
+theorem pm_send0_step {h : Hw} {u : CSys} (hpc : (u.ctl 0).pc = pPreemptD.length + 5)
     (hreg : (u.ctl 0).reg 0 = 0) (hlab : (u.ctl 0).lab 0 = 0)
     (hrel : (u.ctl 0).rel 0 = false) (hctl : (u.ctl 0).ctl = [])
     (hst0 : u.ref.started 0 = true) (hend0 : u.ref.ended 0 = false)
