@@ -119,7 +119,7 @@ theorem agree_temporal {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run
     rw [← hh2] at hend
     exact noEnds dom run hR.guar.memorySafe (Nat.le_of_lt (List.getElem?_eq_some_iff.mp hri).1)
       hcell hgen3.symm hlive3 f hf hend
-  · obtain ⟨hw_ev2, hww2, hloc2, hwlt2, hlatest2, hnodrain2, hnocrash2⟩ := hnew
+    obtain ⟨hw_ev2, hww2, hloc2, hwlt2, hlatest2, hnodrain2, hnocrash2⟩ := hnew
     have hri2 : run[i]? = some (.drainDev l) := run_drain_of hi
     obtain ⟨c4, v4, E4, hrw4, hh4, hl4, hc4, -, -⟩ := run_devWrite_of hw_ev2
     have hms4 := allSteps_at hR.guar.memorySafe (List.getElem?_eq_some_iff.mp hri2).1
