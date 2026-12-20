@@ -215,7 +215,8 @@ theorem refinesB_aux {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
           simp only [he, Bool.and_false]
         rcases hor with hnext | ⟨cell, wv, hnoise⟩ | ⟨lv, hwb⟩ | ⟨lv, hdrain⟩
         · rcases hphase with hphase | hphase
-          · rcases (show NextForm .p0 e.untimed from hphase ▸ hnext) with ⟨d, htick⟩ | ⟨cell, wv, htouch⟩ | hsend |
+          · have hnx : NextForm .p0 e.untimed := hphase ▸ hnext
+            rcases hnx with ⟨d, htick⟩ | ⟨cell, wv, htouch⟩ | hsend |
               ⟨m, hrecv⟩ | ⟨nn, cell, wv, sc, ds, hspec⟩ | ⟨nn, cell, wv, sc, ds, hspec⟩ | hcrash
             · exact seg_auxB hf hc ihmain (((some (e.untimed, e.shown (fun _ => false) none s) : Option (MB0 h).Label)) :: ls') (UnitPath.nil s) (Nat.zero_le 1)
                 (fun hh => absurd hh Nat.zero_ne_one) (Or.inl hphase) rfl

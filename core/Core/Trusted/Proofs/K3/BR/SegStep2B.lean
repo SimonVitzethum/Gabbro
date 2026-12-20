@@ -20,7 +20,7 @@ open Gabbro.Core.IdealRun
     the step helpers. -/
 theorem seg_case_ps0 {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false) {N : Nat}
     (ihmain : ∀ (ls' : List (Option (MB0 h).Label)) {s t : List Ev}, ls'.length < N →
-      (phaseOf s = .p0 ∨ phaseOf s = .pc1 ∨ phaseOf s = .pc2 ∨ phaseOf s = .ps0) →
+      (phaseOf s = .p0 ∨ phaseOf s = .ps0) →
       (s.any fun e => e.ctx == 0 && e.readsAnswer) = false →
       Path (MB0 h) (fun _ _ => True) s ls' t →
       ∃ t' obs, IRun (MB0 h) (fun c => ¬ Done (MB0 h) c t') [] s obs t' ∧
@@ -117,7 +117,7 @@ theorem seg_case_ps0 {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
       have hunit : IsUnit (MB0 h) 0 s0 lab s :=
         ⟨hlab, ⟨n, hup, hn⟩, done_ps0_mb0 hf hc hφs⟩
       obtain ⟨t', obs', hrun', hequiv', hhoist'⟩ :=
-        ihmain (((some (e.untimed, e.shown (fun _ => false) none s) : Option (MB0 h).Label) :: ls)) hlenlt (Or.inr (Or.inr (Or.inr hφs))) hnoans hpath
+        ihmain (((some (e.untimed, e.shown (fun _ => false) none s) : Option (MB0 h).Label) :: ls)) hlenlt (Or.inr hφs) hnoans hpath
       refine ⟨t', _, IRun.cons (IStep.unit hunit) (fun c _ hc => by cases hc)
         hrun', hequiv', ?_⟩
       rw [List.filter_append]
@@ -221,7 +221,7 @@ theorem seg_case_ps0 {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
     the step helpers. -/
 theorem seg_case_ps1 {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false) {N : Nat}
     (ihmain : ∀ (ls' : List (Option (MB0 h).Label)) {s t : List Ev}, ls'.length < N →
-      (phaseOf s = .p0 ∨ phaseOf s = .pc1 ∨ phaseOf s = .pc2 ∨ phaseOf s = .ps0) →
+      (phaseOf s = .p0 ∨ phaseOf s = .ps0) →
       (s.any fun e => e.ctx == 0 && e.readsAnswer) = false →
       Path (MB0 h) (fun _ _ => True) s ls' t →
       ∃ t' obs, IRun (MB0 h) (fun c => ¬ Done (MB0 h) c t') [] s obs t' ∧
@@ -334,7 +334,7 @@ theorem seg_case_ps1 {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
     the step helpers. -/
 theorem seg_case_ps2 {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false) {N : Nat}
     (ihmain : ∀ (ls' : List (Option (MB0 h).Label)) {s t : List Ev}, ls'.length < N →
-      (phaseOf s = .p0 ∨ phaseOf s = .pc1 ∨ phaseOf s = .pc2 ∨ phaseOf s = .ps0) →
+      (phaseOf s = .p0 ∨ phaseOf s = .ps0) →
       (s.any fun e => e.ctx == 0 && e.readsAnswer) = false →
       Path (MB0 h) (fun _ _ => True) s ls' t →
       ∃ t' obs, IRun (MB0 h) (fun c => ¬ Done (MB0 h) c t') [] s obs t' ∧

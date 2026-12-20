@@ -23,7 +23,7 @@ open Gabbro.Core.IdealRun
     touch closes it at phase `ps0`. Continued by `ihmain`. -/
 theorem seg_auxB {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false) {N : Nat}
     (ihmain : ∀ (ls' : List (Option (MB0 h).Label)) {s t : List Ev}, ls'.length < N →
-      (phaseOf s = .p0 ∨ phaseOf s = .pc1 ∨ phaseOf s = .pc2 ∨ phaseOf s = .ps0) →
+      (phaseOf s = .p0 ∨ phaseOf s = .ps0) →
       (s.any fun e => e.ctx == 0 && e.readsAnswer) = false →
       Path (MB0 h) (fun _ _ => True) s ls' t →
       ∃ t' obs, IRun (MB0 h) (fun c => ¬ Done (MB0 h) c t') [] s obs t' ∧
@@ -302,7 +302,7 @@ theorem seg_auxB {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false) {N 
           simp only [List.length_cons] at hlen
           omega
         obtain ⟨t', obs', hrun', hequiv', hhoist'⟩ :=
-          ihmain ls hlenlt (Or.inr (Or.inr (Or.inr hφu0)))
+          ihmain ls hlenlt (Or.inr hφu0)
             (hnoans_snoc (by
                 have h1 : e.readsAnswer = false := by
                   cases e <;> first
