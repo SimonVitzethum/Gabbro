@@ -50,6 +50,12 @@ theorem f1Free_allowed_ne_erase {decl : Decl} {Ls Ch : Nat} {r : Step} (hr : F1A
     ⟨pc, n, cell, w, sc, ds, rfl⟩ | ⟨cell, w, rfl⟩ <;> intro h <;> cases h
 
 /-- An allowed free-start step is no lock acquisition. -/
+theorem f1Free_allowed_ne_devWrite {decl : Decl} {Ls Ch : Nat} {r : Step}
+    (hr : F1AllowedNFFree decl Ls Ch r) {c : Ctx} {via : Cap} {ev : Event} :
+    r ≠ .devWrite c via ev := by
+  rcases hr with ⟨x, rfl⟩ | ⟨d, _rd, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨m, rfl, -, -⟩ | rfl | ⟨l, rfl⟩ |
+    ⟨pc, n, cell, w, sc, ds, rfl⟩ | ⟨cell, w, rfl⟩ <;> intro h <;> cases h
+
 theorem f1Free_allowed_ne_lockAcquire {decl : Decl} {Ls Ch : Nat} {r : Step}
     (hr : F1AllowedNFFree decl Ls Ch r) {c : Ctx} {l : Nat} {rk : Nat} :
     r ≠ .lockAcquire c l rk := by
@@ -233,7 +239,11 @@ theorem f1_aGuaranteesFree {M : CodeModel} {p : String} {K Ls Ch : Nat} {qlab le
         ⟨ri, l, c₂, v₂, e₂, a₂, d₂, -, -, hj, -, -, -, -⟩ |
         ⟨ri, rj, l, hi, -, hw, -, -, -, -⟩ | ⟨c, a, b, d, e', hi, -, -, -, -⟩ |
         ⟨c, key, n, p, al, d, e', hi, -, -, -, -⟩ |
-        ⟨ri, l, c', e', -, -, hj, -, -, -, -⟩)
+        ⟨ri, l, c', e', -, -, hj, -, -, -, -⟩ |
+        ⟨c, v, ev, a, d, l, cw, vw, ew, hi, hj, -, -, -, -, -, -⟩ |
+        ⟨l, cw, vw, ew, c, v, ev, a, d, hi, hj, -, -, -, -, -, -⟩ |
+        ⟨c, v, ev, c', e', hi, hj, -, -, -, -⟩ |
+        ⟨l, cw, vw, ew, c', e', hi, hj, -, -, -, -, -, -⟩)
       · exact f1Free_allowed_ne_access (hallowed _ (List.mem_of_getElem? hi)) rfl
       · exact f1Free_allowed_bind_capUsed_false hallowed hu
       · exact f1Free_allowed_ne_wrap (hallowed _ (List.mem_of_getElem? hi)) rfl
@@ -242,6 +252,10 @@ theorem f1_aGuaranteesFree {M : CodeModel} {p : String} {K Ls Ch : Nat} {qlab le
       · exact f1Free_allowed_not_writesMem (hallowed _ (List.mem_of_getElem? hi)) hw
       · exact f1Free_allowed_ne_ctEq (hallowed _ (List.mem_of_getElem? hi)) rfl
       · exact f1Free_allowed_ne_crypto (hallowed _ (List.mem_of_getElem? hi)) rfl
+      · exact f1Free_allowed_ne_erase (hallowed _ (List.mem_of_getElem? hj)) rfl
+      · exact f1Free_allowed_ne_access (hallowed _ (List.mem_of_getElem? hi)) rfl
+      · exact f1Free_allowed_ne_access (hallowed _ (List.mem_of_getElem? hj)) rfl
+      · exact f1Free_allowed_ne_devWrite (hallowed _ (List.mem_of_getElem? hi)) rfl
       · exact f1Free_allowed_ne_erase (hallowed _ (List.mem_of_getElem? hj)) rfl
     · intro d b hb
       rw [hbudget d] at hb
