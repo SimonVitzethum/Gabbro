@@ -150,14 +150,14 @@ theorem readX_executionOf {code : Code} {decl : Decl} {hw : Hw} {dom : Ctx → D
               · intro hrevk
                 rcases hstep with ⟨_, hrevstep⟩ | ⟨d, shp, hfreestep⟩ | ⟨_, hquarstep⟩
                 · exact hio
-                · obtain ⟨c'', h'', shp, hev, -, -⟩ := hrevk
+                · obtain ⟨c'', h'', shp, hev, -⟩ := hrevk
                   obtain ⟨_, hs⟩ := reading_at (hev : (readRun (State.empty dom dR) [] (emitted CEv.emit es))[r]? = _)
                   obtain ⟨cap0, _, hr0, hh⟩ := readStep_revoke_inv hs.symm
                   have h1 : (emitted CEv.emit es)[r] = .revoke c'' cap0 _ :=
                     hr0
                   rw [h1] at hfreestep
                   cases hfreestep
-                · obtain ⟨c'', h'', shp, hev, -, -⟩ := hrevk
+                · obtain ⟨c'', h'', shp, hev, -⟩ := hrevk
                   obtain ⟨_, hs⟩ := reading_at (hev : (readRun (State.empty dom dR) [] (emitted CEv.emit es))[r]? = _)
                   obtain ⟨cap0, _, hr0, hh⟩ := readStep_revoke_inv hs.symm
                   have h1 : (emitted CEv.emit es)[r] = .revoke c'' cap0 _ :=
@@ -271,14 +271,14 @@ theorem readX_executionOf {code : Code} {decl : Decl} {hw : Hw} {dom : Ctx → D
               · intro hrevk
                 rcases hstep with ⟨_, hrevstep⟩ | ⟨d, shp, hfreestep⟩ | ⟨_, hquarstep⟩
                 · exact hio
-                · obtain ⟨c'', h'', shp, hev, -, -⟩ := hrevk
+                · obtain ⟨c'', h'', shp, hev, -⟩ := hrevk
                   obtain ⟨_, hs⟩ := reading_at (hev : (readRun (State.empty dom dR) [] (emitted CEv.emit es))[r]? = _)
                   obtain ⟨cap0, _, hr0, hh⟩ := readStep_revoke_inv hs.symm
                   have h1 : (emitted CEv.emit es)[r] = .revoke c'' cap0 _ :=
                     hr0
                   rw [h1] at hfreestep
                   cases hfreestep
-                · obtain ⟨c'', h'', shp, hev, -, -⟩ := hrevk
+                · obtain ⟨c'', h'', shp, hev, -⟩ := hrevk
                   obtain ⟨_, hs⟩ := reading_at (hev : (readRun (State.empty dom dR) [] (emitted CEv.emit es))[r]? = _)
                   obtain ⟨cap0, _, hr0, hh⟩ := readStep_revoke_inv hs.symm
                   have h1 : (emitted CEv.emit es)[r] = .revoke c'' cap0 _ :=
@@ -362,7 +362,7 @@ theorem readX_executionOf {code : Code} {decl : Decl} {hw : Hw} {dom : Ctx → D
               rw [hseq] at hconf
               have hconf' : decl.outside c' = false := hconf
               rw [hconf'] at hc
-              cases hc
+                cases hc
             · have horigs := allSteps_at horig (show s < (emitted CEv.emit es).length by omega)
               have hseq : (emitted CEv.emit es)[s] =
                   .switchDomain c' (((State.empty dom dR).after ((emitted CEv.emit es).take p.1)).dom c') shp :=
@@ -386,7 +386,7 @@ theorem readX_executionOf {code : Code} {decl : Decl} {hw : Hw} {dom : Ctx → D
                 rw [hseq] at hconf
                 have hconf' : decl.outside c' = false := hconf
                 rw [hconf'] at hc
-              cases hc
+                cases hc
         refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨_, _, _, _, _, _, hep, ?_, hpos, hpb, hps, hbnd,
           ⟨hgen, hlab, hdomc⟩⟩))))
         exact fun b n hd => hdr b n ((empty_after_durRegion _ _ _).trans hd)

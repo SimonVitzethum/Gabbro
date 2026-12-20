@@ -45,7 +45,7 @@ theorem created_hb_holds {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : R
     {k : Nat} {c : Ctx} {h : Handle} (hh : (readX dom dR run).Holds c h k) :
     ∃ a size o lb kd p, (readX dom dR run).Created a h.base size h.gen o lb kd p ∧ Hb (readX dom dR run) a k := by
   obtain ⟨s, hsk, hgives, _⟩ := hh
-  rcases hgives with ⟨size, o, lb, kd, p, du, ly, shp, hes, _⟩ | ⟨d, a, shp2, hes⟩ | ⟨d, shp2, hes⟩ | ⟨h0, hes, hb0, hg0, _⟩ |
+  rcases hgives with ⟨size, o, lb, kd, p, du, ly, shp, hes, _⟩ | ⟨d, a, shp2, hes⟩ | ⟨d, shp2, hes⟩ | ⟨h0, _, hes, hb0, hg0, _⟩ |
     ⟨c3, hs3, _shp, hes, _, hm3⟩
   · exact ⟨s, size, o, lb, kd, p, ⟨c, du, ly, shp, hes⟩, hsk⟩
   · obtain ⟨cap', a', _, hrs, hcap⟩ := run_grant_of hes
