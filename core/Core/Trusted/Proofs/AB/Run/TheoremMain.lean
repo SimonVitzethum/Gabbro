@@ -145,15 +145,15 @@ theorem readX_executionOf {code : Code} {decl : Decl} {hw : Hw} {dom : Ctx → D
                 devCache_mem_revoke (not_mem_restore_of_cryptoHygienic hg.cryptoHygienic) (run := emitted CEv.emit es) p.1 (Nat.le_of_lt hpl) o cap.loc cap.gen sz hcache
               refine Or.inl ⟨r, hrlt, ?_, ?_, ?_, ?_⟩
               · rcases hstep with hrevstep | ⟨d, shp, hfreestep⟩ | hquarstep | ⟨d, a, shp, hgrantstep⟩ | hendstep | ⟨d, hswitchstep⟩
-                · exact Or.inr (Or.inr ⟨c', toHandle via', reading_at_step (s₀ := State.empty dom dR)
+                · exact Or.inl (Or.inr (Or.inr ⟨c', toHandle via', reading_at_step (s₀ := State.empty dom dR)
                     ((List.getElem?_eq_getElem (by omega : r < (emitted CEv.emit es).length)).trans
-                      (congrArg some hrevstep)), hloc', hgen'⟩)
-                · exact Or.inl ⟨c', toHandle via', d, shp, reading_at_step (s₀ := State.empty dom dR)
+                      (congrArg some hrevstep)), hloc', hgen'⟩))
+                · exact Or.inl (Or.inl ⟨c', toHandle via', d, shp, reading_at_step (s₀ := State.empty dom dR)
                     ((List.getElem?_eq_getElem (by omega : r < (emitted CEv.emit es).length)).trans
-                      (congrArg some hfreestep)), hloc', hgen'⟩
-                · exact Or.inr (Or.inl ⟨c', toHandle via', reading_at_step (s₀ := State.empty dom dR)
+                      (congrArg some hfreestep)), hloc', hgen'⟩)
+                · exact Or.inl (Or.inr (Or.inl ⟨c', toHandle via', reading_at_step (s₀ := State.empty dom dR)
                     ((List.getElem?_eq_getElem (by omega : r < (emitted CEv.emit es).length)).trans
-                      (congrArg some hquarstep)), hloc', hgen'⟩)
+                      (congrArg some hquarstep)), hloc', hgen'⟩))
                 · exact Or.inr (Or.inl ⟨d, _, shp, reading_at_step (s₀ := State.empty dom dR)
                     ((List.getElem?_eq_getElem (by omega : r < (emitted CEv.emit es).length)).trans
                       (congrArg some hgrantstep))⟩)
@@ -296,15 +296,15 @@ theorem readX_executionOf {code : Code} {decl : Decl} {hw : Hw} {dom : Ctx → D
                 devCache_mem_revoke (not_mem_restore_of_cryptoHygienic hg.cryptoHygienic) (run := emitted CEv.emit es) p.1 (Nat.le_of_lt hpl) o via.loc via.gen sz hcache
               refine Or.inl ⟨r, hrlt, ?_, ?_, ?_, ?_⟩
               · rcases hstep with hrevstep | ⟨d, shp, hfreestep⟩ | hquarstep | ⟨d, a, shp, hgrantstep⟩ | hendstep | ⟨d, hswitchstep⟩
-                · exact Or.inr (Or.inr ⟨c', toHandle via', reading_at_step (s₀ := State.empty dom dR)
+                · exact Or.inl (Or.inr (Or.inr ⟨c', toHandle via', reading_at_step (s₀ := State.empty dom dR)
                     ((List.getElem?_eq_getElem (by omega : r < (emitted CEv.emit es).length)).trans
-                      (congrArg some hrevstep)), hloc', hgen'⟩)
-                · exact Or.inl ⟨c', toHandle via', d, shp, reading_at_step (s₀ := State.empty dom dR)
+                      (congrArg some hrevstep)), hloc', hgen'⟩))
+                · exact Or.inl (Or.inl ⟨c', toHandle via', d, shp, reading_at_step (s₀ := State.empty dom dR)
                     ((List.getElem?_eq_getElem (by omega : r < (emitted CEv.emit es).length)).trans
-                      (congrArg some hfreestep)), hloc', hgen'⟩
-                · exact Or.inr (Or.inl ⟨c', toHandle via', reading_at_step (s₀ := State.empty dom dR)
+                      (congrArg some hfreestep)), hloc', hgen'⟩)
+                · exact Or.inl (Or.inr (Or.inl ⟨c', toHandle via', reading_at_step (s₀ := State.empty dom dR)
                     ((List.getElem?_eq_getElem (by omega : r < (emitted CEv.emit es).length)).trans
-                      (congrArg some hquarstep)), hloc', hgen'⟩)
+                      (congrArg some hquarstep)), hloc', hgen'⟩))
                 · exact Or.inr (Or.inl ⟨d, _, shp, reading_at_step (s₀ := State.empty dom dR)
                     ((List.getElem?_eq_getElem (by omega : r < (emitted CEv.emit es).length)).trans
                       (congrArg some hgrantstep))⟩)
