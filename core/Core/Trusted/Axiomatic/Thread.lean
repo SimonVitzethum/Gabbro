@@ -419,28 +419,16 @@ inductive Thread (x : Execution) (code : Code) (hw : Hw) (c : Ctx) : TCtl → Li
         { t.put r v (t.lab r) with cap := fun q => if q = r then h else t.cap q } evs →
       Thread x code hw c t ((i, .glitch c t.pc r v h) :: evs)
 
-/-- `x` is an execution of the code `code` in B on the hardware `hw`, with outside parties `outside` and starting
-    domains `dom0`, from the entry controls `t0` (`ExecutionOf` is the instance at `TCtl.init code`): every context of
-    the program follows the code from its start control, again after every crash from a restart control
-    (`RestartTCtlOk`: free admissible or canonical) (a context other than 0 acts only after a spawn of it since the last
-    crash, and a context forced out does nothing until the next crash but receive answers: no instruction, no tick and
-    no transient run; it is forced out between two of its instructions, so its last event before the exit, answers
-    aside, ends an instruction with its touch, is a transient run, a change of a register by the hardware or a crash),
-    outside parties write, a confined one only through writable handles it holds, on the pages the cell touches. The
-    value written and the address reached are free; the event's `ty` and `width` are no capability of the party but the
-    recording of the access, conditionally: where it lands inside a cell no event has ended yet, at an offset whose
-    layout defines a slot there (a slot start), the recorded pair is that slot; at a hole of the layout (`ly .. = none`:
-    an interior word, padding, an untyped field) the recording stays free and the typed leg marks it, as in A; on the
-    rest of the page, and through a cached translation after an ending event (a revocation without row 21, a free or a
-    quarantine, with no flush of the party and no crash since, `StaleBefore`), the recording stays free. An unconfined
-    one writes any word, outside parties create cells outside the durable region and grant or share, never to a context
-    of a declared device (`device`), only handles they hold of cells in use (as A's `Usable`), an outside party preempts
-    a context of the program only when row 22 does not hold (`hw.noSignals = false`: under row 22 the host stops no
-    single context and lets no handler run in one), the memory has faults, the machine crashes and the outside touches a
-    timing cell only when the hardware lets it, the runtime holds, and its handoff edges are exactly the canonical ones
-    its events justify (`canonicalHandoff`). The run's start image is `img` (its durable contents, read
-    at a first read and at a first crash through `seedVal`/`DurableImage`) and `ua0` (its start timing-cell
-    state, the fold seed of `uarchAt`); both are the zero functions at the canonical start. -/
+/-- `x` is an execution of `code` in B on `hw` from entry controls `t0` and start image `img`/`ua0`: every context
+    follows the code from its start control, again after every crash from a `RestartTCtlOk` control (a context other
+    than `0` only after a spawn since the last crash; a forced-out context does nothing until the next crash but
+    receive answers), outside parties write (a confined one only through held writable handles on the pages its cell
+    touches; a write on coherent hardware, row 13, else queued as `devWrite`), touch shared timing cells, may preempt
+    only without row 22, and may not grant/share to a device; faults and crashes only as `hw` allows; the runtime holds;
+    handoff edges are exactly the canonical ones. The start image seeds first reads and the first crash image (`img`,
+    through `seedVal`/`DurableImage`) and the timing fold (`ua0`); both zero at the canonical start. The recorded
+    `ty`/`width` of an outside access is the slot's pair at a slot start in a live cell, else free (a layout hole, a
+    stale cached translation), as in A. -/
 def ExecutionOfFrom (code : Code) (hw : Hw) (outside device : Ctx → Bool) (dom0 : Ctx → Nat)
     (t0 : Ctx → TCtl) (img ua0 : Nat → Nat) (x : Execution) : Prop :=
   x.img0 = img ∧ x.ua0 = ua0 ∧ x.WellFormed ∧ x.domain0 = dom0 ∧ Runtime x ∧

@@ -24,30 +24,19 @@ def GabbroGoal (M : CodeModel) : Prop :=
   (∀ p, M.accepts p → WellFormedText p) ∧
   (∀ p, M.accepts p → (stripText? 0 p.toList).isSome) ∧
   (∀ p, M.accepts p → AdmissibleStart (M.start p)) ∧
-  -- The loader is a field of the model, judged here separately from the legs: `LoaderOkFreeCtl
-  -- M.loadFree` says the model's loader hands over every declared start, durable contents and
-  -- entry controls (top labels) and all, unchanged, so a model whose loader rewrites contents,
-  -- drops a region or labels a register below top fails this conjunct. That a program is caught
-  -- reading an entry register or free durable contents follows from the free-start legs below
-  -- quantifying over every admissible start, not from this conjunct (no leg reads `M.loadFree`).
+  -- The loader is judged separately: `LoaderOkFreeCtl M.loadFree` says it hands over every declared start,
+  -- durable contents and entry controls (top labels) unchanged, so a loader that rewrites contents, drops a
+  -- region or labels below top fails here. A program caught reading an entry register or free contents is
+  -- caught by the free-start legs below, not here (no leg reads `M.loadFree`).
   (LoaderOkFreeCtl M.loadFree) ∧
   -- The unconditional site-map pinning below, with the range property of `siteOfAddr`, bounds every named site.
   (∀ p, M.elaborate p = Gabbro.Core.Ref.elaborateText p) ∧
-  -- No row is added for a program: an accepted text selects the rows its legs need, visibly, and the
-  -- selection syntax itself is part of the text: `declare constTime n` selects row `32 * n + 6`
-  -- (`rowsOfText`), and a text with no `declare os` selects host contract `0`, the generic contract
-  -- (`osOfText` folds from `0`). Row 7 (`reliableCompute`), row 18 (`imageIntact`) and row 19 (`fair`, with its bound) always; row 3
-  -- (`reliable`) without a fault envelope; row 17 (`freshRandom`) with a declared random question or
-  -- guessing bound; rows 5, 10, 12, 15 and 23 (`crypto`) with a keyed operation or a key allocation;
-  -- rows 5, 12 and 15 with a secret (a label above zero anywhere: a declared question label, the clearance
-  -- of an outside party whose provided memory carries that label, or the domain level of a declared device
-  -- whose writes carry it; a declared random, privacy or guessing bound, a labelled allocation or send, or
-  -- a constant-time comparison); row `32 * c` for every declared outside
-  -- party `c`; rows 13, 21 and 22 with a declared device or outside party (below); row 20
-  -- (`authenticLink`) with a declared session. The
-  -- `cpuFaults = false` hypothesis of the legs below then follows from the selected rows through
-  -- `rowsHold`, and `faults = false` only without a fault envelope (`(M.decl p).faults = none`): a text
-  -- with an envelope carries that hypothesis explicitly in its legs instead.
+  -- No row is added for a program: its selection syntax is part of the text (`declare constTime n` selects
+  -- row `32 * n + 6`; no `declare os` selects generic contract `0`). Rows 7, 18, 19 always; row 3 without a
+  -- fault envelope; row 17 with a random question or guessing bound; rows 5, 10, 12, 15, 23 with a keyed
+  -- operation/allocation; rows 5, 12, 15 with a secret (below); row `32 * c` per outside party; rows 13, 21,
+  -- 22 with a device/outside party; row 20 with a session. Then `cpuFaults = false` follows through
+  -- `rowsHold`, and `faults = false` only without an envelope: an enveloped text carries it in its legs.
   (∀ p, M.accepts p → 7 ∈ M.rowsOf p) ∧
   (∀ p, M.accepts p → 18 ∈ M.rowsOf p) ∧
   (∀ p, M.accepts p → 19 ∈ M.rowsOf p) ∧
@@ -64,13 +53,9 @@ def GabbroGoal (M : CodeModel) : Prop :=
       ∃ pc k st sz lb pu ly ex, (M.code p).instr pc =
         some (.allocS k st sz lb 1 pu ly ex)) →
     5 ∈ M.rowsOf p ∧ 10 ∈ M.rowsOf p ∧ 12 ∈ M.rowsOf p ∧ 15 ∈ M.rowsOf p ∧ 23 ∈ M.rowsOf p) ∧
-  -- A text that holds a secret — a label above zero declared for a question, memory an outside party
-  -- provides at its clearance above zero, what a declared device writes at the level of its domain above
-  -- zero, a declared random, privacy or guessing bound, an allocation of label above zero, a send of
-  -- label above zero, or a constant-time comparison (which compares words that may be secret) — selects
-  -- the rows that keep a secret out of the timing and transient behaviour: data-independent timing (5),
-  -- speculation following the code (12) and no buffer sampling (15). The trigger overapproximates
-  -- deliberately: refusal follows visibly from the text's selection.
+  -- A text holding a secret (any label above zero: question, outside clearance, device writes at its domain
+  -- level, a bound, a labelled allocation/send, or a constant-time comparison) selects rows 5, 12, 15, which
+  -- keep secrets out of timing/transient behaviour. The trigger overapproximates deliberately.
   (∀ p, M.accepts p →
     ((∃ q, labelOfText p q ≠ 0) ∨
       (∃ c, (M.decl p).clearance c ≠ 0) ∨
@@ -85,15 +70,10 @@ def GabbroGoal (M : CodeModel) : Prop :=
       (∃ pc q pl lb ch rel au, (M.code p).instr pc = some (.send q pl lb ch rel au) ∧ lb ≠ 0) ∨
       ∃ pc r a b, (M.code p).instr pc = some (.ctEq r a b)) →
     5 ∈ M.rowsOf p ∧ 12 ∈ M.rowsOf p ∧ 15 ∈ M.rowsOf p) ∧
-  -- Every declared outside party is confined: the text selects row `32 * c` (`confined` for party `c`),
-  -- so an outside step of that party touches only the cells it holds; without the row it would reach
-  -- any word.
+  -- Every declared outside party is confined (row `32 * c`): its steps touch only cells it holds.
   (∀ p c, M.accepts p → (M.decl p).outside c = true → 32 * c ∈ M.rowsOf p) ∧
-  -- A text that declares a device or an outside party, whose writes reach memory through handles
-  -- and cached translations, selects the DMA rows: coherence (13) and a flush of every device
-  -- translation cache at a revocation (21); and row 22 (`noSignals`), under which the host stops
-  -- no single context of the program and lets no handler run in one, so no outside preemption
-  -- hands a stopped context's handles to the outside party.
+  -- A text with a device/outside party (writes through handles/cached translations) selects rows 13, 21, 22:
+  -- coherence, a translation-cache flush at revocation, and no host stop/preemption of a single context.
   (∀ p, M.accepts p → (devicesOfText p ≠ [] ∨ (∃ c, (M.decl p).outside c = true)) →
     13 ∈ M.rowsOf p ∧ 21 ∈ M.rowsOf p ∧ 22 ∈ M.rowsOf p) ∧
   (∀ p h, M.accepts p → M.rowsHold p h → h.faults = false → h.cpuFaults = false → ∀ {es u}, ReachesBy (M.step p h)

@@ -15,14 +15,10 @@ namespace Gabbro.Core.Axiomatic
 
 open Gabbro.Core.Ref
 
-/-- A finite run. `event i` is the `i`-th event for `i < size`. `po` is program order. `handoff i j` says that the
-acquire `j` takes the lock that the release `i`
-    gave up, that the requirement `j` takes the point that the mark `i` reached, that the receiver of the grant `i` acts
-    in `j`, that the crash `j` comes after `i`
-    or the event `j` after the crash `i`, or that the allocation `j` reuses memory the free `i` released. `domain0 c` is
-    the domain context `c` starts in;
-    `durRegion` is the durable region the text declares (word address and number of words), whose cell created again
-    after a crash keeps its contents. -/
+/-- A finite run: `event i` for `i < size`, `po` program order, and `handoff i j` for a lock hand-over, a mark to a
+    requirement, a grant to its receiver's next act, an event to a later crash or a crash to a later event, or a free
+    to a reusing allocation. `domain0 c` is `c`'s start domain; `durRegion` is the declared durable region, whose cell
+    created again after a crash keeps its contents. -/
 structure Execution where
   size : Nat
   event : Nat → Option Ev
@@ -30,23 +26,19 @@ structure Execution where
   handoff : Nat → Nat → Prop
   domain0 : Ctx → Nat
   durRegion : Option (Nat × Nat) := none
-  /-- The start image: the durable contents the run starts with (`img0`, read inside `durRegion`
-      by `seedVal`, zero outside and at the canonical zero start) and the timing-cell state it
-      starts with (`ua0`, the fold seed of `uarchAt`, zero at the canonical start). -/
+  /-- The start image: durable contents `img0` (read inside `durRegion` by `seedVal`) and start timing state
+      `ua0` (the `uarchAt` fold seed); both zero at the canonical start. -/
   img0 : Nat → Nat := fun _ => 0
   ua0 : Nat → Nat := fun _ => 0
 
-/-- The word `l` holds at the start of `x`: its start durable image `x.img0 l` inside the durable
-    region, zero outside it (and everywhere at the canonical zero start). -/
+/-- The word `l` at the start of `x`: `x.img0 l` inside the durable region, zero outside it. -/
 def Execution.seedVal (x : Execution) (l : Nat) : Nat :=
   match x.durRegion with
   | some (b, n) => if b ≤ l ∧ l < b + n then x.img0 l else 0
   | none => 0
 
-/-- The device write `e` through handle `h` at `w` is the newest unconsumed device write at `l`
-    before `u`: it writes `l`, no later writing device write at `l` intervenes, and no drain of
-    `l` and no crash between it and `u` consumed or forgot it (the propositional form of the
-    queue discipline `drainedAt` computes). -/
+/-- The device write `e` through `h` at `w` is the newest unconsumed device write at `l` before `u`: writes `l`,
+    no later writing device write at `l` intervenes, and no drain of `l` or crash between `w` and `u` consumed it. -/
 def newestDevWriteAt (event : Nat → Option Ev) (l w u : Nat) (h : Handle) (e : Event) : Prop :=
   event w = some (.devWrite h e) ∧ e.kind.writes = true ∧ e.loc = l ∧ w < u ∧
   (∀ w' h' e', w < w' → w' < u → event w' = some (.devWrite h' e') →
@@ -54,26 +46,16 @@ def newestDevWriteAt (event : Nat → Option Ev) (l w u : Nat) (h : Handle) (e :
   (∀ k, w < k → k < u → event k ≠ some (.drainDev l)) ∧
   ∀ k, w < k → k < u → event k ≠ some .crash
 
-/-- Synchronises-with: a releasing write read by an acquiring access of the same word (as A's `stepSync`, but without
-A's blocker condition and without a non-write condition on the reader: a pure write's `rf` is none in code executions,
-and B's currency of a read is `ReadsFromReal` with coherence where A's blocker is its operational newest read); a
-    hand-over (`handoff`); a spawn before every later non-hardware event of the new context; the end of a context
-    before its join; every event of a context before its forced exit, and the forced exit before a join; and an
-    access, device write, grant or share of an outside party before a revoke of the same handle (same base and
-    generation, no crash between), as in A: under catalogue
-    row `21` the revoke withdraws the mapping only once every earlier outside access through it has completed, and
-    row `21` is required for every text with an outside party or a device; without the row the device keeps writing
-    through its stale translation cache after the revoke, which the legs read otherwise. The edge reaches only an
-    outside party — a context other than `0` no spawn before the revoke creates (a context of the program other
-    than `0` acts only after a spawn of it since the last crash, in `ExecutionOf`) — so an access of a spawned
-    context before a revoke stays unordered unless the program synchronises it. A queued device
-    write and the drain that completes it also synchronise (the newest queued write at the drained
-    word, no other drain of that word and no crash between), as in A (`stepSync`): the drain is the
-    completion of the write. There is no start separation
-in this relation or in happens-before: both cross a crash along the hand-over edges (every event to a later crash and a
-crash to every later event), so a spawn before a crash happens-before the new context's events after it. The guarantees
-that need one start name their crash condition themselves (`LiveAt`, `HoldsLock`, `DomainAt` and the index conditions of
-the legs that read them). -/
+/-- Synchronises-with: a releasing write read by an acquiring access of the same word (as A's `stepSync`, without
+    its blocker or non-write reader conditions: `ReadsFromReal` with coherence is B's currency); a hand-over; a spawn
+    before every later non-hardware event of the new context; an end before its join; a context's events before its
+    forced exit and the exit before a join; an outside access, device write, grant or share before a revoke of the same
+    handle (same base/generation, no crash between), reaching only an outside party (a spawned program context acts
+    only after a spawn since the last crash, so its pre-revoke accesses stay unordered unless synchronised — under row
+    `21` the revoke withdraws only after every earlier outside access completed, and without the row the device writes
+    on through its stale cache); and a queued device write before its drain (newest at its word, no other drain, no
+    crash), as in A. There is no start separation: both relations cross crashes along hand-over edges, so guarantees
+    needing one start name their crash condition (`LiveAt`, `HoldsLock`, `DomainAt`, index conditions). -/
 def Sw (x : Execution) (i j : Nat) : Prop :=
   (∃ h1 e1 a1 d1 h2 e2 a2 d2, x.event i = some (.access h1 e1 a1 d1) ∧ x.event j = some (.access h2 e2 a2 d2) ∧
       e1.kind.writes = true ∧ e1.order.releases = true ∧ e2.order.acquires = true ∧ e2.rf = some i ∧ e1.loc = e2.loc ∧
