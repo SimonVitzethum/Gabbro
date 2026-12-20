@@ -1,7 +1,6 @@
 module
 
 public import Core.Trusted.Proofs.AB.Runtime.Cover
-public import Core.Trusted.Proofs.AB.Runtime.Cover2
 
 /-
   The read axioms of B's runtime hold for the reading of a code run of A that keeps A's guarantees, crashes
