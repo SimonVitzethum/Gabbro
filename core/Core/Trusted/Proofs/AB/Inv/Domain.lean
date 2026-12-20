@@ -130,7 +130,7 @@ theorem domCase (dom : Ctx → Domain) (run : Run) (c : Ctx)
         · refine Or.inr ⟨s, by omega, hset, fun s' hs' h1 h2 => ?_⟩
           by_cases hsτ : s' = τ
           · subst hsτ
-            exact hd
+            exact ⟨hd, fun hc => hwarm (Option.some.inj (by rwa [List.getElem?_eq_getElem hl] at hc))⟩
           · exact hlast s' hs' h1 (by omega)
 
 /-- The domain `c` starts in is its starting domain and it was never spawned, or the domain of its last spawn. -/
