@@ -73,12 +73,12 @@ theorem sess_takeMode_append {L mid : List Ev} (hmode : SessTakeMode L)
 
 /-- From a control standing at the ask owing nothing, its event, tick and
     touch and a provider's take-to-send tail extend the thread. -/
-theorem sess_thread_append_ask_gen {M : CodeModel} {txt : String} (F : SessFacts M txt)
-    {hw : Hw} {L : List Ev} (hL : ∀ e ∈ L, SessBEventForm e) {u : TCtl}
-    (hu : SessBInv u) (h0 : u.owed = none) (hpc : u.pc = 4) (hmode : SessTakeMode L)
+theorem sess_thread_append_ask_gen {M : CodeModel} {txt : String} {base : Nat} (F : SessFacts M txt base)
+    {hw : Hw} {L : List Ev} (hL : ∀ e ∈ L, SessBEventForm base e) {u : TCtl}
+    (hu : SessBInv base u) (h0 : u.owed = none) (hpc : u.pc = base) (hmode : SessTakeMode L)
     {P : List Ev → Prop}
-    (htake : ∀ {L' : List Ev} {u' : TCtl}, (∀ e ∈ L', SessBEventForm e) →
-      SessTakeMode L' → SessBInv u' → u'.owed = none → u'.pc = 5 →
+    (htake : ∀ {L' : List Ev} {u' : TCtl}, (∀ e ∈ L', SessBEventForm base e) →
+      SessTakeMode L' → SessBInv base u' → u'.owed = none → u'.pc = base + 1 →
       ∃ tail, Thread (Execution.ofList (L' ++ tail) (M.initDom txt) none)
           (M.code txt) hw 0 u' (idxList L'.length tail) ∧
         (∀ e ∈ tail, SessYEvForm e) ∧ P tail) :
@@ -114,11 +114,11 @@ theorem sess_thread_append_ask_gen {M : CodeModel} {txt : String} (F : SessFacts
       hw.timingCell 0, cellFold (hw.timingCell 0) L, true⟩ } :=
     sessBInv_tick ht'' rfl rfl
   have htouch0 := sessBInv_touch htick rfl rfl
-  have hu1 : SessBInv u1 := htouch0
-  have hpc1 : u1.pc = 5 := by
-    show u.pc + 1 = 5
+  have hu1 : SessBInv base u1 := htouch0
+  have hpc1 : u1.pc = base + 1 := by
+    show u.pc + 1 = base + 1
     rw [hpc]
-  have hL' : ∀ e ∈ L ++ [.ask 0 0, tickEv, touchEv], SessBEventForm e := by
+  have hL' : ∀ e ∈ L ++ [.ask 0 0, tickEv, touchEv], SessBEventForm base e := by
     intro e he
     rcases List.mem_append.mp he with h | h
     · exact hL e h
@@ -246,47 +246,47 @@ theorem sess_thread_append_ask_gen {M : CodeModel} {txt : String} (F : SessFacts
 
 /-- From a control standing at the jump owing nothing, its tick and touch and
     a provider's take-to-send tail extend the thread. -/
-theorem sess_thread_append_jump_gen {M : CodeModel} {txt : String} (F : SessFacts M txt)
-    {hw : Hw} {L : List Ev} (hL : ∀ e ∈ L, SessBEventForm e) {u : TCtl}
-    (hu : SessBInv u) (h0 : u.owed = none) (hpc : u.pc = 8) (hmode : SessTakeMode L)
+theorem sess_thread_append_jump_gen {M : CodeModel} {txt : String} {base : Nat} (F : SessFacts M txt base)
+    {hw : Hw} {L : List Ev} (hL : ∀ e ∈ L, SessBEventForm base e) {u : TCtl}
+    (hu : SessBInv base u) (h0 : u.owed = none) (hpc : u.pc = base + 4) (hmode : SessTakeMode L)
     {P : List Ev → Prop}
-    (htake : ∀ {L' : List Ev} {u' : TCtl}, (∀ e ∈ L', SessBEventForm e) →
-      SessTakeMode L' → SessBInv u' → u'.owed = none → u'.pc = 5 →
+    (htake : ∀ {L' : List Ev} {u' : TCtl}, (∀ e ∈ L', SessBEventForm base e) →
+      SessTakeMode L' → SessBInv base u' → u'.owed = none → u'.pc = base + 1 →
       ∃ tail, Thread (Execution.ofList (L' ++ tail) (M.initDom txt) none)
           (M.code txt) hw 0 u' (idxList L'.length tail) ∧
         (∀ e ∈ tail, SessYEvForm e) ∧ P tail) :
     ∃ (tickEv touchEv : Ev) (tail' : List Ev),
-      tickEv = .tick 0 (hw.dur (Instr.jump 5) (cellFold (hw.timingCell 0) L)
-        (u.view (Instr.jump 5))) (Instr.jump 5).readsArrival ∧
+      tickEv = .tick 0 (hw.dur (Instr.jump (base + 1)) (cellFold (hw.timingCell 0) L)
+        (u.view (Instr.jump (base + 1)))) (Instr.jump (base + 1)).readsArrival ∧
       touchEv = .touch 0 (hw.timingCell 0) (hw.touch (cellFold (hw.timingCell 0) L)
-        (Instr.jump 5) (u.touchOf {u.atJoin (M.code txt).joinAt with pc := 5}
-          (Instr.jump 5))) ∧
+        (Instr.jump (base + 1)) (u.touchOf {u.atJoin (M.code txt).joinAt with pc := base + 1}
+          (Instr.jump (base + 1)))) ∧
       (∀ e ∈ tail', SessYEvForm e) ∧
       (∃ tail, tail' = [tickEv, touchEv] ++ tail ∧ P tail) ∧
       Thread (Execution.ofList (L ++ tail') (M.initDom txt) none)
         (M.code txt) hw 0 u (idxList L.length tail') := by
-  set uj : TCtl := { u.atJoin (M.code txt).joinAt with pc := 5 } with hujdef
+  set uj : TCtl := { u.atJoin (M.code txt).joinAt with pc := base + 1 } with hujdef
   set u1 : TCtl := { uj with owed := none }
     with hu1def
-  set tickEv : Ev := .tick 0 (hw.dur (Instr.jump 5) (cellFold (hw.timingCell 0) L)
-    (u.view (Instr.jump 5))) (Instr.jump 5).readsArrival with htickdef
+  set tickEv : Ev := .tick 0 (hw.dur (Instr.jump (base + 1)) (cellFold (hw.timingCell 0) L)
+    (u.view (Instr.jump (base + 1)))) (Instr.jump (base + 1)).readsArrival with htickdef
   set touchEv : Ev := .touch 0 (hw.timingCell 0) (hw.touch (cellFold (hw.timingCell 0) L)
-    (Instr.jump 5) (u.touchOf {u.atJoin (M.code txt).joinAt with pc := 5} (Instr.jump 5)))
+    (Instr.jump (base + 1)) (u.touchOf {u.atJoin (M.code txt).joinAt with pc := base + 1} (Instr.jump (base + 1))))
     with htouchdef
   have hsJ : Silent (Execution.ofList L (M.initDom txt) none) hw.hash 0 L.length
-      (u.atJoin (M.code txt).joinAt) (Instr.jump 5)
+      (u.atJoin (M.code txt).joinAt) (Instr.jump (base + 1))
       uj :=
-    Silent.jump 5
+    Silent.jump (base + 1)
   have ht'' := sessBInv_silent_jump hu hsJ (dm := 0)
     (w := cellFold (hw.timingCell 0) L)
-  have htick : SessBInv { uj with owed := some ⟨Instr.jump 5, u.view (Instr.jump 5),
-      u.touchOf {u.atJoin (M.code txt).joinAt with pc := 5} (Instr.jump 5),
+  have htick : SessBInv { uj with owed := some ⟨Instr.jump (base + 1), u.view (Instr.jump (base + 1)),
+      u.touchOf {u.atJoin (M.code txt).joinAt with pc := base + 1} (Instr.jump (base + 1)),
       hw.timingCell 0, cellFold (hw.timingCell 0) L, true⟩ } :=
     sessBInv_tick ht'' rfl rfl
   have htouch0 := sessBInv_touch htick rfl rfl
-  have hu1 : SessBInv u1 := htouch0
-  have hpc1 : u1.pc = 5 := rfl
-  have hL' : ∀ e ∈ L ++ [tickEv, touchEv], SessBEventForm e := by
+  have hu1 : SessBInv base u1 := htouch0
+  have hpc1 : u1.pc = base + 1 := rfl
+  have hL' : ∀ e ∈ L ++ [tickEv, touchEv], SessBEventForm base e := by
     intro e he
     rcases List.mem_append.mp he with h | h
     · exact hL e h
@@ -322,24 +322,24 @@ theorem sess_thread_append_jump_gen {M : CodeModel} {txt : String} (F : SessFact
   have hderTouch : Thread (Execution.ofList (L ++ ([tickEv, touchEv] ++ tail))
       (M.initDom txt) none)
       (M.code txt) hw 0
-      { uj with owed := some ⟨Instr.jump 5, u.view (Instr.jump 5),
-          u.touchOf {u.atJoin (M.code txt).joinAt with pc := 5} (Instr.jump 5),
+      { uj with owed := some ⟨Instr.jump (base + 1), u.view (Instr.jump (base + 1)),
+          u.touchOf {u.atJoin (M.code txt).joinAt with pc := base + 1} (Instr.jump (base + 1)),
           hw.timingCell 0, cellFold (hw.timingCell 0) L, true⟩ }
       (((L.length + 1), .touch 0 (hw.timingCell 0) (hw.touch
         ((Execution.ofList (L ++ ([tickEv, touchEv] ++ tail))
-          (M.initDom txt) none).uarchAt (L.length + 1) (hw.timingCell 0)) (Instr.jump 5)
-          (u.touchOf {u.atJoin (M.code txt).joinAt with pc := 5} (Instr.jump 5)))) ::
+          (M.initDom txt) none).uarchAt (L.length + 1) (hw.timingCell 0)) (Instr.jump (base + 1))
+          (u.touchOf {u.atJoin (M.code txt).joinAt with pc := base + 1} (Instr.jump (base + 1))))) ::
         idxList (L.length + 2) tail) :=
-    Thread.touch (t := { uj with owed := some ⟨Instr.jump 5, u.view (Instr.jump 5),
-        u.touchOf {u.atJoin (M.code txt).joinAt with pc := 5} (Instr.jump 5),
+    Thread.touch (t := { uj with owed := some ⟨Instr.jump (base + 1), u.view (Instr.jump (base + 1)),
+        u.touchOf {u.atJoin (M.code txt).joinAt with pc := base + 1} (Instr.jump (base + 1)),
         hw.timingCell 0, cellFold (hw.timingCell 0) L, true⟩ })
-      (p := ⟨Instr.jump 5, u.view (Instr.jump 5),
-        u.touchOf {u.atJoin (M.code txt).joinAt with pc := 5} (Instr.jump 5),
+      (p := ⟨Instr.jump (base + 1), u.view (Instr.jump (base + 1)),
+        u.touchOf {u.atJoin (M.code txt).joinAt with pc := base + 1} (Instr.jump (base + 1)),
         hw.timingCell 0, cellFold (hw.timingCell 0) L, true⟩) rfl rfl hcont0
   have hevEqTouch : (((L.length + 1), .touch 0 (hw.timingCell 0) (hw.touch
         ((Execution.ofList (L ++ ([tickEv, touchEv] ++ tail))
-          (M.initDom txt) none).uarchAt (L.length + 1) (hw.timingCell 0)) (Instr.jump 5)
-          (u.touchOf {u.atJoin (M.code txt).joinAt with pc := 5} (Instr.jump 5)))) ::
+          (M.initDom txt) none).uarchAt (L.length + 1) (hw.timingCell 0)) (Instr.jump (base + 1))
+          (u.touchOf {u.atJoin (M.code txt).joinAt with pc := base + 1} (Instr.jump (base + 1))))) ::
         idxList (L.length + 2) tail) =
       (((L.length + 1), touchEv) :: idxList (L.length + 2) tail) := by
     rw [huarch1, htouchdef]
@@ -351,16 +351,16 @@ theorem sess_thread_append_jump_gen {M : CodeModel} {txt : String} (F : SessFact
   have hderTick : Thread (Execution.ofList (L ++ ([tickEv, touchEv] ++ tail))
       (M.initDom txt) none)
       (M.code txt) hw 0
-      { uj with owed := some ⟨Instr.jump 5, u.view (Instr.jump 5),
-          u.touchOf {u.atJoin (M.code txt).joinAt with pc := 5} (Instr.jump 5),
+      { uj with owed := some ⟨Instr.jump (base + 1), u.view (Instr.jump (base + 1)),
+          u.touchOf {u.atJoin (M.code txt).joinAt with pc := base + 1} (Instr.jump (base + 1)),
           hw.timingCell 0, cellFold (hw.timingCell 0) L, false⟩ }
       (((L.length), tickEv) :: ((L.length + 1), touchEv) ::
         idxList (L.length + 2) tail) :=
-    Thread.tick (t := { uj with owed := some ⟨Instr.jump 5, u.view (Instr.jump 5),
-        u.touchOf {u.atJoin (M.code txt).joinAt with pc := 5} (Instr.jump 5),
+    Thread.tick (t := { uj with owed := some ⟨Instr.jump (base + 1), u.view (Instr.jump (base + 1)),
+        u.touchOf {u.atJoin (M.code txt).joinAt with pc := base + 1} (Instr.jump (base + 1)),
         hw.timingCell 0, cellFold (hw.timingCell 0) L, false⟩ })
-      (p := ⟨Instr.jump 5, u.view (Instr.jump 5),
-        u.touchOf {u.atJoin (M.code txt).joinAt with pc := 5} (Instr.jump 5),
+      (p := ⟨Instr.jump (base + 1), u.view (Instr.jump (base + 1)),
+        u.touchOf {u.atJoin (M.code txt).joinAt with pc := base + 1} (Instr.jump (base + 1)),
         hw.timingCell 0, cellFold (hw.timingCell 0) L, false⟩) rfl rfl huarch0 hderTouch
   refine ⟨tickEv, touchEv, [tickEv, touchEv] ++ tail, htickdef, htouchdef, ?_,
     ⟨tail, rfl, hP⟩, ?_⟩
@@ -373,7 +373,7 @@ theorem sess_thread_append_jump_gen {M : CodeModel} {txt : String} (F : SessFact
       · rw [htouchdef]
         exact Or.inr (Or.inr (Or.inr (Or.inl ⟨_, _, rfl⟩)))
     · exact hYtail e h
-  · refine Thread.silent 0 (cellFold (hw.timingCell 0) L) h0 ?_ (Silent.jump 5) ?_
+  · refine Thread.silent 0 (cellFold (hw.timingCell 0) L) h0 ?_ (Silent.jump (base + 1)) ?_
       hderTick
     · rw [hpc]
       exact F.instrJump

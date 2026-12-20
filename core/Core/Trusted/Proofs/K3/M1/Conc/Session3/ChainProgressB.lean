@@ -47,7 +47,7 @@ theorem sess_tt_ctx_of_fair {ek : Ev}
 
 /-- The chain part of progress over B at a session text, in the form of the
     second conjunct of `ProgressesB`. -/
-theorem sess_progressesB_chain {M : CodeModel} {txt : String} (F : SessFacts M txt)
+theorem sess_progressesB_chain {M : CodeModel} {txt : String} {base : Nat} (F : SessFacts M txt base)
     {hw : Hw} (hc : hw.cpuFaults = false) :
     ∀ xs, ChainB (M.execsB txt hw) xs → FairChainB (M.execsB txt hw) xs →
       (∃ N, ∀ m, N ≤ m → (∀ l v, chainEvent xs m ≠ some (.fault l v)) ∧

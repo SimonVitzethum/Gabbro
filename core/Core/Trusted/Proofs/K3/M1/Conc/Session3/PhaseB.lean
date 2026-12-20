@@ -25,13 +25,13 @@ open Gabbro.Core.Goal
 
 /-- The remaining number of the context's own events before the next send, by
     the owed instruction and, when nothing is owed, the program counter. -/
-def sessRemB (t : TCtl) : Nat :=
+def sessRemB (base : Nat) (t : TCtl) : Nat :=
   match t.owed with
   | none =>
-    if t.pc = 7 then 1
-    else if t.pc = 6 then 3
-    else if t.pc = 5 then 5
-    else if t.pc = 8 then 7
+    if t.pc = base + 3 then 1
+    else if t.pc = base + 2 then 3
+    else if t.pc = base + 1 then 5
+    else if t.pc = base + 4 then 7
     else 8
   | some pd =>
     match pd.ins with
@@ -40,10 +40,43 @@ def sessRemB (t : TCtl) : Nat :=
     | .take _ _ => if pd.ticked then 4 else 5
     | _ => if pd.ticked then 6 else 7
 
+/-- The remaining length of a thread owing nothing at the head address. -/
+theorem sessRemB_none_base {base : Nat} {t : TCtl} (h0 : t.owed = none)
+    (hpc : t.pc = base) : sessRemB base t = 8 := by
+  simp only [sessRemB, h0, hpc, show ¬ (base = base + 3) by omega,
+    show ¬ (base = base + 2) by omega, show ¬ (base = base + 1) by omega,
+    show ¬ (base = base + 4) by omega, ↓reduceIte]
+
+/-- The remaining length of a thread owing nothing at the take address. -/
+theorem sessRemB_none_add_one {base : Nat} {t : TCtl} (h0 : t.owed = none)
+    (hpc : t.pc = base + 1) : sessRemB base t = 5 := by
+  simp only [sessRemB, h0, hpc, show ¬ (base + 1 = base + 3) by omega,
+    show ¬ (base + 1 = base + 2) by omega, show ¬ (base + 1 = base + 4) by omega,
+    ↓reduceIte]
+
+/-- The remaining length of a thread owing nothing at the payload address. -/
+theorem sessRemB_none_add_two {base : Nat} {t : TCtl} (h0 : t.owed = none)
+    (hpc : t.pc = base + 2) : sessRemB base t = 3 := by
+  simp only [sessRemB, h0, hpc, show ¬ (base + 2 = base + 3) by omega,
+    show ¬ (base + 2 = base + 1) by omega, show ¬ (base + 2 = base + 4) by omega,
+    ↓reduceIte]
+
+/-- The remaining length of a thread owing nothing at the send address. -/
+theorem sessRemB_none_add_three {base : Nat} {t : TCtl} (h0 : t.owed = none)
+    (hpc : t.pc = base + 3) : sessRemB base t = 1 := by
+  simp only [sessRemB, h0, hpc, ↓reduceIte]
+
+/-- The remaining length of a thread owing nothing at the jump address. -/
+theorem sessRemB_none_add_four {base : Nat} {t : TCtl} (h0 : t.owed = none)
+    (hpc : t.pc = base + 4) : sessRemB base t = 7 := by
+  simp only [sessRemB, h0, hpc, show ¬ (base + 4 = base + 3) by omega,
+    show ¬ (base + 4 = base + 2) by omega, show ¬ (base + 4 = base + 1) by omega,
+    ↓reduceIte]
+
 /-- An invariant control owes between one and nine of its own events before the
     next send. -/
-theorem sessRemB_bounds {t : TCtl} (ht : SessBInv t) :
-    1 ≤ sessRemB t ∧ sessRemB t ≤ 9 := by
+theorem sessRemB_bounds {base : Nat} {t : TCtl} (ht : SessBInv base t) :
+    1 ≤ sessRemB base t ∧ sessRemB base t ≤ 9 := by
   obtain ⟨-, -, -, -, -, -, -, howed⟩ := ht
   rcases howed with ⟨h0, hpc | hpc | hpc | hpc | hpc⟩ |
     ⟨pd, h0, hins, htk, hpc⟩ | ⟨pd, h0, hins, htk, hpc⟩ |
@@ -51,48 +84,48 @@ theorem sessRemB_bounds {t : TCtl} (ht : SessBInv t) :
     ⟨pd, h0, hins, htk, hpc⟩ | ⟨pd, h0, hins, htk, hpc⟩ |
     ⟨pd, h0, hins, htk, hpc⟩ | ⟨pd, h0, hins, htk, hpc⟩ |
     ⟨pd, h0, hins, htk, hpc⟩ | ⟨pd, h0, hins, htk, hpc⟩
-  · have hr : sessRemB t = 8 := by simp only [sessRemB, h0, hpc]; decide
+  · have hr : sessRemB base t = 8 := sessRemB_none_base h0 hpc
     omega
-  · have hr : sessRemB t = 5 := by simp only [sessRemB, h0, hpc]; decide
+  · have hr : sessRemB base t = 5 := sessRemB_none_add_one h0 hpc
     omega
-  · have hr : sessRemB t = 3 := by simp only [sessRemB, h0, hpc]; decide
+  · have hr : sessRemB base t = 3 := sessRemB_none_add_two h0 hpc
     omega
-  · have hr : sessRemB t = 1 := by simp only [sessRemB, h0, hpc]; decide
+  · have hr : sessRemB base t = 1 := sessRemB_none_add_three h0 hpc
     omega
-  · have hr : sessRemB t = 7 := by simp only [sessRemB, h0, hpc]; decide
+  · have hr : sessRemB base t = 7 := sessRemB_none_add_four h0 hpc
     omega
-  · have hr : sessRemB t = 7 := by simp only [sessRemB, h0, hins, htk]; decide
+  · have hr : sessRemB base t = 7 := by simp only [sessRemB, h0, hins, htk]; decide
     omega
-  · have hr : sessRemB t = 6 := by simp only [sessRemB, h0, hins, htk]; decide
+  · have hr : sessRemB base t = 6 := by simp only [sessRemB, h0, hins, htk]; decide
     omega
-  · have hr : sessRemB t = 5 := by simp only [sessRemB, h0, hins, htk]; decide
+  · have hr : sessRemB base t = 5 := by simp only [sessRemB, h0, hins, htk]; decide
     omega
-  · have hr : sessRemB t = 4 := by simp only [sessRemB, h0, hins, htk]; decide
+  · have hr : sessRemB base t = 4 := by simp only [sessRemB, h0, hins, htk]; decide
     omega
-  · have hr : sessRemB t = 3 := by simp only [sessRemB, h0, hins, htk]; decide
+  · have hr : sessRemB base t = 3 := by simp only [sessRemB, h0, hins, htk]; decide
     omega
-  · have hr : sessRemB t = 2 := by simp only [sessRemB, h0, hins, htk]; decide
+  · have hr : sessRemB base t = 2 := by simp only [sessRemB, h0, hins, htk]; decide
     omega
-  · have hr : sessRemB t = 9 := by simp only [sessRemB, h0, hins, htk]; decide
+  · have hr : sessRemB base t = 9 := by simp only [sessRemB, h0, hins, htk]; decide
     omega
-  · have hr : sessRemB t = 8 := by simp only [sessRemB, h0, hins, htk]; decide
+  · have hr : sessRemB base t = 8 := by simp only [sessRemB, h0, hins, htk]; decide
     omega
-  · have hr : sessRemB t = 7 := by simp only [sessRemB, h0, hins, htk]; decide
+  · have hr : sessRemB base t = 7 := by simp only [sessRemB, h0, hins, htk]; decide
     omega
-  · have hr : sessRemB t = 6 := by simp only [sessRemB, h0, hins, htk]; decide
+  · have hr : sessRemB base t = 6 := by simp only [sessRemB, h0, hins, htk]; decide
     omega
 
 /-- The tick-or-touch filter length of a thread with no send and no crash in it
     is below its remaining length. -/
-theorem sess_ttCount_add_one_le {M : CodeModel} {txt : String} (F : SessFacts M txt)
+theorem sess_ttCount_add_one_le {M : CodeModel} {txt : String} {base : Nat} (F : SessFacts M txt base)
     {hw : Hw} (hcpu : hw.cpuFaults = false)
     {x : Execution}
     (hnow : ∀ j msg, x.event j = some (.recv 0 msg) →
       msg.label = 0 ∧ msg.payload < 2 ^ 64) :
     ∀ {t : TCtl} {evs : List (Nat × Ev)}, Thread x (M.code txt) hw 0 t evs →
-      SessBInv t → (∀ p ∈ evs, (∀ v, p.2 ≠ .send 0 ⟨0, 0, v⟩ 0 false none) ∧
+      SessBInv base t → (∀ p ∈ evs, (∀ v, p.2 ≠ .send 0 ⟨0, 0, v⟩ 0 false none) ∧
         p.2 ≠ .crash) →
-      ((evs.filter fun p => isTTB p.2).length) + 1 ≤ sessRemB t := by
+      ((evs.filter fun p => isTTB p.2).length) + 1 ≤ sessRemB base t := by
   intro t evs hth
   induction hth with
   | @done t =>
@@ -112,9 +145,9 @@ theorem sess_ttCount_add_one_le {M : CodeModel} {txt : String} (F : SessFacts M 
           hw.timingCell dm, w, false⟩ } :=
         sessBInv_silent_take (j := 0) (msg := ⟨0, 0, 0⟩) ht hpc1 hnow hs
       have hbound := ih hsucc hnoev
-      have hrt : sessRemB t = 5 := by simp only [sessRemB, hown, hpc1]; decide
+      have hrt : sessRemB base t = 5 := sessRemB_none_add_one hown hpc1
       
-      have hrs : sessRemB { t' with owed := some ⟨Instr.take 1 0, t.view (Instr.take 1 0),
+      have hrs : sessRemB base { t' with owed := some ⟨Instr.take 1 0, t.view (Instr.take 1 0),
           t.touchOf t' (Instr.take 1 0), hw.timingCell dm, w, false⟩ } = 5 := by rfl
       rw [hrt]
       exact le_trans hbound (le_of_eq hrs)
@@ -124,9 +157,9 @@ theorem sess_ttCount_add_one_le {M : CodeModel} {txt : String} (F : SessFacts M 
           hw.timingCell dm, w, false⟩ } :=
         sessBInv_silent_msgPayload ht hpc1 hs
       have hbound := ih hsucc hnoev
-      have hrt : sessRemB t = 3 := by simp only [sessRemB, hown, hpc1]; decide
+      have hrt : sessRemB base t = 3 := sessRemB_none_add_two hown hpc1
       
-      have hrs : sessRemB { t' with owed := some ⟨Instr.msgPayload 2 1,
+      have hrs : sessRemB base { t' with owed := some ⟨Instr.msgPayload 2 1,
           t.view (Instr.msgPayload 2 1), t.touchOf t' (Instr.msgPayload 2 1),
           hw.timingCell dm, w, false⟩ } = 3 := by rfl
       rw [hrt]
@@ -134,15 +167,15 @@ theorem sess_ttCount_add_one_le {M : CodeModel} {txt : String} (F : SessFacts M 
     · rw [rins] at hs
       cases hs
     · subst rins
-      have hsucc : SessBInv { t' with owed := some ⟨Instr.jump 5,
-          t.view (Instr.jump 5), t.touchOf t' (Instr.jump 5),
+      have hsucc : SessBInv { t' with owed := some ⟨Instr.jump (base + 1),
+          t.view (Instr.jump (base + 1)), t.touchOf t' (Instr.jump (base + 1)),
           hw.timingCell dm, w, false⟩ } :=
         sessBInv_silent_jump ht hs
       have hbound := ih hsucc hnoev
-      have hrt : sessRemB t = 7 := by simp only [sessRemB, hown, hpc1]; decide
+      have hrt : sessRemB base t = 7 := sessRemB_none_add_four hown hpc1
       
-      have hrs : sessRemB { t' with owed := some ⟨Instr.jump 5, t.view (Instr.jump 5),
-          t.touchOf t' (Instr.jump 5), hw.timingCell dm, w, false⟩ } = 7 := by rfl
+      have hrs : sessRemB base { t' with owed := some ⟨Instr.jump (base + 1), t.view (Instr.jump (base + 1)),
+          t.touchOf t' (Instr.jump (base + 1)), hw.timingCell dm, w, false⟩ } = 7 := by rfl
       rw [hrt]
       exact le_trans hbound (le_of_eq hrs)
   | @emit t t' ins i e evs dm w hown hins hem hdm hsub ih =>
@@ -155,9 +188,9 @@ theorem sess_ttCount_add_one_le {M : CodeModel} {txt : String} (F : SessFacts M 
           hw.timingCell dm, w, false⟩ } :=
         sessBInv_emit_ask ht hpc1 hem
       have hbound := ih hsucc (fun p hp => hnoev p (List.mem_cons_of_mem _ hp))
-      have hrt : sessRemB t = 8 := by simp only [sessRemB, hown, hpc1]; decide
+      have hrt : sessRemB base t = 8 := sessRemB_none_base hown hpc1
       
-      have hrs : sessRemB { t' with owed := some ⟨Instr.ask 0, t.view (Instr.ask 0),
+      have hrs : sessRemB base { t' with owed := some ⟨Instr.ask 0, t.view (Instr.ask 0),
           t.touchOf t' (Instr.ask 0), hw.timingCell dm, w, false⟩ } = 7 := by rfl
       have hf : ∀ r, isTTB (Ev.ask 0 r) = false := fun _ => rfl
       have hfilter : (((i, e) :: evs).filter fun p => isTTB p.2).length =
@@ -210,8 +243,8 @@ theorem sess_ttCount_add_one_le {M : CodeModel} {txt : String} (F : SessFacts M 
       cases hown
     · have hpp : qd = pd := Option.some.inj (h0.symm.trans hown)
       subst hpp
-      have hrt : sessRemB t = 7 := by simp only [sessRemB, h0, hins, htk, ↓reduceIte, Bool.false_eq_true, ite_false, ite_true]
-      have hrs : sessRemB { t with owed := some {qd with ticked := true} } = 6 := by simp only [sessRemB, hins, ↓reduceIte, Bool.false_eq_true, ite_false, ite_true]
+      have hrt : sessRemB base t = 7 := by simp only [sessRemB, h0, hins, htk, ↓reduceIte, Bool.false_eq_true, ite_false, ite_true]
+      have hrs : sessRemB base { t with owed := some {qd with ticked := true} } = 6 := by simp only [sessRemB, hins, ↓reduceIte, Bool.false_eq_true, ite_false, ite_true]
       rw [hfilter, hrt]
       omega
     · have hpp : qd = pd := Option.some.inj (h0.symm.trans hown)
@@ -220,8 +253,8 @@ theorem sess_ttCount_add_one_le {M : CodeModel} {txt : String} (F : SessFacts M 
       cases htk
     · have hpp : qd = pd := Option.some.inj (h0.symm.trans hown)
       subst hpp
-      have hrt : sessRemB t = 5 := by simp only [sessRemB, h0, hins, htk, ↓reduceIte, Bool.false_eq_true, ite_false, ite_true]
-      have hrs : sessRemB { t with owed := some {qd with ticked := true} } = 4 := by simp only [sessRemB, hins, ↓reduceIte, Bool.false_eq_true, ite_false, ite_true]
+      have hrt : sessRemB base t = 5 := by simp only [sessRemB, h0, hins, htk, ↓reduceIte, Bool.false_eq_true, ite_false, ite_true]
+      have hrs : sessRemB base { t with owed := some {qd with ticked := true} } = 4 := by simp only [sessRemB, hins, ↓reduceIte, Bool.false_eq_true, ite_false, ite_true]
       rw [hfilter, hrt]
       omega
     · have hpp : qd = pd := Option.some.inj (h0.symm.trans hown)
@@ -230,8 +263,8 @@ theorem sess_ttCount_add_one_le {M : CodeModel} {txt : String} (F : SessFacts M 
       cases htk
     · have hpp : qd = pd := Option.some.inj (h0.symm.trans hown)
       subst hpp
-      have hrt : sessRemB t = 3 := by simp only [sessRemB, h0, hins, htk, ↓reduceIte, Bool.false_eq_true, ite_false, ite_true]
-      have hrs : sessRemB { t with owed := some {qd with ticked := true} } = 2 := by simp only [sessRemB, hins, ↓reduceIte, Bool.false_eq_true, ite_false, ite_true]
+      have hrt : sessRemB base t = 3 := by simp only [sessRemB, h0, hins, htk, ↓reduceIte, Bool.false_eq_true, ite_false, ite_true]
+      have hrs : sessRemB base { t with owed := some {qd with ticked := true} } = 2 := by simp only [sessRemB, hins, ↓reduceIte, Bool.false_eq_true, ite_false, ite_true]
       rw [hfilter, hrt]
       omega
     · have hpp : qd = pd := Option.some.inj (h0.symm.trans hown)
@@ -240,8 +273,8 @@ theorem sess_ttCount_add_one_le {M : CodeModel} {txt : String} (F : SessFacts M 
       cases htk
     · have hpp : qd = pd := Option.some.inj (h0.symm.trans hown)
       subst hpp
-      have hrt : sessRemB t = 9 := by simp only [sessRemB, h0, hins, htk, ↓reduceIte, Bool.false_eq_true, ite_false, ite_true]
-      have hrs : sessRemB { t with owed := some {qd with ticked := true} } = 8 := by simp only [sessRemB, hins, ↓reduceIte, Bool.false_eq_true, ite_false, ite_true]
+      have hrt : sessRemB base t = 9 := by simp only [sessRemB, h0, hins, htk, ↓reduceIte, Bool.false_eq_true, ite_false, ite_true]
+      have hrs : sessRemB base { t with owed := some {qd with ticked := true} } = 8 := by simp only [sessRemB, hins, ↓reduceIte, Bool.false_eq_true, ite_false, ite_true]
       rw [hfilter, hrt]
       omega
     · have hpp : qd = pd := Option.some.inj (h0.symm.trans hown)
@@ -250,8 +283,8 @@ theorem sess_ttCount_add_one_le {M : CodeModel} {txt : String} (F : SessFacts M 
       cases htk
     · have hpp : qd = pd := Option.some.inj (h0.symm.trans hown)
       subst hpp
-      have hrt : sessRemB t = 7 := by simp only [sessRemB, h0, hins, htk, ↓reduceIte, Bool.false_eq_true, ite_false, ite_true]
-      have hrs : sessRemB { t with owed := some {qd with ticked := true} } = 6 := by simp only [sessRemB, hins, ↓reduceIte, Bool.false_eq_true, ite_false, ite_true]
+      have hrt : sessRemB base t = 7 := by simp only [sessRemB, h0, hins, htk, ↓reduceIte, Bool.false_eq_true, ite_false, ite_true]
+      have hrs : sessRemB base { t with owed := some {qd with ticked := true} } = 6 := by simp only [sessRemB, hins, ↓reduceIte, Bool.false_eq_true, ite_false, ite_true]
       rw [hfilter, hrt]
       omega
     · have hpp : qd = pd := Option.some.inj (h0.symm.trans hown)
@@ -282,8 +315,8 @@ theorem sess_ttCount_add_one_le {M : CodeModel} {txt : String} (F : SessFacts M 
       cases htk
     · have hpp : qd = pd := Option.some.inj (h0.symm.trans hown)
       subst hpp
-      have hrt : sessRemB t = 6 := by simp only [sessRemB, h0, hins, htk, ↓reduceIte, Bool.false_eq_true, ite_false, ite_true]
-      have hrs : sessRemB { t with owed := none } = 5 := by simp only [sessRemB, hpc]; decide
+      have hrt : sessRemB base t = 6 := by simp only [sessRemB, h0, hins, htk, ↓reduceIte, Bool.false_eq_true, ite_false, ite_true]
+      have hrs : sessRemB base { t with owed := none } = 5 := sessRemB_none_add_one rfl hpc
       rw [hfilter, hrt]
       omega
     · have hpp : qd = pd := Option.some.inj (h0.symm.trans hown)
@@ -292,8 +325,8 @@ theorem sess_ttCount_add_one_le {M : CodeModel} {txt : String} (F : SessFacts M 
       cases htk
     · have hpp : qd = pd := Option.some.inj (h0.symm.trans hown)
       subst hpp
-      have hrt : sessRemB t = 4 := by simp only [sessRemB, h0, hins, htk, ↓reduceIte, Bool.false_eq_true, ite_false, ite_true]
-      have hrs : sessRemB { t with owed := none } = 3 := by simp only [sessRemB, hpc]; decide
+      have hrt : sessRemB base t = 4 := by simp only [sessRemB, h0, hins, htk, ↓reduceIte, Bool.false_eq_true, ite_false, ite_true]
+      have hrs : sessRemB base { t with owed := none } = 3 := sessRemB_none_add_two rfl hpc
       rw [hfilter, hrt]
       omega
     · have hpp : qd = pd := Option.some.inj (h0.symm.trans hown)
@@ -302,8 +335,8 @@ theorem sess_ttCount_add_one_le {M : CodeModel} {txt : String} (F : SessFacts M 
       cases htk
     · have hpp : qd = pd := Option.some.inj (h0.symm.trans hown)
       subst hpp
-      have hrt : sessRemB t = 2 := by simp only [sessRemB, h0, hins, htk, ↓reduceIte, Bool.false_eq_true, ite_false, ite_true]
-      have hrs : sessRemB { t with owed := none } = 1 := by simp only [sessRemB, hpc]; decide
+      have hrt : sessRemB base t = 2 := by simp only [sessRemB, h0, hins, htk, ↓reduceIte, Bool.false_eq_true, ite_false, ite_true]
+      have hrs : sessRemB base { t with owed := none } = 1 := sessRemB_none_add_three rfl hpc
       rw [hfilter, hrt]
       omega
     · have hpp : qd = pd := Option.some.inj (h0.symm.trans hown)
@@ -312,8 +345,8 @@ theorem sess_ttCount_add_one_le {M : CodeModel} {txt : String} (F : SessFacts M 
       cases htk
     · have hpp : qd = pd := Option.some.inj (h0.symm.trans hown)
       subst hpp
-      have hrt : sessRemB t = 8 := by simp only [sessRemB, h0, hins, htk, ↓reduceIte, Bool.false_eq_true, ite_false, ite_true]
-      have hrs : sessRemB { t with owed := none } = 7 := by simp only [sessRemB, hpc]; decide
+      have hrt : sessRemB base t = 8 := by simp only [sessRemB, h0, hins, htk, ↓reduceIte, Bool.false_eq_true, ite_false, ite_true]
+      have hrs : sessRemB base { t with owed := none } = 7 := sessRemB_none_add_four rfl hpc
       rw [hfilter, hrt]
       omega
     · have hpp : qd = pd := Option.some.inj (h0.symm.trans hown)
@@ -322,8 +355,8 @@ theorem sess_ttCount_add_one_le {M : CodeModel} {txt : String} (F : SessFacts M 
       cases htk
     · have hpp : qd = pd := Option.some.inj (h0.symm.trans hown)
       subst hpp
-      have hrt : sessRemB t = 6 := by simp only [sessRemB, h0, hins, htk, ↓reduceIte, Bool.false_eq_true, ite_false, ite_true]
-      have hrs : sessRemB { t with owed := none } = 5 := by simp only [sessRemB, hpc]; decide
+      have hrt : sessRemB base t = 6 := by simp only [sessRemB, h0, hins, htk, ↓reduceIte, Bool.false_eq_true, ite_false, ite_true]
+      have hrs : sessRemB base { t with owed := none } = 5 := sessRemB_none_add_one rfl hpc
       rw [hfilter, hrt]
       omega
   | @spec t i pc n w ds sc evs dm hown hdom hpcEq hn htrans hsub ih =>
