@@ -64,8 +64,8 @@ theorem xGr_noSw : ∀ i j, ¬ Sw xGr i j := by
          (rcases xGr_cases _ _ hi with ⟨_, heq⟩ | ⟨h1, _⟩
           · cases heq
           · omega))
-      | (rcases hi with hi | hi <;> rcases xGr_cases _ _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq)
-      | (rcases hj with hj | hj <;> rcases xGr_cases _ _ hj with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq)
+      | (rcases hi with hi | hi <;> rcases xGr_cases _ _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> simp only [reduceCtorEq] at heq)
+      | (rcases hj with hj | hj <;> rcases xGr_cases _ _ hj with ⟨_, heq⟩ | ⟨_, heq⟩ <;> simp only [reduceCtorEq] at heq)
   · rcases xGr_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
   · rcases xGr_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
   · rcases xGr_cases _ _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
