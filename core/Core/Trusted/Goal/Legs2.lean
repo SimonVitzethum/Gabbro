@@ -99,7 +99,6 @@ def CodeModel.execsBFrom (M : CodeModel) (p : String) (h : Hw) (t0 : Ctx → TCt
 def CodeModel.Secure (M : CodeModel) (p : String) (h : Hw) (ℓ : Nat) (E : Execution → Prop) : Prop :=
   NoninterferentAt E h (M.decl p).outside h.confined (M.decl p).clearance (M.decl p).release (M.decl p).level
     h.isolated h.outsideTouches h.wall ℓ
-/-- The run of A of program `p` along the trace `tr`, read event by event as an execution. -/
 /-- The run of A of program `p` along `tr`, read event by event as an execution whose durable
     seed is the start state `s`. -/
 def CodeModel.readOfFrom (M : CodeModel) (p : String) (s : State) (tr : List (Option CEv × CSys)) :
