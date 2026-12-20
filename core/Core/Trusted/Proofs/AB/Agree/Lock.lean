@@ -59,7 +59,8 @@ theorem acq_rank {dom : Ctx → Domain} {run : Run} (hld : LockDiscipline (State
         cases ha
         rfl
     · rw [apply_lockRank_other _ _ (fun c' r' he => hacq ⟨c', r', he⟩)
-        (fun snap heq => hres snap (List.mem_of_getElem? (by rw [List.getElem?_eq_getElem (by omega : a < run.length), heq])))]
+        (fun snap heq => hres snap (List.mem_of_getElem?
+          (List.getElem?_eq_some_iff.mpr ⟨by omega, heq⟩)))]
       rcases Nat.lt_or_ge a n with hlt | hge
       · exact ih (by omega) a c r hlt ha
       · have han' : a = n := by omega
