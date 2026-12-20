@@ -140,7 +140,7 @@ theorem r286raceActA_is_pairwise :
                           · exact List.Pairwise.nil
 
 /-- The untimed course of context `1` in trace A (thirteen events). -/
-@[irreducible] noncomputable def r286raceActEsA {M : CodeModel} : List Ev :=
+noncomputable def r286raceActEsA {M : CodeModel} : List Ev :=
   [.tick 1 0 false,
     .access ⟨0, 0, false⟩ ⟨1, .read, 0, .rlx, 0, none, 8, 0, 0⟩ none 0, .tick 1 0 false,
     .tick 1 0 false,
