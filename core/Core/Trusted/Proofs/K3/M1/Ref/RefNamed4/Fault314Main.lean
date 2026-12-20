@@ -77,6 +77,37 @@ theorem no314_drainDev {i l : Nat} (hi : evs314[i]? = some (.drainDev l)) :
   rcases hc with h | h | h <;>
     simp only [markEv314, tickEv314, touchEv314, reduceCtorEq] at h
 
+theorem no314_undRead {i l v : Nat} (hi : evs314[i]? = some (.undRead l v)) : False := by
+  have hc := evs314_cases hi
+  rcases hc with h | h | h <;>
+    simp only [markEv314, tickEv314, touchEv314, reduceCtorEq] at h
+
+theorem no314_undWrite {i l v : Nat} (hi : evs314[i]? = some (.undWrite l v)) : False := by
+  have hc := evs314_cases hi
+  rcases hc with h | h | h <;>
+    simp only [markEv314, tickEv314, touchEv314, reduceCtorEq] at h
+
+theorem no314_undSet {i c pc r v : Nat} {hh : Handle} {npc : Nat}
+    (hi : evs314[i]? = some (.undSet c pc r v hh npc)) : False := by
+  have hc := evs314_cases hi
+  rcases hc with h | h | h <;>
+    simp only [markEv314, tickEv314, touchEv314, reduceCtorEq] at h
+
+theorem no314_copyOut {i l v : Nat} (hi : evs314[i]? = some (.copyOut l v)) : False := by
+  have hc := evs314_cases hi
+  rcases hc with h | h | h <;>
+    simp only [markEv314, tickEv314, touchEv314, reduceCtorEq] at h
+
+theorem no314_physObs {i l v : Nat} (hi : evs314[i]? = some (.physObs l v)) : False := by
+  have hc := evs314_cases hi
+  rcases hc with h | h | h <;>
+    simp only [markEv314, tickEv314, touchEv314, reduceCtorEq] at h
+
+theorem no314_restore {i : Nat} (hi : evs314[i]? = some .restore) : False := by
+  have hc := evs314_cases hi
+  rcases hc with h | h | h <;>
+    simp only [markEv314, tickEv314, touchEv314, reduceCtorEq] at h
+
 theorem no314_devWrite {i : Nat} {hh : Handle} {e : Event}
     (hi : evs314[i]? = some (.devWrite hh e)) :
     False := by
@@ -413,6 +444,12 @@ theorem k3m1_nv314 {M : CodeModel} (hE : M.elaborate = elaborateText)
   have hy314 : M.execsB r314mark h0 y314 := by
     refine ⟨⟨y314_wellFormed, ?_, runtime314,
       fun i l v hi => (no314_fault hi).elim,
+      fun i l v hi => (no314_undRead hi).elim,
+      fun i l v hi => (no314_undWrite hi).elim,
+      fun i c pc r v hh npc hi => (no314_undSet hi).elim,
+      fun i l v hi => (no314_copyOut hi).elim,
+      fun i l v hi => (no314_physObs hi).elim,
+      fun i hi => (no314_restore hi).elim,
       fun i hi => (no314_crash hi).elim,
       fun _ => mca314,
       fun i cell w hi => (no314_noise hi).elim,

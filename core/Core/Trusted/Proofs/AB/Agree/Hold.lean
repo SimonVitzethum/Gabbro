@@ -28,7 +28,7 @@ theorem apply_acquired_other {l : Lock} (s : State) (r : Step) (h : ∀ c rank, 
       rw [if_neg hne]
     · show (if l = l' then _ else s.acquiredDom l) = _
       rw [if_neg hne]
-  | restore snap => exact (absurd rfl (hres snap)).elim
+  | restore snap => exact absurd rfl (hres snap)
   | _ => exact ⟨rfl, rfl⟩
 
 /-- The time and domain of the last acquisition of a lock stay over steps that do not acquire it. -/
