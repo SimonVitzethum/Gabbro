@@ -174,15 +174,13 @@ theorem k3m1_memFam_aGuaranteesFree {M : CodeModel} {txt : String} {base : Nat}
       · exact allowed_ne_ctEq_mem (hallowed _ (List.mem_of_getElem? hi)) rfl
       · exact allowed_ne_crypto_mem (hallowed _ (List.mem_of_getElem? hi)) rfl
       · exact allowed_ne_erase_mem (hallowed _ (List.mem_of_getElem? hj)) rfl
-      · have hpend : (s.after (List.take j (emitted CEv.emit es))).devPending = [] :=
-          (memRefInvFree_after_take_emitted F hf hc hinit hr
-            (Nat.le_of_lt (List.getElem?_eq_some_iff.mp hj).1)).2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2
-        rw [hpend] at hfind
+      · have hinv := memRefInvFree_after_take_emitted F hf hc hinit hr
+          (Nat.le_of_lt (List.getElem?_eq_some_iff.mp hj).1)
+        rw [hinv.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2] at hfind
         cases hfind
-      · have hpend : (s.after (List.take i (emitted CEv.emit es))).devPending = [] :=
-          (memRefInvFree_after_take_emitted F hf hc hinit hr
-            (Nat.le_of_lt (List.getElem?_eq_some_iff.mp hi).1)).2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2
-        rw [hpend] at hfind
+      · have hinv := memRefInvFree_after_take_emitted F hf hc hinit hr
+          (Nat.le_of_lt (List.getElem?_eq_some_iff.mp hi).1)
+        rw [hinv.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2] at hfind
         cases hfind
       · exact allowed_ne_erase_mem (hallowed _ (List.mem_of_getElem? hj)) rfl
       · exact allowed_ne_erase_mem (hallowed _ (List.mem_of_getElem? hj)) rfl
