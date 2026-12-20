@@ -234,19 +234,19 @@ theorem hb_append_iff_ends {y : Execution} (hWF : y.WellFormed)
       exact Hb.po ((po_append_iff_ends hWF tail hi hj).mpr hpo)
     | sw hsw =>
       rcases hsw with ⟨hh1, e1, a1, d1, hh2, e2, a2, d2, hiEv, -, -, -, -, -, -, -⟩ |
-        hh | ⟨c, c', d, e, -, hsp, -, -, -⟩ | ⟨c, c', hEnd, hJoin, -⟩ | ⟨-, hpre⟩ | hrev
+        hh | ⟨c, c', d, e, -, hsp, -, -, -⟩ | ⟨c, c', shp, hEnd, hJoin, -⟩ | ⟨-, hpre⟩ | hrev
       · exact (ends_not_access (hcls _ _ hiEv) rfl).elim
       · rw [hHoffY] at hh
         exact Hb.sw (Or.inr (Or.inl ((canonical_append_iff_ends (dom0 := dom0) (dur := dur) hWF tail hi hj).mpr hh)))
       · exact (ends_not_spawn (hcls _ _ hsp) rfl).elim
       · exact (ends_not_join (hcls _ _ hJoin) rfl).elim
-      · rcases hpre with ⟨c, c', hs, e, hpreJ, -⟩ | ⟨c, c', hs, c'', hpreI, -⟩
+      · rcases hpre with ⟨c, c', hs, e, shp, hpreJ, -, -⟩ | ⟨c, c', hs, c'', shp, hpreI, -⟩
         · exact (ends_not_preempt (hcls _ _ hpreJ) rfl).elim
         · exact (ends_not_preempt (hcls _ _ hpreI) rfl).elim
-      · rcases hrev with ⟨hh, e, a, d, c, h2, hiEv, hjEv, hbase, hgen, hlt, hnc, hctx, hns⟩ |
-          ⟨hh, e, c, h2, hiEv, hjEv, hbase, hgen, hlt, hnc, hctx, hns⟩ |
-          ⟨hh, cg, ddg, ag, shpg, c, h2, hiEv, hjEv, hbase, hgen, hlt, hnc, hctx, hns⟩ |
-          ⟨hh, csh, ddsh, shpsh, c, h2, hiEv, hjEv, hbase, hgen, hlt, hnc, hctx, hns⟩
+      · rcases hrev with ⟨hh, e, a, d, c, h2, shp, hiEv, hjEv, hbase, hgen, hlt, hnc, hctx, hns⟩ |
+          ⟨hh, e, c, h2, shp, hiEv, hjEv, hbase, hgen, hlt, hnc, hctx, hns⟩ |
+          ⟨hh, cg, ddg, ag, shpg, c, h2, shp2, hiEv, hjEv, hbase, hgen, hlt, hnc, hctx, hns⟩ |
+          ⟨hh, csh, ddsh, shpsh, c, h2, shp2, hiEv, hjEv, hbase, hgen, hlt, hnc, hctx, hns⟩
         · apply Hb.sw
           apply Or.inr
           apply Or.inr
@@ -254,7 +254,7 @@ theorem hb_append_iff_ends {y : Execution} (hWF : y.WellFormed)
           apply Or.inr
           apply Or.inr
           apply Or.inl
-          refine ⟨hh, e, a, d, c, h2, ?_, ?_, hbase, hgen, hlt, ?_, hctx, ?_⟩
+          refine ⟨hh, e, a, d, c, h2, shp, ?_, ?_, hbase, hgen, hlt, ?_, hctx, ?_⟩
           · exact (hevZ _ hi).trans hiEv
           · exact (hevZ _ hj).trans hjEv
           · intro k hk1 hk2 hkcr
@@ -269,7 +269,7 @@ theorem hb_append_iff_ends {y : Execution} (hWF : y.WellFormed)
           apply Or.inr
           apply Or.inr
           apply Or.inl
-          refine ⟨hh, e, c, h2, ?_, ?_, hbase, hgen, hlt, ?_, hctx, ?_⟩
+          refine ⟨hh, e, c, h2, shp, ?_, ?_, hbase, hgen, hlt, ?_, hctx, ?_⟩
           · exact (hevZ _ hi).trans hiEv
           · exact (hevZ _ hj).trans hjEv
           · intro k hk1 hk2 hkcr
@@ -285,7 +285,7 @@ theorem hb_append_iff_ends {y : Execution} (hWF : y.WellFormed)
           apply Or.inr
           apply Or.inr
           apply Or.inl
-          refine ⟨hh, cg, ddg, ag, shpg, c, h2, ?_, ?_, hbase, hgen, hlt, ?_, hctx, ?_⟩
+          refine ⟨hh, cg, ddg, ag, shpg, c, h2, shp2, ?_, ?_, hbase, hgen, hlt, ?_, hctx, ?_⟩
           · exact (hevZ _ hi).trans hiEv
           · exact (hevZ _ hj).trans hjEv
           · intro k hk1 hk2 hkcr
@@ -301,7 +301,7 @@ theorem hb_append_iff_ends {y : Execution} (hWF : y.WellFormed)
           apply Or.inr
           apply Or.inr
           apply Or.inr
-          refine ⟨hh, csh, ddsh, shpsh, c, h2, ?_, ?_, hbase, hgen, hlt, ?_, hctx, ?_⟩
+          refine ⟨hh, csh, ddsh, shpsh, c, h2, shp2, ?_, ?_, hbase, hgen, hlt, ?_, hctx, ?_⟩
           · exact (hevZ _ hi).trans hiEv
           · exact (hevZ _ hj).trans hjEv
           · intro k hk1 hk2 hkcr
@@ -320,20 +320,20 @@ theorem hb_append_iff_ends {y : Execution} (hWF : y.WellFormed)
       exact Hb.po ((po_append_iff_ends hWF tail hi hj).mp hpo)
     | sw hsw =>
       rcases hsw with ⟨hh1, e1, a1, d1, hh2, e2, a2, d2, hiEv, -, -, -, -, -, -, -⟩ |
-        hh | ⟨c, c', d, e, -, hsp, -, -, -⟩ | ⟨c, c', hEnd, hJoin, -⟩ | ⟨-, hpre⟩ | hrev
+        hh | ⟨c, c', d, e, -, hsp, -, -, -⟩ | ⟨c, c', shp, hEnd, hJoin, -⟩ | ⟨-, hpre⟩ | hrev
       · exact (ends_not_access (hclsZ _ _ hi hiEv) rfl).elim
       · have hhY : canonicalHandoff y.event _ _ :=
           (canonical_append_iff_ends (dom0 := dom0) (dur := dur) hWF tail hi hj).mp hh
         exact Hb.sw (Or.inr (Or.inl (by rw [hHoffY]; exact hhY)))
       · exact (ends_not_spawn (hclsZ _ _ hi hsp) rfl).elim
       · exact (ends_not_join (hclsZ _ _ hj hJoin) rfl).elim
-      · rcases hpre with ⟨c, c', hs, e, hpreJ, -⟩ | ⟨c, c', hs, c'', hpreI, -⟩
+      · rcases hpre with ⟨c, c', hs, e, shp, hpreJ, -, -⟩ | ⟨c, c', hs, c'', shp, hpreI, -⟩
         · exact (ends_not_preempt (hclsZ _ _ hj hpreJ) rfl).elim
         · exact (ends_not_preempt (hclsZ _ _ hi hpreI) rfl).elim
-      · rcases hrev with ⟨hh, e, a, d, c, h2, hiEv, hjEv, hbase, hgen, hlt, hnc, hctx, hns⟩ |
-          ⟨hh, e, c, h2, hiEv, hjEv, hbase, hgen, hlt, hnc, hctx, hns⟩ |
-          ⟨hh, cg, ddg, ag, shpg, c, h2, hiEv, hjEv, hbase, hgen, hlt, hnc, hctx, hns⟩ |
-          ⟨hh, csh, ddsh, shpsh, c, h2, hiEv, hjEv, hbase, hgen, hlt, hnc, hctx, hns⟩
+      · rcases hrev with ⟨hh, e, a, d, c, h2, shp, hiEv, hjEv, hbase, hgen, hlt, hnc, hctx, hns⟩ |
+          ⟨hh, e, c, h2, shp, hiEv, hjEv, hbase, hgen, hlt, hnc, hctx, hns⟩ |
+          ⟨hh, cg, ddg, ag, shpg, c, h2, shp2, hiEv, hjEv, hbase, hgen, hlt, hnc, hctx, hns⟩ |
+          ⟨hh, csh, ddsh, shpsh, c, h2, shp2, hiEv, hjEv, hbase, hgen, hlt, hnc, hctx, hns⟩
         · apply Hb.sw
           apply Or.inr
           apply Or.inr
@@ -341,7 +341,7 @@ theorem hb_append_iff_ends {y : Execution} (hWF : y.WellFormed)
           apply Or.inr
           apply Or.inr
           apply Or.inl
-          refine ⟨hh, e, a, d, c, h2, ?_, ?_, hbase, hgen, hlt, ?_, hctx, ?_⟩
+          refine ⟨hh, e, a, d, c, h2, shp, ?_, ?_, hbase, hgen, hlt, ?_, hctx, ?_⟩
           · exact (hevZ _ hi).symm.trans hiEv
           · exact (hevZ _ hj).symm.trans hjEv
           · intro k hk1 hk2 hkcr
@@ -356,7 +356,7 @@ theorem hb_append_iff_ends {y : Execution} (hWF : y.WellFormed)
           apply Or.inr
           apply Or.inr
           apply Or.inl
-          refine ⟨hh, e, c, h2, ?_, ?_, hbase, hgen, hlt, ?_, hctx, ?_⟩
+          refine ⟨hh, e, c, h2, shp, ?_, ?_, hbase, hgen, hlt, ?_, hctx, ?_⟩
           · exact (hevZ _ hi).symm.trans hiEv
           · exact (hevZ _ hj).symm.trans hjEv
           · intro k hk1 hk2 hkcr
@@ -372,7 +372,7 @@ theorem hb_append_iff_ends {y : Execution} (hWF : y.WellFormed)
           apply Or.inr
           apply Or.inr
           apply Or.inl
-          refine ⟨hh, cg, ddg, ag, shpg, c, h2, ?_, ?_, hbase, hgen, hlt, ?_, hctx, ?_⟩
+          refine ⟨hh, cg, ddg, ag, shpg, c, h2, shp2, ?_, ?_, hbase, hgen, hlt, ?_, hctx, ?_⟩
           · exact (hevZ _ hi).symm.trans hiEv
           · exact (hevZ _ hj).symm.trans hjEv
           · intro k hk1 hk2 hkcr
@@ -388,7 +388,7 @@ theorem hb_append_iff_ends {y : Execution} (hWF : y.WellFormed)
           apply Or.inr
           apply Or.inr
           apply Or.inr
-          refine ⟨hh, csh, ddsh, shpsh, c, h2, ?_, ?_, hbase, hgen, hlt, ?_, hctx, ?_⟩
+          refine ⟨hh, csh, ddsh, shpsh, c, h2, shp2, ?_, ?_, hbase, hgen, hlt, ?_, hctx, ?_⟩
           · exact (hevZ _ hi).symm.trans hiEv
           · exact (hevZ _ hj).symm.trans hjEv
           · intro k hk1 hk2 hkcr
