@@ -113,7 +113,7 @@ theorem out_rowsFacts {M : CodeModel} (hE : M.elaborate = elaborateText)
     {h : Hw} (hrows : M.rowsHold p_out h) :
     h.confined 1 = true ∧ h.pageWords ≠ 0 ∧ h.pageWords ≤ 2 ^ 9 ∧
       h.dmaCoherent = true ∧ h.iommuFlushOnRevoke = true ∧ h.noSignals = true := by
-  have hmem : ∀ i ∈ [32, 304, 7, 3, 18, 13, 21, 22], (catalogue i).holds h := by
+  have hmem : ∀ i ∈ [32, 304, 7, 3, 18, 13, 21, 22, 29, 30], (catalogue i).holds h := by
     intro i hi
     exact hrows.1 i (by rw [out_rowsOf hE]; exact hi)
   have h32 := hmem 32 List.mem_cons_self

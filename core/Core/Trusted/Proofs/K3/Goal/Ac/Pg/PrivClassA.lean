@@ -18,6 +18,7 @@ open Gabbro.Core.Axiomatic
 
 /-- Step classification at `p_priv` from a free start. -/
 theorem priv_class_free {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaults = false)
+    (hstable : hw.stableHw = true)
     {u : CSys} (hu : InvPrivFree u) {e : Option CEv} {v : CSys}
     (hs : CStep (elaborateText p_priv) (Decl.ofText p_priv) hw u e v) :
     InvPrivFree v ∧ PrivEvForm u e ∧ (∀ st ∈ CEv.emit e, AllowedPrivFree st) := by
@@ -49,7 +50,7 @@ theorem priv_class_free {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaults = 
             (u.ctl 0).pc = 33 ∨ (u.ctl 0).pc = 34 ∨ (u.ctl 0).pc = 35) hC
         exact ⟨hinv, hev, priv_allowed_emit hev⟩
   | env houtStep =>
-    rcases priv_outside_free hf hcore hpend houtStep with
+    rcases priv_outside_free hf hstable hcore hpend houtStep with
       (⟨c, m, rfl, hc0, hl, hp⟩ | rfl | ⟨l, rfl⟩)
     · subst hc0
       have hev : PrivEvForm u (some (.env (.recv 0 m))) := Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨m,
@@ -117,11 +118,19 @@ theorem priv_class_free {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaults = 
       (Or.inr (Or.inr (Or.inr ⟨cellS, wS, rfl⟩)))))))))
     exact ⟨hu', hev, priv_allowed_emit hev⟩
   | glitch hfin hcpu hout hstarted hended =>
-    rw [hc] at hcpu
-    cases hcpu
+    rcases hcpu with h | h <;>
+      first
+        | exact absurd h (fun hh => by rw [hc] at hh; cases hh)
+        | exact absurd h (fun hh => by rw [hstable] at hh; cases hh)
+  | clockJump _ =>
+    refine ⟨hu', Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (
+        Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (⟨_, _, rfl⟩)))))))))))), ?_⟩
+    exact priv_allowed_emit (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (
+        Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (⟨_, _, rfl⟩)))))))))))))
 
 /-- Reachable-state classification at `p_priv` from a free start. -/
-theorem priv_class_reaches {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaults = false) :
+theorem priv_class_reaches {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaults = false)
+    (hstable : hw.stableHw = true) :
     ∀ {s : CSys} {es : List (Option CEv)} {u : CSys}, InvPrivFree s →
     ReachesBy (CStep (elaborateText p_priv) (Decl.ofText p_priv) hw) s es u →
     InvPrivFree u ∧ (∀ e ∈ es, ∃ s, PrivEvForm s e) ∧
@@ -135,7 +144,7 @@ theorem priv_class_reaches {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaults
     · intro st hst
       cases hst
   | cons e hstep _ ih =>
-    obtain ⟨hinv, hev, hemit⟩ := priv_class_free hf hc hs hstep
+    obtain ⟨hinv, hev, hemit⟩ := priv_class_free hf hc hstable hs hstep
     obtain ⟨ihinv, ihevs, ihsteps⟩ := ih hinv
     refine ⟨ihinv, ?_, ?_⟩
     · intro e' he'

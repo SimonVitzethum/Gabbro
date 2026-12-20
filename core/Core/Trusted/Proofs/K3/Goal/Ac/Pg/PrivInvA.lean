@@ -176,6 +176,11 @@ theorem priv_outside_free {hw : Hw} (hf : hw.faults = false) (hstable : hw.stabl
       ∃ l, r = .writeBack l := by
   have hout := priv_decl_outside
   have hqlab := priv_decl_qlabel
+  have hdev : ∀ c, (Decl.ofText p_priv).device c = false := by
+    intro c
+    show (declLines p_priv).any (fun l => match l with | .device _ c' _ => c' == c | _ => false) = false
+    rw [pPriv_text.1]
+    rfl
   cases r <;> simp only [OutsideStep, hout, hf, hstable, Bool.false_eq_true, Bool.true_eq_false, false_or, false_and] at hOut
   · refine Or.inl ⟨_, _, rfl, ?_, ?_, hOut.2.2⟩
     · have hst := hOut.1
@@ -190,11 +195,7 @@ theorem priv_outside_free {hw : Hw} (hf : hw.faults = false) (hstable : hw.stabl
   · obtain ⟨-, c, v, hmem, -⟩ := hOut
     rw [hpend] at hmem
     cases hmem
-  · have hd0 : (Decl.ofText p_priv).device _ = false := by
-      show (declLines p_priv).any (fun l => match l with | .device _ c' _ => c' == _ | _ => false) = false
-      rw [pPriv_text.1]
-      rfl
-    rw [hd0] at hOut
+  · rw [hdev] at hOut
     cases hOut.1
 
 end Gabbro.Core.Goal.M1.Ac

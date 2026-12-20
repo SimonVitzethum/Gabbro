@@ -12,6 +12,7 @@ open Gabbro.Core.Axiomatic
 
 /-- Memory safety at `p_guess` from a free start. -/
 theorem guess_memorySafe_free {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaults = false)
+    (hstable : hw.stableHw = true)
     {s0 : CSys} (hinit : InvGuessFree s0)
     {es : List (Option CEv)} {u : CSys}
     (hr : ReachesBy (CStep (elaborateText p_guess) (Decl.ofText p_guess) hw) s0 es u) :
@@ -20,12 +21,12 @@ theorem guess_memorySafe_free {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFau
     (P := fun s r => memorySafeAt s r)
     (by
       intro u e v hu hstep
-      obtain ⟨hinv, hev, -⟩ := guess_class_free hf hc hu hstep
+      obtain ⟨hinv, hev, -⟩ := guess_class_free hf hc hstable hu hstep
       refine ⟨hinv, ?_⟩
       rcases hev with (⟨d, cell, w, vv, rd, rfl, -⟩ | ⟨d, cell, w, vv, rd, rfl, -⟩ |
         ⟨d, cell, w, vv, rd, v, rfl, -⟩ |
         ⟨d, cell, w, vv, rd, rfl⟩ | ⟨d, cell, w, vv, rd, rfl, -⟩ | ⟨m, rfl, -, -⟩ | rfl |
-        ⟨l, rfl⟩ | ⟨pc, n, cell, w, sc, ds, rfl, -⟩ | ⟨cell, w, rfl⟩)
+        ⟨l, rfl⟩ | ⟨pc, n, cell, w, sc, ds, rfl, -⟩ | ⟨cell, w, rfl⟩ | ⟨c, d, rfl⟩)
       · have hemit : CEv.emit (some (.act 0 (some (.ask 0 0)) vv d cell w rd)) =
             [.ask 0 0, .tick 0 d rd, .touch 0 cell w] := rfl
         rw [hemit]
@@ -67,12 +68,15 @@ theorem guess_memorySafe_free {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFau
         exact Gabbro.Core.Goal.M1.Inout.allSteps_cons True.intro Gabbro.Core.Goal.M1.Inout.allSteps_nil
       · have hemit : CEv.emit (some (.noise cell w)) = [.noise cell w] := rfl
         rw [hemit]
+        exact Gabbro.Core.Goal.M1.Inout.allSteps_cons True.intro Gabbro.Core.Goal.M1.Inout.allSteps_nil
+      · have hemit : CEv.emit (some (.clockJump c d)) = [.clockJump c d] := rfl
+        rw [hemit]
         exact Gabbro.Core.Goal.M1.Inout.allSteps_cons True.intro Gabbro.Core.Goal.M1.Inout.allSteps_nil)
     hinit hr).2
   exact hall
 
 /-- Ask-once at `p_guess` from a free start. -/
-theorem guess_askOnce_free {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaults = false)
+theorem guess_askOnce_free {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaults = false) (hstable : hw.stableHw = true)
     {s0 : CSys} (hinit : InvGuessFree s0)
     {es : List (Option CEv)} {u : CSys}
     (hr : ReachesBy (CStep (elaborateText p_guess) (Decl.ofText p_guess) hw) s0 es u) :
@@ -84,13 +88,13 @@ theorem guess_askOnce_free {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaults
       | _ => True)
     (by
       intro u e v hu hstep
-      obtain ⟨hinv, hev, -⟩ := guess_class_free hf hc hu hstep
+      obtain ⟨hinv, hev, -⟩ := guess_class_free hf hc hstable hu hstep
       obtain ⟨_, _, _, _, _, _, _, _, hask0, hask1, hask2, _, _⟩ := hu
       refine ⟨hinv, ?_⟩
       rcases hev with (⟨d, cell, w, vv, rd, rfl, hpc⟩ | ⟨d, cell, w, vv, rd, rfl, hpc⟩ |
         ⟨d, cell, w, vv, rd, v, rfl, -⟩ |
         ⟨d, cell, w, vv, rd, rfl⟩ | ⟨d, cell, w, vv, rd, rfl, -⟩ | ⟨m, rfl, -, -⟩ | rfl |
-        ⟨l, rfl⟩ | ⟨pc, n, cell, w, sc, ds, rfl, -⟩ | ⟨cell, w, rfl⟩)
+        ⟨l, rfl⟩ | ⟨pc, n, cell, w, sc, ds, rfl, -⟩ | ⟨cell, w, rfl⟩ | ⟨c, d, rfl⟩)
       · have hemit : CEv.emit (some (.act 0 (some (.ask 0 0)) vv d cell w rd)) =
             [.ask 0 0, .tick 0 d rd, .touch 0 cell w] := rfl
         rw [hemit]
@@ -140,12 +144,15 @@ theorem guess_askOnce_free {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaults
         exact Gabbro.Core.Goal.M1.Inout.allSteps_cons True.intro Gabbro.Core.Goal.M1.Inout.allSteps_nil
       · have hemit : CEv.emit (some (.noise cell w)) = [.noise cell w] := rfl
         rw [hemit]
+        exact Gabbro.Core.Goal.M1.Inout.allSteps_cons True.intro Gabbro.Core.Goal.M1.Inout.allSteps_nil
+      · have hemit : CEv.emit (some (.clockJump c d)) = [.clockJump c d] := rfl
+        rw [hemit]
         exact Gabbro.Core.Goal.M1.Inout.allSteps_cons True.intro Gabbro.Core.Goal.M1.Inout.allSteps_nil)
     hinit hr).2
   exact hall
 
 /-- Ask provenance at `p_guess` from a free start. -/
-theorem guess_askProv_free {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaults = false)
+theorem guess_askProv_free {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaults = false) (hstable : hw.stableHw = true)
     {s0 : CSys} (hinit : InvGuessFree s0)
     {es : List (Option CEv)} {u : CSys}
     (hr : ReachesBy (CStep (elaborateText p_guess) (Decl.ofText p_guess) hw) s0 es u) :
@@ -154,13 +161,13 @@ theorem guess_askProv_free {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaults
     (P := fun s r => askProvenanceAt s r)
     (by
       intro u e v hu hstep
-      obtain ⟨hinv, hev, -⟩ := guess_class_free hf hc hu hstep
+      obtain ⟨hinv, hev, -⟩ := guess_class_free hf hc hstable hu hstep
       obtain ⟨_, _, _, _, _, _, _, _, hask0, hask1, hask2, _, _⟩ := hu
       refine ⟨hinv, ?_⟩
       rcases hev with (⟨d, cell, w, vv, rd, rfl, hpc⟩ | ⟨d, cell, w, vv, rd, rfl, hpc⟩ |
         ⟨d, cell, w, vv, rd, v, rfl, -⟩ |
         ⟨d, cell, w, vv, rd, rfl⟩ | ⟨d, cell, w, vv, rd, rfl, -⟩ | ⟨m, rfl, -, -⟩ | rfl |
-        ⟨l, rfl⟩ | ⟨pc, n, cell, w, sc, ds, rfl, -⟩ | ⟨cell, w, rfl⟩)
+        ⟨l, rfl⟩ | ⟨pc, n, cell, w, sc, ds, rfl, -⟩ | ⟨cell, w, rfl⟩ | ⟨c, d, rfl⟩)
       · have hemit : CEv.emit (some (.act 0 (some (.ask 0 0)) vv d cell w rd)) =
             [.ask 0 0, .tick 0 d rd, .touch 0 cell w] := rfl
         rw [hemit]
@@ -210,12 +217,16 @@ theorem guess_askProv_free {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaults
         exact Gabbro.Core.Goal.M1.Inout.allSteps_cons True.intro Gabbro.Core.Goal.M1.Inout.allSteps_nil
       · have hemit : CEv.emit (some (.noise cell w)) = [.noise cell w] := rfl
         rw [hemit]
+        exact Gabbro.Core.Goal.M1.Inout.allSteps_cons True.intro Gabbro.Core.Goal.M1.Inout.allSteps_nil
+      · have hemit : CEv.emit (some (.clockJump c d)) = [.clockJump c d] := rfl
+        rw [hemit]
         exact Gabbro.Core.Goal.M1.Inout.allSteps_cons True.intro Gabbro.Core.Goal.M1.Inout.allSteps_nil)
     hinit hr).2
   exact hall
 
 /-- Leak freedom at `p_guess` from a free start. -/
 theorem guess_leakFree_free {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaults = false)
+    (hstable : hw.stableHw = true)
     {s0 : CSys} (hinit : InvGuessFree s0)
     {es : List (Option CEv)} {u : CSys}
     (hr : ReachesBy (CStep (elaborateText p_guess) (Decl.ofText p_guess) hw) s0 es u) :
@@ -224,7 +235,7 @@ theorem guess_leakFree_free {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFault
     (P := fun s r => leakFreeAt s r)
     (by
       intro u e v hu hstep
-      obtain ⟨hinv, hev, -⟩ := guess_class_free hf hc hu hstep
+      obtain ⟨hinv, hev, -⟩ := guess_class_free hf hc hstable hu hstep
       obtain ⟨hcore, _, _, _, _, _, _, _, _, _, _, _, _⟩ := hu
       obtain ⟨_, _, _, _, _, _, _, hlocks, hticket, hheld, _, _, _, _, _, _, _, _, _⟩ :=
         hcore
@@ -232,7 +243,7 @@ theorem guess_leakFree_free {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFault
       rcases hev with (⟨d, cell, w, vv, rd, rfl, -⟩ | ⟨d, cell, w, vv, rd, rfl, -⟩ |
         ⟨d, cell, w, vv, rd, v, rfl, -⟩ |
         ⟨d, cell, w, vv, rd, rfl⟩ | ⟨d, cell, w, vv, rd, rfl, -⟩ | ⟨m, rfl, -, -⟩ | rfl |
-        ⟨l, rfl⟩ | ⟨pc, n, cell, w, sc, ds, rfl, -⟩ | ⟨cell, w, rfl⟩)
+        ⟨l, rfl⟩ | ⟨pc, n, cell, w, sc, ds, rfl, -⟩ | ⟨cell, w, rfl⟩ | ⟨c, d, rfl⟩)
       · have hemit : CEv.emit (some (.act 0 (some (.ask 0 0)) vv d cell w rd)) =
             [.ask 0 0, .tick 0 d rd, .touch 0 cell w] := rfl
         rw [hemit]
@@ -282,6 +293,9 @@ theorem guess_leakFree_free {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFault
         rw [hemit]
         exact Gabbro.Core.Goal.M1.Inout.allSteps_cons True.intro Gabbro.Core.Goal.M1.Inout.allSteps_nil
       · have hemit : CEv.emit (some (.noise cell w)) = [.noise cell w] := rfl
+        rw [hemit]
+        exact Gabbro.Core.Goal.M1.Inout.allSteps_cons True.intro Gabbro.Core.Goal.M1.Inout.allSteps_nil
+      · have hemit : CEv.emit (some (.clockJump c d)) = [.clockJump c d] := rfl
         rw [hemit]
         exact Gabbro.Core.Goal.M1.Inout.allSteps_cons True.intro Gabbro.Core.Goal.M1.Inout.allSteps_nil)
     hinit hr).2
