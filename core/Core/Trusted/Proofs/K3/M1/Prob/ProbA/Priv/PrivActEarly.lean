@@ -21,9 +21,11 @@ open Gabbro.Core.Ref
 /-- Acting-step classification at `p_priv` in the early range. -/
 theorem priv_act_class_early {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaults = false)
     {u : CSys} (hu : InvPriv u)
-    (hpcr : (u.ctl 0).pc = 10 ∨ (u.ctl 0).pc = 11 ∨ (u.ctl 0).pc = 12 ∨
-      (u.ctl 0).pc = 13 ∨ (u.ctl 0).pc = 14 ∨ (u.ctl 0).pc = 15 ∨ (u.ctl 0).pc = 16 ∨
-      (u.ctl 0).pc = 17 ∨ (u.ctl 0).pc = 18 ∨ (u.ctl 0).pc = 19 ∨ (u.ctl 0).pc = 20)
+    (hpcr : (u.ctl 0).pc = pPrivD.length ∨ (u.ctl 0).pc = pPrivD.length + 1 ∨ (u.ctl 0).pc = pPrivD.length + 2 ∨
+      (u.ctl 0).pc = pPrivD.length + 3 ∨ (u.ctl 0).pc = pPrivD.length + 4 ∨ (u.ctl 0).pc = pPrivD.length + 5
+      ∨ (u.ctl 0).pc = pPrivD.length + 6 ∨
+      (u.ctl 0).pc = pPrivD.length + 7 ∨ (u.ctl 0).pc = pPrivD.length + 8 ∨ (u.ctl 0).pc = pPrivD.length + 9
+      ∨ (u.ctl 0).pc = pPrivD.length + 10)
     {r : Option Step} {vv : Bool} {d cell w : Nat} {rd : Bool} {v : CSys}
     (hs : CStep (elaborateText p_priv) (Decl.ofText p_priv) hw u
       (some (.act 0 r vv d cell w rd)) v) :
@@ -32,9 +34,9 @@ theorem priv_act_class_early {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaul
     newestReceived v.ref 0 1 = newestReceived u.ref 0 1 ∧
     newestReceived v.ref 0 2 = newestReceived u.ref 0 2 ∧
     u.ref.ended 0 = false ∧
-    ((v.ctl 0).msg 1 = (u.ctl 0).msg 1 ∨ (u.ctl 0).pc = 14 ∨ (u.ctl 0).pc = 17 ∨
-      (u.ctl 0).pc = 20) ∧
-    ((v.ctl 0).pc = (u.ctl 0).pc + 1 ∨ ((u.ctl 0).pc = 35 ∧ (v.ctl 0).pc = 35)) := by
+    ((v.ctl 0).msg 1 = (u.ctl 0).msg 1 ∨ (u.ctl 0).pc = pPrivD.length + 4 ∨ (u.ctl 0).pc = pPrivD.length + 7 ∨
+      (u.ctl 0).pc = pPrivD.length + 10) ∧
+    ((v.ctl 0).pc = (u.ctl 0).pc + 1 ∨ ((u.ctl 0).pc = pPrivD.length + 25 ∧ (v.ctl 0).pc = pPrivD.length + 25)) := by
   have hu' := hu
   obtain ⟨hcore, hctlOther, hendedOther, hreg0, hreg1, hphase⟩ := hu
   cases hs with
@@ -88,7 +90,7 @@ theorem priv_act_class_early {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaul
         rw [updAtSelf]
     · -- const `8` at `5` to `6`
       rw [hpc, priv_instr_elab] at hinstr
-      simp only [show ¬((11 : Nat) = 10) by omega, ↓reduceIte, Option.some.injEq] at hinstr
+      simp only [show ¬(pPrivD.length + 1 = pPrivD.length) by omega, ↓reduceIte, Option.some.injEq] at hinstr
       subst hinstr
       cases hexec
       refine ⟨ ⟨?_,
@@ -108,7 +110,8 @@ theorem priv_act_class_early {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaul
         rw [updAtSelf]
     · -- const `9` at `6` to `7`
       rw [hpc, priv_instr_elab] at hinstr
-      simp only [show ¬((12 : Nat) = 10) by omega, show ¬((12 : Nat) = 11) by omega,
+      simp only [show ¬(pPrivD.length + 2 = pPrivD.length) by omega,
+        show ¬(pPrivD.length + 2 = pPrivD.length + 1) by omega,
         ↓reduceIte, Option.some.injEq] at hinstr
       subst hinstr
       cases hexec
@@ -129,8 +132,9 @@ theorem priv_act_class_early {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaul
         rw [updAtSelf]
     · -- ask at `7` to `8`
       rw [hpc, priv_instr_elab] at hinstr
-      simp only [show ¬((13 : Nat) = 10) by omega, show ¬((13 : Nat) = 11) by omega,
-        show ¬((13 : Nat) = 12) by omega, ↓reduceIte, Option.some.injEq] at hinstr
+      simp only [show ¬(pPrivD.length + 3 = pPrivD.length) by omega,
+        show ¬(pPrivD.length + 3 = pPrivD.length + 1) by omega,
+        show ¬(pPrivD.length + 3 = pPrivD.length + 2) by omega, ↓reduceIte, Option.some.injEq] at hinstr
       subst hinstr
       cases hexec
       refine ⟨ ⟨?_,
@@ -142,8 +146,10 @@ theorem priv_act_class_early {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaul
       · exact congrArg (· + 1) hpc
     · -- take at `8` to `9`
       rw [hpc, priv_instr_elab] at hinstr
-      simp only [show ¬((14 : Nat) = 10) by omega, show ¬((14 : Nat) = 11) by omega,
-        show ¬((14 : Nat) = 12) by omega, show ¬((14 : Nat) = 13) by omega, ↓reduceIte,
+      simp only [show ¬(pPrivD.length + 4 = pPrivD.length) by omega,
+        show ¬(pPrivD.length + 4 = pPrivD.length + 1) by omega,
+        show ¬(pPrivD.length + 4 = pPrivD.length + 2) by omega,
+        show ¬(pPrivD.length + 4 = pPrivD.length + 3) by omega, ↓reduceIte,
         Option.some.injEq] at hinstr
       subst hinstr
       cases hexec
@@ -170,9 +176,10 @@ theorem priv_act_class_early {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaul
             (newestReceived_some_mem hnew).2⟩
     · -- message payload at `9` to `10`
       rw [hpc, priv_instr_elab] at hinstr
-      simp only [show ¬((15 : Nat) = 10) by omega, show ¬((15 : Nat) = 11) by omega,
-        show ¬((15 : Nat) = 12) by omega, show ¬((15 : Nat) = 13) by omega,
-        show ¬((15 : Nat) = 14) by omega, ↓reduceIte, Option.some.injEq] at hinstr
+      simp only [show ¬(pPrivD.length + 5 = pPrivD.length) by omega,
+        show ¬(pPrivD.length + 5 = pPrivD.length + 1) by omega,
+        show ¬(pPrivD.length + 5 = pPrivD.length + 2) by omega, show ¬(pPrivD.length + 5 = pPrivD.length + 3) by omega,
+        show ¬(pPrivD.length + 5 = pPrivD.length + 4) by omega, ↓reduceIte, Option.some.injEq] at hinstr
       subst hinstr
       cases hexec
       refine ⟨ ⟨?_,
@@ -211,9 +218,11 @@ theorem priv_act_class_early {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaul
             exact priv_refCore_payload_lt hcore hmem
     · -- ask at `10` to `11`
       rw [hpc, priv_instr_elab] at hinstr
-      simp only [show ¬((16 : Nat) = 10) by omega, show ¬((16 : Nat) = 11) by omega,
-        show ¬((16 : Nat) = 12) by omega, show ¬((16 : Nat) = 13) by omega,
-        show ¬((16 : Nat) = 14) by omega, show ¬((16 : Nat) = 15) by omega, ↓reduceIte,
+      simp only [show ¬(pPrivD.length + 6 = pPrivD.length) by omega,
+        show ¬(pPrivD.length + 6 = pPrivD.length + 1) by omega,
+        show ¬(pPrivD.length + 6 = pPrivD.length + 2) by omega, show ¬(pPrivD.length + 6 = pPrivD.length + 3) by omega,
+        show ¬(pPrivD.length + 6 = pPrivD.length + 4) by omega,
+        show ¬(pPrivD.length + 6 = pPrivD.length + 5) by omega, ↓reduceIte,
         Option.some.injEq] at hinstr
       subst hinstr
       cases hexec
@@ -237,10 +246,11 @@ theorem priv_act_class_early {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaul
           rw [Nat.mod_eq_of_lt (priv_refCore_payload_lt hcore hmem)]
     · -- take at `11` to `12`
       rw [hpc, priv_instr_elab] at hinstr
-      simp only [show ¬((17 : Nat) = 10) by omega, show ¬((17 : Nat) = 11) by omega,
-        show ¬((17 : Nat) = 12) by omega, show ¬((17 : Nat) = 13) by omega,
-        show ¬((17 : Nat) = 14) by omega, show ¬((17 : Nat) = 15) by omega,
-        show ¬((17 : Nat) = 16) by omega, ↓reduceIte, Option.some.injEq] at hinstr
+      simp only [show ¬(pPrivD.length + 7 = pPrivD.length) by omega,
+        show ¬(pPrivD.length + 7 = pPrivD.length + 1) by omega,
+        show ¬(pPrivD.length + 7 = pPrivD.length + 2) by omega, show ¬(pPrivD.length + 7 = pPrivD.length + 3) by omega,
+        show ¬(pPrivD.length + 7 = pPrivD.length + 4) by omega, show ¬(pPrivD.length + 7 = pPrivD.length + 5) by omega,
+        show ¬(pPrivD.length + 7 = pPrivD.length + 6) by omega, ↓reduceIte, Option.some.injEq] at hinstr
       subst hinstr
       cases hexec
       have hreg8A : ((u.ctl 0).atJoin (elaborateText p_priv)).reg 8 = 1 := h8
@@ -266,10 +276,12 @@ theorem priv_act_class_early {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaul
             (newestReceived_some_mem hnew).2⟩
     · -- message payload at `12` to `13`
       rw [hpc, priv_instr_elab] at hinstr
-      simp only [show ¬((18 : Nat) = 10) by omega, show ¬((18 : Nat) = 11) by omega,
-        show ¬((18 : Nat) = 12) by omega, show ¬((18 : Nat) = 13) by omega,
-        show ¬((18 : Nat) = 14) by omega, show ¬((18 : Nat) = 15) by omega,
-        show ¬((18 : Nat) = 16) by omega, show ¬((18 : Nat) = 17) by omega, ↓reduceIte,
+      simp only [show ¬(pPrivD.length + 8 = pPrivD.length) by omega,
+        show ¬(pPrivD.length + 8 = pPrivD.length + 1) by omega,
+        show ¬(pPrivD.length + 8 = pPrivD.length + 2) by omega, show ¬(pPrivD.length + 8 = pPrivD.length + 3) by omega,
+        show ¬(pPrivD.length + 8 = pPrivD.length + 4) by omega, show ¬(pPrivD.length + 8 = pPrivD.length + 5) by omega,
+        show ¬(pPrivD.length + 8 = pPrivD.length + 6) by omega,
+        show ¬(pPrivD.length + 8 = pPrivD.length + 7) by omega, ↓reduceIte,
         Option.some.injEq] at hinstr
       subst hinstr
       cases hexec
@@ -309,11 +321,12 @@ theorem priv_act_class_early {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaul
             exact priv_refCore_payload_lt hcore hmem
     · -- ask at `13` to `14`
       rw [hpc, priv_instr_elab] at hinstr
-      simp only [show ¬((19 : Nat) = 10) by omega, show ¬((19 : Nat) = 11) by omega,
-        show ¬((19 : Nat) = 12) by omega, show ¬((19 : Nat) = 13) by omega,
-        show ¬((19 : Nat) = 14) by omega, show ¬((19 : Nat) = 15) by omega,
-        show ¬((19 : Nat) = 16) by omega, show ¬((19 : Nat) = 17) by omega,
-        show ¬((19 : Nat) = 18) by omega, ↓reduceIte, Option.some.injEq] at hinstr
+      simp only [show ¬(pPrivD.length + 9 = pPrivD.length) by omega,
+        show ¬(pPrivD.length + 9 = pPrivD.length + 1) by omega,
+        show ¬(pPrivD.length + 9 = pPrivD.length + 2) by omega, show ¬(pPrivD.length + 9 = pPrivD.length + 3) by omega,
+        show ¬(pPrivD.length + 9 = pPrivD.length + 4) by omega, show ¬(pPrivD.length + 9 = pPrivD.length + 5) by omega,
+        show ¬(pPrivD.length + 9 = pPrivD.length + 6) by omega, show ¬(pPrivD.length + 9 = pPrivD.length + 7) by omega,
+        show ¬(pPrivD.length + 9 = pPrivD.length + 8) by omega, ↓reduceIte, Option.some.injEq] at hinstr
       subst hinstr
       cases hexec
       refine ⟨ ⟨?_,
@@ -336,11 +349,16 @@ theorem priv_act_class_early {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaul
           rw [Nat.mod_eq_of_lt (priv_refCore_payload_lt hcore hmem)]
     · -- take at `14` to `15`
       rw [hpc, priv_instr_elab] at hinstr
-      simp only [show ¬((20 : Nat) = 10) by omega, show ¬((20 : Nat) = 11) by omega,
-        show ¬((20 : Nat) = 12) by omega, show ¬((20 : Nat) = 13) by omega,
-        show ¬((20 : Nat) = 14) by omega, show ¬((20 : Nat) = 15) by omega,
-        show ¬((20 : Nat) = 16) by omega, show ¬((20 : Nat) = 17) by omega,
-        show ¬((20 : Nat) = 18) by omega, show ¬((20 : Nat) = 19) by omega, ↓reduceIte,
+      simp only [show ¬(pPrivD.length + 10 = pPrivD.length) by omega,
+        show ¬(pPrivD.length + 10 = pPrivD.length + 1) by omega,
+        show ¬(pPrivD.length + 10 = pPrivD.length + 2) by omega,
+        show ¬(pPrivD.length + 10 = pPrivD.length + 3) by omega,
+        show ¬(pPrivD.length + 10 = pPrivD.length + 4) by omega,
+        show ¬(pPrivD.length + 10 = pPrivD.length + 5) by omega,
+        show ¬(pPrivD.length + 10 = pPrivD.length + 6) by omega,
+        show ¬(pPrivD.length + 10 = pPrivD.length + 7) by omega,
+        show ¬(pPrivD.length + 10 = pPrivD.length + 8) by omega,
+        show ¬(pPrivD.length + 10 = pPrivD.length + 9) by omega, ↓reduceIte,
         Option.some.injEq] at hinstr
       subst hinstr
       cases hexec
