@@ -322,7 +322,7 @@ theorem readStep_loadB11 {M : CodeModel} (hE : M.elaborate = elaborateText)
 
 /-- Trace A as an execution. -/
 noncomputable def r286raceRunXA {M : CodeModel} : Execution :=
-  Execution.ofList r286raceRunEvsA (M.initDom r286race) (durableOfText r286race)
+  Execution.ofList (r286raceRunEvsA (M := M)) (M.initDom r286race) (durableOfText r286race)
 
 /-- Trace B as an execution. -/
 noncomputable def r286raceRunXB {M : CodeModel} : Execution :=
