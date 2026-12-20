@@ -256,7 +256,7 @@ theorem rowsOf_inout {M : CodeModel} (hE : M.elaborate = elaborateText)
         ds.filterMap (fun d => match d with
           | .row i => some i
           | .constTime n => some (32 * n + 6)
-          | _ => none) = [] := by
+          | x => none) = [] := by
       intro ds hd
       induction ds with
       | nil => rfl
@@ -273,7 +273,8 @@ theorem rowsOf_inout {M : CodeModel} (hE : M.elaborate = elaborateText)
       | cons d ds ih =>
         obtain ⟨ch, q, side, ts, rfl⟩ := hsess d List.mem_cons_self
         simp only [List.any_cons, Bool.false_or]
-        exact ih (fun d hd' => hsess d (List.mem_cons_of_mem _ hd'))
+        exact ih (fun d hd' => hds d (List.mem_cons_of_mem _ hd'))
+          (fun d hd' => hsess d (List.mem_cons_of_mem _ hd'))
     rw [key ds hsess, key2]
     rfl
   simp only [CodeModel.rowsOf, hrowstext]

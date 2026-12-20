@@ -128,11 +128,12 @@ theorem cells_none_after {init : State} (hinit : ∀ l, init.cells l = none) {ru
 theorem k3_aGuarantees : ∀ p h, M0.accepts p → M0.rowsHold p h → h.faults = false →
     h.cpuFaults = false → ∀ {es u}, ReachesBy (M0.step p h) (M0.init p) es u →
     M0.AGuarantees p h es := by
-  intro p h haccept _ hf hc es u hr
+  intro p h haccept hrows hf hc es u hr
   have hp : p = p0 := (m0_accepts_iff p).mp haccept
   subst hp
+  have hstable : h.stableHw = true := (p0_rowsHold_faultfree hrows).2.2
   obtain ⟨-, -, hproto, hreach, hbudget, hmem, hhold, hrecover, -, -, -⟩ := p0_declAt
-  obtain ⟨-, -, hallowed⟩ := a_class hf hc p0Inv_init hr
+  obtain ⟨-, -, hallowed⟩ := a_class hf hc hstable p0Inv_init hr
   have hdisj : DisjointRun (M0.start p0) (emitted CEv.emit es) := by
     refine ⟨fun n _ b cell hcell => ?_, fun n _ b b' cell cell' hb _ => ?_⟩
     · have hnone := cells_none_after (init := M0.start p0) (fun l => rfl)
