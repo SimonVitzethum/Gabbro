@@ -574,28 +574,43 @@ theorem witBEventsOf0 {evs : List (Nat × Ev)} (h : witBX.EventsOf 0 evs) : evs 
   have hmem : ∀ p ∈ evs, p ∈ witBEv0 := by
     intro p hp
     obtain ⟨hev, hctx⟩ := h2 p hp
-    rcases witBEvent hev with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ |
-      ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
-    · rcases hctx with ⟨h01, -⟩ | hcr
+    rcases witBEvent hev with ⟨hk, he⟩ | ⟨hk, he⟩ | ⟨hk, he⟩ | ⟨hk, he⟩ |
+      ⟨hk, he⟩ | ⟨hk, he⟩ | ⟨hk, he⟩
+    · have hp2 : p = (0, .recv 1 witBMsg) := Prod.ext hk he
+      subst hp2
+      rcases hctx with ⟨h01, -⟩ | hcr
       · cases h01
       · cases hcr
-    · rcases hctx with ⟨h01, -⟩ | hcr
+    · have hp2 : p = (1, .grant 1 0 witBHandle none 8) := Prod.ext hk he
+      subst hp2
+      rcases hctx with ⟨h01, -⟩ | hcr
       · cases h01
       · cases hcr
-    · simp only [witBEv0, List.mem_cons, List.mem_singleton]
+    · have hp2 : p = (2, .tick 0 0 true) := Prod.ext hk he
+      subst hp2
+      simp only [witBEv0, List.mem_cons, List.mem_singleton]
       exact Or.inl rfl
-    · simp only [witBEv0, List.mem_cons, List.mem_singleton]
+    · have hp2 : p = (3, .touch 0 0 0) := Prod.ext hk he
+      subst hp2
+      simp only [witBEv0, List.mem_cons, List.mem_singleton]
       exact Or.inr (Or.inl rfl)
-    · simp only [witBEv0, List.mem_cons, List.mem_singleton]
+    · have hp2 : p = (4, .access witBHandle ⟨0, .write, 4096, .rlx, 0, none, 0, 0, 0⟩ none 0) :=
+        Prod.ext hk he
+      subst hp2
+      simp only [witBEv0, List.mem_cons, List.mem_singleton]
       exact Or.inr (Or.inr (Or.inl rfl))
-    · simp only [witBEv0, List.mem_cons, List.mem_singleton]
+    · have hp2 : p = (5, .tick 0 0 false) := Prod.ext hk he
+      subst hp2
+      simp only [witBEv0, List.mem_cons, List.mem_singleton]
       exact Or.inr (Or.inr (Or.inr (Or.inl rfl)))
-    · simp only [witBEv0, List.mem_cons, List.mem_singleton]
+    · have hp2 : p = (6, .touch 0 0 0) := Prod.ext hk he
+      subst hp2
+      simp only [witBEv0, List.mem_cons, List.mem_singleton]
       exact Or.inr (Or.inr (Or.inr (Or.inr rfl)))
   have hsuper : ∀ p ∈ witBEv0, p ∈ evs := by
     intro p hp
     simp only [witBEv0, List.mem_cons, List.mem_singleton] at hp
-    rcases hp with rfl | rfl | rfl | rfl | rfl
+    rcases hp with hp | hp | hp | hp | hp <;> subst hp
     · exact h1 2 _ rfl (Or.inl ⟨rfl, rfl⟩)
     · exact h1 3 _ rfl (Or.inl ⟨rfl, rfl⟩)
     · exact h1 4 _ rfl (Or.inl ⟨rfl, rfl⟩)
@@ -604,8 +619,7 @@ theorem witBEventsOf0 {evs : List (Nat × Ev)} (h : witBX.EventsOf 0 evs) : evs 
   have hnodup : ∀ {l : List (Nat × Ev)}, l.Pairwise (fun p q => Hb witBX p.1 q.1) → l.Nodup := by
     intro l
     induction l with
-    | nil => intro _
-      exact List.nodup_nil
+    | nil => intro _; exact List.nodup_nil
     | cons p ps ih =>
       intro hpair
       rw [List.pairwise_cons] at hpair
@@ -653,25 +667,46 @@ theorem witBEventsOfNe {c : Nat} (hc0 : c ≠ 0) (hc1 : c ≠ 1) {evs : List (Na
   cases evs with
   | nil => rfl
   | cons p ps =>
-    have hp : p ∈ p :: ps := List.mem_cons_self p ps
+    have hp : p ∈ p :: ps := List.mem_cons_self
     obtain ⟨hev, hctx⟩ := h2 p hp
-    rcases witBEvent hev with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ |
-      ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ <;>
+    rcases witBEvent hev with ⟨hk, he⟩ | ⟨hk, he⟩ | ⟨hk, he⟩ | ⟨hk, he⟩ |
+      ⟨hk, he⟩ | ⟨hk, he⟩ | ⟨hk, he⟩
+    · have hp2 : p = (0, .recv 1 witBMsg) := Prod.ext hk he
+      subst hp2
       rcases hctx with ⟨hcc, -⟩ | hcr
-    · exact absurd hcc.symm hc1
-    · cases hcr
-    · exact absurd hcc.symm hc1
-    · cases hcr
-    · exact absurd hcc.symm hc0
-    · cases hcr
-    · exact absurd hcc.symm hc0
-    · cases hcr
-    · exact absurd hcc.symm hc0
-    · cases hcr
-    · exact absurd hcc.symm hc0
-    · cases hcr
-    · exact absurd hcc.symm hc0
-    · cases hcr
+      · exact absurd hcc.symm hc1
+      · cases hcr
+    · have hp2 : p = (1, .grant 1 0 witBHandle none 8) := Prod.ext hk he
+      subst hp2
+      rcases hctx with ⟨hcc, -⟩ | hcr
+      · exact absurd hcc.symm hc1
+      · cases hcr
+    · have hp2 : p = (2, .tick 0 0 true) := Prod.ext hk he
+      subst hp2
+      rcases hctx with ⟨hcc, -⟩ | hcr
+      · exact absurd hcc.symm hc0
+      · cases hcr
+    · have hp2 : p = (3, .touch 0 0 0) := Prod.ext hk he
+      subst hp2
+      rcases hctx with ⟨hcc, -⟩ | hcr
+      · exact absurd hcc.symm hc0
+      · cases hcr
+    · have hp2 : p = (4, .access witBHandle ⟨0, .write, 4096, .rlx, 0, none, 0, 0, 0⟩ none 0) :=
+        Prod.ext hk he
+      subst hp2
+      rcases hctx with ⟨hcc, -⟩ | hcr
+      · exact absurd hcc.symm hc0
+      · cases hcr
+    · have hp2 : p = (5, .tick 0 0 false) := Prod.ext hk he
+      subst hp2
+      rcases hctx with ⟨hcc, -⟩ | hcr
+      · exact absurd hcc.symm hc0
+      · cases hcr
+    · have hp2 : p = (6, .touch 0 0 0) := Prod.ext hk he
+      subst hp2
+      rcases hctx with ⟨hcc, -⟩ | hcr
+      · exact absurd hcc.symm hc0
+      · cases hcr
 
 theorem answersCurrentB_erfuellbar :
     ∃ (E : Execution → Prop) (code : Code) (hw : Hw) (outside : Ctx → Bool),
