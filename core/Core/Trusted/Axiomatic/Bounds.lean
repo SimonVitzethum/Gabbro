@@ -107,8 +107,9 @@ def ClausesKept (x : Execution) : Prop :=
     and width of the access, which is positive and ends inside the cell, as A's memory
     safety requires of every access, and no write goes to a cell of code (writable memory
     is never executable, as A's memory safety says); and a free one, which overwrites the
-    whole cell, goes through a handle with the write right or by the cell's creator, an
-    erase one with the write right, as in A; and
+    whole cell, goes through a handle with the write right or by the cell's creator (the
+    creating allocation before it, the cell live at it), an erase one with the write
+    right, as in A; and
     an allocation lies apart from the durable region or is exactly it, as in A; a queued device
     write is typed exactly as an access, and every allocation's layout is well formed (`LayoutOk`,
     as A's `memorySafeAt`). -/
