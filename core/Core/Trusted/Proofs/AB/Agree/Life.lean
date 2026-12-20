@@ -1,6 +1,7 @@
 module
 
 public import Core.Trusted.Proofs.AB.Agree.StepHb
+public import Core.Trusted.Proofs.AB.Agree.StepHb2
 public import Core.Trusted.Proofs.AB.Run.Spec
 public import Core.Trusted.Proofs.AB.Run.Theorem
 
@@ -36,6 +37,7 @@ theorem notEnded_of_use {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Ru
     | access c v ev a d => exact outside_not_ended hR ho.1 k (Nat.le_of_lt hk)
     | grant c d cap' a => exact outside_not_ended hR ho.1 k (Nat.le_of_lt hk)
     | share c d cap' => exact outside_not_ended hR ho.1 k (Nat.le_of_lt hk)
+    | devWrite c v ev => exact outside_not_ended hR ho.1 k (Nat.le_of_lt hk)
     | _ => first | exact (ho : False).elim | (simp only [Step.capUsed, reduceCtorEq] at hu; done)
   · cases r <;> first | (simp only [Step.capUsed, reduceCtorEq] at hu; done) | cases hT
 
@@ -59,6 +61,7 @@ theorem usable_of_use {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
   | revoke c v => cases hu; exact hs
   | grant c d cap' a => cases hu; exact hc
   | share c d cap' => cases hu; exact hc
+  | devWrite c via ev => cases hu; exact hs.2.1
   | _ => cases hu
 
 /-- B finds the handle a step of A uses held by the step's context. -/
@@ -235,7 +238,8 @@ theorem noCrash_of_live {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Ru
   have hge : GenAtLeast base cell.gen ((State.empty dom dR).after (run.take (a + 1))) :=
     ⟨cell0, hc0, Nat.le_of_eq hg0.symm⟩
   obtain ⟨cellk, hck, hgk⟩ := after_take_mono (Q := GenAtLeast base cell.gen)
-    (fun s r h => apply_genAtLeast s r h) _ run (by omega : a + 1 ≤ kc) hge
+    (fun s r hr h => apply_genAtLeast s r hr h) _ run
+    (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic) (by omega : a + 1 ≤ kc) hge
   have hrk := (crash_reading (dR := dR) (dom := dom)).mpr hkc
   have hkcl : kc < run.length := (List.getElem?_eq_some_iff.mp hrk).1
   have hrk' : run[kc] = .crash := by
