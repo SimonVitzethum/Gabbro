@@ -74,29 +74,28 @@ theorem execsB_append_one {M : CodeModel} {p : String} {h : Hw}
             (∃ pc n cell w sc ds, q.2 = .spec c pc n cell w sc ds) ∨
             ∃ pc r v hh, q.2 = .glitch c pc r v hh)) ∧
        ((M.decl p).outside c = true → ∀ q ∈ evs, (∃ m, q.2 = .recv c m) ∨ (∃ hh e, q.2 = .access hh e none 0 ∧
-      (e.kind = .write ∨ e.kind = .read) ∧ e.order = .rlx ∧ e.label = 0 ∧ (h.confined c = true → (Execution.ofList (evList y ++ tail) (M.initDom p) none).Holds c hh q.1 ∧ (e.kind = .write → hh.write = true) ∧
+      (e.kind = .write ∨ e.kind = .read) ∧ e.order = .rlx ∧ e.label = 0 ∧
+        (e.kind = .write → h.dmaCoherent = true) ∧ (h.confined c = true → (Execution.ofList (evList y ++ tail) (M.initDom p) none).Holds c hh q.1 ∧ (e.kind = .write → hh.write = true) ∧
         ((∀ r c' h', r < q.1 → (Execution.ofList (evList y ++ tail) (M.initDom p) none).event r = some (.revoke c' h') → ¬ (h'.base = hh.base ∧ h'.gen = hh.gen)) ∨
+        (Execution.ofList (evList y ++ tail) (M.initDom p) none).StaleBefore h c hh q.1 ∨
         (h.iommuFlushOnRevoke = false ∧ ∃ r c' h', r < q.1 ∧ (Execution.ofList (evList y ++ tail) (M.initDom p) none).event r = some (.revoke c' h') ∧ h'.base = hh.base ∧ h'.gen = hh.gen ∧
           ∀ f, r < f → f < q.1 → (Execution.ofList (evList y ++ tail) (M.initDom p) none).event f ≠ some (.flushDev c hh.base hh.gen))) ∧
         ∃ n c' size o lb k pu du ly shp, (Execution.ofList (evList y ++ tail) (M.initDom p) none).event n = some (.alloc c' hh.base size hh.gen o lb k pu du ly shp) ∧
           OnPages h hh.base size e.loc ∧
-          ((∀ r c' h', r < q.1 →
-              (Execution.ofList (evList y ++ tail) (M.initDom p) none).event r =
-                some (.revoke c' h') → ¬ (h'.base = hh.base ∧ h'.gen = hh.gen)) →
+          (¬ (Execution.ofList (evList y ++ tail) (M.initDom p) none).EndedBefore hh.base hh.gen q.1 →
             hh.base ≤ e.loc → e.loc < hh.base + size →
-              ly (e.loc - hh.base) = some (e.ty, e.width)))) ∨
+              ly (e.loc - hh.base) = none ∨ ly (e.loc - hh.base) = some (e.ty, e.width)))) ∨
       (∃ hh e, q.2 = .devWrite hh e ∧ e.kind = .write ∧ h.dmaCoherent = false ∧ e.order = .rlx ∧ e.label = 0 ∧
         (h.confined c = true → (Execution.ofList (evList y ++ tail) (M.initDom p) none).Holds c hh q.1 ∧ hh.write = true ∧
         ((∀ r c' h', r < q.1 → (Execution.ofList (evList y ++ tail) (M.initDom p) none).event r = some (.revoke c' h') → ¬ (h'.base = hh.base ∧ h'.gen = hh.gen)) ∨
+        (Execution.ofList (evList y ++ tail) (M.initDom p) none).StaleBefore h c hh q.1 ∨
         (h.iommuFlushOnRevoke = false ∧ ∃ r c' h', r < q.1 ∧ (Execution.ofList (evList y ++ tail) (M.initDom p) none).event r = some (.revoke c' h') ∧ h'.base = hh.base ∧ h'.gen = hh.gen ∧
           ∀ f, r < f → f < q.1 → (Execution.ofList (evList y ++ tail) (M.initDom p) none).event f ≠ some (.flushDev c hh.base hh.gen))) ∧
         ∃ n c' size o lb k pu du ly shp, (Execution.ofList (evList y ++ tail) (M.initDom p) none).event n = some (.alloc c' hh.base size hh.gen o lb k pu du ly shp) ∧
           OnPages h hh.base size e.loc ∧
-          ((∀ r c' h', r < q.1 →
-              (Execution.ofList (evList y ++ tail) (M.initDom p) none).event r =
-                some (.revoke c' h') → ¬ (h'.base = hh.base ∧ h'.gen = hh.gen)) →
+          (¬ (Execution.ofList (evList y ++ tail) (M.initDom p) none).EndedBefore hh.base hh.gen q.1 →
             hh.base ≤ e.loc → e.loc < hh.base + size →
-              ly (e.loc - hh.base) = some (e.ty, e.width)))) ∨
+              ly (e.loc - hh.base) = none ∨ ly (e.loc - hh.base) = some (e.ty, e.width)))) ∨
         q.2 = .crash ∨
       (∃ base size gen owner label purpose,
         q.2 = .alloc c base size gen owner label .data purpose 0 (rawLayout size) label ∧

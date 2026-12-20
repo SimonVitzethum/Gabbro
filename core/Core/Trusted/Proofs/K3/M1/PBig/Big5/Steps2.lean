@@ -17,10 +17,14 @@ theorem pBig_memorySafeAt_formX {h : Hw} {s : State} {r : Step} (hf : PBigFormX 
     obtain ⟨hc, hlabel, hexec, hsize, hlayout, hfit, hkindord, hdisj, hfree, hdur, hwidth⟩ :=
       pBig_alloc_formX hf
     subst hc
-    refine ⟨hdisj, hfree, ?_, hsize.1, hfit, hwidth, ?_⟩
+    refine ⟨hdisj, hfree, ?_, hsize.1, hfit, ?_, ?_⟩
     · intro he
       rw [hexec] at he
       cases he
+    · intro off ty w hoff hlay
+      have h01 := hlayout off hoff
+      have hw1 : w = 1 := congrArg Prod.snd (Option.some.inj (h01.symm.trans hlay))
+      exact ⟨hwidth off ty w hlay, by omega⟩
     · intro b n hdn
       rw [hdur] at hdn
       cases hdn

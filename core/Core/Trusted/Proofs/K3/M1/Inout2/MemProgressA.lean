@@ -295,7 +295,7 @@ theorem next_act_pc_mem {M : CodeModel} {txt : String} {base : Nat}
     ∀ (a : Nat), N ≤ a → ∃ m, a ≤ m ∧ ActsAt label m 0 ∧
       ((state m).ctl 0).pc = ((state a).ctl 0).pc := by
   intro a haN
-  have hex : ∃ m, a ≤ m ∧ ActsAt label m 0 := hfair 0 henabled a
+  have hex : ∃ m, a ≤ m ∧ ActsAt label m 0 := hfair.1 0 henabled a
   classical
   set m := Nat.find hex with hmdef
   have hm : a ≤ m ∧ ActsAt label m 0 := Nat.find_spec hex

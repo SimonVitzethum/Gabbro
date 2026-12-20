@@ -337,7 +337,7 @@ theorem endsB_le_of_step_nondraw {hw : Hw} (hf : hw.faults = false) (hc : hw.cpu
           | env hout =>
             simp only [OutsideStep] at hout <;> first
               | (rw [ends_decl_outside] at hout; first | cases hout.1 | cases hout)
-              | (obtain ⟨c, ev, hm, -⟩ := hout.2
+              | (obtain ⟨c, v, ev, hm, -⟩ := hout.2
                  have hpend : u.ref.devPending = [] := hu.1.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2
                  rw [hpend] at hm
                  cases hm)
