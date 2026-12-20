@@ -305,7 +305,7 @@ theorem inv312_step {M : CodeModel} (hE : M.elaborate = elaborateText) {h : Hw}
           | exact absurd rfl hr'c
           | exact absurd rfl (hr'f _ _)
           | exact absurd hout.1 False.elim
-          | (obtain ⟨c, ev, hm, -⟩ := hout.2; simp only [hpend, List.not_mem_nil] at hm)
+          | (obtain ⟨c, v, ev, hm, -⟩ := hout.2; simp only [hpend, List.not_mem_nil] at hm)
           | exact False.elim hout
     by_cases hcrashr : r = .crash
     · subst hcrashr

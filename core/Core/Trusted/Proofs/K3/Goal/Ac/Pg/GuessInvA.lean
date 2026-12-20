@@ -129,7 +129,7 @@ theorem invGuessFree_init {M : CodeModel} (hE : M.elaborate = elaborateText)
     obtain ⟨hc1, hc2, hc3, hc4, hc5, hc6, hc7, hc8, hc9, hc10, hc11, hc12, hc13, hc14,
       hc15, hc16, hc17, hc18, hc19, hc20, hc21, hc22, hc23, hc24, hc25, hc26, hc27,
       hc28, hc29, hc30, hc31, hc32, hc33, hc34, hc35, hc36, hc37, hdevPending⟩ := hs
-    exact hdevPending
+    exact hdevPending.1
   refine ⟨refCore_of_admissible hs hdom0 hdur, fun c _ => ⟨hentry c,
       ctlBook_of_admissible hctl c⟩, fun c hc => hended c, ctlBook_of_admissible hctl 0,
     ⟨?_, ?_⟩, ?_, ?_, ?_, ?_, ?_, ?_, ?_, hpend⟩
@@ -165,7 +165,7 @@ theorem guess_outside_free {hw : Hw} (hf : hw.faults = false) {s : State} (hs : 
       exact hl
   · exact Or.inr (Or.inl rfl)
   · exact Or.inr (Or.inr ⟨_, rfl⟩)
-  · obtain ⟨-, c, v, hmem, -⟩ := hOut
+  · obtain ⟨-, c, v, ev, hmem, -⟩ := hOut
     rw [hpend] at hmem
     cases hmem
 

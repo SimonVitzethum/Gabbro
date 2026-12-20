@@ -472,14 +472,20 @@ theorem waitsGroupWitnessS_erfuellbar : ∃ M : CodeModel, M.WaitsGroupWitnessS 
   · intro p hp
     simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hp
     rcases hp with rfl | rfl
-    · refine ⟨?_, (1, 0), List.mem_cons_of_mem _ (List.mem_singleton_self _),
+    · refine ⟨?_, ?_, (1, 0), List.mem_cons_of_mem _ (List.mem_singleton_self _),
         hwaits 0 1 (Or.inl ⟨rfl, rfl⟩)⟩
-      show (0 : Nat) < 2
-      omega
-    · refine ⟨?_, (0, 0), by
+      · show (0 : Nat) < 2
+        omega
+      · rintro ⟨s, hs, hmem⟩
+        cases hs
+        cases hmem
+    · refine ⟨?_, ?_, (0, 0), by
         show (0, 0) ∈ [(0, 0), (1, 0)]
         exact List.mem_cons_self, hwaits 1 0 (Or.inr ⟨rfl, rfl⟩)⟩
-      show (1 : Nat) < 2
-      omega
+      · show (1 : Nat) < 2
+        omega
+      · rintro ⟨s, hs, hmem⟩
+        cases hs
+        cases hmem
 
 end Gabbro.Core.Goal

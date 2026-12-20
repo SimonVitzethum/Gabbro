@@ -125,7 +125,7 @@ theorem k3m1_preempt_aGuaranteesFree {M : CodeModel} (hE : M.elaborate = elabora
             (Step.drainDev l) := by
           cases hstep with
           | env ho => exact ho
-        obtain ⟨-, c, ev, hmem, -⟩ := ho
+        obtain ⟨-, c, v, ev, hmem, -⟩ := ho
         rw [hpend] at hmem
         cases hmem
     · exact pm_allSteps_allowed_free hallowed (by
@@ -187,7 +187,11 @@ theorem k3m1_preempt_aGuaranteesFree {M : CodeModel} (hE : M.elaborate = elabora
         ⟨ri, l, c₂, v₂, e₂, a₂, d₂, -, -, hj, -, -, -, -⟩ |
         ⟨ri, rj, l, hi, -, hw, -, -, -, -⟩ | ⟨c, a, b, d, e', hi, -, -, -, -⟩ |
         ⟨c, key, n, p, al, d, e', hi, -, -, -, -⟩ |
-        ⟨ri, l, c', e', -, -, hj, -, -, -, -⟩)
+        ⟨ri, l, c', e', -, -, hj, -, -, -, -⟩ |
+        ⟨c, v, ev, a, d, l, cw, vw, ew, hi, -, -, -, -, -, -, -⟩ |
+        ⟨l, cw, vw, ew, c, v, ev, a, d, -, hj, -, -, -, -, -, -⟩ |
+        ⟨c, v, ev, c', e', -, hj, -, -, -, -⟩ |
+        ⟨l, cw, vw, ew, c', e', -, hj, -, -, -, -, -, -⟩)
       · exact pm_allowed_ne_free_access (hallowed _ (List.mem_of_getElem? hi)) rfl
       · exact pm_allowed_bind_capUsed_false_free hallowed hu
       · exact pm_allowed_ne_free_wrap (hallowed _ (List.mem_of_getElem? hi)) rfl
@@ -196,6 +200,10 @@ theorem k3m1_preempt_aGuaranteesFree {M : CodeModel} (hE : M.elaborate = elabora
       · exact pm_allowed_not_writesMem_free (hallowed _ (List.mem_of_getElem? hi)) hw
       · exact pm_allowed_ne_free_ctEq (hallowed _ (List.mem_of_getElem? hi)) rfl
       · exact pm_allowed_ne_free_crypto (hallowed _ (List.mem_of_getElem? hi)) rfl
+      · exact pm_allowed_ne_free_erase (hallowed _ (List.mem_of_getElem? hj)) rfl
+      · exact pm_allowed_ne_free_access (hallowed _ (List.mem_of_getElem? hi)) rfl
+      · exact pm_allowed_ne_free_access (hallowed _ (List.mem_of_getElem? hj)) rfl
+      · exact pm_allowed_ne_free_erase (hallowed _ (List.mem_of_getElem? hj)) rfl
       · exact pm_allowed_ne_free_erase (hallowed _ (List.mem_of_getElem? hj)) rfl
     · intro d b hb
       change (Decl.ofText p_preempt).budget d = some b at hb

@@ -140,7 +140,11 @@ theorem aGuaranteesFrom_of_allowed_gen {M : CodeModel} {p : String} {h : Hw}
           ⟨ri, l, c₂, v₂, e₂, a₂, d₂, -, -, hj, -, -, -, -⟩ |
           ⟨ri, rj, l, hi, -, hw, -, -, -, -⟩ | ⟨c, a, b, d, e', hi, -, -, -, -⟩ |
           ⟨c, key, n, pu, al, d, e', hi, -, -, -, -⟩ |
-          ⟨ri, l, c', e', -, -, hj, -, -, -, -⟩)
+          ⟨ri, l, c', e', -, -, hj, -, -, -, -⟩ |
+          ⟨c, v, ev, a, d, l, cw, vw, ew, hi, -, -, -, -, -, -, -⟩ |
+          ⟨l, cw, vw, ew, c, v, ev, a, d, -, hj, -, -, -, -, -, -⟩ |
+          ⟨c, v, ev, c', e', -, hj, -, -, -, -⟩ |
+          ⟨l, cw, vw, ew, c', e', -, hj, -, -, -, -, -, -⟩)
         · exact hneAccess (hallowed _ (List.mem_of_getElem? hi)) rfl
         · cases hri : (emitted CEv.emit es)[i]? with
           | none =>
@@ -158,6 +162,10 @@ theorem aGuaranteesFrom_of_allowed_gen {M : CodeModel} {p : String} {h : Hw}
         · exact hWrites (hallowed _ (List.mem_of_getElem? hi)) hw
         · exact hneCtEq (hallowed _ (List.mem_of_getElem? hi)) rfl
         · exact hneCrypto (hallowed _ (List.mem_of_getElem? hi)) rfl
+        · exact hneErase (hallowed _ (List.mem_of_getElem? hj)) rfl
+        · exact hneAccess (hallowed _ (List.mem_of_getElem? hi)) rfl
+        · exact hneAccess (hallowed _ (List.mem_of_getElem? hj)) rfl
+        · exact hneErase (hallowed _ (List.mem_of_getElem? hj)) rfl
         · exact hneErase (hallowed _ (List.mem_of_getElem? hj)) rfl
       · have hcap : ∀ {run : Run} {i : Nat} {u : Cap},
             (∀ r ∈ run, P r) → (run[i]?).bind Step.capEnded = some u → False := by

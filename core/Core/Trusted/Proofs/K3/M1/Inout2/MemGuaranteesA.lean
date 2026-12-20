@@ -270,7 +270,11 @@ theorem k3m1_memFam_aGuarantees {M : CodeModel} {txt : String} {base : Nat}
         ⟨ri, l, c₂, v₂, e₂, a₂, d₂, hi, hri, -, -, -, -, -⟩ |
         ⟨ri, rj, l, hi, -, hw, -, -, -, -⟩ | ⟨c, a, b, d, e1, hi, -, -, -, -⟩ |
         ⟨c, key, n, p, al, d, e1, hi, -, -, -, -⟩ |
-        ⟨ri, l, c', e1, -, -, hj, -, -, -, -⟩)
+        ⟨ri, l, c', e1, -, -, hj, -, -, -, -⟩ |
+        ⟨c, v, ev, a, d, l, cw, vw, ew, hi, hj, -, -, hfind, -, -, -⟩ |
+        ⟨l, cw, vw, ew, c, v, ev, a, d, hi, hj, -, -, hfind, -, -, -⟩ |
+        ⟨c, v, ev, c', e1, -, hj, -, -, -, -⟩ |
+        ⟨l, cw, vw, ew, c', e1, hi, hj, hfind, -, -, -, -, -⟩)
       · exact hconf.2.1 ((allowed_access_ctx_mem
           (hallowed _ (List.mem_of_getElem? hi))).2.trans
           (allowed_access_ctx_mem (hallowed _ (List.mem_of_getElem? hj))).2.symm)
@@ -284,6 +288,25 @@ theorem k3m1_memFam_aGuarantees {M : CodeModel} {txt : String} {base : Nat}
       · exact allowed_ne_ctEq_mem (hallowed _ (List.mem_of_getElem? hi)) rfl
       · exact allowed_ne_crypto_mem (hallowed _ (List.mem_of_getElem? hi)) rfl
       · exact allowed_ne_erase_mem (hallowed _ (List.mem_of_getElem? hj)) rfl
+      · have hlen := (List.getElem?_eq_some_iff.mp hj).1
+        have hinv := memRefInv_after_take_emitted F hf hc (memInv_init F) hr (n := j) (by omega)
+        have hpend : ((M.start txt).after ((emitted CEv.emit es).take j)).devPending = [] :=
+          hinv.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2
+        rw [hpend] at hfind
+        cases hfind
+      · have hlen := (List.getElem?_eq_some_iff.mp hi).1
+        have hinv := memRefInv_after_take_emitted F hf hc (memInv_init F) hr (n := i) (by omega)
+        have hpend : ((M.start txt).after ((emitted CEv.emit es).take i)).devPending = [] :=
+          hinv.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2
+        rw [hpend] at hfind
+        cases hfind
+      · exact allowed_ne_erase_mem (hallowed _ (List.mem_of_getElem? hj)) rfl
+      · have hlen := (List.getElem?_eq_some_iff.mp hi).1
+        have hinv := memRefInv_after_take_emitted F hf hc (memInv_init F) hr (n := i) (by omega)
+        have hpend : ((M.start txt).after ((emitted CEv.emit es).take i)).devPending = [] :=
+          hinv.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2
+        rw [hpend] at hfind
+        cases hfind
     · intro d b hb
       rw [hbudget d] at hb
       cases hb
