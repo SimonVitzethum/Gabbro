@@ -224,7 +224,7 @@ theorem not_typedFree_noncreator :
   rcases h1 with hw | ⟨a, -, -, -, -, -, -, -, -, ha, hev2, -⟩
   · cases hw
   · have ha0 : a = 0 := by omega
-    subst ha0
+    rw [ha0] at hev2
     have he0 : typedWitnessOther.event 0 =
         some (.alloc 2 0 1 0 0 0 .data 0 0 (fun _ => some (0, 1)) 0) := rfl
     rw [he0] at hev2
