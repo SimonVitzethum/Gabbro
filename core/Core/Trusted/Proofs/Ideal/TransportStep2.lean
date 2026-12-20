@@ -124,7 +124,8 @@ theorem outsideStep_congr {decl : Decl} {hw : Hw} {a b : State} (h : coreEquivSt
       rcases h4 with ⟨hnotrev, cell, hc1, hc2, hpg⟩ | ⟨hflush, sz, hcache, hpg⟩
       · exact Or.inl ⟨fun hm => hnotrev ((List.Perm.mem_iff hrevoked).mpr hm), cell,
           by rw [← hcells]; exact hc1, hc2, hpg⟩
-      · refine Or.inr ⟨?_, sz, (List.Perm.mem_iff hdevCache.1).mp hcache, hpg⟩
+      · refine Or.inr ⟨?_, sz, (List.Perm.mem_iff hdevCache.1).mp hcache, hpg.1,
+          fun cell hc1 hc2 hlo hhi => hpg.2 cell ((congrFun hcells _).symm.trans hc1) hc2 hlo hhi⟩
         rcases hflush with hio | hnotrev
         · exact Or.inl hio
         · exact Or.inr (fun hm => hnotrev ((List.Perm.mem_iff hrevoked).mpr hm))
@@ -181,7 +182,8 @@ theorem outsideStep_congr {decl : Decl} {hw : Hw} {a b : State} (h : coreEquivSt
     rcases h4 with ⟨hnotrev, cell, hc1, hc2, hpg⟩ | ⟨hflush, sz, hcache, hpg⟩
     · exact Or.inl ⟨fun hm => hnotrev ((List.Perm.mem_iff hrevoked).mpr hm), cell,
         by rw [← hcells]; exact hc1, hc2, hpg⟩
-    · refine Or.inr ⟨?_, sz, (List.Perm.mem_iff hdevCache.1).mp hcache, hpg⟩
+    · refine Or.inr ⟨?_, sz, (List.Perm.mem_iff hdevCache.1).mp hcache, hpg.1,
+          fun cell hc1 hc2 hlo hhi => hpg.2 cell ((congrFun hcells _).symm.trans hc1) hc2 hlo hhi⟩
       rcases hflush with hio | hnotrev
       · exact Or.inl hio
       · exact Or.inr (fun hm => hnotrev ((List.Perm.mem_iff hrevoked).mpr hm))
