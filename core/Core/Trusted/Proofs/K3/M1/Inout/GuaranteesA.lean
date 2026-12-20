@@ -193,7 +193,10 @@ theorem memorySafe_inout {M : CodeModel} {txt : String} {base : Nat}
         refine allSteps_cons ?_ allSteps_nil
         show memorySafeAt u.ref (.drainDev l)
         cases hstep with
-        | env houtStep => exact houtStep.2)
+        | env houtStep =>
+          obtain ⟨c, via, ev, hmem, -⟩ := houtStep.2
+          rw [show u.ref.devPending = [] from hinv.1.2.2.2.2.2.2.2.2.2.2.2.2] at hmem
+          cases hmem)
     (inoutInv_init F) hr).2
   exact hall
 
