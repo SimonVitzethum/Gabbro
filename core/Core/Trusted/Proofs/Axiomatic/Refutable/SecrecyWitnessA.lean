@@ -318,7 +318,7 @@ theorem answersCurrent_erfuellbar :
         show takenBy witOutside witCode witU0
           [(some witEv1, witU1), (some witEv2, witU2), (some witEv3, witU3), (some witEv3, witU4)]
           3 (Ans.receipt 1 0 0 witMsg) = some (Ans.receipt 1 0 0 witMsg)
-        rfl
+        rfl⟩
 
 
 end Gabbro.Core.Axiomatic
