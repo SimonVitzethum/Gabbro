@@ -166,7 +166,7 @@ theorem freshFree_append_alloc {dom : Ctx → Domain} {dur : Option (Nat × Nat)
         · refine ⟨holdF, ?_⟩
           by_cases hcov : base ≤ l ∧ l < base + size
           · exfalso
-            exact absurd (hupd.mpr (by intro h; rw [hkf] at h; cases h.1)) (hcl1 (fun l' hl' => by simp only [readStep, Option.some.injEq, reduceCtorEq] at hl'))
+            exact absurd (hupd.mpr ⟨fun hh => by rw [hkf] at hh; cases hh, hcov.1, hcov.2⟩) (hcl1 (fun _ hl' => False.elim hl'))
           · simp only [decide_eq_false hcov, hcov, Bool.false_or, Bool.not_false, eq_self_iff_true]
         · simp only [readStep, Option.some.injEq, reduceCtorEq] at heq
   ·
@@ -174,7 +174,7 @@ theorem freshFree_append_alloc {dom : Ctx → Domain} {dur : Option (Nat × Nat)
     constructor
     · intro h
       obtain ⟨w', hw', hdev, hclearx⟩ := ih2.mp h
-      refine Or.inl ⟨⟨w', by omega, ?_, ?_⟩, by intro h; cases h, by intro h; cases h, by intro d h; cases h⟩
+      refine Or.inl ⟨⟨w', by omega, ?_, ?_⟩, ?_, ?_, ?_⟩
       · obtain ⟨hh', ee', hev', hw3, hl3⟩ := hdev
         exact ⟨hh', ee', hev', hw3, hl3⟩
       · intro k hk1 hk2
@@ -185,6 +185,9 @@ theorem freshFree_append_alloc {dom : Ctx → Domain} {dur : Option (Nat × Nat)
         · intro d
           have := h3 d
           exact this
+      · intro h; cases h
+      · intro h; cases h
+      · intro d h; cases h
     · rintro (⟨⟨w', hw', ⟨hh', ee', hev', hw3, hl3⟩, hclearx⟩, -, -, -⟩ | ⟨hh', ee', heq, -, -⟩)
       · exact ih2.mpr ⟨w', by omega, ⟨hh', ee', hev', hw3, hl3⟩,
           fun k hk1 hk2 => by
@@ -265,7 +268,7 @@ theorem freshFree_append_allocFresh {dom : Ctx → Domain} {dur : Option (Nat ×
           · exact absurd (hevlen'.symm.trans hev') (fun h => by cases h)
           · exact absurd (hevlen'.symm.trans hev') (fun h => by cases h)
           · obtain ⟨c', base', size', gen', owner', label', kind', purpose', d', ly', shp', content', hev', hb1, hb2, hnk⟩ := hF
-            exact absurd hkeep (by simpa only [readStep, hkeepsiff, hkeep] using hnk)
+            exact absurd hkeep (by simpa only [readStep, ← hkeepsiff] using hnk)
           · obtain ⟨d', a', c', b', s', g', o', lab', k', p', hev', -⟩ := hR
             exact absurd (hevlen'.symm.trans hev') (fun h => by cases h)
           · exact absurd (hevlen'.symm.trans hfv) (fun h => by cases h)
@@ -315,7 +318,7 @@ theorem freshFree_append_allocFresh {dom : Ctx → Domain} {dur : Option (Nat ×
           refine Or.inl ⟨ih1.mp hold1, fun h => (by simp only [readStep, Option.some.injEq, reduceCtorEq] at h), fun h => (by simp only [readStep, Option.some.injEq, reduceCtorEq] at h), ?_, ?_, ?_⟩
           · intro _ hU
             simp only [Execution.Updates, Execution.WritesAt, Execution.Zeroes, Execution.FreshAt,
-              Execution.ResetsAt, Execution.Faults, hevlen', reduceCtorEq, or_false, false_or,
+              Execution.ResetsAt, Execution.Faults, hevlen', Option.some.injEq, reduceCtorEq, or_false, false_or,
               exists_false, false_and, and_false] at hU
             obtain ⟨c', base', size', gen', owner', label', kind', purpose', d', ly', shp', content', hev', hb1, hb2, -⟩ := hU
             obtain ⟨rfl, -, -, -, -, -, -, -, -, -, -, -⟩ := Option.some.inj hev'
