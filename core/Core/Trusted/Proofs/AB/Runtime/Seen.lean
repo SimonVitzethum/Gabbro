@@ -123,7 +123,9 @@ theorem survives_of_in (hpre : ∀ i, i < evs.length → R[i]? = evs[i]?)
             (fun d hcon => by rw [hev] at hcon; cases hcon) hz hkw)
     · exact Or.inr (Or.inr (Or.inr (Or.inl (faults_of_in hpre (by omega) hf))))
   · have hcr : isCrash evs[k]? = true := by
-      rcases hkE with hkE | hkE <;> rw [hkE]
+      rcases hkE with hkE | hkE
+      · simp only [hkE, isCrash]
+      · simp only [hkE, isCrash]
     obtain ⟨p, hpk, hwp, hps, hno⟩ := survives_first hs k hkl hk1 hcr
     refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨p, persists_of_in hpre (by omega) hps, fun hb => by have := hfwd p w hb; omega,
       (by rcases hk with hk | hk
@@ -160,16 +162,12 @@ theorem survivesIn_of_surely (hpre : ∀ i, i < evs.length → R[i]? = evs[i]?)
       | some e =>
         rw [he] at hck
         cases e with
-        | crash => exact Or.inl he
-        | crashWarm => exact Or.inr he
+        | crash => exact Or.inl rfl
+        | crashWarm => exact Or.inr rfl
         | _ => cases hck
     obtain ⟨p, c, h, hpe, hcv, hup, hpk, -⟩ :=
-      hs k hke (by rcases hke with hke | hke
-                · exact hb_to_crash huk (by rw [hpre u hu]; exact isSome_of_lt hu) hke
-                · exact hb_to_crashWarm huk (by rw [hpre u hu]; exact isSome_of_lt hu) hke)
-        (by rcases hke with hke | hke
-            · exact hb_from_crash hk hke hjR
-            · exact hb_from_crashWarm hk hke hjR)
+      hs k hke (by rcases hke with hke | hke <;> [exact hb_to_crash huk (by rw [hpre u hu]; exact isSome_of_lt hu) hke; exact hb_to_crashWarm huk (by rw [hpre u hu]; exact isSome_of_lt hu) hke])
+        (by rcases hke with hke | hke <;> [exact hb_from_crash hk hke hjR; exact hb_from_crashWarm hk hke hjR])
     have h1 := hfwd u p hup
     have h2 := hfwd p k hpk
     exact ⟨p, h2, h1, persists_to_in hpre hfresh hcov (by omega) (Or.inl ⟨c, h, hpe, hcv⟩)⟩
@@ -285,22 +283,16 @@ theorem reading_readsFrom {decl : Decl} {hw : Hw} {dom' : Ctx → Domain} {run :
             simp only [Bool.and_eq_true, decide_eq_true_eq] at hb'
             obtain ⟨a, hau, _, hcreation, hno⟩ := lastCreationAt_spec hlast
             refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨?_, hij, hnot, fun hrd => ?_⟩))))
-            · rcases hcreation with ⟨g', o', l', k', p', d', y', q', hea⟩ |
-                ⟨g', o', l', k', p', d', y', q', cv', hea⟩
-              · exact ⟨d, a, c', b, sz', g', o', l', k', p', hx, hb'.1, hb1, hb'.2,
-                  Or.inl ⟨d', y', q', (hpre a (by omega)).trans hea⟩, hau,
-                  fun a' c'' s'' g'' o'' l'' k'' p'' d'' y'' q'' h1 h2 =>
-                    ⟨fun hev' => (hno a' h1 h2 c'' s'' g'' o'' l'' k'' p'' d'' y'' q'').1
-                        ((hpre a' (by omega)).symm.trans hev'),
-                     fun content' hev' => (hno a' h1 h2 c'' s'' g'' o'' l'' k'' p'' d'' y'' q'').2
-                        content' ((hpre a' (by omega)).symm.trans hev')⟩⟩
-            · exact ⟨d, a, c', b, sz', g', o', l', k', p', hx, hb'.1, hb1, hb'.2,
-                Or.inr ⟨d', y', q', cv', (hpre a (by omega)).trans hea⟩, hau,
-                fun a' c'' s'' g'' o'' l'' k'' p'' d'' y'' q'' h1 h2 =>
-                  ⟨fun hev' => (hno a' h1 h2 c'' s'' g'' o'' l'' k'' p'' d'' y'' q'').1
-                      ((hpre a' (by omega)).symm.trans hev'),
-                   fun content' hev' => (hno a' h1 h2 c'' s'' g'' o'' l'' k'' p'' d'' y'' q'').2
-                      content' ((hpre a' (by omega)).symm.trans hev')⟩⟩
+            · refine ⟨d, a, c', b, sz', g', o', l', k', p', hx, hb'.1, hb1, hb'.2, ?_, hau, ?_⟩
+              · rcases hcreation with ⟨g', o', l', k', p', d', y', q', hea⟩ |
+                  ⟨g', o', l', k', p', d', y', q', cv', hea⟩
+                · exact Or.inl ⟨d', y', q', (hpre a (by omega)).trans hea⟩
+                · exact Or.inr ⟨d', y', q', cv', (hpre a (by omega)).trans hea⟩
+              · intro a' c'' s'' g'' o'' l'' k'' p'' d'' y'' q'' h1 h2
+                exact ⟨fun hev' => (hno a' h1 h2 c'' s'' g'' o'' l'' k'' p'' d'' y'' q'').1
+                    ((hpre a' (by omega)).symm.trans hev'),
+                  fun content' hev' => (hno a' h1 h2 c'' s'' g'' o'' l'' k'' p'' d'' y'' q'').2
+                    content' ((hpre a' (by omega)).symm.trans hev')⟩
             · rw [hval hrd]
               simp only [valueIn, hev]
         | undWrite l' v =>
@@ -386,11 +378,6 @@ theorem reading_readsFrom {decl : Decl} {hw : Hw} {dom' : Ctx → Domain} {run :
             rw [hw2] at hpred
             cases e2 with
             | devWrite hh ee =>
-              change (ee.kind.writes && decide (ee.loc = ev.loc)) = true at hpred
-              rw [Bool.and_eq_true, decide_eq_true_eq] at hpred
-              refine Or.inr (Or.inr (Or.inr (Or.inl ⟨ev.loc, w, hh, ee, hx, rfl,
-                (hpre w (hlt.trans hil)).trans hw2, hpred.1, hpred.2, hlt, hij, hnot,
-                fun hrd => ?_⟩)))
               change (ee.kind.writes && decide (ee.loc = ev.loc) &&
                 ((List.range i).all fun w' =>
                   match (readRun (State.empty dom' dR) [] (run.take j))[w']? with
@@ -442,10 +429,16 @@ theorem reading_readsFrom {decl : Decl} {hw : Hw} {dom' : Ctx → Domain} {run :
                     exact h2
                   rw [decide_eq_true hk1, decide_eq_true rfl] at h2'
                   exact absurd h2' (by decide),
-                  have hev2 : (readRun (State.empty dom' dR) [] (run.take j))[k]? = some Ev.crash :=
-                    ((hpre k (hk2.trans hil)).symm.trans hkEv)
+                fun k hk1 hk2 hkEv => by
+                  have h2 := List.all_eq_true.mp hall2 k (List.mem_range.mpr hk2)
+                  have hev2 : (readRun (State.empty dom' dR) [] (run.take j))[k]? =
+                      some Ev.crash := ((hpre k (hk2.trans hil)).symm.trans hkEv)
                   have h2' : !(decide (w < k) && true) = true := by
+                    unfold consumesAt at h2
+                    rw [hev2] at h2
+                    exact h2
                   rw [decide_eq_true hk1] at h2'
+                  exact absurd h2' (by decide),
                 fun hrd => ?_⟩))
               rw [hval hrd]
               simp only [valueIn, hev]
