@@ -298,7 +298,10 @@ theorem memStepPredFree_event {M : CodeModel} {txt : String} {base : Nat}
       True.intro, True.intro⟩ allSteps_nil
     show memorySafeAt u.ref (.drainDev l)
     cases hstep with
-    | env houtStep => exact houtStep.2
+    | env houtStep =>
+      obtain ⟨c, via, ev, hmem, -⟩ := houtStep.2
+      rw [show u.ref.devPending = [] from hu.1.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2] at hmem
+      cases hmem
 
 /-- The combined predicate on the emitted run of a free-start `p_mem` run. -/
 theorem memStepPredFree_allSteps {M : CodeModel} {txt : String} {base : Nat}

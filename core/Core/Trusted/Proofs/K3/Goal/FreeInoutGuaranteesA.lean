@@ -193,7 +193,7 @@ theorem memorySafe_inout_free {M : CodeModel} {txt : String} {base : Nat}
         cases hstep with
         | env houtStep =>
           obtain ⟨c, via, ev, hmem, -⟩ := houtStep.2
-          rw [show u.ref.devPending = [] from hinv.1.2.2.2.2.2.2.2.2.2.2.2.2] at hmem
+          rw [show u.ref.devPending = [] from hu.1.2.2.2.2.2.2.2.2.2.2.2.2] at hmem
           cases hmem)
     hinit hr).2
   exact hall
