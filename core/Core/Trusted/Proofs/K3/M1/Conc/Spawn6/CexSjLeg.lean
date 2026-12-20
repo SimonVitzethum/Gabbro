@@ -33,7 +33,7 @@ theorem sjCex_execsB {M : CodeModel} (hE : M.elaborate = elaborateText) {hw : Hw
         (7, .tick 0 1 false), (9, .touch 0 0 0)] : List (Nat × Ev)), j < p.1 →
       (∃ m, p.2 = .recv 0 m) ∨ p.2 = .crash ∨
         ∃ k, j < k ∧ k < p.1 ∧ xSjCex.event k = some .crash :=
-    fun j c₀ hs hj => (evsSjCex_no_preempt hj).elim
+    fun j c₀ hs shp hj => (evsSjCex_no_preempt hj).elim
   have hpre20 : ∀ j c₀ hs shp, xSjCex.event j = some (.preempt c₀ 0 hs shp) →
       ∀ p ∈ ([(0, .tick 0 1 false), (1, .touch 0 0 0), (2, .send 0 ⟨1, 0, 1⟩ 0 false none),
         (3, .tick 0 1 false), (4, .touch 0 0 0), (5, .spawn 0 1 0),
@@ -45,12 +45,12 @@ theorem sjCex_execsB {M : CodeModel} (hE : M.elaborate = elaborateText) {hw : Hw
       (∃ m, p.2 = .recv 0 m) ∨ p.2 = .crash ∨ (∃ cell w, p.2 = .touch 0 cell w) ∨
         (∃ pc n cell w sc ds, p.2 = .spec 0 pc n cell w sc ds) ∨
         ∃ pc r v h, p.2 = .glitch 0 pc r v h :=
-    fun j c₀ hs hj => (evsSjCex_no_preempt hj).elim
+    fun j c₀ hs shp hj => (evsSjCex_no_preempt hj).elim
   have hpre1 : ∀ j c₀ hs shp, xSjCex.event j = some (.preempt c₀ 1 hs shp) →
       ∀ p ∈ ([(6, .endCtx 1 0), (8, .tick 1 1 false), (10, .touch 1 0 0)] : List (Nat × Ev)), j < p.1 →
       (∃ m, p.2 = .recv 1 m) ∨ p.2 = .crash ∨
         ∃ k, j < k ∧ k < p.1 ∧ xSjCex.event k = some .crash :=
-    fun j c₀ hs hj => (evsSjCex_no_preempt hj).elim
+    fun j c₀ hs shp hj => (evsSjCex_no_preempt hj).elim
   have hpre21 : ∀ j c₀ hs shp, xSjCex.event j = some (.preempt c₀ 1 hs shp) →
       ∀ p ∈ ([(6, .endCtx 1 0), (8, .tick 1 1 false), (10, .touch 1 0 0)] : List (Nat × Ev)), p.1 < j →
       (∀ q ∈ ([(6, .endCtx 1 0), (8, .tick 1 1 false), (10, .touch 1 0 0)] : List (Nat × Ev)),
@@ -59,7 +59,7 @@ theorem sjCex_execsB {M : CodeModel} (hE : M.elaborate = elaborateText) {hw : Hw
       (∃ m, p.2 = .recv 1 m) ∨ p.2 = .crash ∨ (∃ cell w, p.2 = .touch 1 cell w) ∨
         (∃ pc n cell w sc ds, p.2 = .spec 1 pc n cell w sc ds) ∨
         ∃ pc r v h, p.2 = .glitch 1 pc r v h :=
-    fun j c₀ hs hj => (evsSjCex_no_preempt hj).elim
+    fun j c₀ hs shp hj => (evsSjCex_no_preempt hj).elim
   have hspawn1 : ∀ p ∈ ([(6, .endCtx 1 0), (8, .tick 1 1 false), (10, .touch 1 0 0)] : List (Nat × Ev)),
       p.2 ≠ .crash → ∃ s c₀ d, xSjCex.event s = some (.spawn c₀ 1 d) ∧ Hb xSjCex s p.1 ∧
         ¬ xSjCex.CrashBetween s p.1 := by
@@ -108,14 +108,14 @@ theorem sjCex_execsB {M : CodeModel} (hE : M.elaborate = elaborateText) {hw : Hw
             ∀ p ∈ ([] : List (Nat × Ev)), j < p.1 →
             (∃ m, p.2 = .recv c m) ∨ p.2 = .crash ∨
               ∃ k, j < k ∧ k < p.1 ∧ xSjCex.event k = some .crash :=
-          fun j c₀ hs hj => (evsSjCex_no_preempt hj).elim
+          fun j c₀ hs shp hj => (evsSjCex_no_preempt hj).elim
         have hpreC2 : ∀ j c₀ hs shp, xSjCex.event j = some (.preempt c₀ c hs shp) →
             ∀ p ∈ ([] : List (Nat × Ev)), p.1 < j →
             (∀ q ∈ ([] : List (Nat × Ev)), p.1 < q.1 → q.1 < j → ∃ m, q.2 = .recv c m) →
             (∃ m, p.2 = .recv c m) ∨ p.2 = .crash ∨ (∃ cell w, p.2 = .touch c cell w) ∨
               (∃ pc n cell w sc ds, p.2 = .spec c pc n cell w sc ds) ∨
               ∃ pc r v h, p.2 = .glitch c pc r v h :=
-          fun j c₀ hs hj => (evsSjCex_no_preempt hj).elim
+          fun j c₀ hs shp hj => (evsSjCex_no_preempt hj).elim
         exact ⟨[], sjCex_eventsOf_empty hc0 hc1,
           fun _ => ⟨Thread.done _, fun _ p hp => absurd hp List.not_mem_nil, hpreC, hpreC2⟩,
           fun ht => absurd ht (by rw [hout c]; exact Bool.false_ne_true)⟩
