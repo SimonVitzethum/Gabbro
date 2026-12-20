@@ -250,7 +250,7 @@ theorem typed_of (h : typedOk evs = true) : Typed (Execution.ofList evs dom) := 
       have hwpos := hfit.1.2
       have hcode := hfit.2
       rw [hb, hg] at hfn
-      refine ⟨n, c, size, owner, label, kind, purpose, dur, ly, shp, hfn, List.mem_range.mp hnmem, hlo, hly, hwpos, hsz, fun hw hk => ?_⟩
+      refine ⟨n, c, size, owner, label, kind, purpose, dur, ly, shp, Or.inl hfn, List.mem_range.mp hnmem, hlo, hly, hwpos, hsz, fun hw hk => ?_⟩
       rw [hw, hk, Bool.not_true, Bool.false_or, decide_eq_true (rfl : CellKind.code = CellKind.code), Bool.not_true] at hcode; cases hcode
     all_goals (rw [hfg] at hfit; change false = true at hfit; cases hfit)
   · intro i c base size gen owner label kind purpose dur ly shp hev off ty w hoff hly
