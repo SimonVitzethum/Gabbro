@@ -788,7 +788,7 @@ theorem witBStages {t : TCtl} {sh : Shadow Nat} {evs : List (Nat × Ev)} {u : TC
       cases hem
       injection hev with _ htail
       subst htail
-      refine ih (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨rfl, ⟨_, rfl, rfl, rfl⟩, ?_, rfl⟩)))))
+      refine ih (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨by simp only [TCtl.next, TCtl.atJoin, hpc], ⟨_, rfl, rfl, rfl⟩, ?_, rfl⟩)))))
       obtain ⟨hcap, hans2, hans3, hctl⟩ := hprops
       simp only [ShadowVisits.clearForEv, ShadowVisits.clearFor, Shadow.step, Instr.flow,
         Shadow.plantTo, List.range_succ, List.foldl_cons, List.foldl_nil, witBX,
@@ -821,7 +821,7 @@ theorem witBStages {t : TCtl} {sh : Shadow Nat} {evs : List (Nat × Ev)} {u : TC
       cases ht1
     · obtain ⟨p, hp1, hpins, -⟩ := howed
       obtain rfl := Option.some.inj (ht1.symm.trans hp1)
-      refine ih (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨hpc, ⟨_, rfl, hpins, rfl⟩, hprops, ?_⟩)))))
+      refine ih (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨by simp only [hpc], ⟨_, rfl, hpins, rfl⟩, hprops, ?_⟩)))))
       have h2 := congrArg List.tail hev
       simpa only [List.tail_cons] using h2
     · obtain ⟨p, hp1, -, hticked⟩ := howed
@@ -929,8 +929,8 @@ theorem answersCurrentB_erfuellbar :
           exact (Option.some.inj hins).symm
         subst hins2
         simp only [Shadow.deps, Instr.effect, Shadow.inAns, Instr.flow, Shadow.at, Shadow.ctlAns,
-          List.flatMap_cons, List.flatMap_nil, List.append_nil, List.filter_nil, if_true, hcap,
-          hans2, hans3, hctl] at hj
+          List.flatMap_cons, List.flatMap_nil, List.append_nil, List.filter_nil,
+          Option.toList_none, if_true, hcap, hans2, hans3, hctl] at hj
         have hj0 : j = 0 := by simpa only [List.mem_singleton, List.nil_append, List.append_nil] using hj
         subst hj0
         refine Or.inr ⟨1, witBMsg, rfl, Or.inl ⟨rfl, witBMsg, rfl, rfl, ?_⟩⟩
