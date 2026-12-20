@@ -12,22 +12,25 @@ open Gabbro.Core.Axiomatic
 
 /-!
   Code facts of the output-first session program `p_sessC` (assignment K3-W5): its
-  text is the output-first body `outBody 10` under its session header, so the
-  body elaborates at addresses `10 .. 14` to
-  `send 0 2 0 0; take 1 0; msgPayload 2 1; send 0 2 0 0; jump 11`, every context
-  enters at `10`, and no device is declared. The classification lemmas are proved
-  once over a header length `base` and instantiated at `10`, as for the ask-once
-  pair, with the head instruction a send in place of the ask.
+  text is the output-first body `outBody pSessCD.length` under its session
+  header, so the body elaborates at addresses `pSessCD.length .. pSessCD.length + 4`
+  to `send 0 2 0 0; take 1 0; msgPayload 2 1; send 0 2 0 0;
+  jump (pSessCD.length + 1)`, every context enters at the header length, and no
+  device is declared. The classification lemmas are proved once over a header
+  length `base` and instantiated at the header length, as for the ask-once pair,
+  with the head instruction a send in place of the ask.
 -/
 
-/-- The header of `p_sessC` has length `1`. -/
-theorem pSessCD_length : pSessCD.length = 10 := rfl
+/-- The header of `p_sessC`: five own lines over the selected rows. -/
+theorem pSessCD_length : pSessCD.length = 5 + m1Rows.length := by
+  simp only [pSessCD, m1RowDecls, List.length_append, List.length_map, List.length_cons,
+    List.length_nil]
 
-/-- The body of `p_sessC` is the output-first body at head `1`. -/
-theorem pSessCS_eq : pSessCS = outBody 10 := rfl
+/-- The body of `p_sessC` is the output-first body at its header length. -/
+theorem pSessCS_eq : pSessCS = outBody pSessCD.length := rfl
 
 /-- `p_sessC` is its printed header and body. -/
-theorem p_sessC_eq : p_sessC = printTextOf pSessCD (outBody 10) := rfl
+theorem p_sessC_eq : p_sessC = printTextOf pSessCD (outBody pSessCD.length) := rfl
 
 /-- No instruction of an output-first text over a header of length `base` stands at
     an address at or above `base + 5`. -/
@@ -177,66 +180,65 @@ theorem out_code_eq_elaborate {M : CodeModel} {p : String}
 /-- `p_sessC` declares no device. -/
 theorem pSessC_devices : devicesOfText p_sessC = [] := by
   rw [p_sessC, devicesOfText_printTextOf pSessC_declPrintable pSessC_textOk pSessC_ne]
-  simp only [pSessCD, List.filterMap_cons, List.filterMap_nil, List.foldl_nil]
+  simp only [pSessCD, m1RowDecls_eq, List.cons_append, List.nil_append, List.filterMap_cons,
+    List.filterMap_nil, List.foldl_nil]
 
 /-- The code of `p_sessC` under an `elaborateText` model is its elaboration. -/
 theorem pSessC_code_eq {M : CodeModel} (hE : M.elaborate = elaborateText) :
     M.code p_sessC = elaborateText p_sessC :=
   out_code_eq_elaborate hE pSessC_devices
 
-/-- Every instruction of `p_sessC` is one of the five body forms at addresses
-    `1 .. 5`. -/
+/-- Every instruction of `p_sessC` is one of the five body forms at its
+    header-relative addresses. -/
 theorem pSessC_instr_cases {M : CodeModel} (hE : M.elaborate = elaborateText) {pc : Nat}
     {i : Instr} (hi : (M.code p_sessC).instr pc = some i) :
-    (pc = 4 ∧ i = .send 0 2 0 0 false none) ∨ (pc = 5 ∧ i = .take 1 0) ∨
-      (pc = 6 ∧ i = .msgPayload 2 1) ∨ (pc = 7 ∧ i = .send 0 2 0 0 false none) ∨
-      (pc = 8 ∧ i = .jump 5) := by
+    (pc = pSessCD.length ∧ i = .send 0 2 0 0 false none) ∨
+      (pc = pSessCD.length + 1 ∧ i = .take 1 0) ∨
+      (pc = pSessCD.length + 2 ∧ i = .msgPayload 2 1) ∨
+      (pc = pSessCD.length + 3 ∧ i = .send 0 2 0 0 false none) ∨
+      (pc = pSessCD.length + 4 ∧ i = .jump (pSessCD.length + 1)) := by
   rw [pSessC_code_eq hE, p_sessC_eq] at hi
-  have h := out_elaborate_instr_cases pSessC_declPrintable hi
-  simp only [pSessCD_length] at h
-  exact h
+  exact out_elaborate_instr_cases pSessC_declPrintable hi
 
 /-- The instruction of `p_sessC` at each address. -/
 theorem pSessC_instr {M : CodeModel} (hE : M.elaborate = elaborateText) (pc : Nat) :
     (M.code p_sessC).instr pc =
-      if pc = 4 then some (.send 0 2 0 0 false none)
-      else if pc = 5 then some (.take 1 0)
-      else if pc = 6 then some (.msgPayload 2 1)
-      else if pc = 7 then some (.send 0 2 0 0 false none)
-      else if pc = 8 then some (.jump 5) else none := by
+      if pc = pSessCD.length then some (.send 0 2 0 0 false none)
+      else if pc = pSessCD.length + 1 then some (.take 1 0)
+      else if pc = pSessCD.length + 2 then some (.msgPayload 2 1)
+      else if pc = pSessCD.length + 3 then some (.send 0 2 0 0 false none)
+      else if pc = pSessCD.length + 4 then some (.jump (pSessCD.length + 1)) else none := by
   rw [pSessC_code_eq hE, p_sessC_eq]
-  have h := out_elaborate_instr pSessC_declPrintable pc
-  simp only [pSessCD_length] at h
-  exact h
+  exact out_elaborate_instr pSessC_declPrintable pc
 
-/-- Every context enters `p_sessC` at `1`. -/
+/-- Every context enters `p_sessC` at its header length. -/
 theorem pSessC_entry {M : CodeModel} (hE : M.elaborate = elaborateText) :
-    ∀ c, (M.code p_sessC).entry c = 4 := by
+    ∀ c, (M.code p_sessC).entry c = pSessCD.length := by
   rw [pSessC_code_eq hE, p_sessC_eq]
   intro c
-  have h := out_elaborate_entry (ds := pSessCD) pSessC_declPrintable c
-    (by simp only [pSessCD, List.filterMap_cons, List.filterMap_nil, List.find?_nil])
-  simp only [pSessCD_length] at h
-  exact h
+  exact out_elaborate_entry (ds := pSessCD) pSessC_declPrintable c
+    (by simp only [pSessCD, m1RowDecls_eq, List.cons_append, List.nil_append,
+      List.filterMap_cons, List.filterMap_nil, List.find?_nil])
 
 /-- The facts about a code model at the output-first session text that its
-    legs read: code and entry at base `1`, the five body instructions (a send at
-    the head in place of the ask of `Session.SessFacts`), every other field at its
-    empty-script default. -/
-structure SessFactsOut (M : CodeModel) (txt : String) : Prop where
+    legs read: code and entry at `base` (the text's header length), the five body
+    instructions at `base .. base + 4` (a send at the head in place of the ask of
+    `Session.SessFacts`), every other field at its empty-script default. -/
+structure SessFactsOut (M : CodeModel) (txt : String) (base : Nat) : Prop where
   codeEq : M.code txt = elaborateText txt
-  entryEq : ∀ c, (M.code txt).entry c = 4
-  instrSend0 : (M.code txt).instr 4 = some (.send 0 2 0 0 false none)
-  instrTake : (M.code txt).instr 5 = some (.take 1 0)
-  instrMsg : (M.code txt).instr 6 = some (.msgPayload 2 1)
-  instrSend : (M.code txt).instr 7 = some (.send 0 2 0 0 false none)
-  instrJump : (M.code txt).instr 8 = some (.jump 5)
+  entryEq : ∀ c, (M.code txt).entry c = base
+  instrSend0 : (M.code txt).instr base = some (.send 0 2 0 0 false none)
+  instrTake : (M.code txt).instr (base + 1) = some (.take 1 0)
+  instrMsg : (M.code txt).instr (base + 2) = some (.msgPayload 2 1)
+  instrSend : (M.code txt).instr (base + 3) = some (.send 0 2 0 0 false none)
+  instrJump : (M.code txt).instr (base + 4) = some (.jump (base + 1))
   instrCases : ∀ pc i, (M.code txt).instr pc = some i →
-    (pc = 4 ∧ i = .send 0 2 0 0 false none) ∨ (pc = 5 ∧ i = .take 1 0) ∨
-      (pc = 6 ∧ i = .msgPayload 2 1) ∨ (pc = 7 ∧ i = .send 0 2 0 0 false none) ∨
-      (pc = 8 ∧ i = .jump 5)
-  instrNoneAbove : ∀ pc, 9 ≤ pc → (M.code txt).instr pc = none
-  instrNoneBelow : ∀ pc, pc < 4 → (M.code txt).instr pc = none
+    (pc = base ∧ i = .send 0 2 0 0 false none) ∨ (pc = base + 1 ∧ i = .take 1 0) ∨
+      (pc = base + 2 ∧ i = .msgPayload 2 1) ∨
+      (pc = base + 3 ∧ i = .send 0 2 0 0 false none) ∨
+      (pc = base + 4 ∧ i = .jump (base + 1))
+  instrNoneAbove : ∀ pc, base + 5 ≤ pc → (M.code txt).instr pc = none
+  instrNoneBelow : ∀ pc, pc < base → (M.code txt).instr pc = none
   outsideF : ∀ c, (M.decl txt).outside c = false
   qlabelF : ∀ q, (M.decl txt).qlabel q = 0
   protocolF : ∀ ch, (M.decl txt).protocol ch = none

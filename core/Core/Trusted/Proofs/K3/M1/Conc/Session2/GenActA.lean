@@ -27,23 +27,23 @@ theorem sessGenCtlInv_atJoin_next {l : Ctl} (hl : Session.SessCtlInv l) (code : 
 
 /-- Step classification, acting case, for the session body over machine A,
     generalised over whether the body first sends or first asks. -/
-theorem cstep_sessGen_act {M : CodeModel} {txt : String} {outFirst : Bool}
-    (F : SessGenFacts outFirst M txt) {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
-    {u : CSys} (hu : SessGenInv outFirst u) {i : Instr} {r : Option Step} {l : Ctl}
+theorem cstep_sessGen_act {M : CodeModel} {txt : String} {base : Nat} {outFirst : Bool}
+    (F : SessGenFacts outFirst base M txt) {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
+    {u : CSys} (hu : SessGenInv outFirst base u) {i : Instr} {r : Option Step} {l : Ctl}
     (hout : (M.decl txt).outside 0 = false) (hstarted : u.ref.started 0 = true)
     (hended : u.ref.ended 0 = false)
     (hinstr : (M.code txt).instr (u.ctl 0).pc = some i)
     (hexec : Exec h u.ref 0 ((u.ctl 0).atJoin (M.code txt))
       (h.dur i (u.uarch (h.timingCell (u.ref.dom 0))) (ctlView (u.ctl 0) i))
       u.wallTimeline i r l) :
-    SessGenInv outFirst ⟨Step.apply (applyOpt u.ref r) (.tick 0
+    SessGenInv outFirst base ⟨Step.apply (applyOpt u.ref r) (.tick 0
         (h.dur i (u.uarch (h.timingCell (u.ref.dom 0))) (ctlView (u.ctl 0) i)) i.readsArrival),
       upd u.ctl 0 l,
       upd u.uarch (h.timingCell (u.ref.dom 0))
         (h.touch (u.uarch (h.timingCell (u.ref.dom 0))) i (touchOf (u.ctl 0) l i)),
       u.timeline ++ [(0, (applyOpt u.ref r).dom 0,
         h.dur i (u.uarch (h.timingCell (u.ref.dom 0))) (ctlView (u.ctl 0) i))]⟩ ∧
-    SessGenEvForm outFirst u (some (.act 0 r (visibleTo u.ref r)
+    SessGenEvForm outFirst base u (some (.act 0 r (visibleTo u.ref r)
       (h.dur i (u.uarch (h.timingCell (u.ref.dom 0))) (ctlView (u.ctl 0) i))
       (h.timingCell (u.ref.dom 0))
       (h.touch (u.uarch (h.timingCell (u.ref.dom 0))) i (touchOf (u.ctl 0) l i))
@@ -98,7 +98,7 @@ theorem cstep_sessGen_act {M : CodeModel} {txt : String} {outFirst : Bool}
       · show SessGenRefInv true (Step.apply u.ref (.tick 0 _ false))
         exact sessGenRefInv_tick href _ _ false
       · refine Or.inr (Or.inl ?_)
-        show ((u.ctl 0).atJoin (M.code txt)).pc + 1 = 5
+        show ((u.ctl 0).atJoin (M.code txt)).pc + 1 = base + 1
         rw [haj.1, hpc]
       · intro c hcne
         simp only [upd, hcne, ↓reduceIte]
@@ -114,10 +114,10 @@ theorem cstep_sessGen_act {M : CodeModel} {txt : String} {outFirst : Bool}
       · exact hmsgMem
       · intro hbad
         rcases hbad with (hbad | hbad) | ⟨-, hbad⟩
-        · change ((u.ctl 0).atJoin (M.code txt)).pc + 1 = 7 at hbad
+        · change ((u.ctl 0).atJoin (M.code txt)).pc + 1 = base + 3 at hbad
           rw [haj.1, hpc] at hbad
           omega
-        · change ((u.ctl 0).atJoin (M.code txt)).pc + 1 = 8 at hbad
+        · change ((u.ctl 0).atJoin (M.code txt)).pc + 1 = base + 4 at hbad
           rw [haj.1, hpc] at hbad
           omega
         · change ((u.ctl 0).atJoin (M.code txt)).pc + 1 = 4 at hbad
@@ -154,7 +154,7 @@ theorem cstep_sessGen_act {M : CodeModel} {txt : String} {outFirst : Bool}
         exact sessGenRefInv_tick (sessGenRefInv_ask href
           ⟨(hbaseCorr hpc).2.1, (hbaseCorr hpc).1⟩) _ _ false
       · refine Or.inr (Or.inl ?_)
-        show ((u.ctl 0).atJoin (M.code txt)).pc + 1 = 5
+        show ((u.ctl 0).atJoin (M.code txt)).pc + 1 = base + 1
         rw [haj.1, hpc]
       · intro c hcne
         simp only [upd, hcne, ↓reduceIte]
@@ -176,10 +176,10 @@ theorem cstep_sessGen_act {M : CodeModel} {txt : String} {outFirst : Bool}
       · exact hmsgMem
       · intro hbad
         rcases hbad with (hbad | hbad) | ⟨ho3, -⟩
-        · change ((u.ctl 0).atJoin (M.code txt)).pc + 1 = 7 at hbad
+        · change ((u.ctl 0).atJoin (M.code txt)).pc + 1 = base + 3 at hbad
           rw [haj.1, hpc] at hbad
           omega
-        · change ((u.ctl 0).atJoin (M.code txt)).pc + 1 = 8 at hbad
+        · change ((u.ctl 0).atJoin (M.code txt)).pc + 1 = base + 4 at hbad
           rw [haj.1, hpc] at hbad
           omega
         · cases ho3
@@ -218,7 +218,7 @@ theorem cstep_sessGen_act {M : CodeModel} {txt : String} {outFirst : Bool}
       allowed_emit_sessGen (outFirst := outFirst) (u := u) ?_⟩
     · exact sessGenRefInv_tick href _ _ true
     · refine Or.inr (Or.inr (Or.inl ?_))
-      show ((u.ctl 0).atJoin (M.code txt)).pc + 1 = 6
+      show ((u.ctl 0).atJoin (M.code txt)).pc + 1 = base + 2
       rw [haj.1, hpc]
     · intro c hcne
       simp only [upd, hcne, ↓reduceIte]
@@ -286,10 +286,10 @@ theorem cstep_sessGen_act {M : CodeModel} {txt : String} {outFirst : Bool}
       exact (hnew m hm2).2.2.2
     · intro hbad
       rcases hbad with (hbad | hbad) | ⟨-, hbad⟩
-      · change ((u.ctl 0).atJoin (M.code txt)).pc + 1 = 7 at hbad
+      · change ((u.ctl 0).atJoin (M.code txt)).pc + 1 = base + 3 at hbad
         rw [haj.1, hpc] at hbad
         omega
-      · change ((u.ctl 0).atJoin (M.code txt)).pc + 1 = 8 at hbad
+      · change ((u.ctl 0).atJoin (M.code txt)).pc + 1 = base + 4 at hbad
         rw [haj.1, hpc] at hbad
         omega
       · change ((u.ctl 0).atJoin (M.code txt)).pc + 1 = 4 at hbad
@@ -327,7 +327,7 @@ theorem cstep_sessGen_act {M : CodeModel} {txt : String} {outFirst : Bool}
       allowed_emit_sessGen (outFirst := outFirst) (u := u) ?_⟩
     · exact sessGenRefInv_tick href _ _ false
     · refine Or.inr (Or.inr (Or.inr (Or.inl ?_)))
-      show ((u.ctl 0).atJoin (M.code txt)).pc + 1 = 7
+      show ((u.ctl 0).atJoin (M.code txt)).pc + 1 = base + 3
       rw [haj.1, hpc]
     · intro c hcne
       simp only [upd, hcne, ↓reduceIte]
@@ -414,7 +414,7 @@ theorem cstep_sessGen_act {M : CodeModel} {txt : String} {outFirst : Bool}
     · show SessGenRefInv outFirst (Step.apply u.ref (.tick 0 _ false))
       exact sessGenRefInv_tick href _ _ false
     · refine Or.inr (Or.inr (Or.inr (Or.inr ?_)))
-      show ((u.ctl 0).atJoin (M.code txt)).pc + 1 = 8
+      show ((u.ctl 0).atJoin (M.code txt)).pc + 1 = base + 4
       rw [haj.1, hpc]
     · intro c hcne
       simp only [upd, hcne, ↓reduceIte]
@@ -449,12 +449,12 @@ theorem cstep_sessGen_act {M : CodeModel} {txt : String} {outFirst : Bool}
       simp only [hregA0, hlabA0, hlabA2, hrelA2, hctlLabA, Bool.false_and, Bool.false_eq_true,
         authMsg, ↓reduceIte, joinLabel_zero_zero, hregA 2, visibleTo, Instr.readsArrival]
   · cases hexec
-    set d := h.dur (.jump 5) (u.uarch (h.timingCell (u.ref.dom 0)))
-      (ctlView (u.ctl 0) (.jump 5)) with hd
+    set d := h.dur (.jump (base + 1)) (u.uarch (h.timingCell (u.ref.dom 0)))
+      (ctlView (u.ctl 0) (.jump (base + 1))) with hd
     set cell := h.timingCell (u.ref.dom 0) with hcell
-    set w := h.touch (u.uarch (h.timingCell (u.ref.dom 0))) (.jump 5)
-      (touchOf (u.ctl 0) ({ ((u.ctl 0).atJoin (M.code txt)) with pc := 5 })
-        (.jump 5)) with hw
+    set w := h.touch (u.uarch (h.timingCell (u.ref.dom 0))) (.jump (base + 1))
+      (touchOf (u.ctl 0) ({ ((u.ctl 0).atJoin (M.code txt)) with pc := base + 1 })
+        (.jump (base + 1))) with hw
     refine ⟨⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩,
       Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨d, cell, w, ?_, hpc⟩))))),
       allowed_emit_sessGen (outFirst := outFirst) (u := u) ?_⟩
