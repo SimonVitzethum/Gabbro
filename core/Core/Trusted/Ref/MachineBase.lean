@@ -133,8 +133,6 @@ structure Snap where
   durRegion : Option (Nat × Nat) := none
   shapeLab : Label := 0
   archElapsed : Domain → Nat := fun _ => 0
-  devCache : List (Loc × Nat × Nat) := []
-  devPending : List (Ctx × Event) := []
   ctl : Ctx → Ctl
   uarch : Nat → Nat
 
@@ -238,17 +236,27 @@ inductive Step where
   | allocFail (c : Ctx) (size : Nat) (label : Label) (kind : Kind) (purpose dur : Nat)
       (layout : Nat → Option (Nat × Nat)) (exec : Bool)
     /-- A write of an outside party (a DMA device) that is not coherent with the processors: the event
-    is recorded and the word is queued in `State.devPending`; it becomes the word's contents only at
-    its drain (`drainDev`). Only hardware without row 13 (`dmaCoherent`) takes this step; coherent
+    is recorded and the write is queued in `State.devPending` (with its handle, so a drain can be
+    checked against that handle's cell and generation); it becomes the word's contents only at its
+    drain (`drainDev`). This is a posted-write queue, not an incoherent per-processor cache: once
+    drained, the value is the word's contents for every context, and no stale pre-drain value can be
+    read after the drain. Row 13 (`dmaCoherent`) is coherence *and* visibility after completion;
+    since every text with a device or an outside party selects row 13, this queued path exists to
+    make violations of the memory-safety legs visible on hardware without the row, exactly as the
+    coherent `access` write is checked. Only hardware without row 13 takes this step; coherent
     hardware takes the plain `access` write, visible at once. -/
   | devWrite (c : Ctx) (via : Cap) (ev : Event)
-    /-- The interconnect drains one queued device write: the newest queued value at `l` becomes the
-    word's contents and leaves the queue. -/
+    /-- The interconnect drains the queued device writes at `l`: the newest queued value at `l`
+    becomes the word's contents, and every queued write at `l` leaves the queue (an older queued
+    write at the same word is superseded by the newest, as a posted-write queue coalesces them). -/
   | drainDev (l : Loc)
-    /-- A device flushes its translation cache for the cell at `loc` of generation `gen`: queued
-    stale translations of that cell (which a revocation left behind, `State.devCache`) are forgotten,
-    so no later write uses them. Row 21 (`iommuFlush`) guarantees this flush at the revocation itself;
-    without the row the flush is a step the outside may take or not. -/
+    /-- A device flushes its own translation cache for the cell at `loc` of generation `gen`: its
+    stale translations of that cell (which a revocation, a free or a quarantine left behind for it in
+    `State.devCache`, one entry per holding context) are forgotten, so no later write of that context
+    uses them; another context's entries stay. The revocation step itself flushes nothing: it records
+    the stale entries, and row 21 (`iommuFlush`) then forbids writing through them (in B the flush is
+    required by the revocation event itself); without the row the flush is a step the outside may
+    take or not. -/
   | flushDev (c : Ctx) (loc : Loc) (gen : Nat)
     /-- An undeclared party reads the word `l` (row 24): the reading is recorded as the event
       `Ev.undRead` at the top observer, and the state does not change. Only hardware without
@@ -372,15 +380,24 @@ structure State where
   /-- The architectural elapsed time per domain: the durations of ticks only. Speculative
       durations charge `elapsed` (the clock and timeline) but no budget or hold limit. -/
   archElapsed : Domain → Nat := fun _ => 0
-    /-- The device translation cache: the (base, generation, extent) translations devices still hold
-    after the program revoked the cell, until a flush step forgets them. A device may write through
-    a cached translation of a revoked generation — into whatever cell now stands there — unless
-    row 21 (`iommuFlush`) holds. -/
-  devCache : List (Loc × Nat × Nat) := []
-    /-- Device writes not yet visible to the processors (hardware without row 13): the writer
-    context and the recorded device-write event, newest first; a drain makes the newest value at
-    its word the contents and records the drained write as an event of its own. -/
-  devPending : List (Ctx × Event) := []
+    /-- The device translation caches, one list of per-context entries: a context, the (base,
+    generation, extent) translation it still holds after the program revoked the cell, or freed or
+    quarantined it while the context held its handle, until a flush step of that same context
+    forgets its entries. A device may write through a cached translation of a dead generation —
+    into whatever cell now stands there — unless row 21 (`iommuFlush`) holds for a revocation (a
+    free or a quarantine withdraws no mapping by that row; the stale write there is an error the
+    legs mark, as after a revocation without the row). -/
+  devCache : List (Ctx × Loc × Nat × Nat) := []
+    /-- Device writes queued in the posted-write interconnect (hardware without row 13): the writer
+    context, the handle it wrote through and the recorded device-write event, newest first; a drain
+    makes the newest value at its word the contents, drops every queued write at that word and
+    records the drained write as an event of its own. A crash empties the queue and the caches. -/
+  devPending : List (Ctx × Cap × Event) := []
+    /-- The contexts that have held a handle so far (by allocating, being granted or shared one, or
+    taking a forced exit's handles), in the order they first appear: the holders a revocation, free
+    or quarantine must leave a stale `devCache` entry for. History, kept through a crash like
+    `lockRank`; it grows only, and only in the steps that pass handles. -/
+  capCtxs : List Ctx := []
     /-- The copies of words a host copied out of memory (row 25, `Step.copyOut`): each a word
       address and the value it held then. A copy stays readable after the word is erased in
       memory, which is what row 25 excludes. -/
@@ -388,6 +405,15 @@ structure State where
     /-- The words a party observed physically (row 26, `Step.physObs`): each a word address and
       the value it held then, including remanence after a crash. -/
   physSeen : List (Loc × Nat) := []
+
+/-- The stale-translation entries ending the cell of `via` (of the given extent) leaves behind in
+    `devCache`: one entry per context that has held a handle and still holds a handle of the same
+    `(loc, gen)` in the state before the ending step (the write right decides only whether a stale
+    write is admissible, not whether the translation was cached), as a device keeps the translation
+    it cached for that cell. -/
+def State.staleEntries (s : State) (via : Cap) (size : Nat) : List (Ctx × Loc × Nat × Nat) :=
+  s.capCtxs.filterMap fun d => if (s.held d).any (fun x => x.loc == via.loc && x.gen == via.gen)
+    then some (d, via.loc, via.gen, size) else none
 
 /-- The start state: no allocation, no event, every context running in its domain `dom c`, with the durable region `dur`
 the text declares. -/
@@ -450,8 +476,6 @@ def Snap.ofState (s : State) (ctl : Ctx → Ctl) (uarch : Nat → Nat) : Snap wh
   durRegion := s.durRegion
   shapeLab := s.shapeLab
   archElapsed := s.archElapsed
-  devCache := s.devCache
-  devPending := s.devPending
   ctl := ctl
   uarch := uarch
 

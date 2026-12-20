@@ -66,6 +66,12 @@ theorem untimed_devWrite_swap {e : Ev} {h : Handle} {ev : Event}
   rfl
 
 /-- An event whose untimed image is a revoke is that revoke. -/
+theorem untimed_drainDev_swap {e : Ev} {l : Nat}
+    (hu : e.untimed = .drainDev l) : e = .drainDev l := by
+  cases e <;> simp only [Ev.untimed, reduceCtorEq] at hu
+  cases hu
+  rfl
+
 theorem untimed_revoke_swap {e : Ev} {c : Ctx} {h : Handle}
     (hu : e.untimed = .revoke c h) : e = .revoke c h := by
   cases e <;> simp only [Ev.untimed, reduceCtorEq] at hu
