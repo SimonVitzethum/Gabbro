@@ -30,12 +30,13 @@ theorem hb_target {dom : Ctx → Domain} {run : Run} {i j : Nat} (h : Hb (readX 
     rcases hs with ⟨_, _, _, _, _, _, _, _, _, hj, _⟩ | ⟨_, hh⟩ | ⟨_, _, _, _, _, _, hj, _⟩ | ⟨_, _, _, hj, _⟩ |
       ⟨_, ⟨_, _, _, _, hj, _⟩ | ⟨_, _, _, _, _, hj⟩⟩ | ⟨_, _, _, _, _, _, _, hj, _, _, _, _⟩ |
       ⟨_, _, _, _, _, hj, _, _, _, _⟩ | ⟨_, _, _, _, _, _, _, _, hj, _, _, _, _, _, _⟩ |
-      ⟨_, _, _, _, _, _, _, hj, _, _, _, _, _⟩
+      ⟨_, _, _, _, _, _, _, hj, _, _, _, _, _⟩ | ⟨_, _, _, _, hj⟩
     · exact Option.isSome_iff_exists.mpr ⟨_, hj⟩
     · rcases hh with ⟨_, _, _, _, _, hj, _⟩ | ⟨_, _, _, _, hj⟩ | ⟨_, _, _, _, _, _, _, hj, _⟩ | ⟨_, hj⟩ |
         ⟨_, _, _, _, _, _, hj, _⟩ | ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, hj, _⟩ |
         ⟨_, _, _, _, hj, _⟩ | ⟨_, _, hj⟩ | ⟨_, _, _, _, hj⟩
       all_goals exact Option.isSome_iff_exists.mpr ⟨_, hj⟩
+    · exact Option.isSome_iff_exists.mpr ⟨_, hj⟩
     · exact Option.isSome_iff_exists.mpr ⟨_, hj⟩
     · exact Option.isSome_iff_exists.mpr ⟨_, hj⟩
     · exact Option.isSome_iff_exists.mpr ⟨_, hj⟩
@@ -146,11 +147,14 @@ theorem cell_stays {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (h
         exact ev_of_run (by rw [List.getElem?_eq_getElem hk, hr])
       · exact hcur
     | crash => exact absurd (by rw [List.getElem?_eq_getElem hk, hr]) (hnc _ (by omega) (by omega))
+    | restore snap =>
+      exact absurd (hr ▸ List.getElem_mem hk) (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic snap)
     | _ => rw [apply_cells_other _ _ rfl]; exact hcur
 
-theorem apply_sinceStart_mono {x : Loc} (s : State) (r : Step) (hr : r ≠ .crash) (h : x ∈ s.sinceStart) :
+theorem apply_sinceStart_mono {x : Loc} (s : State) (r : Step) (hr : r ≠ .crash)
+    (hres : ∀ snap : Snap, r ≠ .restore snap) (h : x ∈ s.sinceStart) :
     x ∈ (Step.apply s r).sinceStart := by
-  cases r <;> first | exact h | exact List.mem_cons_of_mem _ h | exact absurd rfl hr
+  cases r <;> first | exact h | exact List.mem_cons_of_mem _ h | exact absurd rfl hr | exact absurd rfl (hres _)
 
 /-- The base of the cell an event of `x` creates, or zero. -/
 def allocBase (x : Execution) (a : Nat) : Nat :=
@@ -202,8 +206,8 @@ theorem member_facts {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} 
   have haS : ((readRun (State.empty dom dR) [] run)[a']?).isSome = true := by
     rw [show (readRun (State.empty dom dR) [] run)[a']? = _ from he]; rfl
   have hiS : ((readRun (State.empty dom dR) [] run)[i]?).isSome = true := hb_target hb'
-  have hsi := keeps_until_crash (State.empty dom dR) run (fun s => base ∈ s.sinceStart)
-    (fun s r hr h => apply_sinceStart_mono s r hr h) hs0 (i - (a' + 1)) (by omega)
+  have hsi := keeps_until_crash (State.empty dom dR) run (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic) (fun s => base ∈ s.sinceStart)
+    (fun s r hr hres h => apply_sinceStart_mono s r hr hres h) hs0 (i - (a' + 1)) (by omega)
     (fun m h1 h2 hc => hnc (crash_between_of hai haS hiS ⟨m, by omega, by omega, hc⟩))
   rw [show a' + 1 + (i - (a' + 1)) = i by omega] at hsi
   refine ⟨hai, hil, hsi, fun τ h1 h2 => ?_, _, hfirst, rfl, hown.symm, rfl⟩
@@ -333,8 +337,8 @@ theorem agree_memoryWithin {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run :
           have hiS : ((readRun (State.empty dom dR) [] run)[i]?).isSome = true :=
             isSome_of_lt (by rw [readRun_length]; simp only [List.length_nil]; omega)
           have hsi : base ∈ ((State.empty dom dR).after (run.take i)).sinceStart := by
-            have h1 := keeps_until_crash (State.empty dom dR) run (fun s => base ∈ s.sinceStart)
-              (fun s r hr h => apply_sinceStart_mono s r hr h) hs1 (i - (a + 1)) (by omega)
+            have h1 := keeps_until_crash (State.empty dom dR) run (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic) (fun s => base ∈ s.sinceStart)
+              (fun s r hr hres h => apply_sinceStart_mono s r hr hres h) hs1 (i - (a + 1)) (by omega)
               (fun m h1 h2 hc => hncF (crash_between_of hai' haS hiS ⟨m, by omega, by omega, hc⟩))
             rwa [show a + 1 + (i - (a + 1)) = i by omega] at h1
           have hbeq : base ≠ base0 := by
@@ -376,8 +380,8 @@ theorem agree_memoryWithin {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run :
         have hiS : ((readRun (State.empty dom dR) [] run)[i]?).isSome = true :=
           isSome_of_lt (by rw [readRun_length]; simp only [List.length_nil]; omega)
         have hsi : base ∈ ((State.empty dom dR).after (run.take i)).sinceStart := by
-          have h1 := keeps_until_crash (State.empty dom dR) run (fun s => base ∈ s.sinceStart)
-            (fun s r hr h => apply_sinceStart_mono s r hr h) hs1 (i - (a + 1)) (by omega)
+          have h1 := keeps_until_crash (State.empty dom dR) run (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic) (fun s => base ∈ s.sinceStart)
+            (fun s r hr hres h => apply_sinceStart_mono s r hr hres h) hs1 (i - (a + 1)) (by omega)
             (fun m h1 h2 hc => hncF (crash_between_of hai' haS hiS ⟨m, by omega, by omega, hc⟩))
           rwa [show a + 1 + (i - (a + 1)) = i by omega] at h1
         exact ⟨c, base, size, gen, lb, kind, purpose, dur, ly, shp, he, hsi, cell,
