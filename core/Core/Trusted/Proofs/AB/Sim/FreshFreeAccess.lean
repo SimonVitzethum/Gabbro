@@ -20,7 +20,7 @@ theorem freshFree_append_access {dom : Ctx → Domain} {dur : Option (Nat × Nat
     (ih1 : l ∈ ((State.empty dom dur).after run).freshFree ↔
       (Execution.ofList (readRun (State.empty dom dur) [] run) domB dur).FreshIn
         (readRun (State.empty dom dur) [] run).length l)
-    (ih2 : List.find? (fun p => decide (p.2.loc = l)) ((State.empty dom dur).after run).devPending ≠ none ↔
+    (ih2 : List.find? (fun p => decide (p.2.2.loc = l)) ((State.empty dom dur).after run).devPending ≠ none ↔
       PendingAt (readRun (State.empty dom dur) [] run) (readRun (State.empty dom dur) [] run).length l)
     (hvis : VisInv ((State.empty dom dur).after run) (readRun (State.empty dom dur) [] run))
     (hcov : CovInv (readRun (State.empty dom dur) [] run))
@@ -32,7 +32,7 @@ theorem freshFree_append_access {dom : Ctx → Domain} {dur : Option (Nat × Nat
       (Execution.ofList ((readRun (State.empty dom dur) [] run) ++
         [readStep ((State.empty dom dur).after run) (readRun (State.empty dom dur) [] run) (.access c via ev authBy dstep)]) domB dur).FreshIn
         ((readRun (State.empty dom dur) [] run).length + 1) l) ∧
-    ((Step.apply ((State.empty dom dur).after run) (.access c via ev authBy dstep)).devPending.find? (fun p => p.2.loc = l) ≠ none ↔
+    ((Step.apply ((State.empty dom dur).after run) (.access c via ev authBy dstep)).devPending.find? (fun p => p.2.2.loc = l) ≠ none ↔
       PendingAt ((readRun (State.empty dom dur) [] run) ++
         [readStep ((State.empty dom dur).after run) (readRun (State.empty dom dur) [] run) (.access c via ev authBy dstep)])
         ((readRun (State.empty dom dur) [] run).length + 1) l) := by
@@ -142,7 +142,7 @@ theorem freshFree_append_devWrite {dom : Ctx → Domain} {dur : Option (Nat × N
     (ih1 : l ∈ ((State.empty dom dur).after run).freshFree ↔
       (Execution.ofList (readRun (State.empty dom dur) [] run) domB dur).FreshIn
         (readRun (State.empty dom dur) [] run).length l)
-    (ih2 : List.find? (fun p => decide (p.2.loc = l)) ((State.empty dom dur).after run).devPending ≠ none ↔
+    (ih2 : List.find? (fun p => decide (p.2.2.loc = l)) ((State.empty dom dur).after run).devPending ≠ none ↔
       PendingAt (readRun (State.empty dom dur) [] run) (readRun (State.empty dom dur) [] run).length l)
         (hmsr : memorySafeAt ((State.empty dom dur).after run) (.devWrite c via ev))
 (herase : EraseCreatedBound dur ((readRun (State.empty dom dur) [] run) ++
@@ -152,7 +152,7 @@ theorem freshFree_append_devWrite {dom : Ctx → Domain} {dur : Option (Nat × N
       (Execution.ofList ((readRun (State.empty dom dur) [] run) ++
         [readStep ((State.empty dom dur).after run) (readRun (State.empty dom dur) [] run) (.devWrite c via ev)]) domB dur).FreshIn
         ((readRun (State.empty dom dur) [] run).length + 1) l) ∧
-    ((Step.apply ((State.empty dom dur).after run) (.devWrite c via ev)).devPending.find? (fun p => p.2.loc = l) ≠ none ↔
+    ((Step.apply ((State.empty dom dur).after run) (.devWrite c via ev)).devPending.find? (fun p => p.2.2.loc = l) ≠ none ↔
       PendingAt ((readRun (State.empty dom dur) [] run) ++
         [readStep ((State.empty dom dur).after run) (readRun (State.empty dom dur) [] run) (.devWrite c via ev)])
         ((readRun (State.empty dom dur) [] run).length + 1) l) := by
@@ -246,7 +246,7 @@ theorem freshFree_append_drainDev {dom : Ctx → Domain} {dur : Option (Nat × N
     (ih1 : l ∈ ((State.empty dom dur).after run).freshFree ↔
       (Execution.ofList (readRun (State.empty dom dur) [] run) domB dur).FreshIn
         (readRun (State.empty dom dur) [] run).length l)
-    (ih2 : List.find? (fun p => decide (p.2.loc = l)) ((State.empty dom dur).after run).devPending ≠ none ↔
+    (ih2 : List.find? (fun p => decide (p.2.2.loc = l)) ((State.empty dom dur).after run).devPending ≠ none ↔
       PendingAt (readRun (State.empty dom dur) [] run) (readRun (State.empty dom dur) [] run).length l)
     (herase : EraseCreatedBound dur ((readRun (State.empty dom dur) [] run) ++
       [readStep ((State.empty dom dur).after run) (readRun (State.empty dom dur) [] run) (.drainDev l0)]) domB
@@ -255,7 +255,7 @@ theorem freshFree_append_drainDev {dom : Ctx → Domain} {dur : Option (Nat × N
       (Execution.ofList ((readRun (State.empty dom dur) [] run) ++
         [readStep ((State.empty dom dur).after run) (readRun (State.empty dom dur) [] run) (.drainDev l0)]) domB dur).FreshIn
         ((readRun (State.empty dom dur) [] run).length + 1) l) ∧
-    ((Step.apply ((State.empty dom dur).after run) (.drainDev l0)).devPending.find? (fun p => p.2.loc = l) ≠ none ↔
+    ((Step.apply ((State.empty dom dur).after run) (.drainDev l0)).devPending.find? (fun p => p.2.2.loc = l) ≠ none ↔
       PendingAt ((readRun (State.empty dom dur) [] run) ++
         [readStep ((State.empty dom dur).after run) (readRun (State.empty dom dur) [] run) (.drainDev l0)])
         ((readRun (State.empty dom dur) [] run).length + 1) l) := by
@@ -275,7 +275,7 @@ theorem freshFree_append_drainDev {dom : Ctx → Domain} {dur : Option (Nat × N
   ·
     by_cases hl : l0 = l
     · subst l0
-      by_cases hfind : ((State.empty dom dur).after run).devPending.find? (fun p => p.2.loc = l) = none
+      by_cases hfind : ((State.empty dom dur).after run).devPending.find? (fun p => p.2.2.loc = l) = none
       · simp only [Step.apply, hfind, ih1, readStep, Execution.Updates, Execution.WritesAt,
           Execution.Zeroes, Execution.FreshAt, Execution.ResetsAt, Execution.Faults, hevlen, reduceCtorEq]
         constructor
@@ -344,7 +344,7 @@ theorem freshFree_append_drainDev {dom : Ctx → Domain} {dur : Option (Nat × N
             · exact ((hclearx k hk1 hk2).2.1 h).elim
             · exact ((hclearx k hk1 hk2).2.2 d h).elim
           · simp only [readStep, Option.some.injEq, reduceCtorEq] at heq
-    · by_cases hfind : ((State.empty dom dur).after run).devPending.find? (fun p => p.2.loc = l0) = none
+    · by_cases hfind : ((State.empty dom dur).after run).devPending.find? (fun p => p.2.2.loc = l0) = none
       · simp only [Step.apply, hfind, Option.elim, ih1, List.mem_filter, readStep, Execution.Updates, Execution.WritesAt,
           Execution.Zeroes, Execution.FreshAt, Execution.ResetsAt, Execution.Faults, hevlen, reduceCtorEq]
         constructor
@@ -425,8 +425,8 @@ theorem freshFree_append_drainDev {dom : Ctx → Domain} {dur : Option (Nat × N
         · exact absurd rfl hne1
         · simp only [readStep, Option.some.injEq, reduceCtorEq] at heq
     · have hfind_eq : ∀ xs : List (Nat × Event),
-          (xs.filter (fun p => decide (p.2.loc ≠ l0))).find? (fun p => p.2.loc = l) ≠ none ↔
-          xs.find? (fun p => p.2.loc = l) ≠ none := by
+          (xs.filter (fun p => decide (p.2.2.loc ≠ l0))).find? (fun p => p.2.2.loc = l) ≠ none ↔
+          xs.find? (fun p => p.2.2.loc = l) ≠ none := by
         intro xs
         simp only [ne_eq, List.find?_eq_none]
         push_neg
