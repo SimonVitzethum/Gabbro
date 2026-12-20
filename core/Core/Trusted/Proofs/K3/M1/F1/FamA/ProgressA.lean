@@ -99,7 +99,7 @@ theorem f1_progresses {M : CodeModel} {p : String} {K Ls Ch : Nat}
     subst hvv1
     have hpc_next : ((state (m1 + 1)).ctl 0).pc = K :=
       f1_act_jump_pc hF hc (hinv_all m1) hstep1
-    have hex2 : ∃ m, m1 + 1 ≤ m ∧ ActsAt label m 0 := hfair 0 henabled (m1 + 1)
+    have hex2 : ∃ m, m1 + 1 ≤ m ∧ ActsAt label m 0 := hfair.1 0 henabled (m1 + 1)
     set m2 := Nat.find hex2 with hm2def
     have hm2 : m1 + 1 ≤ m2 ∧ ActsAt label m2 0 := Nat.find_spec hex2
     obtain ⟨r2, vv2, d2, cell2, w2, _rd2, hlab2⟩ := hm2.2
