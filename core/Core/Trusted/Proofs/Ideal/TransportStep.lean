@@ -109,6 +109,12 @@ def Step.ofUntimed : Step → Step
   | .devWrite c via ev => .devWrite c via ev
   | .drainDev l => .drainDev l
   | .flushDev c loc gen => .flushDev c loc gen
+  | .undRead l => .undRead l
+  | .undWrite l v => .undWrite l v
+  | .undReg c pc r v cap npc => .undReg c pc r v cap npc
+  | .copyOut l => .copyOut l
+  | .physObs l => .physObs l
+  | .restore snap => .restore snap
 
 /-- The canonical form is fixed by `Step.untimed`, and `Step.untimed` of it is itself. -/
 theorem untimed_ofUntimed_untimed (t : Step) :
@@ -123,7 +129,8 @@ def halfA : Step → Bool
   | .fence .. | .revoke .. | .erase .. | .mark .. | .require .. | .persist .. | .crash
     | .clause .. | .share .. | .fault .. | .lockWait .. | .tick .. | .touch .. | .spec ..
     | .noise .. | .writeBack .. | .glitch .. | .preempt .. | .allocFail .. | .devWrite ..
-    | .drainDev .. | .flushDev .. => false
+    | .drainDev .. | .flushDev .. | .undRead .. | .undWrite .. | .undReg ..
+    | .copyOut .. | .physObs .. | .restore .. => false
 
 /-- The device translation cache after a step: only a revocation, free or quarantine (through the
     cell its handle names, leaving stale entries for its holders) and a flush change it, and those
