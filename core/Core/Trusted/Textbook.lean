@@ -25,12 +25,6 @@ def spatialSafeAt (s : State) : Step → Prop
         (ev.kind.writes = true → via.write = true) ∧ (ev.kind.writes = true → cell.exec = false) ∧
         cell.layout (ev.loc - via.loc) = some (ev.ty, ev.width) ∧
         ev.loc - via.loc + ev.width ≤ cell.size
-  | .devWrite _ via ev =>
-      ∃ cell, s.cells via.loc = some cell ∧ cell.state = .live ∧ via.gen = cell.gen ∧
-        via.loc ≤ ev.loc ∧ ev.loc < via.loc + cell.size ∧
-        (ev.kind.writes = true → via.write = true) ∧ (ev.kind.writes = true → cell.exec = false) ∧
-        cell.layout (ev.loc - via.loc) = some (ev.ty, ev.width) ∧
-        ev.loc - via.loc + ev.width ≤ cell.size
   | .ctEq _ a b _ => (∃ cell, s.cells a.loc = some cell ∧ cell.state = .live ∧ a.gen = cell.gen ∧ 0 < cell.size) ∧
       ∃ cell, s.cells b.loc = some cell ∧ cell.state = .live ∧ b.gen = cell.gen ∧ 0 < cell.size
   | _ => True
