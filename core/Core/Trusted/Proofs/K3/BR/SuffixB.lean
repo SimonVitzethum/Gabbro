@@ -31,7 +31,7 @@ theorem p0_suffix_no_send_touch {x : Execution} {hw : Hw} {t : TCtl} {φ : BPhas
   induction hth with
   | @done t =>
     intro φ _ _ _ hmem _
-    exact (List.not_mem_nil _ hmem).elim
+    cases hmem
   | @silent t t' ins suffix dm w hown hins hs hdm hsub ih =>
     intro φ hb hsorted hmin hmem hφ
     rcases hφ with rfl | rfl
