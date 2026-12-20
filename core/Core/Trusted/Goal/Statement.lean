@@ -75,6 +75,16 @@ def GabbroGoal (M : CodeModel) : Prop :=
   -- coherence, a translation-cache flush at revocation, and no host stop/preemption of a single context.
   (∀ p, M.accepts p → (devicesOfText p ≠ [] ∨ (∃ c, (M.decl p).outside c = true)) →
     13 ∈ M.rowsOf p ∧ 21 ∈ M.rowsOf p ∧ 22 ∈ M.rowsOf p) ∧
+  -- Rows 24 to 27 always: no undeclared access (`noUndeclaredAccess`), resident private memory
+  -- (`residentPrivate`), no physical observation (`noPhysicalObservation`) and no restore
+  -- (`noRestore`). Without a row one step per machine under the same guard occurs on A, B and S
+  -- (the effects differ per machine; see `Goal.Legs`) and breaks
+  -- a leg (`MemorySafe`, `Typed`, `CryptoHygienic` resp. `MemSafe`, `CryptoHygiene` on S), so
+  -- every accepted text selects all four rows, whatever it holds.
+  (∀ p, M.accepts p → 24 ∈ M.rowsOf p) ∧
+  (∀ p, M.accepts p → 25 ∈ M.rowsOf p) ∧
+  (∀ p, M.accepts p → 26 ∈ M.rowsOf p) ∧
+  (∀ p, M.accepts p → 27 ∈ M.rowsOf p) ∧
   (∀ p h, M.accepts p → M.rowsHold p h → h.faults = false → h.cpuFaults = false → ∀ {es u}, ReachesBy (M.step p h)
     (M.init p) es u →
     M.AGuarantees p h es) ∧

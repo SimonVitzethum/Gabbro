@@ -61,7 +61,7 @@ theorem agree_reach {decl : Decl} {dom : Ctx → Domain} {run : Run} (h : ReachK
 /-- One step leaves the creator of a creation recorded, unless it creates the cell
     at that base and generation (the creator step of `NoLeakParts`, restated here
     to keep the import order). -/
-theorem creator_apply_step (s : State) (r : Step) (base g : Nat) :
+theorem creator_apply_step (s : State) (r : Step) (hr : ∀ snap : Snap, r ≠ .restore snap) (base g : Nat) :
     (Step.apply s r).creator base g = s.creator base g ∨
       ∃ c₂ s₂ lb₂ kd₂ p₂ du₂ ly₂ ex₂ shp₂,
         r = .alloc c₂ base s₂ lb₂ kd₂ p₂ du₂ ly₂ ex₂ shp₂ ∧
@@ -75,11 +75,13 @@ theorem creator_apply_step (s : State) (r : Step) (base g : Nat) :
       exact Or.inr ⟨_, _, _, _, _, _, _, _, shp₂, rfl, rfl⟩
     · rw [if_neg h]
       exact Or.inl rfl
+  | restore snap => exact (hr snap rfl).elim
   | _ => exact Or.inl rfl
 
 /-- A live cell after one step was already there with the same generation before it, or the
     step is the allocation that created it at that base. -/
 theorem cells_before_of_after {s : State} {r : Step} {loc : Nat} {cell : Cell}
+    (hr : ∀ snap : Snap, r ≠ .restore snap)
     (h : (Step.apply s r).cells loc = some cell) (hlive : cell.state = .live) :
     (∃ cell0, s.cells loc = some cell0 ∧ cell0.gen = cell.gen ∧ cell0.state = .live) ∨
     (∃ c₂ sz lb kd p du ly ex shp, r = .alloc c₂ loc sz lb kd p du ly ex shp ∧
@@ -147,11 +149,13 @@ theorem cells_before_of_after {s : State} {r : Step} {loc : Nat} {cell : Cell}
         rw [hc] at h
         cases h
         cases hlive
+    | restore snap => exact (hr snap rfl).elim
     | _ => cases ht
 
 /-- The creator of a live cell recorded at `i` allocated it in the reading, by that
     context and with that generation. -/
-theorem creator_reading_alloc {dom : Ctx → Domain} {run : Run} :
+theorem creator_reading_alloc {dom : Ctx → Domain} {run : Run}
+    (hres : ∀ snap : Snap, .restore snap ∉ run) :
     ∀ {i : Nat}, i ≤ run.length → ∀ {c : Ctx} {via : Cap},
       ((State.empty dom dR).after (run.take i)).creator via.loc via.gen = c →
       (∃ cell, ((State.empty dom dR).after (run.take i)).cells via.loc = some cell ∧
@@ -187,12 +191,14 @@ theorem creator_reading_alloc {dom : Ctx → Domain} {run : Run} :
           (((State.empty dom dR).after (run.take i)).dom c₂) lb (toCellKind kd ex) p du ly shp)
       rw [reading_at_step hri]
       simp only [readStep, helim]
-    rcases creator_apply_step ((State.empty dom dR).after (run.take i)) run[i] via.loc via.gen with
+    rcases creator_apply_step ((State.empty dom dR).after (run.take i)) run[i]
+        (fun snap heq => hres snap (heq ▸ List.getElem_mem hnl)) via.loc via.gen with
       hleft | ⟨c₂, s₂, lb₂, kd₂, p₂, du₂, ly₂, ex₂, shp₂, hr, helim⟩
     · -- creator before the step, and the cell was already there or the step created it
       have hcri : ((State.empty dom dR).after (run.take i)).creator via.loc via.gen = c :=
         hleft.symm.trans hcr
-      rcases cells_before_of_after hcell hlive with ⟨cell0, hc0, hg0, hl0⟩ |
+      rcases cells_before_of_after (fun snap heq => hres snap (heq ▸ List.getElem_mem hnl)) hcell hlive with
+        ⟨cell0, hc0, hg0, hl0⟩ |
         ⟨c₂, sz, lb, kd, p, du, ly, ex, shp, hr, helim⟩
       · obtain ⟨a, size, owner, label, kind, purpose, dur, ly, shp, ha, hev⟩ :=
           ih (by omega) hcri ⟨cell0, hc0, hg0.trans hgen, hl0⟩
@@ -225,7 +231,8 @@ theorem creator_reading_alloc {dom : Ctx → Domain} {run : Run} :
 
 /-- Every access of the reading of a memory-safe run lies in the extent of the cell its handle names, and
     writes only through a writable handle. -/
-theorem agree_spatial {dom : Ctx → Domain} {run : Run} (h : MemorySafe (State.empty dom dR) run) :
+theorem agree_spatial {dom : Ctx → Domain} {run : Run} (h : MemorySafe (State.empty dom dR) run)
+    (hres : ∀ snap : Snap, .restore snap ∉ run) :
     Spatial (readX dom dR run) := by
   refine ⟨⟨fun i hd e a d he => ?_, fun i hd e he => ?_⟩,
     fun i c a b dur fa fb he hx hhx => ?_⟩
@@ -238,7 +245,7 @@ theorem agree_spatial {dom : Ctx → Domain} {run : Run} (h : MemorySafe (State.
       obtain ⟨⟨_, cell, hcell, _, hgen⟩, hloc, cell', hcell', hlo, hhi, hw, _, hexec, _⟩ := hms
       rw [hcell] at hcell'
       cases hcell'
-      obtain ⟨n, c', du, shp', hnlt, hev⟩ := cells_created_kind dom run i (Nat.le_of_lt hk) via.loc cell hcell
+      obtain ⟨n, c', du, shp', hnlt, hev⟩ := cells_created_kind dom run hres i (Nat.le_of_lt hk) via.loc cell hcell
       have hbdd : via.loc + cell.size ≤ 2 ^ 64 := by
         obtain ⟨hnl, hsn⟩ := reading_at hev
         have hmsn := allSteps_at h hnl
@@ -284,7 +291,7 @@ theorem agree_spatial {dom : Ctx → Domain} {run : Run} (h : MemorySafe (State.
       obtain ⟨_, ⟨_, cell, hcell, _, hgen⟩, hloclt, cell', hcell', hlo, hhi, hwr, _, hexec, hfit⟩ := hms
       rw [hcell] at hcell'
       cases hcell'
-      obtain ⟨n, c', du, shp', hnlt, hev⟩ := cells_created_kind dom run i (Nat.le_of_lt hk) via.loc cell hcell
+      obtain ⟨n, c', du, shp', hnlt, hev⟩ := cells_created_kind dom run hres i (Nat.le_of_lt hk) via.loc cell hcell
       have hbdd : via.loc + cell.size ≤ 2 ^ 64 := by
         obtain ⟨hnl, hsn⟩ := reading_at hev
         have hmsn := allSteps_at h hnl
@@ -331,7 +338,7 @@ theorem agree_spatial {dom : Ctx → Domain} {run : Run} (h : MemorySafe (State.
       obtain ⟨cell', hcell', hpos'⟩ := hpos
       rw [hcell] at hcell'
       cases hcell'
-      obtain ⟨n, c', o, k, p, du, shp, hnlt, hev⟩ := cells_created dom run i (Nat.le_of_lt hk) x.loc cell hcell
+      obtain ⟨n, c', o, k, p, du, shp, hnlt, hev⟩ := cells_created dom run hres i (Nat.le_of_lt hk) x.loc cell hcell
       refine ⟨n, cell.size, o, cell.label, k, p, ⟨c', du, cell.layout, shp, ?_⟩, hpos', hnlt⟩
       show (readRun (State.empty dom dR) [] run)[n]? = _
       rw [hev]

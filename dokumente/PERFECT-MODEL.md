@@ -383,7 +383,29 @@ kinds, and only the first two kinds are premises of the promise at all:
   all memory, so no software can defend against it; such a device is enabled only with its checked identity,
   LOW-LEVEL-SYNTAX-PLAN §4.6) — and the privileged software below the program that it cannot exclude (firmware in
   system management mode, a secure monitor, a hypervisor it runs under), unless a confidential-computing row
-  isolates it. A link row (`authenticLink`) states whether the wire into the program is authentic: without it
+  isolates it. Four further hardware rows are selected by every accepted text, because legs rested on
+  them silently as prose and each has an attacker step on A, B and S that only the row excludes:
+  `noUndeclaredAccess` (kind 24: no party outside the declarations — no hypervisor without
+  confidential computing, no system-management or secure-monitor firmware, no management engine, no
+  tracer, debugger, profiler or core dump — takes an `undeclared` step: it reads or writes any word
+  of the program's memory and sets any register, the instruction pointer included; without the row
+  that step occurs), `residentPrivate` (kind 25: the mapping stays resident and private, no copy of
+  its pages leaves memory — no swap, hibernation or snapshot image; without the row a `copyOut`
+  step places a copy where an observer reads it), `noPhysicalObservation` (kind 26: no physical
+  measurement — power, electromagnetic or bus — and no remanence after a power loss observes a word;
+  without the row a `physObs` step observes any word at observer level zero) and `noRestore` (kind 27:
+  no snapshot restore, rollback, fork or duplicate of the running state; without the row a `restore`
+  step rewinds the whole state, key and nonce bookkeeping included, and the hygiene legs see the
+second use of a rewound key). Three attacker classes have no step on any machine and stay outside
+these rows' promise (open work of the model, to be closed as attacker steps in a later delivery):
+host remapping, merging or aliasing of pages (kind 25's
+  step is a copy out, not an alias), reading a register or setting S flags without setting a register
+  (kind 24's steps write words and set registers), and a physical trace that decodes control flow
+  without observing a word (kind 26's step observes a word). On B a restore is the hardware event `.restore`, which
+  `CryptoHygiene` forbids in every execution; its effect on the contexts is not modelled, since
+  every execution containing it already breaks that leg. On S, `OutsideKeeps` filters no run the goal speaks of: the
+  undeclared steps are excluded by kind 24 through `hwOkS` together with the step guard, not by
+  `OutsideKeeps`. A link row (`authenticLink`) states whether the wire into the program is authentic: without it
   the environment may delay, reorder, duplicate, discard and corrupt linked messages in flight (payload only,
   the label fixed), a sender's crash retracting nothing already sent; with it no message is forged on a fed
   question at the context the wire names (`Wire.dst` on A and B, `SLink.dstOf` on S; a forged receipt by a thread of another context of the receiving program stays
@@ -414,7 +436,7 @@ kinds, and only the first two kinds are premises of the promise at all:
   no step reads the field. Rows come only from the text, and none is added for a program (the text's own
   selection syntax counts as its selection: `declare constTime n` selects row `32n + 6`, and no
   `declare os` selects host contract `0`): the goal requires every accepted text to select rows `7`,
-  `18` and `19`, row `3` without a fault envelope, row `17` with a declared random question or guessing
+  `18`, `19` and rows 24–27 (always; see above), row `3` without a fault envelope, row `17` with a declared random question or guessing
   bound, rows `5`, `10`, `12`, `15` and `23` with a keyed operation or a key allocation, rows `5`, `12`
   and `15` with a secret (a label above zero anywhere: a declared question label, the clearance of an
   outside party whose provided memory carries that label, or the domain level of a declared device whose
@@ -771,8 +793,8 @@ interrupt delivery, devices, firmware, operating-system interfaces, float hardwa
 rows by name and never writes one (AGENTS.md §1: the user "chooses named assumptions" = selects rows). A row's
 vocabulary is hardware and environment entities only; it never mentions the program's functions or carriers
 except through regions granted to it. In the built catalogue the rows above are kinds 17 (`freshRandom`),
-  18 (`imageIntact`), 19 (`fair`), 20 (`authenticLink`), 21 (`iommuFlush`), 22 (`noSignals`) and the new
-  kind 23 (`crypto`) beside kinds 0–16, and a text that selects a kind above 23 is refused. A kind that
+  18 (`imageIntact`), 19 (`fair`), 20 (`authenticLink`), 21 (`iommuFlush`), 22 (`noSignals`), kind 23
+  (`crypto`) and kinds 24–27 beside kinds 0–16, and a text that selects a kind above 27 is refused. A kind that
   reads no argument — every kind except 0, 1, 2, 4, 6 and 16 — is selected only with argument zero, so
   `k ∈ rowsOf` is literally the kind chosen.
   Satisfiability is proved jointly for the rows a platform uses. Hardware
@@ -1114,6 +1136,43 @@ silicon behaves like its model), and the declared contract of the host operating
 limit of the language is restated as one of the four; every other limit
 named anywhere is open work of the model.
 
+The tier-3 platform and host duties beyond the selected rows (named here, not conjuncts of
+`GabbroGoal`; `Goal.LegsS` states the `SHw` fields they bound) are: no execution counter exposed and
+no supervisor access to program pages (no `ptrace`/`perf`/`/proc` reading of saved registers, flags
+or IP, and no third-party register, flag or IP change or handler in a thread, except a row-22
+preemption; a whole-program signal is a crash or is ignored, and a stop without row 22 and without
+handles outside is open work); the S image loaded below `2^32` with no host mapping there and
+strictly increasing instruction addresses; host calls keeping the `SysIO.keeps` registers and flags
+(generically all but `rax`/`rcx`/`r11`), a stop completing and a revocation closing its window
+before the call returns zero, an outside grant or share ordered after the party's prior acts, and
+memory-reachers (bus masters) declared by the text only; x86-64 running S instructions as S defines
+them (x86-TSO, transients only as `S.Transient`/`SState.sampleOf` describes, the target `hash`/`mac`
+rows as `SHw` says); declared devices acting as catalogue programs of their kind, confined to their
+windows where `confined` names them, reaching memory only through selected rows; durable backing
+free at the start (prior, foreign or loader contents, no zero promise — the first allocation
+zeroes, the recovery invariant holds of all contents, only the program changes it between starts,
+offline edits are outside the durable contract, a write-back is durable at once with 8-byte
+atomicity only under row 11 and tearing shown by `fault` otherwise, a crash ends the host windows
+and non-durable bytes start zero); timed observations as S shows them (page time and footprint:
+address only; call time and cache footprint: the number and the read, filled and stored ranges,
+the arguments and, non-blind, all caller registers, the bytes read and the input answer with its
+stores — never the output payload); and the crypto duties of row 23 (the key store volatile, every
+key including attestation keys fresh per start — a persistent endorsement key certifies fresh keys
+only — no injectivity, collision resistance or unforgeability claimed anywhere, digest or tag
+equality is not authenticity, mid-run microcode updates change no row, and `wrap` leaving the
+destination words unchanged is a modelling choice, its divergence unobservable). The declarations
+are read from the header only (empty and `declare` lines up to the first other line, an assignment
+head counting as code; `Decl.TextWords` and `Decl.ofText` decide): a repeated scalar declaration
+takes the last per key, list declarations (rows, entries, ends) accumulate, every `recover` line
+must hold with its atoms disjoined, of two devices for one context only the first is placed, and a
+first word merely beginning with `declare` in any case, or spelling it with look-alike letters, is
+a mistyped declaration line. On S a faulting division (by zero, or a quotient too wide, `#DE`)
+ends every thread — without a handler it kills the program, the trapping thread's older stores
+drained and every other thread's buffer kept; on A division or remainder by zero is the model's
+convention and an accepted program never divides by zero. The host mitigates its own branch-target
+and return speculation (BTB/return stack) at every entry, so speculation the host's own entries
+let in is not the program's transient envelope (kind 12's gloss in `Platform/Hardware`).
+
 Trusted, in two tiers that a guard counts (§6.9); the meaning of the forms is not trusted: the goal fixes the meaning of the core text, and every form is translated into core text outside the trusted base, with a proved theorem per form (§8.7):
 
 | Tier | What one trusts it for | Text | Size |
@@ -1123,9 +1182,16 @@ Trusted, in two tiers that a guard counts (§6.9); the meaning of the forms is n
 
 Not trusted in any tier: the parser of the full syntax into the forms, the checker, the decision procedures, the instruction
 machine, the compiler and every proof, since each is proved against the texts above. Until B6/C9 the bytes. The promise of §1 covers every effect the pinned semantics records (internal state
-changes and authority effects included); physical dimensions outside it stay invisible (undeclared side
-channels, speculation beyond its envelope; `Erasure` covers the architectural state, and microarchitectural copies
-of a secret only as far as the constant-time and speculation observations do). The rows describe hardware without
+changes and authority effects included); physical dimensions outside it stay invisible only under the
+rows that name them — kind 26 (`noPhysicalObservation`) excludes power, electromagnetic and bus
+measurement and remanence after a power loss as observations of a word (a trace decoding control flow
+without observing a word is not excluded by it), kind 25 (`residentPrivate`)
+excludes copies of a word leaving memory (swap, hibernation or snapshot page, core dump; `Erasure`
+covers the architectural state, and a copy out is covered only by the `MemorySafe`/`Typed` ban on the
+step — no leg reads the copies the machines record), and kind 24
+(`noUndeclaredAccess`) excludes reading or writing a word or register by an undeclared party
+(register reads and S flag settings have no step);
+speculation beyond its envelope stays invisible as before. The rows describe hardware without
 silent faults: a fault the hardware reports (machine check, ECC report) is an event of its row and is handled; a
 bit flip the hardware neither corrects nor reports (memory without ECC, a register, Rowhammer beyond the row's
 mitigation) is outside every row and outside the promise, except in the part a program protects (§2.5). `Local` is decidable and the real checker decides it exactly

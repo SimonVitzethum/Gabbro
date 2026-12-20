@@ -69,7 +69,7 @@ theorem cover_iff {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR
       (readX dom dR run).Covers (toHandle via) l := by
   have hul : u < run.length := (List.getElem?_eq_some_iff.mp hr).1
   obtain ⟨_, cell, hcell, _, hgen⟩ := usable_of_use hR hr hu
-  obtain ⟨n', c', du', shp', _, he'⟩ := cells_created_kind dom run u (Nat.le_of_lt hul) via.loc cell hcell
+  obtain ⟨n', c', du', shp', _, he'⟩ := cells_created_kind dom run (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic) u (Nat.le_of_lt hul) via.loc cell hcell
   have hn' : (readX dom dR run).event n' = some (.alloc c' via.loc cell.size via.gen cell.owner cell.label (toCellKind cell.kind cell.exec)
       cell.purpose du' cell.layout shp') := by
     show (readRun (State.empty dom dR) [] run)[n']? = _
@@ -85,17 +85,41 @@ theorem cover_iff {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR
       · subst hnn
         rw [hn'] at hn
         exact (Ev.alloc.inj (Option.some.inj hn)).2.2.1.symm
-      · exact (reading_freshGen _ run dom n n' _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ hnn hn hn').elim
+      · exact (reading_freshGen _ run dom (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic) n n' _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ hnn hn hn').elim
     exact ⟨cell, hcell, h1, by rw [← hsz]; exact h2⟩
+
+/-- An undeclared write B reads is the undeclared-write step of A. -/
+theorem run_undWrite_of {dom : Ctx → Domain} {run : Run} {k l v : Nat}
+    (he : (readX dom dR run).event k = some (.undWrite l v)) : run[k]? = some (.undWrite l v) := by
+  obtain ⟨hk, hread⟩ := reading_at (he : (readRun (State.empty dom dR) [] run)[k]? = _)
+  cases hst : run[k] with
+  | undWrite l'' v'' =>
+    rw [hst] at hread
+    dsimp only [readStep] at hread
+    injection hread with h1 h2
+    subst h1
+    subst h2
+    exact List.getElem?_eq_some_iff.mpr ⟨hk, hst⟩
+  | _ =>
+    rw [hst] at hread
+    dsimp only [readStep] at hread
+    cases hread
 
 /-- An update B reads is an update of the same step of A. -/
 theorem updates_BA {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR : RunOk decl hw dom dR run)
     {u l : Nat} (h : (readX dom dR run).Updates u l) : UpdatesStep (State.empty dom dR) run u l := by
   rcases h with hw' | hz | hf
-  · rcases hw' with ⟨hh, e, a, d, he, hw, hl⟩ | ⟨l', w, hh2, e, he, hl', _hew, _hkw, _hloc, _hlt⟩
+  · rcases hw' with ⟨hh, e, a, d, he, hw, hl⟩ | ⟨l', w, hh2, e, he, hl', _hew, _hkw, _hloc, _hlt⟩ |
+      ⟨l', v, he, _hl'⟩
     · obtain ⟨c, v, E, a', d', hr, hl', _, hk', _⟩ := run_access_of he
       exact ⟨_, hr, Or.inl ⟨by rw [← hk']; exact hw, by rw [← hl']; exact hl⟩⟩
     · exact ⟨_, run_drainDev_of he, Or.inl hl'⟩
+    · have hr := run_undWrite_of he
+      have hlt : u < run.length := (List.getElem?_eq_some_iff.mp hr).1
+      have hms := allSteps_at hR.guar.memorySafe hlt
+      rw [List.getElem?_eq_getElem hlt] at hr
+      rw [Option.some.inj hr] at hms
+      exact (hms : False).elim
   · rcases hz with ⟨c, base, size, gen, o, lb, kd, p, du, ly, shp, he, h1, h2, hnk⟩ |
       ⟨c, hh, he, hcov⟩
     · obtain ⟨kd', ex, shp, hr, _, _⟩ := run_alloc_of he
@@ -133,7 +157,7 @@ theorem updates_AB {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (h
       obtain ⟨w, h, e, hev, -, hwr, hloc, -, hltw, hmaxE, hnodE, hnocrE⟩ :=
         pending_find_reading hR u hlt.le l' p0.1 p0.2.1 p0.2.2 hp0 hp0loc
       unfold Execution.Updates Execution.WritesAt
-      refine Or.inl (Or.inr ?_)
+      refine Or.inl (Or.inr (Or.inl ?_))
       exact ⟨l', w, h, e, ev_of_run hr, rfl, hev, hwr, hloc, hltw,
         fun w' h' e' hw1 hw2 hev' hwr' hloc' => (hmaxE w' h' e' hw1 hw2 hev' hloc' hwr').elim,
         hnodE, hnocrE⟩
@@ -230,7 +254,7 @@ theorem value_BA {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR 
     Step.updateValue ((State.empty dom dR).after (run.take u)) r v := by
   have he := ev_of_run (dR := dR) (dom := dom) hr
   rcases h with ⟨hh, e, a, d, hu, hv⟩ | ⟨⟨c, base, size, gen, o, lb, kd, p, du, ly, shp, hu⟩ | ⟨c, hh, hu⟩, hv⟩ |
-    ⟨l', w, hh, e, hu, hew, hkw, hloc, hval, hlt, hmax⟩ | ⟨l, hu⟩
+    ⟨l', w, hh, e, hu, hew, hkw, hloc, hval, hlt, hmax⟩ | ⟨l, hu⟩ | ⟨l', v', hu, _hv'⟩
   all_goals
     rw [hu] at he
     have he' := Option.some.inj he
@@ -277,5 +301,11 @@ theorem value_BA {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR 
   · cases r with
     | fault l' v' => injection he' with _ h2; exact h2.symm
     | _ => cases he'
+  · have hr' := run_undWrite_of hu
+    have hlt : u < run.length := (List.getElem?_eq_some_iff.mp hr').1
+    have hms := allSteps_at hR.guar.memorySafe hlt
+    rw [List.getElem?_eq_getElem hlt] at hr'
+    rw [Option.some.inj hr'] at hms
+    exact (hms : False).elim
 
 end Gabbro.Core.AB

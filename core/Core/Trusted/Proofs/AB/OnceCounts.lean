@@ -19,13 +19,16 @@ open Gabbro.Core.Axiomatic
 
 variable {dR : Option (Nat × Nat)}
 
-theorem apply_asked_mono (s : State) (r : Step) (hr : r ≠ .crash) {q : Nat} (h : q ∈ s.asked) :
+theorem apply_asked_mono (s : State) (r : Step) (hr : r ≠ .crash) {q : Nat} (h : q ∈ s.asked)
+    (hres : ∀ snap : Snap, r ≠ .restore snap) :
     q ∈ (Step.apply s r).asked := by
-  cases r <;> first | exact h | exact List.mem_append_left _ h | exact absurd rfl hr
+  cases r with
+  | restore snap => exact absurd rfl (hres snap)
+  | _ => first | exact h | exact List.mem_append_left _ h | exact absurd rfl hr
 
 /-- A property that every step but a crash keeps holds from `a` on while no crash comes. -/
-theorem keeps_until_crash (s₀ : State) (run : Run) (P : State → Prop)
-    (hP : ∀ s r, r ≠ .crash → P s → P (Step.apply s r)) {a : Nat} (h : P (s₀.after (run.take a))) :
+theorem keeps_until_crash (s₀ : State) (run : Run) (hres : ∀ snap : Snap, Step.restore snap ∉ run) (P : State → Prop)
+    (hP : ∀ s r, r ≠ .crash → (∀ snap : Snap, r ≠ .restore snap) → P s → P (Step.apply s r)) {a : Nat} (h : P (s₀.after (run.take a))) :
     ∀ k, a + k ≤ run.length → (∀ m, a ≤ m → m < a + k → run[m]? ≠ some .crash) →
       P (s₀.after (run.take (a + k))) := by
   intro k
@@ -34,7 +37,9 @@ theorem keeps_until_crash (s₀ : State) (run : Run) (P : State → Prop)
   | succ k ih =>
     intro hk hnc
     rw [← Nat.add_assoc, after_succ _ run (by omega)]
-    refine hP _ _ (fun hc => hnc (a + k) (by omega) (by omega) ?_) (ih (by omega) fun m h1 h2 => hnc m h1 (by omega))
+    refine hP _ _ (fun hc => hnc (a + k) (by omega) (by omega) ?_)
+      (fun snap heq => hres snap (heq ▸ List.getElem_mem (by omega : a + k < run.length)))
+      (ih (by omega) fun m h1 h2 => hnc m h1 (by omega))
     rw [List.getElem?_eq_getElem (by omega), hc]
 
 /-- Two events of the reading that some steps of A between them cannot reach without a crash have a crash
@@ -60,11 +65,13 @@ def recvPred (c : Ctx) (q : Nat) : Step → Bool
   | .recv c' m => c' == c && m.qid == q
   | _ => false
 
-theorem askedBy_count_apply {s : State} {r : Step} (hr : r ≠ .crash) (c : Ctx) (q : Nat) :
+theorem askedBy_count_apply {s : State} {r : Step} (hr : r ≠ .crash)
+    (hres : ∀ snap : Snap, r ≠ .restore snap) (c : Ctx) (q : Nat) :
     ((Step.apply s r).askedBy).count (c, q) =
       s.askedBy.count (c, q) + (if askPred c q r then 1 else 0) := by
   cases r with
   | crash => exact absurd rfl hr
+  | restore snap => exact absurd rfl (hres snap)
   | ask c' q' =>
     by_cases h : c' = c ∧ q' = q
     · obtain ⟨rfl, rfl⟩ := h
@@ -74,11 +81,13 @@ theorem askedBy_count_apply {s : State} {r : Step} (hr : r ≠ .crash) (c : Ctx)
         beq_iff_eq, Prod.mk.injEq, Bool.and_eq_true, decide_eq_true_eq, h, if_false, Nat.add_zero]
   | _ => simp only [Step.apply, State.charge, askPred, Bool.false_eq_true, if_false, Nat.add_zero]
 
-theorem received_countP_apply {s : State} {r : Step} (hr : r ≠ .crash) (c : Ctx) (q : Nat) :
+theorem received_countP_apply {s : State} {r : Step} (hr : r ≠ .crash)
+    (hres : ∀ snap : Snap, r ≠ .restore snap) (c : Ctx) (q : Nat) :
     ((Step.apply s r).received).countP (fun p => p.1 == c && p.2.qid == q) =
       s.received.countP (fun p => p.1 == c && p.2.qid == q) + (if recvPred c q r then 1 else 0) := by
   cases r with
   | crash => exact absurd rfl hr
+  | restore snap => exact absurd rfl (hres snap)
   | recv c' m =>
     by_cases h : c' == c && m.qid == q
     · simp only [Step.apply, recvPred, List.countP_append, List.countP_cons, List.countP_nil,
@@ -109,8 +118,10 @@ theorem hb_lt_readX {dom : Ctx → Domain} {run : Run} {a b : Nat} (h : Hb (read
       exact hlt
     · obtain ⟨_, _, _, _, _, _, _, _, _, _, -, hlt, _, _, _⟩ := h
       exact hlt
-    · obtain ⟨_, _, _, hpdr, _⟩ := h
-      exact hpdr.2.2.2.1
+    · obtain ⟨_, _, _, hnew, _⟩ := h
+      unfold newestDevWriteAt at hnew
+      obtain ⟨_, _, _, hlt, _, _, _⟩ := hnew
+      exact hlt
   | trans _ _ h1 h2 => omega
 
 /-- A crash lies between two events of the reading exactly when a crash step of A lies between them. -/
@@ -127,9 +138,90 @@ theorem crashBetween_readX {dom : Ctx → Domain} {run : Run} {k j : Nat}
       isSome_of_lt (by rw [readRun_length]; simp only [List.length_nil]; omega)
     exact crash_between_of (by omega) hks hjs ⟨m, h1, h2, hm⟩
 
-/-- The counts B makes at an event of the reading (asks and receipts of one context and question in
-    this start) are the counts A keeps (`askedBy`, `received`). -/
-theorem counts_agree {dom : Ctx → Domain} {run : Run} (c : Ctx) (q : Nat) :
+/-- A step that is not an ask reads as no ask event. -/
+theorem readStep_ne_ask {s : State} {evs : List Ev} {st : Step}
+    (hst : ∀ c' q', st ≠ .ask c' q') : ∀ c' q', readStep s evs st ≠ .ask c' q' := by
+  intro c' q' heq
+  cases st <;> simp only [readStep] at heq <;> cases heq
+  exact (hst _ _) rfl
+
+/-- A step that is not a receipt reads as no receive event. -/
+theorem readStep_ne_recv {s : State} {evs : List Ev} {st : Step}
+    (hst : ∀ c' (m : Msg), st ≠ .recv c' m) : ∀ c' (m : Msg), readStep s evs st ≠ .recv c' (toMessage m) := by
+  intro c' m heq
+  cases st with
+  | recv c0 m0 => exact (hst c0 m0) rfl
+  | _ =>
+    simp only [readStep] at heq
+    cases heq
+
+/-- The ask count does not change over a step that is not an ask, when no crash enters
+between the endpoints. -/
+theorem askCount_step_other {dom : Ctx → Domain} {run : Run} {j c q : Nat} {s : State} {evs : List Ev}
+    {r : Step}
+    (hevj : (readX dom dR run).event j = some (readStep s evs r))
+    (hnotask : ∀ c' q', readStep s evs r ≠ .ask c' q')
+    (hiff : ∀ k, (readX dom dR run).CrashBetween k (j + 1) ↔ (readX dom dR run).CrashBetween k j) :
+    (readX dom dR run).askCount (j + 1) c q = (readX dom dR run).askCount j c q := by
+  classical
+  cases r with
+  | ask c' q' => exact absurd rfl (hnotask c' q')
+  | _ =>
+    unfold Execution.askCount
+    rw [List.range_succ, List.countP_append, List.countP_singleton]
+    simp only [hevj, readStep, reduceCtorEq, Bool.false_eq_true, if_false, Nat.add_zero]
+    congr 1
+    first
+      | (apply List.countP_congr; intro k _)
+      | funext k
+    cases hek : (readX dom dR run).event k with
+    | none => rfl
+    | some e =>
+      cases e with
+      | ask c'' q'' =>
+        by_cases h1 : (readX dom dR run).CrashBetween k j
+        · have h2 := (hiff k).mpr h1
+          simp only [hek, decide_eq_true h1, decide_eq_true h2]
+        · have h2 : ¬ (readX dom dR run).CrashBetween k (j + 1) :=
+            fun h => h1 ((hiff k).mp h)
+          simp only [hek, decide_eq_false h1, decide_eq_false h2]
+      | _ => rfl
+
+/-- The receive count does not change over a step that is not a receipt, when no crash enters
+between the endpoints. -/
+theorem recvCount_step_other {dom : Ctx → Domain} {run : Run} {j c q : Nat} {s : State} {evs : List Ev}
+    {r : Step}
+    (hevj : (readX dom dR run).event j = some (readStep s evs r))
+    (hnotrecv : ∀ c' (m : Msg), readStep s evs r ≠ .recv c' (toMessage m))
+    (hiff : ∀ k, (readX dom dR run).CrashBetween k (j + 1) ↔ (readX dom dR run).CrashBetween k j) :
+    (readX dom dR run).recvCount (j + 1) c q = (readX dom dR run).recvCount j c q := by
+  classical
+  cases r with
+  | recv c' m => exact absurd rfl (hnotrecv c' m)
+  | _ =>
+    unfold Execution.recvCount
+    rw [List.range_succ, List.countP_append, List.countP_singleton]
+    simp only [hevj, readStep, reduceCtorEq, Bool.false_eq_true, if_false, Nat.add_zero]
+    congr 1
+    first
+      | (apply List.countP_congr; intro k _)
+      | funext k
+    cases hek : (readX dom dR run).event k with
+    | none => rfl
+    | some e =>
+      cases e with
+      | recv c'' m =>
+        by_cases h1 : (readX dom dR run).CrashBetween k j
+        · have h2 := (hiff k).mpr h1
+          simp only [hek, decide_eq_true h1, decide_eq_true h2]
+        · have h2 : ¬ (readX dom dR run).CrashBetween k (j + 1) :=
+            fun h => h1 ((hiff k).mp h)
+          simp only [hek, decide_eq_false h1, decide_eq_false h2]
+      | _ => rfl
+
+
+theorem counts_agree {dom : Ctx → Domain} {run : Run} (c : Ctx) (q : Nat)
+    (hres : ∀ snap : Snap, .restore snap ∉ run) :
     ∀ j, j < run.length →
       (readX dom dR run).askCount j c q =
         (((State.empty dom dR).after (run.take j)).askedBy).count (c, q) ∧
@@ -266,7 +358,7 @@ theorem counts_agree {dom : Ctx → Domain} {run : Run} (c : Ctx) (q : Nat) :
           have hstepA' : (((State.empty dom dR).after (run.take (j + 1))).askedBy).count (c, q) =
               (((State.empty dom dR).after (run.take j)).askedBy).count (c, q) +
                 (if c' == c && q' == q then 1 else 0) := by
-            rw [after_succ _ run hj', hst, askedBy_count_apply (by intro h; cases h) c q]
+            rw [after_succ _ run hj', askedBy_count_apply (fun h => absurd (hst.symm.trans h) (by simp only [reduceCtorEq, not_false_eq_true])) (fun snap heq => absurd (hst.symm.trans heq) (by simp only [reduceCtorEq, not_false_eq_true])) c q, hst]
             rfl
           rw [hstepA, ihA, hstepA']
         · have hstepR : (readX dom dR run).recvCount (j + 1) c q =
@@ -294,7 +386,7 @@ theorem counts_agree {dom : Ctx → Domain} {run : Run} (c : Ctx) (q : Nat) :
                 (fun p => p.1 == c && p.2.qid == q) =
               (((State.empty dom dR).after (run.take j)).received).countP
                 (fun p => p.1 == c && p.2.qid == q) := by
-            rw [after_succ _ run hj', hst, received_countP_apply (by intro h; cases h) c q]
+            rw [after_succ _ run hj', received_countP_apply (fun h => absurd (hst.symm.trans h) (by simp only [reduceCtorEq, not_false_eq_true])) (fun snap heq => absurd (hst.symm.trans heq) (by simp only [reduceCtorEq, not_false_eq_true])) c q, hst]
             simp only [recvPred, Bool.false_eq_true, if_false, Nat.add_zero]
           rw [hstepR, ihR, hstepR']
       | recv c' m =>
@@ -329,7 +421,7 @@ theorem counts_agree {dom : Ctx → Domain} {run : Run} (c : Ctx) (q : Nat) :
               | _ => rfl
           have hstepA' : (((State.empty dom dR).after (run.take (j + 1))).askedBy).count (c, q) =
               (((State.empty dom dR).after (run.take j)).askedBy).count (c, q) := by
-            rw [after_succ _ run hj', hst, askedBy_count_apply (by intro h; cases h) c q]
+            rw [after_succ _ run hj', askedBy_count_apply (fun h => absurd (hst.symm.trans h) (by simp only [reduceCtorEq, not_false_eq_true])) (fun snap heq => absurd (hst.symm.trans heq) (by simp only [reduceCtorEq, not_false_eq_true])) c q, hst]
             simp only [askPred, Bool.false_eq_true, if_false, Nat.add_zero]
           rw [hstepA, ihA, hstepA']
         · have hstepR : (readX dom dR run).recvCount (j + 1) c q =
@@ -358,7 +450,9 @@ theorem counts_agree {dom : Ctx → Domain} {run : Run} (c : Ctx) (q : Nat) :
               (((State.empty dom dR).after (run.take j)).received).countP
                 (fun p => p.1 == c && p.2.qid == q) +
                 (if c' == c && m.qid == q then 1 else 0) := by
-            rw [after_succ _ run hj', hst, received_countP_apply (by intro h; cases h) c q]
+            rw [after_succ _ run hj', received_countP_apply
+              (fun h => absurd (hst.symm.trans h) (by simp only [reduceCtorEq, not_false_eq_true]))
+              (fun snap heq => hres snap (List.mem_of_getElem? (by rw [List.getElem?_eq_getElem hj', heq]))) c q, hst]
             rfl
           rw [hstepR, ihR, hstepR']
       | _ =>
@@ -368,58 +462,30 @@ theorem counts_agree {dom : Ctx → Domain} {run : Run} (c : Ctx) (q : Nat) :
           reading_at_step (s₀ := State.empty dom dR) (run := run) (k := j) hstepEq
         constructor
         · have hstepA : (readX dom dR run).askCount (j + 1) c q =
-              (readX dom dR run).askCount j c q := by
-            unfold Execution.askCount
-            rw [List.range_succ, List.countP_append, List.countP_singleton]
-            simp only [hevj, hst, readStep, reduceCtorEq, Bool.false_eq_true, if_false, Nat.add_zero]
-            congr 1
-            first
-              | (apply List.countP_congr; intro k _)
-              | funext k
-            cases hek : (readX dom dR run).event k with
-            | none => rfl
-            | some e =>
-              cases e with
-              | ask c'' q'' =>
-                by_cases h1 : (readX dom dR run).CrashBetween k j
-                · have h2 := (hCBiffAll k).mpr h1
-                  simp only [hek, decide_eq_true h1, decide_eq_true h2]
-                · have h2 : ¬ (readX dom dR run).CrashBetween k (j + 1) :=
-                    fun h => h1 ((hCBiffAll k).mp h)
-                  simp only [hek, decide_eq_false h1, decide_eq_false h2]
-              | _ => rfl
+              (readX dom dR run).askCount j c q :=
+            askCount_step_other hevj
+              (readStep_ne_ask (fun c' q' heq => absurd (hst.symm.trans heq)
+                (by simp only [reduceCtorEq, not_false_eq_true])))
+              hCBiffAll
           have hstepA' : (((State.empty dom dR).after (run.take (j + 1))).askedBy).count (c, q) =
               (((State.empty dom dR).after (run.take j)).askedBy).count (c, q) := by
             rw [after_succ _ run hj', askedBy_count_apply
-              (fun h => by rw [hst] at h; cases h) c q]
+              (fun h => absurd (hst.symm.trans h) (by simp only [reduceCtorEq, not_false_eq_true]))
+              (fun snap heq => hres snap (List.mem_of_getElem? (by rw [List.getElem?_eq_getElem hj', heq]))) c q]
             simp only [hst, askPred, Bool.false_eq_true, if_false, Nat.add_zero]
           rw [hstepA, ihA, hstepA']
         · have hstepR : (readX dom dR run).recvCount (j + 1) c q =
-              (readX dom dR run).recvCount j c q := by
-            unfold Execution.recvCount
-            rw [List.range_succ, List.countP_append, List.countP_singleton]
-            simp only [hevj, hst, readStep, reduceCtorEq, Bool.false_eq_true, if_false, Nat.add_zero]
-            congr 1
-            first
-              | (apply List.countP_congr; intro k _)
-              | funext k
-            cases hek : (readX dom dR run).event k with
-            | none => rfl
-            | some e =>
-              cases e with
-              | recv c'' m =>
-                by_cases h1 : (readX dom dR run).CrashBetween k j
-                · have h2 := (hCBiffAll k).mpr h1
-                  simp only [hek, decide_eq_true h1, decide_eq_true h2]
-                · have h2 : ¬ (readX dom dR run).CrashBetween k (j + 1) :=
-                    fun h => h1 ((hCBiffAll k).mp h)
-                  simp only [hek, decide_eq_false h1, decide_eq_false h2]
-              | _ => rfl
+              (readX dom dR run).recvCount j c q :=
+            recvCount_step_other hevj
+              (readStep_ne_recv (fun c' m heq => absurd (hst.symm.trans heq)
+                (by simp only [reduceCtorEq, not_false_eq_true])))
+              hCBiffAll
           have hstepR' : (((State.empty dom dR).after (run.take (j + 1))).received).countP
                 (fun p => p.1 == c && p.2.qid == q) =
               (((State.empty dom dR).after (run.take j)).received).countP
                 (fun p => p.1 == c && p.2.qid == q) := by
             rw [after_succ _ run hj', received_countP_apply
-              (fun h => by rw [hst] at h; cases h) c q]
+              (fun h => by rw [hst] at h; cases h)
+              (fun snap heq => hres snap (List.mem_of_getElem? (by rw [List.getElem?_eq_getElem hj', heq]))) c q]
             simp only [hst, recvPred, Bool.false_eq_true, if_false, Nat.add_zero]
           rw [hstepR, ihR, hstepR']

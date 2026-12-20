@@ -1,6 +1,7 @@
 module
 
 public import Core.Trusted.Event
+public import Core.Trusted.Instr
 
 /- The reference machine `Ref` (PERFECT-MODEL §2.7): the one small vocabulary in which every guarantee is stated. It is
 a TRACE semantics. A step records what
@@ -61,6 +62,79 @@ structure Msg where
   payload : Nat
   deriving DecidableEq
 
+/-- The control of one context: its address and its registers. `lab` is the label of the value in each number register:
+the label of the data it was computed from. It stands here, not in `Code`, so `Snap` below can name it
+without any import cycle: reference state, its control and its snapshot stay in one stricter home. -/
+structure Ctl where
+  pc : Nat
+  reg : Reg → Nat
+  cap : Reg → Cap
+  msg : Reg → Option Msg
+  lab : Reg → Nat
+  capLab : Reg → Nat := fun _ => 0
+  msgLab : Reg → Nat := fun _ => 0
+  ctl : List (Nat × Nat) := []
+    /-- The number register holds the direct result of a release function (a keyed hash `mac`, a comparison in constant
+    time): only such a value may leave as a
+      declared release. -/
+  rel : Reg → Bool
+    /-- The number of answers the reference state had received in this start when the context last took into message
+    register `m`: an answer received at a later
+      position is one the context has not taken. -/
+  taken : Reg → Nat := fun _ => 0
+
+/-- A snapshot of the running state a host restore may return to (row 27, `Step.restore`): the
+    cells, the words and their durable contents, the handles and domains, the locks, the key and
+    nonce bookkeeping, the questions, answers and points reached and the elapsed time — every field
+    of `State` but the event list, `capCtxs` and the copies/observations recorded so far — and the
+    control state of the contexts with the microarchitectural state, which a restore also sets back
+    exactly: the replay is visible in the run (the program executes the snapshotted steps again),
+    and independently the hygiene legs forbid the restore event itself, because the rewound key
+    bookkeeping lets a key be used twice. The device queues (`devPending`/`devCache`) are deliberately
+    no part of a snapshot: a host snapshot captures the program's reference state only, and not
+    rewinding queued device writes is the stricter choice (they stay drained-visible, never replayed). -/
+structure Snap where
+  cells : Loc → Option Cell
+  word : Loc → Nat
+  held : Ctx → List Cap
+  dom : Ctx → Domain
+  ended : Ctx → Bool
+  elapsed : Domain → Nat
+  noncesSeen : List ((Loc × Nat) × Nat)
+  keysUsed : List (Loc × Nat)
+  keysOnce : List (Loc × Nat)
+  locks : Lock → Option (Ctx × Nat)
+  asked : List Nat
+  marked : List Nat
+  durable : Loc → Nat
+  dirty : List (Loc × Nat) := []
+  received : List (Ctx × Msg)
+  prompted : List (Ctx × Msg) := []
+  askedBy : List (Ctx × Nat) := []
+  lockRank : Lock → Option Nat := fun _ => none
+  secretWrites : List (Domain × Loc × Loc × Nat) := []
+  written : List (Ctx × Loc)
+  started : Ctx → Bool := fun c => decide (c = 0)
+  acquiredAt : Lock → Nat := fun _ => 0
+  acquiredDom : Lock → Domain := fun _ => 0
+  sharedCells : List Loc := []
+  startDom : Ctx → Domain := fun _ => 0
+  nextTicket : Lock → Nat := fun _ => 0
+  serving : Lock → Nat := fun _ => 0
+  ticket : Ctx → Lock → Option Nat := fun _ _ => none
+  bypass : List (Ctx × Loc × Nat × Bool) := []
+  sinceStart : List Loc := []
+  revoked : List (Loc × Nat) := []
+  creator : Loc → Nat → Ctx := fun _ _ => 0
+  spawner : Ctx → Option Ctx := fun _ => none
+  forced : List Ctx := []
+  durRegion : Option (Nat × Nat) := none
+  shapeLab : Label := 0
+  archElapsed : Domain → Nat := fun _ => 0
+  ctl : Ctx → Ctl
+  uarch : Nat → Nat
+
+
 /-- One step: it records an event; nothing is checked. `authBy` is the answer that authorises an effect. -/
 inductive Step where
   | alloc (c : Ctx) (base size : Nat) (label : Label) (kind : Kind) (purpose : Nat) (dur : Nat)
@@ -108,15 +182,9 @@ inductive Step where
   | require (c : Ctx) (p : Nat)
   /-- Make the current contents of the cell of `via` durable, whoever wrote them. -/
   | persist (c : Ctx) (via : Cap)
-    /-- A crash: every cell falls back to its durable contents (the contents persisted, or written back by the cache
-    with `writeBack`) and ends, every handle is lost
-      (the durable cell is created again to be used), the writes outside the durable region that were not persisted or
-      written back are gone (those that were stay in
-      memory, architecturally unreachable: every cell ended, and a creation zeroes its words), every lock is free, every
-      context is back in the domain it started in,
-      every question and answer and every point reached is forgotten, and only context `0` counts as started: every
-      other context runs again once it is spawned again
-      (it ran once per start). -/
+    /-- A crash: every cell falls back to its durable contents and ends, every handle is lost, every lock
+    is free, every context is back in its starting domain, every question/answer/point is forgotten, and
+    only context `0` counts as started (others run again once respawned). -/
   | crash
     /-- The context reaches a point where a declared clause must hold; `holds` is its value, which the fixed meaning of
     the `assert` instruction computes from the
@@ -160,33 +228,53 @@ inductive Step where
       zero). A step of the acting context, no fault of the environment. -/
   | allocFail (c : Ctx) (size : Nat) (label : Label) (kind : Kind) (purpose dur : Nat)
       (layout : Nat → Option (Nat × Nat)) (exec : Bool) (owner : Nat) (shape : Label)
-    /-- A write of an outside party (DMA device) not coherent with the processors: recorded, queued in
-    `State.devPending` with its handle (so a drain checks against that handle's cell/generation); visible
-    only at its drain (`drainDev`). A posted-write queue, not a per-processor cache: once drained the value
-    is the word's contents for every context. Row 13 (`dmaCoherent`) is coherence and visibility after
-    completion; this queued path exists to make memory-safety violations visible without the row, exactly
-    as the coherent `access` write is checked. Only hardware without row 13 takes this step. -/
+    /-- A write of an outside party (a DMA device) not coherent with the processors: recorded, queued in
+    `State.devPending` with its handle, visible only at its drain (`drainDev`). Only hardware without
+    row 13 takes it; coherent hardware takes the plain `access` write. -/
   | devWrite (c : Ctx) (via : Cap) (ev : Event)
     /-- The interconnect drains the queued device writes at `l`: the newest queued value at `l`
     becomes the word's contents, and every queued write at `l` leaves the queue (an older queued
     write at the same word is superseded by the newest, as a posted-write queue coalesces them). -/
   | drainDev (l : Loc)
-    /-- A device flushes its own translation cache for the cell at `loc` of generation `gen`: its
-    stale translations of that cell (which a revocation, a free or a quarantine left behind for it in
-    `State.devCache`, one entry per holding context) are forgotten, so no later write of that context
-    uses them; another context's entries stay. The revocation step itself flushes nothing: it records
-    the stale entries, and row 21 (`iommuFlush`) then forbids writing through them (in B the flush is
-    required by the revocation event itself); without the row the flush is a step the outside may
-    take or not. -/
+    /-- A device flushes its translation cache for the cell at `loc`/`gen`: its stale entries for that
+    cell are forgotten, other contexts' stay. Revocation itself flushes nothing (row 21 forbids writing
+    through the entries it records). -/
   | flushDev (c : Ctx) (loc : Loc) (gen : Nat)
 
-/-- The state. `word` holds the contents, `dom` the domain of a context, `elapsed` the summed duration per domain,
-`noncesSeen` the (key, nonce value) pairs used,
-    `keysUsed` the keys (base and generation: each creation of a key cell is its own key) any cryptographic step used
-    and `keysOnce` those a step without a nonce
-    used, `marked` the points reached so far, `durable` the contents a crash falls back to, `received` which context
-    received which answer, and `written` the
-    addresses written since their cell was last zeroed, each with its writer. -/
+/-- An undeclared party reads the word `l` (row 24): the reading is recorded as the event
+      `Ev.undRead` at the top observer, and the state does not change. Only hardware without
+      row 24 (`Hw.noUndeclaredAccess = false`) takes this step; every accepted text selects
+      the row. -/
+  | undRead (l : Loc)
+    /-- An undeclared party writes the word `l` with `v` (row 24): any word, any value, no
+      handle. Only hardware without row 24 takes this step. -/
+  | undWrite (l : Loc) (v : Nat)
+    /-- An undeclared party sets register `r` of context `c` to `v` and its handle to `cap` and
+      the instruction pointer to `npc` (row 24), between two instructions of `c`, as a tracer or
+      a hypervisor does (`PTRACE_SETREGS`). The reference state does not change, as at a
+      `glitch`; the control state is set by the code step that takes it. Only hardware without
+      row 24 takes this step. -/
+  | undReg (c : Ctx) (pc : Nat) (r v : Nat) (cap : Cap) (npc : Nat)
+    /-- The host copies the word `l` out of memory to a place an observer can read (row 25:
+      a swap, hibernation or snapshot page, a core dump): the copy `(l, word l)` is recorded in
+      `State.copies` and stays there, so an erasure of the word in memory does not reach it.
+      Only hardware without row 25 (`Hw.residentPrivate = false`) takes this step. -/
+  | copyOut (l : Loc)
+    /-- A party observes the word `l` physically — by power, electromagnetic or bus measurement,
+      or by remanence after a power loss (row 26): the observation `(l, word l)` is recorded in
+      `State.physSeen`. Only hardware without row 26 (`Hw.noPhysicalObservation = false`) takes
+      this step. -/
+  | physObs (l : Loc)
+    /-- The host restores a snapshot of the running state (row 27: a snapshot restore, a
+      rollback, a fork or a duplicate): the fields of `Snap` are set back exactly, key and
+      nonce bookkeeping included. Only hardware without row 27 (`Hw.noRestore = false`) takes
+      this step, and the snapshot may be any earlier state of the run. -/
+  | restore (snap : Snap)
+
+/-- The state: `word` contents, `dom` per-context domain, `elapsed` summed duration per domain,
+`noncesSeen` used (key, nonce) pairs, `keysUsed`/`keysOnce` used keys (base, generation), `marked`
+points reached, `durable` crash fallback contents, `received` answers, `written` addresses since
+zeroing with writers. -/
 structure State where
   cells : Loc → Option Cell
   word : Loc → Nat
@@ -241,13 +329,9 @@ structure State where
   serving : Lock → Nat := fun _ => 0
   /-- The ticket a context holds for a lock while it waits for it. -/
   ticket : Ctx → Lock → Option Nat := fun _ _ => none
-    /-- What a load of a context may see transiently when the hardware lets it pass the context's own newer stores
-    (speculative store bypass): for every update of a
-      word by a context (a write, or the zeroing of an allocation or an erasure) since the machine first started (a
-      crash or a restart by the host flushes no buffer
-      of the core), the context, the word and the value the update overwrote (still in the cache, or an older store
-      still in the buffer), and whether a fence of the
-      context came after it (it ends the bypass where fences are speculation barriers). -/
+    /-- What a load may see transiently past the context's own newer stores (speculative store bypass):
+    per update since first start (crash/restart flushes no core buffer): context, word, overwritten
+    value, and whether a fence of the context came after it. -/
   bypass : List (Ctx × Loc × Nat × Bool) := []
   /-- The cells allocated since the machine last started: what the memory of this start holds. -/
   sinceStart : List Loc := []
@@ -272,13 +356,9 @@ structure State where
   /-- The architectural elapsed time per domain: the durations of ticks only. Speculative
       durations charge `elapsed` (the clock and timeline) but no budget or hold limit. -/
   archElapsed : Domain → Nat := fun _ => 0
-    /-- The device translation caches, one list of per-context entries: a context, the (base,
-    generation, extent) translation it still holds after the program revoked the cell, or freed or
-    quarantined it while the context held its handle, until a flush step of that same context
-    forgets its entries. A device may write through a cached translation of a dead generation —
-    into whatever cell now stands there — unless row 21 (`iommuFlush`) holds for a revocation (a
-    free or a quarantine withdraws no mapping by that row; the stale write there is an error the
-    legs mark, as after a revocation without the row). -/
+    /-- Device translation caches: per-context stale (base, generation, extent) translations held after
+    revocation/free/quarantine, until that context's flush. A device may write through a cached
+    translation of a dead generation unless row 21 (`iommuFlush`) holds for a revocation. -/
   devCache : List (Ctx × Loc × Nat × Nat) := []
     /-- Device writes queued in the posted-write interconnect (hardware without row 13): the writer
     context, the handle it wrote through and the recorded device-write event, newest first; a drain
@@ -290,6 +370,13 @@ structure State where
     or quarantine must leave a stale `devCache` entry for. History, kept through a crash like
     `lockRank`; it grows only, and only in the steps that pass handles. -/
   capCtxs : List Ctx := []
+    /-- The copies of words a host copied out of memory (row 25, `Step.copyOut`): each a word
+      address and the value it held then. A copy stays readable after the word is erased in
+      memory, which is what row 25 excludes. -/
+  copies : List (Loc × Nat) := []
+    /-- The words a party observed physically (row 26, `Step.physObs`): each a word address and
+      the value it held then, including remanence after a crash. -/
+  physSeen : List (Loc × Nat) := []
 
 /-- The stale-translation entries ending the cell of `via` (of the given extent) leaves behind in
     `devCache`: one entry per context that has held a handle and still holds a handle of the same
@@ -322,6 +409,49 @@ def State.empty (dom : Ctx → Domain) (dur : Option (Nat × Nat) := none) : Sta
   startDom := dom
   durRegion := dur
 
+/-- The snapshot of state `s` a restore may return to (`Step.restore`). -/
+def Snap.ofState (s : State) (ctl : Ctx → Ctl) (uarch : Nat → Nat) : Snap where
+  cells := s.cells
+  word := s.word
+  held := s.held
+  dom := s.dom
+  ended := s.ended
+  elapsed := s.elapsed
+  noncesSeen := s.noncesSeen
+  keysUsed := s.keysUsed
+  keysOnce := s.keysOnce
+  locks := s.locks
+  asked := s.asked
+  marked := s.marked
+  durable := s.durable
+  dirty := s.dirty
+  received := s.received
+  prompted := s.prompted
+  askedBy := s.askedBy
+  lockRank := s.lockRank
+  secretWrites := s.secretWrites
+  written := s.written
+  started := s.started
+  acquiredAt := s.acquiredAt
+  acquiredDom := s.acquiredDom
+  sharedCells := s.sharedCells
+  startDom := s.startDom
+  nextTicket := s.nextTicket
+  serving := s.serving
+  ticket := s.ticket
+  bypass := s.bypass
+  sinceStart := s.sinceStart
+  revoked := s.revoked
+  creator := s.creator
+  spawner := s.spawner
+  forced := s.forced
+  durRegion := s.durRegion
+  shapeLab := s.shapeLab
+  archElapsed := s.archElapsed
+  ctl := ctl
+  uarch := uarch
+
+
 /-- The label of the cell a handle names: the cell's label when the cell exists, is not freed and its
     generation is the handle's, and the top label (`1 <<< 64`) otherwise, as on B (`Execution.CellLabel`):
     a stale, freed or empty handle names no current cell of its generation, so what it touches is labelled
@@ -346,12 +476,9 @@ def Cell.keepsFor (cell : Cell) (owner : Domain) (label : Label) (kind : Kind) (
   decide (Flows cell.label label) && decide (cell.owner = owner) && decide (cell.kind = kind) &&
     decide (kind = .data → cell.exec = exec)
 
-/-- Context `c` creating a cell at `base` with `size` words, label `label`, kind `kind` and executability `exec` keeps
-the contents there: the cell is the declared
-    durable region, and the cell created there before it may pass its contents to it (`Cell.keepsFor`). With
-    no earlier cell there the creation zeroes its words: the free contents at a start act at a crash before
-    any creation (the recovery invariant), not through a first allocation. Every other creation zeroes
-    its words. -/
+/-- Context `c` creating a cell at `base`/`size`: the cell's label flows into the new cell's label
+only for a durable recreation (same domain/kind, `creator`/`spawn` records), else the label is the
+creating step's. -/
 def State.keeps (s : State) (c : Ctx) (base size : Nat) (label : Label) (kind : Kind) (exec : Bool) : Bool :=
   match s.durRegion, s.cells base with
   | some (b, n), some cell => decide (base = b) && decide (size = n) && cell.keepsFor (s.dom c) label kind exec

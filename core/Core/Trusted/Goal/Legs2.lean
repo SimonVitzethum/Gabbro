@@ -14,12 +14,9 @@ def CodeModel.code (M : CodeModel) (p : String) : Code :=
 def CodeModel.decl (_ : CodeModel) (p : String) : Decl := Decl.ofText p
 /-- The domain every context of program `p` starts in, read from its text. -/
 def CodeModel.initDom (_ : CodeModel) (p : String) : Ctx → Domain := domainsOfText p
-/-- `p`'s selected rows: exactly `rowsOfText` (`declare constTime n` → row `32 * n + 6`; no `declare os` →
-    contract `0`, generic). `GabbroGoal` forces accepted texts to select: `7`/`18`/`19` always; `3` without
-    fault envelope; `17` with random question/guessing bound; `5`,`10`,`12`,`15`,`23` with keyed op/key
-    allocation; `5`,`12`,`15` with a secret (label >0, random/privacy/guessing, labelled allocation, ct
-    comparison); `32 * c` per outside party `c`; `13`,`21`,`22` with declared device/outside party; `20`
-    with session. No deployment premise hides outside the text. -/
+/-- `p`'s selected rows: exactly `rowsOfText`, nothing added (`declare constTime n` → row `32 * n + 6`; no
+    `declare os` → contract `0`, generic, by omission). Which rows `GabbroGoal` forces accepted texts
+    to select is PERFECT-MODEL §2.4; no deployment premise hides outside the text. -/
 noncomputable def CodeModel.rowsOf (M : CodeModel) (p : String) : List Nat :=
   rowsOfText p
 /-- The selected rows hold of `h`, and its blind host matches the selected host contract. -/
@@ -86,11 +83,9 @@ def CodeModel.execsAFrom (M : CodeModel) (p : String) (h : Hw) (s : State) (ctl 
     x = Execution.ofList (AB.readRun s [] (emitted CEv.emit es)) (M.initDom p) (durableOfText p)
       s.durable ua
 /-- The executions of B of program `p` from free entry controls `t0` and the start image
-    (`img` durable contents, `ua0` timing-cell state): `ExecutionOfFrom` with its durable
-    region and the `execsB` pinning clauses. The start controls are admissible
-    (`AdmissibleTCtl`), and a crash inside `Thread` restarts from a `RestartTCtlOk` control.
-    A first read of a word no update names and the first crash image read `seedVal` from `img`
-    inside the durable region, and the timing fold starts at `ua0`, as A's free start does. -/
+    (`img` durable contents, `ua0` timing-cell state): `ExecutionOfFrom` with its durable region
+    and the `execsB` pinning clauses; admissible start controls, crash restart from a
+    `RestartTCtlOk` control, first reads and the first crash image seeded from `img`. -/
 def CodeModel.execsBFrom (M : CodeModel) (p : String) (h : Hw) (t0 : Ctx → TCtl)
     (img ua0 : Nat → Nat) : Execution → Prop := fun x =>
   ExecutionOfFrom (M.code p) h (M.decl p).outside (M.decl p).device (M.decl p).clearance
@@ -426,6 +421,8 @@ noncomputable def implOf (code : Code) (decl : Decl) (hw : Hw) : IdealRun.Impl w
     | some (.spec .., _) => false
     | some (.noise _ _, _) => true
     | some (.glitch .., _) => false
+    | some (.undSet .., _) => false
+    | some (.restore _, _) => false
     | none => false
   error e := match e with
     | some (.env (.fault ..), _) | some (.glitch .., _) => true

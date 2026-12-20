@@ -36,7 +36,7 @@ theorem ticket_upd_hit (s : State) (c : Ctx) (l : Lock) (v : Option Nat) :
   rw [upd_eq, if_pos rfl, upd_eq, if_pos rfl]
 
 /-- What a step does to the ticket context `c` holds for lock `l`. -/
-theorem apply_ticket (s : State) (r : Step) (c : Ctx) (l : Lock) :
+theorem apply_ticket (s : State) (r : Step) (hr : ∀ snap : Snap, r ≠ .restore snap) (c : Ctx) (l : Lock) :
     (r.apply s).ticket c l = s.ticket c l ∨
       (r = .lockWait c l ∧ (r.apply s).ticket c l = some (s.nextTicket l)) ∨
       (∃ rank, r = .lockAcquire c l rank ∧ (r.apply s).ticket c l = none) ∨ r = .crash := by
@@ -52,10 +52,12 @@ theorem apply_ticket (s : State) (r : Step) (c : Ctx) (l : Lock) :
       exact Or.inr (Or.inr (Or.inl ⟨rank, rfl, ticket_upd_hit s c l _⟩))
     · exact Or.inl (ticket_upd_other s c' l' l _ c h)
   | crash => exact Or.inr (Or.inr (Or.inr rfl))
+  | restore snap => exact absurd rfl (hr snap)
   | _ => exact Or.inl rfl
 
 /-- A step never lowers the next ticket of a lock. -/
-theorem apply_next (s : State) (r : Step) (l : Lock) : s.nextTicket l ≤ (r.apply s).nextTicket l := by
+theorem apply_next (s : State) (r : Step) (hr : ∀ snap : Snap, r ≠ .restore snap) (l : Lock) :
+    s.nextTicket l ≤ (r.apply s).nextTicket l := by
   cases r with
   | lockWait c' l' =>
     show s.nextTicket l ≤ upd s.nextTicket l' (s.nextTicket l' + 1) l
@@ -63,6 +65,7 @@ theorem apply_next (s : State) (r : Step) (l : Lock) : s.nextTicket l ≤ (r.app
     split
     · next h => rw [h]; omega
     · exact Nat.le_refl _
+  | restore snap => exact absurd rfl (hr snap)
   | _ => exact Nat.le_refl _
 
 /-- A wait for lock `l` draws its next ticket. -/
@@ -72,7 +75,7 @@ theorem apply_wait_next (s : State) (c : Ctx) (l : Lock) :
   rw [upd_eq, if_pos rfl]
 
 /-- What a step does to the served ticket of lock `l`. -/
-theorem apply_serving (s : State) (r : Step) (l : Lock) :
+theorem apply_serving (s : State) (r : Step) (hr : ∀ snap : Snap, r ≠ .restore snap) (l : Lock) :
     (r.apply s).serving l = s.serving l ∨
       (∃ c rank, r = .lockAcquire c l rank ∧ (r.apply s).serving l = s.serving l + 1) ∨ r = .crash := by
   cases r with
@@ -86,10 +89,11 @@ theorem apply_serving (s : State) (r : Step) (l : Lock) :
       show upd s.serving l' (s.serving l' + 1) l = _
       rw [upd_eq, if_neg h]
   | crash => exact Or.inr (Or.inr rfl)
+  | restore snap => exact absurd rfl (hr snap)
   | _ => exact Or.inl rfl
 
 /-- One step keeps the tickets in order, when an acquisition is by the holder of the served ticket. -/
-theorem ticketInv_step (s : State) (r : Step) (l : Lock) (hi : TicketInv s l)
+theorem ticketInv_step (s : State) (r : Step) (hr : ∀ snap : Snap, r ≠ .restore snap) (l : Lock) (hi : TicketInv s l)
     (hacq : ∀ c rank, r = .lockAcquire c l rank → s.ticket c l = some (s.serving l)) :
     TicketInv (r.apply s) l := by
   obtain ⟨h1, h2, h3⟩ := hi
@@ -192,6 +196,7 @@ theorem ticketInv_step (s : State) (r : Step) (l : Lock) (hi : TicketInv s l)
     refine ⟨Nat.le_refl _, fun c t hct => ?_, fun c c'' t hct _ => ?_⟩
     · cases hct
     · cases hct
+  | restore snap => exact absurd rfl (hr snap)
   | _ => exact ⟨h1, h2, h3⟩
 
 end Gabbro.Core.AB

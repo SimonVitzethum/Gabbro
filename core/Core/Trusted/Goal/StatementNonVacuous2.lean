@@ -17,14 +17,11 @@ open Gabbro.Core.Axiomatic
 /-- The rest of `CodeModel.NonVacuous`: every premise witness and refuter after the image-list refuter,
     verbatim as in `Goal.StatementNonVacuous` before the split. -/
 def CodeModel.NonVacuousRest (M : CodeModel) : Prop :=
-  -- The free-start A leg is not vacuous: some refused well-formed text keeps the canonical A
-  -- single-run guarantees (`AGuarantees`) from the empty start and breaks the free-start leg
-  -- from a catalogue-conformant start (reading an entry register it never wrote, at the top
-  -- label; the zero timing-cell state is one free timing state), so replacing that leg by
-  -- `True` falsifies this conjunct. The conjunct isolates the free-start leg against the
-  -- canonical A single-run family only, not against every canonical leg. The witness hardware
-  -- selects row 8 (`crashes = false`), so no canonical run reaches a crash restart at all and
-  -- the entry-register reading is reached only from the free start.
+  -- The free-start A leg is not vacuous: some refused well-formed text keeps `AGuarantees` from the
+  -- empty start and breaks the free-start leg from a catalogue-conformant start (reading an entry
+  -- register it never wrote, at the top label), so replacing that leg by `True` falsifies this
+  -- conjunct; it isolates the free-start leg against the canonical A single-run family only. The
+  -- witness hardware selects row 8, so no canonical run reaches a crash restart at all.
   (∃ p h s ctl, ¬ M.accepts p ∧ WellFormedText p ∧ M.rowsHold p h ∧ h.faults = false ∧
     h.cpuFaults = false ∧ h.crashes = false ∧
     AdmissibleStart s ∧ s.dom = M.initDom p ∧ s.durRegion = durableOfText p ∧
@@ -32,13 +29,11 @@ def CodeModel.NonVacuousRest (M : CodeModel) : Prop :=
     (∀ {es u}, ReachesBy (M.step p h) (M.init p) es u → M.AGuarantees p h es) ∧
     ∃ es u, ReachesBy (M.step p h) ⟨s, ctl, fun _ => 0, []⟩ es u ∧
       ¬ M.AGuaranteesFrom p h s es) ∧
-  -- The free-start B leg is not vacuous: some refused well-formed text keeps the canonical B
-  -- single-run guarantees (`BGuarantees`) on every execution from the empty start and breaks
-  -- them on an execution from an admissible free entry control at a free start image (reading
-  -- an entry register it never wrote, at the top label), so replacing that leg by `True`
-  -- falsifies this conjunct. The conjunct isolates the free-start B leg against the canonical
-  -- B single-run family only. As on A, the witness hardware selects row 8 (`crashes = false`),
-  -- so no canonical execution reaches a crash restart.
+  -- The free-start B leg is not vacuous: some refused well-formed text keeps `BGuarantees` on
+  -- every execution from the empty start and breaks them from an admissible free entry control
+  -- (reading an entry register it never wrote, at the top label), so replacing that leg by
+  -- `True` falsifies this conjunct; it isolates the free-start leg against the canonical B
+  -- single-run family only. As on A, the witness hardware selects row 8.
   (∃ p h t0 img ua0, ¬ M.accepts p ∧ WellFormedText p ∧ M.rowsHold p h ∧ h.faults = false ∧
     h.cpuFaults = false ∧ h.crashes = false ∧ AdmissibleTCtl (M.code p) t0 ∧
     (∀ x, M.execsB p h x → M.BGuarantees p h x) ∧
@@ -337,14 +332,20 @@ def CodeModel.NonVacuousRest (M : CodeModel) : Prop :=
       ¬ IdealRun.Done (S.implS (M.simage p) os hw) j s₂) ∧
     ((tr.map fun q => some (q.2, S.touchedWords (M.simage p) os q.1 q.2)).filter
       (S.implS (M.simage p) os hw).shown).length ≥ 2) ∧
-  (∀ e : CEv, (∀ c pc r v cap, e ≠ .glitch c pc r v cap) → ∃ p h, M.accepts p ∧ M.rowsHold p h ∧ ∃ s t e', Reaches
+  -- Occurrence of every CEv/Step/Ev kind except glitch/clockRead and the kinds rows 24–27 forbid
+  -- (accepted texts always select those rows; their refuters are in `StatementNonVacuous`).
+  (∀ e : CEv, (∀ c pc r v cap, e ≠ .glitch c pc r v cap) → (∀ c pc r v cap npc, e ≠ .undSet c pc r v
+    cap npc) → (∀ snap, e ≠ .restore snap) → ∃ p h, M.accepts p ∧ M.rowsHold p h ∧ ∃ s t e', Reaches
     (M.step p h) (M.init p) s ∧ M.step p h s (some e') t ∧ e'.ctorIdx = e.ctorIdx) ∧
-  (∀ r : Step, (∀ c pc g v cap, r ≠ .glitch c pc g v cap) → (∀ c v, r ≠ .clockRead c v) → ∃ p h, M.accepts p ∧
-    M.rowsHold p h ∧ ∃ s e t r', Reaches (M.step p h) (M.init p) s ∧ M.step p h s e t ∧ r' ∈ CEv.emit e ∧ r'.ctorIdx =
-    r.ctorIdx) ∧
-  (∀ e : Ev, (∀ c pc r v h, e ≠ .glitch c pc r v h) → (∀ c v, e ≠ .clockRead c v) → ∃ p h, M.accepts p ∧ M.rowsHold p h
-    ∧ ∃ x i e', M.execsB p h x ∧ x.event i = some e' ∧
-    e'.ctorIdx = e.ctorIdx) ∧
+  (∀ r : Step, (∀ c pc g v cap, r ≠ .glitch c pc g v cap) → (∀ c v, r ≠ .clockRead c v) →
+    (∀ l, r ≠ .undRead l) → (∀ l v, r ≠ .undWrite l v) → (∀ c pc g v cap npc, r ≠ .undReg c pc g v cap
+    npc) → (∀ l, r ≠ .copyOut l) → (∀ l, r ≠ .physObs l) → (∀ snap, r ≠ .restore snap) → ∃ p h,
+    M.accepts p ∧ M.rowsHold p h ∧ ∃ s e t r', Reaches (M.step p h) (M.init p) s ∧ M.step p h s e t ∧
+    r' ∈ CEv.emit e ∧ r'.ctorIdx = r.ctorIdx) ∧
+  (∀ e : Ev, (∀ c pc r v h, e ≠ .glitch c pc r v h) → (∀ c v, e ≠ .clockRead c v) →
+    (∀ l v, e ≠ .undRead l v) → (∀ l v, e ≠ .undWrite l v) → (∀ c pc g v h npc, e ≠ .undSet c pc g v h
+    npc) → (∀ l v, e ≠ .copyOut l v) → (∀ l v, e ≠ .physObs l v) → e ≠ .restore → ∃ p h, M.accepts p ∧
+    M.rowsHold p h ∧ ∃ x i e', M.execsB p h x ∧ x.event i = some e' ∧ e'.ctorIdx = e.ctorIdx) ∧
   (∀ ch : TChoice, ∃ p h, M.accepts p ∧ M.rowsHold p h ∧ ∃ s t c pc n cell w ch' sc ds,
     Reaches (M.step p h) (M.init p) s ∧ M.step p h s (some (.spec c pc n cell w sc ds)) t ∧ ch' ∈ sc ∧
     ch'.ctorIdx = ch.ctorIdx ∧ TakenWhole n sc) ∧

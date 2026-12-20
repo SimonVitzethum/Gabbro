@@ -29,17 +29,19 @@ theorem read_value {decl : Decl} {hw : Hw} {s : State} {c : Ctx} {via : Cap} {ev
     exact hval hk
   · cases hTk
 
-theorem after_durRegion (s : State) (run : Run) : (s.after run).durRegion = s.durRegion := by
+theorem after_durRegion (s : State) (run : Run)
+    (hr : ∀ snap : Snap, .restore snap ∉ run) : (s.after run).durRegion = s.durRegion := by
   induction run generalizing s with
   | nil => rfl
   | cons r rest ih =>
     show ((Step.apply s r).after rest).durRegion = s.durRegion
-    rw [ih]
-    exact apply_durRegion
+    rw [ih (Step.apply s r) (fun snap hmem => hr snap (List.mem_cons_of_mem r hmem))]
+    exact apply_durRegion (fun snap heq => hr snap (heq ▸ List.mem_cons_self))
 
-theorem empty_after_durRegion (d : Ctx → Domain) (dur : Option (Nat × Nat)) (run : Run) :
+theorem empty_after_durRegion (d : Ctx → Domain) (dur : Option (Nat × Nat)) (run : Run)
+    (hr : ∀ snap : Snap, .restore snap ∉ run) :
     ((State.empty d dur).after run).durRegion = dur :=
-  after_durRegion _ run
+  after_durRegion _ run hr
 
 theorem isSome_of_lt {evs : List Ev} {i : Nat} (h : i < evs.length) : (evs[i]?).isSome = true := by
   rw [List.getElem?_eq_getElem h]
@@ -114,7 +116,9 @@ theorem prefix_get {dom' : Ctx → Domain} {run : Run} {j : Nat} (hj : j < run.l
 /-- Reads of the reading name an update of their word that does not happen after them and return its value. -/
 theorem reading_readsFrom {decl : Decl} {hw : Hw} {dom' : Ctx → Domain} {run : Run}
     (horig : AllSteps (State.empty dom' dR) run (Origin decl hw)) (hms : MemorySafe (State.empty dom' dR) run)
-    (hfwd : ∀ i j, Hb (Execution.ofList (readRun (State.empty dom' dR) [] run) dom dR) i j → i < j) :
+    (hfwd : ∀ i j, Hb (Execution.ofList (readRun (State.empty dom' dR) [] run) dom dR) i j → i < j)
+    (hres : ∀ snap : Snap, .restore snap ∉ run)
+    (huw : ∀ l v, .undWrite l v ∉ run) :
     ReadsFromReal (Execution.ofList (readRun (State.empty dom' dR) [] run) dom dR) := by
   intro j h e a d i hj hrf
   obtain ⟨hk, he⟩ := reading_at (hj : (readRun (State.empty dom' dR) [] run)[j]? = _)
@@ -129,10 +133,11 @@ theorem reading_readsFrom {decl : Decl} {hw : Hw} {dom' : Ctx → Domain} {run :
     rw [visibleUpdate_eq] at hrf'
     obtain ⟨hil, hP, _⟩ := lastWhere_some hrf'
     rw [Bool.and_eq_true] at hP
-    have hword := (vis_run dom' run hms j (Nat.le_of_lt hk)).1.word ev.loc
+    have hword := (vis_run dom' run hms hres huw j (Nat.le_of_lt hk)).1.word ev.loc
     rw [visibleUpdate_eq, hrf'] at hword
     obtain ⟨hE, _⟩ := hP
-    rw [empty_after_durRegion] at hE
+    rw [empty_after_durRegion _ _ _
+      (fun snap h => hres snap (List.mem_of_mem_take h))] at hE
     unfold effIn at hE
     rw [Bool.and_eq_true, Bool.not_eq_true'] at hE
     have hval : ev.kind = .read → ev.value = valueIn (readRun (State.empty dom' dR) [] (run.take j)) (some i) := by
@@ -178,6 +183,22 @@ theorem reading_readsFrom {decl : Decl} {hw : Hw} {dom' : Ctx → Domain} {run :
         | devWrite _ _ => cases hup2
         | drainDev _ => cases hup2
         | flushDev _ _ _ => cases hup2
+        | undWrite l' v =>
+          obtain ⟨hk, hread⟩ := reading_at hev
+          have hmem : (run.take j)[i]'hk ∈ run :=
+            List.mem_of_mem_take (List.getElem_mem hk)
+          cases hst : (run.take j)[i]'hk with
+          | undWrite l'' v'' =>
+            rw [hst] at hread hmem
+            dsimp only [readStep] at hread
+            injection hread with h1 h2
+            subst h1
+            subst h2
+            exact (huw l' v hmem).elim
+          | _ =>
+            rw [hst] at hread
+            dsimp only [readStep] at hread
+            cases hread
         | _ =>
           have h1 := hup2
           simp only [updatesIn, setsIn, faultsIn, Bool.or_false] at h1
@@ -333,7 +354,9 @@ theorem access_rf {dom' : Ctx → Domain} {run : Run} {j : Nat} {h : Handle} {e 
     may still hold there. -/
 theorem reading_coherent {dom' : Ctx → Domain} {run : Run} (hms : MemorySafe (State.empty dom' dR) run)
     (hfwd : ∀ i j, Hb (Execution.ofList (readRun (State.empty dom' dR) [] run) dom dR) i j → i < j)
-    (hfresh : FreshGen (Execution.ofList (readRun (State.empty dom' dR) [] run) dom dR)) :
+    (hfresh : FreshGen (Execution.ofList (readRun (State.empty dom' dR) [] run) dom dR))
+    (hres : ∀ snap : Snap, .restore snap ∉ run)
+    (huw : ∀ l v, .undWrite l v ∉ run) :
     ∀ j h e a d w, (Execution.ofList (readRun (State.empty dom' dR) [] run) dom dR).event j = some (.access h e a d) →
       e.rf = some w → (Execution.ofList (readRun (State.empty dom' dR) [] run) dom dR).Survives w e.loc j ∧
       ∀ u, (Execution.ofList (readRun (State.empty dom' dR) [] run) dom dR).Updates u e.loc →
@@ -344,11 +367,12 @@ theorem reading_coherent {dom' : Ctx → Domain} {run : Run} (hms : MemorySafe (
   obtain ⟨hk, hrfe⟩ := access_rf hj
   have hpre := prefix_get (dR := dR) (dom' := dom') hk
   have hlen := readRun_take_length (State.empty dom' dR) run (Nat.le_of_lt hk)
-  have hcov := (vis_run dom' run hms j (Nat.le_of_lt hk)).2
+  have hcov := (vis_run dom' run hms hres huw j (Nat.le_of_lt hk)).2
   rw [hrfe] at hrf
   split at hrf
   · cases hrf
-  · rw [empty_after_durRegion, visibleUpdate_eq] at hrf
+  · rw [empty_after_durRegion _ _ _
+      (fun snap h => hres snap (List.mem_of_mem_take h)), visibleUpdate_eq] at hrf
     obtain ⟨hwl, hP, hmax⟩ := lastWhere_some hrf
     rw [Bool.and_eq_true] at hP
     have hkw : keepsIn dR (readRun (State.empty dom' dR) [] (run.take j)) w = false := by
@@ -374,7 +398,9 @@ theorem reading_coherent {dom' : Ctx → Domain} {run : Run} (hms : MemorySafe (
 /-- A read that names no update sees none that certainly holds. -/
 theorem reading_fresh {dom' : Ctx → Domain} {run : Run} (hms : MemorySafe (State.empty dom' dR) run)
     (hfwd : ∀ i j, Hb (Execution.ofList (readRun (State.empty dom' dR) [] run) dom dR) i j → i < j)
-    (hfresh : FreshGen (Execution.ofList (readRun (State.empty dom' dR) [] run) dom dR)) :
+    (hfresh : FreshGen (Execution.ofList (readRun (State.empty dom' dR) [] run) dom dR))
+    (hres : ∀ snap : Snap, .restore snap ∉ run)
+    (huw : ∀ l v, .undWrite l v ∉ run) :
     ∀ j h e a d, (Execution.ofList (readRun (State.empty dom' dR) [] run) dom dR).event j = some (.access h e a d) →
       e.kind ≠ .write → e.rf = none →
       ∀ u, (Execution.ofList (readRun (State.empty dom' dR) [] run) dom dR).Updates u e.loc →
@@ -384,8 +410,9 @@ theorem reading_fresh {dom' : Ctx → Domain} {run : Run} (hms : MemorySafe (Sta
   obtain ⟨hk, hrfe⟩ := access_rf hj
   have hpre := prefix_get (dR := dR) (dom' := dom') hk
   have hlen := readRun_take_length (State.empty dom' dR) run (Nat.le_of_lt hk)
-  have hcov := (vis_run dom' run hms j (Nat.le_of_lt hk)).2
-  rw [hrfe, if_neg hkw, empty_after_durRegion, visibleUpdate_eq] at hrf
+  have hcov := (vis_run dom' run hms hres huw j (Nat.le_of_lt hk)).2
+  rw [hrfe, if_neg hkw, empty_after_durRegion _ _ _
+    (fun snap h => hres snap (List.mem_of_mem_take h)), visibleUpdate_eq] at hrf
   have hnone := lastWhere_none hrf
   have hjR : ((readRun (State.empty dom' dR) [] run)[(readRun (State.empty dom' dR) [] (run.take j)).length]?).isSome = true := by
     have hj' : (readRun (State.empty dom' dR) [] run)[j]? = some (.access h e a d) := hj

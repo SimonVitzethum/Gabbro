@@ -7,17 +7,13 @@ public import Core.Trusted.Code
 
 /- Machine B executes code too, without machine A (per-step effects as in `Code`): an execution is an event graph whose
   every context follows the code from its entry — its events in program order are those its instructions produce, each
-  followed by its tick (duration as its domain timing cell's state gives it) and its touch (changing that state), every
-  open choice read off the graph: a load returns its read-from write's value (zero if none), a picked handle is at the
-  picked position among held handles in A's order, a taken answer and an effect's authority answer is the newest answer
-  to its question received since the last crash. Answers may arrive unasked, as in A; only an answer an effect cites is
-  bound (`AuthIdx`; `AskProvenance`/`Current` check the citation). A crash may come wherever hardware/host may stop the
-  machine: ordered with every event, every unended context restarts from its entry in its starting domain, every word
-  falls back to durable contents, every lock is free, earlier questions/answers are forgotten. Outside parties write any
-  word of any held cell (coherent hardware only, row 13; incoherent: queued, `devWrite`) and touch any shared timing
-  cell. Transient runs between two instructions change only the acting domain's timing cell. A clock shows wall time of
-  preceding ticks, in a time-partitioned domain that domain's charged ticks (each tick to its context's domain there).
-  Runtime (allocation ages, readable values, lock holding) is `Runtime` in `Thread.Base`. Nothing else is assumed. -/
+  followed by its tick and touch (the domain timing cell's state gives both); open choices are read off the graph: a
+  load returns its read-from write's value (zero if none), a picked handle is at the picked position among held handles
+  in A's order, a taken answer is the newest answer to its question since the last crash (only answers an effect cites
+  are bound, `AuthIdx`). A crash restarts every unended context from its entry in its starting domain, falls back to
+  durable contents, frees every lock and forgets earlier questions/answers. Outside parties write held cells (row 13,
+  else queued `devWrite`) and touch shared timing cells; transient runs change only the acting domain's timing cell;
+  a clock shows wall time, or charged ticks in a time-partitioned domain. Runtime is `Runtime` in `Thread.Base`. -/
 
 @[expose] public section
 
@@ -403,25 +399,35 @@ inductive Thread (x : Execution) (code : Code) (hw : Hw) (c : Ctx) : TCtl → Li
       Thread x code hw c
         { t.put r v (t.lab r) with cap := fun q => if q = r then h else t.cap q } evs →
       Thread x code hw c t ((i, .glitch c t.pc r v h) :: evs)
+  /-- An undeclared party sets a register (handle and IP too, value labelled top) from outside (row 24);
+      only hardware without row 24 (`Hw.noUndeclaredAccess = false`) takes this step. -/
+  | undSet {t : TCtl} {i : Nat} {r : Reg} {v : Nat} {h : Handle} {npc : Nat}
+      {evs : List (Nat × Ev)} :
+      hw.noUndeclaredAccess = false → t.owed = none →
+      Thread x code hw c
+        { t.put r v (1 <<< 64) with cap := fun q => if q = r then h else t.cap q, pc := npc } evs →
+      Thread x code hw c t ((i, .undSet c t.pc r v h npc) :: evs)
+
 /-- `x` is an execution of `code` in B on `hw` from entry controls `t0` and start image `img`/`ua0`: every context
     follows the code from its start control, again after every crash from a `RestartTCtlOk` control (a context other
-    than `0` only after a spawn since the last crash; a forced-out context does nothing until the next crash but
-    receive answers, and, forced out between two instructions, its last event before the exit, answers aside, ends
-    an instruction with its touch, is a transient run, a hardware register change or a crash), outside parties write
-    (a confined one only through held writable handles on the pages its cell
-    touches; a write on coherent hardware, row 13, else queued as `devWrite`), touch shared timing cells, may preempt
-    only without row 22, and may not grant/share to a device; faults and crashes only as `hw` allows; the runtime holds;
-    handoff edges are exactly the canonical ones. The start image seeds first reads and the first crash image (`img`,
-    through `seedVal`/`DurableImage`) and the timing fold (`ua0`); both zero at the canonical start. The recorded
-    `ty`/`width` of an outside access is the slot's pair at a slot start in a live cell, else free (a layout hole, a
-    stale cached translation), as in A. An outside creation is owned by the party's starting domain
-    (`owner = dom0 c`) and carries its clearance; grant/share carry the clearance as shape; an outside preempt
-    takes exactly the handles the victim holds (`hs = x.heldList c' p.1`) with their creation labels and the
-    party's clearance as shape, as in A. -/
+    than `0` only after a spawn since the last crash; a forced-out context does nothing until the next crash but receive
+    answers). Outside parties write (a confined one only through held writable handles on its cell's pages; row 13,
+    else queued `devWrite`), touch shared timing cells, preempt only without row 22, never grant/share to a device;
+    faults/crashes only as `hw` allows; the runtime holds; handoff edges are the canonical ones. The start image seeds
+    first reads, the first crash image and the timing fold; both zero at the canonical start. Outside `ty`/`width` is
+    the slot pair at a slot start in a live cell, else free, as in A. An outside creation is owned by the party's
+    starting domain and carries its clearance as shape; an outside preempt takes exactly the victim's held handles. -/
 def ExecutionOfFrom (code : Code) (hw : Hw) (outside device : Ctx → Bool) (clearance : Ctx → Nat)
     (dom0 : Ctx → Nat) (t0 : Ctx → TCtl) (img ua0 : Nat → Nat) (x : Execution) : Prop :=
   x.img0 = img ∧ x.ua0 = ua0 ∧ x.WellFormed ∧ x.domain0 = dom0 ∧ Runtime x ∧
     (∀ i l v, x.event i = some (.fault l v) → hw.faults = true) ∧
+  (∀ i l v, x.event i = some (.undRead l v) → hw.noUndeclaredAccess = false ∧ v < 2 ^ 64) ∧
+  (∀ i l v, x.event i = some (.undWrite l v) → hw.noUndeclaredAccess = false ∧ v < 2 ^ 64) ∧
+  (∀ i c pc r v h npc, x.event i = some (.undSet c pc r v h npc) →
+    hw.noUndeclaredAccess = false ∧ outside c = false ∧ v < 2 ^ 64 ∧ npc < 2 ^ 64 ∧ r < 64) ∧
+  (∀ i l v, x.event i = some (.copyOut l v) → hw.residentPrivate = false ∧ v < 2 ^ 64) ∧
+  (∀ i l v, x.event i = some (.physObs l v) → hw.noPhysicalObservation = false ∧ v < 2 ^ 64) ∧
+  (∀ i, x.event i = some .restore → hw.noRestore = false) ∧
   (∀ i, x.event i = some .crash → hw.crashes = true) ∧ (hw.mca = true → x.MultiCopyAtomic outside) ∧
   (∀ i cell w, x.event i = some (.noise cell w) → hw.outsideTouches cell = true) ∧
   (∀ i l, x.event i = some (.writeBack l) → hw.crashes = true) ∧

@@ -155,6 +155,30 @@ inductive Ev where
     or quarantine leaves the entry without that row, and a crash clears every cache, as in A;
     without the row this step may come late or never). -/
   | flushDev (c : Ctx) (l gen : Nat)
+  /-- An undeclared party reads the word `l`, whose value is `v` (row 24, `noUndeclaredAccess`):
+    seen at the top observer. Only hardware without the row admits it (`ExecutionOf`). -/
+  | undRead (l v : Nat)
+  /-- An undeclared party writes the word `l` with `v` (row 24): any word, any value, no handle;
+    A's `undWrite` changes the word and its durable contents, and B reads it as a write
+    (`WritesAt`/`UpdateValue`). Only hardware without the row admits it. -/
+  | undWrite (l v : Nat)
+  /-- An undeclared party sets register `r` of context `c` to `v` and its handle to `h` and the
+    instruction pointer to `npc` (row 24), between two instructions of `c`, in its program
+    order. Only hardware without the row admits it. -/
+  | undSet (c : Ctx) (pc : Nat) (r v : Nat) (h : Handle) (npc : Nat)
+  /-- The host copies the word `l`, whose value is `v`, out of memory to a place an observer can
+    read (row 25, `residentPrivate`): swap, hibernation or snapshot page, core dump; the event
+    itself is what `Typed` reads and forbids. Only hardware without the row admits it. -/
+  | copyOut (l v : Nat)
+  /-- A party observes the word `l`, whose value is `v`, physically — power, electromagnetic or
+    bus measurement, remanence after a power loss (row 26, `noPhysicalObservation`), at observer
+    level zero; the event itself is what `Typed` reads and forbids. Only hardware without the row
+    admits it. -/
+  | physObs (l v : Nat)
+  /-- The host restores a snapshot of the running state (row 27, `noRestore`): a snapshot
+    restore or rollback, a fork or a duplicate, key and nonce bookkeeping included; the second
+    use of a rewound key is what the hygiene legs see. Only hardware without the row admits it. -/
+  | restore
 
 /-- The event is the hardware's: a crash, a fault of memory, noise or a write-back of the cache. `Ev.ctx` files
     it under context `0`, but it is in no context's program order. -/
@@ -164,6 +188,11 @@ def Ev.ofHw : Ev → Bool
   | .noise .. => true
   | .writeBack .. => true
   | .drainDev .. => true
+  | .undRead .. => true
+  | .undWrite .. => true
+  | .copyOut .. => true
+  | .physObs .. => true
+  | .restore => true
   | _ => false
 
 /-- The context that acts in an event. -/
@@ -209,6 +238,12 @@ def Ev.ctx : Ev → Ctx
   | .devWrite _ e => e.ctx
   | .drainDev _ => 0
   | .flushDev c .. => c
+  | .undRead .. => 0
+  | .undWrite .. => 0
+  | .undSet c .. => c
+  | .copyOut .. => 0
+  | .physObs .. => 0
+  | .restore => 0
 
 /-- The duration an event charges to its context's domain: a tick charges the duration of its instruction;
     the duration fields of other events record the duration of their instruction, which its tick charges. -/

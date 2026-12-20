@@ -46,10 +46,12 @@ theorem secretLayout_pos : ∀ off ty w, secretLayout off = some (ty, w) → 0 <
   · cases hl
 
 theorem secretRun_memorySafe : MemorySafe (State.empty fun _ => 0) secretRun := by
+  have hres : ∀ snap : Snap, .restore snap ∉ secretRun := fun snap hmem => by
+    simp only [secretRun, List.mem_cons, List.not_mem_nil, or_false, reduceCtorEq] at hmem
   unfold MemorySafe secretRun
   exact allSteps_step ⟨fun _ _ h => (by cases h), fun _ h => (by cases h), fun h => (by cases h), by omega,
     by show (1 : Nat) + 1 ≤ 2 ^ 64; omega, fun off ty w _ hl => ⟨secretLayout_pos off ty w hl, secretLayout_fits off ty w hl⟩,
-    fun _ _ hd => (by first | cases hd | (rw [durRegion_after] at hd; cases hd))⟩
+    fun _ _ hd => (by first | cases hd | (rw [durRegion_after _ _ hres] at hd; cases hd))⟩
     (allSteps_step ⟨⟨List.Mem.head _, _, rfl, rfl, rfl⟩, by show (1 : Nat) < 2 ^ 64; omega, _, rfl, Nat.le_refl _, Nat.lt_succ_self _, fun _ => rfl,
       rfl, fun _ => rfl, Nat.le_refl 1⟩
     (allSteps_step ⟨⟨List.Mem.head _, _, rfl, rfl, rfl⟩, rfl⟩
@@ -100,7 +102,7 @@ theorem secretRun_leakFree : LeakFree (State.empty fun _ => 0) secretRun := by
       simp only [Step.apply, State.empty, upd, decide_true, ↓reduceIte, List.mem_filter,
         List.mem_singleton] at hc
       obtain ⟨h1, h2⟩ := hc
-      exact (((decide_eq_false_iff_not).mp (Eq.mp (Bool.not_eq_true' _) h2)) h1).elim
+      exact ((decide_eq_true_eq.mp h2) h1).elim
     · intro l r hl
       cases hl
     · intro l
@@ -121,7 +123,7 @@ theorem secretRun_faithful : Faithful (State.empty fun _ => 0) secretRun := by
     (allSteps_step True.intro (allSteps_step True.intro (allSteps_done _))))))
 
 theorem secretRun_typed : TypedRun (State.empty fun _ => 0) secretRun :=
-  typedRun_of_memorySafe secretRun_memorySafe
+  typedRun_of_memorySafe secretRun_memorySafe (by intro snap hmem; simp only [secretRun, List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false, reduceCtorEq] at hmem)
 
 theorem secretRun_reads : ReadsFromRealRun (State.empty fun _ => 0) secretRun := by
   unfold ReadsFromRealRun secretRun

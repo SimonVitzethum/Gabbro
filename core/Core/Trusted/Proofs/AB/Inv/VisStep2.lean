@@ -16,15 +16,17 @@ theorem visInv_step {s : State} {evs : List Ev} (r : Step) (hv : VisInv s evs) (
     (hcell : ∀ c via, (r = .erase c via ∨ r = .persist c via) →
       cellSizeIn evs (toHandle via) = some (capSize s via))
     (hdev : ∀ l, r = .drainDev l → ∃ c via ev, (c, via, ev) ∈ s.devPending ∧ ev.loc = l)
-    (hdevw : ∀ c via ev, r = .devWrite c via ev → ev.kind = .write) :
+    (hdevw : ∀ c via ev, r = .devWrite c via ev → ev.kind = .write)
+    (hres : ∀ snap : Snap, r ≠ .restore snap)
+    (huw : ∀ l v, r ≠ .undWrite l v) :
     VisInv (Step.apply s r) (evs ++ [readStep s evs r]) := by
   refine ⟨fun l => ?_, fun l => ?_, fun b => ?_, ?_⟩
-  · rw [apply_durRegion]
-    exact (visInv_point r hv hcov hcell hdev l).1
-  · rw [apply_durRegion]
-    exact (visInv_point r hv hcov hcell hdev l).2
+  · rw [apply_durRegion hres]
+    exact (visInv_point r hv hcov hcell hdev hres huw l).1
+  · rw [apply_durRegion hres]
+    exact (visInv_point r hv hcov hcell hdev hres huw l).2
   · rw [length_snoc, lastKeyAt_last, ← hv.labels b]
-    exact labels_step s evs r b
+    exact labels_step s evs r hres b
   · intro l c via0 E hf
     cases r with
     | devWrite c0 via ev =>

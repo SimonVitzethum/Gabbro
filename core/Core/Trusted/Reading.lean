@@ -99,6 +99,12 @@ def readStep (s : State) (evs : List Ev) : Step → Ev
   | .devWrite c via ev => .devWrite (toHandle via) ev
   | .drainDev l => .drainDev l
   | .flushDev c loc gen => .flushDev c loc gen
+  | .undRead l => .undRead l (s.word l)
+  | .undWrite l v => .undWrite l v
+  | .undReg c pc r v cap npc => .undSet c pc r v (toHandle cap) npc
+  | .copyOut l => .copyOut l (s.word l)
+  | .physObs l => .physObs l (s.word l)
+  | .restore _ => .restore
 
 /-- A run of A from state `s`, read after the events `evs`. -/
 def readRun : State → List Ev → Run → List Ev

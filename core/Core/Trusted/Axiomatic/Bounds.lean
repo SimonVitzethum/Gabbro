@@ -121,6 +121,14 @@ def Typed (x : Execution) : Prop :=
   (∀ i c base size gen owner label kind purpose dur ly shp,
     x.event i = some (.alloc c base size gen owner label kind purpose dur ly shp) → ∀ b n, x.durRegion = some (b, n) →
       base + size ≤ b ∨ b + n ≤ base ∨ (base = b ∧ size = n)) ∧
+    /- An undeclared access (row 24), a copy out of memory (row 25) and a physical observation
+      (row 26) go through no handle of a live cell with a declared layout: never typed. They
+      occur only on hardware without the row, which no accepted text selects. -/
+  (∀ i l v, x.event i = some (.undRead l v) → False) ∧
+  (∀ i l v, x.event i = some (.undWrite l v) → False) ∧
+  (∀ i c pc r v h npc, x.event i = some (.undSet c pc r v h npc) → False) ∧
+  (∀ i l v, x.event i = some (.copyOut l v) → False) ∧
+  (∀ i l v, x.event i = some (.physObs l v) → False) ∧
   (∀ i h e, x.event i = some (.devWrite h e) →
     ∃ n c size owner label kind purpose dur ly shp,
       x.event n = some (.alloc c h.base size h.gen owner label kind purpose dur ly shp) ∧ n < i ∧ h.base ≤ e.loc ∧

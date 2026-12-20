@@ -295,7 +295,7 @@ theorem bypass_read {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (
     have hev := readX_at (dR := dR) (dom := dom) hnl rfl
     have hf := allSteps_at hR.guar.faithful hnl
     have hms := allSteps_at hR.guar.memorySafe hnl
-    obtain ⟨hvis, _⟩ := vis_run (dR := dR) dom run hR.guar.memorySafe n (by omega)
+    obtain ⟨hvis, _⟩ := vis_run (dR := dR) dom run hR.guar.memorySafe (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic) (not_mem_undWrite_of_memorySafe hR.guar.memorySafe) n (by omega)
     have hup : (readX dom dR run).upTo (n + 1) =
         readRun (State.empty dom dR) [] (run.take n) ++
           [readStep ((State.empty dom dR).after (run.take n)) (readRun (State.empty dom dR) [] (run.take n)) run[n]] := by
@@ -305,9 +305,10 @@ theorem bypass_read {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (
     show _ = ((readX dom dR run).bypassStep n ((readX dom dR run).bypassAt n)).map (entryOf dom dR run)
     unfold Execution.bypassStep
     rw [hev]
-    revert hf hms hup
+    have hc0 := allSteps_at hR.guar.cryptoHygienic.1 hnl
+    revert hf hms hup hc0
     generalize run[n] = st
-    intro hf hms hup
+    intro hf hms hup hc0
     cases st with
     | access c via ev a d =>
       have hc : ev.ctx = c := hf.1
@@ -321,7 +322,7 @@ theorem bypass_read {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (
           ((State.empty dom dR).after (run.take n)).keeps c base size label kind exec := by
         rw [hup]
         have hd : (readX dom dR run).durRegion = ((State.empty dom dR).after (run.take n)).durRegion :=
-          (empty_after_durRegion dom dR (run.take n)).symm
+          (empty_after_durRegion dom dR (run.take n) (fun snap hmem => not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic snap (List.mem_of_mem_take hmem))).symm
         rw [hd]
         have := keepsIn_alloc hvis.labels c base size label kind purpose dur layout exec shp
         rw [hlen] at this
@@ -338,7 +339,7 @@ theorem bypass_read {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (
     | erase c via =>
       have hsz : (cellSizeIn ((readX dom dR run).upTo n) (toHandle via)).getD 0 =
           capSize ((State.empty dom dR).after (run.take n)) via := by
-        rw [upTo_readX dom run (Nat.le_of_lt hnl), cellSize_usable dom run (Nat.le_of_lt hnl) hms.1]
+        rw [upTo_readX dom run (Nat.le_of_lt hnl), cellSize_usable dom run (Nat.le_of_lt hnl) (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic) hms.1]
         rfl
       show (List.map _ (List.range (capSize ((State.empty dom dR).after (run.take n)) via)) ++ _) =
         List.map _ (List.map _ (List.range ((cellSizeIn ((readX dom dR run).upTo n) (toHandle via)).getD 0)) ++ _)
@@ -435,6 +436,8 @@ theorem bypass_read {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (
           (p0.1, l, ((State.empty dom dR).after (run.take n)).word l, false) ::
             ((State.empty dom dR).after (run.take n)).bypass
         simp only [hfA, Option.elim]
+    | restore snap =>
+      exact (hc0 : False).elim
     | _ => simp only [readStep]; exact hih
 
 /-- A read of the reading sees the newest update of each word it reads that still holds. -/

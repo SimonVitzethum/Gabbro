@@ -142,7 +142,7 @@ theorem xWfBad_rest : Spatial xWfBad ∧ Temporal xWfBad ∧ Disjoint xWfBad ∧
   · intro i c m ch r a hi
     rw [xWfBad_event] at hi
     cases hi
-  · refine ⟨?_, ?_, ?_, ?_, CryptoHygiene.wrapClauses_of_noWrap ?_⟩
+  · refine ⟨?_, ?_, ?_, ?_, CryptoHygiene.wrapClauses_of_noWrap ?_ ?_⟩
     · intro i h e a d hi n size owner label purpose hc
       obtain ⟨c, dur, _, _, heq⟩ := hc
       rw [xWfBad_event] at heq
@@ -160,6 +160,9 @@ theorem xWfBad_rest : Spatial xWfBad ∧ Temporal xWfBad ∧ Disjoint xWfBad ∧
       · rw [xWfBad_event] at hct
         cases hct
     · intro i c key dest hi
+      rw [xWfBad_event] at hi
+      cases hi
+    · intro i hi
       rw [xWfBad_event] at hi
       cases hi
   · refine ⟨fun i c d' shp hi => ?_, fun i c d' shp hi => ?_⟩

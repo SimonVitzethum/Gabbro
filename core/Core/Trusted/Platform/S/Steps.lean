@@ -74,6 +74,26 @@ inductive SEv where
   | wait (k : Nat)
   | offer (k n : Nat)
   | stopNow (j k : Nat)
+  /-- An undeclared party wrote the byte `a` with `v` (row 24, `noUndeclaredAccess`): any byte,
+    any value, no window. Only hardware without the row (`SHw.noUndeclaredAccess = false`) takes
+    this step; `OutsideKeeps` never sees it, which row 24 through `hwOkS` justifies: under the
+    row the step cannot occur at all. -/
+  | undWrite (party a v : Nat)
+  /-- An undeclared party read the byte `a` (row 24). -/
+  | undRead (party a : Nat)
+  /-- An undeclared party set register `r` of thread `k` to `v` (row 24). -/
+  | undSet (k : Nat) (r : GReg) (v : Nat)
+  /-- An undeclared party set the instruction pointer of thread `k` to `npc` (row 24). -/
+  | undRip (k npc : Nat)
+  /-- The host copied the byte `a`, whose value is `v`, out of memory (row 25,
+    `residentPrivate`): swap, hibernation or snapshot page, core dump. -/
+  | copyOut (a v : Nat)
+  /-- A party observed the byte `a`, whose value is `v`, physically (row 26,
+    `noPhysicalObservation`): power, electromagnetic or bus measurement, remanence. -/
+  | physObs (a v : Nat)
+  /-- The host restored a snapshot of the whole state (row 27, `noRestore`): host history,
+    threads, memory and clock back to an earlier state of the run. -/
+  | restore
 
 /-- The thread after a row of the target table: `rcx`, `r11` and the flags as `u` gives them, `d` holds `v`. -/
 def Thread.afterRow (t : Thread) (u : Nat × Nat × Flags) (d : GReg) (v : Nat) : Thread :=

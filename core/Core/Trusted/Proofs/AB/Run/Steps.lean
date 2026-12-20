@@ -44,7 +44,7 @@ theorem domainAt_run {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} 
     (he : (readX dom dR run).event τ = some e) (hctx : e.ctx = c) (hhw : e.ofHw = false)
     (hst : u.ref.started c = true) : (readX dom dR run).DomainAt c τ (u.ref.dom c) := by
   rw [hu] at hst ⊢
-  exact domainAt_of hR.origin hR.guar.confinement hR.guar.outsideCleared hR.guar.faithful he hctx hhw hst
+  exact domainAt_of hR.origin hR.guar.confinement hR.guar.outsideCleared hR.guar.faithful (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic) he hctx hhw hst
 
 /-- Every tick of the reading lies in the domain A charges it to. -/
 theorem tickDom_domainAt {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR : RunOk decl hw dom dR run)
@@ -68,7 +68,7 @@ theorem tickDom_domainAt {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : R
       unfold tickDom
       rw [hget, hr]
     rw [htd]
-    exact domainAt_of hR.origin hR.guar.confinement hR.guar.outsideCleared hR.guar.faithful he rfl rfl hst
+    exact domainAt_of hR.origin hR.guar.confinement hR.guar.outsideCleared hR.guar.faithful (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic) he rfl rfl hst
   | _ => rw [hr] at hstep; cases hstep
 
 /-- Every transient run of the reading lies in the domain A charges it to. -/
@@ -94,7 +94,7 @@ theorem specDom_domainAt {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : R
       unfold tickDom
       rw [hget, hr]
     rw [htd]
-    exact domainAt_of hR.origin hR.guar.confinement hR.guar.outsideCleared hR.guar.faithful he rfl rfl hst
+    exact domainAt_of hR.origin hR.guar.confinement hR.guar.outsideCleared hR.guar.faithful (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic) he rfl rfl hst
   | _ => rw [hr] at hstep; cases hstep
 
 theorem simInv_silent {decl : Decl} {code : Code} {hw : Hw} {dom : Ctx → Domain} {run : Run}
@@ -120,7 +120,7 @@ theorem simInv_silent {decl : Decl} {code : Code} {hw : Hw} {dom : Ctx → Domai
   · have hx' := hx
     rw [hu] at hx'
     obtain ⟨t', hs, hrel'⟩ := sim_silent hx' (hrel.atJoin code) (takeFacts_of hR (Nat.le_of_lt hτl0) hev)
-      (heldList_read dom dom run c (Nat.le_of_lt hτl0)) (shapeLab_after_take τ (Nat.le_of_lt hτl0))
+      (heldList_read dom dom run c (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic) (Nat.le_of_lt hτl0)) (shapeLab_after_take (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic) τ (Nat.le_of_lt hτl0))
     have hup1 := Upto.silent (u.ref.dom c) (u.uarch (hw.timingCell (u.ref.dom c))) hup hown
       (by rw [← hrel.pc]; exact hins) (by rw [hev]; exact hs) (by rw [hev]; exact hdm)
     have hup2 := Upto.tick hup1 rfl rfl (htime.1 _) hτs (by
@@ -222,7 +222,7 @@ theorem simInv_emit {decl : Decl} {code : Code} {hw : Hw} {dom : Ctx → Domain}
       rw [hrun] at hch
       obtain ⟨t', hem, hrel'⟩ := sim_emit hx' rfl hstop (hrel.atJoin code) (emitCtx_of hR hτl0 he hctx hhw hst) he hms hto hch htime.2
         (fun k c' d _rd _ hk => tickDom_domainAt hR k c' d _rd hk)
-        (elapsed_read dom run τ (by omega) _)
+        (elapsed_read dom run (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic) τ (by omega) _)
       rw [← hu] at hem he hctx
       have hv : (fun ins => hw.dur ins (u.uarch (hw.timingCell (u.ref.dom c))) (ctlView (u.ctl c) ins)) =
           fun ins => hw.dur ins (u.uarch (hw.timingCell (u.ref.dom c))) (t.view ins) := by
@@ -242,7 +242,7 @@ theorem simInv_emit {decl : Decl} {code : Code} {hw : Hw} {dom : Ctx → Domain}
         rw [hw2, touchOf_rel hrel hrel' i])
       refine Or.inl ⟨_, hup3, rfl, Or.inl ⟨?_, ?_⟩⟩
       · rw [hendu, apply_ended_noend _ _ c (exec_not_endCtx hx' hstop) (exec_not_crash hx')
-          (exec_not_preempt_self hx'), ← hu]
+          (exec_not_preempt_self hx') (exec_ne_restore hx'), ← hu]
         exact hend
       · rw [hctl]
         refine CtlRel.owed_irrel (hrel'.mono (show τ + 1 ≤ τ + 1 + 1 + 1 from by omega) fun k h1 h2 hk => ?_) none

@@ -20,7 +20,8 @@ variable {dR : Option (Nat × Nat)}
 
 /-- A context that has ended after a prefix of a run ended in one of its steps or was forced out, with no crash
     after it. -/
-theorem ended_origin (dom : Ctx → Domain) (run : Run) (c : Ctx) :
+theorem ended_origin (dom : Ctx → Domain) (run : Run) (c : Ctx)
+    (hres : ∀ snap : Snap, .restore snap ∉ run) :
     ∀ n, n ≤ run.length → ((State.empty dom dR).after (run.take n)).ended c = true →
       ∃ k shp, k < n ∧ (run[k]? = some (.endCtx c shp) ∨ ∃ c₀ shp, run[k]? = some (.preempt c₀ c shp)) ∧
         ∀ m, k < m → m < n → run[m]? ≠ some .crash := by
@@ -65,6 +66,7 @@ theorem ended_origin (dom : Ctx → Domain) (run : Run) (c : Ctx) :
     | crash =>
       rw [hr] at h
       cases h
+    | restore snap => exact absurd (hr ▸ List.getElem_mem hnl) (hres snap)
     | _ =>
       rw [hr] at h
       obtain ⟨k, _shp, hk, hrk, hnc⟩ := ih (by omega) h
@@ -78,7 +80,8 @@ theorem ended_origin (dom : Ctx → Domain) (run : Run) (c : Ctx) :
 /-- Every join of the reading of a code run has an end or a forced exit of the joined context before it, in the
     same start. -/
 theorem reading_joinEnded {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
-    (horig : AllSteps (State.empty dom dR) run (Origin decl hw)) :
+    (horig : AllSteps (State.empty dom dR) run (Origin decl hw))
+    (hres : ∀ snap : Snap, .restore snap ∉ run) :
     ∀ j c c', (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR).event j = some (.join c c') →
       ∃ e shp, ((Execution.ofList (readRun (State.empty dom dR) [] run) dom dR).event e = some (.endCtx c' shp) ∨
           ∃ c₀ hs shp, (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR).event e = some (.preempt c₀ c' hs shp)) ∧
@@ -95,7 +98,7 @@ theorem reading_joinEnded {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : 
     · exact hp
     · exact (ho : False).elim
     · cases hTk
-  obtain ⟨k, shp, hkj, hrk, hnc⟩ := ended_origin dom run c' j (Nat.le_of_lt hjl) hend
+  obtain ⟨k, shp, hkj, hrk, hnc⟩ := ended_origin dom run c' hres j (Nat.le_of_lt hjl) hend
   refine ⟨k, shp, ?_, hkj, fun m h1 h2 hm => ?_⟩
   · rcases hrk with hrk | ⟨c₀, shp2, hrk⟩
     · exact Or.inl (reading_at_step (s₀ := State.empty dom dR) hrk)

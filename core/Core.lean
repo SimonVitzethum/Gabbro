@@ -109,6 +109,7 @@ public import Core.Trusted.Proofs.AB.Sim.Upto
 public import Core.Trusted.Proofs.AB.Sim.Base
 public import Core.Trusted.Proofs.AB.Sim.Silent
 public import Core.Trusted.Proofs.AB.Sim.Values
+public import Core.Trusted.Proofs.AB.Sim.ValuesAuth
 public import Core.Trusted.Proofs.AB.Sim.Emit
 public import Core.Trusted.Proofs.AB.Run.Facts
 public import Core.Trusted.Proofs.AB.Run.Point
@@ -117,6 +118,8 @@ public import Core.Trusted.Proofs.AB.Run.Steps
 public import Core.Trusted.Proofs.AB.Run.Induct
 public import Core.Trusted.Proofs.AB.Run.Between
 public import Core.Trusted.Proofs.AB.Run.Theorem
+public import Core.Trusted.Proofs.AB.Run.TheoremBounds
+public import Core.Trusted.Proofs.AB.Run.TheoremUnd
 public import Core.Trusted.Proofs.AB.Run.TheoremCache
 public import Core.Trusted.Proofs.AB.Run.TheoremMain
 public import Core.Trusted.Proofs.AB.Agree.Simple
@@ -171,6 +174,7 @@ public import Core.Trusted.Proofs.Ideal.RacePaths
 public import Core.Trusted.Proofs.Ideal.SplitSat
 public import Core.Trusted.Proofs.Ideal.TransportA
 public import Core.Trusted.Proofs.Ideal.TransportStep
+public import Core.Trusted.Proofs.Ideal.TransportStepC
 public import Core.Trusted.Proofs.Ideal.TransportStep2
 public import Core.Trusted.Proofs.Ideal.LawfulB
 public import Core.Trusted.Proofs.Ideal.LawfulBMidA
@@ -192,6 +196,7 @@ public import Core.Trusted.Proofs.Goal.WaitsGroup
 public import Core.Trusted.Proofs.Goal.DmaSatisfiable
 public import Core.Trusted.Proofs.Goal.DmaSatisfiable2
 public import Core.Trusted.Proofs.Goal.DmaSatisfiable3
+public import Core.Trusted.Proofs.Goal.OccurrenceSatisfiable
 public import Core.Trusted.Runs.OnS
 public import Core.Trusted.Goal.Legs
 public import Core.Trusted.Goal.Legs2
@@ -318,6 +323,7 @@ public import Core.Trusted.Proofs.Platform.S.Contract
 public import Core.Trusted.Proofs.Platform.S.Contract2
 public import Core.Trusted.Proofs.Platform.S.Trace
 public import Core.Trusted.Proofs.Platform.S.Satisfiable
+public import Core.Trusted.Proofs.Platform.S.SatisfiableSteps
 public import Core.Trusted.Proofs.Runs.Forms
 public import Core.Trusted.Proofs.Runs.SecureAStates
 public import Core.Trusted.Proofs.Runs.SecureARead

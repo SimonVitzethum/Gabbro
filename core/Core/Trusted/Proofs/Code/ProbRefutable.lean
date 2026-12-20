@@ -130,6 +130,8 @@ theorem viewOf_alloc_isSome (decl : Decl) (ch : Choice) :
     | spec c pc n cell w sc => rfl
     | noise cell w => rfl
     | glitch c pc r' v cap => rfl
+    | undSet c pc r v cap npc => rfl
+    | restore snap => rfl
 
 /-- Counting allocations in a history and in its view agree. -/
 theorem countP_allocBase_viewOf (decl : Decl) : ∀ h : List Choice,
@@ -190,6 +192,8 @@ theorem randomDraw_privacyDecl_none (ch : Choice) : randomDraw privacyDecl ch.1 
     | spec c pc n cell w sc => rfl
     | noise cell w => rfl
     | glitch c pc r' v cap => rfl
+    | undSet c pc r v cap npc => rfl
+    | restore snap => rfl
 
 /-- No outside step is possible from `idleStart`: every step is an outside step by a party the
     declarations do not have, a crash or fault the hardware does not have, or a message to a context
@@ -197,15 +201,9 @@ theorem randomDraw_privacyDecl_none (ch : Choice) : randomDraw privacyDecl ch.1 
 theorem noOutsideStep_idle (r : Step) :
     OutsideStep privacyDecl plainHw plainHw.confined plainHw.faults plainHw.crashes idleStart.ref r → False := by
   intro ho
-  cases r with
-  | drainDev l =>
-    simp only [OutsideStep, plainHw, idleStart] at ho
-    obtain ⟨_, c, via, ev, hmem, -⟩ := ho
-    change (c, via, ev) ∈ ([] : List (Ctx × Cap × Event)) at hmem
-    cases hmem
-  | _ =>
-    simp only [OutsideStep, privacyDecl, probDecl, plainHw, idleStart] at ho <;>
-      first | cases ho.1 | cases ho
+  cases r <;> simp only [OutsideStep, privacyDecl, probDecl, plainHw, idleStart, State.empty, List.mem_nil_iff,
+      false_and, exists_false, Bool.false_eq_true] at ho <;>
+    first | exact False.elim ho.2 | cases ho.1 | cases ho
 
 /-- A valid adversary from `idleStart` waits at every reached history. -/
 theorem wait_of_valid_idle (A : Adversary) (hA : A.ValidF true emptyCode privacyDecl plainHw idleStart)
@@ -240,6 +238,12 @@ theorem wait_of_valid_idle (A : Adversary) (hA : A.ValidF true emptyCode privacy
       | glitch _ _ _ hstart _ =>
         simp only [idleStart] at hstart
         cases hstart
+      | undSet _ _ _ hstart _ _ _ _ =>
+        simp only [idleStart] at hstart
+        cases hstart
+      | restore hno =>
+        simp only [plainHw] at hno
+        cases hno
     · exact Prod.ext h1 h2
   have hpair : A h = ((A h).1, (A h).2) := (Prod.ext rfl rfl).symm
   rw [hpair]

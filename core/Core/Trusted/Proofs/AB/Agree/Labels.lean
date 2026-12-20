@@ -21,11 +21,12 @@ open Gabbro.Core.Axiomatic
 variable {dR : Option (Nat × Nat)}
 
 /-- The label B finds for a handle of a cell A keeps in its generation is the cell's label. -/
-theorem cellLabel_read {dom : Ctx → Domain} {run : Run} {τ : Nat} (hτ : τ ≤ run.length) {via : Cap} {cell : Cell}
+theorem cellLabel_read {dom : Ctx → Domain} {run : Run} {τ : Nat} (hτ : τ ≤ run.length)
+    (hres : ∀ snap : Snap, .restore snap ∉ run) {via : Cap} {cell : Cell}
     (hcell : ((State.empty dom dR).after (run.take τ)).cells via.loc = some cell) (hgen : via.gen = cell.gen)
     (hst : cell.state ≠ CellState.freed) :
     ∀ lb, (readX dom dR run).CellLabel τ (toHandle via) lb → lb = cell.label := by
-  obtain ⟨n, c', o, k, p, du, shp, hnlt, hev⟩ := cells_created dom run τ hτ via.loc cell hcell
+  obtain ⟨n, c', o, k, p, du, shp, hnlt, hev⟩ := cells_created dom run hres τ hτ via.loc cell hcell
   have hn : (readX dom dR run).event n = some (.alloc c' via.loc cell.size cell.gen o cell.label k p du cell.layout shp) := hev
   intro lb hlb
   rcases hlb with ⟨a, size, owner, kind, purpose, st, -, ⟨c₁, d₁, y₁, shp₁, ha⟩, -, -⟩ | ⟨hnone, _⟩
@@ -38,21 +39,21 @@ theorem cellLabel_read {dom : Ctx → Domain} {run : Run} {τ : Nat} (hτ : τ �
       rw [hn] at ha'
       cases ha'
       rfl
-    · exact (reading_freshGen _ run dom a n _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ hna ha' hn).elim
+    · exact (reading_freshGen _ run dom hres a n _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ hna ha' hn).elim
   · exact (hnone n cell.size o cell.label k p cell.state ⟨hnlt, ⟨c', du, cell.layout, shp, by
       rw [show (toHandle via).gen = cell.gen from hgen]; exact hn⟩, by
       show (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR).cellsAt τ via.loc =
         some (cell.size, via.gen, cell.state)
-      rw [cellsAt_after dom dom run τ hτ via.loc, hcell]
+      rw [cellsAt_after dom dom run hres τ hτ via.loc, hcell]
       simp only [Option.map_some, hgen], hst⟩).elim
 
 /-- No write of the reading of a memory-safe run without downward flow stores data above the label of its
     cell. -/
 theorem agree_storesWithinLabel {dom : Ctx → Domain} {run : Run} (hms : MemorySafe (State.empty dom dR) run)
-    (hnd : Gabbro.Core.Ref.NoDownFlow (State.empty dom dR) run) : StoresWithinLabel (readX dom dR run) := by
-  refine ⟨?_, ?_⟩
-  · intro i hd e a d he hw lb hlb
-    obtain ⟨hk, hstep⟩ := reading_at (he : (readRun (State.empty dom dR) [] run)[i]? = _)
+    (hnd : Gabbro.Core.Ref.NoDownFlow (State.empty dom dR) run)
+    (hres : ∀ snap : Snap, .restore snap ∉ run) : StoresWithinLabel (readX dom dR run) := by
+  refine ⟨fun i hd e a d he hw lb hlb => ?_, fun i hd e he hw lb hlb => ?_⟩
+  · obtain ⟨hk, hstep⟩ := reading_at (he : (readRun (State.empty dom dR) [] run)[i]? = _)
     have hs := allSteps_at hms hk
     have hn := allSteps_at hnd hk
     generalize run[i] = r at hstep hs hn
@@ -66,35 +67,35 @@ theorem agree_storesWithinLabel {dom : Ctx → Domain} {run : Run} (hms : Memory
         simp only [cellLabel, hcell,
           if_pos (show cell.gen = via.gen ∧ cell.state ≠ .freed from ⟨hgen.symm, by rw [hstL]; decide⟩)]
       rw [hcl] at hf
-      rw [cellLabel_read (Nat.le_of_lt hk) hcell hgen (by rw [hstL]; decide) lb hlb]
+      rw [cellLabel_read (Nat.le_of_lt hk) hres hcell hgen (by rw [hstL]; decide) lb hlb]
       exact hf
     | _ => cases hstep
-  · intro i hd e he hw lb hlb
-    obtain ⟨hk, hstep⟩ := reading_at (he : (readRun (State.empty dom dR) [] run)[i]? = _)
+  · obtain ⟨hk, hstep⟩ := reading_at (he : (readRun (State.empty dom dR) [] run)[i]? = _)
     have hs := allSteps_at hms hk
     have hn := allSteps_at hnd hk
     generalize run[i] = r at hstep hs hn
     cases r with
     | devWrite c via ev =>
       cases hstep
-      obtain ⟨_, ⟨_, cell, hcell, hstL, hgen⟩, _⟩ := hs
+      obtain ⟨_, ⟨_, cell, hcell, hstL, hgen⟩, _, _⟩ := hs
       have hf := hn hw
       have hcl : cellLabel ((State.empty dom dR).after (run.take i)) via =
           cell.label := by
         simp only [cellLabel, hcell,
           if_pos (show cell.gen = via.gen ∧ cell.state ≠ .freed from ⟨hgen.symm, by rw [hstL]; decide⟩)]
       rw [hcl] at hf
-      rw [cellLabel_read (Nat.le_of_lt hk) hcell hgen (by rw [hstL]; decide) lb hlb]
+      rw [cellLabel_read (Nat.le_of_lt hk) hres hcell hgen (by rw [hstL]; decide) lb hlb]
       exact hf
     | _ => cases hstep
 
 /-- A cell A records under a handle of its generation has the size B creates it with. -/
-theorem size_read {dom : Ctx → Domain} {run : Run} {τ : Nat} (hτ : τ ≤ run.length) {via : Cap} {cell : Cell}
+theorem size_read {dom : Ctx → Domain} {run : Run} {τ : Nat} (hτ : τ ≤ run.length)
+    (hres : ∀ snap : Snap, .restore snap ∉ run) {via : Cap} {cell : Cell}
     (hcell : ((State.empty dom dR).after (run.take τ)).cells via.loc = some cell) (hgen : via.gen = cell.gen)
     {a size owner l : Nat} {k : CellKind} {purpose : Nat}
     (hcr : (readX dom dR run).Created a via.loc size via.gen owner l k purpose) :
     size = cell.size := by
-  obtain ⟨n, c', du, shp, _, hev⟩ := cells_created_kind dom run τ hτ via.loc cell hcell
+  obtain ⟨n, c', du, shp, _, hev⟩ := cells_created_kind dom run hres τ hτ via.loc cell hcell
   have hn : (readX dom dR run).event n = some (.alloc c' via.loc cell.size via.gen cell.owner cell.label
       (toCellKind cell.kind cell.exec) cell.purpose du cell.layout shp) := by
     rw [hgen]
@@ -104,14 +105,15 @@ theorem size_read {dom : Ctx → Domain} {run : Run} {τ : Nat} (hτ : τ ≤ ru
   · subst hna
     rw [hn] at ha
     exact (Ev.alloc.inj (Option.some.inj ha)).2.2.1.symm
-  · exact (reading_freshGen _ run dom a n _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ hna ha hn).elim
+  · exact (reading_freshGen _ run dom hres a n _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ hna ha hn).elim
 
 /-- A cell A records under a handle of its generation is a key when B creates it as a key. -/
-theorem key_read {dom : Ctx → Domain} {run : Run} {τ : Nat} (hτ : τ ≤ run.length) {via : Cap} {cell : Cell}
+theorem key_read {dom : Ctx → Domain} {run : Run} {τ : Nat} (hτ : τ ≤ run.length)
+    (hres : ∀ snap : Snap, .restore snap ∉ run) {via : Cap} {cell : Cell}
     (hcell : ((State.empty dom dR).after (run.take τ)).cells via.loc = some cell) (hgen : via.gen = cell.gen)
     {a size owner l purpose : Nat} (hcr : (readX dom dR run).Created a via.loc size via.gen owner l .key purpose) :
     cell.kind = .key := by
-  obtain ⟨n, c', du, shp, _, hev⟩ := cells_created_kind dom run τ hτ via.loc cell hcell
+  obtain ⟨n, c', du, shp, _, hev⟩ := cells_created_kind dom run hres τ hτ via.loc cell hcell
   have hn : (readX dom dR run).event n = some (.alloc c' via.loc cell.size via.gen cell.owner cell.label
       (toCellKind cell.kind cell.exec) cell.purpose du cell.layout shp) := by
     rw [hgen]
@@ -122,12 +124,13 @@ theorem key_read {dom : Ctx → Domain} {run : Run} {τ : Nat} (hτ : τ ≤ run
     rw [hn] at ha
     have hk := (Ev.alloc.inj (Option.some.inj ha)).2.2.2.2.2.2.1
     exact ((toCellKind_eq_iff cell.kind .key cell.exec false).mp hk).1
-  · exact (reading_freshGen _ run dom a n _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ hna ha hn).elim
+  · exact (reading_freshGen _ run dom hres a n _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ hna ha hn).elim
 
 /-- A grant of the reading to a context of the program goes to one that runs: context `0` or one spawned
     before with no crash since, and not ended since its last crash, as A requires. -/
 theorem agree_grantRuns {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
-    (hoc : Gabbro.Core.Ref.OutsideCleared decl hw (State.empty dom dR) run) :
+    (hoc : Gabbro.Core.Ref.OutsideCleared decl hw (State.empty dom dR) run)
+    (hres : ∀ snap : Snap, .restore snap ∉ run) :
     ∀ i c d h a shp, (readX dom dR run).event i = some (.grant c d h a shp) → decl.outside c = false →
       decl.outside d = false →
       (d = 0 ∨ ∃ s c₀ dm, (readX dom dR run).event s = some (.spawn c₀ d dm) ∧ s < i ∧
@@ -146,7 +149,7 @@ theorem agree_grantRuns {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Ru
   · by_cases hd0 : d = 0
     · exact Or.inl hd0
     · right
-      obtain ⟨k, c0, dm, hki, hrk, hnk⟩ := started_origin dom run d hd0 i (Nat.le_of_lt hk) hst
+      obtain ⟨k, c0, dm, hki, hrk, hnk⟩ := started_origin dom run d hd0 hres i (Nat.le_of_lt hk) hst
       refine ⟨k, c0, dm, reading_at_step hrk, hki, fun m h1 h2 hm => ?_⟩
       obtain ⟨hml, hme⟩ := reading_at hm
       exact hnk m h1 h2 (by rw [List.getElem?_eq_getElem hml, readStep_crash_inv hme.symm])
@@ -162,7 +165,7 @@ theorem agree_grantRuns {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Ru
         rw [after_succ _ run hel, hre]
         show (if d = d then true else _) = true
         rw [if_pos rfl]
-    obtain ⟨k, h1, h2, h3⟩ := crash_between_of_ended hended (i - (e + 1)) (by omega)
+    obtain ⟨k, h1, h2, h3⟩ := crash_between_of_ended hres hended (i - (e + 1)) (by omega)
       (by rw [show e + 1 + (i - (e + 1)) = i by omega]; exact hend)
     refine ⟨k, by omega, by omega, ?_⟩
     show (readRun (State.empty dom dR) [] run)[k]? = some .crash
@@ -172,9 +175,10 @@ theorem agree_grantRuns {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Ru
 /-- No cell of the reading of a confined run that keeps outside clearance reaches an outside party above its
     clearance through a grant or a share. -/
 theorem agree_outsideCleared {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
-    (hcf : Confinement (State.empty dom dR) run) (hoc : Gabbro.Core.Ref.OutsideCleared decl hw (State.empty dom dR) run) :
+    (hcf : Confinement (State.empty dom dR) run) (hoc : Gabbro.Core.Ref.OutsideCleared decl hw (State.empty dom dR) run)
+    (hres : ∀ snap : Snap, .restore snap ∉ run) :
     Gabbro.Core.Axiomatic.OutsideCleared (readX dom dR run) hw decl.outside decl.clearance := by
-  refine ⟨?_, agree_grantRuns hoc, ?_, fun i c c' d he => ?_⟩
+  refine ⟨?_, agree_grantRuns hoc hres, ?_, fun i c c' d he => ?_⟩
   rotate_left
   rotate_left
   · obtain ⟨hk, hstep⟩ := reading_at (he : (readRun (State.empty dom dR) [] run)[i]? = _)
@@ -203,15 +207,15 @@ theorem agree_outsideCleared {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run
     · cases ha
       obtain ⟨_, cell, hcell, hstL, hgen⟩ := hc
       obtain ⟨_, hf, hkey, hpage⟩ := ho.1 hout
-      refine ⟨?_, fun lb hlb => ?_, fun a size owner l purpose hcr => hkey cell hcell (key_read (Nat.le_of_lt hk) hcell hgen hcr),
+      refine ⟨?_, fun lb hlb => ?_, fun a size owner l purpose hcr => hkey cell hcell (key_read (Nat.le_of_lt hk) hres hcell hgen hcr),
         fun a size owner l k purpose hcr => (by
-          rw [size_read (Nat.le_of_lt hk) hcell hgen hcr]
+          rw [size_read (Nat.le_of_lt hk) hres hcell hgen hcr]
           exact hpage cell hcell)⟩
-      · obtain ⟨n, c', o, k, p, du, shp, _, hev⟩ := cells_created dom run i (Nat.le_of_lt hk) cap.loc cell hcell
+      · obtain ⟨n, c', o, k, p, du, shp, _, hev⟩ := cells_created dom run hres i (Nat.le_of_lt hk) cap.loc cell hcell
         rw [← hgen] at hev
         exact ⟨n, cell.size, o, cell.label, k, p, c', du, cell.layout, shp, hev⟩
       rw [hcell] at hf
-      rw [cellLabel_read (Nat.le_of_lt hk) hcell hgen (by rw [hstL]; decide) lb hlb]
+      rw [cellLabel_read (Nat.le_of_lt hk) hres hcell hgen (by rw [hstL]; decide) lb hlb]
       exact hf
     · cases ha
   | share c' d' cap shp' =>
@@ -220,15 +224,15 @@ theorem agree_outsideCleared {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run
     · cases ha
       obtain ⟨_, cell, hcell, hstL, hgen⟩ := hc
       obtain ⟨_, hf, hkey, hpage⟩ := ho.1 hout
-      refine ⟨?_, fun lb hlb => ?_, fun a size owner l purpose hcr => hkey cell hcell (key_read (Nat.le_of_lt hk) hcell hgen hcr),
+      refine ⟨?_, fun lb hlb => ?_, fun a size owner l purpose hcr => hkey cell hcell (key_read (Nat.le_of_lt hk) hres hcell hgen hcr),
         fun a size owner l k purpose hcr => (by
-          rw [size_read (Nat.le_of_lt hk) hcell hgen hcr]
+          rw [size_read (Nat.le_of_lt hk) hres hcell hgen hcr]
           exact hpage cell hcell)⟩
-      · obtain ⟨n, c', o, k, p, du, shp, _, hev⟩ := cells_created dom run i (Nat.le_of_lt hk) cap.loc cell hcell
+      · obtain ⟨n, c', o, k, p, du, shp, _, hev⟩ := cells_created dom run hres i (Nat.le_of_lt hk) cap.loc cell hcell
         rw [← hgen] at hev
         exact ⟨n, cell.size, o, cell.label, k, p, c', du, cell.layout, shp, hev⟩
       rw [hcell] at hf
-      rw [cellLabel_read (Nat.le_of_lt hk) hcell hgen (by rw [hstL]; decide) lb hlb]
+      rw [cellLabel_read (Nat.le_of_lt hk) hres hcell hgen (by rw [hstL]; decide) lb hlb]
       exact hf
   | _ => rcases hform with ⟨a, shp, ha⟩ | ⟨shp, ha⟩ <;> cases ha
   intro i c d h shp he houtc hout
@@ -243,7 +247,7 @@ theorem agree_outsideCleared {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run
     · by_cases hd0 : d = 0
       · exact Or.inl hd0
       · right
-        obtain ⟨k, c0, dm, hki, hrk, hnk⟩ := started_origin dom run d hd0 i (Nat.le_of_lt hk) hst
+        obtain ⟨k, c0, dm, hki, hrk, hnk⟩ := started_origin dom run d hd0 hres i (Nat.le_of_lt hk) hst
         refine ⟨k, c0, dm, reading_at_step hrk, hki, fun m h1 h2 hm => ?_⟩
         obtain ⟨hml, hme⟩ := reading_at hm
         exact hnk m h1 h2 (by rw [List.getElem?_eq_getElem hml, readStep_crash_inv hme.symm])
@@ -259,7 +263,7 @@ theorem agree_outsideCleared {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run
           rw [after_succ _ run hel, hre]
           show (if d = d then true else _) = true
           rw [if_pos rfl]
-      obtain ⟨k, h1, h2, h3⟩ := crash_between_of_ended hended (i - (e + 1)) (by omega)
+      obtain ⟨k, h1, h2, h3⟩ := crash_between_of_ended hres hended (i - (e + 1)) (by omega)
         (by rw [show e + 1 + (i - (e + 1)) = i by omega]; exact hend)
       refine ⟨k, by omega, by omega, ?_⟩
       show (readRun (State.empty dom dR) [] run)[k]? = some .crash

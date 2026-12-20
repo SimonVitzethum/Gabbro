@@ -431,5 +431,53 @@ theorem sstep_transport {img : SImage} {os : Os} {hw : SHw} {a b : SState} (h : 
           | exact hhist.symm | exact hstopping.symm | exact hstale.symm
           | (funext j; rw [hthr] <;> rfl)
           | (rw [hstopping])
+  | undWrite hno hv =>
+      refine ⟨_, _, rfl, SStep.undWrite hno hv, ?_⟩
+      refine ⟨hthr.symm, ?_, hdur.symm, hstart.symm, hquot.symm, hflush.symm, hmapped.symm,
+        hoffer.symm, hhist.symm, hstopping.symm, ?_⟩
+      · rw [hmem]
+      · rw [hmem]
+        exact List.Perm.cons _ hstale.symm
+  | undRead hno =>
+      refine ⟨_, _, rfl, ?_, equivS_symm h⟩
+      simp only [transportSEvS]
+      exact SStep.undRead hno
+  | undSet hno hv hk hdone hstop =>
+      rename_i k t r v
+      refine ⟨_, _, rfl, SStep.undSet hno hv (by rw [← congrFun hthr _]; exact hk) hdone
+        (by rwa [hstopping] at hstop), ?_⟩
+      refine ⟨?_, hmem.symm, hdur.symm, hstart.symm, hquot.symm, hflush.symm, hmapped.symm,
+        hoffer.symm, hhist.symm, hstopping.symm, hstale.symm⟩
+      funext j
+      dsimp only []
+      by_cases hj : j = k
+      · subst hj
+        rw [if_pos rfl, if_pos rfl]
+      · rw [if_neg hj, if_neg hj]
+        exact congrFun hthr.symm j
+  | undRip hno hk hdone hstop =>
+      rename_i k t npc
+      refine ⟨_, _, rfl, SStep.undRip hno (by rw [← congrFun hthr _]; exact hk) hdone
+        (by rwa [hstopping] at hstop), ?_⟩
+      refine ⟨?_, hmem.symm, hdur.symm, hstart.symm, hquot.symm, hflush.symm, hmapped.symm,
+        hoffer.symm, hhist.symm, hstopping.symm, hstale.symm⟩
+      funext j
+      dsimp only []
+      by_cases hj : j = k
+      · subst hj
+        rw [if_pos rfl, if_pos rfl]
+      · rw [if_neg hj, if_neg hj]
+        exact congrFun hthr.symm j
+  | copyOut hres hv =>
+      refine ⟨_, _, rfl, ?_, equivS_symm h⟩
+      simp only [transportSEvS]
+      exact SStep.copyOut hres (by rw [← hmem]; exact hv)
+  | physObs hno hv =>
+      refine ⟨_, _, rfl, ?_, equivS_symm h⟩
+      simp only [transportSEvS]
+      exact SStep.physObs hno (by rw [← hmem]; exact hv)
+  | restore hno =>
+      refine ⟨_, u, rfl, SStep.restore hno, ?_⟩
+      exact ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Perm.refl _⟩
 
 end Gabbro.Core.IdealRun

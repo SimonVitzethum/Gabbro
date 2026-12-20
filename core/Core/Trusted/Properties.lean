@@ -56,6 +56,8 @@ def Step.ctx : Step → Ctx
   | .devWrite c .. => c
   | .drainDev .. => 0
   | .flushDev c .. => c
+  | .undRead .. | .undWrite .. | .copyOut .. | .physObs .. | .restore .. => 0
+  | .undReg c .. => c
 /-- Context `c` holds the handle `cap`, and it names the live allocation of its generation. -/
 def Usable (s : State) (c : Ctx) (cap : Cap) : Prop :=
   cap ∈ s.held c ∧ ∃ cell, s.cells cap.loc = some cell ∧ cell.state = .live ∧ cap.gen = cell.gen
@@ -106,6 +108,9 @@ def memorySafeAt (s : State) : Step → Prop
         via.loc ≤ ev.loc ∧ ev.loc < via.loc + cell.size ∧ via.write = true ∧
         cell.layout (ev.loc - via.loc) = some (ev.ty, ev.width) ∧ cell.exec = false ∧
         ev.loc - via.loc + ev.width ≤ cell.size
+  /- Rows 24-26: accesses by a party holding no cell are never memory-safe. -/
+  | .undRead _ | .copyOut _ | .physObs _ => False
+  | .undWrite _ _ | .undReg .. => False
   | _ => True
 /-- Memory safety of a run: every step satisfies `memorySafeAt` in the state before it, the steps of outside parties and
 of the hardware included. -/
@@ -135,6 +140,8 @@ def Step.blocksRead (l : Loc) : Step → Bool
   | .erase _ via => decide (via.loc ≤ l)
   | .fault l' _ => decide (l' = l)
   | .drainDev l' => decide (l' = l)
+  | .undWrite l' _ => decide (l' = l)
+  | .restore _ => true
   | .crash => true
   | _ => false
 /-- The step is the hardware's: a crash, a fault of memory, noise or a write-back of the cache. `Step.ctx` files it
@@ -146,24 +153,19 @@ def Step.ofHw : Step → Bool
   | .noise .. => true
   | .writeBack .. => true
   | .drainDev .. => true
+  | .undRead .. | .undWrite .. | .copyOut .. | .physObs .. | .restore .. => true
   | _ => false
 /-- Event-list index of the event-recording step at `i`: recorded events before it. Every `drainDev` counts,
     even nothing-queued ones recording no event; so the count is the access/device-write (and its drain)
     index only in a memory-safe run (drain requires a queued entry, `memorySafeAt .drainDev`); outside such
     a run it can point past the event list. -/
 def evIndex (run : Run) (i : Nat) : Nat := ((run.take i).filter Step.isEvent).length
-/-- Step `i` synchronises with later `j`: lock release→acquire (nothing of the lock between); spawn→spawned
-    context's steps; end→join (no crash between); crash↔every step before/after; ask→answer received;
-    free→later allocation reusing the cell (its last allocation at that base); two waits (ticket RMW, later
-    reads earlier); releasing write read by acquiring read seeing it (nothing between changes what it sees;
-    B's `Sw` edge has no blocker condition). A context's step→its later forced exit; forced exit→join;
-    grant/share→receiver's later forced exit. No release sequences (narrower than C11, race freedom stronger).
-    Grant/share and marked points do not synchronise here (B legs hold without these edges). Outside-party
-    access/device-write/grant/share through a handle→later revoke of the same handle (same loc/gen, no crash
-    between) synchronises: under row 21 a revoke finishes only once earlier accesses through that mapping
-    completed. Only revoke, same generation, before the revoke, only outside party; without row 21 no edge.
-    B carries the same edge (`Sw`). Queued device write→its completing drain (newest at the word, no other
-    drain, no crash between). -/
+/-- Step `i` synchronises with later `j`: lock release→acquire; spawn→spawned steps; end→join;
+    crash↔every step; ask→answer; free→later reallocation at the base; two waits for one lock;
+    releasing write read by acquiring read; step→later forced exit; grant/share→later forced exit;
+    outside access/device-write through a handle→later revoke of it (same loc/gen, no crash between,
+    row 21); queued device write→its drain. These are B happens-before edges read on steps (no release
+    sequences). -/
 def stepSync (run : Run) (i j : Nat) : Prop :=
   i < j ∧
   ((∃ c c' l r, run[i]? = some (.lockRelease c l) ∧ run[j]? = some (.lockAcquire c' l r) ∧

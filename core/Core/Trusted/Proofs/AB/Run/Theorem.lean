@@ -3,14 +3,12 @@ module
 public import Core.Trusted.Proofs.AB.Runtime.Mca
 public import Core.Trusted.Proofs.AB.Run.Between
 public import Core.Trusted.Proofs.AB.Run.TheoremCache
+public import Mathlib.Tactic.IntervalCases
+public import Core.Trusted.Proofs.AB.Run.TheoremUnd
 
-/-
-  Every run of A that keeps A's guarantees, crashes included, read as events, is an execution of B of the same
-  code under the same hardware choice: the reading is well formed (`reading_wf`), satisfies B's runtime
-  (`reading_runtime`), every context of the program follows its code from its entry and again from its entry
-  after every crash (`sim_run`) and acts only after its spawn, and every outside party only receives answers and
-  writes as B allows.
--/
+/- The reading facts of the remaining step kinds and forced exits (`reading_faults` on), split out of
+   `AB.Run.TheoremUnd` so the three files stay below the size guard; `TheoremBounds` and `TheoremUnd`
+   are imported here, so every name of the former `Theorem` stands behind this module. -/
 
 @[expose] public section
 
@@ -20,60 +18,6 @@ open Gabbro.Core.Ref
 open Gabbro.Core.Axiomatic
 
 variable {dR : Option (Nat × Nat)}
-
-/-- An outside party never ends: only a context of the program stops. -/
-theorem outside_not_ended {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR : RunOk decl hw dom dR run)
-    {c : Ctx} (hc : decl.outside c = true) (n : Nat) (hn : n ≤ run.length) :
-    ((State.empty dom dR).after (run.take n)).ended c = false := by
-  cases he : ((State.empty dom dR).after (run.take n)).ended c with
-  | false => rfl
-  | true =>
-    obtain ⟨k, _shp, hk, hrk, -⟩ := ended_origin dom run c n hn he
-    have hkl : k < run.length := by omega
-    rcases hrk with hrk | ⟨c₀, _shp2, hrk⟩
-    · have ho := allSteps_at hR.origin hkl
-      rw [List.getElem?_eq_getElem hkl] at hrk
-      rw [Option.some.inj hrk] at ho
-      rcases ho with ⟨c', _, _, hout, hctx, _⟩ | ho | ⟨hTk, _⟩
-      · have hcc : c = c' := hctx
-        rw [← hcc, hc] at hout
-        cases hout
-      · exact (ho : False).elim
-      · cases hTk
-    · have hcf := allSteps_at hR.guar.confinement hkl
-      rw [List.getElem?_eq_getElem hkl] at hrk
-      rw [Option.some.inj hrk] at hcf
-      change ((State.empty dom dR).after (run.take k)).spawner c = some c₀ at hcf
-      obtain ⟨s, d, hsk, hrs, _⟩ := spawner_origin dom run c₀ c k (Nat.le_of_lt hkl) hcf
-      have hsl : s < run.length := by omega
-      have hoc := allSteps_at hR.guar.outsideCleared hsl
-      rw [List.getElem?_eq_getElem hsl] at hrs
-      rw [Option.some.inj hrs] at hoc
-      have hoc' : decl.outside c = false := hoc
-      rw [hc] at hoc'
-      cases hoc'
-
-/-- The step at an index of an event of the reading has the context of the event. -/
-theorem reading_step_ctx {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR : RunOk decl hw dom dR run)
-    {k : Nat} {e : Ev} (hk : k < run.length)
-    (he : e = readStep ((State.empty dom dR).after (run.take k)) (readRun (State.empty dom dR) [] (run.take k)) run[k]) :
-    run[k].ctx = e.ctx := by
-  rw [he, readStep_ctx (allSteps_at hR.guar.faithful hk)]
-
-/-- Two events a context follows, in index order, are ordered by happens-before. -/
-theorem hb_of_mine {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR : RunOk decl hw dom dR run)
-    {c : Ctx} {p q : Nat × Ev} (hpq : p.1 < q.1)
-    (hp : (readX dom dR run).event p.1 = some p.2) (hpm : Mine c p.2)
-    (hq : (readX dom dR run).event q.1 = some q.2) (hqm : Mine c q.2) : Hb (readX dom dR run) p.1 q.1 := by
-  have hp' : (readRun (State.empty dom dR) [] run)[p.1]? = some p.2 := hp
-  have hq' : (readRun (State.empty dom dR) [] run)[q.1]? = some q.2 := hq
-  rcases mine_iff.mp hqm with hqc | hqc
-  · rcases mine_iff.mp hpm with hpc | hpc
-    · exact hb_to_mine hpq hp' hpc hq' hqm
-    · rw [hpc] at hp'
-      exact hb_from_crash hpq hp' (by rw [hq']; rfl)
-  · rw [hqc] at hq'
-    exact hb_to_crash hpq (by rw [hp']; rfl) hq'
 
 /-- A fault in the reading comes from a fault of the memory, which only hardware with faults makes. -/
 theorem reading_faults {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
@@ -176,14 +120,16 @@ theorem reading_devWrite {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : R
 
 /-- The reading of a run of A is an execution of B, given that B finds every grant and share of the reading on
     a held handle of a live cell (`Agree.Temporal` proves both). -/
-theorem revoked_apply (s : State) (r : Step) {p : Loc × Nat} (h : p ∈ s.revoked) :
+theorem revoked_apply (s : State) (r : Step) {p : Loc × Nat} (h : p ∈ s.revoked)
+    (hres : ∀ snap : Snap, r ≠ .restore snap) :
     p ∈ (Step.apply s r).revoked := by
   cases r with
+  | restore snap => exact absurd rfl (hres snap)
   | revoke c via => exact List.mem_cons_of_mem _ h
   | _ => exact h
 
 /-- A cell revoked before step `n` stays among the revoked cells. -/
-theorem revoked_kept (s₀ : State) (run : Run) :
+theorem revoked_kept (s₀ : State) (run : Run) (hres : ∀ snap : Snap, .restore snap ∉ run) :
     ∀ n, n ≤ run.length → ∀ r c cap shp, r < n → run[r]? = some (.revoke c cap shp) →
       (cap.loc, cap.gen) ∈ (s₀.after (run.take n)).revoked := by
   intro n
@@ -195,15 +141,25 @@ theorem revoked_kept (s₀ : State) (run : Run) :
     rw [after_succ _ run hnl]
     rcases Nat.lt_or_ge r n with h | h
     · exact revoked_apply _ run[n] (ih (by omega) r c cap shp h hrr)
+        (fun snap heq => hres snap (List.mem_of_getElem? (by
+          rw [List.getElem?_eq_getElem (show n < run.length by omega), heq])))
     · have hrn : r = n := by omega
       subst hrn
       rw [List.getElem?_eq_getElem hnl] at hrr
       rw [Option.some.inj hrr]
       exact List.mem_cons_self ..
 
+theorem revoked_mem_of_reading {dom : Ctx → Domain} {run : Run}
+    (hres : ∀ snap : Snap, .restore snap ∉ run) {p r : Nat} {c : Ctx} {cap : Cap} {shp : Label}
+    (hp : p ≤ run.length) (hrp : r < p) (hr : run[r] = .revoke c cap shp) :
+    (cap.loc, cap.gen) ∈ ((State.empty dom dR).after (run.take p)).revoked :=
+  revoked_kept _ _ hres p hp r c cap shp hrp
+    (by rw [List.getElem?_eq_getElem (by omega), hr])
+
 /-- A context forced out stays forced out until a crash. -/
 theorem forced_stays (dom : Ctx → Domain) (run : Run) (c : Ctx) {a : Nat}
-    (h : c ∈ ((State.empty dom dR).after (run.take a)).forced) :
+    (h : c ∈ ((State.empty dom dR).after (run.take a)).forced)
+    (hres : ∀ snap : Snap, .restore snap ∉ run) :
     ∀ d, a + d ≤ run.length → (∀ m, a ≤ m → m < a + d → run[m]? ≠ some .crash) →
       c ∈ ((State.empty dom dR).after (run.take (a + d))).forced := by
   intro d
@@ -216,10 +172,13 @@ theorem forced_stays (dom : Ctx → Domain) (run : Run) (c : Ctx) {a : Nat}
     rw [show a + (d + 1) = a + d + 1 by omega, after_succ _ run hk]
     have hnr : run[a + d] ≠ .crash := fun he => hnc (a + d) (by omega) (by omega)
       (by rw [List.getElem?_eq_getElem hk, he])
-    generalize run[a + d] = r at hnr
+    generalize hrgen : run[a + d] = r at hnr
     cases r with
     | preempt c₀ c' => exact List.mem_cons_of_mem _ hp
     | crash => exact absurd rfl hnr
+    | restore snap =>
+      exact (hres snap (List.mem_of_getElem? (by
+        rw [List.getElem?_eq_getElem hk, hrgen]))).elim
     | _ => exact hp
 
 /-- After a forced exit of a context of the program, the reading has nothing of that context before the next
@@ -260,11 +219,12 @@ theorem reading_preempted {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : 
     cases he : ((State.empty dom dR).after (run.take p.1)).ended c with
     | true => rfl
     | false =>
-      obtain ⟨k, h1, h2, h3⟩ := crash_between_of_ended hin (p.1 - (j + 1)) (by omega)
+      obtain ⟨k, h1, h2, h3⟩ := crash_between_of_ended (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic) hin (p.1 - (j + 1)) (by omega)
         (by rw [show j + 1 + (p.1 - (j + 1)) = p.1 by omega]; exact he)
       exact (hcr ⟨k, by omega, by omega, (crash_reading (dR := dR) (dom := dom)).mp h3⟩).elim
   have hstayF : c ∈ ((State.empty dom dR).after (run.take p.1)).forced := by
-    have := forced_stays dom run c hinF (p.1 - (j + 1)) (by omega) (fun m h1 h2 hm =>
+    have := forced_stays dom run c hinF (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic)
+      (p.1 - (j + 1)) (by omega) (fun m h1 h2 hm =>
       hcr ⟨m, by omega, by omega, (crash_reading (dR := dR) (dom := dom)).mp hm⟩)
     rw [show j + 1 + (p.1 - (j + 1)) = p.1 by omega] at this
     exact this
@@ -334,6 +294,34 @@ theorem reading_preempted {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : 
       have h1 : decl.outside o = true := ho
       rw [show o = c from hctx, hc] at h1
       cases h1
+    | undRead l =>
+      rw [hr] at hep
+      have h2 := hpc.2
+      rw [hep] at h2
+      cases h2
+    | undWrite l v =>
+      rw [hr] at hep
+      have h2 := hpc.2
+      rw [hep] at h2
+      cases h2
+    | undReg c' pc' rg v cap npc =>
+      rw [hr] at ho
+      exact (ho : False).elim
+    | copyOut l =>
+      rw [hr] at hep
+      have h2 := hpc.2
+      rw [hep] at h2
+      cases h2
+    | physObs l =>
+      rw [hr] at hep
+      have h2 := hpc.2
+      rw [hep] at h2
+      cases h2
+    | restore snap =>
+      rw [hr] at hep
+      have h2 := hpc.2
+      rw [hep] at h2
+      cases h2
     | _ =>
       rw [hr] at ho
       exact (ho : False).elim
@@ -356,5 +344,3 @@ theorem reading_preempted {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : 
     | _ =>
       rw [hr] at hTk
       cases hTk
-
-end Gabbro.Core.AB
