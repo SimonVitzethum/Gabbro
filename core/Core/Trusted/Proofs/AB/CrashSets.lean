@@ -399,15 +399,59 @@ theorem sets_iff {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR 
         constructor
         · intro heq
           exfalso
-          obtain ⟨kd', ex, shp', hr', _, -⟩ := run_alloc_of heq
-          have hPa' : ∃ sz, (run[a']?).bind Step.allocExtent = some (b, sz) := ⟨s'', by rw [hr']; rfl⟩
-          have hmge : a' ≤ (Nat.findGreatest (fun k : Nat => ∃ sz, (run[k]?).bind Step.allocExtent = some (b, sz)) u) := hle a' (by omega) hPa'
+          obtain ⟨kd', ex, shp', hr', hgen', -⟩ := run_alloc_of heq
+          obtain ⟨g', hg', hgg'⟩ := hmono (a' - a - 1) (by omega)
+          rw [show a + 1 + (a' - a - 1) = a' by omega] at hg'
+          have hcellk : ∃ cellk, ((State.empty dom dR).after (run.take a')).cells b = some cellk ∧
+              cellk.gen = g' := by
+            cases hc : ((State.empty dom dR).after (run.take a')).cells b with
+            | none => rw [hc] at hg'; cases hg'
+            | some cellk => exact ⟨cellk, rfl, by rw [hc] at hg'; exact Option.some.inj hg'⟩
+          obtain ⟨cellk, hck, hgk⟩ := hcellk
+          have ha'lt : a' < run.length := by omega
+          have hga : GenAtLeast b (cellu.gen + 1) ((State.empty dom dR).after (run.take (a' + 1))) := by
+            refine ⟨⟨s'', ((State.empty dom dR).after (run.take a')).dom c'', _, l'', kd', p'',
+              .live, y'', ex⟩, ?_, ?_⟩
+            · rw [after_succ _ run ha'lt, Option.some.inj hr', apply_alloc_cells, if_pos rfl, hck]
+            · show cellu.gen + 1 ≤
+                (((State.empty dom dR).after (run.take a')).cells b).elim 0
+                  (fun cell => cell.gen + 1)
+              rw [hck]
+              simp only [Option.elim_some]
+              omega
+          have hgu := after_take_mono (Q := GenAtLeast b (cellu.gen + 1))
+            (fun s r h => apply_genAtLeast s r h) (State.empty dom dR) run (by omega) hga
+          obtain ⟨cellx, hcellx, hgenx⟩ := hgu
+          rw [hcellu] at hcellx
+          cases hcellx
           omega
         · intro content heq
           exfalso
-          obtain ⟨kd', ex, shp', cv', hr', _, _⟩ := run_allocFresh_of heq
-          have hPa' : ∃ sz, (run[a']?).bind Step.allocExtent = some (b, sz) := ⟨s'', by rw [hr']; rfl⟩
-          have hmge : a' ≤ (Nat.findGreatest (fun k : Nat => ∃ sz, (run[k]?).bind Step.allocExtent = some (b, sz)) u) := hle a' (by omega) hPa'
+          obtain ⟨kd', ex, shp', cv', hr', hgen', -⟩ := run_allocFresh_of heq
+          obtain ⟨g', hg', hgg'⟩ := hmono (a' - a - 1) (by omega)
+          rw [show a + 1 + (a' - a - 1) = a' by omega] at hg'
+          have hcellk : ∃ cellk, ((State.empty dom dR).after (run.take a')).cells b = some cellk ∧
+              cellk.gen = g' := by
+            cases hc : ((State.empty dom dR).after (run.take a')).cells b with
+            | none => rw [hc] at hg'; cases hg'
+            | some cellk => exact ⟨cellk, rfl, by rw [hc] at hg'; exact Option.some.inj hg'⟩
+          obtain ⟨cellk, hck, hgk⟩ := hcellk
+          have ha'lt : a' < run.length := by omega
+          have hga : GenAtLeast b (cellu.gen + 1) ((State.empty dom dR).after (run.take (a' + 1))) := by
+            refine ⟨⟨s'', ((State.empty dom dR).after (run.take a')).dom c'', _, l'', kd', p'',
+              .live, y'', ex⟩, ?_, ?_⟩
+            · rw [after_succ _ run ha'lt, Option.some.inj hr', apply_allocFresh_cells, if_pos rfl, hck]
+            · show cellu.gen + 1 ≤
+                (((State.empty dom dR).after (run.take a')).cells b).elim 0
+                  (fun cell => cell.gen + 1)
+              rw [hck]
+              simp only [Option.elim_some]
+              omega
+          have hgu := after_take_mono (Q := GenAtLeast b (cellu.gen + 1))
+            (fun s r h => apply_genAtLeast s r h) (State.empty dom dR) run (by omega) hga
+          obtain ⟨cellx, hcellx, hgenx⟩ := hgu
+          rw [hcellu] at hcellx
+          cases hcellx
           omega
     | fault l' v =>
       have hl : l' = l := hs
