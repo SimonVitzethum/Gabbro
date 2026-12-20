@@ -133,9 +133,9 @@ theorem sevOccurs_erfuellbar (e : SEv)
       · intro j h; cases h
   | trap k => exact absurd rfl (htr k)
   | flushDone k a =>
-    refine ⟨fun _ => none, genericOs, shwZero,
-      { SState.start genericOs with flushing := [(k, a)] }, _, _, ?_, rfl, rfl, rfl, rfl, rfl⟩
-    exact SStep.flushDone (List.Mem.head _)
+    have hstep := @SStep.flushDone (fun _ => none) genericOs shwZero
+      { SState.start genericOs with flushing := [(k, a)] } k a (List.Mem.head _)
+    exact ⟨_, genericOs, shwZero, _, _, _, hstep, rfl, rfl, rfl, rfl, rfl⟩
   | wait k =>
     obtain ⟨s, _, s', hs, rfl⟩ := wait_erfuellbar
     exact ⟨_, genericOs, shwZero, s, s', _, hs, rfl, rfl, rfl, rfl, rfl⟩
@@ -143,9 +143,10 @@ theorem sevOccurs_erfuellbar (e : SEv)
     obtain ⟨s, s', hs, -⟩ := offer_erfuellbar
     exact ⟨_, genericOs, shwZero, s, s', _, hs, rfl, rfl, rfl, rfl, rfl⟩
   | stopNow j k =>
-    refine ⟨fun _ => none, genericOs, shwZero,
-      { SState.start genericOs with stopping := [(0, 1)] }, _, _, ?_, rfl, rfl, rfl, rfl, rfl⟩
-    exact SStep.stopNow rfl rfl (List.Mem.head _) (by decide)
+    have hstep := @SStep.stopNow (fun _ => none) genericOs shwZero
+      { SState.start genericOs with stopping := [(0, 1)] } 1 0
+      (Thread.start genericOs.startRegs genericOs.startFlags) rfl rfl (List.Mem.head _) (by decide)
+    exact ⟨_, genericOs, shwZero, _, _, _, hstep, rfl, rfl, rfl, rfl, rfl⟩
   | undWrite party a v => exact absurd rfl (h0 party a v)
   | undRead party a => exact absurd rfl (h1 party a)
   | undSet k r v => exact absurd rfl (h2 k r v)
