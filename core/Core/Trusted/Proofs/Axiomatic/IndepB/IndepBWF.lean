@@ -57,7 +57,7 @@ theorem xWfBad_rest : Spatial xWfBad ∧ Temporal xWfBad ∧ Disjoint xWfBad ∧
     cases hi
   · intro f g base gen hf hg
     simp only [Execution.Ends] at hf
-    rcases hf with ⟨c, h, d, _, heq, _, _⟩ | ⟨c, h, heq, _, _⟩ | ⟨c, h, heq, _, _⟩ <;>
+    rcases hf with ⟨c, h, d, _, heq, _, _⟩ | ⟨c, h, _, heq, _, _⟩ | ⟨c, h, _, heq, _, _⟩ <;>
       rw [xWfBad_event] at heq <;> cases heq
   · intro a b base size1 size2 gen o1 o2 l1 l2 k1 k2 p1 p2 hca hcb
     rcases hca with ⟨c, dur, _, _, heq⟩ | ⟨c, dur, _, _, _, heq⟩ <;>
@@ -90,10 +90,10 @@ theorem xWfBad_rest : Spatial xWfBad ∧ Temporal xWfBad ∧ Disjoint xWfBad ∧
       rw [xWfBad_event] at hi
       cases hi
   · refine ⟨?_, ?_, ?_, ?_, ?_⟩
-    · intro i c h hi hh
+    · intro i c h shp hi hh
       rw [xWfBad_event] at hi
       cases hi
-    · intro i c l r hi
+    · intro i c l r shp hi
       refine ⟨?_, ?_⟩
       · intro a ha hai
         rw [xWfBad_event] at hi
@@ -101,10 +101,10 @@ theorem xWfBad_rest : Spatial xWfBad ∧ Temporal xWfBad ∧ Disjoint xWfBad ∧
       · intro w hw hwi
         rw [xWfBad_event] at hi
         cases hi
-    · intro i c d h hi hh
+    · intro i c d h shp hi hh
       rw [xWfBad_event] at hi
       cases hi
-    · intro i c d l r hi
+    · intro i c d l r shp hi
       refine ⟨?_, ?_⟩
       · intro a ha hai
         rw [xWfBad_event] at hi
@@ -112,7 +112,7 @@ theorem xWfBad_rest : Spatial xWfBad ∧ Temporal xWfBad ∧ Disjoint xWfBad ∧
       · intro w hw hwi
         rw [xWfBad_event] at hi
         cases hi
-    · intro i c₀ c hsx l r hi
+    · intro i c₀ c hsx l r shp hi
       refine ⟨?_, ?_⟩
       · intro a ha hai
         rw [xWfBad_event] at hi
@@ -161,7 +161,7 @@ theorem xWfBad_rest : Spatial xWfBad ∧ Temporal xWfBad ∧ Disjoint xWfBad ∧
     · intro i hi
       rw [xWfBad_event] at hi
       cases hi
-  · refine ⟨fun i c d' hi => ?_, fun i c d' hi => ?_⟩
+  · refine ⟨fun i c d' shp hi => ?_, fun i c d' shp hi => ?_⟩
     all_goals
       rw [xWfBad_event] at hi
       cases hi

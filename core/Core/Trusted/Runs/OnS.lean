@@ -30,7 +30,7 @@ def aExchangesAll (run : Run) : List (Nat × Bool × Nat × Nat × Nat × List N
     | .recv c m => some (c, false, 0, m.qid, m.payload, [])
     | .crash => some crashExchange
     | .crashWarm => some crashExchange
-    | .preempt c c' => some (c, false, 2, c', 0, [])
+    | .preempt c c' shp => some (c, false, 2, c', 0, [])
     | _ => none
 
 /-- The creations of cells in a run of A, in order, each as its base, generation, size and creator (the generation
@@ -84,14 +84,11 @@ def useMark : Option Msg → List (Nat × Nat)
 /-- The slots of a layout, word by word (whether a slot begins at each word), as one number. -/
 def slotCode (slots : List Bool) : Nat := slots.foldr (fun b acc => 2 * acc + if b then 1 else 0) 0
 
-/-- The operations of the language a step of A realises, in order, as S marks them, without addresses: the
-    creation of a cell (with its label, kind, size in words, purpose and the words its layout begins a slot at),
-    the end of one (freed for reuse or quarantined), a grant or share (with the receiver and
-    whether it passes the right to write), a lock
-    taken (with its rank) or released, a domain entered, a clause checked, a point marked or required, a
-    cryptographic operation (with its purpose), a comparison in constant time (its begin and its end), a join
-    (with the joined context), a wrap, an atomic access, a declared release, a revocation, a protect, and before
-    an effect the answer it rests on (with its question). -/
+/-- The operations of the language a step of A realises, in order, as S marks them, without addresses:
+    creation (label, kind, size, purpose, slot-start words), cell end (freed/quarantined), grant/share
+    (receiver, write right?), lock take (rank)/release, domain entry, clause check, mark/require point,
+    crypto op (purpose), constant-time comparison (begin/end), join (context), wrap, atomic access,
+    declared release, revocation, protect, and before an effect the answer it rests on (its question). -/
 def aMarkList : Step → List (Nat × Nat)
   | .alloc _ _ size label kind purpose _ layout _ _ =>
     [(0, Nat.pair label (Nat.pair (kindNum kind) (Nat.pair size (Nat.pair purpose (slotCode ((List.range size).map
@@ -102,7 +99,7 @@ def aMarkList : Step → List (Nat × Nat)
     | .share _ d cap _ => [(3, Nat.pair d (if cap.write then 1 else 0))]
   | .lockAcquire _ l rank => [(4, Nat.pair l rank)]
   | .lockRelease _ l => [(5, l)]
-  | .switchDomain _ d => [(6, d)]
+  | .switchDomain _ d shp => [(6, d)]
   | .clause _ b => [(7, if b then 1 else 0)]
   | .mark _ p => [(8, p)]
   | .require _ p => [(9, p)]

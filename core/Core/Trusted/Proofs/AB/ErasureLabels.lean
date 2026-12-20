@@ -133,7 +133,7 @@ theorem secret_stays {dom : Ctx → Domain} {run : Run} {x : Domain × Loc × Lo
     · exact (hres snap (he ▸ List.getElem_mem hk)).elim
 
 theorem run_switch_of {dom : Ctx → Domain} {run : Run} {k : Nat} {c : Ctx} {d : Nat}
-    (he : (readX dom dR run).event k = some (.switchDomain c d)) : run[k]? = some (.switchDomain c d) := by
+    (he : (readX dom dR run).event k = some (.switchDomain c d shp)) : run[k]? = some (.switchDomain c d shp) := by
   obtain ⟨hk, hs⟩ := reading_at (he : (readRun (State.empty dom dR) [] run)[k]? = _)
   rw [List.getElem?_eq_getElem hk]
   revert hs
@@ -189,7 +189,7 @@ theorem covers_of_erase {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Ru
 
 /-- The switch of the reading is a step of a started context, in the domain B finds for it. -/
 theorem switch_dom {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR : RunOk decl hw dom dR run)
-    {i : Nat} {c : Ctx} {d' d : Nat} (he : (readX dom dR run).event i = some (.switchDomain c d'))
+    {i : Nat} {c : Ctx} {d' d : Nat} (he : (readX dom dR run).event i = some (.switchDomain c d' shp))
     (hdi : (readX dom dR run).DomainAt c i d) : ((State.empty dom dR).after (run.take i)).dom c = d := by
   have hri := run_switch_of he
   have hil : i < run.length := (List.getElem?_eq_some_iff.mp hri).1
@@ -232,7 +232,7 @@ theorem keepsAt_run {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (
 /-- When a context of the reading of a run of A leaves a domain, every secret its domain wrote before has
     been erased between the write and the switch. -/
 theorem agree_erasure_labels {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR : RunOk decl hw dom dR run) :
-    ∀ i c d', (readX dom dR run).event i = some (.switchDomain c d') → ∀ d, (readX dom dR run).DomainAt c i d →
+    ∀ i c d' shp, (readX dom dR run).event i = some (.switchDomain c d' shp) → ∀ d, (readX dom dR run).DomainAt c i d →
     ∀ w h e a dur, (readX dom dR run).event w = some (.access h e a dur) → e.kind.writes = true → 0 < e.label →
       (readX dom dR run).DomainAt e.ctx w d → w < i →
         (∃ z, ((∃ c h, (readX dom dR run).event z = some (.erase c h) ∧ (readX dom dR run).Covers h e.loc) ∧
@@ -246,7 +246,7 @@ theorem agree_erasure_labels {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run
             ∃ v, (readX dom dR run).Faults z e.loc v ∧ v = 0) ∧ w < z ∧ z < i)) ∨
         ((readX dom dR run).CrashBetween w i ∧
           ∀ b n, (readX dom dR run).durRegion = some (b, n) → ¬ (b ≤ e.loc ∧ e.loc < b + n)) := by
-  intro i c d' he d hdi w h e a dur hew hwr hlab hdw hwi
+  intro i c d' _shp he d hdi w h e a dur hew hwr hlab hdw hwi
   have hri := run_switch_of he
   have hil : i < run.length := (List.getElem?_eq_some_iff.mp hri).1
   have hdc := switch_dom hR he hdi
@@ -379,7 +379,7 @@ theorem agree_erasure_labels {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run
           (fun k hk1 hk2 hkcr hknd => hcr ⟨k, by omega, by omega, hkcr, hknd⟩)
         rwa [show w + 1 + (z - (w + 1)) = z by omega] at hst
       have hzi2 : Hb (readX dom dR run) z i :=
-        stepHb_read hR (hR.guar.raceFree.2.2.1 i c d' z cz e' hri hrz hzi
+        stepHb_read hR (hR.guar.raceFree.2.2.1 i c d' z cz e' _shp hri hrz hzi
           ⟨E.loc, v.loc, v.gen, by rw [hdc]; exact hrecZ, hzl, hzh⟩)
       exact Or.inl ⟨z, Or.inl ⟨⟨cz, toHandle e', ev_of_run (dom := dom) (dR := dR) hrz,
         covers_of_erase hR hrz hzl hzh⟩, hzw, hzi2⟩⟩

@@ -27,10 +27,10 @@ theorem hb_target {dom : Ctx → Domain} {run : Run} {i j : Nat} (h : Hb (readX 
     obtain ⟨_, _, b, _, hb, _⟩ := hp
     exact Option.isSome_iff_exists.mpr ⟨_, hb⟩
   | sw hs =>
-    rcases hs with ⟨_, _, _, _, _, _, _, _, _, hj, _⟩ | ⟨_, hh⟩ | ⟨_, _, _, _, _, _, hj, _⟩ | ⟨_, _, _, hj, _⟩ |
-      ⟨_, ⟨_, _, _, _, hj, _⟩ | ⟨_, _, _, _, _, hj⟩⟩ | ⟨_, _, _, _, _, _, _, hj, _, _, _, _⟩ |
-      ⟨_, _, _, _, _, hj, _, _, _, _⟩ | ⟨_, _, _, _, _, _, _, _, hj, _, _, _, _, _, _⟩ |
-      ⟨_, _, _, _, _, _, _, hj, _, _, _, _, _⟩ | ⟨_, _, _, _, hj⟩
+    rcases hs with ⟨_, _, _, _, _, _, _, _, _, hj, _⟩ | ⟨_, hh⟩ | ⟨_, _, _, _, _, _, hj, _⟩ | ⟨_, _, _, _, hj, _⟩ |
+      ⟨_, ⟨_, _, _, _, _, hj, _⟩ | ⟨_, _, _, _, _, _, hj⟩⟩ | ⟨_, _, _, _, _, _, _, _, hj, _, _, _, _⟩ |
+      ⟨_, _, _, _, _, _, hj, _, _, _, _⟩ | ⟨_, _, _, _, _, _, _, _, _, hj, _, _, _, _, _, _⟩ |
+      ⟨_, _, _, _, _, _, _, _, hj, _, _, _, _, _⟩ | ⟨_, _, _, hp, hj⟩
     · exact Option.isSome_iff_exists.mpr ⟨_, hj⟩
     · rcases hh with ⟨_, _, _, _, _, hj, _⟩ | ⟨_, _, _, _, hj⟩ | ⟨_, _, _, _, _, _, _, hj, _⟩ | ⟨_, hj⟩ |
         ⟨_, _, _, _, _, _, hj, _⟩ | ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, hj, _⟩ |
@@ -158,22 +158,22 @@ theorem cell_stays {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (h
         refine noEnd via hb.symm (by rw [hr]; exact hu) (Or.inl ⟨c', toHandle via, d', shp, ?_, hb.symm, rfl⟩)
         exact ev_of_run (by rw [List.getElem?_eq_getElem hk, hr])
       · exact hcur
-    | quarantine c' via =>
+    | quarantine c' via shp =>
       rw [apply_quarantine_cells]
       split
       · next hb =>
         rw [hr] at hms
         exfalso
-        refine noEnd via hb.symm (by rw [hr]; exact hms) (Or.inr (Or.inl ⟨c', toHandle via, ?_, hb.symm, rfl⟩))
+        refine noEnd via hb.symm (by rw [hr]; exact hms) (Or.inr (Or.inl ⟨c', toHandle via, shp, ?_, hb.symm, rfl⟩))
         exact ev_of_run (by rw [List.getElem?_eq_getElem hk, hr])
       · exact hcur
-    | revoke c' via =>
+    | revoke c' via shp =>
       rw [apply_revoke_cells]
       split
       · next hb =>
         rw [hr] at hms
         exfalso
-        refine noEnd via hb.symm (by rw [hr]; exact hms) (Or.inr (Or.inr ⟨c', toHandle via, ?_, hb.symm, rfl⟩))
+        refine noEnd via hb.symm (by rw [hr]; exact hms) (Or.inr (Or.inr ⟨c', toHandle via, shp, ?_, hb.symm, rfl⟩))
         exact ev_of_run (by rw [List.getElem?_eq_getElem hk, hr])
       · exact hcur
     | crash => exact absurd (by rw [List.getElem?_eq_getElem hk, hr]) (hnc _ (by omega) (by omega))

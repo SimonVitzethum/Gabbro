@@ -13,14 +13,14 @@ open Gabbro.Core.IdealRun
 
 theorem trailingRecv_pre :
     ∃ x y : Execution,
-      x = Execution.ofList [Ev.endCtx 0, Ev.tick 0 1 false, Ev.touch 0 0 0, Ev.recv 0 ⟨0, 0, 0⟩]
+      x = Execution.ofList [Ev.endCtx 0 0, Ev.tick 0 1 false, Ev.touch 0 0 0, Ev.recv 0 ⟨0, 0, 0⟩]
           (fun _ => 0) ∧
-      y = Execution.ofList [Ev.endCtx 0, Ev.tick 0 1 false, Ev.touch 0 0 0] (fun _ => 0) ∧
-      (x.event 0 = some (Ev.endCtx 0)) ∧
+      y = Execution.ofList [Ev.endCtx 0 0, Ev.tick 0 1 false, Ev.touch 0 0 0] (fun _ => 0) ∧
+      (x.event 0 = some (Ev.endCtx 0 0)) ∧
       (x.event 1 = some (Ev.tick 0 1 false)) ∧
       (x.event 2 = some (Ev.touch 0 0 0)) ∧
       (x.event 3 = some (Ev.recv 0 ⟨0, 0, 0⟩)) ∧
-      (y.event 0 = some (Ev.endCtx 0)) ∧
+      (y.event 0 = some (Ev.endCtx 0 0)) ∧
       (y.event 1 = some (Ev.tick 0 1 false)) ∧
       (y.event 2 = some (Ev.touch 0 0 0)) ∧
       (∀ i, 4 ≤ i → x.event i = none) ∧
@@ -34,15 +34,15 @@ theorem trailingRecv_pre :
       (∀ c n vs, x.InputViewIn (fun _ => false) c n vs → vs = if c = 0 ∧ n = 0 then
           [none, some (Ev.recv 0 ⟨0, 0, 0⟩)] else []) ∧
       (∀ c n vs, y.InputViewIn (fun _ => false) c n vs → vs = if c = 0 ∧ n = 0 then [none] else []) := by
-  set x : Execution := Execution.ofList [Ev.endCtx 0, Ev.tick 0 1 false, Ev.touch 0 0 0,
+  set x : Execution := Execution.ofList [Ev.endCtx 0 0, Ev.tick 0 1 false, Ev.touch 0 0 0,
     Ev.recv 0 ⟨0, 0, 0⟩] (fun _ => 0) with hxdef
-  set y : Execution := Execution.ofList [Ev.endCtx 0, Ev.tick 0 1 false, Ev.touch 0 0 0]
+  set y : Execution := Execution.ofList [Ev.endCtx 0 0, Ev.tick 0 1 false, Ev.touch 0 0 0]
     (fun _ => 0) with hydef
-  have he0 : x.event 0 = some (Ev.endCtx 0) := rfl
+  have he0 : x.event 0 = some (Ev.endCtx 0 0) := rfl
   have he1 : x.event 1 = some (Ev.tick 0 1 false) := rfl
   have he2 : x.event 2 = some (Ev.touch 0 0 0) := rfl
   have he3 : x.event 3 = some (Ev.recv 0 ⟨0, 0, 0⟩) := rfl
-  have hf0 : y.event 0 = some (Ev.endCtx 0) := rfl
+  have hf0 : y.event 0 = some (Ev.endCtx 0 0) := rfl
   have hf1 : y.event 1 = some (Ev.tick 0 1 false) := rfl
   have hf2 : y.event 2 = some (Ev.touch 0 0 0) := rfl
   have henx : ∀ i, 4 ≤ i → x.event i = none := fun i hi =>
@@ -69,7 +69,7 @@ theorem trailingRecv_pre :
       · constructor
         · rintro ⟨e, he, hctx, -, -, hs⟩
           rw [hf0] at he
-          have hrfl : e = Ev.endCtx 0 := Option.some.inj he.symm
+          have hrfl : e = Ev.endCtx 0 0 := Option.some.inj he.symm
           subst hrfl
           refine ⟨?_, ?_, Or.inl rfl⟩
           · rcases hctx with h | h
@@ -77,7 +77,7 @@ theorem trailingRecv_pre :
             · cases h.2
           · rw [hsy 0] at hs; exact hs.symm
         · rintro ⟨rfl, rfl, -⟩
-          exact ⟨Ev.endCtx 0, hf0, Or.inl rfl, rfl, rfl, hsy 0⟩
+          exact ⟨Ev.endCtx 0 0, hf0, Or.inl rfl, rfl, rfl, hsy 0⟩
       · constructor
         · rintro ⟨e, he, hctx, -, -, hs⟩
           rw [hf1] at he
@@ -158,10 +158,10 @@ theorem trailingRecv_pre :
       refine ⟨rfl, rfl, ?_⟩
       rcases hdisj with rfl | rfl | rfl
       · rfl
-      · exact absurd he0 (hend 0 (by omega) (hsx 0))
-      · exact absurd he0 (hend 0 (by omega) (hsx 0))
+      · exact absurd he0 (hend 0 0 (by omega) (hsx 0))
+      · exact absurd he0 (hend 0 0 (by omega) (hsx 0))
     · rintro ⟨rfl, rfl, rfl⟩
-      exact ⟨(hcandx 0 0 0).mpr ⟨rfl, rfl, Or.inl rfl⟩, fun j hj => absurd hj (Nat.not_lt_zero j)⟩
+      exact ⟨(hcandx 0 0 0).mpr ⟨rfl, rfl, Or.inl rfl⟩, fun j _ hj _ => absurd hj (Nat.not_lt_zero j)⟩
   have hincy : ∀ c n i, y.InCourse (fun _ => false) c n i ↔ (c = 0 ∧ n = 0 ∧ i = 0) := by
     intro c n i
     constructor
@@ -170,16 +170,16 @@ theorem trailingRecv_pre :
       refine ⟨rfl, rfl, ?_⟩
       rcases hdisj with rfl | rfl
       · rfl
-      · exact absurd hf0 (hend 0 (by omega) (hsy 0))
+      · exact absurd hf0 (hend 0 0 (by omega) (hsy 0))
     · rintro ⟨rfl, rfl, rfl⟩
-      exact ⟨(hcandy 0 0 0).mpr ⟨rfl, rfl, Or.inl rfl⟩, fun j hj => absurd hj (Nat.not_lt_zero j)⟩
+      exact ⟨(hcandy 0 0 0).mpr ⟨rfl, rfl, Or.inl rfl⟩, fun j _ hj _ => absurd hj (Nat.not_lt_zero j)⟩
   have hnoinput : ∀ (z : Execution) (i : Nat) (e : Ev), z.event i = some e →
-      (e = Ev.endCtx 0 ∨ e = Ev.tick 0 1 false ∨ e = Ev.touch 0 0 0) →
+      (e = Ev.endCtx 0 0 ∨ e = Ev.tick 0 1 false ∨ e = Ev.touch 0 0 0) →
       ¬ z.InputAt (fun _ => false) i := by
     intro z i e he hi h
     rcases hi with rfl | rfl | rfl <;>
       rcases h with ⟨c, m, he1⟩ | ⟨c, v, he1⟩ | ⟨c, b, s, g, o, l, k, p, d, ly, _, he1⟩ |
-        ⟨c, s, l, k, p, d, ly, ex, he1⟩ | ⟨e', he1, -, hg⟩ | ⟨e', j, he1, hread, -⟩ <;>
+        ⟨c, s, l, k, p, d, ly, ex, _, _, he1⟩ | ⟨e', he1, -, hg⟩ | ⟨e', j, he1, hread, -⟩ <;>
       rw [he] at he1 <;>
       first | (have hrfl := Option.some.inj he1.symm; subst hrfl; obtain ⟨w, hw⟩ := hg; exact False.elim hw) |
         (cases he1; simp only [Ev.ReadsFrom] at hread) | cases he1
@@ -189,7 +189,7 @@ theorem trailingRecv_pre :
     · interval_cases i
       · constructor
         · intro h
-          exact absurd h (hnoinput x 0 (Ev.endCtx 0) he0 (Or.inl rfl))
+          exact absurd h (hnoinput x 0 (Ev.endCtx 0 0) he0 (Or.inl rfl))
         · intro h; omega
       · constructor
         · intro h
@@ -207,18 +207,18 @@ theorem trailingRecv_pre :
     · constructor
       · intro h
         rcases h with ⟨c, m, he⟩ | ⟨c, v, he⟩ | ⟨c, b, s, g, o, l, k, p, d, ly, _, he⟩ |
-          ⟨c, s, l, k, p, d, ly, ex, he⟩ | ⟨e, he, -, -, hread⟩ | ⟨e, j, he, hread, -⟩ <;>
+          ⟨c, s, l, k, p, d, ly, ex, _, _, he⟩ | ⟨e, he, -, -, hread⟩ | ⟨e, j, he, hread, -⟩ <;>
           rw [henx i (by omega)] at he <;> cases he
       · intro h; omega
   have hinpy : ∀ i, ¬ y.InputAt (fun _ => false) i := by
     intro i h
     by_cases hi : i < 3
     · interval_cases i
-      · exact hnoinput y 0 (Ev.endCtx 0) hf0 (Or.inl rfl) h
+      · exact hnoinput y 0 (Ev.endCtx 0 0) hf0 (Or.inl rfl) h
       · exact hnoinput y 1 (Ev.tick 0 1 false) hf1 (Or.inr (Or.inl rfl)) h
       · exact hnoinput y 2 (Ev.touch 0 0 0) hf2 (Or.inr (Or.inr rfl)) h
     · rcases h with ⟨c, m, he⟩ | ⟨c, v, he⟩ | ⟨c, b, s, g, o, l, k, p, d, ly, _, he⟩ |
-        ⟨c, s, l, k, p, d, ly, ex, he⟩ | ⟨e, he, -, -, hread⟩ | ⟨e, j, he, hread, -⟩ <;>
+        ⟨c, s, l, k, p, d, ly, ex, _, _, he⟩ | ⟨e, he, -, -, hread⟩ | ⟨e, j, he, hread, -⟩ <;>
         rw [heny i (by omega)] at he <;> cases he
   have hviewx : ∀ c n vs, x.InputViewIn (fun _ => false) c n vs →
       vs = if c = 0 ∧ n = 0 then [none, some (Ev.recv 0 ⟨0, 0, 0⟩)] else [] := by

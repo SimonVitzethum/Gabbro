@@ -285,8 +285,8 @@ structure Runtime (x : Execution) : Prop where
     /-- A context is joined only once it has ended in the same start: every join has an end or a forced exit of the
     joined context before it with no crash between (so
       it synchronises with the join, `Sw`). -/
-  joinEnded : ∀ j c c', x.event j = some (.join c c') → ∃ e, (x.event e = some (.endCtx c') ∨
-    ∃ c₀ hs, x.event e = some (.preempt c₀ c' hs)) ∧ e < j ∧ ∀ k, e < k →
+  joinEnded : ∀ j c c', x.event j = some (.join c c') → ∃ e shp, (x.event e = some (.endCtx c' shp) ∨
+    ∃ c₀ hs shp, x.event e = some (.preempt c₀ c' hs shp)) ∧ e < j ∧ ∀ k, e < k →
       k < j → x.event k ≠ some .crash ∧ x.event k ≠ some .crashWarm
   /-- A context acquires a lock only after waiting for it since its last acquisition and the last crash. -/
   waitBeforeAcquire : ∀ a c l r, x.event a = some (.lockAcquire c l r) →

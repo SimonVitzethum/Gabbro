@@ -19,8 +19,8 @@ theorem devCache_mem_revoke {dom : Ctx → Domain} {run : Run} :
     ∀ n, n ≤ run.length → ∀ (c0 : Ctx) (l : Loc) (g sz : Nat),
       (c0, l, g, sz) ∈ ((State.empty dom dR).after (run.take n)).devCache →
       ∃ (r : Nat) (hrlen : r < run.length) (c' : Ctx) (via' : Cap) (cell : Cell), r < n ∧
-        (run[r] = .revoke c' via' ∨ (∃ d shp, run[r] = .free c' via' d shp) ∨
-          run[r] = .quarantine c' via') ∧ via'.loc = l ∧ via'.gen = g ∧
+        ((∃ shp, run[r] = .revoke c' via' shp) ∨ (∃ d shp, run[r] = .free c' via' d shp) ∨
+          (∃ shp, run[r] = .quarantine c' via' shp)) ∧ via'.loc = l ∧ via'.gen = g ∧
         (((State.empty dom dR).after (run.take r)).cells l) = some cell ∧ cell.gen = g ∧
         cell.size = sz ∧ c0 ∈ ((State.empty dom dR).after (run.take r)).capCtxs ∧
         (∃ x ∈ ((State.empty dom dR).after (run.take r)).held c0, x.loc = via'.loc ∧ x.gen = via'.gen) ∧
@@ -39,7 +39,7 @@ theorem devCache_mem_revoke {dom : Ctx → Domain} {run : Run} :
     generalize hgenx : run[n] = st
     intro h
     cases st with
-    | revoke c' via' | free c' via' _ _ | quarantine c' via' =>
+    | revoke c' via' _shp | free c' via' _ _ | quarantine c' via' _shp =>
       cases hcell : ((State.empty dom dR).after (run.take n)).cells via'.loc with
       | none =>
         change (c0, l, g, sz) ∈ (match ((State.empty dom dR).after (run.take n)).cells via'.loc with
@@ -94,9 +94,9 @@ theorem devCache_mem_revoke {dom : Ctx → Domain} {run : Run} :
                   beq_iff_eq.mp (Eq.mp (Bool.and_eq_true _ _) hx).2⟩,
                 fun f hf1 hf2 _ _ => by omega, fun k hk1 hk2 _ _ => by omega⟩
               first
-                | exact Or.inl hgenx
+                | exact Or.inl ⟨_, hgenx⟩
                 | exact Or.inr (Or.inl ⟨_, _, hgenx⟩)
-                | exact Or.inr (Or.inr hgenx)
+                | exact Or.inr (Or.inr ⟨_, hgenx⟩)
             · simp only [hheld, ↓reduceIte] at hd
               cases hd
           · obtain ⟨r, hrlen, ce, via0, cell0, hr, hstep, hloc, hgen0, hcell0, hgen00, hsz0, hcap0,

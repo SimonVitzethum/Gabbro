@@ -33,12 +33,12 @@ theorem occursEndsCases : ∀ f base gen, occursX.Ends f base gen →
     · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨hb.symm, rfl⟩))))))
     · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨hb.symm, rfl⟩))))))))
     · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨hb.symm, rfl⟩))))))))
-  · obtain ⟨c, h, hev, hb, _⟩ := hf
-    rcases uniqQuarantine f c h hev with ⟨rfl, -, rfl⟩ | ⟨rfl, -, rfl⟩
+  · obtain ⟨c, h, shp, hev, hb, _⟩ := hf
+    rcases uniqQuarantine f c h shp hev with ⟨rfl, -, rfl⟩ | ⟨rfl, -, rfl⟩
     · exact Or.inr (Or.inl ⟨hb.symm, rfl⟩)
     · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨hb.symm, rfl⟩)))))))
-  · obtain ⟨c, h, hev, hb, _⟩ := hf
-    obtain ⟨rfl, rfl, rfl⟩ := uniqRevoke f c h hev
+  · obtain ⟨c, h, shp, hev, hb, _⟩ := hf
+    obtain ⟨rfl, rfl, rfl⟩ := uniqRevoke f c h shp hev
     exact Or.inr (Or.inr (Or.inl ⟨hb.symm, rfl⟩))
 
 /-- The witness run shares no handle. -/
@@ -356,13 +356,13 @@ theorem liveH500at48 : occursX.LiveAt 48 500 0 := by
 /-- At the domain switch of the witness run, every held cell has ended before and no lock
     or ticket is outstanding. -/
 theorem occursNoLeakSwitch :
-    (∀ i c d h, occursX.event i = some (.switchDomain c d) → occursX.Holds c h i →
+    (∀ i c d h shp, occursX.event i = some (.switchDomain c d shp) → occursX.Holds c h i →
       (∀ n c' size o lb k pu du ly shp, (occursX.event n = some (.alloc c' h.base size h.gen o lb k pu du ly shp) ∨
           ∃ content, occursX.event n = some (.allocFresh c' h.base size h.gen o lb k pu du ly shp content)) →
         c' = 0 ∨ ∃ s c₀ d, occursX.event s = some (.spawn c₀ c' d) ∧ s < i ∧
           ∀ k, s < k → k < i → occursX.event k ≠ some .crash ∧ occursX.event k ≠ some .crashWarm) →
       ∃ f, occursX.Ends f h.base h.gen ∧ Hb occursX f i) ∧
-    (∀ i c d l r, occursX.event i = some (.switchDomain c d) →
+    (∀ i c d l r shp, occursX.event i = some (.switchDomain c d shp) →
       (∀ a, occursX.event a = some (.lockAcquire c l r) → Hb occursX a i →
             occursX.CrashBetween a i ∨ ∃ t, Hb occursX a t ∧ Hb occursX t i ∧
               occursX.event t = some (.lockRelease c l)) ∧
@@ -370,8 +370,8 @@ theorem occursNoLeakSwitch :
           occursX.CrashBetween w i ∨ ∃ a r', occursX.event a = some (.lockAcquire c l r') ∧
             Hb occursX w a ∧ Hb occursX a i) := by
   refine ⟨?_, ?_⟩
-  · intro i c d h hev hh _
-    obtain ⟨rfl, rfl, rfl⟩ := uniqSwitchDomain i c d hev
+  · intro i c d h shp hev hh _
+    obtain ⟨rfl, rfl, rfl⟩ := uniqSwitchDomain i c d shp hev
     obtain ⟨s, -, hg, -⟩ := hh
     rcases hg with hg | hg | hg | hg | hg | hg
     · obtain ⟨size, owner, label, kind, purpose, dur, _, _, hes, _⟩ := hg
@@ -383,17 +383,17 @@ theorem occursNoLeakSwitch :
           Hb.po ⟨by decide, _, _, rfl, rfl, rfl, rfl, rfl⟩⟩
       · exact ⟨43, Or.inl ⟨0, occursH1, 0, 0, rfl, hb.symm, hg0.symm⟩,
           Hb.po ⟨by decide, _, _, rfl, rfl, rfl, rfl, rfl⟩⟩
-      · exact ⟨19, Or.inr (Or.inl ⟨0, occursHq, rfl, hb.symm, hg0.symm⟩),
+      · exact ⟨19, Or.inr (Or.inl ⟨0, occursHq, 0, rfl, hb.symm, hg0.symm⟩),
           Hb.po ⟨by decide, _, _, rfl, rfl, rfl, rfl, rfl⟩⟩
       · exact ⟨20, Or.inl ⟨0, occursHf, 0, 0, rfl, hb.symm, hg0.symm⟩,
           Hb.po ⟨by decide, _, _, rfl, rfl, rfl, rfl, rfl⟩⟩
-      · exact ⟨21, Or.inr (Or.inr ⟨0, occursHr, rfl, hb.symm, hg0.symm⟩),
+      · exact ⟨21, Or.inr (Or.inr ⟨0, occursHr, 0, rfl, hb.symm, hg0.symm⟩),
           Hb.po ⟨by decide, _, _, rfl, rfl, rfl, rfl, rfl⟩⟩
       · exact ⟨44, Or.inl ⟨0, occursHe, 0, 0, rfl, hb.symm, hg0.symm⟩,
           Hb.po ⟨by decide, _, _, rfl, rfl, rfl, rfl, rfl⟩⟩
       · exact ⟨45, Or.inl ⟨0, occursH196, 0, 0, rfl, hb.symm, hg0.symm⟩,
           Hb.po ⟨by decide, _, _, rfl, rfl, rfl, rfl, rfl⟩⟩
-      · exact ⟨46, Or.inr (Or.inl ⟨0, occursHpR, rfl, hb.symm, hg0.symm⟩),
+      · exact ⟨46, Or.inr (Or.inl ⟨0, occursHpR, 0, rfl, hb.symm, hg0.symm⟩),
           Hb.po ⟨by decide, _, _, rfl, rfl, rfl, rfl, rfl⟩⟩
       · exact ⟨47, Or.inl ⟨0, occursHkey, 0, 0, rfl, hb.symm, hg0.symm⟩,
           Hb.po ⟨by decide, _, _, rfl, rfl, rfl, rfl, rfl⟩⟩
@@ -407,15 +407,15 @@ theorem occursNoLeakSwitch :
         Hb.po ⟨by decide, _, _, rfl, rfl, rfl, rfl, rfl⟩⟩
     · obtain ⟨d, shp, hes⟩ := hg
       exact absurd hes (occursNoShare s d 0 h shp)
-    · obtain ⟨h0, hes, hb0, hg0, -⟩ := hg
-      obtain ⟨rfl, -, rfl⟩ := uniqProtect s 0 h0 hes
-      exact ⟨46, Or.inr (Or.inl ⟨0, occursHpR, rfl, hb0, hg0⟩),
+    · obtain ⟨h0, shp, hes, hb0, hg0, -⟩ := hg
+      obtain ⟨rfl, -, rfl⟩ := uniqProtect s 0 h0 shp hes
+      exact ⟨46, Or.inr (Or.inl ⟨0, occursHpR, 0, rfl, hb0, hg0⟩),
         Hb.po ⟨by decide, _, _, rfl, rfl, rfl, rfl, rfl⟩⟩
-    · obtain ⟨c', hs, hes, -, hmem⟩ := hg
-      obtain ⟨-, -, -, rfl⟩ := uniqPreempt s 0 c' hs hes
+    · obtain ⟨c', hs, _shp, hes, -, hmem⟩ := hg
+      obtain ⟨-, -, -, rfl⟩ := uniqPreempt s 0 c' hs _shp hes
       exact absurd hmem List.not_mem_nil
-  · intro i c d l r hev
-    obtain ⟨rfl, rfl, rfl⟩ := uniqSwitchDomain i c d hev
+  · intro i c d l r shp hev
+    obtain ⟨rfl, rfl, rfl⟩ := uniqSwitchDomain i c d shp hev
     refine ⟨?_, ?_⟩
     · intro a ha _
       obtain ⟨rfl, -, rfl, rfl⟩ := uniqLockAcquire a 0 l r ha

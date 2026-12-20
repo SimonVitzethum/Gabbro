@@ -133,7 +133,7 @@ theorem emitted_block {code : Code} {decl : Decl} {hw : Hw} :
 theorem reading_between {code : Code} {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {es : List (Option CEv)}
     {u₀ u : CSys} (hreach : ReachesBy (CStep code decl hw) u₀ es u) (hR : RunOk decl hw dom dR (emitted CEv.emit es))
     {c : Ctx} (hc : decl.outside c = false) :
-    ∀ j c₀ hs, (readX dom dR (emitted CEv.emit es)).event j = some (.preempt c₀ c hs) →
+    ∀ j c₀ hs shp, (readX dom dR (emitted CEv.emit es)).event j = some (.preempt c₀ c hs shp) →
       ∀ p ∈ evsFrom (readX dom dR (emitted CEv.emit es)) c 0, p.1 < j →
       (∀ q ∈ evsFrom (readX dom dR (emitted CEv.emit es)) c 0, p.1 < q.1 → q.1 < j → ∃ m, q.2 = .recv c m) →
       (∃ m, p.2 = .recv c m) ∨ p.2 = .crash ∨ (∃ cell w, p.2 = .touch c cell w) ∨
@@ -142,7 +142,7 @@ theorem reading_between {code : Code} {decl : Decl} {hw : Hw} {dom : Ctx → Dom
       ∃ pc r v h npc, p.2 = .undSet c pc r v h npc := by
   have hblk := emitted_block hreach
   generalize emitted CEv.emit es = run at hR hblk ⊢
-  intro j c₀ hs hj p hp hpj hlast
+  intro j c₀ hs shp hj p hp hpj hlast
   have hdom := hR.wf.domain
   obtain ⟨_, hpe, hpm⟩ := (mem_evsFrom hdom _ 0 rfl p).mp hp
   rcases mine_iff.mp hpm with hpc | hpcr
@@ -150,7 +150,7 @@ theorem reading_between {code : Code} {decl : Decl} {hw : Hw} {dom : Ctx → Dom
   · exact Or.inr (Or.inl hpcr)
   obtain ⟨hpl, hep⟩ := reading_at (hpe : (readRun (State.empty dom dR) [] run)[p.1]? = _)
   obtain ⟨hjl, hjs⟩ := reading_at (hj : (readRun (State.empty dom dR) [] run)[j]? = _)
-  have hrj : run[j] = .preempt c₀ c := by
+  have hrj : run[j] = .preempt c₀ c shp := by
     revert hjs
     generalize run[j] = r
     intro hjs
@@ -161,13 +161,13 @@ theorem reading_between {code : Code} {decl : Decl} {hw : Hw} {dom : Ctx → Dom
     obtain ⟨m, hm⟩ := hlast (k, e)
       ((mem_evsFrom hdom _ 0 rfl _).mpr ⟨Nat.zero_le _, he, mine_iff.mpr (Or.inl ⟨hc1, hc2⟩)⟩) h1 h2
     exact hnr m hm
-  have hnext : ∀ r', run[p.1 + 1]? = some r' → (∀ a b, r' ≠ .preempt a b) → p.1 + 1 < j := by
+  have hnext : ∀ r', run[p.1 + 1]? = some r' → (∀ a b shp, r' ≠ .preempt a b shp) → p.1 + 1 < j := by
     intro r' hr' hnp
     rcases Nat.lt_or_ge (p.1 + 1) j with h | h
     · exact h
     · have hpj' : p.1 + 1 = j := by omega
       rw [hpj', List.getElem?_eq_getElem hjl, hrj] at hr'
-      exact (hnp _ _ (Option.some.inj hr').symm).elim
+      exact False.elim (hnp _ _ _ (Option.some.inj hr').symm)
   have hctx : run[p.1].ctx = c := by
     have h1 := hpc.1
     rw [hep, readStep_ctx (allSteps_at hR.guar.faithful hpl)] at h1
@@ -182,7 +182,7 @@ theorem reading_between {code : Code} {decl : Decl} {hw : Hw} {dom : Ctx → Dom
     have hc' : c' = c := by rw [hr] at hctx; exact hctx
     subst hc'
     have hk := (List.getElem?_eq_some_iff.mp hn).1
-    exact hno (p.1 + 1) (.touch c' cl w) (by omega) (hnext _ hn fun _ _ h => by cases h)
+    exact hno (p.1 + 1) (.touch c' cl w) (by omega) (hnext _ hn fun _ _ _ h => by cases h)
       (readX_at hk (List.getElem?_eq_some_iff.mp hn).2) rfl rfl fun _ h => by cases h
   · have hc' : c' = c := by rw [hr] at hctx; exact hctx
     subst hc'
@@ -278,7 +278,7 @@ theorem reading_between {code : Code} {decl : Decl} {hw : Hw} {dom : Ctx → Dom
   · exfalso
     rw [hctx] at hn
     have hk := (List.getElem?_eq_some_iff.mp hn).1
-    exact hno (p.1 + 1) (.tick c d _rd) (by omega) (hnext _ hn fun _ _ h => by cases h)
+    exact hno (p.1 + 1) (.tick c d _rd) (by omega) (hnext _ hn fun _ _ _ h => by cases h)
       (readX_at hk (List.getElem?_eq_some_iff.mp hn).2) rfl rfl fun _ h => by cases h
   · have hd' : d = c := by rw [hr] at hctx; exact hctx
     subst hd'

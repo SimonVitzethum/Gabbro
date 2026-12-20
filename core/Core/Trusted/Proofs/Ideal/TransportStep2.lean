@@ -175,7 +175,13 @@ theorem outsideStep_congr {decl : Decl} {hw : Hw} {a b : State} (h : coreEquivSt
   · exact hout
   · cases hout
   · obtain ⟨h1, h2, h3, h4⟩ := hout
-    exact ⟨h1, h2, by rw [← hstarted]; exact h3, by rw [← hended]; exact h4⟩
+    refine ⟨h1, h2, by rw [← hstarted]; exact h3, by rw [← hended]; exact h4.1, h4.2.1, ?_⟩
+    have hcl : ∀ h, cellLabel b h = cellLabel a h := fun h => by
+      unfold cellLabel
+      rw [← hcells]
+    rw [h4.2.2, ← congrFun hheld]
+    congr 1
+    simp only [hcl]
   · cases hout
   · obtain ⟨hdecl, hdma, hkind, hconf, hctx, horder, hrf, hlabel, hval⟩ := hout
     refine ⟨hdecl, hdma, hkind, fun hc => ?_, hctx, horder, hrf, hlabel, hval⟩

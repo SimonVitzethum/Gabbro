@@ -4,11 +4,9 @@ public import Core.Trusted.Platform.Hardware
 public import Core.Trusted.Axiomatic.Execution
 
 /- Further guarantees of machine B stated over the event graph alone: memory limits (at every event, the cells a domain
-owns that are alive there take together at
-   most the domain's declared limit), labels of stored data (no write stores data above the label of its cell), outside
-   clearance (no handle granted to an outside
-   party names a cell above the party's clearance), shares kept to their parties, hold limits of locks, declared clauses
-   kept, and typed access. -/
+  owns that are alive there take together at most the domain's declared limit), labels of stored data (no write stores
+  data above the label of its cell), outside clearance (no handle granted to an outside party names a cell above the
+  party's clearance), shares kept to their parties, hold limits of locks, declared clauses kept, and typed access. -/
 
 @[expose] public section
 
@@ -33,14 +31,12 @@ def MemoryWithin (x : Execution) (limit : Nat → Option Nat) : Prop :=
         (x.LiveAt i base gen ∨ a = i) ∧ ¬ x.CrashBetween a i) →
     (cs.map x.allocSize).sum ≤ lim
 
-/-- `lb` is the label of the cell of handle `h` at index `i`: the label its creation gave it when that
-    creation is the current cell version at `i` (the recorded cell at its base then has its generation and
-    is not freed), or the top label (`1 <<< 64`) otherwise, as on A (`cellLabel`). Only a creation before
-    `i` counts, so a label of a later creation at the same base never explains an earlier index. The label
-    is functional where `(base, gen)` is created at most once, as every `Runtime` execution has it
-    (`Runtime.freshGen`): a stale, freed or empty handle names no current cell of its generation, so what
-    it touches is labelled as by nothing known, never by the label of a cell of another generation at the
-    same base. -/
+/-- `lb` is the label of the cell of handle `h` at index `i`: its creation label when that creation is
+    the current version at `i` (the recorded cell at its base then has its generation and is not freed),
+    else top (`1 <<< 64`), as on A (`cellLabel`). Only a creation before `i` counts. The label is functional
+    where `(base, gen)` is created at most once (`Runtime.freshGen`): a stale/freed/empty handle names no
+    current cell of its generation, so what it touches is labelled as by nothing known, never by another
+    generation's cell at the same base. -/
 def Execution.CellLabel (x : Execution) (i : Nat) (h : Handle) (lb : Nat) : Prop :=
   (∃ a size owner kind purpose st, a < i ∧ x.Created a h.base size h.gen owner lb kind purpose ∧
     x.cellsAt i h.base = some (size, h.gen, st) ∧ st ≠ CellState.freed) ∨
@@ -71,12 +67,11 @@ def OutsideCleared (x : Execution) (hw : Hw) (outside : Ctx → Bool) (clearance
   (∀ i c d h a shp, x.event i = some (.grant c d h a shp) → outside c = false → outside d = false →
     (d = 0 ∨ ∃ s c₀ dm, x.event s = some (.spawn c₀ d dm) ∧ s < i ∧ ∀ k,
       s < k → k < i → x.event k ≠ some .crash ∧ x.event k ≠ some .crashWarm) ∧
-    ∀ e, e < i → (x.event e = some (.endCtx d) ∨ ∃ c₀ hs, x.event e = some (.preempt c₀ d hs)) →
+    ∀ e shp, e < i → (x.event e = some (.endCtx d shp) ∨ ∃ c₀ hs shp, x.event e = some (.preempt c₀ d hs shp)) →
       ∃ k, e ≤ k ∧ k < i ∧ (x.event k = some .crash ∨ x.event k = some .crashWarm)) ∧
   (∀ i c d h shp, x.event i = some (.share c d h shp) → outside c = false → outside d = false →
-    (d = 0 ∨ ∃ s c₀ dm, x.event s = some (.spawn c₀ d dm) ∧ s < i ∧ ∀ k,
-      s < k → k < i → x.event k ≠ some .crash ∧ x.event k ≠ some .crashWarm) ∧
-    ∀ e, e < i → (x.event e = some (.endCtx d) ∨ ∃ c₀ hs, x.event e = some (.preempt c₀ d hs)) →
+    (d = 0 ∨ ∃ s c₀ dm, x.event s = some (.spawn c₀ d dm) ∧ s < i ∧ ∀ k, s < k → k < i → x.event k ≠ some .crash ∧ x.event k ≠ some .crashWarm) ∧
+    ∀ e shp, e < i → (x.event e = some (.endCtx d shp) ∨ ∃ c₀ hs shp, x.event e = some (.preempt c₀ d hs shp)) →
       ∃ k, e ≤ k ∧ k < i ∧ (x.event k = some .crash ∨ x.event k = some .crashWarm)) ∧
   ∀ i c c' d, x.event i = some (.spawn c c' d) → outside c' = false
 
@@ -98,24 +93,20 @@ def HoldWithin (x : Execution) (holdLimit : Nat → Option Nat) : Prop :=
       (∀ k ∈ ks, (∃ e dm, x.event k = some e ∧ x.DomainAt c i dm ∧ x.DomainAt e.ctx k dm) ∧ i < k ∧
         ¬ x.CrashBetween i k ∧ ∀ j, i < j → j < k → x.event j ≠ some (.lockRelease c l)) →
       (ks.map fun k => (x.event k).elim 0 Ev.archDuration).sum ≤ lim) ∧
-    ∀ j d, i < j → x.event j = some (.switchDomain c d) → ¬ x.CrashBetween i j →
+    ∀ j d shp, i < j → x.event j = some (.switchDomain c d shp) → ¬ x.CrashBetween i j →
       (∀ t, i < t → t < j → x.event t ≠ some (.lockRelease c l)) → False
 
 /-- Every declared clause holds where it is reached. -/
 def ClausesKept (x : Execution) : Prop :=
   ∀ i c holds, x.event i = some (.clause c holds) → holds = true
 
-/-- Typed memory: every access goes, at its offset at or above the base of its cell, to a
-    slot the layout of the cell created before the access declares with exactly the type
-    and width of the access, which is positive and ends inside the cell, as A's memory
-    safety requires of every access, and no write goes to a cell of code (writable memory
-    is never executable, as A's memory safety says); and a free one, which overwrites the
-    whole cell, goes through a handle with the write right or by the cell's creator (that
-    allocation happens before it, no crash between, every end of the cell at or after it),
-    an erase one with the write right, as in A; and
-    an allocation lies apart from the durable region or is exactly it, as in A; a queued device
-    write is typed exactly as an access, and every allocation's layout is well formed (`LayoutOk`,
-    as A's `memorySafeAt`). -/
+/-- Typed memory: every access goes, at an offset at/above its cell's base, to a slot the layout of the
+    cell created before the access declares with exactly the access's type and width, positive, ending
+    inside the cell, as A's memory safety requires, and no write to a code cell; a free (whole-cell
+    overwrite) goes through a write-right handle or by the cell's creator (allocation before it, no crash
+    between, every end at/after it), an erase with write right, as in A; an allocation lies apart from the
+    durable region or is exactly it; a queued device write is typed exactly as an access; every allocation's
+    layout is well formed (`LayoutOk`, as A's `memorySafeAt`). -/
 def Typed (x : Execution) : Prop :=
   (∀ i h e a d, x.event i = some (.access h e a d) →
     ∃ n c size owner label kind purpose dur ly shp,

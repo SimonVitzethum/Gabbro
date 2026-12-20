@@ -28,13 +28,13 @@ theorem occursAtWrap : occursX.event 15 = some (.wrap 0 occursHkey 100) := rfl
 
 theorem occursAtCrypto : occursX.event 16 = some (.crypto 0 occursHkey none 5 none 0 none) := rfl
 
-theorem occursAtProtect : occursX.event 18 = some (.protect 0 occursHp) := rfl
+theorem occursAtProtect : occursX.event 18 = some (.protect 0 occursHp 0) := rfl
 
-theorem occursAtQuarantine : occursX.event 19 = some (.quarantine 0 occursHq) := rfl
+theorem occursAtQuarantine : occursX.event 19 = some (.quarantine 0 occursHq 0) := rfl
 
 theorem occursAtFree : occursX.event 20 = some (.free 0 occursHf 0 0) := rfl
 
-theorem occursAtRevoke : occursX.event 21 = some (.revoke 0 occursHr) := rfl
+theorem occursAtRevoke : occursX.event 21 = some (.revoke 0 occursHr 0) := rfl
 
 theorem occursAtSend : occursX.event 23 = some (.send 0 ⟨0, 0, 0⟩ 0 false none) := rfl
 
@@ -44,13 +44,13 @@ theorem occursAtSpawn : occursX.event 25 = some (.spawn 0 1 0) := rfl
 
 theorem occursAtRecv : occursX.event 26 = some (.recv 0 ⟨11, 0, 0⟩) := rfl
 
-theorem occursAtEndCtx : occursX.event 27 = some (.endCtx 2) := rfl
+theorem occursAtEndCtx : occursX.event 27 = some (.endCtx 2 0) := rfl
 
 theorem occursAtJoin : occursX.event 28 = some (.join 0 2) := rfl
 
-theorem occursAtEndCtx99 : occursX.event 29 = some (.endCtx 99) := rfl
+theorem occursAtEndCtx99 : occursX.event 29 = some (.endCtx 99 0) := rfl
 
-theorem occursAtSwitchDomain : occursX.event 49 = some (.switchDomain 0 1) := rfl
+theorem occursAtSwitchDomain : occursX.event 49 = some (.switchDomain 0 1 0) := rfl
 
 theorem occursAtClockRead : occursX.event 31 = some (.clockRead 0 0) := rfl
 
@@ -77,35 +77,34 @@ theorem occursAtWriteBack : occursX.event 53 = some (.writeBack 1000) := rfl
 
 theorem occursAtGlitch : occursX.event 54 = some (.glitch 0 0 0 0 ⟨0, 0, false⟩) := rfl
 
-theorem occursAtPreempt : occursX.event 55 = some (.preempt 0 1 []) := rfl
+theorem occursAtPreempt : occursX.event 55 = some (.preempt 0 1 [] 0) := rfl
 
 /-- The events of the allocation-failure witness run: one failed allocation. -/
-def evsAF : List Ev := [.allocFail 0 1 0 .data 0 0 (fun _ => none) false]
+def evsAF : List Ev := [.allocFail 0 1 0 .data 0 0 (fun _ => none) false 0 0]
 
 /-- The allocation-failure witness run: a single event, the failed allocation. -/
 def xAF : Execution := Execution.ofList evsAF (fun _ => 0)
 
 /-- The only event of the allocation-failure run is its failed allocation at index `0`. -/
 theorem xAF_cases : ∀ i e, xAF.event i = some e →
-    i = 0 ∧ e = .allocFail 0 1 0 .data 0 0 (fun _ => none) false := by
+    i = 0 ∧ e = .allocFail 0 1 0 .data 0 0 (fun _ => none) false 0 0 := by
   intro i e h
   have h' : evsAF[i]? = some e := h
   have hlt : i < 1 := (List.getElem?_eq_some_iff.mp h').1
   have hi : i = 0 := by omega
   subst hi
-  rw [show evsAF[0]? = some (.allocFail 0 1 0 .data 0 0 (fun _ => none) false) from rfl] at h'
+  rw [show evsAF[0]? = some (.allocFail 0 1 0 .data 0 0 (fun _ => none) false 0 0) from rfl] at h'
   exact ⟨rfl, (Option.some.inj h').symm⟩
 
 /-- The failed allocation synchronises with nothing. -/
 theorem xAF_noSw : ∀ i j, ¬ Sw xAF i j := by
   intro i j h
   rcases h with ⟨h1, e1, a1, d1, h2, e2, a2, d2, hi, hj, hw1, hw2⟩ | h | ⟨c, c', d, e, _, hi, hj⟩ |
-    ⟨c, c', hi, hj⟩ |
-    ⟨_, ⟨_, _, _, _, hi, _⟩ | ⟨_, _, _, _, hi, _⟩⟩ | ⟨_, _, _, _, _, _, hi, _, _, _, _, _⟩ |
-    ⟨_, _, _, _, hi, _, _, _, _, _⟩ |
-    ⟨_, _, _, _, _, _, _, hi, _, _, _, _, _⟩ |
-    ⟨_, _, _, _, _, _, hi, _, _, _, _, _⟩ |
-    ⟨_, _, _, hn, hj⟩
+    ⟨c, c', _shp, hi, hj⟩ |
+    ⟨_, ⟨_, _, _, _, _, hi, _⟩ | ⟨_, _, _, _, _, hi, _⟩⟩ | ⟨_, _, _, _, _, _, _, hi, _, _, _, _, _⟩ |
+    ⟨_, _, _, _, _, hi, _, _, _, _, _⟩ |
+    ⟨_, _, _, _, _, _, _, _, hi, _, _, _, _, _⟩ |
+    ⟨_, _, _, _, _, _, _, hi, _, _, _, _, _⟩ | ⟨_, _, _, hn, hj⟩
   · rcases xAF_cases _ _ hi with ⟨_, heq⟩; cases heq
   · rcases h with ⟨_, ⟨_, _, _, _, hi, _, _⟩ | ⟨_, _, _, hi, _⟩ | ⟨_, _, _, _, _, _, hi, _, _⟩ | ⟨_, hi⟩ |
       ⟨_, _, _, _, _, hi, _, _⟩ | ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, hi, _⟩ | ⟨_, _, _, _, hi, _⟩ | ⟨hi, _⟩ | ⟨_, _, _, hi, _⟩⟩
@@ -146,7 +145,7 @@ theorem xAF_temporal : Temporal xAF := by
     rcases xAF_cases i _ hev with ⟨rfl, heq⟩ <;> cases heq
   · intro f g base gen hf hg
     simp only [Execution.Ends] at hf
-    rcases hf with ⟨c, h, d, _, heq, _, _⟩ | ⟨c, h, heq, _, _⟩ | ⟨c, h, heq, _, _⟩ <;>
+    rcases hf with ⟨c, h, d, _, heq, _, _⟩ | ⟨c, h, _, heq, _, _⟩ | ⟨c, h, _, heq, _, _⟩ <;>
       rcases xAF_cases _ _ heq with ⟨_, h2⟩ <;> cases h2
   · intro a b base size1 size2 gen o1 o2 l1 l2 k1 k2 p1 p2 hca hcb
     obtain ⟨c, dur, _, _, heq⟩ := hca
@@ -189,23 +188,23 @@ theorem xAF_current : Current xAF := by
 /-- The allocation-failure run leaks nothing: it ends no context. -/
 theorem xAF_noLeak : NoLeak xAF := by
   refine ⟨?_, ?_, ?_, ?_, ?_⟩
-  · intro i c h hi _
+  · intro i c h shp hi _
     rcases xAF_cases _ _ hi with ⟨_, heq⟩; cases heq
-  · intro i c l r hi
+  · intro i c l r shp hi
     refine ⟨?_, ?_⟩
     · intro a ha hai
       rcases xAF_cases _ _ hi with ⟨_, heq⟩; cases heq
     · intro w hw hwi
       rcases xAF_cases _ _ hi with ⟨_, heq⟩; cases heq
-  · intro i c d h hi _
+  · intro i c d h shp hi _
     rcases xAF_cases _ _ hi with ⟨_, heq⟩; cases heq
-  · intro i c d l r hi
+  · intro i c d l r shp hi
     refine ⟨?_, ?_⟩
     · intro a ha hai
       rcases xAF_cases _ _ hi with ⟨_, heq⟩; cases heq
     · intro w hw hwi
       rcases xAF_cases _ _ hi with ⟨_, heq⟩; cases heq
-  · intro i c₀ c hsx l r hi
+  · intro i c₀ c hsx l r shp hi
     refine ⟨?_, ?_⟩
     · intro a ha hai
       rcases xAF_cases _ _ hi with ⟨_, heq⟩; cases heq
@@ -261,7 +260,7 @@ theorem xAF_cryptoHygiene : CryptoHygiene xAF := by
 
 /-- Erasure of the allocation-failure run: it switches no domain. -/
 theorem xAF_erasure : Erasure xAF (fun _ => false) := by
-  refine ⟨fun i c d' hi => ?_, fun i c d' hi => ?_⟩
+  refine ⟨fun i c d' shp hi => ?_, fun i c d' shp hi => ?_⟩
   all_goals rcases xAF_cases _ _ hi with ⟨_, heq⟩ <;> cases heq
 
 /-- Budgets of the allocation-failure run: its only event takes no time. -/
@@ -285,7 +284,7 @@ theorem xAF_consistent : Consistent xAF (some 0) (fun _ => some 0) (fun _ => tru
     exclusive_ofList _ _ rfl, readsFromReal_ofList _ _ rfl⟩
 
 /-- The failed allocation occurs in the allocation-failure run at index `0`. -/
-theorem occursAtAllocFail : xAF.event 0 = some (.allocFail 0 1 0 .data 0 0 (fun _ => none) false) := rfl
+theorem occursAtAllocFail : xAF.event 0 = some (.allocFail 0 1 0 .data 0 0 (fun _ => none) false 0 0) := rfl
 
 /-- Independence of the guarantee predicates: for each guarantee some execution breaks it and satisfies all
     others, with the parameters (`d`, budget, recover, outside) chosen freely per witness. This is
@@ -349,11 +348,10 @@ theorem consistent_single_dev (e0 : Ev)
   have hnoSw : ∀ i j, ¬ Sw (Execution.ofList [e0] (fun _ => 0)) i j := by
     intro i j h
     rcases h with ⟨h1, e1, a1, d1, h2, e2, a2, d2, hi, hj, hw1, hw2⟩ | h | ⟨c, c', d, e, _, hi, hj, _, _⟩ |
-      ⟨c, c', hi, _, _⟩ | ⟨_, ⟨_, _, _, _, hi, _⟩ | ⟨_, _, _, _, hi, _⟩⟩ |
-      ⟨_, _, _, _, _, _, hi, _, _, _, _, _⟩ | ⟨_, _, _, _, hi, hj, _, _, hij, _⟩ |
-      ⟨_, _, _, _, _, _, _, hi, hj, _, _, hij, _, _, _⟩ |
-      ⟨_, _, _, _, _, _, hi, hj, _, _, hij, _, _, _⟩ |
-      ⟨_, _, _, hn, hj⟩
+      ⟨c, c', _shp, hi, _, _⟩ | ⟨_, ⟨_, _, _, _, _, hi, _⟩ | ⟨_, _, _, _, _, hi, _⟩⟩ |
+      ⟨_, _, _, _, _, _, _, hi, _, _, _, _, _⟩ | ⟨_, _, _, _, _, hi, hj, _, _, hij, _⟩ |
+      ⟨_, _, _, _, _, _, _, _, hi, hj, _, _, hij, _, _, _⟩ |
+      ⟨_, _, _, _, _, _, _, hi, hj, _, _, hij, _, _, _⟩ | ⟨_, _, _, hn, hj⟩
     · exact hcontra hi (by simp only [List.mem_cons, List.not_mem_nil, or_false]; repeat (first | exact Or.inl rfl | apply Or.inr | exact rfl))
     · rcases h with ⟨_, ⟨_, _, _, _, hi, _, _⟩ | ⟨_, _, _, hi, _⟩ | ⟨_, _, _, _, _, _, hi, _, _⟩ |
         ⟨⟨_, ho⟩, hi⟩ | ⟨_, _, _, _, _, hi, _, _⟩ |
@@ -397,7 +395,7 @@ theorem consistent_single_dev (e0 : Ev)
     · intro i c key nl v purpose algo dur nf hev
       exact (hcontra hev (by simp only [List.mem_cons, List.not_mem_nil, or_false]; repeat (first | exact Or.inl rfl | apply Or.inr | exact rfl))).elim
     · intro f g base gen hf _
-      rcases hf with ⟨c, h, d, shp, heq, _, _⟩ | ⟨c, h, heq, _, _⟩ | ⟨c, h, heq, _, _⟩ <;>
+      rcases hf with ⟨c, h, d, shp, heq, _, _⟩ | ⟨c, h, _, heq, _, _⟩ | ⟨c, h, _, heq, _, _⟩ <;>
         exact (hcontra heq (by simp only [List.mem_cons, List.not_mem_nil, or_false]; repeat (first | exact Or.inl rfl | apply Or.inr | exact rfl))).elim
     · intro a b base size1 size2 gen o1 o2 l1 l2 k1 k2 p1 p2 h1 _
       obtain ⟨c, dur, ly, shp, heq⟩ := h1
@@ -428,15 +426,15 @@ theorem consistent_single_dev (e0 : Ev)
     · intro i c d h a shp hev
       exact (hcontra hev (by simp only [List.mem_cons, List.not_mem_nil, or_false]; repeat (first | exact Or.inl rfl | apply Or.inr | exact rfl))).elim
   · refine ⟨?_, ?_, ?_, ?_, ?_⟩
-    · intro i c h hev _ _
+    · intro i c h shp hev _ _
       exact (hcontra hev (by simp only [List.mem_cons, List.not_mem_nil, or_false]; repeat (first | exact Or.inl rfl | apply Or.inr | exact rfl))).elim
-    · intro i c l r hev
+    · intro i c l r shp hev
       exact (hcontra hev (by simp only [List.mem_cons, List.not_mem_nil, or_false]; repeat (first | exact Or.inl rfl | apply Or.inr | exact rfl))).elim
-    · intro i c d h hev _ _
+    · intro i c d h shp hev _ _
       exact (hcontra hev (by simp only [List.mem_cons, List.not_mem_nil, or_false]; repeat (first | exact Or.inl rfl | apply Or.inr | exact rfl))).elim
-    · intro i c d l r hev
+    · intro i c d l r shp hev
       exact (hcontra hev (by simp only [List.mem_cons, List.not_mem_nil, or_false]; repeat (first | exact Or.inl rfl | apply Or.inr | exact rfl))).elim
-    · intro i c₀ c hs l r hev
+    · intro i c₀ c hs l r shp hev
       exact (hcontra hev (by simp only [List.mem_cons, List.not_mem_nil, or_false]; repeat (first | exact Or.inl rfl | apply Or.inr | exact rfl))).elim
   · intro i c d h a shp hev
     exact (hcontra hev (by simp only [List.mem_cons, List.not_mem_nil, or_false]; repeat (first | exact Or.inl rfl | apply Or.inr | exact rfl))).elim
@@ -472,9 +470,9 @@ theorem consistent_single_dev (e0 : Ev)
       obtain ⟨_, he0⟩ := hmem i _ hev
       exact hres he0.symm
   · refine ⟨?_, ?_⟩
-    · intro i c d' hev
+    · intro i c d' shp hev
       exact (hcontra hev (by simp only [List.mem_cons, List.not_mem_nil, or_false]; repeat (first | exact Or.inl rfl | apply Or.inr | exact rfl))).elim
-    · intro i c d' hev
+    · intro i c d' shp hev
       exact (hcontra hev (by simp only [List.mem_cons, List.not_mem_nil, or_false]; repeat (first | exact Or.inl rfl | apply Or.inr | exact rfl))).elim
   · intro d b hb
     cases hb

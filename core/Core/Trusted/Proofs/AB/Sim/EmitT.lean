@@ -70,7 +70,7 @@ theorem sim_emitT {hw : Hw} {s : State} {c : Ctx} {l : Ctl} {d : Nat} {tl : List
     refine ⟨{ t with cap := fun r => if r = k then noHandle else t.cap r, capLab := fun r => if r = k then joinLabel (joinLabel (l.lab size) l.ctlLab) s.shapeLab else t.capLab r, pc := t.pc + 1 }, readStep s pre _, ?_, rfl, fun w => Iff.rfl, fun du pre' => Iff.rfl,
       (hrel.withCapLab k noCap (joinLabel (joinLabel (l.lab size) l.ctlLab) s.shapeLab)).lab'⟩
     have hE := Emits.allocFail (x := Execution.ofList evs domB dR) (hw := hw) (dur := dur) (c := c) (i := τ)
-      (t := t) k size label kind purpose layout exec
+      (t := t) k size label kind purpose layout exec (s.dom c) E.dom
     rw [← toCellKind_kindOf] at hE
     rw [hrel.reg, hrel.lab, hrel.ctlLab, E.shapeEq]
     exact hE
@@ -94,7 +94,7 @@ theorem sim_emitT {hw : Hw} {s : State} {c : Ctx} {l : Ctl} {d : Nat} {tl : List
   | allocSFail k st size label kind purpose layout exec =>
     refine ⟨_, readStep s pre _, ?_, rfl, fun w => Iff.rfl, fun du pre' => Iff.rfl, ((hrel.withCapLab k noCap (joinLabel (joinLabel (l.lab size) l.ctlLab) s.shapeLab)).set st 0 (joinLabel (joinLabel (l.lab size) l.ctlLab) s.shapeLab)).lab'⟩
     have hE := Emits.allocSFail (x := Execution.ofList evs domB dR) (hw := hw) (dur := dur) (c := c) (i := τ)
-      (t := t) k st size label kind purpose layout exec
+      (t := t) k st size label kind purpose layout exec (s.dom c) E.dom
     rw [← toCellKind_kindOf] at hE
     rw [hrel.reg, hrel.lab, hrel.ctlLab, E.shapeEq]
     exact hE
@@ -122,7 +122,7 @@ theorem sim_emitT {hw : Hw} {s : State} {c : Ctx} {l : Ctl} {d : Nat} {tl : List
     refine ⟨_, readStep s pre _, ?_, rfl, fun w => Iff.rfl, fun du pre' => Iff.rfl,
       ((hrel.withCapLab k noCap (joinLabel (joinLabel (l.lab pages) l.ctlLab) s.shapeLab)).set st 0 (joinLabel (joinLabel (l.lab pages) l.ctlLab) s.shapeLab)).lab'⟩
     have hE := Emits.allocPFail (x := Execution.ofList evs domB dR) (hw := hw) (dur := dur) (c := c) (i := τ)
-      (t := t) k st pages label purpose
+      (t := t) k st pages label purpose (s.dom c) E.dom
     rw [hrel.reg, hrel.lab, hrel.ctlLab, E.shapeEq]
     exact hE
   | free k =>
@@ -199,13 +199,13 @@ theorem sim_emitT {hw : Hw} {s : State} {c : Ctx} {l : Ctl} {d : Nat} {tl : List
     refine ⟨t.next, readStep s pre _, ?_, rfl, fun w => Iff.rfl, fun du pre' => Iff.rfl, hnext.lab'⟩
     have hE := Emits.quarantine (x := Execution.ofList evs domB dR) (hw := hw) (dur := dur) (c := c)
       (i := τ) (t := t) k
-    rw [← hrel.cap k] at hE
+    rw [← hrel.cap k, ← hrel.capLab, ← hctl, E.createdLab] at hE
     exact hE
   | revoke k =>
     refine ⟨t.next, readStep s pre _, ?_, rfl, fun w => Iff.rfl, fun du pre' => Iff.rfl, hnext.lab'⟩
     have hE := Emits.revoke (x := Execution.ofList evs domB dR) (hw := hw) (dur := dur) (c := c) (i := τ)
       (t := t) k
-    rw [← hrel.cap k] at hE
+    rw [← hrel.cap k, ← hrel.capLab, ← hctl, E.createdLab] at hE
     exact hE
   | erase k =>
     refine ⟨t.next, readStep s pre _, ?_, rfl, fun w => Iff.rfl, fun du pre' => Iff.rfl, hnext.lab'⟩
@@ -224,7 +224,7 @@ theorem sim_emitT {hw : Hw} {s : State} {c : Ctx} {l : Ctl} {d : Nat} {tl : List
       (hrel.protectNext k).lab'⟩
     have hE := Emits.protect (x := Execution.ofList evs domB dR) (hw := hw) (dur := dur) (c := c)
       (i := τ) (t := t) k
-    rw [← hrel.cap k] at hE
+    rw [← hrel.cap k, E.createdLab, ← hrel.capLab, ← hrel.ctlLab] at hE
     exact hE
   | spawn r dom =>
     refine ⟨t.next, readStep s pre _, ?_, rfl, fun w => Iff.rfl, fun du pre' => Iff.rfl, hnext.lab'⟩
@@ -239,7 +239,13 @@ theorem sim_emitT {hw : Hw} {s : State} {c : Ctx} {l : Ctl} {d : Nat} {tl : List
     have hE := Emits.preempt (x := Execution.ofList evs domB dR) (hw := hw) (dur := dur) (c := c) (i := τ) (t := t) r
       (by rw [← hrel.reg]; exact hne.1)
       (by rw [← hrel.reg]; simp only [Execution.ofList]; exact E.startedB (l.reg r) hne.2.1)
-      (by rw [← hrel.reg]; simp only [Execution.ofList]; exact E.endedB (l.reg r) hne.2.2.1)
+      (by
+        intro e _ hdisj
+        rcases hdisj with ⟨shp, he⟩ | ⟨c0, hsx, shp, he⟩
+        · rw [← hrel.reg] at he
+          exact E.endedB (l.reg r) hne.2.2.1 e shp (by assumption) (Or.inl he)
+        · rw [← hrel.reg] at he
+          exact E.endedB (l.reg r) hne.2.2.1 e shp (by assumption) (Or.inr ⟨c0, hsx, shp, he⟩))
       ⟨fun ll rk hl => hne.2.2.2.1 ll rk (by
         have hf : ((Execution.ofList evs domB dR).locksAt τ) ll = s.locks ll :=
           congrFun E.locksAt ll
@@ -248,10 +254,14 @@ theorem sim_emitT {hw : Hw} {s : State} {c : Ctx} {l : Ctl} {d : Nat} {tl : List
         have hf := congrArg (fun p => p.1 (t.reg r) ll) E.ticketsAt
         rw [hf, ← hrel.reg]
         exact hne.2.2.2.2 ll⟩
-    rw [← hrel.reg, ← hctl, E.held, distinct_map_toHandle, List.length_map] at hE
+    rw [← hrel.reg, ← hctl, ← hrel.lab, E.held, distinct_map_toHandle, List.length_map, List.foldl_map] at hE
+    simp only [E.createdLab] at hE
     exact hE
   | stop => exact absurd rfl hstop
-  | switchDomain dom => exact ⟨_, readStep s pre _, Emits.switchDomain dom, rfl, fun w => Iff.rfl, fun du pre' => Iff.rfl, hrel.cleared.lab'⟩
+  | switchDomain dom =>
+    have hE := Emits.switchDomain (x := Execution.ofList evs domB dR) (hw := hw) (dur := dur) (c := c) (i := τ) (t := t) dom
+    rw [← hctl] at hE
+    exact ⟨_, readStep s pre (.switchDomain c dom l.ctlLab), hE, rfl, fun w => Iff.rfl, fun du pre' => Iff.rfl, hrel.cleared.lab'⟩
   | clock r v hiv =>
     refine ⟨_, readStep s pre _, Emits.clock r v ⟨s.dom c, E.dom, fun hiso => by rw [htl]; exact hiv.2 hiso,
         fun hiso => ⟨F, hF, by rw [hel]; exact hiv.1 hiso⟩⟩, rfl, fun w => Iff.rfl, fun du pre' => Iff.rfl, ?_⟩

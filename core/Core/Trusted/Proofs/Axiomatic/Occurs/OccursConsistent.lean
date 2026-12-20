@@ -31,11 +31,11 @@ theorem occursNoGives2 : ∀ h s, ¬ occursX.Gives 2 h s := by
     exact absurd hd (by decide)
   · obtain ⟨d, shp, hev⟩ := hg
     exact absurd hev (occursNoShare s d 2 h shp)
-  · obtain ⟨h0, hev, _, _, _⟩ := hg
-    obtain ⟨_, hc, _⟩ := uniqProtect s 2 h0 hev
+  · obtain ⟨h0, shp, hev, _, _⟩ := hg
+    obtain ⟨_, hc, _⟩ := uniqProtect s 2 h0 shp hev
     exact absurd hc (by decide)
-  · obtain ⟨_, _, hev, _⟩ := hg
-    exact absurd (uniqPreempt _ _ _ _ hev).2.1 (by decide)
+  · obtain ⟨_, _, _shp, hev, _⟩ := hg
+    exact absurd (uniqPreempt _ _ _ _ _ hev).2.1 (by decide)
 
 /-- No handle is ever given to context 99. -/
 theorem occursNoGives99 : ∀ h s, ¬ occursX.Gives 99 h s := by
@@ -52,11 +52,11 @@ theorem occursNoGives99 : ∀ h s, ¬ occursX.Gives 99 h s := by
     exact absurd hd (by decide)
   · obtain ⟨d, shp, hev⟩ := hg
     exact absurd hev (occursNoShare s d 99 h shp)
-  · obtain ⟨h0, hev, _, _, _⟩ := hg
-    obtain ⟨_, hc, _⟩ := uniqProtect s 99 h0 hev
+  · obtain ⟨h0, shp, hev, _, _⟩ := hg
+    obtain ⟨_, hc, _⟩ := uniqProtect s 99 h0 shp hev
     exact absurd hc (by decide)
-  · obtain ⟨_, _, hev, _⟩ := hg
-    exact absurd (uniqPreempt _ _ _ _ hev).2.1 (by decide)
+  · obtain ⟨_, _, _shp, hev, _⟩ := hg
+    exact absurd (uniqPreempt _ _ _ _ _ hev).2.1 (by decide)
 
 theorem occursNoDevWrite {i : Nat} {h : Handle} {e : Event}
     (hev : occursX.event i = some (Ev.devWrite h e)) : False := by
@@ -96,7 +96,7 @@ theorem occursTemporal : Temporal occursX := by
   · intro i ev c h hev huses
     cases ev with
     | alloc _ _ _ _ _ _ _ _ _ shp => cases huses
-    | allocFail _ _ _ _ _ _ _ _ => cases huses
+    | allocFail _ _ _ _ _ _ _ _ _ _ => cases huses
     | fault _ _ => cases huses
     | lockWait _ _ => cases huses
     | tick _ _ => cases huses
@@ -154,9 +154,9 @@ theorem occursTemporal : Temporal occursX := by
     | send _ _ _ _ _ => cases huses
     | recv _ _ => cases huses
     | grant _ _ _ _ => cases huses
-    | quarantine cq hq =>
+    | quarantine cq hq shp =>
       obtain ⟨h1, h2⟩ := huses
-      rcases uniqQuarantine i cq hq hev with ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩
+      rcases uniqQuarantine i cq hq shp hev with ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩
       · subst h1
         subst h2
         exact ⟨holdsHqQuar, liveHqat19⟩
@@ -188,9 +188,9 @@ theorem occursTemporal : Temporal occursX := by
       obtain ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩ := uniqCtEq i cc aa bb dd fa fb hev
       subst h1
       rcases h2 with rfl | rfl <;> exact ⟨holdsH0ctEq, liveH0at34⟩
-    | protect cpr hpr =>
+    | protect cpr hpr shp =>
       obtain ⟨h1, h2⟩ := huses
-      obtain ⟨rfl, rfl, rfl⟩ := uniqProtect i cpr hpr hev
+      obtain ⟨rfl, rfl, rfl⟩ := uniqProtect i cpr hpr shp hev
       subst h1
       subst h2
       exact ⟨holdsHpProtect, liveHpAt18⟩
@@ -204,9 +204,9 @@ theorem occursTemporal : Temporal occursX := by
       exact ⟨holdsH0persist, liveH0at12⟩
     | crash => cases huses
     | require _ _ => cases huses
-    | revoke cr hr =>
+    | revoke cr hr shp =>
       obtain ⟨h1, h2⟩ := huses
-      obtain ⟨rfl, rfl, rfl⟩ := uniqRevoke i cr hr hev
+      obtain ⟨rfl, rfl, rfl⟩ := uniqRevoke i cr hr shp hev
       subst h1
       subst h2
       exact ⟨holdsHrRevoke, liveHrAt21⟩
@@ -254,33 +254,33 @@ theorem occursCurrent : Current occursX := by
 
 theorem occursNoLeak : NoLeak occursX := by
   refine ⟨?_, ?_, ?_, ?_, ?_⟩
-  · intro i c h hev hh
-    rcases uniqEndCtx i c hev with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
+  · intro i c h shp hev hh
+    rcases uniqEndCtx i c shp hev with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
     · obtain ⟨s, _, hg, _⟩ := hh
       exact absurd hg (occursNoGives2 h s)
     · obtain ⟨s, _, hg, _⟩ := hh
       exact absurd hg (occursNoGives99 h s)
-  · intro i c l r hev
+  · intro i c l r shp hev
     refine ⟨?_, ?_⟩
     · intro a ha hai
       obtain ⟨ha32, -, -, -⟩ := uniqLockAcquire a c l r ha
       have hf := occursHbForward _ _ hai
-      rcases uniqEndCtx i c hev with ⟨hi, -⟩ | ⟨hi, -⟩ <;> omega
+      rcases uniqEndCtx i c shp hev with ⟨hi, -⟩ | ⟨hi, -⟩ <;> omega
     · intro w hw hwi
       have hf := occursHbForward _ _ hwi
       have hwlt := occursEvLt w _ hw
-      rcases uniqEndCtx i c hev with ⟨hi, -⟩ | ⟨hi, -⟩ <;> interval_cases w <;> cases hw <;> omega
+      rcases uniqEndCtx i c shp hev with ⟨hi, -⟩ | ⟨hi, -⟩ <;> interval_cases w <;> cases hw <;> omega
   · exact occursNoLeakSwitch.1
   · exact occursNoLeakSwitch.2
-  · intro i c₀ c hsx l r hev
+  · intro i c₀ c hsx l r shp hev
     refine ⟨?_, ?_⟩
     · intro a ha hai
       obtain ⟨-, hac, -, -⟩ := uniqLockAcquire a c l r ha
-      obtain ⟨-, -, hpc, -⟩ := uniqPreempt i c₀ c hsx hev
+      obtain ⟨-, -, hpc, -⟩ := uniqPreempt i c₀ c hsx _ hev
       rw [hac] at hpc
       cases hpc
     · intro w hw hwi
-      obtain ⟨-, -, hpc, -⟩ := uniqPreempt i c₀ c hsx hev
+      obtain ⟨-, -, hpc, -⟩ := uniqPreempt i c₀ c hsx _ hev
       have hwlt := occursEvLt w _ hw
       interval_cases w <;> cases hw <;> cases hpc
 
@@ -476,7 +476,7 @@ theorem occursCryptoHygiene : CryptoHygiene occursX := by
         Option.some.injEq] at hev2 <;> cases hev2
 
 theorem occursErasure : Erasure occursX (fun _ => false) := by
-  refine ⟨fun i c d' _ d _ w h e a dur hw hwr _ _ _ => ?_, fun i c d' _ d _ w h e a dur hw hwr _ _ _ _ => ?_⟩
+  refine ⟨fun i c d' _ _ _ _ w h e a dur hw hwr _ _ _ => ?_, fun i c d' _ _ _ _ w h e a dur hw hwr _ _ _ _ => ?_⟩
   all_goals
     obtain ⟨_, _, he, _, _⟩ := uniqAccess w h e a dur hw
     subst he

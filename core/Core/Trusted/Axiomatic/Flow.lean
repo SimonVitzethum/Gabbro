@@ -19,18 +19,15 @@ open Gabbro.Core.Ref
 def NoDownFlow (x : Execution) : Prop :=
   ∀ i c m ch r a, x.event i = some (.send c m ch r a) → Flows m.label ch
 
-/-- Cryptographic hygiene: no access touches a cell of kind key; a cryptographic operation uses a cell of kind
-    key for its own purpose, with an algorithm no outside answer chose, and a nonce from a cell of kind nonce
-    whose value no other operation with the same key (base and generation: each creation of a key cell is its
-    own key) uses, and without a nonce only as the one operation with that key (a keyed hash is deterministic),
-    with a handle the context holds on its nonce cell and the claimed nonce value the value of the update `nf`
-    names for that word (zero when it names none, with no certainly surviving update); a wrap takes a key cell
-    and writes at the base of a live data cell outside the durable region (not code, no key and no nonce cell),
-  through a writable handle the context holds; the key leaves only by wrap; a constant-time comparison reads
-  no key cell on either side; key and nonce cells, and the cell a wrap writes, have positive size; and no read
-  or persist after a wrap (by index, as in A), nor a comparison of its destination against a different word,
-  touches its destination before an update of that word
-  (a write, a zeroing allocation or erasure, or a fault); a comparison of the destination against itself is excepted. -/
+/-- Cryptographic hygiene: no access touches a key cell; a crypto operation uses a key cell for its own
+    purpose, algorithm chosen by no outside answer, nonce from a nonce cell whose value no other operation
+    with the same key (base+gen) uses (without a nonce only the one operation with that key), on a held
+    handle with the claimed nonce the value the update `nf` names (zero if none); a wrap takes a key cell
+    and writes at a live data cell outside the durable region (not code/key/nonce) through a held writable
+    handle; the key leaves only by wrap; a constant-time comparison reads no key cell; key/nonce/wrap cells
+    have positive size; no read/persist after a wrap (by index, as in A), nor comparison of its destination
+    against a different word, touches its destination before an update of that word (comparison against
+    itself excepted). -/
 def CryptoHygiene (x : Execution) : Prop :=
   (∀ i h e a d, x.event i = some (.access h e a d) →
     ∀ n size owner label purpose, x.Created n h.base size h.gen owner label .key purpose → False) ∧
@@ -78,20 +75,17 @@ def CryptoHygiene (x : Execution) : Prop :=
       hygienic, by the replay and by the hygiene ban alike. -/
   (∀ i, x.event i = some .restore → False))
 
-/-- Erasure: when a context switches out of a domain, every write of secret data (a label above zero) that any context
-of that domain made before the switch has been erased before the switch: the word was zeroed after the write and
-happens-before the switch (by an erasure of a cell covering it, as in A where race freedom orders an erasure after
-the write and before the switch; by a creation covering it that does not keep its contents, or by a fault writing
-zero to it, counted by their order in the execution, as A counts them when it clears its record), or a crash lies
-between and the word lies outside the durable region. And, as in A (`SecretsErased`), every word a
-context of the program wrote into a secret cell of that domain still reached by the newest creation at its base, which
-covers the word and is a secret cell of that domain, and every creation at that base since the write that covers the
-word keeps its contents, for a creation that does not cover the word neither erases nor keeps it and a creation that
-keeps it does not erase — has been overwritten since (an erasure or a creation covering it, or a fault zeroing it), or a
-crash came since outside the durable region; this part follows the order of the execution, as A follows its trace.
-Outside data carries no secret of the domain. -/
+/-- Erasure: when a context switches out of a domain, every write of secret data (label above zero) that
+    any context of that domain made before the switch has been erased before it: the word was zeroed after
+    the write and happens-before the switch (erasure of a covering cell, a non-keeping creation covering it,
+    or a fault writing zero, counted by execution order as A counts them), or a crash lies between and the
+    word is outside the durable region. And, as in A (`SecretsErased`), every word written into a secret
+    cell of that domain still reached by the newest covering creation at its base, all covering creations
+    since the write keeping contents (a non-covering creation neither erases nor keeps), has been overwritten
+    since or a crash came outside the durable region; this part follows execution order. Outside data
+    carries no secret of the domain. -/
 def Erasure (x : Execution) (outside : Ctx → Bool) : Prop :=
-  (∀ i c d', x.event i = some (.switchDomain c d') → ∀ d, x.DomainAt c i d →
+  (∀ i c d' shp, x.event i = some (.switchDomain c d' shp) → ∀ d, x.DomainAt c i d →
     ∀ w h e a dur, x.event w = some (.access h e a dur) → e.kind.writes = true → 0 < e.label →
       x.DomainAt e.ctx w d → w < i →
         (∃ z, ((∃ c h, x.event z = some (.erase c h) ∧ x.Covers h e.loc) ∧ Hb x w z ∧ Hb x z i) ∨
@@ -100,7 +94,7 @@ def Erasure (x : Execution) (outside : Ctx → Bool) : Prop :=
             x.FreshAt z e.loc ∨
             ∃ v, x.Faults z e.loc v ∧ v = 0) ∧ w < z ∧ z < i)) ∨
         (x.CrashBetween w i ∧ ∀ b n, x.durRegion = some (b, n) → ¬ (b ≤ e.loc ∧ e.loc < b + n))) ∧
-  ∀ i c d', x.event i = some (.switchDomain c d') → ∀ d, x.DomainAt c i d →
+  ∀ i c d' shp, x.event i = some (.switchDomain c d' shp) → ∀ d, x.DomainAt c i d →
     ∀ w h e a dur, x.event w = some (.access h e a dur) → e.kind.writes = true → outside e.ctx = false → w < i →
       (∃ n size label kind purpose, x.Created n h.base size h.gen d label kind purpose ∧ 0 < label) →
       (∀ u c' size' gen' o' l' k' p' d'' ly' shp, w < u → u < i →

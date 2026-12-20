@@ -47,7 +47,7 @@ theorem created_hb_holds {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : R
   obtain ⟨s, hsk, hgives, _⟩ := hh
   rcases hgives with ⟨size, o, lb, kd, p, du, ly, shp, hes, _⟩ |
     ⟨size, o, lb, kd, p, du, ly, shp, content, hes, _⟩ | ⟨d, a, shp2, hes⟩ | ⟨d, shp2, hes⟩ |
-    ⟨h0, hes, hb0, hg0, _⟩ | ⟨c3, hs3, hes, _, hm3⟩
+    ⟨h0, _, hes, hb0, hg0, _⟩ | ⟨c3, hs3, _shp, hes, _, hm3⟩
   · exact ⟨s, size, o, lb, kd, p, Or.inl ⟨c, du, ly, shp, hes⟩, hsk⟩
   · exact ⟨s, size, o, lb, kd, p, Or.inr ⟨c, du, ly, shp, content, hes⟩, hsk⟩
   · obtain ⟨cap', a', _, hrs, hcap⟩ := run_grant_of hes
@@ -73,7 +73,7 @@ theorem created_hb_holds {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : R
     rw [hhs] at hm3
     obtain ⟨cap0, hcap0, hch⟩ := List.mem_map.mp hm3
     obtain ⟨a0, size, o, lb, kd, p, hcr, hb⟩ := created_preempt hR s
-      (fun k _ r cap hr hu => created_hb hR (k + 1) k (Nat.lt_succ_self k) r cap hr hu) s (Nat.le_refl s) _ c3 cap0
+      (fun k _ r cap hr hu => created_hb hR (k + 1) k (Nat.lt_succ_self k) r cap hr hu) s (Nat.le_refl s) _ c3 cap0 _
       (by rw [List.getElem?_eq_getElem hsl, hrr]) hcap0
     rw [show cap0.loc = h.base from congrArg Handle.base hch, show cap0.gen = h.gen from congrArg Handle.gen hch] at hcr
     exact ⟨a0, size, o, lb, kd, p, hcr, Hb.trans hb hsk⟩
@@ -125,7 +125,7 @@ theorem ctEq_use {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR 
     obtain ⟨hfl, c', via, hb', hg', hr'⟩ := ends_step hf
     have hend : (run[f]?).bind Step.capEnded = some via := by
       rw [List.getElem?_eq_getElem hfl]
-      rcases hr' with ⟨d', _, hr'⟩ | hr' | hr' <;> rw [hr'] <;> rfl
+      rcases hr' with ⟨d', _shp, hr'⟩ | ⟨_shp, hr'⟩ | ⟨_shp, hr'⟩ <;> rw [hr'] <;> rfl
     by_cases hkf : StepHb run i f
     · exact stepHb_read hR hkf
     · refine (hR.guar.raceFree.1 i f (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl
@@ -185,7 +185,7 @@ theorem end_used {dom : Ctx → Domain} {run : Run} {f base g : Nat} (h : (readX
     ∃ r cap, run[f]? = some r ∧ r.capUsed = some cap ∧ cap.loc = base ∧ cap.gen = g := by
   obtain ⟨hfl, c, via, hb, hg, hr⟩ := ends_step h
   refine ⟨run[f], via, List.getElem?_eq_getElem hfl, ?_, hb, hg⟩
-  rcases hr with ⟨d, _, hr⟩ | hr | hr <;> rw [hr] <;> rfl
+  rcases hr with ⟨d, _shp, hr⟩ | ⟨_shp, hr⟩ | ⟨_shp, hr⟩ <;> rw [hr] <;> rfl
 
 /-- Every grant of the reading of a run of A passes a handle its context holds, of a live cell. -/
 theorem agree_confined {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR : RunOk decl hw dom dR run) :

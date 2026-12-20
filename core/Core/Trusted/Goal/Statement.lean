@@ -60,8 +60,8 @@ def GabbroGoal (M : CodeModel) : Prop :=
         some (.allocS k st sz lb 1 pu ly ex)) →
     5 ∈ M.rowsOf p ∧ 10 ∈ M.rowsOf p ∧ 12 ∈ M.rowsOf p ∧ 15 ∈ M.rowsOf p ∧ 23 ∈ M.rowsOf p) ∧
   -- A text holding a secret (any label above zero: question, outside clearance, device writes at its domain
-  -- level, a bound, a labelled allocation/send, or a constant-time comparison) selects rows 5, 12, 15, which
-  -- keep secrets out of timing/transient behaviour. The trigger overapproximates deliberately.
+  -- level, a bound, a labelled allocation/send, or a constant-time comparison) selects rows 5, 12, 15 and
+  -- the blind S contract `os 1`. The trigger overapproximates deliberately.
   (∀ p, M.accepts p →
     ((∃ q, labelOfText p q ≠ 0) ∨
       (∃ c, (M.decl p).clearance c ≠ 0) ∨
@@ -75,7 +75,7 @@ def GabbroGoal (M : CodeModel) : Prop :=
       (∃ pc k st pg lb pu, (M.code p).instr pc = some (.allocP k st pg lb pu) ∧ lb ≠ 0) ∨
       (∃ pc q pl lb ch rel au, (M.code p).instr pc = some (.send q pl lb ch rel au) ∧ lb ≠ 0) ∨
       ∃ pc r a b, (M.code p).instr pc = some (.ctEq r a b)) →
-    5 ∈ M.rowsOf p ∧ 12 ∈ M.rowsOf p ∧ 15 ∈ M.rowsOf p) ∧
+    5 ∈ M.rowsOf p ∧ 12 ∈ M.rowsOf p ∧ 15 ∈ M.rowsOf p ∧ osOfText p = 1) ∧
   -- Every declared outside party is confined (row `32 * c`): its steps touch only cells it holds.
   (∀ p c, M.accepts p → (M.decl p).outside c = true → 32 * c ∈ M.rowsOf p) ∧
   -- A text with a device/outside party (writes through handles/cached translations) selects rows 13, 21, 22
@@ -236,7 +236,8 @@ def GabbroGoal (M : CodeModel) : Prop :=
       (M.siteOf p) (deviceCtx p) ∧
     FlowsKept (M.step p h) (M.code p) (M.decl p).level (M.init p) ∧ FlowsKeptB (M.execsB p h) (M.code p) h (M.decl
       p).outside (M.decl p).level ∧
-    AnswersCurrent (M.step p h) (M.code p) (M.init p) ∧ AnswersCurrentB (M.execsB p h) (M.code p) h (M.decl p).outside)
+    AnswersCurrent (M.step p h) (M.code p) (M.init p) (M.decl p).outside ∧
+      AnswersCurrentB (M.execsB p h) (M.code p) h (M.decl p).outside)
       ∧
   -- Effects, flows and answer currency hold from every free start on both machines.
   (∀ p h, M.accepts p → M.rowsHold p h → h.faults = false → h.cpuFaults = false →
@@ -249,7 +250,7 @@ def GabbroGoal (M : CodeModel) : Prop :=
       (M.siteOf p) (deviceCtx p) ∧
     FlowsKept (M.step p h) (M.code p) (M.decl p).level ⟨s, ctl, ua, []⟩ ∧
     FlowsKeptB (M.execsBFrom p h t0 img ua0) (M.code p) h (M.decl p).outside (M.decl p).level ∧
-    AnswersCurrent (M.step p h) (M.code p) ⟨s, ctl, ua, []⟩ ∧
+    AnswersCurrent (M.step p h) (M.code p) ⟨s, ctl, ua, []⟩ (M.decl p).outside ∧
     AnswersCurrentB (M.execsBFrom p h t0 img ua0) (M.code p) h (M.decl p).outside) ∧
   -- Site reachability is witnessed crash-free (`crashes = false`), so a site reached only after a
   -- crash restart (free or canonical) does not count: the witness hardware admits no crash at all.

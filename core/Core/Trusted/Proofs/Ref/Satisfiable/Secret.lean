@@ -27,7 +27,7 @@ def secretEv : Event :=
 /-- Allocate a secret cell, write a secret, erase it, free the cell, leave the domain, end. -/
 def secretRun : Run :=
   [.alloc 0 1 1 1 .data 0 0 secretLayout false 0, .access 0 secretCap secretEv none 0, .erase 0 secretCap,
-   .free 0 secretCap 0 0, .switchDomain 0 1, .endCtx 0]
+   .free 0 secretCap 0 0, .switchDomain 0 1 0, .endCtx 0 0]
 
 theorem secretLayout_fits : ∀ off ty w, secretLayout off = some (ty, w) → off + w ≤ 1 := by
   intro off ty w hl

@@ -3,16 +3,15 @@ module
 public import Core.Trusted.Runs.Prob
 
 /-
-  Noninterference in probability. Possibilistic noninterference compares sets of runs, so a leak through
-  how likely a run is (a scheduler or an outside whose choices depend on timing, random answers that mix
-  with secrets) passes it. Here a run is driven by an adversary that decides from what the observer at level
-  `ℓ` sees (`obs`, for the goal `lowObs`: the timed observations, the shared timing cells and which contexts
-  can act after each step, so a scheduler may react to time and to blocking): which context acts, every
-  outside step with the payload of an answer or the value of an outside write hidden when its label does
-  not flow to `ℓ`. Two such adversaries that pick the same at every view,
-  differing only in the hidden secret payloads they let arrive, give every set of observations at `ℓ` the
-  same probability.
--/
+  Noninterference in probability. Possibilistic noninterference compares sets of runs, so a leak through how likely a
+  run is (a scheduler or an outside whose choices depend on timing, random answers that mix with secrets) passes it.
+  Here a run is driven by an adversary that decides from what the observer at level `ℓ` sees (`obs`, for the goal
+  `lowObs`: the timed observations, the shared timing cells and which contexts can act after each step, so a scheduler
+  may react to time and to blocking): which context acts, every outside step with the payload of an answer or the value
+  of an outside write hidden when its label does not flow to `ℓ`. Two such adversaries that pick the same at every view,
+  differing only in the hidden secret payloads they let arrive, give every set of observations at `ℓ` the same
+  probability.
+ -/
 
 @[expose] public section
 
@@ -57,14 +56,12 @@ def Adversary.SameLowF {Obs : Type} (fresh : Bool) (decl : Decl) (u₀ : CSys) (
     (A A' : Adversary) : Prop :=
   ∀ h h', ReachedF fresh decl u₀ A h → ReachedF fresh decl u₀ A' h' → obs h = obs h' → PickMatch ℓ (A h) (A' h')
 
-/-- Noninterference in probability at level `ℓ` for the observation `obs` of a run: any two valid adversaries
-    that decide from what the observer sees and make the same choices on what it sees give every set of
-    observations the same probability after every number of steps. The declared weights are positive
-    (without that clause a zero-sum weight collapses every probability past a draw to `0`), each
-    adversary lets a random answer arrive at most once per ask only under row 17, and the
-    probabilities are those of the field-dependent draw (`probOfF hw.freshRandom`): a random
-    answer's payload is drawn afresh only under row 17, and is the adversary's choice without it, as
-    in `ProbGuarantees`. All premises speak of the same `ReachedF hw.freshRandom` histories. -/
+/-- Noninterference in probability at level `ℓ` for observation `obs`: any two valid adversaries deciding
+    from what the observer sees and agreeing on what it sees give every observation set the same
+    probability after every step count. Declared weights positive (else zero-sum collapses probabilities to
+    `0` past a draw); each adversary lets a random answer arrive at most once per ask only under row 17;
+    probabilities are `probOfF hw.freshRandom`'s (payload drawn afresh only under row 17, else the
+    adversary's, as in `ProbGuarantees`). All premises speak of the same `ReachedF hw.freshRandom` histories. -/
 def ProbNoninterferent {Obs : Type} (code : Code) (decl : Decl) (hw : Hw) (u₀ : CSys) (ℓ : Nat)
     (obs : List Choice → Obs) : Prop :=
   (∀ q ws, decl.random q = ws → ws ≠ [] → 0 < ws.sum) ∧
