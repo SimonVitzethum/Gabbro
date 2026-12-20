@@ -10,9 +10,9 @@ public import Core.Trusted.Instr
   any other word in a register position is the register the text names there. The forms are data; what
   they mean is their elaboration into the instruction inventory (`elaborateStmt`, one short rule per
   form), and which token streams are forms is the parse framework's business, built on `parseLine`'s
-  dispatch. The full surface syntax (named registers bound and scoped, expressions, the forms of
-  `SYNTAX.md`) elaborates to this skeleton by the text step's inventory; what is stated here is the
-  AST the elaboration reads.
+  dispatch. The surface forms of `dokumente/SYNTAX.md` beyond this skeleton are inventoried in
+  `Core.Ast.Inventory` and open until their translation into this skeleton exists
+  (PERFECT-MODEL §8.7); what is stated here is the AST the elaboration reads.
 -/
 
 @[expose] public section
