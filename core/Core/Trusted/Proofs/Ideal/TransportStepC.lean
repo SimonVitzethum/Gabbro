@@ -16,7 +16,7 @@ open Gabbro.Core.Goal
 /-- Whether a step is among the first constructors of `Step` (proof splitting only). -/
 def stepFirstHalf : Step → Bool
   | .alloc .. | .allocFail .. | .free .. | .access .. | .crypto .. | .ctEq .. | .tick ..
-    | .send .. | .recv .. | .grant .. | .quarantine .. | .endCtx c | .spawn .. | .join ..
+    | .send .. | .recv .. | .grant .. | .quarantine .. | .endCtx .. | .spawn .. | .join ..
     | .switchDomain .. | .clockRead .. | .wrap .. | .lockAcquire .. | .lockRelease .. | .ask ..
     | .protect .. | .fence .. => true
   | .revoke .. | .erase .. | .mark .. | .require .. | .persist .. | .crash | .clause ..
