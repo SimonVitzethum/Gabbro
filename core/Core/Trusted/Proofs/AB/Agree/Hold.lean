@@ -63,12 +63,12 @@ theorem map_eq_on {f g : Nat → Nat} : ∀ l : List Nat, (∀ i ∈ l, f i = g 
 theorem agree_holdWithin {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR : RunOk decl hw dom dR run) :
     HoldWithin (readX dom dR run) decl.holdLimit := by
   intro i c l rank lim he hlim
-  refine ⟨fun ks hnd hks => ?_, fun j d hij hej hncj hnrj => ?_⟩
+  refine ⟨fun ks hnd hks => ?_, fun j d shp hij hej hncj hnrj => ?_⟩
   rotate_left
   · have hld := hR.guar.lockDiscipline
     have hri : run[i]? = some (.lockAcquire c l rank) := run_acquire_of he
     obtain ⟨hjl, hsj⟩ := reading_at (hej : (readRun (State.empty dom dR) [] run)[j]? = _)
-    have hrj : run[j] = .switchDomain c d := by
+    have hrj : run[j] = .switchDomain c d shp := by
       revert hsj
       generalize run[j] = st
       intro hsj
@@ -89,7 +89,7 @@ theorem agree_holdWithin {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : R
     have hnr' : ∀ t, i < t → t < j → run[t]? ≠ some (.lockRelease c l) :=
       fun t h1 h2 hr => hnrj t h1 h2 (reading_at_step (s₀ := State.empty dom dR) hr)
     have hheld := held_forward hld (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic) hri hij (Nat.le_of_lt hjl) hnc' hnr'
-    exact (allSteps_at hR.guar.boundsMet hjl).2.2 c d hrj l lim rank hlim hheld
+    exact (allSteps_at hR.guar.boundsMet hjl).2.2 c d shp hrj l lim rank hlim hheld
   · have hld := hR.guar.lockDiscipline
     have hso := agree_spawnOnce (dR := dR) (dom := dom) hR.guar.confinement (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic)
     have hri := run_acquire_of he

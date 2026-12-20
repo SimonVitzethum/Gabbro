@@ -42,7 +42,7 @@ theorem readStep_spawn {s : State} {evs : List Ev} {r : Step} {c c' : Ctx} {d : 
   | _ => cases hr
 
 theorem readStep_endCtx {s : State} {evs : List Ev} {r : Step} {c : Ctx}
-    (hr : readStep s evs r = .endCtx c) : r = .endCtx c := by
+    (hr : readStep s evs r = .endCtx c shp) : r = .endCtx c shp := by
   cases r with
   | endCtx => cases hr; rfl
   | _ => cases hr
@@ -248,10 +248,9 @@ theorem reading_sw_forward {decl : Decl} {hw : Hw} {s₀ : State} {run : Run} (d
   intro i j hsw
   rcases hsw with ⟨_, _, _, _, h2, e2, a2, d2, _, hj, _, _, _, hrf, _, hij⟩ | hh |
     ⟨c, c', d, e, hij, hi, hj, hctx, _⟩ |
-    ⟨c, c', hi, hj, hij⟩ | ⟨hlt, _⟩ | ⟨_, _, _, _, _, _, _, _, _, _, hij, _⟩ |
-    ⟨_, _, _, _, _, _, _, _, hij, _⟩ | ⟨_, _, _, _, _, _, _, _, _, _, _, hij, _, _, _⟩ |
-    ⟨_, _, _, _, _, _, _, _, _, _, hij, _, _, _⟩ |
-    ⟨_, _, _, hn, -⟩
+    ⟨c, c', _shp, hi, hj, hij⟩ | ⟨hlt, _⟩ | ⟨_, _, _, _, _, _, _, _, _, _, _, hij, _⟩ |
+    ⟨_, _, _, _, _, _, _, _, _, hij, _⟩ | ⟨_, _, _, _, _, _, _, _, _, _, _, _, hij, _, _, _⟩ |
+    ⟨_, _, _, _, _, _, _, _, _, _, _, hij, _, _, _⟩ | ⟨_, _, _, hn, -⟩
   · exact hij
   · exact hh.1
   · exact hij

@@ -52,11 +52,11 @@ theorem xShB_mem_of {l : Nat} {e : Ev} (h : xShB.event l = some e) : e ∈ evsSh
 theorem xShB_noSw : ∀ i j, ¬ Sw xShB i j := by
   intro i j h
   rcases h with ⟨h1, e1, a1, d1, h2, e2, a2, d2, hi, hj, hw1, hw2⟩ | h | ⟨c, c', d, e, _, hi, hj⟩ |
-    ⟨c, c', hi, hj⟩ |
-    ⟨_, ⟨_, _, _, _, hi, _⟩ | ⟨_, _, _, _, hi, _⟩⟩ | ⟨_, _, _, _, _, _, hi, _, _, _, _, _⟩ |
-    ⟨_, _, _, _, hi, _, _, _, _, _⟩ |
-    ⟨_, _, _, _, _, _, _, hi, _, _, _, _, _⟩ |
-    ⟨_, _, _, _, _, _, hi, hj, _, _, _, _, _⟩ | ⟨_, _, _, hp, -⟩
+    ⟨c, c', _shp, hi, hj⟩ |
+    ⟨_, ⟨_, _, _, _, _, hi, _⟩ | ⟨_, _, _, _, _, hi, _⟩⟩ | ⟨_, _, _, _, _, _, _, hi, _, _, _, _, _⟩ |
+    ⟨_, _, _, _, _, hi, _, _, _, _, _⟩ |
+    ⟨_, _, _, _, _, _, _, _, hi, _, _, _, _, _⟩ |
+    ⟨_, c, _, _, _, _, _, hi, hj, _, _, _, _, _⟩ | ⟨_, _, _, hp, -⟩
   · have hc := xShB_cases i _ hi
     rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
   · rcases h with ⟨hlt, ⟨_, _, _, _, hi, _, _⟩ | ⟨_, _, _, hi, _⟩ | ⟨_, _, _, _, _, _, hi, _, _⟩ | ⟨_, hi⟩ |
@@ -101,11 +101,11 @@ theorem xShB_noEndsLoses : (∀ f base gen, ¬ xShB.Ends f base gen) ∧
   constructor
   · intro f base gen hE
     simp only [Execution.Ends] at hE
-    rcases hE with ⟨c, h, d, _, heq, _, _⟩ | ⟨c, h, heq, _, _⟩ | ⟨c, h, heq, _, _⟩ <;>
+    rcases hE with ⟨c, h, d, _, heq, _, _⟩ | ⟨c, h, _, heq, _, _⟩ | ⟨c, h, _, heq, _, _⟩ <;>
       rcases xShB_mem_cases (xShB_mem_of heq) with h | h <;> cases h
   · intro c h l hL
     simp only [Execution.Loses] at hL
-    rcases hL with ⟨d, a, _, heq⟩ | ⟨d, _, heq⟩ | heq | heq | ⟨_, heq, -, -⟩ | heq | heq | heq | heq | ⟨_, _, heq⟩ | ⟨d, heq⟩ <;>
+    rcases hL with ⟨d, a, _, heq⟩ | ⟨d, _, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, _, heq, -, -⟩ | ⟨_, heq⟩ | heq | heq | heq | ⟨_, _, _, heq⟩ | ⟨d, _, heq⟩ <;>
       rcases xShB_mem_cases (xShB_mem_of heq) with h | h <;> cases h
 
 /-- The unheld share run is spatially safe: it has no access. -/
@@ -193,23 +193,23 @@ theorem xShB_noEffectLeak : Current xShB ∧ NoLeak xShB ∧ Confined xShB := by
     · intro i c d h a shp hi
       rcases xShB_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
   · refine ⟨?_, ?_, ?_, ?_, ?_⟩
-    · intro i c h hi hh
+    · intro i c h shp hi hh
       rcases xShB_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
-    · intro i c l r hi
+    · intro i c l r shp hi
       refine ⟨?_, ?_⟩
       · intro a ha hai
         rcases xShB_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
       · intro w hw hwi
         rcases xShB_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
-    · intro i c d h hi hh
+    · intro i c d h shp hi hh
       rcases xShB_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
-    · intro i c d l r hi
+    · intro i c d l r shp hi
       refine ⟨?_, ?_⟩
       · intro a ha hai
         rcases xShB_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
       · intro w hw hwi
         rcases xShB_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
-    · intro i c₀ c hsx l r hi
+    · intro i c₀ c hsx l r shp hi
       refine ⟨?_, ?_⟩
       · intro a ha hai
         rcases xShB_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
@@ -251,7 +251,7 @@ theorem xShB_rest : CryptoHygiene xShB ∧ (∀ o : Gabbro.Core.Ref.Ctx → Bool
   · intro i hi
     rcases xShB_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
   · intro o
-    refine ⟨fun i c d' hi => ?_, fun i c d' hi => ?_⟩ <;>
+    refine ⟨fun i c d' shp hi => ?_, fun i c d' shp hi => ?_⟩ <;>
       rcases xShB_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
   · exact ofList_budgetsMet _ 0 0
       (by intro e he

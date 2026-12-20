@@ -114,16 +114,16 @@ theorem hb_lt_readX {dom : Ctx → Domain} {run : Run} {a b : Nat} (h : Hb (read
     · exact hs.1
     · obtain ⟨_, _, _, _, hlt, _, _, _, _⟩ := h
       exact hlt
-    · obtain ⟨_, _, _, _, hlt⟩ := h
+    · obtain ⟨_, _, _, _, _, hlt⟩ := h
       exact hlt
     · exact h.1
-    · obtain ⟨_, _, _, _, _, _, _, _, _, _, hlt, _⟩ := h
+    · obtain ⟨_, _, _, _, _, _, _, _, _, _, -, hlt, _⟩ := h
       exact hlt
-    · obtain ⟨_, _, _, _, _, _, _, _, hlt, _⟩ := h
+    · obtain ⟨_, _, _, _, _, _, _, _, -, hlt, _⟩ := h
       exact hlt
-    · obtain ⟨_, _, _, _, _, _, _, _, _, _, _, hlt, _, _, _⟩ := h
+    · obtain ⟨_, _, _, _, _, _, _, _, _, _, _, -, hlt, _, _, _⟩ := h
       exact hlt
-    · obtain ⟨_, _, _, _, _, _, _, _, _, _, hlt, _, _, _⟩ := h
+    · obtain ⟨_, _, _, _, _, _, _, _, _, _, -, hlt, _, _, _⟩ := h
       exact hlt
     · obtain ⟨_, _, _, hnew, _⟩ := h
       unfold newestDevWriteAt at hnew

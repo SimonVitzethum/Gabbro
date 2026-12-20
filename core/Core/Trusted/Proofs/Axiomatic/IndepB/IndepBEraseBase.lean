@@ -27,7 +27,7 @@ def eWrE : Event := ⟨0, .write, 0, .na, 0, none, 1, 0, 1⟩
 /-- The event list for erasure independence: secret allocation, write, free, domain switch. The free ends
     the cell before the switch (the new `NoLeak` switch clause) without erasing it, so erasure still fails. -/
 def evsE : List Ev := [.alloc 0 0 1 0 0 1 .data 0 0 (fun _ => some (0, 1)) 0, .access hE eWrE none 0,
-  .free 0 hE 0 0, .switchDomain 0 5]
+  .free 0 hE 0 0, .switchDomain 0 5 0]
 
 /-- The run for erasure independence. -/
 def xErase : Execution := Execution.ofList evsE (fun _ => 0)
@@ -36,10 +36,10 @@ def xErase : Execution := Execution.ofList evsE (fun _ => 0)
 theorem xErase_cases : ∀ i (e : Ev), xErase.event i = some e →
     (i = 0 ∧ e = .alloc 0 0 1 0 0 1 .data 0 0 (fun _ => some (0, 1)) 0) ∨
     (i = 1 ∧ e = .access hE eWrE none 0) ∨ (i = 2 ∧ e = .free 0 hE 0 0) ∨
-    (i = 3 ∧ e = .switchDomain 0 5) := by
+    (i = 3 ∧ e = .switchDomain 0 5 0) := by
   intro i e h
   have h' : ([.alloc 0 0 1 0 0 1 .data 0 0 (fun _ => some (0, 1)) 0, .access hE eWrE none 0,
-    .free 0 hE 0 0, .switchDomain 0 5] : List Ev)[i]? = some e := h
+    .free 0 hE 0 0, .switchDomain 0 5 0] : List Ev)[i]? = some e := h
   have hlt : i < 4 := (List.getElem?_eq_some_iff.mp h').1
   interval_cases i
   · simp only [List.getElem?_cons_zero, Option.some.injEq] at h'
@@ -54,7 +54,7 @@ theorem xErase_cases : ∀ i (e : Ev), xErase.event i = some e →
 /-- Membership in the erasure list is one of the four entries. -/
 theorem xErase_mem_cases : ∀ {e : Ev}, e ∈ evsE →
     e = .alloc 0 0 1 0 0 1 .data 0 0 (fun _ => some (0, 1)) 0 ∨ e = .access hE eWrE none 0 ∨
-    e = .free 0 hE 0 0 ∨ e = .switchDomain 0 5 := by
+    e = .free 0 hE 0 0 ∨ e = .switchDomain 0 5 0 := by
   intro e he
   simp only [evsE, List.mem_cons, List.not_mem_nil, or_false] at he
   exact he

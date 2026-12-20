@@ -47,11 +47,11 @@ theorem xGr_noSw : ∀ i j, ¬ Sw xGr i j := by
   intro i j h
   have hb : ∀ k e, xGr.event k = some e → k < 2 := fun k e hk => by
     rcases xGr_cases k e hk with ⟨h, _⟩ | ⟨h, _⟩ <;> omega
-  rcases h with ⟨_, _, _, _, _, _, _, _, hi, _⟩ | ⟨hlt, hh⟩ | ⟨_, _, _, _, _, hi, _⟩ | ⟨_, _, hi, _⟩ |
-    ⟨_, ⟨_, _, _, _, hi, _⟩ | ⟨_, _, _, _, hi, _⟩⟩ | ⟨_, _, _, _, _, _, hi, _, _, _, _, _⟩ |
-    ⟨_, _, _, _, hi, _, _, _, _, _⟩ |
-    ⟨_, _, _, _, _, _, _, hi, hj, _, _, _, _, _⟩ |
-    ⟨_, _, _, _, _, _, hi, _, _, _, _, _⟩ | ⟨_, _, _, hp, -⟩
+  rcases h with ⟨_, _, _, _, _, _, _, _, hi, _⟩ | ⟨hlt, hh⟩ | ⟨_, _, _, _, _, hi, _⟩ | ⟨_, _, _, hi, _⟩ |
+    ⟨_, ⟨_, _, _, _, _, hi, _⟩ | ⟨_, _, _, _, _, hi, _⟩⟩ | ⟨_, _, _, _, _, _, _, hi, _, _, _, _, _⟩ |
+    ⟨_, _, _, _, _, hi, _, _, _, _, _⟩ |
+    ⟨_, _, _, _, _, _, _, _, hi, hj, _, _, _, _, _⟩ |
+    ⟨_, _, _, _, _, _, _, hi, _, _, _, _, _⟩ | ⟨_, _, _, hp, -⟩
   · rcases xGr_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
   · rcases hh with ⟨_, _, _, _, hi, hj, _⟩ | ⟨_, _, _, hi, hj⟩ | ⟨_, _, _, _, _, _, hi, hj, _⟩ | ⟨⟨_, hi⟩, hj⟩ |
       ⟨_, _, _, _, _, hi, hj, _⟩ | ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, hi, _⟩ | ⟨_, _, _, hi, hj, _⟩ |
@@ -88,7 +88,7 @@ theorem xGr_po01 : xGr.po 0 1 := ⟨by omega, _, _, rfl, rfl, rfl, rfl, rfl⟩
 theorem xGr_noEnds : ∀ f base gen, ¬ xGr.Ends f base gen := by
   intro f base gen hE
   simp only [Execution.Ends] at hE
-  rcases hE with ⟨c, h, d, _, heq, _, _⟩ | ⟨c, h, heq, _, _⟩ | ⟨c, h, heq, _, _⟩ <;>
+  rcases hE with ⟨c, h, d, _, heq, _, _⟩ | ⟨c, h, _shp, heq, _, _⟩ | ⟨c, h, _shp, heq, _, _⟩ <;>
     rcases xGr_mem_cases (xGr_mem_of heq) with h | h <;> cases h
 
 /-- The grant run is spatially safe: it has no access. -/
@@ -176,23 +176,23 @@ theorem xGr_noEffectLeak : Current xGr ∧ NoLeak xGr ∧ Confined xGr := by
     · intro i c d h a shp hi
       rcases xGr_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
   · refine ⟨?_, ?_, ?_, ?_, ?_⟩
-    · intro i c h hi hh
+    · intro i c h shp hi hh
       rcases xGr_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
-    · intro i c l r hi
+    · intro i c l r shp hi
       refine ⟨?_, ?_⟩
       · intro a ha hai
         rcases xGr_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
       · intro w hw hwi
         rcases xGr_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
-    · intro i c d h hi hh
+    · intro i c d h shp hi hh
       rcases xGr_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
-    · intro i c d l r hi
+    · intro i c d l r shp hi
       refine ⟨?_, ?_⟩
       · intro a ha hai
         rcases xGr_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
       · intro w hw hwi
         rcases xGr_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
-    · intro i c₀ c hsx l r hi
+    · intro i c₀ c hsx l r shp hi
       refine ⟨?_, ?_⟩
       · intro a ha hai
         rcases xGr_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
@@ -241,7 +241,7 @@ theorem xGr_rest : CryptoHygiene xGr ∧ (∀ o : Gabbro.Core.Ref.Ctx → Bool, 
   · intro i hi
     rcases xGr_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
   · intro o
-    refine ⟨fun i c d' hi => ?_, fun i c d' hi => ?_⟩ <;>
+    refine ⟨fun i c d' shp hi => ?_, fun i c d' shp hi => ?_⟩ <;>
       rcases xGr_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
   · exact ofList_budgetsMet _ 0 0
       (by intro e he
@@ -291,7 +291,7 @@ theorem indepShareBad : (∀ j, j < bLegCount → j ≠ 23 → (bFullList xShB P
   refine ⟨bFull_of (fun j hj _ => xShB_guarantees j hj) extraShareBad, fun h => ?_⟩
   have h' : SharesConfined xShB := h
   obtain ⟨⟨s, _, hg, _⟩, _⟩ := h' 1 1 0 hShB 0 rfl
-  rcases hg with ⟨_, _, _, _, _, _, _, _, hes, _⟩ | ⟨_, _, _, _, _, _, _, _, _, hes, _⟩ | ⟨_, _, _, hes⟩ | ⟨_, _, hes⟩ | ⟨_, hes, _⟩ | ⟨_, _, hes, _⟩ <;>
+  rcases hg with ⟨_, _, _, _, _, _, _, _, hes, _⟩ | ⟨_, _, _, _, _, _, _, _, _, hes, _⟩ | ⟨_, _, _, hes⟩ | ⟨_, _, hes⟩ | ⟨_, _shp, hes, _⟩ | ⟨_, _, _shp, hes, _⟩ <;>
     rcases xShB_cases s _ hes with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
 
 /-- A grant of a cell of label one to an outside party of clearance zero. -/

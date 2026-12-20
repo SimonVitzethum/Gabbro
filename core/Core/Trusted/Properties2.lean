@@ -19,7 +19,7 @@ def SecretsErased (outside : Ctx → Bool) (s : State) (d : Domain) : Prop :=
 wrote was erased through the cell it was
     written to. -/
 def erasureAt (outside : Ctx → Bool) (s : State) : Step → Prop
-  | .switchDomain c _ => SecretsErased outside s (s.dom c) ∧ ∀ w ∈ s.secretWrites, w.1 ≠ s.dom c
+  | .switchDomain c _ shp => SecretsErased outside s (s.dom c) ∧ ∀ w ∈ s.secretWrites, w.1 ≠ s.dom c
   | _ => True
 /-- Erasure in a run: every step satisfies `erasureAt` in the state before it. -/
 def Erasure (outside : Ctx → Bool) (init : State) (steps : Run) : Prop := AllSteps init steps (erasureAt outside)
@@ -32,7 +32,7 @@ def confinementAt (s : State) : Step → Prop
   | .grant c _ cap _ _ => Usable s c cap
   | .share c _ cap _ => Usable s c cap
   | .spawn _ c' _ => s.started c' = false
-  | .preempt c c' => s.spawner c' = some c
+  | .preempt c c' shp => s.spawner c' = some c
   | .join _ c' => s.ended c' = true
   | _ => True
 /-- Confinement in a run: every step satisfies `confinementAt` in the state before it. -/
@@ -96,7 +96,7 @@ def boundsMetAt (decl : Decl) (s : State) (r : Step) : Prop :=
   (∀ l lim c rank, decl.holdLimit l = some lim → (r.apply s).locks l = some (c, rank) →
     (r.apply s).archElapsed ((r.apply s).dom c) - (r.apply s).acquiredAt l ≤ lim ∧
       (r.apply s).archElapsed ((r.apply s).acquiredDom l) - (r.apply s).acquiredAt l ≤ lim) ∧
-  ∀ c d, r = .switchDomain c d → ∀ l lim rank, decl.holdLimit l = some lim → s.locks l ≠ some (c, rank)
+  ∀ c d shp, r = .switchDomain c d shp → ∀ l lim rank, decl.holdLimit l = some lim → s.locks l ≠ some (c, rank)
 /-- Declared bounds are met in a run: every step satisfies `boundsMetAt` in the state before it. -/
 def BoundsMet (decl : Decl) (init : State) (steps : Run) : Prop := AllSteps init steps (boundsMetAt decl)
 /-- Crash consistency: a crash may come at any point where the hardware or the host may stop the machine, and wherever
@@ -126,7 +126,7 @@ def outsideClearAt (decl : Decl) (hw : Hw) (s : State) : Step → Prop
       ∀ cell, s.cells cap.loc = some cell → cap.loc % hw.pageWords = 0 ∧ cell.size % hw.pageWords = 0) ∧
       (decl.outside c = false → decl.outside d = false → s.started d = true ∧ s.ended d = false)
   | .spawn _ c' _ => decl.outside c' = false
-  | .preempt _ c' => decl.device c' = false
+  | .preempt _ c' shp => decl.device c' = false
   | _ => True
 /-- Outside clearance in a run: every step satisfies `outsideClearAt` in the state before it. -/
 def OutsideCleared (decl : Decl) (hw : Hw) (init : State) (steps : Run) : Prop := AllSteps init steps (outsideClearAt
@@ -165,15 +165,15 @@ def ToctouFree (init : State) (steps : Run) : Prop := AllSteps init steps toctou
     away, no successor waits on the dead context. Forced out: handles pass to the forcer; the clause checks
     only no lock/ticket. Domain change loses handles as an end does, owing the same clause. -/
 def leakFreeAt (s : State) : Step → Prop
-  | .endCtx c =>
+  | .endCtx c shp =>
       (∀ cap ∈ s.held c, ∀ cell, s.cells cap.loc = some cell → cap.gen = cell.gen →
         s.started (s.creator cap.loc cap.gen) = true → cell.state ≠ .live) ∧
       (∀ l r, s.locks l ≠ some (c, r)) ∧ (∀ l, s.ticket c l = none)
-  | .switchDomain c _ =>
+  | .switchDomain c _ shp =>
       (∀ cap ∈ s.held c, ∀ cell, s.cells cap.loc = some cell → cap.gen = cell.gen →
         s.started (s.creator cap.loc cap.gen) = true → cell.state ≠ .live) ∧
       (∀ l r, s.locks l ≠ some (c, r)) ∧ (∀ l, s.ticket c l = none)
-  | .preempt _ c' =>
+  | .preempt _ c' shp =>
       (∀ l r, s.locks l ≠ some (c', r)) ∧ (∀ l, s.ticket c' l = none)
   | _ => True
 /-- Leak freedom of a run: every step satisfies `leakFreeAt` in the state before it. -/
@@ -361,7 +361,7 @@ def ReleasesDeclared (decl : Decl) (init : State) (steps : Run) : Prop :=
     so no budget/share/limit of its domain is escaped by an unnamed change; a spawn only into the text-declared
     start domain, as S starts every thread of a context there — a spawn changes no unfixed domain. -/
 def switchDeclaredAt (decl : Decl) (s : State) : Step → Prop
-  | .switchDomain c d => decl.switches (s.dom c) d = true
+  | .switchDomain c d shp => decl.switches (s.dom c) d = true
   | .spawn _ c' d => d = s.startDom c'
   | _ => True
 /-- Declared domain changes in a run. -/

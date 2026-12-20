@@ -10,7 +10,7 @@ def sharedIn (evs : List Ev) (loc : Nat) : Bool :=
   evs.any fun e => match e with
     | .share _ _ h _ => h.base == loc
     | .grant _ _ h _ _ => h.base == loc
-    | .preempt _ _ hs => hs.any fun h => h.base == loc
+    | .preempt _ _ hs shp => hs.any fun h => h.base == loc
     | _ => false
 /-- The word `l` lies in the durable region `dur`, as A's `State.inDurable`. -/
 def inDurableB (dur : Option (Nat × Nat)) (l : Nat) : Bool :=
@@ -28,9 +28,9 @@ def visibleAfter (dur : Option (Nat × Nat)) (evs : List Ev) : Ev → Bool
   | .alloc _ base _ _ _ _ _ _ _ _ _ => true
   | .free _ h _ _ => true
   | .erase _ h => sharedIn evs h.base
-  | .quarantine _ h => sharedIn evs h.base
-  | .revoke _ h => sharedIn evs h.base
-  | .protect _ h => sharedIn evs h.base
+  | .quarantine _ h shp => sharedIn evs h.base
+  | .revoke _ h shp => sharedIn evs h.base
+  | .protect _ h _ => sharedIn evs h.base
   | .wrap _ _ dest => sharedIn evs dest
   | .ctEq _ a b _ _ _ => sharedIn evs a.base || sharedIn evs b.base
   | .crypto _ key nonce _ _ _ _ =>
@@ -117,7 +117,7 @@ def ContinuesUntimed (E : Execution → Prop) (outside : Ctx → Bool) (dur : Op
 def Ev.touchesAt (e : Ev) (a : Nat) : Bool :=
   match e with
   | .alloc _ base size .. => decide (base ≤ a ∧ a < base + size)
-  | .free _ h _ _ | .erase _ h | .persist _ h | .quarantine _ h | .revoke _ h | .protect _ h
+  | .free _ h _ _ | .erase _ h | .persist _ h | .quarantine _ h shp | .revoke _ h shp | .protect _ h _
     | .grant _ _ h _ _ | .share _ _ h _ => h.base ≤ a
   | .access _ ev _ _ => ev.loc == a
   | .crypto _ key nonce .. => key.base ≤ a ||
@@ -126,13 +126,13 @@ def Ev.touchesAt (e : Ev) (a : Nat) : Bool :=
   | .ctEq _ x y .. => x.base == a || y.base == a
   | .fault l _ => l == a
   | .writeBack l => l == a
-  | .endCtx _ | .preempt .. | .spec .. | .switchDomain .. => true
+  | .endCtx _ shp | .preempt .. | .spec .. | .switchDomain .. => true
   | _ => false
 /-- An event `x` changes the state machine B's transient run `e` reads. -/
 def Ev.probeTouchesEv (p x : Ev) : Bool :=
   match p with
   | .spec c .. => match x with
-    | .recv d _ | .glitch d .. | .protect d _ | .switchDomain d _ | .endCtx d => d == c
+    | .recv d _ | .glitch d .. | .protect d _ _ | .switchDomain d _ shp | .endCtx d shp => d == c
     | .grant _ d _ _ _ | .share _ d _ _ | .spawn _ d _ => d == c
     | .access _ e .. => e.kind.writes
     | .alloc .. | .free .. | .erase .. | .persist .. | .quarantine .. | .revoke .. | .crypto ..
@@ -143,16 +143,12 @@ def Ev.probeTouchesEv (p x : Ev) : Bool :=
 open Classical in
 /-- Executions `E` of `code` as a machine: a step adds the next event; faults are errors, transient runs
 probes, a preempt forces its context out, a crash ends every context. Over B an instruction's effect,
-tick and touch are separate events, so an environment event between them can stand inside the unit
-only as a middle step: an answer arriving while an instruction of `c` is open is a middle step
-exactly when `c` has an instruction open, no event of `c` since the last crash reads an answer, and
-no instruction reading an answer is reachable in `code` from its entry address (A's `midACan` in
-`Ideal` is the analogue from the current address). The future condition also covers an
-entry-reachable `take`/`pick`, which `readsAnswerSinceCrash` does not see: whenever such an
-instruction is reachable from the entry, the answer is no middle step, executed or not. Noise and a
-write-back arriving while an instruction is open are middle steps likewise, over A (`midACan` under
-its open unit) as here. An answer and a device drain are middle steps here; over A they stand in the
-middle run (`om`) of a split around the unit instead (the drain under an open instruction only). -/
+tick and touch are separate events: an environment event between them is a middle step only as a middle
+step — an arriving answer while `c` has an instruction open, no event of `c` since the last crash reads
+an answer, and no answer-reading instruction is reachable in `code` from entry (A's `midACan` analogue
+from the current address); the future condition also covers an entry-reachable `take`/`pick`, executed or
+not. Noise/write-back open-instruction arrivals are middle steps likewise (over A under its open unit).
+An answer and a device drain are middle steps here; over A they stand in the middle run (`om`). -/
 noncomputable def implB (code : Code) (E : Execution → Prop) (outside : Ctx → Bool)
     (dur : Option (Nat × Nat)) : IdealRun.Impl where
   State := List Ev
@@ -184,6 +180,6 @@ noncomputable def implB (code : Code) (E : Execution → Prop) (outside : Ctx �
   probeTouches e x := match e, x with
     | some (pe, _), some (xe, _) => pe.probeTouchesEv xe | _, _ => true
   strikes l := match l with | some (.glitch c .., _) => some c | _ => none
-  forces l := match l with | some (.preempt _ c' _, _) => some c' | _ => none
+  forces l := match l with | some (.preempt _ c' _ shp, _) => some c' | _ => none
   endsAll l := match l with | some (.crash, _) | some (.crashWarm, _) => true | _ => false
 end Gabbro.Core.Axiomatic

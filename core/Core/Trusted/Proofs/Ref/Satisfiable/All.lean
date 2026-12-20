@@ -30,8 +30,8 @@ def miscMsg : Msg := { qid := 1, label := 0, payload := 4 }
 def miscRun : Run :=
   [.ask 0 1, .recv 0 miscMsg, .send 0 miscMsg 0 false (some miscMsg), .mark 0 1, .require 0 1, .clause 0 true,
    .fence 0 .sc, .clockRead 0 0, .lockWait 0 1, .touch 0 0 0, .spec 0 0 0 0 0 [] 5, .noise 0 0, .spawn 0 1 0,
-   .preempt 0 1, .join 0 1, .fault 9 0, .writeBack 1, .glitch 0 0 0 0 { loc := 0, gen := 0, write := false },
-   .allocFail 0 1 0 .data 0 0 (fun _ => none) false]
+   .preempt 0 1 0, .join 0 1, .fault 9 0, .writeBack 1, .glitch 0 0 0 0 { loc := 0, gen := 0, write := false },
+   .allocFail 0 1 0 .data 0 0 (fun _ => none) false 0 0]
 
 /-- The one requirement of the run follows its mark in program order. -/
 theorem miscRun_requiredOrdered : RequiredOrdered miscRun := by
@@ -119,9 +119,9 @@ theorem devRun_leakFree : LeakFree (State.empty fun _ => 0) devRun := by
     cryptographic step, none of which the run has (its drain is the completion of its own queued write). -/
 theorem devRun_raceFree : RaceFree (State.empty fun _ => 0) devRun := by
   have h : ∀ r ∈ devRun, r.ctx = 0 := oneCtx_of_all rfl
-  refine ⟨fun i j hr => ?_, fun i f c' cap e hi _ he _ _ hfi => ?_, fun i c' d' z cz e hi hz hzi _ =>
+  refine ⟨fun i j hr => ?_, fun i f c' cap e shp hi _ he _ _ hfi => ?_, fun i c' d' z cz e shp hi hz hzi _ =>
     stepHb_of_oneCtx h hzi hz hi rfl rfl, fun w z c' v ev a d cz e hw _ hz hwz _ _ _ =>
-    stepHb_of_oneCtx h hwz hw hz rfl rfl, fun i f c' d' cap e hi _ he _ _ hfi => ?_⟩
+    stepHb_of_oneCtx h hwz hw hz rfl rfl, fun i f c' d' cap e shp hi _ he _ _ hfi => ?_⟩
   · rcases hr with ⟨c1, v1, e1, a1, d1, c2, v2, e2, a2, d2, hi, hj, hc, _, hn1, hn2⟩ |
       ⟨u, e, hu, he, _, _, hij, hn⟩ | ⟨c', key, dest, e, hi', he, _, hij, hn⟩ |
       ⟨c', v, ev, a, d, c'', e, hi4, hj, _, _, hn1, hn2⟩ |

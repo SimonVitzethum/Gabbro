@@ -65,12 +65,12 @@ theorem apply_free_cells (s : State) (c : Ctx) (via : Cap) (dur x shp : Nat) :
   rfl
 
 theorem apply_quarantine_cells (s : State) (c : Ctx) (via : Cap) (x : Nat) :
-    (Step.apply s (.quarantine c via)).cells x =
+    (Step.apply s (.quarantine c via shp)).cells x =
       if x = via.loc then (s.cells via.loc).map fun (cell : Cell) => { cell with state := .quarantined }
       else s.cells x := rfl
 
 theorem apply_revoke_cells (s : State) (c : Ctx) (via : Cap) (x : Nat) :
-    (Step.apply s (.revoke c via)).cells x =
+    (Step.apply s (.revoke c via shp)).cells x =
       if x = via.loc then (s.cells via.loc).map fun (cell : Cell) => { cell with state := .quarantined }
       else s.cells x := rfl
 

@@ -45,16 +45,16 @@ theorem runAskProvenance_sw : ∀ i j, Sw runAskProvenance i j → i < j := by
     exact hlt
   · obtain ⟨c, c', d, e, _, hi, hj, _⟩ := h
     rcases runAskProvenance_event i _ hi with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
-  · obtain ⟨c, c', hi, hj⟩ := h
+  · obtain ⟨c, c', _shp, hi, hj⟩ := h
     rcases runAskProvenance_event i _ hi with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
   · exact h.1
-  · obtain ⟨_, _, _, _, _, _, _, _, _, _, hij, _⟩ := h
+  · obtain ⟨_, _, _, _, _, _, _, _, _, _, _, hij, _⟩ := h
     exact hij
-  · obtain ⟨_, _, _, _, _, _, _, _, hij, _⟩ := h
+  · obtain ⟨_, _, _, _, _, _, _, _, _, hij, _⟩ := h
+    exact hij
+  · obtain ⟨_, _, _, _, _, _, _, _, _, _, _, _, hij, _, _, _⟩ := h
     exact hij
   · obtain ⟨_, _, _, _, _, _, _, _, _, _, _, hij, _, _, _⟩ := h
-    exact hij
-  · obtain ⟨_, _, _, _, _, _, _, _, _, _, hij, _, _, _⟩ := h
     exact hij
   · obtain ⟨_, _, _, hpdr, _⟩ := h
     exact hpdr.2.2.2.1
@@ -78,7 +78,7 @@ theorem runAskProvenance_temporal : Temporal runAskProvenance := by
   · intro i c key nl v purpose algo dur nf hev
     rcases runAskProvenance_event i _ hev with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
   · intro f g base gen hf hg
-    rcases hf with ⟨c, h, d, shp, hev, _, _⟩ | ⟨c, h, hev, _, _⟩ | ⟨c, h, hev, _, _⟩
+    rcases hf with ⟨c, h, d, shp, hev, _, _⟩ | ⟨c, h, shp, hev, _, _⟩ | ⟨c, h, shp, hev, _, _⟩
     · rcases runAskProvenance_event f _ hev with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
     · rcases runAskProvenance_event f _ hev with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
     · rcases runAskProvenance_event f _ hev with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
@@ -127,19 +127,19 @@ theorem runAskProvenance_current : Current runAskProvenance := by
 
 theorem runAskProvenance_noleak : NoLeak runAskProvenance := by
   refine ⟨?_, ?_, ?_, ?_, ?_⟩
-  · intro i c h hev hholds
+  · intro i c h shp hev hholds
     rcases runAskProvenance_event i _ hev with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
-  · intro i c l r hev
+  · intro i c l r shp hev
     refine ⟨fun a ha => ?_, fun w hw => ?_⟩
     · rcases runAskProvenance_event i _ hev with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq <;> rcases runAskProvenance_event a _ ha with ⟨rfl, heq2⟩ | ⟨rfl, heq2⟩ <;> cases heq2
     · rcases runAskProvenance_event i _ hev with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq <;> rcases runAskProvenance_event w _ hw with ⟨rfl, heq2⟩ | ⟨rfl, heq2⟩ <;> cases heq2
-  · intro i c d h hev hholds
+  · intro i c d h shp hev hholds
     rcases runAskProvenance_event i _ hev with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
-  · intro i c d l r hev
+  · intro i c d l r shp hev
     refine ⟨fun a ha => ?_, fun w hw => ?_⟩
     · rcases runAskProvenance_event i _ hev with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq <;> rcases runAskProvenance_event a _ ha with ⟨rfl, heq2⟩ | ⟨rfl, heq2⟩ <;> cases heq2
     · rcases runAskProvenance_event i _ hev with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq <;> rcases runAskProvenance_event w _ hw with ⟨rfl, heq2⟩ | ⟨rfl, heq2⟩ <;> cases heq2
-  · intro i c₀ c hsx l r hev
+  · intro i c₀ c hsx l r shp hev
     refine ⟨fun a ha => ?_, fun w hw => ?_⟩
     · rcases runAskProvenance_event i _ hev with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq <;> rcases runAskProvenance_event a _ ha with ⟨rfl, heq2⟩ | ⟨rfl, heq2⟩ <;> cases heq2
     · rcases runAskProvenance_event i _ hev with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq <;> rcases runAskProvenance_event w _ hw with ⟨rfl, heq2⟩ | ⟨rfl, heq2⟩ <;> cases heq2
@@ -191,7 +191,7 @@ theorem runAskProvenance_cryptohygiene : CryptoHygiene runAskProvenance := by
     rcases runAskProvenance_event i _ hi with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
 
 theorem runAskProvenance_erasure : Erasure runAskProvenance (fun _ => false) := by
-  refine ⟨fun i c d' hsw => ?_, fun i c d' hsw => ?_⟩
+  refine ⟨fun i c d' shp hsw => ?_, fun i c d' shp hsw => ?_⟩
   all_goals
     rcases runAskProvenance_event i _ hsw with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
 

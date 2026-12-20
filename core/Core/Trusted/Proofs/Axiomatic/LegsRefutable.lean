@@ -72,8 +72,8 @@ theorem progressesB_refutable (hw : Hw) :
     ¬ ProgressesB (fun x => x = markOnly) { instr := fun _ => none, entry := fun _ => 0 } hw (fun _ => false) (fun _ => false) := by
   intro h
   replace h := h.1
-  have hend : ∀ i, markOnly.event i ≠ some (.endCtx 0) := by
-    intro i hi
+  have hend : ∀ i shp, markOnly.event i ≠ some (.endCtx 0 shp) := by
+    intro i shp hi
     cases i with
     | zero =>
       change [Ev.mark 0 0][0]? = some _ at hi
@@ -94,9 +94,9 @@ theorem progressesB_refutable (hw : Hw) :
       rw [List.getElem?_cons_succ, List.getElem?_nil] at hc
       cases hc
   obtain ⟨y, hy, _, _, i, hi, e, he, _⟩ := (h markOnly rfl 0 rfl (Or.inl rfl) markOnly rfl hext hnc
-    (fun i hi => by
-      rcases hi with hi | ⟨_, _, hi⟩
-      · exact absurd hi (hend i)
+    (fun i shp hi => by
+      rcases hi with hi | ⟨_, _, _, hi⟩
+      · exact absurd hi (hend i shp)
       · cases i with
         | zero =>
           change [Ev.mark 0 0][0]? = some _ at hi

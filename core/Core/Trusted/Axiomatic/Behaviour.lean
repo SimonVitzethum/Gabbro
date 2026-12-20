@@ -18,7 +18,7 @@ open Gabbro.Core.Ref
 /-- An event without the indices of other events it names and without its duration. -/
 def Ev.untimed : Ev → Ev
   | .alloc c b s g o l k p _ ly shp => .alloc c b s g o l k p 0 ly shp
-  | .allocFail c s l k p _ ly ex => .allocFail c s l k p 0 ly ex
+  | .allocFail c s l k p _ ly ex o shp => .allocFail c s l k p 0 ly ex o shp
   | .free c h _ shp => .free c h 0 shp
   | .access h e _ _ => .access h { e with rf := none } none 0
   | .send c m ch r _ => .send c m ch r none
@@ -93,7 +93,7 @@ def Code.ClockFree (code : Code) : Prop :=
 /-- Every context of the program that acted has ended, by itself or forced out. -/
 def Execution.Complete (x : Execution) (outside : Ctx → Bool) : Prop :=
   ∀ c, outside c = false → (∃ i e, x.event i = some e ∧ e.ctx = c ∧ e.ofHw = false) →
-    ∃ i, x.event i = some (.endCtx c) ∨ ∃ c₀ hs, x.event i = some (.preempt c₀ c hs)
+    ∃ i shp, x.event i = some (.endCtx c shp) ∨ ∃ c₀ hs shp, x.event i = some (.preempt c₀ c hs shp)
 
 /-- A message sent. -/
 def Ev.isSend : Ev → Bool
@@ -119,7 +119,7 @@ def Ev.GivesTo (c : Ctx) : Ev → Prop
 def Execution.InputAt (x : Execution) (outside : Ctx → Bool) (i : Nat) : Prop :=
   (∃ c m, x.event i = some (.recv c m)) ∨ (∃ c v, x.event i = some (.clockRead c v)) ∨
   (∃ c base size gen o l k p d ly shp, x.event i = some (.alloc c base size gen o l k p d ly shp)) ∨
-  (∃ c size l k p d ly ex, x.event i = some (.allocFail c size l k p d ly ex)) ∨
+  (∃ c size l k p d ly ex o shp, x.event i = some (.allocFail c size l k p d ly ex o shp)) ∨
   (∃ e, x.event i = some e ∧ outside e.ctx = true ∧ ∃ c, e.GivesTo c) ∨
     ∃ e j, x.event i = some e ∧ e.ReadsFrom j ∧
       ((∃ h' e' a' d', x.event j = some (.access h' e' a' d') ∧ outside e'.ctx = true) ∨
@@ -135,7 +135,7 @@ def Execution.CourseCand (x : Execution) (outside : Ctx → Bool) (c n i : Nat) 
 in that start. The course ends with the end; an answer arriving afterwards is input without course effect
 (the ended context takes no program step), kept in `InputViewIn` only as an input. -/
 def Execution.InCourse (x : Execution) (outside : Ctx → Bool) (c n i : Nat) : Prop :=
-  x.CourseCand outside c n i ∧ ∀ j < i, x.startOf j = n → x.event j ≠ some (.endCtx c)
+  x.CourseCand outside c n i ∧ ∀ j shp, j < i → x.startOf j = n → x.event j ≠ some (.endCtx c shp)
 
 /-- `es` is the course of context `c` in start `n` of the machine: its events there and the handles outside
     parties give it, in the order of the execution, each without the indices of other events and without its
@@ -192,19 +192,19 @@ def Ev.renamed (θ : Nat → Nat) : Ev → Ev
       { e with loc := if h.base ≤ e.loc then instBase θ h.base h.gen + (e.loc - h.base)
         else addrRenamed θ e.loc } a d
   | .grant c d' h a shp => .grant c d' (h.renamed θ) a shp
-  | .quarantine c h => .quarantine c (h.renamed θ)
+  | .quarantine c h shp => .quarantine c (h.renamed θ) shp
   | .crypto c k n p a d f => .crypto c (k.renamed θ) (n.map fun q => (addrRenamed θ q.1, q.2)) p a d f
   | .wrap c k dest => .wrap c (k.renamed θ) (addrRenamed θ dest)
   | .ctEq c a b d x y => .ctEq c (a.renamed θ) (b.renamed θ) d x y
-  | .protect c h => .protect c (h.renamed θ)
-  | .revoke c h => .revoke c (h.renamed θ)
+  | .protect c h shp => .protect c (h.renamed θ) shp
+  | .revoke c h shp => .revoke c (h.renamed θ) shp
   | .erase c h => .erase c (h.renamed θ)
   | .persist c h => .persist c (h.renamed θ)
   | .share c d' h shp => .share c d' (h.renamed θ) shp
   | .fault l v => .fault (addrRenamed θ l) v
   | .writeBack l => .writeBack (addrRenamed θ l)
   | .glitch c pc r v h => .glitch c pc r v (h.renamed θ)
-  | .preempt c c' hs => .preempt c c' (hs.map (Handle.renamed θ))
+  | .preempt c c' hs shp => .preempt c c' (hs.map (Handle.renamed θ)) shp
   | e => e
 
 /-- Under the injective renaming `θ` of the instances of `x`, the inputs from outside the start `n` of
@@ -214,14 +214,13 @@ def InputsAgree (outside : Ctx → Bool) (x y : Execution) (n : Nat) (θ : Nat �
     (vs.map (Option.map (Ev.renamed θ))) <+: vs' ∨ vs' <+: (vs.map (Option.map (Ev.renamed θ)))
 
 /-- Determinism up to renaming of allocation instances: when some injective renaming of a start's
-    instances makes the inputs from outside agree (as far as both go), some such renaming also makes
-    every context run the same course (one a prefix of the other until a crash cuts one short; the same
-    when both end every context without a crash; a course ends at its context's end, later answers are
-    inputs only). A clock value is input; a received base or generation
-    is payload of a `recv` input (`InputAt` holds the whole message, and `Ev.renamed` leaves message
-    values unchanged), so runs receiving different bases fail the premise rather than the conclusion;
-    whether an allocation succeeds is the provider's answer and so input, for every context.
-    Interleaving, crash points and where memory fails change nothing else. -/
+    instances makes the outside inputs agree (as far as both go), some such renaming also makes every
+    context run the same course (one a prefix of the other until a crash cuts one short; the same when
+    both end every context crash-free; a course ends at its context's end, later answers are inputs only).
+    A clock value is input; a received base/generation is payload of a `recv` input (`InputAt` holds the
+    whole message, `Ev.renamed` leaves values unchanged), so different-base runs fail the premise;
+    allocation success is the provider's answer, hence input, for every context. Interleaving, crash
+    points and fault places change nothing else. -/
 def DeterministicRuns (E : Execution → Prop) (outside : Ctx → Bool) : Prop :=
   ∀ x y, E x → E y → ∀ n, (∃ θ, InputsAgree outside x y n θ) → ∃ θ, InputsAgree outside x y n θ ∧
     ∀ c es es', x.CourseIn outside c n es → y.CourseIn outside c n es' →

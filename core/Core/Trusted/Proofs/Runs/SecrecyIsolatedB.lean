@@ -193,9 +193,9 @@ theorem isoE_allocRequests_eq {y : Execution} (hy : isoE y) : y.allocRequests = 
 /-- Any two of the ten prefixes make the same allocator choices: both request nothing. -/
 theorem isoE_sameAllocatorChoices {a b : Execution} (_ha : isoE a) (hb : isoE b) :
     a.SameAllocatorChoices b := by
-  intro i x y hx _
-  rw [isoE_allocRequests_eq hb] at hx
-  cases hx
+  intro l l' r r' a b h1 _ _
+  rw [isoE_allocRequests_eq _ha] at h1
+  cases l <;> cases h1
 
 /-- The zeroed match of a secret prefix: fewer private ticks, at the same observer time `0`. -/
 def isoZeroCounter : Nat → Execution

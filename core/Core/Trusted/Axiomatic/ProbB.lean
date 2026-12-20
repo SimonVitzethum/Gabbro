@@ -122,9 +122,9 @@ def ProgressEnabledB (E : Execution → Prop) (outside : Ctx → Bool) (x : Exec
     forced out, or is deadlocked in it, and has not stopped by itself. -/
 def StepsWithoutEndB (E : Execution → Prop) (outside : Ctx → Bool) (dom0 : Ctx → Nat) (c : Ctx) (n : Nat)
     (h : List Execution) : Prop :=
-  (n ≤ (lastExec dom0 h).actsOf c ∨ (∃ i c₀ hs, (lastExec dom0 h).event i = some (.preempt c₀ c hs)) ∨
+  (n ≤ (lastExec dom0 h).actsOf c ∨ (∃ i c₀ hs shp, (lastExec dom0 h).event i = some (.preempt c₀ c hs shp)) ∨
     ¬ ProgressEnabledB E outside (lastExec dom0 h) c) ∧
-    ∀ i, (lastExec dom0 h).event i ≠ some (.endCtx c)
+    ∀ i shp, (lastExec dom0 h).event i ≠ some (.endCtx c shp)
 
 /-- The messages sent in an execution, in the order of its events. -/
 def Execution.sends (x : Execution) : List (Ctx × Nat × Nat × Nat) :=
@@ -251,15 +251,12 @@ def glitchOfB : Ev → Option (Ctx × Nat × Nat × Handle)
   | .glitch c _ r v h => some (c, r, v, h)
   | _ => none
 
-/-- Two events an adversary adds are the same at level `ℓ`, as A's `PickMatch`: an event of the program is the
-    choice of its context (of the outcome when both try to allocate: the provider grants or refuses; of the
-    base and generation when both allocate: in B the generation is the
-    adversary's to choose and a key's identity rests on it), never of what the program does there or of a
-    value it reads, compares or takes as a nonce there (a blind adversary cannot choose those, so asking them
-    equal would leave no blind adversary for a program that reads a secret), and never of an event index;
-    a fault of a register
-    the choice of the register and its contents, not of the address it strikes at; every other event as
-    `pickB` shows it. -/
+/-- Two adversary-added events are the same at level `ℓ`, as A's `PickMatch`: a program event is its
+    context's choice (of the allocation outcome when both try: provider grants/refuses; of base/generation
+    when both allocate — B generation is the adversary's and a key's identity rests on it), never of what
+    the program does there or a value it reads/compares/takes as nonce there (a blind adversary cannot
+    choose those), and never of an event index; a register fault is the choice of register/contents, not
+    of struck address; every other event as `pickB` shows. -/
 def PickMatchB (decl : Decl) (ℓ : Nat) (x x' : Execution) (a b : Option Ev) : Prop :=
   a.bind (progCtx decl) = b.bind (progCtx decl) ∧
     (∀ p q, a.bind allocBaseB = some p → b.bind allocBaseB = some q → p = q) ∧
@@ -297,13 +294,11 @@ def AdversaryB.SameLowF {Obs : Type} (freshRandom : Bool) (decl : Decl) (dom0 : 
     PickMatchB decl ℓ (A h) (A' h') (newEvent dom0 h (A h)) (newEvent dom0 h' (A' h'))
 
 /-- Noninterference in probability over `E` at `ℓ` for `obs`, as over A: two valid adversaries deciding
-    from the observation and adding the same events there give every set of observations the same
-    probability. The declared weights are positive (a zero-sum weight collapses every probability
-    past a draw to `0`), each adversary lets a random answer arrive at most once per ask only under
-    row 17, and the probabilities are those of the field-dependent draw (`probBF freshRandom`; the
-    argument is caller-supplied, at the goal `h.freshRandom`): a random answer's payload is drawn
-    afresh only under row 17, and is
-    the adversary's choice without it, as in `ProbGuaranteesB`. -/
+    from the observation and adding the same events there give every observation set the same probability.
+    Declared weights positive (zero-sum collapses probabilities to `0` past a draw); each adversary lets a
+    random answer arrive at most once per ask only under row 17; probabilities are `probBF freshRandom`'s
+    (argument caller-supplied, at the goal `h.freshRandom`; payload drawn afresh only under row 17, else
+    the adversary's, as in `ProbGuaranteesB`). -/
 def ProbNoninterferentB {Obs : Type} (E : Execution → Prop) (decl : Decl) (dom0 : Ctx → Nat) (ℓ : Nat)
     (obs : List Execution → Obs) (freshRandom : Bool) : Prop :=
   (∀ q ws, decl.random q = ws → ws ≠ [] → 0 < ws.sum) ∧
@@ -362,14 +357,12 @@ def NeighbourBF (freshRandom : Bool) (decl : Decl) (dom0 : Ctx → Nat) (q : Nat
       m'.qid = q ∧ m'.label = m.label ∧
       A' h = { A h with event := fun i => if i = (A h).size - 1 then some (.recv c m') else (A h).event i })
 
-/-- The probabilistic guarantees over the executions `E` of B, as over machine A: the declared random
-    weights are positive; ending and expected-steps bounds hold up to the first crash or fault, and privacy
-    and guessing hold over the whole chain. The `freshRandom` argument is `Hw.freshRandom` of the hardware
-    choice (row 17; the argument is caller-supplied, at the goal `h.freshRandom`): only where it is
-    set must an adversary let each random answer arrive once per ask, and
-    only there is a random answer's payload drawn afresh at the declared weights (`probBF`); without it
-    the payload is the adversary's, so the leg quantifies over every valid adversary, replaying and
-    correlated sources included. -/
+/-- The probabilistic guarantees over executions `E` of B, as over A: declared random weights positive;
+    ending/expected-steps bounds to the first crash/fault, privacy/guessing over the whole chain. The
+    `freshRandom` argument is `Hw.freshRandom` (row 17; at the goal `h.freshRandom`): only where set must
+    an adversary let each random answer arrive once per ask, and only there is its payload drawn afresh at
+    the declared weights (`probBF`); without it the payload is the adversary's (every valid adversary,
+    replaying/correlated included). -/
 def ProbGuaranteesB (E : Execution → Prop) (decl : Decl) (shared : Nat → Bool) (wall : List (Ctx × Nat) → Nat) (isolated
   : Nat → Bool) (freshRandom : Bool) (ℓ : Nat)
     (dom0 : Ctx → Nat) : Prop :=

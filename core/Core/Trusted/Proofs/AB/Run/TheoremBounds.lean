@@ -22,6 +22,47 @@ open Gabbro.Core.Axiomatic
 
 variable {dR : Option (Nat × Nat)}
 
+theorem outside_dom_eq_dom {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
+    (horig : AllSteps (State.empty dom dR) run (Origin decl hw))
+    (hg : RunGuarantees decl (State.empty dom dR) run hw) {c : Ctx} (hc : decl.outside c = true)
+    {τ : Nat} (hτ : τ ≤ run.length) :
+    ((State.empty dom dR).after (run.take τ)).dom c = dom c := by
+  have hres := not_mem_restore_of_cryptoHygienic hg.cryptoHygienic
+  rcases domCase dom run c hres τ hτ with ⟨-, hdom⟩ | ⟨s, hs, hcase, -⟩
+  · exact hdom
+  · rcases hcase with ⟨c0, hs0⟩ | ⟨shp, hs0⟩ | ⟨hs0, hcrashdom⟩
+    · have hconf := allSteps_at hg.outsideCleared (show s < run.length by omega)
+      have hseq : run[s] =
+          .spawn c0 c (((State.empty dom dR).after (run.take τ)).dom c) :=
+        Option.some.inj ((List.getElem?_eq_getElem (by omega)).symm.trans hs0)
+      rw [hseq] at hconf
+      have hconf' : decl.outside c = false := hconf
+      rw [hconf'] at hc
+      cases hc
+    · have horigs := allSteps_at horig (show s < run.length by omega)
+      have hseq : run[s] =
+          .switchDomain c (((State.empty dom dR).after (run.take τ)).dom c) shp :=
+        Option.some.inj ((List.getElem?_eq_getElem (by omega)).symm.trans hs0)
+      rw [hseq] at horigs
+      rcases horigs with ⟨c1, -, -, hout1, hctx1, -, -⟩ | ho | ⟨hT, -, -⟩
+      · have hcc1 : c = c1 := hctx1
+        subst hcc1
+        rw [hout1] at hc
+        cases hc
+      · exact (ho : False).elim
+      · cases hT
+    · rw [hcrashdom]
+      rcases startCase dom run c hres τ hτ with ⟨-, hstart⟩ | ⟨s2, _, hs2, hs0, -⟩
+      · exact hstart
+      · have hconf := allSteps_at hg.outsideCleared (show s2 < run.length by omega)
+        have hseq : run[s2] =
+            .spawn _ c (((State.empty dom dR).after (run.take τ)).startDom c) :=
+          Option.some.inj ((List.getElem?_eq_getElem (by omega)).symm.trans hs0)
+        rw [hseq] at hconf
+        have hconf' : decl.outside c = false := hconf
+        rw [hconf'] at hc
+        cases hc
+
 /-- An outside party never ends: only a context of the program stops. -/
 theorem outside_not_ended {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR : RunOk decl hw dom dR run)
     {c : Ctx} (hc : decl.outside c = true) (n : Nat) (hn : n ≤ run.length) :
@@ -29,10 +70,10 @@ theorem outside_not_ended {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : 
   cases he : ((State.empty dom dR).after (run.take n)).ended c with
   | false => rfl
   | true =>
-    obtain ⟨k, hk, hrk, _⟩ :=
+    obtain ⟨k, _shp, hk, hrk, _⟩ :=
       ended_origin dom run c (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic) n hn he
     have hkl : k < run.length := by omega
-    rcases hrk with hrk | ⟨c₀, hrk⟩
+    rcases hrk with hrk | ⟨c₀, _shp2, hrk⟩
     · have ho := allSteps_at hR.origin hkl
       rw [List.getElem?_eq_getElem hkl] at hrk
       rw [Option.some.inj hrk] at ho

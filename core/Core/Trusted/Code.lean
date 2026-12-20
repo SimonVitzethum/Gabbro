@@ -6,18 +6,15 @@ public import Core.Trusted.Platform.Hardware
 public import Core.Trusted.Runs.CodeOutside
 
 /- Machine A executes code. The state of a run is the reference state together with the control of every context: its
-address and its registers. Every instruction
-   has one fixed meaning: it performs at most one reference step, the step the instruction names with the values in its
-   registers, and moves the address on. Nothing
-   is guarded: an access through a handle the context does not hold, a lock taken at a wrong rank, a key read as data —
-   each is executed and shows as a violated
-   guarantee of its step. The runtime parts of the language are fixed here too: an allocation takes an address range
-   that overlaps no cell still in use, a load
-   returns the current word (sequentially consistent) and names the write it read when that write still holds the word,
-   and a lock is taken only when it is free and
-   in the order of the tickets its waiters drew. The outside acts between steps as `OutsideStep` states
-   (`CodeOutside`); the hardware may execute code transiently, changing only the timing cell (`CodeTransient`),
-   and the outside may set every timing cell it shares at any time. -/
+  address and its registers. Every instruction has one fixed meaning: it performs at most one reference step, the step
+  the instruction names with the values in its registers, and moves the address on. Nothing is guarded: an access
+  through a handle the context does not hold, a lock taken at a wrong rank, a key read as data — each is executed and
+  shows as a violated guarantee of its step. The runtime parts of the language are fixed here too: an allocation takes
+  an address range that overlaps no cell still in use, a load returns the current word (sequentially consistent) and
+  names the write it read when that write still holds the word, and a lock is taken only when it is free and in the
+  order of the tickets its waiters drew. The outside acts between steps as `OutsideStep` states (`CodeOutside`); the
+  hardware may execute code transiently, changing only the timing cell (`CodeTransient`), and the outside may set every
+  timing cell it shares at any time. -/
 
 @[expose] public section
 
@@ -41,17 +38,13 @@ def Ctl.init (code : Code) (c : Ctx) : Ctl :=
 def Ctl.freeInit (code : Code) (c : Ctx) : Ctl :=
   { Ctl.init code c with lab := fun _ => 1 <<< 64, capLab := fun _ => 1 <<< 64 }
 
-/-- The controls a loader may hand over at a start: every context at its entry address, its number
-    registers holding any word below `2 ^ 64` and its handle registers holding any handle whose
-    location is below `2 ^ 64` (as hardware registers hold; handle generations are unbounded) that
-    a loader or firmware may have left there, labelled top (`1 <<< 64`): unknown provenance
-    is the top label, never public. There is no declarable public entry parameter: no text form
-    hands a register over at a declared label, so a boot argument a program needs publicly must
-    arrive by a declared answer or memory, not by a loader register. The remaining bookkeeping
-    is canonical (no answer taken yet, no branch label open, no release value held): a loader can
-    forge no release or answer authority, but every value it leaves is marked as data whose origin
-    nobody knows, and a program that reads a register before writing it branches, sends and
-    stores at that top label. -/
+/-- The controls a loader may hand over at a start: every context at its entry, number registers any word
+    `< 2 ^ 64`, handle registers any handle with location `< 2 ^ 64` (generations unbounded), all at the
+    top label (`1 <<< 64`): unknown provenance is top, never public. No declarable public entry parameter:
+    no text form hands a register over at a declared label, so a public boot argument must arrive by a
+    declared answer or memory. Remaining bookkeeping canonical (no answer taken, no open branch, no release
+    value): a loader forges no release/answer authority, but a value it leaves is marked unknown-origin, and
+    reading a register before writing it branches/sends/stores at top label. -/
 def AdmissibleCtlOne (code : Code) (c : Ctx) (l : Ctl) : Prop :=
   l.pc = code.entry c ∧ (∀ r, l.lab r = 1 <<< 64 ∧ l.capLab r = 1 <<< 64 ∧
     l.msgLab r = 0 ∧ l.rel r = false ∧ l.msg r = none ∧ l.taken r = 0 ∧
@@ -125,6 +118,12 @@ def readsFrom (s : State) (l : Loc) : Option Nat :=
 /-- The newest answer to question `q` that context `c` received. -/
 def newestReceived (s : State) (c : Ctx) (q : Nat) : Option Msg :=
   ((s.received.filter fun p => decide (p.1 = c ∧ p.2.qid = q)).getLast?).map Prod.snd
+
+/-- The last answer context `c` received for each question, newest first per question: the answers an
+    outside step of `c` may rest on, for the global shape answers. -/
+def State.lastTaken (s : State) (c : Ctx) : List Msg :=
+  ((s.received.filter fun p => p.1 == c).map Prod.snd).foldr
+    (fun m acc => if acc.any (fun m' => m'.qid == m.qid) then acc else m :: acc) []
 
 /-- The answer an effect cites as its authority: the newest answer to the question in the register
     `q` that context `c` received, or, when the instruction names a question register (`some q`) but
@@ -208,8 +207,10 @@ inductive Exec (hw : Hw) (s : State) (c : Ctx) (l : Ctl) (d : Nat) (tl : List (C
           (joinLabel (joinLabel (l.lab size) l.ctlLab) s.shapeLab))
   /-- A free adds to the memory shape the label of the freed cell, of its handle and of the open control: which cell
       is freed decides where a later allocation fits, and a handle may name a cell chosen by a secret (the order
-      of grants decides `pick`). A quarantine, revoke, erase or end of a context frees no base (a quarantined cell
-      still blocks its range), so it adds nothing; a crash frees every cell and keeps the shape label. -/
+      of grants decides `pick`). A quarantine or revoke adds the same (they take the handle from its place in the
+      held list, which decides `pick`); a preempt adds the labels of the cells of the handles it passes on, of the
+      victim and of the open control; the end of a context and a change of domain add the open control (they empty
+      the held list). A crash frees every cell and keeps the shape label. -/
   | free (k : Reg) : Exec hw s c l d tl (.free k)
       (some (.free c (l.cap k) d (joinLabel (joinLabel (cellLabel s (l.cap k)) (l.capLab k)) l.ctlLab))) l.next
   | load (r : Reg) (k : Reg) (off : Reg) (order : Order) (ty : Nat) (width : Nat) :
@@ -252,16 +253,19 @@ inductive Exec (hw : Hw) (s : State) (c : Ctx) (l : Ctl) (d : Nat) (tl : List (C
   | pick (k : Reg) (i : Reg) :
       Exec hw s c l d tl (.pick k i) none ((l.withCap k (((s.held c)[l.reg i]?).getD noCap)).withCapLab k (joinLabel
         (joinLabel (l.lab i) l.ctlLab) s.shapeLab))
-  | quarantine (k : Reg) : Exec hw s c l d tl (.quarantine k) (some (.quarantine c (l.cap k))) l.next
-  | revoke (k : Reg) : Exec hw s c l d tl (.revoke k) (some (.revoke c (l.cap k))) l.next
+  | quarantine (k : Reg) : Exec hw s c l d tl (.quarantine k) (some (.quarantine c (l.cap k)
+      (joinLabel (joinLabel (cellLabel s (l.cap k)) (l.capLab k)) l.ctlLab))) l.next
+  | revoke (k : Reg) : Exec hw s c l d tl (.revoke k) (some (.revoke c (l.cap k)
+      (joinLabel (joinLabel (cellLabel s (l.cap k)) (l.capLab k)) l.ctlLab))) l.next
   | erase (k : Reg) : Exec hw s c l d tl (.erase k) (some (.erase c (l.cap k))) l.next
   | persist (k : Reg) : Exec hw s c l d tl (.persist k) (some (.persist c (l.cap k))) l.next
-  | protect (k : Reg) : Exec hw s c l d tl (.protect k) (some (.protect c (l.cap k)))
-      (l.protectNext k)
+  | protect (k : Reg) : Exec hw s c l d tl (.protect k) (some (.protect c (l.cap k)
+      (joinLabel (joinLabel (cellLabel s (l.cap k)) (l.capLab k)) l.ctlLab))) (l.protectNext k)
   | spawn (r : Reg) (dom : Nat) : Exec hw s c l d tl (.spawn r dom) (some (.spawn c (l.reg r) dom)) l.next
   | join (r : Reg) : s.ended (l.reg r) = true → Exec hw s c l d tl (.join r) (some (.join c (l.reg r))) l.next
-  | stop : Exec hw s c l d tl .stop (some (.endCtx c)) l
-  | switchDomain (dom : Nat) : Exec hw s c l d tl (.switchDomain dom) (some (.switchDomain c dom)) l.cleared
+  | stop : Exec hw s c l d tl .stop (some (.endCtx c l.ctlLab)) l
+  | switchDomain (dom : Nat) : Exec hw s c l d tl (.switchDomain dom)
+      (some (.switchDomain c dom l.ctlLab)) l.cleared
   | clock (r : Reg) (v : Nat) : (hw.isolated (s.dom c) = true → v = s.elapsed (s.dom c)) ∧ (hw.isolated (s.dom c) =
     false → v = hw.wall tl) →
       Exec hw s c l d tl (.clock r) (some (.clockRead c v)) (l.set r v (joinLabel (1 <<< 64) l.ctlLab)).next
@@ -301,14 +305,17 @@ inductive Exec (hw : Hw) (s : State) (c : Ctx) (l : Ctl) (d : Nat) (tl : List (C
   | flushTiming : Exec hw s c l d tl .flushTiming none l.next
   | preempt (r : Reg) : l.reg r ≠ c ∧ s.started (l.reg r) = true ∧ s.ended (l.reg r) = false ∧ (∀ lk rk, s.locks lk ≠
     some (l.reg r, rk)) ∧ (∀ lk, s.ticket (l.reg r) lk = none) →
-      Exec hw s c l d tl (.preempt r) (some (.preempt c (l.reg r))) (l.set r (distinct (s.held (l.reg r))).length
+      Exec hw s c l d tl (.preempt r) (some (.preempt c (l.reg r)
+        (joinLabel (joinLabel ((s.held (l.reg r)).foldl (fun a h => joinLabel a (cellLabel s h)) 0) (l.lab r))
+          l.ctlLab))) (l.set r (distinct (s.held (l.reg r))).length
         (joinLabel (1 <<< 64) l.ctlLab)).next
     /-- A failed allocation: the provider may refuse any allocation (it need not say why, and a request no base admits
       or one of size zero always fails); the instruction still runs, creates nothing, and the handle register gets
       `noCap`. -/
   | allocFail (k size : Reg) (label kind purpose : Nat) (layout : Nat → Option (Nat × Nat)) (exec : Bool) :
       Exec hw s c l d tl (.alloc k size label kind purpose layout exec)
-        (some (.allocFail c (l.reg size) label (kindOf kind) purpose d layout exec))
+        (some (.allocFail c (l.reg size) label (kindOf kind) purpose d layout exec (s.dom c)
+          (joinLabel (l.lab size) l.ctlLab)))
         ((l.withCap k noCap).withCapLab k (joinLabel (joinLabel (l.lab size) l.ctlLab) s.shapeLab))
   /-- An allocation that a base admits, reporting success in register `st`. The status carries the label of the
     size, of the open control and of the memory shape before it (`s.shapeLab`): whether an allocation fits depends
@@ -348,7 +355,8 @@ inductive Exec (hw : Hw) (s : State) (c : Ctx) (l : Ctl) (d : Nat) (tl : List (C
       memory shape before it (`s.shapeLab`). -/
   | allocSFail (k st size : Reg) (label kind purpose : Nat) (layout : Nat → Option (Nat × Nat)) (exec : Bool) :
       Exec hw s c l d tl (.allocS k st size label kind purpose layout exec)
-        (some (.allocFail c (l.reg size) label (kindOf kind) purpose d layout exec))
+        (some (.allocFail c (l.reg size) label (kindOf kind) purpose d layout exec (s.dom c)
+          (joinLabel (l.lab size) l.ctlLab)))
         (((l.withCap k noCap).withCapLab k (joinLabel (joinLabel (l.lab size) l.ctlLab) s.shapeLab)).set st 0
           (joinLabel (joinLabel (l.lab size) l.ctlLab) s.shapeLab))
   /-- An allocation of `pages` whole pages at a page-aligned base, reporting success in register `st`: the cell has
@@ -391,7 +399,7 @@ inductive Exec (hw : Hw) (s : State) (c : Ctx) (l : Ctl) (d : Nat) (tl : List (C
   | allocPFail (k st pages : Reg) (label purpose : Nat) :
       Exec hw s c l d tl (.allocP k st pages label purpose)
         (some (.allocFail c (l.reg pages * hw.pageWords) label .data purpose d
-          (rawLayout (l.reg pages * hw.pageWords)) false))
+          (rawLayout (l.reg pages * hw.pageWords)) false (s.dom c) (joinLabel (l.lab pages) l.ctlLab)))
         (((l.withCap k noCap).withCapLab k (joinLabel (joinLabel (l.lab pages) l.ctlLab) s.shapeLab)).set st 0
           (joinLabel (joinLabel (l.lab pages) l.ctlLab) s.shapeLab))
 
@@ -428,9 +436,9 @@ def visibleTo (s : State) : Option Step → Bool
   | some (.allocFail ..) => false
   | some (.free _ via _ _) => s.sharedCells.contains via.loc
   | some (.erase _ via) => s.sharedCells.contains via.loc
-  | some (.quarantine _ via) => s.sharedCells.contains via.loc
-  | some (.revoke _ via) => s.sharedCells.contains via.loc
-  | some (.protect _ via) => s.sharedCells.contains via.loc
+  | some (.quarantine _ via shp) => s.sharedCells.contains via.loc
+  | some (.revoke _ via shp) => s.sharedCells.contains via.loc
+  | some (.protect _ via _) => s.sharedCells.contains via.loc
   | some (.wrap _ _ dest) => s.sharedCells.contains dest
   | some (.ctEq _ a b _) => s.sharedCells.contains a.loc || s.sharedCells.contains b.loc
   | some (.crypto _ key nonce ..) =>

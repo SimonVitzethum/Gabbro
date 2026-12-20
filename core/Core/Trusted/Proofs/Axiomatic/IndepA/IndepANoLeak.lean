@@ -20,16 +20,16 @@ open Gabbro.Core.Ref
 def runNoLeak : Execution :=
   Execution.ofList
     [Ev.alloc 0 0 10 0 0 0 CellKind.data 0 0 (fun _ => none) 0,
-     Ev.endCtx 0]
+     Ev.endCtx 0 0]
     (fun _ => 0)
 
 /-- Every event of the run is the allocation or the end of the context. -/
 theorem runNoLeak_event : ∀ i v, runNoLeak.event i = some v →
     (i = 0 ∧ v = Ev.alloc 0 0 10 0 0 0 CellKind.data 0 0 (fun _ => none) 0) ∨
-    (i = 1 ∧ v = Ev.endCtx 0) := by
+    (i = 1 ∧ v = Ev.endCtx 0 0) := by
   intro i v h
   have he : (([Ev.alloc 0 0 10 0 0 0 CellKind.data 0 0 (fun _ => none) 0,
-    Ev.endCtx 0] : List Ev)[i]? = some v) := h
+    Ev.endCtx 0 0] : List Ev)[i]? = some v) := h
   have hlen : i < 2 := (List.getElem_of_getElem? he).1
   by_cases h0 : i = 0
   · subst h0
@@ -40,7 +40,7 @@ theorem runNoLeak_event : ∀ i v, runNoLeak.event i = some v →
     exact Or.inl (And.intro rfl rfl)
   · by_cases h1 : i = 1
     · subst h1
-      have e1 : runNoLeak.event 1 = some (Ev.endCtx 0) := rfl
+      have e1 : runNoLeak.event 1 = some (Ev.endCtx 0 0) := rfl
       rw [e1] at h
       cases h
       exact Or.inr (And.intro rfl rfl)
@@ -50,7 +50,7 @@ theorem runNoLeak_event : ∀ i v, runNoLeak.event i = some v →
 /-- No cell ever ends in the run. -/
 theorem runNoLeak_noEnds : ∀ f base gen, ¬ runNoLeak.Ends f base gen := by
   intro f base gen hends
-  rcases hends with ⟨c, h, d, shp, hev, _, _⟩ | ⟨c, h, hev, _, _⟩ | ⟨c, h, hev, _, _⟩
+  rcases hends with ⟨c, h, d, shp, hev, _, _⟩ | ⟨c, h, shp, hev, _, _⟩ | ⟨c, h, shp, hev, _, _⟩
   · rcases runNoLeak_event f _ hev with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
   · rcases runNoLeak_event f _ hev with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
   · rcases runNoLeak_event f _ hev with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
@@ -78,7 +78,7 @@ theorem runNoLeak_sw : ∀ i j, Sw runNoLeak i j → i < j := by
     exact hlt
   · obtain ⟨c, c', d, e, _, hi, hj, _⟩ := h
     rcases runNoLeak_event i _ hi with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
-  · obtain ⟨c, c', hi, hj, _⟩ := h
+  · obtain ⟨c, c', _shp, hi, hj, _⟩ := h
     rcases runNoLeak_event i _ hi with ⟨rfl, heq⟩ | ⟨rfl, heq⟩
     · cases heq
     · cases heq
@@ -86,20 +86,20 @@ theorem runNoLeak_sw : ∀ i j, Sw runNoLeak i j → i < j := by
       · cases heq2
       · cases heq2
   · exact h.1
-  · obtain ⟨_, _, _, _, _, _, _, _, _, _, hij, _⟩ := h
+  · obtain ⟨_, _, _, _, _, _, _, _, _, _, _, hij, _⟩ := h
     exact hij
-  · obtain ⟨_, _, _, _, _, _, _, _, hij, _⟩ := h
+  · obtain ⟨_, _, _, _, _, _, _, _, _, hij, _⟩ := h
+    exact hij
+  · obtain ⟨_, _, _, _, _, _, _, _, _, _, _, _, hij, _, _, _⟩ := h
     exact hij
   · obtain ⟨_, _, _, _, _, _, _, _, _, _, _, hij, _, _, _⟩ := h
-    exact hij
-  · obtain ⟨_, _, _, _, _, _, _, _, _, _, hij, _, _, _⟩ := h
     exact hij
   · obtain ⟨_, _, _, hp, -⟩ := h
     rcases runNoLeak_event i _ hp.1 with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
 theorem runNoLeak_wf : runNoLeak.WellFormed := by
   have w := ofList_wf
     [Ev.alloc 0 0 10 0 0 0 CellKind.data 0 0 (fun _ => none) 0,
-     Ev.endCtx 0]
+     Ev.endCtx 0 0]
     (fun _ => 0) runNoLeak_sw
   exact w
 
@@ -186,8 +186,8 @@ theorem runNoLeak_not_noleak : ¬ NoLeak runNoLeak := by
       have l1 := runNoLeak_fwd _ _ h1l
       have l2 := runNoLeak_fwd _ _ h2l
       omega⟩
-  have hend : runNoLeak.event 1 = some (Ev.endCtx 0) := rfl
-  have hleak := h.1 1 0 ⟨0, 0, true⟩ hend hholds fun n c' _ _ _ _ _ _ _ _ hn => by
+  have hend : runNoLeak.event 1 = some (Ev.endCtx 0 0) := rfl
+  have hleak := h.1 1 0 ⟨0, 0, true⟩ 0 hend hholds fun n c' _ _ _ _ _ _ _ _ hn => by
     rcases hn with hn | ⟨content, hn⟩ <;>
       rcases runNoLeak_event n _ hn with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq <;> exact Or.inl rfl
   obtain ⟨f, hends, _⟩ := hleak
@@ -236,7 +236,7 @@ theorem runNoLeak_cryptohygiene : CryptoHygiene runNoLeak := by
     rcases runNoLeak_event i _ hi with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
 
 theorem runNoLeak_erasure : Erasure runNoLeak (fun _ => false) := by
-  refine ⟨fun i c d' hsw => ?_, fun i c d' hsw => ?_⟩
+  refine ⟨fun i c d' shp hsw => ?_, fun i c d' shp hsw => ?_⟩
   all_goals
     rcases runNoLeak_event i _ hsw with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
 

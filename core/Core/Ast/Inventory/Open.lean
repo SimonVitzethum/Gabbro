@@ -7,9 +7,13 @@ public import Core.Ast.Inventory.All
   a form is open when no constructor of `core/` realises it. Grammar nonterminals
   (`syntax.*`) are productions, not language forms, and are not listed here.
 
-  Method: every inventory entry is compared with the constructors of
-  `Core.Ast.Tree` (Expr, Stmt, Decl, WrittenType), `Core.Ast.Ty`, and the
-  `Core.Ast.LowLevel` trees (Tree, MemTree, ExecTree, DeviceSyntax). Entries are
+  Method: every inventory entry is compared with the constructors that exist in
+  `core/`: the skeleton `Stmt` and its elaboration in `Core.Trusted.Decl.Ast`
+  (`elaborateStmt`, `parseLine`), the declaration reading in
+  `Core.Trusted.Decl.Text` / `TextWords`, and the inventories
+  `Core.Ast.Inventory.*` and `Core.Staged.Decl.Inventory`. There is no
+  `Core.Ast.Tree`, `Core.Ast.Ty` or `Core.Ast.LowLevel` module; the low-level
+  forms are the rows of `Core.Ast.Inventory.LowLevel`. Entries are
   grouped by what blocks them:
 
   * `immediate`   - a constructor of an existing inductive can be added now;
@@ -19,8 +23,8 @@ public import Core.Ast.Inventory.All
   * `draft`  - async/await/join/Executor, probability (M9P), persistence (M9), fault protection (B32), accelerators (L19), B34–B41, U2, F1–F7,
                  predicates, contracts and declaration families: waits for a design.
 
-  Counts over the 602 distinct inventory keys: 205 productions, 196 open
-  (29 immediate, 9 substrate, 1 level, 157 draft). Several surface entries remain
+  Counts over the 594 distinct inventory keys: 201 productions, 192 open
+  (27 immediate, 9 substrate, 1 level, 155 draft). Several surface entries remain
   open although they also appear among the implemented forms.
   No form here has a grammar or parser production in `grammatik/`; enabling a
   form adds its spelling, meaning and duties in separate modules.
@@ -42,7 +46,7 @@ structure OpenForm where
   category : OpenCategory
   reason : String
 
-/-- 29 entries. -/
+/-- 27 entries. -/
 def openImmediate : List OpenForm :=
   [
     ⟨"surface.SExpr.float", "Float", "Expr", .immediate, "A floating-point literal, retaining its spelling."⟩,
@@ -53,9 +57,7 @@ def openImmediate : List OpenForm :=
     ⟨"surface.SEnde.leave", "Leave", "Stmt", .immediate, "Leave the labelled enclosing traversal."⟩,
     ⟨"surface.SEnde.next", "Next", "Stmt", .immediate, "Continue at the labelled enclosing traversal."⟩,
     ⟨"surface.SAnw.bindElse", "BindElse", "Stmt", .immediate, "Bind a fallible expression on success or run its reason handler."⟩,
-    ⟨"surface.SAnw.bindLib", "BindLib", "Stmt", .immediate, "Bind the result of a library translator call."⟩,
     ⟨"surface.SAnw.shift", "Shift", "Stmt", .immediate, "Transition a place from a named state to another named state."⟩,
-    ⟨"surface.SAnw.lcall", "Lcall", "Stmt", .immediate, "Call a library translator in statement position."⟩,
     ⟨"surface.SAnw.each", "Each", "Stmt", .immediate, "`traverse b [of e] over KIND of S by MODE [decreases …] [touches …] [invariant p] { … }`: binder, `o"⟩,
     ⟨"surface.SAnw.waive", "Waive", "Stmt", .immediate, "An assertion-check block with a list of named checks."⟩,
     ⟨"surface.SAnw.locks", "Locks", "Stmt", .immediate, "Execute a block holding the written lock, optionally shared."⟩,
@@ -93,7 +95,7 @@ def openLevel : List OpenForm :=
   [
     ⟨"surface.SAnw.emit", "Emit", "Stmt", .level, "Assign an atomic value with a written publication payload."⟩
   ]
-/-- 157 entries. -/
+/-- 155 entries. -/
 def openDraft : List OpenForm :=
   [
     ⟨"surface.XKind.all", "All", "Predicate (new)", .draft, "Universal quantification over the named domain."⟩,
@@ -178,7 +180,6 @@ def openDraft : List OpenForm :=
     ⟨"surface.SItemTief.callT", "CallT", "Decl", .draft, "Declare a syscall gate with its signature, ABI binding and clauses."⟩,
     ⟨"surface.SItemTief.varT", "VarT", "Decl", .draft, "`syscall V;`: a system call as a named variable (SYNTAX.md 12.3)."⟩,
     ⟨"surface.SItemTief.goalT", "GoalT", "Decl", .draft, "`target T;` (the selection) or `target T abi A arch X { V = … }` (the bindings)."⟩,
-    ⟨"surface.SItemTief.transT", "TransT", "Decl", .draft, "Define a library translator with its signature and body."⟩,
     ⟨"surface.SItemTief.gateT", "GateT", "Decl", .draft, "Enable a nested item only in a test build."⟩,
     ⟨"surface.SItemTief.pubT", "PubT", "Decl", .draft, "`pub item`: the item crosses the boundary of its project (its name is visible to a dependent project"⟩,
     ⟨"surface.SItemTief.adaptT", "AdaptT", "Decl", .draft, "An adapter `fn g(adaptparams) [-> T] [or R] from f [=> a [else (e) block]] clauses [prelude] body` ("⟩,
@@ -186,7 +187,6 @@ def openDraft : List OpenForm :=
     ⟨"surface.SItemTief.implGroupT", "ImplGroupT", "Decl", .draft, "A concrete type tuple, effect arguments and ordinary implementation functions."⟩,
     ⟨"surface.SItemTief.moduleTemplateT", "ModuleTemplateT", "Decl", .draft, "A parametric module template; instantiated before ordinary name resolution."⟩,
     ⟨"surface.SItemTief.moduleUseT", "ModuleUseT", "Decl", .draft, "A generative module application: each written alias owns fresh declarations."⟩,
-    ⟨"surface.SLibraryCall.mk", "Mk", "Ast", .draft, "The written library and function paths, ordinary arguments and balanced region tokens."⟩,
     ⟨"surface.SBoundedHeader.whileLoop", "WhileLoop", "Ast", .draft, "A while condition, operation bound and exceeded-handler path."⟩,
     ⟨"surface.SBoundedHeader.forRange", "ForRange", "Ast", .draft, "A loop binder, lower and exclusive upper bound, and optional label."⟩,
     ⟨"surface.SFunctionArgument.path", "Path", "Ast", .draft, "Refer to an existing static function by path."⟩,

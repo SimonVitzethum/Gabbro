@@ -181,17 +181,17 @@ def heldStep (c : Ctx) (hs : List Handle) : Ev → List Handle
   | .resetDev c' => if c' = c then [] else hs
   | .free c' h _ _ => if c' = c then hs.filter fun h' => h' ≠ h else hs
   | .grant c' d h _ _ => if d = c then h :: hs else if c' = c then hs.filter fun h' => h' ≠ h else hs
-  | .quarantine c' h => if c' = c then hs.filter fun h' => h' ≠ h else hs
-  | .revoke c' h => if c' = c then hs.filter fun h' => h' ≠ h else hs
-  | .protect c' h => if c' = c then hs.map fun h' =>
+  | .quarantine c' h .. => if c' = c then hs.filter fun h' => h' ≠ h else hs
+  | .revoke c' h .. => if c' = c then hs.filter fun h' => h' ≠ h else hs
+  | .protect c' h .. => if c' = c then hs.map fun h' =>
       if h'.base = h.base ∧ h'.gen = h.gen then { h' with write := false } else h'
       else hs
   | .share _ d h _ => if d = c then h :: hs else hs
-  | .endCtx c' => if c' = c then [] else hs
-  | .switchDomain c' _ => if c' = c then [] else hs
+  | .endCtx c' .. => if c' = c then [] else hs
+  | .switchDomain c' _ .. => if c' = c then [] else hs
   | .crash => []
   | .crashWarm => []
-  | .preempt c₀ c' hs' => if c' = c then [] else if c₀ = c then hs ++ hs' else hs
+  | .preempt c₀ c' hs' .. => if c' = c then [] else if c₀ = c then hs ++ hs' else hs
   | _ => hs
 /-- The handles context `c` holds before event `n`, in order: the events before `n` applied in the order of
     their indices, the order in which the run takes them. A `pick` reads its handle from this list. -/

@@ -5,15 +5,14 @@ public import Core.Trusted.Runs.Draws
 public import Core.Trusted.Runs.Shared
 
 /-
-  Probabilities over machine A; the legs are stated in `Goal.Legs`. A run is driven by an adversary
-  (below) that picks the next step; ending and expected bounds are claimed up to the first crash or
-  fault of memory. Only under row 17 (`Hw.freshRandom`) are random answers drawn afresh at declared
-  weights, independently of everything before; without it every payload is the adversary's
-  (replaying/correlated included). Probabilities are finite sums over the rationals. The
-  legs: every declared bound on ending, almost-sure ending and expected steps (for every adversary), and, for
+  Probabilities over machine A; the legs are stated in `Goal.Legs`. A run is driven by an adversary (below) that picks
+  the next step; ending and expected bounds are claimed up to the first crash or fault of memory. Only under row 17
+  (`Hw.freshRandom`) are random answers drawn afresh at declared weights, independently of everything before; without it
+  every payload is the adversary's (replaying/correlated included). Probabilities are finite sums over the rationals.
+  The legs: every declared bound on ending, almost-sure ending and expected steps (for every adversary), and, for
   adversaries that decide from their view only, differential privacy of the declared private sources and bounds on
   guessing a random secret.
--/
+ -/
 
 @[expose] public section
 
@@ -288,20 +287,19 @@ def ProgressEnabled (code : Code) (decl : Decl) (hw : Hw) (u : CSys) (c : Ctx) :
     state, as B's `StepsWithoutEndB` counts; starving a context that could progress, and stalling the
     context it waits for, are the fairness premise's affair, not this event's. -/
 def StepsWithoutEnd (code : Code) (decl : Decl) (hw : Hw) (u₀ : CSys) (c : Ctx) (n : Nat) (h : List Choice) : Prop :=
-  (n ≤ actsCount c h ∨ (∃ ch ∈ h, ∃ c₀ v d cell w rd, ch.1 = some (.act c₀ (some (.preempt c₀ c)) v d cell w rd)) ∨
+  (n ≤ actsCount c h ∨
+    (∃ ch ∈ h, ∃ c₀ v d cell w rd shp, ch.1 = some (.act c₀ (some (.preempt c₀ c shp)) v d cell w rd)) ∨
     ¬ ProgressEnabled code decl hw (lastState u₀ h) c) ∧
-    ∀ ch ∈ h, ∀ v d cell w rd, ch.1 ≠ some (.act c (some (.endCtx c)) v d cell w rd)
+    ∀ ch ∈ h, ∀ v d cell w rd shp, ch.1 ≠ some (.act c (some (.endCtx c shp)) v d cell w rd)
 
-/-- The probabilistic guarantees of `code` from `u₀` at level `ℓ`: the declared random weights are positive;
-    and for every valid adversary (letting each random answer arrive once per ask only where `hw` carries
-    row 17, `freshRandom`, and drawing a random answer's payload afresh at the declared weights only
-    there; without the field the payload is the adversary's, so every valid adversary counts, replaying
-    and correlated sources included), ending
-    and expected-step bounds hold up to the first crash or fault of memory (taken exactly when the hardware
-    has them), every private source is differentially private over the whole run (its sent messages with
-    their times, the shared timing cells and the enabled changes) against adversaries deciding from their
-    view, and no such adversary guesses a declared random secret above its declared probability over the
-    whole run. -/
+/-- The probabilistic guarantees of `code` from `u₀` at level `ℓ`: declared random weights positive; and
+    for every valid adversary (each random answer arriving once per ask only under row 17 `freshRandom`,
+    payload drawn afresh at the declared weights only there; without the field the payload is the
+    adversary's, so every valid adversary counts, replaying/correlated included), ending and expected-step
+    bounds hold to the first crash/memory fault (taken exactly when hardware has them), every private source
+    is differentially private over the whole run (sent messages with times, shared timing cells, enabled
+    changes) against adversaries deciding from their view, and no such adversary guesses a declared random
+    secret above its declared probability over the whole run. -/
 def ProbGuarantees (code : Code) (decl : Decl) (hw : Hw) (u₀ : CSys) (ℓ : Nat) : Prop :=
   (∀ q ws, decl.random q = ws → ws ≠ [] → 0 < ws.sum) ∧ ∀ A, A.ValidF hw.freshRandom code decl hw u₀ →
     (hw.freshRandom = true → A.OncePerAskF hw.freshRandom decl u₀) →

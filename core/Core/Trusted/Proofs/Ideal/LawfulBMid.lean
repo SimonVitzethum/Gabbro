@@ -16,9 +16,9 @@ end of the view), and as a two-run execution set they satisfy `DeterministicRuns
 effect. -/
 theorem trailingRecv_erfuellbar :
     ∃ x y : Execution,
-      x = Execution.ofList [Ev.endCtx 0, Ev.tick 0 1 false, Ev.touch 0 0 0, Ev.recv 0 ⟨0, 0, 0⟩]
+      x = Execution.ofList [Ev.endCtx 0 0, Ev.tick 0 1 false, Ev.touch 0 0 0, Ev.recv 0 ⟨0, 0, 0⟩]
           (fun _ => 0) ∧
-      y = Execution.ofList [Ev.endCtx 0, Ev.tick 0 1 false, Ev.touch 0 0 0] (fun _ => 0) ∧
+      y = Execution.ofList [Ev.endCtx 0 0, Ev.tick 0 1 false, Ev.touch 0 0 0] (fun _ => 0) ∧
       x.Complete (fun _ => false) ∧ y.Complete (fun _ => false) ∧
       (∀ i, x.event i ≠ some .crash) ∧ (∀ i, y.event i ≠ some .crash) ∧
       InputsAgree (fun _ => false) x y 0 id ∧
@@ -67,7 +67,7 @@ theorem trailingRecv_erfuellbar :
           rw [← Option.some.inj he] at hctx <;> exact hctx.symm
       · rw [henx i (by omega)] at he; cases he
     subst hc0
-    exact ⟨0, Or.inl he0⟩
+    exact ⟨0, 0, Or.inl he0⟩
   have hcompy : y.Complete (fun _ => false) := by
     intro c _ h
     obtain ⟨i, e, he, hctx, -⟩ := h
@@ -77,7 +77,7 @@ theorem trailingRecv_erfuellbar :
           rw [← Option.some.inj he] at hctx <;> exact hctx.symm
       · rw [heny i (by omega)] at he; cases he
     subst hc0
-    exact ⟨0, Or.inl hf0⟩
+    exact ⟨0, 0, Or.inl hf0⟩
   have hcoursetr : ∀ (a b : Execution),
       (∀ c n i, a.InCourse (fun _ => false) c n i ↔ b.InCourse (fun _ => false) c n i) →
       (∀ c n i, a.InCourse (fun _ => false) c n i → a.event i = b.event i) →
@@ -102,7 +102,7 @@ theorem trailingRecv_erfuellbar :
         have h0 := ((hincy c n i).mp hi).2.2; subst h0; rw [hf0, he0])
   have hren : ∀ (z : Execution),
       (∀ c n i, z.InCourse (fun _ => false) c n i ↔ (c = 0 ∧ n = 0 ∧ i = 0)) →
-      z.event 0 = some (Ev.endCtx 0) →
+      z.event 0 = some (Ev.endCtx 0 0) →
       ∀ (c n : Nat) (es : List Ev), z.CourseIn (fun _ => false) c n es →
         es.map (Ev.renamed id) = es := by
     intro z hinc hz c n es hc
@@ -116,7 +116,7 @@ theorem trailingRecv_erfuellbar :
       have h0 := ((hinc c n i).mp ((hm i).mp hi)).2.2
       subst h0
       rw [hz] at hie
-      have hrfl : e = Ev.endCtx 0 := Option.some.inj hie.symm
+      have hrfl : e = Ev.endCtx 0 0 := Option.some.inj hie.symm
       rw [hrfl]
       rfl
     rw [hcong, List.map_id]

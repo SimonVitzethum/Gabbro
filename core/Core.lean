@@ -162,6 +162,9 @@ public import Core.Trusted.Proofs.Axiomatic.Refutable.SecrecyRefutable
 public import Core.Trusted.Proofs.Axiomatic.SecrecySatisfiable
 public import Core.Trusted.Proofs.Axiomatic.SecrecySatisfiableB
 public import Core.Trusted.Proofs.Axiomatic.SecrecySatisfiableC
+public import Core.Trusted.Proofs.Axiomatic.Refutable.SecrecyRefutableA
+public import Core.Trusted.Proofs.Axiomatic.Refutable.SecrecyRefutableB1
+public import Core.Trusted.Proofs.Axiomatic.Refutable.SecrecyRefutableB2
 public import Core.Trusted.Proofs.Axiomatic.LegsRefutable
 public import Core.Trusted.Proofs.Axiomatic.LegsRefutableB
 public import Core.Trusted.Proofs.Axiomatic.Extra.LegsTwo
@@ -197,6 +200,7 @@ public import Core.Trusted.Proofs.Platform.BaseImpl.BaseExpr
 public import Core.Trusted.Proofs.Platform.Start
 public import Core.Trusted.Proofs.Axiomatic.Thread
 public import Core.Trusted.Proofs.Goal.Lengths
+public import Core.Trusted.Proofs.Goal.BlindContract
 public import Core.Trusted.Proofs.Goal.WaitsGroupNil
 public import Core.Trusted.Proofs.Goal.WaitsGroup
 public import Core.Trusted.Proofs.Goal.DmaSatisfiable
@@ -208,6 +212,7 @@ public import Core.Trusted.Goal.Legs
 public import Core.Trusted.Goal.Legs2
 public import Core.Trusted.Goal.LegsS
 public import Core.Trusted.Goal.StatementBase
+public import Core.Trusted.Goal.StatementNonVacuousHead
 public import Core.Trusted.Goal.StatementNonVacuous
 public import Core.Trusted.Goal.StatementNonVacuous2
 public import Core.Trusted.Goal.Statement

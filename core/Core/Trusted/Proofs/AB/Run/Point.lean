@@ -185,6 +185,36 @@ theorem shapeLab_after_take {dom : Ctx → Domain} {run : Run}
         joinLabel ((Execution.ofList (readRun (State.empty dom dR) [] run) dom dR).shapeAt τ) shp
       rw [ih (by omega)]
       rfl
+    | quarantine c via shp =>
+      show ((State.empty dom dR).after (run.take τ)).shapeLab ||| shp =
+        joinLabel ((Execution.ofList (readRun (State.empty dom dR) [] run) dom dR).shapeAt τ) shp
+      rw [ih (by omega)]
+      rfl
+    | revoke c via shp =>
+      show ((State.empty dom dR).after (run.take τ)).shapeLab ||| shp =
+        joinLabel ((Execution.ofList (readRun (State.empty dom dR) [] run) dom dR).shapeAt τ) shp
+      rw [ih (by omega)]
+      rfl
+    | preempt c c' shp =>
+      show ((State.empty dom dR).after (run.take τ)).shapeLab ||| shp =
+        joinLabel ((Execution.ofList (readRun (State.empty dom dR) [] run) dom dR).shapeAt τ) shp
+      rw [ih (by omega)]
+      rfl
+    | endCtx c shp =>
+      show ((State.empty dom dR).after (run.take τ)).shapeLab ||| shp =
+        joinLabel ((Execution.ofList (readRun (State.empty dom dR) [] run) dom dR).shapeAt τ) shp
+      rw [ih (by omega)]
+      rfl
+    | switchDomain c d shp =>
+      show ((State.empty dom dR).after (run.take τ)).shapeLab ||| shp =
+        joinLabel ((Execution.ofList (readRun (State.empty dom dR) [] run) dom dR).shapeAt τ) shp
+      rw [ih (by omega)]
+      rfl
+    | protect c via shp =>
+      show ((State.empty dom dR).after (run.take τ)).shapeLab ||| shp =
+        joinLabel ((Execution.ofList (readRun (State.empty dom dR) [] run) dom dR).shapeAt τ) shp
+      rw [ih (by omega)]
+      rfl
     | restore snap => exact absurd (hstep ▸ List.getElem_mem hτlt) (hres snap)
     | _ =>
       exact ih (by omega)
@@ -421,13 +451,13 @@ theorem emitCtx_of {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (h
         have hcr : run[m] = .crash := readStep_crash_inv heq.symm
         exact hnk m hm1 hm2 (by rw [List.getElem?_eq_getElem (by omega), hcr])
   endedB := by
-    intro c' hc' e heτ hev
-    have hrun : run[e]? = some (.endCtx c') ∨ ∃ c0, run[e]? = some (.preempt c0 c') := by
-      rcases hev with hev | ⟨c0, hs, hev⟩
+    intro c' hc' e shp heτ hev
+    have hrun : run[e]? = some (.endCtx c' shp) ∨ ∃ c0 shp, run[e]? = some (.preempt c0 c' shp) := by
+      rcases hev with hev | ⟨c0, hs, _shp, hev⟩
       · obtain ⟨hel, heq⟩ := reading_at hev
         left
         cases hr : run[e] with
-        | endCtx c'' =>
+        | endCtx c'' shp2 =>
             rw [hr] at heq
             simp only [readStep] at heq
             cases heq
@@ -438,16 +468,16 @@ theorem emitCtx_of {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (h
       · obtain ⟨hel, heq⟩ := reading_at hev
         right
         cases hr : run[e] with
-        | preempt c1 c2 =>
+        | preempt c1 c2 shp2 =>
             rw [hr] at heq
             simp only [readStep] at heq
             simp only [Ev.preempt.injEq] at heq
-            obtain ⟨rfl, rfl, _⟩ := heq
-            exact ⟨c0, by rw [List.getElem?_eq_getElem hel, hr]⟩
+            obtain ⟨rfl, rfl, _, _⟩ := heq
+            exact ⟨c0, shp2, by rw [List.getElem?_eq_getElem hel, hr]⟩
         | _ =>
             rw [hr] at heq
             simp only [readStep] at heq <;> cases heq
-    obtain ⟨k, hek, hkτ, hrk⟩ := ended_crash_origin dom run c' (not_mem_restore_of_cryptoHygienic h.guar.cryptoHygienic) τ (Nat.le_of_lt hτ) hc' e heτ hrun
+    obtain ⟨k, hek, hkτ, hrk⟩ := ended_crash_origin dom run c' (not_mem_restore_of_cryptoHygienic h.guar.cryptoHygienic) τ (Nat.le_of_lt hτ) hc' e shp heτ hrun
     exact ⟨k, hek, hkτ, reading_at_step hrk⟩
   shapeEq := shapeLab_after_take (not_mem_restore_of_cryptoHygienic h.guar.cryptoHygienic) τ (Nat.le_of_lt hτ)
   createdLab := fun cap => createdLabelAt_after_take (not_mem_restore_of_cryptoHygienic h.guar.cryptoHygienic) τ (Nat.le_of_lt hτ) cap
