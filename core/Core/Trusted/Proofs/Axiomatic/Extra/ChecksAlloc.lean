@@ -349,5 +349,29 @@ theorem storesWithinLabel_of (h : writesFit evs = true) : StoresWithinLabel (Exe
                exact hthis)
           · exfalso
             exact hnone j size owner l kind purpose st ⟨hji, Or.inl ⟨c, dur, ly, shp, hja⟩, hcells, hst⟩
+        | allocFresh c b size g owner l kind purpose dur ly shp content =>
+          simp only [isAllocOf, Bool.and_eq_true, decide_eq_true_eq] at hallocOf
+          obtain ⟨hb, hg⟩ := hallocOf
+          subst hb
+          subst hg
+          have hbad : ∀ k, j < k → k < i → ∀ b, evs[k]? = some b → replacesAt hh.base b = false := by
+            intro k hjk hki b hb
+            have hk := List.all_eq_true.mp hrange k (List.mem_range.mpr hki)
+            rw [hb] at hk
+            simp only [Option.elim_some, hjk, decide_true, Bool.true_and] at hk
+            cases hre : replacesAt hh.base b with
+            | false => rfl
+            | true => rw [hre] at hk; cases hk
+          obtain ⟨st, hcells, hst⟩ := cellsAt_allocFresh_current (j := j) (base := hh.base) (size := size)
+            (gen := hh.gen) hja hji hbad
+          rcases hcl with ⟨n, size', owner, kind', purpose, st', -, hcr, hcells',
+            hst'⟩ | ⟨hnone, hlb⟩
+          · rcases hcr with ⟨c', dur', ly', _, hn⟩ | ⟨c', dur', ly', _, cv, hn⟩ <;>
+              (have hthis := List.all_eq_true.mp hall _ (mem_of_event hn)
+               simp only [isAllocOf, labelAbove, decide_true, Bool.and_self, Bool.not_true, Bool.false_or,
+                 decide_eq_true_eq] at hthis
+               exact hthis)
+          · exfalso
+            exact hnone j size owner l kind purpose st ⟨hji, Or.inr ⟨c, dur, ly, shp, content, hja⟩, hcells, hst⟩
         | _ => simp only [isAllocOf, Bool.false_eq_true] at hallocOf
 
