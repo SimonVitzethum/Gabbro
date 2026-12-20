@@ -103,7 +103,7 @@ theorem r286race_evsA {M : CodeModel} (hE : M.elaborate = elaborateText) :
       dsimp only [r286raceA11, r286raceA10, r286raceA9, r286raceA8, r286raceA7, r286raceA6,
         r286raceA5, r286raceA4, r286raceA3, r286raceA2, r286raceA1, r286raceA0, r286raceSucc,
         r286raceLoadCtl, r286raceConstCtl, r286raceSpawnStep, r286raceStoreStep, r286raceSendStep,
-        Ctl.next, Ctl.set, Ctl.atJoin, upd, CodeModel.init, codeInit, Ctl.init]
+        Ctl.next, Ctl.set, Ctl.atJoin, upd, CodeModel.init, codeInit, Ctl.init, apply_ite]
     simp only [Ctl.atJoin, Ctl.ctlLab, hctl, List.filter_nil, List.foldl_nil]
   simp only [hshp]
   rw [readStep_loadA13 hE _ (by simp only [apply_durRegion, State.empty])]
