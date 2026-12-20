@@ -180,7 +180,7 @@ theorem replay_pm {h h' : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
             exact PmCorrSteps.append pm_corr_emit_act_some hcorr
           · rcases hrest with h5 | hrest
             · -- preempt of context 0
-              obtain ⟨d, cell, w, he, hpc4, -, -⟩ := h5
+              obtain ⟨d, cell, w, shp, he, hpc4, -, -⟩ := h5
               subst he
               have hpcval : (v0.ctl 0).pc = 8 := (pm_act_preempt_pc hf hc hu hstep).1
               have hpc2v : (v0.ctl 2).pc = (s0.ctl 2).pc := (pm_act_preempt_pc hf hc hu hstep).2
@@ -189,7 +189,7 @@ theorem replay_pm {h h' : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
                 rw [← hstartedEq]; exact hu.2.2.2.2.2.1 (Or.inl hpc4)
               have hend2' : u'.ref.ended 2 = false := by
                 rw [← hended2Eq]; exact hu.2.2.2.2.1 (Or.inr (Or.inr (Or.inr hpc4)))
-              obtain ⟨d', cell', w', v1', hstep1', hinv1', hpc1', -, hpc21'⟩ :=
+              obtain ⟨d', cell', w', v1', shp', hstep1', hinv1', hpc1', -, hpc21'⟩ :=
                 preempt_step_pm hf' hc' hu' hpc'0 hst2' hend2'
               obtain ⟨es'', v', hr', hinv', hpcEq', hpc2Eq', hstartedEq', hended2Eq', hended0Eq',
                 hspwEq', hcorr⟩ :=
@@ -208,14 +208,14 @@ theorem replay_pm {h h' : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
               exact PmCorrSteps.append pm_corr_emit_act_some hcorr
             · rcases hrest with h6 | hrest
               · -- stop of context 0
-                obtain ⟨d, cell, w, he, hpc7⟩ := h6
+                obtain ⟨d, cell, w, shp, he, hpc7⟩ := h6
                 subst he
                 obtain ⟨hpcval0, hendv, hpc2v⟩ := pm_act_stop0_pc hf hc hu hstep
                 have hend0 : s0.ref.ended 0 = false := (pm_stop0_started_ended hstep).2
                 have hend0' : u'.ref.ended 0 = false := by
                   rw [← hended0Eq]; exact hend0
                 have hpcval : (v0.ctl 0).pc = 10 := by rw [hpcval0]; exact hpc7
-                obtain ⟨d', cell', w', v1', hstep1', hinv1', hpc1', hend1', hpc21'⟩ :=
+                obtain ⟨d', cell', w', v1', shp', hstep1', hinv1', hpc1', hend1', hpc21'⟩ :=
                   stop0_step_pm hf' hc' hu' (by rw [← hpcEq]; exact hpc7) hend0'
                 obtain ⟨es'', v', hr', hinv', hpcEq', hpc2Eq', hstartedEq', hended2Eq', hended0Eq',
                   hspwEq', hcorr⟩ :=
