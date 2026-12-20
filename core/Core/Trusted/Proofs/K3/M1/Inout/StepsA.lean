@@ -19,7 +19,7 @@ open Gabbro.Core.Axiomatic
   holding its payload at the send. The acting case is in `Inout2/StepsActA.lean`.
 -/
 theorem cstep_inout_class {M : CodeModel} {txt : String} {base : Nat}
-    (F : InoutFacts M txt base) {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
+    (F : InoutFacts M txt base) {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false) (hstable : h.stableHw = true)
     {u : CSys} (hu : InoutInv base u) {e : Option CEv} {v : CSys}
     (hstep : CStep (M.code txt) (M.decl txt) h u e v) :
     InoutInv base v ∧ @InoutEvForm base u e ∧ (∀ st ∈ CEv.emit e, AllowedStepInout st) := by
@@ -36,8 +36,8 @@ theorem cstep_inout_class {M : CodeModel} {txt : String} {base : Nat}
     subst hc0
     exact cstep_inout_act F hf hc hu0 hout hstarted hended hinstr hexec
   | env houtStep =>
-    rcases outsideStep_inout_class F hf href houtStep with
-      (⟨c, m, rfl, hc0, hl, hp⟩ | rfl | ⟨l, rfl⟩ | ⟨l, rfl⟩)
+    rcases outsideStep_inout_class F hf hstable href houtStep with
+      (⟨c, m, rfl, hc0, hl, hp⟩ | rfl | ⟨l, rfl⟩ | ⟨l, rfl⟩ | ⟨d, rfl⟩)
     · subst hc0
       have href2 : InoutRefInv (Step.apply u.ref (.recv 0 m)) :=
         inoutRefInv_recv href hl hp
@@ -120,6 +120,16 @@ theorem cstep_inout_class {M : CodeModel} {txt : String} {base : Nat}
           ⟨l, rfl⟩)))))))))
       · refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
           ⟨l, rfl⟩)))))))))
+    · have href2 : InoutRefInv (Step.apply u.ref (.resetDev d)) :=
+        inoutRefInv_resetDev href d
+      refine ⟨⟨href2, hpcInv, hpcOther, hctlInvFull, hbaseCorr, haftInv, ?_, ?_, hsendCorr⟩,
+        ?_, allowed_emit_inout (base := base) (u := u) ?_⟩
+      · exact htakenLe
+      · exact hmsgMem
+      · refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (
+          Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (⟨d, rfl⟩)))))))))))
+      · refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (
+          Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (⟨d, rfl⟩)))))))))))
   | spec hfin hout hstarted hended hpcEq hwin htrans =>
     have hc0 := inout_ctx_eq_zero hu0 hstarted
     subst hc0
@@ -142,7 +152,14 @@ theorem cstep_inout_class {M : CodeModel} {txt : String} {base : Nat}
     · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl
         ⟨_, _, rfl⟩)))))))))
   | glitch hfin hcpu hout hstarted hended =>
-    rw [hc] at hcpu
-    cases hcpu
+    rcases hcpu with h | h
+    · rw [hc] at h; cases h
+    · rw [hstable] at h; cases h
+  | clockJump _ =>
+    refine ⟨hu0, ?_, allowed_emit_inout (base := base) (u := u) ?_⟩
+    · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (
+        Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (⟨_, _, rfl⟩))))))))))))
+    · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (
+        Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (⟨_, _, rfl⟩))))))))))))
 
 end Gabbro.Core.Goal.M1.Inout

@@ -45,7 +45,7 @@ theorem withDraw_inout {M : CodeModel} {txt : String} {base : Nat}
 /-- Every history a valid adversary reaches in the ask-once family keeps the
     invariant. -/
 theorem reached_inv_inout {M : CodeModel} {txt : String} {base : Nat}
-    (F : InoutFacts M txt base) {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
+    (F : InoutFacts M txt base) {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false) (hstable : h.stableHw = true)
     {A : Adversary} (hvalid : A.Valid (M.code txt) (M.decl txt) h (M.init txt)) :
     ∀ {hist : List Choice}, Reached (M.decl txt) (M.init txt) A hist →
       InoutInv base (lastState (M.init txt) hist) := by
@@ -66,7 +66,7 @@ theorem reached_inv_inout {M : CodeModel} {txt : String} {base : Nat}
       simp only [randomDraw_inout_none F, Option.map_none]
       rw [hlast]
       rcases hstep with hstep | ⟨-, hstate⟩
-      · exact (cstep_inout_class F hf hc ih hstep).1
+      · exact (cstep_inout_class F hf hc hstable ih hstep).1
       · rw [hstate]
         exact ih
 
@@ -166,14 +166,14 @@ theorem transient_det_inout {M : CodeModel} {txt : String} {base : Nat}
 /-- Every step of the ask-once family shows in its pick at every level: `pickOf`
     never erases its event, since receipts carry label `0`, which flows everywhere. -/
 theorem pickOf_ne_none_of_cstep_inout {M : CodeModel} {txt : String} {base : Nat}
-    (F : InoutFacts M txt base) {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
+    (F : InoutFacts M txt base) {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false) (hstable : h.stableHw = true)
     {u : CSys} (hu : InoutInv base u) {e : Option CEv} {v : CSys}
     (hs : CStep (M.code txt) (M.decl txt) h u e v) (ℓ : Nat) :
     pickOf ℓ (e, v) ≠ none := by
-  obtain ⟨-, hev, -⟩ := cstep_inout_class F hf hc hu hs
+  obtain ⟨-, hev, -⟩ := cstep_inout_class F hf hc hstable hu hs
   rcases hev with (⟨d, cell, w, rfl, -⟩ | ⟨d, cell, w, rfl, -⟩ | ⟨d, cell, w, rfl, -⟩ |
     ⟨vv, d, cell, w, rfl, -, -⟩ | ⟨d, cell, w, rfl, -⟩ | ⟨m, rfl, -, -⟩ | rfl | ⟨l, rfl⟩ |
-    ⟨pc, n, cell, w, sc, ds, rfl, -⟩ | ⟨cell, w, rfl⟩ | ⟨l, rfl⟩) <;>
+    ⟨pc, n, cell, w, sc, ds, rfl, -⟩ | ⟨cell, w, rfl⟩ | ⟨l, rfl⟩ | ⟨d, rfl⟩ | ⟨c, d, rfl⟩) <;>
     intro hcontra <;>
     simp only [pickOf] at hcontra <;>
     (try split at hcontra) <;>
@@ -182,7 +182,7 @@ theorem pickOf_ne_none_of_cstep_inout {M : CodeModel} {txt : String} {base : Nat
 /-- Two choices of valid adversaries from one invariant state in the ask-once family
     that match at every level are literally the same choice. -/
 theorem choice_eq_of_pickMatch_inout {M : CodeModel} {txt : String} {base : Nat}
-    (F : InoutFacts M txt base) {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
+    (F : InoutFacts M txt base) {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false) (hstable : h.stableHw = true)
     (ℓ : Nat) {u : CSys} (hu : InoutInv base u) {a b : Choice}
     (ha : CStepOrWait (M.code txt) (M.decl txt) h u a.1 a.2)
     (hb : CStepOrWait (M.code txt) (M.decl txt) h u b.1 b.2)
@@ -214,17 +214,18 @@ theorem choice_eq_of_pickMatch_inout {M : CodeModel} {txt : String} {base : Nat}
               simp only [actOf] at hact1
               cases hact1
           | glitch fa2 cpu2 fo2 fs2 fe2 =>
-              rw [hc] at cpu2
-              cases cpu2
+              rcases cpu2 with h | h
+              · rw [hc] at h; cases h
+              · rw [hstable] at h; cases h
       | env hout1 =>
           cases hstepb with
           | act fa2 fo2 fs2 fe2 hinstr2 hexec2 =>
               simp only [actOf] at hact1
               cases hact1
           | env hout2 =>
-              rcases outsideStep_inout_class F hf hu.1 hout1 with
+              rcases outsideStep_inout_class F hf hstable hu.1 hout1 with
                 (⟨c1, m1, rfl, rfl, hla, -⟩ | rfl | ⟨l1, rfl⟩ | ⟨l3, rfl⟩) <;>
-              rcases outsideStep_inout_class F hf hu.1 hout2 with
+              rcases outsideStep_inout_class F hf hstable hu.1 hout2 with
                 (⟨c2, m2, rfl, rfl, hlb, -⟩ | rfl | ⟨l2, rfl⟩ | ⟨l4, rfl⟩)
               · have hpe := hpick1 rfl rfl
                 simp only [pickOf, hla, hlb, Flows, Nat.zero_and, ↓reduceIte,
@@ -278,7 +279,7 @@ theorem choice_eq_of_pickMatch_inout {M : CodeModel} {txt : String} {base : Nat}
                 rfl
           | spec fa2 fo2 fs2 fe2 hpc2 hn2 htrans2 =>
               have hpe := hpick1 rfl rfl
-              rcases outsideStep_inout_class F hf hu.1 hout1 with
+              rcases outsideStep_inout_class F hf hstable hu.1 hout1 with
                 (⟨c1, m1, rfl, rfl, hla, -⟩ | rfl | ⟨l1, rfl⟩ | ⟨l3, rfl⟩) <;>
               simp only [pickOf] at hpe <;>
               (try split at hpe) <;>
@@ -286,23 +287,24 @@ theorem choice_eq_of_pickMatch_inout {M : CodeModel} {txt : String} {base : Nat}
                 at hpe
           | noise ht2 =>
               have hpe := hpick1 rfl rfl
-              rcases outsideStep_inout_class F hf hu.1 hout1 with
+              rcases outsideStep_inout_class F hf hstable hu.1 hout1 with
                 (⟨c1, m1, rfl, rfl, hla, -⟩ | rfl | ⟨l1, rfl⟩ | ⟨l3, rfl⟩) <;>
               simp only [pickOf] at hpe <;>
               (try split at hpe) <;>
               simp only [Option.some.injEq, CEv.env.injEq, CEv.noise.injEq, reduceCtorEq]
                 at hpe
           | glitch fa2 cpu2 fo2 fs2 fe2 =>
-              rw [hc] at cpu2
-              cases cpu2
+              rcases cpu2 with h | h
+              · rw [hc] at h; cases h
+              · rw [hstable] at h; cases h
       | spec fa1 fo1 fs1 fe1 hpc1 hn1 htrans1 =>
           cases hstepb with
           | act fa2 fo2 fs2 fe2 hinstr2 hexec2 =>
               simp only [actOf] at hact1
               cases hact1
           | env hout2 =>
-              rcases outsideStep_inout_class F hf hu.1 hout2 with
-                (⟨c2, m2, rfl, rfl, hlb, -⟩ | rfl | ⟨l2, rfl⟩ | ⟨l4, rfl⟩) <;>
+              rcases outsideStep_inout_class F hf hstable hu.1 hout2 with
+                (⟨c2, m2, rfl, rfl, hlb, -⟩ | rfl | ⟨l2, rfl⟩ | ⟨l4, rfl⟩ | ⟨d2, rfl⟩) <;>
               (have hpe := hpick1 rfl rfl
                simp only [pickOf] at hpe
                (try split at hpe) <;> cases hpe)
@@ -322,16 +324,17 @@ theorem choice_eq_of_pickMatch_inout {M : CodeModel} {txt : String} {base : Nat}
               have hpe := hpick1 rfl rfl
               simp only [pickOf, Option.some.injEq] at hpe <;> cases hpe
           | glitch fa2 cpu2 fo2 fs2 fe2 =>
-              rw [hc] at cpu2
-              cases cpu2
+              rcases cpu2 with h | h
+              · rw [hc] at h; cases h
+              · rw [hstable] at h; cases h
       | noise ht1 =>
           cases hstepb with
           | act fa2 fo2 fs2 fe2 hinstr2 hexec2 =>
               simp only [actOf] at hact1
               cases hact1
           | env hout2 =>
-              rcases outsideStep_inout_class F hf hu.1 hout2 with
-                (⟨c2, m2, rfl, rfl, hlb, -⟩ | rfl | ⟨l2, rfl⟩ | ⟨l4, rfl⟩) <;>
+              rcases outsideStep_inout_class F hf hstable hu.1 hout2 with
+                (⟨c2, m2, rfl, rfl, hlb, -⟩ | rfl | ⟨l2, rfl⟩ | ⟨l4, rfl⟩ | ⟨d2, rfl⟩) <;>
               (have hpe := hpick1 rfl rfl
                simp only [pickOf] at hpe
                (try split at hpe) <;> cases hpe)
@@ -344,11 +347,13 @@ theorem choice_eq_of_pickMatch_inout {M : CodeModel} {txt : String} {base : Nat}
               obtain ⟨rfl, rfl⟩ := hpe
               rfl
           | glitch fa2 cpu2 fo2 fs2 fe2 =>
-              rw [hc] at cpu2
-              cases cpu2
+              rcases cpu2 with h | h
+              · rw [hc] at h; cases h
+              · rw [hstable] at h; cases h
       | glitch fa1 cpu1 fo1 fs1 fe1 =>
-          rw [hc] at cpu1
-          cases cpu1
+          rcases cpu1 with h | h
+          · rw [hc] at h; cases h
+          · rw [hstable] at h; cases h
     · change eb = none at heb
       change vb = u at hvb
       have hacta : actOf ea = none := by
@@ -361,13 +366,13 @@ theorem choice_eq_of_pickMatch_inout {M : CodeModel} {txt : String} {base : Nat}
       have hpa : pickOf ℓ (ea, va) = none := by
         rw [hpe, heb]
         rfl
-      exact (pickOf_ne_none_of_cstep_inout F hf hc hu hstepa ℓ hpa).elim
+      exact (pickOf_ne_none_of_cstep_inout F hf hc hstable hu hstepa ℓ hpa).elim
   · change ea = none at hea
     change va = u at hva
     subst hea
     rcases hb with hstepb | ⟨heb, hvb⟩
     · have hpe := hpick1 rfl rfl
-      exact (pickOf_ne_none_of_cstep_inout F hf hc hu hstepb ℓ hpe.symm).elim
+      exact (pickOf_ne_none_of_cstep_inout F hf hc hstable hu hstepb ℓ hpe.symm).elim
     · change eb = none at heb
       change vb = u at hvb
       subst heb

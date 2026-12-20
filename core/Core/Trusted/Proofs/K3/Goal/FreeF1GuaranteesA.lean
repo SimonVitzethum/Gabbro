@@ -392,7 +392,7 @@ theorem k3m1_p_blind_aGuaranteesFree {M : CodeModel} (hE : ∀ q, M.elaborate q 
     (hr : ReachesBy (M.step p_blind h) ⟨s, ctl, fun _ => 0, []⟩ es u) :
     M.AGuaranteesFrom p_blind h s es :=
   f1_aGuaranteesFree hE pBlind_devices pBlind_instr pBlind_entry pBlind_domains
-    pBlind_text.2.2.2.2 pBlind_declFacts (by decide) hf hc (hrows.1 29 (by rw [pBlind_rowsOf hE]; exact List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ List.mem_cons_self))))))) hs
+    pBlind_text.2.2.2.2 pBlind_declFacts (by decide) hf hc (hrows.1 29 (by rw [pBlind_rowsOf hE]; exact List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ List.mem_cons_self)))))) hs
     (fun c => (congrFun hdom c).trans (pBlind_domains c))
     (hdurr.trans pBlind_text.2.2.2.2) hctl hr
 
