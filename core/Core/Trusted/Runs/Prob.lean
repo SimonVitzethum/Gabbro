@@ -4,7 +4,7 @@ public import Core.Trusted.Runs.Fair
 public import Core.Trusted.Runs.Draws
 public import Core.Trusted.Runs.Shared
 
-
+/-
   Probabilities over machine A; the legs are stated in `Goal.Legs`. A run is driven by an adversary (below) that picks
   the next step; ending and expected bounds are claimed up to the first crash or fault of memory. Only under row 17
   (`Hw.freshRandom`) are random answers drawn afresh at declared weights, independently of everything before; without it

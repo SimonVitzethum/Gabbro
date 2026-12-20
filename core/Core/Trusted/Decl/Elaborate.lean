@@ -2,7 +2,7 @@ module
 
 public import Core.Trusted.Decl.Form
 
-
+/-
   The trusted elaboration of a program text, the reading the goal states (PERFECT-MODEL §8.7): the text is read into the
   forms of its lines (`lineForms`), each line elaborates to its fragment, and the fragments are placed one after another
   (`placed`): instruction forms, assignments of expressions, and the lines of blocks (`if`, `else`, `while`, `end`). A

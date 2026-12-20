@@ -5,7 +5,7 @@ public import Core.Trusted.Axiomatic.Timing
 public import Core.Trusted.Axiomatic.Liveness
 public import Core.Trusted.Platform.Hardware
 
-
+/-
   Noninterference over machine B, for every observer level `ℓ`. The observer at level `ℓ` is all outside parties whose
   clearance is at most `ℓ`, together. It sees, each with the time at which it happens: every send on a channel up to `ℓ`
   that is not a declared release (declared for a context and a channel; a merely marked send is seen), every question to

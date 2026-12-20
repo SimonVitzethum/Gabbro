@@ -3,7 +3,7 @@ module
 public import Core.Trusted.Axiomatic.Behaviour
 public import Core.Trusted.Decl
 
-
+/-
   Confinement of components: a context with a declared reach sends only on the channels and asks only the questions of
   its reach, passes no handle to an outside party or a declared device (the goal names devices as outside here), starts
   only contexts whose declared reach lies within its own, and forces no context out (a forced exit hands it the victim's

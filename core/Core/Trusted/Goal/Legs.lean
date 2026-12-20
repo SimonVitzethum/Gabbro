@@ -27,7 +27,7 @@ public import Core.Trusted.Platform.S.Rules
 public import Core.Trusted.Runs.OnS
 public import Core.Trusted.Axiomatic.FlowB
 
-
+/-
   The goal. Model = language: elaborated code and checker are computable functions of the text (guard refuses a goal
   theorem over an uncomputed model). Declarations/start domains/releases/selected rows are read from the text by the
   trusted base (`Decl.Text`); accepted programs declare only listed forms. Text fixes what the outside cannot choose:

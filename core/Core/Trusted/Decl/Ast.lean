@@ -4,7 +4,7 @@ public import Core.Trusted.Decl.TextWords
 public import Core.Trusted.Decl.WellFormed
 public import Core.Trusted.Instr
 
-
+/-
   The surface AST of the language at skeleton depth (PERFECT-MODEL §8, M1 foundations): one form per program line, each
   form carrying the operands its words name — a decimal word is the number itself, any other word in a register position
   is the register the text names there. The forms are data; what they mean is their elaboration into the instruction

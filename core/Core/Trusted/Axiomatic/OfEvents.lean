@@ -2,7 +2,7 @@ module
 
 public import Core.Trusted.Axiomatic.Consistent
 
-
+/-
   The event graph of a sequential interleaving. A run of a machine that executes one step at a time is a list of events;
   machine B reads it as a graph: events of one context are ordered by their position, a lock is handed from each release
   to the next acquire of the same lock a marked point to every later requirement of it and a granted handle to every

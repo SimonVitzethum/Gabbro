@@ -3,7 +3,7 @@ module
 public import Core.Trusted.Decl
 public import Core.Trusted.Platform.Devices
 
-
+/-
   The declarations of a program, read from its text by the trusted base itself, so no elaboration stands between what
   the programmer wrote and what the guarantees are measured against. A declaration is a line whose first word is
   `declare`; every other line belongs to the language and is not read here. Words are separated by spaces and tabs,

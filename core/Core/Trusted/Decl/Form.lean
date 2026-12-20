@@ -3,7 +3,7 @@ module
 public import Core.Trusted.Decl.Ast
 public import Core.Trusted.Decl.TextWords
 
-
+/-
   The forms of a program text and their fragments (PERFECT-MODEL §8.7). A program line is an instruction form (`Stmt`),
   an assignment `r = e` of an expression, or a line of a block: `if r {`, `} else {`, `while r {`, `}`. Each line
   elaborates to a fragment of instructions, and the fragments are placed one after another in line order, every line at

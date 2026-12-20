@@ -2,7 +2,7 @@ module
 
 public import Core.Trusted.Runs.Prob
 
-
+/-
   Noninterference in probability. Possibilistic noninterference compares sets of runs, so a leak through how likely a
   run is (a scheduler or an outside whose choices depend on timing, random answers that mix with secrets) passes it.
   Here a run is driven by an adversary that decides from what the observer at level `ℓ` sees (`obs`, for the goal

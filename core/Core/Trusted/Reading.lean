@@ -5,7 +5,7 @@ public import Core.Trusted.Runs.CodeTransient
 public import Core.Trusted.Axiomatic.Thread
 public import Core.Trusted.Axiomatic.OfEvents
 
-
+/-
   The reading of a run of machine A as a run of machine B, and the statement that B does not admit too little: every run
   of A that keeps A's guarantees, crashes included, read event by event, is an execution of B of the same code. The
   reading is part of the trusted base: the goal names it. A step becomes the event of the same kind; an allocation gets
