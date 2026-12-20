@@ -294,7 +294,6 @@ theorem agree_cryptoHygiene {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run 
     exact ⟨k, crypto_updates_of_converges hR hrk hconv, hik, hkj⟩
   · obtain ⟨hk, hs⟩ := reading_at (he : (readRun (State.empty dom dR) [] run)[i]? = _)
     have hc := allSteps_at hR.guar.cryptoHygienic.1 hk
-    rw [List.getElem?_eq_getElem hk] at hc
     revert hs hc
     generalize run[i] = st
     intro hs hc
