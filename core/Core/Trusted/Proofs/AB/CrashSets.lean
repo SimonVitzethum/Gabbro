@@ -56,9 +56,9 @@ theorem sets_iff {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR 
             · rw [show a + 1 + 0 = a + 1 from rfl, after_succ _ run hal]
               rw [List.getElem?_eq_getElem hal] at hr'
               rw [Option.some.inj hr']
-              show (fun l g => if l = base ∧ g = (((State.empty dom dR).after (run.take a)).cells base).elim 0
+              show (if base = base ∧ gen = (((State.empty dom dR).after (run.take a)).cells base).elim 0
                   (fun cell => cell.gen + 1) then c
-                else ((State.empty dom dR).after (run.take a)).creator l g) base gen = c
+                else ((State.empty dom dR).after (run.take a)).creator base gen) = c
               rw [if_pos ⟨rfl, hgen'⟩]
           · obtain ⟨kd', ex, shp', cv', hr', hgen', -⟩ := run_allocFresh_of hea
             have hal : a < run.length := (List.getElem?_eq_some_iff.mp hr').1
@@ -69,9 +69,9 @@ theorem sets_iff {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR 
             · rw [show a + 1 + 0 = a + 1 from rfl, after_succ _ run hal]
               rw [List.getElem?_eq_getElem hal] at hr'
               rw [Option.some.inj hr']
-              show (fun l g => if l = base ∧ g = (((State.empty dom dR).after (run.take a)).cells base).elim 0
+              show (if base = base ∧ gen = (((State.empty dom dR).after (run.take a)).cells base).elim 0
                   (fun cell => cell.gen + 1) then c
-                else ((State.empty dom dR).after (run.take a)).creator l g) base gen = c
+                else ((State.empty dom dR).after (run.take a)).creator base gen) = c
               rw [if_pos ⟨rfl, hgen'⟩]
         | succ d' ih =>
           intro hd'
@@ -91,12 +91,16 @@ theorem sets_iff {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR 
                     ((((State.empty dom dR).after (run.take (a + 1 + d'))).cells base).elim 0
                       (fun cell => cell.gen + 1)) _ _ _ _ _ _ shp₂) :=
                 ev_of_run (by rw [hget, hst])
-              exact ((huniq (a + 1 + d') c₂ sz₂ _ _ _ _ _ _ _ _ _ (by omega) (by omega)).1 hev).elim
+              exact ((huniq (a + 1 + d') c₂ sz₂ _ _ _ _ _ _ _ _ (by omega) (by omega)).1 hev).elim
             · rw [apply_alloc_cells, if_neg hb]
               exact ⟨cellu, hc, hg, hsz, by
-                have hcr2 := hcr
-                rw [apply_alloc_cells, if_neg hb] at hcr2
-                exact hcr2⟩
+                show (if base = b₂ ∧ cellu.gen =
+                    (((State.empty dom dR).after (run.take (a + 1 + d'))).cells b₂).elim 0
+                      (fun cell => cell.gen + 1) then c₂
+                  else ((State.empty dom dR).after (run.take (a + 1 + d'))).creator base
+                    cellu.gen) = c
+                rw [if_neg (fun h => hb h.1)]
+                exact hcr⟩
           | allocFresh c₂ b₂ sz₂ lb₂ kd₂ p₂ du₂ ly₂ ex₂ shp₂ content₂ =>
             by_cases hb : base = b₂
             · subst hb
@@ -105,51 +109,40 @@ theorem sets_iff {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR 
                     ((((State.empty dom dR).after (run.take (a + 1 + d'))).cells base).elim 0
                       (fun cell => cell.gen + 1)) _ _ _ _ _ _ shp₂ content₂) :=
                 ev_of_run (by rw [hget, hst])
-              exact ((huniq (a + 1 + d') c₂ sz₂ _ _ _ _ _ _ _ _ _ (by omega) (by omega)).2 content₂ hev).elim
+              exact ((huniq (a + 1 + d') c₂ sz₂ _ _ _ _ _ _ _ _ (by omega) (by omega)).2 content₂ hev).elim
             · rw [apply_allocFresh_cells, if_neg hb]
               exact ⟨cellu, hc, hg, hsz, by
-                have hcr2 := hcr
-                rw [apply_allocFresh_cells, if_neg hb] at hcr2
-                exact hcr2⟩
+                show (if base = b₂ ∧ cellu.gen =
+                    (((State.empty dom dR).after (run.take (a + 1 + d'))).cells b₂).elim 0
+                      (fun cell => cell.gen + 1) then c₂
+                  else ((State.empty dom dR).after (run.take (a + 1 + d'))).creator base
+                    cellu.gen) = c
+                rw [if_neg (fun h => hb h.1)]
+                exact hcr⟩
           | free c₂ via du₂ shp₂ =>
             rw [apply_free_cells]
             split
             · next hb =>
-              exact ⟨{ cellu with state := .freed }, by rw [if_pos hb, hc], hg, hsz, by
-                rw [if_pos hb, hc] at hcr
-                exact hcr⟩
-            · exact ⟨cellu, by rw [if_neg ‹base ≠ via.loc›, hc], hg, hsz, by
-                rw [if_neg ‹base ≠ via.loc›, hc] at hcr
-                exact hcr⟩
+              exact ⟨{ cellu with state := .freed }, by rw [← hb, hc], hg, hsz, hcr⟩
+            · exact ⟨cellu, hc, hg, hsz, hcr⟩
           | quarantine c₂ via =>
             rw [apply_quarantine_cells]
             split
             · next hb =>
-              exact ⟨{ cellu with state := .quarantined }, by rw [if_pos hb, hc], hg, hsz, by
-                rw [if_pos hb, hc] at hcr
-                exact hcr⟩
-            · exact ⟨cellu, by rw [if_neg ‹base ≠ via.loc›, hc], hg, hsz, by
-                rw [if_neg ‹base ≠ via.loc›, hc] at hcr
-                exact hcr⟩
+              exact ⟨{ cellu with state := .quarantined }, by rw [← hb, hc], hg, hsz, hcr⟩
+            · exact ⟨cellu, hc, hg, hsz, hcr⟩
           | revoke c₂ via =>
             rw [apply_revoke_cells]
             split
             · next hb =>
-              exact ⟨{ cellu with state := .revoked }, by rw [if_pos hb, hc], hg, hsz, by
-                rw [if_pos hb, hc] at hcr
-                exact hcr⟩
-            · exact ⟨cellu, by rw [if_neg ‹base ≠ via.loc›, hc], hg, hsz, by
-                rw [if_neg ‹base ≠ via.loc›, hc] at hcr
-                exact hcr⟩
+              exact ⟨{ cellu with state := .revoked }, by rw [← hb, hc], hg, hsz, hcr⟩
+            · exact ⟨cellu, hc, hg, hsz, hcr⟩
           | crash =>
             rw [apply_crash_cells, hc]
             exact ⟨{ cellu with state := .freed }, rfl, hg, hsz, hcr⟩
           | _ =>
             rw [apply_cells_other _ _ (by cases hst <;> rfl)]
-            exact ⟨cellu, hc, hg, hsz, by
-              have hcr2 := hcr
-              rw [apply_cells_other _ _ (by cases hst <;> rfl)] at hcr2
-              exact hcr2⟩
+            exact ⟨cellu, hc, hg, hsz, hcr⟩
       obtain ⟨cellu, hcellu, hgencell, hszcell, hcr⟩ := hpers (u - (a + 1)) (by omega)
       rw [show a + 1 + (u - (a + 1)) = u by omega] at hcellu hcr
       exact ⟨_, hr, base, cellu, hcellu, by rw [hgencell]; exact hcr.trans hcd.symm, hb1, by rw [hgencell]; exact hb2⟩
@@ -271,7 +264,8 @@ theorem sets_iff {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR 
         rcases hra with hra | ⟨content, hra⟩
         · exact ⟨cellu.size, by rw [hra]; rfl⟩
         · exact ⟨cellu.size, by rw [hra]; rfl⟩
-      classical
+      letI : DecidablePred (fun k => ∃ sz, (run[k]?).bind Step.allocExtent = some (b, sz)) :=
+        fun k => Classical.propDecidable _
       set m := Nat.findGreatest (fun k => ∃ sz, (run[k]?).bind Step.allocExtent = some (b, sz)) u with hmdef
       have hmP : ∃ sz, (run[m]?).bind Step.allocExtent = some (b, sz) :=
         Nat.findGreatest_spec (P := fun k => ∃ sz, (run[k]?).bind Step.allocExtent = some (b, sz)) (by omega : a ≤ u) hPa
