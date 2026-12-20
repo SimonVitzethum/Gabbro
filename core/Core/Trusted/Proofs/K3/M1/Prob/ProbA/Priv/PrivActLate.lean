@@ -83,7 +83,7 @@ theorem priv_act_class_late {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFault
     · rcases hpcr with h1 | h1 | h1 | h1 | h1 | h1 | h1 | h1 <;> omega
     · rcases hpcr with h1 | h1 | h1 | h1 | h1 | h1 | h1 | h1 <;> omega
     · rcases hpcr with h1 | h1 | h1 | h1 | h1 | h1 | h1 | h1 <;> omega
-    · -- const `3` at `23` to `24`
+    · -- const `3`
       rw [hpc, priv_instr_elab] at hinstr
       simp only [show ¬(pPrivD.length + 19 = pPrivD.length) by omega,
         show ¬(pPrivD.length + 19 = pPrivD.length + 1) by omega,
@@ -123,7 +123,7 @@ theorem priv_act_class_late {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFault
       · exact congrArg (· + 1) hpc
       · show upd ((u.ctl 0).atJoin (elaborateText p_priv)).reg 3 (0 % 2 ^ 64) 3 = 0
         rw [updAtSelf]
-    · -- const `4` at `24` to `25`
+    · -- const `4`
       rw [hpc, priv_instr_elab] at hinstr
       simp only [show ¬(pPrivD.length + 20 = pPrivD.length) by omega,
         show ¬(pPrivD.length + 20 = pPrivD.length + 1) by omega,
@@ -166,7 +166,7 @@ theorem priv_act_class_late {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFault
       · exact congrArg (· + 1) hpc
       · show upd ((u.ctl 0).atJoin ( elaborateText p_priv)).reg 4 (0 % 2 ^ 64) 4 = 0
         rw [updAtSelf]
-    · -- const `7` at `25` to `26`
+    · -- const `7`
       rw [hpc, priv_instr_elab] at hinstr
       simp only [show ¬(pPrivD.length + 21 = pPrivD.length) by omega,
         show ¬(pPrivD.length + 21 = pPrivD.length + 1) by omega,
@@ -209,7 +209,7 @@ theorem priv_act_class_late {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFault
       · exact congrArg (· + 1) hpc
       · show upd ((u.ctl 0).atJoin (elaborateText p_priv)).reg 7 (0 % 2 ^ 64) 7 = 0
         rw [updAtSelf]
-    · -- const `8` at `26` to `27`
+    · -- const `8`
       rw [hpc, priv_instr_elab] at hinstr
       simp only [show ¬(pPrivD.length + 22 = pPrivD.length) by omega,
         show ¬(pPrivD.length + 22 = pPrivD.length + 1) by omega,
@@ -254,7 +254,7 @@ theorem priv_act_class_late {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFault
       · exact congrArg (· + 1) hpc
       · show upd ((u.ctl 0).atJoin (elaborateText p_priv)).reg 8 (0 % 2 ^ 64) 8 = 0
         rw [updAtSelf]
-    · -- const `9` at `27` to `28`
+    · -- const `9`
       rw [hpc, priv_instr_elab] at hinstr
       simp only [show ¬(pPrivD.length + 23 = pPrivD.length) by omega,
         show ¬(pPrivD.length + 23 = pPrivD.length + 1) by omega,
@@ -299,7 +299,7 @@ theorem priv_act_class_late {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFault
       · exact congrArg (· + 1) hpc
       · show upd ((u.ctl 0).atJoin (elaborateText p_priv)).reg 9 (0 % 2 ^ 64) 9 = 0
         rw [updAtSelf]
-    · -- send at `28` to `29`
+    · -- send
       rw [hpc, priv_instr_elab] at hinstr
       simp only [show ¬(pPrivD.length + 24 = pPrivD.length) by omega,
         show ¬(pPrivD.length + 24 = pPrivD.length + 1) by omega,
