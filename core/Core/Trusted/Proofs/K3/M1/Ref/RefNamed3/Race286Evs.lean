@@ -116,7 +116,7 @@ theorem r286race_evsA {M : CodeModel} (hE : M.elaborate = elaborateText) :
       show ((r286raceA15 (M := M)).ctl 0).ctl = [] from rfl,
       List.filter_nil, List.foldl_nil]
   simp only [hshp]
-  exact rfl
+  simp only [AB.readRun, r286raceRunEvsA, List.nil_append, List.singleton_append, List.cons_append]
 
 /-- The events read off trace B are the explicit list. -/
 theorem r286race_evsB {M : CodeModel} (hE : M.elaborate = elaborateText) :
@@ -153,6 +153,6 @@ theorem r286race_evsB {M : CodeModel} (hE : M.elaborate = elaborateText) :
       show ((r286raceB13 (M := M)).ctl 1).ctl = [] from rfl,
       List.filter_nil, List.foldl_nil]
   simp only [hshp]
-  exact rfl
+  simp only [AB.readRun, r286raceRunEvsB, List.nil_append, List.singleton_append, List.cons_append]
 
 end Gabbro.Core.Goal.M1.RefNamed
