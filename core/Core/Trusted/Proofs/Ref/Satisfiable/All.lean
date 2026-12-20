@@ -207,10 +207,13 @@ theorem devRun_memorySafe : MemorySafe (State.empty fun _ => 0) devRun := by
   refine allSteps_step ⟨fun _ _ h => (by cases h), fun _ h => (by cases h), fun h => (by cases h), by omega,
     by omega, fun off ty w _ hl => ⟨secretLayout_pos off ty w hl, secretLayout_fits off ty w hl⟩,
     fun _ _ hd => (by cases hd)⟩ ?_
-  refine allSteps_step ⟨rfl, ⟨List.Mem.head _, ⟨_, rfl, rfl, rfl⟩⟩, by omega,
-    ⟨_, rfl, by omega, by omega, rfl, rfl, rfl, by omega⟩⟩ ?_
+  refine allSteps_step ⟨rfl, ⟨List.Mem.head _, ⟨_, rfl, rfl, rfl⟩⟩,
+    by show (0 : Nat) < 2 ^ 64; omega,
+    ⟨_, rfl, by exact Nat.le_refl _, by show (0 : Nat) < 0 + 1; omega, rfl, rfl, rfl,
+      by show (0 : Nat) - 0 + 1 ≤ 1; omega⟩⟩ ?_
   refine allSteps_step ⟨0, ⟨0, 0, true⟩, _, rfl, rfl, ⟨List.Mem.head _, ⟨_, rfl, rfl, rfl⟩⟩, rfl,
-    ⟨_, rfl, by omega, by omega, rfl, rfl, rfl, by omega⟩⟩ ?_
+    ⟨_, rfl, by exact Nat.le_refl _, by show (0 : Nat) < 0 + 1; omega, rfl, rfl,
+      by show (0 : Nat) - 0 + 1 ≤ 1; omega⟩⟩ ?_
   exact allSteps_step True.intro (allSteps_done _)
 
 /-- The device run stores nothing above its cell's label (label `0` throughout). -/
@@ -222,7 +225,8 @@ theorem devRun_noDownFlow : NoDownFlow (State.empty fun _ => 0) devRun := by
 /-- Every access of the device run is typed: the device write hits the slot its cell declares. -/
 theorem devRun_typed : TypedRun (State.empty fun _ => 0) devRun := by
   unfold TypedRun devRun
-  refine allSteps_step True.intro (allSteps_step ⟨_, rfl, by omega, rfl, fun _ => rfl, by omega, by omega⟩
+  refine allSteps_step True.intro (allSteps_step ⟨_, rfl, by exact Nat.le_refl _, rfl, fun _ => rfl,
+    by show (0 : Nat) < 1; omega, by show (0 : Nat) - 0 + 1 ≤ 1; omega⟩
     (allSteps_step True.intro (allSteps_step True.intro (allSteps_done _))))
 
 /-- The device write stores data within its cell's label. -/
