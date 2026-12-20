@@ -116,8 +116,7 @@ theorem allocRequests_eq_of_corr {x y : Execution} (hsize : x.size = y.size)
             · rfl
       · cases hx : x.event i with
         | none =>
-          rw [hnone i hx]
-          simp only [Execution.shapeAt, hshape]
+          simp only [Execution.shapeAt, hx, hnone i hx, hshape]
         | some a =>
           cases hy : y.event i with
           | none => rw [hnone' i hy] at hx; cases hx
@@ -138,7 +137,9 @@ theorem allocRequests_eq_of_corr {x y : Execution} (hsize : x.size = y.size)
     | some a' =>
       rcases hcorr i hx hy with ⟨c, m, m', rfl, rfl⟩ | rfl
       · rfl
-      · cases a <;> simp only [(hkey i _).1, (hkey i _).2]
+      · have h1 : ∀ c, x.allocOrd i c = y.allocOrd i c := fun c => (hkey i c).1
+        have h2 : ∀ c, x.shapeAt i = y.shapeAt i := fun c => (hkey i c).2
+        simp only [h1, h2]
 
 /-- Secrecy over A for an F1 program: every trace has a secret-free mate with the same
     low observations, and both extension directions match. -/
@@ -264,7 +265,7 @@ theorem f1_secureA {M : CodeModel} {p : String} {K Ls Ch : Nat}
             have h2 := F1ProbEvCorrList.length_eq hlistP
             omega))
       intro a b ha hb hreq
-      rw [← hEq] at hb
+      rw [← hEq] at ha
       exact sameAlloc_refl _ a b ha hb hreq
     exact ⟨tr ++ suf'', hpzProb.trace_left, ⟨suf'', rfl⟩, hSameProb,
       (congrArg (fun x => x.2.2.2) hObsZ).symm, f1_noiseOf_corrProb hpzProb,
