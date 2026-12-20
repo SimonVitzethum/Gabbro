@@ -223,13 +223,13 @@ theorem cstep_bounds {code : Code} {decl : Decl} {hw : Hw} {u t : CSys} {e : Opt
         have hx3 := hdurable x
         simp only [Step.apply]
         (try unfold upd)
-        (try split) <;> first | exact hx2 | exact hx3 | exact hword _ | exact hdurable _ | omega,
+        (try split) <;> first | exact hx2 | exact hx3 | exact hword _ | exact hdurable _ | positivity | (apply Nat.mod_lt; positivity) | omega,
         fun x => by
         have hx2 := hword x
         have hx3 := hdurable x
         simp only [Step.apply]
         (try unfold upd)
-        (try split) <;> first | exact hx2 | exact hx3 | exact hword _ | exact hdurable _ | omega,
+        (try split) <;> first | exact hx2 | exact hx3 | exact hword _ | exact hdurable _ | positivity | (apply Nat.mod_lt; positivity) | omega,
         fun p hp => by
         simp only [Step.apply] at hp
         exact hpend p hp⟩
@@ -240,7 +240,7 @@ theorem cstep_bounds {code : Code} {decl : Decl} {hw : Hw} {u t : CSys} {e : Opt
       by_cases hcc : c' = c0
       · simp only [upd, if_pos hcc]
         show upd (u.ctl c0).reg r0 (v0 % 2 ^ 64) q < 2 ^ 64
-        rcases upd_cases _ _ _ q with h | h <;> rw [h] <;> omega
+        rcases upd_cases _ _ _ q with h | h <;> rw [h] <;> first | exact hq0 | (apply Nat.mod_lt; positivity)
       · unfold upd
         simp only []
         rw [if_neg hcc]
@@ -252,7 +252,7 @@ theorem cstep_bounds {code : Code} {decl : Decl} {hw : Hw} {u t : CSys} {e : Opt
       by_cases hcc : c' = c0
       · simp only [upd, if_pos hcc]
         show upd (u.ctl c0).reg r0 (v0 % 2 ^ 64) q < 2 ^ 64
-        rcases upd_cases _ _ _ q with h | h <;> rw [h] <;> omega
+        rcases upd_cases _ _ _ q with h | h <;> rw [h] <;> first | exact hq0 | (apply Nat.mod_lt; positivity)
       · unfold upd
         simp only []
         rw [if_neg hcc]
@@ -527,8 +527,8 @@ theorem reading_undRead {code : Code} {decl : Decl} {hw : Hw} {dom : Ctx → Dom
   intro i l v hi
   obtain ⟨hk, he⟩ := reading_at (hi : (readRun (State.empty dom dR) [] (emitted CEv.emit es))[i]? = _)
   have hkw : ∀ i l, ((State.empty dom dR).after ((emitted CEv.emit es).take i)).word l < 2 ^ 64 :=
-    word_lt_take hreach (fun c r => by simp [codeInit, Ctl.init]) (fun l => by show (0 : Nat) < 2 ^ 64; omega)
-      (fun l => by show (0 : Nat) < 2 ^ 64; omega) (fun p hp => by cases hp) hres huw
+    word_lt_take hreach (fun c r => by simp [codeInit, Ctl.init]) (fun l => by show (0 : Nat) < 2 ^ 64; positivity)
+      (fun l => by show (0 : Nat) < 2 ^ 64; positivity) (fun p hp => by cases hp) hres huw
   have hb := emitted_und_bounds hreach i _ (List.getElem?_eq_getElem hk)
   cases hr : ((emitted CEv.emit es)[i] : Step) with
   | undRead l' =>
@@ -586,8 +586,8 @@ theorem reading_copyOut {code : Code} {decl : Decl} {hw : Hw} {dom : Ctx → Dom
   intro i l v hi
   obtain ⟨hk, he⟩ := reading_at (hi : (readRun (State.empty dom dR) [] (emitted CEv.emit es))[i]? = _)
   have hkw : ∀ i l, ((State.empty dom dR).after ((emitted CEv.emit es).take i)).word l < 2 ^ 64 :=
-    word_lt_take hreach (fun c r => by simp [codeInit, Ctl.init]) (fun l => by show (0 : Nat) < 2 ^ 64; omega)
-      (fun l => by show (0 : Nat) < 2 ^ 64; omega) (fun p hp => by cases hp) hres huw
+    word_lt_take hreach (fun c r => by simp [codeInit, Ctl.init]) (fun l => by show (0 : Nat) < 2 ^ 64; positivity)
+      (fun l => by show (0 : Nat) < 2 ^ 64; positivity) (fun p hp => by cases hp) hres huw
   have hb := (emitted_und_bounds hreach i _ (List.getElem?_eq_getElem hk)).2.2.2.1
   cases hr : ((emitted CEv.emit es)[i] : Step) with
   | copyOut l' =>
@@ -609,8 +609,8 @@ theorem reading_physObs {code : Code} {decl : Decl} {hw : Hw} {dom : Ctx → Dom
   intro i l v hi
   obtain ⟨hk, he⟩ := reading_at (hi : (readRun (State.empty dom dR) [] (emitted CEv.emit es))[i]? = _)
   have hkw : ∀ i l, ((State.empty dom dR).after ((emitted CEv.emit es).take i)).word l < 2 ^ 64 :=
-    word_lt_take hreach (fun c r => by simp [codeInit, Ctl.init]) (fun l => by show (0 : Nat) < 2 ^ 64; omega)
-      (fun l => by show (0 : Nat) < 2 ^ 64; omega) (fun p hp => by cases hp) hres huw
+    word_lt_take hreach (fun c r => by simp [codeInit, Ctl.init]) (fun l => by show (0 : Nat) < 2 ^ 64; positivity)
+      (fun l => by show (0 : Nat) < 2 ^ 64; positivity) (fun p hp => by cases hp) hres huw
   have hb := (emitted_und_bounds hreach i _ (List.getElem?_eq_getElem hk)).2.2.2.2.1
   cases hr : ((emitted CEv.emit es)[i] : Step) with
   | physObs l' =>
