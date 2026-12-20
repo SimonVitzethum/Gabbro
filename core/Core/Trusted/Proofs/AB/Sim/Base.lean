@@ -88,15 +88,23 @@ theorem CtlRel.protectNext {evs : List Ev} {c : Ctx} {τ : Nat} {l : Ctl} {t : T
   intro r
   show toHandle ((l.protectNext k).cap r) = (t.protectNext k).cap r
   simp only [Ctl.protectNext, TCtl.protectNext]
-  by_cases hr : l.cap r = l.cap k
-  · have htr : t.cap r = t.cap k :=
-      (h.cap r).symm.trans ((congrArg toHandle hr).trans (h.cap k))
-    rw [if_pos hr, if_pos htr]
-    exact congrArg (fun hh => { hh with write := false }) (h.cap k)
-  · have htr : ¬ t.cap r = t.cap k := by
-      intro htk
-      exact hr (hinj ((h.cap r).trans (htk.trans (h.cap k).symm)))
-    rw [if_neg hr, if_neg htr]
+  have hbl : ∀ x : Cap, (toHandle x).base = x.loc := fun _ => rfl
+  have hgl : ∀ x : Cap, (toHandle x).gen = x.gen := fun _ => rfl
+  by_cases hr : (l.cap r).loc = (l.cap k).loc ∧ (l.cap r).gen = (l.cap k).gen
+  · have hr2 : (t.cap r).base = (t.cap k).base ∧ (t.cap r).gen = (t.cap k).gen :=
+      ⟨(congrArg Handle.base (h.cap r)).symm.trans
+        (hr.1.trans (congrArg Handle.base (h.cap k))),
+       (congrArg Handle.gen (h.cap r)).symm.trans
+        (hr.2.trans (congrArg Handle.gen (h.cap k)))⟩
+    rw [if_pos hr, if_pos hr2]
+    exact congrArg (fun hh => { hh with write := false }) (h.cap r)
+  · have hr2 : ¬ ((t.cap r).base = (t.cap k).base ∧ (t.cap r).gen = (t.cap k).gen) := by
+      intro hB
+      exact hr ⟨(congrArg Handle.base (h.cap r)).trans
+        (hB.1.trans (congrArg Handle.base (h.cap k)).symm),
+        (congrArg Handle.gen (h.cap r)).trans
+        (hB.2.trans (congrArg Handle.gen (h.cap k)).symm)⟩
+    rw [if_neg hr, if_neg hr2]
     exact h.cap r
 
 theorem CtlRel.cleared {evs : List Ev} {c : Ctx} {τ : Nat} {l : Ctl} {t : TCtl} (h : CtlRel evs c τ l t) :
