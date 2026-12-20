@@ -195,7 +195,7 @@ theorem cstep_bounds {code : Code} {decl : Decl} {hw : Hw} {u t : CSys} {e : Opt
     | restore snap =>
       exact absurd (by simp [CEv.emit]) (hres snap)
     | access c0 via ev a dur =>
-      refine ⟨hreg, fun x => ?_, fun x => hdurable x, hpend⟩
+      refine ⟨fun c r => by rw [hnd.2 (fun h => nomatch h)]; exact hreg c r, fun x => ?_, fun x => hdurable x, hpend⟩
       by_cases hw : ev.kind.writes = true
       · by_cases hxx : x = ev.loc
         · subst hxx
