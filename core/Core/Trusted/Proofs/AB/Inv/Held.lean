@@ -193,7 +193,7 @@ theorem readStep_protect_inv {s : State} {evs : List Ev} {r : Step} {c : Ctx} {h
 theorem lose_kept {s : State} {pre : List Ev} {r : Step} {x : Execution} {n : Nat} {c : Ctx} {cap : Cap}
     (hev : x.event n = some (readStep s pre r)) (hl : x.Loses c (toHandle cap) n)
     (h : cap ∈ (Step.apply s r).held c) : NewHeld s c cap r := by
-  rcases hl with ⟨d, a, _, he⟩ | ⟨d, _, he⟩ | he | he | ⟨h0, he, -, -⟩ | he | he | ⟨c₀, hs, he⟩ | ⟨d, he⟩ <;> rw [hev] at he <;>
+  rcases hl with ⟨d, a, _, he⟩ | ⟨d, _, he⟩ | he | he | ⟨h0, he, hb0, hg0⟩ | he | he | ⟨c₀, hs, he⟩ | ⟨d, he⟩ <;> rw [hev] at he <;>
     have he := Option.some.inj he
   · obtain ⟨cap0, auth, rfl, hh⟩ := readStep_grant_inv he
     have hc := toHandle_inj hh
@@ -227,18 +227,18 @@ theorem lose_kept {s : State} {pre : List Ev} {r : Step} {x : Execution} {n : Na
     have hl : cap0.loc = cap.loc := (congrArg Handle.base hh).trans hb0
     have hg : cap0.gen = cap.gen := (congrArg Handle.gen hh).trans hg0
     change cap ∈ (if c = c then (s.held c).map
-        (fun x => if x.loc = cap.loc ∧ x.gen = cap.gen then { x with write := false } else x)
+        (fun x => if x.loc = cap0.loc ∧ x.gen = cap0.gen then { x with write := false } else x)
       else s.held c) at h
     rw [if_pos rfl] at h
     obtain ⟨a, _, hfa⟩ := List.mem_map.mp h
-    by_cases hav : a.loc = cap.loc ∧ a.gen = cap.gen
+    by_cases hav : a.loc = cap0.loc ∧ a.gen = cap0.gen
     · have hcap : cap = { cap0 with write := false } := by
         rw [← hfa, if_pos hav]
         cases a <;> cases cap0 <;> simp_all
       exact ⟨rfl, hcap⟩
     · rw [if_neg hav] at hfa
       subst hfa
-      exact (hav ⟨rfl, rfl⟩).elim
+      exact (hav ⟨hl.symm, hg.symm⟩).elim
   · have hr := readStep_endCtx he
     subst hr
     change cap ∈ (if c = c then [] else s.held c) at h
