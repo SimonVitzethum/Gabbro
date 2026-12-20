@@ -57,8 +57,9 @@ theorem sets_iff {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR 
               rw [List.getElem?_eq_getElem hal] at hr'
               rw [Option.some.inj hr']
               show (fun l g => if l = base ∧ g = (((State.empty dom dR).after (run.take a)).cells base).elim 0
-                  (fun cell => cell.gen + 1) then c else _) base gen = c
-              rw [if_pos ⟨rfl, hgen'.symm⟩]
+                  (fun cell => cell.gen + 1) then c
+                else ((State.empty dom dR).after (run.take a)).creator l g) base gen = c
+              rw [if_pos ⟨rfl, hgen'⟩]
           · obtain ⟨kd', ex, shp', cv', hr', hgen', -⟩ := run_allocFresh_of hea
             have hal : a < run.length := (List.getElem?_eq_some_iff.mp hr').1
             refine ⟨⟨size, ((State.empty dom dR).after (run.take a)).dom c, gen, lb, kd', p, .live, ly1, ex⟩, ?_, rfl, rfl, ?_⟩
@@ -69,8 +70,9 @@ theorem sets_iff {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR 
               rw [List.getElem?_eq_getElem hal] at hr'
               rw [Option.some.inj hr']
               show (fun l g => if l = base ∧ g = (((State.empty dom dR).after (run.take a)).cells base).elim 0
-                  (fun cell => cell.gen + 1) then c else _) base gen = c
-              rw [if_pos ⟨rfl, hgen'.symm⟩]
+                  (fun cell => cell.gen + 1) then c
+                else ((State.empty dom dR).after (run.take a)).creator l g) base gen = c
+              rw [if_pos ⟨rfl, hgen'⟩]
         | succ d' ih =>
           intro hd'
           obtain ⟨cellu, hc, hg, hsz, hcr⟩ := ih (by omega)
@@ -89,7 +91,7 @@ theorem sets_iff {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR 
                     ((((State.empty dom dR).after (run.take (a + 1 + d'))).cells base).elim 0
                       (fun cell => cell.gen + 1)) _ _ _ _ _ _ shp₂) :=
                 ev_of_run (by rw [hget, hst])
-              exact ((huniq (a + 1 + d') c₂ sz₂ _ _ _ _ _ _ _ _ _ (by omega) hau).1 hev).elim
+              exact ((huniq (a + 1 + d') c₂ sz₂ _ _ _ _ _ _ _ _ _ (by omega) (by omega)).1 hev).elim
             · rw [apply_alloc_cells, if_neg hb]
               exact ⟨cellu, hc, hg, hsz, by
                 have hcr2 := hcr
@@ -103,7 +105,7 @@ theorem sets_iff {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR 
                     ((((State.empty dom dR).after (run.take (a + 1 + d'))).cells base).elim 0
                       (fun cell => cell.gen + 1)) _ _ _ _ _ _ shp₂ content₂) :=
                 ev_of_run (by rw [hget, hst])
-              exact ((huniq (a + 1 + d') c₂ sz₂ _ _ _ _ _ _ _ _ _ (by omega) hau).2 content₂ hev).elim
+              exact ((huniq (a + 1 + d') c₂ sz₂ _ _ _ _ _ _ _ _ _ (by omega) (by omega)).2 content₂ hev).elim
             · rw [apply_allocFresh_cells, if_neg hb]
               exact ⟨cellu, hc, hg, hsz, by
                 have hcr2 := hcr
@@ -113,7 +115,7 @@ theorem sets_iff {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR 
             rw [apply_free_cells]
             split
             · next hb =>
-              exact ⟨⟨cellu with state := .freed⟩, by rw [if_pos hb, hc], hg, hsz, by
+              exact ⟨{ cellu with state := .freed }, by rw [if_pos hb, hc], hg, hsz, by
                 rw [if_pos hb, hc] at hcr
                 exact hcr⟩
             · exact ⟨cellu, by rw [if_neg ‹base ≠ via.loc›, hc], hg, hsz, by
@@ -123,7 +125,7 @@ theorem sets_iff {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR 
             rw [apply_quarantine_cells]
             split
             · next hb =>
-              exact ⟨⟨cellu with state := .quarantined⟩, by rw [if_pos hb, hc], hg, hsz, by
+              exact ⟨{ cellu with state := .quarantined }, by rw [if_pos hb, hc], hg, hsz, by
                 rw [if_pos hb, hc] at hcr
                 exact hcr⟩
             · exact ⟨cellu, by rw [if_neg ‹base ≠ via.loc›, hc], hg, hsz, by
@@ -133,7 +135,7 @@ theorem sets_iff {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR 
             rw [apply_revoke_cells]
             split
             · next hb =>
-              exact ⟨⟨cellu with state := .revoked⟩, by rw [if_pos hb, hc], hg, hsz, by
+              exact ⟨{ cellu with state := .revoked }, by rw [if_pos hb, hc], hg, hsz, by
                 rw [if_pos hb, hc] at hcr
                 exact hcr⟩
             · exact ⟨cellu, by rw [if_neg ‹base ≠ via.loc›, hc], hg, hsz, by
@@ -141,7 +143,7 @@ theorem sets_iff {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR 
                 exact hcr⟩
           | crash =>
             rw [apply_crash_cells, hc]
-            exact ⟨⟨cellu with state := .freed⟩, rfl, hg, hsz, hcr⟩
+            exact ⟨{ cellu with state := .freed }, rfl, hg, hsz, hcr⟩
           | _ =>
             rw [apply_cells_other _ _ (by cases hst <;> rfl)]
             exact ⟨cellu, hc, hg, hsz, by
