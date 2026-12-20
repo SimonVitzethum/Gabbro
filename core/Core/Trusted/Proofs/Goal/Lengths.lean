@@ -466,4 +466,28 @@ theorem blindRowPairClause : ∀ i j,
       cases hh <;> omega
   exact ⟨fun hi _ => (hne6 i h hi).elim, fun hi _ => (hne6 i h hi).elim⟩
 
+theorem blindDs_rows : rowsOfText (printDeclText blindDs) =
+    [3, 5, 7, 12, 15, 18, 19, 24, 25, 26, 27] := by
+  show (declLines (printDeclText blindDs)).filterMap (fun d => match d with
+    | .row i => some i | .constTime n => some (32 * n + 6) | _ => none) = _
+  rw [declLines_printDeclText blindDs_printable]
+  rfl
+
+theorem blindDs_mem_rows : 3 ∈ rowsOfText (printDeclText blindDs) ∧ 5 ∈ rowsOfText (printDeclText blindDs) ∧
+    7 ∈ rowsOfText (printDeclText blindDs) ∧ 12 ∈ rowsOfText (printDeclText blindDs) ∧
+    15 ∈ rowsOfText (printDeclText blindDs) ∧ 18 ∈ rowsOfText (printDeclText blindDs) ∧
+    19 ∈ rowsOfText (printDeclText blindDs) ∧ 24 ∈ rowsOfText (printDeclText blindDs) ∧
+    25 ∈ rowsOfText (printDeclText blindDs) ∧ 26 ∈ rowsOfText (printDeclText blindDs) ∧
+    27 ∈ rowsOfText (printDeclText blindDs) := by
+  rw [blindDs_rows]
+  simp only [List.mem_cons, List.not_mem_nil, or_false]
+  exact ⟨Or.inl True.intro, Or.inr (Or.inl True.intro), Or.inr (Or.inr (Or.inl True.intro)),
+    Or.inr (Or.inr (Or.inr (Or.inl True.intro))), Or.inr (Or.inr (Or.inr (Or.inr (Or.inl True.intro)))),
+    Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl True.intro))))),
+    Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl True.intro)))))),
+    Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl True.intro))))))),
+    Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl True.intro)))))))),
+    Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl True.intro))))))))),
+    Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (True.intro))))))))))⟩
+
 end Gabbro.Core.Goal
