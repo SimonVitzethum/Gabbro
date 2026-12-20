@@ -360,12 +360,9 @@ theorem blindContractRefuser_erfuellbar : ∃ p, WellFormedText p ∧
       "declare row 5\ndeclare row 12\ndeclare row 15\ndeclare label 0 1\n" = 0 := rfl
   refine ⟨"declare row 5\ndeclare row 12\ndeclare row 15\ndeclare label 0 1\n",
     ⟨rfl, ?_, ?_, ?_⟩, ⟨0, by rw [hlab]; omega⟩, by rw [hos]; omega,
-    by simp only [hrows, List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false];
-      omega,
-    by simp only [hrows, List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false];
-      omega,
-    by simp only [hrows, List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false];
-      omega⟩
+    by simp only [hrows, List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false]; omega,
+    by simp only [hrows, List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false]; omega,
+    by simp only [hrows, List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false]; omega⟩
   · refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_,
       ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_,
       ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
