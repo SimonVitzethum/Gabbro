@@ -27,7 +27,7 @@ theorem occursAtWrap : occursX.event 15 = some (.wrap 0 occursHkey 100) := rfl
 
 theorem occursAtCrypto : occursX.event 16 = some (.crypto 0 occursHkey none 5 none 0 none) := rfl
 
-theorem occursAtProtect : occursX.event 18 = some (.protect 0 occursHp) := rfl
+theorem occursAtProtect : occursX.event 18 = some (.protect 0 occursHp 0) := rfl
 
 theorem occursAtQuarantine : occursX.event 19 = some (.quarantine 0 occursHq 0) := rfl
 
@@ -79,20 +79,20 @@ theorem occursAtGlitch : occursX.event 54 = some (.glitch 0 0 0 0 ⟨0, 0, false
 theorem occursAtPreempt : occursX.event 55 = some (.preempt 0 1 [] 0) := rfl
 
 /-- The events of the allocation-failure witness run: one failed allocation. -/
-def evsAF : List Ev := [.allocFail 0 1 0 .data 0 0 (fun _ => none) false]
+def evsAF : List Ev := [.allocFail 0 1 0 .data 0 0 (fun _ => none) false 0 0]
 
 /-- The allocation-failure witness run: a single event, the failed allocation. -/
 def xAF : Execution := Execution.ofList evsAF (fun _ => 0)
 
 /-- The only event of the allocation-failure run is its failed allocation at index `0`. -/
 theorem xAF_cases : ∀ i e, xAF.event i = some e →
-    i = 0 ∧ e = .allocFail 0 1 0 .data 0 0 (fun _ => none) false := by
+    i = 0 ∧ e = .allocFail 0 1 0 .data 0 0 (fun _ => none) false 0 0 := by
   intro i e h
   have h' : evsAF[i]? = some e := h
   have hlt : i < 1 := (List.getElem?_eq_some_iff.mp h').1
   have hi : i = 0 := by omega
   subst hi
-  rw [show evsAF[0]? = some (.allocFail 0 1 0 .data 0 0 (fun _ => none) false) from rfl] at h'
+  rw [show evsAF[0]? = some (.allocFail 0 1 0 .data 0 0 (fun _ => none) false 0 0) from rfl] at h'
   exact ⟨rfl, (Option.some.inj h').symm⟩
 
 /-- The failed allocation synchronises with nothing. -/
@@ -283,7 +283,7 @@ theorem xAF_consistent : Consistent xAF (some 0) (fun _ => some 0) (fun _ => tru
     exclusive_ofList _ _ rfl, readsFromReal_ofList _ _ rfl⟩
 
 /-- The failed allocation occurs in the allocation-failure run at index `0`. -/
-theorem occursAtAllocFail : xAF.event 0 = some (.allocFail 0 1 0 .data 0 0 (fun _ => none) false) := rfl
+theorem occursAtAllocFail : xAF.event 0 = some (.allocFail 0 1 0 .data 0 0 (fun _ => none) false 0 0) := rfl
 
 /-- Independence of the guarantee predicates: for each guarantee some execution breaks it and satisfies all
     others, with the parameters (`d`, budget, recover, outside) chosen freely per witness. This is

@@ -69,7 +69,7 @@ theorem apply_access_coreEquiv {s s' : State} (h : coreEquivState s s') {c c' : 
     with the same constructor, context, handles and authority. -/
 def Step.ofUntimed : Step → Step
   | .alloc c base size label kind purpose dur layout exec shp => .alloc c base size label kind purpose 0 layout exec shp
-  | .allocFail c size label kind purpose dur layout exec => .allocFail c size label kind purpose 0 layout exec
+  | .allocFail c size label kind purpose dur layout exec owner shp => .allocFail c size label kind purpose 0 layout exec owner shp
   | .free c via dur shp => .free c via 0 shp
   | .access c via ev auth dur => .access c via { ev with rf := none } auth 0
   | .crypto c key nonce purpose algo dur => .crypto c key nonce purpose algo 0
@@ -88,7 +88,7 @@ def Step.ofUntimed : Step → Step
   | .lockAcquire c l rank => .lockAcquire c l rank
   | .lockRelease c l => .lockRelease c l
   | .ask c qid => .ask c qid
-  | .protect c via => .protect c via
+  | .protect c via shp => .protect c via shp
   | .fence c order => .fence c order
   | .revoke c via shp => .revoke c via shp
   | .erase c via => .erase c via

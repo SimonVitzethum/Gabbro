@@ -11,16 +11,18 @@ open Gabbro.Core.Ref
 /-- The failure form is inhabited on B too: the provider may refuse an allocation. -/
 theorem Emits.allocFail_erfuellbar :
     ∃ (x : Execution) (hw : Hw) (dur : Instr → Nat) (c i : Nat) (t : TCtl) (k size : Reg)
-      (label kind purpose : Nat) (layout : Nat → Option (Nat × Nat)) (exec : Bool),
+      (label kind purpose owner : Nat) (layout : Nat → Option (Nat × Nat)) (exec : Bool),
       Emits x hw dur c i t (.alloc k size label kind purpose layout exec)
         (.allocFail c (t.reg size) label ((cellKindOf kind).withExec exec) purpose
-          (dur (.alloc k size label kind purpose layout exec)) layout exec)
+          (dur (.alloc k size label kind purpose layout exec)) layout exec owner
+          (joinLabel (t.lab size) t.ctlLab))
         { t with cap := fun r => if r = k then noHandle else t.cap r, capLab := fun r => if r = k then joinLabel (joinLabel (t.lab size) t.ctlLab) (x.shapeAt i) else t.capLab r, pc := t.pc + 1 } := by
-  refine ⟨Execution.ofList [.alloc 0 0 (2 ^ 64) 0 0 0 .data 0 0 (fun _ => none) 0] (fun _ => 0),
+  refine ⟨Execution.ofList [] (fun _ => 0),
     hwZero,
-    fun _ => 0, 0, 1,
+    fun _ => 0, 0, 0,
     { TCtl.init { instr := fun _ => none, entry := fun _ => 0 } 0 with reg := fun _ => 1 },
-    0, 0, 0, 0, 0, fun _ => none, false, Emits.allocFail 0 0 0 0 0 (fun _ => none) false⟩
+    0, 0, 0, 0, 0, 0, fun _ => none, false, Emits.allocFail 0 0 0 0 0 (fun _ => none) false 0 (Or.inr ⟨fun s c0 d' _shp he => by cases he,
+      Or.inr ⟨fun s c0 d' he => by cases he, rfl⟩⟩)⟩
 
 /-- The success form is inhabited on B too: in the empty execution the first word admits an allocation. -/
 theorem Emits.allocS_erfuellbar :
@@ -54,30 +56,34 @@ theorem Emits.allocS_erfuellbar :
 /-- The failure form of the reporting allocation is inhabited on B too: the provider may refuse it. -/
 theorem Emits.allocSFail_erfuellbar :
     ∃ (x : Execution) (hw : Hw) (dur : Instr → Nat) (c i : Nat) (t : TCtl) (k st size : Reg)
-      (label kind purpose : Nat) (layout : Nat → Option (Nat × Nat)) (exec : Bool),
+      (label kind purpose owner : Nat) (layout : Nat → Option (Nat × Nat)) (exec : Bool),
       Emits x hw dur c i t (.allocS k st size label kind purpose layout exec)
         (.allocFail c (t.reg size) label ((cellKindOf kind).withExec exec) purpose
-          (dur (.allocS k st size label kind purpose layout exec)) layout exec)
+          (dur (.allocS k st size label kind purpose layout exec)) layout exec owner
+          (joinLabel (t.lab size) t.ctlLab))
         (({ t with cap := fun r => if r = k then noHandle else t.cap r, capLab := fun r => if r = k then joinLabel (joinLabel (t.lab size) t.ctlLab) (x.shapeAt i) else t.capLab r, pc := t.pc + 1 }).put st 0 (joinLabel (joinLabel (t.lab size) t.ctlLab) (x.shapeAt i))) := by
-  refine ⟨Execution.ofList [.alloc 0 0 (2 ^ 64) 0 0 0 .data 0 0 (fun _ => none) 0] (fun _ => 0),
+  refine ⟨Execution.ofList [] (fun _ => 0),
     hwZero,
-    fun _ => 0, 0, 1,
+    fun _ => 0, 0, 0,
     { TCtl.init { instr := fun _ => none, entry := fun _ => 0 } 0 with reg := fun _ => 1 },
-    0, 0, 0, 0, 0, 0, fun _ => none, false, Emits.allocSFail 0 0 0 0 0 0 (fun _ => none) false⟩
+    0, 0, 0, 0, 0, 0, 0, fun _ => none, false, Emits.allocSFail 0 0 0 0 0 0 (fun _ => none) false 0 (Or.inr ⟨fun s c0 d' _shp he => by cases he,
+      Or.inr ⟨fun s c0 d' he => by cases he, rfl⟩⟩)⟩
 
 /-- An allocation claiming size zero fails in B, with the empty handle, rather than creating a cell. -/
 theorem Emits.allocFail_zero_erfuellbar :
     ∃ (x : Execution) (hw : Hw) (dur : Instr → Nat) (c i : Nat) (t : TCtl) (k size : Reg)
-      (label kind purpose : Nat) (layout : Nat → Option (Nat × Nat)) (exec : Bool),
+      (label kind purpose owner : Nat) (layout : Nat → Option (Nat × Nat)) (exec : Bool),
       Emits x hw dur c i t (.alloc k size label kind purpose layout exec)
         (.allocFail c 0 label ((cellKindOf kind).withExec exec) purpose
-          (dur (.alloc k size label kind purpose layout exec)) layout exec)
+          (dur (.alloc k size label kind purpose layout exec)) layout exec owner
+          (joinLabel (t.lab size) t.ctlLab))
         { t with cap := fun r => if r = k then noHandle else t.cap r, capLab := fun r => if r = k then joinLabel (joinLabel (t.lab size) t.ctlLab) (x.shapeAt i) else t.capLab r, pc := t.pc + 1 } ∧
       t.reg size = 0 := by
   refine ⟨Execution.ofList [] (fun _ => 0), hwZero, fun _ => 0, 0, 0,
     { TCtl.init { instr := fun _ => none, entry := fun _ => 0 } 0 with reg := fun _ => 0 },
-    0, 0, 0, 0, 0, fun _ => none, false, ?_, rfl⟩
-  exact Emits.allocFail 0 0 0 0 0 (fun _ => none) false
+    0, 0, 0, 0, 0, 0, fun _ => none, false, ?_, rfl⟩
+  exact Emits.allocFail 0 0 0 0 0 (fun _ => none) false 0 (Or.inr ⟨fun s c0 d' _shp he => by cases he,
+    Or.inr ⟨fun s c0 d' he => by cases he, rfl⟩⟩)
 
 /-- The forced exit is inhabited on B too: after a spawn in the execution the victim holds no lock and no ticket. -/
 theorem Emits.preempt_erfuellbar :
@@ -141,18 +147,19 @@ theorem Emits.allocP_erfuellbar :
 /-- The failure form of the page allocation is inhabited on B: the provider may refuse it. -/
 theorem Emits.allocPFail_erfuellbar :
     ∃ (x : Execution) (hw : Hw) (dur : Instr → Nat) (c i : Nat) (t : TCtl) (k st pages : Reg)
-      (label purpose : Nat),
+      (label purpose owner : Nat),
       Emits x hw dur c i t (.allocP k st pages label purpose)
         (.allocFail c (t.reg pages * hw.pageWords) label ((cellKindOf 0).withExec false) purpose
-          (dur (.allocP k st pages label purpose)) (rawLayout (t.reg pages * hw.pageWords)) false)
+          (dur (.allocP k st pages label purpose)) (rawLayout (t.reg pages * hw.pageWords)) false owner
+          (joinLabel (t.lab pages) t.ctlLab))
         (({ t with
           cap := fun r => if r = k then noHandle else t.cap r,
           capLab := fun r => if r = k then joinLabel (joinLabel (t.lab pages) t.ctlLab) (x.shapeAt i) else t.capLab r,
           pc := t.pc + 1 }).put st 0
           (joinLabel (joinLabel (t.lab pages) t.ctlLab) (x.shapeAt i))) := by
-  refine ⟨Execution.ofList [.alloc 0 0 (2 ^ 64) 0 0 0 .data 0 0 (fun _ => none) 0] (fun _ => 0), hwZero,
-    fun _ => 0, 0, 1, { TCtl.init { instr := fun _ => none, entry := fun _ => 0 } 0 with reg := fun _ => 1 },
-    0, 0, 0, 0, 0, Emits.allocPFail 0 0 0 0 0⟩
+  refine ⟨Execution.ofList [] (fun _ => 0), hwZero,
+    fun _ => 0, 0, 0, { TCtl.init { instr := fun _ => none, entry := fun _ => 0 } 0 with reg := fun _ => 1 },
+    0, 0, 0, 0, 0, 0, Emits.allocPFail 0 0 0 0 0 0 (Or.inr ⟨fun s c0 d' _shp he => by cases he, Or.inr ⟨fun s c0 d' he => by cases he, rfl⟩⟩)⟩
 
 /-- Counterprobe on B: under empty open control, a size of label `0` and an empty memory shape before the event, a
     successful reporting allocation writes its status register with label `0`. -/

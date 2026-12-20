@@ -1,6 +1,8 @@
 module
 
 public import Core.Trusted.Proofs.Axiomatic.SecrecySatisfiableB
+public import Core.Trusted.Axiomatic.FlowB
+public import Core.Trusted.Proofs.Axiomatic.IndepA.IndepACommon
 import Mathlib.Tactic.IntervalCases
 
 /-
@@ -186,5 +188,146 @@ theorem noninterferentAt_secretSteps_erfuellbar :
     cases hp
   · exact (enabledChangesB_secExec_mid (j := 4) (by omega) (by omega)).trans
       (enabledChangesB_zeroExec_mid (j := 2) (by omega) (by omega)).symm
+
+/-- The current-answers leg over A is satisfiable: with no step at all, every trace is the empty
+    trace and the leg holds vacuously. -/
+theorem answersCurrent_erfuellbar :
+    ∃ (step : CSys → Option CEv → CSys → Prop) (code : Code) (u₀ : CSys),
+      AnswersCurrent step code u₀ := by
+  refine ⟨fun _ _ _ => False, ⟨fun _ => none, fun _ => 0⟩,
+    { ref := State.empty (fun _ => 0) none,
+      ctl := fun c => Ctl.init ⟨fun _ => none, fun _ => 0⟩ c, uarch := fun _ => 0, timeline := [] }, ?_⟩
+  intro tr htr
+  cases htr with
+  | nil u =>
+    intro k c r v d cell w rd ins hact
+    simp only [List.getElem?_nil, Option.map_none] at hact
+    cases hact
+  | cons hstep _ =>
+    exact False.elim hstep
+
+/-- The current-answers leg over B is satisfiable: over the empty set of executions it holds
+    vacuously (every context's visits are then absent, so no effect is judged). -/
+theorem answersCurrentB_erfuellbar :
+    ∃ (E : Execution → Prop) (code : Code) (hw : Hw) (outside : Ctx → Bool),
+      AnswersCurrentB E code hw outside := by
+  refine ⟨fun _ => False, ⟨fun _ => none, fun _ => 0⟩, hwZero, fun _ => false, ?_, ?_⟩
+  · intro x hx
+    exact False.elim hx
+  · intro x hx
+    exact False.elim hx
+
+/-- The allocator pinning is satisfiable: two empty executions make no allocation requests. -/
+theorem sameAllocatorChoices_erfuellbar :
+    ∃ x x' : Execution, x.SameAllocatorChoices x' := by
+  refine ⟨Execution.ofList [] (fun _ => 0), Execution.ofList [] (fun _ => 0), ?_⟩
+  intro a b ha
+  change a ∈ ([] : List _) at ha
+  exact absurd ha (List.not_mem_nil a)
+
+/-- An execution of the empty code exists over B: the empty execution (no events, every context's
+    event list empty, no thread running) satisfies `ExecutionOf`, with the outside-preempt and
+    outside-allocation pins holding vacuously. -/
+theorem executionOf_erfuellbar :
+    ∃ (code : Code) (hw : Hw) (outside device : Ctx → Bool) (clearance dom0 : Ctx → Nat)
+      (x : Execution), ExecutionOf code hw outside device clearance dom0 x := by
+  have enone : ∀ (k : Nat) (e : Ev),
+      (Execution.ofList [] (fun _ => 0)).event k ≠ some e := by
+    intro k e h
+    change ([] : List Ev)[k]? = some e at h
+    simp only [List.getElem?_nil] at h
+    cases h
+  have hsw : ∀ i j, Sw (Execution.ofList [] (fun _ => 0)) i j → i < j := by
+    intro i j h
+    rcases h with h | h | h | h | h | h | h | h | h | h
+    · obtain ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, _, _, hij⟩ := h
+      exact hij
+    · exact h.1
+    · obtain ⟨_, _, _, _, hij, _, _, _, _⟩ := h
+      exact hij
+    · obtain ⟨_, _, _, _, _, hij⟩ := h
+      exact hij
+    · exact h.1
+    · obtain ⟨_, _, _, _, _, _, _, hi, _, _, _, _, _, _, _⟩ := h
+      exact (enone i _ hi).elim
+    · obtain ⟨_, _, _, _, _, hi, _, _, _, _, _, _, _⟩ := h
+      exact (enone i _ hi).elim
+    · obtain ⟨_, _, _, _, _, _, _, _, hi, _, _, _, _, _, _, _⟩ := h
+      exact (enone i _ hi).elim
+    · obtain ⟨_, _, _, _, _, _, _, hi, _, _, _, _, _, _, _⟩ := h
+      exact (enone i _ hi).elim
+    · obtain ⟨_, _, _, hnw, _⟩ := h
+      exact hnw.2.2.2.1
+  have hwf : (Execution.ofList [] (fun _ => 0)).WellFormed :=
+    ofList_wf [] (fun _ => 0) hsw
+  have hrun : Runtime (Execution.ofList [] (fun _ => 0)) := by
+    refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+    · constructor
+      · intro a b s g o l k p hcr
+        obtain ⟨_, _, _, _, hev⟩ := hcr
+        exact (enone a _ hev).elim
+      · intro a b b1 s1 g1 o1 l1 k1 p1 b2 s2 g2 o2 l2 k2 p2 hcr
+        obtain ⟨_, _, _, _, hev⟩ := hcr
+        exact (enone a _ hev).elim
+    · intro a b _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ ha
+      exact (enone a _ ha).elim
+    · intro j h e a d _ hacc
+      exact (enone j _ hacc).elim
+    · intro j h e a d _ hacc
+      exact (enone j _ hacc).elim
+    · intro i j _ _ _ _ _ _ _ hacc
+      exact (enone i _ hacc).elim
+    · intro j h e a d hacc
+      exact (enone j _ hacc).elim
+    · intro k _ hk
+      exact (enone k _ hk).elim
+    · intro i j c c' l hi
+      exact (enone i _ hi).elim
+    · intro w1 w2 _ _ _ _ _ hi
+      exact (enone w1 _ hi).elim
+    · refine ⟨fun _ _ => False, fun _ => fun h => h, fun _ _ _ h => h, ?_, ?_, ?_⟩
+      · intro i j _ hi hj
+        exact (enone i _ hi).elim
+      · intro i j _ _ hi
+        exact (enone i _ hi).elim
+      · intro j h e a d w v hj
+        exact (enone j _ hj).elim
+    · intro j _ _ hj
+      exact (enone j _ hj).elim
+    · intro a _ _ _ ha
+      exact (enone a _ ha).elim
+    · intro w1 w2 _ _ _ hi
+      exact (enone w1 _ hi).elim
+  refine ⟨⟨fun _ => none, fun _ => 0⟩, hwZero, fun _ => false, fun _ => false, fun _ => 0,
+    fun _ => 0, Execution.ofList [] (fun _ => 0), hwf, rfl, hrun, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  · intro i l v hi
+    exact (enone i _ hi).elim
+  · intro i hi
+    exact (enone i _ hi).elim
+  · intro h
+    cases h
+  · intro i cell w hi
+    exact (enone i _ hi).elim
+  · intro i l hi
+    exact (enone i _ hi).elim
+  · intro i l hi
+    exact (enone i _ hi).elim
+  · intro i h e hi
+    exact (enone i _ hi).elim
+  · intro c
+    refine ⟨[], ⟨fun i e hi => (enone i e hi).elim, fun p hp => absurd hp (List.not_mem_nil p),
+      List.Pairwise.nil⟩, ?_, ?_⟩
+    · intro _
+      refine ⟨Thread.done _, ?_, ?_, ?_⟩
+      · intro p hp
+        exact absurd hp (List.not_mem_nil p)
+      · intro j _ _ _ hj
+        exact (enone j _ hj).elim
+      · intro j _ _ _ hj
+        exact (enone j _ hj).elim
+    · intro h
+      cases h
+  · rfl
+
 
 end Gabbro.Core.Axiomatic

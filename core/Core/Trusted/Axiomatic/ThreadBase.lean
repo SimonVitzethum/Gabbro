@@ -178,7 +178,7 @@ def heldStep (c : Ctx) (hs : List Handle) : Ev → List Handle
   | .grant c' d h _ _ => if d = c then h :: hs else if c' = c then hs.filter fun h' => h' ≠ h else hs
   | .quarantine c' h shp => if c' = c then hs.filter fun h' => h' ≠ h else hs
   | .revoke c' h shp => if c' = c then hs.filter fun h' => h' ≠ h else hs
-  | .protect c' h => if c' = c then hs.map fun h' => if h' = h then { h' with write := false } else h'
+  | .protect c' h _ => if c' = c then hs.map fun h' => if h' = h then { h' with write := false } else h'
       else hs
   | .share _ d h _ => if d = c then h :: hs else hs
   | .endCtx c' shp => if c' = c then [] else hs

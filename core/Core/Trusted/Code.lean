@@ -144,6 +144,12 @@ def readsFrom (s : State) (l : Loc) : Option Nat :=
 def newestReceived (s : State) (c : Ctx) (q : Nat) : Option Msg :=
   ((s.received.filter fun p => decide (p.1 = c ∧ p.2.qid = q)).getLast?).map Prod.snd
 
+/-- The last answer context `c` received for each question, newest first per question: the answers an
+    outside step of `c` may rest on, for the global shape answers. -/
+def State.lastTaken (s : State) (c : Ctx) : List Msg :=
+  ((s.received.filter fun p => p.1 == c).map Prod.snd).foldr
+    (fun m acc => if acc.any (fun m' => m'.qid == m.qid) then acc else m :: acc) []
+
 /-- The answer an effect cites as its authority: the newest answer to the question in the register
     `q` that context `c` received, or, when the instruction names a question register (`some q`) but
     no answer to it has arrived, a phantom answer no receipt carries (payload `2 ^ 64`, which no
@@ -259,8 +265,8 @@ inductive Exec (hw : Hw) (s : State) (c : Ctx) (l : Ctl) (d : Nat) (tl : List (C
       (joinLabel (joinLabel (cellLabel s (l.cap k)) (l.capLab k)) l.ctlLab))) l.next
   | erase (k : Reg) : Exec hw s c l d tl (.erase k) (some (.erase c (l.cap k))) l.next
   | persist (k : Reg) : Exec hw s c l d tl (.persist k) (some (.persist c (l.cap k))) l.next
-  | protect (k : Reg) : Exec hw s c l d tl (.protect k) (some (.protect c (l.cap k)))
-      (l.protectNext k)
+  | protect (k : Reg) : Exec hw s c l d tl (.protect k) (some (.protect c (l.cap k)
+      (joinLabel (joinLabel (cellLabel s (l.cap k)) (l.capLab k)) l.ctlLab))) (l.protectNext k)
   | spawn (r : Reg) (dom : Nat) : Exec hw s c l d tl (.spawn r dom) (some (.spawn c (l.reg r) dom)) l.next
   | join (r : Reg) : s.ended (l.reg r) = true → Exec hw s c l d tl (.join r) (some (.join c (l.reg r))) l.next
   | stop : Exec hw s c l d tl .stop (some (.endCtx c l.ctlLab)) l
@@ -314,7 +320,8 @@ inductive Exec (hw : Hw) (s : State) (c : Ctx) (l : Ctl) (d : Nat) (tl : List (C
       `noCap`. -/
   | allocFail (k size : Reg) (label kind purpose : Nat) (layout : Nat → Option (Nat × Nat)) (exec : Bool) :
       Exec hw s c l d tl (.alloc k size label kind purpose layout exec)
-        (some (.allocFail c (l.reg size) label (kindOf kind) purpose d layout exec))
+        (some (.allocFail c (l.reg size) label (kindOf kind) purpose d layout exec (s.dom c)
+          (joinLabel (l.lab size) l.ctlLab)))
         ((l.withCap k noCap).withCapLab k (joinLabel (joinLabel (l.lab size) l.ctlLab) s.shapeLab))
   /-- An allocation that a base admits, reporting success in register `st`. The status carries the label of the
     size, of the open control and of the memory shape before it (`s.shapeLab`): whether an allocation fits depends
@@ -337,7 +344,8 @@ inductive Exec (hw : Hw) (s : State) (c : Ctx) (l : Ctl) (d : Nat) (tl : List (C
       memory shape before it (`s.shapeLab`). -/
   | allocSFail (k st size : Reg) (label kind purpose : Nat) (layout : Nat → Option (Nat × Nat)) (exec : Bool) :
       Exec hw s c l d tl (.allocS k st size label kind purpose layout exec)
-        (some (.allocFail c (l.reg size) label (kindOf kind) purpose d layout exec))
+        (some (.allocFail c (l.reg size) label (kindOf kind) purpose d layout exec (s.dom c)
+          (joinLabel (l.lab size) l.ctlLab)))
         (((l.withCap k noCap).withCapLab k (joinLabel (joinLabel (l.lab size) l.ctlLab) s.shapeLab)).set st 0
           (joinLabel (joinLabel (l.lab size) l.ctlLab) s.shapeLab))
   /-- An allocation of `pages` whole pages at a page-aligned base, reporting success in register `st`: the cell has
@@ -363,7 +371,7 @@ inductive Exec (hw : Hw) (s : State) (c : Ctx) (l : Ctl) (d : Nat) (tl : List (C
   | allocPFail (k st pages : Reg) (label purpose : Nat) :
       Exec hw s c l d tl (.allocP k st pages label purpose)
         (some (.allocFail c (l.reg pages * hw.pageWords) label .data purpose d
-          (rawLayout (l.reg pages * hw.pageWords)) false))
+          (rawLayout (l.reg pages * hw.pageWords)) false (s.dom c) (joinLabel (l.lab pages) l.ctlLab)))
         (((l.withCap k noCap).withCapLab k (joinLabel (joinLabel (l.lab pages) l.ctlLab) s.shapeLab)).set st 0
           (joinLabel (joinLabel (l.lab pages) l.ctlLab) s.shapeLab))
 
@@ -402,7 +410,7 @@ def visibleTo (s : State) : Option Step → Bool
   | some (.erase _ via) => s.sharedCells.contains via.loc
   | some (.quarantine _ via shp) => s.sharedCells.contains via.loc
   | some (.revoke _ via shp) => s.sharedCells.contains via.loc
-  | some (.protect _ via) => s.sharedCells.contains via.loc
+  | some (.protect _ via _) => s.sharedCells.contains via.loc
   | some (.wrap _ _ dest) => s.sharedCells.contains dest
   | some (.ctEq _ a b _) => s.sharedCells.contains a.loc || s.sharedCells.contains b.loc
   | some (.crypto _ key nonce ..) =>

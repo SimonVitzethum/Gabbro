@@ -219,8 +219,7 @@ def Execution.createdLabelAt (x : Execution) (h : Handle) (n : Nat) : Nat :=
     grant, share, quarantine, revoke, preempt, end and domain-change events with index below `i` (an outside
     party's allocation contributes the label of its cell, which is its clearance, as on A; hardware contributes
     0). Whether a further allocation fits and which handle a `pick` sees depends on the memory shape, so an
-    allocation's status register and a picked handle carry this label. Whether a
-    further allocation fits depends on the memory shape, so an allocation's status register carries this label. -/
+    allocation's status register and a picked handle carry this label. -/
 def Execution.shapeAt (x : Execution) : Nat → Nat
   | 0 => 0
   | i + 1 => match x.event i with
@@ -230,6 +229,7 @@ def Execution.shapeAt (x : Execution) : Nat → Nat
       | some (.share _ _ _ sh) => joinLabel (x.shapeAt i) sh
       | some (.quarantine _ _ sh) => joinLabel (x.shapeAt i) sh
       | some (.revoke _ _ sh) => joinLabel (x.shapeAt i) sh
+      | some (.protect _ _ sh) => joinLabel (x.shapeAt i) sh
       | some (.endCtx _ sh) => joinLabel (x.shapeAt i) sh
       | some (.switchDomain _ _ sh) => joinLabel (x.shapeAt i) sh
       | some (.preempt _ _ _ sh) => joinLabel (x.shapeAt i) sh
@@ -243,7 +243,7 @@ def Execution.Loses (x : Execution) (c : Ctx) (h : Handle) (l : Nat) : Prop :=
   (∃ d shp, x.event l = some (.free c h d shp)) ∨
   (∃ shp, x.event l = some (.quarantine c h shp)) ∨
   (∃ shp, x.event l = some (.revoke c h shp)) ∨
-  x.event l = some (.protect c h) ∨
+  (∃ shp, x.event l = some (.protect c h shp)) ∨
   (∃ shp, x.event l = some (.endCtx c shp)) ∨
   x.event l = some .crash ∨
   (∃ c₀ hs shp, x.event l = some (.preempt c₀ c hs shp)) ∨
@@ -258,7 +258,7 @@ def Execution.Gives (x : Execution) (c : Ctx) (h : Handle) (s : Nat) : Prop :=
     ∧
       h.write = true) ∨
   (∃ d a shp, x.event s = some (.grant d c h a shp)) ∨ (∃ d shp, x.event s = some (.share d c h shp)) ∨
-  (∃ h0, x.event s = some (.protect c h0) ∧ h0.base = h.base ∧ h0.gen = h.gen ∧ h.write = false) ∨
+  (∃ h0 shp, x.event s = some (.protect c h0 shp) ∧ h0.base = h.base ∧ h0.gen = h.gen ∧ h.write = false) ∨
   (∃ c' hs shp, x.event s = some (.preempt c c' hs shp) ∧ c' ≠ c ∧ h ∈ hs)
 
 /-- The context `c` holds the handle `h` at event `i`: some earlier event gave it, and no event between took it away. -/

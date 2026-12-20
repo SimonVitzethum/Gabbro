@@ -28,7 +28,7 @@ def miscRun : Run :=
   [.ask 0 1, .recv 0 miscMsg, .send 0 miscMsg 0 false (some miscMsg), .mark 0 1, .require 0 1, .clause 0 true,
    .fence 0 .sc, .clockRead 0 0, .lockWait 0 1, .touch 0 0 0, .spec 0 0 0 0 0 [] 5, .noise 0 0, .spawn 0 1 0,
    .preempt 0 1 0, .join 0 1, .fault 9 0, .writeBack 1, .glitch 0 0 0 0 { loc := 0, gen := 0, write := false },
-   .allocFail 0 1 0 .data 0 0 (fun _ => none) false]
+   .allocFail 0 1 0 .data 0 0 (fun _ => none) false 0 0]
 
 /-- The one requirement of the run follows its mark in program order. -/
 theorem miscRun_requiredOrdered : RequiredOrdered miscRun := by

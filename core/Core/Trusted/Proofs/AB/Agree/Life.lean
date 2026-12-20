@@ -109,17 +109,18 @@ theorem run_share_of {dom : Ctx → Domain} {run : Run} {k : Nat} {d c : Ctx} {h
   | _ => cases hs
 
 theorem run_protect_of {dom : Ctx → Domain} {run : Run} {k : Nat} {c : Ctx} {h : Handle}
-    (he : (readX dom dR run).event k = some (.protect c h)) :
-    ∃ via, run[k]? = some (.protect c via) ∧ toHandle via = h := by
+    (he : (readX dom dR run).event k = some (.protect c h shp)) :
+    ∃ via, run[k]? = some (.protect c via shp) ∧ toHandle via = h := by
   obtain ⟨hk, hs⟩ := reading_at (he : (readRun (State.empty dom dR) [] run)[k]? = _)
   rw [List.getElem?_eq_getElem hk]
   revert hs
   generalize run[k] = st
   intro hs
   cases st with
-  | protect c' via =>
-    injection hs with h1 h2
+  | protect c' via shp' =>
+    injection hs with h1 h2 h3
     subst h1
+    subst h3
     exact ⟨via, rfl, h2.symm⟩
   | _ => cases hs
 

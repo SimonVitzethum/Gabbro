@@ -74,7 +74,7 @@ def occursEvs : List Ev :=
     .wrap 0 occursHkey 100,
     .crypto 0 occursHkey none 5 none 0 none,
     .fence 0 .na,
-    .protect 0 occursHp,
+    .protect 0 occursHp 0,
     .quarantine 0 occursHq 0,
     .free 0 occursHf 0 0,
     .revoke 0 occursHr 0,
@@ -182,7 +182,7 @@ theorem uniqCrypto : ∀ i c key nonce purpose algo d nf,
   have hb := occursEvLt i _ h
   interval_cases i <;> cases h <;> exact ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
 
-theorem uniqProtect : ∀ i c h, occursEvs[i]? = some (.protect c h) →
+theorem uniqProtect : ∀ i c h shp, occursEvs[i]? = some (.protect c h shp) →
     i = 18 ∧ c = 0 ∧ h = occursHp := by
   intro i c h h
   have hb := occursEvLt i _ h

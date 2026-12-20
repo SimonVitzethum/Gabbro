@@ -20,7 +20,7 @@ def Ev.Uses : Ev → Ctx → Handle → Prop
   | .devWrite h e, c, h' => h' = h ∧ e.ctx = c
   | .free c h .., c', h' => c' = c ∧ h' = h
   | .quarantine c h shp, c', h' => c' = c ∧ h' = h
-  | .protect c h, c', h' => c' = c ∧ h' = h
+  | .protect c h _, c', h' => c' = c ∧ h' = h
   | .crypto c key .., c', h' => c' = c ∧ h' = key
   | .wrap c key _, c', h' => c' = c ∧ h' = key
   | .erase c h, c', h' => c' = c ∧ h' = h

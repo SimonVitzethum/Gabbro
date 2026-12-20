@@ -18,7 +18,7 @@ open Gabbro.Core.Ref
 /-- An event without the indices of other events it names and without its duration. -/
 def Ev.untimed : Ev → Ev
   | .alloc c b s g o l k p _ ly shp => .alloc c b s g o l k p 0 ly shp
-  | .allocFail c s l k p _ ly ex => .allocFail c s l k p 0 ly ex
+  | .allocFail c s l k p _ ly ex o shp => .allocFail c s l k p 0 ly ex o shp
   | .free c h _ shp => .free c h 0 shp
   | .access h e _ _ => .access h { e with rf := none } none 0
   | .send c m ch r _ => .send c m ch r none
@@ -118,7 +118,7 @@ def Ev.GivesTo (c : Ctx) : Ev → Prop
 def Execution.InputAt (x : Execution) (outside : Ctx → Bool) (i : Nat) : Prop :=
   (∃ c m, x.event i = some (.recv c m)) ∨ (∃ c v, x.event i = some (.clockRead c v)) ∨
   (∃ c base size gen o l k p d ly shp, x.event i = some (.alloc c base size gen o l k p d ly shp)) ∨
-  (∃ c size l k p d ly ex, x.event i = some (.allocFail c size l k p d ly ex)) ∨
+  (∃ c size l k p d ly ex o shp, x.event i = some (.allocFail c size l k p d ly ex o shp)) ∨
   (∃ e, x.event i = some e ∧ outside e.ctx = true ∧ ∃ c, e.GivesTo c) ∨
     ∃ e j, x.event i = some e ∧ e.ReadsFrom j ∧
       ((∃ h' e' a' d', x.event j = some (.access h' e' a' d') ∧ outside e'.ctx = true) ∨
@@ -195,7 +195,7 @@ def Ev.renamed (θ : Nat → Nat) : Ev → Ev
   | .crypto c k n p a d f => .crypto c (k.renamed θ) (n.map fun q => (addrRenamed θ q.1, q.2)) p a d f
   | .wrap c k dest => .wrap c (k.renamed θ) (addrRenamed θ dest)
   | .ctEq c a b d x y => .ctEq c (a.renamed θ) (b.renamed θ) d x y
-  | .protect c h => .protect c (h.renamed θ)
+  | .protect c h shp => .protect c (h.renamed θ) shp
   | .revoke c h shp => .revoke c (h.renamed θ) shp
   | .erase c h => .erase c (h.renamed θ)
   | .persist c h => .persist c (h.renamed θ)

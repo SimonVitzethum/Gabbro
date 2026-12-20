@@ -59,8 +59,8 @@ def readStep (s : State) (evs : List Ev) : Step → Ev
       .alloc c base size ((s.cells base).elim 0 fun cell => cell.gen + 1) (s.dom c) label (toCellKind kind exec) purpose
         dur
         layout shp
-  | .allocFail c size label kind purpose dur layout exec =>
-      .allocFail c size label (toCellKind kind exec) purpose dur layout exec
+  | .allocFail c size label kind purpose dur layout exec owner shp =>
+      .allocFail c size label (toCellKind kind exec) purpose dur layout exec owner shp
   | .free c via dur shp => .free c (toHandle via) dur shp
   | .access c via ev authBy dur =>
       .access (toHandle via) { ev with rf := if ev.kind = .write then none else visibleUpdate s.durRegion evs ev.loc }
@@ -84,7 +84,7 @@ def readStep (s : State) (evs : List Ev) : Step → Ev
   | .ask c q => .ask c q
   | .ctEq c a b dur => .ctEq c (toHandle a) (toHandle b) dur (visibleUpdate s.durRegion evs a.loc)
       (visibleUpdate s.durRegion evs b.loc)
-  | .protect c via => .protect c (toHandle via)
+  | .protect c via shp => .protect c (toHandle via) shp
   | .fence c o => .fence c o
   | .revoke c via shp => .revoke c (toHandle via) shp
   | .erase c via => .erase c (toHandle via)

@@ -30,7 +30,7 @@ def NewHeld (s : State) (c : Ctx) (cap : Cap) : Step → Prop
       c' = c ∧ cap = { loc := base, gen := (s.cells base).elim 0 (fun cell => cell.gen + 1), write := true }
   | .grant _ d cap' _ _ => d = c ∧ cap = cap'
   | .share _ d cap' _ => d = c ∧ cap = cap'
-  | .protect c' via => c' = c ∧ cap = { via with write := false }
+  | .protect c' via _ => c' = c ∧ cap = { via with write := false }
   | .preempt c₀ c' shp => c₀ = c ∧ c' ≠ c ∧ cap ∈ s.held c'
   | _ => False
 
@@ -181,9 +181,9 @@ theorem readStep_revoke_inv {s : State} {evs : List Ev} {r : Step} {c : Ctx} {h 
   | _ => cases hr
 
 theorem readStep_protect_inv {s : State} {evs : List Ev} {r : Step} {c : Ctx} {h : Handle}
-    (hr : readStep s evs r = .protect c h) : ∃ cap, r = .protect c cap ∧ h = toHandle cap := by
+    (hr : readStep s evs r = .protect c h shp) : ∃ cap, r = .protect c cap shp ∧ h = toHandle cap := by
   cases r with
-  | protect c' cap => cases hr; exact ⟨cap, rfl, rfl⟩
+  | protect c' cap shp' => cases hr; exact ⟨cap, rfl, rfl⟩
   | _ => cases hr
 
 /-- A handle a step takes from its context and that the context still holds after it was given again by

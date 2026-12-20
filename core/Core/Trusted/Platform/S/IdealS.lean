@@ -145,8 +145,10 @@ def isRegionMark : Option SOp → Bool
 
 /-- Whether a step event of S is visible, as in `implS.visible`: an atomic or shared access, and every
     region-ending step (its annotation ends a region: a finish or a revoke, as `EndsRegion` reads
-    them; a mapping itself is the call that maps, already visible), which closes the unit as a free
-    does on B. -/
+    them; a mapping itself is the call that maps, already visible), which closes the unit. On B a
+    finish with reuse is a free (always visible) and a quarantine or revoke is visible only for a
+    shared cell (`visibleAfter`); `visibleB` takes no history to judge sharing, so S shows every
+    region end: S is at least as visible as B here, the stricter choice. -/
 def SEv.visibleB (img : SImage) : SEv → Bool
   | .exec _ rip => match img.code rip with
     | some (.xchg ..) => true
