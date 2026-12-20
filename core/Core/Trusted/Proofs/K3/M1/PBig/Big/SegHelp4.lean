@@ -99,7 +99,7 @@ theorem inv_sameStep {code : Code} {u : CSys} {c : Ctx} {l0 : Ctl} {st : Step} {
   refine ⟨hstartedT, hEnded, hPc, hDom, hstartDomT, ?_, ?_, ?_, hdurT, ?_, ?_,
     ⟨hReg0a, hReg0b, hReg0c⟩, ⟨hRegVals.1, hRegVals.2.1, hRegVals.2.2, hReg5⟩, ⟨hCap1, hCapKey, hCap4, hCap2, hCap3⟩,
     hCapDist, hContent, hMarked, hAsked, hweakNT, hNoncesS,
-    hweakKUT, hKeysUS, hweakKOT, hKeysOS, hTicket, ?_, ?_, hFail, hfshape.trans hu.shapeLab, by show (Step.apply u.ref st).devPending = []; rw [hfdpend]; exact hu.devPending⟩
+    hweakKUT, hKeysUS, hweakKOT, hKeysOS, hTicket, ?_, ?_, hFail, hfshape.trans hu.shapeLab, by show (Step.apply u.ref st).devPending = []; rw [hfdpend]; exact hu.devPending, ?_⟩
   · intro b cell hb
     exact hu.cells b cell (hcellsT b cell hb)
   · intro b b' cell cell' hb hb' hne hst hst'
@@ -149,6 +149,12 @@ theorem inv_sameStep {code : Code} {u : CSys} {c : Ctx} {l0 : Ctl} {st : Step} {
     rw [hl0] at hm
     exact hm
 
+
+  · intro b cell hb
+    have hb0 : u.ref.cells b = some cell := hcellsT b cell hb
+    show (Step.apply u.ref st).creator b cell.gen = 0
+    rw [creator_apply_of_cells_eq hfcells]
+    exact hu.creator0 b cell hb0
 
 /-- Preservation by a jump: the control is the joined control with program counter
     `t`, with the same reference-field hypotheses as `inv_nextStep`. -/
@@ -230,7 +236,7 @@ theorem inv_jumpStep {code : Code} {u : CSys} {c : Ctx} {l0 : Ctl} {t : Nat} {st
   refine ⟨hstartedT, hEnded, hPc, hDom, hstartDomT, ?_, ?_, ?_, hdurT, ?_, ?_,
     ⟨hReg0a, hReg0b, hReg0c⟩, ⟨hRegVals.1, hRegVals.2.1, hRegVals.2.2, hReg5⟩, ⟨hCap1, hCapKey, hCap4, hCap2, hCap3⟩,
     hCapDist, hContent, hMarked, hAsked, hweakNT, hNoncesS,
-    hweakKUT, hKeysUS, hweakKOT, hKeysOS, hTicket, ?_, ?_, hFail, hfshape.trans hu.shapeLab, by show (Step.apply u.ref st).devPending = []; rw [hfdpend]; exact hu.devPending⟩
+    hweakKUT, hKeysUS, hweakKOT, hKeysOS, hTicket, ?_, ?_, hFail, hfshape.trans hu.shapeLab, by show (Step.apply u.ref st).devPending = []; rw [hfdpend]; exact hu.devPending, ?_⟩
   · intro b cell hb
     exact hu.cells b cell (hcellsT b cell hb)
   · intro b b' cell cell' hb hb' hne hst hst'
@@ -280,6 +286,12 @@ theorem inv_jumpStep {code : Code} {u : CSys} {c : Ctx} {l0 : Ctl} {t : Nat} {st
     rw [hl0] at hm
     exact hm
 
+  · intro b cell hb
+    have hb0 : u.ref.cells b = some cell := hcellsT b cell hb
+    show (Step.apply u.ref st).creator b cell.gen = 0
+    rw [creator_apply_of_cells_eq hfcells]
+    exact hu.creator0 b cell hb0
+
 /-- Preservation by a jump emitting no step: the control is the joined control with
     program counter `t`, and the reference state only ticks. -/
 theorem inv_jumpStep0 {code : Code} {u : CSys} {c : Ctx} {l0 : Ctl} {t : Nat} {d w : Nat}
@@ -318,7 +330,7 @@ theorem inv_jumpStep0 {code : Code} {u : CSys} {c : Ctx} {l0 : Ctl} {t : Nat} {d
   refine ⟨hstartedT, hEnded, hPc, hDom, hstartDomT, ?_, ?_, ?_, hdurT, ?_, ?_,
     ⟨hReg0a, hReg0b, hReg0c⟩, ⟨hRegVals.1, hRegVals.2.1, hRegVals.2.2, hReg5⟩, ⟨hCap1, hCapKey, hCap4, hCap2, hCap3⟩,
     hCapDist, hContent, hMarked, hAsked, hweakNT, hNoncesS,
-    hweakKUT, hKeysUS, hweakKOT, hKeysOS, hTicket, ?_, ?_, hFail, by exact hu.shapeLab, hu.devPending⟩
+    hweakKUT, hKeysUS, hweakKOT, hKeysOS, hTicket, ?_, ?_, hFail, by exact hu.shapeLab, hu.devPending, hu.creator0⟩
   · intro b cell hb
     exact hu.cells b cell (hcellsT b cell hb)
   · intro b b' cell cell' hb hb' hne hst hst'

@@ -270,6 +270,41 @@ theorem creator_apply_of_cells_eq {s : State} {st : Step}
       omega
   all_goals rfl
 
+/-- A step whose cells are the old cells with the cell at `a` mapped by a
+    generation-preserving function changes no creator either: every step but
+    `alloc` leaves the creator field untouched, and an `alloc` cannot have
+    this cell form (its new cell has a fresh generation). -/
+theorem creator_apply_of_cells_upd_map {s : State} {st : Step} {a : Nat} {f : Cell → Cell}
+    (hgen : ∀ cell, (f cell).gen = cell.gen)
+    (h : ∀ b, (Step.apply s st).cells b =
+      upd s.cells a ((s.cells a).map f) b) :
+    (Step.apply s st).creator = s.creator := by
+  cases st
+  · -- `alloc`: the recorded cell has a fresh generation; contradictory.
+    exfalso
+    rename_i c base size label kind purpose dur layout exec shape
+    have hb := h base
+    have hcells : (Step.apply s (.alloc c base size label kind purpose dur layout exec
+        shape)).cells = upd s.cells base (some
+        { size := size, owner := s.dom c,
+          gen := (s.cells base).elim 0 (fun cell => cell.gen + 1), label := label, kind := kind,
+          purpose := purpose, state := CellState.live, layout := layout, exec := exec }) :=
+      rfl
+    rw [hcells, updAtSelf] at hb
+    cases hcb : s.cells base with
+    | none =>
+      rw [hcb] at hb
+      simp only [Option.map_none] at hb
+      cases hb
+    | some old =>
+      rw [hcb] at hb
+      simp only [Option.map_some, Option.some.injEq] at hb
+      have hgen2 := congrArg Cell.gen hb
+      rw [hgen old] at hgen2
+      have hgen3 : old.gen + 1 = old.gen := hgen2
+      omega
+  all_goals rfl
+
 /-- A transient run changes none of the reference fields the invariant reads. -/
 theorem spec_fields {s : State} {c : Ctx} {pc n cell w ds : Nat} {sc : List TChoice} :
     (Step.apply s (.spec c pc n cell w sc ds)).cells = s.cells ∧
