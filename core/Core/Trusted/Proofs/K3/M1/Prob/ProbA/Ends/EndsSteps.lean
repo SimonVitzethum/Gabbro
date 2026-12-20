@@ -22,7 +22,7 @@ theorem lastState_append_singleton {u0 : CSys} {h : List Choice} {ch : Choice} :
     Option.map_some, Option.getD_some]
 
 /-- Context `0` has not ended at the ask in an invariant state of `p_ends`. -/
-theorem ends_ended_false_of_pc2 {u : CSys} (hu : InvEnds u) (hpc : (u.ctl 0).pc = 6) :
+theorem ends_ended_false_of_pc2 {u : CSys} (hu : InvEnds u) (hpc : (u.ctl 0).pc = pEndsD.length) :
     u.ref.ended 0 = false := by
   obtain ⟨-, -, -, -, -, hphase⟩ := hu
   rcases hphase with ⟨hpc0, -, -, hend0, -⟩ | ⟨hpc0, -, -, -, -⟩ | ⟨hpc0, -, -, -, -⟩ |
@@ -52,7 +52,7 @@ theorem ends_drawable {u : CSys} {d : Nat} (hd : d < 2) :
 
 /-- At the branch address of `p_ends`, register `2` is the payload of the
     message register. -/
-theorem ends_reg2_of_pc5 {u : CSys} {m : Msg} (hu : InvEnds u) (hpc : (u.ctl 0).pc = 9)
+theorem ends_reg2_of_pc5 {u : CSys} {m : Msg} (hu : InvEnds u) (hpc : (u.ctl 0).pc = pEndsD.length + 3)
     (hmsg : (u.ctl 0).msg 1 = some m) : (u.ctl 0).reg 2 = m.payload := by
   obtain ⟨-, -, -, -, -, hphase⟩ := hu
   rcases hphase with ⟨hpc0, -, -, -, -⟩ | ⟨hpc0, -, -, -, -⟩ | ⟨hpc0, -, -, -, -⟩ |
@@ -71,8 +71,8 @@ theorem ends_reg2_of_pc5 {u : CSys} {m : Msg} (hu : InvEnds u) (hpc : (u.ctl 0).
 
 /-- An acting choice away from the stop does not end the context. -/
 theorem ends_actChoice_ne_endCtx {hw : Hw} {u : CSys} (hu : InvEnds u)
-    (hpc : (u.ctl 0).pc = 7 ∨ (u.ctl 0).pc = 8 ∨ (u.ctl 0).pc = 9 ∨
-      (u.ctl 0).pc = 11 ∨ (u.ctl 0).pc = 12 ∨ (u.ctl 0).pc = 13) :
+    (hpc : (u.ctl 0).pc = pEndsD.length + 1 ∨ (u.ctl 0).pc = pEndsD.length + 2 ∨ (u.ctl 0).pc = pEndsD.length + 3 ∨
+      (u.ctl 0).pc = pEndsD.length + 5 ∨ (u.ctl 0).pc = pEndsD.length + 6 ∨ (u.ctl 0).pc = pEndsD.length + 7) :
     ∀ vv dd cell w rd, (actChoice (elaborateText p_ends) hw u 0).1 ≠
       some (.act 0 (some (.endCtx 0)) vv dd cell w rd) := by
   have hex := ends_instr_exists_of_invEnds hu
@@ -95,43 +95,48 @@ theorem ends_actChoice_ne_endCtx {hw : Hw} {u : CSys} (hu : InvEnds u)
     ⟨hpc0, -, -, -, -⟩ | ⟨hpc0, -, -, -, -⟩
   · rcases hpc with h1 | h1 | h1 | h1 | h1 | h1 <;> exact absurd (hpc0.symm.trans h1) (by omega)
   · rw [hpc0, ends_instr_elab] at hi
-    simp only [show ¬((7 : Nat) = 6) by omega, ↓reduceIte, Option.some.injEq] at hi
+    simp only [show ¬(pEndsD.length + 1 = pEndsD.length) by omega, ↓reduceIte, Option.some.injEq] at hi
     subst hi
     simp only [execStepOf] at hstepEq
     cases hstepEq
   · rw [hpc0, ends_instr_elab] at hi
-    simp only [show ¬((8 : Nat) = 6) by omega, show ¬((8 : Nat) = 7) by omega,
+    simp only [show ¬(pEndsD.length + 2 = pEndsD.length) by omega,
+      show ¬(pEndsD.length + 2 = pEndsD.length + 1) by omega,
       ↓reduceIte, Option.some.injEq] at hi
     subst hi
     simp only [execStepOf] at hstepEq
     cases hstepEq
   · rw [hpc0, ends_instr_elab] at hi
-    simp only [show ¬((9 : Nat) = 6) by omega, show ¬((9 : Nat) = 7) by omega,
-      show ¬((9 : Nat) = 8) by omega, ↓reduceIte, Option.some.injEq] at hi
+    simp only [show ¬(pEndsD.length + 3 = pEndsD.length) by omega,
+      show ¬(pEndsD.length + 3 = pEndsD.length + 1) by omega,
+      show ¬(pEndsD.length + 3 = pEndsD.length + 2) by omega, ↓reduceIte, Option.some.injEq] at hi
     subst hi
     simp only [execStepOf] at hstepEq
     cases hstepEq
   · rcases hpc with h1 | h1 | h1 | h1 | h1 | h1 <;> exact absurd (hpc0.symm.trans h1) (by omega)
   · rw [hpc0, ends_instr_elab] at hi
-    simp only [show ¬((11 : Nat) = 6) by omega, show ¬((11 : Nat) = 7) by omega,
-      show ¬((11 : Nat) = 8) by omega, show ¬((11 : Nat) = 9) by omega,
-      show ¬((11 : Nat) = 10) by omega, ↓reduceIte, Option.some.injEq] at hi
+    simp only [show ¬(pEndsD.length + 5 = pEndsD.length) by omega,
+      show ¬(pEndsD.length + 5 = pEndsD.length + 1) by omega,
+      show ¬(pEndsD.length + 5 = pEndsD.length + 2) by omega, show ¬(pEndsD.length + 5 = pEndsD.length + 3) by omega,
+      show ¬(pEndsD.length + 5 = pEndsD.length + 4) by omega, ↓reduceIte, Option.some.injEq] at hi
     subst hi
     simp only [execStepOf] at hstepEq
     cases hstepEq
   · rw [hpc0, ends_instr_elab] at hi
-    simp only [show ¬((12 : Nat) = 6) by omega, show ¬((12 : Nat) = 7) by omega,
-      show ¬((12 : Nat) = 8) by omega, show ¬((12 : Nat) = 9) by omega,
-      show ¬((12 : Nat) = 10) by omega, ↓reduceIte, Option.some.injEq,
-      show ¬((12 : Nat) = 11) by omega] at hi
+    simp only [show ¬(pEndsD.length + 6 = pEndsD.length) by omega,
+      show ¬(pEndsD.length + 6 = pEndsD.length + 1) by omega,
+      show ¬(pEndsD.length + 6 = pEndsD.length + 2) by omega, show ¬(pEndsD.length + 6 = pEndsD.length + 3) by omega,
+      show ¬(pEndsD.length + 6 = pEndsD.length + 4) by omega, ↓reduceIte, Option.some.injEq,
+      show ¬(pEndsD.length + 6 = pEndsD.length + 5) by omega] at hi
     subst hi
     simp only [execStepOf] at hstepEq
     cases hstepEq
   · rw [hpc0, ends_instr_elab] at hi
-    simp only [show ¬((13 : Nat) = 6) by omega, show ¬((13 : Nat) = 7) by omega,
-      show ¬((13 : Nat) = 8) by omega, show ¬((13 : Nat) = 9) by omega,
-      show ¬((13 : Nat) = 10) by omega, show ¬((13 : Nat) = 11) by omega,
-      show ¬((13 : Nat) = 12) by omega, ↓reduceIte, Option.some.injEq] at hi
+    simp only [show ¬(pEndsD.length + 7 = pEndsD.length) by omega,
+      show ¬(pEndsD.length + 7 = pEndsD.length + 1) by omega,
+      show ¬(pEndsD.length + 7 = pEndsD.length + 2) by omega, show ¬(pEndsD.length + 7 = pEndsD.length + 3) by omega,
+      show ¬(pEndsD.length + 7 = pEndsD.length + 4) by omega, show ¬(pEndsD.length + 7 = pEndsD.length + 5) by omega,
+      show ¬(pEndsD.length + 7 = pEndsD.length + 6) by omega, ↓reduceIte, Option.some.injEq] at hi
     subst hi
     simp only [execStepOf] at hstepEq
     cases hstepEq
@@ -143,7 +148,7 @@ theorem endsAdv_first {M : CodeModel} (hE : M.elaborate = elaborateText)
     endsAdv hw (M.init p_ends) [] =
         actChoice (elaborateText p_ends) hw (M.init p_ends) 0 ∧
       InvEnds (actChoice (elaborateText p_ends) hw (M.init p_ends) 0).2 ∧
-      ((actChoice (elaborateText p_ends) hw (M.init p_ends) 0).2.ctl 0).pc = 7 ∧
+      ((actChoice (elaborateText p_ends) hw (M.init p_ends) 0).2.ctl 0).pc = pEndsD.length + 1 ∧
       newestReceived (actChoice (elaborateText p_ends) hw (M.init p_ends) 0).2.ref 0 0 =
         none ∧
       (actChoice (elaborateText p_ends) hw (M.init p_ends) 0).2.ref.ended 0 = false ∧
@@ -171,7 +176,7 @@ theorem endsAdv_first {M : CodeModel} (hE : M.elaborate = elaborateText)
       (actChoice (elaborateText p_ends) hw (M.init p_ends) 0).2 := by
     rw [← hev]; exact hstepInv.1
   have hfacts := ends_act_facts hinv0 hstep1
-  have hpc3 : ((actChoice (elaborateText p_ends) hw (M.init p_ends) 0).2.ctl 0).pc = 7 :=
+  have hpc3 : ((actChoice (elaborateText p_ends) hw (M.init p_ends) 0).2.ctl 0).pc = pEndsD.length + 1 :=
     (hfacts.2.1 hpc0).1
   have hnew : newestReceived (actChoice (elaborateText p_ends) hw (M.init p_ends) 0).2.ref 0 0 =
       newestReceived (M.init p_ends).ref 0 0 :=
@@ -205,7 +210,7 @@ theorem endsAdv_second {M : CodeModel} (hE : M.elaborate = elaborateText)
         ([endsAdv hw (M.init p_ends) []] ++
           [withDraw (Decl.ofText p_ends)
             (lastState (M.init p_ends) [endsAdv hw (M.init p_ends) []])
-            (endsAdv hw (M.init p_ends) [endsAdv hw (M.init p_ends) []]) d])).ctl 0).pc = 7 ∧
+            (endsAdv hw (M.init p_ends) [endsAdv hw (M.init p_ends) []]) d])).ctl 0).pc = pEndsD.length + 1 ∧
       (lastState (M.init p_ends)
         ([endsAdv hw (M.init p_ends) []] ++
           [withDraw (Decl.ofText p_ends)
@@ -233,7 +238,7 @@ theorem endsAdv_second {M : CodeModel} (hE : M.elaborate = elaborateText)
       hfirst.1]
   have hinv1 : InvEnds (lastState (M.init p_ends) h1) := by
     rw [hlast1]; exact hfirst.2.1
-  have hpc3 : ((lastState (M.init p_ends) h1).ctl 0).pc = 7 := by
+  have hpc3 : ((lastState (M.init p_ends) h1).ctl 0).pc = pEndsD.length + 1 := by
     rw [hlast1]; exact hfirst.2.2.1
   have hnew1 : newestReceived (lastState (M.init p_ends) h1).ref 0 0 = none := by
     rw [hlast1]; exact hfirst.2.2.2.1
