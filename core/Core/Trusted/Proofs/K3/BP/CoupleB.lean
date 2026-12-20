@@ -218,8 +218,7 @@ theorem thread_couple {hw : Hw} (hc : hw.cpuFaults = false) {z z' : Execution} {
                                   simp only [BRel, hp1, hp2] <;>
                                   first
                                     | exact Or.inl True.intro
-                                    | (rw [hpc1v] at hpc1'; cases hpc1')
-                                    | (rw [hpc2s] at hpc2'; cases hpc2'))
+                                    | omega)
                               (List.pairwise_cons.mp hpair1).2
                               (List.pairwise_cons.mp hpair2).2 hmem1' hmem2'
                           exact couple_lift hiN hth1 hth2 hB1 hB2 hrel' hb1 hb2 hm1 hm2 hsub1 hsub2
@@ -279,8 +278,7 @@ theorem thread_couple {hw : Hw} (hc : hw.cpuFaults = false) {z z' : Execution} {
                                   simp only [BRel, hp1, hp2] <;>
                                   first
                                     | exact Or.inl True.intro
-                                    | (rw [hpc1v] at hpc1'; cases hpc1')
-                                    | (rw [hpc2s] at hpc2'; cases hpc2'))
+                                    | omega)
                               (List.pairwise_cons.mp hpair1).2
                               (List.pairwise_cons.mp hpair2).2 hmem1' hmem2'
                           exact couple_lift hiN hth1 hth2 hB1 hB2 hrel' hb1 hb2 hm1 hm2 hsub1 hsub2
@@ -295,8 +293,7 @@ theorem thread_couple {hw : Hw} (hc : hw.cpuFaults = false) {z z' : Execution} {
                                   simp only [BRel, hp1, hp2] <;>
                                   first
                                     | exact Or.inl True.intro
-                                    | (rw [hpc1v] at hpc1'; cases hpc1')
-                                    | (rw [hpc2s] at hpc2'; cases hpc2'))
+                                    | omega)
                               (List.pairwise_cons.mp hpair1).2
                               (List.pairwise_cons.mp hpair2).2 hmem1' hmem2'
                           exact couple_lift hiN hth1 hth2 hB1 hB2 hrel' hb1 hb2 hm1 hm2 hsub1 hsub2
@@ -330,8 +327,7 @@ theorem thread_couple {hw : Hw} (hc : hw.cpuFaults = false) {z z' : Execution} {
                         simp only [BRel, hp1, hp2] <;>
                         first
                           | exact Or.inl True.intro
-                          | (rw [hpc1v] at hpc1'; cases hpc1')
-                          | (rw [hpc2v] at hpc2'; cases hpc2'))
+                          | omega)
                     (List.pairwise_cons.mp hpair1).2
                     (List.pairwise_cons.mp hpair2).2 hmem1' hmem2'
                 exact couple_lift hiN hth1 hth2 hB1 hB2 hrel' hb1 hb2 hm1 hm2 hsub1 hsub2
@@ -352,8 +348,7 @@ theorem thread_couple {hw : Hw} (hc : hw.cpuFaults = false) {z z' : Execution} {
                         simp only [BRel, hp1, hp2] <;>
                         first
                           | exact Or.inl True.intro
-                          | (rw [hpc1v] at hpc1'; cases hpc1')
-                          | (rw [hpc2v] at hpc2'; cases hpc2'))
+                          | omega)
                     (List.pairwise_cons.mp hpair1).2
                     (List.pairwise_cons.mp hpair2).2 hmem1' hmem2'
                 exact couple_lift hiN hth1 hth2 hB1 hB2 hrel' hb1 hb2 hm1 hm2 hsub1 hsub2
@@ -374,8 +369,7 @@ theorem thread_couple {hw : Hw} (hc : hw.cpuFaults = false) {z z' : Execution} {
                         simp only [BRel, hp1, hp2] <;>
                         first
                           | exact Or.inl True.intro
-                          | (rw [hpc1v] at hpc1'; cases hpc1')
-                          | (rw [hpc2v] at hpc2'; cases hpc2'))
+                          | omega)
                     (List.pairwise_cons.mp hpair1).2
                     (List.pairwise_cons.mp hpair2).2 hmem1' hmem2'
                 exact couple_lift hiN hth1 hth2 hB1 hB2 hrel' hb1 hb2 hm1 hm2 hsub1 hsub2
@@ -390,8 +384,7 @@ theorem thread_couple {hw : Hw} (hc : hw.cpuFaults = false) {z z' : Execution} {
                         simp only [BRel, hp1, hp2] <;>
                         first
                           | exact Or.inl True.intro
-                          | (rw [hpc1v] at hpc1'; cases hpc1')
-                          | (rw [hpc2v] at hpc2'; cases hpc2'))
+                          | omega)
                     (List.pairwise_cons.mp hpair1).2
                     (List.pairwise_cons.mp hpair2).2 hmem1' hmem2'
                 exact couple_lift hiN hth1 hth2 hB1 hB2 hrel' hb1 hb2 hm1 hm2 hsub1 hsub2
