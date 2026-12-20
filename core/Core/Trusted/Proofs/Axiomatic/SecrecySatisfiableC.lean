@@ -712,6 +712,31 @@ def witBQ (u : TCtl) (sh' : Shadow Nat) (rest : List (Nat × Ev)) : Prop :=
   (rest = [(6, .touch 0 0 0)] ∧ u.pc = 2) ∨
   (rest = [] ∧ u.pc = 2 ∧ u.owed = none ∧ witBProps sh')
 
+theorem witBPlantProps (upto : Nat) (sh : Shadow Nat) :
+    (Shadow.plantTo witBX witCode hwZero witOutside 0 upto sh).capAns = sh.capAns ∧
+    (Shadow.plantTo witBX witCode hwZero witOutside 0 upto sh).ans = sh.ans ∧
+    (Shadow.plantTo witBX witCode hwZero witOutside 0 upto sh).ctl = sh.ctl := by
+  induction upto generalizing sh with
+  | zero => exact ⟨rfl, rfl, rfl⟩
+  | succ n ih =>
+    have hstep : Shadow.plantTo witBX witCode hwZero witOutside 0 (n + 1) sh =
+        (fun s j => if s.faultsTo ≤ j then
+          match witBX.event j with
+          | some (.fault l v) => { s with memAns := fun w => if w = l then [witBX.size] else s.memAns w,
+              faultsTo := j + 1 }
+          | some e => if e.shapeCarrying && decide (e.ctx ≠ 0) then
+              { s with faultsTo := j + 1, shape := s.shape ||| e.shapeContrib,
+                shapeAns := s.shapeAns ++ recvIdxTo witBX witCode hwZero witOutside e.ctx j }
+            else { s with faultsTo := j + 1 }
+          | none => { s with faultsTo := j + 1 }
+          else s) (Shadow.plantTo witBX witCode hwZero witOutside 0 n sh) n := by
+      simp only [Shadow.plantTo, List.range_succ, List.foldl_append, List.foldl_cons, List.foldl_nil]
+    rw [hstep]
+    obtain ⟨h1, h2, h3⟩ := ih
+    split
+    · split <;> exact ⟨h1, h2, h3⟩
+    · exact ⟨h1, h2, h3⟩
+
 theorem witBStages {t : TCtl} {sh : Shadow Nat} {evs : List (Nat × Ev)} {u : TCtl}
     {sh' : Shadow Nat} {rest : List (Nat × Ev)}
     (h : ShadowVisits witBX witCode hwZero witOutside 0 t sh evs u sh' rest) :
@@ -788,12 +813,14 @@ theorem witBStages {t : TCtl} {sh : Shadow Nat} {evs : List (Nat × Ev)} {u : TC
       cases hem
       injection hev with _ htail
       subst htail
-      refine ih (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨by simp only [TCtl.next]; change _ + 1 = 2; rw [hpc], ⟨_, rfl, rfl, rfl⟩, ?_, rfl⟩)))))
+      refine ih (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨by simp only [TCtl.next]; change _ + 1 = 2; rw [show ∀ l : TCtl, (TCtl.atJoin witCode.joinAt l).pc = l.pc from fun l => rfl, hpc], ⟨_, rfl, rfl, rfl⟩, ?_, rfl⟩)))))
       obtain ⟨hcap, hans2, hans3, hctl⟩ := hprops
-      simp only [ShadowVisits.clearForEv, ShadowVisits.clearFor, Shadow.step, Instr.flow,
-        Shadow.plantTo, List.range_succ, List.foldl_cons, List.foldl_nil, witBX,
-        Execution.ofList, Ev.shapeCarrying, Ev.shapeContrib, apply_ite]
-      exact ⟨hcap, hans2, hans3, hctl⟩
+      have hp := witBPlantProps 4 _
+      refine ⟨?_, ?_, ?_, ?_⟩
+      · simp only [ShadowVisits.clearForEv, ShadowVisits.clearFor, Shadow.step, Instr.flow, hp.1, hcap]
+      · simp only [ShadowVisits.clearForEv, ShadowVisits.clearFor, Shadow.step, Instr.flow, hp.2.1, hans2]
+      · simp only [ShadowVisits.clearForEv, ShadowVisits.clearFor, Shadow.step, Instr.flow, hp.2.1, hans3]
+      · simp only [ShadowVisits.clearForEv, ShadowVisits.clearFor, Shadow.step, Instr.flow, hp.2.2, hctl]
     · obtain ⟨p, hp1, -, -⟩ := howed
       rw [hp1] at howed0
       cases howed0
