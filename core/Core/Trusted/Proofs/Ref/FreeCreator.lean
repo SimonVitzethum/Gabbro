@@ -32,43 +32,44 @@ theorem not_memorySafeAt_free_of_noncreator {s : State} {c : Ctx} {via : Cap} {d
     cases h2
   · exact hc h2
 
+/-- The one live cell of the creator pair, at base `0` with generation `0`. -/
+def freeCreatorCell : Cell where
+  size := 1
+  owner := 0
+  gen := 0
+  label := 0
+  kind := Kind.data
+  purpose := 0
+  state := CellState.live
+  layout := fun _ => some (0, 1)
+  exec := false
+
+/-- The read-only handle of the creator pair. -/
+def freeCreatorCap : Cap where
+  loc := 0
+  gen := 0
+  write := false
+
 /-- The concrete state of the creator pair: one live cell at `0` (generation `0`),
     held read-only by contexts `1` and `2`, created by context `1`. -/
 def freeCreatorState : State :=
   { (State.empty fun _ => 0) with
-    cells := upd (fun _ => none) 0
-        (some ({ size := 1, owner := 0, gen := 0, label := 0, kind := Kind.data, purpose := 0,
-          state := CellState.live, layout := fun _ => some (0, 1), exec := false } : Cell))
-    held := upd (upd (fun _ => []) 1 [{ loc := 0, gen := 0, write := false }]) 2
-        [{ loc := 0, gen := 0, write := false }]
+    cells := upd (fun _ => none) 0 (some freeCreatorCell)
+    held := upd (upd (fun _ => []) 1 [freeCreatorCap]) 2 [freeCreatorCap]
     creator := fun _ _ => 1 }
 
 /-- The creator frees its read-only handle memory-safely. -/
 theorem freeCreatorState_creator_memorySafeAt :
-    memorySafeAt freeCreatorState
-      (.free 1 { loc := 0, gen := 0, write := false } 0 0) := by
+    memorySafeAt freeCreatorState (.free 1 freeCreatorCap 0 0) := by
   apply memorySafeAt_free_of_creator
-  · refine ⟨?_, ?_⟩
-    · show ({ loc := 0, gen := 0, write := false } : Cap) ∈
-        [{ loc := 0, gen := 0, write := false }]
-      exact List.mem_cons_self _ _
-    · refine ⟨({ size := 1, owner := 0, gen := 0, label := 0, kind := Kind.data, purpose := 0,
-        state := CellState.live, layout := fun _ => some (0, 1), exec := false } : Cell), ?_, rfl, rfl⟩
-      rfl
+  · exact ⟨by decide, freeCreatorCell, rfl, rfl, rfl⟩
   · rfl
 
 /-- The non-creator does not free the same read-only handle memory-safely. -/
 theorem freeCreatorState_noncreator_not_memorySafeAt :
-    ¬ memorySafeAt freeCreatorState
-      (.free 2 { loc := 0, gen := 0, write := false } 0 0) := by
+    ¬ memorySafeAt freeCreatorState (.free 2 freeCreatorCap 0 0) := by
   apply not_memorySafeAt_free_of_noncreator
-  · refine ⟨?_, ?_⟩
-    · show ({ loc := 0, gen := 0, write := false } : Cap) ∈
-        [{ loc := 0, gen := 0, write := false }]
-      exact List.mem_cons_self _ _
-    · refine ⟨({ size := 1, owner := 0, gen := 0, label := 0, kind := Kind.data, purpose := 0,
-        state := CellState.live, layout := fun _ => some (0, 1), exec := false } : Cell), ?_, rfl, rfl⟩
-      rfl
+  · exact ⟨by decide, freeCreatorCell, rfl, rfl, rfl⟩
   · rfl
   · decide
 
