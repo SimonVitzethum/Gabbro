@@ -248,10 +248,11 @@ theorem refBudgetsMetViolated : ∃ budget init steps, ¬ BudgetsMet budget init
   let init : State := State.empty (fun _ => 0)
   refine ⟨budget, init, [step], ?_⟩
   intro hB
-  have hb := hB 0 0 rfl 0 1 (Nat.zero_le 1) (fun m _ h2 hm => by
+  have hb := hB 0 0 rfl 0 1 (Nat.zero_le 1) (fun m _ h2 => by
     have hm0 : m = 0 := by omega
     subst hm0
-    simp only [step, List.getElem?_cons_zero, Option.some.injEq, reduceCtorEq] at hm)
+    exact ⟨fun hh => by simp only [step, List.getElem?_cons_zero, Option.some.injEq, reduceCtorEq] at hh,
+      fun hh => by simp only [step, List.getElem?_cons_zero, Option.some.injEq, reduceCtorEq] at hh⟩)
   change 1 - 0 ≤ 0 at hb
   omega
 
