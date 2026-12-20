@@ -218,7 +218,8 @@ theorem hb_append_iff_gen {y : Execution} (hWF : y.WellFormed)
         ⟨h, e, a, d, c, h2, hiEv, hjEv, hbase, hgen, hij2, hnoc, hctx, hnosp⟩ |
         ⟨h, e, c, h2, hiEv, hjEv, hbase, hgen, hij2, hnoc, hctx, hnosp⟩ |
         ⟨h, cg, ddg, ag, shpg, c, h2, hiEv, hjEv, hbase, hgen, hij2, hnoc, hctx, hnosp⟩ |
-        ⟨h, csh, ddsh, shpsh, c, h2, hiEv, hjEv, hbase, hgen, hij2, hnoc, hctx, hnosp⟩
+        ⟨h, csh, ddsh, shpsh, c, h2, hiEv, hjEv, hbase, hgen, hij2, hnoc, hctx, hnosp⟩ |
+        ⟨h, e, l, hnew, hdrain⟩
       · refine Hb.sw (Or.inl ⟨hh1, e1, a1, d1, hh2, e2, a2, d2, ?_, ?_, hw1, hr1,
           ha2, hrf2, hloc2, hij⟩)
         · rw [hevEq hi] at hiEv
@@ -307,8 +308,20 @@ theorem hb_append_iff_gen {y : Execution} (hWF : y.WellFormed)
           rintro ⟨s, c0, d0, hsj, hsp⟩
           rw [← hevEq (show s < y.size by omega)] at hsp
           exact hnosp ⟨s, c0, d0, hsj, hsp⟩
-        exact Hb.sw (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
-          ⟨h, csh, ddsh, shpsh, c, h2, hiEv', hjEv', hbase, hgen, hij2, hnoc', hctx, hnosp'⟩))))))))
+        exact Hb.sw (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl
+          ⟨h, csh, ddsh, shpsh, c, h2, hiEv', hjEv', hbase, hgen, hij2, hnoc', hctx, hnosp'⟩)))))))))
+      · refine Hb.sw (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
+          ⟨h, e, l, ⟨?_, hnew.2.1, hnew.2.2.1, hnew.2.2.2.1, ?_, ?_, ?_⟩, ?_⟩)))))))))
+        · rw [← hevEq hi]
+          exact hnew.1
+        · intro w' h' e' hw1 hw2 hdev' hww
+          exact hnew.2.2.2.2.1 w' h' e' hw1 hw2 ((hevEq (show w' < y.size by omega)).symm.trans hdev') hww
+        · intro k hk1 hk2 hkd
+          exact hnew.2.2.2.2.2.1 k hk1 hk2 ((hevEq (show k < y.size by omega)).symm.trans hkd)
+        · intro k hk1 hk2 hkc
+          exact hnew.2.2.2.2.2.2 k hk1 hk2 ((hevEq (show k < y.size by omega)).symm.trans hkc)
+        · rw [← hevEq hj]
+          exact hdrain
     | @trans i m j h1 h2 ih1 ih2 =>
       have hzWF := ofList_wellFormed_any (evs := evList y ++ tail) (dom := dom)
         (dur := none)
@@ -326,7 +339,8 @@ theorem hb_append_iff_gen {y : Execution} (hWF : y.WellFormed)
         ⟨h, e, a, d, c, h2, hiEv, hjEv, hbase, hgen, hij2, hnoc, hctx, hnosp⟩ |
         ⟨h, e, c, h2, hiEv, hjEv, hbase, hgen, hij2, hnoc, hctx, hnosp⟩ |
         ⟨h, cg, ddg, ag, shpg, c, h2, hiEv, hjEv, hbase, hgen, hij2, hnoc, hctx, hnosp⟩ |
-        ⟨h, csh, ddsh, shpsh, c, h2, hiEv, hjEv, hbase, hgen, hij2, hnoc, hctx, hnosp⟩
+        ⟨h, csh, ddsh, shpsh, c, h2, hiEv, hjEv, hbase, hgen, hij2, hnoc, hctx, hnosp⟩ |
+        ⟨h, e, l, hnew, hdrain⟩
       · refine Hb.sw (Or.inl ⟨hh1, e1, a1, d1, hh2, e2, a2, d2, ?_, ?_, hw1, hr1,
           ha2, hrf2, hloc2, hij⟩)
         · rw [hevEq hi]
@@ -422,8 +436,20 @@ theorem hb_append_iff_gen {y : Execution} (hWF : y.WellFormed)
           rintro ⟨s, c0, d0, hsj, hsp⟩
           rw [hevEq (show s < y.size by omega)] at hsp
           exact hnosp ⟨s, c0, d0, hsj, hsp⟩
-        exact Hb.sw (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
-          ⟨h, csh, ddsh, shpsh, c, h2, hiEv', hjEv', hbase, hgen, hij2, hnoc', hctx, hnosp'⟩))))))))
+        exact Hb.sw (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl
+          ⟨h, csh, ddsh, shpsh, c, h2, hiEv', hjEv', hbase, hgen, hij2, hnoc', hctx, hnosp'⟩)))))))))
+      · refine Hb.sw (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
+          ⟨h, e, l, ⟨?_, hnew.2.1, hnew.2.2.1, hnew.2.2.2.1, ?_, ?_, ?_⟩, ?_⟩)))))))))
+        · rw [hevEq hi]
+          exact hnew.1
+        · intro w' h' e' hw1 hw2 hdev' hww
+          exact hnew.2.2.2.2.1 w' h' e' hw1 hw2 ((hevEq (show w' < y.size by omega)).trans hdev') hww
+        · intro k hk1 hk2 hkd
+          exact hnew.2.2.2.2.2.1 k hk1 hk2 ((hevEq (show k < y.size by omega)).trans hkd)
+        · intro k hk1 hk2 hkc
+          exact hnew.2.2.2.2.2.2 k hk1 hk2 ((hevEq (show k < y.size by omega)).trans hkc)
+        · rw [hevEq hj]
+          exact hdrain
     | @trans i m j h1 h2 ih1 ih2 =>
       have hki : i < m := hWF.hbForward _ _ h1
       have hkj : m < j := hWF.hbForward _ _ h2
