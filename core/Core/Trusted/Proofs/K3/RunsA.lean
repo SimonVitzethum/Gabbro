@@ -276,10 +276,10 @@ theorem outsideStep_p0_class {h : Hw} (hf : h.faults = false)
   · rw [hnd] at hOut
     cases hOut.1
   · cases hOut
-  · rename_i _ hres
+  · rename_i ll hres hr2
     rw [hrp] at hres
     cases hres
-  · rename_i _ hres
+  · rename_i ll hres hr2
     rw [hnpo] at hres
     cases hres
   · cases hOut

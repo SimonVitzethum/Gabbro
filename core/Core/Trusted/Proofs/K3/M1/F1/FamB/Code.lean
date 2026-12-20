@@ -300,7 +300,7 @@ theorem pDet_entry {M : CodeModel} (hE : M.elaborate = elaborateText) :
     ∀ c, (M.code p_det).entry c = 9 := by
   rw [pDet_code_eq hE, p_det_eq_f1]
   have h := f1_elaborate_entry (ds := pDetD) (lbl := 0) (ch := 0) pDet_declPrintable
-    (fun c => by simp only [pDetD, List.filterMap_cons, List.filterMap_nil, List.find?_nil])
+    (fun c => by simp only [pDetD, m1RowDecls_eq, List.cons_append, List.nil_append, List.filterMap_append, List.filterMap_cons, List.filterMap_nil, List.find?_nil])
   simp only [pDetD, m1RowDecls_eq, List.length_cons, List.length_nil, List.length_append] at h
   exact h
 
@@ -309,7 +309,7 @@ theorem pFault_entry {M : CodeModel} (hE : M.elaborate = elaborateText) :
     ∀ c, (M.code p_fault).entry c = 8 := by
   rw [pFault_code_eq hE, p_fault_eq_f1]
   have h := f1_elaborate_entry (ds := pFaultD) (lbl := 0) (ch := 0) pFault_declPrintable
-    (fun c => by simp only [pFaultD, List.filterMap_cons, List.filterMap_nil, List.find?_nil])
+    (fun c => by simp only [pFaultD, m1RowDecls_eq, List.cons_append, List.nil_append, List.filterMap_append, List.filterMap_cons, List.filterMap_nil, List.find?_nil])
   simp only [pFaultD, m1RowDecls_eq, List.length_cons, List.length_nil, List.length_append] at h
   exact h
 
@@ -318,7 +318,7 @@ theorem pShare_entry {M : CodeModel} (hE : M.elaborate = elaborateText) :
     ∀ c, (M.code p_share).entry c = 9 := by
   rw [pShare_code_eq hE, p_share_eq_f1]
   have h := f1_elaborate_entry (ds := pShareD) (lbl := 0) (ch := 0) pShare_declPrintable
-    (fun c => by simp only [pShareD, List.filterMap_cons, List.filterMap_nil, List.find?_nil])
+    (fun c => by simp only [pShareD, m1RowDecls_eq, List.cons_append, List.nil_append, List.filterMap_append, List.filterMap_cons, List.filterMap_nil, List.find?_nil])
   simp only [pShareD, m1RowDecls_eq, List.length_cons, List.length_nil, List.length_append] at h
   exact h
 
@@ -327,7 +327,7 @@ theorem pSecret_entry {M : CodeModel} (hE : M.elaborate = elaborateText) :
     ∀ c, (M.code p_secret).entry c = 9 := by
   rw [pSecret_code_eq hE, p_secret_eq_f1]
   have h := f1_elaborate_entry (ds := pSecretD) (lbl := 0) (ch := 0) pSecret_declPrintable
-    (fun c => by simp only [pSecretD, List.filterMap_cons, List.filterMap_nil, List.find?_nil])
+    (fun c => by simp only [pSecretD, m1RowDecls_eq, List.cons_append, List.nil_append, List.filterMap_append, List.filterMap_cons, List.filterMap_nil, List.find?_nil])
   simp only [pSecretD, m1RowDecls_eq, List.length_cons, List.length_nil, List.length_append] at h
   exact h
 
@@ -336,7 +336,7 @@ theorem pBlind_entry {M : CodeModel} (hE : M.elaborate = elaborateText) :
     ∀ c, (M.code p_blind).entry c = 12 := by
   rw [pBlind_code_eq hE, p_blind_eq_f1]
   have h := f1_elaborate_entry (ds := pBlindD) (lbl := 1) (ch := 1) pBlind_declPrintable
-    (fun c => by simp only [pBlindD, List.filterMap_cons, List.filterMap_nil, List.find?_nil])
+    (fun c => by simp only [pBlindD, m1RowDecls_eq, List.cons_append, List.nil_append, List.filterMap_append, List.filterMap_cons, List.filterMap_nil, List.find?_nil])
   simp only [pBlindD, m1RowDecls_eq, List.length_cons, List.length_nil, List.length_append] at h
   exact h
 
