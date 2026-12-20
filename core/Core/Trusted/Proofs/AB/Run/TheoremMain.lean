@@ -108,7 +108,12 @@ theorem readX_executionOf {code : Code} {decl : Decl} {hw : Hw} {dom : Ctx → D
             obtain ⟨_, hs⟩ := reading_at (hev : (readRun (State.empty dom dR) [] (emitted CEv.emit es))[r]? = _)
             obtain ⟨cap0, _shp, hr0, hh⟩ := readStep_revoke_inv hs.symm
             have hin := revoked_kept (State.empty dom dR) (emitted CEv.emit es) p.1 (Nat.le_of_lt hpl) r c' cap0 _shp hrp
-              (by rw [List.getElem?_eq_getElem (by omega), hr0])
+              (by rw [List.getElem?_eq_getElem (by omega), hr0]
+                have hs2 := hs
+                rw [hr0] at hs2
+                simp only [readStep, Option.some.injEq] at hs2
+                injection hs2 with _ _ hshp
+                rw [hshp])
             obtain ⟨hb, hg⟩ := hbg
             rw [hh] at hb hg
             have hl : cap0.loc = cap.loc := hb
@@ -171,7 +176,12 @@ theorem readX_executionOf {code : Code} {decl : Decl} {hw : Hw} {dom : Ctx → D
               obtain ⟨_, hs⟩ := reading_at (hev : (readRun (State.empty dom dR) [] (emitted CEv.emit es))[r]? = _)
               obtain ⟨cap0, _, hr0, hh⟩ := readStep_revoke_inv hs.symm
               have hin := revoked_kept (State.empty dom dR) (emitted CEv.emit es) p.1 (Nat.le_of_lt hpl) r c' cap0 shp hrp
-                (by rw [List.getElem?_eq_getElem (by omega), hr0])
+                (by rw [List.getElem?_eq_getElem (by omega), hr0]
+                have hs2 := hs
+                rw [hr0] at hs2
+                simp only [readStep, Option.some.injEq] at hs2
+                injection hs2 with _ _ hshp
+                rw [hshp])
               obtain ⟨hb, hg⟩ := hbg
               rw [hh] at hb hg
               have hl : cap0.loc = cap.loc := hb
@@ -231,7 +241,12 @@ theorem readX_executionOf {code : Code} {decl : Decl} {hw : Hw} {dom : Ctx → D
             obtain ⟨_, hs⟩ := reading_at (hev : (readRun (State.empty dom dR) [] (emitted CEv.emit es))[r]? = _)
             obtain ⟨cap0, _shp, hr0, hh⟩ := readStep_revoke_inv hs.symm
             have hin := revoked_kept (State.empty dom dR) (emitted CEv.emit es) p.1 (Nat.le_of_lt hpl) r c' cap0 _shp hrp
-              (by rw [List.getElem?_eq_getElem (by omega), hr0])
+              (by rw [List.getElem?_eq_getElem (by omega), hr0]
+                have hs2 := hs
+                rw [hr0] at hs2
+                simp only [readStep, Option.some.injEq] at hs2
+                injection hs2 with _ _ hshp
+                rw [hshp])
             obtain ⟨hb, hg⟩ := hbg
             rw [hh] at hb hg
             have hl : cap0.loc = via.loc := hb
@@ -294,7 +309,12 @@ theorem readX_executionOf {code : Code} {decl : Decl} {hw : Hw} {dom : Ctx → D
               obtain ⟨_, hs⟩ := reading_at (hev : (readRun (State.empty dom dR) [] (emitted CEv.emit es))[r]? = _)
               obtain ⟨cap0, _, hr0, hh⟩ := readStep_revoke_inv hs.symm
               have hin := revoked_kept (State.empty dom dR) (emitted CEv.emit es) p.1 (Nat.le_of_lt hpl) r c' cap0 shp hrp
-                (by rw [List.getElem?_eq_getElem (by omega), hr0])
+                (by rw [List.getElem?_eq_getElem (by omega), hr0]
+                have hs2 := hs
+                rw [hr0] at hs2
+                simp only [readStep, Option.some.injEq] at hs2
+                injection hs2 with _ _ hshp
+                rw [hshp])
               obtain ⟨hb, hg⟩ := hbg
               rw [hh] at hb hg
               have hl : cap0.loc = via.loc := hb
