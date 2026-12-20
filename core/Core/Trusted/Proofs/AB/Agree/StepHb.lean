@@ -439,51 +439,110 @@ theorem run_access_of {dom : Ctx → Domain} {run : Run} {k : Nat} {h : Handle} 
     exact ⟨c, v, E, a', d', rfl, rfl, rfl, rfl, rfl⟩
   | _ => cases hs
 
-/-- A grant or share of the reading is one of the run, to the same context. -/
-theorem run_give_of {dom : Ctx → Domain} {run : Run} {k : Nat} {c d : Ctx} {h : Handle}
-    (he : (∃ a shp, (readX dom dR run).event k = some (.grant c d h a shp)) ∨
-      ∃ shp, (readX dom dR run).event k = some (.share c d h shp)) :
-    ∃ cap a' shp', run[k]? = some (.grant c d cap a' shp') ∨
-      ∃ shp', run[k]? = some (.share c d cap shp') := by
-  rcases he with ⟨a, shp, he⟩ | ⟨shp, he⟩
-  all_goals
-    obtain ⟨hk, hs⟩ := reading_at (he : (readRun (State.empty dom dR) [] run)[k]? = _)
-    rw [List.getElem?_eq_getElem hk]
-    revert hs
-    generalize run[k] = st
-    intro hs
-    cases st with
-    | grant c' d' cap a' shp' => cases hs <;> exact ⟨cap, a', shp, Or.inl rfl⟩
-    | share c' d' cap shp2 => cases hs <;> exact ⟨cap, none, 0, Or.inr ⟨shp, rfl⟩⟩
-    | _ => cases hs
-
-/-- A forced exit of the reading is one of the run, of the same context. -/
-theorem run_preempt_of {dom : Ctx → Domain} {run : Run} {k : Nat} {c₀ d : Ctx} {hs : List Handle}
-    (he : (readX dom dR run).event k = some (.preempt c₀ d hs)) : run[k]? = some (.preempt c₀ d) := by
-  obtain ⟨hk, hst⟩ := reading_at (he : (readRun (State.empty dom dR) [] run)[k]? = _)
+/-- A device write of the reading is the reading of a device-write step with the same address,
+    context, kind, order and generation. -/
+theorem run_devWrite_of {dom : Ctx → Domain} {run : Run} {k : Nat} {h : Handle} {e : Event}
+    (he : (readX dom dR run).event k = some (.devWrite h e)) :
+    ∃ c v E, run[k]? = some (.devWrite c v E) ∧ toHandle v = h ∧ e.loc = E.loc ∧ e.ctx = E.ctx ∧
+      e.kind = E.kind ∧ e.order = E.order := by
+  obtain ⟨hk, hs⟩ := reading_at (he : (readRun (State.empty dom dR) [] run)[k]? = _)
   rw [List.getElem?_eq_getElem hk]
-  revert hst
+  revert hs
   generalize run[k] = st
-  intro hst
+  intro hs
   cases st with
-  | preempt a b =>
-    cases hst
+  | devWrite c v E =>
+    injection hs with hh' he'
+    subst he'
+    exact ⟨c, v, e, rfl, hh'.symm, rfl, rfl, rfl, rfl⟩
+  | _ => cases hs
+
+/-- A drain of the reading is the reading of a drain step. -/
+theorem run_drain_of {dom : Ctx → Domain} {run : Run} {k : Nat} {l : Loc}
+    (he : (readX dom dR run).event k = some (.drainDev l)) : run[k]? = some (.drainDev l) := by
+  obtain ⟨hk, hs⟩ := reading_at (he : (readRun (State.empty dom dR) [] run)[k]? = _)
+  rw [List.getElem?_eq_getElem hk]
+  revert hs
+  generalize run[k] = st
+  intro hs
+  cases st with
+  | drainDev l' =>
+    injection hs with hl'
+    subst hl'
     rfl
-  | _ => cases hst
+  | _ => cases hs
 
-/-- The reading of a race-free run of A is race-free. -/
-theorem agree_raceFree {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR : RunOk decl hw dom dR run) :
-    Gabbro.Core.Axiomatic.RaceFree (readX dom dR run) := by
-  intro i j h1 e1 a1 d1 h2 e2 a2 d2 hi hj hctx hloc hwr hat
-  obtain ⟨c1, v1, E1, a1', d1', hri, hl1, hc1, hk1, ho1⟩ := run_access_of hi
-  obtain ⟨c2, v2, E2, a2', d2', hrj, hl2, hc2, hk2, ho2⟩ := run_access_of hj
-  by_cases hij : StepHb run i j
-  · exact Or.inl (stepHb_read hR hij)
-  · by_cases hji : StepHb run j i
-    · exact Or.inr (stepHb_read hR hji)
-    · exfalso
-      refine hR.guar.raceFree.1 i j (Or.inl ⟨c1, v1, E1, a1', d1', c2, v2, E2, a2', d2', hri, hrj,
-        ⟨by rw [← hl1, ← hl2]; exact hloc, by rw [← hc1, ← hc2]; exact hctx, by rw [← hk1, ← hk2]; exact hwr⟩,
-        by rw [← ho1, ← ho2]; exact hat, hij, hji⟩)
-
+/-- A queued device write is the one a drain of its word takes: it stays the first pending entry
+    at its word until the drain, when no later device write at its word, no drain of its word and
+    no crash intervenes (a flush filters only the translation cache, never the queue). -/
+theorem devPending_find_of_devWrite {dom : Ctx → Domain} {run : Run} {w j : Nat} {c2 : Ctx} {v2 : Cap}
+    {E2 : Event} {l : Loc} (hrw : run[w]? = some (.devWrite c2 v2 E2)) (hl2 : E2.loc = l)
+    (hwj : w < j) (hjlen : j ≤ run.length)
+    (hno : ∀ k, w < k → k < j → run[k]? ≠ some (.drainDev l) ∧ run[k]? ≠ some .crash)
+    (hlatest : ∀ k, w < k → k < j → ∀ c v e, run[k]? = some (.devWrite c v e) → e.loc ≠ l) :
+    ((State.empty dom dR).after (run.take j)).devPending.find? (fun p => p.2.2.loc = l) =
+      some (c2, v2, E2) := by
+  have hwlen : w < run.length := (List.getElem?_eq_some_iff.mp hrw).1
+  have hle : ∀ m, w + 1 ≤ m → m ≤ j →
+      (∀ k, w < k → k < m → run[k]? ≠ some (.drainDev l) ∧ run[k]? ≠ some .crash) →
+      (∀ k, w < k → k < m → ∀ c v e, run[k]? = some (.devWrite c v e) → e.loc ≠ l) →
+      ((State.empty dom dR).after (run.take m)).devPending.find? (fun p => p.2.2.loc = l) =
+        some (c2, v2, E2) := by
+    intro m hm1
+    induction m, hm1 using Nat.le_induction with
+    | base =>
+      intro _ _ _
+      have hrw' : run[w] = .devWrite c2 v2 E2 :=
+        Option.some.inj ((List.getElem?_eq_getElem hwlen).symm.trans hrw)
+      rw [after_succ _ run hwlen, hrw']
+      change ((c2, v2, E2) :: ((State.empty dom dR).after (run.take w)).devPending).find?
+        (fun p => p.2.2.loc = l) = some (c2, v2, E2)
+      rw [List.find?_cons, decide_eq_true hl2]
+    | succ m hm1 ih =>
+      intro hmj hno hlatest
+      have hfind := ih (by omega) (fun k hk1 hk2 => hno k hk1 (by omega))
+        (fun k hk1 hk2 => hlatest k hk1 (by omega))
+      have hmlen : m < run.length := by omega
+      rw [after_succ _ run hmlen]
+      revert hfind
+      generalize hstep : run[m] = st
+      intro hfind
+      cases st with
+      | drainDev l0 =>
+        by_cases hl0 : l0 = l
+        · subst hl0
+          exact absurd (by rw [List.getElem?_eq_getElem hmlen, hstep]) (hno m (by omega) (by omega)).1
+        · change (((State.empty dom dR).after (run.take m)).devPending.filter
+              (fun p => p.2.2.loc ≠ l0)).find? (fun p => p.2.2.loc = l) = some (c2, v2, E2)
+          have hfind0 : ∀ P : List (Ctx × Cap × Event),
+              (P.filter (fun p => p.2.2.loc ≠ l0)).find? (fun p => p.2.2.loc = l) =
+                P.find? (fun p => p.2.2.loc = l) := by
+            intro P
+            induction P with
+            | nil => rfl
+            | cons x xs ihx =>
+              by_cases hx : x.2.2.loc = l
+              · by_cases hx0 : x.2.2.loc = l0
+                · exact (hl0 (hx0.symm.trans hx)).elim
+                · rw [List.filter_cons, decide_eq_true hx0, if_pos rfl, List.find?_cons, List.find?_cons,
+                    decide_eq_true hx]
+              · by_cases hx0 : x.2.2.loc = l0
+                · rw [List.filter_cons, decide_eq_false (fun h => h hx0), if_neg Bool.false_ne_true,
+                    List.find?_cons, decide_eq_false hx, ihx]
+                · rw [List.filter_cons, decide_eq_true hx0, if_pos rfl, List.find?_cons, List.find?_cons,
+                    decide_eq_false hx, ihx]
+          rw [hfind0]
+          exact hfind
+      | crash =>
+        exact absurd (by rw [List.getElem?_eq_getElem hmlen, hstep]) (hno m (by omega) (by omega)).2
+      | devWrite c3 v3 E3 =>
+        change (((c3, v3, E3) :: ((State.empty dom dR).after (run.take m)).devPending)).find?
+          (fun p => p.2.2.loc = l) = some (c2, v2, E2)
+        rw [List.find?_cons]
+        have hne : E3.loc ≠ l := hlatest m (by omega) (by omega) c3 v3 E3
+          (by rw [List.getElem?_eq_getElem hmlen, hstep])
+        simp only [decide_eq_false hne, ↓reduceIte]
+        exact hfind
+      | _ => exact hfind
+  exact hle j (by omega) (Nat.le_refl j) hno hlatest
 end Gabbro.Core.AB
