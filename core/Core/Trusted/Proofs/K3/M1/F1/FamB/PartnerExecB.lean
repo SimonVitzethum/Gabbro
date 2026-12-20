@@ -189,7 +189,8 @@ theorem executionOf_recvMap {M : CodeModel} {p : String} {head lbl ch : Nat} {ql
         (∃ pc n cell w sc ds, pp.2 = .spec c pc n cell w sc ds) ∨ ∃ pc r v h, pp.2 = .glitch c pc r v h) ∧
     ((M.decl p).outside c = true → ∀ pp ∈ evs, (∃ m, pp.2 = .recv c m) ∨ (∃ hh e, pp.2 = .access hh e none 0 ∧
       (e.kind = .write ∨ e.kind = .read) ∧ e.order = .rlx ∧ e.label = 0 ∧
-        (e.kind = .write → h.dmaCoherent = true) ∧ (h.confined c = true → (recvMap φ x).Holds c hh pp.1 ∧ (e.kind = .write → hh.write = true) ∧
+        (e.kind = .write → h.dmaCoherent = true) ∧
+        (h.confined c = true → (recvMap φ x).Holds c hh pp.1 ∧ (e.kind = .write → hh.write = true) ∧
         ((∀ r c' h', r < pp.1 → (recvMap φ x).event r = some (.revoke c' h') → ¬ (h'.base = hh.base ∧ h'.gen = hh.gen)) ∨
         (recvMap φ x).StaleBefore h c hh pp.1 ∨
         (h.iommuFlushOnRevoke = false ∧ ∃ r c' h', r < pp.1 ∧ (recvMap φ x).event r = some (.revoke c' h') ∧ h'.base = hh.base ∧ h'.gen = hh.gen ∧
