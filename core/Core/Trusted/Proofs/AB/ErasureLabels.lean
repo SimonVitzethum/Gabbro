@@ -87,7 +87,7 @@ theorem apply_secret_keep (s : State) (r : Step) {x : Domain × Loc × Loc × Na
   | crash =>
     cases hd : s.inDurable x.2.1 with
     | true => exact Or.inl (List.mem_filter.mpr ⟨h, hd⟩)
-    | false => exact Or.inr (Or.inr (Or.inr (Or.inr ⟨rfl, rfl⟩)))
+    | false => exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨rfl, rfl⟩))))
   | devWrite c via ev =>
     left
     show x ∈ (if decide (0 < ev.label) then _ else s.secretWrites)
@@ -147,7 +147,8 @@ theorem dom_agree {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR
     (hhw : e.ofHw = false) (hst : ((State.empty dom dR).after (run.take k)).started c = true) (hd : (readX dom dR run).DomainAt c k d) :
     ((State.empty dom dR).after (run.take k)).dom c = d :=
   domainAt_unique hR.wf (agree_spawnOnce hR.guar.confinement (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic))
-    (domainAt_of hR.origin hR.guar.confinement hR.guar.outsideCleared hR.guar.faithful he hctx hhw hst) hd
+    (domainAt_of hR.origin hR.guar.confinement hR.guar.outsideCleared hR.guar.faithful
+      (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic) he hctx hhw hst) hd
 
 /-- An erasure of A covering a word is one of B whose handle covers it. -/
 theorem covers_of_erase {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR : RunOk decl hw dom dR run)
