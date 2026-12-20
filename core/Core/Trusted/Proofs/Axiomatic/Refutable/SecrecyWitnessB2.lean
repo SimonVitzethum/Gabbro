@@ -301,7 +301,7 @@ theorem answersCurrentB_erfuellbar :
           Option.toList_none, if_true, hcap, hans2, hans3, hctl] at hj
         have hj0 : j = 0 := by simpa only [List.mem_singleton, List.nil_append, List.append_nil] using hj
         subst hj0
-        refine Or.inr ⟨1, witBMsg, rfl, Or.inl ⟨rfl, witBMsg, rfl, rfl, ?_⟩⟩
+        refine Or.inr ⟨1, witBMsg, rfl, Or.inl ⟨rfl, by omega, witBMsg, rfl, rfl, ?_⟩⟩
         intro r msg hr hev2 _
         by_cases hr0 : r = 0
         · subst hr0
