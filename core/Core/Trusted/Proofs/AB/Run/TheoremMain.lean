@@ -252,17 +252,44 @@ theorem readX_executionOf {code : Code} {decl : Decl} {hw : Hw} {dom : Ctx → D
               rw [← hgenU]
               exact he
             · rw [hszU]
-              exact ⟨hpg, fun hno _ _ => absurd ⟨r, hrlt, by
-                rcases hstep with hrevstep | ⟨d, shp2, hfreestep⟩ | hquarstep
-                · exact Or.inr (Or.inr ⟨c', toHandle via', reading_at_step (s₀ := State.empty dom dR)
-                    ((List.getElem?_eq_getElem (by omega : r < (emitted CEv.emit es).length)).trans
-                      (congrArg some hrevstep)), hloc', hgen'⟩)
-                · exact Or.inl ⟨c', toHandle via', d, shp2, reading_at_step (s₀ := State.empty dom dR)
-                    ((List.getElem?_eq_getElem (by omega : r < (emitted CEv.emit es).length)).trans
-                      (congrArg some hfreestep)), hloc', hgen'⟩
-                · exact Or.inr (Or.inl ⟨c', toHandle via', reading_at_step (s₀ := State.empty dom dR)
-                    ((List.getElem?_eq_getElem (by omega : r < (emitted CEv.emit es).length)).trans
-                      (congrArg some hquarstep)), hloc', hgen'⟩)⟩ hno⟩
+              refine ⟨hpg, ?_⟩
+              intro hno hb1 hb2
+                have hlayoutLoss : cellU.layout (ev.loc - cap.loc) = none ∨
+                    cellU.layout (ev.loc - cap.loc) = some (ev.ty, ev.width) := by
+                  have hms := allSteps_at hg.memorySafe hpl
+                  rw [hr] at hms
+                  obtain ⟨⟨_, cellNow, hcellNow, _, hgenNow⟩, _, cellNow2, hcellNow2, _, _, _,
+                    hlayoutEq, _, _⟩ := hms
+                  rw [hcellNow] at hcellNow2
+                  cases hcellNow2
+                  obtain ⟨a2, c2, du2, shp3, _, he2⟩ := cells_created_kind dom (emitted CEv.emit es)
+                    (not_mem_restore_of_cryptoHygienic hg.cryptoHygienic) p.1 (Nat.le_of_lt hpl) cap.loc
+                    cellNow hcellNow
+                  have haa : a2 = a := by
+                    by_contra hne
+                    rw [hgenU] at he
+                    rw [← hgenNow] at he2
+                    exact (reading_runtime horig hg).freshGen a a2 hne he he2
+                  subst haa
+                  have hly : cellNow.layout = cellU.layout := by
+                    have h := he.symm.trans he2
+                    simp only [Option.some.injEq, Ev.alloc.injEq] at h
+                    obtain ⟨_, _, _, _, _, _, _, _, _, hly, _⟩ := h
+                    exact hly
+                  exact Or.inr (by rw [← hly]; exact hlayoutEq)
+              rcases hstep with hrevstep | ⟨d, shp2, hfreestep⟩ | hquarstep | ⟨d, a3, shp2, hgrantstep⟩ | hendstep | ⟨d, hswitchstep⟩
+              · exact absurd ⟨r, hrlt, Or.inr (Or.inr ⟨c', toHandle via', reading_at_step (s₀ := State.empty dom dR)
+                  ((List.getElem?_eq_getElem (by omega : r < (emitted CEv.emit es).length)).trans
+                    (congrArg some hrevstep)), hloc', hgen'⟩)⟩ hno
+              · exact absurd ⟨r, hrlt, Or.inl ⟨c', toHandle via', d, shp2, reading_at_step (s₀ := State.empty dom dR)
+                  ((List.getElem?_eq_getElem (by omega : r < (emitted CEv.emit es).length)).trans
+                    (congrArg some hfreestep)), hloc', hgen'⟩⟩ hno
+              · exact absurd ⟨r, hrlt, Or.inr (Or.inl ⟨c', toHandle via', reading_at_step (s₀ := State.empty dom dR)
+                  ((List.getElem?_eq_getElem (by omega : r < (emitted CEv.emit es).length)).trans
+                    (congrArg some hquarstep)), hloc', hgen'⟩)⟩ hno
+              · exact hlayoutLoss
+              · exact hlayoutLoss
+              · exact hlayoutLoss
       | devWrite o via ev =>
         right
         right
@@ -403,17 +430,44 @@ theorem readX_executionOf {code : Code} {decl : Decl} {hw : Hw} {dom : Ctx → D
               rw [← hgenU]
               exact he
             · rw [hszU]
-              exact ⟨hpg, fun hno _ _ => absurd ⟨r, hrlt, by
-                rcases hstep with hrevstep | ⟨d, shp2, hfreestep⟩ | hquarstep
-                · exact Or.inr (Or.inr ⟨c', toHandle via', reading_at_step (s₀ := State.empty dom dR)
-                    ((List.getElem?_eq_getElem (by omega : r < (emitted CEv.emit es).length)).trans
-                      (congrArg some hrevstep)), hloc', hgen'⟩)
-                · exact Or.inl ⟨c', toHandle via', d, shp2, reading_at_step (s₀ := State.empty dom dR)
-                    ((List.getElem?_eq_getElem (by omega : r < (emitted CEv.emit es).length)).trans
-                      (congrArg some hfreestep)), hloc', hgen'⟩
-                · exact Or.inr (Or.inl ⟨c', toHandle via', reading_at_step (s₀ := State.empty dom dR)
-                    ((List.getElem?_eq_getElem (by omega : r < (emitted CEv.emit es).length)).trans
-                      (congrArg some hquarstep)), hloc', hgen'⟩)⟩ hno⟩
+              refine ⟨hpg, ?_⟩
+              intro hno hb1 hb2
+                have hlayoutLoss : cellU.layout (ev.loc - via.loc) = none ∨
+                    cellU.layout (ev.loc - via.loc) = some (ev.ty, ev.width) := by
+                  have hms := allSteps_at hg.memorySafe hpl
+                  rw [hr] at hms
+                  obtain ⟨_, ⟨_, cellNow, hcellNow, _, hgenNow⟩, _, cellNow2, hcellNow2, _, _, _,
+                    hlayoutEq, _, _⟩ := hms
+                  rw [hcellNow] at hcellNow2
+                  cases hcellNow2
+                  obtain ⟨a2, c2, du2, shp3, _, he2⟩ := cells_created_kind dom (emitted CEv.emit es)
+                    (not_mem_restore_of_cryptoHygienic hg.cryptoHygienic) p.1 (Nat.le_of_lt hpl) via.loc
+                    cellNow hcellNow
+                  have haa : a2 = a := by
+                    by_contra hne
+                    rw [hgenU] at he
+                    rw [← hgenNow] at he2
+                    exact (reading_runtime horig hg).freshGen a a2 hne he he2
+                  subst haa
+                  have hly : cellNow.layout = cellU.layout := by
+                    have h := he.symm.trans he2
+                    simp only [Option.some.injEq, Ev.alloc.injEq] at h
+                    obtain ⟨_, _, _, _, _, _, _, _, _, hly, _⟩ := h
+                    exact hly
+                  exact Or.inr (by rw [← hly]; exact hlayoutEq)
+              rcases hstep with hrevstep | ⟨d, shp2, hfreestep⟩ | hquarstep | ⟨d, a3, shp2, hgrantstep⟩ | hendstep | ⟨d, hswitchstep⟩
+              · exact absurd ⟨r, hrlt, Or.inr (Or.inr ⟨c', toHandle via', reading_at_step (s₀ := State.empty dom dR)
+                  ((List.getElem?_eq_getElem (by omega : r < (emitted CEv.emit es).length)).trans
+                    (congrArg some hrevstep)), hloc', hgen'⟩)⟩ hno
+              · exact absurd ⟨r, hrlt, Or.inl ⟨c', toHandle via', d, shp2, reading_at_step (s₀ := State.empty dom dR)
+                  ((List.getElem?_eq_getElem (by omega : r < (emitted CEv.emit es).length)).trans
+                    (congrArg some hfreestep)), hloc', hgen'⟩⟩ hno
+              · exact absurd ⟨r, hrlt, Or.inr (Or.inl ⟨c', toHandle via', reading_at_step (s₀ := State.empty dom dR)
+                  ((List.getElem?_eq_getElem (by omega : r < (emitted CEv.emit es).length)).trans
+                    (congrArg some hquarstep)), hloc', hgen'⟩)⟩ hno
+              · exact hlayoutLoss
+              · exact hlayoutLoss
+              · exact hlayoutLoss
       | crash =>
         rw [hr] at hep
         exact Or.inr (Or.inr (Or.inr (Or.inl hep)))
