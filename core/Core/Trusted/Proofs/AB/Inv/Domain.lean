@@ -367,8 +367,8 @@ theorem domainAtIdx_readX {dom : Ctx → Domain} {run : Run}
           | some .crash =>
               (((Execution.ofList (readRun (State.empty dom dR) [] run) dom dR).domIdxFrom c (dom c) τ).2,
                 ((Execution.ofList (readRun (State.empty dom dR) [] run) dom dR).domIdxFrom c (dom c) τ).2)
-          | _ => (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR).domIdxFrom c (dom c) τ) := by
-        simp only [Execution.domIdxFrom]
+          | _ => (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR).domIdxFrom c (dom c) τ) :=
+        rfl
       rw [after_succ _ run hl, hfold, ih']
       cases hst : run[τ] with
       | switchDomain c' d =>
@@ -435,14 +435,12 @@ theorem domainAtIdx_readX {dom : Ctx → Domain} {run : Run}
         rw [hevX]
         simp only [readStep]
         refine Prod.ext ?_ ?_
-        · show ((State.empty dom dR).after (run.take τ)).dom c =
-            (Step.apply ((State.empty dom dR).after (run.take τ)) _).dom c
+        · dsimp only []
           apply Eq.symm
           apply apply_dom_other
           · rfl
           · intro snap heq; cases heq
-        · show ((State.empty dom dR).after (run.take τ)).startDom c =
-            (Step.apply ((State.empty dom dR).after (run.take τ)) _).startDom c
+        · dsimp only []
           apply Eq.symm
           apply apply_startDom_other
           · intro c0 dd hc; cases hc
