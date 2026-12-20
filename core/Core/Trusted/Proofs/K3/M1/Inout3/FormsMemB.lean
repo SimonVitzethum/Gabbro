@@ -76,7 +76,7 @@ theorem bformMem_not_endCtx {base : Nat} {e : Ev} (h : BEventFormMem base e)
 
 /-- A classified event of `p_mem` is no forced exit. -/
 theorem bformMem_not_preempt {base : Nat} {e : Ev} (h : BEventFormMem base e)
-    {c0 c : Nat} {hs : List Handle} (heq : e = .preempt c0 c hs shp) : False := by
+    {c0 c shp : Nat} {hs : List Handle} (heq : e = .preempt c0 c hs shp) : False := by
   rcases h with ⟨b, gen, owner, dd, rfl, -⟩ | ⟨dd, rfl⟩ | ⟨b, g, dd, rfl⟩ |
     ⟨b, g, rf, v, d, rfl⟩ | ⟨dd, _rd, rfl⟩ | ⟨cell, w, rfl⟩ | rfl |
     ⟨m, rfl, -, -⟩ | rfl | ⟨pc, n, cell, w, sc, ds, rfl, -⟩ | ⟨cell, w, rfl⟩ |
@@ -91,7 +91,7 @@ theorem yFormMem_not_fault {e : Ev} (h : YEvFormMem e)
 /-- A built event of `p_mem` is no domain switch and no spawn. -/
 theorem yFormMem_ne {e : Ev} (h : YEvFormMem e) :
     (∀ c d shp, e ≠ Ev.switchDomain c d shp) ∧ ∀ c c' d, e ≠ Ev.spawn c c' d := by
-  refine ⟨fun c d heq => ?_, fun c c' d heq => ?_⟩ <;>
+  refine ⟨fun c d shp heq => ?_, fun c c' d heq => ?_⟩ <;>
     rcases h with ⟨b, gen, owner, dd, rfl, -⟩ | ⟨b, g, dd, rfl⟩ | ⟨b, g, rf, v, dd, rfl⟩ |
       ⟨dd, _rd, rfl⟩ | ⟨cell, w, rfl⟩ | rfl <;>
     cases heq
@@ -99,7 +99,7 @@ theorem yFormMem_ne {e : Ev} (h : YEvFormMem e) :
 /-- A classified event of `p_mem` is no domain switch and no spawn. -/
 theorem bformMem_ne {base : Nat} {e : Ev} (h : BEventFormMem base e) :
     (∀ c d shp, e ≠ Ev.switchDomain c d shp) ∧ ∀ c c' d, e ≠ Ev.spawn c c' d := by
-  refine ⟨fun c d heq => ?_, fun c c' d heq => ?_⟩ <;>
+  refine ⟨fun c d shp heq => ?_, fun c c' d heq => ?_⟩ <;>
     rcases h with ⟨b, gen, owner, dd, rfl, -⟩ | ⟨dd, rfl⟩ | ⟨b, g, dd, rfl⟩ |
       ⟨b, g, rf, v, d, rfl⟩ | ⟨dd, _rd, rfl⟩ | ⟨cell, w, rfl⟩ | rfl |
       ⟨m, rfl, -, -⟩ | rfl | ⟨pc, n, cell, w, sc, ds, rfl, -⟩ |
@@ -148,8 +148,8 @@ theorem domainAt_zero_mem {M : CodeModel} {txt : String} {base : Nat}
   have hform : ∀ i e, y.event i = some e → BEventFormMem base e :=
     b_class_mem F hrows hyE
   intro i d hd
-  rcases hd with ⟨s, -, hs, -⟩ | ⟨-, hstart⟩
-  · exact ((bformMem_ne (hform s _ hs)).1 0 d rfl).elim
+  rcases hd with ⟨s, shp, -, hs, -, -⟩ | ⟨-, hstart⟩
+  · exact ((bformMem_ne (hform s _ hs)).1 0 d shp rfl).elim
   · rcases hstart with ⟨s, c0, hs, -⟩ | ⟨-, hdom⟩
     · exact ((bformMem_ne (hform s _ hs)).2 c0 0 d rfl).elim
     · rw [hyE.1.2.1, F.domainsF 0] at hdom
@@ -214,11 +214,11 @@ theorem hb_append_iff_gen {y : Execution} (hWF : y.WellFormed)
     | @sw i j hsw =>
       rcases hsw with ⟨hh1, e1, a1, d1, hh2, e2, a2, d2, hiEv, hjEv, hw1, hr1, ha2,
         hrf2, hloc2, hij⟩ | hh | ⟨c, c', d, e, -, hsp, -, -, -⟩ |
-        ⟨c, c', hEnd, -, -⟩ | ⟨-, hpre⟩ |
-        ⟨h, e, a, d, c, h2, hiEv, hjEv, hbase, hgen, hij2, hnoc, hctx, hnosp⟩ |
-        ⟨h, e, c, h2, hiEv, hjEv, hbase, hgen, hij2, hnoc, hctx, hnosp⟩ |
-        ⟨h, cg, ddg, ag, shpg, c, h2, hiEv, hjEv, hbase, hgen, hij2, hnoc, hctx, hnosp⟩ |
-        ⟨h, csh, ddsh, shpsh, c, h2, hiEv, hjEv, hbase, hgen, hij2, hnoc, hctx, hnosp⟩
+        ⟨c, c', shp, hEnd, -, -⟩ | ⟨-, hpre⟩ |
+        ⟨h, e, a, d, c, h2, shp, hiEv, hjEv, hbase, hgen, hij2, hnoc, hctx, hnosp⟩ |
+        ⟨h, e, c, h2, shp, hiEv, hjEv, hbase, hgen, hij2, hnoc, hctx, hnosp⟩ |
+        ⟨h, cg, ddg, ag, shpg, c, h2, shp2, hiEv, hjEv, hbase, hgen, hij2, hnoc, hctx, hnosp⟩ |
+        ⟨h, csh, ddsh, shpsh, c, h2, shp2, hiEv, hjEv, hbase, hgen, hij2, hnoc, hctx, hnosp⟩
       · refine Hb.sw (Or.inl ⟨hh1, e1, a1, d1, hh2, e2, a2, d2, ?_, ?_, hw1, hr1,
           ha2, hrf2, hloc2, hij⟩)
         · rw [hevEq hi] at hiEv
@@ -235,16 +235,16 @@ theorem hb_append_iff_gen {y : Execution} (hWF : y.WellFormed)
       · have hiy : y.event i = some (.endCtx c' shp) := by
           rw [← hevEq hi]
           exact hEnd
-        exact (hnoEnd i _ hiy c' rfl).elim
-      · rcases hpre with ⟨c, c', hs, e, hpreJ, -⟩ | ⟨c, c', hs, c'', hpreI, -⟩
+        exact (hnoEnd i _ hiy c' shp rfl).elim
+      · rcases hpre with ⟨c, c', hs, e, shp, hpreJ, -, -⟩ | ⟨c, c', hs, c'', shp, hpreI, -⟩
         · have hjy : y.event j = some (.preempt c c' hs shp) := by
             rw [← hevEq hj]
             exact hpreJ
-          exact (hnoPreempt j _ hjy c c' hs rfl).elim
+          exact (hnoPreempt j _ hjy c c' hs shp rfl).elim
         · have hiy : y.event i = some (.preempt c c' hs shp) := by
             rw [← hevEq hi]
             exact hpreI
-          exact (hnoPreempt i _ hiy c c' hs rfl).elim
+          exact (hnoPreempt i _ hiy c c' hs shp rfl).elim
       · have hiEv' : y.event i = some (.access h e a d) := by
           rw [← hevEq hi]
           exact hiEv
@@ -255,12 +255,12 @@ theorem hb_append_iff_gen {y : Execution} (hWF : y.WellFormed)
           intro k hik hkj
           rw [← hevEq (show k < y.size by omega)]
           exact hnoc k hik hkj
-        have hnosp' : ¬∃ s c₀ d shp, s < j ∧ y.event s = some (.spawn c₀ e.ctx d) := by
+        have hnosp' : ¬∃ s c₀ d, s < j ∧ y.event s = some (.spawn c₀ e.ctx d) := by
           rintro ⟨s, c0, d0, hsj, hsp⟩
           rw [← hevEq (show s < y.size by omega)] at hsp
           exact hnosp ⟨s, c0, d0, hsj, hsp⟩
         exact Hb.sw (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl
-          ⟨h, e, a, d, c, h2, hiEv', hjEv', hbase, hgen, hij2, hnoc', hctx, hnosp'⟩))))))
+          ⟨h, e, a, d, c, h2, shp, hiEv', hjEv', hbase, hgen, hij2, hnoc', hctx, hnosp'⟩))))))
       · have hiEv' : y.event i = some (.devWrite h e) := by
           rw [← hevEq hi]
           exact hiEv
@@ -271,12 +271,12 @@ theorem hb_append_iff_gen {y : Execution} (hWF : y.WellFormed)
           intro k hik hkj
           rw [← hevEq (show k < y.size by omega)]
           exact hnoc k hik hkj
-        have hnosp' : ¬∃ s c₀ d shp, s < j ∧ y.event s = some (.spawn c₀ e.ctx d) := by
+        have hnosp' : ¬∃ s c₀ d, s < j ∧ y.event s = some (.spawn c₀ e.ctx d) := by
           rintro ⟨s, c0, d0, hsj, hsp⟩
           rw [← hevEq (show s < y.size by omega)] at hsp
           exact hnosp ⟨s, c0, d0, hsj, hsp⟩
         exact Hb.sw (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl
-          ⟨h, e, c, h2, hiEv', hjEv', hbase, hgen, hij2, hnoc', hctx, hnosp'⟩)))))))
+          ⟨h, e, c, h2, shp, hiEv', hjEv', hbase, hgen, hij2, hnoc', hctx, hnosp'⟩)))))))
       · have hiEv' : y.event i = some (.grant cg ddg h ag shpg) := by
           rw [← hevEq hi]
           exact hiEv
@@ -287,12 +287,12 @@ theorem hb_append_iff_gen {y : Execution} (hWF : y.WellFormed)
           intro k hik hkj
           rw [← hevEq (show k < y.size by omega)]
           exact hnoc k hik hkj
-        have hnosp' : ¬∃ s c₀ d shp, s < j ∧ y.event s = some (.spawn c₀ cg d) := by
+        have hnosp' : ¬∃ s c₀ d, s < j ∧ y.event s = some (.spawn c₀ cg d) := by
           rintro ⟨s, c0, d0, hsj, hsp⟩
           rw [← hevEq (show s < y.size by omega)] at hsp
           exact hnosp ⟨s, c0, d0, hsj, hsp⟩
         exact Hb.sw (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl
-          ⟨h, cg, ddg, ag, shpg, c, h2, hiEv', hjEv', hbase, hgen, hij2, hnoc', hctx, hnosp'⟩))))))))
+          ⟨h, cg, ddg, ag, shpg, c, h2, shp2, hiEv', hjEv', hbase, hgen, hij2, hnoc', hctx, hnosp'⟩))))))))
       · have hiEv' : y.event i = some (.share csh ddsh h shpsh) := by
           rw [← hevEq hi]
           exact hiEv
@@ -308,7 +308,7 @@ theorem hb_append_iff_gen {y : Execution} (hWF : y.WellFormed)
           rw [← hevEq (show s < y.size by omega)] at hsp
           exact hnosp ⟨s, c0, d0, hsj, hsp⟩
         exact Hb.sw (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
-          ⟨h, csh, ddsh, shpsh, c, h2, hiEv', hjEv', hbase, hgen, hij2, hnoc', hctx, hnosp'⟩))))))))
+          ⟨h, csh, ddsh, shpsh, c, h2, shp2, hiEv', hjEv', hbase, hgen, hij2, hnoc', hctx, hnosp'⟩))))))))
     | @trans i m j h1 h2 ih1 ih2 =>
       have hzWF := ofList_wellFormed_any (evs := evList y ++ tail) (dom := dom)
         (dur := none)
@@ -322,11 +322,11 @@ theorem hb_append_iff_gen {y : Execution} (hWF : y.WellFormed)
     | @sw i j hsw =>
       rcases hsw with ⟨hh1, e1, a1, d1, hh2, e2, a2, d2, hiEv, hjEv, hw1, hr1, ha2,
         hrf2, hloc2, hij⟩ | hh | ⟨c, c', d, e, -, hsp, -, -, -⟩ |
-        ⟨c, c', hEnd, -, -⟩ | ⟨-, hpre⟩ |
-        ⟨h, e, a, d, c, h2, hiEv, hjEv, hbase, hgen, hij2, hnoc, hctx, hnosp⟩ |
-        ⟨h, e, c, h2, hiEv, hjEv, hbase, hgen, hij2, hnoc, hctx, hnosp⟩ |
-        ⟨h, cg, ddg, ag, shpg, c, h2, hiEv, hjEv, hbase, hgen, hij2, hnoc, hctx, hnosp⟩ |
-        ⟨h, csh, ddsh, shpsh, c, h2, hiEv, hjEv, hbase, hgen, hij2, hnoc, hctx, hnosp⟩
+        ⟨c, c', shp, hEnd, -, -⟩ | ⟨-, hpre⟩ |
+        ⟨h, e, a, d, c, h2, shp, hiEv, hjEv, hbase, hgen, hij2, hnoc, hctx, hnosp⟩ |
+        ⟨h, e, c, h2, shp, hiEv, hjEv, hbase, hgen, hij2, hnoc, hctx, hnosp⟩ |
+        ⟨h, cg, ddg, ag, shpg, c, h2, shp2, hiEv, hjEv, hbase, hgen, hij2, hnoc, hctx, hnosp⟩ |
+        ⟨h, csh, ddsh, shpsh, c, h2, shp2, hiEv, hjEv, hbase, hgen, hij2, hnoc, hctx, hnosp⟩
       · refine Hb.sw (Or.inl ⟨hh1, e1, a1, d1, hh2, e2, a2, d2, ?_, ?_, hw1, hr1,
           ha2, hrf2, hloc2, hij⟩)
         · rw [hevEq hi]
@@ -336,10 +336,10 @@ theorem hb_append_iff_gen {y : Execution} (hWF : y.WellFormed)
       · rw [hHoffY] at hh
         exact Hb.sw (Or.inr (Or.inl ((canonical_append_iff hWF tail hi hj).mpr hh)))
       · exact (hnoSpawn i _ hsp c c' d rfl).elim
-      · exact (hnoEnd i _ hEnd c' rfl).elim
-      · rcases hpre with ⟨c, c', hs, e, hpreJ, -⟩ | ⟨c, c', hs, c'', hpreI, -⟩
-        · exact (hnoPreempt j _ hpreJ c c' hs rfl).elim
-        · exact (hnoPreempt i _ hpreI c c' hs rfl).elim
+      · exact (hnoEnd i _ hEnd c' shp rfl).elim
+      · rcases hpre with ⟨c, c', hs, e, shp, hpreJ, -, -⟩ | ⟨c, c', hs, c'', shp, hpreI, -⟩
+        · exact (hnoPreempt j _ hpreJ c c' hs shp rfl).elim
+        · exact (hnoPreempt i _ hpreI c c' hs shp rfl).elim
       · have hiEv' : (Execution.ofList (evList y ++ tail) dom none).event i =
             some (.access h e a d) := by
           rw [hevEq hi]
@@ -360,7 +360,7 @@ theorem hb_append_iff_gen {y : Execution} (hWF : y.WellFormed)
           rw [hevEq (show s < y.size by omega)] at hsp
           exact hnosp ⟨s, c0, d0, hsj, hsp⟩
         exact Hb.sw (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl
-          ⟨h, e, a, d, c, h2, hiEv', hjEv', hbase, hgen, hij2, hnoc', hctx, hnosp'⟩))))))
+          ⟨h, e, a, d, c, h2, shp, hiEv', hjEv', hbase, hgen, hij2, hnoc', hctx, hnosp'⟩))))))
       · have hiEv' : (Execution.ofList (evList y ++ tail) dom none).event i =
             some (.devWrite h e) := by
           rw [hevEq hi]
@@ -381,7 +381,7 @@ theorem hb_append_iff_gen {y : Execution} (hWF : y.WellFormed)
           rw [hevEq (show s < y.size by omega)] at hsp
           exact hnosp ⟨s, c0, d0, hsj, hsp⟩
         exact Hb.sw (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl
-          ⟨h, e, c, h2, hiEv', hjEv', hbase, hgen, hij2, hnoc', hctx, hnosp'⟩)))))))
+          ⟨h, e, c, h2, shp, hiEv', hjEv', hbase, hgen, hij2, hnoc', hctx, hnosp'⟩)))))))
       · have hiEv' : (Execution.ofList (evList y ++ tail) dom none).event i =
             some (.grant cg ddg h ag shpg) := by
           rw [hevEq hi]
@@ -402,7 +402,7 @@ theorem hb_append_iff_gen {y : Execution} (hWF : y.WellFormed)
           rw [hevEq (show s < y.size by omega)] at hsp
           exact hnosp ⟨s, c0, d0, hsj, hsp⟩
         exact Hb.sw (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl
-          ⟨h, cg, ddg, ag, shpg, c, h2, hiEv', hjEv', hbase, hgen, hij2, hnoc', hctx, hnosp'⟩))))))))
+          ⟨h, cg, ddg, ag, shpg, c, h2, shp2, hiEv', hjEv', hbase, hgen, hij2, hnoc', hctx, hnosp'⟩))))))))
       · have hiEv' : (Execution.ofList (evList y ++ tail) dom none).event i =
             some (.share csh ddsh h shpsh) := by
           rw [hevEq hi]
@@ -423,7 +423,7 @@ theorem hb_append_iff_gen {y : Execution} (hWF : y.WellFormed)
           rw [hevEq (show s < y.size by omega)] at hsp
           exact hnosp ⟨s, c0, d0, hsj, hsp⟩
         exact Hb.sw (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
-          ⟨h, csh, ddsh, shpsh, c, h2, hiEv', hjEv', hbase, hgen, hij2, hnoc', hctx, hnosp'⟩))))))))
+          ⟨h, csh, ddsh, shpsh, c, h2, shp2, hiEv', hjEv', hbase, hgen, hij2, hnoc', hctx, hnosp'⟩))))))))
     | @trans i m j h1 h2 ih1 ih2 =>
       have hki : i < m := hWF.hbForward _ _ h1
       have hkj : m < j := hWF.hbForward _ _ h2
