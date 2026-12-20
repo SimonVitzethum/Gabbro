@@ -303,6 +303,7 @@ theorem sets_iff {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR 
       have hle : ∀ k : Nat, k ≤ u → (∃ sz, (run[k]?).bind Step.allocExtent = some (b, sz)) → k ≤ m := fun k hk1 hk2 =>
         Nat.le_findGreatest (P := fun k => ∃ sz, (run[k]?).bind Step.allocExtent = some (b, sz)) hk1 hk2
       obtain ⟨szm, hmm⟩ := hmP
+      have hmle : m ≤ u := Nat.findGreatest_le u
       have hgenu := gen_last_alloc (dom := dom) (dR := dR) hmm (u - (m + 1)) (by omega) (fun k hk1 hk2 sz hk => by
         have hle1 := hle k (by omega) ⟨sz, hk⟩
         omega)
@@ -314,13 +315,13 @@ theorem sets_iff {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR 
         cases hc : ((State.empty dom dR).after (run.take m)).cells b with
         | none => rw [hc] at hg; cases hg
         | some cellk =>
-          rw [hc] at hg ⊢
+          rw [hc] at hg
           exact congrArg (· + 1) (Option.some.inj hg)
       rw [helim] at hgenu
       have hmapu : (((State.empty dom dR).after (run.take u)).cells b).map Cell.gen = some cellu.gen := by
         rw [hcellu]; rfl
       rw [hmapu] at hgenu
-      have hcontra : g + 1 = cellu.gen := Option.some.inj hgenu
+      have hcontra : cellu.gen = g + 1 := Option.some.inj hgenu
       have hcr : (((State.empty dom dR).after (run.take u))).creator b cellu.gen = c₀ := by
         rcases hra with ⟨kd₀, ex₀, shp₀, hra'⟩ | ⟨content₀, kd₀, ex₀, shp₀, hra'⟩
         · rcases creator_until (s₀ := State.empty dom dR) (Or.inl hra') (u - (a + 1)) (by omega) with hc' |
@@ -344,7 +345,7 @@ theorem sets_iff {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR 
           · exfalso
             have hmge : k ≤ m := hle k (by omega) ⟨s₂, by rw [hk3]; rfl⟩
             omega
-      refine Or.inl (Or.inr (Or.inl ⟨d, a, c₀, b, cellu.size, cellu.gen, cellu.owner, cellu.label, _, _,
+      refine Or.inr (Or.inr (Or.inr (Or.inl ⟨d, a, c₀, b, cellu.size, cellu.gen, cellu.owner, cellu.label, _, _,
         ev_of_run hr, hcr.symm.trans hcreator, hb1, hb2, ?_, hau, ?_⟩))
       · rcases hev with hev | ⟨cv, hev⟩
         · have hevX : (readX dom dR run).event a = some (.alloc c₀ b cellu.size cellu.gen
