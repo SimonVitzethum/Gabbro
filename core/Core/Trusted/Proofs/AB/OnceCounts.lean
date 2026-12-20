@@ -464,6 +464,7 @@ theorem counts_agree {dom : Ctx → Domain} {run : Run} (c : Ctx) (q : Nat)
           have hstepA' : (((State.empty dom dR).after (run.take (j + 1))).askedBy).count (c, q) =
               (((State.empty dom dR).after (run.take j)).askedBy).count (c, q) := by
             rw [after_succ _ run hj', askedBy_count_apply
+              (fun h => absurd (hst.symm.trans h) (by simp only [reduceCtorEq, not_false_eq_true]))
               (fun snap heq => hres snap (List.mem_of_getElem? (by rw [List.getElem?_eq_getElem hj', heq]))) c q]
             simp only [hst, askPred, Bool.false_eq_true, if_false, Nat.add_zero]
           rw [hstepA, ihA, hstepA']
