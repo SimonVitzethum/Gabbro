@@ -100,7 +100,7 @@ theorem fifo_run {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
           he | ⟨hr, _⟩ | ⟨rank, hr, _⟩ | hr
         · exact Or.inr (he.trans hcur)
         · have ho := allSteps_at horig hk
-          rcases hr with hr | hr <;> rw [hr] at ho
+          rw [hr] at ho
           rcases ho with ⟨_, _, _, _, _, hp, _⟩ | ho | ⟨hTk, _⟩
           · exact absurd ((hp : (stAt dom dR run (w₁ + 1 + d)).ticket c₁ l = none).symm.trans hcur)
               (fun h => by cases h)
