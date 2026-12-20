@@ -251,17 +251,21 @@ def ProbGuaranteesS : Prop :=
       probSF img os hw A (fun h => WithoutEndS img os c n (beforeHwS h)) m ≤ 1 - (p : ℚ) / r) ∧
     (∀ c, img.decl.terminates c = true → ∀ ε : ℚ, 0 < ε → ∃ n, ∀ m,
       probSF img os hw A (fun h => WithoutEndS img os c n (beforeHwS h)) m ≤ ε) ∧
-    (∀ c b, img.decl.expected c = some b → ∀ m, expSF img os hw A (fun h => (stepsOfS img os c (beforeHwS h) : ℚ)) m ≤ b)
+    (∀ c b, img.decl.expected c = some b → ∀ m, expSF img os hw A (fun h => (stepsOfS img os c (beforeHwS h) : ℚ))
+      m ≤ b)
       ∧
-    (∀ q p r A' ℓ, img.decl.privacy q = some (p, r) → ValidSF img os hw A' → OnceS img os hw A' → NeighbourSF img os hw q A A' →
-      BlindSF img os hw ℓ A A → BlindSF img os hw ℓ A' A' → PayloadBlindSF img os hw ℓ A → PayloadBlindSF img os hw ℓ A' →
+    (∀ q p r A' ℓ, img.decl.privacy q = some (p, r) → ValidSF img os hw A' → OnceS img os hw A' →
+      NeighbourSF img os hw q A A' →
+      BlindSF img os hw ℓ A A → BlindSF img os hw ℓ A' A' → PayloadBlindSF img os hw ℓ A →
+        PayloadBlindSF img os hw ℓ A' →
       ∀ m (T : List SObs × List (Nat → Prop) × List ((Nat × Nat × Nat) × List Nat) → Prop),
         probSF img os hw A (fun h => T (observe img hw ℓ (traceOf os (beforeHwS h)), enabledSeenS img os hw (beforeHwS
           h),
           outsS img os (beforeHwS h))) m ≤
           (p : ℚ) / r * probSF img os hw A' (fun h => T (observe img hw ℓ (traceOf os (beforeHwS h)),
             enabledSeenS img os hw (beforeHwS h), outsS img os (beforeHwS h))) m) ∧
-    (∀ q p r b, img.decl.guess q = some (p, r, b) → img.decl.random q ≠ [] → BlindSF img os hw 0 A A → PayloadBlindSF img os hw 0 A →
+    (∀ q p r b, img.decl.guess q = some (p, r, b) → img.decl.random q ≠ [] → BlindSF img os hw 0 A A →
+      PayloadBlindSF img os hw 0 A →
       ∀ (G : List (Option SEv) → List ((Nat × Nat × Nat) × List Nat) → List SObs → List (Nat → Prop) → Nat) m,
         probSF img os hw A (fun h => answersAllS img (beforeHwS h) ≤ b ∧
           firstAnswerS img q (beforeHwS h) = some (G ((beforeHwS h).map fun ch => viewS img 0 ch.1)

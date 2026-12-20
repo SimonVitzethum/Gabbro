@@ -1,6 +1,6 @@
 module
 
-public import Core.Trusted.Proofs.AB.Agree.StepHb
+public import Core.Trusted.Proofs.AB.Agree.Step.StepHb
 
 @[expose] public section
 
@@ -43,7 +43,8 @@ theorem stepSync_read {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
       rw [hI'] at hconf
       change ((State.empty dom dR).after (run.take i)).started c' = false at hconf
       have hc0 : c' ≠ 0 := fun hc' => by
-        rw [hc', started_zero dom run (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic) i (Nat.le_of_lt hil)] at hconf
+        rw [hc', started_zero dom run (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic) i
+          (Nat.le_of_lt hil)] at hconf
         cases hconf
       have hof : s.ofHw = false := by
         cases s with
@@ -151,8 +152,8 @@ theorem outside_of_no_spawn {code : Code} {hw : Hw} {outside device : Ctx → Bo
   cases hb : outside e.ctx with
   | true => rfl
   | false =>
-    have hWF := hE.1
-    obtain ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, hctxs, _⟩ := hE
+    have hWF := hE.2.2.1
+    obtain ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, hctxs, _⟩ := hE
     have hcE := hctxs e.ctx
     obtain ⟨evs, hEv, hcInfo⟩ := hcE
     have hmem : (i, e) ∈ evs := hEv.1 i e he (Or.inl ⟨rfl, hof⟩)

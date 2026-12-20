@@ -6,6 +6,7 @@ public import Core.Trusted.Decl.Ast
   Printing at skeleton depth: the decimal word of a numeral and its round trip through `natWord`,
   the canonical word list of each form (`printStmt`), and the printable forms the round trip in
   `Decl/RoundTrip` preserves.
+  Staged: this module enters the trusted base with the round trip leg, when a goal leg reads it.
 -/
 
 @[expose] public section

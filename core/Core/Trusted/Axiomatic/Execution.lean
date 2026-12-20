@@ -14,15 +14,10 @@ orders the events of one context.
 namespace Gabbro.Core.Axiomatic
 
 open Gabbro.Core.Ref
-
-/-- A finite run. `event i` is the `i`-th event for `i < size`. `po` is program order. `handoff i j` says that the
-acquire `j` takes the lock that the release `i`
-    gave up, that the requirement `j` takes the point that the mark `i` reached, that the receiver of the grant `i` acts
-    in `j`, that the crash `j` comes after `i`
-    or the event `j` after the crash `i`, or that the allocation `j` reuses memory the free `i` released. `domain0 c` is
-    the domain context `c` starts in;
-    `durRegion` is the durable region the text declares (word address and number of words), whose cell created again
-    after a crash keeps its contents. -/
+/-- A finite run: `event i` for `i < size`, `po` program order, and `handoff i j` for a lock hand-over, a mark to a
+    requirement, a grant to its receiver's next act, an event to a later crash or a crash to a later event, or a free
+    to a reusing allocation. `domain0 c` is `c`'s start domain; `durRegion` is the declared durable region, whose cell
+    created again after a crash keeps its contents. -/
 structure Execution where
   size : Nat
   event : Nat → Option Ev
@@ -30,38 +25,32 @@ structure Execution where
   handoff : Nat → Nat → Prop
   domain0 : Ctx → Nat
   durRegion : Option (Nat × Nat) := none
-
-/-- The device write `e` through handle `h` at `w` is the newest unconsumed device write at `l`
-    before `u`: it writes `l`, no later writing device write at `l` intervenes, and no drain of
-    `l` and no crash between it and `u` consumed or forgot it (the propositional form of the
-    queue discipline `drainedAt` computes). -/
+  /-- The start image: durable contents `img0` (read inside `durRegion` by `seedVal`) and start timing state
+      `ua0` (the `uarchAt` fold seed); both zero at the canonical start. -/
+  img0 : Nat → Nat := fun _ => 0
+  ua0 : Nat → Nat := fun _ => 0
+/-- The word `l` at the start of `x`: `x.img0 l` inside the durable region, zero outside it. -/
+def Execution.seedVal (x : Execution) (l : Nat) : Nat :=
+  match x.durRegion with
+  | some (b, n) => if b ≤ l ∧ l < b + n then x.img0 l else 0
+  | none => 0
+/-- The device write `e` through `h` at `w` is the newest unconsumed device write at `l` before `u`: writes `l`,
+    no later writing device write at `l` intervenes, and no drain of `l` or crash between `w` and `u` consumed it. -/
 def newestDevWriteAt (event : Nat → Option Ev) (l w u : Nat) (h : Handle) (e : Event) : Prop :=
   event w = some (.devWrite h e) ∧ e.kind.writes = true ∧ e.loc = l ∧ w < u ∧
   (∀ w' h' e', w < w' → w' < u → event w' = some (.devWrite h' e') →
     e'.kind.writes = true → e'.loc ≠ l) ∧
   (∀ k, w < k → k < u → event k ≠ some (.drainDev l)) ∧
   ∀ k, w < k → k < u → event k ≠ some .crash
-
-/-- Synchronises-with: a releasing write read by an acquiring access of the same word (as A's `stepSync`, but without
-A's blocker condition and without a non-write condition on the reader: a pure write's `rf` is none in code executions,
-and B's currency of a read is `ReadsFromReal` with coherence where A's blocker is its operational newest read); a
-    hand-over (`handoff`); a spawn before every later non-hardware event of the new context; the end of a context
-    before its join; every event of a context before its forced exit, and the forced exit before a join; and an
-    access, device write, grant or share of an outside party before a revoke of the same handle (same base and
-    generation, no crash between), as in A: under catalogue
-    row `21` the revoke withdraws the mapping only once every earlier outside access through it has completed, and
-    row `21` is required for every text with an outside party or a device; without the row the device keeps writing
-    through its stale translation cache after the revoke, which the legs read otherwise. The edge reaches only an
-    outside party — a context other than `0` no spawn before the revoke creates (a context of the program other
-    than `0` acts only after a spawn of it since the last crash, in `ExecutionOf`) — so an access of a spawned
-    context before a revoke stays unordered unless the program synchronises it. A queued device
-    write and the drain that completes it also synchronise (the newest queued write at the drained
-    word, no other drain of that word and no crash between), as in A (`stepSync`): the drain is the
-    completion of the write. There is no start separation
-in this relation or in happens-before: both cross a crash along the hand-over edges (every event to a later crash and a
-crash to every later event), so a spawn before a crash happens-before the new context's events after it. The guarantees
-that need one start name their crash condition themselves (`LiveAt`, `HoldsLock`, `DomainAt` and the index conditions of
-the legs that read them). -/
+/-- Synchronises-with, as A's `stepSync` with B differences: releasing-write→acquiring-read same word without
+    A's blocker and without reader non-write condition (pure write's `rf` none in code executions; B read
+    currency is `ReadsFromReal` + coherence where A's blocker is operational newest read); `handoff`; spawn
+    before every later non-hardware event of the new context; end→join; context events→forced exit→join;
+    outside access/device-write/grant/share→revoke same handle (base+gen, no crash between; row-21 ordering
+    and limits as in A); queued device write→completing drain, as in A. No start separation here or in
+    happens-before (both cross crashes along handoff edges: every event→later crash, crash→later event; a
+    pre-crash spawn happens-before post-crash events). One-start guarantees name their crash condition
+    (`LiveAt`, `HoldsLock`, `DomainAt`, legs' index conditions). -/
 def Sw (x : Execution) (i j : Nat) : Prop :=
   (∃ h1 e1 a1 d1 h2 e2 a2 d2, x.event i = some (.access h1 e1 a1 d1) ∧ x.event j = some (.access h2 e2 a2 d2) ∧
       e1.kind.writes = true ∧ e1.order.releases = true ∧ e2.order.acquires = true ∧ e2.rf = some i ∧ e1.loc = e2.loc ∧
@@ -89,13 +78,11 @@ def Sw (x : Execution) (i j : Nat) : Prop :=
       (∀ k, i < k → k < j → x.event k ≠ some .crash) ∧ c ≠ 0 ∧
       ¬ ∃ s c₀ d, s < j ∧ x.event s = some (.spawn c₀ c d)) ∨
   (∃ h e l, newestDevWriteAt x.event l i j h e ∧ x.event j = some (.drainDev l)))
-
 /-- Happens-before: the transitive closure of program order and synchronises-with. -/
 inductive Hb (x : Execution) : Nat → Nat → Prop where
   | po {i j : Nat} : x.po i j → Hb x i j
   | sw {i j : Nat} : Sw x i j → Hb x i j
   | trans {i j k : Nat} : Hb x i j → Hb x j k → Hb x i k
-
 /-- The run is well formed: events exist exactly below `size`; program order is a strict total order on the events of
     each context and relates only events of one context; a hand-over goes from a release to an acquire of the same lock,
 from a question to an answer to it, from a mark to a requirement of the same point, from a grant or a share to an event
@@ -127,24 +114,20 @@ structure Execution.WellFormed (x : Execution) : Prop where
   crashIn : ∀ k i, x.event k = some .crash → i < k → Hb x i k
   crashOut : ∀ k j, x.event k = some .crash → (∃ e, x.event j = some e) → k < j → Hb x k j
   hbForward : ∀ i j, Hb x i j → i < j
-
 /-- The cell `(base, gen)` was created by event `a` with the given extent, owner, label, kind, purpose. -/
 def Execution.Created (x : Execution) (a base size gen owner label : Nat) (kind : CellKind) (purpose : Nat) : Prop :=
   ∃ c dur ly shp, x.event a = some (.alloc c base size gen owner label kind purpose dur ly shp)
-
 /-- Event `f` ends the life of the cell `(base, gen)`: a free, a quarantine or a revoke, which quarantines the cell of
 the revoked handle. -/
 def Execution.Ends (x : Execution) (f base gen : Nat) : Prop :=
   (∃ c h d shp, x.event f = some (.free c h d shp) ∧ h.base = base ∧ h.gen = gen) ∨
   (∃ c h, x.event f = some (.quarantine c h) ∧ h.base = base ∧ h.gen = gen) ∨
   (∃ c h, x.event f = some (.revoke c h) ∧ h.base = base ∧ h.gen = gen)
-
 /-- Some event before `i` ends the life of the cell `(base, gen)`: the cell is ended there, by a
 revoke, a free or a quarantine, as A's three ending steps each leave a stale device-translation
 entry for every holder. -/
 def Execution.EndedBefore (x : Execution) (base gen i : Nat) : Prop :=
   ∃ r, r < i ∧ x.Ends r base gen
-
 /-- Context `c` may still write through a stale translation of the handle `h`'s cell at event `i`:
 an ending event `r` of that cell (a revoke, a free or a quarantine) lies before `i`, no flush by
 `c` of that cell and no crash lies between `r` and `i` (a crash clears the translation caches, as
@@ -156,7 +139,6 @@ def Execution.StaleBefore (x : Execution) (hw : Hw) (c : Ctx) (h : Handle) (i : 
     (∀ f, r < f → f < i → x.event f ≠ some (.flushDev c h.base h.gen)) ∧
     (∀ k, r < k → k < i → x.event k ≠ some .crash) ∧
     ((∃ c' h', x.event r = some (.revoke c' h')) → hw.iommuFlushOnRevoke = false)
-
 /-- Event `i` writes the location `l`. A drain writes `l` only through the newest queued device
     write at `l` before it that no earlier drain of `l` and no crash has consumed or forgotten
     (as A's queue: a drain takes the newest pending write at its word, drops every pending write
@@ -164,18 +146,15 @@ def Execution.StaleBefore (x : Execution) (hw : Hw) (c : Ctx) (h : Handle) (i : 
 def Execution.WritesAt (x : Execution) (i l : Nat) : Prop :=
   (∃ h e a d, x.event i = some (.access h e a d) ∧ e.kind.writes = true ∧ e.loc = l) ∨
   (∃ l' w h e, x.event i = some (.drainDev l') ∧ l' = l ∧ newestDevWriteAt x.event l w i h e)
-
 /-- A crash lies between the events `a` and `b`. -/
 def Execution.CrashBetween (x : Execution) (a b : Nat) : Prop :=
   ∃ k, x.event k = some .crash ∧ Hb x a k ∧ Hb x k b
-
 /-- The cell `(base, gen)` is in use at event `i`: it was created before `i` in happens-before, no crash lies between (a
 crash ends every cell, as in A), and every
     event that ends its life is `i` itself or comes after `i`. -/
 def Execution.LiveAt (x : Execution) (i base gen : Nat) : Prop :=
   ∃ a size owner label kind purpose, x.Created a base size gen owner label kind purpose ∧ Hb x a i ∧
     ¬ x.CrashBetween a i ∧ ∀ f, x.Ends f base gen → f = i ∨ Hb x i f
-
 /-- One event's effect on the recorded cells, as A records it in its cell table. -/
 def Execution.cellsStep (e : Option Ev) (cells : Nat → Option (Nat × Nat × CellState)) (b : Nat) :
     Option (Nat × Nat × CellState) :=
@@ -190,14 +169,12 @@ def Execution.cellsStep (e : Option Ev) (cells : Nat → Option (Nat × Nat × C
       if b = h.base then (cells b).map fun c => (c.1, c.2.1, CellState.quarantined) else cells b
   | some .crash => (cells b).map fun c => (c.1, c.2.1, CellState.freed)
   | _ => cells b
-
 /-- The cells an execution has recorded before event `i`, folded over its events in index order as A records them: an
 allocation records its cell live, a free frees
     the cell at its base, a quarantine or revoke quarantines it, a crash frees every cell. -/
 def Execution.cellsAt (x : Execution) : Nat → Nat → Option (Nat × Nat × CellState)
   | 0 => fun _ => none
   | i + 1 => fun b => Execution.cellsStep (x.event i) (x.cellsAt i) b
-
 /-- The label of the youngest creation at `base` before index `n` (zero when there is none): the label the
     cell recorded at `base` was created with. -/
 def Execution.youngestAllocLabel (x : Execution) (base : Nat) : Nat → Nat
@@ -206,7 +183,6 @@ def Execution.youngestAllocLabel (x : Execution) (base : Nat) : Nat → Nat
       | some (.alloc _ b _ _ _ label _ _ _ _ _) =>
           if b = base then label else x.youngestAllocLabel base n
       | _ => x.youngestAllocLabel base n
-
 /-- The label of the cell of handle `h` before index `n`, as A's `cellLabel` reads it: the label of its
     creation while the recorded cell at its base has its generation and is not freed, and the top label
     (`1 <<< 64`) otherwise. -/
@@ -214,7 +190,6 @@ def Execution.createdLabelAt (x : Execution) (h : Handle) (n : Nat) : Nat :=
   match x.cellsAt n h.base with
   | some (_, g, st) => if g = h.gen ∧ st ≠ .freed then x.youngestAllocLabel h.base n else 1 <<< 64
   | none => 1 <<< 64
-
 /-- The label of the memory shape before event `i`: the union of the `shape` fields of the allocation, free,
     grant and share events with index below `i` (an outside party's allocation contributes the label of its
     cell, which is its clearance, as on A; hardware contributes 0). Whether a
@@ -227,7 +202,6 @@ def Execution.shapeAt (x : Execution) : Nat → Nat
       | some (.grant _ _ _ _ sh) => joinLabel (x.shapeAt i) sh
       | some (.share _ _ _ sh) => joinLabel (x.shapeAt i) sh
       | _ => x.shapeAt i
-
 /-- The handle `h` is lost by the context `c` at event `l`: it is granted away, ended, revoked, protected, the context
 ends or is forced out, or the machine crashes
     (a crash loses every handle, as in A). -/
@@ -236,12 +210,11 @@ def Execution.Loses (x : Execution) (c : Ctx) (h : Handle) (l : Nat) : Prop :=
   (∃ d shp, x.event l = some (.free c h d shp)) ∨
   x.event l = some (.quarantine c h) ∨
   x.event l = some (.revoke c h) ∨
-  x.event l = some (.protect c h) ∨
+  (∃ h0, x.event l = some (.protect c h0) ∧ h0.base = h.base ∧ h0.gen = h.gen) ∨
   x.event l = some (.endCtx c) ∨
   x.event l = some .crash ∨
   (∃ c₀ hs, x.event l = some (.preempt c₀ c hs)) ∨
   ∃ d, x.event l = some (.switchDomain c d)
-
 /-- Event `s` gives the context `c` the handle `h`: the creation of the cell (a writable handle, as A gives it), a grant
 or a share to `c`, a protect of a handle `c`
     held, or a forced exit by `c` of another context that held it. -/
@@ -253,11 +226,9 @@ def Execution.Gives (x : Execution) (c : Ctx) (h : Handle) (s : Nat) : Prop :=
   (∃ d a shp, x.event s = some (.grant d c h a shp)) ∨ (∃ d shp, x.event s = some (.share d c h shp)) ∨
   (∃ h0, x.event s = some (.protect c h0) ∧ h0.base = h.base ∧ h0.gen = h.gen ∧ h.write = false) ∨
   (∃ c' hs, x.event s = some (.preempt c c' hs) ∧ c' ≠ c ∧ h ∈ hs)
-
 /-- The context `c` holds the handle `h` at event `i`: some earlier event gave it, and no event between took it away. -/
 def Execution.Holds (x : Execution) (c : Ctx) (h : Handle) (i : Nat) : Prop :=
   ∃ s, Hb x s i ∧ x.Gives c h s ∧ ∀ l, Hb x s l → Hb x l i → ¬ x.Loses c h l
-
 /-- Context `c` starts in domain `d` as seen at event `i`: the last spawn of `c` before `i` in happens-before names `d`,
 or there is none and `d` is its starting domain. Happens-before crosses crashes, so a spawn before a crash still names
 the starting domain after it, as A's `startDom` does; the guarantees that need a spawn of the current start (such as
@@ -267,7 +238,6 @@ def Execution.StartDomainAt (x : Execution) (c : Ctx) (i d : Nat) : Prop :=
   (∃ s c0, x.event s = some (.spawn c0 c d) ∧ Hb x s i ∧
       ∀ t c1 d', x.event t = some (.spawn c1 c d') → Hb x s t → ¬ Hb x t i) ∨
   ((∀ s c0 d', x.event s = some (.spawn c0 c d') → ¬ Hb x s i) ∧ x.domain0 c = d)
-
 /-- The domain of context `c` at event `i` is `d`: the last domain switch of `c` before `i` in program order since the
 last crash names `d`, or there is none and `c`
     started in `d` (a crash puts every context back into the domain it started in). -/
@@ -296,12 +266,10 @@ noncomputable def Execution.domainAtDet (x : Execution) (c : Ctx) (i : Nat) : Na
     match sps.getLast? with
     | some (_, d) => d
     | none => x.domain0 c
-
 /-- The cell of the handle `h` covers the word `l`. -/
 def Execution.Covers (x : Execution) (h : Handle) (l : Nat) : Prop :=
   ∃ n size owner label kind purpose, x.Created n h.base size h.gen owner label kind purpose ∧
     h.base ≤ l ∧ l < h.base + size
-
 /-- The allocation `u` creates the durable cell again and keeps its contents, as in A (`State.keeps`): it creates the
 declared durable region, and the last cell
     created at its base before it (in the order of the run, the order of the indices, which follows happens-before) has
@@ -313,7 +281,6 @@ def Execution.KeepsAt (x : Execution) (u : Nat) : Prop :=
     ∃ a c' s' g' o' l' k' p' d' y' q', a < u ∧ x.event a = some (.alloc c' b s' g' o' l' k' p' d' y' q') ∧
       Flows l' label ∧ o' = owner ∧ k' = kind ∧ ∀ a' c'' s'' g'' o'' l'' k'' p'' d'' y'' q'', a < a' → a' < u →
         x.event a' ≠ some (.alloc c'' b s'' g'' o'' l'' k'' p'' d'' y'' q'')
-
 /-- Event `u` sets the word `l` to zero, in memory and in its durable contents: an allocation of a cell that covers `l`
 and does not keep its contents, or an erasure
     of one. -/
@@ -322,22 +289,17 @@ def Execution.Zeroes (x : Execution) (u l : Nat) : Prop :=
       x.event u = some (.alloc c base size gen owner label kind purpose d ly shp) ∧ base ≤ l ∧ l < base + size ∧
         ¬ x.KeepsAt u) ∨
   (∃ c h, x.event u = some (.erase c h) ∧ x.Covers h l)
-
 /-- Event `u` is a fault that sets the word `l` to `v`, in memory and in its durable contents. -/
 def Execution.Faults (x : Execution) (u l v : Nat) : Prop := x.event u = some (.fault l v)
-
 /-- Event `u` updates the word `l`: a write, a zeroing or a fault. -/
 def Execution.Updates (x : Execution) (u l : Nat) : Prop := x.WritesAt u l ∨ x.Zeroes u l ∨ ∃ v, x.Faults u l v
-
 /-- Event `p` makes the current contents of the word `l` durable: a persist of a cell that covers `l`, or a write-back
 of `l` by the cache. -/
 def Execution.Persists (x : Execution) (p l : Nat) : Prop :=
   (∃ c h, x.event p = some (.persist c h) ∧ x.Covers h l) ∨ x.event p = some (.writeBack l)
-
 /-- No crash lies between the events `a` and `b`. -/
 def Execution.NoCrashBetween (x : Execution) (a b : Nat) : Prop :=
   ∀ k, x.event k = some .crash → Hb x a k → Hb x k b → False
-
 /-- The update `u` of `l` may be in the durable contents at the crash `k`: it sets `l` to
     zero, or a persist of `l` after `u` (`u < p`) that does not happen before `u`, with no
     crash between them, happens before `k`, or it is a write with no crash between it and
@@ -348,7 +310,6 @@ def Execution.NoCrashBetween (x : Execution) (a b : Nat) : Prop :=
 def Execution.MayPersist (x : Execution) (u l k : Nat) : Prop :=
   x.Zeroes u l ∨ (∃ v, x.Faults u l v) ∨ (∃ p, x.Persists p l ∧ ¬ Hb x p u ∧ Hb x p k ∧ x.NoCrashBetween u p ∧ u < p) ∨
     (x.WritesAt u l ∧ x.NoCrashBetween u k) ∨ (∃ p, x.Persists p l ∧ Hb x u p ∧ Hb x p k ∧ x.NoCrashBetween u p)
-
 /-- The update `u` of `l` is certainly made durable before the crash `k`: a persist of a cell covering `l` by the
 program after `u`, with no crash between them,
     happens before `k`. A word-setting update (a zeroing allocation or erasure, a fault) is not certainly durable: a
@@ -357,15 +318,12 @@ program after `u`, with no crash between them,
     no context orders it), as in A. -/
 def Execution.MustPersist (x : Execution) (u l k : Nat) : Prop :=
   ∃ p c h, x.event p = some (.persist c h) ∧ x.Covers h l ∧ Hb x u p ∧ Hb x p k ∧ x.NoCrashBetween u p
-
 /-- The update `u` of `l` may still hold at event `j`: every crash between them may have kept it. -/
 def Execution.Survives (x : Execution) (u l j : Nat) : Prop :=
   ∀ k, x.event k = some .crash → Hb x u k → Hb x k j → x.MayPersist u l k
-
 /-- The update `u` of `l` certainly holds at event `j` unless overwritten: every crash between them kept it. -/
 def Execution.SurelySurvives (x : Execution) (u l j : Nat) : Prop :=
   ∀ k, x.event k = some .crash → Hb x u k → Hb x k j → x.MustPersist u l k
-
 /-- The value the update `u` gives its word: the value of a write, zero for an allocation or erasure, the value of a
 fault, or, for a drain, the value of the newest queued device write of its word before it that no
 earlier drain of the word and no crash has consumed or forgotten (as in A, where a drain takes the

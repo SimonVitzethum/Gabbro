@@ -4,6 +4,7 @@ public import Core.Trusted.Proofs.Axiomatic.IndepB.IndepBBase
 public import Core.Trusted.Proofs.Axiomatic.NoRf
 import Init.Omega
 import Mathlib.Tactic.IntervalCases
+public import Core.Trusted.Proofs.Axiomatic.Extra.Defs
 
 /-
   Independence of guarantee 20 of machine B (`NonVacuous.GuaranteeList`): reads-from is real. The
@@ -112,7 +113,7 @@ theorem xRf_noEndsLoses : (∀ f base gen, ¬ xRf.Ends f base gen) ∧
       rcases xRf_mem_cases (xRf_mem_of heq) with h | h <;> cases h
   · intro c h l hL
     simp only [Execution.Loses] at hL
-    rcases hL with ⟨d, a, _, heq⟩ | ⟨d, _, heq⟩ | heq | heq | heq | heq | heq | ⟨_, _, heq⟩ | ⟨d, heq⟩ <;>
+    rcases hL with ⟨d, a, _, heq⟩ | ⟨d, _, heq⟩ | heq | heq | ⟨_, heq, -, -⟩ | heq | heq | ⟨_, _, heq⟩ | ⟨d, heq⟩ <;>
       rcases xRf_mem_cases (xRf_mem_of heq) with h | h <;> cases h
 /-- The reads-from run is spatially safe. -/
 theorem xRf_spatial : Spatial xRf := by

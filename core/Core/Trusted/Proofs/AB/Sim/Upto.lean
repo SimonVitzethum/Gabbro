@@ -168,14 +168,14 @@ inductive Upto (x : Execution) (code : Code) (hw : Hw) (c : Ctx) (t₀ : TCtl) :
       x.event τ = some (.recv c m) → Upto x code hw c t₀ (τ + 1) t
   | other {τ : Nat} {t : TCtl} : Upto x code hw c t₀ τ t → (∀ e, x.event τ = some e → ¬ Mine c e) →
       Upto x code hw c t₀ (τ + 1) t
-  | crash {τ : Nat} {t : TCtl} : Upto x code hw c t₀ τ t → τ < x.size → x.event τ = some .crash →
-      Upto x code hw c t₀ (τ + 1) (TCtl.init code c)
+  | crash {τ : Nat} {t t' : TCtl} : Upto x code hw c t₀ τ t → τ < x.size → x.event τ = some .crash →
+      RestartTCtlOk code c t' → Upto x code hw c t₀ (τ + 1) t'
   | glitch {τ : Nat} {t : TCtl} {r : Reg} {v : Nat} {h : Handle} : Upto x code hw c t₀ τ t →
       hw.cpuFaults = true → t.owed = none → τ < x.size → x.event τ = some (.glitch c t.pc r v h) →
       Upto x code hw c t₀ (τ + 1) { t.put r v (t.lab r) with cap := fun q => if q = r then h else t.cap q }
   /-- The context stopped at `τs`; after the tick and touch of its stop only answers follow (`L`) up to a
       crash at `τ`, after which it starts again. -/
-  | restart {τs τ : Nat} {t : TCtl} {L : List (Nat × Ev)} (dm : Nat) : Upto x code hw c t₀ τs t →
+  | restart {τs τ : Nat} {t t' : TCtl} {L : List (Nat × Ev)} (dm : Nat) : Upto x code hw c t₀ τs t →
       t.owed = none → code.instr t.pc = some .stop → x.DomainAt c τs dm → τs + 2 < x.size →
       x.event τs = some (.endCtx c) →
       x.event (τs + 1) = some (.tick c (hw.dur .stop (x.uarchAt (τs + 1) (hw.timingCell dm)) (t.view .stop)) false) →
@@ -183,9 +183,8 @@ inductive Upto (x : Execution) (code : Code) (hw : Hw) (c : Ctx) (t₀ : TCtl) :
         some (.touch c (hw.timingCell dm) (hw.touch (x.uarchAt (τs + 1 + 1) (hw.timingCell dm)) .stop (t.touchOf t .stop))) →
       evsFrom x c (τs + 1 + 1 + 1) = L ++ evsFrom x c τ →
       (∀ p ∈ L, ∃ m, p.2 = .recv c m) →
-      τ < x.size → x.event τ = some .crash → Upto x code hw c t₀ (τ + 1) (TCtl.init code c)
-  /-- An undeclared party sets a register of the context from outside (row 24), as in
-      `Thread.undSet`: the value is labelled top. -/
+      τ < x.size → x.event τ = some .crash → RestartTCtlOk code c t' → Upto x code hw c t₀ (τ + 1) t'
+  /-- An undeclared party sets a register from outside (row 24), as in `Thread.undSet` (label top). -/
   | undSet {τ : Nat} {t : TCtl} {r : Reg} {v : Nat} {h : Handle} {npc : Nat} :
       Upto x code hw c t₀ τ t → hw.noUndeclaredAccess = false → t.owed = none → τ < x.size →
       x.event τ = some (.undSet c t.pc r v h npc) →
@@ -286,22 +285,22 @@ theorem upto_thread {x : Execution} {code : Code} {hw : Hw} {c : Ctx} {t₀ t : 
     apply ih
     rw [evsFrom_other hno]
     exact ht
-  | crash _ hτ he ih =>
+  | crash _ hτ he hr ih =>
     intro ht
     apply ih
     rw [evsFrom_crash hτ he]
-    exact Thread.crash ht
+    exact Thread.crash hr ht
   | glitch _ hg hown hτ he ih =>
     intro ht
     apply ih
     rw [evsFrom_mine (c := c) hτ he rfl rfl]
     exact Thread.glitch hg hown ht
-  | restart dm _ hown hins hdm hsz hend htick htouch hsplit hL hτ hev ih =>
+  | restart dm _ hown hins hdm hsz hend htick htouch hsplit hL hτ hev hr ih =>
     intro ht
     apply ih
     rw [evsFrom_mine (c := c) (by omega) hend rfl rfl, evsFrom_mine (c := c) (by omega) htick rfl rfl,
       evsFrom_mine (c := c) hsz htouch rfl rfl, hsplit, evsFrom_crash hτ hev]
-    exact Thread.stopCrash dm hown hins hdm (stopTail_build hL) ht
+    exact Thread.stopCrash dm hown hins hdm (stopTail_build hL) hr ht
   | undSet _ hg hown hτ he ih =>
     intro ht
     apply ih

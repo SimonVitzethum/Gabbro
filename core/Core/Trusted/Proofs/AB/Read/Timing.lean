@@ -16,7 +16,7 @@ namespace Gabbro.Core.AB
 open Gabbro.Core.Ref
 open Gabbro.Core.Axiomatic
 
-theorem uarchAt_zero (x : Execution) (cell : Nat) : x.uarchAt 0 cell = 0 := rfl
+theorem uarchAt_zero (x : Execution) (cell : Nat) : x.uarchAt 0 cell = x.ua0 cell := rfl
 
 theorem uarchAt_succ (x : Execution) (j cell : Nat) :
     x.uarchAt (j + 1) cell =

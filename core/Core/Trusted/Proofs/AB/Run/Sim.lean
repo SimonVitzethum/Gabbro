@@ -180,19 +180,22 @@ theorem simInv_answer {code : Code} {hw : Hw} {dom : Ctx → Domain} {run : Run}
   · exact Or.inr ⟨by rw [hend]; exact he, τs, t, dm, by omega, hup, { hS with rest := Stopped.answer hS.rest hev }⟩
 
 theorem simInv_crash {code : Code} {hw : Hw} {dom : Ctx → Domain} {run : Run} {c : Ctx} {τ : Nat}
-    {u u' : CSys} (hdom : ∀ i, ((readX dom dR run).event i).isSome = true ↔ i < (readX dom dR run).size)
+    {u u' : CSys} {t' : TCtl} (hdom : ∀ i, ((readX dom dR run).event i).isSome = true ↔ i < (readX dom dR run).size)
     (hτ : τ < (readX dom dR run).size) (hev : (readX dom dR run).event τ = some .crash)
-    (hctl : u'.ctl c = Ctl.init code c) (hend : u'.ref.ended c = false) (h : SimInv code hw dom dR run c τ u) :
+    (hr : RestartTCtlOk code c t')
+    (hrel : CtlRel (readRun (State.empty dom dR) [] run) c (τ + 1) (u'.ctl c) t')
+    (hend : u'.ref.ended c = false) (h : SimInv code hw dom dR run c τ u) :
     SimInv code hw dom dR run c (τ + 1) u' := by
+  have howed : t'.owed = none := hr.elim (fun h => h.2.2.2) (fun h => by subst h; rfl)
   rcases h with ⟨t, hup, hown, ⟨he, _⟩ | hdone | _⟩ | ⟨he, τs, t, dm, hlt, hup, hS⟩
-  · exact Or.inl ⟨_, Upto.crash hup hτ hev, rfl, Or.inl ⟨hend, by rw [hctl]; exact ctlRel_init _ code c _⟩⟩
+  · exact Or.inl ⟨t', Upto.crash hup hτ hev hr, howed, Or.inl ⟨hend, hrel⟩⟩
   · rw [evsFrom_crash hτ hev] at hdone
     cases hdone
-  · exact Or.inl ⟨_, Upto.crash hup hτ hev, rfl, Or.inl ⟨hend, by rw [hctl]; exact ctlRel_init _ code c _⟩⟩
+  · exact Or.inl ⟨t', Upto.crash hup hτ hev hr, howed, Or.inl ⟨hend, hrel⟩⟩
   · obtain ⟨L, hL, hLp⟩ := stopped_split hdom hS.rest
     have htouch : (readX dom dR run).event (τs + 1 + 1) = _ := hS.touch
-    exact Or.inl ⟨_, Upto.restart dm hup hS.own hS.ins hS.dom (by omega) hS.endc hS.tick htouch hL hLp hτ hev, rfl,
-      Or.inl ⟨hend, by rw [hctl]; exact ctlRel_init _ code c _⟩⟩
+    exact Or.inl ⟨t', Upto.restart dm hup hS.own hS.ins hS.dom (by omega) hS.endc hS.tick htouch hL hLp hτ hev hr, howed,
+      Or.inl ⟨hend, hrel⟩⟩
 
 theorem readX_size (dom : Ctx → Domain) (run : Run) : (readX dom dR run).size = run.length := by
   show (readRun (State.empty dom dR) [] run).length = run.length

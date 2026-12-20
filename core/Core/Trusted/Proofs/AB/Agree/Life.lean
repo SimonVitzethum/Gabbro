@@ -1,7 +1,7 @@
 module
 
-public import Core.Trusted.Proofs.AB.Agree.StepHb
-public import Core.Trusted.Proofs.AB.Agree.StepHb2
+public import Core.Trusted.Proofs.AB.Agree.Step.StepHb
+public import Core.Trusted.Proofs.AB.Agree.Step.StepHb2
 public import Core.Trusted.Proofs.AB.Run.Spec
 public import Core.Trusted.Proofs.AB.Run.Theorem
 
@@ -238,8 +238,7 @@ theorem noCrash_of_live {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Ru
   have hge : GenAtLeast base cell.gen ((State.empty dom dR).after (run.take (a + 1))) :=
     ⟨cell0, hc0, Nat.le_of_eq hg0.symm⟩
   obtain ⟨cellk, hck, hgk⟩ := after_take_mono (Q := GenAtLeast base cell.gen)
-    (fun s r hr h => apply_genAtLeast s r hr h) _ run
-    (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic) (by omega : a + 1 ≤ kc) hge
+    (fun s r hr h => apply_genAtLeast s r hr h) _ run (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic) (by omega : a + 1 ≤ kc) hge
   have hrk := (crash_reading (dR := dR) (dom := dom)).mpr hkc
   have hkcl : kc < run.length := (List.getElem?_eq_some_iff.mp hrk).1
   have hrk' : run[kc] = .crash := by
@@ -309,10 +308,16 @@ theorem agree_typed {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
       rcases hms.2 with hw | hcr
       · exact Or.inl hw
       · obtain ⟨cell, hcell, hlive, hgen⟩ := hms.1.2
-        obtain ⟨a, size, owner, label, kind, purpose, dur, ly, shp, ha, hev⟩ :=
+        obtain ⟨a, size, owner, label, kind, purpose, dur, ly, shpA, ha, hev⟩ :=
           creator_reading_alloc hres (by omega) hcr ⟨cell, hcell, hgen.symm, hlive⟩
-        exact Or.inr ⟨a, size, owner, label, kind, purpose, dur, ly, shp, ha, hev,
-          live_of_use hR hri rfl⟩
+        have hevi : (readX dom dR run).event i = some (.free c (toHandle via) d shp) := by
+          show (readRun (State.empty dom dR) [] run)[i]? = _
+          rw [reading_at_step hri, readStep_free]
+        obtain ⟨-, -, -, -, -, -, -, -, -, hends⟩ := live_of_use hR hri rfl
+        refine Or.inr ⟨a, size, owner, label, kind, purpose, dur, ly, shpA, hev, ?_, ?_, hends⟩
+        · exact Hb.po ⟨ha, .alloc c via.loc size via.gen owner label kind purpose dur ly shpA,
+            .free c (toHandle via) d shp, hev, hevi, rfl, rfl, rfl⟩
+        · exact noCrash_of_use hR hri rfl ⟨c, dur, ly, shpA, hev⟩
     | _ => cases hstep
   · obtain ⟨hk, hstep⟩ := reading_at (he : (readRun (State.empty dom dR) [] run)[i]? = _)
     have hms := allSteps_at h hk

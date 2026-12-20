@@ -12,64 +12,47 @@ public import Core.Trusted.Platform.Hardware
 
 namespace Gabbro.Core.Ref
 
-/-- The outside steps in state `s`: a message to any started context (`started` stays true after the
-context ended, so answers to ended contexts are steps too, as PERFECT-MODEL §3.5 states), with any
-question and any payload that is a word
-(asked or not) and the label the text declares
-    for answers to its question (`Decl.qlabel`), a relaxed write of an outside party, a crash when the hardware or the
-    host may stop the machine, and a fault of the
-    memory when the hardware has one. A confined party (`conf`: its hardware row confines it, by an IOMMU or by the
-    host's memory protection) writes only through
-    writable handles it holds, on the pages the cell of the handle's generation touches (the protection maps whole
-    pages: a write beside the cell on such a page
-     breaks memory safety, so a program gives an outside party only cells that fill their pages) — every word of
-     those pages, into executable memory too where it was given a writable handle to it, which breaks memory safety.
-     The value written and the address reached are free; the event's `ty` and `width` are no capability of the
-     device but the recording of the access, conditionally: where the access lands inside the cell of its
-     handle's generation at an offset whose layout defines a slot there (a slot start), the recorded pair is
-     that slot (`cell.layout (ev.loc - cap.loc) = some (ev.ty, ev.width)`), as in B; at a hole of the layout
-     (an interior word of a multi-word slot, padding, an untyped field: `layout .. = none`) the recording
-     stays free and `memorySafeAt` marks the access, as beside the cell; on the rest of the page, and through
-     a cached translation (`devCache`, where the access is an error anyway), the recording stays free. A
-     partial (sub-word) access is recorded as a whole-word access with a free value reaching the word: an
-     over-approximation (every byte-merged outcome is a free whole-word value), never a claim that the
-     untouched bytes survive. It keeps its handle when the program frees
-    or quarantines the cell (a device keeps its
-    mapping), so its write may come after the end of the cell, which breaks memory safety: a program ends no cell an
-    outside party may still write (as in B), unless
-    it revokes the cell, which takes the mapping away (an unmapping, `State.revoked`) — the mapping a
-    device cached in its own translation cache is state (`State.devCache`): a free, a quarantine and a
-    revocation each leave that context's stale entry behind (one per holding context), and the party may
-    write through it (an error `memorySafeAt` marks, on the coherent path as on the queued one, whose
-    drain likewise requires the entry's cell to still live in its generation); after a revocation only
-    without row 21
-    (`iommuFlush`) — a flush step of that party (`Step.flushDev c ..`) empties only its own entries;
-    a confined party also reads, through a
-    handle it holds (write or not), on the pages above (`Step.access` with a reading
-    event: the outside read, state unchanged, as on S `.outsideRead`); an unconfined party (a bus master
-    without an IOMMU) writes and reads any word of any
-    cell, with any handle or none of the above limits, which breaks memory safety (`MemorySafe`), so only
-    programs whose rows confine every outside party can be accepted.
-    An outside party may also stop a single context of the program between two of its
-     instructions (`Step.preempt`, its handles passing to the outside party as at a program `preempt`)
-     only when row 22 does not hold (`hw.noSignals = false`): under row 22 (`noSignals`) the host
-     stops no single context of the program and lets no handler run in one (the language has no
-     handler-entry form). The case of a host that stops a single thread without row 22, without
-     handing its handles to the outside party, is open work of the model, not an assumption here.
-     An outside party (the host, a device)
-    may also provide memory: it allocates a fresh data cell of whole pages (a host maps and a device window covers whole
-    pages; no key, never executable, of the
-    label the party may receive (its `shape` field carries that label, the party's clearance, so where the cell
-    lands is labelled by the party, as a program allocation's landing is labelled by its size), laid out as plain
-    words, `rawLayout`: the host maps words and chooses no types) outside
-    the durable region the text declares (the
-    durable contents belong to the program alone) and grants it to a context of the program or shares it with one (a
-    region the host maps, a window of device
-    registers), never to a context that runs a declared device: no party outside can add a cell to what a device unit
-    holds (a DMA device cannot add an IOMMU
-    mapping). Memory once provided stays: a host or device that takes it back (unmapping it, unplugging it) stops the
-    machine, which is a crash of the host
-    (`Hw.crashes`), never a step the program sees. -/
+/-- Outside steps in `s`: a message to any started context (`started` stays true after the context ended,
+    so answers to ended contexts are steps too, PERFECT §3.5), any question, any word payload (asked or
+    not), label `Decl.qlabel`; a relaxed outside write; crash when hardware/host may stop the machine;
+    memory fault when the hardware has one. A confined party (`conf`: hardware row confines it by IOMMU or
+    host protection) writes only through writable held handles, on the pages the handle-generation cell
+    touches (protection maps whole pages: a write beside the cell on such a page breaks memory safety, so
+    give outside parties only page-filling cells) — every word of those pages, executable memory too where
+    given a writable handle to it, which breaks memory safety. Written value/address are free; event `ty`/
+    `width` are no device capability but access recording, conditionally: inside the handle-generation cell
+    at a slot start, the recorded pair is that slot (`cell.layout (ev.loc - cap.loc) = some (ev.ty, ev.width)`,
+    as in B); at a layout hole (multi-word slot interior, padding, untyped field: `layout .. = none`) the
+    recording stays free and `memorySafeAt` marks the access, as beside the cell; on the rest of the page it
+    stays free. Through a cached translation (`devCache`, already an error) it is that slot while the
+    handle-generation cell is live and the access lands in it, free once the cell ended or was reallocated, as
+    in B (whose layout clause is guarded by no ending event before the access); the one difference is
+    crash-mediated: A marks a crashed cell freed, so after a crash and a reallocation in a new generation the
+    old handle's recording is free, while B, knowing no ending from a crash, still binds it to its creation
+    unless an ending event intervenes. A partial access is
+    recorded as a whole-word access with a free value: an over-approximation (every byte-merged outcome is
+    a free whole-word value), never a claim untouched bytes survive. The party keeps its handle when the
+    program frees/quarantines the cell (a device keeps its mapping), so its write may follow the cell's end,
+    breaking memory safety: end no cell an outside party may still write (as in B) unless revoking it
+    (unmapping, `State.revoked`). Its cached translation is state (`State.devCache`): free/quarantine/
+    revocation each leave that context's stale entry (one per holding context), writable through (an error
+    `memorySafeAt` marks, coherent path as queued drain, whose drain likewise requires the entry's cell
+    still live in its generation); after revocation only without row 21 (`iommuFlush`); a party's flush
+    (`Step.flushDev c ..`) empties only its own entries. A confined party also reads through any held handle
+    (write or not) on those pages (`Step.access` reading event, state unchanged, as S `.outsideRead`). An
+    unconfined party (bus master without IOMMU) writes/reads any word of any cell with any/no handle,
+    breaking memory safety (`MemorySafe`): only programs whose rows confine every outside party can be
+    accepted. Preempt: an outside party may stop a single program context between instructions
+    (`Step.preempt`, handles passing as at program `preempt`) only without row 22 (`hw.noSignals = false`);
+    stop-without-row-22-but-without-handing-handles-outside is open work (`Goal.Legs`). Providing memory:
+    an outside party may allocate a fresh whole-page data cell (host maps/device window covers whole pages;
+    no key, never executable, label = the party's clearance in its `shape` field, so landing is labelled by
+    the party as a program allocation's by its size; laid out `rawLayout`: host maps words, chooses no
+    types) outside the text's durable region (durable contents are the program's alone), granting/sharing
+    it to a program context (host-mapped region, device-register window), never to a declared-device context
+    (no outside party adds a cell to what a device unit holds; a DMA device cannot add an IOMMU mapping).
+    Provided memory stays: taking it back (unmap/unplug) stops the machine — host crash (`Hw.crashes`),
+    never a program-visible step. -/
 def OutsideStep (decl : Decl) (hw : Hw) (conf : Ctx → Bool) (faults crashes : Bool) (s : State) : Step → Prop
   | .recv c m => s.started c = true ∧ m.label = decl.qlabel m.qid ∧ m.payload < 2 ^ 64
   | .access c cap ev a dur => decl.outside c = true ∧ (ev.kind = .write → hw.dmaCoherent = true) ∧
@@ -81,7 +64,11 @@ def OutsideStep (decl : Decl) (hw : Hw) (conf : Ctx → Bool) (faults crashes : 
                 cell.layout (ev.loc - cap.loc) = some (ev.ty, ev.width))) ∨
         ((hw.iommuFlushOnRevoke = false ∨ (cap.loc, cap.gen) ∉ s.revoked) ∧
           ∃ sz, (c, cap.loc, cap.gen, sz) ∈ s.devCache ∧
-          OnPages hw cap.loc sz ev.loc))) ∧
+          OnPages hw cap.loc sz ev.loc ∧
+          ∀ cell, s.cells cap.loc = some cell → cell.state = .live → cap.gen = cell.gen →
+            cap.loc ≤ ev.loc → ev.loc < cap.loc + cell.size →
+              cell.layout (ev.loc - cap.loc) = none ∨
+                cell.layout (ev.loc - cap.loc) = some (ev.ty, ev.width)))) ∧
       ev.ctx = c ∧ (ev.kind = .write ∨ ev.kind = .read) ∧ ev.order = .rlx ∧ ev.rf = none ∧ ev.label = 0 ∧
         a = none ∧ dur = 0 ∧
       ev.value < 2 ^ 64 ∧ (ev.kind = .read → ev.value = s.word ev.loc)
@@ -94,7 +81,11 @@ def OutsideStep (decl : Decl) (hw : Hw) (conf : Ctx → Bool) (faults crashes : 
                 cell.layout (ev.loc - cap.loc) = some (ev.ty, ev.width))) ∨
         ((hw.iommuFlushOnRevoke = false ∨ (cap.loc, cap.gen) ∉ s.revoked) ∧
           ∃ sz, (c, cap.loc, cap.gen, sz) ∈ s.devCache ∧
-          OnPages hw cap.loc sz ev.loc))) ∧
+          OnPages hw cap.loc sz ev.loc ∧
+          ∀ cell, s.cells cap.loc = some cell → cell.state = .live → cap.gen = cell.gen →
+            cap.loc ≤ ev.loc → ev.loc < cap.loc + cell.size →
+              cell.layout (ev.loc - cap.loc) = none ∨
+                cell.layout (ev.loc - cap.loc) = some (ev.ty, ev.width)))) ∧
       ev.ctx = c ∧ ev.order = .rlx ∧ ev.rf = none ∧ ev.label = 0 ∧ ev.value < 2 ^ 64
   | .drainDev l => hw.dmaCoherent = false ∧ ∃ c via ev, (c, via, ev) ∈ s.devPending ∧ ev.loc = l
   | .flushDev c _ _ => decl.outside c = true

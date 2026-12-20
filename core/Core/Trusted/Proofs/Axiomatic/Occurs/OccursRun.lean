@@ -1,6 +1,6 @@
 module
 
-public import Core.Trusted.Axiomatic
+public import Core.Staged.Axiomatic
 import Mathlib.Tactic.IntervalCases
 
 /-

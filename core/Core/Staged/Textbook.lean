@@ -8,7 +8,9 @@ pinned definitions in `Properties`. Each
    formulation below is written over the run itself, independently of `memorySafeAt`; `textbook_satisfiable` (module
    `Proofs/Ref/TextbookSatisfiable`) shows that
    they hold together on a non-trivial run. This file holds definitions and statements only; the proofs live in
-   `Trusted/Proofs/Ref/TextbookProofs`. -/
+   `Trusted/Proofs/Ref/TextbookProofs`.
+   Staged: this module enters the trusted base with the textbook leg (§2.7 formulations as goal legs),
+   when a goal leg reads it. -/
 
 @[expose] public section
 
@@ -139,6 +141,7 @@ def ctxEndsCleanAt (s : State) : Step → Prop
 def CtxEndsClean (init : State) (steps : Run) : Prop := AllSteps init steps ctxEndsCleanAt
 
 /-- Leak freedom gives clean context ends: no context ends holding a live allocation a context of the program created.
+  Staged: this module enters the trusted base with the textbook leg, when a goal leg over it is stated.
 -/
 def leakFree_cleanAussage : Prop :=
   ∀ (init : State) (steps : Run), LeakFree init steps → CtxEndsClean init steps

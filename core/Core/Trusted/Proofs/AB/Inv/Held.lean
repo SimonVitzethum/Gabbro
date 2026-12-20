@@ -101,16 +101,21 @@ theorem held_sub (s : State) (r : Step) (hr : ∀ snap : Snap, r ≠ .restore sn
       · exact Or.inl hm
     · exact Or.inl h
   | protect c0 via =>
-    change cap ∈ (if c = c0 then (s.held c0).map (fun x => if x = via then { x with write := false } else x)
+    change cap ∈ (if c = c0 then (s.held c0).map
+        (fun x => if x.loc = via.loc ∧ x.gen = via.gen then { x with write := false } else x)
       else s.held c) at h
     split at h
     · next hc =>
       subst hc
       obtain ⟨a, ha, hfa⟩ := List.mem_map.mp h
-      by_cases hav : a = via
-      · subst hav
-        rw [if_pos rfl] at hfa
-        exact Or.inr ⟨rfl, hfa.symm⟩
+      by_cases hav : a.loc = via.loc ∧ a.gen = via.gen
+      · have hcap : cap = { via with write := false } := by
+          rw [← hfa, if_pos hav]
+          obtain ⟨la, ga, wa⟩ := a
+          obtain ⟨lv, gv, wv⟩ := via
+          simp only [Cap.mk.injEq] at hav ⊢
+          exact ⟨hav.1, hav.2, trivial⟩
+        exact Or.inr ⟨rfl, hcap⟩
       · rw [if_neg hav] at hfa
         rw [← hfa]
         exact Or.inl ha
@@ -192,7 +197,7 @@ theorem readStep_protect_inv {s : State} {evs : List Ev} {r : Step} {c : Ctx} {h
 theorem lose_kept {s : State} {pre : List Ev} {r : Step} {x : Execution} {n : Nat} {c : Ctx} {cap : Cap}
     (hev : x.event n = some (readStep s pre r)) (hl : x.Loses c (toHandle cap) n)
     (h : cap ∈ (Step.apply s r).held c) : NewHeld s c cap r := by
-  rcases hl with ⟨d, a, _, he⟩ | ⟨d, _, he⟩ | he | he | he | he | he | ⟨c₀, hs, he⟩ | ⟨d, he⟩ <;> rw [hev] at he <;>
+  rcases hl with ⟨d, a, _, he⟩ | ⟨d, _, he⟩ | he | he | ⟨h0, he, hb0, hg0⟩ | he | he | ⟨c₀, hs, he⟩ | ⟨d, he⟩ <;> rw [hev] at he <;>
     have he := Option.some.inj he
   · obtain ⟨cap0, auth, rfl, hh⟩ := readStep_grant_inv he
     have hc := toHandle_inj hh
@@ -223,18 +228,28 @@ theorem lose_kept {s : State} {pre : List Ev} {r : Step} {x : Execution} {n : Na
     rw [if_pos rfl] at h
     exact absurd rfl (mem_filter_ne h).2
   · obtain ⟨cap0, rfl, hh⟩ := readStep_protect_inv he
-    have hc := toHandle_inj hh
-    subst cap0
-    change cap ∈ (if c = c then (s.held c).map (fun x => if x = cap then { x with write := false } else x)
+    have hl : cap0.loc = cap.loc := by
+      rw [hh] at hb0
+      exact hb0
+    have hg : cap0.gen = cap.gen := by
+      rw [hh] at hg0
+      exact hg0
+    change cap ∈ (if c = c then (s.held c).map
+        (fun x => if x.loc = cap0.loc ∧ x.gen = cap0.gen then { x with write := false } else x)
       else s.held c) at h
     rw [if_pos rfl] at h
     obtain ⟨a, _, hfa⟩ := List.mem_map.mp h
-    by_cases hav : a = cap
-    · subst hav
-      rw [if_pos rfl] at hfa
-      exact ⟨rfl, hfa.symm⟩
+    by_cases hav : a.loc = cap0.loc ∧ a.gen = cap0.gen
+    · have hcap : cap = { cap0 with write := false } := by
+        rw [← hfa, if_pos hav]
+        obtain ⟨la, ga, wa⟩ := a
+        obtain ⟨lc, gc, wc⟩ := cap0
+        simp only [Cap.mk.injEq] at hav ⊢
+        exact ⟨hav.1, hav.2, trivial⟩
+      exact ⟨rfl, hcap⟩
     · rw [if_neg hav] at hfa
-      exact absurd hfa hav
+      subst hfa
+      exact (hav ⟨hl.symm, hg.symm⟩).elim
   · have hr := readStep_endCtx he
     subst hr
     change cap ∈ (if c = c then [] else s.held c) at h
@@ -321,7 +336,7 @@ theorem held_inv (dom : Ctx → Domain) (run : Run) (domB : Ctx → Nat)
 theorem loses_ctx {x : Execution} {c : Ctx} {h : Handle} {l : Nat} (hl : x.Loses c h l) :
     (∃ e, x.event l = some e ∧ e.ctx = c ∧ e.ofHw = false) ∨ x.event l = some .crash ∨
       ∃ c₀ hs, x.event l = some (.preempt c₀ c hs) := by
-  rcases hl with ⟨d, a, _, he⟩ | ⟨d, _, he⟩ | he | he | he | he | he | ⟨c₀, hs, he⟩ | ⟨d, he⟩
+  rcases hl with ⟨d, a, _, he⟩ | ⟨d, _, he⟩ | he | he | ⟨h0, he, -, -⟩ | he | he | ⟨c₀, hs, he⟩ | ⟨d, he⟩
   all_goals first
     | exact Or.inl ⟨_, he, rfl, rfl⟩ | exact Or.inr (Or.inl he) | exact Or.inr (Or.inr ⟨c₀, hs, he⟩)
 

@@ -1,6 +1,6 @@
 module
 
-public import Core.Trusted.Decl.Print
+public import Core.Staged.Decl.Print
 import Mathlib.Tactic.IntervalCases
 
 @[expose] public section

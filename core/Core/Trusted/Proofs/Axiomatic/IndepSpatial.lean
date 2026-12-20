@@ -4,6 +4,7 @@ public import Core.Trusted.Proofs.Axiomatic.NoRf
 public import Core.Trusted.Proofs.Axiomatic.IndepB.IndepBBase
 import Init.Omega
 import Mathlib.Tactic.IntervalCases
+public import Core.Trusted.Proofs.Axiomatic.Extra.Defs
 
 /-
   Independence of guarantee 1 of machine B (`NonVacuous.GuaranteeList`): spatial
@@ -115,13 +116,24 @@ theorem xSpatial_noEnds : ∀ f base gen, ¬ xSpatial.Ends f base gen := by
   rcases hE with ⟨c, h, d, _, heq, _, _⟩ | ⟨c, h, heq, _, _⟩ | ⟨c, h, heq, _, _⟩ <;>
     rcases xSpatial_mem_cases (xSpatial_mem_of heq) with h | h | h <;> cases h
 
-/-- The spatial run loses the protected handle nowhere: only its protection mentions a handle, and it names the
-    unprotected one. -/
-theorem xSpatial_noLoses : ∀ l, ¬ xSpatial.Loses 0 hSread l := by
-  intro l hL
+/-- The spatial run loses the protected handle at no event but its protection: a protect of the same cell
+    (same base and generation) loses the read-only copy too, and the protection is event `1`. -/
+theorem xSpatial_noLoses : ∀ l, l ≠ 1 → ¬ xSpatial.Loses 0 hSread l := by
+  intro l hl hL
   simp only [Execution.Loses] at hL
-  rcases hL with ⟨d, a, _, heq⟩ | ⟨d, _, heq⟩ | heq | heq | heq | heq | heq | ⟨_, _, heq⟩ | ⟨d, heq⟩ <;>
-    rcases xSpatial_mem_cases (xSpatial_mem_of heq) with h | h | h <;> cases h
+  rcases hL with ⟨d, a, _, heq⟩ | ⟨d, _, heq⟩ | heq | heq | ⟨_, heq, -, -⟩ | heq | heq | ⟨_, _, heq⟩ | ⟨d, heq⟩
+  · rcases xSpatial_mem_cases (xSpatial_mem_of heq) with h | h | h <;> cases h
+  · rcases xSpatial_mem_cases (xSpatial_mem_of heq) with h | h | h <;> cases h
+  · rcases xSpatial_mem_cases (xSpatial_mem_of heq) with h | h | h <;> cases h
+  · rcases xSpatial_mem_cases (xSpatial_mem_of heq) with h | h | h <;> cases h
+  · rcases xSpatial_cases l _ heq with ⟨-, h⟩ | ⟨h1, -⟩ | ⟨-, h⟩
+    · cases h
+    · exact absurd h1 hl
+    · cases h
+  · rcases xSpatial_mem_cases (xSpatial_mem_of heq) with h | h | h <;> cases h
+  · rcases xSpatial_mem_cases (xSpatial_mem_of heq) with h | h | h <;> cases h
+  · rcases xSpatial_mem_cases (xSpatial_mem_of heq) with h | h | h <;> cases h
+  · rcases xSpatial_mem_cases (xSpatial_mem_of heq) with h | h | h <;> cases h
 
 /-- The spatial run gives the handle by allocation. -/
 theorem xSpatial_gives : xSpatial.Gives 0 hS 0 :=
@@ -143,7 +155,9 @@ theorem xSpatial_po12 : xSpatial.po 1 2 := ⟨by omega, _, _, rfl, rfl, rfl, rfl
 
 /-- The spatial run holds the protected handle at the write. -/
 theorem xSpatial_holdsRead : xSpatial.Holds 0 hSread 2 :=
-  ⟨1, Hb.po xSpatial_po12, xSpatial_givesRead, fun l _ _ => xSpatial_noLoses l⟩
+  ⟨1, Hb.po xSpatial_po12, xSpatial_givesRead, fun l h1 _ => by
+    have hlt1 := xSpatial_hb 1 l h1
+    exact xSpatial_noLoses l (by omega)⟩
 
 /-- The spatial run keeps the cell live at the write. -/
 theorem xSpatial_live2 : xSpatial.LiveAt 2 0 0 :=
