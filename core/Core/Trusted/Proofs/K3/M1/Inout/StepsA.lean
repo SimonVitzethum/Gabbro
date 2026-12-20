@@ -137,27 +137,38 @@ theorem cstep_inout_class {M : CodeModel} {txt : String} {base : Nat}
             apply ih
             split
             · exact hacc
-            · simp [hacc]
-        obtain ⟨x, xs, hx⟩ := List.exists_cons_of_ne_nil hne
+            · intro hcon
+              rw [List.append_eq_nil_iff] at hcon
+              exact hacc hcon.1
         have hne2 : devicesOfText txt ≠ [] := by
-          show ((declLines txt).filterMap _).foldl _ _ ≠ []
-          rw [hx]
-          simp only [List.foldl_cons]
-          exact key xs [x] (by simp)
+          have h2 : ∀ xs : List (Gabbro.Core.LibAB.Device × Ctx ×
+                Gabbro.Core.LibAB.DeviceParams),
+              xs ≠ [] → xs.foldl (fun acc x => if acc.any (fun y => y.2.1 == x.2.1)
+                then acc else acc ++ [x]) [] ≠ [] := by
+            intro xs hxs
+            obtain ⟨x, xs', rfl⟩ := List.exists_cons_of_ne_nil hxs
+            simp only [List.foldl_cons]
+            exact key xs' _ (List.cons_ne_nil _ _)
+          exact h2 _ hne
         exact hne2 F.devicesF
       have hdev : (M.decl txt).device d = false := by
         show (declLines txt).any (fun l => match l with | .device _ c' _ => c' == d | _ => false) = false
-        by_contra htrue
-        obtain ⟨l, hl, hm⟩ := List.any_eq_true.mp htrue
-        cases l with
-        | device dv c' ps =>
-          have hmem : (dv, c', (paramsOf ps).normalize) ∈ (declLines txt).filterMap
-              (fun x => match x with
-                | .device dv c ps => some (dv, c, (paramsOf ps).normalize) | _ => none) :=
-            List.mem_filterMap.mpr ⟨.device dv c' ps, hl, rfl⟩
-          rw [hfm] at hmem
-          cases hmem
-        | _ => cases hm
+        by_cases htrue : (declLines txt).any
+            (fun l => match l with | .device _ c' _ => c' == d | _ => false) = true
+        · obtain ⟨l, hl, hm⟩ := List.any_eq_true.mp htrue
+          cases l with
+          | device dv c' ps =>
+            have hmem : (dv, c', (paramsOf ps).normalize) ∈ (declLines txt).filterMap
+                (fun x => match x with
+                  | .device dv c ps => some (dv, c, (paramsOf ps).normalize) | _ => none) :=
+              List.mem_filterMap.mpr ⟨.device dv c' ps, hl, rfl⟩
+            rw [hfm] at hmem
+            cases hmem
+          | _ => cases hm
+        · cases h2 : (declLines txt).any
+              (fun l => match l with | .device _ c' _ => c' == d | _ => false) with
+          | false => exact h2
+          | true => exact absurd h2 htrue
       have h1 : (M.decl txt).device d = true := houtStep.1
       rw [hdev] at h1
       cases h1
