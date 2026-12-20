@@ -176,7 +176,7 @@ theorem typedRun_of_memorySafe {dom : Ctx → Domain} {run : Run}
     obtain ⟨_, _, _, cell, h1, hlo, hlt, _, h5, h6, h7⟩ := hm
     have hklt : k < run.length := (List.getElem?_eq_some_iff.mp hk).1
     obtain ⟨n, c', du, shp', hnlt, hev⟩ :=
-      Gabbro.Core.AB.cells_created_kind dom run k (Nat.le_of_lt hklt) via.loc cell h1
+      Gabbro.Core.AB.cells_created_kind dom run hres k (Nat.le_of_lt hklt) via.loc cell h1
     have hposw : ∀ off ty w, off < cell.size → cell.layout off = some (ty, w) → 0 < w := by
       obtain ⟨hnl, hsn⟩ := Gabbro.Core.AB.reading_at hev
       have hmsn := Gabbro.Core.AB.allSteps_at h hnl
