@@ -722,11 +722,9 @@ theorem witBPlantProps (upto : Nat) (sh : Shadow Nat) :
     have hstep : Shadow.plantTo witBX witCode hwZero witOutside 0 (n + 1) sh =
         (fun s j => if s.faultsTo ≤ j then
           match witBX.event j with
-          | some (.fault l v) => { s with memAns := fun w => if w = l then [witBX.size] else s.memAns w,
-              faultsTo := j + 1 }
+          | some (.fault l v) => { s with memAns := fun w => if w = l then [witBX.size] else s.memAns w, faultsTo := j + 1 }
           | some e => if e.shapeCarrying && decide (e.ctx ≠ 0) then
-              { s with faultsTo := j + 1, shape := s.shape ||| e.shapeContrib,
-                shapeAns := s.shapeAns ++ recvIdxTo witBX witCode hwZero witOutside e.ctx j }
+              { s with faultsTo := j + 1, shape := s.shape ||| e.shapeContrib, shapeAns := s.shapeAns ++ recvIdxTo witBX witCode hwZero witOutside e.ctx j }
             else { s with faultsTo := j + 1 }
           | none => { s with faultsTo := j + 1 }
           else s) (Shadow.plantTo witBX witCode hwZero witOutside 0 n sh) n := by
@@ -815,12 +813,11 @@ theorem witBStages {t : TCtl} {sh : Shadow Nat} {evs : List (Nat × Ev)} {u : TC
       subst htail
       refine ih (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨by simp only [TCtl.next]; change _ + 1 = 2; rw [show ∀ l : TCtl, (TCtl.atJoin witCode.joinAt l).pc = l.pc from fun l => rfl, hpc], ⟨_, rfl, rfl, rfl⟩, ?_, rfl⟩)))))
       obtain ⟨hcap, hans2, hans3, hctl⟩ := hprops
-      have hp := witBPlantProps 4 _
       refine ⟨?_, ?_, ?_, ?_⟩
-      · simp only [ShadowVisits.clearForEv, ShadowVisits.clearFor, Shadow.step, Instr.flow, hp.1, hcap]
-      · simp only [ShadowVisits.clearForEv, ShadowVisits.clearFor, Shadow.step, Instr.flow, hp.2.1, hans2]
-      · simp only [ShadowVisits.clearForEv, ShadowVisits.clearFor, Shadow.step, Instr.flow, hp.2.1, hans3]
-      · simp only [ShadowVisits.clearForEv, ShadowVisits.clearFor, Shadow.step, Instr.flow, hp.2.2, hctl]
+      · simp only [ShadowVisits.clearForEv, ShadowVisits.clearFor, Shadow.step, Instr.flow, witBPlantProps, hcap]
+      · simp only [ShadowVisits.clearForEv, ShadowVisits.clearFor, Shadow.step, Instr.flow, witBPlantProps, hans2]
+      · simp only [ShadowVisits.clearForEv, ShadowVisits.clearFor, Shadow.step, Instr.flow, witBPlantProps, hans3]
+      · simp only [ShadowVisits.clearForEv, ShadowVisits.clearFor, Shadow.step, Instr.flow, witBPlantProps, hctl]
     · obtain ⟨p, hp1, -, -⟩ := howed
       rw [hp1] at howed0
       cases howed0
