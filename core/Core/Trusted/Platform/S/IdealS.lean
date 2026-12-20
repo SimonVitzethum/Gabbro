@@ -170,7 +170,7 @@ noncomputable def midSCan (img : SImage) (os : Os) (hw : SHw) (s : SState)
   match l with
   | some (.drain k' _, _) => decide (k' = k ∧ openUnitS img os hw s k)
   | some (.sampled Src.quot _, _) => decide (openUnitS img os hw s k)
-  | some (.sampled Src.rem _, _) | some (.evict _, _) | some (.evictTorn _, _) => decide (openUnitS img os hw s k)
+  | some (.sampled Src.rem _, _) | some (.evict _, _) | some (.evictTorn _ _, _) => decide (openUnitS img os hw s k)
   | some (.sampled (.key ..) _, _) | some (.sampled (.env _) _, _) | some (.sampled Src.zero _, _) =>
       decide (openUnitS img os hw s k)
   | _ => false
