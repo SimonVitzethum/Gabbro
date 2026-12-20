@@ -153,7 +153,7 @@ theorem created_preempt {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Ru
       ⟨c₀, c'', _, _, hrs, hr, Or.inr hw, fun k h1 h2 hk => ?_⟩)))))))))
     exact hnone k h1 h2 (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl
       ((crash_reading (dR := dR) (dom := dom)).mp hk))))))))
-  rcases hgive with ⟨size, o, lb, kd, p, du, ly, shp, hge, _⟩ | ⟨d, a, shp2, hge⟩ | ⟨d, shp2, hge⟩ | ⟨h0, hge, hb0, hg0, _⟩ |
+  rcases hgive with ⟨size, o, lb, kd, p, du, ly, shp, hge, _⟩ | ⟨d, a, shp2, hge⟩ | ⟨d, shp2, hge⟩ | ⟨h0, _, hge, hb0, hg0, _⟩ |
     ⟨c3, hs3, _shp, hge, _, hm3⟩
   · exact ⟨g, size, o, lb, kd, p, ⟨c'', du, ly, shp, hge⟩, hsw _ hge ⟨rfl, rfl⟩⟩
   · obtain ⟨cap', a', _, hrg, hcap'⟩ := run_grant_of hge
@@ -193,7 +193,7 @@ theorem created_hb {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (h
     intro k hk r cap hr hu
     obtain ⟨s, hsk, hgives, _⟩ := holds_of_use hR hr hu
     have hsk' := hR.hb s k hsk
-    rcases hgives with ⟨size, o, lb, kd, p, du, ly, shp, hes, _⟩ | ⟨d, a, shp2, hes⟩ | ⟨d, shp2, hes⟩ | ⟨h0, hes, hb0, hg0, _⟩ |
+    rcases hgives with ⟨size, o, lb, kd, p, du, ly, shp, hes, _⟩ | ⟨d, a, shp2, hes⟩ | ⟨d, shp2, hes⟩ | ⟨h0, _, hes, hb0, hg0, _⟩ |
       ⟨c3, hs3, _shp, hes, _, hm3⟩
     · exact ⟨s, size, o, lb, kd, p, ⟨r.ctx, du, ly, shp, hes⟩, hsk⟩
     · obtain ⟨cap', a', _, hrs, hcap⟩ := run_grant_of hes

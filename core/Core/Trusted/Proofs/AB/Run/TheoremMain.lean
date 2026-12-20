@@ -150,14 +150,14 @@ theorem readX_executionOf {code : Code} {decl : Decl} {hw : Hw} {dom : Ctx → D
               · intro hrevk
                 rcases hstep with ⟨_, hrevstep⟩ | ⟨d, shp, hfreestep⟩ | ⟨_, hquarstep⟩
                 · exact hio
-                · obtain ⟨c'', h'', _, hev, -, -⟩ := hrevk
+                · obtain ⟨c'', h'', shp, hev, -, -⟩ := hrevk
                   obtain ⟨_, hs⟩ := reading_at (hev : (readRun (State.empty dom dR) [] (emitted CEv.emit es))[r]? = _)
                   obtain ⟨cap0, _, hr0, hh⟩ := readStep_revoke_inv hs.symm
                   have h1 : (emitted CEv.emit es)[r] = .revoke c'' cap0 _ :=
                     hr0
                   rw [h1] at hfreestep
                   cases hfreestep
-                · obtain ⟨c'', h'', _, hev, -, -⟩ := hrevk
+                · obtain ⟨c'', h'', shp, hev, -, -⟩ := hrevk
                   obtain ⟨_, hs⟩ := reading_at (hev : (readRun (State.empty dom dR) [] (emitted CEv.emit es))[r]? = _)
                   obtain ⟨cap0, _, hr0, hh⟩ := readStep_revoke_inv hs.symm
                   have h1 : (emitted CEv.emit es)[r] = .revoke c'' cap0 _ :=
@@ -271,14 +271,14 @@ theorem readX_executionOf {code : Code} {decl : Decl} {hw : Hw} {dom : Ctx → D
               · intro hrevk
                 rcases hstep with ⟨_, hrevstep⟩ | ⟨d, shp, hfreestep⟩ | ⟨_, hquarstep⟩
                 · exact hio
-                · obtain ⟨c'', h'', _, hev, -, -⟩ := hrevk
+                · obtain ⟨c'', h'', shp, hev, -, -⟩ := hrevk
                   obtain ⟨_, hs⟩ := reading_at (hev : (readRun (State.empty dom dR) [] (emitted CEv.emit es))[r]? = _)
                   obtain ⟨cap0, _, hr0, hh⟩ := readStep_revoke_inv hs.symm
                   have h1 : (emitted CEv.emit es)[r] = .revoke c'' cap0 _ :=
                     hr0
                   rw [h1] at hfreestep
                   cases hfreestep
-                · obtain ⟨c'', h'', _, hev, -, -⟩ := hrevk
+                · obtain ⟨c'', h'', shp, hev, -, -⟩ := hrevk
                   obtain ⟨_, hs⟩ := reading_at (hev : (readRun (State.empty dom dR) [] (emitted CEv.emit es))[r]? = _)
                   obtain ⟨cap0, _, hr0, hh⟩ := readStep_revoke_inv hs.symm
                   have h1 : (emitted CEv.emit es)[r] = .revoke c'' cap0 _ :=
