@@ -290,6 +290,11 @@ theorem uniqCrash : ∀ i, occursEvs[i]? = some .crash → i = 0 := by
   have hb := occursEvLt i _ h
   interval_cases i <;> cases h <;> rfl
 
+theorem uniqCrashWarm : ∀ i, occursEvs[i]? = some .crashWarm → i = 0 := by
+  intro i h
+  have hb := occursEvLt i _ h
+  interval_cases i <;> cases h <;> rfl
+
 theorem uniqResetDev : ∀ (i : Nat) (d : Ctx), occursEvs[i]? = some (Ev.resetDev d) → False := by
   intro i d h
   have hb := occursEvLt i _ h

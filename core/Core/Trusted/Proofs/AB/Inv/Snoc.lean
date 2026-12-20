@@ -84,9 +84,8 @@ theorem updatesIn_snoc {evs : List Ev} {e : Ev} (hcov : CovInv evs) {u : Nat} (h
     cases x with
     | access => rfl
     | devWrite => rfl
-    | _ => exact setsIn_snoc hcov hu l
     | undWrite l' v => rfl
-    | _ => exact hz
+    | _ => exact setsIn_snoc hcov hu l
 
 theorem persistsIn_snoc {evs : List Ev} {e : Ev} (hcov : CovInv evs) {u : Nat} (hu : u < evs.length) (l : Loc) :
     persistsIn (evs ++ [e]) l (evs ++ [e])[u]? = persistsIn evs l evs[u]? := by
