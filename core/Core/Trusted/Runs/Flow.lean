@@ -390,10 +390,10 @@ noncomputable def shadowOf (code : Code) (u₀ : CSys) (tr : List (Option CEv ×
         let shC := shadowOf code u₀ tr k c
         match r, code.instr ((preState u₀ tr k).ctl c').pc with
         | some st, some ins =>
-          { shC with shape := shC.shape ||| st.shapeContrib
-                 shapeAns := shC.shapeAns ++ (shadowOf code u₀ tr k c').shapeAnsOf ins
-                        (fun m => msgAnsOf (preState u₀ tr k).ref (crashEpoch tr k) c'
-                          ((preState u₀ tr k).ctl c') m) }
+          { shC with shape := shC.shape ||| st.shapeContrib,
+                     shapeAns := shC.shapeAns ++ (shadowOf code u₀ tr k c').shapeAnsOf ins
+                       (fun m => msgAnsOf (preState u₀ tr k).ref (crashEpoch tr k) c'
+                         ((preState u₀ tr k).ctl c') m) }
         | some st, none => { shC with shape := shC.shape ||| st.shapeContrib }
         | none, _ => shC
     | some (some (.env .crash)) =>
