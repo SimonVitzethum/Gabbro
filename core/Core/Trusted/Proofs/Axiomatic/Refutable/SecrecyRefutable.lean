@@ -74,18 +74,23 @@ theorem allocClsOrd_succ {x : Execution} {j c size label kindCode purpose : Nat}
            | _ => false) = true then 1 else 0) := by
   unfold Execution.allocClsOrd
   rw [List.range_succ, List.filter_append, List.length_append]
-  cases hP : (match x.event j with
-    | some (.alloc c' _ size' _ owner' label' kind' purpose' dur' ly' shp') =>
-        (c' == c) && (size' == size) && (label' == label) &&
-        ((match kind' with | .data => 0 | .key => 1 | .nonce => 2 | .code => 3) == kindCode) &&
-        (purpose' == purpose) && ((match kind' with | .code => true | _ => false) == exec) &&
-        (owner' == owner) && ((List.range size').map ly' == lytab) && (dur' == dur) && (shp' == shp)
-    | some (.allocFail c' size' label' kind' purpose' dur' ly' ex' owner' shp') =>
-        (c' == c) && (size' == size) && (label' == label) &&
-        ((match kind' with | .data => 0 | .key => 1 | .nonce => 2 | .code => 3) == kindCode) &&
-        (purpose' == purpose) && (ex' == exec) && (owner' == owner) &&
-        ((List.range size').map ly' == lytab) && (dur' == dur) && (shp' == shp)
-    | _ => false) <;> simp [hP]
+  cases hxj : x.event j with
+  | none => simp [hxj]
+  | some e =>
+    cases e with
+    | alloc c' base size' gen owner' label' kind' purpose' dur' ly' shp' =>
+      by_cases hcc : (c' == c) && (size' == size) && (label' == label) &&
+          ((match kind' with | .data => 0 | .key => 1 | .nonce => 2 | .code => 3) == kindCode) &&
+          (purpose' == purpose) && ((match kind' with | .code => true | _ => false) == exec) &&
+          (owner' == owner) && ((List.range size').map ly' == lytab) && (dur' == dur) &&
+          (shp' == shp) <;> simp [hxj, hcc]
+    | allocFail c' size' label' kind' purpose' dur' ly' ex' owner' shp' =>
+      by_cases hcc : (c' == c) && (size' == size) && (label' == label) &&
+          ((match kind' with | .data => 0 | .key => 1 | .nonce => 2 | .code => 3) == kindCode) &&
+          (purpose' == purpose) && (ex' == exec) && (owner' == owner) &&
+          ((List.range size').map ly' == lytab) && (dur' == dur) && (shp' == shp) <;>
+        simp [hxj, hcc]
+    | _ => simp [hxj]
 
 /-- A same-class request place strictly grows along requests of its class. -/
 theorem allocClsOrd_lt_of_alloc {x : Execution} {i j c size label kindCode purpose : Nat}
@@ -196,13 +201,7 @@ theorem sameAlloc_refl (x : Execution) : x.SameAllocatorChoices x := by
           have hbj := Option.some.inj hj
           rw [← hai, ← hbj] at hreq
           have hctx : c = c2 := congrArg Prod.fst hreq
-          have hord : x.allocClsOrd i c size label (match kind with
-                | .data => 0 | .key => 1 | .nonce => 2 | .code => 3) purpose
-              (match kind with | .code => true | _ => false) owner ((List.range size).map ly) dur shp =
-              x.allocClsOrd j c2 size2 label2 (match kind2 with
-                | .data => 0 | .key => 1 | .nonce => 2 | .code => 3) purpose2
-              (match kind2 with | .code => true | _ => false) owner2 ((List.range size2).map ly2) dur2 shp2 :=
-            congrArg (fun r => r.2.1) hreq
+          have hord := congrArg (fun r => r.2.1) hreq
           have hij : i = j := hord_of hctx (congrArg (fun r => r.2.2.1) hreq)
             (congrArg (fun r => r.2.2.2.1) hreq) (congrArg (fun r => r.2.2.2.2.1) hreq)
             (congrArg (fun r => r.2.2.2.2.2.1) hreq) (congrArg (fun r => r.2.2.2.2.2.2.1) hreq)
@@ -223,13 +222,7 @@ theorem sameAlloc_refl (x : Execution) : x.SameAllocatorChoices x := by
           have hbj := Option.some.inj hj
           rw [← hai, ← hbj] at hreq
           have hctx : c = c2 := congrArg Prod.fst hreq
-          have hord : x.allocClsOrd i c size label (match kind with
-                | .data => 0 | .key => 1 | .nonce => 2 | .code => 3) purpose
-              (match kind with | .code => true | _ => false) owner ((List.range size).map ly) dur shp =
-              x.allocClsOrd j c2 size2 label2 (match kind2 with
-                | .data => 0 | .key => 1 | .nonce => 2 | .code => 3) purpose2
-              ex2 owner2 ((List.range size2).map ly2) dur2 shp2 :=
-            congrArg (fun r => r.2.1) hreq
+          have hord := congrArg (fun r => r.2.1) hreq
           have hij : i = j := hord_of hctx (congrArg (fun r => r.2.2.1) hreq)
             (congrArg (fun r => r.2.2.2.1) hreq) (congrArg (fun r => r.2.2.2.2.1) hreq)
             (congrArg (fun r => r.2.2.2.2.2.1) hreq) (congrArg (fun r => r.2.2.2.2.2.2.1) hreq)
@@ -250,13 +243,7 @@ theorem sameAlloc_refl (x : Execution) : x.SameAllocatorChoices x := by
           have hbj := Option.some.inj hj
           rw [← hai, ← hbj] at hreq
           have hctx : c = c2 := congrArg Prod.fst hreq
-          have hord : x.allocClsOrd i c size label (match kind with
-                | .data => 0 | .key => 1 | .nonce => 2 | .code => 3) purpose
-              ex owner ((List.range size).map ly) dur shp =
-              x.allocClsOrd j c2 size2 label2 (match kind2 with
-                | .data => 0 | .key => 1 | .nonce => 2 | .code => 3) purpose2
-              (match kind2 with | .code => true | _ => false) owner2 ((List.range size2).map ly2) dur2 shp2 :=
-            congrArg (fun r => r.2.1) hreq
+          have hord := congrArg (fun r => r.2.1) hreq
           have hij : i = j := hord_of hctx (congrArg (fun r => r.2.2.1) hreq)
             (congrArg (fun r => r.2.2.2.1) hreq) (congrArg (fun r => r.2.2.2.2.1) hreq)
             (congrArg (fun r => r.2.2.2.2.2.1) hreq) (congrArg (fun r => r.2.2.2.2.2.2.1) hreq)
@@ -274,13 +261,7 @@ theorem sameAlloc_refl (x : Execution) : x.SameAllocatorChoices x := by
           have hbj := Option.some.inj hj
           rw [← hai, ← hbj] at hreq
           have hctx : c = c2 := congrArg Prod.fst hreq
-          have hord : x.allocClsOrd i c size label (match kind with
-                | .data => 0 | .key => 1 | .nonce => 2 | .code => 3) purpose
-              ex owner ((List.range size).map ly) dur shp =
-              x.allocClsOrd j c2 size2 label2 (match kind2 with
-                | .data => 0 | .key => 1 | .nonce => 2 | .code => 3) purpose2
-              ex2 owner2 ((List.range size2).map ly2) dur2 shp2 :=
-            congrArg (fun r => r.2.1) hreq
+          have hord := congrArg (fun r => r.2.1) hreq
           have hij : i = j := hord_of hctx (congrArg (fun r => r.2.2.1) hreq)
             (congrArg (fun r => r.2.2.2.1) hreq) (congrArg (fun r => r.2.2.2.2.1) hreq)
             (congrArg (fun r => r.2.2.2.2.2.1) hreq) (congrArg (fun r => r.2.2.2.2.2.1) hreq)
