@@ -288,7 +288,7 @@ theorem agree_erasure_cells {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run 
       exact Or.inl ⟨k, Or.inl (Or.inr ⟨cz, toHandle e', ev_of_run (dom := dom) (dR := dR) hgk,
         covers_of_erase hR hgk hz1 hz2⟩), by omega, by omega⟩
     · subst hst
-      exact Or.inl ⟨k, Or.inr ⟨0, ev_of_run (dom := dom) (dR := dR) hgk, rfl⟩, by omega, by omega⟩
+      exact Or.inl ⟨k, Or.inr (Or.inr ⟨0, ev_of_run (dom := dom) (dR := dR) hgk, rfl⟩), by omega, by omega⟩
     · subst hst
       refine Or.inr ⟨⟨k, (crash_reading (dR := dR) (dom := dom)).mp hgk, by omega, by omega⟩, fun b n hd hin => ?_⟩
       have hdr : ((State.empty dom dR).after (run.take k)).durRegion = some (b, n) :=
