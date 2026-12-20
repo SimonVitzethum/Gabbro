@@ -507,29 +507,7 @@ theorem visInv_point {s : State} {evs : List Ev} (r : Step) (hv : VisInv s evs) 
       · show (if l' = l' then v else s.durable l') = valueIn l' (evs ++ [Ev.fault l' v]) (some evs.length)
         rw [if_pos rfl]
         simp only [valueIn, get_snoc_eq]
-    · have hdevCell : (List.range (l + 1)).any (fun b => match s.cells b with
-          | some cell => decide (s.creator b cell.gen = d ∧ l < b + cell.size)
-          | none => false) = false := by
-        by_cases hc : (List.range (l + 1)).any (fun b => match s.cells b with
-            | some cell => decide (s.creator b cell.gen = d ∧ l < b + cell.size)
-            | none => false) = true
-        · rw [List.any_eq_true] at hc
-          obtain ⟨b, hb, hb2⟩ := hc
-          exfalso
-          apply hz
-          simp only [resetZeroes, List.any_eq_true]
-          refine ⟨b, hb, ?_⟩
-          rw [hcz b, ← hv.creator b]
-          cases hc2 : s.cells b with
-          | none =>
-            simp only [hc2, Option.map_none] at hb2
-            cases hb2
-          | some cell =>
-            simp only [hc2, Option.map_some, Option.some.injEq] at hb2
-            simp only [Bool.and_eq_true] at hb2
-            obtain ⟨h1, h2⟩ := hb2
-            exact decide_eq_true ⟨decide_eq_true_iff.mp h1, decide_eq_true_iff.mp h2⟩
-        · exact Bool.eq_false_iff.mpr hc
+    · refine vis_keep hv hcov ?_ rfl (Or.inl ?_) (by unfold drainedAt; rw [get_snoc_eq]; rfl) rfl rfl
       refine vis_keep hv hcov ?_ ?_ (Or.inl ?_) (by unfold drainedAt; rw [get_snoc_eq]; rfl) rfl rfl
       · show (if l = l' then v else s.word l) = s.word l
         rw [if_neg (fun h => hl h.symm)]
@@ -727,7 +705,30 @@ theorem visInv_point {s : State} {evs : List Ev} (r : Step) (hv : VisInv s evs) 
         exact hz
       · show valueIn l (evs ++ [_]) (some evs.length) = 0
         simp only [valueIn, get_snoc_eq, readStep]
-    · refine vis_keep hv hcov ?_ ?_ (Or.inl ?_) (by unfold drainedAt; rw [get_snoc_eq]; rfl) rfl rfl
+    · have hdevCell : (List.range (l + 1)).any (fun b => match s.cells b with
+          | some cell => decide (s.creator b cell.gen = d ∧ l < b + cell.size)
+          | none => false) = false := by
+        by_cases hc : (List.range (l + 1)).any (fun b => match s.cells b with
+            | some cell => decide (s.creator b cell.gen = d ∧ l < b + cell.size)
+            | none => false) = true
+        · rw [List.any_eq_true] at hc
+          obtain ⟨b, hb, hb2⟩ := hc
+          exfalso
+          apply hz
+          simp only [resetZeroes, List.any_eq_true]
+          refine ⟨b, hb, ?_⟩
+          rw [hcz b, ← hv.creator b]
+          cases hc2 : s.cells b with
+          | none =>
+            simp only [hc2, Option.map_none] at hb2
+            cases hb2
+          | some cell =>
+            simp only [hc2, Option.map_some, Option.some.injEq] at hb2
+            simp only [Bool.and_eq_true] at hb2
+            obtain ⟨h1, h2⟩ := hb2
+            exact decide_eq_true ⟨decide_eq_true_iff.mp h1, decide_eq_true_iff.mp h2⟩
+        · exact Bool.eq_false_iff.mpr hc
+      refine vis_keep hv hcov ?_ ?_ (Or.inl ?_) (by unfold drainedAt; rw [get_snoc_eq]; rfl) rfl rfl
       · show (if (List.range (l + 1)).any (fun b => match s.cells b with
             | some cell => decide (s.creator b cell.gen = d ∧ l < b + cell.size)
             | none => false) then 0 else s.word l) = s.word l
