@@ -214,7 +214,8 @@ theorem recvCount_step_other {dom : Ctx → Domain} {run : Run} {j c q : Nat} {s
       | _ => rfl
 
 
-theorem counts_agree {dom : Ctx → Domain} {run : Run} (c : Ctx) (q : Nat) :
+theorem counts_agree {dom : Ctx → Domain} {run : Run} (c : Ctx) (q : Nat)
+    (hres : ∀ snap : Snap, .restore snap ∉ run) :
     ∀ j, j < run.length →
       (readX dom dR run).askCount j c q =
         (((State.empty dom dR).after (run.take j)).askedBy).count (c, q) ∧
@@ -443,7 +444,7 @@ theorem counts_agree {dom : Ctx → Domain} {run : Run} (c : Ctx) (q : Nat) :
               (((State.empty dom dR).after (run.take j)).received).countP
                 (fun p => p.1 == c && p.2.qid == q) +
                 (if c' == c && m.qid == q then 1 else 0) := by
-            rw [after_succ _ run hj', received_countP_apply (fun h => absurd (hst.symm.trans h) (by simp only [reduceCtorEq, not_false_eq_true])) (fun snap heq => absurd (hst.symm.trans heq) (by simp only [reduceCtorEq, not_false_eq_true])) c q, hst]
+              (fun snap heq => hres snap (List.mem_of_getElem? (by rw [List.getElem?_eq_getElem hj', heq]))) c q]
             rfl
           rw [hstepR, ihR, hstepR']
       | _ =>
@@ -461,7 +462,7 @@ theorem counts_agree {dom : Ctx → Domain} {run : Run} (c : Ctx) (q : Nat) :
           have hstepA' : (((State.empty dom dR).after (run.take (j + 1))).askedBy).count (c, q) =
               (((State.empty dom dR).after (run.take j)).askedBy).count (c, q) := by
             rw [after_succ _ run hj', askedBy_count_apply
-              (fun h => by rw [hst] at h; cases h) (fun snap heq => absurd (hst.symm.trans heq) (by simp only [reduceCtorEq, not_false_eq_true])) c q]
+              (fun snap heq => hres snap (List.mem_of_getElem? (by rw [List.getElem?_eq_getElem hj', heq]))) c q]
             simp only [hst, askPred, Bool.false_eq_true, if_false, Nat.add_zero]
           rw [hstepA, ihA, hstepA']
         · have hstepR : (readX dom dR run).recvCount (j + 1) c q =
@@ -476,6 +477,6 @@ theorem counts_agree {dom : Ctx → Domain} {run : Run} (c : Ctx) (q : Nat) :
                 (fun p => p.1 == c && p.2.qid == q) := by
             rw [after_succ _ run hj', received_countP_apply
               (fun h => by rw [hst] at h; cases h)
-              (fun snap heq => absurd (hst.symm.trans heq) (by simp only [reduceCtorEq, not_false_eq_true])) c q]
+              (fun snap heq => hres snap (List.mem_of_getElem? (by rw [List.getElem?_eq_getElem hj', heq]))) c q]
             simp only [hst, recvPred, Bool.false_eq_true, if_false, Nat.add_zero]
           rw [hstepR, ihR, hstepR']
