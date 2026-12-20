@@ -321,7 +321,7 @@ theorem freshIn_append {evs : List Ev} {domB : Ctx → Nat} {e : Ev} {l : Loc}
         (freshAt_congr hpt (by simp) hle2 hlt).mp hF
       refine ⟨⟨u, hF', hlt, ?_, ?_⟩, ?_, ?_, ?_, ?_, ?_⟩
       · intro k hk1 hk2
-        exact ⟨fun hc => (hcrash k hk1 hk2).1 hc, fun hw => (hcrash k hk1 hk2).2 hw⟩
+        exact ⟨fun hc => (hcrash k hk1 (by omega)).1 hc, fun hw => (hcrash k hk1 (by omega)).2 hw⟩
       · intro w hw1 hw2
         obtain ⟨h1, h2, h3⟩ := hupd w hw1 (by omega)
         refine ⟨?_, ?_, ?_⟩
@@ -391,8 +391,8 @@ theorem freshIn_append {evs : List Ev} {domB : Ctx → Nat} {e : Ev} {l : Loc}
         rcases Nat.lt_succ_iff_lt_or_eq.mp hk2 with hlt | rfl
         · have hev := hcrash k hk1 hlt
           refine ⟨fun hc => ?_, fun hw => ?_⟩
-          · exact hev.1 ((hpt k hlt).trans hc)
-          · exact hev.2 ((hpt k hlt).trans hw)
+          · exact hev.1 (by show (evs ++ [e])[k]? = some .crash; rw [hpt k hlt]; exact hc)
+          · exact hev.2 (by show (evs ++ [e])[k]? = some .crashWarm; rw [hpt k hlt]; exact hw)
         · refine ⟨fun hc => ?_, fun hw => ?_⟩
           · rw [hevlen] at hc
             exact hecrash (Option.some.inj hc)
@@ -706,6 +706,16 @@ theorem cellsAt_some_creation {evs : List Ev} {domB : Ctx → Nat} :
             · refine ⟨st, ?_⟩
               simpa [Execution.cellsStep, hev, hb1] using h
           | crash =>
+            cases hcτ : (Execution.ofList evs domB dR).cellsAt τ b with
+            | none =>
+              simp only [Execution.cellsStep, hev, hcτ, Option.map_none, reduceCtorEq] at h
+            | some cell =>
+              obtain ⟨sz', g', st'⟩ := cell
+              refine ⟨st', ?_⟩
+              simp only [Execution.cellsStep, hev, hcτ, Option.map_some, Option.some.injEq, Prod.mk.injEq] at h
+              obtain ⟨rfl, rfl, -⟩ := h
+              first | exact hcτ | rfl
+          | crashWarm =>
             cases hcτ : (Execution.ofList evs domB dR).cellsAt τ b with
             | none =>
               simp only [Execution.cellsStep, hev, hcτ, Option.map_none, reduceCtorEq] at h
