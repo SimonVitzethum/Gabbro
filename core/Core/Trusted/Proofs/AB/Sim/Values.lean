@@ -51,7 +51,7 @@ theorem authIdx_take {s : State} {c : Ctx} {evs pre : List Ev} {domB : Ctx → N
           rintro ⟨m, hm, h1, h2⟩
           rcases hm with hm | hm
           · exact hnc m (by have := E.hb k m h1; omega) (E.hb m τ h2) hm
-          · exact hncb ⟨m, hm, Hb.trans (Hb.po ⟨h, _, _, hev, hke, rfl, rfl, rfl⟩) h1, h2⟩
+          · exact hncb ⟨m, Or.inr hm, Hb.trans (Hb.po ⟨h, _, _, hev, hke, rfl, rfl, rfl⟩) h1, h2⟩
         rcases hmax k (toMessage m0) hke hq hbk hnck with h' | h'
         · omega
         · have := E.hb k j h'
@@ -121,7 +121,7 @@ theorem authIdx_take_transient {s : State} {c : Ctx} {evs pre : List Ev} {domB :
             rintro ⟨m, hm, h1, h2⟩
             rcases hm with hm | hm
             · exact hnc m (by have := E.hb k m h1; omega) (E.hb m τ h2) hm
-            · exact hncb ⟨m, hm, Hb.trans (Hb.po ⟨h, _, _, hev, hke, rfl, rfl, rfl⟩) h1, h2⟩
+            · exact hncb ⟨m, Or.inr hm, Hb.trans (Hb.po ⟨h, _, _, hev, hke, rfl, rfl, rfl⟩) h1, h2⟩
           rcases hmax k (toMessage m0) hke hq hbk hnck with h' | h'
           · omega
           · have := E.hb k j h'
