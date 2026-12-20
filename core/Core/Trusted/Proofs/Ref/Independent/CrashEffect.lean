@@ -37,7 +37,7 @@ theorem mem_of_mem_filter' {xs : List (Loc × Nat)} {f : Loc × Nat → Bool} {x
     (h : x ∈ xs.filter f) : x ∈ xs :=
   (List.mem_filter.mp h).1
 
-theorem effect_of {s : State} {r : Step} (hm : memorySafeAt s r) (l : Loc) : WordEffect s (r.apply s) r l := by
+theorem effect_of {s : State} {r : Step} (hm : memorySafeAt s r) (hr : ∀ snap : Snap, r ≠ .restore snap) (l : Loc) : WordEffect s (r.apply s) r l := by
   cases r with
   | access c via ev a d =>
     cases hw : ev.kind.writes with
@@ -206,6 +206,7 @@ theorem effect_of {s : State} {r : Step} (hm : memorySafeAt s r) (l : Loc) : Wor
         (fun p => p.2.2.value)) else s.word l) = s.word l
       exact if_neg (fun h => hl h.symm)
   | undWrite l' v' => exact False.elim hm
+  | restore snap => exact absurd rfl (hr snap)
   | _ => exact WordEffect.none rfl rfl (fun _ h => h) (fun h => h) (fun h => h) (fun h => h) (fun h => by cases h)
 
 end Gabbro.Core.Ref
