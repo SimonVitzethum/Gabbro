@@ -264,13 +264,13 @@ theorem hb_append_iff_inout {base : Nat} {y : Execution} (hWF : y.WellFormed)
               hnew.2.2.1, hnew.2.2.2.1,
               fun w' h' e' hw1 hw2 hev hw3 hl =>
                 hnew.2.2.2.2.1 w' h' e' hw1 hw2
-                  (by rw [← ofList_append_event hWF tail (show w' < y.size by omega)]; exact hev) hw3 hl,
+                  ((ofList_append_event hWF tail (show w' < y.size by omega)).trans hev) hw3 hl,
               fun k hk1 hk2 hev =>
                 hnew.2.2.2.2.2.1 k hk1 hk2
-                  (by rw [← ofList_append_event hWF tail (show k < y.size by omega)]; exact hev),
+                  ((ofList_append_event hWF tail (show k < y.size by omega)).trans hev),
               fun k hk1 hk2 hev =>
                 hnew.2.2.2.2.2.2 k hk1 hk2
-                  (by rw [← ofList_append_event hWF tail (show k < y.size by omega)]; exact hev)⟩
+                  ((ofList_append_event hWF tail (show k < y.size by omega)).trans hev)⟩
           · rw [← ofList_append_event hWF tail hj]
             exact hdrainEq
     | @trans i m j h1 h2 ih1 ih2 =>
