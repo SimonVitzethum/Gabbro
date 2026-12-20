@@ -78,14 +78,10 @@ theorem priv_act_class_mid {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaults
     · -- message payload at `15` to `16`
       rw [hpc, priv_instr_elab] at hinstr
       simp only [show ¬(pPrivD.length + 11 = pPrivD.length) by omega,
-        show ¬(pPrivD.length + 11 = pPrivD.length + 1) by omega,
-        show ¬(pPrivD.length + 11 = pPrivD.length + 2) by omega,
-        show ¬(pPrivD.length + 11 = pPrivD.length + 3) by omega,
-        show ¬(pPrivD.length + 11 = pPrivD.length + 4) by omega,
-        show ¬(pPrivD.length + 11 = pPrivD.length + 5) by omega,
-        show ¬(pPrivD.length + 11 = pPrivD.length + 6) by omega,
-        show ¬(pPrivD.length + 11 = pPrivD.length + 7) by omega,
-        show ¬(pPrivD.length + 11 = pPrivD.length + 8) by omega,
+        show ¬(pPrivD.length + 11 = pPrivD.length + 1) by omega, show ¬(pPrivD.length + 11 = pPrivD.length + 2) by omega,
+        show ¬(pPrivD.length + 11 = pPrivD.length + 3) by omega, show ¬(pPrivD.length + 11 = pPrivD.length + 4) by omega,
+        show ¬(pPrivD.length + 11 = pPrivD.length + 5) by omega, show ¬(pPrivD.length + 11 = pPrivD.length + 6) by omega,
+        show ¬(pPrivD.length + 11 = pPrivD.length + 7) by omega, show ¬(pPrivD.length + 11 = pPrivD.length + 8) by omega,
         show ¬(pPrivD.length + 11 = pPrivD.length + 9) by omega,
         show ¬(pPrivD.length + 11 = pPrivD.length + 10) by omega, ↓reduceIte, Option.some.injEq] at hinstr
       subst hinstr
@@ -127,18 +123,13 @@ theorem priv_act_class_mid {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaults
     · -- land at `16` to `17`
       rw [hpc, priv_instr_elab] at hinstr
       simp only [show ¬(pPrivD.length + 12 = pPrivD.length) by omega,
-        show ¬(pPrivD.length + 12 = pPrivD.length + 1) by omega,
-        show ¬(pPrivD.length + 12 = pPrivD.length + 2) by omega,
-        show ¬(pPrivD.length + 12 = pPrivD.length + 3) by omega,
-        show ¬(pPrivD.length + 12 = pPrivD.length + 4) by omega,
-        show ¬(pPrivD.length + 12 = pPrivD.length + 5) by omega,
-        show ¬(pPrivD.length + 12 = pPrivD.length + 6) by omega,
-        show ¬(pPrivD.length + 12 = pPrivD.length + 7) by omega,
-        show ¬(pPrivD.length + 12 = pPrivD.length + 8) by omega,
+        show ¬(pPrivD.length + 12 = pPrivD.length + 1) by omega, show ¬(pPrivD.length + 12 = pPrivD.length + 2) by omega,
+        show ¬(pPrivD.length + 12 = pPrivD.length + 3) by omega, show ¬(pPrivD.length + 12 = pPrivD.length + 4) by omega,
+        show ¬(pPrivD.length + 12 = pPrivD.length + 5) by omega, show ¬(pPrivD.length + 12 = pPrivD.length + 6) by omega,
+        show ¬(pPrivD.length + 12 = pPrivD.length + 7) by omega, show ¬(pPrivD.length + 12 = pPrivD.length + 8) by omega,
         show ¬(pPrivD.length + 12 = pPrivD.length + 9) by omega,
         show ¬(pPrivD.length + 12 = pPrivD.length + 10) by omega,
-        show ¬(pPrivD.length + 12 = pPrivD.length + 11) by omega, ↓reduceIte,
-        Option.some.injEq] at hinstr
+        show ¬(pPrivD.length + 12 = pPrivD.length + 11) by omega, ↓reduceIte, Option.some.injEq] at hinstr
       subst hinstr
       cases hexec
       refine ⟨ ⟨?_,
@@ -173,14 +164,10 @@ theorem priv_act_class_mid {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaults
     · -- lor at `17` to `18`
       rw [hpc, priv_instr_elab] at hinstr
       simp only [show ¬(pPrivD.length + 13 = pPrivD.length) by omega,
-        show ¬(pPrivD.length + 13 = pPrivD.length + 1) by omega,
-        show ¬(pPrivD.length + 13 = pPrivD.length + 2) by omega,
-        show ¬(pPrivD.length + 13 = pPrivD.length + 3) by omega,
-        show ¬(pPrivD.length + 13 = pPrivD.length + 4) by omega,
-        show ¬(pPrivD.length + 13 = pPrivD.length + 5) by omega,
-        show ¬(pPrivD.length + 13 = pPrivD.length + 6) by omega,
-        show ¬(pPrivD.length + 13 = pPrivD.length + 7) by omega,
-        show ¬(pPrivD.length + 13 = pPrivD.length + 8) by omega,
+        show ¬(pPrivD.length + 13 = pPrivD.length + 1) by omega, show ¬(pPrivD.length + 13 = pPrivD.length + 2) by omega,
+        show ¬(pPrivD.length + 13 = pPrivD.length + 3) by omega, show ¬(pPrivD.length + 13 = pPrivD.length + 4) by omega,
+        show ¬(pPrivD.length + 13 = pPrivD.length + 5) by omega, show ¬(pPrivD.length + 13 = pPrivD.length + 6) by omega,
+        show ¬(pPrivD.length + 13 = pPrivD.length + 7) by omega, show ¬(pPrivD.length + 13 = pPrivD.length + 8) by omega,
         show ¬(pPrivD.length + 13 = pPrivD.length + 9) by omega,
         show ¬(pPrivD.length + 13 = pPrivD.length + 10) by omega,
         show ¬(pPrivD.length + 13 = pPrivD.length + 11) by omega,
@@ -218,20 +205,15 @@ theorem priv_act_class_mid {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaults
     · -- land at `18` to `19`
       rw [hpc, priv_instr_elab] at hinstr
       simp only [show ¬(pPrivD.length + 14 = pPrivD.length) by omega,
-        show ¬(pPrivD.length + 14 = pPrivD.length + 1) by omega,
-        show ¬(pPrivD.length + 14 = pPrivD.length + 2) by omega,
-        show ¬(pPrivD.length + 14 = pPrivD.length + 3) by omega,
-        show ¬(pPrivD.length + 14 = pPrivD.length + 4) by omega,
-        show ¬(pPrivD.length + 14 = pPrivD.length + 5) by omega,
-        show ¬(pPrivD.length + 14 = pPrivD.length + 6) by omega,
-        show ¬(pPrivD.length + 14 = pPrivD.length + 7) by omega,
-        show ¬(pPrivD.length + 14 = pPrivD.length + 8) by omega,
+        show ¬(pPrivD.length + 14 = pPrivD.length + 1) by omega, show ¬(pPrivD.length + 14 = pPrivD.length + 2) by omega,
+        show ¬(pPrivD.length + 14 = pPrivD.length + 3) by omega, show ¬(pPrivD.length + 14 = pPrivD.length + 4) by omega,
+        show ¬(pPrivD.length + 14 = pPrivD.length + 5) by omega, show ¬(pPrivD.length + 14 = pPrivD.length + 6) by omega,
+        show ¬(pPrivD.length + 14 = pPrivD.length + 7) by omega, show ¬(pPrivD.length + 14 = pPrivD.length + 8) by omega,
         show ¬(pPrivD.length + 14 = pPrivD.length + 9) by omega,
         show ¬(pPrivD.length + 14 = pPrivD.length + 10) by omega,
         show ¬(pPrivD.length + 14 = pPrivD.length + 11) by omega,
         show ¬(pPrivD.length + 14 = pPrivD.length + 12) by omega,
-        show ¬(pPrivD.length + 14 = pPrivD.length + 13) by omega, ↓reduceIte,
-        Option.some.injEq] at hinstr
+        show ¬(pPrivD.length + 14 = pPrivD.length + 13) by omega, ↓reduceIte, Option.some.injEq] at hinstr
       subst hinstr
       cases hexec
       refine ⟨ ⟨?_,
@@ -352,14 +334,10 @@ theorem priv_act_class_mid {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaults
     · -- const `0` at `19` to `20`
       rw [hpc, priv_instr_elab] at hinstr
       simp only [show ¬(pPrivD.length + 15 = pPrivD.length) by omega,
-        show ¬(pPrivD.length + 15 = pPrivD.length + 1) by omega,
-        show ¬(pPrivD.length + 15 = pPrivD.length + 2) by omega,
-        show ¬(pPrivD.length + 15 = pPrivD.length + 3) by omega,
-        show ¬(pPrivD.length + 15 = pPrivD.length + 4) by omega,
-        show ¬(pPrivD.length + 15 = pPrivD.length + 5) by omega,
-        show ¬(pPrivD.length + 15 = pPrivD.length + 6) by omega,
-        show ¬(pPrivD.length + 15 = pPrivD.length + 7) by omega,
-        show ¬(pPrivD.length + 15 = pPrivD.length + 8) by omega,
+        show ¬(pPrivD.length + 15 = pPrivD.length + 1) by omega, show ¬(pPrivD.length + 15 = pPrivD.length + 2) by omega,
+        show ¬(pPrivD.length + 15 = pPrivD.length + 3) by omega, show ¬(pPrivD.length + 15 = pPrivD.length + 4) by omega,
+        show ¬(pPrivD.length + 15 = pPrivD.length + 5) by omega, show ¬(pPrivD.length + 15 = pPrivD.length + 6) by omega,
+        show ¬(pPrivD.length + 15 = pPrivD.length + 7) by omega, show ¬(pPrivD.length + 15 = pPrivD.length + 8) by omega,
         show ¬(pPrivD.length + 15 = pPrivD.length + 9) by omega,
         show ¬(pPrivD.length + 15 = pPrivD.length + 10) by omega,
         show ¬(pPrivD.length + 15 = pPrivD.length + 11) by omega,
@@ -382,22 +360,17 @@ theorem priv_act_class_mid {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaults
     · -- const `1` at `20` to `21`
       rw [hpc, priv_instr_elab] at hinstr
       simp only [show ¬(pPrivD.length + 16 = pPrivD.length) by omega,
-        show ¬(pPrivD.length + 16 = pPrivD.length + 1) by omega,
-        show ¬(pPrivD.length + 16 = pPrivD.length + 2) by omega,
-        show ¬(pPrivD.length + 16 = pPrivD.length + 3) by omega,
-        show ¬(pPrivD.length + 16 = pPrivD.length + 4) by omega,
-        show ¬(pPrivD.length + 16 = pPrivD.length + 5) by omega,
-        show ¬(pPrivD.length + 16 = pPrivD.length + 6) by omega,
-        show ¬(pPrivD.length + 16 = pPrivD.length + 7) by omega,
-        show ¬(pPrivD.length + 16 = pPrivD.length + 8) by omega,
+        show ¬(pPrivD.length + 16 = pPrivD.length + 1) by omega, show ¬(pPrivD.length + 16 = pPrivD.length + 2) by omega,
+        show ¬(pPrivD.length + 16 = pPrivD.length + 3) by omega, show ¬(pPrivD.length + 16 = pPrivD.length + 4) by omega,
+        show ¬(pPrivD.length + 16 = pPrivD.length + 5) by omega, show ¬(pPrivD.length + 16 = pPrivD.length + 6) by omega,
+        show ¬(pPrivD.length + 16 = pPrivD.length + 7) by omega, show ¬(pPrivD.length + 16 = pPrivD.length + 8) by omega,
         show ¬(pPrivD.length + 16 = pPrivD.length + 9) by omega,
         show ¬(pPrivD.length + 16 = pPrivD.length + 10) by omega,
         show ¬(pPrivD.length + 16 = pPrivD.length + 11) by omega,
         show ¬(pPrivD.length + 16 = pPrivD.length + 12) by omega,
         show ¬(pPrivD.length + 16 = pPrivD.length + 13) by omega,
         show ¬(pPrivD.length + 16 = pPrivD.length + 14) by omega,
-        show ¬(pPrivD.length + 16 = pPrivD.length + 15) by omega, ↓reduceIte,
-        Option.some.injEq] at hinstr
+        show ¬(pPrivD.length + 16 = pPrivD.length + 15) by omega, ↓reduceIte, Option.some.injEq] at hinstr
       subst hinstr
       cases hexec
       refine ⟨ ⟨?_,
@@ -414,14 +387,10 @@ theorem priv_act_class_mid {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaults
     · -- const `5` at `21` to `22`
       rw [hpc, priv_instr_elab] at hinstr
       simp only [show ¬(pPrivD.length + 17 = pPrivD.length) by omega,
-        show ¬(pPrivD.length + 17 = pPrivD.length + 1) by omega,
-        show ¬(pPrivD.length + 17 = pPrivD.length + 2) by omega,
-        show ¬(pPrivD.length + 17 = pPrivD.length + 3) by omega,
-        show ¬(pPrivD.length + 17 = pPrivD.length + 4) by omega,
-        show ¬(pPrivD.length + 17 = pPrivD.length + 5) by omega,
-        show ¬(pPrivD.length + 17 = pPrivD.length + 6) by omega,
-        show ¬(pPrivD.length + 17 = pPrivD.length + 7) by omega,
-        show ¬(pPrivD.length + 17 = pPrivD.length + 8) by omega,
+        show ¬(pPrivD.length + 17 = pPrivD.length + 1) by omega, show ¬(pPrivD.length + 17 = pPrivD.length + 2) by omega,
+        show ¬(pPrivD.length + 17 = pPrivD.length + 3) by omega, show ¬(pPrivD.length + 17 = pPrivD.length + 4) by omega,
+        show ¬(pPrivD.length + 17 = pPrivD.length + 5) by omega, show ¬(pPrivD.length + 17 = pPrivD.length + 6) by omega,
+        show ¬(pPrivD.length + 17 = pPrivD.length + 7) by omega, show ¬(pPrivD.length + 17 = pPrivD.length + 8) by omega,
         show ¬(pPrivD.length + 17 = pPrivD.length + 9) by omega,
         show ¬(pPrivD.length + 17 = pPrivD.length + 10) by omega,
         show ¬(pPrivD.length + 17 = pPrivD.length + 11) by omega,
@@ -452,14 +421,10 @@ theorem priv_act_class_mid {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaults
     · -- const `2` at `22` to `23`
       rw [hpc, priv_instr_elab] at hinstr
       simp only [show ¬(pPrivD.length + 18 = pPrivD.length) by omega,
-        show ¬(pPrivD.length + 18 = pPrivD.length + 1) by omega,
-        show ¬(pPrivD.length + 18 = pPrivD.length + 2) by omega,
-        show ¬(pPrivD.length + 18 = pPrivD.length + 3) by omega,
-        show ¬(pPrivD.length + 18 = pPrivD.length + 4) by omega,
-        show ¬(pPrivD.length + 18 = pPrivD.length + 5) by omega,
-        show ¬(pPrivD.length + 18 = pPrivD.length + 6) by omega,
-        show ¬(pPrivD.length + 18 = pPrivD.length + 7) by omega,
-        show ¬(pPrivD.length + 18 = pPrivD.length + 8) by omega,
+        show ¬(pPrivD.length + 18 = pPrivD.length + 1) by omega, show ¬(pPrivD.length + 18 = pPrivD.length + 2) by omega,
+        show ¬(pPrivD.length + 18 = pPrivD.length + 3) by omega, show ¬(pPrivD.length + 18 = pPrivD.length + 4) by omega,
+        show ¬(pPrivD.length + 18 = pPrivD.length + 5) by omega, show ¬(pPrivD.length + 18 = pPrivD.length + 6) by omega,
+        show ¬(pPrivD.length + 18 = pPrivD.length + 7) by omega, show ¬(pPrivD.length + 18 = pPrivD.length + 8) by omega,
         show ¬(pPrivD.length + 18 = pPrivD.length + 9) by omega,
         show ¬(pPrivD.length + 18 = pPrivD.length + 10) by omega,
         show ¬(pPrivD.length + 18 = pPrivD.length + 11) by omega,
@@ -468,8 +433,7 @@ theorem priv_act_class_mid {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaults
         show ¬(pPrivD.length + 18 = pPrivD.length + 14) by omega,
         show ¬(pPrivD.length + 18 = pPrivD.length + 15) by omega,
         show ¬(pPrivD.length + 18 = pPrivD.length + 16) by omega,
-        show ¬(pPrivD.length + 18 = pPrivD.length + 17) by omega, ↓reduceIte,
-        Option.some.injEq] at hinstr
+        show ¬(pPrivD.length + 18 = pPrivD.length + 17) by omega, ↓reduceIte, Option.some.injEq] at hinstr
       subst hinstr
       cases hexec
       refine ⟨ ⟨?_,
