@@ -120,8 +120,7 @@ theorem priv_allowed_emit {u : CSys} {e : Option CEv} (he : PrivEvForm u e) :
     exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
       (Or.inl ⟨d, rfl⟩))))))))
   · rcases hst with rfl
-    exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
-      (Or.inr ⟨c, d, rfl⟩)))))))))
+    exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (⟨c, d, rfl⟩)))))))))))
 
 /-- A free admissible start at `p_priv` keeps the free-start invariant. -/
 theorem invPrivFree_init {M : CodeModel} (hE : M.elaborate = elaborateText)

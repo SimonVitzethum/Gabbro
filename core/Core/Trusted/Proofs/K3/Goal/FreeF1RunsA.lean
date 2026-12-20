@@ -429,13 +429,13 @@ theorem f1_class_free_progNF {code : Code} {decl : Decl} {K Ls Ch : Nat}
     {es : List (Option CEv)} {u : CSys}
     (hr : ReachesBy (CStep code decl h) s0 es u) :
     F1InvFree decl K u ∧ (∀ st ∈ emitted CEv.emit es, F1AllowedNFFree decl Ls Ch st) := by
-  obtain ⟨hi, hev, -⟩ := f1_class_free hcode hentry hout hc hinit hr
+  obtain ⟨hi, hev, -⟩ := f1_class_free hcode hentry hout hc hstable hinit hr
   refine ⟨hi, ?_⟩
   intro st hst
   simp only [emitted, List.mem_flatMap] at hst
   obtain ⟨e, he, hst⟩ := hst
   obtain ⟨s, hsform⟩ := hev e he
-  exact f1_allowedNFFree_emit hf hsform st hst
+  exact f1_allowedNFFree_emit hf hstable hsform st hst
 
 /-- A free admissible start at F1 keeps the free-start invariant. -/
 theorem f1InvFree_init {decl : Decl} {K : Nat} {code : Code}
