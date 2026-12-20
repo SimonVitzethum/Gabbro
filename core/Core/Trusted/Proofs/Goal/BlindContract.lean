@@ -10,7 +10,6 @@ namespace Gabbro.Core.Goal
 
 open Gabbro.Core.Ref
 open Gabbro.Core.Axiomatic
-
 /-- The header-shaped facts of the blind-contract witness text: it strips, every line is a
     header line (so header length is line count, nothing follows it), and declares no entry. -/
 theorem blindHeaderFacts :
@@ -333,12 +332,11 @@ theorem blindWellFormed : WellFormedText (printDeclText blindDs) := by
   · intro c l h
     rw [hentries] at h
     simp only [List.not_mem_nil] at h
-/-- Satisfiable: the full text-side premise bundle of the blind-contract conjunct of `CodeModel.NonVacuous`
-    minus `¬M.accepts` — on a model with empty code, a well-formed text declaring rows 3, 5, 7, 12, 15, 18, 19
-    and 24–27 and question `0` at label `1` (the secret trigger) satisfies the trigger, `osOfText = 0 ≠ 1`,
-    every forced row of the conjunct and `ForcedRows` whole. Row 3 is declared, so it holds unconditionally
-    here; `GabbroGoal` forces it only without a fault envelope (`Goal.Statement`, faults line). That the text
-    is refused is the concrete model's business and is not claimed here. -/
+/-- Satisfiable: the full text-side premise bundle of the blind-contract conjunct of `CodeModel.NonVacuous` minus
+    `¬M.accepts` — on a model with empty code, a well-formed text declaring rows 3, 5, 7, 12, 15, 18, 19 and 24–27
+    and question `0` at label `1` (the secret trigger) satisfies the trigger, `osOfText = 0 ≠ 1`, every forced row
+    of the conjunct and `ForcedRows` whole. Row 3 is declared, so it holds unconditionally here; `GabbroGoal` forces
+    it only without a fault envelope (`Goal.Statement`, faults line). Refusal is the concrete model's business. -/
 theorem blindContractRefuser_erfuellbar : ∃ (M : CodeModel) (p : String),
     WellFormedText p ∧
     ((∃ q, labelOfText p q ≠ 0) ∨ (∃ c, (M.decl p).clearance c ≠ 0) ∨
@@ -432,25 +430,28 @@ theorem blindContractRefuser_erfuellbar : ∃ (M : CodeModel) (p : String),
       false
     rw [hdl]
     rfl
-  have h3 : 3 ∈ rowsOfText P := by rw [hrows]; simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil] <;> omega
-  have h5 : 5 ∈ rowsOfText P := by rw [hrows]; simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil] <;> omega
-  have h7 : 7 ∈ rowsOfText P := by rw [hrows]; simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil] <;> omega
-  have h12 : 12 ∈ rowsOfText P := by
-    rw [hrows]; simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil] <;> omega
-  have h15 : 15 ∈ rowsOfText P := by
-    rw [hrows]; simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil] <;> omega
-  have h18 : 18 ∈ rowsOfText P := by
-    rw [hrows]; simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil] <;> omega
-  have h19 : 19 ∈ rowsOfText P := by
-    rw [hrows]; simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil] <;> omega
-  have h24 : 24 ∈ rowsOfText P := by
-    rw [hrows]; simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil] <;> omega
-  have h25 : 25 ∈ rowsOfText P := by
-    rw [hrows]; simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil] <;> omega
-  have h26 : 26 ∈ rowsOfText P := by
-    rw [hrows]; simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil] <;> omega
-  have h27 : 27 ∈ rowsOfText P := by
-    rw [hrows]; simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil] <;> omega
+  have h3 : 3 ∈ rowsOfText P := by rw [hrows]; simp only [List.mem_cons, List.not_mem_nil, or_false] <;> exact
+    Or.inl rfl 
+  have h5 : 5 ∈ rowsOfText P := by rw [hrows]; simp only [List.mem_cons, List.not_mem_nil, or_false] <;> exact
+    Or.inr ( Or.inl rfl )
+  have h7 : 7 ∈ rowsOfText P := by rw [hrows]; simp only [List.mem_cons, List.not_mem_nil, or_false] <;> exact
+    Or.inr ( Or.inr ( Or.inl rfl ))
+  have h12 : 12 ∈ rowsOfText P := by rw [hrows]; simp only [List.mem_cons, List.not_mem_nil, or_false] <;> exact
+    Or.inr ( Or.inr ( Or.inr ( Or.inl rfl )))
+  have h15 : 15 ∈ rowsOfText P := by rw [hrows]; simp only [List.mem_cons, List.not_mem_nil, or_false] <;> exact
+    Or.inr ( Or.inr ( Or.inr ( Or.inr ( Or.inl rfl ))))
+  have h18 : 18 ∈ rowsOfText P := by rw [hrows]; simp only [List.mem_cons, List.not_mem_nil, or_false] <;> exact
+    Or.inr ( Or.inr ( Or.inr ( Or.inr ( Or.inr ( Or.inl rfl )))))
+  have h19 : 19 ∈ rowsOfText P := by rw [hrows]; simp only [List.mem_cons, List.not_mem_nil, or_false] <;> exact
+    Or.inr ( Or.inr ( Or.inr ( Or.inr ( Or.inr ( Or.inr ( Or.inl rfl ))))))
+  have h24 : 24 ∈ rowsOfText P := by rw [hrows]; simp only [List.mem_cons, List.not_mem_nil, or_false] <;> exact
+    Or.inr ( Or.inr ( Or.inr ( Or.inr ( Or.inr ( Or.inr ( Or.inr ( Or.inl rfl )))))))
+  have h25 : 25 ∈ rowsOfText P := by rw [hrows]; simp only [List.mem_cons, List.not_mem_nil, or_false] <;> exact
+    Or.inr ( Or.inr ( Or.inr ( Or.inr ( Or.inr ( Or.inr ( Or.inr ( Or.inr ( Or.inl rfl ))))))))
+  have h26 : 26 ∈ rowsOfText P := by rw [hrows]; simp only [List.mem_cons, List.not_mem_nil, or_false] <;> exact
+    Or.inr ( Or.inr ( Or.inr ( Or.inr ( Or.inr ( Or.inr ( Or.inr ( Or.inr ( Or.inr ( Or.inl rfl )))))))))
+  have h27 : 27 ∈ rowsOfText P := by rw [hrows]; simp only [List.mem_cons, List.not_mem_nil, or_false] <;> exact
+    Or.inr ( Or.inr ( Or.inr ( Or.inr ( Or.inr ( Or.inr ( Or.inr ( Or.inr ( Or.inr ( Or.inr ( Or.inl rfl ))))))))))
   have hSess : ((∃ ch q side ts, (M.decl P).session ch = some (q, side, ts)) →
       20 ∈ rowsOfText P) := by
     rintro ⟨ch, q, side, ts, h⟩
@@ -495,5 +496,4 @@ theorem blindContractRefuser_erfuellbar : ∃ (M : CodeModel) (p : String),
     Or.inl ⟨0, by rw [hlab]; omega⟩, by rw [hos]; omega,
     h5, h12, h15, h3, h7, h18, h19, h24, h25, h26, h27,
     hForced, hSess, hFault, hRand, hGuess, hCrypto, hOut, hDev⟩
-
 end Gabbro.Core.Goal

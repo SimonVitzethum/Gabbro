@@ -397,37 +397,60 @@ theorem blindRowClause : ∀ i, some (DeclLine.row i) ∈ declsOf (printDeclText
   rcases blindDs_mem h with hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh
   · injection hh with hi; subst hi
     refine ⟨by omega, ?_, fun hk => by omega, fun hk => by omega, by omega⟩
-    simp only [rowKinds, List.mem_cons, List.mem_singleton, List.not_mem_nil] <;> omega
+    simp only [rowKinds, List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] <;>
+      exact Or.inr ( Or.inr ( Or.inr ( Or.inl rfl )))
   · injection hh with hi; subst hi
     refine ⟨by omega, ?_, fun hk => by omega, fun hk => by omega, by omega⟩
-    simp only [rowKinds, List.mem_cons, List.mem_singleton, List.not_mem_nil] <;> omega
+    simp only [rowKinds, List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] <;>
+      exact Or.inr ( Or.inr ( Or.inr ( Or.inr ( Or.inr ( Or.inl rfl )))))
   · injection hh with hi; subst hi
     refine ⟨by omega, ?_, fun hk => by omega, fun hk => by omega, by omega⟩
-    simp only [rowKinds, List.mem_cons, List.mem_singleton, List.not_mem_nil] <;> omega
+    simp only [rowKinds, List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] <;>
+      exact Or.inr ( Or.inr ( Or.inr ( Or.inr ( Or.inr ( Or.inr ( Or.inr ( Or.inl rfl )))))))
   · injection hh with hi; subst hi
     refine ⟨by omega, ?_, fun hk => by omega, fun hk => by omega, by omega⟩
-    simp only [rowKinds, List.mem_cons, List.mem_singleton, List.not_mem_nil] <;> omega
+    simp only [rowKinds, List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] <;>
+      exact Or.inr ( Or.inr ( Or.inr ( Or.inr ( Or.inr ( Or.inr ( Or.inr ( Or.inr ( Or.inr ( Or.inr ( Or.inr ( 
+        Or.inr (Or.inl rfl ))))))))))))
   · injection hh with hi; subst hi
     refine ⟨by omega, ?_, fun hk => by omega, fun hk => by omega, by omega⟩
-    simp only [rowKinds, List.mem_cons, List.mem_singleton, List.not_mem_nil] <;> omega
+    simp only [rowKinds, List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] <;>
+      exact Or.inr ( Or.inr ( Or.inr ( Or.inr ( Or.inr ( Or.inr ( Or.inr ( Or.inr ( Or.inr ( Or.inr ( Or.inr ( 
+        Or.inr (Or.inr ( Or.inr ( Or.inr ( Or.inl rfl )))))))))))))))
   · injection hh with hi; subst hi
     refine ⟨by omega, ?_, fun hk => by omega, fun hk => by omega, by omega⟩
-    simp only [rowKinds, List.mem_cons, List.mem_singleton, List.not_mem_nil] <;> omega
+    simp only [rowKinds, List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] <;>
+      exact Or.inr ( Or.inr ( Or.inr ( Or.inr ( Or.inr ( Or.inr ( Or.inr ( Or.inr ( Or.inr ( Or.inr ( Or.inr ( 
+        Or.inr (Or.inr ( Or.inr ( Or.inr ( Or.inr ( Or.inr ( Or.inr ( Or.inl rfl ))))))))))))))))))
   · injection hh with hi; subst hi
     refine ⟨by omega, ?_, fun hk => by omega, fun hk => by omega, by omega⟩
-    simp only [rowKinds, List.mem_cons, List.mem_singleton, List.not_mem_nil] <;> omega
+    simp only [rowKinds, List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] <;>
+      exact Or.inr ( Or.inr ( Or.inr ( Or.inr ( Or.inr ( Or.inr ( Or.inr ( Or.inr ( Or.inr ( Or.inr ( Or.inr ( 
+        Or.inr (Or.inr ( Or.inr ( Or.inr ( Or.inr ( Or.inr ( Or.inr ( Or.inr ( Or.inl rfl )))))))))))))))))))
   · injection hh with hi; subst hi
     refine ⟨by omega, ?_, fun hk => by omega, fun hk => by omega, by omega⟩
-    simp only [rowKinds, List.mem_cons, List.mem_singleton, List.not_mem_nil] <;> omega
+    simp only [rowKinds, List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] <;>
+      exact Or.inr ( Or.inr ( Or.inr ( Or.inr ( Or.inr ( Or.inr ( Or.inr ( Or.inr ( Or.inr ( Or.inr ( Or.inr ( 
+        Or.inr (Or.inr ( Or.inr ( Or.inr ( Or.inr ( Or.inr ( Or.inr ( Or.inr ( Or.inr ( Or.inr ( Or.inr ( Or.inr ( 
+        Or.inr (Or.inl rfl ))))))))))))))))))))))))
   · injection hh with hi; subst hi
     refine ⟨by omega, ?_, fun hk => by omega, fun hk => by omega, by omega⟩
-    simp only [rowKinds, List.mem_cons, List.mem_singleton, List.not_mem_nil] <;> omega
+    simp only [rowKinds, List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] <;>
+      exact Or.inr ( Or.inr ( Or.inr ( Or.inr ( Or.inr ( Or.inr ( Or.inr ( Or.inr ( Or.inr ( Or.inr ( Or.inr ( 
+        Or.inr (Or.inr ( Or.inr ( Or.inr ( Or.inr ( Or.inr ( Or.inr ( Or.inr ( Or.inr ( Or.inr ( Or.inr ( Or.inr ( 
+        Or.inr (Or.inr ( Or.inl rfl )))))))))))))))))))))))))
   · injection hh with hi; subst hi
     refine ⟨by omega, ?_, fun hk => by omega, fun hk => by omega, by omega⟩
-    simp only [rowKinds, List.mem_cons, List.mem_singleton, List.not_mem_nil] <;> omega
+    simp only [rowKinds, List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] <;>
+      exact Or.inr ( Or.inr ( Or.inr ( Or.inr ( Or.inr ( Or.inr ( Or.inr ( Or.inr ( Or.inr ( Or.inr ( Or.inr ( 
+        Or.inr (Or.inr ( Or.inr ( Or.inr ( Or.inr ( Or.inr ( Or.inr ( Or.inr ( Or.inr ( Or.inr ( Or.inr ( Or.inr ( 
+        Or.inr (Or.inr ( Or.inr ( Or.inl rfl ))))))))))))))))))))))))))
   · injection hh with hi; subst hi
     refine ⟨by omega, ?_, fun hk => by omega, fun hk => by omega, by omega⟩
-    simp only [rowKinds, List.mem_cons, List.mem_singleton, List.not_mem_nil] <;> omega
+    simp only [rowKinds, List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] <;>
+      exact Or.inr ( Or.inr ( Or.inr ( Or.inr ( Or.inr ( Or.inr ( Or.inr ( Or.inr ( Or.inr ( Or.inr ( Or.inr ( 
+        Or.inr (Or.inr ( Or.inr ( Or.inr ( Or.inr ( Or.inr ( Or.inr ( Or.inr ( Or.inr ( Or.inr ( Or.inr ( Or.inr ( 
+        Or.inr (Or.inr ( Or.inr ( Or.inr ( Or.inl rfl )))))))))))))))))))))))))))
   · cases hh
 
 theorem blindRowPairClause : ∀ i j,
@@ -440,7 +463,7 @@ theorem blindRowPairClause : ∀ i j,
       k % 32 ≠ 6 := by
     intro k hk
     rcases blindDs_mem hk with hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh <;>
-      injection hh with hie <;> subst hie <;> omega
+      cases hh <;> omega
   exact ⟨fun hi _ => (hne6 i h hi).elim, fun hi _ => (hne6 i h hi).elim⟩
 
 end Gabbro.Core.Goal
