@@ -228,8 +228,25 @@ theorem sim_transient {decl : Decl} {code : Code} {hw : Hw} {dom : Ctx → Domai
     have hjτ : j < τ := bypassAt_lt _ τ _ (List.mem_of_getElem? hp)
     have hjl : j ≤ run.length := by omega
     obtain ⟨hvis, _⟩ := vis_run (dR := dR) dom run hR.guar.memorySafe (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic) (not_mem_undWrite_of_memorySafe hR.guar.memorySafe) j hjl
+    have huw : ∀ (l v i : Nat), (readRun (State.empty dom dR) [] (run.take j))[i]? ≠
+        some (Ev.undWrite l v) := by
+      intro l v i hi
+      obtain ⟨hk, hread⟩ := reading_at hi
+      have hmem : (run.take j)[i]'hk ∈ run := List.mem_of_mem_take (List.getElem_mem hk)
+      cases hst : (run.take j)[i]'hk with
+      | undWrite l'' v'' =>
+        rw [hst] at hread hmem
+        dsimp only [readStep] at hread
+        injection hread with h1 h2
+        subst h1
+        subst h2
+        exact not_mem_undWrite_of_memorySafe hR.guar.memorySafe l v hmem
+      | _ =>
+        rw [hst] at hread
+        dsimp only [readStep] at hread
+        cases hread
     have hrv := readValue_vis (dR := dR) (domB := dom) (evs := readRun (State.empty dom dR) [] run) hvis
-      (fun k hk => (reading_get_prefix _ run hk hjl).symm) (readRun_take_length _ run hjl) l''
+      (fun k hk => (reading_get_prefix _ run hk hjl).symm) (readRun_take_length _ run hjl) huw l''
     rw [empty_after_durRegion _ _ _ (fun snap hmem => not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic snap (List.mem_of_mem_take hmem)), ← upTo_readX (dR := dR) dom run hjl, hv] at hrv
     have hloc : l.addr k off = t.addr k off := by
       show wrapLoc ((l.cap k).loc + l.reg off) = wrapLoc ((t.cap k).base + t.reg off)
@@ -323,8 +340,25 @@ theorem sim_transient {decl : Decl} {code : Code} {hw : Hw} {dom : Ctx → Domai
     have hins' : code.instr t.pc = some (.load r k off order ty width) := by rw [← hrel.pc]; exact hins
     have hτl' : τ ≤ run.length := Nat.le_of_lt hτl
     obtain ⟨hvis, _⟩ := vis_run (dR := dR) dom run hR.guar.memorySafe (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic) (not_mem_undWrite_of_memorySafe hR.guar.memorySafe) τ hτl'
+    have huw : ∀ (l v i : Nat), (readRun (State.empty dom dR) [] (run.take τ))[i]? ≠
+        some (Ev.undWrite l v) := by
+      intro l v i hi
+      obtain ⟨hk, hread⟩ := reading_at hi
+      have hmem : (run.take τ)[i]'hk ∈ run := List.mem_of_mem_take (List.getElem_mem hk)
+      cases hst : (run.take τ)[i]'hk with
+      | undWrite l'' v'' =>
+        rw [hst] at hread hmem
+        dsimp only [readStep] at hread
+        injection hread with h1 h2
+        subst h1
+        subst h2
+        exact not_mem_undWrite_of_memorySafe hR.guar.memorySafe l v hmem
+      | _ =>
+        rw [hst] at hread
+        dsimp only [readStep] at hread
+        cases hread
     have hrv := readValue_vis (dR := dR) (domB := dom) (evs := readRun (State.empty dom dR) [] run) hvis
-      (fun kk hk => (reading_get_prefix _ run hk hτl').symm) (readRun_take_length _ run hτl') a
+      (fun kk hk => (reading_get_prefix _ run hk hτl').symm) (readRun_take_length _ run hτl') huw a
     rw [empty_after_durRegion _ _ _ (fun snap hmem => not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic snap (List.mem_of_mem_take hmem)), ← upTo_readX (dR := dR) dom run hτl'] at hrv
     rw [congrArg (hw.dur (.load r k off order ty width) w) (view_rel hrel (.load r k off order ty width))]
     refine TransientB.current (lb := lb) a hins' hsamp hrv ?_
