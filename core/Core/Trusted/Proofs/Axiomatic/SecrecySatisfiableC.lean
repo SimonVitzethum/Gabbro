@@ -822,13 +822,14 @@ theorem witBStages {t : TCtl} {sh : Shadow Nat} {evs : List (Nat × Ev)} {u : TC
       obtain ⟨hcap, hans2, hans3, hctl⟩ := hprops
       refine ⟨?_, ?_, ?_, ?_⟩
       · simp only [ShadowVisits.clearForEv, ShadowVisits.clearFor, Shadow.step, Instr.flow, Shadow.at,
-          List.mem_nil_iff, if_false, Instr.memWords, Instr.memAddr, (witBPlantProps _ _).1, hcap]
+          List.mem_nil_iff, if_false, Instr.memWords, Instr.memAddr, Option.map_some,
+          Option.toList_some, (witBPlantProps _ _).1, hcap]
       · simp only [ShadowVisits.clearForEv, ShadowVisits.clearFor, Shadow.step, Instr.flow, Shadow.at,
           List.mem_nil_iff, if_false, Instr.memWords, Instr.memAddr, Option.map_some, Option.toList_some, (witBPlantProps _ _).2.1, hans2]
-        split <;> simp only [(witBPlantProps _ _).2.1, hans2]
+        try split <;> simp only [(witBPlantProps _ _).2.1, hans2]
       · simp only [ShadowVisits.clearForEv, ShadowVisits.clearFor, Shadow.step, Instr.flow, Shadow.at,
           List.mem_nil_iff, if_false, Instr.memWords, Instr.memAddr, Option.map_some, Option.toList_some, (witBPlantProps _ _).2.1, hans3]
-        split <;> simp only [(witBPlantProps _ _).2.1, hans3]
+        try split <;> simp only [(witBPlantProps _ _).2.1, hans3]
       · simp only [ShadowVisits.clearForEv, ShadowVisits.clearFor, Shadow.step, Instr.flow, Shadow.at,
           List.mem_nil_iff, if_false, Instr.memWords, Instr.memAddr, (witBPlantProps _ _).2.2, hctl]
     · obtain ⟨p, hp1, -, -⟩ := howed
