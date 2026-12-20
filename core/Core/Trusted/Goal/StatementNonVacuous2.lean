@@ -351,13 +351,13 @@ def CodeModel.NonVacuousRest (M : CodeModel) : Prop :=
   (∃ x : Execution, ∀ i l w h e, x.event i = some (.drainDev l) →
     newestDevWriteAt x.event l w i h e → x.LiveAt w h.base h.gen ∧
     ¬ x.EndedBefore h.base h.gen i ∧
-    ¬ ∃ k, Hb x w k ∧ Hb x k i ∧ x.Loses e.ctx h k ∧
-      ∀ g, k ≤ g → g < i → ¬ x.Gives e.ctx h g) ∧
+    ¬ ∃ k, Hb x w k ∧ k < i ∧ x.Loses e.ctx h k ∧
+      (h.write = false ∨ ∀ g, k ≤ g → g < i → ¬ x.Gives e.ctx h g)) ∧
   (∃ x : Execution, ¬ ∀ i l w h e, x.event i = some (.drainDev l) →
     newestDevWriteAt x.event l w i h e → x.LiveAt w h.base h.gen ∧
     ¬ x.EndedBefore h.base h.gen i ∧
-    ¬ ∃ k, Hb x w k ∧ Hb x k i ∧ x.Loses e.ctx h k ∧
-      ∀ g, k ≤ g → g < i → ¬ x.Gives e.ctx h g) ∧
+    ¬ ∃ k, Hb x w k ∧ k < i ∧ x.Loses e.ctx h k ∧
+      (h.write = false ∨ ∀ g, k ≤ g → g < i → ¬ x.Gives e.ctx h g)) ∧
   (∃ x : Execution, ∀ i j l w h' e' h e a d, x.event i = some (.drainDev l) →
     x.event j = some (.access h e a d) → e.loc = l → e'.ctx ≠ e.ctx →
     newestDevWriteAt x.event l w i h' e' → Hb x i j ∨ Hb x j i) ∧

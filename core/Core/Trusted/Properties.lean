@@ -85,7 +85,9 @@ def Usable (s : State) (c : Ctx) (cap : Cap) : Prop :=
     the cell ended (or a drain of one queued before the end) breaks memory safety on the incoherent
     path exactly as on the coherent one, and so does a protect, a revoke, a free or a quarantine of
     the writable handle between queueing and the drain (a fresh grant of the same handle to the
-    context before the drain restores usability). On a run
+    context before the drain restores usability; B's drain clause reads the loss and the giving-back
+    back in index order, so a second loss after a giving-back bars the drain there too, whether or
+    not a happens-before path leads from it to the drain). On a run
     from an admissible start the creator field names the allocating context of every live
     cell (`creator_live` in the proofs), so its default `0` at unallocated generations
     never satisfies the free clause for a live cell. -/
