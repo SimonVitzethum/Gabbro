@@ -155,7 +155,8 @@ theorem covers_of_erase {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Ru
   rw [List.getElem?_eq_getElem hzl'] at hrz
   rw [Option.some.inj hrz] at hmsz
   obtain ⟨⟨_, cell, hcell, _, hgen⟩, _⟩ := hmsz
-  obtain ⟨n, cn, du, shp', _, hen⟩ := cells_created_kind dom run k (Nat.le_of_lt hzl') e'.loc cell hcell
+  obtain ⟨n, cn, du, shp', _, hen⟩ := cells_created_kind dom run
+      (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic) k (Nat.le_of_lt hzl') e'.loc cell hcell
   have hsz : (((State.empty dom dR).after (run.take k)).cells e'.loc).elim 1 Cell.size = cell.size := by
     rw [hcell]
     rfl
