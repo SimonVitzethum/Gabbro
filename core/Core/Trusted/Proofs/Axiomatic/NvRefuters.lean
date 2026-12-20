@@ -37,7 +37,7 @@ revoked: the would-be invariant "an outside device write never touches a revoked
 false, so the flush row (21) is load-bearing where a text wants it. -/
 theorem dmaStale_step :
     OutsideStep dmaDecl dmaHw (fun _ => true) false false dmaState (.devWrite 0 dmaCap dmaEv) := by
-  refine ⟨rfl, rfl, rfl, fun _ => ⟨List.mem_cons_self, rfl,
+  refine ⟨rfl, rfl, rfl, fun _ => Or.inl ⟨List.mem_cons_self, rfl,
     Or.inr ⟨Or.inl rfl, 512, List.mem_cons_self, ?_, ?_⟩⟩, rfl, rfl, rfl, rfl, ?_⟩
   · refine ⟨Nat.le_refl 0, ?_⟩
     show (0 : Nat) < (0 + 512 + 512 - 1) / 512 * 512
