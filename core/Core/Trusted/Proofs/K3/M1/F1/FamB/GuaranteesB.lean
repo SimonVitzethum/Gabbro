@@ -125,7 +125,7 @@ theorem f1_bGuarantees {M : CodeModel} {p : String} {head lbl ch : Nat} {qlab : 
     intro i c hh hi
     rcases hform i _ hi with heq | ⟨dd, _rd, heq⟩ | ⟨cell, w, heq⟩ | ⟨m, heq, -, -⟩ | heq |
       ⟨pc, n, cell, w, sc, ds, heq, -⟩ | ⟨l0, v, heq⟩ | ⟨cell, w, heq⟩ | ⟨l, heq⟩ | ⟨l, heq⟩ <;> cases heq
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · refine {
       wellFormed := hx.1.1
       spatial := ⟨⟨fun i hh e a d hi => (hno_access i hh e a d hi).elim,
@@ -211,10 +211,8 @@ theorem f1_bGuarantees {M : CodeModel} {p : String} {head lbl ch : Nat} {qlab : 
   · intro i d lim hlim
     rw [hmem d] at hlim
     cases hlim
-  · intro i hh e a d hi
-    exact (hno_access i hh e a d hi).elim
-  · intro i hh e hi _ _ _
-    exact (hno_devWrite i hh e hi).elim
+  · refine ⟨fun i h e a d hi _ _ _ => (hno_access i h e a d hi).elim,
+      fun i h e hi _ _ _ => (hno_devWrite i h e hi).elim⟩
   · intro i c holds hi
     exact (hno_clause i c holds hi).elim
   · refine ⟨?_, fun i c d hh a shp hi => (hno_grant i c d hh a shp hi).elim,
