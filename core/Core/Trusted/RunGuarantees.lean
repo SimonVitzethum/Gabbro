@@ -93,7 +93,7 @@ def MustPersistStep (u : Nat) (l : Loc) (k : Nat) : Prop :=
     update value — its newest pending write, or the word it leaves — is covered by the source
     clause, so no drain disjunct is needed). Torn sources are updates before the crash (`u' < k`,
     as Hb on B). -/
-def DurableImageStep (k : Nat) (img : Loc → Nat) (atomic : Bool := true) : Prop :=
+def DurableImageStep (k : Nat) (img : Loc → Nat) (atomic : Bool) : Prop :=
   match atomic with
   | true => ∀ l, (∃ u r, run[u]? = some r ∧ UpdatesStep init run u l ∧
             r.updateValue (init.after (run.take u)) (img l) ∧ u < k ∧
@@ -129,7 +129,7 @@ end
 /-- Crash images: wherever a crash comes, every durable contents it may fall back to in any order of the run's unordered
 steps satisfies the declared recovery
     invariant. -/
-def CrashImages (decl : Decl) (init : State) (run : Run) (atomic : Bool := true) : Prop :=
+def CrashImages (decl : Decl) (init : State) (run : Run) (atomic : Bool) : Prop :=
   ∀ k, run[k]? = some .crash → ∀ img, DurableImageStep init run k img atomic → decl.recover img = true
 
 /-- The guarantees of a run, as the named properties of `Properties` and `Properties2`. -/

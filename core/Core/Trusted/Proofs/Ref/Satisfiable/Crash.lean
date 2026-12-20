@@ -64,7 +64,7 @@ theorem crashRun_reads : ReadsFromRealRun (State.empty fun _ => 0) crashRun := b
     (allSteps_step True.intro (allSteps_step True.intro (allSteps_done _))))
 
 /-- The contents the crash falls back to, with every value a cache may have written back, hold `5`. -/
-theorem crashRun_consistent : CrashConsistent crashDecl (State.empty fun _ => 0) crashRun := by
+theorem crashRun_consistent : CrashConsistent crashDecl (State.empty fun _ => 0) crashRun true := by
   unfold CrashConsistent crashRun
   refine allSteps_step True.intro (allSteps_step True.intro (allSteps_step True.intro
     (allSteps_step (fun img h => ?_) (allSteps_done _))))
@@ -76,7 +76,7 @@ theorem crashRun_consistent : CrashConsistent crashDecl (State.empty fun _ => 0)
 
 /-- Every durable contents the crash may fall back to holds `5`: the write is persisted after it in program
     order, so the allocation's zero can no longer be the last durable value. -/
-theorem crashRun_images : CrashImages crashDecl (State.empty fun _ => 0) crashRun := by
+theorem crashRun_images : CrashImages crashDecl (State.empty fun _ => 0) crashRun true := by
   intro k hk img himg
   have hctx : ∀ r ∈ crashRun, r.ctx = 0 := oneCtx_of_all rfl
   have hk3 : k = 3 := by

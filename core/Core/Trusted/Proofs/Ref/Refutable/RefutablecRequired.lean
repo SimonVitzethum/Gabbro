@@ -19,7 +19,7 @@ theorem required_independent (d : Nat) :
     ∃ init run, ¬ Required init run ∧ MemorySafe init run ∧ ToctouFree init run ∧ LeakFree init run ∧
       NoDownFlow init run ∧ CryptoHygienic init run ∧ Erasure (fun _ => false) init run ∧ Confinement init run ∧
       LockDiscipline init run ∧ AskProvenance init run ∧ ConstTime d init run ∧
-      RaceFree init run ∧ BudgetsMet (fun _ => none) init run ∧ CrashConsistent trivialDecl init run ∧
+      RaceFree init run ∧ BudgetsMet (fun _ => none) init run ∧ CrashConsistent trivialDecl init run true ∧
       ClausesHold init run ∧ BoundsMet trivialDecl init run ∧ Faithful init run := by
   let step : Step := .require 0 5
   let init : State := State.empty (fun _ => 0)

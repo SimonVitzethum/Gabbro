@@ -60,7 +60,7 @@ def bExtraList (x : Execution) (P : BParams) : List Prop :=
 
 /-- Every leg of B, as the goal lists them. -/
 def bFullList (x : Execution) (P : BParams) : List Prop :=
-  GuaranteeList x P.d P.budget P.recover P.outside ++ bExtraList x P
+  GuaranteeList x P.d P.budget P.recover P.outside true ++ bExtraList x P
 
 /-- The number of legs of B. -/
 def bLegCount : Nat := 35

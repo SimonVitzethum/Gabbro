@@ -157,8 +157,8 @@ theorem runCurrent_budgetsmet : BudgetsMet runCurrent (fun _ => none) := by
 
 /-- Currency is independent: some run breaks it and satisfies all other guarantees. -/
 theorem current_independent_core :
-    (∀ j, j < guaranteeCount → j ≠ 5 → (GuaranteeList runCurrent (some 0) (fun _ => none) (fun _ => true) (fun _ => false))[j]!) ∧
-    ¬ (GuaranteeList runCurrent (some 0) (fun _ => none) (fun _ => true) (fun _ => false))[5]! := by
+    (∀ j, j < guaranteeCount → j ≠ 5 → (GuaranteeList runCurrent (some 0) (fun _ => none) (fun _ => true) (fun _ => false) true)[j]!) ∧
+    ¬ (GuaranteeList runCurrent (some 0) (fun _ => none) (fun _ => true) (fun _ => false) true)[5]! := by
   refine ⟨?_, ?_⟩
   · intro j hj hne
     have hj22 : j < 19 := hj
@@ -194,7 +194,7 @@ theorem current_independent_core :
       exact runCurrent_budgetsmet
     · show Required runCurrent
       exact required_ofList _ _ rfl
-    · show CrashConsistent runCurrent (fun _ => true)
+    · show CrashConsistent runCurrent (fun _ => true) true
       exact crash_ofList _ _ rfl
     · show LockExclusive runCurrent
       exact exclusive_ofList _ _ rfl
@@ -205,8 +205,8 @@ theorem current_independent_core :
 theorem current_independent :
     ∃ (x : Execution) (d : Option Nat) (budget : Nat → Option Nat) (recover : (Nat → Nat) → Bool)
       (outside : Gabbro.Core.Ref.Ctx → Bool),
-      (∀ j, j < guaranteeCount → j ≠ 5 → (GuaranteeList x d budget recover outside)[j]!) ∧
-      ¬ (GuaranteeList x d budget recover outside)[5]! :=
+      (∀ j, j < guaranteeCount → j ≠ 5 → (GuaranteeList x d budget recover outside true)[j]!) ∧
+      ¬ (GuaranteeList x d budget recover outside true)[5]! :=
   ⟨runCurrent, some 0, fun _ => none, fun _ => true, fun _ => false, current_independent_core⟩
 
 end Gabbro.Core.Axiomatic
