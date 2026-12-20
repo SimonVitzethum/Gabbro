@@ -345,7 +345,7 @@ def catalogue (i : Nat) : Row :=
   | 20 => ⟨"authenticLink", fun h => h.authenticLink = true⟩
   | 21 => ⟨"iommuFlush", fun h => h.iommuFlushOnRevoke = true⟩
   | 22 => ⟨"noSignals", fun h => h.noSignals = true⟩
-<  | 23 => ⟨"crypto", fun h => h.CryptoOk⟩
+  | 23 => ⟨"crypto", fun h => h.CryptoOk⟩
   | 24 => ⟨"noUndeclaredAccess", fun h => h.noUndeclaredAccess = true⟩
   | 25 => ⟨"residentPrivate", fun h => h.residentPrivate = true⟩
   | 26 => ⟨"noPhysicalObservation", fun h => h.noPhysicalObservation = true⟩
