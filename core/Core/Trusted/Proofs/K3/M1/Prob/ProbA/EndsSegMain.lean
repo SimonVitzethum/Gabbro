@@ -215,7 +215,7 @@ theorem ends_segInv {M : CodeModel} (hE : M.elaborate = elaborateText) {hw : Hw}
                   · rw [recvsBy_append]
                     simp only [CEv.emit, List.countP_cons, List.countP_nil, ↓reduceIte,
                       Bool.false_eq_true, add_zero]
-                  · intro x y vv' d' cell' w' rd' hcon
+                  · intro x y vv' d' cell' w' rd' shp hcon
                     cases hcon
               | noise cell w =>
                 cases hCStep with
@@ -231,7 +231,7 @@ theorem ends_segInv {M : CodeModel} (hE : M.elaborate = elaborateText) {hw : Hw}
                   · rw [recvsBy_append]
                     simp only [CEv.emit, List.countP_cons, List.countP_nil, ↓reduceIte,
                       Bool.false_eq_true, add_zero]
-                  · intro x y vv' d' cell' w' rd' hcon
+                  · intro x y vv' d' cell' w' rd' shp hcon
                     cases hcon
               | glitch c pc r' v cap =>
                 cases hCStep with
@@ -252,7 +252,7 @@ theorem ends_segInv {M : CodeModel} (hE : M.elaborate = elaborateText) {hw : Hw}
               simp only [CEv.emit, List.countP_nil, add_zero]
             · rw [recvsBy_append, hve1]
               simp only [CEv.emit, List.countP_nil, add_zero]
-            · intro x y vv' d' cell' w' rd' hcon
+            · intro x y vv' d' cell' w' rd' shp hcon
               rw [hve1] at hcon
               cases hcon
       | some x =>
