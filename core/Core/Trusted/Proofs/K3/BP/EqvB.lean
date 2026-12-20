@@ -45,8 +45,7 @@ theorem hb_lt_of_bounds {x : Execution} (hpo : ∀ a b, x.po a b → a < b)
       rcases h with ⟨-, -, -, -, -, -, -, -, -, -, -, -, -, -, -, hlt⟩ | h |
         ⟨-, -, -, -, hlt, -⟩ | ⟨-, -, -, -, hlt⟩ | ⟨hlt, -⟩ |
         ⟨-, -, -, -, -, -, -, -, -, -, hlt, -⟩ | ⟨-, -, -, -, -, -, -, -, hlt, -⟩ |
-        ⟨-, -, -, -, -, -, -, -, -, -, -, hlt, -, -, -⟩ | ⟨-, -, -, -, -, -, -, -, -, -, hlt, -, -, -⟩ |
-        ⟨hd1, ed1, ld1, hpdr, hj1⟩
+        ⟨-, -, -, -, -, -, -, -, -, -, -, hlt, -, -, -⟩ | ⟨-, -, -, -, -, -, -, -, -, -, hlt, -, -, -⟩
       · exact hlt
       · exact hhand _ _ h
       · exact hlt
@@ -56,7 +55,6 @@ theorem hb_lt_of_bounds {x : Execution} (hpo : ∀ a b, x.po a b → a < b)
       · exact hlt
       · exact hlt
       · exact hlt
-      · exact hpdr.2.2.2.1
   | trans _ _ ih1 ih2 => omega
 
 /-- Happens-before below the size is the same for observationally equivalent executions. -/
@@ -73,7 +71,7 @@ theorem hb_agree {x x' : Execution} (heqv : ExecEqv x x')
         exact Hb.po ((hpoeq _ _ ha hb).mp h)
     | sw h =>
         intro _ _
-        simp only [Gabbro.Core.Axiomatic.Sw, Gabbro.Core.Axiomatic.newestDevWriteAt, hev, hhandEq] at h
+        simp only [Gabbro.Core.Axiomatic.Sw, hev, hhandEq] at h
         exact Hb.sw h
     | trans h1 h2 ih1 ih2 =>
         intro ha hb
@@ -93,7 +91,7 @@ theorem hb_agree {x x' : Execution} (heqv : ExecEqv x x')
           exact Hb.po ((hpoeq _ _ (by rw [hsize]; exact ha) (by rw [hsize]; exact hb)).mpr h)
       | sw h =>
           intro _ _
-          simp only [Gabbro.Core.Axiomatic.Sw, Gabbro.Core.Axiomatic.newestDevWriteAt, ← hev, ← hhandEq] at h
+          simp only [Gabbro.Core.Axiomatic.Sw, ← hev, ← hhandEq] at h
           exact Hb.sw h
       | trans h1 h2 ih1 ih2 =>
           intro ha hb

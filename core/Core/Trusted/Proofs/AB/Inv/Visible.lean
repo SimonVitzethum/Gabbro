@@ -40,13 +40,11 @@ structure VisInv (s : State) (evs : List Ev) : Prop where
   word : ∀ l, s.word l = valueIn evs (visibleUpdate s.durRegion evs l)
   durable : ∀ l, s.durable l = valueIn evs (durableUpdate s.durRegion evs l)
   labels : ∀ b, (s.cells b).map cellKey = lastKeyAt evs b evs.length
-  pending : ∀ l c via ev, s.devPending.find? (fun p => p.2.2.loc = l) = some (c, via, ev) →
+  pending : ∀ l c ev, s.devPending.find? (fun p => p.2.loc = l) = some (c, ev) →
     ∃ (w : Nat) (h : Handle) (e : Event), evs[w]? = some (Ev.devWrite h e) ∧ e.kind.writes = true ∧
       e.loc = l ∧ e.value = ev.value ∧
-      (∀ (w' : Nat) (h' : Handle) (e' : Event), w < w' → evs[w']? = some (Ev.devWrite h' e') →
-        e'.loc ≠ l ∨ e'.kind.writes ≠ true) ∧
-      (∀ k, w < k → k < evs.length → evs[k]? ≠ some (Ev.drainDev l)) ∧
-      ∀ k, w < k → k < evs.length → evs[k]? ≠ some Ev.crash
+      ∀ (w' : Nat) (h' : Handle) (e' : Event), w < w' → evs[w']? = some (Ev.devWrite h' e') →
+        e'.loc ≠ l ∨ e'.kind.writes ≠ true
 
 theorem visibleUpdate_lt {dur : Option (Nat × Nat)} {evs : List Ev} {l : Loc} {u : Nat}
     (h : visibleUpdate dur evs l = some u) : u < evs.length :=

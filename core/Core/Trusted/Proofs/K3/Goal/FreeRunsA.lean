@@ -279,7 +279,7 @@ theorem p0InvFree_init {s : State} {ctl : Ctx → Ctl} (hs : AdmissibleStart s)
     simp only [State.inDurable, hdurNone]
   refine ⟨⟨fun c => congrFun hstarted c, fun c => congrFun hended c, fun c => ?_, fun c => ?_,
     fun l => congrFun hcells l, fun l => ?_, fun l => ?_, hdurNone, hasked, haskedBy, hprompted,
-    hdirty, (fun p hp => by rw [hreceived] at hp; cases hp), hdevPending.1⟩, ?_, ?_, ?_⟩
+    hdirty, (fun p hp => by rw [hreceived] at hp; cases hp), hdevPending⟩, ?_, ?_, ?_⟩
   · exact (congrFun hdom c).trans (hdomains c)
   · exact (congrFun hstartDom c).trans ((congrFun hdom c).trans (hdomains c))
   · rw [congrFun hword l]
@@ -337,18 +337,6 @@ theorem allowedFree_ne_endCtx {r : Step} (hr : AllowedStepFree r) {c : Ctx} : r 
 /-- An allowed free-start step switches no domain. -/
 theorem allowedFree_ne_switchDomain {r : Step} (hr : AllowedStepFree r) {c : Ctx} {d : Domain} :
     r ≠ .switchDomain c d := by
-  rcases hr with ⟨m, rfl, -⟩ | ⟨d, _rd, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨m, rfl, -, -⟩ | rfl | ⟨l, rfl⟩ |
-    ⟨pc, n, cell, w, sc, ds, rfl⟩ | ⟨cell, w, rfl⟩ <;> intro h <;> cases h
-
-/-- A free allowed step drains no device write. -/
-theorem allowedFree_ne_drainDev {r : Step} (hr : AllowedStepFree r) {l : Loc} :
-    r ≠ .drainDev l := by
-  rcases hr with ⟨m, rfl, -⟩ | ⟨d, _rd, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨m, rfl, -, -⟩ | rfl | ⟨l, rfl⟩ |
-    ⟨pc, n, cell, w, sc, ds, rfl⟩ | ⟨cell, w, rfl⟩ <;> intro h <;> cases h
-
-/-- A free allowed step is no device write. -/
-theorem allowedFree_ne_devWrite {r : Step} (hr : AllowedStepFree r) {c : Ctx} {via : Cap} {ev : Event} :
-    r ≠ .devWrite c via ev := by
   rcases hr with ⟨m, rfl, -⟩ | ⟨d, _rd, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨m, rfl, -, -⟩ | rfl | ⟨l, rfl⟩ |
     ⟨pc, n, cell, w, sc, ds, rfl⟩ | ⟨cell, w, rfl⟩ <;> intro h <;> cases h
 
