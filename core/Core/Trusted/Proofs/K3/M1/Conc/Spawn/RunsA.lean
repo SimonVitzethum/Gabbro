@@ -102,9 +102,9 @@ theorem sjInv_init : SjInv (codeInit (elaborateText p_spawnjoin)
     (domainsOfText p_spawnjoin) none) := by
   obtain ⟨-, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, hdomains, -⟩ :=
     pSpawnJoin_declAt
-  have hpc0 : (Ctl.init (elaborateText p_spawnjoin) 0).pc = 4 := by
+  have hpc0 : (Ctl.init (elaborateText p_spawnjoin) 0).pc = pSpawnJoinD.length := by
     simp only [Ctl.init, pSpawnJoin_entry_all, show ¬ ((0 : Nat) = 1) by omega, ↓reduceIte]
-  have hpc1 : (Ctl.init (elaborateText p_spawnjoin) 1).pc = 11 := by
+  have hpc1 : (Ctl.init (elaborateText p_spawnjoin) 1).pc = pSpawnJoinD.length + 7 := by
     simp only [Ctl.init, pSpawnJoin_entry_all, ↓reduceIte]
   refine ⟨?_, ?_, ?_, ?_, ?_, hpc1, ?_, ?_⟩
   · show SJRefInv (State.empty (domainsOfText p_spawnjoin) none)
@@ -116,17 +116,17 @@ theorem sjInv_init : SjInv (codeInit (elaborateText p_spawnjoin)
   · intro h
     exfalso
     have hpc0' : ((codeInit (elaborateText p_spawnjoin) (domainsOfText p_spawnjoin)
-        none).ctl 0).pc = 4 := hpc0
+        none).ctl 0).pc = pSpawnJoinD.length := hpc0
     rw [hpc0'] at h
     rcases h with h | h | h | h <;> omega
   · intro h
     exfalso
     have hpc0' : ((codeInit (elaborateText p_spawnjoin) (domainsOfText p_spawnjoin)
-        none).ctl 0).pc = 4 := hpc0
+        none).ctl 0).pc = pSpawnJoinD.length := hpc0
     rw [hpc0'] at h
     rcases h with h | h | h | h | h | h <;> omega
   · intro c hc
-    show (Ctl.init (elaborateText p_spawnjoin) c).pc = 4
+    show (Ctl.init (elaborateText p_spawnjoin) c).pc = pSpawnJoinD.length
     simp only [Ctl.init, pSpawnJoin_entry_all, hc.2, ↓reduceIte]
   · intro c r
     have hreg : (Ctl.init (elaborateText p_spawnjoin) c).reg r = 0 := rfl
