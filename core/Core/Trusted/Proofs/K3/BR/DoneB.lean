@@ -1,6 +1,7 @@
 module
 
 public import Core.Trusted.Proofs.K3.BR.PhaseCorrB
+public import Core.Trusted.Proofs.K3.BR.SuffixB
 
 @[expose] public section
 
@@ -116,6 +117,8 @@ theorem mb0_step_cases {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = fals
       l = (some (e.untimed, e.shown (fun _ => false) none s) : Option (MB0 h).Label) ∧
       M0.execsB p0 {h with isolated := fun _ => false, wall := w} x ∧
       x.StartsWithUntimed (s ++ [e]) ∧ BEventForm e.untimed ∧
+      (phaseOf s = .p0 → ∀ ev, (ev = .send 0 ⟨0, 0, 0⟩ 0 false none ∨
+        ∃ cell wv, ev = .touch 0 cell wv) → e.untimed ≠ ev) ∧
       (NextForm (phaseOf s) e.untimed ∨ (∃ cell wv, e.untimed = .noise cell wv) ∨
         (∃ lv, e.untimed = .writeBack lv) ∨ ∃ lv, e.untimed = .drainDev lv) := by
   obtain ⟨e, x, hxB, hstart, rfl, rfl⟩ := hstep
@@ -148,7 +151,33 @@ theorem mb0_step_cases {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = fals
   have hformU : BEventForm e.untimed := by
     rw [heu]
     exact bEventForm_untimed hform_evx
-  refine ⟨e, x, w, rfl, rfl, hx, hstart, hformU, ?_⟩
+  have hnot : phaseOf s = .p0 → ∀ ev, (ev = .send 0 ⟨0, 0, 0⟩ 0 false none ∨
+      ∃ cell wv, ev = .touch 0 cell wv) → e.untimed ≠ ev := by
+    intro hphase ev hev hEq
+    have hevxu : evx.untimed = ev := heu.symm.trans hEq
+    have hevx : evx = ev := by
+      rcases hev with rfl | ⟨cell, wv, rfl⟩ <;> cases evx <;> first
+        | exact hevxu
+        | (simp only [Ev.untimed, reduceCtorEq] at hevxu)
+    subst hevx
+    have hcond : ev.ctx = 0 ∧ ev.ofHw = false := by
+      rcases hev with rfl | ⟨cell, wv, rfl⟩ <;> exact ⟨rfl, rfl⟩
+    have hmem : (s.length, ev) ∈ evs := hEv.1 _ _ hevx (Or.inl hcond)
+    obtain ⟨φ', t', hb, hφ'eq, hth', hnext⟩ :=
+      thread_trim_head (hw := {h with isolated := fun _ => false, wall := w}) hc hThread .p0
+        (bPhaseOf_init 0) hsorted s.length
+    have hEq2 : phaseAfter .p0 (evs.filter (fun p => decide (p.1 < s.length))) =
+        phaseOf s := phaseAfter_eq_phaseOf hf hc ⟨w, hx⟩ hstart_s hEv hsorted
+    rcases hφ'eq with h1 | ⟨h1, h2⟩
+    · have hφ'p0 : φ' = .p0 := (h1.trans hEq2).trans hphase
+      subst hφ'p0
+      exact p0_suffix_no_send_touch hb hth' (hsorted.filter _)
+        (fun a ha => of_decide_eq_true (List.mem_filter.mp ha).2)
+        (List.mem_filter.mpr ⟨hmem, decide_eq_true (le_refl _)⟩) hev (Or.inl rfl)
+    · subst h2
+      rcases hnext with ⟨d, rfl⟩ | ⟨m, rfl⟩ | rfl <;>
+        rcases hev with h1 | ⟨cell, wv, h1⟩ <;> exact nomatch h1
+  refine ⟨e, x, w, rfl, rfl, hx, hstart, hformU, hnot, ?_⟩
   rcases hform_evx with rfl | ⟨d, rd, rfl⟩ | ⟨cell, wv, rfl⟩ | ⟨m, rfl, -, -⟩ | rfl |
     ⟨pc, nw, cell, wv, sc, ds, rfl, -⟩ | ⟨cell, wv, rfl⟩ | ⟨lv, rfl⟩ | ⟨lv, rfl⟩
   · have hcond : (Ev.send 0 ⟨0, 0, 0⟩ 0 false none).ctx = 0 ∧
