@@ -172,7 +172,7 @@ theorem agree_holdWithin {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : R
         subst htK'
         have := hKnot _ het
         cases this
-    have hheld := held_forward hld hri (by omega : i < K + 1) (by omega) hnc' hnr'
+    have hheld := held_forward hld hres hri (by omega : i < K + 1) (by omega) hnc' hnr'
     -- no acquisition of the lock between `i` and `K`
     have hnoacq : ∀ a, i + 1 ≤ a → a < i + 1 + (K - i) → ∀ c' r', run[a]? ≠ some (.lockAcquire c' l r') := by
       intro a h1 h2 c' r' ha
