@@ -44,7 +44,6 @@ theorem visInv_step {s : State} {evs : List Ev} (r : Step) (hv : VisInv s evs) (
     | _ =>
       simp only [lastCreationAt, get_snoc_eq, hread]
       rw [lastCreationAt_snoc (Nat.le_refl _), ← hv.creator b]
-    exact labels_step s evs r hres b
   · intro l c via0 E hf
     cases r with
     | devWrite c0 via ev =>
@@ -164,7 +163,7 @@ theorem visInv_step {s : State} {evs : List Ev} (r : Step) (hv : VisInv s evs) (
             subst hkeq
             rw [get_snoc_eq] at hkEv
             simp only [readStep] at hkEv
-            cases hkEv
+            exact absurd (Ev.drainDev.inj (Option.some.inj hkEv)) hl
         · intro k hk1 hk2 hkEv
           by_cases hkn : k < evs.length
           · exact hnoc k hk1 hkn (by rw [get_snoc_lt hkn] at hkEv; exact hkEv)
@@ -175,7 +174,7 @@ theorem visInv_step {s : State} {evs : List Ev} (r : Step) (hv : VisInv s evs) (
             subst hkeq
             rw [get_snoc_eq] at hkEv
             simp only [readStep] at hkEv
-            cases hkEv
+            exact absurd (Ev.drainDev.inj (Option.some.inj hkEv)) hl
     | resetDev d =>
       cases hf
     | crash =>
