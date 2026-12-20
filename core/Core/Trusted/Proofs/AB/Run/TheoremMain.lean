@@ -385,7 +385,7 @@ theorem readX_executionOf {code : Code} {decl : Decl} {hw : Hw} {dom : Ctx → D
                 have hconf' : decl.outside c = false := hconf
                 exact absurd hc hconf'
         refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨_, _, _, _, _, _, hep, ?_, hpos, hpb, hps, hbnd,
-⟨hgen, hlab, hdomc⟩
+          ⟨hgen, hlab, hdomc⟩⟩))))
         exact fun b n hd => hdr b n ((empty_after_durRegion _ _ _).trans hd)
       | grant c' d cap a shp =>
         rw [hr] at ho hctx hep
@@ -428,10 +428,8 @@ theorem readX_executionOf {code : Code} {decl : Decl} {hw : Hw} {dom : Ctx → D
             simp only [List.foldl_cons, List.map_cons]
             rw [ih, createdLabelAt_after_take p.1 (Nat.le_of_lt hpl) cap]
         exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨c' , _, _, hep, hout', hnoSig,
-          (heldList_read dom dom _ c' (Nat.le_of_lt hpl)).symm, by
-            rw [hshpA, heldList_read dom dom _ c' (Nat.le_of_lt hpl)]
-            congr 1
-            exact hfold _ _⟩)))))))
+          (heldList_read dom dom _ c' (Nat.le_of_lt hpl)).symm,
+          (by rw [hshpA, heldList_read dom dom _ c' (Nat.le_of_lt hpl)]; congr 1; exact hfold _ _)⟩)))))))
       | flushDev o loc gen =>
         rw [hr] at hep hctx
         have hoc : o = c := hctx
