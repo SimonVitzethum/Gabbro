@@ -126,12 +126,12 @@ theorem xEr_noHb2 : ∀ a b, Hb xEr a b → a = 3 → False := by
       all_goals first
         | (rcases xEr_cases 3 _ hx with ⟨h, _⟩ | ⟨h, _⟩ | ⟨h, _⟩ | ⟨_, heq⟩ | ⟨h, _⟩ <;> first | omega | cases heq
            done)
-        | (rcases hy with hy | hy <;> rcases xEr_cases j _ hy with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq)
+        | (rcases hy with hy | hy <;> rcases xEr_cases j _ hy with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> simp only [reduceCtorEq] at heq)
     · rcases xEr_cases 3 _ hx with ⟨h, _⟩ | ⟨h, _⟩ | ⟨h, _⟩ | ⟨_, heq⟩ | ⟨h, _⟩ <;> first | omega | cases heq
     · rcases xEr_cases 3 _ hx with ⟨h, _⟩ | ⟨h, _⟩ | ⟨h, _⟩ | ⟨_, heq⟩ | ⟨h, _⟩ <;> first | omega | cases heq
-    · rcases hy with hy | hy <;> rcases xEr_cases _ _ hy with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
+    · rcases xEr_cases _ _ hy with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
     · rcases xEr_cases 3 _ hx with ⟨h, _⟩ | ⟨h, _⟩ | ⟨h, _⟩ | ⟨_, heq⟩ | ⟨h, _⟩ <;> first | omega | cases heq
-    · rcases hy with hy | hy <;> rcases xEr_cases _ _ hy with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
+    · rcases xEr_cases _ _ hy with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
     · rcases xEr_cases 3 _ hx with ⟨h, _⟩ | ⟨h, _⟩ | ⟨h, _⟩ | ⟨_, heq⟩ | ⟨h, _⟩ <;> first | omega | cases heq
     · rcases xEr_cases 3 _ hx with ⟨h, _⟩ | ⟨h, _⟩ | ⟨h, _⟩ | ⟨_, heq⟩ | ⟨h, _⟩ <;> first | omega | cases heq
     · rcases xEr_cases 3 _ hx with ⟨h, _⟩ | ⟨h, _⟩ | ⟨h, _⟩ | ⟨_, heq⟩ | ⟨h, _⟩ <;> first | omega | cases heq
@@ -168,22 +168,11 @@ theorem xEr_temporal : Temporal xEr := by
 
   · rcases xEr_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
 
-theorem xEr_guarantees {o : Gabbro.Core.Ref.Ctx → Bool} : ∀ j, j < guaranteeCount →
-    (GuaranteeList xEr (some 0) (fun _ => none) (fun _ => true) o)[j]! := by
-  intro j hj
-  have hj' : j < 19 := hj
-  interval_cases j
-  · exact ofList_wf _ _ xEr_sw
-  · show Spatial xEr
-    refine ⟨?_, spatialCompare_ofList _ _ rfl⟩
-    intro i h e a d hi
-    rcases xEr_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨rfl, heq⟩ | ⟨_, heq⟩ <;> cases heq
-    exact ⟨fun hw => (by cases hw), by show (0 : Nat) < 2 ^ 64; omega, 1, 1, 0, 0, .data, 0, Or.inl ⟨0, 0, _, _, rfl⟩, le_rfl, (by show (0:ℕ) < 0 + 1; omega), (by omega), (by show (0 : Nat) + 1 ≤ 2 ^ 64; omega), fun _ h => by cases h⟩
     refine ⟨⟨?_, ?_⟩, spatialCompare_ofList _ _ rfl⟩
     · intro i h e a d hi
       rcases xEr_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨rfl, heq⟩ | ⟨_, heq⟩ <;> cases heq
       exact ⟨fun hw => (by cases hw), by show (0 : Nat) < 2 ^ 64; omega, 1, 1, 0, 0, .data, 0,
-        ⟨0, 0, _, _, rfl⟩, le_rfl, (by show (0:ℕ) < 0 + 1; omega), (by omega),
+        Or.inl ⟨0, 0, _, _, rfl⟩, le_rfl, (by show (0:ℕ) < 0 + 1; omega), (by omega),
         (by show (0 : Nat) + 1 ≤ 2 ^ 64; omega), fun _ h => by cases h⟩
     · intro i h e hi
       rcases xEr_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
@@ -268,7 +257,7 @@ theorem xEr_guarantees {o : Gabbro.Core.Ref.Ctx → Bool} : ∀ j, j < guarantee
     intro i c m ch r a hi
     rcases xEr_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
   · show CryptoHygiene xEr
-    refine ⟨fun i h e a d hi n size owner label purpose hc => ?_, fun i c key nonce purpose algo d _ hi => ?_,
+    refine ⟨fun i h e a d hi n size owner label purpose hc => ?_, fun i c key nonce purpose algo d hc hi => ?_,
       fun i c key dest hi => ?_, fun i c a b dur fa fb hi => ?_,
       fun i c key dest j h e a d hi => ?_, fun i c key dest j c' a b dur fa fb hi => ?_,
       ⟨fun i c key dest j c' hh hi => ?_, fun i hi => ?_⟩⟩

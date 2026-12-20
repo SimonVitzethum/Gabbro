@@ -538,7 +538,7 @@ theorem updates_to_upd (hpre : ∀ i, i < evs.length → R[i]? = evs[i]?) (hfres
                   cases hwv : e'.kind.writes with
                   | false => rfl
                   | true => exact absurd hwv hwk'
-                simp only [hwf, Bool.and_false, Bool.not_false]
+                simp only [hwf, Bool.and_false, Bool.false_and, Bool.not_false]
             · simp only [decide_eq_false hwlt, Bool.false_and, Bool.not_false]
           | _ => rfl
       · apply List.all_eq_true.mpr
@@ -606,7 +606,7 @@ theorem updates_to_upd (hpre : ∀ i, i < evs.length → R[i]? = evs[i]?) (hfres
         · exact (hno i c' sz' g' o' l' k' p' d' y' q' h1 h2).2 content ((hpre i (by omega)).trans hev)
     rw [hlast]
     simp only [Bool.and_eq_true]
-    exact ⟨trivial, decide_eq_true h2⟩
+    exact ⟨decide_eq_true trivial, decide_eq_true h2⟩
   · cases hfault with
     | intro v hf =>
       have hf' : evs[u]? = some (.fault l v) := by rw [← hx]; exact hf
