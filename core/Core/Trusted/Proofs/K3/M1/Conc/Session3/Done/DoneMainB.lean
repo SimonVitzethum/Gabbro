@@ -23,10 +23,10 @@ open Gabbro.Core.Goal
 
 /-- The take provider for the ask and jump wrappers: in any take mode, a
     control at the take extends to a send. -/
-theorem sess_take_provider {M : CodeModel} {txt : String} (F : SessFacts M txt)
+theorem sess_take_provider {M : CodeModel} {txt : String} {base : Nat} (F : SessFacts M txt base)
     {hw : Hw} :
-    ∀ {L' : List Ev} {u' : TCtl}, (∀ e ∈ L', SessBEventForm e) →
-      SessTakeMode L' → SessBInv u' → u'.owed = none → u'.pc = 5 →
+    ∀ {L' : List Ev} {u' : TCtl}, (∀ e ∈ L', SessBEventForm base e) →
+      SessTakeMode L' → SessBInv base u' → u'.owed = none → u'.pc = base + 1 →
       ∃ tail, Thread (Execution.ofList (L' ++ tail) (M.initDom txt) none)
           (M.code txt) hw 0 u' (idxList L'.length tail) ∧
         (∀ e ∈ tail, SessYEvForm e) ∧
@@ -50,9 +50,9 @@ theorem sess_take_provider {M : CodeModel} {txt : String} (F : SessFacts M txt)
 
 /-- Appending to a finished thread of the session body: the events to its
     next send extend it in the appended execution. -/
-theorem sess_thread_done_append_send {M : CodeModel} {txt : String} (F : SessFacts M txt)
-    {hw : Hw} {y : Execution} (hL : ∀ e ∈ evList y, SessBEventForm e)
-    (hmode : SessTakeMode (evList y)) {t : TCtl} (ht : SessBInv t) :
+theorem sess_thread_done_append_send {M : CodeModel} {txt : String} {base : Nat} (F : SessFacts M txt base)
+    {hw : Hw} {y : Execution} (hL : ∀ e ∈ evList y, SessBEventForm base e)
+    (hmode : SessTakeMode (evList y)) {t : TCtl} (ht : SessBInv base t) :
     ∃ (tu : TCtl) (tail : List Ev),
       CtrlRel t tu ∧
       Thread (Execution.ofList (evList y ++ tail) (M.initDom txt) none)
@@ -60,7 +60,7 @@ theorem sess_thread_done_append_send {M : CodeModel} {txt : String} (F : SessFac
       (∀ e ∈ tail, SessYEvForm e) ∧
       ∃ (k : Nat) (v : Nat), tail[k]? = some (Ev.send 0 ⟨0, 0, v⟩ 0 false none) ∧ v < 2 ^ 64 := by
   obtain ⟨hreg, hreg2, hlab, hmsgLab, hctl, hmsg, hmsg1, howed⟩ := ht
-  have ht' : SessBInv t := ⟨hreg, hreg2, hlab, hmsgLab, hctl, hmsg, hmsg1, howed⟩
+  have ht' : SessBInv base t := ⟨hreg, hreg2, hlab, hmsgLab, hctl, hmsg, hmsg1, howed⟩
   rcases howed with ⟨h0, hpc | hpc | hpc | hpc | hpc⟩ |
     ⟨qd, h0, hins, htkf, hpc⟩ | ⟨qd, h0, -, htk0, hpc⟩ |
     ⟨qd, h0, hins, htkf, hpc⟩ | ⟨qd, h0, -, htk0, hpc⟩ |
@@ -118,7 +118,7 @@ theorem sess_thread_done_append_send {M : CodeModel} {txt : String} (F : SessFac
       have hL' : ∀ e ∈ evList y ++ [.tick 0 (hw.dur qd.ins (cellFold qd.cell (evList y)) qd.view)
           qd.ins.readsArrival,
           .touch 0 qd.cell (hw.touch (cellFold qd.cell (evList y)) qd.ins qd.touch)],
-          SessBEventForm e := by
+          SessBEventForm base e := by
         intro e he
         rcases List.mem_append.mp he with h | h
         · exact hL e h
@@ -146,7 +146,7 @@ theorem sess_thread_done_append_send {M : CodeModel} {txt : String} (F : SessFac
     · have hu1 : SessBInv { t with owed := none } := sessBInv_touch ht' h0 htk0
       have hL' : ∀ e ∈ evList y ++ [.touch 0 qd.cell
           (hw.touch (cellFold qd.cell (evList y)) qd.ins qd.touch)],
-          SessBEventForm e := by
+          SessBEventForm base e := by
         intro e he
         rcases List.mem_append.mp he with h | h
         · exact hL e h
@@ -174,7 +174,7 @@ theorem sess_thread_done_append_send {M : CodeModel} {txt : String} (F : SessFac
       have hL' : ∀ e ∈ evList y ++ [.tick 0 (hw.dur qd.ins (cellFold qd.cell (evList y)) qd.view)
           qd.ins.readsArrival,
           .touch 0 qd.cell (hw.touch (cellFold qd.cell (evList y)) qd.ins qd.touch)],
-          SessBEventForm e := by
+          SessBEventForm base e := by
         intro e he
         rcases List.mem_append.mp he with h | h
         · exact hL e h
@@ -203,7 +203,7 @@ theorem sess_thread_done_append_send {M : CodeModel} {txt : String} (F : SessFac
     · have hu1 : SessBInv { t with owed := none } := sessBInv_touch ht' h0 htk0
       have hL' : ∀ e ∈ evList y ++ [.touch 0 qd.cell
           (hw.touch (cellFold qd.cell (evList y)) qd.ins qd.touch)],
-          SessBEventForm e := by
+          SessBEventForm base e := by
         intro e he
         rcases List.mem_append.mp he with h | h
         · exact hL e h
@@ -234,7 +234,7 @@ theorem sess_thread_done_append_send {M : CodeModel} {txt : String} (F : SessFac
       have hL' : ∀ e ∈ evList y ++ [.tick 0 (hw.dur qd.ins (cellFold qd.cell (evList y)) qd.view)
           qd.ins.readsArrival,
           .touch 0 qd.cell (hw.touch (cellFold qd.cell (evList y)) qd.ins qd.touch)],
-          SessBEventForm e := by
+          SessBEventForm base e := by
         intro e he
         rcases List.mem_append.mp he with h | h
         · exact hL e h
@@ -258,7 +258,7 @@ theorem sess_thread_done_append_send {M : CodeModel} {txt : String} (F : SessFac
     · have hu1 : SessBInv { t with owed := none } := sessBInv_touch ht' h0 htk0
       have hL' : ∀ e ∈ evList y ++ [.touch 0 qd.cell
           (hw.touch (cellFold qd.cell (evList y)) qd.ins qd.touch)],
-          SessBEventForm e := by
+          SessBEventForm base e := by
         intro e he
         rcases List.mem_append.mp he with h | h
         · exact hL e h
@@ -284,7 +284,7 @@ theorem sess_thread_done_append_send {M : CodeModel} {txt : String} (F : SessFac
       have hL' : ∀ e ∈ evList y ++ [.tick 0 (hw.dur qd.ins (cellFold qd.cell (evList y)) qd.view)
           qd.ins.readsArrival,
           .touch 0 qd.cell (hw.touch (cellFold qd.cell (evList y)) qd.ins qd.touch)],
-          SessBEventForm e := by
+          SessBEventForm base e := by
         intro e he
         rcases List.mem_append.mp he with h | h
         · exact hL e h
@@ -314,7 +314,7 @@ theorem sess_thread_done_append_send {M : CodeModel} {txt : String} (F : SessFac
     · have hu1 : SessBInv { t with owed := none } := sessBInv_touch ht' h0 htk0
       have hL' : ∀ e ∈ evList y ++ [.touch 0 qd.cell
           (hw.touch (cellFold qd.cell (evList y)) qd.ins qd.touch)],
-          SessBEventForm e := by
+          SessBEventForm base e := by
         intro e he
         rcases List.mem_append.mp he with h | h
         · exact hL e h
@@ -344,7 +344,7 @@ theorem sess_thread_done_append_send {M : CodeModel} {txt : String} (F : SessFac
       have hL' : ∀ e ∈ evList y ++ [.tick 0 (hw.dur qd.ins (cellFold qd.cell (evList y)) qd.view)
           qd.ins.readsArrival,
           .touch 0 qd.cell (hw.touch (cellFold qd.cell (evList y)) qd.ins qd.touch)],
-          SessBEventForm e := by
+          SessBEventForm base e := by
         intro e he
         rcases List.mem_append.mp he with h | h
         · exact hL e h
@@ -372,7 +372,7 @@ theorem sess_thread_done_append_send {M : CodeModel} {txt : String} (F : SessFac
     · have hu1 : SessBInv { t with owed := none } := sessBInv_touch ht' h0 htk0
       have hL' : ∀ e ∈ evList y ++ [.touch 0 qd.cell
           (hw.touch (cellFold qd.cell (evList y)) qd.ins qd.touch)],
-          SessBEventForm e := by
+          SessBEventForm base e := by
         intro e he
         rcases List.mem_append.mp he with h | h
         · exact hL e h

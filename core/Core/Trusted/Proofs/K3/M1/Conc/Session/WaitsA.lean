@@ -156,7 +156,7 @@ theorem sessWaitLabel_notBroken {dA cA wA dB cB wB : Nat} {s k : Nat}
 /-- The caller after its ask waits on the callee: at `take`, nothing received, register
     `0` holding the asked question `0`, fed by the wire out of program `1`. -/
 theorem sessWaitsOnA {M : CodeModel} (hE : M.elaborate = elaborateText)
-    {vA : CSys} (hinvA : SessInv vA) (hpcA : (vA.ctl 0).pc = 5)
+    {vA : CSys} (hinvA : SessInv pSessAD.length vA) (hpcA : (vA.ctl 0).pc = pSessAD.length + 1)
     (hrecA : vA.ref.received = (M.init p_sessA).ref.received)
     (hregA : (vA.ctl 0).reg 0 = 0) :
     WaitsOn sessWiring (M.code p_sessA) 0 1 vA 0 := by
@@ -180,7 +180,7 @@ theorem sessWaitsOnA {M : CodeModel} (hE : M.elaborate = elaborateText)
 
 /-- The callee after its ask waits on the caller, dually. -/
 theorem sessWaitsOnB {M : CodeModel} (hE : M.elaborate = elaborateText)
-    {vB : CSys} (hinvB : SessInv vB) (hpcB : (vB.ctl 0).pc = 5)
+    {vB : CSys} (hinvB : SessInv pSessBD.length vB) (hpcB : (vB.ctl 0).pc = pSessBD.length + 1)
     (hrecB : vB.ref.received = (M.init p_sessB).ref.received)
     (hregB : (vB.ctl 0).reg 0 = 0) :
     WaitsOn sessWiring (M.code p_sessB) 1 0 vB 0 := by

@@ -16,11 +16,11 @@ open Gabbro.Core.Axiomatic
   environment receive, crash or write-back, a transient run at a body address, or
   noise; the invariant is preserved. The acting case is in `StepsActA.lean`.
 -/
-theorem cstep_sess_class {M : CodeModel} {txt : String}
-    (F : SessFacts M txt) {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
-    {u : CSys} (hu : SessInv u) {e : Option CEv} {v : CSys}
+theorem cstep_sess_class {M : CodeModel} {txt : String} {base : Nat}
+    (F : SessFacts M txt base) {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
+    {u : CSys} (hu : SessInv base u) {e : Option CEv} {v : CSys}
     (hstep : CStep (M.code txt) (M.decl txt) h u e v) :
-    SessInv v ∧ SessEvForm u e ∧ (∀ st ∈ CEv.emit e, AllowedStepSess st) := by
+    SessInv base v ∧ SessEvForm base u e ∧ (∀ st ∈ CEv.emit e, AllowedStepSess st) := by
   have hu0 := hu
   obtain ⟨href, hpcInv, hpcOther, hctlInv, hbaseCorr, haftInv, htakenLe, hmsgMem,
     hsendCorr⟩ := hu
@@ -66,11 +66,11 @@ theorem cstep_sess_class {M : CodeModel} {txt : String}
         Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl)))))),
         allowed_emit_sess (u := u) ?_⟩
       · refine Or.inl ?_
-        show (Ctl.init (M.code txt) 0).pc = 4
+        show (Ctl.init (M.code txt) 0).pc = base
         simp only [Ctl.init, F.entryEq 0]
       · intro c _
         refine ⟨?_, hctlInit c⟩
-        show (Ctl.init (M.code txt) c).pc = 4
+        show (Ctl.init (M.code txt) c).pc = base
         simp only [Ctl.init, F.entryEq c]
       · refine ⟨fun r _ => rfl, pow_pos (show (0 : Nat) < 2 by omega) 64, fun _ => rfl,
           fun _ => rfl, fun _ => rfl, fun _ => rfl, fun _ => rfl, rfl, fun r _ => rfl,
@@ -82,8 +82,8 @@ theorem cstep_sess_class {M : CodeModel} {txt : String}
       · intro _
         exact ⟨rfl, rfl, rfl, rfl, rfl⟩
       · intro hle
-        change 5 ≤ (Ctl.init (M.code txt) 0).pc at hle
-        have hpcv : (Ctl.init (M.code txt) 0).pc = 4 := by
+        change base + 1 ≤ (Ctl.init (M.code txt) 0).pc at hle
+        have hpcv : (Ctl.init (M.code txt) 0).pc = base := by
           simp only [Ctl.init, F.entryEq 0]
         omega
       · exact Nat.zero_le _
@@ -92,12 +92,12 @@ theorem cstep_sess_class {M : CodeModel} {txt : String}
         simp only [Ctl.init] at hm
         cases hm
       · intro hbad
-        have hpcv : (Ctl.init (M.code txt) 0).pc = 4 := by
+        have hpcv : (Ctl.init (M.code txt) 0).pc = base := by
           simp only [Ctl.init, F.entryEq 0]
         rcases hbad with hbad | hbad
-        · change (Ctl.init (M.code txt) 0).pc = 7 at hbad
+        · change (Ctl.init (M.code txt) 0).pc = base + 3 at hbad
           omega
-        · change (Ctl.init (M.code txt) 0).pc = 8 at hbad
+        · change (Ctl.init (M.code txt) 0).pc = base + 4 at hbad
           omega
       · refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl))))))
     · have href2 : SessRefInv (Step.apply u.ref (.writeBack l)) :=

@@ -22,20 +22,20 @@ open Gabbro.Core.Axiomatic
 
 /-- An acting step from a generalised invariant state is the instruction at
     its address, with its visibility. -/
-theorem act_form_sessGen {M : CodeModel} {txt : String} {outFirst : Bool}
-    (F : SessGenFacts outFirst M txt) {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
-    {u : CSys} (hu : SessGenInv outFirst u) {e : Option CEv} {v : CSys}
+theorem act_form_sessGen {M : CodeModel} {txt : String} {base : Nat} {outFirst : Bool}
+    (F : SessGenFacts outFirst base M txt) {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
+    {u : CSys} (hu : SessGenInv outFirst base u) {e : Option CEv} {v : CSys}
     (hs : CStep (M.code txt) (M.decl txt) h u e v)
     {c : Ctx} {r : Option Step} {vv : Bool} {d cell w : Nat} {rd : Bool}
     (he : e = some (.act c r vv d cell w rd)) :
-    c = 0 ∧ (((u.ctl 0).pc = 4 ∧ r = some (.ask 0 0) ∧ vv = true) ∨
-      ((u.ctl 0).pc = 4 ∧ (∃ vv2, r = some (.send 0 ⟨0, 0, vv2⟩ 0 false none)) ∧
+    c = 0 ∧ (((u.ctl 0).pc = base ∧ r = some (.ask 0 0) ∧ vv = true) ∨
+      ((u.ctl 0).pc = base ∧ (∃ vv2, r = some (.send 0 ⟨0, 0, vv2⟩ 0 false none)) ∧
         vv = true) ∨
-      ((u.ctl 0).pc = 5 ∧ r = none ∧ vv = false) ∨
-      ((u.ctl 0).pc = 6 ∧ r = none ∧ vv = false) ∨
-      ((u.ctl 0).pc = 7 ∧ (∃ vv2, r = some (.send 0 ⟨0, 0, vv2⟩ 0 false none)) ∧
+      ((u.ctl 0).pc = base + 1 ∧ r = none ∧ vv = false) ∨
+      ((u.ctl 0).pc = base + 2 ∧ r = none ∧ vv = false) ∨
+      ((u.ctl 0).pc = base + 3 ∧ (∃ vv2, r = some (.send 0 ⟨0, 0, vv2⟩ 0 false none)) ∧
         vv = true) ∨
-      ((u.ctl 0).pc = 8 ∧ r = none ∧ vv = false)) := by
+      ((u.ctl 0).pc = base + 4 ∧ r = none ∧ vv = false)) := by
   obtain ⟨-, hev, -⟩ := cstep_sessGen_class F hf hc hu hs
   rw [he] at hev
   rcases hev with hcase | hcase | hcase | hcase | hcase | hcase | hcase | hcase | hcase |
@@ -76,17 +76,17 @@ theorem act_form_sessGen {M : CodeModel} {txt : String} {outFirst : Bool}
 
 /-- The address after an acting step of context `0` in the generalised
     session body. -/
-theorem act_pc_next_sessGen {M : CodeModel} {txt : String} {outFirst : Bool}
-    (F : SessGenFacts outFirst M txt) {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
-    {u : CSys} (hu : SessGenInv outFirst u) {e : Option CEv} {v : CSys}
+theorem act_pc_next_sessGen {M : CodeModel} {txt : String} {base : Nat} {outFirst : Bool}
+    (F : SessGenFacts outFirst base M txt) {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
+    {u : CSys} (hu : SessGenInv outFirst base u) {e : Option CEv} {v : CSys}
     (hs : CStep (M.code txt) (M.decl txt) h u e v)
     {r : Option Step} {vv : Bool} {d cell w : Nat} {rd : Bool}
     (he : e = some (.act 0 r vv d cell w rd)) :
-    ((u.ctl 0).pc = 4 → (v.ctl 0).pc = 5) ∧
-    ((u.ctl 0).pc = 5 → (v.ctl 0).pc = 6) ∧
-    ((u.ctl 0).pc = 6 → (v.ctl 0).pc = 7) ∧
-    ((u.ctl 0).pc = 7 → (v.ctl 0).pc = 8) ∧
-    ((u.ctl 0).pc = 8 → (v.ctl 0).pc = 5) := by
+    ((u.ctl 0).pc = base → (v.ctl 0).pc = base + 1) ∧
+    ((u.ctl 0).pc = base + 1 → (v.ctl 0).pc = base + 2) ∧
+    ((u.ctl 0).pc = base + 2 → (v.ctl 0).pc = base + 3) ∧
+    ((u.ctl 0).pc = base + 3 → (v.ctl 0).pc = base + 4) ∧
+    ((u.ctl 0).pc = base + 4 → (v.ctl 0).pc = base + 1) := by
   have haj := ctl_atJoin_fields hu.2.2.2.1.2.2.2.2.2.2.2.1 (M.code txt)
   obtain ⟨-, hform⟩ := act_form_sessGen F hf hc hu hs he
   cases hs with
@@ -102,7 +102,7 @@ theorem act_pc_next_sessGen {M : CodeModel} {txt : String} {outFirst : Bool}
         cases hexec
         refine ⟨fun _ => ?_, fun hbad => by omega, fun hbad => by omega,
           fun hbad => by omega, fun hbad => by omega⟩
-        show ((u.ctl 0).atJoin (M.code txt)).pc + 1 = 5
+        show ((u.ctl 0).atJoin (M.code txt)).pc + 1 = base + 1
         rw [haj.1, hpc]
       · have hf2 : outFirst = false := by
           simp only [Bool.not_eq_true] at ho
@@ -113,22 +113,22 @@ theorem act_pc_next_sessGen {M : CodeModel} {txt : String} {outFirst : Bool}
         cases hexec
         refine ⟨fun _ => ?_, fun hbad => by omega, fun hbad => by omega,
           fun hbad => by omega, fun hbad => by omega⟩
-        show ((u.ctl 0).atJoin (M.code txt)).pc + 1 = 5
+        show ((u.ctl 0).atJoin (M.code txt)).pc + 1 = base + 1
         rw [haj.1, hpc]
     · cases hexec
       refine ⟨fun hbad => by omega, fun _ => ?_, fun hbad => by omega,
         fun hbad => by omega, fun hbad => by omega⟩
-      show ((u.ctl 0).atJoin (M.code txt)).pc + 1 = 6
+      show ((u.ctl 0).atJoin (M.code txt)).pc + 1 = base + 2
       rw [haj.1, hpc]
     · cases hexec
       refine ⟨fun hbad => by omega, fun hbad => by omega, fun _ => ?_,
         fun hbad => by omega, fun hbad => by omega⟩
-      show ((u.ctl 0).atJoin (M.code txt)).pc + 1 = 7
+      show ((u.ctl 0).atJoin (M.code txt)).pc + 1 = base + 3
       rw [haj.1, hpc]
     · cases hexec
       refine ⟨fun hbad => by omega, fun hbad => by omega, fun hbad => by omega,
         fun _ => ?_, fun hbad => by omega⟩
-      show ((u.ctl 0).atJoin (M.code txt)).pc + 1 = 8
+      show ((u.ctl 0).atJoin (M.code txt)).pc + 1 = base + 4
       rw [haj.1, hpc]
     · cases hexec
       refine ⟨fun hbad => by omega, fun hbad => by omega, fun hbad => by omega,
@@ -145,9 +145,9 @@ theorem act_pc_next_sessGen {M : CodeModel} {txt : String} {outFirst : Bool}
 
 /-- A step that is not an act of context `0` and not a crash does not move its
     address, in the generalised session body. -/
-theorem pc_preserved_sessGen {M : CodeModel} {txt : String} {outFirst : Bool}
-    (F : SessGenFacts outFirst M txt) {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
-    {u : CSys} (hu : SessGenInv outFirst u) {e : Option CEv} {v : CSys}
+theorem pc_preserved_sessGen {M : CodeModel} {txt : String} {base : Nat} {outFirst : Bool}
+    (F : SessGenFacts outFirst base M txt) {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
+    {u : CSys} (hu : SessGenInv outFirst base u) {e : Option CEv} {v : CSys}
     (hs : CStep (M.code txt) (M.decl txt) h u e v)
     (hnoact : ∀ r vv d cell w rd, e ≠ some (.act 0 r vv d cell w rd))
     (hnocrash : e ≠ some (.env .crash)) :
@@ -171,9 +171,9 @@ theorem pc_preserved_sessGen {M : CodeModel} {txt : String} {outFirst : Bool}
     cases hcpu
 
 /-- Context `0` is enabled in every generalised invariant state. -/
-theorem enabled_sessGen {M : CodeModel} {txt : String} {outFirst : Bool}
-    (F : SessGenFacts outFirst M txt) {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
-    {u : CSys} (hu : SessGenInv outFirst u) : Enabled (M.code txt) (M.decl txt) h u 0 := by
+theorem enabled_sessGen {M : CodeModel} {txt : String} {base : Nat} {outFirst : Bool}
+    (F : SessGenFacts outFirst base M txt) {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
+    {u : CSys} (hu : SessGenInv outFirst base u) : Enabled (M.code txt) (M.decl txt) h u 0 := by
   obtain (hpc | hpc | hpc | hpc | hpc) := hu.2.1
   · by_cases ho : outFirst = true
     · subst ho
@@ -196,12 +196,12 @@ theorem enabled_sessGen {M : CodeModel} {txt : String} {outFirst : Bool}
 
 /-- The next act of a fair infinite run of the generalised session body, at
     the address the run stood at. -/
-theorem next_act_pc_sessGen {M : CodeModel} {txt : String} {outFirst : Bool}
-    (F : SessGenFacts outFirst M txt) {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
+theorem next_act_pc_sessGen {M : CodeModel} {txt : String} {base : Nat} {outFirst : Bool}
+    (F : SessGenFacts outFirst base M txt) {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
     {state : Nat → CSys} {label : Nat → Option CEv}
     (hinf : IsInfRun (M.code txt) (M.decl txt) h (M.init txt) state label)
     (hfair : FairRun (M.code txt) (M.decl txt) h state label)
-    (hinv_all : ∀ m, SessGenInv outFirst (state m))
+    (hinv_all : ∀ m, SessGenInv outFirst base (state m))
     (henabled : ∀ n0, ∃ m, n0 ≤ m ∧ Enabled (M.code txt) (M.decl txt) h (state m) 0)
     {N : Nat} (hcrash : ∀ k, N ≤ k → label k ≠ some (.env .crash)) :
     ∀ (a : Nat), N ≤ a → ∃ m, a ≤ m ∧ ActsAt label m 0 ∧
@@ -237,8 +237,8 @@ theorem next_act_pc_sessGen {M : CodeModel} {txt : String} {outFirst : Bool}
 /-- Progress over A for the generalised session body: on a fair infinite run,
     context `0` advances within four acts after the last fault, glitch and
     crash. -/
-theorem k3m1_sessGenFam_progresses {M : CodeModel} {txt : String} {outFirst : Bool}
-    (F : SessGenFacts outFirst M txt)
+theorem k3m1_sessGenFam_progresses {M : CodeModel} {txt : String} {base : Nat} {outFirst : Bool}
+    (F : SessGenFacts outFirst base M txt)
     (hff : ∀ h, M.rowsHold txt h → h.faults = false ∧ h.cpuFaults = false)
     {h : Hw} (hrows : M.rowsHold txt h)
     (hcpu : h.cpuFaults = false) :
@@ -248,7 +248,7 @@ theorem k3m1_sessGenFam_progresses {M : CodeModel} {txt : String} {outFirst : Bo
   obtain ⟨hf, -⟩ := hff h hrows
   intro state label hinf hfair htail n c hstarted _ _ _
   obtain ⟨N, hN⟩ := htail
-  have hinv_all : ∀ m, SessGenInv outFirst (state m) := by
+  have hinv_all : ∀ m, SessGenInv outFirst base (state m) := by
     intro m
     induction m with
     | zero =>
@@ -280,9 +280,9 @@ theorem k3m1_sessGenFam_progresses {M : CodeModel} {txt : String} {outFirst : Bo
   have hpcnext1 := act_pc_next_sessGen F hf hcpu (hinv_all m1) hstep1 rfl
   obtain ⟨-, hform1⟩ := act_form_sessGen F hf hcpu (hinv_all m1) hstep1 rfl
   rw [hpc1] at hform1
-  have hpcamax : ((state a).ctl 0).pc = 4 ∨ ((state a).ctl 0).pc = 5 ∨
-      ((state a).ctl 0).pc = 6 ∨ ((state a).ctl 0).pc = 7 ∨
-      ((state a).ctl 0).pc = 8 := (hinv_all a).2.1
+  have hpcamax : ((state a).ctl 0).pc = base ∨ ((state a).ctl 0).pc = base + 1 ∨
+      ((state a).ctl 0).pc = base + 2 ∨ ((state a).ctl 0).pc = base + 3 ∨
+      ((state a).ctl 0).pc = base + 4 := (hinv_all a).2.1
   rcases hform1 with ⟨hpcA, hr1, hvv1⟩ | ⟨hpcA, ⟨vv2, hr1⟩, hvv1⟩ | ⟨hpcA, hr1, hvv1⟩ |
     ⟨hpcA, hr1, hvv1⟩ | ⟨hpcA, ⟨vv2, hr1⟩, hvv1⟩ | ⟨hpcA, hr1, hvv1⟩
   · subst hr1
@@ -303,10 +303,10 @@ theorem k3m1_sessGenFam_progresses {M : CodeModel} {txt : String} {outFirst : Bo
       · rw [hwait] at hlab2
         cases hlab2
     have hpcnext2 := act_pc_next_sessGen F hf hcpu (hinv_all m2) hstep2 rfl
-    have hpcA1 : ((state m1).ctl 0).pc = 5 := by
+    have hpcA1 : ((state m1).ctl 0).pc = base + 1 := by
       rw [hpc1]
       exact hpcA
-    have hpcB : ((state m2).ctl 0).pc = 6 := by
+    have hpcB : ((state m2).ctl 0).pc = base + 2 := by
       rw [hpc2, hpcnext1.2.1 hpcA1]
     obtain ⟨m3, ham3, hact3, hpc3⟩ :=
       next_act_pc_sessGen F hf hcpu hinf hfair hinv_all henabled hcrash (m2 + 1) (by omega)
@@ -317,7 +317,7 @@ theorem k3m1_sessGenFam_progresses {M : CodeModel} {txt : String} {outFirst : Bo
       · rwa [hlab3] at hstep
       · rw [hwait] at hlab3
         cases hlab3
-    have hpcC : ((state m3).ctl 0).pc = 7 := by
+    have hpcC : ((state m3).ctl 0).pc = base + 3 := by
       rw [hpc3, hpcnext2.2.2.1 hpcB]
     obtain ⟨-, hform3⟩ := act_form_sessGen F hf hcpu (hinv_all m3) hstep3 rfl
     rw [hpcC] at hform3
@@ -341,10 +341,10 @@ theorem k3m1_sessGenFam_progresses {M : CodeModel} {txt : String} {outFirst : Bo
       · rwa [hlab2] at hstep
       · rw [hwait] at hlab2
         cases hlab2
-    have hpcA1 : ((state m1).ctl 0).pc = 6 := by
+    have hpcA1 : ((state m1).ctl 0).pc = base + 2 := by
       rw [hpc1]
       exact hpcA
-    have hpcB : ((state m2).ctl 0).pc = 7 := by
+    have hpcB : ((state m2).ctl 0).pc = base + 3 := by
       rw [hpc2, hpcnext1.2.2.1 hpcA1]
     obtain ⟨-, hform2⟩ := act_form_sessGen F hf hcpu (hinv_all m2) hstep2 rfl
     rw [hpcB] at hform2
@@ -373,10 +373,10 @@ theorem k3m1_sessGenFam_progresses {M : CodeModel} {txt : String} {outFirst : Bo
       · rw [hwait] at hlab2
         cases hlab2
     have hpcnext2 := act_pc_next_sessGen F hf hcpu (hinv_all m2) hstep2 rfl
-    have hpcA1 : ((state m1).ctl 0).pc = 8 := by
+    have hpcA1 : ((state m1).ctl 0).pc = base + 4 := by
       rw [hpc1]
       exact hpcA
-    have hpcB : ((state m2).ctl 0).pc = 5 := by
+    have hpcB : ((state m2).ctl 0).pc = base + 1 := by
       rw [hpc2, hpcnext1.2.2.2.2 hpcA1]
     obtain ⟨m3, ham3, hact3, hpc3⟩ :=
       next_act_pc_sessGen F hf hcpu hinf hfair hinv_all henabled hcrash (m2 + 1) (by omega)
@@ -388,7 +388,7 @@ theorem k3m1_sessGenFam_progresses {M : CodeModel} {txt : String} {outFirst : Bo
       · rw [hwait] at hlab3
         cases hlab3
     have hpcnext3 := act_pc_next_sessGen F hf hcpu (hinv_all m3) hstep3 rfl
-    have hpcC : ((state m3).ctl 0).pc = 6 := by
+    have hpcC : ((state m3).ctl 0).pc = base + 2 := by
       rw [hpc3, hpcnext2.2.1 hpcB]
     obtain ⟨m4, ham4, hact4, hpc4⟩ :=
       next_act_pc_sessGen F hf hcpu hinf hfair hinv_all henabled hcrash (m3 + 1) (by omega)
@@ -399,7 +399,7 @@ theorem k3m1_sessGenFam_progresses {M : CodeModel} {txt : String} {outFirst : Bo
       · rwa [hlab4] at hstep
       · rw [hwait] at hlab4
         cases hlab4
-    have hpcD : ((state m4).ctl 0).pc = 7 := by
+    have hpcD : ((state m4).ctl 0).pc = base + 3 := by
       rw [hpc4, hpcnext3.2.2.1 hpcC]
     obtain ⟨-, hform4⟩ := act_form_sessGen F hf hcpu (hinv_all m4) hstep4 rfl
     rw [hpcD] at hform4

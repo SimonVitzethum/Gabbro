@@ -82,21 +82,35 @@ theorem sess_simage_code_none {M : CodeModel} {p : String}
 theorem sess_simage_decl_session {M : CodeModel} {p : String} :
     (M.simage p).decl.session = (Decl.ofText p).session := rfl
 
+/-- Keeping a contract that a host keeps while selecting row `19` for it: every
+    duty of the contract is unchanged except the fairness duty, which the host
+    owed with its bound. -/
+theorem osOk_with_fairSched {c : S.OsContract} {os : S.Os} (h : S.OsOk c os)
+    (hfair : os.fairSched = true) (hbound : 0 < os.fairBound) :
+    S.OsOk { c with fairSched := true } os :=
+  ⟨h.total, h.answerWord, h.inputsFree, h.readsOnly, h.stores, h.spawns, h.exits,
+    h.stops, h.spawnAnswers, h.spawnFails, h.stopAnswer, h.mapsFixed, h.persists,
+    h.blindAnswers, h.revokeAnswer, h.keepsRegs, h.keepsFlags, h.mapsAgree,
+    h.fixedAgree, h.blocksAgree, h.disjointMaps, h.freshRandom,
+    fun _ => ⟨hfair, hbound⟩, h.blindPayload⟩
+
 /-- The host contract of `p_sessA`: the generic contract. -/
-theorem pSessA_scontract {M : CodeModel} : M.scontract p_sessA = S.genericContract := by
+theorem pSessA_scontract {M : CodeModel} :
+    M.scontract p_sessA = { S.genericContract with fairSched := true } := by
   have hf : (rowsOfText p_sessA).contains 17 = false := by
     rw [pSessA_text.2.1]; rfl
-  have hs19 : (rowsOfText p_sessA).contains 19 = false := by
+  have hs19 : (rowsOfText p_sessA).contains 19 = true := by
     rw [pSessA_text.2.1]; rfl
   simp only [CodeModel.scontract, pSessA_text.2.1, pSessA_text.2.2.1, pSessA_text.2.2.2.2,
     S.osCatalogue, Option.getD_some, hf, hs19]
   rfl
 
 /-- The host contract of `p_sessB`: the generic contract. -/
-theorem pSessB_scontract {M : CodeModel} : M.scontract p_sessB = S.genericContract := by
+theorem pSessB_scontract {M : CodeModel} :
+    M.scontract p_sessB = { S.genericContract with fairSched := true } := by
   have hf : (rowsOfText p_sessB).contains 17 = false := by
     rw [pSessB_text.2.1]; rfl
-  have hs19 : (rowsOfText p_sessB).contains 19 = false := by
+  have hs19 : (rowsOfText p_sessB).contains 19 = true := by
     rw [pSessB_text.2.1]; rfl
   simp only [CodeModel.scontract, pSessB_text.2.1, pSessB_text.2.2.1, pSessB_text.2.2.2.2,
     S.osCatalogue, Option.getD_some, hf, hs19]
@@ -106,7 +120,8 @@ theorem pSessB_scontract {M : CodeModel} : M.scontract p_sessB = S.genericContra
 theorem sess_osOk {M : CodeModel} :
     S.OsOk (M.scontract p_sessA) S.genericOs ∧ S.OsOk (M.scontract p_sessB) S.genericOs := by
   rw [pSessA_scontract, pSessB_scontract]
-  exact ⟨Gabbro.Core.S.osOk_genericOs.1, Gabbro.Core.S.osOk_genericOs.1⟩
+  exact ⟨osOk_with_fairSched Gabbro.Core.S.osOk_genericOs.1 rfl Nat.zero_lt_one,
+    osOk_with_fairSched Gabbro.Core.S.osOk_genericOs.1 rfl Nat.zero_lt_one⟩
 
 /-- One S hardware choice admitted by the rows `[7,7,3]` of both session texts, with a
     one-store buffer bound and no faults, crashes or cpu faults. -/

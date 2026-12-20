@@ -18,19 +18,19 @@ open Gabbro.Core.Axiomatic
 -/
 
 /-- The address, received-list, register and message facts of an ask step. -/
-structure SessAskFacts (u v : CSys) : Prop where
-  pcEq : (v.ctl 0).pc = 5
+structure SessAskFacts (base : Nat) (u v : CSys) : Prop where
+  pcEq : (v.ctl 0).pc = base + 1
   recEq : v.ref.received = u.ref.received
   regEq : (v.ctl 0).reg 0 = 0
   msgEq : (v.ctl 0).msg 1 = (u.ctl 0).msg 1
 
 /-- The ask step of the session body from the head address `1`. -/
-theorem ask_step_sess {M : CodeModel} {txt : String}
-    (F : SessFacts M txt) {h : Hw} {u : CSys} (hu : SessInv u)
-    (hpc : (u.ctl 0).pc = 4) :
+theorem ask_step_sess {M : CodeModel} {txt : String} {base : Nat}
+    (F : SessFacts M txt base) {h : Hw} {u : CSys} (hu : SessInv base u)
+    (hpc : (u.ctl 0).pc = base) :
     ∃ d cell w v, CStep (M.code txt) (M.decl txt) h u
       (some (.act 0 (some (.ask 0 0)) true d cell w false)) v ∧
-      SessInv v ∧ SessAskFacts u v := by
+      SessInv base v ∧ SessAskFacts base u v := by
   have hu0 := hu
   obtain ⟨href, hpcInv, hpcOther, hctlInv, hbaseCorr, haftInv, htakenLe, hmsgMem,
     hsendCorr⟩ := hu
@@ -74,7 +74,7 @@ theorem ask_step_sess {M : CodeModel} {txt : String}
   · exact sessRefInv_tick (sessRefInv_ask href
       ⟨(hbaseCorr hpc).2.1, (hbaseCorr hpc).1⟩) _ _ false
   · refine Or.inr (Or.inl ?_)
-    show ((u.ctl 0).atJoin (M.code txt)).pc + 1 = 5
+    show ((u.ctl 0).atJoin (M.code txt)).pc + 1 = base + 1
     rw [haj.1, hpc]
   · intro c hcne
     simp only [upd, hcne, ↓reduceIte]
@@ -111,13 +111,13 @@ theorem ask_step_sess {M : CodeModel} {txt : String}
   · exact hmsgMem
   · intro hbad
     rcases hbad with hbad | hbad
-    · change ((u.ctl 0).atJoin (M.code txt)).pc + 1 = 7 at hbad
+    · change ((u.ctl 0).atJoin (M.code txt)).pc + 1 = base + 3 at hbad
       rw [haj.1, hpc] at hbad
       omega
-    · change ((u.ctl 0).atJoin (M.code txt)).pc + 1 = 8 at hbad
+    · change ((u.ctl 0).atJoin (M.code txt)).pc + 1 = base + 4 at hbad
       rw [haj.1, hpc] at hbad
       omega
-  · show ((u.ctl 0).atJoin (M.code txt)).pc + 1 = 5
+  · show ((u.ctl 0).atJoin (M.code txt)).pc + 1 = base + 1
     rw [haj.1, hpc]
   · rfl
   · show ((u.ctl 0).atJoin (M.code txt)).reg 0 = 0
@@ -126,12 +126,12 @@ theorem ask_step_sess {M : CodeModel} {txt : String}
     exact haj.2.2.2.2.2.1 1
 
 /-- The environment receive step of the session body. -/
-theorem recv_step_sess {M : CodeModel} {txt : String}
-    (F : SessFacts M txt) {h : Hw} (hf : h.faults = false)
-    {u : CSys} (hu : SessInv u) {m : Msg} (hl : m.label = 0)
+theorem recv_step_sess {M : CodeModel} {txt : String} {base : Nat}
+    (F : SessFacts M txt base) {h : Hw} (hf : h.faults = false)
+    {u : CSys} (hu : SessInv base u) {m : Msg} (hl : m.label = 0)
     (hp : m.payload < 2 ^ 64) :
     ∃ v, CStep (M.code txt) (M.decl txt) h u (some (.env (.recv 0 m))) v ∧
-      SessInv v ∧ (v.ctl 0).pc = (u.ctl 0).pc := by
+      SessInv base v ∧ (v.ctl 0).pc = (u.ctl 0).pc := by
   obtain ⟨href, hpcInv, hpcOther, hctlInv, hbaseCorr, haftInv, htakenLe, hmsgMem,
     hsendCorr⟩ := hu
   have hfin : ¬ CodeFinal (M.decl txt) u ∨ Step.recv 0 m = Step.crash ∨
@@ -168,16 +168,16 @@ theorem recv_step_sess {M : CodeModel} {txt : String}
 
 /-- The ask step of `p_sessA` from its start state, under a fault-free hardware choice. -/
 theorem ask_step_pSessA {M : CodeModel} (hE : M.elaborate = elaborateText) {h : Hw}
-    {u : CSys} (hu : SessInv u) (hpc : (u.ctl 0).pc = 4) :
+    {u : CSys} (hu : SessInv pSessAD.length u) (hpc : (u.ctl 0).pc = pSessAD.length) :
     ∃ d cell w v, CStep (M.code p_sessA) (M.decl p_sessA) h u
       (some (.act 0 (some (.ask 0 0)) true d cell w false)) v ∧
-      SessInv v ∧ SessAskFacts u v :=
+      SessInv pSessAD.length v ∧ SessAskFacts pSessAD.length u v :=
   ask_step_sess (sessFacts_p_sessA hE) hu hpc
 
 /-- The acting step at an instruction, from its execution. -/
-theorem act_step_of_exec_sess {M : CodeModel} {txt : String}
-    (F : SessFacts M txt) {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
-    {u : CSys} (hu : SessInv u) {ins : Instr} {r : Option Step} {l : Ctl}
+theorem act_step_of_exec_sess {M : CodeModel} {txt : String} {base : Nat}
+    (F : SessFacts M txt base) {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
+    {u : CSys} (hu : SessInv base u) {ins : Instr} {r : Option Step} {l : Ctl}
     (hinstr : (M.code txt).instr (u.ctl 0).pc = some ins)
     (hexec : Exec h u.ref 0 ((u.ctl 0).atJoin (M.code txt))
       (h.dur ins (u.uarch (h.timingCell (u.ref.dom 0))) (ctlView (u.ctl 0) ins))
@@ -187,7 +187,7 @@ theorem act_step_of_exec_sess {M : CodeModel} {txt : String}
         (h.dur ins (u.uarch (h.timingCell (u.ref.dom 0))) (ctlView (u.ctl 0) ins))
         (h.timingCell (u.ref.dom 0))
         (h.touch (u.uarch (h.timingCell (u.ref.dom 0))) ins (touchOf (u.ctl 0) l ins))
-        ins.readsArrival)) v ∧ SessInv v ∧ (v.ctl 0).pc = l.pc := by
+        ins.readsArrival)) v ∧ SessInv base v ∧ (v.ctl 0).pc = l.pc := by
   have hstarted0 : u.ref.started 0 = true := by
     rw [hu.1.1 0]
     rfl
@@ -210,14 +210,14 @@ theorem act_step_of_exec_sess {M : CodeModel} {txt : String}
 
 /-- The register and label facts of an invariant control at the join. -/
 theorem sessAtJoinFacts {M : CodeModel} {txt : String} {u : CSys}
-    (hu : SessInv u) :
+    (hu : SessInv base u) :
     ((u.ctl 0).atJoin (M.code txt)).reg 0 = 0 ∧
     ((u.ctl 0).atJoin (M.code txt)).lab 0 = 0 ∧
     ((u.ctl 0).atJoin (M.code txt)).lab 2 = 0 ∧
     ((u.ctl 0).atJoin (M.code txt)).rel 2 = false ∧
     ((u.ctl 0).atJoin (M.code txt)).ctlLab = 0 ∧
-    ((u.ctl 0).pc = 4 ∨ (u.ctl 0).pc = 5 ∨ (u.ctl 0).pc = 6 ∨
-      (u.ctl 0).pc = 7 ∨ (u.ctl 0).pc = 8) := by
+    ((u.ctl 0).pc = base ∨ (u.ctl 0).pc = base + 1 ∨ (u.ctl 0).pc = base + 2 ∨
+      (u.ctl 0).pc = base + 3 ∨ (u.ctl 0).pc = base + 4) := by
   have hpcInv := hu.2.1
   obtain ⟨-, -, -, hctlInv, -, -, -, -, -⟩ := hu
   obtain ⟨hregInv, -, hlabInv, hrelInv, -, -, -, hctlInv0, -, -, -⟩ := hctlInv
@@ -234,12 +234,12 @@ theorem sessAtJoinFacts {M : CodeModel} {txt : String} {u : CSys}
   · simp only [Ctl.ctlLab, haj.2.2.2.2.2.2, List.foldl_nil]
 
 /-- The take step of the session body from the loop head. -/
-theorem take_step_sess {M : CodeModel} {txt : String}
-    (F : SessFacts M txt) {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
-    {u : CSys} (hu : SessInv u) (hpc : (u.ctl 0).pc = 5) :
+theorem take_step_sess {M : CodeModel} {txt : String} {base : Nat}
+    (F : SessFacts M txt base) {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
+    {u : CSys} (hu : SessInv base u) (hpc : (u.ctl 0).pc = base + 1) :
     ∃ d cell w v, CStep (M.code txt) (M.decl txt) h u
       (some (.act 0 none false d cell w true)) v ∧
-      SessInv v ∧ (v.ctl 0).pc = 6 := by
+      SessInv base v ∧ (v.ctl 0).pc = base + 2 := by
   have hinstr : (M.code txt).instr (u.ctl 0).pc = some (.take 1 0) := by
     rw [hpc]
     exact F.instrTake
@@ -249,17 +249,17 @@ theorem take_step_sess {M : CodeModel} {txt : String}
   obtain ⟨v, hstep, hinv, hpcv⟩ := act_step_of_exec_sess F hf hc hu hinstr hexec
   refine ⟨_, _, _, v, hstep, hinv, ?_⟩
   rw [hpcv]
-  show ((u.ctl 0).atJoin (M.code txt)).pc + 1 = 6
+  show ((u.ctl 0).atJoin (M.code txt)).pc + 1 = base + 2
   have haj := ctl_atJoin_fields (hu.2.2.2.1).2.2.2.2.2.2.2.1 (M.code txt)
   rw [haj.1, hpc]
 
 /-- The payload-read step of the session body. -/
-theorem msgPayload_step_sess {M : CodeModel} {txt : String}
-    (F : SessFacts M txt) {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
-    {u : CSys} (hu : SessInv u) (hpc : (u.ctl 0).pc = 6) :
+theorem msgPayload_step_sess {M : CodeModel} {txt : String} {base : Nat}
+    (F : SessFacts M txt base) {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
+    {u : CSys} (hu : SessInv base u) (hpc : (u.ctl 0).pc = base + 2) :
     ∃ d cell w v, CStep (M.code txt) (M.decl txt) h u
       (some (.act 0 none false d cell w false)) v ∧
-      SessInv v ∧ (v.ctl 0).pc = 7 := by
+      SessInv base v ∧ (v.ctl 0).pc = base + 3 := by
   have hinstr : (M.code txt).instr (u.ctl 0).pc = some (.msgPayload 2 1) := by
     rw [hpc]
     exact F.instrMsg
@@ -269,17 +269,17 @@ theorem msgPayload_step_sess {M : CodeModel} {txt : String}
   obtain ⟨v, hstep, hinv, hpcv⟩ := act_step_of_exec_sess F hf hc hu hinstr hexec
   refine ⟨_, _, _, v, hstep, hinv, ?_⟩
   rw [hpcv]
-  show ((u.ctl 0).atJoin (M.code txt)).pc + 1 = 7
+  show ((u.ctl 0).atJoin (M.code txt)).pc + 1 = base + 3
   have haj := ctl_atJoin_fields (hu.2.2.2.1).2.2.2.2.2.2.2.1 (M.code txt)
   rw [haj.1, hpc]
 
 /-- The send step of the session body. -/
-theorem send_step_sess {M : CodeModel} {txt : String}
-    (F : SessFacts M txt) {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
-    {u : CSys} (hu : SessInv u) (hpc : (u.ctl 0).pc = 7) :
+theorem send_step_sess {M : CodeModel} {txt : String} {base : Nat}
+    (F : SessFacts M txt base) {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
+    {u : CSys} (hu : SessInv base u) (hpc : (u.ctl 0).pc = base + 3) :
     ∃ vv d cell w v, CStep (M.code txt) (M.decl txt) h u
       (some (.act 0 (some (.send 0 ⟨0, 0, vv⟩ 0 false none)) true d cell w false)) v ∧
-      SessInv v ∧ (v.ctl 0).pc = 8 ∧ vv < 2 ^ 64 := by
+      SessInv base v ∧ (v.ctl 0).pc = base + 4 ∧ vv < 2 ^ 64 := by
   have hinstr : (M.code txt).instr (u.ctl 0).pc = some (.send 0 2 0 0 false none) := by
     rw [hpc]
     exact F.instrSend
@@ -296,31 +296,31 @@ theorem send_step_sess {M : CodeModel} {txt : String}
   refine ⟨(u.ctl 0).reg 2, _, _, _, v, hstep, hinv, ?_, hu.2.2.2.1.2.1⟩
   have haj := ctl_atJoin_fields (hu.2.2.2.1).2.2.2.2.2.2.2.1 (M.code txt)
   rw [hpcv]
-  show ((u.ctl 0).atJoin (M.code txt)).pc + 1 = 8
+  show ((u.ctl 0).atJoin (M.code txt)).pc + 1 = base + 4
   rw [haj.1, hpc]
 
 /-- The jump step of the session body. -/
-theorem jump_step_sess {M : CodeModel} {txt : String}
-    (F : SessFacts M txt) {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
-    {u : CSys} (hu : SessInv u) (hpc : (u.ctl 0).pc = 8) :
+theorem jump_step_sess {M : CodeModel} {txt : String} {base : Nat}
+    (F : SessFacts M txt base) {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
+    {u : CSys} (hu : SessInv base u) (hpc : (u.ctl 0).pc = base + 4) :
     ∃ d cell w v, CStep (M.code txt) (M.decl txt) h u
       (some (.act 0 none false d cell w false)) v ∧
-      SessInv v ∧ (v.ctl 0).pc = 5 := by
-  have hinstr : (M.code txt).instr (u.ctl 0).pc = some (.jump 5) := by
+      SessInv base v ∧ (v.ctl 0).pc = base + 1 := by
+  have hinstr : (M.code txt).instr (u.ctl 0).pc = some (.jump (base + 1)) := by
     rw [hpc]
     exact F.instrJump
   have hexec := @Exec.jump h u.ref 0 ((u.ctl 0).atJoin (M.code txt))
-    (h.dur (.jump 5) (u.uarch (h.timingCell (u.ref.dom 0)))
-      (ctlView (u.ctl 0) (.jump 5))) u.wallTimeline 5
+    (h.dur (.jump (base + 1)) (u.uarch (h.timingCell (u.ref.dom 0)))
+      (ctlView (u.ctl 0) (.jump (base + 1)))) u.wallTimeline (base + 1)
   obtain ⟨v, hstep, hinv, hpcv⟩ := act_step_of_exec_sess F hf hc hu hinstr hexec
   exact ⟨_, _, _, v, hstep, hinv, hpcv⟩
 
 /-- The ask step of `p_sessB` from its start state. -/
 theorem ask_step_pSessB {M : CodeModel} (hE : M.elaborate = elaborateText) {h : Hw}
-    {u : CSys} (hu : SessInv u) (hpc : (u.ctl 0).pc = 4) :
+    {u : CSys} (hu : SessInv pSessBD.length u) (hpc : (u.ctl 0).pc = pSessBD.length) :
     ∃ d cell w v, CStep (M.code p_sessB) (M.decl p_sessB) h u
       (some (.act 0 (some (.ask 0 0)) true d cell w false)) v ∧
-      SessInv v ∧ SessAskFacts u v :=
+      SessInv pSessBD.length v ∧ SessAskFacts pSessBD.length u v :=
   ask_step_sess (sessFacts_p_sessB hE) hu hpc
 
 end Gabbro.Core.Goal.M1.Session

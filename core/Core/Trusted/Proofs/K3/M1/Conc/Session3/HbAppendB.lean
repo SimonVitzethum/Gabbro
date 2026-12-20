@@ -186,8 +186,8 @@ theorem sess_canonical_append_iff {dom : Ctx → Nat} {y : Execution} (hWF : y.W
 
 /-- Happens-before on a prefix is preserved under appending, at any domain
     map. -/
-theorem sess_hb_append {dom : Ctx → Nat} {y : Execution} (hWF : y.WellFormed)
-    (hcls : ∀ i e, y.event i = some e → SessBEventForm e)
+theorem sess_hb_append {base : Nat} {dom : Ctx → Nat} {y : Execution} (hWF : y.WellFormed)
+    (hcls : ∀ i e, y.event i = some e → SessBEventForm base e)
     {tail : List Ev} (hHoffY : y.handoff = canonicalHandoff y.event) :
     ∀ {i j : Nat}, i < y.size → j < y.size → Hb y i j →
       Hb (Execution.ofList (evList y ++ tail) dom none) i j := by
@@ -219,8 +219,8 @@ theorem sess_hb_append {dom : Ctx → Nat} {y : Execution} (hWF : y.WellFormed)
 
 /-- Happens-before on a prefix is preserved backwards under appending, at any
     domain map. -/
-theorem sess_hb_append_rev {dom : Ctx → Nat} {y : Execution} (hWF : y.WellFormed)
-    (hcls : ∀ i e, y.event i = some e → SessBEventForm e)
+theorem sess_hb_append_rev {base : Nat} {dom : Ctx → Nat} {y : Execution} (hWF : y.WellFormed)
+    (hcls : ∀ i e, y.event i = some e → SessBEventForm base e)
     {tail : List Ev} (hHoffY : y.handoff = canonicalHandoff y.event)
     {i j : Nat} (hi : i < y.size) (hj : j < y.size)
     (hHb : Hb (Execution.ofList (evList y ++ tail) dom none) i j) :

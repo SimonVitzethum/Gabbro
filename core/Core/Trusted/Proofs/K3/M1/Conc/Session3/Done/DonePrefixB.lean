@@ -13,9 +13,9 @@ open Gabbro.Core.Goal
 
 /-- Prefixing an unticked owed instruction's tick and touch to a continuation
     from the control with nothing owed. -/
-theorem sess_thread_done_prefix_tick {M : CodeModel} {txt : String} (F : SessFacts M txt)
-    {hw : Hw} {y : Execution} (hL : ∀ e ∈ evList y, SessBEventForm e)
-    {t : TCtl} {p : Pending} (ht : SessBInv t) (h0 : t.owed = some p)
+theorem sess_thread_done_prefix_tick {M : CodeModel} {txt : String} {base : Nat} (F : SessFacts M txt base)
+    {hw : Hw} {y : Execution} (hL : ∀ e ∈ evList y, SessBEventForm base e)
+    {t : TCtl} {p : Pending} (ht : SessBInv base t) (h0 : t.owed = some p)
     (htk : p.ticked = false) {P : List Ev → Prop}
     (hshift : ∀ {tail : List Ev}, P tail →
       P ([Ev.tick 0 (hw.dur p.ins (cellFold p.cell (evList y)) p.view) p.ins.readsArrival,
@@ -101,9 +101,9 @@ theorem sess_thread_done_prefix_tick {M : CodeModel} {txt : String} (F : SessFac
 
 /-- Prefixing a ticked owed instruction's touch to a continuation from the
     control with nothing owed. -/
-theorem sess_thread_done_prefix_touch {M : CodeModel} {txt : String} (F : SessFacts M txt)
-    {hw : Hw} {y : Execution} (hL : ∀ e ∈ evList y, SessBEventForm e)
-    {t : TCtl} {p : Pending} (ht : SessBInv t) (h0 : t.owed = some p)
+theorem sess_thread_done_prefix_touch {M : CodeModel} {txt : String} {base : Nat} (F : SessFacts M txt base)
+    {hw : Hw} {y : Execution} (hL : ∀ e ∈ evList y, SessBEventForm base e)
+    {t : TCtl} {p : Pending} (ht : SessBInv base t) (h0 : t.owed = some p)
     (htk : p.ticked = true) {P : List Ev → Prop}
     (hshift : ∀ {tail : List Ev}, P tail →
       P ([Ev.touch 0 p.cell (hw.touch (cellFold p.cell (evList y)) p.ins p.touch)] ++ tail))

@@ -24,21 +24,21 @@ open Gabbro.Core.Axiomatic
 /-- The facts about a code model at a session text, generalised over whether
     the body first sends or first asks: the five body instructions (the first
     by the parameter), every other field at its empty-script default. -/
-structure SessGenFacts (outFirst : Bool) (M : CodeModel) (txt : String) : Prop where
+structure SessGenFacts (outFirst : Bool) (base : Nat) (M : CodeModel) (txt : String) : Prop where
   codeEq : M.code txt = elaborateText txt
   entryEq : ∀ c, (M.code txt).entry c = 4
-  instrFirst : (M.code txt).instr 4 =
+  instrFirst : (M.code txt).instr base =
     if outFirst then some (.send 0 2 0 0 false none) else some (.ask 0)
-  instrTake : (M.code txt).instr 5 = some (.take 1 0)
-  instrMsg : (M.code txt).instr 6 = some (.msgPayload 2 1)
-  instrSend : (M.code txt).instr 7 = some (.send 0 2 0 0 false none)
-  instrJump : (M.code txt).instr 8 = some (.jump 5)
+  instrTake : (M.code txt).instr base + 1 = some (.take 1 0)
+  instrMsg : (M.code txt).instr base + 2 = some (.msgPayload 2 1)
+  instrSend : (M.code txt).instr base + 3 = some (.send 0 2 0 0 false none)
+  instrJump : (M.code txt).instr base + 4 = some (.jump (base + 1))
   instrCases : ∀ pc i, (M.code txt).instr pc = some i →
-    (pc = 4 ∧ i = (if outFirst then .send 0 2 0 0 false none else .ask 0)) ∨
-      (pc = 5 ∧ i = .take 1 0) ∨ (pc = 6 ∧ i = .msgPayload 2 1) ∨
-      (pc = 7 ∧ i = .send 0 2 0 0 false none) ∨ (pc = 8 ∧ i = .jump 5)
-  instrNoneAbove : ∀ pc, 9 ≤ pc → (M.code txt).instr pc = none
-  instrNoneBelow : ∀ pc, pc < 4 → (M.code txt).instr pc = none
+    (pc = base ∧ i = (if outFirst then .send 0 2 0 0 false none else .ask 0)) ∨
+      (pc = base + 1 ∧ i = .take 1 0) ∨ (pc = base + 2 ∧ i = .msgPayload 2 1) ∨
+      (pc = base + 3 ∧ i = .send 0 2 0 0 false none) ∨ (pc = base + 4 ∧ i = .jump (base + 1))
+  instrNoneAbove : ∀ pc, base + 5 ≤ pc → (M.code txt).instr pc = none
+  instrNoneBelow : ∀ pc, pc < base → (M.code txt).instr pc = none
   outsideF : ∀ c, (M.decl txt).outside c = false
   qlabelF : ∀ q, (M.decl txt).qlabel q = 0
   protocolF : ∀ ch, (M.decl txt).protocol ch = none
@@ -67,7 +67,7 @@ structure SessGenFacts (outFirst : Bool) (M : CodeModel) (txt : String) : Prop w
 
 /-- The generalised facts at `p_sessC` (send first) from its `SessFactsOut`. -/
 theorem sessGenFacts_p_sessC {M : CodeModel} (hE : M.elaborate = elaborateText) :
-    SessGenFacts true M p_sessC := by
+    SessGenFacts true pSessCD.length M p_sessC := by
   have F := sessFactsOut_p_sessC hE
   refine ⟨F.codeEq, F.entryEq, F.instrSend0, F.instrTake, F.instrMsg, F.instrSend,
     F.instrJump, ?_, F.instrNoneAbove, F.instrNoneBelow, F.outsideF, F.qlabelF,
@@ -85,7 +85,7 @@ theorem sessGenFacts_p_sessC {M : CodeModel} (hE : M.elaborate = elaborateText) 
 
 /-- The generalised facts at `p_sessA` (ask first) from its `SessFacts`. -/
 theorem sessGenFacts_p_sessA {M : CodeModel} (hE : M.elaborate = elaborateText) :
-    SessGenFacts false M p_sessA := by
+    SessGenFacts false Session.pSessAD.length M p_sessA := by
   have F := Session.sessFacts_p_sessA hE
   refine ⟨F.codeEq, F.entryEq, F.instrAsk, F.instrTake, F.instrMsg, F.instrSend,
     F.instrJump, ?_, F.instrNoneAbove, F.instrNoneBelow, F.outsideF, F.qlabelF,
@@ -120,54 +120,54 @@ def SessGenRefInv (outFirst : Bool) (s : State) : Prop :=
     message register `1` holding only an answer, register `2` the payload of
     the held answer at the send and jump addresses (and at the head with the
     send first, where it is `0` with no answer held). -/
-def SessGenInv (outFirst : Bool) (u : CSys) : Prop :=
+def SessGenInv (outFirst : Bool) (base : Nat) (u : CSys) : Prop :=
   SessGenRefInv outFirst u.ref ∧
-  ((u.ctl 0).pc = 4 ∨ (u.ctl 0).pc = 5 ∨ (u.ctl 0).pc = 6 ∨
-    (u.ctl 0).pc = 7 ∨ (u.ctl 0).pc = 8) ∧
-  (∀ c, c ≠ 0 → (u.ctl c).pc = 4 ∧ Session.SessCtlZeroInv (u.ctl c)) ∧
+  ((u.ctl 0).pc = base ∨ (u.ctl 0).pc = base + 1 ∨ (u.ctl 0).pc = base + 2 ∨
+    (u.ctl 0).pc = base + 3 ∨ (u.ctl 0).pc = base + 4) ∧
+  (∀ c, c ≠ 0 → (u.ctl c).pc = base ∧ Session.SessCtlZeroInv (u.ctl c)) ∧
   Session.SessCtlInv (u.ctl 0) ∧
-  ((u.ctl 0).pc = 4 → u.ref.askedBy = [] ∧ u.ref.asked = [] ∧
+  ((u.ctl 0).pc = base → u.ref.askedBy = [] ∧ u.ref.asked = [] ∧
     (u.ctl 0).msg 1 = none ∧ (u.ctl 0).taken 1 = 0 ∧ (u.ctl 0).reg 2 = 0) ∧
-  (5 ≤ (u.ctl 0).pc → (u.ref.askedBy = [] ∧ u.ref.asked = []) ∨
+  (base + 1 ≤ (u.ctl 0).pc → (u.ref.askedBy = [] ∧ u.ref.asked = []) ∨
     (outFirst = false ∧ u.ref.askedBy = [(0, 0)] ∧ u.ref.asked = [0])) ∧
   (u.ctl 0).taken 1 ≤ u.ref.received.length ∧
   (∀ m, (u.ctl 0).msg 1 = some m → (0, m) ∈ u.ref.received) ∧
-  ((((u.ctl 0).pc = 7 ∨ (u.ctl 0).pc = 8) ∨ (outFirst = true ∧ (u.ctl 0).pc = 4)) →
+  ((((u.ctl 0).pc = base + 3 ∨ (u.ctl 0).pc = base + 4) ∨ (outFirst = true ∧ (u.ctl 0).pc = base)) →
     (u.ctl 0).reg 2 = ((u.ctl 0).msg 1).elim 0 Msg.payload)
 
 /-- The invariant of the output-first session body over machine A. -/
-def SessOutInv (u : CSys) : Prop := SessGenInv true u
+def SessOutInv (base : Nat) (u : CSys) : Prop := SessGenInv true base u
 
 /-- An event of a step of the session body, generalised over the parameter:
     the ask or the first send at the head address `1` by the parameter, then
     the take, payload read, send and jump of the loop, an environment receive,
     crash or write-back, a transient run, or noise. -/
-def SessGenEvForm (outFirst : Bool) (u : CSys) (e : Option CEv) : Prop :=
+def SessGenEvForm (outFirst : Bool) (base : Nat) (u : CSys) (e : Option CEv) : Prop :=
   (∃ d cell w, e = some (.act 0 (some (.ask 0 0)) true d cell w false) ∧
-    (u.ctl 0).pc = 4 ∧ outFirst = false) ∨
+    (u.ctl 0).pc = base ∧ outFirst = false) ∨
   (∃ v d cell w, e = some (.act 0 (some (.send 0 ⟨0, 0, v⟩ 0 false none)) true d cell w
-      false) ∧ (u.ctl 0).pc = 4 ∧ outFirst = true ∧ v < 2 ^ 64) ∨
+      false) ∧ (u.ctl 0).pc = base ∧ outFirst = true ∧ v < 2 ^ 64) ∨
   (∃ d cell w, e = some (.act 0 none false d cell w true) ∧
-    (u.ctl 0).pc = 5) ∨
+    (u.ctl 0).pc = base + 1) ∨
   (∃ d cell w, e = some (.act 0 none false d cell w false) ∧
-    (u.ctl 0).pc = 6) ∨
+    (u.ctl 0).pc = base + 2) ∨
   (∃ v d cell w, e = some (.act 0 (some (.send 0 ⟨0, 0, v⟩ 0 false none)) true d cell w
-      false) ∧ (u.ctl 0).pc = 7 ∧ v < 2 ^ 64) ∨
+      false) ∧ (u.ctl 0).pc = base + 3 ∧ v < 2 ^ 64) ∨
   (∃ d cell w, e = some (.act 0 none false d cell w false) ∧
-    (u.ctl 0).pc = 8) ∨
+    (u.ctl 0).pc = base + 4) ∨
   (∃ m, e = some (.env (.recv 0 m)) ∧ m.label = 0 ∧ m.payload < 2 ^ 64) ∨
   e = some (.env .crash) ∨ (∃ l, e = some (.env (.writeBack l))) ∨
   (∃ pc n cell w sc ds, e = some (.spec 0 pc n cell w sc ds) ∧
-    ((u.ctl 0).pc = 4 ∨ (u.ctl 0).pc = 5 ∨ (u.ctl 0).pc = 6 ∨
-      (u.ctl 0).pc = 7 ∨ (u.ctl 0).pc = 8)) ∨
+    ((u.ctl 0).pc = base ∨ (u.ctl 0).pc = base + 1 ∨ (u.ctl 0).pc = base + 2 ∨
+      (u.ctl 0).pc = base + 3 ∨ (u.ctl 0).pc = base + 4)) ∨
   ∃ cell w, e = some (.noise cell w)
 
 /-- The event form of the output-first session body. -/
-def SessOutEvForm (u : CSys) (e : Option CEv) : Prop := SessGenEvForm true u e
+def SessOutEvForm (base : Nat) (u : CSys) (e : Option CEv) : Prop := SessGenEvForm true base u e
 
 /-- The reference invariant at the start of a generalised session text. -/
-theorem sessGenRefInv_init {M : CodeModel} {txt : String} {outFirst : Bool}
-    (F : SessGenFacts outFirst M txt) : SessGenRefInv outFirst (M.start txt) := by
+theorem sessGenRefInv_init {M : CodeModel} {txt : String} {outFirst : Bool} {base : Nat}
+    (F : SessGenFacts outFirst base M txt) : SessGenRefInv outFirst (M.start txt) := by
   refine ⟨fun c => rfl, fun c => rfl, fun c => F.domainsF c, fun c => F.domainsF c,
     fun l => rfl, fun l => rfl, fun l => rfl, F.durableF, rfl, Or.inl ⟨rfl, rfl⟩,
     ?_, ?_, rfl, rfl⟩
@@ -177,14 +177,14 @@ theorem sessGenRefInv_init {M : CodeModel} {txt : String} {outFirst : Bool}
     cases hp
 
 /-- The start state of a generalised session text keeps the invariant. -/
-theorem sessGenInv_init {M : CodeModel} {txt : String} {outFirst : Bool}
-    (F : SessGenFacts outFirst M txt) : SessGenInv outFirst (M.init txt) := by
-  have hpcinit : ((M.init txt).ctl 0).pc = 4 :=
+theorem sessGenInv_init {M : CodeModel} {txt : String} {outFirst : Bool} {base : Nat}
+    (F : SessGenFacts outFirst base M txt) : SessGenInv outFirst base (M.init txt) := by
+  have hpcinit : ((M.init txt).ctl 0).pc = base :=
     F.entryEq 0
   refine ⟨sessGenRefInv_init F, Or.inl hpcinit, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · intro c _
     refine ⟨?_, Session.sessCtlZeroInv_init⟩
-    show (Ctl.init (M.code txt) c).pc = 4
+    show (Ctl.init (M.code txt) c).pc = base
     simp only [Ctl.init, F.entryEq c]
   · refine ⟨fun r _ => rfl, pow_pos (show (0 : Nat) < 2 by omega) 64, fun _ => rfl,
       fun _ => rfl, fun _ => rfl, fun _ => rfl,
@@ -210,7 +210,7 @@ theorem sessGenInv_init {M : CodeModel} {txt : String} {outFirst : Bool}
 
 /-- The context of a step from a generalised invariant state which has started
     is `0`. -/
-theorem sessGen_ctx_eq_zero {outFirst : Bool} {u : CSys} (hu : SessGenInv outFirst u)
+theorem sessGen_ctx_eq_zero {outFirst : Bool} {base : Nat} {u : CSys} (hu : SessGenInv outFirst base u)
     {c : Ctx} (hst : u.ref.started c = true) : c = 0 := by
   have hdec : decide (c = 0) = true := by
     rw [← hu.1.1 c]
@@ -320,8 +320,8 @@ theorem sessGenRefInv_writeBack {outFirst : Bool} {s : State}
 
 /-- No context has ended in a generalised invariant state with context `0`
     started, so no run is final there. -/
-theorem not_codeFinal_sessGen {M : CodeModel} {txt : String} {outFirst : Bool}
-    (F : SessGenFacts outFirst M txt) {u : CSys} (hu : SessGenInv outFirst u) :
+theorem not_codeFinal_sessGen {M : CodeModel} {txt : String} {base : Nat} {outFirst : Bool}
+    (F : SessGenFacts outFirst base M txt) {u : CSys} (hu : SessGenInv outFirst base u) :
     ¬ CodeFinal (M.decl txt) u := by
   intro hfin
   have hstarted0 : u.ref.started 0 = true := by
@@ -333,8 +333,8 @@ theorem not_codeFinal_sessGen {M : CodeModel} {txt : String} {outFirst : Bool}
 
 /-- An outside step at a generalised session text is a receive of context `0`
     at label `0`, a crash, or a write-back. -/
-theorem outsideStep_sessGen_class {M : CodeModel} {txt : String} {outFirst : Bool}
-    (F : SessGenFacts outFirst M txt) {h : Hw} (hf : h.faults = false) {s : State}
+theorem outsideStep_sessGen_class {M : CodeModel} {txt : String} {base : Nat} {outFirst : Bool}
+    (F : SessGenFacts outFirst base M txt) {h : Hw} (hf : h.faults = false) {s : State}
     (hs : SessGenRefInv outFirst s) {r : Step}
     (hOut : OutsideStep (M.decl txt) h h.confined h.faults h.crashes s r) :
     (∃ c m, r = .recv c m ∧ c = 0 ∧ m.label = 0 ∧ m.payload < 2 ^ 64) ∨ r = .crash ∨
@@ -356,8 +356,8 @@ theorem outsideStep_sessGen_class {M : CodeModel} {txt : String} {outFirst : Boo
 
 /-- The steps a generalised classified event emits are allowed steps of the
     session body (the shared `Session.AllowedStepSess`). -/
-theorem allowed_emit_sessGen {outFirst : Bool} {u : CSys} {e : Option CEv}
-    (he : SessGenEvForm outFirst u e) :
+theorem allowed_emit_sessGen {outFirst : Bool} {base : Nat} {u : CSys} {e : Option CEv}
+    (he : SessGenEvForm outFirst base u e) :
     ∀ st ∈ CEv.emit e, Session.AllowedStepSess st := by
   intro st hst
   rcases he with (⟨d, cell, w, rfl, -, -⟩ | ⟨v, d, cell, w, rfl, -, -, hv⟩ |

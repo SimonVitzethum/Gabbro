@@ -44,14 +44,14 @@ theorem exists_maximal_le {P : Nat → Prop} :
 /-- The corner of the thread transfer at a take with no events after it:
     redo the continuation from a latest crash-free answer, or take empty
     when there is none. -/
-theorem sess_thread_transfer_take_corner {M : CodeModel} {txt : String}
-    (F : SessFacts M txt) {h : Hw} (hc : h.cpuFaults = false) {y : Execution}
+theorem sess_thread_transfer_take_corner {M : CodeModel} {txt : String} {base : Nat}
+    (F : SessFacts M txt base) {h : Hw} (hc : h.cpuFaults = false) {y : Execution}
     (hyE : M.execsB txt h y) {P : List Ev → Prop}
-    (hdone : ∀ {t : TCtl}, SessBInv t → ∃ tu tail, CtrlRel t tu ∧
+    (hdone : ∀ {t : TCtl}, SessBInv base t → ∃ tu tail, CtrlRel t tu ∧
       Thread (Execution.ofList (evList y ++ tail) (M.initDom txt) none) (M.code txt) h 0 tu
         (idxList (evList y).length tail) ∧
       (∀ e ∈ tail, SessYEvForm e) ∧ tail ≠ [] ∧ P tail)
-    {t : TCtl} {evs : List (Nat × Ev)} {w : Nat} (ht : SessBInv t) (hpc1 : t.pc = 5)
+    {t : TCtl} {evs : List (Nat × Ev)} {w : Nat} (ht : SessBInv base t) (hpc1 : t.pc = base + 1)
     (hown : t.owed = none) (hEvEmpty : evs = []) :
     ∃ tu tail, CtrlRel t tu ∧
       Thread (Execution.ofList (evList y ++ tail) (M.initDom txt) none) (M.code txt) h 0 tu
@@ -60,7 +60,7 @@ theorem sess_thread_transfer_take_corner {M : CodeModel} {txt : String}
   subst hEvEmpty
   obtain ⟨hreg, hreg2, hlab, hmsgLab, hctl, hmsg, hmsg1, -⟩ := ht
   have hWF : y.WellFormed := hyE.1.1
-  have hLforms : ∀ e ∈ evList y, SessBEventForm e := sessBform_evList F hc hyE
+  have hLforms : ∀ e ∈ evList y, SessBEventForm base e := sessBform_evList F hc hyE
   have hdomZ : ∀ (tail : List Ev), (∀ e ∈ tail, SessYEvForm e) → ∀ i,
       (Execution.ofList (evList y ++ tail) (M.initDom txt) none).DomainAt 0 i 0 :=
     fun tail ht i => sess_domainAt_append (F.domainsF 0) hLforms ht i
@@ -137,7 +137,7 @@ theorem sess_thread_transfer_take_corner {M : CodeModel} {txt : String}
         simp only [Option.some.injEq, Prod.mk.injEq] at h2
         obtain ⟨rfl, rfl⟩ := h2
         exact ⟨hqid', hlabm, hpaym⟩
-      · show t.pc + 1 = 6
+      · show t.pc + 1 = base + 2
         rw [hpc1]
     obtain ⟨tu', tail', hrel', hth', hY', htailne, hP'⟩ := hdone hu1z
     obtain ⟨e0, tail0, rfl⟩ := List.exists_cons_of_ne_nil htailne
@@ -265,7 +265,7 @@ theorem sess_thread_transfer_take_corner {M : CodeModel} {txt : String}
       · intro pp mm hh
         have h2 : (none : Option (Nat × Message)) = some (pp, mm) := hh
         cases h2
-      · show t.pc + 1 = 6
+      · show t.pc + 1 = base + 2
         rw [hpc1]
     obtain ⟨tu', tail', hrel', hth', hY', htailne, hP'⟩ := hdone hu1none
     obtain ⟨e0, tail0, rfl⟩ := List.exists_cons_of_ne_nil htailne

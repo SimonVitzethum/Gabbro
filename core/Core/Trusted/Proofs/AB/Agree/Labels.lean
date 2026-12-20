@@ -52,43 +52,24 @@ theorem cellLabel_read {dom : Ctx → Domain} {run : Run} {τ : Nat} (hτ : τ �
 theorem agree_storesWithinLabel {dom : Ctx → Domain} {run : Run} (hms : MemorySafe (State.empty dom dR) run)
     (hnd : Gabbro.Core.Ref.NoDownFlow (State.empty dom dR) run)
     (hres : ∀ snap : Snap, .restore snap ∉ run) : StoresWithinLabel (readX dom dR run) := by
-  refine ⟨?_, ?_⟩
-  · intro i hd e a d he hw lb hlb
-    obtain ⟨hk, hstep⟩ := reading_at (he : (readRun (State.empty dom dR) [] run)[i]? = _)
-    have hs := allSteps_at hms hk
-    have hn := allSteps_at hnd hk
-    generalize run[i] = r at hstep hs hn
-    cases r with
-    | access c via ev a' d' =>
-      cases hstep
-      obtain ⟨⟨_, cell, hcell, hstL, hgen⟩, _⟩ := hs
-      have hf := hn hw
-      have hcl : cellLabel ((State.empty dom dR).after (run.take i)) via =
-          cell.label := by
-        simp only [cellLabel, hcell,
-          if_pos (show cell.gen = via.gen ∧ cell.state ≠ .freed from ⟨hgen.symm, by rw [hstL]; decide⟩)]
-      rw [hcl] at hf
-      rw [cellLabel_read (Nat.le_of_lt hk) hres hcell hgen (by rw [hstL]; decide) lb hlb]
-      exact hf
-    | _ => cases hstep
-  · intro i hd e he hw lb hlb
-    obtain ⟨hk, hstep⟩ := reading_at (he : (readRun (State.empty dom dR) [] run)[i]? = _)
-    have hs := allSteps_at hms hk
-    have hn := allSteps_at hnd hk
-    generalize run[i] = r at hstep hs hn
-    cases r with
-    | devWrite c via ev =>
-      cases hstep
-      obtain ⟨_, ⟨_, cell, hcell, hstL, hgen⟩, _⟩ := hs
-      have hf := hn hw
-      have hcl : cellLabel ((State.empty dom dR).after (run.take i)) via =
-          cell.label := by
-        simp only [cellLabel, hcell,
-          if_pos (show cell.gen = via.gen ∧ cell.state ≠ .freed from ⟨hgen.symm, by rw [hstL]; decide⟩)]
-      rw [hcl] at hf
-      rw [cellLabel_read (Nat.le_of_lt hk) hres hcell hgen (by rw [hstL]; decide) lb hlb]
-      exact hf
-    | _ => cases hstep
+  intro i hd e a d he hw lb hlb
+  obtain ⟨hk, hstep⟩ := reading_at (he : (readRun (State.empty dom dR) [] run)[i]? = _)
+  have hs := allSteps_at hms hk
+  have hn := allSteps_at hnd hk
+  generalize run[i] = r at hstep hs hn
+  cases r with
+  | access c via ev a' d' =>
+    cases hstep
+    obtain ⟨⟨_, cell, hcell, hstL, hgen⟩, _⟩ := hs
+    have hf := hn hw
+    have hcl : cellLabel ((State.empty dom dR).after (run.take i)) via =
+        cell.label := by
+      simp only [cellLabel, hcell,
+        if_pos (show cell.gen = via.gen ∧ cell.state ≠ .freed from ⟨hgen.symm, by rw [hstL]; decide⟩)]
+    rw [hcl] at hf
+    rw [cellLabel_read (Nat.le_of_lt hk) hres hcell hgen (by rw [hstL]; decide) lb hlb]
+    exact hf
+  | _ => cases hstep
 
 /-- A cell A records under a handle of its generation has the size B creates it with. -/
 theorem size_read {dom : Ctx → Domain} {run : Run} {τ : Nat} (hτ : τ ≤ run.length)

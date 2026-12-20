@@ -1,7 +1,6 @@
 module
 
 public import Core.Trusted.Proofs.AB.Agree.Crash
-public import Core.Trusted.Proofs.AB.Agree.StepHb2
 public import Core.Trusted.Proofs.AB.TemporalCrypto
 public import Core.Trusted.Proofs.AB.Agree.Labels
 public import Core.Trusted.Proofs.AB.Run.TheoremMain
