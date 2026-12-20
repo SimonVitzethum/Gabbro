@@ -1,6 +1,7 @@
 module
 
 public import Core.Trusted.Goal.StatementNonVacuous
+public import Core.Trusted.Proofs.Decl.PrintDeclText
 
 @[expose] public section
 
@@ -54,25 +55,22 @@ theorem blindContractRefuser_erfuellbar : ∃ (M : CodeModel) (p : String),
     elaborate := fun _ => ⟨fun _ => none, fun _ => 0⟩,
     accepts := fun _ => false, siteOf := fun _ _ => none,
     srules := ⟨fun _ => [""], fun _ => []⟩ } with hMdef
-  set P : String :=
-"declare row 3
-declare row 5
-declare row 7
-declare row 12
-declare row 15
-declare row 18
-declare row 19
-declare row 24
-declare row 25
-declare row 26
-declare row 27
-declare label 0 1
-" with hPdef
+  set ds : List DeclLine :=
+      [.row 3, .row 5, .row 7, .row 12, .row 15, .row 18, .row 19, .row 24, .row 25,
+        .row 26, .row 27, .label 0 1] with hdsdef
+  set P : String := printDeclText ds with hPdef
+  have hprint : ∀ d ∈ ds, DeclPrintable d := by
+    intro d hd
+    rw [hdsdef] at hd
+    simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hd
+    rcases hd with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
+      exact True.intro
   have hdecls : declsOf P =
       [some (DeclLine.row 3), some (DeclLine.row 5), some (DeclLine.row 7),
         some (DeclLine.row 12), some (DeclLine.row 15), some (DeclLine.row 18),
         some (DeclLine.row 19), some (DeclLine.row 24), some (DeclLine.row 25),
-        some (DeclLine.row 26), some (DeclLine.row 27), some (DeclLine.label 0 1)] := rfl
+        some (DeclLine.row 26), some (DeclLine.row 27), some (DeclLine.label 0 1)] :=
+    declsOf_printDeclText hprint
   have hmem : ∀ {d : DeclLine}, some d ∈ declsOf P → d = .row 3 ∨ d = .row 5 ∨ d = .row 7 ∨
       d = .row 12 ∨ d = .row 15 ∨ d = .row 18 ∨ d = .row 19 ∨ d = .row 24 ∨ d = .row 25 ∨
       d = .row 26 ∨ d = .row 27 ∨ d = .label 0 1 := by
@@ -83,20 +81,116 @@ declare label 0 1
     exact hd
   have hdl : declLines P =
       [.row 3, .row 5, .row 7, .row 12, .row 15, .row 18, .row 19, .row 24, .row 25,
-        .row 26, .row 27, .label 0 1] := rfl
-  have hrows : rowsOfText P = [3, 5, 7, 12, 15, 18, 19, 24, 25, 26, 27] := rfl
-  have hlab : labelOfText P 0 = 1 := rfl
-  have hos : osOfText P = 0 := rfl
-  have hdev : devicesOfText P = [] := rfl
-  have hcode : (M.code P).instr = fun _ => none := rfl
-  have hsession : ∀ ch, (M.decl P).session ch = none := fun _ => rfl
-  have hrandom : ∀ q, (M.decl P).random q = [] := fun _ => rfl
-  have hguess : ∀ q, (M.decl P).guess q = none := fun _ => rfl
-  have houtside : ∀ c, (M.decl P).outside c = false := fun _ => rfl
-  have h3 : 3 ∈ rowsOfText P := by
-    rw [hrows]; exact List.mem_cons_self
-  have h5 : 5 ∈ rowsOfText P := by
-    rw [hrows]; exact List.mem_cons_of_mem _ List.mem_cons_self
+        .row 26, .row 27, .label 0 1] :=
+    declLines_printDeclText hprint
+  have hrows : rowsOfText P = [3, 5, 7, 12, 15, 18, 19, 24, 25, 26, 27] := by
+    show (declLines P).filterMap (fun d => match d with
+      | .row i => some i | .constTime n => some (32 * n + 6) | _ => none) = _
+    rw [hdl]
+  have hlab : labelOfText P 0 = 1 := by
+    show (declLines P).foldl (fun n d => match d with
+      | .label q' m => if q' = 0 then m else n | _ => n) 0 = 1
+    rw [hdl]
+  have hos : osOfText P = 0 := by
+    show (declLines P).foldl (fun b d => match d with | .os n => n | _ => b) 0 = 0
+    rw [hdl]
+  have hdev : devicesOfText P = [] := by
+    show ((declLines P).filterMap (fun d => match d with
+        | .device dv c ps => some (dv, c, (paramsOf ps).normalize) | _ => none)).foldl
+      (fun acc x => if acc.any (fun y => y.2.1 == x.2.1) then acc else acc ++ [x]) [] = []
+    rw [hdl]
+  have hcode : (M.code P).instr = fun _ => none := by
+    show (Gabbro.Core.LibAB.withDevices (M.elaborate P) (deviceBaseOfText P)
+      (devicesOfText P)).instr = fun _ => none
+    rw [hdev]
+  have hsession : ∀ ch, (M.decl P).session ch = none := by
+    intro ch
+    show (declLines P).foldl (fun o d => match d with
+      | .session ch' q side ts => if ch' = ch then some (q, side, ts) else o | _ => o) none =
+      none
+    rw [hdl]
+  have hrandom : ∀ q, (M.decl P).random q = [] := by
+    intro q
+    show (declLines P).foldl (fun o d => match d with
+      | .random q' ws => if q' = q then ws else o | _ => o) [] = []
+    rw [hdl]
+  have hguess : ∀ q, (M.decl P).guess q = none := by
+    intro q
+    show (declLines P).foldl (fun o d => match d with
+      | .guess q' p r k => if q' = q then some (p, r, k) else o | _ => o) none = none
+    rw [hdl]
+  have houtside : ∀ c, (M.decl P).outside c = false := by
+    intro c
+    show (declLines P).any (fun d => match d with | .outside c' _ => c' == c | _ => false) =
+      false
+    rw [hdl]
+  have hchars : ∀ c ∈ joinLines (ds.map fun d => joinWords (printDeclWords d)),
+      c ≠ '/' ∧ c ≠ '"' ∧ c ≠ '\'' := by
+    intro c hc
+    rcases mem_joinLines hc with rfl | ⟨l, hl, hc'⟩
+    · exact ⟨char_ne_of_toNat_ne (by decide), char_ne_of_toNat_ne (by decide),
+        char_ne_of_toNat_ne (by decide)⟩
+    · simp only [List.mem_map] at hl
+      obtain ⟨d, _, rfl⟩ := hl
+      rcases mem_joinWords hc' with rfl | ⟨w, hw, hc''⟩
+      · exact ⟨char_ne_of_toNat_ne (by decide), char_ne_of_toNat_ne (by decide),
+          char_ne_of_toNat_ne (by decide)⟩
+      · have hwok := wordOk_printDeclWords d hw
+        refine ⟨?_, ?_, ?_⟩ <;> intro heq
+        · exact (hwok.2 _ hc'') (heq ▸ (show wordSep '/' = true from rfl))
+        · exact (hwok.2 _ hc'') (heq ▸ (show wordSep '"' = true from rfl))
+        · exact (hwok.2 _ hc'') (heq ▸ (show wordSep '\'' = true from rfl))
+  have htoList : P.toList =
+      joinLines (ds.map fun d => joinWords (printDeclWords d)) := by
+    show (printDeclText ds).toList = _
+    exact String.toList_ofList
+  have hstrip : stripText 0 P.toList =
+      joinLines (ds.map fun d => joinWords (printDeclWords d)) := by
+    rw [htoList]; exact stripText_zero_id hchars
+  have hstripSome : (stripText? 0 P.toList).isSome = true := by
+    rw [htoList, stripText?_zero_id hchars]; rfl
+  have hmapne : ds.map (fun d => joinWords (printDeclWords d)) ≠ [] := by
+    rw [hdsdef]; exact List.cons_ne_nil _ _
+  have hnoNL : ∀ l ∈ ds.map (fun d => joinWords (printDeclWords d)), '\n' ∉ l := by
+    intro l hl hnl
+    simp only [List.mem_map] at hl
+    obtain ⟨d, _, rfl⟩ := hl
+    rcases mem_joinWords hnl with hsp | ⟨w, hw, hc'⟩
+    · exact char_ne_of_toNat_ne (by decide) hsp
+    · have hwok := wordOk_printDeclWords d hw
+      exact (hwok.2 _ hc') (show wordSep '\n' = true from rfl)
+  have hsplit : splitChars (· == '\n') (stripText 0 P.toList) =
+      ds.map (fun d => joinWords (printDeclWords d)) := by
+    rw [hstrip]
+    have hfilter : splitChars (· == '\n')
+          (joinLines (ds.map fun d => joinWords (printDeclWords d))) =
+        (splitCharsAll (· == '\n')
+          (joinLines (ds.map fun d => joinWords (printDeclWords d)))).filter
+          (fun w => !w.isEmpty) := rfl
+    rw [hfilter, splitCharsAll_joinLines hmapne hnoNL]
+    exact filter_isEmpty_map_printDeclWords ds
+  have hraw : rawLines P = ds.map (fun d => joinWords (printDeclWords d)) := by
+    show splitCharsAll (· == '\n') (stripText 0 P.toList) = _
+    rw [hstrip]
+    exact splitCharsAll_joinLines hmapne hnoNL
+  have hall : ∀ l ∈ ds.map (fun d => joinWords (printDeclWords d)), headerLine l = true := by
+    intro l hl
+    simp only [List.mem_map] at hl
+    obtain ⟨d, _, rfl⟩ := hl
+    exact headerLine_joinWords_printDeclWords d
+  have hhead : headerLen P = (lineForms P).length := by
+    show ((rawLines P).takeWhile headerLine).length = ((rawLines P).map classifyLine).length
+    rw [hraw, takeWhile_all_true hall]
+    simp only [List.length_map]
+  have hdrop : (splitChars (· == '\n') (stripText 0 P.toList)).dropWhile headerLine = [] := by
+    rw [hsplit]
+    exact dropWhile_all_true hall
+  have hentries : entriesOfText P = [] := by
+    show (declLines P).filterMap (fun d => match d with
+      | .entry c l => some (c, l) | _ => none) = []
+    rw [hdl]
+  have h3 : 3 ∈ rowsOfText P := by rw [hrows]; exact List.mem_cons_self
+  have h5 : 5 ∈ rowsOfText P := by rw [hrows]; exact List.mem_cons_of_mem _ List.mem_cons_self
   have h7 : 7 ∈ rowsOfText P := by
     rw [hrows]
     exact List.mem_cons_of_mem _ <| List.mem_cons_of_mem _ <| List.mem_cons_self
@@ -178,7 +272,7 @@ declare label 0 1
     · rw [houtside c] at hc; cases hc
   have hForced : ForcedRows M P :=
     ⟨hSess, hFault, hRand, hGuess, hCrypto, fun _ => ⟨h5, h12, h15⟩, hOut, hDev⟩
-  refine ⟨M, P, ⟨rfl, ?_, ?_, ?_⟩,
+  refine ⟨M, P, ⟨hstripSome, ?_, ?_, ?_⟩,
     Or.inl ⟨0, by rw [hlab]; omega⟩, by rw [hos]; omega,
     h5, h12, h15, h3, h7, h18, h19, h24, h25, h26, h27,
     hForced, hSess, hFault, hRand, hGuess, hCrypto, hOut, hDev⟩
@@ -189,44 +283,26 @@ declare label 0 1
       rw [hdecls] at hd
       simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hd
       rcases hd with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> rfl
-    · intro dv c ps h
-      rcases hmem h with hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh <;> cases hh
+    · intro dv c ps h; rcases hmem h with hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh <;> cases hh
     · intro dv₁ c₁ ps₁ dv₂ c₂ ps₂ h _ _ _ _
       rcases hmem h with hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh <;> cases hh
-    · intro dv c ps h
-      rcases hmem h with hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh <;> cases hh
-    · intro dv c ps h
-      rcases hmem h with hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh <;> cases hh
-    · intro b h
-      rcases hmem h with hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh <;> cases hh
-    · intro c₁ l c₂ h _
-      rcases hmem h with hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh <;> cases hh
-    · intro k h
-      rcases hmem h with hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh <;> cases hh
-    · intro c n p r h
-      rcases hmem h with hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh <;> cases hh
-    · intro q p r h
-      rcases hmem h with hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh <;> cases hh
-    · intro q p r k h
-      rcases hmem h with hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh <;> cases hh
-    · intro d n h
-      rcases hmem h with hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh <;> cases hh
-    · intro as h
-      rcases hmem h with hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh <;> cases hh
-    · intro q ws h
-      rcases hmem h with hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh <;> cases hh
-    · intro q p r g h
-      rcases hmem h with hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh <;> cases hh
-    · intro q p r ws h
-      rcases hmem h with hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh <;> cases hh
-    · intro c l k h _
-      rcases hmem h with hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh <;> cases hh
-    · intro c l h
-      rcases hmem h with hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh <;> cases hh
-    · intro n h
-      rcases hmem h with hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh <;> cases hh
-    · intro i h
-      rcases hmem h with hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh
+    · intro dv c ps h; rcases hmem h with hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh <;> cases hh
+    · intro dv c ps h; rcases hmem h with hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh <;> cases hh
+    · intro b h; rcases hmem h with hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh <;> cases hh
+    · intro c₁ l c₂ h _; rcases hmem h with hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh <;> cases hh
+    · intro k h; rcases hmem h with hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh <;> cases hh
+    · intro c n p r h; rcases hmem h with hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh <;> cases hh
+    · intro q p r h; rcases hmem h with hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh <;> cases hh
+    · intro q p r k h; rcases hmem h with hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh <;> cases hh
+    · intro d n h; rcases hmem h with hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh <;> cases hh
+    · intro as h; rcases hmem h with hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh <;> cases hh
+    · intro q ws h; rcases hmem h with hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh <;> cases hh
+    · intro q p r g h; rcases hmem h with hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh <;> cases hh
+    · intro q p r ws h; rcases hmem h with hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh <;> cases hh
+    · intro c l k h _; rcases hmem h with hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh <;> cases hh
+    · intro c l h; rcases hmem h with hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh <;> cases hh
+    · intro n h; rcases hmem h with hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh <;> cases hh
+    · intro i h; rcases hmem h with hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh
       · injection hh with hi; subst hi
         refine ⟨by omega, ?_, fun hk => by omega, fun hk => by omega, by omega⟩
         exact List.mem_cons_of_mem _ <| List.mem_cons_of_mem _ <| List.mem_cons_of_mem _ <| List.mem_cons_self
@@ -313,58 +389,33 @@ declare label 0 1
           List.mem_cons_of_mem _ <| List.mem_cons_of_mem _ <| List.mem_cons_of_mem _ <| 
           List.mem_cons_of_mem _ <| List.mem_cons_of_mem _ <| List.mem_cons_of_mem _ <| List.mem_cons_self
       · cases hh
-    · intro n i h _
-      rcases hmem h with hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh <;> cases hh
-    · intro i j h h'
-      rcases hmem h with hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh <;>
+    · intro n i h _; rcases hmem h with hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh <;> cases hh
+    · intro i j h h'; rcases hmem h with hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh <;>
         rcases hmem h' with hh' | hh' | hh' | hh' | hh' | hh' | hh' | hh' | hh' | hh' | hh' |
           hh' <;> cases hh <;> cases hh' <;> omega
-    · intro c n h
-      rcases hmem h with hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh <;> cases hh
-    · intro l n h
-      rcases hmem h with hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh <;> cases hh
-    · intro l n h
-      rcases hmem h with hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh <;> cases hh
-    · intro c n h
-      rcases hmem h with hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh <;> cases hh
-    · intro c d h
-      rcases hmem h with hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh <;> cases hh
-    · intro c ch h
-      rcases hmem h with hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh <;> cases hh
-    · intro d n h
-      rcases hmem h with hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh <;> cases hh
-    · intro q ws h
-      rcases hmem h with hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh <;> cases hh
-    · intro c n p r h
-      rcases hmem h with hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh <;> cases hh
-    · intro c h
-      rcases hmem h with hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh <;> cases hh
-    · intro c b h
-      rcases hmem h with hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh <;> cases hh
-    · intro q p r h
-      rcases hmem h with hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh <;> cases hh
-    · intro q p r k h
-      rcases hmem h with hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh <;> cases hh
-    · intro ch ts h
-      rcases hmem h with hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh <;> cases hh
-    · intro d n h
-      rcases hmem h with hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh <;> cases hh
-    · intro dv c ps h
-      rcases hmem h with hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh <;> cases hh
-    · intro b h
-      rcases hmem h with hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh <;> cases hh
-    · intro ch q side ts h
-      rcases hmem h with hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh <;> cases hh
-    · intro c cs h
-      rcases hmem h with hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh <;> cases hh
-    · intro c qs h
-      rcases hmem h with hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh <;> cases hh
-    · intro k pt h
-      rcases hmem h with hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh <;> cases hh
-    · intro n h
-      rcases hmem h with hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh <;> cases hh
-    · intro q n h
-      rcases hmem h with hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh
+    · intro c n h; rcases hmem h with hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh <;> cases hh
+    · intro l n h; rcases hmem h with hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh <;> cases hh
+    · intro l n h; rcases hmem h with hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh <;> cases hh
+    · intro c n h; rcases hmem h with hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh <;> cases hh
+    · intro c d h; rcases hmem h with hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh <;> cases hh
+    · intro c ch h; rcases hmem h with hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh <;> cases hh
+    · intro d n h; rcases hmem h with hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh <;> cases hh
+    · intro q ws h; rcases hmem h with hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh <;> cases hh
+    · intro c n p r h; rcases hmem h with hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh <;> cases hh
+    · intro c h; rcases hmem h with hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh <;> cases hh
+    · intro c b h; rcases hmem h with hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh <;> cases hh
+    · intro q p r h; rcases hmem h with hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh <;> cases hh
+    · intro q p r k h; rcases hmem h with hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh <;> cases hh
+    · intro ch ts h; rcases hmem h with hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh <;> cases hh
+    · intro d n h; rcases hmem h with hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh <;> cases hh
+    · intro dv c ps h; rcases hmem h with hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh <;> cases hh
+    · intro b h; rcases hmem h with hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh <;> cases hh
+    · intro ch q side ts h; rcases hmem h with hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh <;> cases hh
+    · intro c cs h; rcases hmem h with hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh <;> cases hh
+    · intro c qs h; rcases hmem h with hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh <;> cases hh
+    · intro k pt h; rcases hmem h with hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh <;> cases hh
+    · intro n h; rcases hmem h with hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh <;> cases hh
+    · intro q n h; rcases hmem h with hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh
       · cases hh
       · cases hh
       · cases hh
@@ -378,20 +429,15 @@ declare label 0 1
       · cases hh
       · injection hh with hq hn; subst hq; subst hn
         exact ⟨by omega, by omega⟩
-    · intro b n h
-      rcases hmem h with hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh <;> cases hh
-    · intro as h _
-      rcases hmem h with hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh <;> cases hh
-    · intro c l h
-      rcases hmem h with hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh <;> cases hh
-    · intro d e h
-      rcases hmem h with hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh <;> cases hh
+    · intro b n h; rcases hmem h with hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh <;> cases hh
+    · intro as h _; rcases hmem h with hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh <;> cases hh
+    · intro c l h; rcases hmem h with hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh <;> cases hh
+    · intro d e h; rcases hmem h with hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh <;> cases hh
     · rw [hdl]
       simp only [List.filterMap_cons, List.filterMap_nil, DeclLine.key, Option.toList_some,
         List.append_nil, List.nodup_cons, List.nodup_nil, List.not_mem_nil, not_false_eq_true,
         and_true]
-    · intro q p r c k _ h
-      rcases hmem h with hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh <;> cases hh
+    · intro q p r c k _ h; rcases hmem h with hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh <;> cases hh
     · intro q p r h
       rcases h with h | ⟨g, h⟩ <;>
         rcases hmem h with hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh <;> cases hh
@@ -402,12 +448,10 @@ declare label 0 1
       · rintro ⟨qs, h⟩
         rcases hmem h with hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh <;> cases hh
     · intro line hl
-      have hnil : (splitChars (· == '\n') (stripText 0 P.toList)).dropWhile headerLine = [] := rfl
-      rw [hnil] at hl
+      rw [hdrop] at hl
       exact absurd hl List.not_mem_nil
   · intro i f h
     refine Or.inl ?_
-    have hhead : headerLen P = (lineForms P).length := rfl
     have hi : i < (lineForms P).length := by
       by_contra hc
       have hnone : (lineForms P)[i]? = none :=
@@ -416,8 +460,7 @@ declare label 0 1
       cases h
     omega
   · intro c l h
-    have hnil : entriesOfText P = [] := rfl
-    rw [hnil] at h
+    rw [hentries] at h
     simp only [List.not_mem_nil] at h
 
 end Gabbro.Core.Goal
