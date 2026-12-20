@@ -461,7 +461,7 @@ theorem freshFree_iff {dom : Ctx → Domain} {dur : Option (Nat × Nat)} {domB :
         omega
   | append_singleton run r ih =>
     obtain ⟨hsrun, hmsr⟩ := memorySafe_snoc hs
-    obtain ⟨ih1, ih2⟩ := ih hsrun
+    obtain ⟨ih1, ih2⟩ := ih hsrun (fun snap hmem => hres snap (List.mem_append.mpr (Or.inl hmem)))
     have hstate : (State.empty dom dur).after (run ++ [r]) =
         Step.apply ((State.empty dom dur).after run) r := by
       show List.foldl Step.apply (State.empty dom dur) (run ++ [r]) =
