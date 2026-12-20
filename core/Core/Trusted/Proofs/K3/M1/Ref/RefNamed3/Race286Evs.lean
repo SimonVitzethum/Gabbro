@@ -98,22 +98,8 @@ theorem r286race_evsA {M : CodeModel} (hE : M.elaborate = elaborateText) :
     readRun_cons, readStep_storeA13 hE, readRun_cons, readStep_tick, readRun_cons,
     readStep_touch, readRun_cons]
   have hshp : (((r286raceA11 (M := M)).ctl 1).atJoin (M.code r286race)).ctlLab = 0 := by
-    have hjoin := r286race_joinAt_none hE
-    simp only [Ctl.atJoin, hjoin, Ctl.addr, wrapLoc, joinLabel, Ctl.ctlLab, r286raceA13,
-      r286raceA12, r286raceA11, r286raceA10, r286raceA9, r286raceA8, r286raceA7, r286raceA6,
-      r286raceA5, r286raceA4, r286raceA3, r286raceA2, r286raceA1, r286raceA0, r286raceSucc,
-      r286raceConstCtl, r286raceLoadCtl, r286raceSpawnStep, r286raceStoreStep,
-      r286raceSendStep, applyOpt, Step.apply, State.charge, Ctl.next, Ctl.set, Ctl.branched,
-      upd, cellLabel, CodeModel.init, codeInit, Ctl.init, State.empty, ↓reduceIte,
-      List.filter_cons, List.filter_nil, List.foldl_cons, List.foldl_nil, Nat.or_zero,
-      Nat.zero_or, Nat.or_self, noCap, Option.map_none, Option.getD_none, Option.elim_none,
-      r286race_entry_all hE, Nat.reduceAdd, reduceCtorEq, AccessKind.writes, readsFrom,
-      show ((none : Option Nat) != some 4) = true by rfl, List.find?_nil,
-      show ((none : Option Nat) != some 5) = true by rfl,
-      show ¬ ((0 : Nat) = 1) by omega, show ¬ ((1 : Nat) = 0) by omega,
-      show ¬ ((2 : Nat) = 1) by omega, show ¬ ((2 : Nat) = 0) by omega,
-      show ¬ ((1 : Nat) = 2) by omega, show ¬ ((0 : Nat) = 2) by omega,
-      show ((1 : Nat) % 2 ^ 64 = 1) by rfl, show ((0 : Nat) % 2 ^ 64 = 0) by rfl]
+    have hctl : ((r286raceA11 (M := M)).ctl 1).ctl = [] := rfl
+    simp only [Ctl.atJoin, Ctl.ctlLab, hctl, List.filter_nil, List.foldl_nil]
   simp only [hshp]
   rw [readRun_cons]
   rw [readStep_loadA13 hE _ (by simp only [apply_durRegion, State.empty])]
