@@ -197,9 +197,10 @@ theorem holds_to_held {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
       isSome_of_lt (by rw [readRun_length]; simp only [List.length_nil]; omega)
     have hir : ((readRun (State.empty dom dR) [] run)[i]?).isSome = true :=
       isSome_of_lt (by rw [readRun_length]; simp only [List.length_nil]; omega)
-    rcases loses_ctx hlos with ⟨e', hek, hck, hfk⟩ | hcr | ⟨c₀, hs, hpk⟩
+    rcases loses_ctx hlos with ⟨e', hek, hck, hfk⟩ | hcr | hcrw | ⟨c₀, hs, hpk⟩
     · exact hnl k (hafter k e' h1 hek hck hfk) (Hb.po ⟨h2, _, _, hek, he, hck.trans hctx.symm, hfk, hhw⟩) hlos
     · exact hnl k (hb_to_crash h1 hsr hcr) (hb_from_crash h2 hcr hir) hlos
+    · exact hnl k (hb_to_crashWarm h1 hsr hcrw) (hb_from_crashWarm h2 hcrw hir) hlos
     · -- a forced exit at `k` ends the context, so a crash lies between it and `i`
       obtain ⟨hkl, hst⟩ := reading_at (hpk : (readRun (State.empty dom dR) [] run)[k]? = _)
       obtain ⟨hrr, _⟩ := readStep_preempt_inv hst.symm
