@@ -184,7 +184,6 @@ theorem hb_append_iff_inout {base : Nat} {y : Execution} (hWF : y.WellFormed)
           ⟨hh, cg, ddg, ag, shpg, c, h2, hiEv, hjEv, hbase, hgen, hlt, hnc, hctx, hns⟩ |
           ⟨hh, csh, ddsh, shpsh, c, h2, hiEv, hjEv, hbase, hgen, hlt, hnc, hctx, hns⟩ |
           ⟨hh9, e9, l, hnew, -⟩ |
-          ⟨hh9, e9, l, hnew, -⟩
         · apply Hb.sw
           apply Or.inr
           apply Or.inr
@@ -283,7 +282,8 @@ theorem hb_append_iff_inout {base : Nat} {y : Execution} (hWF : y.WellFormed)
       · rcases hrev with ⟨hh, e, a, d, c, h2, hiEv, hjEv, hbase, hgen, hlt, hnc, hctx, hns⟩ |
           ⟨hh, e, c, h2, hiEv, hjEv, hbase, hgen, hlt, hnc, hctx, hns⟩ |
           ⟨hh, cg, ddg, ag, shpg, c, h2, hiEv, hjEv, hbase, hgen, hlt, hnc, hctx, hns⟩ |
-          ⟨hh, csh, ddsh, shpsh, c, h2, hiEv, hjEv, hbase, hgen, hlt, hnc, hctx, hns⟩
+          ⟨hh, csh, ddsh, shpsh, c, h2, hiEv, hjEv, hbase, hgen, hlt, hnc, hctx, hns⟩ |
+          ⟨hh9, e9, l, hnew, -⟩
         · apply Hb.sw
           apply Or.inr
           apply Or.inr
