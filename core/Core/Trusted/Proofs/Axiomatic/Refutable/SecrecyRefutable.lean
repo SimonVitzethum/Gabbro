@@ -24,10 +24,10 @@ theorem alloc_decomp_eq {l l' r r' : List (AllocRequestId × (Bool × Nat × Nat
     | nil =>
       simp only [List.nil_append, List.cons.injEq] at heq
       exact heq.1
-    | cons _ _ => omega
+    | cons _ _ => simp only [List.length_cons] at hlen; omega
   | cons hd tl ih =>
     cases l' with
-    | nil => omega
+    | nil => simp only [List.length_cons] at hlen; omega
     | cons hd' tl' =>
       simp only [List.cons_append, List.cons.injEq] at heq
       simp only [List.length_cons] at hlen
