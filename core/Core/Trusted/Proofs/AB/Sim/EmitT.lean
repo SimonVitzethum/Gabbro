@@ -198,7 +198,7 @@ theorem sim_emitT {hw : Hw} {s : State} {c : Ctx} {l : Ctl} {d : Nat} {tl : List
       (hrel.protectNext k).lab'⟩
     have hE := Emits.protect (x := Execution.ofList evs domB dR) (hw := hw) (dur := dur) (c := c)
       (i := τ) (t := t) k
-    rw [← hrel.cap k, E.createdLab, hrel.capLab, hrel.ctlLab] at hE
+    rw [← hrel.cap k, E.createdLab, ← hrel.capLab, ← hrel.ctlLab] at hE
     exact hE
   | spawn r dom =>
     refine ⟨t.next, readStep s pre _, ?_, rfl, fun w => Iff.rfl, fun du pre' => Iff.rfl, hnext.lab'⟩

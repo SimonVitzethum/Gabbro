@@ -235,7 +235,7 @@ theorem sim_emit {code : Code} {hw : Hw} {s : State} {c : Ctx} {l : Ctl} {d : Na
       (hrel.protectNext k).mono (Nat.le_succ τ) hnc1⟩
     have hE := Emits.protect (x := Execution.ofList evs domB dR) (hw := hw) (dur := fun ins => hw.dur ins w (ctlView l ins)) (c := c)
       (i := τ) (t := t.atJoin code.joinAt) k
-    rw [← hrel.cap k, E.createdLab, hrel.capLab, hrel.ctlLab] at hE
+    rw [← hrel.cap k, E.createdLab, ← hrel.capLab, ← hrel.ctlLab] at hE
     exact hE
   | spawn r dom =>
     refine ⟨(t.atJoin code.joinAt).next, ?_, hnext⟩

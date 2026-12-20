@@ -86,7 +86,7 @@ theorem allocClsOrd_succ {x : Execution} {j c size label kindCode purpose : Nat}
     | allocFail c' size' label' kind' purpose' dur' ly' ex' owner' shp' =>
       dsimp only
       clear hxj
-      split <;> split <;> simp_all
+      split <;> split <;> first | omega | simp_all
     | _ => simp [hxj]
 
 /-- A same-class request place strictly grows along requests of its class. -/
@@ -205,8 +205,8 @@ theorem sameAlloc_refl (x : Execution) : x.SameAllocatorChoices x := by
             (congrArg (fun r => r.2.2.2.2.2.1) hreq) (congrArg (fun r => r.2.2.2.2.2.2.1) hreq)
             (congrArg (fun r => r.2.2.2.2.2.2.2.1) hreq) (congrArg (fun r => r.2.2.2.2.2.2.2.2.1) hreq)
             (congrArg (fun r => r.2.2.2.2.2.2.2.2.2.1) hreq)
-            (congrArg (fun r => r.2.2.2.2.2.2.2.2.2.2) hreq) hord (by rw [hxi]; dsimp only; simp)
-            (by rw [hxj]; dsimp only; simp)
+            (congrArg (fun r => r.2.2.2.2.2.2.2.2.2.2) hreq) hord (by rw [hxi]; dsimp only; simp only [beq_self_eq_true, Bool.true_and])
+            (by rw [hxj]; dsimp only; simp only [beq_self_eq_true, Bool.true_and])
           subst hij
           have hee : Ev.alloc c2 base2 size2 gen2 owner2 label2 kind2 purpose2 dur2 ly2 shp2 =
               Ev.alloc c base size gen owner label kind purpose dur ly shp :=
@@ -227,8 +227,8 @@ theorem sameAlloc_refl (x : Execution) : x.SameAllocatorChoices x := by
             (congrArg (fun r => r.2.2.2.2.2.1) hreq) (congrArg (fun r => r.2.2.2.2.2.2.1) hreq)
             (congrArg (fun r => r.2.2.2.2.2.2.2.2.1) hreq) (congrArg (fun r => r.2.2.2.2.2.2.2.2.1) hreq)
             (congrArg (fun r => r.2.2.2.2.2.2.2.2.2.1) hreq)
-            (congrArg (fun r => r.2.2.2.2.2.2.2.2.2.2) hreq) hord (by rw [hxi]; dsimp only; simp)
-            (by rw [hxj]; dsimp only; simp)
+            (congrArg (fun r => r.2.2.2.2.2.2.2.2.2.2) hreq) hord (by rw [hxi]; dsimp only; simp only [beq_self_eq_true, Bool.true_and])
+            (by rw [hxj]; dsimp only; simp only [beq_self_eq_true, Bool.true_and])
           subst hij
           rw [hxj] at hxi
           cases hxi
@@ -249,8 +249,8 @@ theorem sameAlloc_refl (x : Execution) : x.SameAllocatorChoices x := by
             (congrArg (fun r => r.2.2.2.2.2.1) hreq) (congrArg (fun r => r.2.2.2.2.2.2.1) hreq)
             (congrArg (fun r => r.2.2.2.2.2.2.2.2.1) hreq) (congrArg (fun r => r.2.2.2.2.2.2.2.2.1) hreq)
             (congrArg (fun r => r.2.2.2.2.2.2.2.2.2.1) hreq)
-            (congrArg (fun r => r.2.2.2.2.2.2.2.2.2.2) hreq) hord (by rw [hxi]; dsimp only; simp)
-            (by rw [hxj]; dsimp only; simp)
+            (congrArg (fun r => r.2.2.2.2.2.2.2.2.2.2) hreq) hord (by rw [hxi]; dsimp only; simp only [beq_self_eq_true, Bool.true_and])
+            (by rw [hxj]; dsimp only; simp only [beq_self_eq_true, Bool.true_and])
           subst hij
           rw [hxj] at hxi
           cases hxi
@@ -269,8 +269,8 @@ theorem sameAlloc_refl (x : Execution) : x.SameAllocatorChoices x := by
             (congrArg (fun r => r.2.2.2.2.2.2.1) hreq) (congrArg (fun r => r.2.2.2.2.2.2.2.2.1) hreq)
             (congrArg (fun r => r.2.2.2.2.2.2.2.2.1) hreq)
             (congrArg (fun r => r.2.2.2.2.2.2.2.2.2.1) hreq)
-            (congrArg (fun r => r.2.2.2.2.2.2.2.2.2.2) hreq) hord (by rw [hxi]; dsimp only; simp)
-            (by rw [hxj]; dsimp only; simp)
+            (congrArg (fun r => r.2.2.2.2.2.2.2.2.2.2) hreq) hord (by rw [hxi]; dsimp only; simp only [beq_self_eq_true, Bool.true_and])
+            (by rw [hxj]; dsimp only; simp only [beq_self_eq_true, Bool.true_and])
           subst hij
           have hee : Ev.allocFail c2 size2 label2 kind2 purpose2 dur2 ly2 ex2 owner2 shp2 =
               Ev.allocFail c size label kind purpose dur ly ex owner shp :=

@@ -172,9 +172,9 @@ theorem occursTemporal : Temporal occursX := by
       obtain ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩ := uniqCtEq i cc aa bb dd fa fb hev
       subst h1
       rcases h2 with rfl | rfl <;> exact ⟨holdsH0ctEq, liveH0at34⟩
-    | protect cpr hpr =>
+    | protect cpr hpr shp =>
       obtain ⟨h1, h2⟩ := huses
-      obtain ⟨rfl, rfl, rfl⟩ := uniqProtect i cpr hpr hev
+      obtain ⟨rfl, rfl, rfl⟩ := uniqProtect i cpr hpr shp hev
       subst h1
       subst h2
       exact ⟨holdsHpProtect, liveHpAt18⟩
