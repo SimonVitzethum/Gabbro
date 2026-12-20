@@ -58,9 +58,7 @@ theorem xFlow_noSw : ∀ i j, ¬ Sw xFlow i j := by
     cases heq
   · rcases h with ⟨_, ⟨_, _, _, _, hi, _, _⟩ | ⟨_, _, _, hi, _⟩ | ⟨_, _, _, _, _, _, hi, _, _⟩ | ⟨_, hi⟩ |
       ⟨_, _, _, _, _, hi, _, _⟩ | ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, hi, _⟩ | ⟨_, _, _, _, hi, _⟩ | ⟨hi, _⟩ | ⟨_, _, _, hi, _⟩⟩
-    all_goals
-      (try rcases hi with hi | hi) <;> (have hc := xFlow_cases _ _ hi;
-      rcases hc with ⟨_, heq⟩; cases heq)
+    all_goals (try rcases hi with hi | hi) <;> have hc := xFlow_cases _ _ hi <;> rcases hc with ⟨_, heq⟩ <;> cases heq
   · have hc := xFlow_cases i _ hi
     rcases hc with ⟨_, heq⟩
     cases heq
