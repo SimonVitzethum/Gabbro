@@ -316,4 +316,9 @@ theorem aGuaranteesForm_erfuellbar :
       SwitchesDeclared decl init allocRun :=
   ⟨trivialDecl, hwZero, State.empty (fun _ => 0), none, allocRun_form⟩
 
+/-- The duration a step charges to a budget or hold limit: only a tick charges. -/
+def Step.archDur : Step → Nat
+  | .tick _ d _ => d
+  | _ => 0
+
 end Gabbro.Core.Ref

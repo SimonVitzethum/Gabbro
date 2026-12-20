@@ -13,26 +13,20 @@ public import Core.Trusted.Machine
   contents), and every word outside the region is zero. A program therefore may not read its
   durable cell at a start as if it were fresh: it must sanitise, or its declared recovery invariant
   must hold for every such starting contents (`crashConsistentAt` at the first crash quantifies over
-  exactly those contents). The register contents a context starts with are likewise free in value
-  (`AdmissibleCtl`: at its entry address, number and handle registers holding any word or handle,
-  the label bookkeeping canonical, no answer taken); a program that reads a register before writing
-  it reads loader-chosen contents. `State.at dom dur img` is the start at the declared domains and
+  The register contents a context starts with are likewise free in value (`AdmissibleCtl`;
+  see there).
   region with durable contents `img`; `AdmissibleStart s` is exactly `s = State.at s.dom
   s.durRegion s.durable` (`admissibleStart_iff` in the proofs), and the empty start `State.empty`
   is the one with zero contents, so the predicate is satisfiable at every declaration and not
-  stronger than any declared start. The model's own starts are admissible: `CodeModel.start` is
-  `State.empty` of the text's declared domains and durable region by definition (`Goal.Legs2`), and
-  the goal quantifies its A legs over every admissible start at the text's declared domains and
-  region (`GabbroGoal`), so the empty start is one legal start among them, not the only one. That
-  the image a start runs is intact is not part of this predicate: it is the platform assumption the
-  goal makes (`Hw.imageIntact` in `Platform.Hardware`, row 18), listed with the named assumptions
-  in `Goal.Legs`. A loader is judged independently of its own success: `LoaderOk` (the empty start
-  at zero contents) and `LoaderOkFree` (every declared start, durable contents and all, delivered
-  as `State.at` of exactly those contents) state what a loading function owes; `canonicalLoader`
-  and `canonicalLoaderFree` deliver it, and `GabbroGoal` names the free loader, so admissibility
-  of a start never rests on the model's own `M.start` alone. A loader that rewrites the durable
-  contents, drops a declared region or hands over a register file that is not at the context's
-  entry is caught by these predicates, and a loader failure at an admissible start stays in scope.
+  The model's own starts are admissible (`CodeModel.start` in `Goal.Legs2` is the empty start;
+  `GabbroGoal` quantifies over every admissible start, see `Goal.Statement`).
+  That the image a start runs is intact is not part of this predicate (row 18, `Goal.Legs`). A loader is
+  judged independently of its own success: `LoaderOkFree` (every
+  declared start, durable contents and all, delivered as `State.at` of exactly those contents)
+  states what a loading function owes; `canonicalLoaderFree` delivers it (the empty-start loader
+  `LoaderOk`/`canonicalLoader` stand with their proofs in `Proofs.Platform.Start`), and `GabbroGoal`
+  names the free loader, so admissibility
+  A loader that rewrites the durable contents or drops a declared region is caught by `LoaderOkFree`.
 -/
 
 @[expose] public section
@@ -59,20 +53,6 @@ def State.at (dom : Ctx → Domain) (dur : Option (Nat × Nat)) (img : Loc → N
   { State.empty dom dur with
     durable := fun l => if (State.empty dom dur).inDurable l then img l else 0,
     word := fun l => if (State.empty dom dur).inDurable l then img l else 0 }
-
-/-- The loader row of the catalogue: a loading function from a boot input (the declared
-    domains and durable region) to a start, or failure, that drops no legal boot input —
-    every declared start is delivered as the empty start at exactly its declared domains and
-    durable region. The quantification is over all typed boot inputs; the text-declared ones
-    (the `Decl.TextWords` readers) are among them. The skeleton's boot input is only
-    (domains, durable region): start assignment and initial outside state (PERFECT-MODEL §2)
-    enter with the `E`/`H` parameters. -/
-def LoaderOk (load : (Ctx → Domain) → Option (Nat × Nat) → Option State) : Prop :=
-  ∀ dom dur, load dom dur = some (State.empty dom dur)
-
-/-- The loader that hands the declared start over unchanged. -/
-def canonicalLoader (dom : Ctx → Domain) (dur : Option (Nat × Nat)) : Option State :=
-  some (State.empty dom dur)
 
 /-- The free loader row: a loading function from a boot input (the declared domains, the declared
     durable region and the durable contents found there) to a start, or failure, that drops no

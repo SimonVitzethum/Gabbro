@@ -14,16 +14,14 @@ public import Core.Trusted.Platform.Hardware
   change to a
   cell it can read, or to memory it can read later before it is overwritten (a write, a creation, an erasure, the end of
   its life, a
-  making read-only, a wrap into it, which leaves the cell's words as they are, the wrapped key revealing nothing of the
-  key), every
+  making read-only, a wrap into it), every
   word of such a cell the program reads, and every handle passed to one of its parties. Its contexts in domains of level
   at most `ℓ`
   belong to it too: it sees every value and clock they read. It can read a cell when one of its parties holds a handle
   to it at some
-  event, and every cell when one is unconfined. An observation or input is timed by the wall clock, since every domain
-  may delay
-  every other and an outside party times an arrival by its own clock; a read or clock of a context is timed in its
-  domain.
+  event, and every cell when one is unconfined. An observation or input is timed by the wall clock; a read
+  or clock of a context is
+  timed in its domain.
   What enters from outside is an answer, a write of an outside party, and a crash or fault of memory; an answer above
   `ℓ` and a
   write into a cell above `ℓ` are secret at `ℓ`. A set of executions is noninterferent at `ℓ` when every execution is

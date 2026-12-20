@@ -1,6 +1,6 @@
 module
 
-public import Core.Trusted.Proofs.AB.Agree.StepHb
+public import Core.Trusted.Proofs.AB.Agree.Step.StepHb
 
 @[expose] public section
 

@@ -2,6 +2,7 @@ module
 
 public import Core.Trusted.Proofs.Axiomatic.NoRf
 public import Core.Trusted.Proofs.Axiomatic.IndepA.IndepACommon
+public import Core.Trusted.Proofs.Axiomatic.Extra.Defs
 
 /-
   Disjointness is independent: two overlapping allocations with nothing else break disjointness

@@ -47,9 +47,6 @@ def answerIndex (evs : List Ev) (c : Ctx) (m : Msg) : Option Nat :=
   | some k => some k
   | none => if m.payload = 2 ^ 64 then some (evs.length + 1) else none
 
-/-- The label, owner and kind A records for a cell, as B reads them. -/
-def cellKey (cell : Cell) : Nat × Nat × CellKind := (cell.label, cell.owner, toCellKind cell.kind cell.exec)
-
 /-- One step of A, in the state `s` before it and after the events `evs`, as an event of B. -/
 def readStep (s : State) (evs : List Ev) : Step → Ev
   | .fault l v => .fault l v

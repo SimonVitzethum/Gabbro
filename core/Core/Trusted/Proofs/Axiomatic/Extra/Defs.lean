@@ -125,4 +125,7 @@ theorem extra_of_neutral {x : Execution} {d : Option Nat} {budget : Nat → Opti
   · exact h10
   · omega
 
+/-- The number of single-run guarantees of B. -/
+def guaranteeCount : Nat := 19
+
 end Gabbro.Core.Axiomatic

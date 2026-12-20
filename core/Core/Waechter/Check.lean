@@ -14,6 +14,7 @@ public meta import Core.Waechter.Semantics
 
 public meta import Core.Waechter.CheckConfig
 public meta import Core.Waechter.Table.ValueRelations
+public import Core.Trusted.Properties2
 
 open Lean Elab Command
 

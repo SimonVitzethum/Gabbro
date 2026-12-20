@@ -50,12 +50,10 @@ question and any payload that is a word
     without an IOMMU) writes and reads any word of any
     cell, with any handle or none of the above limits, which breaks memory safety (`MemorySafe`), so only
     programs whose rows confine every outside party can be accepted.
-    An outside party may also stop a single context of the program between two of its
-     instructions (`Step.preempt`, its handles passing to the outside party as at a program `preempt`)
-     only when row 22 does not hold (`hw.noSignals = false`): under row 22 (`noSignals`) the host
-     stops no single context of the program and lets no handler run in one (the language has no
-     handler-entry form). The case of a host that stops a single thread without row 22, without
-     handing its handles to the outside party, is open work of the model, not an assumption here.
+     An outside party may also stop a single context of the program between two of its instructions
+     (`Step.preempt`, its handles passing to the outside party as at a program `preempt`) only when row 22
+     does not hold (`hw.noSignals = false`); the case without row 22 and without handing its handles outside
+     is open work of the model (see `Goal.Legs`).
      An outside party (the host, a device)
     may also provide memory: it allocates a fresh data cell of whole pages (a host maps and a device window covers whole
     pages; no key, never executable, of the

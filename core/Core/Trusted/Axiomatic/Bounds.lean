@@ -50,7 +50,8 @@ def Execution.CellLabel (x : Execution) (i : Nat) (h : Handle) (lb : Nat) : Prop
 /-- No write stores data of a higher label than the label of its cell; a queued device write is a
     write for this leg exactly as a coherent one. -/
 def StoresWithinLabel (x : Execution) : Prop :=
-  (∀ i h e a d, x.event i = some (.access h e a d) → e.kind.writes = true → ∀ lb, x.CellLabel i h lb → Flows e.label lb) ∧
+  (∀ i h e a d, x.event i = some (.access h e a d) → e.kind.writes = true → ∀ lb, x.CellLabel i h lb →
+    Flows e.label lb) ∧
   ∀ i h e, x.event i = some (.devWrite h e) → e.kind.writes = true → ∀ lb, x.CellLabel i h lb → Flows e.label lb
 
 /-- No cell reaches an outside party above its clearance through a grant or a share, no key cell reaches one at all (a

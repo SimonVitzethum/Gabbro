@@ -3,6 +3,7 @@ module
 public import Core.Trusted.Proofs.Axiomatic.Occurs.OccursEvery
 public import Core.Trusted.Proofs.Axiomatic.Occurs.OccursWellFormed
 import Mathlib.Tactic.IntervalCases
+public import Core.Trusted.Proofs.Axiomatic.Extra.Defs
 
 /-
   Crash consistency is independent of the other guarantees of B. The witness is the run in which every kind of

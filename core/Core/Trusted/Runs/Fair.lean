@@ -8,10 +8,9 @@ public import Core.Trusted.Ref.Reach
   Infinite runs of machine A and the fairness of hardware and host. At every step a context acts, the outside acts, or
   nothing happens; a run that waits forever while nothing can act is a run (a deadlock is
   not hidden behind a crash). A context is enabled in a state when it can act there. Hardware and host are
-  fair when every context that is enabled again and again also acts again and again (strong fairness).
-  Fairness says nothing about the outside: it answers, writes and crashes as it likes, only it cannot keep
-  an enabled context from acting forever; the one hardware act it also owes is the drain of a queued
-  device write that never leaves the queue (`FairRun`'s second conjunct). A context advances when it takes a synchronising step (a lock, a
+  fair (`FairRun` below). Fairness says nothing about the outside: it answers, writes and crashes as it
+  likes, only it cannot keep an enabled context from acting forever. A context advances when it
+  takes a synchronising step (a lock, a
   join, a spawn, its end, a send, a question, passing a handle) or waits for the outside, directly for an
   answer or through a chain of locks and joins that ends at a context waiting for an answer.
 -/

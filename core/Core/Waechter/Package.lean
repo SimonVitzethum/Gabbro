@@ -64,14 +64,11 @@ public meta def readCoreSources (root : FilePath) : IO (Array Source × Array St
 public meta def trustedBaseModules : List Name := [
    `Core.Trusted.Event, `Core.Trusted.Axiomatic.Vocabulary, `Core.Trusted.Axiomatic.Execution,
    `Core.Trusted.Axiomatic.Memory, `Core.Trusted.Axiomatic.Control, `Core.Trusted.Axiomatic.Flow,
-   `Core.Trusted.Axiomatic.Consistent, `Core.Trusted.Axiomatic.OfEvents, `Core.Trusted.Axiomatic,
-   `Core.Trusted.Ref.MachineBase, `Core.Trusted.Machine, `Core.Trusted.Decl.StepEffect, `Core.Trusted.Decl,
-   `Core.Trusted.Properties, `Core.Trusted.Properties2, `Core.Trusted.Textbook, `Core.Trusted.Ref.Reach,
+   `Core.Trusted.Axiomatic.Consistent, `Core.Trusted.Axiomatic.OfEvents, `Core.Trusted.Ref.MachineBase, `Core.Trusted.Machine, `Core.Trusted.Decl.StepEffect, `Core.Trusted.Decl,
+   `Core.Trusted.Properties, `Core.Trusted.Properties2, `Core.Trusted.Ref.Reach,
    `Core.Trusted.RunGuarantees, `Core.Trusted.Decl.Text, `Core.Trusted.Decl.TextWords, `Core.Trusted.Decl.Elaborate,
-   `Core.Trusted.Decl.Form, `Core.Trusted.Decl.Ast, `Core.Trusted.Decl.Print, `Core.Trusted.Decl.PrintText,
-   `Core.Trusted.Decl.DeviceNames, `Core.Trusted.Decl.PrintDecl, `Core.Trusted.Decl.Tokens,
-   `Core.Trusted.Decl.Inventory, `Core.Trusted.Decl.Lexeme, `Core.Trusted.Decl.Lexed, `Core.Trusted.Decl.WellFormed,
-   `Core.Trusted.Reading, `Core.Trusted.Token, `Core.Trusted.Ideal, `Core.Trusted.Instr,
+   `Core.Trusted.Decl.Form, `Core.Trusted.Decl.Ast, `Core.Trusted.Decl.WellFormed,
+   `Core.Trusted.Reading, `Core.Trusted.Ideal, `Core.Trusted.Instr,
    `Core.Trusted.Platform.Hardware, `Core.Trusted.Platform.Start, `Core.Trusted.Platform.DevicesIo,
    `Core.Trusted.Platform.DevicesSoc, `Core.Trusted.Platform.DevicesAccel, `Core.Trusted.Platform.DevicesStd, `Core.Trusted.Platform.Devices,
    `Core.Trusted.Platform.S.Core, `Core.Trusted.Platform.S.Steps, `Core.Trusted.Platform.S.Machine,
@@ -100,9 +97,8 @@ public meta def trustedPureModules : List Name := trustedBaseModules
     `max(1, ⌈codepoints/120⌉)`, so a long line cannot hide trusted text, and a tier-1 line over
     120 codepoints is itself an error (the width rule in `packageErrors`). The value is the size
     measured after every tier-1 line was broken to at most 120 codepoints (18 841 weighted
-    lines), rounded up to the next multiple of 50 plus a reserve of 50. It only falls: the modules
-    of `trustedOutsideGoal` leave tier 1 next, and machine S with the hardware and device rows is
-    counted as tier 3 (PERFECT-MODEL §7). -/
+    lines), rounded up to the next multiple of 50 plus a reserve of 50. It only falls: machine S with the hardware and device rows is counted as tier 3
+    (PERFECT-MODEL §7), and a module no leg reads leaves tier 1. -/
 public meta def trustedBaseLimit : Nat := 18900
 
 /-- The module of the goal statement: every guarantee is read from its import closure. -/
@@ -112,18 +108,7 @@ public meta def goalModule : Name := `Core.Trusted.Goal.Statement
     trusted text. Tier-1 text outside the goal's closure constrains no leg, so this list only shrinks: an
     entry leaves when a leg reads the module or the module leaves tier 1, and the guard refuses an entry the
     goal already imports. -/
-public meta def trustedOutsideGoal : List (Name × String) :=
-  [(`Core.Trusted.Axiomatic, "This module is an aggregate import of machine B for readers and defines nothing of its own."),
-   (`Core.Trusted.Textbook, "This module formulates the guarantees of A in textbook form, and a goal leg over it is still open."),
-   (`Core.Trusted.Token, "This module is the token vocabulary of the declaration reader and enters the goal with the full text step."),
-   (`Core.Trusted.Decl.Tokens, "This module holds the token streams of the declaration reader and enters with the full text step."),
-   (`Core.Trusted.Decl.Lexeme, "This module holds the lexemes of the declaration reader and enters with the full text step."),
-   (`Core.Trusted.Decl.Lexed, "This module holds the lexed text of the declaration reader and enters with the full text step."),
-   (`Core.Trusted.Decl.Inventory, "This module is the form inventory and enters the goal with the compositional elaboration."),
-   (`Core.Trusted.Decl.DeviceNames, "This module holds the device names of the printer and enters with the round trip leg."),
-   (`Core.Trusted.Decl.Print, "This module is the declaration printer and enters with the round trip leg."),
-   (`Core.Trusted.Decl.PrintDecl, "This module is the declaration printer and enters with the round trip leg."),
-   (`Core.Trusted.Decl.PrintText, "This module is the text printer and enters with the round trip leg.")]
+public meta def trustedOutsideGoal : List (Name × String) := []
 
 /-- Normalises every line ending (`\r\n`, `\r`, `\n`) to `\n`, so a carriage-return-only file
     cannot hide its line count from the size rules. -/

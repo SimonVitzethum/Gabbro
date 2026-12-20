@@ -48,16 +48,8 @@ and B's currency of a read is `ReadsFromReal` with coherence where A's blocker i
     hand-over (`handoff`); a spawn before every later non-hardware event of the new context; the end of a context
     before its join; every event of a context before its forced exit, and the forced exit before a join; and an
     access, device write, grant or share of an outside party before a revoke of the same handle (same base and
-    generation, no crash between), as in A: under catalogue
-    row `21` the revoke withdraws the mapping only once every earlier outside access through it has completed, and
-    row `21` is required for every text with an outside party or a device; without the row the device keeps writing
-    through its stale translation cache after the revoke, which the legs read otherwise. The edge reaches only an
-    outside party — a context other than `0` no spawn before the revoke creates (a context of the program other
-    than `0` acts only after a spawn of it since the last crash, in `ExecutionOf`) — so an access of a spawned
-    context before a revoke stays unordered unless the program synchronises it. A queued device
-    write and the drain that completes it also synchronise (the newest queued write at the drained
-    word, no other drain of that word and no crash between), as in A (`stepSync`): the drain is the
-    completion of the write. There is no start separation
+    generation, no crash between), as in A (`stepSync` there, for the row-21 ordering and its limits). A queued
+    device write and the drain that completes it also synchronise, as in A. There is no start separation
 in this relation or in happens-before: both cross a crash along the hand-over edges (every event to a later crash and a
 crash to every later event), so a spawn before a crash happens-before the new context's events after it. The guarantees
 that need one start name their crash condition themselves (`LiveAt`, `HoldsLock`, `DomainAt` and the index conditions of

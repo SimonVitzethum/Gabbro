@@ -14,9 +14,8 @@ public import Core.Trusted.Runs.Fair
   no message was delivered between the later crash and the stretch and no message for the link is in flight at the
   stretch's start (a lost message ends a stretch), the messages over every authentic link walk its session from the
   start state; a stretch after a crash of one end alone is no session stretch, since the surviving end cannot see
-  the crash. And, when the links go up a ranking (`Wiring.Ranked`), on fair system runs (`SystemFair`:
-  fair per program and every buffered message delivered unless loss of that message or a crash of
-  its sender or receiver ends the duty) no group of contexts waits for ever at a point from which
+  the crash. And, when the links go up a ranking (`Wiring.Ranked`), on fair system runs (`SystemFair`)
+  no group of contexts waits for ever at a point from which
   no member crashes, no sender of an expected message crashes from its sending, and no expected
   message (feeding a waiting context and question) is ever lost, each for a linked message from
   another member or a program whose receiver has ended for ever (no cycle of waits; eternal

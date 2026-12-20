@@ -287,4 +287,157 @@ def CrashScoped (dur : Option (Nat × Nat)) (outside : Ctx → Bool) (init : Sta
     cap.loc ∈ s.sinceStart ∧ ∃ cell, s.cells cap.loc = some cell ∧ cell.gen = cap.gen) ∧
     ∀ c base size label kind purpose d ly ex shp b n, st = .alloc c base size label kind purpose d ly ex shp →
       dur = some (b, n) → base < b + n → b < base + size → base = b ∧ size = n
+
+/-- No cell reaches an outside party above its clearance: a handle granted or shared to an outside party names a cell
+whose label the party may receive, that is no
+    key (a key leaves only by `wrap`), and that fills its pages; no outside party is started as a context of the
+    program; a grant or share to a context of the
+    program goes to one that runs; and no context forces out a context that runs a declared device. -/
+def outsideClearAt (decl : Decl) (hw : Hw) (s : State) : Step → Prop
+  | .grant c d cap _ _ => (decl.outside d = true → (∃ cell, s.cells cap.loc = some cell) ∧
+    Flows ((s.cells cap.loc).elim 0 Cell.label) (decl.clearance d) ∧
+      (∀ cell, s.cells cap.loc = some cell → cell.kind ≠ .key) ∧
+      ∀ cell, s.cells cap.loc = some cell → cap.loc % hw.pageWords = 0 ∧ cell.size % hw.pageWords = 0) ∧
+      (decl.outside c = false → decl.outside d = false → s.started d = true ∧ s.ended d = false)
+  | .share c d cap _ => (decl.outside d = true → (∃ cell, s.cells cap.loc = some cell) ∧ Flows ((s.cells cap.loc).elim 0
+    Cell.label) (decl.clearance d) ∧
+      (∀ cell, s.cells cap.loc = some cell → cell.kind ≠ .key) ∧
+      ∀ cell, s.cells cap.loc = some cell → cap.loc % hw.pageWords = 0 ∧ cell.size % hw.pageWords = 0) ∧
+      (decl.outside c = false → decl.outside d = false → s.started d = true ∧ s.ended d = false)
+  | .spawn _ c' _ => decl.outside c' = false
+  | .preempt _ c' => decl.device c' = false
+  | _ => True
+
+/-- Outside clearance in a run: every step satisfies `outsideClearAt` in the state before it. -/
+def OutsideCleared (decl : Decl) (hw : Hw) (init : State) (steps : Run) : Prop := AllSteps init steps (outsideClearAt
+  decl hw)
+
+/-- Faithful events: an access event belongs to the context that performs the step, and a read reports what it really
+reads. A read or read-modify-write that names a
+    write (`rf`) names the last write event to the same address: an earlier write event whose value is still the
+    current word and after which no write event of the word follows, and a read returns that
+    value; a read that names none returns the current word. So no event can invent a value or a synchronisation that
+    hides a race. -/
+def faithfulAt (s : State) : Step → Prop
+  | .access c _ ev _ _ =>
+      ev.ctx = c ∧
+      (∀ i, ev.rf = some i → ∃ w, s.events[i]? = some w ∧ w.kind.writes = true ∧ w.loc = ev.loc ∧
+        (ev.kind ≠ .write → w.value = s.word ev.loc) ∧ (ev.kind = .read → ev.value = w.value) ∧
+        (∀ j w', i < j → s.events[j]? = some w' → w'.kind.writes = true → w'.loc ≠ ev.loc)) ∧
+      (ev.rf = none → ev.kind = .read → ev.value = s.word ev.loc)
+  | .devWrite c _ ev => ev.ctx = c ∧ ev.rf = none
+  | _ => True
+
+/-- Faithful events in a run: every step satisfies `faithfulAt` in the state before it. -/
+def Faithful (init : State) (steps : Run) : Prop := AllSteps init steps faithfulAt
+
+/-- `a` is the newest answer to its question that context `c` received. -/
+def NewestAnswer (s : State) (c : Ctx) (a : Msg) : Prop :=
+  ((s.received.filter fun p => decide (p.1 = c ∧ p.2.qid = a.qid)).getLast?).map Prod.snd = some a
+
+/-- No effect (an access, a send, a grant — the steps that carry an `authBy`) rests on an answer that a newer answer has
+replaced, or on an answer its own context
+    did not receive. A share or a forced exit carries no answer here; the goal's `AnswersCurrent` leg over the code
+    shadow binds those. -/
+def toctouFreeAt (s : State) : Step → Prop
+  | .access c _ _ (some a) _ => NewestAnswer s c a ∧ (c, a) ∈ s.received
+  | .send c _ _ _ (some a) => NewestAnswer s c a ∧ (c, a) ∈ s.received
+  | .grant c _ _ (some a) _ => NewestAnswer s c a ∧ (c, a) ∈ s.received
+  | _ => True
+
+/-- TOCTOU freedom of a run: every step satisfies `toctouFreeAt` in the state before it. -/
+def ToctouFree (init : State) (steps : Run) : Prop := AllSteps init steps toctouFreeAt
+
+/-- Leak freedom of linear resources: when a context ends or changes its domain it holds no handle to a live
+    allocation a context of the program created (one that is started: an outside party is never started; memory
+    the outside provided is the outside's to take back), no lock and no outstanding ticket, so every
+    such allocation was freed, quarantined or granted away and no successor waits on the dead
+    context. When a context is forced out, its handles pass to the context forcing it out; the
+    clause checks only that it holds no lock and no outstanding ticket. A domain change loses the
+    context's handles as an end does, so it owes the same clause. -/
+def leakFreeAt (s : State) : Step → Prop
+  | .endCtx c =>
+      (∀ cap ∈ s.held c, ∀ cell, s.cells cap.loc = some cell → cap.gen = cell.gen →
+        s.started (s.creator cap.loc cap.gen) = true → cell.state ≠ .live) ∧
+      (∀ l r, s.locks l ≠ some (c, r)) ∧ (∀ l, s.ticket c l = none)
+  | .switchDomain c _ =>
+      (∀ cap ∈ s.held c, ∀ cell, s.cells cap.loc = some cell → cap.gen = cell.gen →
+        s.started (s.creator cap.loc cap.gen) = true → cell.state ≠ .live) ∧
+      (∀ l r, s.locks l ≠ some (c, r)) ∧ (∀ l, s.ticket c l = none)
+  | .preempt _ c' =>
+      (∀ l r, s.locks l ≠ some (c', r)) ∧ (∀ l, s.ticket c' l = none)
+  | _ => True
+
+/-- Leak freedom of a run: every step satisfies `leakFreeAt` in the state before it. -/
+def LeakFree (init : State) (steps : Run) : Prop := AllSteps init steps leakFreeAt
+
+/-- No data flows down explicitly: a send respects its channel label (the label of a declared release leaves out its
+payload, the result of a release function, and
+    keeps its question and declared label), and a write stores no data of a higher label than the label of its cell. -/
+def noDownFlowAt (s : State) : Step → Prop
+  | .send _ m channel .. => Flows m.label channel
+  | .access _ via ev _ _ => ev.kind.writes = true → Flows ev.label (cellLabel s via)
+  | .devWrite _ via ev => ev.kind.writes = true → Flows ev.label (cellLabel s via)
+  | _ => True
+
+/-- No downward flow in a run: every step satisfies `noDownFlowAt`. -/
+def NoDownFlow (init : State) (steps : Run) : Prop := AllSteps init steps noDownFlowAt
+
+/-- Cryptographic hygiene: a key cell is not read or written as data, and a constant-time comparison
+    reads no key cell (its bit would be an equality oracle on the key word); a key serves only its
+    purpose, the algorithm is not chosen by an outside answer, a nonce value is never used twice with
+    the same key, a key serves either only with nonces, or exactly once without a nonce and for
+    nothing else, a key leaves only by `wrap` into a data cell outside the durable region, and key
+    and nonce cells have positive size. -/
+def cryptoHygienicAt (s : State) : Step → Prop
+  | .access _ via .. => ∀ cell, s.cells via.loc = some cell → cell.kind ≠ .key
+  | .crypto c key nonce purpose algoFrom _ =>
+      (∃ cell, s.cells key.loc = some cell ∧ cell.kind = .key ∧ cell.purpose = purpose ∧ 0 < cell.size) ∧
+        algoFrom = none ∧
+      (∀ n, nonce = some n →
+        (∃ cell, s.cells n = some cell ∧ cell.kind = .nonce ∧ 0 < cell.size) ∧
+        (∃ ncap, Usable s c ncap ∧ ncap.loc = n) ∧ ((key.loc, key.gen), s.word n) ∉ s.noncesSeen) ∧
+      (key.loc, key.gen) ∉ s.keysOnce ∧ (nonce = none → (key.loc, key.gen) ∉ s.keysUsed)
+  | .wrap c key dest => (∃ cell, s.cells key.loc = some cell ∧ cell.kind = .key ∧ 0 < cell.size) ∧
+      ∃ dcell, s.cells dest = some dcell ∧ dcell.kind = .data ∧ s.inDurable dest = false ∧
+        ∃ dcap, Usable s c dcap ∧ dcap.loc = dest ∧ dcap.write = true
+  | .ctEq _ a b _ => (∀ cell, s.cells a.loc = some cell → cell.kind ≠ .key) ∧
+      (∀ cell, s.cells b.loc = some cell → cell.kind ≠ .key)
+  | _ => True
+
+/-- In the state `s` before it, the step makes word `l` and its durable contents agree again: a write of `l`, an
+allocation covering `l` that does not keep its
+    contents, an erasure of a cell covering it, or a fault of `l`. -/
+def Step.writeConverges (s : State) (l : Loc) : Step → Prop
+  | .access _ _ ev _ _ => ev.kind.writes = true ∧ ev.loc = l
+  | .alloc c base size label kind _ _ _ exec _ => s.keeps c base size label kind exec = false ∧
+    base ≤ l ∧ l < base + size
+  | .erase _ via => ∃ cell, s.cells via.loc = some cell ∧ via.loc ≤ l ∧ l < via.loc + cell.size
+  | .fault l' _ => l' = l
+  | _ => False
+
+/-- Cryptographic hygiene of a run: every step satisfies `cryptoHygienicAt` in the state before it, and
+    no read, read-modify-write or persist reaches the destination word of an earlier wrap before the
+    word has converged again (`Step.writeConverges`), nor does a comparison that compares that word
+    against a different word, since the machines leave that word as it is at a wrap; a comparison of
+    the destination word against itself is excepted, as it reads the same word twice. A write-back
+    needs no clause: a wrap destination lies outside the durable region, which no other creation covers. -/
+def CryptoHygienic (init : State) (steps : Run) : Prop :=
+  AllSteps init steps cryptoHygienicAt ∧
+  (∀ (i j : Nat) (c₀ : Ctx) (key₀ : Cap) (dest : Loc) (c₁ : Ctx) (via₀ : Cap) (ev : Event)
+      (authBy₀ : Option Msg) (dur₀ : Nat),
+    steps[i]? = some (Step.wrap c₀ key₀ dest) → steps[j]? = some (Step.access c₁ via₀ ev authBy₀ dur₀) →
+    i < j → ev.loc = dest → ev.kind ≠ .write →
+    ∃ (k : Nat) (r : Step), i < k ∧ k < j ∧ steps[k]? = some r ∧
+      r.writeConverges (init.after (steps.take k)) dest) ∧
+  (∀ (i j : Nat) (c₀ : Ctx) (key₀ : Cap) (dest : Loc) (c₂ : Ctx) (a b : Cap) (dur₁ : Nat),
+    steps[i]? = some (Step.wrap c₀ key₀ dest) → steps[j]? = some (Step.ctEq c₂ a b dur₁) →
+    i < j → ((a.loc = dest ∧ b.loc ≠ dest) ∨ (b.loc = dest ∧ a.loc ≠ dest)) →
+    ∃ (k : Nat) (r : Step), i < k ∧ k < j ∧ steps[k]? = some r ∧
+      r.writeConverges (init.after (steps.take k)) dest) ∧
+  (∀ (i j : Nat) (c₀ : Ctx) (key₀ : Cap) (dest : Loc) (c₂ : Ctx) (via : Cap),
+    steps[i]? = some (Step.wrap c₀ key₀ dest) → steps[j]? = some (Step.persist c₂ via) →
+    i < j → via.loc = dest →
+    ∃ (k : Nat) (r : Step), i < k ∧ k < j ∧ steps[k]? = some r ∧
+      r.writeConverges (init.after (steps.take k)) dest)
 end Gabbro.Core.Ref

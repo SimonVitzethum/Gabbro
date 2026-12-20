@@ -5,13 +5,10 @@ public import Core.Trusted.Runs.Draws
 public import Core.Trusted.Runs.Shared
 
 /-
-  Probabilities over machine A. A probabilistic bound is a property of the program itself, decided by the
-  checker ahead of time: it holds whatever the scheduler and the outside do. A run is driven by an
-  adversary, an arbitrary function of the history so far, that picks the next step (a context step, an
-  outside step, a crash or fault when the hardware has them, or waiting); ending and expected bounds are
-  claimed up to the first crash or fault of memory. Only answers to declared random questions are drawn, with the
-  declared
-  weights, independently of everything before, and probabilities are finite sums over the rationals. The
+  Probabilities over machine A; the legs are stated in `Goal.Legs`. A run is driven by an adversary
+  (below) that picks the next step; ending and expected bounds are claimed up to the first crash or
+  fault of memory. Only answers to declared random questions are drawn, with the declared weights,
+  independently of everything before, and probabilities are finite sums over the rationals. The
   legs: every declared bound on ending, almost-sure ending and expected steps (for every adversary), and, for
   adversaries that decide from their view only, differential privacy of the declared private sources and bounds on
   guessing a random secret.

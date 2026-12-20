@@ -15,18 +15,9 @@ address and its registers. Every instruction
    that overlaps no cell still in use, a load
    returns the current word (sequentially consistent) and names the write it read when that write still holds the word,
    and a lock is taken only when it is free and
-   in the order of the tickets its waiters drew. The outside acts freely between any two steps: it answers every asked
-   question with any payload, an outside party
-   writes any word of any cell it holds a writable handle to, and a crash restarts every context while the memory falls
-   back to its durable contents. Durations are
-   the hardware's: a run is taken under one assignment `dur` of durations to instructions, and they depend on the state
-   of the domain's timing cell, which every
-   instruction changes by what it is and the address it accesses. The hardware speculates: at any point it may execute
-   code of a context transiently, from any
-   address, with the context's registers and the current memory; that changes nothing but the timing cell; a fence stops
-   it only on hardware with a speculation
-   barrier, and its accesses reach any word. The outside may set the state of every timing cell it shares at any time
-   (other software on the same core or cache). -/
+   in the order of the tickets its waiters drew. The outside acts between steps as `OutsideStep` states
+   (`CodeOutside`); the hardware may execute code transiently, changing only the timing cell (`CodeTransient`),
+   and the outside may set every timing cell it shares at any time. -/
 
 @[expose] public section
 
