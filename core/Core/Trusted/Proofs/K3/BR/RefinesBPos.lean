@@ -215,12 +215,12 @@ theorem refinesB_aux {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
           simp only [he, Bool.and_false]
         rcases hor with hnext | ⟨cell, wv, hnoise⟩ | ⟨lv, hwb⟩ | ⟨lv, hdrain⟩
         · rcases hphase with hphase | hphase
-          · rcases (hphase ▸ hnext) with ⟨d, htick⟩ | ⟨cell, wv, htouch⟩ | hsend |
+          · rcases (show NextForm .p0 e.untimed from hphase ▸ hnext) with ⟨d, htick⟩ | ⟨cell, wv, htouch⟩ | hsend |
               ⟨m, hrecv⟩ | ⟨nn, cell, wv, sc, ds, hspec⟩ | ⟨nn, cell, wv, sc, ds, hspec⟩ | hcrash
             · exact seg_auxB hf hc ihmain (((some (e.untimed, e.shown (fun _ => false) none s) : Option (MB0 h).Label)) :: ls') (UnitPath.nil s) (Nat.zero_le 1)
                 (fun hh => absurd hh Nat.zero_ne_one) (Or.inl hphase) rfl
                 (Or.inr (Or.inl hphase)) (Or.inr rfl) hnoans
-                (by simp only [List.length_nil, List.length_cons] at hlen ⊢; omega) hpath
+                (show ([] : List (Option (MB0 h).Label)).length + ((((some (e.untimed, e.shown (fun _ => false) none s) : Option (MB0 h).Label)) :: ls')).length ≤ N by simp only [List.length_nil, List.length_cons] at hlen ⊢; omega) hpath
             · exact False.elim (hnot hphase _ (Or.inr ⟨cell, wv, rfl⟩) htouch)
             · exact False.elim (hnot hphase _ (Or.inl rfl) hsend)
             · exact env_case hrecv rfl
@@ -235,11 +235,11 @@ theorem refinesB_aux {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
             · exact env_case hcrash rfl
                 (by rw [phaseOf_append_one, hphase, ← phaseStep_untimed, hcrash]; exact Or.inl (phaseStep_crash _))
                 (hnoans_snoc (hnoans_e hcrash rfl))
-          · rcases (hphase ▸ hnext) with hsend | ⟨m, hrecv⟩ | ⟨nn, cell, wv, sc, ds, hspec⟩ | hcrash
+          · rcases (show NextForm .ps0 e.untimed from hphase ▸ hnext) with hsend | ⟨m, hrecv⟩ | ⟨nn, cell, wv, sc, ds, hspec⟩ | hcrash
             · exact seg_auxB hf hc ihmain (((some (e.untimed, e.shown (fun _ => false) none s) : Option (MB0 h).Label)) :: ls') (UnitPath.nil s) (Nat.zero_le 1)
-                (fun hh => absurd hh Nat.zero_ne_one) (Or.inr hphase) rfl
+                (fun hh => absurd hh Nat.zero_ne_one) (Or.inr (Or.inr (Or.inr hphase))) rfl
                 (Or.inr (Or.inr (Or.inr (Or.inr hphase)))) (Or.inr rfl) hnoans
-                (by simp only [List.length_nil, List.length_cons] at hlen ⊢; omega) hpath
+                (show ([] : List (Option (MB0 h).Label)).length + ((((some (e.untimed, e.shown (fun _ => false) none s) : Option (MB0 h).Label)) :: ls')).length ≤ N by simp only [List.length_nil, List.length_cons] at hlen ⊢; omega) hpath
             · exact env_case hrecv rfl
                 (by rw [phaseOf_append_one, hphase, ← phaseStep_untimed, hrecv]; exact Or.inr rfl)
                 (hnoans_snoc (hnoans_e hrecv rfl))
@@ -252,20 +252,20 @@ theorem refinesB_aux {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
         · exact env_case hnoise rfl
             (by rw [phaseOf_append_one, ← phaseStep_untimed, hnoise]
                 rcases hphase with h | h
-                · exact Or.inl (by rw [h])
-                · exact Or.inr (by rw [h]))
+                · exact Or.inl (by rw [h]; rfl)
+                · exact Or.inr (by rw [h]; rfl))
             (hnoans_snoc (hnoans_e hnoise rfl))
         · exact env_case hwb rfl
             (by rw [phaseOf_append_one, ← phaseStep_untimed, hwb]
                 rcases hphase with h | h
-                · exact Or.inl (by rw [h])
-                · exact Or.inr (by rw [h]))
+                · exact Or.inl (by rw [h]; rfl)
+                · exact Or.inr (by rw [h]; rfl))
             (hnoans_snoc (hnoans_e hwb rfl))
         · exact env_case hdrain rfl
             (by rw [phaseOf_append_one, ← phaseStep_untimed, hdrain]
                 rcases hphase with h | h
-                · exact Or.inl (by rw [h]; cases h <;> rfl)
-                · exact Or.inr (by rw [h]; cases h <;> rfl))
+                · exact Or.inl (by rw [h]; rfl)
+                · exact Or.inr (by rw [h]; rfl))
             (hnoans_snoc (hnoans_e hdrain rfl))
   intro ls s t hphase hnoans hpath
   exact key ls.length ls rfl hphase hnoans hpath
