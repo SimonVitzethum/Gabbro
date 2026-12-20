@@ -157,7 +157,7 @@ theorem mem_no_free {base : Nat} {x : Execution}
 theorem mem_no_quarantine {base : Nat} {x : Execution}
     (hform : ∀ i e, x.event i = some e → BEventFormMem base e) :
     ∀ i c hh shp, x.event i ≠ some (.quarantine c hh shp) := by
-    intro i c hh hi
+    intro i c hh shp hi
     rcases hform i _ hi with ⟨b, gen, owner, dd, heq, -⟩ | ⟨dd, heq⟩ | ⟨b, g, dd, heq⟩ |
       ⟨b, g, rf, v, dd, heq⟩ | ⟨dd, _rd, heq⟩ | ⟨cell, w, heq⟩ | heq | ⟨m, heq, -, -⟩ |
       heq | ⟨pc, n, cell, w, sc, ds, heq, -⟩ | ⟨cell, w, heq⟩ | ⟨l, heq⟩ | ⟨l', heq⟩ <;> cases heq
@@ -166,7 +166,7 @@ theorem mem_no_quarantine {base : Nat} {x : Execution}
 theorem mem_no_revoke {base : Nat} {x : Execution}
     (hform : ∀ i e, x.event i = some e → BEventFormMem base e) :
     ∀ i c hh shp, x.event i ≠ some (.revoke c hh shp) := by
-    intro i c hh hi
+    intro i c hh shp hi
     rcases hform i _ hi with ⟨b, gen, owner, dd, heq, -⟩ | ⟨dd, heq⟩ | ⟨b, g, dd, heq⟩ |
       ⟨b, g, rf, v, dd, heq⟩ | ⟨dd, _rd, heq⟩ | ⟨cell, w, heq⟩ | heq | ⟨m, heq, -, -⟩ |
       heq | ⟨pc, n, cell, w, sc, ds, heq, -⟩ | ⟨cell, w, heq⟩ | ⟨l, heq⟩ | ⟨l', heq⟩ <;> cases heq

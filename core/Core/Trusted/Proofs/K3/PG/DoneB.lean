@@ -40,7 +40,7 @@ theorem domainAt_append_bform {L tail : List Ev}
   intro j e hj
   have hform : BEventForm e :=
     (List.mem_append.mp (List.mem_of_getElem? hj)).elim (hL e) (htail e)
-  exact ⟨fun c d => bform_not_switch hform, fun c c' d => bform_not_spawn hform⟩
+  exact ⟨fun c d shp => bform_not_switch hform, fun c c' d => bform_not_spawn hform⟩
 
 /-- The instruction at `0` for a control standing there. -/
 theorem instr_send_of_pc_zero {u : TCtl} (hpc : u.pc = 3) :
