@@ -156,7 +156,7 @@ theorem readX_executionOf {code : Code} {decl : Decl} {hw : Hw} {dom : Ctx → D
                   obtain ⟨cap0, _, hr0, hh⟩ := readStep_revoke_inv hs.symm
                   have h1 : (emitted CEv.emit es)[r] = .revoke hrevk.choose cap0 _ :=
                     hr0
-                  have hcontra : (emitted CEv.emit es)[r]? = some .free c' via' d shp := hfreestep
+                  have hcontra : (emitted CEv.emit es)[r]? = some (.free c' via' d shp) := hfreestep
                   rw [List.getElem?_eq_getElem (by omega)] at hcontra
                   have hcontra2 : (emitted CEv.emit es)[r] = .free c' via' d shp := Option.some.inj hcontra
                   rw [h1] at hcontra2
@@ -167,7 +167,7 @@ theorem readX_executionOf {code : Code} {decl : Decl} {hw : Hw} {dom : Ctx → D
                   obtain ⟨cap0, _, hr0, hh⟩ := readStep_revoke_inv hs.symm
                   have h1 : (emitted CEv.emit es)[r] = .revoke hrevk.choose cap0 _ :=
                     hr0
-                  have hcontra : (emitted CEv.emit es)[r]? = some .quarantine c' via' shp := hquarstep
+                  have hcontra : (emitted CEv.emit es)[r]? = some (.quarantine c' via' shp) := hquarstep
                   rw [List.getElem?_eq_getElem (by omega)] at hcontra
                   have hcontra2 : (emitted CEv.emit es)[r] = .quarantine c' via' shp := Option.some.inj hcontra
                   rw [h1] at hcontra2
