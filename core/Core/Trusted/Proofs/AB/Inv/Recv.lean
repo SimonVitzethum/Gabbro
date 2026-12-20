@@ -36,7 +36,7 @@ theorem newest_recv_match (s : State) (c : Ctx) (m : Msg) (q : Nat) (hq : m.qid 
     newestReceived (Step.apply s (.recv c m)) c q = some m := by
   unfold newestReceived
   have hrr : Step.recv c m ≠ .crash ∧ Step.recv c m ≠ .crashWarm :=
-    ⟨fun h => by cases h, fun h => by cases h⟩
+    ⟨(fun h => by cases h), (fun h => by cases h)⟩
   rw [apply_received _ _ hrr (fun snap heq => by cases heq), List.filter_append]
   have hf : List.filter (fun p : Ctx × Msg => decide (p.1 = c ∧ p.2.qid = q)) (stepRecv (.recv c m)) = [(c, m)] := by
     show List.filter (fun p : Ctx × Msg => decide (p.1 = c ∧ p.2.qid = q)) [(c, m)] = [(c, m)]
