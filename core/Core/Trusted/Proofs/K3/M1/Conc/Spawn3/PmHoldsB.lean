@@ -46,7 +46,7 @@ theorem thread_preempt_hs {C : Code} {x : Execution} {hw : Hw} {c tgt : Nat} :
     intro p hp hs2 shp hpp
     simp only [List.mem_cons] at hp
     rcases hp with rfl | hp
-    · obtain ⟨r, -, -, hs', hev, hhs⟩ := emits_preempt_hs hem ⟨hs2, shp, hpp⟩
+    · obtain ⟨r, -, -, hs', shp', hev, hhs⟩ := emits_preempt_hs hem ⟨hs2, shp, hpp⟩
       have hpp2 : e = .preempt c tgt hs2 shp := hpp
       rw [hev] at hpp2
       simp only [Ev.preempt.injEq] at hpp2
@@ -203,7 +203,7 @@ theorem pm_holds_none {M : CodeModel} {p : String} {qlab : Nat → Nat}
     · cases heq
     · cases heq
     · simp only [Ev.preempt.injEq] at heq
-      obtain ⟨-, -, rfl, -⟩ := heq
+      obtain ⟨rfl, -, rfl, rfl⟩ := heq
       rw [hpreemptHs s hs shp hev] at hmem
       cases hmem
     all_goals cases heq

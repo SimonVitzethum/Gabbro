@@ -234,7 +234,7 @@ theorem hb_append_iff_term {y : Execution} (hWF : y.WellFormed)
         exact Hb.sw (Or.inr (Or.inl ((canonical_append_iff_term (dom0 := dom0) (dur := dur) hWF tail hi hj).mpr hh)))
       · exact (term_not_spawn (hcls _ _ hsp) rfl).elim
       · exact (term_not_join (hcls _ _ hJoin) rfl).elim
-      · rcases hpre with ⟨c, c', hs, e, shp, hpreJ, -, -⟩ | ⟨c, c', hs, c'', shp, hpreI, -, -⟩
+      · rcases hpre with ⟨c, c', hs, e, shp, hpreJ, -, -⟩ | ⟨c, c', hs, c'', shp, hpreI, -⟩
         · exact (term_not_preempt (hcls _ _ hpreJ) rfl).elim
         · exact (term_not_preempt (hcls _ _ hpreI) rfl).elim
       · exact (term_not_access (hcls _ _ hiEv) rfl).elim
@@ -253,17 +253,17 @@ theorem hb_append_iff_term {y : Execution} (hWF : y.WellFormed)
       exact Hb.po ((po_append_iff_term hWF tail hi hj).mp hpo)
     | sw hsw =>
       rcases hsw with ⟨hh1, e1, a1, d1, hh2, e2, a2, d2, hiEv, -, -, -, -, -, -, -⟩ |
-        hh | ⟨c, c', d, e, -, hsp, -, -, -⟩ | ⟨c, c', hEnd, hJoin, -⟩ | ⟨-, hpre⟩ |
+        hh | ⟨c, c', d, e, -, hsp, -, -, -⟩ | ⟨c, c', shp, -, hJoin, -⟩ | ⟨-, hpre⟩ |
         ⟨hh1, e1, a1, d1, c, h2, hiEv, -, -, -, -, -⟩ | ⟨hh1, e1, c, h2, hiEv, -, -, -, -, -⟩ |
-        ⟨hh1, cg, ddg, ag, shpg, cg', h2, hiEv, -, -, -, -, -, -⟩ |
-        ⟨hh1, csh, ddsh, shpsh, csh', h2, hiEv, -, -, -, -, -⟩
+        ⟨hh1, cg, ddg, ag, shpg, cg', h2, shp2, hiEv, -, -, -, -, -, -⟩ |
+        ⟨hh1, csh, ddsh, shpsh, csh', h2, shp2, hiEv, -, -, -, -, -⟩
       · exact (term_not_access (hclsZ _ _ hi hiEv) rfl).elim
       · have hhY : canonicalHandoff y.event _ _ :=
           (canonical_append_iff_term (dom0 := dom0) (dur := dur) hWF tail hi hj).mp hh
         exact Hb.sw (Or.inr (Or.inl (by rw [hHoffY]; exact hhY)))
       · exact (term_not_spawn (hclsZ _ _ hi hsp) rfl).elim
       · exact (term_not_join (hclsZ _ _ hj hJoin) rfl).elim
-      · rcases hpre with ⟨c, c', hs, e, hpreJ, -⟩ | ⟨c, c', hs, c'', hpreI, -⟩
+      · rcases hpre with ⟨c, c', hs, e, shp, hpreJ, -, -⟩ | ⟨c, c', hs, c'', shp, hpreI, -⟩
         · exact (term_not_preempt (hclsZ _ _ hj hpreJ) rfl).elim
         · exact (term_not_preempt (hclsZ _ _ hi hpreI) rfl).elim
       · exact (term_not_access (hclsZ _ _ hi hiEv) rfl).elim
@@ -281,7 +281,7 @@ theorem domainAt_ofList_term {evs : List Ev} {dom0 : Ctx → Nat} {dur : Option 
     (hno : ∀ (i : Nat) (e : Ev), evs[i]? = some e → termBEventForm e) (i : Nat) :
     (Execution.ofList evs dom0 dur).DomainAt 0 i (dom0 0) := by
   refine Or.inr ⟨?_, Or.inr ⟨?_, rfl⟩⟩
-  · intro s d' _ hsw
+  · intro s d' shp _ hsw
     exact (term_not_switch (hno s _ hsw) rfl).elim
   · intro s c0 d' hsp _
     exact (term_not_spawn (hno s _ hsp) rfl).elim
@@ -291,7 +291,7 @@ theorem domainAt_ofList_term {evs : List Ev} {dom0 : Ctx → Nat} {dur : Option 
 theorem domainAt_zero_of_term {y : Execution}
     (hcls : ∀ i e, y.event i = some e → termBEventForm e) {i d : Nat}
     (h : y.DomainAt 0 i d) : d = y.domain0 0 := by
-  rcases h with ⟨s, -, hsw, -, -⟩ | ⟨-, hstart⟩
+  rcases h with ⟨s, shp, -, hsw, -, -⟩ | ⟨-, hstart⟩
   · exact (term_not_switch (hcls _ _ hsw) rfl).elim
   · rcases hstart with ⟨s, c0, hsp, -, -⟩ | ⟨-, hdom⟩
     · exact (term_not_spawn (hcls _ _ hsp) rfl).elim
