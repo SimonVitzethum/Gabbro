@@ -244,6 +244,6 @@ theorem execsB_append_one {M : CodeModel} {p : String} {h : Hw}
   refine ⟨evs, hEvOf, ?_, ?_⟩
   · exact hconds.1
   · intro ht q hq
-    convert hconds.2 ht q hq using 4
+    exact hconds.2 ht q hq
 
 end Gabbro.Core.Goal.M1.Spawn5
