@@ -135,8 +135,8 @@ theorem cells_none_after_sess {init : State} (hinit : ∀ l, init.cells l = none
 
 /-- The A guarantees conjunct of `GabbroGoal` for the session body: every run keeps
     every guarantee. -/
-theorem k3m1_sessFam_aGuarantees {M : CodeModel} {txt : String}
-    (F : SessFacts M txt) :
+theorem k3m1_sessFam_aGuarantees {M : CodeModel} {txt : String} {base : Nat}
+    (F : SessFacts M txt base) :
     ∀ h, M.rowsHold txt h → h.faults = false → h.cpuFaults = false →
     ∀ {es u}, ReachesBy (M.step txt h) (M.init txt) es u → M.AGuarantees txt h es := by
   intro h _ hf hc es u hr

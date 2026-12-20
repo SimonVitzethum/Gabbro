@@ -78,14 +78,14 @@ theorem ref_after_emit {code : Code} {decl : Decl} {h : Hw} {u : CSys} {e : Opti
 
 /-- A per-step predicate proved at every event of a session run holds on the emitted
     run. -/
-theorem allSteps_reaches_sess {M : CodeModel} {txt : String}
-    (F : SessFacts M txt) {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
+theorem allSteps_reaches_sess {M : CodeModel} {txt : String} {base : Nat}
+    (F : SessFacts M txt base) {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
     {P : State → Step → Prop}
-    (hP : ∀ {u e v}, SessInv u → CStep (M.code txt) (M.decl txt) h u e v →
-      SessInv v ∧ AllSteps u.ref (CEv.emit e) P) :
+    (hP : ∀ {u e v}, SessInv base u → CStep (M.code txt) (M.decl txt) h u e v →
+      SessInv base v ∧ AllSteps u.ref (CEv.emit e) P) :
     ∀ {s : CSys} {es : List (Option CEv)} {u : CSys}, SessInv s →
     ReachesBy (CStep (M.code txt) (M.decl txt) h) s es u →
-    SessInv u ∧ AllSteps s.ref (emitted CEv.emit es) P := by
+    SessInv base u ∧ AllSteps s.ref (emitted CEv.emit es) P := by
   intro s es u hs hr
   induction hr with
   | refl s =>
@@ -101,8 +101,8 @@ theorem allSteps_reaches_sess {M : CodeModel} {txt : String}
 
 /-- The question `0` is asked at most once unanswered in a session run: the ask step
     stands at the head address, where nothing was asked in this start. -/
-theorem askOnceRun_sess {M : CodeModel} {txt : String}
-    (F : SessFacts M txt) {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
+theorem askOnceRun_sess {M : CodeModel} {txt : String} {base : Nat}
+    (F : SessFacts M txt base) {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
     {es : List (Option CEv)} {u : CSys}
     (hr : ReachesBy (CStep (M.code txt) (M.decl txt) h) (M.init txt) es u) :
     AskOnceRun (M.start txt) (emitted CEv.emit es) := by
@@ -167,8 +167,8 @@ theorem askOnceRun_sess {M : CodeModel} {txt : String}
 
 /-- Ask provenance in a session run: an ask cites no answer, and the question was
     asked at most once unanswered when it is asked. -/
-theorem askProvenance_sess {M : CodeModel} {txt : String}
-    (F : SessFacts M txt) {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
+theorem askProvenance_sess {M : CodeModel} {txt : String} {base : Nat}
+    (F : SessFacts M txt base) {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
     {es : List (Option CEv)} {u : CSys}
     (hr : ReachesBy (CStep (M.code txt) (M.decl txt) h) (M.init txt) es u) :
     AskProvenance (M.start txt) (emitted CEv.emit es) := by

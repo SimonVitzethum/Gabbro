@@ -44,23 +44,23 @@ def SessCtlZeroInv (l : Ctl) : Prop :=
   (∀ r, l.msgLab r = 0) ∧ (∀ r, l.taken r = 0) ∧ l.ctl = []
 
 /-- The invariant of the session body over machine A. -/
-def SessInv (u : CSys) : Prop :=
+def SessInv (base : Nat) (u : CSys) : Prop :=
   SessRefInv u.ref ∧
-  ((u.ctl 0).pc = 4 ∨ (u.ctl 0).pc = 5 ∨ (u.ctl 0).pc = 6 ∨
-    (u.ctl 0).pc = 7 ∨ (u.ctl 0).pc = 8) ∧
-  (∀ c, c ≠ 0 → (u.ctl c).pc = 4 ∧ SessCtlZeroInv (u.ctl c)) ∧
+  ((u.ctl 0).pc = base ∨ (u.ctl 0).pc = base + 1 ∨ (u.ctl 0).pc = base + 2 ∨
+    (u.ctl 0).pc = base + 3 ∨ (u.ctl 0).pc = base + 4) ∧
+  (∀ c, c ≠ 0 → (u.ctl c).pc = base ∧ SessCtlZeroInv (u.ctl c)) ∧
   SessCtlInv (u.ctl 0) ∧
-  ((u.ctl 0).pc = 4 → u.ref.askedBy = [] ∧ u.ref.asked = [] ∧
+  ((u.ctl 0).pc = base → u.ref.askedBy = [] ∧ u.ref.asked = [] ∧
     (u.ctl 0).msg 1 = none ∧ (u.ctl 0).taken 1 = 0 ∧ (u.ctl 0).reg 2 = 0) ∧
-  (5 ≤ (u.ctl 0).pc → u.ref.askedBy = [(0, 0)] ∧ u.ref.asked = [0]) ∧
+  (base + 1 ≤ (u.ctl 0).pc → u.ref.askedBy = [(0, 0)] ∧ u.ref.asked = [0]) ∧
   (u.ctl 0).taken 1 ≤ u.ref.received.length ∧
   (∀ m, (u.ctl 0).msg 1 = some m → (0, m) ∈ u.ref.received) ∧
-  (((u.ctl 0).pc = 7 ∨ (u.ctl 0).pc = 8) →
+  (((u.ctl 0).pc = base + 3 ∨ (u.ctl 0).pc = base + 4) →
     (u.ctl 0).reg 2 = ((u.ctl 0).msg 1).elim 0 Msg.payload)
 
 /-- The reference invariant at the start of a session text. -/
-theorem sessRefInv_init {M : CodeModel} {txt : String}
-    (F : SessFacts M txt) : SessRefInv (M.start txt) := by
+theorem sessRefInv_init {M : CodeModel} {txt : String} {base : Nat}
+    (F : SessFacts M txt base) : SessRefInv (M.start txt) := by
   refine ⟨fun c => rfl, fun c => rfl, fun c => F.domainsF c, fun c => F.domainsF c,
     fun l => rfl, fun l => rfl, fun l => rfl, F.durableF, rfl, Or.inl ⟨rfl, rfl⟩,
     ?_, ?_, rfl⟩
@@ -75,14 +75,14 @@ theorem sessCtlZeroInv_init {code : Code} {c : Ctx} : SessCtlZeroInv (Ctl.init c
     fun _ => rfl, fun _ => rfl, rfl⟩
 
 /-- The start state of a session text keeps the invariant. -/
-theorem sessInv_init {M : CodeModel} {txt : String}
-    (F : SessFacts M txt) : SessInv (M.init txt) := by
-  have hpcinit : ((M.init txt).ctl 0).pc = 4 :=
+theorem sessInv_init {M : CodeModel} {txt : String} {base : Nat}
+    (F : SessFacts M txt base) : SessInv base (M.init txt) := by
+  have hpcinit : ((M.init txt).ctl 0).pc = base :=
     F.entryEq 0
   refine ⟨sessRefInv_init F, Or.inl hpcinit, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · intro c _
     refine ⟨?_, sessCtlZeroInv_init⟩
-    show (Ctl.init (M.code txt) c).pc = 4
+    show (Ctl.init (M.code txt) c).pc = base
     simp only [Ctl.init, F.entryEq c]
   · refine ⟨fun r _ => rfl, pow_pos (show (0 : Nat) < 2 by omega) 64, fun _ => rfl,
       fun _ => rfl, fun _ => rfl, fun _ => rfl,
@@ -104,7 +104,7 @@ theorem sessInv_init {M : CodeModel} {txt : String}
     rcases h with h | h <;> omega
 
 /-- The context of a step from an invariant state which has started is `0`. -/
-theorem sess_ctx_eq_zero {u : CSys} (hu : SessInv u) {c : Ctx}
+theorem sess_ctx_eq_zero {base : Nat} {u : CSys} (hu : SessInv base u) {c : Ctx}
     (hst : u.ref.started c = true) : c = 0 := by
   have hdec : decide (c = 0) = true := by
     rw [← hu.1.1 c]
@@ -205,8 +205,8 @@ theorem sessRefInv_writeBack {s : State} (hs : SessRefInv s) (l : Loc) :
 
 /-- An outside step at a session text is a receive of context `0` at label `0`, a
     crash, or a write-back. -/
-theorem outsideStep_sess_class {M : CodeModel} {txt : String}
-    (F : SessFacts M txt) {h : Hw} (hf : h.faults = false) {s : State}
+theorem outsideStep_sess_class {M : CodeModel} {txt : String} {base : Nat}
+    (F : SessFacts M txt base) {h : Hw} (hf : h.faults = false) {s : State}
     (hs : SessRefInv s) {r : Step}
     (hOut : OutsideStep (M.decl txt) h h.confined h.faults h.crashes s r) :
     (∃ c m, r = .recv c m ∧ c = 0 ∧ m.label = 0 ∧ m.payload < 2 ^ 64) ∨ r = .crash ∨
@@ -238,27 +238,27 @@ def AllowedStepSess (r : Step) : Prop :=
   ∃ cell w, r = .noise cell w
 
 /-- An event of a step of the session body. -/
-def SessEvForm (u : CSys) (e : Option CEv) : Prop :=
+def SessEvForm (base : Nat) (u : CSys) (e : Option CEv) : Prop :=
   (∃ d cell w, e = some (.act 0 (some (.ask 0 0)) true d cell w false) ∧
-    (u.ctl 0).pc = 4) ∨
+    (u.ctl 0).pc = base) ∨
   (∃ d cell w, e = some (.act 0 none false d cell w true) ∧
-    (u.ctl 0).pc = 5) ∨
+    (u.ctl 0).pc = base + 1) ∨
   (∃ d cell w, e = some (.act 0 none false d cell w false) ∧
-    (u.ctl 0).pc = 6) ∨
+    (u.ctl 0).pc = base + 2) ∨
   (∃ v d cell w, e = some (.act 0 (some (.send 0 ⟨0, 0, v⟩ 0 false none)) true d cell w
-      false) ∧ (u.ctl 0).pc = 7 ∧ v < 2 ^ 64) ∨
+      false) ∧ (u.ctl 0).pc = base + 3 ∧ v < 2 ^ 64) ∨
   (∃ d cell w, e = some (.act 0 none false d cell w false) ∧
-    (u.ctl 0).pc = 8) ∨
+    (u.ctl 0).pc = base + 4) ∨
   (∃ m, e = some (.env (.recv 0 m)) ∧ m.label = 0 ∧ m.payload < 2 ^ 64) ∨
   e = some (.env .crash) ∨ (∃ l, e = some (.env (.writeBack l))) ∨
   (∃ pc n cell w sc ds, e = some (.spec 0 pc n cell w sc ds) ∧
-    ((u.ctl 0).pc = 4 ∨ (u.ctl 0).pc = 5 ∨ (u.ctl 0).pc = 6 ∨
-      (u.ctl 0).pc = 7 ∨ (u.ctl 0).pc = 8)) ∨
+    ((u.ctl 0).pc = base ∨ (u.ctl 0).pc = base + 1 ∨ (u.ctl 0).pc = base + 2 ∨
+      (u.ctl 0).pc = base + 3 ∨ (u.ctl 0).pc = base + 4)) ∨
   ∃ cell w, e = some (.noise cell w)
 
 /-- The steps a classified event emits are allowed steps. -/
-theorem allowed_emit_sess {u : CSys} {e : Option CEv}
-    (he : SessEvForm u e) :
+theorem allowed_emit_sess {base : Nat} {u : CSys} {e : Option CEv}
+    (he : SessEvForm base u e) :
     ∀ st ∈ CEv.emit e, AllowedStepSess st := by
   intro st hst
   rcases he with (⟨d, cell, w, rfl, -⟩ | ⟨d, cell, w, rfl, -⟩ | ⟨d, cell, w, rfl, -⟩ |
@@ -335,8 +335,8 @@ theorem newestReceived_some_mem {s : State} {c : Ctx} {q : Nat} {m : Msg}
 
 /-- No context has ended in an invariant state with context `0` started, so no run is
     final there. -/
-theorem not_codeFinal_sess {M : CodeModel} {txt : String}
-    (F : SessFacts M txt) {u : CSys} (hu : SessInv u) :
+theorem not_codeFinal_sess {M : CodeModel} {txt : String} {base : Nat}
+    (F : SessFacts M txt base) {u : CSys} (hu : SessInv base u) :
     ¬ CodeFinal (M.decl txt) u := by
   intro hfin
   have hstarted0 : u.ref.started 0 = true := by

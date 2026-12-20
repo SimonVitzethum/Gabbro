@@ -12,29 +12,39 @@ open Gabbro.Core.Axiomatic
 
 /-!
   Code facts of the session pair `p_sessA`/`p_sessB` (assignment K3-W5): both texts are the
-  ask-once body `inoutBody 1` under a one-line session header, so the body elaborates at
-  addresses `1 .. 5` to `ask 0; take 1 0; msgPayload 2 1; send 0 2 0 0; jump 2`, every context
-  enters at `1`, and no device is declared. The classification lemmas are proved once over a
-  header length `base` and instantiated at `1` for both texts (the `FamB`/`Inout` pattern).
+  ask-once body `inoutBody pSessAD.length` under their session headers, so the body elaborates
+  at addresses `pSessAD.length .. pSessAD.length + 4` to `ask 0; take 1 0; msgPayload 2 1;
+  send 0 2 0 0; jump (pSessAD.length + 1)`, every context enters at the header length, and no
+  device is declared. The classification lemmas are proved once over a header length `base`
+  and instantiated at the texts' header lengths (the `FamB`/`Inout` pattern), so a further
+  header line shifts every address together and breaks no statement.
 -/
 
-/-- The header of `p_sessA` has length `1`. -/
-theorem pSessAD_length : pSessAD.length = 4 := rfl
+/-- The header of `p_sessA`: five own lines over the selected rows. -/
+theorem pSessAD_length : pSessAD.length = 5 + m1Rows.length := by
+  simp only [pSessAD, m1RowDecls, List.length_append, List.length_map, List.length_cons,
+    List.length_nil]
 
-/-- The header of `p_sessB` has length `1`. -/
-theorem pSessBD_length : pSessBD.length = 4 := rfl
+/-- The header of `p_sessB`: five own lines over the selected rows. -/
+theorem pSessBD_length : pSessBD.length = 5 + m1Rows.length := by
+  simp only [pSessBD, m1RowDecls, List.length_append, List.length_map, List.length_cons,
+    List.length_nil]
 
-/-- The body of `p_sessA` is the ask-once body at head `1`. -/
-theorem pSessAS_eq : pSessAS = inoutBody 4 := rfl
+/-- The headers of `p_sessA` and `p_sessB` have the same length. -/
+theorem pSessBD_length_eq : pSessBD.length = pSessAD.length := by
+  rw [pSessBD_length, pSessAD_length]
 
-/-- The body of `p_sessB` is the ask-once body at head `1`. -/
-theorem pSessBS_eq : pSessBS = inoutBody 4 := rfl
+/-- The body of `p_sessA` is the ask-once body at its header length. -/
+theorem pSessAS_eq : pSessAS = inoutBody pSessAD.length := rfl
+
+/-- The body of `p_sessB` is the ask-once body at its header length. -/
+theorem pSessBS_eq : pSessBS = inoutBody pSessBD.length := rfl
 
 /-- `p_sessA` is its printed header and body. -/
-theorem p_sessA_eq : p_sessA = printTextOf pSessAD (inoutBody 4) := rfl
+theorem p_sessA_eq : p_sessA = printTextOf pSessAD (inoutBody pSessAD.length) := rfl
 
 /-- `p_sessB` is its printed header and body. -/
-theorem p_sessB_eq : p_sessB = printTextOf pSessBD (inoutBody 4) := rfl
+theorem p_sessB_eq : p_sessB = printTextOf pSessBD (inoutBody pSessBD.length) := rfl
 
 /-- No instruction of an ask-once text over a header of length `base` stands at an address
     at or above `base + 5`. -/
@@ -182,12 +192,14 @@ theorem sess_code_eq_elaborate {M : CodeModel} {p : String}
 /-- `p_sessA` declares no device. -/
 theorem pSessA_devices : devicesOfText p_sessA = [] := by
   rw [p_sessA, devicesOfText_printTextOf pSessA_declPrintable pSessA_textOk pSessA_ne]
-  simp only [pSessAD, List.filterMap_cons, List.filterMap_nil, List.foldl_nil]
+  simp only [pSessAD, m1RowDecls_eq, List.cons_append, List.nil_append, List.filterMap_cons,
+    List.filterMap_nil, List.foldl_nil]
 
 /-- `p_sessB` declares no device. -/
 theorem pSessB_devices : devicesOfText p_sessB = [] := by
   rw [p_sessB, devicesOfText_printTextOf pSessB_declPrintable pSessB_textOk pSessB_ne]
-  simp only [pSessBD, List.filterMap_cons, List.filterMap_nil, List.foldl_nil]
+  simp only [pSessBD, m1RowDecls_eq, List.cons_append, List.nil_append, List.filterMap_cons,
+    List.filterMap_nil, List.foldl_nil]
 
 /-- The code of `p_sessA` under an `elaborateText` model is its elaboration. -/
 theorem pSessA_code_eq {M : CodeModel} (hE : M.elaborate = elaborateText) :
@@ -199,85 +211,86 @@ theorem pSessB_code_eq {M : CodeModel} (hE : M.elaborate = elaborateText) :
     M.code p_sessB = elaborateText p_sessB :=
   sess_code_eq_elaborate hE pSessB_devices
 
-/-- Every instruction of `p_sessA` is one of the five body forms at addresses `1 .. 5`. -/
+/-- Every instruction of `p_sessA` is one of the five body forms at its header-relative
+    addresses. -/
 theorem pSessA_instr_cases {M : CodeModel} (hE : M.elaborate = elaborateText) {pc : Nat}
     {i : Instr} (hi : (M.code p_sessA).instr pc = some i) :
-    (pc = 4 ∧ i = .ask 0) ∨ (pc = 5 ∧ i = .take 1 0) ∨ (pc = 6 ∧ i = .msgPayload 2 1) ∨
-      (pc = 7 ∧ i = .send 0 2 0 0 false none) ∨ (pc = 8 ∧ i = .jump 5) := by
+    (pc = pSessAD.length ∧ i = .ask 0) ∨ (pc = pSessAD.length + 1 ∧ i = .take 1 0) ∨
+      (pc = pSessAD.length + 2 ∧ i = .msgPayload 2 1) ∨
+      (pc = pSessAD.length + 3 ∧ i = .send 0 2 0 0 false none) ∨
+      (pc = pSessAD.length + 4 ∧ i = .jump (pSessAD.length + 1)) := by
   rw [pSessA_code_eq hE, p_sessA_eq] at hi
-  have h := sess_elaborate_instr_cases pSessA_declPrintable hi
-  simp only [pSessAD_length] at h
-  exact h
+  exact sess_elaborate_instr_cases pSessA_declPrintable hi
 
-/-- Every instruction of `p_sessB` is one of the five body forms at addresses `1 .. 5`. -/
+/-- Every instruction of `p_sessB` is one of the five body forms at its header-relative
+    addresses. -/
 theorem pSessB_instr_cases {M : CodeModel} (hE : M.elaborate = elaborateText) {pc : Nat}
     {i : Instr} (hi : (M.code p_sessB).instr pc = some i) :
-    (pc = 4 ∧ i = .ask 0) ∨ (pc = 5 ∧ i = .take 1 0) ∨ (pc = 6 ∧ i = .msgPayload 2 1) ∨
-      (pc = 7 ∧ i = .send 0 2 0 0 false none) ∨ (pc = 8 ∧ i = .jump 5) := by
+    (pc = pSessBD.length ∧ i = .ask 0) ∨ (pc = pSessBD.length + 1 ∧ i = .take 1 0) ∨
+      (pc = pSessBD.length + 2 ∧ i = .msgPayload 2 1) ∨
+      (pc = pSessBD.length + 3 ∧ i = .send 0 2 0 0 false none) ∨
+      (pc = pSessBD.length + 4 ∧ i = .jump (pSessBD.length + 1)) := by
   rw [pSessB_code_eq hE, p_sessB_eq] at hi
-  have h := sess_elaborate_instr_cases pSessB_declPrintable hi
-  simp only [pSessBD_length] at h
-  exact h
+  exact sess_elaborate_instr_cases pSessB_declPrintable hi
 
 /-- The instruction of `p_sessA` at each address. -/
 theorem pSessA_instr {M : CodeModel} (hE : M.elaborate = elaborateText) (pc : Nat) :
     (M.code p_sessA).instr pc =
-      if pc = 4 then some (.ask 0) else if pc = 5 then some (.take 1 0)
-      else if pc = 6 then some (.msgPayload 2 1)
-      else if pc = 7 then some (.send 0 2 0 0 false none)
-      else if pc = 8 then some (.jump 5) else none := by
+      if pc = pSessAD.length then some (.ask 0)
+      else if pc = pSessAD.length + 1 then some (.take 1 0)
+      else if pc = pSessAD.length + 2 then some (.msgPayload 2 1)
+      else if pc = pSessAD.length + 3 then some (.send 0 2 0 0 false none)
+      else if pc = pSessAD.length + 4 then some (.jump (pSessAD.length + 1)) else none := by
   rw [pSessA_code_eq hE, p_sessA_eq]
-  have h := sess_elaborate_instr pSessA_declPrintable pc
-  simp only [pSessAD_length] at h
-  exact h
+  exact sess_elaborate_instr pSessA_declPrintable pc
 
 /-- The instruction of `p_sessB` at each address. -/
 theorem pSessB_instr {M : CodeModel} (hE : M.elaborate = elaborateText) (pc : Nat) :
     (M.code p_sessB).instr pc =
-      if pc = 4 then some (.ask 0) else if pc = 5 then some (.take 1 0)
-      else if pc = 6 then some (.msgPayload 2 1)
-      else if pc = 7 then some (.send 0 2 0 0 false none)
-      else if pc = 8 then some (.jump 5) else none := by
+      if pc = pSessBD.length then some (.ask 0)
+      else if pc = pSessBD.length + 1 then some (.take 1 0)
+      else if pc = pSessBD.length + 2 then some (.msgPayload 2 1)
+      else if pc = pSessBD.length + 3 then some (.send 0 2 0 0 false none)
+      else if pc = pSessBD.length + 4 then some (.jump (pSessBD.length + 1)) else none := by
   rw [pSessB_code_eq hE, p_sessB_eq]
-  have h := sess_elaborate_instr pSessB_declPrintable pc
-  simp only [pSessBD_length] at h
-  exact h
+  exact sess_elaborate_instr pSessB_declPrintable pc
 
-/-- Every context enters `p_sessA` at `1`. -/
+/-- Every context enters `p_sessA` at its header length. -/
 theorem pSessA_entry {M : CodeModel} (hE : M.elaborate = elaborateText) :
-    ∀ c, (M.code p_sessA).entry c = 4 := by
+    ∀ c, (M.code p_sessA).entry c = pSessAD.length := by
   rw [pSessA_code_eq hE, p_sessA_eq]
   intro c
-  have h := sess_elaborate_entry (ds := pSessAD) pSessA_declPrintable c
-    (by simp only [pSessAD, List.filterMap_cons, List.filterMap_nil, List.find?_nil])
-  simp only [pSessAD_length] at h
-  exact h
+  exact sess_elaborate_entry (ds := pSessAD) pSessA_declPrintable c
+    (by simp only [pSessAD, m1RowDecls_eq, List.cons_append, List.nil_append,
+      List.filterMap_cons, List.filterMap_nil, List.find?_nil])
 
-/-- Every context enters `p_sessB` at `1`. -/
+/-- Every context enters `p_sessB` at its header length. -/
 theorem pSessB_entry {M : CodeModel} (hE : M.elaborate = elaborateText) :
-    ∀ c, (M.code p_sessB).entry c = 4 := by
+    ∀ c, (M.code p_sessB).entry c = pSessBD.length := by
   rw [pSessB_code_eq hE, p_sessB_eq]
   intro c
-  have h := sess_elaborate_entry (ds := pSessBD) pSessB_declPrintable c
-    (by simp only [pSessBD, List.filterMap_cons, List.filterMap_nil, List.find?_nil])
-  simp only [pSessBD_length] at h
-  exact h
+  exact sess_elaborate_entry (ds := pSessBD) pSessB_declPrintable c
+    (by simp only [pSessBD, m1RowDecls_eq, List.cons_append, List.nil_append,
+      List.filterMap_cons, List.filterMap_nil, List.find?_nil])
 
 /-- The facts about a code model at a session text that the A/B/S legs read: code and entry
-    at base `1`, the five body instructions, every other field at its empty-script default. -/
-structure SessFacts (M : CodeModel) (txt : String) : Prop where
+    at `base` (the text's header length), the five body instructions at `base .. base + 4`,
+    every other field at its empty-script default. -/
+structure SessFacts (M : CodeModel) (txt : String) (base : Nat) : Prop where
   codeEq : M.code txt = elaborateText txt
-  entryEq : ∀ c, (M.code txt).entry c = 4
-  instrAsk : (M.code txt).instr 4 = some (.ask 0)
-  instrTake : (M.code txt).instr 5 = some (.take 1 0)
-  instrMsg : (M.code txt).instr 6 = some (.msgPayload 2 1)
-  instrSend : (M.code txt).instr 7 = some (.send 0 2 0 0 false none)
-  instrJump : (M.code txt).instr 8 = some (.jump 5)
+  entryEq : ∀ c, (M.code txt).entry c = base
+  instrAsk : (M.code txt).instr base = some (.ask 0)
+  instrTake : (M.code txt).instr (base + 1) = some (.take 1 0)
+  instrMsg : (M.code txt).instr (base + 2) = some (.msgPayload 2 1)
+  instrSend : (M.code txt).instr (base + 3) = some (.send 0 2 0 0 false none)
+  instrJump : (M.code txt).instr (base + 4) = some (.jump (base + 1))
   instrCases : ∀ pc i, (M.code txt).instr pc = some i →
-    (pc = 4 ∧ i = .ask 0) ∨ (pc = 5 ∧ i = .take 1 0) ∨ (pc = 6 ∧ i = .msgPayload 2 1) ∨
-      (pc = 7 ∧ i = .send 0 2 0 0 false none) ∨ (pc = 8 ∧ i = .jump 5)
-  instrNoneAbove : ∀ pc, 9 ≤ pc → (M.code txt).instr pc = none
-  instrNoneBelow : ∀ pc, pc < 4 → (M.code txt).instr pc = none
+    (pc = base ∧ i = .ask 0) ∨ (pc = base + 1 ∧ i = .take 1 0) ∨
+      (pc = base + 2 ∧ i = .msgPayload 2 1) ∨
+      (pc = base + 3 ∧ i = .send 0 2 0 0 false none) ∨
+      (pc = base + 4 ∧ i = .jump (base + 1))
+  instrNoneAbove : ∀ pc, base + 5 ≤ pc → (M.code txt).instr pc = none
+  instrNoneBelow : ∀ pc, pc < base → (M.code txt).instr pc = none
   outsideF : ∀ c, (M.decl txt).outside c = false
   qlabelF : ∀ q, (M.decl txt).qlabel q = 0
   protocolF : ∀ ch, (M.decl txt).protocol ch = none
