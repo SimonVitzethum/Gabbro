@@ -373,7 +373,10 @@ theorem consistent_single_dev (e0 : Ev)
     · have hi0 := (hmem i _ hi).1
       have hj0 := (hmem j _ hj).1
       omega
-    · exact hcontra hn.1 (by simp only [List.mem_cons, List.not_mem_nil, or_false]; repeat (first | exact Or.inl rfl | apply Or.inr | exact rfl))
+    · have hi0 := (hmem i _ hn.1).1
+      have hj0 := (hmem j _ hn.2).1
+      have hlt := hn.1.2.2.2.1
+      omega
   refine ⟨ofList_wellFormed _ _ hnoSw, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_,
     required_ofList _ _ ?_, crash_ofList _ _ ?_, exclusive_ofList _ _ ?_,
     readsFromReal_ofList _ _ ?_⟩
@@ -398,8 +401,10 @@ theorem consistent_single_dev (e0 : Ev)
     · intro a b base size1 size2 gen o1 o2 l1 l2 k1 k2 p1 p2 h1 _
       obtain ⟨c, dur, ly, shp, heq⟩ := h1
       exact (hcontra heq (by simp only [List.mem_cons, List.not_mem_nil, or_false]; repeat (first | exact Or.inl rfl | apply Or.inr | exact rfl))).elim
-    · intro i l w hh ee hi _
-      exact (hcontra hi (by simp only [List.mem_cons, List.not_mem_nil, or_false]; repeat (first | exact Or.inl rfl | apply Or.inr | exact rfl))).elim
+    · intro i l w hh ee hi hn
+      have hi0 := (hmem i _ hi).1
+      have hlt := hn.2.2.2.1
+      omega
   · refine ⟨?_, ?_⟩
     · intro a b s g o l k p hCr
       obtain ⟨c, dur, ly, shp, heq⟩ := hCr
