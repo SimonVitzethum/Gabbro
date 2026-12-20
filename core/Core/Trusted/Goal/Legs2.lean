@@ -75,8 +75,8 @@ def CodeModel.execsA (M : CodeModel) (p : String) (h : Hw) : Execution → Prop 
 def CtlAgrees (ctl : Ctx → Ctl) (t0 : Ctx → TCtl) : Prop :=
   ∀ c, (ctl c).pc = (t0 c).pc ∧ (ctl c).reg = (t0 c).reg ∧ (ctl c).lab = (t0 c).lab ∧
     (ctl c).capLab = (t0 c).capLab ∧ (ctl c).msgLab = (t0 c).msgLab ∧ (ctl c).ctl = (t0 c).ctl ∧
-    (∀ r, toHandle ((ctl c).cap r) = (t0 c).cap r) ∧ (ctl c).rel = (t0 c).rel ∧
-    ∀ m, ((ctl c).msg m).map toMessage = ((t0 c).msg m).map Prod.snd
+    (∀ r, AB.toHandle ((ctl c).cap r) = (t0 c).cap r) ∧ (ctl c).rel = (t0 c).rel ∧
+    ∀ m, ((ctl c).msg m).map AB.toMessage = ((t0 c).msg m).map Prod.snd
 /-- The runs of A of program `p` from a free start `⟨s, ctl, ua, []⟩` (`ua` the free timing-cell
     state, as at any cold start), read event by event as executions starting from `s` (its free
     durable contents seed the reading). The start is catalogue-conformant: an admissible state
