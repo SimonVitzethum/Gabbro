@@ -279,13 +279,13 @@ theorem sjRegs_stop {u : CSys} (hu : SjInv u) :
 
 /-- An outside step at `p_spawnjoin` is a receive for context `0` or `1`, a crash, or a
     write-back. -/
-theorem sj_outside_class {h : Hw} (hf : h.faults = false) {u : CSys} (hu : SjInv u) {r : Step}
+theorem sj_outside_class {h : Hw} (hf : h.faults = false) (hstable : h.stableHw = true) {u : CSys} (hu : SjInv u) {r : Step}
     (hOut : OutsideStep (Decl.ofText p_spawnjoin) h h.confined h.faults h.crashes u.ref r) :
     (∃ c m, r = .recv c m ∧ (c = 0 ∨ c = 1) ∧ m.label = 0 ∧ m.payload < 2 ^ 64) ∨ r = .crash ∨
     ∃ l, r = .writeBack l := by
   have hout : ∀ c, (Decl.ofText p_spawnjoin).outside c = false := pSpawnJoin_declAt.1
   have hq : ∀ q, (Decl.ofText p_spawnjoin).qlabel q = 0 := pSpawnJoin_declAt.2.1
-  cases r <;> simp only [OutsideStep, hout, hf, Bool.false_eq_true, false_and] at hOut
+  cases r <;> simp only [OutsideStep, hout, hf, hstable, Bool.false_eq_true, Bool.true_eq_false, false_or, false_and] at hOut
   · refine Or.inl ⟨_, _, rfl, ?_, ?_, hOut.2.2⟩
     · exact sj_ctx_started hu hOut.1
     · have hl := hOut.2.1
@@ -296,6 +296,12 @@ theorem sj_outside_class {h : Hw} (hf : h.faults = false) {u : CSys} (hu : SjInv
   · obtain ⟨-, c1, v1, hp, -⟩ := hOut
     rw [hu.1.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1] at hp
     cases hp
+  · have hd0 : (Decl.ofText p_spawnjoin).device _ = false := by
+      show (declLines p_spawnjoin).any (fun l => match l with | .device _ c' _ => c' == _ | _ => false) = false
+      rw [pSpawnJoin_text.1]
+      rfl
+    rw [hd0] at hOut
+    cases hOut.1
 
 /-- The register part of the invariant after the `const` of context `0` at address `1`: register
     `0` becomes `1` with label `0` (the control label under the invariant), at address `2`. -/
