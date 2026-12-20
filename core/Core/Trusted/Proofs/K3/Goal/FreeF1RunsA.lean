@@ -58,7 +58,7 @@ def F1EvFormFree (decl : Decl) (K Ls Ch : Nat) (h : Hw) (u : CSys) (e : Option C
 theorem f1RefInvFree_resetDev {decl : Decl} {s : State} (hs : F1RefInv decl s) (d : Ctx) :
     F1RefInv decl (Step.apply s (.resetDev d)) := by
   obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12⟩ := hs
-  refine ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, ?_, h11, rfl⟩
+  refine ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, ?_, h11, rfl, rfl⟩
   · have hd : (Step.apply s (.resetDev d)).dirty =
         s.dirty.filter (fun p => !((List.range (p.1 + 1)).any fun b => match s.cells b with
           | some cell => decide (s.creator b cell.gen = d ∧ p.1 < b + cell.size)
@@ -105,7 +105,7 @@ theorem f1_allowedFree_emit {decl : Decl} {K Ls Ch : Nat} {h : Hw} {u : CSys} {e
       ⟨pc, n, cell, w, sc, ds, rfl⟩)))))))
   · rcases hst with rfl
     exact Or.inl (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl
-      ⟨cell, w, rfl⟩)))))))))
+      ⟨cell, w, rfl⟩))))))))
   · rcases hst with rfl
     exact Or.inl (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl
       ⟨d, rfl⟩)))))))))
@@ -163,12 +163,12 @@ theorem f1_allowedNFFree_emit {decl : Decl} {K Ls Ch : Nat} {h : Hw} (hf : h.fau
   · simp only [CEv.emit, Option.toList_some, Option.toList_none, List.cons_append, List.nil_append,
       List.mem_cons, List.not_mem_nil, or_false] at hst
     rcases hst with rfl
-    exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨d, rfl⟩)))))))
+    exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨d, rfl⟩))))))))
   · simp only [CEv.emit, Option.toList_some, Option.toList_none, List.cons_append, List.nil_append,
       List.mem_cons, List.not_mem_nil, or_false] at hst
     rcases hst with rfl
     exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
-      (Or.inr ⟨c, d, rfl⟩))))))))
+      (Or.inr ⟨c, d, rfl⟩)))))))))
 
 /-- Step classification at F1 from a free start. -/
 theorem cstep_f1_class_free {code : Code} {decl : Decl} {K Ls Ch : Nat}
