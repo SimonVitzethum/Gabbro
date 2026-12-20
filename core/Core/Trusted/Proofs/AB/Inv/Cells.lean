@@ -246,15 +246,17 @@ theorem cellLabel_agrees {dom : Ctx → Domain} {run : Run} {n : Nat} (hn : n �
   rw [hl]
   rcases he with h | ⟨content, h⟩
   · refine Or.inl ⟨a, cell.size, o, k, p, cell.state, ha,
-      ⟨c', du, cell.layout, shp, Or.inl ?_⟩, ?_, hst⟩
-    · rw [h, ← hg]
+      Or.inl ⟨c', du, cell.layout, shp, ?_⟩, ?_, hst⟩
+    · show (readRun (State.empty dom dR) [] run)[a]? = _
+      rw [h, ← hg]
     · show (Execution.ofList (readRun (State.empty dom dR) [] run) domB dR).cellsAt n cap.loc =
         some (cell.size, cap.gen, cell.state)
       rw [cellsAt_after dom domB run hres n hn cap.loc, hc]
       simp only [Option.map_some, hg]
   · refine Or.inl ⟨a, cell.size, o, k, p, cell.state, ha,
-      ⟨c', du, cell.layout, shp, content, ?_⟩, ?_, hst⟩
-    · rw [h, ← hg]
+      Or.inr ⟨c', du, cell.layout, shp, content, ?_⟩, ?_, hst⟩
+    · show (readRun (State.empty dom dR) [] run)[a]? = _
+      rw [h, ← hg]
     · show (Execution.ofList (readRun (State.empty dom dR) [] run) domB dR).cellsAt n cap.loc =
         some (cell.size, cap.gen, cell.state)
       rw [cellsAt_after dom domB run hres n hn cap.loc, hc]
