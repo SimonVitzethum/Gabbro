@@ -24,7 +24,7 @@ theorem readX_executionOf {code : Code} {decl : Decl} {hw : Hw} {dom : Ctx → D
   have horig := (reaches_origin hreach (fun _ h => absurd h List.not_mem_nil)).2
   have hR : RunOk decl hw dom dR (emitted CEv.emit es) := ⟨horig, hg⟩
   have hdom := hR.wf.domain
-  refine ⟨hR.wf, rfl, reading_runtime horig hg, reading_faults horig, reading_crashes horig,
+  refine ⟨rfl, rfl, hR.wf, rfl, reading_runtime horig hg, reading_faults horig, reading_crashes horig,
     fun _ => reading_mca decl.outside (reading_hb_forward horig hg), reading_noise horig, reading_writeBack horig,
     reading_drainDev horig, reading_devWrite horig,
     fun c => ⟨evsFrom (readX dom dR (emitted CEv.emit es)) c 0, ⟨?_, ?_, ?_⟩, ?_, ?_⟩, rfl⟩
