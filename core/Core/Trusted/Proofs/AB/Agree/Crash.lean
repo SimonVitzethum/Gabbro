@@ -152,7 +152,7 @@ theorem updates_AB {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (h
       obtain ⟨w, h, e, hev, -, hwr, hloc, -, hltw, hmaxE, hnodE, hnocrE⟩ :=
         pending_find_reading hR u hlt.le l' p0.1 p0.2.1 p0.2.2 hp0 hp0loc
       unfold Execution.Updates Execution.WritesAt
-      refine Or.inl (Or.inr ?_)
+      refine Or.inl (Or.inr (Or.inl ?_))
       exact ⟨l', w, h, e, ev_of_run hr, rfl, hev, hwr, hloc, hltw,
         fun w' h' e' hw1 hw2 hev' hwr' hloc' => (hmaxE w' h' e' hw1 hw2 hev' hloc' hwr').elim,
         hnodE, hnocrE⟩
