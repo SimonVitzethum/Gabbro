@@ -32,7 +32,7 @@ theorem admissibleStart_iff (s : State) :
   · intro h
     rw [h]
     refine ⟨rfl, ?_, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, ?_, rfl, rfl, rfl, rfl, rfl,
-      rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
+      rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
     · funext l
       show (if (State.empty s.dom s.durRegion).inDurable l then s.durable l else 0) =
         (if (State.empty s.dom s.durRegion).inDurable l then
