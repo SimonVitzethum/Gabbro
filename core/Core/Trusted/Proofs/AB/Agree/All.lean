@@ -53,7 +53,8 @@ theorem agree_all {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR
      readsFrom := reading_readsFrom hR.origin hR.guar.memorySafe hR.hb
         (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic)
         (not_mem_undWrite_of_memorySafe hR.guar.memorySafe) },
-    agree_memoryWithin hR, agree_storesWithinLabel hR.guar.memorySafe hR.guar.noDownFlow,
+    agree_memoryWithin hR, agree_storesWithinLabel hR.guar.memorySafe hR.guar.noDownFlow
+      (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic),
     agree_clauses hR.guar.clausesHold, agree_outsideCleared hR.guar.confinement hR.guar.outsideCleared,
     agree_sharesConfined hR, agree_holdWithin hR, agree_releases hrel, agree_typed hR.guar.memorySafe (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic),
     agree_protocolsKept hR hprot, agree_reach hreach, agree_askOnce hR.guar.askProvenance (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic),
