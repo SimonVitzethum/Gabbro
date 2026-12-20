@@ -193,7 +193,7 @@ theorem bPhase_tick_post {hw : Hw} {t : TCtl} {p : Pending} (ht : BInvD hw t)
   · obtain ⟨p', h0', hins, -, hpc, -⟩ := h
     have hpp : p' = p := Option.some.inj (h0'.symm.trans h0)
     subst hpp
-    exact Or.inl ⟨by simp only [bPhase, hins], hins, hpc⟩
+    exact Or.inl ⟨by simp only [bPhase, hins, ↓reduceIte], hins, hpc⟩
   · obtain ⟨p', h0', -, htk', -, -⟩ := h
     have hpp : p' = p := Option.some.inj (h0'.symm.trans h0)
     rw [hpp, htk] at htk'
@@ -204,7 +204,7 @@ theorem bPhase_tick_post {hw : Hw} {t : TCtl} {p : Pending} (ht : BInvD hw t)
   · obtain ⟨p', h0', hins, -, hpc, -⟩ := h
     have hpp : p' = p := Option.some.inj (h0'.symm.trans h0)
     subst hpp
-    exact Or.inr (Or.inl ⟨by simp only [bPhase, hins], hins, hpc⟩)
+    exact Or.inr (Or.inl ⟨by simp only [bPhase, hins, ↓reduceIte], hins, hpc⟩)
   · obtain ⟨p', h0', -, htk', -, -⟩ := h
     have hpp : p' = p := Option.some.inj (h0'.symm.trans h0)
     rw [hpp, htk] at htk'
@@ -215,7 +215,7 @@ theorem bPhase_tick_post {hw : Hw} {t : TCtl} {p : Pending} (ht : BInvD hw t)
   · obtain ⟨p', h0', hins, -, hpc, -⟩ := h
     have hpp : p' = p := Option.some.inj (h0'.symm.trans h0)
     subst hpp
-    exact Or.inr (Or.inr ⟨by simp only [bPhase, hins], hins, hpc⟩)
+    exact Or.inr (Or.inr ⟨by simp only [bPhase, hins, ↓reduceIte], hins, hpc⟩)
   · obtain ⟨p', h0', -, htk', -, -⟩ := h
     have hpp : p' = p := Option.some.inj (h0'.symm.trans h0)
     rw [hpp, htk] at htk'
@@ -239,7 +239,7 @@ theorem bPhase_touch_post {hw : Hw} {t : TCtl} {p : Pending} (ht : BInvD hw t)
   · obtain ⟨p', h0', hins, -, hpc, -⟩ := h
     have hpp : p' = p := Option.some.inj (h0'.symm.trans h0)
     subst hpp
-    exact Or.inl ⟨by simp only [bPhase, hpc], hins, hpc⟩
+    exact Or.inl ⟨by simp only [bPhase, hpc, ↓reduceIte], hins, hpc⟩
   · obtain ⟨-, -, h0'⟩ := h
     rw [h0] at h0'
     cases h0'
@@ -250,7 +250,7 @@ theorem bPhase_touch_post {hw : Hw} {t : TCtl} {p : Pending} (ht : BInvD hw t)
   · obtain ⟨p', h0', hins, -, hpc, -⟩ := h
     have hpp : p' = p := Option.some.inj (h0'.symm.trans h0)
     subst hpp
-    exact Or.inr (Or.inl ⟨by simp only [bPhase, hpc], hins, hpc⟩)
+    exact Or.inr (Or.inl ⟨by simp only [bPhase, hpc, ↓reduceIte], hins, hpc⟩)
   · obtain ⟨-, -, h0'⟩ := h
     rw [h0] at h0'
     cases h0'
@@ -261,7 +261,7 @@ theorem bPhase_touch_post {hw : Hw} {t : TCtl} {p : Pending} (ht : BInvD hw t)
   · obtain ⟨p', h0', hins, -, hpc, -⟩ := h
     have hpp : p' = p := Option.some.inj (h0'.symm.trans h0)
     subst hpp
-    exact Or.inr (Or.inr ⟨by simp only [bPhase, hpc], hins, hpc⟩)
+    exact Or.inr (Or.inr ⟨by simp only [bPhase, hpc, ↓reduceIte], hins, hpc⟩)
 
 /-- A touch of `p0` shows in its pick only as a mark of its context. -/
 theorem pickB_touch_p0 {ℓ : Nat} {z : Execution} {cell w : Nat} :
