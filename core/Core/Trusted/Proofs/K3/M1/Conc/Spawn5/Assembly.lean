@@ -77,7 +77,8 @@ theorem execsB_append_one {M : CodeModel} {p : String} {h : Hw}
       (e.kind = .write ∨ e.kind = .read) ∧ e.order = .rlx ∧ e.label = 0 ∧
         (e.kind = .write → h.dmaCoherent = true) ∧
         (h.confined c = true →
-          (Execution.ofList (evList y ++ tail) (M.initDom p) none).Holds c hh q.1 ∧ (e.kind = .write → hh.write = true) ∧
+          (Execution.ofList (evList y ++ tail) (M.initDom p) none).Holds c hh q.1 ∧
+          (e.kind = .write → hh.write = true) ∧
         ((∀ r c' h', r < q.1 → (Execution.ofList (evList y ++ tail) (M.initDom p) none).event r = some (.revoke c' h') → ¬ (h'.base = hh.base ∧ h'.gen = hh.gen)) ∨
         (Execution.ofList (evList y ++ tail) (M.initDom p) none).StaleBefore h c hh q.1 ∨
         (h.iommuFlushOnRevoke = false ∧ ∃ r c' h', r < q.1 ∧ (Execution.ofList (evList y ++ tail) (M.initDom p) none).event r = some (.revoke c' h') ∧ h'.base = hh.base ∧ h'.gen = hh.gen ∧
