@@ -17,6 +17,7 @@ namespace Gabbro.Core.Ref
 def Step.writesWord (l : Loc) : Step → Prop
   | .access _ _ ev _ _ => ev.kind.writes = true ∧ ev.loc = l
   | .drainDev l' => l' = l
+  | .undWrite l' _ => l' = l
   | _ => False
 
 /-- In the state `s` before it, the step sets the word `l` in memory and durable contents at once: an allocation of a
@@ -27,6 +28,7 @@ def Step.setsWord (s : State) (l : Loc) : Step → Prop
     base ≤ l ∧ l < base + size
   | .erase _ via => ∃ cell, s.cells via.loc = some cell ∧ via.loc ≤ l ∧ l < via.loc + cell.size
   | .fault l' _ => l' = l
+  | .undWrite l' _ => l' = l
   | _ => False
 
 /-- In the state `s` before it, the step makes the word `l` durable: a persist of a cell covering it, or a write-back of
@@ -45,6 +47,7 @@ def Step.updateValue (s : State) : Step → Nat → Prop
   | .fault _ v', v => v' = v
   | .drainDev l, v => ((s.devPending.find? (fun p => p.2.2.loc = l)).elim (s.word l)
       (fun p => p.2.2.value)) = v
+  | .undWrite _ v', v => v' = v
   | _, _ => False
 
 section

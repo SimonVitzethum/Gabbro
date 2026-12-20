@@ -61,9 +61,11 @@ key leaves only by wrap), and every cell that
     with no crash since, and neither ended nor forced out since its last crash; and no context spawns an outside party
     (so none forces one out), as in A: forcing out
     a guest never stops a bus master. -/
-def OutsideCleared (x : Execution) (hw : Hw) (outside : Ctx → Bool) (clearance : Ctx → Nat) : Prop :=
+def OutsideCleared (x : Execution) (hw : Hw) (outside : Ctx → Bool) (clearance : Ctx → Nat)
+    (device : Ctx → Bool := fun _ => false) : Prop :=
   (∀ i c d h, ((∃ a shp, x.event i = some (.grant c d h a shp)) ∨ ∃ shp, x.event i = some (.share c d h shp)) →
-    outside d = true → (∃ a size owner l k purpose, x.Created a h.base size h.gen owner l k purpose) ∧
+    (outside d = true ∨ device d = true) →
+      (∃ a size owner l k purpose, x.Created a h.base size h.gen owner l k purpose) ∧
       (∀ lb, x.CellLabel i h lb → Flows lb (clearance d)) ∧
       (∀ a size owner l purpose, ¬ x.Created a h.base size h.gen owner l .key purpose) ∧
       ∀ a size owner l k purpose, x.Created a h.base size h.gen owner l k purpose →

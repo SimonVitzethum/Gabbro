@@ -234,8 +234,14 @@ def zeroesIn (evs : List Ev) (l : Nat) : Option Ev → Bool
 def faultsIn (l : Nat) : Option Ev → Bool
   | some (.fault l' _) => decide (l' = l)
   | _ => false
-/-- The event `e` sets the word `l` and its durable contents at once: a zeroing or a fault. -/
-def setsIn (evs : List Ev) (l : Nat) (e : Option Ev) : Bool := zeroesIn evs l e || faultsIn l e
+/-- The event `e` is an undeclared write of the word `l`. -/
+def undWritesIn (l : Nat) : Option Ev → Bool
+  | some (.undWrite l' _) => decide (l' = l)
+  | _ => false
+/-- The event `e` sets the word `l` and its durable contents at once: a zeroing, a fault or an
+undeclared write. -/
+def setsIn (evs : List Ev) (l : Nat) (e : Option Ev) : Bool :=
+  zeroesIn evs l e || faultsIn l e || undWritesIn l e
 /-- The event `e` updates the word `l`: it writes `l`, or sets it with its durable contents. -/
 def updatesIn (evs : List Ev) (l : Nat) : Option Ev → Bool
   | some (.access _ e _ _) => e.kind.writes && decide (e.loc = l)
