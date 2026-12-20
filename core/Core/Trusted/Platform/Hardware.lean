@@ -168,9 +168,9 @@ structure Hw where
     No clause claims injectivity of the unkeyed or the keyed hash: a register holds a word modulo `2 ^ 64`,
     so two distinct data whose hashes differ only above the truncation collide in every register, and a
     realising hash or mac need only be collision resistant at its uses, never injective over unbounded
-    words. A digest through a register therefore fixes nothing by itself; a unit that installs only what
+    A digest through a register therefore fixes nothing by itself; a unit that installs only what
     hashes to a fused digest carries the collision as a possible event that only a declared probabilistic
-    bound excludes, which no clause of `CryptoOk` states. The quantifiers range over all (base,
+    bound excludes.
     generation) pairs, not only over pairs a key cell is created at: an idealisation over the key store's
     issued keys. The key-uniqueness clause is used by the hygiene counting per (base, generation); the mac
     secrecy clauses state the assumption for the mac's nonce-free use, whose single use per key hygiene
@@ -184,9 +184,8 @@ def Hw.CryptoOk (h : Hw) : Prop :=
       h.mac (h.keyOf b'' g'') d = h.mac (h.keyOf b g) d ∧
       h.mac (h.keyOf b'' g'') d' ≠ h.mac (h.keyOf b g) d')
 
-/-- The platform assumptions beyond `CryptoOk`: a page is a power of two words of exponent at most `63`
-    (one page lies in the address space), every instruction takes
-    positive time, and the unshared clock starts at zero and advances by every appended duration.
+/-- The platform assumptions beyond `CryptoOk` are the conjuncts of the definition below (a page a power
+    of two of exponent at most `63`, positive durations, the unshared clock from zero, monotone).
     Coherent DMA (row 13, `Hw.dmaCoherent`), a flush of every device translation cache at a revocation
     (row 21, `Hw.iommuFlushOnRevoke`) and eight aligned bytes persisting atomically (row 11,
     `Hw.persistAtomic8`) are catalogue rows a text selects, never premises of `PlatformOk`: without

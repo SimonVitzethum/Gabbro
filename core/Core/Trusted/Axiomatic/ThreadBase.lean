@@ -47,13 +47,10 @@ def TCtl.cleared (t : TCtl) : TCtl :=
 def TCtl.init (code : Code) (c : Ctx) : TCtl :=
   ⟨code.entry c, fun _ => 0, fun _ => noHandle, fun _ => none, fun _ => 0, fun _ => 0, fun _ => 0, [],
     fun _ => false, none⟩
-/-- The entry control with unknown provenance, as A's `Ctl.freeInit`: every register at the top
-    label, values zero. -/
+/-- As A's `Ctl.freeInit`: the entry control at the top label, values zero. -/
 def TCtl.freeInit (code : Code) (c : Ctx) : TCtl :=
   { TCtl.init code c with lab := fun _ => 1 <<< 64, capLab := fun _ => 1 <<< 64 }
-/-- The controls a loader may hand over at a start on B, mirroring A's `AdmissibleCtl`: entry
-    address, any word or handle values (each below `2 ^ 64`) at the top label, canonical remaining
-    bookkeeping and nothing owed. -/
+/-- The controls a loader may hand over on B, mirroring A's `AdmissibleCtl`. -/
 def AdmissibleTCtl (code : Code) (ctl : Ctx → TCtl) : Prop :=
   ∀ c, (ctl c).pc = code.entry c ∧ (∀ r, (ctl c).lab r = 1 <<< 64 ∧ (ctl c).capLab r = 1 <<< 64 ∧
     (ctl c).msgLab r = 0 ∧ (ctl c).rel r = false ∧ (ctl c).msg r = none ∧ (ctl c).reg r < 2 ^ 64 ∧
@@ -93,9 +90,7 @@ def TCtl.touchOf (t t' : TCtl) (ins : Instr) : Touch :=
   ⟨t.pc, t'.pc, t.touchAddr ins, t.reg, t'.reg, t.cellBases ins, t'.takenPayload ins⟩
 /-- The next address. -/
 def TCtl.next (t : TCtl) : TCtl := { t with pc := t.pc + 1 }
-/-- The control after protecting handle register `k`: continue at the next address, and every
-    register holding the protected handle `t.cap k` now holds its read-only copy, as A's
-    `Ctl.protectNext` does; handles other contexts hold by grant or share are untouched. -/
+/-- The control after protecting handle register `k`, as A's `Ctl.protectNext`. -/
 def TCtl.protectNext (t : TCtl) (k : Reg) : TCtl :=
   { t.next with cap := fun r => if t.cap r = t.cap k then { t.cap k with write := false }
       else t.cap r }
@@ -123,16 +118,13 @@ def cellKindOf : Nat → CellKind
   | 0 => .data
   | 1 => .key
   | _ => .nonce
-/-- The answer index an event at `i` of context `c` names for the authorising question register `a`: none when
-    no register is named; otherwise the newest answer to the question in `a` that `c` received before `i`
-    since the last crash, taken by the event itself, or a phantom index `k > i` when there is no such
-    answer (every receipt of the question before `i` has a crash between it and `i`), so an effect citing
-    a missing answer fails currency visibly instead of passing unauthorised: `Current` at `k` would need
-    `Hb x k i`, impossible for `k > i`. Any `k > i` qualifies (the reading takes the index just past the
-    citing event; `x.size + 1` also qualifies), and the phantom form is stable under extension: it speaks
-    only of receipts before `i` and crashes between them and `i`, which `Extends` preserves, and `i < k`
-    does not change, whereas `x.size + 1` alone would move under every extension. An answer is used where
-    it is read, never kept for a later decision. -/
+/-- The answer index an event at `i` of context `c` names for the authorising question register `a`: none
+    when no register is named; otherwise the newest answer to `a`'s question received before `i` since the
+    last crash, taken by the event itself, or a phantom index `k > i` when there is no such answer (every
+    receipt before `i` has a crash between it and `i`), so an effect citing a missing answer fails currency
+    visibly: `Current` at `k` would need `Hb x k i`, impossible for `k > i`. Any `k > i` qualifies (the
+    reading takes the index just past the citing event), and the phantom form is stable under extension.
+    An answer is used where it is read. -/
 def AuthIdx (x : Execution) (c : Ctx) (i : Nat) (t : TCtl) (a : Option Reg) (j : Option Nat) : Prop :=
   match a with
   | none => j = none
@@ -158,12 +150,9 @@ def Ev.ReadsFrom : Ev → Nat → Prop
   | .ctEq _ _ _ _ fa fb, w => fa = some w ∨ fb = some w
   | .crypto _ _ _ _ _ _ nf, w => nf = some w
   | _, _ => False
-/-- The value `v` of the word `l` read at event `i` from the update `w` the event records, by an instruction
-    that reads it besides an access (a nonce, a comparison): the value of that update of `l`, which occurs
-    before `i` and does not happen after it, may still hold at `i` and has no update that certainly holds between it and
-    `i`; or, when
-    it records none, zero, and no update of `l` that certainly holds happens before `i`. This is the coherence
-    a read of B has (`Runtime.coherent`, `Runtime.fresh`). -/
+/-- The coherence of a read of B (`Runtime.coherent`/`fresh`): the value of the update it reads from, which
+    occurs before `i`, may still hold at `i` with no certainly-holding update between it and `i`; or zero,
+    with no certainly-holding update before `i`, when it records none. -/
 def ReadsAt (x : Execution) (i l : Nat) : Option Nat → Nat → Prop
   | some w, v => x.Updates w l ∧ x.UpdateValue w v ∧ w < i ∧ ¬ Hb x i w ∧ x.Survives w l i ∧
       ∀ u, x.Updates u l → Hb x w u → Hb x u i → ¬ x.SurelySurvives u l i
@@ -470,9 +459,7 @@ def Execution.MultiCopyAtomic (x : Execution) (outside : Ctx → Bool) : Prop :=
 an update that may still hold and sees none
     that certainly holds after it, a lock has one holder, a crash is ordered with every event, the waits for one lock
     are ordered, a lock goes to its waiters in the
-    order they came, and the sequentially consistent accesses lie in one order that extends happens-before, in which a
-    sequentially consistent read sees the latest
-    sequentially consistent write of its word or a write that does not happen before it (C11 §29.3). -/
+    order they came. -/
 structure Runtime (x : Execution) : Prop where
   disjoint : Disjoint x
   freshGen : ∀ a b c₁ c₂ base s₁ s₂ g o₁ o₂ l₁ l₂ k₁ k₂ p₁ p₂ d₁ d₂ y₁ y₂ q₁ q₂, a ≠ b →

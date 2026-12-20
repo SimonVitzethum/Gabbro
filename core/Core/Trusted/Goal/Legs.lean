@@ -78,31 +78,26 @@ public import Core.Trusted.Axiomatic.FlowB
   call and keeps what calls pass it to itself (it is no observer); keeps program memory resident and to
   itself outside calls (no compression/merging/swapping/dumping/access by another process,
   speculatively too — no host conditional-branch, speculative-race or loaded-code path reaches the
-  program's pages/saved registers transiently; the host's branch/
-  return speculation is the hardware half above); keeps saved registers/flags/instruction pointer to
-  itself as it keeps memory (no ptrace/perf/`/proc` architectural reads; transient reads stay with
-  `speculationFollowsCode`); exposes no energy/power/current reading; no other party changes a thread's
-  registers/flags/ip or runs a handler in it; an outside party may stop one thread at an instruction
-  boundary (a `preempt` outside step, handles passing as at a program preempt) only where row 22
-  (`noSignals`) fails — with row 22 no single context is stopped and no handler runs there (in A and B
-  alike); a program-ending signal is a crash (`Hw.crashes`, excluded by row 8) or ignored; threads end
-  by exit/stop calls, a trap or a crash (stopping one thread without row 22 yet without handing its
+  program's pages/saved registers transiently; the host's branch/return speculation is the hardware
+  half above); keeps saved registers/flags/instruction pointer to itself as it keeps memory (no
+  ptrace/perf/`/proc` architectural reads; transient reads stay with `speculationFollowsCode`);
+  exposes no energy/power/current reading; no other party changes a thread's registers/flags/ip or
+  runs a handler in it; an outside party may stop one thread at an instruction boundary (a `preempt`
+  outside step, handles passing as at a program preempt) only where row 22 (`noSignals`) fails —
+  with row 22 no single context is stopped and no handler runs there (in A and B alike); a
+  program-ending signal is a crash (`Hw.crashes`, excluded by row 8) or ignored; threads end by
+  exit/stop calls, a trap or a crash (stopping one thread without row 22 yet without handing its
   handles outside is open work of the model, not this contract); page handling is address-only in
   time/footprint; call time/footprint depends only on the call number, read/filled ranges, stored-to
   addresses, arguments and (non-blind) every caller register (a blind host saves/handles them
-  value-independently), bytes read and, of an input, its answer and stored bytes shown to a co-resident
-  party, but not an output's payload nor an input's answer under a blind contract (`S.SysIO.blind`,
-  contract 1), which also answers an output alike whatever its payload in the arguments, at the same
-  view; durable backing contents at a start are free (no start reads zero there by promise; a first
-  allocation of the region zeroes its words (no earlier cell there keeps them), and a program carrying a
-  declared recovery invariant carries it for every such contents (a sanitising step cannot precede a crash
-  at the first step); outside the region a start reads zero), between starts only the program changes them, and
-  a completed flush/eviction is durable at once (eight aligned bytes atomic on power failure only under row 11
-  `persistAtomic`; without it a crash may tear an aligned word, shown by a `fault` step; an
-  offline-edited store is no store of this contract); a call keeps what `S.SysIO.keeps` says (generic:
-  all but `rax`/`rcx`/`r11`); a stop completes before returning; a revoke closes its
-  window before returning zero; a division fault ends the program; a grant/share to an outside party is
-  ordered after everything that party did before . Further: every
+  value-independently), bytes read and, of an input, its answer and stored bytes shown to a
+  co-resident party, but not an output's payload nor an input's answer under a blind contract
+  (`S.SysIO.blind`, contract 1), which also answers an output alike whatever its payload in the
+  arguments, at the same view; durable backing contents at a start are free (`Platform.Start`),
+  between starts only the program changes them, and a completed flush/eviction is durable at once
+  (eight aligned bytes atomic on power failure only under row 11 `persistAtomic`; without it a crash
+  may tear an aligned word, shown by a `fault` step; an offline-edited store is no store of this
+  contract); a grant/share to an outside party is ordered after everything that party did before. Further: every
   party reaching program memory is text-declared (outside party or device; no other bus master); a
   crash ends every window the host gave an outside party (platform resets memory protection/devices;
   non-durable memory reads zero at every start, as a loader zeroes recycled pages); a processor fault
