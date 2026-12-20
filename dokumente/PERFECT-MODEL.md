@@ -307,7 +307,8 @@ meaning, in the refinement, in the implementation rules or in the error marks ca
 on EVERY run, fair or not, and follow from `Local` alone:
 - `MemorySafe`: every memory access is to an allocated, live (current generation), in-extent location through
   a handle the acting context holds with the needed right, with the type and width of the layout that
-  generation was allocated for; no write to executable code; no release of a released or foreign object; no
+  generation was allocated for; no write to executable code; no release of a released or foreign object; a free one
+  with the write right or by the cell's creator, an erase one with the write right; no
   integer becomes an address. Every releasable slot, frame and scope region is an allocation of its own (§8.3).
 - `InvariantsPreserved`: every declared invariant (type, lock-protected, module, loop) holds at every cut at which
   no context is inside a writer of it, at every release and at every acquisition of its lock.
@@ -389,8 +390,9 @@ kinds, and only the first two kinds are premises of the promise at all:
   in hardware, or guard rows between domains that the checker decides for the program's frame allocator
   (LOW-LEVEL-SYNTAX-PLAN §4.22); DRAM without one has no selectable row. Three further hardware
   facts are named fields with rows of their own, because legs rested on them silently: freshness of the
-  random source (row `freshRandom`, kind 17: each ask answered exactly once, independently of every earlier
-  draw and of everything the outside chooses, at the declared weights), the platform keeping the image and
+  random source (row `freshRandom`, kind 17: each ask answered at most once, independently of every earlier
+  draw and of everything the outside chooses; the declared weights are the semantics of the `random`
+  question, not of the device or the host), the platform keeping the image and
   the runtime's bookkeeping intact (row `imageIntact`, kind 18), fairness of hardware and host (row
   `fair`, kind 19), and the cryptographic hardness of the keyed hash and key store (row `crypto`, kind 23,
   `CryptoOk` with its fourth clause over the observable output modulo `2 ^ 64`; no clause claims
@@ -399,26 +401,33 @@ kinds, and only the first two kinds are premises of the promise at all:
   field; the row names what the deployment owes (RX/W^X pages, IOMMU protection of the image region, ECC
   over code and metadata, the loader delivering exactly the elaborated image), and every accepted text
   selects it so that no leg claims the duty for hardware without it. No leg assumes any of them without
-  its row: the probabilistic legs bind once-per-ask only under `freshRandom` and otherwise quantify over
-  every source, replaying ones included, and the progress legs quantify over fair runs themselves, the shares legs over runs fair with every positive
-  bound (no leg takes row 19's named bound as its bound -- the legs are stronger); row 19 is the named assumption that real runs are fair -- no step reads the field. Rows come only from the text,
-  and none is added for a program (the text's own selection syntax counts as its selection:
-  `declare constTime n` selects row `32n + 6`, and no `declare os` selects host contract `0`): the goal
-  requires every accepted text to select rows `7`, `18` and `19`, row `3` without a fault envelope, row `17`
-  with a declared random question or guessing bound, rows `5`, `10`, `12`, `15` and `23` with a keyed
-  operation or a key allocation, rows `5`, `12` and `15` with a secret (a label above zero anywhere: a
-  declared question label, the clearance of an outside party whose provided memory carries that label, or
-  the domain level of a declared device whose writes carry it; a declared random, privacy or guessing
-  bound, a labelled allocation or send, or a constant-time comparison),
-  row `32c` for every declared outside party `c`, and rows `13`, `21`, `22` with a declared device or
-  outside party, and row `20` with a declared session, so the `cpuFaults = false` premise of the legs follows from the visible rows through
-  `rowsHold`, and `faults = false` only without a fault envelope.
+  its row, and the probabilistic legs name the field in their premises: they bind once-per-ask (on S: the
+  structural `OnceS` clause (always, and implied by `ValidSF`), the ask is the call) and draw a random
+  answer's payload afresh at the declared weights only under `freshRandom`, with premises and
+  probabilities over the same field-dependent histories; without the row the payload is the adversary's
+  (on S, the host's answer as picked), so they quantify over every source whose picks are machine steps,
+  replaying and correlated ones included, on A, B and S alike; the progress legs quantify over fair runs
+  themselves, the shares legs over runs fair with every positive bound (no leg takes row 19's named
+  bound as its bound -- the legs are stronger); row 19 is the named assumption that real runs are fair --
+  no step reads the field. Rows come only from the text, and none is added for a program (the text's own
+  selection syntax counts as its selection: `declare constTime n` selects row `32n + 6`, and no
+  `declare os` selects host contract `0`): the goal requires every accepted text to select rows `7`,
+  `18` and `19`, row `3` without a fault envelope, row `17` with a declared random question or guessing
+  bound, rows `5`, `10`, `12`, `15` and `23` with a keyed operation or a key allocation, rows `5`, `12`
+  and `15` with a secret (a label above zero anywhere: a declared question label, the clearance of an
+  outside party whose provided memory carries that label, or the domain level of a declared device whose
+  writes carry it; a declared random, privacy or guessing bound, a labelled allocation or send, or a
+  constant-time comparison), row `32c` for every declared outside party `c`, and rows `13`, `21`, `22`
+  with a declared device or outside party, and row `20` with a declared session, so the `cpuFaults =
+  false` premise of the legs follows from the visible rows through `rowsHold`, and `faults = false` only
+  without a fault envelope.
 - The OS row (`os`, named per hosted platform): the declared contract of the host operating system of a hosted
   program — syscall semantics and scheduling fairness for the program's threads. On the hosted target the
   contract carries the same two named fields as the hardware rows above: `fairSched` for scheduler fairness
   and `freshRandom` for the host's random service, the latter tied by the contract field `OsOk.freshRandom`
-  (answers to inputs independent of the host history, the memory and the mappings seen; on S the draw
-  replacement of the probabilistic semantics applies only under it). Firmware calls (UEFI, SBI,
+  (answers to inputs independent of the host history, the memory and the mappings seen; the tie is
+  one-sided — selection forces the field, the field may be set without selection — and on S the draw
+  replacement of the probabilistic semantics applies under the actual field `Os.freshRandom`). Firmware calls (UEFI, SBI,
   PSCI, BIOS) are NOT OS rows. The host's answer relation takes the host history (every earlier call and
   answer, with the thread that made it) as an argument, so a stateful host (file offsets, sequence
   numbers, time, thread-local state) is representable; a stop call signals its thread (once in a
@@ -617,9 +626,16 @@ refuter: definitional conjuncts (the unconditional elaboration and site-map pinn
 unconditional `Splits` of the program rules, whose templates the reference rules pin only at M0.2), and the clause kinds,
 whose refusers remain open (the G2 row above). The start leg being definitional for the model's own start does not
 make start contents vacuous: `AdmissibleStart` admits every durable contents the declared region holds (free at a
-start, `State.at`) and free entry registers (`AdmissibleCtl`), the A legs quantify over every such start at the
-text's declared domains and region, and a free loader judgement (`LoaderOkFree`) is named in the goal, so a program
-that does not sanitise its first durable contents reads attacker-chosen values observably. Likewise DMA is not
+start, `State.at`) and free entry registers at the top label (`AdmissibleCtl`), the A safety legs quantify over
+every such start at the text's declared domains and region (the relational, probabilistic, progress and B legs
+quantify from the model's empty start only — that restriction is stated, not hidden), a first allocation of the
+region zeroes its words (the free contents act at a crash through the recovery invariant), and the model's loader
+field is judged in the goal
+(`LoaderOkFreeCtl M.loadFree`), so a program whose recovery invariant fails on attacker-chosen contents, or that
+reads an entry register, is caught observably. The `NonVacuous` refuter of the free-start leg is such a text: a
+refused well-formed text that keeps every canonical guarantee from the empty start and breaks the free-start leg
+from an admissible free start by reading an entry register it never wrote, so it is refused exactly for the free
+start. Likewise DMA is not
 coherent or flushed by platform fiat: without the `dmaCoherent` row a device write enters a posted-write queue
 and becomes the word's contents, for every context, at its drain — the model has no incoherent per-processor
 cache (a stale value read after the drain, or a dirty cache line overwriting a neighbour word after it, is not
@@ -1125,8 +1141,8 @@ does not count as done. Sizes are ranges of new Lean lines.
 | Step | Done when | Depends on |
 |---|---|---|
 | **H Hygiene** | tier 1 holds definitions and statements only (proofs in `Proofs/`); every tier-1 module lies in the import closure of `Goal.Statement` or is named with its reason in `trustedOutsideGoal`, a list that only shrinks; no hardware definition known to be false (no aliases standing in for an architecture's model); the size limit falls to 12 000 lines | — |
-| **K3 The goal is satisfiable** | `goal_satisfiable : ∃ M, GabbroGoal M` for a small model whose checker accepts a finite list of programs: first the legs without `NonVacuous` for one program, then each part of `NonVacuous` with its own program, then together. Until it builds, no new infrastructure beside M₀ | H |
-| **M₀.1 Syntax and §8.7** | the forms of the inventory as one inductive family read by the grammar of `Text`, in `Lang/` outside the trusted base; `lower` into core text with a proved theorem per form (§8.7) | K3 |
+| **M₀.0 The minimal language** | a minimal syntax of Gabbro as one inductive family in `Lang/`, outside the trusted base (register constants and arithmetic, branch and loop, allocation, typed load and store, free, send and receive, end), with `lower` into core text and a proved theorem per form (§8.7), a computed `accepts` for it, one invariant kept by every step, and every leg of A and of B for every accepted text of this syntax — no proof about a particular program; `goal_satisfiable : ∃ M, GabbroGoal M` follows from these legs with the programs of `NonVacuous` written in this syntax. Until it builds, no new infrastructure beside it | H |
+| **M₀.1 Syntax and §8.7** | the forms of the inventory as one inductive family read by the grammar of `Text`, in `Lang/` outside the trusted base; `lower` into core text with a proved theorem per form (§8.7) | M₀.0 |
 | **M₀.2 Fragments** | every form elaborates into a fragment of `Instr` with its interface (registers, handles before and after, reference steps it may emit, points it marks); no form inserts a run-time check | M₀.1 |
 | **M₀.3 Checker** | `accepts` as a computed function of the text: typing with labels, ownership and authority, lock ranks and hold limits, the clause calculus deciding every clause, static bounds, reach and sessions; it decides or refuses | M₀.2 |
 | **M₀.4 Preservation** | one invariant of the reference state and the controls, kept by every instruction of every fragment, every outside step, crash, fault, transient run and noise; every leg of A follows, B by `aRunsAreBExecutions` | M₀.3 |
@@ -1138,7 +1154,7 @@ does not count as done. Sizes are ranges of new Lean lines.
 | **G6 Modules and attestation** | the module, measurement and attestation forms with the linking theorem (§8.2 item 5) and `gabbro_attested`; `Genuine` stays the one premise about a module's bytes | M₀.5 |
 | **M12 Closing** | every row of the table of §2 is stated; zero open registry entries; the closing guard of §6 | all |
 
-Critical path: H → K3 → M₀.1 → M₀.2 → M₀.3 → M₀.4 → M₀.5. G2–G6 follow
+Critical path: H → M₀.0 → M₀.1 → M₀.2 → M₀.3 → M₀.4 → M₀.5. G2–G6 follow
 the step they depend on.
 
 **Image gate** (PLAN-COMPILER-READY B6 in phase B, C9 in phase C; outside this plan): it lifts the WHOLE promise
@@ -1355,8 +1371,9 @@ nothing and projects nothing.
 7. **The goal is `GabbroGoal M₀`** (`Trusted/Goal`) for the one model `M₀` of `core/`: for every accepted
    program and every hardware choice its rows admit, every run of A satisfies every guarantee of A — from
    the model's empty start and from every catalogue-conformant start at the text's declared domains and
-   durable region alike, durable contents and entry registers free, with the free loader
-   (`LoaderOkFree canonicalLoaderFree`) named — every
+   durable region alike, durable contents and entry registers free at the top label, with the model's
+   loader field judged (`LoaderOkFreeCtl M.loadFree`); the other A legs and every B leg quantify from the
+   model's empty start (§2.1 names the restriction) — every
    execution in B satisfies every guarantee of B, every run of A read event by event is an execution in B,
    every release is declared, the runs of A and the executions of B are noninterferent at every observer
    level with timed observations, the program refines its ideal run, on every fair infinite run every started
