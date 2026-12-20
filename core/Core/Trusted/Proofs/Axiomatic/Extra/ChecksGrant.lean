@@ -63,10 +63,12 @@ theorem outsideCleared_of {hw : Hw} (h : grantsRun evs = true) (hs : sharesRun e
     · obtain ⟨c₀, dm, hes⟩ := spawnedCtx_some hsp
       refine Or.inr ⟨s, c₀, dm, hes, hs, fun k h1 h2 => ⟨fun hk => by
         have hc := hnc k h2 h1
-        rw [hk] at hc
+        have hk' : evs[k]? = some .crash := hk
+        rw [hk'] at hc
         exact absurd hc (by decide), fun hk => by
         have hc := hnc k h2 h1
-        rw [hk] at hc
+        have hk' : evs[k]? = some .crashWarm := hk
+        rw [hk'] at hc
         exact absurd hc (by decide)⟩⟩
   · have hc := hend e he
     rcases hee with hee | ⟨c₀, hs, hee⟩
@@ -91,10 +93,12 @@ theorem outsideCleared_of {hw : Hw} (h : grantsRun evs = true) (hs : sharesRun e
     · obtain ⟨c₀, dm, hes⟩ := spawnedCtx_some hsp
       refine Or.inr ⟨s, c₀, dm, hes, hs2, fun k h1 h2 => ⟨fun hk => by
         have hc := hnc k h2 h1
-        rw [hk] at hc
+        have hk' : evs[k]? = some .crash := hk
+        rw [hk'] at hc
         exact absurd hc (by decide), fun hk => by
         have hc := hnc k h2 h1
-        rw [hk] at hc
+        have hk' : evs[k]? = some .crashWarm := hk
+        rw [hk'] at hc
         exact absurd hc (by decide)⟩⟩
   · have hc := hend e he
     rcases hee with hee | ⟨c₀, hsx, hee⟩
@@ -180,19 +184,6 @@ theorem typed_of (h : typedOk evs = true) : Typed (Execution.ofList evs dom) := 
       rw [hb, hg] at hfn
       refine ⟨n, c, size, owner, label, kind, purpose, dur, ly, shp, Or.inr ⟨content, hfn⟩, List.mem_range.mp hnmem, hlo, hly, hwpos, hsz, fun hw hk => ?_⟩
       rw [hw, hk, Bool.not_true, Bool.false_or, decide_eq_true (rfl : CellKind.code = CellKind.code), Bool.not_true] at hcode; cases hcode
-    case allocFresh c b size g owner label kind purpose dur ly shp content =>
-      rw [hfg] at hfit hfn
-      simp only [allocFits, Bool.and_eq_true, decide_eq_true_eq] at hfit
-      have hb := hfit.1.1.1.1.1.1
-      have hg := hfit.1.1.1.1.1.2
-      have hlo := hfit.1.1.1.1.2
-      have hly := hfit.1.1.1.2
-      have hsz := hfit.1.1.2
-      have hwpos := hfit.1.2
-      have hcode := hfit.2
-      rw [hb, hg] at hfn
-      refine ⟨n, c, size, owner, label, kind, purpose, dur, ly, shp, Or.inr ⟨content, hfn⟩, List.mem_range.mp hnmem, hlo, hly, hwpos, hsz, fun hw hk => ?_⟩
-      rw [hw, hk, Bool.not_true, Bool.false_or, decide_eq_true (rfl : CellKind.code = CellKind.code), Bool.not_true] at hcode; cases hcode
     all_goals (rw [hfg] at hfit; change false = true at hfit; cases hfit)
   · intro i c hh d shp he
     have he' : evs[i]? = some (.free c hh d shp) := he
@@ -251,6 +242,19 @@ theorem typed_of (h : typedOk evs = true) : Typed (Execution.ofList evs dom) := 
       have hcode := hfit.2
       rw [hb, hg] at hfn
       refine ⟨n, c, size, owner, label, kind, purpose, dur, ly, shp, Or.inl hfn, List.mem_range.mp hnmem, hlo, hly, hwpos, hsz, fun hw hk => ?_⟩
+      rw [hw, hk, Bool.not_true, Bool.false_or, decide_eq_true (rfl : CellKind.code = CellKind.code), Bool.not_true] at hcode; cases hcode
+    case allocFresh c b size g owner label kind purpose dur ly shp content =>
+      rw [hfg] at hfit hfn
+      simp only [allocFits, Bool.and_eq_true, decide_eq_true_eq] at hfit
+      have hb := hfit.1.1.1.1.1.1
+      have hg := hfit.1.1.1.1.1.2
+      have hlo := hfit.1.1.1.1.2
+      have hly := hfit.1.1.1.2
+      have hsz := hfit.1.1.2
+      have hwpos := hfit.1.2
+      have hcode := hfit.2
+      rw [hb, hg] at hfn
+      refine ⟨n, c, size, owner, label, kind, purpose, dur, ly, shp, Or.inr ⟨content, hfn⟩, List.mem_range.mp hnmem, hlo, hly, hwpos, hsz, fun hw hk => ?_⟩
       rw [hw, hk, Bool.not_true, Bool.false_or, decide_eq_true (rfl : CellKind.code = CellKind.code), Bool.not_true] at hcode; cases hcode
     all_goals (rw [hfg] at hfit; change false = true at hfit; cases hfit)
   · intro i c base size gen owner label kind purpose dur ly shp hev off ty w hoff hly
