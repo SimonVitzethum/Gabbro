@@ -155,7 +155,7 @@ theorem mb0_step_cases {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = fals
       ∃ cell wv, ev = .touch 0 cell wv) → e.untimed ≠ ev := by
     intro hphase ev hev hEq
     have hevxu : evx.untimed = ev := heu.symm.trans hEq
-    have hevx : evx = ev := by
+    have hxev : evx = ev := by
       rcases hev with rfl | ⟨cell, wv, rfl⟩
       · rcases hform_evx with rfl | ⟨d, rd, rfl⟩ | ⟨cell, wv, rfl⟩ | ⟨m, rfl, -, -⟩ | rfl |
           ⟨pc, nw, cell, wv, sc, ds, rfl, -⟩ | ⟨cell, wv, rfl⟩ | ⟨lv, rfl⟩ | ⟨lv, rfl⟩
@@ -174,10 +174,10 @@ theorem mb0_step_cases {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = fals
         · simp only [Ev.untimed, reduceCtorEq] at hevxu
     have hev' : evx = .send 0 ⟨0, 0, 0⟩ 0 false none ∨
         ∃ cell wv, evx = .touch 0 cell wv := by
-      rw [hevx]
+      rw [hxev]
       exact hev
     have hcond : evx.ctx = 0 ∧ evx.ofHw = false := by
-      rw [hevx]
+      rw [hxev]
       rcases hev with rfl | ⟨cell, wv, rfl⟩ <;> exact ⟨rfl, rfl⟩
     have hmem : (s.length, evx) ∈ evs := hEv.1 _ _ hevx (Or.inl hcond)
     obtain ⟨φ', t', hb, hφ'eq, hth', hnext⟩ :=
@@ -192,7 +192,8 @@ theorem mb0_step_cases {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = fals
         (fun a ha => of_decide_eq_true (List.mem_filter.mp ha).2)
         (List.mem_filter.mpr ⟨hmem, decide_eq_true (le_refl _)⟩) hev' (Or.inl rfl)
     · subst h2
-      rcases hnext with ⟨d, rfl⟩ | ⟨m, rfl⟩ | rfl <;>
+      have hnx := hnext s.length evx hmem rfl
+      rcases hnx with ⟨d, rfl⟩ | ⟨m, rfl⟩ | rfl <;>
         rcases hev' with h1 | ⟨cell, wv, h1⟩ <;> exact nomatch h1
   refine ⟨e, x, w, rfl, rfl, hx, hstart, hformU, hnot, ?_⟩
   rcases hform_evx with rfl | ⟨d, rd, rfl⟩ | ⟨cell, wv, rfl⟩ | ⟨m, rfl, -, -⟩ | rfl |
