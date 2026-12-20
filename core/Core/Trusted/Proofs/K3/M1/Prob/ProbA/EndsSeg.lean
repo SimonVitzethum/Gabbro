@@ -44,7 +44,7 @@ theorem ends_act_facts {hw : Hw} {u v : CSys} {r : Option Step} {vv : Bool}
     rcases hphase with ⟨hpc, -, -, -, -⟩ | ⟨hpc, -, -, -, -⟩ | ⟨hpc, -, -, -, -⟩ |
       ⟨hpc, -, -, -, -⟩ | ⟨hpc, -, -, -, -⟩ | ⟨hpc, -, -, -, -⟩ | ⟨hpc, -, -, -, -⟩ |
       ⟨hpc, -, -, -, -⟩ | ⟨hpc, -, -, hend8, -⟩
-    · -- ask at `2`
+    · -- ask
       rw [hpc, ends_instr_elab] at hinstr
       simp only [↓reduceIte, Option.some.injEq] at hinstr
       subst hinstr
@@ -69,7 +69,7 @@ theorem ends_act_facts {hw : Hw} {u v : CSys} {r : Option Step} {vv : Bool}
       · intro hcon
         exact hcon.elim (fun h3 => absurd (hpc.symm.trans h3) (by omega))
           (fun h7 => absurd (hpc.symm.trans h7) (by omega))
-    · -- take at `3`
+    · -- take
       rw [hpc, ends_instr_elab] at hinstr
       simp only [show ¬(pEndsD.length + 1 = pEndsD.length) by omega, ↓reduceIte, Option.some.injEq] at hinstr
       subst hinstr
@@ -96,7 +96,7 @@ theorem ends_act_facts {hw : Hw} {u v : CSys} {r : Option Step} {vv : Bool}
           show upd ((u.ctl 0).atJoin (elaborateText p_ends)).msg 1
             (newestReceived u.ref 0 (((u.ctl 0).atJoin (elaborateText p_ends)).reg 0)) 1 = _
           rw [updAtSelf, hreg0A]) (fun h7 => absurd (hpc.symm.trans h7) (by omega))
-    · -- message payload at `4`
+    · -- message payload
       rw [hpc, ends_instr_elab] at hinstr
       simp only [show ¬(pEndsD.length + 2 = pEndsD.length) by omega,
         show ¬(pEndsD.length + 2 = pEndsD.length + 1) by omega,
@@ -123,7 +123,7 @@ theorem ends_act_facts {hw : Hw} {u v : CSys} {r : Option Step} {vv : Bool}
       · intro hcon
         exact hcon.elim (fun h3 => absurd (hpc.symm.trans h3) (by omega))
           (fun h7 => absurd (hpc.symm.trans h7) (by omega))
-    · -- branch at `5`
+    · -- branch
       rw [hpc, ends_instr_elab] at hinstr
       simp only [show ¬(pEndsD.length + 3 = pEndsD.length) by omega,
         show ¬(pEndsD.length + 3 = pEndsD.length + 1) by omega,
@@ -174,7 +174,7 @@ theorem ends_act_facts {hw : Hw} {u v : CSys} {r : Option Step} {vv : Bool}
           exact absurd (hpc.symm.trans hcon) (by omega)
         · intro hcon
           exact hcon.elim (fun h3 => absurd (hpc.symm.trans h3) (by omega)) (fun h7 => absurd (hpc.symm.trans h7) (by omega))
-    · -- stop at `6`
+    · -- stop
       rw [hpc, ends_instr_elab] at hinstr
       simp only [show ¬(pEndsD.length + 4 = pEndsD.length) by omega,
         show ¬(pEndsD.length + 4 = pEndsD.length + 1) by omega,
@@ -202,7 +202,7 @@ theorem ends_act_facts {hw : Hw} {u v : CSys} {r : Option Step} {vv : Bool}
       · intro hcon
         exact hcon.elim (fun h3 => absurd (hpc.symm.trans h3) (by omega))
           (fun h7 => absurd (hpc.symm.trans h7) (by omega))
-    · -- loop take at `7`
+    · -- loop take
       rw [hpc, ends_instr_elab] at hinstr
       simp only [show ¬(pEndsD.length + 5 = pEndsD.length) by omega,
         show ¬(pEndsD.length + 5 = pEndsD.length + 1) by omega,
@@ -232,7 +232,7 @@ theorem ends_act_facts {hw : Hw} {u v : CSys} {r : Option Step} {vv : Bool}
           show upd ((u.ctl 0).atJoin (elaborateText p_ends)).msg 1
             (newestReceived u.ref 0 (((u.ctl 0).atJoin (elaborateText p_ends)).reg 0)) 1 = _
           rw [updAtSelf, hreg0A])
-    · -- send at `8`
+    · -- send
       rw [hpc, ends_instr_elab] at hinstr
       simp only [show ¬(pEndsD.length + 6 = pEndsD.length) by omega,
         show ¬(pEndsD.length + 6 = pEndsD.length + 1) by omega,
@@ -263,7 +263,7 @@ theorem ends_act_facts {hw : Hw} {u v : CSys} {r : Option Step} {vv : Bool}
       · intro hcon
         exact hcon.elim (fun h3 => absurd (hpc.symm.trans h3) (by omega))
           (fun h7 => absurd (hpc.symm.trans h7) (by omega))
-    · -- jump at `9`
+    · -- jump
       rw [hpc, ends_instr_elab] at hinstr
       simp only [show ¬(pEndsD.length + 7 = pEndsD.length) by omega,
         show ¬(pEndsD.length + 7 = pEndsD.length + 1) by omega,
