@@ -124,7 +124,7 @@ theorem readX_executionOf {code : Code} {decl : Decl} {hw : Hw} {dom : Ctx → D
         obtain ⟨hheld, hwr, hrev⟩ := hconf hconfc
         obtain ⟨g, hg', hgive, hnone⟩ := held_inv dom _ dom (not_mem_restore_of_cryptoHygienic hg.cryptoHygienic) p.1 (Nat.le_of_lt hpl) o cap hheld
           (outside_not_ended hR hc p.1 (Nat.le_of_lt hpl))
-        refine ⟨holds_of_given hR.sw (Nat.le_refl _) hpe (Or.inl hpc) (fun l _ h1 h2 _ => absurd h2 (by omega))
+        refine ⟨Or.inl (holds_of_given hR.sw (Nat.le_refl _) hpe (Or.inl hpc) (fun l _ h1 h2 _ => absurd h2 (by omega))
           hg' hgive hnone, hwr, ?_, ?_⟩
         · rcases hrev with ⟨hnotrev, cellU, hcellU, hgenU, hpg⟩ | ⟨hflush, sz, hcache, hpg, -⟩
           · left
@@ -142,9 +142,9 @@ theorem readX_executionOf {code : Code} {decl : Decl} {hw : Hw} {dom : Ctx → D
           · rcases hflush with hio | hnotrev
             · right
               obtain ⟨r, _, c', via', cellU, hrlt, hstep, hloc', hgen', hcellU, hgenU, hszU, -, -, hfree, hnocr⟩ :=
-                devCache_mem_revoke (run := emitted CEv.emit es) p.1 (Nat.le_of_lt hpl) o cap.loc cap.gen sz hcache
+                devCache_mem_revoke (not_mem_restore_of_cryptoHygienic hg.cryptoHygienic) (run := emitted CEv.emit es) p.1 (Nat.le_of_lt hpl) o cap.loc cap.gen sz hcache
               refine Or.inl ⟨r, hrlt, ?_, ?_, ?_, ?_⟩
-              · rcases hstep with hrevstep | ⟨d, shp, hfreestep⟩ | hquarstep
+              · rcases hstep with hrevstep | ⟨d, shp, hfreestep⟩ | hquarstep | ⟨d, a, shp, hgrantstep⟩ | hendstep | ⟨d, hswitchstep⟩
                 · exact Or.inr (Or.inr ⟨c', toHandle via', reading_at_step (s₀ := State.empty dom dR)
                     ((List.getElem?_eq_getElem (by omega : r < (emitted CEv.emit es).length)).trans
                       (congrArg some hrevstep)), hloc', hgen'⟩)
@@ -154,6 +154,15 @@ theorem readX_executionOf {code : Code} {decl : Decl} {hw : Hw} {dom : Ctx → D
                 · exact Or.inr (Or.inl ⟨c', toHandle via', reading_at_step (s₀ := State.empty dom dR)
                     ((List.getElem?_eq_getElem (by omega : r < (emitted CEv.emit es).length)).trans
                       (congrArg some hquarstep)), hloc', hgen'⟩)
+                · exact Or.inr (Or.inl ⟨d, _, shp, reading_at_step (s₀ := State.empty dom dR)
+                    ((List.getElem?_eq_getElem (by omega : r < (emitted CEv.emit es).length)).trans
+                      (congrArg some hgrantstep))⟩)
+                · exact Or.inr (Or.inr (Or.inl (reading_at_step (s₀ := State.empty dom dR)
+                    ((List.getElem?_eq_getElem (by omega : r < (emitted CEv.emit es).length)).trans
+                      (congrArg some hendstep)))))
+                · exact Or.inr (Or.inr (Or.inr ⟨d, reading_at_step (s₀ := State.empty dom dR)
+                    ((List.getElem?_eq_getElem (by omega : r < (emitted CEv.emit es).length)).trans
+                      (congrArg some hswitchstep))⟩))
               · intro f hf1 hf2 hcon
                 obtain ⟨_, hfstep⟩ := reading_at (hcon : (readRun (State.empty dom dR) [] (emitted CEv.emit es))[f]? = _)
                 cases hrf : (emitted CEv.emit es)[f] with
@@ -172,7 +181,7 @@ theorem readX_executionOf {code : Code} {decl : Decl} {hw : Hw} {dom : Ctx → D
                   simp only [hrk, readStep] at hkstep
                   cases hkstep
               · intro hrevk
-                rcases hstep with hrevstep | ⟨d, shp, hfreestep⟩ | hquarstep
+                rcases hstep with hrevstep | ⟨d, shp, hfreestep⟩ | hquarstep | ⟨d, a, shp, hgrantstep⟩ | hendstep | ⟨d, hswitchstep⟩
                 · exact hio
                 · obtain ⟨c'', h'', hev⟩ := hrevk
                   obtain ⟨_, hs⟩ := reading_at (hev : (readRun (State.empty dom dR) [] (emitted CEv.emit es))[r]? = _)
@@ -188,6 +197,27 @@ theorem readX_executionOf {code : Code} {decl : Decl} {hw : Hw} {dom : Ctx → D
                     hr0
                   rw [h1] at hquarstep
                   cases hquarstep
+                · obtain ⟨c'', h'', hev⟩ := hrevk
+                  obtain ⟨_, hs⟩ := reading_at (hev : (readRun (State.empty dom dR) [] (emitted CEv.emit es))[r]? = _)
+                  obtain ⟨cap0, hr0, hh⟩ := readStep_revoke_inv hs.symm
+                  have h1 : (emitted CEv.emit es)[r] = .revoke c'' cap0 :=
+                    hr0
+                  rw [h1] at hgrantstep
+                  cases hgrantstep
+                · obtain ⟨c'', h'', hev⟩ := hrevk
+                  obtain ⟨_, hs⟩ := reading_at (hev : (readRun (State.empty dom dR) [] (emitted CEv.emit es))[r]? = _)
+                  obtain ⟨cap0, hr0, hh⟩ := readStep_revoke_inv hs.symm
+                  have h1 : (emitted CEv.emit es)[r] = .revoke c'' cap0 :=
+                    hr0
+                  rw [h1] at hendstep
+                  cases hendstep
+                · obtain ⟨c'', h'', hev⟩ := hrevk
+                  obtain ⟨_, hs⟩ := reading_at (hev : (readRun (State.empty dom dR) [] (emitted CEv.emit es))[r]? = _)
+                  obtain ⟨cap0, hr0, hh⟩ := readStep_revoke_inv hs.symm
+                  have h1 : (emitted CEv.emit es)[r] = .revoke c'' cap0 :=
+                    hr0
+                  rw [h1] at hswitchstep
+                  cases hswitchstep
             · left
               intro r c' h' hrp hev hbg
               obtain ⟨_, hs⟩ := reading_at (hev : (readRun (State.empty dom dR) [] (emitted CEv.emit es))[r]? = _)
@@ -211,7 +241,7 @@ theorem readX_executionOf {code : Code} {decl : Decl} {hw : Hw} {dom : Ctx → D
             rw [hgenU]
             exact he
           · obtain ⟨r, _, c', via', cellU, hrlt, hstep, hloc', hgen', hcellU, hgenU, hszU, -, -, -, -⟩ :=
-              devCache_mem_revoke (run := emitted CEv.emit es) p.1 (Nat.le_of_lt hpl) o cap.loc cap.gen sz hcache
+              devCache_mem_revoke (not_mem_restore_of_cryptoHygienic hg.cryptoHygienic) (run := emitted CEv.emit es) p.1 (Nat.le_of_lt hpl) o cap.loc cap.gen sz hcache
             obtain ⟨a, c'', du, shp, _, he⟩ :=
               cells_created_kind dom (emitted CEv.emit es) (not_mem_restore_of_cryptoHygienic hg.cryptoHygienic) r (by omega) cap.loc cellU hcellU
             refine ⟨a, c'', cellU.size, cellU.owner, cellU.label, toCellKind cellU.kind cellU.exec,
@@ -245,7 +275,7 @@ theorem readX_executionOf {code : Code} {decl : Decl} {hw : Hw} {dom : Ctx → D
         obtain ⟨hheld, hwr, hrev⟩ := hconf hconfc
         obtain ⟨g, hg', hgive, hnone⟩ := held_inv dom _ dom (not_mem_restore_of_cryptoHygienic hg.cryptoHygienic) p.1 (Nat.le_of_lt hpl) o via hheld
           (outside_not_ended hR hc p.1 (Nat.le_of_lt hpl))
-        refine ⟨holds_of_given hR.sw (Nat.le_refl _) hpe (Or.inl hpc)
+        refine ⟨Or.inl (holds_of_given hR.sw (Nat.le_refl _) hpe (Or.inl hpc)
           (fun l _ h1 h2 _ => absurd h2 (by omega)) hg' hgive hnone, hwr, ?_, ?_⟩
         · rcases hrev with ⟨hnotrev, cellU, hcellU, hgenU, hpg⟩ | ⟨hflush, sz, hcache, hpg, -⟩
           · left
@@ -263,9 +293,9 @@ theorem readX_executionOf {code : Code} {decl : Decl} {hw : Hw} {dom : Ctx → D
           · rcases hflush with hio | hnotrev
             · right
               obtain ⟨r, _, c', via', cellU, hrlt, hstep, hloc', hgen', hcellU, hgenU, hszU, -, -, hfree, hnocr⟩ :=
-                devCache_mem_revoke (run := emitted CEv.emit es) p.1 (Nat.le_of_lt hpl) o via.loc via.gen sz hcache
+                devCache_mem_revoke (not_mem_restore_of_cryptoHygienic hg.cryptoHygienic) (run := emitted CEv.emit es) p.1 (Nat.le_of_lt hpl) o via.loc via.gen sz hcache
               refine Or.inl ⟨r, hrlt, ?_, ?_, ?_, ?_⟩
-              · rcases hstep with hrevstep | ⟨d, shp, hfreestep⟩ | hquarstep
+              · rcases hstep with hrevstep | ⟨d, shp, hfreestep⟩ | hquarstep | ⟨d, a, shp, hgrantstep⟩ | hendstep | ⟨d, hswitchstep⟩
                 · exact Or.inr (Or.inr ⟨c', toHandle via', reading_at_step (s₀ := State.empty dom dR)
                     ((List.getElem?_eq_getElem (by omega : r < (emitted CEv.emit es).length)).trans
                       (congrArg some hrevstep)), hloc', hgen'⟩)
@@ -275,6 +305,15 @@ theorem readX_executionOf {code : Code} {decl : Decl} {hw : Hw} {dom : Ctx → D
                 · exact Or.inr (Or.inl ⟨c', toHandle via', reading_at_step (s₀ := State.empty dom dR)
                     ((List.getElem?_eq_getElem (by omega : r < (emitted CEv.emit es).length)).trans
                       (congrArg some hquarstep)), hloc', hgen'⟩)
+                · exact Or.inr (Or.inl ⟨d, _, shp, reading_at_step (s₀ := State.empty dom dR)
+                    ((List.getElem?_eq_getElem (by omega : r < (emitted CEv.emit es).length)).trans
+                      (congrArg some hgrantstep))⟩)
+                · exact Or.inr (Or.inr (Or.inl (reading_at_step (s₀ := State.empty dom dR)
+                    ((List.getElem?_eq_getElem (by omega : r < (emitted CEv.emit es).length)).trans
+                      (congrArg some hendstep)))))
+                · exact Or.inr (Or.inr (Or.inr ⟨d, reading_at_step (s₀ := State.empty dom dR)
+                    ((List.getElem?_eq_getElem (by omega : r < (emitted CEv.emit es).length)).trans
+                      (congrArg some hswitchstep))⟩))
               · intro f hf1 hf2 hcon
                 obtain ⟨_, hfstep⟩ := reading_at (hcon : (readRun (State.empty dom dR) [] (emitted CEv.emit es))[f]? = _)
                 cases hrf : (emitted CEv.emit es)[f] with
@@ -293,7 +332,7 @@ theorem readX_executionOf {code : Code} {decl : Decl} {hw : Hw} {dom : Ctx → D
                   simp only [hrk, readStep] at hkstep
                   cases hkstep
               · intro hrevk
-                rcases hstep with hrevstep | ⟨d, shp, hfreestep⟩ | hquarstep
+                rcases hstep with hrevstep | ⟨d, shp, hfreestep⟩ | hquarstep | ⟨d, a, shp, hgrantstep⟩ | hendstep | ⟨d, hswitchstep⟩
                 · exact hio
                 · obtain ⟨c'', h'', hev⟩ := hrevk
                   obtain ⟨_, hs⟩ := reading_at (hev : (readRun (State.empty dom dR) [] (emitted CEv.emit es))[r]? = _)
@@ -309,6 +348,27 @@ theorem readX_executionOf {code : Code} {decl : Decl} {hw : Hw} {dom : Ctx → D
                     hr0
                   rw [h1] at hquarstep
                   cases hquarstep
+                · obtain ⟨c'', h'', hev⟩ := hrevk
+                  obtain ⟨_, hs⟩ := reading_at (hev : (readRun (State.empty dom dR) [] (emitted CEv.emit es))[r]? = _)
+                  obtain ⟨cap0, hr0, hh⟩ := readStep_revoke_inv hs.symm
+                  have h1 : (emitted CEv.emit es)[r] = .revoke c'' cap0 :=
+                    hr0
+                  rw [h1] at hgrantstep
+                  cases hgrantstep
+                · obtain ⟨c'', h'', hev⟩ := hrevk
+                  obtain ⟨_, hs⟩ := reading_at (hev : (readRun (State.empty dom dR) [] (emitted CEv.emit es))[r]? = _)
+                  obtain ⟨cap0, hr0, hh⟩ := readStep_revoke_inv hs.symm
+                  have h1 : (emitted CEv.emit es)[r] = .revoke c'' cap0 :=
+                    hr0
+                  rw [h1] at hendstep
+                  cases hendstep
+                · obtain ⟨c'', h'', hev⟩ := hrevk
+                  obtain ⟨_, hs⟩ := reading_at (hev : (readRun (State.empty dom dR) [] (emitted CEv.emit es))[r]? = _)
+                  obtain ⟨cap0, hr0, hh⟩ := readStep_revoke_inv hs.symm
+                  have h1 : (emitted CEv.emit es)[r] = .revoke c'' cap0 :=
+                    hr0
+                  rw [h1] at hswitchstep
+                  cases hswitchstep
             · left
               intro r c' h' hrp hev hbg
               obtain ⟨_, hs⟩ := reading_at (hev : (readRun (State.empty dom dR) [] (emitted CEv.emit es))[r]? = _)
@@ -332,7 +392,7 @@ theorem readX_executionOf {code : Code} {decl : Decl} {hw : Hw} {dom : Ctx → D
             rw [hgenU]
             exact he
           · obtain ⟨r, _, c', via', cellU, hrlt, hstep, hloc', hgen', hcellU, hgenU, hszU, -, -, -, -⟩ :=
-              devCache_mem_revoke (run := emitted CEv.emit es) p.1 (Nat.le_of_lt hpl) o via.loc via.gen sz hcache
+              devCache_mem_revoke (not_mem_restore_of_cryptoHygienic hg.cryptoHygienic) (run := emitted CEv.emit es) p.1 (Nat.le_of_lt hpl) o via.loc via.gen sz hcache
             obtain ⟨a, c'', du, shp, _, he⟩ :=
               cells_created_kind dom (emitted CEv.emit es) (not_mem_restore_of_cryptoHygienic hg.cryptoHygienic) r (by omega) via.loc cellU hcellU
             refine ⟨a, c'', cellU.size, cellU.owner, cellU.label, toCellKind cellU.kind cellU.exec,
@@ -379,25 +439,25 @@ theorem readX_executionOf {code : Code} {decl : Decl} {hw : Hw} {dom : Ctx → D
         exact fun b n hd => hdr b n ((empty_after_durRegion _ _ _ (fun snap hmem => not_mem_restore_of_cryptoHygienic hg.cryptoHygienic snap (List.mem_of_mem_take hmem))).trans hd)
       | grant c' d cap a shp =>
         rw [hr] at ho hctx hep
-        obtain ⟨_, hd, ⟨hheld, _⟩, ha, hshp, hdev⟩ := ho
+        obtain ⟨_, ⟨hheld, _⟩, ha, hshp⟩ := ho
         subst ha
         have hcc : c' = c := hctx
         subst hcc
         obtain ⟨g, hg', hgive, hnone⟩ := held_inv dom _ dom (not_mem_restore_of_cryptoHygienic hg.cryptoHygienic) p.1 (Nat.le_of_lt hpl) c' cap hheld
           (outside_not_ended hR hc p.1 (Nat.le_of_lt hpl))
-        exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨d, _, shp, hep, hd, hdev,
+        exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨d, _, shp, hep,
           holds_of_given hR.sw (Nat.le_refl _) hpe (Or.inl hpc) (fun l _ h1 h2 _ => absurd h2 (by omega))
-            hg' hgive hnone, (hconf _ _ _ _ _ _ (hep ▸ hpe)).2⟩)))))
+            hg' hgive hnone, (hconf _ _ _ _ _ _ (hep ▸ hpe)).2⟩))))))
       | share c' d cap shp =>
         rw [hr] at ho hctx hep
-        obtain ⟨_, hd, ⟨hheld, _⟩, hshp, hdev⟩ := ho
+        obtain ⟨_, ⟨hheld, _⟩, hshp⟩ := ho
         have hcc : c' = c := hctx
         subst hcc
         obtain ⟨g, hg', hgive, hnone⟩ := held_inv dom _ dom (not_mem_restore_of_cryptoHygienic hg.cryptoHygienic) p.1 (Nat.le_of_lt hpl) c' cap hheld
           (outside_not_ended hR hc p.1 (Nat.le_of_lt hpl))
-        exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨d, _, shp, hep, hd, hdev,
+        exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨d, _, shp, hep,
           holds_of_given hR.sw (Nat.le_refl _) hpe (Or.inl hpc) (fun l _ h1 h2 _ => absurd h2 (by omega))
-            hg' hgive hnone, (hsh _ _ _ _ _ (hep ▸ hpe)).2⟩))))))
+            hg' hgive hnone, (hsh _ _ _ _ _ (hep ▸ hpe)).2⟩)))))))
       | writeBack l =>
         rw [hr] at hep
         have h2 := hpc.2
