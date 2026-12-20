@@ -279,7 +279,7 @@ elab "#check_core" : command => do
   let env ← auditEnvironment imported reachableSources
   let scanned := scans.flatMap (·.get)
   let mut errors := layoutErrors ++ hygiene ++ rootDeclErrors ++ (scanned.flatMap (·.2.errors)) ++
-    trustedClosureErrors env trustedBaseModules trustedPureModules
+    trustedClosureErrors env trustedPureModules trustedPureModules
   let env := withAxiomSummaries (env.setExporting false)
   let elaboratedErrors ← liftTermElabM <| withEnv env do
     let declarationTask ← Meta.MetaM.asTask' (phase "decision proofs" (proofErrors (coreDeclarations env)))
@@ -345,7 +345,7 @@ elab "#check_core" : command => do
     let namenlosRest := namenlosInfos.filter (fun s => !s.contains "could not be scanned")
     unless namenlosRest.isEmpty do
       logInfo m!"unnamed statement findings ({namenlosRest.size}):\n{String.intercalate "\n" namenlosRest.toList}"
-    errors := errors ++ (← phase "tier-1 proofs" (tier1ProofErrors trustedBaseModules))
+    errors := errors ++ (← phase "tier-1 proofs" (tier1ProofErrors trustedPureModules))
     if let some spec := closing then
       errors := errors ++ (← phase "closing" (closingErrors spec pins (imported.setExporting true) index))
     return dependencyErrors ++ aussageErrors ++ stateMachineErrs ++ (← withoutModifyingState declarationTask.get) ++ errors
