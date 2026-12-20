@@ -771,8 +771,9 @@ gs.unmap(xa); gs.flush(); take back xs else quarantined;  // as for every lent r
 - **One record syntax.** Every record, block of settings and call with named arguments is written `name: value`,
   separated by commas: dispatch packets, `raster`, `depth`, `targets`, `draw`, `raytrace` and argument records alike.
   A failure channel is never a field of a record; it follows the statement that can fail (`… else hung;`).
-- **Every kernel has a full signature.** `kernel fn NAME(params) over SOURCE group(g) [-> OUTPUT] cost <= n ops
-  { body }`: parameters in parentheses (possibly empty), the iteration source, the group size, the output type,
+- **Every kernel has a full signature.** `kernel fn NAME(params) over SOURCE group(g) [subgroup(w)] [-> OUTPUT]
+  cost <= n ops { body }`: parameters in parentheses (possibly empty), the iteration source, the group size, the
+  subgroup width when the kernel uses subgroup operations, the output type,
   the clauses of every function (`requires`, SYNTAX.md §6) and the cost bound in `ops` (the unit of `costs` in
   SYNTAX.md). The grid of `over grid(e)` is computed from the argument record (`args.grid()`), and a dispatch
   packet's grid field accepts only that value. **A dispatch is a call:** the kernel's `requires` clauses, over the
@@ -863,11 +864,69 @@ only by the vendor's driver code: written in Gabbro it is program logic like any
 answers are unbounded outside events, checked at arrival, and no leg rests on them; a documented layout (AMD's
 BVH nodes,
 linear and tiled texture formats) is built by the program.
-- **Isolation.** The accelerator reaches only what its page tables map; the tables are written by `gs.map` under
-  the row's format, with rights no wider than the lent region's. Without a trusted accelerator MMU the IOMMU
-  (§4.12) confines it. `take back` requires the unmap and the flush of the accelerator's translation caches; a
-  completion that does not arrive takes `else hung`, and the regions go to quarantine. NI and `Erasure` hold for
-  kernels: secret storage in `group` and `private` memory is overwritten at the end of its group.
+- **Every guarantee holds for kernels.** Kernels are forms of the language and their lanes are contexts of A and
+  B (PERFECT-MODEL §2.6), so `gabbro_goal`, `gabbro_safety` and `gabbro_ni` cover them with no exception and no
+  weaker variant. What each guarantee needs on an accelerator, and the rule that provides it:
+  - **Refinement and faithful effects.** Every lane step is a reference step; a kernel's effects are its writes to
+    the regions of its argument record, nothing else, and they become visible to the driving code only at the
+    completion fence.
+  - **Memory safety and authority.** A lane accesses only the regions of its argument record, its `group` and
+    `private` memory and bindless entries, each through a held, typed handle with the needed right; there is no
+    number-to-address conversion, no allocation and no release inside a kernel. The accelerator reaches only what
+    its page tables map; the tables are written by `gs.map` under the row's format, with rights no wider than the
+    lent region's. Without a trusted accelerator MMU the IOMMU (§4.12) confines it. `take back` requires the unmap
+    and the flush of the accelerator's translation caches; a completion that does not arrive takes `else hung`,
+    and the regions go to quarantine.
+  - **Contracts and invariants.** A dispatch decides the kernel's `requires` (above); its `ensures`, over the
+    regions it was given `&mut`, are known to the driving code after the completion fence has been awaited.
+    Invariants of types written by lanes (`draw_args<P>`, `Meshlets<…>`, every user type) are established by the
+    writing lane and hold at every barrier and at the fence.
+  - **Race freedom.** Disjointness per phase (above); a barrier, a completion fence and an atomic pair are the only
+    synchronisation. A release–acquire pair synchronises two lanes only when both lie in the pair's scope (a
+    `scope group` atomic synchronises nothing across groups); a pair whose scope does not contain both lanes, or
+    synchronisation only by a fence or a release sequence, is refused, as on the CPU (§2.2 `RaceFree`).
+  - **TOCTOU freedom.** A kernel reads only regions lent to its accelerator, which no other party writes while the
+    lend lasts; memory shared with a running device or the host is read only through `copy from shared` (§4.6).
+  - **Leak freedom.** Tokens of `copy_async` and `mma_async` are linear: every token is waited on before its lane,
+    group or kernel ends, or the kernel is refused. `group` and `private` memory end with their group and lane.
+  - **Deadlock freedom and progress.** A lane never waits on another lane except at the barrier forms of this
+    section (group and cluster barriers under uniform control, `grid.barrier() else not_resident`,
+    `group.split` pipelines and `token.wait()`). Spinning on a value another lane or group writes, and locks
+    inside kernels, are refused, because no family guarantees that a waiting group lets another group run. Every
+    kernel terminates within its cost bound, and the driving code waits only `within budget else hung`.
+  - **Bounds and budgets.** The cost bound per lane, the grid and the row's per-op durations bound a dispatch's
+    time; `group` memory per kernel and `private` memory per lane are decided below the row's capacity (kernels have
+    no recursion, so their stack is bounded); the dispatch's time is charged to the budget of the domain that
+    issues it.
+  - **Information flow and timing.** Flow rules apply in kernels as on the CPU: a branch, loop bound, index,
+    texture coordinate or bindless index that depends on a high value is admitted only under the accelerator
+    family's data-independent-timing row (the accelerator counterpart of row kind 5); otherwise it is refused. Divergence is
+    such a branch. Kernels of different isolation domains on one accelerator are isolated in time only with the
+    time protection of §4.21 for the accelerator: its shared caches and translation caches partitioned by colour,
+    or flushed by the family's flush unit at every switch between domains, and no concurrent execution of two
+    domains' kernels on shared units unless the row partitions them.
+  - **Erasure.** Storage that held a secret is overwritten before reuse: `group` memory at the end of its group,
+    `private` memory and the lane's registers at the end of its lane (the compiler emits the clearing, so a later
+    dispatch of any domain finds no trace), and global regions as on the CPU.
+  - **Cryptographic hygiene.** `key<purpose>` values, nonces and MAC comparisons follow the same rules in kernels;
+    a comparison of a MAC or signature in a kernel takes the same steps for every secret value, so it is
+    admitted only under the data-independent-timing row of the family.
+  - **Determinism.** In a program with `declare deterministic`, every kernel result is a function of its inputs:
+    reductions fold in fixed lane order, no fast-math, and atomics are admitted only when the final value is
+    independent of their order (integer `add`, `min`, `max`, `and`, `or`, `xor` whose returned old values are
+    not used); floating-point atomics and atomics whose returned values are used are refused there.
+  - **Portability.** The same accepted kernel computes the same results on every admitted family:
+    - a kernel that uses subgroup operations declares its width, `over grid(n) group(g) subgroup(32)`; a family
+      that cannot run that width is refused by name for that kernel, and `subgroup.size()` is that constant;
+    - every special unit and every fixed-function stage (rasterization coverage and the top-left rule, attribute
+      interpolation, texture filtering and addressing, format conversion, blending, depth and stencil tests,
+      matrix and transcendental operations) has one exact meaning in the language, the same as its GIR form. A
+      family whose unit computes anything else for some input is not admitted for that unit, and the compiler emits
+      the GIR form instead; a catalogue row never widens the meaning to "every result the row allows".
+  - **Fault protection** (PERFECT-MODEL §2.5). Protected types, variables and blocks keep their meaning in kernels;
+    the fault envelope of the accelerator's memory and registers is a row of its family.
+  - **Persistence.** Persistent places are not reachable from kernels; a kernel argument of a persistent region is
+    refused.
 - **Targets.** An accelerator family is a target table of GIR (wave width as vector length, register files as
   location counts, scopes, matrix, ray and texture cells) with rows measured by M on the accelerator. Families with
    a documented ISA (AMD RDNA/CDNA, Intel Xe) are compiled to their bytes. A family whose ISA is reachable only
@@ -994,9 +1053,10 @@ feature the selected family's row lacks is refused at the declaration. There is 
 Vulkan interface in the compiler; the driver is program code. Fixed function (vertex fetch, primitive
 assembly, mesh hardware, rasterizer/MSAA/Hi-Z, depth/stencil, blending, texture filter) is catalogue rows
 per family (AMD RDNA/CDNA, Intel Xe documented; NVIDIA only through a vendor component as an environment
-row); pipeline state is typed parameters of these rows. Stage meaning: lanes per source, interpolation,
-raster coverage as row behaviour (every result the row allows); Early-Z is an optimisation without meaning
-change. Checker: geometry output equals fragment input per field, counts under maxima, primitive indices
+row); pipeline state is typed parameters of these rows. Stage meaning: lanes per source, and interpolation,
+raster coverage, blending, depth and stencil with the one exact meaning of the language (portability above), so a
+family's row describes how its units realise that meaning, never a range of results; Early-Z is an optimisation
+without meaning change. Checker: geometry output equals fragment input per field, counts under maxima, primitive indices
 under vertex count, one `emit` in tail position with uniform counts and no exit before it, derivatives under
 `uniform<quad>`, `max ≤ cmds.len()` at every `draw_indirect`, fragments
 write only bound targets in declared format, cost bound per stage; memory, isolation, NI and erasure as for
@@ -1010,7 +1070,8 @@ decides each of them, the compiler has no per-program work beyond tiling them in
 - **Subgroups.** `subgroup.reduce(op, x)` and `subgroup.scan(op, x, inclusive | exclusive)` with
   `op ∈ {add, mul, min, max, and, or, xor}`; `subgroup.ballot(p)`, `subgroup.all(p)`, `subgroup.any(p)`,
   `subgroup.match(x)`, `subgroup.broadcast(x, from: l)` and `subgroup.shuffle(x, from: l)`. They are admitted only
-  under `uniform<subgroup>` control; anything else is a type error, so a subgroup can never split at an operation.
+  under `uniform<subgroup>` control and only in a kernel that declares its width (`subgroup(w)`, §4.20); anything
+  else is a type error, so a subgroup can never split at an operation and its result never depends on the family.
   - **`where: p`** (optional on each) makes only the lanes with `p` true participate: they contribute to reductions,
     scans, `ballot`, `all`, `any` and `match`, and the others receive the result without contributing (the identity
     of `op` for an empty set).
@@ -1042,8 +1103,13 @@ decides each of them, the compiler has no per-program work beyond tiling them in
   without the named unit the same source evaluates identically over vector cells.
 
 Joint satisfiability is required over three kernel programs (GEMM with cluster and `mma_async`, subgroup reduction,
-copy pipeline with arrival and wait) and four refused counterprograms (shuffle under a non-uniform condition, read
-before wait, non-resident grid barrier, hanging producer–consumer pipeline).
+copy pipeline with arrival and wait) and refused counterprograms for every accelerator rule: shuffle under a
+non-uniform condition, read before wait, non-resident grid barrier, hanging producer–consumer pipeline, two lanes
+writing one place in one phase, plain and atomic access to one place in one phase, a release–acquire pair across
+groups at `scope group`, a spin wait on another group, an unwaited token, a high-dependent branch without the
+timing row, a floating-point atomic under `declare deterministic`, a subgroup operation without a declared width,
+and a `draw_indirect` with `max` above `cmds.len()`. Each guarantee of PERFECT-MODEL §2 is exercised by an accepted
+kernel program and broken by a refused one (`NonVacuous` for accelerators).
 
 ### 4.21 Time protection between domains (B41)
 
