@@ -66,6 +66,9 @@ theorem ended_origin (dom : Ctx → Domain) (run : Run) (c : Ctx)
     | crash =>
       rw [hr] at h
       cases h
+    | crashWarm =>
+      rw [hr] at h
+      cases h
     | restore snap => exact absurd (hr ▸ List.getElem_mem hnl) (hres snap)
     | _ =>
       rw [hr] at h

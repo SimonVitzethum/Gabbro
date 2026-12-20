@@ -70,15 +70,14 @@ theorem ticket_some_origin (dom : Ctx → Domain) (run : Run) (c : Ctx) (l : Loc
     · exact ⟨n, by omega, by rw [hget, hw], fun k hk1 hk2 => absurd hk2 (by omega)⟩
     · rw [hnone] at h
       cases h
-    · rw [hcr] at h
-      cases h
+    · rcases hcr with hcr | hcr <;> rw [hcr] at h <;> cases h
 
 /-- A context without a ticket for a lock acquired it or saw a crash after every earlier wait for it. -/
 theorem ticket_none_between (dom : Ctx → Domain) (run : Run) (c : Ctx) (l : Lock)
     (hres : ∀ snap : Snap, .restore snap ∉ run) :
     ∀ n, n ≤ run.length → ((State.empty dom dR).after (run.take n)).ticket c l = none →
       ∀ w, w < n → run[w]? = some (.lockWait c l) → ∃ k, w < k ∧ k < n ∧
-        (run[k]? = some .crash ∨ ∃ r, run[k]? = some (.lockAcquire c l r)) := by
+        (run[k]? = some .crash ∨ run[k]? = some .crashWarm ∨ ∃ r, run[k]? = some (.lockAcquire c l r)) := by
   intro n
   induction n with
   | zero =>
@@ -105,7 +104,9 @@ theorem ticket_none_between (dom : Ctx → Domain) (run : Run) (c : Ctx) (l : Lo
       · rw [h2] at h
         cases h
       · exact ⟨n, by omega, by omega, Or.inr ⟨rank, by rw [hget, ha]⟩⟩
-      · exact ⟨n, by omega, by omega, Or.inl (by rw [hget, hcr])⟩
+      · rcases hcr with hcr | hcr
+        · exact ⟨n, by omega, by omega, Or.inl (by rw [hget, hcr])⟩
+        · exact ⟨n, by omega, by omega, Or.inr (Or.inl (by rw [hget, hcr]))⟩
 
 /-- Every acquisition in the reading follows a wait of its context for the lock, with no crash and no other
     acquisition of the lock by the context between them. -/
@@ -178,11 +179,15 @@ theorem reading_waitOnce {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : R
   have hek : ∀ r', run[k]? = some r' →
       (readRun (State.empty dom dR) [] run)[k]? = some (readStep ((State.empty dom dR).after (run.take k))
         (readRun (State.empty dom dR) [] (run.take k)) r') := fun r' hr' => reading_at_step hr'
-  rcases hk with hc | ⟨r, ha⟩
+  rcases hk with hc | hc | ⟨r, ha⟩
   · have hec := hek _ hc
     left
     exact ⟨k, hec, hb_to_crash hk1 (Option.isSome_iff_exists.mpr ⟨_, h1⟩) hec,
       hb_from_crash hk2 hec (Option.isSome_iff_exists.mpr ⟨_, h2⟩)⟩
+  · have hec := hek _ hc
+    left
+    exact ⟨k, Or.inr hec, hb_to_crashWarm hk1 (Option.isSome_iff_exists.mpr ⟨_, h1⟩) hec,
+      hb_from_crashWarm hk2 hec (Option.isSome_iff_exists.mpr ⟨_, h2⟩)⟩
   · have hea := hek _ ha
     right
     exact ⟨k, r, hea, Hb.po ⟨hk1, _, _, h1, hea, rfl, rfl, rfl⟩, Hb.po ⟨hk2, _, _, hea, h2, rfl, rfl, rfl⟩⟩

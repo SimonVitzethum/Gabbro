@@ -174,7 +174,7 @@ theorem visInv_step {s : State} {evs : List Ev} (r : Step) (hv : VisInv s evs) (
             subst hkeq
             rw [get_snoc_eq] at hkEv
             simp only [readStep] at hkEv
-            exact absurd (Ev.drainDev.inj (Option.some.inj hkEv)) hl
+            cases hkEv
     | resetDev d =>
       cases hf
     | crash =>
