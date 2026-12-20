@@ -136,7 +136,7 @@ theorem sj_outside_class_free {h : Hw} (hf : h.faults = false) {u : CSys} (hu : 
       exact hl
   · exact Or.inr (Or.inl rfl)
   · exact Or.inr (Or.inr ⟨_, rfl⟩)
-  · obtain ⟨-, c1, ev, hp, -⟩ := hOut
+  · obtain ⟨-, c1, ev, evv, hp, -⟩ := hOut
     rw [hu.1.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1] at hp
     cases hp
 
