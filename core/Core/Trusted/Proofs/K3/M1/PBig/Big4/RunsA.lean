@@ -80,9 +80,9 @@ theorem outsideStep_pBig_class {h : Hw} (hf : h.faults = false)
       exact hl
   · exact Or.inr (Or.inl rfl)
   · exact Or.inr (Or.inr ⟨_, rfl⟩)
-  · obtain ⟨c, ev, hm, -⟩ := hOut.2
-    rw [hpend] at hm
-    cases hm
+  · obtain ⟨c, ev, hm, hmem, -⟩ := hOut.2
+    rw [hpend] at hmem
+    cases hmem
 
 /-- The invariant reads only the reference state and the control, not the
     microarchitectural state or the timeline: it transports across a system with the
