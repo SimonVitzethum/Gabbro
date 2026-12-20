@@ -62,20 +62,20 @@ theorem deterministicRunsB_f1 {M : CodeModel} {p : String} {head lbl ch : Nat}
         fun hi2 hctx hof => hcompz 0 (hout 0) ⟨i, _, hi2, hctx, hof⟩
       rcases hall with rfl | ⟨dd, rd, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨m, rfl⟩ | rfl |
         ⟨pc, n0, cell, w, sc, ds, rfl, -⟩
-      · obtain ⟨j, hj⟩ := hacted hev rfl rfl
-        rcases hj with hj | ⟨c0, hs, hj⟩
-        · exact (hnoendz j 0 hj).elim
-        · exact (hnoprez j c0 0 hs hj).elim
-      · obtain ⟨j, hj⟩ := hacted hev rfl rfl
-        rcases hj with hj | ⟨c0, hs, hj⟩
-        · exact (hnoendz j 0 hj).elim
-        · exact (hnoprez j c0 0 hs hj).elim
+      · obtain ⟨j, shp, hj⟩ := hacted hev rfl rfl
+        rcases hj with hj | ⟨c0, hs, shp2, hj⟩
+        · exact (hnoendz j 0 shp hj).elim
+        · exact (hnoprez j c0 0 hs shp2 hj).elim
+      · obtain ⟨j, shp, hj⟩ := hacted hev rfl rfl
+        rcases hj with hj | ⟨c0, hs, shp2, hj⟩
+        · exact (hnoendz j 0 shp hj).elim
+        · exact (hnoprez j c0 0 hs shp2 hj).elim
       · rw [courseEv_touch] at hce
         cases hce
-      · obtain ⟨j, hj⟩ := hacted hev rfl rfl
-        rcases hj with hj | ⟨c0, hs, hj⟩
-        · exact (hnoendz j 0 hj).elim
-        · exact (hnoprez j c0 0 hs hj).elim
+      · obtain ⟨j, shp, hj⟩ := hacted hev rfl rfl
+        rcases hj with hj | ⟨c0, hs, shp2, hj⟩
+        · exact (hnoendz j 0 shp hj).elim
+        · exact (hnoprez j c0 0 hs shp2 hj).elim
       · exact (hne rfl).elim
       · rw [courseEv_spec] at hce
         cases hce
