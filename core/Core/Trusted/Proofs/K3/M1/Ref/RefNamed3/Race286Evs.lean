@@ -97,13 +97,21 @@ theorem r286race_evsA {M : CodeModel} (hE : M.elaborate = elaborateText) :
     readRun_cons, readStep_endCtx, readRun_cons, readStep_tick, readRun_cons, readStep_touch,
     readRun_cons, readStep_storeA13 hE, readRun_cons, readStep_tick, readRun_cons,
     readStep_touch, readRun_cons]
-  simp only [show (((r286raceA10 (M := M)).ctl 1).atJoin (M.code r286race)).ctlLab = 0 from rfl]
+  have hshp : (((r286raceA11 (M := M)).ctl 1).atJoin (M.code r286race)).ctlLab = 0 := by
+    simp only [Ctl.atJoin, Ctl.ctlLab,
+      show ((r286raceA11 (M := M)).ctl 1).ctl = [] from rfl,
+      List.filter_nil, List.foldl_nil]
+  simp only [hshp]
   rw [readRun_cons]
   rw [readStep_loadA13 hE _ (by simp only [apply_durRegion, State.empty])]
   rw [readRun_cons, readStep_tick, readRun_cons, readStep_touch, readRun_cons,
     readStep_sendA14 hE, readRun_cons, readStep_tick, readRun_cons, readStep_touch,
     readRun_cons, readStep_endCtx, readRun_cons, readStep_tick, readRun_cons, readStep_touch]
-  simp only [show (((r286raceA13 (M := M)).ctl 1).atJoin (M.code r286race)).ctlLab = 0 from rfl]
+  have hshp : (((r286raceA15 (M := M)).ctl 0).atJoin (M.code r286race)).ctlLab = 0 := by
+    simp only [Ctl.atJoin, Ctl.ctlLab,
+      show ((r286raceA15 (M := M)).ctl 0).ctl = [] from rfl,
+      List.filter_nil, List.foldl_nil]
+  simp only [hshp]
   exact rfl
 
 /-- The events read off trace B are the explicit list. -/
@@ -124,7 +132,11 @@ theorem r286race_evsB {M : CodeModel} (hE : M.elaborate = elaborateText) :
     readStep_sendB6 hE, readRun_cons, readStep_tick, readRun_cons, readStep_touch,
     readRun_cons, readStep_endCtx, readRun_cons, readStep_tick, readRun_cons, readStep_touch,
     readRun_cons, readStep_tick, readRun_cons, readStep_touch, readRun_cons]
-  simp only [show (((r286raceB7 (M := M)).ctl 1).atJoin (M.code r286race)).ctlLab = 0 from rfl]
+  have hshp : (((r286raceB7 (M := M)).ctl 0).atJoin (M.code r286race)).ctlLab = 0 := by
+    simp only [Ctl.atJoin, Ctl.ctlLab,
+      show ((r286raceB7 (M := M)).ctl 0).ctl = [] from rfl,
+      List.filter_nil, List.foldl_nil]
+  simp only [hshp]
   rw [readStep_loadB9 hE _ (by simp only [apply_durRegion, State.empty])]
   rw [readRun_cons, readStep_tick, readRun_cons, readStep_touch, readRun_cons, readStep_tick,
     readRun_cons, readStep_touch, readRun_cons]
@@ -132,7 +144,11 @@ theorem r286race_evsB {M : CodeModel} (hE : M.elaborate = elaborateText) :
   rw [readRun_cons, readStep_tick, readRun_cons, readStep_touch, readRun_cons,
     readStep_sendB12 hE, readRun_cons, readStep_tick, readRun_cons, readStep_touch,
     readRun_cons, readStep_endCtx, readRun_cons, readStep_tick, readRun_cons, readStep_touch]
-  simp only [show (((r286raceB12 (M := M)).ctl 1).atJoin (M.code r286race)).ctlLab = 0 from rfl]
+  have hshp : (((r286raceB13 (M := M)).ctl 1).atJoin (M.code r286race)).ctlLab = 0 := by
+    simp only [Ctl.atJoin, Ctl.ctlLab,
+      show ((r286raceB13 (M := M)).ctl 1).ctl = [] from rfl,
+      List.filter_nil, List.foldl_nil]
+  simp only [hshp]
   exact rfl
 
 end Gabbro.Core.Goal.M1.RefNamed
