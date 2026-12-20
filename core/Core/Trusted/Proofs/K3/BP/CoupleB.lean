@@ -48,25 +48,51 @@ theorem thread_couple {hw : Hw} (hc : hw.cpuFaults = false) {z z' : Execution} {
         exact hp
   | @silent t t' ins evs dm w hown hins hs hdm htail ih =>
       intro t2 evs' h2 ht ht2 hrel hpair1 hpair2 hmem1 hmem2
-      obtain (⟨hpc1, rins⟩ | ⟨hpc1, rins⟩) := p0_code_instr_cases t.pc ins hins
+      obtain (⟨hpc1, rins⟩ | ⟨hpc1, rins⟩ | ⟨hpc1, rins⟩) := p0_code_instr_cases t.pc ins hins
+      · subst rins
+        cases hs with
+        | const r v =>
+            have htj := bInvD_atJoin ht (M0.code p0).joinAt
+            have hpcj : (t.atJoin (M0.code p0).joinAt).pc = 3 := hpc1
+            have ht1post : BInvD hw { ((t.atJoin (M0.code p0).joinAt).put 0 0
+                (t.atJoin (M0.code p0).joinAt).ctlLab).next with
+                owed := some (⟨.const 0 0, t.view (.const 0 0),
+                  t.touchOf ((t.atJoin (M0.code p0).joinAt).put 0 0
+                    (t.atJoin (M0.code p0).joinAt).ctlLab).next (.const 0 0),
+                  hw.timingCell dm, w, false⟩ : Pending) } :=
+              bInvD_silent_const htj hpcj (hDom _ dm hdm)
+            have hph1 : bPhase t = 0 := by
+              simp only [bPhase, hown, hpc1] <;> rfl
+            apply ih h2 ht1post ht2 _ hpair1 hpair2 hmem1 hmem2
+            simp only [BRel, hph1] at hrel
+            rcases hrel with h | ⟨-, h⟩ | ⟨h, -⟩ | ⟨h, -⟩ | ⟨h, -⟩
+            · exact Or.inr (Or.inr (Or.inl ⟨rfl, h.symm⟩))
+            · refine Or.inl ?_
+              rw [h]
+              rfl
+            · cases h
+            · cases h
+            · cases h
       · rw [rins] at hs
         cases hs
       · subst rins
         cases hs with
         | jump k =>
             have htj := bInvD_atJoin ht (M0.code p0).joinAt
-            have hpcj : (t.atJoin (M0.code p0).joinAt).pc = 4 := hpc1
+            have hpcj : (t.atJoin (M0.code p0).joinAt).pc = 5 := hpc1
             have ht1post : BInvD hw { { (t.atJoin (M0.code p0).joinAt) with pc := 3 } with
                 owed := some (⟨.jump 3, t.view (.jump 3),
                   t.touchOf { (t.atJoin (M0.code p0).joinAt) with pc := 3 } (.jump 3),
                   hw.timingCell dm, w, false⟩ : Pending) } :=
               bInvD_silent_jump htj hpcj (hDom _ dm hdm)
-            have hph1 : bPhase t = 1 := by
+            have hph1 : bPhase t = 6 := by
               simp only [bPhase, hown, hpc1] <;> rfl
             apply ih h2 ht1post ht2 _ hpair1 hpair2 hmem1 hmem2
             simp only [BRel, hph1] at hrel
-            rcases hrel with h | ⟨-, h⟩ | ⟨h, -⟩
-            · refine Or.inr (Or.inr ⟨rfl, h.symm⟩)
+            rcases hrel with h | ⟨h, -⟩ | ⟨h, -⟩ | ⟨-, h⟩ | ⟨h, -⟩
+            · exact Or.inr (Or.inr (Or.inr (Or.inr ⟨rfl, h.symm⟩)))
+            · cases h
+            · cases h
             · refine Or.inl ?_
               rw [h]
               rfl
@@ -78,37 +104,45 @@ theorem thread_couple {hw : Hw} (hc : hw.cpuFaults = false) {z z' : Execution} {
           (hmem1 _ List.mem_cons_self hiN) (head_min_of_pairwise hiN hpair1 hmem2)
         have hmem1' := mem_tail_map1 hmem1 hev' hpair1
         have hmem2' := mem_tail_map2 hmem2 hev' hpair2
-        obtain (⟨hpc1, rins⟩ | ⟨hpc1, rins⟩) := p0_code_instr_cases t.pc ins hins
+        obtain (⟨hpc1, rins⟩ | ⟨hpc1, rins⟩ | ⟨hpc1, rins⟩) := p0_code_instr_cases t.pc ins hins
+        · subst rins
+          cases hem
         · subst rins
           cases hem with
           | send q p label channel released auth ai hAuth =>
-              have hph1 : bPhase t = 0 := by
+              have hph1 : bPhase t = 3 := by
                 simp only [bPhase, hown, hpc1] <;> rfl
-              have hpcj : (t.atJoin (M0.code p0).joinAt).pc = 3 := hpc1
+              have hpcj : (t.atJoin (M0.code p0).joinAt).pc = 4 := hpc1
               have ht1post := bInvD_emit_send (w := w) (bInvD_atJoin ht _) hpcj (hDom i dm hdm)
               cases h2 with
               | @silent t2 t2' ins2 evs2 dm2 w2 hown2 hins2 hs2 hdm2 htail2 =>
-                  obtain (⟨hpc2, rins2⟩ | ⟨hpc2, rins2⟩) :=
+                  obtain (⟨hpc2, rins2⟩ | ⟨hpc2, rins2⟩ | ⟨hpc2, rins2⟩) :=
                     p0_code_instr_cases t2.pc ins2 hins2
-                  · rw [rins2] at hs2
-                    cases hs2
-                  · have hph2 : bPhase t2 = 1 := by
+                  · have hph2 : bPhase t2 = 0 := by
                       simp only [bPhase, hown2, hpc2] <;> rfl
                     simp only [BRel, hph1, hph2] at hrel
-                    exact absurd hrel (by omega)
+                    rcases hrel with h | ⟨h, -⟩ | ⟨h, -⟩ | ⟨h, -⟩ | ⟨h, -⟩ <;> cases h
+                  · rw [rins2] at hs2
+                    cases hs2
+                  · have hph2 : bPhase t2 = 6 := by
+                      simp only [bPhase, hown2, hpc2] <;> rfl
+                    simp only [BRel, hph1, hph2] at hrel
+                    rcases hrel with h | ⟨h, -⟩ | ⟨h, -⟩ | ⟨h, -⟩ | ⟨h, -⟩ <;> cases h
               | @emit t2 t2' ins2 i2 e2 evs2 dm2 w2 hown2 hins2 hem2 hdm2 htail2 =>
                   have hev'' := hev'
                   simp only [List.cons.injEq] at hev'
                   obtain ⟨-, rfl⟩ := hev'
                   rw [hev'']
-                  obtain (⟨hpc2, rins2⟩ | ⟨hpc2, rins2⟩) :=
+                  obtain (⟨hpc2, rins2⟩ | ⟨hpc2, rins2⟩ | ⟨hpc2, rins2⟩) :=
                     p0_code_instr_cases t2.pc ins2 hins2
+                  · rw [rins2] at hem2
+                    cases hem2
                   · subst rins2
                     have ht2'eq : t2' = (t2.atJoin (M0.code p0).joinAt).next := by
                       cases hem2 with
                       | send q2 p2 label2 channel2 released2 auth2 ai2 hAuth2 => rfl
                     rw [ht2'eq] at htail2
-                    have hpcj2 : (t2.atJoin (M0.code p0).joinAt).pc = 3 := hpc2
+                    have hpcj2 : (t2.atJoin (M0.code p0).joinAt).pc = 4 := hpc2
                     have ht2post := bInvD_emit_send (w := w2) (bInvD_atJoin ht2 _) hpcj2
                       (hDom' _ dm2 hdm2)
                     obtain ⟨th, th2, eh, eh', hth1, hth2, hB1, hB2, hrel', hb1, hb2,
