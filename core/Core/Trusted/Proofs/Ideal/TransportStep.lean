@@ -353,7 +353,8 @@ def thirdC : Step → Bool
     | .wrap .. | .lockAcquire .. | .lockRelease .. | .ask .. | .ctEq .. | .protect ..
     | .fence .. | .revoke .. | .erase .. | .mark .. | .require .. | .persist .. | .crash
     | .clause .. | .share .. | .fault .. | .glitch .. | .preempt .. | .allocFail ..
-    | .devWrite .. | .drainDev .. | .flushDev .. => false
+    | .devWrite .. | .drainDev .. | .flushDev .. | .undRead .. | .undWrite .. | .undReg ..
+    | .copyOut .. | .physObs .. | .restore .. => false
 
 /-- Application congruence to the canonical form, second half of the step constructors. -/
 theorem apply_canon_a2a {s s' : State} (h : coreEquivState s s') {t : Step}
