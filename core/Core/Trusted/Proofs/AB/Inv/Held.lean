@@ -234,7 +234,6 @@ theorem lose_kept {s : State} {pre : List Ev} {r : Step} {x : Execution} {n : Na
     by_cases hav : a.loc = cap.loc ∧ a.gen = cap.gen
     · have hcap : cap = { cap with write := false } := by
         rw [← hfa, if_pos hav]
-        cases a <;> cases cap <;> simp_all
       exact ⟨rfl, hcap⟩
     · rw [if_neg hav] at hfa
       subst hfa
