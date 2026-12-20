@@ -65,14 +65,7 @@ theorem xWfBad_rest : Spatial xWfBad ∧ Temporal xWfBad ∧ Disjoint xWfBad ∧
   · refine ⟨hsize, ?_⟩
     intro a b b1 s1 g1 o1 l1 k1 p1 b2 s2 g2 o2 l2 k2 p2 ha hb hne h1 h2
     rcases ha with ⟨c, dur, _, _, heq⟩ | ⟨c, dur, _, _, _, heq⟩ <;>
-  · intro i j h1 e1 a1 d1 h2 e2 a2 d2 hi hj hctx hlo hwr hat
-    obtain ⟨c, dur, _, _, heq⟩ := hca
-    rw [xWfBad_event] at heq
-    cases heq
-  · intro i l w h e hi _
-    rw [xWfBad_event] at hi
-    cases hi
-    obtain ⟨c, dur, _, _, heq⟩ := ha
+      rw [xWfBad_event] at heq <;> cases heq
   · refine ⟨?_, ?_, ?_⟩
     intro i j h1 e1 a1 d1 h2 e2 a2 d2 hi hj hctx hlo hwr hat
     rw [xWfBad_event] at hi
