@@ -8,7 +8,9 @@ pinned definitions in `Properties`. Each
    formulation below is written over the run itself, independently of `memorySafeAt`; `textbook_satisfiable` (module
    `Proofs/Ref/TextbookSatisfiable`) shows that
    they hold together on a non-trivial run. This file holds definitions and statements only; the proofs live in
-   `Trusted/Proofs/Ref/TextbookProofs`. -/
+   `Trusted/Proofs/Ref/TextbookProofs`.
+   Staged: this module enters the trusted base with the textbook leg (§2.7 formulations as goal legs),
+   when a goal leg reads it. -/
 
 @[expose] public section
 

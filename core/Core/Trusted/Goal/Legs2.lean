@@ -13,19 +13,14 @@ def CodeModel.code (M : CodeModel) (p : String) : Code :=
 def CodeModel.decl (_ : CodeModel) (p : String) : Decl := Decl.ofText p
 /-- The domain every context of program `p` starts in, read from its text. -/
 def CodeModel.initDom (_ : CodeModel) (p : String) : Ctx → Domain := domainsOfText p
-/-- The catalogue rows program `p` selects: exactly the rows its text selects (`rowsOfText`), nothing
-    added beyond the text's own selection syntax — `declare constTime n` selects row `32 * n + 6`, and a
-    text with no `declare os` selects host contract `0` (`osOfText`), the generic contract, by omission.
-    What an accepted text must select is stated in `GabbroGoal`: row `7` (`reliableCompute`) always, row
-    `18` (`imageIntact`) always, row `19` (`fair`) always, row `3` (`reliable`) without a fault envelope,
-    row `17` (`freshRandom`)
-    with a declared random question or guessing bound, rows `5`, `10`, `12`, `15` and `23` (`crypto`)
-    with a keyed operation or a key allocation, rows `5`, `12`, `15` with a secret (a label above zero,
-    a declared random, privacy or guessing bound, a labelled allocation or a constant-time comparison),
-    row `32 * c` for every declared outside party `c`, and rows `13`, `21`, `22` with a declared device
-    or outside party, and row `20` (`authenticLink`) with a declared session —
-    so no deployment premise hides outside the text, and the `faults = false`
-    hypotheses of the legs follow from the selected rows only without a fault envelope. -/
+/-- `p`'s selected rows: exactly `rowsOfText`, nothing added (`declare constTime n` → row `32 * n + 6`; no
+    `declare os` → contract `0`, generic, by omission). `GabbroGoal` forces accepted texts to select: `7`
+    (`reliableCompute`), `18` (`imageIntact`), `19` (`fair`) always; `3` (`reliable`) without fault envelope;
+    `17` (`freshRandom`) with random question/guessing bound; `5`,`10`,`12`,`15`,`23` (`crypto`) with keyed
+    op/key allocation; `5`,`12`,`15` with a secret (label >0, declared random/privacy/guessing, labelled
+    allocation, ct comparison); `32 * c` per outside party `c`; `13`,`21`,`22` with declared device/outside
+    party; `20` (`authenticLink`) with session. No deployment premise hides outside the text; legs'
+    `faults = false` follow from selected rows only without fault envelope. -/
 noncomputable def CodeModel.rowsOf (M : CodeModel) (p : String) : List Nat :=
   rowsOfText p
 /-- The selected rows hold of `h`, and its blind host matches the selected host contract. -/
@@ -73,22 +68,19 @@ def CodeModel.execsA (M : CodeModel) (p : String) (h : Hw) : Execution → Prop 
   ∃ es u, ReachesBy (M.step p h) (M.init p) es u ∧
     x = Execution.ofList (AB.readRun (M.start p) [] (emitted CEv.emit es)) (M.initDom p)
       (durableOfText p)
-/-- The runs of A of program `p` from a free start `⟨s, ctl, ua, []⟩` (`ua` the free timing-cell
-    state, as at any cold start), read event by event as executions starting from `s` (its free
-    durable contents seed the reading). The start is catalogue-conformant: an admissible state
-    at the text's declared domains and durable region with admissible entry controls. -/
+/-- `p`'s A runs from free start `⟨s, ctl, ua, []⟩` (`ua` free timing-cell state, as at cold start), read
+    event-by-event as executions from `s` (free durable contents seed). Catalogue-conformant start:
+    admissible state at declared domains/durable region, admissible entry controls. -/
 def CodeModel.execsAFrom (M : CodeModel) (p : String) (h : Hw) (s : State) (ctl : Ctx → Ctl)
     (ua : Nat → Nat) : Execution → Prop := fun x =>
   AdmissibleStart s ∧ s.dom = M.initDom p ∧ s.durRegion = durableOfText p ∧
     AdmissibleCtl (M.code p) ctl ∧
   ∃ es u, ReachesBy (M.step p h) ⟨s, ctl, ua, []⟩ es u ∧
     x = Execution.ofList (AB.readRun s [] (emitted CEv.emit es)) (M.initDom p) (durableOfText p)
-/-- The executions of B of program `p` from free entry controls `t0`: `ExecutionOfFrom` with
-    its durable region and the `execsB` pinning clauses. The start controls are admissible
-    (`AdmissibleTCtl`), and a crash inside `Thread` restarts from a `RestartTCtlOk` control.
-    The durable seed of a first read (and of the first crash image) is still the zero word, as
-    in `ExecutionOf`: B has no start-image parameter yet, so a free durable contents is read
-    by A's free-start legs and only there (PERFECT-MODEL §2.1 names this restriction). -/
+/-- `p`'s B executions from free controls `t0`: `ExecutionOfFrom` + durable region + `execsB` pinning;
+    controls admissible (`AdmissibleTCtl`), in-`Thread` crash restarts `RestartTCtlOk`. Limit: first-read/
+    first-crash durable seed is still zero (as `ExecutionOf` — B has no start-image parameter yet; free
+    durable contents only A's free-start legs read; PERFECT §2.1). -/
 def CodeModel.execsBFrom (M : CodeModel) (p : String) (h : Hw) (t0 : Ctx → TCtl) :
     Execution → Prop := fun x =>
   ExecutionOfFrom (M.code p) h (M.decl p).outside (M.decl p).device (M.initDom p) t0 x ∧
@@ -117,10 +109,9 @@ def CodeModel.readOfFrom (M : CodeModel) (p : String) (s : State) (tr : List (Op
 /-- The run of A of program `p` along `tr` from the model's empty start. -/
 def CodeModel.readOf (M : CodeModel) (p : String) (tr : List (Option CEv × CSys)) : Execution :=
   M.readOfFrom p (M.start p) tr
-/-- Noninterference over A at `ℓ`: every extension of the given trace is matched by a secret-free
-    extension of the secret-free trace (the first direction below); in the converse direction an extension
-    of the secret-free trace is answered by an extension of the given trace, which need not itself be
-    secret-free, so that direction asks for no `SecretsZero` of the answering trace. -/
+/-- A-NI at `ℓ`: every extension of the given trace matched by a secret-free extension of the secret-free
+    trace (first direction); conversely a secret-free extension is answered by a given-trace extension, not
+    itself necessarily secret-free — that direction asks no `SecretsZero` of the answer. -/
 def CodeModel.SecureAFrom (M : CodeModel) (p : String) (h : Hw) (ℓ : Nat) (u0 : CSys) (s : State) : Prop :=
   ∀ tr, Trace (M.step p h) u0 tr → ∃ tr', Trace (M.step p h) u0 tr' ∧
     (M.readOfFrom p s tr').SecretsZero (M.decl p).outside (M.decl p).clearance ℓ ∧
@@ -390,15 +381,13 @@ inductive InstrReachReads (code : Code) : Nat → Prop where
   | stepT {pc t : Nat} : code.instr pc = some (.jump t) → InstrReachReads code (pc + 1) →
       InstrReachReads code pc
 open Classical in
-/-- Noise, a write-back, and an answer that stands inside `c`'s open unit over A. An answer may
-    stand inside only when `c` has an open unit, received none this start (`received` holds no
-    answer for `c`, which a crash clears) and took none this start (`taken` is zero in every
-    register, which a crash resets), and no instruction reading an answer is reachable from its
-    current address. Over B the past condition is weaker (no event of `c` since the last crash
-    reads an answer; an unread arrival already standing there does not bar a further one): B
-    separates an instruction's effect, tick and touch into events, so an environment event between
-    them can stand inside the unit only as a middle step, whereas over A it falls between atomic
-    steps and the stricter past condition is met by splitting the unit around it. -/
+/-- Noise/write-back/answer standing inside `c`'s open A unit. Answer inside only if `c` has an open unit,
+    received none this start (`received` empty for `c`; crash clears) and took none (`taken` zero in all
+    registers; crash resets), and no answer-reading instruction reachable from its current address. B past
+    condition weaker (no `c` event since last crash reads an answer; standing unread arrival bars nothing
+    further): B separates effect/tick/touch into events, so an environment event between them stands inside
+    only as a middle step, while over A it falls between atomic steps (stricter condition met by splitting
+    the unit around it). -/
 noncomputable def midACan (code : Code) (decl : Decl) (hw : Hw) (s : CSys)
     (l : Option (CEv × Bool)) (c : Nat) : Bool :=
   match l with

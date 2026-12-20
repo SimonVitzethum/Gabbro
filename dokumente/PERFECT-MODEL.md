@@ -1065,9 +1065,9 @@ ratchet:
    fixed before more is built on it.
 9. Trusted size: tier 1 is exactly the modules under `core/Core/Trusted/` outside `Proofs/`, minus tier 3
    (the module list `trustedBaseModules` in `Core/Waechter/Package.lean`); the guard
-   counts the lines of those files in the build log and fails above `trustedBaseLimit` (13 150; today
-   13 544 weighted lines); tier 3
-   (`trustedHardwareModules`) is counted separately against `trustedHardwareLimit` (6 250; today 6 192). For the
+   counts the lines of those files in the build log and fails above `trustedBaseLimit` (13 100; today
+   13 046 weighted lines); tier 3
+   (`trustedHardwareModules`) is counted separately against `trustedHardwareLimit` (6 250; today 6 193). For the
    closure audit theorems are leaves (`Core/Waechter/Dependencies.lean`), but their lines in a listed file
    count toward the budget — which is why proof-only files live outside the list (`Core/Trusted/Proofs/`).
    Every growth of tier 1 shows in the diff of its count.
@@ -1090,8 +1090,8 @@ Trusted, in two tiers that a guard counts (§6.9); the meaning of the forms is n
 
 | Tier | What one trusts it for | Text | Size |
 |---|---|---|---|
-| 1 | every guarantee: safety, information flow, erasure, time isolation, leaks, confinement, bounds, budgets, and what a core text means | the Lean kernel; the two base machines A and B, the shared event type `Event` and the instruction set `Instr`, `Goal` (§7.1), the declaration reader `Decl` and the compositional elaboration of the forms (§8.7) — tier 1 = the modules under `core/Core/Trusted/` outside `Proofs/`, exactly the import closure of the goal minus tier 3 (the module lists `trustedBaseModules` and `trustedHardwareModules` in `core/Core/Waechter/Package.lean`); modules a later step brings into the goal wait in `core/Core/Staged/` and are trusted only once moved (the guard refuses a module under `core/Core/Trusted/` outside `Proofs/` that stands in neither or both lists, a counted module the goal does not import, and a tier-1 import of a staged module) | at most 12 000 lines without proofs (guard `trustedBaseLimit`, falling to it; today 13 544, with no proof in tier 1), the elaboration a named part of it |
-| 3 | that the hardware behaves as described | the HARDWARE rows (§2.4; the OS row with them is a premise of progress only, other environment rows of nothing): `Platform/Hardware`, the device rows and machine S of x86-64 (`Platform/S`); no CPU is verified, so these stay assumptions, sourced from vendor documentation and measured on silicon | counted separately (guard `trustedHardwareLimit`, today 6 192) |
+| 1 | every guarantee: safety, information flow, erasure, time isolation, leaks, confinement, bounds, budgets, and what a core text means | the Lean kernel; the two base machines A and B, the shared event type `Event` and the instruction set `Instr`, `Goal` (§7.1), the declaration reader `Decl` and the compositional elaboration of the forms (§8.7) — tier 1 = the modules under `core/Core/Trusted/` outside `Proofs/`, exactly the import closure of the goal minus tier 3 (the module lists `trustedBaseModules` and `trustedHardwareModules` in `core/Core/Waechter/Package.lean`); modules a later step brings into the goal wait in `core/Core/Staged/` and are trusted only once moved (the guard refuses a module under `core/Core/Trusted/` outside `Proofs/` that stands in neither or both lists, a counted module the goal does not import, and a tier-1 import of a staged module) | at most 12 000 lines without proofs (guard `trustedBaseLimit`, falling to it; today 13 046, with no proof in tier 1), the elaboration a named part of it |
+| 3 | that the hardware behaves as described | the HARDWARE rows (§2.4; the OS row with them is a premise of progress only, other environment rows of nothing): `Platform/Hardware`, the device rows and machine S of x86-64 (`Platform/S`); no CPU is verified, so these stay assumptions, sourced from vendor documentation and measured on silicon | counted separately (guard `trustedHardwareLimit`, today 6 193) |
 
 Not trusted in any tier: the parser of the full syntax into the forms, the checker, the decision procedures, the instruction
 machine, the compiler and every proof, since each is proved against the texts above. Until B6/C9 the bytes. The promise of §1 covers every effect the pinned semantics records (internal state
@@ -1115,8 +1115,8 @@ imports nothing but itself and Mathlib/Init, uses only Lean's three standard axi
   synchronisation, and every guarantee is a statement over that graph (memory, control, information and time
   guarantees; noninterference and time isolation over pairs of runs; `Consistent`, `NonVacuousB`);
 - the **shared texts** `Event.lean` (the shared event type), `Instr` and `Platform/Hardware`, which A and B
-  have in common. The core of B (`Execution`, `Memory`, `Control`, `Flow`, `Consistent`, `ThreadBase`,
-  `Thread`, over `Vocabulary`, which imports `Event`) imports no module of A, and A imports no module of B.
+  have in common. The core of B (`Execution`, `Memory`, `Control`, `Flow`, `Consistent`, `Thread/Base`,
+  `Thread/Base2`, `Thread`, over `Vocabulary`, which imports `Event`) imports no module of A, and A imports no module of B.
   B's comparison modules do import A and `Runs.*` modules: `Behaviour` imports A's `Machine` and `Properties`
   (its `ProtocolsKept` states the A form beside B's), `FlowB` imports `Runs.Flow` and `Sites` imports
   `Runs.Forms`, `ComposeB` imports `Runs.Compose`, and `ProbB` imports `Runs.Draws` and `Behaviour`;

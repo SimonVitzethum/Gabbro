@@ -59,28 +59,21 @@ def deviceQuestionsDisjoint (ps₁ ps₂ : List Nat) : Prop :=
   (paramsOf ps₁).qbase % Nat.gcd (max 1 (paramsOf ps₁).stride) (max 1 (paramsOf ps₂).stride) ≠
     (paramsOf ps₂).qbase % Nat.gcd (max 1 (paramsOf ps₁).stride) (max 1 (paramsOf ps₂).stride)
 
-/-- The declarations of the text are well formed: every `declare` line of the header has a listed form, no
-    device is declared for context `0` (which it would replace), no device context is an outside party or an
-    entry, context `0` is no outside party, every bound `p / r` is non-degenerate (an ending bound has `0 < p ≤ r`, a
-    privacy factor has `0 < r ≤ p`, a
-guessing bound has `p < r` with `0 < k`, a declared share is above zero), a bound on the time
-    to end counts at least one step (none is no bound, and A, B and S read it alike), the
-    weights of every random question add up to more than zero and number at most `2 ^ 64` (every draw a word),
-    a guessing bound is declared only of a random question and a privacy bound only of one that is not
-    random (whose answer the outside gives), no entry names an outside party (whose code
-    runs outside the program), two contexts share no entry line, no item is declared twice (`DeclLine.key`), the answers
-    of a question with a
-    declared privacy or guessing bound carry a label above the lowest and one no outside party may read (so
-    noninterference at the lowest level keeps them out of the time of every step and the shared cells a
-    co-resident party probes, and at each party's clearance out of the memory that party reads: neither of
-    which the privacy bound measures), a recovery condition stands only with a declared durable region of
-    positive size holding every atom's words, an asking device declares its queue base explicitly and two
-    asking devices ask disjoint question progressions, a monitor device's secure domain differs from its
-    normal domain, no device parameter the trusted base would correct (stride, size, width, period) is
-    written zero, the device base is above zero, every declared word fits below `2 ^ 64` (a durable
-    region fits the address word), sends and asks are declared together (both or neither), a selected row
-    of a kind that reads no argument (every kind except 0, 1, 2, 4, 6 and 16) carries argument zero, and
-    no line after the header looks like a declaration (`declareLine`), except an assignment head. -/
+/-- Well-formed declarations (each clause is a conjunct of the definition below): every header `declare`
+    line listed; no device for context `0` (it would replace it), device context neither outside party nor
+    entry, context `0` no outside party; bounds non-degenerate (ending `0 < p ≤ r`, privacy `0 < r ≤ p`,
+    guessing `p < r` with `0 < k`, share >0; ending-time bound counts ≥1 step — none = no bound, A/B/S alike);
+    random weights sum >0, number ≤ `2 ^ 64` (every draw a word); guessing only of random questions, privacy
+    only of non-random (outside-given answers); no entry names an outside party (code runs outside), no two
+    contexts share an entry line; no item twice (`DeclLine.key`); privacy/guessing answers carry above-lowest
+    label readable by no outside party (lowest-level NI keeps them out of every step's time and co-resident-
+    probed shared cells, each clearance out of that party's read memory — neither measured by privacy);
+    recovery only with positive-size durable region holding every atom's words; asking devices declare queue
+    base explicitly, two asking devices' question progressions disjoint; monitor secure ≠ normal domain; no
+    correctable device parameter (stride/size/width/period) written zero; device base >0; every declared word
+    < `2 ^ 64` (durable region fits address word); sends+asks both-or-neither; argument-less row kinds (all
+    except 0,1,2,4,6,16) carry argument zero; no post-header declaration-like line (`declareLine`) except an
+    assignment head. -/
 def DeclsWellFormed (text : String) : Prop :=
   (∀ d ∈ declsOf text, d.isSome = true) ∧
     (∀ dv c ps, some (DeclLine.device dv c ps) ∈ declsOf text → c ≠ 0 ∧ (deviceAsks dv = true → ps ≠ []) ∧ (∀ k, some

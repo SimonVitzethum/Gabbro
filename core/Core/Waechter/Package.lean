@@ -88,7 +88,8 @@ public meta def trustedBaseModules : List Name := [
    `Core.Trusted.Goal.StatementNonVacuous2, `Core.Trusted.Goal.Statement]
 
 /-- Tier 3 of the trusted base (PERFECT-MODEL §7): the HARDWARE rows, `Platform/Hardware`, the device rows
-    (`Platform/Devices*`) and machine S of x86-64 (`Platform/S/*`). Counted separately against
+    (`Platform/Devices`, `DevicesIo`, `DevicesSoc`, `DevicesAccel`, `DevicesStd`, and submodules of these
+    exact names) and machine S of x86-64 (`Platform/S/*`). Counted separately against
     `trustedHardwareLimit`, but trusted exactly like tier 1: self-contained (imports only the counted
     trusted modules and the libraries), definitions and statements only, the same width rule and the
     same size guard. A hardware-pattern module of `Core.Trusted.Platform` that is in no list is an error
@@ -103,11 +104,24 @@ public meta def trustedHardwareModules : List Name := [
    `Core.Trusted.Platform.S.Prob, `Core.Trusted.Platform.S.System, `Core.Trusted.Platform.S.Contract,
    `Core.Trusted.Platform.S.Rules]
 
-/-- Whether a module name matches the tier-3 hardware pattern of PERFECT-MODEL §7: `Platform/Hardware`,
-    a `Platform/Devices*` module or a `Platform/S/*` module. -/
+/-- Whether a module name matches the tier-3 hardware pattern of PERFECT-MODEL §7, with a module
+    boundary after every name: exactly `Platform/Hardware` or a submodule of it, exactly one of the
+    five device-row modules (`Platform/Devices`, `DevicesIo`, `DevicesSoc`, `DevicesAccel`,
+    `DevicesStd`) or a submodule of one of them, or `Platform/S` or a submodule of it. No prefix
+    without the separating `.` matches, so a name like `Platform/HardwareNotes` is not tier 3. -/
 private meta def isHardwareModule (name : Name) : Bool :=
-  name.toString.startsWith "Core.Trusted.Platform.Hardware" ||
-    name.toString.startsWith "Core.Trusted.Platform.Devices" ||
+  name == `Core.Trusted.Platform.Hardware ||
+    name.toString.startsWith "Core.Trusted.Platform.Hardware." ||
+    name == `Core.Trusted.Platform.Devices ||
+    name == `Core.Trusted.Platform.DevicesIo ||
+    name == `Core.Trusted.Platform.DevicesSoc ||
+    name == `Core.Trusted.Platform.DevicesAccel ||
+    name == `Core.Trusted.Platform.DevicesStd ||
+    name.toString.startsWith "Core.Trusted.Platform.Devices." ||
+    name.toString.startsWith "Core.Trusted.Platform.DevicesIo." ||
+    name.toString.startsWith "Core.Trusted.Platform.DevicesSoc." ||
+    name.toString.startsWith "Core.Trusted.Platform.DevicesAccel." ||
+    name.toString.startsWith "Core.Trusted.Platform.DevicesStd." ||
     name == `Core.Trusted.Platform.S ||
     name.toString.startsWith "Core.Trusted.Platform.S."
 
@@ -130,13 +144,12 @@ public meta def trustedPureModules : List Name := trustedBaseModules ++ trustedH
 /-- The size limit of tier 1, in weighted lines: every physical line counts
     `max(1, ⌈codepoints/120⌉)`, so a long line cannot hide trusted text, and a tier-1 line over
     120 codepoints is itself an error (the width rule in `packageErrors`). The value is the measured
-    size at the last lowering (13 060 weighted lines), rounded up to the next multiple of 50 plus a
-    reserve of 50. It only falls: the merged free-start conjuncts measure 13 544 weighted lines today,
-    above this limit, which is not raised here. -/
-public meta def trustedBaseLimit : Nat := 13150
+    size at the last lowering (13 046 weighted lines), rounded up to the next multiple of 50 plus a
+    reserve of 50. It only falls. -/
+public meta def trustedBaseLimit : Nat := 13100
 
 /-- The size limit of tier 3 (the hardware rows), in the same weighted lines as `trustedBaseLimit` and
-    under the same width rule. The value is the measured size (6 192 weighted lines), rounded up to
+    under the same width rule. The value is the measured size (6 193 weighted lines), rounded up to
     the next multiple of 50 plus a reserve of 50. It only falls. -/
 public meta def trustedHardwareLimit : Nat := 6250
 
@@ -345,7 +358,7 @@ public meta def packageErrors (sources : Array Source) : Array String × NameSet
     if seenHardware.contains name then
       errors := errors.push s!"duplicate trustedHardwareModules entry {name}"
     unless isHardwareModule name do
-      errors := errors.push s!"trustedHardwareModules entry {name} is not a hardware module (Platform/Hardware, Platform/Devices* or Platform/S/*): tier 3 holds the hardware rows only"
+      errors := errors.push s!"trustedHardwareModules entry {name} is not a hardware module (Platform/Hardware, one of the five Platform/Devices* rows, or Platform/S/*): tier 3 holds the hardware rows only"
     if seenBase.contains name then
       errors := errors.push s!"trusted module {name} is listed both in tier 1 and in tier 3: every counted module stands in exactly one list"
     seenHardware := seenHardware.insert name
@@ -357,7 +370,7 @@ public meta def packageErrors (sources : Array Source) : Array String × NameSet
         !trustedPureModules.contains source.moduleName then
       errors := errors.push s!"{goalModule} imports trusted module {source.moduleName}, which stands in neither trusted list: the counted trusted modules are exactly the goal's import closure under Core/Trusted/ outside Proofs/"
     if isHardwareModule source.moduleName && !seenHardware.contains source.moduleName then
-      errors := errors.push s!"hardware module {source.moduleName} is in neither trusted list: every Platform/Hardware, Platform/Devices* and Platform/S/* module stands in trustedHardwareModules, so no counted module falls through"
+      errors := errors.push s!"hardware module {source.moduleName} is in neither trusted list: every Platform/Hardware, one of the five Platform/Devices* rows, and Platform/S/* module stands in trustedHardwareModules, so no counted module falls through"
     if trustedPureModules.contains source.moduleName then
       if ((normalizedLines source.input).splitOn "\n").any declaresProof then
         errors := errors.push s!"trusted module {source.moduleName} proves a theorem: counted trusted text holds definitions and statements only, its proofs live in Core/Trusted/Proofs/"

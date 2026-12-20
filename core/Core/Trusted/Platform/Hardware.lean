@@ -14,10 +14,11 @@ public import Mathlib.Data.Nat.Pairing
   fixes the durations of the instructions, which outside parties the hardware confines to the cells they hold
   (`Hw.fair`/`Hw.fairBound`, row 19; `Hw.freshRandom`, row 17; `Hw.imageIntact`, row 18 — each a field,
   selected like every row; the probabilistic legs name the fresh field in their premises
-  (`ValidF`/`BlindF` under `hw.freshRandom`, `os.freshRandom` on S), never a silent premise). The
-  A row of the catalogue is a named property of hardware choices; a program selects rows, and the goal
-  assumes the selected rows of the one fixed catalogue `catalogue` here, with the named assumptions above. The
-  model of the language selects rows; it never writes one, and no goal theorem chooses its own catalogue.
+  (`ValidF`/`BlindF` under `hw.freshRandom`, `os.freshRandom` on S), never a silent premise). A row of
+  the catalogue (`Row`, below) is a named property of hardware choices; a program selects rows, and the
+  goal assumes the selected rows of the one fixed catalogue `catalogue` here, with the named assumptions
+  above. The model of the language selects rows; it never writes one, and no goal theorem chooses its
+  own catalogue.
 -/
 
 @[expose] public section

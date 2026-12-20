@@ -419,5 +419,4 @@ def CodeModel.NonVacuousRest (M : CodeModel) : Prop :=
   (∃ x : Execution, ¬ ∀ i h e, x.event i = some (.devWrite h e) → e.kind.writes = true →
     ∀ lb, x.CellLabel i h lb → Flows e.label lb)
 
-
 end Gabbro.Core.Goal
