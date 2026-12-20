@@ -146,7 +146,7 @@ theorem r286raceA_step12 {M : CodeModel} (hE : M.elaborate = elaborateText) {h :
     (hdurEq : h.dur = fun _ _ _ => 1) (htouchEq : h.touch = fun _ _ _ => 0)
     (htcellEq : h.timingCell = fun _ => 0) :
     CStep (M.code r286race) (M.decl r286race) h (r286raceA11 (M := M))
-      (some (.act 1 (some (.endCtx 1 shp)) true 1 0 0 false)) (r286raceA12 (M := M)) :=
+      (some (.act 1 (some (.endCtx 1 (((r286raceA11 (M := M)).ctl 1).atJoin (M.code r286race)).ctlLab)) true 1 0 0 false)) (r286raceA12 (M := M)) :=
   r286race_step_stop hdurEq htouchEq htcellEq r286raceA11_started1 r286raceA11_ended1
     (by
       rw [r286raceA11_pc1 hE, r286race_code hE]
@@ -197,7 +197,7 @@ theorem r286raceA_step16 {M : CodeModel} (hE : M.elaborate = elaborateText) {h :
     (hdurEq : h.dur = fun _ _ _ => 1) (htouchEq : h.touch = fun _ _ _ => 0)
     (htcellEq : h.timingCell = fun _ => 0) :
     CStep (M.code r286race) (M.decl r286race) h (r286raceA15 (M := M))
-      (some (.act 0 (some (.endCtx 0 shp)) true 1 0 0 false)) (r286raceA16 (M := M)) :=
+      (some (.act 0 (some (.endCtx 0 (((r286raceA15 (M := M)).ctl 0).atJoin (M.code r286race)).ctlLab)) true 1 0 0 false)) (r286raceA16 (M := M)) :=
   r286race_step_stop hdurEq htouchEq htcellEq r286raceA15_started0 r286raceA15_ended0
     (by
       rw [r286raceA15_pc0 hE, r286race_code hE]
@@ -291,7 +291,7 @@ theorem r286raceB_step8 {M : CodeModel} (hE : M.elaborate = elaborateText) {h : 
     (hdurEq : h.dur = fun _ _ _ => 1) (htouchEq : h.touch = fun _ _ _ => 0)
     (htcellEq : h.timingCell = fun _ => 0) :
     CStep (M.code r286race) (M.decl r286race) h (r286raceB7 (M := M))
-      (some (.act 0 (some (.endCtx 0 shp)) true 1 0 0 false)) (r286raceB8 (M := M)) :=
+      (some (.act 0 (some (.endCtx 0 (((r286raceB7 (M := M)).ctl 0).atJoin (M.code r286race)).ctlLab)) true 1 0 0 false)) (r286raceB8 (M := M)) :=
   r286race_step_stop hdurEq htouchEq htcellEq r286raceB7_started0 r286raceB7_ended0
     (by
       rw [r286raceB7_pc0 hE, r286race_code hE]
@@ -365,7 +365,7 @@ theorem r286raceB_step14 {M : CodeModel} (hE : M.elaborate = elaborateText) {h :
     (hdurEq : h.dur = fun _ _ _ => 1) (htouchEq : h.touch = fun _ _ _ => 0)
     (htcellEq : h.timingCell = fun _ => 0) :
     CStep (M.code r286race) (M.decl r286race) h (r286raceB13 (M := M))
-      (some (.act 1 (some (.endCtx 1 shp)) true 1 0 0 false)) (r286raceB14 (M := M)) :=
+      (some (.act 1 (some (.endCtx 1 (((r286raceB13 (M := M)).ctl 1).atJoin (M.code r286race)).ctlLab)) true 1 0 0 false)) (r286raceB14 (M := M)) :=
   r286race_step_stop hdurEq htouchEq htcellEq r286raceB13_started1 r286raceB13_ended1
     (by
       rw [r286raceB13_pc1 hE, r286race_code hE]
