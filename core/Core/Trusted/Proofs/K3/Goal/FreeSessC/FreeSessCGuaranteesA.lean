@@ -52,6 +52,13 @@ theorem allowed_ne_erase_sessCFree {r : Step} (hr : AllowedStepSessCFree r) {c :
     ⟨m, rfl, -, -⟩ | rfl | ⟨l, rfl⟩ | ⟨pc, n, cell, w, sc, ds, rfl⟩ | ⟨cell, w, rfl⟩ <;>
     intro h <;> cases h
 
+/-- An allowed free-start step of `p_sessC` is no device write. -/
+theorem allowed_ne_devWrite_sessCFree {r : Step} (hr : AllowedStepSessCFree r) {c : Ctx}
+    {via : Cap} {ev : Event} : r ≠ .devWrite c via ev := by
+  rcases hr with ⟨q, v, rfl⟩ | ⟨q, v, rfl, -⟩ | ⟨d0, _rd, rfl⟩ | ⟨cell, w, rfl⟩ |
+    ⟨m, rfl, -, -⟩ | rfl | ⟨l, rfl⟩ | ⟨pc, n, cell, w, sc, ds, rfl⟩ | ⟨cell, w, rfl⟩ <;>
+    intro h <;> cases h
+
 /-- An allowed free-start step of `p_sessC` is no lock acquisition. -/
 theorem allowed_ne_lockAcquire_sessCFree {r : Step} (hr : AllowedStepSessCFree r) {c : Ctx} {l : Nat}
     {rk : Nat} : r ≠ .lockAcquire c l rk := by
@@ -239,7 +246,11 @@ theorem k3m1_sessGenFree_aGuarantees {M : CodeModel} {txt : String}
         ⟨ri, l, c₂, v₂, e₂, a₂, d₂, -, -, hj, -, -, -, -⟩ |
         ⟨ri, rj, l, hi, -, hw, -, -, -, -⟩ | ⟨c, a, b, d, e', hi, -, -, -, -⟩ |
         ⟨c, key, n, p, al, d, e', hi, -, -, -, -⟩ |
-        ⟨ri, l, c', e', -, -, hj, -, -, -, -⟩)
+        ⟨ri, l, c', e', -, -, hj, -, -, -, -⟩ |
+        ⟨c, v, ev, a, d, l, cw, vw, ew, hi, hj, -, -, -, -, -, -⟩ |
+        ⟨l, cw, vw, ew, c, v, ev, a, d, hi, hj, -, -, -, -, -, -⟩ |
+        ⟨c, v, ev, c', e', hi, hj, -, -, -, -⟩ |
+        ⟨l, cw, vw, ew, c', e', hi, hj, -, -, -, -, -, -⟩)
       · exact allowed_ne_access_sessCFree (hallowed _ (List.mem_of_getElem? hi)) rfl
       · exact allowed_bind_capUsed_false_sessCFree hallowed hu
       · exact allowed_ne_wrap_sessCFree (hallowed _ (List.mem_of_getElem? hi)) rfl
@@ -248,6 +259,10 @@ theorem k3m1_sessGenFree_aGuarantees {M : CodeModel} {txt : String}
       · exact allowed_not_writesMem_sessCFree (hallowed _ (List.mem_of_getElem? hi)) hw
       · exact allowed_ne_ctEq_sessCFree (hallowed _ (List.mem_of_getElem? hi)) rfl
       · exact allowed_ne_crypto_sessCFree (hallowed _ (List.mem_of_getElem? hi)) rfl
+      · exact allowed_ne_erase_sessCFree (hallowed _ (List.mem_of_getElem? hj)) rfl
+      · exact allowed_ne_access_sessCFree (hallowed _ (List.mem_of_getElem? hi)) rfl
+      · exact allowed_ne_access_sessCFree (hallowed _ (List.mem_of_getElem? hj)) rfl
+      · exact allowed_ne_devWrite_sessCFree (hallowed _ (List.mem_of_getElem? hi)) rfl
       · exact allowed_ne_erase_sessCFree (hallowed _ (List.mem_of_getElem? hj)) rfl
     · intro d b hb
       rw [hbudget d] at hb
