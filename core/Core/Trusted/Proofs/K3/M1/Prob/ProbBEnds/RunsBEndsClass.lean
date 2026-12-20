@@ -19,10 +19,11 @@ open Gabbro.Core.Axiomatic
     invariant (in the pending phase of the step). -/
 theorem endsInvX_emit {C : Code}
     (hInstr : ∀ pc i, C.instr pc = some i →
-      (pc = 6 ∧ i = .ask 0) ∨ (pc = 7 ∧ i = .take 1 0) ∨
-      (pc = 8 ∧ i = .msgPayload 2 1) ∨ (pc = 9 ∧ i = .branch 2 11) ∨
-      (pc = 10 ∧ i = .stop) ∨ (pc = 11 ∧ i = .take 1 0) ∨
-      (pc = 12 ∧ i = .send 0 0 0 0 false none) ∨ (pc = 13 ∧ i = .jump 11))
+      (pc = pEndsD.length ∧ i = .ask 0) ∨ (pc = pEndsD.length + 1 ∧ i = .take 1 0) ∨
+      (pc = pEndsD.length + 2 ∧ i = .msgPayload 2 1) ∨ (pc = pEndsD.length + 3 ∧ i = .branch 2 (pEndsD.length + 5)) ∨
+      (pc = pEndsD.length + 4 ∧ i = .stop) ∨ (pc = pEndsD.length + 5 ∧ i = .take 1 0) ∨
+      (pc = pEndsD.length + 6 ∧ i = .send 0 0 0 0 false none)
+      ∨ (pc = pEndsD.length + 7 ∧ i = .jump (pEndsD.length + 5)))
     {x : Execution} {hw : Hw} {t t' : TCtl} {ins : Instr} {i : Nat} {e : Ev}
     {cell w : Nat}
     (ht : endsInvX x t) (hown : t.owed = none) (hins : C.instr t.pc = some ins)
@@ -42,7 +43,7 @@ theorem endsInvX_emit {C : Code}
     ⟨p, ho, -, hpc, hreg, hmsg1, hbad⟩ | ⟨ho, hpc, hreg, hmsg1, hbad⟩ |
     ⟨p, ho, -, hpc, hreg, hmsg1, hbad⟩ | ⟨ho, hpc, hreg, hmsg1, hbad⟩ |
     ⟨p, ho, -, hpc, hreg, hmsg1, hbad⟩)
-  · -- pc = 6, the ask.
+  · -- pc = pEndsD.length, the ask.
     have hie : ins = .ask 0 := by
       obtain (⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ |
         ⟨h1, h2⟩ | ⟨h1, h2⟩) :=
@@ -65,7 +66,7 @@ theorem endsInvX_emit {C : Code}
       · apply Or.inr
         apply Or.inl
         refine ⟨⟨ins, _, _, cell, w, false⟩, rfl, hie, ?_, hreg, hmsg1⟩
-        show t.pc + 1 = 7
+        show t.pc + 1 = pEndsD.length + 1
         rw [hpc]
   · exact (Option.some_ne_none p (ho.symm.trans hown)).elim
   · have hie : ins = .take 1 0 := by
@@ -80,7 +81,7 @@ theorem endsInvX_emit {C : Code}
         hInstr 8 ins (hins' 8 hpc) <;> first | exact h2 | cases h1
     rw [hie] at hem; cases hem
   · exact (Option.some_ne_none p (ho.symm.trans hown)).elim
-  · have hie : ins = .branch 2 11 := by
+  · have hie : ins = .branch 2 (pEndsD.length + 5) := by
       obtain (⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ |
         ⟨h1, h2⟩ | ⟨h1, h2⟩) :=
         hInstr 9 ins (hins' 9 hpc) <;> first | exact h2 | cases h1
@@ -98,7 +99,7 @@ theorem endsInvX_emit {C : Code}
         hInstr 10 ins (hins' 10 hpc) <;> first | exact h2 | cases h1
     rw [hie] at hem; cases hem
   · exact (Option.some_ne_none p (ho.symm.trans hown)).elim
-  · -- pc = 12, the send.
+  · -- pc = pEndsD.length + 6, the send.
     have hie : ins = .send 0 0 0 0 false none := by
       obtain (⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ |
         ⟨h1, h2⟩ | ⟨h1, h2⟩) :=
@@ -132,10 +133,10 @@ theorem endsInvX_emit {C : Code}
         apply Or.inr
         apply Or.inl
         refine ⟨⟨ins, _, _, cell, w, false⟩, rfl, hie, ?_, hreg, hmsg1, hbad⟩
-        show t.pc + 1 = 13
+        show t.pc + 1 = pEndsD.length + 7
         rw [hpc]
   · exact (Option.some_ne_none p (ho.symm.trans hown)).elim
-  · have hie : ins = .jump 11 := by
+  · have hie : ins = .jump (pEndsD.length + 5) := by
       obtain (⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ |
         ⟨h1, h2⟩ | ⟨h1, h2⟩) :=
         hInstr 13 ins (hins' 13 hpc) <;> first | exact h2 | cases h1
