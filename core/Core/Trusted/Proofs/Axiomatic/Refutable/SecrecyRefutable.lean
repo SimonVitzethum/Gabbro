@@ -79,10 +79,10 @@ theorem allocClsOrd_succ {x : Execution} {j c size label kindCode purpose : Nat}
   | some e =>
     cases e with
     | alloc c' base size' gen owner' label' kind' purpose' dur' ly' shp' =>
-      simp only [hxj]
+      simp only [hxj, List.filter_cons, List.filter_nil, List.length_cons, List.length_nil]
       split <;> simp_all
     | allocFail c' size' label' kind' purpose' dur' ly' ex' owner' shp' =>
-      simp only [hxj]
+      simp only [hxj, List.filter_cons, List.filter_nil, List.length_cons, List.length_nil]
       split <;> simp_all
     | _ => simp [hxj]
 
