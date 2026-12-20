@@ -121,8 +121,8 @@ theorem drf_sc_satisfiable : ∃ (x : Execution) (co : Nat → Nat → Prop),
       cases hev
     · intro _ _ h
       exact h.elim
-    · intro k i hk _; cases hk
-    · intro k j hk _ _; cases hk
+    · intro k i hk _; rcases hk with hk | hk <;> cases hk
+    · intro k j hk _ _; rcases hk with hk | hk <;> cases hk
     · intro _ _ h
       exact (emptyEx_hb_false h).elim
   · intro j _ _ _ _ _ hev _
