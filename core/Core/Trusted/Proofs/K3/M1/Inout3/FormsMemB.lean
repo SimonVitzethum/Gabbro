@@ -345,7 +345,7 @@ theorem hb_append_iff_gen {y : Execution} (hWF : y.WellFormed)
           rw [hevEq hi]
           exact hiEv
         have hjEv' : (Execution.ofList (evList y ++ tail) dom none).event j =
-            some (.revoke c h2 shp2) := by
+            some (.revoke c h2 shp) := by
           rw [hevEq hj]
           exact hjEv
         have hnoc' : ∀ k, i < k → k < j →
@@ -366,7 +366,7 @@ theorem hb_append_iff_gen {y : Execution} (hWF : y.WellFormed)
           rw [hevEq hi]
           exact hiEv
         have hjEv' : (Execution.ofList (evList y ++ tail) dom none).event j =
-            some (.revoke c h2 shp2) := by
+            some (.revoke c h2 shp) := by
           rw [hevEq hj]
           exact hjEv
         have hnoc' : ∀ k, i < k → k < j →
