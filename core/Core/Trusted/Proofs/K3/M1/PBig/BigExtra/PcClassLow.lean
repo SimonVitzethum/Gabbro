@@ -49,7 +49,7 @@ theorem pBig_class_extra_low {M : CodeModel} (hM : M.elaborate = elaborateText) 
       (pc = pBigBase + 17 ∧ k = 2) ∨ (pc = pBigBase + 18 ∧ k = 3) ∨
       (pc = pBigBase + 20 ∧ k = 2) ∨ (pc = pBigBase + 120 ∧ k = 4)) := by
   have hkpc0 : pc = pBigBase + (pc - pBigBase) := by omega
-  have hb : pBigBase = 11 := pBigBase_eq
+  have hb : pBigBase = 12 := pBigBase_eq
   obtain ⟨s0, hs0⟩ : ∃ s0, pBigS[pc - pBigBase]? = some s0 := by
     have hne : pBigS[pc - pBigBase]? ≠ none := by
       intro hh
