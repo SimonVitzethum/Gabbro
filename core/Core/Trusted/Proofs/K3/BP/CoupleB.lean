@@ -253,7 +253,7 @@ theorem thread_couple {hw : Hw} (hc : hw.cpuFaults = false) {z z' : Execution} {
                         t2.touchOf { (t2.atJoin (M0.code p0).joinAt) with pc := 3 } (.jump 3),
                         hw.timingCell dm2, w2, false⟩ : Pending) } :=
                     bInvD_silent_jump ht2j hpcj2 (hDom' _ dm2 hdm2)
-                  have hpc2s : ({ (t2.atJoin (M0.code p0).joinAt) with pc := 3 }).pc = 3 := rfl
+                  have hpc2s : t2s.pc = 3 := rfl
                   cases htail2 with
                   | @silent t2s t2s' ins3 evs3 dm3 w3 hown3 _ _ _ _ =>
                       cases hown3
