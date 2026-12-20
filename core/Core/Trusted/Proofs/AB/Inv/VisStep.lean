@@ -346,6 +346,12 @@ theorem visInv_point {s : State} {evs : List Ev} (r : Step) (hv : VisInv s evs) 
           show (if l = ev.loc then ev.value else s.word l) = s.word l
           rw [if_neg (fun he => hw ⟨hk, he.symm⟩)]
         · rfl
+      · show (if ev.kind.writes = true then upd s.durable ev.loc ev.value else s.durable) l = s.durable l
+        split
+        · next hk =>
+          show (if l = ev.loc then ev.value else s.durable l) = s.durable l
+          rw [if_neg (fun he => hw ⟨hk, he.symm⟩)]
+        · rfl
       · rw [updatesIn_last]
         show (ev.kind.writes && decide (ev.loc = l)) = false
         cases hk : ev.kind.writes
@@ -723,8 +729,7 @@ theorem visInv_point {s : State} {evs : List Ev} (r : Step) (hv : VisInv s evs) 
             cases hb2
           | some cell =>
             simp only [hc2, Option.map_some, Option.some.injEq] at hb2
-            simp only [Bool.and_eq_true] at hb2
-            obtain ⟨h1, h2⟩ := hb2
+            obtain ⟨h1, h2⟩ := Bool.and_eq_true.mp hb2
             exact decide_eq_true ⟨decide_eq_true_iff.mp h1, decide_eq_true_iff.mp h2⟩
         · exact Bool.eq_false_iff.mpr hc
       refine vis_keep hv hcov ?_ ?_ (Or.inl ?_) (by unfold drainedAt; rw [get_snoc_eq]; rfl) rfl rfl
