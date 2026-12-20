@@ -97,6 +97,7 @@ theorem randomDraw_none_of {decl : Decl} (h : ∀ q, decl.random q = []) (ev : O
         | rfl
         | simp only [randomDraw, h, ↓reduceIte]
     | spec c pc n cell w sc ds => rfl
+    | clockJump c d => rfl
     | noise cell w => rfl
     | glitch c pc r v cap => rfl
     | undSet c pc r v cap npc => rfl
@@ -219,6 +220,9 @@ theorem drawS_none_of {img : S.SImage} (h : ∀ q, img.decl.random q = []) (ch :
       | copyOut a v => rfl
       | physObs a v => rfl
       | restore => rfl
+      | clockJump v => rfl
+      | resetDev k => rfl
+      | crashWarm => rfl
 
 /-- The field-dependent draw of a declaration with no random question is no draw, under either field. -/
 theorem drawSF_none_of {img : S.SImage} {os : S.Os} (h : ∀ q, img.decl.random q = []) (ch : S.SChoice) :
