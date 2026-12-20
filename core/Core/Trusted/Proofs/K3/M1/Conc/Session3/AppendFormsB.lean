@@ -30,7 +30,7 @@ def SessYEvForm (e : Ev) : Prop :=
     ∃ m, e = .recv 0 m ∧ m.label = 0 ∧ m.payload < 2 ^ 64
 
 /-- A built event has the classified session form. -/
-theorem sessY_to_sessB {e : Ev} (h : SessYEvForm e) : SessBEventForm e := by
+theorem sessY_to_sessB {base : Nat} {e : Ev} (h : SessYEvForm e) : SessBEventForm base e := by
   rcases h with rfl | ⟨v, rfl, hv⟩ | ⟨d, rd, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨m, rfl, hl, hp⟩
   · exact Or.inl rfl
   · exact Or.inr (Or.inl ⟨v, rfl, hv⟩)
@@ -39,7 +39,7 @@ theorem sessY_to_sessB {e : Ev} (h : SessYEvForm e) : SessBEventForm e := by
   · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨m, rfl, hl, hp⟩))))
 
 /-- The classified form cases, for the exclusion lemmas below. -/
-theorem sessB_not_access {e : Ev} (h : SessBEventForm e) {hh : Handle} {ea : Event}
+theorem sessB_not_access {base : Nat} {e : Ev} (h : SessBEventForm base e) {hh : Handle} {ea : Event}
     {a : Option Nat} {d : Nat} : e ≠ .access hh ea a d := by
   intro heq
   subst heq
@@ -49,7 +49,7 @@ theorem sessB_not_access {e : Ev} (h : SessBEventForm e) {hh : Handle} {ea : Eve
     simp only [reduceCtorEq] at hcase
 
 /-- A classified session event is no device write. -/
-theorem sessB_not_devWrite {e : Ev} (h : SessBEventForm e) {hh : Handle} {ea : Event} :
+theorem sessB_not_devWrite {base : Nat} {e : Ev} (h : SessBEventForm base e) {hh : Handle} {ea : Event} :
     e ≠ .devWrite hh ea := by
   intro heq
   subst heq
@@ -59,7 +59,7 @@ theorem sessB_not_devWrite {e : Ev} (h : SessBEventForm e) {hh : Handle} {ea : E
     simp only [reduceCtorEq] at hcase
 
 /-- A classified session event is no grant. -/
-theorem sessB_not_grant {e : Ev} (h : SessBEventForm e) {c d : Ctx} {hh : Handle}
+theorem sessB_not_grant {base : Nat} {e : Ev} (h : SessBEventForm base e) {c d : Ctx} {hh : Handle}
     {a : Option Nat} {shp : Nat} : e ≠ .grant c d hh a shp := by
   intro heq
   subst heq
@@ -69,7 +69,7 @@ theorem sessB_not_grant {e : Ev} (h : SessBEventForm e) {c d : Ctx} {hh : Handle
     simp only [reduceCtorEq] at hcase
 
 /-- A classified session event is no share. -/
-theorem sessB_not_share {e : Ev} (h : SessBEventForm e) {c d : Ctx} {hh : Handle}
+theorem sessB_not_share {base : Nat} {e : Ev} (h : SessBEventForm base e) {c d : Ctx} {hh : Handle}
     {shp : Nat} : e ≠ .share c d hh shp := by
   intro heq
   subst heq
@@ -79,7 +79,7 @@ theorem sessB_not_share {e : Ev} (h : SessBEventForm e) {c d : Ctx} {hh : Handle
     simp only [reduceCtorEq] at hcase
 
 /-- A classified session event is no allocation. -/
-theorem sessB_not_alloc {e : Ev} (h : SessBEventForm e) {c b s g o l p du : Nat}
+theorem sessB_not_alloc {base : Nat} {e : Ev} (h : SessBEventForm base e) {c b s g o l p du : Nat}
     {k : CellKind} {ly : Nat → Option (Nat × Nat)} {shp : Nat} : e ≠ .alloc c b s g o l k p du ly shp := by
   intro heq
   subst heq
@@ -89,7 +89,7 @@ theorem sessB_not_alloc {e : Ev} (h : SessBEventForm e) {c b s g o l p du : Nat}
     simp only [reduceCtorEq] at hcase
 
 /-- A classified session event is no spawn. -/
-theorem sessB_not_spawn {e : Ev} (h : SessBEventForm e) {c c' d : Nat} :
+theorem sessB_not_spawn {base : Nat} {e : Ev} (h : SessBEventForm base e) {c c' d : Nat} :
     e ≠ .spawn c c' d := by
   intro heq
   subst heq
@@ -99,7 +99,7 @@ theorem sessB_not_spawn {e : Ev} (h : SessBEventForm e) {c c' d : Nat} :
     simp only [reduceCtorEq] at hcase
 
 /-- A classified session event is no forced exit. -/
-theorem sessB_not_preempt {e : Ev} (h : SessBEventForm e) {c c' : Nat}
+theorem sessB_not_preempt {base : Nat} {e : Ev} (h : SessBEventForm base e) {c c' : Nat}
     {hs : List Handle} : e ≠ .preempt c c' hs := by
   intro heq
   subst heq
@@ -109,7 +109,7 @@ theorem sessB_not_preempt {e : Ev} (h : SessBEventForm e) {c c' : Nat}
     simp only [reduceCtorEq] at hcase
 
 /-- A classified session event is no domain switch. -/
-theorem sessB_not_switch {e : Ev} (h : SessBEventForm e) {c d : Nat} :
+theorem sessB_not_switch {base : Nat} {e : Ev} (h : SessBEventForm base e) {c d : Nat} :
     e ≠ .switchDomain c d := by
   intro heq
   subst heq
@@ -119,7 +119,7 @@ theorem sessB_not_switch {e : Ev} (h : SessBEventForm e) {c d : Nat} :
     simp only [reduceCtorEq] at hcase
 
 /-- A classified session event is no join. -/
-theorem sessB_not_join {e : Ev} (h : SessBEventForm e) {c c' : Nat} :
+theorem sessB_not_join {base : Nat} {e : Ev} (h : SessBEventForm base e) {c c' : Nat} :
     e ≠ .join c c' := by
   intro heq
   subst heq
@@ -129,7 +129,7 @@ theorem sessB_not_join {e : Ev} (h : SessBEventForm e) {c c' : Nat} :
     simp only [reduceCtorEq] at hcase
 
 /-- A classified session event is no lock acquisition. -/
-theorem sessB_not_lockAcquire {e : Ev} (h : SessBEventForm e) {c l r : Nat} :
+theorem sessB_not_lockAcquire {base : Nat} {e : Ev} (h : SessBEventForm base e) {c l r : Nat} :
     e ≠ .lockAcquire c l r := by
   intro heq
   subst heq
@@ -139,7 +139,7 @@ theorem sessB_not_lockAcquire {e : Ev} (h : SessBEventForm e) {c l r : Nat} :
     simp only [reduceCtorEq] at hcase
 
 /-- A classified session event is no lock wait. -/
-theorem sessB_not_lockWait {e : Ev} (h : SessBEventForm e) {c l : Nat} :
+theorem sessB_not_lockWait {base : Nat} {e : Ev} (h : SessBEventForm base e) {c l : Nat} :
     e ≠ .lockWait c l := by
   intro heq
   subst heq
@@ -149,7 +149,7 @@ theorem sessB_not_lockWait {e : Ev} (h : SessBEventForm e) {c l : Nat} :
     simp only [reduceCtorEq] at hcase
 
 /-- A classified session event is no end of a context. -/
-theorem sessB_not_endCtx {e : Ev} (h : SessBEventForm e) {c : Nat} :
+theorem sessB_not_endCtx {base : Nat} {e : Ev} (h : SessBEventForm base e) {c : Nat} :
     e ≠ .endCtx c := by
   intro heq
   subst heq
@@ -159,7 +159,7 @@ theorem sessB_not_endCtx {e : Ev} (h : SessBEventForm e) {c : Nat} :
     simp only [reduceCtorEq] at hcase
 
 /-- A classified session event is no register fault. -/
-theorem sessB_not_glitch {e : Ev} (h : SessBEventForm e) {c pc r v : Nat}
+theorem sessB_not_glitch {base : Nat} {e : Ev} (h : SessBEventForm base e) {c pc r v : Nat}
     {hh : Handle} : e ≠ .glitch c pc r v hh := by
   intro heq
   subst heq
@@ -169,7 +169,7 @@ theorem sessB_not_glitch {e : Ev} (h : SessBEventForm e) {c pc r v : Nat}
     simp only [reduceCtorEq] at hcase
 
 /-- Every classified session event is filed under context `0`. -/
-theorem sessB_ctx0 {e : Ev} (h : SessBEventForm e) : e.ctx = 0 := by
+theorem sessB_ctx0 {base : Nat} {e : Ev} (h : SessBEventForm base e) : e.ctx = 0 := by
   rcases h with rfl | ⟨v, rfl, -⟩ | ⟨dd, _rd, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨m, rfl, -, -⟩ |
     rfl | ⟨pc, n, cell, w, sc, ds, rfl, -⟩ | ⟨l, v, rfl⟩ | ⟨cell, w, rfl⟩ |
     ⟨l, rfl⟩ | ⟨l, rfl⟩ <;> rfl
@@ -194,9 +194,9 @@ theorem sessY_ctx0_ne {e : Ev} (h : SessYEvForm e) (hne : e ≠ .crash) :
   · exact ⟨rfl, rfl⟩
 
 /-- An execution from a list of classified session events is multi-copy atomic. -/
-theorem sessB_forms_mca {evs : List Ev} {dom : Ctx → Nat}
+theorem sessB_forms_mca {base : Nat} {evs : List Ev} {dom : Ctx → Nat}
     {dur : Option (Nat × Nat)} {outside : Ctx → Bool}
-    (hforms : ∀ e ∈ evs, SessBEventForm e) :
+    (hforms : ∀ e ∈ evs, SessBEventForm base e) :
     (Execution.ofList evs dom dur).MultiCopyAtomic outside := by
   have hnoSc : ∀ k, ¬ (Execution.ofList evs dom dur).IsScOrOutside outside k := by
     intro k hk
@@ -213,8 +213,8 @@ theorem sessB_forms_mca {evs : List Ev} {dom : Ctx → Nat}
     exact (sessB_not_access (hforms _ (List.mem_of_getElem? hj)) rfl).elim
 
 /-- The runtime of an execution from a list of classified session events. -/
-theorem sessB_forms_runtime {evs : List Ev} {dom : Ctx → Nat}
-    {dur : Option (Nat × Nat)} (hforms : ∀ e ∈ evs, SessBEventForm e) :
+theorem sessB_forms_runtime {base : Nat} {evs : List Ev} {dom : Ctx → Nat}
+    {dur : Option (Nat × Nat)} (hforms : ∀ e ∈ evs, SessBEventForm base e) :
     Runtime (Execution.ofList evs dom dur) := by
   have hnoAlloc : ∀ {k : Nat} {c b s g o l p du shp : Nat} {kk : CellKind}
       {ly : Nat → Option (Nat × Nat)},
@@ -269,9 +269,9 @@ theorem sessB_forms_runtime {evs : List Ev} {dom : Ctx → Nat}
 
 /-- The crash pairs of a suffix of an execution from classified session events are
     pairwise in happens-before. -/
-theorem sessB_crashPairs_pairwise {dom : Ctx → Nat} {dur : Option (Nat × Nat)} :
+theorem sessB_crashPairs_pairwise {base : Nat} {dom : Ctx → Nat} {dur : Option (Nat × Nat)} :
     ∀ {pre evs : List Ev},
-      (∀ e ∈ pre ++ evs, SessBEventForm e) →
+      (∀ e ∈ pre ++ evs, SessBEventForm base e) →
       (crashPairs pre.length evs).Pairwise
         (fun p q => Hb (Execution.ofList (pre ++ evs) dom dur) p.1 q.1) := by
   intro pre evs
@@ -334,9 +334,9 @@ theorem sessB_crashPairs_pairwise {dom : Ctx → Nat} {dur : Option (Nat × Nat)
 
 /-- The crash events of an execution from classified session events are the events
     of any other context. -/
-theorem sessB_eventsOf_ne {evs : List Ev} {dom : Ctx → Nat}
+theorem sessB_eventsOf_ne {base : Nat} {evs : List Ev} {dom : Ctx → Nat}
     {dur : Option (Nat × Nat)} {c : Ctx} (hc : c ≠ 0)
-    (hforms : ∀ e ∈ evs, SessBEventForm e) :
+    (hforms : ∀ e ∈ evs, SessBEventForm base e) :
     (Execution.ofList evs dom dur).EventsOf c (crashPairs 0 evs) := by
   refine ⟨?_, ?_, ?_⟩
   · intro i e hi hdisj
@@ -360,9 +360,9 @@ theorem sessB_eventsOf_ne {evs : List Ev} {dom : Ctx → Nat}
 
 /-- A context does nothing but crash in an execution from classified session
     events: its thread is its crashes, at any code. -/
-theorem sessB_thread_crashPairs {C : Code} {dom : Ctx → Nat}
+theorem sessB_thread_crashPairs {base : Nat} {C : Code} {dom : Ctx → Nat}
     {dur : Option (Nat × Nat)} {h' : Hw} :
-    ∀ {pre evs : List Ev}, (∀ e ∈ pre ++ evs, SessBEventForm e) →
+    ∀ {pre evs : List Ev}, (∀ e ∈ pre ++ evs, SessBEventForm base e) →
       ∀ (t : TCtl) (c : Ctx),
       Thread (Execution.ofList (pre ++ evs) dom dur) C h' c t
         (crashPairs pre.length evs) := by
@@ -427,23 +427,23 @@ theorem sess_domainAt_ofList {dom : Ctx → Nat} (hdom0 : dom 0 = 0) {evs : List
   · exact hdom0
 
 /-- Context `0` is in domain `0` at every index of an appended session execution. -/
-theorem sess_domainAt_append {dom : Ctx → Nat} (hdom0 : dom 0 = 0)
-    {L tail : List Ev} (hL : ∀ e ∈ L, SessBEventForm e)
+theorem sess_domainAt_append {base : Nat} {dom : Ctx → Nat} (hdom0 : dom 0 = 0)
+    {L tail : List Ev} (hL : ∀ e ∈ L, SessBEventForm base e)
     (htail : ∀ e ∈ tail, SessYEvForm e) (i : Nat) :
     (Execution.ofList (L ++ tail) dom none).DomainAt 0 i 0 := by
   apply sess_domainAt_ofList hdom0 _ i
   intro j e hj
-  have hform : SessBEventForm e :=
+  have hform : SessBEventForm base e :=
     (List.mem_append.mp (List.mem_of_getElem? hj)).elim (hL e)
       (fun hh => sessY_to_sessB (htail e hh))
   exact ⟨fun c d => sessB_not_switch hform, fun c c' d => sessB_not_spawn hform⟩
 
 /-- Context `0` is in domain `0` at every index of every session execution. -/
-theorem sess_domainAt_zero {M : CodeModel} {txt : String} (F : SessFacts M txt)
+theorem sess_domainAt_zero {M : CodeModel} {txt : String} {base : Nat} (F : SessFacts M txt base)
     {h : Hw} (hc : h.cpuFaults = false) {z : Execution} (hz : M.execsB txt h z) :
     ∀ i d, z.DomainAt 0 i d → d = 0 := by
   have hdom0' : z.domain0 = M.initDom txt := hz.1.2.1
-  have hform : ∀ i e, z.event i = some e → SessBEventForm e :=
+  have hform : ∀ i e, z.event i = some e → SessBEventForm base e :=
     sess_b_class F hc hz
   intro i d hd
   rcases hd with ⟨s, -, hs, -⟩ | ⟨-, hstart⟩
@@ -459,9 +459,9 @@ theorem sess_domainAt_zero {M : CodeModel} {txt : String} (F : SessFacts M txt)
       exact F.domainsF 0
 
 /-- Every event of the event list of a session execution has the classified form. -/
-theorem sessBform_evList {M : CodeModel} {txt : String} (F : SessFacts M txt)
+theorem sessBform_evList {M : CodeModel} {txt : String} {base : Nat} (F : SessFacts M txt base)
     {h : Hw} (hc : h.cpuFaults = false) {y : Execution} (hyE : M.execsB txt h y) :
-    ∀ e ∈ evList y, SessBEventForm e := by
+    ∀ e ∈ evList y, SessBEventForm base e := by
   intro e he
   obtain ⟨i, -, hi⟩ := mem_evList hyE.1.1 he
   exact sess_b_class F hc hyE i e hi

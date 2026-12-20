@@ -25,8 +25,11 @@ open Gabbro.Core.Axiomatic
 /-- The per-program facts of the pair at index `0` resp. `1`, as the pair's code,
     declaration and hardware functions read them. -/
 theorem sessPair_facts {M : CodeModel} (hE : M.elaborate = elaborateText) :
-    SessFacts M (sessPair.getD 0 "") ∧ SessFacts M (sessPair.getD 1 "") :=
-  ⟨sessFacts_p_sessA hE, sessFacts_p_sessB hE⟩
+    SessFacts M (sessPair.getD 0 "") pSessAD.length ∧
+    SessFacts M (sessPair.getD 1 "") pSessAD.length := by
+  refine ⟨sessFacts_p_sessA hE, ?_⟩
+  have hB := sessFacts_p_sessB hE
+  rwa [pSessBD_length_eq] at hB
 
 /-- Fault-freeness of the pair's hardware choices from their rows. -/
 theorem sessPair_faultfree {M : CodeModel} (hE : M.elaborate = elaborateText)
@@ -39,9 +42,9 @@ theorem sessPair_faultfree {M : CodeModel} (hE : M.elaborate = elaborateText)
 /-- The invariant classification of one component step of the pair. -/
 theorem sessStep_inv {M : CodeModel} (hE : M.elaborate = elaborateText)
     {hs : Nat → Hw} (hrows : ∀ k, k < 2 → M.rowsHold (sessPair.getD k "") (hs k))
-    {k : Nat} (hk : k < 2) {u : CSys} (hu : SessInv u) {e : Option CEv} {v : CSys}
+    {k : Nat} (hk : k < 2) {u : CSys} (hu : SessInv pSessAD.length u) {e : Option CEv} {v : CSys}
     (hC : CStep (M.code (sessPair.getD k "")) (M.decl (sessPair.getD k "")) (hs k) u e v) :
-    SessInv v ∧ SessEvForm u e := by
+    SessInv pSessAD.length v ∧ SessEvForm pSessAD.length u e := by
   obtain ⟨FA, FB⟩ := sessPair_facts hE
   have hf := sessPair_faultfree hE hrows hk
   rcases (by omega : k = 0 ∨ k = 1) with rfl | rfl
@@ -53,11 +56,11 @@ theorem sessStep_inv {M : CodeModel} (hE : M.elaborate = elaborateText)
 theorem sessSysStep_inv {M : CodeModel} (hE : M.elaborate = elaborateText)
     {hs : Nat → Hw} (hrows : ∀ k, k < 2 → M.rowsHold (sessPair.getD k "") (hs k))
     {u : (Nat → CSys) × Buffer} {e : Nat → Option CEv} {v : (Nat → CSys) × Buffer}
-    (hu : ∀ k, k < 2 → SessInv (u.1 k))
+    (hu : ∀ k, k < 2 → SessInv pSessAD.length (u.1 k))
     (hstep : SysStep (fun k => M.code (sessPair.getD k ""))
       (fun k => M.decl (sessPair.getD k "")) hs 2 sessWiring u e v) :
-    (∀ k, k < 2 → SessInv (v.1 k)) ∧
-    (∀ k, k < 2 → e k = none ∨ SessEvForm (u.1 k) (e k)) := by
+    (∀ k, k < 2 → SessInv pSessAD.length (v.1 k)) ∧
+    (∀ k, k < 2 → e k = none ∨ SessEvForm pSessAD.length (u.1 k) (e k)) := by
   cases hstep
   case solo kk e0 v0 hk hC _ _ =>
     refine ⟨fun k hk2 => ?_, fun k hk2 => ?_⟩
@@ -116,15 +119,17 @@ theorem sessSysRun_inv {M : CodeModel} (hE : M.elaborate = elaborateText)
     (hstep : ∀ t, SysStep (fun k => M.code (sessPair.getD k ""))
       (fun k => M.decl (sessPair.getD k "")) hs 2 sessWiring (state t) (label t)
       (state (t + 1))) :
-    (∀ t k, k < 2 → SessInv ((state t).1 k)) ∧
-    (∀ t k, k < 2 → label t k = none ∨ SessEvForm ((state t).1 k) (label t k)) := by
-  have hinit : ∀ k, k < 2 → SessInv ((state 0).1 k) := by
+    (∀ t k, k < 2 → SessInv pSessAD.length ((state t).1 k)) ∧
+    (∀ t k, k < 2 → label t k = none ∨ SessEvForm pSessAD.length ((state t).1 k) (label t k)) := by
+  have hinit : ∀ k, k < 2 → SessInv pSessAD.length ((state 0).1 k) := by
     intro k hk
     rw [h0]
     rcases (by omega : k = 0 ∨ k = 1) with rfl | rfl
     · exact sessInv_init (sessFacts_p_sessA hE)
-    · exact sessInv_init (sessFacts_p_sessB hE)
-  have hinv : ∀ t k, k < 2 → SessInv ((state t).1 k) := by
+    · have hB := sessFacts_p_sessB hE
+      rw [pSessBD_length_eq] at hB
+      exact sessInv_init hB
+  have hinv : ∀ t k, k < 2 → SessInv pSessAD.length ((state t).1 k) := by
     intro t
     induction t with
     | zero => exact hinit

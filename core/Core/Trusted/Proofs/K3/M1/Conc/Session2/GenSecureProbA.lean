@@ -26,8 +26,8 @@ open Gabbro.Core.Axiomatic
 /-- The read run of a trace of the generalised session body is secret-free at
     every level: its receipts carry label `0`, which flows everywhere, and it
     holds no access. -/
-theorem readOf_secretsZero_sessGen {M : CodeModel} {txt : String} {outFirst : Bool}
-    (F : SessGenFacts outFirst M txt) {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
+theorem readOf_secretsZero_sessGen {M : CodeModel} {txt : String} {base : Nat} {outFirst : Bool}
+    (F : SessGenFacts outFirst base M txt) {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
     (ℓ : Nat) {tr : List (Option CEv × CSys)}
     (htr : Trace (M.step txt h) (M.init txt) tr) :
     (M.readOf txt tr).SecretsZero (M.decl txt).outside (M.decl txt).clearance ℓ := by
@@ -62,8 +62,8 @@ theorem readOf_secretsZero_sessGen {M : CodeModel} {txt : String} {outFirst : Bo
 
 /-- Secrecy over machine A for the generalised session body, by the identity
     pairing. -/
-theorem k3m1_sessGenFam_secureA {M : CodeModel} {txt : String} {outFirst : Bool}
-    (F : SessGenFacts outFirst M txt) {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
+theorem k3m1_sessGenFam_secureA {M : CodeModel} {txt : String} {base : Nat} {outFirst : Bool}
+    (F : SessGenFacts outFirst base M txt) {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
     (ℓ : Nat) : M.SecureA txt h ℓ := by
   intro tr htr
   refine ⟨tr, htr, readOf_secretsZero_sessGen F hf hc ℓ htr, (fun i a b ha hb _ => congrArg Prod.snd (Option.some.inj (ha.symm.trans hb))), rfl, rfl, rfl, rfl, rfl, ?_, ?_⟩
@@ -86,8 +86,8 @@ theorem k3m1_sessC_secureA {M : CodeModel} (hE : M.elaborate = elaborateText) :
 
 /-- The probabilistic guarantees over A for the generalised session body are
     vacuous: it declares no bound. -/
-theorem k3m1_sessGenFam_probGuarantees {M : CodeModel} {txt : String} {outFirst : Bool}
-    (F : SessGenFacts outFirst M txt) {h : Hw} (ℓ : Nat) :
+theorem k3m1_sessGenFam_probGuarantees {M : CodeModel} {txt : String} {base : Nat} {outFirst : Bool}
+    (F : SessGenFacts outFirst base M txt) {h : Hw} (ℓ : Nat) :
     ProbGuarantees (M.code txt) (M.decl txt) h (M.init txt) ℓ := by
   refine ⟨?_, ?_⟩
   · intro q ws hws hne
@@ -114,8 +114,8 @@ theorem k3m1_sessGenFam_probGuarantees {M : CodeModel} {txt : String} {outFirst 
 
 /-- Determinism over A for the generalised session body is vacuous: it
     declares none. -/
-theorem k3m1_sessGenFam_deterministic {M : CodeModel} {txt : String} {outFirst : Bool}
-    (F : SessGenFacts outFirst M txt) {h : Hw} :
+theorem k3m1_sessGenFam_deterministic {M : CodeModel} {txt : String} {base : Nat} {outFirst : Bool}
+    (F : SessGenFacts outFirst base M txt) {h : Hw} :
     (M.decl txt).deterministic = true →
       DeterministicRuns (M.execsA txt h) (M.decl txt).outside := by
   intro hdet
@@ -124,8 +124,8 @@ theorem k3m1_sessGenFam_deterministic {M : CodeModel} {txt : String} {outFirst :
 
 /-- Shares over A for the generalised session body are vacuous: it declares
     none. -/
-theorem k3m1_sessGenFam_shares {M : CodeModel} {txt : String} {outFirst : Bool}
-    (F : SessGenFacts outFirst M txt) {h : Hw} :
+theorem k3m1_sessGenFam_shares {M : CodeModel} {txt : String} {base : Nat} {outFirst : Bool}
+    (F : SessGenFacts outFirst base M txt) {h : Hw} :
     SharesKept (M.code txt) (M.decl txt) h (M.init txt) (deviceCtx txt) := by
   refine ⟨?_, ?_⟩
   · intro es u c n _ _ _ _ _ hsh _
@@ -139,8 +139,8 @@ theorem k3m1_sessGenFam_shares {M : CodeModel} {txt : String} {outFirst : Bool}
 
 /-- Masked faults over A for the generalised session body are vacuous: it
     declares none. -/
-theorem k3m1_sessGenFam_faultsMasked {M : CodeModel} {txt : String} {outFirst : Bool}
-    (F : SessGenFacts outFirst M txt) {h : Hw} (k : Nat) (pt : Option Nat) :
+theorem k3m1_sessGenFam_faultsMasked {M : CodeModel} {txt : String} {base : Nat} {outFirst : Bool}
+    (F : SessGenFacts outFirst base M txt) {h : Hw} (k : Nat) (pt : Option Nat) :
     (M.decl txt).faults = some (k, pt) →
       FaultsMasked (M.execsA txt h) (M.decl txt).outside k pt := by
   intro hf
@@ -156,8 +156,8 @@ theorem k3m1_sessC_probGuarantees {M : CodeModel} (hE : M.elaborate = elaborateT
 
 /-- The A-to-B bridge conjunct for the generalised session body: every A run
     is a B execution. -/
-theorem k3m1_sessGenFam_execsAB {M : CodeModel} {txt : String} {outFirst : Bool}
-    (F : SessGenFacts outFirst M txt)
+theorem k3m1_sessGenFam_execsAB {M : CodeModel} {txt : String} {base : Nat} {outFirst : Bool}
+    (F : SessGenFacts outFirst base M txt)
     (hff : ∀ h, M.rowsHold txt h → h.faults = false ∧ h.cpuFaults = false) :
     ∀ h, M.rowsHold txt h → ∀ x, M.execsA txt h x → M.execsB txt h x := by
   intro h hrows x hx
@@ -243,14 +243,14 @@ theorem k3m1_sessC_execsAB {M : CodeModel} (hE : M.elaborate = elaborateText) :
     further steps (the take, payload read and jump ahead of a send; at the
     head address the ask or the first send itself, by the parameter), with no
     crash, fault or register fault in between. -/
-theorem k3m1_sessGenFam_continues {M : CodeModel} {txt : String} {outFirst : Bool}
-    (F : SessGenFacts outFirst M txt)
+theorem k3m1_sessGenFam_continues {M : CodeModel} {txt : String} {base : Nat} {outFirst : Bool}
+    (F : SessGenFacts outFirst base M txt)
     (hff : ∀ h, M.rowsHold txt h → h.faults = false ∧ h.cpuFaults = false)
     {h : Hw} (hrows : M.rowsHold txt h)
     (hcpu : h.cpuFaults = false) : M.Continues txt h := by
   obtain ⟨hf, -⟩ := hff h hrows
   intro es u c hr hstarted _ _ _
-  have hinv : SessGenInv outFirst u := (a_class_sessGen F hf hcpu (sessGenInv_init F) hr).1
+  have hinv : SessGenInv outFirst base u := (a_class_sessGen F hf hcpu (sessGenInv_init F) hr).1
   have hc0 : c = 0 := sessGen_ctx_eq_zero hinv hstarted
   subst hc0
   obtain (hpc | hpc | hpc | hpc | hpc) := hinv.2.1

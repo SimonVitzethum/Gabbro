@@ -17,11 +17,11 @@ open Gabbro.Core.Axiomatic
 -/
 
 /-- Reachable-state classification for the session body over machine A. -/
-theorem a_class_sess {M : CodeModel} {txt : String}
-    (F : SessFacts M txt) {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false) :
+theorem a_class_sess {M : CodeModel} {txt : String} {base : Nat}
+    (F : SessFacts M txt base) {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false) :
     ∀ {s : CSys} {es : List (Option CEv)} {u : CSys}, SessInv s →
     ReachesBy (CStep (M.code txt) (M.decl txt) h) s es u →
-    SessInv u ∧ (∀ e ∈ es, ∃ s, SessEvForm s e) ∧
+    SessInv base u ∧ (∀ e ∈ es, ∃ s, SessEvForm s e) ∧
     (∀ st ∈ emitted CEv.emit es, AllowedStepSess st) := by
   intro s es u hs hr
   induction hr with
@@ -51,7 +51,7 @@ theorem a_class_sess {M : CodeModel} {txt : String}
 theorem a_class_pSessA {M : CodeModel} (hE : M.elaborate = elaborateText)
     {h : Hw} (hr : M.rowsHold p_sessA h) {es : List (Option CEv)} {u : CSys}
     (hreach : ReachesBy (M.step p_sessA h) (M.init p_sessA) es u) :
-    SessInv u ∧ (∀ e ∈ es, ∃ s, SessEvForm s e) ∧
+    SessInv base u ∧ (∀ e ∈ es, ∃ s, SessEvForm s e) ∧
     (∀ st ∈ emitted CEv.emit es, AllowedStepSess st) := by
   have F := sessFacts_p_sessA hE
   obtain ⟨hf, hc⟩ := pSessA_rowsHold_faultfree hE hr
@@ -62,7 +62,7 @@ theorem a_class_pSessA {M : CodeModel} (hE : M.elaborate = elaborateText)
 theorem a_class_pSessB {M : CodeModel} (hE : M.elaborate = elaborateText)
     {h : Hw} (hr : M.rowsHold p_sessB h) {es : List (Option CEv)} {u : CSys}
     (hreach : ReachesBy (M.step p_sessB h) (M.init p_sessB) es u) :
-    SessInv u ∧ (∀ e ∈ es, ∃ s, SessEvForm s e) ∧
+    SessInv base u ∧ (∀ e ∈ es, ∃ s, SessEvForm s e) ∧
     (∀ st ∈ emitted CEv.emit es, AllowedStepSess st) := by
   have F := sessFacts_p_sessB hE
   obtain ⟨hf, hc⟩ := pSessB_rowsHold_faultfree hE hr

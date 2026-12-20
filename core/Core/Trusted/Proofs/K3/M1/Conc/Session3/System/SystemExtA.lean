@@ -148,11 +148,11 @@ theorem k3m1_sess_sysExtends {M : CodeModel} (hE : M.elaborate = elaborateText)
   have hchar := sess_waitsOn_char hE (hinv m p.1 hp1lt) hwait
   obtain ⟨-, hp2, hpc2, hpne, -, hp'lt⟩ := hchar
   obtain ⟨FA, FB⟩ := sessPair_facts hE
-  have hFk : SessFacts M (sessPair.getD p.1 "") := by
+  have hFk : SessFacts M (sessPair.getD p.1 "") pSessAD.length := by
     rcases (by omega : p.1 = 0 ∨ p.1 = 1) with hh | hh
     · rw [hh]; exact FA
     · rw [hh]; exact FB
-  have hFj : SessFacts M (sessPair.getD p'.1 "") := by
+  have hFj : SessFacts M (sessPair.getD p'.1 "") pSessAD.length := by
     rcases (by omega : p'.1 = 0 ∨ p'.1 = 1) with hh | hh
     · rw [hh]; exact FA
     · rw [hh]; exact FB

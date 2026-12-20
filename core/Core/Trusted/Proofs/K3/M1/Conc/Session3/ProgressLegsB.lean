@@ -12,7 +12,7 @@ open Gabbro.Core.Goal
 
 /-- Progress over machine B at a session text, in the exact form of
     `ProgressesB`. -/
-theorem sessFam_progressesB {M : CodeModel} {txt : String} (F : SessFacts M txt)
+theorem sessFam_progressesB {M : CodeModel} {txt : String} {base : Nat} (F : SessFacts M txt base)
     {hw : Hw} (hc : hw.cpuFaults = false) :
     ProgressesB (M.execsB txt hw) (M.code txt) hw
       (fun c => (M.decl txt).outside c || deviceCtx txt c) (deviceCtx txt) :=

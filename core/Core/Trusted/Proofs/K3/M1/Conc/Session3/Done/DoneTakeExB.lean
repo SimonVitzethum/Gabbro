@@ -13,10 +13,10 @@ open Gabbro.Core.Goal
 /-- From a control standing at the take owing nothing, when a latest answer
     without a crash after it is named, the consuming take's tick and touch,
     the payload read's tick and touch and the next send extend the thread. -/
-theorem sess_thread_append_takeExisting {M : CodeModel} {txt : String}
-    (F : SessFacts M txt) {hw : Hw} {L : List Ev}
-    (hL : ∀ e ∈ L, SessBEventForm e) {u : TCtl}
-    (hu : SessBInv u) (h0 : u.owed = none) (hpc : u.pc = 5)
+theorem sess_thread_append_takeExisting {M : CodeModel} {txt : String} {base : Nat}
+    (F : SessFacts M txt base) {hw : Hw} {L : List Ev}
+    (hL : ∀ e ∈ L, SessBEventForm base e) {u : TCtl}
+    (hu : SessBInv base u) (h0 : u.owed = none) (hpc : u.pc = base + 1)
     {j : Nat} {msg0 : Message} (hj : L[j]? = some (.recv 0 msg0))
     (hqid0 : msg0.qid = 0) (hlab0 : msg0.label = 0) (hpay0 : msg0.payload < 2 ^ 64)
     (hnocrash : ∀ k, j < k → L[k]? ≠ some .crash)
@@ -65,7 +65,7 @@ theorem sess_thread_append_takeExisting {M : CodeModel} {txt : String}
   have hlab0' : (u.atJoin (M.code txt).joinAt).lab 0 = 0 := hlab 0
   have hreg0 : (u.atJoin (M.code txt).joinAt).reg 0 = 0 :=
     hreg 0 (fun hh => Nat.succ_ne_zero 1 hh.symm)
-  have hu1 : SessBInv u1 := by
+  have hu1 : SessBInv base u1 := by
     refine ⟨hreg, hreg2, hlab, ?_, hctl', ?_, ?_,
       Or.inl ⟨rfl, Or.inr (Or.inr (Or.inl ?_))⟩⟩
     · intro r
@@ -85,12 +85,12 @@ theorem sess_thread_append_takeExisting {M : CodeModel} {txt : String}
       simp only [Option.some.injEq, Prod.mk.injEq] at h2
       obtain ⟨rfl, rfl⟩ := h2
       exact ⟨hqid0, hlab0, hpay0⟩
-    · show u.pc + 1 = 6
+    · show u.pc + 1 = base + 2
       rw [hpc]
-  have hpc1 : u1.pc = 6 := by
-    show u.pc + 1 = 6
+  have hpc1 : u1.pc = base + 2 := by
+    show u.pc + 1 = base + 2
     rw [hpc]
-  have hL' : ∀ e ∈ L ++ [tickEv, touchEv], SessBEventForm e := by
+  have hL' : ∀ e ∈ L ++ [tickEv, touchEv], SessBEventForm base e := by
     intro e he
     rcases List.mem_append.mp he with h | h
     · exact hL e h

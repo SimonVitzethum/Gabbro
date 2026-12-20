@@ -26,7 +26,8 @@ theorem pSessA_sessionIf : ∀ ch, (Decl.ofText p_sessA).session ch =
     exact pSessA_decl
   · simp only [hch, ↓reduceIte]
     have hdl : declLines p_sessA = pSessAD := pSessA_text.1
-    simp only [Decl.ofText, hdl, pSessAD, List.foldl_cons, List.foldl_nil]
+    simp only [Decl.ofText, hdl, pSessAD, m1RowDecls_eq, List.cons_append, List.nil_append,
+      List.foldl_cons, List.foldl_nil]
     simp only [show ¬ ((0 : Nat) = ch) by omega, ↓reduceIte]
 
 /-- The session declaration of `p_sessB` at every channel. -/
@@ -39,7 +40,8 @@ theorem pSessB_sessionIf : ∀ ch, (Decl.ofText p_sessB).session ch =
     exact pSessB_decl
   · simp only [hch, ↓reduceIte]
     have hdl : declLines p_sessB = pSessBD := pSessB_text.1
-    simp only [Decl.ofText, hdl, pSessBD, List.foldl_cons, List.foldl_nil]
+    simp only [Decl.ofText, hdl, pSessBD, m1RowDecls_eq, List.cons_append, List.nil_append,
+      List.foldl_cons, List.foldl_nil]
     simp only [show ¬ ((0 : Nat) = ch) by omega, ↓reduceIte]
 
 /-- The declarations of `p_sessA`: every field at its default. -/
@@ -63,8 +65,9 @@ theorem pSessA_declSess : (∀ c, (Decl.ofText p_sessA).outside c = false) ∧
   have hdl : declLines p_sessA = pSessAD := pSessA_text.1
   refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_,
     ?_, ?_, ?_, ?_, ?_, ?_⟩ <;>
-    simp only [Decl.ofText, hdl, domainsOfText, labelOfText, durableOfText, pSessAD,
-      List.foldl_cons, List.foldl_nil, List.any_cons, List.any_nil, List.all_cons, List.all_nil,
+    simp only [Decl.ofText, hdl, domainsOfText, labelOfText, durableOfText, pSessAD, m1RowDecls_eq,
+      List.cons_append, List.nil_append, List.foldl_cons, List.foldl_nil, List.any_cons,
+      List.any_nil, List.all_cons, List.all_nil,
       List.filterMap_cons, List.filterMap_nil, Bool.false_or, Bool.or_false, Bool.false_eq_true,
       ite_false] <;>
     first
@@ -94,8 +97,9 @@ theorem pSessB_declSess : (∀ c, (Decl.ofText p_sessB).outside c = false) ∧
   have hdl : declLines p_sessB = pSessBD := pSessB_text.1
   refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_,
     ?_, ?_, ?_, ?_, ?_, ?_⟩ <;>
-    simp only [Decl.ofText, hdl, domainsOfText, labelOfText, durableOfText, pSessBD,
-      List.foldl_cons, List.foldl_nil, List.any_cons, List.any_nil, List.all_cons, List.all_nil,
+    simp only [Decl.ofText, hdl, domainsOfText, labelOfText, durableOfText, pSessBD, m1RowDecls_eq,
+      List.cons_append, List.nil_append, List.foldl_cons, List.foldl_nil, List.any_cons,
+      List.any_nil, List.all_cons, List.all_nil,
       List.filterMap_cons, List.filterMap_nil, Bool.false_or, Bool.or_false, Bool.false_eq_true,
       ite_false] <;>
     first
@@ -106,7 +110,7 @@ theorem pSessB_declSess : (∀ c, (Decl.ofText p_sessB).outside c = false) ∧
 
 /-- The `SessFacts` of `p_sessA` under an `elaborateText` model. -/
 theorem sessFacts_p_sessA {M : CodeModel} (hE : M.elaborate = elaborateText) :
-    SessFacts M p_sessA := by
+    SessFacts M p_sessA pSessAD.length := by
   obtain ⟨hout, hclear, hlevel, hqlab, hdet, hf, hrand, hends, hterm, hexp, hpriv, hguess,
     hproto, hreach, hshare, hbudget, hmem, hhold, hconst, hrecover, hrelease, hswitches,
     hdeviceDecl, -, hdomains, -⟩ := pSessA_declSess
@@ -122,16 +126,20 @@ theorem sessFacts_p_sessA {M : CodeModel} (hE : M.elaborate = elaborateText) :
   · rw [pSessA_instr hE]; rfl
   · intro pc hpc
     rw [pSessA_instr hE]
-    simp only [show ¬ (pc = 4) by omega, show ¬ (pc = 5) by omega, show ¬ (pc = 6) by omega,
-      show ¬ (pc = 7) by omega, show ¬ (pc = 8) by omega, ↓reduceIte]
+    simp only [show ¬ (pc = pSessAD.length) by omega,
+      show ¬ (pc = pSessAD.length + 1) by omega, show ¬ (pc = pSessAD.length + 2) by omega,
+      show ¬ (pc = pSessAD.length + 3) by omega, show ¬ (pc = pSessAD.length + 4) by omega,
+      ↓reduceIte]
   · intro pc hpc
     rw [pSessA_instr hE]
-    simp only [show ¬ (pc = 4) by omega, show ¬ (pc = 5) by omega, show ¬ (pc = 6) by omega,
-      show ¬ (pc = 7) by omega, show ¬ (pc = 8) by omega, ↓reduceIte]
+    simp only [show ¬ (pc = pSessAD.length) by omega,
+      show ¬ (pc = pSessAD.length + 1) by omega, show ¬ (pc = pSessAD.length + 2) by omega,
+      show ¬ (pc = pSessAD.length + 3) by omega, show ¬ (pc = pSessAD.length + 4) by omega,
+      ↓reduceIte]
 
 /-- The `SessFacts` of `p_sessB` under an `elaborateText` model. -/
 theorem sessFacts_p_sessB {M : CodeModel} (hE : M.elaborate = elaborateText) :
-    SessFacts M p_sessB := by
+    SessFacts M p_sessB pSessBD.length := by
   obtain ⟨hout, hclear, hlevel, hqlab, hdet, hf, hrand, hends, hterm, hexp, hpriv, hguess,
     hproto, hreach, hshare, hbudget, hmem, hhold, hconst, hrecover, hrelease, hswitches,
     hdeviceDecl, -, hdomains, -⟩ := pSessB_declSess
@@ -147,11 +155,15 @@ theorem sessFacts_p_sessB {M : CodeModel} (hE : M.elaborate = elaborateText) :
   · rw [pSessB_instr hE]; rfl
   · intro pc hpc
     rw [pSessB_instr hE]
-    simp only [show ¬ (pc = 4) by omega, show ¬ (pc = 5) by omega, show ¬ (pc = 6) by omega,
-      show ¬ (pc = 7) by omega, show ¬ (pc = 8) by omega, ↓reduceIte]
+    simp only [show ¬ (pc = pSessBD.length) by omega,
+      show ¬ (pc = pSessBD.length + 1) by omega, show ¬ (pc = pSessBD.length + 2) by omega,
+      show ¬ (pc = pSessBD.length + 3) by omega, show ¬ (pc = pSessBD.length + 4) by omega,
+      ↓reduceIte]
   · intro pc hpc
     rw [pSessB_instr hE]
-    simp only [show ¬ (pc = 4) by omega, show ¬ (pc = 5) by omega, show ¬ (pc = 6) by omega,
-      show ¬ (pc = 7) by omega, show ¬ (pc = 8) by omega, ↓reduceIte]
+    simp only [show ¬ (pc = pSessBD.length) by omega,
+      show ¬ (pc = pSessBD.length + 1) by omega, show ¬ (pc = pSessBD.length + 2) by omega,
+      show ¬ (pc = pSessBD.length + 3) by omega, show ¬ (pc = pSessBD.length + 4) by omega,
+      ↓reduceIte]
 
 end Gabbro.Core.Goal.M1.Session

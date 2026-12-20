@@ -63,10 +63,11 @@ theorem sessC_simage_code_none {M : CodeModel}
   rfl
 
 /-- The host contract of `p_sessC`: the generic contract. -/
-theorem pSessC_scontract {M : CodeModel} : M.scontract p_sessC = S.genericContract := by
+theorem pSessC_scontract {M : CodeModel} :
+    M.scontract p_sessC = { S.genericContract with fairSched := true } := by
   have hf : (rowsOfText p_sessC).contains 17 = false := by
     rw [pSessC_text.2.1]; rfl
-  have hs19 : (rowsOfText p_sessC).contains 19 = false := by
+  have hs19 : (rowsOfText p_sessC).contains 19 = true := by
     rw [pSessC_text.2.1]; rfl
   simp only [CodeModel.scontract, pSessC_text.2.1, pSessC_text.2.2.1, pSessC_text.2.2.2.2,
     S.osCatalogue, Option.getD_some, hf, hs19]
@@ -76,7 +77,7 @@ theorem pSessC_scontract {M : CodeModel} : M.scontract p_sessC = S.genericContra
 theorem sessC_osOk {M : CodeModel} :
     S.OsOk (M.scontract p_sessC) S.genericOs := by
   rw [pSessC_scontract]
-  exact Gabbro.Core.S.osOk_genericOs.1
+  exact Session.osOk_with_fairSched Gabbro.Core.S.osOk_genericOs.1 rfl Nat.zero_lt_one
 
 /-- One S hardware choice admitted by the rows `[7,7,3]` of `p_sessC`, with a
     one-store buffer bound and no faults, crashes or cpu faults. -/

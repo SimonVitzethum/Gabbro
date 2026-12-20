@@ -335,8 +335,8 @@ theorem pBig_declPrintable : ∀ d ∈ pBigD, DeclPrintable d := by
   intro d hd
   simp only [pBigD, m1RowDecls_eq, List.cons_append, List.nil_append, List.mem_cons,
     List.not_mem_nil, or_false] at hd
-  rcases hd with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl |
-    rfl | rfl <;> exact True.intro
+  (rcases hd with rfl | h1) <;> (repeat' (first | (rcases h1 with rfl | h1) | subst h1)) <;>
+    exact True.intro
 
 theorem pBig_code : ∀ i s, pBigS[i]? = some s →
     (elaborateText p_big).instr (pBigD.length + i) =

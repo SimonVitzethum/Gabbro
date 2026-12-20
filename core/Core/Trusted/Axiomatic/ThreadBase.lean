@@ -265,32 +265,16 @@ def keepsIn (dur : Option (Nat × Nat)) (evs : List Ev) (u : Nat) : Bool :=
   | some (b, n) => allocAt b evs[u]? && decide (allocExtent evs[u]? = some n) &&
       keyFlowsInto (lastKeyAt evs b u) (allocKey evs[u]?)
   | none => false
-/-- The event at `k` ends the queue at `l` before a later drain can take it: a drain of `l`
-    (which consumes every queued write at `l`) or a crash (which empties the queue), as in A. -/
-def consumesAt (evs : List Ev) (l k : Nat) : Bool :=
-  match evs[k]? with
-  | some (.drainDev l') => decide (l' = l)
-  | some .crash => true
-  | _ => false
-
-/-- The drain at `u` of `l` is the drain of the newest queued device write at `l` before it that
-    no earlier drain of `l` and no crash between it and the drain has consumed or forgotten
-    (A's queue: a drain takes the newest pending write at its word, drops every pending write
-    there, and a crash empties the queue). -/
+/-- The B index of the update a read of the word `l` reads from after the events read so far: the latest
+    update of `l` that still holds, skipping a creation of the durable cell that keeps its contents (under the
+    durable region `dur`); none when there is none and the word holds zero. -/
 def drainedAt (evs : List Ev) (l : Nat) (u : Nat) : Bool :=
   match evs[u]? with
   | some (.drainDev l') => decide (l' = l) && (List.range u).any fun w => match evs[w]? with
-      | some (.devWrite _ e) => e.kind.writes && decide (e.loc = l) &&
-          ((List.range u).all fun w' => match evs[w']? with
-            | some (.devWrite _ e') => !(decide (w < w') && e'.kind.writes && decide (e'.loc = l))
-            | _ => true) &&
-          ((List.range u).all fun k => !(decide (w < k) && consumesAt evs l k))
+      | some (.devWrite _ e) => e.kind.writes && decide (e.loc = l)
       | _ => false
   | _ => false
-/-- The B index of the update a read of the word `l` reads from after the events read so far: the latest
-    update of `l` that still holds, skipping a creation of the durable cell that keeps its contents (under the
-    durable region `dur`); none when there is none and the word holds zero. A queued device write counts
-    only once drained. -/
+/-- The update a read of `l` reads from: a queued device write counts only once drained. -/
 def visibleUpdate (dur : Option (Nat × Nat)) (evs : List Ev) (l : Nat) : Option Nat :=
   (List.range evs.length).reverse.find? fun u =>
     (updatesIn evs l evs[u]? || drainedAt evs l u) && !keepsIn dur evs u && survivesIn evs l u
@@ -310,12 +294,7 @@ def Execution.bypassStep (x : Execution) (i : Nat) (L : List (Ctx × Nat × Nat 
   | some (.fence c _) => L.map fun p => if p.1 = c then (p.1, p.2.1, p.2.2.1, true) else p
   | some (.drainDev l) =>
       ((List.range i).reverse.find? fun u => match x.event u with
-        | some (.devWrite _ e) => e.kind.writes && decide (e.loc = l) &&
-            ((List.range i).all fun k => !(decide (u < k) &&
-              (match x.event k with
-               | some (.drainDev l') => decide (l' = l)
-               | some .crash => true
-               | _ => false)))
+        | some (.devWrite _ e) => e.kind.writes && decide (e.loc = l)
         | _ => false).elim L fun u =>
         match x.event u with
         | some (.devWrite _ e) => (e.ctx, l, i, false) :: L

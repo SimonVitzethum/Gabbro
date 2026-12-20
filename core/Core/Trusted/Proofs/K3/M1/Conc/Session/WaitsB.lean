@@ -63,7 +63,7 @@ theorem sessAskExec_event_cases {M : CodeModel} {txt : String} {d cell w : Nat} 
         cases hsw
 
 /-- The domain of context `0` in the ask execution is its starting domain `0`. -/
-theorem sessAskExec_domainAt {M : CodeModel} {txt : String} (F : SessFacts M txt)
+theorem sessAskExec_domainAt {M : CodeModel} {txt : String} {base : Nat} (F : SessFacts M txt base)
     {d cell w : Nat} (i : Nat) :
     (sessAskExec M txt d cell w).DomainAt 0 i 0 := by
   refine Or.inr ⟨?_, ?_⟩
@@ -115,7 +115,7 @@ theorem sessAskExec_eventsOf {M : CodeModel} {txt : String} {d cell w : Nat} :
 
 /-- The visit of context `0` in the ask execution of B: the ask, its tick and its
     touch, from the entry control to the control after the ask. -/
-theorem sessAskExec_visits {M : CodeModel} {txt : String} (F : SessFacts M txt)
+theorem sessAskExec_visits {M : CodeModel} {txt : String} {base : Nat} (F : SessFacts M txt base)
     {h : Hw} {d cell w : Nat}
     (hd : d = h.dur (.ask 0) 0 ((TCtl.init (M.code txt) 0).view (.ask 0)))
     (hcell : cell = h.timingCell 0)
@@ -123,7 +123,7 @@ theorem sessAskExec_visits {M : CodeModel} {txt : String} (F : SessFacts M txt)
       ((TCtl.init (M.code txt) 0).touchOf (sessAfterAsk (M.code txt)) (.ask 0))) :
     Visits (sessAskExec M txt d cell w) (M.code txt) h 0 (TCtl.init (M.code txt) 0)
       (sessAskEvs d cell w) { sessAfterAsk (M.code txt) with owed := none } [] := by
-  have ht0 : (TCtl.init (M.code txt) 0).pc = 4 := F.entryEq 0
+  have ht0 : (TCtl.init (M.code txt) 0).pc = base := F.entryEq 0
   have hreg0 : ((TCtl.init (M.code txt) 0).atJoin (M.code txt).joinAt).reg 0 = 0 := rfl
   have huarch1 : (sessAskExec M txt d cell w).uarchAt 1 (h.timingCell 0) = 0 := by
     simp only [Execution.uarchAt, sessAskExec, Execution.ofList]
@@ -191,7 +191,7 @@ theorem sessAskExec_visits {M : CodeModel} {txt : String} (F : SessFacts M txt)
   exact Visits.emit 0 0 rfl hinstr hemit (sessAskExec_domainAt F 0) htick
 
 /-- Context `0` waits at the end of the ask execution of B on the other program. -/
-theorem sessWaitsOnB_ask {M : CodeModel} {txt : String} (F : SessFacts M txt)
+theorem sessWaitsOnB_ask {M : CodeModel} {txt : String} {base : Nat} (F : SessFacts M txt base)
     {h : Hw} {d cell w : Nat}
     (hd : d = h.dur (.ask 0) 0 ((TCtl.init (M.code txt) 0).view (.ask 0)))
     (hcell : cell = h.timingCell 0)
@@ -199,9 +199,9 @@ theorem sessWaitsOnB_ask {M : CodeModel} {txt : String} (F : SessFacts M txt)
       ((TCtl.init (M.code txt) 0).touchOf (sessAfterAsk (M.code txt)) (.ask 0)))
     {k k' : Nat} (hk : (k = 0 ∧ k' = 1) ∨ (k = 1 ∧ k' = 0)) :
     WaitsOnB sessWiring (M.code txt) h k k' (sessAskExec M txt d cell w) 0 := by
-  have ht0 : (TCtl.init (M.code txt) 0).pc = 4 := F.entryEq 0
-  have hpc : (sessAfterAsk (M.code txt)).pc = 5 := by
-    show ((TCtl.init (M.code txt) 0).atJoin (M.code txt).joinAt).pc + 1 = 5
+  have ht0 : (TCtl.init (M.code txt) 0).pc = base := F.entryEq 0
+  have hpc : (sessAfterAsk (M.code txt)).pc = base + 1 := by
+    show ((TCtl.init (M.code txt) 0).atJoin (M.code txt).joinAt).pc + 1 = base + 1
     have h1 : ((TCtl.init (M.code txt) 0).atJoin (M.code txt).joinAt).pc =
         (TCtl.init (M.code txt) 0).pc := rfl
     rw [h1, ht0]
@@ -231,7 +231,7 @@ theorem sessWaitsOnB_ask {M : CodeModel} {txt : String} (F : SessFacts M txt)
 
 /-- The ask execution of B for a session text: the bridge execution of its ask run,
     with the ask step's timing data. -/
-theorem sessAskExec_execsB {M : CodeModel} {txt : String} (F : SessFacts M txt)
+theorem sessAskExec_execsB {M : CodeModel} {txt : String} {base : Nat} (F : SessFacts M txt base)
     (hff : ∀ h, M.rowsHold txt h → h.faults = false ∧ h.cpuFaults = false)
     {h : Hw} (hrows : M.rowsHold txt h) {d cell w : Nat} {v : CSys}
     (hstep : CStep (M.code txt) (M.decl txt) h (M.init txt)
@@ -248,17 +248,17 @@ theorem sessAskExec_execsB {M : CodeModel} {txt : String} (F : SessFacts M txt)
 
 /-- The ask step of a session text from its start, with its timing data named over
     machine B's entry control. -/
-theorem sessAskStepData {M : CodeModel} {txt : String} (F : SessFacts M txt)
+theorem sessAskStepData {M : CodeModel} {txt : String} {base : Nat} (F : SessFacts M txt base)
     {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false) :
     ∃ d cell w v, CStep (M.code txt) (M.decl txt) h (M.init txt)
-        (some (.act 0 (some (.ask 0 0)) true d cell w false)) v ∧ SessInv v ∧
+        (some (.act 0 (some (.ask 0 0)) true d cell w false)) v ∧ SessInv base v ∧
       d = h.dur (.ask 0) 0 ((TCtl.init (M.code txt) 0).view (.ask 0)) ∧
       cell = h.timingCell 0 ∧
       w = h.touch 0 (.ask 0)
         ((TCtl.init (M.code txt) 0).touchOf (sessAfterAsk (M.code txt)) (.ask 0)) := by
   have hu := sessInv_init F
   have hinstr : (M.code txt).instr ((M.init txt).ctl 0).pc = some (.ask 0) := by
-    have hpc : ((M.init txt).ctl 0).pc = 4 := F.entryEq 0
+    have hpc : ((M.init txt).ctl 0).pc = base := F.entryEq 0
     rw [hpc]
     exact F.instrAsk
   have hreg0 : (((M.init txt).ctl 0).atJoin (M.code txt)).reg 0 = 0 :=

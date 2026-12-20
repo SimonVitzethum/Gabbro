@@ -27,7 +27,7 @@ open Gabbro.Core.Goal
     two-disjunct form the first-event provider needs: either every answer on
     the wire's question is followed by a crash, or a latest crash-free answer
     exists (a maximal witness, by `exists_maximal_le`). -/
-theorem sess_takeModeB_two {M : CodeModel} {txt : String} (F : SessFacts M txt)
+theorem sess_takeModeB_two {M : CodeModel} {txt : String} {base : Nat} (F : SessFacts M txt base)
     {hw : Hw} (hc : hw.cpuFaults = false) {y : Execution} (hyE : M.execsB txt hw y) :
     (∀ (j : Nat) (msg : Message), (evList y)[j]? = some (Ev.recv 0 msg) →
         msg.qid = 0 → ∃ k, j < k ∧ (evList y)[k]? = some Ev.crash) ∨
@@ -84,15 +84,15 @@ theorem sess_takeModeB_two {M : CodeModel} {txt : String} (F : SessFacts M txt)
         fun k hk hkcrash => hc' ⟨k, hk, hkcrash⟩⟩
 
 /-- Context `0` is enabled at every execution of a session text. -/
-theorem sess_enabledB {M : CodeModel} {txt : String} (F : SessFacts M txt)
+theorem sess_enabledB {M : CodeModel} {txt : String} {base : Nat} (F : SessFacts M txt base)
     {hw : Hw} (hc : hw.cpuFaults = false) (y : Execution) (hyE : M.execsB txt hw y) :
     EnabledB (M.execsB txt hw) y 0 := by
   have hctxs := hyE.1.2.2.2.2.2.2.2.2.2.2.1
   obtain ⟨evs0, hEvOf0, hres0⟩ := hctxs 0
   have hth0 : Thread y (M.code txt) hw 0 (TCtl.init (M.code txt) 0) evs0 :=
     (hres0.1 (F.outsideF 0)).1
-  have hL : ∀ e ∈ evList y, SessBEventForm e := sessBform_evList F hc hyE
-  have hdone : ∀ {t : TCtl}, SessBInv t → ∃ tu tail, CtrlRel t tu ∧
+  have hL : ∀ e ∈ evList y, SessBEventForm base e := sessBform_evList F hc hyE
+  have hdone : ∀ {t : TCtl}, SessBInv base t → ∃ tu tail, CtrlRel t tu ∧
       Thread (Execution.ofList (evList y ++ tail) (M.initDom txt) none)
         (M.code txt) hw 0 tu (idxList (evList y).length tail) ∧
       (∀ e ∈ tail, SessYEvForm e) ∧ tail ≠ [] ∧
@@ -129,7 +129,7 @@ theorem sess_enabledB {M : CodeModel} {txt : String} (F : SessFacts M txt)
 
 /-- The finite part of progress over B at a session text, in the form of the
     first conjunct of `ProgressesB`. -/
-theorem sess_progressesB_finite {M : CodeModel} {txt : String} (F : SessFacts M txt)
+theorem sess_progressesB_finite {M : CodeModel} {txt : String} {base : Nat} (F : SessFacts M txt base)
     {hw : Hw} (hc : hw.cpuFaults = false) :
     ∀ x, M.execsB txt hw x → ∀ c, ((M.decl txt).outside c || deviceCtx txt c) = false →
       x.StartedThisStart c → ∀ y, M.execsB txt hw y → x.Extends y →
@@ -147,8 +147,8 @@ theorem sess_progressesB_finite {M : CodeModel} {txt : String} (F : SessFacts M 
     obtain ⟨evs0, hEvOf0, hres0⟩ := hctxs 0
     have hth0 : Thread y (M.code txt) hw 0 (TCtl.init (M.code txt) 0) evs0 :=
       (hres0.1 (F.outsideF 0)).1
-    have hL : ∀ e ∈ evList y, SessBEventForm e := sessBform_evList F hc hyE
-    have hdone : ∀ {t : TCtl}, SessBInv t → ∃ tu tail, CtrlRel t tu ∧
+    have hL : ∀ e ∈ evList y, SessBEventForm base e := sessBform_evList F hc hyE
+    have hdone : ∀ {t : TCtl}, SessBInv base t → ∃ tu tail, CtrlRel t tu ∧
         Thread (Execution.ofList (evList y ++ tail) (M.initDom txt) none)
           (M.code txt) hw 0 tu (idxList (evList y).length tail) ∧
         (∀ e ∈ tail, SessYEvForm e) ∧ tail ≠ [] ∧
@@ -196,7 +196,7 @@ theorem sess_progressesB_finite {M : CodeModel} {txt : String} (F : SessFacts M 
 
 /-- A fair event of context `0` at a session text is the send, the ask, its
     tick or its touch. -/
-theorem sess_fair_event_form {M : CodeModel} {txt : String} (F : SessFacts M txt)
+theorem sess_fair_event_form {M : CodeModel} {txt : String} {base : Nat} (F : SessFacts M txt base)
     {hw : Hw} (hc : hw.cpuFaults = false) {y : Execution} (hyE : M.execsB txt hw y)
     {i : Nat} {e : Ev} (hi : y.event i = some e)
     (hfair : e.acts = true ∨ ∃ cell w, e = .touch 0 cell w) :

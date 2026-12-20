@@ -1,7 +1,6 @@
 module
 
 public import Core.Trusted.Axiomatic.Vocabulary
-public import Core.Trusted.Platform.Hardware
 
 /- A run of machine B: a finite set of events (indices below `size`) with the relations the axioms read. Program order
 orders the events of one context.
@@ -31,17 +30,6 @@ structure Execution where
   domain0 : Ctx → Nat
   durRegion : Option (Nat × Nat) := none
 
-/-- The device write `e` through handle `h` at `w` is the newest unconsumed device write at `l`
-    before `u`: it writes `l`, no later writing device write at `l` intervenes, and no drain of
-    `l` and no crash between it and `u` consumed or forgot it (the propositional form of the
-    queue discipline `drainedAt` computes). -/
-def newestDevWriteAt (event : Nat → Option Ev) (l w u : Nat) (h : Handle) (e : Event) : Prop :=
-  event w = some (.devWrite h e) ∧ e.kind.writes = true ∧ e.loc = l ∧ w < u ∧
-  (∀ w' h' e', w < w' → w' < u → event w' = some (.devWrite h' e') →
-    e'.kind.writes = true → e'.loc ≠ l) ∧
-  (∀ k, w < k → k < u → event k ≠ some (.drainDev l)) ∧
-  ∀ k, w < k → k < u → event k ≠ some .crash
-
 /-- Synchronises-with: a releasing write read by an acquiring access of the same word (as A's `stepSync`, but without
 A's blocker condition and without a non-write condition on the reader: a pure write's `rf` is none in code executions,
 and B's currency of a read is `ReadsFromReal` with coherence where A's blocker is its operational newest read); a
@@ -54,10 +42,7 @@ and B's currency of a read is `ReadsFromReal` with coherence where A's blocker i
     through its stale translation cache after the revoke, which the legs read otherwise. The edge reaches only an
     outside party — a context other than `0` no spawn before the revoke creates (a context of the program other
     than `0` acts only after a spawn of it since the last crash, in `ExecutionOf`) — so an access of a spawned
-    context before a revoke stays unordered unless the program synchronises it. A queued device
-    write and the drain that completes it also synchronise (the newest queued write at the drained
-    word, no other drain of that word and no crash between), as in A (`stepSync`): the drain is the
-    completion of the write. There is no start separation
+    context before a revoke stays unordered unless the program synchronises it. There is no start separation
 in this relation or in happens-before: both cross a crash along the hand-over edges (every event to a later crash and a
 crash to every later event), so a spawn before a crash happens-before the new context's events after it. The guarantees
 that need one start name their crash condition themselves (`LiveAt`, `HoldsLock`, `DomainAt` and the index conditions of
@@ -87,8 +72,7 @@ def Sw (x : Execution) (i j : Nat) : Prop :=
   (∃ h c dd shp c' h2, x.event i = some (.share c dd h shp) ∧ x.event j = some (.revoke c' h2) ∧
       h.base = h2.base ∧ h.gen = h2.gen ∧ i < j ∧
       (∀ k, i < k → k < j → x.event k ≠ some .crash) ∧ c ≠ 0 ∧
-      ¬ ∃ s c₀ d, s < j ∧ x.event s = some (.spawn c₀ c d)) ∨
-  (∃ h e l, newestDevWriteAt x.event l i j h e ∧ x.event j = some (.drainDev l)))
+      ¬ ∃ s c₀ d, s < j ∧ x.event s = some (.spawn c₀ c d)))
 
 /-- Happens-before: the transitive closure of program order and synchronises-with. -/
 inductive Hb (x : Execution) : Nat → Nat → Prop where
@@ -139,31 +123,11 @@ def Execution.Ends (x : Execution) (f base gen : Nat) : Prop :=
   (∃ c h, x.event f = some (.quarantine c h) ∧ h.base = base ∧ h.gen = gen) ∨
   (∃ c h, x.event f = some (.revoke c h) ∧ h.base = base ∧ h.gen = gen)
 
-/-- Some event before `i` ends the life of the cell `(base, gen)`: the cell is ended there, by a
-revoke, a free or a quarantine, as A's three ending steps each leave a stale device-translation
-entry for every holder. -/
-def Execution.EndedBefore (x : Execution) (base gen i : Nat) : Prop :=
-  ∃ r, r < i ∧ x.Ends r base gen
-
-/-- Context `c` may still write through a stale translation of the handle `h`'s cell at event `i`:
-an ending event `r` of that cell (a revoke, a free or a quarantine) lies before `i`, no flush by
-`c` of that cell and no crash lies between `r` and `i` (a crash clears the translation caches, as
-in A, and a flush of `c` forgets only `c`'s entries), and if the ending was a revocation the flush
-row `21` does not hold (a free or quarantine leaves the entry with or without that row; the row
-guarantees the flush at a revocation only). -/
-def Execution.StaleBefore (x : Execution) (hw : Hw) (c : Ctx) (h : Handle) (i : Nat) : Prop :=
-  ∃ r, r < i ∧ x.Ends r h.base h.gen ∧
-    (∀ f, r < f → f < i → x.event f ≠ some (.flushDev c h.base h.gen)) ∧
-    (∀ k, r < k → k < i → x.event k ≠ some .crash) ∧
-    ((∃ c' h', x.event r = some (.revoke c' h')) → hw.iommuFlushOnRevoke = false)
-
-/-- Event `i` writes the location `l`. A drain writes `l` only through the newest queued device
-    write at `l` before it that no earlier drain of `l` and no crash has consumed or forgotten
-    (as A's queue: a drain takes the newest pending write at its word, drops every pending write
-    there, and a crash empties the queue), the same lastness `UpdateValue` gives the drained value. -/
+/-- Event `i` writes the location `l`. -/
 def Execution.WritesAt (x : Execution) (i l : Nat) : Prop :=
   (∃ h e a d, x.event i = some (.access h e a d) ∧ e.kind.writes = true ∧ e.loc = l) ∨
-  (∃ l' w h e, x.event i = some (.drainDev l') ∧ l' = l ∧ newestDevWriteAt x.event l w i h e)
+  (∃ l' w h e, x.event i = some (.drainDev l') ∧ l' = l ∧ x.event w = some (.devWrite h e) ∧
+    e.kind.writes = true ∧ e.loc = l ∧ w < i)
 
 /-- A crash lies between the events `a` and `b`. -/
 def Execution.CrashBetween (x : Execution) (a b : Nat) : Prop :=
@@ -367,17 +331,17 @@ def Execution.SurelySurvives (x : Execution) (u l j : Nat) : Prop :=
   ∀ k, x.event k = some .crash → Hb x u k → Hb x k j → x.MustPersist u l k
 
 /-- The value the update `u` gives its word: the value of a write, zero for an allocation or erasure, the value of a
-fault, or, for a drain, the value of the newest queued device write of its word before it that no
-earlier drain of the word and no crash has consumed or forgotten (as in A, where a drain takes the
-newest pending write at its word and a crash empties the queue). -/
+fault, or, for a drain, the value of the last device write of its word before it. -/
 def Execution.UpdateValue (x : Execution) (u v : Nat) : Prop :=
   (∃ h e a d, x.event u = some (.access h e a d) ∧ e.value = v) ∨
   ((∃ c base size gen owner label kind purpose d ly shp,
     x.event u = some (.alloc c base size gen owner label kind purpose d
     ly shp)) ∨
     (∃ c h, x.event u = some (.erase c h))) ∧ v = 0 ∨
-  (∃ l' w h e, x.event u = some (.drainDev l') ∧ e.value = v ∧
-    newestDevWriteAt x.event l' w u h e) ∨
+  (∃ l' w h e, x.event u = some (.drainDev l') ∧ x.event w = some (.devWrite h e) ∧
+    e.kind.writes = true ∧ e.loc = l' ∧ e.value = v ∧ w < u ∧
+    (∀ w' h' e', w < w' → w' < u → x.event w' = some (.devWrite h' e') →
+      e'.kind.writes = true → e'.loc ≠ l')) ∨
   ∃ l, x.Faults u l v
 
 end Gabbro.Core.Axiomatic

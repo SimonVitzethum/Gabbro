@@ -230,9 +230,9 @@ theorem deliver_sess_send1 {v d cell w : Nat} :
 /-- A `WaitsOn` of the pair: the waiting program is one of the two, the context
     is `0` standing at the loop head `take`, and the fed-from program differs. -/
 theorem sess_waitsOn_char {M : CodeModel} (hE : M.elaborate = elaborateText)
-    {u : CSys} (hu : SessInv u) {k k' c : Nat}
+    {u : CSys} (hu : SessInv pSessAD.length u) {k k' c : Nat}
     (hw : WaitsOn sessWiring (M.code (sessPair.getD k "")) k k' u c) :
-    k < 2 ∧ c = 0 ∧ (u.ctl 0).pc = 5 ∧ k' ≠ k ∧ (u.ctl 0).reg 0 = 0 ∧ k' < 2 := by
+    k < 2 ∧ c = 0 ∧ (u.ctl 0).pc = pSessAD.length + 1 ∧ k' ≠ k ∧ (u.ctl 0).reg 0 = 0 ∧ k' < 2 := by
   obtain ⟨mreg, q, hstarted, -, hinstr, -, hfeeds⟩ := hw
   obtain ⟨x, hx, hprog, hdst, hqid⟩ := hfeeds
   have hk2 : k < 2 ∧ k' < 2 ∧ ((k = 0 ∧ k' = 1) ∨ (k = 1 ∧ k' = 0)) := by
@@ -248,14 +248,14 @@ theorem sess_waitsOn_char {M : CodeModel} (hE : M.elaborate = elaborateText)
     simp only [decide_eq_true_eq] at hstarted
     exact hstarted
   obtain ⟨FA, FB⟩ := sessPair_facts hE
-  have hpc2 : (u.ctl c).pc = 5 ∧ mreg = 1 ∧ q = 0 := by
+  have hpc2 : (u.ctl c).pc = pSessAD.length + 1 ∧ mreg = 1 ∧ q = 0 := by
     have hpcInv := hu.2.1
     rcases (by omega : k = 0 ∨ k = 1) with rfl | rfl
     · obtain (hpc | hpc | hpc | hpc | hpc) := hpcInv
       · rw [hc0, hpc] at hinstr
         rw [FA.instrAsk] at hinstr
         cases hinstr
-      · have hinstr2 : (M.code (sessPair.getD 0 "")).instr 5 = some (.take mreg q) := by
+      · have hinstr2 : (M.code (sessPair.getD 0 "")).instr pSessAD.length + 1 = some (.take mreg q) := by
           rw [hc0, hpc] at hinstr
           exact hinstr
         rw [FA.instrTake] at hinstr2
@@ -275,7 +275,7 @@ theorem sess_waitsOn_char {M : CodeModel} (hE : M.elaborate = elaborateText)
       · rw [hc0, hpc] at hinstr
         rw [FB.instrAsk] at hinstr
         cases hinstr
-      · have hinstr2 : (M.code (sessPair.getD 1 "")).instr 5 = some (.take mreg q) := by
+      · have hinstr2 : (M.code (sessPair.getD 1 "")).instr pSessAD.length + 1 = some (.take mreg q) := by
           rw [hc0, hpc] at hinstr
           exact hinstr
         rw [FB.instrTake] at hinstr2

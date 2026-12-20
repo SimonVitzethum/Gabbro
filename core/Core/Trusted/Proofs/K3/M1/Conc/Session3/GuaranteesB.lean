@@ -28,7 +28,7 @@ open Gabbro.Core.Axiomatic
     before an ask at `j` with no crash between the two would lie in the
     continuation thread of the earlier ask, where the only asks stand after a
     crash, so the counted ask count at an ask is `0`. -/
-theorem sess_askOnceB {M : CodeModel} {txt : String} (F : SessFacts M txt)
+theorem sess_askOnceB {M : CodeModel} {txt : String} {base : Nat} (F : SessFacts M txt base)
     {h : Hw} (hc : h.cpuFaults = false) {x : Execution} (hx : M.execsB txt h x) :
     AskOnce x := by
   have hx2 := hx
@@ -106,10 +106,10 @@ theorem sess_askOnceB {M : CodeModel} {txt : String} (F : SessFacts M txt)
   all_goals cases heq
 
 /-- Every execution of the session body keeps every B guarantee. -/
-theorem k3m1_sessFam_bGuarantees {M : CodeModel} {txt : String} (F : SessFacts M txt)
+theorem k3m1_sessFam_bGuarantees {M : CodeModel} {txt : String} {base : Nat} (F : SessFacts M txt base)
     {h : Hw} (hc : h.cpuFaults = false) {x : Execution} (hx : M.execsB txt h x) :
     M.BGuarantees txt h x := by
-  have hform : ∀ i e, x.event i = some e → SessBEventForm e :=
+  have hform : ∀ i e, x.event i = some e → SessBEventForm base e :=
     sess_b_class F hc hx
   have hno_access : ∀ i hh e a d, x.event i ≠ some (.access hh e a d) := by
     intro i hh e a d hi

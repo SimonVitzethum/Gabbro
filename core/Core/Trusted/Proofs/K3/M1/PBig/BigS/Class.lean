@@ -123,7 +123,7 @@ theorem big_scontract_facts {M : CodeModel} :
   have hdur : durableOfText p_big = none := pBig_text.2.2.2.2
   have hf : (rowsOfText p_big).contains 17 = false := by
     rw [pBig_text.2.1]; rfl
-  have hs19 : (rowsOfText p_big).contains 19 = false := by
+  have hs19 : (rowsOfText p_big).contains 19 = true := by
     rw [pBig_text.2.1]; rfl
   simp only [CodeModel.scontract, hos, hdur, S.osCatalogue, Option.getD_some,
     S.genericContract, hf, hs19]

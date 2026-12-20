@@ -24,14 +24,14 @@ open Gabbro.Core.Goal
 
 /-- A thread derivation at a session text from an invariant control has a
     suffix control after consuming the events below any bound `N`. -/
-theorem sess_afterCtl_exists {M : CodeModel} {txt : String} (F : SessFacts M txt)
+theorem sess_afterCtl_exists {M : CodeModel} {txt : String} {base : Nat} (F : SessFacts M txt base)
     {hw : Hw} (hcpu : hw.cpuFaults = false)
     {x : Execution} (hDom : ∀ i d, x.DomainAt 0 i d → d = 0)
     (hnow : ∀ j msg, x.event j = some (.recv 0 msg) →
       msg.label = 0 ∧ msg.payload < 2 ^ 64) (N : Nat) :
     ∀ {t : TCtl} {evs : List (Nat × Ev)}, Thread x (M.code txt) hw 0 t evs →
-      SessBInv t → evs.Pairwise (fun p q => p.1 < q.1) →
-      ∃ u eh, SessBInv u ∧ Thread x (M.code txt) hw 0 u eh ∧
+      SessBInv base t → evs.Pairwise (fun p q => p.1 < q.1) →
+      ∃ u eh, SessBInv base u ∧ Thread x (M.code txt) hw 0 u eh ∧
         (∀ p, p ∈ eh ↔ p ∈ evs ∧ N ≤ p.1) ∧ eh.Pairwise (fun p q => p.1 < q.1) := by
   intro t evs hth
   induction hth with
@@ -67,8 +67,8 @@ theorem sess_afterCtl_exists {M : CodeModel} {txt : String} (F : SessFacts M txt
     · rw [rins] at hs
       cases hs
     · subst rins
-      have hsucc : SessBInv { t' with owed := some ⟨Instr.jump 5,
-          t.view (Instr.jump 5), t.touchOf t' (Instr.jump 5),
+      have hsucc : SessBInv { t' with owed := some ⟨Instr.jump (base + 1),
+          t.view (Instr.jump (base + 1)), t.touchOf t' (Instr.jump (base + 1)),
           hw.timingCell dm, w, false⟩ } :=
         sessBInv_silent_jump ht hs
       obtain ⟨u, eh, hB, hThread, hchar, hpairEh⟩ := ih hsucc hpair

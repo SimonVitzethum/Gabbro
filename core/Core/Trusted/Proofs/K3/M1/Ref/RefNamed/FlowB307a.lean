@@ -148,7 +148,7 @@ theorem no305_sw : ∀ i j, ¬ Sw x305 i j := by
     fun hk => no305_access hk
   have hnoC : ∀ {k : Nat}, x305.event k = some .crash → False :=
     fun hk => no305_crash hk
-  rcases hsw with h | h | h | h | h | h | h | h | h | h
+  rcases hsw with h | h | h | h | h | h | h | h | h
   · obtain ⟨h1, e1, a1, d1, h2, e2, a2, d2, hi, -, -⟩ := h
     exact hnoA hi
   · obtain ⟨-, hh⟩ := h
@@ -205,8 +205,6 @@ theorem no305_sw : ∀ i j, ¬ Sw x305 i j := by
     have hc := evs305_cases hi
     rcases hc with hcase | hcase | hcase <;>
       simp only [sendEv305, tickEv305, touchEv305, reduceCtorEq] at hcase
-  · obtain ⟨hh, e, l, hw, -⟩ := h
-    exact no305_devWrite hw.1
 
 /-- The runtime of the one-send execution: no allocation, access, lock or crash occurs,
     so every runtime clause is vacuous, and the sequentially consistent order is the

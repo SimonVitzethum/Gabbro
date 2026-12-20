@@ -162,8 +162,7 @@ theorem reading_scOrder {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Ru
     have hvl : v < (readRun (State.empty dom dR) [] (run.take j)).length := by rw [hlen]; exact hvj'
     have hP := hmax v hlt hvl
     have hpre := prefix_get (dR := dR) (dom' := dom) hjl
-    rcases hwr with ⟨h', e', a', d', hv', hw', hl'⟩ | ⟨l', w, hh, ee, hv', hl'eq, hew, hww, hlw,
-      hltw, hlatest, hnodrain, hnocrash⟩
+    rcases hwr with ⟨h', e', a', d', hv', hw', hl'⟩ | ⟨l', w, hh, ee, hv', hl'eq, hew, hww, hlw, hltw⟩
     · have hvpre : (readRun (State.empty dom dR) [] (run.take j))[v]? = some (.access h' e' a' d') := by rw [← hpre v hvl]; exact hv'
       have hU : updatesIn (readRun (State.empty dom dR) [] (run.take j)) e.loc
           (readRun (State.empty dom dR) [] (run.take j))[v]? = true := by
@@ -202,15 +201,7 @@ theorem reading_scOrder {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Ru
         unfold drainedAt
         rw [hvpre]
         show (decide (l' = e.loc) && (List.range v).any (fun w => match (readRun (State.empty dom dR) [] (run.take j))[w]? with
-          | some (.devWrite h eo) =>
-            eo.kind.writes && decide (eo.loc = e.loc) &&
-              ((List.range v).all fun w' =>
-                match (readRun (State.empty dom dR) [] (run.take j))[w']? with
-                | some (.devWrite h e') => !(decide (w < w') && e'.kind.writes && decide (e'.loc = e.loc))
-                | _ => true) &&
-              ((List.range v).all fun k =>
-                !(decide (w < k) && consumesAt (readRun (State.empty dom dR) [] (run.take j)) e.loc k))
-          | _ => false)) = true
+          | some (.devWrite _ ee) => ee.kind.writes && decide (ee.loc = e.loc) | _ => false)) = true
         rw [hl'eq, decide_eq_true rfl, Bool.true_and]
         apply List.any_eq_true.mpr
         refine ⟨w, List.mem_range.mpr hltw, ?_⟩
@@ -218,61 +209,9 @@ theorem reading_scOrder {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Ru
           rw [← hpre w (hltw.trans hvl)]
           exact hew
         rw [hwev]
-        show (ee.kind.writes && decide (ee.loc = e.loc) &&
-          ((List.range v).all fun w' =>
-            match (readRun (State.empty dom dR) [] (run.take j))[w']? with
-            | some (.devWrite h e') => !(decide (w < w') && e'.kind.writes && decide (e'.loc = e.loc))
-            | _ => true) &&
-          ((List.range v).all fun k =>
-            !(decide (w < k) && consumesAt (readRun (State.empty dom dR) [] (run.take j)) e.loc k))) = true
-        simp only [Bool.and_eq_true]
-        refine ⟨⟨⟨hww, decide_eq_true hlw⟩, ?_⟩, ?_⟩
-        · apply List.all_eq_true.mpr
-          intro w' hw'
-          rw [List.mem_range] at hw'
-          cases hev' : (readRun (State.empty dom dR) [] (run.take j))[w']? with
-          | none => rfl
-          | some x =>
-            cases x with
-            | devWrite hh' ee' =>
-              dsimp only
-              by_cases hlt2 : w < w'
-              · rw [decide_eq_true hlt2]
-                by_cases hw'w : ee'.kind.writes = true
-                · have hlne : ee'.loc ≠ e.loc := fun hloc =>
-                    hlatest w' hh' ee' hlt2 hw'
-                      ((hpre w' (hw'.trans hvl)).trans hev') hw'w hloc
-                  rw [hw'w, decide_eq_false hlne]
-                  rfl
-                · cases hkw : ee'.kind.writes with
-                  | false => rfl
-                  | true => exact absurd hkw hw'w
-              · simp only [decide_eq_false hlt2, Bool.false_and, Bool.not_false]
-            | _ => rfl
-        · apply List.all_eq_true.mpr
-          intro k hk
-          rw [List.mem_range] at hk
-          by_cases hkw : w < k
-          · simp only [decide_eq_true hkw, Bool.true_and]
-            unfold consumesAt
-            cases hev' : (readRun (State.empty dom dR) [] (run.take j))[k]? with
-            | none => rfl
-            | some x =>
-              cases x with
-              | drainDev l'' =>
-                dsimp only
-                by_cases hl'' : l'' = e.loc
-                · have heq2 : (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR).event k =
-                      some (Ev.drainDev l'') := (hpre k (hk.trans hvl)).trans hev'
-                  subst hl''
-                  exact absurd heq2 (hnodrain k hkw hk)
-                · simp only [decide_eq_false hl'', Bool.not_false]
-              | crash =>
-                have heq2 : (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR).event k =
-                    some Ev.crash := (hpre k (hk.trans hvl)).trans hev'
-                exact absurd heq2 (hnocrash k hkw hk)
-              | _ => rfl
-          · simp only [decide_eq_false hkw, Bool.false_and, Bool.not_false]
+        show (ee.kind.writes && decide (ee.loc = e.loc)) = true
+        rw [hww, decide_eq_true hlw]
+        rfl
       have hS : survivesIn (readRun (State.empty dom dR) [] (run.take j)) e.loc v = true := by
         apply survivesIn_iff.mpr
         right
