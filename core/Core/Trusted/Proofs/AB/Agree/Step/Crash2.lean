@@ -101,14 +101,15 @@ theorem image_BA {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR 
     obtain ⟨r, hr, _⟩ := id hu'
     have huS := isSome_of_run (dR := dR) (dom := dom) hr
     refine ⟨u, r, hr, hu', value_BA hR hr hv, huk', ?_, fun u' hu'' hs hu'k hm => ?_⟩
-    · rcases hmay with hz | hf | ⟨p, hp, hpu, hpk, hnc, hup⟩ | hw | hm5
+    · rcases hmay with hz | hf | ⟨p, hp, hpu, hpk, hnc, hup⟩ | hw | hm5 | ⟨l', vv, he, hl'⟩
       · exact Or.inl ((sets_iff hR u l).mp (Or.inl hz))
       · exact Or.inl ((sets_iff hR u l).mp (Or.inr hf))
       · obtain ⟨rp, hrp, _⟩ := (persists_iff hR p l).mp hp
         exact Or.inr (Or.inl ⟨p, (persists_iff hR p l).mp hp, fun hs => hpu (stepHb_read hR hs), hR.hb _ _ hpk,
           (noCrash_iff hR huS (isSome_of_run hrp)).mp hnc, hup⟩)
       · obtain ⟨hw1, hnck⟩ := hw
-        rcases hw1 with ⟨hh, e, a, d, he, hw1w, hw2⟩ | ⟨l', w, hh2, e, he, hl', _hew, _hkw, _hloc, _hlt⟩
+        rcases hw1 with ⟨hh, e, a, d, he, hw1w, hw2⟩ | ⟨l', w, hh2, e, he, hl', _hew, _hkw, _hloc, _hlt⟩ |
+          ⟨l', vv, he, hl'⟩
         · obtain ⟨c, v, E, a', d', hrr, hl', _, hk', _⟩ := run_access_of he
           rw [hr] at hrr
           cases hrr
@@ -116,11 +117,23 @@ theorem image_BA {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR 
             (noCrash_iff hR huS hkS).mp hnck⟩))
         · exact Or.inr (Or.inr (Or.inl ⟨_, run_drainDev_of he, hl',
             (noCrash_iff hR huS hkS).mp hnck⟩))
+        · have hr := run_undWrite_of he
+          have hlt : u < run.length := (List.getElem?_eq_some_iff.mp hr).1
+          have hms := allSteps_at hR.guar.memorySafe hlt
+          rw [List.getElem?_eq_getElem hlt] at hr
+          rw [Option.some.inj hr] at hms
+          exact (hms : False).elim
       · obtain ⟨p, hp, hpu, hpk, hnc⟩ := hm5
         obtain ⟨rp, hrp, _⟩ := (persists_iff hR p l).mp hp
         exact Or.inr (Or.inl ⟨p, (persists_iff hR p l).mp hp,
           fun hs => by have h1 := hR.hb _ _ (stepHb_read hR hs); have h2 := hR.hb _ _ hpu; omega, hR.hb _ _ hpk,
           (noCrash_iff hR huS (isSome_of_run hrp)).mp hnc, hR.hb _ _ hpu⟩)
+      · have hr := run_undWrite_of he
+        have hlt : u < run.length := (List.getElem?_eq_some_iff.mp hr).1
+        have hms := allSteps_at hR.guar.memorySafe hlt
+        rw [List.getElem?_eq_getElem hlt] at hr
+        rw [Option.some.inj hr] at hms
+        exact (hms : False).elim
     · obtain ⟨r', hr', _⟩ := id hu''
       exact hneg u' (updates_AB hR hu'') (stepHb_read hR hs) (hb_to_crash hu'k (isSome_of_run hr') hkr)
         (must u' l hu'' hu'k hm)
