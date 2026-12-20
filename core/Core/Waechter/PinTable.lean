@@ -13,23 +13,23 @@ namespace Gabbro.Core.Waechter
 /-- The measured hash of every pinned definition, checked by `#check_core`. -/
 public meta def pinTable : Array (Name × UInt64) := pinTableAlt ++ pinTableMid ++ pinTableMid2 ++ pinTableMid3 ++ 
 #[
-  (`Gabbro.Core.Ref.leakFree_cleanAussage, 13088494119938812383),
-  (`Gabbro.Core.Ref.memorySafe_spatialAussage, 14462573807498667741),
-  (`Gabbro.Core.Ref.memorySafe_temporalAussage, 3396448511271984726),
-  (`Gabbro.Core.Ref.ni_not_runPrefixTiniAussage, 5563962695711702207),
-  (`Gabbro.Core.Ref.ni_tiniAussage, 14668743717159546542),
+  (`Gabbro.Core.Ref.leakFree_cleanAussage, 3548423484875666908),
+  (`Gabbro.Core.Ref.memorySafe_spatialAussage, 15667235618953372850),
+  (`Gabbro.Core.Ref.memorySafe_temporalAussage, 15892089565675857456),
+  (`Gabbro.Core.Ref.ni_not_runPrefixTiniAussage, 17239143556067492057),
+  (`Gabbro.Core.Ref.ni_tiniAussage, 12196026028750132952),
   (`Gabbro.Core.Ref.prefix_take_min_eqAussage, 3353565354019291563),
-  (`Gabbro.Core.Ref.raceFree_c11Aussage, 5408445432864669481),
-  (`Gabbro.Core.Ref.toctouFree_noStaleAussage, 4238697807865471256),
+  (`Gabbro.Core.Ref.raceFree_c11Aussage, 11386075319837320220),
+  (`Gabbro.Core.Ref.toctouFree_noStaleAussage, 5275802440787349566),
   (`Gabbro.Core.Ref.atomicConflictNotRaceAussage, 3432843849650193514),
-  (`Gabbro.Core.Goal.GabbroGoal, 8320245148506066301),
-  (`Gabbro.Core.Axiomatic.NonVacuousB, 15408156110358738143),
-  (`Gabbro.Core.Ref.RefNonEmptyStatement, 16647075589690217148),
-  (`Gabbro.Core.Ref.RefNonEmptyStatement2, 2332477480650337269),
-  (`Gabbro.Core.AB.ARunsAreBExecutionsAussage, 2429767310348239291),
+  (`Gabbro.Core.Goal.GabbroGoal, 859036114541016285),
+  (`Gabbro.Core.Axiomatic.NonVacuousB, 17080016245257372482),
+  (`Gabbro.Core.Ref.RefNonEmptyStatement, 5599712607633157220),
+  (`Gabbro.Core.Ref.RefNonEmptyStatement2, 13056945461207949139),
+  (`Gabbro.Core.AB.ARunsAreBExecutionsAussage, 2989338269326378380),
   (`Gabbro.Core.Ref.stmtSchema, 5448050101849230835),
   (`Gabbro.Core.Waechter.registryPinRoot, 14414247723723739323),
-  (`Gabbro.Core.Waechter.waechterConfigPinRoot, 1401765543676104639),
+  (`Gabbro.Core.Waechter.waechterConfigPinRoot, 10556396545999230640),
 ]
 
 end Gabbro.Core.Waechter

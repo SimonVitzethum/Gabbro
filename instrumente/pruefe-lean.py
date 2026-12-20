@@ -27,7 +27,7 @@ CORE = W / "core"
 ENV = {**os.environ, "LC_ALL": "C", "LEAN_NUM_THREADS": os.environ.get("LEAN_NUM_THREADS", "8")}
 ENV.pop("ELAN_TOOLCHAIN", None)
 STANDARD = {"propext", "Classical.choice", "Quot.sound"}
-GOALS = ["Gabbro.Core.Goal.k3_goal_legs"]
+GOALS: list[str] = []  # filled by the generic theorem of the minimal language model
 FORBIDDEN = re.compile(r"\b(sorry|admit|native_decide|bv_decide|ofReduceBool|sorryAx|unsafe)\b")
 AXIOM = re.compile(r"^\s*axiom\s+([A-Za-z0-9_.']+)", re.M)
 IMPORT = re.compile(r"^\s*(?:public\s+)?(?:meta\s+)?import\s+(?:all\s+)?(.+)$", re.M)
@@ -67,6 +67,9 @@ def stage_build():
 
 
 def stage_axioms():
+    if not GOALS:
+        print("  2 axioms:   NOT MEASURED (no goal theorem is proved yet)")
+        return False
     scratch = CORE / ".lake" / "guardian"
     scratch.mkdir(parents=True, exist_ok=True)
     probe = scratch / "Axioms.lean"

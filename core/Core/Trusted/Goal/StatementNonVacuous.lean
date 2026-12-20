@@ -265,7 +265,7 @@ def CodeModel.NonVacuous (M : CodeModel) : Prop :=
     fun _ _ _ _ => ⟨false, false, false,
     false, false, false, false⟩, fun _ _ => none,
       fun _ _ => 0, fun _ => ⟨false, false, false, false, false, false, false⟩, fun _ _ regs _ => regs, fun _ _ _ f =>
-        f, fun _ _ => false, fun _ _ _ => none, fun _ => false, true, 1, true⟩
+        f, fun _ _ => false, fun _ _ _ => none, fun _ => false, true, 1, true, fun _ => 0⟩
       ⟨false, false, none, false, fun _ _ => 0, fun _ _ => 0, fun _ _ => 0, fun _ _ _ => ⟨false, false, false, false,
         false, false, false⟩, fun _ _ _ => ⟨false, false, false, false, false, false, false⟩, fun _ => 0, fun _ => 0,
         false, false, false, false,
@@ -273,6 +273,17 @@ def CodeModel.NonVacuous (M : CodeModel) : Prop :=
           false, false, false, true, true, true, true⟩).length →
     ∃ p os hw, ¬ M.accepts p ∧ WellFormedText p ∧ M.hwOkS p hw ∧ S.OsOk (M.scontract p) os ∧
       ¬ (sImageList (M.simage p) os hw).getD j True) ∧
+  -- The free-start A leg is not vacuous: some refused well-formed text keeps every canonical leg
+  -- from the empty start and breaks the free-start leg from a catalogue-conformant start (reading
+  -- an entry register it never wrote, at the top label), so replacing that leg by `True` falsifies
+  -- this conjunct; the text is refused exactly for the free start, not for a canonical failure.
+  (∃ p h s ctl, ¬ M.accepts p ∧ WellFormedText p ∧ M.rowsHold p h ∧ h.faults = false ∧
+    h.cpuFaults = false ∧
+    AdmissibleStart s ∧ s.dom = M.initDom p ∧ s.durRegion = durableOfText p ∧
+    AdmissibleCtl (M.code p) ctl ∧
+    (∀ {es u}, ReachesBy (M.step p h) (M.init p) es u → M.AGuarantees p h es) ∧
+    ∃ es u, ReachesBy (M.step p h) ⟨s, ctl, fun _ => 0, []⟩ es u ∧
+      ¬ M.AGuaranteesFrom p h s es) ∧
   -- The visible-row conjuncts of `GabbroGoal` are not vacuous: a text without row 7 is refused, a text
   -- with a declared random question but without row 17 is refused, and a replaying source (a hardware
   -- choice without row 17) breaks a probabilistic leg of a program that declares random weights.

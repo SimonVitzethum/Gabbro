@@ -43,18 +43,35 @@ def Ctl.init (code : Code) (c : Ctx) : Ctl :=
   { pc := code.entry c, reg := fun _ => 0, cap := fun _ => noCap, msg := fun _ => none, lab := fun _ => 0,
     rel := fun _ => false }
 
+/-- The entry control with unknown provenance: every number and handle register at the top label
+    (`1 <<< 64`), values zero. A register a program overwrites (`Ctl.set` at the open-control label,
+    which is `0` before any branch) loses the top label; one it reads first carries it into every
+    step, branch and store that uses it, so boot-code contents never pass as public data. -/
+def Ctl.freeInit (code : Code) (c : Ctx) : Ctl :=
+  { Ctl.init code c with lab := fun _ => 1 <<< 64, capLab := fun _ => 1 <<< 64 }
+
 /-- The controls a loader may hand over at a start: every context at its entry address, its number
-    and handle registers holding any word or handle a loader or firmware may have left there, and
-    the label and message bookkeeping canonical (no answer taken yet, no branch label open, no
-    release value held): a label is tracked by the program's own instructions, never invented by a
-    loader, while a register value is exactly what boot code leaves behind. -/
+    and handle registers holding any word or handle (each below `2 ^ 64`, as a hardware register
+    holds) a loader or firmware may have left there, labelled top (`1 <<< 64`): unknown provenance
+    is the top label, never public. The remaining bookkeeping is canonical (no answer taken yet, no
+    branch label open, no release value held): a loader can forge no release or answer authority,
+    but every value it leaves is marked as data whose origin nobody knows, and a program that reads
+    a register before writing it branches, sends and stores at that top label. -/
 def AdmissibleCtl (code : Code) (ctl : Ctx → Ctl) : Prop :=
-  ∀ c, (ctl c).pc = code.entry c ∧ (∀ r, (ctl c).lab r = 0 ∧ (ctl c).capLab r = 0 ∧
-    (ctl c).msgLab r = 0 ∧ (ctl c).rel r = false ∧ (ctl c).msg r = none ∧ (ctl c).taken r = 0) ∧
-    (ctl c).ctl = []
+  ∀ c, (ctl c).pc = code.entry c ∧ (∀ r, (ctl c).lab r = 1 <<< 64 ∧ (ctl c).capLab r = 1 <<< 64 ∧
+    (ctl c).msgLab r = 0 ∧ (ctl c).rel r = false ∧ (ctl c).msg r = none ∧ (ctl c).taken r = 0 ∧
+    (ctl c).reg r < 2 ^ 64 ∧ ((ctl c).cap r).loc < 2 ^ 64) ∧ (ctl c).ctl = []
 
 /-- Continue at the next address. -/
 def Ctl.next (l : Ctl) : Ctl := { l with pc := l.pc + 1 }
+
+/-- The control after protecting handle register `k`: continue at the next address, and every
+    register holding the protected handle `l.cap k` now holds its read-only copy, as the
+    reference state's held list does; registers of other contexts are untouched (they are
+    other controls), and a copy another context holds by grant or share is untouched. -/
+def Ctl.protectNext (l : Ctl) (k : Reg) : Ctl :=
+  { l.next with cap := fun r => if l.cap r = l.cap k then { l.cap k with write := false }
+      else l.cap r }
 
 /-- The control after a domain switch: the next instruction, with every register empty (no value, label, handle or
 message of the old domain stays in a register;
@@ -219,7 +236,8 @@ inductive Exec (hw : Hw) (s : State) (c : Ctx) (l : Ctl) (d : Nat) (tl : List (C
   | revoke (k : Reg) : Exec hw s c l d tl (.revoke k) (some (.revoke c (l.cap k))) l.next
   | erase (k : Reg) : Exec hw s c l d tl (.erase k) (some (.erase c (l.cap k))) l.next
   | persist (k : Reg) : Exec hw s c l d tl (.persist k) (some (.persist c (l.cap k))) l.next
-  | protect (k : Reg) : Exec hw s c l d tl (.protect k) (some (.protect c (l.cap k))) l.next
+  | protect (k : Reg) : Exec hw s c l d tl (.protect k) (some (.protect c (l.cap k)))
+      (l.protectNext k)
   | spawn (r : Reg) (dom : Nat) : Exec hw s c l d tl (.spawn r dom) (some (.spawn c (l.reg r) dom)) l.next
   | join (r : Reg) : s.ended (l.reg r) = true → Exec hw s c l d tl (.join r) (some (.join c (l.reg r))) l.next
   | stop : Exec hw s c l d tl .stop (some (.endCtx c)) l

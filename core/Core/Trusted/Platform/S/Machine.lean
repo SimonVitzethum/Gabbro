@@ -15,9 +15,13 @@ namespace Gabbro.Core.S
 def Thread.start (r : GReg → Nat) (f : Flags) : Thread := ⟨0, fun q => word (r q), f, [], false, 0, false⟩
 
 /-- The state a program starts in under `os`: thread `0` at address `0` with the registers the operating system
-    chose, memory and durable memory zero. -/
+    chose, memory and durable memory holding the host's persistent bytes (`os.startDurable`) at the
+    addresses `os.persistent` names and zero elsewhere, as a loader hands over a disk a previous
+    deployment left there. -/
 def SState.start (os : Os) : SState :=
-  ⟨fun j => if j = 0 then some (Thread.start os.startRegs os.startFlags) else none, fun _ => 0, fun _ => 0, [], 0, (0,
+  ⟨fun j => if j = 0 then some (Thread.start os.startRegs os.startFlags) else none,
+    fun a => if os.persistent a then os.startDurable a % 256 else 0,
+    fun a => if os.persistent a then os.startDurable a % 256 else 0, [], 0, (0,
     0), [], [], [], [], []⟩
 
 /-- The bytes `b` with the byte at `a` set to `v`. -/

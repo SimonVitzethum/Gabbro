@@ -49,6 +49,7 @@ theorem agree_all {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR
      budgetsMet := agree_budgetsMet hR
      required := agree_required hR hR.guar.required.2
      crashConsistent := agree_crashConsistent hR
+<<<<<<< HEAD
      lockExclusive := reading_lockExclusive hR.guar.lockDiscipline (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic) dom
      readsFrom := reading_readsFrom hR.origin hR.guar.memorySafe hR.hb
         (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic)
@@ -60,6 +61,15 @@ theorem agree_all {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR
     agree_sharesConfined hR, agree_holdWithin hR, agree_releases hrel, agree_typed hR.guar.memorySafe (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic),
     agree_protocolsKept hR hprot, agree_reach hreach, agree_askOnce hR.guar.askProvenance (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic),
     agree_spawnsConfined hR.guar.confinement hR.guar.outsideCleared (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic), agree_lockRanked hR, agree_erasesOrdered hR⟩
+=======
+     lockExclusive := reading_lockExclusive hR.guar.lockDiscipline dom
+     readsFrom := reading_readsFrom hR.origin hR.guar.memorySafe hR.hb },
+    agree_memoryWithin hR, agree_storesWithinLabel hR.guar.memorySafe hR.guar.noDownFlow,
+    agree_clauses hR.guar.clausesHold, agree_outsideCleared hR.guar.confinement hR.guar.outsideCleared,
+    agree_sharesConfined hR, agree_holdWithin hR, agree_releases hrel, agree_typed hR,
+    agree_protocolsKept hR hprot, agree_reach hreach, agree_askOnce hR.guar.askProvenance,
+    agree_spawnsConfined hR.guar.confinement hR.guar.outsideCleared, agree_lockRanked hR, agree_erasesOrdered hR⟩
+>>>>>>> 8dec99d5775850f5a825f23b7da6f79d15f25466
 
 /-- Every run of A with its guarantees is, read as events, an execution of B. -/
 theorem aRunsAreBExecutions : ARunsAreBExecutionsAussage := by
