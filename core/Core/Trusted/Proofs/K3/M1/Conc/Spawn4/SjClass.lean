@@ -152,6 +152,7 @@ theorem implStep_sj_class {M : CodeModel} (hE : M.elaborate = elaborateText) {h 
         exact Gabbro.Core.Goal.M1.Ac.ctlLab_atJoin_zero hbook1
       have hro : readsOthers (M.code p_spawnjoin) u
           (.act 1 (some (.endCtx 1 shp)) true d cell wt false) = false := rfl
+      rw [hshp0] at hro
       rw [hl, he']
       simp only [Option.map_some, CEv.untimed, Option.map_some, Step.untimed, sjEndLabel, hro, hshp0]
     · apply Or.inr; apply Or.inr; apply Or.inr; apply Or.inr; apply Or.inr; apply Or.inl
