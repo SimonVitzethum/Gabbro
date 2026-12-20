@@ -338,9 +338,6 @@ theorem xCell_guarantees {o : Gabbro.Core.Ref.Ctx → Bool} : ∀ j, j < guarant
   intro j hj
   have hj' : j < 19 := hj
   interval_cases j
-  · intro i hi
-    rcases xCell_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
-
 /-- The cell run keeps every one of the nineteen guarantees of B. -/
 theorem xCell_guarantees {o : Gabbro.Core.Ref.Ctx → Bool} : ∀ j, j < guaranteeCount →
     (GuaranteeList (xCell lbl wl ly) (some 0) (fun _ => some 0) (fun _ => true) o)[j]! := by
