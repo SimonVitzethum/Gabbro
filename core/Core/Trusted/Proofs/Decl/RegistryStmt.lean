@@ -1,6 +1,7 @@
 module
 
 public import Core.Trusted.Decl.PrintText
+public import Core.Trusted.Proofs.Decl.ParseStmt
 
 public import Core.Trusted.Proofs.Decl.PrintTextTheorems
 
@@ -199,11 +200,5 @@ def registryEntry_preempt : RegistryEntry `Gabbro.Core.Ref.Stmt.preempt (stmtSch
 
 def registryEntry_allocP : RegistryEntry `Gabbro.Core.Ref.Stmt.allocP (stmtSchema `Gabbro.Core.Ref.Stmt.allocP) :=
   ⟨.surface (fun {k} {st} {pages} {label} {purpose} hs => parseStmt_printStmt hs) (fun {names : List (List Char)} {k} {st} {pages} {label} {purpose} => rfl) stmtTextPrintable_allocP, (fun {names : List (List Char)} {k} {st} {pages} {label} {purpose} htxt => parseElaborate_printStmt htxt names), (fun {names : List (List Char)} {k} {st} {pages} {label} {purpose} htxt j => ⟨fun h => by rw [parseElaborate_printStmt htxt names, h], fun h => Option.some.inj ((parseElaborate_printStmt htxt names).symm.trans h)⟩), (fun {k} {st} {pages} {label} {purpose} htxt => parseLine_printStmt htxt), (fun {names : List (List Char)} {k} {st} {pages} {label} {purpose} htxt => ⟨_, rfl, parseElaborate_printStmt htxt names⟩), (fun {names : List (List Char)} {k} {st} {pages} {label} {purpose} htxt j h => Option.some.inj ((parseElaborate_printStmt htxt names).symm.trans h)), stmtPrintable_allocP⟩
-
-/-- The parse relation of the framework: a word list parses to a form when the dispatch reads it so.
-    Each surface constructor that enters adds its rule here as the parse function gains its arm; the
-    skeleton forms are already all present, so the relation is total on their word lists. -/
-def ParseStmt (words : List (List Char)) (s : Stmt) : Prop :=
-  parseLineWords words = some s
 
 end Gabbro.Core.Ref
