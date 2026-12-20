@@ -42,7 +42,7 @@ def SjInv (u : CSys) : Prop :=
   ((u.ctl 0).pc = pSpawnJoinD.length + 3 ∨ (u.ctl 0).pc = pSpawnJoinD.length + 4 ∨ (u.ctl 0).pc = pSpawnJoinD.length + 5 ∨ (u.ctl 0).pc = pSpawnJoinD.length + 6 ∨
     (u.ctl 0).pc = pSpawnJoinD.length + 8 ∨ (u.ctl 0).pc = pSpawnJoinD.length + 9 → u.ref.started 1 = true) ∧
   (u.ctl 1).pc = pSpawnJoinD.length + 7 ∧ (∀ c, c ≠ 0 ∧ c ≠ 1 → (u.ctl c).pc = pSpawnJoinD.length) ∧
-  ∀ c r, (u.ctl c).reg r = (if c = 0 ∧ r = 0 ∧ (u.ctl 0).pc ≠ 4 then 1 else 0) ∧
+  ∀ c r, (u.ctl c).reg r = (if c = 0 ∧ r = 0 ∧ (u.ctl 0).pc ≠ pSpawnJoinD.length then 1 else 0) ∧
     (u.ctl c).lab r = 0 ∧ (u.ctl c).rel r = false ∧ (u.ctl c).cap r = noCap ∧
     (u.ctl c).msg r = none ∧ (u.ctl c).capLab r = 0 ∧ (u.ctl c).msgLab r = 0 ∧
     (u.ctl c).taken r = 0 ∧ (u.ctl c).ctl = []
@@ -131,9 +131,9 @@ theorem sjInv_init : SjInv (codeInit (elaborateText p_spawnjoin)
   · intro c r
     have hreg : (Ctl.init (elaborateText p_spawnjoin) c).reg r = 0 := rfl
     refine ⟨?_, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
-    show (0 : Nat) = (if c = 0 ∧ r = 0 ∧ (Ctl.init (elaborateText p_spawnjoin) 0).pc ≠ 4
+    show (0 : Nat) = (if c = 0 ∧ r = 0 ∧ (Ctl.init (elaborateText p_spawnjoin) 0).pc ≠ pSpawnJoinD.length
       then 1 else 0)
-    by_cases hcond : c = 0 ∧ r = 0 ∧ (Ctl.init (elaborateText p_spawnjoin) 0).pc ≠ 4
+    by_cases hcond : c = 0 ∧ r = 0 ∧ (Ctl.init (elaborateText p_spawnjoin) 0).pc ≠ pSpawnJoinD.length
     · exact (hcond.2.2 hpc0).elim
     · simp only [hcond, ↓reduceIte]
 
