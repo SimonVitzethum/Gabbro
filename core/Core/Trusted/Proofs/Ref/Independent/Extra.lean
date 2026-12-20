@@ -42,6 +42,7 @@ theorem stores_of_noDownFlow {init : State} {run : Run} (h : NoDownFlow init run
   have hm := h k st hk
   cases st with
   | access c via ev a d => exact hm
+  | devWrite c via ev => exact hm
   | _ => exact True.intro
 
 theorem reads_of_faithful {init : State} {run : Run} (h : Faithful init run) : ReadsFromRealRun init run := by
