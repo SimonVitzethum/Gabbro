@@ -206,34 +206,38 @@ theorem agree_outsideCleared {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run
     rcases hform with ⟨a, shp, ha⟩ | ⟨shp, ha⟩
     · cases ha
       obtain ⟨_, cell, hcell, hstL, hgen⟩ := hc
-      obtain ⟨_, hf, hkey, hpage⟩ := ho.1 hout
-      refine ⟨?_, fun lb hlb => ?_, fun a size owner l purpose hcr => hkey cell hcell (key_read (Nat.le_of_lt hk) hres hcell hgen hcr),
-        fun a size owner l k purpose hcr => (by
-          rw [size_read (Nat.le_of_lt hk) hres hcell hgen hcr]
-          exact hpage cell hcell)⟩
-      · obtain ⟨n, c', o, k, p, du, shp, _, hev⟩ := cells_created dom run hres i (Nat.le_of_lt hk) cap.loc cell hcell
-        rw [← hgen] at hev
-        exact ⟨n, cell.size, o, cell.label, k, p, c', du, cell.layout, shp, hev⟩
-      rw [hcell] at hf
-      rw [cellLabel_read (Nat.le_of_lt hk) hres hcell hgen (by rw [hstL]; decide) lb hlb]
-      exact hf
+      rcases hout with hout | hout
+      · obtain ⟨_, hf, hkey, hpage⟩ := ho.1 (Or.inl hout)
+        refine ⟨?_, fun lb hlb => ?_, fun a size owner l purpose hcr => hkey cell hcell (key_read (Nat.le_of_lt hk) hres hcell hgen hcr),
+          fun a size owner l k purpose hcr => (by
+            rw [size_read (Nat.le_of_lt hk) hres hcell hgen hcr]
+            exact hpage cell hcell)⟩
+        · obtain ⟨n, c', o, k, p, du, shp, _, hev⟩ := cells_created dom run hres i (Nat.le_of_lt hk) cap.loc cell hcell
+          rw [← hgen] at hev
+          exact ⟨n, cell.size, o, cell.label, k, p, c', du, cell.layout, shp, hev⟩
+        rw [hcell] at hf
+        rw [cellLabel_read (Nat.le_of_lt hk) hres hcell hgen (by rw [hstL]; decide) lb hlb]
+        rwa [if_pos hout] at hf
+      · cases hout
     · cases ha
   | share c' d' cap shp' =>
     rcases hform with ⟨a, shp, ha⟩ | ⟨shp, ha⟩
     · cases ha
     · cases ha
       obtain ⟨_, cell, hcell, hstL, hgen⟩ := hc
-      obtain ⟨_, hf, hkey, hpage⟩ := ho.1 hout
-      refine ⟨?_, fun lb hlb => ?_, fun a size owner l purpose hcr => hkey cell hcell (key_read (Nat.le_of_lt hk) hres hcell hgen hcr),
-        fun a size owner l k purpose hcr => (by
-          rw [size_read (Nat.le_of_lt hk) hres hcell hgen hcr]
-          exact hpage cell hcell)⟩
-      · obtain ⟨n, c', o, k, p, du, shp, _, hev⟩ := cells_created dom run hres i (Nat.le_of_lt hk) cap.loc cell hcell
-        rw [← hgen] at hev
-        exact ⟨n, cell.size, o, cell.label, k, p, c', du, cell.layout, shp, hev⟩
-      rw [hcell] at hf
-      rw [cellLabel_read (Nat.le_of_lt hk) hres hcell hgen (by rw [hstL]; decide) lb hlb]
-      exact hf
+      rcases hout with hout | hout
+      · obtain ⟨_, hf, hkey, hpage⟩ := ho.1 (Or.inl hout)
+        refine ⟨?_, fun lb hlb => ?_, fun a size owner l purpose hcr => hkey cell hcell (key_read (Nat.le_of_lt hk) hres hcell hgen hcr),
+          fun a size owner l k purpose hcr => (by
+            rw [size_read (Nat.le_of_lt hk) hres hcell hgen hcr]
+            exact hpage cell hcell)⟩
+        · obtain ⟨n, c', o, k, p, du, shp, _, hev⟩ := cells_created dom run hres i (Nat.le_of_lt hk) cap.loc cell hcell
+          rw [← hgen] at hev
+          exact ⟨n, cell.size, o, cell.label, k, p, c', du, cell.layout, shp, hev⟩
+        rw [hcell] at hf
+        rw [cellLabel_read (Nat.le_of_lt hk) hres hcell hgen (by rw [hstL]; decide) lb hlb]
+        rwa [if_pos hout] at hf
+      · cases hout
   | _ => rcases hform with ⟨a, shp, ha⟩ | ⟨shp, ha⟩ <;> cases ha
   intro i c d h shp he houtc hout
   obtain ⟨hk, hstep⟩ := reading_at (he : (readRun (State.empty dom dR) [] run)[i]? = _)
