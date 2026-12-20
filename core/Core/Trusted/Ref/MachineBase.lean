@@ -133,8 +133,6 @@ structure Snap where
   durRegion : Option (Nat × Nat) := none
   shapeLab : Label := 0
   archElapsed : Domain → Nat := fun _ => 0
-  devCache : List (Loc × Nat × Nat) := []
-  devPending : List (Ctx × Event) := []
   ctl : Ctx → Ctl
   uarch : Nat → Nat
 
@@ -478,8 +476,6 @@ def Snap.ofState (s : State) (ctl : Ctx → Ctl) (uarch : Nat → Nat) : Snap wh
   durRegion := s.durRegion
   shapeLab := s.shapeLab
   archElapsed := s.archElapsed
-  devCache := s.devCache
-  devPending := s.devPending
   ctl := ctl
   uarch := uarch
 
