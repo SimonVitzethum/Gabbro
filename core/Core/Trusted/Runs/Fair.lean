@@ -10,8 +10,7 @@ public import Core.Trusted.Ref.Reach
   not hidden behind a crash). A context is enabled in a state when it can act there. Hardware and host are
   fair when every context that is enabled again and again also acts again and again (strong fairness).
   Fairness says nothing about the outside: it answers, writes and crashes as it likes, only it cannot keep
-  an enabled context from acting forever; the one hardware act it also owes is the drain of a queued
-  device write that never leaves the queue (`FairRun`'s second conjunct). A context advances when it takes a synchronising step (a lock, a
+  an enabled context from acting forever. A context advances when it takes a synchronising step (a lock, a
   join, a spawn, its end, a send, a question, passing a handle) or waits for the outside, directly for an
   answer or through a chain of locks and joins that ends at a context waiting for an answer.
 -/
@@ -39,15 +38,9 @@ def ActsAt (label : Nat → Option CEv) (n : Nat) (c : Ctx) : Prop :=
   ∃ r v d cell w rd, label n = some (.act c r v d cell w rd)
 
 /-- Hardware and host are fair on the run: every context that is enabled at infinitely many steps acts at
-    infinitely many steps, and on hardware without coherent DMA a queued device write that stays
-    queued at its word from some step on is drained at some later step (the drain is a hardware act,
-    like the crash, and fairness owes it beside the contexts: without it a program waiting on
-    drained device data could wait for ever on a fair run). -/
+    infinitely many steps. -/
 def FairRun (code : Code) (decl : Decl) (hw : Hw) (state : Nat → CSys) (label : Nat → Option CEv) : Prop :=
-  (∀ c, (∀ n, ∃ m, n ≤ m ∧ Enabled code decl hw (state m) c) → ∀ n, ∃ m, n ≤ m ∧ ActsAt label m c) ∧
-  ∀ l n, hw.dmaCoherent = false →
-    (∀ m, n ≤ m → ∃ c via ev, (c, via, ev) ∈ (state m).ref.devPending ∧ ev.loc = l) →
-    ∃ m, n ≤ m ∧ label m = some (.env (.drainDev l))
+  ∀ c, (∀ n, ∃ m, n ≤ m ∧ Enabled code decl hw (state m) c) → ∀ n, ∃ m, n ≤ m ∧ ActsAt label m c
 
 /-- Context `c` waits for the outside in `u`: its next instruction takes a message of a question it asked in this start
 more often than answers to it have arrived, and of which it has received none since it last took into that register (by
