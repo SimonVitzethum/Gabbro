@@ -39,7 +39,7 @@ def drawS (ch : SChoice) : Option (List Nat) :=
   | _ => none
 /-- The step a pick becomes with the draw `d`: a random question answered with `d`. Where the thread
     the call names does not exist there is no call step to answer: the payload is still the draw `d`
-    (never the adversary's unverändert payload) and the state stands, so weights hold even off the
+    (never the adversary's unchanged payload) and the state stands, so weights hold even off the
     support of a valid adversary, which never makes such a pick. -/
 def fillS (h : List SChoice) (ch : SChoice) (d : Nat) : SChoice :=
   match ch.1 with
