@@ -358,7 +358,7 @@ theorem word_lt_take {code : Code} {decl : Decl} {hw : Hw} :
     · have hblock : u₀.ref.after (CEv.emit e) = u₁.ref := by
         cases hst with
         | @act c ins ro l _ _ _ _ _ hx =>
-          cases ro <;> simp only [State.after, CEv.emit, State.charge, Step.apply, applyOpt, Option.toList_none, Option.toList_some, List.nil_append, List.foldl_cons, List.foldl_nil] <;> rfl
+          cases ro <;> simp only [State.after, CEv.emit, State.charge, Step.apply, applyOpt, Option.toList_none, Option.toList_some, List.nil_append, List.foldl_append, List.foldl_cons, List.foldl_nil] <;> rfl
         | _ => simp only [State.after, CEv.emit, State.charge, Step.apply, List.foldl_cons, List.foldl_nil, List.foldl_nil]
       have htake : (emitted CEv.emit (e :: es)).take i =
           CEv.emit e ++ (emitted CEv.emit es).take (i - (CEv.emit e).length) := by
