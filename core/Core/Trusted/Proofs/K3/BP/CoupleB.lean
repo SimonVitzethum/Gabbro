@@ -225,6 +225,7 @@ theorem thread_couple {hw : Hw} (hc : hw.cpuFaults = false) {z z' : Execution} {
                                   rcases bPhase_tick_post ht2s hown3 htk3 with ⟨hp2, -, hpc2'⟩ | ⟨hp2, -, hpc2'⟩ | ⟨hp2, -, hpc2'⟩ <;>
                                   simp only [BRel, hp1, hp2] <;>
                                   first
+                                    | exact True.intro
                                     | exact Or.inl True.intro
                                     | (rw [hpc2s''] at hpc2'; exact absurd hpc2' (by decide))
                                     | (rw [hpc1v] at hpc1'; exact absurd hpc1' (by decide)))
@@ -291,6 +292,7 @@ theorem thread_couple {hw : Hw} (hc : hw.cpuFaults = false) {z z' : Execution} {
                                   rcases bPhase_tick_post ht2s hown3 htk3 with ⟨hp2, -, hpc2'⟩ | ⟨hp2, -, hpc2'⟩ | ⟨hp2, -, hpc2'⟩ <;>
                                   simp only [BRel, hp1, hp2] <;>
                                   first
+                                    | exact True.intro
                                     | exact Or.inl True.intro
                                     | (rw [hpc2s''] at hpc2'; exact absurd hpc2' (by decide))
                                     | (rw [hpc1v] at hpc1'; exact absurd hpc1' (by decide)))
@@ -309,6 +311,7 @@ theorem thread_couple {hw : Hw} (hc : hw.cpuFaults = false) {z z' : Execution} {
                                   rcases bPhase_tick_post ht2s hown3 htk3 with ⟨hp2, -, hpc2'⟩ | ⟨hp2, -, hpc2'⟩ | ⟨hp2, -, hpc2'⟩ <;>
                                   simp only [BRel, hp1, hp2] <;>
                                   first
+                                    | exact True.intro
                                     | exact Or.inl True.intro
                                     | (rw [hpc2s''] at hpc2'; exact absurd hpc2' (by decide))
                                     | (rw [hpc1v] at hpc1'; exact absurd hpc1' (by decide)))
@@ -346,6 +349,7 @@ theorem thread_couple {hw : Hw} (hc : hw.cpuFaults = false) {z z' : Execution} {
                         rcases bPhase_tick_post ht2 hown2 htk2 with ⟨hp2, -, hpc2'⟩ | ⟨hp2, -, hpc2'⟩ | ⟨hp2, -, hpc2'⟩ <;>
                         simp only [BRel, hp1, hp2] <;>
                         first
+                          | exact True.intro
                           | exact Or.inl True.intro
                           | (rw [hpc2v] at hpc2'; exact absurd hpc2' (by decide))
                           | (rw [hpc1v] at hpc1'; exact absurd hpc1' (by decide)))
@@ -370,6 +374,7 @@ theorem thread_couple {hw : Hw} (hc : hw.cpuFaults = false) {z z' : Execution} {
                         rcases bPhase_tick_post ht2 hown2 htk2 with ⟨hp2, -, hpc2'⟩ | ⟨hp2, -, hpc2'⟩ | ⟨hp2, -, hpc2'⟩ <;>
                         simp only [BRel, hp1, hp2] <;>
                         first
+                          | exact True.intro
                           | exact Or.inl True.intro
                           | (rw [hpc2v] at hpc2'; exact absurd hpc2' (by decide))
                           | (rw [hpc1v] at hpc1'; exact absurd hpc1' (by decide)))
@@ -394,6 +399,7 @@ theorem thread_couple {hw : Hw} (hc : hw.cpuFaults = false) {z z' : Execution} {
                         rcases bPhase_tick_post ht2 hown2 htk2 with ⟨hp2, -, hpc2'⟩ | ⟨hp2, -, hpc2'⟩ | ⟨hp2, -, hpc2'⟩ <;>
                         simp only [BRel, hp1, hp2] <;>
                         first
+                          | exact True.intro
                           | exact Or.inl True.intro
                           | (rw [hpc2v] at hpc2'; exact absurd hpc2' (by decide))
                           | (rw [hpc1v] at hpc1'; exact absurd hpc1' (by decide)))
@@ -412,6 +418,7 @@ theorem thread_couple {hw : Hw} (hc : hw.cpuFaults = false) {z z' : Execution} {
                         rcases bPhase_tick_post ht2 hown2 htk2 with ⟨hp2, -, hpc2'⟩ | ⟨hp2, -, hpc2'⟩ | ⟨hp2, -, hpc2'⟩ <;>
                         simp only [BRel, hp1, hp2] <;>
                         first
+                          | exact True.intro
                           | exact Or.inl True.intro
                           | (rw [hpc2v] at hpc2'; exact absurd hpc2' (by decide))
                           | (rw [hpc1v] at hpc1'; exact absurd hpc1' (by decide)))
