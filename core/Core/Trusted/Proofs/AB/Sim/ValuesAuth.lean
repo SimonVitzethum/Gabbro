@@ -42,10 +42,10 @@ structure EmitCtx (s : State) (c : Ctx) (evs pre : List Ev) (domB : Ctx → Nat)
   cells : ∀ b, (Execution.ofList evs domB dR).cellsAt τ b =
     (s.cells b).map fun c => (c.size, c.gen, c.state)
   startedB : ∀ c', s.started c' = true → c' = 0 ∨ ∃ k c0 d, evs[k]? = some (.spawn c0 c' d) ∧ k < τ ∧
-      ∀ m, k < m → m < τ → evs[m]? ≠ some .crash
+      ∀ m, k < m → m < τ → evs[m]? ≠ some .crash ∧ evs[m]? ≠ some .crashWarm
   endedB : ∀ c', s.ended c' = false → ∀ e shp, e < τ →
       (evs[e]? = some (.endCtx c' shp) ∨ ∃ c0 hs shp, evs[e]? = some (.preempt c0 c' hs shp)) →
-        ∃ k, e ≤ k ∧ k < τ ∧ evs[k]? = some .crash
+        ∃ k, e ≤ k ∧ k < τ ∧ (evs[k]? = some .crash ∨ evs[k]? = some .crashWarm)
   shapeEq : s.shapeLab = (Execution.ofList evs domB dR).shapeAt τ
   createdLab : ∀ cap, (Execution.ofList evs domB dR).createdLabelAt (toHandle cap) τ =
       cellLabel s cap

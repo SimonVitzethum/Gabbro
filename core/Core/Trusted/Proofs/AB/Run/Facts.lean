@@ -58,7 +58,7 @@ theorem evsFrom_head {x : Execution} {c : Ctx} (hdom : ∀ i, (x.event i).isSome
 theorem started_origin (dom : Ctx → Domain) (run : Run) (c : Ctx) (hc : c ≠ 0)
     (hres : ∀ snap : Snap, .restore snap ∉ run) :
     ∀ n, n ≤ run.length → ((State.empty dom dR).after (run.take n)).started c = true →
-      ∃ k c0 d, k < n ∧ run[k]? = some (.spawn c0 c d) ∧ ∀ m, k < m → m < n → run[m]? ≠ some .crash := by
+      ∃ k c0 d, k < n ∧ run[k]? = some (.spawn c0 c d) ∧ ∀ m, k < m → m < n → run[m]? ≠ some .crash ∧ run[m]? ≠ some .crashWarm := by
   intro n
   induction n with
   | zero =>
@@ -69,15 +69,16 @@ theorem started_origin (dom : Ctx → Domain) (run : Run) (c : Ctx) (hc : c ≠ 
     intro hn h
     have hnl : n < run.length := by omega
     rw [after_succ _ run hnl] at h
-    have hext : ∀ k, (∀ m, k < m → m < n → run[m]? ≠ some .crash) → run[n] ≠ .crash →
-        ∀ m, k < m → m < n + 1 → run[m]? ≠ some .crash := by
-      intro k hk hnc m h1 h2 hm
+    have hext : ∀ k, (∀ m, k < m → m < n → run[m]? ≠ some .crash ∧ run[m]? ≠ some .crashWarm) →
+        run[n] ≠ .crash → run[n] ≠ .crashWarm →
+        ∀ m, k < m → m < n + 1 → run[m]? ≠ some .crash ∧ run[m]? ≠ some .crashWarm := by
+      intro k hk hnc hncw m h1 h2
       rcases Nat.lt_or_ge m n with hlt | hge
-      · exact hk m h1 hlt hm
+      · exact hk m h1 hlt
       · have hmn : m = n := by omega
         subst hmn
-        rw [List.getElem?_eq_getElem hnl] at hm
-        exact hnc (Option.some.inj hm)
+        rw [List.getElem?_eq_getElem hnl]
+        exact ⟨hnc, hncw⟩
     cases hr : run[n] with
     | spawn c0 c' d =>
       by_cases hcc : c = c'
@@ -87,8 +88,12 @@ theorem started_origin (dom : Ctx → Domain) (run : Run) (c : Ctx) (hc : c ≠ 
         have h' : (if c = c' then true else ((State.empty dom dR).after (run.take n)).started c) = true := h
         rw [if_neg hcc] at h'
         obtain ⟨k, c1, d1, hk, hrk, hnk⟩ := ih (by omega) h'
-        exact ⟨k, c1, d1, by omega, hrk, hext k hnk (by rw [hr]; intro h; cases h)⟩
+        exact ⟨k, c1, d1, by omega, hrk, hext k hnk (by rw [hr]; intro h; cases h) (by rw [hr]; intro h; cases h)⟩
     | crash =>
+      rw [hr] at h
+      have : decide (c = 0) = true := h
+      exact absurd (decide_eq_true_iff.mp this) hc
+    | crashWarm =>
       rw [hr] at h
       have : decide (c = 0) = true := h
       exact absurd (decide_eq_true_iff.mp this) hc
@@ -96,7 +101,7 @@ theorem started_origin (dom : Ctx → Domain) (run : Run) (c : Ctx) (hc : c ≠ 
     | _ =>
       rw [hr] at h
       obtain ⟨k, c1, d1, hk, hrk, hnk⟩ := ih (by omega) h
-      exact ⟨k, c1, d1, by omega, hrk, hext k hnk (by rw [hr]; intro h; cases h)⟩
+      exact ⟨k, c1, d1, by omega, hrk, hext k hnk (by rw [hr]; intro h; cases h) (by rw [hr]; intro h; cases h)⟩
 
 /-- A context other than `0` that no earlier step spawns is not started: machine A starts a context
     other than `0` only by a spawn, so without a spawn it has no program steps (an acting step of a
@@ -123,7 +128,7 @@ theorem ended_crash_origin (dom : Ctx → Domain) (run : Run) (c : Ctx)
     (hres : ∀ snap : Snap, .restore snap ∉ run) :
     ∀ n, n ≤ run.length → ((State.empty dom dR).after (run.take n)).ended c = false →
       ∀ e shp, e < n → (run[e]? = some (.endCtx c shp) ∨ ∃ c0 shp, run[e]? = some (.preempt c0 c shp)) →
-        ∃ k, e ≤ k ∧ k < n ∧ run[k]? = some .crash := by
+        ∃ k, e ≤ k ∧ k < n ∧ (run[k]? = some .crash ∨ run[k]? = some .crashWarm) := by
   intro n
   induction n with
   | zero =>
@@ -136,7 +141,9 @@ theorem ended_crash_origin (dom : Ctx → Domain) (run : Run) (c : Ctx)
     rcases Nat.lt_or_ge e n with hen | hen
     · cases hr : run[n] with
       | crash =>
-          exact ⟨n, by omega, by omega, by rw [List.getElem?_eq_getElem hnl, hr]⟩
+          exact ⟨n, by omega, by omega, Or.inl (by rw [List.getElem?_eq_getElem hnl, hr])⟩
+      | crashWarm =>
+          exact ⟨n, by omega, by omega, Or.inr (by rw [List.getElem?_eq_getElem hnl, hr])⟩
       | endCtx c' shp =>
           by_cases hcc : c = c'
           · subst hcc

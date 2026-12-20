@@ -95,7 +95,7 @@ theorem readX_executionOf {code : Code} {decl : Decl} {hw : Hw} {dom : Ctx → D
     have hmp := hR.hb _ _ h2
     have hml : m < (emitted CEv.emit es).length := by omega
     obtain ⟨_, hme⟩ := reading_at hm
-    exact hnk m hkm hmp (by rw [List.getElem?_eq_getElem hml, readStep_crash_inv hme.symm])
+    exact (hnk m hkm hmp).1 (by rw [List.getElem?_eq_getElem hml, readStep_crash_inv hme.symm])
   · intro hc p hp
     obtain ⟨_, hpe, hpm⟩ := (mem_evsFrom hdom _ 0 rfl p).mp hp
     rcases mine_iff.mp hpm with hpc | hpcr
