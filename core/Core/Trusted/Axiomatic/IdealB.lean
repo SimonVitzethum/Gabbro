@@ -115,7 +115,7 @@ def ContinuesUntimed (E : Execution → Prop) (outside : Ctx → Bool) (dur : Op
 def Ev.touchesAt (e : Ev) (a : Nat) : Bool :=
   match e with
   | .alloc _ base size .. => decide (base ≤ a ∧ a < base + size)
-  | .free _ h _ _ | .erase _ h | .persist _ h | .quarantine _ h shp | .revoke _ h shp | .protect _ h
+  | .free _ h _ _ | .erase _ h | .persist _ h | .quarantine _ h shp | .revoke _ h shp | .protect _ h _
     | .grant _ _ h _ _ | .share _ _ h _ => h.base ≤ a
   | .access _ ev _ _ => ev.loc == a
   | .crypto _ key nonce .. => key.base ≤ a ||
@@ -130,7 +130,7 @@ def Ev.touchesAt (e : Ev) (a : Nat) : Bool :=
 def Ev.probeTouchesEv (p x : Ev) : Bool :=
   match p with
   | .spec c .. => match x with
-    | .recv d _ | .glitch d .. | .protect d _ | .switchDomain d _ shp | .endCtx d shp => d == c
+    | .recv d _ | .glitch d .. | .protect d _ _ | .switchDomain d _ shp | .endCtx d shp => d == c
     | .grant _ d _ _ _ | .share _ d _ _ | .spawn _ d _ => d == c
     | .access _ e .. => e.kind.writes
     | .alloc .. | .free .. | .erase .. | .persist .. | .quarantine .. | .revoke .. | .crypto ..
