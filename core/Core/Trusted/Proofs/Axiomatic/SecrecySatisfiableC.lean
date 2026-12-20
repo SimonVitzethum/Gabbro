@@ -269,7 +269,7 @@ theorem executionOf_erfuellbar :
       · intro a b b1 s1 g1 o1 l1 k1 p1 b2 s2 g2 o2 l2 k2 p2 hcr
         obtain ⟨_, _, _, _, hev⟩ := hcr
         exact (enone a _ hev).elim
-    · intro a b _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ ha hb
+    · intro a b _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ ha hb
       exact (enone a _ ha).elim
     · intro j h e a d _ hacc
       exact (enone j _ hacc).elim
