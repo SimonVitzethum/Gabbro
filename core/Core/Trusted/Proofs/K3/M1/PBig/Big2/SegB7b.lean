@@ -75,7 +75,7 @@ theorem act_cryptoF2 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw}
       u.uarch 0 w,
       u.timeline ++ [(0, u.ref.dom 0, d)]⟩ := by
     unfold PBigFailAt
-    refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+    refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, fun h => absurd h (by omega)⟩
     · intro h
       exact absurd h (by intro hh; simp only [pBigBase_eq] at hh; omega)
     · intro h
@@ -212,7 +212,7 @@ theorem act_cryptoF2 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw}
     refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ?_))))))))))
     refine ⟨((u.ctl 0).atJoin (elaborateText p_big)).cap 2, d, _, rfl, ?_, ?_⟩
     · exact husable3
-    · exact hwrite3
+    · exact Or.inl hwrite3
 /-- Act classification at program counter `21` of `p_big`: freeing the data cell. -/
 theorem act_cryptoF1 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} {u : CSys}
     {c : Ctx} {i : Instr} {r : Option Step} {l : Ctl} {d w : Nat} {rd : Bool}
@@ -350,5 +350,5 @@ theorem act_cryptoF1 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw}
     refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ?_))))))))))
     refine ⟨((u.ctl 0).atJoin (elaborateText p_big)).cap 1, d, _, rfl, ?_, ?_⟩
     · exact husable3
-    · exact hwrite3
+    · exact Or.inl hwrite3
 end Gabbro.Core.Goal.M1

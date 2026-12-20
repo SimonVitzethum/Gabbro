@@ -121,7 +121,7 @@ theorem act_allocFree17 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : 
                     p_big))).ctlLab))) u.ref.shapeLab)),
         upd u.uarch 0 w, u.timeline ++ [(0, u.ref.dom 0, d)]⟩ := by
       unfold PBigFailAt
-      refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+      refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, fun h => absurd h (by omega)⟩
       · intro _
         refine Or.inl ⟨?_, ?_⟩
         · show upd ((((((u.ctl 0).atJoin (elaborateText p_big))).withCap 1 noCap).withCapLab 1
@@ -247,7 +247,7 @@ theorem act_allocFree17 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : 
                         0).atJoin (elaborateText p_big))).ctlLab))) u.ref.shapeLab)),
         upd u.uarch 0 w, u.timeline ++ [(0, u.ref.dom 0, d)]⟩ := by
       unfold PBigFailAt
-      refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+      refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, fun h => absurd h (by omega)⟩
       · intro _
         refine Or.inr ⟨?_, ?_⟩
         · show upd (((((u.ctl 0).atJoin (elaborateText p_big))).withCap 1 ⟨base, (u.ref.cells base).elim 0 (fun cell0

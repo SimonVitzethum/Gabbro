@@ -96,7 +96,7 @@ theorem act_ctEqJump2 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw
           122}),
       upd u.uarch 0 w, u.timeline ++ [(0, u.ref.dom 0, d)]⟩ := by
     unfold PBigFailAt
-    refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+    refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, fun h => absurd h (by omega)⟩
     · intro h
       exact absurd h (by omega)
     · intro h
@@ -357,5 +357,5 @@ theorem act_ctEqF1 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} {
     refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ?_))))))))))
     refine ⟨((u.ctl 0).atJoin (elaborateText p_big)).cap 1, d, _, rfl, ?_, ?_⟩
     · exact husable3
-    · exact hwrite3
+    · exact Or.inl hwrite3
 end Gabbro.Core.Goal.M1

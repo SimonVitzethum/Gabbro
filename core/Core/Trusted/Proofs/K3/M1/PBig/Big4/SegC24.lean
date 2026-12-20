@@ -177,7 +177,7 @@ theorem act_ctEq87 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} {
     refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ?_))))))))))
     refine ⟨((u.ctl 0).atJoin (elaborateText p_big)).cap 1, d, _, rfl, ?_, ?_⟩
     · exact husable1
-    · exact hwrite1
+    · exact Or.inl hwrite1
 /-- Act classification at program counter `88` of `p_big`: freeing the second cell. -/
 theorem act_ctEq88 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} {u : CSys}
     {c : Ctx} {i : Instr} {r : Option Step} {l : Ctl} {d w : Nat} {rd : Bool}
@@ -313,7 +313,7 @@ theorem act_ctEq88 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} {
     refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ?_))))))))))
     refine ⟨((u.ctl 0).atJoin (elaborateText p_big)).cap 4, d, _, rfl, ?_, ?_⟩
     · exact husable4
-    · exact hwrite4
+    · exact Or.inl hwrite4
 /-- Act classification at the ctEq segment of `p_big`. -/
 theorem act_ctEq {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} {u : CSys}
     {c : Ctx} {i : Instr} {r : Option Step} {l : Ctl} {d w : Nat} {rd : Bool}

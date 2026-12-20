@@ -218,7 +218,7 @@ theorem pBig_instrCases_protect {M : CodeModel} (hM : M.elaborate = elaborateTex
     (hins : (M.code p_big).instr pc = some i) :
     (pc = pBigBase + 78 ∧ i = .const 0 512) ∨
     (pc = pBigBase + 79 ∧ i = .allocS 1 8 0 0 0 0 (fun _ => some (0, 1)) false) ∨
-    (pc = pBigBase + 80 ∧ i = .branch 8 (pBigBase + 82)) ∨ (pc = pBigBase + 81 ∧ i = .jump (pBigBase + 86)) ∨
+    (pc = pBigBase + 80 ∧ i = .branch 8 (pBigBase + 82)) ∨ (pc = pBigBase + 81 ∧ i = .jump (pBigBase + 87)) ∨
     (pc = pBigBase + 82 ∧ i = .const 2 7) ∨ (pc = pBigBase + 83 ∧ i = .const 3 0) ∨
     (pc = pBigBase + 84 ∧ i = .store 1 3 2 .sc 0 1 none) ∨ (pc = pBigBase + 85 ∧ i = .protect 1) := by
   obtain ⟨j, hjpc, hjlen, hieq⟩ := pBig_instrCases_at hM (seg := pBigProtectSeg) (off := 78)

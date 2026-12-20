@@ -167,5 +167,5 @@ theorem act_crypto14 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw}
     refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ?_))))))))))
     refine ⟨((u.ctl 0).atJoin (elaborateText p_big)).cap 2, d, _, rfl, ?_, ?_⟩
     · exact husablen
-    · exact hwriten
+    · exact Or.inl hwriten
 end Gabbro.Core.Goal.M1
