@@ -401,7 +401,7 @@ theorem temporal_drain_reloss_refutable :
     subst hg4
     have he4 : dmaDrainReLossEx.event 4 = some (.grant 0 1 ⟨0, 0, true⟩ none 0) := rfl
     rcases hg with ⟨_, _, _, _, _, _, _, _, hev, -⟩ | ⟨_, _, _, hev⟩ | ⟨_, _, hev⟩ |
-      ⟨_, hev, -, -, -⟩ | ⟨_, _, hev, -, -⟩
+      ⟨_, _shp, hev, -, -, -⟩ | ⟨_, _, _shp, hev, -, -⟩
     · rw [he4] at hev; cases hev
     · rw [he4] at hev; cases hev
     · rw [he4] at hev; cases hev
