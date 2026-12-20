@@ -331,7 +331,8 @@ def quarterB : Step → Bool
     | .endCtx c | .spawn .. | .join .. | .switchDomain .. | .clockRead .. | .crypto ..
     | .wrap .. | .lockAcquire .. | .lockRelease .. | .ask .. | .ctEq .. | .protect ..
     | .lockWait .. | .tick .. | .touch .. | .spec .. | .noise .. | .writeBack .. | .glitch ..
-    | .preempt .. | .allocFail .. | .devWrite .. | .drainDev .. | .flushDev .. => false
+    | .preempt .. | .allocFail .. | .devWrite .. | .drainDev .. | .flushDev ..
+    | .undRead .. | .undWrite .. | .undReg .. | .copyOut .. | .physObs .. | .restore .. => false
 
 /-- Whether a step is a wait, tick or touch step (proof splitting only). -/
 def fourthD : Step → Bool
@@ -341,7 +342,8 @@ def fourthD : Step → Bool
     | .wrap .. | .lockAcquire .. | .lockRelease .. | .ask .. | .ctEq .. | .protect ..
     | .fence .. | .revoke .. | .erase .. | .mark .. | .require .. | .persist .. | .crash
     | .clause .. | .share .. | .fault .. | .spec .. | .noise .. | .writeBack .. | .glitch ..
-    | .preempt .. | .allocFail .. | .devWrite .. | .drainDev .. | .flushDev .. => false
+    | .preempt .. | .allocFail .. | .devWrite .. | .drainDev .. | .flushDev ..
+    | .undRead .. | .undWrite .. | .undReg .. | .copyOut .. | .physObs .. | .restore .. => false
 
 /-- Whether a step is a timing or hardware step of the second half (proof splitting only). -/
 def thirdC : Step → Bool
