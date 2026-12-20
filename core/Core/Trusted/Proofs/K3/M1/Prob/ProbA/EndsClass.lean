@@ -44,9 +44,9 @@ theorem outside_ends_class {hw : Hw} (hf : hw.faults = false) {s : State} (hs : 
       exact hl
   · exact Or.inr (Or.inl rfl)
   · exact Or.inr (Or.inr ⟨_, rfl⟩)
-  · obtain ⟨c, ev, hm, -⟩ := hOut.2
-    rw [hpend] at hm
-    cases hm
+  · obtain ⟨c, ev, hm, hmem, -⟩ := hOut.2
+    rw [hpend] at hmem
+    cases hmem
 
 /-- The invariant is preserved by a successor with the same control and ended
     flags and at least the same received answers, over a core reference state. -/
