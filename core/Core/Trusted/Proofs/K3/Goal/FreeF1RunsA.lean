@@ -424,7 +424,7 @@ theorem f1_class_free_progNF {code : Code} {decl : Decl} {K Ls Ch : Nat}
     (hcode : ∀ pc i, code.instr pc = some i →
       (pc = K ∧ i = .send 0 0 Ls Ch false none) ∨ (pc = K + 1 ∧ i = .jump K))
     (hentry : ∀ c, code.entry c = K) (hout : ∀ c, decl.outside c = false)
-    {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
+    {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false) (hstable : h.stableHw = true)
     {s0 : CSys} (hinit : F1InvFree decl K s0)
     {es : List (Option CEv)} {u : CSys}
     (hr : ReachesBy (CStep code decl h) s0 es u) :
