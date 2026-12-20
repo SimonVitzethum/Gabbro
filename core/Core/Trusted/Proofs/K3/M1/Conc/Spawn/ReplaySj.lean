@@ -263,7 +263,6 @@ theorem replay_sj {h h' : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
                     cases hexec
                     injection hreq with hr2
                     injection hr2 with hr3
-                    exact hr3
                   | env ho =>
                     simp only [Option.some.injEq, reduceCtorEq] at hev
                   | spec =>
@@ -294,7 +293,6 @@ theorem replay_sj {h h' : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
                     cases hexec
                     injection hreq with hr2
                     injection hr2 with hr3
-                    exact hr3
                   | env ho =>
                     simp only [Option.some.injEq, reduceCtorEq] at hev
                   | spec =>
@@ -304,6 +302,7 @@ theorem replay_sj {h h' : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
                   | glitch =>
                     simp only [Option.some.injEq, reduceCtorEq] at hev
                 rw [h1]
+                exact Gabbro.Core.Goal.M1.Ac.ctlLab_atJoin_zero hbook1
               refine ⟨some (.act 1 (some (.endCtx 1 shp')) true d' cell' w' false) :: es'', v',
                 ReachesBy.cons _ hstep1' hr', hinv', hpcEq', hstartedEq', hendedEq', ?_⟩
               have hseg' : emitted CEv.emit
