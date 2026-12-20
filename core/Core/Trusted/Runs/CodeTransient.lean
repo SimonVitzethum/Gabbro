@@ -236,10 +236,10 @@ inductive CStep (code : Code) (decl : Decl) (hw : Hw) : CSys → Option CEv → 
             (hw.touch (u.uarch (hw.timingCell (u.ref.dom c))) i (touchOf (u.ctl c) l i)),
           u.timeline ++ [(c, (applyOpt u.ref r).dom c, hw.dur i (u.uarch (hw.timingCell (u.ref.dom c))) (ctlView (u.ctl
             c) i))]⟩
-  | env {u : CSys} {r : Step} {ctl' : Ctx → Ctl} {ua : Nat → Nat} :
+  | env {u : CSys} {r : Step} {ctl' : Ctx → Ctl} :
       OutsideStep decl hw hw.confined hw.faults hw.crashes u.ref r →
-      (r = .crash → RestartCtlOk code ctl') ∧ (r ≠ .crash → ctl' = u.ctl ∧ ua = u.uarch) →
-      CStep code decl hw u (some (.env r)) ⟨r.apply u.ref, ctl', ua, u.timeline⟩
+      (r = .crash → RestartCtlOk code ctl') ∧ (r ≠ .crash → ctl' = u.ctl) →
+      CStep code decl hw u (some (.env r)) ⟨r.apply u.ref, ctl', u.uarch, u.timeline⟩
   | spec {u : CSys} {c : Ctx} {pc n w ds : Nat} {sc : List TChoice} :
       ¬ CodeFinal decl u → decl.outside c = false → u.ref.started c = true → u.ref.ended c = false →
       pc = (u.ctl c).pc → n ≤ hw.specWindow →
