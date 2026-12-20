@@ -416,53 +416,45 @@ theorem seg_auxB {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false) {N 
         rw [hφs] at hnext0
         cases φ with
         | p0 =>
-          simp only [hφs] at hnext0
           exact seg_case_p0 hf hc ihmain ih hup hn hn1open hφ0 hφs hentry hopenInv hnoans hlen
             hpath hstep hpathrest hφstep actor_none actor_some hv_of_form hcr_of_form
             hnoans_snoc heq hlen' hopen_of_lab hnot mid_case tick_case touch_case crash_case
-            close_case env_case_seg spec_case hnext0
+            close_case env_case_seg spec_case (hφs ▸ hnext0)
         | pc1 =>
-          simp only [hφs] at hnext0
           exact seg_case_pc1 hf hc ihmain ih hup hn hn1open hφ0 hφs hentry hopenInv hnoans hlen
             hpath hstep hpathrest hφstep actor_none actor_some hv_of_form hcr_of_form
             hnoans_snoc heq hlen' hopen_of_lab hnot mid_case tick_case touch_case crash_case
-            close_case env_case_seg spec_case hnext0
+            close_case env_case_seg spec_case (hφs ▸ hnext0)
         | pc2 =>
-          simp only [hφs] at hnext0
           exact seg_case_pc2 hf hc ihmain ih hup hn hn1open hφ0 hφs hentry hopenInv hnoans hlen
             hpath hstep hpathrest hφstep actor_none actor_some hv_of_form hcr_of_form
             hnoans_snoc heq hlen' hopen_of_lab hnot mid_case tick_case touch_case crash_case
-            close_case env_case_seg spec_case hnext0
+            close_case env_case_seg spec_case (hφs ▸ hnext0)
         | ps0 =>
-          simp only [hφs] at hnext0
           exact seg_case_ps0 hf hc ihmain ih hup hn hn1open hφ0 hφs hentry hopenInv hnoans hlen
             hpath hstep hpathrest hx hstart hφstep actor_none actor_some hv_of_form hcr_of_form
             hnoans_snoc heq hlen' hopen_of_lab hnot mid_case tick_case touch_case crash_case
-            close_case env_case_seg spec_case hnext0
+            close_case env_case_seg spec_case (hφs ▸ hnext0)
         | ps1 =>
-          simp only [hφs] at hnext0
           exact seg_case_ps1 hf hc ihmain ih hup hn hn1open hφ0 hφs hentry hopenInv hnoans hlen
             hpath hstep hpathrest hφstep actor_none actor_some hv_of_form hcr_of_form
             hnoans_snoc heq hlen' hopen_of_lab hnot mid_case tick_case touch_case crash_case
-            close_case env_case_seg spec_case hnext0
+            close_case env_case_seg spec_case (hφs ▸ hnext0)
         | ps2 =>
-          simp only [hφs] at hnext0
           exact seg_case_ps2 hf hc ihmain ih hup hn hn1open hφ0 hφs hentry hopenInv hnoans hlen
             hpath hstep hpathrest hφstep actor_none actor_some hv_of_form hcr_of_form
             hnoans_snoc heq hlen' hopen_of_lab hnot mid_case tick_case touch_case crash_case
-            close_case env_case_seg spec_case hnext0
+            close_case env_case_seg spec_case (hφs ▸ hnext0)
         | pj1 =>
-          simp only [hφs] at hnext0
           exact seg_case_pj1 hf hc ihmain ih hup hn hn1open hφ0 hφs hentry hopenInv hnoans hlen
             hpath hstep hpathrest hφstep actor_none actor_some hv_of_form hcr_of_form
             hnoans_snoc heq hlen' hopen_of_lab hnot mid_case tick_case touch_case crash_case
-            close_case env_case_seg spec_case hnext0
+            close_case env_case_seg spec_case (hφs ▸ hnext0)
         | pj2 =>
-          simp only [hφs] at hnext0
           exact seg_case_pj2 hf hc ihmain ih hup hn hn1open hφ0 hφs hentry hopenInv hnoans hlen
             hpath hstep hpathrest hφstep actor_none actor_some hv_of_form hcr_of_form
             hnoans_snoc heq hlen' hopen_of_lab hnot mid_case tick_case touch_case crash_case
-            close_case env_case_seg spec_case hnext0
+            close_case env_case_seg spec_case (hφs ▸ hnext0)
       · by_cases hlab : lab = []
             · exact env_case_seg hrecv rfl (by
                 have h1 : e.readsAnswer = false := by
