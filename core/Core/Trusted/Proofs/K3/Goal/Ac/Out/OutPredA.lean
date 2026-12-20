@@ -337,7 +337,7 @@ theorem outStepPred_event {hw : Hw} (hpw : hw.pageWords ≠ 0)
       obtain ⟨houtc, -, hconfpath, hevctx2, -, -, hrf, hlab2, -, -, -, hreadval⟩ := hout
       obtain ⟨hheld1, hwriteimp, hpath⟩ := hconfpath hconf1
       rcases hpath with ⟨hnotrev, cellU, hcellU, hgenU, hpg, hrec⟩ |
-        ⟨hflushfalse, sz, hcache, hpgU⟩
+        ⟨hflushfalse, sz, hcache, hpgU, hlayoutU⟩
       · obtain ⟨hsizeU, hbndU, halignU, hmodU, hkindU, hexecU, hlabU, hlayU, hownU⟩ :=
           hcellfact cap.loc cellU hcellU
         obtain ⟨hwr, cell', hcell', hgen', hstate'⟩ := hheldFact 1 cap hheld1
@@ -384,8 +384,56 @@ theorem outStepPred_event {hw : Hw} (hpw : hw.pageWords ≠ 0)
           fun hout1 cap2 hcap2 => (by simp only [Step.ctx] at hout1; rw [pOut_decl.1] at hout1; cases hout1),
           fun _ _ _ _ _ _ _ _ _ _ _ _ _ hd => (by rw [pOut_text.2.2.2.2] at hd; cases hd)⟩
           Gabbro.Core.Goal.M1.Inout.allSteps_nil
-      · rw [hflush] at hflushfalse
-        cases hflushfalse
+      · rcases hflushfalse with hfalse | hnotrev
+        · rw [hflush] at hfalse
+          cases hfalse
+        · obtain ⟨hwr, cell', hcell', hgen', hstate'⟩ := hheldFact 1 cap hheld1
+          have hstateL : cell'.state = .live := by
+            rcases hstate' with hstt | ⟨hstt, hmemr⟩
+            · exact hstt
+            · exact (hnotrev hmemr).elim
+          obtain ⟨hsizeU, hbndU, halignU, hmodU, hkindU, hexecU, hlabU, hlayU, hownU⟩ :=
+            hcellfact cap.loc cell' hcell'
+          have husable1 : Usable u.ref 1 cap := ⟨hheld1, cell', hcell', hstateL, hgen'⟩
+          obtain ⟨hszmod, -, -, hszle⟩ := hu.1.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2 1 cap.loc cap.gen sz hcache
+          obtain ⟨hlo, hhi⟩ := onPages_in_cell hpw halignU hszmod hpgU
+          have hofflt : ev.loc - cap.loc < cell'.size :=
+            (Nat.sub_lt_iff_lt_add hlo).mpr (by
+              rw [Nat.add_comm]
+              exact hhi.trans_le (hszle cell' hcell' hgen'.symm))
+          have hlayoutcap : cell'.layout (ev.loc - cap.loc) = some (ev.ty, ev.width) := by
+            rcases hlayoutU cell' hcell' hgen'.symm hlo hhi with hnone | hsome
+            · rw [hlayU] at hnone
+              simp only [rawLayout, hofflt, ↓reduceIte] at hnone
+              cases hnone
+            · exact hsome
+          have hty : (ev.ty, ev.width) = (0, 1) := by
+            have h1 := hlayoutcap
+            rw [hlayU] at h1
+            simp only [rawLayout, hofflt, ↓reduceIte] at h1
+            exact (Option.some.inj h1).symm
+          have hwidth1 : ev.width = 1 := congrArg Prod.snd hty
+          have hcl : cellLabel u.ref cap = 0 := by
+            unfold cellLabel
+            rw [hcell']
+            dsimp only
+            rw [if_pos ⟨hgen'.symm, (by rw [hstateL]; intro hh; cases hh)⟩]
+            exact hlabU
+          refine Gabbro.Core.Goal.M1.Inout.allSteps_cons ⟨⟨husable1,
+            Nat.lt_of_lt_of_le hhi hbndU, cell', hcell', hlo, hhi, fun _ => hwr,
+            hlayoutcap, fun _ => hexecU, by rw [hwidth1]; exact Nat.succ_le_of_lt hofflt⟩,
+            fun _ => (by rw [hlab2, hcl]; rfl),
+            fun cell2 hc2 hkk => (by rw [(hcellfact cap.loc cell2 hc2).2.2.2.2.1] at hkk; cases hkk),
+            ⟨hevctx2, fun i hi => (by rw [hrf] at hi; cases hi),
+              fun _ hk => hreadval hk⟩,
+            ⟨cell', hcell', hlo, hlayoutcap, fun _ => hexecU, by rw [hwidth1]; exact Nat.one_pos,
+            by rw [hwidth1]; exact Nat.succ_le_of_lt hofflt⟩,
+            fun _ => (by rw [hlab2, hcl]; rfl),
+            fun i hi => (by rw [hrf] at hi; cases hi), True.intro, Or.inl True.intro,
+            True.intro, True.intro,
+            fun hout1 cap2 hcap2 => (by simp only [Step.ctx] at hout1; rw [pOut_decl.1] at hout1; cases hout1),
+            fun _ _ _ _ _ _ _ _ _ _ _ _ _ hd => (by rw [pOut_text.2.2.2.2] at hd; cases hd)⟩
+            Gabbro.Core.Goal.M1.Inout.allSteps_nil
   · have hemit : CEv.emit (some (.env (.recv 0 m))) = [.recv 0 m] := rfl
     rw [hemit]
     exact Gabbro.Core.Goal.M1.Inout.allSteps_cons ⟨True.intro, True.intro, True.intro,
