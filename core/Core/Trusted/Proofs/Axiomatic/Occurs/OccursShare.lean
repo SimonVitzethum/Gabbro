@@ -113,7 +113,7 @@ theorem xShare_noEndsLoses : (∀ f base gen, ¬ xShare.Ends f base gen) ∧
       rcases xShare_mem_cases (xShare_mem_of heq) with h | h <;> cases h
   · intro c h l hL
     simp only [Execution.Loses] at hL
-    rcases hL with ⟨d, a, _, heq⟩ | ⟨d, _, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | heq | ⟨_, heq⟩ | heq | ⟨_, _, _, heq⟩ | ⟨d, _, heq⟩ <;>
+    rcases hL with ⟨d, a, _, heq⟩ | ⟨d, _, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | heq | ⟨_, _, _, heq⟩ | ⟨d, _, heq⟩ <;>
       rcases xShare_mem_cases (xShare_mem_of heq) with h | h <;> cases h
 
 /-- The share run is spatially safe: it has no access. -/
