@@ -26,6 +26,7 @@ noncomputable def probOf (decl : Decl) (u₀ : CSys) (A : Adversary) (P : List C
 end Gabbro.Core.Ref
 
 namespace Gabbro.Core.Axiomatic
+open Gabbro.Core.Ref
 
 open Classical in
 /-- The probability that the chain after `n` steps satisfies `P`. -/
