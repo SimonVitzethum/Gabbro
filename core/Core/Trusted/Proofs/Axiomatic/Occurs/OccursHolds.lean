@@ -28,7 +28,7 @@ theorem noLosesH0 : ∀ l, 0 < l → l < 42 → ¬ occursX.Loses 0 occursH0 l :=
     cases hh
   · obtain ⟨_, _, hh⟩ := uniqProtect l 0 h0 hp
     subst hh
-    simp only [occursHp, occursH0] at hb
+    dsimp only [occursHp, occursH0] at hb
     omega
   · rcases uniqEndCtx l 0 he with ⟨_, hc⟩ | ⟨_, hc⟩ <;> cases hc
   · have := uniqCrash l hcr
@@ -51,7 +51,7 @@ theorem noLosesHe : ∀ l, 0 < l → l < 42 → ¬ occursX.Loses 0 occursHe l :=
     cases hh
   · obtain ⟨_, _, hh⟩ := uniqProtect l 0 h0 hp
     subst hh
-    simp only [occursHp, occursHe] at hb
+    dsimp only [occursHp, occursHe] at hb
     omega
   · rcases uniqEndCtx l 0 he with ⟨_, hc⟩ | ⟨_, hc⟩ <;> cases hc
   · have := uniqCrash l hcr
@@ -74,7 +74,7 @@ theorem noLosesHkey : ∀ l, 0 < l → l < 42 → ¬ occursX.Loses 0 occursHkey 
     cases hh
   · obtain ⟨_, _, hh⟩ := uniqProtect l 0 h0 hp
     subst hh
-    simp only [occursHp, occursHkey] at hb
+    dsimp only [occursHp, occursHkey] at hb
     omega
   · rcases uniqEndCtx l 0 he with ⟨_, hc⟩ | ⟨_, hc⟩ <;> cases hc
   · have := uniqCrash l hcr
@@ -97,7 +97,7 @@ theorem noLosesH1 : ∀ l, Hb occursX 2 l → Hb occursX l 14 → ¬ occursX.Los
     cases hh
   · obtain ⟨_, _, hh⟩ := uniqProtect l 0 h0 hp
     subst hh
-    simp only [occursHp, occursH1] at hb
+    dsimp only [occursHp, occursH1] at hb
     omega
   · rcases uniqEndCtx l 0 he with ⟨_, hc⟩ | ⟨_, hc⟩ <;> cases hc
   · have := uniqCrash l hcr
@@ -121,7 +121,7 @@ theorem noLosesHq : ∀ l, Hb occursX 3 l → Hb occursX l 19 → ¬ occursX.Los
     cases hh
   · obtain ⟨_, _, hh⟩ := uniqProtect l 0 h0 hp
     subst hh
-    simp only [occursHp, occursHq] at hb
+    dsimp only [occursHp, occursHq] at hb
     omega
   · rcases uniqEndCtx l 0 he with ⟨_, hc⟩ | ⟨_, hc⟩ <;> cases hc
   · have := uniqCrash l hcr
@@ -145,7 +145,7 @@ theorem noLosesHf : ∀ l, Hb occursX 4 l → Hb occursX l 20 → ¬ occursX.Los
     cases hh
   · obtain ⟨_, _, hh⟩ := uniqProtect l 0 h0 hp
     subst hh
-    simp only [occursHp, occursHf] at hb
+    dsimp only [occursHp, occursHf] at hb
     omega
   · rcases uniqEndCtx l 0 he with ⟨_, hc⟩ | ⟨_, hc⟩ <;> cases hc
   · have := uniqCrash l hcr
@@ -168,7 +168,7 @@ theorem noLosesHr : ∀ l, Hb occursX 5 l → Hb occursX l 21 → ¬ occursX.Los
     exact (Nat.lt_irrefl 21) (occursHbForward 21 21 hli)
   · obtain ⟨_, _, hh⟩ := uniqProtect l 0 h0 hp
     subst hh
-    simp only [occursHp, occursHr] at hb
+    dsimp only [occursHp, occursHr] at hb
     omega
   · rcases uniqEndCtx l 0 he with ⟨_, hc⟩ | ⟨_, hc⟩ <;> cases hc
   · have := uniqCrash l hcr
@@ -297,7 +297,7 @@ theorem noLosesH1free : ∀ l, Hb occursX 14 l → Hb occursX l 43 → ¬ occurs
     cases hh
   · obtain ⟨_, _, hh⟩ := uniqProtect l 0 h0 hp
     subst hh
-    simp only [occursHp, occursH1] at hb
+    dsimp only [occursHp, occursH1] at hb
     omega
   · rcases uniqEndCtx l 0 he with ⟨_, hc⟩ | ⟨_, hc⟩ <;> cases hc
   · have := uniqCrash l hcr
@@ -321,7 +321,7 @@ theorem noLosesHeFree : ∀ l, Hb occursX 6 l → Hb occursX l 44 → ¬ occursX
     cases hh
   · obtain ⟨_, _, hh⟩ := uniqProtect l 0 h0 hp
     subst hh
-    simp only [occursHp, occursHe] at hb
+    dsimp only [occursHp, occursHe] at hb
     omega
   · rcases uniqEndCtx l 0 he with ⟨_, hc⟩ | ⟨_, hc⟩ <;> cases hc
   · have := uniqCrash l hcr
@@ -345,7 +345,7 @@ theorem noLosesH196 : ∀ l, Hb occursX 7 l → Hb occursX l 45 → ¬ occursX.L
     cases hh
   · obtain ⟨_, _, hh⟩ := uniqProtect l 0 h0 hp
     subst hh
-    simp only [occursHp, occursH196] at hb
+    dsimp only [occursHp, occursH196] at hb
     omega
   · rcases uniqEndCtx l 0 he with ⟨_, hc⟩ | ⟨_, hc⟩ <;> cases hc
   · have := uniqCrash l hcr
@@ -392,7 +392,7 @@ theorem noLosesHkeyFree : ∀ l, Hb occursX 9 l → Hb occursX l 47 → ¬ occur
     cases hh
   · obtain ⟨_, _, hh⟩ := uniqProtect l 0 h0 hp
     subst hh
-    simp only [occursHp, occursHkey] at hb
+    dsimp only [occursHp, occursHkey] at hb
     omega
   · rcases uniqEndCtx l 0 he with ⟨_, hc⟩ | ⟨_, hc⟩ <;> cases hc
   · have := uniqCrash l hcr
@@ -416,7 +416,7 @@ theorem noLosesH500 : ∀ l, Hb occursX 10 l → Hb occursX l 48 → ¬ occursX.
     cases hh
   · obtain ⟨_, _, hh⟩ := uniqProtect l 0 h0 hp
     subst hh
-    simp only [occursHp, occursH500] at hb
+    dsimp only [occursHp, occursH500] at hb
     omega
   · rcases uniqEndCtx l 0 he with ⟨_, hc⟩ | ⟨_, hc⟩ <;> cases hc
   · have := uniqCrash l hcr
