@@ -128,7 +128,7 @@ theorem dmaLiveNoFreeEx_hb {a b : Nat} (h : Hb dmaLiveNoFreeEx a b) :
   induction h with
   | po hp => exact Or.inl hp
   | sw hs =>
-        rcases hs with ⟨_, _, _, _, _, _, _, _, hi, hj, _, _, _, _, _, _⟩ | hh | ⟨_, _, _, _, _, hi, hj, _, _⟩ |
+    rcases hs with ⟨_, _, _, _, _, _, _, _, hi, hj, _, _, _, _, _, _⟩ | hh | ⟨_, _, _, _, _, hi, hj, _, _⟩ |
       ⟨_, _, hi, hj, _⟩ | ⟨_, ⟨_, _, _, _, hj, hi, _⟩ | ⟨_, _, _, _, hi, hj⟩⟩ |
       ⟨_, _, _, _, _, _, hi, hj, _, _, _, _, _, _⟩ | ⟨_, _, _, _, hi, hj, _, _, _, _, _, _⟩ |
       ⟨_, _, _, _, _, _, _, hi, hj, _, _, _, _, _, _⟩ | ⟨_, _, _, _, _, _, hi, hj, _, _, _, _, _, _⟩ |
