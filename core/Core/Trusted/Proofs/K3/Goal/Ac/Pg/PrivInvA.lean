@@ -101,7 +101,7 @@ theorem priv_allowed_emit {u : CSys} {e : Option CEv} (he : PrivEvForm u e) :
     · exact Or.inr (Or.inr (Or.inr (Or.inl ⟨cell, w, rfl⟩)))
   · rcases hst with rfl | rfl | rfl
     · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
-        (Or.inr rfl))))))))
+        (Or.inr (Or.inl rfl)))))))))
     · exact Or.inr (Or.inr (Or.inl ⟨d, rd, rfl⟩))
     · exact Or.inr (Or.inr (Or.inr (Or.inl ⟨cell, w, rfl⟩)))
   · rcases hst with rfl
@@ -112,7 +112,7 @@ theorem priv_allowed_emit {u : CSys} {e : Option CEv} (he : PrivEvForm u e) :
     exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨l, rfl⟩))))))
   · rcases hst with rfl
     exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
-      (Or.inl ⟨pc, n, cell, w, sc, ds, rfl⟩))))))))
+      (Or.inl ⟨pc, n, cell, w, sc, ds, rfl⟩)))))))
   · rcases hst with rfl
     exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
       (Or.inl ⟨cell, w, rfl⟩))))))))
