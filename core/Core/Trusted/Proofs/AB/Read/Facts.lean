@@ -294,7 +294,7 @@ theorem reaches_origin {code : Code} {decl : Decl} {hw : Hw} {u₀ u : CSys} {es
             cases hc'
             exact hnf c hend, fun _ _ h => by cases h⟩), hall⟩⟩⟩
       | some r =>
-        have hs' := apply_started r (exec_ctx hx).2 (fun h => by cases h) (exec_ne_restore hx) hs
+        have hs' := apply_started r (exec_ctx hx).2 (fun h => by subst h; cases hx) (exec_ne_restore hx) hs
         have hnf' : c ∉ (Step.apply s.ref r).forced :=
           notForced_apply r (exec_preempt_other hx) (hnf c hend) (exec_ne_restore hx)
         refine ⟨hu, (allSteps_cons _ _ _).mpr ⟨Or.inl ⟨c, hs, hend, hout, (exec_ctx hx).1, exec_progStep hx,
