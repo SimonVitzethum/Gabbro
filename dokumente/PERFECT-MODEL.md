@@ -673,7 +673,11 @@ deterministic transport coupling, and the B ideal leg (`implB` over the canonica
 half is stated from free starts, the B half is not). The tier-2 proof of the reading (`ARunsAreBExecutions`)
 is proved from the canonical empty start; its generalisation to an arbitrary catalogue-conformant start
 at its start image is open work of `Proofs/` — the goal conjunct above is stated, its proof tower is not
-yet generalised. `ExecutionOf` is `ExecutionOfFrom` at `TCtl.init` with the zero start image; because
+yet generalised. `ExecutionOf` is `ExecutionOfFrom` at `TCtl.init` with the zero start image. Both take the outside
+clearances: an outside creation is owned by the party's starting domain and carries its clearance label,
+an outside grant or share carries the clearance as its shape field, and an outside preempt takes exactly
+the handles the victim holds with their creation labels and the party's clearance as its shape field, as
+A's outside steps do. Because
 `Thread` itself now allows a free crash restart, that alias now admits a strict superset of the former
 `ExecutionOf` (a crash as first event with a free restart) — an intended co-widening with A's `CStep.env`,
 which strengthens the universal legs over it and eases only the existential targets (`execsA→execsB`,
@@ -1005,7 +1009,18 @@ duration; a `timed` block whose deadline the rows allow to be missed (L18 `else 
 same total public-history policies for the low outside choices exists, and every such run has a low trace related
 by `LowEquivalent` (§2.1: equal up to each declared release); scheduler decisions of program code and high choices stay
 inside the runs. `Erasure` compares, at the same low event of two such runs, the whole architectural state without the
-storage of live secrets (§2.1).
+storage of live secrets (§2.1). The allocation provider is a function of the request history: two runs with the
+same sequence of request identities (context, size, kind, purpose, executability, owner domain, layout — no
+duration or shape values of the run; the label, an instruction immediate and thus a field of the request,
+is excluded by decision) up to a request receive the same answer there (grant or refusal, base and
+generation); an inserted earlier request changes the history sequence and decouples later answers.
+An answer an effect rests on is current when it is its receiving context's last take for its question before
+the effect: a program context's last take as its shadow records it, an outside context's newest received
+answer (A: `newestReceived` tagged with the receiving context, crash epoch and receipt index, compared by
+that origin; B: its newest receive event for that question before the effect with no crash between
+receive and effect (`¬CrashBetween`), which binds the origin; a crash empties A's `received` list and
+separates the epochs in B alike, so a receipt of an earlier epoch is current on neither side), so a
+coincidentally equal message last taken by another context never makes a stale answer current.
 
 ## 4. Inside and outside — how TOCTOU is excluded without being named
 
@@ -1104,9 +1119,9 @@ ratchet:
    fixed before more is built on it.
 9. Trusted size: tier 1 is exactly the modules under `core/Core/Trusted/` outside `Proofs/`, minus tier 3
    (the module list `trustedBaseModules` in `Core/Waechter/Package.lean`); the guard
-   counts the lines of those files in the build log and fails above `trustedBaseLimit` (13 155; today
-   13 155 weighted lines); tier 3
-   (`trustedHardwareModules`) is counted separately against `trustedHardwareLimit` (6 266; today 6 266). The
+   counts the lines of those files in the build log and fails above `trustedBaseLimit` (13 331; today
+   13 331 weighted lines); tier 3
+   (`trustedHardwareModules`) is counted separately against `trustedHardwareLimit` (6 308; today 6 308). The
    limits only fall; a limit rises only to the measured value when a verified finding requires trusted text
    that comment-only cuts cannot fit. For the
    closure audit theorems are leaves (`Core/Waechter/Dependencies.lean`), but their lines in a listed file
@@ -1168,8 +1183,8 @@ Trusted, in two tiers that a guard counts (§6.9); the meaning of the forms is n
 
 | Tier | What one trusts it for | Text | Size |
 |---|---|---|---|
-| 1 | every guarantee: safety, information flow, erasure, time isolation, leaks, confinement, bounds, budgets, and what a core text means | the Lean kernel; the two base machines A and B, the shared event type `Event` and the instruction set `Instr`, `Goal` (§7.1), the declaration reader `Decl` and the compositional elaboration of the forms (§8.7) — tier 1 = the modules under `core/Core/Trusted/` outside `Proofs/`, exactly the import closure of the goal minus tier 3 (the module lists `trustedBaseModules` and `trustedHardwareModules` in `core/Core/Waechter/Package.lean`); modules a later step brings into the goal wait in `core/Core/Staged/` and are trusted only once moved (the guard refuses a module under `core/Core/Trusted/` outside `Proofs/` that stands in neither or both lists, a counted module the goal does not import, and a tier-1 import of a staged module) | at most 12 000 lines without proofs (guard `trustedBaseLimit`, falling to it; today 13 037, with no proof in tier 1), the elaboration a named part of it |
-| 3 | that the hardware behaves as described | the HARDWARE rows (§2.4; the OS row with them is a premise of progress only, other environment rows of nothing): `Platform/Hardware`, the device rows and machine S of x86-64 (`Platform/S`); no CPU is verified, so these stay assumptions, sourced from vendor documentation and measured on silicon | counted separately (guard `trustedHardwareLimit`, today 6 193) |
+| 1 | every guarantee: safety, information flow, erasure, time isolation, leaks, confinement, bounds, budgets, and what a core text means | the Lean kernel; the two base machines A and B, the shared event type `Event` and the instruction set `Instr`, `Goal` (§7.1), the declaration reader `Decl` and the compositional elaboration of the forms (§8.7) — tier 1 = the modules under `core/Core/Trusted/` outside `Proofs/`, exactly the import closure of the goal minus tier 3 (the module lists `trustedBaseModules` and `trustedHardwareModules` in `core/Core/Waechter/Package.lean`); modules a later step brings into the goal wait in `core/Core/Staged/` and are trusted only once moved (the guard refuses a module under `core/Core/Trusted/` outside `Proofs/` that stands in neither or both lists, a counted module the goal does not import, and a tier-1 import of a staged module) | at most 12 000 lines without proofs (guard `trustedBaseLimit`, falling to it; today 13 331, with no proof in tier 1), the elaboration a named part of it |
+| 3 | that the hardware behaves as described | the HARDWARE rows (§2.4; the OS row with them is a premise of progress only, other environment rows of nothing): `Platform/Hardware`, the device rows and machine S of x86-64 (`Platform/S`); no CPU is verified, so these stay assumptions, sourced from vendor documentation and measured on silicon | counted separately (guard `trustedHardwareLimit`, today 6 308) |
 
 Not trusted in any tier: the parser of the full syntax into the forms, the checker, the decision procedures, the instruction
 machine, the compiler and every proof, since each is proved against the texts above. Until B6/C9 the bytes. The promise of §1 covers every effect the pinned semantics records (internal state

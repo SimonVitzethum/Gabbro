@@ -32,20 +32,14 @@ def TChoice.Fits (code : Code) (hw : Hw) (s : State) (c : Ctx) (fw : List (Loc �
       ∃ k st pages label purpose, code.instr l.pc = some (.allocP k st pages label purpose)
   | .current _ => (∃ r k off order ty width, code.instr l.pc = some (.load r k off order ty width)) ∧
       (hw.bufferSampling = true ∨ hw.specFollowsCode = false)
-/-- A transient execution of context `c` from the control `l` along the script `sc` of the
-    hardware's choices: instructions of the code run with the context's registers and the
-    current memory, without any architectural effect, and change only the state `w` of
-    the timing cell, in `n` instructions; it passes a fence unless the hardware has a
-    speculation barrier, and its accesses read any word. The hardware may start it at any
-    address and send it anywhere, so it over-approximates every predictor. A load of it
-    may be fed by a store the run made before (`fw`, the words it stored and their
-    values), as the store buffer forwards it. A clock read in it shows what the clock
-    shows after the instructions before it (`tl` is the wall-clock timeline at its start
-    and `done` the ticks, by context and duration, it has run; an isolated domain's clock
-    additionally gains the durations run so far), so the start, the run so far and the
-    length fix it. The
-    script holds every choice of the run and no value: the values follow from the state.
-    The summed durations of its instructions are its last counter index. -/
+/-- A transient execution of context `c` from control `l` along script `sc`: code instructions run with
+    the context's registers and current memory, no architectural effect, changing only timing-cell state
+    `w`, in `n` instructions; passes a fence unless the hardware has a speculation barrier; accesses read
+    any word. Start address/direction free (over-approximates every predictor). A load may be fed by an
+    earlier store of the run (`fw`), as the store buffer forwards it. A clock read shows the clock after
+    the preceding instructions (`tl` timeline at start, `done` ticks run; an isolated domain's clock also
+    gains durations run so far). The script holds every choice and no value. Summed durations are its last
+    counter index. -/
 inductive Transient (code : Code) (hw : Hw) (s : State) (c : Ctx) (tl : List (Ctx × Nat)) :
     List (Ctx × Nat) → List (Loc × Nat) → Nat → Ctl → Nat → Nat → Nat → List TChoice → Prop where
   | stop {done : List (Ctx × Nat)} {fw : List (Loc × Nat)} {l : Ctl} {w : Nat} :

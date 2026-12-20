@@ -3,11 +3,10 @@ module
 public import Core.Trusted.Event
 
 /- The instruction set of the language, shared by the two base machines as syntax only. Every form of the language is
-elaborated into code of these instructions;
-   machine A executes it operationally (`Code`), machine B executes it independently as a relation between code and
-   event lists (`Axiomatic/Thread`). Nothing here
-   gives an instruction a meaning except the arithmetic of `ArithOp`. Registers hold numbers, handle registers hold
-   handles, message registers hold received answers. -/
+  elaborated into code of these instructions; machine A executes it operationally (`Code`), machine B executes it
+  independently as a relation between code and event lists (`Axiomatic/Thread`). Nothing here gives an instruction a
+  meaning except the arithmetic of `ArithOp`. Registers hold numbers, handle registers hold handles, message registers
+  hold received answers. -/
 
 @[expose] public section
 
@@ -52,7 +51,8 @@ handle's base plus the offset register. `auth` and
     never kept for a later decision. An answer taken into a message register (`take`) and its payload read into a number
     register (`msgPayload`) are a checked copy,
     carrying the answer's label; every effect that depends on it, through data or control, must depend on the answer its
-    context took last for that question
+    receiving context took last for that question, by that origin (context, epoch and receipt index on A,
+    the receive event on B)
     (`AnswersCurrent`), so no decision rests on a stale copy; a nonce and a wrap destination are handle-named. -/
 inductive Instr where
   | const (r : Reg) (n : Nat)
@@ -124,16 +124,12 @@ inductive Instr where
       (`Hw.touch`), and row `timingFlush` states that the state it leaves and the time it takes depend on nothing before
       it. -/
   | flushTiming
-    /-- Force the context named by register `r` out (a guest exit a preemption timer or an external interrupt forces on
-    a virtual CPU): it ends between two of its
-      instructions once it holds no lock and waits for none (until then the exit waits), and the handles it held pass to
-      this context, after its own; `r` then holds
-      how many distinct handles passed. Only the context that spawned it in this start may do so (`confinementAt`), and
-      never a context of a declared device. The
-      exit lands between two instructions of this language: an instruction that covers several words (an erasure, an
-      allocation that zeroes, a keyed hash) is never
-      left half done, which the generated exit path guarantees by completing or rolling back the instruction in flight.
-      -/
+    /-- Force the context named by register `r` out (guest exit forced by timer/interrupt): it ends between
+      two instructions once it holds/wait for no lock (until then the exit waits), handles passing to this
+      context after its own; `r` then holds the count of distinct handles passed. Only its spawner in this
+      start may do so (`confinementAt`), never a declared-device context. The exit lands between two
+      instructions: a multiword instruction (erasure, zeroing allocation, keyed hash) is never half done
+      (the generated exit path completes or rolls it back). -/
   | preempt (r : Reg)
     /-- Allocate a cell of `size` words; on success register `st` holds `1` and the handle register `k` the handle, on
     failure (the provider refuses; always when no base admits the allocation) `st`
@@ -204,16 +200,12 @@ def Instr.Bounded : Instr → Prop := fun ins => match ins with
 /-- Every instruction of the code is bounded. -/
 def Code.Bounded (code : Code) : Prop := ∀ pc i, code.instr pc = some i → i.Bounded
 
-/-- An instruction the hardware may execute transiently as a generic step: not an allocation (a transient allocation has
-its own rule,
-    `Transient.alloc`/`Transient.allocS`/`Transient.allocP`, which hands the handle register a cell at any base the
-    script chooses, since the runtime's choice of a fresh address is not yet known), not a keyed hash where the
-    target table puts a speculation barrier before it and speculation follows the code (`barrier`, `followsCode`:
-    elsewhere a
-    run is sent to the `mac` past any barrier, and a program that computes one selects both rows,
-    `Goal.CodeModel.rowsOf`), not a timing flush or a forced exit,
-    which serialise, and not a fence when the hardware has a speculation barrier with every fence; without one,
-    speculation runs past a fence. -/
+/-- An instruction the hardware may execute transiently as a generic step: not an allocation (own rules
+`Transient.alloc*`, any script-chosen base), not a keyed hash where the target table puts a speculation
+barrier before it and speculation follows the code (`barrier`, `followsCode`; elsewhere a run is sent to
+the `mac` past any barrier, and a program computing one selects both rows, `Goal.CodeModel.rowsOf`), not
+a timing flush or forced exit (serialise), and not a fence under a speculation barrier with every fence;
+without one, speculation runs past a fence. -/
 def Instr.transient (barrier followsCode : Bool) : Instr → Bool
   | .fence .. => !barrier
   | .alloc .. => false

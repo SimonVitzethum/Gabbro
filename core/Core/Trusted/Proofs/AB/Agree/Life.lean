@@ -109,17 +109,18 @@ theorem run_share_of {dom : Ctx → Domain} {run : Run} {k : Nat} {d c : Ctx} {h
   | _ => cases hs
 
 theorem run_protect_of {dom : Ctx → Domain} {run : Run} {k : Nat} {c : Ctx} {h : Handle}
-    (he : (readX dom dR run).event k = some (.protect c h)) :
-    ∃ via, run[k]? = some (.protect c via) ∧ toHandle via = h := by
+    (he : (readX dom dR run).event k = some (.protect c h shp)) :
+    ∃ via, run[k]? = some (.protect c via shp) ∧ toHandle via = h := by
   obtain ⟨hk, hs⟩ := reading_at (he : (readRun (State.empty dom dR) [] run)[k]? = _)
   rw [List.getElem?_eq_getElem hk]
   revert hs
   generalize run[k] = st
   intro hs
   cases st with
-  | protect c' via =>
-    injection hs with h1 h2
+  | protect c' via shp' =>
+    injection hs with h1 h2 h3
     subst h1
+    subst h3
     exact ⟨via, rfl, h2.symm⟩
   | _ => cases hs
 
@@ -129,19 +130,19 @@ theorem run_protect_of {dom : Ctx → Domain} {run : Run} {k : Nat} {c : Ctx} {h
 theorem created_preempt {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR : RunOk decl hw dom dR run)
     (n : Nat) (ihU : ∀ k, k < n → ∀ r cap, run[k]? = some r → r.capUsed = some cap →
       ∃ a size o lb kd p, (readX dom dR run).Created a cap.loc size cap.gen o lb kd p ∧ Hb (readX dom dR run) a k) :
-    ∀ s, s ≤ n → ∀ c₀ c'' cap, run[s]? = some (.preempt c₀ c'') →
+    ∀ s, s ≤ n → ∀ c₀ c'' cap shp, run[s]? = some (.preempt c₀ c'' shp) →
       cap ∈ ((State.empty dom dR).after (run.take s)).held c'' →
       ∃ a size o lb kd p, (readX dom dR run).Created a cap.loc size cap.gen o lb kd p ∧ Hb (readX dom dR run) a s := by
   intro s
   induction s using Nat.strongRecOn with
   | _ s ih =>
-  intro hsn c₀ c'' cap hrs hcap
+  intro hsn c₀ c'' cap _shp hrs hcap
   have hsl : s < run.length := (List.getElem?_eq_some_iff.mp hrs).1
   obtain ⟨g, hgs, hgive, hnone⟩ := held_inv' dom run dom (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic) s (Nat.le_of_lt hsl) c'' cap hcap
   have hes := reading_at_step (s₀ := State.empty dom dR) hrs
   have hsw : ∀ e, (readX dom dR run).event g = some e → (e.ctx = c'' ∧ e.ofHw = false) →
       Hb (readX dom dR run) g s := fun e he hc =>
-    Hb.sw (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨hgs, Or.inl ⟨c₀, c'', _, e, hes, he, Or.inl hc⟩⟩)))))
+    Hb.sw (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨hgs, Or.inl ⟨c₀, c'', _, e, _, hes, he, Or.inl hc⟩⟩)))))
   -- a grant or share to the context synchronises with its forced exit
   have hord : ∀ r, run[g]? = some r → ((∃ d h a shp, r = .grant d c'' h a shp) ∨ (∃ d h shp, r = .share d c'' h shp)) →
       Hb (readX dom dR run) g s := by
@@ -149,11 +150,11 @@ theorem created_preempt {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Ru
     have hw : (∃ c₁ h a shp, r = .grant c₁ c'' h a shp) ∨ ∃ c₁ h shp, r = .share c₁ c'' h shp := hw
     refine stepHb_read hR (StepHb.sync ⟨hgs, ?_⟩)
     refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl
-      ⟨c₀, c'', r, hrs, hr, Or.inr hw, fun k h1 h2 hk => ?_⟩)))))))))
+      ⟨c₀, c'', _, _, hrs, hr, Or.inr hw, fun k h1 h2 hk => ?_⟩)))))))))
     exact hnone k h1 h2 (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl
       ((crash_reading (dR := dR) (dom := dom)).mp hk))))))))
-  rcases hgive with ⟨size, o, lb, kd, p, du, ly, shp, hge, _⟩ | ⟨d, a, shp2, hge⟩ | ⟨d, shp2, hge⟩ | ⟨h0, hge, hb0, hg0, _⟩ |
-    ⟨c3, hs3, hge, _, hm3⟩
+  rcases hgive with ⟨size, o, lb, kd, p, du, ly, shp, hge, _⟩ | ⟨d, a, shp2, hge⟩ | ⟨d, shp2, hge⟩ | ⟨h0, _, hge, hb0, hg0, _⟩ |
+    ⟨c3, hs3, _shp, hge, _, hm3⟩
   · exact ⟨g, size, o, lb, kd, p, ⟨c'', du, ly, shp, hge⟩, hsw _ hge ⟨rfl, rfl⟩⟩
   · obtain ⟨cap', a', _, hrg, hcap'⟩ := run_grant_of hge
     have hc' := toHandle_inj hcap'
@@ -177,7 +178,7 @@ theorem created_preempt {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Ru
     obtain ⟨cap0, hcap0, hch⟩ := List.mem_map.mp hm3
     have hc0 := toHandle_inj hch
     subst hc0
-    obtain ⟨a0, size, o, lb, kd, p, hcr, hb⟩ := ih g hgs (by omega) c'' c3 cap0
+    obtain ⟨a0, size, o, lb, kd, p, hcr, hb⟩ := ih g hgs (by omega) c'' c3 cap0 _
       (by rw [List.getElem?_eq_getElem hgl, hrr]) hcap0
     exact ⟨a0, size, o, lb, kd, p, hcr, Hb.trans hb (hsw _ hge ⟨rfl, rfl⟩)⟩
 
@@ -192,8 +193,8 @@ theorem created_hb {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (h
     intro k hk r cap hr hu
     obtain ⟨s, hsk, hgives, _⟩ := holds_of_use hR hr hu
     have hsk' := hR.hb s k hsk
-    rcases hgives with ⟨size, o, lb, kd, p, du, ly, shp, hes, _⟩ | ⟨d, a, shp2, hes⟩ | ⟨d, shp2, hes⟩ | ⟨h0, hes, hb0, hg0, _⟩ |
-      ⟨c3, hs3, hes, _, hm3⟩
+    rcases hgives with ⟨size, o, lb, kd, p, du, ly, shp, hes, _⟩ | ⟨d, a, shp2, hes⟩ | ⟨d, shp2, hes⟩ | ⟨h0, _, hes, hb0, hg0, _⟩ |
+      ⟨c3, hs3, _shp, hes, _, hm3⟩
     · exact ⟨s, size, o, lb, kd, p, ⟨r.ctx, du, ly, shp, hes⟩, hsk⟩
     · obtain ⟨cap', a', _, hrs, hcap⟩ := run_grant_of hes
       obtain ⟨a0, size, o, lb, kd, p, hcr, hb⟩ := ih s (by omega) _ cap' hrs rfl
@@ -219,7 +220,7 @@ theorem created_hb {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (h
       obtain ⟨cap0, hcap0, hch⟩ := List.mem_map.mp hm3
       have hc0 := toHandle_inj hch
       subst hc0
-      obtain ⟨a0, size, o, lb, kd, p, hcr, hb⟩ := created_preempt hR n ih s (by omega) _ c3 cap0
+      obtain ⟨a0, size, o, lb, kd, p, hcr, hb⟩ := created_preempt hR n ih s (by omega) _ c3 cap0 _
         (by rw [List.getElem?_eq_getElem hsl, hrr]) hcap0
       exact ⟨a0, size, o, lb, kd, p, hcr, Hb.trans hb hsk⟩
 
@@ -280,7 +281,7 @@ theorem live_of_use {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (
     obtain ⟨hfl, c', via, hb', hg', hr'⟩ := ends_step hf
     have hend : (run[f]?).bind Step.capEnded = some via := by
       rw [List.getElem?_eq_getElem hfl]
-      rcases hr' with ⟨d, shp, hr'⟩ | hr' | hr' <;> rw [hr'] <;> rfl
+      rcases hr' with ⟨d, _shp, hr'⟩ | ⟨_shp, hr'⟩ | ⟨_shp, hr'⟩ <;> rw [hr'] <;> rfl
     have huse : (run[k]?).bind Step.capUsed = some cap := by rw [h]; exact hu
     by_cases hkf : StepHb run k f
     · exact stepHb_read hR hkf

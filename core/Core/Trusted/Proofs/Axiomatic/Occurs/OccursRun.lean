@@ -74,18 +74,18 @@ def occursEvs : List Ev :=
     .wrap 0 occursHkey 100,
     .crypto 0 occursHkey none 5 none 0 none,
     .fence 0 .na,
-    .protect 0 occursHp,
-    .quarantine 0 occursHq,
+    .protect 0 occursHp 0,
+    .quarantine 0 occursHq 0,
     .free 0 occursHf 0 0,
-    .revoke 0 occursHr,
+    .revoke 0 occursHr 0,
     .fence 0 .na,
     .send 0 ⟨0, 0, 0⟩ 0 false none,
     .ask 0 11,
     .spawn 0 1 0,
     .recv 0 ⟨11, 0, 0⟩,
-    .endCtx 2,
+    .endCtx 2 0,
     .join 0 2,
-    .endCtx 99,
+    .endCtx 99 0,
     .lockWait 0 0,
     .clockRead 0 0,
     .lockAcquire 0 0 5,
@@ -102,16 +102,16 @@ def occursEvs : List Ev :=
     .free 0 occursH1 0 0,
     .free 0 occursHe 0 0,
     .free 0 occursH196 0 0,
-    .quarantine 0 occursHpR,
+    .quarantine 0 occursHpR 0,
     .free 0 occursHkey 0 0,
     .free 0 occursH500 0 0,
-    .switchDomain 0 1,
+    .switchDomain 0 1 0,
     .touch 0 0 0,
     .spec 0 0 0 0 0 [] 0,
     .noise 0 0,
     .writeBack 1000,
     .glitch 0 0 0 0 ⟨0, 0, false⟩,
-    .preempt 0 1 []]
+    .preempt 0 1 [] 0]
 
 /-- The witness run: the event list read as an event graph. -/
 def occursX : Execution := Execution.ofList occursEvs (fun _ => 0)
@@ -182,15 +182,15 @@ theorem uniqCrypto : ∀ i c key nonce purpose algo d nf,
   have hb := occursEvLt i _ h
   interval_cases i <;> cases h <;> exact ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
 
-theorem uniqProtect : ∀ i c h, occursEvs[i]? = some (.protect c h) →
+theorem uniqProtect : ∀ i c h shp, occursEvs[i]? = some (.protect c h shp) →
     i = 18 ∧ c = 0 ∧ h = occursHp := by
-  intro i c h h
+  intro i c h shp h
   have hb := occursEvLt i _ h
   interval_cases i <;> cases h <;> exact ⟨rfl, rfl, rfl⟩
 
-theorem uniqQuarantine : ∀ i c h, occursEvs[i]? = some (.quarantine c h) →
+theorem uniqQuarantine : ∀ i c h shp, occursEvs[i]? = some (.quarantine c h shp) →
     (i = 19 ∧ c = 0 ∧ h = occursHq) ∨ (i = 46 ∧ c = 0 ∧ h = occursHpR) := by
-  intro i c h h
+  intro i c h shp h
   have hb := occursEvLt i _ h
   interval_cases i <;> cases h <;>
     first
@@ -214,8 +214,8 @@ theorem uniqFree : ∀ i c h d shp, occursEvs[i]? = some (.free c h d shp) →
       | exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨rfl, rfl, rfl, rfl⟩)))))
       | exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨rfl, rfl, rfl, rfl⟩)))))
 
-theorem uniqRevoke : ∀ i c h, occursEvs[i]? = some (.revoke c h) → i = 21 ∧ c = 0 ∧ h = occursHr := by
-  intro i c h h
+theorem uniqRevoke : ∀ i c h shp, occursEvs[i]? = some (.revoke c h shp) → i = 21 ∧ c = 0 ∧ h = occursHr := by
+  intro i c h shp h
   have hb := occursEvLt i _ h
   interval_cases i <;> cases h <;> exact ⟨rfl, rfl, rfl⟩
 
@@ -241,8 +241,8 @@ theorem uniqRecv : ∀ i c m, occursEvs[i]? = some (.recv c m) → i = 26 ∧ c 
   have hb := occursEvLt i _ h
   interval_cases i <;> cases h <;> exact ⟨rfl, rfl, rfl⟩
 
-theorem uniqEndCtx : ∀ i c, occursEvs[i]? = some (.endCtx c) → (i = 27 ∧ c = 2) ∨ (i = 29 ∧ c = 99) := by
-  intro i c h
+theorem uniqEndCtx : ∀ i c shp, occursEvs[i]? = some (.endCtx c shp) → (i = 27 ∧ c = 2) ∨ (i = 29 ∧ c = 99) := by
+  intro i c shp h
   have hb := occursEvLt i _ h
   interval_cases i <;> cases h <;> decide
 
@@ -251,9 +251,9 @@ theorem uniqJoin : ∀ i c c', occursEvs[i]? = some (.join c c') → i = 28 ∧ 
   have hb := occursEvLt i _ h
   interval_cases i <;> cases h <;> exact ⟨rfl, rfl, rfl⟩
 
-theorem uniqSwitchDomain : ∀ i c d, occursEvs[i]? = some (.switchDomain c d) →
+theorem uniqSwitchDomain : ∀ i c d shp, occursEvs[i]? = some (.switchDomain c d shp) →
     i = 49 ∧ c = 0 ∧ d = 1 := by
-  intro i c d h
+  intro i c d shp h
   have hb := occursEvLt i _ h
   interval_cases i <;> cases h <;> exact ⟨rfl, rfl, rfl⟩
 
@@ -284,9 +284,9 @@ theorem uniqCrash : ∀ i, occursEvs[i]? = some .crash → i = 0 := by
   have hb := occursEvLt i _ h
   interval_cases i <;> cases h <;> rfl
 
-theorem uniqPreempt : ∀ (i : Nat) (c c' : Ctx) (hs : List Handle), occursEvs[i]? = some (Ev.preempt c c' hs) →
+theorem uniqPreempt : ∀ (i : Nat) (c c' : Ctx) (hs : List Handle) shp, occursEvs[i]? = some (Ev.preempt c c' hs shp) →
     i = 55 ∧ c = 0 ∧ c' = 1 ∧ hs = [] := by
-  intro i c c' hs h
+  intro i c c' hs shp h
   have hb := occursEvLt i _ h
   interval_cases i <;> cases h <;> exact ⟨rfl, rfl, rfl, rfl⟩
 

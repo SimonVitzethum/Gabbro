@@ -76,21 +76,21 @@ theorem emptyEx_hb_false {i j : Nat} (h : Hb emptyEx i j) : False := by
               | inr h =>
                   cases h with
                   | inl hj =>
-                      obtain ⟨_, _, hev, _, _⟩ := hj
+                      obtain ⟨_, _, _, hev, _, _⟩ := hj
                       cases hev
                   | inr hp =>
                       rcases hp with ⟨-, hp1 | hp2⟩ | hrv | hrv | hrv | hrv | hrv
-                      · obtain ⟨_, _, _, _, hev, _, _⟩ := hp1
+                      · obtain ⟨_, _, _, _, _, hev, _, _⟩ := hp1
                         cases hev
-                      · obtain ⟨_, _, _, _, hev, _⟩ := hp2
-                        cases hev
-                      · obtain ⟨_, _, _, _, _, _, hev, -⟩ := hrv
-                        cases hev
-                      · obtain ⟨_, _, _, _, hev, -⟩ := hrv
+                      · obtain ⟨_, _, _, _, _, hev, _⟩ := hp2
                         cases hev
                       · obtain ⟨_, _, _, _, _, _, _, hev, -⟩ := hrv
                         cases hev
-                      · obtain ⟨_, _, _, _, _, _, hev, -⟩ := hrv
+                      · obtain ⟨_, _, _, _, _, hev, -⟩ := hrv
+                        cases hev
+                      · obtain ⟨_, _, _, _, _, _, _, _, hev, -⟩ := hrv
+                        cases hev
+                      · obtain ⟨_, _, _, _, _, _, _, hev, -⟩ := hrv
                         cases hev
                       · obtain ⟨_, _, _, hpdr, -⟩ := hrv
                         cases hpdr.1
