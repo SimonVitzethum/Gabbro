@@ -326,10 +326,10 @@ theorem sj_allowed_emit {u : CSys} {e : Option CEv} (he : SjEvForm u e) :
       (Or.inl ⟨cell, w, rfl⟩))))))))))
   · rcases hst with rfl
     exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
-      (Or.inl ⟨d, rfl⟩))))))))))))
+      (Or.inl ⟨d, rfl⟩)))))))))))
   · rcases hst with rfl
     exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
-      (Or.inr (Or.inr ⟨c, d, rfl⟩))))))))))
+      (Or.inr (Or.inr ⟨c, d, rfl⟩)))))))))))
 
 /-- The context of a step from an invariant state which has started is `0` or `1`. -/
 theorem sj_ctx_started {u : CSys} (hu : SjInv u) {c : Ctx} (hst : u.ref.started c = true) :
