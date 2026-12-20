@@ -89,6 +89,7 @@ theorem heldStep_read (c : Ctx) (s : State) (evs : List Ev) (r : Step) :
     by_cases h : c' = c
     · subst h
       simp only [readStep, heldStep, Step.apply, upd, eq_self_iff_true, ↓reduceIte, map_protect]
+      rfl
     · simp only [readStep, heldStep, Step.apply, upd, h, Ne.symm h, ↓reduceIte]
   | share c' d cap =>
     by_cases hd : d = c
