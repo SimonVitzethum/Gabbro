@@ -17,7 +17,7 @@ theorem r5_run_a {M : CodeModel} (hE : M.elaborate = elaborateText) {h : Hw}
         dTake cellTake wTake, ∃ (v1 v2 vb v3 v4 v5 : CSys),
       ReachesBy (M.step r5 h) (M.init r5) es1 v5 ∧
       es1 = List.take 6 (r5Evs dC cell1 w1 visA dA cell2 w2 visBr dBr cellBr wBr visAsk dAsk
-        cellAsk wAsk visTake dTake cellTake wTake false 0 0 0 false 0 0 0 false 0 0 0) ∧
+        cellAsk wAsk visTake dTake cellTake wTake false 0 0 0 false 0 0 0 false 0 0 0 0) ∧
       emitted CEv.emit es1 =
         [            (.tick 0 (h.dur (.const 0 512) ((M.init r5).uarch (h.timingCell ((M.init r5).ref.dom 0)))
               (ctlView ((M.init r5).ctl 0) (.const 0 512))) false),
