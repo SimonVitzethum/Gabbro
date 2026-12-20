@@ -490,7 +490,7 @@ theorem updates_to_upd (hpre : ∀ i, i < evs.length → R[i]? = evs[i]?) (hfres
   unfold effIn
   have hx : (Execution.ofList R dom dR).event u = evs[u]? := hpre u hu
   rcases h with hup | hz | hfreshAt | hreset | hfault
-  · rcases hup with ⟨hh, e, a, d, he, hw, hl⟩ | ⟨l', w, hh, e, he, hl', hw2ev, hw, hl, hlt, hmax2, hnod2, hnoc2⟩
+  · rcases hup with ⟨hh, e, a, d, he, hw, hl⟩ | ⟨l', w, hh, e, he, hl', hw2ev, hw, hl, hlt, hmax2, hnod2, hnoc2⟩ | ⟨l', v, he, hl'⟩
     · rw [hx] at he
       rw [Bool.and_eq_true]
       refine ⟨?_, by rw [Bool.not_eq_true']; exact keepsIn_none_of (by rw [he]; rfl)⟩
@@ -561,6 +561,12 @@ theorem updates_to_upd (hpre : ∀ i, i < evs.length → R[i]? = evs[i]?) (hfres
               exact hnoc2 k hwlt hku ((hpre k (hku.trans hu)).trans hek)
             · simp only [decide_eq_false hwlt, Bool.false_and, Bool.not_false]
           | _ => simp only [consumesAt, hek, Bool.and_false, Bool.not_false]
+    · rw [Bool.and_eq_true]
+      refine ⟨?_, by rw [Bool.not_eq_true']; exact keepsIn_none_of (by rw [← hx, he]; rfl)⟩
+      rw [Bool.or_eq_true]
+      left
+      have hevE : evs[u]? = some (.undWrite l' v) := by rw [← hx]; exact he
+      simp only [updatesIn, hevE, hl', decide_eq_true rfl]
   · have hz' := zeroes_to_in hpre hfresh hcov hu hz
     rw [Bool.and_eq_true]
     refine ⟨?_, by rw [Bool.not_eq_true']; exact zeroes_not_keeps hpre hu hz⟩
