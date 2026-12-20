@@ -1,6 +1,7 @@
 module
 
 public import Core.Trusted.Axiomatic.FlowB
+public import Core.Trusted.Axiomatic.OfEvents
 import Mathlib.Tactic.IntervalCases
 import Mathlib.Data.List.Sort
 
