@@ -400,6 +400,13 @@ structure State where
     or quarantine must leave a stale `devCache` entry for. History, kept through a crash like
     `lockRank`; it grows only, and only in the steps that pass handles. -/
   capCtxs : List Ctx := []
+    /-- The copies of words a host copied out of memory (row 25, `Step.copyOut`): each a word
+      address and the value it held then. A copy stays readable after the word is erased in
+      memory, which is what row 25 excludes. -/
+  copies : List (Loc × Nat) := []
+    /-- The words a party observed physically (row 26, `Step.physObs`): each a word address and
+      the value it held then, including remanence after a crash. -/
+  physSeen : List (Loc × Nat) := []
 
 /-- The stale-translation entries ending the cell of `via` (of the given extent) leaves behind in
     `devCache`: one entry per context that has held a handle and still holds a handle of the same
@@ -409,14 +416,6 @@ structure State where
 def State.staleEntries (s : State) (via : Cap) (size : Nat) : List (Ctx × Loc × Nat × Nat) :=
   s.capCtxs.filterMap fun d => if (s.held d).any (fun x => x.loc == via.loc && x.gen == via.gen)
     then some (d, via.loc, via.gen, size) else none
-  devPending : List (Ctx × Event) := []
-    /-- The copies of words a host copied out of memory (row 25, `Step.copyOut`): each a word
-      address and the value it held then. A copy stays readable after the word is erased in
-      memory, which is what row 25 excludes. -/
-  copies : List (Loc × Nat) := []
-    /-- The words a party observed physically (row 26, `Step.physObs`): each a word address and
-      the value it held then, including remanence after a crash. -/
-  physSeen : List (Loc × Nat) := []
 
 /-- The start state: no allocation, no event, every context running in its domain `dom c`, with the durable region `dur`
 the text declares. -/
