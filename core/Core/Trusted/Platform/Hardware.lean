@@ -291,7 +291,7 @@ def rowKinds : List Nat :=
     kind 8 never stops by itself; kind 9 multi-copy-atomic; kind 10 speculation barrier at every fence;
     kind 11 eight aligned bytes persist atomically; kind 12 speculation follows the code (transient runs
     start at their context, leave only by misprediction/jump; no phantom speculation, host mitigates
-    its own);     kind 13 coherent device writes; kind 14 timing flush (one state, one duration, resets only the
+    its own); kind 13 coherent device writes; kind 14 timing flush (one state, one duration, resets only the
     timing cell; holds only with per-core timing state, shared state partitioned or still — buffered
     copies need the speculation rows); kind 15 no transient reading of
     another context's data (every buffer/register/prediction class); kind 16 bounds page size by

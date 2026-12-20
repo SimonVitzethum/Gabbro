@@ -270,9 +270,13 @@ theorem devRun_erfuellbar : ABundle trivialDecl hwZero (State.empty fun _ => 0) 
     | (intro h; cases h; done)
 
 theorem covers {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} {i : Nat} {r r' : Step}
-    (h : ABundle decl hw (State.empty dom) run) (hi : run[i]? = some r') (hc : r'.ctorIdx = r.ctorIdx) :
-    ∃ decl hw dom run, (∃ r' ∈ run, r'.ctorIdx = r.ctorIdx) ∧ ABundle decl hw (State.empty dom) run :=
-  ⟨decl, hw, dom, run, ⟨r', List.mem_of_getElem? hi, hc⟩, h⟩
+    (h : ABundle decl hw (State.empty dom) run) (hi : run[i]? = some r') (hc : r'.ctorIdx = r.ctorIdx)
+    (h0 : hw.noUndeclaredAccess = true) (h1 : hw.residentPrivate = true)
+    (h2 : hw.noPhysicalObservation = true) (h3 : hw.noRestore = true) :
+    ∃ decl hw dom run, (∃ r' ∈ run, r'.ctorIdx = r.ctorIdx) ∧ ABundle decl hw (State.empty dom) run ∧
+      hw.noUndeclaredAccess = true ∧ hw.residentPrivate = true ∧
+      hw.noPhysicalObservation = true ∧ hw.noRestore = true :=
+  ⟨decl, hw, dom, run, ⟨r', List.mem_of_getElem? hi, hc⟩, h, h0, h1, h2, h3⟩
 
 /-- A run whose only step is an undeclared read is not memory-safe: `memorySafeAt` is
     `False` on that step. -/
@@ -317,49 +321,51 @@ theorem aBundle_erfuellbar (r : Step)
     (hr2 : ∀ (c pc r' v : Nat) (cap : Cap) (npc : Nat), r ≠ .undReg c pc r' v cap npc)
     (hr3 : ∀ (l : Nat), r ≠ .copyOut l) (hr4 : ∀ (l : Nat), r ≠ .physObs l)
     (hr5 : ∀ snap : Snap, r ≠ .restore snap) :
-    ∃ decl hw dom run, (∃ r' ∈ run, r'.ctorIdx = r.ctorIdx) ∧ ABundle decl hw (State.empty dom) run := by
+    ∃ decl hw dom run, (∃ r' ∈ run, r'.ctorIdx = r.ctorIdx) ∧ ABundle decl hw (State.empty dom) run ∧
+      hw.noUndeclaredAccess = true ∧ hw.residentPrivate = true ∧
+      hw.noPhysicalObservation = true ∧ hw.noRestore = true := by
   cases r
-  · exact covers secretRun_erfuellbar (i := 0) rfl rfl
-  · exact covers secretRun_erfuellbar (i := 3) rfl rfl
-  · exact covers secretRun_erfuellbar (i := 1) rfl rfl
-  · exact covers miscRun_erfuellbar (i := 2) rfl rfl
-  · exact covers miscRun_erfuellbar (i := 1) rfl rfl
-  · exact covers cellRun_erfuellbar (i := 9) rfl rfl
-  · exact covers cellRun_erfuellbar (i := 2) rfl rfl
-  · exact covers secretRun_erfuellbar (i := 5) rfl rfl
-  · exact covers miscRun_erfuellbar (i := 12) rfl rfl
-  · exact covers miscRun_erfuellbar (i := 14) rfl rfl
-  · exact covers secretRun_erfuellbar (i := 4) rfl rfl
-  · exact covers miscRun_erfuellbar (i := 7) rfl rfl
-  · exact covers cryptoRun_erfuellbar (i := 2) rfl rfl
-  · exact covers cryptoRun_erfuellbar (i := 4) rfl rfl
-  · exact covers lockRun_erfuellbar (i := 1) rfl rfl
-  · exact covers lockRun_erfuellbar (i := 5) rfl rfl
-  · exact covers miscRun_erfuellbar (i := 0) rfl rfl
-  · exact covers cryptoRun_erfuellbar (i := 5) rfl rfl
-  · exact covers cellRun_erfuellbar (i := 1) rfl rfl
-  · exact covers miscRun_erfuellbar (i := 6) rfl rfl
-  · exact covers cellRun_erfuellbar (i := 4) rfl rfl
-  · exact covers secretRun_erfuellbar (i := 2) rfl rfl
-  · exact covers miscRun_erfuellbar (i := 3) rfl rfl
-  · exact covers miscRun_erfuellbar (i := 4) rfl rfl
-  · exact covers crashRun_erfuellbar (i := 2) rfl rfl
-  · exact covers crashRun_erfuellbar (i := 3) rfl rfl
-  · exact covers miscRun_erfuellbar (i := 5) rfl rfl
-  · exact covers cellRun_erfuellbar (i := 7) rfl rfl
-  · exact covers miscRun_erfuellbar (i := 15) rfl rfl
-  · exact covers miscRun_erfuellbar (i := 8) rfl rfl
-  · exact covers lockRun_erfuellbar (i := 4) rfl rfl
-  · exact covers miscRun_erfuellbar (i := 9) rfl rfl
-  · exact covers miscRun_erfuellbar (i := 10) rfl rfl
-  · exact covers miscRun_erfuellbar (i := 11) rfl rfl
-  · exact covers miscRun_erfuellbar (i := 16) rfl rfl
-  · exact covers miscRun_erfuellbar (i := 17) rfl rfl
-  · exact covers miscRun_erfuellbar (i := 13) rfl rfl
-  · exact covers miscRun_erfuellbar (i := 18) rfl rfl
-  · exact covers devRun_erfuellbar (i := 1) rfl rfl
-  · exact covers devRun_erfuellbar (i := 2) rfl rfl
-  · exact covers devRun_erfuellbar (i := 3) rfl rfl
+  · exact covers secretRun_erfuellbar (i := 0) rfl rfl rfl rfl rfl rfl
+  · exact covers secretRun_erfuellbar (i := 3) rfl rfl rfl rfl rfl rfl
+  · exact covers secretRun_erfuellbar (i := 1) rfl rfl rfl rfl rfl rfl
+  · exact covers miscRun_erfuellbar (i := 2) rfl rfl rfl rfl rfl rfl
+  · exact covers miscRun_erfuellbar (i := 1) rfl rfl rfl rfl rfl rfl
+  · exact covers cellRun_erfuellbar (i := 9) rfl rfl rfl rfl rfl rfl
+  · exact covers cellRun_erfuellbar (i := 2) rfl rfl rfl rfl rfl rfl
+  · exact covers secretRun_erfuellbar (i := 5) rfl rfl rfl rfl rfl rfl
+  · exact covers miscRun_erfuellbar (i := 12) rfl rfl rfl rfl rfl rfl
+  · exact covers miscRun_erfuellbar (i := 14) rfl rfl rfl rfl rfl rfl
+  · exact covers secretRun_erfuellbar (i := 4) rfl rfl rfl rfl rfl rfl
+  · exact covers miscRun_erfuellbar (i := 7) rfl rfl rfl rfl rfl rfl
+  · exact covers cryptoRun_erfuellbar (i := 2) rfl rfl rfl rfl rfl rfl
+  · exact covers cryptoRun_erfuellbar (i := 4) rfl rfl rfl rfl rfl rfl
+  · exact covers lockRun_erfuellbar (i := 1) rfl rfl rfl rfl rfl rfl
+  · exact covers lockRun_erfuellbar (i := 5) rfl rfl rfl rfl rfl rfl
+  · exact covers miscRun_erfuellbar (i := 0) rfl rfl rfl rfl rfl rfl
+  · exact covers cryptoRun_erfuellbar (i := 5) rfl rfl rfl rfl rfl rfl
+  · exact covers cellRun_erfuellbar (i := 1) rfl rfl rfl rfl rfl rfl
+  · exact covers miscRun_erfuellbar (i := 6) rfl rfl rfl rfl rfl rfl
+  · exact covers cellRun_erfuellbar (i := 4) rfl rfl rfl rfl rfl rfl
+  · exact covers secretRun_erfuellbar (i := 2) rfl rfl rfl rfl rfl rfl
+  · exact covers miscRun_erfuellbar (i := 3) rfl rfl rfl rfl rfl rfl
+  · exact covers miscRun_erfuellbar (i := 4) rfl rfl rfl rfl rfl rfl
+  · exact covers crashRun_erfuellbar (i := 2) rfl rfl rfl rfl rfl rfl
+  · exact covers crashRun_erfuellbar (i := 3) rfl rfl rfl rfl rfl rfl
+  · exact covers miscRun_erfuellbar (i := 5) rfl rfl rfl rfl rfl rfl
+  · exact covers cellRun_erfuellbar (i := 7) rfl rfl rfl rfl rfl rfl
+  · exact covers miscRun_erfuellbar (i := 15) rfl rfl rfl rfl rfl rfl
+  · exact covers miscRun_erfuellbar (i := 8) rfl rfl rfl rfl rfl rfl
+  · exact covers lockRun_erfuellbar (i := 4) rfl rfl rfl rfl rfl rfl
+  · exact covers miscRun_erfuellbar (i := 9) rfl rfl rfl rfl rfl rfl
+  · exact covers miscRun_erfuellbar (i := 10) rfl rfl rfl rfl rfl rfl
+  · exact covers miscRun_erfuellbar (i := 11) rfl rfl rfl rfl rfl rfl
+  · exact covers miscRun_erfuellbar (i := 16) rfl rfl rfl rfl rfl rfl
+  · exact covers miscRun_erfuellbar (i := 17) rfl rfl rfl rfl rfl rfl
+  · exact covers miscRun_erfuellbar (i := 13) rfl rfl rfl rfl rfl rfl
+  · exact covers miscRun_erfuellbar (i := 18) rfl rfl rfl rfl rfl rfl
+  · exact covers devRun_erfuellbar (i := 1) rfl rfl rfl rfl rfl rfl
+  · exact covers devRun_erfuellbar (i := 2) rfl rfl rfl rfl rfl rfl
+  · exact covers devRun_erfuellbar (i := 3) rfl rfl rfl rfl rfl rfl
   · exact absurd rfl (hr0 _)
   · exact absurd rfl (hr1 _ _)
   · exact absurd rfl (hr2 _ _ _ _ _ _)

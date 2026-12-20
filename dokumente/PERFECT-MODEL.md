@@ -387,17 +387,18 @@ kinds, and only the first two kinds are premises of the promise at all:
   them silently as prose and each has an attacker step on A, B and S that only the row excludes:
   `noUndeclaredAccess` (kind 24: no party outside the declarations — no hypervisor without
   confidential computing, no system-management or secure-monitor firmware, no management engine, no
-  tracer, debugger, profiler or core dump — reads or writes the program's memory or registers; without
-  the row an `undeclared` step reads or writes any word and sets any register, the instruction pointer
-  included), `residentPrivate` (kind 25: the mapping stays resident and private, no copy of its pages
-  leaves memory — no swap, hibernation or snapshot image, no host remap, merging or aliasing; without
-  the row a `copyOut` step places a copy where an observer reads it), `noPhysicalObservation` (kind 26:
-  no power, electromagnetic or bus measurement and no remanence after a power loss observes a word;
+  tracer, debugger, profiler or core dump — takes an `undeclared` step: it reads or writes any word
+  of the program's memory and sets any register, the instruction pointer included; without the row
+  that step occurs), `residentPrivate` (kind 25: the mapping stays resident and private, no copy of
+  its pages leaves memory — no swap, hibernation or snapshot image; without the row a `copyOut`
+  step places a copy where an observer reads it), `noPhysicalObservation` (kind 26: no physical
+  measurement — power, electromagnetic or bus — and no remanence after a power loss observes a word;
   without the row a `physObs` step observes any word at observer level zero) and `noRestore` (kind 27:
   no snapshot restore, rollback, fork or duplicate of the running state; without the row a `restore`
   step rewinds the whole state, key and nonce bookkeeping included, and the hygiene legs see the
-  second use of a rewound key). Three attacker classes have no step on any machine and stay outside
-  these rows' promise (open work of the model): host remapping, merging or aliasing of pages (kind 25's
+second use of a rewound key). Three attacker classes have no step on any machine and stay outside
+these rows' promise (open work of the model, to be closed as attacker steps in a later delivery):
+host remapping, merging or aliasing of pages (kind 25's
   step is a copy out, not an alias), reading a register or setting S flags without setting a register
   (kind 24's steps write words and set registers), and a physical trace that decodes control flow
   without observing a word (kind 26's step observes a word). On B a restore is the hardware event `.restore`, which
@@ -1148,7 +1149,18 @@ stores — never the output payload); and the crypto duties of row 23 (the key s
 key including attestation keys fresh per start — a persistent endorsement key certifies fresh keys
 only — no injectivity, collision resistance or unforgeability claimed anywhere, digest or tag
 equality is not authenticity, mid-run microcode updates change no row, and `wrap` leaving the
-destination words unchanged is a modelling choice, its divergence unobservable).
+destination words unchanged is a modelling choice, its divergence unobservable). The declarations
+are read from the header only (empty and `declare` lines up to the first other line, an assignment
+head counting as code; `Decl.TextWords` and `Decl.ofText` decide): a repeated scalar declaration
+takes the last per key, list declarations (rows, entries, ends) accumulate, every `recover` line
+must hold with its atoms disjoined, of two devices for one context only the first is placed, and a
+first word merely beginning with `declare` in any case, or spelling it with look-alike letters, is
+a mistyped declaration line. On S a faulting division (by zero, or a quotient too wide, `#DE`)
+ends every thread — without a handler it kills the program, the trapping thread's older stores
+drained and every other thread's buffer kept; on A division or remainder by zero is the model's
+convention and an accepted program never divides by zero. The host mitigates its own branch-target
+and return speculation (BTB/return stack) at every entry, so speculation the host's own entries
+let in is not the program's transient envelope (kind 12's gloss in `Platform/Hardware`).
 
 Trusted, in two tiers that a guard counts (§6.9); the meaning of the forms is not trusted: the goal fixes the meaning of the core text, and every form is translated into core text outside the trusted base, with a proved theorem per form (§8.7):
 
