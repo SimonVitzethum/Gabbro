@@ -37,7 +37,7 @@ theorem coreEquivState_undWrite {s s' : State} (h : coreEquivState s s') (l : Lo
     hlocks, hlockRank, hacquiredAt, hacquiredDom, hnextTicket, hserving, hticket, hdurRegion,
     hcreator, hspawner, hreceived, hprompted, hasked, haskedBy, hmarked, hevents, hnonces,
     hkeysUsed, hkeysOnce, hwritten, ?_, hsecret, hbypass, hsince, hrevoked, hshared, hforced,
-    hshapeLab, hdevPending, hdevCache⟩
+    hshapeLab, hdevPending, hdevCache, hcapCtxs⟩
   · show upd s.word l v = upd s'.word l v
     rw [hword]
   · show upd s.durable l v = upd s'.durable l v
@@ -85,6 +85,8 @@ theorem apply_canon_b2b_generic_a {s s' : State} (h : coreEquivState s s') {t : 
               | (exact True.intro)
               | exact List.Perm.refl _
               | assumption
+              | exact List.Perm.cons _ (List.Perm.cons _ hcapCtxs)
+              | exact List.Perm.cons _ hcapCtxs
                       | (apply List.Perm.append <;> first
                 | rfl
                 | (exact True.intro)
@@ -158,6 +160,8 @@ theorem apply_canon_b2b_generic_b {s s' : State} (h : coreEquivState s s') {t : 
               | (exact True.intro)
               | exact List.Perm.refl _
               | assumption
+              | exact List.Perm.cons _ (List.Perm.cons _ hcapCtxs)
+              | exact List.Perm.cons _ hcapCtxs
                       | (apply List.Perm.append <;> first
                 | rfl
                 | (exact True.intro)

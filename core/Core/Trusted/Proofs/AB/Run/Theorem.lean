@@ -116,11 +116,11 @@ theorem cstep_bounds {code : Code} {decl : Decl} {hw : Hw} {u t : CSys} {e : Opt
     (hst : CStep code decl hw u e t)
     (hreg : ∀ c r, (u.ctl c).reg r < 2 ^ 64) (hword : ∀ l, u.ref.word l < 2 ^ 64)
     (hdurable : ∀ l, u.ref.durable l < 2 ^ 64)
-    (hpend : ∀ p ∈ u.ref.devPending, p.2.value < 2 ^ 64)
+    (hpend : ∀ p ∈ u.ref.devPending, p.2.2.value < 2 ^ 64)
     (hres : ∀ snap : Snap, .restore snap ∉ CEv.emit e)
     (huw : ∀ l v, .undWrite l v ∉ CEv.emit e) :
     (∀ c r, (t.ctl c).reg r < 2 ^ 64) ∧ (∀ l, t.ref.word l < 2 ^ 64) ∧
-      (∀ l, t.ref.durable l < 2 ^ 64) ∧ ∀ p ∈ t.ref.devPending, p.2.value < 2 ^ 64 := by
+      (∀ l, t.ref.durable l < 2 ^ 64) ∧ ∀ p ∈ t.ref.devPending, p.2.2.value < 2 ^ 64 := by
   cases hst with
   | @act c ins ro l _ _ _ _ _ hx =>
     refine ⟨fun c' q => ?_, (exec_state_lt hx hword hdurable (fun q => hreg c q)).1,
@@ -164,12 +164,12 @@ theorem cstep_bounds {code : Code} {decl : Decl} {hw : Hw} {u t : CSys} {e : Opt
       refine ⟨hreg, fun x => ?_, fun x => hdurable x, fun p hp => ?_⟩
       · by_cases hxx : x = ll
         · simp only [Step.apply, if_pos hxx]
-          cases hfind : u.ref.devPending.find? (fun p => p.2.loc = ll) with
+          cases hfind : u.ref.devPending.find? (fun p => p.2.2.loc = ll) with
           | none => exact hword x
           | some p =>
             exact hpend p (by
-              have hgen : ∀ (l : List (Ctx × Event)),
-                  (l.find? (fun p => p.2.loc = ll)) = some p → p ∈ l := by
+              have hgen : ∀ (l : List (Ctx × Cap × Event)),
+                  (l.find? (fun p => p.2.2.loc = ll)) = some p → p ∈ l := by
                 intro l
                 induction l with
                 | nil =>
@@ -261,7 +261,7 @@ word under a tick or a touch; across blocks it is the invariant of `cstep_bounds
 theorem word_lt_take {code : Code} {decl : Decl} {hw : Hw} :
     ∀ {u₀ es u}, ReachesBy (CStep code decl hw) u₀ es u →
       (∀ c r, (u₀.ctl c).reg r < 2 ^ 64) → (∀ l, u₀.ref.word l < 2 ^ 64) →
-      (∀ l, u₀.ref.durable l < 2 ^ 64) → (∀ p ∈ u₀.ref.devPending, p.2.value < 2 ^ 64) →
+      (∀ l, u₀.ref.durable l < 2 ^ 64) → (∀ p ∈ u₀.ref.devPending, p.2.2.value < 2 ^ 64) →
       (∀ snap : Snap, .restore snap ∉ emitted CEv.emit es) →
       (∀ l v, .undWrite l v ∉ emitted CEv.emit es) →
       ∀ i l, (u₀.ref.after ((emitted CEv.emit es).take i)).word l < 2 ^ 64 := by
