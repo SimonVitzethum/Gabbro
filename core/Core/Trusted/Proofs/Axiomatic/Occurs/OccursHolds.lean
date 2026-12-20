@@ -28,9 +28,8 @@ theorem noLosesH0 : ∀ l, 0 < l → l < 42 → ¬ occursX.Loses 0 occursH0 l :=
     cases hh
   · obtain ⟨_, _, hh⟩ := uniqProtect l 0 h0 hp
     rw [hh] at hb0
-    have h212 : occursHp.base = 212 := rfl
-    have hX : occursH0.base = 100 := rfl
-    omega
+    change (212 : Nat) = 100 at hb0
+    cases hb0
   · rcases uniqEndCtx l 0 he with ⟨_, hc⟩ | ⟨_, hc⟩ <;> cases hc
   · have := uniqCrash l hcr
     omega
@@ -52,9 +51,8 @@ theorem noLosesHe : ∀ l, 0 < l → l < 42 → ¬ occursX.Loses 0 occursHe l :=
     cases hh
   · obtain ⟨_, _, hh⟩ := uniqProtect l 0 h0 hp
     rw [hh] at hb0
-    have h212 : occursHp.base = 212 := rfl
-    have hX : occursHe.base = 180 := rfl
-    omega
+    change (212 : Nat) = 180 at hb0
+    cases hb0
   · rcases uniqEndCtx l 0 he with ⟨_, hc⟩ | ⟨_, hc⟩ <;> cases hc
   · have := uniqCrash l hcr
     omega
@@ -76,9 +74,8 @@ theorem noLosesHkey : ∀ l, 0 < l → l < 42 → ¬ occursX.Loses 0 occursHkey 
     cases hh
   · obtain ⟨_, _, hh⟩ := uniqProtect l 0 h0 hp
     rw [hh] at hb0
-    have h212 : occursHp.base = 212 := rfl
-    have hX : occursHkey.base = 300 := rfl
-    omega
+    change (212 : Nat) = 300 at hb0
+    cases hb0
   · rcases uniqEndCtx l 0 he with ⟨_, hc⟩ | ⟨_, hc⟩ <;> cases hc
   · have := uniqCrash l hcr
     omega
@@ -100,9 +97,8 @@ theorem noLosesH1 : ∀ l, Hb occursX 2 l → Hb occursX l 14 → ¬ occursX.Los
     cases hh
   · obtain ⟨_, _, hh⟩ := uniqProtect l 0 h0 hp
     rw [hh] at hb0
-    have h212 : occursHp.base = 212 := rfl
-    have hX : occursH1.base = 116 := rfl
-    omega
+    change (212 : Nat) = 116 at hb0
+    cases hb0
   · rcases uniqEndCtx l 0 he with ⟨_, hc⟩ | ⟨_, hc⟩ <;> cases hc
   · have := uniqCrash l hcr
     have := occursHbForward _ _ hsl
@@ -125,9 +121,8 @@ theorem noLosesHq : ∀ l, Hb occursX 3 l → Hb occursX l 19 → ¬ occursX.Los
     cases hh
   · obtain ⟨_, _, hh⟩ := uniqProtect l 0 h0 hp
     rw [hh] at hb0
-    have h212 : occursHp.base = 212 := rfl
-    have hX : occursHq.base = 132 := rfl
-    omega
+    change (212 : Nat) = 132 at hb0
+    cases hb0
   · rcases uniqEndCtx l 0 he with ⟨_, hc⟩ | ⟨_, hc⟩ <;> cases hc
   · have := uniqCrash l hcr
     have := occursHbForward _ _ hsl
@@ -150,9 +145,8 @@ theorem noLosesHf : ∀ l, Hb occursX 4 l → Hb occursX l 20 → ¬ occursX.Los
     cases hh
   · obtain ⟨_, _, hh⟩ := uniqProtect l 0 h0 hp
     rw [hh] at hb0
-    have h212 : occursHp.base = 212 := rfl
-    have hX : occursHf.base = 148 := rfl
-    omega
+    change (212 : Nat) = 148 at hb0
+    cases hb0
   · rcases uniqEndCtx l 0 he with ⟨_, hc⟩ | ⟨_, hc⟩ <;> cases hc
   · have := uniqCrash l hcr
     have := occursHbForward _ _ hsl
@@ -174,9 +168,8 @@ theorem noLosesHr : ∀ l, Hb occursX 5 l → Hb occursX l 21 → ¬ occursX.Los
     exact (Nat.lt_irrefl 21) (occursHbForward 21 21 hli)
   · obtain ⟨_, _, hh⟩ := uniqProtect l 0 h0 hp
     rw [hh] at hb0
-    have h212 : occursHp.base = 212 := rfl
-    have hX : occursHr.base = 164 := rfl
-    omega
+    change (212 : Nat) = 164 at hb0
+    cases hb0
   · rcases uniqEndCtx l 0 he with ⟨_, hc⟩ | ⟨_, hc⟩ <;> cases hc
   · have := uniqCrash l hcr
     have := occursHbForward _ _ hsl
@@ -304,9 +297,8 @@ theorem noLosesH1free : ∀ l, Hb occursX 14 l → Hb occursX l 43 → ¬ occurs
     cases hh
   · obtain ⟨_, _, hh⟩ := uniqProtect l 0 h0 hp
     rw [hh] at hb0
-    have h212 : occursHp.base = 212 := rfl
-    have hX : occursH1.base = 116 := rfl
-    omega
+    change (212 : Nat) = 116 at hb0
+    cases hb0
   · rcases uniqEndCtx l 0 he with ⟨_, hc⟩ | ⟨_, hc⟩ <;> cases hc
   · have := uniqCrash l hcr
     have := occursHbForward _ _ hsl
@@ -329,9 +321,8 @@ theorem noLosesHeFree : ∀ l, Hb occursX 6 l → Hb occursX l 44 → ¬ occursX
     cases hh
   · obtain ⟨_, _, hh⟩ := uniqProtect l 0 h0 hp
     rw [hh] at hb0
-    have h212 : occursHp.base = 212 := rfl
-    have hX : occursHe.base = 180 := rfl
-    omega
+    change (212 : Nat) = 180 at hb0
+    cases hb0
   · rcases uniqEndCtx l 0 he with ⟨_, hc⟩ | ⟨_, hc⟩ <;> cases hc
   · have := uniqCrash l hcr
     have := occursHbForward _ _ hsl
@@ -354,9 +345,8 @@ theorem noLosesH196 : ∀ l, Hb occursX 7 l → Hb occursX l 45 → ¬ occursX.L
     cases hh
   · obtain ⟨_, _, hh⟩ := uniqProtect l 0 h0 hp
     rw [hh] at hb0
-    have h212 : occursHp.base = 212 := rfl
-    have hX : occursH196.base = 196 := rfl
-    omega
+    change (212 : Nat) = 196 at hb0
+    cases hb0
   · rcases uniqEndCtx l 0 he with ⟨_, hc⟩ | ⟨_, hc⟩ <;> cases hc
   · have := uniqCrash l hcr
     have := occursHbForward _ _ hsl
@@ -401,9 +391,8 @@ theorem noLosesHkeyFree : ∀ l, Hb occursX 9 l → Hb occursX l 47 → ¬ occur
     cases hh
   · obtain ⟨_, _, hh⟩ := uniqProtect l 0 h0 hp
     rw [hh] at hb0
-    have h212 : occursHp.base = 212 := rfl
-    have hX : occursHkey.base = 300 := rfl
-    omega
+    change (212 : Nat) = 300 at hb0
+    cases hb0
   · rcases uniqEndCtx l 0 he with ⟨_, hc⟩ | ⟨_, hc⟩ <;> cases hc
   · have := uniqCrash l hcr
     have := occursHbForward _ _ hsl
@@ -426,9 +415,8 @@ theorem noLosesH500 : ∀ l, Hb occursX 10 l → Hb occursX l 48 → ¬ occursX.
     cases hh
   · obtain ⟨_, _, hh⟩ := uniqProtect l 0 h0 hp
     rw [hh] at hb0
-    have h212 : occursHp.base = 212 := rfl
-    have hX : occursH500.base = 500 := rfl
-    omega
+    change (212 : Nat) = 500 at hb0
+    cases hb0
   · rcases uniqEndCtx l 0 he with ⟨_, hc⟩ | ⟨_, hc⟩ <;> cases hc
   · have := uniqCrash l hcr
     have := occursHbForward _ _ hsl

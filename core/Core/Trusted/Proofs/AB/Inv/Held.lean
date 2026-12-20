@@ -114,7 +114,7 @@ theorem held_sub (s : State) (r : Step) (c : Ctx) (cap : Cap) (h : cap ∈ (Step
           obtain ⟨la, ga, wa⟩ := a
           obtain ⟨lv, gv, wv⟩ := via
           simp only [Cap.mk.injEq] at hav ⊢
-          exact ⟨hav.1, hav.2, rfl⟩
+          exact ⟨hav.1, hav.2, trivial⟩
         exact Or.inr ⟨rfl, hcap⟩
       · rw [if_neg hav] at hfa
         rw [← hfa]
@@ -244,7 +244,7 @@ theorem lose_kept {s : State} {pre : List Ev} {r : Step} {x : Execution} {n : Na
         obtain ⟨la, ga, wa⟩ := a
         obtain ⟨lc, gc, wc⟩ := cap0
         simp only [Cap.mk.injEq] at hav ⊢
-        exact ⟨hav.1, hav.2, rfl⟩
+        exact ⟨hav.1, hav.2, trivial⟩
       exact ⟨rfl, hcap⟩
     · rw [if_neg hav] at hfa
       subst hfa

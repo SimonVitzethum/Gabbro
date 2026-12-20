@@ -115,13 +115,14 @@ theorem xSpatial_noEnds : ∀ f base gen, ¬ xSpatial.Ends f base gen := by
   rcases hE with ⟨c, h, d, _, heq, _, _⟩ | ⟨c, h, heq, _, _⟩ | ⟨c, h, heq, _, _⟩ <;>
     rcases xSpatial_mem_cases (xSpatial_mem_of heq) with h | h | h <;> cases h
 
-/-- The spatial run loses the protected handle nowhere: only its protection mentions a handle, and it names the
-    unprotected one. -/
-theorem xSpatial_noLoses : ∀ l, ¬ xSpatial.Loses 0 hSread l := by
-  intro l hL
-  simp only [Execution.Loses] at hL
-  rcases hL with ⟨d, a, _, heq⟩ | ⟨d, _, heq⟩ | heq | heq | ⟨_, heq, -, -⟩ | heq | heq | ⟨_, _, heq⟩ | ⟨d, heq⟩ <;>
-    rcases xSpatial_mem_cases (xSpatial_mem_of heq) with h | h | h <;> cases h
+/-- Between the protection (event `1`) and the access (event `2`) the spatial run loses the
+    protected handle nowhere; the protection event itself is the giving of the read-only
+    handle, outside this interval. -/
+theorem xSpatial_noLoses : ∀ l, Hb xSpatial 1 l → Hb xSpatial l 2 → ¬ xSpatial.Loses 0 hSread l := by
+  intro l h1 h2 _
+  have hlt1 := xSpatial_hb 1 l h1
+  have hlt2 := xSpatial_hb l 2 h2
+  omega
 
 /-- The spatial run gives the handle by allocation. -/
 theorem xSpatial_gives : xSpatial.Gives 0 hS 0 :=
@@ -143,7 +144,7 @@ theorem xSpatial_po12 : xSpatial.po 1 2 := ⟨by omega, _, _, rfl, rfl, rfl, rfl
 
 /-- The spatial run holds the protected handle at the write. -/
 theorem xSpatial_holdsRead : xSpatial.Holds 0 hSread 2 :=
-  ⟨1, Hb.po xSpatial_po12, xSpatial_givesRead, fun l _ _ => xSpatial_noLoses l⟩
+  ⟨1, Hb.po xSpatial_po12, xSpatial_givesRead, fun l hl1 hl2 => xSpatial_noLoses l hl1 hl2⟩
 
 /-- The spatial run keeps the cell live at the write. -/
 theorem xSpatial_live2 : xSpatial.LiveAt 2 0 0 :=
