@@ -461,7 +461,9 @@ theorem freshFree_iff {dom : Ctx → Domain} {dur : Option (Nat × Nat)} {domB :
         omega
   | append_singleton run r ih =>
     obtain ⟨hsrun, hmsr⟩ := memorySafe_snoc hs
-    obtain ⟨ih1, ih2⟩ := ih hsrun (fun snap hmem => hres snap (List.mem_append.mpr (Or.inl hmem)))
+    have hresrun : ∀ snap : Snap, .restore snap ∉ run :=
+      fun snap hmem => hres snap (List.mem_append.mpr (Or.inl hmem))
+    obtain ⟨ih1, ih2⟩ := ih hsrun hresrun
     have hstate : (State.empty dom dur).after (run ++ [r]) =
         Step.apply ((State.empty dom dur).after run) r := by
       show List.foldl Step.apply (State.empty dom dur) (run ++ [r]) =
@@ -473,11 +475,11 @@ theorem freshFree_iff {dom : Ctx → Domain} {dur : Option (Nat × Nat)} {domB :
           [readStep ((State.empty dom dur).after run) (readRun (State.empty dom dur) [] run) r] :=
       readRun_snoc _ _ _ _
     have hvis : VisInv ((State.empty dom dur).after run) (readRun (State.empty dom dur) [] run) := by
-      have h := (vis_run dom run hsrun (fun snap hmem => hres snap (List.mem_append.mpr (Or.inl hmem)))
+      have h := (vis_run dom run hsrun hresrun
         (not_mem_undWrite_of_memorySafe hsrun) run.length le_rfl).1
       simpa using h
     have hcov : CovInv (readRun (State.empty dom dur) [] run) := by
-      have h := (vis_run dom run hsrun (fun snap hmem => hres snap (List.mem_append.mpr (Or.inl hmem)))
+      have h := (vis_run dom run hsrun hresrun
         (not_mem_undWrite_of_memorySafe hsrun) run.length le_rfl).2
       simpa using h
     have hdurS : ((State.empty dom dur).after run).durRegion = dur := by
@@ -492,22 +494,23 @@ theorem freshFree_iff {dom : Ctx → Domain} {dur : Option (Nat × Nat)} {domB :
         · subst haL
           simp only [Execution.ofList] at ha
           rw [List.getElem?_append_right (by simp)] at ha
-          simp only [readStep] at ha
+          simp only [readStep, Nat.sub_self, List.getElem?_cons_zero, Option.some.injEq, reduceCtorEq] at ha
           rcases ha with ha | ha <;> cases ha
         by_cases hbL : b = (readRun (State.empty dom dur) [] run).length
         · subst hbL
           simp only [Execution.ofList] at hb
           rw [List.getElem?_append_right (by simp)] at hb
-          simp only [readStep] at hb
+          simp only [readStep, Nat.sub_self, List.getElem?_cons_zero, Option.some.injEq, reduceCtorEq] at hb
           rcases hb with hb | hb <;> cases hb
-        · have hlen : (readRun (State.empty dom dur) [] run).length ≤ a ∨ a < (readRun (State.empty dom dur) [] run).length := le_or_lt _ _
-          have ha' : (readRun (State.empty dom dur) [] run)[a]? =
+        ·           have ha' : (readRun (State.empty dom dur) [] run)[a]? =
               some (.alloc c₁ base s₁ g o₁ l₁ k₁ p₁ d₁ y₁ q₁) ∨
               (readRun (State.empty dom dur) [] run)[a]? =
               some (.allocFresh c₁ base s₁ g o₁ l₁ k₁ p₁ d₁ y₁ q₁ content₁) := by
             have hlt : a < (readRun (State.empty dom dur) [] run).length := by
-              by_contra hcon
-              have : (readRun (State.empty dom dur) [] run).length ≤ a := Nat.le_of_not_lt hcon
+              have hbound : a < (readRun (State.empty dom dur) [] run).length + 1 := by
+                have h2 := List.getElem?_eq_some_iff.mp ha
+                simp only [List.length_append, List.length_singleton] at h2
+                exact h2.1
               omega
             simp only [Execution.ofList] at ha
             rw [List.getElem?_append_left hlt] at ha
@@ -517,24 +520,26 @@ theorem freshFree_iff {dom : Ctx → Domain} {dur : Option (Nat × Nat)} {domB :
               (readRun (State.empty dom dur) [] run)[b]? =
               some (.allocFresh c₂ base s₂ g o₂ l₂ k₂ p₂ d₂ y₂ q₂ content₂) := by
             have hlt : b < (readRun (State.empty dom dur) [] run).length := by
-              by_contra hcon
-              have : (readRun (State.empty dom dur) [] run).length ≤ b := Nat.le_of_not_lt hcon
+              have hbound : b < (readRun (State.empty dom dur) [] run).length + 1 := by
+                have h2 := List.getElem?_eq_some_iff.mp hb
+                simp only [List.length_append, List.length_singleton] at h2
+                exact h2.1
               omega
             simp only [Execution.ofList] at hb
             rw [List.getElem?_append_left hlt] at hb
             exact hb
-          exact reading_freshGenG (State.empty dom dur) run dom hres a b c₁ c₂ base s₁ s₂ g o₁ o₂ l₁ l₂ k₁ k₂ p₁ p₂ d₁ d₂ y₁ y₂ q₁ q₂ content₁ content₂ hne ha' hb'
+          exact reading_freshGenG (State.empty dom dur) run dom hresrun a b c₁ c₂ base s₁ s₂ g o₁ o₂ l₁ l₂ k₁ k₂ p₁ p₂ d₁ d₂ y₁ y₂ q₁ q₂ content₁ content₂ hne ha' hb'
       · have hres' : ∀ snap : Snap, .restore snap ∉ run ++ [r] := by
           intro snap hmem
           rcases List.mem_append.mp hmem with hm | hm
-          · exact hres snap hm
+          · exact hresrun snap hm
           · simp only [List.mem_singleton] at hm
             exact hr ⟨snap, hm.symm⟩
         have h := reading_freshGen (dR := dur) (State.empty dom dur) (run ++ [r]) dom hres'
         rwa [readRun_snoc] at h
     have herase : EraseCreatedBound dur (readRun (State.empty dom dur) [] run ++
         [readStep ((State.empty dom dur).after run) (readRun (State.empty dom dur) [] run) r]) domB
-      (readRun (State.empty dom dur) [] run).length := eraseCreatedBound_append hs hfres hres
+      (readRun (State.empty dom dur) [] run).length := eraseCreatedBound_append hs hfres hresrun
     have hevlen : (Execution.ofList (readRun (State.empty dom dur) [] run ++
         [readStep ((State.empty dom dur).after run) (readRun (State.empty dom dur) [] run) r]) domB dur).event
         (readRun (State.empty dom dur) [] run).length =
@@ -563,7 +568,7 @@ theorem freshFree_iff {dom : Ctx → Domain} {dur : Option (Nat × Nat)} {domB :
       exact freshFree_append_access ih1 ih2 hvis hcov hdurS herase
     | devWrite c via ev => exact freshFree_append_devWrite ih1 ih2 hmsr herase
     | drainDev l0 => exact freshFree_append_drainDev ih1 ih2 herase
-    | erase c via => exact freshFree_append_erase ih1 ih2 hfres hres hmsr herase
+    | erase c via => exact freshFree_append_erase ih1 ih2 hfres hresrun hmsr herase
     | fault l0 v => exact freshFree_append_fault ih1 ih2 herase
     | crash => exact freshFree_append_crash ih1 ih2 herase
     | resetDev d => exact freshFree_append_resetDev ih1 ih2 hvis herase
@@ -580,6 +585,7 @@ theorem freshFree_iff {dom : Ctx → Domain} {dur : Option (Nat × Nat)} {domB :
             rcases hU with (⟨hh, e', a', d', hev', -, -⟩ | ⟨l', w', hh', ee', hev', -, -, -, -, -⟩ | ⟨l', vv, hev', -⟩) |
               (⟨c', base', size', gen', owner', label', kind', purpose', d', ly', shp', hev', -, -, -⟩ |
                ⟨cc, hh2, hev', -⟩) | hF | hR | ⟨v, hfv⟩
+            · exact absurd (hevlen.symm.trans hev') (by simp only [readStep, Option.some.injEq, reduceCtorEq, not_false_eq_true])
             · exact absurd (hevlen.symm.trans hev') (by simp only [readStep, Option.some.injEq, reduceCtorEq, not_false_eq_true])
             · exact absurd (hevlen.symm.trans hev') (by simp only [readStep, Option.some.injEq, reduceCtorEq, not_false_eq_true])
             · exact absurd (hevlen.symm.trans hev') (by simp only [readStep, Option.some.injEq, reduceCtorEq, not_false_eq_true])
