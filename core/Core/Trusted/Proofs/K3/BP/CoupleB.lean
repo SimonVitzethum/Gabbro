@@ -486,7 +486,8 @@ theorem thread_couple {hw : Hw} (hc : hw.cpuFaults = false) {z z' : Execution} {
             rw [hev'']
             have ht2post := bInvD_touch ht2 hown2 htk2
             rcases bPhase_touch_pre ht hown htk with ⟨hph1, hpc1v⟩ | ⟨hph1, hpc1v⟩ | ⟨hph1, hpc1v⟩ <;>
-              rcases bPhase_touch_pre ht2 hown2 htk2 with ⟨hph2, hpc2v⟩ | ⟨hph2, hpc2v⟩ | ⟨hph2, hpc2v⟩
+              rcases bPhase_touch_pre ht2 hown2 htk2 with ⟨hph2, hpc2v⟩ | ⟨hph2, hpc2v⟩ | ⟨hph2, hpc2v⟩ <;>
+              simp only [BRel] at hrel
             · rcases hrel with h | ⟨h, -⟩ | ⟨h, -⟩ | ⟨h, -⟩ | ⟨h, -⟩
               ·                 obtain ⟨th, th2, eh, eh', hth1, hth2, hB1, hB2, hrel', hb1, hb2, hm1,
                       hm2, hsub1, hsub2⟩ :=
