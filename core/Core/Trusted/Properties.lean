@@ -80,9 +80,12 @@ def Usable (s : State) (c : Ctx) (cap : Cap) : Prop :=
     and is never written; A runs only the instructions of its code, never memory, so no
     written data is executed. A queued device write (`devWrite`) is checked exactly as a writing
     access, and its drain exactly as the visibility of that write: the pending entry's handle must
-    still name the live cell of its generation, in extent, layout, width end and non-executability,
-    so a device write through a cached translation after the cell ended (or a drain of one queued
-    before the end) breaks memory safety on the incoherent path exactly as on the coherent one. On a run
+    still be held usable by its context and still name the live cell of its generation, in extent,
+    layout, width end and non-executability, so a device write through a cached translation after
+    the cell ended (or a drain of one queued before the end) breaks memory safety on the incoherent
+    path exactly as on the coherent one, and so does a protect, a revoke, a free or a quarantine of
+    the writable handle between queueing and the drain (a fresh grant of the same handle to the
+    context before the drain restores usability). On a run
     from an admissible start the creator field names the allocating context of every live
     cell (`creator_live` in the proofs), so its default `0` at unallocated generations
     never satisfies the free clause for a live cell. -/
