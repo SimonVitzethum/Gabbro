@@ -505,6 +505,7 @@ theorem thread_couple {hw : Hw} (hc : hw.cpuFaults = false) {z z' : Execution} {
                         rcases bPhase_touch_post ht2 hown2 htk2 with ⟨hp2, -, hpc2'⟩ | ⟨hp2, -, hpc2'⟩ | ⟨hp2, -, hpc2'⟩ <;>
                         simp only [BRel, hp1, hp2] <;>
                         first
+                          | exact Or.inl (by decide)
                           | exact Or.inl rfl
                           | exact True.intro
                           | exact Or.inl True.intro
@@ -531,6 +532,7 @@ theorem thread_couple {hw : Hw} (hc : hw.cpuFaults = false) {z z' : Execution} {
                         rcases bPhase_touch_post ht2 hown2 htk2 with ⟨hp2, -, hpc2'⟩ | ⟨hp2, -, hpc2'⟩ | ⟨hp2, -, hpc2'⟩ <;>
                         simp only [BRel, hp1, hp2] <;>
                         first
+                          | exact Or.inl (by decide)
                           | exact Or.inl rfl
                           | exact True.intro
                           | exact Or.inl True.intro
@@ -556,6 +558,7 @@ theorem thread_couple {hw : Hw} (hc : hw.cpuFaults = false) {z z' : Execution} {
                         rcases bPhase_touch_post ht2 hown2 htk2 with ⟨hp2, -, hpc2'⟩ | ⟨hp2, -, hpc2'⟩ | ⟨hp2, -, hpc2'⟩ <;>
                         simp only [BRel, hp1, hp2] <;>
                         first
+                          | exact Or.inl (by decide)
                           | exact Or.inl rfl
                           | exact True.intro
                           | exact Or.inl True.intro
