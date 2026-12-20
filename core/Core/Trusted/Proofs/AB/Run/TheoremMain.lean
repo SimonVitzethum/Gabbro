@@ -269,7 +269,7 @@ theorem readX_executionOf {code : Code} {decl : Decl} {hw : Hw} {dom : Ctx → D
                     by_contra hne
                     rw [hgenU] at he
                     rw [← hgenNow] at he2
-                    exact (reading_runtime horig hg).freshGen (a := a) (b := a2) (fun h : a = a2 => hne h.symm) he he2
+                    exact (reading_runtime horig hg).freshGen a a2 _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ (fun h : a = a2 => hne h.symm) he he2
                   subst haa
                   have hly : cellU.layout = cellNow.layout := by
                     have h := he.symm.trans he2
@@ -447,7 +447,7 @@ theorem readX_executionOf {code : Code} {decl : Decl} {hw : Hw} {dom : Ctx → D
                     by_contra hne
                     rw [hgenU] at he
                     rw [← hgenNow] at he2
-                    exact (reading_runtime horig hg).freshGen (a := a) (b := a2) (fun h : a = a2 => hne h.symm) he he2
+                    exact (reading_runtime horig hg).freshGen a a2 _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ (fun h : a = a2 => hne h.symm) he he2
                   subst haa
                   have hly : cellU.layout = cellNow.layout := by
                     have h := he.symm.trans he2
@@ -501,7 +501,7 @@ theorem readX_executionOf {code : Code} {decl : Decl} {hw : Hw} {dom : Ctx → D
           (outside_not_ended hR hc p.1 (Nat.le_of_lt hpl))
         exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨d, _, shp, hep,
           holds_of_given hR.sw (Nat.le_refl _) hpe (Or.inl hpc) (fun l _ h1 h2 _ => absurd h2 (by omega))
-            hg' hgive hnone, (hconf _ _ _ _ _ _ (hep ▸ hpe)).2⟩))))))
+            hg' hgive hnone, (hconf _ _ _ _ _ _ (hep ▸ hpe)).2⟩)))))
       | share c' d cap shp =>
         rw [hr] at ho hctx hep
         obtain ⟨_, ⟨hheld, _⟩, hshp⟩ := ho
