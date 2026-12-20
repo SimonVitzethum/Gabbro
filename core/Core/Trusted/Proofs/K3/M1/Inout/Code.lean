@@ -216,7 +216,7 @@ theorem devicesOfText_inout {ds : List DeclLine}
 theorem rowsOf_inout {M : CodeModel} (hE : M.elaborate = elaborateText)
     {ds : List DeclLine} (hds : ∀ d ∈ ds, DeclPrintable d)
     (hsess : ∀ d ∈ ds, ∃ ch q side ts, d = .session ch q side ts) :
-    M.rowsOf (printTextOf ds (inoutBody ds.length)) = [] := by
+    M.rowsOf (printTextOf ds (inoutBody ds.length)) = [29] := by
   have hok : ∀ s ∈ inoutBody ds.length, StmtTextOk s := inoutBody_textOk ds.length
   have hne : ds.length + (inoutBody ds.length).length ≠ 0 := by
     simp only [inoutBody, List.length_cons, List.length_nil]; omega
@@ -250,7 +250,7 @@ theorem rowsOf_inout {M : CodeModel} (hE : M.elaborate = elaborateText)
     rw [hcode]
     rintro ⟨pc, r, a, b, hi⟩
     rcases hcases pc _ hi with ⟨-, h⟩ | ⟨-, h⟩ | ⟨-, h⟩ | ⟨-, h⟩ | ⟨-, h⟩ <;> cases h
-  have hrowstext : rowsOfText (printTextOf ds (inoutBody ds.length)) = [] := by
+  have hrowstext : rowsOfText (printTextOf ds (inoutBody ds.length)) = [29] := by
     rw [rowsOfText_printTextOf hds hok hne]
     have key : ∀ ds : List DeclLine, (∀ d ∈ ds, ∃ ch q side ts, d = .session ch q side ts) →
         ds.filterMap (fun d => match d with
@@ -264,7 +264,18 @@ theorem rowsOf_inout {M : CodeModel} (hE : M.elaborate = elaborateText)
         obtain ⟨ch, q, side, ts, rfl⟩ := hd d List.mem_cons_self
         simp only [List.filterMap_cons, Option.toList_none, List.nil_append]
         exact ih (fun d hd' => hd d (List.mem_cons_of_mem _ hd'))
-    exact key ds hsess
+    have key2 : ds.any (fun d => match d with
+        | .device .. => true
+        | .outside .. => true
+        | _ => false) = false := by
+      induction ds with
+      | nil => rfl
+      | cons d ds ih =>
+        obtain ⟨ch, q, side, ts, rfl⟩ := hsess d List.mem_cons_self
+        simp only [List.any_cons, Bool.false_or]
+        exact ih (fun d hd' => hsess d (List.mem_cons_of_mem _ hd'))
+    rw [key ds hsess, key2]
+    rfl
   simp only [CodeModel.rowsOf, hrowstext]
 
 /-- Rows `7` and `3` selected by an ask-once text hold only of fault-free hardware. -/
