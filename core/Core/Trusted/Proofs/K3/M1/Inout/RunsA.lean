@@ -357,7 +357,7 @@ theorem allowed_emit_inout {base : Nat} {u : CSys} {e : Option CEv}
       (Or.inl ⟨l, rfl⟩))))))))))
   · rcases hst with rfl
     exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
-      (Or.inl ⟨d, rfl⟩)))))))))
+      (Or.inl ⟨d, rfl⟩))))))))))
   · rcases hst with rfl
     exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
       (Or.inr (Or.inr ⟨c, d, rfl⟩)))))))))))

@@ -25,11 +25,11 @@ open Gabbro.Core.Axiomatic
 theorem f1_continues {M : CodeModel} {p : String} {K Ls Ch : Nat}
     (hF : F1Facts (M.code p) (M.decl p) K Ls Ch)
     (hdom : ∀ c, domainsOfText p c = 0) (hdur : durableOfText p = none)
-    {h : Hw} (hc : h.cpuFaults = false) :
+    {h : Hw} (hc : h.cpuFaults = false) (hstable : h.stableHw = true) :
     M.Continues p h := by
   intro es u c hr hstarted _ _ _
   have hinv : F1Inv (M.decl p) K u :=
-    (f1_class_prog hF.cases hF.entry hF.outside hdom hdur hc hr).1
+    (f1_class_prog hF.cases hF.entry hF.outside hdom hdur hc hstable hr).1
   have hc0 : c = 0 := f1_ctx_eq_zero hinv hstarted
   subst hc0
   obtain (hpc | hpc) := hinv.2.1
@@ -139,10 +139,10 @@ theorem f1_progresses {M : CodeModel} {p : String} {K Ls Ch : Nat}
 
 /-- The Continues leg for `p_det`. -/
 theorem k3m1_p_det_continues {M : CodeModel} (hE : ∀ q, M.elaborate q = elaborateText q)
-    {h : Hw} (_hrows : M.rowsHold p_det h) (hc : h.cpuFaults = false) :
+    {h : Hw} (hrows : M.rowsHold p_det h) (hc : h.cpuFaults = false) :
     M.Continues p_det h :=
   f1_continues (f1Facts_mk hE pDet_devices pDet_instr pDet_entry pDet_declFacts.1)
-    pDet_domains pDet_text.2.2.2.2 hc
+    pDet_domains pDet_text.2.2.2.2 hc (hrows.1 29 (by rw [pDet_rowsOf hE]; exact List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ List.mem_cons_self))))
 
 /-- The Progresses leg for `p_det`. -/
 theorem k3m1_p_det_progresses {M : CodeModel} (hE : ∀ q, M.elaborate q = elaborateText q)
@@ -154,10 +154,10 @@ theorem k3m1_p_det_progresses {M : CodeModel} (hE : ∀ q, M.elaborate q = elabo
 
 /-- The Continues leg for `p_fault`. -/
 theorem k3m1_p_fault_continues {M : CodeModel} (hE : ∀ q, M.elaborate q = elaborateText q)
-    {h : Hw} (_hrows : M.rowsHold p_fault h) (hc : h.cpuFaults = false) :
+    {h : Hw} (hrows : M.rowsHold p_fault h) (hc : h.cpuFaults = false) :
     M.Continues p_fault h :=
   f1_continues (f1Facts_mk hE pFault_devices pFault_instr pFault_entry pFault_declFacts.1)
-    pFault_domains pFault_text.2.2.2.2 hc
+    pFault_domains pFault_text.2.2.2.2 hc (hrows.1 29 (by rw [pFault_rowsOf hE]; exact List.mem_cons_of_mem _ (List.mem_cons_of_mem _ List.mem_cons_self)))
 
 /-- The Progresses leg for `p_fault`. -/
 theorem k3m1_p_fault_progresses {M : CodeModel} (hE : ∀ q, M.elaborate q = elaborateText q)
@@ -169,10 +169,10 @@ theorem k3m1_p_fault_progresses {M : CodeModel} (hE : ∀ q, M.elaborate q = ela
 
 /-- The Continues leg for `p_share`. -/
 theorem k3m1_p_share_continues {M : CodeModel} (hE : ∀ q, M.elaborate q = elaborateText q)
-    {h : Hw} (_hrows : M.rowsHold p_share h) (hc : h.cpuFaults = false) :
+    {h : Hw} (hrows : M.rowsHold p_share h) (hc : h.cpuFaults = false) :
     M.Continues p_share h :=
   f1_continues (f1Facts_mk hE pShare_devices pShare_instr pShare_entry pShare_declFacts.1)
-    pShare_domains pShare_text.2.2.2.2 hc
+    pShare_domains pShare_text.2.2.2.2 hc (hrows.1 29 (by rw [pShare_rowsOf hE]; exact List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ List.mem_cons_self))))
 
 /-- The Progresses leg for `p_share`. -/
 theorem k3m1_p_share_progresses {M : CodeModel} (hE : ∀ q, M.elaborate q = elaborateText q)
@@ -184,10 +184,10 @@ theorem k3m1_p_share_progresses {M : CodeModel} (hE : ∀ q, M.elaborate q = ela
 
 /-- The Continues leg for `p_secret`. -/
 theorem k3m1_p_secret_continues {M : CodeModel} (hE : ∀ q, M.elaborate q = elaborateText q)
-    {h : Hw} (_hrows : M.rowsHold p_secret h) (hc : h.cpuFaults = false) :
+    {h : Hw} (hrows : M.rowsHold p_secret h) (hc : h.cpuFaults = false) :
     M.Continues p_secret h :=
   f1_continues (f1Facts_mk hE pSecret_devices pSecret_instr pSecret_entry pSecret_declFacts.1)
-    pSecret_domains pSecret_text.2.2.2.2 hc
+    pSecret_domains pSecret_text.2.2.2.2 hc (hrows.1 29 (by rw [pSecret_rowsOf hE]; exact List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ List.mem_cons_self))))
 
 /-- The Progresses leg for `p_secret`. -/
 theorem k3m1_p_secret_progresses {M : CodeModel} (hE : ∀ q, M.elaborate q = elaborateText q)
@@ -199,10 +199,10 @@ theorem k3m1_p_secret_progresses {M : CodeModel} (hE : ∀ q, M.elaborate q = el
 
 /-- The Continues leg for `p_blind`. -/
 theorem k3m1_p_blind_continues {M : CodeModel} (hE : ∀ q, M.elaborate q = elaborateText q)
-    {h : Hw} (_hrows : M.rowsHold p_blind h) (hc : h.cpuFaults = false) :
+    {h : Hw} (hrows : M.rowsHold p_blind h) (hc : h.cpuFaults = false) :
     M.Continues p_blind h :=
   f1_continues (f1Facts_mk hE pBlind_devices pBlind_instr pBlind_entry pBlind_declFacts.1)
-    pBlind_domains pBlind_text.2.2.2.2 hc
+    pBlind_domains pBlind_text.2.2.2.2 hc (hrows.1 29 (by rw [pBlind_rowsOf hE]; exact List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ List.mem_cons_self)))))))
 
 /-- The Progresses leg for `p_blind`. -/
 theorem k3m1_p_blind_progresses {M : CodeModel} (hE : ∀ q, M.elaborate q = elaborateText q)

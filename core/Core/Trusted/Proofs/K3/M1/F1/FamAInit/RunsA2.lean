@@ -43,11 +43,11 @@ theorem f1_class_prog {M : CodeModel} {p : String} {K Ls Ch : Nat}
       (pc = K ∧ i = .send 0 0 Ls Ch false none) ∨ (pc = K + 1 ∧ i = .jump K))
     (hentry : ∀ c, (M.code p).entry c = K) (hout : ∀ c, (M.decl p).outside c = false)
     (hdom : ∀ c, domainsOfText p c = 0) (hdur : durableOfText p = none)
-    {h : Hw} (hc : h.cpuFaults = false) {es : List (Option CEv)} {u : CSys}
+    {h : Hw} (hc : h.cpuFaults = false) (hstable : h.stableHw = true) {es : List (Option CEv)} {u : CSys}
     (hr : ReachesBy (M.step p h) (M.init p) es u) :
     F1Inv (M.decl p) K u ∧ (∀ e ∈ es, ∃ s, @F1EvForm (M.decl p) K Ls Ch h s e) ∧
       (∀ st ∈ emitted CEv.emit es, F1Allowed (M.decl p) Ls Ch st) :=
-  f1_class hcode hentry hout hc (f1Inv_init hentry hdom hdur) hr
+  f1_class hcode hentry hout hc hstable (f1Inv_init hentry hdom hdur) hr
 
 end Gabbro.Core.Goal.M1.FamA
 

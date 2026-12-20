@@ -25,82 +25,82 @@ theorem f1_class_progNF {M : CodeModel} {p : String} {K Ls Ch : Nat}
       (pc = K ∧ i = .send 0 0 Ls Ch false none) ∨ (pc = K + 1 ∧ i = .jump K))
     (hentry : ∀ c, (M.code p).entry c = K) (hout : ∀ c, (M.decl p).outside c = false)
     (hdom : ∀ c, domainsOfText p c = 0) (hdur : durableOfText p = none)
-    {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
+    {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false) (hstable : h.stableHw = true)
     {es : List (Option CEv)} {u : CSys}
     (hr : ReachesBy (M.step p h) (M.init p) es u) :
     F1Inv (M.decl p) K u ∧ (∀ e ∈ es, ∃ s, @F1EvForm (M.decl p) K Ls Ch h s e) ∧
       (∀ st ∈ emitted CEv.emit es, F1AllowedNF (M.decl p) Ls Ch st) := by
-  obtain ⟨hi, hev, -⟩ := f1_class_prog hcode hentry hout hdom hdur hc hr
+  obtain ⟨hi, hev, -⟩ := f1_class_prog hcode hentry hout hdom hdur hc hstable hr
   refine ⟨hi, hev, ?_⟩
   intro st hst
   simp only [emitted, List.mem_flatMap] at hst
   obtain ⟨e, he, hst⟩ := hst
   obtain ⟨s, hsform⟩ := hev e he
-  exact f1_allowedNF_emit hf hsform st hst
+  exact f1_allowedNF_emit hf hstable hsform st hst
 
 /-- An allowed step is no access. -/
 theorem f1_allowed_ne_access {decl : Decl} {Ls Ch : Nat} {r : Step} (hr : F1AllowedNF decl Ls Ch r) {c : Ctx} {cap : Cap} {ev : Event}
     {a : Option Msg} {d : Nat} : r ≠ .access c cap ev a d := by
   rcases hr with rfl | ⟨d, _rd, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨m, rfl, -, -⟩ | rfl | ⟨l, rfl⟩ |
-    ⟨pc, n, cell, w, sc, ds, rfl⟩ | ⟨cell, w, rfl⟩ <;> intro h <;> cases h
+    ⟨pc, n, cell, w, sc, ds, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨d, rfl⟩ | ⟨c, d, rfl⟩ <;> intro h <;> cases h
 
 /-- An allowed step is no wrap. -/
 theorem f1_allowed_ne_wrap {decl : Decl} {Ls Ch : Nat} {r : Step} (hr : F1AllowedNF decl Ls Ch r) {c : Ctx} {key : Cap} {dest : Loc} :
     r ≠ .wrap c key dest := by
   rcases hr with rfl | ⟨d, _rd, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨m, rfl, -, -⟩ | rfl | ⟨l, rfl⟩ |
-    ⟨pc, n, cell, w, sc, ds, rfl⟩ | ⟨cell, w, rfl⟩ <;> intro h <;> cases h
+    ⟨pc, n, cell, w, sc, ds, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨d, rfl⟩ | ⟨c, d, rfl⟩ <;> intro h <;> cases h
 
 /-- An allowed step is no constant-time comparison. -/
 theorem f1_allowed_ne_ctEq {decl : Decl} {Ls Ch : Nat} {r : Step} (hr : F1AllowedNF decl Ls Ch r) {c : Ctx} {a b : Cap} {d : Nat} :
     r ≠ .ctEq c a b d := by
   rcases hr with rfl | ⟨d, _rd, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨m, rfl, -, -⟩ | rfl | ⟨l, rfl⟩ |
-    ⟨pc, n, cell, w, sc, ds, rfl⟩ | ⟨cell, w, rfl⟩ <;> intro h <;> cases h
+    ⟨pc, n, cell, w, sc, ds, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨d, rfl⟩ | ⟨c, d, rfl⟩ <;> intro h <;> cases h
 
 /-- An allowed step is no cryptographic step. -/
 theorem f1_allowed_ne_crypto {decl : Decl} {Ls Ch : Nat} {r : Step} (hr : F1AllowedNF decl Ls Ch r) {c : Ctx} {key : Cap} {n : Option Loc}
     {p : Nat} {al : Option Msg} {d : Nat} : r ≠ .crypto c key n p al d := by
   rcases hr with rfl | ⟨dd, _rd, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨m, rfl, -, -⟩ | rfl | ⟨l, rfl⟩ |
-    ⟨pc, nn, cell, w, sc, ds, rfl⟩ | ⟨cell, w, rfl⟩ <;> intro h <;> cases h
+    ⟨pc, nn, cell, w, sc, ds, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨d, rfl⟩ | ⟨c, d, rfl⟩ <;> intro h <;> cases h
 
 /-- An allowed step is no erasure. -/
 theorem f1_allowed_ne_erase {decl : Decl} {Ls Ch : Nat} {r : Step} (hr : F1AllowedNF decl Ls Ch r) {c : Ctx} {via : Cap} :
     r ≠ .erase c via := by
   rcases hr with rfl | ⟨d, _rd, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨m, rfl, -, -⟩ | rfl | ⟨l, rfl⟩ |
-    ⟨pc, n, cell, w, sc, ds, rfl⟩ | ⟨cell, w, rfl⟩ <;> intro h <;> cases h
+    ⟨pc, n, cell, w, sc, ds, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨d, rfl⟩ | ⟨c, d, rfl⟩ <;> intro h <;> cases h
 
 /-- An allowed step is no lock acquisition. -/
 theorem f1_allowed_ne_lockAcquire {decl : Decl} {Ls Ch : Nat} {r : Step} (hr : F1AllowedNF decl Ls Ch r) {c : Ctx} {l : Nat} {rk : Nat} :
     r ≠ .lockAcquire c l rk := by
   rcases hr with rfl | ⟨d, _rd, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨m, rfl, -, -⟩ | rfl | ⟨l, rfl⟩ |
-    ⟨pc, n, cell, w, sc, ds, rfl⟩ | ⟨cell, w, rfl⟩ <;> intro h <;> cases h
+    ⟨pc, n, cell, w, sc, ds, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨d, rfl⟩ | ⟨c, d, rfl⟩ <;> intro h <;> cases h
 
 /-- An allowed step ends no context. -/
 theorem f1_allowed_ne_endCtx {decl : Decl} {Ls Ch : Nat} {r : Step} (hr : F1AllowedNF decl Ls Ch r) {c : Ctx} : r ≠ .endCtx c := by
   rcases hr with rfl | ⟨d, _rd, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨m, rfl, -, -⟩ | rfl | ⟨l, rfl⟩ |
-    ⟨pc, n, cell, w, sc, ds, rfl⟩ | ⟨cell, w, rfl⟩ <;> intro h <;> cases h
+    ⟨pc, n, cell, w, sc, ds, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨d, rfl⟩ | ⟨c, d, rfl⟩ <;> intro h <;> cases h
 
 /-- An allowed step switches no domain. -/
 theorem f1_allowed_ne_switchDomain {decl : Decl} {Ls Ch : Nat} {r : Step} (hr : F1AllowedNF decl Ls Ch r) {c : Ctx} {d : Domain} :
     r ≠ .switchDomain c d := by
   rcases hr with rfl | ⟨dd, _rd, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨m, rfl, -, -⟩ | rfl | ⟨l, rfl⟩ |
-    ⟨pc, n, cell, w, sc, ds, rfl⟩ | ⟨cell, w, rfl⟩ <;> intro h <;> cases h
+    ⟨pc, n, cell, w, sc, ds, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨d, rfl⟩ | ⟨c, d, rfl⟩ <;> intro h <;> cases h
 
 /-- An allowed step requires no point. -/
 theorem f1_allowed_ne_require {decl : Decl} {Ls Ch : Nat} {r : Step} (hr : F1AllowedNF decl Ls Ch r) {c : Ctx} {p : Nat} :
     r ≠ .require c p := by
   rcases hr with rfl | ⟨d, _rd, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨m, rfl, -, -⟩ | rfl | ⟨l, rfl⟩ |
-    ⟨pc, n, cell, w, sc, ds, rfl⟩ | ⟨cell, w, rfl⟩ <;> intro h <;> cases h
+    ⟨pc, n, cell, w, sc, ds, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨d, rfl⟩ | ⟨c, d, rfl⟩ <;> intro h <;> cases h
 
 /-- An allowed step uses no handle. -/
 theorem f1_allowed_capUsed_none {decl : Decl} {Ls Ch : Nat} {r : Step} (hr : F1AllowedNF decl Ls Ch r) : r.capUsed = none := by
   rcases hr with rfl | ⟨d, _rd, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨m, rfl, -, -⟩ | rfl | ⟨l, rfl⟩ |
-    ⟨pc, n, cell, w, sc, ds, rfl⟩ | ⟨cell, w, rfl⟩ <;> rfl
+    ⟨pc, n, cell, w, sc, ds, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨d, rfl⟩ | ⟨c, d, rfl⟩ <;> rfl
 
 /-- An allowed step writes no word by wrapping. -/
 theorem f1_allowed_not_writesMem {decl : Decl} {Ls Ch : Nat} {r : Step} (hr : F1AllowedNF decl Ls Ch r) {l : Loc} :
     ¬ r.WritesMem l := by
   rcases hr with rfl | ⟨d, _rd, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨m, rfl, -, -⟩ | rfl | ⟨l, rfl⟩ |
-    ⟨pc, n, cell, w, sc, ds, rfl⟩ | ⟨cell, w, rfl⟩ <;> intro h <;> exact h
+    ⟨pc, n, cell, w, sc, ds, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨d, rfl⟩ | ⟨c, d, rfl⟩ <;> intro h <;> exact h
 
 /-- No step of an allowed run uses a handle: a `capUsed` citation in such a run is impossible. -/
 theorem f1_allowed_bind_capUsed_false {decl : Decl} {Ls Ch : Nat} {run : Run} (hallowed : ∀ r ∈ run, F1AllowedNF decl Ls Ch r) {i : Nat}
@@ -135,7 +135,7 @@ theorem f1_cells_none_after {decl : Decl} {Ls Ch : Nat} {init : State} (hinit : 
     have hcells' : ∀ x, (r.apply init).cells x = none := by
       intro x
       rcases hr with rfl | ⟨d, _rd, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨m, rfl, -, -⟩ | rfl | ⟨l, rfl⟩ |
-        ⟨pc, n, cell, w, sc, ds, rfl⟩ | ⟨cell, w, rfl⟩ <;>
+        ⟨pc, n, cell, w, sc, ds, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨d, rfl⟩ | ⟨c, d, rfl⟩ <;>
         first
           | exact hinit x
           | (show (init.cells x).map (fun cell => { cell with state := CellState.freed }) = none
@@ -151,7 +151,7 @@ theorem f1_aGuarantees {M : CodeModel} {p : String} {K Ls Ch : Nat} {qlab lev : 
     (hentryE : ∀ c, (elaborateText p).entry c = K)
     (hdom : ∀ c, domainsOfText p c = 0) (hdur : durableOfText p = none)
     (hdf : F1DeclFacts (M.decl p) qlab lev) (hFlow : Flows Ls Ch)
-    {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
+    {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false) (hstable : h.stableHw = true)
     {es : List (Option CEv)} {u : CSys} (hr : ReachesBy (M.step p h) (M.init p) es u) :
     M.AGuarantees p h es := by
   have hcodeCases : ∀ pc i, (M.code p).instr pc = some i →
@@ -162,7 +162,7 @@ theorem f1_aGuarantees {M : CodeModel} {p : String} {K Ls Ch : Nat} {qlab lev : 
     fun c => by rw [f1_code_eq_elaborate hE hdev]; exact hentryE c
   obtain ⟨hout, -, hproto, hreach, hbudget, hmem, hhold, hrecover, -, -, -, -, -, -, -, -, -, -⟩ :=
     hdf
-  obtain ⟨-, -, hallowed⟩ := f1_class_progNF hcodeCases hentry hout hdom hdur hf hc hr
+  obtain ⟨-, -, hallowed⟩ := f1_class_progNF hcodeCases hentry hout hdom hdur hf hc hstable hr
   have hdisj : DisjointRun (M.start p) (emitted CEv.emit es) := by
     refine ⟨fun n _ b cell hcell => ?_, fun n _ b b' cell cell' hb _ => ?_⟩
     · have hnone := f1_cells_none_after (init := M.start p) (fun l => rfl)
@@ -179,24 +179,24 @@ theorem f1_aGuarantees {M : CodeModel} {p : String} {K Ls Ch : Nat} {qlab lev : 
   · refine ⟨f1_allSteps_allowed hallowed (by
         intro s r hr
         rcases hr with rfl | ⟨d, _rd, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨m, rfl, -, -⟩ | rfl | ⟨l, rfl⟩ |
-          ⟨pc, n, cell, w, sc, ds, rfl⟩ | ⟨cell, w, rfl⟩ <;> exact True.intro),
+          ⟨pc, n, cell, w, sc, ds, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨d, rfl⟩ | ⟨c, d, rfl⟩ <;> exact True.intro),
       f1_allSteps_allowed hallowed (by
         intro s r hr
         rcases hr with rfl | ⟨d, _rd, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨m, rfl, -, -⟩ | rfl | ⟨l, rfl⟩ |
-          ⟨pc, n, cell, w, sc, ds, rfl⟩ | ⟨cell, w, rfl⟩ <;> exact True.intro),
+          ⟨pc, n, cell, w, sc, ds, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨d, rfl⟩ | ⟨c, d, rfl⟩ <;> exact True.intro),
       f1_allSteps_allowed hallowed (by
         intro s r hr
         rcases hr with rfl | ⟨d, _rd, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨m, rfl, -, -⟩ | rfl | ⟨l, rfl⟩ |
-          ⟨pc, n, cell, w, sc, ds, rfl⟩ | ⟨cell, w, rfl⟩ <;> exact True.intro),
+          ⟨pc, n, cell, w, sc, ds, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨d, rfl⟩ | ⟨c, d, rfl⟩ <;> exact True.intro),
       f1_allSteps_allowed hallowed (by
         intro s r hr
         rcases hr with rfl | ⟨d, _rd, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨m, rfl, -, -⟩ | rfl | ⟨l, rfl⟩ |
-          ⟨pc, n, cell, w, sc, ds, rfl⟩ | ⟨cell, w, rfl⟩ <;>
+          ⟨pc, n, cell, w, sc, ds, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨d, rfl⟩ | ⟨c, d, rfl⟩ <;>
           first | exact True.intro | exact rfl | exact hFlow),
       ⟨f1_allSteps_allowed hallowed (by
         intro s r hr
         rcases hr with rfl | ⟨d, _rd, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨m, rfl, -, -⟩ | rfl | ⟨l, rfl⟩ |
-          ⟨pc, n, cell, w, sc, ds, rfl⟩ | ⟨cell, w, rfl⟩ <;> exact True.intro),
+          ⟨pc, n, cell, w, sc, ds, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨d, rfl⟩ | ⟨c, d, rfl⟩ <;> exact True.intro),
        fun i j c₀ key₀ dest c₁ via₀ ev authBy₀ dur₀ hi _ _ _ _ =>
         absurd rfl (f1_allowed_ne_wrap (hallowed _ (List.mem_of_getElem? hi))),
        fun i j c₀ key₀ dest c₂ a b dur₁ hi _ _ _ =>
@@ -206,24 +206,24 @@ theorem f1_aGuarantees {M : CodeModel} {p : String} {K Ls Ch : Nat} {qlab lev : 
       f1_allSteps_allowed hallowed (by
         intro s r hr
         rcases hr with rfl | ⟨d, _rd, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨m, rfl, -, -⟩ | rfl | ⟨l, rfl⟩ |
-          ⟨pc, n, cell, w, sc, ds, rfl⟩ | ⟨cell, w, rfl⟩ <;> exact True.intro),
+          ⟨pc, n, cell, w, sc, ds, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨d, rfl⟩ | ⟨c, d, rfl⟩ <;> exact True.intro),
       f1_allSteps_allowed hallowed (by
         intro s r hr
         rcases hr with rfl | ⟨d, _rd, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨m, rfl, -, -⟩ | rfl | ⟨l, rfl⟩ |
-          ⟨pc, n, cell, w, sc, ds, rfl⟩ | ⟨cell, w, rfl⟩ <;> exact True.intro),
+          ⟨pc, n, cell, w, sc, ds, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨d, rfl⟩ | ⟨c, d, rfl⟩ <;> exact True.intro),
       f1_allSteps_allowed hallowed (by
         intro s r hr
         rcases hr with rfl | ⟨d, _rd, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨m, rfl, -, -⟩ | rfl | ⟨l, rfl⟩ |
-          ⟨pc, n, cell, w, sc, ds, rfl⟩ | ⟨cell, w, rfl⟩ <;> exact True.intro),
+          ⟨pc, n, cell, w, sc, ds, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨d, rfl⟩ | ⟨c, d, rfl⟩ <;> exact True.intro),
       f1_allSteps_allowed hallowed (by
         intro s r hr
         rcases hr with rfl | ⟨d, _rd, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨m, rfl, -, -⟩ | rfl | ⟨l, rfl⟩ |
-          ⟨pc, n, cell, w, sc, ds, rfl⟩ | ⟨cell, w, rfl⟩ <;> exact True.intro),
+          ⟨pc, n, cell, w, sc, ds, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨d, rfl⟩ | ⟨c, d, rfl⟩ <;> exact True.intro),
       ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
     · exact f1_allSteps_allowed hallowed (by
         intro s r hr
         rcases hr with rfl | ⟨d, _rd, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨m, rfl, -, -⟩ | rfl | ⟨l, rfl⟩ |
-          ⟨pc, n, cell, w, sc, ds, rfl⟩ | ⟨cell, w, rfl⟩ <;> exact True.intro)
+          ⟨pc, n, cell, w, sc, ds, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨d, rfl⟩ | ⟨c, d, rfl⟩ <;> exact True.intro)
     · refine ⟨fun i j hrace => ?_, fun i f c cap e hi _ _ _ _ _ =>
         absurd rfl (f1_allowed_ne_endCtx (hallowed _ (List.mem_of_getElem? hi))),
         fun i c d' z cz e hi _ _ =>
@@ -254,23 +254,23 @@ theorem f1_aGuarantees {M : CodeModel} {p : String} {K Ls Ch : Nat} {qlab lev : 
     · refine ⟨f1_allSteps_allowed hallowed (by
         intro s r hr
         rcases hr with rfl | ⟨d, _rd, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨m, rfl, -, -⟩ | rfl | ⟨l, rfl⟩ |
-          ⟨pc, n, cell, w, sc, ds, rfl⟩ | ⟨cell, w, rfl⟩ <;> exact True.intro),
+          ⟨pc, n, cell, w, sc, ds, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨d, rfl⟩ | ⟨c, d, rfl⟩ <;> exact True.intro),
         fun i c p hi => absurd rfl (f1_allowed_ne_require (hallowed _ (List.mem_of_getElem? hi)))⟩
     · exact f1_allSteps_allowed hallowed (by
         intro s r hr
         rcases hr with rfl | ⟨d, _rd, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨m, rfl, -, -⟩ | rfl | ⟨l, rfl⟩ |
-          ⟨pc, n, cell, w, sc, ds, rfl⟩ | ⟨cell, w, rfl⟩ <;>
+          ⟨pc, n, cell, w, sc, ds, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨d, rfl⟩ | ⟨c, d, rfl⟩ <;>
           first | exact True.intro | exact fun img _ => hrecover img)
     · intro k _ img _
       exact hrecover img
     · exact f1_allSteps_allowed hallowed (by
         intro s r hr
         rcases hr with rfl | ⟨d, _rd, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨m, rfl, -, -⟩ | rfl | ⟨l, rfl⟩ |
-          ⟨pc, n, cell, w, sc, ds, rfl⟩ | ⟨cell, w, rfl⟩ <;> exact True.intro)
+          ⟨pc, n, cell, w, sc, ds, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨d, rfl⟩ | ⟨c, d, rfl⟩ <;> exact True.intro)
     · exact f1_allSteps_allowed hallowed (by
         intro s r hr
         rcases hr with rfl | ⟨d, _rd, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨m, rfl, -, -⟩ | rfl | ⟨l, rfl⟩ |
-          ⟨pc, n, cell, w, sc, ds, rfl⟩ | ⟨cell, w, rfl⟩ <;> refine ⟨?_, ?_, ?_⟩ <;>
+          ⟨pc, n, cell, w, sc, ds, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨d, rfl⟩ | ⟨c, d, rfl⟩ <;> refine ⟨?_, ?_, ?_⟩ <;>
           first
             | (intro d lim hlim; rw [hmem d] at hlim; cases hlim)
             | (intro l lim c rank hlim _; rw [hhold l] at hlim; cases hlim)
@@ -278,41 +278,41 @@ theorem f1_aGuarantees {M : CodeModel} {p : String} {K Ls Ch : Nat} {qlab lev : 
     · exact f1_allSteps_allowed hallowed (by
         intro s r hr
         rcases hr with rfl | ⟨d, _rd, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨m, rfl, -, -⟩ | rfl | ⟨l, rfl⟩ |
-          ⟨pc, n, cell, w, sc, ds, rfl⟩ | ⟨cell, w, rfl⟩ <;> exact True.intro)
+          ⟨pc, n, cell, w, sc, ds, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨d, rfl⟩ | ⟨c, d, rfl⟩ <;> exact True.intro)
     · exact f1_allSteps_allowed hallowed (by
         intro s r hr
         rcases hr with rfl | ⟨d, _rd, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨m, rfl, -, -⟩ | rfl | ⟨l, rfl⟩ |
-          ⟨pc, n, cell, w, sc, ds, rfl⟩ | ⟨cell, w, rfl⟩ <;> exact True.intro)
+          ⟨pc, n, cell, w, sc, ds, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨d, rfl⟩ | ⟨c, d, rfl⟩ <;> exact True.intro)
   · refine ⟨hdisj, fun i j c c' l r r' _ hi =>
       absurd rfl (f1_allowed_ne_lockAcquire (hallowed _ (List.mem_of_getElem? hi))),
       f1_allSteps_allowed hallowed (by
         intro s r hr
         rcases hr with rfl | ⟨d, _rd, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨m, rfl, -, -⟩ | rfl | ⟨l, rfl⟩ |
-          ⟨pc, n, cell, w, sc, ds, rfl⟩ | ⟨cell, w, rfl⟩ <;> exact True.intro),
+          ⟨pc, n, cell, w, sc, ds, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨d, rfl⟩ | ⟨c, d, rfl⟩ <;> exact True.intro),
       f1_allSteps_allowed hallowed (by
         intro s r hr
         rcases hr with rfl | ⟨d, _rd, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨m, rfl, -, -⟩ | rfl | ⟨l, rfl⟩ |
-          ⟨pc, n, cell, w, sc, ds, rfl⟩ | ⟨cell, w, rfl⟩ <;> exact True.intro),
+          ⟨pc, n, cell, w, sc, ds, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨d, rfl⟩ | ⟨c, d, rfl⟩ <;> exact True.intro),
       f1_allSteps_allowed hallowed (by
         intro s r hr
         rcases hr with rfl | ⟨d, _rd, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨m, rfl, -, -⟩ | rfl | ⟨l, rfl⟩ |
-          ⟨pc, n, cell, w, sc, ds, rfl⟩ | ⟨cell, w, rfl⟩ <;> exact True.intro),
+          ⟨pc, n, cell, w, sc, ds, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨d, rfl⟩ | ⟨c, d, rfl⟩ <;> exact True.intro),
       f1_allSteps_allowed hallowed (by
         intro s r hr
         rcases hr with rfl | ⟨d, _rd, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨m, rfl, -, -⟩ | rfl | ⟨l, rfl⟩ |
-          ⟨pc, n, cell, w, sc, ds, rfl⟩ | ⟨cell, w, rfl⟩ <;> exact True.intro),
+          ⟨pc, n, cell, w, sc, ds, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨d, rfl⟩ | ⟨c, d, rfl⟩ <;> exact True.intro),
       f1_allSteps_allowed hallowed (by
         intro s r hr
         rcases hr with rfl | ⟨d, _rd, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨m, rfl, -, -⟩ | rfl | ⟨l, rfl⟩ |
-          ⟨pc, n, cell, w, sc, ds, rfl⟩ | ⟨cell, w, rfl⟩ <;> exact True.intro),
+          ⟨pc, n, cell, w, sc, ds, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨d, rfl⟩ | ⟨c, d, rfl⟩ <;> exact True.intro),
       f1_allSteps_allowed hallowed (by
         intro s r hr
         rcases hr with rfl | ⟨d, _rd, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨m, rfl, -, -⟩ | rfl | ⟨l, rfl⟩ |
-          ⟨pc, n, cell, w, sc, ds, rfl⟩ | ⟨cell, w, rfl⟩ <;> exact True.intro)⟩
+          ⟨pc, n, cell, w, sc, ds, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨d, rfl⟩ | ⟨c, d, rfl⟩ <;> exact True.intro)⟩
   · exact f1_allSteps_allowed hallowed (by
       intro s r hr
       rcases hr with rfl | ⟨d, _rd, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨m, rfl, -, -⟩ | rfl | ⟨l, rfl⟩ |
-        ⟨pc, n, cell, w, sc, ds, rfl⟩ | ⟨cell, w, rfl⟩ <;>
+        ⟨pc, n, cell, w, sc, ds, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨d, rfl⟩ | ⟨c, d, rfl⟩ <;>
         first | exact True.intro | exact fun hrel => by cases hrel)
   · intro ch ts hch
     rw [hproto ch] at hch
@@ -320,7 +320,7 @@ theorem f1_aGuarantees {M : CodeModel} {p : String} {K Ls Ch : Nat} {qlab lev : 
   · exact f1_allSteps_allowed hallowed (by
       intro s r hr
       rcases hr with rfl | ⟨d, _rd, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨m, rfl, -, -⟩ | rfl | ⟨l, rfl⟩ |
-        ⟨pc, n, cell, w, sc, ds, rfl⟩ | ⟨cell, w, rfl⟩ <;>
+        ⟨pc, n, cell, w, sc, ds, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨d, rfl⟩ | ⟨c, d, rfl⟩ <;>
         first | exact True.intro |
           exact fun rr hr' => by
             change (M.decl p).reach 0 = some rr at hr'
@@ -329,55 +329,55 @@ theorem f1_aGuarantees {M : CodeModel} {p : String} {K Ls Ch : Nat} {qlab lev : 
   · exact f1_allSteps_allowed hallowed (by
       intro s r hr
       rcases hr with rfl | ⟨d, _rd, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨m, rfl, -, -⟩ | rfl | ⟨l, rfl⟩ |
-        ⟨pc, n, cell, w, sc, ds, rfl⟩ | ⟨cell, w, rfl⟩ <;>
+        ⟨pc, n, cell, w, sc, ds, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨d, rfl⟩ | ⟨c, d, rfl⟩ <;>
         exact ⟨fun _ cap hcap => (by cases hcap), fun _ _ _ _ _ _ _ _ _ _ _ _ hst _ => (by cases hst)⟩)
   · exact f1_allSteps_allowed hallowed (by
       intro s r hr
       rcases hr with rfl | ⟨d, _rd, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨m, rfl, -, -⟩ | rfl | ⟨l, rfl⟩ |
-        ⟨pc, n, cell, w, sc, ds, rfl⟩ | ⟨cell, w, rfl⟩ <;> exact True.intro)
+        ⟨pc, n, cell, w, sc, ds, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨d, rfl⟩ | ⟨c, d, rfl⟩ <;> exact True.intro)
 
 
 
 /-- The A-guarantees leg for `p_det`. -/
 theorem k3m1_p_det_aGuarantees {M : CodeModel} (hE : ∀ q, M.elaborate q = elaborateText q)
-    {h : Hw} (_hrows : M.rowsHold p_det h) (hf : h.faults = false) (hc : h.cpuFaults = false)
+    {h : Hw} (hrows : M.rowsHold p_det h) (hf : h.faults = false) (hc : h.cpuFaults = false)
     {es : List (Option CEv)} {u : CSys} (hr : ReachesBy (M.step p_det h) (M.init p_det) es u) :
     M.AGuarantees p_det h es :=
   f1_aGuarantees hE pDet_devices pDet_instr pDet_entry pDet_domains pDet_text.2.2.2.2
-    pDet_declFacts (by decide) hf hc hr
+    pDet_declFacts (by decide) hf hc (hrows.1 29 (by rw [pDet_rowsOf hE]; exact List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ List.mem_cons_self)))) hr
 
 /-- The A-guarantees leg for `p_fault`. -/
 theorem k3m1_p_fault_aGuarantees {M : CodeModel} (hE : ∀ q, M.elaborate q = elaborateText q)
-    {h : Hw} (_hrows : M.rowsHold p_fault h) (hf : h.faults = false) (hc : h.cpuFaults = false)
+    {h : Hw} (hrows : M.rowsHold p_fault h) (hf : h.faults = false) (hc : h.cpuFaults = false)
     {es : List (Option CEv)} {u : CSys} (hr : ReachesBy (M.step p_fault h) (M.init p_fault) es u) :
     M.AGuarantees p_fault h es :=
   f1_aGuarantees hE pFault_devices pFault_instr pFault_entry pFault_domains
-    pFault_text.2.2.2.2 pFault_declFacts (by decide) hf hc hr
+    pFault_text.2.2.2.2 pFault_declFacts (by decide) hf hc (hrows.1 29 (by rw [pFault_rowsOf hE]; exact List.mem_cons_of_mem _ (List.mem_cons_of_mem _ List.mem_cons_self))) hr
 
 /-- The A-guarantees leg for `p_share`. -/
 theorem k3m1_p_share_aGuarantees {M : CodeModel} (hE : ∀ q, M.elaborate q = elaborateText q)
-    {h : Hw} (_hrows : M.rowsHold p_share h) (hf : h.faults = false) (hc : h.cpuFaults = false)
+    {h : Hw} (hrows : M.rowsHold p_share h) (hf : h.faults = false) (hc : h.cpuFaults = false)
     {es : List (Option CEv)} {u : CSys} (hr : ReachesBy (M.step p_share h) (M.init p_share) es u) :
     M.AGuarantees p_share h es :=
   f1_aGuarantees hE pShare_devices pShare_instr pShare_entry pShare_domains
-    pShare_text.2.2.2.2 pShare_declFacts (by decide) hf hc hr
+    pShare_text.2.2.2.2 pShare_declFacts (by decide) hf hc (hrows.1 29 (by rw [pShare_rowsOf hE]; exact List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ List.mem_cons_self)))) hr
 
 /-- The A-guarantees leg for `p_secret`. -/
 theorem k3m1_p_secret_aGuarantees {M : CodeModel} (hE : ∀ q, M.elaborate q = elaborateText q)
-    {h : Hw} (_hrows : M.rowsHold p_secret h) (hf : h.faults = false) (hc : h.cpuFaults = false)
+    {h : Hw} (hrows : M.rowsHold p_secret h) (hf : h.faults = false) (hc : h.cpuFaults = false)
     {es : List (Option CEv)} {u : CSys} (hr : ReachesBy (M.step p_secret h) (M.init p_secret) es u) :
     M.AGuarantees p_secret h es :=
   f1_aGuarantees hE pSecret_devices pSecret_instr pSecret_entry pSecret_domains
-    pSecret_text.2.2.2.2 pSecret_declFacts (by decide) hf hc hr
+    pSecret_text.2.2.2.2 pSecret_declFacts (by decide) hf hc (hrows.1 29 (by rw [pSecret_rowsOf hE]; exact List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ List.mem_cons_self)))) hr
 
 /-- The A-guarantees leg for `p_blind`: its send carries label `1` on channel `1`, and
     `Flows 1 1` holds, so the no-down-flow component is kept as for the other programs. -/
 theorem k3m1_p_blind_aGuarantees {M : CodeModel} (hE : ∀ q, M.elaborate q = elaborateText q)
-    {h : Hw} (_hrows : M.rowsHold p_blind h) (hf : h.faults = false) (hc : h.cpuFaults = false)
+    {h : Hw} (hrows : M.rowsHold p_blind h) (hf : h.faults = false) (hc : h.cpuFaults = false)
     {es : List (Option CEv)} {u : CSys} (hr : ReachesBy (M.step p_blind h) (M.init p_blind) es u) :
     M.AGuarantees p_blind h es :=
   f1_aGuarantees hE pBlind_devices pBlind_instr pBlind_entry pBlind_domains
-    pBlind_text.2.2.2.2 pBlind_declFacts (by decide) hf hc hr
+    pBlind_text.2.2.2.2 pBlind_declFacts (by decide) hf hc (hrows.1 29 (by rw [pBlind_rowsOf hE]; exact List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ List.mem_cons_self)))))) hr
 
 /-!
   Course indices of a segment over machine A (assignment K3-W1a, determinism): the
