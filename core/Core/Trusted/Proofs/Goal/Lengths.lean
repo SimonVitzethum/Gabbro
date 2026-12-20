@@ -3,6 +3,7 @@ module
 public import Core.Trusted.Goal.LegsS
 public import Core.Trusted.Proofs.Platform.Start
 public import Core.Trusted.Proofs.Platform.Hardware
+public import Core.Trusted.Proofs.Decl.PrintDeclText
 
 @[expose] public section
 
@@ -356,5 +357,90 @@ theorem dropWhile_all_true {p : List Char → Bool} {ls : List (List Char)}
     have hl : p l = true := h l List.mem_cons_self
     have hls : ∀ x ∈ ls, p x = true := fun x hx => h x (List.mem_cons_of_mem l hx)
     simp only [List.dropWhile_cons, hl, if_true, ih hls]
+
+/-- The declarations of the blind-contract witness text, in declaration order: the always rows
+    and the secret rows, then question `0` at label `1`. -/
+def blindDs : List DeclLine :=
+  [.row 3, .row 5, .row 7, .row 12, .row 15, .row 18, .row 19, .row 24, .row 25,
+    .row 26, .row 27, .label 0 1]
+
+theorem blindDs_printable : ∀ d ∈ blindDs, DeclPrintable d := by
+  intro d hd
+  unfold blindDs at hd
+  simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hd
+  rcases hd with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
+    exact True.intro
+
+theorem blindDs_decls : declsOf (printDeclText blindDs) =
+    [some (DeclLine.row 3), some (DeclLine.row 5), some (DeclLine.row 7),
+      some (DeclLine.row 12), some (DeclLine.row 15), some (DeclLine.row 18),
+      some (DeclLine.row 19), some (DeclLine.row 24), some (DeclLine.row 25),
+      some (DeclLine.row 26), some (DeclLine.row 27), some (DeclLine.label 0 1)] := by
+  rw [declsOf_printDeclText blindDs_printable]
+  rfl
+
+theorem blindDs_mem {d : DeclLine} (h : some d ∈ declsOf (printDeclText blindDs)) :
+    d = .row 3 ∨ d = .row 5 ∨ d = .row 7 ∨ d = .row 12 ∨ d = .row 15 ∨ d = .row 18 ∨
+      d = .row 19 ∨ d = .row 24 ∨ d = .row 25 ∨ d = .row 26 ∨ d = .row 27 ∨
+      d = .label 0 1 := by
+  rw [blindDs_decls] at h
+  simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, Option.some.injEq,
+    or_false] at h
+  exact h
+
+theorem blindRowClause : ∀ i, some (DeclLine.row i) ∈ declsOf (printDeclText blindDs) →
+    i < 2 ^ 64 ∧ i % 32 ∈ rowKinds ∧ (i % 32 = 4 ∨ i % 32 = 6 → 0 < i / 32) ∧
+      (i % 32 = 16 → 9 ≤ i / 32) ∧
+      (i % 32 = 0 ∨ i % 32 = 1 ∨ i % 32 = 2 ∨ i % 32 = 4 ∨ i % 32 = 6 ∨ i % 32 = 16 ∨
+        i / 32 = 0) := by
+  intro i h
+  rcases blindDs_mem h with hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh
+  · injection hh with hi; subst hi
+    refine ⟨by omega, ?_, fun hk => by omega, fun hk => by omega, by omega⟩
+    simp only [rowKinds, List.mem_cons, List.mem_singleton, List.not_mem_nil] <;> omega
+  · injection hh with hi; subst hi
+    refine ⟨by omega, ?_, fun hk => by omega, fun hk => by omega, by omega⟩
+    simp only [rowKinds, List.mem_cons, List.mem_singleton, List.not_mem_nil] <;> omega
+  · injection hh with hi; subst hi
+    refine ⟨by omega, ?_, fun hk => by omega, fun hk => by omega, by omega⟩
+    simp only [rowKinds, List.mem_cons, List.mem_singleton, List.not_mem_nil] <;> omega
+  · injection hh with hi; subst hi
+    refine ⟨by omega, ?_, fun hk => by omega, fun hk => by omega, by omega⟩
+    simp only [rowKinds, List.mem_cons, List.mem_singleton, List.not_mem_nil] <;> omega
+  · injection hh with hi; subst hi
+    refine ⟨by omega, ?_, fun hk => by omega, fun hk => by omega, by omega⟩
+    simp only [rowKinds, List.mem_cons, List.mem_singleton, List.not_mem_nil] <;> omega
+  · injection hh with hi; subst hi
+    refine ⟨by omega, ?_, fun hk => by omega, fun hk => by omega, by omega⟩
+    simp only [rowKinds, List.mem_cons, List.mem_singleton, List.not_mem_nil] <;> omega
+  · injection hh with hi; subst hi
+    refine ⟨by omega, ?_, fun hk => by omega, fun hk => by omega, by omega⟩
+    simp only [rowKinds, List.mem_cons, List.mem_singleton, List.not_mem_nil] <;> omega
+  · injection hh with hi; subst hi
+    refine ⟨by omega, ?_, fun hk => by omega, fun hk => by omega, by omega⟩
+    simp only [rowKinds, List.mem_cons, List.mem_singleton, List.not_mem_nil] <;> omega
+  · injection hh with hi; subst hi
+    refine ⟨by omega, ?_, fun hk => by omega, fun hk => by omega, by omega⟩
+    simp only [rowKinds, List.mem_cons, List.mem_singleton, List.not_mem_nil] <;> omega
+  · injection hh with hi; subst hi
+    refine ⟨by omega, ?_, fun hk => by omega, fun hk => by omega, by omega⟩
+    simp only [rowKinds, List.mem_cons, List.mem_singleton, List.not_mem_nil] <;> omega
+  · injection hh with hi; subst hi
+    refine ⟨by omega, ?_, fun hk => by omega, fun hk => by omega, by omega⟩
+    simp only [rowKinds, List.mem_cons, List.mem_singleton, List.not_mem_nil] <;> omega
+  · cases hh
+
+theorem blindRowPairClause : ∀ i j,
+    some (DeclLine.row i) ∈ declsOf (printDeclText blindDs) →
+    some (DeclLine.row j) ∈ declsOf (printDeclText blindDs) →
+    (i % 32 = 6 → j % 32 = 6 → i / 32 = j / 32) ∧
+      (i % 32 = 6 → j % 32 = 4 → i / 32 ≤ j / 32) := by
+  intro i j h _
+  have hne6 : ∀ k, some (DeclLine.row k) ∈ declsOf (printDeclText blindDs) →
+      k % 32 ≠ 6 := by
+    intro k hk
+    rcases blindDs_mem hk with hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh <;>
+      injection hh with hie <;> subst hie <;> omega
+  exact ⟨fun hi _ => (hne6 i h hi).elim, fun hi _ => (hne6 i h hi).elim⟩
 
 end Gabbro.Core.Goal
