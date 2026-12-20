@@ -1,6 +1,7 @@
 module
 public import Core.Trusted.Goal.Legs
 public import Core.Trusted.Platform.Start
+public import Core.Trusted.Reading
 @[expose] public section
 namespace Gabbro.Core.Goal
 open Gabbro.Core.Ref
