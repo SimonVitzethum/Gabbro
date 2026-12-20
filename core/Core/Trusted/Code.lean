@@ -30,6 +30,8 @@ address and its registers. Every instruction
 
 @[expose] public section
 
+namespace Gabbro.Core.Ref
+
 
 /-- The handle an empty handle register holds: read-only and with no rights; it grants nothing a context does not hold
 already (an allocation at address zero,
