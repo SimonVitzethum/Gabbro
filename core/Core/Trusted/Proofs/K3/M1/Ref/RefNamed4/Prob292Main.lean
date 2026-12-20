@@ -45,6 +45,10 @@ theorem k3m1_nv292_k0 {M : CodeModel} (hE : M.elaborate = elaborateText)
     · exact hholds 18 (List.mem_cons_of_mem _ (List.mem_cons_of_mem _
         (List.mem_cons_of_mem _ (List.mem_cons_of_mem _
           (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ List.mem_cons_self))))))
+    · exact hholds 19 (by decide)
+    · exact hholds 20 (by decide)
+    · exact hholds 24 (by decide)
+    · exact hholds 27 (by decide)
   have hrows : M.rowsHold r290e h0' :=
     rowsHold_r290 (r290e_rowsOf hE) (r290e_os (M := M)) hplat hholds' hblindH
   have ht : ∀ c, (M.decl r290e).terminates c = false := by
@@ -127,6 +131,10 @@ theorem k3m1_nv292_k1 {M : CodeModel} (hE : M.elaborate = elaborateText)
     · exact hholds 18 (List.mem_cons_of_mem _ (List.mem_cons_of_mem _
         (List.mem_cons_of_mem _ (List.mem_cons_of_mem _
           (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ List.mem_cons_self))))))
+    · exact hholds 19 (by decide)
+    · exact hholds 20 (by decide)
+    · exact hholds 24 (by decide)
+    · exact hholds 27 (by decide)
   have hrows : M.rowsHold r290t h0' :=
     rowsHold_r290 (r290t_rowsOf hE) (r290t_os (M := M)) hplat hholds' hblindH
   have hends : (M.decl r290t).ends = [] := by
@@ -204,6 +212,10 @@ theorem k3m1_nv292_k2 {M : CodeModel} (hE : M.elaborate = elaborateText)
     · exact hholds 18 (List.mem_cons_of_mem _ (List.mem_cons_of_mem _
         (List.mem_cons_of_mem _ (List.mem_cons_of_mem _
           (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ List.mem_cons_self))))))
+    · exact hholds 19 (by decide)
+    · exact hholds 20 (by decide)
+    · exact hholds 24 (by decide)
+    · exact hholds 27 (by decide)
   have hrows : M.rowsHold r290x h0' :=
     rowsHold_r290 (r290x_rowsOf hE) (r290x_os (M := M)) hplat hholds' hblindH
   have hends : (M.decl r290x).ends = [] := by
