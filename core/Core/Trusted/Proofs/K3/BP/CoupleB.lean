@@ -500,8 +500,7 @@ theorem thread_couple {hw : Hw} (hc : hw.cpuFaults = false) {z z' : Execution} {
                           | exact Or.inl rfl
                           | exact True.intro
                           | exact Or.inl True.intro
-                          | (rw [hpc2v] at hpc2'; exact absurd hpc2' (by decide))
-                          | (rw [hpc1v] at hpc1'; exact absurd hpc1' (by decide)))
+                          | omega)
                     (by exact (List.pairwise_cons.mp hpair1).2)
                     (by exact (List.pairwise_cons.mp hpair2).2)
                     (by exact hmem1')
@@ -526,8 +525,7 @@ theorem thread_couple {hw : Hw} (hc : hw.cpuFaults = false) {z z' : Execution} {
                           | exact Or.inl rfl
                           | exact True.intro
                           | exact Or.inl True.intro
-                          | (rw [hpc2v] at hpc2'; exact absurd hpc2' (by decide))
-                          | (rw [hpc1v] at hpc1'; exact absurd hpc1' (by decide)))
+                          | omega)
                     (by exact (List.pairwise_cons.mp hpair1).2)
                     (by exact (List.pairwise_cons.mp hpair2).2)
                     (by exact hmem1')
@@ -551,8 +549,7 @@ theorem thread_couple {hw : Hw} (hc : hw.cpuFaults = false) {z z' : Execution} {
                           | exact Or.inl rfl
                           | exact True.intro
                           | exact Or.inl True.intro
-                          | (rw [hpc2v] at hpc2'; exact absurd hpc2' (by decide))
-                          | (rw [hpc1v] at hpc1'; exact absurd hpc1' (by decide)))
+                          | omega)
                     (by exact (List.pairwise_cons.mp hpair1).2)
                     (by exact (List.pairwise_cons.mp hpair2).2)
                     (by exact hmem1')
