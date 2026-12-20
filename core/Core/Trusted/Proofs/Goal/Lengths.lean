@@ -340,10 +340,7 @@ theorem stripText?_zero_id {cs : List Char}
     have hcs : ∀ x ∈ cs, x ≠ '/' ∧ x ≠ '"' ∧ x ≠ '\'' :=
       fun x hx => h x (List.mem_cons_of_mem c hx)
     have ih' := ih hcs
-    unfold stripText?
-    split <;> first
-      | contradiction
-      | rw [ih']
+    simp only [stripText?, h1, h2, h3, ih']
 
 /-- Dropping while a predicate holds everywhere drops everything. -/
 theorem dropWhile_all_true {p : List Char → Bool} {ls : List (List Char)}
