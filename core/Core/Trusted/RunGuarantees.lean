@@ -145,8 +145,8 @@ def LockExclusiveRun (run : Run) : Prop :=
       Step.crash
 
 /-- Every access goes, at or above the base of its cell, to a slot of its cell's layout with its type and width, and no
-write goes to executable memory; a free and
-    an erasure go through a handle with the right to write. -/
+write goes to executable memory; a free one goes through a handle with the write right or by the cell's creator, an
+    erase one with the write right. -/
 def TypedRun (init : State) (run : Run) : Prop := AllSteps init run fun s r => match r with
   | .access _ via ev _ _ => ∃ cell, s.cells via.loc = some cell ∧ via.loc ≤ ev.loc ∧
       cell.layout (ev.loc - via.loc) = some (ev.ty, ev.width) ∧ (ev.kind.writes = true → cell.exec = false) ∧
@@ -154,7 +154,7 @@ def TypedRun (init : State) (run : Run) : Prop := AllSteps init run fun s r => m
   | .devWrite _ via ev => ∃ cell, s.cells via.loc = some cell ∧ via.loc ≤ ev.loc ∧
       cell.layout (ev.loc - via.loc) = some (ev.ty, ev.width) ∧ (ev.kind.writes = true → cell.exec = false) ∧
       0 < ev.width ∧ ev.loc - via.loc + ev.width ≤ cell.size
-  | .free _ via _ _ => via.write = true
+  | .free c via _ _ => via.write = true ∨ s.creator via.loc via.gen = c
   | .erase _ via => via.write = true
   | _ => True
 

@@ -84,6 +84,14 @@ def AdmissibleCtl (code : Code) (ctl : Ctx → Ctl) : Prop :=
 /-- Continue at the next address. -/
 def Ctl.next (l : Ctl) : Ctl := { l with pc := l.pc + 1 }
 
+/-- The control after protecting handle register `k`: continue at the next address, and every
+    register holding the protected handle `l.cap k` now holds its read-only copy, as the
+    reference state's held list does; registers of other contexts are untouched (they are
+    other controls), and a copy another context holds by grant or share is untouched. -/
+def Ctl.protectNext (l : Ctl) (k : Reg) : Ctl :=
+  { l.next with cap := fun r => if l.cap r = l.cap k then { l.cap k with write := false }
+      else l.cap r }
+
 /-- The control after a domain switch: the next instruction, with every register empty (no value, label, handle or
 message of the old domain stays in a register;
     data passes between domains only through memory). -/
@@ -247,7 +255,8 @@ inductive Exec (hw : Hw) (s : State) (c : Ctx) (l : Ctl) (d : Nat) (tl : List (C
   | revoke (k : Reg) : Exec hw s c l d tl (.revoke k) (some (.revoke c (l.cap k))) l.next
   | erase (k : Reg) : Exec hw s c l d tl (.erase k) (some (.erase c (l.cap k))) l.next
   | persist (k : Reg) : Exec hw s c l d tl (.persist k) (some (.persist c (l.cap k))) l.next
-  | protect (k : Reg) : Exec hw s c l d tl (.protect k) (some (.protect c (l.cap k))) l.next
+  | protect (k : Reg) : Exec hw s c l d tl (.protect k) (some (.protect c (l.cap k)))
+      (l.protectNext k)
   | spawn (r : Reg) (dom : Nat) : Exec hw s c l d tl (.spawn r dom) (some (.spawn c (l.reg r) dom)) l.next
   | join (r : Reg) : s.ended (l.reg r) = true → Exec hw s c l d tl (.join r) (some (.join c (l.reg r))) l.next
   | stop : Exec hw s c l d tl .stop (some (.endCtx c)) l

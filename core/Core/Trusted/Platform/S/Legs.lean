@@ -78,7 +78,8 @@ def OutsideKeeps (conf : Nat → Bool) : Prop :=
 
 /-- The step at `g` gives thread `k` the region at `base`, with the right to write it when `w`: its allocation by
     `k` (which may write), a give to the context of `k` (with the right the give passes), or a protect of it by a
-    thread of the context of `k` (read-only). -/
+    thread of the context of `k` (read-only: after `protect` every thread of the context holds the region only
+    to read it, as the register copies become read-only in A and B). -/
 def GivesWith (k base g : Nat) (w : Bool) : Prop :=
   (∃ s l, Allocates tr img g base s l ∧ tr.thread g = some k ∧ w = true) ∨
   (∃ keep c, tr.op img g = some (.give c base keep w) ∧ tr.ctx img g k = some c) ∨
@@ -150,8 +151,8 @@ right to write (as A's and B's
     earlier mapping of the same start (S has no unmap: `mapped` only grows within a start and resets at a crash, and a
     revoke closes a window only, so
     even a fixed remap after a revoke overlaps the earlier mapping and is refused); a region ends only by a holding
-    thread while live, a free needs
-    the write right; and no step is a trap (a faulting division or split lock ends the program, unreachable for accepted
+    thread while live, a free one needs the write right or comes from the region's creator
+    context; and no step is a trap (a faulting division or split lock ends the program, unreachable for accepted
     programs: the checker decides
     divisor and alignment). -/
 def MemSafe : Prop :=
@@ -184,7 +185,9 @@ def MemSafe : Prop :=
   (∀ i (s : SState) k a, tr[i]? = some (s, SEv.flush k a) → ∃ c base size label, Allocates tr img c base size label ∧
     base ≤ a ∧ a < base + size ∧ LiveAt tr img c i ∧ HoldsAt tr img k base i) ∧
   (∀ f k b, tr.thread f = some k → EndsRegion tr img f b → HoldsAt tr img k b f ∧
-    (tr.op img f = some (.finishRegion b true) → HoldsWith tr img k b f true) ∧
+    (tr.op img f = some (.finishRegion b true) → HoldsWith tr img k b f true ∨
+      ∃ c₀ s₀ l₀ k₀ ctx₀, Allocates tr img c₀ b s₀ l₀ ∧ LiveAt tr img c₀ f ∧
+        tr.thread c₀ = some k₀ ∧ tr.ctx img c₀ k₀ = some ctx₀ ∧ tr.ctx img f k = some ctx₀) ∧
     ∃ c s l, Allocates tr img c b s l ∧ LiveAt tr img c f) ∧
   ∀ (i : Nat) (s : SState) k, tr[i]? ≠ some (s, SEv.trap k)
 

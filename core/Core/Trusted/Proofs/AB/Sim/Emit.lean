@@ -231,7 +231,8 @@ theorem sim_emit {code : Code} {hw : Hw} {s : State} {c : Ctx} {l : Ctl} {d : Na
     rw [← hrel.cap k] at hE
     exact hE
   | protect k =>
-    refine ⟨(t.atJoin code.joinAt).next, ?_, hnext⟩
+    refine ⟨(t.atJoin code.joinAt).protectNext k, ?_,
+      (hrel.protectNext k).mono (Nat.le_succ τ) hnc1⟩
     have hE := Emits.protect (x := Execution.ofList evs domB dR) (hw := hw) (dur := fun ins => hw.dur ins w (ctlView l ins)) (c := c)
       (i := τ) (t := t.atJoin code.joinAt) k
     rw [← hrel.cap k] at hE

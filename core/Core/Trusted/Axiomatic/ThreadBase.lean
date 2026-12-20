@@ -93,6 +93,12 @@ def TCtl.touchOf (t t' : TCtl) (ins : Instr) : Touch :=
   ⟨t.pc, t'.pc, t.touchAddr ins, t.reg, t'.reg, t.cellBases ins, t'.takenPayload ins⟩
 /-- The next address. -/
 def TCtl.next (t : TCtl) : TCtl := { t with pc := t.pc + 1 }
+/-- The control after protecting handle register `k`: continue at the next address, and every
+    register holding the protected handle `t.cap k` now holds its read-only copy, as A's
+    `Ctl.protectNext` does; handles other contexts hold by grant or share are untouched. -/
+def TCtl.protectNext (t : TCtl) (k : Reg) : TCtl :=
+  { t.next with cap := fun r => if t.cap r = t.cap k then { t.cap k with write := false }
+      else t.cap r }
 /-- Set a number register to a value of label `lb`, a word: it keeps the low 64 bits, as A's `Ctl.set`. -/
 def TCtl.put (t : TCtl) (r : Reg) (v lb : Nat) : TCtl :=
   { t with reg := fun q => if q = r then v % 2 ^ 64 else t.reg q, lab := fun q => if q = r then lb else t.lab q,
