@@ -47,7 +47,7 @@ theorem guess_act_class_early {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFau
       ⟨hpc, h2, h3, h6, h7, h8, hm, hend, -⟩ | ⟨hpc, h2, h3, h6, h7, h8, hm, hend, -⟩ |
       ⟨hpc, h2, h3, h6, h7, h8, hm, hend, -⟩ | ⟨hpc, h2, h3, h6, h7, h8, hm, hend, -⟩ |
       ⟨hpc, h2, h3, h6, h7, h8, hm, hend, -⟩ | ⟨hpc, h2, h3, h6, h7, h8, hm, hend, -⟩
-    · -- const `7` at `4` to `5`
+    · -- const `7`
       rw [hpc, guess_instr_elab] at hinstr
       simp only [↓reduceIte, Option.some.injEq] at hinstr
       subst hinstr
@@ -67,7 +67,7 @@ theorem guess_act_class_early {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFau
       · exact congrArg (· + 1) hpc
       · show upd ((u.ctl 0).atJoin (elaborateText p_guess)).reg 7 (0 % 2 ^ 64) 7 = 0
         rw [updAtSelf]
-    · -- const `8` at `5` to `6`
+    · -- const `8`
       rw [hpc, guess_instr_elab] at hinstr
       simp only [show ¬(pGuessD.length + 1 = pGuessD.length) by omega, ↓reduceIte, Option.some.injEq] at hinstr
       subst hinstr
@@ -87,7 +87,7 @@ theorem guess_act_class_early {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFau
       · exact congrArg (· + 1) hpc
       · show upd ((u.ctl 0).atJoin (elaborateText p_guess)).reg 8 (1 % 2 ^ 64) 8 = 1
         rw [updAtSelf]
-    · -- ask at `6` to `7`
+    · -- ask
       rw [hpc, guess_instr_elab] at hinstr
       simp only [show ¬(pGuessD.length + 2 = pGuessD.length) by omega,
         show ¬(pGuessD.length + 2 = pGuessD.length + 1) by omega,
@@ -101,7 +101,7 @@ theorem guess_act_class_early {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFau
           True.intro⟩)))⟩, rfl, hend, Or.inl rfl, Or.inl rfl⟩
       · exact refCore_actRef hcore (Or.inr (Or.inl ⟨_, rfl⟩)) 0 _ false
       · exact congrArg (· + 1) hpc
-    · -- take at `7` to `8`
+    · -- take
       rw [hpc, guess_instr_elab] at hinstr
       simp only [show ¬(pGuessD.length + 3 = pGuessD.length) by omega,
         show ¬(pGuessD.length + 3 = pGuessD.length + 1) by omega,
@@ -128,7 +128,7 @@ theorem guess_act_class_early {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFau
         | some m =>
           exact Or.inr ⟨m, rfl, (newestReceived_some_mem hnew).1,
             (newestReceived_some_mem hnew).2⟩
-    · -- message payload at `8` to `9`
+    · -- message payload
       rw [hpc, guess_instr_elab] at hinstr
       simp only [show ¬(pGuessD.length + 4 = pGuessD.length) by omega,
         show ¬(pGuessD.length + 4 = pGuessD.length + 1) by omega,
@@ -170,7 +170,7 @@ theorem guess_act_class_early {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFau
               simp only [Option.some.injEq] at hm'
               exact hm'.symm
             exact priv_refCore_payload_lt hcore hmem
-    · -- ask at `9` to `10`
+    · -- ask
       rw [hpc, guess_instr_elab] at hinstr
       simp only [show ¬(pGuessD.length + 5 = pGuessD.length) by omega,
         show ¬(pGuessD.length + 5 = pGuessD.length + 1) by omega,
@@ -196,7 +196,7 @@ theorem guess_act_class_early {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFau
           rw [h2, hm']
           simp only [Option.elim_some]
           rw [Nat.mod_eq_of_lt (priv_refCore_payload_lt hcore hmem)]
-    · -- take at `10` to `11`
+    · -- take
       rw [hpc, guess_instr_elab] at hinstr
       simp only [show ¬(pGuessD.length + 6 = pGuessD.length) by omega,
         show ¬(pGuessD.length + 6 = pGuessD.length + 1) by omega,
@@ -228,7 +228,7 @@ theorem guess_act_class_early {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFau
         | some m =>
           exact Or.inr ⟨m, rfl, (newestReceived_some_mem hnew).1,
             (newestReceived_some_mem hnew).2⟩
-    · -- message payload at `11` to `12`
+    · -- message payload
       rw [hpc, guess_instr_elab] at hinstr
       simp only [show ¬(pGuessD.length + 7 = pGuessD.length) by omega,
         show ¬(pGuessD.length + 7 = pGuessD.length + 1) by omega,
@@ -273,7 +273,7 @@ theorem guess_act_class_early {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFau
               simp only [Option.some.injEq] at hm'
               exact hm'.symm
             exact priv_refCore_payload_lt hcore hmem
-    · -- add at `12` to `13`
+    · -- add
       rw [hpc, guess_instr_elab] at hinstr
       simp only [show ¬(pGuessD.length + 8 = pGuessD.length) by omega,
         show ¬(pGuessD.length + 8 = pGuessD.length + 1) by omega,
@@ -324,7 +324,7 @@ theorem guess_act_class_early {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFau
         show ((u.ctl 0).reg 2 + (u.ctl 0).reg 3) % 2 ^ 64 =
           ((u.ctl 0).reg 2 + (u.ctl 0).reg 3) % 2 ^ 64
         rfl
-    · -- land at `13` to `14`
+    · -- land
       rw [hpc, guess_instr_elab] at hinstr
       simp only [show ¬(pGuessD.length + 9 = pGuessD.length) by omega,
         show ¬(pGuessD.length + 9 = pGuessD.length + 1) by omega,
