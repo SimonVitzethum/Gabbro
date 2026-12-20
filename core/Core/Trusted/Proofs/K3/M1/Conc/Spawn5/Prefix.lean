@@ -305,7 +305,7 @@ theorem domainAt_append_iff_gen {y : Execution} (hWF : y.WellFormed)
       have hs2 : s < y.size := by
         have hlt := hWFZ.hbForward s i (Hb.po h1)
         omega
-      exact (hcb hs2 hi).mp (hno s d' ((hpo hs2 hi).mpr h1) (by rw [← hevZ s hs2]; exact hsw))
+      exact (hcb hs2 hi).mp (hno s d' shp ((hpo hs2 hi).mpr h1) (by rw [← hevZ s hs2]; exact hsw))
   · intro hd
     rcases hd with ⟨s, shp, hpo1, hsw, hnc, hmax⟩ | ⟨hno, hst⟩
     · have hs2 : s < y.size := by
@@ -325,7 +325,7 @@ theorem domainAt_append_iff_gen {y : Execution} (hWF : y.WellFormed)
       have hs2 : s < y.size := by
         have hlt := hWF.hbForward s i (Hb.po h1)
         omega
-      exact (hcb hs2 hi).mpr (hno s d' ((hpo hs2 hi).mp h1) (by rw [hevZ s hs2]; exact hsw))
+      exact (hcb hs2 hi).mpr (hno s d' shp ((hpo hs2 hi).mp h1) (by rw [hevZ s hs2]; exact hsw))
 
 /-- Filtering a list of indices by the events of two executions that agree on the
     listed indices gives the same event list. -/
