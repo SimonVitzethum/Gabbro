@@ -152,7 +152,13 @@ theorem f1_bGuarantees {M : CodeModel} {p : String} {head lbl ch : Nat} {qlab : 
       askProvenance := ?_
       constTime := fun i c a b dur fa fb n hi =>
         (hno_ctEq i c a b dur fa fb hi).elim
-      noDownFlow := ?_
+      noDownFlow := by
+        intro i c m ch r a hi
+        rcases hform i _ hi with heq | ⟨dd, _rd, heq⟩ | ⟨cell, w, heq⟩ | ⟨m2, heq, -, -⟩ | heq |
+          ⟨pc, n, cell, w, sc, ds, heq, -⟩ | ⟨l0, v, heq⟩ | ⟨cell, w, heq⟩ | ⟨l, heq⟩ | ⟨l, heq⟩
+        · cases heq
+          exact hndf
+        all_goals cases heq
       cryptoHygiene := ⟨fun i hh e a d hi => (hno_access i hh e a d hi).elim,
         fun i c key nonce purpose algo dur nf hi =>
           (hno_crypto i c key nonce purpose algo dur nf hi).elim,
@@ -163,7 +169,10 @@ theorem f1_bGuarantees {M : CodeModel} {p : String} {head lbl ch : Nat} {qlab : 
         fun i c key dest j c' hh hi => (hno_wrap i c key dest hi).elim⟩
       erasure := ⟨fun i c d' hi => (hno_switch i c d' hi).elim,
         fun i c d' hi => (hno_switch i c d' hi).elim⟩
-      budgetsMet := ?_
+      budgetsMet := by
+        intro d b hb
+        rw [hbudget d] at hb
+        cases hb
       required := fun i c p hi => (hno_require i c p hi).elim
       crashConsistent := fun k _ img _ => hrecover img
       lockExclusive := hx.1.2.2.1.lockExclusive
@@ -286,13 +295,4 @@ theorem f1_bGuarantees {M : CodeModel} {p : String} {head lbl ch : Nat} {qlab : 
   · refine ⟨fun i c d hi => (hno_switch i c d hi).elim,
       fun i c c' d hi => (hno_spawn i c c' d hi).elim⟩
 
-  · intro i c m ch r a hi
-    rcases hform i _ hi with heq | ⟨dd, _rd, heq⟩ | ⟨cell, w, heq⟩ | ⟨m2, heq, -, -⟩ | heq |
-      ⟨pc, n, cell, w, sc, ds, heq, -⟩ | ⟨l0, v, heq⟩ | ⟨cell, w, heq⟩ | ⟨l, heq⟩ | ⟨l, heq⟩
-    · cases heq
-      exact hndf
-    all_goals cases heq
-  · intro d b hb
-    rw [hbudget d] at hb
-    cases hb
 end Gabbro.Core.Goal.M1.FamB
