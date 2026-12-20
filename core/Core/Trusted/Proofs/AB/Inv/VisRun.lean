@@ -135,7 +135,7 @@ theorem vis_run (dom : Ctx → Domain) (run : Run) (hms : MemorySafe (State.empt
     have hdevw : ∀ c via ev, run[n] = .devWrite c via ev → ev.kind = .write := by
       intro c via ev hl
       rw [hl] at hms''
-      exact hms''
+      exact hms''.1
     rw [after_succ _ run hnl, take_succ_get hnl, readRun_snoc]
     have hmemn : run[n] ∈ run := List.getElem_mem hnl
     have hresn : ∀ snap : Snap, run[n] ≠ .restore snap :=
