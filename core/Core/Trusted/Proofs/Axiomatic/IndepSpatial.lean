@@ -67,7 +67,7 @@ theorem xSpatial_noSw : ∀ i j, ¬ Sw xSpatial i j := by
     ⟨_, ⟨_, _, _, _, hi, _⟩ | ⟨_, _, _, _, hi, _⟩⟩ | ⟨_, _, _, _, _, _, hi, hj, _, _, _, _⟩ |
     ⟨_, _, _, _, hi, _, _, _, _, _⟩ |
     ⟨_, _, _, _, _, _, _, hi, _, _, _, _, _⟩ |
-    ⟨_, _, _, _, _, _, hi, _, _, _, _, _⟩
+    ⟨_, _, _, _, _, _, hi, _, _, _, _, _⟩ | ⟨_, _, _, hp, -⟩
   · obtain ⟨hr1, _, _⟩ := hw2
     have hc := xSpatial_cases i _ hi
     rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨rfl, he⟩
@@ -95,6 +95,8 @@ theorem xSpatial_noSw : ∀ i j, ¬ Sw xSpatial i j := by
   · have hc := xSpatial_cases _ _ hi
     rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
   · have hc := xSpatial_cases _ _ hi
+    rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
+  · have hc := xSpatial_cases i _ hp.1
     rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
 
 /-- Happens-before of the spatial run goes forward. -/
@@ -155,7 +157,7 @@ theorem xSpatial_live : xSpatial.LiveAt 1 0 0 :=
 
 /-- The spatial run is temporally safe. -/
 theorem xSpatial_temporal : Temporal xSpatial := by
-  refine ⟨?_, ?_, ?_, ?_, ?_⟩
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩
   · intro i ev c h hi hu
     have hc := xSpatial_cases i _ hi
     rcases hc with ⟨rfl, rfl⟩ | ⟨rfl, he⟩ | ⟨rfl, he⟩
@@ -193,6 +195,8 @@ theorem xSpatial_temporal : Temporal xSpatial := by
       · cases heq2
       · cases heq2
     exact ha0.trans hb0.symm
+  · intro i l w h e hi _
+    rcases xSpatial_cases i _ hi with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
 
 /-- The spatial run is disjoint and race free. -/
 theorem xSpatial_disjointRace : Disjoint xSpatial ∧ RaceFree xSpatial := by
@@ -224,7 +228,8 @@ theorem xSpatial_disjointRace : Disjoint xSpatial ∧ RaceFree xSpatial := by
       · cases heq2
       · cases heq2
     exact absurd (ha0.trans hb0.symm) hne
-  · intro i j h1 e1 a1 d1 h2 e2 a2 d2 hi hj hctx hlo hwr hat
+  · refine ⟨?_, ?_, ?_⟩
+    intro i j h1 e1 a1 d1 h2 e2 a2 d2 hi hj hctx hlo hwr hat
     have hi1 : i = 2 := by
       have hc := xSpatial_cases i _ hi
       rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨h, _⟩
@@ -244,6 +249,13 @@ theorem xSpatial_disjointRace : Disjoint xSpatial ∧ RaceFree xSpatial := by
     have he12 : e2 = e1 := hi.2.1
     rw [he12] at hctx
     exact (hctx rfl).elim
+
+    · intro i j h e a d l w hh ee _ hdrain _ _ _
+      have hc := xSpatial_cases j _ hdrain
+      rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
+    · intro i j l w hh ee h e a d hdrain _ _ _
+      have hc := xSpatial_cases i _ hdrain
+      rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
 
 /-- The spatial run has no pending effects, leaks or grants. -/
 theorem xSpatial_noEffectLeak : Current xSpatial ∧ NoLeak xSpatial ∧ Confined xSpatial := by
@@ -362,7 +374,7 @@ theorem xSpatial_rest :
 /-- The spatial run violates spatial safety: the write goes through a handle without the write right. -/
 theorem xSpatial_viol : ¬ Spatial xSpatial := by
   intro h
-  obtain ⟨hw, _⟩ := h.1 2 hSread eOut none 0 rfl
+  obtain ⟨hw, _⟩ := h.1.1 2 hSread eOut none 0 rfl
   have hcontra := hw rfl
   cases hcontra
 
