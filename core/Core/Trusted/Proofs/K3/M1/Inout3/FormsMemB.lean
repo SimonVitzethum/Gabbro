@@ -310,20 +310,26 @@ theorem hb_append_iff_gen {y : Execution} (hWF : y.WellFormed)
           exact hnosp ⟨s, c0, d0, hsj, hsp⟩
         exact Hb.sw (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
           (Or.inl ⟨h, csh, ddsh, shpsh, c, h2, hiEv', hjEv', hbase, hgen, hij2, hnoc', hctx, hnosp'⟩)))))))))
-        · obtain ⟨hh, ee, ll, hnew, hdrainEq⟩ := hdrain
-          refine Hb.sw (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
-            ⟨hh, ee, ll, ?_, ?_⟩)))))))))
-          · exact ⟨(hevEq hi).symm.trans hnew.1, hnew.2.1, hnew.2.2.1, hnew.2.2.2.1,
-              fun w' h' e' hw1 hw2 hev hw3 hl =>
-                hnew.2.2.2.2.1 w' h' e' hw1 hw2
-                  ((hevEq (show w' < y.size by omega)).trans hev) hw3 hl,
-              fun k hk1 hk2 hev =>
-                hnew.2.2.2.2.2.1 k hk1 hk2
-                  ((hevEq (show k < y.size by omega)).trans hev),
-              fun k hk1 hk2 hev =>
-                hnew.2.2.2.2.2.2 k hk1 hk2
-                  ((hevEq (show k < y.size by omega)).trans hev)⟩
-          · exact (hevEq hj).symm.trans hdrainEq
+      · obtain ⟨hh, ee, ll, hnew, hdrainEq⟩ := hdrain
+        apply Hb.sw
+        apply Or.inr
+        apply Or.inr
+        apply Or.inr
+        apply Or.inr
+        apply Or.inr
+        apply Or.inr
+        apply Or.inr
+        apply Or.inr
+        apply Or.inr
+        refine ⟨hh, ee, ll, ?_, ?_⟩
+        · exact ⟨(hevEq hi).symm.trans hnew.1, hnew.2.1, hnew.2.2.1, hnew.2.2.2.1,
+            fun w' h' e' hw1 hw2 hev hw3 hl =>
+              hnew.2.2.2.2.1 w' h' e' hw1 hw2 ((hevEq (show w' < y.size by omega)).trans hev) hw3 hl,
+            fun k hk1 hk2 hev =>
+              hnew.2.2.2.2.2.1 k hk1 hk2 ((hevEq (show k < y.size by omega)).trans hev),
+            fun k hk1 hk2 hev =>
+              hnew.2.2.2.2.2.2 k hk1 hk2 ((hevEq (show k < y.size by omega)).trans hev)⟩
+        · exact (hevEq hj).symm.trans hdrainEq
     | @trans i m j h1 h2 ih1 ih2 =>
       have hzWF := ofList_wellFormed_any (evs := evList y ++ tail) (dom := dom)
         (dur := none)
@@ -440,17 +446,26 @@ theorem hb_append_iff_gen {y : Execution} (hWF : y.WellFormed)
           exact hnosp ⟨s, c0, d0, hsj, hsp⟩
         exact Hb.sw (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
           (Or.inl ⟨h, csh, ddsh, shpsh, c, h2, hiEv', hjEv', hbase, hgen, hij2, hnoc', hctx, hnosp'⟩)))))))))
-        · obtain ⟨hh, ee, ll, hnew, hdrainEq⟩ := hdrain
-          refine Hb.sw (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
-            ⟨hh, ee, ll, ?_, ?_⟩)))))))))
-          · exact ⟨(hevEq hi).trans hnew.1, hnew.2.1, hnew.2.2.1, hnew.2.2.2.1,
-              fun w' h' e' hw1 hw2 hev' hw3 hl =>
-                hnew.2.2.2.2.1 w' h' e' hw1 hw2 ((hevEq (show w' < y.size by omega)).symm.trans hev') hw3 hl,
-              fun k hk1 hk2 hev' =>
-                hnew.2.2.2.2.2.1 k hk1 hk2 ((hevEq (show k < y.size by omega)).symm.trans hev'),
-              fun k hk1 hk2 hev' =>
-                hnew.2.2.2.2.2.2 k hk1 hk2 ((hevEq (show k < y.size by omega)).symm.trans hev')⟩
-          · exact (hevEq hj).trans hdrainEq
+      · obtain ⟨hh, ee, ll, hnew, hdrainEq⟩ := hdrain
+        apply Hb.sw
+        apply Or.inr
+        apply Or.inr
+        apply Or.inr
+        apply Or.inr
+        apply Or.inr
+        apply Or.inr
+        apply Or.inr
+        apply Or.inr
+        apply Or.inr
+        refine ⟨hh, ee, ll, ?_, ?_⟩
+        · exact ⟨(hevEq hi).trans hnew.1, hnew.2.1, hnew.2.2.1, hnew.2.2.2.1,
+            fun w' h' e' hw1 hw2 hev hw3 hl =>
+              hnew.2.2.2.2.1 w' h' e' hw1 hw2 ((hevEq (show w' < y.size by omega)).symm.trans hev) hw3 hl,
+            fun k hk1 hk2 hev =>
+              hnew.2.2.2.2.2.1 k hk1 hk2 ((hevEq (show k < y.size by omega)).symm.trans hev),
+            fun k hk1 hk2 hev =>
+              hnew.2.2.2.2.2.2 k hk1 hk2 ((hevEq (show k < y.size by omega)).symm.trans hev)⟩
+        · exact (hevEq hj).trans hdrainEq
     | @trans i m j h1 h2 ih1 ih2 =>
       have hki : i < m := hWF.hbForward _ _ h1
       have hkj : m < j := hWF.hbForward _ _ h2
