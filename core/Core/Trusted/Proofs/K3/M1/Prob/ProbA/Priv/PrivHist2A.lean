@@ -178,17 +178,17 @@ theorem priv_hist_facts_step_none_newest {M : CodeModel} (hE : M.elaborate = ela
     {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaults = false)
     {a : Nat} (ha : a < 2 ^ 64) {h0 : List Choice} {d : Nat}
     (hinv : InvPriv (lastState (M.init p_priv) h0))
-    (hpcEnd : (((lastState (M.init p_priv) h0).ctl 0).pc = 10 + actsCount 0 h0 ∧
+    (hpcEnd : (((lastState (M.init p_priv) h0).ctl 0).pc = pPrivD.length + actsCount 0 h0 ∧
         (lastState (M.init p_priv) h0).ref.ended 0 = false) ∨
-      (((lastState (M.init p_priv) h0).ctl 0).pc = 35 ∧ (lastState (M.init p_priv) h0).ref.ended 0 = true ∧ actsCount 0 h0 = 26))
+      (((lastState (M.init p_priv) h0).ctl 0).pc = pPrivD.length + 25 ∧ (lastState (M.init p_priv) h0).ref.ended 0 = true ∧ actsCount 0 h0 = 26))
     (hnewest : ∀ q, newestReceived (lastState (M.init p_priv) h0).ref 0 q = none ↔
       recvEvCount (Decl.ofText p_priv) 0 q h0 = 0)
     (hform : ∀ ch ∈ h0, (∀ c1 r vv dd cell w rd, ch.1 = some (.act c1 r vv dd cell w rd) →
         ∀ c2 m, r ≠ some (.recv c2 m)) ∧
       (∀ c2 m, ch.1 = some (.env (.recv c2 m)) → c2 = 0))
-    (hask0 : 14 ≤ ((lastState (M.init p_priv) h0).ctl 0).pc → 1 ≤ asksBy 0 0 h0)
-    (hask1 : 17 ≤ ((lastState (M.init p_priv) h0).ctl 0).pc → 1 ≤ asksBy 0 1 h0)
-    (hask2 : 20 ≤ ((lastState (M.init p_priv) h0).ctl 0).pc → 1 ≤ asksBy 0 2 h0)
+    (hask0 : pPrivD.length + 4 ≤ ((lastState (M.init p_priv) h0).ctl 0).pc → 1 ≤ asksBy 0 0 h0)
+    (hask1 : pPrivD.length + 7 ≤ ((lastState (M.init p_priv) h0).ctl 0).pc → 1 ≤ asksBy 0 1 h0)
+    (hask2 : pPrivD.length + 10 ≤ ((lastState (M.init p_priv) h0).ctl 0).pc → 1 ≤ asksBy 0 2 h0)
     (hcond : (lastState (M.init p_priv) h0).ref.started 0 = true ∧ (lastState (M.init p_priv) h0).ref.ended 0 = false)
     (hrecvAt : recvAtPriv a (lastState (M.init p_priv) h0) = none)
     (hd : Drawable ((randomDraw (Decl.ofText p_priv)
@@ -240,17 +240,17 @@ theorem priv_hist_facts_step_none_form {M : CodeModel} (hE : M.elaborate = elabo
     {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaults = false)
     {a : Nat} (ha : a < 2 ^ 64) {h0 : List Choice} {d : Nat}
     (hinv : InvPriv (lastState (M.init p_priv) h0))
-    (hpcEnd : (((lastState (M.init p_priv) h0).ctl 0).pc = 10 + actsCount 0 h0 ∧
+    (hpcEnd : (((lastState (M.init p_priv) h0).ctl 0).pc = pPrivD.length + actsCount 0 h0 ∧
         (lastState (M.init p_priv) h0).ref.ended 0 = false) ∨
-      (((lastState (M.init p_priv) h0).ctl 0).pc = 35 ∧ (lastState (M.init p_priv) h0).ref.ended 0 = true ∧ actsCount 0 h0 = 26))
+      (((lastState (M.init p_priv) h0).ctl 0).pc = pPrivD.length + 25 ∧ (lastState (M.init p_priv) h0).ref.ended 0 = true ∧ actsCount 0 h0 = 26))
     (hnewest : ∀ q, newestReceived (lastState (M.init p_priv) h0).ref 0 q = none ↔
       recvEvCount (Decl.ofText p_priv) 0 q h0 = 0)
     (hform : ∀ ch ∈ h0, (∀ c1 r vv dd cell w rd, ch.1 = some (.act c1 r vv dd cell w rd) →
         ∀ c2 m, r ≠ some (.recv c2 m)) ∧
       (∀ c2 m, ch.1 = some (.env (.recv c2 m)) → c2 = 0))
-    (hask0 : 14 ≤ ((lastState (M.init p_priv) h0).ctl 0).pc → 1 ≤ asksBy 0 0 h0)
-    (hask1 : 17 ≤ ((lastState (M.init p_priv) h0).ctl 0).pc → 1 ≤ asksBy 0 1 h0)
-    (hask2 : 20 ≤ ((lastState (M.init p_priv) h0).ctl 0).pc → 1 ≤ asksBy 0 2 h0)
+    (hask0 : pPrivD.length + 4 ≤ ((lastState (M.init p_priv) h0).ctl 0).pc → 1 ≤ asksBy 0 0 h0)
+    (hask1 : pPrivD.length + 7 ≤ ((lastState (M.init p_priv) h0).ctl 0).pc → 1 ≤ asksBy 0 1 h0)
+    (hask2 : pPrivD.length + 10 ≤ ((lastState (M.init p_priv) h0).ctl 0).pc → 1 ≤ asksBy 0 2 h0)
     (hcond : (lastState (M.init p_priv) h0).ref.started 0 = true ∧ (lastState (M.init p_priv) h0).ref.ended 0 = false)
     (hrecvAt : recvAtPriv a (lastState (M.init p_priv) h0) = none)
     (hd : Drawable ((randomDraw (Decl.ofText p_priv)
