@@ -446,10 +446,14 @@ theorem emitCtx_of {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (h
     · obtain ⟨k, c0, d, hkτ, hrk, hnk⟩ := started_origin dom run c' hc0 (not_mem_restore_of_cryptoHygienic h.guar.cryptoHygienic) τ (Nat.le_of_lt hτ) hc'
       refine Or.inr ⟨k, c0, d, ?_, hkτ, ?_⟩
       · exact reading_at_step hrk
-      · intro m hm1 hm2 hev
-        obtain ⟨_, heq⟩ := reading_at hev
-        have hcr : run[m] = .crash := readStep_crash_inv heq.symm
-        exact hnk m hm1 hm2 (by rw [List.getElem?_eq_getElem (by omega), hcr])
+      · intro m hm1 hm2
+        refine ⟨fun hev => ?_, fun hev => ?_⟩
+        · obtain ⟨_, heq⟩ := reading_at hev
+          have hcr : run[m] = .crash := readStep_crash_inv heq.symm
+          exact (hnk m hm1 hm2).1 (by rw [List.getElem?_eq_getElem (by omega), hcr])
+        · obtain ⟨_, heq⟩ := reading_at hev
+          have hcr : run[m] = .crashWarm := readStep_crashWarm_inv heq.symm
+          exact (hnk m hm1 hm2).2 (by rw [List.getElem?_eq_getElem (by omega), hcr])
   endedB := by
     intro c' hc' e shp heτ hev
     have hrun : run[e]? = some (.endCtx c' shp) ∨ ∃ c0 shp, run[e]? = some (.preempt c0 c' shp) := by
@@ -478,7 +482,9 @@ theorem emitCtx_of {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (h
             rw [hr] at heq
             simp only [readStep] at heq <;> cases heq
     obtain ⟨k, hek, hkτ, hrk⟩ := ended_crash_origin dom run c' (not_mem_restore_of_cryptoHygienic h.guar.cryptoHygienic) τ (Nat.le_of_lt hτ) hc' e shp heτ hrun
-    exact ⟨k, hek, hkτ, reading_at_step hrk⟩
+    rcases hrk with hrk | hrk
+    · exact ⟨k, hek, hkτ, Or.inl (reading_at_step hrk)⟩
+    · exact ⟨k, hek, hkτ, Or.inr (reading_at_step hrk)⟩
   shapeEq := shapeLab_after_take (not_mem_restore_of_cryptoHygienic h.guar.cryptoHygienic) τ (Nat.le_of_lt hτ)
   createdLab := fun cap => createdLabelAt_after_take (not_mem_restore_of_cryptoHygienic h.guar.cryptoHygienic) τ (Nat.le_of_lt hτ) cap
   noUnd := by

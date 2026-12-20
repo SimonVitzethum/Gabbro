@@ -240,7 +240,7 @@ theorem agree_grantRuns {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Ru
       obtain ⟨k, c0, dm, hki, hrk, hnk⟩ := started_origin dom run d hd0 hres i (Nat.le_of_lt hk) hst
       refine ⟨k, c0, dm, reading_at_step hrk, hki, fun m h1 h2 hm => ?_⟩
       obtain ⟨hml, hme⟩ := reading_at hm
-      exact hnk m h1 h2 (by rw [List.getElem?_eq_getElem hml, readStep_crash_inv hme.symm])
+      exact (hnk m h1 h2).1 (by rw [List.getElem?_eq_getElem hml, readStep_crash_inv hme.symm])
   · have hended : ((State.empty dom dR).after (run.take (e + 1))).ended d = true := by
       rcases hee with hee | ⟨c₀, hs, _shp, hee⟩
       · obtain ⟨hel, hee'⟩ := reading_at (hee : (readRun (State.empty dom dR) [] run)[e]? = _)
@@ -256,9 +256,9 @@ theorem agree_grantRuns {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Ru
     obtain ⟨k, h1, h2, h3⟩ := crash_between_of_ended hres hended (i - (e + 1)) (by omega)
       (by rw [show e + 1 + (i - (e + 1)) = i by omega]; exact hend)
     refine ⟨k, by omega, by omega, ?_⟩
-    show (readRun (State.empty dom dR) [] run)[k]? = some .crash
-    rw [reading_at_step h3]
-    rfl
+    rcases h3 with h3 | h3
+    · exact Or.inl (reading_at_step h3)
+    · exact Or.inr (reading_at_step h3)
 
 /-- No cell of the reading of a confined run that keeps outside clearance reaches an outside party above its
     clearance through a grant or a share. -/
@@ -346,7 +346,7 @@ theorem agree_outsideCleared {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run
         obtain ⟨k, c0, dm, hki, hrk, hnk⟩ := started_origin dom run d hd0 hres i (Nat.le_of_lt hk) hst
         refine ⟨k, c0, dm, reading_at_step hrk, hki, fun m h1 h2 hm => ?_⟩
         obtain ⟨hml, hme⟩ := reading_at hm
-        exact hnk m h1 h2 (by rw [List.getElem?_eq_getElem hml, readStep_crash_inv hme.symm])
+        exact (hnk m h1 h2).1 (by rw [List.getElem?_eq_getElem hml, readStep_crash_inv hme.symm])
     · have hended : ((State.empty dom dR).after (run.take (e + 1))).ended d = true := by
         rcases hee with hee | ⟨c₀, hs, _shp, hee⟩
         · obtain ⟨hel, hee'⟩ := reading_at (hee : (readRun (State.empty dom dR) [] run)[e]? = _)
@@ -362,9 +362,9 @@ theorem agree_outsideCleared {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run
       obtain ⟨k, h1, h2, h3⟩ := crash_between_of_ended hres hended (i - (e + 1)) (by omega)
         (by rw [show e + 1 + (i - (e + 1)) = i by omega]; exact hend)
       refine ⟨k, by omega, by omega, ?_⟩
-      show (readRun (State.empty dom dR) [] run)[k]? = some .crash
-      rw [reading_at_step h3]
-      rfl
+      rcases h3 with h3 | h3
+      · exact Or.inl (reading_at_step h3)
+      · exact Or.inr (reading_at_step h3)
   | _ => cases hstep
 
 end Gabbro.Core.AB
