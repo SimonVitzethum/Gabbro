@@ -182,6 +182,23 @@ theorem ctlRel_freeInit (evs : List Ev) (code : Code) (c : Ctx) (τ : Nat) :
     CtlRel evs c τ (Ctl.freeInit code c) (TCtl.freeInit code c) :=
   ⟨rfl, rfl, rfl, rfl, rfl, rfl, fun _ => rfl, fun _ => Or.inl ⟨rfl, rfl⟩, rfl⟩
 
+/-- A crash restart control of A (`RestartCtlOk`: admissible free or canonical) agrees with a
+    restart control of B (`RestartTCtlOk`) carrying the same registers and handles. -/
+theorem ctlRel_restart (evs : List Ev) (code : Code) (c : Ctx) (τ : Nat) (ctl : Ctx → Ctl)
+    (h : RestartCtlOk code ctl) :
+    ∃ t', RestartTCtlOk code c t' ∧ CtlRel evs c τ (ctl c) t' := by
+  rcases h with hadm | hinit
+  · obtain ⟨hpc, hreg, hctl⟩ := hadm c
+    refine ⟨⟨code.entry c, (ctl c).reg, fun k => toHandle ((ctl c).cap k), fun _ => none,
+      fun _ => 1 <<< 64, fun _ => 1 <<< 64, fun _ => 0, [], fun _ => false, none⟩, Or.inl ?_, ?_⟩
+    · exact ⟨rfl, fun r => ⟨rfl, rfl, rfl, rfl, rfl, (hreg r).2.2.2.2.2.2.1, (hreg r).2.2.2.2.2.2.2⟩, rfl, rfl⟩
+    · exact ⟨hpc, rfl, funext fun r => (hreg r).1, funext fun r => (hreg r).2.1,
+        funext fun r => (hreg r).2.2.1, hctl, fun _ => rfl,
+        fun m => Or.inl ⟨(hreg m).2.2.2.2.1, rfl⟩, funext fun r => (hreg r).2.2.2.1⟩
+  · refine ⟨TCtl.init code c, Or.inr rfl, ?_⟩
+    rw [hinit]
+    exact ctlRel_init evs code c τ
+
 theorem toCellKind_kindOf (k : Nat) (exec : Bool) :
     toCellKind (kindOf k) exec = (cellKindOf k).withExec exec := by
   match k with
