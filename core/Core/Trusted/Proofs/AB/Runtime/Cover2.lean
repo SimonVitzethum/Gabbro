@@ -173,8 +173,8 @@ theorem updates_to_upd (hpre : ∀ i, i < evs.length → R[i]? = evs[i]?) (hfres
       rw [Bool.or_eq_true]
       left
       rw [hf']
-      show (zeroesIn evs l (some (Ev.fault l v)) || decide (l = l)) = true
-      rw [decide_eq_true rfl, Bool.or_true]
+      show setsIn evs l (some (Ev.fault l v)) = true
+      simp only [setsIn, faultsIn, undWritesIn, zeroesIn, decide_true, Bool.true_or, Bool.or_true]
 
 /-- An update of B is one the reading counts. -/
 theorem updates_to_in (hpre : ∀ i, i < evs.length → R[i]? = evs[i]?) (hfresh : FreshGen (Execution.ofList R dom dR))
@@ -199,8 +199,9 @@ theorem updates_of_in (hpre : ∀ i, i < evs.length → R[i]? = evs[i]?) {u : Na
         rw [Bool.and_eq_true, decide_eq_true_eq] at hup
         exact Or.inl (Or.inl ⟨hh, ev, a, d, hx, hup.1, hup.2⟩)
       | fault l' v =>
-        change (false || decide (l' = l)) = true at hup
-        rw [Bool.false_or, decide_eq_true_eq] at hup
+        change setsIn evs l (some (Ev.fault l' v)) = true at hup
+        simp only [setsIn, faultsIn, undWritesIn, zeroesIn, Bool.false_or] at hup
+        rw [decide_eq_true_eq] at hup
         subst hup
         exact Or.inr (Or.inr ⟨v, hx⟩)
       | undWrite l' v =>
@@ -209,7 +210,7 @@ theorem updates_of_in (hpre : ∀ i, i < evs.length → R[i]? = evs[i]?) {u : Na
         subst hup
         exact Or.inl (Or.inr (Or.inr ⟨l', v, hx, rfl⟩))
       | _ =>
-        simp only [updatesIn, setsIn, faultsIn, Bool.or_false] at hup
+        simp only [updatesIn, setsIn, faultsIn, undWritesIn, Bool.or_false] at hup
         exact Or.inr (Or.inl (zeroes_of_in hpre hu (by rw [he]; exact hup) h.2))
   · cases he : evs[u]? with
     | none =>
