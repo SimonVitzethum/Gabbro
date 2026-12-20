@@ -75,8 +75,7 @@ theorem wrapX_noEnds : ∀ f base gen, ¬ wrapX.Ends f base gen := by
 
 theorem wrapX_noLoses : ∀ c h l, ¬ wrapX.Loses c h l := by
   intro c h l hL
-  rcases hL with ⟨_, _, _, heq⟩ | ⟨_, _, heq⟩ | heq | heq | heq | heq | heq | heq | ⟨_, _, heq⟩ | ⟨d, heq⟩ <;>
-  rcases hL with ⟨_, _, _, heq⟩ | ⟨_, _, heq⟩ | heq | heq | ⟨_, heq, -, -⟩ | heq | heq | ⟨_, _, heq⟩ | ⟨d, heq⟩ <;>
+  rcases hL with ⟨_, _, _, heq⟩ | ⟨_, _, heq⟩ | heq | heq | ⟨_, heq, -, -⟩ | heq | heq | heq | heq | ⟨_, _, heq⟩ | ⟨d, heq⟩ <;>
     rcases wrapX_cases l _ heq with ⟨_, h⟩ | ⟨_, h⟩ | ⟨_, h⟩ | ⟨_, h⟩ | ⟨_, h⟩ <;> cases h
 
 /-- The strengthened `CryptoHygiene` (wrap read-backs by index, as in A) and `Erasure` (only a covering
@@ -94,7 +93,8 @@ theorem cryptoErasure_erfuellbar :
   · intro i c key dest hi
     have hnb : ¬ wrapX.CrashBetween 1 3 := by
       rintro ⟨k, hk, -, -⟩
-      rcases wrapX_cases k _ hk with ⟨_, h⟩ | ⟨_, h⟩ | ⟨_, h⟩ | ⟨_, h⟩ | ⟨_, h⟩ <;> cases h
+      rcases hk with hk | hk <;>
+        rcases wrapX_cases k _ hk with ⟨_, h⟩ | ⟨_, h⟩ | ⟨_, h⟩ | ⟨_, h⟩ | ⟨_, h⟩ <;> cases h
     have hlive : wrapX.LiveAt 3 2 0 :=
       ⟨1, 1, 0, 0, .data, 0, Or.inl ⟨0, 0, _, _, rfl⟩, wrapX_hb13, hnb,
         fun f hf => (wrapX_noEnds f 2 0 hf).elim⟩
