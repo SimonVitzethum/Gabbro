@@ -81,33 +81,33 @@ noncomputable def r286raceRunEvsB {M : CodeModel} : List Ev :=
     .send 1 ⟨0, 1 <<< 64, 1⟩ 0 false none, .tick 1 1 false, .touch 1 0 0,
     .endCtx 1 (((r286raceB13 (M := M)).ctl 1).atJoin (M.code r286race)).ctlLab, .tick 1 1 false, .touch 1 0 0]
 
-theorem r286raceRunEvsA_length : r286raceRunEvsA.length = 44 := rfl
+theorem r286raceRunEvsA_length {M : CodeModel} : r286raceRunEvsA.length = 44 := rfl
 
-theorem r286raceRunEvsB_length : r286raceRunEvsB.length = 38 := rfl
+theorem r286raceRunEvsB_length {M : CodeModel} : r286raceRunEvsB.length = 38 := rfl
 
 /-- Before the first load of trace A there is no visible update. -/
-theorem vuA1 : visibleUpdate none (r286raceRunEvsA.take 2) 0 = none := rfl
+theorem vuA1 {M : CodeModel} : visibleUpdate none (r286raceRunEvsA.take 2) 0 = none := rfl
 
 /-- Before the first load of context `1` in trace A there is no visible update. -/
-theorem vuA5 : visibleUpdate none (r286raceRunEvsA.take 12) 0 = none := rfl
+theorem vuA5 {M : CodeModel} : visibleUpdate none (r286raceRunEvsA.take 12) 0 = none := rfl
 
 /-- The load of context `1` in trace A reads the store at index `20`. -/
-theorem vuA9 : visibleUpdate none (r286raceRunEvsA.take 23) 0 = some 20 := rfl
+theorem vuA9 {M : CodeModel} : visibleUpdate none (r286raceRunEvsA.take 23) 0 = some 20 := rfl
 
 /-- The second load of context `0` in trace A reads the store at index `32`. -/
-theorem vuA13 : visibleUpdate none (r286raceRunEvsA.take 35) 0 = some 32 := rfl
+theorem vuA13 {M : CodeModel} : visibleUpdate none (r286raceRunEvsA.take 35) 0 = some 32 := rfl
 
 /-- Before the first load of trace B there is no visible update. -/
-theorem vuB1 : visibleUpdate none (r286raceRunEvsB.take 2) 0 = none := rfl
+theorem vuB1 {M : CodeModel} : visibleUpdate none (r286raceRunEvsB.take 2) 0 = none := rfl
 
 /-- The load of context `0` in trace B reads the store at index `10`. -/
-theorem vuB5 : visibleUpdate none (r286raceRunEvsB.take 13) 0 = some 10 := rfl
+theorem vuB5 {M : CodeModel} : visibleUpdate none (r286raceRunEvsB.take 13) 0 = some 10 := rfl
 
 /-- The loads of context `1` in trace B read the store at index `10`. -/
-theorem vuB9 : visibleUpdate none (r286raceRunEvsB.take 24) 0 = some 10 := rfl
+theorem vuB9 {M : CodeModel} : visibleUpdate none (r286raceRunEvsB.take 24) 0 = some 10 := rfl
 
 /-- The second load of context `1` in trace B reads the store at index `10`. -/
-theorem vuB12 : visibleUpdate none (r286raceRunEvsB.take 29) 0 = some 10 := rfl
+theorem vuB12 {M : CodeModel} : visibleUpdate none (r286raceRunEvsB.take 29) 0 = some 10 := rfl
 
 /-- The spawn of context `1` in trace A reads as `spawn 0 1 0`. -/
 theorem readStep_spawnA3 {M : CodeModel} (s : State) (evs : List Ev) :
