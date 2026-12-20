@@ -119,11 +119,11 @@ inductive TakenVisitsB (x : Execution) (code : Code) (hw : Hw) (c : Ctx) :
     to A (`takenBy`): a program context's is the `taken` map its visits reach before `i` (every event
     of `c'` before `i` visited, none from `i` on; only the last take per question counts, a domain
     switch or a `takeNone` keeping it); an outside context takes nothing, so its last answer is its
-    newest receive event for `q` before `i`. The origin is bound: `j` names that receive event. -/
+    newest receive for `q` before `i`, no crash between (`¬x.CrashBetween j i`): `j` names that receive. -/
 def TakenByB (x : Execution) (code : Code) (hw : Hw) (outside : Ctx → Bool) (c' : Ctx) (q j i : Nat) :
     Prop :=
   (outside c' = true ∧ j < i ∧ ∃ msg, x.event j = some (.recv c' msg) ∧ msg.qid = q ∧
-    ∀ r msg', r < i → x.event r = some (.recv c' msg') → msg'.qid = q → r ≤ j) ∨
+    ¬ x.CrashBetween j i ∧ ∀ r msg', r < i → x.event r = some (.recv c' msg') → msg'.qid = q → r ≤ j) ∨
   (outside c' = false ∧ j < i ∧ ∃ evs u rest tk, x.EventsOf c' evs ∧
     TakenVisitsB x code hw c' (TCtl.init code c') (fun _ => none) evs u tk rest ∧
     (∀ p ∈ rest, i ≤ p.1) ∧ (∀ p ∈ evs, p ∉ rest → p.1 < i) ∧ tk q = some j)
@@ -351,7 +351,7 @@ def FlowsKeptB (E : Execution → Prop) (code : Code) (hw : Hw) (outside : Ctx �
 /-- Current answers in B, as in A; the clock's timeline phantom (`x.size + 1`) is current itself. An
     answer is current when it is the last answer its receiving context took for its question before the
     effect (`TakenByB`); for a program context that is its `taken` map along its visits, for an outside
-    context its newest receive event before the effect (as in A). -/
+    context its newest receive before the effect with no crash between (as in A). -/
 def AnswersCurrentB (E : Execution → Prop) (code : Code) (hw : Hw) (outside : Ctx → Bool) : Prop :=
   (∀ x, E x → ∀ c evs u sh i e rest ins w t', outside c = false → x.EventsOf c evs →
     ShadowVisits x code hw outside c (TCtl.init code c) Shadow.empty evs u sh ((i, e) :: rest) → u.owed = none →

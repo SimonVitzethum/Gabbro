@@ -77,6 +77,12 @@ theorem witBHb {a b : Nat} (h : Hb witBX a b) : a < b := by
   | sw hsw => exact witBSw hsw
   | trans _ _ ih1 ih2 => exact lt_trans ih1 ih2
 
+/-- No crash event lies in the witness execution, so no crash lies between any two of its indices. -/
+theorem witBNoCrash {a b : Nat} : ¬ witBX.CrashBetween a b := by
+  rintro ⟨k, hk, -, -⟩
+  rcases witBEvent hk with ⟨-, he⟩ | ⟨-, he⟩ | ⟨-, he⟩ | ⟨-, he⟩ | ⟨-, he⟩ | ⟨-, he⟩ | ⟨-, he⟩ <;>
+    cases he
+
 /-- Context `0`'s events in the witness execution, in order. -/
 def witBEv0 : List (Nat × Ev) := [(2, .tick 0 0 true), (3, .touch 0 0 0),
   (4, .access witBHandle ⟨0, .write, 4096, .rlx, 0, none, 0, 0, 0⟩ none 0),
