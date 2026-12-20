@@ -33,7 +33,7 @@ theorem emptyEx_noHb (a b : Nat) : ¬ Hb emptyEx a b := by
     rcases h with ⟨_, _, _, _, _, _, _, _, hi, _⟩ | h | ⟨_, _, _, _, _, hi, _⟩ | ⟨_, _, hi, _⟩ |
       ⟨_, ⟨_, _, _, _, hi, _⟩ | ⟨_, _, _, _, hi, _⟩⟩ | ⟨_, _, _, _, _, _, hi, _, _, _, _, _⟩ |
       ⟨_, _, _, _, hi, _, _, _, _, _⟩ | ⟨_, _, _, _, _, _, _, hi, _, _, _, _, _⟩ |
-      ⟨_, _, _, _, _, _, hi, _, _, _, _, _⟩ | ⟨_, _, _, hpdr, _⟩
+      ⟨_, _, _, _, _, _, hi, _, _, _, _, _⟩
     · exact emptyEx_event_none hi
     · exact h
     · exact emptyEx_event_none hi
@@ -44,7 +44,6 @@ theorem emptyEx_noHb (a b : Nat) : ¬ Hb emptyEx a b := by
     · exact emptyEx_event_none hi
     · exact emptyEx_event_none hi
     · exact emptyEx_event_none hi
-    · exact emptyEx_event_none hpdr.1
   | trans _ _ ih1 _ => exact ih1
 
 theorem emptyEx_wf : emptyEx.WellFormed := by
@@ -91,7 +90,7 @@ theorem oneAccess_noHb (a b : Nat) : ¬ Hb oneAccess a b := by
     rcases h with ⟨h1, e1, a1, d1, h2, e2, a2, d2, hi, hj, hw, _⟩ | h | ⟨c, c', d, e, _, hi, _⟩ | ⟨c, c', hi, _⟩ |
       ⟨_, ⟨_, _, _, _, hi, _⟩ | ⟨_, _, _, _, hi, _⟩⟩ | ⟨_, _, _, _, _, _, _, hj, _, _, _, _⟩ |
       ⟨_, _, _, _, _, hj, _, _, _, _⟩ | ⟨_, _, _, _, _, _, _, hi, _, _, _, _, _⟩ |
-      ⟨_, _, _, _, _, _, hi, _, _, _, _, _⟩ | ⟨hh, ee, ll, hpdr, -⟩
+      ⟨_, _, _, _, _, _, hi, _, _, _, _, _⟩
     · have hev := oneAccess_event_some hi
       cases hev
       exact absurd hw (by decide)
@@ -111,8 +110,6 @@ theorem oneAccess_noHb (a b : Nat) : ¬ Hb oneAccess a b := by
     · have hev := oneAccess_event_some hi
       cases hev
     · have hev := oneAccess_event_some hi
-      cases hev
-    · have hev := oneAccess_event_some hpdr.1
       cases hev
   | trans _ _ ih1 _ => exact ih1
 
@@ -145,7 +142,7 @@ theorem oneAccess_independent_spatial : ∃ x : Execution, x.WellFormed ∧ ¬ S
     · intro i j h; exact (oneAccess_noHb i j h).elim
   · intro h
     obtain ⟨_, _, n, size, owner, label, kind, purpose, hc, _⟩ :=
-      h.1.1 0 ⟨0, 0, true⟩ ⟨0, .read, 0, .na, 0, none, 1, 0, 0⟩ none 0 oneAccess_event_zero
+      h.1 0 ⟨0, 0, true⟩ ⟨0, .read, 0, .na, 0, none, 1, 0, 0⟩ none 0 oneAccess_event_zero
     obtain ⟨c, dur, ly, _, hn⟩ := hc
     have hev := oneAccess_event_some hn
     cases hev

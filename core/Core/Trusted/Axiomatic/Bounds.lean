@@ -47,11 +47,9 @@ def Execution.CellLabel (x : Execution) (i : Nat) (h : Handle) (lb : Nat) : Prop
   ((∀ a size owner l kind purpose st, ¬ (a < i ∧ x.Created a h.base size h.gen owner l kind purpose ∧
     x.cellsAt i h.base = some (size, h.gen, st) ∧ st ≠ CellState.freed)) ∧ lb = 1 <<< 64)
 
-/-- No write stores data of a higher label than the label of its cell; a queued device write is a
-    write for this leg exactly as a coherent one. -/
+/-- No write stores data of a higher label than the label of its cell. -/
 def StoresWithinLabel (x : Execution) : Prop :=
-  (∀ i h e a d, x.event i = some (.access h e a d) → e.kind.writes = true → ∀ lb, x.CellLabel i h lb → Flows e.label lb) ∧
-  ∀ i h e, x.event i = some (.devWrite h e) → e.kind.writes = true → ∀ lb, x.CellLabel i h lb → Flows e.label lb
+  ∀ i h e a d, x.event i = some (.access h e a d) → e.kind.writes = true → ∀ lb, x.CellLabel i h lb → Flows e.label lb
 
 /-- No cell reaches an outside party above its clearance through a grant or a share, no key cell reaches one at all (a
 key leaves only by wrap), and every cell that
@@ -108,9 +106,7 @@ def ClausesKept (x : Execution) : Prop :=
     safety requires of every access, and no write goes to a cell of code (writable memory
     is never executable, as A's memory safety says); and a free or an erasure, which
     overwrite the whole cell, goes through a handle with the right to write, as in A; and
-    an allocation lies apart from the durable region or is exactly it, as in A; a queued device
-    write is typed exactly as an access, and every allocation's layout is well formed (`LayoutOk`,
-    as A's `memorySafeAt`). -/
+    an allocation lies apart from the durable region or is exactly it, as in A. -/
 def Typed (x : Execution) : Prop :=
   (∀ i h e a d, x.event i = some (.access h e a d) →
     ∃ n c size owner label kind purpose dur ly shp,
@@ -129,13 +125,6 @@ def Typed (x : Execution) : Prop :=
   (∀ i l v, x.event i = some (.undWrite l v) → False) ∧
   (∀ i c pc r v h npc, x.event i = some (.undSet c pc r v h npc) → False) ∧
   (∀ i l v, x.event i = some (.copyOut l v) → False) ∧
-  (∀ i l v, x.event i = some (.physObs l v) → False) ∧
-  (∀ i h e, x.event i = some (.devWrite h e) →
-    ∃ n c size owner label kind purpose dur ly shp,
-      x.event n = some (.alloc c h.base size h.gen owner label kind purpose dur ly shp) ∧ n < i ∧ h.base ≤ e.loc ∧
-        ly (e.loc - h.base) = some (e.ty, e.width) ∧ 0 < e.width ∧ e.loc - h.base + e.width ≤ size ∧
-        (e.kind.writes = true → kind ≠ .code)) ∧
-  ∀ i c base size gen owner label kind purpose dur ly shp,
-    x.event i = some (.alloc c base size gen owner label kind purpose dur ly shp) → LayoutOk size ly
+  (∀ i l v, x.event i = some (.physObs l v) → False)
 
 end Gabbro.Core.Axiomatic

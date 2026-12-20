@@ -239,8 +239,7 @@ theorem ofList_wellFormed_any {evs : List Ev} {dom : Ctx → Nat} {dur : Option 
       rcases h with ⟨h1, e1, a1, d1, h2, e2, a2, d2, hi, -, -, -, -, -, -, hij⟩ |
         h | ⟨c, c', d, e, hij, -, -⟩ | ⟨c, c', -, -, hij⟩ | ⟨hij, -⟩ |
         ⟨_, _, _, _, _, _, _, _, _, _, hij, _⟩ | ⟨_, _, _, _, _, _, _, _, hij, _⟩ |
-        ⟨_, _, _, _, _, _, _, _, _, _, _, hij, _⟩ | ⟨_, _, _, _, _, _, _, _, _, _, hij, _⟩ |
-        ⟨_, _, _, hw, -⟩
+        ⟨_, _, _, _, _, _, _, _, _, _, _, hij, _⟩ | ⟨_, _, _, _, _, _, _, _, _, _, hij, _⟩
       · exact hij
       · exact h.1
       · exact hij
@@ -250,7 +249,6 @@ theorem ofList_wellFormed_any {evs : List Ev} {dom : Ctx → Nat} {dur : Option 
       · exact hij
       · exact hij
       · exact hij
-      · exact hw.2.2.2.1
     | trans _ _ ih1 ih2 => exact Nat.lt_trans ih1 ih2
 
 /-- An execution from a list of classified events is multi-copy atomic under any outside

@@ -103,7 +103,7 @@ theorem xAF_noSw : ∀ i j, ¬ Sw xAF i j := by
     ⟨_, ⟨_, _, _, _, hi, _⟩ | ⟨_, _, _, _, hi, _⟩⟩ | ⟨_, _, _, _, _, _, hi, _, _, _, _, _⟩ |
     ⟨_, _, _, _, hi, _, _, _, _, _⟩ |
     ⟨_, _, _, _, _, _, _, hi, _, _, _, _, _⟩ |
-    ⟨_, _, _, _, _, _, hi, _, _, _, _, _⟩ | ⟨_, _, _, hp, -⟩
+    ⟨_, _, _, _, _, _, hi, _, _, _, _, _⟩
   · rcases xAF_cases _ _ hi with ⟨_, heq⟩; cases heq
   · rcases h with ⟨_, ⟨_, _, _, _, hi, _, _⟩ | ⟨_, _, _, hi, _⟩ | ⟨_, _, _, _, _, _, hi, _, _⟩ | ⟨_, hi⟩ |
       ⟨_, _, _, _, _, hi, _, _⟩ | ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, hi, _⟩ | ⟨_, _, _, _, hi, _⟩ | ⟨hi, _⟩ | ⟨_, _, _, hi, _⟩⟩
@@ -117,24 +117,21 @@ theorem xAF_noSw : ∀ i j, ¬ Sw xAF i j := by
   · rcases xAF_cases _ _ hi with ⟨_, heq⟩; cases heq
   · rcases xAF_cases _ _ hi with ⟨_, heq⟩; cases heq
   · rcases xAF_cases _ _ hi with ⟨_, heq⟩; cases heq
-  · have hc := (xAF_cases i _ hp.1).2
-    simp only [reduceCtorEq] at hc
+
 /-- The allocation-failure run is well formed. -/
 theorem xAF_wf : xAF.WellFormed := ofList_wellFormed _ _ xAF_noSw
 
 /-- Spatial safety of the allocation-failure run: it has no access and no comparison. -/
 theorem xAF_spatial : Spatial xAF := by
-  refine ⟨⟨?_, ?_⟩, fun i _ _ _ _ _ _ hi => by
+  refine ⟨?_, fun i _ _ _ _ _ _ hi => by
     rcases xAF_cases _ _ hi with ⟨_, heq⟩; cases heq⟩
   intro i h e a d hi
   rcases xAF_cases _ _ hi with ⟨_, heq⟩; cases heq
-  · intro i h e hi
-    rcases xAF_cases _ _ hi with ⟨_, heq⟩; cases heq
 
 /-- Temporality of the allocation-failure run: the failed allocation uses no handle, ends no cell and
     creates none. -/
 theorem xAF_temporal : Temporal xAF := by
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩
+  refine ⟨?_, ?_, ?_, ?_, ?_⟩
   · intro i ev c h hev huses
     rcases xAF_cases i ev hev with ⟨_, rfl⟩
     cases huses
@@ -150,12 +147,7 @@ theorem xAF_temporal : Temporal xAF := by
     obtain ⟨c, dur, _, _, heq⟩ := hca
     rcases xAF_cases _ _ heq with ⟨_, heq⟩; cases heq
 
-  · intro i l w h e hi _
-    obtain ⟨rfl, heq⟩ := xAF_cases i _ hi
-    cases heq
-
 /-- Disjointness of the allocation-failure run: it creates no cell. -/
-
 theorem xAF_disjoint : Disjoint xAF := by
   have hsize : ∀ a b s g o l k p, xAF.Created a b s g o l k p →
       0 < s ∧ b + s ≤ 2 ^ 64 := by
@@ -169,13 +161,8 @@ theorem xAF_disjoint : Disjoint xAF := by
 
 /-- Race freedom of the allocation-failure run: it has no access. -/
 theorem xAF_raceFree : RaceFree xAF := by
-  refine ⟨?_, ?_, ?_⟩
   intro i j h1 e1 a1 d1 h2 e2 a2 d2 hi hj hctx hlo hwr hat
   rcases xAF_cases _ _ hi with ⟨_, heq⟩; cases heq
-  · intro i j h e a d l w hh ee _ hdrain _ _ _
-    rcases xAF_cases _ _ hdrain with ⟨_, heq⟩; cases heq
-  · intro i j l w hh ee h e a d hdrain _ _ _
-    rcases xAF_cases _ _ hdrain with ⟨_, heq⟩; cases heq
 
 /-- Currency of the allocation-failure run: it has no access, send or grant. -/
 theorem xAF_current : Current xAF := by
@@ -355,7 +342,7 @@ theorem consistent_single_dev (e0 : Ev)
       ⟨c, c', hi, _, _⟩ | ⟨_, ⟨_, _, _, _, hi, _⟩ | ⟨_, _, _, _, hi, _⟩⟩ |
       ⟨_, _, _, _, _, _, hi, _, _, _, _, _⟩ | ⟨_, _, _, _, hi, hj, _, _, hij, _⟩ |
       ⟨_, _, _, _, _, _, _, hi, hj, _, _, hij, _, _, _⟩ |
-      ⟨_, _, _, _, _, _, hi, hj, _, _, hij, _, _, _⟩ | ⟨_, _, _, hp, hj⟩
+      ⟨_, _, _, _, _, _, hi, hj, _, _, hij, _, _, _⟩
     · exact hcontra hi (by simp only [List.mem_cons, List.not_mem_nil, or_false]; repeat (first | exact Or.inl rfl | apply Or.inr | exact rfl))
     · rcases h with ⟨_, ⟨_, _, _, _, hi, _, _⟩ | ⟨_, _, _, hi, _⟩ | ⟨_, _, _, _, _, _, hi, _, _⟩ |
         ⟨⟨_, ho⟩, hi⟩ | ⟨_, _, _, _, _, hi, _, _⟩ |
@@ -376,21 +363,14 @@ theorem consistent_single_dev (e0 : Ev)
     · have hi0 := (hmem i _ hi).1
       have hj0 := (hmem j _ hj).1
       omega
-    · have hi0 := (hmem i _ hp.1).1
-      have hj0 := (hmem j _ hj).1
-      have hij := hp.2.2.2.1
-      omega
   refine ⟨ofList_wellFormed _ _ hnoSw, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_,
     required_ofList _ _ ?_, crash_ofList _ _ ?_, exclusive_ofList _ _ ?_,
     readsFromReal_ofList _ _ ?_⟩
-  · refine ⟨⟨?_, ?_⟩, spatialCompare_ofList _ _ ?_⟩
+  · refine ⟨?_, spatialCompare_ofList _ _ ?_⟩
     · intro i h e a d hi
       exact (hcontra hi (by simp only [List.mem_cons, List.not_mem_nil, or_false]; repeat (first | exact Or.inl rfl | apply Or.inr | exact rfl))).elim
-    · intro i h e hi
-      obtain ⟨-, rfl⟩ := hmem i _ hi
-      exact (huses e.ctx h ⟨rfl, rfl⟩).elim
     · simp only [List.all_cons, List.all_nil, hct, Bool.not_false, Bool.and_true]
-  · refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩
+  · refine ⟨?_, ?_, ?_, ?_, ?_⟩
     · intro i ev c h hi hu
       obtain ⟨_, rfl⟩ := hmem i ev hi
       exact (huses c h hu).elim
@@ -404,10 +384,6 @@ theorem consistent_single_dev (e0 : Ev)
     · intro a b base size1 size2 gen o1 o2 l1 l2 k1 k2 p1 p2 h1 _
       obtain ⟨c, dur, ly, shp, heq⟩ := h1
       exact (hcontra heq (by simp only [List.mem_cons, List.not_mem_nil, or_false]; repeat (first | exact Or.inl rfl | apply Or.inr | exact rfl))).elim
-    · intro i l w h e hi hnew
-      obtain ⟨-, rfl⟩ := hmem i _ hi
-      obtain ⟨-, hdev⟩ := hmem w _ hnew.1
-      cases hdev
   · refine ⟨?_, ?_⟩
     · intro a b s g o l k p hCr
       obtain ⟨c, dur, ly, shp, heq⟩ := hCr
@@ -415,23 +391,8 @@ theorem consistent_single_dev (e0 : Ev)
     · intro a b b1 s1 g1 o1 l1 k1 p1 b2 s2 g2 o2 l2 k2 p2 h1 _ _ _ _
       obtain ⟨c, dur, ly, shp, heq⟩ := h1
       exact (hcontra heq (by simp only [List.mem_cons, List.not_mem_nil, or_false]; repeat (first | exact Or.inl rfl | apply Or.inr | exact rfl))).elim
-  · refine ⟨?_, ?_, ?_⟩
-    intro i j h1 e1 a1 d1 h2 e2 a2 d2 hi hj hne hloc hw hna
+  · intro i j h1 e1 a1 d1 h2 e2 a2 d2 hi hj hne hloc hw hna
     exact (hcontra hi (by simp only [List.mem_cons, List.not_mem_nil, or_false]; repeat (first | exact Or.inl rfl | apply Or.inr | exact rfl))).elim
-    · intro i j h e a d l w hh ee hevA hdrain _ _ _
-      have hi0 := (hmem i _ hevA).1
-      have hj0 := (hmem j _ hdrain).1
-      subst hi0
-      subst hj0
-      rw [hevA] at hdrain
-      cases hdrain
-    · intro i j l w hh ee h e a d hdrain hevA _ _ _
-      have hi0 := (hmem i _ hdrain).1
-      have hj0 := (hmem j _ hevA).1
-      subst hi0
-      subst hj0
-      rw [hdrain] at hevA
-      cases hevA
   · refine ⟨?_, ?_, ?_⟩
     · intro i h e a d hev
       exact (hcontra hev (by simp only [List.mem_cons, List.not_mem_nil, or_false]; repeat (first | exact Or.inl rfl | apply Or.inr | exact rfl))).elim
