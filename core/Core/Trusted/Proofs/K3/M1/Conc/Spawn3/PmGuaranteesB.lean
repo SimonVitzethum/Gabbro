@@ -146,6 +146,13 @@ theorem pm_bGuarantees {M : CodeModel} {p : String} {qlab : Nat → Nat}
       ⟨m2, heq, -, -⟩ | ⟨m2, heq, -, -⟩ | heq |
       ⟨pc, n, cell, w, sc, ds, heq, -⟩ | ⟨pc, n, cell, w, sc, ds, heq, -⟩ |
       ⟨l0, v, heq⟩ | ⟨cell, w, heq⟩ | ⟨l, heq⟩ | ⟨l, heq⟩ <;> cases heq
+  have hno_devWrite : ∀ i hh e, x.event i ≠ some (.devWrite hh e) := by
+    intro i hh e hi
+    rcases hform i _ hi with heq | heq | heq | heq | ⟨hsP, heq⟩ | heq |
+      ⟨dd, _rd, heq⟩ | ⟨dd, _rd, heq⟩ | ⟨cell, w, heq⟩ | ⟨cell, w, heq⟩ |
+      ⟨m2, heq, -, -⟩ | ⟨m2, heq, -, -⟩ | heq |
+      ⟨pc, n, cell, w, sc, ds, heq, -⟩ | ⟨pc, n, cell, w, sc, ds, heq, -⟩ |
+      ⟨l0, v, heq⟩ | ⟨cell, w, heq⟩ | ⟨l, heq⟩ | ⟨l, heq⟩ <;> cases heq
   have hno_free : ∀ i c hh d shp, x.event i ≠ some (.free c hh d shp) := by
     intro i c hh d shp hi
     rcases hform i _ hi with heq | heq | heq | heq | ⟨hsP, heq⟩ | heq |
@@ -170,14 +177,17 @@ theorem pm_bGuarantees {M : CodeModel} {p : String} {qlab : Nat → Nat}
   refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · refine {
       wellFormed := hx2.1.1
-      spatial := ⟨fun i hh e a d hi => (hno_access i hh e a d hi).elim,
+      spatial := ⟨⟨fun i hh e a d hi => (hno_access i hh e a d hi).elim,
+        fun i hh e hi => (hno_devWrite i hh e hi).elim⟩,
         fun i c a b dd fa fb hi => (hno_ctEq i c a b dd fa fb hi).elim⟩
       temporal := ⟨?_, fun i c key dest hi => (hno_wrap i c key dest hi).elim,
         fun i c key nl v purpose algo dur nf hi =>
-          (hno_crypto i c key (some (nl, v)) purpose algo dur nf hi).elim, ?_, ?_⟩
+          (hno_crypto i c key (some (nl, v)) purpose algo dur nf hi).elim, ?_, ?_, ?_⟩
       disjoint := hx2.1.2.2.1.disjoint
-      raceFree := fun i j h1 e1 a1 d1 h2 e2 a2 d2 hi =>
-        (hno_access i h1 e1 a1 d1 hi).elim
+      raceFree := ⟨fun i j h1 e1 a1 d1 h2 e2 a2 d2 hi =>
+        (hno_access i h1 e1 a1 d1 hi).elim,
+        fun i j hh e a d l w hh' e' hi _ _ _ _ => (hno_access i hh e a d hi).elim,
+        fun i j l w hh' e' hh e a d _ hj _ _ _ => (hno_access j hh e a d hj).elim⟩
       current := ⟨fun i hh e a d hi => (hno_access i hh e a d hi).elim, ?_,
         fun i c d hh a shp hi => (hno_grant i c d hh a shp hi).elim⟩
       noLeak := ⟨fun i c hh _ hholds _ =>
@@ -225,6 +235,8 @@ theorem pm_bGuarantees {M : CodeModel} {p : String} {qlab : Nat → Nat}
     · intro a b base sz1 _sz2 gen o1 o2 l1 l2 k1 k2 p1 _p2 h1 _
       obtain ⟨c, dur, ly, shp, ha⟩ := h1
       exact (hno_alloc a c base sz1 gen o1 l1 k1 p1 dur ly shp ha).elim
+    · intro i l w hh e hi hnew
+      exact absurd hnew.1 (hno_devWrite w hh e)
     · intro i c m ch r a hi
       rcases hform i _ hi with heq | heq | heq | heq | ⟨hsP, heq⟩ | heq |
         ⟨dd, _rd, heq⟩ | ⟨dd, _rd, heq⟩ | ⟨cell, w, heq⟩ | ⟨cell, w, heq⟩ |
@@ -257,8 +269,8 @@ theorem pm_bGuarantees {M : CodeModel} {p : String} {qlab : Nat → Nat}
   · intro i d lim hlim
     rw [hmemLimit d] at hlim
     cases hlim
-  · intro i hh e a d hi
-    exact (hno_access i hh e a d hi).elim
+  · refine ⟨fun i hh e a d hi => (hno_access i hh e a d hi).elim,
+      fun i hh e hi => (hno_devWrite i hh e hi).elim⟩
   · intro i c holds hi
     exact (hno_clause i c holds hi).elim
   · refine ⟨?_, fun i c d hh a shp hi => (hno_grant i c d hh a shp hi).elim,
@@ -280,9 +292,14 @@ theorem pm_bGuarantees {M : CodeModel} {p : String} {qlab : Nat → Nat}
       ⟨l0, v, heq⟩ | ⟨cell, w, heq⟩ | ⟨l, heq⟩ | ⟨l, heq⟩ <;> cases heq
   · refine ⟨fun i hh e a d hi => (hno_access i hh e a d hi).elim,
       fun i c hh d shp hi => (hno_free i c hh d shp hi).elim,
-      fun i c hh hi => (hno_erase i c hh hi).elim, ?_⟩
-    intro i c base size gen owner label kind purpose dur ly shp hi
-    exact (hno_alloc i c base size gen owner label kind purpose dur ly shp hi).elim
+      fun i c hh hi => (hno_erase i c hh hi).elim, ?_, ?_, ?_⟩
+    · intro i c base size gen owner label kind purpose dur ly shp hi b n hdur
+      rw [hx2.2.1, hdurable] at hdur
+      cases hdur
+    · intro i hh e hi
+      exact (hno_devWrite i hh e hi).elim
+    · intro i c base size gen owner label kind purpose dur ly shp hi
+      exact (hno_alloc i c base size gen owner label kind purpose dur ly shp hi).elim
   · intro ch ts hts
     rw [hprotocol ch] at hts
     cases hts
@@ -386,7 +403,7 @@ theorem pm_bGuarantees {M : CodeModel} {p : String} {qlab : Nat → Nat}
       exact ⟨hdev 2, s, 0, hsev, hslt, hnc⟩
   · intro i j c c' l r r' hi
     exact (hno_lockAcquire i c l r hi).elim
-  · refine ⟨fun i j hh e a d c hh' hi => (hno_access i hh e a d hi).elim, ?_, ?_, ?_⟩
+  · refine ⟨fun i j hh e a d c hh' hi => (hno_access i hh e a d hi).elim, ?_, ?_, ?_, ?_, ?_⟩
     · intro i j e l _ _ _ _ hi hlm
       rcases hform i e hi with heq | heq | heq | heq | ⟨hsP, heq⟩ | heq |
         ⟨dd, _rd, heq⟩ | ⟨dd, _rd, heq⟩ | ⟨cell, w, heq⟩ | ⟨cell, w, heq⟩ |
@@ -410,6 +427,10 @@ theorem pm_bGuarantees {M : CodeModel} {p : String} {qlab : Nat → Nat}
         ⟨l0, v, heq⟩ | ⟨cell, w, heq⟩ | ⟨l, heq⟩ | ⟨l, heq⟩ <;>
         rw [heq] at hlm <;> rcases hlm with hu | hu <;>
         simp only [Ev.ReadsMem, Ev.WritesMem] at hu
+    · intro i j hh e c hh' hi _ _ _
+      exact (hno_devWrite i hh e hi).elim
+    · intro i j l w hh' e' c hh hi _ hnew _
+      exact absurd hnew.1 (hno_devWrite w hh' e')
   · refine ⟨?_, ?_⟩
     · intro i e c hh hi huse
       rcases hform i e hi with heq | heq | heq | heq | ⟨hsP, heq⟩ | heq |
