@@ -150,14 +150,15 @@ theorem simInv_crash {code : Code} {hw : Hw} {dom : Ctx → Domain} {run : Run} 
     (hrel : CtlRel (readRun (State.empty dom dR) [] run) c (τ + 1) (u'.ctl c) t')
     (hend : u'.ref.ended c = false) (h : SimInv code hw dom dR run c τ u) :
     SimInv code hw dom dR run c (τ + 1) u' := by
+  have howed : t'.owed = none := hr.elim (fun h => h.2.2.2) (fun h => by rw [h])
   rcases h with ⟨t, hup, hown, ⟨he, _⟩ | hdone | _⟩ | ⟨he, τs, t, dm, hlt, hup, hS⟩
-  · exact Or.inl ⟨t', Upto.crash hup hτ hev hr, rfl, Or.inl ⟨hend, hrel⟩⟩
+  · exact Or.inl ⟨t', Upto.crash hup hτ hev hr, howed, Or.inl ⟨hend, hrel⟩⟩
   · rw [evsFrom_crash hτ hev] at hdone
     cases hdone
-  · exact Or.inl ⟨t', Upto.crash hup hτ hev hr, rfl, Or.inl ⟨hend, hrel⟩⟩
+  · exact Or.inl ⟨t', Upto.crash hup hτ hev hr, howed, Or.inl ⟨hend, hrel⟩⟩
   · obtain ⟨L, hL, hLp⟩ := stopped_split hdom hS.rest
     have htouch : (readX dom dR run).event (τs + 1 + 1) = _ := hS.touch
-    exact Or.inl ⟨t', Upto.restart dm hup hS.own hS.ins hS.dom (by omega) hS.endc hS.tick htouch hL hLp hτ hev hr, rfl,
+    exact Or.inl ⟨t', Upto.restart dm hup hS.own hS.ins hS.dom (by omega) hS.endc hS.tick htouch hL hLp hτ hev hr, howed,
       Or.inl ⟨hend, hrel⟩⟩
 
 theorem readX_size (dom : Ctx → Domain) (run : Run) : (readX dom dR run).size = run.length := by
