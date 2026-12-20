@@ -6,12 +6,19 @@ public import Core.Trusted.Proofs.Runs.SecureAIsolated
 public import Core.Trusted.Proofs.Platform.S.Satisfiable
 public import Core.Trusted.Proofs.Platform.S.Contract2
 
-/- Satisfiability of the repaired occurrence conjuncts of `CodeModel.NonVacuous`
-   (`Goal.StatementNonVacuous`, `Goal.StatementNonVacuous2`): the premise bundles that exclude
-   the kinds of rows 24–27 (and glitch/clockRead) are not contradictory — each remaining kind
-   occurs in a guarantee-keeping run or a single step under hardware whose row-24–27 fields
-   hold. For A steps this is `aBundle_erfuellbar`, for B events `everyEventOccurs`; for CEv
-   and SEv the single steps are exhibited. -/
+/- Satisfiability of the premise bundles of the repaired occurrence conjuncts of
+   `CodeModel.NonVacuous` (`Goal.StatementNonVacuous`, `Goal.StatementNonVacuous2`), at the
+   measure of `aBundle_erfuellbar` and `everyEventOccurs`: the bundles that exclude the kinds
+   of rows 24–27 (and glitch/clockRead) are not contradictory — each remaining kind occurs in a
+   guarantee-keeping abstract A run (Step, at hardware whose row-24–27 fields hold), a
+   consistent abstract B execution (Ev), or a single `CStep`/`SStep` at such hardware (CEv,
+   SEv). Not proved here: the conjuncts as stated, which ask for a model's accepted text,
+   `rowsHold`/`hwOkS` and the occurrence from the model's start (`Reaches`/`execsB`/`Runs`).
+   No concrete `CodeModel` is exhibited here and abstract runs or steps are not in general
+   realised from a model's `init` under its code and declarations; lifting these four lemmas
+   to the conjunct form verbatim is open work of the concrete model (per kind: a text whose
+   elaborated code drives the step by `Reaches` resp. `execsB`, on S a trace by `Runs` from
+   `SState.start` under `OsOk`). -/
 
 @[expose] public section
 
@@ -22,13 +29,15 @@ open Gabbro.Core.Axiomatic
 open Gabbro.Core.S
 
 /-- Every A step kind except glitch, clockRead and the kinds of rows 24–27 occurs in a run
-    keeping every A guarantee. -/
+    keeping every A guarantee, at hardware whose fields of rows 24–27 hold. -/
 theorem stepOccurs_erfuellbar (r : Step)
     (_hgl : ∀ c pc g v cap, r ≠ .glitch c pc g v cap) (_hck : ∀ c v, r ≠ .clockRead c v)
     (h0 : ∀ l, r ≠ .undRead l) (h1 : ∀ l v, r ≠ .undWrite l v)
     (h2 : ∀ c pc g v cap npc, r ≠ .undReg c pc g v cap npc)
     (h3 : ∀ l, r ≠ .copyOut l) (h4 : ∀ l, r ≠ .physObs l) (h5 : ∀ snap, r ≠ .restore snap) :
-    ∃ decl hw dom run, (∃ r' ∈ run, r'.ctorIdx = r.ctorIdx) ∧ ABundle decl hw (State.empty dom) run :=
+    ∃ decl hw dom run, (∃ r' ∈ run, r'.ctorIdx = r.ctorIdx) ∧
+      ABundle decl hw (State.empty dom) run ∧ hw.noUndeclaredAccess = true ∧
+      hw.residentPrivate = true ∧ hw.noPhysicalObservation = true ∧ hw.noRestore = true :=
   aBundle_erfuellbar r h0 h1 h2 h3 h4 h5
 
 /-- Every B event kind except glitch, clockRead and the kinds of rows 24–27 occurs in a
