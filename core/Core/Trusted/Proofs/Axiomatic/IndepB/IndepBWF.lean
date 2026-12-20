@@ -161,6 +161,9 @@ theorem xWfBad_rest : Spatial xWfBad ∧ Temporal xWfBad ∧ Disjoint xWfBad ∧
     · intro i c key dest hi
       rw [xWfBad_event] at hi
       cases hi
+    · intro i hi
+      rw [xWfBad_event] at hi
+      cases hi
   · refine ⟨fun i c d' hi => ?_, fun i c d' hi => ?_⟩
     all_goals
       rw [xWfBad_event] at hi
@@ -176,9 +179,6 @@ theorem xWfBad_rest : Spatial xWfBad ∧ Temporal xWfBad ∧ Disjoint xWfBad ∧
     rw [hzero]
     exact Nat.zero_le b
 
-    · intro i hi
-      rw [xWfBad_event] at hi
-      cases hi
   · refine ⟨fun i c d' hi => ?_, fun i c d' hi => ?_⟩
     all_goals
       rw [xWfBad_event] at hi

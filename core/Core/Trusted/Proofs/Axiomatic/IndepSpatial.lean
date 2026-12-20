@@ -356,6 +356,9 @@ theorem xSpatial_rest :
     · intro i c key dest hi
       have hc := xSpatial_cases i _ hi
       rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
+    · intro i hi
+      have hc := xSpatial_cases i _ hi
+      rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
   · refine ⟨fun i c d' hi => ?_, fun i c d' hi => ?_⟩
     all_goals
       have hc := xSpatial_cases i _ hi
@@ -365,9 +368,6 @@ theorem xSpatial_rest :
           rcases xSpatial_mem_cases he with rfl | rfl | rfl <;> exact le_rfl)
       (by show (0:ℕ) ≤ 8; omega)
 
-    · intro i hi
-      have hc := xSpatial_cases i _ hi
-      rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
   · refine ⟨fun i c d' hi => ?_, fun i c d' hi => ?_⟩
     all_goals
       have hc := xSpatial_cases i _ hi
