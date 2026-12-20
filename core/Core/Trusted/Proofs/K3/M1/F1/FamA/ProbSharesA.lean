@@ -315,21 +315,27 @@ theorem k3m1_nv_fairRun {M : CodeModel} (hE : ∀ q, M.elaborate q = elaborateTe
   · intro m _
     refine ⟨?_, ?_, ?_⟩
     · intro l v hcontra
-      rcases hkind m with hm | ⟨c, r, vv, d, cell, w, rd, hm⟩
+      rcases hkind m with hm | ⟨c, r, vv, d, cell, w, rd, hm⟩ | ⟨l, hm⟩
       · rw [hm] at hcontra
         cases hcontra
+      · rw [hm] at hcontra
+        simp only [Option.some.injEq, reduceCtorEq] at hcontra
       · rw [hm] at hcontra
         simp only [Option.some.injEq, reduceCtorEq] at hcontra
     · intro c pc r v cap hcontra
-      rcases hkind m with hm | ⟨c', r', vv, d, cell, w, rd, hm⟩
+      rcases hkind m with hm | ⟨c', r', vv, d, cell, w, rd, hm⟩ | ⟨l, hm⟩
       · rw [hm] at hcontra
         cases hcontra
       · rw [hm] at hcontra
         simp only [Option.some.injEq, reduceCtorEq] at hcontra
+      · rw [hm] at hcontra
+        simp only [Option.some.injEq, reduceCtorEq] at hcontra
     · intro hcontra
-      rcases hkind m with hm | ⟨c, r, vv, d, cell, w, rd, hm⟩
+      rcases hkind m with hm | ⟨c, r, vv, d, cell, w, rd, hm⟩ | ⟨l, hm⟩
       · rw [hm] at hcontra
         cases hcontra
+      · rw [hm] at hcontra
+        simp only [Option.some.injEq, reduceCtorEq] at hcontra
       · rw [hm] at hcontra
         simp only [Option.some.injEq, reduceCtorEq] at hcontra
   · rw [hinf.1]
@@ -380,7 +386,7 @@ theorem k3m1_nv_boundedFair {M : CodeModel} (hE : ∀ q, M.elaborate q = elabora
     subst hc0
     refine ⟨n, Nat.le_refl n, by omega, ?_⟩
     rcases fairSched_last_step (M.code p_share) (M.decl p_share) h (M.init p_share) n with
-      ⟨c', r', v', d', cell', w', rd', hl, -, -⟩ | ⟨hno, -⟩
+      ⟨c', r', v', d', cell', w', rd', hl, -, -⟩ | ⟨hno, -⟩ | ⟨l, -, -, c, via, ev, hm, -, -⟩
     · have hstepn := (fairSched_ok (M.code p_share) (M.decl p_share) h (M.init p_share) n).1
       rw [hl] at hstepn
       rcases hstepn with hstepn | ⟨hcontra, -⟩
@@ -389,6 +395,8 @@ theorem k3m1_nv_boundedFair {M : CodeModel} (hE : ∀ q, M.elaborate q = elabora
         exact ⟨r', v', d', cell', w', rd', hl⟩
       · cases hcontra
     · exact (hno 0 (f1_enabled_zero hF hcpu hinv_n)).elim
+    · rw [hinv_n.1.2.2.2.2.2.2.2.2.2.2.1] at hm
+      cases hm
   refine ⟨p_share, h, 1,
     fun n => (fairSched (M.code p_share) (M.decl p_share) h (M.init p_share) n).1,
     fairLabel (M.code p_share) (M.decl p_share) h (M.init p_share), 0, 0, 3,
@@ -397,25 +405,31 @@ theorem k3m1_nv_boundedFair {M : CodeModel} (hE : ∀ q, M.elaborate q = elabora
     by omega, hbounded, ⟨0, ?_⟩, ⟨0, ?_⟩, ?_, ?_, ?_, ?_, ?_, by omega⟩
   · intro m _ hcontra
     rcases fairLabel_kind (M.code p_share) (M.decl p_share) h (M.init p_share) m with
-      hm | ⟨c, r, vv, d, cell, w, rd, hm⟩
+      hm | ⟨c, r, vv, d, cell, w, rd, hm⟩ | ⟨l, hm⟩
     · rw [hm] at hcontra
       cases hcontra
+    · rw [hm] at hcontra
+      simp only [Option.some.injEq, reduceCtorEq] at hcontra
     · rw [hm] at hcontra
       simp only [Option.some.injEq, reduceCtorEq] at hcontra
   · intro m _
     constructor
     · intro l v hcontra
       rcases fairLabel_kind (M.code p_share) (M.decl p_share) h (M.init p_share) m with
-        hm | ⟨c, r, vv, d, cell, w, rd, hm⟩
+        hm | ⟨c, r, vv, d, cell, w, rd, hm⟩ | ⟨l, hm⟩
       · rw [hm] at hcontra
         cases hcontra
       · rw [hm] at hcontra
         simp only [Option.some.injEq, reduceCtorEq] at hcontra
+      · rw [hm] at hcontra
+        simp only [Option.some.injEq, reduceCtorEq] at hcontra
     · intro c pc r v cap hcontra
       rcases fairLabel_kind (M.code p_share) (M.decl p_share) h (M.init p_share) m with
-        hm | ⟨c', r', vv, d, cell, w, rd, hm⟩
+        hm | ⟨c', r', vv, d, cell, w, rd, hm⟩ | ⟨l, hm⟩
       · rw [hm] at hcontra
         cases hcontra
+      · rw [hm] at hcontra
+        simp only [Option.some.injEq, reduceCtorEq] at hcontra
       · rw [hm] at hcontra
         simp only [Option.some.injEq, reduceCtorEq] at hcontra
   · exact (hu0.1.1 0).trans rfl

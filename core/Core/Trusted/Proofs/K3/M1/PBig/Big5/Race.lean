@@ -40,7 +40,11 @@ theorem pBig_raceFree_of_reaches {M : CodeModel} {h : Hw}
         ⟨ri, rj, l, hi, hj, hwi, hrj, hne, hnhb1, hnhb2⟩ |
         ⟨c, a, b, d, ee, hi, hj, -, hij, hnhb⟩ |
         ⟨c, key, n, p, al, d, ee, hi, hj, -, hij, hnhb⟩ |
-        ⟨ri, l, c', ee, hi, hri, hj, -, -, hnhb1, hnhb2⟩)
+        ⟨ri, l, c', ee, hi, hri, hj, -, -, hnhb1, hnhb2⟩ |
+        ⟨c, v, ev, a, d, l, cw, vw, ew, hi, hj, -, -, hfind, -, hnhb1, hnhb2⟩ |
+        ⟨l, cw, vw, ew, c, v, ev, a, d, hi, hj, -, -, hfind, -, hnhb1, hnhb2⟩ |
+        ⟨c, v, ev, c', ee, hi, hj, -, -, hnhb1, hnhb2⟩ |
+        ⟨l, cw, vw, ew, c', ee, hi, hj, hfind, -, -, -, hnhb1, hnhb2⟩)
     · rcases hstep hi with ⟨d, rd, heq⟩ | ⟨cell, w, heq⟩ | hfi
       · cases heq
       · cases heq
@@ -261,6 +265,62 @@ theorem pBig_raceFree_of_reaches {M : CodeModel} {h : Hw}
         · exact hnhb1 (pBig_hb_po hlt hi hj hctxi.1 hctxi.2 rfl)
         · exact absurd heq hijne
         · exact hnhb2 (pBig_hb_po hgt hj hi hctxi.1.symm rfl hctxi.2)
+    · rcases hstep hj with ⟨d, rd, heq⟩ | ⟨cell, w, heq⟩ | hf
+      · cases heq
+      · cases heq
+      · rcases hf.1 with ⟨c, d, rd, heq, -⟩ | ⟨c, cell, w, heq, -⟩ |
+      ⟨c, pc, n, cell, w, sc, ds, heq, -⟩ | ⟨cell, w, heq⟩ | ⟨m, heq, -, -⟩ | heq |
+      ⟨l, heq⟩ | ⟨cap, ev, a, d, cell, heq, -⟩ |
+      ⟨base, size, label, kind, purpose, d, layout, exec, shp, heq, -⟩ |
+      ⟨size, label, kind, purpose, d, layout, exec, heq, -⟩ |
+      ⟨cap, d, shp, heq, -⟩ | ⟨cap, heq, -⟩ | ⟨cap, heq, -⟩ | ⟨cap, heq, -⟩ |
+      ⟨cap, heq, -⟩ | ⟨cap, heq, -⟩ |
+      ⟨key, nloc, purpose, alg, d, cell, ncell, ncap, heq, -⟩ |
+      ⟨key, purpose, d, cell, heq, -⟩ | ⟨key, dest, dcell, dcap, heq, -⟩ |
+      ⟨a, b, d, heq, -⟩ | ⟨o, heq, -⟩ | heq | heq | heq | heq | heq | heq |
+      ⟨heq, -⟩ | ⟨heq, -⟩ | heq | ⟨m, ch, heq, -⟩ | ⟨m, heq, -⟩ | ⟨m, heq, -⟩ | heq <;> cases heq
+    · rcases hstep hi with ⟨d, rd, heq⟩ | ⟨cell, w, heq⟩ | hf
+      · cases heq
+      · cases heq
+      · rcases hf.1 with ⟨c, d, rd, heq, -⟩ | ⟨c, cell, w, heq, -⟩ |
+      ⟨c, pc, n, cell, w, sc, ds, heq, -⟩ | ⟨cell, w, heq⟩ | ⟨m, heq, -, -⟩ | heq |
+      ⟨l, heq⟩ | ⟨cap, ev, a, d, cell, heq, -⟩ |
+      ⟨base, size, label, kind, purpose, d, layout, exec, shp, heq, -⟩ |
+      ⟨size, label, kind, purpose, d, layout, exec, heq, -⟩ |
+      ⟨cap, d, shp, heq, -⟩ | ⟨cap, heq, -⟩ | ⟨cap, heq, -⟩ | ⟨cap, heq, -⟩ |
+      ⟨cap, heq, -⟩ | ⟨cap, heq, -⟩ |
+      ⟨key, nloc, purpose, alg, d, cell, ncell, ncap, heq, -⟩ |
+      ⟨key, purpose, d, cell, heq, -⟩ | ⟨key, dest, dcell, dcap, heq, -⟩ |
+      ⟨a, b, d, heq, -⟩ | ⟨o, heq, -⟩ | heq | heq | heq | heq | heq | heq |
+      ⟨heq, -⟩ | ⟨heq, -⟩ | heq | ⟨m, ch, heq, -⟩ | ⟨m, heq, -⟩ | ⟨m, heq, -⟩ | heq <;> cases heq
+    · rcases hstep hi with ⟨d, rd, heq⟩ | ⟨cell, w, heq⟩ | hf
+      · cases heq
+      · cases heq
+      · rcases hf.1 with ⟨c, d, rd, heq, -⟩ | ⟨c, cell, w, heq, -⟩ |
+      ⟨c, pc, n, cell, w, sc, ds, heq, -⟩ | ⟨cell, w, heq⟩ | ⟨m, heq, -, -⟩ | heq |
+      ⟨l, heq⟩ | ⟨cap, ev, a, d, cell, heq, -⟩ |
+      ⟨base, size, label, kind, purpose, d, layout, exec, shp, heq, -⟩ |
+      ⟨size, label, kind, purpose, d, layout, exec, heq, -⟩ |
+      ⟨cap, d, shp, heq, -⟩ | ⟨cap, heq, -⟩ | ⟨cap, heq, -⟩ | ⟨cap, heq, -⟩ |
+      ⟨cap, heq, -⟩ | ⟨cap, heq, -⟩ |
+      ⟨key, nloc, purpose, alg, d, cell, ncell, ncap, heq, -⟩ |
+      ⟨key, purpose, d, cell, heq, -⟩ | ⟨key, dest, dcell, dcap, heq, -⟩ |
+      ⟨a, b, d, heq, -⟩ | ⟨o, heq, -⟩ | heq | heq | heq | heq | heq | heq |
+      ⟨heq, -⟩ | ⟨heq, -⟩ | heq | ⟨m, ch, heq, -⟩ | ⟨m, heq, -⟩ | ⟨m, heq, -⟩ | heq <;> cases heq
+    · rcases hstep hi with ⟨d, rd, heq⟩ | ⟨cell, w, heq⟩ | hf
+      · cases heq
+      · cases heq
+      · rcases hf.1 with ⟨c, d, rd, heq, -⟩ | ⟨c, cell, w, heq, -⟩ |
+      ⟨c, pc, n, cell, w, sc, ds, heq, -⟩ | ⟨cell, w, heq⟩ | ⟨m, heq, -, -⟩ | heq |
+      ⟨l, heq⟩ | ⟨cap, ev, a, d, cell, heq, -⟩ |
+      ⟨base, size, label, kind, purpose, d, layout, exec, shp, heq, -⟩ |
+      ⟨size, label, kind, purpose, d, layout, exec, heq, -⟩ |
+      ⟨cap, d, shp, heq, -⟩ | ⟨cap, heq, -⟩ | ⟨cap, heq, -⟩ | ⟨cap, heq, -⟩ |
+      ⟨cap, heq, -⟩ | ⟨cap, heq, -⟩ |
+      ⟨key, nloc, purpose, alg, d, cell, ncell, ncap, heq, -⟩ |
+      ⟨key, purpose, d, cell, heq, -⟩ | ⟨key, dest, dcell, dcap, heq, -⟩ |
+      ⟨a, b, d, heq, -⟩ | ⟨o, heq, -⟩ | heq | heq | heq | heq | heq | heq |
+      ⟨heq, -⟩ | ⟨heq, -⟩ | heq | ⟨m, ch, heq, -⟩ | ⟨m, heq, -⟩ | ⟨m, heq, -⟩ | heq <;> cases heq
   · intro i f c cap e hi _ hfbind _ _ hfilt
     rcases hstep hi with ⟨d, rd, heq⟩ | ⟨cell, w, heq⟩ | hfi
     · cases heq
