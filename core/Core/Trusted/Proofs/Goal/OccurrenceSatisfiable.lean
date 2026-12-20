@@ -106,7 +106,8 @@ theorem sevOccurs_erfuellbar (e : SEv)
   | flush k a =>
     refine ⟨fun _ => some (.clflush ⟨.rax, 0⟩), genericOs, shwZero, SState.start genericOs, _, _,
       ?_, rfl, rfl, rfl, rfl, rfl⟩
-    exact SStep.flush rfl rfl rfl rfl (by decide) List.not_mem_nil
+    exact SStep.flush rfl rfl rfl rfl
+      (by simp only [SInstr.encodable, Mem.encodable, decide_eq_true_eq]; omega) List.not_mem_nil
   | evict w =>
     exact ⟨fun _ => none, genericOs, shwZero, SState.start genericOs, _, _, SStep.evict,
       rfl, rfl, rfl, rfl, rfl⟩
