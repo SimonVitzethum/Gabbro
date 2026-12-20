@@ -206,8 +206,11 @@ theorem xDevW_consistent : Consistent xDevW (some 0) (fun _ => none) (fun _ => t
       rcases xDevW_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
     · intro i c key dest j c' a b dur fa fb hi _ _ _
       rcases xDevW_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
-    · intro i c key dest j c' h hi _ _ _
-      rcases xDevW_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
+    · refine ⟨?_, ?_⟩
+      · intro i c key dest j c' h hi _ _ _
+        rcases xDevW_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
+      · intro i hi
+        rcases xDevW_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
   · refine ⟨?_, ?_⟩
     · intro i c d' hi
       rcases xDevW_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
