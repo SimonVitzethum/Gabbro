@@ -630,16 +630,31 @@ whose refusers remain open (the G2 row above). The start leg being definitional 
 make start contents vacuous: `AdmissibleStart` admits every durable contents the declared region holds (free at a
 start, `State.at`), free entry registers at the top label (`AdmissibleCtl` — no text form hands a register over
 at a declared public label, so there is no declarable public entry parameter), and a free timing-cell state.
-The A safety legs, the B legs (`execsBFrom` at every `AdmissibleTCtl`), and the relational, probabilistic,
-progress, shares, composition, effects/flows/answers and fault legs quantify over every such start at the
-text's declared domains and region on both machines; inside a run, a crash restarts from a
-`RestartCtlOk`/`RestartTCtlOk` control (free admissible or canonical; the timing-cell state carries over). A
-first allocation of the region zeroes its words (the free contents act at a crash through the recovery
-invariant). Two restrictions remain, stated not hidden: B has no start-image parameter, so a first durable
-read and the first crash image in B are seeded with zero where A's free start may hold any contents — the
-`execsAFrom → execsBFrom` coupling at the same execution is therefore not stated, and the free durable
-contents are caught by A's free legs; and site reachability, the `ScOnly` B-to-A coupling and the
-deterministic transport coupling still quantify from the model's empty start. Separately, the model's loader
+The A safety legs, the B legs (`execsBFrom` at every `AdmissibleTCtl` and every start image `img`/`ua0`:
+the durable contents and the timing-cell state the execution starts with, read by `ReadValue`/`ReadsAt`
+at a first read, by `DurableImage` at a first crash, and by the `uarchAt` fold from `ua0`), and the
+relational, probabilistic (under the same fault gates as the canonical legs: secrecy under
+`faults = false`, the probabilistic guarantees under `cpuFaults = false` only), progress, shares,
+determinism, composition, effects/flows/answers and fault legs quantify over every such start at the
+text's declared domains and region on both machines; the A→B reading coupling is stated at the canonical
+start and from every free start at its corresponding start image (`execsAFrom … → execsBFrom … s.durable ua`
+at the same execution). Inside a run, a crash restarts every context from a `RestartCtlOk`/`RestartTCtlOk`
+control, free admissible or canonical chosen per context independently on both machines; the timing-cell
+state is not reset by a crash but carries over unchanged — a warm restart keeps its timing cells, caches
+and predictors (`CStep.env` keeps `u.uarch`; `uarchAt` folds on over a crash) — so only the first start's
+timing state is free, on both machines alike. A first allocation of the region zeroes its words (the free
+contents act at a crash through the recovery invariant). The remaining restrictions, stated not hidden,
+are exactly these empty-start legs: site reachability (whose witness hardware is pinned crash-free,
+`crashes = false`, so no crash or crash restart reaches a site), the `ScOnly` B-to-A coupling, the
+deterministic transport coupling, and the B ideal leg (`implB` over the canonical `execsB`; the A ideal
+half is stated from free starts, the B half is not). The tier-2 proof of the reading (`ARunsAreBExecutions`)
+is proved from the canonical empty start; its generalisation to an arbitrary catalogue-conformant start
+at its start image is open work of `Proofs/` — the goal conjunct above is stated, its proof tower is not
+yet generalised. `ExecutionOf` is `ExecutionOfFrom` at `TCtl.init` with the zero start image; because
+`Thread` itself now allows a free crash restart, that alias now admits a strict superset of the former
+`ExecutionOf` (a crash as first event with a free restart) — an intended co-widening with A's `CStep.env`,
+which strengthens the universal legs over it and eases only the existential targets (`execsA→execsB`,
+transport, ideal), synchronised on both machines. Separately, the model's loader
 field is judged in the goal (`LoaderOkFreeCtl M.loadFree`): a loader that rewrites contents or labels a
 register below the top label fails that conjunct, while a program whose recovery invariant fails on
 attacker-chosen contents, or that reads an entry register, is caught by the free-start quantification itself
@@ -647,7 +662,8 @@ attacker-chosen contents, or that reads an entry register, is caught by the free
 well-formed texts that keep the canonical single-run guarantees (`AGuarantees`, resp. `BGuarantees`) from the
 empty start and break the free-start leg from an admissible free start by reading an entry register it never
 wrote; each refuter isolates its free-start leg against that canonical single-run family only, not against
-every canonical leg. Likewise DMA is not
+every canonical leg. Their witness hardware selects row 8 (`crashes = false`), so no canonical run of the
+refuter text reaches a crash restart and the entry-register reading is reached only from the free start. Likewise DMA is not
 coherent or flushed by platform fiat: without the `dmaCoherent` row a device write enters a posted-write queue
 and becomes the word's contents, for every context, at its drain — the model has no incoherent per-processor
 cache (a stale value read after the drain, or a dirty cache line overwriting a neighbour word after it, is not
@@ -1066,7 +1082,7 @@ ratchet:
 9. Trusted size: tier 1 is exactly the modules under `core/Core/Trusted/` outside `Proofs/`, minus tier 3
    (the module list `trustedBaseModules` in `Core/Waechter/Package.lean`); the guard
    counts the lines of those files in the build log and fails above `trustedBaseLimit` (13 100; today
-   13 046 weighted lines); tier 3
+   13 049 weighted lines); tier 3
    (`trustedHardwareModules`) is counted separately against `trustedHardwareLimit` (6 250; today 6 193). For the
    closure audit theorems are leaves (`Core/Waechter/Dependencies.lean`), but their lines in a listed file
    count toward the budget — which is why proof-only files live outside the list (`Core/Trusted/Proofs/`).
@@ -1090,7 +1106,7 @@ Trusted, in two tiers that a guard counts (§6.9); the meaning of the forms is n
 
 | Tier | What one trusts it for | Text | Size |
 |---|---|---|---|
-| 1 | every guarantee: safety, information flow, erasure, time isolation, leaks, confinement, bounds, budgets, and what a core text means | the Lean kernel; the two base machines A and B, the shared event type `Event` and the instruction set `Instr`, `Goal` (§7.1), the declaration reader `Decl` and the compositional elaboration of the forms (§8.7) — tier 1 = the modules under `core/Core/Trusted/` outside `Proofs/`, exactly the import closure of the goal minus tier 3 (the module lists `trustedBaseModules` and `trustedHardwareModules` in `core/Core/Waechter/Package.lean`); modules a later step brings into the goal wait in `core/Core/Staged/` and are trusted only once moved (the guard refuses a module under `core/Core/Trusted/` outside `Proofs/` that stands in neither or both lists, a counted module the goal does not import, and a tier-1 import of a staged module) | at most 12 000 lines without proofs (guard `trustedBaseLimit`, falling to it; today 13 046, with no proof in tier 1), the elaboration a named part of it |
+| 1 | every guarantee: safety, information flow, erasure, time isolation, leaks, confinement, bounds, budgets, and what a core text means | the Lean kernel; the two base machines A and B, the shared event type `Event` and the instruction set `Instr`, `Goal` (§7.1), the declaration reader `Decl` and the compositional elaboration of the forms (§8.7) — tier 1 = the modules under `core/Core/Trusted/` outside `Proofs/`, exactly the import closure of the goal minus tier 3 (the module lists `trustedBaseModules` and `trustedHardwareModules` in `core/Core/Waechter/Package.lean`); modules a later step brings into the goal wait in `core/Core/Staged/` and are trusted only once moved (the guard refuses a module under `core/Core/Trusted/` outside `Proofs/` that stands in neither or both lists, a counted module the goal does not import, and a tier-1 import of a staged module) | at most 12 000 lines without proofs (guard `trustedBaseLimit`, falling to it; today 13 049, with no proof in tier 1), the elaboration a named part of it |
 | 3 | that the hardware behaves as described | the HARDWARE rows (§2.4; the OS row with them is a premise of progress only, other environment rows of nothing): `Platform/Hardware`, the device rows and machine S of x86-64 (`Platform/S`); no CPU is verified, so these stay assumptions, sourced from vendor documentation and measured on silicon | counted separately (guard `trustedHardwareLimit`, today 6 193) |
 
 Not trusted in any tier: the parser of the full syntax into the forms, the checker, the decision procedures, the instruction
@@ -1387,12 +1403,16 @@ nothing and projects nothing.
    program and every hardware choice its rows admit, the A safety legs hold from the model's empty start
    and from every catalogue-conformant start at the text's declared domains and durable region alike,
    durable contents, entry registers and timing-cell state free — and the B, relational, probabilistic,
-   progress, shares, composition, effects/flows/answers and fault legs hold from every such free start on
-   their machine as well, with every in-run crash restarting from a free admissible or canonical control
-   (§2.1 names the two remaining restrictions: B's zero durable seed, and the site-reachability and
-   coupling legs that still quantify from the empty start); the model's loader field is judged separately
+   progress, shares, determinism, composition, effects/flows/answers and fault legs hold from every such
+   free start on their machine as well, at every B start image (`img`/`ua0`), with every in-run crash
+   restarting from a free admissible or canonical control chosen per context (the timing-cell state
+   itself carries over a crash, a warm restart, on both machines); §2.1 names the remaining restrictions:
+   the site-reachability, `ScOnly`, deterministic-transport and B-ideal legs still quantify from the
+   empty start (site reachability with a crash-free witness); the model's loader field is judged separately
    (`LoaderOkFreeCtl M.loadFree`) — every
-   execution in B satisfies every guarantee of B, every run of A read event by event is an execution in B,
+   execution in B satisfies every guarantee of B, every run of A from the model's empty start read event
+   by event is an execution in B, and likewise every run of A from a free start at its corresponding
+   start image,
    every release is declared, the runs of A and the executions of B are noninterferent at every observer
    level with timed observations, the program refines its ideal run, on every fair infinite run every started
    context of the program that has not ended advances again (a synchronising step, or waiting for the

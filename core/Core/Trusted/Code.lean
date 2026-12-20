@@ -71,10 +71,14 @@ def Ctl.freeInit (code : Code) (c : Ctx) : Ctl :=
     forge no release or answer authority, but every value it leaves is marked as data whose origin
     nobody knows, and a program that reads a register before writing it branches, sends and
     stores at that top label. -/
+def AdmissibleCtlOne (code : Code) (c : Ctx) (l : Ctl) : Prop :=
+  l.pc = code.entry c ∧ (∀ r, l.lab r = 1 <<< 64 ∧ l.capLab r = 1 <<< 64 ∧
+    l.msgLab r = 0 ∧ l.rel r = false ∧ l.msg r = none ∧ l.taken r = 0 ∧
+    l.reg r < 2 ^ 64 ∧ (l.cap r).loc < 2 ^ 64) ∧ l.ctl = []
+
+/-- The controls a loader may hand over at a start: every context admissible (`AdmissibleCtlOne`). -/
 def AdmissibleCtl (code : Code) (ctl : Ctx → Ctl) : Prop :=
-  ∀ c, (ctl c).pc = code.entry c ∧ (∀ r, (ctl c).lab r = 1 <<< 64 ∧ (ctl c).capLab r = 1 <<< 64 ∧
-    (ctl c).msgLab r = 0 ∧ (ctl c).rel r = false ∧ (ctl c).msg r = none ∧ (ctl c).taken r = 0 ∧
-    (ctl c).reg r < 2 ^ 64 ∧ ((ctl c).cap r).loc < 2 ^ 64) ∧ (ctl c).ctl = []
+  ∀ c, AdmissibleCtlOne code c (ctl c)
 
 /-- Continue at the next address. -/
 def Ctl.next (l : Ctl) : Ctl := { l with pc := l.pc + 1 }

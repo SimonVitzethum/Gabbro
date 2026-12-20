@@ -14,14 +14,10 @@ orders the events of one context.
 namespace Gabbro.Core.Axiomatic
 
 open Gabbro.Core.Ref
-/-- A finite run. `event i` is the `i`-th event for `i < size`. `po` is program order. `handoff i j` says that the
-acquire `j` takes the lock that the release `i`
-    gave up, that the requirement `j` takes the point that the mark `i` reached, that the receiver of the grant `i` acts
-    in `j`, that the crash `j` comes after `i`
-    or the event `j` after the crash `i`, or that the allocation `j` reuses memory the free `i` released. `domain0 c` is
-    the domain context `c` starts in;
-    `durRegion` is the durable region the text declares (word address and number of words), whose cell created again
-    after a crash keeps its contents. -/
+/-- A finite run: `event i` for `i < size`, `po` program order, and `handoff i j` for a lock hand-over, a mark to a
+    requirement, a grant to its receiver's next act, an event to a later crash or a crash to a later event, or a free
+    to a reusing allocation. `domain0 c` is `c`'s start domain; `durRegion` is the declared durable region, whose cell
+    created again after a crash keeps its contents. -/
 structure Execution where
   size : Nat
   event : Nat → Option Ev
@@ -29,10 +25,17 @@ structure Execution where
   handoff : Nat → Nat → Prop
   domain0 : Ctx → Nat
   durRegion : Option (Nat × Nat) := none
-/-- The device write `e` through handle `h` at `w` is the newest unconsumed device write at `l`
-    before `u`: it writes `l`, no later writing device write at `l` intervenes, and no drain of
-    `l` and no crash between it and `u` consumed or forgot it (the propositional form of the
-    queue discipline `drainedAt` computes). -/
+  /-- The start image: durable contents `img0` (read inside `durRegion` by `seedVal`) and start timing state
+      `ua0` (the `uarchAt` fold seed); both zero at the canonical start. -/
+  img0 : Nat → Nat := fun _ => 0
+  ua0 : Nat → Nat := fun _ => 0
+/-- The word `l` at the start of `x`: `x.img0 l` inside the durable region, zero outside it. -/
+def Execution.seedVal (x : Execution) (l : Nat) : Nat :=
+  match x.durRegion with
+  | some (b, n) => if b ≤ l ∧ l < b + n then x.img0 l else 0
+  | none => 0
+/-- The device write `e` through `h` at `w` is the newest unconsumed device write at `l` before `u`: writes `l`,
+    no later writing device write at `l` intervenes, and no drain of `l` or crash between `w` and `u` consumed it. -/
 def newestDevWriteAt (event : Nat → Option Ev) (l w u : Nat) (h : Handle) (e : Event) : Prop :=
   event w = some (.devWrite h e) ∧ e.kind.writes = true ∧ e.loc = l ∧ w < u ∧
   (∀ w' h' e', w < w' → w' < u → event w' = some (.devWrite h' e') →
