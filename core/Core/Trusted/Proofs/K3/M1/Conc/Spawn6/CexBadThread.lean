@@ -221,7 +221,7 @@ theorem sjBad_thread0 {M : CodeModel} (hE : M.elaborate = elaborateText) {hw : H
     tick and touch of the stop, the touch before context `0`'s spawn touch. -/
 theorem sjBad_thread1 {M : CodeModel} (hE : M.elaborate = elaborateText) {hw : Hw}
     (hdur : ∀ ins w v, hw.dur ins w v = w + 1)
-    (htouch : ∀ w ins t, hw.touch w ins t = w + 1) (tcell : ∀ d shp, hw.timingCell d = 0) :
+    (htouch : ∀ w ins t, hw.touch w ins t = w + 1) (tcell : ∀ d (shp : Nat), hw.timingCell d = 0) :
     Thread xSjBad (M.code p_spawnjoin) hw 1 (TCtl.init (M.code p_spawnjoin) 1)
       [(6, .endCtx 1 0), (7, .tick 1 3 false), (9, .touch 1 0 3)] := by
   have hcode : M.code p_spawnjoin = elaborateText p_spawnjoin := pSpawnJoin_code_of hE

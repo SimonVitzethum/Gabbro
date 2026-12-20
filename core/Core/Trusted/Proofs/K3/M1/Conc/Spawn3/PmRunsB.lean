@@ -27,7 +27,7 @@ open Gabbro.Core.Axiomatic
 def PmBEventForm (qlab : Nat → Nat) (e : Ev) : Prop :=
   e = .send 0 ⟨2, 0, 2⟩ 0 false none ∨ e = .send 0 ⟨0, 0, 0⟩ 0 false none ∨
   e = .send 2 ⟨0, 0, 0⟩ 0 false none ∨ e = .spawn 0 2 0 ∨
-  (∃ hs shp, e = .preempt 0 2 hs shp) ∨ e = .endCtx 0 shp ∨
+  (∃ hs shp, e = .preempt 0 2 hs shp) ∨ (∃ shp, e = .endCtx 0 shp) ∨
   (∃ d rd, e = .tick 0 d rd) ∨ (∃ d rd, e = .tick 2 d rd) ∨
   (∃ cell w, e = .touch 0 cell w) ∨ (∃ cell w, e = .touch 2 cell w) ∨
   (∃ m, e = .recv 0 m ∧ m.label = qlab m.qid ∧ m.payload < 2 ^ 64) ∨
@@ -59,11 +59,11 @@ theorem pm_b_class {M : CodeModel} {p : String} {qlab : Nat → Nat}
     · subst hc2
       have hform := pm_thread2_class hInstr hcpu hentry2 hth (pmBInv2_init_gen hentry2)
         (s, .spawn 2 c' d) hmem
-      rcases hform with hh | ⟨dd, _rd, hh⟩ | ⟨cell, w, hh⟩ | ⟨m, hh⟩ | hh |
+      rcases hform with hh | ⟨dd, _rd, hh⟩ | ⟨cell, w, hh⟩ | ⟨m, hh⟩ | ⟨shp, hh⟩ |
         ⟨pc, n, cell, w, sc, ds, hh, -⟩ <;> cases hh
     · have hform := pm_thread0_class hInstr hentry0 hcpu hc2 hth
         (pmBInv0_init_gen (hentry0 c₀ hc2)) (s, .spawn c₀ c' d) hmem
-      rcases hform with hh | hh | hh | ⟨hs0, hh⟩ | hh | ⟨dd, _rd, hh⟩ | ⟨cell, w, hh⟩ |
+      rcases hform with hh | hh | hh | ⟨hs0, shp, hh⟩ | ⟨shp, hh⟩ | ⟨dd, _rd, hh⟩ | ⟨cell, w, hh⟩ |
         ⟨m, hh⟩ | hh | ⟨pc, n, cell, w, sc, ds, hh, -⟩
       · cases hh
       · cases hh
