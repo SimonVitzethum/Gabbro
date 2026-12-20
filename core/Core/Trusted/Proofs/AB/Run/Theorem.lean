@@ -137,7 +137,7 @@ theorem cstep_bounds {code : Code} {decl : Decl} {hw : Hw} {u t : CSys} {e : Opt
   | @env r' ctl' ho hnd =>
     cases r' with
     | undWrite l v =>
-      exact absurd (by simp [CEv.emit]) (huw l v)
+      exact absurd (by simp only [CEv.emit]; exact List.mem_cons_self _ _) (huw l v)
     | devWrite c0 via ev =>
       refine ⟨fun c r => by rw [hnd.2 (fun h => nomatch h)]; exact hreg c r, fun x => hword x, fun x => hdurable x, fun p hp => ?_⟩
       simp only [Step.apply, List.mem_cons] at hp
@@ -150,7 +150,7 @@ theorem cstep_bounds {code : Code} {decl : Decl} {hw : Hw} {u t : CSys} {e : Opt
         · exact (hadm.2.1 r).2.2.2.2.2.2.1
         · show (ctl' c).reg r < 2 ^ 64
           rw [hinit]; show (0 : Nat) < 2 ^ 64; positivity, fun x => hdurable x,
-        fun x => hdurable x, fun p hp => by simp [Step.apply] at hp⟩
+        fun x => hdurable x, fun p hp => by simp only [Step.apply, List.not_mem_nil] at hp⟩
     | fault l v =>
       refine ⟨fun c r => by rw [hnd.2 (fun h => nomatch h)]; exact hreg c r, fun x => ?_, fun x => ?_, hpend⟩
       · by_cases hxx : x = l
@@ -179,7 +179,7 @@ theorem cstep_bounds {code : Code} {decl : Decl} {hw : Hw} {u t : CSys} {e : Opt
                 induction l with
                 | nil =>
                   intro h
-                  simp at h
+                  cases h
                 | cons a l ih =>
                   intro h
                   simp only [List.find?_cons] at h
@@ -195,7 +195,7 @@ theorem cstep_bounds {code : Code} {decl : Decl} {hw : Hw} {u t : CSys} {e : Opt
       · simp only [Step.apply, List.mem_filter] at hp
         exact hpend p hp.1
     | restore snap =>
-      exact absurd (by simp [CEv.emit]) (hres snap)
+      exact absurd (by simp only [CEv.emit]; exact List.mem_cons_self _ _) (hres snap)
     | access c0 via ev a dur =>
       refine ⟨fun c r => by rw [hnd.2 (fun h => nomatch h)]; exact hreg c r, fun x => ?_, fun x => hdurable x, hpend⟩
       by_cases hw : ev.kind.writes = true
@@ -308,7 +308,7 @@ theorem word_lt_take {code : Code} {decl : Decl} {hw : Hw} :
           simp only [CEv.emit, Option.toList_none, List.nil_append, List.length_cons,
             List.length_nil] at hi
           interval_cases i
-          · simp [State.after]
+          · simp only [State.after, List.take_zero, List.foldl_nil]
             exact hword0 l
           · simp only [State.after, List.foldl_cons, List.foldl_nil]
             exact hword0 l
@@ -319,7 +319,7 @@ theorem word_lt_take {code : Code} {decl : Decl} {hw : Hw} :
               List.length_append, List.length_nil] at hi'
             omega
           interval_cases i
-          · simp [State.after]
+          · simp only [State.after, List.take_zero, List.foldl_nil]
             exact hword0 l
           · simp only [State.after, List.foldl_cons, List.foldl_nil, applyOpt]
             exact (exec_state_lt hx hword0 hdurable0 (fun q => hreg0 c q)).1 l
@@ -328,38 +328,38 @@ theorem word_lt_take {code : Code} {decl : Decl} {hw : Hw} :
       | @env r' ctl' ho hnd =>
         simp only [CEv.emit, List.length_cons, List.length_nil] at hi
         interval_cases i
-        simp [State.after]
+        simp only [State.after, List.take_zero, List.foldl_nil]
         exact hword0 l
       | spec =>
         simp only [CEv.emit, List.length_cons, List.length_nil] at hi
         interval_cases i
-        simp [State.after]
+        simp only [State.after, List.take_zero, List.foldl_nil]
         exact hword0 l
       | noise =>
         simp only [CEv.emit, List.length_cons, List.length_nil] at hi
         interval_cases i
-        simp [State.after]
+        simp only [State.after, List.take_zero, List.foldl_nil]
         exact hword0 l
       | glitch =>
         simp only [CEv.emit, List.length_cons, List.length_nil] at hi
         interval_cases i
-        simp [State.after]
+        simp only [State.after, List.take_zero, List.foldl_nil]
         exact hword0 l
       | undSet =>
         simp only [CEv.emit, List.length_cons, List.length_nil] at hi
         interval_cases i
-        simp [State.after]
+        simp only [State.after, List.take_zero, List.foldl_nil]
         exact hword0 l
       | restore =>
         simp only [CEv.emit, List.length_cons, List.length_nil] at hi
         interval_cases i
-        simp [State.after]
+        simp only [State.after, List.take_zero, List.foldl_nil]
         exact hword0 l
     · have hblock : u₀.ref.after (CEv.emit e) = u₁.ref := by
         cases hst with
         | @act c ins ro l _ _ _ _ _ hx =>
-          cases ro <;> simp [State.after, CEv.emit, State.charge, Step.apply, applyOpt]
-        | _ => simp [State.after, CEv.emit, State.charge, Step.apply]
+          cases ro <;> simp only [State.after, CEv.emit, State.charge, Step.apply, applyOpt, List.foldl_cons, List.foldl_nil]
+        | _ => simp only [State.after, CEv.emit, State.charge, Step.apply, List.foldl_cons, List.foldl_nil]
       have htake : (emitted CEv.emit (e :: es)).take i =
           CEv.emit e ++ (emitted CEv.emit es).take (i - (CEv.emit e).length) := by
         simp only [emitted, List.flatMap_cons]
@@ -527,7 +527,7 @@ theorem reading_undRead {code : Code} {decl : Decl} {hw : Hw} {dom : Ctx → Dom
   intro i l v hi
   obtain ⟨hk, he⟩ := reading_at (hi : (readRun (State.empty dom dR) [] (emitted CEv.emit es))[i]? = _)
   have hkw : ∀ i l, ((State.empty dom dR).after ((emitted CEv.emit es).take i)).word l < 2 ^ 64 :=
-    word_lt_take hreach (fun c r => by simp [codeInit, Ctl.init]) (fun l => by show (0 : Nat) < 2 ^ 64; positivity)
+    word_lt_take hreach (fun c r => by show (0 : Nat) < 2 ^ 64; positivity) (fun l => by show (0 : Nat) < 2 ^ 64; positivity)
       (fun l => by show (0 : Nat) < 2 ^ 64; positivity) (fun p hp => by cases hp) hres huw
   have hb := emitted_und_bounds hreach i _ (List.getElem?_eq_getElem hk)
   cases hr : ((emitted CEv.emit es)[i] : Step) with
@@ -586,7 +586,7 @@ theorem reading_copyOut {code : Code} {decl : Decl} {hw : Hw} {dom : Ctx → Dom
   intro i l v hi
   obtain ⟨hk, he⟩ := reading_at (hi : (readRun (State.empty dom dR) [] (emitted CEv.emit es))[i]? = _)
   have hkw : ∀ i l, ((State.empty dom dR).after ((emitted CEv.emit es).take i)).word l < 2 ^ 64 :=
-    word_lt_take hreach (fun c r => by simp [codeInit, Ctl.init]) (fun l => by show (0 : Nat) < 2 ^ 64; positivity)
+    word_lt_take hreach (fun c r => by show (0 : Nat) < 2 ^ 64; positivity) (fun l => by show (0 : Nat) < 2 ^ 64; positivity)
       (fun l => by show (0 : Nat) < 2 ^ 64; positivity) (fun p hp => by cases hp) hres huw
   have hb := (emitted_und_bounds hreach i _ (List.getElem?_eq_getElem hk)).2.2.2.1
   cases hr : ((emitted CEv.emit es)[i] : Step) with
@@ -609,7 +609,7 @@ theorem reading_physObs {code : Code} {decl : Decl} {hw : Hw} {dom : Ctx → Dom
   intro i l v hi
   obtain ⟨hk, he⟩ := reading_at (hi : (readRun (State.empty dom dR) [] (emitted CEv.emit es))[i]? = _)
   have hkw : ∀ i l, ((State.empty dom dR).after ((emitted CEv.emit es).take i)).word l < 2 ^ 64 :=
-    word_lt_take hreach (fun c r => by simp [codeInit, Ctl.init]) (fun l => by show (0 : Nat) < 2 ^ 64; positivity)
+    word_lt_take hreach (fun c r => by show (0 : Nat) < 2 ^ 64; positivity) (fun l => by show (0 : Nat) < 2 ^ 64; positivity)
       (fun l => by show (0 : Nat) < 2 ^ 64; positivity) (fun p hp => by cases hp) hres huw
   have hb := (emitted_und_bounds hreach i _ (List.getElem?_eq_getElem hk)).2.2.2.2.1
   cases hr : ((emitted CEv.emit es)[i] : Step) with
