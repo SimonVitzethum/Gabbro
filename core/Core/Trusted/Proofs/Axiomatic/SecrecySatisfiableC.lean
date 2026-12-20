@@ -696,7 +696,7 @@ theorem answersCurrentB_erfuellbar :
       cases hout
     by_cases hc0 : c = 0
     · subst hc0
-      obtain rfl : evs = witBEv0 := witBEventsOf0 hev
+      have hev0 : evs = witBEv0 := witBEventsOf0 hev
       cases hderiv with
       | here _ =>
         obtain rfl : ins = .pick 0 1 := (Option.some.inj hins).symm
@@ -707,11 +707,16 @@ theorem answersCurrentB_erfuellbar :
         | here _ => cases howed
         | silent _ _ h1 _ _ _ _ => cases h1
         | tick _ _ _ hsub2 =>
+          simp only [witBEv0] at hev0
+          injection hev0 with _ htail
+          subst htail
           cases hsub2 with
           | here _ => cases howed
           | silent _ _ h1 _ _ _ _ => cases h1
-          | touch ht1 _ hsub3 =>
-            obtain rfl := Option.some.inj ht1
+          | touch _ _ hsub3 =>
+            simp only [witBEv0] at hev0
+            injection hev0 with _ htail
+            subst htail
             cases hsub3 with
             | here _ =>
               have hins2 : ins = .store 0 2 3 .rlx 0 0 none :=
@@ -739,7 +744,7 @@ theorem answersCurrentB_erfuellbar :
                     List.getElem?_cons_zero] at hev2
                   cases hev2
             | silent _ _ _ hins3 hsil3 _ _ => cases hsil3
-            | emit _ _ hem _ hsub4 =>
+            | emit _ _ _ _ hsub4 =>
               cases hsub4 with
               | silent _ _ h1 _ _ _ _ => cases h1
               | tick _ _ _ hsub5 =>
@@ -750,11 +755,10 @@ theorem answersCurrentB_erfuellbar :
                   cases hsub6 with
                   | silent _ _ _ hins6 _ _ _ =>
                     cases hsil
-                    cases hem
                     cases hins6
                   | tick ht1 _ _ _ => cases ht1
                   | touch ht1 _ _ _ => cases ht1
-                | tick ht1 ht2 _ _ =>
+                | tick ht1 ht2 _ hsub6 =>
                   obtain rfl := Option.some.inj ht1
                   cases ht2
                 | emit _ _ _ hins5 _ _ => cases hins5
@@ -762,16 +766,62 @@ theorem answersCurrentB_erfuellbar :
                 obtain rfl := Option.some.inj ht1
                 cases ht2
               | emit _ _ _ hins4 _ _ => cases hins4
+            | tick ht1 _ _ _ => cases ht1
+            | touch ht1 _ _ _ => cases ht1
           | emit _ _ _ hins2 hem _ _ =>
             cases hins2
             cases hem
+        | touch ht1 ht2 _ =>
+          obtain rfl := Option.some.inj ht1
+          cases ht2
         | emit _ _ _ hins1 hem _ _ =>
           cases hins1
           cases hem
+        | spec _ _ _ _ _ =>
+          simp only [witBEv0] at hev0
+          injection hev0 with hhead _
+          cases hhead
+        | answer hsub2 =>
+          simp only [witBEv0] at hev0
+          injection hev0 with hhead _
+          cases hhead
+        | crash _ =>
+          simp only [witBEv0] at hev0
+          injection hev0 with hhead _
+          cases hhead
+        | glitch _ _ _ =>
+          simp only [witBEv0] at hev0
+          injection hev0 with hhead _
+          cases hhead
+        | stopCrash _ _ _ _ _ =>
+          simp only [witBEv0] at hev0
+          injection hev0 with hhead _
+          cases hhead
       | emit _ _ _ hins1 hem _ _ =>
         cases hins1
         cases hem
       | tick ht1 _ _ _ => cases ht1
+      | touch ht1 _ _ _ => cases ht1
+      | spec _ _ _ _ _ =>
+        simp only [witBEv0] at hev0
+        injection hev0 with hhead _
+        cases hhead
+      | answer _ =>
+        simp only [witBEv0] at hev0
+        injection hev0 with hhead _
+        cases hhead
+      | crash _ =>
+        simp only [witBEv0] at hev0
+        injection hev0 with hhead _
+        cases hhead
+      | glitch _ _ _ =>
+        simp only [witBEv0] at hev0
+        injection hev0 with hhead _
+        cases hhead
+      | stopCrash _ _ _ _ _ =>
+        simp only [witBEv0] at hev0
+        injection hev0 with hhead _
+        cases hhead
     · have hev0 : evs = [] := witBEventsOfNe hc0 hc1 hev
       subst hev0
       cases hderiv with
@@ -787,19 +837,41 @@ theorem answersCurrentB_erfuellbar :
       cases hout
     by_cases hc0 : c = 0
     · subst hc0
-      obtain rfl : evs = witBEv0 := witBEventsOf0 hev
+      have hev0 : evs = witBEv0 := witBEventsOf0 hev
       cases hderiv with
+      | here _ =>
+        simp only [witBEv0] at hev0
+        injection hev0 with hhead _
+        cases hhead
       | silent _ _ _ hins0 hsil _ hsub =>
         cases hins0
         cases hsub with
+        | here _ =>
+          simp only [witBEv0] at hev0
+          injection hev0 with hhead _
+          cases hhead
         | silent _ _ h1 _ _ _ _ => cases h1
         | tick _ _ _ hsub2 =>
+          simp only [witBEv0] at hev0
+          injection hev0 with _ htail
+          subst htail
           cases hsub2 with
+          | here _ =>
+            simp only [witBEv0] at hev0
+            injection hev0 with hhead _
+            cases hhead
           | silent _ _ h1 _ _ _ _ => cases h1
           | touch _ _ hsub3 =>
+            simp only [witBEv0] at hev0
+            injection hev0 with _ htail
+            subst htail
             cases hsub3 with
+            | here _ =>
+              simp only [witBEv0] at hev0
+              injection hev0 with hhead _
+              cases hhead
             | silent _ _ _ hins3 hsil3 _ _ => cases hsil3
-            | emit _ _ hem _ hsub4 =>
+            | emit _ _ _ _ hsub4 =>
               cases hsub4 with
               | silent _ _ h1 _ _ _ _ => cases h1
               | tick _ _ _ hsub5 =>
@@ -809,11 +881,10 @@ theorem answersCurrentB_erfuellbar :
                   cases hsub6 with
                   | silent _ _ _ hins6 _ _ _ =>
                     cases hsil
-                    cases hem
                     cases hins6
                   | tick ht1 _ _ _ => cases ht1
                   | touch ht1 _ _ _ => cases ht1
-                | tick ht1 ht2 _ _ =>
+                | tick ht1 ht2 _ hsub6 =>
                   obtain rfl := Option.some.inj ht1
                   cases ht2
                 | emit _ _ _ hins5 _ _ => cases hins5
@@ -823,16 +894,60 @@ theorem answersCurrentB_erfuellbar :
               | emit _ _ _ hins4 _ _ => cases hins4
             | tick ht1 _ _ _ => cases ht1
             | touch ht1 _ _ _ => cases ht1
+            | emit _ _ _ hins3 hem _ _ =>
+              cases hins3
+              cases hem
           | emit _ _ _ hins2 hem _ _ =>
             cases hins2
             cases hem
         | emit _ _ _ hins1 hem _ _ =>
           cases hins1
           cases hem
+        | spec _ _ _ _ _ =>
+          simp only [witBEv0] at hev0
+          injection hev0 with hhead _
+          cases hhead
+        | answer _ =>
+          simp only [witBEv0] at hev0
+          injection hev0 with hhead _
+          cases hhead
+        | crash _ =>
+          simp only [witBEv0] at hev0
+          injection hev0 with hhead _
+          cases hhead
+        | glitch _ _ _ =>
+          simp only [witBEv0] at hev0
+          injection hev0 with hhead _
+          cases hhead
+        | stopCrash _ _ _ _ _ =>
+          simp only [witBEv0] at hev0
+          injection hev0 with hhead _
+          cases hhead
       | emit _ _ _ hins1 hem _ _ =>
         cases hins1
         cases hem
       | tick ht1 _ _ _ => cases ht1
+      | touch ht1 _ _ _ => cases ht1
+      | spec _ _ _ _ _ =>
+        simp only [witBEv0] at hev0
+        injection hev0 with hhead _
+        cases hhead
+      | answer _ =>
+        simp only [witBEv0] at hev0
+        injection hev0 with hhead _
+        cases hhead
+      | crash _ =>
+        simp only [witBEv0] at hev0
+        injection hev0 with hhead _
+        cases hhead
+      | glitch _ _ _ =>
+        simp only [witBEv0] at hev0
+        injection hev0 with hhead _
+        cases hhead
+      | stopCrash _ _ _ _ _ =>
+        simp only [witBEv0] at hev0
+        injection hev0 with hhead _
+        cases hhead
     · have hev0 : evs = [] := witBEventsOfNe hc0 hc1 hev
       subst hev0
       cases hderiv with
