@@ -401,7 +401,7 @@ theorem seg_auxB {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false) {N 
           simp only [List.length_nil, List.length_cons] at hlen ⊢
           omega
         obtain ⟨t', obs', hrun', hequiv', hhoist'⟩ :=
-          ih (UnitPath.nil s) (Nat.zero_le 1) (fun h => absurd h Nat.zero_ne_one)
+          ih (UnitPath.nil (s ++ [e])) (Nat.zero_le 1) (fun h => absurd h Nat.zero_ne_one)
             hφ0'' hφ' hentry' (Or.inr rfl)
             (hnoans_snoc hnoans_e)
             hlen'' hpathrest
@@ -450,8 +450,7 @@ theorem seg_auxB {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false) {N 
             (hnoans_snoc (by cases e <;> simp only [Ev.untimed, Ev.readsAnswer, reduceCtorEq, Bool.and_false] at hspec ⊢)) hlen' hpathrest
         exact ⟨t', obs', hrun', hequiv', heq ▸ hhoist'⟩
       rcases hor with hnext | ⟨cell, wv, hnoise⟩ | ⟨lv, hwb⟩ | ⟨lv, hdrain⟩
-      · obtain ⟨φ', hφ'rel, hnext'⟩ := hnext
-        have hnext0 : NextForm (phaseOf s) e.untimed := nextForm_of_phaseAfter hφ'rel hnext'
+      · have hnext0 : NextForm (phaseOf s) e.untimed := hnext
         rw [hφs] at hnext0
         cases φ with
         | p0 =>
@@ -727,8 +726,8 @@ theorem seg_auxB {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false) {N 
             (show phaseOf (s ++ [e]) = φ by rw [hφstep hnoise]; exact (phaseStep_stay φ).2.2.1)
             (by subst hlab
                 rcases hentry with hn1 | h | h | h | h
-                · cases hup
-                  cases hn1
+                · have hn0 : n = 0 := (unitPath_nil_inv hup).2
+                  exact absurd hn1 (by rw [hn0]; exact Nat.zero_ne_one)
                 · exact Or.inl h
                 · exact Or.inr (Or.inl h)
                 · exact Or.inr (Or.inr (Or.inl h))
@@ -746,8 +745,8 @@ theorem seg_auxB {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false) {N 
             (show phaseOf (s ++ [e]) = φ by rw [hφstep hwb]; exact (phaseStep_stay φ).2.2.2)
             (by subst hlab
                 rcases hentry with hn1 | h | h | h | h
-                · cases hup
-                  cases hn1
+                · have hn0 : n = 0 := (unitPath_nil_inv hup).2
+                  exact absurd hn1 (by rw [hn0]; exact Nat.zero_ne_one)
                 · exact Or.inl h
                 · exact Or.inr (Or.inl h)
                 · exact Or.inr (Or.inr (Or.inl h))
@@ -765,8 +764,8 @@ theorem seg_auxB {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false) {N 
             (show phaseOf (s ++ [e]) = φ by rw [hφstep hdrain]; cases φ <;> rfl)
             (by subst hlab
                 rcases hentry with hn1 | h | h | h | h
-                · cases hup
-                  cases hn1
+                · have hn0 : n = 0 := (unitPath_nil_inv hup).2
+                  exact absurd hn1 (by rw [hn0]; exact Nat.zero_ne_one)
                 · exact Or.inl h
                 · exact Or.inr (Or.inl h)
                 · exact Or.inr (Or.inr (Or.inl h))
