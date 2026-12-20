@@ -173,6 +173,30 @@ theorem noDownFlowAt_access {s : State} {c : Ctx} {cap : Cap} {ev : Event} {a : 
   exact Nat.zero_and _
 
 
+/-- A word whose every byte is `0` is `0`. -/
+theorem eq_zero_of_forall_byte_zero : ∀ x : Nat, (∀ i, (x / 256 ^ i) % 256 = 0) → x = 0 := by
+  intro x
+  induction x using Nat.strong_induction_on with
+  | _ x ih =>
+    intro hx
+    by_cases hx0 : x = 0
+    · exact hx0
+    · have hlt : x / 256 < x := Nat.div_lt_self (Nat.pos_of_ne_zero hx0)
+        (Nat.succ_lt_succ (Nat.zero_lt_succ 254))
+      have hdiv : x / 256 = 0 := ih _ hlt (fun i => by
+        have h1 := hx (i + 1)
+        rw [pow_succ', ← Nat.div_div_eq_div_mul] at h1
+        exact h1)
+      have hlt256 : x < 256 := by
+        by_contra hge
+        have hpos : 0 < x / 256 := Nat.div_pos (Nat.not_lt.mp hge) (Nat.zero_lt_succ 255)
+        rw [hdiv] at hpos
+        exact Nat.not_succ_le_zero 0 hpos
+      have hmod := hx 0
+      simp only [pow_zero, Nat.div_one] at hmod
+      rw [Nat.mod_eq_of_lt hlt256] at hmod
+      exact hmod
+
 theorem refSatisfyingRunNonTrivial :
     ∃ decl dom dur steps, steps ≠ [] ∧ (∃ r ∈ steps, r.effect ≠ none) ∧
       (∃ r ∈ steps, r.isAccess = true ∨ r.allocExtent.isSome = true) ∧ (∀ img, decl.recover img = decide (img 0 = 0)) ∧
@@ -182,7 +206,7 @@ theorem refSatisfyingRunNonTrivial :
       LeakFree (State.empty dom dur) steps ∧ NoDownFlow (State.empty dom dur) steps ∧
       CryptoHygienic (State.empty dom dur) steps ∧
       Erasure (fun _ => false) (State.empty dom dur) steps ∧ Confinement (State.empty dom dur) steps ∧
-      ClausesHold (State.empty dom dur) steps ∧ CrashConsistent decl (State.empty dom dur) steps ∧
+      ClausesHold (State.empty dom dur) steps ∧ CrashConsistent decl (State.empty dom dur) steps false ∧
       BoundsMet decl (State.empty dom dur) steps ∧
       Faithful (State.empty dom dur) steps := by
   let cap : Cap := { loc := 1, gen := 0, write := true }
@@ -255,16 +279,21 @@ theorem refSatisfyingRunNonTrivial :
     · exact True.intro
     · intro img himg
       change decide (img 0 = 0) = true
-      have h0 := himg 0
       have hdurable : (accessStep.apply (allocStep.apply init)).durable 0 = 0 := rfl
       have hdirty : (accessStep.apply (allocStep.apply init)).dirty = [(1, 5)] := rfl
-      rcases h0 with h0 | h0
-      · rw [h0, hdurable]
-        exact decide_eq_true rfl
-      · rw [hdirty] at h0
-        simp only [List.mem_singleton] at h0
-        have hfst := congrArg Prod.fst h0
-        cases hfst
+      apply decide_eq_true
+      apply eq_zero_of_forall_byte_zero
+      intro i
+      obtain ⟨a, ha, hbe⟩ := himg 0 i
+      have ha0 : a = 0 := by
+        rcases ha with h | h
+        · rw [h, hdurable]
+        · rw [hdirty] at h
+          simp only [List.mem_singleton] at h
+          have hfst := congrArg Prod.fst h
+          cases hfst
+      rw [ha0, Nat.zero_div, Nat.mod_eq_of_lt (Nat.zero_lt_succ 255)] at hbe
+      exact hbe
   · refine allSteps_cons_of ?_ (allSteps_cons_of ?_ (allSteps_singleton_of _ _ ?_))
     · apply boundsMetAt_pinned
       · apply liveWithin64_of_le_one

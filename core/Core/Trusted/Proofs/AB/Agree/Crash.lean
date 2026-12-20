@@ -161,6 +161,9 @@ theorem updates_AB {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (h
       exact ⟨l', w, h, e, ev_of_run hr, rfl, hev, hwr, hloc, hltw,
         fun w' h' e' hw1 hw2 hev' hwr' hloc' => (hmaxE w' h' e' hw1 hw2 hev' hloc' hwr').elim,
         hnodE, hnocrE⟩
+    | undWrite l' v =>
+      unfold Execution.Updates Execution.WritesAt
+      exact Or.inl (Or.inr (Or.inr ⟨l', v, ev_of_run hr, hw⟩))
     | _ => exact hw.elim
   · cases r with
     | alloc c base size lb kd p du ly ex shp =>
@@ -171,6 +174,9 @@ theorem updates_AB {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (h
       have hl : l' = l := hs
       subst hl
       exact Or.inr (Or.inr ⟨v, ev_of_run hr⟩)
+    | undWrite l' v =>
+      unfold Execution.Updates Execution.WritesAt
+      exact Or.inl (Or.inr (Or.inr ⟨l', v, ev_of_run hr, hs⟩))
     | _ => exact hs.elim
 
 theorem run_writeBack_of {dom : Ctx → Domain} {run : Run} {k l : Nat}
@@ -201,18 +207,20 @@ theorem persists_iff {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} 
       exact Or.inr (ev_of_run hr)
     | _ => exact hp.elim
 
-/-- A step of A sets a word exactly when B reads it as a zeroing or a fault of the word. -/
+/-- A step of A sets a word exactly when B reads it as a zeroing, a fault or an undeclared write of the word. -/
 theorem sets_iff {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR : RunOk decl hw dom dR run)
-    (u l : Nat) : ((readX dom dR run).Zeroes u l ∨ ∃ v, (readX dom dR run).Faults u l v) ↔
+    (u l : Nat) : ((readX dom dR run).Zeroes u l ∨ (∃ v, (readX dom dR run).Faults u l v) ∨
+      ∃ l' v, (readX dom dR run).event u = some (.undWrite l' v) ∧ l' = l) ↔
       ∃ r, run[u]? = some r ∧ r.setsWord ((State.empty dom dR).after (run.take u)) l := by
   constructor
-  · rintro ((⟨c, base, size, gen, o, lb, kd, p, du, ly, shp, he, h1, h2, hnk⟩ | ⟨c, hh, he, hcov⟩) | ⟨v, he⟩)
+  · rintro ((⟨c, base, size, gen, o, lb, kd, p, du, ly, shp, he, h1, h2, hnk⟩ | ⟨c, hh, he, hcov⟩) | ⟨v, he⟩ | ⟨l', v, he, hl'⟩)
     · obtain ⟨kd', ex, shp, hr, _, _⟩ := run_alloc_of he
       exact ⟨_, hr, Bool.eq_false_iff.mpr fun ht => hnk ((keepsAt_run hR hr).mpr ht), h1, h2⟩
     · obtain ⟨via, hr, hv⟩ := run_erase_of he
       subst hv
       exact ⟨_, hr, (cover_iff hR hr rfl l).mpr hcov⟩
     · exact ⟨_, run_fault_of he, rfl⟩
+    · exact ⟨_, run_undWrite_of he, hl'⟩
   · rintro ⟨r, hr, hs⟩
     cases r with
     | alloc c base size lb kd p du ly ex shp =>
@@ -222,7 +230,9 @@ theorem sets_iff {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR 
     | fault l' v =>
       have hl : l' = l := hs
       subst hl
-      exact Or.inr ⟨v, ev_of_run hr⟩
+      exact Or.inr (Or.inl ⟨v, ev_of_run hr⟩)
+    | undWrite l' v =>
+      exact Or.inr (Or.inr ⟨l', v, ev_of_run hr, hs⟩)
     | _ => exact hs.elim
 
 theorem isSome_of_run {dom : Ctx → Domain} {run : Run} {k : Nat} {r : Step} (h : run[k]? = some r) :

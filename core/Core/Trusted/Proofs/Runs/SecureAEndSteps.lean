@@ -77,7 +77,8 @@ theorem endStepS1 : CStep aEndCode declIso hwEnd aU0 (some (.act 0 (some (.ask 0
 
 theorem endStepS2 : CStep aEndCode declIso hwEnd aSU1 (some (.env (.recv 0 ⟨0, 1, 1⟩))) aSU2 := by
   refine CStep.env ⟨rfl, rfl, ?_⟩ ⟨(fun h => nomatch h), fun _ => rfl⟩
-  · show (1 : Nat) < 2 ^ 64
+  · refine ⟨?_, fun hr _ => (hr rfl).elim⟩
+    show (1 : Nat) < 2 ^ 64
     omega
 
 theorem endStepS3 : CStep aEndCode declIso hwEnd aSU2 (some (.act 0 none (visibleTo aSU2.ref none) (aDurEnd (.take 0 0) aSU2) (hwEnd.timingCell (aSU2.ref.dom 0)) (hwEnd.touch (aSU2.uarch (hwEnd.timingCell (aSU2.ref.dom 0))) (.take 0 0) (touchOf (aSU2.ctl 0) { ((aSU2.ctl 0).atJoin aCode) with msg := upd ((aSU2.ctl 0).atJoin aCode).msg 0 (newestReceived aSU2.ref 0 (((aSU2.ctl 0).atJoin aCode).reg 0)), msgLab := upd ((aSU2.ctl 0).atJoin aCode).msgLab 0 (joinLabel (joinLabel (((aSU2.ctl 0).atJoin aCode).lab 0) ((newestReceived aSU2.ref 0 (((aSU2.ctl 0).atJoin aCode).reg 0)).elim 0 Msg.label)) ((aSU2.ctl 0).atJoin aCode).ctlLab), taken := upd ((aSU2.ctl 0).atJoin aCode).taken 0 aSU2.ref.received.length, pc := ((aSU2.ctl 0).atJoin aCode).pc + 1 } (.take 0 0))) true)) aSU3 := by
@@ -171,7 +172,8 @@ theorem endStepZ1 : CStep aEndCode declIso hwEnd aU0 (some (.act 0 (some (.ask 0
 
 theorem endStepZ2 : CStep aEndCode declIso hwEnd aZU1 (some (.env (.recv 0 ⟨0, 1, 0⟩))) aZU2 := by
   refine CStep.env ⟨rfl, rfl, ?_⟩ ⟨(fun h => nomatch h), fun _ => rfl⟩
-  · show (0 : Nat) < 2 ^ 64
+  · refine ⟨?_, fun hr _ => (hr rfl).elim⟩
+    show (0 : Nat) < 2 ^ 64
     omega
 
 theorem endStepZ3 : CStep aEndCode declIso hwEnd aZU2 (some (.act 0 none (visibleTo aZU2.ref none) (aDurEnd (.take 0 0) aZU2) (hwEnd.timingCell (aZU2.ref.dom 0)) (hwEnd.touch (aZU2.uarch (hwEnd.timingCell (aZU2.ref.dom 0))) (.take 0 0) (touchOf (aZU2.ctl 0) { ((aZU2.ctl 0).atJoin aCode) with msg := upd ((aZU2.ctl 0).atJoin aCode).msg 0 (newestReceived aZU2.ref 0 (((aZU2.ctl 0).atJoin aCode).reg 0)), msgLab := upd ((aZU2.ctl 0).atJoin aCode).msgLab 0 (joinLabel (joinLabel (((aZU2.ctl 0).atJoin aCode).lab 0) ((newestReceived aZU2.ref 0 (((aZU2.ctl 0).atJoin aCode).reg 0)).elim 0 Msg.label)) ((aZU2.ctl 0).atJoin aCode).ctlLab), taken := upd ((aZU2.ctl 0).atJoin aCode).taken 0 aZU2.ref.received.length, pc := ((aZU2.ctl 0).atJoin aCode).pc + 1 } (.take 0 0))) true)) aZU3 := by

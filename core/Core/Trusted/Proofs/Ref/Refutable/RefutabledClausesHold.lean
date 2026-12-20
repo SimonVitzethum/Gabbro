@@ -22,7 +22,7 @@ theorem ClausesHold_independent :
       LeakFree init run ∧ NoDownFlow init run ∧ CryptoHygienic init run ∧ Erasure (fun _ => false) init run ∧
       Confinement init run ∧ LockDiscipline init run ∧ AskProvenance init run ∧ ConstTime (some 7) init run ∧
       RaceFree init run ∧ BudgetsMet (fun _ => none) init run ∧ Required init run ∧
-      CrashConsistent trivialDecl init run ∧ BoundsMet trivialDecl init run ∧ Faithful init run := by
+      CrashConsistent trivialDecl init run true ∧ BoundsMet trivialDecl init run ∧ Faithful init run := by
   let step : Step := .clause 0 false
   let init : State := State.empty (fun _ => 0)
   refine ⟨init, [step], ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩

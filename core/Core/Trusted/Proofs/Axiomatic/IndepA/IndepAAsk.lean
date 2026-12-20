@@ -202,8 +202,8 @@ theorem runAskProvenance_budgetsmet : BudgetsMet runAskProvenance (fun _ => none
 
 /-- Answer provenance is independent: some run breaks it and satisfies all other guarantees. -/
 theorem askprovenance_independent_core :
-    (∀ j, j < guaranteeCount → j ≠ 9 → (GuaranteeList runAskProvenance (some 0) (fun _ => none) (fun _ => true) (fun _ => false))[j]!) ∧
-    ¬ (GuaranteeList runAskProvenance (some 0) (fun _ => none) (fun _ => true) (fun _ => false))[9]! := by
+    (∀ j, j < guaranteeCount → j ≠ 9 → (GuaranteeList runAskProvenance (some 0) (fun _ => none) (fun _ => true) (fun _ => false) true)[j]!) ∧
+    ¬ (GuaranteeList runAskProvenance (some 0) (fun _ => none) (fun _ => true) (fun _ => false) true)[9]! := by
   refine ⟨?_, ?_⟩
   · intro j hj hne
     have hj22 : j < 19 := hj
@@ -239,7 +239,7 @@ theorem askprovenance_independent_core :
       exact runAskProvenance_budgetsmet
     · show Required runAskProvenance
       exact required_ofList _ _ rfl
-    · show CrashConsistent runAskProvenance (fun _ => true)
+    · show CrashConsistent runAskProvenance (fun _ => true) true
       exact crash_ofList _ _ rfl
     · show LockExclusive runAskProvenance
       exact exclusive_ofList _ _ rfl
@@ -250,8 +250,8 @@ theorem askprovenance_independent_core :
 theorem askprovenance_independent :
     ∃ (x : Execution) (d : Option Nat) (budget : Nat → Option Nat) (recover : (Nat → Nat) → Bool)
       (outside : Gabbro.Core.Ref.Ctx → Bool),
-      (∀ j, j < guaranteeCount → j ≠ 9 → (GuaranteeList x d budget recover outside)[j]!) ∧
-      ¬ (GuaranteeList x d budget recover outside)[9]! :=
+      (∀ j, j < guaranteeCount → j ≠ 9 → (GuaranteeList x d budget recover outside true)[j]!) ∧
+      ¬ (GuaranteeList x d budget recover outside true)[9]! :=
   ⟨runAskProvenance, some 0, fun _ => none, fun _ => true, fun _ => false, askprovenance_independent_core⟩
 
 end Gabbro.Core.Axiomatic

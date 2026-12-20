@@ -39,7 +39,7 @@ theorem refRequiredViolated : ∃ init steps, ¬ Required init steps := by
   refine ⟨State.empty (fun _ => 0), [.require 0 5], ?_⟩
   exact fun h => notAllSteps_of_notAt _ _ (fun h' => by cases h') h.1
 
-theorem refCrashConsistentViolated : ∃ decl init steps, ¬ CrashConsistent decl init steps := by
+theorem refCrashConsistentViolated : ∃ decl init steps, ¬ CrashConsistent decl init steps true := by
   refine ⟨{ trivialDecl with recover := fun _ => false }, State.empty (fun _ => 0), [.crash], ?_⟩
   apply notAllSteps_of_notAt
   intro h
@@ -59,7 +59,7 @@ theorem refSatisfyingRunAll :
       Confinement (State.empty dom dur) steps ∧ LockDiscipline (State.empty dom dur) steps ∧
       AskProvenance (State.empty dom dur) steps ∧ ConstTime (some 7) (State.empty dom dur) steps ∧
       Required (State.empty dom dur) steps ∧
-      CrashConsistent decl (State.empty dom dur) steps ∧
+      CrashConsistent decl (State.empty dom dur) steps false ∧
       ClausesHold (State.empty dom dur) steps ∧ BoundsMet decl (State.empty dom dur) steps ∧
       Faithful (State.empty dom dur) steps := by
   let cap : Cap := { loc := 1, gen := 0, write := true }
@@ -157,18 +157,23 @@ theorem refSatisfyingRunAll :
     · exact True.intro
     · intro img himg
       change decide (img 0 = 0) = true
-      change (∀ l, img l = (accessStep.apply (allocStep.apply init)).durable l ∨
-        (l, img l) ∈ (accessStep.apply (allocStep.apply init)).dirty) at himg
-      have h0 := himg 0
+      change (∀ l, TornOf (fun a => a = (accessStep.apply (allocStep.apply init)).durable l ∨
+        (l, a) ∈ (accessStep.apply (allocStep.apply init)).dirty) (img l)) at himg
       have hdurable : (accessStep.apply (allocStep.apply init)).durable 0 = 0 := rfl
       have hdirty : (accessStep.apply (allocStep.apply init)).dirty = [(1, 5)] := rfl
-      rcases h0 with h0 | h0
-      · rw [h0, hdurable]
-        exact decide_eq_true rfl
-      · rw [hdirty] at h0
-        simp only [List.mem_singleton] at h0
-        have hfst := congrArg Prod.fst h0
-        cases hfst
+      apply decide_eq_true
+      apply eq_zero_of_forall_byte_zero
+      intro i
+      obtain ⟨a, ha, hbe⟩ := himg 0 i
+      have ha0 : a = 0 := by
+        rcases ha with h | h
+        · rw [h, hdurable]
+        · rw [hdirty] at h
+          simp only [List.mem_singleton] at h
+          have hfst := congrArg Prod.fst h
+          cases hfst
+      rw [ha0, Nat.zero_div, Nat.mod_eq_of_lt (Nat.zero_lt_succ 255)] at hbe
+      exact hbe
   · exact allSteps_cons_of True.intro (allSteps_cons_of True.intro (allSteps_cons_of True.intro (allSteps_cons_of True.intro (allSteps_cons_of True.intro (allSteps_singleton_of _ _ True.intro)))))
   · refine allSteps_cons_of ?_ (allSteps_cons_of ?_ (allSteps_cons_of ?_ (allSteps_cons_of ?_ (allSteps_cons_of ?_ (allSteps_singleton_of _ _ ?_)))))
     · apply boundsMetAt_pinned

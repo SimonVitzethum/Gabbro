@@ -123,26 +123,27 @@ theorem updatesIn_read (s : State) (evs' evs : List Ev) (l : Loc) :
   cases r with
   | access c via ev a d => exact h
   | alloc c base size label kind purpose dur layout exec shp =>
-    show ((decide (base ≤ l) && decide (l < base + size)) || false) = false
-    rw [show (decide (base ≤ l) && decide (l < base + size)) = false from h]
-    rfl
+    show setsIn evs l (some (readStep s evs' (Step.alloc c base size label kind purpose dur layout exec shp))) = false
+    simp only [readStep, setsIn, zeroesIn, faultsIn, undWritesIn, Bool.or_false, Bool.false_or]
+    exact h
   | erase c via =>
-    show (coversIn evs (toHandle via) l || false) = false
     have hnle : ¬ via.loc ≤ l := fun hle => by
       have h' : decide (via.loc ≤ l) = false := h
       rw [decide_eq_true hle] at h'
       cases h'
+    show setsIn evs l (some (readStep s evs' (Step.erase c via))) = false
+    simp only [readStep, setsIn, zeroesIn, faultsIn, undWritesIn, Bool.or_false, Bool.false_or]
     unfold coversIn
     cases cellSizeIn evs (toHandle via) with
     | none => rfl
     | some size =>
-      show ((decide (via.loc ≤ l) && decide (l < via.loc + size)) || false) = false
+      show (decide (via.loc ≤ l) && decide (l < via.loc + size)) = false
       rw [decide_eq_false hnle]
       rfl
   | fault l' v =>
-    show (false || decide (l' = l)) = false
-    rw [show decide (l' = l) = false from h]
-    rfl
+    show setsIn evs l (some (Ev.fault l' v)) = false
+    simp only [setsIn, faultsIn, undWritesIn, zeroesIn, Bool.or_false, Bool.false_or]
+    exact h
   | undWrite l' v =>
     show (false || decide (l' = l)) = false
     rw [show decide (l' = l) = false from h]

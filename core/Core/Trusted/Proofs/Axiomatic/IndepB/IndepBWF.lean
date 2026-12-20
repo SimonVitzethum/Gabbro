@@ -187,8 +187,8 @@ theorem xWfBad_viol : ¬ xWfBad.WellFormed := by
 
 /-- Well-formedness is independent: the ill-formed run satisfies every other guarantee. -/
 theorem wellFormed_independent_core :
-    (∀ j, j < guaranteeCount → j ≠ 0 → (GuaranteeList xWfBad (some 0) (fun _ => some 0) (fun _ => true) (fun _ => false))[j]!) ∧
-    ¬ (GuaranteeList xWfBad (some 0) (fun _ => some 0) (fun _ => true) (fun _ => false))[0]! := by
+    (∀ j, j < guaranteeCount → j ≠ 0 → (GuaranteeList xWfBad (some 0) (fun _ => some 0) (fun _ => true) (fun _ => false) true)[j]!) ∧
+    ¬ (GuaranteeList xWfBad (some 0) (fun _ => some 0) (fun _ => true) (fun _ => false) true)[0]! := by
   refine ⟨?_, ?_⟩
   · intro j hj hne
     have hj' : j < 19 := hj
@@ -212,7 +212,7 @@ theorem wellFormed_independent_core :
       intro i c p hi
       rw [xWfBad_event] at hi
       cases hi
-    · show CrashConsistent xWfBad (fun _ => true)
+    · show CrashConsistent xWfBad (fun _ => true) true
       intro i hi
       rw [xWfBad_event] at hi
       cases hi
@@ -225,8 +225,8 @@ theorem wellFormed_independent_core :
   · show ¬ xWfBad.WellFormed; exact xWfBad_viol
 
 theorem wellFormed_independent : ∃ x d budget recover outside,
-    (∀ j, j < guaranteeCount → j ≠ 0 → (GuaranteeList x d budget recover outside)[j]!) ∧
-    ¬ (GuaranteeList x d budget recover outside)[0]! :=
+    (∀ j, j < guaranteeCount → j ≠ 0 → (GuaranteeList x d budget recover outside true)[j]!) ∧
+    ¬ (GuaranteeList x d budget recover outside true)[0]! :=
   ⟨xWfBad, some 0, fun _ => some 0, fun _ => true, fun _ => false, wellFormed_independent_core⟩
 
 
