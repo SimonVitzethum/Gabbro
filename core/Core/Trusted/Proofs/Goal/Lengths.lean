@@ -347,7 +347,7 @@ theorem blindContractRefuser_erfuellbar : ∃ p, WellFormedText p ∧
     intro d hd
     rw [hdecls] at hd
     simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, Option.some.injEq,
-      false_or] at hd
+      or_false] at hd
     exact hd
   have hdl : declLines
       "declare row 5\ndeclare row 12\ndeclare row 15\ndeclare label 0 1\n" =
@@ -360,15 +360,18 @@ theorem blindContractRefuser_erfuellbar : ∃ p, WellFormedText p ∧
       "declare row 5\ndeclare row 12\ndeclare row 15\ndeclare label 0 1\n" = 0 := rfl
   refine ⟨"declare row 5\ndeclare row 12\ndeclare row 15\ndeclare label 0 1\n",
     ⟨rfl, ?_, ?_, ?_⟩, ⟨0, by rw [hlab]; omega⟩, by rw [hos]; omega,
-    by simp only [hrows, List.mem_cons, List.mem_singleton]; omega,
-    by simp only [hrows, List.mem_cons, List.mem_singleton]; omega,
-    by simp only [hrows, List.mem_cons, List.mem_singleton]; omega⟩
+    by simp only [hrows, List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false];
+      omega,
+    by simp only [hrows, List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false];
+      omega,
+    by simp only [hrows, List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false];
+      omega⟩
   · refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_,
       ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_,
-      ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+      ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
     · intro d hd
       rw [hdecls] at hd
-      simp only [List.mem_cons, List.mem_singleton] at hd
+      simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hd
       rcases hd with rfl | rfl | rfl | rfl <;> rfl
     · intro dv c ps h; rcases hmem h with hh | hh | hh | hh <;> cases hh
     · intro dv₁ c₁ ps₁ dv₂ c₂ ps₂ h _ _ _ _; rcases hmem h with hh | hh | hh | hh <;> cases hh
@@ -392,15 +395,15 @@ theorem blindContractRefuser_erfuellbar : ∃ p, WellFormedText p ∧
       rcases hmem h with hh | hh | hh | hh
       · injection hh with hi; subst hi
         refine ⟨by omega, ?_, fun hk => by omega, fun hk => by omega, by omega⟩
-        simp only [rowKinds, List.mem_cons, List.mem_singleton]
+        simp only [rowKinds, List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false]
         omega
       · injection hh with hi; subst hi
         refine ⟨by omega, ?_, fun hk => by omega, fun hk => by omega, by omega⟩
-        simp only [rowKinds, List.mem_cons, List.mem_singleton]
+        simp only [rowKinds, List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false]
         omega
       · injection hh with hi; subst hi
         refine ⟨by omega, ?_, fun hk => by omega, fun hk => by omega, by omega⟩
-        simp only [rowKinds, List.mem_cons, List.mem_singleton]
+        simp only [rowKinds, List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false]
         omega
       · cases hh
     · intro n i _ h; rcases hmem h with hh | hh | hh | hh <;> cases hh
