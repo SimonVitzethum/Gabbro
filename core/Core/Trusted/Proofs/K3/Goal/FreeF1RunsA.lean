@@ -35,7 +35,7 @@ def F1AllowedNFFree (decl : Decl) (Ls Ch : Nat) (r : Step) : Prop :=
   (∃ cell w, r = .touch 0 cell w) ∨
   (∃ m, r = .recv 0 m ∧ m.label = decl.qlabel m.qid ∧ m.payload < 2 ^ 64) ∨ r = .crash ∨
   (∃ l, r = .writeBack l) ∨ (∃ pc n cell w sc ds, r = .spec 0 pc n cell w sc ds) ∨
-  ∃ cell w, r = .noise cell w
+  (∃ cell w, r = .noise cell w) ∨ (∃ d, r = .resetDev d) ∨ ∃ c d, r = .clockJump c d
 
 /-- A reference step of a run at F1 from a free start: a fault-free step, or a memory
     fault with a word value. -/
@@ -49,9 +49,36 @@ def F1EvFormFree (decl : Decl) (K Ls Ch : Nat) (h : Hw) (u : CSys) (e : Option C
   (∃ d cell w, e = some (.act 0 none false d cell w false) ∧ (u.ctl 0).pc = K + 1) ∨
   (∃ m, e = some (.env (.recv 0 m)) ∧ m.label = decl.qlabel m.qid ∧ m.payload < 2 ^ 64) ∨
   e = some (.env .crash) ∨ (∃ l, e = some (.env (.writeBack l))) ∨
-  (∃ l v, e = some (.env (.fault l v)) ∧ v < 2 ^ 64 ∧ h.faults = true) ∨
+  (∃ l v, e = some (.env (.fault l v)) ∧ v < 2 ^ 64 ∧ (h.faults = true ∨ h.stableHw = false)) ∨
   (∃ pc n cell w sc ds, e = some (.spec 0 pc n cell w sc ds) ∧ (pc = K ∨ pc = K + 1)) ∨
-  ∃ cell w, e = some (.noise cell w)
+  (∃ cell w, e = some (.noise cell w)) ∨ (∃ d, e = some (.env (.resetDev d))) ∨
+  ∃ c d, e = some (.clockJump c d)
+
+/-- A partial reset keeps the free-start reference invariant. -/
+theorem f1RefInvFree_resetDev {decl : Decl} {s : State} (hs : F1RefInv decl s) (d : Ctx) :
+    F1RefInv decl (Step.apply s (.resetDev d)) := by
+  obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12⟩ := hs
+  refine ⟨h1, h2, h3, h4, h5, ?_, ?_, h8, ?_, h10, h11, rfl⟩
+  · intro l
+    show (if (List.range (l + 1)).any (fun b => match s.cells b with
+        | some cell => decide (s.creator b cell.gen = d ∧ l < b + cell.size)
+        | none => false) then 0 else s.word l) = 0
+    split
+    · rfl
+    · exact h6 l
+  · intro l
+    show (if (List.range (l + 1)).any (fun b => match s.cells b with
+        | some cell => decide (s.creator b cell.gen = d ∧ l < b + cell.size)
+        | none => false) then 0 else s.durable l) = 0
+    split
+    · rfl
+    · exact h7 l
+  · have hd : (Step.apply s (.resetDev d)).dirty =
+        s.dirty.filter (fun p => !((List.range (p.1 + 1)).any fun b => match s.cells b with
+          | some cell => decide (s.creator b cell.gen = d ∧ p.1 < b + cell.size)
+          | none => false)) := rfl
+    rw [hd, h10]
+    rfl
 
 /-- The context of a step from a free-start invariant state which has started is `0`. -/
 theorem f1_ctx_eq_zero_free {decl : Decl} {K : Nat} {u : CSys} (hu : F1InvFree decl K u) {c : Ctx}
@@ -68,7 +95,8 @@ theorem f1_allowedFree_emit {decl : Decl} {K Ls Ch : Nat} {h : Hw} {u : CSys} {e
     ∀ st ∈ CEv.emit e, F1AllowedFree decl Ls Ch st := by
   intro st hst
   rcases he with (⟨d, cell, w, x, rfl, -⟩ | ⟨d, cell, w, rfl, -⟩ | ⟨m, rfl, hl, hp⟩ | rfl |
-    ⟨l, rfl⟩ | ⟨l, v, rfl, hv, -⟩ | ⟨pc, n, cell, w, sc, ds, rfl, -⟩ | ⟨cell, w, rfl⟩) <;>
+    ⟨l, rfl⟩ | ⟨l, v, rfl, hv, -⟩ | ⟨pc, n, cell, w, sc, ds, rfl, -⟩ | ⟨cell, w, rfl⟩ |
+    ⟨d, rfl⟩ | ⟨c, d, rfl⟩) <;>
     simp only [CEv.emit, Option.toList_some, Option.toList_none, List.cons_append,
       List.nil_append, List.mem_cons, List.not_mem_nil, or_false] at hst
   · rcases hst with rfl | rfl | rfl
@@ -90,17 +118,25 @@ theorem f1_allowedFree_emit {decl : Decl} {K Ls Ch : Nat} {h : Hw} {u : CSys} {e
     exact Or.inl (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl
       ⟨pc, n, cell, w, sc, ds, rfl⟩)))))))
   · rcases hst with rfl
-    exact Or.inl (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
-      ⟨cell, w, rfl⟩)))))))
+    exact Or.inl (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl
+      ⟨cell, w, rfl⟩))))))))
+  · rcases hst with rfl
+    exact Or.inl (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl
+      ⟨d, rfl⟩))))))))
+  · rcases hst with rfl
+    exact Or.inl (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
+      (Or.inr ⟨c, d, rfl⟩))))))))))
 
 /-- Under fault-free hardware the emitted steps of a classified free-start event are
     fault-free allowed. -/
 theorem f1_allowedNFFree_emit {decl : Decl} {K Ls Ch : Nat} {h : Hw} (hf : h.faults = false)
+    (hstable : h.stableHw = true)
     {u : CSys} {e : Option CEv} (he : @F1EvFormFree decl K Ls Ch h u e) :
     ∀ st ∈ CEv.emit e, F1AllowedNFFree decl Ls Ch st := by
   intro st hst
   rcases he with (⟨d, cell, w, x, rfl, -⟩ | ⟨d, cell, w, rfl, -⟩ | ⟨m, rfl, hl, hp⟩ | rfl |
-    ⟨l, rfl⟩ | ⟨l, v, rfl, hv, hftrue⟩ | ⟨pc, n, cell, w, sc, ds, rfl, -⟩ | ⟨cell, w, rfl⟩)
+    ⟨l, rfl⟩ | ⟨l, v, rfl, hv, hftrue⟩ | ⟨pc, n, cell, w, sc, ds, rfl, -⟩ | ⟨cell, w, rfl⟩ |
+    ⟨d, rfl⟩ | ⟨c, d, rfl⟩)
   · simp only [CEv.emit, Option.toList_some, Option.toList_none, List.cons_append, List.nil_append,
       List.mem_cons, List.not_mem_nil, or_false] at hst
     rcases hst with rfl | rfl | rfl
@@ -124,8 +160,11 @@ theorem f1_allowedNFFree_emit {decl : Decl} {K Ls Ch : Nat} {h : Hw} (hf : h.fau
       or_false] at hst
     rcases hst with rfl
     exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨l, rfl⟩)))))
-  · have hcontra : (false : Bool) = true := hf.symm.trans hftrue
-    cases hcontra
+  · rcases hftrue with hftrue | hftrue
+    · have hcontra : (false : Bool) = true := hf.symm.trans hftrue
+      cases hcontra
+    · have hcontra : (true : Bool) = false := hstable.symm.trans hftrue
+      cases hcontra
   · simp only [CEv.emit, Option.toList_some, Option.toList_none, List.mem_cons, List.not_mem_nil,
       or_false] at hst
     rcases hst with rfl
@@ -134,14 +173,23 @@ theorem f1_allowedNFFree_emit {decl : Decl} {K Ls Ch : Nat} {h : Hw} (hf : h.fau
   · simp only [CEv.emit, Option.toList_some, Option.toList_none, List.mem_cons, List.not_mem_nil,
       or_false] at hst
     rcases hst with rfl
-    exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨cell, w, rfl⟩))))))
+    exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨cell, w, rfl⟩)))))))
+  · simp only [CEv.emit, Option.toList_some, Option.toList_none, List.cons_append, List.nil_append,
+      List.mem_cons, List.not_mem_nil, or_false] at hst
+    rcases hst with rfl
+    exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨d, rfl⟩)))))))
+  · simp only [CEv.emit, Option.toList_some, Option.toList_none, List.cons_append, List.nil_append,
+      List.mem_cons, List.not_mem_nil, or_false] at hst
+    rcases hst with rfl
+    exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
+      (Or.inr ⟨c, d, rfl⟩))))))))
 
 /-- Step classification at F1 from a free start. -/
 theorem cstep_f1_class_free {code : Code} {decl : Decl} {K Ls Ch : Nat}
     (hcode : ∀ pc i, code.instr pc = some i →
       (pc = K ∧ i = .send 0 0 Ls Ch false none) ∨ (pc = K + 1 ∧ i = .jump K))
     (hentry : ∀ c, code.entry c = K) (hout : ∀ c, decl.outside c = false)
-    {h : Hw} (hc : h.cpuFaults = false)
+    {h : Hw} (hc : h.cpuFaults = false) (hstable : h.stableHw = true)
     {u : CSys} (hu : F1InvFree decl K u) {e : Option CEv} {v : CSys}
     (hstep : CStep code decl h u e v) :
     F1InvFree decl K v ∧ @F1EvFormFree decl K Ls Ch h u e ∧
@@ -275,7 +323,7 @@ theorem cstep_f1_class_free {code : Code} {decl : Decl} {K Ls Ch : Nat}
         simp only [visibleTo, Instr.readsArrival]
   | env houtStep =>
     rcases outsideStep_f1_class hout href houtStep with
-      (⟨c, m, rfl, hc0, hl, hp⟩ | rfl | ⟨l, rfl⟩ | ⟨l, v, rfl, hv⟩)
+      (⟨c, m, rfl, hc0, hl, hp⟩ | rfl | ⟨l, rfl⟩ | ⟨l, v, rfl, hv⟩ | ⟨d, rfl⟩)
     · subst hc0
       refine ⟨⟨f1RefInv_recv href hl hp, hpcInv, hpcOther, hctlInv⟩, ?_, ?_⟩
       · refine Or.inr (Or.inr (Or.inl ⟨m, rfl, hl, hp⟩))
@@ -297,13 +345,38 @@ theorem cstep_f1_class_free {code : Code} {decl : Decl} {K Ls Ch : Nat}
       · refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨l, rfl⟩))))
       · refine f1_allowedFree_emit (h := h) (K := K) (u := u) ?_
         refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨l, rfl⟩))))
-    · have hftrue : h.faults = true := by
+    · have hftrue : h.faults = true ∨ h.stableHw = false := by
         simp only [OutsideStep] at houtStep
         exact houtStep.1
       refine ⟨⟨f1RefInv_fault href l v, hpcInv, hpcOther, hctlInv⟩, ?_, ?_⟩
       · refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨l, v, rfl, hv, hftrue⟩)))))
       · refine f1_allowedFree_emit (h := h) (K := K) (u := u) ?_
         refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨l, v, rfl, hv, hftrue⟩)))))
+    · refine ⟨⟨f1RefInvFree_resetDev href d, ?_, ?_, ?_⟩, ?_, ?_⟩
+      · by_cases hd0 : d = 0
+        · subst hd0
+          refine Or.inl ?_
+          show ((Ctl.init code) 0).pc = K
+          simp only [Ctl.init, hentry 0]
+        · simp only [afterOutside, upd, if_neg (show ¬ ((0 : Ctx) = d) from fun hh => hd0 hh.symm)]
+          exact hpcInv
+      · intro c hcne
+        show (upd u.ctl d (Ctl.init code d) c).pc = K
+        by_cases hcd : c = d
+        · subst hcd
+          simp only [afterOutside, upd, if_pos rfl, ↓reduceIte, Ctl.init, hentry c]
+        · simp only [afterOutside, upd, if_neg hcd]
+          exact hpcOther c hcne
+      · intro c r
+        by_cases hcd : c = d
+        · subst hcd
+          simp only [afterOutside, upd, eq_self_iff_true, if_true, Ctl.init]
+          exact ⟨True.intro, True.intro, True.intro, True.intro, True.intro, True.intro, True.intro⟩
+        · simp only [afterOutside, upd, if_neg hcd]
+          exact hctlInv c r
+      · refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨d, rfl⟩))))))))
+      · refine f1_allowedFree_emit (h := h) (K := K) (u := u) ?_
+        refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨d, rfl⟩))))))))
   | spec hfin hout' hstarted hended hpcEq hwin htrans =>
     have hc0 := f1_ctx_eq_zero_free ⟨href, hpcInv, hpcOther, hctlInv⟩ hstarted
     subst hc0
@@ -321,15 +394,20 @@ theorem cstep_f1_class_free {code : Code} {decl : Decl} {K Ls Ch : Nat}
     · refine f1_allowedFree_emit (h := h) (K := K) (u := u) ?_
       refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨_, _, rfl⟩))))))
   | glitch hfin hcpu hout' hstarted hended =>
-    rw [hc] at hcpu
-    cases hcpu
+    rcases hcpu with h | h <;>
+      first
+        | exact absurd h (fun hh => by rw [hc] at hh; cases hh)
+        | exact absurd h (fun hh => by rw [hstable] at hh; cases hh)
+  | clockJump _ =>
+    refine ⟨⟨href, hpcInv, hpcOther, hctlInv⟩, Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨_, _, rfl⟩))))))), ?_⟩
+    exact f1_allowedFree_emit (h := h) (K := K) (u := u) (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨_, _, rfl⟩))))))))
 
 /-- Reachable-state classification at F1 from a free start (`f1_class_free`). -/
 theorem f1_class_free {code : Code} {decl : Decl} {K Ls Ch : Nat}
     (hcode : ∀ pc i, code.instr pc = some i →
       (pc = K ∧ i = .send 0 0 Ls Ch false none) ∨ (pc = K + 1 ∧ i = .jump K))
     (hentry : ∀ c, code.entry c = K) (hout : ∀ c, decl.outside c = false)
-    {h : Hw} (hc : h.cpuFaults = false) :
+    {h : Hw} (hc : h.cpuFaults = false) (hstable : h.stableHw = true) :
     ∀ {s : CSys} {es : List (Option CEv)} {u : CSys}, F1InvFree decl K s →
     ReachesBy (CStep code decl h) s es u →
     F1InvFree decl K u ∧ (∀ e ∈ es, ∃ s, @F1EvFormFree decl K Ls Ch h s e) ∧
@@ -343,7 +421,7 @@ theorem f1_class_free {code : Code} {decl : Decl} {K Ls Ch : Nat}
     · intro st hst
       cases hst
   | cons e hstep _ ih =>
-    obtain ⟨hinv, hev, hemit⟩ := cstep_f1_class_free hcode hentry hout hc hs hstep
+    obtain ⟨hinv, hev, hemit⟩ := cstep_f1_class_free hcode hentry hout hc hstable hs hstep
     obtain ⟨ihinv, ihevs, ihsteps⟩ := ih hinv
     refine ⟨ihinv, ?_, ?_⟩
     · intro e' he'
