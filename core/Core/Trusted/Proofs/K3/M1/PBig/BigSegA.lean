@@ -35,7 +35,7 @@ def pBigBase : Nat := pBigD.length
 /-- The base address of `p_big` is its header length. -/
 theorem pBigBase_eq : pBigBase = 11 + m1Rows.length := by
   simp only [pBigBase, pBigD, m1RowDecls, m1Rows, List.length_cons, List.length_nil,
-    List.length_append]; omega
+    List.length_append, List.length_map]; omega
 
 /-- An allocation pair around one operation on its handle: allocate a 512-word cell with
     status in register `8`, branch to the instruction after the jump on success (register

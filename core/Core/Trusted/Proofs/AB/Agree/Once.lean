@@ -32,7 +32,7 @@ theorem agree_askOnce {dom : Ctx → Domain} {run : Run} (h : AskProvenance (Sta
     intro hsi
     cases r <;> cases hsi
     rfl
-  have hcnt := counts_agree (dR := dR) (c := c) (q := q) (dom := dom) (run := run) j hki
+  have hcnt := counts_agree (dR := dR) (c := c) (q := q) (dom := dom) (run := run) (not_mem_restore_of_cryptoHygienic hg.cryptoHygienic) j hki
   rw [hcnt.1, hcnt.2]
   have hap := allSteps_at h hki
   rw [hrj] at hap
