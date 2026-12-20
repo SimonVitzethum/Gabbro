@@ -734,9 +734,10 @@ theorem witBStages {t : TCtl} {sh : Shadow Nat} {evs : List (Nat × Ev)} {u : TC
       ⟨hpc, howed, -, -⟩ | ⟨hpc, howed, -, -⟩ | ⟨hpc, -, -, -⟩
     · cases hins0
       cases hsil
+      have hev0 : witBX.event 0 = some (.recv 1 witBMsg) := rfl
+      have hev1 : witBX.event 1 = some (.grant 1 0 witBHandle none 8) := rfl
       have hrecv : recvIdxTo witBX witCode hwZero witOutside 1 1 = [0] := by
-        simp only [recvIdxTo, List.range_one, List.filterMap_cons, List.filterMap_nil, witBX,
-          Execution.ofList, List.getElem?_cons_zero]
+        simp only [recvIdxTo, List.range_one, List.filterMap_cons, List.filterMap_nil, hev0]
         have hcond : (1 = 1 ∧ TakenByB witBX witCode hwZero witOutside 1 witBMsg.qid 0 1) :=
           ⟨rfl, Or.inl ⟨rfl, witBMsg, rfl, rfl, fun r msg hr _ _ => by
             interval_cases r
@@ -745,8 +746,8 @@ theorem witBStages {t : TCtl} {sh : Shadow Nat} {evs : List (Nat × Ev)} {u : TC
       have hplant : Shadow.plantTo witBX witCode hwZero witOutside 0 2 Shadow.empty =
           { Shadow.empty with faultsTo := 2, shape := 8, shapeAns := [0] } := by
         simp only [Shadow.plantTo, List.range_succ, List.range_zero, List.foldl_cons,
-          List.foldl_nil, witBX, Execution.ofList, Ev.shapeCarrying, Ev.shapeContrib, hrecv]
-        rw [if_pos (Nat.zero_le 1), if_pos (by decide)]
+          List.foldl_nil, hev0, hev1, Ev.shapeCarrying, Ev.shapeContrib, hrecv]
+        rw [if_pos (Nat.le_refl 0), if_pos (Nat.le_refl 1)]
       refine ih (Or.inr (Or.inl ⟨rfl, ⟨_, rfl, rfl, rfl⟩, ?_, rfl⟩))
       simp only [ShadowVisits.clearFor, Shadow.step, Instr.flow, Shadow.inAns, Shadow.ctlAns,
         Shadow.at, hplant, tookB, freeLabB, Instr.memWords, Instr.memAddr]
