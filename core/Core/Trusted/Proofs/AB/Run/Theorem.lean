@@ -147,7 +147,8 @@ theorem cstep_bounds {code : Code} {decl : Decl} {hw : Hw} {u t : CSys} {e : Opt
       refine ⟨fun c r => by
         rcases hnd.1 rfl c with hadm | hinit
         · exact (hadm.2.1 r).2.2.2.2.2.2.1
-        · rw [hinit]; show (0 : Nat) < 2 ^ 64; omega, fun x => hdurable x,
+        · show (ctl' c).reg r < 2 ^ 64
+          rw [hinit]; show (0 : Nat) < 2 ^ 64; omega, fun x => hdurable x,
         fun x => hdurable x, fun p hp => by simp [Step.apply] at hp⟩
     | fault l v =>
       refine ⟨fun c r => by rw [hnd.2 (fun h => nomatch h)]; exact hreg c r, fun x => ?_, fun x => ?_, hpend⟩
