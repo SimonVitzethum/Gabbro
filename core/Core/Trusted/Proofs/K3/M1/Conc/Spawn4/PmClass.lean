@@ -98,17 +98,80 @@ theorem implStep_pm_class {M : CodeModel} (hE : M.elaborate = elaborateText) {h 
       simp only [Option.map_some, CEv.untimed, Option.map_some, Step.untimed,
         pmSpawnLabel, hro]
     · apply Or.inr; apply Or.inr; apply Or.inr; apply Or.inr; apply Or.inl
+      have hregA : ((u.ctl 0).atJoin (elaborateText p_preempt)).reg 0 = 2 := by
+        rw [hregA0, if_pos (Or.inr (Or.inr hpc))]
+      have hlabAf : ((u.ctl 0).atJoin (elaborateText p_preempt)).lab 0 = 0 := by
+        rw [hlabA0, if_neg (by omega)]
+      have hheld2 : u.ref.held 2 = [] :=
+        href.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1 2
+      have hshp0 : shp = 0 := by
+        have h1 : shp = joinLabel (joinLabel ((u.ref.held
+            (((u.ctl 0).atJoin (elaborateText p_preempt)).reg 0)).foldl
+            (fun a h => joinLabel a (cellLabel u.ref h)) 0)
+          (((u.ctl 0).atJoin (elaborateText p_preempt)).lab 0))
+          (((u.ctl 0).atJoin (elaborateText p_preempt)).ctlLab) := by
+          induction hcstep with
+          | act hfin hout hstarted hended hinstr hexec =>
+            simp only [Option.some.injEq, CEv.act.injEq] at he'
+            obtain ⟨hc1eq, hr, -⟩ := he'
+            subst hc1eq
+            rw [hpc, pPreempt_instr] at hinstr
+            simp only [show ¬ ((7 : Nat) = 4) by omega, show ¬ ((7 : Nat) = 5) by omega,
+              show ¬ ((7 : Nat) = 6) by omega, ↓reduceIte, Option.some.injEq] at hinstr
+            subst hinstr
+            cases hexec
+            injection hr with hr2
+            simp only [Step.preempt.injEq] at hr2
+            exact hr2.2.2.symm
+          | env ho =>
+            simp only [Option.some.injEq, reduceCtorEq] at he'
+          | spec =>
+            simp only [Option.some.injEq, reduceCtorEq] at he'
+          | noise =>
+            simp only [Option.some.injEq, reduceCtorEq] at he'
+          | glitch =>
+            simp only [Option.some.injEq, reduceCtorEq] at he'
+        rw [h1, hregA, hheld2, hlabAf, hctlLabA0]
+        simp only [List.foldl_nil, joinLabel_zero_zero]
       have hro : readsOthers (M.code p_preempt) u
           (.act 0 (some (.preempt 0 2 shp)) true d cell wt false) = false := rfl
+      rw [hshp0] at hro
       rw [hl, he']
       simp only [Option.map_some, CEv.untimed, Option.map_some, Step.untimed,
-        pmPreemptLabel, hro]
+        pmPreemptLabel, hro, hshp0]
     · apply Or.inr; apply Or.inr; apply Or.inr; apply Or.inr; apply Or.inr; apply Or.inl
+      have hshp0 : shp = 0 := by
+        have h1 : shp = ((u.ctl 0).atJoin (elaborateText p_preempt)).ctlLab := by
+          induction hcstep with
+          | act hfin hout hstarted hended hinstr hexec =>
+            simp only [Option.some.injEq, CEv.act.injEq] at he'
+            obtain ⟨hc1eq, hr, -⟩ := he'
+            subst hc1eq
+            rw [hpc, pPreempt_instr] at hinstr
+            simp only [show ¬ ((10 : Nat) = 4) by omega, show ¬ ((10 : Nat) = 5) by omega,
+              show ¬ ((10 : Nat) = 6) by omega, show ¬ ((10 : Nat) = 7) by omega,
+              show ¬ ((10 : Nat) = 8) by omega, show ¬ ((10 : Nat) = 9) by omega,
+              ↓reduceIte, Option.some.injEq] at hinstr
+            subst hinstr
+            cases hexec
+            injection hr with hr2
+            simp only [Step.endCtx.injEq] at hr2
+            exact hr2.2.symm
+          | env ho =>
+            simp only [Option.some.injEq, reduceCtorEq] at he'
+          | spec =>
+            simp only [Option.some.injEq, reduceCtorEq] at he'
+          | noise =>
+            simp only [Option.some.injEq, reduceCtorEq] at he'
+          | glitch =>
+            simp only [Option.some.injEq, reduceCtorEq] at he'
+        rw [h1]; exact hctlLabA0
       have hro : readsOthers (M.code p_preempt) u
           (.act 0 (some (.endCtx 0 shp)) true d cell wt false) = false := rfl
+      rw [hshp0] at hro
       rw [hl, he']
       simp only [Option.map_some, CEv.untimed, Option.map_some, Step.untimed,
-        pmEnd0Label, hro]
+        pmEnd0Label, hro, hshp0]
     · apply Or.inr; apply Or.inr; apply Or.inr; apply Or.inr; apply Or.inr; apply Or.inr
       apply Or.inl
       have hro : readsOthers (M.code p_preempt) u

@@ -57,7 +57,7 @@ theorem sj_b_class {M : CodeModel} {p : String} {qlab : Nat → Nat}
     · subst hc1
       have hform := sj_thread1_class hInstr hcpu hentry1 hth (sjBInv1_init_gen hentry1)
         (s, .spawn 1 c' d) hmem
-      rcases hform with hh | ⟨dd, _rd, hh⟩ | ⟨cell, w, hh⟩ | ⟨m, hh⟩ | hh |
+      rcases hform with ⟨shp, hh⟩ | ⟨dd, _rd, hh⟩ | ⟨cell, w, hh⟩ | ⟨m, hh⟩ | hh |
         ⟨pc, n, cell, w, sc, ds, hh, -⟩ <;> cases hh
     · have hform := sj_thread0_class hInstr hentry0 hcpu hc1 hth
         (sjBInv0_init_gen (hentry0 c₀ hc1)) (s, .spawn c₀ c' d) hmem
