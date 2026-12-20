@@ -1017,7 +1017,9 @@ generation); an inserted earlier request changes the history sequence and decoup
 An answer an effect rests on is current when it is its receiving context's last take for its question before
 the effect: a program context's last take as its shadow records it, an outside context's newest received
 answer (A: `newestReceived` tagged with the receiving context, crash epoch and receipt index, compared by
-that origin; B: its last receive event for that question before the effect, which binds the origin), so a
+that origin; B: its newest receive event for that question before the effect with no crash between
+receive and effect (`¬CrashBetween`), which binds the origin; a crash empties A's `received` list and
+separates the epochs in B alike, so a receipt of an earlier epoch is current on neither side), so a
 coincidentally equal message last taken by another context never makes a stale answer current.
 
 ## 4. Inside and outside — how TOCTOU is excluded without being named
