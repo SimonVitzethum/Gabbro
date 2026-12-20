@@ -274,6 +274,7 @@ def Step.capUsed : Step → Option Cap
   | .revoke _ via => some via
   | .grant _ _ cap _ _ => some cap
   | .share _ _ cap _ => some cap
+  | .devWrite _ via _ => some via
   | _ => none
 
 /-- The handle whose cell a step ends, if any. -/
