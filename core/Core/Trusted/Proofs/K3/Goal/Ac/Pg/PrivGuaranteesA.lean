@@ -62,7 +62,7 @@ theorem priv_at1 {M : CodeModel} {h : Hw} :
   intro s r hr
   rcases hr with ⟨q, -, rfl⟩ | ⟨v, rfl⟩ | ⟨d0, _rd, rfl⟩ | ⟨cell, w, rfl⟩ |
     ⟨m, rfl, -, -⟩ | rfl | ⟨l, rfl⟩ | ⟨pc, n, cell, w, sc, ds, rfl⟩ | ⟨cell, w, rfl⟩ |
-    rfl <;> exact ⟨True.intro, True.intro, True.intro, True.intro, True.intro,
+    rfl | ⟨d, rfl⟩ | ⟨c, d, rfl⟩ <;> exact ⟨True.intro, True.intro, True.intro, True.intro, True.intro,
       True.intro, True.intro, True.intro, True.intro, True.intro⟩
 
 /-- No allowed step at `p_priv` flows down, releases undeclared or leaves the reach. -/
@@ -75,7 +75,7 @@ theorem priv_at2 {M : CodeModel} (hdev : ∀ c, deviceCtx p_priv c = false) :
   have hreach : ∀ c, (M.decl p_priv).reach c = none := fun c => priv_decl_reach_none c
   rcases hr with ⟨q, -, rfl⟩ | ⟨v, rfl⟩ | ⟨d0, _rd, rfl⟩ | ⟨cell, w, rfl⟩ |
     ⟨m, rfl, -, -⟩ | rfl | ⟨l, rfl⟩ | ⟨pc, n, cell, w, sc, ds, rfl⟩ | ⟨cell, w, rfl⟩ |
-    rfl
+    rfl | ⟨d, rfl⟩ | ⟨c, d, rfl⟩
   · refine ⟨True.intro, True.intro, ?_⟩
     intro rr hrreach
     change (M.decl p_priv).reach 0 = some rr at hrreach
@@ -98,6 +98,8 @@ theorem priv_at2 {M : CodeModel} (hdev : ∀ c, deviceCtx p_priv c = false) :
   · exact ⟨True.intro, True.intro, True.intro⟩
   · exact ⟨True.intro, True.intro, True.intro⟩
   · exact ⟨True.intro, True.intro, True.intro⟩
+  · exact ⟨True.intro, True.intro, True.intro⟩
+  · exact ⟨True.intro, True.intro, True.intro⟩
 
 /-- The free-start A guarantees conjunct at `p_priv`. -/
 theorem k3m1_priv_aGuaranteesFree {M : CodeModel} (hE : M.elaborate = elaborateText) :
@@ -106,14 +108,19 @@ theorem k3m1_priv_aGuaranteesFree {M : CodeModel} (hE : M.elaborate = elaborateT
       s.durRegion = durableOfText p_priv → AdmissibleCtl (M.code p_priv) ctl →
     ∀ {es u}, ReachesBy (M.step p_priv h) ⟨s, ctl, fun _ => 0, []⟩ es u →
     M.AGuaranteesFrom p_priv h s es := by
-  intro h _ hf hc s ctl hs hdom hdurr hctl es u hr
+  intro h hrows hf hc s ctl hs hdom hdurr hctl es u hr
   have hstepEq : M.step p_priv h =
       CStep (elaborateText p_priv) (Decl.ofText p_priv) h := by
     simp only [CodeModel.step, CodeModel.decl, priv_code_eq hE]
   rw [hstepEq] at hr
   have hinit : InvPrivFree ⟨s, ctl, fun _ => 0, []⟩ :=
     invPrivFree_init hE hs hdom (hdurr.trans pPriv_text.2.2.2.2) hctl
-  obtain ⟨-, -, hallowed⟩ := priv_class_reaches hf hc hinit hr
+  have hstable : h.stableHw = true := hrows.1 29 (by
+    rw [pPriv_rowsOf hE]
+    exact List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _
+      (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _
+        List.mem_cons_self))))))
+  obtain ⟨-, -, hallowed⟩ := priv_class_reaches hf hc hstable hinit hr
   have hcells0 : ∀ l, s.cells l = none := fun l => congrFun hs.1 l
   have hdisj : DisjointRun s (emitted CEv.emit es) := by
     refine ⟨fun n _ b cell hcell => ?_, fun n _ b b' cell cell' hb _ => ?_⟩
@@ -121,7 +128,7 @@ theorem k3m1_priv_aGuaranteesFree {M : CodeModel} (hE : M.elaborate = elaborateT
         intro s r hr hcell l
         rcases hr with ⟨q, -, rfl⟩ | ⟨v, rfl⟩ | ⟨d0, _rd, rfl⟩ | ⟨cell, w, rfl⟩ |
           ⟨m, rfl, -, -⟩ | rfl | ⟨l', rfl⟩ | ⟨pc, n, cell, w, sc, ds, rfl⟩ |
-          ⟨cell, w, rfl⟩ | rfl <;>
+          ⟨cell, w, rfl⟩ | rfl | ⟨d, rfl⟩ | ⟨c, d, rfl⟩ <;>
           first
             | exact hcell l
             | (show (s.cells l).map (fun cell => { cell with state := CellState.freed }) =
@@ -134,7 +141,7 @@ theorem k3m1_priv_aGuaranteesFree {M : CodeModel} (hE : M.elaborate = elaborateT
         intro s r hr hcell l
         rcases hr with ⟨q, -, rfl⟩ | ⟨v, rfl⟩ | ⟨d0, _rd, rfl⟩ | ⟨cell, w, rfl⟩ |
           ⟨m, rfl, -, -⟩ | rfl | ⟨l', rfl⟩ | ⟨pc, n, cell, w, sc, ds, rfl⟩ |
-          ⟨cell, w, rfl⟩ | rfl <;>
+          ⟨cell, w, rfl⟩ | rfl | ⟨d, rfl⟩ | ⟨c, d, rfl⟩ <;>
           first
             | exact hcell l
             | (show (s.cells l).map (fun cell => { cell with state := CellState.freed }) =
@@ -167,33 +174,33 @@ theorem k3m1_priv_aGuaranteesFree {M : CodeModel} (hE : M.elaborate = elaborateT
     (fun d => priv_decl_budget_none d) (fun d => priv_decl_memLimit_none d)
     (fun l => priv_decl_holdLimit_none l) (fun w => priv_decl_recover_true w)
     (fun ch => priv_decl_protocol_none ch)
-    hallowed (priv_memorySafe_free hf hc hinit hr) (priv_askOnce_free hf hc hinit hr)
-    (priv_askProv_free hf hc hinit hr) (priv_leakFree_free hf hc hinit hr) hdisj
+    hallowed (priv_memorySafe_free hf hc hstable hinit hr) (priv_askOnce_free hf hc hstable hinit hr)
+    (priv_askProv_free hf hc hstable hinit hr) (priv_leakFree_free hf hc hstable hinit hr) hdisj
     (allSteps_allowed_gen hallowed (by
       intro s r hr
       rcases hr with ⟨q, -, rfl⟩ | ⟨v, rfl⟩ | ⟨d0, _rd, rfl⟩ | ⟨cell, w, rfl⟩ |
         ⟨m, rfl, -, -⟩ | rfl | ⟨l, rfl⟩ | ⟨pc, n, cell, w, sc, ds, rfl⟩ |
-        ⟨cell, w, rfl⟩ | rfl <;> exact True.intro))
+        ⟨cell, w, rfl⟩ | rfl | ⟨d, rfl⟩ | ⟨c, d, rfl⟩ <;> exact True.intro))
     (allSteps_allowed_gen hallowed (by
       intro s r hr
       rcases hr with ⟨q, -, rfl⟩ | ⟨v, rfl⟩ | ⟨d0, _rd, rfl⟩ | ⟨cell, w, rfl⟩ |
         ⟨m, rfl, -, -⟩ | rfl | ⟨l, rfl⟩ | ⟨pc, n, cell, w, sc, ds, rfl⟩ |
-        ⟨cell, w, rfl⟩ | rfl <;> exact True.intro))
+        ⟨cell, w, rfl⟩ | rfl | ⟨d, rfl⟩ | ⟨c, d, rfl⟩ <;> exact True.intro))
     (allSteps_allowed_gen hallowed (by
       intro s r hr
       rcases hr with ⟨q, -, rfl⟩ | ⟨v, rfl⟩ | ⟨d0, _rd, rfl⟩ | ⟨cell, w, rfl⟩ |
         ⟨m, rfl, -, -⟩ | rfl | ⟨l, rfl⟩ | ⟨pc, n, cell, w, sc, ds, rfl⟩ |
-        ⟨cell, w, rfl⟩ | rfl <;> exact True.intro))
+        ⟨cell, w, rfl⟩ | rfl | ⟨d, rfl⟩ | ⟨c, d, rfl⟩ <;> exact True.intro))
     (allSteps_allowed_gen hallowed (by
       intro s r hr
       rcases hr with ⟨q, -, rfl⟩ | ⟨v, rfl⟩ | ⟨d0, _rd, rfl⟩ | ⟨cell, w, rfl⟩ |
         ⟨m, rfl, -, -⟩ | rfl | ⟨l, rfl⟩ | ⟨pc, n, cell, w, sc, ds, rfl⟩ |
-        ⟨cell, w, rfl⟩ | rfl <;> exact True.intro))
+        ⟨cell, w, rfl⟩ | rfl | ⟨d, rfl⟩ | ⟨c, d, rfl⟩ <;> exact True.intro))
     (allSteps_allowed_gen hallowed (by
       intro s r hr
       rcases hr with ⟨q, -, rfl⟩ | ⟨v, rfl⟩ | ⟨d0, _rd, rfl⟩ | ⟨cell, w, rfl⟩ |
         ⟨m, rfl, -, -⟩ | rfl | ⟨l, rfl⟩ | ⟨pc, n, cell, w, sc, ds, rfl⟩ |
-        ⟨cell, w, rfl⟩ | rfl <;> exact True.intro))
+        ⟨cell, w, rfl⟩ | rfl | ⟨d, rfl⟩ | ⟨c, d, rfl⟩ <;> exact True.intro))
 
 /-- The canonical A guarantees conjunct at `p_priv`, from the free-start theorem. -/
 theorem k3m1_priv_aGuarantees {M : CodeModel} (hE : M.elaborate = elaborateText) :
