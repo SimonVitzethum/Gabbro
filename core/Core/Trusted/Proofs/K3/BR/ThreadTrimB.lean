@@ -77,7 +77,7 @@ theorem thread_trim_head {x : Execution} {hw : Hw} (hc : hw.cpuFaults = false) :
                   rw [decide_eq_false_iff_not]
                   omega)
               rw [hnil]
-              rfl
+              exact Or.inl rfl
             · have hself : evs.filter (fun p => decide (n ≤ p.1)) = evs :=
                 filter_eq_self_of_all (fun p hp => by
                   have hle : nextIndex x evs ≤ p.1 := by
@@ -128,11 +128,11 @@ theorem thread_trim_head {x : Execution} {hw : Hw} (hc : hw.cpuFaults = false) :
                 subst hp
                 change (false : Bool) = true at htk'
                 cases htk'
-              | emit hown' hins' hem' hdm' hsub' =>
+              | emit dm' w' hown' hins' hem' hdm' hsub' =>
                 exact absurd hown' (Option.some_ne_none _)
-              | silent hown' hins' hs' hdm' hsub' =>
+              | silent dm' w' hown' hins' hs' hdm' hsub' =>
                 exact absurd hown' (Option.some_ne_none _)
-              | spec hown' hdom' hpcEq' hn' htr' hsub' =>
+              | spec dm' hown' hdom' hpcEq' hn' htr' hsub' =>
                 exact absurd hown' (Option.some_ne_none _)
               | answer hsub' =>
                 rename_i ii mm evv
@@ -157,7 +157,7 @@ theorem thread_trim_head {x : Execution} {hw : Hw} (hc : hw.cpuFaults = false) :
               | glitch hg hown' hsub' =>
                 rw [hc] at hg
                 cases hg
-              | stop hown' hins' hdom' htail' =>
+              | stop dm' hown' hins' hdom' htail' =>
                 have hpc4 : ({ ((t.atJoin (M0.code p0).joinAt).put 0 0
                     (t.atJoin (M0.code p0).joinAt).ctlLab).next with
                     owed := some ⟨.const 0 0, t.view (.const 0 0), t.touchOf
@@ -168,7 +168,7 @@ theorem thread_trim_head {x : Execution} {hw : Hw} (hc : hw.cpuFaults = false) :
                   rw [hpc3]
                 simp only [p0_code_instr, hpc4, show ¬ ((4 : Nat) = 3) by omega, ↓reduceIte] at hins'
                 cases hins'
-              | stopCrash hown' hins' hdom' htail' hsub' =>
+              | stopCrash dm' hown' hins' hdom' htail' hsub' =>
                 have hpc4 : ({ ((t.atJoin (M0.code p0).joinAt).put 0 0
                     (t.atJoin (M0.code p0).joinAt).ctlLab).next with
                     owed := some ⟨.const 0 0, t.view (.const 0 0), t.touchOf
@@ -220,9 +220,10 @@ theorem thread_trim_head {x : Execution} {hw : Hw} (hc : hw.cpuFaults = false) :
             · rcases hph with h | ⟨h, hh⟩
               · exact Or.inr ⟨h0, h.trans h1⟩
               · exact Or.inr ⟨h0, hh⟩
-        · rw [rins] at hs
-          cases hs
-        · rcases hpc0 with h3 | h4 <;> omega
+      · rw [rins] at hs
+        cases hs
+      · rw [hpc0] at hpc
+        cases hpc
     | pc1 =>
       obtain ⟨-, q, hq, -, -, -⟩ := ht
       rw [hq] at hown
