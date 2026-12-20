@@ -201,8 +201,8 @@ theorem act_quarantine43 {M : CodeModel} (hM : M.elaborate = elaborateText) {h :
                 then cell.label else 1 <<< 64
             | none => 1 <<< 64) = 0
           rw [hcellq]
-          simp only [hliveq, (hu.cells _ _ hcellq).2.1, hgenq, eq_self_iff_true, true_and,
-            show ¬ (CellState.live = CellState.freed) by decide, ↓reduceIte]
+          simp only [hliveq, (hu.cells _ _ hcellq).2.1, hgenq, eq_self_iff_true, true_and]
+          rw [if_pos (by decide)]
         show u.ref.shapeLab ||| joinLabel (joinLabel (cellLabel u.ref (((u.ctl 0).atJoin (elaborateText p_big)).cap 1)) (((u.ctl 0).atJoin (elaborateText p_big)).capLab 1)) (((u.ctl 0).atJoin (elaborateText p_big))).ctlLab = u.ref.shapeLab
         simp only [hu.shapeLab, joinLabel_eq_zero (joinLabel_eq_zero hcellLabel0 hcapLab1) hctlLab0,
           show ((0 : Nat) ||| 0) = (0 : Nat) from rfl])
