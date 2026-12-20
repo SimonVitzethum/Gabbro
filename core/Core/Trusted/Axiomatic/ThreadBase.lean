@@ -153,13 +153,6 @@ def AuthIdx (x : Execution) (c : Ctx) (i : Nat) (t : TCtl) (a : Option Reg) (j :
         k' = k ∨ Hb x k' k) ∨
     (∃ k, j = some k ∧ i < k ∧ ∀ k' msg, x.event k' = some (.recv c msg) → msg.qid = t.reg q → Hb x k' i →
       x.CrashBetween k' i)
-/-- The word `l` holds at the start of `x`: its start durable image `x.img0 l` inside the durable
-    region, zero outside it (and everywhere at the canonical zero start). -/
-def Execution.seedVal (x : Execution) (l : Nat) : Nat :=
-  match x.durRegion with
-  | some (b, n) => if b ≤ l ∧ l < b + n then x.img0 l else 0
-  | none => 0
-
 /-- The value a read of word `l` returns: the value of the update it reads from (zero for an allocation or
     erasure), or the start word `x.seedVal l` when it names none. -/
 def ReadValue (x : Execution) (l : Nat) (rf : Option Nat) (v : Nat) : Prop :=
