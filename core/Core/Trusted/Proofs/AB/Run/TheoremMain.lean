@@ -195,7 +195,7 @@ theorem readX_executionOf {code : Code} {decl : Decl} {hw : Hw} {dom : Ctx → D
               intro r c' h' hrp hev hbg
               obtain ⟨_, hs⟩ := reading_at (hev : (readRun (State.empty dom dR) [] (emitted CEv.emit es))[r]? = _)
               obtain ⟨cap0, hr0, hh⟩ := readStep_revoke_inv hs.symm
-              have hin := revoked_kept (State.empty dom dR) (emitted CEv.emit es) p.1 (Nat.le_of_lt hpl) r c' cap0 hrp
+              have hin := revoked_kept (State.empty dom dR) (emitted CEv.emit es) (not_mem_restore_of_cryptoHygienic hg.cryptoHygienic) p.1 (Nat.le_of_lt hpl) r c' cap0 hrp
                 (by rw [List.getElem?_eq_getElem (by omega), hr0])
               obtain ⟨hb, hg⟩ := hbg
               rw [hh] at hb hg
@@ -316,7 +316,7 @@ theorem readX_executionOf {code : Code} {decl : Decl} {hw : Hw} {dom : Ctx → D
               intro r c' h' hrp hev hbg
               obtain ⟨_, hs⟩ := reading_at (hev : (readRun (State.empty dom dR) [] (emitted CEv.emit es))[r]? = _)
               obtain ⟨cap0, hr0, hh⟩ := readStep_revoke_inv hs.symm
-              have hin := revoked_kept (State.empty dom dR) (emitted CEv.emit es) p.1 (Nat.le_of_lt hpl) r c' cap0 hrp
+              have hin := revoked_kept (State.empty dom dR) (emitted CEv.emit es) (not_mem_restore_of_cryptoHygienic hg.cryptoHygienic) p.1 (Nat.le_of_lt hpl) r c' cap0 hrp
                 (by rw [List.getElem?_eq_getElem (by omega), hr0])
               obtain ⟨hb, hg⟩ := hbg
               rw [hh] at hb hg
