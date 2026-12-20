@@ -451,7 +451,7 @@ theorem blindContractRefuser_erfuellbar : ∃ (M : CodeModel) (p : String),
   have h26 : 26 ∈ rowsOfText P := by rw [hrows]; simp only [List.mem_cons, List.not_mem_nil, or_false] <;> exact
     Or.inr ( Or.inr ( Or.inr ( Or.inr ( Or.inr ( Or.inr ( Or.inr ( Or.inr ( Or.inr ( Or.inl True.intro )))))))))
   have h27 : 27 ∈ rowsOfText P := by rw [hrows]; simp only [List.mem_cons, List.not_mem_nil, or_false] <;> exact
-    Or.inr ( Or.inr ( Or.inr ( Or.inr ( Or.inr ( Or.inr ( Or.inr ( Or.inr ( Or.inr ( Or.inr ( Or.inl True.intro ))))))))))
+    Or.inr ( Or.inr ( Or.inr ( Or.inr ( Or.inr ( Or.inr ( Or.inr ( Or.inr ( Or.inr ( Or.inr ( True.intro ))))))))))
   have hSess : ((∃ ch q side ts, (M.decl P).session ch = some (q, side, ts)) →
       20 ∈ rowsOfText P) := by
     rintro ⟨ch, q, side, ts, h⟩
