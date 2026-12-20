@@ -286,4 +286,13 @@ theorem f1_bGuarantees {M : CodeModel} {p : String} {head lbl ch : Nat} {qlab : 
   · refine ⟨fun i c d hi => (hno_switch i c d hi).elim,
       fun i c c' d hi => (hno_spawn i c c' d hi).elim⟩
 
+  · intro i c m ch r a hi
+    rcases hform i _ hi with heq | ⟨dd, _rd, heq⟩ | ⟨cell, w, heq⟩ | ⟨m2, heq, -, -⟩ | heq |
+      ⟨pc, n, cell, w, sc, ds, heq, -⟩ | ⟨l0, v, heq⟩ | ⟨cell, w, heq⟩ | ⟨l, heq⟩ | ⟨l, heq⟩
+    · cases heq
+      exact hndf
+    all_goals cases heq
+  · intro d b hb
+    rw [hbudget d] at hb
+    cases hb
 end Gabbro.Core.Goal.M1.FamB
