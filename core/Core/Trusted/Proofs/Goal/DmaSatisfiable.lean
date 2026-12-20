@@ -285,7 +285,9 @@ theorem dmaLiveEx_cases {i : Nat} {e : Ev} (h : dmaLiveEx.event i = some e) :
 theorem temporal_drain_erfuellbar :
     ∃ x : Execution, ∀ i l w h e, x.event i = some (.drainDev l) →
       newestDevWriteAt x.event l w i h e → x.LiveAt w h.base h.gen ∧
-      ¬ x.EndedBefore h.base h.gen i := by
+      ¬ x.EndedBefore h.base h.gen i ∧
+      ¬ ∃ k, Hb x w k ∧ k < i ∧ x.Loses e.ctx h k ∧
+        (h.write = false ∨ ∀ g, k ≤ g → g < i → ¬ x.Gives e.ctx h g) := by
   exact ⟨emptyEx, fun i l w h e hi => by cases hi⟩
 
 /-- The drain-liveness conjunct of `Temporal` can fail: the drained entry's cell was freed before
@@ -293,7 +295,9 @@ theorem temporal_drain_erfuellbar :
 theorem temporal_drain_refutable :
     ∃ x : Execution, ¬ ∀ i l w h e, x.event i = some (.drainDev l) →
       newestDevWriteAt x.event l w i h e → x.LiveAt w h.base h.gen ∧
-      ¬ x.EndedBefore h.base h.gen i := by
+      ¬ x.EndedBefore h.base h.gen i ∧
+      ¬ ∃ k, Hb x w k ∧ k < i ∧ x.Loses e.ctx h k ∧
+        (h.write = false ∨ ∀ g, k ≤ g → g < i → ¬ x.Gives e.ctx h g) := by
   refine ⟨dmaLiveEx, fun hT => ?_⟩
   have hnew : newestDevWriteAt dmaLiveEx.event 0 1 3 ⟨0, 0, true⟩
       { ctx := 0, kind := .write, loc := 0, order := .rlx, value := 1, rf := none, width := 1,
@@ -317,7 +321,7 @@ theorem temporal_drain_refutable :
       · cases hkEv
       · cases hkEv
       · exact absurd hk2 (by omega)
-  obtain ⟨-, hne⟩ := hT 3 0 1 ⟨0, 0, true⟩ _ rfl hnew
+  obtain ⟨-, hne, -⟩ := hT 3 0 1 ⟨0, 0, true⟩ _ rfl hnew
   exact hne ⟨2, by omega, Or.inl ⟨0, ⟨0, 0, true⟩, 0, 0, rfl, rfl, rfl⟩⟩
 
 end Gabbro.Core.Goal
