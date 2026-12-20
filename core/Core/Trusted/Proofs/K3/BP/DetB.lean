@@ -23,9 +23,10 @@ def bPhase (t : TCtl) : Nat :=
   match t.owed with
   | none => if t.pc = 3 then 0 else if t.pc = 4 then 3 else 6
   | some p =>
-    if p.ins = .const 0 0 then (if p.ticked then 2 else 1)
-    else if t.pc = 3 then (if p.ticked then 8 else 7)
-    else if p.ticked then 5 else 4
+    match p.ins with
+    | .const _ _ => if p.ticked then 2 else 1
+    | _ => if t.pc = 3 then (if p.ticked then 8 else 7)
+      else if p.ticked then 5 else 4
 
 /-- Two controls are phase-related when they stand in the same phase, or one stands before an
     invisible silent step (`0` before the write, `6` before the jump) and the other has already
@@ -81,7 +82,7 @@ theorem bInvD_phase {hw : Hw} {t : TCtl} (ht : BInvD hw t) :
   · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨p, h0, hins, htk,
       hpc, by simp only [bPhase, h0, hins, hpc, htk] <;> rfl⟩)))))))
   · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨p, h0, hins, htk,
-      hpc, by simp only [bPhase, h0, hins, hpc, htk] <;> rfl⟩))))))))
+      hpc, by simp only [bPhase, h0, hins, hpc, htk] <;> rfl⟩)))))))
   · exact Or.inr (Or.inl ⟨p, h0, hins, htk, hpc,
       by simp only [bPhase, h0, hins, hpc, htk] <;> rfl⟩)
   · exact Or.inr (Or.inr (Or.inl ⟨p, h0, hins, htk, hpc,
