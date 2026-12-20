@@ -133,10 +133,11 @@ theorem outsideStep_congr {decl : Decl} {hw : Hw} {a b : State} (h : coreEquivSt
           exact hlay cell hcellb hlive hgen hle hlt
     · exact ⟨hval.1, fun hk => by rw [← hword]; exact hval.2 hk⟩
   · cases hout
-  · refine ⟨?_, hout.2.1, hout.2.2⟩
-    rw [← hstarted]; exact hout.1
-  · obtain ⟨hdecl, houtd, husable, hauth, hdev⟩ := hout
-    refine ⟨hdecl, houtd, ?_, hauth, hdev⟩
+  · refine ⟨?_, hout.2.1, hout.2.2.1, fun hr hf => ?_⟩
+    · rw [← hstarted]; exact hout.1
+    · rw [← hreceived, ← haskedBy]; exact hout.2.2.2 hr hf
+  · obtain ⟨hdecl, husable, hauth, hdev⟩ := hout
+    refine ⟨hdecl, ?_, hauth, hdev⟩
     simp only [Usable] at husable
     obtain ⟨h1, cell, hc1, hc2, hc3⟩ := husable
     exact ⟨by rw [← hheld]; exact h1, cell, by rw [← hcells]; exact hc1, hc2, hc3⟩
@@ -161,8 +162,8 @@ theorem outsideStep_congr {decl : Decl} {hw : Hw} {a b : State} (h : coreEquivSt
   · cases hout
   · exact hout
   · cases hout
-  · obtain ⟨hdecl, houtd, husable, hdev⟩ := hout
-    refine ⟨hdecl, houtd, ?_, hdev⟩
+  · obtain ⟨hdecl, husable, hdev⟩ := hout
+    refine ⟨hdecl, ?_, hdev⟩
     simp only [Usable] at husable
     obtain ⟨h1, cell, hc1, hc2, hc3⟩ := husable
     exact ⟨by rw [← hheld]; exact h1, cell, by rw [← hcells]; exact hc1, hc2, hc3⟩
