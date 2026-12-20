@@ -231,7 +231,10 @@ theorem f1_bGuarantees {M : CodeModel} {p : String} {head lbl ch : Nat} {qlab : 
       ⟨pc, n, cell, w, sc, ds, heq, -⟩ | ⟨l0, v, heq⟩ | ⟨cell, w, heq⟩ | ⟨l, heq⟩ | ⟨l, heq⟩ <;> cases heq
   · refine ⟨fun i hh e a d hi => (hno_access i hh e a d hi).elim,
       fun i c hh d shp hi => (hno_free i c hh d shp hi).elim,
-      fun i c hh hi => (hno_erase i c hh hi).elim, ?_⟩
+      fun i c hh hi => (hno_erase i c hh hi).elim, ?_,
+      fun i h e hi => (hno_devWrite i h e hi).elim,
+      fun i c base size gen owner label kind purpose dur ly shp hi =>
+        (hno_alloc i c base size gen owner label kind purpose dur ly shp hi).elim⟩
     intro i c base size gen owner label kind purpose dur ly shp hi
     exact (hno_alloc i c base size gen owner label kind purpose dur ly shp hi).elim
   · intro ch ts hts
@@ -255,7 +258,9 @@ theorem f1_bGuarantees {M : CodeModel} {p : String} {head lbl ch : Nat} {qlab : 
       fun j c c' hs hi => (hno_preempt j c c' hs hi).elim⟩
   · intro i j c c' l r r' hi
     exact (hno_lockAcquire i c l r hi).elim
-  · refine ⟨fun i j hh e a d c hh' hi => (hno_access i hh e a d hi).elim, ?_, ?_, ?_⟩
+  · refine ⟨fun i j hh e a d c hh' hi => (hno_access i hh e a d hi).elim, ?_, ?_, ?_,
+      fun i j h e c h' hi _ _ _ => (hno_devWrite i h e hi).elim,
+      fun i j l w h' e' c h _ _ hnew _ => (hno_devWrite w h' e' hnew.1).elim⟩
     · intro i j e l _ _ _ _ hi hlm
       rcases hform i e hi with heq | ⟨dd, _rd, heq⟩ | ⟨cell, w, heq⟩ | ⟨m, heq, -, -⟩ | heq |
         ⟨pc, n, cell, w, sc, ds, heq, -⟩ | ⟨l0, v, heq⟩ | ⟨cell, w, heq⟩ | ⟨l2, heq⟩ | ⟨l, heq⟩ <;>
