@@ -748,7 +748,7 @@ theorem witBStages {t : TCtl} {sh : Shadow Nat} {evs : List (Nat × Ev)} {u : TC
         simp only [show List.range 2 = [0, 1] from rfl, Shadow.plantTo, Shadow.empty, Ev.ctx,
           List.foldl_cons, List.foldl_nil, hev0, hev1, Ev.shapeCarrying, Ev.shapeContrib, hrecv,
           show decide ((1 : Nat) ≠ 0) = true from rfl]
-        rw [if_pos (Nat.le_refl 0), if_pos (show (0 + 1 : Nat) ≤ 1 by decide)]
+        rfl
       refine ih (Or.inr (Or.inl ⟨rfl, ⟨_, rfl, rfl, rfl⟩, ?_, rfl⟩))
       simp only [ShadowVisits.clearFor, Shadow.step, Instr.flow, Shadow.inAns, Shadow.ctlAns,
         Shadow.at, hplant, tookB, freeLabB, Instr.memWords, Instr.memAddr]
