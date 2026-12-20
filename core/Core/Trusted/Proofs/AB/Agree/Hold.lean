@@ -172,19 +172,19 @@ theorem agree_holdWithin {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : R
         subst htK'
         have := hKnot _ het
         cases this
-    have hheld := held_forward hld hres hri (by omega : i < K + 1) (by omega) hnc' hnr'
+    have hheld := held_forward hld (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic) hri (by omega : i < K + 1) (by omega) hnc' hnr'
     -- no acquisition of the lock between `i` and `K`
     have hnoacq : ∀ a, i + 1 ≤ a → a < i + 1 + (K - i) → ∀ c' r', run[a]? ≠ some (.lockAcquire c' l r') := by
       intro a h1 h2 c' r' ha
       have hal : a < run.length := (List.getElem?_eq_some_iff.mp ha).1
-      have hfa := held_forward hld hri (by omega : i < a) (Nat.le_of_lt hal)
+      have hfa := held_forward hld (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic) hri (by omega : i < a) (Nat.le_of_lt hal)
         (fun t t1 t2 => hnc' t t1 (by omega)) (fun t t1 t2 => hnr' t t1 (by omega))
       have hd := allSteps_at hld hal
       rw [List.getElem?_eq_getElem hal] at ha
       rw [Option.some.inj ha] at hd
       rw [hd.2.1] at hfa
       cases hfa
-    have hstab := acquired_stable (State.empty dom dR) run l (i + 1) hres (K - i) (by omega) hnoacq
+    have hstab := acquired_stable (State.empty dom dR) run l (i + 1) (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic) (K - i) (by omega) hnoacq
     rw [show i + 1 + (K - i) = K + 1 by omega] at hstab
     have hacq : ((State.empty dom dR).after (run.take (i + 1))).acquiredAt l =
           ((State.empty dom dR).after (run.take i)).archElapsed dm0 ∧
