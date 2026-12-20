@@ -1,6 +1,9 @@
 module
 
 public import Core.Trusted.Proofs.AB.Run.Theorem
+public import Core.Trusted.Proofs.AB.NoLeakParts
+public import Core.Trusted.Proofs.AB.Runtime.Alloc
+public import Core.Trusted.Proofs.AB.Runtime.Lock
 public import Core.Trusted.Axiomatic.Secrecy
 public import Core.Trusted.Axiomatic.Reach
 
@@ -55,6 +58,150 @@ theorem agree_reach {decl : Decl} {dom : Ctx → Domain} {run : Run} (h : ReachK
   subst hstep
   generalize run[i] = r at h'
   cases r <;> first | exact h' | trivial
+
+/-- A live cell after one step was already there with the same generation before it, or the
+    step is the allocation that created it at that base. -/
+theorem cells_before_of_after {s : State} {r : Step} {loc : Nat} {cell : Cell}
+    (h : (Step.apply s r).cells loc = some cell) (hlive : cell.state = .live) :
+    (∃ cell0, s.cells loc = some cell0 ∧ cell0.gen = cell.gen ∧ cell0.state = .live) ∨
+    (∃ c₂ sz lb kd p du ly ex shp, r = .alloc c₂ loc sz lb kd p du ly ex shp ∧
+      (s.cells loc).elim 0 (fun c0 => c0.gen + 1) = cell.gen) := by
+  cases ht : touchesCells r with
+  | false =>
+    rw [apply_cells_other _ _ ht] at h
+    exact Or.inl ⟨cell, h, rfl, hlive⟩
+  | true =>
+    cases r with
+    | alloc c b sz lb kd p du ly ex shp =>
+      rw [apply_alloc_cells] at h
+      split at h
+      · next hb =>
+        subst hb
+        cases h
+        exact Or.inr ⟨c, sz, lb, kd, p, du, ly, ex, shp, rfl, rfl⟩
+      · exact Or.inl ⟨cell, h, rfl, hlive⟩
+    | free c via dur shp =>
+      rw [apply_free_cells] at h
+      split at h
+      · next hb =>
+        cases hc : s.cells via.loc with
+        | none =>
+          rw [hc] at h
+          cases h
+        | some cell' =>
+          rw [hc] at h
+          cases h
+          cases hlive
+      · exact Or.inl ⟨cell, h, rfl, hlive⟩
+    | quarantine c via =>
+      rw [apply_quarantine_cells] at h
+      split at h
+      · next hb =>
+        cases hc : s.cells via.loc with
+        | none =>
+          rw [hc] at h
+          cases h
+        | some cell' =>
+          rw [hc] at h
+          cases h
+          cases hlive
+      · exact Or.inl ⟨cell, h, rfl, hlive⟩
+    | revoke c via =>
+      rw [apply_revoke_cells] at h
+      split at h
+      · next hb =>
+        cases hc : s.cells via.loc with
+        | none =>
+          rw [hc] at h
+          cases h
+        | some cell' =>
+          rw [hc] at h
+          cases h
+          cases hlive
+      · exact Or.inl ⟨cell, h, rfl, hlive⟩
+    | crash =>
+      rw [apply_crash_cells] at h
+      cases hc : s.cells loc with
+      | none =>
+        rw [hc] at h
+        cases h
+      | some cell' =>
+        rw [hc] at h
+        cases h
+        cases hlive
+    | _ => cases ht
+
+/-- The creator of a live cell recorded at `i` allocated it in the reading, by that
+    context and with that generation. -/
+theorem creator_reading_alloc {dom : Ctx → Domain} {run : Run} :
+    ∀ {i : Nat}, i ≤ run.length → ∀ {c : Ctx} {via : Cap},
+      ((State.empty dom dR).after (run.take i)).creator via.loc via.gen = c →
+      (∃ cell, ((State.empty dom dR).after (run.take i)).cells via.loc = some cell ∧
+        cell.gen = via.gen ∧ cell.state = .live) →
+      ∃ a size owner label kind purpose dur ly shp, a < i ∧
+        (readX dom dR run).event a =
+          some (.alloc c via.loc size via.gen owner label kind purpose dur ly shp) := by
+  intro i
+  induction i with
+  | zero =>
+    intro _ c via _ hcell
+    obtain ⟨cell, hcell, -, -⟩ := hcell
+    cases hcell
+  | succ i ih =>
+    intro hi c via hcr hcell
+    have hnl : i < run.length := by omega
+    obtain ⟨cell, hcell, hgen, hlive⟩ := hcell
+    rw [after_succ _ run hnl] at hcr hcell
+    have halloc_ev : ∀ {c₂ : Ctx} {sz : Nat} {lb : Label} {kd : Kind} {p du : Nat}
+        {ly : Nat → Option (Nat × Nat)} {ex : Bool} {shp : Nat},
+        run[i]? = some (.alloc c₂ via.loc sz lb kd p du ly ex shp) →
+        (((State.empty dom dR).after (run.take i)).cells via.loc).elim 0
+          (fun c0 => c0.gen + 1) = via.gen → c₂ = c →
+        ∃ a size owner label kind purpose dur ly shp, a < i + 1 ∧
+          (readX dom dR run).event a =
+            some (.alloc c via.loc size via.gen owner label kind purpose dur ly shp) := by
+      intro c₂ sz lb kd p du ly ex shp hri helim hc2
+      refine ⟨i, sz, ((State.empty dom dR).after (run.take i)).dom c₂, lb, toCellKind kd ex, p, du, ly,
+        shp, by omega, ?_⟩
+      subst hc2
+      show (readRun (State.empty dom dR) [] run)[i]? =
+        some (.alloc c via.loc sz via.gen
+          (((State.empty dom dR).after (run.take i)).dom c) lb (toCellKind kd ex) p du ly shp)
+      rw [reading_at_step hri]
+      simp only [readStep, helim]
+    rcases apply_creator ((State.empty dom dR).after (run.take i)) run[i] via.loc via.gen with
+      hleft | ⟨c₂, s₂, lb₂, kd₂, p₂, du₂, ly₂, ex₂, shp₂, hr, helim⟩
+    · -- creator before the step, and the cell was already there or the step created it
+      have hcri : ((State.empty dom dR).after (run.take i)).creator via.loc via.gen = c :=
+        hleft.symm.trans hcr
+      rcases cells_before_of_after hcell hlive with ⟨cell0, hc0, hg0, hl0⟩ |
+        ⟨c₂, sz, lb, kd, p, du, ly, ex, shp, hr, helim⟩
+      · exact ih (by omega) hcri ⟨cell0, hc0, hg0.trans hgen, hl0⟩
+      · have hri : run[i]? = some (.alloc c₂ via.loc sz lb kd p du ly ex shp) := by
+          rw [List.getElem?_eq_getElem hnl, hr]
+        have hc2 : c₂ = c := by
+          have hcc : (Step.apply ((State.empty dom dR).after (run.take i))
+              (Step.alloc c₂ via.loc sz lb kd p du ly ex shp)).creator via.loc via.gen = c₂ := by
+            show (if via.loc = via.loc ∧ via.gen =
+                (((State.empty dom dR).after (run.take i)).cells via.loc).elim 0
+                  (fun c0 => c0.gen + 1) then c₂ else _) = c₂
+            rw [if_pos ⟨rfl, helim.symm⟩]
+          rw [← hr] at hcc
+          exact hcc.symm.trans hcr
+        exact halloc_ev hri helim hc2
+    · -- the step is the creating allocation
+      have hri : run[i]? = some (.alloc c₂ via.loc s₂ lb₂ kd₂ p₂ du₂ ly₂ ex₂ shp₂) := by
+        rw [List.getElem?_eq_getElem hnl, hr]
+      have hc2 : c₂ = c := by
+        have hcc : (Step.apply ((State.empty dom dR).after (run.take i))
+            (Step.alloc c₂ via.loc s₂ lb₂ kd₂ p₂ du₂ ly₂ ex₂ shp₂)).creator via.loc via.gen = c₂ := by
+          show (if via.loc = via.loc ∧ via.gen =
+              (((State.empty dom dR).after (run.take i)).cells via.loc).elim 0
+                (fun c0 => c0.gen + 1) then c₂ else _) = c₂
+          rw [if_pos ⟨rfl, helim.symm⟩]
+        rw [← hr] at hcc
+        exact hcc.symm.trans hcr
+      exact halloc_ev hri helim hc2
 
 /-- Every access of the reading of a memory-safe run goes to a slot its cell declares, with its type and
     width. -/
