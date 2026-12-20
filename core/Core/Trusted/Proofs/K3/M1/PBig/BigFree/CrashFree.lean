@@ -32,7 +32,7 @@ theorem inv_crashFree {u : CSys}
       subst hb
       exact ⟨c0, rfl, rfl⟩
   refine ⟨?_, ?_, ?_, ?_, hu.startDom, ?_, ?_, ?_, hu.durRegion, ?_, ?_, ?_, ?_, ?_, ?_,
-    ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+    ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · intro c'
     rfl
   · refine ⟨fun c _ => rfl, fun _ => rfl, ?_⟩
@@ -200,5 +200,8 @@ theorem inv_crashFree {u : CSys}
   · exact hu.shapeLab
 
   · rfl
+  · intro b cell hb
+    obtain ⟨c0, hc0, rfl⟩ := hfreed b cell hb
+    exact hu.creator0 b c0 hc0
 
 end Gabbro.Core.Goal.M1
