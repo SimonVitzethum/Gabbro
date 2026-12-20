@@ -91,8 +91,7 @@ theorem xErase_ends : ∀ f base gen, xErase.Ends f base gen → f = 2 ∧ base 
 theorem xErase_noLoses : ∀ c h l, l ≠ 2 ∧ l ≠ 3 → ¬ xErase.Loses c h l := by
   intro c h l hl2 hL
   simp only [Execution.Loses] at hL
-  rcases hL with ⟨d, a, _, heq⟩ | ⟨d, _, heq⟩ | heq | heq | heq | heq | heq | heq | ⟨_, _, heq⟩ | ⟨d, heq⟩
-  rcases hL with ⟨d, a, _, heq⟩ | ⟨d, _, heq⟩ | heq | heq | ⟨_, heq, -, -⟩ | heq | heq | ⟨_, _, heq⟩ | ⟨d, heq⟩
+  rcases hL with ⟨d, a, _, heq⟩ | ⟨d, _, heq⟩ | heq | heq | ⟨_, heq, -, -⟩ | heq | heq | heq | heq | ⟨_, _, heq⟩ | ⟨d, heq⟩
   · rcases xErase_mem_cases (xErase_mem_of heq) with h | h | h | h <;> cases h
   · rcases xErase_cases l _ heq with ⟨h1, he⟩ | ⟨h1, he⟩ | ⟨h1, he⟩ | ⟨h1, he⟩
     · cases he
@@ -237,20 +236,16 @@ theorem xErase_disjointRace : Disjoint xErase ∧ RaceFree xErase := by
         rcases hc with ⟨h, _⟩ | ⟨_, heq2⟩ | ⟨_, heq2⟩ | ⟨_, heq2⟩
         · exact h
         · cases heq2
+        · cases heq2
+        · cases heq2
       have hb0 : b = 0 := by
         have hc := xErase_cases b _ heq'
+        rcases hc with ⟨h, _⟩ | ⟨_, heq2⟩ | ⟨_, heq2⟩ | ⟨_, heq2⟩
+        · exact h
+        · cases heq2
+        · cases heq2
+        · cases heq2
       exact absurd (ha0.trans hb0.symm) hne
-  · intro i j h1 e1 a1 d1 h2 e2 a2 d2 hi hj hctx hlo hwr hat
-    obtain ⟨c, dur, _, _, heq⟩ := ha
-    obtain ⟨c', dur', _, _, heq'⟩ := hb
-    have ha0 : a = 0 := by
-      have hc := xErase_cases a _ heq
-      rcases hc with ⟨h, _⟩ | ⟨_, heq2⟩ | ⟨_, heq2⟩ | ⟨_, heq2⟩
-      · exact h
-      · cases heq2
-    have hb0 : b = 0 := by
-      have hc := xErase_cases b _ heq'
-    exact absurd (ha0.trans hb0.symm) hne
   · refine ⟨?_, ?_, ?_⟩
     intro i j h1 e1 a1 d1 h2 e2 a2 d2 hi hj hctx hlo hwr hat
     have hi1 : i = 1 := by

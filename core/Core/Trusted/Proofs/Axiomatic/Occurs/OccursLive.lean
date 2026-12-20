@@ -51,7 +51,10 @@ theorem occursNoShare (s c d : Nat) (h : Handle) (shp : Nat) : occursX.event s �
 
 theorem liveH0at11 : occursX.LiveAt 11 100 0 := by
   refine ⟨1, 1, 0, 0, .data, 0, ?_, ?_,
-    fun ⟨k, hk, hak, _⟩ => by have := uniqCrash k hk; subst this; exact absurd (occursHbForward _ _ hak) (by omega), ?_⟩
+    fun ⟨k, hk, hak, _⟩ => by
+      rcases hk with hk | hk
+      · have h0 := uniqCrash k hk; subst h0; exact absurd (occursHbForward _ _ hak) (by omega)
+      · have h0 := uniqCrashWarm k hk; subst h0; exact absurd (occursHbForward _ _ hak) (by omega), ?_⟩
   · exact Or.inl ⟨0, 0, _, _, rfl⟩
   · exact Hb.po ⟨by decide, _, _, rfl, rfl, rfl, rfl, rfl⟩
   · intro f hf
@@ -64,7 +67,10 @@ theorem liveH0at11 : occursX.LiveAt 11 100 0 := by
 
 theorem liveH0at12 : occursX.LiveAt 12 100 0 := by
   refine ⟨1, 1, 0, 0, .data, 0, ?_, ?_,
-    fun ⟨k, hk, hak, _⟩ => by have := uniqCrash k hk; subst this; exact absurd (occursHbForward _ _ hak) (by omega), ?_⟩
+    fun ⟨k, hk, hak, _⟩ => by
+      rcases hk with hk | hk
+      · have h0 := uniqCrash k hk; subst h0; exact absurd (occursHbForward _ _ hak) (by omega)
+      · have h0 := uniqCrashWarm k hk; subst h0; exact absurd (occursHbForward _ _ hak) (by omega), ?_⟩
   · exact Or.inl ⟨0, 0, _, _, rfl⟩
   · exact Hb.po ⟨by decide, _, _, rfl, rfl, rfl, rfl, rfl⟩
   · intro f hf
@@ -77,7 +83,10 @@ theorem liveH0at12 : occursX.LiveAt 12 100 0 := by
 
 theorem liveH0at15 : occursX.LiveAt 15 100 0 := by
   refine ⟨1, 1, 0, 0, .data, 0, ?_, ?_,
-    fun ⟨k, hk, hak, _⟩ => by have := uniqCrash k hk; subst this; exact absurd (occursHbForward _ _ hak) (by omega), ?_⟩
+    fun ⟨k, hk, hak, _⟩ => by
+      rcases hk with hk | hk
+      · have h0 := uniqCrash k hk; subst h0; exact absurd (occursHbForward _ _ hak) (by omega)
+      · have h0 := uniqCrashWarm k hk; subst h0; exact absurd (occursHbForward _ _ hak) (by omega), ?_⟩
   · exact Or.inl ⟨0, 0, _, _, rfl⟩
   · exact Hb.po ⟨by decide, _, _, rfl, rfl, rfl, rfl, rfl⟩
   · intro f hf
@@ -90,7 +99,10 @@ theorem liveH0at15 : occursX.LiveAt 15 100 0 := by
 
 theorem liveH0at34 : occursX.LiveAt 34 100 0 := by
   refine ⟨1, 1, 0, 0, .data, 0, ?_, ?_,
-    fun ⟨k, hk, hak, _⟩ => by have := uniqCrash k hk; subst this; exact absurd (occursHbForward _ _ hak) (by omega), ?_⟩
+    fun ⟨k, hk, hak, _⟩ => by
+      rcases hk with hk | hk
+      · have h0 := uniqCrash k hk; subst h0; exact absurd (occursHbForward _ _ hak) (by omega)
+      · have h0 := uniqCrashWarm k hk; subst h0; exact absurd (occursHbForward _ _ hak) (by omega), ?_⟩
   · exact Or.inl ⟨0, 0, _, _, rfl⟩
   · exact Hb.po ⟨by decide, _, _, rfl, rfl, rfl, rfl, rfl⟩
   · intro f hf
@@ -103,7 +115,10 @@ theorem liveH0at34 : occursX.LiveAt 34 100 0 := by
 
 theorem liveHeAt13 : occursX.LiveAt 13 180 0 := by
   refine ⟨6, 1, 0, 0, .data, 0, ?_, ?_,
-    fun ⟨k, hk, hak, _⟩ => by have := uniqCrash k hk; subst this; exact absurd (occursHbForward _ _ hak) (by omega), ?_⟩
+    fun ⟨k, hk, hak, _⟩ => by
+      rcases hk with hk | hk
+      · have h0 := uniqCrash k hk; subst h0; exact absurd (occursHbForward _ _ hak) (by omega)
+      · have h0 := uniqCrashWarm k hk; subst h0; exact absurd (occursHbForward _ _ hak) (by omega), ?_⟩
   · exact Or.inl ⟨0, 0, _, _, rfl⟩
   · exact Hb.po ⟨by decide, _, _, rfl, rfl, rfl, rfl, rfl⟩
   · intro f hf
@@ -116,7 +131,10 @@ theorem liveHeAt13 : occursX.LiveAt 13 180 0 := by
 
 theorem liveH1at14 : occursX.LiveAt 14 116 0 := by
   refine ⟨2, 1, 0, 0, .data, 0, ?_, ?_,
-    fun ⟨k, hk, hak, _⟩ => by have := uniqCrash k hk; subst this; exact absurd (occursHbForward _ _ hak) (by omega), ?_⟩
+    fun ⟨k, hk, hak, _⟩ => by
+      rcases hk with hk | hk
+      · have h0 := uniqCrash k hk; subst h0; exact absurd (occursHbForward _ _ hak) (by omega)
+      · have h0 := uniqCrashWarm k hk; subst h0; exact absurd (occursHbForward _ _ hak) (by omega), ?_⟩
   · exact Or.inl ⟨0, 0, _, _, rfl⟩
   · exact Hb.po ⟨by decide, _, _, rfl, rfl, rfl, rfl, rfl⟩
   · intro f hf
@@ -129,7 +147,10 @@ theorem liveH1at14 : occursX.LiveAt 14 116 0 := by
 
 theorem liveHkeyAt15 : occursX.LiveAt 15 300 0 := by
   refine ⟨9, 1, 0, 0, .key, 5, ?_, ?_,
-    fun ⟨k, hk, hak, _⟩ => by have := uniqCrash k hk; subst this; exact absurd (occursHbForward _ _ hak) (by omega), ?_⟩
+    fun ⟨k, hk, hak, _⟩ => by
+      rcases hk with hk | hk
+      · have h0 := uniqCrash k hk; subst h0; exact absurd (occursHbForward _ _ hak) (by omega)
+      · have h0 := uniqCrashWarm k hk; subst h0; exact absurd (occursHbForward _ _ hak) (by omega), ?_⟩
   · exact Or.inl ⟨0, 0, _, _, rfl⟩
   · exact Hb.po ⟨by omega, _, _, rfl, rfl, rfl, rfl, rfl⟩
   · intro f hf
@@ -142,7 +163,10 @@ theorem liveHkeyAt15 : occursX.LiveAt 15 300 0 := by
 
 theorem liveHkeyAt16 : occursX.LiveAt 16 300 0 := by
   refine ⟨9, 1, 0, 0, .key, 5, ?_, ?_,
-    fun ⟨k, hk, hak, _⟩ => by have := uniqCrash k hk; subst this; exact absurd (occursHbForward _ _ hak) (by omega), ?_⟩
+    fun ⟨k, hk, hak, _⟩ => by
+      rcases hk with hk | hk
+      · have h0 := uniqCrash k hk; subst h0; exact absurd (occursHbForward _ _ hak) (by omega)
+      · have h0 := uniqCrashWarm k hk; subst h0; exact absurd (occursHbForward _ _ hak) (by omega), ?_⟩
   · exact Or.inl ⟨0, 0, _, _, rfl⟩
   · exact Hb.po ⟨by omega, _, _, rfl, rfl, rfl, rfl, rfl⟩
   · intro f hf
@@ -155,7 +179,10 @@ theorem liveHkeyAt16 : occursX.LiveAt 16 300 0 := by
 
 theorem liveHpAt18 : occursX.LiveAt 18 212 0 := by
   refine ⟨8, 1, 0, 0, .data, 0, ?_, ?_,
-    fun ⟨k, hk, hak, _⟩ => by have := uniqCrash k hk; subst this; exact absurd (occursHbForward _ _ hak) (by omega), ?_⟩
+    fun ⟨k, hk, hak, _⟩ => by
+      rcases hk with hk | hk
+      · have h0 := uniqCrash k hk; subst h0; exact absurd (occursHbForward _ _ hak) (by omega)
+      · have h0 := uniqCrashWarm k hk; subst h0; exact absurd (occursHbForward _ _ hak) (by omega), ?_⟩
   · exact Or.inl ⟨0, 0, _, _, rfl⟩
   · exact Hb.po ⟨by decide, _, _, rfl, rfl, rfl, rfl, rfl⟩
   · intro f hf
@@ -168,7 +195,10 @@ theorem liveHpAt18 : occursX.LiveAt 18 212 0 := by
 
 theorem liveHqat19 : occursX.LiveAt 19 132 0 := by
   refine ⟨3, 1, 0, 0, .data, 0, ?_, ?_,
-    fun ⟨k, hk, hak, _⟩ => by have := uniqCrash k hk; subst this; exact absurd (occursHbForward _ _ hak) (by omega), ?_⟩
+    fun ⟨k, hk, hak, _⟩ => by
+      rcases hk with hk | hk
+      · have h0 := uniqCrash k hk; subst h0; exact absurd (occursHbForward _ _ hak) (by omega)
+      · have h0 := uniqCrashWarm k hk; subst h0; exact absurd (occursHbForward _ _ hak) (by omega), ?_⟩
   · exact Or.inl ⟨0, 0, _, _, rfl⟩
   · exact Hb.po ⟨by decide, _, _, rfl, rfl, rfl, rfl, rfl⟩
   · intro f hf
@@ -181,7 +211,10 @@ theorem liveHqat19 : occursX.LiveAt 19 132 0 := by
 
 theorem liveHfAt20 : occursX.LiveAt 20 148 0 := by
   refine ⟨4, 1, 0, 0, .data, 0, ?_, ?_,
-    fun ⟨k, hk, hak, _⟩ => by have := uniqCrash k hk; subst this; exact absurd (occursHbForward _ _ hak) (by omega), ?_⟩
+    fun ⟨k, hk, hak, _⟩ => by
+      rcases hk with hk | hk
+      · have h0 := uniqCrash k hk; subst h0; exact absurd (occursHbForward _ _ hak) (by omega)
+      · have h0 := uniqCrashWarm k hk; subst h0; exact absurd (occursHbForward _ _ hak) (by omega), ?_⟩
   · exact Or.inl ⟨0, 0, _, _, rfl⟩
   · exact Hb.po ⟨by decide, _, _, rfl, rfl, rfl, rfl, rfl⟩
   · intro f hf
@@ -194,7 +227,10 @@ theorem liveHfAt20 : occursX.LiveAt 20 148 0 := by
 
 theorem liveHrAt21 : occursX.LiveAt 21 164 0 := by
   refine ⟨5, 1, 0, 0, .data, 0, ?_, ?_,
-    fun ⟨k, hk, hak, _⟩ => by have := uniqCrash k hk; subst this; exact absurd (occursHbForward _ _ hak) (by omega), ?_⟩
+    fun ⟨k, hk, hak, _⟩ => by
+      rcases hk with hk | hk
+      · have h0 := uniqCrash k hk; subst h0; exact absurd (occursHbForward _ _ hak) (by omega)
+      · have h0 := uniqCrashWarm k hk; subst h0; exact absurd (occursHbForward _ _ hak) (by omega), ?_⟩
   · exact Or.inl ⟨0, 0, _, _, rfl⟩
   · exact Hb.po ⟨by decide, _, _, rfl, rfl, rfl, rfl, rfl⟩
   · intro f hf
@@ -207,7 +243,10 @@ theorem liveHrAt21 : occursX.LiveAt 21 164 0 := by
 
 theorem liveH0at42 : occursX.LiveAt 42 100 0 := by
   refine ⟨1, 1, 0, 0, .data, 0, ?_, ?_,
-    fun ⟨k, hk, hak, _⟩ => by have := uniqCrash k hk; subst this; exact absurd (occursHbForward _ _ hak) (by omega), ?_⟩
+    fun ⟨k, hk, hak, _⟩ => by
+      rcases hk with hk | hk
+      · have h0 := uniqCrash k hk; subst h0; exact absurd (occursHbForward _ _ hak) (by omega)
+      · have h0 := uniqCrashWarm k hk; subst h0; exact absurd (occursHbForward _ _ hak) (by omega), ?_⟩
   · exact Or.inl ⟨0, 0, _, _, rfl⟩
   · exact Hb.po ⟨by decide, _, _, rfl, rfl, rfl, rfl, rfl⟩
   · intro f hf
@@ -220,7 +259,10 @@ theorem liveH0at42 : occursX.LiveAt 42 100 0 := by
 
 theorem liveH1at43 : occursX.LiveAt 43 116 0 := by
   refine ⟨2, 1, 0, 0, .data, 0, ?_, ?_,
-    fun ⟨k, hk, hak, _⟩ => by have := uniqCrash k hk; subst this; exact absurd (occursHbForward _ _ hak) (by omega), ?_⟩
+    fun ⟨k, hk, hak, _⟩ => by
+      rcases hk with hk | hk
+      · have h0 := uniqCrash k hk; subst h0; exact absurd (occursHbForward _ _ hak) (by omega)
+      · have h0 := uniqCrashWarm k hk; subst h0; exact absurd (occursHbForward _ _ hak) (by omega), ?_⟩
   · exact Or.inl ⟨0, 0, _, _, rfl⟩
   · exact Hb.po ⟨by decide, _, _, rfl, rfl, rfl, rfl, rfl⟩
   · intro f hf
@@ -233,7 +275,10 @@ theorem liveH1at43 : occursX.LiveAt 43 116 0 := by
 
 theorem liveHeAt44 : occursX.LiveAt 44 180 0 := by
   refine ⟨6, 1, 0, 0, .data, 0, ?_, ?_,
-    fun ⟨k, hk, hak, _⟩ => by have := uniqCrash k hk; subst this; exact absurd (occursHbForward _ _ hak) (by omega), ?_⟩
+    fun ⟨k, hk, hak, _⟩ => by
+      rcases hk with hk | hk
+      · have h0 := uniqCrash k hk; subst h0; exact absurd (occursHbForward _ _ hak) (by omega)
+      · have h0 := uniqCrashWarm k hk; subst h0; exact absurd (occursHbForward _ _ hak) (by omega), ?_⟩
   · exact Or.inl ⟨0, 0, _, _, rfl⟩
   · exact Hb.po ⟨by decide, _, _, rfl, rfl, rfl, rfl, rfl⟩
   · intro f hf
@@ -246,7 +291,10 @@ theorem liveHeAt44 : occursX.LiveAt 44 180 0 := by
 
 theorem liveH196at45 : occursX.LiveAt 45 196 0 := by
   refine ⟨7, 1, 0, 0, .data, 0, ?_, ?_,
-    fun ⟨k, hk, hak, _⟩ => by have := uniqCrash k hk; subst this; exact absurd (occursHbForward _ _ hak) (by omega), ?_⟩
+    fun ⟨k, hk, hak, _⟩ => by
+      rcases hk with hk | hk
+      · have h0 := uniqCrash k hk; subst h0; exact absurd (occursHbForward _ _ hak) (by omega)
+      · have h0 := uniqCrashWarm k hk; subst h0; exact absurd (occursHbForward _ _ hak) (by omega), ?_⟩
   · exact Or.inl ⟨0, 0, _, _, rfl⟩
   · exact Hb.po ⟨by decide, _, _, rfl, rfl, rfl, rfl, rfl⟩
   · intro f hf
@@ -259,7 +307,10 @@ theorem liveH196at45 : occursX.LiveAt 45 196 0 := by
 
 theorem liveHpAt46 : occursX.LiveAt 46 212 0 := by
   refine ⟨8, 1, 0, 0, .data, 0, ?_, ?_,
-    fun ⟨k, hk, hak, _⟩ => by have := uniqCrash k hk; subst this; exact absurd (occursHbForward _ _ hak) (by omega), ?_⟩
+    fun ⟨k, hk, hak, _⟩ => by
+      rcases hk with hk | hk
+      · have h0 := uniqCrash k hk; subst h0; exact absurd (occursHbForward _ _ hak) (by omega)
+      · have h0 := uniqCrashWarm k hk; subst h0; exact absurd (occursHbForward _ _ hak) (by omega), ?_⟩
   · exact Or.inl ⟨0, 0, _, _, rfl⟩
   · exact Hb.po ⟨by decide, _, _, rfl, rfl, rfl, rfl, rfl⟩
   · intro f hf
@@ -272,7 +323,10 @@ theorem liveHpAt46 : occursX.LiveAt 46 212 0 := by
 
 theorem liveHkeyAt47 : occursX.LiveAt 47 300 0 := by
   refine ⟨9, 1, 0, 0, .key, 5, ?_, ?_,
-    fun ⟨k, hk, hak, _⟩ => by have := uniqCrash k hk; subst this; exact absurd (occursHbForward _ _ hak) (by omega), ?_⟩
+    fun ⟨k, hk, hak, _⟩ => by
+      rcases hk with hk | hk
+      · have h0 := uniqCrash k hk; subst h0; exact absurd (occursHbForward _ _ hak) (by omega)
+      · have h0 := uniqCrashWarm k hk; subst h0; exact absurd (occursHbForward _ _ hak) (by omega), ?_⟩
   · exact Or.inl ⟨0, 0, _, _, rfl⟩
   · exact Hb.po ⟨by decide, _, _, rfl, rfl, rfl, rfl, rfl⟩
   · intro f hf
@@ -285,7 +339,10 @@ theorem liveHkeyAt47 : occursX.LiveAt 47 300 0 := by
 
 theorem liveH500at48 : occursX.LiveAt 48 500 0 := by
   refine ⟨10, 1, 0, 0, .data, 0, ?_, ?_,
-    fun ⟨k, hk, hak, _⟩ => by have := uniqCrash k hk; subst this; exact absurd (occursHbForward _ _ hak) (by omega), ?_⟩
+    fun ⟨k, hk, hak, _⟩ => by
+      rcases hk with hk | hk
+      · have h0 := uniqCrash k hk; subst h0; exact absurd (occursHbForward _ _ hak) (by omega)
+      · have h0 := uniqCrashWarm k hk; subst h0; exact absurd (occursHbForward _ _ hak) (by omega), ?_⟩
   · exact Or.inl ⟨0, 0, _, _, rfl⟩
   · exact Hb.po ⟨by decide, _, _, rfl, rfl, rfl, rfl, rfl⟩
   · intro f hf

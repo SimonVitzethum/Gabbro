@@ -38,22 +38,6 @@ def valueIn (l : Nat) (evs : List Ev) : Option Nat → Nat
 /-- The label, owner and kind A records for a cell, as B reads them. -/
 def cellKey (cell : Cell) : Nat × Nat × CellKind := (cell.label, cell.owner, toCellKind cell.kind cell.exec)
 
-/-- The value the update at the index gives its word: the value of a write or a fault; zero for none, an
-    allocation or an erasure. -/
-def valueIn (evs : List Ev) : Option Nat → Nat
-  | some u => match evs[u]? with
-    | some (.access _ e _ _) => e.value
-    | some (.devWrite _ e) => e.value
-    | some (.fault _ v) => v
-    | some (.allocFresh _ _ _ _ _ _ _ _ _ _ _ content) => content l
-    | some (.drainDev l') => ((lastWhere u (fun k => match evs[k]? with
-        | some (.devWrite _ e) => e.kind.writes && decide (e.loc = l')
-        | _ => false)).bind fun k => match evs[k]? with
-        | some (.devWrite _ e) => some e.value
-        | _ => none).getD 0
-    | _ => 0
-  | none => 0
-
 /-- Every word of A holds the value of the update it sees, and its durable contents the value of its durable
     update, under the durable region of A; and the cell A records at each base has the label of the last cell
     the events created there. -/
