@@ -85,7 +85,7 @@ theorem ends_actChoice_ne_endCtx {hw : Hw} {u : CSys} (hu : InvEnds u)
           (touchOf (u.ctl 0) (execCtlOf u.ref ((u.ctl 0).atJoin (elaborateText p_ends)) i) i))
         i.readsArrival) := by
     simp only [actChoice, hi]
-  intro vv dd cell w rd hcon
+  intro vv dd cell w rd shp hcon
   rw [hev] at hcon
   simp only [Option.some.injEq, CEv.act.injEq] at hcon
   obtain ⟨-, hstepEq, -⟩ := hcon
