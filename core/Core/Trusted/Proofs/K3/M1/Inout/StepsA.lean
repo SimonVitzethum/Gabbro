@@ -117,19 +117,50 @@ theorem cstep_inout_class {M : CodeModel} {txt : String} {base : Nat}
       · exact htakenLe
       · exact hmsgMem
       · refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
-          ⟨l, rfl⟩)))))))))
+          (Or.inl ⟨l, rfl⟩))))))))))
       · refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
-          ⟨l, rfl⟩)))))))))
-    · have href2 : InoutRefInv (Step.apply u.ref (.resetDev d)) :=
-        inoutRefInv_resetDev href d
-      refine ⟨⟨href2, hpcInv, hpcOther, hctlInvFull, hbaseCorr, haftInv, ?_, ?_, hsendCorr⟩,
-        ?_, allowed_emit_inout (base := base) (u := u) ?_⟩
-      · exact htakenLe
-      · exact hmsgMem
-      · refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (
-          Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (⟨d, rfl⟩)))))))))))
-      · refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (
-          Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (⟨d, rfl⟩)))))))))))
+          (Or.inl ⟨l, rfl⟩))))))))))
+    · have hfm : (declLines txt).filterMap (fun x => match x with
+          | .device dv c ps => some (dv, c, (paramsOf ps).normalize) | _ => none) = [] := by
+        by_contra hne
+        have key : ∀ (ys : List (Gabbro.Core.LibAB.Device × Ctx ×
+              Gabbro.Core.LibAB.DeviceParams))
+            (acc : List (Gabbro.Core.LibAB.Device × Ctx × Gabbro.Core.LibAB.DeviceParams)),
+            acc ≠ [] → ys.foldl (fun acc x => if acc.any (fun y => y.2.1 == x.2.1)
+              then acc else acc ++ [x]) acc ≠ [] := by
+          intro ys
+          induction ys with
+          | nil => intro acc hacc; exact hacc
+          | cons y ys ih =>
+            intro acc hacc
+            simp only [List.foldl_cons]
+            apply ih
+            split
+            · exact hacc
+            · simp [hacc]
+        obtain ⟨x, xs, hx⟩ := List.exists_cons_of_ne_nil hne
+        have hne2 : devicesOfText txt ≠ [] := by
+          show ((declLines txt).filterMap _).foldl _ _ ≠ []
+          rw [hx]
+          simp only [List.foldl_cons]
+          exact key xs [x] (by simp)
+        exact hne2 F.devicesF
+      have hdev : (M.decl txt).device d = false := by
+        show (declLines txt).any (fun l => match l with | .device _ c' _ => c' == d | _ => false) = false
+        by_contra htrue
+        obtain ⟨l, hl, hm⟩ := List.any_eq_true.mp htrue
+        cases l with
+        | device dv c' ps =>
+          have hmem : (dv, c', (paramsOf ps).normalize) ∈ (declLines txt).filterMap
+              (fun x => match x with
+                | .device dv c ps => some (dv, c, (paramsOf ps).normalize) | _ => none) :=
+            List.mem_filterMap.mpr ⟨.device dv c' ps, hl, rfl⟩
+          rw [hfm] at hmem
+          cases hmem
+        | _ => cases hm
+      have h1 : (M.decl txt).device d = true := houtStep.1
+      rw [hdev] at h1
+      cases h1
   | spec hfin hout hstarted hended hpcEq hwin htrans =>
     have hc0 := inout_ctx_eq_zero hu0 hstarted
     subst hc0

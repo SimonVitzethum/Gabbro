@@ -62,7 +62,7 @@ theorem ends_at1 {M : CodeModel} {h : Hw} :
   intro s r hr
   rcases hr with ⟨q, rfl⟩ | ⟨q, v, rfl⟩ | ⟨d0, _rd, rfl⟩ | ⟨cell, w, rfl⟩ |
     ⟨m, rfl, -, -⟩ | rfl | ⟨l, rfl⟩ | ⟨pc, n, cell, w, sc, ds, rfl⟩ | ⟨cell, w, rfl⟩ |
-    rfl <;> exact ⟨True.intro, True.intro, True.intro, True.intro, True.intro,
+    rfl | ⟨c, d, rfl⟩ <;> exact ⟨True.intro, True.intro, True.intro, True.intro, True.intro,
       True.intro, True.intro, True.intro, True.intro, True.intro⟩
 
 /-- No allowed step at `p_ends` flows down, releases undeclared or leaves the reach. -/
@@ -75,7 +75,7 @@ theorem ends_at2 {M : CodeModel} (hdev : ∀ c, deviceCtx p_ends c = false) :
   have hreach : ∀ c, (M.decl p_ends).reach c = none := fun c => ends_decl_reach_none c
   rcases hr with ⟨q, rfl⟩ | ⟨q, v, rfl⟩ | ⟨d0, _rd, rfl⟩ | ⟨cell, w, rfl⟩ |
     ⟨m, rfl, -, -⟩ | rfl | ⟨l, rfl⟩ | ⟨pc, n, cell, w, sc, ds, rfl⟩ | ⟨cell, w, rfl⟩ |
-    rfl
+    rfl | ⟨c, d, rfl⟩
   · refine ⟨True.intro, True.intro, ?_⟩
     intro rr hrreach
     change (M.decl p_ends).reach 0 = some rr at hrreach
@@ -98,6 +98,7 @@ theorem ends_at2 {M : CodeModel} (hdev : ∀ c, deviceCtx p_ends c = false) :
   · exact ⟨True.intro, True.intro, True.intro⟩
   · exact ⟨True.intro, True.intro, True.intro⟩
   · exact ⟨True.intro, True.intro, True.intro⟩
+  · exact ⟨True.intro, True.intro, True.intro⟩
 
 /-- The free-start A guarantees conjunct at `p_ends`. -/
 theorem k3m1_ends_aGuaranteesFree {M : CodeModel} (hE : M.elaborate = elaborateText) :
@@ -106,14 +107,18 @@ theorem k3m1_ends_aGuaranteesFree {M : CodeModel} (hE : M.elaborate = elaborateT
       s.durRegion = durableOfText p_ends → AdmissibleCtl (M.code p_ends) ctl →
     ∀ {es u}, ReachesBy (M.step p_ends h) ⟨s, ctl, fun _ => 0, []⟩ es u →
     M.AGuaranteesFrom p_ends h s es := by
-  intro h _ hf hc s ctl hs hdom hdurr hctl es u hr
+  intro h hrows hf hc s ctl hs hdom hdurr hctl es u hr
+  have hstable : h.stableHw = true := hrows.1 29 (by
+    rw [pEnds_rowsOf hE]
+    exact List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _
+      (List.mem_cons_of_mem _ List.mem_cons_self))))
   have hstepEq : M.step p_ends h =
       CStep (elaborateText p_ends) (Decl.ofText p_ends) h := by
     simp only [CodeModel.step, CodeModel.decl, ends_code_eq hE]
   rw [hstepEq] at hr
   have hinit : InvEndsFree ⟨s, ctl, fun _ => 0, []⟩ :=
     invEndsFree_init hE hs hdom (hdurr.trans pEnds_text.2.2.2.2) hctl
-  obtain ⟨-, -, hallowed⟩ := ends_class_reaches hf hc hinit hr
+  obtain ⟨-, -, hallowed⟩ := ends_class_reaches hf hc hstable hinit hr
   have hcells0 : ∀ l, s.cells l = none := fun l => congrFun hs.1 l
   have hdisj : DisjointRun s (emitted CEv.emit es) := by
     refine ⟨fun n _ b cell hcell => ?_, fun n _ b b' cell cell' hb _ => ?_⟩
@@ -121,7 +126,7 @@ theorem k3m1_ends_aGuaranteesFree {M : CodeModel} (hE : M.elaborate = elaborateT
         intro s r hr hcell l
         rcases hr with ⟨q, rfl⟩ | ⟨q, v, rfl⟩ | ⟨d0, _rd, rfl⟩ | ⟨cell, w, rfl⟩ |
           ⟨m, rfl, -, -⟩ | rfl | ⟨l', rfl⟩ | ⟨pc, n, cell, w, sc, ds, rfl⟩ |
-          ⟨cell, w, rfl⟩ | rfl <;>
+          ⟨cell, w, rfl⟩ | rfl | ⟨c, d, rfl⟩ <;>
           first
             | exact hcell l
             | (show (s.cells l).map (fun cell => { cell with state := CellState.freed }) =
@@ -134,7 +139,7 @@ theorem k3m1_ends_aGuaranteesFree {M : CodeModel} (hE : M.elaborate = elaborateT
         intro s r hr hcell l
         rcases hr with ⟨q, rfl⟩ | ⟨q, v, rfl⟩ | ⟨d0, _rd, rfl⟩ | ⟨cell, w, rfl⟩ |
           ⟨m, rfl, -, -⟩ | rfl | ⟨l', rfl⟩ | ⟨pc, n, cell, w, sc, ds, rfl⟩ |
-          ⟨cell, w, rfl⟩ | rfl <;>
+          ⟨cell, w, rfl⟩ | rfl | ⟨c, d, rfl⟩ <;>
           first
             | exact hcell l
             | (show (s.cells l).map (fun cell => { cell with state := CellState.freed }) =
@@ -167,33 +172,33 @@ theorem k3m1_ends_aGuaranteesFree {M : CodeModel} (hE : M.elaborate = elaborateT
     (fun d => ends_decl_budget_none d) (fun d => ends_decl_memLimit_none d)
     (fun l => ends_decl_holdLimit_none l) (fun w => ends_decl_recover_true w)
     (fun ch => ends_decl_protocol_none ch)
-    hallowed (ends_memorySafe_free hf hc hinit hr) (ends_askOnce_free hf hc hinit hr)
-    (ends_askProv_free hf hc hinit hr) (ends_leakFree_free hf hc hinit hr) hdisj
+    hallowed (ends_memorySafe_free hf hc hstable hinit hr) (ends_askOnce_free hf hc hstable hinit hr)
+    (ends_askProv_free hf hc hstable hinit hr) (ends_leakFree_free hf hc hstable hinit hr) hdisj
     (allSteps_allowed_gen hallowed (by
       intro s r hr
       rcases hr with ⟨q, rfl⟩ | ⟨q, v, rfl⟩ | ⟨d0, _rd, rfl⟩ | ⟨cell, w, rfl⟩ |
         ⟨m, rfl, -, -⟩ | rfl | ⟨l, rfl⟩ | ⟨pc, n, cell, w, sc, ds, rfl⟩ |
-        ⟨cell, w, rfl⟩ | rfl <;> exact True.intro))
+        ⟨cell, w, rfl⟩ | rfl | ⟨c, d, rfl⟩ <;> exact True.intro))
     (allSteps_allowed_gen hallowed (by
       intro s r hr
       rcases hr with ⟨q, rfl⟩ | ⟨q, v, rfl⟩ | ⟨d0, _rd, rfl⟩ | ⟨cell, w, rfl⟩ |
         ⟨m, rfl, -, -⟩ | rfl | ⟨l, rfl⟩ | ⟨pc, n, cell, w, sc, ds, rfl⟩ |
-        ⟨cell, w, rfl⟩ | rfl <;> exact True.intro))
+        ⟨cell, w, rfl⟩ | rfl | ⟨c, d, rfl⟩ <;> exact True.intro))
     (allSteps_allowed_gen hallowed (by
       intro s r hr
       rcases hr with ⟨q, rfl⟩ | ⟨q, v, rfl⟩ | ⟨d0, _rd, rfl⟩ | ⟨cell, w, rfl⟩ |
         ⟨m, rfl, -, -⟩ | rfl | ⟨l, rfl⟩ | ⟨pc, n, cell, w, sc, ds, rfl⟩ |
-        ⟨cell, w, rfl⟩ | rfl <;> exact True.intro))
+        ⟨cell, w, rfl⟩ | rfl | ⟨c, d, rfl⟩ <;> exact True.intro))
     (allSteps_allowed_gen hallowed (by
       intro s r hr
       rcases hr with ⟨q, rfl⟩ | ⟨q, v, rfl⟩ | ⟨d0, _rd, rfl⟩ | ⟨cell, w, rfl⟩ |
         ⟨m, rfl, -, -⟩ | rfl | ⟨l, rfl⟩ | ⟨pc, n, cell, w, sc, ds, rfl⟩ |
-        ⟨cell, w, rfl⟩ | rfl <;> exact True.intro))
+        ⟨cell, w, rfl⟩ | rfl | ⟨c, d, rfl⟩ <;> exact True.intro))
     (allSteps_allowed_gen hallowed (by
       intro s r hr
       rcases hr with ⟨q, rfl⟩ | ⟨q, v, rfl⟩ | ⟨d0, _rd, rfl⟩ | ⟨cell, w, rfl⟩ |
         ⟨m, rfl, -, -⟩ | rfl | ⟨l, rfl⟩ | ⟨pc, n, cell, w, sc, ds, rfl⟩ |
-        ⟨cell, w, rfl⟩ | rfl <;> exact True.intro))
+        ⟨cell, w, rfl⟩ | rfl | ⟨c, d, rfl⟩ <;> exact True.intro))
 
 /-- The canonical A guarantees conjunct at `p_ends`, from the free-start theorem. -/
 theorem k3m1_ends_aGuarantees {M : CodeModel} (hE : M.elaborate = elaborateText) :
