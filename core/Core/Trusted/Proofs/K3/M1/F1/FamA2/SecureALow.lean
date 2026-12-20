@@ -1,6 +1,7 @@
 module
 
 public import Core.Trusted.Proofs.K3.M1.F1.FamA2.SecureAPair
+public import Core.Trusted.Proofs.Axiomatic.SecrecyRefutable
 
 @[expose] public section
 
@@ -87,7 +88,7 @@ theorem allocRequests_eq_of_corr {x y : Execution} (hsize : x.size = y.size)
     x.allocRequests = y.allocRequests := by
   unfold Execution.allocRequests
   rw [hsize]
-  have hcong : ∀ (l : List Nat) (f g : Nat → Option ((Ctx × Nat × Nat × Nat) × (Bool × Nat))),
+  have hcong : ∀ (l : List Nat) (f g : Nat → Option ((Ctx × Nat × Nat × Nat × Nat × Nat × Bool × Nat × Nat × Nat) × Bool × Nat × Nat)),
       (∀ k ∈ l, f k = g k) → l.filterMap f = l.filterMap g := by
     intro l f g hh
     induction l with
@@ -173,9 +174,9 @@ theorem f1_secureA {M : CodeModel} {p : String} {K Ls Ch : Nat}
           have h1 := List.getElem?_eq_none_iff.mp hi
           have h2 := F1EvCorrList.length_eq hlist
           omega))
-    intro i a b ha hb _
+    intro a b ha hb hreq
     rw [← hEq] at hb
-    exact congrArg Prod.snd (Option.some.inj (ha.symm.trans hb))
+    exact sameAlloc_refl _ a b ha hb hreq
   refine ⟨tr', hp'.trace_right, hsec_of hp', hSameOf hp',
     (congrArg (fun x => x.2.2.2) hObs).symm,
     f1_noiseOf_corr hp', (congrArg Prod.fst hObs).symm, f1_sharedSeen_corr hp',
@@ -232,9 +233,9 @@ theorem f1_secureA {M : CodeModel} {p : String} {K Ls Ch : Nat}
             have h1 := List.getElem?_eq_none_iff.mp hi
             have h2 := F1ProbEvCorrList.length_eq hlistP
             omega))
-      intro i a b ha hb _
+      intro a b ha hb hreq
       rw [← hEq] at hb
-      exact congrArg Prod.snd (Option.some.inj (ha.symm.trans hb))
+      exact sameAlloc_refl _ a b ha hb hreq
     exact ⟨tr ++ suf'', hpzProb.trace_left, ⟨suf'', rfl⟩, hSameProb,
       (congrArg (fun x => x.2.2.2) hObsZ).symm, f1_noiseOf_corrProb hpzProb,
       (congrArg Prod.fst hObsZ).symm, f1_sharedSeen_corrProb hpzProb,

@@ -373,7 +373,7 @@ theorem pm_bGuarantees {M : CodeModel} {p : String} {qlab : Nat → Nat}
       have hmem : (j, Ev.preempt 0 2 hs shp) ∈ evs0 := hevOf.1 j _ hi (Or.inl ⟨rfl, rfl⟩)
       obtain ⟨s, c0, d, hsev, hslt, hnc⟩ :=
         thread_preempt_spawn (c := 0) (tgt := 2) (fun h => by cases h) hth
-          (j, Ev.preempt 0 2 hs shp) hmem hs rfl
+          (j, Ev.preempt 0 2 hs shp) hmem hs shp rfl
       have hsp : c0 = 0 ∧ d = 0 := by
         rcases hform s _ hsev with heq | heq | heq | heq | ⟨hsP, shp, heq⟩ | ⟨shp, heq⟩ |
           ⟨dd, _rd, heq⟩ | ⟨dd, _rd, heq⟩ | ⟨cell, w, heq⟩ | ⟨cell, w, heq⟩ |
