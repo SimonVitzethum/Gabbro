@@ -73,20 +73,20 @@ theorem ends_iterHist0 {M : CodeModel} (hE : M.elaborate = elaborateText)
           omega
         · have hd : endsDist0 (lastState (M.init p_ends) h) = 3 := by
             simp only [endsDist0, if_neg hend,
-              if_neg (show ¬(((lastState (M.init p_ends) h).ctl 0).pc = 7) by omega),
+              if_neg (show ¬(((lastState (M.init p_ends) h).ctl 0).pc = pEndsD.length + 1) by omega),
               if_pos hpc]
           omega
         · have hd : endsDist0 (lastState (M.init p_ends) h) = 2 := by
             simp only [endsDist0, if_neg hend,
-              if_neg (show ¬(((lastState (M.init p_ends) h).ctl 0).pc = 7) by omega),
-              if_neg (show ¬(((lastState (M.init p_ends) h).ctl 0).pc = 8) by omega),
+              if_neg (show ¬(((lastState (M.init p_ends) h).ctl 0).pc = pEndsD.length + 1) by omega),
+              if_neg (show ¬(((lastState (M.init p_ends) h).ctl 0).pc = pEndsD.length + 2) by omega),
               if_pos hpc]
           omega
         · have hd : endsDist0 (lastState (M.init p_ends) h) = 1 := by
             simp only [endsDist0, if_neg hend,
-              if_neg (show ¬(((lastState (M.init p_ends) h).ctl 0).pc = 7) by omega),
-              if_neg (show ¬(((lastState (M.init p_ends) h).ctl 0).pc = 8) by omega),
-              if_neg (show ¬(((lastState (M.init p_ends) h).ctl 0).pc = 9) by omega),
+              if_neg (show ¬(((lastState (M.init p_ends) h).ctl 0).pc = pEndsD.length + 1) by omega),
+              if_neg (show ¬(((lastState (M.init p_ends) h).ctl 0).pc = pEndsD.length + 2) by omega),
+              if_neg (show ¬(((lastState (M.init p_ends) h).ctl 0).pc = pEndsD.length + 3) by omega),
               if_pos hpc]
           omega
   | succ n ih =>

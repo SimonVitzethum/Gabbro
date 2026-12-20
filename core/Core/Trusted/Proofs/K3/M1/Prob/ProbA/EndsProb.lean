@@ -44,52 +44,43 @@ theorem ends_actChoice_step {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFault
     exact ⟨hs, (ends_class hf hc hu' hs).1⟩
   · have hi : (elaborateText p_ends).instr (u.ctl 0).pc = some (.take 1 0) := by
       rw [hpc, ends_instr_elab]
-      simp only [show ¬((7 : Nat) = 6) by omega, ↓reduceIte]
+      simp only [show ¬(pEndsD.length + 1 = pEndsD.length) by omega, ↓reduceIte]
     have hs := actChoice_cstep' hfin (ends_decl_outside 0) (ends_started0 hu') hend hi
       (execOf_take hw u.ref _ _ _ 1 0)
     exact ⟨hs, (ends_class hf hc hu' hs).1⟩
   · have hi : (elaborateText p_ends).instr (u.ctl 0).pc = some (.msgPayload 2 1) := by
       rw [hpc, ends_instr_elab]
-      simp only [show ¬((8 : Nat) = 6) by omega, show ¬((8 : Nat) = 7) by omega, ↓reduceIte]
+      simp only [show ¬(pEndsD.length + 2 = pEndsD.length) by omega, show ¬(pEndsD.length + 2 = pEndsD.length + 1) by omega, ↓reduceIte]
     have hs := actChoice_cstep' hfin (ends_decl_outside 0) (ends_started0 hu') hend hi
       (execOf_msgPayload hw u.ref _ _ _ 2 1)
     exact ⟨hs, (ends_class hf hc hu' hs).1⟩
-  · have hi : (elaborateText p_ends).instr (u.ctl 0).pc = some (.branch 2 11) := by
+  · have hi : (elaborateText p_ends).instr (u.ctl 0).pc = some (.branch 2 (pEndsD.length + 5)) := by
       rw [hpc, ends_instr_elab]
-      simp only [show ¬((9 : Nat) = 6) by omega, show ¬((9 : Nat) = 7) by omega,
-        show ¬((9 : Nat) = 8) by omega, ↓reduceIte]
+      simp only [show ¬(pEndsD.length + 3 = pEndsD.length) by omega, show ¬(pEndsD.length + 3 = pEndsD.length + 1) by omega, show ¬(pEndsD.length + 3 = pEndsD.length + 2) by omega, ↓reduceIte]
     have hs := actChoice_cstep' hfin (ends_decl_outside 0) (ends_started0 hu') hend hi
       (execOf_branch hw u.ref 0 _ _ _ 2 11)
     exact ⟨hs, (ends_class hf hc hu' hs).1⟩
   · have hi : (elaborateText p_ends).instr (u.ctl 0).pc = some .stop := by
       rw [hpc, ends_instr_elab]
-      simp only [show ¬((10 : Nat) = 6) by omega, show ¬((10 : Nat) = 7) by omega,
-        show ¬((10 : Nat) = 8) by omega, show ¬((10 : Nat) = 9) by omega, ↓reduceIte]
+      simp only [show ¬(pEndsD.length + 4 = pEndsD.length) by omega, show ¬(pEndsD.length + 4 = pEndsD.length + 1) by omega, show ¬(pEndsD.length + 4 = pEndsD.length + 2) by omega, show ¬(pEndsD.length + 4 = pEndsD.length + 3) by omega, ↓reduceIte]
     have hs := actChoice_cstep' hfin (ends_decl_outside 0) (ends_started0 hu') hend hi
       (execOf_stop hw u.ref _ _ _)
     exact ⟨hs, (ends_class hf hc hu' hs).1⟩
   · have hi : (elaborateText p_ends).instr (u.ctl 0).pc = some (.take 1 0) := by
       rw [hpc, ends_instr_elab]
-      simp only [show ¬((11 : Nat) = 6) by omega, show ¬((11 : Nat) = 7) by omega,
-        show ¬((11 : Nat) = 8) by omega, show ¬((11 : Nat) = 9) by omega,
-        show ¬((11 : Nat) = 10) by omega, ↓reduceIte]
+      simp only [show ¬(pEndsD.length + 5 = pEndsD.length) by omega, show ¬(pEndsD.length + 5 = pEndsD.length + 1) by omega, show ¬(pEndsD.length + 5 = pEndsD.length + 2) by omega, show ¬(pEndsD.length + 5 = pEndsD.length + 3) by omega, show ¬(pEndsD.length + 5 = pEndsD.length + 4) by omega, ↓reduceIte]
     have hs := actChoice_cstep' hfin (ends_decl_outside 0) (ends_started0 hu') hend hi
       (execOf_take hw u.ref _ _ _ 1 0)
     exact ⟨hs, (ends_class hf hc hu' hs).1⟩
   · have hi : (elaborateText p_ends).instr (u.ctl 0).pc = some (.send 0 0 0 0 false none) := by
       rw [hpc, ends_instr_elab]
-      simp only [show ¬((12 : Nat) = 6) by omega, show ¬((12 : Nat) = 7) by omega,
-        show ¬((12 : Nat) = 8) by omega, show ¬((12 : Nat) = 9) by omega,
-        show ¬((12 : Nat) = 10) by omega, show ¬((12 : Nat) = 11) by omega, ↓reduceIte]
+      simp only [show ¬(pEndsD.length + 6 = pEndsD.length) by omega, show ¬(pEndsD.length + 6 = pEndsD.length + 1) by omega, show ¬(pEndsD.length + 6 = pEndsD.length + 2) by omega, show ¬(pEndsD.length + 6 = pEndsD.length + 3) by omega, show ¬(pEndsD.length + 6 = pEndsD.length + 4) by omega, show ¬(pEndsD.length + 6 = pEndsD.length + 5) by omega, ↓reduceIte]
     have hs := actChoice_cstep' hfin (ends_decl_outside 0) (ends_started0 hu') hend hi
       (execOf_send hw u.ref 0 _ _ _ 0 0 0 0 false none)
     exact ⟨hs, (ends_class hf hc hu' hs).1⟩
-  · have hi : (elaborateText p_ends).instr (u.ctl 0).pc = some (.jump 11) := by
+  · have hi : (elaborateText p_ends).instr (u.ctl 0).pc = some (.jump (pEndsD.length + 5)) := by
       rw [hpc, ends_instr_elab]
-      simp only [show ¬((13 : Nat) = 6) by omega, show ¬((13 : Nat) = 7) by omega,
-        show ¬((13 : Nat) = 8) by omega, show ¬((13 : Nat) = 9) by omega,
-        show ¬((13 : Nat) = 10) by omega, show ¬((13 : Nat) = 11) by omega,
-        show ¬((13 : Nat) = 12) by omega, ↓reduceIte]
+      simp only [show ¬(pEndsD.length + 7 = pEndsD.length) by omega, show ¬(pEndsD.length + 7 = pEndsD.length + 1) by omega, show ¬(pEndsD.length + 7 = pEndsD.length + 2) by omega, show ¬(pEndsD.length + 7 = pEndsD.length + 3) by omega, show ¬(pEndsD.length + 7 = pEndsD.length + 4) by omega, show ¬(pEndsD.length + 7 = pEndsD.length + 5) by omega, show ¬(pEndsD.length + 7 = pEndsD.length + 6) by omega, ↓reduceIte]
     have hs := actChoice_cstep' hfin (ends_decl_outside 0) (ends_started0 hu') hend hi
       (execOf_jump hw u.ref 0 _ _ _ 11)
     exact ⟨hs, (ends_class hf hc hu' hs).1⟩
@@ -155,42 +146,70 @@ theorem actChoice_succ_pc {code : Code} {hw : Hw} {u : CSys} {i : Instr}
     step, by address and, at the message payload and branch addresses, by the
     taken payload. -/
 def endsFuel (u : CSys) : Nat :=
-  match (u.ctl 0).pc with
-  | 6 => 0
-  | 7 => 4
-  | 8 => if ((u.ctl 0).msg 1).elim 0 Msg.payload = 0 then 2 else 3
-  | 9 => if (u.ctl 0).reg 2 = 0 then 1 else 2
-  | 10 => 0
-  | 11 => 1
-  | 12 => 0
-  | 13 => 2
-  | _ => 0
+  if (u.ctl 0).pc = pEndsD.length then 0
+  else if (u.ctl 0).pc = pEndsD.length + 1 then 4
+  else if (u.ctl 0).pc = pEndsD.length + 2 then
+    (if ((u.ctl 0).msg 1).elim 0 Msg.payload = 0 then 2 else 3)
+  else if (u.ctl 0).pc = pEndsD.length + 3 then
+    (if (u.ctl 0).reg 2 = 0 then 1 else 2)
+  else if (u.ctl 0).pc = pEndsD.length + 4 then 0
+  else if (u.ctl 0).pc = pEndsD.length + 5 then 1
+  else if (u.ctl 0).pc = pEndsD.length + 6 then 0
+  else if (u.ctl 0).pc = pEndsD.length + 7 then 2
+  else 0
 
-theorem endsFuel_pc2 {u : CSys} (hpc : (u.ctl 0).pc = 6) : endsFuel u = 0 := by
+theorem endsFuel_pc2 {u : CSys} (hpc : (u.ctl 0).pc = pEndsD.length) : endsFuel u = 0 := by
   simp only [endsFuel, hpc, ↓reduceIte]
 
-theorem endsFuel_pc3 {u : CSys} (hpc : (u.ctl 0).pc = 7) : endsFuel u = 4 := by
-  simp only [endsFuel, hpc, show ¬((7 : Nat) = 6) by omega, ↓reduceIte]
+theorem endsFuel_pc3 {u : CSys} (hpc : (u.ctl 0).pc = pEndsD.length + 1) : endsFuel u = 4 := by
+  simp only [endsFuel, hpc, show ¬(pEndsD.length + 1 = pEndsD.length) by omega, ↓reduceIte]
 
-theorem endsFuel_pc4 {u : CSys} (hpc : (u.ctl 0).pc = 8) :
+theorem endsFuel_pc4 {u : CSys} (hpc : (u.ctl 0).pc = pEndsD.length + 2) :
     endsFuel u = if ((u.ctl 0).msg 1).elim 0 Msg.payload = 0 then 2 else 3 := by
-  simp only [endsFuel, hpc, show ¬((8 : Nat) = 6) by omega, show ¬((8 : Nat) = 7) by omega, ↓reduceIte]
+  simp only [endsFuel, hpc,
+    show ¬(pEndsD.length + 2 = pEndsD.length) by omega,
+    show ¬(pEndsD.length + 2 = pEndsD.length + 1) by omega, ↓reduceIte]
 
-theorem endsFuel_pc5 {u : CSys} (hpc : (u.ctl 0).pc = 9) :
+theorem endsFuel_pc5 {u : CSys} (hpc : (u.ctl 0).pc = pEndsD.length + 3) :
     endsFuel u = if (u.ctl 0).reg 2 = 0 then 1 else 2 := by
-  simp only [endsFuel, hpc, show ¬((9 : Nat) = 6) by omega, show ¬((9 : Nat) = 7) by omega, show ¬((9 : Nat) = 8) by omega, ↓reduceIte]
+  simp only [endsFuel, hpc,
+    show ¬(pEndsD.length + 3 = pEndsD.length) by omega,
+    show ¬(pEndsD.length + 3 = pEndsD.length + 1) by omega,
+    show ¬(pEndsD.length + 3 = pEndsD.length + 2) by omega, ↓reduceIte]
 
-theorem endsFuel_pc6 {u : CSys} (hpc : (u.ctl 0).pc = 10) : endsFuel u = 0 := by
-  simp only [endsFuel, hpc, show ¬((10 : Nat) = 6) by omega, show ¬((10 : Nat) = 7) by omega, show ¬((10 : Nat) = 8) by omega, show ¬((10 : Nat) = 9) by omega, ↓reduceIte]
+theorem endsFuel_pc6 {u : CSys} (hpc : (u.ctl 0).pc = pEndsD.length + 4) : endsFuel u = 0 := by
+  simp only [endsFuel, hpc,
+    show ¬(pEndsD.length + 4 = pEndsD.length) by omega,
+    show ¬(pEndsD.length + 4 = pEndsD.length + 1) by omega,
+    show ¬(pEndsD.length + 4 = pEndsD.length + 2) by omega,
+    show ¬(pEndsD.length + 4 = pEndsD.length + 3) by omega, ↓reduceIte]
 
-theorem endsFuel_pc7 {u : CSys} (hpc : (u.ctl 0).pc = 11) : endsFuel u = 1 := by
-  simp only [endsFuel, hpc, show ¬((11 : Nat) = 6) by omega, show ¬((11 : Nat) = 7) by omega, show ¬((11 : Nat) = 8) by omega, show ¬((11 : Nat) = 9) by omega, show ¬((11 : Nat) = 10) by omega, ↓reduceIte]
+theorem endsFuel_pc7 {u : CSys} (hpc : (u.ctl 0).pc = pEndsD.length + 5) : endsFuel u = 1 := by
+  simp only [endsFuel, hpc,
+    show ¬(pEndsD.length + 5 = pEndsD.length) by omega,
+    show ¬(pEndsD.length + 5 = pEndsD.length + 1) by omega,
+    show ¬(pEndsD.length + 5 = pEndsD.length + 2) by omega,
+    show ¬(pEndsD.length + 5 = pEndsD.length + 3) by omega,
+    show ¬(pEndsD.length + 5 = pEndsD.length + 4) by omega, ↓reduceIte]
 
-theorem endsFuel_pc8 {u : CSys} (hpc : (u.ctl 0).pc = 12) : endsFuel u = 0 := by
-  simp only [endsFuel, hpc, show ¬((12 : Nat) = 6) by omega, show ¬((12 : Nat) = 7) by omega, show ¬((12 : Nat) = 8) by omega, show ¬((12 : Nat) = 9) by omega, show ¬((12 : Nat) = 10) by omega, show ¬((12 : Nat) = 11) by omega, ↓reduceIte]
+theorem endsFuel_pc8 {u : CSys} (hpc : (u.ctl 0).pc = pEndsD.length + 6) : endsFuel u = 0 := by
+  simp only [endsFuel, hpc,
+    show ¬(pEndsD.length + 6 = pEndsD.length) by omega,
+    show ¬(pEndsD.length + 6 = pEndsD.length + 1) by omega,
+    show ¬(pEndsD.length + 6 = pEndsD.length + 2) by omega,
+    show ¬(pEndsD.length + 6 = pEndsD.length + 3) by omega,
+    show ¬(pEndsD.length + 6 = pEndsD.length + 4) by omega,
+    show ¬(pEndsD.length + 6 = pEndsD.length + 5) by omega, ↓reduceIte]
 
-theorem endsFuel_pc9 {u : CSys} (hpc : (u.ctl 0).pc = 13) : endsFuel u = 2 := by
-  simp only [endsFuel, hpc, show ¬((13 : Nat) = 6) by omega, show ¬((13 : Nat) = 7) by omega, show ¬((13 : Nat) = 8) by omega, show ¬((13 : Nat) = 9) by omega, show ¬((13 : Nat) = 10) by omega, show ¬((13 : Nat) = 11) by omega, show ¬((13 : Nat) = 12) by omega, ↓reduceIte]
+theorem endsFuel_pc9 {u : CSys} (hpc : (u.ctl 0).pc = pEndsD.length + 7) : endsFuel u = 2 := by
+  simp only [endsFuel, hpc,
+    show ¬(pEndsD.length + 7 = pEndsD.length) by omega,
+    show ¬(pEndsD.length + 7 = pEndsD.length + 1) by omega,
+    show ¬(pEndsD.length + 7 = pEndsD.length + 2) by omega,
+    show ¬(pEndsD.length + 7 = pEndsD.length + 3) by omega,
+    show ¬(pEndsD.length + 7 = pEndsD.length + 4) by omega,
+    show ¬(pEndsD.length + 7 = pEndsD.length + 5) by omega,
+    show ¬(pEndsD.length + 7 = pEndsD.length + 6) by omega, ↓reduceIte]
 
 /-- From an invariant, not ended state of `p_ends`, context `0` reaches a
     synchronising step by acting steps alone. -/
@@ -234,8 +253,7 @@ theorem ends_progressEnabled {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaul
     · -- stop
       have hi : (elaborateText p_ends).instr (u.ctl 0).pc = some .stop := by
         rw [hpc, ends_instr_elab]
-        simp only [show ¬((10 : Nat) = 6) by omega, show ¬((10 : Nat) = 7) by omega,
-          show ¬((10 : Nat) = 8) by omega, show ¬((10 : Nat) = 9) by omega, ↓reduceIte]
+        simp only [show ¬(pEndsD.length + 4 = pEndsD.length) by omega, show ¬(pEndsD.length + 4 = pEndsD.length + 1) by omega, show ¬(pEndsD.length + 4 = pEndsD.length + 2) by omega, show ¬(pEndsD.length + 4 = pEndsD.length + 3) by omega, ↓reduceIte]
       obtain ⟨hstep, -⟩ := ends_actChoice_step hf hc hu' hend
       obtain ⟨vv, d, cell, w, rd, hev⟩ := actChoice_stop_event hi
       rw [hev] at hstep
@@ -249,9 +267,7 @@ theorem ends_progressEnabled {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaul
       have hi : (elaborateText p_ends).instr (u.ctl 0).pc =
           some (.send 0 0 0 0 false none) := by
         rw [hpc, ends_instr_elab]
-        simp only [show ¬((12 : Nat) = 6) by omega, show ¬((12 : Nat) = 7) by omega,
-          show ¬((12 : Nat) = 8) by omega, show ¬((12 : Nat) = 9) by omega,
-          show ¬((12 : Nat) = 10) by omega, show ¬((12 : Nat) = 11) by omega, ↓reduceIte]
+        simp only [show ¬(pEndsD.length + 6 = pEndsD.length) by omega, show ¬(pEndsD.length + 6 = pEndsD.length + 1) by omega, show ¬(pEndsD.length + 6 = pEndsD.length + 2) by omega, show ¬(pEndsD.length + 6 = pEndsD.length + 3) by omega, show ¬(pEndsD.length + 6 = pEndsD.length + 4) by omega, show ¬(pEndsD.length + 6 = pEndsD.length + 5) by omega, ↓reduceIte]
       obtain ⟨hstep, -⟩ := ends_actChoice_step hf hc hu' hend
       obtain ⟨m, ch', rel', a, vv, d, cell, w, rd, hev⟩ := actChoice_send_event hi
       rw [hev] at hstep
@@ -280,40 +296,33 @@ theorem ends_progressEnabled {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaul
       · exact absurd hfuelpos (by simp only [endsFuel_pc2 hpc]; omega)
       · have hi : (elaborateText p_ends).instr (u.ctl 0).pc = some (.take 1 0) := by
           rw [hpc, ends_instr_elab]
-          simp only [show ¬((7 : Nat) = 6) by omega, ↓reduceIte]
+          simp only [show ¬(pEndsD.length + 1 = pEndsD.length) by omega, ↓reduceIte]
         rw [hu1def]
         simp only [actChoice, hi, execStepOf]
         exact hend
       · have hi : (elaborateText p_ends).instr (u.ctl 0).pc = some (.msgPayload 2 1) := by
           rw [hpc, ends_instr_elab]
-          simp only [show ¬((8 : Nat) = 6) by omega, show ¬((8 : Nat) = 7) by omega,
-            ↓reduceIte]
+          simp only [show ¬(pEndsD.length + 2 = pEndsD.length) by omega, show ¬(pEndsD.length + 2 = pEndsD.length + 1) by omega, ↓reduceIte]
         rw [hu1def]
         simp only [actChoice, hi, execStepOf]
         exact hend
-      · have hi : (elaborateText p_ends).instr (u.ctl 0).pc = some (.branch 2 11) := by
+      · have hi : (elaborateText p_ends).instr (u.ctl 0).pc = some (.branch 2 (pEndsD.length + 5)) := by
           rw [hpc, ends_instr_elab]
-          simp only [show ¬((9 : Nat) = 6) by omega, show ¬((9 : Nat) = 7) by omega,
-            show ¬((9 : Nat) = 8) by omega, ↓reduceIte]
+          simp only [show ¬(pEndsD.length + 3 = pEndsD.length) by omega, show ¬(pEndsD.length + 3 = pEndsD.length + 1) by omega, show ¬(pEndsD.length + 3 = pEndsD.length + 2) by omega, ↓reduceIte]
         rw [hu1def]
         simp only [actChoice, hi, execStepOf]
         exact hend
       · exact absurd hfuelpos (by simp only [endsFuel_pc6 hpc]; omega)
       · have hi : (elaborateText p_ends).instr (u.ctl 0).pc = some (.take 1 0) := by
           rw [hpc, ends_instr_elab]
-          simp only [show ¬((11 : Nat) = 6) by omega, show ¬((11 : Nat) = 7) by omega,
-            show ¬((11 : Nat) = 8) by omega, show ¬((11 : Nat) = 9) by omega,
-            show ¬((11 : Nat) = 10) by omega, ↓reduceIte]
+          simp only [show ¬(pEndsD.length + 5 = pEndsD.length) by omega, show ¬(pEndsD.length + 5 = pEndsD.length + 1) by omega, show ¬(pEndsD.length + 5 = pEndsD.length + 2) by omega, show ¬(pEndsD.length + 5 = pEndsD.length + 3) by omega, show ¬(pEndsD.length + 5 = pEndsD.length + 4) by omega, ↓reduceIte]
         rw [hu1def]
         simp only [actChoice, hi, execStepOf]
         exact hend
       · exact absurd hfuelpos (by simp only [endsFuel_pc8 hpc]; omega)
-      · have hi : (elaborateText p_ends).instr (u.ctl 0).pc = some (.jump 11) := by
+      · have hi : (elaborateText p_ends).instr (u.ctl 0).pc = some (.jump (pEndsD.length + 5)) := by
           rw [hpc, ends_instr_elab]
-          simp only [show ¬((13 : Nat) = 6) by omega, show ¬((13 : Nat) = 7) by omega,
-            show ¬((13 : Nat) = 8) by omega, show ¬((13 : Nat) = 9) by omega,
-            show ¬((13 : Nat) = 10) by omega, show ¬((13 : Nat) = 11) by omega,
-            show ¬((13 : Nat) = 12) by omega, ↓reduceIte]
+          simp only [show ¬(pEndsD.length + 7 = pEndsD.length) by omega, show ¬(pEndsD.length + 7 = pEndsD.length + 1) by omega, show ¬(pEndsD.length + 7 = pEndsD.length + 2) by omega, show ¬(pEndsD.length + 7 = pEndsD.length + 3) by omega, show ¬(pEndsD.length + 7 = pEndsD.length + 4) by omega, show ¬(pEndsD.length + 7 = pEndsD.length + 5) by omega, show ¬(pEndsD.length + 7 = pEndsD.length + 6) by omega, ↓reduceIte]
         rw [hu1def]
         simp only [actChoice, hi, execStepOf]
         exact hend
@@ -330,11 +339,11 @@ theorem ends_progressEnabled {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaul
       · -- take `7 → 8`: fuel `4` to at most `3`
         have hi : (elaborateText p_ends).instr (u.ctl 0).pc = some (.take 1 0) := by
           rw [hpc, ends_instr_elab]
-          simp only [show ¬((7 : Nat) = 6) by omega, ↓reduceIte]
+          simp only [show ¬(pEndsD.length + 1 = pEndsD.length) by omega, ↓reduceIte]
         have hpcA : ((u.ctl 0).atJoin (elaborateText p_ends)).pc = (u.ctl 0).pc := rfl
-        have hpc1 : (u1.ctl 0).pc = 8 := by
+        have hpc1 : (u1.ctl 0).pc = pEndsD.length + 2 := by
           rw [hu1def, actChoice_succ_pc hi]
-          show ((u.ctl 0).atJoin (elaborateText p_ends)).pc + 1 = 8
+          show ((u.ctl 0).atJoin (elaborateText p_ends)).pc + 1 = pEndsD.length + 2
           rw [hpcA, hpc]
         simp only [endsFuel_pc4 hpc1, endsFuel_pc3 hpc]
         by_cases h0 : ((u1.ctl 0).msg 1).elim 0 Msg.payload = 0
@@ -345,12 +354,11 @@ theorem ends_progressEnabled {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaul
       · -- message payload `4 → 5`
         have hi : (elaborateText p_ends).instr (u.ctl 0).pc = some (.msgPayload 2 1) := by
           rw [hpc, ends_instr_elab]
-          simp only [show ¬((8 : Nat) = 6) by omega, show ¬((8 : Nat) = 7) by omega,
-            ↓reduceIte]
+          simp only [show ¬(pEndsD.length + 2 = pEndsD.length) by omega, show ¬(pEndsD.length + 2 = pEndsD.length + 1) by omega, ↓reduceIte]
         have hpcA : ((u.ctl 0).atJoin (elaborateText p_ends)).pc = (u.ctl 0).pc := rfl
-        have hpc1 : (u1.ctl 0).pc = 9 := by
+        have hpc1 : (u1.ctl 0).pc = pEndsD.length + 3 := by
           rw [hu1def, actChoice_succ_pc hi]
-          show ((u.ctl 0).atJoin (elaborateText p_ends)).pc + 1 = 9
+          show ((u.ctl 0).atJoin (elaborateText p_ends)).pc + 1 = pEndsD.length + 3
           rw [hpcA, hpc]
         have hreg1 : (u1.ctl 0).reg 2 = ((u.ctl 0).msg 1).elim 0 Msg.payload := by
           have hclass := ends_class hf hc hu' hstep
@@ -381,19 +389,18 @@ theorem ends_progressEnabled {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaul
         · rw [if_neg h0, if_neg h0]
           omega
       · -- branch `5 → 6` or `7`
-        have hi : (elaborateText p_ends).instr (u.ctl 0).pc = some (.branch 2 11) := by
+        have hi : (elaborateText p_ends).instr (u.ctl 0).pc = some (.branch 2 (pEndsD.length + 5)) := by
           rw [hpc, ends_instr_elab]
-          simp only [show ¬((9 : Nat) = 6) by omega, show ¬((9 : Nat) = 7) by omega,
-            show ¬((9 : Nat) = 8) by omega, ↓reduceIte]
+          simp only [show ¬(pEndsD.length + 3 = pEndsD.length) by omega, show ¬(pEndsD.length + 3 = pEndsD.length + 1) by omega, show ¬(pEndsD.length + 3 = pEndsD.length + 2) by omega, ↓reduceIte]
         have hregA : ((u.ctl 0).atJoin (elaborateText p_ends)).reg 2 = (u.ctl 0).reg 2 := rfl
         have hpcA : ((u.ctl 0).atJoin (elaborateText p_ends)).pc = (u.ctl 0).pc := rfl
         by_cases h0 : (u.ctl 0).reg 2 = 0
-        · have hpc1 : (u1.ctl 0).pc = 10 := by
+        · have hpc1 : (u1.ctl 0).pc = pEndsD.length + 4 := by
             rw [hu1def, actChoice_succ_pc hi]
             simp only [execCtlOf, hregA, h0, ↓reduceIte, Ctl.branched, hpcA, hpc]
           simp only [endsFuel_pc6 hpc1, endsFuel_pc5 hpc, h0, ↓reduceIte]
           omega
-        · have hpc1 : (u1.ctl 0).pc = 11 := by
+        · have hpc1 : (u1.ctl 0).pc = pEndsD.length + 5 := by
             rw [hu1def, actChoice_succ_pc hi]
             simp only [execCtlOf, hregA, h0, ↓reduceIte, Ctl.branched, hpcA, hpc]
           simp only [endsFuel_pc7 hpc1, endsFuel_pc5 hpc, h0, ↓reduceIte]
@@ -403,28 +410,24 @@ theorem ends_progressEnabled {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaul
       · -- loop take `7 → 8`
         have hi : (elaborateText p_ends).instr (u.ctl 0).pc = some (.take 1 0) := by
           rw [hpc, ends_instr_elab]
-          simp only [show ¬((11 : Nat) = 6) by omega, show ¬((11 : Nat) = 7) by omega,
-            show ¬((11 : Nat) = 8) by omega, show ¬((11 : Nat) = 9) by omega,
-            show ¬((11 : Nat) = 10) by omega, ↓reduceIte]
+          simp only [show ¬(pEndsD.length + 5 = pEndsD.length) by omega, show ¬(pEndsD.length + 5 = pEndsD.length + 1) by omega, show ¬(pEndsD.length + 5 = pEndsD.length + 2) by omega, show ¬(pEndsD.length + 5 = pEndsD.length + 3) by omega, show ¬(pEndsD.length + 5 = pEndsD.length + 4) by omega, ↓reduceIte]
         have hpcA : ((u.ctl 0).atJoin (elaborateText p_ends)).pc = (u.ctl 0).pc := rfl
-        have hpc1 : (u1.ctl 0).pc = 12 := by
+        have hpc1 : (u1.ctl 0).pc = pEndsD.length + 6 := by
           rw [hu1def, actChoice_succ_pc hi]
-          show ((u.ctl 0).atJoin (elaborateText p_ends)).pc + 1 = 12
+          show ((u.ctl 0).atJoin (elaborateText p_ends)).pc + 1 = pEndsD.length + 6
           rw [hpcA, hpc]
         simp only [endsFuel_pc8 hpc1, endsFuel_pc7 hpc]
         omega
       · simp only [endsFuel_pc8 hpc] at hfuelpos
         omega
       · -- jump `9 → 7`
-        have hi : (elaborateText p_ends).instr (u.ctl 0).pc = some (.jump 11) := by
+        have hi : (elaborateText p_ends).instr (u.ctl 0).pc = some (.jump (pEndsD.length + 5)) := by
           rw [hpc, ends_instr_elab]
-          simp only [show ¬((13 : Nat) = 6) by omega, show ¬((13 : Nat) = 7) by omega,
-            show ¬((13 : Nat) = 8) by omega, show ¬((13 : Nat) = 9) by omega,
-            show ¬((13 : Nat) = 10) by omega, show ¬((13 : Nat) = 11) by omega,
-            show ¬((13 : Nat) = 12) by omega, ↓reduceIte]
-        have hpc1 : (u1.ctl 0).pc = 11 := by
+          simp only [show ¬(pEndsD.length + 7 = pEndsD.length) by omega, show ¬(pEndsD.length + 7 = pEndsD.length + 1) by omega, show ¬(pEndsD.length + 7 = pEndsD.length + 2) by omega, show ¬(pEndsD.length + 7 = pEndsD.length + 3) by omega, show ¬(pEndsD.length + 7 = pEndsD.length + 4) by omega, show ¬(pEndsD.length + 7 = pEndsD.length + 5) by omega, show ¬(pEndsD.length + 7 = pEndsD.length + 6) by omega, ↓reduceIte]
+        have hpc1 : (u1.ctl 0).pc = pEndsD.length + 5 := by
           rw [hu1def, actChoice_succ_pc hi]
-          show (execCtlOf u.ref ((u.ctl 0).atJoin (elaborateText p_ends)) (.jump 11)).pc = 11
+          show (execCtlOf u.ref ((u.ctl 0).atJoin (elaborateText p_ends))
+            (.jump (pEndsD.length + 5))).pc = pEndsD.length + 5
           rfl
         simp only [endsFuel_pc7 hpc1, endsFuel_pc9 hpc]
         omega
@@ -446,37 +449,25 @@ theorem ends_progressEnabled {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaul
           simp only [↓reduceIte, Option.some_ne_none, not_false_eq_true]
           intro hcon; cases hcon
         · rw [hpc, ends_instr_elab]
-          simp only [show ¬((7 : Nat) = 6) by omega, ↓reduceIte, Option.some_ne_none, not_false_eq_true]
+        simp only [show ¬(pEndsD.length + 1 = pEndsD.length) by omega, ↓reduceIte, Option.some_ne_none, not_false_eq_true]
           intro hcon; cases hcon
         · rw [hpc, ends_instr_elab]
-          simp only [show ¬((8 : Nat) = 6) by omega, show ¬((8 : Nat) = 7) by omega,
-            ↓reduceIte, Option.some_ne_none, not_false_eq_true]
+        simp only [show ¬(pEndsD.length + 2 = pEndsD.length) by omega, show ¬(pEndsD.length + 2 = pEndsD.length + 1) by omega, ↓reduceIte, Option.some_ne_none, not_false_eq_true]
           intro hcon; cases hcon
         · rw [hpc, ends_instr_elab]
-          simp only [show ¬((9 : Nat) = 6) by omega, show ¬((9 : Nat) = 7) by omega,
-            show ¬((9 : Nat) = 8) by omega, ↓reduceIte, Option.some_ne_none, not_false_eq_true]
+        simp only [show ¬(pEndsD.length + 3 = pEndsD.length) by omega, show ¬(pEndsD.length + 3 = pEndsD.length + 1) by omega, show ¬(pEndsD.length + 3 = pEndsD.length + 2) by omega, ↓reduceIte, Option.some_ne_none, not_false_eq_true]
           intro hcon; cases hcon
         · rw [hpc, ends_instr_elab]
-          simp only [show ¬((10 : Nat) = 6) by omega, show ¬((10 : Nat) = 7) by omega,
-            show ¬((10 : Nat) = 8) by omega, show ¬((10 : Nat) = 9) by omega, ↓reduceIte,
-            Option.some_ne_none, not_false_eq_true]
+        simp only [show ¬(pEndsD.length + 4 = pEndsD.length) by omega, show ¬(pEndsD.length + 4 = pEndsD.length + 1) by omega, show ¬(pEndsD.length + 4 = pEndsD.length + 2) by omega, show ¬(pEndsD.length + 4 = pEndsD.length + 3) by omega, ↓reduceIte, Option.some_ne_none, not_false_eq_true]
           intro hcon; cases hcon
         · rw [hpc, ends_instr_elab]
-          simp only [show ¬((11 : Nat) = 6) by omega, show ¬((11 : Nat) = 7) by omega,
-            show ¬((11 : Nat) = 8) by omega, show ¬((11 : Nat) = 9) by omega,
-            show ¬((11 : Nat) = 10) by omega, ↓reduceIte, Option.some_ne_none, not_false_eq_true]
+        simp only [show ¬(pEndsD.length + 5 = pEndsD.length) by omega, show ¬(pEndsD.length + 5 = pEndsD.length + 1) by omega, show ¬(pEndsD.length + 5 = pEndsD.length + 2) by omega, show ¬(pEndsD.length + 5 = pEndsD.length + 3) by omega, show ¬(pEndsD.length + 5 = pEndsD.length + 4) by omega, ↓reduceIte, Option.some_ne_none, not_false_eq_true]
           intro hcon; cases hcon
         · rw [hpc, ends_instr_elab]
-          simp only [show ¬((12 : Nat) = 6) by omega, show ¬((12 : Nat) = 7) by omega,
-            show ¬((12 : Nat) = 8) by omega, show ¬((12 : Nat) = 9) by omega,
-            show ¬((12 : Nat) = 10) by omega, show ¬((12 : Nat) = 11) by omega, ↓reduceIte,
-            Option.some_ne_none, not_false_eq_true]
+        simp only [show ¬(pEndsD.length + 6 = pEndsD.length) by omega, show ¬(pEndsD.length + 6 = pEndsD.length + 1) by omega, show ¬(pEndsD.length + 6 = pEndsD.length + 2) by omega, show ¬(pEndsD.length + 6 = pEndsD.length + 3) by omega, show ¬(pEndsD.length + 6 = pEndsD.length + 4) by omega, show ¬(pEndsD.length + 6 = pEndsD.length + 5) by omega, ↓reduceIte, Option.some_ne_none, not_false_eq_true]
           intro hcon; cases hcon
         · rw [hpc, ends_instr_elab]
-          simp only [show ¬((13 : Nat) = 6) by omega, show ¬((13 : Nat) = 7) by omega,
-            show ¬((13 : Nat) = 8) by omega, show ¬((13 : Nat) = 9) by omega,
-            show ¬((13 : Nat) = 10) by omega, show ¬((13 : Nat) = 11) by omega,
-            show ¬((13 : Nat) = 12) by omega, ↓reduceIte, Option.some_ne_none, not_false_eq_true]
+        simp only [show ¬(pEndsD.length + 7 = pEndsD.length) by omega, show ¬(pEndsD.length + 7 = pEndsD.length + 1) by omega, show ¬(pEndsD.length + 7 = pEndsD.length + 2) by omega, show ¬(pEndsD.length + 7 = pEndsD.length + 3) by omega, show ¬(pEndsD.length + 7 = pEndsD.length + 4) by omega, show ¬(pEndsD.length + 7 = pEndsD.length + 5) by omega, show ¬(pEndsD.length + 7 = pEndsD.length + 6) by omega, ↓reduceIte, Option.some_ne_none, not_false_eq_true]
           intro hcon; cases hcon
         · rw [hend8] at hend
           cases hend

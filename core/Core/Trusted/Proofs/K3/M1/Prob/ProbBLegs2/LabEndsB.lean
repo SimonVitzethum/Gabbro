@@ -36,10 +36,11 @@ theorem ctlLab_eq_zero_of {t : TCtl} (h : ∀ e ∈ t.ctl, e.1 = 0) : t.ctlLab =
     so its sends go out at label `0`. -/
 theorem thread_ends_send_label {C : Code}
     (hInstr : ∀ pc i, C.instr pc = some i →
-      (pc = 6 ∧ i = .ask 0) ∨ (pc = 7 ∧ i = .take 1 0) ∨
-      (pc = 8 ∧ i = .msgPayload 2 1) ∨ (pc = 9 ∧ i = .branch 2 11) ∨
-      (pc = 10 ∧ i = .stop) ∨ (pc = 11 ∧ i = .take 1 0) ∨
-      (pc = 12 ∧ i = .send 0 0 0 0 false none) ∨ (pc = 13 ∧ i = .jump 11))
+      (pc = pEndsD.length ∧ i = .ask 0) ∨ (pc = pEndsD.length + 1 ∧ i = .take 1 0) ∨
+      (pc = pEndsD.length + 2 ∧ i = .msgPayload 2 1) ∨ (pc = pEndsD.length + 3 ∧ i = .branch 2 (pEndsD.length + 5)) ∨
+      (pc = pEndsD.length + 4 ∧ i = .stop) ∨ (pc = pEndsD.length + 5 ∧ i = .take 1 0) ∨
+      (pc = pEndsD.length + 6 ∧ i = .send 0 0 0 0 false none)
+      ∨ (pc = pEndsD.length + 7 ∧ i = .jump (pEndsD.length + 5)))
     (hentry : C.entry 0 = 6)
     {x : Execution} {hw : Hw} (hc : hw.cpuFaults = false)
     (hlabx : ∀ j m, x.event j = some (.recv 0 m) → m.label = 0) :
@@ -132,7 +133,7 @@ theorem thread_ends_send_label {C : Code}
         · simp only [TCtl.put, TCtl.next, hr2, ↓reduceIte]
           exact hlab r
     · rw [ho] at hown; cases hown
-    · have hie : ins = .branch 2 11 := by
+    · have hie : ins = .branch 2 (pEndsD.length + 5) := by
         obtain (⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ |
           ⟨h1, h2⟩ | ⟨h1, h2⟩) :=
           hInstr 9 ins (hins' 9 hpc) <;> first | exact h2 | cases h1
@@ -210,7 +211,7 @@ theorem thread_ends_send_label {C : Code}
       rw [hie] at hs
       cases hs
     · rw [ho] at hown; cases hown
-    · have hie : ins = .jump 11 := by
+    · have hie : ins = .jump (pEndsD.length + 5) := by
         obtain (⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ |
           ⟨h1, h2⟩ | ⟨h1, h2⟩) :=
           hInstr 13 ins (hins' 13 hpc) <;> first | exact h2 | cases h1
@@ -265,7 +266,7 @@ theorem thread_ends_send_label {C : Code}
           hInstr 8 ins (hins' 8 hpc) <;> first | exact h2 | cases h1
       rw [hie] at hem; cases hem
     · rw [ho] at hown; cases hown
-    · have hie : ins = .branch 2 11 := by
+    · have hie : ins = .branch 2 (pEndsD.length + 5) := by
         obtain (⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ |
           ⟨h1, h2⟩ | ⟨h1, h2⟩) :=
           hInstr 9 ins (hins' 9 hpc) <;> first | exact h2 | cases h1
@@ -299,7 +300,7 @@ theorem thread_ends_send_label {C : Code}
         · exact ih hcontinv ⟨fun r => hlab r, fun r => hmsgLab r,
           fun e he => hctl e (List.mem_filter.mp he).1⟩ pp hp m ch rel ai2 hpeq
     · rw [ho] at hown; cases hown
-    · have hie : ins = .jump 11 := by
+    · have hie : ins = .jump (pEndsD.length + 5) := by
         obtain (⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ |
           ⟨h1, h2⟩ | ⟨h1, h2⟩) :=
           hInstr 13 ins (hins' 13 hpc) <;> first | exact h2 | cases h1

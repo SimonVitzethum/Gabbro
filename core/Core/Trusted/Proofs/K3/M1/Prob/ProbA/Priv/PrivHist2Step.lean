@@ -14,17 +14,17 @@ theorem priv_hist_facts_step_recv_none {M : CodeModel} (hE : M.elaborate = elabo
     {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaults = false)
     {a : Nat} (ha : a < 2 ^ 64) {h0 : List Choice} {d : Nat}
     (hinv : InvPriv (lastState (M.init p_priv) h0))
-    (hpcEnd : (((lastState (M.init p_priv) h0).ctl 0).pc = 10 + actsCount 0 h0 ∧
+    (hpcEnd : (((lastState (M.init p_priv) h0).ctl 0).pc = pPrivD.length + actsCount 0 h0 ∧
         (lastState (M.init p_priv) h0).ref.ended 0 = false) ∨
-      (((lastState (M.init p_priv) h0).ctl 0).pc = 35 ∧ (lastState (M.init p_priv) h0).ref.ended 0 = true ∧ actsCount 0 h0 = 26))
+      (((lastState (M.init p_priv) h0).ctl 0).pc = pPrivD.length + 25 ∧ (lastState (M.init p_priv) h0).ref.ended 0 = true ∧ actsCount 0 h0 = 26))
     (hnewest : ∀ q, newestReceived (lastState (M.init p_priv) h0).ref 0 q = none ↔
       recvEvCount (Decl.ofText p_priv) 0 q h0 = 0)
     (hform : ∀ ch ∈ h0, (∀ c1 r vv dd cell w rd, ch.1 = some (.act c1 r vv dd cell w rd) →
         ∀ c2 m, r ≠ some (.recv c2 m)) ∧
       (∀ c2 m, ch.1 = some (.env (.recv c2 m)) → c2 = 0))
-    (hask0 : 14 ≤ ((lastState (M.init p_priv) h0).ctl 0).pc → 1 ≤ asksBy 0 0 h0)
-    (hask1 : 17 ≤ ((lastState (M.init p_priv) h0).ctl 0).pc → 1 ≤ asksBy 0 1 h0)
-    (hask2 : 20 ≤ ((lastState (M.init p_priv) h0).ctl 0).pc → 1 ≤ asksBy 0 2 h0)
+    (hask0 : pPrivD.length + 4 ≤ ((lastState (M.init p_priv) h0).ctl 0).pc → 1 ≤ asksBy 0 0 h0)
+    (hask1 : pPrivD.length + 7 ≤ ((lastState (M.init p_priv) h0).ctl 0).pc → 1 ≤ asksBy 0 1 h0)
+    (hask2 : pPrivD.length + 10 ≤ ((lastState (M.init p_priv) h0).ctl 0).pc → 1 ≤ asksBy 0 2 h0)
     (hcond : (lastState (M.init p_priv) h0).ref.started 0 = true ∧ (lastState (M.init p_priv) h0).ref.ended 0 = false)
     {m : Msg} (hrecvAt : recvAtPriv a (lastState (M.init p_priv) h0) = some m)
     (hrnd : randomDraw (Decl.ofText p_priv) (recvChoice (lastState (M.init p_priv) h0) 0 m).1 = none)
@@ -34,7 +34,7 @@ theorem priv_hist_facts_step_recv_none {M : CodeModel} (hE : M.elaborate = elabo
     ((((lastState (M.init p_priv) (h0 ++ [recvChoice (lastState (M.init p_priv) h0) 0 m])).ctl 0).pc =
         10 + actsCount 0 (h0 ++ [recvChoice (lastState (M.init p_priv) h0) 0 m]) ∧
         (lastState (M.init p_priv) (h0 ++ [recvChoice (lastState (M.init p_priv) h0) 0 m])).ref.ended 0 = false) ∨
-      (((lastState (M.init p_priv) (h0 ++ [recvChoice (lastState (M.init p_priv) h0) 0 m])).ctl 0).pc = 35 ∧
+      (((lastState (M.init p_priv) (h0 ++ [recvChoice (lastState (M.init p_priv) h0) 0 m])).ctl 0).pc = pPrivD.length + 25 ∧
         (lastState (M.init p_priv) (h0 ++ [recvChoice (lastState (M.init p_priv) h0) 0 m])).ref.ended 0 = true ∧
         actsCount 0 (h0 ++ [recvChoice (lastState (M.init p_priv) h0) 0 m]) = 26)) ∧
     (∀ q, newestReceived (lastState (M.init p_priv) (h0 ++ [recvChoice (lastState (M.init p_priv) h0) 0 m])).ref 0 q = none ↔
@@ -43,11 +43,11 @@ theorem priv_hist_facts_step_recv_none {M : CodeModel} (hE : M.elaborate = elabo
       (∀ c1 r vv dd cell w rd, ch.1 = some (.act c1 r vv dd cell w rd) →
         ∀ c2 m2, r ≠ some (.recv c2 m2)) ∧
       (∀ c2 m2, ch.1 = some (.env (.recv c2 m2)) → c2 = 0)) ∧
-    (14 ≤ ((lastState (M.init p_priv) (h0 ++ [recvChoice (lastState (M.init p_priv) h0) 0 m])).ctl 0).pc →
+    (pPrivD.length + 4 ≤ ((lastState (M.init p_priv) (h0 ++ [recvChoice (lastState (M.init p_priv) h0) 0 m])).ctl 0).pc →
       1 ≤ asksBy 0 0 (h0 ++ [recvChoice (lastState (M.init p_priv) h0) 0 m])) ∧
-    (17 ≤ ((lastState (M.init p_priv) (h0 ++ [recvChoice (lastState (M.init p_priv) h0) 0 m])).ctl 0).pc →
+    (pPrivD.length + 7 ≤ ((lastState (M.init p_priv) (h0 ++ [recvChoice (lastState (M.init p_priv) h0) 0 m])).ctl 0).pc →
       1 ≤ asksBy 0 1 (h0 ++ [recvChoice (lastState (M.init p_priv) h0) 0 m])) ∧
-    (20 ≤ ((lastState (M.init p_priv) (h0 ++ [recvChoice (lastState (M.init p_priv) h0) 0 m])).ctl 0).pc →
+    (pPrivD.length + 10 ≤ ((lastState (M.init p_priv) (h0 ++ [recvChoice (lastState (M.init p_priv) h0) 0 m])).ctl 0).pc →
       1 ≤ asksBy 0 2 (h0 ++ [recvChoice (lastState (M.init p_priv) h0) 0 m])) := by
   set u := lastState (M.init p_priv) h0 with hu
   have hstarted : u.ref.started 0 = true := priv_started0 hinv
@@ -145,17 +145,17 @@ theorem priv_hist_facts_step_recv_some {M : CodeModel} (hE : M.elaborate = elabo
     {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaults = false)
     {a : Nat} (ha : a < 2 ^ 64) {h0 : List Choice} {d : Nat}
     (hinv : InvPriv (lastState (M.init p_priv) h0))
-    (hpcEnd : (((lastState (M.init p_priv) h0).ctl 0).pc = 10 + actsCount 0 h0 ∧
+    (hpcEnd : (((lastState (M.init p_priv) h0).ctl 0).pc = pPrivD.length + actsCount 0 h0 ∧
         (lastState (M.init p_priv) h0).ref.ended 0 = false) ∨
-      (((lastState (M.init p_priv) h0).ctl 0).pc = 35 ∧ (lastState (M.init p_priv) h0).ref.ended 0 = true ∧ actsCount 0 h0 = 26))
+      (((lastState (M.init p_priv) h0).ctl 0).pc = pPrivD.length + 25 ∧ (lastState (M.init p_priv) h0).ref.ended 0 = true ∧ actsCount 0 h0 = 26))
     (hnewest : ∀ q, newestReceived (lastState (M.init p_priv) h0).ref 0 q = none ↔
       recvEvCount (Decl.ofText p_priv) 0 q h0 = 0)
     (hform : ∀ ch ∈ h0, (∀ c1 r vv dd cell w rd, ch.1 = some (.act c1 r vv dd cell w rd) →
         ∀ c2 m, r ≠ some (.recv c2 m)) ∧
       (∀ c2 m, ch.1 = some (.env (.recv c2 m)) → c2 = 0))
-    (hask0 : 14 ≤ ((lastState (M.init p_priv) h0).ctl 0).pc → 1 ≤ asksBy 0 0 h0)
-    (hask1 : 17 ≤ ((lastState (M.init p_priv) h0).ctl 0).pc → 1 ≤ asksBy 0 1 h0)
-    (hask2 : 20 ≤ ((lastState (M.init p_priv) h0).ctl 0).pc → 1 ≤ asksBy 0 2 h0)
+    (hask0 : pPrivD.length + 4 ≤ ((lastState (M.init p_priv) h0).ctl 0).pc → 1 ≤ asksBy 0 0 h0)
+    (hask1 : pPrivD.length + 7 ≤ ((lastState (M.init p_priv) h0).ctl 0).pc → 1 ≤ asksBy 0 1 h0)
+    (hask2 : pPrivD.length + 10 ≤ ((lastState (M.init p_priv) h0).ctl 0).pc → 1 ≤ asksBy 0 2 h0)
     (hcond : (lastState (M.init p_priv) h0).ref.started 0 = true ∧ (lastState (M.init p_priv) h0).ref.ended 0 = false)
     {m : Msg} (hrecvAt : recvAtPriv a (lastState (M.init p_priv) h0) = some m)
     (hd : Drawable ((randomDraw (Decl.ofText p_priv)
@@ -164,7 +164,7 @@ theorem priv_hist_facts_step_recv_some {M : CodeModel} (hE : M.elaborate = elabo
     ((((lastState (M.init p_priv) (h0 ++ [withDraw (Decl.ofText p_priv) (lastState (M.init p_priv) h0) (recvChoice (lastState (M.init p_priv) h0) 0 m) d])).ctl 0).pc =
         10 + actsCount 0 (h0 ++ [withDraw (Decl.ofText p_priv) (lastState (M.init p_priv) h0) (recvChoice (lastState (M.init p_priv) h0) 0 m) d]) ∧
         (lastState (M.init p_priv) (h0 ++ [withDraw (Decl.ofText p_priv) (lastState (M.init p_priv) h0) (recvChoice (lastState (M.init p_priv) h0) 0 m) d])).ref.ended 0 = false) ∨
-      (((lastState (M.init p_priv) (h0 ++ [withDraw (Decl.ofText p_priv) (lastState (M.init p_priv) h0) (recvChoice (lastState (M.init p_priv) h0) 0 m) d])).ctl 0).pc = 35 ∧
+      (((lastState (M.init p_priv) (h0 ++ [withDraw (Decl.ofText p_priv) (lastState (M.init p_priv) h0) (recvChoice (lastState (M.init p_priv) h0) 0 m) d])).ctl 0).pc = pPrivD.length + 25 ∧
         (lastState (M.init p_priv) (h0 ++ [withDraw (Decl.ofText p_priv) (lastState (M.init p_priv) h0) (recvChoice (lastState (M.init p_priv) h0) 0 m) d])).ref.ended 0 = true ∧
         actsCount 0 (h0 ++ [withDraw (Decl.ofText p_priv) (lastState (M.init p_priv) h0) (recvChoice (lastState (M.init p_priv) h0) 0 m) d]) = 26)) ∧
     (∀ q, newestReceived (lastState (M.init p_priv) (h0 ++ [withDraw (Decl.ofText p_priv) (lastState (M.init p_priv) h0) (recvChoice (lastState (M.init p_priv) h0) 0 m) d])).ref 0 q = none ↔
@@ -173,11 +173,11 @@ theorem priv_hist_facts_step_recv_some {M : CodeModel} (hE : M.elaborate = elabo
       (∀ c1 r vv dd cell w rd, ch.1 = some (.act c1 r vv dd cell w rd) →
         ∀ c2 m2, r ≠ some (.recv c2 m2)) ∧
       (∀ c2 m2, ch.1 = some (.env (.recv c2 m2)) → c2 = 0)) ∧
-    (14 ≤ ((lastState (M.init p_priv) (h0 ++ [withDraw (Decl.ofText p_priv) (lastState (M.init p_priv) h0) (recvChoice (lastState (M.init p_priv) h0) 0 m) d])).ctl 0).pc →
+    (pPrivD.length + 4 ≤ ((lastState (M.init p_priv) (h0 ++ [withDraw (Decl.ofText p_priv) (lastState (M.init p_priv) h0) (recvChoice (lastState (M.init p_priv) h0) 0 m) d])).ctl 0).pc →
       1 ≤ asksBy 0 0 (h0 ++ [withDraw (Decl.ofText p_priv) (lastState (M.init p_priv) h0) (recvChoice (lastState (M.init p_priv) h0) 0 m) d])) ∧
-    (17 ≤ ((lastState (M.init p_priv) (h0 ++ [withDraw (Decl.ofText p_priv) (lastState (M.init p_priv) h0) (recvChoice (lastState (M.init p_priv) h0) 0 m) d])).ctl 0).pc →
+    (pPrivD.length + 7 ≤ ((lastState (M.init p_priv) (h0 ++ [withDraw (Decl.ofText p_priv) (lastState (M.init p_priv) h0) (recvChoice (lastState (M.init p_priv) h0) 0 m) d])).ctl 0).pc →
       1 ≤ asksBy 0 1 (h0 ++ [withDraw (Decl.ofText p_priv) (lastState (M.init p_priv) h0) (recvChoice (lastState (M.init p_priv) h0) 0 m) d])) ∧
-    (20 ≤ ((lastState (M.init p_priv) (h0 ++ [withDraw (Decl.ofText p_priv) (lastState (M.init p_priv) h0) (recvChoice (lastState (M.init p_priv) h0) 0 m) d])).ctl 0).pc →
+    (pPrivD.length + 10 ≤ ((lastState (M.init p_priv) (h0 ++ [withDraw (Decl.ofText p_priv) (lastState (M.init p_priv) h0) (recvChoice (lastState (M.init p_priv) h0) 0 m) d])).ctl 0).pc →
       1 ≤ asksBy 0 2 (h0 ++ [withDraw (Decl.ofText p_priv) (lastState (M.init p_priv) h0) (recvChoice (lastState (M.init p_priv) h0) 0 m) d])) := by
   set u := lastState (M.init p_priv) h0 with hu
   have hstarted : u.ref.started 0 = true := priv_started0 hinv
@@ -269,17 +269,17 @@ theorem priv_hist_facts_step_wait {M : CodeModel} (hE : M.elaborate = elaborateT
     {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaults = false)
     {a : Nat} (ha : a < 2 ^ 64) {h0 : List Choice} {d : Nat}
     (hinv : InvPriv (lastState (M.init p_priv) h0))
-    (hpcEnd : (((lastState (M.init p_priv) h0).ctl 0).pc = 10 + actsCount 0 h0 ∧
+    (hpcEnd : (((lastState (M.init p_priv) h0).ctl 0).pc = pPrivD.length + actsCount 0 h0 ∧
         (lastState (M.init p_priv) h0).ref.ended 0 = false) ∨
-      (((lastState (M.init p_priv) h0).ctl 0).pc = 35 ∧ (lastState (M.init p_priv) h0).ref.ended 0 = true ∧ actsCount 0 h0 = 26))
+      (((lastState (M.init p_priv) h0).ctl 0).pc = pPrivD.length + 25 ∧ (lastState (M.init p_priv) h0).ref.ended 0 = true ∧ actsCount 0 h0 = 26))
     (hnewest : ∀ q, newestReceived (lastState (M.init p_priv) h0).ref 0 q = none ↔
       recvEvCount (Decl.ofText p_priv) 0 q h0 = 0)
     (hform : ∀ ch ∈ h0, (∀ c1 r vv dd cell w rd, ch.1 = some (.act c1 r vv dd cell w rd) →
         ∀ c2 m, r ≠ some (.recv c2 m)) ∧
       (∀ c2 m, ch.1 = some (.env (.recv c2 m)) → c2 = 0))
-    (hask0 : 14 ≤ ((lastState (M.init p_priv) h0).ctl 0).pc → 1 ≤ asksBy 0 0 h0)
-    (hask1 : 17 ≤ ((lastState (M.init p_priv) h0).ctl 0).pc → 1 ≤ asksBy 0 1 h0)
-    (hask2 : 20 ≤ ((lastState (M.init p_priv) h0).ctl 0).pc → 1 ≤ asksBy 0 2 h0)
+    (hask0 : pPrivD.length + 4 ≤ ((lastState (M.init p_priv) h0).ctl 0).pc → 1 ≤ asksBy 0 0 h0)
+    (hask1 : pPrivD.length + 7 ≤ ((lastState (M.init p_priv) h0).ctl 0).pc → 1 ≤ asksBy 0 1 h0)
+    (hask2 : pPrivD.length + 10 ≤ ((lastState (M.init p_priv) h0).ctl 0).pc → 1 ≤ asksBy 0 2 h0)
     (hcond : ¬ ((lastState (M.init p_priv) h0).ref.started 0 = true ∧ (lastState (M.init p_priv) h0).ref.ended 0 = false))
     (hd : Drawable ((randomDraw (Decl.ofText p_priv)
       (privAdv hw (M.init p_priv) a h0).1).map (fun r => r.2.2)) d) :
@@ -287,7 +287,7 @@ theorem priv_hist_facts_step_wait {M : CodeModel} (hE : M.elaborate = elaborateT
     ((((lastState (M.init p_priv) (h0 ++ [(none, (lastState (M.init p_priv) h0))])).ctl 0).pc =
         10 + actsCount 0 (h0 ++ [(none, (lastState (M.init p_priv) h0))]) ∧
         (lastState (M.init p_priv) (h0 ++ [(none, (lastState (M.init p_priv) h0))])).ref.ended 0 = false) ∨
-      (((lastState (M.init p_priv) (h0 ++ [(none, (lastState (M.init p_priv) h0))])).ctl 0).pc = 35 ∧
+      (((lastState (M.init p_priv) (h0 ++ [(none, (lastState (M.init p_priv) h0))])).ctl 0).pc = pPrivD.length + 25 ∧
         (lastState (M.init p_priv) (h0 ++ [(none, (lastState (M.init p_priv) h0))])).ref.ended 0 = true ∧
         actsCount 0 (h0 ++ [(none, (lastState (M.init p_priv) h0))]) = 26)) ∧
     (∀ q, newestReceived (lastState (M.init p_priv) (h0 ++ [(none, (lastState (M.init p_priv) h0))])).ref 0 q = none ↔
@@ -296,11 +296,11 @@ theorem priv_hist_facts_step_wait {M : CodeModel} (hE : M.elaborate = elaborateT
       (∀ c1 r vv dd cell w rd, ch.1 = some (.act c1 r vv dd cell w rd) →
         ∀ c2 m2, r ≠ some (.recv c2 m2)) ∧
       (∀ c2 m2, ch.1 = some (.env (.recv c2 m2)) → c2 = 0)) ∧
-    (14 ≤ ((lastState (M.init p_priv) (h0 ++ [(none, (lastState (M.init p_priv) h0))])).ctl 0).pc →
+    (pPrivD.length + 4 ≤ ((lastState (M.init p_priv) (h0 ++ [(none, (lastState (M.init p_priv) h0))])).ctl 0).pc →
       1 ≤ asksBy 0 0 (h0 ++ [(none, (lastState (M.init p_priv) h0))])) ∧
-    (17 ≤ ((lastState (M.init p_priv) (h0 ++ [(none, (lastState (M.init p_priv) h0))])).ctl 0).pc →
+    (pPrivD.length + 7 ≤ ((lastState (M.init p_priv) (h0 ++ [(none, (lastState (M.init p_priv) h0))])).ctl 0).pc →
       1 ≤ asksBy 0 1 (h0 ++ [(none, (lastState (M.init p_priv) h0))])) ∧
-    (20 ≤ ((lastState (M.init p_priv) (h0 ++ [(none, (lastState (M.init p_priv) h0))])).ctl 0).pc →
+    (pPrivD.length + 10 ≤ ((lastState (M.init p_priv) (h0 ++ [(none, (lastState (M.init p_priv) h0))])).ctl 0).pc →
       1 ≤ asksBy 0 2 (h0 ++ [(none, (lastState (M.init p_priv) h0))])) := by
   set u := lastState (M.init p_priv) h0 with hu
   have hlast : lastState (M.init p_priv) (h0 ++ [(none, u)]) = u := lastState_append_singleton_gen
@@ -347,24 +347,24 @@ theorem priv_hist_facts_step {M : CodeModel} (hE : M.elaborate = elaborateText)
     {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaults = false)
     {a : Nat} (ha : a < 2 ^ 64) {h0 : List Choice} {d : Nat}
     (hinv : InvPriv (lastState (M.init p_priv) h0))
-    (hpcEnd : (((lastState (M.init p_priv) h0).ctl 0).pc = 10 + actsCount 0 h0 ∧
+    (hpcEnd : (((lastState (M.init p_priv) h0).ctl 0).pc = pPrivD.length + actsCount 0 h0 ∧
         (lastState (M.init p_priv) h0).ref.ended 0 = false) ∨
-      (((lastState (M.init p_priv) h0).ctl 0).pc = 35 ∧ (lastState (M.init p_priv) h0).ref.ended 0 = true ∧ actsCount 0 h0 = 26))
+      (((lastState (M.init p_priv) h0).ctl 0).pc = pPrivD.length + 25 ∧ (lastState (M.init p_priv) h0).ref.ended 0 = true ∧ actsCount 0 h0 = 26))
     (hnewest : ∀ q, newestReceived (lastState (M.init p_priv) h0).ref 0 q = none ↔
       recvEvCount (Decl.ofText p_priv) 0 q h0 = 0)
     (hform : ∀ ch ∈ h0, (∀ c1 r vv dd cell w rd, ch.1 = some (.act c1 r vv dd cell w rd) →
         ∀ c2 m, r ≠ some (.recv c2 m)) ∧
       (∀ c2 m, ch.1 = some (.env (.recv c2 m)) → c2 = 0))
-    (hask0 : 14 ≤ ((lastState (M.init p_priv) h0).ctl 0).pc → 1 ≤ asksBy 0 0 h0)
-    (hask1 : 17 ≤ ((lastState (M.init p_priv) h0).ctl 0).pc → 1 ≤ asksBy 0 1 h0)
-    (hask2 : 20 ≤ ((lastState (M.init p_priv) h0).ctl 0).pc → 1 ≤ asksBy 0 2 h0)
+    (hask0 : pPrivD.length + 4 ≤ ((lastState (M.init p_priv) h0).ctl 0).pc → 1 ≤ asksBy 0 0 h0)
+    (hask1 : pPrivD.length + 7 ≤ ((lastState (M.init p_priv) h0).ctl 0).pc → 1 ≤ asksBy 0 1 h0)
+    (hask2 : pPrivD.length + 10 ≤ ((lastState (M.init p_priv) h0).ctl 0).pc → 1 ≤ asksBy 0 2 h0)
     (hd : Drawable ((randomDraw (Decl.ofText p_priv)
       (privAdv hw (M.init p_priv) a h0).1).map (fun r => r.2.2)) d) :
     InvPriv (lastState (M.init p_priv) (h0 ++ [match (randomDraw (Decl.ofText p_priv) (privAdv hw (M.init p_priv) a h0).1).map (fun r => r.2.2) with | some val => withDraw (Decl.ofText p_priv) (lastState (M.init p_priv) h0) (privAdv hw (M.init p_priv) a h0) d | none => privAdv hw (M.init p_priv) a h0])) ∧
     ((((lastState (M.init p_priv) (h0 ++ [match (randomDraw (Decl.ofText p_priv) (privAdv hw (M.init p_priv) a h0).1).map (fun r => r.2.2) with | some val => withDraw (Decl.ofText p_priv) (lastState (M.init p_priv) h0) (privAdv hw (M.init p_priv) a h0) d | none => privAdv hw (M.init p_priv) a h0])).ctl 0).pc =
         10 + actsCount 0 (h0 ++ [match (randomDraw (Decl.ofText p_priv) (privAdv hw (M.init p_priv) a h0).1).map (fun r => r.2.2) with | some val => withDraw (Decl.ofText p_priv) (lastState (M.init p_priv) h0) (privAdv hw (M.init p_priv) a h0) d | none => privAdv hw (M.init p_priv) a h0]) ∧
         (lastState (M.init p_priv) (h0 ++ [match (randomDraw (Decl.ofText p_priv) (privAdv hw (M.init p_priv) a h0).1).map (fun r => r.2.2) with | some val => withDraw (Decl.ofText p_priv) (lastState (M.init p_priv) h0) (privAdv hw (M.init p_priv) a h0) d | none => privAdv hw (M.init p_priv) a h0])).ref.ended 0 = false) ∨
-      (((lastState (M.init p_priv) (h0 ++ [match (randomDraw (Decl.ofText p_priv) (privAdv hw (M.init p_priv) a h0).1).map (fun r => r.2.2) with | some val => withDraw (Decl.ofText p_priv) (lastState (M.init p_priv) h0) (privAdv hw (M.init p_priv) a h0) d | none => privAdv hw (M.init p_priv) a h0])).ctl 0).pc = 35 ∧
+      (((lastState (M.init p_priv) (h0 ++ [match (randomDraw (Decl.ofText p_priv) (privAdv hw (M.init p_priv) a h0).1).map (fun r => r.2.2) with | some val => withDraw (Decl.ofText p_priv) (lastState (M.init p_priv) h0) (privAdv hw (M.init p_priv) a h0) d | none => privAdv hw (M.init p_priv) a h0])).ctl 0).pc = pPrivD.length + 25 ∧
         (lastState (M.init p_priv) (h0 ++ [match (randomDraw (Decl.ofText p_priv) (privAdv hw (M.init p_priv) a h0).1).map (fun r => r.2.2) with | some val => withDraw (Decl.ofText p_priv) (lastState (M.init p_priv) h0) (privAdv hw (M.init p_priv) a h0) d | none => privAdv hw (M.init p_priv) a h0])).ref.ended 0 = true ∧
         actsCount 0 (h0 ++ [match (randomDraw (Decl.ofText p_priv) (privAdv hw (M.init p_priv) a h0).1).map (fun r => r.2.2) with | some val => withDraw (Decl.ofText p_priv) (lastState (M.init p_priv) h0) (privAdv hw (M.init p_priv) a h0) d | none => privAdv hw (M.init p_priv) a h0]) = 26)) ∧
     (∀ q, newestReceived (lastState (M.init p_priv) (h0 ++ [match (randomDraw (Decl.ofText p_priv) (privAdv hw (M.init p_priv) a h0).1).map (fun r => r.2.2) with | some val => withDraw (Decl.ofText p_priv) (lastState (M.init p_priv) h0) (privAdv hw (M.init p_priv) a h0) d | none => privAdv hw (M.init p_priv) a h0])).ref 0 q = none ↔
@@ -373,11 +373,11 @@ theorem priv_hist_facts_step {M : CodeModel} (hE : M.elaborate = elaborateText)
       (∀ c1 r vv dd cell w rd, ch.1 = some (.act c1 r vv dd cell w rd) →
         ∀ c2 m2, r ≠ some (.recv c2 m2)) ∧
       (∀ c2 m2, ch.1 = some (.env (.recv c2 m2)) → c2 = 0)) ∧
-    (14 ≤ ((lastState (M.init p_priv) (h0 ++ [match (randomDraw (Decl.ofText p_priv) (privAdv hw (M.init p_priv) a h0).1).map (fun r => r.2.2) with | some val => withDraw (Decl.ofText p_priv) (lastState (M.init p_priv) h0) (privAdv hw (M.init p_priv) a h0) d | none => privAdv hw (M.init p_priv) a h0])).ctl 0).pc →
+    (pPrivD.length + 4 ≤ ((lastState (M.init p_priv) (h0 ++ [match (randomDraw (Decl.ofText p_priv) (privAdv hw (M.init p_priv) a h0).1).map (fun r => r.2.2) with | some val => withDraw (Decl.ofText p_priv) (lastState (M.init p_priv) h0) (privAdv hw (M.init p_priv) a h0) d | none => privAdv hw (M.init p_priv) a h0])).ctl 0).pc →
       1 ≤ asksBy 0 0 (h0 ++ [match (randomDraw (Decl.ofText p_priv) (privAdv hw (M.init p_priv) a h0).1).map (fun r => r.2.2) with | some val => withDraw (Decl.ofText p_priv) (lastState (M.init p_priv) h0) (privAdv hw (M.init p_priv) a h0) d | none => privAdv hw (M.init p_priv) a h0])) ∧
-    (17 ≤ ((lastState (M.init p_priv) (h0 ++ [match (randomDraw (Decl.ofText p_priv) (privAdv hw (M.init p_priv) a h0).1).map (fun r => r.2.2) with | some val => withDraw (Decl.ofText p_priv) (lastState (M.init p_priv) h0) (privAdv hw (M.init p_priv) a h0) d | none => privAdv hw (M.init p_priv) a h0])).ctl 0).pc →
+    (pPrivD.length + 7 ≤ ((lastState (M.init p_priv) (h0 ++ [match (randomDraw (Decl.ofText p_priv) (privAdv hw (M.init p_priv) a h0).1).map (fun r => r.2.2) with | some val => withDraw (Decl.ofText p_priv) (lastState (M.init p_priv) h0) (privAdv hw (M.init p_priv) a h0) d | none => privAdv hw (M.init p_priv) a h0])).ctl 0).pc →
       1 ≤ asksBy 0 1 (h0 ++ [match (randomDraw (Decl.ofText p_priv) (privAdv hw (M.init p_priv) a h0).1).map (fun r => r.2.2) with | some val => withDraw (Decl.ofText p_priv) (lastState (M.init p_priv) h0) (privAdv hw (M.init p_priv) a h0) d | none => privAdv hw (M.init p_priv) a h0])) ∧
-    (20 ≤ ((lastState (M.init p_priv) (h0 ++ [match (randomDraw (Decl.ofText p_priv) (privAdv hw (M.init p_priv) a h0).1).map (fun r => r.2.2) with | some val => withDraw (Decl.ofText p_priv) (lastState (M.init p_priv) h0) (privAdv hw (M.init p_priv) a h0) d | none => privAdv hw (M.init p_priv) a h0])).ctl 0).pc →
+    (pPrivD.length + 10 ≤ ((lastState (M.init p_priv) (h0 ++ [match (randomDraw (Decl.ofText p_priv) (privAdv hw (M.init p_priv) a h0).1).map (fun r => r.2.2) with | some val => withDraw (Decl.ofText p_priv) (lastState (M.init p_priv) h0) (privAdv hw (M.init p_priv) a h0) d | none => privAdv hw (M.init p_priv) a h0])).ctl 0).pc →
       1 ≤ asksBy 0 2 (h0 ++ [match (randomDraw (Decl.ofText p_priv) (privAdv hw (M.init p_priv) a h0).1).map (fun r => r.2.2) with | some val => withDraw (Decl.ofText p_priv) (lastState (M.init p_priv) h0) (privAdv hw (M.init p_priv) a h0) d | none => privAdv hw (M.init p_priv) a h0])) := by
   by_cases hcond : (lastState (M.init p_priv) h0).ref.started 0 = true ∧
       (lastState (M.init p_priv) h0).ref.ended 0 = false

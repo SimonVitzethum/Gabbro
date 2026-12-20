@@ -352,11 +352,16 @@ theorem termSegInv_act {u0 : CSys} {h0 : List Choice} {hw : Hw} (hf : hw.faults 
       cases hstep with
       | act hfin hout hstarted hended hinstr hexec =>
         rw [hpc, term_instr_elab] at hinstr
-        simp only [show ¬((17 : Nat) = 7) by omega, show ¬((17 : Nat) = 8) by omega,
-          show ¬((17 : Nat) = 9) by omega, show ¬((17 : Nat) = 10) by omega,
-          show ¬((17 : Nat) = 11) by omega, show ¬((17 : Nat) = 12) by omega,
-          show ¬((17 : Nat) = 13) by omega, show ¬((17 : Nat) = 14) by omega,
-          show ¬((17 : Nat) = 15) by omega, show ¬((17 : Nat) = 16) by omega, ↓reduceIte,
+        simp only [show ¬(pTermD.length + 10 = pTermD.length) by omega,
+          show ¬(pTermD.length + 10 = pTermD.length + 1) by omega,
+          show ¬(pTermD.length + 10 = pTermD.length + 2) by omega,
+          show ¬(pTermD.length + 10 = pTermD.length + 3) by omega,
+          show ¬(pTermD.length + 10 = pTermD.length + 4) by omega,
+          show ¬(pTermD.length + 10 = pTermD.length + 5) by omega,
+          show ¬(pTermD.length + 10 = pTermD.length + 6) by omega,
+          show ¬(pTermD.length + 10 = pTermD.length + 7) by omega,
+          show ¬(pTermD.length + 10 = pTermD.length + 8) by omega,
+          show ¬(pTermD.length + 10 = pTermD.length + 9) by omega, ↓reduceIte,
           Option.some.injEq] at hinstr
         subst hinstr
         cases hexec

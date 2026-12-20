@@ -19,12 +19,12 @@ open Gabbro.Core.Axiomatic
     the pending phase of the ask) and does not increase the potential. -/
 theorem termInv_emit {C : Code}
     (hInstr : ∀ pc i, C.instr pc = some i →
-      (pc = 7 ∧ i = .ask 0) ∨ (pc = 8 ∧ i = .const 3 0) ∨
-      (pc = 9 ∧ i = .const 4 10) ∨ (pc = 10 ∧ i = .const 5 1) ∨
-      (pc = 11 ∧ i = .take 1 0) ∨ (pc = 12 ∧ i = .msgPayload 2 1) ∨
-      (pc = 13 ∧ i = .branch 2 17) ∨ (pc = 14 ∧ i = .arith .add 3 3 5) ∨
-      (pc = 15 ∧ i = .arith .sub 6 4 3) ∨ (pc = 16 ∧ i = .branch 6 11) ∨
-      (pc = 17 ∧ i = .stop))
+      (pc = pTermD.length ∧ i = .ask 0) ∨ (pc = pTermD.length + 1 ∧ i = .const 3 0) ∨
+      (pc = pTermD.length + 2 ∧ i = .const 4 10) ∨ (pc = pTermD.length + 3 ∧ i = .const 5 1) ∨
+      (pc = pTermD.length + 4 ∧ i = .take 1 0) ∨ (pc = pTermD.length + 5 ∧ i = .msgPayload 2 1) ∨
+      (pc = pTermD.length + 6 ∧ i = .branch 2 (pTermD.length + 10)) ∨ (pc = pTermD.length + 7 ∧ i = .arith .add 3 3 5) ∨
+      (pc = pTermD.length + 8 ∧ i = .arith .sub 6 4 3) ∨ (pc = pTermD.length + 9 ∧ i = .branch 6 (pTermD.length + 4)) ∨
+      (pc = pTermD.length + 10 ∧ i = .stop))
     {x : Execution} {hw : Hw} {t t' : TCtl} {ins : Instr} {i : Nat} {e : Ev}
     {cell w : Nat}
     (ht : termInv t) (hown : t.owed = none) (hins : C.instr t.pc = some ins)
@@ -48,7 +48,7 @@ theorem termInv_emit {C : Code}
     ⟨ho, hpc, -, -, -, -, -⟩ | ⟨p, ho, -, hpc, -, -, -, -, -⟩ |
     ⟨ho, hpc, -, -, -, -, -⟩ | ⟨p, ho, -, hpc, -, -, -, -, -, -⟩ |
     ⟨p, ho, -, hpc, -, -, -, -, -, -⟩ | ⟨ho, hpc, -, -, -, -, -⟩)
-  · -- pc = 7, the ask.
+  · -- pc = pTermD.length, the ask.
     have hie : ins = .ask 0 := by
       obtain (⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ |
         ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩) :=
@@ -102,7 +102,7 @@ theorem termInv_emit {C : Code}
         hInstr 12 ins (hins' 12 hpc) <;> first | exact h2 | cases h1
     rw [hie] at hem; cases hem
   · exact (Option.some_ne_none p (ho.symm.trans hown)).elim
-  · have hie : ins = .branch 2 17 := by
+  · have hie : ins = .branch 2 (pTermD.length + 10) := by
       obtain (⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ |
         ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩) :=
         hInstr 13 ins (hins' 13 hpc) <;> first | exact h2 | cases h1
@@ -126,7 +126,7 @@ theorem termInv_emit {C : Code}
         hInstr 15 ins (hins' 15 hpc) <;> first | exact h2 | cases h1
     rw [hie] at hem; cases hem
   · exact (Option.some_ne_none p (ho.symm.trans hown)).elim
-  · have hie : ins = .branch 6 11 := by
+  · have hie : ins = .branch 6 (pTermD.length + 4) := by
       obtain (⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ |
         ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩) :=
         hInstr 16 ins (hins' 16 hpc) <;> first | exact h2 | cases h1

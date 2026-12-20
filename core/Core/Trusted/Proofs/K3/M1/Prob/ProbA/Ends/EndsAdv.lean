@@ -22,7 +22,7 @@ def endsMsg (p : Nat) : Msg := ⟨0, 0, p⟩
 /-- Responses are due exactly at the take after the ask, while no answer to
     question `0` is newest yet. -/
 def recvAtEnds (u : CSys) : Option Msg :=
-  if (u.ctl 0).pc = 7 ∧ newestReceived u.ref 0 0 = none then some (endsMsg 0) else none
+  if (u.ctl 0).pc = pEndsD.length + 1 ∧ newestReceived u.ref 0 0 = none then some (endsMsg 0) else none
 
 /-- The target adversary at `p_ends` under hardware `hw`. -/
 noncomputable def endsAdv (hw : Hw) (u0 : CSys) : Adversary :=
@@ -38,43 +38,53 @@ theorem ends_instr_exists_of_invEnds {u : CSys} (hu : InvEnds u) :
   · exact ⟨.ask 0, by rw [hpc, ends_instr_elab]; rfl⟩
   · exact ⟨.take 1 0, by
       rw [hpc, ends_instr_elab]
-      simp only [show ¬((7 : Nat) = 6) by omega, ↓reduceIte]⟩
+      simp only [show ¬(pEndsD.length + 1 = pEndsD.length) by omega, ↓reduceIte]⟩
   · exact ⟨.msgPayload 2 1, by
       rw [hpc, ends_instr_elab]
-      simp only [show ¬((8 : Nat) = 6) by omega, show ¬((8 : Nat) = 7) by omega,
+      simp only [show ¬(pEndsD.length + 2 = pEndsD.length) by omega,
+        show ¬(pEndsD.length + 2 = pEndsD.length + 1) by omega,
         ↓reduceIte]⟩
-  · exact ⟨.branch 2 11, by
+  · exact ⟨.branch 2 (pEndsD.length + 5), by
       rw [hpc, ends_instr_elab]
-      simp only [show ¬((9 : Nat) = 6) by omega, show ¬((9 : Nat) = 7) by omega,
-        show ¬((9 : Nat) = 8) by omega, ↓reduceIte]⟩
+      simp only [show ¬(pEndsD.length + 3 = pEndsD.length) by omega,
+        show ¬(pEndsD.length + 3 = pEndsD.length + 1) by omega,
+        show ¬(pEndsD.length + 3 = pEndsD.length + 2) by omega, ↓reduceIte]⟩
   · exact ⟨.stop, by
       rw [hpc, ends_instr_elab]
-      simp only [show ¬((10 : Nat) = 6) by omega, show ¬((10 : Nat) = 7) by omega,
-        show ¬((10 : Nat) = 8) by omega, show ¬((10 : Nat) = 9) by omega, ↓reduceIte]⟩
+      simp only [show ¬(pEndsD.length + 4 = pEndsD.length) by omega,
+        show ¬(pEndsD.length + 4 = pEndsD.length + 1) by omega,
+        show ¬(pEndsD.length + 4 = pEndsD.length + 2) by omega,
+          show ¬(pEndsD.length + 4 = pEndsD.length + 3) by omega, ↓reduceIte]⟩
   · exact ⟨.take 1 0, by
       rw [hpc, ends_instr_elab]
-      simp only [show ¬((11 : Nat) = 6) by omega, show ¬((11 : Nat) = 7) by omega,
-        show ¬((11 : Nat) = 8) by omega, show ¬((11 : Nat) = 9) by omega,
-        show ¬((11 : Nat) = 10) by omega, ↓reduceIte]⟩
+      simp only [show ¬(pEndsD.length + 5 = pEndsD.length) by omega,
+        show ¬(pEndsD.length + 5 = pEndsD.length + 1) by omega,
+        show ¬(pEndsD.length + 5 = pEndsD.length + 2) by omega, show ¬(pEndsD.length + 5 = pEndsD.length + 3) by omega,
+        show ¬(pEndsD.length + 5 = pEndsD.length + 4) by omega, ↓reduceIte]⟩
   · exact ⟨.send 0 0 0 0 false none, by
       rw [hpc, ends_instr_elab]
-      simp only [show ¬((12 : Nat) = 6) by omega, show ¬((12 : Nat) = 7) by omega,
-        show ¬((12 : Nat) = 8) by omega, show ¬((12 : Nat) = 9) by omega,
-        show ¬((12 : Nat) = 10) by omega, show ¬((12 : Nat) = 11) by omega, ↓reduceIte]⟩
-  · exact ⟨.jump 11, by
+      simp only [show ¬(pEndsD.length + 6 = pEndsD.length) by omega,
+        show ¬(pEndsD.length + 6 = pEndsD.length + 1) by omega,
+        show ¬(pEndsD.length + 6 = pEndsD.length + 2) by omega, show ¬(pEndsD.length + 6 = pEndsD.length + 3) by omega,
+        show ¬(pEndsD.length + 6 = pEndsD.length + 4) by omega,
+          show ¬(pEndsD.length + 6 = pEndsD.length + 5) by omega, ↓reduceIte]⟩
+  · exact ⟨.jump (pEndsD.length + 5), by
       rw [hpc, ends_instr_elab]
-      simp only [show ¬((13 : Nat) = 6) by omega, show ¬((13 : Nat) = 7) by omega,
-        show ¬((13 : Nat) = 8) by omega, show ¬((13 : Nat) = 9) by omega,
-        show ¬((13 : Nat) = 10) by omega, show ¬((13 : Nat) = 11) by omega,
-        show ¬((13 : Nat) = 12) by omega, ↓reduceIte]⟩
+      simp only [show ¬(pEndsD.length + 7 = pEndsD.length) by omega,
+        show ¬(pEndsD.length + 7 = pEndsD.length + 1) by omega,
+        show ¬(pEndsD.length + 7 = pEndsD.length + 2) by omega, show ¬(pEndsD.length + 7 = pEndsD.length + 3) by omega,
+        show ¬(pEndsD.length + 7 = pEndsD.length + 4) by omega, show ¬(pEndsD.length + 7 = pEndsD.length + 5) by omega,
+        show ¬(pEndsD.length + 7 = pEndsD.length + 6) by omega, ↓reduceIte]⟩
   · exact ⟨.stop, by
       rw [hpc, ends_instr_elab]
-      simp only [show ¬((10 : Nat) = 6) by omega, show ¬((10 : Nat) = 7) by omega,
-        show ¬((10 : Nat) = 8) by omega, show ¬((10 : Nat) = 9) by omega, ↓reduceIte]⟩
+      simp only [show ¬(pEndsD.length + 4 = pEndsD.length) by omega,
+        show ¬(pEndsD.length + 4 = pEndsD.length + 1) by omega,
+        show ¬(pEndsD.length + 4 = pEndsD.length + 2) by omega,
+          show ¬(pEndsD.length + 4 = pEndsD.length + 3) by omega, ↓reduceIte]⟩
 
 /-- Context `0` has not ended at the take after the ask in an invariant
     state of `p_ends`. -/
-theorem ends_ended_false_of_pc3 {u : CSys} (hu : InvEnds u) (hpc : (u.ctl 0).pc = 7) :
+theorem ends_ended_false_of_pc3 {u : CSys} (hu : InvEnds u) (hpc : (u.ctl 0).pc = pEndsD.length + 1) :
     u.ref.ended 0 = false := by
   obtain ⟨-, -, -, -, -, hphase⟩ := hu
   rcases hphase with ⟨hpc0, -, -, hend0, -⟩ | ⟨hpc0, -, -, hend0, -⟩ | ⟨hpc0, -, -, -, -⟩ |
@@ -92,7 +102,7 @@ theorem ends_ended_false_of_pc3 {u : CSys} (hu : InvEnds u) (hpc : (u.ctl 0).pc 
 
 /-- Context `0` has not ended in the long loop of `p_ends`. -/
 theorem ends_ended_false_of_pc789 {u : CSys} (hu : InvEnds u)
-    (hpc : (u.ctl 0).pc = 11 ∨ (u.ctl 0).pc = 12 ∨ (u.ctl 0).pc = 13) :
+    (hpc : (u.ctl 0).pc = pEndsD.length + 5 ∨ (u.ctl 0).pc = pEndsD.length + 6 ∨ (u.ctl 0).pc = pEndsD.length + 7) :
     u.ref.ended 0 = false := by
   obtain ⟨-, -, -, -, -, hphase⟩ := hu
   rcases hphase with ⟨hpc0, -, -, -, -⟩ | ⟨hpc0, -, -, -, -⟩ | ⟨hpc0, -, -, -, -⟩ |
@@ -110,49 +120,49 @@ theorem ends_ended_false_of_pc789 {u : CSys} (hu : InvEnds u)
 
 /-- A due response at `p_ends` is the template answer at the take. -/
 theorem recvAtEnds_eq_some {u : CSys} {m : Msg} (h : recvAtEnds u = some m) :
-    (u.ctl 0).pc = 7 ∧ newestReceived u.ref 0 0 = none ∧ m = endsMsg 0 := by
-  by_cases hcond : (u.ctl 0).pc = 7 ∧ newestReceived u.ref 0 0 = none
+    (u.ctl 0).pc = pEndsD.length + 1 ∧ newestReceived u.ref 0 0 = none ∧ m = endsMsg 0 := by
+  by_cases hcond : (u.ctl 0).pc = pEndsD.length + 1 ∧ newestReceived u.ref 0 0 = none
   · have h2 : recvAtEnds u = some (endsMsg 0) := by
-      show (if (u.ctl 0).pc = 7 ∧ newestReceived u.ref 0 0 = none
+      show (if (u.ctl 0).pc = pEndsD.length + 1 ∧ newestReceived u.ref 0 0 = none
         then some (endsMsg 0) else none) = some (endsMsg 0)
       rw [if_pos hcond]
     rw [h2] at h
     exact ⟨hcond.1, hcond.2, (Option.some.inj h).symm⟩
   · have h2 : recvAtEnds u = none := by
-      show (if (u.ctl 0).pc = 7 ∧ newestReceived u.ref 0 0 = none
+      show (if (u.ctl 0).pc = pEndsD.length + 1 ∧ newestReceived u.ref 0 0 = none
         then some (endsMsg 0) else none) = none
       rw [if_neg hcond]
     rw [h2] at h
     cases h
 
 /-- No response is due away from the take after the ask. -/
-theorem recvAtEnds_none_of_pc_ne {u : CSys} (hpc : (u.ctl 0).pc ≠ 7) :
+theorem recvAtEnds_none_of_pc_ne {u : CSys} (hpc : (u.ctl 0).pc ≠ pEndsD.length + 1) :
     recvAtEnds u = none := by
-  show (if (u.ctl 0).pc = 7 ∧ newestReceived u.ref 0 0 = none
+  show (if (u.ctl 0).pc = pEndsD.length + 1 ∧ newestReceived u.ref 0 0 = none
     then some (endsMsg 0) else none) = none
   rw [if_neg (fun h => hpc h.1)]
 
 /-- No response is due once an answer is newest. -/
 theorem recvAtEnds_none_of_newest_some {u : CSys} {m : Msg}
     (hnew : newestReceived u.ref 0 0 = some m) : recvAtEnds u = none := by
-  show (if (u.ctl 0).pc = 7 ∧ newestReceived u.ref 0 0 = none
+  show (if (u.ctl 0).pc = pEndsD.length + 1 ∧ newestReceived u.ref 0 0 = none
     then some (endsMsg 0) else none) = none
   rw [if_neg (fun h => by rw [hnew] at h; cases h.2)]
 
 /-- A response is due at the take after the ask while nothing is newest. -/
-theorem recvAtEnds_some_of {u : CSys} (hpc : (u.ctl 0).pc = 7)
+theorem recvAtEnds_some_of {u : CSys} (hpc : (u.ctl 0).pc = pEndsD.length + 1)
     (hnew : newestReceived u.ref 0 0 = none) : recvAtEnds u = some (endsMsg 0) := by
-  show (if (u.ctl 0).pc = 7 ∧ newestReceived u.ref 0 0 = none
+  show (if (u.ctl 0).pc = pEndsD.length + 1 ∧ newestReceived u.ref 0 0 = none
     then some (endsMsg 0) else none) = some (endsMsg 0)
   rw [if_pos ⟨hpc, hnew⟩]
 
 /-- The start context of `p_ends` stands at the ask. -/
 theorem ends_pc_init {M : CodeModel} (hE : M.elaborate = elaborateText) :
-    ((M.init p_ends).ctl 0).pc = 6 := by
+    ((M.init p_ends).ctl 0).pc = pEndsD.length := by
   have h1 : (M.init p_ends).ctl 0 = Ctl.init (elaborateText p_ends) 0 := by
     simp only [CodeModel.init, ends_code_eq hE, codeInit]
   rw [h1]
-  show (Ctl.init (elaborateText p_ends) 0).pc = 6
+  show (Ctl.init (elaborateText p_ends) 0).pc = pEndsD.length
   simp only [Ctl.init, ends_entry_elab]
 
 /-- No answer arrived in the start state of `p_ends`. -/

@@ -74,62 +74,64 @@ theorem term_decl_rest : (∀ q, (Decl.ofText p_term).privacy q = none) ∧
 
 /-- Every instruction of `p_term`. -/
 theorem term_instr_cases : ∀ pc i, (elaborateText p_term).instr pc = some i →
-    (pc = 7 ∧ i = .ask 0) ∨ (pc = 8 ∧ i = .const 3 0) ∨
-    (pc = 9 ∧ i = .const 4 10) ∨ (pc = 10 ∧ i = .const 5 1) ∨
-    (pc = 11 ∧ i = .take 1 0) ∨ (pc = 12 ∧ i = .msgPayload 2 1) ∨
-    (pc = 13 ∧ i = .branch 2 17) ∨ (pc = 14 ∧ i = .arith .add 3 3 5) ∨
-    (pc = 15 ∧ i = .arith .sub 6 4 3) ∨ (pc = 16 ∧ i = .branch 6 11) ∨
-    (pc = 17 ∧ i = .stop) := by
+    (pc = pTermD.length ∧ i = .ask 0) ∨ (pc = pTermD.length + 1 ∧ i = .const 3 0) ∨
+    (pc = pTermD.length + 2 ∧ i = .const 4 10) ∨ (pc = pTermD.length + 3 ∧ i = .const 5 1) ∨
+    (pc = pTermD.length + 4 ∧ i = .take 1 0) ∨ (pc = pTermD.length + 5 ∧ i = .msgPayload 2 1) ∨
+    (pc = pTermD.length + 6 ∧ i = .branch 2 (pTermD.length + 10)) ∨ (pc = pTermD.length + 7 ∧ i = .arith .add 3 3 5) ∨
+    (pc = pTermD.length + 8 ∧ i = .arith .sub 6 4 3) ∨ (pc = pTermD.length + 9 ∧ i = .branch 6 (pTermD.length + 4)) ∨
+    (pc = pTermD.length + 10 ∧ i = .stop) := by
   intro pc i hi
   rw [term_instr_elab] at hi
-  by_cases hlt : pc < 18
-  · interval_cases pc <;>
-      norm_num at hi <;>
-      first
-        | exact Or.inl ⟨rfl, hi⟩
-        | exact Or.inl ⟨rfl, hi.symm⟩
-        | exact Or.inr (Or.inl ⟨rfl, hi⟩)
-        | exact Or.inr (Or.inl ⟨rfl, hi.symm⟩)
-        | exact Or.inr (Or.inr (Or.inl ⟨rfl, hi⟩))
-        | exact Or.inr (Or.inr (Or.inl ⟨rfl, hi.symm⟩))
-        | exact Or.inr (Or.inr (Or.inr (Or.inl ⟨rfl, hi⟩)))
-        | exact Or.inr (Or.inr (Or.inr (Or.inl ⟨rfl, hi.symm⟩)))
-        | exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨rfl, hi⟩))))
-        | exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨rfl, hi.symm⟩))))
-        | exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨rfl, hi⟩)))))
-        | exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨rfl, hi.symm⟩)))))
-        | exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨rfl, hi⟩))))))
-        | exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨rfl, hi.symm⟩))))))
-        | exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨rfl, hi⟩)))))))
-        | exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨rfl, hi.symm⟩)))))))
-        | exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨rfl, hi⟩))))))))
-        | exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨rfl, hi.symm⟩))))))))
-        | exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨rfl, hi⟩)))))))))
-        | exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (
-            Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨rfl, hi.symm⟩)))))))))
-        | exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (
-            Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (⟨rfl, hi⟩))))))))))
-        | exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (
-            Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (⟨rfl, hi.symm⟩))))))))))
-        | cases hi
-  · have n3 : ¬ pc = 7 := by omega
-    have n4 : ¬ pc = 8 := by omega
-    have n5 : ¬ pc = 9 := by omega
-    have n6 : ¬ pc = 10 := by omega
-    have n7 : ¬ pc = 11 := by omega
-    have n8 : ¬ pc = 12 := by omega
-    have n9 : ¬ pc = 13 := by omega
-    have n10 : ¬ pc = 14 := by omega
-    have n11 : ¬ pc = 15 := by omega
-    have n12 : ¬ pc = 16 := by omega
-    have n13 : ¬ pc = 17 := by omega
-    rw [if_neg n3, if_neg n4, if_neg n5, if_neg n6, if_neg n7, if_neg n8, if_neg n9,
-      if_neg n10, if_neg n11, if_neg n12, if_neg n13] at hi
+  by_cases h0 : pc = pTermD.length
+  · subst h0
+    simp only [↓reduceIte, Option.some.injEq] at hi
+    exact Or.inl ⟨rfl, hi.symm⟩
+  by_cases h1 : pc = pTermD.length + 1
+  · subst h1
+    simp only [h0, ↓reduceIte, Option.some.injEq] at hi
+    exact Or.inr (Or.inl ⟨rfl, hi.symm⟩)
+  by_cases h2 : pc = pTermD.length + 2
+  · subst h2
+    simp only [h0, h1, ↓reduceIte, Option.some.injEq] at hi
+    exact Or.inr (Or.inr (Or.inl ⟨rfl, hi.symm⟩))
+  by_cases h3 : pc = pTermD.length + 3
+  · subst h3
+    simp only [h0, h1, h2, ↓reduceIte, Option.some.injEq] at hi
+    exact Or.inr (Or.inr (Or.inr (Or.inl ⟨rfl, hi.symm⟩)))
+  by_cases h4 : pc = pTermD.length + 4
+  · subst h4
+    simp only [h0, h1, h2, h3, ↓reduceIte, Option.some.injEq] at hi
+    exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨rfl, hi.symm⟩))))
+  by_cases h5 : pc = pTermD.length + 5
+  · subst h5
+    simp only [h0, h1, h2, h3, h4, ↓reduceIte, Option.some.injEq] at hi
+    exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨rfl, hi.symm⟩)))))
+  by_cases h6 : pc = pTermD.length + 6
+  · subst h6
+    simp only [h0, h1, h2, h3, h4, h5, ↓reduceIte, Option.some.injEq] at hi
+    exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨rfl, hi.symm⟩))))))
+  by_cases h7 : pc = pTermD.length + 7
+  · subst h7
+    simp only [h0, h1, h2, h3, h4, h5, h6, ↓reduceIte, Option.some.injEq] at hi
+    exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨rfl, hi.symm⟩)))))))
+  by_cases h8 : pc = pTermD.length + 8
+  · subst h8
+    simp only [h0, h1, h2, h3, h4, h5, h6, h7, ↓reduceIte, Option.some.injEq] at hi
+    exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨rfl, hi.symm⟩))))))))
+  by_cases h9 : pc = pTermD.length + 9
+  · subst h9
+    simp only [h0, h1, h2, h3, h4, h5, h6, h7, h8, ↓reduceIte, Option.some.injEq] at hi
+    exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨rfl, hi.symm⟩)))))))))
+  by_cases h10 : pc = pTermD.length + 10
+  · subst h10
+    simp only [h0, h1, h2, h3, h4, h5, h6, h7, h8, h9, ↓reduceIte, Option.some.injEq] at hi
+    exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (⟨rfl, hi.symm⟩))))))))))
+  · simp only [h0, h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, ↓reduceIte] at hi
     cases hi
 
-/-- The rows `p_term` selects: the forced rows `7` and `3` only. -/
+/-- The rows `p_term` selects. -/
 theorem term_rowsOf {M : CodeModel} (hE : M.elaborate = elaborateText) :
-    M.rowsOf p_term = [7, 3, 18, 17] := by
+    M.rowsOf p_term = [7, 3, 18, 17, 19, 24, 25, 26, 27] := by
   have hcode : M.code p_term = elaborateText p_term := term_code_eq hE
   have hmac : ¬ ((∃ pc r k d pu, (M.code p_term).instr pc = some (.mac r k d pu)) ∨
       (∃ pc k n pu al, (M.code p_term).instr pc = some (.crypto k n pu al)) ∨

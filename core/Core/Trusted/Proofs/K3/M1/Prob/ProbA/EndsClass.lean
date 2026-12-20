@@ -123,7 +123,7 @@ theorem invEnds_crash {u : CSys} (hu : InvEnds u) :
   obtain ⟨hcore, -, -, -, -, -⟩ := hu
   refine ⟨refCore_crash hcore, fun c _ => rfl, fun c _ => rfl, rfl, rfl,
     Or.inl ⟨?_, rfl, rfl, rfl, True.intro⟩⟩
-  show (Ctl.init (elaborateText p_ends) 0).pc = 6
+  show (Ctl.init (elaborateText p_ends) 0).pc = pEndsD.length
   simp only [Ctl.init, ends_entry_elab]
 
 /-- Step classification at `p_ends`. -/
@@ -133,8 +133,8 @@ theorem ends_class {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaults = false
     InvEnds v ∧
     (∀ r vv d cell w rd, e = some (.act 0 r vv d cell w rd) →
       newestReceived v.ref 0 0 = newestReceived u.ref 0 0 ∧ u.ref.ended 0 = false ∧
-      ((v.ctl 0).reg 2 = (u.ctl 0).reg 2 ∨ (u.ctl 0).pc = 8) ∧
-      ((v.ctl 0).msg 1 = (u.ctl 0).msg 1 ∨ (u.ctl 0).pc = 7 ∨ (u.ctl 0).pc = 11)) ∧
+      ((v.ctl 0).reg 2 = (u.ctl 0).reg 2 ∨ (u.ctl 0).pc = pEndsD.length + 2) ∧
+      ((v.ctl 0).msg 1 = (u.ctl 0).msg 1 ∨ (u.ctl 0).pc = pEndsD.length + 1 ∨ (u.ctl 0).pc = pEndsD.length + 5)) ∧
     (∀ m, e = some (.env (.recv 0 m)) → v.ctl = u.ctl ∧ v.ref.ended 0 = u.ref.ended 0 ∧
       (m.qid = 0 → newestReceived v.ref 0 0 = some m) ∧
       (m.qid ≠ 0 → newestReceived v.ref 0 0 = newestReceived u.ref 0 0)) ∧
@@ -158,7 +158,7 @@ theorem ends_class {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaults = false
       ⟨hpc, hreg2, hmsg, hend, -⟩ | ⟨hpc, hreg2, hmsg, hend, hextra⟩ |
       ⟨hpc, hreg2, hmsg, hend, hextra⟩ | ⟨hpc, hreg2, hmsg, hend, hextra⟩ |
       ⟨hpc, hreg2, hmsg, hend, -⟩
-    · -- ask at `2` to `3`
+    · -- ask
       rw [hpc, ends_instr_elab] at hinstr
       simp only [↓reduceIte, Option.some.injEq] at hinstr
       subst hinstr
@@ -177,9 +177,9 @@ theorem ends_class {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaults = false
       · intro l heq; cases heq
       · intro c pc n cell w sc ds heq; cases heq
       · intro cell w heq; cases heq
-    · -- take at `7` to `8`
+    · -- take
       rw [hpc, ends_instr_elab] at hinstr
-      simp only [show ¬((7 : Nat) = 6) by omega, ↓reduceIte, Option.some.injEq] at hinstr
+      simp only [show ¬(pEndsD.length + 1 = pEndsD.length) by omega, ↓reduceIte, Option.some.injEq] at hinstr
       subst hinstr
       cases hexec
       have hreg0A : ((u.ctl 0).atJoin (elaborateText p_ends)).reg 0 = 0 := hreg0
@@ -208,9 +208,10 @@ theorem ends_class {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaults = false
       · intro l heq; cases heq
       · intro c pc n cell w sc ds heq; cases heq
       · intro cell w heq; cases heq
-    · -- message payload at `4` to `5`
+    · -- message payload
       rw [hpc, ends_instr_elab] at hinstr
-      simp only [show ¬((8 : Nat) = 6) by omega, show ¬((8 : Nat) = 7) by omega, ↓reduceIte, Option.some.injEq] at hinstr
+      simp only [show ¬(pEndsD.length + 2 = pEndsD.length) by omega,
+        show ¬(pEndsD.length + 2 = pEndsD.length + 1) by omega, ↓reduceIte, Option.some.injEq] at hinstr
       subst hinstr
       cases hexec
       refine ⟨⟨?_,
@@ -252,9 +253,11 @@ theorem ends_class {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaults = false
       · intro l heq; cases heq
       · intro c pc n cell w sc ds heq; cases heq
       · intro cell w heq; cases heq
-    · -- branch at `5`
+    · -- branch
       rw [hpc, ends_instr_elab] at hinstr
-      simp only [show ¬((9 : Nat) = 6) by omega, show ¬((9 : Nat) = 7) by omega, show ¬((9 : Nat) = 8) by omega, ↓reduceIte, Option.some.injEq] at hinstr
+      simp only [show ¬(pEndsD.length + 3 = pEndsD.length) by omega,
+        show ¬(pEndsD.length + 3 = pEndsD.length + 1) by omega, show ¬(pEndsD.length + 3 = pEndsD.length + 2) by omega,
+        ↓reduceIte, Option.some.injEq] at hinstr
       subst hinstr
       cases hexec with
       | branchTaken _ _ hreg =>
@@ -309,7 +312,9 @@ theorem ends_class {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaults = false
           cases heq
     · -- stop at `6` to ended
       rw [hpc, ends_instr_elab] at hinstr
-      simp only [show ¬((10 : Nat) = 6) by omega, show ¬((10 : Nat) = 7) by omega, show ¬((10 : Nat) = 8) by omega, show ¬((10 : Nat) = 9) by omega, ↓reduceIte, Option.some.injEq] at hinstr
+      simp only [show ¬(pEndsD.length + 4 = pEndsD.length) by omega,
+        show ¬(pEndsD.length + 4 = pEndsD.length + 1) by omega, show ¬(pEndsD.length + 4 = pEndsD.length + 2) by omega,
+        show ¬(pEndsD.length + 4 = pEndsD.length + 3) by omega, ↓reduceIte, Option.some.injEq] at hinstr
       subst hinstr
       cases hexec
       refine ⟨⟨?_,
@@ -334,9 +339,12 @@ theorem ends_class {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaults = false
       · intro l heq; cases heq
       · intro c pc n cell w sc ds heq; cases heq
       · intro cell w heq; cases heq
-    · -- loop take at `7` to `8`
+    · -- loop take
       rw [hpc, ends_instr_elab] at hinstr
-      simp only [show ¬((11 : Nat) = 6) by omega, show ¬((11 : Nat) = 7) by omega, show ¬((11 : Nat) = 8) by omega, show ¬((11 : Nat) = 9) by omega, show ¬((11 : Nat) = 10) by omega, ↓reduceIte, Option.some.injEq] at hinstr
+      simp only [show ¬(pEndsD.length + 5 = pEndsD.length) by omega,
+        show ¬(pEndsD.length + 5 = pEndsD.length + 1) by omega, show ¬(pEndsD.length + 5 = pEndsD.length + 2) by omega,
+        show ¬(pEndsD.length + 5 = pEndsD.length + 3) by omega, show ¬(pEndsD.length + 5 = pEndsD.length + 4) by omega,
+        ↓reduceIte, Option.some.injEq] at hinstr
       subst hinstr
       cases hexec
       have hreg0A : ((u.ctl 0).atJoin (elaborateText p_ends)).reg 0 = 0 := hreg0
@@ -366,9 +374,12 @@ theorem ends_class {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaults = false
       · intro l heq; cases heq
       · intro c pc n cell w sc ds heq; cases heq
       · intro cell w heq; cases heq
-    · -- send at `8` to `9`
+    · -- send
       rw [hpc, ends_instr_elab] at hinstr
-      simp only [show ¬((12 : Nat) = 6) by omega, show ¬((12 : Nat) = 7) by omega, show ¬((12 : Nat) = 8) by omega, show ¬((12 : Nat) = 9) by omega, show ¬((12 : Nat) = 10) by omega, show ¬((12 : Nat) = 11) by omega, ↓reduceIte, Option.some.injEq] at hinstr
+      simp only [show ¬(pEndsD.length + 6 = pEndsD.length) by omega,
+        show ¬(pEndsD.length + 6 = pEndsD.length + 1) by omega, show ¬(pEndsD.length + 6 = pEndsD.length + 2) by omega,
+        show ¬(pEndsD.length + 6 = pEndsD.length + 3) by omega, show ¬(pEndsD.length + 6 = pEndsD.length + 4) by omega,
+        show ¬(pEndsD.length + 6 = pEndsD.length + 5) by omega, ↓reduceIte, Option.some.injEq] at hinstr
       subst hinstr
       cases hexec
       refine ⟨⟨?_,
@@ -386,9 +397,13 @@ theorem ends_class {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaults = false
       · intro l heq; cases heq
       · intro c pc n cell w sc ds heq; cases heq
       · intro cell w heq; cases heq
-    · -- jump at `9` to `7`
+    · -- jump
       rw [hpc, ends_instr_elab] at hinstr
-      simp only [show ¬((13 : Nat) = 6) by omega, show ¬((13 : Nat) = 7) by omega, show ¬((13 : Nat) = 8) by omega, show ¬((13 : Nat) = 9) by omega, show ¬((13 : Nat) = 10) by omega, show ¬((13 : Nat) = 11) by omega, show ¬((13 : Nat) = 12) by omega, ↓reduceIte, Option.some.injEq] at hinstr
+      simp only [show ¬(pEndsD.length + 7 = pEndsD.length) by omega,
+        show ¬(pEndsD.length + 7 = pEndsD.length + 1) by omega, show ¬(pEndsD.length + 7 = pEndsD.length + 2) by omega,
+        show ¬(pEndsD.length + 7 = pEndsD.length + 3) by omega, show ¬(pEndsD.length + 7 = pEndsD.length + 4) by omega,
+        show ¬(pEndsD.length + 7 = pEndsD.length + 5) by omega, show ¬(pEndsD.length + 7 = pEndsD.length + 6) by omega,
+        ↓reduceIte, Option.some.injEq] at hinstr
       subst hinstr
       cases hexec
       refine ⟨⟨?_,

@@ -13,7 +13,7 @@ namespace Gabbro.Core.Goal.M1
 open Gabbro.Core.Ref
 
 /-- The address in an invariant state of `p_priv` is at most `29`. -/
-theorem priv_pc_le_29 {u : CSys} (hu : InvPriv u) : (u.ctl 0).pc ≤ 35 := by
+theorem priv_pc_le_29 {u : CSys} (hu : InvPriv u) : (u.ctl 0).pc ≤ pPrivD.length + 25 := by
   obtain ⟨-, -, -, -, -, hphase⟩ := hu
   rcases hphase with ⟨hpc, -, -, -, -, -, -, -, -, -, -, -⟩ |
     ⟨hpc, -, -, -, -, -, -, -, -, -, -, -⟩ | ⟨hpc, -, -, -, -, -, -, -, -, -, -, -⟩ |
@@ -31,7 +31,7 @@ theorem priv_pc_le_29 {u : CSys} (hu : InvPriv u) : (u.ctl 0).pc ≤ 35 := by
     ⟨hpc, -, -, -, -, -, -, -, -, -, -, -⟩ <;> omega
 
 /-- Register `7` of `p_priv` holds `0` at the first ask. -/
-theorem priv_reg7_of_pc7 {u : CSys} (hu : InvPriv u) (hpc : (u.ctl 0).pc = 13) :
+theorem priv_reg7_of_pc7 {u : CSys} (hu : InvPriv u) (hpc : (u.ctl 0).pc = pPrivD.length + 3) :
     (u.ctl 0).reg 7 = 0 := by
   obtain ⟨-, -, -, -, -, hphase⟩ := hu
   rcases hphase with ⟨hpc', -, -, -, -, -, hreg, -, -, -, -, -⟩ |
@@ -50,7 +50,7 @@ theorem priv_reg7_of_pc7 {u : CSys} (hu : InvPriv u) (hpc : (u.ctl 0).pc = 13) :
     ⟨hpc', -, -, -, -, -, hreg, -, -, -, -, -⟩ <;> omega
 
 /-- Register `8` of `p_priv` holds `1` at the second ask. -/
-theorem priv_reg8_of_pc10 {u : CSys} (hu : InvPriv u) (hpc : (u.ctl 0).pc = 16) :
+theorem priv_reg8_of_pc10 {u : CSys} (hu : InvPriv u) (hpc : (u.ctl 0).pc = pPrivD.length + 6) :
     (u.ctl 0).reg 8 = 1 := by
   obtain ⟨-, -, -, -, -, hphase⟩ := hu
   rcases hphase with ⟨hpc', -, -, -, -, -, -, hreg, -, -, -, -⟩ |
@@ -69,7 +69,7 @@ theorem priv_reg8_of_pc10 {u : CSys} (hu : InvPriv u) (hpc : (u.ctl 0).pc = 16) 
     ⟨hpc', -, -, -, -, -, -, hreg, -, -, -, -⟩ <;> omega
 
 /-- Register `9` of `p_priv` holds `2` at the third ask. -/
-theorem priv_reg9_of_pc13 {u : CSys} (hu : InvPriv u) (hpc : (u.ctl 0).pc = 19) :
+theorem priv_reg9_of_pc13 {u : CSys} (hu : InvPriv u) (hpc : (u.ctl 0).pc = pPrivD.length + 9) :
     (u.ctl 0).reg 9 = 2 := by
   obtain ⟨-, -, -, -, -, hphase⟩ := hu
   rcases hphase with ⟨hpc', -, -, -, -, -, -, -, hreg, -, -, -⟩ |
@@ -89,11 +89,11 @@ theorem priv_reg9_of_pc13 {u : CSys} (hu : InvPriv u) (hpc : (u.ctl 0).pc = 19) 
 
 /-- The start context of `p_priv` stands at the first const. -/
 theorem priv_pc_init {M : CodeModel} (hE : M.elaborate = elaborateText) :
-    ((M.init p_priv).ctl 0).pc = 10 := by
+    ((M.init p_priv).ctl 0).pc = pPrivD.length := by
   have h1 : (M.init p_priv).ctl 0 = Ctl.init (elaborateText p_priv) 0 := by
     simp only [CodeModel.init, priv_code_eq hE, codeInit]
   rw [h1]
-  show (Ctl.init (elaborateText p_priv) 0).pc = 10
+  show (Ctl.init (elaborateText p_priv) 0).pc = pPrivD.length
   simp only [Ctl.init, priv_entry_elab]
 
 /-- The view-receive count over an appended choice. -/
@@ -105,26 +105,27 @@ theorem recvEvCount_append (decl : Decl) (c q : Nat) (h : List Choice) (ch : Cho
 
 
 /-- The instruction at the first ask of `p_priv`. -/
-theorem priv_instr_ask7 : (elaborateText p_priv).instr 13 = some (.ask 7) := by
+theorem priv_instr_ask7 : (elaborateText p_priv).instr (pPrivD.length + 3) = some (.ask 7) := by
   rw [priv_instr_elab]
-  simp only [show ¬((13 : Nat) = 10) by omega, show ¬((13 : Nat) = 11) by omega,
-    show ¬((13 : Nat) = 12) by omega, ↓reduceIte]
+  simp only [show ¬(pPrivD.length + 3 = pPrivD.length) by omega, show ¬(pPrivD.length + 3 = pPrivD.length + 1) by omega,
+    show ¬(pPrivD.length + 3 = pPrivD.length + 2) by omega, ↓reduceIte]
 
 /-- The instruction at the second ask of `p_priv`. -/
-theorem priv_instr_ask8 : (elaborateText p_priv).instr 16 = some (.ask 8) := by
+theorem priv_instr_ask8 : (elaborateText p_priv).instr (pPrivD.length + 6) = some (.ask 8) := by
   rw [priv_instr_elab]
-  simp only [show ¬((16 : Nat) = 10) by omega, show ¬((16 : Nat) = 11) by omega,
-    show ¬((16 : Nat) = 12) by omega, show ¬((16 : Nat) = 13) by omega,
-    show ¬((16 : Nat) = 14) by omega, show ¬((16 : Nat) = 15) by omega, ↓reduceIte]
+  simp only [show ¬(pPrivD.length + 6 = pPrivD.length) by omega, show ¬(pPrivD.length + 6 = pPrivD.length + 1) by omega,
+    show ¬(pPrivD.length + 6 = pPrivD.length + 2) by omega, show ¬(pPrivD.length + 6 = pPrivD.length + 3) by omega,
+    show ¬(pPrivD.length + 6 = pPrivD.length + 4) by omega,
+    show ¬(pPrivD.length + 6 = pPrivD.length + 5) by omega, ↓reduceIte]
 
 /-- The instruction at the third ask of `p_priv`. -/
-theorem priv_instr_ask9 : (elaborateText p_priv).instr 19 = some (.ask 9) := by
+theorem priv_instr_ask9 : (elaborateText p_priv).instr (pPrivD.length + 9) = some (.ask 9) := by
   rw [priv_instr_elab]
-  simp only [show ¬((19 : Nat) = 10) by omega, show ¬((19 : Nat) = 11) by omega,
-    show ¬((19 : Nat) = 12) by omega, show ¬((19 : Nat) = 13) by omega,
-    show ¬((19 : Nat) = 14) by omega, show ¬((19 : Nat) = 15) by omega,
-    show ¬((19 : Nat) = 16) by omega, show ¬((19 : Nat) = 17) by omega,
-    show ¬((19 : Nat) = 18) by omega, ↓reduceIte]
+  simp only [show ¬(pPrivD.length + 9 = pPrivD.length) by omega, show ¬(pPrivD.length + 9 = pPrivD.length + 1) by omega,
+    show ¬(pPrivD.length + 9 = pPrivD.length + 2) by omega, show ¬(pPrivD.length + 9 = pPrivD.length + 3) by omega,
+    show ¬(pPrivD.length + 9 = pPrivD.length + 4) by omega, show ¬(pPrivD.length + 9 = pPrivD.length + 5) by omega,
+    show ¬(pPrivD.length + 9 = pPrivD.length + 6) by omega, show ¬(pPrivD.length + 9 = pPrivD.length + 7) by omega,
+    show ¬(pPrivD.length + 9 = pPrivD.length + 8) by omega, ↓reduceIte]
 
 /-- An acting choice at an ask increments the ask count of its question. -/
 theorem priv_ask_increment {hw : Hw} {u : CSys} {h0 : List Choice} {r q : Nat}
@@ -156,7 +157,7 @@ theorem priv_ask_increment {hw : Hw} {u : CSys} {h0 : List Choice} {r q : Nat}
 
 /-- Below the stop address of `p_priv` the context has not ended. -/
 theorem priv_ended_false_of_pc_le28 {u : CSys} (hu : InvPriv u)
-    (hpc : (u.ctl 0).pc ≤ 34) : u.ref.ended 0 = false := by
+    (hpc : (u.ctl 0).pc ≤ pPrivD.length + 24) : u.ref.ended 0 = false := by
   obtain ⟨-, -, -, -, -, hphase⟩ := hu
   rcases hphase with
     ⟨hpc', -, -, -, -, -, -, -, -, -, hend, -⟩ | ⟨hpc', -, -, -, -, -, -, -, -, -, hend, -⟩ |
@@ -196,7 +197,7 @@ theorem priv_reg7_zero {u : CSys} (hu : InvPriv u) : (u.ctl 0).reg 7 = 0 := by
 
 /-- Register `8` of `p_priv` holds `1` from the second const to the clearing. -/
 theorem priv_reg8_one_of_pc {u : CSys} (hu : InvPriv u)
-    (hpc : 12 ≤ (u.ctl 0).pc ∧ (u.ctl 0).pc ≤ 32) : (u.ctl 0).reg 8 = 1 := by
+    (hpc : pPrivD.length + 2 ≤ (u.ctl 0).pc ∧ (u.ctl 0).pc ≤ pPrivD.length + 22) : (u.ctl 0).reg 8 = 1 := by
   obtain ⟨-, -, -, -, -, hphase⟩ := hu
   rcases hphase with
     ⟨hpc', -, -, -, -, -, -, hreg, -, -, -, -⟩ | ⟨hpc', -, -, -, -, -, -, hreg, -, -, -, -⟩ |
@@ -216,7 +217,7 @@ theorem priv_reg8_one_of_pc {u : CSys} (hu : InvPriv u)
 
 /-- Register `9` of `p_priv` holds `2` from the third const to the clearing. -/
 theorem priv_reg9_two_of_pc {u : CSys} (hu : InvPriv u)
-    (hpc : 13 ≤ (u.ctl 0).pc ∧ (u.ctl 0).pc ≤ 32) : (u.ctl 0).reg 9 = 2 := by
+    (hpc : pPrivD.length + 3 ≤ (u.ctl 0).pc ∧ (u.ctl 0).pc ≤ pPrivD.length + 22) : (u.ctl 0).reg 9 = 2 := by
   obtain ⟨-, -, -, -, -, hphase⟩ := hu
   rcases hphase with
     ⟨hpc', -, -, -, -, -, -, -, hreg, -, -, -⟩ | ⟨hpc', -, -, -, -, -, -, -, hreg, -, -, -⟩ |

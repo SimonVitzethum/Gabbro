@@ -13,22 +13,22 @@ theorem priv_hist_facts_step_none_ask0 {M : CodeModel} (hE : M.elaborate = elabo
     {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaults = false)
     {a : Nat} (ha : a < 2 ^ 64) {h0 : List Choice} {d : Nat}
     (hinv : InvPriv (lastState (M.init p_priv) h0))
-    (hpcEnd : (((lastState (M.init p_priv) h0).ctl 0).pc = 10 + actsCount 0 h0 ∧
+    (hpcEnd : (((lastState (M.init p_priv) h0).ctl 0).pc = pPrivD.length + actsCount 0 h0 ∧
         (lastState (M.init p_priv) h0).ref.ended 0 = false) ∨
-      (((lastState (M.init p_priv) h0).ctl 0).pc = 35 ∧ (lastState (M.init p_priv) h0).ref.ended 0 = true ∧ actsCount 0 h0 = 26))
+      (((lastState (M.init p_priv) h0).ctl 0).pc = pPrivD.length + 25 ∧ (lastState (M.init p_priv) h0).ref.ended 0 = true ∧ actsCount 0 h0 = 26))
     (hnewest : ∀ q, newestReceived (lastState (M.init p_priv) h0).ref 0 q = none ↔
       recvEvCount (Decl.ofText p_priv) 0 q h0 = 0)
     (hform : ∀ ch ∈ h0, (∀ c1 r vv dd cell w rd, ch.1 = some (.act c1 r vv dd cell w rd) →
         ∀ c2 m, r ≠ some (.recv c2 m)) ∧
       (∀ c2 m, ch.1 = some (.env (.recv c2 m)) → c2 = 0))
-    (hask0 : 14 ≤ ((lastState (M.init p_priv) h0).ctl 0).pc → 1 ≤ asksBy 0 0 h0)
-    (hask1 : 17 ≤ ((lastState (M.init p_priv) h0).ctl 0).pc → 1 ≤ asksBy 0 1 h0)
-    (hask2 : 20 ≤ ((lastState (M.init p_priv) h0).ctl 0).pc → 1 ≤ asksBy 0 2 h0)
+    (hask0 : pPrivD.length + 4 ≤ ((lastState (M.init p_priv) h0).ctl 0).pc → 1 ≤ asksBy 0 0 h0)
+    (hask1 : pPrivD.length + 7 ≤ ((lastState (M.init p_priv) h0).ctl 0).pc → 1 ≤ asksBy 0 1 h0)
+    (hask2 : pPrivD.length + 10 ≤ ((lastState (M.init p_priv) h0).ctl 0).pc → 1 ≤ asksBy 0 2 h0)
     (hcond : (lastState (M.init p_priv) h0).ref.started 0 = true ∧ (lastState (M.init p_priv) h0).ref.ended 0 = false)
     (hrecvAt : recvAtPriv a (lastState (M.init p_priv) h0) = none)
     (hd : Drawable ((randomDraw (Decl.ofText p_priv)
       (privAdv hw (M.init p_priv) a h0).1).map (fun r => r.2.2)) d) :
-    (14 ≤ (((actChoice (elaborateText p_priv) hw (lastState (M.init p_priv) h0) 0).2).ctl 0).pc →
+    (pPrivD.length + 4 ≤ (((actChoice (elaborateText p_priv) hw (lastState (M.init p_priv) h0) 0).2).ctl 0).pc →
       1 ≤ asksBy 0 0 (h0 ++ [actChoice (elaborateText p_priv) hw (lastState (M.init p_priv) h0) 0])) := by
   set u := lastState (M.init p_priv) h0 with hu
   have hstarted : u.ref.started 0 = true := priv_started0 hinv
@@ -53,7 +53,7 @@ theorem priv_hist_facts_step_none_ask0 {M : CodeModel} (hE : M.elaborate = elabo
   have hrec' : (actChoice (elaborateText p_priv) hw u 0).2.ref.received =
       u.ref.received := priv_actChoice_received hi
   intro hle
-  by_cases hpc7 : (u.ctl 0).pc = 13
+  by_cases hpc7 : (u.ctl 0).pc = pPrivD.length + 3
   · have hi7 : (elaborateText p_priv).instr (u.ctl 0).pc = some (.ask 7) := by
       rw [hpc7]
       exact priv_instr_ask7
@@ -80,22 +80,22 @@ theorem priv_hist_facts_step_none_ask1 {M : CodeModel} (hE : M.elaborate = elabo
     {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaults = false)
     {a : Nat} (ha : a < 2 ^ 64) {h0 : List Choice} {d : Nat}
     (hinv : InvPriv (lastState (M.init p_priv) h0))
-    (hpcEnd : (((lastState (M.init p_priv) h0).ctl 0).pc = 10 + actsCount 0 h0 ∧
+    (hpcEnd : (((lastState (M.init p_priv) h0).ctl 0).pc = pPrivD.length + actsCount 0 h0 ∧
         (lastState (M.init p_priv) h0).ref.ended 0 = false) ∨
-      (((lastState (M.init p_priv) h0).ctl 0).pc = 35 ∧ (lastState (M.init p_priv) h0).ref.ended 0 = true ∧ actsCount 0 h0 = 26))
+      (((lastState (M.init p_priv) h0).ctl 0).pc = pPrivD.length + 25 ∧ (lastState (M.init p_priv) h0).ref.ended 0 = true ∧ actsCount 0 h0 = 26))
     (hnewest : ∀ q, newestReceived (lastState (M.init p_priv) h0).ref 0 q = none ↔
       recvEvCount (Decl.ofText p_priv) 0 q h0 = 0)
     (hform : ∀ ch ∈ h0, (∀ c1 r vv dd cell w rd, ch.1 = some (.act c1 r vv dd cell w rd) →
         ∀ c2 m, r ≠ some (.recv c2 m)) ∧
       (∀ c2 m, ch.1 = some (.env (.recv c2 m)) → c2 = 0))
-    (hask0 : 14 ≤ ((lastState (M.init p_priv) h0).ctl 0).pc → 1 ≤ asksBy 0 0 h0)
-    (hask1 : 17 ≤ ((lastState (M.init p_priv) h0).ctl 0).pc → 1 ≤ asksBy 0 1 h0)
-    (hask2 : 20 ≤ ((lastState (M.init p_priv) h0).ctl 0).pc → 1 ≤ asksBy 0 2 h0)
+    (hask0 : pPrivD.length + 4 ≤ ((lastState (M.init p_priv) h0).ctl 0).pc → 1 ≤ asksBy 0 0 h0)
+    (hask1 : pPrivD.length + 7 ≤ ((lastState (M.init p_priv) h0).ctl 0).pc → 1 ≤ asksBy 0 1 h0)
+    (hask2 : pPrivD.length + 10 ≤ ((lastState (M.init p_priv) h0).ctl 0).pc → 1 ≤ asksBy 0 2 h0)
     (hcond : (lastState (M.init p_priv) h0).ref.started 0 = true ∧ (lastState (M.init p_priv) h0).ref.ended 0 = false)
     (hrecvAt : recvAtPriv a (lastState (M.init p_priv) h0) = none)
     (hd : Drawable ((randomDraw (Decl.ofText p_priv)
       (privAdv hw (M.init p_priv) a h0).1).map (fun r => r.2.2)) d) :
-    (17 ≤ (((actChoice (elaborateText p_priv) hw (lastState (M.init p_priv) h0) 0).2).ctl 0).pc →
+    (pPrivD.length + 7 ≤ (((actChoice (elaborateText p_priv) hw (lastState (M.init p_priv) h0) 0).2).ctl 0).pc →
       1 ≤ asksBy 0 1 (h0 ++ [actChoice (elaborateText p_priv) hw (lastState (M.init p_priv) h0) 0])) := by
   set u := lastState (M.init p_priv) h0 with hu
   have hstarted : u.ref.started 0 = true := priv_started0 hinv
@@ -120,7 +120,7 @@ theorem priv_hist_facts_step_none_ask1 {M : CodeModel} (hE : M.elaborate = elabo
   have hrec' : (actChoice (elaborateText p_priv) hw u 0).2.ref.received =
       u.ref.received := priv_actChoice_received hi
   intro hle
-  by_cases hpc10 : (u.ctl 0).pc = 16
+  by_cases hpc10 : (u.ctl 0).pc = pPrivD.length + 6
   · have hi10 : (elaborateText p_priv).instr (u.ctl 0).pc = some (.ask 8) := by
       rw [hpc10]
       exact priv_instr_ask8
@@ -147,22 +147,22 @@ theorem priv_hist_facts_step_none_ask2 {M : CodeModel} (hE : M.elaborate = elabo
     {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaults = false)
     {a : Nat} (ha : a < 2 ^ 64) {h0 : List Choice} {d : Nat}
     (hinv : InvPriv (lastState (M.init p_priv) h0))
-    (hpcEnd : (((lastState (M.init p_priv) h0).ctl 0).pc = 10 + actsCount 0 h0 ∧
+    (hpcEnd : (((lastState (M.init p_priv) h0).ctl 0).pc = pPrivD.length + actsCount 0 h0 ∧
         (lastState (M.init p_priv) h0).ref.ended 0 = false) ∨
-      (((lastState (M.init p_priv) h0).ctl 0).pc = 35 ∧ (lastState (M.init p_priv) h0).ref.ended 0 = true ∧ actsCount 0 h0 = 26))
+      (((lastState (M.init p_priv) h0).ctl 0).pc = pPrivD.length + 25 ∧ (lastState (M.init p_priv) h0).ref.ended 0 = true ∧ actsCount 0 h0 = 26))
     (hnewest : ∀ q, newestReceived (lastState (M.init p_priv) h0).ref 0 q = none ↔
       recvEvCount (Decl.ofText p_priv) 0 q h0 = 0)
     (hform : ∀ ch ∈ h0, (∀ c1 r vv dd cell w rd, ch.1 = some (.act c1 r vv dd cell w rd) →
         ∀ c2 m, r ≠ some (.recv c2 m)) ∧
       (∀ c2 m, ch.1 = some (.env (.recv c2 m)) → c2 = 0))
-    (hask0 : 14 ≤ ((lastState (M.init p_priv) h0).ctl 0).pc → 1 ≤ asksBy 0 0 h0)
-    (hask1 : 17 ≤ ((lastState (M.init p_priv) h0).ctl 0).pc → 1 ≤ asksBy 0 1 h0)
-    (hask2 : 20 ≤ ((lastState (M.init p_priv) h0).ctl 0).pc → 1 ≤ asksBy 0 2 h0)
+    (hask0 : pPrivD.length + 4 ≤ ((lastState (M.init p_priv) h0).ctl 0).pc → 1 ≤ asksBy 0 0 h0)
+    (hask1 : pPrivD.length + 7 ≤ ((lastState (M.init p_priv) h0).ctl 0).pc → 1 ≤ asksBy 0 1 h0)
+    (hask2 : pPrivD.length + 10 ≤ ((lastState (M.init p_priv) h0).ctl 0).pc → 1 ≤ asksBy 0 2 h0)
     (hcond : (lastState (M.init p_priv) h0).ref.started 0 = true ∧ (lastState (M.init p_priv) h0).ref.ended 0 = false)
     (hrecvAt : recvAtPriv a (lastState (M.init p_priv) h0) = none)
     (hd : Drawable ((randomDraw (Decl.ofText p_priv)
       (privAdv hw (M.init p_priv) a h0).1).map (fun r => r.2.2)) d) :
-    (20 ≤ (((actChoice (elaborateText p_priv) hw (lastState (M.init p_priv) h0) 0).2).ctl 0).pc →
+    (pPrivD.length + 10 ≤ (((actChoice (elaborateText p_priv) hw (lastState (M.init p_priv) h0) 0).2).ctl 0).pc →
       1 ≤ asksBy 0 2 (h0 ++ [actChoice (elaborateText p_priv) hw (lastState (M.init p_priv) h0) 0])) := by
   set u := lastState (M.init p_priv) h0 with hu
   have hstarted : u.ref.started 0 = true := priv_started0 hinv
@@ -187,7 +187,7 @@ theorem priv_hist_facts_step_none_ask2 {M : CodeModel} (hE : M.elaborate = elabo
   have hrec' : (actChoice (elaborateText p_priv) hw u 0).2.ref.received =
       u.ref.received := priv_actChoice_received hi
   intro hle
-  by_cases hpc13 : (u.ctl 0).pc = 19
+  by_cases hpc13 : (u.ctl 0).pc = pPrivD.length + 9
   · have hi13 : (elaborateText p_priv).instr (u.ctl 0).pc = some (.ask 9) := by
       rw [hpc13]
       exact priv_instr_ask9

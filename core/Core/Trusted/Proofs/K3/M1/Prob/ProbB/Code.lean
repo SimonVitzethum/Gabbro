@@ -69,164 +69,159 @@ theorem pGuess_code_eq {M : CodeModel} (hE : M.elaborate = elaborateText) :
     M.code p_guess = elaborateText p_guess :=
   f1_code_eq_elaborate hE pGuess_devices
 
-/-- Every context enters `p_ends` at its first body line `2`. -/
+/-- Every context enters `p_ends` at its first body address. -/
 theorem pEnds_entry {M : CodeModel} (hE : M.elaborate = elaborateText) :
-    ∀ c, (M.code p_ends).entry c = 6 := by
+    ∀ c, (M.code p_ends).entry c = pEndsD.length := by
   intro c
   rw [pEnds_code_eq hE, p_ends]
   have h := entry_printTextOf_default pEnds_declPrintable pEnds_textOk pEnds_ne c
-    (by simp only [pEndsD, List.filterMap_cons, List.filterMap_nil, List.find?_nil])
-  simp only [pEndsD, List.length_cons, List.length_nil] at h
+    (by rfl)
   exact h
 
-/-- Every context enters `p_term` at its first body line `3`. -/
+/-- Every context enters `p_term` at its first body address. -/
 theorem pTerm_entry {M : CodeModel} (hE : M.elaborate = elaborateText) :
-    ∀ c, (M.code p_term).entry c = 7 := by
+    ∀ c, (M.code p_term).entry c = pTermD.length := by
   intro c
   rw [pTerm_code_eq hE, p_term]
   have h := entry_printTextOf_default pTerm_declPrintable pTerm_textOk pTerm_ne c
-    (by simp only [pTermD, List.filterMap_cons, List.filterMap_nil, List.find?_nil])
-  simp only [pTermD, List.length_cons, List.length_nil] at h
+    (by rfl)
   exact h
 
-/-- Every context enters `p_priv` at its first body line `4`. -/
+/-- Every context enters `p_priv` at its first body address. -/
 theorem pPriv_entry {M : CodeModel} (hE : M.elaborate = elaborateText) :
-    ∀ c, (M.code p_priv).entry c = 10 := by
+    ∀ c, (M.code p_priv).entry c = pPrivD.length := by
   intro c
   rw [pPriv_code_eq hE, p_priv]
   have h := entry_printTextOf_default pPriv_declPrintable pPriv_textOk pPriv_ne c
-    (by simp only [pPrivD, List.filterMap_cons, List.filterMap_nil, List.find?_nil])
-  simp only [pPrivD, List.length_cons, List.length_nil] at h
+    (by rfl)
   exact h
 
-/-- Every context enters `p_guess` at its first body line `4`. -/
+/-- Every context enters `p_guess` at its first body address. -/
 theorem pGuess_entry {M : CodeModel} (hE : M.elaborate = elaborateText) :
-    ∀ c, (M.code p_guess).entry c = 10 := by
+    ∀ c, (M.code p_guess).entry c = pGuessD.length := by
   intro c
   rw [pGuess_code_eq hE, p_guess]
   have h := entry_printTextOf_default pGuess_declPrintable pGuess_textOk pGuess_ne c
-    (by simp only [pGuessD, List.filterMap_cons, List.filterMap_nil, List.find?_nil])
-  simp only [pGuessD, List.length_cons, List.length_nil] at h
+    (by rfl)
   exact h
 
-/-- Every instruction of `p_ends`: the ask, take and payload at `2, 3, 4`, the branch
-    at `5` to the long loop at `7`, the stop at `6`, and take, send, jump at `7, 8, 9`. -/
+/-- Every instruction of `p_ends` at its body addresses, relative to the header
+    length: ask, take, payload, branch to the long loop, stop, take, send, jump. -/
 theorem pEnds_instr {M : CodeModel} (hE : M.elaborate = elaborateText) (pc : Nat) :
     (M.code p_ends).instr pc =
-      if pc = 6 then some (.ask 0)
-      else if pc = 7 then some (.take 1 0)
-      else if pc = 8 then some (.msgPayload 2 1)
-      else if pc = 9 then some (.branch 2 11)
-      else if pc = 10 then some .stop
-      else if pc = 11 then some (.take 1 0)
-      else if pc = 12 then some (.send 0 0 0 0 false none)
-      else if pc = 13 then some (.jump 11)
+      if pc = pEndsD.length then some (.ask 0)
+      else if pc = pEndsD.length + 1 then some (.take 1 0)
+      else if pc = pEndsD.length + 2 then some (.msgPayload 2 1)
+      else if pc = pEndsD.length + 3 then some (.branch 2 (pEndsD.length + 5))
+      else if pc = pEndsD.length + 4 then some .stop
+      else if pc = pEndsD.length + 5 then some (.take 1 0)
+      else if pc = pEndsD.length + 6 then some (.send 0 0 0 0 false none)
+      else if pc = pEndsD.length + 7 then some (.jump (pEndsD.length + 5))
       else none := by
   rw [pEnds_code_eq hE, p_ends]
-  by_cases h6 : pc = 6
+  by_cases h6 : pc = pEndsD.length
   · subst h6
     have h := pEnds_code 0 (.ask (.num 0)) rfl
-    simp only [pEndsD, List.length_cons, List.length_nil, Nat.add_zero, elaborateStmt,
+    simp only [Nat.add_zero, elaborateStmt,
       elaborateOperand] at h
     simp only [↓reduceIte]
     exact h
-  · by_cases h7 : pc = 7
+  · by_cases h7 : pc = pEndsD.length + 1
     · subst h7
       have h := pEnds_code 1 (.take (.num 1) (.num 0)) rfl
-      simp only [pEndsD, List.length_cons, List.length_nil, elaborateStmt,
+      simp only [elaborateStmt,
         elaborateOperand] at h
       simp only [h6, ↓reduceIte]
       exact h
-    · by_cases h8 : pc = 8
+    · by_cases h8 : pc = pEndsD.length + 2
       · subst h8
         have h := pEnds_code 2 (.msgPayload (.num 2) (.num 1)) rfl
-        simp only [pEndsD, List.length_cons, List.length_nil, elaborateStmt,
+        simp only [elaborateStmt,
           elaborateOperand] at h
         simp only [h6, h7, ↓reduceIte]
         exact h
-      · by_cases h9 : pc = 9
+      · by_cases h9 : pc = pEndsD.length + 3
         · subst h9
-          have h := pEnds_code 3 (.branch (.num 2) 11) rfl
-          simp only [pEndsD, List.length_cons, List.length_nil, elaborateStmt,
+          have h := pEnds_code 3 (.branch (.num 2) (pEndsD.length + 5)) rfl
+          simp only [elaborateStmt,
             elaborateOperand] at h
           simp only [h6, h7, h8, ↓reduceIte]
           exact h
-        · by_cases h10 : pc = 10
+        · by_cases h10 : pc = pEndsD.length + 4
           · subst h10
             have h := pEnds_code 4 .stop rfl
-            simp only [pEndsD, List.length_cons, List.length_nil, elaborateStmt,
+            simp only [elaborateStmt,
               elaborateOperand] at h
             simp only [h6, h7, h8, h9, ↓reduceIte]
             exact h
-          · by_cases h11 : pc = 11
+          · by_cases h11 : pc = pEndsD.length + 5
             · subst h11
               have h := pEnds_code 5 (.take (.num 1) (.num 0)) rfl
-              simp only [pEndsD, List.length_cons, List.length_nil, elaborateStmt,
+              simp only [elaborateStmt,
                 elaborateOperand] at h
               simp only [h6, h7, h8, h9, h10, ↓reduceIte]
               exact h
-            · by_cases h12 : pc = 12
+            · by_cases h12 : pc = pEndsD.length + 6
               · subst h12
                 have h := pEnds_code 6 (.send (.num 0) (.num 0) 0 0 false none) rfl
-                simp only [pEndsD, List.length_cons, List.length_nil, elaborateStmt,
+                simp only [elaborateStmt,
                   elaborateOperand] at h
                 simp only [h6, h7, h8, h9, h10, h11, ↓reduceIte]
                 exact h
-              · by_cases h13 : pc = 13
+              · by_cases h13 : pc = pEndsD.length + 7
                 · subst h13
-                  have h := pEnds_code 7 (.jump 11) rfl
-                  simp only [pEndsD, List.length_cons, List.length_nil, elaborateStmt,
+                  have h := pEnds_code 7 (.jump (pEndsD.length + 5)) rfl
+                  simp only [elaborateStmt,
                     elaborateOperand] at h
                   simp only [h6, h7, h8, h9, h10, h11, h12, ↓reduceIte]
                   exact h
                 · simp only [h6, h7, h8, h9, h10, h11, h12, h13, ↓reduceIte]
-                  by_cases hlt : pc < 6
+                  by_cases hlt : pc < pEndsD.length
                   · exact elaborateText_printTextOf_instr_header pEnds_textOk pEnds_ne hlt
-                  · have hge : pEndsD.length + pEndsS.length ≤ pc := by
-                      show 6 + 8 ≤ pc
-                      omega
+                  · have hs8 : pEndsS.length = 8 := rfl
+                    have hge : pEndsD.length + pEndsS.length ≤ pc := by omega
                     exact instr_none_tail_gen pEnds_textOk pEnds_ne hge
 
 /-- Every instruction of `p_ends` is one of its eight body lines. -/
 theorem pEnds_instr_cases {M : CodeModel} (hE : M.elaborate = elaborateText) {pc : Nat}
     {i : Instr} (hi : (M.code p_ends).instr pc = some i) :
-    (pc = 6 ∧ i = .ask 0) ∨ (pc = 7 ∧ i = .take 1 0) ∨
-      (pc = 8 ∧ i = .msgPayload 2 1) ∨ (pc = 9 ∧ i = .branch 2 11) ∨
-      (pc = 10 ∧ i = .stop) ∨ (pc = 11 ∧ i = .take 1 0) ∨
-      (pc = 12 ∧ i = .send 0 0 0 0 false none) ∨ (pc = 13 ∧ i = .jump 11) := by
+    (pc = pEndsD.length ∧ i = .ask 0) ∨ (pc = pEndsD.length + 1 ∧ i = .take 1 0) ∨
+      (pc = pEndsD.length + 2 ∧ i = .msgPayload 2 1) ∨ (pc = pEndsD.length + 3 ∧ i = .branch 2 (pEndsD.length + 5)) ∨
+      (pc = pEndsD.length + 4 ∧ i = .stop) ∨ (pc = pEndsD.length + 5 ∧ i = .take 1 0) ∨
+      (pc = pEndsD.length + 6 ∧ i = .send 0 0 0 0 false none) ∨ (pc = pEndsD.length + 7 ∧ i = .jump (pEndsD.length + 5)) := by
   rw [pEnds_instr hE pc] at hi
-  by_cases h6 : pc = 6
+  by_cases h6 : pc = pEndsD.length
   · subst h6
     simp only [↓reduceIte] at hi
     exact Or.inl ⟨rfl, (Option.some.inj hi).symm⟩
-  · by_cases h7 : pc = 7
+  · by_cases h7 : pc = pEndsD.length + 1
     · subst h7
       simp only [h6, ↓reduceIte] at hi
       exact Or.inr (Or.inl ⟨rfl, (Option.some.inj hi).symm⟩)
-    · by_cases h8 : pc = 8
+    · by_cases h8 : pc = pEndsD.length + 2
       · subst h8
         simp only [h6, h7, ↓reduceIte] at hi
         exact Or.inr (Or.inr (Or.inl ⟨rfl, (Option.some.inj hi).symm⟩))
-      · by_cases h9 : pc = 9
+      · by_cases h9 : pc = pEndsD.length + 3
         · subst h9
           simp only [h6, h7, h8, ↓reduceIte] at hi
           exact Or.inr (Or.inr (Or.inr (Or.inl ⟨rfl, (Option.some.inj hi).symm⟩)))
-        · by_cases h10 : pc = 10
+        · by_cases h10 : pc = pEndsD.length + 4
           · subst h10
             simp only [h6, h7, h8, h9, ↓reduceIte] at hi
             exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨rfl,
               (Option.some.inj hi).symm⟩))))
-          · by_cases h11 : pc = 11
+          · by_cases h11 : pc = pEndsD.length + 5
             · subst h11
               simp only [h6, h7, h8, h9, h10, ↓reduceIte] at hi
               exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨rfl,
                 (Option.some.inj hi).symm⟩)))))
-            · by_cases h12 : pc = 12
+            · by_cases h12 : pc = pEndsD.length + 6
               · subst h12
                 simp only [h6, h7, h8, h9, h10, h11, ↓reduceIte] at hi
                 exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨rfl,
                   (Option.some.inj hi).symm⟩))))))
-              · by_cases h13 : pc = 13
+              · by_cases h13 : pc = pEndsD.length + 7
                 · subst h13
                   simp only [h6, h7, h8, h9, h10, h11, h12, ↓reduceIte] at hi
                   exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨rfl,
