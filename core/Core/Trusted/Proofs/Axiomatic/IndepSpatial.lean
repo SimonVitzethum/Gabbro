@@ -78,9 +78,7 @@ theorem xSpatial_noSw : ∀ i j, ¬ Sw xSpatial i j := by
       cases hr1
   · rcases h with ⟨_, ⟨_, _, _, _, hi, _, _⟩ | ⟨_, _, _, hi, _⟩ | ⟨_, _, _, _, _, _, hi, _, _⟩ | ⟨_, hi⟩ |
       ⟨_, _, _, _, _, hi, _, _⟩ | ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, hi, _⟩ | ⟨_, _, _, _, hi, _⟩ | ⟨hi, _⟩ | ⟨_, _, _, hi, _⟩⟩
-    all_goals
-      have hc := xSpatial_cases _ _ hi
-      rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
+    all_goals (try rcases hi with hi | hi) <;> have hc := xSpatial_cases _ _ hi <;> rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
   · have hc := xSpatial_cases i _ hi
     rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
   · have hc := xSpatial_cases i _ hi
@@ -121,13 +119,29 @@ theorem xSpatial_noEnds : ∀ f base gen, ¬ xSpatial.Ends f base gen := by
 theorem xSpatial_noLoses : ∀ l, l ≠ 1 → ¬ xSpatial.Loses 0 hSread l := by
   intro l hl hL
   simp only [Execution.Loses] at hL
-  rcases hL with ⟨d, a, _, heq⟩ | ⟨d, _, heq⟩ | heq | heq | heq | heq | heq | heq | ⟨_, _, heq⟩ | ⟨d, heq⟩ <;>
-    rcases xSpatial_mem_cases (xSpatial_mem_of heq) with h | h | h <;> cases h
-  rcases hL with ⟨d, a, _, heq⟩ | ⟨d, _, heq⟩ | heq | heq | ⟨_, heq, -, -⟩ | heq | heq | ⟨_, _, heq⟩ | ⟨d, heq⟩
+  rcases hL with ⟨d, a, _, heq⟩ | ⟨d, _, heq⟩ | heq | heq | ⟨_, heq, -, -⟩ | heq | heq | heq | heq | ⟨_, _, heq⟩ | ⟨d, heq⟩
   · rcases xSpatial_mem_cases (xSpatial_mem_of heq) with h | h | h <;> cases h
   · rcases xSpatial_cases l _ heq with ⟨-, h⟩ | ⟨h1, -⟩ | ⟨-, h⟩
     · cases h
     · exact absurd h1 hl
+    · cases h
+  · rcases xSpatial_mem_cases (xSpatial_mem_of heq) with h | h | h <;> cases h
+  · rcases xSpatial_mem_cases (xSpatial_mem_of heq) with h | h | h <;> cases h
+  · rcases xSpatial_mem_cases (xSpatial_mem_of heq) with h | h | h <;> cases h
+  · rcases xSpatial_mem_cases (xSpatial_mem_of heq) with h | h | h <;> cases h
+  · rcases xSpatial_mem_cases (xSpatial_mem_of heq) with h | h | h <;> cases h
+  · rcases xSpatial_mem_cases (xSpatial_mem_of heq) with h | h | h <;> cases h
+  · rcases xSpatial_mem_cases (xSpatial_mem_of heq) with h | h | h <;> cases h
+  · rcases xSpatial_mem_cases (xSpatial_mem_of heq) with h | h | h <;> cases h
+  · rcases xSpatial_cases l _ heq with ⟨h1, -⟩ | ⟨h1, he⟩ | ⟨h1, he⟩ | ⟨h1, -⟩
+    · subst h1
+      cases heq
+    · subst h1
+      cases he
+    · subst h1
+      cases he
+    · subst h1
+      exact absurd rfl hl
 
 /-- The spatial run gives the handle by allocation. -/
 theorem xSpatial_gives : xSpatial.Gives 0 hS 0 :=
@@ -196,14 +210,9 @@ theorem xSpatial_temporal : Temporal xSpatial := by
         rcases hc with ⟨h, _⟩ | ⟨_, heq2⟩ | ⟨_, heq2⟩
         · exact h
         · cases heq2
+        · cases heq2
       have hb0 : b = 0 := by
         have hc := xSpatial_cases b _ heq'
-      exact ha0.trans hb0.symm
-    obtain ⟨c, dur, ly, _, heq⟩ := hca
-    obtain ⟨c', dur', _, _, heq'⟩ := hcb
-    have ha0 : a = 0 := by
-      have hc := xSpatial_cases a _ heq
-      rcases hc with ⟨h, _⟩ | ⟨_, heq2⟩ | ⟨_, heq2⟩
       · exact h
       · cases heq2
     have hb0 : b = 0 := by
