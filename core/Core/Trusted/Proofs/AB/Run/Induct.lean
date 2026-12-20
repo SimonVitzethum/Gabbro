@@ -112,7 +112,7 @@ theorem sim_run {decl : Decl} {code : Code} {hw : Hw} {dom : Ctx → Domain} {ru
               (apply_ended_ne _ _ _ (by rw [hrc]; exact hcc) (exec_not_crash hx) (fun c₀ h => hp ⟨c₀, h⟩)) hinv
         · exact timeInv_set (u := ⟨u.ref, u.ctl, u.uarch, u.timeline ++ [(c', _, _)]⟩) hτl hrun2 rfl rfl rfl rfl
             (timeInv_tick (u := u) hτl1 hrun1 rfl rfl (timeInv_untimed (u' := u) hτl0 hrun hnt rfl rfl htime))
-    | @env r ho =>
+    | @env r _ ho hnd =>
       obtain ⟨hτl, hrun, hdrop'⟩ := drop_cons (hdrop : run.drop τ = r :: emitted CEv.emit es)
       have hnt : r.isTime = false := by cases r <;> first | rfl | exact (ho : False).elim
       refine ih (τ + 1) hτl hdrop' ?_ ?_ (timeInv_untimed hτl hrun hnt rfl rfl htime)
