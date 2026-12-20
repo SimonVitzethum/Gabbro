@@ -5,6 +5,7 @@ public import Core.Trusted.Axiomatic.FlowB
 public import Core.Trusted.Proofs.Axiomatic.IndepA.IndepACommon
 public import Core.Trusted.Proofs.Axiomatic.Refutable.SecrecyRefutable
 import Mathlib.Tactic.IntervalCases
+import Mathlib.Data.List.Sort
 
 /-
   The matching of continuations over the ten prefixes of `SecrecySatisfiable`: every extension of a secret
@@ -607,11 +608,17 @@ theorem witBEventsOf0 {evs : List (Nat × Ev)} (h : witBX.EventsOf 0 evs) : evs 
     intro p hp
     simp only [witBEv0, List.mem_cons, List.mem_singleton] at hp
     rcases hp with hp | hp | hp | hp | hp
-    · rw [← hp]; exact h1 2 _ rfl (Or.inl ⟨rfl, rfl⟩)
-    · rw [← hp]; exact h1 3 _ rfl (Or.inl ⟨rfl, rfl⟩)
-    · rw [← hp]; exact h1 4 _ rfl (Or.inl ⟨rfl, rfl⟩)
-    · rw [← hp]; exact h1 5 _ rfl (Or.inl ⟨rfl, rfl⟩)
-    · rw [← hp]; exact h1 6 _ rfl (Or.inl ⟨rfl, rfl⟩)
+    · obtain rfl : p = (2, .tick 0 0 true) := hp.symm
+      exact h1 2 _ rfl (Or.inl ⟨rfl, rfl⟩)
+    · obtain rfl : p = (3, .touch 0 0 0) := hp.symm
+      exact h1 3 _ rfl (Or.inl ⟨rfl, rfl⟩)
+    · obtain rfl : p = (4, .access witBHandle ⟨0, .write, 4096, .rlx, 0, none, 0, 0, 0⟩ none 0) :=
+        hp.symm
+      exact h1 4 _ rfl (Or.inl ⟨rfl, rfl⟩)
+    · obtain rfl : p = (5, .tick 0 0 false) := hp.symm
+      exact h1 5 _ rfl (Or.inl ⟨rfl, rfl⟩)
+    · obtain rfl : p = (6, .touch 0 0 0) := hp
+      exact h1 6 _ rfl (Or.inl ⟨rfl, rfl⟩)
   have hnodup : ∀ {l : List (Nat × Ev)}, l.Pairwise (fun p q => Hb witBX p.1 q.1) → l.Nodup := by
     intro l
     induction l with
@@ -621,29 +628,12 @@ theorem witBEventsOf0 {evs : List (Nat × Ev)} (h : witBX.EventsOf 0 evs) : evs 
       rw [List.pairwise_cons] at hpair
       rw [List.nodup_cons]
       exact ⟨fun hp => absurd (witBHb (hpair.1 p hp)) (lt_irrefl _), ih hpair.2⟩
-  have hlen1 : evs.length ≤ 5 := by
-    have hsub : List.Subperm evs witBEv0 := List.Subset.subperm hmem (hnodup h3) (by decide)
-    exact List.Subperm.length_le hsub
-  have hlen2 : 5 ≤ evs.length := by
-    have hsub : List.Subperm witBEv0 evs := List.Subset.subperm hsuper (by decide) (hnodup h3)
-    have := List.Subperm.length_le hsub
-    simpa only [witBEv0, List.length_cons, List.length_nil] using this
-  have hlen : evs.length = 5 := by omega
-  have hperm : evs ~ witBEv0 := by
-    apply List.Subperm.antisymm
-    · exact List.Subset.subperm hmem (hnodup h3) (by decide)
-    · exact List.Subset.subperm hsuper (by decide) (hnodup h3)
-  have hsorted : evs.Sorted (fun p q => p.1 < q.1) := by
-    rw [List.sorted_iff_pairwise] at *
-    intro a ha b hb hab
-    exact witBHb (h3.get ⟨a, ha⟩ ⟨b, hb⟩ hab)
-  have hsorted0 : witBEv0.Sorted (fun p q => p.1 < q.1) := by
-    rw [List.sorted_iff_pairwise]
-    intro a ha b hb hab
-    simp only [witBEv0, List.mem_cons, List.mem_singleton] at ha hb
-    rcases ha with rfl | rfl | rfl | rfl | rfl <;> rcases hb with rfl | rfl | rfl | rfl | rfl <;>
-      simp_all only [Prod.fst] <;> omega
-  exact List.Sorted.eq_of_perm hsorted hsorted0 hperm (fun a b hab hba => by omega)
+  have hpair : evs.Pairwise (fun p q => p.1 < q.1) :=
+    h3.imp (fun _ _ h => witBHb h)
+  have hpair0 : witBEv0.Pairwise (fun p q => p.1 < q.1) := by decide
+  have hirr : Std.Irrefl (fun p q : Nat × Ev => p.1 < q.1) :=
+    ⟨fun a h => (lt_irrefl a.1 h).elim⟩
+  exact List.Subset.antisymm_of_pairwise hpair hpair0 hmem hsuper
 
 theorem witBEventsOfNe {c : Nat} (hc0 : c ≠ 0) (hc1 : c ≠ 1) {evs : List (Nat × Ev)}
     (h : witBX.EventsOf c evs) : evs = [] := by
