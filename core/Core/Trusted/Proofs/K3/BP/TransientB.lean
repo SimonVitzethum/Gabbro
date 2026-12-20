@@ -74,7 +74,7 @@ theorem transientB_det_p0 {x x' : Execution} {hw : Hw} {c i : Nat}
                         touchOf_eq_of_reg_zero hpc hpc' hreg1 hreg2 hreg1' hreg2' (Or.inr (Or.inr rfl))
                       rw [← hdureq, ← htouch] at htail2
                       obtain ⟨hn, hw', hd⟩ := ih htail2 hpc' hreg1' hreg2' hctl1 hctl2
-                      exact ⟨by rw [hn], hw', by rw [hdureq, hd]⟩
+                      exact ⟨by rw [hn], hw', by rw [hdureq, hd]; rfl⟩
                 · have hcontra : False := by omega
                   cases hcontra
                 · rw [rins2] at hsil2
@@ -149,7 +149,9 @@ theorem transientB_det_p0 {x x' : Execution} {hw : Hw} {c i : Nat}
                 exact (hnotfits2 ⟨.jump 3, hinstr2, htrans, hpass⟩).elim
   | @emit done fw n t t' ins e w w' ds sc lab hinstr htrans hpass _ hem _ _ htail ih =>
       intro n2 t2 w2 ds2 h2 hpc hreg1 hreg2 hctl1 hctl2
-      obtain (⟨hpc1, rins⟩ | ⟨hpc1, rins⟩) := p0_code_instr_cases t.pc ins hinstr
+      obtain (⟨hpc1, rins⟩ | ⟨hpc1, rins⟩ | ⟨hpc1, rins⟩) := p0_code_instr_cases t.pc ins hinstr
+      · subst rins
+        cases hem
       · subst rins
         have ht'eq : t' = t.next := by
           cases hem with
@@ -161,16 +163,20 @@ theorem transientB_det_p0 {x x' : Execution} {hw : Hw} {c i : Nat}
         rw [hestores] at ih
         cases h2 with
         | @silent done2 fw2 n2 t2 t2' ins2 w2 w2' ds2 sc2 lab2 hinstr2 _ _ hsil2 _ =>
-            obtain (⟨hpc2, rins2⟩ | ⟨hpc2, rins2⟩) :=
+            obtain (⟨hpc2, rins2⟩ | ⟨hpc2, rins2⟩ | ⟨hpc2, rins2⟩) :=
               p0_code_instr_cases t2.pc ins2 hinstr2
+            · have hcontra : False := by omega
+              cases hcontra
             · rw [rins2] at hsil2
               cases hsil2
             · have hcontra : False := by omega
               cases hcontra
         | @emit done2 fw2 n2 t2 t2' ins2 e2 w2 w2' ds2 sc2 lab2 hinstr2 htrans2
             hpass2 _ hem2 _ _ htail2 =>
-            obtain (⟨hpc2, rins2⟩ | ⟨hpc2, rins2⟩) :=
+            obtain (⟨hpc2, rins2⟩ | ⟨hpc2, rins2⟩ | ⟨hpc2, rins2⟩) :=
               p0_code_instr_cases t2.pc ins2 hinstr2
+            · have hcontra : False := by omega
+              cases hcontra
             · subst rins2
               cases hem2 with
               | send q p label channel released auth ai hAuth =>
@@ -243,6 +249,9 @@ theorem transientB_det_p0 {x x' : Execution} {hw : Hw} {c i : Nat}
       · subst rins
         simp only [Instr.passable] at hpass
         cases hpass
+      · subst rins
+        simp only [Instr.passable] at hpass
+        cases hpass
   | @alloc done fw n t w w' ds k size label kind purpose layout exec sc base hinstr _ =>
       obtain (⟨-, rins⟩ | ⟨-, rins⟩ | ⟨-, rins⟩) := p0_code_instr_cases t.pc _ hinstr <;> cases rins
   | @allocS done fw n t w w' ds k st size label kind purpose layout exec sc base hinstr _ =>
@@ -280,6 +289,9 @@ theorem transientB_det_p0 {x x' : Execution} {hw : Hw} {c i : Nat}
             cases rins2
       | @pass done2 fw2 n2 t2 w2 w2' ds2 ins2 sc2 hinstr2 hpass2 _ =>
           obtain (⟨-, rins2⟩ | ⟨-, rins2⟩ | ⟨-, rins2⟩) := p0_code_instr_cases t2.pc ins2 hinstr2
+          · subst rins2
+            simp only [Instr.passable] at hpass2
+            cases hpass2
           · subst rins2
             simp only [Instr.passable] at hpass2
             cases hpass2
