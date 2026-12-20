@@ -416,11 +416,11 @@ theorem hb_append_iff_ends {y : Execution} (hWF : y.WellFormed)
             ⟨hh, e, l, ⟨?_, hnew.2.1, hnew.2.2.1, hnew.2.2.2.1, ?_, ?_, ?_⟩, ?_⟩)))))))))
           · exact (hevZ _ hi).symm.trans hnew.1
           · intro w' h' e' hw1 hw2 hdev' hww
-            exact hnew.2.2.2.2.1 w' h' e' hw1 hw2 ((hevZ _ (show w' < y.size by omega)).trans hdev' hww
+            exact hnew.2.2.2.2.1 w' h' e' hw1 hw2 ((hevZ _ (show w' < y.size by omega)).trans hdev') hww
           · intro k hk1 hk2 hkd
-            exact hnew.2.2.2.2.2.1 k hk1 hk2 ((hevZ _ (show k < y.size by omega).trans hkd
+            exact hnew.2.2.2.2.2.1 k hk1 hk2 ((hevZ _ (show k < y.size by omega)).trans hkd)
           · intro k hk1 hk2 hkc
-            exact hnew.2.2.2.2.2.2 k hk1 hk2 ((hevZ _ (show k < y.size by omega).trans hkc
+            exact hnew.2.2.2.2.2.2 k hk1 hk2 ((hevZ _ (show k < y.size by omega)).trans hkc)
           · exact (hevZ _ hj).symm.trans hdrain
     | trans h1 h2 ih1 ih2 =>
       have hbc := (ofList_wellFormed_any (evs := evList y ++ tail) (dom := dom0)
