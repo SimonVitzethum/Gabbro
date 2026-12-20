@@ -123,7 +123,9 @@ theorem heldStep_read (c : Ctx) (s : State) (evs : List Ev) (r : Step)
     · simp only [readStep, heldStep, Step.apply, upd, h, Ne.symm h, ↓reduceIte]
   | resetDev d =>
     by_cases h : d = c
+    · subst h
       simp only [readStep, heldStep, Step.apply, upd, eq_self_iff_true, ↓reduceIte, List.map_nil]
+    · simp only [readStep, heldStep, Step.apply, upd, h, Ne.symm h, ↓reduceIte]
   | restore snap => exact absurd rfl (hr snap)
   | _ => rfl
 
