@@ -41,7 +41,7 @@ theorem thread_preempt_hs {C : Code} {x : Execution} {hw : Hw} {c tgt : Nat} :
     cases hp
   | @silent t t' ins evs dm w hown hins hs hdm hcont ih =>
     intro p hp hs2 shp hpp
-    exact ih p hp hs2 hpp
+    exact ih p hp hs2 shp hpp
   | @emit t t' ins i e evs dm w hown hins hem hdm hcont ih =>
     intro p hp hs2 shp hpp
     simp only [List.mem_cons] at hp
@@ -52,25 +52,25 @@ theorem thread_preempt_hs {C : Code} {x : Execution} {hw : Hw} {c tgt : Nat} :
       simp only [Ev.preempt.injEq] at hpp2
       obtain ⟨-, -, rfl, -⟩ := hpp2
       exact hhs
-    · exact ih p hp hs2 hpp
+    · exact ih p hp hs2 shp hpp
   | @tick t pd i evs hown htk hu hcont ih =>
     intro p hp hs2 shp hpp
     simp only [List.mem_cons] at hp
     rcases hp with rfl | hp
     · cases hpp
-    · exact ih p hp hs2 hpp
+    · exact ih p hp hs2 shp hpp
   | @touch t pd i evs hown htk hcont ih =>
     intro p hp hs2 shp hpp
     simp only [List.mem_cons] at hp
     rcases hp with rfl | hp
     · cases hpp
-    · exact ih p hp hs2 hpp
+    · exact ih p hp hs2 shp hpp
   | @spec t i pc n w ds sc evs dm hown hdom hpcEq hn htr hcont ih =>
     intro p hp hs2 shp hpp
     simp only [List.mem_cons] at hp
     rcases hp with rfl | hp
     · cases hpp
-    · exact ih p hp hs2 hpp
+    · exact ih p hp hs2 shp hpp
   | @stop t i evs dm hown hins hdom htail =>
     intro p hp hs2 shp hpp
     simp only [List.mem_cons] at hp
@@ -87,25 +87,25 @@ theorem thread_preempt_hs {C : Code} {x : Execution} {hw : Hw} {c tgt : Nat} :
         simp only [hm, reduceCtorEq] at hpp
     · rcases hp with rfl | hp
       · cases hpp
-      · exact ih p hp hs2 hpp
+      · exact ih p hp hs2 shp hpp
   | @answer t i m evs hcont ih =>
     intro p hp hs2 shp hpp
     simp only [List.mem_cons] at hp
     rcases hp with rfl | hp
     · cases hpp
-    · exact ih p hp hs2 hpp
+    · exact ih p hp hs2 shp hpp
   | @crash t i evs hcont ih =>
     intro p hp hs2 shp hpp
     simp only [List.mem_cons] at hp
     rcases hp with rfl | hp
     · cases hpp
-    · exact ih p hp hs2 hpp
+    · exact ih p hp hs2 shp hpp
   | @glitch t i r v h evs hg hown hcont ih =>
     intro p hp hs2 shp hpp
     simp only [List.mem_cons] at hp
     rcases hp with rfl | hp
     · cases hpp
-    · exact ih p hp hs2 hpp
+    · exact ih p hp hs2 shp hpp
 
 /-- Context `2` holds no handle before any index in an execution of a
     `p_preempt`-shaped program: the fold over the classified events never puts one in
@@ -203,8 +203,8 @@ theorem pm_holds_none {M : CodeModel} {p : String} {qlab : Nat → Nat}
     · cases heq
     · cases heq
     · simp only [Ev.preempt.injEq] at heq
-      obtain ⟨rfl, rfl, rfl⟩ := heq
-      rw [hpreemptHs s hs hev] at hmem
+      obtain ⟨-, -, rfl, -⟩ := heq
+      rw [hpreemptHs s hs shp hev] at hmem
       cases hmem
     all_goals cases heq
 

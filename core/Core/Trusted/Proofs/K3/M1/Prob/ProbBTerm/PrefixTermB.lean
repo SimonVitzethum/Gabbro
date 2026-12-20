@@ -225,16 +225,16 @@ theorem hb_append_iff_term {y : Execution} (hWF : y.WellFormed)
       exact Hb.po ((po_append_iff_term hWF tail hi hj).mpr hpo)
     | sw hsw =>
       rcases hsw with ⟨hh1, e1, a1, d1, hh2, e2, a2, d2, hiEv, -, -, -, -, -, -, -⟩ |
-        hh | ⟨c, c', d, e, -, hsp, -, -, -⟩ | ⟨c, c', hEnd, hJoin, -⟩ | ⟨-, hpre⟩ |
+        hh | ⟨c, c', d, e, -, hsp, -, -, -⟩ | ⟨c, c', shp, -, hJoin, -⟩ | ⟨-, hpre⟩ |
         ⟨hh1, e1, a1, d1, c, h2, hiEv, -, -, -, -, -⟩ | ⟨hh1, e1, c, h2, hiEv, -, -, -, -, -⟩ |
-        ⟨hh1, cg, ddg, ag, shpg, cg', h2, hiEv, -, -, -, -, -, -⟩ |
-        ⟨hh1, csh, ddsh, shpsh, csh', h2, hiEv, -, -, -, -, -⟩
+        ⟨hh1, cg, ddg, ag, shpg, cg', h2, shp2, hiEv, -, -, -, -, -, -⟩ |
+        ⟨hh1, csh, ddsh, shpsh, csh', h2, shp2, hiEv, -, -, -, -, -⟩
       · exact (term_not_access (hcls _ _ hiEv) rfl).elim
       · rw [hHoffY] at hh
         exact Hb.sw (Or.inr (Or.inl ((canonical_append_iff_term (dom0 := dom0) (dur := dur) hWF tail hi hj).mpr hh)))
       · exact (term_not_spawn (hcls _ _ hsp) rfl).elim
       · exact (term_not_join (hcls _ _ hJoin) rfl).elim
-      · rcases hpre with ⟨c, c', hs, e, hpreJ, -⟩ | ⟨c, c', hs, c'', hpreI, -⟩
+      · rcases hpre with ⟨c, c', hs, e, shp, hpreJ, -, -⟩ | ⟨c, c', hs, c'', shp, hpreI, -, -⟩
         · exact (term_not_preempt (hcls _ _ hpreJ) rfl).elim
         · exact (term_not_preempt (hcls _ _ hpreI) rfl).elim
       · exact (term_not_access (hcls _ _ hiEv) rfl).elim
