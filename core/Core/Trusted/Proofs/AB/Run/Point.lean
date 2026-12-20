@@ -338,6 +338,23 @@ theorem emitCtx_of {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (h
     exact ⟨k, hek, hkτ, reading_at_step hrk⟩
   shapeEq := shapeLab_after_take (not_mem_restore_of_cryptoHygienic h.guar.cryptoHygienic) τ (Nat.le_of_lt hτ)
   createdLab := fun cap => createdLabelAt_after_take (not_mem_restore_of_cryptoHygienic h.guar.cryptoHygienic) τ (Nat.le_of_lt hτ) cap
+  noUnd := by
+    intro l v i hi
+    obtain ⟨hk, hread⟩ := reading_at hi
+    have hmem : (run.take τ)[i]'hk ∈ run :=
+      List.mem_of_mem_take (List.getElem_mem hk)
+    cases hst : (run.take τ)[i]'hk with
+    | undWrite l'' v'' =>
+      rw [hst] at hread hmem
+      dsimp only [readStep] at hread
+      injection hread with h1 h2
+      subst h1
+      subst h2
+      exact not_mem_undWrite_of_memorySafe h.guar.memorySafe l v hmem
+    | _ =>
+      rw [hst] at hread
+      dsimp only [readStep] at hread
+      cases hread
 
 /-- The nonce value a crypto step of a reading uses is the value of the update the reading names for its
     word (zero, with no certainly surviving update, when it names none). -/
