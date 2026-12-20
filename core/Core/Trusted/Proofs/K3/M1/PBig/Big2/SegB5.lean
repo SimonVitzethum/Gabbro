@@ -212,7 +212,7 @@ theorem act_crypto13 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw}
     refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ?_))))))))))
     refine ⟨((u.ctl 0).atJoin (elaborateText p_big)).cap 1, d, _, rfl, ?_, ?_⟩
     · exact husablek
-    · exact hwritek
+    · exact Or.inl hwritek
 /-- Act classification at program counter `29` of `p_big`: the jump past the alloc-free
     segment on allocation failure. -/
 theorem act_cryptoJumpSucc {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} {u : CSys}

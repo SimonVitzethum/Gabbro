@@ -142,7 +142,7 @@ theorem act_crypto15 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw}
     refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ?_))))))))))
     refine ⟨((u.ctl 0).atJoin (elaborateText p_big)).cap 3, d, _, rfl, ?_, ?_⟩
     · exact husable3
-    · exact hwrite3
+    · exact Or.inl hwrite3
 /-- Act classification at the cryptographic segment of `p_big`. -/
 theorem act_cryptoWrap {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} {u : CSys}
     {c : Ctx} {i : Instr} {r : Option Step} {l : Ctl} {d w : Nat} {rd : Bool}
