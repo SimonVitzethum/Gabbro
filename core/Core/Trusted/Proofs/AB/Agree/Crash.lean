@@ -209,7 +209,7 @@ theorem persists_iff {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} 
 
 /-- A step of A sets a word exactly when B reads it as a zeroing, a fault or an undeclared write of the word. -/
 theorem sets_iff {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR : RunOk decl hw dom dR run)
-    (u l : Nat) : ((readX dom dR run).Zeroes u l ∨ ∃ v, (readX dom dR run).Faults u l v ∨
+    (u l : Nat) : ((readX dom dR run).Zeroes u l ∨ (∃ v, (readX dom dR run).Faults u l v) ∨
       ∃ l' v, (readX dom dR run).event u = some (.undWrite l' v) ∧ l' = l) ↔
       ∃ r, run[u]? = some r ∧ r.setsWord ((State.empty dom dR).after (run.take u)) l := by
   constructor
