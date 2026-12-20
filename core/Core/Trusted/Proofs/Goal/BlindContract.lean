@@ -36,7 +36,7 @@ theorem blindHeaderFacts :
         · exact (hwok.2 _ hc'') (heq ▸ (show wordSep '\'' = true from rfl))
   have htoList : (printDeclText blindDs).toList =
       joinLines (blindDs.map fun d => joinWords (printDeclWords d)) := by
-    show (printDeclText ds).toList = _
+    show (printDeclText blindDs).toList = _
     exact String.toList_ofList
   have hstrip : stripText 0 (printDeclText blindDs).toList =
       joinLines (blindDs.map fun d => joinWords (printDeclWords d)) := by
@@ -62,7 +62,7 @@ theorem blindHeaderFacts :
           (joinLines (blindDs.map fun d => joinWords (printDeclWords d)))).filter
           (fun w => !w.isEmpty) := rfl
     rw [hfilter, splitCharsAll_joinLines hmapne hnoNL]
-    exact filter_isEmpty_map_printDeclWords ds
+    exact filter_isEmpty_map_printDeclWords blindDs
   have hraw : rawLines (printDeclText blindDs) = blindDs.map (fun d => joinWords (printDeclWords d)) := by
     show splitCharsAll (· == '\n') (stripText 0 (printDeclText blindDs).toList) = _
     rw [hstrip]
@@ -95,7 +95,7 @@ theorem blindWellFormed : WellFormedText (printDeclText blindDs) := by
       ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_,
       ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
     · intro d hd
-      rw [hdecls] at hd
+      rw [blindDs_decls] at hd
       simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hd
       rcases hd with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> rfl
     · intro dv c ps h; rcases blindDs_mem h with hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh <;> cases hh
@@ -152,8 +152,9 @@ theorem blindWellFormed : WellFormedText (printDeclText blindDs) := by
     · intro as h _; rcases blindDs_mem h with hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh <;> cases hh
     · intro c l h; rcases blindDs_mem h with hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh <;> cases hh
     · intro d e h; rcases blindDs_mem h with hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh <;> cases hh
-    · rw [hdl]
-      simp only [List.filterMap_cons, List.filterMap_nil, DeclLine.key, Option.toList_some,
+    · rw [declLines_printDeclText blindDs_printable]
+      simp only [blindDs, List.filterMap_cons, List.filterMap_nil, DeclLine.key,
+        Option.toList_some,
         List.append_nil, List.nodup_cons, List.nodup_nil, List.not_mem_nil, not_false_eq_true,
         and_true]
     · intro q p r c k _ h
@@ -170,161 +171,11 @@ theorem blindWellFormed : WellFormedText (printDeclText blindDs) := by
     · intro line hl
       rw [hdrop] at hl
       exact absurd hl List.not_mem_nil
-  · intro c l h; rcases hmem h with hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh <;> cases hh
-    · intro n h; rcases hmem h with hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh <;> cases hh
-    · intro i h; rcases hmem h with hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh
-      · injection hh with hi; subst hi
-        refine ⟨by omega, ?_, fun hk => by omega, fun hk => by omega, by omega⟩
-        exact List.mem_cons_of_mem _ <| List.mem_cons_of_mem _ <| List.mem_cons_of_mem _ <| List.mem_cons_self
-      · injection hh with hi; subst hi
-        refine ⟨by omega, ?_, fun hk => by omega, fun hk => by omega, by omega⟩
-        exact List.mem_cons_of_mem _ <| List.mem_cons_of_mem _ <| List.mem_cons_of_mem _ <| 
-          List.mem_cons_of_mem _ <| List.mem_cons_of_mem _ <| List.mem_cons_self
-      · injection hh with hi; subst hi
-        refine ⟨by omega, ?_, fun hk => by omega, fun hk => by omega, by omega⟩
-        exact List.mem_cons_of_mem _ <| List.mem_cons_of_mem _ <| List.mem_cons_of_mem _ <| 
-          List.mem_cons_of_mem _ <| List.mem_cons_of_mem _ <| List.mem_cons_of_mem _ <| 
-          List.mem_cons_of_mem _ <| List.mem_cons_self
-      · injection hh with hi; subst hi
-        refine ⟨by omega, ?_, fun hk => by omega, fun hk => by omega, by omega⟩
-        exact List.mem_cons_of_mem _ <| List.mem_cons_of_mem _ <| List.mem_cons_of_mem _ <| 
-          List.mem_cons_of_mem _ <| List.mem_cons_of_mem _ <| List.mem_cons_of_mem _ <| 
-          List.mem_cons_of_mem _ <| List.mem_cons_of_mem _ <| List.mem_cons_of_mem _ <| 
-          List.mem_cons_of_mem _ <| List.mem_cons_of_mem _ <| List.mem_cons_of_mem _ <| List.mem_cons_self
-      · injection hh with hi; subst hi
-        refine ⟨by omega, ?_, fun hk => by omega, fun hk => by omega, by omega⟩
-        exact List.mem_cons_of_mem _ <| List.mem_cons_of_mem _ <| List.mem_cons_of_mem _ <| 
-          List.mem_cons_of_mem _ <| List.mem_cons_of_mem _ <| List.mem_cons_of_mem _ <| 
-          List.mem_cons_of_mem _ <| List.mem_cons_of_mem _ <| List.mem_cons_of_mem _ <| 
-          List.mem_cons_of_mem _ <| List.mem_cons_of_mem _ <| List.mem_cons_of_mem _ <| 
-          List.mem_cons_of_mem _ <| List.mem_cons_of_mem _ <| List.mem_cons_of_mem _ <| List.mem_cons_self
-      · injection hh with hi; subst hi
-        refine ⟨by omega, ?_, fun hk => by omega, fun hk => by omega, by omega⟩
-        exact List.mem_cons_of_mem _ <| List.mem_cons_of_mem _ <| List.mem_cons_of_mem _ <| 
-          List.mem_cons_of_mem _ <| List.mem_cons_of_mem _ <| List.mem_cons_of_mem _ <| 
-          List.mem_cons_of_mem _ <| List.mem_cons_of_mem _ <| List.mem_cons_of_mem _ <| 
-          List.mem_cons_of_mem _ <| List.mem_cons_of_mem _ <| List.mem_cons_of_mem _ <| 
-          List.mem_cons_of_mem _ <| List.mem_cons_of_mem _ <| List.mem_cons_of_mem _ <| 
-          List.mem_cons_of_mem _ <| List.mem_cons_of_mem _ <| List.mem_cons_of_mem _ <| List.mem_cons_self
-      · injection hh with hi; subst hi
-        refine ⟨by omega, ?_, fun hk => by omega, fun hk => by omega, by omega⟩
-        exact List.mem_cons_of_mem _ <| List.mem_cons_of_mem _ <| List.mem_cons_of_mem _ <| 
-          List.mem_cons_of_mem _ <| List.mem_cons_of_mem _ <| List.mem_cons_of_mem _ <| 
-          List.mem_cons_of_mem _ <| List.mem_cons_of_mem _ <| List.mem_cons_of_mem _ <| 
-          List.mem_cons_of_mem _ <| List.mem_cons_of_mem _ <| List.mem_cons_of_mem _ <| 
-          List.mem_cons_of_mem _ <| List.mem_cons_of_mem _ <| List.mem_cons_of_mem _ <| 
-          List.mem_cons_of_mem _ <| List.mem_cons_of_mem _ <| List.mem_cons_of_mem _ <| 
-          List.mem_cons_of_mem _ <| List.mem_cons_self
-      · injection hh with hi; subst hi
-        refine ⟨by omega, ?_, fun hk => by omega, fun hk => by omega, by omega⟩
-        exact List.mem_cons_of_mem _ <| List.mem_cons_of_mem _ <| List.mem_cons_of_mem _ <| 
-          List.mem_cons_of_mem _ <| List.mem_cons_of_mem _ <| List.mem_cons_of_mem _ <| 
-          List.mem_cons_of_mem _ <| List.mem_cons_of_mem _ <| List.mem_cons_of_mem _ <| 
-          List.mem_cons_of_mem _ <| List.mem_cons_of_mem _ <| List.mem_cons_of_mem _ <| 
-          List.mem_cons_of_mem _ <| List.mem_cons_of_mem _ <| List.mem_cons_of_mem _ <| 
-          List.mem_cons_of_mem _ <| List.mem_cons_of_mem _ <| List.mem_cons_of_mem _ <| 
-          List.mem_cons_of_mem _ <| List.mem_cons_of_mem _ <| List.mem_cons_of_mem _ <| 
-          List.mem_cons_of_mem _ <| List.mem_cons_of_mem _ <| List.mem_cons_of_mem _ <| List.mem_cons_self
-      · injection hh with hi; subst hi
-        refine ⟨by omega, ?_, fun hk => by omega, fun hk => by omega, by omega⟩
-        exact List.mem_cons_of_mem _ <| List.mem_cons_of_mem _ <| List.mem_cons_of_mem _ <| 
-          List.mem_cons_of_mem _ <| List.mem_cons_of_mem _ <| List.mem_cons_of_mem _ <| 
-          List.mem_cons_of_mem _ <| List.mem_cons_of_mem _ <| List.mem_cons_of_mem _ <| 
-          List.mem_cons_of_mem _ <| List.mem_cons_of_mem _ <| List.mem_cons_of_mem _ <| 
-          List.mem_cons_of_mem _ <| List.mem_cons_of_mem _ <| List.mem_cons_of_mem _ <| 
-          List.mem_cons_of_mem _ <| List.mem_cons_of_mem _ <| List.mem_cons_of_mem _ <| 
-          List.mem_cons_of_mem _ <| List.mem_cons_of_mem _ <| List.mem_cons_of_mem _ <| 
-          List.mem_cons_of_mem _ <| List.mem_cons_of_mem _ <| List.mem_cons_of_mem _ <| 
-          List.mem_cons_of_mem _ <| List.mem_cons_self
-      · injection hh with hi; subst hi
-        refine ⟨by omega, ?_, fun hk => by omega, fun hk => by omega, by omega⟩
-        exact List.mem_cons_of_mem _ <| List.mem_cons_of_mem _ <| List.mem_cons_of_mem _ <| 
-          List.mem_cons_of_mem _ <| List.mem_cons_of_mem _ <| List.mem_cons_of_mem _ <| 
-          List.mem_cons_of_mem _ <| List.mem_cons_of_mem _ <| List.mem_cons_of_mem _ <| 
-          List.mem_cons_of_mem _ <| List.mem_cons_of_mem _ <| List.mem_cons_of_mem _ <| 
-          List.mem_cons_of_mem _ <| List.mem_cons_of_mem _ <| List.mem_cons_of_mem _ <| 
-          List.mem_cons_of_mem _ <| List.mem_cons_of_mem _ <| List.mem_cons_of_mem _ <| 
-          List.mem_cons_of_mem _ <| List.mem_cons_of_mem _ <| List.mem_cons_of_mem _ <| 
-          List.mem_cons_of_mem _ <| List.mem_cons_of_mem _ <| List.mem_cons_of_mem _ <| 
-          List.mem_cons_of_mem _ <| List.mem_cons_of_mem _ <| List.mem_cons_self
-      · injection hh with hi; subst hi
-        refine ⟨by omega, ?_, fun hk => by omega, fun hk => by omega, by omega⟩
-        exact List.mem_cons_of_mem _ <| List.mem_cons_of_mem _ <| List.mem_cons_of_mem _ <| 
-          List.mem_cons_of_mem _ <| List.mem_cons_of_mem _ <| List.mem_cons_of_mem _ <| 
-          List.mem_cons_of_mem _ <| List.mem_cons_of_mem _ <| List.mem_cons_of_mem _ <| 
-          List.mem_cons_of_mem _ <| List.mem_cons_of_mem _ <| List.mem_cons_of_mem _ <| 
-          List.mem_cons_of_mem _ <| List.mem_cons_of_mem _ <| List.mem_cons_of_mem _ <| 
-          List.mem_cons_of_mem _ <| List.mem_cons_of_mem _ <| List.mem_cons_of_mem _ <| 
-          List.mem_cons_of_mem _ <| List.mem_cons_of_mem _ <| List.mem_cons_of_mem _ <| 
-          List.mem_cons_of_mem _ <| List.mem_cons_of_mem _ <| List.mem_cons_of_mem _ <| 
-          List.mem_cons_of_mem _ <| List.mem_cons_of_mem _ <| List.mem_cons_of_mem _ <| List.mem_cons_self
-      · cases hh
-    · intro n i h _; rcases hmem h with hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh <;> cases hh
-    · intro i j h h'; rcases hmem h with hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh <;>
-        rcases hmem h' with hh' | hh' | hh' | hh' | hh' | hh' | hh' | hh' | hh' | hh' | hh' |
-          hh' <;> cases hh <;> cases hh' <;> omega
-    · intro c n h; rcases hmem h with hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh <;> cases hh
-    · intro l n h; rcases hmem h with hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh <;> cases hh
-    · intro l n h; rcases hmem h with hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh <;> cases hh
-    · intro c n h; rcases hmem h with hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh <;> cases hh
-    · intro c d h; rcases hmem h with hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh <;> cases hh
-    · intro c ch h; rcases hmem h with hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh <;> cases hh
-    · intro d n h; rcases hmem h with hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh <;> cases hh
-    · intro q ws h; rcases hmem h with hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh <;> cases hh
-    · intro c n p r h; rcases hmem h with hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh <;> cases hh
-    · intro c h; rcases hmem h with hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh <;> cases hh
-    · intro c b h; rcases hmem h with hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh <;> cases hh
-    · intro q p r h; rcases hmem h with hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh <;> cases hh
-    · intro q p r k h; rcases hmem h with hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh <;> cases hh
-    · intro ch ts h; rcases hmem h with hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh <;> cases hh
-    · intro d n h; rcases hmem h with hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh <;> cases hh
-    · intro dv c ps h; rcases hmem h with hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh <;> cases hh
-    · intro b h; rcases hmem h with hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh <;> cases hh
-    · intro ch q side ts h; rcases hmem h with hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh <;> cases hh
-    · intro c cs h; rcases hmem h with hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh <;> cases hh
-    · intro c qs h; rcases hmem h with hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh <;> cases hh
-    · intro k pt h; rcases hmem h with hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh <;> cases hh
-    · intro n h; rcases hmem h with hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh <;> cases hh
-    · intro q n h; rcases hmem h with hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh
-      · cases hh
-      · cases hh
-      · cases hh
-      · cases hh
-      · cases hh
-      · cases hh
-      · cases hh
-      · cases hh
-      · cases hh
-      · cases hh
-      · cases hh
-      · injection hh with hq hn; subst hq; subst hn
-        exact ⟨by omega, by omega⟩
-    · intro b n h; rcases hmem h with hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh <;> cases hh
-    · intro as h _; rcases hmem h with hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh <;> cases hh
-    · intro c l h; rcases hmem h with hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh <;> cases hh
-    · intro d e h; rcases hmem h with hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh <;> cases hh
-    · rw [hdl]
-      simp only [List.filterMap_cons, List.filterMap_nil, DeclLine.key, Option.toList_some,
-        List.append_nil, List.nodup_cons, List.nodup_nil, List.not_mem_nil, not_false_eq_true,
-        and_true]
-    · intro q p r c k _ h; rcases hmem h with hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh <;> cases hh
-    · intro q p r h
-      rcases h with h | ⟨g, h⟩ <;>
-        rcases hmem h with hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh <;> cases hh
-    · intro c
-      constructor
-      · rintro ⟨cs, h⟩
-        rcases hmem h with hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh <;> cases hh
-      · rintro ⟨qs, h⟩
-        rcases hmem h with hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh <;> cases hh
-    · intro line hl
-      rw [hdrop] at hl
-      exact absurd hl List.not_mem_nil
   · intro i f h
     refine Or.inl ?_
-    have hi : i < (lineForms P).length := by
+    have hi : i < (lineForms (printDeclText blindDs)).length := by
       by_contra hc
-      have hnone : (lineForms P)[i]? = none :=
+      have hnone : (lineForms (printDeclText blindDs))[i]? = none :=
         List.getElem?_eq_none (Nat.le_of_not_lt hc)
       rw [hnone] at h
       cases h
