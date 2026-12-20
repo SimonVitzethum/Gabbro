@@ -219,7 +219,7 @@ theorem pBigInvFree_init {M : CodeModel} (hM : M.elaborate = elaborateText)
     exact hdomains c
   have hticket0 : s.ticket 0 0 = none := congrFun (congrFun hticket 0) 0
   refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_,
-    ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+    ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · intro c
     exact congrFun hstarted c
   · refine ⟨fun c _ => congrFun hended c, fun _ => congrFun hended 0, ?_⟩
