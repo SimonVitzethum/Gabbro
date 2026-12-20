@@ -75,8 +75,9 @@ theorem xCell_noSw : ∀ i j, ¬ Sw (xCell lbl wl ly) i j := by
   · rcases h with ⟨_, ⟨_, _, _, _, hi, _, _⟩ | ⟨_, _, _, hi, _⟩ | ⟨_, _, _, _, _, _, hi, _, _⟩ | ⟨_, hi⟩ |
       ⟨_, _, _, _, _, hi, _, _⟩ | ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, hi, _⟩ | ⟨_, _, _, _, hi, _⟩ | ⟨hi, _⟩ | ⟨_, _, _, hi, _⟩⟩
     all_goals
-      have hc := xCell_cases _ _ hi
-      rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
+      first
+        | (have hc := xCell_cases _ _ hi; rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq)
+        | (rcases hi with hi | hi <;> (have hc := xCell_cases _ _ hi; rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq))
   · have hc := xCell_cases i _ hi
     rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
   · have hc := xCell_cases i _ hi
@@ -116,24 +117,11 @@ theorem xCell_noEndsLoses : (∀ f base gen, ¬ (xCell lbl wl ly).Ends f base ge
       rcases xCell_mem_cases (xCell_mem_of heq) with h | h <;> cases h
   · intro c h l hL
     simp only [Execution.Loses] at hL
-    rcases hL with ⟨d, a, _, heq⟩ | ⟨d, _, heq⟩ | heq | heq | heq | heq | heq | heq | ⟨_, _, heq⟩ | ⟨d, heq⟩ <;>
-    rcases hL with ⟨d, a, _, heq⟩ | ⟨d, _, heq⟩ | heq | heq | ⟨_, heq, -, -⟩ | heq | heq | ⟨_, _, heq⟩ | ⟨d, heq⟩ <;>
+    rcases hL with ⟨d, a, _, heq⟩ | ⟨d, _, heq⟩ | heq | heq | ⟨_, heq, -, -⟩ | heq | heq | heq | heq | ⟨_, _, heq⟩ | ⟨d, heq⟩ <;>
       rcases xCell_mem_cases (xCell_mem_of heq) with h | h <;> cases h
 
 /-- The cell run is spatially safe. -/
 theorem xCell_spatial : Spatial (xCell lbl wl ly) := by
-  refine ⟨?_, spatialCompare_ofList _ _ rfl⟩
-  intro i h e a d hi
-  have hc := xCell_cases i _ hi
-  rcases hc with ⟨_, heq⟩ | ⟨rfl, he⟩
-  · cases heq
-  · cases he
-    refine ⟨?_, ?_, ?_⟩
-    · intro _
-      rfl
-    · show (0 : Nat) < 2 ^ 64
-      omega
-    · exact ⟨0, 1, 0, lbl, .data, 0, Or.inl ⟨0, 0, _, _, rfl⟩, le_rfl, (by show (0:ℕ) < 1; omega), (by omega), (by show (0 : Nat) + 1 ≤ 2 ^ 64; omega), fun _ h => by cases h⟩
   refine ⟨⟨?_, ?_⟩, spatialCompare_ofList _ _ rfl⟩
   · intro i h e a d hi
     have hc := xCell_cases i _ hi
@@ -145,7 +133,7 @@ theorem xCell_spatial : Spatial (xCell lbl wl ly) := by
         rfl
       · show (0 : Nat) < 2 ^ 64
         omega
-      · exact ⟨0, 1, 0, lbl, .data, 0, ⟨0, 0, _, _, rfl⟩, le_rfl, (by show (0:ℕ) < 1; omega), (by omega), (by show (0 : Nat) + 1 ≤ 2 ^ 64; omega), fun _ h => by cases h⟩
+      · exact ⟨0, 1, 0, lbl, .data, 0, Or.inl ⟨0, 0, _, _, rfl⟩, le_rfl, (by show (0:ℕ) < 1; omega), (by omega), (by show (0 : Nat) + 1 ≤ 2 ^ 64; omega), fun _ h => by cases h⟩
   · intro i h e hi
     rcases xCell_cases i _ hi with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
 
@@ -217,6 +205,9 @@ theorem xCell_disjointRace : Disjoint (xCell lbl wl ly) ∧ RaceFree (xCell lbl 
         · cases heq2
       have hb0 : b = 0 := by
         have hc := xCell_cases b _ heq'
+        rcases hc with ⟨h, _⟩ | ⟨_, heq2⟩
+        · exact h
+        · cases heq2
       exact absurd (ha0.trans hb0.symm) hne
   · intro i j h1 e1 a1 d1 h2 e2 a2 d2 hi hj hctx hlo hwr hat
     have hi1 : i = 1 := by
@@ -226,6 +217,9 @@ theorem xCell_disjointRace : Disjoint (xCell lbl wl ly) ∧ RaceFree (xCell lbl 
       · exact h
     have hj1 : j = 1 := by
       have hc := xCell_cases j _ hj
+      rcases hc with ⟨_, heq⟩ | ⟨h, _⟩
+      · cases heq
+      · exact h
     subst hi1
     subst hj1
     rw [hj] at hi
@@ -233,15 +227,6 @@ theorem xCell_disjointRace : Disjoint (xCell lbl wl ly) ∧ RaceFree (xCell lbl 
     have he12 : e2 = e1 := hi.2.1
     rw [he12] at hctx
     exact (hctx rfl).elim
-    obtain ⟨c, dur, _, _, heq⟩ := ha
-    obtain ⟨c', dur', _, _, heq'⟩ := hb
-    have ha0 : a = 0 := by
-      have hc := xCell_cases a _ heq
-      rcases hc with ⟨h, _⟩ | ⟨_, heq2⟩
-      · cases heq2
-    have hb0 : b = 0 := by
-      have hc := xCell_cases b _ heq'
-    exact absurd (ha0.trans hb0.symm) hne
   · refine ⟨?_, ?_, ?_⟩
     · intro i j h1 e1 a1 d1 h2 e2 a2 d2 hi hj hctx hlo hwr hat
       have hi1 : i = 1 := by

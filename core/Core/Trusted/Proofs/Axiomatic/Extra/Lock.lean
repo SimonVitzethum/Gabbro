@@ -60,7 +60,7 @@ theorem lockish_guarantees {o : Gabbro.Core.Ref.Ctx → Bool} (h : lockishOk evs
   · show Temporal (Execution.ofList evs dom)
     refine ⟨fun i ev c hh hi hu => ?_, fun i c key dest hi => ?_,
       fun i c key nl v purpose algo dur nf hi => ?_, fun f g base gen hf _ => ?_, fun a b base s1 s2 gen o1 o2 l1 l2 k1 k2 p1 p2
-      ha _ => ?_, fun i l w hh e hi _ => ?_⟩
+      ha _ => ?_, fun i l w hh e hi ha => ?_⟩
     · have := hs hi
       cases ev <;> first | (cases this; done) | cases hu
     · have := hs hi
@@ -70,10 +70,9 @@ theorem lockish_guarantees {o : Gabbro.Core.Ref.Ctx → Bool} (h : lockishOk evs
     · rcases hf with ⟨_, _, _, _, hf, _⟩ | ⟨_, _, hf, _⟩ | ⟨_, _, hf, _⟩ <;>
         (have := hs hf; cases this)
     · rcases ha with ⟨_, _, _, _, ha⟩ | ⟨_, _, _, _, _, ha⟩ <;> have := hs ha <;> cases this
-    · obtain ⟨_, _, _, _, ha⟩ := ha
+    · obtain ⟨ha, _, _, _, _⟩ := ha
       have := hs ha
       cases this
-    · have := hs hi
   · show Disjoint (Execution.ofList evs dom)
     refine ⟨?_, ?_⟩
     · intro a b s g o l k p ha
@@ -216,7 +215,7 @@ theorem xHoldLong_cases : ∀ i (e : Ev), xHoldLong.event i = some e →
 
 theorem xHoldLong_noCrash : ∀ a b, ¬ xHoldLong.CrashBetween a b := by
   rintro a b ⟨k, hk, _⟩
-  rcases xHoldLong_cases k _ hk with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
+  rcases hk with hk | hk <;> rcases xHoldLong_cases k _ hk with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
 
 theorem xHoldLong_lockDiscipline : LockDiscipline xHoldLong := by
   refine ⟨fun i c l rank hi => ?_, fun i c l hi => ?_⟩
@@ -287,7 +286,7 @@ theorem xRank_cases : ∀ i (e : Ev), xRank.event i = some e →
 
 theorem xRank_noCrash : ∀ a b, ¬ xRank.CrashBetween a b := by
   rintro a b ⟨k, hk, _⟩
-  rcases xRank_cases k _ hk with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
+  rcases hk with hk | hk <;> rcases xRank_cases k _ hk with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
 
 theorem xRank_po01 : xRank.po 0 1 := ⟨by omega, _, _, rfl, rfl, rfl, rfl, rfl⟩
 
