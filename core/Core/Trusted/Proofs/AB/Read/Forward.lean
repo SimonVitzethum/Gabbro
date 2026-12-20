@@ -116,11 +116,11 @@ theorem started_until {s₀ : State} {run : Run} {c : Ctx} {a : Nat}
       · rw [after_take_succ_fw s₀ run hbl]
         by_cases hr : run[b] = .crash ∨ run[b] = .crashWarm
         · exact Or.inr ⟨b, by omega, by omega, by rcases hr with hr | hr <;> rw [List.getElem?_eq_getElem hbl, hr]⟩
-        · exact Or.inl (apply_started _ ⟨fun h => hr (Or.inl h), fun h => hr (Or.inr h)⟩
+        · exact Or.inl (apply_started _ (fun h => hr (Or.inl h)) (fun h => hr (Or.inr h))
             (fun snap heq => hres snap (heq ▸ List.getElem_mem hbl)) hs)
       · exact Or.inr ⟨k, h1, by omega, h3⟩
 
-theorem apply_ended {s : State} {c : Ctx} (r : Step) (hc : r ≠ .crash ∧ r ≠ .crashWarm)
+theorem apply_ended {s : State} {c : Ctx} (r : Step) (hc : r ≠ .crash) (hcw : r ≠ .crashWarm)
     (hres : ∀ snap : Snap, r ≠ .restore snap) (h : s.ended c = true) :
     (Step.apply s r).ended c = true := by
   cases r with
@@ -134,8 +134,8 @@ theorem apply_ended {s : State} {c : Ctx} (r : Step) (hc : r ≠ .crash ∧ r �
     split
     · rfl
     · exact h
-  | crash => exact absurd rfl hc.1
-  | crashWarm => exact absurd rfl hc.2
+  | crash => exact absurd rfl hc
+  | crashWarm => exact absurd rfl hcw
   | restore snap => exact absurd rfl (hres snap)
   | drainDev l =>
     cases hf : s.devPending.find? (fun p => p.2.2.loc = l) with
@@ -170,8 +170,8 @@ theorem crash_between_of_ended {s₀ : State} {run : Run} {c : Ctx} {j : Nat}
         | false => rfl
         | true =>
           rw [show j + (d + 1) = (j + d) + 1 by omega, after_take_succ_fw s₀ run hnl] at h
-          rw [apply_ended _ ⟨fun hr => hc (Or.inl (by rw [List.getElem?_eq_getElem hnl, hr])),
-            fun hr => hc (Or.inr (by rw [List.getElem?_eq_getElem hnl, hr]))⟩
+          rw [apply_ended _ (fun hr => hc (Or.inl (by rw [List.getElem?_eq_getElem hnl, hr])))
+            (fun hr => hc (Or.inr (by rw [List.getElem?_eq_getElem hnl, hr])))
             (fun snap heq => hres snap (heq ▸ List.getElem_mem hnl)) he] at h
           cases h
       obtain ⟨k, h1, h2, h3⟩ := ih (by omega) hprev
