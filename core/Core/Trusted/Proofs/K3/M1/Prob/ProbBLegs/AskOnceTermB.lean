@@ -22,7 +22,7 @@ open Gabbro.Core.Goal
 /-- A control owing an instruction under the invariant of `p_term` is not at
     the initial address `7`. -/
 theorem termInv_pc_ne_three_of_owed_some {t : TCtl} {p : Pending} (ht : termInv t)
-    (hown : t.owed = some p) : t.pc ≠ 7 := by
+    (hown : t.owed = some p) : t.pc ≠ pTermD.length := by
   obtain ⟨pc, reg, cap, msg, lab, capLab, msgLab, ctl, rel, owed⟩ := t
   obtain ⟨hcap, hcapLab, hrel, hmsg, hregout, hreg4, hph⟩ := ht
   intro h3
@@ -44,7 +44,7 @@ theorem termInv_pc_ne_three_of_owed_some {t : TCtl} {p : Pending} (ht : termInv 
 
 /-- A control at the initial address `7` under the invariant of `p_term` owes
     nothing. -/
-theorem termInv_owed_none_of_pc_three {t : TCtl} (ht : termInv t) (hpc3 : t.pc = 7) :
+theorem termInv_owed_none_of_pc_three {t : TCtl} (ht : termInv t) (hpc3 : t.pc = pTermD.length) :
     t.owed = none := by
   obtain ⟨pc, reg, cap, msg, lab, capLab, msgLab, ctl, rel, owed⟩ := t
   obtain ⟨hcap, hcapLab, hrel, hmsg, hregout, hreg4, hph⟩ := ht
@@ -68,17 +68,17 @@ theorem termInv_owed_none_of_pc_three {t : TCtl} (ht : termInv t) (hpc3 : t.pc =
     crash of the thread, and two asks are equal or a thread crash lies between. -/
 theorem thread_term_ask_separated {C : Code}
     (hInstr : ∀ pc i, C.instr pc = some i →
-      (pc = 7 ∧ i = .ask 0) ∨ (pc = 8 ∧ i = .const 3 0) ∨
-      (pc = 9 ∧ i = .const 4 10) ∨ (pc = 10 ∧ i = .const 5 1) ∨
-      (pc = 11 ∧ i = .take 1 0) ∨ (pc = 12 ∧ i = .msgPayload 2 1) ∨
-      (pc = 13 ∧ i = .branch 2 17) ∨ (pc = 14 ∧ i = .arith .add 3 3 5) ∨
-      (pc = 15 ∧ i = .arith .sub 6 4 3) ∨ (pc = 16 ∧ i = .branch 6 11) ∨
-      (pc = 17 ∧ i = .stop))
+      (pc = pTermD.length ∧ i = .ask 0) ∨ (pc = pTermD.length + 1 ∧ i = .const 3 0) ∨
+      (pc = pTermD.length + 2 ∧ i = .const 4 10) ∨ (pc = pTermD.length + 3 ∧ i = .const 5 1) ∨
+      (pc = pTermD.length + 4 ∧ i = .take 1 0) ∨ (pc = pTermD.length + 5 ∧ i = .msgPayload 2 1) ∨
+      (pc = pTermD.length + 6 ∧ i = .branch 2 (pTermD.length + 10)) ∨ (pc = pTermD.length + 7 ∧ i = .arith .add 3 3 5) ∨
+      (pc = pTermD.length + 8 ∧ i = .arith .sub 6 4 3) ∨ (pc = pTermD.length + 9 ∧ i = .branch 6 (pTermD.length + 4)) ∨
+      (pc = pTermD.length + 10 ∧ i = .stop))
     (hentry : C.entry 0 = 7)
     {x : Execution} {hw : Hw} (hc : hw.cpuFaults = false) :
     ∀ {t : TCtl} {evs : List (Nat × Ev)}, Thread x C hw 0 t evs → termInv t →
       evs.Pairwise (fun p q => p.1 < q.1) →
-      (∀ p ∈ evs, p.2 = .ask 0 0 → (t.pc = 7 ∧ t.owed = none) ∨
+      (∀ p ∈ evs, p.2 = .ask 0 0 → (t.pc = pTermD.length ∧ t.owed = none) ∨
         ∃ k, (k, .crash) ∈ evs ∧ k < p.1) ∧
       (∀ p ∈ evs, ∀ q ∈ evs, p.2 = .ask 0 0 → q.2 = .ask 0 0 → p.1 = q.1 ∨
         ∃ k, (k, .crash) ∈ evs ∧ ((p.1 < k ∧ k < q.1) ∨ (q.1 < k ∧ k < p.1))) := by
@@ -92,7 +92,7 @@ theorem thread_term_ask_separated {C : Code}
     obtain ⟨hcontinv, -⟩ := termInv_silent hInstr ht hown hinstr hs
     obtain ⟨ih1, ih2⟩ := ih hcontinv hpair
     have hpcne : ({ t' with owed := some ⟨ins, t.view ins, t.touchOf t' ins,
-        hw.timingCell dm, w, false⟩ } : TCtl).pc ≠ 7 :=
+        hw.timingCell dm, w, false⟩ } : TCtl).pc ≠ pTermD.length :=
       termInv_pc_ne_three_of_owed_some hcontinv rfl
     refine ⟨?_, ?_⟩
     · intro p hp hpask
@@ -108,7 +108,7 @@ theorem thread_term_ask_separated {C : Code}
     obtain ⟨heask, hcontinv, -⟩ := termInv_emit hInstr ht hown hinstr hem
     obtain ⟨ih1, ih2⟩ := ih hcontinv (List.pairwise_cons.mp hpair).2
     have hpcne : ({ t' with owed := some ⟨ins, t.view ins, t.touchOf t' ins,
-        hw.timingCell dm, w, false⟩ } : TCtl).pc ≠ 7 :=
+        hw.timingCell dm, w, false⟩ } : TCtl).pc ≠ pTermD.length :=
       termInv_pc_ne_three_of_owed_some hcontinv rfl
     have hheadlt : ∀ p ∈ evs, i < p.1 :=
       (List.pairwise_cons.mp hpair).1
