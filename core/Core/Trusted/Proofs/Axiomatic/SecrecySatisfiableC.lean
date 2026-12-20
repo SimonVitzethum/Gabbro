@@ -317,12 +317,12 @@ theorem executionOf_erfuellbar :
   · intro i h e hi
     exact (enone i _ hi).elim
   · intro c
-    refine ⟨[], ⟨fun i e hi => (enone i e hi).elim, fun p hp => by cases hp,
+    refine ⟨[], ⟨fun i e hi => (enone i e hi).elim, fun p hp => by simp only [List.mem_nil_iff] at hp,
       List.Pairwise.nil⟩, ?_, ?_⟩
     · intro _
       refine ⟨Thread.done _, ?_, ?_, ?_⟩
       · intro p hp
-        cases hp
+        simp only [List.mem_nil_iff] at hp
       · intro j _ _ _ hj
         exact (enone j _ hj).elim
       · intro j _ _ _ hj
