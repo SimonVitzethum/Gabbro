@@ -339,42 +339,42 @@ theorem memSafe_erfuellbar : ∃ img tr, MemSafe tr img ∧
         rw [List.getElem?_eq_none (by simp only [witTrace, List.length_cons, List.length_nil]; omega)] at hi
         cases hi
       interval_cases i <;> simp only [witTrace, List.getElem?_cons_zero, List.getElem?_cons_succ,
-        Option.some.injEq, Prod.mk.injEq, reduceCtorEq] at hi
+        Option.some.injEq, Prod.mk.injEq, reduceCtorEq] at hi <;> exact hi.2.elim
     · intro i s party a hi
       have hi3 : i < 3 := by
         by_contra hn
         rw [List.getElem?_eq_none (by simp only [witTrace, List.length_cons, List.length_nil]; omega)] at hi
         cases hi
       interval_cases i <;> simp only [witTrace, List.getElem?_cons_zero, List.getElem?_cons_succ,
-        Option.some.injEq, Prod.mk.injEq, reduceCtorEq] at hi
+        Option.some.injEq, Prod.mk.injEq, reduceCtorEq] at hi <;> exact hi.2.elim
     · intro i s k r v hi
       have hi3 : i < 3 := by
         by_contra hn
         rw [List.getElem?_eq_none (by simp only [witTrace, List.length_cons, List.length_nil]; omega)] at hi
         cases hi
       interval_cases i <;> simp only [witTrace, List.getElem?_cons_zero, List.getElem?_cons_succ,
-        Option.some.injEq, Prod.mk.injEq, reduceCtorEq] at hi
+        Option.some.injEq, Prod.mk.injEq, reduceCtorEq] at hi <;> exact hi.2.elim
     · intro i s k npc hi
       have hi3 : i < 3 := by
         by_contra hn
         rw [List.getElem?_eq_none (by simp only [witTrace, List.length_cons, List.length_nil]; omega)] at hi
         cases hi
       interval_cases i <;> simp only [witTrace, List.getElem?_cons_zero, List.getElem?_cons_succ,
-        Option.some.injEq, Prod.mk.injEq, reduceCtorEq] at hi
+        Option.some.injEq, Prod.mk.injEq, reduceCtorEq] at hi <;> exact hi.2.elim
     · intro i s a v hi
       have hi3 : i < 3 := by
         by_contra hn
         rw [List.getElem?_eq_none (by simp only [witTrace, List.length_cons, List.length_nil]; omega)] at hi
         cases hi
       interval_cases i <;> simp only [witTrace, List.getElem?_cons_zero, List.getElem?_cons_succ,
-        Option.some.injEq, Prod.mk.injEq, reduceCtorEq] at hi
+        Option.some.injEq, Prod.mk.injEq, reduceCtorEq] at hi <;> exact hi.2.elim
     · intro i s a v hi
       have hi3 : i < 3 := by
         by_contra hn
         rw [List.getElem?_eq_none (by simp only [witTrace, List.length_cons, List.length_nil]; omega)] at hi
         cases hi
       interval_cases i <;> simp only [witTrace, List.getElem?_cons_zero, List.getElem?_cons_succ,
-        Option.some.injEq, Prod.mk.injEq, reduceCtorEq] at hi
+        Option.some.injEq, Prod.mk.injEq, reduceCtorEq] at hi <;> exact hi.2.elim
   · have h2 : witTrace.access witImg 2 = some ⟨0, word (2 ^ 32), false, 0, false, false⟩ := rfl
     rw [h2, wit_word32]
 
