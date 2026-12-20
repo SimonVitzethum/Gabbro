@@ -53,9 +53,10 @@ theorem pBigAllocFailSeg_textOk : ∀ s ∈ pBigAllocFailSeg, StmtTextOk s := by
 
 /-- The `Grant` segment of `p_big`: a cell of one whole page (`allocP` with the page count `1` in register `3`
     and its status in register `9`, which `p_big` never reads), page aligned and a whole number of pages long on
-    every hardware, is allocated and held; the last constant writes register `3` again. -/
+    every hardware, is allocated on the success path and freed there (the redundant constant slot at
+    `pBigBase + 98`); the last constant writes register `3` again. -/
 def pBigGrantSeg : List Stmt := [.const (.num 3) 1, .allocP (.num 1) (.num 9) (.num 3) 0 0,
-    .branch (.num 9) (pBigBase + 98), .jump (pBigBase + 100), .const (.num 3) 1,
+    .branch (.num 9) (pBigBase + 98), .jump (pBigBase + 100), .free (.num 1),
     .const (.num 3) 1]
 
 theorem pBigGrantSeg_textOk : ∀ s ∈ pBigGrantSeg, StmtTextOk s := by
@@ -66,7 +67,7 @@ theorem pBigGrantSeg_textOk : ∀ s ∈ pBigGrantSeg, StmtTextOk s := by
   · exact stmtTextOk_allocP
   · exact stmtTextOk_branch
   · exact stmtTextOk_jump
-  · exact stmtTextOk_const
+  · exact stmtTextOk_free
   · exact stmtTextOk_const
 
 /-- The `Share` segment of `p_big`: a cell of one whole page (`allocP`, as in the grant segment) is allocated,
@@ -252,13 +253,33 @@ def pBigEraseSeg : List Stmt :=
 def pBigPersistSeg : List Stmt :=
   allocPairBody (pBigBase + 73) (pBigBase + 78) (.persist (.num 1))
 
-/-- The `Protect` segment of `p_big`: an allocation pair without a trailing free. -/
+/-- The `Protect` segment of `p_big`: an allocation pair without a trailing free; the failure jump lands on the
+    allocation of the next segment, the success path falls through to its head, which frees the protected cell:
+    `protect` cleared the write right, and the freeing context `0` created the cell, so the free is
+    memory-safe by the creator disjunct of `memorySafeAt .free`. -/
 def pBigProtectSeg : List Stmt :=
-  allocOpBody (pBigBase + 82) (pBigBase + 86) (.protect (.num 1))
+  allocOpBody (pBigBase + 82) (pBigBase + 87) (.protect (.num 1))
 
-/-- The `Revoke` segment of `p_big`: an allocation pair without a trailing free. -/
+/-- The `Revoke` segment of `p_big`: its head frees the protected cell of the protect segment through its
+    read-only handle (register `0` still holds `512` from the protect segment, so no size constant is
+    needed), then an allocation pair without a trailing free revokes its cell. -/
 def pBigRevokeSeg : List Stmt :=
-  allocOpBody (pBigBase + 90) (pBigBase + 94) (.revoke (.num 1))
+  [.free (.num 1), .allocS (.num 1) (.num 8) (.num 0) 0 0 0 false,
+    .branch (.num 8) (pBigBase + 90), .jump (pBigBase + 94), .const (.num 2) 7,
+    .const (.num 3) 0, .store (.num 1) (.num 3) (.num 2) .sc 0 1 none, .revoke (.num 1)]
+
+theorem pBigRevokeSeg_textOk : ∀ s ∈ pBigRevokeSeg, StmtTextOk s := by
+  intro s hs
+  simp only [pBigRevokeSeg, List.mem_cons, List.not_mem_nil, or_false] at hs
+  rcases hs with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
+  · exact stmtTextOk_free
+  · exact stmtTextOk_allocS
+  · exact stmtTextOk_branch
+  · exact stmtTextOk_jump
+  · exact stmtTextOk_const
+  · exact stmtTextOk_const
+  · exact stmtTextOk_store
+  · exact stmtTextOk_revoke
 
 /-- The body of `p_big`: the segments in order, ending in `stop`. -/
 def pBigS : List Stmt :=
@@ -318,7 +339,7 @@ theorem pBig_textOk : ∀ s ∈ pBigS, StmtTextOk s := by
   refine textOk_append ?_ pBigCtEqSeg_textOk
   refine textOk_append ?_ pBigShareSeg_textOk
   refine textOk_append ?_ pBigGrantSeg_textOk
-  refine textOk_append ?_ (allocOpBody_textOk stmtTextOk_revoke)
+  refine textOk_append ?_ pBigRevokeSeg_textOk
   refine textOk_append ?_ (allocOpBody_textOk stmtTextOk_protect)
   refine textOk_append ?_ (allocPairBody_textOk stmtTextOk_persist)
   refine textOk_append ?_ (allocPairBody_textOk stmtTextOk_erase)
