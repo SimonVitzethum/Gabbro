@@ -1,7 +1,7 @@
 module
 
-public import Core.Trusted.Proofs.AB.Agree.StepHb
-public import Core.Trusted.Proofs.AB.Agree.StepHb2
+public import Core.Trusted.Proofs.AB.Agree.Step.StepHb
+public import Core.Trusted.Proofs.AB.Agree.Step.StepHb2
 public import Core.Trusted.Proofs.AB.Run.Spec
 public import Core.Trusted.Proofs.AB.Run.Theorem
 

@@ -2,6 +2,7 @@ module
 
 public import Core.Trusted.Proofs.Axiomatic.NoRf
 public import Core.Trusted.Proofs.Axiomatic.IndepA.IndepACurrent
+public import Core.Trusted.Proofs.Axiomatic.Extra.Defs
 
 /-
   Currency, continued: the remaining single-run guarantees of the stale-answer run and

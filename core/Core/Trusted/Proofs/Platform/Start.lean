@@ -98,4 +98,18 @@ theorem State.at_zero (dom : Ctx → Domain) (dur : Option (Nat × Nat)) :
   rw [hF]
   exact h2.symm ▸ rfl
 
+/-- The loader row of the catalogue: a loading function from a boot input (the declared
+    domains and durable region) to a start, or failure, that drops no legal boot input —
+    every declared start is delivered as the empty start at exactly its declared domains and
+    durable region. The quantification is over all typed boot inputs; the text-declared ones
+    (the `Decl.TextWords` readers) are among them. The skeleton's boot input is only
+    (domains, durable region): start assignment and initial outside state (PERFECT-MODEL §2)
+    enter with the `E`/`H` parameters. -/
+def LoaderOk (load : (Ctx → Domain) → Option (Nat × Nat) → Option State) : Prop :=
+  ∀ dom dur, load dom dur = some (State.empty dom dur)
+
+/-- The loader that hands the declared start over unchanged. -/
+def canonicalLoader (dom : Ctx → Domain) (dur : Option (Nat × Nat)) : Option State :=
+  some (State.empty dom dur)
+
 end Gabbro.Core.Ref

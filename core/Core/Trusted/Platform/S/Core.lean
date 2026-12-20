@@ -18,13 +18,10 @@ public import Mathlib.Data.Nat.Basic
   S has no page faults, unmapping or protection change: memory is total, the generic contract offers no such
   call, and an access outside every mapped region is refused by the legs (`MemSafe`).
 
-  Two things are assumed and nothing else: that x86-64 hardware executes these instructions so (with the
-  rows `hash` and `mac` as the target table gives them, `SHw.undef`), and that the
-  operating system answers a system call within its contract (`Os`): it returns a value the contract allows,
-  writes into the calling thread's memory only bytes the contract allows (through the thread's store
-  buffer, as stores of the same core), starts a thread where the contract says, and ends a thread that
-  exits. A device the program text declares is part of the host on S; where the row `confined` names it, it
-  reads and writes only the windows the program opens to it (`OutsideKeeps`).
+  Two things are assumed and nothing else: x86-64 hardware executes these instructions so (with the
+  rows `hash` and `mac` as the target table gives them, `SHw.undef`), and the operating system answers
+  a system call within its contract (`Os`, in `Platform.S.Contract`); a declared device is part of the
+  host on S (confined to its windows where `confined` names it, `OutsideKeeps`).
 -/
 
 @[expose] public section

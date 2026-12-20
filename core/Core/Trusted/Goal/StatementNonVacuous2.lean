@@ -5,9 +5,7 @@ public import Core.Trusted.Decl.Elaborate
 public import Core.Trusted.Goal.StatementBase
 
 /-
-  The second part of `CodeModel.NonVacuous` (split out of `Goal.StatementNonVacuous` for size, at the
-  conjunct boundary after the image-list refuter): the remaining premise witnesses and refuters. `NonVacuous`
-  in `Goal.StatementNonVacuous` is the first part conjoined with this one, verbatim.
+  The second part of `CodeModel.NonVacuous` (see `Goal.StatementNonVacuous` for the first part).
 -/
 
 @[expose] public section

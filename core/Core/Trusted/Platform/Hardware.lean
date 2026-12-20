@@ -9,17 +9,11 @@ public import Mathlib.Data.Nat.Pairing
   image, faults that miss the runtime's bookkeeping, the persistence domain, the host contract) are listed in
   the header of `Goal.Legs`, the one list of named assumptions. A hardware choice `Hw`
   fixes the durations of the instructions, which outside parties the hardware confines to the cells they hold
-  (an IOMMU or the host's memory protection) and the hash function. Fairness of hardware and host is a field
-  (`Hw.fair` with its bound `Hw.fairBound`, row 19): it is a property of a run (`FairRun`, and
-  `BoundedFairRun` with the bound), and the field is the named assumption, no semantics of a step: every
-  accepted text selects the row, so the platform owes that real runs are fair (with that bound). The
-  random source's freshness (row 17, `Hw.freshRandom`) and the
-  platform keeping the image and the runtime's bookkeeping intact (row 18, `Hw.imageIntact`) are fields too,
-  selected like every row, never silent premises of the probabilistic legs or of the goal. A row of the
-  catalogue is a named property of hardware choices; a program selects rows, and the goal assumes the
-  selected rows of the one fixed catalogue `catalogue` defined here, with the named assumptions of `Goal.Legs`. The
-  model of the language selects
-  rows; it never writes one, and no goal theorem chooses its own catalogue.
+  (`Hw.fair`/`Hw.fairBound`, row 19; `Hw.freshRandom`, row 17; `Hw.imageIntact`, row 18 — each a field,
+  selected like every row, never a silent premise; see `Goal.Legs` for the named assumptions). The
+  A row of the catalogue is a named property of hardware choices; a program selects rows, and the goal
+  assumes the selected rows of the one fixed catalogue `catalogue` here, with the named assumptions above. The
+  model of the language selects rows; it never writes one, and no goal theorem chooses its own catalogue.
 -/
 
 @[expose] public section
@@ -252,9 +246,9 @@ def allocWords (pw : Nat) (ins : Instr) (v : View) : Nat := match ins with
     party `arg` to the pages of the cells it holds (an IOMMU or the host's memory protection, which map whole
     pages, `OnPages`), until the program revokes the cell (the unmapping and the invalidation of the
 translation
-    cache of a device (as PCIe ATS keeps one) is model state: after a revocation the device may still
+    cache of a device is model state: after a revocation the device may still
     write through the translation it cached until a flush step empties the cache, unless row 21
-    (`iommuFlush`) holds, which guarantees the flush at the revocation, as stock VFIO does not);
+    (`iommuFlush`) holds, which guarantees the flush at the revocation);
     kind 1 makes the clock of domain `arg` show its own elapsed time; kind 2 gives domain `arg` a timing cell
     that no other domain and not the outside uses (rows 1 and 2 hold only of hardware whose shared memory
     controller, DRAM banks and interconnect are partitioned in time too, as row 14 names); kind 3 is reliable memory
@@ -281,9 +275,8 @@ translation
     under
     a named defence (lockstep cores, hardened logic); kind 8 is a machine that never stops by itself
     (uninterrupted power, a host that never ends the program); kind 9 is multi-copy-atomic hardware; kind 10
-    is a speculation barrier with every fence (on AMD only where `lfence` is made dispatch-serialising, MSR
-    `C001_1029` bit 1, as Linux sets it; no out-of-order RISC-V core has one, so a program that needs the row,
-    every program with a key among them, cannot be deployed there); kind 11 is eight aligned
+    is a speculation barrier with every fence (on AMD only where `lfence` is made dispatch-serialising;
+    not every processor has one); kind 11 is eight aligned
     bytes persisting atomically on power failure (ADR/eADR), selected like every row and required of no
     hardware choice by `PlatformOk` (without it a crash may tear a word); kind 13 is coherent device
     writes (without it a device write is visible only at its drain);
@@ -298,24 +291,16 @@ translation
     whose
     timing cells are state of one core: every state shared between cores (the last-level cache, DRAM row
     buffers, frequency scaling) is partitioned between the domains or held still (row `partitioned`, cache
-    colouring, fixed frequency), since no flush of a core resets it; RISC-V, without a standard flush, has no
-    such row; kind 15 is hardware on which no context reads another's data transiently from the core: immune to
-    every class of such reading, including every buffer-sampling class (MSBDS, MFBDS, MLPDS, TAA, GDS, stale
-    MMIO data, CacheOut/L1DES, SRBDS/CrossTalk where a key store or a random source uses the shared staging
-    buffer), cache-tag based forwarding (L1TF/Foreshadow), the transient scheduler attacks of AMD (TSA-SQ,
-    TSA-L1), register-file leaks (RFDS, Zenbleed), load value injection (LVI), load-address and load-value
-    prediction (SLAP, FLOP) and forwarding stale data of another context; kind 16 bounds the page size of the
+    colouring, fixed frequency), since no flush of a core resets it;
+    kind 15 is hardware on which no context reads another's data transiently from the core: immune to
+    every class of such reading, including every buffer-sampling, cache-tag-forwarding, transient-
+    scheduler and register-file class, prediction and stale-data forwarding; kind 16 bounds the page size of the
     hardware by `2 ^ arg` words, which a program that allocates whole pages for an outside party selects so
-    that a page allocation of it has room in the address word; kind 17 is a random source that answers each
-    ask exactly once with a fresh draw independent of every earlier draw and of everything the outside
-    chooses, at the declared weights (`Hw.freshRandom`); kind 18 is a platform that keeps the image and the
-    runtime's bookkeeping intact against faults of memory and every outside party (`Hw.imageIntact`); kind
-    19 is fairness of hardware and host (`Hw.fair` with `0 < Hw.fairBound`: the platform owes that real
-     runs are fair -- `FairRun`: enabled again and again (at infinitely many steps) implies acts again
-     and again; and bounded fair for every positive bound -- `BoundedFairRun k`: enabled at every step
-     of a stretch of `k` steps implies acts within it; the legs quantify over every such `k > 0`, the
-     field's bound is only the named assumption's positive bound, not a leg's bound; the fields are the
-     named assumption, no step reads them); kind 20 is an authentic link (the wire into the program
+    that a page allocation of it has room in the address word; kind 17 is `Hw.freshRandom` (each ask answered
+    once with a fresh draw, independent of earlier draws and outside choices, at the declared weights); kind 18
+    is `Hw.imageIntact`; kind 19 is fairness (`Hw.fair` with `0 < Hw.fairBound`: `FairRun`/`BoundedFairRun k`
+    are run properties; the fields are the named assumption, no step reads them); kind 20 is an authentic
+    link (the wire into the program
      forges
      nothing on a fed question at the context the wire names (`SLink.dstOf` on S, `Wire.dst` on
      A and B); delivers in the order sent, exactly once

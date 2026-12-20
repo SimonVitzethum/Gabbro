@@ -63,9 +63,8 @@ def durableMappableS (p : String) : Prop :=
 
 /-- A hardware of S that the selected rows of program `p` admit: it computes the release function of a hardware choice
 the rows of S (`rowsOfS`)
-    admit, maps pages of 4096 bytes as both catalogue contracts do (4096 = 8·512, so `h.pageWords = 512`),
-    loads the image below `2 ^ 32` with strictly increasing instruction addresses
-    (every x86-64 instruction takes a byte at least; the generic contract maps above), crashes, faults in memory or
+    admit, maps pages of 4096 bytes as both catalogue contracts do (`h.pageWords = 512`),
+    loads the image below `2 ^ 32` with strictly increasing instruction addresses, crashes, faults in memory or
     faults in the processor only where
     that choice does, runs its arithmetic in time independent of the data where the row `dataIndependent` is selected,
     and then also at a fixed
@@ -73,8 +72,7 @@ the rows of S (`rowsOfS`)
     transient execution at `lfence`
     where the row `speculationBarrier` is, samples no buffer where the row `bufferSamplingOff` is and speculates along
     the code where the row
-    `speculationFollowsCode` is (hardware may do each also where its row is not selected: an MDS-immune processor, DOIT
-    or eIBRS on), confines exactly
+    `speculationFollowsCode` is (hardware may do each also where its row is not selected), confines exactly
     the parties the row `confined` names to the windows the program opens to them, holds at least one store in its
     buffer, keeps the image intact where row 18 (`imageIntact`) is selected, carries authentic links
     where row 20 (`authenticLink`) is selected, and does not fault in the processor
@@ -192,16 +190,11 @@ def CodeModel.EndRel (M : CodeModel) (p : String) (tr : S.STrace) (s : S.SState)
     cover the ends and spawns, and an ordinary end is a step of its own on A (`endCtx`) and a done flag on S,
     never an exchange). Plain memory behaviour between the marks is not tied by this relation: registers, PCs
     and memory have no trusted layout correspondence yet, so a wrong private store that no exchange or mark
-    observes is not excluded here. Threads whose entry neither matches a declared entry nor is address
-    `0` are attributed to no context and their steps (trap steps excepted: those are coded unconditionally)
+    are attributed to no context and their steps (trap steps excepted: those are coded unconditionally)
     drop out of the exchange and mark lists; that no such thread carries program behaviour is closed by
-    `CtxKnown` and `OncePerStart` (a spawn at address `0` has context `ctxOf 0` by construction and is
-    barred by clause 3 of `OncePerStart`; unattributed threads are excluded by `CtxKnown`), with
-    `EntryBound` and the entry uniqueness of well-formed declarations securing the entry lines on the A
-    side — not by this relation. A declared entry line is a form-start line of the rules' partition
-    (`EntryBound`), so `ctxOf` attributes the form beginning there to its context; two declared entries at
-    one S address are refused by `EntryBound` (its pairwise clauses over `addrOfText` in `Goal/Legs2` and
-    over the form-start addresses of the rules), not by `ImageKept` or by this relation. In the forward
+    `CtxKnown` and `OncePerStart` clause 3 (a spawn at address `0` has context `ctxOf 0` by construction),
+    with `EntryBound` securing the entry lines on the A side and refusing two declared entries at one S
+    address — not by this relation.
     direction the values of outside steps are not tied to the explaining A run (only the backward direction
     demands byte equality of outside steps); the stores of host calls are tied: an input's exchange carries
     them as the per-context exchange does. A trap on S has no A image, so the exchange equality forbids

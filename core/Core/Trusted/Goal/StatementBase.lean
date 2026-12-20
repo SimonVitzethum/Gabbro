@@ -4,8 +4,9 @@ public import Core.Trusted.Goal.LegsS
 public import Core.Trusted.Decl.Elaborate
 
 /-
-  The goal statement: the model is not degenerate (`CodeModel.NonVacuous`), and every accepted program keeps
-  every leg over A, B and S (`GabbroGoal`). The model and the legs are in `Goal.Legs` and `Goal.LegsS`.
+  The skeleton of the goal model: the choice-run vocabulary the probabilistic legs read (`choiceRuns`,
+  `TakenWhole`, `ProbOnly`). `GabbroGoal` is in `Goal.Statement`, `CodeModel.NonVacuous` in
+  `Goal.StatementNonVacuous`; the legs are in `Goal.Legs` and `Goal.LegsS`.
 -/
 
 @[expose] public section

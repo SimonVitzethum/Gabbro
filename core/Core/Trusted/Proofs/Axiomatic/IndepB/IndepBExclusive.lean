@@ -5,6 +5,7 @@ public import Core.Trusted.Proofs.Axiomatic.Required
 public import Core.Trusted.Proofs.Axiomatic.IndepB.IndepBBase
 import Init.Omega
 import Mathlib.Tactic.IntervalCases
+public import Core.Trusted.Proofs.Axiomatic.Extra.Defs
 
 /-
   Independence of guarantee 17 of machine B (`NonVacuous.GuaranteeList`): mutual exclusion. The

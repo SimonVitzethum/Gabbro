@@ -1,6 +1,7 @@
 module
 
 public import Core.Trusted.Proofs.AB.Inv.Snoc
+public import Core.Trusted.Proofs.AB.Inv.VisStep
 
 /-
   How the update a read sees moves when an event is appended to the events read so far: an event that neither

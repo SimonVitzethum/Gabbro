@@ -90,6 +90,7 @@ public import Core.Trusted.Proofs.AB.Runtime.Reads
 public import Core.Trusted.Proofs.AB.Runtime.Alloc
 public import Core.Trusted.Proofs.AB.Runtime.Lock
 public import Core.Trusted.Proofs.AB.Runtime.Cover
+public import Core.Trusted.Proofs.AB.Runtime.Cover2
 public import Core.Trusted.Proofs.AB.Runtime.Seen
 public import Core.Trusted.Proofs.AB.Runtime.Holds
 public import Core.Trusted.Proofs.AB.Inv.Cells
@@ -126,8 +127,8 @@ public import Core.Trusted.Proofs.AB.Agree.Lock
 public import Core.Trusted.Proofs.AB.Agree.Budget
 public import Core.Trusted.Proofs.AB.Agree.Hold
 public import Core.Trusted.Proofs.AB.Agree.Protocol
-public import Core.Trusted.Proofs.AB.Agree.StepHb
-public import Core.Trusted.Proofs.AB.Agree.StepHb2
+public import Core.Trusted.Proofs.AB.Agree.Step.StepHb
+public import Core.Trusted.Proofs.AB.Agree.Step.StepHb2
 public import Core.Trusted.Proofs.AB.Agree.Life
 public import Core.Trusted.Proofs.AB.Agree.Temporal
 public import Core.Trusted.Proofs.AB.Agree.Memory
@@ -140,6 +141,7 @@ public import Core.Trusted.Proofs.AB.TemporalCrypto
 public import Core.Trusted.Proofs.AB.ErasureLabels
 public import Core.Trusted.Proofs.AB.Agree.Erasure
 public import Core.Trusted.Proofs.AB.Agree.Crash
+public import Core.Trusted.Proofs.AB.Agree.Step.Crash2
 public import Core.Trusted.Proofs.AB.Agree.All
 public import Core.Trusted.Proofs.Axiomatic.Refutable.BoundsRefutable
 public import Core.Trusted.Proofs.Axiomatic.Refutable.SecrecyRefutable
@@ -305,6 +307,7 @@ public import Core.Trusted.Proofs.Axiomatic.Extra.Erase
 public import Core.Trusted.Proofs.Axiomatic.Extra.All
 public import Core.Trusted.Proofs.Platform.Hardware
 public import Core.Trusted.Proofs.Platform.S.Contract
+public import Core.Trusted.Proofs.Platform.S.Contract2
 public import Core.Trusted.Proofs.Platform.S.Trace
 public import Core.Trusted.Proofs.Platform.S.Satisfiable
 public import Core.Trusted.Proofs.Runs.Forms
