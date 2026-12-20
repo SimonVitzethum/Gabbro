@@ -152,8 +152,30 @@ theorem out_bind_some_exists {run : Run} {i : Nat} {f : Step → Option Cap} {u 
 
 /-- No allowed run of `p_out` has a race step pair. -/
 theorem out_no_stepRace {hw : Hw} {s : State} {run : Run}
-    (hallowed : ∀ r ∈ run, AllowedOutFree hw r) {i j : Nat} :
+    (hallowed : ∀ r ∈ run, AllowedOutFree hw r) (hpend : s.devPending = []) {i j : Nat} :
     ¬ StepRace s run i j := by
+  have hpendAll : ∀ {s : State} {run : Run}, (∀ r ∈ run, AllowedOutFree hw r) →
+      s.devPending = [] → ∀ n, (s.after (run.take n)).devPending = [] := by
+    intro s run
+    induction run generalizing s with
+    | nil =>
+      intro _ hp n
+      exact hp
+    | cons r run ih =>
+      intro hall hp n
+      cases n with
+      | zero => exact hp
+      | succ n =>
+        have hr : AllowedOutFree hw r := hall r List.mem_cons_self
+        have hp' : (Step.apply s r).devPending = [] := by
+          rcases hr with ⟨b, d, rfl⟩ | ⟨b, d, rfl⟩ | ⟨b, g, d, rfl⟩ | ⟨b, g, rfl⟩ |
+            ⟨b, g, rfl⟩ | ⟨b, g, rfl⟩ | ⟨q, rfl⟩ | ⟨cap, ev, rfl, -, -, -, -, -, -, -⟩ |
+            ⟨m, rfl, -, -⟩ | ⟨loc, gen, rfl⟩ | ⟨rfl, -⟩ |
+            ⟨base, size, pup, rfl, -, -, -, -⟩ | ⟨dd, cap, rfl, -, -⟩ |
+            ⟨dd, cap, rfl, -, -⟩ | ⟨d, rd, rfl⟩ | ⟨cell, w, rfl⟩ | rfl | ⟨l, rfl⟩ |
+            ⟨pc, n, cell, w, sc, ds, rfl⟩ | ⟨cell, w, rfl⟩ <;>
+            first | exact hp | rfl | (rw [hp]; rfl)
+        exact ih (fun r' hr' => hall r' (List.mem_cons_of_mem r hr')) hp' n
   intro hrace
   rcases hrace with (⟨c1, v1, e1, a1, d1, c2, v2, e2, a2, d2, hi, hj, -, hatom, -, -⟩ |
     ⟨u, e, hu, he, hloc, hgen, hij, hnot⟩ |
@@ -163,7 +185,11 @@ theorem out_no_stepRace {hw : Hw} {s : State} {run : Run}
     ⟨ri, rj, l, hi, -, hw2, -, -, -, -⟩ |
     ⟨c, a, b, d, e, hi, -, -, -, -⟩ |
     ⟨c, key, n, p, al, d, e, hi, -, -, -, -⟩ |
-    ⟨ri, l, c', e, -, -, hj, -, -, -, -⟩)
+    ⟨ri, l, c', e, -, -, hj, -, -, -, -⟩ |
+    ⟨c, v, ev, a, d, l, cw, vw, ew, hi, hj, -, -, hfind, -, -, -⟩ |
+    ⟨l, cw, vw, ew, c, v, ev, a, d, hi, hj, -, -, hfind, -, -, -⟩ |
+    ⟨c, v, ev, c', e, hi, hj, -, -, -, -⟩ |
+    ⟨l, cw, vw, ew, c', e, hi, hj, hfind, -, -, -, -, -⟩)
   · have h1 := out_access_order_atomic (hallowed _ (List.mem_of_getElem? hi)) rfl
     have h2 := out_access_order_atomic (hallowed _ (List.mem_of_getElem? hj)) rfl
     rcases hatom with h | h
@@ -239,7 +265,7 @@ theorem out_no_stepRace {hw : Hw} {s : State} {run : Run}
           exact StepHb.trans
             (StepHb.sync ⟨hk1, Or.inr (Or.inr (Or.inr (Or.inl ⟨⟨_, hi2⟩, hkc⟩)))⟩)
             (StepHb.sync ⟨hk2, Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨hkc, _, hj2⟩))))⟩)
-        · refine StepHb.sync ⟨hij, Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (⟨1, cap, dd, 0, 0, ⟨b2, g2, true⟩, hi2, hj2, hloc, hgen,
+        · refine StepHb.sync ⟨hij, Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨1, cap, dd, 0, 0, ⟨b2, g2, true⟩, hi2, hj2, hloc, hgen,
               by decide, ?_, ?_⟩))))))))))))))⟩
           · intro k _ c0 dd0 hsp
             exact out_free_ne_spawn (hallowed _ (List.mem_of_getElem? hsp)) rfl
@@ -248,6 +274,16 @@ theorem out_no_stepRace {hw : Hw} {s : State} {run : Run}
       exact absurd hHb hnot
   · exact absurd rfl (out_free_ne_wrap (hallowed _ (List.mem_of_getElem? hi)))
   · exact absurd rfl (out_free_ne_erase (hallowed _ (List.mem_of_getElem? hj)))
+  · have hinv := hpendAll hallowed hpend j
+    rw [hinv] at hfind
+    cases hfind
+  · have hinv := hpendAll hallowed hpend i
+    rw [hinv] at hfind
+    cases hfind
+  · exact absurd rfl (out_free_ne_erase (hallowed _ (List.mem_of_getElem? hj)))
+  · have hinv := hpendAll hallowed hpend i
+    rw [hinv] at hfind
+    cases hfind
   · rcases hri with h | h
     · exact (out_free_not_readsMem (hallowed _ (List.mem_of_getElem? hi)) h).elim
     · exact (out_free_not_writesMem (hallowed _ (List.mem_of_getElem? hi)) h).elim
@@ -265,7 +301,9 @@ theorem k3m1_out_raceFreeFree {M : CodeModel} (hE : M.elaborate = elaborateText)
     RaceFree s (emitted CEv.emit es) := by
   intro h hrows hf hc s ctl hs hdom hdurr hctl es u hr
   exact ⟨fun i j hrace => out_no_stepRace
-      (out_hallowed hE h hrows hf hc s ctl hs hdom hdurr hctl hr) hrace,
+      (out_hallowed hE h hrows hf hc s ctl hs hdom hdurr hctl hr)
+      (by obtain ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, hdevPending⟩ := hs
+          exact hdevPending.1) hrace,
     k3m1_out_raceRestFree hE h hrows hf hc s ctl hs hdom hdurr hctl hr⟩
 
 /-- Race freedom of a canonical `p_out` run. -/
