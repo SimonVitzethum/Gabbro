@@ -347,7 +347,7 @@ theorem seg_auxB {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false) {N 
         have hunit : IsUnit (MB0 h) 0 s0
             (lab ++ ([(some (e.untimed, e.shown (fun _ => false) none s) : Option (MB0 h).Label)] :
               List (Option (MB0 h).Label))) (s ++ [e]) :=
-          ⟨(by intro hcon; cases (List.append_eq_nil.mp hcon).2), ⟨n, hup1, hn⟩, done_ps0_mb0 hf hc hφu0⟩
+          ⟨(by intro hcon; cases (List.append_eq_nil_iff.mp hcon).2), ⟨n, hup1, hn⟩, done_ps0_mb0 hf hc hφu0⟩
         have hlenlt : ls.length < N := by
           simp only [List.length_cons] at hlen
           omega
@@ -379,10 +379,11 @@ theorem seg_auxB {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false) {N 
         exact eR ▸ hoist_append_left hhoist'
       have env_case_seg : ∀ {ev : Ev} {φ' : BPhaseL},
           e.untimed = ev → ev.ofEnv (fun _ => false) = true →
+          (e.ctx == 0 && e.readsAnswer) = false →
           phaseOf (s ++ [e]) = φ' →
           (φ' = .p0 ∨ φ' = .pc1 ∨ φ' = .pc2 ∨ φ' = .ps0) →
           lab = [] → SegResultB h s0 s lab e ls t := by
-        intro ev φ' hform hof hφ' hφ0' hlab
+        intro ev φ' hform hof hnoans_e hφ' hφ0' hlab
         subst hlab
         obtain ⟨rfl, rfl⟩ : s = s0 ∧ n = 0 := unitPath_nil_inv hup
         have hactor := actor_none hform hof
@@ -397,12 +398,12 @@ theorem seg_auxB {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false) {N 
           rw [hφ']
           exact hφ0'
         have hlen'' : ([] : List (Option (MB0 h).Label)).length + ls.length ≤ N := by
-          simp only [List.length_nil, List.length_cons] at hlen
+          simp only [List.length_nil, List.length_cons] at hlen ⊢
           omega
         obtain ⟨t', obs', hrun', hequiv', hhoist'⟩ :=
           ih (UnitPath.nil s) (Nat.zero_le 1) (fun h => absurd h Nat.zero_ne_one)
             hφ0'' hφ' hentry' (Or.inr rfl)
-            (hnoans_snoc (by cases e <;> simp only [Ev.untimed, Ev.readsAnswer, reduceCtorEq, Bool.and_false] at hform ⊢))
+            (hnoans_snoc hnoans_e)
             hlen'' hpathrest
         refine ⟨t', _, IRun.cons (IStep.env hstep hactor) (fun c _ hc => by cases hc)
           hrun', hequiv', ?_⟩
@@ -462,7 +463,7 @@ theorem seg_auxB {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false) {N 
           · exact False.elim (hnot hφs _ (Or.inr ⟨cell, wv, rfl⟩) htouch)
           · exact False.elim (hnot hφs _ (Or.inl rfl) hsend)
           · by_cases hlab : lab = []
-            · exact env_case_seg hrecv rfl
+            · exact env_case_seg hrecv rfl (by cases e <;> simp only [Ev.untimed, Ev.readsAnswer, reduceCtorEq, Bool.and_false] at hrecv ⊢)
                 (show phaseOf (s ++ [e]) = .p0 by rw [hφstep hrecv]; exact (phaseStep_stay .p0).1)
                 (Or.inl rfl) hlab
             · have hopen := hopen_of_lab hlab
@@ -474,14 +475,14 @@ theorem seg_auxB {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false) {N 
                 hentry
                 (hcr_of_form hrecv (by intro hcontra; cases hcontra))
           · by_cases hlab : lab = []
-            · exact env_case_seg hspec rfl
+            · exact env_case_seg hspec rfl (by cases e <;> simp only [Ev.untimed, Ev.readsAnswer, reduceCtorEq, Bool.and_false] at hspec ⊢)
                 (show phaseOf (s ++ [e]) = .p0 by rw [hφstep hspec]; exact (phaseStep_stay .p0).2.1)
                 (Or.inl rfl) hlab
             · exact spec_case ⟨nn, cell, wv, sc, ds, hspec⟩
                 (show phaseOf (s ++ [e]) = .p0 by rw [hφstep hspec]; exact (phaseStep_stay .p0).2.1)
                 hentry (hopen_of_lab hlab)
           · by_cases hlab : lab = []
-            · exact env_case_seg hspec rfl
+            · exact env_case_seg hspec rfl (by cases e <;> simp only [Ev.untimed, Ev.readsAnswer, reduceCtorEq, Bool.and_false] at hspec ⊢)
                 (show phaseOf (s ++ [e]) = .p0 by rw [hφstep hspec]; exact (phaseStep_stay .p0).2.1)
                 (Or.inl rfl) hlab
             · exact spec_case ⟨nn, cell, wv, sc, ds, hspec⟩
@@ -495,7 +496,7 @@ theorem seg_auxB {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false) {N 
               (show phaseOf (s ++ [e]) = .pc2 by rw [hφstep htick]; exact phaseStep_tick_pc1)
               (Or.inr (Or.inr (Or.inr (Or.inl rfl))))
           · by_cases hlab : lab = []
-            · exact env_case_seg hrecv rfl
+            · exact env_case_seg hrecv rfl (by cases e <;> simp only [Ev.untimed, Ev.readsAnswer, reduceCtorEq, Bool.and_false] at hrecv ⊢)
                 (show phaseOf (s ++ [e]) = .pc1 by rw [hφstep hrecv]; exact (phaseStep_stay .pc1).1)
                 (Or.inr (Or.inl rfl)) hlab
             · have hopen := hopen_of_lab hlab
@@ -513,7 +514,7 @@ theorem seg_auxB {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false) {N 
           · exact close_case ⟨cell, wv, htouch⟩
               (show phaseOf (s ++ [e]) = .ps0 by rw [hφstep htouch]; exact phaseStep_touch_pc2)
           · by_cases hlab : lab = []
-            · exact env_case_seg hrecv rfl
+            · exact env_case_seg hrecv rfl (by cases e <;> simp only [Ev.untimed, Ev.readsAnswer, reduceCtorEq, Bool.and_false] at hrecv ⊢)
                 (show phaseOf (s ++ [e]) = .pc2 by rw [hφstep hrecv]; exact (phaseStep_stay .pc2).1)
                 (Or.inr (Or.inr (Or.inl rfl))) hlab
             · have hopen := hopen_of_lab hlab
@@ -582,7 +583,7 @@ theorem seg_auxB {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false) {N 
                   (hnoans_snoc (by cases e <;> simp only [Ev.untimed, Ev.readsAnswer, reduceCtorEq, Bool.and_false] at hsend ⊢)) hlen' hpathrest
               exact ⟨t', obs', hrun', hequiv', heq ▸ hhoist'⟩
           · by_cases hlab : lab = []
-            · exact env_case_seg hrecv rfl
+            · exact env_case_seg hrecv rfl (by cases e <;> simp only [Ev.untimed, Ev.readsAnswer, reduceCtorEq, Bool.and_false] at hrecv ⊢)
                 (show phaseOf (s ++ [e]) = .ps0 by rw [hφstep hrecv]; exact (phaseStep_stay .ps0).1)
                 (Or.inr (Or.inr (Or.inr rfl))) hlab
             · have hopen := hopen_of_lab hlab
@@ -594,7 +595,7 @@ theorem seg_auxB {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false) {N 
                 hentry
                 (hcr_of_form hrecv (by intro hcontra; cases hcontra))
           · by_cases hlab : lab = []
-            · exact env_case_seg hspec rfl
+            · exact env_case_seg hspec rfl (by cases e <;> simp only [Ev.untimed, Ev.readsAnswer, reduceCtorEq, Bool.and_false] at hspec ⊢)
                 (show phaseOf (s ++ [e]) = .ps0 by rw [hφstep hspec]; exact (phaseStep_stay .ps0).2.1)
                 (Or.inr (Or.inr (Or.inr rfl))) hlab
             · exact spec_case ⟨nn, cell, wv, sc, ds, hspec⟩
@@ -722,7 +723,7 @@ theorem seg_auxB {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false) {N 
           · exact crash_case hcrash
               (by rw [hφstep hcrash]; exact phaseStep_crash _)
       · by_cases hlab : lab = []
-        · exact env_case_seg hnoise rfl
+        · exact env_case_seg hnoise rfl (by cases e <;> simp only [Ev.untimed, Ev.readsAnswer, reduceCtorEq, Bool.and_false] at hnoise ⊢)
             (show phaseOf (s ++ [e]) = φ by rw [hφstep hnoise]; exact (phaseStep_stay φ).2.2.1)
             (by subst hlab
                 rcases hentry with hn1 | h | h | h | h
@@ -741,7 +742,7 @@ theorem seg_auxB {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false) {N 
             hentry
             (hcr_of_form hnoise (by intro hcontra; cases hcontra))
       · by_cases hlab : lab = []
-        · exact env_case_seg hwb rfl
+        · exact env_case_seg hwb rfl (by cases e <;> simp only [Ev.untimed, Ev.readsAnswer, reduceCtorEq, Bool.and_false] at hwb ⊢)
             (show phaseOf (s ++ [e]) = φ by rw [hφstep hwb]; exact (phaseStep_stay φ).2.2.2)
             (by subst hlab
                 rcases hentry with hn1 | h | h | h | h
@@ -760,7 +761,7 @@ theorem seg_auxB {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false) {N 
             hentry
             (hcr_of_form hwb (by intro hcontra; cases hcontra))
       · by_cases hlab : lab = []
-        · exact env_case_seg hdrain rfl
+        · exact env_case_seg hdrain rfl (by cases e <;> simp only [Ev.untimed, Ev.readsAnswer, reduceCtorEq, Bool.and_false] at hdrain ⊢)
             (show phaseOf (s ++ [e]) = φ by rw [hφstep hdrain]; cases φ <;> rfl)
             (by subst hlab
                 rcases hentry with hn1 | h | h | h | h
