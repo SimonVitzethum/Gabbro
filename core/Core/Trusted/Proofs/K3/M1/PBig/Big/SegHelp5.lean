@@ -135,7 +135,7 @@ theorem inv_stateStep {code : Code} {u : CSys} {c : Ctx} {l0 : Ctl} {st : Step} 
     ⟨hReg0a, hReg0b, hReg0c⟩, ⟨hRegVals.1, hRegVals.2.1, hRegVals.2.2, hReg5⟩, ⟨hCap1, hCapKey, hCap4, hCap2, hCap3⟩,
     hCapDist, hContent, hMarked, hAsked, ?_, hNoncesS, ?_, hKeysUS,
     ?_, hKeysOS, hTicket, ?_, ?_, hFail, hfshape.trans hu.shapeLab,
-    by show (Step.apply u.ref st).devPending = []; rw [hfdpend]; exact hu.devPending⟩
+    by show (Step.apply u.ref st).devPending = []; rw [hfdpend]; exact hu.devPending, ?_⟩
   · intro b cell hb
     have hb' : (Step.apply u.ref st).cells b = some cell := hb
     rw [hcells] at hb'
@@ -246,6 +246,11 @@ theorem inv_stateStep {code : Code} {u : CSys} {c : Ctx} {l0 : Ctl} {st : Step} 
     rw [hl0] at hm
     exact hm
 
+  · intro b cell hb
+    have hb' : (Step.apply u.ref st).cells b = some cell := hb
+    show (Step.apply u.ref st).creator b cell.gen = 0
+    exact creator0_apply_of_cells_upd_map (fun cell => rfl) hcells hu.creator0 b cell hb'
+
 /-- Preservation by a domain switch: the control is cleared and advanced by one, the
     reference domain changes, and the phase bundle at the new state is supplied by the
     caller. -/
@@ -266,7 +271,7 @@ theorem inv_switchStep {code : Code} {u : CSys} {c : Ctx} {l0 : Ctl} {domv d w :
   refine ⟨?_, hEnded, hPc, hDom, hu.startDom, ?_, hu.disjoint, ?_, hu.durRegion, ?_, ?_,
     ⟨hReg0a, hReg0b, hReg0c⟩, ⟨hRegVals.1, hRegVals.2.1, hRegVals.2.2, hReg5⟩, ⟨hCap1, hCapKey, hCap4, hCap2, hCap3⟩,
     hCapDist, hContent, hMarked, hAsked, hu.noncesWeak, hNoncesS,
-    hu.keysUsedWeak, hKeysUS, hu.keysOnceWeak, hKeysOS, hTicket, hu.received, ?_, hFail, by exact hu.shapeLab, hu.devPending⟩
+    hu.keysUsedWeak, hKeysUS, hu.keysOnceWeak, hKeysOS, hTicket, hu.received, ?_, hFail, by exact hu.shapeLab, hu.devPending, hu.creator0⟩
   · intro c'
     exact hu.started c'
   · intro b cell hb

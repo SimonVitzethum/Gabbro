@@ -53,7 +53,7 @@ theorem inv_takeStep {code : Code} {u : CSys} {c : Ctx} {l0 : Ctl} {m q d w : Na
   refine ⟨?_, hEnded, hPc, hDom, hu.startDom, ?_, hu.disjoint, ?_, hu.durRegion, ?_, ?_,
     ⟨hReg0a, hReg0b, hReg0c⟩, ⟨hRegVals.1, hRegVals.2.1, hRegVals.2.2, hReg5⟩, ⟨hCap1, hCapKey, hCap4, hCap2, hCap3⟩,
     hCapDist, hContent, hMarked, hAsked, hu.noncesWeak, hNoncesS,
-    hu.keysUsedWeak, hKeysUS, hu.keysOnceWeak, hKeysOS, hTicket, hu.received, ?_, hFail, by exact hu.shapeLab, hu.devPending⟩
+    hu.keysUsedWeak, hKeysUS, hu.keysOnceWeak, hKeysOS, hTicket, hu.received, ?_, hFail, by exact hu.shapeLab, hu.devPending, hu.creator0⟩
   · intro c'
     exact hu.started c'
   · intro b cell hb
@@ -146,7 +146,7 @@ theorem inv_crash {u : CSys}
       subst hb
       exact ⟨c0, rfl, rfl⟩
   refine ⟨?_, ?_, ?_, ?_, hu.startDom, ?_, ?_, ?_, hu.durRegion, ?_, ?_, ?_, ?_, ?_, ?_,
-    ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+    ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · intro c'
     rfl
   · refine ⟨fun c _ => rfl, fun _ => rfl, ?_⟩
@@ -314,4 +314,7 @@ theorem inv_crash {u : CSys}
   · exact hu.shapeLab
 
   · rfl
+  · intro b cell hb
+    obtain ⟨c0, hc0, rfl⟩ := hfreed b cell hb
+    exact hu.creator0 b c0 hc0
 end Gabbro.Core.Goal.M1
