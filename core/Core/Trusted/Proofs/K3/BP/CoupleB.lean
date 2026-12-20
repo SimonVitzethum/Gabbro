@@ -147,7 +147,7 @@ theorem thread_couple {hw : Hw} (hc : hw.cpuFaults = false) {z z' : Execution} {
                       (hDom' _ dm2 hdm2)
                     obtain ⟨th, th2, eh, eh', hth1, hth2, hB1, hB2, hrel', hb1, hb2,
                         hm1, hm2, hsub1, hsub2⟩ :=
-                      ih htail2 ht1post ht2post
+                      ih (evs' := evs2) htail2 ht1post ht2post
                         (by simp only [BRel, bPhase, TCtl.next, hpcj, hpcj2] <;> exact Or.inl True.intro)
                         (by exact (List.pairwise_cons.mp hpair1).2)
                         (by exact (List.pairwise_cons.mp hpair2).2)
@@ -219,7 +219,7 @@ theorem thread_couple {hw : Hw} (hc : hw.cpuFaults = false) {z z' : Execution} {
                         · cases h
                         · obtain ⟨th, th2, eh, eh', hth1, hth2, hB1, hB2, hrel', hb1, hb2,
                               hm1, hm2, hsub1, hsub2⟩ :=
-                            ih htail3 ht1post ht2post
+                            ih (evs' := evs3) htail3 ht1post ht2post
                               (by
                                 rcases bPhase_tick_post ht hown htk with ⟨hp1, -, hpc1'⟩ | ⟨hp1, -, hpc1'⟩ | ⟨hp1, -, hpc1'⟩ <;>
                                   rcases bPhase_tick_post ht2s hown3 htk3 with ⟨hp2, -, hpc2'⟩ | ⟨hp2, -, hpc2'⟩ | ⟨hp2, -, hpc2'⟩ <;>
@@ -282,7 +282,7 @@ theorem thread_couple {hw : Hw} (hc : hw.cpuFaults = false) {z z' : Execution} {
                         rcases hrel with h | ⟨h, -⟩ | ⟨h, -⟩ | ⟨-, h⟩ | ⟨h, -⟩
                         · obtain ⟨th, th2, eh, eh', hth1, hth2, hB1, hB2, hrel', hb1, hb2,
                               hm1, hm2, hsub1, hsub2⟩ :=
-                            ih htail3 ht1post ht2post
+                            ih (evs' := evs3) htail3 ht1post ht2post
                               (by
                                 rcases bPhase_tick_post ht hown htk with ⟨hp1, -, hpc1'⟩ | ⟨hp1, -, hpc1'⟩ | ⟨hp1, -, hpc1'⟩ <;>
                                   rcases bPhase_tick_post ht2s hown3 htk3 with ⟨hp2, -, hpc2'⟩ | ⟨hp2, -, hpc2'⟩ | ⟨hp2, -, hpc2'⟩ <;>
@@ -297,7 +297,7 @@ theorem thread_couple {hw : Hw} (hc : hw.cpuFaults = false) {z z' : Execution} {
                         · cases h
                         · obtain ⟨th, th2, eh, eh', hth1, hth2, hB1, hB2, hrel', hb1, hb2,
                               hm1, hm2, hsub1, hsub2⟩ :=
-                            ih htail3 ht1post ht2post
+                            ih (evs' := evs3) htail3 ht1post ht2post
                               (by
                                 rcases bPhase_tick_post ht hown htk with ⟨hp1, -, hpc1'⟩ | ⟨hp1, -, hpc1'⟩ | ⟨hp1, -, hpc1'⟩ <;>
                                   rcases bPhase_tick_post ht2s hown3 htk3 with ⟨hp2, -, hpc2'⟩ | ⟨hp2, -, hpc2'⟩ | ⟨hp2, -, hpc2'⟩ <;>
@@ -331,7 +331,7 @@ theorem thread_couple {hw : Hw} (hc : hw.cpuFaults = false) {z z' : Execution} {
             · rcases hrel with h | ⟨h, -⟩ | ⟨-, h⟩ | ⟨h, -⟩ | ⟨h, -⟩
               · obtain ⟨th, th2, eh, eh', hth1, hth2, hB1, hB2, hrel', hb1, hb2, hm1,
                     hm2, hsub1, hsub2⟩ :=
-                  ih htail2 ht1post ht2post
+                  ih (evs' := evs2) htail2 ht1post ht2post
                     (by
                       rcases bPhase_tick_post ht hown htk with ⟨hp1, -, hpc1'⟩ | ⟨hp1, -, hpc1'⟩ | ⟨hp1, -, hpc1'⟩ <;>
                         rcases bPhase_tick_post ht2 hown2 htk2 with ⟨hp2, -, hpc2'⟩ | ⟨hp2, -, hpc2'⟩ | ⟨hp2, -, hpc2'⟩ <;>
@@ -352,7 +352,7 @@ theorem thread_couple {hw : Hw} (hc : hw.cpuFaults = false) {z z' : Execution} {
             · rcases hrel with h | ⟨h, -⟩ | ⟨h, -⟩ | ⟨h, -⟩ | ⟨h, -⟩
               · obtain ⟨th, th2, eh, eh', hth1, hth2, hB1, hB2, hrel', hb1, hb2, hm1,
                     hm2, hsub1, hsub2⟩ :=
-                  ih htail2 ht1post ht2post
+                  ih (evs' := evs2) htail2 ht1post ht2post
                     (by
                       rcases bPhase_tick_post ht hown htk with ⟨hp1, -, hpc1'⟩ | ⟨hp1, -, hpc1'⟩ | ⟨hp1, -, hpc1'⟩ <;>
                         rcases bPhase_tick_post ht2 hown2 htk2 with ⟨hp2, -, hpc2'⟩ | ⟨hp2, -, hpc2'⟩ | ⟨hp2, -, hpc2'⟩ <;>
@@ -373,7 +373,7 @@ theorem thread_couple {hw : Hw} (hc : hw.cpuFaults = false) {z z' : Execution} {
             · rcases hrel with h | ⟨h, -⟩ | ⟨h, -⟩ | ⟨-, h⟩ | ⟨h, -⟩
               · obtain ⟨th, th2, eh, eh', hth1, hth2, hB1, hB2, hrel', hb1, hb2, hm1,
                     hm2, hsub1, hsub2⟩ :=
-                  ih htail2 ht1post ht2post
+                  ih (evs' := evs2) htail2 ht1post ht2post
                     (by
                       rcases bPhase_tick_post ht hown htk with ⟨hp1, -, hpc1'⟩ | ⟨hp1, -, hpc1'⟩ | ⟨hp1, -, hpc1'⟩ <;>
                         rcases bPhase_tick_post ht2 hown2 htk2 with ⟨hp2, -, hpc2'⟩ | ⟨hp2, -, hpc2'⟩ | ⟨hp2, -, hpc2'⟩ <;>
@@ -388,7 +388,7 @@ theorem thread_couple {hw : Hw} (hc : hw.cpuFaults = false) {z z' : Execution} {
               · cases h
               · obtain ⟨th, th2, eh, eh', hth1, hth2, hB1, hB2, hrel', hb1, hb2, hm1,
                     hm2, hsub1, hsub2⟩ :=
-                  ih htail2 ht1post ht2post
+                  ih (evs' := evs2) htail2 ht1post ht2post
                     (by
                       rcases bPhase_tick_post ht hown htk with ⟨hp1, -, hpc1'⟩ | ⟨hp1, -, hpc1'⟩ | ⟨hp1, -, hpc1'⟩ <;>
                         rcases bPhase_tick_post ht2 hown2 htk2 with ⟨hp2, -, hpc2'⟩ | ⟨hp2, -, hpc2'⟩ | ⟨hp2, -, hpc2'⟩ <;>
@@ -444,7 +444,7 @@ theorem thread_couple {hw : Hw} (hc : hw.cpuFaults = false) {z z' : Execution} {
                 rcases hrel with h | ⟨h, -⟩ | ⟨h, -⟩
                 · obtain ⟨th, th2, eh, eh', hth1, hth2, hB1, hB2, hrel', hb1, hb2, hm1,
                       hm2, hsub1, hsub2⟩ :=
-                    ih htail2 ht1post ht2post
+                    ih (evs' := evs2) htail2 ht1post ht2post
                       (by simp only [BRel, bPhase, hpc1v, hpc2v] <;> exact Or.inl True.intro)
                       (by exact (List.pairwise_cons.mp hpair1).2)
                       (by exact (List.pairwise_cons.mp hpair2).2)
@@ -462,7 +462,7 @@ theorem thread_couple {hw : Hw} (hc : hw.cpuFaults = false) {z z' : Execution} {
                 rcases hrel with h | ⟨h, -⟩ | ⟨h, -⟩
                 · obtain ⟨th, th2, eh, eh', hth1, hth2, hB1, hB2, hrel', hb1, hb2, hm1,
                       hm2, hsub1, hsub2⟩ :=
-                    ih htail2 ht1post ht2post
+                    ih (evs' := evs2) htail2 ht1post ht2post
                       (by simp only [BRel, bPhase, hpc1v, hpc2v] <;> exact Or.inl True.intro)
                       (by exact (List.pairwise_cons.mp hpair1).2)
                       (by exact (List.pairwise_cons.mp hpair2).2)
