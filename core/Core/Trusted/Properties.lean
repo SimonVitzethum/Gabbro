@@ -82,7 +82,10 @@ def Usable (s : State) (c : Ctx) (cap : Cap) : Prop :=
     access, and its drain exactly as the visibility of that write: the pending entry's handle must
     still name the live cell of its generation, in extent, layout, width end and non-executability,
     so a device write through a cached translation after the cell ended (or a drain of one queued
-    before the end) breaks memory safety on the incoherent path exactly as on the coherent one. -/
+    before the end)     breaks memory safety on the incoherent path exactly as on the coherent one. On a run
+    from an admissible start the creator field names the allocating context of every live
+    cell (`creator_live` in the proofs), so its default `0` at unallocated generations
+    never satisfies the free clause for a live cell. -/
 def memorySafeAt (s : State) : Step → Prop
   | .alloc _ base size _ kind _ _ layout exec _ =>
       (∀ b cell, s.cells b = some cell → cell.state ≠ .freed → b + cell.size ≤ base ∨ base + size ≤ b) ∧
