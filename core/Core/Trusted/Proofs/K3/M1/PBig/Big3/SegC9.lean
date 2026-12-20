@@ -138,7 +138,7 @@ theorem act_quarantine43 {M : CodeModel} (hM : M.elaborate = elaborateText) {h :
   have hpcnew : (((((u.ctl 0).atJoin (elaborateText p_big))).next)).pc = (u.ctl 0).pc + 1 := rfl
   have hcapdata := hu.capLive1.1 (by omega)
   obtain ⟨husable, hwrite, cellq, hcellq, hkindq, hpurpq, hsizeq⟩ := hcapdata
-  obtain ⟨cq0, hc0q, hliveq, -⟩ := husable.2
+  obtain ⟨cq0, hc0q, hliveq, hgenq⟩ := husable.2
   have hpcge : (u.ctl 0).pc ≤ (((((u.ctl 0).atJoin (elaborateText p_big))).next)).pc := by omega
   have hphase : PBigPhase ⟨Step.apply (Step.apply u.ref (.quarantine 0 (((u.ctl 0).atJoin
       (elaborateText p_big)).cap 1) (joinLabel (joinLabel (cellLabel u.ref (((u.ctl 0).atJoin (elaborateText p_big)).cap 1)) (((u.ctl 0).atJoin (elaborateText p_big)).capLab 1)) (((u.ctl 0).atJoin (elaborateText p_big))).ctlLab))) (.tick 0 d rd),
@@ -194,12 +194,15 @@ theorem act_quarantine43 {M : CodeModel} (hM : M.elaborate = elaborateText) {h :
           ctlLab_eq_zero_of_all_zero (fun e he => (hu.labs 0 0).2.2.2 e
             (List.mem_filter.mp he).1)
         have hcellLabel0 : cellLabel u.ref (((u.ctl 0).atJoin (elaborateText p_big)).cap 1) = 0 := by
+          have hcq : cq0 = cellq := Option.some.inj (hc0q.symm.trans hcellq)
+          subst hcq
           show (match u.ref.cells ((u.ctl 0).cap 1).loc with
             | some cell => if cell.gen = ((u.ctl 0).cap 1).gen ∧ cell.state ≠ .freed
                 then cell.label else 1 <<< 64
             | none => 1 <<< 64) = 0
           rw [hcellq]
-          simp only [hliveq, (hu.cells _ _ hcellq).2.1, hc0q, ↓reduceIte]
+          simp only [hliveq, (hu.cells _ _ hcellq).2.1, hgenq, eq_self_iff_true, true_and,
+            show ¬ (CellState.live = CellState.freed) by decide, ↓reduceIte]
         show u.ref.shapeLab ||| joinLabel (joinLabel (cellLabel u.ref (((u.ctl 0).atJoin (elaborateText p_big)).cap 1)) (((u.ctl 0).atJoin (elaborateText p_big)).capLab 1)) (((u.ctl 0).atJoin (elaborateText p_big))).ctlLab = u.ref.shapeLab
         simp only [hu.shapeLab, joinLabel_eq_zero (joinLabel_eq_zero hcellLabel0 hcapLab1) hctlLab0,
           show ((0 : Nat) ||| 0) = (0 : Nat) from rfl])
