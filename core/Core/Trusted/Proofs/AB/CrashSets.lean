@@ -1,0 +1,420 @@
+module
+
+public import Core.Trusted.Proofs.AB.CrashUpdates
+
+/- A step of A sets a word exactly when B reads it as a zeroing, fresh creation, partial reset
+   or fault of the word, and updates of A and B agree. Split out of `Agree/Crash` for size. -/
+
+@[expose] public section
+
+namespace Gabbro.Core.AB
+
+open Gabbro.Core.Ref
+open Gabbro.Core.Axiomatic
+
+variable {dR : Option (Nat × Nat)}
+
+/-- A step of A sets a word exactly when B reads it as a zeroing, a fresh creation, a
+    partial reset or a fault of the word. -/
+theorem sets_iff {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR : RunOk decl hw dom dR run)
+    (u l : Nat) : (((readX dom dR run).Zeroes u l ∨ (readX dom dR run).FreshAt u l ∨
+      (readX dom dR run).ResetsAt u l) ∨ ∃ v, (readX dom dR run).Faults u l v) ↔
+      ∃ r, run[u]? = some r ∧ r.setsWord ((State.empty dom dR).after (run.take u)) l := by
+  constructor
+  · rintro ((⟨c, base, size, gen, o, lb, kd, p, du, ly, shp, he, h1, h2, hnk⟩ | ⟨c, hh, he, hcov⟩) |
+      ⟨c, base, size, gen, o, lb, kd, p, du, ly, shp, content, he, h1, h2, hnk⟩ |
+      ⟨d, a, c, base, size, gen, o, lb, kd, p, he, hcd, hb1, hb2, hcrea, hau, huniq⟩) | ⟨v, he⟩
+    · obtain ⟨kd', ex, shp, hr, _, _⟩ := run_alloc_of he
+      exact ⟨_, hr, Bool.eq_false_iff.mpr fun ht => hnk ((keepsAt_run hR hr).mp ht), h1, h2⟩
+    · obtain ⟨via, hr, hv⟩ := run_erase_of he
+      subst hv
+      exact ⟨_, hr, (cover_iff hR hr rfl l).mpr hcov⟩
+    · obtain ⟨kd', ex, shp, content2, hr, _, _⟩ := run_allocFresh_of he
+      exact ⟨_, hr, Bool.eq_false_iff.mpr fun ht => hnk ((crypto_keepsAt_run_fresh hR hr).mp ht), h1, h2⟩
+    · obtain ⟨hul, hsu⟩ := reading_at (he : (readRun (State.empty dom dR) [] run)[u]? = _)
+      have hr : run[u]? = some (.resetDev d) := by
+        rw [List.getElem?_eq_getElem hul]
+        revert hsu
+        generalize run[u] = st
+        intro hsu
+        cases st <;> cases hsu
+        rfl
+      have hpers : ∀ d', a + 1 + d' ≤ u → ∃ cellu, ((State.empty dom dR).after (run.take (a + 1 + d'))).cells base = some cellu ∧
+          cellu.gen = gen ∧ cellu.size = size ∧
+          ((State.empty dom dR).after (run.take (a + 1 + d'))).creator base cellu.gen = c := by
+        intro d'
+        induction d' with
+        | zero =>
+          intro _
+          rcases hcrea with ⟨du1, ly1, shp1, hea⟩ | ⟨du1, ly1, shp1, cv1, hea⟩
+          · obtain ⟨kd', ex, shp', hr', hgen', -⟩ := run_alloc_of hea
+            have hal : a < run.length := (List.getElem?_eq_some_iff.mp hr').1
+            refine ⟨⟨size, ((State.empty dom dR).after (run.take a)).dom c, gen, lb, kd', p, .live, ly1, ex⟩, ?_, rfl, rfl, ?_⟩
+            · rw [show a + 1 + 0 = a + 1 from rfl, after_succ _ run hal]
+              rw [List.getElem?_eq_getElem hal] at hr'
+              rw [Option.some.inj hr', apply_alloc_cells, if_pos rfl, ← hgen']
+            · rw [show a + 1 + 0 = a + 1 from rfl, after_succ _ run hal]
+              rw [List.getElem?_eq_getElem hal] at hr'
+              rw [Option.some.inj hr']
+              show (fun l g => if l = base ∧ g = (((State.empty dom dR).after (run.take a)).cells base).elim 0
+                  (fun cell => cell.gen + 1) then c else _) base gen = c
+              rw [if_pos ⟨rfl, hgen'.symm⟩]
+          · obtain ⟨kd', ex, shp', cv', hr', hgen', -⟩ := run_allocFresh_of hea
+            have hal : a < run.length := (List.getElem?_eq_some_iff.mp hr').1
+            refine ⟨⟨size, ((State.empty dom dR).after (run.take a)).dom c, gen, lb, kd', p, .live, ly1, ex⟩, ?_, rfl, rfl, ?_⟩
+            · rw [show a + 1 + 0 = a + 1 from rfl, after_succ _ run hal]
+              rw [List.getElem?_eq_getElem hal] at hr'
+              rw [Option.some.inj hr', apply_allocFresh_cells, if_pos rfl, ← hgen']
+            · rw [show a + 1 + 0 = a + 1 from rfl, after_succ _ run hal]
+              rw [List.getElem?_eq_getElem hal] at hr'
+              rw [Option.some.inj hr']
+              show (fun l g => if l = base ∧ g = (((State.empty dom dR).after (run.take a)).cells base).elim 0
+                  (fun cell => cell.gen + 1) then c else _) base gen = c
+              rw [if_pos ⟨rfl, hgen'.symm⟩]
+        | succ d' ih =>
+          intro hd'
+          obtain ⟨cellu, hc, hg, hsz, hcr⟩ := ih (by omega)
+          have hk : a + 1 + d' < run.length := by omega
+          rw [show a + 1 + (d' + 1) = a + 1 + d' + 1 from rfl, after_succ _ run hk]
+          have hget : run[a + 1 + d']? = some run[a + 1 + d'] := List.getElem?_eq_getElem hk
+          revert hget
+          generalize run[a + 1 + d'] = st
+          intro hget
+          cases hst : st with
+          | alloc c₂ b₂ sz₂ lb₂ kd₂ p₂ du₂ ly₂ ex₂ shp₂ =>
+            by_cases hb : base = b₂
+            · subst hb
+              have hev : (readX dom dR run).event (a + 1 + d') =
+                  some (.alloc c₂ base sz₂
+                    ((((State.empty dom dR).after (run.take (a + 1 + d'))).cells base).elim 0
+                      (fun cell => cell.gen + 1)) _ _ _ _ _ _ shp₂) :=
+                ev_of_run (by rw [hget, hst])
+              exact ((huniq (a + 1 + d') c₂ sz₂ _ _ _ _ _ _ _ _ _ (by omega) hau).1 hev).elim
+            · rw [apply_alloc_cells, if_neg hb]
+              exact ⟨cellu, hc, hg, hsz, by
+                have hcr2 := hcr
+                rw [apply_alloc_cells, if_neg hb] at hcr2
+                exact hcr2⟩
+          | allocFresh c₂ b₂ sz₂ lb₂ kd₂ p₂ du₂ ly₂ ex₂ shp₂ content₂ =>
+            by_cases hb : base = b₂
+            · subst hb
+              have hev : (readX dom dR run).event (a + 1 + d') =
+                  some (.allocFresh c₂ base sz₂
+                    ((((State.empty dom dR).after (run.take (a + 1 + d'))).cells base).elim 0
+                      (fun cell => cell.gen + 1)) _ _ _ _ _ _ shp₂ content₂) :=
+                ev_of_run (by rw [hget, hst])
+              exact ((huniq (a + 1 + d') c₂ sz₂ _ _ _ _ _ _ _ _ _ (by omega) hau).2 content₂ hev).elim
+            · rw [apply_allocFresh_cells, if_neg hb]
+              exact ⟨cellu, hc, hg, hsz, by
+                have hcr2 := hcr
+                rw [apply_allocFresh_cells, if_neg hb] at hcr2
+                exact hcr2⟩
+          | free c₂ via du₂ shp₂ =>
+            rw [apply_free_cells]
+            split
+            · next hb =>
+              exact ⟨⟨cellu with state := .freed⟩, by rw [if_pos hb, hc], hg, hsz, by
+                rw [if_pos hb, hc] at hcr
+                exact hcr⟩
+            · exact ⟨cellu, by rw [if_neg ‹base ≠ via.loc›, hc], hg, hsz, by
+                rw [if_neg ‹base ≠ via.loc›, hc] at hcr
+                exact hcr⟩
+          | quarantine c₂ via =>
+            rw [apply_quarantine_cells]
+            split
+            · next hb =>
+              exact ⟨⟨cellu with state := .quarantined⟩, by rw [if_pos hb, hc], hg, hsz, by
+                rw [if_pos hb, hc] at hcr
+                exact hcr⟩
+            · exact ⟨cellu, by rw [if_neg ‹base ≠ via.loc›, hc], hg, hsz, by
+                rw [if_neg ‹base ≠ via.loc›, hc] at hcr
+                exact hcr⟩
+          | revoke c₂ via =>
+            rw [apply_revoke_cells]
+            split
+            · next hb =>
+              exact ⟨⟨cellu with state := .revoked⟩, by rw [if_pos hb, hc], hg, hsz, by
+                rw [if_pos hb, hc] at hcr
+                exact hcr⟩
+            · exact ⟨cellu, by rw [if_neg ‹base ≠ via.loc›, hc], hg, hsz, by
+                rw [if_neg ‹base ≠ via.loc›, hc] at hcr
+                exact hcr⟩
+          | crash =>
+            rw [apply_crash_cells, hc]
+            exact ⟨⟨cellu with state := .freed⟩, rfl, hg, hsz, hcr⟩
+          | _ =>
+            rw [apply_cells_other _ _ (by cases hst <;> rfl)]
+            exact ⟨cellu, hc, hg, hsz, by
+              have hcr2 := hcr
+              rw [apply_cells_other _ _ (by cases hst <;> rfl)] at hcr2
+              exact hcr2⟩
+      obtain ⟨cellu, hcellu, hgencell, hszcell, hcr⟩ := hpers (u - (a + 1)) (by omega)
+      rw [show a + 1 + (u - (a + 1)) = u by omega] at hcellu hcr
+      exact ⟨_, hr, base, cellu, hcellu, by rw [hgencell]; exact hcr.trans hcd.symm, hb1, by rw [hgencell]; exact hb2⟩
+    · exact ⟨_, run_fault_of he, rfl⟩
+  · rintro ⟨r, hr, hs⟩
+    cases r with
+    | alloc c base size lb kd p du ly ex shp =>
+      exact Or.inl (Or.inl (Or.inl ⟨_, _, _, _, _, _, _, _, _, _, shp, ev_of_run hr, hs.2.1, hs.2.2,
+        fun hk => absurd ((keepsAt_run hR hr).mp hk) (by rw [hs.1]; exact Bool.false_ne_true)⟩))
+    | allocFresh c base size lb kd p du ly ex shp content =>
+      exact Or.inl (Or.inr (Or.inl ⟨_, _, _, _, _, _, _, _, _, _, shp, content, ev_of_run hr, hs.2.1, hs.2.2,
+        fun hk => absurd ((crypto_keepsAt_run_fresh hR hr).mp hk) (by rw [hs.1]; exact Bool.false_ne_true)⟩))
+    | erase c via => exact Or.inl (Or.inl (Or.inr ⟨c, toHandle via, ev_of_run hr, (cover_iff hR hr rfl l).mp hs⟩))
+    | resetDev d =>
+      obtain ⟨b, cellu, hcellu, hcreator, hb1, hb2⟩ := hs
+      have hul : u < run.length := (List.getElem?_eq_some_iff.mp hr).1
+      obtain ⟨a, c₀, du, ly, shp, hau, hev⟩ := cells_created_kind dom run u hul.le b cellu hcellu
+      have hra : run[a]? = some (.alloc c₀ b cellu.size _ _ _ du ly _ shp) ∨
+          ∃ content, run[a]? = some (.allocFresh c₀ b cellu.size _ _ _ du ly _ shp content) := by
+        rcases hev with hev | ⟨cv, hev⟩
+        · obtain ⟨kd', ex, _, hr', _, _⟩ := run_alloc_of hev
+          exact Or.inl hr'
+        · obtain ⟨kd', ex, _, cv', hr', _, _⟩ := run_allocFresh_of hev
+          exact Or.inr ⟨cv', hr'⟩
+      have hgen : cellu.gen = (((State.empty dom dR).after (run.take a)).cells b).elim 0
+          (fun cell => cell.gen + 1) := by
+        rcases hev with hev | ⟨cv, hev⟩
+        · obtain ⟨kd', ex, _, _, hgen', _⟩ := run_alloc_of hev
+          exact hgen'
+        · obtain ⟨kd', ex, _, cv', _, hgen', _⟩ := run_allocFresh_of hev
+          exact hgen'
+      have hmono : ∀ d', a + 1 + d' ≤ u → ∃ g, (((State.empty dom dR).after (run.take (a + 1 + d'))).cells b).map Cell.gen = some g ∧
+          cellu.gen ≤ g := by
+        intro d'
+        induction d' with
+        | zero =>
+          intro _
+          refine ⟨cellu.gen, ?_, Nat.le_refl _⟩
+          rw [show a + 1 + 0 = a + 1 from rfl]
+          have hal : a < run.length := by omega
+          rcases hev with hev | ⟨cv, hev⟩
+          · obtain ⟨kd', ex, shp', hr', _, _⟩ := run_alloc_of hev
+            rw [after_succ _ run hal, List.getElem?_eq_getElem hal] at hr' ⊢
+            rw [Option.some.inj hr', apply_alloc_cells, if_pos rfl, ← hgen]
+            rfl
+          · obtain ⟨kd', ex, shp', cv', hr', _, _⟩ := run_allocFresh_of hev
+            rw [after_succ _ run hal, List.getElem?_eq_getElem hal] at hr' ⊢
+            rw [Option.some.inj hr', apply_allocFresh_cells, if_pos rfl, ← hgen]
+            rfl
+        | succ d' ih =>
+          intro hd'
+          obtain ⟨g, hg, hgg⟩ := ih (by omega)
+          have hk : a + 1 + d' < run.length := by omega
+          rw [show a + 1 + (d' + 1) = a + 1 + d' + 1 from rfl, after_succ _ run hk]
+          have hget : run[a + 1 + d']? = some run[a + 1 + d'] := List.getElem?_eq_getElem hk
+          revert hget
+          generalize run[a + 1 + d'] = st
+          intro hget
+          have hcellk : ∃ cellk, ((State.empty dom dR).after (run.take (a + 1 + d'))).cells b = some cellk ∧
+              cellk.gen = g := by
+            cases hc : ((State.empty dom dR).after (run.take (a + 1 + d'))).cells b with
+            | none =>
+              rw [hc] at hg
+              cases hg
+            | some cellk =>
+              exact ⟨cellk, rfl, by rw [hc] at hg; exact Option.some.inj hg⟩
+          obtain ⟨cellk, hck, hgk⟩ := hcellk
+          cases hst : st with
+          | alloc c₂ b₂ sz₂ lb₂ kd₂ p₂ du₂ ly₂ ex₂ shp₂ =>
+            by_cases hb : b = b₂
+            · subst hb
+              refine ⟨g + 1, ?_, by omega⟩
+              rw [apply_alloc_cells, if_pos rfl, hck]
+              rfl
+            · exact ⟨g, by rw [apply_alloc_cells, if_neg hb, hck]; exact hg, hgg⟩
+          | allocFresh c₂ b₂ sz₂ lb₂ kd₂ p₂ du₂ ly₂ ex₂ shp₂ content₂ =>
+            by_cases hb : b = b₂
+            · subst hb
+              refine ⟨g + 1, ?_, by omega⟩
+              rw [apply_allocFresh_cells, if_pos rfl, hck]
+              rfl
+            · exact ⟨g, by rw [apply_allocFresh_cells, if_neg hb, hck]; exact hg, hgg⟩
+          | free c₂ via du₂ shp₂ =>
+            refine ⟨g, ?_, hgg⟩
+            rw [apply_free_cells]
+            split
+            · next hb =>
+              rw [if_pos hb, hck]
+              rfl
+            · rw [if_neg ‹b ≠ via.loc›, hck]
+              exact hg
+          | quarantine c₂ via =>
+            refine ⟨g, ?_, hgg⟩
+            rw [apply_quarantine_cells]
+            split
+            · next hb =>
+              rw [if_pos hb, hck]
+              rfl
+            · rw [if_neg ‹b ≠ via.loc›, hck]
+              exact hg
+          | revoke c₂ via =>
+            refine ⟨g, ?_, hgg⟩
+            rw [apply_revoke_cells]
+            split
+            · next hb =>
+              rw [if_pos hb, hck]
+              rfl
+            · rw [if_neg ‹b ≠ via.loc›, hck]
+              exact hg
+          | crash =>
+            refine ⟨g, ?_, hgg⟩
+            rw [apply_crash_cells, hck]
+            exact hg
+          | _ =>
+            refine ⟨g, ?_, hgg⟩
+            rw [apply_cells_other _ _ (by cases hst <;> rfl), hck]
+            exact hg
+      have hPa : ∃ sz, (run[a]?).bind Step.allocExtent = some (b, sz) := by
+        rcases hra with hra | ⟨content, hra⟩
+        · exact ⟨cellu.size, by rw [hra]; rfl⟩
+        · exact ⟨cellu.size, by rw [hra]; rfl⟩
+      classical
+      set m := Nat.findGreatest (fun k => ∃ sz, (run[k]?).bind Step.allocExtent = some (b, sz)) u with hmdef
+      have hmP : ∃ sz, (run[m]?).bind Step.allocExtent = some (b, sz) :=
+        Nat.findGreatest_spec (P := fun k => ∃ sz, (run[k]?).bind Step.allocExtent = some (b, sz)) (by omega : a ≤ u) hPa
+      have hle : ∀ k, k ≤ u → (∃ sz, (run[k]?).bind Step.allocExtent = some (b, sz)) → k ≤ m := fun k hk1 hk2 =>
+        Nat.le_findGreatest (P := fun k => ∃ sz, (run[k]?).bind Step.allocExtent = some (b, sz)) hk1 hk2
+      obtain ⟨szm, hmm⟩ := hmP
+      have hgenu := gen_last_alloc (dom := dom) (dR := dR) hmm (u - (m + 1)) (by omega) (fun k hk1 hk2 sz hk => by
+        have hle1 := hle k (by omega) ⟨sz, hk⟩
+        omega)
+      rw [show m + 1 + (u - (m + 1)) = u by omega] at hgenu
+      have h1 := hmono (m - (a + 1)) (by omega)
+      rw [show a + 1 + (m - (a + 1)) = m by omega] at h1
+      obtain ⟨g, hg, hgg⟩ := h1
+      have helim : (((State.empty dom dR).after (run.take m)).cells b).elim 0 (fun cell => cell.gen + 1) = g + 1 := by
+        cases hc : ((State.empty dom dR).after (run.take m)).cells b with
+        | none => rw [hc] at hg; cases hg
+        | some cellk =>
+          rw [hc] at hg ⊢
+          exact congrArg (· + 1) (Option.some.inj hg)
+      rw [helim] at hgenu
+      have hmapu : (((State.empty dom dR).after (run.take u)).cells b).map Cell.gen = some cellu.gen := by
+        rw [hcellu]; rfl
+      rw [hmapu] at hgenu
+      have hcontra : g + 1 = cellu.gen := Option.some.inj hgenu
+      have hcr : (((State.empty dom dR).after (run.take u))).creator b cellu.gen = c₀ := by
+        rcases creator_until (s₀ := State.empty dom dR) hra (u - (a + 1)) (by omega) with hc' |
+            ⟨k, c₂, s₂, lb₂, kd₂, p₂, du₂, ly₂, ex₂, shp₂, hk1, hk2, hk3, hk4⟩ |
+            ⟨k, c₂, s₂, lb₂, kd₂, p₂, du₂, ly₂, ex₂, shp₂, content₂, hk1, hk2, hk3, hk4⟩
+        · rwa [show a + 1 + (u - (a + 1)) = u by omega, ← hgen] at hc'
+        · exfalso
+          have hmge : k ≤ m := hle k (by omega) ⟨s₂, by rw [hk3]; rfl⟩
+          omega
+        · exfalso
+          have hmge : k ≤ m := hle k (by omega) ⟨s₂, by rw [hk3]; rfl⟩
+          omega
+      refine Or.inl (Or.inr (Or.inl ⟨d, a, c₀, b, cellu.size, cellu.gen, cellu.owner, cellu.label, _, _,
+        ev_of_run hr, hcr.symm.trans hcreator, hb1, hb2, ?_, hau, ?_⟩))
+      · rcases hev with hev | ⟨cv, hev⟩
+        · exact Or.inl ⟨du, ly, shp, hev⟩
+        · exact Or.inr ⟨du, ly, shp, cv, hev⟩
+      · intro a' c'' s'' g'' o'' l'' k'' p'' d'' y'' q'' haa' hau' hev''
+        constructor
+        · intro heq
+          exfalso
+          obtain ⟨kd', ex, shp', hr', _, -⟩ := run_alloc_of heq
+          have hPa' : ∃ sz, (run[a']?).bind Step.allocExtent = some (b, sz) := ⟨s'', by rw [hr']; rfl⟩
+          have hmge : a' ≤ m := hle a' (by omega) hPa'
+          omega
+        · intro content heq
+          exfalso
+          obtain ⟨kd', ex, shp', cv', hr', _, _⟩ := run_allocFresh_of heq
+          have hPa' : ∃ sz, (run[a']?).bind Step.allocExtent = some (b, sz) := ⟨s'', by rw [hr']; rfl⟩
+          have hmge : a' ≤ m := hle a' (by omega) hPa'
+          omega
+    | fault l' v =>
+      have hl : l' = l := hs
+      subst hl
+      exact Or.inr ⟨v, ev_of_run hr⟩
+    | _ => exact hs.elim
+
+/-- An update B reads is an update of the same step of A. -/
+theorem updates_BA {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR : RunOk decl hw dom dR run)
+    {u l : Nat} (h : (readX dom dR run).Updates u l) : UpdatesStep (State.empty dom dR) run u l := by
+  rcases h with hw' | hz | hfresh | hreset | hf
+  · rcases hw' with ⟨hh, e, a, d, he, hw, hl⟩ | ⟨l', w, hh2, e, he, hl', _hew, _hkw, _hloc, _hlt⟩
+    · obtain ⟨c, v, E, a', d', hr, hl', _, hk', _⟩ := run_access_of he
+      exact ⟨_, hr, Or.inl ⟨by rw [← hk']; exact hw, by rw [← hl']; exact hl⟩⟩
+    · exact ⟨_, run_drainDev_of he, Or.inl hl'⟩
+  · rcases hz with ⟨c, base, size, gen, o, lb, kd, p, du, ly, shp, he, h1, h2, hnk⟩ |
+      ⟨c, hh, he, hcov⟩
+    · obtain ⟨kd', ex, shp, hr, _, _⟩ := run_alloc_of he
+      exact ⟨_, hr, Or.inr ⟨Bool.eq_false_iff.mpr fun ht => hnk ((keepsAt_run hR hr).mp ht), h1, h2⟩⟩
+    · obtain ⟨via, hr, hv⟩ := run_erase_of he
+      subst hv
+      exact ⟨_, hr, Or.inr ((cover_iff hR hr rfl l).mpr hcov)⟩
+  · obtain ⟨c, base, size, gen, o, lb, kd, p, du, ly, shp, content, he, h1, h2, hnk⟩ := hfresh
+    obtain ⟨kd', ex, shp2, content2, hr, _, _⟩ := run_allocFresh_of he
+    exact ⟨_, hr, Or.inr ⟨Bool.eq_false_iff.mpr fun ht => hnk ((crypto_keepsAt_run_fresh hR hr).mp ht), h1, h2⟩⟩
+  · obtain ⟨r, hr, hs⟩ := (sets_iff hR u l).mp (Or.inl (Or.inr (Or.inr hreset)))
+    exact ⟨r, hr, Or.inr hs⟩
+  · obtain ⟨v, he⟩ := hf
+    exact ⟨_, run_fault_of he, Or.inr rfl⟩
+
+/-- An update of a step of A is an update B reads. -/
+theorem updates_AB {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR : RunOk decl hw dom dR run)
+    {u l : Nat} (h : UpdatesStep (State.empty dom dR) run u l) : (readX dom dR run).Updates u l := by
+  obtain ⟨r, hr, hw | hs⟩ := h
+  · cases r with
+    | access c v ev a d =>
+      obtain ⟨h1, h2⟩ := hw
+      unfold Execution.Updates Execution.WritesAt
+      refine Or.inl (Or.inl ?_)
+      exact ⟨_, _, _, _, ev_of_run hr, h1, h2⟩
+    | drainDev l' =>
+      have hl' : l' = l := hw
+      subst hl'
+      have hlt : u < run.length := (List.getElem?_eq_some_iff.mp hr).1
+      have hrr : run[u] = Step.drainDev l' := by
+        have h2 := hr
+        rw [List.getElem?_eq_getElem hlt] at h2
+        exact Option.some.inj h2
+      have hms := allSteps_at hR.guar.memorySafe hlt
+      rw [hrr] at hms
+      obtain ⟨c, E, hmem, hlocE⟩ := hms
+      obtain ⟨p0, hp0⟩ : ∃ p0, ((State.empty dom dR).after (run.take u)).devPending.find?
+          (fun p => p.2.loc = l') = some p0 :=
+        Option.isSome_iff_exists.mp
+          ((List.find?_isSome (p := fun p : Ctx × Event => decide (p.2.loc = l'))).mpr
+            ⟨(c, E), hmem, decide_eq_true hlocE⟩)
+      have hp0loc : p0.2.loc = l' := decide_eq_true_iff.mp (List.find?_some (p := fun p : Ctx × Event => decide (p.2.loc = l')) hp0)
+      obtain ⟨w, h, e, hev, -, hwr, hloc, -, hltw, -⟩ :=
+        pending_find_reading hR u hlt.le l' p0.1 p0.2 hp0 hp0loc
+      unfold Execution.Updates Execution.WritesAt
+      refine Or.inl (Or.inr ?_)
+      exact ⟨l', w, h, e, ev_of_run hr, rfl, hev, hwr, hloc, hltw⟩
+    | _ => exact hw.elim
+  · cases r with
+    | alloc c base size lb kd p du ly ex shp =>
+      exact Or.inr (Or.inl (Or.inl ⟨_, _, _, _, _, _, _, _, _, _, shp, ev_of_run hr, hs.2.1, hs.2.2,
+        fun hk => absurd ((keepsAt_run hR hr).mp hk) (by rw [hs.1]; exact Bool.false_ne_true)⟩))
+    | allocFresh c base size lb kd p du ly ex shp content =>
+      exact Or.inr (Or.inr (Or.inl ⟨_, _, _, _, _, _, _, _, _, _, shp, content, ev_of_run hr, hs.2.1, hs.2.2,
+        fun hk => absurd ((crypto_keepsAt_run_fresh hR hr).mp hk) (by rw [hs.1]; exact Bool.false_ne_true)⟩))
+    | erase c via => exact Or.inr (Or.inl (Or.inr ⟨c, toHandle via, ev_of_run hr, (cover_iff hR hr rfl l).mp hs⟩))
+    | resetDev d =>
+      rcases (sets_iff hR u l).mpr ⟨Step.resetDev d, hr, hs⟩ with hz | hfresh | hreset | hf
+      · rcases hz with ⟨c, base, size, gen, o, lb, kd, p, du, ly, shp, he, -, -, -⟩ | ⟨c, hh, he, -⟩
+        · have hev := ev_of_run (dR := dR) (dom := dom) hr
+          rw [he] at hev
+          cases hev
+        · have hev := ev_of_run (dR := dR) (dom := dom) hr
+          rw [he] at hev
+          cases hev
+      · have hev := ev_of_run (dR := dR) (dom := dom) hr
+        rw [hfresh.2.2.2.1] at hev
+        cases hev
+      · exact Or.inr (Or.inr (Or.inr (Or.inl hreset)))
+      · obtain ⟨v, he⟩ := hf
+        have hev := ev_of_run (dR := dR) (dom := dom) hr
+        rw [he] at hev
+        cases hev
+    | fault l' v =>
+      have hl : l' = l := hs
+      subst hl
+      exact Or.inr (Or.inr (Or.inr (Or.inr ⟨v, ev_of_run hr⟩)))
+    | _ => exact hs.elim
+
+end Gabbro.Core.AB

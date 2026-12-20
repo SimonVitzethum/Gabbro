@@ -21,12 +21,16 @@ def Step.writesWord (l : Loc) : Step → Prop
 
 /-- In the state `s` before it, the step sets the word `l` in memory and durable contents at once: an allocation of a
 cell covering it that does not keep its
-    contents (`State.keeps`), an erasure of a cell covering it, or a fault of it. -/
+    contents (`State.keeps`), an erasure of a cell covering it, a fault of it, an unzeroed creation of a
+    cell covering it that does not keep its contents, or a partial reset of the device whose cell covers it. -/
 def Step.setsWord (s : State) (l : Loc) : Step → Prop
   | .alloc c base size label kind _ _ _ exec _ => s.keeps c base size label kind exec = false ∧
     base ≤ l ∧ l < base + size
+  | .allocFresh c base size label kind _ _ _ exec _ _ => s.keeps c base size label kind exec = false ∧
+    base ≤ l ∧ l < base + size
   | .erase _ via => ∃ cell, s.cells via.loc = some cell ∧ via.loc ≤ l ∧ l < via.loc + cell.size
   | .fault l' _ => l' = l
+  | .resetDev d => ∃ b cell, s.cells b = some cell ∧ s.creator b cell.gen = d ∧ b ≤ l ∧ l < b + cell.size
   | _ => False
 
 /-- In the state `s` before it, the step makes the word `l` durable: a persist of a cell covering it, or a write-back of
@@ -41,7 +45,10 @@ def Step.persistsWord (s : State) (l : Loc) : Step → Prop
 def Step.updateValue (s : State) : Step → Nat → Prop
   | .access _ _ ev _ _, v => ev.value = v
   | .alloc .., v => v = 0
+  | .allocFresh _ base size _ _ _ _ _ _ _ content, v =>
+    ∃ l, base ≤ l ∧ l < base + size ∧ content l = v
   | .erase .., v => v = 0
+  | .resetDev _, v => v = 0
   | .fault _ v', v => v' = v
   | .drainDev l, v => ((s.devPending.find? (fun p => p.2.loc = l)).elim (s.word l)
       (fun p => p.2.value)) = v
