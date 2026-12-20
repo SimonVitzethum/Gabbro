@@ -78,7 +78,7 @@ theorem size_read {dom : Ctx → Domain} {run : Run} {τ : Nat} (hτ : τ ≤ ru
     {a size owner l : Nat} {k : CellKind} {purpose : Nat}
     (hcr : (readX dom dR run).Created a via.loc size via.gen owner l k purpose) :
     size = cell.size := by
-  obtain ⟨n, c', du, shp, _, hev⟩ := cells_created_kind dom run τ hτ via.loc cell hcell
+  obtain ⟨n, c', du, shp, _, hev⟩ := cells_created_kind dom run hres τ hτ via.loc cell hcell
   have hn : (readX dom dR run).event n = some (.alloc c' via.loc cell.size via.gen cell.owner cell.label
       (toCellKind cell.kind cell.exec) cell.purpose du cell.layout shp) := by
     rw [hgen]
@@ -96,7 +96,7 @@ theorem key_read {dom : Ctx → Domain} {run : Run} {τ : Nat} (hτ : τ ≤ run
     (hcell : ((State.empty dom dR).after (run.take τ)).cells via.loc = some cell) (hgen : via.gen = cell.gen)
     {a size owner l purpose : Nat} (hcr : (readX dom dR run).Created a via.loc size via.gen owner l .key purpose) :
     cell.kind = .key := by
-  obtain ⟨n, c', du, shp, _, hev⟩ := cells_created_kind dom run τ hτ via.loc cell hcell
+  obtain ⟨n, c', du, shp, _, hev⟩ := cells_created_kind dom run hres τ hτ via.loc cell hcell
   have hn : (readX dom dR run).event n = some (.alloc c' via.loc cell.size via.gen cell.owner cell.label
       (toCellKind cell.kind cell.exec) cell.purpose du cell.layout shp) := by
     rw [hgen]
@@ -112,7 +112,8 @@ theorem key_read {dom : Ctx → Domain} {run : Run} {τ : Nat} (hτ : τ ≤ run
 /-- A grant of the reading to a context of the program goes to one that runs: context `0` or one spawned
     before with no crash since, and not ended since its last crash, as A requires. -/
 theorem agree_grantRuns {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
-    (hoc : Gabbro.Core.Ref.OutsideCleared decl hw (State.empty dom dR) run) :
+    (hoc : Gabbro.Core.Ref.OutsideCleared decl hw (State.empty dom dR) run)
+    (hres : ∀ snap : Snap, .restore snap ∉ run) :
     ∀ i c d h a shp, (readX dom dR run).event i = some (.grant c d h a shp) → decl.outside c = false →
       decl.outside d = false →
       (d = 0 ∨ ∃ s c₀ dm, (readX dom dR run).event s = some (.spawn c₀ d dm) ∧ s < i ∧
@@ -157,9 +158,10 @@ theorem agree_grantRuns {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Ru
 /-- No cell of the reading of a confined run that keeps outside clearance reaches an outside party above its
     clearance through a grant or a share. -/
 theorem agree_outsideCleared {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
-    (hcf : Confinement (State.empty dom dR) run) (hoc : Gabbro.Core.Ref.OutsideCleared decl hw (State.empty dom dR) run) :
+    (hcf : Confinement (State.empty dom dR) run) (hoc : Gabbro.Core.Ref.OutsideCleared decl hw (State.empty dom dR) run)
+    (hres : ∀ snap : Snap, .restore snap ∉ run) :
     Gabbro.Core.Axiomatic.OutsideCleared (readX dom dR run) hw decl.outside decl.clearance := by
-  refine ⟨?_, agree_grantRuns hoc, ?_, fun i c c' d he => ?_⟩
+  refine ⟨?_, agree_grantRuns hoc hres, ?_, fun i c c' d he => ?_⟩
   rotate_left
   rotate_left
   · obtain ⟨hk, hstep⟩ := reading_at (he : (readRun (State.empty dom dR) [] run)[i]? = _)
