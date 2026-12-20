@@ -102,7 +102,7 @@ theorem created_of_holds {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : R
     ∃ a size o lb kd p, (readX dom dR run).Created a h.base size h.gen o lb kd p ∧ a < i := by
   obtain ⟨s, hsi, hg, _⟩ := hh
   have hsi' := hR.hb _ _ hsi
-  rcases hg with ⟨size, o, lb, kd, p, du, ly, shp, hes, _⟩ | ⟨d, a, shp2, hes⟩ | ⟨d, shp2, hes⟩ | ⟨h0, hes, hb0, hg0, _⟩ |
+  rcases hg with ⟨size, o, lb, kd, p, du, ly, shp, hes, _⟩ | ⟨d, a, shp2, hes⟩ | ⟨d, shp2, hes⟩ | ⟨h0, _, hes, hb0, hg0, _⟩ |
     ⟨c3, hs3, _shp, hes, _, hm3⟩
   rotate_left 4
   · obtain ⟨hsl, hst⟩ := reading_at (hes : (readRun (State.empty dom dR) [] run)[s]? = _)
@@ -245,7 +245,7 @@ theorem gives_noCrash {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
   obtain ⟨f, hfB, hf1, hf2⟩ := hcrs
   have haf := hR.hb _ _ hf1
   have hfs := hR.hb _ _ hf2
-  rcases hgv with ⟨size', o', lb', kd', p', du', ly', shp', hes, _⟩ | ⟨d, a', shp2, hes⟩ | ⟨d, shp2, hes⟩ | ⟨h0, hes, hb0, hg0, _⟩ |
+  rcases hgv with ⟨size', o', lb', kd', p', du', ly', shp', hes, _⟩ | ⟨d, a', shp2, hes⟩ | ⟨d, shp2, hes⟩ | ⟨h0, _, hes, hb0, hg0, _⟩ |
     ⟨c'', hs, _shp, hes, _, hmem⟩
   · obtain ⟨c0, du0, ly0, shp0, hea⟩ := hcr
     rw [hb, hg] at hes
