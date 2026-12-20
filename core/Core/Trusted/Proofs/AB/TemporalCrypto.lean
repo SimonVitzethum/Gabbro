@@ -146,7 +146,7 @@ theorem agree_temporal {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run
     have hctx6 : e.ctx = c5 := by
       have h1 := ctx_of_run hR hrw4
       obtain ⟨hk6, hs6⟩ := reading_at (hw_ev : (readRun (State.empty dom dR) [] run)[w]? = _)
-      have hget6 : run[w] = .devWrite c5 v4 E4 :=
+      have hget6 : run[w] = .devWrite c5 via5 E4 :=
         Option.some.inj ((List.getElem?_eq_getElem (List.getElem?_eq_some_iff.mp hrw4).1).symm.trans hrw4)
       rw [hget6] at hs6
       rw [← hs6] at h1
