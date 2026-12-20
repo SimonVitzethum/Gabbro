@@ -122,9 +122,9 @@ inductive TakenVisitsB (x : Execution) (code : Code) (hw : Hw) (c : Ctx) :
     newest receive event for `q` before `i`. The origin is bound: `j` names that receive event. -/
 def TakenByB (x : Execution) (code : Code) (hw : Hw) (outside : Ctx → Bool) (c' : Ctx) (q j i : Nat) :
     Prop :=
-  (outside c' = true ∧ ∃ msg, x.event j = some (.recv c' msg) ∧ msg.qid = q ∧
+  (outside c' = true ∧ j < i ∧ ∃ msg, x.event j = some (.recv c' msg) ∧ msg.qid = q ∧
     ∀ r msg', r < i → x.event r = some (.recv c' msg') → msg'.qid = q → r ≤ j) ∨
-  (outside c' = false ∧ ∃ evs u rest tk, x.EventsOf c' evs ∧
+  (outside c' = false ∧ j < i ∧ ∃ evs u rest tk, x.EventsOf c' evs ∧
     TakenVisitsB x code hw c' (TCtl.init code c') (fun _ => none) evs u tk rest ∧
     (∀ p ∈ rest, i ≤ p.1) ∧ (∀ p ∈ evs, p ∉ rest → p.1 < i) ∧ tk q = some j)
 
