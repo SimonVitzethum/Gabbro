@@ -362,8 +362,8 @@ theorem reading_mca {dom : Ctx → Domain} {run : Run} (outside : Ctx → Bool)
       · have hvpre : (readRun (State.empty dom dR) [] (run.take j))[v]? = some (.undWrite l' vv) := by
           rw [← hpre v hvl]
           exact hv'
-        have hU : updatesIn (readRun (State.empty dom dR) [] (run.take j)) e.loc
-            (readRun (State.empty dom dR) [] (run.take j))[v]? = true := by
+        have hU : updatesIn (readRun (State.empty dom dR) [] (run.take j)) e.loc v = true := by
+          unfold updatesIn
           rw [hvpre]
           show decide (l' = e.loc) = true
           exact decide_eq_true hl'eq
@@ -451,6 +451,9 @@ theorem reading_mca {dom : Ctx → Domain} {run : Run} (outside : Ctx → Bool)
         · have hv'' : (readRun (State.empty dom dR) [] run)[v]? = some (.undWrite l' vv) := hv'
           rw [hv'']
           rfl
-      exact ⟨k, hkc, hb_to_crash hvk hvs hkc, hkj⟩
+      refine ⟨k, hkc, ?_, hkj⟩
+      rcases hkc with hkc | hkc
+      · exact hb_to_crash hvk hvs hkc
+      · exact hb_to_crashWarm hvk hvs hkc
 
 end Gabbro.Core.AB
