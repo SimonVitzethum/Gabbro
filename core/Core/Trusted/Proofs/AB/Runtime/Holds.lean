@@ -41,6 +41,7 @@ theorem reading_waitsOrdered (dom : Ctx → Domain) (run : Run) :
 /-- In the reading, no later waiter takes a lock first. -/
 theorem reading_lockFifo {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
     (horig : AllSteps (State.empty dom dR) run (Origin decl hw)) (hld : LockDiscipline (State.empty dom dR) run)
+    (hres : ∀ snap : Snap, .restore snap ∉ run)
     (hfwd : ∀ i j, Hb (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR) i j → i < j) :
     ∀ w₁ w₂ a₂ c₁ c₂ l r₂,
       (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR).event w₁ = some (.lockWait c₁ l) →
@@ -73,7 +74,7 @@ theorem reading_lockFifo {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : R
     have hw₁' : (readRun (State.empty dom dR) [] run)[w₁]? = some (.lockWait c₁ l) := hw₁
     have ha₂' : (readRun (State.empty dom dR) [] run)[a₂]? = some (.lockAcquire c₂ l r₂) := ha₂
     exact ⟨k, hX, hb_to_crash h1 (by rw [hw₁']; rfl) hX, hb_from_crash h2 hX (by rw [ha₂']; rfl)⟩
-  obtain ⟨a₁, r₁, h1, h2, ha₁⟩ := fifo_run horig rw₁ rw₂ i12 ra₂ i2a hnc
+  obtain ⟨a₁, r₁, h1, h2, ha₁⟩ := fifo_run horig hres rw₁ rw₂ i12 ra₂ i2a hnc
   have hXa₁ : (readRun (State.empty dom dR) [] run)[a₁]? = some (.lockAcquire c₁ l r₁) := by
     rw [reading_at_step ha₁]
     rfl
@@ -303,14 +304,25 @@ theorem reading_runtime {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Ru
     (horig : AllSteps (State.empty dom dR) run (Origin decl hw))
     (hg : RunGuarantees decl (State.empty dom dR) run hw) :
     Runtime (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR) :=
-  ⟨reading_disjoint dom hg.memorySafe, reading_freshGen _ run dom,
-    reading_readsFrom horig hg.memorySafe (reading_hb_forward horig hg),
-    reading_coherent hg.memorySafe (reading_hb_forward horig hg) (reading_freshGen _ run dom),
-    reading_lockExclusive hg.lockDiscipline dom,
-    reading_fresh hg.memorySafe (reading_hb_forward horig hg) (reading_freshGen _ run dom),
+  ⟨reading_disjoint dom hg.memorySafe (not_mem_restore_of_cryptoHygienic hg.cryptoHygienic),
+    reading_freshGen _ run dom (not_mem_restore_of_cryptoHygienic hg.cryptoHygienic),
+    reading_readsFrom horig hg.memorySafe (reading_hb_forward horig hg)
+      (not_mem_restore_of_cryptoHygienic hg.cryptoHygienic) (not_mem_undWrite_of_memorySafe hg.memorySafe),
+    reading_coherent hg.memorySafe (reading_hb_forward horig hg)
+      (reading_freshGen _ run dom (not_mem_restore_of_cryptoHygienic hg.cryptoHygienic))
+      (not_mem_restore_of_cryptoHygienic hg.cryptoHygienic) (not_mem_undWrite_of_memorySafe hg.memorySafe),
+    reading_lockExclusive hg.lockDiscipline (not_mem_restore_of_cryptoHygienic hg.cryptoHygienic) dom,
+    reading_fresh hg.memorySafe (reading_hb_forward horig hg)
+      (reading_freshGen _ run dom (not_mem_restore_of_cryptoHygienic hg.cryptoHygienic))
+      (not_mem_restore_of_cryptoHygienic hg.cryptoHygienic) (not_mem_undWrite_of_memorySafe hg.memorySafe),
     reading_crashTotal _ dom, reading_waitsOrdered dom run,
-    reading_lockFifo horig hg.lockDiscipline (reading_hb_forward horig hg),
-    reading_scOrder (decl := decl) (hw := hw) (reading_hb_forward horig hg), reading_joinEnded horig,
-    reading_waitBeforeAcquire horig (reading_hb_forward horig hg), reading_waitOnce horig (reading_hb_forward horig hg)⟩
+    reading_lockFifo horig hg.lockDiscipline (not_mem_restore_of_cryptoHygienic hg.cryptoHygienic)
+      (reading_hb_forward horig hg),
+    reading_scOrder (decl := decl) (hw := hw) (reading_hb_forward horig hg),
+    reading_joinEnded horig (not_mem_restore_of_cryptoHygienic hg.cryptoHygienic),
+    reading_waitBeforeAcquire horig (not_mem_restore_of_cryptoHygienic hg.cryptoHygienic)
+      (reading_hb_forward horig hg),
+    reading_waitOnce horig (not_mem_restore_of_cryptoHygienic hg.cryptoHygienic)
+      (reading_hb_forward horig hg)⟩
 
 end Gabbro.Core.AB
