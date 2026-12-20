@@ -280,7 +280,7 @@ def allocWords (pw : Nat) (ins : Instr) (v : View) : Nat := match ins with
 def rowKinds : List Nat :=
   [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27]
 
-\/-- The one catalogue of rows. Row `i` is read as `i = 32 * arg + kind`: kind 0 confines outside party
+/-- The one catalogue of rows. Row `i` is read as `i = 32 * arg + kind`: kind 0 confines outside party
     `arg` to pages of cells it holds (`OnPages`), until revocation (device translation cache is model
     state; a stale write may land until a flush, unless row 21); kind 1: domain `arg`'s clock shows its
     own elapsed time; kind 2: domain `arg` has a timing cell no other domain/outside uses (rows 1/2 hold
