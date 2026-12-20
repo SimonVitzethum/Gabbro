@@ -89,7 +89,10 @@ def MustPersistStep (u : Nat) (l : Loc) (k : Nat) : Prop :=
     durable update replaced, the initial durable word where no update certainly persists, or the initial word itself
     where a persist before any update made it durable. Without word atomicity (`atomic = false`, no row 11) a word may
     be torn byte-wise between initial contents and values of updates that may persist, except across a certainly
-    durable update (replaced only by updates that do not happen-before it; a drain step excepted, as on B). -/
+    durable update (replaced only by updates that do not happen-before it, as on B: a drain's
+    update value — its newest pending write, or the word it leaves — is covered by the source
+    clause, so no drain disjunct is needed). Torn sources are updates before the crash (`u' < k`,
+    as Hb on B). -/
 def DurableImageStep (k : Nat) (img : Loc → Nat) (atomic : Bool := true) : Prop :=
   match atomic with
   | true => ∀ l, (∃ u r, run[u]? = some r ∧ UpdatesStep init run u l ∧
@@ -105,11 +108,13 @@ def DurableImageStep (k : Nat) (img : Loc → Nat) (atomic : Bool := true) : Pro
   | false => ∀ l, (∃ u r, run[u]? = some r ∧ UpdatesStep init run u l ∧ u < k ∧
             MayPersistStep init run u l k ∧
             TornOf (fun a => (a = init.durable l ∨ a = init.word l ∨
-              ∃ u' r', run[u']? = some r' ∧ UpdatesStep init run u' l ∧ MayPersistStep init run u' l k ∧
+              ∃ u' r', run[u']? = some r' ∧ UpdatesStep init run u' l ∧ u' < k ∧
+                MayPersistStep init run u' l k ∧
                 r'.updateValue (init.after (run.take u')) a) ∧
               ∀ us rs vs, run[us]? = some rs → MustPersistStep init run us l k →
-                rs.updateValue (init.after (run.take us)) vs → a = vs ∨ (∃ l', rs = .drainDev l') ∨
-                ∃ u' r', run[u']? = some r' ∧ UpdatesStep init run u' l ∧ MayPersistStep init run u' l k ∧
+                rs.updateValue (init.after (run.take us)) vs → a = vs ∨
+                ∃ u' r', run[u']? = some r' ∧ UpdatesStep init run u' l ∧ u' < k ∧
+                  MayPersistStep init run u' l k ∧
                   r'.updateValue (init.after (run.take u')) a ∧ ¬ StepHb run u' us) (img l)) ∨
          (TornOf (fun a => a = init.durable l) (img l) ∧
             ∀ u, UpdatesStep init run u l → u < k → MustPersistStep init run u l k → False) ∨
