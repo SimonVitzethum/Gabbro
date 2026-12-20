@@ -279,10 +279,10 @@ theorem devCache_mem_revoke {dom : Ctx → Domain} {run : Run}
             simp only [List.mem_singleton, Prod.mk.injEq] at h2
             obtain ⟨rfl, rfl, rfl, rfl⟩ := h2
             obtain ⟨x, hxmem, hxeq⟩ := List.any_eq_true.mp hgen.2
-            refine ⟨n, hnl, cf', cap', cell, by omega, ?_, rfl, rfl, hcell, hgen.1.symm, rfl, ?_, ?_,
+            refine ⟨n, hnl, c0, cap', cell, by omega, ?_, rfl, rfl, hcell, hgen.1.symm, rfl, ?_, ?_,
               fun f hf1 _ _ => by omega, fun k hk1 _ _ => by omega⟩
             · exact Or.inr (Or.inr (Or.inr (Or.inl ⟨df', authBy', shp', hgenx⟩)))
-            · exact mem_capCtxs_of_held hres n (by omega) cf' x hxmem
+            · exact mem_capCtxs_of_held hres n (by omega) c0 x hxmem
             · exact ⟨x, hxmem, beq_iff_eq.mp ((Bool.and_eq_true _ _).mp hxeq).1,
                 beq_iff_eq.mp ((Bool.and_eq_true _ _).mp hxeq).2⟩
           · have h2 := hhead
@@ -333,10 +333,10 @@ theorem devCache_mem_revoke {dom : Ctx → Domain} {run : Run}
             rw [if_pos hgen] at h2
             simp only [List.mem_singleton, Prod.mk.injEq] at h2
             obtain ⟨rfl, rfl, rfl, rfl⟩ := h2
-            refine ⟨n, hnl, cf', cap', cell, by omega, ?_, rfl, rfl, hcell, hgen.1.symm, rfl, ?_, ?_,
+            refine ⟨n, hnl, c0, cap', cell, by omega, ?_, rfl, rfl, hcell, hgen.1.symm, rfl, ?_, ?_,
               fun f hf1 _ _ => by omega, fun k hk1 _ _ => by omega⟩
             · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl hgenx))))
-            · exact mem_capCtxs_of_held hres n (by omega) cf' cap' hcapmem
+            · exact mem_capCtxs_of_held hres n (by omega) c0 cap' hcapmem
             · exact ⟨cap', hcapmem, rfl, rfl⟩
           · have h2 := hentry
             unfold State.loseEntries at h2
@@ -386,10 +386,10 @@ theorem devCache_mem_revoke {dom : Ctx → Domain} {run : Run}
             rw [if_pos hgen] at h2
             simp only [List.mem_singleton, Prod.mk.injEq] at h2
             obtain ⟨rfl, rfl, rfl, rfl⟩ := h2
-            refine ⟨n, hnl, cf', cap', cell, by omega, ?_, rfl, rfl, hcell, hgen.1.symm, rfl, ?_, ?_,
+            refine ⟨n, hnl, c0, cap', cell, by omega, ?_, rfl, rfl, hcell, hgen.1.symm, rfl, ?_, ?_,
               fun f hf1 _ _ => by omega, fun k hk1 _ _ => by omega⟩
             · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨df', hgenx⟩))))
-            · exact mem_capCtxs_of_held hres n (by omega) cf' cap' hcapmem
+            · exact mem_capCtxs_of_held hres n (by omega) c0 cap' hcapmem
             · exact ⟨cap', hcapmem, rfl, rfl⟩
           · have h2 := hentry
             unfold State.loseEntries at h2
