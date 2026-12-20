@@ -71,11 +71,14 @@ def Usable (s : State) (c : Ctx) (cap : Cap) : Prop :=
     (spawn once-per-start confinement is `Confinement`'s conjunct beside this one). Executable memory holds
     code only (kind data), never written; A runs only its code's instructions, never memory, so no written
     data is executed. Queued `devWrite` is checked exactly as a writing access and its drain as that write's
-    visibility: the pending handle must still name the live cell of its generation (extent, layout, width
-    end, non-executability), so a cached-translation device write after the cell ended (or drain of one
-    queued before the end) breaks memory safety incoherently exactly as coherently. From an admissible start
-    the creator field names every live cell's allocating context (`creator_live` in proofs), so its default
-    `0` at unallocated generations never satisfies the free clause for a live cell. -/
+    visibility: the pending handle must still be held usable by its context and name the live cell of its
+    generation (extent, layout, width end, non-executability), so a cached-translation device write after the
+    cell ended (or drain of one queued before the end) breaks memory safety incoherently exactly as coherently,
+    and so does a protect, revoke, free or quarantine of the writable handle between queueing and drain (a fresh
+    grant of it before the drain restores usability; B's drain clause reads loss and giving-back in index
+    order, so a second loss after a giving-back bars the drain with or without a happens-before path). From an
+    admissible start the creator field names every live cell's allocating context (`creator_live` in proofs),
+    so its default `0` at unallocated generations never satisfies the free clause for a live cell. -/
 def memorySafeAt (s : State) : Step → Prop
   | .alloc _ base size _ kind _ _ layout exec _ =>
       (∀ b cell, s.cells b = some cell → cell.state ≠ .freed → b + cell.size ≤ base ∨ base + size ≤ b) ∧
