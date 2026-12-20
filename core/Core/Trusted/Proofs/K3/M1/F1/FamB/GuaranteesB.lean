@@ -208,15 +208,6 @@ theorem f1_bGuarantees {M : CodeModel} {p : String} {head lbl ch : Nat} {qlab : 
         cases hcite
       · rw [heq] at hcite
         cases hcite
-    · intro i c m ch r a hi
-      rcases hform i _ hi with heq | ⟨dd, _rd, heq⟩ | ⟨cell, w, heq⟩ | ⟨m2, heq, -, -⟩ | heq |
-        ⟨pc, n, cell, w, sc, ds, heq, -⟩ | ⟨l0, v, heq⟩ | ⟨cell, w, heq⟩ | ⟨l, heq⟩ | ⟨l, heq⟩
-      · cases heq
-        exact hndf
-      all_goals cases heq
-    · intro d b hb
-      rw [hbudget d] at hb
-      cases hb
   · intro i d lim hlim
     rw [hmem d] at hlim
     cases hlim
