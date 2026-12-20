@@ -114,22 +114,22 @@ theorem mpEx_sw_false {i j : Nat} (h : Sw mpEx i j) : False := by
                     ⟨rfl, h2⟩ <;> cases h2
               | inr hpre =>
                   rcases hpre with ⟨_hlt, hp1 | hp2⟩ | hrv | hrv | hrv | hrv | hrv
-                  · obtain ⟨c, c', hs, e, _shp, _, hev, _hpre⟩ := hp1
+                  · obtain ⟨c, c', hs, e, _shp, hev, _hpre, _hcrash⟩ := hp1
                     rcases mpEx_event_cases hev with ⟨rfl, h2⟩ | ⟨rfl, h2⟩ | ⟨rfl, h2⟩ |
                       ⟨rfl, h2⟩ <;> cases h2
                   · obtain ⟨c, c', hs, c'', _shp, hev, _hpre⟩ := hp2
                     rcases mpEx_event_cases hev with ⟨rfl, h2⟩ | ⟨rfl, h2⟩ | ⟨rfl, h2⟩ |
                       ⟨rfl, h2⟩ <;> cases h2
-                  · obtain ⟨_, _, _, _, _, _, _, hev, -⟩ := hrv
-                    rcases mpEx_event_cases hev with ⟨rfl, h2⟩ | ⟨rfl, h2⟩ | ⟨rfl, h2⟩ |
-                      ⟨rfl, h2⟩ <;> cases h2
-                  · obtain ⟨_, _, _, _, _, hev, -⟩ := hrv
-                    rcases mpEx_event_cases hev with ⟨rfl, h2⟩ | ⟨rfl, h2⟩ | ⟨rfl, h2⟩ |
-                      ⟨rfl, h2⟩ <;> cases h2
                   · obtain ⟨_, _, _, _, _, _, _, _, hev, -⟩ := hrv
                     rcases mpEx_event_cases hev with ⟨rfl, h2⟩ | ⟨rfl, h2⟩ | ⟨rfl, h2⟩ |
                       ⟨rfl, h2⟩ <;> cases h2
-                  · obtain ⟨_, _, _, _, _, _, _, hev, -⟩ := hrv
+                  · obtain ⟨_, _, _, _, _, _, hev, -⟩ := hrv
+                    rcases mpEx_event_cases hev with ⟨rfl, h2⟩ | ⟨rfl, h2⟩ | ⟨rfl, h2⟩ |
+                      ⟨rfl, h2⟩ <;> cases h2
+                  · obtain ⟨_, _, _, _, _, _, _, _, _, hev, -⟩ := hrv
+                    rcases mpEx_event_cases hev with ⟨rfl, h2⟩ | ⟨rfl, h2⟩ | ⟨rfl, h2⟩ |
+                      ⟨rfl, h2⟩ <;> cases h2
+                  · obtain ⟨_, _, _, _, _, _, _, _, hev, -⟩ := hrv
                     rcases mpEx_event_cases hev with ⟨rfl, h2⟩ | ⟨rfl, h2⟩ | ⟨rfl, h2⟩ |
                       ⟨rfl, h2⟩ <;> cases h2
 
