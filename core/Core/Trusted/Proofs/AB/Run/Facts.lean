@@ -78,7 +78,7 @@ theorem started_origin (dom : Ctx → Domain) (run : Run) (c : Ctx) (hc : c ≠ 
       · have hmn : m = n := by omega
         subst hmn
         rw [List.getElem?_eq_getElem hnl]
-        exact ⟨hnc, hncw⟩
+        exact ⟨fun h => hnc (Option.some.inj h), fun h => hncw (Option.some.inj h)⟩
     cases hr : run[n] with
     | spawn c0 c' d =>
       by_cases hcc : c = c'
@@ -202,7 +202,7 @@ theorem ended_crash_origin (dom : Ctx → Domain) (run : Run) (c : Ctx)
 theorem spawner_origin (dom : Ctx → Domain) (run : Run) (c c' : Ctx)
     (hres : ∀ snap : Snap, .restore snap ∉ run) :
     ∀ n, n ≤ run.length → ((State.empty dom dR).after (run.take n)).spawner c' = some c →
-      ∃ k d, k < n ∧ run[k]? = some (.spawn c c' d) ∧ ∀ m, k < m → m < n → run[m]? ≠ some .crash := by
+      ∃ k d, k < n ∧ run[k]? = some (.spawn c c' d) ∧ ∀ m, k < m → m < n → run[m]? ≠ some .crash ∧ run[m]? ≠ some .crashWarm := by
   intro n
   induction n with
   | zero =>
@@ -213,15 +213,16 @@ theorem spawner_origin (dom : Ctx → Domain) (run : Run) (c c' : Ctx)
     intro hn h
     have hnl : n < run.length := by omega
     rw [after_succ _ run hnl] at h
-    have hext : ∀ k, (∀ m, k < m → m < n → run[m]? ≠ some .crash) → run[n] ≠ .crash →
-        ∀ m, k < m → m < n + 1 → run[m]? ≠ some .crash := by
-      intro k hk hnc m h1 h2 hm
+    have hext : ∀ k, (∀ m, k < m → m < n → run[m]? ≠ some .crash ∧ run[m]? ≠ some .crashWarm) →
+        run[n] ≠ .crash → run[n] ≠ .crashWarm →
+        ∀ m, k < m → m < n + 1 → run[m]? ≠ some .crash ∧ run[m]? ≠ some .crashWarm := by
+      intro k hk hnc hncw m h1 h2
       rcases Nat.lt_or_ge m n with hlt | hge
-      · exact hk m h1 hlt hm
+      · exact hk m h1 hlt
       · have hmn : m = n := by omega
         subst hmn
-        rw [List.getElem?_eq_getElem hnl] at hm
-        exact hnc (Option.some.inj hm)
+        rw [List.getElem?_eq_getElem hnl]
+        exact ⟨fun h => hnc (Option.some.inj h), fun h => hncw (Option.some.inj h)⟩
     cases hr : run[n] with
     | spawn c0 c'' d =>
       rw [hr] at h
@@ -233,8 +234,12 @@ theorem spawner_origin (dom : Ctx → Domain) (run : Run) (c c' : Ctx)
         exact ⟨n, d, by omega, by rw [List.getElem?_eq_getElem hnl, hr], fun m h1 h2 => absurd h2 (by omega)⟩
       · rw [if_neg hcc] at h'
         obtain ⟨k, d1, hk, hrk, hnk⟩ := ih (by omega) h'
-        exact ⟨k, d1, by omega, hrk, hext k hnk (by rw [hr]; intro h; cases h)⟩
+        exact ⟨k, d1, by omega, hrk, hext k hnk (by rw [hr]; intro h; cases h) (by rw [hr]; intro h; cases h)⟩
     | crash =>
+      rw [hr] at h
+      have h0 : (none : Option Ctx) = some c := h
+      cases h0
+    | crashWarm =>
       rw [hr] at h
       have h0 : (none : Option Ctx) = some c := h
       cases h0
@@ -242,6 +247,6 @@ theorem spawner_origin (dom : Ctx → Domain) (run : Run) (c c' : Ctx)
     | _ =>
       rw [hr] at h
       obtain ⟨k, d1, hk, hrk, hnk⟩ := ih (by omega) h
-      exact ⟨k, d1, by omega, hrk, hext k hnk (by rw [hr]; intro h; cases h)⟩
+      exact ⟨k, d1, by omega, hrk, hext k hnk (by rw [hr]; intro h; cases h) (by rw [hr]; intro h; cases h)⟩
 
 end Gabbro.Core.AB

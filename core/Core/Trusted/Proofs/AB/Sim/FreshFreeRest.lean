@@ -494,23 +494,26 @@ theorem freshFree_iff {dom : Ctx → Domain} {dur : Option (Nat × Nat)} {domB :
         · subst haL
           simp only [Execution.ofList] at ha
           rw [List.getElem?_append_right (by simp)] at ha
-          simp only [readStep, Nat.sub_self, List.getElem?_cons_zero, Option.some.injEq, reduceCtorEq] at ha
-          rcases ha with ha | ha <;> cases ha
+          simp only [readStep, Nat.sub_self, List.getElem?_cons_zero, Option.some.injEq, reduceCtorEq, or_false, false_or] at ha
         by_cases hbL : b = (readRun (State.empty dom dur) [] run).length
         · subst hbL
           simp only [Execution.ofList] at hb
           rw [List.getElem?_append_right (by simp)] at hb
-          simp only [readStep, Nat.sub_self, List.getElem?_cons_zero, Option.some.injEq, reduceCtorEq] at hb
-          rcases hb with hb | hb <;> cases hb
+          simp only [readStep, Nat.sub_self, List.getElem?_cons_zero, Option.some.injEq, reduceCtorEq, or_false, false_or] at hb
         · have ha' : (readRun (State.empty dom dur) [] run)[a]? =
               some (.alloc c₁ base s₁ g o₁ l₁ k₁ p₁ d₁ y₁ q₁) ∨
               (readRun (State.empty dom dur) [] run)[a]? =
               some (.allocFresh c₁ base s₁ g o₁ l₁ k₁ p₁ d₁ y₁ q₁ content₁) := by
             have hlt : a < (readRun (State.empty dom dur) [] run).length := by
               have hbound : a < (readRun (State.empty dom dur) [] run).length + 1 := by
-                have h2 := List.getElem?_eq_some_iff.mp ha
-                simp only [List.length_append, List.length_singleton] at h2
-                exact h2.1
+                simp only [Execution.ofList] at ha
+                rcases ha with ha | ha
+                · have h2 := List.getElem?_eq_some_iff.mp ha
+                  simp only [List.length_append, List.length_singleton] at h2
+                  exact h2.1
+                · have h2 := List.getElem?_eq_some_iff.mp ha
+                  simp only [List.length_append, List.length_singleton] at h2
+                  exact h2.1
               omega
             simp only [Execution.ofList] at ha
             rw [List.getElem?_append_left hlt] at ha
@@ -521,9 +524,14 @@ theorem freshFree_iff {dom : Ctx → Domain} {dur : Option (Nat × Nat)} {domB :
               some (.allocFresh c₂ base s₂ g o₂ l₂ k₂ p₂ d₂ y₂ q₂ content₂) := by
             have hlt : b < (readRun (State.empty dom dur) [] run).length := by
               have hbound : b < (readRun (State.empty dom dur) [] run).length + 1 := by
-                have h2 := List.getElem?_eq_some_iff.mp hb
-                simp only [List.length_append, List.length_singleton] at h2
-                exact h2.1
+                simp only [Execution.ofList] at hb
+                rcases hb with hb | hb
+                · have h2 := List.getElem?_eq_some_iff.mp hb
+                  simp only [List.length_append, List.length_singleton] at h2
+                  exact h2.1
+                · have h2 := List.getElem?_eq_some_iff.mp hb
+                  simp only [List.length_append, List.length_singleton] at h2
+                  exact h2.1
               omega
             simp only [Execution.ofList] at hb
             rw [List.getElem?_append_left hlt] at hb

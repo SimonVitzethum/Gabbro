@@ -142,7 +142,7 @@ theorem agree_spawnOnce {dom : Ctx → Domain} {run : Run} (h : Confinement (Sta
     obtain ⟨k, d, hkj, hrk, hnk⟩ := spawner_origin dom run c c' hres j (Nat.le_of_lt hk) hcf
     refine ⟨rfl, k, d, reading_at_step hrk, hkj, fun m h1 h2 hm => ?_⟩
     obtain ⟨hml, hme⟩ := reading_at hm
-    exact hnk m h1 h2 (by rw [List.getElem?_eq_getElem hml, readStep_crash_inv hme.symm])
+    exact (hnk m h1 h2).1 (by rw [List.getElem?_eq_getElem hml, readStep_crash_inv hme.symm])
 
 /-- The reading of a confined run that keeps outside clearance forces out no context of a declared device. -/
 theorem agree_spawnsConfined {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (h : Confinement (State.empty dom dR) run)
