@@ -88,9 +88,7 @@ theorem indep_memorySafe : IndependentLeg 0 := by
       | exact Or.inr rfl
       | exact Or.inl rfl
       | (constructor <;> first | (intro h; cases h; done) | (intro _ _; rfl))
-      | exact ⟨fun _ _ h => by cases h, fun _ h => by cases h, fun h => by cases h, by omega,
-          fun off ty w _ hl => ⟨secretLayout_pos off ty w hl, secretLayout_fits off ty w hl⟩,
-          fun _ _ hd => by cases hd⟩
+      | exact List.Mem.head _
 
 /-- A send resting on an answer that a newer one replaced breaks only TOCTOU freedom. -/
 theorem indep_toctou : IndependentLeg 1 := by
@@ -146,9 +144,7 @@ theorem indep_toctou : IndependentLeg 1 := by
       | exact Or.inr rfl
       | exact Or.inl rfl
       | (constructor <;> first | (intro h; cases h; done) | (intro _ _; rfl))
-      | exact ⟨fun _ _ h => by cases h, fun _ h => by cases h, fun h => by cases h, by omega,
-          fun off ty w _ hl => ⟨secretLayout_pos off ty w hl, secretLayout_fits off ty w hl⟩,
-          fun _ _ hd => by cases hd⟩
+      | exact List.Mem.head _
 
 /-- A context that ends holding a live cell breaks only leak freedom. -/
 theorem indep_leak : IndependentLeg 2 := by
@@ -260,9 +256,7 @@ theorem indep_downFlow : IndependentLeg 3 := by
       | exact Or.inr rfl
       | exact Or.inl rfl
       | (constructor <;> first | (intro h; cases h; done) | (intro _ _; rfl))
-      | exact ⟨fun _ _ h => by cases h, fun _ h => by cases h, fun h => by cases h, by omega,
-          fun off ty w _ hl => ⟨secretLayout_pos off ty w hl, secretLayout_fits off ty w hl⟩,
-          fun _ _ hd => by cases hd⟩
+      | exact List.Mem.head _
 
 /-- A read of a key cell as data breaks only cryptographic hygiene. -/
 theorem indep_crypto : IndependentLeg 4 := by
