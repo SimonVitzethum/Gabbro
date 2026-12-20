@@ -503,8 +503,9 @@ theorem updates_to_upd (hpre : ∀ i, i < evs.length → R[i]? = evs[i]?) (hfres
       refine ⟨?_, by rw [Bool.not_eq_true']; exact keepsIn_none_of (by rw [← hx, he]; rfl)⟩
       rw [Bool.or_eq_true]
       right
+      have hevE : evs[u]? = some (.drainDev l') := by rw [← hx]; exact he
       unfold drainedAt
-      rw [he]
+      rw [hevE]
       show (decide (l' = l) && (List.range u).any (fun w => match evs[w]? with
         | some (.devWrite _ e) => e.kind.writes && decide (e.loc = l) &&
             ((List.range u).all fun w' => match evs[w']? with
@@ -584,7 +585,7 @@ theorem updates_to_upd (hpre : ∀ i, i < evs.length → R[i]? = evs[i]?) (hfres
     have hevE : evs[u]? = some (.resetDev d) := by rw [← hx]; exact hevU
     rw [Bool.or_eq_true]
     left
-    simp only [updatesIn, hevE, setsIn, zeroesIn, faultsIn, Bool.false_or]
+    simp only [updatesIn, hevE, setsIn, zeroesIn, faultsIn, Bool.false_or, Bool.or_false]
     unfold resetZeroes
     apply List.any_eq_true.mpr
     refine ⟨base, List.mem_range.mpr (by omega), ?_⟩
@@ -717,10 +718,10 @@ theorem updates_of_in (hpre : ∀ i, i < evs.length → R[i]? = evs[i]?) {u : Na
                 | _ => true) &&
               ((List.range u).all fun k => !(decide (w < k) && consumesAt evs l k))) = true at hpred
             simp only [Bool.and_eq_true, decide_eq_true_eq] at hpred
-            have hwk := hpred.1
-            have hloc := hpred.2.1
-            have hmax := hpred.2.2.1
-            have hnoc := hpred.2.2.2
+            have hwk := hpred.1.1.1
+            have hloc := hpred.1.1.2
+            have hmax := hpred.1.2
+            have hnoc := hpred.2
             refine Or.inl (Or.inr ⟨l', w, hh, ee, by rw [hx, he], hdrain.1,
               (hpre w (hlt.trans hu)).trans hw2, hwk, hloc, hlt, ?_, ?_, ?_⟩)
             · intro w' h' e' hw1 hw2' hev hwk' hl'
@@ -771,4 +772,8 @@ theorem not_mine {c : Ctx} {e : Ev} (hc : e.ctx ≠ c) (hcr : isCrashEv e = fals
 theorem not_mine_hw {c : Ctx} {e : Ev} (hh : e.ofHw = true) (hcr : isCrashEv e = false) : ¬ Mine c e := by
   rintro (⟨_, h⟩ | h)
   · rw [hh] at h
+    cases h
+  · rw [hcr] at h
+    cases h
+
 end Gabbro.Core.AB
