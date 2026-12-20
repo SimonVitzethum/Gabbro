@@ -275,7 +275,6 @@ theorem agree_erasure_cells {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run 
     generalize run[k] = st
     intro hkout hgk
     rcases apply_written_keep _ st hkin with h' | ⟨c0, b, sz, lb, kd, p, du, ly, ex, shp, hst, hkeep, hb1, hb2⟩ |
-        ⟨c0, b, sz, lb, kd, p, du, ly, ex, shp, content, hst, hkeep, hb1, hb2⟩ |
         ⟨cz, e', hst, hz1, hz2⟩ | hst | ⟨hst, hnd⟩
     · exact absurd h' hkout
     · subst hst
@@ -286,17 +285,10 @@ theorem agree_erasure_cells {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run 
       exact Or.inl ⟨k, Or.inl (Or.inl ⟨_, _, _, _, _, _, _, _, _, _, shp, ev_of_run (dom := dom) (dR := dR) hgk, hb1, hb2, hnk⟩),
         by omega, by omega⟩
     · subst hst
-      have hnk : ¬ (readX dom dR run).KeepsAt k := by
-        intro hK
-        rw [(crypto_keepsAt_run_fresh hR hgk).mp hK] at hkeep
-        cases hkeep
-      exact Or.inl ⟨k, Or.inr (Or.inl ⟨_, _, _, _, _, _, _, _, _, _, shp, content, ev_of_run (dom := dom) (dR := dR) hgk, hb1, hb2, hnk⟩),
-        by omega, by omega⟩
-    · subst hst
       exact Or.inl ⟨k, Or.inl (Or.inr ⟨cz, toHandle e', ev_of_run (dom := dom) (dR := dR) hgk,
         covers_of_erase hR hgk hz1 hz2⟩), by omega, by omega⟩
     · subst hst
-      exact Or.inl ⟨k, Or.inr (Or.inr ⟨0, ev_of_run (dom := dom) (dR := dR) hgk, rfl⟩), by omega, by omega⟩
+      exact Or.inl ⟨k, Or.inr ⟨0, ev_of_run (dom := dom) (dR := dR) hgk, rfl⟩, by omega, by omega⟩
     · subst hst
       refine Or.inr ⟨⟨k, (crash_reading (dR := dR) (dom := dom)).mp hgk, by omega, by omega⟩, fun b n hd hin => ?_⟩
       have hdr : ((State.empty dom dR).after (run.take k)).durRegion = some (b, n) :=
