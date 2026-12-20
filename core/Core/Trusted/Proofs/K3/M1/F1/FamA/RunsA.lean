@@ -411,7 +411,7 @@ theorem cstep_f1_class {code : Code} {decl : Decl} {K Ls Ch : Nat}
         by_cases hcd : c = d
         · subst hcd
           simp only [afterOutside, upd, eq_self_iff_true, if_true, Ctl.init]
-          exact ⟨True.intro, True.intro, True.intro, True.intro, True.intro, True.intro, True.intro, True.intro⟩
+          exact ⟨True.intro, True.intro, True.intro, True.intro, True.intro, True.intro, True.intro, True.intro, True.intro⟩
         · simp only [afterOutside, upd, if_neg hcd]
           exact hctlInv c r
       · refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨d, rfl⟩))))))))
