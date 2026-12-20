@@ -26,7 +26,8 @@ theorem pSessC_sessionIf : ∀ ch, (Decl.ofText p_sessC).session ch =
     exact pSessC_decl
   · simp only [hch, ↓reduceIte]
     have hdl : declLines p_sessC = pSessCD := pSessC_text.1
-    simp only [Decl.ofText, hdl, pSessCD, List.foldl_cons, List.foldl_nil]
+    simp only [Decl.ofText, hdl, pSessCD, m1RowDecls_eq, List.cons_append, List.nil_append,
+      List.foldl_cons, List.foldl_nil]
     simp only [show ¬ ((0 : Nat) = ch) by omega, ↓reduceIte]
 
 /-- The declarations of `p_sessC`: every field at its default. -/
@@ -50,8 +51,8 @@ theorem pSessC_declSess : (∀ c, (Decl.ofText p_sessC).outside c = false) ∧
   have hdl : declLines p_sessC = pSessCD := pSessC_text.1
   refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_,
     ?_, ?_, ?_, ?_, ?_, ?_⟩ <;>
-    simp only [Decl.ofText, hdl, domainsOfText, labelOfText, durableOfText, pSessCD,
-      List.foldl_cons, List.foldl_nil, List.any_cons, List.any_nil, List.all_cons, List.all_nil,
+    simp only [Decl.ofText, hdl, domainsOfText, labelOfText, durableOfText, pSessCD, m1RowDecls_eq,
+      List.cons_append, List.nil_append, List.foldl_cons, List.foldl_nil, List.any_cons, List.any_nil, List.all_cons, List.all_nil,
       List.filterMap_cons, List.filterMap_nil, Bool.false_or, Bool.or_false, Bool.false_eq_true,
       ite_false] <;>
     first
@@ -62,7 +63,7 @@ theorem pSessC_declSess : (∀ c, (Decl.ofText p_sessC).outside c = false) ∧
 
 /-- The `SessFactsOut` of `p_sessC` under an `elaborateText` model. -/
 theorem sessFactsOut_p_sessC {M : CodeModel} (hE : M.elaborate = elaborateText) :
-    SessFactsOut M p_sessC := by
+    SessFactsOut M p_sessC pSessCD.length := by
   obtain ⟨hout, hclear, hlevel, hqlab, hdet, hf, hrand, hends, hterm, hexp, hpriv, hguess,
     hproto, hreach, hshare, hbudget, hmem, hhold, hconst, hrecover, hrelease, hswitches,
     hdeviceDecl, -, hdomains, -⟩ := pSessC_declSess
@@ -78,11 +79,15 @@ theorem sessFactsOut_p_sessC {M : CodeModel} (hE : M.elaborate = elaborateText) 
   · rw [pSessC_instr hE]; rfl
   · intro pc hpc
     rw [pSessC_instr hE]
-    simp only [show ¬ (pc = 4) by omega, show ¬ (pc = 5) by omega, show ¬ (pc = 6) by omega,
-      show ¬ (pc = 7) by omega, show ¬ (pc = 8) by omega, ↓reduceIte]
+    simp only [show ¬ (pc = pSessCD.length) by omega,
+      show ¬ (pc = pSessCD.length + 1) by omega, show ¬ (pc = pSessCD.length + 2) by omega,
+      show ¬ (pc = pSessCD.length + 3) by omega, show ¬ (pc = pSessCD.length + 4) by omega,
+      ↓reduceIte]
   · intro pc hpc
     rw [pSessC_instr hE]
-    simp only [show ¬ (pc = 4) by omega, show ¬ (pc = 5) by omega, show ¬ (pc = 6) by omega,
-      show ¬ (pc = 7) by omega, show ¬ (pc = 8) by omega, ↓reduceIte]
+    simp only [show ¬ (pc = pSessCD.length) by omega,
+      show ¬ (pc = pSessCD.length + 1) by omega, show ¬ (pc = pSessCD.length + 2) by omega,
+      show ¬ (pc = pSessCD.length + 3) by omega, show ¬ (pc = pSessCD.length + 4) by omega,
+      ↓reduceIte]
 
 end Gabbro.Core.Goal.M1.Session2

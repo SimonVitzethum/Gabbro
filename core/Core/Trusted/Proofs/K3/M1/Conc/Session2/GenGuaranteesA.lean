@@ -23,14 +23,14 @@ open Gabbro.Core.Axiomatic
 
 /-- A per-step predicate proved at every event of a generalised session run
     holds on the emitted run. -/
-theorem allSteps_reaches_sessGen {M : CodeModel} {txt : String} {outFirst : Bool}
-    (F : SessGenFacts outFirst M txt) {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
+theorem allSteps_reaches_sessGen {M : CodeModel} {txt : String} {base : Nat} {outFirst : Bool}
+    (F : SessGenFacts outFirst base M txt) {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
     {P : State → Step → Prop}
-    (hP : ∀ {u e v}, SessGenInv outFirst u → CStep (M.code txt) (M.decl txt) h u e v →
-      SessGenInv outFirst v ∧ AllSteps u.ref (CEv.emit e) P) :
-    ∀ {s : CSys} {es : List (Option CEv)} {u : CSys}, SessGenInv outFirst s →
+    (hP : ∀ {u e v}, SessGenInv outFirst base u → CStep (M.code txt) (M.decl txt) h u e v →
+      SessGenInv outFirst base v ∧ AllSteps u.ref (CEv.emit e) P) :
+    ∀ {s : CSys} {es : List (Option CEv)} {u : CSys}, SessGenInv outFirst base s →
     ReachesBy (CStep (M.code txt) (M.decl txt) h) s es u →
-    SessGenInv outFirst u ∧ AllSteps s.ref (emitted CEv.emit es) P := by
+    SessGenInv outFirst base u ∧ AllSteps s.ref (emitted CEv.emit es) P := by
   intro s es u hs hr
   induction hr with
   | refl s =>
@@ -47,8 +47,8 @@ theorem allSteps_reaches_sessGen {M : CodeModel} {txt : String} {outFirst : Bool
 /-- The question `0` is asked at most once unanswered in a generalised
     session run: the ask step stands at the head address, where nothing was
     asked in this start. -/
-theorem askOnceRun_sessGen {M : CodeModel} {txt : String} {outFirst : Bool}
-    (F : SessGenFacts outFirst M txt) {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
+theorem askOnceRun_sessGen {M : CodeModel} {txt : String} {base : Nat} {outFirst : Bool}
+    (F : SessGenFacts outFirst base M txt) {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
     {es : List (Option CEv)} {u : CSys}
     (hr : ReachesBy (CStep (M.code txt) (M.decl txt) h) (M.init txt) es u) :
     AskOnceRun (M.start txt) (emitted CEv.emit es) := by
@@ -122,8 +122,8 @@ theorem askOnceRun_sessGen {M : CodeModel} {txt : String} {outFirst : Bool}
 
 /-- Ask provenance in a generalised session run: an ask cites no answer, and
     the question was asked at most once unanswered when it is asked. -/
-theorem askProvenance_sessGen {M : CodeModel} {txt : String} {outFirst : Bool}
-    (F : SessGenFacts outFirst M txt) {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
+theorem askProvenance_sessGen {M : CodeModel} {txt : String} {base : Nat} {outFirst : Bool}
+    (F : SessGenFacts outFirst base M txt) {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
     {es : List (Option CEv)} {u : CSys}
     (hr : ReachesBy (CStep (M.code txt) (M.decl txt) h) (M.init txt) es u) :
     AskProvenance (M.start txt) (emitted CEv.emit es) := by
@@ -194,8 +194,8 @@ theorem askProvenance_sessGen {M : CodeModel} {txt : String} {outFirst : Bool}
 
 /-- The A guarantees conjunct of `GabbroGoal` for the generalised session
     body: every run keeps every guarantee. -/
-theorem k3m1_sessGenFam_aGuarantees {M : CodeModel} {txt : String} {outFirst : Bool}
-    (F : SessGenFacts outFirst M txt) :
+theorem k3m1_sessGenFam_aGuarantees {M : CodeModel} {txt : String} {base : Nat} {outFirst : Bool}
+    (F : SessGenFacts outFirst base M txt) :
     ∀ h, M.rowsHold txt h → h.faults = false → h.cpuFaults = false →
     ∀ {es u}, ReachesBy (M.step txt h) (M.init txt) es u → M.AGuarantees txt h es := by
   intro h _ hf hc es u hr
