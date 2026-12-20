@@ -99,14 +99,14 @@ theorem cover_iff {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR
           · subst hnn
             rw [hn'] at hn
             exact (Ev.alloc.inj (Option.some.inj hn)).2.2.1.symm
-          · exact (reading_freshGen _ run dom n n' _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ (fun _ => 0) (fun _ => 0) hnn (Or.inl hn) (Or.inl hn')).elim
+          · exact (reading_freshGen _ run dom (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic) n n' _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ (fun _ => 0) (fun _ => 0) hnn (Or.inl hn) (Or.inl hn')).elim
         · by_cases hnn : n = n'
           · subst hnn
             rw [hn'] at hn
             cases hn
           · have hn2 : (readX dom dR run).event n = some (.allocFresh c'' via.loc size via.gen
                 o lb kd p du ly shp2 cv) := hn
-            exact (reading_freshGen _ run dom n n' _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ cv (fun _ => 0) hnn (Or.inr hn2) (Or.inl hn')).elim
+            exact (reading_freshGen _ run dom (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic) n n' _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ cv (fun _ => 0) hnn (Or.inr hn2) (Or.inl hn')).elim
       · have hn' : (readX dom dR run).event n' = some (.allocFresh c' via.loc cell.size via.gen cell.owner cell.label
             (toCellKind cell.kind cell.exec) cell.purpose du' cell.layout shp' cv') := by
           show (readRun (State.empty dom dR) [] run)[n']? = _
@@ -116,14 +116,14 @@ theorem cover_iff {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR
           · subst hnn
             rw [hn'] at hn
             cases hn
-          · exact (reading_freshGen _ run dom n n' _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ (fun _ => 0) cv' hnn (Or.inl hn) (Or.inr hn')).elim
+          · exact (reading_freshGen _ run dom (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic) n n' _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ (fun _ => 0) cv' hnn (Or.inl hn) (Or.inr hn')).elim
         · by_cases hnn : n = n'
           · subst hnn
             rw [hn'] at hn
             exact (Ev.allocFresh.inj (Option.some.inj hn)).2.2.1.symm
           · have hn2 : (readX dom dR run).event n = some (.allocFresh c'' via.loc size via.gen
                 o lb kd p du ly shp2 cv) := hn
-            exact (reading_freshGen _ run dom n n' _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ cv cv' hnn (Or.inr hn2) (Or.inr hn')).elim
+            exact (reading_freshGen _ run dom (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic) n n' _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ cv cv' hnn (Or.inr hn2) (Or.inr hn')).elim
     exact ⟨cell, hcell, h1, by rw [← hsz]; exact h2⟩
 
 end Gabbro.Core.AB

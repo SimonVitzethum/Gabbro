@@ -424,7 +424,8 @@ theorem freshFree_append_resetDev {dom : Ctx → Domain} {dur : Option (Nat × N
 /-- Fresh content and pending device writes agree on A and on the reading, by induction on the
     run from the empty start. -/
 theorem freshFree_iff {dom : Ctx → Domain} {dur : Option (Nat × Nat)} {domB : Ctx → Nat} (run : Run)
-    (hs : MemorySafe (State.empty dom dur) run) (l : Loc) :
+    (hs : MemorySafe (State.empty dom dur) run)
+    (hres : ∀ snap : Snap, .restore snap ∉ run) (l : Loc) :
     (l ∈ ((State.empty dom dur).after run).freshFree ↔
       (Execution.ofList (readRun (State.empty dom dur) [] run) domB dur).FreshIn
         (readRun (State.empty dom dur) [] run).length l) ∧
@@ -472,11 +473,52 @@ theorem freshFree_iff {dom : Ctx → Domain} {dur : Option (Nat × Nat)} {domB :
       rfl
     have hfres : FreshGen (Execution.ofList (readRun (State.empty dom dur) [] run ++
         [readStep ((State.empty dom dur).after run) (readRun (State.empty dom dur) [] run) r]) domB dur) := by
-      have h := reading_freshGen (dR := dur) (State.empty dom dur) (run ++ [r]) dom
-      rwa [readRun_snoc] at h
+      by_cases hr : ∃ snap : Snap, r = .restore snap
+      · obtain ⟨snap, rfl⟩ := hr
+        intro a b c₁ c₂ base s₁ s₂ g o₁ o₂ l₁ l₂ k₁ k₂ p₁ p₂ d₁ d₂ y₁ y₂ q₁ q₂ content₁ content₂ hne ha hb
+        by_cases haL : a = (readRun (State.empty dom dur) [] run).length
+        · subst haL
+          rw [List.getElem?_append_right (by simp)] at ha
+          simp only [readStep] at ha
+          rcases ha with ha | ha <;> cases ha
+        by_cases hbL : b = (readRun (State.empty dom dur) [] run).length
+        · subst hbL
+          rw [List.getElem?_append_right (by simp)] at hb
+          simp only [readStep] at hb
+          rcases hb with hb | hb <;> cases hb
+        · have hlen : (readRun (State.empty dom dur) [] run).length ≤ a ∨ a < (readRun (State.empty dom dur) [] run).length := Nat.le_or_lt _ _
+          have ha' : (readRun (State.empty dom dur) [] run)[a]? =
+              some (.alloc c₁ base s₁ g o₁ l₁ k₁ p₁ d₁ y₁ q₁) ∨
+              (readRun (State.empty dom dur) [] run)[a]? =
+              some (.allocFresh c₁ base s₁ g o₁ l₁ k₁ p₁ d₁ y₁ q₁ content₁) := by
+            have hlt : a < (readRun (State.empty dom dur) [] run).length := by
+              by_contra hcon
+              have : (readRun (State.empty dom dur) [] run).length ≤ a := Nat.le_of_not_lt hcon
+              omega
+            rw [List.getElem?_append_left hlt] at ha
+            exact ha
+          have hb' : (readRun (State.empty dom dur) [] run)[b]? =
+              some (.alloc c₂ base s₂ g o₂ l₂ k₂ p₂ d₂ y₂ q₂) ∨
+              (readRun (State.empty dom dur) [] run)[b]? =
+              some (.allocFresh c₂ base s₂ g o₂ l₂ k₂ p₂ d₂ y₂ q₂ content₂) := by
+            have hlt : b < (readRun (State.empty dom dur) [] run).length := by
+              by_contra hcon
+              have : (readRun (State.empty dom dur) [] run).length ≤ b := Nat.le_of_not_lt hcon
+              omega
+            rw [List.getElem?_append_left hlt] at hb
+            exact hb
+          exact reading_freshGenG (State.empty dom dur) run dom hres a b c₁ c₂ base s₁ s₂ g o₁ o₂ l₁ l₂ k₁ k₂ p₁ p₂ d₁ d₂ y₁ y₂ q₁ q₂ content₁ content₂ hne ha' hb'
+      · have hres' : ∀ snap : Snap, .restore snap ∉ run ++ [r] := by
+          intro snap hmem
+          rcases List.mem_append.mp hmem with hm | hm
+          · exact hres snap hm
+          · simp only [List.mem_singleton] at hm
+            exact hr ⟨snap, hm.symm⟩
+        have h := reading_freshGen (dR := dur) (State.empty dom dur) (run ++ [r]) dom hres'
+        rwa [readRun_snoc] at h
     have herase : EraseCreatedBound dur (readRun (State.empty dom dur) [] run ++
         [readStep ((State.empty dom dur).after run) (readRun (State.empty dom dur) [] run) r]) domB
-      (readRun (State.empty dom dur) [] run).length := eraseCreatedBound_append hs
+      (readRun (State.empty dom dur) [] run).length := eraseCreatedBound_append hs hfres
     have hevlen : (Execution.ofList (readRun (State.empty dom dur) [] run ++
         [readStep ((State.empty dom dur).after run) (readRun (State.empty dom dur) [] run) r]) domB dur).event
         (readRun (State.empty dom dur) [] run).length =

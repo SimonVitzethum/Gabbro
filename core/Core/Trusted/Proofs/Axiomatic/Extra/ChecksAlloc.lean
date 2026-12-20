@@ -349,5 +349,5 @@ theorem storesWithinLabel_of (h : writesFit evs = true) : StoresWithinLabel (Exe
                exact hthis)
           · exfalso
             exact hnone j size owner l kind purpose st ⟨hji, Or.inl ⟨c, dur, ly, shp, hja⟩, hcells, hst⟩
-        | _ => cases hallocOf
+        | _ => simp only [isAllocOf, Bool.false_eq_true] at hallocOf
 
