@@ -16,6 +16,61 @@ open Gabbro.Core.Axiomatic
 
 variable {dR : Option (Nat × Nat)}
 
+theorem drainedAt_of_newest {evs : List Ev} {l l' w u : Nat} {h : Handle} {e : Event}
+    (hu : evs[u]? = some (.drainDev l')) (hl : l' = l)
+    (hew : evs[w]? = some (.devWrite h e)) (hww : e.kind.writes = true) (hloc : e.loc = l)
+    (hltw : w < u)
+    (hnewest : ∀ w' h' e', w < w' → w' < u → evs[w']? = some (.devWrite h' e') →
+      e'.kind.writes = true → e'.loc ≠ l)
+    (hnodrain : ∀ k, w < k → k < u → evs[k]? ≠ some (.drainDev l))
+    (hnocrash : ∀ k, w < k → k < u → evs[k]? ≠ some .crash) :
+    drainedAt evs l u = true := by
+  unfold drainedAt
+  rw [hu, hl, decide_eq_true rfl, Bool.true_and]
+  apply List.any_eq_true.mpr
+  refine ⟨w, List.mem_range.mpr hltw, ?_⟩
+  rw [hew]
+  rw [Bool.and_eq_true, Bool.and_eq_true, Bool.and_eq_true]
+  refine ⟨hww, decide_eq_true hloc, ?_, ?_⟩
+  · apply List.all_eq_true.mpr
+    intro w' hw'
+    have hw'v : w' < u := List.mem_range.mp hw'
+    cases hcase : evs[w']? with
+    | none => rfl
+    | some x' =>
+      rw [hcase]
+      cases x' with
+      | devWrite h' e' =>
+        show (!(decide (w < w') && e'.kind.writes && decide (e'.loc = l)) = true)
+        by_cases hlt : w < w'
+        · by_cases hw2 : e'.kind.writes = true
+          · by_cases hl2 : e'.loc = l
+            · exact absurd hl2 (hnewest w' h' e' hlt hw'v hcase hw2)
+            · simp only [decide_eq_false hl2, Bool.and_false, Bool.not_false]
+          · have hf : e'.kind.writes = false := by
+              cases hkw : e'.kind.writes with
+              | false => rfl
+              | true => exact absurd hkw hw2
+            simp only [hf, Bool.false_and, Bool.not_false]
+        · simp only [decide_eq_false hlt, Bool.false_and, Bool.not_false]
+      | _ => rfl
+  · apply List.all_eq_true.mpr
+    intro k hk
+    have hkv : k < u := List.mem_range.mp hk
+    by_cases hlt : w < k
+    · cases hcase : evs[k]? with
+      | none => simp only [consumesAt, hcase, Bool.and_false, Bool.not_false]
+      | some x' =>
+        cases x' with
+        | drainDev l'' =>
+          by_cases hl2 : l'' = l
+          · subst hl2
+            exact absurd hcase (hnodrain k hlt hkv)
+          · simp only [consumesAt, hcase, decide_eq_false hl2, Bool.and_false, Bool.not_false]
+        | crash => exact absurd hcase (hnocrash k hlt hkv)
+        | _ => simp only [consumesAt, hcase, Bool.and_false, Bool.not_false]
+    · simp only [decide_eq_false hlt, Bool.false_and, Bool.not_false]
+
 theorem reading_mca {dom : Ctx → Domain} {run : Run} (outside : Ctx → Bool)
     (hfwd : ∀ i j, Hb (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR) i j → i < j) :
     (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR).MultiCopyAtomic outside := by
@@ -31,7 +86,7 @@ theorem reading_mca {dom : Ctx → Domain} {run : Run} (outside : Ctx → Bool)
     have hvl : v < (readRun (State.empty dom dR) [] (run.take j)).length := by rw [hlen]; exact hvj
     have hP := lastWhere_none hnone v hvl
     have hpre := prefix_get (dR := dR) (dom' := dom) hjl
-    rcases hvW with ⟨h', e', a', d', hv', hw', hl'⟩ | ⟨l', w, hh, ee, hv', hl'eq, hew, hww, hlw, hltw⟩
+    rcases hvW with ⟨h', e', a', d', hv', hw', hl'⟩ | ⟨l', w, hh, ee, hv', hl'eq, hew, hww, hlw, hltw, hnewest, hnodrain, hnocrash⟩
     · have hvpre : (readRun (State.empty dom dR) [] (run.take j))[v]? = some (.access h' e' a' d') := by
         rw [← hpre v hvl]
         exact hv'
@@ -70,20 +125,11 @@ theorem reading_mca {dom : Ctx → Domain} {run : Run} (outside : Ctx → Bool)
         rw [← hpre v hvl]
         exact hv'
       have hD : drainedAt (readRun (State.empty dom dR) [] (run.take j)) e.loc v = true := by
-        unfold drainedAt
-        rw [hvpre]
-        show (decide (l' = e.loc) && (List.range v).any (fun w => match (readRun (State.empty dom dR) [] (run.take j))[w]? with
-          | some (.devWrite _ ee) => ee.kind.writes && decide (ee.loc = e.loc) | _ => false)) = true
-        rw [hl'eq, decide_eq_true rfl, Bool.true_and]
-        apply List.any_eq_true.mpr
-        refine ⟨w, List.mem_range.mpr hltw, ?_⟩
-        have hwev : (readRun (State.empty dom dR) [] (run.take j))[w]? = some (.devWrite hh ee) := by
-          rw [← hpre w (hltw.trans hvl)]
-          exact hew
-        rw [hwev]
-        show (ee.kind.writes && decide (ee.loc = e.loc)) = true
-        rw [hww, decide_eq_true hlw]
-        rfl
+        exact drainedAt_of_newest hvpre hl'eq (by rw [← hpre w (hltw.trans hvl)]; exact hew) hww hlw hltw
+          (fun w' h' e' hlt hw'v hev hw2 => hnewest w' h' e' hlt hw'v
+            (by rw [hpre w' (hw'v.trans hvl)]; exact hev) hw2)
+          (fun k hlt hkv hkev => hnodrain k hlt hkv (by rw [hpre k (hkv.trans hvl)]; exact hkev))
+          (fun k hlt hkv hkev => hnocrash k hlt hkv (by rw [hpre k (hkv.trans hvl)]; exact hkev))
       refine Classical.byContradiction fun hnc => ?_
       have hS : survivesIn (readRun (State.empty dom dR) [] (run.take j)) e.loc v = true := by
         apply survivesIn_iff.mpr
@@ -132,7 +178,7 @@ theorem reading_mca {dom : Ctx → Domain} {run : Run} (outside : Ctx → Bool)
       have hvl : v < (readRun (State.empty dom dR) [] (run.take j)).length := by rw [hlen]; exact hvj'
       have hP := hmax v hlt hvl
       have hpre := prefix_get (dR := dR) (dom' := dom) hjl
-      rcases hwr with ⟨h', e', a', d', hv', hw', hl'⟩ | ⟨l', w, hh, ee, hv', hl'eq, hew, hww, hlw, hltw⟩
+      rcases hwr with ⟨h', e', a', d', hv', hw', hl'⟩ | ⟨l', w, hh, ee, hv', hl'eq, hew, hww, hlw, hltw, hnewest, hnodrain, hnocrash⟩
       · have hvpre : (readRun (State.empty dom dR) [] (run.take j))[v]? = some (.access h' e' a' d') := by
           rw [← hpre v hvl]
           exact hv'
@@ -170,20 +216,11 @@ theorem reading_mca {dom : Ctx → Domain} {run : Run} (outside : Ctx → Bool)
           rw [← hpre v hvl]
           exact hv'
         have hD : drainedAt (readRun (State.empty dom dR) [] (run.take j)) e.loc v = true := by
-          unfold drainedAt
-          rw [hvpre]
-          show (decide (l' = e.loc) && (List.range v).any (fun w => match (readRun (State.empty dom dR) [] (run.take j))[w]? with
-            | some (.devWrite _ ee) => ee.kind.writes && decide (ee.loc = e.loc) | _ => false)) = true
-          rw [hl'eq, decide_eq_true rfl, Bool.true_and]
-          apply List.any_eq_true.mpr
-          refine ⟨w, List.mem_range.mpr hltw, ?_⟩
-          have hwev : (readRun (State.empty dom dR) [] (run.take j))[w]? = some (.devWrite hh ee) := by
-            rw [← hpre w (hltw.trans hvl)]
-            exact hew
-          rw [hwev]
-          show (ee.kind.writes && decide (ee.loc = e.loc)) = true
-          rw [hww, decide_eq_true hlw]
-          rfl
+          exact drainedAt_of_newest hvpre hl'eq (by rw [← hpre w (hltw.trans hvl)]; exact hew) hww hlw hltw
+            (fun w' h' e' hlt hw'v hev hw2 => hnewest w' h' e' hlt hw'v
+              (by rw [hpre w' (hw'v.trans hvl)]; exact hev) hw2)
+            (fun k hlt hkv hkev => hnodrain k hlt hkv (by rw [hpre k (hkv.trans hvl)]; exact hkev))
+            (fun k hlt hkv hkev => hnocrash k hlt hkv (by rw [hpre k (hkv.trans hvl)]; exact hkev))
         have hS : survivesIn (readRun (State.empty dom dR) [] (run.take j)) e.loc v = true := by
           apply survivesIn_iff.mpr
           right
