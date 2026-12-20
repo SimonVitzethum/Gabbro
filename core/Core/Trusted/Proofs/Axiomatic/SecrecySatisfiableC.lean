@@ -689,10 +689,139 @@ theorem answersCurrentB_erfuellbar :
   refine ⟨fun x => x = witBX, witCode, hwZero, witOutside, ?_, ?_⟩
   · intro x hx c evs u sh i e rest ins w t' hout hev hderiv howed hins hemit j hj
     subst hx
-    sorry
+    have hc1 : c ≠ 1 := by
+      intro hcc
+      subst hcc
+      change witOutside 1 = false at hout
+      cases hout
+    by_cases hc0 : c = 0
+    · subst hc0
+      obtain rfl : evs = witBEv0 := witBEventsOf0 hev
+      cases hderiv with
+      | here _ =>
+        obtain rfl : ins = .pick 0 1 := (Option.some.inj hins).symm
+        cases hemit
+      | silent dm0 w0 _ hins0 _ _ hsub =>
+        obtain rfl : ins = .pick 0 1 := (Option.some.inj hins0).symm
+        cases hsub with
+        | here _ => cases howed
+        | silent _ _ h1 _ _ _ _ => cases h1
+        | tick _ _ _ hsub2 =>
+          cases hsub2 with
+          | here _ => cases howed
+          | silent _ _ h1 _ _ _ _ => cases h1
+          | touch ht1 ht2 hsub3 =>
+            obtain rfl := Option.some.inj ht1
+            cases hsub3 with
+            | here hthread =>
+              -- Intended path: `u` is the control after the pick's tick and touch, `sh` the shadow
+              -- after the pick step over the planted grant (shape answer `0`).
+              have hdeps : (sh.at u.pc).deps ins (fun m => ((u.msg m).map Prod.fst).toList) = [0] := by
+                have hins2 : ins = .store 0 2 3 .rlx 0 0 none :=
+                  (Option.some.inj hins).symm
+                subst hins2
+                rfl
+              rw [hdeps] at hj
+              have hj0 : j = 0 := List.mem_singleton.mp hj
+              subst hj0
+              refine Or.inr ⟨1, witBMsg, rfl, rfl, ?_⟩
+              intro r msg hr hev2 _
+              by_cases hr0 : r = 0
+              · subst hr0
+                have h2 : msg = witBMsg := by
+                  have h3 := Option.some.inj hev2
+                  exact (Ev.recv.inj h3).2.symm ▸ rfl
+                omega
+              · have hlt : r < 7 := by omega
+                interval_cases r
+                · exact absurd hr0 (by decide)
+                · simp only [witBX, Execution.ofList, List.getElem?_cons_succ,
+                    List.getElem?_cons_zero] at hev2
+                  cases hev2
+                · simp only [witBX, Execution.ofList, List.getElem?_cons_succ,
+                    List.getElem?_cons_zero] at hev2
+                  cases hev2
+                · simp only [witBX, Execution.ofList, List.getElem?_cons_succ,
+                    List.getElem?_cons_zero] at hev2
+                  cases hev2
+            | silent _ _ _ hins3 hsil3 _ _ => cases hsil3
+            | emit _ _ _ _ _ => cases howed
+            | tick ht1 _ _ _ => cases ht1
+            | touch ht1 _ _ _ => cases ht1
+          | emit _ _ hem _ _ => cases hem
+        | emit _ _ hem _ _ => cases hem
+      | emit _ _ hem _ _ => cases hem
+      | tick ht1 _ _ _ => cases ht1
+    · have hev0 : evs = [] := witBEventsOfNe hc0 hc1 hev
+      subst hev0
+      cases hderiv with
+      | here _ => cases hderiv
+      | silent _ _ _ _ _ _ hsub =>
+        cases hsub with
+        | here _ => cases howed
+        | silent _ _ h1 _ _ _ _ => cases h1
+        | tick _ _ _ hsub2 =>
+          cases hsub2 with
+          | silent _ _ h1 _ _ _ _ => cases h1
+          | tick _ _ _ _ => cases howed
+          | touch _ _ hsub3 =>
+            cases hsub3 with
+            | silent _ _ _ hins3 hsil3 _ _ => cases hsil3
+            | tick ht1 _ _ _ => cases ht1
+            | touch ht1 _ _ _ => cases ht1
+            | emit _ _ hem _ _ => cases hem
+        | touch ht1 ht2 _ =>
+          obtain rfl := Option.some.inj ht1
+          cases ht2
+        | emit _ _ hem _ _ => cases hem
   · intro x hx c evs u sh i rest shp hout hev hderiv howed hins j hj
     subst hx
-    sorry
+    have hc1 : c ≠ 1 := by
+      intro hcc
+      subst hcc
+      change witOutside 1 = false at hout
+      cases hout
+    by_cases hc0 : c = 0
+    · subst hc0
+      obtain rfl : evs = witBEv0 := witBEventsOf0 hev
+      cases hderiv with
+      | silent _ _ _ _ _ _ hsub =>
+        cases hsub with
+        | silent _ _ h1 _ _ _ _ => cases h1
+        | tick _ _ _ hsub2 =>
+          cases hsub2 with
+          | silent _ _ h1 _ _ _ _ => cases h1
+          | touch _ _ hsub3 =>
+            cases hsub3 with
+            | silent _ _ _ hins3 hsil3 _ _ => cases hsil3
+            | emit _ _ _ _ _ => cases howed
+            | tick ht1 _ _ _ => cases ht1
+            | touch ht1 _ _ _ => cases ht1
+          | emit _ _ hem _ _ => cases hem
+        | emit _ _ hem _ _ => cases hem
+      | emit _ _ hem _ _ => cases hem
+      | tick ht1 _ _ _ => cases ht1
+    · have hev0 : evs = [] := witBEventsOfNe hc0 hc1 hev
+      subst hev0
+      cases hderiv with
+      | silent _ _ _ _ _ _ hsub =>
+        cases hsub with
+        | here _ => cases howed
+        | silent _ _ h1 _ _ _ _ => cases h1
+        | tick _ _ _ hsub2 =>
+          cases hsub2 with
+          | silent _ _ h1 _ _ _ _ => cases h1
+          | tick _ _ _ _ => cases howed
+          | touch _ _ hsub3 =>
+            cases hsub3 with
+            | silent _ _ _ hins3 hsil3 _ _ => cases hsil3
+            | tick ht1 _ _ _ => cases ht1
+            | touch ht1 _ _ _ => cases ht1
+            | emit _ _ hem _ _ => cases hem
+        | touch ht1 ht2 _ =>
+          obtain rfl := Option.some.inj ht1
+          cases ht2
+        | emit _ _ hem _ _ => cases hem
 
 /-- The allocator pinning is satisfiable: two empty executions make no allocation requests. -/
 theorem sameAllocatorChoices_erfuellbar :
