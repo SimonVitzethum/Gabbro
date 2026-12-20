@@ -238,7 +238,7 @@ theorem holds_to_held {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
     · rw [Option.some.inj hrs]
       show _ ∈ (if c = c then _ else _)
       rw [if_pos rfl]
-      exact List.mem_map.mpr ⟨via, hv, if_pos rfl⟩
+      exact List.mem_map.mpr ⟨via, hv, if_pos ⟨rfl, rfl⟩⟩
   · obtain ⟨_, hst⟩ := reading_at (hes : (readRun (State.empty dom dR) [] run)[s]? = _)
     obtain ⟨hrr, hhs⟩ := readStep_preempt_inv hst.symm
     rw [hhs] at hm3
