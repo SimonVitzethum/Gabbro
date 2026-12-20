@@ -1,7 +1,7 @@
 module
 
 public import Core.Trusted.Proofs.AB.Inv.Snoc
-public import Core.Trusted.Proofs.AB.Inv.VisStep
+public import Core.Trusted.Reading
 
 /-
   How the update a read sees moves when an event is appended to the events read so far: an event that neither
@@ -249,5 +249,8 @@ theorem snoc_crash_durable {evs : List Ev} (hcov : CovInv evs) (l : Loc) :
   unfold durableUpdate
   rw [length_snoc, lastWhere_succ, effIn_last_false (evs := evs) (e := .crash) (l := l) (Or.inl rfl) (by unfold drainedAt; rw [get_snoc_eq]), Bool.false_and]
   exact lastWhere_congr fun v hv => by rw [effIn_snoc hcov hv, persistedIn_snoc hcov rfl hv]
+
+/-- The label, owner and kind A records for a cell, as B reads them. -/
+def cellKey (cell : Cell) : Nat × Nat × CellKind := (cell.label, cell.owner, toCellKind cell.kind cell.exec)
 
 end Gabbro.Core.AB
