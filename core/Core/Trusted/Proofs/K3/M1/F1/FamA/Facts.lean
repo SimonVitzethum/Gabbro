@@ -235,23 +235,23 @@ theorem f1_blind_false_of_os_zero {p : String} (hos : osOfText p = 0) :
   rfl
 
 theorem pDet_rowsOf {M : CodeModel} (hE : ∀ q, M.elaborate q = elaborateText q) :
-    M.rowsOf p_det = [7, 3, 18] := by
+    M.rowsOf p_det = [7, 3, 18, 29] := by
   simp only [CodeModel.rowsOf, pDet_text.2.1]
 
 theorem pShare_rowsOf {M : CodeModel} (hE : ∀ q, M.elaborate q = elaborateText q) :
-    M.rowsOf p_share = [7, 3, 18] := by
+    M.rowsOf p_share = [7, 3, 18, 29] := by
   simp only [CodeModel.rowsOf, pShare_text.2.1]
 
 theorem pSecret_rowsOf {M : CodeModel} (hE : ∀ q, M.elaborate q = elaborateText q) :
-    M.rowsOf p_secret = [7, 3, 18] := by
+    M.rowsOf p_secret = [7, 3, 18, 29] := by
   simp only [CodeModel.rowsOf, pSecret_text.2.1]
 
 theorem pFault_rowsOf {M : CodeModel} (hE : ∀ q, M.elaborate q = elaborateText q) :
-    M.rowsOf p_fault = [7, 18] := by
+    M.rowsOf p_fault = [7, 18, 29] := by
   simp only [CodeModel.rowsOf, pFault_text.2.1]
 
 theorem pBlind_rowsOf {M : CodeModel} (hE : ∀ q, M.elaborate q = elaborateText q) :
-    M.rowsOf p_blind = [5, 15, 7, 3, 18] := by
+    M.rowsOf p_blind = [5, 15, 7, 3, 18, 29] := by
   simp only [CodeModel.rowsOf, pBlind_text.2.1]
 
 /-- Rows `7` and `3` of the fault-free F1 programs hold only of fault-free hardware. -/
@@ -275,11 +275,7 @@ theorem f1_hw_witness (bf bb : Bool) : ∃ h, h.PlatformOk ∧ h.faults = bf ∧
     persistAtomic8 := true, blindHost := bb, specWindow := 0,
     imageIntact := true, freshRandom := true, fair := true } with hhdef
   have hplat : h.PlatformOk := by
-    refine ⟨hh0, ⟨9, by decide, rfl⟩, fun _ _ _ => Nat.zero_lt_one, rfl, ?_⟩
-    intro tl x
-    show tl.foldl (fun acc p => acc + p.2) 0 + x.2 ≤ (tl ++ [x]).foldl (fun acc p => acc + p.2) 0
-    rw [List.foldl_append]
-    exact Nat.le_refl _
+    exact ⟨hh0, ⟨9, by decide, rfl⟩, fun _ _ _ => Nat.zero_lt_one⟩
   refine ⟨h, hplat, rfl, rfl, rfl, rfl, ?_, rfl, rfl, rfl⟩
   refine ⟨fun _ _ _ _ _ _ _ _ _ _ _ _ _ _ => rfl, fun _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ => rfl, rfl⟩
 
