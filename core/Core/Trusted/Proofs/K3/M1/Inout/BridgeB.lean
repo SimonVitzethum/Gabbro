@@ -58,6 +58,10 @@ theorem k3m1_inoutFam_execsAB {M : CodeModel} {txt : String} {base : Nat}
   obtain ⟨es, u, hr, hxeq⟩ := hx
   subst hxeq
   obtain ⟨hfaults, hcpu⟩ := F.rowsFF h hrows
+  have hstable : h.stableHw = true := hrows.1 29 (by
+    show 29 ∈ rowsOfText txt
+    simp only [rowsOfText]
+    exact List.mem_append_left _ (List.mem_append_right _ List.mem_cons_self))
   have hag : RunGuarantees (M.decl txt) (M.start txt) (emitted CEv.emit es) h :=
     (k3m1_inoutFam_aGuarantees F h hrows hfaults hcpu hr).1
   have hexec : ExecutionOf (M.code txt) h (M.decl txt).outside (M.decl txt).device
@@ -66,7 +70,7 @@ theorem k3m1_inoutFam_execsAB {M : CodeModel} {txt : String} {base : Nat}
         (durableOfText txt)) :=
     AB.aRunsAreBExecutions (M.code txt) (M.decl txt) h (M.initDom txt)
       (durableOfText txt) es u hr hag
-  obtain ⟨-, -, hallowed⟩ := a_class_inout F hfaults hcpu (inoutInv_init F) hr
+  obtain ⟨-, -, hallowed⟩ := a_class_inout F hfaults hcpu hstable (inoutInv_init F) hr
   refine ⟨hexec, rfl, ?_, ?_, ?_, ?_⟩
   · intro i c m hi
     have hR : (AB.readRun (M.start txt) [] (emitted CEv.emit es))[i]? =

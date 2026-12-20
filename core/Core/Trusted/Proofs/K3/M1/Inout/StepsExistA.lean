@@ -19,7 +19,7 @@ open Gabbro.Core.Axiomatic
 
 /-- The acting step at an instruction, from its execution. -/
 theorem act_step_of_exec {M : CodeModel} {txt : String} {base : Nat}
-    (F : InoutFacts M txt base) {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
+    (F : InoutFacts M txt base) {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false) (hstable : h.stableHw = true)
     {u : CSys} (hu : InoutInv base u) {ins : Instr} {r : Option Step} {l : Ctl}
     (hinstr : (M.code txt).instr (u.ctl 0).pc = some ins)
     (hexec : Exec h u.ref 0 ((u.ctl 0).atJoin (M.code txt))
@@ -49,7 +49,7 @@ theorem act_step_of_exec {M : CodeModel} {txt : String} {base : Nat}
         u.timeline ++ [(0, (applyOpt u.ref r).dom 0,
           h.dur ins (u.uarch (h.timingCell (u.ref.dom 0))) (ctlView (u.ctl 0) ins))]⟩ :=
     CStep.act (not_codeFinal_inout F hu) (F.outsideF 0) hstarted0 (hu.1.2.1 0) hinstr hexec
-  refine ⟨_, hstep, (cstep_inout_class F hf hc hu hstep).1, rfl⟩
+  refine ⟨_, hstep, (cstep_inout_class F hf hc hstable hu hstep).1, rfl⟩
 
 /-- The register and label facts of an invariant control at the join. -/
 theorem atJoinFacts {M : CodeModel} {txt : String} {base : Nat} {u : CSys}
@@ -78,7 +78,7 @@ theorem atJoinFacts {M : CodeModel} {txt : String} {base : Nat} {u : CSys}
 
 /-- The ask step of the ask-once family from the head address. -/
 theorem ask_step_inout {M : CodeModel} {txt : String} {base : Nat}
-    (F : InoutFacts M txt base) {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
+    (F : InoutFacts M txt base) {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false) (hstable : h.stableHw = true)
     {u : CSys} (hu : InoutInv base u) (hpc : (u.ctl 0).pc = base) :
     ∃ d cell w v, CStep (M.code txt) (M.decl txt) h u
       (some (.act 0 (some (.ask 0 0)) true d cell w false)) v ∧
@@ -90,7 +90,7 @@ theorem ask_step_inout {M : CodeModel} {txt : String} {base : Nat}
     (h.dur (.ask 0) (u.uarch (h.timingCell (u.ref.dom 0))) (ctlView (u.ctl 0) (.ask 0)))
     u.wallTimeline 0
   rw [(atJoinFacts hu).1] at hexec
-  obtain ⟨v, hstep, hinv, hpcv⟩ := act_step_of_exec F hf hc hu hinstr hexec
+  obtain ⟨v, hstep, hinv, hpcv⟩ := act_step_of_exec F hf hc hstable hu hinstr hexec
   refine ⟨_, _, _, v, hstep, hinv, ?_⟩
   rw [hpcv]
   show ((u.ctl 0).atJoin (M.code txt)).pc + 1 = base + 1
@@ -99,7 +99,7 @@ theorem ask_step_inout {M : CodeModel} {txt : String} {base : Nat}
 
 /-- The take step of the ask-once family from the loop head. -/
 theorem take_step_inout {M : CodeModel} {txt : String} {base : Nat}
-    (F : InoutFacts M txt base) {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
+    (F : InoutFacts M txt base) {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false) (hstable : h.stableHw = true)
     {u : CSys} (hu : InoutInv base u) (hpc : (u.ctl 0).pc = base + 1) :
     ∃ d cell w v, CStep (M.code txt) (M.decl txt) h u
       (some (.act 0 none false d cell w true)) v ∧
@@ -110,7 +110,7 @@ theorem take_step_inout {M : CodeModel} {txt : String} {base : Nat}
   have hexec := @Exec.take h u.ref 0 ((u.ctl 0).atJoin (M.code txt))
     (h.dur (.take 1 0) (u.uarch (h.timingCell (u.ref.dom 0)))
       (ctlView (u.ctl 0) (.take 1 0))) u.wallTimeline 1 0
-  obtain ⟨v, hstep, hinv, hpcv⟩ := act_step_of_exec F hf hc hu hinstr hexec
+  obtain ⟨v, hstep, hinv, hpcv⟩ := act_step_of_exec F hf hc hstable hu hinstr hexec
   refine ⟨_, _, _, v, hstep, hinv, ?_⟩
   rw [hpcv]
   show ((u.ctl 0).atJoin (M.code txt)).pc + 1 = base + 2
@@ -119,7 +119,7 @@ theorem take_step_inout {M : CodeModel} {txt : String} {base : Nat}
 
 /-- The payload-read step of the ask-once family. -/
 theorem msgPayload_step_inout {M : CodeModel} {txt : String} {base : Nat}
-    (F : InoutFacts M txt base) {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
+    (F : InoutFacts M txt base) {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false) (hstable : h.stableHw = true)
     {u : CSys} (hu : InoutInv base u) (hpc : (u.ctl 0).pc = base + 2) :
     ∃ d cell w v, CStep (M.code txt) (M.decl txt) h u
       (some (.act 0 none false d cell w false)) v ∧
@@ -130,7 +130,7 @@ theorem msgPayload_step_inout {M : CodeModel} {txt : String} {base : Nat}
   have hexec := @Exec.msgPayload h u.ref 0 ((u.ctl 0).atJoin (M.code txt))
     (h.dur (.msgPayload 2 1) (u.uarch (h.timingCell (u.ref.dom 0)))
       (ctlView (u.ctl 0) (.msgPayload 2 1))) u.wallTimeline 2 1
-  obtain ⟨v, hstep, hinv, hpcv⟩ := act_step_of_exec F hf hc hu hinstr hexec
+  obtain ⟨v, hstep, hinv, hpcv⟩ := act_step_of_exec F hf hc hstable hu hinstr hexec
   refine ⟨_, _, _, v, hstep, hinv, ?_⟩
   rw [hpcv]
   show ((u.ctl 0).atJoin (M.code txt)).pc + 1 = base + 3
@@ -139,7 +139,7 @@ theorem msgPayload_step_inout {M : CodeModel} {txt : String} {base : Nat}
 
 /-- The send step of the ask-once family. -/
 theorem send_step_inout {M : CodeModel} {txt : String} {base : Nat}
-    (F : InoutFacts M txt base) {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
+    (F : InoutFacts M txt base) {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false) (hstable : h.stableHw = true)
     {u : CSys} (hu : InoutInv base u) (hpc : (u.ctl 0).pc = base + 3) :
     ∃ vv d cell w v, CStep (M.code txt) (M.decl txt) h u
       (some (.act 0 (some (.send 0 ⟨0, 0, vv⟩ 0 false none)) true d cell w false)) v ∧
@@ -156,7 +156,7 @@ theorem send_step_inout {M : CodeModel} {txt : String} {base : Nat}
   rw [hregA0, hlabA0, hlabA2, hrelA2, hctlLabA] at hexec
   simp only [Bool.false_and, Bool.false_eq_true, ↓reduceIte, joinLabel_zero_zero,
     authMsg] at hexec
-  obtain ⟨v, hstep, hinv, hpcv⟩ := act_step_of_exec F hf hc hu hinstr hexec
+  obtain ⟨v, hstep, hinv, hpcv⟩ := act_step_of_exec F hf hc hstable hu hinstr hexec
   refine ⟨(u.ctl 0).reg 2, _, _, _, v, hstep, hinv, ?_, hu.2.2.2.1.2.1⟩
   have haj := ctl_atJoin_fields (hu.2.2.2.1).2.2.2.2.2.2.2.1 (M.code txt)
   rw [hpcv]
@@ -165,7 +165,7 @@ theorem send_step_inout {M : CodeModel} {txt : String} {base : Nat}
 
 /-- The jump step of the ask-once family. -/
 theorem jump_step_inout {M : CodeModel} {txt : String} {base : Nat}
-    (F : InoutFacts M txt base) {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
+    (F : InoutFacts M txt base) {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false) (hstable : h.stableHw = true)
     {u : CSys} (hu : InoutInv base u) (hpc : (u.ctl 0).pc = base + 4) :
     ∃ d cell w v, CStep (M.code txt) (M.decl txt) h u
       (some (.act 0 none false d cell w false)) v ∧
@@ -176,12 +176,12 @@ theorem jump_step_inout {M : CodeModel} {txt : String} {base : Nat}
   have hexec := @Exec.jump h u.ref 0 ((u.ctl 0).atJoin (M.code txt))
     (h.dur (.jump (base + 1)) (u.uarch (h.timingCell (u.ref.dom 0)))
       (ctlView (u.ctl 0) (.jump (base + 1)))) u.wallTimeline (base + 1)
-  obtain ⟨v, hstep, hinv, hpcv⟩ := act_step_of_exec F hf hc hu hinstr hexec
+  obtain ⟨v, hstep, hinv, hpcv⟩ := act_step_of_exec F hf hc hstable hu hinstr hexec
   exact ⟨_, _, _, v, hstep, hinv, hpcv⟩
 
 /-- The environment receive step of the ask-once family. -/
 theorem recv_step_inout {M : CodeModel} {txt : String} {base : Nat}
-    (F : InoutFacts M txt base) {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
+    (F : InoutFacts M txt base) {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false) (hstable : h.stableHw = true)
     {u : CSys} (hu : InoutInv base u) {m : Msg} (hl : m.label = 0)
     (hp : m.payload < 2 ^ 64) :
     ∃ v, CStep (M.code txt) (M.decl txt) h u (some (.env (.recv 0 m))) v ∧
@@ -199,7 +199,7 @@ theorem recv_step_inout {M : CodeModel} {txt : String} {base : Nat}
       ⟨Step.apply u.ref (.recv 0 m), afterOutside (M.code txt) (.recv 0 m) u.ctl,
         u.uarch, u.timeline⟩ :=
     CStep.env hout
-  refine ⟨_, hstep, (cstep_inout_class F hf hc hu hstep).1, rfl⟩
+  refine ⟨_, hstep, (cstep_inout_class F hf hc hstable hu hstep).1, rfl⟩
 
 /-- The environment crash step of the ask-once family. -/
 theorem crash_step_inout {M : CodeModel} {txt : String} {base : Nat}

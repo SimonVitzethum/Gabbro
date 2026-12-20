@@ -135,12 +135,12 @@ theorem readRun_inout_form {s : State} {rs : Run} (hallow : ∀ r ∈ rs, Allowe
 /-- The read run of a trace of the ask-once family is secret-free at every level: its
     receipts carry label `0`, which flows everywhere, and it holds no access. -/
 theorem readOf_secretsZero_inout {M : CodeModel} {txt : String} {base : Nat}
-    (F : InoutFacts M txt base) {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
+    (F : InoutFacts M txt base) {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false) (hstable : h.stableHw = true)
     (ℓ : Nat) {tr : List (Option CEv × CSys)}
     (htr : Trace (M.step txt h) (M.init txt) tr) :
     (M.readOf txt tr).SecretsZero (M.decl txt).outside (M.decl txt).clearance ℓ := by
   obtain ⟨v, hreach⟩ := trace_reachesBy_inout htr
-  obtain ⟨-, -, hallowed⟩ := a_class_inout F hf hc (inoutInv_init F) hreach
+  obtain ⟨-, -, hallowed⟩ := a_class_inout F hf hc hstable (inoutInv_init F) hreach
   have hform : ∀ ev ∈ AB.readRun (M.start txt) [] (emitted CEv.emit (tr.map Prod.fst)),
       InoutReadForm ev :=
     fun ev hev => readRun_inout_form hallowed hev
@@ -170,14 +170,14 @@ theorem readOf_secretsZero_inout {M : CodeModel} {txt : String} {base : Nat}
 
 /-- Secrecy over machine A for the ask-once family, by the identity pairing. -/
 theorem k3m1_inoutFam_secureA {M : CodeModel} {txt : String} {base : Nat}
-    (F : InoutFacts M txt base) {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
+    (F : InoutFacts M txt base) {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false) (hstable : h.stableHw = true)
     (ℓ : Nat) : M.SecureA txt h ℓ := by
   intro tr htr
-  refine ⟨tr, htr, readOf_secretsZero_inout F hf hc ℓ htr, (fun i a b ha hb _ => congrArg Prod.snd (Option.some.inj (ha.symm.trans hb))), rfl, rfl, rfl, rfl, rfl, ?_, ?_⟩
+  refine ⟨tr, htr, readOf_secretsZero_inout F hf hc hstable ℓ htr, (fun i a b ha hb _ => congrArg Prod.snd (Option.some.inj (ha.symm.trans hb))), rfl, rfl, rfl, rfl, rfl, ?_, ?_⟩
   · intro z hz hzi
     obtain ⟨suf, hsuf⟩ := hzi
     subst hsuf
-    exact ⟨tr ++ suf, hz, ⟨suf, rfl⟩, readOf_secretsZero_inout F hf hc ℓ hz, (fun i a b ha hb _ => congrArg Prod.snd (Option.some.inj (ha.symm.trans hb))), rfl, rfl,
+    exact ⟨tr ++ suf, hz, ⟨suf, rfl⟩, readOf_secretsZero_inout F hf hc hstable ℓ hz, (fun i a b ha hb _ => congrArg Prod.snd (Option.some.inj (ha.symm.trans hb))), rfl, rfl,
       rfl, rfl, rfl⟩
   · intro z hz hzi
     obtain ⟨suf, hsuf⟩ := hzi

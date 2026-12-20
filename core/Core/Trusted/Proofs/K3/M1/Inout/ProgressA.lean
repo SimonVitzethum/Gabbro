@@ -21,7 +21,7 @@ open Gabbro.Core.Axiomatic
 /-- An acting step from an invariant state of the ask-once family is the instruction
     at its address, with its visibility. -/
 theorem act_form_inout {M : CodeModel} {txt : String} {base : Nat}
-    (F : InoutFacts M txt base) {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
+    (F : InoutFacts M txt base) {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false) (hstable : h.stableHw = true)
     {u : CSys} (hu : InoutInv base u) {e : Option CEv} {v : CSys}
     (hs : CStep (M.code txt) (M.decl txt) h u e v)
     {c : Ctx} {r : Option Step} {vv : Bool} {d cell w : Nat} {rd : Bool}
@@ -32,10 +32,10 @@ theorem act_form_inout {M : CodeModel} {txt : String} {base : Nat}
       ((u.ctl 0).pc = base + 3 ∧ (∃ vv2, r = some (.send 0 ⟨0, 0, vv2⟩ 0 false none)) ∧
         vv = true) ∨
       ((u.ctl 0).pc = base + 4 ∧ r = none ∧ vv = false)) := by
-  obtain ⟨-, hev, -⟩ := cstep_inout_class F hf hc hu hs
+  obtain ⟨-, hev, -⟩ := cstep_inout_class F hf hc hstable hu hs
   rw [he] at hev
   rcases hev with hcase | hcase | hcase | hcase | hcase | hcase | hcase | hcase | hcase |
-    hcase | hcase
+    hcase | hcase | hcase | hcase
   · obtain ⟨_, _, _, h1, hpc⟩ := hcase
     simp only [Option.some.injEq, CEv.act.injEq] at h1
     obtain ⟨hc0, hr, hvv, -, -, -, -⟩ := h1
@@ -67,10 +67,14 @@ theorem act_form_inout {M : CodeModel} {txt : String} {base : Nat}
     simp only [Option.some.injEq, reduceCtorEq] at h1
   · obtain ⟨_, h1⟩ := hcase
     simp only [Option.some.injEq, reduceCtorEq] at h1
+  · obtain ⟨_, h1⟩ := hcase
+    simp only [Option.some.injEq, reduceCtorEq] at h1
+  · obtain ⟨_, _, h1⟩ := hcase
+    simp only [Option.some.injEq, reduceCtorEq] at h1
 
 /-- The address after an acting step of context `0` in the ask-once family. -/
 theorem act_pc_next_inout {M : CodeModel} {txt : String} {base : Nat}
-    (F : InoutFacts M txt base) {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
+    (F : InoutFacts M txt base) {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false) (hstable : h.stableHw = true)
     {u : CSys} (hu : InoutInv base u) {e : Option CEv} {v : CSys}
     (hs : CStep (M.code txt) (M.decl txt) h u e v)
     {r : Option Step} {vv : Bool} {d cell w : Nat} {rd : Bool}
@@ -81,7 +85,7 @@ theorem act_pc_next_inout {M : CodeModel} {txt : String} {base : Nat}
     ((u.ctl 0).pc = base + 3 → (v.ctl 0).pc = base + 4) ∧
     ((u.ctl 0).pc = base + 4 → (v.ctl 0).pc = base + 1) := by
   have haj := ctl_atJoin_fields hu.2.2.2.1.2.2.2.2.2.2.2.1 (M.code txt)
-  obtain ⟨-, hform⟩ := act_form_inout F hf hc hu hs he
+  obtain ⟨-, hform⟩ := act_form_inout F hf hc hstable hu hs he
   cases hs with
   | act hfin hout hstarted hended hinstr hexec =>
     have hc0 := inout_ctx_eq_zero hu hstarted
@@ -124,7 +128,7 @@ theorem act_pc_next_inout {M : CodeModel} {txt : String} {base : Nat}
 /-- A step that is not an act of context `0` and not a crash does not move its
     address. -/
 theorem pc_preserved_inout {M : CodeModel} {txt : String} {base : Nat}
-    (F : InoutFacts M txt base) {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
+    (F : InoutFacts M txt base) {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false) (hstable : h.stableHw = true)
     {u : CSys} (hu : InoutInv base u) {e : Option CEv} {v : CSys}
     (hs : CStep (M.code txt) (M.decl txt) h u e v)
     (hnoact : ∀ r vv d cell w rd, e ≠ some (.act 0 r vv d cell w rd))
@@ -136,39 +140,42 @@ theorem pc_preserved_inout {M : CodeModel} {txt : String} {base : Nat}
     subst hc0
     exact absurd rfl (hnoact _ _ _ _ _ _)
   | env houtStep =>
-    rcases outsideStep_inout_class F hf hu.1 houtStep with
-      (⟨c, m, rfl, hc0, -, -⟩ | rfl | ⟨l, rfl⟩ | ⟨l, rfl⟩)
+    rcases outsideStep_inout_class F hf hstable hu.1 houtStep with
+      (⟨c, m, rfl, hc0, -, -⟩ | rfl | ⟨l, rfl⟩ | ⟨l, rfl⟩ | ⟨d, rfl⟩)
     · subst hc0
       rfl
     · exact absurd rfl hnocrash
     · rfl
     · rfl
+    · rfl
   | spec hfin hout hstarted hended hpcEq hwin htrans => rfl
   | noise htouches => rfl
   | glitch hfin hcpu hout hstarted hended =>
-    rw [hc] at hcpu
-    cases hcpu
+    rcases hcpu with h | h
+    · rw [hc] at h; cases h
+    · rw [hstable] at h; cases h
+  | clockJump _ => rfl
 
 /-- Context `0` is enabled in every invariant state of the ask-once family. -/
 theorem enabled_inout {M : CodeModel} {txt : String} {base : Nat}
-    (F : InoutFacts M txt base) {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
+    (F : InoutFacts M txt base) {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false) (hstable : h.stableHw = true)
     {u : CSys} (hu : InoutInv base u) : Enabled (M.code txt) (M.decl txt) h u 0 := by
   obtain (hpc | hpc | hpc | hpc | hpc) := hu.2.1
-  · obtain ⟨d, cell, w, v, hstep, -, -⟩ := ask_step_inout F hf hc hu hpc
+  · obtain ⟨d, cell, w, v, hstep, -, -⟩ := ask_step_inout F hf hc hstable hu hpc
     exact ⟨some (.ask 0 0), true, d, cell, w, false, v, hstep⟩
-  · obtain ⟨d, cell, w, v, hstep, -, -⟩ := take_step_inout F hf hc hu hpc
+  · obtain ⟨d, cell, w, v, hstep, -, -⟩ := take_step_inout F hf hc hstable hu hpc
     exact ⟨none, false, d, cell, w, true, v, hstep⟩
-  · obtain ⟨d, cell, w, v, hstep, -, -⟩ := msgPayload_step_inout F hf hc hu hpc
+  · obtain ⟨d, cell, w, v, hstep, -, -⟩ := msgPayload_step_inout F hf hc hstable hu hpc
     exact ⟨none, false, d, cell, w, false, v, hstep⟩
-  · obtain ⟨vv, d, cell, w, v, hstep, -, -, -⟩ := send_step_inout F hf hc hu hpc
+  · obtain ⟨vv, d, cell, w, v, hstep, -, -, -⟩ := send_step_inout F hf hc hstable hu hpc
     exact ⟨some (.send 0 ⟨0, 0, vv⟩ 0 false none), true, d, cell, w, false, v, hstep⟩
-  · obtain ⟨d, cell, w, v, hstep, -, -⟩ := jump_step_inout F hf hc hu hpc
+  · obtain ⟨d, cell, w, v, hstep, -, -⟩ := jump_step_inout F hf hc hstable hu hpc
     exact ⟨none, false, d, cell, w, false, v, hstep⟩
 
 /-- The next act of a fair infinite run of the ask-once family, at the address the
     run stood at. -/
 theorem next_act_pc_inout {M : CodeModel} {txt : String} {base : Nat}
-    (F : InoutFacts M txt base) {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
+    (F : InoutFacts M txt base) {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false) (hstable : h.stableHw = true)
     {state : Nat → CSys} {label : Nat → Option CEv}
     (hinf : IsInfRun (M.code txt) (M.decl txt) h (M.init txt) state label)
     (hfair : FairRun (M.code txt) (M.decl txt) h state label)
@@ -198,7 +205,7 @@ theorem next_act_pc_inout {M : CodeModel} {txt : String} {base : Nat}
               rw [← hmdef]
               omega
             exact Nat.find_min hex hlt ⟨by omega, ⟨r, vv, d, cell, w, rd, heq⟩⟩
-          exact pc_preserved_inout F hf hc (hinv_all b) hstep hnoact
+          exact pc_preserved_inout F hf hc hstable (hinv_all b) hstep hnoact
             (hcrash b (by omega))
         · rw [hwait]
       rw [hsteppc]
@@ -214,6 +221,10 @@ theorem k3m1_inoutFam_progresses {M : CodeModel} {txt : String} {base : Nat}
       FairRun (M.code txt) (M.decl txt) h state label →
       M.Progresses txt state label := by
   obtain ⟨hf, -⟩ := F.rowsFF h hrows
+  have hstable : h.stableHw = true := hrows.1 29 (by
+    show 29 ∈ rowsOfText txt
+    simp only [rowsOfText]
+    exact List.mem_append_left _ (List.mem_append_right _ List.mem_cons_self))
   intro state label hinf hfair htail n c hstarted _ _ _
   obtain ⟨N, hN⟩ := htail
   have hinv_all : ∀ m, InoutInv base (state m) := by
@@ -224,20 +235,20 @@ theorem k3m1_inoutFam_progresses {M : CodeModel} {txt : String} {base : Nat}
       exact inoutInv_init F
     | succ m ih =>
       rcases hinf.2 m with hstep | ⟨-, hwait⟩
-      · exact (cstep_inout_class F hf hcpu ih hstep).1
+      · exact (cstep_inout_class F hf hcpu hstable ih hstep).1
       · rw [hwait]
         exact ih
   have hc0 : c = 0 := inout_ctx_eq_zero (hinv_all n) hstarted
   subst hc0
   have henabled : ∀ n0, ∃ m, n0 ≤ m ∧ Enabled (M.code txt) (M.decl txt) h (state m) 0 :=
-    fun n0 => ⟨n0, Nat.le_refl n0, enabled_inout F hf hcpu (hinv_all n0)⟩
+    fun n0 => ⟨n0, Nat.le_refl n0, enabled_inout F hf hcpu hstable (hinv_all n0)⟩
   have hcrash : ∀ k, N ≤ k → label k ≠ some (.env .crash) :=
     fun k hk => (hN k hk).2.2
   set a := max n N with hadef
   have hna : n ≤ a := Nat.le_max_left n N
   have hNa : N ≤ a := Nat.le_max_right n N
   obtain ⟨m1, ham1, hact1, hpc1⟩ :=
-    next_act_pc_inout F hf hcpu hinf hfair hinv_all henabled hcrash a hNa
+    next_act_pc_inout F hf hcpu hstable hinf hfair hinv_all henabled hcrash a hNa
   obtain ⟨r1, vv1, d1, cell1, w1, _rd1, hlab1⟩ := hact1
   have hstep1 : CStep (M.code txt) (M.decl txt) h (state m1)
       (some (.act 0 r1 vv1 d1 cell1 w1 _rd1)) (state (m1 + 1)) := by
@@ -245,8 +256,8 @@ theorem k3m1_inoutFam_progresses {M : CodeModel} {txt : String} {base : Nat}
     · rwa [hlab1] at hstep
     · rw [hwait] at hlab1
       cases hlab1
-  have hpcnext1 := act_pc_next_inout F hf hcpu (hinv_all m1) hstep1 rfl
-  obtain ⟨-, hform1⟩ := act_form_inout F hf hcpu (hinv_all m1) hstep1 rfl
+  have hpcnext1 := act_pc_next_inout F hf hcpu hstable (hinv_all m1) hstep1 rfl
+  obtain ⟨-, hform1⟩ := act_form_inout F hf hcpu hstable (hinv_all m1) hstep1 rfl
   rw [hpc1] at hform1
   have hpcamax : ((state a).ctl 0).pc = base ∨ ((state a).ctl 0).pc = base + 1 ∨
       ((state a).ctl 0).pc = base + 2 ∨ ((state a).ctl 0).pc = base + 3 ∨
@@ -258,7 +269,7 @@ theorem k3m1_inoutFam_progresses {M : CodeModel} {txt : String} {base : Nat}
     exact ⟨m1, Nat.le_trans hna ham1, Or.inl (Or.inl ⟨.ask 0 0, true, d1, cell1, w1,
       _rd1, hlab1, rfl, True.intro⟩)⟩
   · obtain ⟨m2, ham2, hact2, hpc2⟩ :=
-      next_act_pc_inout F hf hcpu hinf hfair hinv_all henabled hcrash (m1 + 1) (by omega)
+      next_act_pc_inout F hf hcpu hstable hinf hfair hinv_all henabled hcrash (m1 + 1) (by omega)
     obtain ⟨r2, vv2, d2, cell2, w2, _rd2, hlab2⟩ := hact2
     have hstep2 : CStep (M.code txt) (M.decl txt) h (state m2)
         (some (.act 0 r2 vv2 d2 cell2 w2 _rd2)) (state (m2 + 1)) := by
@@ -266,14 +277,14 @@ theorem k3m1_inoutFam_progresses {M : CodeModel} {txt : String} {base : Nat}
       · rwa [hlab2] at hstep
       · rw [hwait] at hlab2
         cases hlab2
-    have hpcnext2 := act_pc_next_inout F hf hcpu (hinv_all m2) hstep2 rfl
+    have hpcnext2 := act_pc_next_inout F hf hcpu hstable (hinv_all m2) hstep2 rfl
     have hpcA1 : ((state m1).ctl 0).pc = base + 1 := by
       rw [hpc1]
       exact hpcA
     have hpcB : ((state m2).ctl 0).pc = base + 2 := by
       rw [hpc2, hpcnext1.2.1 hpcA1]
     obtain ⟨m3, ham3, hact3, hpc3⟩ :=
-      next_act_pc_inout F hf hcpu hinf hfair hinv_all henabled hcrash (m2 + 1) (by omega)
+      next_act_pc_inout F hf hcpu hstable hinf hfair hinv_all henabled hcrash (m2 + 1) (by omega)
     obtain ⟨r3, vv3, d3, cell3, w3, _rd3, hlab3⟩ := hact3
     have hstep3 : CStep (M.code txt) (M.decl txt) h (state m3)
         (some (.act 0 r3 vv3 d3 cell3 w3 _rd3)) (state (m3 + 1)) := by
@@ -283,7 +294,7 @@ theorem k3m1_inoutFam_progresses {M : CodeModel} {txt : String} {base : Nat}
         cases hlab3
     have hpcC : ((state m3).ctl 0).pc = base + 3 := by
       rw [hpc3, hpcnext2.2.2.1 hpcB]
-    obtain ⟨-, hform3⟩ := act_form_inout F hf hcpu (hinv_all m3) hstep3 rfl
+    obtain ⟨-, hform3⟩ := act_form_inout F hf hcpu hstable (hinv_all m3) hstep3 rfl
     rw [hpcC] at hform3
     rcases hform3 with ⟨hbad, -, -⟩ | ⟨hbad, -, -⟩ | ⟨hbad, -, -⟩ |
       ⟨-, ⟨vv4, hr3⟩, hvv3⟩ | ⟨hbad, -, -⟩
@@ -296,7 +307,7 @@ theorem k3m1_inoutFam_progresses {M : CodeModel} {txt : String} {base : Nat}
         cell3, w3, _rd3, hlab3, rfl, True.intro⟩)⟩
     · omega
   · obtain ⟨m2, ham2, hact2, hpc2⟩ :=
-      next_act_pc_inout F hf hcpu hinf hfair hinv_all henabled hcrash (m1 + 1) (by omega)
+      next_act_pc_inout F hf hcpu hstable hinf hfair hinv_all henabled hcrash (m1 + 1) (by omega)
     obtain ⟨r2, vv2, d2, cell2, w2, _rd2, hlab2⟩ := hact2
     have hstep2 : CStep (M.code txt) (M.decl txt) h (state m2)
         (some (.act 0 r2 vv2 d2 cell2 w2 _rd2)) (state (m2 + 1)) := by
@@ -309,7 +320,7 @@ theorem k3m1_inoutFam_progresses {M : CodeModel} {txt : String} {base : Nat}
       exact hpcA
     have hpcB : ((state m2).ctl 0).pc = base + 3 := by
       rw [hpc2, hpcnext1.2.2.1 hpcA1]
-    obtain ⟨-, hform2⟩ := act_form_inout F hf hcpu (hinv_all m2) hstep2 rfl
+    obtain ⟨-, hform2⟩ := act_form_inout F hf hcpu hstable (hinv_all m2) hstep2 rfl
     rw [hpcB] at hform2
     rcases hform2 with ⟨hbad, -, -⟩ | ⟨hbad, -, -⟩ | ⟨hbad, -, -⟩ |
       ⟨-, ⟨vv3, hr2⟩, hvv2⟩ | ⟨hbad, -, -⟩
@@ -326,7 +337,7 @@ theorem k3m1_inoutFam_progresses {M : CodeModel} {txt : String} {base : Nat}
     exact ⟨m1, Nat.le_trans hna ham1, Or.inl (Or.inl ⟨.send 0 ⟨0, 0, vv2⟩ 0 false none,
       true, d1, cell1, w1, _rd1, hlab1, rfl, True.intro⟩)⟩
   · obtain ⟨m2, ham2, hact2, hpc2⟩ :=
-      next_act_pc_inout F hf hcpu hinf hfair hinv_all henabled hcrash (m1 + 1) (by omega)
+      next_act_pc_inout F hf hcpu hstable hinf hfair hinv_all henabled hcrash (m1 + 1) (by omega)
     obtain ⟨r2, vv2, d2, cell2, w2, _rd2, hlab2⟩ := hact2
     have hstep2 : CStep (M.code txt) (M.decl txt) h (state m2)
         (some (.act 0 r2 vv2 d2 cell2 w2 _rd2)) (state (m2 + 1)) := by
@@ -334,14 +345,14 @@ theorem k3m1_inoutFam_progresses {M : CodeModel} {txt : String} {base : Nat}
       · rwa [hlab2] at hstep
       · rw [hwait] at hlab2
         cases hlab2
-    have hpcnext2 := act_pc_next_inout F hf hcpu (hinv_all m2) hstep2 rfl
+    have hpcnext2 := act_pc_next_inout F hf hcpu hstable (hinv_all m2) hstep2 rfl
     have hpcA1 : ((state m1).ctl 0).pc = base + 4 := by
       rw [hpc1]
       exact hpcA
     have hpcB : ((state m2).ctl 0).pc = base + 1 := by
       rw [hpc2, hpcnext1.2.2.2.2 hpcA1]
     obtain ⟨m3, ham3, hact3, hpc3⟩ :=
-      next_act_pc_inout F hf hcpu hinf hfair hinv_all henabled hcrash (m2 + 1) (by omega)
+      next_act_pc_inout F hf hcpu hstable hinf hfair hinv_all henabled hcrash (m2 + 1) (by omega)
     obtain ⟨r3, vv3, d3, cell3, w3, _rd3, hlab3⟩ := hact3
     have hstep3 : CStep (M.code txt) (M.decl txt) h (state m3)
         (some (.act 0 r3 vv3 d3 cell3 w3 _rd3)) (state (m3 + 1)) := by
@@ -349,11 +360,11 @@ theorem k3m1_inoutFam_progresses {M : CodeModel} {txt : String} {base : Nat}
       · rwa [hlab3] at hstep
       · rw [hwait] at hlab3
         cases hlab3
-    have hpcnext3 := act_pc_next_inout F hf hcpu (hinv_all m3) hstep3 rfl
+    have hpcnext3 := act_pc_next_inout F hf hcpu hstable (hinv_all m3) hstep3 rfl
     have hpcC : ((state m3).ctl 0).pc = base + 2 := by
       rw [hpc3, hpcnext2.2.1 hpcB]
     obtain ⟨m4, ham4, hact4, hpc4⟩ :=
-      next_act_pc_inout F hf hcpu hinf hfair hinv_all henabled hcrash (m3 + 1) (by omega)
+      next_act_pc_inout F hf hcpu hstable hinf hfair hinv_all henabled hcrash (m3 + 1) (by omega)
     obtain ⟨r4, vv4, d4, cell4, w4, _rd4, hlab4⟩ := hact4
     have hstep4 : CStep (M.code txt) (M.decl txt) h (state m4)
         (some (.act 0 r4 vv4 d4 cell4 w4 _rd4)) (state (m4 + 1)) := by
@@ -363,7 +374,7 @@ theorem k3m1_inoutFam_progresses {M : CodeModel} {txt : String} {base : Nat}
         cases hlab4
     have hpcD : ((state m4).ctl 0).pc = base + 3 := by
       rw [hpc4, hpcnext3.2.2.1 hpcC]
-    obtain ⟨-, hform4⟩ := act_form_inout F hf hcpu (hinv_all m4) hstep4 rfl
+    obtain ⟨-, hform4⟩ := act_form_inout F hf hcpu hstable (hinv_all m4) hstep4 rfl
     rw [hpcD] at hform4
     rcases hform4 with ⟨hbad, -, -⟩ | ⟨hbad, -, -⟩ | ⟨hbad, -, -⟩ |
       ⟨-, ⟨vv5, hr4⟩, hvv4⟩ | ⟨hbad, -, -⟩

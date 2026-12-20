@@ -102,7 +102,7 @@ theorem allSteps_reaches_inout {M : CodeModel} {txt : String} {base : Nat}
 /-- The question `0` is asked at most once unanswered in an ask-once run: the ask step
     stands at the head address, where nothing was asked in this start. -/
 theorem askOnceRun_inout {M : CodeModel} {txt : String} {base : Nat}
-    (F : InoutFacts M txt base) {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
+    (F : InoutFacts M txt base) {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false) (hstable : h.stableHw = true)
     {es : List (Option CEv)} {u : CSys}
     (hr : ReachesBy (CStep (M.code txt) (M.decl txt) h) (M.init txt) es u) :
     AskOnceRun (M.start txt) (emitted CEv.emit es) := by
@@ -113,12 +113,12 @@ theorem askOnceRun_inout {M : CodeModel} {txt : String} {base : Nat}
       | _ => True)
     (by
       intro u e v hu hstep
-      obtain ⟨hinv, hev, -⟩ := cstep_inout_class F hf hc hu hstep
+      obtain ⟨hinv, hev, -⟩ := cstep_inout_class F hf hc hstable hu hstep
       refine ⟨hinv, ?_⟩
       rcases hev with (⟨d, cell, w, rfl, hpc⟩ | ⟨d, cell, w, rfl, -⟩ |
         ⟨d, cell, w, rfl, -⟩ | ⟨vv, d, cell, w, rfl, -, -⟩ | ⟨d, cell, w, rfl, -⟩ |
         ⟨m, rfl, -, -⟩ | rfl | ⟨l, rfl⟩ | ⟨pc, n, cell, w, sc, ds, rfl, -⟩ |
-        ⟨cell, w, rfl⟩ | ⟨l, rfl⟩)
+        ⟨cell, w, rfl⟩ | ⟨l, rfl⟩ | ⟨d, rfl⟩ | ⟨c, d, rfl⟩)
       · have hemit : CEv.emit (some (.act 0 (some (.ask 0 0)) true d cell w false)) =
             [.ask 0 0, .tick 0 d false, .touch 0 cell w] := rfl
         rw [hemit]
@@ -163,6 +163,12 @@ theorem askOnceRun_inout {M : CodeModel} {txt : String} {base : Nat}
         rw [hemit]
         exact allSteps_cons True.intro allSteps_nil
       · have hemit : CEv.emit (some (.env (.drainDev l))) = [.drainDev l] := rfl
+        rw [hemit]
+        exact allSteps_cons True.intro allSteps_nil
+      · have hemit : CEv.emit (some (.env (.resetDev d))) = [.resetDev d] := rfl
+        rw [hemit]
+        exact allSteps_cons True.intro allSteps_nil
+      · have hemit : CEv.emit (some (.clockJump c d)) = [.clockJump c d] := rfl
         rw [hemit]
         exact allSteps_cons True.intro allSteps_nil)
     (inoutInv_init F) hr).2
@@ -171,7 +177,7 @@ theorem askOnceRun_inout {M : CodeModel} {txt : String} {base : Nat}
 /-- Ask provenance in an ask-once run: an ask cites no answer, and the question was
     asked at most once unanswered when it is asked. -/
 theorem askProvenance_inout {M : CodeModel} {txt : String} {base : Nat}
-    (F : InoutFacts M txt base) {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
+    (F : InoutFacts M txt base) {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false) (hstable : h.stableHw = true)
     {es : List (Option CEv)} {u : CSys}
     (hr : ReachesBy (CStep (M.code txt) (M.decl txt) h) (M.init txt) es u) :
     AskProvenance (M.start txt) (emitted CEv.emit es) := by
@@ -179,12 +185,12 @@ theorem askProvenance_inout {M : CodeModel} {txt : String} {base : Nat}
     (P := fun s r => askProvenanceAt s r)
     (by
       intro u e v hu hstep
-      obtain ⟨hinv, hev, -⟩ := cstep_inout_class F hf hc hu hstep
+      obtain ⟨hinv, hev, -⟩ := cstep_inout_class F hf hc hstable hu hstep
       refine ⟨hinv, ?_⟩
       rcases hev with (⟨d, cell, w, rfl, hpc⟩ | ⟨d, cell, w, rfl, -⟩ |
         ⟨d, cell, w, rfl, -⟩ | ⟨vv, d, cell, w, rfl, -, -⟩ | ⟨d, cell, w, rfl, -⟩ |
         ⟨m, rfl, -, -⟩ | rfl | ⟨l, rfl⟩ | ⟨pc, n, cell, w, sc, ds, rfl, -⟩ |
-        ⟨cell, w, rfl⟩ | ⟨l, rfl⟩)
+        ⟨cell, w, rfl⟩ | ⟨l, rfl⟩ | ⟨d, rfl⟩ | ⟨c, d, rfl⟩)
       · have hemit : CEv.emit (some (.act 0 (some (.ask 0 0)) true d cell w false)) =
             [.ask 0 0, .tick 0 d false, .touch 0 cell w] := rfl
         rw [hemit]
@@ -229,6 +235,12 @@ theorem askProvenance_inout {M : CodeModel} {txt : String} {base : Nat}
         rw [hemit]
         exact allSteps_cons True.intro allSteps_nil
       · have hemit : CEv.emit (some (.env (.drainDev l))) = [.drainDev l] := rfl
+        rw [hemit]
+        exact allSteps_cons True.intro allSteps_nil
+      · have hemit : CEv.emit (some (.env (.resetDev d))) = [.resetDev d] := rfl
+        rw [hemit]
+        exact allSteps_cons True.intro allSteps_nil
+      · have hemit : CEv.emit (some (.clockJump c d)) = [.clockJump c d] := rfl
         rw [hemit]
         exact allSteps_cons True.intro allSteps_nil)
     (inoutInv_init F) hr).2
