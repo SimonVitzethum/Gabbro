@@ -241,7 +241,7 @@ theorem k3m1_spawnjoin_progresses {M : CodeModel} (hE : M.elaborate = elaborateT
             rw [Nat.add_sub_cancel' hmge] at hpres0
             exact sj_enabled_one hf hcpu (hinv_all _) ((hinv_all _).2.2.2.2.1
               (Or.inr (Or.inl hpres0.1))) hpres0.2
-          obtain ⟨m1, hm1, r1, vv1, d1, cell1, w1, rd1, hlab1⟩ := hfair 1 henabled1 (max n0 a)
+          obtain ⟨m1, hm1, r1, vv1, d1, cell1, w1, rd1, hlab1⟩ := hfair.1 1 henabled1 (max n0 a)
           have hstep1 : CStep (elaborateText p_spawnjoin) (Decl.ofText p_spawnjoin) h (state m1)
               (some (.act 1 r1 vv1 d1 cell1 w1 rd1)) (state (m1 + 1)) := by
             rcases hinf.2 m1 with hstep | ⟨hwait, -⟩
@@ -257,7 +257,7 @@ theorem k3m1_spawnjoin_progresses {M : CodeModel} (hE : M.elaborate = elaborateT
             exact hended (m1 + 1) (by omega) (sj_ended1_after_endctx hstep1)
         · exact ⟨max n0 a, Nat.le_max_left n0 a,
             sj_enabled_zero hf hcpu (hinv_all _) hpc5⟩
-    obtain ⟨m1, hm1, r1, vv1, d1, cell1, w1, rd1, hlab1⟩ := hfair 0 henabled0 a
+    obtain ⟨m1, hm1, r1, vv1, d1, cell1, w1, rd1, hlab1⟩ := hfair.1 0 henabled0 a
     have hstep1 : CStep (elaborateText p_spawnjoin) (Decl.ofText p_spawnjoin) h (state m1)
         (some (.act 0 r1 vv1 d1 cell1 w1 rd1)) (state (m1 + 1)) := by
       rcases hinf.2 m1 with hstep | ⟨hwait, -⟩
@@ -270,7 +270,7 @@ theorem k3m1_spawnjoin_progresses {M : CodeModel} (hE : M.elaborate = elaborateT
           (state m).ref.ended 0 = true ∨
           ∃ t, n ≤ t ∧ t ≤ m ∧ label t = some (.env .crash)) := by
       intro p hpcnext hp
-      have hex2 : ∃ m, m1 + 1 ≤ m ∧ ActsAt label m 0 := hfair 0 henabled0 (m1 + 1)
+      have hex2 : ∃ m, m1 + 1 ≤ m ∧ ActsAt label m 0 := hfair.1 0 henabled0 (m1 + 1)
       classical
       set m2 := Nat.find hex2 with hm2def
       have hm2 : m1 + 1 ≤ m2 ∧ ActsAt label m2 0 := Nat.find_spec hex2
@@ -397,7 +397,7 @@ theorem k3m1_spawnjoin_progresses {M : CodeModel} (hE : M.elaborate = elaborateT
             (by cases h1 : (state (max n0 a)).ref.ended 1 with
                 | false => rfl
                 | true => exact absurd h1 (hended _ (Nat.le_max_right n0 a)))
-        obtain ⟨m1, hm1, r1, vv1, d1, cell1, w1, rd1, hlab1⟩ := hfair 1 henabled1 a
+        obtain ⟨m1, hm1, r1, vv1, d1, cell1, w1, rd1, hlab1⟩ := hfair.1 1 henabled1 a
         have hstep1 : CStep (elaborateText p_spawnjoin) (Decl.ofText p_spawnjoin) h (state m1)
             (some (.act 1 r1 vv1 d1 cell1 w1 rd1)) (state (m1 + 1)) := by
           rcases hinf.2 m1 with hstep | ⟨hwait, -⟩

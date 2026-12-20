@@ -60,10 +60,16 @@ theorem mem_consistent {M : CodeModel} {txt : String} {base : Nat}
   have hno_quarantine := mem_no_quarantine hform
   have hno_revoke := mem_no_revoke hform
   have hno_protect := mem_no_protect hform
-  refine Consistent.mk hexec0.1 ⟨?_, fun i c a b dd fa fb hi => (hno_ctEq i c a b dd fa fb hi).elim⟩
+  have hno_devWrite : ∀ i hh e, x.event i ≠ some (.devWrite hh e) := by
+    intro i hh e hi
+    rcases hform i _ hi with ⟨b, gen, owner, dd, heq, -⟩ | ⟨dd, heq⟩ | ⟨b, g, dd, heq⟩ |
+      ⟨b, g, rf, v, dd, heq⟩ | ⟨dd, _rd, heq⟩ | ⟨cell, w, heq⟩ | heq | ⟨m, heq, -, -⟩ |
+      heq | ⟨pc, n, cell, w, sc, ds, heq, -⟩ | ⟨cell, w, heq⟩ | ⟨l, heq⟩ | ⟨l', heq⟩ <;> cases heq
+  refine Consistent.mk hexec0.1 ⟨⟨?_, fun i hh e hi => (hno_devWrite i hh e hi).elim⟩,
+    fun i c a b dd fa fb hi => (hno_ctEq i c a b dd fa fb hi).elim⟩
     ⟨?_, fun i c key dest hi => (hno_wrap i c key dest hi).elim,
       fun i c key nl v purpose algo dur nf hi =>
-        (hno_crypto i c key (some (nl, v)) purpose algo dur nf hi).elim, ?_, ?_⟩
+        (hno_crypto i c key (some (nl, v)) purpose algo dur nf hi).elim, ?_, ?_, ?_⟩
     hexec0.2.2.1.disjoint ?_
     ⟨?_, ?_, fun i c d hh a hi => (hno_grant i c d hh a hi).elim⟩
     ⟨fun i c hh hi => (hno_endCtx i c hi).elim,
@@ -255,44 +261,51 @@ theorem mem_consistent {M : CodeModel} {txt : String} {base : Nat}
     · exfalso
       exact hexec0.2.2.1.freshGen a b2 c1 c2 base sz1 _sz2 gen o1 o2 l1 l2 k1 k2 p1 _p2
         dur1 dur2 ly1 ly2 shp1 shp2 hab ha hb
-  · intro i j h1 e1 a1 d1 h2 e2 a2 d2 hi hj hne _ _ _
-    have hctx1 : e1.ctx = 0 := by
-      rcases hform i _ hi with ⟨b2, gen2, owner2, dd, heq, -⟩ | ⟨dd, heq⟩ | ⟨b, g, dd, heq⟩ |
-        ⟨b, g, rf, v, dd, heq⟩ | ⟨dd, _rd, heq⟩ | ⟨cell, w, heq⟩ | heq |
-        ⟨m, heq, -, -⟩ | heq | ⟨pc, n, cell, w, sc, ds, heq, -⟩ | ⟨cell, w, heq⟩ |
-        ⟨l, heq⟩ | ⟨l', heq⟩
-      · cases heq
-      · exact congrArg Ev.ctx heq
-      · exact congrArg Ev.ctx heq
-      · exact congrArg Ev.ctx heq
-      · cases heq
-      · cases heq
-      · cases heq
-      · cases heq
-      · cases heq
-      · cases heq
-      · cases heq
-      · cases heq
-      · exact congrArg Ev.ctx heq
-    have hctx2 : e2.ctx = 0 := by
-      rcases hform j _ hj with ⟨b2, gen2, owner2, dd, heq, -⟩ | ⟨dd, heq⟩ | ⟨b, g, dd, heq⟩ |
-        ⟨b, g, rf, v, dd, heq⟩ | ⟨dd, _rd, heq⟩ | ⟨cell, w, heq⟩ | heq |
-        ⟨m, heq, -, -⟩ | heq | ⟨pc, n, cell, w, sc, ds, heq, -⟩ | ⟨cell, w, heq⟩ |
-        ⟨l, heq⟩ | ⟨l', heq⟩
-      · cases heq
-      · exact congrArg Ev.ctx heq
-      · exact congrArg Ev.ctx heq
-      · exact congrArg Ev.ctx heq
-      · cases heq
-      · cases heq
-      · cases heq
-      · cases heq
-      · cases heq
-      · cases heq
-      · cases heq
-      · cases heq
-      · exact congrArg Ev.ctx heq
-    exact absurd (hctx1.trans hctx2.symm) hne
+  · intro i l w hh e _ hw
+    exact (hno_devWrite w hh e hw.1).elim
+  · refine ⟨?_, ?_, ?_⟩
+    · intro i j h1 e1 a1 d1 h2 e2 a2 d2 hi hj hne _ _ _
+      have hctx1 : e1.ctx = 0 := by
+        rcases hform i _ hi with ⟨b2, gen2, owner2, dd, heq, -⟩ | ⟨dd, heq⟩ | ⟨b, g, dd, heq⟩ |
+          ⟨b, g, rf, v, dd, heq⟩ | ⟨dd, _rd, heq⟩ | ⟨cell, w, heq⟩ | heq |
+          ⟨m, heq, -, -⟩ | heq | ⟨pc, n, cell, w, sc, ds, heq, -⟩ | ⟨cell, w, heq⟩ |
+          ⟨l, heq⟩ | ⟨l', heq⟩
+        · cases heq
+        · exact congrArg Ev.ctx heq
+        · exact congrArg Ev.ctx heq
+        · exact congrArg Ev.ctx heq
+        · cases heq
+        · cases heq
+        · cases heq
+        · cases heq
+        · cases heq
+        · cases heq
+        · cases heq
+        · cases heq
+        · exact congrArg Ev.ctx heq
+      have hctx2 : e2.ctx = 0 := by
+        rcases hform j _ hj with ⟨b2, gen2, owner2, dd, heq, -⟩ | ⟨dd, heq⟩ | ⟨b, g, dd, heq⟩ |
+          ⟨b, g, rf, v, dd, heq⟩ | ⟨dd, _rd, heq⟩ | ⟨cell, w, heq⟩ | heq |
+          ⟨m, heq, -, -⟩ | heq | ⟨pc, n, cell, w, sc, ds, heq, -⟩ | ⟨cell, w, heq⟩ |
+          ⟨l, heq⟩ | ⟨l', heq⟩
+        · cases heq
+        · exact congrArg Ev.ctx heq
+        · exact congrArg Ev.ctx heq
+        · exact congrArg Ev.ctx heq
+        · cases heq
+        · cases heq
+        · cases heq
+        · cases heq
+        · cases heq
+        · cases heq
+        · cases heq
+        · cases heq
+        · exact congrArg Ev.ctx heq
+      exact absurd (hctx1.trans hctx2.symm) hne
+    · intro i j hh e a d l w hh' e' hi _ _ _ hw
+      exact (hno_devWrite w hh' e' hw.1).elim
+    · intro i j l w hh' e' hh e a d _ _ _ _ hw
+      exact (hno_devWrite w hh' e' hw.1).elim
   · intro i hh e a d hi
     rcases hform i _ hi with ⟨b2, gen2, owner2, dd, heq, -⟩ | ⟨dd, heq⟩ | ⟨b, g, dd, heq⟩ |
       ⟨b, g, rf, v, dd, heq⟩ | ⟨dd, _rd, heq⟩ | ⟨cell, w, heq⟩ | heq |
