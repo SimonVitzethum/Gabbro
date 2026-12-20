@@ -194,7 +194,7 @@ inductive CEv where
     result of an instruction): its number to `v`
       and its handle to `cap`, which may be any handle, since a pointer is a number in a register. -/
   | glitch (c : Ctx) (pc : Nat) (r : Reg) (v : Nat) (cap : Cap)
-<  /-- An undeclared party sets register/handle/IP of `c` (row 24; value labelled top); only without the row. -/
+  /-- An undeclared party sets register/handle/IP of `c` (row 24; value labelled top); only without the row. -/
   | undSet (c : Ctx) (pc : Nat) (r : Reg) (v : Nat) (cap : Cap) (npc : Nat)
   /-- The host restores a snapshot of the whole running state (row 27); only without the row. -/
   | restore (snap : Snap)
@@ -258,7 +258,7 @@ inductive CStep (code : Code) (decl : Decl) (hw : Hw) : CSys → Option CEv → 
       CStep code decl hw u (some (.glitch c (u.ctl c).pc r v cap))
         ⟨u.ref, upd u.ctl c { (u.ctl c).set r v ((u.ctl c).lab r) with cap := upd (u.ctl c).cap r cap },
           u.uarch, u.timeline⟩
-<  | undSet {u : CSys} {c : Ctx} {r : Reg} {v : Nat} {cap : Cap} {npc : Nat} :
+  | undSet {u : CSys} {c : Ctx} {r : Reg} {v : Nat} {cap : Cap} {npc : Nat} :
       ¬ CodeFinal decl u → hw.noUndeclaredAccess = false → decl.outside c = false →
       u.ref.started c = true → u.ref.ended c = false → v < 2 ^ 64 → npc < 2 ^ 64 → r < 64 →
       CStep code decl hw u (some (.undSet c (u.ctl c).pc r v cap npc))
