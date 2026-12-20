@@ -387,7 +387,7 @@ theorem f1InvFree_init {decl : Decl} {K : Nat} {code : Code}
     -, hdevCache, hdevPending⟩ := hs
   refine ⟨⟨fun c => congrFun hstarted c, fun c => congrFun hended c, hdom, fun c => ?_,
     fun l => congrFun hcells l, hdurn, hasked, haskedBy, hprompted, hdirty,
-    (fun p hp => by rw [hreceived] at hp; cases hp), hdevPending, hdevCache⟩, ?_, ?_, ?_⟩
+    (fun p hp => by rw [hreceived] at hp; cases hp), hdevPending.1, hdevCache⟩, ?_, ?_, ?_⟩
   · rw [congrFun hstartDom c]
     exact hdom c
   · exact Or.inl ((hctl 0).1.trans (hentry 0))
