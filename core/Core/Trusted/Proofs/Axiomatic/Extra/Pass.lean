@@ -219,7 +219,7 @@ theorem xGr_controlFlow :
 
 /-- The grant run keeps cryptographic hygiene, secrets and budgets. -/
 theorem xGr_rest : CryptoHygiene xGr ∧ (∀ o : Gabbro.Core.Ref.Ctx → Bool, Erasure xGr o) ∧ BudgetsMet xGr (fun _ => some 0) := by
-  refine ⟨⟨?_, ?_, ?_, ?_, CryptoHygiene.wrapClauses_of_noWrap ?_⟩, ?_, ?_⟩
+  refine ⟨⟨?_, ?_, ?_, ?_, ⟨CryptoHygiene.wrapClauses_of_noWrap ?_, fun i hi => by rcases xGr_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq⟩⟩, ?_, ?_⟩
   · intro i h e a d hi
     rcases xGr_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
   · intro i c key nonce purpose algo d nf hi
