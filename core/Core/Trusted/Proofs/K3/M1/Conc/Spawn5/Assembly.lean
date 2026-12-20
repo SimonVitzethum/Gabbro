@@ -245,6 +245,6 @@ theorem execsB_append_one {M : CodeModel} {p : String} {h : Hw}
   · exact hconds.1
   · intro ht q hq
     convert hconds.2 ht q hq using 4
-    exact hjoin _ _ _ (by rw [(hEvOf.2.1 q hq).1]; exact congrArg Option.some (by assumption))
+    exact hjoin _ _ _ ((hEvOf.2.1 q hq).1.trans (congrArg Option.some (by assumption)))
 
 end Gabbro.Core.Goal.M1.Spawn5
