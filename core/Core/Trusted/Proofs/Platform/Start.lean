@@ -57,6 +57,20 @@ theorem admissibleStart_satisfiable (dom : Ctx → Domain) (dur : Option (Nat ×
     ∃ s : State, AdmissibleStart s :=
   ⟨State.empty dom dur, admissibleStart_empty dom dur⟩
 
+/-- The loader row of the catalogue: a loading function from a boot input (the declared
+    domains and durable region) to a start, or failure, that drops no legal boot input —
+    every declared start is delivered as the empty start at exactly its declared domains and
+    durable region. The quantification is over all typed boot inputs; the text-declared ones
+    (the `Decl.TextWords` readers) are among them. The skeleton's boot input is only
+    (domains, durable region): start assignment and initial outside state (PERFECT-MODEL §2)
+    enter with the `E`/`H` parameters. -/
+def LoaderOk (load : (Ctx → Domain) → Option (Nat × Nat) → Option State) : Prop :=
+  ∀ dom dur, load dom dur = some (State.empty dom dur)
+
+/-- The loader that hands the declared start over unchanged. -/
+def canonicalLoader (dom : Ctx → Domain) (dur : Option (Nat × Nat)) : Option State :=
+  some (State.empty dom dur)
+
 /-- Every declared start is delivered by a loader that drops nothing, as an admissible start. -/
 theorem LoaderOk.delivers {load : (Ctx → Domain) → Option (Nat × Nat) → Option State}
     (h : LoaderOk load) (dom : Ctx → Domain) (dur : Option (Nat × Nat)) :
@@ -117,19 +131,5 @@ theorem State.at_zero (dom : Ctx → Domain) (dur : Option (Nat × Nat)) :
     cases hb : (State.empty dom dur).inDurable l <;> simp only [hb, Bool.false_eq_true, if_false, if_true]
   rw [hF]
   exact h2.symm ▸ rfl
-
-/-- The loader row of the catalogue: a loading function from a boot input (the declared
-    domains and durable region) to a start, or failure, that drops no legal boot input —
-    every declared start is delivered as the empty start at exactly its declared domains and
-    durable region. The quantification is over all typed boot inputs; the text-declared ones
-    (the `Decl.TextWords` readers) are among them. The skeleton's boot input is only
-    (domains, durable region): start assignment and initial outside state (PERFECT-MODEL §2)
-    enter with the `E`/`H` parameters. -/
-def LoaderOk (load : (Ctx → Domain) → Option (Nat × Nat) → Option State) : Prop :=
-  ∀ dom dur, load dom dur = some (State.empty dom dur)
-
-/-- The loader that hands the declared start over unchanged. -/
-def canonicalLoader (dom : Ctx → Domain) (dur : Option (Nat × Nat)) : Option State :=
-  some (State.empty dom dur)
 
 end Gabbro.Core.Ref
