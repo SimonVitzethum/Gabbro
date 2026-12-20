@@ -395,8 +395,9 @@ theorem cryptoNonce_reads {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : 
         obtain ⟨b, n⟩ := bn
         show (if b ≤ nl ∧ nl < b + n then (0 : Nat) else 0) = 0
         split <;> rfl
-    rw [hs0] at hra
-    exact Or.inr ⟨rfl, hra.1, hra.2⟩
+    refine Or.inr ⟨rfl, ?_, hra.2⟩
+    rw [← hs0]
+    exact hra.1
   | some w =>
     rw [hv] at hra
     exact Or.inl ⟨w, rfl, hra.1, hra.2.1, hra.2.2.1, hra.2.2.2.1, hra.2.2.2.2.1, hra.2.2.2.2.2⟩
