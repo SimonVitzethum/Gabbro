@@ -45,7 +45,7 @@ theorem transientB_det_p0 {x x' : Execution} {hw : Hw} {c i : Nat}
                 hpass2 hsil2 htail2 =>
                 obtain (⟨hpc2, rins2⟩ | ⟨hpc2, rins2⟩ | ⟨hpc2, rins2⟩) :=
                   p0_code_instr_cases t2.pc ins2 hinstr2
-                · subst rins2
+                · rw [rins2] at hsil2 htail2 ⊢
                   cases hsil2 with
                   | const r2 v2 =>
                       have hdureq : hw.dur (.const 0 0) w (t.view (.const 0 0)) =
