@@ -537,6 +537,142 @@ theorem witBEvent {k : Nat} {e : Ev} (h : witBX.event k = some e) :
     rw [hnone] at h
     cases h
 
+theorem witBSw {i j : Nat} (h : Sw witBX i j) : i < j := by
+  rcases h with h | h | h | h | h | h | h | h | h | h
+  · obtain ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, _, _, hij⟩ := h
+    exact hij
+  · exact h.1
+  · obtain ⟨_, _, _, _, hij, _, _, _, _⟩ := h
+    exact hij
+  · obtain ⟨_, _, _, _, _, hij⟩ := h
+    exact hij
+  · exact h.1
+  · obtain ⟨_, _, _, _, _, _, _, _, _, _, _, hij, _, _, _⟩ := h
+    exact hij
+  · obtain ⟨_, _, _, _, _, _, _, _, _, hij, _, _, _⟩ := h
+    exact hij
+  · obtain ⟨_, _, _, _, _, _, _, _, _, _, _, _, hij, _, _, _⟩ := h
+    exact hij
+  · obtain ⟨_, _, _, _, _, _, _, _, _, _, _, hij, _, _, _⟩ := h
+    exact hij
+  · obtain ⟨_, _, _, hnw, _⟩ := h
+    exact hnw.2.2.2.1
+
+theorem witBHb {a b : Nat} (h : Hb witBX a b) : a < b := by
+  induction h with
+  | po hpo => exact hpo.1
+  | sw hsw => exact witBSw hsw
+  | trans _ _ ih1 ih2 => exact lt_trans ih1 ih2
+
+/-- Context `0`'s events in the witness execution, in order. -/
+def witBEv0 : List (Nat × Ev) := [(2, .tick 0 0 true), (3, .touch 0 0 0),
+  (4, .access witBHandle ⟨0, .write, 4096, .rlx, 0, none, 0, 0, 0⟩ none 0),
+  (5, .tick 0 0 false), (6, .touch 0 0 0)]
+
+theorem witBEventsOf0 {evs : List (Nat × Ev)} (h : witBX.EventsOf 0 evs) : evs = witBEv0 := by
+  obtain ⟨h1, h2, h3⟩ := h
+  have hmem : ∀ p ∈ evs, p ∈ witBEv0 := by
+    intro p hp
+    obtain ⟨hev, hctx⟩ := h2 p hp
+    rcases witBEvent hev with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ |
+      ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
+    · rcases hctx with ⟨h01, -⟩ | hcr
+      · cases h01
+      · cases hcr
+    · rcases hctx with ⟨h01, -⟩ | hcr
+      · cases h01
+      · cases hcr
+    · simp only [witBEv0, List.mem_cons, List.mem_singleton]
+      exact Or.inl rfl
+    · simp only [witBEv0, List.mem_cons, List.mem_singleton]
+      exact Or.inr (Or.inl rfl)
+    · simp only [witBEv0, List.mem_cons, List.mem_singleton]
+      exact Or.inr (Or.inr (Or.inl rfl))
+    · simp only [witBEv0, List.mem_cons, List.mem_singleton]
+      exact Or.inr (Or.inr (Or.inr (Or.inl rfl)))
+    · simp only [witBEv0, List.mem_cons, List.mem_singleton]
+      exact Or.inr (Or.inr (Or.inr (Or.inr rfl)))
+  have hsuper : ∀ p ∈ witBEv0, p ∈ evs := by
+    intro p hp
+    simp only [witBEv0, List.mem_cons, List.mem_singleton] at hp
+    rcases hp with rfl | rfl | rfl | rfl | rfl
+    · exact h1 2 _ rfl (Or.inl ⟨rfl, rfl⟩)
+    · exact h1 3 _ rfl (Or.inl ⟨rfl, rfl⟩)
+    · exact h1 4 _ rfl (Or.inl ⟨rfl, rfl⟩)
+    · exact h1 5 _ rfl (Or.inl ⟨rfl, rfl⟩)
+    · exact h1 6 _ rfl (Or.inl ⟨rfl, rfl⟩)
+  have hnodup : ∀ {l : List (Nat × Ev)}, l.Pairwise (fun p q => Hb witBX p.1 q.1) → l.Nodup := by
+    intro l
+    induction l with
+    | nil => intro _
+      exact List.nodup_nil
+    | cons p ps ih =>
+      intro hpair
+      rw [List.pairwise_cons] at hpair
+      rw [List.nodup_cons]
+      exact ⟨fun hp => absurd (witBHb (hpair.1 p hp)) (lt_irrefl _), ih hpair.2⟩
+  have hlen1 : evs.length ≤ 5 := by
+    have hsub : evs <+~ witBEv0 := List.Subset.subperm hmem (hnodup h3) (by
+      simp only [witBEv0, List.nodup_cons, List.mem_cons, List.mem_singleton, List.not_mem_nil,
+        List.nodup_nil, and_true, not_false_eq_true]
+      refine ⟨fun h => ?_, fun h => ?_, fun h => ?_, fun h => ?_⟩ <;> simp_all)
+    exact List.Subperm.length_le hsub
+  have hlen2 : 5 ≤ evs.length := by
+    have hsub : witBEv0 <+~ evs := List.Subset.subperm hsuper (by
+      simp only [witBEv0, List.nodup_cons, List.mem_cons, List.mem_singleton, List.not_mem_nil,
+        List.nodup_nil, and_true, not_false_eq_true]
+      refine ⟨fun h => ?_, fun h => ?_, fun h => ?_, fun h => ?_⟩ <;> simp_all) (hnodup h3)
+    have := List.Subperm.length_le hsub
+    simpa only [witBEv0, List.length_cons, List.length_nil] using this
+  have hlen : evs.length = 5 := by omega
+  have hperm : evs ~ witBEv0 := by
+    apply List.Subperm.antisymm
+    · exact List.Subset.subperm hmem (hnodup h3) (by
+        simp only [witBEv0, List.nodup_cons, List.mem_cons, List.mem_singleton, List.not_mem_nil,
+          List.nodup_nil, and_true, not_false_eq_true]
+        refine ⟨fun h => ?_, fun h => ?_, fun h => ?_, fun h => ?_⟩ <;> simp_all)
+    · exact List.Subset.subperm hsuper (by
+        simp only [witBEv0, List.nodup_cons, List.mem_cons, List.mem_singleton, List.not_mem_nil,
+          List.nodup_nil, and_true, not_false_eq_true]
+        refine ⟨fun h => ?_, fun h => ?_, fun h => ?_, fun h => ?_⟩ <;> simp_all) (hnodup h3)
+  have hsorted : evs.Sorted (fun p q => p.1 < q.1) := by
+    rw [List.sorted_iff_pairwise] at *
+    intro a ha b hb hab
+    exact witBHb (h3.get ⟨a, ha⟩ ⟨b, hb⟩ hab)
+  have hsorted0 : witBEv0.Sorted (fun p q => p.1 < q.1) := by
+    rw [List.sorted_iff_pairwise]
+    intro a ha b hb hab
+    simp only [witBEv0, List.mem_cons, List.mem_singleton] at ha hb
+    rcases ha with rfl | rfl | rfl | rfl | rfl <;> rcases hb with rfl | rfl | rfl | rfl | rfl <;>
+      simp_all only [Prod.fst] <;> omega
+  exact List.Sorted.eq_of_perm hsorted hsorted0 hperm (fun a b hab hba => by omega)
+
+theorem witBEventsOfNe {c : Nat} (hc0 : c ≠ 0) (hc1 : c ≠ 1) {evs : List (Nat × Ev)}
+    (h : witBX.EventsOf c evs) : evs = [] := by
+  obtain ⟨-, h2, -⟩ := h
+  cases evs with
+  | nil => rfl
+  | cons p ps =>
+    have hp : p ∈ p :: ps := List.mem_cons_self p ps
+    obtain ⟨hev, hctx⟩ := h2 p hp
+    rcases witBEvent hev with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ |
+      ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ <;>
+      rcases hctx with ⟨hcc, -⟩ | hcr
+    · exact absurd hcc.symm hc1
+    · cases hcr
+    · exact absurd hcc.symm hc1
+    · cases hcr
+    · exact absurd hcc.symm hc0
+    · cases hcr
+    · exact absurd hcc.symm hc0
+    · cases hcr
+    · exact absurd hcc.symm hc0
+    · cases hcr
+    · exact absurd hcc.symm hc0
+    · cases hcr
+    · exact absurd hcc.symm hc0
+    · cases hcr
+
 theorem answersCurrentB_erfuellbar :
     ∃ (E : Execution → Prop) (code : Code) (hw : Hw) (outside : Ctx → Bool),
       AnswersCurrentB E code hw outside := by
