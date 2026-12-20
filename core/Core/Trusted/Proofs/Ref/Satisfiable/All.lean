@@ -76,7 +76,7 @@ theorem miscRun_erfuellbar : ABundle trivialDecl hwZero (State.empty fun _ => 0)
     · intro i j _ _ dest _ via hi
       have hlt : i < 19 := (List.getElem?_eq_some_iff.mp hi).1
       interval_cases i <;> simp only [miscRun] at hi <;> cases hi
-  refine ⟨⟨?_, ?_, miscRun_leakFree, ?_, hcrypto, ?_, ?_, ?_, ?_, ?_, raceFree_of_oneCtx hctx, budgetsMet_none, ⟨?_, miscRun_requiredOrdered⟩, ?_,
+  refine ⟨⟨?_, ?_, miscRun_leakFree, ?_, hcrypto, ?_, ?_, ?_, ?_, ?_, raceFree_of_oneCtx hctx (noDrain_of_all rfl), budgetsMet_none, ⟨?_, miscRun_requiredOrdered⟩, ?_,
       crashImages_of_noCrash (noCrash_of_all rfl), ?_, boundsMet_trivial, ?_, ?_⟩,
     ⟨disjointRun_of_small rfl (fun _ _ h => by cases h), lockExclusive_of_noAcquire (noAcquire_of_all rfl),
       ?_, ?_, ?_, ?_, ?_, ?_⟩, ?_, protocolsKept_none, ?_⟩
@@ -131,7 +131,7 @@ theorem devRun_erfuellbar : ABundle trivialDecl hwZero (State.empty fun _ => 0) 
     · intro i j _ _ dest _ via hi
       have hlt : i < 3 := (List.getElem?_eq_some_iff.mp hi).1
       interval_cases i <;> simp only [devRun] at hi <;> cases hi
-  refine ⟨⟨?_, ?_, devRun_leakFree, ?_, hcrypto, ?_, ?_, ?_, ?_, ?_, raceFree_of_oneCtx hctx, budgetsMet_none, ⟨?_, devRun_requiredOrdered⟩, ?_,
+  refine ⟨⟨?_, ?_, devRun_leakFree, ?_, hcrypto, ?_, ?_, ?_, ?_, ?_, raceFree_of_oneCtx hctx (noDrain_of_all rfl), budgetsMet_none, ⟨?_, devRun_requiredOrdered⟩, ?_,
       crashImages_of_noCrash (noCrash_of_all rfl), ?_, boundsMet_trivial, ?_, ?_⟩,
     ⟨disjointRun_of_small rfl (fun _ _ h => by cases h), lockExclusive_of_noAcquire (noAcquire_of_all rfl),
       ?_, ?_, ?_, ?_, ?_, ?_⟩, ?_, protocolsKept_none, ?_⟩

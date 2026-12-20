@@ -161,6 +161,7 @@ theorem raceFree_of_oneCtx {init : State} {run : Run} {c : Ctx} (h : ∀ r ∈ r
 /-- The step creates a cell of at most one word, or creates none. -/
 def Step.smallCells : Step → Bool
   | .alloc _ base size .. => Nat.ble size 1 && Nat.ble 1 size && Nat.ble (base + size) (2 ^ 64)
+  | .restore _ => false
   | _ => true
 
 theorem cells_small_step {s : State} {r : Step} (hr : r.smallCells = true)
@@ -236,6 +237,9 @@ theorem cells_small_step {s : State} {r : Step} (hr : r.smallCells = true)
       rw [h] at hb
       cases hb
       exact hs _ x h
+  | restore snap =>
+    simp only [Step.smallCells] at hr
+    cases hr
   | _ => exact hs b cell hb
 
 theorem cells_small_after {s : State} {run : Run} (hr : run.all Step.smallCells = true)
