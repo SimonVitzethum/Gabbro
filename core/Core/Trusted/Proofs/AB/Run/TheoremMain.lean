@@ -157,7 +157,7 @@ theorem readX_executionOf {code : Code} {decl : Decl} {hw : Hw} {dom : Ctx → D
                   have h1 : (emitted CEv.emit es)[r] = .revoke hrevk.choose cap0 _ :=
                     hr0
                   rw [h1] at hfreestep
-                  cases hfreestep
+                  simp only [Option.some.injEq, ↓reduceCtorEq] at hfreestep
                 · have hev : (Execution.ofList (readRun (State.empty dom dR) [] (emitted CEv.emit es)) dom dR).event r =
                     some (.revoke hrevk.choose hrevk.choose_spec.choose hrevk.choose_spec.choose_spec.choose) := hrevk.choose_spec.choose_spec.choose_spec
                   obtain ⟨_, hs⟩ := reading_at (hev : (readRun (State.empty dom dR) [] (emitted CEv.emit es))[r]? = _)
@@ -165,7 +165,7 @@ theorem readX_executionOf {code : Code} {decl : Decl} {hw : Hw} {dom : Ctx → D
                   have h1 : (emitted CEv.emit es)[r] = .revoke hrevk.choose cap0 _ :=
                     hr0
                   rw [h1] at hquarstep
-                  cases hquarstep
+                  simp only [Option.some.injEq, ↓reduceCtorEq] at hquarstep
             · left
               intro r c' h' shp hrp hev hbg
               obtain ⟨_, hs⟩ := reading_at (hev : (readRun (State.empty dom dR) [] (emitted CEv.emit es))[r]? = _)
@@ -280,7 +280,7 @@ theorem readX_executionOf {code : Code} {decl : Decl} {hw : Hw} {dom : Ctx → D
                   have h1 : (emitted CEv.emit es)[r] = .revoke hrevk.choose cap0 _ :=
                     hr0
                   rw [h1] at hfreestep
-                  cases hfreestep
+                  simp only [Option.some.injEq, ↓reduceCtorEq] at hfreestep
                 · have hev : (Execution.ofList (readRun (State.empty dom dR) [] (emitted CEv.emit es)) dom dR).event r =
                     some (.revoke hrevk.choose hrevk.choose_spec.choose hrevk.choose_spec.choose_spec.choose) := hrevk.choose_spec.choose_spec.choose_spec
                   obtain ⟨_, hs⟩ := reading_at (hev : (readRun (State.empty dom dR) [] (emitted CEv.emit es))[r]? = _)
@@ -288,7 +288,7 @@ theorem readX_executionOf {code : Code} {decl : Decl} {hw : Hw} {dom : Ctx → D
                   have h1 : (emitted CEv.emit es)[r] = .revoke hrevk.choose cap0 _ :=
                     hr0
                   rw [h1] at hquarstep
-                  cases hquarstep
+                  simp only [Option.some.injEq, ↓reduceCtorEq] at hquarstep
             · left
               intro r c' h' shp hrp hev hbg
               obtain ⟨_, hs⟩ := reading_at (hev : (readRun (State.empty dom dR) [] (emitted CEv.emit es))[r]? = _)
@@ -366,7 +366,7 @@ theorem readX_executionOf {code : Code} {decl : Decl} {hw : Hw} {dom : Ctx → D
               rw [hseq] at hconf
               have hconf' : decl.outside c' = false := hconf
               rw [hconf'] at hc
-                cases hc
+              cases hc
             · have horigs := allSteps_at horig (show s < (emitted CEv.emit es).length by omega)
               have hseq : (emitted CEv.emit es)[s] =
                   .switchDomain c' (((State.empty dom dR).after ((emitted CEv.emit es).take p.1)).dom c') shp :=
