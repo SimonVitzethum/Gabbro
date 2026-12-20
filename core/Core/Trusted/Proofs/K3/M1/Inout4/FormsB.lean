@@ -183,8 +183,8 @@ theorem hb_append_iff_inout {base : Nat} {y : Execution} (hWF : y.WellFormed)
           ⟨hh, e, c, h2, hiEv, hjEv, hbase, hgen, hlt, hnc, hctx, hns⟩ |
           ⟨hh, cg, ddg, ag, shpg, c, h2, hiEv, hjEv, hbase, hgen, hlt, hnc, hctx, hns⟩ |
           ⟨hh, csh, ddsh, shpsh, c, h2, hiEv, hjEv, hbase, hgen, hlt, hnc, hctx, hns⟩ |
-          ⟨hh1, e1, l, hnew, -⟩ |
-          ⟨hh1, e1, l, hnew, -⟩
+          ⟨hh9, e9, l, hnew, -⟩ |
+          ⟨hh9, e9, l, hnew, -⟩
         · apply Hb.sw
           apply Or.inr
           apply Or.inr
@@ -255,7 +255,7 @@ theorem hb_append_iff_inout {base : Nat} {y : Execution} (hWF : y.WellFormed)
             exact hnc k hk1 hk2 ((hev k (by omega)).trans hkcr)
           · rintro ⟨s, c0, d, hsj, hsp⟩
             exact hns ⟨s, c0, d, hsj, (hev s (by omega)).trans hsp⟩
-        · have hiy : y.event i = some (.devWrite hh1 e1) := by
+        · have hiy : y.event i = some (.devWrite hh9 e9) := by
             rw [← ofList_append_event hWF tail hi]
             exact hnew.1
           exact (bformInout_not_devWrite (hcls _ _ hiy) rfl).elim
