@@ -731,6 +731,7 @@ theorem witBPlantProps (upto : Nat) (sh : Shadow Nat) :
       simp only [Shadow.plantTo, List.range_succ, List.foldl_append, List.foldl_cons, List.foldl_nil]
       rfl
     rw [hstep]
+    dsimp only
     obtain ⟨h1, h2, h3⟩ := ih (Shadow.plantTo witBX witCode hwZero witOutside 0 n sh)
     split
     · split <;> exact ⟨h1, h2, h3⟩
@@ -810,8 +811,7 @@ theorem witBStages {t : TCtl} {sh : Shadow Nat} {evs : List (Nat × Ev)} {u : TC
     · rw [hpc] at hins0
       cases hins0
       cases hem
-      injection hev with hhead htail
-      cases hhead
+      injection hev with _ htail
       subst htail
       refine ih (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨by simp only [TCtl.next]; change _ + 1 = 2; rw [show ∀ l : TCtl, (TCtl.atJoin witCode.joinAt l).pc = l.pc from fun l => rfl, hpc], ⟨_, rfl, rfl, rfl⟩, ?_, rfl⟩)))))
       obtain ⟨hcap, hans2, hans3, hctl⟩ := hprops
