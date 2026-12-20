@@ -385,6 +385,6 @@ theorem out_env_free {hw : Hw} (hconf1 : hw.confined 1 = true)
     subst hc1
     exact ⟨⟨outRefInv_flushDev href0, hother, hendedOther, hbook, hpcrange, hreg3f, hreg0f, hreg2f,
       fun h => hphase h⟩,
-      Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ((Or.inl
+      Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ((Or.inl
         ⟨loc, gen, rfl⟩)))))))))))⟩
 end Gabbro.Core.Goal.M1.Ac
