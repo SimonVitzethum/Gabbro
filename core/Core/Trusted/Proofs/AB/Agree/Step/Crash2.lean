@@ -301,8 +301,8 @@ theorem image_BA {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR 
           · exact Or.inl hEq
           · have hu'A := updates_BA hR hu'B
             obtain ⟨r', hr', _⟩ := id hu'A
-            exact Or.inr (Or.inr ⟨u', r', hr', hu'A, hR.hb _ _ hHb', mayBA u' l hu'B hMay',
-              value_BA hR hr' hVal', fun hb => hnhb (stepHb_read hR hb)⟩)
+            exact Or.inr ⟨u', r', hr', hu'A, hR.hb _ _ hHb', mayBA u' l hu'B hMay',
+              value_BA hR hr' hVal', fun hb => hnhb (stepHb_read hR hb)⟩
     · refine Or.inr (Or.inl ⟨fun i => ?_, fun u huA huk hmA => ?_⟩)
       · obtain ⟨a, haEq, hbyte⟩ := hTornB i
         exact ⟨a, haEq.trans (hd0 l), hbyte⟩
