@@ -38,7 +38,7 @@ theorem pm_act_form {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
   rw [he] at hev
   rcases hev with (⟨d', cell', w', h1, hpc⟩ | ⟨d', cell', w', h1, hpc⟩ |
     ⟨d', cell', w', h1, hpc⟩ | ⟨d', cell', w', h1, hpc, -⟩ | ⟨d', cell', w', h1, hpc, -, -⟩ |
-    ⟨d', cell', w', shp, h1, hpc⟩ | ⟨q, d, cell, w, rfl, hpc⟩ | ⟨d', cell', w', rfl, hpc⟩ |
+    ⟨d', cell', w', shp, h1, hpc⟩ | ⟨q, d, cell, w, h1, %hpc⟩ | ⟨d', cell', w', h1, %hpc⟩ |
     ⟨c', m, h1, -, -, -⟩ | h1 | ⟨l, h1⟩ | ⟨c', pc, n, cell', w', sc, ds, h1, -⟩ |
     ⟨cell', w', h1⟩ | ⟨l, h1⟩)
   · simp only [Option.some.injEq, CEv.act.injEq] at h1
@@ -83,14 +83,14 @@ theorem pm_enabled_zero {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = fal
     exact ⟨some (.send 0 ⟨2, 0, 2⟩ 0 false none), true, d, cell, w, false, v, hstep⟩
   · obtain ⟨d, cell, w, v, hstep, -, -⟩ := spawn_step_pm hf hc hu hpc
     exact ⟨some (.spawn 0 2 0), true, d, cell, w, false, v, hstep⟩
-  · obtain ⟨d, cell, w, v, hstep, -, -⟩ :=
+  · obtain ⟨d, cell, w, v, shp, hstep, -, -⟩ :=
       preempt_step_pm hf hc hu hpc (hu.2.2.2.2.2.1 (Or.inl hpc)) (hu.2.2.2.2.1 (Or.inr (Or.inr (Or.inr hpc))))
     exact ⟨some (.preempt 0 2 shp), true, d, cell, w, false, v, hstep⟩
   · obtain ⟨d, cell, w, v, hstep, -, -⟩ := const5_step_pm hf hc hu hpc
     exact ⟨none, false, d, cell, w, false, v, hstep⟩
   · obtain ⟨d, cell, w, v, hstep, -, -⟩ := send6_step_pm hf hc hu hpc
     exact ⟨some (.send 0 ⟨0, 0, 0⟩ 0 false none), true, d, cell, w, false, v, hstep⟩
-  · obtain ⟨d, cell, w, v, hstep, -, -⟩ := stop0_step_pm hf hc hu hpc hend0
+  · obtain ⟨d, cell, w, v, shp, hstep, -, -⟩ := stop0_step_pm hf hc hu hpc hend0
     exact ⟨some (.endCtx 0 shp), true, d, cell, w, false, v, hstep⟩
 
 /-- Context `2` is enabled at an invariant state where it has started and not ended and
