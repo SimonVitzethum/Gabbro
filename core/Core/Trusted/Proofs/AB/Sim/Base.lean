@@ -178,6 +178,10 @@ theorem ctlRel_init (evs : List Ev) (code : Code) (c : Ctx) (τ : Nat) :
     CtlRel evs c τ (Ctl.init code c) (TCtl.init code c) :=
   ⟨rfl, rfl, rfl, rfl, rfl, rfl, fun _ => rfl, fun _ => Or.inl ⟨rfl, rfl⟩, rfl⟩
 
+theorem ctlRel_freeInit (evs : List Ev) (code : Code) (c : Ctx) (τ : Nat) :
+    CtlRel evs c τ (Ctl.freeInit code c) (TCtl.freeInit code c) :=
+  ⟨rfl, rfl, rfl, rfl, rfl, rfl, fun _ => rfl, fun _ => Or.inl ⟨rfl, rfl⟩, rfl⟩
+
 theorem toCellKind_kindOf (k : Nat) (exec : Bool) :
     toCellKind (kindOf k) exec = (cellKindOf k).withExec exec := by
   match k with
