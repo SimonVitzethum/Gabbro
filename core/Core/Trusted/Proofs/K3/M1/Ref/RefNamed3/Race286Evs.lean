@@ -98,13 +98,25 @@ theorem r286race_evsA {M : CodeModel} (hE : M.elaborate = elaborateText) :
     readRun_cons, readStep_storeA13 hE, readRun_cons, readStep_tick, readRun_cons,
     readStep_touch, readRun_cons]
   rw [readRun_cons]
+  have hsucc1 : ∀ (u : CSys) (r : Option Step) (l : Ctl),
+      ((r286raceSucc u 1 r l).ctl 1).ctl = l.ctl := fun u r l => rfl
+  have hsucc0 : ∀ (u : CSys) (r : Option Step) (l : Ctl),
+      ((r286raceSucc u 0 r l).ctl 0).ctl = l.ctl := fun u r l => rfl
+  have hsucc01 : ∀ (u : CSys) (r : Option Step) (l : Ctl),
+      ((r286raceSucc u 0 r l).ctl 1).ctl = (u.ctl 1).ctl := fun u r l => rfl
+  have hsucc10 : ∀ (u : CSys) (r : Option Step) (l : Ctl),
+      ((r286raceSucc u 1 r l).ctl 0).ctl = (u.ctl 0).ctl := fun u r l => rfl
+  have hnext : ∀ l : Ctl, (l.next).ctl = l.ctl := fun l => rfl
+  have hload : ∀ (u : CSys) (c : Ctx), ((r286raceLoadCtl M u c).ctl c).ctl =
+      ((u.ctl c).atJoin (M.code r286race)).ctl := fun u c => rfl
+  have hatjoin : ∀ (code : Code) (l : Ctl), (l.atJoin code).ctl =
+      l.ctl.filter (fun e => code.joinAt e.2 != some l.pc) := fun code l => rfl
   have hshp : (((r286raceA11 (M := M)).ctl 1).atJoin (M.code r286race)).ctlLab = 0 := by
     have hctl : ((r286raceA11 (M := M)).ctl 1).ctl = [] := by
       simp only [r286raceA11, r286raceA10, r286raceA9, r286raceA8, r286raceA7, r286raceA6,
-        r286raceA5, r286raceA4, r286raceA3, r286raceA2, r286raceA1, r286raceA0, r286raceSucc,
-        r286raceLoadCtl, r286raceConstCtl, r286raceSpawnStep, r286raceStoreStep, r286raceSendStep,
-        Ctl.next, Ctl.set, Ctl.atJoin, upd, CodeModel.init, codeInit, Ctl.init, apply_ite,
-        eq_self_iff_true, if_true, List.filter_nil]
+        r286raceA5, r286raceA4, r286raceA3, r286raceA2, r286raceA1, r286raceA0, hsucc1, hsucc0,
+        hsucc01, hsucc10, hload, hatjoin, hnext, CodeModel.init, codeInit, Ctl.init,
+        List.filter_nil]
     simp only [Ctl.atJoin, Ctl.ctlLab, hctl, List.filter_nil, List.foldl_nil]
   simp only [hshp]
   rw [readStep_loadA13 hE _ (by simp only [apply_durRegion, State.empty])]
