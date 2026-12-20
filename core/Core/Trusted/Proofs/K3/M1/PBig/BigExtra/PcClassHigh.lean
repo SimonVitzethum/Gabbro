@@ -44,7 +44,7 @@ theorem pBig_class_extra_high {M : CodeModel} (hM : M.elaborate = elaborateText)
     (∀ k, i = .free k →
       ((pc = pBigBase + 16 ∨ pc = pBigBase + 21 ∨ pc = pBigBase + 26 ∨
         pc = pBigBase + 37 ∨ pc = pBigBase + 46 ∨ pc = pBigBase + 51 ∨
-        pc = pBigBase + 68 ∨ pc = pBigBase + 77 ∨ pc = pBigBase + 119 ∨
+        pc = pBigBase + 68 ∨ pc = pBigBase + 77 ∨ pc = pBigBase + 86 ∨ pc = pBigBase + 98 ∨ pc = pBigBase + 119 ∨
         pc = pBigBase + 122 ∨ pc = pBigBase + 133) ∧ k = 1) ∨
       (pc = pBigBase + 17 ∧ k = 2) ∨ (pc = pBigBase + 18 ∧ k = 3) ∨
       (pc = pBigBase + 20 ∧ k = 2) ∨ (pc = pBigBase + 120 ∧ k = 4)) := by
