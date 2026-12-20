@@ -11,7 +11,7 @@ namespace Gabbro.Core.Axiomatic
 
 open Gabbro.Core.Ref
 
-/-- Concrete two-context execution for the B witness in `SecrecyWitnessB2`: an outside receive and
+/-- Concrete two-context execution for the B witness in `SecrecyRefutableB2`: an outside receive and
     grant, then context `0`'s tick, touch, store access, tick and touch. -/
 def witBMsg : Message := ⟨7, 8, 42⟩
 def witBHandle : Handle := ⟨4096, 0, true⟩

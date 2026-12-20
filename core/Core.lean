@@ -153,9 +153,9 @@ public import Core.Trusted.Proofs.Axiomatic.Refutable.SecrecyRefutable
 public import Core.Trusted.Proofs.Axiomatic.SecrecySatisfiable
 public import Core.Trusted.Proofs.Axiomatic.SecrecySatisfiableB
 public import Core.Trusted.Proofs.Axiomatic.SecrecySatisfiableC
-public import Core.Trusted.Proofs.Axiomatic.Refutable.SecrecyWitnessA
-public import Core.Trusted.Proofs.Axiomatic.Refutable.SecrecyWitnessB1
-public import Core.Trusted.Proofs.Axiomatic.Refutable.SecrecyWitnessB2
+public import Core.Trusted.Proofs.Axiomatic.Refutable.SecrecyRefutableA
+public import Core.Trusted.Proofs.Axiomatic.Refutable.SecrecyRefutableB1
+public import Core.Trusted.Proofs.Axiomatic.Refutable.SecrecyRefutableB2
 public import Core.Trusted.Proofs.Axiomatic.LegsRefutable
 public import Core.Trusted.Proofs.Axiomatic.LegsRefutableB
 public import Core.Trusted.Proofs.Axiomatic.Extra.LegsTwo

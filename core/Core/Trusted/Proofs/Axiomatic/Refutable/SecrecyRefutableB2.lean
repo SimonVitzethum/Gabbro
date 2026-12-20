@@ -1,7 +1,7 @@
 module
 
-public import Core.Trusted.Proofs.Axiomatic.Refutable.SecrecyWitnessA
-public import Core.Trusted.Proofs.Axiomatic.Refutable.SecrecyWitnessB1
+public import Core.Trusted.Proofs.Axiomatic.Refutable.SecrecyRefutableA
+public import Core.Trusted.Proofs.Axiomatic.Refutable.SecrecyRefutableB1
 import Mathlib.Tactic.IntervalCases
 
 @[expose] public section
