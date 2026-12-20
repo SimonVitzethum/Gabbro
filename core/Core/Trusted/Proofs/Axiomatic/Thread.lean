@@ -21,8 +21,12 @@ theorem Emits.allocFail_erfuellbar :
     hwZero,
     fun _ => 0, 0, 0,
     { TCtl.init { instr := fun _ => none, entry := fun _ => 0 } 0 with reg := fun _ => 1 },
-    0, 0, 0, 0, 0, 0, fun _ => none, false, Emits.allocFail 0 0 0 0 0 (fun _ => none) false 0 (Or.inr ⟨fun s c0 d' _shp he => by cases he,
-      Or.inr ⟨fun s c0 d' he => by cases he, rfl⟩⟩)⟩
+    0, 0, 0, 0, 0, 0, fun _ => none, false, Emits.allocFail 0 0 0 0 0 (fun _ => none) false 0 ?_⟩
+  refine Or.inr ⟨?_, Or.inr ⟨?_, rfl⟩⟩
+  · intro s c0 d' _shp he
+    cases he
+  · intro s c0 d' he
+    cases he
 
 /-- The success form is inhabited on B too: in the empty execution the first word admits an allocation. -/
 theorem Emits.allocS_erfuellbar :
@@ -66,8 +70,12 @@ theorem Emits.allocSFail_erfuellbar :
     hwZero,
     fun _ => 0, 0, 0,
     { TCtl.init { instr := fun _ => none, entry := fun _ => 0 } 0 with reg := fun _ => 1 },
-    0, 0, 0, 0, 0, 0, 0, fun _ => none, false, Emits.allocSFail 0 0 0 0 0 0 (fun _ => none) false 0 (Or.inr ⟨fun s c0 d' _shp he => by cases he,
-      Or.inr ⟨fun s c0 d' he => by cases he, rfl⟩⟩)⟩
+    0, 0, 0, 0, 0, 0, 0, fun _ => none, false, Emits.allocSFail 0 0 0 0 0 0 (fun _ => none) false 0 ?_⟩
+  refine Or.inr ⟨?_, Or.inr ⟨?_, rfl⟩⟩
+  · intro s c0 d' _shp he
+    cases he
+  · intro s c0 d' he
+    cases he
 
 /-- An allocation claiming size zero fails in B, with the empty handle, rather than creating a cell. -/
 theorem Emits.allocFail_zero_erfuellbar :
@@ -82,8 +90,12 @@ theorem Emits.allocFail_zero_erfuellbar :
   refine ⟨Execution.ofList [] (fun _ => 0), hwZero, fun _ => 0, 0, 0,
     { TCtl.init { instr := fun _ => none, entry := fun _ => 0 } 0 with reg := fun _ => 0 },
     0, 0, 0, 0, 0, 0, fun _ => none, false, ?_, rfl⟩
-  exact Emits.allocFail 0 0 0 0 0 (fun _ => none) false 0 (Or.inr ⟨fun s c0 d' _shp he => by cases he,
-    Or.inr ⟨fun s c0 d' he => by cases he, rfl⟩⟩)
+  exact Emits.allocFail 0 0 0 0 0 (fun _ => none) false 0 ?_
+  refine Or.inr ⟨?_, Or.inr ⟨?_, rfl⟩⟩
+  · intro s c0 d' _shp he
+    cases he
+  · intro s c0 d' he
+    cases he
 
 /-- The forced exit is inhabited on B too: after a spawn in the execution the victim holds no lock and no ticket. -/
 theorem Emits.preempt_erfuellbar :
@@ -159,7 +171,12 @@ theorem Emits.allocPFail_erfuellbar :
           (joinLabel (joinLabel (t.lab pages) t.ctlLab) (x.shapeAt i))) := by
   refine ⟨Execution.ofList [] (fun _ => 0), hwZero,
     fun _ => 0, 0, 0, { TCtl.init { instr := fun _ => none, entry := fun _ => 0 } 0 with reg := fun _ => 1 },
-    0, 0, 0, 0, 0, 0, Emits.allocPFail 0 0 0 0 0 0 (Or.inr ⟨fun s c0 d' _shp he => by cases he, Or.inr ⟨fun s c0 d' he => by cases he, rfl⟩⟩)⟩
+    0, 0, 0, 0, 0, 0, Emits.allocPFail 0 0 0 0 0 0 ?_⟩
+  refine Or.inr ⟨?_, Or.inr ⟨?_, rfl⟩⟩
+  · intro s c0 d' _shp he
+    cases he
+  · intro s c0 d' he
+    cases he
 
 /-- Counterprobe on B: under empty open control, a size of label `0` and an empty memory shape before the event, a
     successful reporting allocation writes its status register with label `0`. -/
