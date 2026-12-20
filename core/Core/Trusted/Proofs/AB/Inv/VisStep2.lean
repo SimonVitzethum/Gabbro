@@ -23,6 +23,7 @@ theorem visInv_step {s : State} {evs : List Ev} (r : Step) (hv : VisInv s evs) (
   refine ⟨fun l => ?_, fun l => ?_, fun b => ?_, fun b => ?_, ?_⟩
   · rw [apply_durRegion hres]
     exact (visInv_point r hv hcov hcell hdev hres huw l).1
+  · rw [apply_durRegion hres]
     exact (visInv_point r hv hcov hcell hdev hres huw l).2
   · rw [length_snoc, lastKeyAt_last, ← hv.labels b]
     exact labels_step s evs r hres b
