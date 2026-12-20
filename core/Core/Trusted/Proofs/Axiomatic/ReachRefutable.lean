@@ -62,7 +62,8 @@ theorem faultsMasked_refutable : ¬ FaultsMasked (fun x => x = faultOnly) (fun _
   exact hnf 0 0 1 List.getElem?_cons_zero
 
 /-- The empty execution. -/
-def noEventExec : Execution := ⟨0, fun _ => none, fun _ _ => False, fun _ _ => False, fun _ => 0, none⟩
+def noEventExec : Execution :=
+  ⟨0, fun _ => none, fun _ _ => False, fun _ _ => False, fun _ => 0, none, fun _ => 0, fun _ => 0⟩
 
 /-- Predicate nonemptiness only (not the goal leg's premise bundle; see the bundle lemma below): the widened
     `FaultsMasked` over the two-element set of the faulty and the empty execution, with a bound of one fault. -/

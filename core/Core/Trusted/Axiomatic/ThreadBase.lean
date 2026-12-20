@@ -153,11 +153,18 @@ def AuthIdx (x : Execution) (c : Ctx) (i : Nat) (t : TCtl) (a : Option Reg) (j :
         k' = k ∨ Hb x k' k) ∨
     (∃ k, j = some k ∧ i < k ∧ ∀ k' msg, x.event k' = some (.recv c msg) → msg.qid = t.reg q → Hb x k' i →
       x.CrashBetween k' i)
-/-- The value a read event returns: the value of the update it reads from (zero for an allocation or
-    erasure), or zero when it names none. -/
-def ReadValue (x : Execution) (rf : Option Nat) (v : Nat) : Prop :=
+/-- The word `l` holds at the start of `x`: its start durable image `x.img0 l` inside the durable
+    region, zero outside it (and everywhere at the canonical zero start). -/
+def Execution.seedVal (x : Execution) (l : Nat) : Nat :=
+  match x.durRegion with
+  | some (b, n) => if b ≤ l ∧ l < b + n then x.img0 l else 0
+  | none => 0
+
+/-- The value a read of word `l` returns: the value of the update it reads from (zero for an allocation or
+    erasure), or the start word `x.seedVal l` when it names none. -/
+def ReadValue (x : Execution) (l : Nat) (rf : Option Nat) (v : Nat) : Prop :=
   match rf with
-  | none => v = 0
+  | none => v = x.seedVal l
   | some w => x.UpdateValue w v
 /-- The word a write event writes, with its value: what a later load of a transient run may be forwarded. -/
 def Ev.stores : Ev → List (Nat × Nat)
@@ -172,13 +179,12 @@ def Ev.ReadsFrom : Ev → Nat → Prop
 /-- The value `v` of the word `l` read at event `i` from the update `w` the event records, by an instruction
     that reads it besides an access (a nonce, a comparison): the value of that update of `l`, which occurs
     before `i` and does not happen after it, may still hold at `i` and has no update that certainly holds between it and
-    `i`; or, when
-    it records none, zero, and no update of `l` that certainly holds happens before `i`. This is the coherence
-    a read of B has (`Runtime.coherent`, `Runtime.fresh`). -/
+    `i`; or, when it records none, the start word `x.seedVal l` and no update of `l` that certainly holds
+    happens before `i`. This is the coherence a read of B has (`Runtime.coherent`, `Runtime.fresh`). -/
 def ReadsAt (x : Execution) (i l : Nat) : Option Nat → Nat → Prop
   | some w, v => x.Updates w l ∧ x.UpdateValue w v ∧ w < i ∧ ¬ Hb x i w ∧ x.Survives w l i ∧
       ∀ u, x.Updates u l → Hb x w u → Hb x u i → ¬ x.SurelySurvives u l i
-  | none, v => v = 0 ∧ ∀ u, x.Updates u l → Hb x u i → ¬ x.SurelySurvives u l i
+  | none, v => v = x.seedVal l ∧ ∀ u, x.Updates u l → Hb x u i → ¬ x.SurelySurvives u l i
 /-- How the event `e` changes the handles context `c` holds, kept in the order machine A keeps them: the
     handle of a cell it creates and a handle granted or shared to it come first, a handle it loses is dropped,
     a handle it protects changes in place, its end or a crash drops every handle, and a context that forces another
