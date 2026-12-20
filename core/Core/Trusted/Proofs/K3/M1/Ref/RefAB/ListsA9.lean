@@ -214,10 +214,10 @@ theorem k3m1_nv228_j2 {M : CodeModel} (hE : M.elaborate = elaborateText)
   have hexec2 : Exec h vb.ref 0 ((vb.ctl 0).atJoin (M.code r2))
       (h.dur (.stop) (vb.uarch (h.timingCell (vb.ref.dom 0)))
         (ctlView (vb.ctl 0) (.stop)))
-      vb.wallTimeline (.stop) (some (.endCtx 0 shp)) ((vb.ctl 0).atJoin (M.code r2)) :=
+      vb.wallTimeline (.stop) (some (.endCtx 0 ((vb.ctl 0).atJoin (M.code r2)).ctlLab)) ((vb.ctl 0).atJoin (M.code r2)) :=
     Exec.stop
   obtain ⟨v3, hstep3, -, -, href3⟩ := act_from (M := M) (p := r2) (h := h)
-    (u := vb) (c := 0) (instr := .stop) (r := some (.endCtx 0 shp))
+    (u := vb) (c := 0) (instr := .stop) (r := some (.endCtx 0 ((vb.ctl 0).atJoin (M.code r2)).ctlLab))
     (l := ((vb.ctl 0).atJoin (M.code r2)))
     (not_codeFinal_of hstartB hendB (outside_zero_printNil r2_textOk r2_ne))
     (outside_zero_printNil r2_textOk r2_ne) hstartB hendB hinstr2 hexec2
@@ -324,7 +324,7 @@ theorem k3m1_nv228_j2 {M : CodeModel} (hE : M.elaborate = elaborateText)
               .touch 0 cell2 w2, .tick 0 dB (Instr.branch 2 4).readsArrival,
               .touch 0 cellB wB]).creator cap.loc cap.gen) = true →
         cell.state ≠ .live :=
-      (h2g 7 (.endCtx 0 shp) (by rfl)).1
+      (h2g 7 (.endCtx 0 ((vb.ctl 0).atJoin (M.code r2)).ctlLab) (by rfl)).1
     rw [hstate2', hheldB, hcellsB, hstartedB, hcreatorB] at h0list
     exact h0list
   have hmem : (⟨0, 0, true⟩ : Cap) ∈ v2.ref.held 0 := by
