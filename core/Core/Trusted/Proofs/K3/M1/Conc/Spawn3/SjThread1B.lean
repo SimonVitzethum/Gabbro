@@ -68,7 +68,7 @@ theorem sj_thread1_class {C : Code} (hInstr : SjInstrTable C) {x : Execution} {h
     intro _ q hq
     simp only [List.mem_cons] at hq
     rcases hq with rfl | hq
-    · exact Or.inl rfl
+    · exact Or.inl ⟨_, rfl⟩
     · rcases htail.1 q hq with ⟨m, hm⟩ | hm | hm
       · rw [hm]
         exact Or.inr (Or.inr (Or.inr (Or.inl ⟨m, rfl⟩)))
@@ -80,7 +80,7 @@ theorem sj_thread1_class {C : Code} (hInstr : SjInstrTable C) {x : Execution} {h
     intro ht q hq
     simp only [List.mem_cons, List.mem_append] at hq
     rcases hq with rfl | hq | rfl | hq
-    · exact Or.inl rfl
+    · exact Or.inl ⟨_, rfl⟩
     · rcases htail.1 q hq with ⟨m, hm⟩ | hm | hm
       · rw [hm]
         exact Or.inr (Or.inr (Or.inr (Or.inl ⟨m, rfl⟩)))
