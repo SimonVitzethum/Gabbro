@@ -208,12 +208,16 @@ theorem refinesB_aux {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
         have hnoans_e : ∀ {ev : Ev}, e.untimed = ev → ev.readsAnswer = false →
             (e.ctx == 0 && e.readsAnswer) = false := by
           intro ev hform h1
-          simp only [h1, Bool.and_false]
+          have he : e.readsAnswer = false := by
+            cases e <;> first
+              | rfl
+              | (exact nomatch hform)
+          simp only [he, Bool.and_false]
         rcases hor with hnext | ⟨cell, wv, hnoise⟩ | ⟨lv, hwb⟩ | ⟨lv, hdrain⟩
         · rcases hphase with hphase | hphase
           · rcases (hphase ▸ hnext) with ⟨d, htick⟩ | ⟨cell, wv, htouch⟩ | hsend |
               ⟨m, hrecv⟩ | ⟨nn, cell, wv, sc, ds, hspec⟩ | ⟨nn, cell, wv, sc, ds, hspec⟩ | hcrash
-            · exact seg_auxB hf hc ihmain (l' :: ls') (UnitPath.nil s) (Nat.zero_le 1)
+            · exact seg_auxB hf hc ihmain (((some (e.untimed, e.shown (fun _ => false) none s) : Option (MB0 h).Label)) :: ls') (UnitPath.nil s) (Nat.zero_le 1)
                 (fun hh => absurd hh Nat.zero_ne_one) (Or.inl hphase) rfl
                 (Or.inr (Or.inl hphase)) (Or.inr rfl) hnoans
                 (by simp only [List.length_nil, List.length_cons] at hlen ⊢; omega) hpath
@@ -229,11 +233,10 @@ theorem refinesB_aux {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
                 (by rw [phaseOf_append_one, hphase, ← phaseStep_untimed, hspec]; exact Or.inl rfl)
                 (hnoans_snoc (hnoans_e hspec rfl))
             · exact env_case hcrash rfl
-                (by rw [phaseOf_append_one, hphase, ← phaseStep_untimed, hcrash];
-                  exact Or.inl (phaseStep_crash _))
+                (by rw [phaseOf_append_one, hphase, ← phaseStep_untimed, hcrash]; exact Or.inl (phaseStep_crash _))
                 (hnoans_snoc (hnoans_e hcrash rfl))
           · rcases (hphase ▸ hnext) with hsend | ⟨m, hrecv⟩ | ⟨nn, cell, wv, sc, ds, hspec⟩ | hcrash
-            · exact seg_auxB hf hc ihmain (l' :: ls') (UnitPath.nil s) (Nat.zero_le 1)
+            · exact seg_auxB hf hc ihmain (((some (e.untimed, e.shown (fun _ => false) none s) : Option (MB0 h).Label)) :: ls') (UnitPath.nil s) (Nat.zero_le 1)
                 (fun hh => absurd hh Nat.zero_ne_one) (Or.inr hphase) rfl
                 (Or.inr (Or.inr (Or.inr (Or.inr hphase)))) (Or.inr rfl) hnoans
                 (by simp only [List.length_nil, List.length_cons] at hlen ⊢; omega) hpath
@@ -244,8 +247,7 @@ theorem refinesB_aux {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
                 (by rw [phaseOf_append_one, hphase, ← phaseStep_untimed, hspec]; exact Or.inr rfl)
                 (hnoans_snoc (hnoans_e hspec rfl))
             · exact env_case hcrash rfl
-                (by rw [phaseOf_append_one, hphase, ← phaseStep_untimed, hcrash];
-                  exact Or.inl (phaseStep_crash _))
+                (by rw [phaseOf_append_one, hphase, ← phaseStep_untimed, hcrash]; exact Or.inl (phaseStep_crash _))
                 (hnoans_snoc (hnoans_e hcrash rfl))
         · exact env_case hnoise rfl
             (by rw [phaseOf_append_one, ← phaseStep_untimed, hnoise]
