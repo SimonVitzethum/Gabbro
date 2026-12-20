@@ -321,7 +321,7 @@ theorem executionOf_erfuellbar :
       List.Pairwise.nil⟩, ?_, ?_⟩
     · intro _
       refine ⟨Thread.done _, ?_, ?_, ?_⟩
-      · intro p hp
+      · intro _ p hp
         exact absurd hp List.not_mem_nil
       · intro j _ _ _ hj
         exact (enone j _ hj).elim

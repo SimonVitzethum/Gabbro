@@ -81,10 +81,12 @@ theorem allocClsOrd_succ {x : Execution} {j c size label kindCode purpose : Nat}
     cases e with
     | alloc c' base size' gen owner' label' kind' purpose' dur' ly' shp' =>
       dsimp only
-      split <;> split <;> rename_i h1 h2 <;> first | omega | exact absurd h1 h2 | exact absurd h2 h1
+      clear hxj
+      split <;> split <;> simp_all
     | allocFail c' size' label' kind' purpose' dur' ly' ex' owner' shp' =>
       dsimp only
-      split <;> split <;> rename_i h1 h2 <;> first | omega | exact absurd h1 h2 | exact absurd h2 h1
+      clear hxj
+      split <;> split <;> simp_all
     | _ => simp [hxj]
 
 /-- A same-class request place strictly grows along requests of its class. -/
@@ -197,6 +199,7 @@ theorem sameAlloc_refl (x : Execution) : x.SameAllocatorChoices x := by
           rw [← hai, ← hbj] at hreq
           have hctx : c = c2 := congrArg Prod.fst hreq
           have hord := congrArg (fun r => r.2.1) hreq
+          dsimp only at hord
           have hij : i = j := hord_of hctx (congrArg (fun r => r.2.2.1) hreq)
             (congrArg (fun r => r.2.2.2.1) hreq) (congrArg (fun r => r.2.2.2.2.1) hreq)
             (congrArg (fun r => r.2.2.2.2.2.1) hreq) (congrArg (fun r => r.2.2.2.2.2.2.1) hreq)
@@ -218,6 +221,7 @@ theorem sameAlloc_refl (x : Execution) : x.SameAllocatorChoices x := by
           rw [← hai, ← hbj] at hreq
           have hctx : c = c2 := congrArg Prod.fst hreq
           have hord := congrArg (fun r => r.2.1) hreq
+          dsimp only at hord
           have hij : i = j := hord_of hctx (congrArg (fun r => r.2.2.1) hreq)
             (congrArg (fun r => r.2.2.2.1) hreq) (congrArg (fun r => r.2.2.2.2.1) hreq)
             (congrArg (fun r => r.2.2.2.2.2.1) hreq) (congrArg (fun r => r.2.2.2.2.2.2.1) hreq)
@@ -239,6 +243,7 @@ theorem sameAlloc_refl (x : Execution) : x.SameAllocatorChoices x := by
           rw [← hai, ← hbj] at hreq
           have hctx : c = c2 := congrArg Prod.fst hreq
           have hord := congrArg (fun r => r.2.1) hreq
+          dsimp only at hord
           have hij : i = j := hord_of hctx (congrArg (fun r => r.2.2.1) hreq)
             (congrArg (fun r => r.2.2.2.1) hreq) (congrArg (fun r => r.2.2.2.2.1) hreq)
             (congrArg (fun r => r.2.2.2.2.2.1) hreq) (congrArg (fun r => r.2.2.2.2.2.2.1) hreq)
@@ -257,6 +262,7 @@ theorem sameAlloc_refl (x : Execution) : x.SameAllocatorChoices x := by
           rw [← hai, ← hbj] at hreq
           have hctx : c = c2 := congrArg Prod.fst hreq
           have hord := congrArg (fun r => r.2.1) hreq
+          dsimp only at hord
           have hij : i = j := hord_of hctx (congrArg (fun r => r.2.2.1) hreq)
             (congrArg (fun r => r.2.2.2.1) hreq) (congrArg (fun r => r.2.2.2.2.1) hreq)
             (congrArg (fun r => r.2.2.2.2.2.1) hreq) (congrArg (fun r => r.2.2.2.2.2.1) hreq)
