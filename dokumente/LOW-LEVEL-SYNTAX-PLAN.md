@@ -809,8 +809,10 @@ gs.unmap(xa); gs.flush(); take back xs else quarantined;  // as for every lent r
   - **decided indices:** an access `y[i]` whose index expressions the checker decides pairwise distinct across lanes
     (affine in the lane and group indices); any other plain write by index is refused with the pair of lanes that
     may collide;
-  - **scoped atomics** (`scope subgroup | group | device | system`, under the accelerator's scoped memory model, a
-    catalogue row extending RC11), or writes separated by a barrier of the right scope.
+  - **scoped atomics**, or writes separated by a barrier of the right scope. `scope device | system` atomics are
+    ordinary RC11 atomics. `scope subgroup | group` atomics run on the hardware's scoped atomics under a
+    scoped-RC11 row; neither `catalogue` nor B's `Sw` has a scope yet, so the row and its form theorem are
+    accelerator model work (below) in `core/`, and the scoped form is admitted once they exist.
 - **Uniformity is a type.** `uniform<grid> T`, `uniform<cluster> T`, `uniform T` (the group), `uniform<subgroup> T`
   and `uniform<quad> T` are values that are the same for every lane of the grid, cluster, group, subgroup or quad.
   The scopes nest, so the types form a chain: `uniform<grid> T` is a `uniform<cluster> T`, which is a `uniform T`,
@@ -894,8 +896,8 @@ linear and tiled texture formats) is built by the program.
     synchronisation only by a fence or a release sequence, is refused, as on the CPU (§2.2 `RaceFree`).
   - **TOCTOU freedom.** A kernel reads only regions lent to its accelerator, which no other party writes while the
     lend lasts; memory shared with a running device or the host is read only through `copy from shared` (§4.6).
-  - **Leak freedom.** Tokens of `copy_async` and `mma_async` are linear: every token is waited on before its lane,
-    group or kernel ends, or the kernel is refused. `group` and `private` memory end with their group and lane.
+  - **Leak freedom.** Tokens of `copy_async`, `tensor.load_async` and `mma_async` are linear and lane-local: every
+    token is waited on by its lane before that lane, its group or the kernel ends, or the kernel is refused. `group` and `private` memory end with their group and lane.
   - **Deadlock freedom and progress.** A lane never waits on another lane except at the barrier forms of this
     section (group and cluster barriers under uniform control, `grid.barrier() else not_resident`,
     `group.split` pipelines and `token.wait()`). Spinning on a value another lane or group writes, and locks
@@ -903,7 +905,7 @@ linear and tiled texture formats) is built by the program.
     kernel terminates within its cost bound, and the driving code waits only `within budget else hung`.
   - **Bounds and budgets.** The cost bound per lane, the grid and the row's per-op durations bound a dispatch's
     time; `group` memory per kernel and `private` memory per lane are decided below the row's capacity (kernels have
-    no recursion, so their stack is bounded); the dispatch's time is charged to the budget of the domain that
+    no recursion, so their stack depth is at most the decided per-lane cost bound); the dispatch's time is charged to the budget of the domain that
     issues it.
   - **Information flow and timing.** Flow rules apply in kernels as on the CPU: a branch, loop bound, index,
     texture coordinate or bindless index that depends on a high value runs on the accelerator under the family's
@@ -924,7 +926,9 @@ linear and tiled texture formats) is built by the program.
     not used); floating-point atomics and atomics whose returned values are used are refused there.
   - **Portability.** The same accepted kernel computes the same results on every admitted family:
     - a kernel that uses subgroup operations declares its width, `over grid(n) group(g) subgroup(32)`; a family
-      that cannot run that width is refused by name for that kernel, and `subgroup.size()` is that constant;
+      that cannot run that width is refused by name for that kernel, and `subgroup.size()` is that constant. A
+      kernel using subgroup operations requires `w` to divide the grid extent — for `over grid(n)`, `w ∣ n`,
+      decided where the packet is built; a partial subgroup is refused;
     - every special unit and every fixed-function stage (rasterization coverage and the top-left rule, attribute
       interpolation, texture filtering and addressing, format conversion, blending, depth and stencil tests,
       matrix and transcendental operations) has one exact meaning in the language, its GIR form, and runs on the
@@ -950,7 +954,10 @@ linear and tiled texture formats) is built by the program.
     (coverage, top-left rule, sub-pixel precision), attribute interpolation, texture filtering and addressing
     (point, linear, mip), format conversion, blending, depth and stencil, transcendental functions, and the
     command processor's indirect draw with `min(*n, max)`; each with its profile, and each proved equal to the GIR
-    form of the same operation.
+    form of the same operation. The command-processor program (today `core/Core/Trusted/Platform/DevicesAccel.lean`,
+    without a bound word or `min`) gains the bound word and the `min`.
+  - **Scoped atomics:** a scoped-RC11 row for `scope subgroup | group` and its form theorem, with B's `Sw`
+    carrying the scope.
   - **The legs over accelerator contexts:** time isolation and timed noninterference using the accelerator's
     flush unit, erasure of its registers and `group` memory, and masked faults under its envelope.
   - **Non-vacuity:** a satisfiability lemma per new row (`_erfuellbar`), an accepted kernel program that uses each
@@ -1025,8 +1032,9 @@ amplification. Inside the arms, `lane.vertex()`, `group.lane()` and `grid.group(
 geometry shaders.
 
 The `indexed` source likewise carries an invariant: `idx` has a buffer type `indices<N>` (every value `< N`),
-established where it is written like every invariant; the pipeline declaration pairs it with the vertex source and
-the checker decides `N` equals that source's length. A plain `&[u32]` indexed source without the invariant is
+established where it is written like every invariant; the pipeline declaration pairs it with the vertex source, and
+the checker decides `N` equals that source's length at the kernel's implicit clause where the draw packet is built,
+not at the pipeline declaration alone. A plain `&[u32]` indexed source without the invariant is
 refused.
 
 The fragment stage returns its render targets by name and format; `depth` is a target like the others:
@@ -1069,8 +1077,10 @@ draw_indirect(shade_pipe, from: cmds, count: n, max: cmds.len(), args: shade_arg
   - **the bound is the program's:** `m` is a value of the driving code, and the checker decides `m ≤ cmds.len()`
     where the packet is built;
   - **the clamp is the hardware's:** that the command processor reads `*n` once and draws `min(*n, m)` records is
-    the behaviour of the family's command-processor catalogue row, a named row with `m` as its parameter that the
-    program selects with the pipeline (no leg rests on `*n` itself, which is an answer of the device memory);
+    the behaviour of the family's command-processor program, with `m` as its parameter (no leg rests on `*n`
+    itself, which is an answer of the device memory). The program in `core/` has no bound word and no `min` yet;
+    adding them is accelerator model work (§4.20), and a device-written count is admitted once it exists. A count
+    the driver writes and the checker decides `≤ m` needs no clamp;
   - **records are valid by type:** `draw_args<P>` carries as type parameters the lengths of the buffers it was
     validated against; its group/vertex and instance counts lie within the row's limits and the pipeline's declared
     maxima, and its index range, vertex offset and first instance lie within buffers of those lengths. A kernel
@@ -1104,7 +1114,8 @@ decides each of them, the compiler has no per-program work beyond tiling them in
 - **Subgroups.** `subgroup.reduce(op, x)` and `subgroup.scan(op, x, inclusive | exclusive)` with
   `op ∈ {add, mul, min, max, and, or, xor}`; `subgroup.ballot(p)`, `subgroup.all(p)`, `subgroup.any(p)`,
   `subgroup.match(x)`, `subgroup.broadcast(x, from: l)` and `subgroup.shuffle(x, from: l)`. They are admitted only
-  under `uniform<subgroup>` control and only in a kernel that declares its width (`subgroup(w)`, §4.20); anything
+  under `uniform<subgroup>` control and only in a kernel that declares its width (`subgroup(w)`, with `w` dividing
+  the grid extent, §4.20); anything
   else is a type error, so a subgroup can never split at an operation and its result never depends on the family.
   - **`where: p`** (optional on each) makes only the lanes with `p` true participate: they contribute to reductions,
     scans, `ballot`, `all`, `any` and `match`, and the others receive the result without contributing (the identity
@@ -1119,12 +1130,14 @@ decides each of them, the compiler has no per-program work beyond tiling them in
   linear token and guard the destination; the destination is unreadable and unwritable until `token.wait()` after
   the device answer. An unissued token takes the `else` channel; before the answer the queue stays pending.
 - **Cluster.** `over grid(n) group(g) cluster(c)` requires `g*c` to divide `n`, decided where the packet is built;
-  a partial cluster is refused. `cluster.barrier()`, `cluster.rank()`, `cluster.shared(…)`: the barrier needs
+  a partial cluster is refused, and a family that cannot co-schedule `c` groups is refused by name for that kernel. `cluster.barrier()`, `cluster.rank()`, `cluster.shared(…)`: the barrier needs
   `uniform<cluster>` conditions, the rank lies below the cluster size, a shared buffer is held
   with its rank in range.
 - **Grid-wide barrier.** `grid.barrier() else not_resident` in a `cooperative` kernel needs `uniform<grid>`
   control and advances only when every group is resident within the row capacity; otherwise the `else` channel is
-  taken and no lane hangs.
+  taken and no lane hangs. On the `not_resident` path no synchronisation happens: code after the barrier continues
+  the phase before it, and disjointness/ordering are decided on that path as in the pre-barrier phase;
+  synchronisation is credited only on the fall-through path.
 - **Asynchronous matrix operations.** `mma_async<m, n, k>(a_tile, b, acc) by group else unsupported` issues
   asynchronously with a token and a wait like a copy. Admitted only under `uniform` control, with `m`, `n`, `k` and
   the descriptors uniform; the wait follows the same rule. The element types come from the operands, and a format
@@ -1148,8 +1161,15 @@ timing row, a floating-point atomic under `declare deterministic`, a subgroup op
 a `draw_indirect` with `max` above `cmds.len()`, a barrier in a loop after a loop-carried divergent `break`,
 a `grid.barrier()` under `group.index() == 0`, `mma` with lane-dependent `m`, `n`, `k` or descriptors,
 an `indexed` source over a plain `&[u32]`, a `draw_indirect` whose records were validated against longer
-buffers than those bound, and a partial cluster. Each guarantee of PERFECT-MODEL §2 is exercised by an accepted
-kernel program and broken by a refused one (`NonVacuous` for accelerators).
+buffers than those bound, a partial cluster, a protected form in a kernel without the family's fault-envelope
+row, a persistent region reached by a kernel (as an argument, through a bindless entry or through a mapping), a
+MAC comparison in a kernel without the family's timing row, an unwaited `tensor.load_async` token, a read in
+another group after `grid.barrier() else not_resident` of a place written before it, a subgroup operation over a
+grid extent its width does not divide, a `scope group` atomic without the scoped-RC11 row, and a `draw_indirect`
+with a device-written count without the clamp in the command-processor program. Each guarantee above is exercised
+by an accepted kernel program and broken by a refused one; for timing/flow, fault protection, scoped atomics and
+device-written counts the accepted programs come with the accelerator model work of §4.20 (their rows and unit
+programs in `core/`), and until then the refused counterprogram stands alone.
 
 ### 4.21 Time protection between domains (B41)
 
