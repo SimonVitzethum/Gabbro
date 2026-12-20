@@ -20,17 +20,19 @@ open Gabbro.Core.Ref
 /-- Acting-step classification at `p_guess` in the late range. -/
 theorem guess_act_class_late {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaults = false)
     {u : CSys} (hu : InvGuess u)
-    (hpcr : (u.ctl 0).pc = 20 ∨ (u.ctl 0).pc = 21 ∨ (u.ctl 0).pc = 22 ∨
-      (u.ctl 0).pc = 23 ∨ (u.ctl 0).pc = 24 ∨ (u.ctl 0).pc = 25 ∨ (u.ctl 0).pc = 26 ∨
-      (u.ctl 0).pc = 27 ∨ (u.ctl 0).pc = 27)
+    (hpcr : (u.ctl 0).pc = pGuessD.length + 10 ∨ (u.ctl 0).pc = pGuessD.length + 11
+    ∨ (u.ctl 0).pc = pGuessD.length + 12 ∨
+      (u.ctl 0).pc = pGuessD.length + 13 ∨ (u.ctl 0).pc = pGuessD.length + 14 ∨ (u.ctl 0).pc = pGuessD.length + 15
+      ∨ (u.ctl 0).pc = pGuessD.length + 16 ∨
+      (u.ctl 0).pc = pGuessD.length + 17 ∨ (u.ctl 0).pc = pGuessD.length + 17)
     {r : Option Step} {vv : Bool} {d cell w : Nat} {rd : Bool} {v : CSys}
     (hs : CStep (elaborateText p_guess) (Decl.ofText p_guess) hw u
       (some (.act 0 r vv d cell w rd)) v) :
     InvGuess v ∧
     newestReceived v.ref 0 0 = newestReceived u.ref 0 0 ∧
     u.ref.ended 0 = false ∧
-    ((v.ctl 0).msg 1 = (u.ctl 0).msg 1 ∨ (u.ctl 0).pc = 13 ∨ (u.ctl 0).pc = 16) ∧
-    ((v.ctl 0).pc = (u.ctl 0).pc + 1 ∨ ((u.ctl 0).pc = 27 ∧ (v.ctl 0).pc = 27)) := by
+    ((v.ctl 0).msg 1 = (u.ctl 0).msg 1 ∨ (u.ctl 0).pc = pGuessD.length + 3 ∨ (u.ctl 0).pc = pGuessD.length + 6) ∧
+    ((v.ctl 0).pc = (u.ctl 0).pc + 1 ∨ ((u.ctl 0).pc = pGuessD.length + 17 ∧ (v.ctl 0).pc = pGuessD.length + 17)) := by
   have hu' := hu
   obtain ⟨hcore, hctlOther, hendedOther, hreg0, hreg1, hphase⟩ := hu
   cases hs with
@@ -57,11 +59,16 @@ theorem guess_act_class_late {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaul
     · rcases hpcr with h1 | h1 | h1 | h1 | h1 | h1 | h1 | h1 | h1 <;> omega
     · -- const `0` at `14` to `15`
       rw [hpc, guess_instr_elab] at hinstr
-      simp only [show ¬((20 : Nat) = 10) by omega, show ¬((20 : Nat) = 11) by omega,
-        show ¬((20 : Nat) = 12) by omega, show ¬((20 : Nat) = 13) by omega,
-        show ¬((20 : Nat) = 14) by omega, show ¬((20 : Nat) = 15) by omega,
-        show ¬((20 : Nat) = 16) by omega, show ¬((20 : Nat) = 17) by omega,
-        show ¬((20 : Nat) = 18) by omega, show ¬((20 : Nat) = 19) by omega, ↓reduceIte,
+      simp only [show ¬(pGuessD.length + 10 = pGuessD.length) by omega,
+        show ¬(pGuessD.length + 10 = pGuessD.length + 1) by omega,
+        show ¬(pGuessD.length + 10 = pGuessD.length + 2) by omega,
+        show ¬(pGuessD.length + 10 = pGuessD.length + 3) by omega,
+        show ¬(pGuessD.length + 10 = pGuessD.length + 4) by omega,
+        show ¬(pGuessD.length + 10 = pGuessD.length + 5) by omega,
+        show ¬(pGuessD.length + 10 = pGuessD.length + 6) by omega,
+        show ¬(pGuessD.length + 10 = pGuessD.length + 7) by omega,
+        show ¬(pGuessD.length + 10 = pGuessD.length + 8) by omega,
+        show ¬(pGuessD.length + 10 = pGuessD.length + 9) by omega, ↓reduceIte,
         Option.some.injEq] at hinstr
       subst hinstr
       cases hexec
@@ -109,12 +116,17 @@ theorem guess_act_class_late {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaul
             rfl
     · -- const `1` at `15` to `16`
       rw [hpc, guess_instr_elab] at hinstr
-      simp only [show ¬((21 : Nat) = 10) by omega, show ¬((21 : Nat) = 11) by omega,
-        show ¬((21 : Nat) = 12) by omega, show ¬((21 : Nat) = 13) by omega,
-        show ¬((21 : Nat) = 14) by omega, show ¬((21 : Nat) = 15) by omega,
-        show ¬((21 : Nat) = 16) by omega, show ¬((21 : Nat) = 17) by omega,
-        show ¬((21 : Nat) = 18) by omega, show ¬((21 : Nat) = 19) by omega,
-        show ¬((21 : Nat) = 20) by omega, ↓reduceIte, Option.some.injEq] at hinstr
+      simp only [show ¬(pGuessD.length + 11 = pGuessD.length) by omega,
+        show ¬(pGuessD.length + 11 = pGuessD.length + 1) by omega,
+        show ¬(pGuessD.length + 11 = pGuessD.length + 2) by omega,
+        show ¬(pGuessD.length + 11 = pGuessD.length + 3) by omega,
+        show ¬(pGuessD.length + 11 = pGuessD.length + 4) by omega,
+        show ¬(pGuessD.length + 11 = pGuessD.length + 5) by omega,
+        show ¬(pGuessD.length + 11 = pGuessD.length + 6) by omega,
+        show ¬(pGuessD.length + 11 = pGuessD.length + 7) by omega,
+        show ¬(pGuessD.length + 11 = pGuessD.length + 8) by omega,
+        show ¬(pGuessD.length + 11 = pGuessD.length + 9) by omega,
+        show ¬(pGuessD.length + 11 = pGuessD.length + 10) by omega, ↓reduceIte, Option.some.injEq] at hinstr
       subst hinstr
       cases hexec
       refine ⟨ ⟨?_,
@@ -129,12 +141,18 @@ theorem guess_act_class_late {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaul
       · exact congrArg (· + 1) hpc
     · -- const `2` at `16` to `17`
       rw [hpc, guess_instr_elab] at hinstr
-      simp only [show ¬((22 : Nat) = 10) by omega, show ¬((22 : Nat) = 11) by omega,
-        show ¬((22 : Nat) = 12) by omega, show ¬((22 : Nat) = 13) by omega,
-        show ¬((22 : Nat) = 14) by omega, show ¬((22 : Nat) = 15) by omega,
-        show ¬((22 : Nat) = 16) by omega, show ¬((22 : Nat) = 17) by omega,
-        show ¬((22 : Nat) = 18) by omega, show ¬((22 : Nat) = 19) by omega,
-        show ¬((22 : Nat) = 20) by omega, show ¬((22 : Nat) = 21) by omega, ↓reduceIte,
+      simp only [show ¬(pGuessD.length + 12 = pGuessD.length) by omega,
+        show ¬(pGuessD.length + 12 = pGuessD.length + 1) by omega,
+        show ¬(pGuessD.length + 12 = pGuessD.length + 2) by omega,
+        show ¬(pGuessD.length + 12 = pGuessD.length + 3) by omega,
+        show ¬(pGuessD.length + 12 = pGuessD.length + 4) by omega,
+        show ¬(pGuessD.length + 12 = pGuessD.length + 5) by omega,
+        show ¬(pGuessD.length + 12 = pGuessD.length + 6) by omega,
+        show ¬(pGuessD.length + 12 = pGuessD.length + 7) by omega,
+        show ¬(pGuessD.length + 12 = pGuessD.length + 8) by omega,
+        show ¬(pGuessD.length + 12 = pGuessD.length + 9) by omega,
+        show ¬(pGuessD.length + 12 = pGuessD.length + 10) by omega,
+        show ¬(pGuessD.length + 12 = pGuessD.length + 11) by omega, ↓reduceIte,
         Option.some.injEq] at hinstr
       subst hinstr
       cases hexec
@@ -156,13 +174,19 @@ theorem guess_act_class_late {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaul
         rw [updAtSelf]
     · -- const `3` at `17` to `18`
       rw [hpc, guess_instr_elab] at hinstr
-      simp only [show ¬((23 : Nat) = 10) by omega, show ¬((23 : Nat) = 11) by omega,
-        show ¬((23 : Nat) = 12) by omega, show ¬((23 : Nat) = 13) by omega,
-        show ¬((23 : Nat) = 14) by omega, show ¬((23 : Nat) = 15) by omega,
-        show ¬((23 : Nat) = 16) by omega, show ¬((23 : Nat) = 17) by omega,
-        show ¬((23 : Nat) = 18) by omega, show ¬((23 : Nat) = 19) by omega,
-        show ¬((23 : Nat) = 20) by omega, show ¬((23 : Nat) = 21) by omega,
-        show ¬((23 : Nat) = 22) by omega, ↓reduceIte, Option.some.injEq] at hinstr
+      simp only [show ¬(pGuessD.length + 13 = pGuessD.length) by omega,
+        show ¬(pGuessD.length + 13 = pGuessD.length + 1) by omega,
+        show ¬(pGuessD.length + 13 = pGuessD.length + 2) by omega,
+        show ¬(pGuessD.length + 13 = pGuessD.length + 3) by omega,
+        show ¬(pGuessD.length + 13 = pGuessD.length + 4) by omega,
+        show ¬(pGuessD.length + 13 = pGuessD.length + 5) by omega,
+        show ¬(pGuessD.length + 13 = pGuessD.length + 6) by omega,
+        show ¬(pGuessD.length + 13 = pGuessD.length + 7) by omega,
+        show ¬(pGuessD.length + 13 = pGuessD.length + 8) by omega,
+        show ¬(pGuessD.length + 13 = pGuessD.length + 9) by omega,
+        show ¬(pGuessD.length + 13 = pGuessD.length + 10) by omega,
+        show ¬(pGuessD.length + 13 = pGuessD.length + 11) by omega,
+        show ¬(pGuessD.length + 13 = pGuessD.length + 12) by omega, ↓reduceIte, Option.some.injEq] at hinstr
       subst hinstr
       cases hexec
       refine ⟨ ⟨?_,
@@ -183,13 +207,20 @@ theorem guess_act_class_late {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaul
         rw [updAtSelf]
     · -- const `7` at `18` to `19`
       rw [hpc, guess_instr_elab] at hinstr
-      simp only [show ¬((24 : Nat) = 10) by omega, show ¬((24 : Nat) = 11) by omega,
-        show ¬((24 : Nat) = 12) by omega, show ¬((24 : Nat) = 13) by omega,
-        show ¬((24 : Nat) = 14) by omega, show ¬((24 : Nat) = 15) by omega,
-        show ¬((24 : Nat) = 16) by omega, show ¬((24 : Nat) = 17) by omega,
-        show ¬((24 : Nat) = 18) by omega, show ¬((24 : Nat) = 19) by omega,
-        show ¬((24 : Nat) = 20) by omega, show ¬((24 : Nat) = 21) by omega,
-        show ¬((24 : Nat) = 22) by omega, show ¬((24 : Nat) = 23) by omega, ↓reduceIte,
+      simp only [show ¬(pGuessD.length + 14 = pGuessD.length) by omega,
+        show ¬(pGuessD.length + 14 = pGuessD.length + 1) by omega,
+        show ¬(pGuessD.length + 14 = pGuessD.length + 2) by omega,
+        show ¬(pGuessD.length + 14 = pGuessD.length + 3) by omega,
+        show ¬(pGuessD.length + 14 = pGuessD.length + 4) by omega,
+        show ¬(pGuessD.length + 14 = pGuessD.length + 5) by omega,
+        show ¬(pGuessD.length + 14 = pGuessD.length + 6) by omega,
+        show ¬(pGuessD.length + 14 = pGuessD.length + 7) by omega,
+        show ¬(pGuessD.length + 14 = pGuessD.length + 8) by omega,
+        show ¬(pGuessD.length + 14 = pGuessD.length + 9) by omega,
+        show ¬(pGuessD.length + 14 = pGuessD.length + 10) by omega,
+        show ¬(pGuessD.length + 14 = pGuessD.length + 11) by omega,
+        show ¬(pGuessD.length + 14 = pGuessD.length + 12) by omega,
+        show ¬(pGuessD.length + 14 = pGuessD.length + 13) by omega, ↓reduceIte,
         Option.some.injEq] at hinstr
       subst hinstr
       cases hexec
@@ -211,14 +242,21 @@ theorem guess_act_class_late {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaul
         rw [updAtSelf]
     · -- const `8` at `19` to `20`
       rw [hpc, guess_instr_elab] at hinstr
-      simp only [show ¬((25 : Nat) = 10) by omega, show ¬((25 : Nat) = 11) by omega,
-        show ¬((25 : Nat) = 12) by omega, show ¬((25 : Nat) = 13) by omega,
-        show ¬((25 : Nat) = 14) by omega, show ¬((25 : Nat) = 15) by omega,
-        show ¬((25 : Nat) = 16) by omega, show ¬((25 : Nat) = 17) by omega,
-        show ¬((25 : Nat) = 18) by omega, show ¬((25 : Nat) = 19) by omega,
-        show ¬((25 : Nat) = 20) by omega, show ¬((25 : Nat) = 21) by omega,
-        show ¬((25 : Nat) = 22) by omega, show ¬((25 : Nat) = 23) by omega,
-        show ¬((25 : Nat) = 24) by omega, ↓reduceIte, Option.some.injEq] at hinstr
+      simp only [show ¬(pGuessD.length + 15 = pGuessD.length) by omega,
+        show ¬(pGuessD.length + 15 = pGuessD.length + 1) by omega,
+        show ¬(pGuessD.length + 15 = pGuessD.length + 2) by omega,
+        show ¬(pGuessD.length + 15 = pGuessD.length + 3) by omega,
+        show ¬(pGuessD.length + 15 = pGuessD.length + 4) by omega,
+        show ¬(pGuessD.length + 15 = pGuessD.length + 5) by omega,
+        show ¬(pGuessD.length + 15 = pGuessD.length + 6) by omega,
+        show ¬(pGuessD.length + 15 = pGuessD.length + 7) by omega,
+        show ¬(pGuessD.length + 15 = pGuessD.length + 8) by omega,
+        show ¬(pGuessD.length + 15 = pGuessD.length + 9) by omega,
+        show ¬(pGuessD.length + 15 = pGuessD.length + 10) by omega,
+        show ¬(pGuessD.length + 15 = pGuessD.length + 11) by omega,
+        show ¬(pGuessD.length + 15 = pGuessD.length + 12) by omega,
+        show ¬(pGuessD.length + 15 = pGuessD.length + 13) by omega,
+        show ¬(pGuessD.length + 15 = pGuessD.length + 14) by omega, ↓reduceIte, Option.some.injEq] at hinstr
       subst hinstr
       cases hexec
       refine ⟨ ⟨?_,
@@ -240,14 +278,22 @@ theorem guess_act_class_late {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaul
         rw [updAtSelf]
     · -- send at `20` to `21`
       rw [hpc, guess_instr_elab] at hinstr
-      simp only [show ¬((26 : Nat) = 10) by omega, show ¬((26 : Nat) = 11) by omega,
-        show ¬((26 : Nat) = 12) by omega, show ¬((26 : Nat) = 13) by omega,
-        show ¬((26 : Nat) = 14) by omega, show ¬((26 : Nat) = 15) by omega,
-        show ¬((26 : Nat) = 16) by omega, show ¬((26 : Nat) = 17) by omega,
-        show ¬((26 : Nat) = 18) by omega, show ¬((26 : Nat) = 19) by omega,
-        show ¬((26 : Nat) = 20) by omega, show ¬((26 : Nat) = 21) by omega,
-        show ¬((26 : Nat) = 22) by omega, show ¬((26 : Nat) = 23) by omega,
-        show ¬((26 : Nat) = 24) by omega, show ¬((26 : Nat) = 25) by omega, ↓reduceIte,
+      simp only [show ¬(pGuessD.length + 16 = pGuessD.length) by omega,
+        show ¬(pGuessD.length + 16 = pGuessD.length + 1) by omega,
+        show ¬(pGuessD.length + 16 = pGuessD.length + 2) by omega,
+        show ¬(pGuessD.length + 16 = pGuessD.length + 3) by omega,
+        show ¬(pGuessD.length + 16 = pGuessD.length + 4) by omega,
+        show ¬(pGuessD.length + 16 = pGuessD.length + 5) by omega,
+        show ¬(pGuessD.length + 16 = pGuessD.length + 6) by omega,
+        show ¬(pGuessD.length + 16 = pGuessD.length + 7) by omega,
+        show ¬(pGuessD.length + 16 = pGuessD.length + 8) by omega,
+        show ¬(pGuessD.length + 16 = pGuessD.length + 9) by omega,
+        show ¬(pGuessD.length + 16 = pGuessD.length + 10) by omega,
+        show ¬(pGuessD.length + 16 = pGuessD.length + 11) by omega,
+        show ¬(pGuessD.length + 16 = pGuessD.length + 12) by omega,
+        show ¬(pGuessD.length + 16 = pGuessD.length + 13) by omega,
+        show ¬(pGuessD.length + 16 = pGuessD.length + 14) by omega,
+        show ¬(pGuessD.length + 16 = pGuessD.length + 15) by omega, ↓reduceIte,
         Option.some.injEq] at hinstr
       subst hinstr
       cases hexec
@@ -262,15 +308,23 @@ theorem guess_act_class_late {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaul
       · exact congrArg (· + 1) hpc
     · -- stop at `21` to ended
       rw [hpc, guess_instr_elab] at hinstr
-      simp only [show ¬((27 : Nat) = 10) by omega, show ¬((27 : Nat) = 11) by omega,
-        show ¬((27 : Nat) = 12) by omega, show ¬((27 : Nat) = 13) by omega,
-        show ¬((27 : Nat) = 14) by omega, show ¬((27 : Nat) = 15) by omega,
-        show ¬((27 : Nat) = 16) by omega, show ¬((27 : Nat) = 17) by omega,
-        show ¬((27 : Nat) = 18) by omega, show ¬((27 : Nat) = 19) by omega,
-        show ¬((27 : Nat) = 20) by omega, show ¬((27 : Nat) = 21) by omega,
-        show ¬((27 : Nat) = 22) by omega, show ¬((27 : Nat) = 23) by omega,
-        show ¬((27 : Nat) = 24) by omega, show ¬((27 : Nat) = 25) by omega,
-        show ¬((27 : Nat) = 26) by omega, ↓reduceIte, Option.some.injEq] at hinstr
+      simp only [show ¬(pGuessD.length + 17 = pGuessD.length) by omega,
+        show ¬(pGuessD.length + 17 = pGuessD.length + 1) by omega,
+        show ¬(pGuessD.length + 17 = pGuessD.length + 2) by omega,
+        show ¬(pGuessD.length + 17 = pGuessD.length + 3) by omega,
+        show ¬(pGuessD.length + 17 = pGuessD.length + 4) by omega,
+        show ¬(pGuessD.length + 17 = pGuessD.length + 5) by omega,
+        show ¬(pGuessD.length + 17 = pGuessD.length + 6) by omega,
+        show ¬(pGuessD.length + 17 = pGuessD.length + 7) by omega,
+        show ¬(pGuessD.length + 17 = pGuessD.length + 8) by omega,
+        show ¬(pGuessD.length + 17 = pGuessD.length + 9) by omega,
+        show ¬(pGuessD.length + 17 = pGuessD.length + 10) by omega,
+        show ¬(pGuessD.length + 17 = pGuessD.length + 11) by omega,
+        show ¬(pGuessD.length + 17 = pGuessD.length + 12) by omega,
+        show ¬(pGuessD.length + 17 = pGuessD.length + 13) by omega,
+        show ¬(pGuessD.length + 17 = pGuessD.length + 14) by omega,
+        show ¬(pGuessD.length + 17 = pGuessD.length + 15) by omega,
+        show ¬(pGuessD.length + 17 = pGuessD.length + 16) by omega, ↓reduceIte, Option.some.injEq] at hinstr
       subst hinstr
       cases hexec
       refine ⟨ ⟨?_,
