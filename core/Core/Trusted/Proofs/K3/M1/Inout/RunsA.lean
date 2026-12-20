@@ -233,7 +233,7 @@ theorem inoutRefInv_drainDev {s : State} (hs : InoutRefInv s) (l : Loc) :
 theorem inoutRefInv_resetDev {s : State} (hs : InoutRefInv s) (d : Ctx) :
     InoutRefInv (Step.apply s (.resetDev d)) := by
   obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12⟩ := hs
-  refine ⟨h1, h2, h3, h4, h5, ?_, ?_, h8, ?_, h10, h11, rfl⟩
+  refine ⟨h1, h2, h3, h4, h5, ?_, ?_, h8, ?_, h10, h11, h12.1, rfl⟩
   · intro l
     show (if (List.range (l + 1)).any (fun b => match s.cells b with
         | some cell => decide (s.creator b cell.gen = d ∧ l < b + cell.size)
@@ -252,7 +252,7 @@ theorem inoutRefInv_resetDev {s : State} (hs : InoutRefInv s) (d : Ctx) :
         s.dirty.filter (fun p => !((List.range (p.1 + 1)).any fun b => match s.cells b with
           | some cell => decide (s.creator b cell.gen = d ∧ p.1 < b + cell.size)
           | none => false)) := rfl
-    rw [hd, h10]
+    rw [hd, h9]
     rfl
 
 /-- Applying a send step changes no reference state. -/
@@ -279,7 +279,7 @@ theorem outsideStep_inout_class {M : CodeModel} {txt : String} {base : Nat}
       exact hl
   · exact Or.inr (Or.inl rfl)
   · exact Or.inr (Or.inr (Or.inl ⟨_, rfl⟩))
-  · exact Or.inr (Or.inr (Or.inr ⟨_, rfl⟩))
+  · exact Or.inr (Or.inr (Or.inr (Or.inl ⟨_, rfl⟩)))
   · exact Or.inr (Or.inr (Or.inr (Or.inr ⟨_, rfl⟩)))
 
 /-- A reference step of a run of the ask-once family: the ask of context `0`, a send
@@ -356,11 +356,11 @@ theorem allowed_emit_inout {base : Nat} {u : CSys} {e : Option CEv}
     exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (
       (Or.inl ⟨l, rfl⟩)))))))))))
   · rcases hst with rfl
-    exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
-      (Or.inr (Or.inl ⟨d, rfl⟩))))))))
+    exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
+      (Or.inl ⟨d, rfl⟩)))))))))
   · rcases hst with rfl
-    exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
-      (Or.inr (Or.inr ⟨c, d, rfl⟩))))))))))
+    exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
+      (Or.inr (Or.inr ⟨c, d, rfl⟩)))))))))))
 
 /-- Closing the branches of an invariant control changes no field but the (empty)
     branch list. -/
