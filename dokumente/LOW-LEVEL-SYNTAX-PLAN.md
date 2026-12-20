@@ -927,8 +927,10 @@ linear and tiled texture formats) is built by the program.
   - **Portability.** The same accepted kernel computes the same results on every admitted family:
     - a kernel that uses subgroup operations declares its width, `over grid(n) group(g) subgroup(32)`; a family
       that cannot run that width is refused by name for that kernel, and `subgroup.size()` is that constant. A
-      kernel using subgroup operations requires `w` to divide the grid extent — for `over grid(n)`, `w ∣ n`,
-      decided where the packet is built; a partial subgroup is refused;
+      kernel using subgroup operations requires `w` to divide every group size and the grid extent — for
+      `over grid(n) group(g)`, `w ∣ g` and `w ∣ n`, decided where the packet is built; for another source the
+      checker decides the same where that source's extent is decided (the draw packet for `indexed`), and a
+      subgroup form whose source admits no such decision is refused; a partial subgroup is refused;
     - every special unit and every fixed-function stage (rasterization coverage and the top-left rule, attribute
       interpolation, texture filtering and addressing, format conversion, blending, depth and stencil tests,
       matrix and transcendental operations) has one exact meaning in the language, its GIR form, and runs on the
@@ -1117,7 +1119,7 @@ decides each of them, the compiler has no per-program work beyond tiling them in
   `op ∈ {add, mul, min, max, and, or, xor}`; `subgroup.ballot(p)`, `subgroup.all(p)`, `subgroup.any(p)`,
   `subgroup.match(x)`, `subgroup.broadcast(x, from: l)` and `subgroup.shuffle(x, from: l)`. They are admitted only
   under `uniform<subgroup>` control and only in a kernel that declares its width (`subgroup(w)`, with `w` dividing
-  the grid extent, §4.20); anything
+  the group size and the grid extent, §4.20); anything
   else is a type error, so a subgroup can never split at an operation and its result never depends on the family.
   - **`where: p`** (optional on each) makes only the lanes with `p` true participate: they contribute to reductions,
     scans, `ballot`, `all`, `any` and `match`, and the others receive the result without contributing (the identity
@@ -1167,7 +1169,7 @@ buffers than those bound, a partial cluster, a protected form in a kernel withou
 row, a persistent region reached by a kernel (as an argument, through a bindless entry or through a mapping), a
 MAC comparison in a kernel without the family's timing row, an unwaited `tensor.load_async` token, a read in
 another group after `grid.barrier() else not_resident` of a place written before it, a subgroup operation over a
-grid extent its width does not divide, a `scope group` atomic without the scoped-RC11 row, and a `draw_indirect`
+grid extent or group size its width does not divide, a `scope group` atomic without the scoped-RC11 row, and a `draw_indirect`
 with a device-written count without the family's command-processor row selected. Each guarantee above is exercised
 by an accepted kernel program and broken by a refused one; for timing/flow, fault protection, scoped atomics and
 device-written counts the accepted program selects the row the accelerator model work of §4.20 adds to `core/`, and
