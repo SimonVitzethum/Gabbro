@@ -178,7 +178,7 @@ theorem typedFree_creator_witness :
             rw [he1] at hk
             cases hk
           | succ k =>
-            rw [hen (by omega)] at hk
+            rw [hen (k + 1 + 1) (by omega)] at hk
             cases hk
       · intro f hf
         rcases hf with ⟨c', h', d', shp', hev, -, -⟩ | ⟨c', h', hev, -, -⟩ | ⟨c', h', hev, -, -⟩
@@ -191,7 +191,7 @@ theorem typedFree_creator_witness :
             cases f with
             | zero => exact Or.inl rfl
             | succ f =>
-              rw [hen (by omega)] at hev
+              rw [hen (f + 1 + 1) (by omega)] at hev
               cases hev
     | succ i =>
       rw [hen (by omega)] at he
