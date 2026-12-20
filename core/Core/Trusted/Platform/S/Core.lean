@@ -358,6 +358,9 @@ structure SHw where
   /-- No restore of an earlier state (row 27, `noRestore`, tied by `hwOkS`): only when `false`
       may a `SStep.restore` step set the whole state back to an earlier one. -/
   noRestore : Bool := true
+  /-- A word written back is never torn within the word (row 11, `persistAtomic8`, tied by `hwOkS`): only when
+    `false` may `SStep.evictTorn`/`flushTorn` write part of a word from memory. -/
+  persistAtomic8 : Bool := false
 
 /-- The trivial S hardware choice: no crashes or faults, no store-buffer bound, unit flags. -/
 def shwZero : SHw where

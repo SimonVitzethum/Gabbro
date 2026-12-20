@@ -55,7 +55,7 @@ theorem hwOkS_erfuellbar : ∃ (M : CodeModel) (p : String) (hw : S.SHw), M.hwOk
     hash := h.hash, mac := h.mac, keyOf := h.keyOf,
     retAddr := fun i => i % 2 ^ 32, doit := true, fixedFreq := true, valPrefetch := false,
     specBarrier := true, specFollowsCode := true, sampling := false, bufLimit := some 0,
-    pageBytes := 4096, confined := fun _ => false } with hwdef
+    pageBytes := 4096, confined := fun _ => false, persistAtomic8 := true } with hwdef
   set M : CodeModel := {
     elaborate := fun _ => ⟨fun _ => none, fun _ => 0⟩,
     accepts := fun _ => false, siteOf := fun _ _ => none,
@@ -104,7 +104,7 @@ theorem hwOkS_erfuellbar : ∃ (M : CodeModel) (p : String) (hw : S.SHw), M.hwOk
       rw [Nat.zero_mod, Nat.mod_eq_of_lt (show (1 : Nat) < 2 ^ 32 by omega)]
       omega⟩⟩
   refine ⟨h, ?_, ?_, rfl, rfl, rfl, rfl, rfl, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_,
-    (fun _ => rfl), (fun _ => rfl), (fun _ => rfl), (fun _ => rfl), ⟨0, rfl⟩, ?_, rfl⟩
+    (fun _ => rfl), (fun _ => rfl), (fun _ => rfl), (fun _ => rfl), (fun _ => rfl), ⟨0, rfl⟩, ?_, rfl⟩
   · intro i hi
     rw [hrowsS] at hi
     simp only [List.mem_singleton] at hi

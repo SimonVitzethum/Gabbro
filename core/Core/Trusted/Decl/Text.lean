@@ -98,7 +98,7 @@ def atomsOf : List (List Char) → Option (List RecoverAtom)
         | _, _ => none
       else none
   | _ => none
-/-- The device a name in a declaration denotes. -/
+/-- The device class a name in a declaration denotes (a vendor-named kind denotes its customary class). -/
 def deviceOfName (w : List Char) : Option Gabbro.Core.LibAB.Device :=
   (([("dma", .dma),
     ("uart", .uart),

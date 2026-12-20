@@ -396,6 +396,16 @@ noncomputable def Taint.step0 (img : SImage) (τ : Taint) : SState × SEv → Ta
   | (_, .evict w) =>
     { τ with dur := fun x => if w * 8 ≤ x ∧ x < w * 8 + 8 ∧ Taint.inDurable img x then τ.mem x else τ.dur x,
              durAns := fun x => if w * 8 ≤ x ∧ x < w * 8 + 8 ∧ Taint.inDurable img x then τ.memAns x else τ.durAns x }
+  | (_, .evictTorn w mask) =>
+    { τ with dur := fun x => if w * 8 ≤ x ∧ x < w * 8 + 8 ∧ Taint.inDurable img x ∧
+          (mask / 2 ^ (x - w * 8)) % 2 = 1 then τ.mem x else τ.dur x,
+             durAns := fun x => if w * 8 ≤ x ∧ x < w * 8 + 8 ∧ Taint.inDurable img x ∧
+          (mask / 2 ^ (x - w * 8)) % 2 = 1 then τ.memAns x else τ.durAns x }
+  | (_, .flushTorn k a mask) =>
+    { τ with dur := fun x => if a ≤ x ∧ x < a + 8 ∧ Taint.inDurable img x ∧
+          (mask / 2 ^ (x - a)) % 2 = 1 then τ.mem x else τ.dur x,
+             durAns := fun x => if a ≤ x ∧ x < a + 8 ∧ Taint.inDurable img x ∧
+          (mask / 2 ^ (x - a)) % 2 = 1 then τ.memAns x else τ.durAns x }
   | (_, .crash) => { Taint.zero with
       mem := fun x => if Taint.inDurable img x then τ.dur x else 0, dur := τ.dur,
       quot := τ.quot, shape := τ.shape, shapeAns := τ.shapeAns, now := τ.now,

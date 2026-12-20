@@ -301,8 +301,8 @@ theorem visInv_point {s : State} {evs : List Ev} (r : Step) (hv : VisInv s evs) 
     by_cases hl : l' = l
     · subst hl
       have hu : updatesIn (evs ++ [readStep s evs (.fault l' v)]) l' (some (readStep s evs (.fault l' v))) = true := by
-        show (zeroesIn (evs ++ [Ev.fault l' v]) l' (some (Ev.fault l' v)) || decide (l' = l')) = true
-        rw [decide_eq_true rfl, Bool.or_true]
+        show setsIn (evs ++ [Ev.fault l' v]) l' (some (Ev.fault l' v)) = true
+        simp only [setsIn, faultsIn, undWritesIn, zeroesIn, decide_true, Bool.true_or, Bool.or_true]
       have hu2 : (updatesIn (evs ++ [readStep s evs (.fault l' v)]) l'
           (some (readStep s evs (.fault l' v))) ||
           drainedAt (evs ++ [readStep s evs (.fault l' v)]) l' evs.length) = true :=
@@ -320,9 +320,8 @@ theorem visInv_point {s : State} {evs : List Ev} (r : Step) (hv : VisInv s evs) 
         rw [if_neg (fun h => hl h.symm)]
       · show (if l = l' then v else s.durable l) = s.durable l
         rw [if_neg (fun h => hl h.symm)]
-      · show (zeroesIn (evs ++ [Ev.fault l' v]) l (some (Ev.fault l' v)) || decide (l' = l)) = false
-        rw [decide_eq_false hl]
-        rfl
+      · show setsIn (evs ++ [Ev.fault l' v]) l (some (Ev.fault l' v)) = false
+        simp only [setsIn, faultsIn, undWritesIn, zeroesIn, decide_eq_false hl, Bool.false_or]
   | writeBack l' =>
     by_cases hl : l' = l
     · subst hl

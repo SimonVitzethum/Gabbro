@@ -410,13 +410,18 @@ inductive Thread (x : Execution) (code : Code) (hw : Hw) (c : Ctx) : TCtl → Li
 
 /-- `x` is an execution of `code` in B on `hw` from entry controls `t0` and start image `img`/`ua0`: every context
     follows the code from its start control, again after every crash from a `RestartTCtlOk` control (a context other
-    than `0` only after a spawn since the last crash; a forced-out context does nothing until the next crash but receive
-    answers). Outside parties write (a confined one only through held writable handles on its cell's pages; row 13,
-    else queued `devWrite`), touch shared timing cells, preempt only without row 22, never grant/share to a device;
-    faults/crashes only as `hw` allows; the runtime holds; handoff edges are the canonical ones. The start image seeds
-    first reads, the first crash image and the timing fold; both zero at the canonical start. Outside `ty`/`width` is
-    the slot pair at a slot start in a live cell, else free, as in A. An outside creation is owned by the party's
-    starting domain and carries its clearance as shape; an outside preempt takes exactly the victim's held handles. -/
+    than `0` only after a spawn since the last crash; a forced-out context does nothing until the next crash but
+    receive answers, and, forced out between two instructions, its last event before the exit, answers aside, ends an
+    instruction with its touch, is a transient run, a hardware register change or a crash). Outside parties write (a
+    confined one only through held writable handles, or a stale translation it kept on losing one, on the pages its
+    cell touches; a write on coherent hardware, row 13, else queued as `devWrite`), touch shared timing cells, may
+    preempt only without row 22, and may grant/share to any party (the clearance legs check the recipient); faults and
+    crashes only as `hw` allows; the runtime holds; handoff edges are exactly the canonical ones. The start image
+    seeds first reads and the first crash image (`img`, through `seedVal`/`DurableImage`) and the timing fold (`ua0`);
+    both zero at the canonical start. The recorded `ty`/`width` of an outside access is the slot's pair at a slot
+    start in a live cell, else free (a layout hole, a stale cached translation), as in A. An outside creation is
+    owned by the party's starting domain and carries its clearance as shape; an outside preempt takes exactly the
+    victim's held handles. -/
 def ExecutionOfFrom (code : Code) (hw : Hw) (outside device : Ctx → Bool) (clearance : Ctx → Nat)
     (dom0 : Ctx → Nat) (t0 : Ctx → TCtl) (img ua0 : Nat → Nat) (x : Execution) : Prop :=
   x.img0 = img ∧ x.ua0 = ua0 ∧ x.WellFormed ∧ x.domain0 = dom0 ∧ Runtime x ∧
@@ -446,7 +451,7 @@ def ExecutionOfFrom (code : Code) (hw : Hw) (outside device : Ctx → Bool) (cle
     (outside c = true → ∀ p ∈ evs, (∃ m, p.2 = .recv c m) ∨ (∃ h e, p.2 = .access h e none 0 ∧
       (e.kind = .write ∨ e.kind = .read) ∧ e.order = .rlx ∧ e.label = 0 ∧
       (e.kind = .write → hw.dmaCoherent = true) ∧
-        (hw.confined c = true → x.Holds c h p.1 ∧ (e.kind = .write → h.write = true) ∧
+        (hw.confined c = true → (x.Holds c h p.1 ∨ x.StaleBefore hw c h p.1) ∧ (e.kind = .write → h.write = true) ∧
         ((∀ r c' h' shp, r < p.1 → x.event r = some (.revoke c' h' shp) →
           ¬(h'.base = h.base ∧ h'.gen = h.gen)) ∨ x.StaleBefore hw c h p.1 ∨
         (hw.iommuFlushOnRevoke = false ∧
@@ -459,7 +464,7 @@ def ExecutionOfFrom (code : Code) (hw : Hw) (outside device : Ctx → Bool) (cle
             h.base ≤ e.loc → e.loc < h.base + size → ly (e.loc - h.base) = none ∨
               ly (e.loc - h.base) = some (e.ty, e.width)))) ∨
       (∃ h e, p.2 = .devWrite h e ∧ e.kind = .write ∧ hw.dmaCoherent = false ∧ e.order = .rlx ∧ e.label = 0 ∧
-        (hw.confined c = true → x.Holds c h p.1 ∧ h.write = true ∧
+        (hw.confined c = true → (x.Holds c h p.1 ∨ x.StaleBefore hw c h p.1) ∧ h.write = true ∧
         ((∀ r c' h' shp, r < p.1 → x.event r = some (.revoke c' h' shp) →
           ¬(h'.base = h.base ∧ h'.gen = h.gen)) ∨ x.StaleBefore hw c h p.1 ∨
         (hw.iommuFlushOnRevoke = false ∧
@@ -477,10 +482,8 @@ def ExecutionOfFrom (code : Code) (hw : Hw) (outside device : Ctx → Bool) (cle
         (∀ b n, x.durRegion = some (b, n) → base + size ≤ b ∨ b + n ≤ base) ∧
         0 < size ∧ base % hw.pageWords = 0 ∧ size % hw.pageWords = 0 ∧ base + size ≤ 2 ^ 64 ∧
         gen = ((x.cellsAt p.1 base).elim 0 fun c => c.2.1 + 1) ∧ label = clearance c ∧ owner = dom0 c) ∨
-      (∃ d h shp, p.2 = .grant c d h none shp ∧ shp = clearance c ∧ outside d = false ∧ device d = false ∧
-        x.Holds c h p.1 ∧ x.LiveAt p.1 h.base h.gen) ∨
-      (∃ d h shp, p.2 = .share c d h shp ∧ shp = clearance c ∧ outside d = false ∧ device d = false ∧
-        x.Holds c h p.1 ∧ x.LiveAt p.1 h.base h.gen) ∨
+      (∃ d h shp, p.2 = .grant c d h none shp ∧ shp = clearance c ∧ x.Holds c h p.1 ∧ x.LiveAt p.1 h.base h.gen) ∨
+      (∃ d h shp, p.2 = .share c d h shp ∧ shp = clearance c ∧ x.Holds c h p.1 ∧ x.LiveAt p.1 h.base h.gen) ∨
       (∃ c' hs shp, p.2 = .preempt c c' hs shp ∧ outside c' = false ∧ hw.noSignals = false ∧
         hs = x.heldList c' p.1 ∧
         shp = joinLabel ((x.heldList c' p.1).foldl

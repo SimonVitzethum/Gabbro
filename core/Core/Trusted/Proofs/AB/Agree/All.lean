@@ -27,10 +27,11 @@ theorem agree_all {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR
     (hrel : ReleasesDeclared decl (State.empty dom dR) run)
     (hprot : Gabbro.Core.Axiomatic.ProtocolsKept decl.protocol run)
     (hreach : ReachKept decl (State.empty dom dR) run) :
-    Consistent (readX dom dR run) decl.constDuration decl.budget decl.recover decl.outside ∧
+    Consistent (readX dom dR run) decl.constDuration decl.budget decl.recover decl.outside hw.persistAtomic8 ∧
       MemoryWithin (readX dom dR run) decl.memLimit ∧
       StoresWithinLabel (readX dom dR run) ∧ ClausesKept (readX dom dR run) ∧
-      Gabbro.Core.Axiomatic.OutsideCleared (readX dom dR run) hw decl.outside decl.clearance ∧
+      Gabbro.Core.Axiomatic.OutsideCleared (readX dom dR run) hw decl.outside decl.clearance
+        decl.device decl.level ∧
       SharesConfined (readX dom dR run) ∧ HoldWithin (readX dom dR run) decl.holdLimit ∧
       (readX dom dR run).ReleasesDeclared decl.release ∧ Typed (readX dom dR run) ∧
       (readX dom dR run).ProtocolsKept decl.protocol ∧ (readX dom dR run).ReachKept decl.reach decl.outside ∧
