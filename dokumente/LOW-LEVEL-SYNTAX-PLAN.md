@@ -811,8 +811,8 @@ gs.unmap(xa); gs.flush(); take back xs else quarantined;  // as for every lent r
     may collide;
   - **scoped atomics**, or writes separated by a barrier of the right scope. `scope device | system` atomics are
     ordinary RC11 atomics. `scope subgroup | group` atomics run on the hardware's scoped atomics under a
-    scoped-RC11 row; neither `catalogue` nor B's `Sw` has a scope yet, so the row and its form theorem are
-    accelerator model work (below) in `core/`, and the scoped form is admitted once they exist.
+    scoped-RC11 row. It needs that row and its form theorem in `core/`, with B's `Sw` carrying the scope
+    (accelerator model work, below).
 - **Uniformity is a type.** `uniform<grid> T`, `uniform<cluster> T`, `uniform T` (the group), `uniform<subgroup> T`
   and `uniform<quad> T` are values that are the same for every lane of the grid, cluster, group, subgroup or quad.
   The scopes nest, so the types form a chain: `uniform<grid> T` is a `uniform<cluster> T`, which is a `uniform T`,
@@ -942,12 +942,14 @@ linear and tiled texture formats) is built by the program.
     refused.
 - **Accelerator model work.** The hardware units are used; the model is extended so that every guarantee above
   holds over them (AGENTS: the model first, then checker, compiler and this plan). What `core/` gains:
-  - **Per-accelerator rows in the one catalogue.** The machine-wide kinds (2 partitioned, 5 data-independent
-    timing, 14 timing flush, the fault envelope) get accelerator counterparts with the accelerator as argument:
-    data-independent timing of its units, its shared timing state (caches, translation caches, scheduler)
-    partitioned per domain or erased by its flush unit at every domain switch, and its fault envelope over memory,
-    caches, registers and execution units. A program selects them like every row (`declare …`), and `rowsHold`
-    reads them.
+  - **Per-accelerator rows in the one catalogue, as arguments of the existing kinds.** The kind space is full
+    (`32 * arg + kind`, `kind < 32`), so no kind is added: for kinds 2 (partitioned), 5 (data-independent timing),
+    14 (timing flush), 3 (reliable memory and caches) and 7 (reliable registers and execution units), argument
+    `0` stays the CPU and argument `a ≥ 1` reads the field of accelerator `a` in `Hw` (new fields as functions
+    over the accelerator id): data-independent timing of its units, its shared timing state (caches, translation
+    caches, scheduler) partitioned per domain or erased by its flush unit at every domain switch, and its fault
+    envelope. The rule that an argument-less kind is selected only with argument zero is widened for these kinds,
+    and `declare … N` selects them like every row; `rowsHold` reads them.
   - **`AcceleratorRow` carries them** (`Katalog/Rows/Form.lean`): its timing promise, its flush unit, its
     `FaultEnvelope`, the units it promises exact, and the command processor's indirect-count clamp.
   - **One libAB program per unit with the language's exact meaning** (PERFECT-MODEL §8.6 item 2): rasterizer
@@ -1078,9 +1080,9 @@ draw_indirect(shade_pipe, from: cmds, count: n, max: cmds.len(), args: shade_arg
     where the packet is built;
   - **the clamp is the hardware's:** that the command processor reads `*n` once and draws `min(*n, m)` records is
     the behaviour of the family's command-processor program, with `m` as its parameter (no leg rests on `*n`
-    itself, which is an answer of the device memory). The program in `core/` has no bound word and no `min` yet;
-    adding them is accelerator model work (§4.20), and a device-written count is admitted once it exists. A count
-    the driver writes and the checker decides `≤ m` needs no clamp;
+    itself, which is an answer of the device memory). A device-written count needs the bound word and the `min`
+    in the family's command-processor program in `core/` (accelerator model work, §4.20). A count the driver
+    writes and the checker decides `≤ m` needs no clamp;
   - **records are valid by type:** `draw_args<P>` carries as type parameters the lengths of the buffers it was
     validated against; its group/vertex and instance counts lie within the row's limits and the pipeline's declared
     maxima, and its index range, vertex offset and first instance lie within buffers of those lengths. A kernel
@@ -1166,10 +1168,10 @@ row, a persistent region reached by a kernel (as an argument, through a bindless
 MAC comparison in a kernel without the family's timing row, an unwaited `tensor.load_async` token, a read in
 another group after `grid.barrier() else not_resident` of a place written before it, a subgroup operation over a
 grid extent its width does not divide, a `scope group` atomic without the scoped-RC11 row, and a `draw_indirect`
-with a device-written count without the clamp in the command-processor program. Each guarantee above is exercised
+with a device-written count without the family's command-processor row selected. Each guarantee above is exercised
 by an accepted kernel program and broken by a refused one; for timing/flow, fault protection, scoped atomics and
-device-written counts the accepted programs come with the accelerator model work of §4.20 (their rows and unit
-programs in `core/`), and until then the refused counterprogram stands alone.
+device-written counts the accepted program selects the row the accelerator model work of §4.20 adds to `core/`, and
+the refused counterprogram is the same program without that row selected.
 
 ### 4.21 Time protection between domains (B41)
 
