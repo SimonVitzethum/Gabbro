@@ -144,9 +144,10 @@ public meta def trustedPureModules : List Name := trustedBaseModules ++ trustedH
 /-- The size limit of tier 1, in weighted lines: every physical line counts
     `max(1, ⌈codepoints/120⌉)`, so a long line cannot hide trusted text, and a tier-1 line over
     120 codepoints is itself an error (the width rule in `packageErrors`). The value is the measured
-    size (13 117 weighted lines), raised from 13 100 to the measured value for the tier-1 findings
-    (NV presence, the row-16 bound and the blind-contract conjunct) after comment-only cuts. -/
-public meta def trustedBaseLimit : Nat := 13117
+    size (13 135 weighted lines), raised from 13 100 to the measured value for the tier-1 findings
+    (NV presence, the row-16 bound and the blind-contract conjunct) after comment-only cuts, and
+    for the merged `agent/tb-allocfail` tier-1 text. -/
+public meta def trustedBaseLimit : Nat := 13135
 
 /-- The size limit of tier 3 (the hardware rows), in the same weighted lines as `trustedBaseLimit` and
     under the same width rule. The value is the measured size (6 266 weighted lines), raised from
