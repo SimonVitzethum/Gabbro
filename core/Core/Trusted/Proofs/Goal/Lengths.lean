@@ -360,9 +360,9 @@ theorem blindContractRefuser_erfuellbar : ∃ p, WellFormedText p ∧
       "declare row 5\ndeclare row 12\ndeclare row 15\ndeclare label 0 1\n" = 0 := rfl
   refine ⟨"declare row 5\ndeclare row 12\ndeclare row 15\ndeclare label 0 1\n",
     ⟨rfl, ?_, ?_, ?_⟩, ⟨0, by rw [hlab]; omega⟩, by rw [hos]; omega,
-    by simp only [hrows, List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false]; omega,
-    by simp only [hrows, List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false]; omega,
-    by simp only [hrows, List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false]; omega⟩
+    by rw [hrows]; decide,
+    by rw [hrows]; decide,
+    by rw [hrows]; decide⟩
   · refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_,
       ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_,
       ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
@@ -383,8 +383,8 @@ theorem blindContractRefuser_erfuellbar : ∃ p, WellFormedText p ∧
     · intro d n h; rcases hmem h with hh | hh | hh | hh <;> cases hh
     · intro as h; rcases hmem h with hh | hh | hh | hh <;> cases hh
     · intro q ws h; rcases hmem h with hh | hh | hh | hh <;> cases hh
-    · intro q p r g h _; rcases hmem h with hh | hh | hh | hh <;> cases hh
-    · intro q p r h _; rcases hmem h with hh | hh | hh | hh <;> cases hh
+    · intro q p r g h; rcases hmem h with hh | hh | hh | hh <;> cases hh
+    · intro q p r _ h; rcases hmem h with hh | hh | hh | hh <;> cases hh
     · intro c l k h _; rcases hmem h with hh | hh | hh | hh <;> cases hh
     · intro c l h; rcases hmem h with hh | hh | hh | hh <;> cases hh
     · intro n h; rcases hmem h with hh | hh | hh | hh <;> cases hh
@@ -392,16 +392,13 @@ theorem blindContractRefuser_erfuellbar : ∃ p, WellFormedText p ∧
       rcases hmem h with hh | hh | hh | hh
       · injection hh with hi; subst hi
         refine ⟨by omega, ?_, fun hk => by omega, fun hk => by omega, by omega⟩
-        simp only [rowKinds, List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false]
-        omega
+        decide
       · injection hh with hi; subst hi
         refine ⟨by omega, ?_, fun hk => by omega, fun hk => by omega, by omega⟩
-        simp only [rowKinds, List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false]
-        omega
+        decide
       · injection hh with hi; subst hi
         refine ⟨by omega, ?_, fun hk => by omega, fun hk => by omega, by omega⟩
-        simp only [rowKinds, List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false]
-        omega
+        decide
       · cases hh
     · intro n i _ h; rcases hmem h with hh | hh | hh | hh <;> cases hh
     · intro i j h _; rcases hmem h with hh | hh | hh | hh <;> cases hh
@@ -428,8 +425,12 @@ theorem blindContractRefuser_erfuellbar : ∃ p, WellFormedText p ∧
     · intro k pt h; rcases hmem h with hh | hh | hh | hh <;> cases hh
     · intro n h; rcases hmem h with hh | hh | hh | hh <;> cases hh
     · intro q n h
-      rcases hmem h with hh | hh | hh | hh <;> injection hh with hq hn <;> subst hq <;> subst hn
-      · exact ⟨by omega, by omega⟩
+      rcases hmem h with hh | hh | hh | hh
+      · cases hh
+      · cases hh
+      · cases hh
+      · injection hh with hq hn; subst hq; subst hn
+        exact ⟨by omega, by omega⟩
     · intro b n h; rcases hmem h with hh | hh | hh | hh <;> cases hh
     · intro as h _; rcases hmem h with hh | hh | hh | hh <;> cases hh
     · intro c l h; rcases hmem h with hh | hh | hh | hh <;> cases hh
