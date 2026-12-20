@@ -444,7 +444,9 @@ theorem counts_agree {dom : Ctx → Domain} {run : Run} (c : Ctx) (q : Nat)
               (((State.empty dom dR).after (run.take j)).received).countP
                 (fun p => p.1 == c && p.2.qid == q) +
                 (if c' == c && m.qid == q then 1 else 0) := by
-              (fun snap heq => hres snap (List.mem_of_getElem? (by rw [List.getElem?_eq_getElem hj', heq]))) c q]
+            rw [after_succ _ run hj', received_countP_apply
+              (fun h => absurd (hst.symm.trans h) (by simp only [reduceCtorEq, not_false_eq_true]))
+              (fun snap heq => hres snap (List.mem_of_getElem? (by rw [List.getElem?_eq_getElem hj', heq]))) c q, hst]
             rfl
           rw [hstepR, ihR, hstepR']
       | _ =>
