@@ -90,7 +90,7 @@ theorem Emits.allocFail_zero_erfuellbar :
   refine ⟨Execution.ofList [] (fun _ => 0), hwZero, fun _ => 0, 0, 0,
     { TCtl.init { instr := fun _ => none, entry := fun _ => 0 } 0 with reg := fun _ => 0 },
     0, 0, 0, 0, 0, 0, fun _ => none, false, ?_, rfl⟩
-  exact Emits.allocFail 0 0 0 0 0 (fun _ => none) false 0 ?_
+  refine Emits.allocFail 0 0 0 0 0 (fun _ => none) false 0 ?_
   refine Or.inr ⟨?_, Or.inr ⟨?_, rfl⟩⟩
   · intro s c0 d' _shp he
     cases he

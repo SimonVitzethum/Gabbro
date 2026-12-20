@@ -145,7 +145,7 @@ noncomputable def ShadowVisits.clearFor (x : Execution) (idx dm : Nat) (sh : Sha
     allocation or an erasure writes the word again. A foreign event's shape answers are the answers its
     context took before it and no later take of that context replaced (an outside party's grant, share or
     allocation contributes its clearance label and those taken answers of the party). -/
-def Shadow.plantTo (x : Execution) (code : Code) (hw : Hw) (c : Ctx) (upto : Nat) (sh : Shadow Nat) :
+noncomputable def Shadow.plantTo (x : Execution) (code : Code) (hw : Hw) (c : Ctx) (upto : Nat) (sh : Shadow Nat) :
     Shadow Nat :=
   ((List.range upto).foldl (fun sh j =>
     if sh.faultsTo ≤ j then
