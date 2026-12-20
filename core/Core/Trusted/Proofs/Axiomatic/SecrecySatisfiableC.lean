@@ -745,8 +745,9 @@ theorem witBStages {t : TCtl} {sh : Shadow Nat} {evs : List (Nat × Ev)} {u : TC
         rw [if_pos hcond]
       have hplant : Shadow.plantTo witBX witCode hwZero witOutside 0 2 Shadow.empty =
           { Shadow.empty with faultsTo := 2, shape := 8, shapeAns := [0] } := by
-        simp only [Shadow.plantTo, List.range_succ, List.range_zero, List.foldl_cons,
-          List.foldl_nil, hev0, hev1, Ev.shapeCarrying, Ev.shapeContrib, hrecv]
+        simp only [show List.range 2 = [0, 1] from rfl, Shadow.plantTo, List.foldl_cons,
+          List.foldl_nil, hev0, hev1, Ev.shapeCarrying, Ev.shapeContrib, hrecv,
+          show decide ((1 : Nat) ≠ 0) = true from rfl]
         rw [if_pos (Nat.le_refl 0), if_pos (Nat.le_refl 1)]
       refine ih (Or.inr (Or.inl ⟨rfl, ⟨_, rfl, rfl, rfl⟩, ?_, rfl⟩))
       simp only [ShadowVisits.clearFor, Shadow.step, Instr.flow, Shadow.inAns, Shadow.ctlAns,
