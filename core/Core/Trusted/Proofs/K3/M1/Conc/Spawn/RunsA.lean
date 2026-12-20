@@ -185,7 +185,7 @@ theorem sjRefInv_crash {s : State} (hs : SJRefInv s) :
 theorem sjRefInv_resetDev {s : State} (hs : SJRefInv s) (d : Ctx) :
     SJRefInv (Step.apply s (.resetDev d)) := by
   obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13, h14, h15, h16, h17, h18, h19⟩ := hs
-  refine ⟨h1, h2, h3, h4, h5, h6, ?_, ?_, h9, h10, h11, h12, ?_, h14, h15, h16, h17, rfl, rfl⟩
+  refine ⟨h1, h2, h3, h4, h5, h6, ?_, ?_, h9, h10, h11, h12, ?_, h14, h15, ?_, h17, rfl, rfl⟩
   · intro l
     show (if (List.range (l + 1)).any (fun b => match s.cells b with
         | some cell => decide (s.creator b cell.gen = d ∧ l < b + cell.size)
@@ -206,6 +206,12 @@ theorem sjRefInv_resetDev {s : State} (hs : SJRefInv s) (d : Ctx) :
           | none => false)) := rfl
     rw [hd, h13]
     rfl
+  · intro c
+    by_cases hcd : c = d
+    · subst hcd
+      rw [updAtSelf]
+    · rw [updAtOther _ _ hcd]
+      exact h16 c
 
 /-- A write-back keeps the reference invariant. -/
 theorem sjRefInv_writeBack {s : State} (hs : SJRefInv s) (l : Loc) :
@@ -316,7 +322,13 @@ theorem sj_allowed_emit {u : CSys} {e : Option CEv} (he : SjEvForm u e) :
       ⟨c, pc, n, cell, w, sc, ds, rfl, hpc⟩)))))))))
   · rcases hst with rfl
     exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
-      ⟨cell, w, rfl⟩)))))))))
+      (Or.inl ⟨cell, w, rfl⟩)))))))))))
+  · rcases hst with rfl
+    exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
+      (Or.inl ⟨d, rfl⟩))))))))))
+  · rcases hst with rfl
+    exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
+      (Or.inr (Or.inr ⟨c, d, rfl⟩)))))))))))
 
 /-- The context of a step from an invariant state which has started is `0` or `1`. -/
 theorem sj_ctx_started {u : CSys} (hu : SjInv u) {c : Ctx} (hst : u.ref.started c = true) :
