@@ -297,7 +297,7 @@ theorem creator0_apply_of_cells_upd_map {s : State} {st : Step} {a : Nat} {f : C
     by_cases ha : a = base
     · subst ha
       rw [updAtSelf] at hbA
-      cases hcb : s.cells base with
+      cases hcb : s.cells a with
       | none =>
         rw [hcb] at hbA
         cases hbA
