@@ -188,7 +188,7 @@ theorem thread_term_class {C : Code}
     refine ⟨?_, ?_⟩
     · intro q hq
       rcases List.mem_cons.mp hq with rfl | hq
-      · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl)))))
+      · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨_, rfl⟩)))))
       · cases hstopforms q hq with
         | inl h =>
           obtain ⟨m, hm⟩ := h
@@ -201,7 +201,7 @@ theorem thread_term_class {C : Code}
               hw.touch (x.uarchAt q.1 (hw.timingCell dm)) .stop (t.touchOf t .stop),
               h⟩))
     · intro _
-      have hnt : ticksOf ((i, .endCtx 0 shp) :: evs) = ticksOf evs := by
+      have hnt : ticksOf ((i, .endCtx 0 (TCtl.atJoin C.joinAt t).ctlLab) :: evs) = ticksOf evs := by
         apply ticksOf_cons_notick
         intro d rd hh
         cases hh
@@ -219,7 +219,7 @@ theorem thread_term_class {C : Code}
     refine ⟨?_, ?_⟩
     · intro q hq
       rcases List.mem_cons.mp hq with rfl | hq
-      · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl)))))
+      · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨_, rfl⟩)))))
       · rcases List.mem_append.mp hq with hq | hq
         · cases hstopforms q hq with
           | inl h =>
