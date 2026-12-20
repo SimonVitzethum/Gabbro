@@ -321,7 +321,7 @@ theorem freshIn_append {evs : List Ev} {domB : Ctx → Nat} {e : Ev} {l : Loc}
         (freshAt_congr hpt (by simp) hle2 hlt).mp hF
       refine ⟨⟨u, hF', hlt, ?_, ?_⟩, ?_, ?_, ?_, ?_, ?_⟩
       · intro k hk1 hk2
-        exact ⟨fun hc => (hcrash k hk1 (by omega)).1 hc, fun hw => (hcrash k hk1 (by omega)).2 hw⟩
+        exact ⟨fun hc => (hcrash k hk1 (by omega)).1 (by show (evs ++ [e])[k]? = some .crash; rw [hpt k (by omega)]; exact hc), fun hw => (hcrash k hk1 (by omega)).2 (by show (evs ++ [e])[k]? = some .crashWarm; rw [hpt k (by omega)]; exact hw)⟩
       · intro w hw1 hw2
         obtain ⟨h1, h2, h3⟩ := hupd w hw1 (by omega)
         refine ⟨?_, ?_, ?_⟩
@@ -391,8 +391,8 @@ theorem freshIn_append {evs : List Ev} {domB : Ctx → Nat} {e : Ev} {l : Loc}
         rcases Nat.lt_succ_iff_lt_or_eq.mp hk2 with hlt | rfl
         · have hev := hcrash k hk1 hlt
           refine ⟨fun hc => ?_, fun hw => ?_⟩
-          · exact hev.1 (by show (evs ++ [e])[k]? = some .crash; rw [hpt k hlt]; exact hc)
-          · exact hev.2 (by show (evs ++ [e])[k]? = some .crashWarm; rw [hpt k hlt]; exact hw)
+          · exact hev.1 (by show evs[k]? = some .crash; rw [← hpt k hlt]; exact hc)
+          · exact hev.2 (by show evs[k]? = some .crashWarm; rw [← hpt k hlt]; exact hw)
         · refine ⟨fun hc => ?_, fun hw => ?_⟩
           · rw [hevlen] at hc
             exact hecrash (Option.some.inj hc)
