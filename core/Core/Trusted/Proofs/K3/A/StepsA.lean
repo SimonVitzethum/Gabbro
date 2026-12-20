@@ -90,7 +90,7 @@ theorem send_step_p0 {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
   rw [hvis, hr] at hstep0
   refine ⟨_, _, _, _, hstep0, (cstep_p0_class hf hc hnd hrp hnpo hnr ⟨href, hpcInv, hpcOther, hctlInv⟩ hstep0).1, ?_⟩
   simp only [upd, ↓reduceIte]
-  show ((u.ctl 0).atJoin (M0.code p0)).pc + 1 = 5
+  show ((u.ctl 0).atJoin (M0.code p0)).pc + 1 = p0D.length + 1
   rw [haj.1, hpc]
 
 /-- The jump step of context `0` from an invariant state at address `1`: it is a step of machine
@@ -108,9 +108,9 @@ theorem jump_step_p0 {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
     rw [hpc, p0_code_instr]
     simp only [show ¬ (p0D.length + 1 = p0D.length) by omega, ↓reduceIte]
   have hexec : Exec h u.ref 0 ((u.ctl 0).atJoin (M0.code p0))
-      (h.dur (.jump 4) (u.uarch (h.timingCell (u.ref.dom 0)))
-        (ctlView (u.ctl 0) (.jump 4))) u.wallTimeline
-      (.jump 4) none { ((u.ctl 0).atJoin (M0.code p0)) with pc := 4 } :=
+      (h.dur (.jump p0D.length) (u.uarch (h.timingCell (u.ref.dom 0)))
+        (ctlView (u.ctl 0) (.jump p0D.length))) u.wallTimeline
+      (.jump p0D.length) none { ((u.ctl 0).atJoin (M0.code p0)) with pc := 4 } :=
     Exec.jump 4
   have hstep0 := CStep.act (p0_not_codeFinal ⟨href, hpcInv, hpcOther, hctlInv⟩)
     (p0_declAt.1 0) (p0_started_zero ⟨href, hpcInv, hpcOther, hctlInv⟩) (href.2.1 0)
@@ -123,11 +123,13 @@ theorem jump_step_p0 {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
 /-- From an invariant state no step at `p0` is final, and context `0` can always act: at address
     `0` by the send, at address `1` by the jump. -/
 theorem p0_enabled_zero {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
+    (hnd : h.noUndeclaredAccess = true) (hrp : h.residentPrivate = true)
+    (hnpo : h.noPhysicalObservation = true) (hnr : h.noRestore = true)
     {u : CSys} (hu : P0Inv u) : Enabled (M0.code p0) (M0.decl p0) h u 0 := by
   obtain (hpc | hpc) := hu.2.1
-  · obtain ⟨d, cell, w, v, hstep, -, -⟩ := send_step_p0 hf hc hu hpc
+  · obtain ⟨d, cell, w, v, hstep, -, -⟩ := send_step_p0 hf hc hnd hrp hnpo hnr hu hpc
     exact ⟨some (.send 0 ⟨0, 0, 0⟩ 0 false none), true, d, cell, w, false, v, hstep⟩
-  · obtain ⟨d, cell, w, v, hstep, -, -⟩ := jump_step_p0 hf hc hu hpc
+  · obtain ⟨d, cell, w, v, hstep, -, -⟩ := jump_step_p0 hf hc hnd hrp hnpo hnr hu hpc
     exact ⟨none, false, d, cell, w, false, v, hstep⟩
 
 /-- An acting step from an invariant state at `p0` is the send of context `0` at address `0`
@@ -353,7 +355,7 @@ theorem trace_preState_shadowInv_p0 {h : Hw} (hf : h.faults = false) (hc : h.cpu
     · by_cases hc0 : c = 0
       · subst hc0
         have hinstr : (M0.code p0).instr ((preState (M0.init p0) tr k).ctl 0).pc =
-            some (.jump 4) := by
+            some (.jump p0D.length) := by
           rw [hpc1, p0_code_instr]
           simp only [show ¬ ((5 : Nat) = 4) by omega, ↓reduceIte, ↓reduceIte]
         simp only [hinstr, ↓reduceIte]
