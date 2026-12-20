@@ -251,20 +251,21 @@ theorem creator_apply_of_cells_eq {s : State} {st : Step}
     exfalso
     rename_i c base size label kind purpose dur layout exec shape
     have hb := congrFun h base
-    have hb' : s.cells base = some
+    have hcells : (Step.apply s (.alloc c base size label kind purpose dur layout exec
+        shape)).cells = upd s.cells base (some
         { size := size, owner := s.dom c,
           gen := (s.cells base).elim 0 (fun cell => cell.gen + 1), label := label, kind := kind,
-          purpose := purpose, state := CellState.live, layout := layout, exec := exec } :=
-      hb.symm
+          purpose := purpose, state := CellState.live, layout := layout, exec := exec }) :=
+      rfl
+    rw [hcells, updAtSelf] at hb
     cases hcb : s.cells base with
     | none =>
-      rw [hcb] at hb'
-      cases hb'
+      rw [hcb] at hb
+      cases hb
     | some old =>
-      rw [hcb] at hb'
-      simp only [Option.some.injEq] at hb'
-      have hgen := congrArg Cell.gen hb'
-      rw [hcb] at hgen
+      rw [hcb] at hb
+      simp only [Option.some.injEq] at hb
+      have hgen := congrArg Cell.gen hb
       have hgen2 : old.gen + 1 = old.gen := hgen
       omega
   all_goals rfl
