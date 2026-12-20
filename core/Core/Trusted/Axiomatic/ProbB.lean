@@ -85,11 +85,6 @@ noncomputable def beforeHwB (h : List Execution) : List Execution :=
 def expB (decl : Decl) (dom0 : Ctx → Nat) (A : AdversaryB) (f : List Execution → ℚ) (n : Nat) : ℚ :=
   expOfG (rndB decl dom0) (fillB dom0) A f n []
 
-open Classical in
-/-- The probability that the chain after `n` steps satisfies `P`. -/
-noncomputable def probB (decl : Decl) (dom0 : Ctx → Nat) (A : AdversaryB) (P : List Execution → Prop) (n : Nat) : ℚ :=
-  expB decl dom0 A (fun h => if P h then 1 else 0) n
-
 /-- The expectation of `f` over the chain after `n` steps from the start, under the source policy
     `freshRandom`: a random answer is drawn afresh at its declared weights only where row 17 is set;
     without it every step is the adversary's pick, payload included. -/
