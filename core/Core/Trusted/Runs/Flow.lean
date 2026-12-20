@@ -407,8 +407,8 @@ def FlowsKept (step : CSys → Option CEv → CSys → Prop) (code : Code) (leve
     newer take of that context replaced. An answer a foreign context took into the global shape answers is
     current exactly when it is that context's last take for its question (`takenBy`), and an own answer
     exactly when it is the acting context's, as before. -/
-def takenBy (code : Code) (u₀ : CSys) (tr : List (Option CEv × CSys)) (k : Nat) (c' : Ctx) (q : Nat) :
-    Option Msg :=
+noncomputable def takenBy (code : Code) (u₀ : CSys) (tr : List (Option CEv × CSys)) (k : Nat) (c' : Ctx)
+    (q : Nat) : Option Msg :=
   (shadowOf code u₀ tr k c').taken q
 
 def AnswersCurrent (step : CSys → Option CEv → CSys → Prop) (code : Code) (u₀ : CSys) : Prop :=
