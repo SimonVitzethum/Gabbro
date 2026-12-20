@@ -103,7 +103,8 @@ theorem runConfined_temporal : Temporal runConfined := by
     rcases ha with ⟨c, dur, _, _, hev⟩ | ⟨c, dur, _, _, _, hev⟩ <;>
       obtain ⟨rfl, heq⟩ := runConfined_event a _ hev <;> cases heq
   · intro i l w h e hi _
-    rcases runConfined_event i _ hi with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
+    obtain ⟨rfl, heq⟩ := runConfined_event i _ hi
+    cases heq
 
 theorem runConfined_disjoint : Disjoint runConfined := by
   have hsize : ∀ a b s g o l k p, runConfined.Created a b s g o l k p →
