@@ -31,7 +31,7 @@ theorem cellsNoneAfterFree {init : State} (hinit : ∀ l, init.cells l = none) {
     have hcells' : ∀ x, (r.apply init).cells x = none := by
       intro x
       rcases hr with ⟨m, rfl, -⟩ | ⟨d, _rd, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨m, rfl, -, -⟩ | rfl | ⟨l, rfl⟩ |
-        ⟨pc, n, cell, w, sc, ds, rfl⟩ | ⟨cell, w, rfl⟩ <;>
+        ⟨pc, n, cell, w, sc, ds, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨c, d, rfl⟩ <;>
         first
           | exact hinit x
           | (show (init.cells x).map (fun cell => { cell with state := CellState.freed }) = none
@@ -44,11 +44,12 @@ theorem k3_aGuaranteesFree : ∀ p h, M0.accepts p → M0.rowsHold p h → h.fau
       s.dom = M0.initDom p → s.durRegion = durableOfText p → AdmissibleCtl (M0.code p) ctl →
       ∀ {es u}, ReachesBy (M0.step p h) ⟨s, ctl, fun _ => 0, []⟩ es u →
       M0.AGuaranteesFrom p h s es := by
-  intro p h haccept _ hf hc s ctl hs hdom hdur hctl es u hr
+  intro p h haccept hrows hf hc s ctl hs hdom hdur hctl es u hr
   have hp : p = p0 := (m0_accepts_iff p).mp haccept
   subst hp
+  have hstable : h.stableHw = true := (p0_rowsHold_faultfree hrows).2.2
   obtain ⟨-, -, hproto, hreach, hbudget, hmem, hhold, hrecover, -, -, -⟩ := p0_declAt
-  obtain ⟨-, -, hallowed⟩ := a_class_free hf hc (p0InvFree_init hs hdom hdur hctl) hr
+  obtain ⟨-, -, hallowed⟩ := a_class_free hf hc hstable (p0InvFree_init hs hdom hdur hctl) hr
   have hdisj : DisjointRun s (emitted CEv.emit es) := by
     refine ⟨fun n _ b cell hcell => ?_, fun n _ b b' cell cell' hb _ => ?_⟩
     · have hnone := cellsNoneAfterFree (init := s) (fun l => (p0InvFree_init hs hdom hdur hctl).1.2.2.2.2.1 l)
