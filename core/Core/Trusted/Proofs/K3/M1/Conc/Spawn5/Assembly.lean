@@ -244,13 +244,30 @@ theorem execsB_append_one {M : CodeModel} {p : String} {h : Hw}
   refine ⟨evs, hEvOf, ?_, ?_⟩
   · exact hconds.1
   · intro ht q hq
-    convert hconds.2 ht q hq using 4
     have hF : F q.2 := hforms q.2 (List.mem_of_getElem?
       (show (evList y ++ tail)[q.1]? = some q.2 from (hEvOf.2.1 q hq).1))
-    constructor
-    · rintro ⟨e, hacc, -⟩
-      exact (hprops.2.1 q.2 hF _ e none 0 hacc).elim
-    · rintro ⟨e, hacc, -⟩
-      exact (hprops.2.1 q.2 hF _ e none 0 hacc).elim
+    rcases hconds.2 ht q hq with hm | hacc | hdev | hcr | halloc | hgr | hsh | hpre | hfl
+    · exact Or.inl hm
+    · obtain ⟨hh, e, hacc2, -⟩ := hacc
+      exact (hprops.2.1 q.2 hF hh e none 0 hacc2).elim
+    · obtain ⟨hh, e, h2, hkind, hdma, hord, hlab, hconf⟩ := hdev
+      refine Or.inr (Or.inr ⟨hh, e, h2, hkind, hdma, hord, hlab, ?_⟩)
+      intro hc
+      obtain ⟨hholds, hwrite, hrev, n, c', size, o, lb, k, pu, du, ly, shp, hev, honp, hly⟩ :=
+        hconf hc
+      refine ⟨hholds, hwrite, ?_, n, c', size, o, lb, k, pu, du, ly, shp, hev, honp, ?_⟩
+      · rcases hrev with hall | ⟨hiommu, r, c2, h2, hr, hevr, hb, hg, hnf⟩
+        · exact Or.inl hall
+        · exact Or.inr (Or.inr ⟨hiommu, r, c2, h2, hr, hevr, hb, hg, hnf⟩)
+      · intro hnend hle hlt
+        rcases hrev with hall | ⟨-, r, c2, h2, hr, hevr, hb, hg, -⟩
+        · exact Or.inr (hly hall hle hlt)
+        · exact (hnend ⟨r, hr, Or.inr (Or.inr ⟨c2, h2, hevr, hb, hg⟩)⟩).elim
+    · exact Or.inr (Or.inr (Or.inr (Or.inl hcr)))
+    · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl halloc))))
+    · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl hgr)))))
+    · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl hsh))))))
+    · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl hpre)))))))
+    · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr hfl)))))))
 
 end Gabbro.Core.Goal.M1.Spawn5
