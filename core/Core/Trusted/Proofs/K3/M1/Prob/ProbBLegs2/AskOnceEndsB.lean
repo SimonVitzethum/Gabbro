@@ -22,7 +22,7 @@ open Gabbro.Core.Goal
 /-- A control at the initial address `2` under the invariant of `p_ends` owes
     nothing. -/
 theorem endsInvX_owed_none_of_pc_two {x : Execution} {t : TCtl} (ht : endsInvX x t)
-    (hpc2 : t.pc = 6) : t.owed = none := by
+    (hpc2 : t.pc = pEndsD.length) : t.owed = none := by
   obtain ⟨-, -, -, -, -, -, hph⟩ := ht
   rcases hph with (⟨ho, hpc⟩ | ⟨q, ho, -, hpc⟩ |
     ⟨ho, hpc⟩ | ⟨q, ho, -, hpc⟩ |
@@ -54,15 +54,16 @@ theorem endsInvX_owed_none_of_pc_two {x : Execution} {t : TCtl} (ht : endsInvX x
     crash of the thread, and two asks are equal or a thread crash lies between. -/
 theorem thread_ends_ask_separated {C : Code}
     (hInstr : ∀ pc i, C.instr pc = some i →
-      (pc = 6 ∧ i = .ask 0) ∨ (pc = 7 ∧ i = .take 1 0) ∨
-      (pc = 8 ∧ i = .msgPayload 2 1) ∨ (pc = 9 ∧ i = .branch 2 11) ∨
-      (pc = 10 ∧ i = .stop) ∨ (pc = 11 ∧ i = .take 1 0) ∨
-      (pc = 12 ∧ i = .send 0 0 0 0 false none) ∨ (pc = 13 ∧ i = .jump 11))
+      (pc = pEndsD.length ∧ i = .ask 0) ∨ (pc = pEndsD.length + 1 ∧ i = .take 1 0) ∨
+      (pc = pEndsD.length + 2 ∧ i = .msgPayload 2 1) ∨ (pc = pEndsD.length + 3 ∧ i = .branch 2 (pEndsD.length + 5)) ∨
+      (pc = pEndsD.length + 4 ∧ i = .stop) ∨ (pc = pEndsD.length + 5 ∧ i = .take 1 0) ∨
+      (pc = pEndsD.length + 6 ∧ i = .send 0 0 0 0 false none)
+      ∨ (pc = pEndsD.length + 7 ∧ i = .jump (pEndsD.length + 5)))
     (hentry : C.entry 0 = 6)
     {x : Execution} {hw : Hw} (hc : hw.cpuFaults = false) :
     ∀ {t : TCtl} {evs : List (Nat × Ev)}, Thread x C hw 0 t evs → endsInvX x t →
       evs.Pairwise (fun p q => p.1 < q.1) →
-      (∀ p ∈ evs, p.2 = .ask 0 0 → (t.pc = 6 ∧ t.owed = none) ∨
+      (∀ p ∈ evs, p.2 = .ask 0 0 → (t.pc = pEndsD.length ∧ t.owed = none) ∨
         ∃ k, (k, .crash) ∈ evs ∧ k < p.1) ∧
       (∀ p ∈ evs, ∀ q ∈ evs, p.2 = .ask 0 0 → q.2 = .ask 0 0 → p.1 = q.1 ∨
         ∃ k, (k, .crash) ∈ evs ∧ ((p.1 < k ∧ k < q.1) ∨ (q.1 < k ∧ k < p.1))) := by
@@ -78,7 +79,7 @@ theorem thread_ends_ask_separated {C : Code}
       endsInvX_silent hInstr ht hown hinstr hs
     obtain ⟨ih1, ih2⟩ := ih hcontinv hpair
     have hpcne : ({ t' with owed := some ⟨ins, t.view ins, t.touchOf t' ins,
-        hw.timingCell dm, w, false⟩ } : TCtl).pc ≠ 6 :=
+        hw.timingCell dm, w, false⟩ } : TCtl).pc ≠ pEndsD.length :=
       endsInvX_pc_ne_two_of_owed_some hcontinv rfl
     refine ⟨?_, ?_⟩
     · intro p hp hpask
@@ -96,7 +97,7 @@ theorem thread_ends_ask_separated {C : Code}
       endsInvX_emit hInstr ht hown hinstr hem
     obtain ⟨ih1, ih2⟩ := ih hcontinv (List.pairwise_cons.mp hpair).2
     have hpcne : ({ t' with owed := some ⟨ins, t.view ins, t.touchOf t' ins,
-        hw.timingCell dm, w, false⟩ } : TCtl).pc ≠ 6 :=
+        hw.timingCell dm, w, false⟩ } : TCtl).pc ≠ pEndsD.length :=
       endsInvX_pc_ne_two_of_owed_some hcontinv rfl
     have hheadlt : ∀ p ∈ evs, i < p.1 :=
       (List.pairwise_cons.mp hpair).1
