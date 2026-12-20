@@ -74,7 +74,7 @@ theorem transientB_det_p0 {x x' : Execution} {hw : Hw} {c i : Nat}
                         touchOf_eq_of_reg_zero hpc hpc' hreg1 hreg2 hreg1' hreg2' (Or.inr (Or.inr rfl))
                       rw [← hdureq, ← htouch] at htail2
                       obtain ⟨hn, hw', hd⟩ := ih htail2 hpc' hreg1' hreg2' hctl1 hctl2
-                      exact ⟨by rw [hn], hw', by rw [hdureq, hd]; rfl⟩
+                      exact ⟨by rw [hn], hw', by rw [hdureq, hd]⟩
                 · have hcontra : False := by omega
                   cases hcontra
                 · rw [rins2] at hsil2
@@ -119,10 +119,10 @@ theorem transientB_det_p0 {x x' : Execution} {hw : Hw} {c i : Nat}
                   | jump k2 =>
                       have hdureq : hw.dur (.jump 3) w (t.view (.jump 3)) =
                           hw.dur (.jump 3) w (t2.view (.jump 3)) := by
-                        rw [view_eq_of_reg_zero hpc hreg1 hreg2 (Or.inr rfl)]
+                        rw [view_eq_of_reg_zero hpc hreg1 hreg2 (Or.inr (Or.inl rfl))]
                       have htouch : t.touchOf { t with pc := 3 } (.jump 3) =
                           t2.touchOf { t2 with pc := 3 } (.jump 3) :=
-                        touchOf_eq_of_reg_zero hpc rfl hreg1 hreg2 hreg1 hreg2 (Or.inr rfl)
+                        touchOf_eq_of_reg_zero hpc rfl hreg1 hreg2 hreg1 hreg2 (Or.inr (Or.inl rfl))
                       rw [← hdureq, ← htouch] at htail2
                       obtain ⟨hn, hw', hd⟩ := ih htail2 rfl hreg1 hreg2 hctl1 hctl2
                       exact ⟨by rw [hn], hw', by rw [hdureq, hd]⟩
@@ -335,14 +335,12 @@ theorem transientB_det_p0 {x x' : Execution} {hw : Hw} {c i : Nat}
   | @current done fw n t w w' ds r k off order ty width v lb sc a hinstr _ _ _ =>
       obtain (⟨-, rins⟩ | ⟨-, rins⟩ | ⟨-, rins⟩) := p0_code_instr_cases t.pc _ hinstr <;> cases rins
 
-/-- The phase of a control owing an unticked instruction: the send's at `1`, the jump's at `0`. -/
+/-- The phase of a control owing an unticked instruction: the write's at `1`, the send's
+    at `4`, the jump's at `7`. -/
 theorem bPhase_tick_pre {hw : Hw} {t : TCtl} {p : Pending} (ht : BInvD hw t)
     (h0 : t.owed = some p) (htk : p.ticked = false) :
-    (bPhase t = 2 ∧ t.pc = 4) ∨ (bPhase t = 4 ∧ t.pc = 3) := by
-  rcases bInvD_phase ht with h | h | h | h | h | h
-  · obtain ⟨-, -, h0'⟩ := h
-    rw [h0] at h0'
-    cases h0'
+    (bPhase t = 1 ∧ t.pc = 4) ∨ (bPhase t = 4 ∧ t.pc = 5) ∨ (bPhase t = 7 ∧ t.pc = 3) := by
+  rcases bInvD_phase ht with h | h | h | h | h | h | h | h | h
   · obtain ⟨-, -, h0'⟩ := h
     rw [h0] at h0'
     cases h0'
@@ -352,21 +350,31 @@ theorem bPhase_tick_pre {hw : Hw} {t : TCtl} {p : Pending} (ht : BInvD hw t)
     have hpp : p' = p := Option.some.inj (h0'.symm.trans h0)
     rw [hpp, htk] at htk'
     cases htk'
+  · obtain ⟨-, -, h0'⟩ := h
+    rw [h0] at h0'
+    cases h0'
   · obtain ⟨p', -, -, -, hpc, hph⟩ := h
-    exact Or.inr ⟨hph, hpc⟩
+    exact Or.inr (Or.inl ⟨hph, hpc⟩)
+  · obtain ⟨p', h0', -, htk', -, -⟩ := h
+    have hpp : p' = p := Option.some.inj (h0'.symm.trans h0)
+    rw [hpp, htk] at htk'
+    cases htk'
+  · obtain ⟨-, -, h0'⟩ := h
+    rw [h0] at h0'
+    cases h0'
+  · obtain ⟨p', -, -, -, hpc, hph⟩ := h
+    exact Or.inr (Or.inr ⟨hph, hpc⟩)
   · obtain ⟨p', h0', -, htk', -, -⟩ := h
     have hpp : p' = p := Option.some.inj (h0'.symm.trans h0)
     rw [hpp, htk] at htk'
     cases htk'
 
-/-- The phase of a control owing a ticked instruction: the send's at `1`, the jump's at `0`. -/
+/-- The phase of a control owing a ticked instruction: the write's at `2`, the send's at `5`,
+    the jump's at `8`. -/
 theorem bPhase_touch_pre {hw : Hw} {t : TCtl} {p : Pending} (ht : BInvD hw t)
     (h0 : t.owed = some p) (htk : p.ticked = true) :
-    (bPhase t = 3 ∧ t.pc = 4) ∨ (bPhase t = 5 ∧ t.pc = 3) := by
-  rcases bInvD_phase ht with h | h | h | h | h | h
-  · obtain ⟨-, -, h0'⟩ := h
-    rw [h0] at h0'
-    cases h0'
+    (bPhase t = 2 ∧ t.pc = 4) ∨ (bPhase t = 5 ∧ t.pc = 5) ∨ (bPhase t = 8 ∧ t.pc = 3) := by
+  rcases bInvD_phase ht with h | h | h | h | h | h | h | h | h
   · obtain ⟨-, -, h0'⟩ := h
     rw [h0] at h0'
     cases h0'
@@ -376,25 +384,45 @@ theorem bPhase_touch_pre {hw : Hw} {t : TCtl} {p : Pending} (ht : BInvD hw t)
     cases htk'
   · obtain ⟨p', -, -, -, hpc, hph⟩ := h
     exact Or.inl ⟨hph, hpc⟩
+  · obtain ⟨-, -, h0'⟩ := h
+    rw [h0] at h0'
+    cases h0'
   · obtain ⟨p', h0', -, htk', -, -⟩ := h
     have hpp : p' = p := Option.some.inj (h0'.symm.trans h0)
     rw [hpp, htk] at htk'
     cases htk'
   · obtain ⟨p', -, -, -, hpc, hph⟩ := h
-    exact Or.inr ⟨hph, hpc⟩
+    exact Or.inr (Or.inl ⟨hph, hpc⟩)
+  · obtain ⟨-, -, h0'⟩ := h
+    rw [h0] at h0'
+    cases h0'
+  · obtain ⟨p', h0', -, htk', -, -⟩ := h
+    have hpp : p' = p := Option.some.inj (h0'.symm.trans h0)
+    rw [hpp, htk] at htk'
+    cases htk'
+  · obtain ⟨p', -, -, -, hpc, hph⟩ := h
+    exact Or.inr (Or.inr ⟨hph, hpc⟩)
 
-/-- The phase of a control owing nothing: the send's next address `0`, the jump's next `1`. -/
+/-- The phase of a control owing nothing: the write's at `0`, the send's at `3`, the jump's
+    at `6`. -/
 theorem bPhase_none_pre {hw : Hw} {t : TCtl} (ht : BInvD hw t) (h0 : t.owed = none) :
-    (bPhase t = 0 ∧ t.pc = 3) ∨ (bPhase t = 1 ∧ t.pc = 4) := by
-  rcases bInvD_phase ht with h | h | h | h | h | h
+    (bPhase t = 0 ∧ t.pc = 3) ∨ (bPhase t = 3 ∧ t.pc = 4) ∨ (bPhase t = 6 ∧ t.pc = 5) := by
+  rcases bInvD_phase ht with h | h | h | h | h | h | h | h | h
   · exact Or.inl ⟨h.1, h.2.1⟩
-  · exact Or.inr ⟨h.1, h.2.1⟩
   · obtain ⟨p', h0', -, -, -, -⟩ := h
     rw [h0] at h0'
     cases h0'
   · obtain ⟨p', h0', -, -, -, -⟩ := h
     rw [h0] at h0'
     cases h0'
+  · exact Or.inr (Or.inl ⟨h.1, h.2.1⟩)
+  · obtain ⟨p', h0', -, -, -, -⟩ := h
+    rw [h0] at h0'
+    cases h0'
+  · obtain ⟨p', h0', -, -, -, -⟩ := h
+    rw [h0] at h0'
+    cases h0'
+  · exact Or.inr (Or.inr ⟨h.1, h.2.1⟩)
   · obtain ⟨p', h0', -, -, -, -⟩ := h
     rw [h0] at h0'
     cases h0'
