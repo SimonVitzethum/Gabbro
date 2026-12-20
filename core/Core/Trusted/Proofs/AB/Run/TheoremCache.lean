@@ -274,6 +274,7 @@ theorem devCache_mem_revoke {dom : Ctx → Domain} {run : Run}
           · have h2 := hhead
             unfold State.loseEntries at h2
             rw [hcell] at h2
+            dsimp only [] at h2
             rw [if_pos hgen] at h2
             simp only [List.mem_singleton, Prod.mk.injEq] at h2
             obtain ⟨rfl, rfl, rfl, rfl⟩ := h2
@@ -287,6 +288,7 @@ theorem devCache_mem_revoke {dom : Ctx → Domain} {run : Run}
           · have h2 := hhead
             unfold State.loseEntries at h2
             rw [hcell] at h2
+            dsimp only [] at h2
             rw [if_neg hgen] at h2
             cases h2
       · obtain ⟨r, hrlen, ce, via0, cell0, hr, hstep, hloc, hgen0, hcell0, hgen00, hsz0, hcap0,
@@ -327,6 +329,7 @@ theorem devCache_mem_revoke {dom : Ctx → Domain} {run : Run}
           · have h2 := hentry
             unfold State.loseEntries at h2
             rw [hcell] at h2
+            dsimp only [] at h2
             rw [if_pos hgen] at h2
             simp only [List.mem_singleton, Prod.mk.injEq] at h2
             obtain ⟨rfl, rfl, rfl, rfl⟩ := h2
@@ -338,6 +341,7 @@ theorem devCache_mem_revoke {dom : Ctx → Domain} {run : Run}
           · have h2 := hentry
             unfold State.loseEntries at h2
             rw [hcell] at h2
+            dsimp only [] at h2
             rw [if_neg hgen] at h2
             cases h2
       · obtain ⟨r, hrlen, ce, via0, cell0, hr, hstep, hloc, hgen0, hcell0, hgen00, hsz0, hcap0,
@@ -378,6 +382,7 @@ theorem devCache_mem_revoke {dom : Ctx → Domain} {run : Run}
           · have h2 := hentry
             unfold State.loseEntries at h2
             rw [hcell] at h2
+            dsimp only [] at h2
             rw [if_pos hgen] at h2
             simp only [List.mem_singleton, Prod.mk.injEq] at h2
             obtain ⟨rfl, rfl, rfl, rfl⟩ := h2
@@ -389,6 +394,7 @@ theorem devCache_mem_revoke {dom : Ctx → Domain} {run : Run}
           · have h2 := hentry
             unfold State.loseEntries at h2
             rw [hcell] at h2
+            dsimp only [] at h2
             rw [if_neg hgen] at h2
             cases h2
       · obtain ⟨r, hrlen, ce, via0, cell0, hr, hstep, hloc, hgen0, hcell0, hgen00, hsz0, hcap0,
