@@ -29,8 +29,9 @@ theorem indep_erasure : IndependentLeg 5 := by
         rfl
     have hmem : MemorySafe (State.empty fun _ => 0) runErasure := by
       unfold MemorySafe runErasure
-      refine allSteps_step (allocAt_safe (B := 1) (fun _ => 0) [] rfl (by omega)) (allSteps_step ?_
-        (allSteps_step ?_ (allSteps_step True.intro (allSteps_done _))))
+      refine allSteps_step
+        (allocAt_safe (B := 1) (fun _ => 0) [] rfl (fun snap hmem => by cases hmem) (by omega))
+        (allSteps_step ?_ (allSteps_step ?_ (allSteps_step True.intro (allSteps_done _))))
       · exact ⟨⟨List.Mem.head _, _, rfl, rfl, rfl⟩, by show (1 : Nat) < 2 ^ 64; exact Nat.le_of_ble_eq_true rfl, _, rfl,
           Nat.le_refl _, Nat.lt_succ_self _, fun _ => rfl, rfl, fun _ => rfl, Nat.le_refl 1⟩
       · exact ⟨⟨List.Mem.head _, _, rfl, rfl, rfl⟩, Or.inl rfl⟩
@@ -56,7 +57,7 @@ theorem indep_erasure : IndependentLeg 5 := by
       | rfl
       | (intro _ h; cases h; done)
       | (intro h; cases h; done)
-      | exact allocAt_safe (B := 1) (fun _ => 0) [] rfl (by omega)
+      | exact allocAt_safe (B := 1) (fun _ => 0) [] rfl (fun snap hmem => by cases hmem) (by omega)
       | exact ⟨List.Mem.head _, _, rfl, rfl, rfl⟩
       | exact ⟨⟨List.Mem.head _, _, rfl, rfl, rfl⟩, ⟨List.Mem.head _, _, rfl, rfl, rfl⟩⟩
       | exact ⟨⟨List.Mem.head _, _, rfl, rfl, rfl⟩, ⟨List.Mem.head _, _, rfl, rfl, rfl⟩,
