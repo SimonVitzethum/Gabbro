@@ -130,7 +130,7 @@ theorem shownUpdate_vis {s : State} {evs pre : List Ev} {τ : Nat} (hvis : VisIn
       | resetDev d =>
         have hz : zeroesIn pre addr i = true := by
           have h1 := hup
-          simp only [updatesIn, hev, setsIn, zeroesIn, faultsIn, Bool.or_false] at h1
+          simp only [updatesIn, hev, setsIn, faultsIn, Bool.or_false] at h1
           exact h1
         unfold zeroesIn at hz
         rw [hev] at hz
@@ -313,7 +313,7 @@ theorem readValue_vis {s : State} {evs pre : List Ev} {domB : Ctx → Nat} {τ :
       ⟨l', w, hh, ee, he1, hl'eq, he2, hw2, hl2, hval, hlt, hlast, hnodrain, hnocrash⟩ | hf
     · exact Or.inl ⟨h, e, a, d, he, hval⟩
     · exact Or.inr (Or.inl ⟨hz, h0⟩)
-    · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨l', w, hh, ee, he1, hval, he2, hw2, hl2.trans hl'eq,
+    · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨l', w, hh, ee, he1, hval, he2, hw2, hl2.trans hl'eq.symm,
         hlt, fun w' h' e' hw' hwi hev' hw'w hloc =>
           hlast w' h' e' hw' hwi hev' hw'w (hloc.trans hl'eq),
         fun k hk1 hk2 hkEv => hnodrain k hk1 hk2 (by
@@ -404,7 +404,7 @@ theorem readsAt_of {s : State} {c : Ctx} {evs pre : List Ev} {domB : Ctx → Nat
         ⟨l', w, hh, ee, he1, hl'eq, he2, hw2, hl2, hval, hlt, hlast, hnodrain, hnocrash⟩ | hf
       · exact Or.inl ⟨h, e, a, d, he, hval⟩
       · exact Or.inr (Or.inl ⟨hz, h0⟩)
-      · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨l', w, hh, ee, he1, hval, he2, hw2, hl2.trans hl'eq,
+      · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨l', w, hh, ee, he1, hval, he2, hw2, hl2.trans hl'eq.symm,
           hlt, fun w' h' e' hw' hwi hev' hw'w hloc =>
             hlast w' h' e' hw' hwi hev' hw'w (hloc.trans hl'eq),
           fun k hk1 hk2 hkEv => hnodrain k hk1 hk2 (by
