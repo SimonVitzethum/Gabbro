@@ -171,8 +171,7 @@ inductive Upto (x : Execution) (code : Code) (hw : Hw) (c : Ctx) (t₀ : TCtl) :
   | crash {τ : Nat} {t : TCtl} : Upto x code hw c t₀ τ t → τ < x.size → x.event τ = some .crash →
       Upto x code hw c t₀ (τ + 1) (TCtl.init code c)
   | resetDev {τ : Nat} {t : TCtl} : Upto x code hw c t₀ τ t → τ < x.size → x.event τ = some (.resetDev c) →
-  | crash {τ : Nat} {t t' : TCtl} : Upto x code hw c t₀ τ t → τ < x.size → x.event τ = some .crash →
-      RestartTCtlOk code c t' → Upto x code hw c t₀ (τ + 1) t'
+      Upto x code hw c t₀ (τ + 1) t
   | glitch {τ : Nat} {t : TCtl} {r : Reg} {v : Nat} {h : Handle} : Upto x code hw c t₀ τ t →
       (hw.cpuFaults = true ∨ hw.stableHw = false) → t.owed = none → τ < x.size → x.event τ = some (.glitch c t.pc r v h) →
       Upto x code hw c t₀ (τ + 1) { t.put r v (t.lab r) with cap := fun q => if q = r then h else t.cap q }
@@ -188,7 +187,6 @@ inductive Upto (x : Execution) (code : Code) (hw : Hw) (c : Ctx) (t₀ : TCtl) :
       (∀ p ∈ L, ∃ m, p.2 = .recv c m) →
       τ < x.size → (x.event τ = some .crash ∨ x.event τ = some (.resetDev c)) →
       Upto x code hw c t₀ (τ + 1) (TCtl.init code c)
-      τ < x.size → x.event τ = some .crash → RestartTCtlOk code c t' → Upto x code hw c t₀ (τ + 1) t'
   /-- An undeclared party sets a register from outside (row 24), as in `Thread.undSet` (label top). -/
   | undSet {τ : Nat} {t : TCtl} {r : Reg} {v : Nat} {h : Handle} {npc : Nat} :
       Upto x code hw c t₀ τ t → hw.noUndeclaredAccess = false → t.owed = none → τ < x.size →
@@ -290,23 +288,22 @@ theorem upto_thread {x : Execution} {code : Code} {hw : Hw} {c : Ctx} {t₀ t : 
     apply ih
     rw [evsFrom_other hno]
     exact ht
-  | crash _ hτ he hr ih =>
+  | crash _ hτ he ih =>
     intro ht
     apply ih
     rw [evsFrom_crash hτ he]
-    exact Thread.crash ht
+    exact Thread.crash (Or.inr rfl) ht
   | resetDev _ hτ he ih =>
     intro ht
     apply ih
     rw [evsFrom_mine (c := c) hτ he rfl rfl]
     exact Thread.resetDev ht
-    exact Thread.crash hr ht
   | glitch _ hg hown hτ he ih =>
     intro ht
     apply ih
     rw [evsFrom_mine (c := c) hτ he rfl rfl]
     exact Thread.glitch hg hown ht
-  | restart dm _ hown hins hdm hsz hend htick htouch hsplit hL hτ hev hr ih =>
+  | restart dm _ hown hins hdm hsz hend htick htouch hsplit hL hτ hev ih =>
     intro ht
     apply ih
     rw [evsFrom_mine (c := c) (by omega) hend rfl rfl, evsFrom_mine (c := c) (by omega) htick rfl rfl,
@@ -316,8 +313,6 @@ theorem upto_thread {x : Execution} {code : Code} {hw : Hw} {c : Ctx} {t₀ t : 
       exact Thread.stopCrash dm hown hins hdm (stopTail_build hL) ht
     · rw [evsFrom_mine (c := c) hτ hev rfl rfl]
       exact Thread.stopResetDev dm hown hins hdm (stopTail_build hL) ht
-      evsFrom_mine (c := c) hsz htouch rfl rfl, hsplit, evsFrom_crash hτ hev]
-    exact Thread.stopCrash dm hown hins hdm (stopTail_build hL) hr ht
   | undSet _ hg hown hτ he ih =>
     intro ht
     apply ih
