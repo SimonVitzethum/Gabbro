@@ -61,7 +61,7 @@ theorem bformInout_not_endCtx {base : Nat} {e : Ev} (h : BEventFormInout base e)
 
 /-- A classified event of the family is no forced exit. -/
 theorem bformInout_not_preempt {base : Nat} {e : Ev} (h : BEventFormInout base e)
-    {c0 c : Nat} {hs : List Handle} (heq : e = .preempt c0 c hs shp) : False := by
+    {c0 c shp : Nat} {hs : List Handle} (heq : e = .preempt c0 c hs shp) : False := by
   rcases h with rfl | ⟨v, rfl, -⟩ | ⟨dd, _rd, rfl⟩ | ⟨cell, w, rfl⟩ |
     ⟨m, rfl, -, -⟩ | rfl | ⟨pc, n, cell, w, sc, ds, rfl, -⟩ | ⟨cell, w, rfl⟩ |
     ⟨l, rfl⟩ | ⟨l', rfl⟩ <;> cases heq
@@ -74,13 +74,13 @@ theorem yFormInout_not_fault {e : Ev} (h : YEvFormInout e)
 /-- A built event is no domain switch and no spawn. -/
 theorem yFormInout_ne {e : Ev} (h : YEvFormInout e) :
     (∀ c d shp, e ≠ Ev.switchDomain c d shp) ∧ ∀ c c' d, e ≠ Ev.spawn c c' d := by
-  refine ⟨fun c d heq => ?_, fun c c' d heq => ?_⟩ <;>
+  refine ⟨fun c d shp heq => ?_, fun c c' d heq => ?_⟩ <;>
     rcases h with rfl | ⟨v, rfl, -⟩ | ⟨dd, _rd, rfl⟩ | ⟨cell, w, rfl⟩ <;> cases heq
 
 /-- A classified event is no domain switch and no spawn. -/
 theorem bformInout_ne {base : Nat} {e : Ev} (h : BEventFormInout base e) :
     (∀ c d shp, e ≠ Ev.switchDomain c d shp) ∧ ∀ c c' d, e ≠ Ev.spawn c c' d := by
-  refine ⟨fun c d heq => ?_, fun c c' d heq => ?_⟩ <;>
+  refine ⟨fun c d shp heq => ?_, fun c c' d heq => ?_⟩ <;>
     rcases h with rfl | ⟨v, rfl, -⟩ | ⟨dd, _rd, rfl⟩ | ⟨cell, w, rfl⟩ |
       ⟨m, rfl, -, -⟩ | rfl | ⟨pc, n, cell, w, sc, ds, rfl, -⟩ | ⟨cell, w, rfl⟩ |
       ⟨l, rfl⟩ | ⟨l', rfl⟩ <;> cases heq

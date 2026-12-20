@@ -36,18 +36,18 @@ theorem cellFold_touch_append {cell : Nat} {L : List Ev} {c w : Nat} :
 /-- An event the spawnjoin appendage builds at context `0` or `1`. -/
 def SjTailForm (e : Ev) : Prop :=
   e = .send 0 ⟨1, 0, 1⟩ 0 false none ∨ e = .spawn 0 1 0 ∨ e = .join 0 1 ∨
-  e = .endCtx 1 shp ∨ (∃ d rd, e = .tick 0 d rd) ∨ (∃ d rd, e = .tick 1 d rd) ∨
+  (∃ shp : Nat, e = .endCtx 1 shp) ∨ (∃ d rd, e = .tick 0 d rd) ∨ (∃ d rd, e = .tick 1 d rd) ∨
   (∃ cell w, e = .touch 0 cell w) ∨ ∃ cell w, e = .touch 1 cell w
 
 /-- A built tail event of `p_spawnjoin` has the classified form. -/
 theorem sjTailForm_class {qlab : Nat → Nat} {e : Ev} (h : SjTailForm e) :
     SjBEventForm qlab e := by
-  rcases h with rfl | rfl | rfl | rfl | ⟨d, rd, rfl⟩ | ⟨d, rd, rfl⟩ |
+  rcases h with rfl | rfl | rfl | ⟨shp, rfl⟩ | ⟨d, rd, rfl⟩ | ⟨d, rd, rfl⟩ |
     ⟨cell, w, rfl⟩ | ⟨cell, w, rfl⟩
   · exact Or.inl rfl
   · exact Or.inr (Or.inl rfl)
   · exact Or.inr (Or.inr (Or.inl rfl))
-  · exact Or.inr (Or.inr (Or.inr (Or.inl rfl)))
+  · exact Or.inr (Or.inr (Or.inr (Or.inl ⟨shp, rfl⟩)))
   · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨d, rd, rfl⟩))))
   · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨d, rd, rfl⟩)))))
   · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨cell, w, rfl⟩))))))
@@ -58,7 +58,7 @@ theorem sjTailForm_class {qlab : Nat → Nat} {e : Ev} (h : SjTailForm e) :
     of context `0` never stands there while a spawn of context `1` names `0`. -/
 theorem sjForm_props1 {qlab : Nat → Nat} {e : Ev} (h : SjBEventForm qlab e) :
     (∀ d' shp, e ≠ .switchDomain 1 d' shp) ∧ (∀ c0 d', e = .spawn c0 1 d' → d' = 0) := by
-  rcases h with rfl | rfl | rfl | rfl | ⟨d, rd, rfl⟩ | ⟨d, rd, rfl⟩ | ⟨cell, w, rfl⟩ |
+  rcases h with rfl | rfl | rfl | ⟨shp, rfl⟩ | ⟨d, rd, rfl⟩ | ⟨d, rd, rfl⟩ | ⟨cell, w, rfl⟩ |
     ⟨cell, w, rfl⟩ | ⟨m, rfl, -, -⟩ | ⟨m, rfl, -, -⟩ | rfl |
     ⟨pc, n, cell, w, sc, ds, rfl, -⟩ | ⟨pc, n, cell, w, sc, ds, rfl, -⟩ |
     ⟨l, v, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨l, rfl⟩ | ⟨l, rfl⟩
@@ -85,7 +85,7 @@ theorem sjForm_props1 {qlab : Nat → Nat} {e : Ev} (h : SjBEventForm qlab e) :
     `0`, and no spawn of context `0` stands there. -/
 theorem sjForm_props0 {qlab : Nat → Nat} {e : Ev} (h : SjBEventForm qlab e) :
     (∀ d' shp, e ≠ .switchDomain 0 d' shp) ∧ (∀ c0 d', e = .spawn c0 0 d' → d' = 0) := by
-  rcases h with rfl | rfl | rfl | rfl | ⟨d, rd, rfl⟩ | ⟨d, rd, rfl⟩ | ⟨cell, w, rfl⟩ |
+  rcases h with rfl | rfl | rfl | ⟨shp, rfl⟩ | ⟨d, rd, rfl⟩ | ⟨d, rd, rfl⟩ | ⟨cell, w, rfl⟩ |
     ⟨cell, w, rfl⟩ | ⟨m, rfl, -, -⟩ | ⟨m, rfl, -, -⟩ | rfl |
     ⟨pc, n, cell, w, sc, ds, rfl, -⟩ | ⟨pc, n, cell, w, sc, ds, rfl, -⟩ |
     ⟨l, v, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨l, rfl⟩ | ⟨l, rfl⟩ <;>
