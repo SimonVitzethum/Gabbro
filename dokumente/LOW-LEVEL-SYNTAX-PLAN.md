@@ -906,10 +906,9 @@ linear and tiled texture formats) is built by the program.
     no recursion, so their stack is bounded); the dispatch's time is charged to the budget of the domain that
     issues it.
   - **Information flow and timing.** Flow rules apply in kernels as on the CPU: a branch, loop bound, index,
-    texture coordinate or bindless index that depends on a high value would need a data-independent-timing row of
-    the accelerator family, and divergence is such a branch. **Open:** the catalogue has no per-family accelerator
-    row (kinds 2, 5 and 14 are machine-wide); it needs a per-family accelerator row in `core/` first, and until
-    then a kernel under a timing or flow duty is refused. Kernels of different isolation domains on one accelerator are isolated in time only with the
+    texture coordinate or bindless index that depends on a high value runs on the accelerator under the family's
+    timing row (data-independent timing of its units, the per-accelerator counterpart of row kind 5), and
+    divergence is such a branch. The model is extended for this (accelerator model work below). Kernels of different isolation domains on one accelerator are isolated in time only with the
     time protection of §4.21 for the accelerator: its shared caches and translation caches partitioned by colour,
     or flushed by the family's flush unit at every switch between domains, and no concurrent execution of two
     domains' kernels on shared units unless the row partitions them.
@@ -917,8 +916,8 @@ linear and tiled texture formats) is built by the program.
     `private` memory and the lane's registers at the end of its lane (the compiler emits the clearing, so a later
     dispatch of any domain finds no trace), and global regions as on the CPU.
   - **Cryptographic hygiene.** `key<purpose>` values, nonces and MAC comparisons follow the same rules in kernels;
-    a comparison of a MAC or signature in a kernel takes the same steps for every secret value, so it is a timing
-    duty and refused until the per-family accelerator row above exists.
+    a comparison of a MAC or signature in a kernel takes the same steps for every secret value, which the family's
+    timing row provides.
   - **Determinism.** In a program with `declare deterministic`, every kernel result is a function of its inputs:
     reductions fold in fixed lane order, no fast-math, and atomics are admitted only when the final value is
     independent of their order (integer `add`, `min`, `max`, `and`, `or`, `xor` whose returned old values are
@@ -928,16 +927,34 @@ linear and tiled texture formats) is built by the program.
       that cannot run that width is refused by name for that kernel, and `subgroup.size()` is that constant;
     - every special unit and every fixed-function stage (rasterization coverage and the top-left rule, attribute
       interpolation, texture filtering and addressing, format conversion, blending, depth and stencil tests,
-      matrix and transcendental operations) has one exact meaning in the language, its GIR form. What a vendor
-      leaves undefined (raster tie rules, orders) stays free on the device, so a unit is admitted only when a
-      catalogue row promises it exactly the GIR meaning; otherwise the compiler emits the GIR form. A catalogue row
-      never widens the meaning to "every result the row allows". **Open:** these rows are model work (PERFECT-MODEL
-      §8.6 item 2, one libAB program per unit); until a unit's row exists in `core/`, the GIR form is emitted.
+      matrix and transcendental operations) has one exact meaning in the language, its GIR form, and runs on the
+      family's hardware unit: the unit's catalogue row promises exactly that meaning, and its libAB program is that
+      meaning. What a vendor leaves undefined (raster tie rules, orders) is fixed by the language's meaning and
+      measured against the silicon like every row; a catalogue row never widens the meaning to "every result the
+      row allows".
   - **Fault protection** (PERFECT-MODEL §2.5). Protected types, variables and blocks keep their meaning in kernels;
-    the fault envelope of the accelerator's memory and registers needs a per-family accelerator row (open, as for
-    timing above); until it exists, a protected form in a kernel is refused.
+    the fault envelope of the accelerator's memory, caches and registers is the family's `FaultEnvelope` row.
   - **Persistence.** Persistent places are not reachable from kernels; a kernel argument of a persistent region is
     refused.
+- **Accelerator model work.** The hardware units are used; the model is extended so that every guarantee above
+  holds over them (AGENTS: the model first, then checker, compiler and this plan). What `core/` gains:
+  - **Per-accelerator rows in the one catalogue.** The machine-wide kinds (2 partitioned, 5 data-independent
+    timing, 14 timing flush, the fault envelope) get accelerator counterparts with the accelerator as argument:
+    data-independent timing of its units, its shared timing state (caches, translation caches, scheduler)
+    partitioned per domain or erased by its flush unit at every domain switch, and its fault envelope over memory,
+    caches, registers and execution units. A program selects them like every row (`declare …`), and `rowsHold`
+    reads them.
+  - **`AcceleratorRow` carries them** (`Katalog/Rows/Form.lean`): its timing promise, its flush unit, its
+    `FaultEnvelope`, the units it promises exact, and the command processor's indirect-count clamp.
+  - **One libAB program per unit with the language's exact meaning** (PERFECT-MODEL §8.6 item 2): rasterizer
+    (coverage, top-left rule, sub-pixel precision), attribute interpolation, texture filtering and addressing
+    (point, linear, mip), format conversion, blending, depth and stencil, transcendental functions, and the
+    command processor's indirect draw with `min(*n, max)`; each with its profile, and each proved equal to the GIR
+    form of the same operation.
+  - **The legs over accelerator contexts:** time isolation and timed noninterference using the accelerator's
+    flush unit, erasure of its registers and `group` memory, and masked faults under its envelope.
+  - **Non-vacuity:** a satisfiability lemma per new row (`_erfuellbar`), an accepted kernel program that uses each
+    unit, and a refused program per row that breaks it without the row.
 - **Targets.** An accelerator family is a target table of GIR (wave width as vector length, register files as
   location counts, scopes, matrix, ray and texture cells) with rows measured by M on the accelerator. Families with
    a documented ISA (AMD RDNA/CDNA, Intel Xe) are compiled to their bytes. A family whose ISA is reachable only
