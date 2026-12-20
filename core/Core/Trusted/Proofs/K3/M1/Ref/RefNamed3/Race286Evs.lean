@@ -101,8 +101,8 @@ theorem r286race_evsA {M : CodeModel} (hE : M.elaborate = elaborateText) :
   rw [readStep_loadA13 hE _ (by simp only [apply_durRegion, State.empty])]
   rw [readRun_cons, readStep_tick, readRun_cons, readStep_touch, readRun_cons,
     readStep_sendA14 hE, readRun_cons, readStep_tick, readRun_cons, readStep_touch,
-    readRun_cons, readStep_endCtx, readRun_cons, readStep_tick, readRun_cons, readStep_touch]
-  simp only [AB.readRun, r286raceRunEvsA, List.nil_append, List.singleton_append, List.cons_append]
+    readRun_cons, readStep_endCtx, readRun_cons, readStep_tick]
+  simp only [AB.readRun, readStep_touch, r286raceRunEvsA, List.nil_append, List.singleton_append, List.cons_append]
 
 /-- The events read off trace B are the explicit list. -/
 theorem r286race_evsB {M : CodeModel} (hE : M.elaborate = elaborateText) :
@@ -128,7 +128,7 @@ theorem r286race_evsB {M : CodeModel} (hE : M.elaborate = elaborateText) :
   rw [readStep_loadB11 hE _ (by simp only [apply_durRegion, State.empty])]
   rw [readRun_cons, readStep_tick, readRun_cons, readStep_touch, readRun_cons,
     readStep_sendB12 hE, readRun_cons, readStep_tick, readRun_cons, readStep_touch,
-    readRun_cons, readStep_endCtx, readRun_cons, readStep_tick, readRun_cons, readStep_touch]
-  simp only [AB.readRun, r286raceRunEvsB, List.nil_append, List.singleton_append, List.cons_append]
+    readRun_cons, readStep_endCtx, readRun_cons, readStep_tick]
+  simp only [AB.readRun, readStep_touch, r286raceRunEvsB, List.nil_append, List.singleton_append, List.cons_append]
 
 end Gabbro.Core.Goal.M1.RefNamed
