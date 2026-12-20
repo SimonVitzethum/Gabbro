@@ -332,7 +332,7 @@ theorem consistent_single_dev (e0 : Ev)
     (hmem : ∀ i e, (Execution.ofList [e0] (fun _ => 0)).event i = some e → i = 0 ∧ e = e0)
     (huses : ∀ c h, e0.Uses c h → False)
     (hcites : e0.cites = none)
-    (hidx : ∀ k ∈ ([2, 17, 13, 12, 0, 1, 6, 20, 7, 10, 36, 14, 15, 29, 5, 3, 22, 27, 25, 16, 8] :
+    (hidx : ∀ k ∈ ([2, 17, 13, 12, 0, 1, 6, 20, 7, 10, 36, 14, 15, 29, 5, 3, 22, 27, 25, 16, 8, 38] :
       List Nat), e0.ctorIdx ≠ k)
     (hres : e0 ≠ .restore)
     (hct : e0.isCtEq = false) (hreq : e0.isRequire = false) (hcrash : e0.isCrash = false)
@@ -341,7 +341,7 @@ theorem consistent_single_dev (e0 : Ev)
       (fun _ => false) := by
   have hcontra : ∀ {ctor : Ev} {i : Nat},
       (Execution.ofList [e0] (fun _ => 0)).event i = some ctor →
-      ctor.ctorIdx ∈ ([2, 17, 13, 12, 0, 1, 6, 20, 7, 10, 36, 14, 15, 29, 5, 3, 22, 27, 25, 16, 8] :
+      ctor.ctorIdx ∈ ([2, 17, 13, 12, 0, 1, 6, 20, 7, 10, 36, 14, 15, 29, 5, 3, 22, 27, 25, 16, 8, 38] :
         List Nat) → False := by
     intro ctor i hi hk
     exact hidx _ hk (congrArg Ev.ctorIdx (hmem i _ hi).2).symm
