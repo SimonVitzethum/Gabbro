@@ -28,10 +28,10 @@ theorem k3m1_nv292_k0 {M : CodeModel} (hE : M.elaborate = elaborateText)
   obtain ⟨h0, hplat, -, hcpuF, -, hblindH, -, -, -, -, -, -, hdur, htouch, -, htc, hholds⟩ :=
     refHwExists
   set h0' : Hw := { h0 with freshRandom := false } with hh0'def
-  have hholds' : ∀ i ∈ ([3, 5, 7, 10, 12, 15, 18] : List Nat), (catalogue i).holds h0' := by
+  have hholds' : ∀ i ∈ ([3, 5, 7, 10, 12, 15, 18, 19, 20, 24, 27] : List Nat), (catalogue i).holds h0' := by
     intro i hi
     simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hi
-    rcases hi with rfl | rfl | rfl | rfl | rfl | rfl | rfl
+    rcases hi with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
     · exact hholds 3 List.mem_cons_self
     · exact hholds 5 (List.mem_cons_of_mem _ List.mem_cons_self)
     · exact hholds 7 (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ List.mem_cons_self))
@@ -110,10 +110,10 @@ theorem k3m1_nv292_k1 {M : CodeModel} (hE : M.elaborate = elaborateText)
   obtain ⟨h0, hplat, -, hcpuF, -, hblindH, -, -, -, -, -, -, hdur, htouch, -, htc, hholds⟩ :=
     refHwExists
   set h0' : Hw := { h0 with freshRandom := false } with hh0'def
-  have hholds' : ∀ i ∈ ([3, 5, 7, 10, 12, 15, 18] : List Nat), (catalogue i).holds h0' := by
+  have hholds' : ∀ i ∈ ([3, 5, 7, 10, 12, 15, 18, 19, 20, 24, 27] : List Nat), (catalogue i).holds h0' := by
     intro i hi
     simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hi
-    rcases hi with rfl | rfl | rfl | rfl | rfl | rfl | rfl
+    rcases hi with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
     · exact hholds 3 List.mem_cons_self
     · exact hholds 5 (List.mem_cons_of_mem _ List.mem_cons_self)
     · exact hholds 7 (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ List.mem_cons_self))
@@ -187,10 +187,10 @@ theorem k3m1_nv292_k2 {M : CodeModel} (hE : M.elaborate = elaborateText)
   obtain ⟨h0, hplat, -, hcpuF, -, hblindH, -, -, -, -, -, -, hdur, htouch, -, htc, hholds⟩ :=
     refHwExists
   set h0' : Hw := { h0 with freshRandom := false } with hh0'def
-  have hholds' : ∀ i ∈ ([3, 5, 7, 10, 12, 15, 18] : List Nat), (catalogue i).holds h0' := by
+  have hholds' : ∀ i ∈ ([3, 5, 7, 10, 12, 15, 18, 19, 20, 24, 27] : List Nat), (catalogue i).holds h0' := by
     intro i hi
     simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hi
-    rcases hi with rfl | rfl | rfl | rfl | rfl | rfl | rfl
+    rcases hi with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
     · exact hholds 3 List.mem_cons_self
     · exact hholds 5 (List.mem_cons_of_mem _ List.mem_cons_self)
     · exact hholds 7 (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ List.mem_cons_self))

@@ -29,6 +29,7 @@ theorem inv290r_step {M : CodeModel} {t : String} {h : Hw}
       else if pc = 5 then some (.jump 4) else none)
     (hout : ∀ c, (M.decl t).outside c = false)
     (hcrashes : h.crashes = false)
+    (hna : h.noUndeclaredAccess = true) (hnr : h.noRestore = true)
     {u u' : CSys} {e : Option CEv}
     (heCrash : e ≠ some (.env .crash))
     (heFault : ∀ l v, e ≠ some (.env (.fault l v)))
@@ -119,6 +120,12 @@ theorem inv290r_step {M : CodeModel} {t : String} {h : Hw}
   | glitch _ _ _ _ _ =>
     rename_i c r v cap _ _ _ _ _
     exact absurd rfl (heGlitch c (u.ctl c).pc r v cap)
+  | undSet _ hno _ _ _ _ _ _ =>
+    rw [hna] at hno
+    cases hno
+  | restore hno =>
+    rw [hnr] at hno
+    cases hno
 
 /-- An invariant-reaching derivation stays invariant under the label exclusions. -/
 theorem inv290r_reaches {M : CodeModel} {t : String} {h : Hw}
@@ -127,6 +134,7 @@ theorem inv290r_reaches {M : CodeModel} {t : String} {h : Hw}
       else if pc = 5 then some (.jump 4) else none)
     (hout : ∀ c, (M.decl t).outside c = false)
     (hcrashes : h.crashes = false)
+    (hna : h.noUndeclaredAccess = true) (hnr : h.noRestore = true)
     {u0 : CSys} {es : List (Option CEv)} {u' : CSys}
     (hr : ReachesBy (CStep (M.code t) (M.decl t) h) u0 es u')
     (hlabs : ∀ e ∈ es, e ≠ some (.env .crash) ∧ (∀ l v, e ≠ some (.env (.fault l v))) ∧
@@ -137,7 +145,7 @@ theorem inv290r_reaches {M : CodeModel} {t : String} {h : Hw}
   | cons e hstep _ ih =>
     have hhead := hlabs e List.mem_cons_self
     exact ih (fun e' he' => hlabs e' (List.mem_cons_of_mem _ he'))
-      (inv290r_step hcode hout hcrashes hhead.1 hhead.2.1 hhead.2.2 hu hstep)
+      (inv290r_step hcode hout hcrashes hna hnr hhead.1 hhead.2.1 hhead.2.2 hu hstep)
 
 /-- The constant and jump executions take no reference step. -/
 theorem exec_r290_none {hw : Hw} {s : State} {c : Ctx} {l : Ctl} {d : Nat}
@@ -189,10 +197,11 @@ theorem notProgressEnabled_r290 {M : CodeModel} {t : String} {h : Hw}
       else if pc = 5 then some (.jump 4) else none)
     (hout : ∀ c, (M.decl t).outside c = false)
     (hcrashes : h.crashes = false)
+    (hna : h.noUndeclaredAccess = true) (hnr : h.noRestore = true)
     (hentry : (M.code t).entry 0 = 4) :
     ¬ ProgressEnabled (M.code t) (M.decl t) h (M.init t) 0 := by
   rintro ⟨es, u', st, v, d, cell, w, rd, t', hreach, hlabels, hsyncStep, -, -⟩
-  have hu' := inv290r_reaches hcode hout hcrashes hreach
+  have hu' := inv290r_reaches hcode hout hcrashes hna hnr hreach
     (fun e he => hlabels e he) (inv290r_init hentry)
   exact inv290r_no_sync hcode hu' hsyncStep
 
