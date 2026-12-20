@@ -307,7 +307,8 @@ meaning, in the refinement, in the implementation rules or in the error marks ca
 on EVERY run, fair or not, and follow from `Local` alone:
 - `MemorySafe`: every memory access is to an allocated, live (current generation), in-extent location through
   a handle the acting context holds with the needed right, with the type and width of the layout that
-  generation was allocated for; no write to executable code; no release of a released or foreign object; no
+  generation was allocated for; no write to executable code; no release of a released or foreign object; a free one
+  with the write right or by the cell's creator, an erase one with the write right; no
   integer becomes an address. Every releasable slot, frame and scope region is an allocation of its own (§8.3).
 - `InvariantsPreserved`: every declared invariant (type, lock-protected, module, loop) holds at every cut at which
   no context is inside a writer of it, at every release and at every acquisition of its lock.

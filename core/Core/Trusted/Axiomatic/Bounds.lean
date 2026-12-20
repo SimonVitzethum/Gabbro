@@ -106,8 +106,9 @@ def ClausesKept (x : Execution) : Prop :=
     slot the layout of the cell created before the access declares with exactly the type
     and width of the access, which is positive and ends inside the cell, as A's memory
     safety requires of every access, and no write goes to a cell of code (writable memory
-    is never executable, as A's memory safety says); and a free or an erasure, which
-    overwrite the whole cell, goes through a handle with the right to write, as in A; and
+    is never executable, as A's memory safety says); and a free one, which overwrites the
+    whole cell, goes through a handle with the write right or by the cell's creator, an
+    erase one with the write right, as in A; and
     an allocation lies apart from the durable region or is exactly it, as in A; a queued device
     write is typed exactly as an access, and every allocation's layout is well formed (`LayoutOk`,
     as A's `memorySafeAt`). -/
@@ -117,7 +118,9 @@ def Typed (x : Execution) : Prop :=
       x.event n = some (.alloc c h.base size h.gen owner label kind purpose dur ly shp) ∧ n < i ∧ h.base ≤ e.loc ∧
         ly (e.loc - h.base) = some (e.ty, e.width) ∧ 0 < e.width ∧ e.loc - h.base + e.width ≤ size ∧
         (e.kind.writes = true → kind ≠ .code)) ∧
-  (∀ i c h d shp, x.event i = some (.free c h d shp) → h.write = true) ∧
+  (∀ i c h d shp, x.event i = some (.free c h d shp) → h.write = true ∨
+    ∃ a size owner label kind purpose dur ly shp,
+      x.event a = some (.alloc c h.base size h.gen owner label kind purpose dur ly shp)) ∧
   (∀ i c h, x.event i = some (.erase c h) → h.write = true) ∧
   (∀ i c base size gen owner label kind purpose dur ly shp,
     x.event i = some (.alloc c base size gen owner label kind purpose dur ly shp) → ∀ b n, x.durRegion = some (b, n) →

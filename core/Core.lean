@@ -255,6 +255,7 @@ public import Core.Trusted.Ref.Reach
 public import Core.Trusted.RunGuarantees
 public import Core.Trusted.Proofs.Ref.TextbookProofs
 public import Core.Trusted.Proofs.Ref.TextbookSatisfiable
+public import Core.Trusted.Proofs.Ref.FreeCreator
 public import Core.Trusted.Axiomatic
 public import Core.Trusted.Proofs.Axiomatic.Constructions
 public import Core.Trusted.Proofs.Axiomatic.IndepA.IndepACommon
