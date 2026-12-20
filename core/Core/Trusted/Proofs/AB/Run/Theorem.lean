@@ -137,7 +137,7 @@ theorem cstep_bounds {code : Code} {decl : Decl} {hw : Hw} {u t : CSys} {e : Opt
   | @env r' ctl' ho hnd =>
     cases r' with
     | undWrite l v =>
-      exact absurd (by simp only [CEv.emit]; exact List.mem_cons_self) (huw l v)
+      exact absurd (by simp only [CEv.emit]; exact List.mem_cons_self _ _) (huw l v)
     | devWrite c0 via ev =>
       refine ⟨fun c r => by rw [hnd.2 (fun h => nomatch h)]; exact hreg c r, fun x => hword x, fun x => hdurable x, fun p hp => ?_⟩
       simp only [Step.apply, List.mem_cons] at hp
@@ -195,7 +195,7 @@ theorem cstep_bounds {code : Code} {decl : Decl} {hw : Hw} {u t : CSys} {e : Opt
       · simp only [Step.apply, List.mem_filter] at hp
         exact hpend p hp.1
     | restore snap =>
-      exact absurd (by simp only [CEv.emit]; exact List.mem_cons_self) (hres snap)
+      exact absurd (by simp only [CEv.emit]; exact List.mem_cons_self _ _) (hres snap)
     | access c0 via ev a dur =>
       refine ⟨fun c r => by rw [hnd.2 (fun h => nomatch h)]; exact hreg c r, fun x => ?_, fun x => hdurable x, hpend⟩
       by_cases hw : ev.kind.writes = true
@@ -358,7 +358,7 @@ theorem word_lt_take {code : Code} {decl : Decl} {hw : Hw} :
     · have hblock : u₀.ref.after (CEv.emit e) = u₁.ref := by
         cases hst with
         | @act c ins ro l _ _ _ _ _ hx =>
-          cases ro <;> simp only [State.after, CEv.emit, State.charge, Step.apply, applyOpt, Option.toList_none, Option.toList_some, List.nil_append, List.foldl_cons, List.foldl_nil]
+          cases ro <;> simp only [State.after, CEv.emit, State.charge, Step.apply, applyOpt, Option.toList_none, Option.toList_some, List.nil_append, List.foldl_cons, List.foldl_nil] <;> rfl
         | _ => simp only [State.after, CEv.emit, State.charge, Step.apply, List.foldl_cons, List.foldl_nil, List.foldl_nil]
       have htake : (emitted CEv.emit (e :: es)).take i =
           CEv.emit e ++ (emitted CEv.emit es).take (i - (CEv.emit e).length) := by
