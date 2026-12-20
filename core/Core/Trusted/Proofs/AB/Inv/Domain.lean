@@ -368,8 +368,8 @@ theorem domainAtIdx_readX {dom : Ctx → Domain} {run : Run}
               (((Execution.ofList (readRun (State.empty dom dR) [] run) dom dR).domIdxFrom c (dom c) τ).2,
                 ((Execution.ofList (readRun (State.empty dom dR) [] run) dom dR).domIdxFrom c (dom c) τ).2)
           | _ => (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR).domIdxFrom c (dom c) τ) := by
-        simp only [Execution.domIdxFrom, List.range_succ, List.map_append,
-          List.foldl_append, List.foldl_cons, List.foldl_nil]
+        simp only [Execution.domIdxFrom, List.range_succ, List.map_append, List.map_cons,
+          List.map_nil, List.foldl_append, List.foldl_cons, List.foldl_nil]
       rw [after_succ _ run hl, hfold, ih']
       cases hst : run[τ] with
       | switchDomain c' d =>
@@ -377,32 +377,34 @@ theorem domainAtIdx_readX {dom : Ctx → Domain} {run : Run}
         rw [hevX]
         simp only [readStep]
         by_cases hcc : c' = c
-        · subst hcc
-          rw [if_pos (Nat.beq_refl c)]
+        · rw [if_pos (beq_iff_eq.mpr hcc)]
           refine Prod.ext ?_ ?_
-          · show d = (if c = c then d else ((State.empty dom dR).after (run.take τ)).dom c)
-            rw [if_pos rfl]
-          · exact (apply_startDom_other _ _ c (fun c0 dd hc => by cases hc)
-              (fun snap heq => by cases heq)).symm
+          · show d = (if c = c' then d else ((State.empty dom dR).after (run.take τ)).dom c)
+            rw [if_pos hcc.symm]
+          · apply Eq.symm
+            apply apply_startDom_other
+            · intro c0 dd hc; cases hc
+            · intro snap heq; cases heq
         · rw [if_neg (fun hb => hcc (beq_iff_eq.mp hb))]
           refine Prod.ext ?_ ?_
           · show ((State.empty dom dR).after (run.take τ)).dom c =
               (if c = c' then d else ((State.empty dom dR).after (run.take τ)).dom c)
             rw [if_neg (fun h => hcc h.symm)]
-          · exact (apply_startDom_other _ _ c (fun c0 dd hc => by cases hc)
-              (fun snap heq => by cases heq)).symm
+          · apply Eq.symm
+            apply apply_startDom_other
+            · intro c0 dd hc; cases hc
+            · intro snap heq; cases heq
       | spawn c0 c' d =>
         rw [hst] at hevX
         rw [hevX]
         simp only [readStep]
         by_cases hcc : c' = c
-        · subst hcc
-          rw [if_pos (Nat.beq_refl c)]
+        · rw [if_pos (beq_iff_eq.mpr hcc)]
           refine Prod.ext ?_ ?_
-          · show d = (if c = c then d else ((State.empty dom dR).after (run.take τ)).dom c)
-            rw [if_pos rfl]
-          · show d = (if c = c then d else ((State.empty dom dR).after (run.take τ)).startDom c)
-            rw [if_pos rfl]
+          · show d = (if c = c' then d else ((State.empty dom dR).after (run.take τ)).dom c)
+            rw [if_pos hcc.symm]
+          · show d = (if c = c' then d else ((State.empty dom dR).after (run.take τ)).startDom c)
+            rw [if_pos hcc.symm]
         · rw [if_neg (fun hb => hcc (beq_iff_eq.mp hb))]
           refine Prod.ext ?_ ?_
           · show ((State.empty dom dR).after (run.take τ)).dom c =
@@ -417,8 +419,10 @@ theorem domainAtIdx_readX {dom : Ctx → Domain} {run : Run}
         simp only [readStep]
         refine Prod.ext ?_ ?_
         · rfl
-        · exact (apply_startDom_other _ _ c (fun c0 dd hc => by cases hc)
-            (fun snap heq => by cases heq)).symm
+        · apply Eq.symm
+          apply apply_startDom_other
+          · intro c0 dd hc; cases hc
+          · intro snap heq; cases heq
       | restore snap =>
         exact absurd (hst ▸ List.getElem_mem hl) (hres snap)
       | _ =>
@@ -426,9 +430,14 @@ theorem domainAtIdx_readX {dom : Ctx → Domain} {run : Run}
         rw [hevX]
         simp only [readStep]
         refine Prod.ext ?_ ?_
-        · exact (apply_dom_other _ _ c rfl (fun snap heq => by cases heq)).symm
-        · exact (apply_startDom_other _ _ c (fun c0 dd hc => by cases hc)
-            (fun snap heq => by cases heq)).symm
+        · apply Eq.symm
+          apply apply_dom_other
+          · rfl
+          · intro snap heq; cases heq
+        · apply Eq.symm
+          apply apply_startDom_other
+          · intro c0 dd hc; cases hc
+          · intro snap heq; cases heq
   intro τ hτ c
   exact congrArg Prod.fst (key τ hτ c)
 
