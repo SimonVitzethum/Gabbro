@@ -69,6 +69,13 @@ def CodeModel.execsA (M : CodeModel) (p : String) (h : Hw) : Execution → Prop 
   ∃ es u, ReachesBy (M.step p h) (M.init p) es u ∧
     x = Execution.ofList (AB.readRun (M.start p) [] (emitted CEv.emit es)) (M.initDom p)
       (durableOfText p)
+/-- Entry controls agree per context: same address, registers, labels, handles (as B handles),
+    messages (without B index) and release marks; `taken`/`owed` stay each machine's own. -/
+def CtlAgrees (ctl : Ctx → Ctl) (t0 : Ctx → TCtl) : Prop :=
+  ∀ c, (ctl c).pc = (t0 c).pc ∧ (ctl c).reg = (t0 c).reg ∧ (ctl c).lab = (t0 c).lab ∧
+    (ctl c).capLab = (t0 c).capLab ∧ (ctl c).msgLab = (t0 c).msgLab ∧ (ctl c).ctl = (t0 c).ctl ∧
+    (∀ r, toHandle ((ctl c).cap r) = (t0 c).cap r) ∧ (ctl c).rel = (t0 c).rel ∧
+    ∀ m, ((ctl c).msg m).map toMessage = ((t0 c).msg m).map Prod.snd
 /-- The runs of A of program `p` from a free start `⟨s, ctl, ua, []⟩` (`ua` the free timing-cell
     state, as at any cold start), read event by event as executions starting from `s` (its free
     durable contents seed the reading). The start is catalogue-conformant: an admissible state
@@ -105,51 +112,53 @@ def CodeModel.execsBFrom (M : CodeModel) (p : String) (h : Hw) (t0 : Ctx → TCt
 def CodeModel.Secure (M : CodeModel) (p : String) (h : Hw) (ℓ : Nat) (E : Execution → Prop) : Prop :=
   NoninterferentAt E h (M.decl p).outside h.confined (M.decl p).clearance (M.decl p).release (M.decl p).level
     h.isolated h.outsideTouches h.wall ℓ
-/-- The run of A of program `p` along `tr`, read event by event as an execution whose durable
-    seed is the start state `s`. -/
-def CodeModel.readOfFrom (M : CodeModel) (p : String) (s : State) (tr : List (Option CEv × CSys)) :
-    Execution :=
+/-- The run of A of program `p` along `tr`, read event by event as an execution seeded with the
+    start state `s` (`s.durable` durable contents, `ua` timing-cell state), as in `execsAFrom`. -/
+def CodeModel.readOfFrom (M : CodeModel) (p : String) (s : State) (ua : Nat → Nat)
+    (tr : List (Option CEv × CSys)) : Execution :=
   Execution.ofList (AB.readRun s [] (emitted CEv.emit (tr.map Prod.fst))) (M.initDom p)
-    (durableOfText p)
+    (durableOfText p) s.durable ua
 /-- The run of A of program `p` along `tr` from the model's empty start. -/
 def CodeModel.readOf (M : CodeModel) (p : String) (tr : List (Option CEv × CSys)) : Execution :=
-  M.readOfFrom p (M.start p) tr
+  M.readOfFrom p (M.start p) (M.init p).uarch tr
 /-- Noninterference over A at `ℓ`: every extension of the given trace is matched by a secret-free
     extension of the secret-free trace (the first direction below); in the converse direction an extension
     of the secret-free trace is answered by an extension of the given trace, which need not itself be
     secret-free, so that direction asks for no `SecretsZero` of the answering trace. -/
 def CodeModel.SecureAFrom (M : CodeModel) (p : String) (h : Hw) (ℓ : Nat) (u0 : CSys) (s : State) : Prop :=
   ∀ tr, Trace (M.step p h) u0 tr → ∃ tr', Trace (M.step p h) u0 tr' ∧
-    (M.readOfFrom p s tr').SecretsZero (M.decl p).outside (M.decl p).clearance ℓ ∧
-    (M.readOfFrom p s tr').SameAllocatorChoices (M.readOfFrom p s tr) ∧
-    (M.readOfFrom p s tr').lowInputs (M.decl p).outside (M.decl p).clearance h.wall h.isolated ℓ =
-      (M.readOfFrom p s tr).lowInputs (M.decl p).outside (M.decl p).clearance h.wall h.isolated ℓ ∧
+    (M.readOfFrom p s u0.uarch tr').SecretsZero (M.decl p).outside (M.decl p).clearance ℓ ∧
+    (M.readOfFrom p s u0.uarch tr').SameAllocatorChoices (M.readOfFrom p s u0.uarch tr) ∧
+    (M.readOfFrom p s u0.uarch tr').lowInputs (M.decl p).outside (M.decl p).clearance h.wall h.isolated ℓ =
+      (M.readOfFrom p s u0.uarch tr).lowInputs (M.decl p).outside (M.decl p).clearance h.wall h.isolated ℓ ∧
     noiseOf tr' = noiseOf tr ∧
-    (M.readOfFrom p s tr').lowOutputs h (M.decl p).outside h.confined (M.decl p).clearance (M.decl p).release
+    (M.readOfFrom p s u0.uarch tr').lowOutputs h (M.decl p).outside h.confined (M.decl p).clearance (M.decl p).release
         (M.decl p).level h.isolated ℓ =
-      (M.readOfFrom p s tr).lowOutputs h (M.decl p).outside h.confined (M.decl p).clearance (M.decl p).release
+      (M.readOfFrom p s u0.uarch tr).lowOutputs h (M.decl p).outside h.confined (M.decl p).clearance (M.decl p).release
         (M.decl p).level h.isolated ℓ ∧
     sharedSeen h tr' = sharedSeen h tr ∧
     enabledChanges (M.code p) (M.decl p) h u0 ℓ tr' = enabledChanges (M.code p) (M.decl p) h u0 ℓ tr ∧
     (∀ z, Trace (M.step p h) u0 z → (∃ suf, tr ++ suf = z) → ∃ z', Trace (M.step p h) u0 z' ∧ (∃ suf',
       tr' ++ suf' = z') ∧
-      (M.readOfFrom p s z').SecretsZero (M.decl p).outside (M.decl p).clearance ℓ ∧
-      (M.readOfFrom p s z').SameAllocatorChoices (M.readOfFrom p s z) ∧
-      (M.readOfFrom p s z').lowInputs (M.decl p).outside (M.decl p).clearance h.wall h.isolated ℓ =
-        (M.readOfFrom p s z).lowInputs (M.decl p).outside (M.decl p).clearance h.wall h.isolated ℓ ∧
+      (M.readOfFrom p s u0.uarch z').SecretsZero (M.decl p).outside (M.decl p).clearance ℓ ∧
+      (M.readOfFrom p s u0.uarch z').SameAllocatorChoices (M.readOfFrom p s u0.uarch z) ∧
+      (M.readOfFrom p s u0.uarch z').lowInputs (M.decl p).outside (M.decl p).clearance h.wall h.isolated ℓ =
+        (M.readOfFrom p s u0.uarch z).lowInputs (M.decl p).outside (M.decl p).clearance h.wall h.isolated ℓ ∧
       noiseOf z' = noiseOf z ∧
-      (M.readOfFrom p s z').lowOutputs h (M.decl p).outside h.confined (M.decl p).clearance (M.decl p).release (M.decl
-        p).level h.isolated ℓ = (M.readOfFrom p s z).lowOutputs h (M.decl p).outside h.confined (M.decl p).clearance (M.decl
+      (M.readOfFrom p s u0.uarch z').lowOutputs h (M.decl p).outside h.confined (M.decl p).clearance
+        (M.decl p).release (M.decl p).level h.isolated ℓ =
+      (M.readOfFrom p s u0.uarch z).lowOutputs h (M.decl p).outside h.confined (M.decl p).clearance (M.decl
         p).release (M.decl p).level h.isolated ℓ ∧
       sharedSeen h z' = sharedSeen h z ∧ enabledChanges (M.code p) (M.decl p) h u0 ℓ z' = enabledChanges (M.code
         p) (M.decl p) h u0 ℓ z) ∧
     (∀ z', Trace (M.step p h) u0 z' → (∃ suf', tr' ++ suf' = z') → ∃ z, Trace (M.step p h) u0 z ∧ (∃
-      suf, tr ++ suf = z) ∧ (M.readOfFrom p s z').SameAllocatorChoices (M.readOfFrom p s z) ∧
-      (M.readOfFrom p s z').lowInputs (M.decl p).outside (M.decl p).clearance h.wall h.isolated ℓ =
-        (M.readOfFrom p s z).lowInputs (M.decl p).outside (M.decl p).clearance h.wall h.isolated ℓ ∧
+      suf, tr ++ suf = z) ∧ (M.readOfFrom p s u0.uarch z').SameAllocatorChoices (M.readOfFrom p s u0.uarch z) ∧
+      (M.readOfFrom p s u0.uarch z').lowInputs (M.decl p).outside (M.decl p).clearance h.wall h.isolated ℓ =
+        (M.readOfFrom p s u0.uarch z).lowInputs (M.decl p).outside (M.decl p).clearance h.wall h.isolated ℓ ∧
       noiseOf z' = noiseOf z ∧
-      (M.readOfFrom p s z').lowOutputs h (M.decl p).outside h.confined (M.decl p).clearance (M.decl p).release (M.decl
-        p).level h.isolated ℓ = (M.readOfFrom p s z).lowOutputs h (M.decl p).outside h.confined (M.decl p).clearance (M.decl
+      (M.readOfFrom p s u0.uarch z').lowOutputs h (M.decl p).outside h.confined (M.decl p).clearance
+        (M.decl p).release (M.decl p).level h.isolated ℓ =
+      (M.readOfFrom p s u0.uarch z).lowOutputs h (M.decl p).outside h.confined (M.decl p).clearance (M.decl
         p).release (M.decl p).level h.isolated ℓ ∧
       sharedSeen h z' = sharedSeen h z ∧ enabledChanges (M.code p) (M.decl p) h u0 ℓ z' = enabledChanges (M.code
         p) (M.decl p) h u0 ℓ z)
@@ -160,9 +169,9 @@ def CodeModel.SecureA (M : CodeModel) (p : String) (h : Hw) (ℓ : Nat) : Prop :
 noncomputable def CodeModel.lowObsFrom (M : CodeModel) (p : String) (h : Hw) (ℓ : Nat) (u0 : CSys)
     (s : State) (tr : List Choice) :
     List (Obs × Nat) × List ((Nat → Option Nat) × Nat) × List ((Ctx → Prop) × Nat) × List (Input × Nat) :=
-  ((M.readOfFrom p s tr).lowOutputs h (M.decl p).outside h.confined (M.decl p).clearance (M.decl p).release
+  ((M.readOfFrom p s u0.uarch tr).lowOutputs h (M.decl p).outside h.confined (M.decl p).clearance (M.decl p).release
     (M.decl p).level h.isolated ℓ, sharedSeen h tr, enabledChanges (M.code p) (M.decl p) h u0 ℓ tr,
-    (M.readOfFrom p s tr).lowInputs (M.decl p).outside (M.decl p).clearance h.wall h.isolated ℓ)
+    (M.readOfFrom p s u0.uarch tr).lowInputs (M.decl p).outside (M.decl p).clearance h.wall h.isolated ℓ)
 /-- What the observer at `ℓ` sees of an A run from the model's empty start. -/
 noncomputable def CodeModel.lowObs (M : CodeModel) (p : String) (h : Hw) (ℓ : Nat) (tr : List Choice) :
     List (Obs × Nat) × List ((Nat → Option Nat) × Nat) × List ((Ctx → Prop) × Nat) × List (Input × Nat) :=

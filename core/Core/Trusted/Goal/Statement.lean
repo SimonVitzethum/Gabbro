@@ -96,12 +96,12 @@ def GabbroGoal (M : CodeModel) : Prop :=
     ∀ t0 (img ua0 : Nat → Nat), AdmissibleTCtl (M.code p) t0 → ∀ x, M.execsBFrom p h t0 img ua0 x →
       M.BGuarantees p h x) ∧
   -- The A-to-B reading coupling, canonical and from every free start at its start image: the same
-  -- execution, read from the corresponding start (`s.durable`, `ua`, a `t0` agreeing with `ctl`).
+  -- execution, read from the corresponding start (`s.durable`, `ua`, a `t0` agreeing with `ctl`, `CtlAgrees`).
   ((∀ p h, M.accepts p → M.rowsHold p h → ∀ x, M.execsA p h x → M.execsB p h x) ∧
     (∀ p h, M.accepts p → M.rowsHold p h → ∀ (s : State) (ctl : Ctx → Ctl) (ua : Nat → Nat),
       AdmissibleStart s → s.dom = M.initDom p → s.durRegion = durableOfText p →
       AdmissibleCtl (M.code p) ctl → ∀ x, M.execsAFrom p h s ctl ua x →
-      ∃ t0, AdmissibleTCtl (M.code p) t0 ∧ M.execsBFrom p h t0 s.durable ua x)) ∧
+      ∃ t0, CtlAgrees ctl t0 ∧ AdmissibleTCtl (M.code p) t0 ∧ M.execsBFrom p h t0 s.durable ua x)) ∧
   (∀ p h, M.accepts p → M.rowsHold p h → h.faults = false → h.cpuFaults = false → ∀ ℓ, M.SecureA p h ℓ ∧ M.Secure p h ℓ
     (M.execsB p h) ∧
     ProbNoninterferent (M.code p) (M.decl p) h (M.init p) ℓ (M.lowObs p h ℓ) ∧
