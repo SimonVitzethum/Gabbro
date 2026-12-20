@@ -301,7 +301,7 @@ theorem agree_typed {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
     cases r with
     | free c' via d' shp =>
       cases hstep
-      have hri : run[i]? = some (.free c via d' shp) := by
+      have hri : run[i]? = some (.free c via d shp) := by
         rw [List.getElem?_eq_getElem hk, hr]
       rcases hms.2 with hw | hcr
       · exact Or.inl hw
