@@ -233,7 +233,7 @@ theorem pEnds_b_class {M : CodeModel} (hE : M.elaborate = elaborateText) {h : Hw
       fun p hp hc =>
         hcrashfree p.1 ((hevOf0.2.1 p hp).1.trans (congrArg Option.some hc))
     have hask := hask0 hnc
-    have hpc2 : (TCtl.init (M.code p_ends) 0).pc = 6 := pEnds_entry hE 0
+    have hpc2 : (TCtl.init (M.code p_ends) 0).pc = pEndsD.length := pEnds_entry hE 0
     simp only [hpc2, ↓reduceIte] at hask
     have hle : x.countEv (fun e => match e with | .ask c q => c == 0 && q == 0 | _ => false)
         ≤ askCountOf evs0 := by
