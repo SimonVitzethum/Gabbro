@@ -107,11 +107,11 @@ def Execution.DurableImage (x : Execution) (k : Nat) (img : Nat → Nat) (atomic
             ∀ u', x.Updates u' l → Hb x u u' → Hb x u' k → x.MustPersist u' l k → False) ∨
          (img l = x.seedVal l ∧ ∀ u, x.Updates u l → Hb x u k → x.MustPersist u l k → False)
   | false => ∀ l, (∃ u, x.Updates u l ∧ Hb x u k ∧ x.MayPersist u l k ∧
-            x.TornOf (fun a => (a = x.seedVal l ∨
+            Execution.TornOf (fun a => (a = x.seedVal l ∨
               ∃ u', x.Updates u' l ∧ x.MayPersist u' l k ∧ x.UpdateValue u' a) ∧
               ∀ us vs, x.MustPersist us l k → x.UpdateValue us vs → a = vs ∨
                 ∃ u', x.Updates u' l ∧ x.MayPersist u' l k ∧ x.UpdateValue u' a ∧ ¬ Hb x u' us) (img l)) ∨
-         (x.TornOf (fun a => a = x.seedVal l) (img l) ∧
+         (Execution.TornOf (fun a => a = x.seedVal l) (img l) ∧
             ∀ u, x.Updates u l → Hb x u k → x.MustPersist u l k → False)
 /-- Crash consistency: wherever a crash comes, every durable contents it may fall back to satisfy the
     declared recovery invariant `recover`. -/
