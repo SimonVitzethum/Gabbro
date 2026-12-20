@@ -109,9 +109,9 @@ theorem endsSegInv_recv {u0 : CSys} {h0 : List Choice} {hw : Hw} (hf : hw.faults
     rw [hclause.2.1] at hend
     obtain ⟨ch', hmem, vv, d, cell, w, rd, hform⟩ := hendMem hend
     exact ⟨ch', List.mem_append_left _ hmem, vv, d, cell, w, rd, hform⟩
-  · intro ch' hmem x y vv' d' cell' w' rd' hcon
+  · intro ch' hmem x y vv' d' cell' w' rd' shp hcon
     rcases List.mem_append.mp hmem with hmem | hmem
-    · exact hnoPre ch' hmem x y vv' d' cell' w' rd' hcon
+    · exact hnoPre ch' hmem x y vv' d' cell' w' rd' shp hcon
     · simp only [List.mem_singleton] at hmem
       subst hmem
       cases hcon
