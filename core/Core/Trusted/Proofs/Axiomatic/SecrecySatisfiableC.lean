@@ -616,8 +616,10 @@ theorem witBEventsOf0 {evs : List (Nat × Ev)} (h : witBX.EventsOf 0 evs) : evs 
       exact h1 4 _ rfl (Or.inl ⟨rfl, rfl⟩)
     · obtain rfl := hp
       exact h1 5 _ rfl (Or.inl ⟨rfl, rfl⟩)
-    · obtain rfl := hp
-      exact h1 6 _ rfl (Or.inl ⟨rfl, rfl⟩)
+    · rcases hp with hp | hp
+      · obtain rfl := hp
+        exact h1 6 _ rfl (Or.inl ⟨rfl, rfl⟩)
+      · cases hp
   have hnodup : ∀ {l : List (Nat × Ev)}, l.Pairwise (fun p q => Hb witBX p.1 q.1) → l.Nodup := by
     intro l
     induction l with
@@ -628,7 +630,7 @@ theorem witBEventsOf0 {evs : List (Nat × Ev)} (h : witBX.EventsOf 0 evs) : evs 
       rw [List.nodup_cons]
       exact ⟨fun hp => absurd (witBHb (hpair.1 p hp)) (lt_irrefl _), ih hpair.2⟩
   have hpair : evs.Pairwise (fun p q => p.1 < q.1) :=
-    h3.imp (fun (p q : Nat × Ev) h => witBHb h)
+    h3.imp (fun h => witBHb h)
   have hpair0 : witBEv0.Pairwise (fun p q => p.1 < q.1) := by decide
   have hirr : Std.Irrefl (fun p q : Nat × Ev => p.1 < q.1) :=
     ⟨fun a h => (lt_irrefl a.1 h).elim⟩
