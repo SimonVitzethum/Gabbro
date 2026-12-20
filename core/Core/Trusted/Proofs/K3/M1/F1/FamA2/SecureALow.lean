@@ -138,7 +138,7 @@ theorem allocRequests_eq_of_corr {x y : Execution} (hsize : x.size = y.size)
       rcases hcorr i hx hy with ⟨c, m, m', rfl, rfl⟩ | rfl
       · rfl
       · have h1 : ∀ c, x.allocOrd i c = y.allocOrd i c := fun c => (hkey i c).1
-        have h2 : ∀ c, x.shapeAt i = y.shapeAt i := fun c => (hkey i c).2
+        have h2 : x.shapeAt i = y.shapeAt i := (hkey i 0).2
         simp only [h1, h2]
 
 /-- Secrecy over A for an F1 program: every trace has a secret-free mate with the same
