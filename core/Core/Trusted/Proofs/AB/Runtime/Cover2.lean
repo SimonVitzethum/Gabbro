@@ -163,6 +163,7 @@ theorem updates_to_upd (hpre : ∀ i, i < evs.length → R[i]? = evs[i]?) (hfres
       | devWrite _ _ => simp only [zeroesIn] at hz'; cases hz'
       | drainDev _ => simp only [zeroesIn] at hz'; cases hz'
       | flushDev _ _ _ => simp only [zeroesIn] at hz'; cases hz'
+      | undWrite _ _ => simp only [zeroesIn] at hz'; cases hz'
       | _ => simp only [updatesIn, setsIn, hz', Bool.true_or]
   · cases hfault with
     | intro v hf =>
