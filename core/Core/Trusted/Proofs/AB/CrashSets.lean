@@ -82,7 +82,7 @@ theorem sets_iff {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR 
           revert hget
           generalize run[a + 1 + d'] = st
           intro hget
-          cases hst : st with
+          cases st with
           | alloc c₂ b₂ sz₂ lb₂ kd₂ p₂ du₂ ly₂ ex₂ shp₂ =>
             by_cases hb : base = b₂
             · subst hb
@@ -90,7 +90,7 @@ theorem sets_iff {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR 
                   some (.alloc c₂ base sz₂
                     ((((State.empty dom dR).after (run.take (a + 1 + d'))).cells base).elim 0
                       (fun cell => cell.gen + 1)) _ _ _ _ _ _ shp₂) :=
-                ev_of_run (by rw [hget, hst])
+                ev_of_run (by rw [hget])
               exact ((huniq (a + 1 + d') c₂ sz₂ _ _ _ _ _ _ _ _ (by omega) (by omega)).1 hev).elim
             · rw [apply_alloc_cells, if_neg hb]
               exact ⟨cellu, hc, hg, hsz, by
@@ -108,7 +108,7 @@ theorem sets_iff {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR 
                   some (.allocFresh c₂ base sz₂
                     ((((State.empty dom dR).after (run.take (a + 1 + d'))).cells base).elim 0
                       (fun cell => cell.gen + 1)) _ _ _ _ _ _ shp₂ content₂) :=
-                ev_of_run (by rw [hget, hst])
+                ev_of_run (by rw [hget])
               exact ((huniq (a + 1 + d') c₂ sz₂ _ _ _ _ _ _ _ _ (by omega) (by omega)).2 content₂ hev).elim
             · rw [apply_allocFresh_cells, if_neg hb]
               exact ⟨cellu, hc, hg, hsz, by
@@ -123,29 +123,25 @@ theorem sets_iff {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR 
             rw [apply_free_cells]
             split
             · next hb =>
-              exact ⟨{ cellu with state := .freed }, by rw [← hb, hc], hg, hsz, hcr⟩
+              exact ⟨{ cellu with state := .freed }, by rw [← hb, hc]; rfl, hg, hsz, hcr⟩
             · exact ⟨cellu, hc, hg, hsz, hcr⟩
           | quarantine c₂ via =>
             rw [apply_quarantine_cells]
             split
             · next hb =>
-              exact ⟨{ size := cellu.size, owner := cellu.owner, gen := cellu.gen, label := cellu.label,
-                kind := cellu.kind, purpose := cellu.purpose, state := .quarantined,
-                layout := cellu.layout, exec := cellu.exec }, by rw [← hb, hc], hg, hsz, hcr⟩
+exact ⟨{ cellu with state := .quarantined }, by rw [← hb, hc]; rfl, hg, hsz, hcr⟩
             · exact ⟨cellu, hc, hg, hsz, hcr⟩
           | revoke c₂ via =>
             rw [apply_revoke_cells]
             split
             · next hb =>
-              exact ⟨{ size := cellu.size, owner := cellu.owner, gen := cellu.gen, label := cellu.label,
-                kind := cellu.kind, purpose := cellu.purpose, state := .quarantined,
-                layout := cellu.layout, exec := cellu.exec }, by rw [← hb, hc], hg, hsz, hcr⟩
+exact ⟨{ cellu with state := .quarantined }, by rw [← hb, hc]; rfl, hg, hsz, hcr⟩
             · exact ⟨cellu, hc, hg, hsz, hcr⟩
           | crash =>
             rw [apply_crash_cells, hc]
             exact ⟨{ cellu with state := .freed }, rfl, hg, hsz, hcr⟩
           | _ =>
-            rw [apply_cells_other _ _ (by cases hst <;> rfl)]
+            rw [apply_cells_other _ _ (by cases st <;> rfl)]
             exact ⟨cellu, hc, hg, hsz, hcr⟩
       obtain ⟨cellu, hcellu, hgencell, hszcell, hcr⟩ := hpers (u - (a + 1)) (by omega)
       rw [show a + 1 + (u - (a + 1)) = u by omega] at hcellu hcr
@@ -232,7 +228,7 @@ theorem sets_iff {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR 
             | some cellk =>
               exact ⟨cellk, rfl, by rw [hc] at hg; exact Option.some.inj hg⟩
           obtain ⟨cellk, hck, hgk⟩ := hcellk
-          cases hst : st with
+          cases st with
           | alloc c₂ b₂ sz₂ lb₂ kd₂ p₂ du₂ ly₂ ex₂ shp₂ =>
             by_cases hb : b = b₂
             · subst hb
@@ -280,7 +276,7 @@ theorem sets_iff {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR 
             exact hg
           | _ =>
             refine ⟨g, ?_, hgg⟩
-            rw [apply_cells_other _ _ (by cases hst <;> rfl), hck]
+            rw [apply_cells_other _ _ (by cases st <;> rfl), hck]
             exact hg
       have hPa : ∃ sz, (run[a]?).bind Step.allocExtent = some (b, sz) := by
         rcases hra with hra | ⟨content, hra⟩
