@@ -31,7 +31,7 @@ theorem indep_erasure : IndependentLeg 5 := by
       unfold MemorySafe runErasure
       refine allSteps_step (allocAt_safe (B := 1) (fun _ => 0) [] rfl (by omega)) (allSteps_step ?_
         (allSteps_step ?_ (allSteps_step True.intro (allSteps_done _))))
-      · exact ⟨⟨List.Mem.head _, _, rfl, rfl, rfl⟩, by show (1 : Nat) < 2 ^ 64; exact Nat.le_of_ble_eq_true rfl, _, rfl,
+      · exact ⟨⟨List.Mem.head _, _, rfl, rfl, Or.inl rfl⟩, by show (1 : Nat) < 2 ^ 64; exact Nat.le_of_ble_eq_true rfl, _, rfl,
           Nat.le_refl _, Nat.lt_succ_self _, fun _ => rfl, rfl, fun _ => rfl, Nat.le_refl 1⟩
       · exact ⟨⟨List.Mem.head _, _, rfl, rfl, rfl⟩, rfl⟩
     have hctx : ∀ r ∈ runErasure, r.ctx = 0 := oneCtx_of_all rfl
