@@ -54,7 +54,9 @@ def GabbroGoal (M : CodeModel) : Prop :=
     5 ∈ M.rowsOf p ∧ 10 ∈ M.rowsOf p ∧ 12 ∈ M.rowsOf p ∧ 15 ∈ M.rowsOf p ∧ 23 ∈ M.rowsOf p) ∧
   -- A text holding a secret (any label above zero: question, outside clearance, device writes at its domain
   -- level, a bound, a labelled allocation/send, or a constant-time comparison) selects rows 5, 12, 15, which
-  -- keep secrets out of timing/transient behaviour. The trigger overapproximates deliberately.
+  -- keep secrets out of timing/transient behaviour, and the blind S contract `os 1` (a non-blind host could
+  -- carry a secret from an earlier call's history into a later answer). The trigger overapproximates
+  -- deliberately.
   (∀ p, M.accepts p →
     ((∃ q, labelOfText p q ≠ 0) ∨
       (∃ c, (M.decl p).clearance c ≠ 0) ∨
@@ -68,7 +70,7 @@ def GabbroGoal (M : CodeModel) : Prop :=
       (∃ pc k st pg lb pu, (M.code p).instr pc = some (.allocP k st pg lb pu) ∧ lb ≠ 0) ∨
       (∃ pc q pl lb ch rel au, (M.code p).instr pc = some (.send q pl lb ch rel au) ∧ lb ≠ 0) ∨
       ∃ pc r a b, (M.code p).instr pc = some (.ctEq r a b)) →
-    5 ∈ M.rowsOf p ∧ 12 ∈ M.rowsOf p ∧ 15 ∈ M.rowsOf p) ∧
+    5 ∈ M.rowsOf p ∧ 12 ∈ M.rowsOf p ∧ 15 ∈ M.rowsOf p ∧ osOfText p = 1) ∧
   -- Every declared outside party is confined (row `32 * c`): its steps touch only cells it holds.
   (∀ p c, M.accepts p → (M.decl p).outside c = true → 32 * c ∈ M.rowsOf p) ∧
   -- A text with a device/outside party (writes through handles/cached translations) selects rows 13, 21, 22:

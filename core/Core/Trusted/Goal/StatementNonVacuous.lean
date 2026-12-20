@@ -413,6 +413,34 @@ def CodeModel.NonVacuous (M : CodeModel) : Prop :=
     (∀ c, (M.decl p).outside c = true → 32 * c ∈ rowsOfText p) ∧
     ((devicesOfText p ≠ [] ∨ (∃ c, (M.decl p).outside c = true)) →
       13 ∈ rowsOfText p ∧ 21 ∈ rowsOfText p ∧ 22 ∈ rowsOfText p)) ∧
+  -- The blind-contract conjunct of `GabbroGoal` is not vacuous, with the refusal ground pinned: a refused
+  -- well-formed secret text (the full trigger) that selects every other forced row but contract `0`.
+  (∃ p, ¬ M.accepts p ∧ WellFormedText p ∧
+    ((∃ q, labelOfText p q ≠ 0) ∨ (∃ c, (M.decl p).clearance c ≠ 0) ∨
+          (∃ c, (M.decl p).device c = true ∧ (M.decl p).level (domainsOfText p c) ≠ 0) ∨
+          (∃ q, (M.decl p).random q ≠ []) ∨ (∃ q a b, (M.decl p).privacy q = some (a, b)) ∨
+          (∃ q a b k, (M.decl p).guess q = some (a, b, k)) ∨
+          (∃ pc k sz lb kd pu ly ex, (M.code p).instr pc = some (.alloc k sz lb kd pu ly ex) ∧ lb ≠ 0) ∨
+          (∃ pc k st sz lb kd pu ly ex, (M.code p).instr pc = some (.allocS k st sz lb kd pu ly ex) ∧
+            lb ≠ 0) ∨
+          (∃ pc k st pg lb pu, (M.code p).instr pc = some (.allocP k st pg lb pu) ∧ lb ≠ 0) ∨
+          (∃ pc q pl lb ch rel au, (M.code p).instr pc = some (.send q pl lb ch rel au) ∧ lb ≠ 0) ∨
+          ∃ pc r a b, (M.code p).instr pc = some (.ctEq r a b)) ∧
+    osOfText p ≠ 1 ∧ 5 ∈ rowsOfText p ∧ 12 ∈ rowsOfText p ∧ 15 ∈ rowsOfText p ∧
+    7 ∈ rowsOfText p ∧ 18 ∈ rowsOfText p ∧ 19 ∈ rowsOfText p ∧
+    ((∃ ch q side ts, (M.decl p).session ch = some (q, side, ts)) → 20 ∈ rowsOfText p) ∧
+    ((M.decl p).faults = none → 3 ∈ rowsOfText p) ∧ ((∃ q, (M.decl p).random q ≠ []) →
+      17 ∈ rowsOfText p) ∧ ((∃ q a b k, (M.decl p).guess q = some (a, b, k)) → 17 ∈ rowsOfText p) ∧
+    (((∃ pc r k d pu, (M.code p).instr pc = some (.mac r k d pu)) ∨
+          (∃ pc k n pu al, (M.code p).instr pc = some (.crypto k n pu al)) ∨
+          (∃ pc k d, (M.code p).instr pc = some (.wrap k d)) ∨
+          (∃ pc k sz lb pu ly ex, (M.code p).instr pc = some (.alloc k sz lb 1 pu ly ex)) ∨
+          ∃ pc k st sz lb pu ly ex, (M.code p).instr pc =
+            some (.allocS k st sz lb 1 pu ly ex)) →
+      5 ∈ rowsOfText p ∧ 10 ∈ rowsOfText p ∧ 12 ∈ rowsOfText p ∧ 15 ∈ rowsOfText p ∧ 23 ∈ rowsOfText p) ∧
+    (∀ c, (M.decl p).outside c = true → 32 * c ∈ rowsOfText p) ∧
+    ((devicesOfText p ≠ [] ∨ (∃ c, (M.decl p).outside c = true)) →
+      13 ∈ rowsOfText p ∧ 21 ∈ rowsOfText p ∧ 22 ∈ rowsOfText p)) ∧
   -- Rows 24–27 of `GabbroGoal` are not vacuous: a refused well-formed text carrying every other always
   -- row (7, 18, 19 and the other three of 24–27) but not the row in question is refused, and without
   -- its field the row's step occurs over A, B and S breaking the named leg (see the refuters below).
