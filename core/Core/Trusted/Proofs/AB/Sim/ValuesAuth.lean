@@ -153,18 +153,18 @@ theorem shownUpdate_vis {s : State} {evs pre : List Ev} {τ : Nat} (hvis : VisIn
             ⟨g', o', l', k', p', d', y', q', cv', hea⟩ <;>
             refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨addr, ⟨d, a, c', b, sz', g', o', l', k', p', hx.symm,
               hb'.1, hb1, hb'.2, ?_, hau, ?_⟩, by simp only [hword, valueIn, hev]⟩))))
-          · exact Or.inl ⟨d', y', q', (hpre a (by omega)).trans hea⟩
+          · exact Or.inl ⟨d', y', q', (hpre a (by omega)).symm.trans hea⟩
           · intro a' c'' s'' g'' o'' l'' k'' p'' d'' y'' q'' h1 h2
-            exact ⟨fun hev' => (hno a' c'' s'' g'' o'' l'' k'' p'' d'' y'' q'' h1 h2).1
-                ((hpre a' (by omega)).symm.trans hev'),
-              fun content' hev' => (hno a' c'' s'' g'' o'' l'' k'' p'' d'' y'' q'' h1 h2).2
-                content' ((hpre a' (by omega)).symm.trans hev')⟩
-          · exact Or.inr ⟨d', y', q', cv', (hpre a (by omega)).trans hea⟩
+            exact ⟨fun hev' => (hno a' h1 h2 c'' s'' g'' o'' l'' k'' p'' d'' y'' q'').1
+                ((hpre a' (by omega)).trans hev'),
+              fun content' hev' => (hno a' h1 h2 c'' s'' g'' o'' l'' k'' p'' d'' y'' q'').2
+                content' ((hpre a' (by omega)).trans hev')⟩
+          · exact Or.inr ⟨d', y', q', cv', (hpre a (by omega)).symm.trans hea⟩
           · intro a' c'' s'' g'' o'' l'' k'' p'' d'' y'' q'' h1 h2
-            exact ⟨fun hev' => (hno a' c'' s'' g'' o'' l'' k'' p'' d'' y'' q'' h1 h2).1
-                ((hpre a' (by omega)).symm.trans hev'),
-              fun content' hev' => (hno a' c'' s'' g'' o'' l'' k'' p'' d'' y'' q'' h1 h2).2
-                content' ((hpre a' (by omega)).symm.trans hev')⟩
+            exact ⟨fun hev' => (hno a' h1 h2 c'' s'' g'' o'' l'' k'' p'' d'' y'' q'').1
+                ((hpre a' (by omega)).trans hev'),
+              fun content' hev' => (hno a' h1 h2 c'' s'' g'' o'' l'' k'' p'' d'' y'' q'').2
+                content' ((hpre a' (by omega)).trans hev')⟩
       | undWrite l v => exact (huw l v i hev).elim
       | _ =>
         have h1 := hup
@@ -315,12 +315,12 @@ theorem readValue_vis {s : State} {evs pre : List Ev} {domB : Ctx → Nat} {τ :
       ⟨l, hres, h0⟩ | hf
     · exact Or.inl ⟨h, e, a, d, he, hval⟩
     · exact Or.inr (Or.inl ⟨hz, h0⟩)
-    · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨l', w, hh, ee, he1, hval, he2, hw2, hl2.trans hl'eq.symm,
+    · exact Or.inr (Or.inr (Or.inl ⟨l', w, hh, ee, he1, hval, he2, hw2, hl2.trans hl'eq.symm,
         hlt, fun w' h' e' hw' hwi hev' hw'w hloc =>
           hlast w' h' e' hw' hwi hev' hw'w (hloc.trans hl'eq),
         fun k hk1 hk2 hkEv => hnodrain k hk1 hk2 (by
           rw [← hl'eq]; exact hkEv),
-        fun k hk1 hk2 hkEv => hnocrash k hk1 hk2 hkEv⟩)))))
+        fun k hk1 hk2 hkEv => hnocrash k hk1 hk2 hkEv⟩))
     · exact Or.inr (Or.inr (Or.inr (Or.inl ⟨c, base, size, gen, owner, label, kind, purpose, dur, ly, shp,
         content, l, hev, hb1, hb2, hval⟩)))
     · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨l, hres, h0⟩))))
