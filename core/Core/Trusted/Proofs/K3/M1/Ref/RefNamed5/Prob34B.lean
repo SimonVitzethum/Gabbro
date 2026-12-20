@@ -342,14 +342,13 @@ theorem x34_wellFormed (v n : Nat) : (x34 v n).WellFormed := by
         ⟨⟨c, hh, d, shp, hi⟩, c2, b, s, g, o, l, k, p, du, ly, shp2, hj⟩)))))
     · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨c, q, m, hi, hj, hq⟩))))))
     · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨hi, e, hj⟩)))))))
+    · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
+        ⟨c, c', lw, hi, hj⟩)))))))
     · obtain ⟨h', e', l', hnew, -⟩ := hdrain
       obtain ⟨-, he⟩ := x34_event_cases hnew.1
       rcases ev34val_cases5 v i with h2 | h2 | h2 | h2 | h2 | h2 <;> rw [h2] at he <;>
         simp only [askEv34, tickEv34, touchEv34, recvEv34, tickTEv34, sendEv34,
           reduceCtorEq] at he
-    · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
-        ⟨c, c', lw, hi, hj⟩)))))))
-    · obtain ⟨h', e', l', hnew, -⟩ := hdrain
   · intro k i hk _
     exact (no34_crash hk).elim
   · intro k j hk _
