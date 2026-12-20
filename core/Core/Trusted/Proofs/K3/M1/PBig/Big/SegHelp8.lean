@@ -26,9 +26,9 @@ theorem pBigInv_set9 {R : State} {C : Ctx → Ctl} {U : Nat → Nat} {T : List (
       ⟨R, upd C 0 (lA.set 9 val lb), U, T⟩) :
     PBigInv ⟨R, upd C 0 (lA.set 9 val lb), U, T⟩ := by
   obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, hlabs, hrel, h12, h13, h14, h15, h16, h17, h18, h19, h20, h21,
-    h22, h23, h24, h25, h26, h27, h28, h29, h30⟩ := hu
+    h22, h23, h24, h25, h26, h27, h28, h29, h30, h31⟩ := hu
   refine ⟨h1, h2, ⟨h3.1, h3.2.1, ?_⟩, h4, h5, h6, h7, h8, h9, ?_, ⟨?_, hrel.2⟩, h12, h13, h14, h15, h16, h17,
-    h18, h19, h20, h21, h22, h23, h24, h25, h26, h27, hfail, h29, h30⟩
+    h18, h19, h20, h21, h22, h23, h24, h25, h26, h27, hfail, h29, h30, h31⟩
   · intro c hc
     have hp := h3.2.2 c hc
     dsimp only at hp ⊢
@@ -82,9 +82,9 @@ theorem pBigInv_set8 {R : State} {C : Ctx → Ctl} {U : Nat → Nat} {T : List (
       (lA.set 8 val lb).reg 8 = 1 → R.word ((lA.set 8 val lb).cap 2).loc = 0)) :
     PBigInv ⟨R, upd C 0 (lA.set 8 val lb), U, T⟩ := by
   obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, hlabs, hrel, h12, h13, h14, h15, h16, h17, h18, h19, h20, h21,
-    h22, h23, h24, h25, h26, h27, h28, h29, h30⟩ := hu
+    h22, h23, h24, h25, h26, h27, h28, h29, h30, h31⟩ := hu
   refine ⟨h1, h2, ⟨h3.1, h3.2.1, ?_⟩, h4, h5, h6, h7, h8, h9, ?_, ⟨?_, hrel.2⟩, h12, h13, h14, h15,
-    ⟨h16.1, hcont⟩, h17, h18, h19, h20, h21, h22, h23, h24, h25, h26, h27, hfail, h29, h30⟩
+    ⟨h16.1, hcont⟩, h17, h18, h19, h20, h21, h22, h23, h24, h25, h26, h27, hfail, h29, h30, h31⟩
   · intro c hc
     have hp := h3.2.2 c hc
     dsimp only at hp ⊢
