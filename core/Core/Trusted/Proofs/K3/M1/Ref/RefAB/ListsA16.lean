@@ -42,7 +42,7 @@ theorem k3m1_nv228_j5 {M : CodeModel} (hE : M.elaborate = elaborateText)
       hholds hrow hos
   obtain ⟨dC, cell1, w1, visA, dA, cell2, w2, visBr, dBr, cellBr, wBr, visAsk, dAsk, cellAsk, wAsk, visTake,
     dTake, cellTake, wTake, visMsg, dMsg, cellMsg, wMsg, visStore, dStore, cellStore,
-    wStore, visSw, dSw, cellSw, wSw, u, hreach, hidx, hsw, hdom, -, -, -⟩ :=
+    wStore, visSw, dSw, cellSw, wSw, shp, u, hreach, hidx, hsw, hdom, -, -, -⟩ :=
     r5_run hE hpage
   refine ⟨r5, h, by simp only [hacc, Bool.false_eq_true, not_false_eq_true],
     r5_wellFormed, hrowsH, (hholds 3 List.mem_cons_self),
@@ -53,15 +53,15 @@ theorem k3m1_nv228_j5 {M : CodeModel} (hE : M.elaborate = elaborateText)
   have h02 : ∀ w ∈ ((M.start r5).after (List.take 18 (emitted CEv.emit
       (r5Evs dC cell1 w1 visA dA cell2 w2 visBr dBr cellBr wBr visAsk dAsk cellAsk wAsk visTake dTake
         cellTake wTake visMsg dMsg cellMsg wMsg visStore dStore cellStore wStore
-        visSw dSw cellSw wSw)))).secretWrites,
+        visSw dSw cellSw wSw shp)))).secretWrites,
       w.1 ≠ ((M.start r5).after (List.take 18 (emitted CEv.emit
         (r5Evs dC cell1 w1 visA dA cell2 w2 visBr dBr cellBr wBr visAsk dAsk cellAsk wAsk visTake dTake
           cellTake wTake visMsg dMsg cellMsg wMsg visStore dStore cellStore wStore
-          visSw dSw cellSw wSw)))).dom 0 := h0.2
+          visSw dSw cellSw wSw shp)))).dom 0 := h0.2
   have hmem : (0, 7, 0, 0) ∈ ((M.start r5).after (List.take 18 (emitted CEv.emit
       (r5Evs dC cell1 w1 visA dA cell2 w2 visBr dBr cellBr wBr visAsk dAsk cellAsk wAsk visTake dTake
         cellTake wTake visMsg dMsg cellMsg wMsg visStore dStore cellStore wStore
-        visSw dSw cellSw wSw)))).secretWrites := by
+        visSw dSw cellSw wSw shp)))).secretWrites := by
     rw [hsw]
     exact List.mem_cons_self
   have hne := h02 (0, 7, 0, 0) hmem
