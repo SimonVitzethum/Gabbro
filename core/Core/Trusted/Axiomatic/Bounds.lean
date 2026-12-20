@@ -56,8 +56,9 @@ def StoresWithinLabel (x : Execution) : Prop :=
 
 /-- No cell reaches an outside party above its clearance through a grant or a share, no key cell reaches one at all (a
 key leaves only by wrap), and every cell that
-    reaches one fills its pages, as in A (a device recipient is judged by the level of its current
-    domain at the event, by index as A's `dom`); and a grant or share by a context of the program to one of the program goes to
+    reaches one fills its pages, as in A (a device recipient is judged by the level of its
+    current domain at the event, by index as A's `dom`); and a grant or share by a context of
+    the program to one of the program goes to
     one that runs: `0` or one spawned before
     with no crash since, and neither ended nor forced out since its last crash; and no context spawns an outside party
     (so none forces one out), as in A: forcing out
