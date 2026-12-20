@@ -337,7 +337,7 @@ theorem srulesCode_length_erfuellbar : ∃ (M : CodeModel) (p : String), M.accep
 theorem blindContractRefuser_erfuellbar : ∃ p, WellFormedText p ∧
     (∃ q, labelOfText p q ≠ 0) ∧ osOfText p ≠ 1 ∧
     5 ∈ rowsOfText p ∧ 12 ∈ rowsOfText p ∧ 15 ∈ rowsOfText p := by
-  set T : String := "declare row 5\ndeclare row 12\ndeclare row 15\ndeclare label 0 1\n" with hTdef
+  let T : String := "declare row 5\ndeclare row 12\ndeclare row 15\ndeclare label 0 1\n"
   have hdecls : declsOf T = [some (DeclLine.row 5), some (DeclLine.row 12),
       some (DeclLine.row 15), some (DeclLine.label 0 1)] := rfl
   have hmem : ∀ {d : DeclLine}, some d ∈ declsOf T → d = .row 5 ∨ d = .row 12 ∨
