@@ -154,9 +154,9 @@ theorem readX_executionOf {code : Code} {decl : Decl} {hw : Hw} {dom : Ctx → D
                 · exact Or.inl (Or.inr (Or.inl ⟨c', toHandle via', reading_at_step (s₀ := State.empty dom dR)
                     ((List.getElem?_eq_getElem (by omega : r < (emitted CEv.emit es).length)).trans
                       (congrArg some hquarstep)), hloc', hgen'⟩))
-                · exact Or.inr (Or.inl ⟨d, _, shp, reading_at_step (s₀ := State.empty dom dR)
+                · exact Or.inr (Or.inl ⟨d, _, shp, _, reading_at_step (s₀ := State.empty dom dR)
                     ((List.getElem?_eq_getElem (by omega : r < (emitted CEv.emit es).length)).trans
-                      (congrArg some hgrantstep))⟩)
+                      (congrArg some hgrantstep)), hloc', hgen'⟩)
                 · exact Or.inr (Or.inr (Or.inl (reading_at_step (s₀ := State.empty dom dR)
                     ((List.getElem?_eq_getElem (by omega : r < (emitted CEv.emit es).length)).trans
                       (congrArg some hendstep)))))
@@ -305,9 +305,9 @@ theorem readX_executionOf {code : Code} {decl : Decl} {hw : Hw} {dom : Ctx → D
                 · exact Or.inl (Or.inr (Or.inl ⟨c', toHandle via', reading_at_step (s₀ := State.empty dom dR)
                     ((List.getElem?_eq_getElem (by omega : r < (emitted CEv.emit es).length)).trans
                       (congrArg some hquarstep)), hloc', hgen'⟩))
-                · exact Or.inr (Or.inl ⟨d, _, shp, reading_at_step (s₀ := State.empty dom dR)
+                · exact Or.inr (Or.inl ⟨d, _, shp, _, reading_at_step (s₀ := State.empty dom dR)
                     ((List.getElem?_eq_getElem (by omega : r < (emitted CEv.emit es).length)).trans
-                      (congrArg some hgrantstep))⟩)
+                      (congrArg some hgrantstep)), hloc', hgen'⟩)
                 · exact Or.inr (Or.inr (Or.inl (reading_at_step (s₀ := State.empty dom dR)
                     ((List.getElem?_eq_getElem (by omega : r < (emitted CEv.emit es).length)).trans
                       (congrArg some hendstep)))))

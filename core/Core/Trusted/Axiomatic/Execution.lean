@@ -128,10 +128,10 @@ revoke, a free or a quarantine, as A's three ending steps each leave a stale dev
 entry for every holder. -/
 def Execution.EndedBefore (x : Execution) (base gen i : Nat) : Prop :=
   ∃ r, r < i ∧ x.Ends r base gen
-/-- Context `c` itself loses the handle `h` at `l` by granting it away, ending, or taking another
-domain: its cached translation of the cell stays in its device cache until a flush, as in A. -/
+/-- Context `c` itself loses the handle `h` at `l` by granting a handle of its cell away, ending, or
+taking another domain: its cached translation stays in its device cache until a flush, as in A. -/
 def Execution.LosesSelf (x : Execution) (c : Ctx) (h : Handle) (l : Nat) : Prop :=
-  (∃ d a shp, x.event l = some (.grant c d h a shp)) ∨
+  (∃ d a shp h', x.event l = some (.grant c d h' a shp) ∧ h'.base = h.base ∧ h'.gen = h.gen) ∨
   x.event l = some (.endCtx c) ∨
   (∃ d, x.event l = some (.switchDomain c d))
 /-- Context `c` may still write through a stale translation of the handle `h`'s cell at event `i`:
