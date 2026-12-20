@@ -209,8 +209,10 @@ theorem sjRefInv_resetDev {s : State} (hs : SJRefInv s) (d : Ctx) :
   · intro c
     by_cases hcd : c = d
     · subst hcd
+      show (upd s.held d [] d) = []
       rw [updAtSelf]
-    · rw [updAtOther _ _ hcd]
+    · show (upd s.held d [] c) = []
+      rw [updAtOther _ _ hcd]
       exact h16 c
 
 /-- A write-back keeps the reference invariant. -/
@@ -322,10 +324,10 @@ theorem sj_allowed_emit {u : CSys} {e : Option CEv} (he : SjEvForm u e) :
       ⟨c, pc, n, cell, w, sc, ds, rfl, hpc⟩)))))))))
   · rcases hst with rfl
     exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
-      (Or.inl ⟨cell, w, rfl⟩)))))))))))
+      (Or.inl ⟨cell, w, rfl⟩))))))))))
   · rcases hst with rfl
-    exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
-      (Or.inl ⟨d, rfl⟩))))))))))
+    exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
+      (Or.inl ⟨d, rfl⟩)))))))))))
   · rcases hst with rfl
     exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
       (Or.inr (Or.inr ⟨c, d, rfl⟩)))))))))))
