@@ -288,8 +288,14 @@ theorem k3m1_memFam_aGuarantees {M : CodeModel} {txt : String} {base : Nat}
       · exact allowed_ne_ctEq_mem (hallowed _ (List.mem_of_getElem? hi)) rfl
       · exact allowed_ne_crypto_mem (hallowed _ (List.mem_of_getElem? hi)) rfl
       · exact allowed_ne_erase_mem (hallowed _ (List.mem_of_getElem? hj)) rfl
-      · exact allowed_ne_access_mem (hallowed _ (List.mem_of_getElem? hi)) rfl
-      · exact allowed_ne_access_mem (hallowed _ (List.mem_of_getElem? hj)) rfl
+      · rcases hallowed _ (List.mem_of_getElem? hi) with ⟨b, d, _, he, -⟩ | ⟨b, g, d, he⟩ |
+          ⟨b, g, d, rf, he⟩ | ⟨d, _rd, he⟩ | ⟨cell, w, he⟩ | he | ⟨m, he, -, -⟩ | he |
+          ⟨l, he⟩ | ⟨pc, n, cell, w, sc, ds, he⟩ | ⟨cell, w, he⟩ | ⟨d, he⟩ | ⟨l', he⟩ <;>
+          cases he
+      · rcases hallowed _ (List.mem_of_getElem? hj) with ⟨b, d, _, he, -⟩ | ⟨b, g, d, he⟩ |
+          ⟨b, g, d, rf, he⟩ | ⟨d, _rd, he⟩ | ⟨cell, w, he⟩ | he | ⟨m, he, -, -⟩ | he |
+          ⟨l, he⟩ | ⟨pc, n, cell, w, sc, ds, he⟩ | ⟨cell, w, he⟩ | ⟨d, he⟩ | ⟨l', he⟩ <;>
+          cases he
       · exact allowed_ne_erase_mem (hallowed _ (List.mem_of_getElem? hj)) rfl
       · exact allowed_ne_erase_mem (hallowed _ (List.mem_of_getElem? hj)) rfl
     · intro d b hb
