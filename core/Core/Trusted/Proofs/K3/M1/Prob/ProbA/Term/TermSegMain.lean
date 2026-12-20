@@ -181,11 +181,11 @@ theorem term_segInv {M : CodeModel} (hE : M.elaborate = elaborateText) {hw : Hw}
                   | env hout =>
                     simp only [OutsideStep] at hout <;> first
                       | (rw [term_decl_outside] at hout; first | cases hout.1 | cases hout)
-                      | (obtain ⟨c, ev, hm, -⟩ := hout.2
+                      | (obtain ⟨c, ev, hm, hmem, -⟩ := hout.2
                          have hpend : (lastState (M.init p_term) h0).ref.devPending = [] :=
                            hinv0.1.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2
-                         rw [hpend] at hm
-                         cases hm)
+                         rw [hpend] at hmem
+                         cases hmem)
               | spec c pc n cell w sc ds =>
                 cases hCStep with
                 | spec hfin hout hstarted hended hpcEq hwin htrans =>
