@@ -85,8 +85,6 @@ theorem runAskProvenance_temporal : Temporal runAskProvenance := by
   · intro a b base size1 size2 gen o1 o2 l1 l2 k1 k2 p1 p2 ha hb
     rcases ha with ⟨c, dur, _, _, hev⟩ | ⟨c, dur, _, _, _, hev⟩ <;>
       rcases runAskProvenance_event a _ hev with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
-    obtain ⟨c, dur, _, _, hev⟩ := ha
-    rcases runAskProvenance_event a _ hev with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
   · intro i l w h e hi _
     rcases runAskProvenance_event i _ hi with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
 
@@ -120,7 +118,7 @@ theorem runAskProvenance_current : Current runAskProvenance := by
     · cases heq
       refine ⟨0, ⟨0, 0, 0⟩, rfl, Hb.po ⟨Nat.zero_lt_one, _, _, rfl, rfl, rfl, rfl, rfl⟩, fun ⟨k, hk, _, _⟩ => ?_,
         fun b m' hb _ hne _ => ?_⟩
-      · rcases runAskProvenance_event k _ hk with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
+      · rcases hk with hk | hk <;> rcases runAskProvenance_event k _ hk with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
       · rcases runAskProvenance_event b _ hb with ⟨rfl, heq⟩ | ⟨rfl, heq⟩
         · exact absurd rfl hne
         · cases heq
