@@ -169,7 +169,7 @@ theorem outRefInv_allocCell {hw : Hw} {s : State}
     obtain ⟨hszmod, hex, hgenle, hszle⟩ := h26 c0 loc gen sz hmem
     refine ⟨hszmod, ?_, ?_, ?_⟩
     · by_cases hloc : loc = base
-      · subst hloc
+      · cases hloc
         exact ⟨⟨size, s.dom c, (s.cells base).elim 0 (fun x => x.gen + 1), 0,
           .data, pup, .live, rawLayout size, false⟩, by
           change upd s.cells base _ base = some _
@@ -180,7 +180,7 @@ theorem outRefInv_allocCell {hw : Hw} {s : State}
           rw [updAtOther _ _ hloc]
           exact hcell0⟩
     · by_cases hloc : loc = base
-      · subst hloc
+      · cases hloc
         cases hcell0 : s.cells base with
         | none =>
           obtain ⟨cell0, hcell0⟩ := hex
@@ -198,7 +198,7 @@ theorem outRefInv_allocCell {hw : Hw} {s : State}
         exact hgenle
     · intro cell hcell hgen
       rcases hcellnew loc cell hcell with ⟨hloc, hsize, hgennew, -⟩ | ⟨-, hcell0⟩
-      · subst hloc
+      · cases hloc
         cases hcell0 : s.cells base with
         | none =>
           obtain ⟨cell0, hcell0⟩ := hex
@@ -432,7 +432,7 @@ theorem outRefInv_revoke {hw : Hw} {s : State} (hs : OutRefInv hw s)
       refine ⟨hszmod, ?_, ?_, ?_⟩
       · obtain ⟨cell0, hcell0⟩ := hex
         by_cases hloc : loc = via.loc
-        · subst hloc
+        · cases hloc
           refine ⟨{ cell0 with state := .quarantined }, ?_⟩
           change upd s.cells via.loc ((s.cells via.loc).map fun cell => { cell with
             state := .quarantined }) via.loc = some _
@@ -443,9 +443,10 @@ theorem outRefInv_revoke {hw : Hw} {s : State} (hs : OutRefInv hw s)
             rw [updAtOther _ _ hloc]
             exact hcell0⟩
       · by_cases hloc : loc = via.loc
-        · subst hloc
+        · cases hloc
           obtain ⟨cell0, hcell0⟩ := hex
-          rw [change (s.cells via.loc).elim 0 Cell.gen = cell0.gen from by rw [hcell0]] at hgenle
+          have heq2 : (s.cells via.loc).elim 0 Cell.gen = cell0.gen := by rw [hcell0]
+          rw [heq2] at hgenle
           change via.gen ≤ (upd s.cells via.loc ((s.cells via.loc).map fun cell => { cell with
             state := .quarantined }) via.loc).elim 0 Cell.gen
           rw [updAtSelf, hcell0]
