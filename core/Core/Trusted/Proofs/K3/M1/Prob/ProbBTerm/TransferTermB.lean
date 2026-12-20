@@ -30,7 +30,7 @@ theorem thread_transfer_append_term {M : CodeModel} (hE : M.elaborate = elaborat
     (hnotended : ∀ i, y.event i ≠ some (.endCtx 0)) :
     ∀ {t : TCtl} {evs : List (Nat × Ev)}, Thread y (M.code p_term) h 0 t evs → termInv t →
       (∀ p ∈ evs, y.event p.1 = some p.2) →
-      ((∃ j, y.event j = some (.ask 0 0)) ∨ (t.pc = 7 ∧ t.owed = none)) →
+      ((∃ j, y.event j = some (.ask 0 0)) ∨ (t.pc = pTermD.length ∧ t.owed = none)) →
       ∃ (tu : TCtl) (tail : List Ev),
         CtrlRel t tu ∧
         Thread (Execution.ofList (evList y ++ tail) (M.initDom p_term) none) (M.code p_term) h
@@ -393,7 +393,7 @@ theorem thread_transfer_append_term {M : CodeModel} (hE : M.elaborate = elaborat
     have hsucc : termInv {t with owed := some {p with ticked := true}} :=
       termInv_ticked ht hown
     have hAskSucc : (∃ j, y.event j = some (.ask 0 0)) ∨
-        ({t with owed := some {p with ticked := true}}.pc = 7 ∧
+        ({t with owed := some {p with ticked := true}}.pc = pTermD.length ∧
           ({t with owed := some {p with ticked := true}}).owed = none) := by
       rcases hAsk with ha | ⟨-, ho3⟩
       · exact Or.inl ha
@@ -423,7 +423,7 @@ theorem thread_transfer_append_term {M : CodeModel} (hE : M.elaborate = elaborat
     intro ht hev hAsk
     have hsucc : termInv {t with owed := none} := termInv_unticked ht hown
     have hAskSucc : (∃ j, y.event j = some (.ask 0 0)) ∨
-        ({t with owed := none}.pc = 7 ∧ ({t with owed := none}).owed = none) := by
+        ({t with owed := none}.pc = pTermD.length ∧ ({t with owed := none}).owed = none) := by
       rcases hAsk with ha | ⟨hpc3, -⟩
       · exact Or.inl ha
       · exact Or.inr ⟨hpc3, rfl⟩
