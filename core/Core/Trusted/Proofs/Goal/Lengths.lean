@@ -393,20 +393,20 @@ theorem blindContractRefuser_erfuellbar : ∃ p, WellFormedText p ∧
       · injection hh with hi; subst hi
         refine ⟨by omega, ?_, fun hk => by omega, fun hk => by omega, by omega⟩
         exact List.mem_cons_of_mem _ <| List.mem_cons_of_mem _ <| List.mem_cons_of_mem _ <|
-          List.mem_cons_of_mem _ <| List.mem_cons_of_mem _ <| List.mem_cons_self _ _
+          List.mem_cons_of_mem _ <| List.mem_cons_of_mem _ <| List.mem_cons_self
       · injection hh with hi; subst hi
         refine ⟨by omega, ?_, fun hk => by omega, fun hk => by omega, by omega⟩
         exact List.mem_cons_of_mem _ <| List.mem_cons_of_mem _ <| List.mem_cons_of_mem _ <|
           List.mem_cons_of_mem _ <| List.mem_cons_of_mem _ <| List.mem_cons_of_mem _ <| List.mem_cons_of_mem _ <|
           List.mem_cons_of_mem _ <| List.mem_cons_of_mem _ <| List.mem_cons_of_mem _ <| List.mem_cons_of_mem _ <|
-          List.mem_cons_of_mem _ <| List.mem_cons_self _ _
+          List.mem_cons_of_mem _ <| List.mem_cons_self
       · injection hh with hi; subst hi
         refine ⟨by omega, ?_, fun hk => by omega, fun hk => by omega, by omega⟩
         exact List.mem_cons_of_mem _ <| List.mem_cons_of_mem _ <| List.mem_cons_of_mem _ <|
           List.mem_cons_of_mem _ <| List.mem_cons_of_mem _ <| List.mem_cons_of_mem _ <| List.mem_cons_of_mem _ <|
           List.mem_cons_of_mem _ <| List.mem_cons_of_mem _ <| List.mem_cons_of_mem _ <| List.mem_cons_of_mem _ <|
           List.mem_cons_of_mem _ <| List.mem_cons_of_mem _ <| List.mem_cons_of_mem _ <| List.mem_cons_of_mem _ <|
-          List.mem_cons_self _ _
+          List.mem_cons_self
       · cases hh
     · intro n i h _; rcases hmem h with hh | hh | hh | hh <;> cases hh
     · intro i j h h'
