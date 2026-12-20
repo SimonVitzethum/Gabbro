@@ -338,10 +338,10 @@ theorem domainAt_of {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
     fold steps exactly with `Step.apply`'s `dom`/`startDom` on the run's steps. -/
 theorem domainAtIdx_readX {dom : Ctx → Domain} {run : Run}
     (hres : ∀ snap : Snap, .restore snap ∉ run) :
-    ∀ τ, τ ≤ run.length → ∀ c, (readX dom dR run).domainAtIdx c τ =
+    ∀ τ, τ ≤ run.length → ∀ c, (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR).domainAtIdx c τ =
       ((State.empty dom dR).after (run.take τ)).dom c := by
   have key : ∀ τ, τ ≤ run.length → ∀ c,
-      (readX dom dR run).domIdxFrom c (dom c) τ =
+      (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR).domIdxFrom c (dom c) τ =
         (((State.empty dom dR).after (run.take τ)).dom c,
           ((State.empty dom dR).after (run.take τ)).startDom c) := by
     intro τ
@@ -353,21 +353,21 @@ theorem domainAtIdx_readX {dom : Ctx → Domain} {run : Run}
       intro hτ c
       have hl : τ < run.length := by omega
       have ih' := ih (by omega) c
-      have hevX : (readX dom dR run).event τ = some
+      have hevX : (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR).event τ = some
           (readStep ((State.empty dom dR).after (run.take τ))
             (readRun (State.empty dom dR) [] (run.take τ)) run[τ]) :=
         reading_at_step (s₀ := State.empty dom dR) (List.getElem?_eq_getElem hl)
-      have hfold : (readX dom dR run).domIdxFrom c (dom c) (τ + 1) =
-          (match (readX dom dR run).event τ with
+      have hfold : (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR).domIdxFrom c (dom c) (τ + 1) =
+          (match (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR).event τ with
           | some (.switchDomain c' d) =>
-              if c' == c then (d, ((readX dom dR run).domIdxFrom c (dom c) τ).2)
-              else (readX dom dR run).domIdxFrom c (dom c) τ
+              if c' == c then (d, ((Execution.ofList (readRun (State.empty dom dR) [] run) dom dR).domIdxFrom c (dom c) τ).2)
+              else (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR).domIdxFrom c (dom c) τ
           | some (.spawn _ c' d) =>
-              if c' == c then (d, d) else (readX dom dR run).domIdxFrom c (dom c) τ
+              if c' == c then (d, d) else (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR).domIdxFrom c (dom c) τ
           | some .crash =>
-              (((readX dom dR run).domIdxFrom c (dom c) τ).2,
-                ((readX dom dR run).domIdxFrom c (dom c) τ).2)
-          | _ => (readX dom dR run).domIdxFrom c (dom c) τ) := by
+              (((Execution.ofList (readRun (State.empty dom dR) [] run) dom dR).domIdxFrom c (dom c) τ).2,
+                ((Execution.ofList (readRun (State.empty dom dR) [] run) dom dR).domIdxFrom c (dom c) τ).2)
+          | _ => (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR).domIdxFrom c (dom c) τ) := by
         simp only [Execution.domIdxFrom, List.range_succ, List.map_append,
           List.foldl_append, List.foldl_cons, List.foldl_nil]
       rw [after_succ _ run hl, hfold, ih']
