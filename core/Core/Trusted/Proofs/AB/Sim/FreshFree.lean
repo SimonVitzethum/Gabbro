@@ -138,12 +138,14 @@ theorem updates_congr {evs pre : List Ev} {domB : Ctx → Nat} {τ w l : Nat}
     fun a ha => h a ha
   unfold Execution.Updates Execution.WritesAt Execution.Zeroes Execution.Faults
   constructor <;> intro hup
-  · rcases hup with (⟨hh, e, a, d, hev, hw2, hl⟩ | ⟨l', w', hh, ee, hev, hl', hew, hw2, hl, hlt⟩) |
+  · rcases hup with (⟨hh, e, a, d, hev, hw2, hl⟩ | ⟨l', w', hh, ee, hev, hl', hew, hw2, hl, hlt⟩ |
+      ⟨l', vv, hev, hl'⟩) |
       (⟨c, base, size, gen, owner, label, kind, purpose, d, ly, shp, hev, hb1, hb2, hnk⟩ |
        ⟨c, hh, hev, hcov⟩) | hF | hR | ⟨v, hfv⟩
     · exact Or.inl (Or.inl ⟨hh, e, a, d, by rw [← heq w hw]; exact hev, hw2, hl⟩)
     · exact Or.inl (Or.inr ⟨l', w', hh, ee, by rw [← heq w hw]; exact hev, hl',
         by rw [← heq w' (by omega)]; exact hew, hw2, hl, hlt⟩)
+    · exact Or.inl (Or.inr (Or.inr ⟨l', vv, by rw [← heq w hw]; exact hev, hl'⟩))
     · exact Or.inr (Or.inl (Or.inl ⟨c, base, size, gen, owner, label, kind, purpose, d, ly, shp,
         by rw [← heq w hw]; exact hev, hb1, hb2, (fun hk => hnk ((keepsAt_congr h hle hle' hw).mpr hk))⟩))
     · obtain ⟨n, size, owner, label, kind, purpose, hcr, hb1, hb2⟩ := hcov
@@ -165,12 +167,14 @@ theorem updates_congr {evs pre : List Ev} {domB : Ctx → Nat} {τ w l : Nat}
         · rw [← heq a' (by omega)] at hev'
           exact hev'
     · exact Or.inr (Or.inr (Or.inr (Or.inr ⟨v, by rw [← heq w hw]; exact hfv⟩)))
-  · rcases hup with (⟨hh, e, a, d, hev, hw2, hl⟩ | ⟨l', w', hh, ee, hev, hl', hew, hw2, hl, hlt⟩) |
+  · rcases hup with (⟨hh, e, a, d, hev, hw2, hl⟩ | ⟨l', w', hh, ee, hev, hl', hew, hw2, hl, hlt⟩ |
+      ⟨l', vv, hev, hl'⟩) |
       (⟨c, base, size, gen, owner, label, kind, purpose, d, ly, shp, hev, hb1, hb2, hnk⟩ |
        ⟨c, hh, hev, hcov⟩) | hF | hR | ⟨v, hfv⟩
     · exact Or.inl (Or.inl ⟨hh, e, a, d, by rw [heq w hw]; exact hev, hw2, hl⟩)
     · exact Or.inl (Or.inr ⟨l', w', hh, ee, by rw [heq w hw]; exact hev, hl',
         by rw [heq w' (by omega)]; exact hew, hw2, hl, hlt⟩)
+    · exact Or.inl (Or.inr (Or.inr ⟨l', vv, by rw [heq w hw]; exact hev, hl'⟩))
     · exact Or.inr (Or.inl (Or.inl ⟨c, base, size, gen, owner, label, kind, purpose, d, ly, shp,
         by rw [heq w hw]; exact hev, hb1, hb2, (fun hk => hnk ((keepsAt_congr h hle hle' hw).mp hk))⟩))
     · obtain ⟨n, size, owner, label, kind, purpose, hcr, hb1, hb2⟩ := hcov
