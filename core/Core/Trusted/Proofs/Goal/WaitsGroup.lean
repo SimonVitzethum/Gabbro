@@ -344,8 +344,8 @@ theorem waitsGroupWitnessB_erfuellbar : ∃ M : CodeModel, M.WaitsGroupWitnessB 
       refine ⟨[], TCtl.init _ 0, 0, 0, Or.inl rfl, ?_, ⟨?_, ?_, ?_⟩,
         Visits.here (Thread.done _), rfl, rfl, ?_,
         fun j msg hj => (ofList_nil_event_false hj).elim⟩
-      · intro i hi
-        rcases hi with hh | ⟨c₀, hs, hh⟩ <;> rw [hempty i] at hh <;> cases hh
+      · intro i _ hi
+        rcases hi with hh | ⟨c₀, hs, shp, hh⟩ <;> rw [hempty i] at hh <;> cases hh
       · intro i e hi _
         rw [hempty i] at hi
         cases hi
@@ -365,8 +365,8 @@ theorem waitsGroupWitnessB_erfuellbar : ∃ M : CodeModel, M.WaitsGroupWitnessB 
       refine ⟨[], TCtl.init _ 0, 0, 0, Or.inl rfl, ?_, ⟨?_, ?_, ?_⟩,
         Visits.here (Thread.done _), rfl, rfl, ?_,
         fun j msg hj => (ofList_nil_event_false hj).elim⟩
-      · intro i hi
-        rcases hi with hh | ⟨c₀, hs, hh⟩ <;> rw [hempty i] at hh <;> cases hh
+      · intro i _ hi
+        rcases hi with hh | ⟨c₀, hs, shp, hh⟩ <;> rw [hempty i] at hh <;> cases hh
       · intro i e hi _
         rw [hempty i] at hi
         cases hi

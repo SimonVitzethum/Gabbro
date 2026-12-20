@@ -177,7 +177,7 @@ inductive Upto (x : Execution) (code : Code) (hw : Hw) (c : Ctx) (t₀ : TCtl) :
       crash at `τ`, after which it starts again. -/
   | restart {τs τ : Nat} {t t' : TCtl} {L : List (Nat × Ev)} (dm : Nat) : Upto x code hw c t₀ τs t →
       t.owed = none → code.instr t.pc = some .stop → x.DomainAt c τs dm → τs + 2 < x.size →
-      x.event τs = some (.endCtx c) →
+      x.event τs = some (.endCtx c (t.atJoin code.joinAt).ctlLab) →
       x.event (τs + 1) = some (.tick c (hw.dur .stop (x.uarchAt (τs + 1) (hw.timingCell dm)) (t.view .stop)) false) →
       x.event (τs + 1 + 1) =
         some (.touch c (hw.timingCell dm) (hw.touch (x.uarchAt (τs + 1 + 1) (hw.timingCell dm)) .stop (t.touchOf t .stop))) →

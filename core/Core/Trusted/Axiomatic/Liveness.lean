@@ -5,15 +5,13 @@ public import Core.Trusted.Axiomatic.Behaviour
 public import Core.Trusted.Axiomatic.Sites
 
 /-
-  Progress over machine B. An execution of B is finite, so progress is stated as extension: once a context
-  of the program has acted, every execution it reaches without a crash and without having ended, however
-  the run went on, extends again, without a crash or a fault, to an execution of the same set in which that context
-  advances: a synchronising event of it, as in A, so spinning on
-  memory is no progress. An answer arriving for the context does not count as
-  its acting, nor does an event of the hardware filed under it (a transient run, noise, a write-back), and the extension
-  may not crash the machine to restart it: a deadlock or a wait that no
-  answer can end is a violation.
--/
+  Progress over machine B. An execution of B is finite, so progress is stated as extension: once a context of the
+  program has acted, every execution it reaches without a crash and without having ended, however the run went on,
+  extends again, without a crash or a fault, to an execution of the same set in which that context advances: a
+  synchronising event of it, as in A, so spinning on memory is no progress. An answer arriving for the context does not
+  count as its acting, nor does an event of the hardware filed under it (a transient run, noise, a write-back), and the
+  extension may not crash the machine to restart it: a deadlock or a wait that no answer can end is a violation.
+ -/
 
 @[expose] public section
 
@@ -100,7 +98,7 @@ def chainSteps (xs : Nat → Execution) (outside : Ctx → Bool) (a b : Nat) : N
 /-- Context `c` has not ended since the last crash in `y`: every end of it, and every forced exit of it, lies
     before a crash (as A's `ended`, which both set). -/
 def Execution.NotEnded (y : Execution) (c : Ctx) : Prop :=
-  ∀ i, (y.event i = some (.endCtx c) ∨ ∃ c₀ hs, y.event i = some (.preempt c₀ c hs)) →
+  ∀ i shp, (y.event i = some (.endCtx c shp) ∨ ∃ c₀ hs shp, y.event i = some (.preempt c₀ c hs shp)) →
     ∃ k, i < k ∧ y.event k = some .crash
 
 /-- An infinite chain in `E`: each execution extends the one before by exactly one event. -/
@@ -128,18 +126,15 @@ def BoundedFairChainB (E : Execution → Prop) (outside : Ctx → Bool) (b : Nat
     ∃ m e, n ≤ m ∧ chainSteps xs outside n m < b ∧ chainEvent xs m = some e ∧ e.ctx = c ∧
       (e.acts = true ∨ ∃ cell w, e = .touch c cell w)
 
-/-- Context `c` waits for the outside at the end of `x`, as A's `Waiting`: following the code through its events it has
-come to a take of a question it asked since the last crash, of which no answer has arrived since that it has not taken;
-or to a lock another context holds since the last crash and that context waits for the outside; or to a join of a
-context that has not ended since the last crash and waits for the outside; or to a load from a cell a declared device
-(`device`) holds a handle to and may write, while the device itself waits for the outside at a take of a question it
-asked since the last crash (and has taken every answer to it since), so a device that merely asked a question and then
-waits on the program over memory excuses no poller; or it is at a forced exit whose victim holds a lock or a ticket for
-one at the end of `x` and itself waits for the outside, so the guard of the exit blocks it. Every context of the chain
-has not ended. A cycle of waits is no waiting for the outside: it is a deadlock. In the poll cases, the clause
-`∀ f, x.Ends f h.base h.gen → f < n`, where `n` is the creation index the existential names, says the polled cell is
-live at the end of `x`: no end of that base and generation lies at or after its creation (an end before the creation
-belongs to an earlier incarnation and ends nothing here), and no crash lies at or after the creation either. -/
+/-- Context `c` waits for the outside at the end of `x`, as A's `Waiting`: following the code it has come
+    to a take of a question asked since the last crash with no untaken answer since; or to a lock another
+    context holds since the last crash that itself waits for the outside; or to a join of a context not
+    ended since the last crash that waits for the outside; or to a load from a cell a declared device holds
+    a handle to while the device waits at a take of its asked question (all answers since taken); or to a
+    forced exit whose victim holds a lock/ticket for one at the end that itself waits for the outside.
+    Every context of the chain has not ended; a cycle of waits is a deadlock, not waiting for the outside.
+    In poll cases `∀ f, x.Ends f h.base h.gen → f < n` says the polled cell (creation index `n`) is live at
+    the end of `x` (no end/crash at or after its creation). -/
 inductive Execution.WaitingB (x : Execution) (code : Code) (hw : Hw) (device : Ctx → Bool) : Ctx → Prop where
   | answer {c : Ctx} {evs : List (Nat × Ev)} {u : TCtl} {m q : Reg} :
       x.NotEnded c → x.EventsOf c evs → Visits x code hw c (TCtl.init code c) evs u [] → u.owed = none →
@@ -159,7 +154,8 @@ inductive Execution.WaitingB (x : Execution) (code : Code) (hw : Hw) (device : C
   | join {c : Ctx} {evs : List (Nat × Ev)} {u : TCtl} {r : Reg} :
       x.NotEnded c → x.EventsOf c evs → Visits x code hw c (TCtl.init code c) evs u [] → u.owed = none →
       code.instr u.pc = some (.join r) →
-      (∀ e, (x.event e = some (.endCtx (u.reg r)) ∨ ∃ c₀ hs, x.event e = some (.preempt c₀ (u.reg r) hs)) →
+      (∀ e, ((∃ shp, x.event e = some (.endCtx (u.reg r) shp)) ∨ ∃ c₀ hs shp, x.event e =
+        some (.preempt c₀ (u.reg r) hs shp)) →
         ∃ k, e < k ∧ x.event k = some .crash) →
       x.WaitingB code hw device (u.reg r) → x.WaitingB code hw device c
   | poll {c d : Ctx} {evs : List (Nat × Ev)} {u : TCtl} {r k off : Reg} {order : Order} {ty width : Nat} {h : Handle} :
@@ -195,18 +191,13 @@ inductive Execution.WaitingB (x : Execution) (code : Code) (hw : Hw) (device : C
       ((∃ lk rk, x.locksAt x.size lk = some (u.reg r, rk)) ∨ ∃ lk, (x.ticketsAt x.size).1 (u.reg r) lk ≠ none) →
       x.WaitingB code hw device (u.reg r) → x.WaitingB code hw device c
 
-/-- Progress over the set of executions `E` with outside parties `outside`. Once a context of the program
-    is started since the last crash (as in A, whether or not it has acted yet), every execution in `E` it reaches
-    without a crash and without having ended
-    since, however the run went on, extends again, without a crash or a fault, to one in `E` in which the context
-    advances
-    with a synchronising event: no context is stuck for ever, so a deadlock is a violation. And on every infinite
-    fair chain of executions in `E` with finitely many faults and crashes, a context started since the last crash that
-    has not ended advances
-    again, unless the context can never act again or the machine crashes between the anchor and the advance; waiting for
-    the outside counts as
-    advancing (`WaitingB`, as A's `Waiting`). As in A, where a crash leaves only context `0` started, progress
-    is owed per start. -/
+/-- Progress over executions `E` with outside parties `outside`. Once a program context is started since
+    the last crash (as in A, acted or not), every execution in `E` it reaches without crash or ending
+    extends again, without crash or fault, inside `E` to one where it advances with a synchronising event:
+    no context is stuck for ever. And on every infinite fair chain in `E` with finitely many faults and
+    crashes, a started unended context advances again, unless it can never act again or the machine crashes
+    between anchor and advance; waiting for the outside counts as advancing (`WaitingB`, as A's `Waiting`).
+    Where a crash leaves only context `0` started, progress is owed per start. -/
 def ProgressesB (E : Execution → Prop) (code : Code) (hw : Hw) (outside device : Ctx → Bool) : Prop :=
   (∀ x, E x → ∀ c, outside c = false → x.StartedThisStart c → ∀ y, E y → x.Extends y →
     (∀ i, x.size ≤ i → y.event i ≠ some .crash) → y.NotEnded c → y.WaitingB code hw device c ∨

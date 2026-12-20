@@ -120,7 +120,7 @@ theorem agree_cryptoHygiene {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run 
             obtain ⟨hfl, c', via, hb', hg', hr'⟩ := ends_step hf
             have hend : (run[f]?).bind Step.capEnded = some via := by
               rw [List.getElem?_eq_getElem hfl]
-              rcases hr' with ⟨d', _, hr'⟩ | hr' | hr' <;> rw [hr'] <;> rfl
+              rcases hr' with ⟨d', _shp, hr'⟩ | ⟨_shp, hr'⟩ | ⟨_shp, hr'⟩ <;> rw [hr'] <;> rfl
             by_cases hkf : StepHb run i f
             · exact stepHb_read hR hkf
             · exact (hR.guar.raceFree.1 i f (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl
@@ -207,7 +207,7 @@ theorem agree_cryptoHygiene {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run 
         obtain ⟨hfl, c', via, hvb, _, hrf⟩ := ends_step hf
         have hend : (run[f]?).bind Step.capEnded = some via := by
           rw [List.getElem?_eq_getElem hfl]
-          rcases hrf with ⟨d, _, hrf⟩ | hrf | hrf <;> rw [hrf] <;> rfl
+          rcases hrf with ⟨d, _shp, hrf⟩ | ⟨_shp, hrf⟩ | ⟨_shp, hrf⟩ <;> rw [hrf] <;> rfl
         by_cases hif : StepHb run i f
         · exact stepHb_read hR hif
         · exact (hR.guar.raceFree.1 i f (Or.inr (Or.inr (Or.inl ⟨c, key', dest, via, hr, hend, hvb, hgt, hif⟩)))).elim

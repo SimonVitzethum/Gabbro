@@ -48,7 +48,8 @@ def CodeModel.EntryBound (M : CodeModel) (p : String) : Prop :=
 /-- The executions of B of program `p` under `h`, with its durable region, answers labelled as its text
     declares (payloads words, as in A's `OutsideStep`) and outside writes words. -/
 def CodeModel.execsB (M : CodeModel) (p : String) (h : Hw) : Execution → Prop := fun x =>
-  ExecutionOf (M.code p) h (M.decl p).outside (M.decl p).device (M.initDom p) x ∧ x.durRegion = durableOfText p ∧
+  ExecutionOf (M.code p) h (M.decl p).outside (M.decl p).device (M.decl p).clearance (M.initDom p) x ∧
+    x.durRegion = durableOfText p ∧
     (∀ i c m, x.event i = some (.recv c m) → m.label = labelOfText p m.qid ∧ m.payload < 2 ^ 64) ∧
     (∀ i h e a d, x.event i = some (.access h e a d) → (M.decl p).outside e.ctx = true → e.value < 2 ^ 64) ∧
     (∀ i l v, x.event i = some (.fault l v) → v < 2 ^ 64) ∧
@@ -87,7 +88,8 @@ def CodeModel.execsAFrom (M : CodeModel) (p : String) (h : Hw) (s : State) (ctl 
     `RestartTCtlOk` control, first reads and the first crash image seeded from `img`. -/
 def CodeModel.execsBFrom (M : CodeModel) (p : String) (h : Hw) (t0 : Ctx → TCtl)
     (img ua0 : Nat → Nat) : Execution → Prop := fun x =>
-  ExecutionOfFrom (M.code p) h (M.decl p).outside (M.decl p).device (M.initDom p) t0 img ua0 x ∧
+  ExecutionOfFrom (M.code p) h (M.decl p).outside (M.decl p).device (M.decl p).clearance
+    (M.initDom p) t0 img ua0 x ∧
     x.durRegion = durableOfText p ∧ AdmissibleTCtl (M.code p) t0 ∧
     (∀ i c m, x.event i = some (.recv c m) → m.label = labelOfText p m.qid ∧ m.payload < 2 ^ 64) ∧
     (∀ i h e a d, x.event i = some (.access h e a d) → (M.decl p).outside e.ctx = true → e.value < 2 ^ 64) ∧
@@ -265,7 +267,8 @@ def CodeModel.Continues (M : CodeModel) (p : String) (h : Hw) : Prop :=
 /-- A reference step without duration and the indices of other events it names (the ideal run reorders). -/
 def Step.untimed : Step → Step
   | .alloc c base size label kind purpose _ layout exec shp => .alloc c base size label kind purpose 0 layout exec shp
-  | .allocFail c size label kind purpose _ layout exec => .allocFail c size label kind purpose 0 layout exec
+  | .allocFail c size label kind purpose _ layout exec owner shp =>
+      .allocFail c size label kind purpose 0 layout exec owner shp
   | .free c via _ shp => .free c via 0 shp
   | .access c via ev a _ => .access c via { ev with rf := none } a 0
   | .crypto c key nonce purpose algo _ => .crypto c key nonce purpose algo 0
@@ -291,7 +294,7 @@ def readsOthers (code : Code) (u : CSys) : CEv → Bool
 def Step.touchesAt (r : Step) (a : Nat) : Bool :=
   match r with
   | .alloc _ base size .. => decide (base ≤ a ∧ a < base + size)
-  | .free _ via _ _ | .erase _ via | .persist _ via | .quarantine _ via | .revoke _ via | .protect _ via
+  | .free _ via _ _ | .erase _ via | .persist _ via | .quarantine _ via shp | .revoke _ via shp | .protect _ via _
     | .grant _ _ via _ _ | .share _ _ via _ => via.loc ≤ a
   | .access _ _ ev _ _ => ev.loc == a
   | .crypto _ key nonce .. => key.loc ≤ a || (match nonce with | some l => l == a | none => false)
@@ -299,14 +302,14 @@ def Step.touchesAt (r : Step) (a : Nat) : Bool :=
   | .ctEq _ x y _ => x.loc == a || y.loc == a
   | .fault l _ => l == a
   | .writeBack l => l == a
-  | .endCtx _ | .preempt _ _ | .spec .. | .switchDomain .. => true
+  | .endCtx _ shp | .preempt _ _ shp | .spec .. | .switchDomain .. => true
   | _ => false
 /-- A reference step of another context writes memory, ends a cell or spawns a context
     (whose domain a probe reads). -/
 def Step.writesOrEnds : Step → Bool
   | .access _ _ ev _ _ => ev.kind.writes
   | .alloc .. | .free .. | .erase .. | .persist .. | .quarantine .. | .revoke .. | .protect ..
-    | .grant .. | .share .. | .crypto .. | .wrap .. | .endCtx _ | .preempt .. | .spawn .. => true
+    | .grant .. | .share .. | .crypto .. | .wrap .. | .endCtx _ shp | .preempt .. | .spawn .. => true
   | _ => false
 /-- A step `x` changes the state machine A's transient run `e` reads. -/
 def probeTouchesA : CEv → CEv → Bool
@@ -454,7 +457,7 @@ noncomputable def implOf (code : Code) (decl : Decl) (hw : Hw) : IdealRun.Impl w
     | some (.glitch c .., _) => some c
     | _ => none
   forces := fun e => match e with
-    | some (.act _ (some (.preempt _ c')) .., _) => some c'
+    | some (.act _ (some (.preempt _ c' shp)) .., _) => some c'
     | _ => none
   endsAll e := match e with
     | some (.env .crash, _) => true

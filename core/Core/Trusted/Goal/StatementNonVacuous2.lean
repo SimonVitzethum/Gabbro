@@ -123,7 +123,7 @@ def CodeModel.NonVacuousRest (M : CodeModel) : Prop :=
     ¬ FlowsKeptB (M.execsB p h) (M.code p) h (M.decl
     p).outside (M.decl p).level) ∧
   (∃ p h, ¬ M.accepts p ∧ WellFormedText p ∧ M.rowsHold p h ∧ h.faults = false ∧ h.cpuFaults = false ∧
-    ¬ AnswersCurrent (M.step p h) (M.code p) (M.init p)) ∧
+    ¬ AnswersCurrent (M.step p h) (M.code p) (M.init p) (M.decl p).outside) ∧
   (∃ p h, ¬ M.accepts p ∧ WellFormedText p ∧ M.rowsHold p h ∧ h.faults = false ∧ h.cpuFaults = false ∧
     ¬ AnswersCurrentB (M.execsB p h) (M.code p) h (M.decl
     p).outside) ∧
@@ -356,12 +356,14 @@ def CodeModel.NonVacuousRest (M : CodeModel) : Prop :=
       some (LineForm.atom (.alloc k size label kind purpose exec))) ∧
   (∃ p, ¬ M.accepts p ∧ ¬ WellFormedText p ∧
     ∃ c l, (c, l) ∈ entriesOfText p ∧ addrOfText p l = (placed p).length) ∧
-  (∃ p, ¬ M.accepts p ∧
+  (∃ p, ¬ M.accepts p ∧ ¬ WellFormedText p ∧
     ∃ pc k size label kind purpose layout exec, (M.code p).instr pc =
-      some (.alloc k size label kind purpose layout exec)) ∧
-  (∃ p, ¬ M.accepts p ∧ (∃ c, deviceCtx p c = true) ∧
+      some (.alloc k size label kind purpose layout exec) ∧
+      ∃ (i : Nat) (kk ss : Operand), (lineForms p)[i]? = some (LineForm.atom (.alloc kk ss label kind purpose exec))) ∧
+  (∃ p, ¬ M.accepts p ∧ ¬ WellFormedText p ∧ (∃ c, deviceCtx p c = true) ∧
     ∃ pc k size label kind purpose layout exec, (M.code p).instr pc =
-      some (.alloc k size label kind purpose layout exec)) ∧
+      some (.alloc k size label kind purpose layout exec) ∧
+      ∃ (i : Nat) (kk ss : Operand), (lineForms p)[i]? = some (LineForm.atom (.alloc kk ss label kind purpose exec))) ∧
   (∃ x : Execution, (∀ i j h e a d l w h' e', x.event i = some (.access h e a d) →
     x.event j = some (.drainDev l) → e.loc = l → e'.ctx ≠ e.ctx →
     newestDevWriteAt x.event l w j h' e' → Hb x i j ∨ Hb x j i) ∧
