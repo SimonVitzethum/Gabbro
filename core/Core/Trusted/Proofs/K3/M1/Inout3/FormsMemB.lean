@@ -309,7 +309,7 @@ theorem hb_append_iff_gen {y : Execution} (hWF : y.WellFormed)
           rw [← hevEq (show s < y.size by omega)] at hsp
           exact hnosp ⟨s, c0, d0, hsj, hsp⟩
         exact Hb.sw (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl
-          ⟨h, csh, ddsh, shpsh, c, h2, hiEv', hjEv', hbase, hgen, hij2, hnoc', hctx, hnosp'⟩))))))))))
+          ⟨h, csh, ddsh, shpsh, c, h2, hiEv', hjEv', hbase, hgen, hij2, hnoc', hctx, hnosp'⟩)))))))))
       · have hiEv' : y.event i = some (.devWrite hh e) := by
           rw [← hevEq hi]
           exact hw.1
@@ -441,7 +441,7 @@ theorem hb_append_iff_gen {y : Execution} (hWF : y.WellFormed)
           rw [hevEq (show s < y.size by omega)] at hsp
           exact hnosp ⟨s, c0, d0, hsj, hsp⟩
         exact Hb.sw (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl
-          ⟨h, csh, ddsh, shpsh, c, h2, hiEv', hjEv', hbase, hgen, hij2, hnoc', hctx, hnosp'⟩))))))))))
+          ⟨h, csh, ddsh, shpsh, c, h2, hiEv', hjEv', hbase, hgen, hij2, hnoc', hctx, hnosp'⟩)))))))))
       · have hiEv' : (Execution.ofList (evList y ++ tail) dom none).event i =
             some (.devWrite hh e) := by
           rw [hevEq hi]
