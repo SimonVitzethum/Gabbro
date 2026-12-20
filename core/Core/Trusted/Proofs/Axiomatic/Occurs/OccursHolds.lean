@@ -433,7 +433,7 @@ theorem holdsH196free : occursX.Holds 0 occursH196 45 := by
 theorem holdsHpRquar : occursX.Holds 0 occursHpR 46 := by
   refine ⟨18, ?_, ?_, ?_⟩
   · exact Hb.po ⟨by decide, _, _, rfl, rfl, rfl, rfl, rfl⟩
-  · exact Or.inr (Or.inr (Or.inr (Or.inl ⟨occursHp, rfl, rfl, rfl, rfl⟩)))
+  · exact Or.inr (Or.inr (Or.inr (Or.inl ⟨occursHp, 0, rfl, rfl, rfl, rfl⟩)))
   · intro l hsl hli hlos
     exact absurd hlos (noLosesHpR l hsl hli)
 
