@@ -25,16 +25,16 @@ theorem ends_act_facts {hw : Hw} {u v : CSys} {r : Option Step} {vv : Bool}
       (some (.act 0 r vv d cell w rd)) v) :
     (r = none ∨ (∃ q, r = some (.ask 0 q)) ∨
       (∃ m ch rel au, r = some (.send 0 m ch rel au)) ∨ r = some (.endCtx 0)) ∧
-    ((u.ctl 0).pc = 6 → (v.ctl 0).pc = 7 ∧ ∃ q, r = some (.ask 0 q) ∧ q = (u.ctl 0).reg 0) ∧
-    ((u.ctl 0).pc = 7 → (v.ctl 0).pc = 8) ∧
-    ((u.ctl 0).pc = 8 → (v.ctl 0).pc = 9) ∧
-    ((u.ctl 0).pc = 9 → ((u.ctl 0).reg 2 = 0 → (v.ctl 0).pc = 10) ∧
-      ((u.ctl 0).reg 2 ≠ 0 → (v.ctl 0).pc = 11)) ∧
-    ((u.ctl 0).pc = 10 → (v.ctl 0).pc = 10 ∧ r = some (.endCtx 0)) ∧
-    ((u.ctl 0).pc = 11 → (v.ctl 0).pc = 12) ∧
-    ((u.ctl 0).pc = 12 → (v.ctl 0).pc = 13) ∧
-    ((u.ctl 0).pc = 13 → (v.ctl 0).pc = 11) ∧
-    ((u.ctl 0).pc = 7 ∨ (u.ctl 0).pc = 11 →
+    ((u.ctl 0).pc = pEndsD.length → (v.ctl 0).pc = pEndsD.length + 1 ∧ ∃ q, r = some (.ask 0 q) ∧ q = (u.ctl 0).reg 0) ∧
+    ((u.ctl 0).pc = pEndsD.length + 1 → (v.ctl 0).pc = pEndsD.length + 2) ∧
+    ((u.ctl 0).pc = pEndsD.length + 2 → (v.ctl 0).pc = pEndsD.length + 3) ∧
+    ((u.ctl 0).pc = pEndsD.length + 3 → ((u.ctl 0).reg 2 = 0 → (v.ctl 0).pc = pEndsD.length + 4) ∧
+      ((u.ctl 0).reg 2 ≠ 0 → (v.ctl 0).pc = pEndsD.length + 5)) ∧
+    ((u.ctl 0).pc = pEndsD.length + 4 → (v.ctl 0).pc = pEndsD.length + 4 ∧ r = some (.endCtx 0)) ∧
+    ((u.ctl 0).pc = pEndsD.length + 5 → (v.ctl 0).pc = pEndsD.length + 6) ∧
+    ((u.ctl 0).pc = pEndsD.length + 6 → (v.ctl 0).pc = pEndsD.length + 7) ∧
+    ((u.ctl 0).pc = pEndsD.length + 7 → (v.ctl 0).pc = pEndsD.length + 5) ∧
+    ((u.ctl 0).pc = pEndsD.length + 1 ∨ (u.ctl 0).pc = pEndsD.length + 5 →
       (v.ctl 0).msg 1 = newestReceived u.ref 0 0) := by
   obtain ⟨hcore, -, -, hreg0, -, hphase⟩ := hu
   have hreg0A : ((u.ctl 0).atJoin (elaborateText p_ends)).reg 0 = 0 := hreg0
@@ -50,7 +50,7 @@ theorem ends_act_facts {hw : Hw} {u v : CSys} {r : Option Step} {vv : Bool}
       subst hinstr
       cases hexec
       refine ⟨Or.inr (Or.inl ⟨_, rfl⟩), fun _ => ⟨?_, ⟨_, rfl, rfl⟩⟩, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
-      · show ((u.ctl 0).atJoin (elaborateText p_ends)).pc + 1 = 7
+      · show ((u.ctl 0).atJoin (elaborateText p_ends)).pc + 1 = pEndsD.length + 1
         rw [hpcA, hpc]
       · intro hcon
         exact absurd (hpc.symm.trans hcon) (by omega)
@@ -71,13 +71,13 @@ theorem ends_act_facts {hw : Hw} {u v : CSys} {r : Option Step} {vv : Bool}
           (fun h7 => absurd (hpc.symm.trans h7) (by omega))
     · -- take at `3`
       rw [hpc, ends_instr_elab] at hinstr
-      simp only [show ¬((7 : Nat) = 6) by omega, ↓reduceIte, Option.some.injEq] at hinstr
+      simp only [show ¬(pEndsD.length + 1 = pEndsD.length) by omega, ↓reduceIte, Option.some.injEq] at hinstr
       subst hinstr
       cases hexec
       refine ⟨Or.inl rfl, ?_, fun _ => ?_, ?_, ?_, ?_, fun _ => ?_, ?_, ?_, ?_⟩
       · intro hcon
         exact absurd (hpc.symm.trans hcon) (by omega)
-      · show ((u.ctl 0).atJoin (elaborateText p_ends)).pc + 1 = 8
+      · show ((u.ctl 0).atJoin (elaborateText p_ends)).pc + 1 = pEndsD.length + 2
         rw [hpcA, hpc]
       · intro hcon
         exact absurd (hpc.symm.trans hcon) (by omega)
@@ -98,7 +98,8 @@ theorem ends_act_facts {hw : Hw} {u v : CSys} {r : Option Step} {vv : Bool}
           rw [updAtSelf, hreg0A]) (fun h7 => absurd (hpc.symm.trans h7) (by omega))
     · -- message payload at `4`
       rw [hpc, ends_instr_elab] at hinstr
-      simp only [show ¬((8 : Nat) = 6) by omega, show ¬((8 : Nat) = 7) by omega,
+      simp only [show ¬(pEndsD.length + 2 = pEndsD.length) by omega,
+        show ¬(pEndsD.length + 2 = pEndsD.length + 1) by omega,
         ↓reduceIte, Option.some.injEq] at hinstr
       subst hinstr
       cases hexec
@@ -107,7 +108,7 @@ theorem ends_act_facts {hw : Hw} {u v : CSys} {r : Option Step} {vv : Bool}
         exact absurd (hpc.symm.trans hcon) (by omega)
       · intro hcon
         exact absurd (hpc.symm.trans hcon) (by omega)
-      · show ((u.ctl 0).atJoin (elaborateText p_ends)).pc + 1 = 9
+      · show ((u.ctl 0).atJoin (elaborateText p_ends)).pc + 1 = pEndsD.length + 3
         rw [hpcA, hpc]
       · intro hcon
         exact absurd (hpc.symm.trans hcon) (by omega)
@@ -124,8 +125,9 @@ theorem ends_act_facts {hw : Hw} {u v : CSys} {r : Option Step} {vv : Bool}
           (fun h7 => absurd (hpc.symm.trans h7) (by omega))
     · -- branch at `5`
       rw [hpc, ends_instr_elab] at hinstr
-      simp only [show ¬((9 : Nat) = 6) by omega, show ¬((9 : Nat) = 7) by omega,
-        show ¬((9 : Nat) = 8) by omega, ↓reduceIte, Option.some.injEq] at hinstr
+      simp only [show ¬(pEndsD.length + 3 = pEndsD.length) by omega,
+        show ¬(pEndsD.length + 3 = pEndsD.length + 1) by omega,
+        show ¬(pEndsD.length + 3 = pEndsD.length + 2) by omega, ↓reduceIte, Option.some.injEq] at hinstr
       subst hinstr
       cases hexec with
       | branchTaken _ _ hreg =>
@@ -158,7 +160,7 @@ theorem ends_act_facts {hw : Hw} {u v : CSys} {r : Option Step} {vv : Bool}
           exact absurd (hpc.symm.trans hcon) (by omega)
         · intro hcon
           exact absurd (hpc.symm.trans hcon) (by omega)
-        · show ((u.ctl 0).atJoin (elaborateText p_ends)).pc + 1 = 10
+        · show ((u.ctl 0).atJoin (elaborateText p_ends)).pc + 1 = pEndsD.length + 4
           rw [hpcA, hpc]
         · intro hne
           exact absurd hreg20 hne
@@ -174,8 +176,10 @@ theorem ends_act_facts {hw : Hw} {u v : CSys} {r : Option Step} {vv : Bool}
           exact hcon.elim (fun h3 => absurd (hpc.symm.trans h3) (by omega)) (fun h7 => absurd (hpc.symm.trans h7) (by omega))
     · -- stop at `6`
       rw [hpc, ends_instr_elab] at hinstr
-      simp only [show ¬((10 : Nat) = 6) by omega, show ¬((10 : Nat) = 7) by omega,
-        show ¬((10 : Nat) = 8) by omega, show ¬((10 : Nat) = 9) by omega, ↓reduceIte,
+      simp only [show ¬(pEndsD.length + 4 = pEndsD.length) by omega,
+        show ¬(pEndsD.length + 4 = pEndsD.length + 1) by omega,
+        show ¬(pEndsD.length + 4 = pEndsD.length + 2) by omega,
+        show ¬(pEndsD.length + 4 = pEndsD.length + 3) by omega, ↓reduceIte,
         Option.some.injEq] at hinstr
       subst hinstr
       cases hexec
@@ -200,9 +204,10 @@ theorem ends_act_facts {hw : Hw} {u v : CSys} {r : Option Step} {vv : Bool}
           (fun h7 => absurd (hpc.symm.trans h7) (by omega))
     · -- loop take at `7`
       rw [hpc, ends_instr_elab] at hinstr
-      simp only [show ¬((11 : Nat) = 6) by omega, show ¬((11 : Nat) = 7) by omega,
-        show ¬((11 : Nat) = 8) by omega, show ¬((11 : Nat) = 9) by omega,
-        show ¬((11 : Nat) = 10) by omega, ↓reduceIte, Option.some.injEq] at hinstr
+      simp only [show ¬(pEndsD.length + 5 = pEndsD.length) by omega,
+        show ¬(pEndsD.length + 5 = pEndsD.length + 1) by omega,
+        show ¬(pEndsD.length + 5 = pEndsD.length + 2) by omega, show ¬(pEndsD.length + 5 = pEndsD.length + 3) by omega,
+        show ¬(pEndsD.length + 5 = pEndsD.length + 4) by omega, ↓reduceIte, Option.some.injEq] at hinstr
       subst hinstr
       cases hexec
       refine ⟨Or.inl rfl, ?_, ?_, ?_, ?_, ?_, fun _ => ?_, ?_, ?_, ?_⟩
@@ -216,7 +221,7 @@ theorem ends_act_facts {hw : Hw} {u v : CSys} {r : Option Step} {vv : Bool}
         exact absurd (hpc.symm.trans hcon) (by omega)
       · intro hcon
         exact absurd (hpc.symm.trans hcon) (by omega)
-      · show ((u.ctl 0).atJoin (elaborateText p_ends)).pc + 1 = 12
+      · show ((u.ctl 0).atJoin (elaborateText p_ends)).pc + 1 = pEndsD.length + 6
         rw [hpcA, hpc]
       · intro hcon
         exact absurd (hpc.symm.trans hcon) (by omega)
@@ -229,9 +234,11 @@ theorem ends_act_facts {hw : Hw} {u v : CSys} {r : Option Step} {vv : Bool}
           rw [updAtSelf, hreg0A])
     · -- send at `8`
       rw [hpc, ends_instr_elab] at hinstr
-      simp only [show ¬((12 : Nat) = 6) by omega, show ¬((12 : Nat) = 7) by omega,
-        show ¬((12 : Nat) = 8) by omega, show ¬((12 : Nat) = 9) by omega,
-        show ¬((12 : Nat) = 10) by omega, show ¬((12 : Nat) = 11) by omega, ↓reduceIte,
+      simp only [show ¬(pEndsD.length + 6 = pEndsD.length) by omega,
+        show ¬(pEndsD.length + 6 = pEndsD.length + 1) by omega,
+        show ¬(pEndsD.length + 6 = pEndsD.length + 2) by omega, show ¬(pEndsD.length + 6 = pEndsD.length + 3) by omega,
+        show ¬(pEndsD.length + 6 = pEndsD.length + 4) by omega,
+        show ¬(pEndsD.length + 6 = pEndsD.length + 5) by omega, ↓reduceIte,
         Option.some.injEq] at hinstr
       subst hinstr
       cases hexec
@@ -249,7 +256,7 @@ theorem ends_act_facts {hw : Hw} {u v : CSys} {r : Option Step} {vv : Bool}
         exact absurd (hpc.symm.trans hcon) (by omega)
       · intro hcon
         exact absurd (hpc.symm.trans hcon) (by omega)
-      · show ((u.ctl 0).atJoin (elaborateText p_ends)).pc + 1 = 13
+      · show ((u.ctl 0).atJoin (elaborateText p_ends)).pc + 1 = pEndsD.length + 7
         rw [hpcA, hpc]
       · intro hcon
         exact absurd (hpc.symm.trans hcon) (by omega)
@@ -258,10 +265,11 @@ theorem ends_act_facts {hw : Hw} {u v : CSys} {r : Option Step} {vv : Bool}
           (fun h7 => absurd (hpc.symm.trans h7) (by omega))
     · -- jump at `9`
       rw [hpc, ends_instr_elab] at hinstr
-      simp only [show ¬((13 : Nat) = 6) by omega, show ¬((13 : Nat) = 7) by omega,
-        show ¬((13 : Nat) = 8) by omega, show ¬((13 : Nat) = 9) by omega,
-        show ¬((13 : Nat) = 10) by omega, show ¬((13 : Nat) = 11) by omega,
-        show ¬((13 : Nat) = 12) by omega, ↓reduceIte, Option.some.injEq] at hinstr
+      simp only [show ¬(pEndsD.length + 7 = pEndsD.length) by omega,
+        show ¬(pEndsD.length + 7 = pEndsD.length + 1) by omega,
+        show ¬(pEndsD.length + 7 = pEndsD.length + 2) by omega, show ¬(pEndsD.length + 7 = pEndsD.length + 3) by omega,
+        show ¬(pEndsD.length + 7 = pEndsD.length + 4) by omega, show ¬(pEndsD.length + 7 = pEndsD.length + 5) by omega,
+        show ¬(pEndsD.length + 7 = pEndsD.length + 6) by omega, ↓reduceIte, Option.some.injEq] at hinstr
       subst hinstr
       cases hexec
       refine ⟨Or.inl rfl, ?_, ?_, ?_, ?_, ?_, ?_, ?_, fun _ => ?_, ?_⟩
@@ -441,15 +449,15 @@ theorem recvsBy_append (h : List Choice) (ch : Choice) (c : Ctx) (q : Nat) :
     an end witness exactly when the segment state has ended. -/
 def EndsSegInv (u0 : CSys) (h : List Choice) : Prop :=
   InvEnds (lastState u0 (beforeHw h)) ∧
-  (((lastState u0 (beforeHw h)).ctl 0).pc = 6 → actsCount 0 (beforeHw h) = 0) ∧
-  (((lastState u0 (beforeHw h)).ctl 0).pc = 7 → actsCount 0 (beforeHw h) ≤ 1) ∧
-  (((lastState u0 (beforeHw h)).ctl 0).pc = 8 → actsCount 0 (beforeHw h) ≤ 2) ∧
-  (((lastState u0 (beforeHw h)).ctl 0).pc = 9 → actsCount 0 (beforeHw h) ≤ 3) ∧
-  (((lastState u0 (beforeHw h)).ctl 0).pc = 10 ∧
+  (((lastState u0 (beforeHw h)).ctl 0).pc = pEndsD.length → actsCount 0 (beforeHw h) = 0) ∧
+  (((lastState u0 (beforeHw h)).ctl 0).pc = pEndsD.length + 1 → actsCount 0 (beforeHw h) ≤ 1) ∧
+  (((lastState u0 (beforeHw h)).ctl 0).pc = pEndsD.length + 2 → actsCount 0 (beforeHw h) ≤ 2) ∧
+  (((lastState u0 (beforeHw h)).ctl 0).pc = pEndsD.length + 3 → actsCount 0 (beforeHw h) ≤ 3) ∧
+  (((lastState u0 (beforeHw h)).ctl 0).pc = pEndsD.length + 4 ∧
       (lastState u0 (beforeHw h)).ref.ended 0 = false → actsCount 0 (beforeHw h) ≤ 4) ∧
-  (((lastState u0 (beforeHw h)).ctl 0).pc = 10 ∧
+  (((lastState u0 (beforeHw h)).ctl 0).pc = pEndsD.length + 4 ∧
       (lastState u0 (beforeHw h)).ref.ended 0 = true → actsCount 0 (beforeHw h) ≤ 5) ∧
-  (((lastState u0 (beforeHw h)).ctl 0).pc = 6 →
+  (((lastState u0 (beforeHw h)).ctl 0).pc = pEndsD.length →
     newestReceived (lastState u0 (beforeHw h)).ref 0 0 = none ∧
       asksBy 0 0 (beforeHw h) = 0) ∧
   ((lastState u0 (beforeHw h)).ref.ended 0 = true →
