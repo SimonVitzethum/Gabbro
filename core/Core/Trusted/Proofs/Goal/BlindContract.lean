@@ -55,10 +55,19 @@ theorem blindContractRefuser_erfuellbar : ∃ (M : CodeModel) (p : String),
     accepts := fun _ => false, siteOf := fun _ _ => none,
     srules := ⟨fun _ => [""], fun _ => []⟩ } with hMdef
   set P : String :=
-      "declare row 3\n" ++ "declare row 5\n" ++ "declare row 7\n" ++
-      "declare row 12\n" ++ "declare row 15\n" ++ "declare row 18\n" ++
-      "declare row 19\n" ++ "declare row 24\n" ++ "declare row 25\n" ++
-      "declare row 26\n" ++ "declare row 27\n" ++ "declare label 0 1\n" with hPdef
+"declare row 3
+declare row 5
+declare row 7
+declare row 12
+declare row 15
+declare row 18
+declare row 19
+declare row 24
+declare row 25
+declare row 26
+declare row 27
+declare label 0 1
+" with hPdef
   have hdecls : declsOf P =
       [some (DeclLine.row 3), some (DeclLine.row 5), some (DeclLine.row 7),
         some (DeclLine.row 12), some (DeclLine.row 15), some (DeclLine.row 18),
