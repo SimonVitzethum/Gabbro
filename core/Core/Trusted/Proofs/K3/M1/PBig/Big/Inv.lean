@@ -202,6 +202,7 @@ structure PBigInv (u : CSys) : Prop where
   failCase : PBigFailAt ((u.ctl 0).pc) u
   shapeLab : u.ref.shapeLab = 0
   devPending : u.ref.devPending = []
+  creator0 : ∀ b cell, u.ref.cells b = some cell → u.ref.creator b cell.gen = 0
 
 /-- A tick changes none of the reference fields the invariant reads. -/
 theorem tick_fields {s : State} {c : Ctx} {d : Nat} {rd : Bool} :
@@ -225,6 +226,20 @@ theorem tick_fields {s : State} {c : Ctx} {d : Nat} {rd : Bool} :
     (Step.apply s (.tick c d rd)).durRegion = s.durRegion ∧
     (Step.apply s (.tick c d rd)).shapeLab = s.shapeLab :=
   ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
+
+/-- The creator field is kept by a step that does not change it and whose cells are
+    generations of the cells before it. -/
+theorem creator0_apply {s : State}
+    (h0 : ∀ b cell, s.cells b = some cell → s.creator b cell.gen = 0) {st : Step}
+    (hcr : (Step.apply s st).creator = s.creator)
+    (hcell : ∀ b cell, (Step.apply s st).cells b = some cell →
+      ∃ cell', s.cells b = some cell' ∧ cell'.gen = cell.gen) :
+    ∀ b cell, (Step.apply s st).cells b = some cell →
+      (Step.apply s st).creator b cell.gen = 0 := by
+  intro b cell hb
+  obtain ⟨cell', hb', hgen⟩ := hcell b cell hb
+  rw [hcr, hgen]
+  exact h0 b cell' hb'
 
 /-- A transient run changes none of the reference fields the invariant reads. -/
 theorem spec_fields {s : State} {c : Ctx} {pc n cell w ds : Nat} {sc : List TChoice} :
@@ -309,7 +324,7 @@ theorem pBigInv_init {M : CodeModel} (hM : M.elaborate = elaborateText) :
   have hpc3 : ((codeInit (elaborateText p_big) (domainsOfText p_big) none).ctl 0).pc = pBigBase :=
     hpcAll 0
   refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_,
-    ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+    ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · intro c
     rfl
   · refine ⟨fun c _ => rfl, fun _ => rfl, ?_⟩
@@ -468,4 +483,6 @@ theorem pBigInv_init {M : CodeModel} (hM : M.elaborate = elaborateText) :
 
   · rfl
   · rfl
+  · intro b cell hb
+    cases hb
 end Gabbro.Core.Goal.M1

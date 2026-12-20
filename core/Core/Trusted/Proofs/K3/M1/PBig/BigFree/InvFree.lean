@@ -146,6 +146,7 @@ structure PBigInvFree (u : CSys) : Prop where
   failCase : PBigFailAt ((u.ctl 0).pc) u
   shapeLab : u.ref.shapeLab = 0
   devPending : u.ref.devPending = []
+  creator0 : ∀ b cell, u.ref.cells b = some cell → u.ref.creator b cell.gen = 0
 
 /-- A canonical invariant state satisfies the free invariant. -/
 theorem pBigInvFree_of_inv {u : CSys} (hu : PBigInv u) : PBigInvFree u :=
@@ -154,7 +155,7 @@ theorem pBigInvFree_of_inv {u : CSys} (hu : PBigInv u) : PBigInvFree u :=
     ⟨fun h => hu.reg0.1 (Or.inr h), hu.reg0.2.1, hu.reg0.2.2⟩, hu.regVals, hu.capLive1, hu.capDistinct,
     hu.content, hu.marked, hu.askedCount, hu.noncesWeak, hu.noncesStrict, hu.keysUsedWeak,
     hu.keysUsedStrict, hu.keysOnceWeak, hu.keysOnceStrict, hu.ticketLocks, hu.received,
-    hu.msgFacts, hu.failCase, hu.shapeLab, hu.devPending⟩
+    hu.msgFacts, hu.failCase, hu.shapeLab, hu.devPending, hu.creator0⟩
 
 /-- A free invariant state at a program counter beyond the entry segment satisfies
     the canonical invariant: the dropped disjunct is false there. -/
@@ -169,7 +170,7 @@ theorem pBigInv_of_invFree {u : CSys} (hpc : pBigBase + 5 ≤ (u.ctl 0).pc)
       · exact hu.reg0.1 (Or.inr h), hu.reg0.2.1, hu.reg0.2.2⟩, hu.regVals, hu.capLive1, hu.capDistinct,
     hu.content, hu.marked, hu.askedCount, hu.noncesWeak, hu.noncesStrict, hu.keysUsedWeak,
     hu.keysUsedStrict, hu.keysOnceWeak, hu.keysOnceStrict, hu.ticketLocks, hu.received,
-    hu.msgFacts, hu.failCase, hu.shapeLab, hu.devPending⟩
+    hu.msgFacts, hu.failCase, hu.shapeLab, hu.devPending, hu.creator0⟩
 
 /-- The invariant reads only the reference state and the control, not the
     microarchitectural state or the timeline: it transports across a system with the
@@ -184,7 +185,7 @@ theorem pBigInvFree_same_ref_ctl {u v : CSys} (hu : PBigInvFree u) (href : v.ref
       hu.support, hu.durRegion, hu.labs, hu.rel, hu.reg0, hu.regVals, hu.capLive1, hu.capDistinct,
       hu.content, hu.marked, hu.askedCount, hu.noncesWeak, hu.noncesStrict, hu.keysUsedWeak,
       hu.keysUsedStrict, hu.keysOnceWeak, hu.keysOnceStrict, hu.ticketLocks, hu.received,
-      hu.msgFacts, hu.failCase, hu.shapeLab, hu.devPending⟩
+      hu.msgFacts, hu.failCase, hu.shapeLab, hu.devPending, hu.creator0⟩
 
 /-- A started context of a free invariant state is context `0`. -/
 theorem pBig_ctx_eq_zero_free {u : CSys} (hu : PBigInvFree u) {c : Ctx}
@@ -218,7 +219,7 @@ theorem pBigInvFree_init {M : CodeModel} (hM : M.elaborate = elaborateText)
     exact hdomains c
   have hticket0 : s.ticket 0 0 = none := congrFun (congrFun hticket 0) 0
   refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_,
-    ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+    ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · intro c
     exact congrFun hstarted c
   · refine ⟨fun c _ => congrFun hended c, fun _ => congrFun hended 0, ?_⟩
@@ -394,5 +395,8 @@ theorem pBigInvFree_init {M : CodeModel} (hM : M.elaborate = elaborateText)
       fun h => absurd h (by omega)⟩
   · exact hshapeLab
   · exact hdevPending
+  · intro b cell hb
+    rw [hcells] at hb
+    cases hb
 
 end Gabbro.Core.Goal.M1
