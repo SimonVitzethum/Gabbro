@@ -2,11 +2,8 @@ module
 
 public import Core.Trusted.Proofs.Ideal.LawfulS
 
-/- Transport of one S step across `equivS`: case analysis on the step, the same step rebuilt from
-   the equivalent state (sampling and transient hypotheses by the congruence lemmas of `LawfulS`,
-   drains and calls by `drainAll_congr`/`callState_equiv`), and the successors related componentwise
-   (the stale list as a multiset; a locked instruction's prepended entries and a fence's marking map
-   preserve it). -/
+/- Transport of one S step across `equivS`: the same step rebuilt from the equivalent state
+   (congruence lemmas of `LawfulS`), successors related componentwise. -/
 
 @[expose] public section
 
@@ -133,6 +130,7 @@ theorem sstep_transport {img : SImage} {os : Os} {hw : SHw} {a b : SState} (h : 
       refine ⟨_, _, rfl, SStep.evictTorn hgate, hthr.symm, hmem.symm, ?_, hstart.symm, hquot.symm,
         hflush.symm, hmapped.symm, hoffer.symm, hhist.symm, hstopping.symm, hstale.symm⟩
       funext x
+      dsimp only []
       split
       · exact congrFun hmem.symm x
       · exact congrFun hdur.symm x
@@ -357,10 +355,11 @@ theorem sstep_transport {img : SImage} {os : Os} {hw : SHw} {a b : SState} (h : 
       refine ⟨_, _, rfl, SStep.flushTorn hgate (by rwa [hflush] at hmem2), hthr.symm, hmem.symm, ?_,
         hstart.symm, hquot.symm, ?_, hmapped.symm, hoffer.symm, hhist.symm, hstopping.symm, hstale.symm⟩
       · funext x
+        dsimp only []
         split
         · exact congrFun hmem.symm x
         · exact congrFun hdur.symm x
-      · exact congrArg (·.erase (_, _)) hflush.symm
+      · rw [← hflush]
   | wait hk hdone hcode hblocks hblocked hstopn =>
       refine ⟨_, _, rfl, SStep.wait (by rw [← congrFun hthr _]; exact hk) hdone hcode hblocks hblocked
         (by rwa [hstopping] at hstopn), ?_⟩
