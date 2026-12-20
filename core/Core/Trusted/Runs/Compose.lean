@@ -151,7 +151,7 @@ def ExpectedSend (w : Wiring) (codes : Nat → Code) (state : Nat → (Nat → C
     crashes a program. -/
 def Broken (w : Wiring) (n : Nat) (state : Nat → (Nat → CSys) × Buffer)
     (label : Nat → Nat → Option CEv) (t : Nat) : Prop :=
-  ∃ k, k < n ∧ (label t k = some (.env .crash) ∨
+  ∃ k, k < n ∧ (label t k = some (.env .crash) ∨ label t k = some (.env .crashWarm) ∨
     ∃ kk j c m, (kk, j, c, m) ∈ (state t).2 ∧ (state (t + 1)).2 = (state t).2.erase (kk, j, c, m) ∧
       (state (t + 1)).1 = (state t).1)
 /-- The buffer is fair, per message in flight and per occurrence: for the `i`-th occurrence
@@ -170,7 +170,8 @@ def Broken (w : Wiring) (n : Nat) (state : Nat → (Nat → CSys) × Buffer)
 def BufferFair (state : Nat → (Nat → CSys) × Buffer)
     (label : Nat → Nat → Option CEv) : Prop :=
   ∀ t k j c m i, i < (state t).2.count (k, j, c, m) →
-    (∃ s, t ≤ s ∧ (label s k = some (.env .crash) ∨ label s j = some (.env .crash))) ∨
+    (∃ s, t ≤ s ∧ (label s k = some (.env .crash) ∨ label s k = some (.env .crashWarm) ∨
+      label s j = some (.env .crash) ∨ label s j = some (.env .crashWarm))) ∨
     (∃ s, t ≤ s ∧ (state (s + 1)).2.count (k, j, c, m) < (state s).2.count (k, j, c, m) ∧
       (¬ ∃ m', label s j = some (.env (.recv c m')) ∧ m'.qid = m.qid ∧
         m'.payload = m.payload ∧ (state (s + 1)).2 = (state s).2.erase (k, j, c, m)) ∧
@@ -251,18 +252,21 @@ def SystemKept (codes : Nat → Code) (decls : Nat → Decl) (hws : Nat → Hw) 
       Flows m.label ((decls j).qlabel m.qid)) ∧
     (∀ l ∈ w, (hws l.a).authenticLink = true → (hws l.b).authenticLink = true →
       ∀ q ts t0 t, (decls l.a).session l.ch₁ = some (q, false, ts) → t0 ≤ t →
-      (t0 = 0 ∨ ∃ sa sb, sa < t0 ∧ sb < t0 ∧ label sa l.a = some (.env .crash) ∧
-        label sb l.b = some (.env .crash) ∧ ∀ s, Nat.max sa sb ≤ s → s < t0 → linkStep l (label s) = []) →
+      (t0 = 0 ∨ ∃ sa sb, sa < t0 ∧ sb < t0 ∧ (label sa l.a = some (.env .crash) ∨
+        label sa l.a = some (.env .crashWarm)) ∧
+        (label sb l.b = some (.env .crash) ∨ label sb l.b = some (.env .crashWarm)) ∧
+          ∀ s, Nat.max sa sb ≤ s → s < t0 → linkStep l (label s) = []) →
       (∀ x ∈ (state t0).2, ¬ (x.2.1 = l.b ∧ x.2.2.1 = l.c₂ ∧ x.2.2.2.qid = l.q₂) ∧
         ¬ (x.2.1 = l.a ∧ x.2.2.1 = l.c₁ ∧ x.2.2.2.qid = l.q₁)) →
-      (∀ s, t0 ≤ s → s < t → label s l.a ≠ some (.env .crash) ∧ label s l.b ≠ some (.env .crash)) →
+      (∀ s, t0 ≤ s → s < t → label s l.a ≠ some (.env .crash) ∧ label s l.a ≠ some (.env .crashWarm) ∧
+        label s l.b ≠ some (.env .crash) ∧ label s l.b ≠ some (.env .crashWarm)) →
       walksSession ts 0 ((linkTrace l label t).drop (linkTrace l label t0).length) = true) ∧
     (w.Ranked → SystemFair codes decls hws n w state label →
       ¬ ∃ (t₀ : Nat) (g : List (Nat × Ctx)), g ≠ [] ∧
-        (∀ s, t₀ ≤ s → ∀ p ∈ g, label s p.1 ≠ some (.env .crash)) ∧
+        (∀ s, t₀ ≤ s → ∀ p ∈ g, label s p.1 ≠ some (.env .crash) ∧ label s p.1 ≠ some (.env .crashWarm)) ∧
         (∀ t k j c m, (∃ p ∈ g, p.1 = j ∧ p.2 = c) →
           ExpectedSend w codes state label t₀ t k j c m →
-          (∀ s, t ≤ s → label s k ≠ some (.env .crash)) ∧
+          (∀ s, t ≤ s → label s k ≠ some (.env .crash) ∧ label s k ≠ some (.env .crashWarm)) ∧
           (∀ s, t + 1 ≤ s →
             (state (s + 1)).2.count (k, j, c, m) ≤
               (state (t + 1)).2.count (k, j, c, m) - 1 - (state t).2.count (k, j, c, m) →

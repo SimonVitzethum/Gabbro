@@ -36,6 +36,7 @@ def Ev.acts : Ev → Bool
   | .fault .. => false
   | .glitch .. => false
   | .crash => false
+  | .crashWarm => false
   | e => !e.timing
 
 /-- Context `c` acts in event `i`: an action of `c` (`Ev.acts`). -/
@@ -66,20 +67,23 @@ def Execution.AdvancesIn (x : Execution) (outside : Ctx → Bool) (c i : Nat) : 
     begins with, or a spawn of it comes after the last crash. A context started is owed progress whether or not
     it has acted yet. -/
 def Execution.StartedThisStart (x : Execution) (c : Ctx) : Prop :=
-  c = 0 ∨ ∃ i c0 d, x.event i = some (.spawn c0 c d) ∧ ∀ k, i < k → x.event k ≠ some .crash
+  c = 0 ∨ ∃ i c0 d, x.event i = some (.spawn c0 c d) ∧ ∀ k,
+    i < k → x.event k ≠ some .crash ∧ x.event k ≠ some .crashWarm
 
 /-- The domain of context `c` at its last action in `y`, which lies after the last crash, is `d`. -/
 def Execution.LastDomain (y : Execution) (c : Ctx) (d : Nat) : Prop :=
-  ∃ i, y.ActsIn c i ∧ (∀ k, i < k → y.event k ≠ some .crash) ∧ (∀ j, i < j → ¬ y.ActsIn c j) ∧ y.DomainAt c i d
+  ∃ i, y.ActsIn c i ∧ (∀ k, i < k → y.event k ≠ some .crash ∧
+    y.event k ≠ some .crashWarm) ∧ (∀ j, i < j → ¬ y.ActsIn c j) ∧ y.DomainAt c i d
 
 /-- The domain of context `c` in `y` is `d`: its domain at its last action since the last crash, or, when it
     has not acted since, the domain it was started in (by its last spawn since the crash, or its starting domain
     for context `0` when no spawn of it came since). -/
 def Execution.CurrentDomain (y : Execution) (c : Ctx) (d : Nat) : Prop :=
-  y.LastDomain c d ∨ ((∀ i, y.ActsIn c i → ∃ k, i < k ∧ y.event k = some .crash) ∧
-    ((∃ i c0, y.event i = some (.spawn c0 c d) ∧ (∀ k, i < k → y.event k ≠ some .crash) ∧
+  y.LastDomain c d ∨ ((∀ i, y.ActsIn c i → ∃ k, i < k ∧ (y.event k = some .crash ∨ y.event k = some .crashWarm)) ∧
+    ((∃ i c0, y.event i = some (.spawn c0 c d) ∧ (∀ k, i < k → y.event k ≠ some .crash ∧ y.event k ≠ some .crashWarm) ∧
         ∀ j c1 d', i < j → y.event j ≠ some (.spawn c1 c d')) ∨
-      (c = 0 ∧ (∀ i c0 d', y.event i = some (.spawn c0 c d') → ∃ k, i < k ∧ y.event k = some .crash) ∧
+      (c = 0 ∧ (∀ i c0 d', y.event i = some (.spawn c0 c d') → ∃ k, i < k ∧
+        (y.event k = some .crash ∨ y.event k = some .crashWarm)) ∧
         y.domain0 c = d)))
 
 /-- The event ends a step of A: the tick of an instruction, or an event of the outside or of the hardware,
@@ -101,7 +105,7 @@ def chainSteps (xs : Nat → Execution) (outside : Ctx → Bool) (a b : Nat) : N
     before a crash (as A's `ended`, which both set). -/
 def Execution.NotEnded (y : Execution) (c : Ctx) : Prop :=
   ∀ i, (y.event i = some (.endCtx c) ∨ ∃ c₀ hs, y.event i = some (.preempt c₀ c hs)) →
-    ∃ k, i < k ∧ y.event k = some .crash
+    ∃ k, i < k ∧ (y.event k = some .crash ∨ y.event k = some .crashWarm)
 
 /-- An infinite chain in `E`: each execution extends the one before by exactly one event. -/
 def ChainB (E : Execution → Prop) (xs : Nat → Execution) : Prop :=
@@ -144,8 +148,9 @@ inductive Execution.WaitingB (x : Execution) (code : Code) (hw : Hw) (device : C
   | answer {c : Ctx} {evs : List (Nat × Ev)} {u : TCtl} {m q : Reg} :
       x.NotEnded c → x.EventsOf c evs → Visits x code hw c (TCtl.init code c) evs u [] → u.owed = none →
       code.instr u.pc = some (.take m q) →
-      (∃ i, x.event i = some (.ask c (u.reg q)) ∧ ∀ k, i < k → x.event k ≠ some .crash) →
-      (∀ j msg, x.event j = some (.recv c msg) → msg.qid = u.reg q → (∃ k, j < k ∧ x.event k = some .crash) ∨
+      (∃ i, x.event i = some (.ask c (u.reg q)) ∧ ∀ k, i < k → x.event k ≠ some .crash ∧ x.event k ≠ some .crashWarm) →
+      (∀ j msg, x.event j = some (.recv c msg) → msg.qid = u.reg q → (∃ k,
+        j < k ∧ (x.event k = some .crash ∨ x.event k = some .crashWarm)) ∨
         ∃ j' msg', u.msg m = some (j', msg') ∧ msg'.qid = u.reg q ∧ (j' = j ∨ Hb x j j')) →
       (∀ j' msg', u.msg m = some (j', msg') → msg'.qid = u.reg q →
         ∃ i, j' < i ∧ x.event i = some (.ask c (u.reg q))) →
@@ -154,13 +159,13 @@ inductive Execution.WaitingB (x : Execution) (code : Code) (hw : Hw) (device : C
       x.NotEnded c → x.EventsOf c evs → Visits x code hw c (TCtl.init code c) evs u [] → u.owed = none →
       code.instr u.pc = some (.lock lk rank) →
       (∃ a r, x.event a = some (.lockAcquire d lk r) ∧ ∀ b, a < b → x.event b ≠ some (.lockRelease d lk) ∧
-        x.event b ≠ some .crash) →
+        x.event b ≠ some .crash ∧ x.event b ≠ some .crashWarm) →
       x.WaitingB code hw device d → x.WaitingB code hw device c
   | join {c : Ctx} {evs : List (Nat × Ev)} {u : TCtl} {r : Reg} :
       x.NotEnded c → x.EventsOf c evs → Visits x code hw c (TCtl.init code c) evs u [] → u.owed = none →
       code.instr u.pc = some (.join r) →
       (∀ e, (x.event e = some (.endCtx (u.reg r)) ∨ ∃ c₀ hs, x.event e = some (.preempt c₀ (u.reg r) hs)) →
-        ∃ k, e < k ∧ x.event k = some .crash) →
+        ∃ k, e < k ∧ (x.event k = some .crash ∨ x.event k = some .crashWarm)) →
       x.WaitingB code hw device (u.reg r) → x.WaitingB code hw device c
   | poll {c d : Ctx} {evs : List (Nat × Ev)} {u : TCtl} {r k off : Reg} {order : Order} {ty width : Nat} {h : Handle} :
       x.NotEnded c → x.EventsOf c evs → Visits x code hw c (TCtl.init code c) evs u [] → u.owed = none →
@@ -168,7 +173,7 @@ inductive Execution.WaitingB (x : Execution) (code : Code) (hw : Hw) (device : C
       u.cap k ∈ x.heldList c x.size →
       h ∈ x.heldList d x.size → h.write = true → h.base = (u.cap k).base → h.gen = (u.cap k).gen →
       (∃ n size owner label kind purpose, x.Created n h.base size h.gen owner label kind purpose ∧ u.reg off < size ∧
-        (∀ f, x.Ends f h.base h.gen → f < n) ∧ (∀ k, x.event k = some .crash → k < n)) →
+        (∀ f, x.Ends f h.base h.gen → f < n) ∧ (∀ k, (x.event k = some .crash ∨ x.event k = some .crashWarm) → k < n)) →
       x.WaitingB code hw device d →
       x.WaitingB code hw device c
   | pollAsked {c d : Ctx} {evs evs' : List (Nat × Ev)} {u u' : TCtl} {r k off : Reg} {order : Order} {ty width : Nat}
@@ -178,13 +183,14 @@ inductive Execution.WaitingB (x : Execution) (code : Code) (hw : Hw) (device : C
       u.cap k ∈ x.heldList c x.size →
       h ∈ x.heldList d x.size → h.write = true → h.base = (u.cap k).base → h.gen = (u.cap k).gen →
       (∃ n size owner label kind purpose, x.Created n h.base size h.gen owner label kind purpose ∧ u.reg off < size ∧
-        (∀ f, x.Ends f h.base h.gen → f < n) ∧ (∀ k, x.event k = some .crash → k < n)) →
+        (∀ f, x.Ends f h.base h.gen → f < n) ∧ (∀ k, (x.event k = some .crash ∨ x.event k = some .crashWarm) → k < n)) →
       x.NotEnded d → x.StartedThisStart d → x.EventsOf d evs' →
       Visits x code hw d (TCtl.init code d) evs' u' [] → u'.owed = none →
       code.instr u'.pc = some (.take tm tq) →
-      (∃ i, x.event i = some (.ask d (u'.reg tq)) ∧ ∀ k, i < k → x.event k ≠ some .crash) →
+      (∃ i, x.event i = some (.ask d (u'.reg tq)) ∧ ∀ k, i < k →
+        x.event k ≠ some .crash ∧ x.event k ≠ some .crashWarm) →
       (∀ j msg, x.event j = some (.recv d msg) → msg.qid = u'.reg tq →
-        (∃ k, j < k ∧ x.event k = some .crash) ∨
+        (∃ k, j < k ∧ (x.event k = some .crash ∨ x.event k = some .crashWarm)) ∨
         ∃ j' msg', u'.msg tm = some (j', msg') ∧ msg'.qid = u'.reg tq ∧ (j' = j ∨ Hb x j j')) →
       (∀ j' msg', u'.msg tm = some (j', msg') → msg'.qid = u'.reg tq →
         ∃ i, j' < i ∧ x.event i = some (.ask d (u'.reg tq))) →
@@ -209,15 +215,19 @@ inductive Execution.WaitingB (x : Execution) (code : Code) (hw : Hw) (device : C
     is owed per start. -/
 def ProgressesB (E : Execution → Prop) (code : Code) (hw : Hw) (outside device : Ctx → Bool) : Prop :=
   (∀ x, E x → ∀ c, outside c = false → x.StartedThisStart c → ∀ y, E y → x.Extends y →
-    (∀ i, x.size ≤ i → y.event i ≠ some .crash) → y.NotEnded c → y.WaitingB code hw device c ∨
-    ∃ z, E z ∧ y.Extends z ∧ (∀ i, y.size ≤ i → z.event i ≠ some .crash ∧ (∀ l v, z.event i ≠ some (.fault l v)) ∧
+    (∀ i, x.size ≤ i → y.event i ≠ some .crash ∧ y.event i ≠ some .crashWarm) →
+      y.NotEnded c → y.WaitingB code hw device c ∨
+    ∃ z, E z ∧ y.Extends z ∧ (∀ i, y.size ≤ i → z.event i ≠ some .crash ∧
+      z.event i ≠ some .crashWarm ∧ (∀ l v, z.event i ≠ some (.fault l v)) ∧
       ∀ c' pc r v h, z.event i ≠ some (.glitch c' pc r v h)) ∧ ∃ i, y.size ≤ i ∧ z.AdvancesIn (fun d => outside d &&
         !device d) c i) ∧
   ∀ xs, ChainB E xs → FairChainB E xs → (∃ N, ∀ m, N ≤ m → (∀ l v, chainEvent xs m ≠ some (.fault l v)) ∧
-    (∀ c pc r v h, chainEvent xs m ≠ some (.glitch c pc r v h)) ∧ chainEvent xs m ≠ some .crash) → ∀ n c, outside c =
+    (∀ c pc r v h, chainEvent xs m ≠ some (.glitch c pc r v h)) ∧
+      chainEvent xs m ≠ some .crash ∧ chainEvent xs m ≠ some .crashWarm) → ∀ n c, outside c =
       false → (xs n).StartedThisStart c → (xs n).NotEnded c →
     ∃ m, n ≤ m ∧ ((xs (m + 1)).AdvancesIn (fun d => outside d && !device d) c (xs m).size ∨
-      (xs m).WaitingB code hw device c ∨ ¬ (xs m).NotEnded c ∨ ∃ t, n ≤ t ∧ t ≤ m ∧ chainEvent xs t = some .crash)
+      (xs m).WaitingB code hw device c ∨ ¬ (xs m).NotEnded c ∨ ∃ t, n ≤ t ∧ t ≤ m ∧
+        (chainEvent xs t = some .crash ∨ chainEvent xs t = some .crashWarm))
 
 /-- Availability in B, counted in steps of A, as A's `SharesKept` and S's `SharesKept`: a context started
     since the last crash in a domain with share `n > 0` extends by at most `n` steps to a synchronising
@@ -230,20 +240,22 @@ def SharesKeptB (E : Execution → Prop) (code : Code) (hw : Hw) (outside device
   :
     Prop :=
   (∀ x, E x → ∀ c d n, outside c = false → share d = some n → 0 < n → x.StartedThisStart c →
-    ∀ y, E y → x.Extends y → (∀ i, x.size ≤ i → y.event i ≠ some .crash) → y.NotEnded c → y.CurrentDomain c d →
+    ∀ y, E y → x.Extends y → (∀ i, x.size ≤ i → y.event i ≠ some .crash ∧
+      y.event i ≠ some .crashWarm) → y.NotEnded c → y.CurrentDomain c d →
     y.WaitingB code hw device c ∨
     ∃ z, E z ∧ y.Extends z ∧ z.stepsIn (fun d => outside d && !device d) y.size z.size < n ∧ (∀ i, y.size ≤ i → z.event
-      i ≠ some .crash ∧
+      i ≠ some .crash ∧ i ≠ some .crashWarm ∧
       (∀ l v, z.event i ≠ some (.fault l v)) ∧ ∀ c' pc r v h, z.event i ≠ some (.glitch c' pc r v h)) ∧
       ∃ i, y.size ≤ i ∧ z.AdvancesIn (fun d => outside d && !device d) c i) ∧
   ∀ b xs, ChainB E xs → BoundedFairChainB E (fun d => outside d && !device d) b xs → 0 < b →
-    (∃ N', ∀ m, N' ≤ m → chainEvent xs m ≠ some .crash) →
+    (∃ N', ∀ m, N' ≤ m → chainEvent xs m ≠ some .crash ∧ chainEvent xs m ≠ some .crashWarm) →
     (∃ N, ∀ m, N ≤ m → (∀ l v, chainEvent xs m ≠ some (.fault l v)) ∧
       ∀ c pc r v h, chainEvent xs m ≠ some (.glitch c pc r v h)) →
     ∀ k c d n, outside c = false → share d = some n → 0 < n →
     (xs k).CurrentDomain c d → (xs k).NotEnded c →
     ∃ m, k ≤ m ∧ chainSteps xs (fun d => outside d && !device d) k m < n * b ∧
       ((xs (m + 1)).AdvancesIn (fun d => outside d && !device d) c (xs m).size ∨
-      (xs m).WaitingB code hw device c ∨ ¬ (xs m).NotEnded c ∨ ∃ t, k ≤ t ∧ t ≤ m ∧ chainEvent xs t = some .crash)
+      (xs m).WaitingB code hw device c ∨ ¬ (xs m).NotEnded c ∨ ∃ t, k ≤ t ∧ t ≤ m ∧
+        (chainEvent xs t = some .crash ∨ chainEvent xs t = some .crashWarm))
 
 end Gabbro.Core.Axiomatic

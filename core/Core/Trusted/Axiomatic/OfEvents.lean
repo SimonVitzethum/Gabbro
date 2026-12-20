@@ -33,7 +33,7 @@ def canonicalHandoff (event : Nat → Option Ev) : Nat → Nat → Prop :=
       ∀ k, i < k → k < j → ∀ c'' r, event k ≠ some (.lockRelease c'' l) ∧ event k ≠ some (.lockAcquire c'' l r)) ∨
     (∃ c c' p, event i = some (.mark c p) ∧ event j = some (.require c' p)) ∨
     (∃ c d h a shp e, event i = some (.grant c d h a shp) ∧ event j = some e ∧ e.ctx = d) ∨
-    ((∃ e, event i = some e) ∧ event j = some .crash) ∨
+    ((∃ e, event i = some e) ∧ (event j = some .crash ∨ event j = some .crashWarm)) ∨
     (∃ c d h shp e, event i = some (.share c d h shp) ∧ event j = some e ∧ e.ctx = d) ∨
     (∃ (c : Ctx) (h : Handle) (d sz a shp : Nat) (c2 : Ctx) (b s g o l : Nat) (k : CellKind) (p du : Nat) (ly : (Nat →
       Option (Nat × Nat))),
@@ -49,7 +49,7 @@ def canonicalHandoff (event : Nat → Option Ev) : Nat → Nat → Prop :=
         ∃ content, event j = some (.allocFresh c2 b s g o l k p du ly shp2 content)) ∧
         b < h.base + sz ∧ h.base < b + s) ∨
     (∃ c q m, event i = some (.ask c q) ∧ event j = some (.recv c m) ∧ m.qid = q) ∨
-    (event i = some .crash ∧ ∃ e, event j = some e) ∨
+    ((event i = some .crash ∨ event i = some .crashWarm) ∧ ∃ e, event j = some e) ∨
     (∃ c c' l, event i = some (.lockWait c l) ∧ event j = some (.lockWait c' l)))
 /-- The `i`-th event of an event list, if there is one. -/
 def Execution.ofList (evs : List Ev) (dom0 : Ctx → Nat) (dur : Option (Nat × Nat) := none)

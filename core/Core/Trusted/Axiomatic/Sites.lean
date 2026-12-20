@@ -61,6 +61,9 @@ inductive Visits (x : Execution) (code : Code) (hw : Hw) (c : Ctx) :
   /-- A crash, then on from the entry. -/
   | crash {t u : TCtl} {i : Nat} {evs rest : List (Nat × Ev)} :
       Visits x code hw c (TCtl.init code c) evs u rest → Visits x code hw c t ((i, .crash) :: evs) u rest
+  /-- A warm restart, then on from the entry. -/
+  | crashWarm {t u : TCtl} {i : Nat} {evs rest : List (Nat × Ev)} :
+      Visits x code hw c (TCtl.init code c) evs u rest → Visits x code hw c t ((i, .crashWarm) :: evs) u rest
   /-- A register changes by itself, then on. -/
   | glitch {t u : TCtl} {i : Nat} {r : Reg} {v : Nat} {h : Handle} {evs rest : List (Nat × Ev)} :
       hw.cpuFaults = true → t.owed = none →
@@ -72,6 +75,11 @@ inductive Visits (x : Execution) (code : Code) (hw : Hw) (c : Ctx) :
       t.owed = none → code.instr t.pc = some .stop → x.DomainAt c i dm → StopTail x hw c dm t evs →
       Visits x code hw c (TCtl.init code c) rest u rest' →
       Visits x code hw c t ((i, .endCtx c) :: (evs ++ (k, .crash) :: rest)) u rest'
+  /-- The context stops, then a warm restart, then on from the entry. -/
+  | stopCrashWarm {t u : TCtl} {i k : Nat} {evs rest rest' : List (Nat × Ev)} (dm : Nat) :
+      t.owed = none → code.instr t.pc = some .stop → x.DomainAt c i dm → StopTail x hw c dm t evs →
+      Visits x code hw c (TCtl.init code c) rest u rest' →
+      Visits x code hw c t ((i, .endCtx c) :: (evs ++ (k, .crashWarm) :: rest)) u rest'
 
 /-- The effect class of an event of B, if it has one, as `Step.effect` of the step it reads. -/
 def Ev.effect : Ev → Option Effect

@@ -373,6 +373,11 @@ noncomputable def Taint.step0 (img : SImage) (τ : Taint) : SState × SEv → Ta
       quot := τ.quot, shape := τ.shape, shapeAns := τ.shapeAns, now := τ.now,
       memAns := Taint.memAnsCrash img τ.durAns,
       durAns := Taint.memAnsCrash img τ.durAns }
+  | (_, .crashWarm) => { Taint.zero with
+      mem := fun x => if Taint.inDurable img x then τ.dur x else 0, dur := τ.dur,
+      quot := τ.quot, shape := τ.shape, shapeAns := τ.shapeAns, now := τ.now,
+      memAns := Taint.memAnsCrash img τ.durAns,
+      durAns := Taint.memAnsCrash img τ.durAns }
   | (_, .fault a _) =>
     { τ with mem := fun x => if x = a then τ.mem x ||| (1 <<< 64) else τ.mem x,
              dur := fun x => if x = a ∧ Taint.inDurable img x then τ.dur x ||| (1 <<< 64) else τ.dur x,

@@ -191,11 +191,16 @@ inductive Ev where
     `alloc`, but its words take the free contents `content`, read at top label while unwritten. -/
   | allocFresh (c : Ctx) (base size gen owner label : Nat) (kind : CellKind) (purpose dur : Nat)
       (layout : Nat → Option (Nat × Nat)) (shape : Nat) (content : Loc → Nat)
+  /-- A warm restart (row 30): the program starts again as at a crash, but device translation caches
+    and queued writes survive (`StaleBefore` does not count it as a flush). Only hardware without
+    the row takes it. -/
+  | crashWarm
 
 /-- The event is the hardware's: a crash, a fault of memory, noise or a write-back of the cache. `Ev.ctx` files
     it under context `0`, but it is in no context's program order. -/
 def Ev.ofHw : Ev → Bool
   | .crash => true
+  | .crashWarm => true
   | .fault .. => true
   | .noise .. => true
   | .writeBack .. => true
@@ -236,6 +241,7 @@ def Ev.ctx : Ev → Ctx
   | .require c .. => c
   | .persist c .. => c
   | .crash => 0
+  | .crashWarm => 0
   | .clause c .. => c
   | .share c .. => c
   | .fault .. => 0

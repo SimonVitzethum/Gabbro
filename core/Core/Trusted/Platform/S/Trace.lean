@@ -271,7 +271,8 @@ def STrace.stopEnds (tr : STrace) (i j k : Nat) (u : Thread) : Prop :=
 def STrace.DrainOf (tr : STrace) (img : SImage) (s d : Nat) : Prop :=
   ∃ k rip o r st t a, tr[s]? = some (st, SEv.exec k rip) ∧ img.code rip = some (.store o r) ∧
     st.threads k = some t ∧ a ≤ s ∧ s < d ∧
-    (a = 0 ∨ ∃ sc, tr[a - 1]? = some (sc, SEv.crash)) ∧ ¬ CrashBetween tr (a - 1) (d + 1) ∧
+    (a = 0 ∨ ∃ sc, tr[a - 1]? = some (sc, SEv.crash) ∨ ∃ sc,
+      tr[a - 1]? = some (sc, SEv.crashWarm)) ∧ ¬ CrashBetween tr (a - 1) (d + 1) ∧
     (∃ sd p, tr[d]? = some (sd, SEv.drain k p) ∧ p = ⟨t.addr o, bytesOf (t.reg r)⟩ ∧
       tr.storesIn img k a s = tr.drainsIn img k a d)
 
@@ -311,7 +312,8 @@ def STrace.Sync (tr : STrace) (img : SImage) (i j : Nat) : Prop :=
       (∃ s p, tr[i]? = some (s, SEv.drain t p)) ∨
       ∃ k th c base keep w, tr.thread i = some k ∧ tr.threadAt (i + 1) k = some th ∧ th.buf = [] ∧
         tr.op img i = some (.give c base keep w) ∧ tr.ctx img j t = some c) ∧ ¬ CrashBetween tr i j) ∨
-    (∃ s, tr[j]? = some (s, SEv.crash)) ∨ (∃ s, tr[i]? = some (s, SEv.crash)))
+    (∃ s, tr[j]? = some (s, SEv.crash) ∨ tr[j]? = some (s, SEv.crashWarm)) ∨
+      (∃ s, tr[i]? = some (s, SEv.crash) ∨ tr[i]? = some (s, SEv.crashWarm)))
 
 /-- Happens-before on S: program order of each thread's instructions and system calls within a start, and
     synchronisation, closed under transitivity. -/

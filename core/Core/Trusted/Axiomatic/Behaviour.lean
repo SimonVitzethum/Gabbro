@@ -53,7 +53,7 @@ def SameThreads (f : Ev → Ev) (x y : Execution) : Prop :=
 def Execution.ThreadIsC (x : Execution) (f : Ev → Ev) (c : Ctx) (es : List Ev) : Prop :=
   ∃ is : List Nat, is.Pairwise (· < ·) ∧
     (∀ i, i ∈ is ↔ ∃ e, x.event i = some e ∧ e.timing = false ∧
-      (e = .crash ∨ (e.ctx = c ∧ e.ofHw = false))) ∧
+      (e = .crash ∨ e = .crashWarm ∨ (e.ctx = c ∧ e.ofHw = false))) ∧
     is.map (fun i => (x.event i).map f) = es.map some
 
 /-- `e` is a non-reading tick: the timing of an instruction that reads no answer. -/
@@ -103,7 +103,8 @@ def Ev.isSend : Ev → Bool
 open Classical in
 /-- The start of the machine event `i` belongs to: the number of crashes before it. -/
 noncomputable def Execution.startOf (x : Execution) (i : Nat) : Nat :=
-  ((List.range x.size).filter fun k => decide (x.event k = some .crash ∧ Hb x k i)).length
+  ((List.range x.size).filter fun k => decide ((x.event k = some .crash ∨
+    x.event k = some .crashWarm) ∧ Hb x k i)).length
 
 /-- The event gives a handle to context `c`: a grant or a share to it. -/
 def Ev.GivesTo (c : Ctx) : Ev → Prop
@@ -225,8 +226,8 @@ def DeterministicRuns (E : Execution → Prop) (outside : Ctx → Bool) : Prop :
   ∀ x y, E x → E y → ∀ n, (∃ θ, InputsAgree outside x y n θ) → ∃ θ, InputsAgree outside x y n θ ∧
     ∀ c es es', x.CourseIn outside c n es → y.CourseIn outside c n es' →
       ((es.map (Ev.renamed θ)) <+: es' ∨ es' <+: (es.map (Ev.renamed θ))) ∧
-      (x.Complete outside → y.Complete outside → (∀ i, x.event i ≠ some .crash) →
-        (∀ i, y.event i ≠ some .crash) → (es.map (Ev.renamed θ)) = es')
+      (x.Complete outside → y.Complete outside → (∀ i, x.event i ≠ some .crash ∧ x.event i ≠ some .crashWarm) →
+        (∀ i, y.event i ≠ some .crash ∧ y.event i ≠ some .crashWarm) → (es.map (Ev.renamed θ)) = es')
 
 /-- The questions walk the protocol `ts` from state `s`, starting again from state `0` at every crash (`none`):
     every question has a transition. The walk is existential: a state and question with several transitions
@@ -243,6 +244,7 @@ def sentOn (ch : Nat) (run : Run) : List (Option Nat) :=
   List.filterMap (fun (st : Step) => match st with
     | .send _ m ch' _ _ => if ch' = ch then some (some m.qid) else none
     | .crash => some none
+    | .crashWarm => some none
     | _ => none) run
 
 /-- The questions of the messages sent on channel `ch` among events, with a crash as `none`. -/
@@ -250,6 +252,7 @@ def sentOnEvs (ch : Nat) (es : List Ev) : List (Option Nat) :=
   es.filterMap fun e => match e with
     | .send _ m ch' _ _ => if ch' = ch then some (some m.qid) else none
     | .crash => some none
+    | .crashWarm => some none
     | _ => none
 
 /-- Protocols in a run of A, per start and per channel: the messages the program sends on a channel with a
@@ -262,12 +265,12 @@ def sentOnEvs (ch : Nat) (es : List Ev) : List (Option Nat) :=
 def ProtocolsKept (protocol : Nat → Option (List (Nat × Nat × Nat))) (run : Run) : Prop :=
   ∀ ch ts, protocol ch = some ts → WalksStarts ts 0 (sentOn ch run) ∧
     ∀ i j c c' m m' r r' a a', i < j → run[i]? = some (.send c m ch r a) → run[j]? = some (.send c' m' ch r' a') →
-      (∀ k, i < k → k < j → run[k]? ≠ some .crash) → Gabbro.Core.Ref.StepHb run i j
+      (∀ k, i < k → k < j → run[k]? ≠ some .crash ∧ run[k]? ≠ some .crashWarm) → Gabbro.Core.Ref.StepHb run i j
 
 /-- The sends on channel `ch` and the crashes of an execution, in happens-before. -/
 def Execution.ChannelCrashIs (x : Execution) (ch : Nat) (es : List Ev) : Prop :=
   ∃ is : List Nat, is.Pairwise (Hb x) ∧
-    (∀ i, i ∈ is ↔ ∃ e, x.event i = some e ∧ ((∃ c m r a, e = .send c m ch r a) ∨ e = .crash)) ∧
+    (∀ i, i ∈ is ↔ ∃ e, x.event i = some e ∧ ((∃ c m r a, e = .send c m ch r a) ∨ e = .crash ∨ e = .crashWarm)) ∧
     is.map x.event = es.map some
 
 /-- Protocols in an execution of B, per start and per channel, as in A: two sends on a channel with a declared
@@ -277,7 +280,7 @@ def Execution.ChannelCrashIs (x : Execution) (ch : Nat) (es : List Ev) : Prop :=
 def Execution.ProtocolsKept (x : Execution) (protocol : Nat → Option (List (Nat × Nat × Nat))) : Prop :=
   ∀ ch ts, protocol ch = some ts →
     (∀ i j c c' m m' r r' a a', i < j → x.event i = some (.send c m ch r a) → x.event j = some (.send c' m' ch r' a') →
-      (∀ k, i < k → k < j → x.event k ≠ some .crash) → Hb x i j) ∧
+      (∀ k, i < k → k < j → x.event k ≠ some .crash ∧ x.event k ≠ some .crashWarm) → Hb x i j) ∧
     ∀ es, x.ChannelCrashIs ch es → WalksStarts ts 0 (sentOnEvs ch es)
 
 end Gabbro.Core.Axiomatic

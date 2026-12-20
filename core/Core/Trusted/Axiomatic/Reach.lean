@@ -89,7 +89,7 @@ def Execution.envUpTo (x : Execution) (outside : Ctx → Bool) (n : Option Nat) 
   ((List.range x.size).filter fun i => match n with
     | some n => decide (i ≤ n)
     | none => true).filterMap fun i => (x.event i).bind fun e => match e with
-    | .crash | .noise .. | .writeBack _ => some e.untimed
+    | .crash | .crashWarm | .noise .. | .writeBack _ => some e.untimed
     | .glitch c _ r v h => some (.glitch c 0 r v h)
     | .access _ ev _ _ => if outside ev.ctx = true ∧ ev.kind.writes = true then some e.untimed else none
     | .grant c _ _ _ _ => if outside c = true then some e.untimed else none

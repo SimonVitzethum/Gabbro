@@ -204,6 +204,7 @@ noncomputable def Execution.inputOf (x : Execution) (outside : Ctx → Bool) (cl
       some (.handed c d h.base h.gen (clearance c) false)
     else none
   | some .crash => some .crash
+  | some .crashWarm => some .crashWarm
   | some (.fault l v) => some (.fault l v)
   | _ => none
 

@@ -58,7 +58,8 @@ def readStep (s : State) (evs : List Ev) : Step → Ev
         dur
         layout shp
   | .allocFresh c base size label kind purpose dur layout exec shp content =>
-      .allocFresh c base size ((s.cells base).elim 0 fun cell => cell.gen + 1) (s.dom c) label (toCellKind kind exec) purpose
+      .allocFresh c base size ((s.cells base).elim 0 fun cell => cell.gen + 1) (s.dom c) label
+        (toCellKind kind exec) purpose
         dur
         layout shp content
   | .clockJump c d => .clockJump c d
@@ -96,6 +97,7 @@ def readStep (s : State) (evs : List Ev) : Step → Ev
   | .require c p => .require c p
   | .persist c via => .persist c (toHandle via)
   | .crash => .crash
+  | .crashWarm => .crashWarm
   | .clause c holds => .clause c holds
   | .share c d cap shp => .share c d (toHandle cap) shp
   | .tick c d rd => .tick c d rd

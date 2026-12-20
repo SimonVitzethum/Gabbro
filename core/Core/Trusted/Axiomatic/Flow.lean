@@ -115,7 +115,7 @@ def Erasure (x : Execution) (outside : Ctx → Bool) : Prop :=
           x.event u' ≠ some (.alloc c'' h.base size'' gen'' o'' l'' k'' p'' d''' ly'' shp') ∧
           ∀ content, x.event u' ≠ some (.allocFresh c'' h.base size'' gen'' o'' l'' k'' p'' d''' ly'' shp' content)) →
       (∃ z, (x.Zeroes z e.loc ∨ x.FreshAt z e.loc ∨ ∃ v, x.Faults z e.loc v ∧ v = 0) ∧ w < z ∧ z < i) ∨
-      ((∃ k, x.event k = some .crash ∧ w < k ∧ k < i) ∧
+      ((∃ k, (x.event k = some .crash ∨ x.event k = some .crashWarm) ∧ w < k ∧ k < i) ∧
         ∀ b n, x.durRegion = some (b, n) → ¬ (b ≤ e.loc ∧ e.loc < b + n))
 
 /-- Budgets: for every domain with a budget, the architectural durations (ticks only; a transient
@@ -124,7 +124,7 @@ def Erasure (x : Execution) (outside : Ctx → Bool) : Prop :=
     to at most the budget (a crash restarts the machine, so each start has the whole budget). -/
 def BudgetsMet (x : Execution) (budget : Nat → Option Nat) : Prop :=
   ∀ d b, budget d = some b → ∀ is : List Nat, is.Nodup →
-    (∀ i j k, i ∈ is → j ∈ is → i < k → k < j → x.event k ≠ some .crash) →
+    (∀ i j k, i ∈ is → j ∈ is → i < k → k < j → x.event k ≠ some .crash ∧ x.event k ≠ some .crashWarm) →
     (∀ i, i ∈ is → ∃ e, x.event i = some e ∧ x.DomainAt e.ctx i d) →
     (is.filterMap fun i => (x.event i).map Ev.archDuration).sum ≤ b
 

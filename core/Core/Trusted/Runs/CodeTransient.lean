@@ -210,6 +210,7 @@ def applyOpt (s : State) : Option Step → State
 def afterOutside (code : Code) (r : Step) (ctl : Ctx → Ctl) : Ctx → Ctl :=
   match r with
   | .crash => Ctl.init code
+  | .crashWarm => Ctl.init code
   | .resetDev d => upd ctl d ((Ctl.init code) d)
   | _ => ctl
 /-- The controls a crash restart may hand over, per context independently as on B
@@ -244,12 +245,13 @@ inductive CStep (code : Code) (decl : Decl) (hw : Hw) : CSys → Option CEv → 
             c) i))]⟩
   | env {u : CSys} {r : Step} {ctl' : Ctx → Ctl} :
       OutsideStep decl hw hw.confined hw.faults hw.crashes u.ref r →
-      (r = .crash → RestartCtlOk code ctl') ∧ (r ≠ .crash → ctl' = u.ctl) →
+      ((r = .crash ∨ r = .crashWarm) → RestartCtlOk code ctl') ∧ (r ≠ .crash ∧ r ≠ .crashWarm → ctl' = u.ctl) →
       CStep code decl hw u (some (.env r)) ⟨r.apply u.ref, ctl', u.uarch, u.timeline⟩
   | spec {u : CSys} {c : Ctx} {pc n w ds : Nat} {sc : List TChoice} :
       ¬ CodeFinal decl u → decl.outside c = false → u.ref.started c = true → u.ref.ended c = false →
       pc = (u.ctl c).pc → n ≤ hw.specWindow →
-      (Transient code hw u.ref c u.wallTimeline [] [] n { u.ctl c with pc := pc } (u.uarch (hw.timingCell (u.ref.dom c)))
+      (Transient code hw u.ref c u.wallTimeline [] [] n { u.ctl c with pc := pc }
+        (u.uarch (hw.timingCell (u.ref.dom c)))
         w ds sc ∨
       (hw.stableHw = false ∧ hw.specBarrier = false ∧ hw.specFollowsCode = false ∧
         hw.bufferSampling = true ∧ hw.storeBypass = true ∧ Transient code
@@ -264,7 +266,8 @@ inductive CStep (code : Code) (decl : Decl) (hw : Hw) : CSys → Option CEv → 
         (∃ d, hw.timingCell d = cell ∧ hw.memPartitioned d = false) ∨ hw.stableHw = false) →
       CStep code decl hw u (some (.noise cell w)) ⟨u.ref, u.ctl, upd u.uarch cell w, u.timeline⟩
   | glitch {u : CSys} {c : Ctx} {r : Reg} {v : Nat} {cap : Cap} :
-      ¬ CodeFinal decl u → (hw.cpuFaults = true ∨ hw.stableHw = false) → decl.outside c = false → u.ref.started c = true →
+      ¬ CodeFinal decl u → (hw.cpuFaults = true ∨ hw.stableHw = false) →
+        decl.outside c = false → u.ref.started c = true →
       u.ref.ended c = false →
       CStep code decl hw u (some (.glitch c (u.ctl c).pc r v cap))
         ⟨u.ref, upd u.ctl c { (u.ctl c).set r v ((u.ctl c).lab r) with cap := upd (u.ctl c).cap r cap },

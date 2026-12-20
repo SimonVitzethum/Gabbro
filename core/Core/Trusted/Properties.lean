@@ -42,6 +42,7 @@ def Step.ctx : Step → Ctx
   | .require c .. => c
   | .persist c .. => c
   | .crash => 0
+  | .crashWarm => 0
   | .clause c .. => c
   | .share c .. => c
   | .fault .. => 0
@@ -166,12 +167,14 @@ def Step.blocksRead (l : Loc) : Step → Bool
   | .undWrite l' _ => decide (l' = l)
   | .restore _ => true
   | .crash => true
+  | .crashWarm => true
   | _ => false
 /-- The step is the hardware's: a crash, a fault of memory, noise or a write-back of the cache. `Step.ctx` files it
 under context `0`, but it is in no context's
     program order. -/
 def Step.ofHw : Step → Bool
   | .crash => true
+  | .crashWarm => true
   | .fault .. => true
   | .noise .. => true
   | .writeBack .. => true
@@ -196,9 +199,9 @@ def stepSync (run : Run) (i j : Nat) : Prop :=
       ∀ k, i < k → k < j → ∀ c'' r', run[k]? ≠ some (.lockRelease c'' l) ∧ run[k]? ≠ some (.lockAcquire c'' l r')) ∨
     (∃ c c' d s, run[i]? = some (.spawn c c' d) ∧ run[j]? = some s ∧ s.ctx = c') ∨
     (∃ c c', run[i]? = some (.endCtx c') ∧ run[j]? = some (.join c c') ∧
-      ∀ k, i < k → k < j → run[k]? ≠ some .crash) ∨
-    ((∃ s, run[i]? = some s) ∧ run[j]? = some .crash) ∨
-    (run[i]? = some .crash ∧ ∃ s, run[j]? = some s) ∨
+      ∀ k, i < k → k < j → run[k]? ≠ some .crash ∧ run[k]? ≠ some .crashWarm) ∨
+    ((∃ s, run[i]? = some s) ∧ (run[j]? = some .crash ∨ run[j]? = some .crashWarm)) ∨
+    ((run[i]? = some .crash ∨ run[i]? = some .crashWarm) ∧ ∃ s, run[j]? = some s) ∨
     (∃ c q m, run[i]? = some (.ask c q) ∧ run[j]? = some (.recv c m) ∧ m.qid = q) ∨
     (∃ c cap d shp b s a asz, run[i]? = some (.free c cap d shp) ∧
       (run[j]?).bind Step.allocExtent = some (b, s) ∧ a < i ∧
@@ -213,29 +216,29 @@ def stepSync (run : Run) (i j : Nat) : Prop :=
     (∃ c c' s, run[j]? = some (.preempt c c') ∧ run[i]? = some s ∧
       ((s.ctx = c' ∧ s.ofHw = false) ∨ (∃ c₁ h a shp, s = .grant c₁ c' h a shp) ∨ ∃ c₁ h shp,
         s = .share c₁ c' h shp) ∧
-      ∀ k, i < k → k < j → run[k]? ≠ some .crash) ∨
+      ∀ k, i < k → k < j → run[k]? ≠ some .crash ∧ run[k]? ≠ some .crashWarm) ∨
     (∃ c c' c'', run[i]? = some (.preempt c c') ∧ run[j]? = some (.join c'' c') ∧
-      ∀ k, i < k → k < j → run[k]? ≠ some .crash) ∨
+      ∀ k, i < k → k < j → run[k]? ≠ some .crash ∧ run[k]? ≠ some .crashWarm) ∨
     (∃ c v e a d c' h, run[i]? = some (.access c v e a d) ∧ run[j]? = some (.revoke c' h) ∧
       v.loc = h.loc ∧ v.gen = h.gen ∧ c ≠ 0 ∧
       (∀ k, k < j → ∀ c₀ d, run[k]? ≠ some (.spawn c₀ c d)) ∧
-      ∀ k, i < k → k < j → run[k]? ≠ some .crash) ∨
+      ∀ k, i < k → k < j → run[k]? ≠ some .crash ∧ run[k]? ≠ some .crashWarm) ∨
     (∃ c v e c' h, run[i]? = some (.devWrite c v e) ∧ run[j]? = some (.revoke c' h) ∧
       v.loc = h.loc ∧ v.gen = h.gen ∧ c ≠ 0 ∧
       (∀ k, k < j → ∀ c₀ d, run[k]? ≠ some (.spawn c₀ c d)) ∧
-      ∀ k, i < k → k < j → run[k]? ≠ some .crash) ∨
+      ∀ k, i < k → k < j → run[k]? ≠ some .crash ∧ run[k]? ≠ some .crashWarm) ∨
     (∃ c v dd a shp c' h, run[i]? = some (.grant c dd v a shp) ∧ run[j]? = some (.revoke c' h) ∧
       v.loc = h.loc ∧ v.gen = h.gen ∧ c ≠ 0 ∧
       (∀ k, k < j → ∀ c₀ d, run[k]? ≠ some (.spawn c₀ c d)) ∧
-      ∀ k, i < k → k < j → run[k]? ≠ some .crash) ∨
+      ∀ k, i < k → k < j → run[k]? ≠ some .crash ∧ run[k]? ≠ some .crashWarm) ∨
     (∃ c v dd shp c' h, run[i]? = some (.share c dd v shp) ∧ run[j]? = some (.revoke c' h) ∧
       v.loc = h.loc ∧ v.gen = h.gen ∧ c ≠ 0 ∧
       (∀ k, k < j → ∀ c₀ d, run[k]? ≠ some (.spawn c₀ c d)) ∧
-      ∀ k, i < k → k < j → run[k]? ≠ some .crash) ∨
+      ∀ k, i < k → k < j → run[k]? ≠ some .crash ∧ run[k]? ≠ some .crashWarm) ∨
     (∃ c v e l, run[i]? = some (.devWrite c v e) ∧ run[j]? = some (.drainDev l) ∧ e.loc = l ∧
       (∀ k, i < k → k < j → ∀ c' v' e', run[k]? = some (.devWrite c' v' e') → e'.loc ≠ l) ∧
       (∀ k, i < k → k < j → run[k]? ≠ some (.drainDev l)) ∧
-      ∀ k, i < k → k < j → run[k]? ≠ some .crash))
+      ∀ k, i < k → k < j → run[k]? ≠ some .crash ∧ run[k]? ≠ some .crashWarm))
 /-- Happens-before on the steps of a run: program order (steps of one context in order, the hardware's steps in none)
 and synchronisation, closed under transitivity. -/
 inductive StepHb (run : Run) : Nat → Nat → Prop
@@ -335,7 +338,7 @@ def RaceFree (init : State) (steps : Run) : Prop :=
   (∀ w z c v ev a d cz e, steps[w]? = some (.access c v ev a d) → ev.kind.writes = true →
     steps[z]? = some (.erase cz e) → w < z → e.loc ≤ ev.loc →
     ev.loc < e.loc + ((init.after (steps.take z)).cells e.loc).elim 1 Cell.size →
-    (∀ k, w < k → k < z → steps[k]? ≠ some .crash) → StepHb steps w z) ∧
+    (∀ k, w < k → k < z → steps[k]? ≠ some .crash ∧ steps[k]? ≠ some .crashWarm) → StepHb steps w z) ∧
   ∀ i f c d' cap e, steps[i]? = some (.switchDomain c d') → cap ∈ (init.after (steps.take i)).held c →
     (steps[f]?).bind Step.capEnded = some e → e.loc = cap.loc → e.gen = cap.gen → f < i → StepHb steps f i
 

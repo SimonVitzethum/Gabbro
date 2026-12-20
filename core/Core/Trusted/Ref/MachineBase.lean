@@ -276,6 +276,10 @@ inductive Step where
       labelled top where read unwritten (`State.freshFree`). -/
   | allocFresh (c : Ctx) (base size : Nat) (label : Label) (kind : Kind) (purpose : Nat) (dur : Nat)
       (layout : Nat → Option (Nat × Nat)) (exec : Bool) (shape : Label) (content : Loc → Nat)
+    /-- A warm restart (row 30): the host ends the program and it starts again as at a crash, but the
+      machine and its devices stay on, so queued device writes and cached device translations
+      survive. Only hardware without row 30 (`noPartialReset`) takes this step. -/
+  | crashWarm
 
 /-- The state: `word` contents, `dom` per-context domain, `elapsed` summed duration per domain,
 `noncesSeen` used (key, nonce) pairs, `keysUsed`/`keysOnce` used keys (base, generation), `marked`

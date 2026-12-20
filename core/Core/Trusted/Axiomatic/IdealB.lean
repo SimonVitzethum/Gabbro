@@ -41,7 +41,7 @@ def visibleAfter (dur : Option (Nat × Nat)) (evs : List Ev) : Ev → Bool
 /-- The event is the environment's: answer, fault, crash, transient run, noise, write-back,
     device drain or outside party. -/
 def Ev.ofEnv (outside : Ctx → Bool) : Ev → Bool
-  | .recv .. | .fault .. | .crash | .spec .. => true
+  | .recv .. | .fault .. | .crash | .crashWarm | .spec .. => true
   | .noise .. | .writeBack .. | .drainDev .. | .glitch .. => true
   | e => outside e.ctx
 /-- Shown after `evs`, as in A (transient runs hidden here; `implB` shows them as probes). -/
@@ -89,6 +89,7 @@ inductive ReachReadsB (code : Code) : Nat → Prop where
 def readsAnswerSinceCrash (evs : List Ev) (c : Ctx) : Bool :=
   evs.foldl (fun st e => match e with
     | .crash => false
+    | .crashWarm => false
     | _ => st || (e.ctx == c && e.readsAnswer)) false
 
 /-- `c` has an instruction open in `evs` (effect/tick present); only a crash closes it, a touch does not. -/
@@ -97,6 +98,7 @@ def openInstr (outside : Ctx → Bool) (evs : List Ev) (c : Ctx) : Bool :=
     | .touch .. => st
     | .tick c' _ _ => if c' == c && !outside c then true else st
     | .crash => false
+    | .crashWarm => false
     | .recv .. | .spec .. | .glitch .. | .fault .. | .noise .. | .writeBack .. => st
     | _ => if e.ctx == c && !e.ofEnv outside then true else st) false
 /-- The first events of `x`, read untimed, are `evs` read untimed. -/
@@ -135,7 +137,7 @@ def Ev.probeTouchesEv (p x : Ev) : Bool :=
     | .access _ e .. => e.kind.writes
     | .alloc .. | .free .. | .erase .. | .persist .. | .quarantine .. | .revoke .. | .crypto ..
       | .wrap .. | .fault .. | .writeBack .. | .preempt .. | .tick .. | .touch .. | .noise ..
-      | .spec .. | .crash => true
+      | .spec .. | .crash | .crashWarm => true
     | _ => false
   | _ => false
 open Classical in
@@ -162,7 +164,7 @@ noncomputable def implB (code : Code) (E : Execution → Prop) (outside : Ctx �
     | none => none
   visible l := match l with
     | some (.fault .., _) | some (.glitch .., _) => false
-    | some (.preempt .., _) | some (.crash, _) => true
+    | some (.preempt .., _) | some (.crash, _) | some (.crashWarm, _) => true
     | some (_, v) => v | none => false
   error l := match l with | some (.fault .., _) | some (.glitch .., _) => true | _ => false
   probe l := match l with | some (.spec c .., _) => some c | _ => none
@@ -183,5 +185,5 @@ noncomputable def implB (code : Code) (E : Execution → Prop) (outside : Ctx �
     | some (pe, _), some (xe, _) => pe.probeTouchesEv xe | _, _ => true
   strikes l := match l with | some (.glitch c .., _) => some c | _ => none
   forces l := match l with | some (.preempt _ c' _, _) => some c' | _ => none
-  endsAll l := match l with | some (.crash, _) => true | _ => false
+  endsAll l := match l with | some (.crash, _) | some (.crashWarm, _) => true | _ => false
 end Gabbro.Core.Axiomatic

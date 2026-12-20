@@ -108,6 +108,7 @@ end
 def beforeHwS (h : List SChoice) : List SChoice :=
   h.takeWhile fun ch => match ch.1 with
     | some .crash => false
+    | some .crashWarm => false
     | some (.fault ..) => false
     | _ => true
 /-- What the adversary at `ℓ` sees of a step: every choice it makes and no secret. Which thread acts; of a

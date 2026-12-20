@@ -59,7 +59,8 @@ def Execution.elapsedWith (x : Execution) (f : Nat → Nat) (dm j : Nat) : Nat :
     transient runs, noise, write-backs and register faults have none and are timed when they happen. -/
 def Ev.hasTick : Ev → Bool
   | .tick .. => true
-  | .recv .. | .crash | .fault .. | .noise .. | .writeBack .. | .spec .. | .touch .. | .glitch .. | .clockJump .. |
+  | .recv .. | .crash | .crashWarm | .fault .. | .noise .. | .writeBack .. | .spec .. | .touch .. | .glitch ..
+      | .clockJump .. |
       .resetDev .. => false
   | _ => true
 

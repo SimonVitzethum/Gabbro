@@ -40,10 +40,12 @@ end
     buffered store reaches memory or the buffer empties otherwise, and every issued flush
     completes, unless the machine crashes first. -/
 def Fair (img : SImage) (os : Os) (hw : SHw) (st : Nat → SState) (lb : Nat → SEv) : Prop :=
-  (∀ k, (∀ n, ∃ m, n ≤ m ∧ Enabled img os hw (st m) k) → ∀ n, ∃ m, n ≤ m ∧ ((lb m).thread = some k ∨ lb m = .crash)) ∧
-  (∀ n k t, (st n).threads k = some t → t.buf ≠ [] → ∃ m p, n ≤ m ∧ (lb m = .drain k p ∨ lb m = .crash ∨
+  (∀ k, (∀ n, ∃ m, n ≤ m ∧ Enabled img os hw (st m) k) → ∀ n, ∃ m, n ≤ m ∧
+    ((lb m).thread = some k ∨ lb m = .crash ∨ lb m = .crashWarm)) ∧
+  (∀ n k t, (st n).threads k = some t → t.buf ≠ [] → ∃ m p, n ≤ m ∧
+    (lb m = .drain k p ∨ lb m = .crash ∨ lb m = .crashWarm ∨
     ∀ t', (st (m + 1)).threads k = some t' → t'.buf = [])) ∧
-  ∀ n k a, (k, a) ∈ (st n).flushing → ∃ m, n ≤ m ∧ (lb m = .flushDone k a ∨ lb m = .crash)
+  ∀ n k a, (k, a) ∈ (st n).flushing → ∃ m, n ≤ m ∧ (lb m = .flushDone k a ∨ lb m = .crash ∨ lb m = .crashWarm)
 
 /-- The language operations that synchronise: a region given to a party outside the image (`reach`; a region
     handed to a context of the image is no progress, as in A; a join and a lock taken and released are none
@@ -58,9 +60,11 @@ def SOpV.synchronizes (reach : Nat → Bool) : SOpV → Bool
     completes its flushes in bounded time). -/
 def BoundedFair (img : SImage) (os : Os) (hw : SHw) (b : Nat) (st : Nat → SState) (lb : Nat → SEv) : Prop :=
   (∀ n k, (∀ m, n ≤ m → m < n + b → Enabled img os hw (st m) k) → ∃ m, n ≤ m ∧ m < n + b ∧ (lb m).thread = some k) ∧
-  (∀ n k t, (st n).threads k = some t → t.buf ≠ [] → ∃ m p, n ≤ m ∧ m < n + b ∧ (lb m = .drain k p ∨ lb m = .crash ∨
+  (∀ n k t, (st n).threads k = some t → t.buf ≠ [] → ∃ m p, n ≤ m ∧
+    m < n + b ∧ (lb m = .drain k p ∨ lb m = .crash ∨ lb m = .crashWarm ∨
     ∀ t', (st (m + 1)).threads k = some t' → t'.buf = [])) ∧
-  ∀ n k a, (k, a) ∈ (st n).flushing → ∃ m, n ≤ m ∧ m < n + b ∧ (lb m = .flushDone k a ∨ lb m = .crash)
+  ∀ n k a, (k, a) ∈ (st n).flushing → ∃ m, n ≤ m ∧ m < n + b ∧
+    (lb m = .flushDone k a ∨ lb m = .crash ∨ lb m = .crashWarm)
 
 /-- Thread `k` advances at step `m`: a system call of it that reaches the outside or starts or ends a thread
     (an output, an input, a spawn, an exit: as A's sends, questions, spawns and ends), or an instruction or a
@@ -97,7 +101,7 @@ def SpinsOnOutside (os : Os) (hw : SHw) (st : Nat → SState) (lb : Nat → SEv)
         (fun j => ((prefixOf st lb m ++ tr')[j]?).elim .crash Prod.snd) i k) ∧
   (∀ tr' s' i, SRun img os hw (st m) tr' s' →
     OutsideKeeps (prefixOf st lb m ++ tr') img hw hw.confined →
-    (∀ e ∈ tr', e.2 ≠ .crash ∧ (∀ a v, e.2 ≠ .fault a v) ∧ ∀ k' r v, e.2 ≠ .glitch k' r v) → m ≤ i →
+    (∀ e ∈ tr', e.2 ≠ .crash ∧ e.2 ≠ .crashWarm ∧ (∀ a v, e.2 ≠ .fault a v) ∧ ∀ k' r v, e.2 ≠ .glitch k' r v) → m ≤ i →
     i < m + tr'.length →
     Advances img os hw (fun j => ((prefixOf st lb m ++ tr')[j]?).elim s' Prod.fst)
       (fun j => ((prefixOf st lb m ++ tr')[j]?).elim .crash Prod.snd) i k →
@@ -107,7 +111,7 @@ def SpinsOnOutside (os : Os) (hw : SHw) (st : Nat → SState) (lb : Nat → SEv)
           x.writes = false ∧ x.addr ≤ a ∧ a < x.addr + x.len) ∧
   ∃ tr' s' i j, SRun img os hw (st m) tr' s' ∧
     OutsideKeeps (prefixOf st lb m ++ tr') img hw hw.confined ∧
-    (∀ e ∈ tr', e.2 ≠ .crash ∧ (∀ a v, e.2 ≠ .fault a v) ∧ ∀ k' r v, e.2 ≠ .glitch k' r v) ∧
+    (∀ e ∈ tr', e.2 ≠ .crash ∧ e.2 ≠ .crashWarm ∧ (∀ a v, e.2 ≠ .fault a v) ∧ ∀ k' r v, e.2 ≠ .glitch k' r v) ∧
     (∀ jj s₀ party a v, tr'[jj]? = some (s₀, .outside party a v) →
       WindowOpen (prefixOf st lb m ++ tr') img hw party a (m + jj) true) ∧
     m ≤ j ∧ j < i ∧ i < m + tr'.length ∧ OutsideAct img tr'[j - m]? ∧
@@ -122,10 +126,11 @@ def SpinsOnOutside (os : Os) (hw : SHw) (st : Nat → SState) (lb : Nat → SEv)
     threads that spin on each other never advance. -/
 def Progresses (os : Os) (hw : SHw) : Prop :=
   ∀ st lb, InfRun img os hw st lb → Fair img os hw st lb →
-    (∃ N, ∀ m, N ≤ m → (∀ a v, lb m ≠ .fault a v) ∧ (∀ k r v, lb m ≠ .glitch k r v) ∧ lb m ≠ .crash) → ∀ n k t, (st
+    (∃ N, ∀ m, N ≤ m → (∀ a v, lb m ≠ .fault a v) ∧ (∀ k r v,
+      lb m ≠ .glitch k r v) ∧ lb m ≠ .crash ∧ lb m ≠ .crashWarm) → ∀ n k t, (st
       n).threads k = some t → t.done = false →
     ∃ m, n ≤ m ∧ (Advances img os hw st lb m k ∨ WaitsOutside img (st m) k ∨ SpinsOnOutside img os hw st lb m k ∨
-      lb m = .crash ∨ ∃ t', (st m).threads k = some t' ∧ t'.done = true)
+      lb m = .crash ∨ lb m = .crashWarm ∨ ∃ t', (st m).threads k = some t' ∧ t'.done = true)
 
 /-- Availability on S, as A's `SharesKept` and B's `SharesKeptB`: from every reached state a thread of a
     domain with a share of `sh` that has not exited and is not under a pending stop waits at an input or
@@ -142,19 +147,21 @@ def SharesKept (os : Os) (hw : SHw) : Prop :=
     k ∉ s.stopping.map Prod.fst →
     img.decl.share d = some sh → DomainAtEnd tr img k t d →
     WaitsOutside img s k ∨ ∃ tr' s' m, SRun img os hw s tr' s' ∧ Runs img os hw (tr ++ tr') ∧ tr'.length ≤ sh ∧
-      (∀ e ∈ tr', e.2 ≠ .crash ∧ (∀ a v, e.2 ≠ .fault a v) ∧ ∀ k' r v, e.2 ≠ .glitch k' r v) ∧
+      (∀ e ∈ tr', e.2 ≠ .crash ∧ e.2 ≠ .crashWarm ∧ (∀ a v, e.2 ≠ .fault a v) ∧ ∀ k' r v, e.2 ≠ .glitch k' r v) ∧
       (∀ jj s₀ party a v, tr'[jj]? = some (s₀, .outside party a v) →
         WindowOpen (tr ++ tr') img hw party a (tr.length + jj) true) ∧
       tr.length ≤ m ∧ m < tr.length + tr'.length ∧
       Advances img os hw (fun i => ((tr ++ tr')[i]?).elim s' Prod.fst) (fun i => ((tr ++ tr')[i]?).elim .crash Prod.snd)
         m k) ∧
-  ∀ b st lb, InfRun img os hw st lb → BoundedFair img os hw b st lb → (∃ N, ∀ m, N ≤ m → lb m ≠ .crash) →
+  ∀ b st lb, InfRun img os hw st lb → BoundedFair img os hw b st lb →
+    (∃ N, ∀ m, N ≤ m → lb m ≠ .crash ∧ lb m ≠ .crashWarm) →
     (∃ N, ∀ m, N ≤ m → (∀ a v, lb m ≠ .fault a v) ∧ (∀ k r v, lb m ≠ .glitch k r v)) → ∀ n k t d sh,
     (st n).threads k = some t →
     t.done = false → k ∉ (st n).stopping.map Prod.fst → img.decl.share d = some sh →
     DomainAt (prefixOf st lb (n + 1)) img k n d →
     ∃ m, n ≤ m ∧ m < n + sh * b ∧ (Advances img os hw st lb m k ∨ WaitsOutside img (st m) k ∨
-      SpinsOnOutside img os hw st lb m k ∨ lb m = .crash ∨ ∃ t', (st m).threads k = some t' ∧ t'.done = true)
+      SpinsOnOutside img os hw st lb m k ∨ lb m = .crash ∨ lb m = .crashWarm ∨
+        ∃ t', (st m).threads k = some t' ∧ t'.done = true)
 
 /-- Every thread of a run that has not exited and is not under a pending stop waits for the outside or
     can go on, without a crash or a fault and
@@ -167,7 +174,7 @@ def Continues (os : Os) (hw : SHw) : Prop :=
   ∀ tr s k t, SRun img os hw (SState.start os) tr s → Runs img os hw tr → s.threads k = some t → t.done = false →
     k ∉ s.stopping.map Prod.fst →
     WaitsOutside img s k ∨ ∃ tr' s' m, SRun img os hw s tr' s' ∧ Runs img os hw (tr ++ tr') ∧
-      (∀ e ∈ tr', e.2 ≠ .crash ∧ (∀ a v, e.2 ≠ .fault a v) ∧ ∀ k' r v, e.2 ≠ .glitch k' r v) ∧
+      (∀ e ∈ tr', e.2 ≠ .crash ∧ e.2 ≠ .crashWarm ∧ (∀ a v, e.2 ≠ .fault a v) ∧ ∀ k' r v, e.2 ≠ .glitch k' r v) ∧
       (∀ jj s₀ party a v, tr'[jj]? = some (s₀, .outside party a v) →
         WindowOpen (tr ++ tr') img hw party a (tr.length + jj) true) ∧
       tr.length ≤ m ∧ m < tr.length + tr'.length ∧
@@ -203,7 +210,7 @@ def Deterministic (os : Os) (hw : SHw) : Prop :=
     cannot invent a fault or a write to reach what it must show. -/
 def envSeq (tr : STrace) : List SEv :=
   tr.filterMap fun p => match p.2 with
-    | .outside .. | .crash | .fault .. | .glitch .. => some p.2
+    | .outside .. | .crash | .crashWarm | .fault .. | .glitch .. => some p.2
     | _ => none
 
 /-- A sequentially consistent run: every store reaches memory in the step right after it, as the only store its
