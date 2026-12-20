@@ -215,8 +215,12 @@ theorem xCell_disjointRace : Disjoint (xCell lbl wl ly) ∧ RaceFree (xCell lbl 
         have hc := xCell_cases i _ hi
         rcases hc with ⟨_, heq⟩ | ⟨h, _⟩
         · cases heq
+        · exact h
       have hj1 : j = 1 := by
         have hc := xCell_cases j _ hj
+        rcases hc with ⟨_, heq⟩ | ⟨h, _⟩
+        · cases heq
+        · exact h
       subst hi1
       subst hj1
       rw [hj] at hi
