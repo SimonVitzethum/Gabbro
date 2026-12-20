@@ -79,17 +79,11 @@ theorem allocClsOrd_succ {x : Execution} {j c size label kindCode purpose : Nat}
   | some e =>
     cases e with
     | alloc c' base size' gen owner' label' kind' purpose' dur' ly' shp' =>
-      by_cases hcc : (c' == c) && (size' == size) && (label' == label) &&
-          ((match kind' with | .data => 0 | .key => 1 | .nonce => 2 | .code => 3) == kindCode) &&
-          (purpose' == purpose) && ((match kind' with | .code => true | _ => false) == exec) &&
-          (owner' == owner) && ((List.range size').map ly' == lytab) && (dur' == dur) &&
-          (shp' == shp) <;> simp [hxj, hcc]
+      simp only [hxj]
+      split <;> simp_all
     | allocFail c' size' label' kind' purpose' dur' ly' ex' owner' shp' =>
-      by_cases hcc : (c' == c) && (size' == size) && (label' == label) &&
-          ((match kind' with | .data => 0 | .key => 1 | .nonce => 2 | .code => 3) == kindCode) &&
-          (purpose' == purpose) && (ex' == exec) && (owner' == owner) &&
-          ((List.range size').map ly' == lytab) && (dur' == dur) && (shp' == shp) <;>
-        simp [hxj, hcc]
+      simp only [hxj]
+      split <;> simp_all
     | _ => simp [hxj]
 
 /-- A same-class request place strictly grows along requests of its class. -/

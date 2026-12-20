@@ -320,7 +320,7 @@ def readsOthers (code : Code) (u : CSys) : CEv → Bool
 def Step.touchesAt (r : Step) (a : Nat) : Bool :=
   match r with
   | .alloc _ base size .. => decide (base ≤ a ∧ a < base + size)
-  | .free _ via _ _ | .erase _ via | .persist _ via | .quarantine _ via shp | .revoke _ via shp | .protect _ via
+  | .free _ via _ _ | .erase _ via | .persist _ via | .quarantine _ via shp | .revoke _ via shp | .protect _ via _
     | .grant _ _ via _ _ | .share _ _ via _ => via.loc ≤ a
   | .access _ _ ev _ _ => ev.loc == a
   | .crypto _ key nonce .. => key.loc ≤ a || (match nonce with | some l => l == a | none => false)

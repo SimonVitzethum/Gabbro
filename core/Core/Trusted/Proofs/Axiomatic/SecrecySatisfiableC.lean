@@ -223,7 +223,7 @@ theorem sameAllocatorChoices_erfuellbar :
   refine ⟨Execution.ofList [] (fun _ => 0), Execution.ofList [] (fun _ => 0), ?_⟩
   intro a b ha
   change a ∈ ([] : List _) at ha
-  exact absurd ha (List.not_mem_nil a)
+  exact (List.not_mem_nil ha).elim
 
 /-- An execution of the empty code exists over B: the empty execution (no events, every context's
     event list empty, no thread running) satisfies `ExecutionOf`, with the outside-preempt and
@@ -269,7 +269,7 @@ theorem executionOf_erfuellbar :
       · intro a b b1 s1 g1 o1 l1 k1 p1 b2 s2 g2 o2 l2 k2 p2 hcr
         obtain ⟨_, _, _, _, hev⟩ := hcr
         exact (enone a _ hev).elim
-    · intro a b _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ ha
+    · intro a b _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ ha hb
       exact (enone a _ ha).elim
     · intro j h e a d _ hacc
       exact (enone j _ hacc).elim
@@ -285,11 +285,13 @@ theorem executionOf_erfuellbar :
       exact (enone i _ hi).elim
     · intro w1 w2 _ _ _ _ _ hi
       exact (enone w1 _ hi).elim
-    · refine ⟨fun _ _ => False, fun _ => fun h => h, fun _ _ _ h => h, ?_, ?_, ?_⟩
-      · intro i j _ hi hj
-        exact (enone i _ hi).elim
-      · intro i j _ _ hi
-        exact (enone i _ hi).elim
+    · refine ⟨fun _ _ => False, fun _ => fun h => h, fun _ _ _ h => False.elim h, ?_, ?_, ?_⟩
+      · intro i j hi
+        obtain ⟨_, _, _, _, hev, _⟩ := hi
+        exact (enone i _ hev).elim
+      · intro i j hi
+        obtain ⟨_, _, _, _, hev, _⟩ := hi
+        exact (enone i _ hev).elim
       · intro j h e a d w v hj
         exact (enone j _ hj).elim
     · intro j _ _ hj
@@ -299,7 +301,7 @@ theorem executionOf_erfuellbar :
     · intro w1 w2 _ _ _ hi
       exact (enone w1 _ hi).elim
   refine ⟨⟨fun _ => none, fun _ => 0⟩, hwZero, fun _ => false, fun _ => false, fun _ => 0,
-    fun _ => 0, Execution.ofList [] (fun _ => 0), hwf, rfl, hrun, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+    fun _ => 0, Execution.ofList [] (fun _ => 0), hwf, rfl, hrun, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · intro i l v hi
     exact (enone i _ hi).elim
   · intro i hi
@@ -315,12 +317,12 @@ theorem executionOf_erfuellbar :
   · intro i h e hi
     exact (enone i _ hi).elim
   · intro c
-    refine ⟨[], ⟨fun i e hi => (enone i e hi).elim, fun p hp => absurd hp (List.not_mem_nil p),
+    refine ⟨[], ⟨fun i e hi => (enone i e hi).elim, fun p hp => (List.not_mem_nil hp).elim,
       List.Pairwise.nil⟩, ?_, ?_⟩
     · intro _
       refine ⟨Thread.done _, ?_, ?_, ?_⟩
       · intro p hp
-        exact absurd hp (List.not_mem_nil p)
+        exact (List.not_mem_nil hp).elim
       · intro j _ _ _ hj
         exact (enone j _ hj).elim
       · intro j _ _ _ hj
