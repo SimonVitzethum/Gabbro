@@ -86,7 +86,7 @@ theorem allocClsOrd_succ {x : Execution} {j c size label kindCode purpose : Nat}
     | allocFail c' size' label' kind' purpose' dur' ly' ex' owner' shp' =>
       dsimp only
       clear hxj
-      split <;> split <;> first | omega | simp_all
+      split <;> split <;> first | rfl | contradiction
     | _ => simp [hxj]
 
 /-- A same-class request place strictly grows along requests of its class. -/
@@ -200,13 +200,19 @@ theorem sameAlloc_refl (x : Execution) : x.SameAllocatorChoices x := by
           have hctx : c = c2 := congrArg Prod.fst hreq
           have hord := congrArg (fun r => r.2.1) hreq
           dsimp only at hord
-          have hij : i = j := hord_of hctx (congrArg (fun r => r.2.2.1) hreq)
-            (congrArg (fun r => r.2.2.2.1) hreq) (congrArg (fun r => r.2.2.2.2.1) hreq)
-            (congrArg (fun r => r.2.2.2.2.2.1) hreq) (congrArg (fun r => r.2.2.2.2.2.2.1) hreq)
-            (congrArg (fun r => r.2.2.2.2.2.2.2.1) hreq) (congrArg (fun r => r.2.2.2.2.2.2.2.2.1) hreq)
-            (congrArg (fun r => r.2.2.2.2.2.2.2.2.2.1) hreq)
-            (congrArg (fun r => r.2.2.2.2.2.2.2.2.2.2) hreq) hord (by rw [hxi]; dsimp only; cases kind <;> simp)
-            (by rw [hxj]; dsimp only; cases kind2 <;> simp)
+          have hij : i = j := by
+            refine hord_of hctx ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ hord ?_ ?_
+            · exact congrArg (fun r => r.2.2.1) hreq
+            · exact congrArg (fun r => r.2.2.2.1) hreq
+            · exact congrArg (fun r => r.2.2.2.2.1) hreq
+            · exact congrArg (fun r => r.2.2.2.2.2.1) hreq
+            · exact congrArg (fun r => r.2.2.2.2.2.2.1) hreq
+            · exact congrArg (fun r => r.2.2.2.2.2.2.2.1) hreq
+            · exact congrArg (fun r => r.2.2.2.2.2.2.2.2.1) hreq
+            · exact congrArg (fun r => r.2.2.2.2.2.2.2.2.2.1) hreq
+            · exact congrArg (fun r => r.2.2.2.2.2.2.2.2.2.2) hreq
+            · rw [hxi]; dsimp only; cases kind <;> simp
+            · rw [hxj]; dsimp only; cases kind2 <;> simp
           subst hij
           have hee : Ev.alloc c2 base2 size2 gen2 owner2 label2 kind2 purpose2 dur2 ly2 shp2 =
               Ev.alloc c base size gen owner label kind purpose dur ly shp :=
@@ -222,13 +228,19 @@ theorem sameAlloc_refl (x : Execution) : x.SameAllocatorChoices x := by
           have hctx : c = c2 := congrArg Prod.fst hreq
           have hord := congrArg (fun r => r.2.1) hreq
           dsimp only at hord
-          have hij : i = j := hord_of hctx (congrArg (fun r => r.2.2.1) hreq)
-            (congrArg (fun r => r.2.2.2.1) hreq) (congrArg (fun r => r.2.2.2.2.1) hreq)
-            (congrArg (fun r => r.2.2.2.2.2.1) hreq) (congrArg (fun r => r.2.2.2.2.2.2.1) hreq)
-            (congrArg (fun r => r.2.2.2.2.2.2.2.2.1) hreq) (congrArg (fun r => r.2.2.2.2.2.2.2.2.1) hreq)
-            (congrArg (fun r => r.2.2.2.2.2.2.2.2.2.1) hreq)
-            (congrArg (fun r => r.2.2.2.2.2.2.2.2.2.2) hreq) hord (by rw [hxi]; dsimp only; cases kind <;> simp)
-            (by rw [hxj]; dsimp only; cases kind2 <;> simp)
+          have hij : i = j := by
+            refine hord_of hctx ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ hord ?_ ?_
+            · exact congrArg (fun r => r.2.2.1) hreq
+            · exact congrArg (fun r => r.2.2.2.1) hreq
+            · exact congrArg (fun r => r.2.2.2.2.1) hreq
+            · exact congrArg (fun r => r.2.2.2.2.2.1) hreq
+            · exact congrArg (fun r => r.2.2.2.2.2.2.1) hreq
+            · exact congrArg (fun r => r.2.2.2.2.2.2.2.1) hreq
+            · exact congrArg (fun r => r.2.2.2.2.2.2.2.2.1) hreq
+            · exact congrArg (fun r => r.2.2.2.2.2.2.2.2.2.1) hreq
+            · exact congrArg (fun r => r.2.2.2.2.2.2.2.2.2.2) hreq
+            · rw [hxi]; dsimp only; cases kind <;> simp
+            · rw [hxj]; dsimp only; cases kind2 <;> simp
           subst hij
           rw [hxj] at hxi
           cases hxi
@@ -244,13 +256,19 @@ theorem sameAlloc_refl (x : Execution) : x.SameAllocatorChoices x := by
           have hctx : c = c2 := congrArg Prod.fst hreq
           have hord := congrArg (fun r => r.2.1) hreq
           dsimp only at hord
-          have hij : i = j := hord_of hctx (congrArg (fun r => r.2.2.1) hreq)
-            (congrArg (fun r => r.2.2.2.1) hreq) (congrArg (fun r => r.2.2.2.2.1) hreq)
-            (congrArg (fun r => r.2.2.2.2.2.1) hreq) (congrArg (fun r => r.2.2.2.2.2.2.1) hreq)
-            (congrArg (fun r => r.2.2.2.2.2.2.2.2.1) hreq) (congrArg (fun r => r.2.2.2.2.2.2.2.2.1) hreq)
-            (congrArg (fun r => r.2.2.2.2.2.2.2.2.2.1) hreq)
-            (congrArg (fun r => r.2.2.2.2.2.2.2.2.2.2) hreq) hord (by rw [hxi]; dsimp only; cases kind <;> simp)
-            (by rw [hxj]; dsimp only; cases kind2 <;> simp)
+          have hij : i = j := by
+            refine hord_of hctx ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ hord ?_ ?_
+            · exact congrArg (fun r => r.2.2.1) hreq
+            · exact congrArg (fun r => r.2.2.2.1) hreq
+            · exact congrArg (fun r => r.2.2.2.2.1) hreq
+            · exact congrArg (fun r => r.2.2.2.2.2.1) hreq
+            · exact congrArg (fun r => r.2.2.2.2.2.2.1) hreq
+            · exact congrArg (fun r => r.2.2.2.2.2.2.2.1) hreq
+            · exact congrArg (fun r => r.2.2.2.2.2.2.2.2.1) hreq
+            · exact congrArg (fun r => r.2.2.2.2.2.2.2.2.2.1) hreq
+            · exact congrArg (fun r => r.2.2.2.2.2.2.2.2.2.2) hreq
+            · rw [hxi]; dsimp only; cases kind <;> simp
+            · rw [hxj]; dsimp only; cases kind2 <;> simp
           subst hij
           rw [hxj] at hxi
           cases hxi
@@ -263,14 +281,19 @@ theorem sameAlloc_refl (x : Execution) : x.SameAllocatorChoices x := by
           have hctx : c = c2 := congrArg Prod.fst hreq
           have hord := congrArg (fun r => r.2.1) hreq
           dsimp only at hord
-          have hij : i = j := hord_of hctx (congrArg (fun r => r.2.2.1) hreq)
-            (congrArg (fun r => r.2.2.2.1) hreq) (congrArg (fun r => r.2.2.2.2.1) hreq)
-            (congrArg (fun r => r.2.2.2.2.2.1) hreq) (congrArg (fun r => r.2.2.2.2.2.1) hreq)
-            (congrArg (fun r => r.2.2.2.2.2.2.1) hreq) (congrArg (fun r => r.2.2.2.2.2.2.2.2.1) hreq)
-            (congrArg (fun r => r.2.2.2.2.2.2.2.2.1) hreq)
-            (congrArg (fun r => r.2.2.2.2.2.2.2.2.2.1) hreq)
-            (congrArg (fun r => r.2.2.2.2.2.2.2.2.2.2) hreq) hord (by rw [hxi]; dsimp only; cases kind <;> simp)
-            (by rw [hxj]; dsimp only; cases kind2 <;> simp)
+          have hij : i = j := by
+            refine hord_of hctx ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ hord ?_ ?_
+            · exact congrArg (fun r => r.2.2.1) hreq
+            · exact congrArg (fun r => r.2.2.2.1) hreq
+            · exact congrArg (fun r => r.2.2.2.2.1) hreq
+            · exact congrArg (fun r => r.2.2.2.2.2.1) hreq
+            · exact congrArg (fun r => r.2.2.2.2.2.2.1) hreq
+            · exact congrArg (fun r => r.2.2.2.2.2.2.2.1) hreq
+            · exact congrArg (fun r => r.2.2.2.2.2.2.2.2.1) hreq
+            · exact congrArg (fun r => r.2.2.2.2.2.2.2.2.2.1) hreq
+            · exact congrArg (fun r => r.2.2.2.2.2.2.2.2.2.2) hreq
+            · rw [hxi]; dsimp only; cases kind <;> simp
+            · rw [hxj]; dsimp only; cases kind2 <;> simp
           subst hij
           have hee : Ev.allocFail c2 size2 label2 kind2 purpose2 dur2 ly2 ex2 owner2 shp2 =
               Ev.allocFail c size label kind purpose dur ly ex owner shp :=
