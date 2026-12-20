@@ -25,10 +25,9 @@ theorem final_step_recv {u v : CSys} {e : Option CEv} (hfin : CodeFinal declIso 
       have hend' := hfin _ hstart hout
       rw [hend] at hend'
       cases hend'
-  | env ho =>
-      rename_i r
+  | @env r ctl' ho hnd =>
       cases r <;> simp only [OutsideStep, hwEnd, hwIso, aHw, hwZero, declIso, aDecl, ↓reduceCtorEq, false_and] at ho
-      refine ⟨_, _, rfl, ho.1, ho.2.1, ?_, rfl, rfl, rfl, rfl, ?_⟩
+      refine ⟨_, _, rfl, ho.1, ho.2.1, ?_, rfl, rfl, rfl, hnd.2 (fun h => nomatch h), ?_⟩
       · intro c' hstart' hout'
         exact hfin c' hstart' hout'
       · exact hpend
@@ -105,7 +104,7 @@ theorem trace_final_replay : ∀ {u : CSys} {suf : List (Option CEv × CSys)},
           ⟨(Step.recv c ⟨m.qid, m.label, 0⟩).apply v.ref, v.ctl, v.uarch, v.timeline⟩ :=
         CStep.env 
           ⟨(congrFun hstart c).trans hstartc, hlabel,
-            Nat.pow_pos (show (0 : Nat) < 2 by decide)⟩
+            Nat.pow_pos (show (0 : Nat) < 2 by decide)⟩ ⟨(fun h => nomatch h), fun _ => rfl⟩
       obtain ⟨-, -, -, -, -, hfinw₂, hstartw₂, huarchw₂, htlw₂, hctlw₂, hpendw₂⟩ :=
         final_step_recv hv hvpend hstepv
       obtain ⟨suf'', htr'', hprop'', hlen''⟩ :=
@@ -350,6 +349,6 @@ theorem final_recv_erfuellbar :
   exact ⟨aEndS, ⟨(Step.recv 0 ⟨0, 1, 0⟩).apply aEndS.ref, aEndS.ctl, aEndS.uarch,
       aEndS.timeline⟩, 0, ⟨0, 1, 0⟩, hfin,
     CStep.env 
-      ⟨rfl, rfl, Nat.pow_pos (show (0 : Nat) < 2 by decide)⟩⟩
+      ⟨rfl, rfl, Nat.pow_pos (show (0 : Nat) < 2 by decide)⟩ ⟨(fun h => nomatch h), fun _ => rfl⟩⟩
 
 end Gabbro.Core.Ref

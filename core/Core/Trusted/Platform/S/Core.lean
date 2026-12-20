@@ -331,9 +331,11 @@ structure SHw where
   /-- Whether split-lock detection traps a line-crossing locked instruction; without it the instruction keeps
       atomicity under a bus lock, as on processors without detection (Intel SDM §8.1.2, AMD APM §7.3.3). -/
   splitDetect : Bool := false
-  /-- The platform keeps the image (the bytes of the code at its addresses, held in `SState.mem`) and the
-      runtime's bookkeeping intact against faults of memory and every outside party (row 18,
-      `imageIntact`, tied by `hwOkS`); without it a fault or an outside write may overwrite them. -/
+  /-- The platform duty of row 18 (`imageIntact`, tied by `hwOkS`): the image and the runtime's
+      bookkeeping are kept intact in reality (RX/W^X pages, IOMMU protection of the image region, ECC
+      over code and metadata, the loader delivering exactly the elaborated image). Fetch on S reads the
+      code table, never `SState.mem`, and no step reads this field: without the row the model is
+      unchanged, so the goal forces every accepted text to select it. -/
   imageIntact : Bool := false
   /-- The links into this program are authentic (the `authenticLink` row, as on A and B): no message
       is forged on a linked channel at the context the wire names (`SLink.dstOf`; a forged receipt

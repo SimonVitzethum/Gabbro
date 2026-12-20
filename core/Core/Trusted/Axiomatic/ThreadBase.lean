@@ -50,11 +50,22 @@ def TCtl.init (code : Code) (c : Ctx) : TCtl :=
 /-- As A's `Ctl.freeInit`: the entry control at the top label, values zero. -/
 def TCtl.freeInit (code : Code) (c : Ctx) : TCtl :=
   { TCtl.init code c with lab := fun _ => 1 <<< 64, capLab := fun _ => 1 <<< 64 }
-/-- The controls a loader may hand over on B, mirroring A's `AdmissibleCtl`. -/
+/-- The entry control of context `c` a loader may hand over at a start on B, mirroring A's
+    `AdmissibleCtl`: entry address, any word values in number registers and any handle bases
+    below `2 ^ 64` at the top label (handle generations are unbounded, as on A), canonical
+    remaining bookkeeping and nothing owed. -/
+def AdmissibleTCtlOne (code : Code) (c : Ctx) (t : TCtl) : Prop :=
+  t.pc = code.entry c ∧ (∀ r, t.lab r = 1 <<< 64 ∧ t.capLab r = 1 <<< 64 ∧
+    t.msgLab r = 0 ∧ t.rel r = false ∧ t.msg r = none ∧ t.reg r < 2 ^ 64 ∧
+    ((t.cap r).base < 2 ^ 64)) ∧ t.ctl = [] ∧ t.owed = none
+/-- The controls a loader may hand over at a start on B: every context's entry control
+    admissible (`AdmissibleTCtlOne`). -/
 def AdmissibleTCtl (code : Code) (ctl : Ctx → TCtl) : Prop :=
-  ∀ c, (ctl c).pc = code.entry c ∧ (∀ r, (ctl c).lab r = 1 <<< 64 ∧ (ctl c).capLab r = 1 <<< 64 ∧
-    (ctl c).msgLab r = 0 ∧ (ctl c).rel r = false ∧ (ctl c).msg r = none ∧ (ctl c).reg r < 2 ^ 64 ∧
-    ((ctl c).cap r).base < 2 ^ 64) ∧ (ctl c).ctl = [] ∧ (ctl c).owed = none
+  ∀ c, AdmissibleTCtlOne code c (ctl c)
+/-- A control B may restart context `c` with after a crash: an admissible free entry control
+    or the canonical entry control. -/
+def RestartTCtlOk (code : Code) (c : Ctx) (t : TCtl) : Prop :=
+  AdmissibleTCtlOne code c t ∨ t = TCtl.init code c
 /-- The address an access through handle register `k` and offset register `off` names, modulo `2 ^ 64`, as
     in A. -/
 def TCtl.addr (t : TCtl) (k off : Reg) : Nat := wrapLoc ((t.cap k).base + t.reg off)
@@ -90,10 +101,14 @@ def TCtl.touchOf (t t' : TCtl) (ins : Instr) : Touch :=
   ⟨t.pc, t'.pc, t.touchAddr ins, t.reg, t'.reg, t.cellBases ins, t'.takenPayload ins⟩
 /-- The next address. -/
 def TCtl.next (t : TCtl) : TCtl := { t with pc := t.pc + 1 }
-/-- The control after protecting handle register `k`, as A's `Ctl.protectNext`. -/
+/-- The control after protecting handle register `k`: continue at the next address, and every
+    register of this context holding a copy of the same cell (same `base` and `gen`) now
+    holds its read-only copy, as A's `Ctl.protectNext` does; handles other contexts hold
+    by grant or share are untouched. -/
 def TCtl.protectNext (t : TCtl) (k : Reg) : TCtl :=
-  { t.next with cap := fun r => if t.cap r = t.cap k then { t.cap k with write := false }
-      else t.cap r }
+  { t.next with cap := fun r =>
+      if (t.cap r).base = (t.cap k).base ∧ (t.cap r).gen = (t.cap k).gen
+        then { t.cap r with write := false } else t.cap r }
 /-- Set a number register to a value of label `lb`, a word: it keeps the low 64 bits, as A's `Ctl.set`. -/
 def TCtl.put (t : TCtl) (r : Reg) (v lb : Nat) : TCtl :=
   { t with reg := fun q => if q = r then v % 2 ^ 64 else t.reg q, lab := fun q => if q = r then lb else t.lab q,
@@ -167,7 +182,8 @@ def heldStep (c : Ctx) (hs : List Handle) : Ev → List Handle
   | .grant c' d h _ _ => if d = c then h :: hs else if c' = c then hs.filter fun h' => h' ≠ h else hs
   | .quarantine c' h => if c' = c then hs.filter fun h' => h' ≠ h else hs
   | .revoke c' h => if c' = c then hs.filter fun h' => h' ≠ h else hs
-  | .protect c' h => if c' = c then hs.map fun h' => if h' = h then { h' with write := false } else h'
+  | .protect c' h => if c' = c then hs.map fun h' =>
+      if h'.base = h.base ∧ h'.gen = h.gen then { h' with write := false } else h'
       else hs
   | .share _ d h _ => if d = c then h :: hs else hs
   | .endCtx c' => if c' = c then [] else hs
