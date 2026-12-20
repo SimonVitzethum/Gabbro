@@ -76,9 +76,9 @@ theorem value_AB {dom : Ctx → Domain} {run : Run} {u v : Nat} {r : Step} (hr :
   | access c via ev a d =>
     exact Or.inl ⟨_, _, _, _, hev, h⟩
   | alloc c base size label kind purpose dur layout exec shp =>
-    exact Or.inr (Or.inr (Or.inl ⟨Or.inl ⟨c, base, size, _, _, label, _, purpose, dur, layout, shp, hev⟩, h⟩))
+    exact Or.inr (Or.inl ⟨Or.inl ⟨c, base, size, _, _, label, _, purpose, dur, layout, shp, hev⟩, h⟩)
   | erase c via =>
-    exact Or.inr (Or.inr (Or.inl ⟨Or.inr ⟨c, via, hev⟩, h⟩))
+    exact Or.inr (Or.inl ⟨Or.inr ⟨c, via, hev⟩, h⟩)
   | fault l' v' =>
     subst h
     exact Or.inr (Or.inr (Or.inr (Or.inl ⟨l', hev⟩)))
@@ -150,9 +150,9 @@ theorem image_BA {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR 
         exact (hms : False).elim
     · obtain ⟨p, hp, hpu, hpk, hnc⟩ := hm5
       obtain ⟨rp, hrp, _⟩ := (persists_iff hR p l).mp hp
-      exact Or.inr (Or.inr (Or.inr ⟨p, (persists_iff hR p l).mp hp,
+      exact Or.inr (Or.inl ⟨p, (persists_iff hR p l).mp hp,
         fun hs => by have h1 := hR.hb _ _ (stepHb_read hR hs); have h2 := hR.hb _ _ hpu; omega, hR.hb _ _ hpk,
-        (noCrash_iff hR huS (isSome_of_run hrp)).mp hnc⟩))
+        (noCrash_iff hR huS (isSome_of_run hrp)).mp hnc, hR.hb _ _ hpu⟩)
     · have hr2 := run_undWrite_of he
       have hlt : u' < run.length := (List.getElem?_eq_some_iff.mp hr2).1
       have hms := allSteps_at hR.guar.memorySafe hlt
