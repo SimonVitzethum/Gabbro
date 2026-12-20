@@ -53,7 +53,7 @@ theorem secretRun_memorySafe : MemorySafe (State.empty fun _ => 0) secretRun := 
     (allSteps_step ⟨⟨List.Mem.head _, _, rfl, rfl, rfl⟩, by show (1 : Nat) < 2 ^ 64; omega, _, rfl, Nat.le_refl _, Nat.lt_succ_self _, fun _ => rfl,
       rfl, fun _ => rfl, Nat.le_refl 1⟩
     (allSteps_step ⟨⟨List.Mem.head _, _, rfl, rfl, rfl⟩, rfl⟩
-    (allSteps_step ⟨⟨List.Mem.head _, _, rfl, rfl, rfl⟩, rfl⟩
+    (allSteps_step ⟨⟨List.Mem.head _, _, rfl, rfl, rfl⟩, Or.inl rfl⟩
     (allSteps_step True.intro
     (allSteps_step True.intro (allSteps_done _))))))
 

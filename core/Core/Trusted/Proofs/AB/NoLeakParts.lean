@@ -1,6 +1,7 @@
 module
 
 public import Core.Trusted.Proofs.AB.Agree.Held
+public import Core.Trusted.Platform.Start
 
 /-
   A and B agree on leak freedom. A handle B finds a context holding at its end is in A's list of the
@@ -177,6 +178,56 @@ theorem creator_until {s₀ : State} {run : Run} {a : Nat} {c : Ctx} {base size 
       · exact Or.inr ⟨a + 1 + d, c₃, s₃, lb₃, kd₃, p₃, du₃, ly₃, ex₃, shp₃, by omega, by omega,
           by rw [List.getElem?_eq_getElem hkl, hr3], hg3⟩
     · exact Or.inr ⟨k, c₂, s₂, lb₂, kd₂, p₂, du₂, ly₂, ex₂, shp₂, h1, by omega, h3, h4⟩
+
+/-- On a run from an admissible start, the creator field names the allocating context of
+    every live cell: the default `0` at unallocated generations never satisfies the
+    creator clause of `memorySafeAt .free` for a live cell. -/
+theorem creator_live {s₀ : State} (hs : AdmissibleStart s₀) {run : Run} :
+    ∀ {i : Nat}, i ≤ run.length → ∀ {loc : Nat} {cell : Cell},
+      ((s₀.after (run.take i)).cells loc = some cell) → cell.state = .live →
+      ∃ a c' sz lb kd p du ly ex shp, a < i ∧
+        run[a]? = some (.alloc c' loc sz lb kd p du ly ex shp) ∧
+        ((s₀.after (run.take i)).creator loc cell.gen = c') := by
+  intro i
+  induction i with
+  | zero =>
+    intro _ loc cell hcell _
+    have hc : s₀.cells loc = some cell := hcell
+    rw [hs.1] at hc
+    cases hc
+  | succ i ih =>
+    intro hi loc cell hcell hlive
+    have hnl : i < run.length := by omega
+    have hcreator : ∀ {c' : Ctx} {sz : Nat} {lb : Label} {kd : Kind} {p du : Nat}
+        {ly : Nat → Option (Nat × Nat)} {ex : Bool} {shp : Nat},
+        run[i]? = some (.alloc c' loc sz lb kd p du ly ex shp) →
+        (((s₀.after (run.take i)).cells loc).elim 0 (fun c0 => c0.gen + 1) = cell.gen) →
+        ((s₀.after (run.take (i + 1))).creator loc cell.gen = c') := by
+      intro c' sz lb kd p du ly ex shp hri helim
+      have hr : run[i] = Step.alloc c' loc sz lb kd p du ly ex shp := by
+        rw [List.getElem?_eq_getElem hnl] at hri
+        exact Option.some.inj hri
+      rw [after_succ _ run hnl, hr]
+      show (if loc = loc ∧ cell.gen =
+          (((s₀.after (run.take i)).cells loc).elim 0 (fun c0 => c0.gen + 1)) then c' else _) = c'
+      rw [if_pos ⟨rfl, helim.symm⟩]
+    rw [after_succ _ run hnl] at hcell
+    rcases cells_before_of_after hcell hlive with ⟨cell0, hc0, hg0, hl0⟩ |
+      ⟨c₂, sz, lb, kd, p, du, ly, ex, shp, hr, helim⟩
+    · obtain ⟨a, c', sz, lb, kd, p, du, ly, ex, shp, ha, hra, hcr⟩ := ih (by omega) hc0 hl0
+      refine ⟨a, c', sz, lb, kd, p, du, ly, ex, shp, by omega, hra, ?_⟩
+      rw [after_succ _ run hnl]
+      rcases apply_creator ((s₀.after (run.take i))) run[i] loc cell.gen with
+        hleft | ⟨c₃, s₃, lb₃, kd₃, p₃, du₃, ly₃, ex₃, shp₃, hr3, helim3⟩
+      · rw [hg0] at hcr
+        exact hleft.trans hcr
+      · exfalso
+        rw [hc0] at helim3
+        have h3 : cell0.gen + 1 = cell.gen := helim3
+        omega
+    · refine ⟨i, c₂, sz, lb, kd, p, du, ly, ex, shp, by omega, ?_, ?_⟩
+      · rw [List.getElem?_eq_getElem hnl, hr]
+      · exact hcreator (by rw [List.getElem?_eq_getElem hnl, hr]) helim
 
 /-- No event of the reading gives a handle of a cell after a crash that follows the creation of the cell: a
     crash ends every cell and every handle, and a forced exit passes on only handles held since the crash. -/

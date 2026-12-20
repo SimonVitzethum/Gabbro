@@ -74,6 +74,31 @@ theorem CtlRel.next {evs : List Ev} {c : Ctx} {τ : Nat} {l : Ctl} {t : TCtl} (h
     CtlRel evs c τ l.next t.next :=
   ⟨by show l.pc + 1 = t.pc + 1; rw [h.pc], h.reg, h.lab, h.capLab, h.msgLab, h.ctl, h.cap, h.msg, h.rel⟩
 
+/-- Agreement is kept by protecting a handle register: both controls copy the
+    protected handle to its read-only copy. -/
+theorem CtlRel.protectNext {evs : List Ev} {c : Ctx} {τ : Nat} {l : Ctl} {t : TCtl}
+    (h : CtlRel evs c τ l t) (k : Reg) :
+    CtlRel evs c τ (l.protectNext k) (t.protectNext k) := by
+  have hinj : Function.Injective toHandle := by
+    intro a b hab
+    cases a <;> cases b <;> simp only [toHandle, Handle.mk.injEq, Cap.mk.injEq] at hab ⊢
+    exact ⟨hab.1, hab.2.1, hab.2.2⟩
+  refine ⟨by show l.pc + 1 = t.pc + 1; rw [h.pc], h.reg, h.lab, h.capLab, h.msgLab, h.ctl, ?_,
+    h.msg, h.rel⟩
+  intro r
+  show toHandle ((l.protectNext k).cap r) = (t.protectNext k).cap r
+  simp only [Ctl.protectNext, TCtl.protectNext]
+  by_cases hr : l.cap r = l.cap k
+  · have htr : t.cap r = t.cap k :=
+      (h.cap r).symm.trans ((congrArg toHandle hr).trans (h.cap k))
+    rw [if_pos hr, if_pos htr]
+    exact congrArg (fun hh => { hh with write := false }) (h.cap k)
+  · have htr : ¬ t.cap r = t.cap k := by
+      intro htk
+      exact hr (hinj ((h.cap r).trans (htk.trans (h.cap k).symm)))
+    rw [if_neg hr, if_neg htr]
+    exact h.cap r
+
 theorem CtlRel.cleared {evs : List Ev} {c : Ctx} {τ : Nat} {l : Ctl} {t : TCtl} (h : CtlRel evs c τ l t) :
     CtlRel evs c τ l.cleared t.cleared :=
   ⟨by show l.pc + 1 = t.pc + 1; rw [h.pc], rfl, rfl, rfl, rfl, rfl, fun _ => rfl, fun _ => Or.inl ⟨rfl, rfl⟩, rfl⟩

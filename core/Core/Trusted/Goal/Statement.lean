@@ -85,7 +85,7 @@ def GabbroGoal (M : CodeModel) : Prop :=
   (∀ p h, M.accepts p → M.rowsHold p h → h.faults = false → h.cpuFaults = false → ∀ ℓ, M.SecureA p h ℓ ∧ M.Secure p h ℓ
     (M.execsB p h) ∧
     ProbNoninterferent (M.code p) (M.decl p) h (M.init p) ℓ (M.lowObs p h ℓ) ∧
-    ProbNoninterferentB (M.execsB p h) (M.decl p) (M.initDom p) ℓ (M.lowObsB p h ℓ)) ∧
+    ProbNoninterferentB (M.execsB p h) (M.decl p) (M.initDom p) ℓ (M.lowObsB p h ℓ) h.freshRandom) ∧
   -- The relational and probabilistic legs hold from every free start on both machines.
   (∀ p h, M.accepts p → M.rowsHold p h → h.faults = false → h.cpuFaults = false → ∀ ℓ
     (s : State) (ctl : Ctx → Ctl) (ua : Nat → Nat) (t0 : Ctx → TCtl), AdmissibleStart s →
@@ -93,7 +93,8 @@ def GabbroGoal (M : CodeModel) : Prop :=
     AdmissibleTCtl (M.code p) t0 →
     M.SecureAFrom p h ℓ ⟨s, ctl, ua, []⟩ s ∧ M.Secure p h ℓ (M.execsBFrom p h t0) ∧
     ProbNoninterferent (M.code p) (M.decl p) h ⟨s, ctl, ua, []⟩ ℓ (M.lowObsFrom p h ℓ ⟨s, ctl, ua, []⟩ s) ∧
-    ProbNoninterferentB (M.execsBFrom p h t0) (M.decl p) (M.initDom p) ℓ (M.lowObsBFrom p h ℓ (M.execsBFrom p h t0)) ∧
+    ProbNoninterferentB (M.execsBFrom p h t0) (M.decl p) (M.initDom p) ℓ
+      (M.lowObsBFrom p h ℓ (M.execsBFrom p h t0)) h.freshRandom ∧
     ProbGuarantees (M.code p) (M.decl p) h ⟨s, ctl, ua, []⟩ ℓ ∧
     ProbGuaranteesB (M.execsBFrom p h t0) (M.decl p) h.outsideTouches h.wall h.isolated h.freshRandom ℓ
       (M.initDom p)) ∧
@@ -139,7 +140,9 @@ def GabbroGoal (M : CodeModel) : Prop :=
     ((h'.mca = true → h.mca = true) → ∀ x, M.execsB p h x → ∃ y, M.execsB p h' y ∧ SameThreads Ev.untimed x y)) ∧
   (∀ p h, M.accepts p → M.rowsHold p h → (M.decl p).deterministic = true → h.cpuFaults = false →
     DeterministicRuns (M.execsA p h) (M.decl p).outside ∧ DeterministicRuns (M.execsB p h) (M.decl p).outside) ∧
-  -- The source policy is row 17 (`h.freshRandom`, passed to B): the legs bind once-per-ask only there.
+  -- The source policy is row 17 (`h.freshRandom`, passed to B): the legs bind once-per-ask only there (on S the structural `OnceS` (always, and implied by `ValidSF`)),
+  -- and draw a random answer's payload afresh at the declared weights only there; without it the
+  -- payload is the adversary's (on S, the host's answer under the selected contract).
   (∀ p h, M.accepts p → M.rowsHold p h → h.cpuFaults = false → ∀ ℓ,
     ProbGuarantees (M.code p) (M.decl p) h (M.init p) ℓ ∧ ProbGuaranteesB (M.execsB p h) (M.decl p) h.outsideTouches
       h.wall h.isolated h.freshRandom ℓ (M.initDom p)) ∧
