@@ -96,7 +96,7 @@ theorem witBStages {t : TCtl} {sh : Shadow Nat} {evs : List (Nat × Ev)} {u : TC
       have hrecv : recvIdxTo witBX witCode hwZero witOutside 1 1 = [0] := by
         simp only [recvIdxTo, List.range_one, List.filterMap_cons, List.filterMap_nil, hev0]
         have hcond : (1 = 1 ∧ TakenByB witBX witCode hwZero witOutside 1 witBMsg.qid 0 1) :=
-          ⟨rfl, Or.inl ⟨rfl, Nat.zero_lt_one, witBMsg, rfl, rfl, fun r msg hr _ _ => by
+          ⟨rfl, Or.inl ⟨rfl, Nat.zero_lt_one, witBMsg, rfl, rfl, witBNoCrash, fun r msg hr _ _ => by
             interval_cases r
             exact Nat.le_refl 0⟩⟩
         rw [if_pos hcond]
@@ -301,7 +301,7 @@ theorem answersCurrentB_erfuellbar :
           Option.toList_none, if_true, hcap, hans2, hans3, hctl] at hj
         have hj0 : j = 0 := by simpa only [List.mem_singleton, List.nil_append, List.append_nil] using hj
         subst hj0
-        refine Or.inr ⟨1, witBMsg, rfl, Or.inl ⟨rfl, by omega, witBMsg, rfl, rfl, ?_⟩⟩
+        refine Or.inr ⟨1, witBMsg, rfl, Or.inl ⟨rfl, by omega, witBMsg, rfl, rfl, witBNoCrash, ?_⟩⟩
         intro r msg hr hev2 _
         by_cases hr0 : r = 0
         · subst hr0
