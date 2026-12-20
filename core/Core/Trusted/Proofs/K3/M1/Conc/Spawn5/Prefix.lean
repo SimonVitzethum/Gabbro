@@ -298,7 +298,7 @@ theorem domainAt_append_iff_gen {y : Execution} (hWF : y.WellFormed)
         have ht2 : t < y.size := by
           have hlt := hWFZ.hbForward t i (Hb.po h2)
           omega
-        exact hmax t d' ((hpo hs2 ht2).mpr h1) ((hpo ht2 hi).mpr h2)
+        exact hmax t d' shp ((hpo hs2 ht2).mpr h1) ((hpo ht2 hi).mpr h2)
           (by rw [← hevZ t ht2]; exact ht)
     · refine Or.inr ⟨?_, hstart.mp hst⟩
       intro s d' shp h1 hsw
@@ -318,7 +318,7 @@ theorem domainAt_append_iff_gen {y : Execution} (hWF : y.WellFormed)
         have ht2 : t < y.size := by
           have hlt := hWF.hbForward t i (Hb.po h2)
           omega
-        exact hmax t d' ((hpo hs2 ht2).mp h1) ((hpo ht2 hi).mp h2)
+        exact hmax t d' shp ((hpo hs2 ht2).mp h1) ((hpo ht2 hi).mp h2)
           (by rw [hevZ t ht2]; exact ht)
     · refine Or.inr ⟨?_, hstart.mpr hst⟩
       intro s d' shp h1 hsw

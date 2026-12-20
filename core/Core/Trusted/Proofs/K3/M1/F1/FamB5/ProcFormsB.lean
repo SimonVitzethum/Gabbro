@@ -398,7 +398,7 @@ theorem f1_domainAt_append {dom : Ctx → Nat} (hdom0 : dom 0 = 0)
   intro j e hj
   have hform : f1BEventForm head lbl ch qlab e :=
     (List.mem_append.mp (List.mem_of_getElem? hj)).elim (hL e) (fun hh => f1Y_to_f1B (htail e hh))
-  exact ⟨fun c d => f1B_not_switch hform, fun c c' d => f1B_not_spawn hform⟩
+  exact ⟨fun c d shp => f1B_not_switch hform, fun c c' d => f1B_not_spawn hform⟩
 
 /-- Ticking an owed instruction of an invariant control keeps the invariant, with the
     ticked flag set. -/
