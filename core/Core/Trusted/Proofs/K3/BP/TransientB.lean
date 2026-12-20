@@ -36,7 +36,70 @@ theorem transientB_det_p0 {x x' : Execution} {hw : Hw} {c i : Nat}
       exact ⟨rfl, rfl, rfl⟩
   | @silent done fw n t t' ins w w' ds sc lab hinstr htrans hpass hsil htail ih =>
       intro n2 t2 w2 ds2 h2 hpc hreg1 hreg2 hctl1 hctl2
-      obtain (⟨hpc1, rins⟩ | ⟨hpc1, rins⟩) := p0_code_instr_cases t.pc ins hinstr
+      obtain (⟨hpc1, rins⟩ | ⟨hpc1, rins⟩ | ⟨hpc1, rins⟩) := p0_code_instr_cases t.pc ins hinstr
+      · subst rins
+        cases hsil with
+        | const r v =>
+            cases h2 with
+            | @silent done2 fw2 n2 t2 t2' ins2 w2 w2' ds2 sc2 lab2 hinstr2 htrans2
+                hpass2 hsil2 htail2 =>
+                obtain (⟨hpc2, rins2⟩ | ⟨hpc2, rins2⟩ | ⟨hpc2, rins2⟩) :=
+                  p0_code_instr_cases t2.pc ins2 hinstr2
+                · subst rins2
+                  cases hsil2 with
+                  | const r2 v2 =>
+                      have hdureq : hw.dur (.const 0 0) w (t.view (.const 0 0)) =
+                          hw.dur (.const 0 0) w (t2.view (.const 0 0)) := by
+                        rw [view_eq_of_reg_zero hpc hreg1 hreg2 (Or.inr (Or.inr rfl))]
+                      have hpc' : (t.put 0 0 t.ctlLab).next.pc =
+                          (t2.put 0 0 t2.ctlLab).next.pc := by
+                        show t.pc + 1 = t2.pc + 1
+                        rw [hpc]
+                      have hreg1' : ∀ r, ((t.put 0 0 t.ctlLab).next).reg r = 0 :=
+                        fun r => by
+                          by_cases hr : r = 0
+                          · subst hr
+                            simp only [TCtl.next, TCtl.put, ↓reduceIte, Nat.zero_mod]
+                          · simp only [TCtl.next, TCtl.put, hr, ↓reduceIte]
+                            exact hreg1 r
+                      have hreg2' : ∀ r, ((t2.put 0 0 t2.ctlLab).next).reg r = 0 :=
+                        fun r => by
+                          by_cases hr : r = 0
+                          · subst hr
+                            simp only [TCtl.next, TCtl.put, ↓reduceIte, Nat.zero_mod]
+                          · simp only [TCtl.next, TCtl.put, hr, ↓reduceIte]
+                            exact hreg2 r
+                      have htouch : t.touchOf (t.put 0 0 t.ctlLab).next (.const 0 0) =
+                          t2.touchOf (t2.put 0 0 t2.ctlLab).next (.const 0 0) :=
+                        touchOf_eq_of_reg_zero hpc hpc' hreg1 hreg2 hreg1' hreg2' (Or.inr (Or.inr rfl))
+                      rw [← hdureq, ← htouch] at htail2
+                      obtain ⟨hn, hw', hd⟩ := ih htail2 hpc' hreg1' hreg2' hctl1 hctl2
+                      exact ⟨by rw [hn], hw', by rw [hdureq, hd]⟩
+                · have hcontra : False := by omega
+                  cases hcontra
+                · rw [rins2] at hsil2
+                  cases hsil2
+            | @emit done2 fw2 n2 t2 t2' ins2 e2 w2 w2' ds2 sc2 lab2 hinstr2 htrans2
+                hpass2 _ hem2 _ _ htail2 =>
+                obtain (⟨hpc2, rins2⟩ | ⟨hpc2, rins2⟩ | ⟨hpc2, rins2⟩) :=
+                  p0_code_instr_cases t2.pc ins2 hinstr2
+                · rw [rins2] at hem2
+                  cases hem2
+                · have hcontra : False := by omega
+                  cases hcontra
+                · rw [rins2] at hem2
+                  cases hem2
+            | @clock done2 fw2 n2 t2 w2 w2' ds2 cr v sc2 lab2 hinstr2 _ _ _ _ =>
+                obtain (⟨-, rins2⟩ | ⟨-, rins2⟩ | ⟨-, rins2⟩) :=
+                  p0_code_instr_cases t2.pc _ hinstr2 <;> cases rins2
+            | @halt done2 fw2 n2 t2 w2 w2' ds2 sc2 hinstr2 _ =>
+                obtain (⟨-, rins2⟩ | ⟨-, rins2⟩ | ⟨-, rins2⟩) :=
+                  p0_code_instr_cases t2.pc _ hinstr2 <;> cases rins2
+            | @squash done2 fw2 t2 w2 ch sc2 hnotfits2 =>
+                have hinstr2 : (M0.code p0).instr t2.pc = some (.const 0 0) := by
+                  rw [← hpc]
+                  exact hinstr
+                exact (hnotfits2 ⟨.const 0 0, hinstr2, htrans, hpass⟩).elim
       · rw [rins] at hsil
         cases hsil
       · subst rins
@@ -45,8 +108,10 @@ theorem transientB_det_p0 {x x' : Execution} {hw : Hw} {c i : Nat}
             cases h2 with
             | @silent done2 fw2 n2 t2 t2' ins2 w2 w2' ds2 sc2 lab2 hinstr2 htrans2
                 hpass2 hsil2 htail2 =>
-                obtain (⟨hpc2, rins2⟩ | ⟨hpc2, rins2⟩) :=
+                obtain (⟨hpc2, rins2⟩ | ⟨hpc2, rins2⟩ | ⟨hpc2, rins2⟩) :=
                   p0_code_instr_cases t2.pc ins2 hinstr2
+                · have hcontra : False := by omega
+                  cases hcontra
                 · have hcontra : False := by omega
                   cases hcontra
                 · subst rins2
@@ -63,17 +128,19 @@ theorem transientB_det_p0 {x x' : Execution} {hw : Hw} {c i : Nat}
                       exact ⟨by rw [hn], hw', by rw [hdureq, hd]⟩
             | @emit done2 fw2 n2 t2 t2' ins2 e2 w2 w2' ds2 sc2 lab2 hinstr2 htrans2
                 hpass2 _ hem2 _ _ htail2 =>
-                obtain (⟨hpc2, rins2⟩ | ⟨hpc2, rins2⟩) :=
+                obtain (⟨hpc2, rins2⟩ | ⟨hpc2, rins2⟩ | ⟨hpc2, rins2⟩) :=
                   p0_code_instr_cases t2.pc ins2 hinstr2
+                · have hcontra : False := by omega
+                  cases hcontra
                 · have hcontra : False := by omega
                   cases hcontra
                 · rw [rins2] at hem2
                   cases hem2
             | @clock done2 fw2 n2 t2 w2 w2' ds2 cr v sc2 lab2 hinstr2 _ _ _ _ =>
-                obtain (⟨-, rins2⟩ | ⟨-, rins2⟩) := p0_code_instr_cases t2.pc _ hinstr2 <;>
+                obtain (⟨-, rins2⟩ | ⟨-, rins2⟩ | ⟨-, rins2⟩) := p0_code_instr_cases t2.pc _ hinstr2 <;>
                   cases rins2
             | @halt done2 fw2 n2 t2 w2 w2' ds2 sc2 hinstr2 _ =>
-                obtain (⟨-, rins2⟩ | ⟨-, rins2⟩) := p0_code_instr_cases t2.pc _ hinstr2 <;>
+                obtain (⟨-, rins2⟩ | ⟨-, rins2⟩ | ⟨-, rins2⟩) := p0_code_instr_cases t2.pc _ hinstr2 <;>
                   cases rins2
             | @squash done2 fw2 t2 w2 ch sc2 hnotfits2 =>
                 have hinstr2 : (M0.code p0).instr t2.pc = some (.jump 3) := by
@@ -127,10 +194,10 @@ theorem transientB_det_p0 {x x' : Execution} {hw : Hw} {c i : Nat}
             · have hcontra : False := by omega
               cases hcontra
         | @clock done2 fw2 n2 t2 w2 w2' ds2 cr v sc2 lab2 hinstr2 _ _ _ _ =>
-            obtain (⟨-, rins2⟩ | ⟨-, rins2⟩) := p0_code_instr_cases t2.pc _ hinstr2 <;>
+            obtain (⟨-, rins2⟩ | ⟨-, rins2⟩ | ⟨-, rins2⟩) := p0_code_instr_cases t2.pc _ hinstr2 <;>
               cases rins2
         | @halt done2 fw2 n2 t2 w2 w2' ds2 sc2 hinstr2 _ =>
-            obtain (⟨-, rins2⟩ | ⟨-, rins2⟩) := p0_code_instr_cases t2.pc _ hinstr2 <;>
+            obtain (⟨-, rins2⟩ | ⟨-, rins2⟩ | ⟨-, rins2⟩) := p0_code_instr_cases t2.pc _ hinstr2 <;>
               cases rins2
         | @squash done2 fw2 t2 w2 ch sc2 hnotfits2 =>
             have hinstr2 : (M0.code p0).instr t2.pc = some (.send 0 0 0 0 false none) := by
@@ -140,11 +207,11 @@ theorem transientB_det_p0 {x x' : Execution} {hw : Hw} {c i : Nat}
       · rw [rins] at hem
         cases hem
   | @clock done fw n t w w' ds cr v sc lab hinstr _ _ _ _ =>
-      obtain (⟨-, rins⟩ | ⟨-, rins⟩) := p0_code_instr_cases t.pc _ hinstr <;> cases rins
+      obtain (⟨-, rins⟩ | ⟨-, rins⟩ | ⟨-, rins⟩) := p0_code_instr_cases t.pc _ hinstr <;> cases rins
   | @stale done fw n t w w' ds r k off order ty width v lb j f c' l' sc idx hinstr _ _ _ _ =>
-      obtain (⟨-, rins⟩ | ⟨-, rins⟩) := p0_code_instr_cases t.pc _ hinstr <;> cases rins
+      obtain (⟨-, rins⟩ | ⟨-, rins⟩ | ⟨-, rins⟩) := p0_code_instr_cases t.pc _ hinstr <;> cases rins
   | @halt done fw n t w w' ds sc hinstr _ =>
-      obtain (⟨-, rins⟩ | ⟨-, rins⟩) := p0_code_instr_cases t.pc _ hinstr <;> cases rins
+      obtain (⟨-, rins⟩ | ⟨-, rins⟩ | ⟨-, rins⟩) := p0_code_instr_cases t.pc _ hinstr <;> cases rins
   | @redirect done fw n t w w' ds sc pc' hcond htail ih =>
       intro n2 t2 w2 ds2 h2 hpc hreg1 hreg2 hctl1 hctl2
       cases h2 with
@@ -167,9 +234,9 @@ theorem transientB_det_p0 {x x' : Execution} {hw : Hw} {c i : Nat}
                 exact hk
           exact (hnotfits2 hfits).elim
   | @forward done fw n t w w' ds r k off order ty width v lb a' sc idx hinstr _ _ _ =>
-      obtain (⟨-, rins⟩ | ⟨-, rins⟩) := p0_code_instr_cases t.pc _ hinstr <;> cases rins
+      obtain (⟨-, rins⟩ | ⟨-, rins⟩ | ⟨-, rins⟩) := p0_code_instr_cases t.pc _ hinstr <;> cases rins
   | @pass done fw n t w w' ds ins sc hinstr hpass _ =>
-      obtain (⟨-, rins⟩ | ⟨-, rins⟩) := p0_code_instr_cases t.pc ins hinstr
+      obtain (⟨-, rins⟩ | ⟨-, rins⟩ | ⟨-, rins⟩) := p0_code_instr_cases t.pc ins hinstr
       · subst rins
         simp only [Instr.passable] at hpass
         cases hpass
@@ -177,11 +244,11 @@ theorem transientB_det_p0 {x x' : Execution} {hw : Hw} {c i : Nat}
         simp only [Instr.passable] at hpass
         cases hpass
   | @alloc done fw n t w w' ds k size label kind purpose layout exec sc base hinstr _ =>
-      obtain (⟨-, rins⟩ | ⟨-, rins⟩) := p0_code_instr_cases t.pc _ hinstr <;> cases rins
+      obtain (⟨-, rins⟩ | ⟨-, rins⟩ | ⟨-, rins⟩) := p0_code_instr_cases t.pc _ hinstr <;> cases rins
   | @allocS done fw n t w w' ds k st size label kind purpose layout exec sc base hinstr _ =>
-      obtain (⟨-, rins⟩ | ⟨-, rins⟩) := p0_code_instr_cases t.pc _ hinstr <;> cases rins
+      obtain (⟨-, rins⟩ | ⟨-, rins⟩ | ⟨-, rins⟩) := p0_code_instr_cases t.pc _ hinstr <;> cases rins
   | @allocP done fw n t w w' ds k st pages label purpose sc base hinstr _ =>
-      obtain (⟨-, rins⟩ | ⟨-, rins⟩) := p0_code_instr_cases t.pc _ hinstr <;> cases rins
+      obtain (⟨-, rins⟩ | ⟨-, rins⟩ | ⟨-, rins⟩) := p0_code_instr_cases t.pc _ hinstr <;> cases rins
   | @squash done fw t w ch sc hnotfits =>
       intro n2 t2 w2 ds2 h2 hpc hreg1 hreg2 hctl1 hctl2
       cases h2 with
@@ -198,21 +265,21 @@ theorem transientB_det_p0 {x x' : Execution} {hw : Hw} {c i : Nat}
             exact hinstr2
           exact (hnotfits ⟨ins2, hinstrt, htrans2, hpass2⟩).elim
       | @clock done2 fw2 n2 t2 w2 w2' ds2 cr v sc2 lab2 hinstr2 _ _ _ _ =>
-          obtain (⟨-, rins2⟩ | ⟨-, rins2⟩) := p0_code_instr_cases t2.pc _ hinstr2 <;>
+          obtain (⟨-, rins2⟩ | ⟨-, rins2⟩ | ⟨-, rins2⟩) := p0_code_instr_cases t2.pc _ hinstr2 <;>
             cases rins2
       | @stale done2 fw2 n2 t2 w2 w2' ds2 r k off order ty width v lb j f c' l' sc2
           idx hinstr2 _ _ _ _ =>
-          obtain (⟨-, rins2⟩ | ⟨-, rins2⟩) := p0_code_instr_cases t2.pc _ hinstr2 <;>
+          obtain (⟨-, rins2⟩ | ⟨-, rins2⟩ | ⟨-, rins2⟩) := p0_code_instr_cases t2.pc _ hinstr2 <;>
             cases rins2
       | @halt done2 fw2 n2 t2 w2 w2' ds2 sc2 hinstr2 _ =>
-          obtain (⟨-, rins2⟩ | ⟨-, rins2⟩) := p0_code_instr_cases t2.pc _ hinstr2 <;>
+          obtain (⟨-, rins2⟩ | ⟨-, rins2⟩ | ⟨-, rins2⟩) := p0_code_instr_cases t2.pc _ hinstr2 <;>
             cases rins2
       | @forward done2 fw2 n2 t2 w2 w2' ds2 r k off order ty width v lb a' sc2
           idx hinstr2 _ _ _ =>
-          obtain (⟨-, rins2⟩ | ⟨-, rins2⟩) := p0_code_instr_cases t2.pc _ hinstr2 <;>
+          obtain (⟨-, rins2⟩ | ⟨-, rins2⟩ | ⟨-, rins2⟩) := p0_code_instr_cases t2.pc _ hinstr2 <;>
             cases rins2
       | @pass done2 fw2 n2 t2 w2 w2' ds2 ins2 sc2 hinstr2 hpass2 _ =>
-          obtain (⟨-, rins2⟩ | ⟨-, rins2⟩) := p0_code_instr_cases t2.pc ins2 hinstr2
+          obtain (⟨-, rins2⟩ | ⟨-, rins2⟩ | ⟨-, rins2⟩) := p0_code_instr_cases t2.pc ins2 hinstr2
           · subst rins2
             simp only [Instr.passable] at hpass2
             cases hpass2
@@ -221,15 +288,15 @@ theorem transientB_det_p0 {x x' : Execution} {hw : Hw} {c i : Nat}
             cases hpass2
       | @alloc done2 fw2 n2 t2 w2 w2' ds2 k size label kind purpose layout exec sc2
           base hinstr2 _ =>
-          obtain (⟨-, rins2⟩ | ⟨-, rins2⟩) := p0_code_instr_cases t2.pc _ hinstr2 <;>
+          obtain (⟨-, rins2⟩ | ⟨-, rins2⟩ | ⟨-, rins2⟩) := p0_code_instr_cases t2.pc _ hinstr2 <;>
             cases rins2
       | @allocS done2 fw2 n2 t2 w2 w2' ds2 k st size label kind purpose layout exec sc2
           base hinstr2 _ =>
-          obtain (⟨-, rins2⟩ | ⟨-, rins2⟩) := p0_code_instr_cases t2.pc _ hinstr2 <;>
+          obtain (⟨-, rins2⟩ | ⟨-, rins2⟩ | ⟨-, rins2⟩) := p0_code_instr_cases t2.pc _ hinstr2 <;>
             cases rins2
       | @allocP done2 fw2 n2 t2 w2 w2' ds2 k st pages label purpose sc2
           base hinstr2 _ =>
-          obtain (⟨-, rins2⟩ | ⟨-, rins2⟩) := p0_code_instr_cases t2.pc _ hinstr2 <;>
+          obtain (⟨-, rins2⟩ | ⟨-, rins2⟩ | ⟨-, rins2⟩) := p0_code_instr_cases t2.pc _ hinstr2 <;>
             cases rins2
       | @redirect done2 fw2 n2 t2 w2 w2' ds2 sc2 pc2 hcond2 _ =>
           have hfits : TChoice.FitsB x (M0.code p0) hw c i fw t (.redirect pc2) := by
@@ -251,10 +318,10 @@ theorem transientB_det_p0 {x x' : Execution} {hw : Hw} {c i : Nat}
           exact ⟨rfl, rfl, rfl⟩
       | @current done2 fw2 n2 t2 w2 w2' ds2 r k off order ty width v lb sc2 a
           hinstr2 _ _ _ =>
-          obtain (⟨-, rins2⟩ | ⟨-, rins2⟩) := p0_code_instr_cases t2.pc _ hinstr2 <;>
+          obtain (⟨-, rins2⟩ | ⟨-, rins2⟩ | ⟨-, rins2⟩) := p0_code_instr_cases t2.pc _ hinstr2 <;>
             cases rins2
   | @current done fw n t w w' ds r k off order ty width v lb sc a hinstr _ _ _ =>
-      obtain (⟨-, rins⟩ | ⟨-, rins⟩) := p0_code_instr_cases t.pc _ hinstr <;> cases rins
+      obtain (⟨-, rins⟩ | ⟨-, rins⟩ | ⟨-, rins⟩) := p0_code_instr_cases t.pc _ hinstr <;> cases rins
 
 /-- The phase of a control owing an unticked instruction: the send's at `1`, the jump's at `0`. -/
 theorem bPhase_tick_pre {hw : Hw} {t : TCtl} {p : Pending} (ht : BInvD hw t)
