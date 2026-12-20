@@ -102,7 +102,7 @@ theorem pm_send_step {h : Hw} {u : CSys} (hpc : (u.ctl 0).pc = pPreemptD.length 
   have hinstr : (elaborateText p_preempt).instr (u.ctl 0).pc =
       some (.send 0 0 0 0 false none) := by
     rw [hpc, pPreempt_instr]
-    simp only [show ¬ ((5 : Nat) = 4) by omega, ↓reduceIte]
+    simp only [show ¬ (pPreemptD.length + 1 = pPreemptD.length) by omega, ↓reduceIte]
   have hexec : Exec h u.ref 0 ((u.ctl 0).atJoin (elaborateText p_preempt))
       (h.dur (.send 0 0 0 0 false none) (u.uarch (h.timingCell (u.ref.dom 0)))
         (ctlView (u.ctl 0) (.send 0 0 0 0 false none))) u.wallTimeline
@@ -174,7 +174,7 @@ theorem pm_spawn_step {h : Hw} {u : CSys} (hpc : (u.ctl 0).pc = pPreemptD.length
     rw [haj.2.2.1 0]; exact hlab
   have hinstr : (elaborateText p_preempt).instr (u.ctl 0).pc = some (.spawn 0 0) := by
     rw [hpc, pPreempt_instr]
-    simp only [show ¬ ((6 : Nat) = 4) by omega, show ¬ ((6 : Nat) = 5) by omega, ↓reduceIte]
+    simp only [show ¬ (pPreemptD.length + 2 = pPreemptD.length) by omega, show ¬ (pPreemptD.length + 2 = pPreemptD.length + 1) by omega, ↓reduceIte]
   have hexec : Exec h u.ref 0 ((u.ctl 0).atJoin (elaborateText p_preempt))
       (h.dur (.spawn 0 0) (u.uarch (h.timingCell (u.ref.dom 0)))
         (ctlView (u.ctl 0) (.spawn 0 0))) u.wallTimeline
@@ -240,8 +240,7 @@ theorem pm_preempt_step {h : Hw} {u : CSys} (hpc : (u.ctl 0).pc = pPreemptD.leng
     simp only [Ctl.ctlLab, haj.2.2.2.2.2.2, List.foldl_nil]
   have hinstr : (elaborateText p_preempt).instr (u.ctl 0).pc = some (.preempt 0) := by
     rw [hpc, pPreempt_instr]
-    simp only [show ¬ ((7 : Nat) = 4) by omega, show ¬ ((7 : Nat) = 5) by omega,
-      show ¬ ((7 : Nat) = 6) by omega, ↓reduceIte]
+    simp only [show ¬ (pPreemptD.length + 3 = pPreemptD.length) by omega, show ¬ (pPreemptD.length + 3 = pPreemptD.length + 1) by omega, show ¬ (pPreemptD.length + 3 = pPreemptD.length + 2) by omega, ↓reduceIte]
   have hprem : ((u.ctl 0).atJoin (elaborateText p_preempt)).reg 0 ≠ 0 ∧
       u.ref.started (((u.ctl 0).atJoin (elaborateText p_preempt)).reg 0) = true ∧
       u.ref.ended (((u.ctl 0).atJoin (elaborateText p_preempt)).reg 0) = false ∧
@@ -313,8 +312,7 @@ theorem pm_const0_step {h : Hw} {u : CSys} (hpc : (u.ctl 0).pc = pPreemptD.lengt
   have haj := ctl_atJoin_fields hctl (elaborateText p_preempt)
   have hinstr : (elaborateText p_preempt).instr (u.ctl 0).pc = some (.const 0 0) := by
     rw [hpc, pPreempt_instr]
-    simp only [show ¬ ((8 : Nat) = 4) by omega, show ¬ ((8 : Nat) = 5) by omega,
-      show ¬ ((8 : Nat) = 6) by omega, show ¬ ((8 : Nat) = 7) by omega, ↓reduceIte]
+    simp only [show ¬ (pPreemptD.length + 4 = pPreemptD.length) by omega, show ¬ (pPreemptD.length + 4 = pPreemptD.length + 1) by omega, show ¬ (pPreemptD.length + 4 = pPreemptD.length + 2) by omega, show ¬ (pPreemptD.length + 4 = pPreemptD.length + 3) by omega, ↓reduceIte]
   have hexec : Exec h u.ref 0 ((u.ctl 0).atJoin (elaborateText p_preempt))
       (h.dur (.const 0 0) (u.uarch (h.timingCell (u.ref.dom 0)))
         (ctlView (u.ctl 0) (.const 0 0))) u.wallTimeline
@@ -374,9 +372,7 @@ theorem pm_send0_step {h : Hw} {u : CSys} (hpc : (u.ctl 0).pc = pPreemptD.length
   have hinstr : (elaborateText p_preempt).instr (u.ctl 0).pc =
       some (.send 0 0 0 0 false none) := by
     rw [hpc, pPreempt_instr]
-    simp only [show ¬ ((9 : Nat) = 4) by omega, show ¬ ((9 : Nat) = 5) by omega,
-      show ¬ ((9 : Nat) = 6) by omega, show ¬ ((9 : Nat) = 7) by omega,
-      show ¬ ((9 : Nat) = 8) by omega, ↓reduceIte]
+    simp only [show ¬ (pPreemptD.length + 5 = pPreemptD.length) by omega, show ¬ (pPreemptD.length + 5 = pPreemptD.length + 1) by omega, show ¬ (pPreemptD.length + 5 = pPreemptD.length + 2) by omega, show ¬ (pPreemptD.length + 5 = pPreemptD.length + 3) by omega, show ¬ (pPreemptD.length + 5 = pPreemptD.length + 4) by omega, ↓reduceIte]
   have hexec : Exec h u.ref 0 ((u.ctl 0).atJoin (elaborateText p_preempt))
       (h.dur (.send 0 0 0 0 false none) (u.uarch (h.timingCell (u.ref.dom 0)))
         (ctlView (u.ctl 0) (.send 0 0 0 0 false none))) u.wallTimeline
