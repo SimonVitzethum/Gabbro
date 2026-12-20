@@ -75,7 +75,7 @@ theorem outsideCleared_refutable (hw : Hw) : ∃ x outside clearance, ¬ Outside
 
 /-- A run that switches context 1 into domain 0 and then grants it a cell of label one. -/
 def xGrantDev : Execution :=
-  Execution.ofList [.alloc 0 0 1 0 0 1 .data 0 0 (fun _ => none) 0, .switchDomain 1 0,
+  Execution.ofList [.alloc 0 0 1 0 0 1 .data 0 0 (fun _ => none) 0, .switchDomain 1 0 0,
     .grant 0 1 ⟨0, 0, true⟩ none 0] (fun _ => 0)
 
 /-- B's device clearance can be violated at the current domain: context 1 switched to domain 0
