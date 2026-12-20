@@ -47,8 +47,7 @@ theorem ended_origin (dom : Ctx → Domain) (run : Run) (c : Ctx)
         rcases Nat.lt_or_ge m n with hm | hm
         · exact hnc m h1 hm
         · rw [show m = n by omega, List.getElem?_eq_getElem hnl, hr]
-          intro he
-          cases he
+          constructor <;> intro he <;> cases he
     | preempt c₀ c' =>
       by_cases hcc : c = c'
       · subst hcc
@@ -61,8 +60,7 @@ theorem ended_origin (dom : Ctx → Domain) (run : Run) (c : Ctx)
         rcases Nat.lt_or_ge m n with hm | hm
         · exact hnc m h1 hm
         · rw [show m = n by omega, List.getElem?_eq_getElem hnl, hr]
-          intro he
-          cases he
+          constructor <;> intro he <;> cases he
     | crash =>
       rw [hr] at h
       cases h
@@ -77,8 +75,7 @@ theorem ended_origin (dom : Ctx → Domain) (run : Run) (c : Ctx)
       rcases Nat.lt_or_ge m n with hm | hm
       · exact hnc m h1 hm
       · rw [show m = n by omega, List.getElem?_eq_getElem hnl, hr]
-        intro he
-        cases he
+        constructor <;> intro he <;> cases he
 
 /-- Every join of the reading of a code run has an end or a forced exit of the joined context before it, in the
     same start. -/
@@ -90,7 +87,8 @@ theorem reading_joinEnded {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : 
           ∃ c₀ hs, (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR).event e = some (.preempt c₀ c' hs)) ∧
         e < j ∧
         ∀ k, e < k → k < j →
-          (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR).event k ≠ some .crash := by
+          (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR).event k ≠ some .crash ∧
+            (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR).event k ≠ some .crashWarm := by
   intro j c c' hj
   obtain ⟨hjl, hep⟩ := reading_at (hj : (readRun (State.empty dom dR) [] run)[j]? = _)
   have hr := readStep_join hep.symm
@@ -102,11 +100,14 @@ theorem reading_joinEnded {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : 
     · exact (ho : False).elim
     · cases hTk
   obtain ⟨k, hkj, hrk, hnc⟩ := ended_origin dom run c' hres j (Nat.le_of_lt hjl) hend
-  refine ⟨k, ?_, hkj, fun m h1 h2 hm => ?_⟩
+  refine ⟨k, ?_, hkj, fun m h1 h2 => ?_⟩
   · rcases hrk with hrk | ⟨c₀, hrk⟩
     · exact Or.inl (reading_at_step (s₀ := State.empty dom dR) hrk)
     · exact Or.inr ⟨c₀, _, reading_at_step (s₀ := State.empty dom dR) hrk⟩
-  obtain ⟨hml, hem⟩ := reading_at (hm : (readRun (State.empty dom dR) [] run)[m]? = _)
-  exact hnc m h1 h2 (by rw [List.getElem?_eq_getElem hml, readStep_crash_inv hem.symm])
+  refine ⟨fun hc => ?_, fun hw => ?_⟩
+  · obtain ⟨hml, hem⟩ := reading_at (hc : (readRun (State.empty dom dR) [] run)[m]? = _)
+    exact (hnc m h1 h2).1 (by rw [List.getElem?_eq_getElem hml, readStep_crash_inv hem.symm])
+  · obtain ⟨hml, hem⟩ := reading_at (hw : (readRun (State.empty dom dR) [] run)[m]? = _)
+    exact (hnc m h1 h2).2 (by rw [List.getElem?_eq_getElem hml, readStep_crashWarm_inv hem.symm])
 
 end Gabbro.Core.AB
