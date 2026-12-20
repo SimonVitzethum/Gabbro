@@ -49,8 +49,9 @@ structure Message where
     to the domain of the acting context. -/
 inductive Ev where
   /-- A cell `[base, base + size)` of generation `gen` is created for `owner`, with a label, a kind,
-      (for keys) a purpose and the layout of its slots (for an offset, the type and width of the slot
-      there). The acting context receives the full handle. -/
+      (for keys) a purpose and the layout of its slots: by the start convention, `layout off` gives the
+      type and width of the slot beginning at `off`, and is `none` at an interior word of a slot, at
+      padding and at an untyped field (see `LayoutOk`). The acting context receives the full handle. -/
   | alloc (c : Ctx) (base size gen owner label : Nat) (kind : CellKind) (purpose dur : Nat)
       (layout : Nat → Option (Nat × Nat)) (shape : Nat)
   /-- The cell of the handle ends its life. -/
@@ -140,14 +141,21 @@ inductive Ev where
   /-- A write of an outside party on hardware without coherent DMA (row 13): recorded like an
     outside write, but it is the update a later read reads from only once a `drainDev` of its word
     follows it (`visibleUpdate`); before its drain it is visible to no processor, as A's
-    `devWrite` queues it in `State.devPending`. -/
+    `devWrite` queues it in `State.devPending`. The queue is a posted-write queue, not an
+    incoherent per-processor cache: once drained, the value is visible to every context, and no
+    stale pre-drain value reads after the drain. Row 13 is coherence and visibility after
+    completion; with it required of every text with a device or an outside party, this path exists
+    to make violations visible, exactly as the coherent outside write is checked. -/
   | devWrite (h : Handle) (e : Event)
-  /-- The interconnect drains the queued device write at `l`: the newest queued write to `l`
-    becomes visible. A hardware event, in no context's program order. -/
+  /-- The interconnect drains the queued device writes at `l`: the newest queued write to `l`
+    becomes visible and every queued write at `l` is consumed (an older one is superseded, and a
+    crash in between forgets the queue, as in A). A hardware event, in no context's program order. -/
   | drainDev (l : Nat)
-  /-- An outside party flushes a device translation cache for the cell at `l` of generation `gen`:
-    the stale translation a revocation left behind is forgotten (row 21 guarantees it at the
-    revocation; without the row this step may come late or never). -/
+  /-- An outside party flushes its own device translation cache for the cell at `l` of generation
+    `gen`: the stale translation a revocation, free or quarantine left behind for it is forgotten
+    (row 21 guarantees the flush at a revocation itself, in `ExecutionOf`'s stale clauses; a free
+    or quarantine leaves the entry without that row, and a crash clears every cache, as in A;
+    without the row this step may come late or never). -/
   | flushDev (c : Ctx) (l gen : Nat)
 
 /-- The event is the hardware's: a crash, a fault of memory, noise or a write-back of the cache. `Ev.ctx` files

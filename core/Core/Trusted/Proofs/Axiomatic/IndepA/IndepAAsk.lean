@@ -37,7 +37,7 @@ theorem runAskProvenance_event : ∀ i v, runAskProvenance.event i = some v →
 /-- Synchronisation of the run goes forward (there is none). -/
 theorem runAskProvenance_sw : ∀ i j, Sw runAskProvenance i j → i < j := by
   intro i j h
-  rcases h with h | h | h | h | h | h | h | h | h
+  rcases h with h | h | h | h | h | h | h | h | h | h
   · obtain ⟨h1, e1, a1, d1, h2, e2, a2, d2, hi, hj, hw, hr1, ha1, hrf⟩ := h
     rcases runAskProvenance_event i _ hi with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
   · obtain ⟨hlt, _⟩ := h
@@ -55,17 +55,23 @@ theorem runAskProvenance_sw : ∀ i j, Sw runAskProvenance i j → i < j := by
     exact hij
   · obtain ⟨_, _, _, _, _, _, _, _, _, _, _, hij, _, _, _⟩ := h
     exact hij
+  · obtain ⟨_, _, _, _, _, _, _, _, _, _, hij, _, _, _⟩ := h
+    exact hij
+  · obtain ⟨_, _, _, hpdr, _⟩ := h
+    exact hpdr.2.2.2.1
 theorem runAskProvenance_wf : runAskProvenance.WellFormed := by
   have w := ofList_wf [Ev.recv 0 ⟨0, 0, 0⟩, Ev.send 0 ⟨0, 0, 0⟩ 0 true (some 0)] (fun _ => 0) runAskProvenance_sw
   exact w
 
 theorem runAskProvenance_spatial : Spatial runAskProvenance := by
-  refine ⟨?_, spatialCompare_ofList _ _ rfl⟩
+  refine ⟨⟨?_, ?_⟩, spatialCompare_ofList _ _ rfl⟩
   intro i h e a d hacc
   rcases runAskProvenance_event i _ hacc with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
+  · intro i h e hev
+    rcases runAskProvenance_event i _ hev with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
 
 theorem runAskProvenance_temporal : Temporal runAskProvenance := by
-  refine ⟨?_, ?_, ?_, ?_, ?_⟩
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩
   · intro i ev c h hev huses
     rcases runAskProvenance_event i _ hev with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq <;> cases huses
   · intro i c key dest hev
@@ -80,6 +86,8 @@ theorem runAskProvenance_temporal : Temporal runAskProvenance := by
   · intro a b base size1 size2 gen o1 o2 l1 l2 k1 k2 p1 p2 ha hb
     obtain ⟨c, dur, _, _, hev⟩ := ha
     rcases runAskProvenance_event a _ hev with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
+  · intro i l w h e hi _
+    rcases runAskProvenance_event i _ hi with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
 
 theorem runAskProvenance_disjoint : Disjoint runAskProvenance := by
   have hsize : ∀ a b s g o l k p, runAskProvenance.Created a b s g o l k p →
@@ -93,8 +101,13 @@ theorem runAskProvenance_disjoint : Disjoint runAskProvenance := by
   rcases runAskProvenance_event a _ hev with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
 
 theorem runAskProvenance_racefree : RaceFree runAskProvenance := by
-  intro i j h1 e1 a1 d1 h2 e2 a2 d2 hi hj _ _ _ _
-  rcases runAskProvenance_event i _ hi with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
+  refine ⟨?_, ?_, ?_⟩
+  · intro i j h1 e1 a1 d1 h2 e2 a2 d2 hi hj _ _ _ _
+    rcases runAskProvenance_event i _ hi with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
+  · intro i j h e a d l w hh ee _ hdrain _ _ _
+    rcases runAskProvenance_event j _ hdrain with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
+  · intro i j l w hh ee h e a d hdrain _ _ _
+    rcases runAskProvenance_event i _ hdrain with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
 
 theorem runAskProvenance_current : Current runAskProvenance := by
   refine ⟨?_, ?_, ?_⟩

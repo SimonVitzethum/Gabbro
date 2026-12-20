@@ -32,11 +32,15 @@ def Step.apply (s : State) : Step → State
         dirty := s.dirty.filter fun p => keep || !decide (base ≤ p.1 ∧ p.1 < base + size)
         secretWrites := s.secretWrites.filter fun p => keep || !decide (base ≤ p.2.1 ∧ p.2.1 < base + size)
         written := s.written.filter fun p => keep || !decide (base ≤ p.2 ∧ p.2 < base + size)
+        capCtxs := c :: s.capCtxs
         held := upd s.held c ({ loc := base, gen := gen, write := true } :: s.held c) })
   | .free c via dur shape =>
       ({ s with
         shapeLab := s.shapeLab ||| shape
         cells := upd s.cells via.loc ((s.cells via.loc).map fun (cell : Cell) => { cell with state := .freed })
+        devCache := (match s.cells via.loc with
+          | some cell => if cell.gen = via.gen then s.staleEntries via cell.size ++ s.devCache else s.devCache
+          | none => s.devCache)
         held := upd s.held c ((s.held c).filter fun x => x ≠ via) })
   | .access c via ev _ dur =>
       ({ s with
@@ -53,12 +57,16 @@ def Step.apply (s : State) : Step → State
                prompted := if (c, m.qid) ∈ s.askedBy then s.prompted ++ [(c, m)] else s.prompted }
   | .grant c d cap _ shape =>
       { s with shapeLab := s.shapeLab ||| shape,
+               capCtxs := d :: c :: s.capCtxs,
                held := upd (upd s.held c ((s.held c).filter fun x => decide (x ≠ cap))) d (cap :: s.held d),
                sharedCells := cap.loc :: s.sharedCells }
   | .quarantine c via shp =>
       { s with
         shapeLab := s.shapeLab ||| shp
         cells := upd s.cells via.loc ((s.cells via.loc).map fun (cell : Cell) => { cell with state := .quarantined })
+        devCache := (match s.cells via.loc with
+          | some cell => if cell.gen = via.gen then s.staleEntries via cell.size ++ s.devCache else s.devCache
+          | none => s.devCache)
         held := upd s.held c ((s.held c).filter fun x => x ≠ via) }
   | .endCtx c shp => { s with shapeLab := s.shapeLab ||| shp, ended := upd s.ended c true, held := upd s.held c [] }
   | .spawn c c' d =>
@@ -106,7 +114,7 @@ def Step.apply (s : State) : Step → State
         shapeLab := s.shapeLab ||| shp
         revoked := (via.loc, via.gen) :: s.revoked
         devCache := (match s.cells via.loc with
-          | some cell => if cell.gen = via.gen then (via.loc, via.gen, cell.size) :: s.devCache else s.devCache
+          | some cell => if cell.gen = via.gen then s.staleEntries via cell.size ++ s.devCache else s.devCache
           | none => s.devCache)
         held := upd s.held c ((s.held c).filter fun x => x ≠ via)
         cells := upd s.cells via.loc ((s.cells via.loc).map fun (cell : Cell) => { cell with state := .quarantined }) }
@@ -151,9 +159,10 @@ def Step.apply (s : State) : Step → State
         forced := []
         sinceStart := [] }
   | .clause .. => s
-  | .share _ d cap shape =>
+  | .share c d cap shape =>
       { s with
         shapeLab := s.shapeLab ||| shape
+        capCtxs := d :: c :: s.capCtxs
         held := upd s.held d (cap :: s.held d)
         sharedCells := cap.loc :: s.sharedCells }
   | .fault l v =>
@@ -172,28 +181,30 @@ def Step.apply (s : State) : Step → State
       { s with durable := upd s.durable l (s.word l), dirty := s.dirty.filter fun p => !decide (p.1 = l) }
   | .glitch .. => s
   | .preempt c c' shp =>
-      { s with shapeLab := s.shapeLab ||| shp, ended := upd s.ended c' true, held := upd (upd s.held c (s.held c ++ s.held c')) c' [],
+      { s with shapeLab := s.shapeLab ||| shp, ended := upd s.ended c' true,
+               capCtxs := c :: c' :: s.capCtxs,
+               held := upd (upd s.held c (s.held c ++ s.held c')) c' [],
                sharedCells := (s.held c').map Cap.loc ++ s.sharedCells, forced := c' :: s.forced }
   | .devWrite c via ev =>
       ({ s with
         events := s.events ++ [ev]
         secretWrites := if decide (0 < ev.label) then
             (s.dom c, ev.loc, via.loc, via.gen) :: s.secretWrites else s.secretWrites
-        devPending := (c, ev) :: s.devPending
+        devPending := (c, via, ev) :: s.devPending
         written := (c, ev.loc) :: s.written })
   | .drainDev l =>
       { s with
-        events := (s.devPending.find? (fun p => p.2.loc = l)).elim s.events
-          (fun p => s.events ++ [{ p.2 with loc := l, ctx := p.1, rf := none }]),
+        events := (s.devPending.find? (fun p => p.2.2.loc = l)).elim s.events
+          (fun p => s.events ++ [{ p.2.2 with loc := l, ctx := p.1, rf := none }]),
         word := fun x => if x = l then
-          (s.devPending.find? (fun p => p.2.loc = l)).elim (s.word x) (fun p => p.2.value) else s.word x,
-        bypass := (s.devPending.find? (fun p => p.2.loc = l)).elim s.bypass
+          (s.devPending.find? (fun p => p.2.2.loc = l)).elim (s.word x) (fun p => p.2.2.value) else s.word x,
+        bypass := (s.devPending.find? (fun p => p.2.2.loc = l)).elim s.bypass
           (fun p => (p.1, l, s.word l, false) :: s.bypass),
-        dirty := (s.devPending.find? (fun p => p.2.loc = l)).elim s.dirty
-          (fun p => (l, p.2.value) :: s.dirty),
-        devPending := s.devPending.filter fun p => p.2.loc ≠ l }
-  | .flushDev _ loc gen =>
-      { s with devCache := s.devCache.filter fun e => !(e.1 = loc ∧ e.2.1 = gen) }
+        dirty := (s.devPending.find? (fun p => p.2.2.loc = l)).elim s.dirty
+          (fun p => (l, p.2.2.value) :: s.dirty),
+        devPending := s.devPending.filter fun p => p.2.2.loc ≠ l }
+  | .flushDev c loc gen =>
+      { s with devCache := s.devCache.filter fun e => !(e.1 = c ∧ e.2.1 = loc ∧ e.2.2.1 = gen) }
   | .allocFail .. => s
 
 /-- A run is a list of steps. -/

@@ -47,6 +47,17 @@ def TCtl.cleared (t : TCtl) : TCtl :=
 def TCtl.init (code : Code) (c : Ctx) : TCtl :=
   ⟨code.entry c, fun _ => 0, fun _ => noHandle, fun _ => none, fun _ => 0, fun _ => 0, fun _ => 0, [],
     fun _ => false, none⟩
+/-- The entry control with unknown provenance, as A's `Ctl.freeInit`: every register at the top
+    label, values zero. -/
+def TCtl.freeInit (code : Code) (c : Ctx) : TCtl :=
+  { TCtl.init code c with lab := fun _ => 1 <<< 64, capLab := fun _ => 1 <<< 64 }
+/-- The controls a loader may hand over at a start on B, mirroring A's `AdmissibleCtl`: entry
+    address, any word or handle values (each below `2 ^ 64`) at the top label, canonical remaining
+    bookkeeping and nothing owed. -/
+def AdmissibleTCtl (code : Code) (ctl : Ctx → TCtl) : Prop :=
+  ∀ c, (ctl c).pc = code.entry c ∧ (∀ r, (ctl c).lab r = 1 <<< 64 ∧ (ctl c).capLab r = 1 <<< 64 ∧
+    (ctl c).msgLab r = 0 ∧ (ctl c).rel r = false ∧ (ctl c).msg r = none ∧ (ctl c).reg r < 2 ^ 64 ∧
+    ((ctl c).cap r).base < 2 ^ 64) ∧ (ctl c).ctl = [] ∧ (ctl c).owed = none
 /-- The address an access through handle register `k` and offset register `off` names, modulo `2 ^ 64`, as
     in A. -/
 def TCtl.addr (t : TCtl) (k off : Reg) : Nat := wrapLoc ((t.cap k).base + t.reg off)
@@ -82,6 +93,12 @@ def TCtl.touchOf (t t' : TCtl) (ins : Instr) : Touch :=
   ⟨t.pc, t'.pc, t.touchAddr ins, t.reg, t'.reg, t.cellBases ins, t'.takenPayload ins⟩
 /-- The next address. -/
 def TCtl.next (t : TCtl) : TCtl := { t with pc := t.pc + 1 }
+/-- The control after protecting handle register `k`: continue at the next address, and every
+    register holding the protected handle `t.cap k` now holds its read-only copy, as A's
+    `Ctl.protectNext` does; handles other contexts hold by grant or share are untouched. -/
+def TCtl.protectNext (t : TCtl) (k : Reg) : TCtl :=
+  { t.next with cap := fun r => if t.cap r = t.cap k then { t.cap k with write := false }
+      else t.cap r }
 /-- Set a number register to a value of label `lb`, a word: it keeps the low 64 bits, as A's `Ctl.set`. -/
 def TCtl.put (t : TCtl) (r : Reg) (v lb : Nat) : TCtl :=
   { t with reg := fun q => if q = r then v % 2 ^ 64 else t.reg q, lab := fun q => if q = r then lb else t.lab q,
@@ -265,16 +282,32 @@ def keepsIn (dur : Option (Nat × Nat)) (evs : List Ev) (u : Nat) : Bool :=
   | some (b, n) => allocAt b evs[u]? && decide (allocExtent evs[u]? = some n) &&
       keyFlowsInto (lastKeyAt evs b u) (allocKey evs[u]?)
   | none => false
-/-- The B index of the update a read of the word `l` reads from after the events read so far: the latest
-    update of `l` that still holds, skipping a creation of the durable cell that keeps its contents (under the
-    durable region `dur`); none when there is none and the word holds zero. -/
+/-- The event at `k` ends the queue at `l` before a later drain can take it: a drain of `l`
+    (which consumes every queued write at `l`) or a crash (which empties the queue), as in A. -/
+def consumesAt (evs : List Ev) (l k : Nat) : Bool :=
+  match evs[k]? with
+  | some (.drainDev l') => decide (l' = l)
+  | some .crash => true
+  | _ => false
+
+/-- The drain at `u` of `l` is the drain of the newest queued device write at `l` before it that
+    no earlier drain of `l` and no crash between it and the drain has consumed or forgotten
+    (A's queue: a drain takes the newest pending write at its word, drops every pending write
+    there, and a crash empties the queue). -/
 def drainedAt (evs : List Ev) (l : Nat) (u : Nat) : Bool :=
   match evs[u]? with
   | some (.drainDev l') => decide (l' = l) && (List.range u).any fun w => match evs[w]? with
-      | some (.devWrite _ e) => e.kind.writes && decide (e.loc = l)
+      | some (.devWrite _ e) => e.kind.writes && decide (e.loc = l) &&
+          ((List.range u).all fun w' => match evs[w']? with
+            | some (.devWrite _ e') => !(decide (w < w') && e'.kind.writes && decide (e'.loc = l))
+            | _ => true) &&
+          ((List.range u).all fun k => !(decide (w < k) && consumesAt evs l k))
       | _ => false
   | _ => false
-/-- The update a read of `l` reads from: a queued device write counts only once drained. -/
+/-- The B index of the update a read of the word `l` reads from after the events read so far: the latest
+    update of `l` that still holds, skipping a creation of the durable cell that keeps its contents (under the
+    durable region `dur`); none when there is none and the word holds zero. A queued device write counts
+    only once drained. -/
 def visibleUpdate (dur : Option (Nat × Nat)) (evs : List Ev) (l : Nat) : Option Nat :=
   (List.range evs.length).reverse.find? fun u =>
     (updatesIn evs l evs[u]? || drainedAt evs l u) && !keepsIn dur evs u && survivesIn evs l u
@@ -294,7 +327,12 @@ def Execution.bypassStep (x : Execution) (i : Nat) (L : List (Ctx × Nat × Nat 
   | some (.fence c _) => L.map fun p => if p.1 = c then (p.1, p.2.1, p.2.2.1, true) else p
   | some (.drainDev l) =>
       ((List.range i).reverse.find? fun u => match x.event u with
-        | some (.devWrite _ e) => e.kind.writes && decide (e.loc = l)
+        | some (.devWrite _ e) => e.kind.writes && decide (e.loc = l) &&
+            ((List.range i).all fun k => !(decide (u < k) &&
+              (match x.event k with
+               | some (.drainDev l') => decide (l' = l)
+               | some .crash => true
+               | _ => false)))
         | _ => false).elim L fun u =>
         match x.event u with
         | some (.devWrite _ e) => (e.ctx, l, i, false) :: L

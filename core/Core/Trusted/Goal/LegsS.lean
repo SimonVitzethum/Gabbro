@@ -5,7 +5,10 @@ public import Core.Trusted.Goal.Legs2
 
 /-! The legs of the goal over machine S: the image of a program on S, the hardware and host its rows admit,
     the agreement of S with A, and the legs of S one by one. The named assumptions are in the header of
-    `Goal.Legs`. -/
+    `Goal.Legs`. On S devices act only through the host contract: its outside writes are immediate coherent
+    byte writes behind the contract, there is no queued device write and no drain or flush step, and rows 13
+    (`dmaCoherent`) and 21 (`iommuFlushOnRevoke`) have no S step — in `hwOkS` they bind only the existential
+    hardware choice `h`, whose coherence and flush fields no step of S reads. -/
 
 @[expose] public section
 
@@ -37,8 +40,8 @@ def CodeModel.scontract (_ : CodeModel) (p : String) : S.OsContract :=
     persistent := fun x => match durableOfText p with
       | some (b, n) => decide (8 * b ≤ x ∧ x < 8 * b + 8 * n)
       | none => false,
-    freshRandom := decide (17 ∈ rowsOfText p),
-    fairSched := decide (19 ∈ rowsOfText p) }
+    freshRandom := (rowsOfText p).contains 17,
+    fairSched := (rowsOfText p).contains 19 }
 
 /-- The image of program `p` on machine S: the code its rules produce, with its declarations and the
     classification of system calls of its host contract. -/
@@ -73,7 +76,8 @@ the rows of S (`rowsOfS`)
     `speculationFollowsCode` is (hardware may do each also where its row is not selected: an MDS-immune processor, DOIT
     or eIBRS on), confines exactly
     the parties the row `confined` names to the windows the program opens to them, holds at least one store in its
-    buffer, keeps the image intact where row 18 (`imageIntact`) is selected, and does not fault in the processor
+    buffer, keeps the image intact where row 18 (`imageIntact`) is selected, carries authentic links
+    where row 20 (`authenticLink`) is selected, and does not fault in the processor
     where row 7 (`reliableCompute`) is selected. The host exposes no
     counter of the execution and refuses supervisor access to the program's pages: duties of the platform in
     `Goal.Legs`, not fields of `SHw`. Eight
@@ -93,6 +97,7 @@ def CodeModel.hwOkS (M : CodeModel) (p : String) (hw : S.SHw) : Prop :=
     ((∃ i ∈ M.rowsOfS p, i % 32 = 12) → hw.specFollowsCode = true) ∧
     ((∃ i ∈ M.rowsOfS p, i % 32 = 7) → hw.cpuFaults = false) ∧
     ((∃ i ∈ M.rowsOfS p, i % 32 = 18) → hw.imageIntact = true) ∧
+    ((∃ i ∈ M.rowsOfS p, i % 32 = 20) → hw.authenticLink = true) ∧
     (∃ n, hw.bufLimit = some n) ∧
     (∀ c, hw.confined c = true ↔ ∃ i ∈ M.rowsOfS p, i % 32 = 0 ∧ i / 32 = c) ∧
     hw.rflags = S.Flags.rflagsWord
@@ -136,7 +141,9 @@ def CodeModel.WaitsGroupWitnessB (M : CodeModel) : Prop :=
 /-- A waiting group over links that go up on S: the premise bundle of the group-extension conjunct
     of `S.SystemKept` (`System.lean`), witnessed by accepted linked programs in a crash-free system
     run in which every member of a non-empty group waits on a link from another member (`WaitsOnS`,
-    every send of the peer on that link already delivered). -/
+    every send of the peer on that link already delivered) and no member is under a pending stop
+    at the end of its trace (a signalled thread is already ended, as on A, and witnesses no
+    waiting group). -/
 def CodeModel.WaitsGroupWitnessS (M : CodeModel) : Prop :=
   ∃ (ps : List String) (oss : Nat → S.Os) (hws : Nat → S.SHw) (w : List S.SLink)
     (trs : Nat → S.STrace) (dlv : Nat → Nat → Option Nat) (g : List (Nat × Nat)),
@@ -147,7 +154,8 @@ def CodeModel.WaitsGroupWitnessS (M : CodeModel) : Prop :=
     S.SysRun (fun k => M.simage (ps.getD k "")) oss hws ps.length w trs dlv ∧
     (∀ k (i : Nat) (s : S.SState), (trs k)[i]? ≠ some (s, S.SEv.crash)) ∧
     S.CallersBelow (fun k => M.simage (ps.getD k "")) w ∧ g ≠ [] ∧
-    ∀ p ∈ g, p.1 < ps.length ∧ ∃ p' ∈ g,
+    ∀ p ∈ g, p.1 < ps.length ∧
+      ¬ S.PendingAtEndS (fun k => M.simage (ps.getD k "")) oss hws trs p.1 p.2 ∧ ∃ p' ∈ g,
       S.WaitsOnS (fun k => M.simage (ps.getD k "")) oss hws w trs dlv p.1 p'.1 p.2
 
 /-- The ends of an S run and the A run that explains it agree on which contexts started, which ended and in which domain
@@ -160,13 +168,19 @@ each running thread stands:
     machines' layouts have no trusted
     correspondence yet. A context spawned twice in one start would have two S threads against one A `ended` flag; the
     once-per-start legs exclude that
-    for accepted programs. -/
+    for accepted programs. A thread under a pending stop at the end state counts as ended, as a
+    context forced out is `ended` on A from its `.preempt` on: on S the exchange happens at the
+    stop call while the thread stands still (and is `done`) only at its later `stopNow`, so a
+    finite run ending in the pending window matches an `ended` A context by the pending stop,
+    not by `done`. -/
 def CodeModel.EndRel (M : CodeModel) (p : String) (tr : S.STrace) (s : S.SState) (u : CSys) : Prop :=
   ∀ c, (M.decl p).outside c = false → (M.sdeclOf p).device c = false →
     (∀ k t, s.threads k = some t → (M.simage p).decl.ctxOf t.entry = some c →
-       u.ref.started c = true ∧ t.done = u.ref.ended c ∧ S.DomainAtEnd tr (M.simage p) k t (u.ref.dom c)) ∧
+       u.ref.started c = true ∧ (t.done || (s.stopping.map Prod.fst).contains k) = u.ref.ended c ∧
+       S.DomainAtEnd tr (M.simage p) k t (u.ref.dom c)) ∧
     (c ≠ 0 → u.ref.started c = true → ∃ k t, s.threads k = some t ∧
-       (M.simage p).decl.ctxOf t.entry = some c ∧ t.done = u.ref.ended c ∧
+       (M.simage p).decl.ctxOf t.entry = some c ∧
+       (t.done || (s.stopping.map Prod.fst).contains k) = u.ref.ended c ∧
        S.DomainAtEnd tr (M.simage p) k t (u.ref.dom c))
 
 /-- Program `p` runs on S as it is meant to: every run of its code on S, under an operating system that keeps

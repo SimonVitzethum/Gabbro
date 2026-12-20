@@ -112,16 +112,16 @@ theorem walksSession_refutable : walksSession [(0, false, 0, 1)] 0 [(true, 0)] =
 theorem systemKept_unlinked (codes : Nat → Code) (decls : Nat → Decl) (hws : Nat → Hw) (n : Nat)
     (u₀ : Nat → CSys) : SystemKept codes decls hws n [] u₀ := by
   intro state label _ _
-  refine ⟨fun t k j c m _ hd => ?_, fun l hl => (nomatch hl), fun _ _ _ hex => ?_,
+  refine ⟨fun t k j c m _ hd => ?_, fun l hl => (nomatch hl), fun _ _ hex => ?_,
     fun _ m _ _ _ _ _ g hg hwait => ?_⟩
   · revert hd
     unfold deliver
     split
     · intro hd; cases hd
     · intro hd; cases hd
-  · obtain ⟨t₀, g, hg, -, h⟩ := hex
+  · obtain ⟨t₀, g, hg, -, -, h⟩ := hex
     obtain ⟨p, hp⟩ := List.exists_mem_of_ne_nil g hg
-    rcases h p hp with ⟨p', -, hstuck⟩ | ⟨p', hstuck, -⟩
+    rcases h p hp with ⟨p', -, hstuck⟩ | ⟨p', hstuck, -, -⟩
     · obtain ⟨_, _, _, _, _, _, _, _, hfeed⟩ := hstuck.2 t₀ (Nat.le_refl _)
       obtain ⟨x, hx, _⟩ := hfeed
       cases hx
@@ -397,7 +397,7 @@ theorem systemKept_afterBroken_erfuellbar :
     obtain ⟨k, hk, hor⟩ := hb
     have hk0 : k = 0 := by omega
     subst hk0
-    rcases hor with hor | ⟨j, c, m, hmem, -, -⟩
+    rcases hor with hor | ⟨kk, j, c, m, hmem, -, -⟩
     · change (if s = 0 ∧ (0 : Nat) = 0 then some (CEv.env .crash) else none) =
         some (CEv.env .crash) at hor
       rw [if_neg (fun hc => absurd hc.1 (by omega))] at hor
@@ -479,7 +479,8 @@ theorem sysStep_sendLive_erfuellbar :
       sendState.ref (.recv 0 ⟨0, 0, 0⟩) from ⟨rfl, rfl, Nat.pow_pos (show (0 : Nat) < 2 by decide)⟩)
   exact ⟨fun _ => sendCode, fun _ => probDecl [], fun _ => plainHw, 2,
     [⟨0, 1, 0, 0, 0, 0, 0, 0⟩], (fun _ => sendState, []), _, _,
-    SysStep.sendIns (k := 0) (j := 1) (c := 0) (m := ⟨0, 0, 0⟩) (show (0 : Nat) < 2 by decide) hsender rfl,
+    SysStep.sendIns (k := 0) (j := 1) (c := 0) (m := ⟨0, 0, 0⟩) (show (0 : Nat) < 2 by decide)
+      (show (1 : Nat) < 2 by decide) hsender rfl,
     0, 1, 0, by decide, by decide, rfl, rfl⟩
 
 

@@ -1,6 +1,7 @@
 module
 
 public import Core.Trusted.Platform.Start
+public import Core.Trusted.Axiomatic.ThreadBase
 
 @[expose] public section
 
@@ -16,18 +17,18 @@ theorem admissibleStart_iff (s : State) :
       hkeysOnce, hlocks, hasked, hmarked, hdurable, hdirty, hreceived, hprompted, haskedBy,
       hlockRank, hsecret, hwritten, hstarted, hacquiredAt, hacquiredDom, hshared, hstartDom,
       hnextTicket, hserving, hticket, hbypass, hsince, hrevoked, hcreator, hspawner,
-      hforced, hshapeLab, harchElapsed, hdevCache, hdevPending⟩ := h
+      hforced, hshapeLab, harchElapsed, hdevCache, hdevPending, hcapCtxs⟩ := h
     cases s
     simp only [State.at, State.empty, State.mk.injEq]
     exact ⟨hcells, hword, hheld, trivial, hended, hevents, helapsed, hnonces, hkeysUsed,
       hkeysOnce, hlocks, hasked, hmarked, hdurable, hdirty, hreceived, hprompted, haskedBy,
       hlockRank, hsecret, hwritten, hstarted, hacquiredAt, hacquiredDom, hshared, hstartDom,
       hnextTicket, hserving, hticket, hbypass, hsince, hrevoked, hcreator, hspawner, hforced,
-      trivial, hshapeLab, harchElapsed, hdevCache, hdevPending⟩
+      trivial, hshapeLab, harchElapsed, hdevCache, hdevPending, hcapCtxs⟩
   · intro h
     rw [h]
     refine ⟨rfl, ?_, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, ?_, rfl, rfl, rfl, rfl, rfl,
-      rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
+      rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
     · funext l
       show (if (State.empty s.dom s.durRegion).inDurable l then s.durable l else 0) =
         (if (State.empty s.dom s.durRegion).inDurable l then
@@ -43,7 +44,7 @@ theorem admissibleStart_iff (s : State) :
 theorem admissibleStart_empty (dom : Ctx → Domain) (dur : Option (Nat × Nat)) :
     AdmissibleStart (State.empty dom dur) := by
   refine ⟨rfl, ?_, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, ?_, rfl, rfl, rfl, rfl, rfl,
-    rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
+    rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
   · funext l
     show (0 : Nat) = (if (State.empty dom dur).inDurable l then 0 else 0)
     cases hb : (State.empty dom dur).inDurable l <;> simp only [hb, Bool.false_eq_true, if_false, if_true]
@@ -70,12 +71,31 @@ theorem canonicalLoader_ok : LoaderOk canonicalLoader :=
 theorem canonicalLoaderFree_ok : LoaderOkFree canonicalLoaderFree :=
   fun dom dur img => rfl
 
+/-- The free loader row for state and controls holds of the canonical loader. -/
+theorem canonicalLoaderFreeCtl_ok : LoaderOkFreeCtl canonicalLoaderFreeCtl :=
+  fun code dom dur img => rfl
+
+/-- The free entry controls are admissible: values zero, labels top. -/
+theorem admissibleCtl_freeInit (code : Code) : AdmissibleCtl code (Ctl.freeInit code) := by
+  intro c
+  refine ⟨rfl, fun r => ⟨rfl, rfl, rfl, rfl, rfl, rfl, ?_, ?_⟩, rfl⟩
+  · exact Nat.two_pow_pos 64
+  · exact Nat.two_pow_pos 64
+
+/-- The free entry controls on B are admissible. -/
+theorem admissibleTCtl_freeInit (code : Code) :
+    Gabbro.Core.Axiomatic.AdmissibleTCtl code (Gabbro.Core.Axiomatic.TCtl.freeInit code) := by
+  intro c
+  refine ⟨rfl, fun r => ⟨rfl, rfl, rfl, rfl, rfl, ?_, ?_⟩, rfl, rfl⟩
+  · exact Nat.two_pow_pos 64
+  · exact Nat.two_pow_pos 64
+
 /-- The free loader delivers the empty start at zero contents. -/
 theorem State.at_zero (dom : Ctx → Domain) (dur : Option (Nat × Nat)) :
     State.at dom dur (fun _ => 0) = State.empty dom dur := by
   have hAdm : AdmissibleStart (State.at dom dur (fun _ => 0)) := by
     refine ⟨rfl, ?_, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, ?_, rfl, rfl, rfl, rfl, rfl,
-      rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
+      rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
     · funext l
       show (if (State.empty dom dur).inDurable l then (0 : Nat) else 0) =
         (if (State.empty dom dur).inDurable l then

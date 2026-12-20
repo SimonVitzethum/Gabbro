@@ -38,7 +38,7 @@ theorem runTemporal_event : ∀ i v, runTemporal.event i = some v →
 /-- Synchronisation of the run goes forward (there is none). -/
 theorem runTemporal_sw : ∀ i j, Sw runTemporal i j → i < j := by
   intro i j h
-  rcases h with h | h | h | h | h | h | h | h | h
+  rcases h with h | h | h | h | h | h | h | h | h | h
   · obtain ⟨h1, e1, a1, d1, h2, e2, a2, d2, hi, hj, hw, hr1, ha1, hrf⟩ := h
     obtain ⟨rfl, heq⟩ := runTemporal_event i _ hi
     cases heq
@@ -59,15 +59,23 @@ theorem runTemporal_sw : ∀ i j, Sw runTemporal i j → i < j := by
     exact hij
   · obtain ⟨_, _, _, _, _, _, _, _, _, _, _, hij, _, _, _⟩ := h
     exact hij
+  · obtain ⟨_, _, _, _, _, _, _, _, _, _, hij, _, _, _⟩ := h
+    exact hij
+  · obtain ⟨_, _, _, hp, -⟩ := h
+    obtain ⟨rfl, heq⟩ := runTemporal_event i _ hp.1
+    cases heq
 theorem runTemporal_wf : runTemporal.WellFormed := by
   have w := ofList_wf [Ev.erase 0 ⟨7, 3, true⟩] (fun _ => 0) runTemporal_sw
   exact w
 
 theorem runTemporal_spatial : Spatial runTemporal := by
-  refine ⟨?_, spatialCompare_ofList _ _ rfl⟩
+  refine ⟨⟨?_, ?_⟩, spatialCompare_ofList _ _ rfl⟩
   intro i h e a d hacc
   obtain ⟨rfl, heq⟩ := runTemporal_event i _ hacc
   cases heq
+  · intro i h e hacc
+    obtain ⟨rfl, heq⟩ := runTemporal_event i _ hacc
+    cases heq
 
 theorem runTemporal_not_temporal : ¬ Temporal runTemporal := by
   intro h
@@ -92,9 +100,16 @@ theorem runTemporal_disjoint : Disjoint runTemporal := by
   cases heq
 
 theorem runTemporal_racefree : RaceFree runTemporal := by
+  refine ⟨?_, ?_, ?_⟩
   intro i j h1 e1 a1 d1 h2 e2 a2 d2 hi hj _ _ _ _
   obtain ⟨rfl, heq⟩ := runTemporal_event i _ hi
   cases heq
+  · intro i j h e a d l w hh ee _ hdrain _ _ _
+    obtain ⟨rfl, heq⟩ := runTemporal_event j _ hdrain
+    cases heq
+  · intro i j l w hh ee h e a d hdrain _ _ _
+    obtain ⟨rfl, heq⟩ := runTemporal_event i _ hdrain
+    cases heq
 
 theorem runTemporal_current : Current runTemporal := by
   refine ⟨?_, ?_, ?_⟩

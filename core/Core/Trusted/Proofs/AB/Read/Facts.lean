@@ -137,7 +137,7 @@ theorem apply_started {s : State} {c : Ctx} (r : Step) (hr : r ≠ .crash) (h : 
     · exact h
   | crash => exact absurd rfl hr
   | drainDev l =>
-    cases hf : s.devPending.find? (fun p => p.2.loc = l) with
+    cases hf : s.devPending.find? (fun p => p.2.2.loc = l) with
     | none =>
       simp only [Step.apply, hf]
       exact h
@@ -187,7 +187,7 @@ theorem apply_forcedEnded (s : State) (r : Step) (h : ForcedEnded s) : ForcedEnd
     · exact h c hc
   | crash => exact absurd (show c ∈ ([] : List Ctx) from hc) List.not_mem_nil
   | drainDev l =>
-    cases hf : s.devPending.find? (fun p => p.2.loc = l) with
+    cases hf : s.devPending.find? (fun p => p.2.2.loc = l) with
     | none =>
       simp only [Step.apply, hf] at hc ⊢
       exact h c hc
@@ -208,7 +208,7 @@ theorem notForced_apply {s : State} {c : Ctx} (r : Step) (hr : ∀ c₀ shp, r �
     · exact hc hm
   | crash => exact List.not_mem_nil
   | drainDev l =>
-    cases hf : s.devPending.find? (fun p => p.2.loc = l) with
+    cases hf : s.devPending.find? (fun p => p.2.2.loc = l) with
     | none =>
       simp only [Step.apply, hf]
       exact hc

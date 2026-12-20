@@ -379,7 +379,7 @@ axioms, and the guard (layout, standalone imports, pins) is green.
      (`Runs/Forms`, `EffectsFaithful`, `CodeModel.siteOf`, and over B `Axiomatic/Sites`, `EffectsFaithfulB`). The
      elaboration stays the untrusted meaning of every other form; a form that hides an effect then breaks
      a leg instead of the programmer's expectation.
-   The order of this work, with the goal's satisfiability (K3) before it and the open rows of the promise after it, is the table of PERFECT-MODEL §8. Work order inside: the core fragment that reaches every step kind first (it is needed for non-degeneracy), then
+   The order of this work, with the minimal language (M₀.0) before it and the open rows of the promise after it, is the table of PERFECT-MODEL §8. Work order inside: the core fragment that reaches every step kind first (it is needed for non-degeneracy), then
    the remaining forms one by one, each with its fragment, its checker rule and its case of M₀.4 and M₀.5;
    then the base and the goal are pinned by hash. Estimate: several months; the critical path is M₀.4.
 

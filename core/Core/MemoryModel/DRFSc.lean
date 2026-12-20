@@ -8,8 +8,9 @@ public import Mathlib.Order.Extension.Linear
   `MemoryModelDRF`: every step of `po ∪ rf ∪ co ∪ rb` lies in RC11 happens-before or in `psc`
   reachability, the folded order `FoldedChainB` is transitive and irreflexive, and so a consistent
   execution with only `seq_cst` atomics and no race over `hbR` is sequentially consistent
-  (`drf_sc`). Race freedom here is over `hbR`; `RaceFreeR.raceFree` records that it implies
-  B's own `RaceFree` leg, not conversely.
+  (`drf_sc`). Race freedom here is over `hbR`; `RaceFreeR.raceFree` records that it implies the
+  access-access conjunct of B's own `RaceFree` leg, not conversely (and not the leg's drain
+  conjuncts, whose pairs are no accesses and which `hbR` race freedom does not order).
 -/
 
 @[expose] public section
@@ -24,8 +25,8 @@ def ConflictB (x : Execution) (a b : Nat) : Prop :=
 
 /-- Race freedom over `hbR`: two conflicting accesses, one of which is plain, are ordered by
     `hbR`. This is the race-freedom premise of DRF-SC below, stated over RC11 happens-before as
-    in Lahav et al.; it implies B's own `RaceFree` leg (`RaceFreeR.raceFree` below), not
-    conversely: B's `Hb` has the further synchronisation edges, and B's leg does not order
+    in Lahav et al.; it implies the access-access conjunct of B's own `RaceFree` leg
+    (`RaceFreeR.raceFree` below), not conversely: B's `Hb` has the further synchronisation edges, and B's leg does not order
     pairs of one context. -/
 def RaceFreeR (x : Execution) : Prop :=
   ∀ a b, ConflictB x a b → (IsNa x a ∨ IsNa x b) → HbR x a b ∨ HbR x b a
@@ -46,10 +47,16 @@ theorem na_of_atomic_false {o : Order} (h : o.atomic = false) : o = .na := by
   | acqRel => exact (Bool.false_ne_true h.symm).elim
   | sc => exact (Bool.false_ne_true h.symm).elim
 
-/-- Race freedom over `hbR` implies B's `RaceFree` leg: every B-conflicting pair is a
-    `ConflictB` pair with a plain end, and `hbR` is inside B's `Hb`. The converse fails: B's
-    leg does not order pairs of one context, and B's `Hb` has edges `hbR` does not. -/
-theorem RaceFreeR.raceFree {x : Execution} (hr : RaceFreeR x) : RaceFree x := by
+/-- Race freedom over `hbR` implies the access-access conjunct of B's `RaceFree` leg: every
+    B-conflicting pair is a `ConflictB` pair with a plain end, and `hbR` is inside B's `Hb`. The
+    converse fails: B's leg does not order pairs of one context, and B's `Hb` has edges `hbR`
+    does not. The leg's drain conjuncts (an access against the drain of another context's queued
+    device write) are not implied: a drain is no access, so no `ConflictB` pair speaks of it. -/
+theorem RaceFreeR.raceFree {x : Execution} (hr : RaceFreeR x) :
+    ∀ i j h1 e1 a1 d1 h2 e2 a2 d2, x.event i = some (.access h1 e1 a1 d1) →
+      x.event j = some (.access h2 e2 a2 d2) → e1.ctx ≠ e2.ctx → e1.loc = e2.loc →
+      (e1.kind.writes = true ∨ e2.kind.writes = true) →
+      (e1.order.atomic = false ∨ e2.order.atomic = false) → Hb x i j ∨ Hb x j i := by
   intro i j h1 e1 a1 d1 h2 e2 a2 d2 hev1 hev2 hctx hloc hw hna
   have hne : i ≠ j := by
     rintro rfl

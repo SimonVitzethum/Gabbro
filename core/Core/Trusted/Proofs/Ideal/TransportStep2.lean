@@ -124,7 +124,10 @@ theorem outsideStep_congr {decl : Decl} {hw : Hw} {a b : State} (h : coreEquivSt
       rcases h4 with ⟨hnotrev, cell, hc1, hc2, hpg⟩ | ⟨hflush, sz, hcache, hpg⟩
       · exact Or.inl ⟨fun hm => hnotrev ((List.Perm.mem_iff hrevoked).mpr hm), cell,
           by rw [← hcells]; exact hc1, hc2, hpg⟩
-      · exact Or.inr ⟨hflush, sz, by rw [← hdevCache]; exact hcache, hpg⟩
+      · refine Or.inr ⟨?_, sz, (List.Perm.mem_iff hdevCache.1).mp hcache, hpg⟩
+        rcases hflush with hio | hnotrev
+        · exact Or.inl hio
+        · exact Or.inr (fun hm => hnotrev ((List.Perm.mem_iff hrevoked).mpr hm))
     · exact ⟨hval.1, fun hk => by rw [← hword]; exact hval.2 hk⟩
   · cases hout
   · refine ⟨?_, hout.2.1, hout.2.2⟩
@@ -184,7 +187,10 @@ theorem outsideStep_congr {decl : Decl} {hw : Hw} {a b : State} (h : coreEquivSt
     rcases h4 with ⟨hnotrev, cell, hc1, hc2, hpg⟩ | ⟨hflush, sz, hcache, hpg⟩
     · exact Or.inl ⟨fun hm => hnotrev ((List.Perm.mem_iff hrevoked).mpr hm), cell,
         by rw [← hcells]; exact hc1, hc2, hpg⟩
-    · exact Or.inr ⟨hflush, sz, by rw [← hdevCache]; exact hcache, hpg⟩
+    · refine Or.inr ⟨?_, sz, (List.Perm.mem_iff hdevCache.1).mp hcache, hpg⟩
+      rcases hflush with hio | hnotrev
+      · exact Or.inl hio
+      · exact Or.inr (fun hm => hnotrev ((List.Perm.mem_iff hrevoked).mpr hm))
   · obtain ⟨h1, c, v, hm⟩ := hout
     exact ⟨h1, c, v, by rw [← hdevPending]; exact hm⟩
   · exact hout

@@ -106,14 +106,16 @@ theorem secureAEnd_extension_erfuellbar :
     have hsuf : Trace (CStep aEndCode declIso hwEnd) aEndS suf := by
       have h := trace_append_suffix endTraceS hztr
       rwa [lastState_aTrEndS_end] at h
-    have hclass := trace_final_classify hsuf codeFinal_endS
+    have hpendS : aEndS.ref.devPending = [] := rfl
+    have hpendZ : aEndZ.ref.devPending = [] := rfl
+    have hclass := trace_final_classify hsuf codeFinal_endS hpendS
     have hstartSZ : aEndZ.ref.started = aEndS.ref.started := by
       funext c
       cases c with
       | zero => rfl
       | succ n => rfl
     obtain ⟨suf', hsuf'tr, hsuf'prop, -⟩ :=
-      trace_final_replay hsuf codeFinal_endS codeFinal_endZ hstartSZ
+      trace_final_replay hsuf codeFinal_endS hpendS codeFinal_endZ hstartSZ hpendZ
     have hsec : (aReadOf (aTrEndZ ++ suf')).SecretsZero declIso.outside declIso.clearance 0 := by
       obtain ⟨E', hEv, hE'⟩ := aReadOf_append (tr := aTrEndZ) (suf := suf')
         (P := fun m => m.label = 1 ∧ m.payload = 0) (fun p hp => by
@@ -233,14 +235,16 @@ theorem secureAEnd_extension_erfuellbar :
     have hsuf' : Trace (CStep aEndCode declIso hwEnd) aEndZ suf' := by
       have h := trace_append_suffix endTraceZ hztr
       rwa [lastState_aTrEndZ_end] at h
-    have hclass' := trace_final_classify hsuf' codeFinal_endZ
+    have hpendS : aEndS.ref.devPending = [] := rfl
+    have hpendZ : aEndZ.ref.devPending = [] := rfl
+    have hclass' := trace_final_classify hsuf' codeFinal_endZ hpendZ
     have hstartSZ : aEndZ.ref.started = aEndS.ref.started := by
       funext c
       cases c with
       | zero => rfl
       | succ n => rfl
     obtain ⟨suf, hsuftr, hsufprop, -⟩ :=
-      trace_final_replay hsuf' codeFinal_endZ codeFinal_endS hstartSZ.symm
+      trace_final_replay hsuf' codeFinal_endZ hpendZ codeFinal_endS hstartSZ.symm hpendS
     have hlowZ : (aReadOf (aTrEndZ ++ suf')).lowInputs declIso.outside declIso.clearance hwEnd.wall
         hwEnd.isolated 0 = [] := by
       obtain ⟨E', hEv, hE'⟩ := aReadOf_append (tr := aTrEndZ) (suf := suf')

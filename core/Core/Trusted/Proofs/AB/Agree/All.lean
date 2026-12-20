@@ -1,6 +1,7 @@
 module
 
 public import Core.Trusted.Proofs.AB.Agree.Crash
+public import Core.Trusted.Proofs.AB.Agree.StepHb2
 public import Core.Trusted.Proofs.AB.TemporalCrypto
 public import Core.Trusted.Proofs.AB.Agree.Labels
 public import Core.Trusted.Proofs.AB.Run.TheoremMain
@@ -53,7 +54,7 @@ theorem agree_all {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR
      readsFrom := reading_readsFrom hR.origin hR.guar.memorySafe hR.hb },
     agree_memoryWithin hR, agree_storesWithinLabel hR.guar.memorySafe hR.guar.noDownFlow,
     agree_clauses hR.guar.clausesHold, agree_outsideCleared hR.guar.confinement hR.guar.outsideCleared,
-    agree_sharesConfined hR, agree_holdWithin hR, agree_releases hrel, agree_typed hR.guar.memorySafe,
+    agree_sharesConfined hR, agree_holdWithin hR, agree_releases hrel, agree_typed hR,
     agree_protocolsKept hR hprot, agree_reach hreach, agree_askOnce hR.guar.askProvenance,
     agree_spawnsConfined hR.guar.confinement hR.guar.outsideCleared, agree_lockRanked hR, agree_erasesOrdered hR⟩
 

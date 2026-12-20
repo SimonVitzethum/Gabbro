@@ -47,23 +47,33 @@ def PickMatch (ℓ : Nat) (a b : Choice) : Prop :=
 
 /-- The adversary decides from what the observer sees (`obs`): on histories it reaches with the same
     observation it makes the same choice. -/
-def Adversary.BlindAt {Obs : Type} (decl : Decl) (u₀ : CSys) (ℓ : Nat) (obs : List Choice → Obs)
+def Adversary.BlindAtF {Obs : Type} (fresh : Bool) (decl : Decl) (u₀ : CSys) (ℓ : Nat) (obs : List Choice → Obs)
     (A : Adversary) : Prop :=
-  ∀ h h', Reached decl u₀ A h → Reached decl u₀ A h' → obs h = obs h' → PickMatch ℓ (A h) (A h')
+  ∀ h h', ReachedF fresh decl u₀ A h → ReachedF fresh decl u₀ A h' → obs h = obs h' → PickMatch ℓ (A h) (A h')
 
 /-- Two adversaries make the same choices on histories they reach with the same observation: they differ
     only in secret payloads. -/
-def Adversary.SameLow {Obs : Type} (decl : Decl) (u₀ : CSys) (ℓ : Nat) (obs : List Choice → Obs)
+def Adversary.SameLowF {Obs : Type} (fresh : Bool) (decl : Decl) (u₀ : CSys) (ℓ : Nat) (obs : List Choice → Obs)
     (A A' : Adversary) : Prop :=
-  ∀ h h', Reached decl u₀ A h → Reached decl u₀ A' h' → obs h = obs h' → PickMatch ℓ (A h) (A' h')
+  ∀ h h', ReachedF fresh decl u₀ A h → ReachedF fresh decl u₀ A' h' → obs h = obs h' → PickMatch ℓ (A h) (A' h')
 
 /-- Noninterference in probability at level `ℓ` for the observation `obs` of a run: any two valid adversaries
     that decide from what the observer sees and make the same choices on what it sees give every set of
-    observations the same probability after every number of steps. -/
+    observations the same probability after every number of steps. The declared weights are positive
+    (without that clause a zero-sum weight collapses every probability past a draw to `0`), each
+    adversary lets a random answer arrive at most once per ask only under row 17, and the
+    probabilities are those of the field-dependent draw (`probOfF hw.freshRandom`): a random
+    answer's payload is drawn afresh only under row 17, and is the adversary's choice without it, as
+    in `ProbGuarantees`. All premises speak of the same `ReachedF hw.freshRandom` histories. -/
 def ProbNoninterferent {Obs : Type} (code : Code) (decl : Decl) (hw : Hw) (u₀ : CSys) (ℓ : Nat)
     (obs : List Choice → Obs) : Prop :=
-  ∀ A A', A.Valid code decl hw u₀ → A'.Valid code decl hw u₀ → A.BlindAt decl u₀ ℓ obs → A'.BlindAt decl u₀ ℓ obs →
-    A.SameLow decl u₀ ℓ obs A' →
-    ∀ k (T : Obs → Prop), probOf decl u₀ A (fun h => T (obs h)) k = probOf decl u₀ A' (fun h => T (obs h)) k
+  (∀ q ws, decl.random q = ws → ws ≠ [] → 0 < ws.sum) ∧
+  ∀ A A', A.ValidF hw.freshRandom code decl hw u₀ → A'.ValidF hw.freshRandom code decl hw u₀ →
+    (hw.freshRandom = true → A.OncePerAskF hw.freshRandom decl u₀) →
+    (hw.freshRandom = true → A'.OncePerAskF hw.freshRandom decl u₀) →
+    A.BlindAtF hw.freshRandom decl u₀ ℓ obs → A'.BlindAtF hw.freshRandom decl u₀ ℓ obs →
+    A.SameLowF hw.freshRandom decl u₀ ℓ obs A' →
+    ∀ k (T : Obs → Prop), probOfF hw.freshRandom decl u₀ A (fun h => T (obs h)) k =
+      probOfF hw.freshRandom decl u₀ A' (fun h => T (obs h)) k
 
 end Gabbro.Core.Ref
