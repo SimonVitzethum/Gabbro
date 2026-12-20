@@ -1447,8 +1447,8 @@ is well formed, satisfies B's runtime (fresh and disjoint cells, real reads that
 exclusive locks, answered questions, crashes ordered with every event), every context of the program follows
 its thread in B from its entry and again after every crash and acts only after its spawn, and every outside party only receives answers and writes as B
 allows. Both sides state the same discipline: a question reaches its answer by hand-over, an allocation reuses
-a base only where the cell is freed, a comparison goes through usable handles, a protection changes only the
-handle it is applied to, a nonce is read without synchronisation, and equal answers authorise alike. The
+a base only where the cell is freed, a comparison goes through usable handles, a protection changes only the copies of the handle it is applied to, in the acting
+context (copies another context holds by grant or share keep their right), a nonce is read without synchronisation, and equal answers authorise alike. The
 declarations are not supplied by the model: `CodeModel` gives only the code of a program text and the checker,
 and the trusted base reads budgets, limits, recovery, outside parties, clearance, starting domains and catalogue
 rows from the text (`Trusted/DeclText`); an accepted program has no `declare` line of an unlisted form. Every

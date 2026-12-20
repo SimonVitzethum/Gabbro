@@ -85,12 +85,14 @@ def AdmissibleCtl (code : Code) (ctl : Ctx → Ctl) : Prop :=
 def Ctl.next (l : Ctl) : Ctl := { l with pc := l.pc + 1 }
 
 /-- The control after protecting handle register `k`: continue at the next address, and every
-    register holding the protected handle `l.cap k` now holds its read-only copy, as the
-    reference state's held list does; registers of other contexts are untouched (they are
-    other controls), and a copy another context holds by grant or share is untouched. -/
+    register of this context holding a copy of the same cell (same `loc` and `gen`) now holds
+    its read-only copy, as the reference state's held list does; registers of other contexts
+    are untouched (they are other controls), and a copy another context holds by grant or
+    share is untouched. -/
 def Ctl.protectNext (l : Ctl) (k : Reg) : Ctl :=
-  { l.next with cap := fun r => if l.cap r = l.cap k then { l.cap k with write := false }
-      else l.cap r }
+  { l.next with cap := fun r =>
+      if (l.cap r).loc = (l.cap k).loc ∧ (l.cap r).gen = (l.cap k).gen
+        then { l.cap r with write := false } else l.cap r }
 
 /-- The control after a domain switch: the next instruction, with every register empty (no value, label, handle or
 message of the old domain stays in a register;
