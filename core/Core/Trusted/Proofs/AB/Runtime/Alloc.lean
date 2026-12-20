@@ -398,13 +398,16 @@ theorem disjoint_lt {s₀ : State} {run : Run} (dom : Ctx → Nat) (hms : Memory
   rcases hst with ⟨cell, hc, _, hsz, hstate⟩ | ⟨f, c, via, d, shp, hf1, hf2, hfr, hloc, hgen⟩ | ⟨f, hf1, hf2, hfr⟩
   rotate_left 2
   · have hfl : f < run.length := by omega
-    have hevf : (readRun s₀ [] run)[f]? = some .crash := by
-      rw [readRun_get s₀ run f hfl]
-      rw [List.getElem?_eq_getElem hfl] at hfr
-      rw [Option.some.inj hfr]
-      rfl
-    exact Or.inr ⟨f, Or.inl hevf, hb_to_crash hf1 (by rcases hea' with h | ⟨cv, h⟩ <;> simp only [h, Option.isSome_some]) hevf,
-      hb_from_crash hf2 hevf (by rcases heb' with h | ⟨cv, h⟩ <;> simp only [h, Option.isSome_some])⟩
+    have hevf : (readRun s₀ [] run)[f]? = some .crash ∨ (readRun s₀ [] run)[f]? = some .crashWarm := by
+      rw [readRun_get s₀ run f hfl, List.getElem?_eq_getElem hfl] at hfr
+      rcases hfr with hfr | hfr
+      · exact Or.inl (by rw [Option.some.inj hfr])
+      · exact Or.inr (by rw [Option.some.inj hfr])
+    rcases hevf with hevf | hevf
+    · exact Or.inr ⟨f, Or.inl hevf, hb_to_crash hf1 (by rcases hea' with h | ⟨cv, h⟩ <;> simp only [h, Option.isSome_some]) hevf,
+        hb_from_crash hf2 hevf (by rcases heb' with h | ⟨cv, h⟩ <;> simp only [h, Option.isSome_some])⟩
+    · exact Or.inr ⟨f, Or.inr hevf, hb_to_crashWarm hf1 (by rcases hea' with h | ⟨cv, h⟩ <;> simp only [h, Option.isSome_some]) hevf,
+        hb_from_crashWarm hf2 hevf (by rcases heb' with h | ⟨cv, h⟩ <;> simp only [h, Option.isSome_some])⟩
   · exfalso
     rcases hdisj b1 cell hc hstate with h | h
     · rw [hsz] at h
@@ -448,15 +451,6 @@ theorem disjoint_lt {s₀ : State} {run : Run} (dom : Ctx → Nat) (hms : Memory
     · rcases heb' with h | ⟨cv, h⟩
       · exact Or.inl h
       · exact Or.inr ⟨cv, h⟩
-        ⟨ca, o1, l1, k1, p1, da, qa, ya, ?_, ?_⟩, qb, heb', ?_, ?_⟩)))))
-    · show (readRun s₀ [] run)[a]? = some (.alloc ca via.loc s1 via.gen o1 l1 k1 p1 da ya qa)
-      rw [hloc, hgen]
-      exact hea'
-    · intro a' c'' sz'' o'' l'' k'' p'' d'' q'' ly'' haa' _ heq'
-      have heq'' : (Execution.ofList (readRun s₀ [] run) dom dR).event a' =
-          some (.alloc c'' via.loc sz'' via.gen o'' l'' k'' p'' d'' ly'' q'') := heq'
-      rw [hloc, hgen] at heq''
-      exact reading_freshGen s₀ run dom hres a a' _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ (by omega) hea' heq''
     · show b2 < via.loc + s1
       rw [hloc]
       exact h2
