@@ -26,7 +26,7 @@ theorem drainedAt_of_newest {evs : List Ev} {l l' w u : Nat} {h : Handle} {e : E
     (hnocrash : ∀ k, w < k → k < u → evs[k]? ≠ some .crash) :
     drainedAt evs l u = true := by
   unfold drainedAt
-  rw [hu, hl, decide_eq_true rfl, Bool.true_and]
+  simp only [hu, hl, decide_eq_true rfl, Bool.true_and]
   apply List.any_eq_true.mpr
   refine ⟨w, List.mem_range.mpr hltw, ?_⟩
   rw [hew]
@@ -127,9 +127,14 @@ theorem reading_mca {dom : Ctx → Domain} {run : Run} (outside : Ctx → Bool)
       have hD : drainedAt (readRun (State.empty dom dR) [] (run.take j)) e.loc v = true := by
         exact drainedAt_of_newest hvpre hl'eq (by rw [← hpre w (hltw.trans hvl)]; exact hew) hww hlw hltw
           (fun w' h' e' hlt hw'v hev hw2 => hnewest w' h' e' hlt hw'v
-            (by rw [hpre w' (hw'v.trans hvl)]; exact hev) hw2)
-          (fun k hlt hkv hkev => hnodrain k hlt hkv (by rw [hpre k (hkv.trans hvl)]; exact hkev))
-          (fun k hlt hkv hkev => hnocrash k hlt hkv (by rw [hpre k (hkv.trans hvl)]; exact hkev))
+            (by show (readRun (State.empty dom dR) [] run)[w']? = some (.devWrite h' e');
+              rw [hpre w' (hw'v.trans hvl)]; exact hev) hw2)
+          (fun k hlt hkv hkev => hnodrain k hlt hkv
+            (by show (readRun (State.empty dom dR) [] run)[k]? = some (.drainDev e.loc);
+              rw [hpre k (hkv.trans hvl)]; exact hkev))
+          (fun k hlt hkv hkev => hnocrash k hlt hkv
+            (by show (readRun (State.empty dom dR) [] run)[k]? = some Ev.crash;
+              rw [hpre k (hkv.trans hvl)]; exact hkev))
       refine Classical.byContradiction fun hnc => ?_
       have hS : survivesIn (readRun (State.empty dom dR) [] (run.take j)) e.loc v = true := by
         apply survivesIn_iff.mpr
@@ -219,8 +224,12 @@ theorem reading_mca {dom : Ctx → Domain} {run : Run} (outside : Ctx → Bool)
           exact drainedAt_of_newest hvpre hl'eq (by rw [← hpre w (hltw.trans hvl)]; exact hew) hww hlw hltw
             (fun w' h' e' hlt hw'v hev hw2 => hnewest w' h' e' hlt hw'v
               (by rw [hpre w' (hw'v.trans hvl)]; exact hev) hw2)
-            (fun k hlt hkv hkev => hnodrain k hlt hkv (by rw [hpre k (hkv.trans hvl)]; exact hkev))
-            (fun k hlt hkv hkev => hnocrash k hlt hkv (by rw [hpre k (hkv.trans hvl)]; exact hkev))
+            (fun k hlt hkv hkev => hnodrain k hlt hkv
+            (by show (readRun (State.empty dom dR) [] run)[k]? = some (.drainDev e.loc);
+              rw [hpre k (hkv.trans hvl)]; exact hkev))
+            (fun k hlt hkv hkev => hnocrash k hlt hkv
+            (by show (readRun (State.empty dom dR) [] run)[k]? = some Ev.crash;
+              rw [hpre k (hkv.trans hvl)]; exact hkev))
         have hS : survivesIn (readRun (State.empty dom dR) [] (run.take j)) e.loc v = true := by
           apply survivesIn_iff.mpr
           right
