@@ -134,7 +134,7 @@ theorem endsTailForm_ends {e : Ev} (h : endsTailForm e) : endsBEventForm e := by
 theorem ctx0_of_endsTail {e : Ev} (h : endsTailForm e) :
     e.ctx = 0 ∧ e.ofHw = false := by
   rcases h with rfl | ⟨dd, _rd, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨m, rfl, -, -⟩ |
-    ⟨m, rfl, -, -⟩ | rfl
+    ⟨m, rfl, -, -⟩ | ⟨shp, rfl⟩
   · exact ⟨rfl, rfl⟩
   · exact ⟨rfl, rfl⟩
   · exact ⟨rfl, rfl⟩

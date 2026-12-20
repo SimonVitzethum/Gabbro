@@ -406,7 +406,7 @@ theorem obl_w141 {M : CodeModel} (hM : M.elaborate = elaborateText)
         t.pc + 1 := rfl
       refine ⟨Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
         (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
-        (Or.inl ⟨1, rfl, Or.inr rfl⟩)))))))))))))))))))))))), ?_⟩
+        (Or.inl ⟨1, ((t.atJoin (M.code p_big).joinAt).ctlLab), rfl, Or.inr rfl⟩)))))))))))))))))))))))), ?_⟩
       refine bInv_of_pc_range hM
         (hsuccpc.symm ▸ (show pBigBase ≤ t.pc + 1 ∧ t.pc + 1 ≤ pBigBase + 147 from
           ⟨by omega, by omega⟩))
@@ -441,7 +441,7 @@ theorem obl_w142 {M : CodeModel} (hM : M.elaborate = elaborateText)
         t.pc + 1 := rfl
       refine ⟨Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
         (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
-        (Or.inl ⟨0, rfl, Or.inl rfl⟩)))))))))))))))))))))))), ?_⟩
+        (Or.inl ⟨0, ((t.atJoin (M.code p_big).joinAt).ctlLab), rfl, Or.inl rfl⟩)))))))))))))))))))))))), ?_⟩
       refine bInv_of_pc_range hM
         (hsuccpc.symm ▸ (show pBigBase ≤ t.pc + 1 ∧ t.pc + 1 ≤ pBigBase + 147 from
           ⟨by omega, by omega⟩))

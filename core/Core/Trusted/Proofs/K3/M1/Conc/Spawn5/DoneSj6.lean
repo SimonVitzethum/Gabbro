@@ -48,7 +48,7 @@ theorem sj1_thread_append_stop {C : Code} (hF : SjInstrTableF C)
     · have htail : SjTailForm e := by
         simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at h
         rcases h with rfl | rfl | rfl
-        · exact Or.inr (Or.inr (Or.inr (Or.inl rfl)))
+        · exact Or.inr (Or.inr (Or.inr (Or.inl ⟨_, rfl⟩)))
         · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨_, _, rfl⟩)))))
         · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (⟨hw.timingCell 0,
             hw.touch (cellFold (hw.timingCell 0) L) .stop (t.touchOf t .stop),
@@ -143,7 +143,7 @@ theorem sj1_thread_append_stop1 {C : Code} (hF : SjInstrTableF C)
     · have htail : SjTailForm e := by
         simp only [List.mem_singleton] at h
         subst h
-        exact Or.inr (Or.inr (Or.inr (Or.inl ⟨shp, rfl⟩)))
+        exact Or.inr (Or.inr (Or.inr (Or.inl ⟨((t.atJoin C.joinAt).ctlLab), rfl⟩)))
       exact sjTailForm_props1 htail
   have htail : StopTail (Execution.ofList (L ++ [.endCtx 1 ((t.atJoin C.joinAt).ctlLab)]) dom0 dur) hw 1 0 t [] := by
     exact ⟨fun p hp => (List.not_mem_nil hp).elim, fun p hp => (List.not_mem_nil hp).elim,
