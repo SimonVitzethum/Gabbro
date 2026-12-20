@@ -519,7 +519,7 @@ theorem updates_to_upd (hpre : ∀ i, i < evs.length → R[i]? = evs[i]?) (hfres
       have hw3 : evs[w]? = (Execution.ofList R dom dR).event w := (hpre w (hlt.trans hu)).symm
       rw [hw3, hw2ev]
       simp only [Bool.and_eq_true, decide_eq_true_eq]
-      refine ⟨hw, hl, ?_, ?_⟩
+      refine ⟨⟨⟨hw, hl⟩, ?_⟩, ?_⟩
       · apply List.all_eq_true.mpr
         intro w' hw'mem
         have hw2'u : w' < u := List.mem_range.mp hw'mem
@@ -599,7 +599,7 @@ theorem updates_to_upd (hpre : ∀ i, i < evs.length → R[i]? = evs[i]?) (hfres
         · exact (hno i c' sz' g' o' l' k' p' d' y' q' h1 h2).2 content ((hpre i (by omega)).trans hev)
     rw [hlast]
     simp only [Bool.and_eq_true]
-    exact ⟨decide_eq_true rfl, decide_eq_true h2⟩
+    exact ⟨trivial, decide_eq_true h2⟩
   · cases hfault with
     | intro v hf =>
       have hf' : evs[u]? = some (.fault l v) := by rw [← hx]; exact hf
@@ -722,8 +722,8 @@ theorem updates_of_in (hpre : ∀ i, i < evs.length → R[i]? = evs[i]?) {u : Na
             have hloc := hpred.1.1.2
             have hmax := hpred.1.2
             have hnoc := hpred.2
-            refine Or.inl (Or.inr ⟨l', w, hh, ee, by rw [hx, he], hdrain.1,
-              (hpre w (hlt.trans hu)).trans hw2, hwk, hloc, hlt, ?_, ?_, ?_⟩)
+            refine Or.inl (Or.inr (Or.inl ⟨l', w, hh, ee, by rw [hx, he], hdrain.1,
+              (hpre w (hlt.trans hu)).trans hw2, hwk, hloc, hlt, ?_, ?_, ?_⟩))
             · intro w' h' e' hw1 hw2' hev hwk' hl'
               have hall := List.all_eq_true.mp hmax w' (List.mem_range.mpr hw2')
               have hevE : evs[w']? = some (.devWrite h' e') := (hpre w' (hw2'.trans hu)).symm.trans hev
