@@ -437,9 +437,16 @@ structure Os where
       value as its bound (the shares leg quantifies over every bound). -/
   fairBound : Nat := 0
   /-- The host's random service answers each input that asks a declared random question with a fresh draw,
-      independent of every earlier answer and of the memory and mappings the host has seen, at the declared
-      weights (row 17, `freshRandom`; `drawS`/`fillS` draw only under it, `OsOk.freshRandom`). -/
+      independent of every earlier answer and of the memory and mappings the host has seen (row 17,
+      `freshRandom`). This field names that semantics: in the model, freshness comes from `fillSF`
+      under this field together with `OsOk.freshRandom` (relation independence above); the declared
+      weights are the semantics of the `random` question, not of the host. -/
   freshRandom : Bool := false
+  /-- The bytes the host's persistent storage holds at a start, at the addresses `persistent` names:
+      whatever a previous deployment or a disk from another system left there. Nothing fixes them, so a
+      program may not read its first persistent contents as if they were fresh; outside `persistent`
+      a start reads zero. The default is the zero contents. -/
+  startDurable : Bytes := fun _ => 0
 
 /-- The arguments of a system call. -/
 def Thread.args (t : Thread) : List Nat := [t.reg .rdi, t.reg .rsi, t.reg .rdx, t.reg .r10, t.reg .r8, t.reg .r9]

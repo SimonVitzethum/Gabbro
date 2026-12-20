@@ -47,6 +47,17 @@ def TCtl.cleared (t : TCtl) : TCtl :=
 def TCtl.init (code : Code) (c : Ctx) : TCtl :=
   ⟨code.entry c, fun _ => 0, fun _ => noHandle, fun _ => none, fun _ => 0, fun _ => 0, fun _ => 0, [],
     fun _ => false, none⟩
+/-- The entry control with unknown provenance, as A's `Ctl.freeInit`: every register at the top
+    label, values zero. -/
+def TCtl.freeInit (code : Code) (c : Ctx) : TCtl :=
+  { TCtl.init code c with lab := fun _ => 1 <<< 64, capLab := fun _ => 1 <<< 64 }
+/-- The controls a loader may hand over at a start on B, mirroring A's `AdmissibleCtl`: entry
+    address, any word or handle values (each below `2 ^ 64`) at the top label, canonical remaining
+    bookkeeping and nothing owed. -/
+def AdmissibleTCtl (code : Code) (ctl : Ctx → TCtl) : Prop :=
+  ∀ c, (ctl c).pc = code.entry c ∧ (∀ r, (ctl c).lab r = 1 <<< 64 ∧ (ctl c).capLab r = 1 <<< 64 ∧
+    (ctl c).msgLab r = 0 ∧ (ctl c).rel r = false ∧ (ctl c).msg r = none ∧ (ctl c).reg r < 2 ^ 64 ∧
+    ((ctl c).cap r).base < 2 ^ 64) ∧ (ctl c).ctl = [] ∧ (ctl c).owed = none
 /-- The address an access through handle register `k` and offset register `off` names, modulo `2 ^ 64`, as
     in A. -/
 def TCtl.addr (t : TCtl) (k off : Reg) : Nat := wrapLoc ((t.cap k).base + t.reg off)
@@ -82,6 +93,12 @@ def TCtl.touchOf (t t' : TCtl) (ins : Instr) : Touch :=
   ⟨t.pc, t'.pc, t.touchAddr ins, t.reg, t'.reg, t.cellBases ins, t'.takenPayload ins⟩
 /-- The next address. -/
 def TCtl.next (t : TCtl) : TCtl := { t with pc := t.pc + 1 }
+/-- The control after protecting handle register `k`: continue at the next address, and every
+    register holding the protected handle `t.cap k` now holds its read-only copy, as A's
+    `Ctl.protectNext` does; handles other contexts hold by grant or share are untouched. -/
+def TCtl.protectNext (t : TCtl) (k : Reg) : TCtl :=
+  { t.next with cap := fun r => if t.cap r = t.cap k then { t.cap k with write := false }
+      else t.cap r }
 /-- Set a number register to a value of label `lb`, a word: it keeps the low 64 bits, as A's `Ctl.set`. -/
 def TCtl.put (t : TCtl) (r : Reg) (v lb : Nat) : TCtl :=
   { t with reg := fun q => if q = r then v % 2 ^ 64 else t.reg q, lab := fun q => if q = r then lb else t.lab q,
