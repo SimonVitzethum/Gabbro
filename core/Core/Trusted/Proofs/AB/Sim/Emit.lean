@@ -144,7 +144,7 @@ theorem sim_emit {code : Code} {hw : Hw} {s : State} {c : Ctx} {l : Ctl} {d : Na
       (hrel.set _ _ _).next.mono (Nat.le_succ τ) hnc1⟩
     have hE := Emits.load (x := Execution.ofList evs domB dR) (hw := hw) (dur := fun ins => hw.dur ins w (ctlView l ins)) (c := c) (i := τ)
       (t := t.atJoin code.joinAt) r k off order ty width (visibleUpdate s.durRegion pre (l.addr k off)) (s.word (l.addr k off))
-      (cellLabel s (l.cap k)) (readValue_of E _)
+      (cellLabel s (l.cap k)) (by rw [hloc]; exact readValue_of E (l.addr k off))
       (fun w hw => by have h := readsAt_of E (l.addr k off); rw [hw] at h; exact h.2.2.1) hcl
     rw [hloc, ← hrel.cap k, ← hrel.lab, ← hrel.capLab, ← hctl] at hE
     exact hE
@@ -176,7 +176,7 @@ theorem sim_emit {code : Code} {hw : Hw} {s : State} {c : Ctx} {l : Ctl} {d : Na
       (hrel.set _ _ _).next.mono (Nat.le_succ τ) hnc1⟩
     have hE := Emits.swap (x := Execution.ofList evs domB dR) (hw := hw) (dur := fun ins => hw.dur ins w (ctlView l ins)) (c := c) (i := τ)
       (t := t.atJoin code.joinAt) r k off v order ty width (visibleUpdate s.durRegion pre (l.addr k off))
-      (s.word (l.addr k off)) (cellLabel s (l.cap k)) (readValue_of E _)
+      (s.word (l.addr k off)) (cellLabel s (l.cap k)) (by rw [hloc]; exact readValue_of E (l.addr k off))
       (fun w hw => by have h := readsAt_of E (l.addr k off); rw [hw] at h; exact h.2.2.1) hcl
     rw [hloc, ← hrel.cap k, ← hrel.reg, ← hrel.lab, ← hrel.capLab, ← hctl] at hE
     exact hE
