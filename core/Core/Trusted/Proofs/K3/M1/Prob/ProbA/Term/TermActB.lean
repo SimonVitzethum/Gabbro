@@ -48,7 +48,7 @@ theorem term_act_msgPayload {hw : Hw} {u v : CSys} {r : Option Step} {vv : Bool}
     · exact absurd (hpcN.symm.trans hpc) (by omega)
     · exact absurd (hpcN.symm.trans hpc) (by omega)
     · exact absurd (hpcN.symm.trans hpc) (by omega)
-    · -- message payload at `12` to `13`
+    · -- message payload
       rw [hpc, term_instr_elab] at hinstr
       simp only [show ¬(pTermD.length + 5 = pTermD.length) by omega,
         show ¬(pTermD.length + 5 = pTermD.length + 1) by omega,
@@ -155,7 +155,7 @@ theorem term_act_branch9 {hw : Hw} {u v : CSys} {r : Option Step} {vv : Bool}
     · exact absurd (hpcN.symm.trans hpc) (by omega)
     · exact absurd (hpcN.symm.trans hpc) (by omega)
     · exact absurd (hpcN.symm.trans hpc) (by omega)
-    · -- branch at `13` to `17`
+    · -- branch
       rw [hpc, term_instr_elab] at hinstr
       simp only [show ¬(pTermD.length + 6 = pTermD.length) by omega,
         show ¬(pTermD.length + 6 = pTermD.length + 1) by omega,
@@ -245,7 +245,7 @@ theorem term_act_add {hw : Hw} {u v : CSys} {r : Option Step} {vv : Bool}
     · exact absurd (hpcN.symm.trans hpc) (by omega)
     · exact absurd (hpcN.symm.trans hpc) (by omega)
     · exact absurd (hpcN.symm.trans hpc) (by omega)
-    · -- add at `14` to `15`
+    · -- add
       rw [hpc, term_instr_elab] at hinstr
       simp only [show ¬(pTermD.length + 7 = pTermD.length) by omega,
         show ¬(pTermD.length + 7 = pTermD.length + 1) by omega,
