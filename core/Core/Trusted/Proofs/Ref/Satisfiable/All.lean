@@ -153,16 +153,16 @@ theorem devRun_raceFree : RaceFree (State.empty fun _ => 0) devRun := by
         | (simp only [Step.capEnded] at hj <;> cases hj)
         | (simp only [Step.capUsed] at hi <;> cases hi)
         | (simp only [Step.capEnded] at hi <;> cases hi)
-  · intro i f c cap e hi
+  · intro i f c cap e shp hi
     have hlt : i < 4 := (List.getElem?_eq_some_iff.mp hi).1
     interval_cases i <;> simp only [devRun] at hi <;> cases hi
-  · intro i c d' z cz e hi
+  · intro i c d' z cz e shp hi
     have hlt : i < 4 := (List.getElem?_eq_some_iff.mp hi).1
     interval_cases i <;> simp only [devRun] at hi <;> cases hi
   · intro w z c v ev a d cz e hw _ hz
     have hlt : w < 4 := (List.getElem?_eq_some_iff.mp hw).1
     interval_cases w <;> simp only [devRun] at hw <;> cases hw
-  · intro i f c d' cap e hi
+  · intro i f c d' cap e shp hi
     have hlt : i < 4 := (List.getElem?_eq_some_iff.mp hi).1
     interval_cases i <;> simp only [devRun] at hi <;> cases hi
 
