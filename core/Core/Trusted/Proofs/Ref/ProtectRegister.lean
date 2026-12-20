@@ -66,8 +66,8 @@ theorem protectState_usable : Usable protectState 1 protectCap :=
 /-- After the protect, a read through the read-only register handle is memory-safe in A. -/
 theorem protectState_read_memorySafeAt :
     memorySafeAt protectState (.access 1 protectCap protectReadEv none 0) := by
-  refine ⟨protectState_usable, (pow_pos (show (0 : Nat) < 2 by omega) 64), protectCell, rfl, by omega,
-    by omega, ?_, rfl, ?_, by omega⟩
+  refine ⟨protectState_usable, Nat.one_le_pow 64 2 (by omega), protectCell, rfl, Nat.le_refl _,
+    Nat.zero_lt_one, ?_, rfl, ?_, Nat.le_refl _⟩
   · intro h
     cases h
   · intro h
