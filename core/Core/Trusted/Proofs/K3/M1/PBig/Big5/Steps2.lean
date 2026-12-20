@@ -23,7 +23,7 @@ theorem pBig_memorySafeAt_formX {h : Hw} {s : State} {r : Step} (hf : PBigFormX 
       cases he
     · intro off ty w hoff hlay
       have h01 := hlayout off hoff
-      have hw1 : w = 1 := congrArg Prod.snd (Option.some.inj (h01.symm.trans hlay))
+      have hw1 : w = 1 := (congrArg Prod.snd (Option.some.inj (h01.symm.trans hlay))).symm
       exact ⟨hwidth off ty w hlay, by omega⟩
     · intro b n hdn
       rw [hdur] at hdn
