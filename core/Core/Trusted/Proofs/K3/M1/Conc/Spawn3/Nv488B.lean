@@ -106,7 +106,8 @@ theorem k3m1_nv488_preempt_preempt {M : CodeModel} (hE : M.elaborate = elaborate
     (rs := emitted CEv.emit (es1 ++ [some (.act 0 (some (.preempt 0 2 shp)) true d cell w false)]))
     (k := (emitted CEv.emit es1).length) hkstep
   simp only [List.length_nil, Nat.zero_add] at hk
+  obtain ⟨shp1, hk⟩ := hk
   obtain ⟨x, hxB, hxev⟩ := nv488_execution (k3m1_preempt_execsAB hE hrows) hr2 hk
-  exact ⟨h, hrows, x, _, hs, shp, hxB, hxev⟩
+  exact ⟨h, hrows, x, _, hs, shp1, hxB, hxev⟩
 
 end Gabbro.Core.Goal.M1
