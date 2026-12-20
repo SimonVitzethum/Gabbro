@@ -331,11 +331,13 @@ theorem implStep_pm_class {M : CodeModel} (hE : M.elaborate = elaborateText) {h 
             rw [hregA0, if_pos (Or.inr (Or.inr hpc))]
           have hheld2 : u.ref.held 2 = [] :=
             href.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1 2
+          have hlabA : ((u.ctl 0).atJoin (elaborateText p_preempt)).lab 0 = 0 := by
+            rw [hlabA0, if_neg (by omega)]
           have hlab : l = some pmPreemptLabel := by
             rw [hl]
             simp only [Option.map_some, CEv.untimed, Option.map_some, Step.untimed,
               pmPreemptLabel, readsOthers]
-            simp only [hregA, hheld2, hlabA0, hctlLabA0, List.foldl_nil, joinLabel_zero_zero,
+            simp only [hregA, hheld2, hlabA, hctlLabA0, List.foldl_nil, joinLabel_zero_zero,
               visibleTo, Instr.readsArrival]
           have hst2 : u.ref.started 2 = true := hstT (Or.inl hpc)
           have hend2 : u.ref.ended 2 = false := hendF (Or.inr (Or.inr (Or.inr hpc)))

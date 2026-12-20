@@ -205,7 +205,7 @@ theorem sjBad_runtime : Runtime xSjBad := by
     domain switch stands in the list and no spawn of context `0` does. -/
 theorem sjBad_domainAt_zero (i : Nat) : xSjBad.DomainAt 0 i 0 := by
   refine Or.inr ⟨?_, Or.inr ⟨?_, ?_⟩⟩
-  · intro s d' _ hsw
+  · intro s d' shp _ hsw
     exact (evsSjBad_no_switch hsw).elim
   · intro s c0 d' hsp
     have hc := evsSjBad_cases hsp
@@ -217,7 +217,7 @@ theorem sjBad_domainAt_zero (i : Nat) : xSjBad.DomainAt 0 i 0 := by
     happens-before it and is the last spawn of context `1` before it. -/
 theorem sjBad_domainAt_one_end : xSjBad.DomainAt 1 6 0 := by
   refine Or.inr ⟨?_, Or.inl ⟨5, 0, rfl, ?_, ?_⟩⟩
-  · intro s d' _ hsw
+  · intro s d' shp _ hsw
     exact (evsSjBad_no_switch hsw).elim
   · exact Hb.sw (Or.inr (Or.inr (Or.inl ⟨0, 1, 0, .endCtx 1 0, by omega, rfl, rfl, rfl, rfl⟩)))
   · intro t c1 d' _ hhb5 hhb6
