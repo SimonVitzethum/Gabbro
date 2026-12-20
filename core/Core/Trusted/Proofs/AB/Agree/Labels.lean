@@ -21,11 +21,12 @@ open Gabbro.Core.Axiomatic
 variable {dR : Option (Nat × Nat)}
 
 /-- The label B finds for a handle of a cell A keeps in its generation is the cell's label. -/
-theorem cellLabel_read {dom : Ctx → Domain} {run : Run} {τ : Nat} (hτ : τ ≤ run.length) {via : Cap} {cell : Cell}
+theorem cellLabel_read {dom : Ctx → Domain} {run : Run} {τ : Nat} (hτ : τ ≤ run.length)
+    (hres : ∀ snap : Snap, .restore snap ∉ run) {via : Cap} {cell : Cell}
     (hcell : ((State.empty dom dR).after (run.take τ)).cells via.loc = some cell) (hgen : via.gen = cell.gen)
     (hst : cell.state ≠ CellState.freed) :
     ∀ lb, (readX dom dR run).CellLabel τ (toHandle via) lb → lb = cell.label := by
-  obtain ⟨n, c', o, k, p, du, shp, hnlt, hev⟩ := cells_created dom run (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic) τ hτ via.loc cell hcell
+  obtain ⟨n, c', o, k, p, du, shp, hnlt, hev⟩ := cells_created dom run hres τ hτ via.loc cell hcell
   have hn : (readX dom dR run).event n = some (.alloc c' via.loc cell.size cell.gen o cell.label k p du cell.layout shp) := hev
   intro lb hlb
   rcases hlb with ⟨a, size, owner, kind, purpose, st, -, ⟨c₁, d₁, y₁, shp₁, ha⟩, -, -⟩ | ⟨hnone, _⟩
@@ -38,12 +39,12 @@ theorem cellLabel_read {dom : Ctx → Domain} {run : Run} {τ : Nat} (hτ : τ �
       rw [hn] at ha'
       cases ha'
       rfl
-    · exact (reading_freshGen _ run dom (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic) a n _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ hna ha' hn).elim
+    · exact (reading_freshGen _ run dom hres a n _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ hna ha' hn).elim
   · exact (hnone n cell.size o cell.label k p cell.state ⟨hnlt, ⟨c', du, cell.layout, shp, by
       rw [show (toHandle via).gen = cell.gen from hgen]; exact hn⟩, by
       show (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR).cellsAt τ via.loc =
         some (cell.size, via.gen, cell.state)
-      rw [cellsAt_after dom dom run (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic) τ hτ via.loc, hcell]
+      rw [cellsAt_after dom dom run hres τ hτ via.loc, hcell]
       simp only [Option.map_some, hgen], hst⟩).elim
 
 /-- No write of the reading of a memory-safe run without downward flow stores data above the label of its
@@ -70,7 +71,8 @@ theorem agree_storesWithinLabel {dom : Ctx → Domain} {run : Run} (hms : Memory
   | _ => cases hstep
 
 /-- A cell A records under a handle of its generation has the size B creates it with. -/
-theorem size_read {dom : Ctx → Domain} {run : Run} {τ : Nat} (hτ : τ ≤ run.length) {via : Cap} {cell : Cell}
+theorem size_read {dom : Ctx → Domain} {run : Run} {τ : Nat} (hτ : τ ≤ run.length)
+    (hres : ∀ snap : Snap, .restore snap ∉ run) {via : Cap} {cell : Cell}
     (hcell : ((State.empty dom dR).after (run.take τ)).cells via.loc = some cell) (hgen : via.gen = cell.gen)
     {a size owner l : Nat} {k : CellKind} {purpose : Nat}
     (hcr : (readX dom dR run).Created a via.loc size via.gen owner l k purpose) :
@@ -85,10 +87,11 @@ theorem size_read {dom : Ctx → Domain} {run : Run} {τ : Nat} (hτ : τ ≤ ru
   · subst hna
     rw [hn] at ha
     exact (Ev.alloc.inj (Option.some.inj ha)).2.2.1.symm
-  · exact (reading_freshGen _ run dom (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic) a n _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ hna ha hn).elim
+  · exact (reading_freshGen _ run dom hres a n _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ hna ha hn).elim
 
 /-- A cell A records under a handle of its generation is a key when B creates it as a key. -/
-theorem key_read {dom : Ctx → Domain} {run : Run} {τ : Nat} (hτ : τ ≤ run.length) {via : Cap} {cell : Cell}
+theorem key_read {dom : Ctx → Domain} {run : Run} {τ : Nat} (hτ : τ ≤ run.length)
+    (hres : ∀ snap : Snap, .restore snap ∉ run) {via : Cap} {cell : Cell}
     (hcell : ((State.empty dom dR).after (run.take τ)).cells via.loc = some cell) (hgen : via.gen = cell.gen)
     {a size owner l purpose : Nat} (hcr : (readX dom dR run).Created a via.loc size via.gen owner l .key purpose) :
     cell.kind = .key := by
@@ -103,7 +106,7 @@ theorem key_read {dom : Ctx → Domain} {run : Run} {τ : Nat} (hτ : τ ≤ run
     rw [hn] at ha
     have hk := (Ev.alloc.inj (Option.some.inj ha)).2.2.2.2.2.2.1
     exact ((toCellKind_eq_iff cell.kind .key cell.exec false).mp hk).1
-  · exact (reading_freshGen _ run dom (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic) a n _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ hna ha hn).elim
+  · exact (reading_freshGen _ run dom hres a n _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ hna ha hn).elim
 
 /-- A grant of the reading to a context of the program goes to one that runs: context `0` or one spawned
     before with no crash since, and not ended since its last crash, as A requires. -/
@@ -127,7 +130,7 @@ theorem agree_grantRuns {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Ru
   · by_cases hd0 : d = 0
     · exact Or.inl hd0
     · right
-      obtain ⟨k, c0, dm, hki, hrk, hnk⟩ := started_origin dom run d hd0 (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic) i (Nat.le_of_lt hk) hst
+      obtain ⟨k, c0, dm, hki, hrk, hnk⟩ := started_origin dom run d hd0 hres i (Nat.le_of_lt hk) hst
       refine ⟨k, c0, dm, reading_at_step hrk, hki, fun m h1 h2 hm => ?_⟩
       obtain ⟨hml, hme⟩ := reading_at hm
       exact hnk m h1 h2 (by rw [List.getElem?_eq_getElem hml, readStep_crash_inv hme.symm])
@@ -143,7 +146,7 @@ theorem agree_grantRuns {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Ru
         rw [after_succ _ run hel, hre]
         show (if d = d then true else _) = true
         rw [if_pos rfl]
-    obtain ⟨k, h1, h2, h3⟩ := crash_between_of_ended (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic) hended (i - (e + 1)) (by omega)
+    obtain ⟨k, h1, h2, h3⟩ := crash_between_of_ended hres hended (i - (e + 1)) (by omega)
       (by rw [show e + 1 + (i - (e + 1)) = i by omega]; exact hend)
     refine ⟨k, by omega, by omega, ?_⟩
     show (readRun (State.empty dom dR) [] run)[k]? = some .crash
@@ -188,7 +191,7 @@ theorem agree_outsideCleared {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run
         fun a size owner l k purpose hcr => (by
           rw [size_read (Nat.le_of_lt hk) hcell hgen hcr]
           exact hpage cell hcell)⟩
-      · obtain ⟨n, c', o, k, p, du, shp, _, hev⟩ := cells_created dom run (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic) i (Nat.le_of_lt hk) cap.loc cell hcell
+      · obtain ⟨n, c', o, k, p, du, shp, _, hev⟩ := cells_created dom run hres i (Nat.le_of_lt hk) cap.loc cell hcell
         rw [← hgen] at hev
         exact ⟨n, cell.size, o, cell.label, k, p, c', du, cell.layout, shp, hev⟩
       rw [hcell] at hf
@@ -205,7 +208,7 @@ theorem agree_outsideCleared {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run
         fun a size owner l k purpose hcr => (by
           rw [size_read (Nat.le_of_lt hk) hcell hgen hcr]
           exact hpage cell hcell)⟩
-      · obtain ⟨n, c', o, k, p, du, shp, _, hev⟩ := cells_created dom run (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic) i (Nat.le_of_lt hk) cap.loc cell hcell
+      · obtain ⟨n, c', o, k, p, du, shp, _, hev⟩ := cells_created dom run hres i (Nat.le_of_lt hk) cap.loc cell hcell
         rw [← hgen] at hev
         exact ⟨n, cell.size, o, cell.label, k, p, c', du, cell.layout, shp, hev⟩
       rw [hcell] at hf
@@ -224,7 +227,7 @@ theorem agree_outsideCleared {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run
     · by_cases hd0 : d = 0
       · exact Or.inl hd0
       · right
-        obtain ⟨k, c0, dm, hki, hrk, hnk⟩ := started_origin dom run d hd0 (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic) i (Nat.le_of_lt hk) hst
+        obtain ⟨k, c0, dm, hki, hrk, hnk⟩ := started_origin dom run d hd0 hres i (Nat.le_of_lt hk) hst
         refine ⟨k, c0, dm, reading_at_step hrk, hki, fun m h1 h2 hm => ?_⟩
         obtain ⟨hml, hme⟩ := reading_at hm
         exact hnk m h1 h2 (by rw [List.getElem?_eq_getElem hml, readStep_crash_inv hme.symm])
@@ -240,7 +243,7 @@ theorem agree_outsideCleared {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run
           rw [after_succ _ run hel, hre]
           show (if d = d then true else _) = true
           rw [if_pos rfl]
-      obtain ⟨k, h1, h2, h3⟩ := crash_between_of_ended (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic) hended (i - (e + 1)) (by omega)
+      obtain ⟨k, h1, h2, h3⟩ := crash_between_of_ended hres hended (i - (e + 1)) (by omega)
         (by rw [show e + 1 + (i - (e + 1)) = i by omega]; exact hend)
       refine ⟨k, by omega, by omega, ?_⟩
       show (readRun (State.empty dom dR) [] run)[k]? = some .crash
