@@ -166,7 +166,7 @@ theorem freshFree_append_alloc {dom : Ctx → Domain} {dur : Option (Nat × Nat)
         · refine ⟨holdF, ?_⟩
           by_cases hcov : base ≤ l ∧ l < base + size
           · exfalso
-            exact absurd (hupd.mpr ⟨fun hh => by rw [hkf] at hh; cases hh, hcov.1, hcov.2⟩) (hcl1 (fun _ hl' => False.elim hl'))
+            exact absurd (hupd.mpr (by refine ⟨?_, hcov.1, hcov.2⟩; intro hh; rw [hkf] at hh; cases hh)) (hcl1 (fun _ hl' => False.elim hl'))
           · simp only [decide_eq_false hcov, hcov, Bool.false_or, Bool.not_false, eq_self_iff_true]
         · simp only [readStep, Option.some.injEq, reduceCtorEq] at heq
   ·
@@ -321,7 +321,7 @@ theorem freshFree_append_allocFresh {dom : Ctx → Domain} {dur : Option (Nat ×
               Execution.ResetsAt, Execution.Faults, hevlen', Option.some.injEq, reduceCtorEq, or_false, false_or,
               exists_false, false_and, and_false] at hU
             obtain ⟨c', base', size', gen', owner', label', kind', purpose', d', ly', shp', content', hev', hb1, hb2, -⟩ := hU
-            obtain ⟨rfl, -, -, -, -, -, -, -, -, -, -, -⟩ := Option.some.inj hev'
+            obtain ⟨rfl, rfl, -, -, -, -, -, -, -, -, -, -⟩ := hev'
             exact hncov ⟨hb1, hb2⟩
           · rintro ⟨c', base', size', gen', owner', label', kind', purpose', d', ly', shp', content', heq, hb1, hb2⟩
             simp only [readStep] at heq
