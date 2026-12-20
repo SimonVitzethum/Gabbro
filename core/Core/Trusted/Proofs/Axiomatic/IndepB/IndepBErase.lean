@@ -363,7 +363,7 @@ theorem xErase_controlFlow : LockDiscipline xErase ∧ AskProvenance xErase ∧ 
 /-- The erasure run keeps hygiene and budgets. -/
 theorem xErase_rest : CryptoHygiene xErase ∧ BudgetsMet xErase (fun _ => some 8) := by
   refine ⟨?_, ?_⟩
-  · refine ⟨?_, ?_, ?_, ?_, CryptoHygiene.wrapClauses_of_noWrap ?_⟩
+  · refine ⟨?_, ?_, ?_, ?_, CryptoHygiene.wrapClauses_of_noWrap ?_ ?_⟩
     · intro i h e a d hi n size owner label purpose hc
       obtain ⟨c, dur, _, _, heq⟩ := hc
       have hcases := xErase_cases n _ heq
@@ -385,6 +385,21 @@ theorem xErase_rest : CryptoHygiene xErase ∧ BudgetsMet xErase (fun _ => some 
       · have hc := xErase_cases i _ hct
         rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
     · intro i c key dest hi
+      have hc := xErase_cases i _ hi
+      rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
+  · exact ofList_budgetsMet _ 0 8
+      (by intro e he
+          rcases xErase_mem_cases he with rfl | rfl | rfl | rfl <;> exact le_rfl)
+      (by show (0:ℕ) ≤ 8; omega)
+
+/-- The erasure run violates erasure: the secret cell was written after its creation and never erased. -/
+theorem xErase_viol : ¬ Erasure xErase (fun _ => false) := by
+  intro h
+  have hno : ∀ s d', xErase.po s 3 → xErase.event s ≠ some (.switchDomain 0 d') := by
+    intro s d' hs heq
+    have hlt := xErase_hb _ _ (Hb.po hs)
+    rcases xErase_cases s _ heq with ⟨_, heq2⟩ | ⟨_, heq2⟩ | ⟨_, heq2⟩ | ⟨hs2, _⟩
+    · intro i hi
       have hc := xErase_cases i _ hi
       rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
   · exact ofList_budgetsMet _ 0 8

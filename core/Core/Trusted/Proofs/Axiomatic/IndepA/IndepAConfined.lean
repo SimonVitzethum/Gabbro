@@ -198,7 +198,7 @@ theorem runConfined_nodownflow : NoDownFlow runConfined := by
   cases heq
 
 theorem runConfined_cryptohygiene : CryptoHygiene runConfined := by
-  refine ⟨?_, ?_, ?_, ?_, CryptoHygiene.wrapClauses_of_noWrap ?_⟩
+  refine ⟨?_, ?_, ?_, ?_, CryptoHygiene.wrapClauses_of_noWrap ?_ ?_⟩
   · intro i h e a d hacc n size owner label purpose hcr
     obtain ⟨rfl, heq⟩ := runConfined_event i _ hacc
     cases heq
@@ -215,6 +215,26 @@ theorem runConfined_cryptohygiene : CryptoHygiene runConfined := by
     · obtain ⟨rfl, heq⟩ := runConfined_event i _ hct
       cases heq
   · intro i c key dest hi
+    obtain ⟨rfl, heq⟩ := runConfined_event i _ hi
+    cases heq
+
+theorem runConfined_erasure : Erasure runConfined (fun _ => false) := by
+  refine ⟨fun i c d' hsw => ?_, fun i c d' hsw => ?_⟩
+  all_goals
+    obtain ⟨rfl, heq⟩ := runConfined_event i _ hsw
+    cases heq
+
+theorem runConfined_budgetsmet : BudgetsMet runConfined (fun _ => none) := by
+  intro d b hb
+  change (none : Option Nat) = some b at hb
+  cases hb
+
+/-- Confinement is independent: some run breaks it and satisfies all other guarantees. -/
+theorem confined_independent_core :
+    (∀ j, j < guaranteeCount → j ≠ 7 → (GuaranteeList runConfined (some 0) (fun _ => none) (fun _ => true) (fun _ => false))[j]!) ∧
+    ¬ (GuaranteeList runConfined (some 0) (fun _ => none) (fun _ => true) (fun _ => false))[7]! := by
+  refine ⟨?_, ?_⟩
+  · intro i hi
     obtain ⟨rfl, heq⟩ := runConfined_event i _ hi
     cases heq
 

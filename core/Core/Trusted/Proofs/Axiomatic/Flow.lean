@@ -11,7 +11,8 @@ open Gabbro.Core.Ref
 
 /-- An execution with no wrap step at all satisfies the wrap-read conjuncts of `CryptoHygiene`. -/
 theorem CryptoHygiene.wrapClauses_of_noWrap {x : Execution}
-    (h : ∀ i c key dest, x.event i ≠ some (.wrap c key dest)) :
+    (h : ∀ i c key dest, x.event i ≠ some (.wrap c key dest))
+    (h2 : ∀ i, x.event i ≠ some .restore) :
     (∀ i c key dest j h' e a d, x.event i = some (.wrap c key dest) → x.event j = some (.access h' e a d) →
       i < j → e.loc = dest → e.kind ≠ .write →
       ∃ k, x.Updates k dest ∧ i < k ∧ k < j) ∧
@@ -21,14 +22,17 @@ theorem CryptoHygiene.wrapClauses_of_noWrap {x : Execution}
       ∃ k, x.Updates k dest ∧ i < k ∧ k < j) ∧
     (∀ i c key dest j c' hh, x.event i = some (.wrap c key dest) → x.event j = some (.persist c' hh) →
       i < j → hh.base = dest →
-      ∃ k, x.Updates k dest ∧ i < k ∧ k < j) := by
-  refine ⟨?_, ?_, ?_⟩
+      ∃ k, x.Updates k dest ∧ i < k ∧ k < j) ∧
+    (∀ i, x.event i = some .restore → False) := by
+  refine ⟨?_, ?_, ?_, ?_⟩
   · intro i c key dest j _ _ _ _ hi
     exact absurd hi (h i c key dest)
   · intro i c key dest j _ _ _ _ _ _ hi
     exact absurd hi (h i c key dest)
   · intro i c key dest j _ _ hi
     exact absurd hi (h i c key dest)
+  · intro i hi
+    exact absurd hi (h2 i)
 
 /-- The handle of the key cell in the wrap execution below. -/
 def wrapKeyH : Handle := ⟨1, 0, true⟩
