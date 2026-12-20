@@ -100,7 +100,7 @@ def detection (img : SImage) (tr : STrace) (c p : Nat) : Option Nat :=
     such a program fails this leg. -/
 def envMasked (tr : STrace) : List SEv :=
   tr.filterMap fun p => match p.2 with
-    | .outside .. | .crash | .glitch .. | .evict _ => some p.2
+    | .outside .. | .crash | .glitch .. | .evict _ | .evictTorn .. => some p.2
     | _ => none
 
 /-- The last step at which some context detects a fault at the point `p`, if any. -/

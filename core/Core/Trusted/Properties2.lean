@@ -98,15 +98,24 @@ def boundsMetAt (decl : Decl) (s : State) (r : Step) : Prop :=
   ∀ c d, r = .switchDomain c d → ∀ l lim rank, decl.holdLimit l = some lim → s.locks l ≠ some (c, rank)
 /-- Declared bounds are met in a run: every step satisfies `boundsMetAt` in the state before it. -/
 def BoundsMet (decl : Decl) (init : State) (steps : Run) : Prop := AllSteps init steps (boundsMetAt decl)
+/-- `v` is torn from the values satisfying `vals`: every byte of `v` is the byte at that position
+of some value satisfying `vals` — the closure of repeated tears within a word, as a crash during
+a write-back without row 11 (`persistAtomic8`) may produce. -/
+def TornOf (vals : Nat → Prop) (v : Nat) : Prop :=
+  ∀ i, ∃ a, vals a ∧ (v / 256 ^ i) % 256 = (a / 256 ^ i) % 256
 /-- Crash consistency: a crash may come at any point where the hardware or the host may stop the machine, and wherever
 it comes the durable contents it falls back to
-    satisfy the declared recovery invariant. -/
-def crashConsistentAt (decl : Decl) (s : State) : Step → Prop
-  | .crash => ∀ img : Loc → Nat, (∀ l, img l = s.durable l ∨ (l, img l) ∈ s.dirty) → decl.recover img = true
-  | _ => True
+    satisfy the declared recovery invariant. Without word atomicity (`atomic = false`) a word may
+    be torn byte-wise between its durable contents and a dirty write. -/
+def crashConsistentAt (decl : Decl) (s : State) : Bool → Step → Prop
+  | true, .crash => ∀ img : Loc → Nat, (∀ l, img l = s.durable l ∨ (l, img l) ∈ s.dirty) →
+      decl.recover img = true
+  | false, .crash => ∀ img : Loc → Nat,
+      (∀ l, TornOf (fun a => a = s.durable l ∨ (l, a) ∈ s.dirty) (img l)) → decl.recover img = true
+  | _, _ => True
 /-- Crash consistency of a run: every step satisfies `crashConsistentAt` in the state before it. -/
-def CrashConsistent (decl : Decl) (init : State) (steps : Run) : Prop :=
-  AllSteps init steps (crashConsistentAt decl)
+def CrashConsistent (decl : Decl) (init : State) (steps : Run) (atomic : Bool := true) : Prop :=
+  AllSteps init steps fun s r => crashConsistentAt decl s atomic r
 
 /-- No cell reaches an outside party or declared device above its clearance: a handle granted/shared to one names a cell
     whose
