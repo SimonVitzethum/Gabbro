@@ -135,7 +135,7 @@ theorem xErase_ends : ∀ f base gen, xErase.Ends f base gen → f = 2 ∧ base 
 theorem xErase_noLoses : ∀ c h l, l ≠ 2 ∧ l ≠ 3 → ¬ xErase.Loses c h l := by
   intro c h l hl2 hL
   simp only [Execution.Loses] at hL
-  rcases hL with ⟨d, a, _, heq⟩ | ⟨d, _, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | heq | ⟨_, heq⟩ | heq | ⟨_, _, _, heq⟩ | ⟨d, _, heq⟩
+  rcases hL with ⟨d, a, _, heq⟩ | ⟨d, _, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | heq | ⟨_, _, _, heq⟩ | ⟨d, _, heq⟩
   · rcases xErase_mem_cases (xErase_mem_of heq) with h | h | h | h <;> cases h
   · rcases xErase_cases l _ heq with ⟨h1, he⟩ | ⟨h1, he⟩ | ⟨h1, he⟩ | ⟨h1, he⟩
     · cases he

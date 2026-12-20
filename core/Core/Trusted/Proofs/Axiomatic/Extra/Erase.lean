@@ -77,7 +77,7 @@ theorem xEr_noEnds : ∀ f base gen, ¬ xEr.Ends f base gen := by
 
 theorem xEr_noLoses : ∀ c h l, ¬ xEr.Loses c h l := by
   intro c h l hL
-  rcases hL with ⟨_, _, _, heq⟩ | ⟨_, _, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | heq | ⟨_, heq⟩ | heq | ⟨_, _, _, heq⟩ | ⟨_, _, heq⟩ <;>
+  rcases hL with ⟨_, _, _, heq⟩ | ⟨_, _, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | heq | ⟨_, _, _, heq⟩ | ⟨_, _, heq⟩ <;>
     rcases xEr_cases l _ heq with ⟨_, h⟩ | ⟨_, h⟩ | ⟨_, h⟩ | ⟨_, h⟩ | ⟨_, h⟩ <;> cases h
 
 theorem xEr_live (i : Nat) (hi : Hb xEr 1 i) : xEr.LiveAt i 0 0 :=

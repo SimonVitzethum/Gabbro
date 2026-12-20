@@ -159,7 +159,7 @@ theorem uniqAccess : ∀ i h e a d, occursEvs[i]? = some (.access h e a d) →
   interval_cases i <;> cases h <;> exact ⟨rfl, rfl, rfl, rfl, rfl⟩
 
 theorem uniqErase : ∀ i c h, occursEvs[i]? = some (.erase c h) → i = 13 ∧ c = 0 ∧ h = occursHe := by
-  intro i c h h
+  intro i c h shp h
   have hb := occursEvLt i _ h
   interval_cases i <;> cases h <;> exact ⟨rfl, rfl, rfl⟩
 
