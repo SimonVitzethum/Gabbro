@@ -150,7 +150,7 @@ theorem simInv_crash {code : Code} {hw : Hw} {dom : Ctx → Domain} {run : Run} 
     (hrel : CtlRel (readRun (State.empty dom dR) [] run) c (τ + 1) (u'.ctl c) t')
     (hend : u'.ref.ended c = false) (h : SimInv code hw dom dR run c τ u) :
     SimInv code hw dom dR run c (τ + 1) u' := by
-  have howed : t'.owed = none := hr.elim (fun h => h.2.2.2) (fun h => by rw [h])
+  have howed : t'.owed = none := hr.elim (fun h => h.2.2.2) (fun h => by subst h; rfl)
   rcases h with ⟨t, hup, hown, ⟨he, _⟩ | hdone | _⟩ | ⟨he, τs, t, dm, hlt, hup, hS⟩
   · exact Or.inl ⟨t', Upto.crash hup hτ hev hr, howed, Or.inl ⟨hend, hrel⟩⟩
   · rw [evsFrom_crash hτ hev] at hdone
