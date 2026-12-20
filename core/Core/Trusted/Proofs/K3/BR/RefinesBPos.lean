@@ -231,7 +231,7 @@ theorem refinesB_aux {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
                 (hnoans_snoc (hnoans_e hspec (by cases e <;> first | rfl | (exact nomatch hspec))))
             · exact env_case hcrash rfl
                 (by rw [phaseOf_append_one, hphase, ← phaseStep_untimed, hcrash]; exact Or.inl (phaseStep_crash _))
-                (hnoans_snoc (hnoans_e hcrash rfl))
+                (hnoans_snoc (hnoans_e hcrash (by cases e <;> first | rfl | (exact nomatch hcrash))))
           · rcases (show NextForm .ps0 e.untimed from hphase ▸ hnext) with hsend | ⟨m, hrecv⟩ | ⟨nn, cell, wv, sc, ds, hspec⟩ | hcrash
             · exact seg_auxB hf hc ihmain (((some (e.untimed, e.shown (fun _ => false) none s) : Option (MB0 h).Label)) :: ls') (UnitPath.nil s) (Nat.zero_le 1)
                 (fun hh => absurd hh Nat.zero_ne_one) (Or.inr (Or.inr (Or.inr hphase))) rfl
@@ -245,7 +245,7 @@ theorem refinesB_aux {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
                 (hnoans_snoc (hnoans_e hspec (by cases e <;> first | rfl | (exact nomatch hspec))))
             · exact env_case hcrash rfl
                 (by rw [phaseOf_append_one, hphase, ← phaseStep_untimed, hcrash]; exact Or.inl (phaseStep_crash _))
-                (hnoans_snoc (hnoans_e hcrash rfl))
+                (hnoans_snoc (hnoans_e hcrash (by cases e <;> first | rfl | (exact nomatch hcrash))))
         · exact env_case hnoise rfl
             (by rw [phaseOf_append_one, ← phaseStep_untimed, hnoise]
                 rcases hphase with h | h
