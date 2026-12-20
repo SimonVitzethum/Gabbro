@@ -267,8 +267,8 @@ def Step.apply (s : State) : Step → State
         freshFree := s.freshFree.filter fun l => !devCell l
         dirty := s.dirty.filter fun p => !devCell p.1
         held := upd s.held d []
-        devPending := s.devPending.filter fun p => p.1 ≠ d
-        devCache := s.devCache.filter fun e => e.1 ≠ d }
+        devPending := []
+        devCache := [] }
   | .undRead .. => s
   | .undWrite l v =>
       { s with
