@@ -57,7 +57,7 @@ theorem guess_act_class_late {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaul
     · rcases hpcr with h1 | h1 | h1 | h1 | h1 | h1 | h1 | h1 | h1 <;> omega
     · rcases hpcr with h1 | h1 | h1 | h1 | h1 | h1 | h1 | h1 | h1 <;> omega
     · rcases hpcr with h1 | h1 | h1 | h1 | h1 | h1 | h1 | h1 | h1 <;> omega
-    · -- const `0` at `14` to `15`
+    · -- const `0`
       rw [hpc, guess_instr_elab] at hinstr
       simp only [show ¬(pGuessD.length + 10 = pGuessD.length) by omega,
         show ¬(pGuessD.length + 10 = pGuessD.length + 1) by omega,
@@ -114,7 +114,7 @@ theorem guess_act_class_late {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaul
             show (u.ctl 0).reg 6 = GuessCombo m0.payload m1.payload
             rw [h6, h8, hr0, hr1]
             rfl
-    · -- const `1` at `15` to `16`
+    · -- const `1`
       rw [hpc, guess_instr_elab] at hinstr
       simp only [show ¬(pGuessD.length + 11 = pGuessD.length) by omega,
         show ¬(pGuessD.length + 11 = pGuessD.length + 1) by omega,
@@ -139,7 +139,7 @@ theorem guess_act_class_late {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaul
       · show upd ((u.ctl 0).atJoin (elaborateText p_guess)).reg 1 (0 % 2 ^ 64) 1 = 0
         rw [updAtSelf]
       · exact congrArg (· + 1) hpc
-    · -- const `2` at `16` to `17`
+    · -- const `2`
       rw [hpc, guess_instr_elab] at hinstr
       simp only [show ¬(pGuessD.length + 12 = pGuessD.length) by omega,
         show ¬(pGuessD.length + 12 = pGuessD.length + 1) by omega,
@@ -172,7 +172,7 @@ theorem guess_act_class_late {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaul
       · exact congrArg (· + 1) hpc
       · show upd ((u.ctl 0).atJoin (elaborateText p_guess)).reg 2 (0 % 2 ^ 64) 2 = 0
         rw [updAtSelf]
-    · -- const `3` at `17` to `18`
+    · -- const `3`
       rw [hpc, guess_instr_elab] at hinstr
       simp only [show ¬(pGuessD.length + 13 = pGuessD.length) by omega,
         show ¬(pGuessD.length + 13 = pGuessD.length + 1) by omega,
@@ -205,7 +205,7 @@ theorem guess_act_class_late {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaul
       · exact congrArg (· + 1) hpc
       · show upd ((u.ctl 0).atJoin (elaborateText p_guess)).reg 3 (0 % 2 ^ 64) 3 = 0
         rw [updAtSelf]
-    · -- const `7` at `18` to `19`
+    · -- const `7`
       rw [hpc, guess_instr_elab] at hinstr
       simp only [show ¬(pGuessD.length + 14 = pGuessD.length) by omega,
         show ¬(pGuessD.length + 14 = pGuessD.length + 1) by omega,
@@ -240,7 +240,7 @@ theorem guess_act_class_late {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaul
       · exact congrArg (· + 1) hpc
       · show upd ((u.ctl 0).atJoin (elaborateText p_guess)).reg 7 (0 % 2 ^ 64) 7 = 0
         rw [updAtSelf]
-    · -- const `8` at `19` to `20`
+    · -- const `8`
       rw [hpc, guess_instr_elab] at hinstr
       simp only [show ¬(pGuessD.length + 15 = pGuessD.length) by omega,
         show ¬(pGuessD.length + 15 = pGuessD.length + 1) by omega,
@@ -276,7 +276,7 @@ theorem guess_act_class_late {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaul
       · exact congrArg (· + 1) hpc
       · show upd ((u.ctl 0).atJoin (elaborateText p_guess)).reg 8 (0 % 2 ^ 64) 8 = 0
         rw [updAtSelf]
-    · -- send at `20` to `21`
+    · -- send
       rw [hpc, guess_instr_elab] at hinstr
       simp only [show ¬(pGuessD.length + 16 = pGuessD.length) by omega,
         show ¬(pGuessD.length + 16 = pGuessD.length + 1) by omega,
