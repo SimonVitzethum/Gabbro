@@ -172,7 +172,8 @@ theorem endsB_ind_le {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaults = fal
         | false => exact absurd hb hcon
         | true => rfl
       obtain ⟨ch', hmem, vv, d, cell, w, rd, hform⟩ := hendMem hendT
-      exact hW.2 ch' hmem vv d cell w rd hform
+      obtain ⟨shp, hform⟩ := hform
+      exact hW.2 ch' hmem vv d cell w rd shp hform
     have hprog : ProgressEnabled (elaborateText p_ends) (Decl.ofText p_ends) hw
         (lastState u0 (beforeHw h)) 0 :=
       ends_progressEnabled hf hc _ _ hinv hnotended le_rfl
@@ -213,7 +214,8 @@ theorem endsB_ind_le {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaults = fal
             show ¬((13 : Nat) = 8) by omega, show ¬((13 : Nat) = 9) by omega,
             show ¬((13 : Nat) = 10) by omega]
       rw [hBeq]
-    · exact absurd hform (hnoPre ch' hmem c0 0 vv d cell w rd)
+    · obtain ⟨shp, hform⟩ := hform
+      exact absurd hform (hnoPre ch' hmem c0 0 vv d cell w rd shp)
     · exact absurd hprog hnoProg
   · rw [if_neg hW]
     exact endsB_nonneg

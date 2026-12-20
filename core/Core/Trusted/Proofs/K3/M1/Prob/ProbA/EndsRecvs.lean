@@ -16,12 +16,12 @@ open Gabbro.Core.Ref
 
 theorem countP_recv_emit_act {r : Option Step} {vv : Bool} {d cell w : Nat} {rd : Bool}
     (hr : r = none ∨ (∃ q, r = some (.ask 0 q)) ∨
-      (∃ m ch rel au shp, r = some (.send 0 m ch rel au)) ∨ r = some (.endCtx 0 shp)) :
+      (∃ m ch rel au, r = some (.send 0 m ch rel au)) ∨ (∃ shp : Nat, r = some (.endCtx 0 shp))) :
     (CEv.emit (some (.act 0 r vv d cell w rd))).countP (fun st =>
       match st with
       | .recv c' m' => c' == 0 && m'.qid == 0
       | _ => false) = 0 := by
-  rcases hr with rfl | ⟨q, rfl⟩ | ⟨m, ch, rel, au, rfl⟩ | rfl <;>
+  rcases hr with rfl | ⟨q, rfl⟩ | ⟨m, ch, rel, au, rfl⟩ | ⟨shp, rfl⟩ <;>
     simp only [CEv.emit, List.countP_cons, List.countP_nil, ↓reduceIte, Bool.false_eq_true,
       add_zero, Option.toList_none, Option.toList_some, List.cons_append, List.append_nil,
       List.nil_append]
