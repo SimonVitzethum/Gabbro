@@ -129,9 +129,9 @@ theorem dmaLiveNoFreeEx_hb {a b : Nat} (h : Hb dmaLiveNoFreeEx a b) :
   | po hp => exact Or.inl hp
   | sw hs =>
     rcases hs with ⟨_, _, _, _, _, _, _, _, hi, hj, _, _, _, _, _, _⟩ | hh | ⟨_, _, _, _, _, hi, hj, _, _⟩ |
-      ⟨_, _, hi, hj, _⟩ | ⟨_, ⟨_, _, _, _, hj, hi, _⟩ | ⟨_, _, _, _, hi, hj⟩⟩ |
-      ⟨_, _, _, _, _, _, hi, hj, _, _, _, _, _, _⟩ | ⟨_, _, _, _, hi, hj, _, _, _, _, _, _⟩ |
-      ⟨_, _, _, _, _, _, _, hi, hj, _, _, _, _, _, _⟩ | ⟨_, _, _, _, _, _, hi, hj, _, _, _, _, _, _⟩ |
+      ⟨_, _, _, hi, hj, _⟩ | ⟨_, ⟨_, _, _, _, _, hj, hi, _⟩ | ⟨_, _, _, _, _, hi, hj⟩⟩ |
+      ⟨_, _, _, _, _, _, _, hi, hj, _, _, _, _, _, _⟩ | ⟨_, _, _, _, _, hi, hj, _, _, _, _, _, _⟩ |
+      ⟨_, _, _, _, _, _, _, _, hi, hj, _, _, _, _, _, _⟩ | ⟨_, _, _, _, _, _, _, hi, hj, _, _, _, _, _, _⟩ |
       ⟨_, _, _, hp, hj⟩
     · rcases dmaLiveNoFreeEx_cases hi with ⟨rfl, -⟩ | ⟨rfl, -⟩ | ⟨rfl, -⟩ <;>
         rcases dmaLiveNoFreeEx_cases hj with ⟨rfl, -⟩ | ⟨rfl, -⟩ | ⟨rfl, -⟩ <;>
@@ -195,10 +195,10 @@ theorem temporal_drain_pos_erfuellbar :
       · rintro ⟨k, hk, -, -⟩
         rcases dmaLiveNoFreeEx_cases hk with ⟨rfl, -⟩ | ⟨rfl, -⟩ | ⟨rfl, -⟩ <;> cases hk
       · intro f hf
-        rcases hf with ⟨c, h2, d, shp, hf, -, -⟩ | ⟨c, h2, hf, -, -⟩ | ⟨c, h2, hf, -, -⟩ <;>
+        rcases hf with ⟨c, h2, d, shp, hf, -, -⟩ | ⟨c, h2, _shp, hf, -, -⟩ | ⟨c, h2, _shp, hf, -, -⟩ <;>
           rcases dmaLiveNoFreeEx_cases hf with ⟨rfl, -⟩ | ⟨rfl, -⟩ | ⟨rfl, -⟩ <;> cases hf
       · rintro ⟨f, -, hf⟩
-        rcases hf with ⟨c, h2, d, shp, hf, -, -⟩ | ⟨c, h2, hf, -, -⟩ | ⟨c, h2, hf, -, -⟩ <;>
+        rcases hf with ⟨c, h2, d, shp, hf, -, -⟩ | ⟨c, h2, _shp, hf, -, -⟩ | ⟨c, h2, _shp, hf, -, -⟩ <;>
           rcases dmaLiveNoFreeEx_cases hf with ⟨rfl, -⟩ | ⟨rfl, -⟩ | ⟨rfl, -⟩ <;> cases hf
       · rintro ⟨k, hk1, hk2, -, -⟩
         rcases dmaLiveNoFreeEx_hb hk1 with ⟨h1, -⟩ | ⟨h1, h2⟩ | ⟨h1, -⟩
@@ -217,7 +217,7 @@ def dmaProtectEx : Execution where
     | 1 => some (.devWrite ⟨0, 0, true⟩
         { ctx := 0, kind := .write, loc := 0, order := .rlx, value := 1, rf := none, width := 1,
           ty := 0 })
-    | 2 => some (.protect 0 ⟨0, 0, true⟩)
+    | 2 => some (.protect 0 ⟨0, 0, true⟩ 0)
     | 3 => some (.drainDev 0)
     | _ + 4 => none
   po := fun i j => i < j
@@ -252,13 +252,13 @@ theorem temporal_drain_loses_refutable :
       cases hkEv
   obtain ⟨-, -, hnl⟩ := hall 3 0 1 ⟨0, 0, true⟩ _ rfl hnew
   refine hnl ⟨2, Hb.po (show (1 : Nat) < 2 by omega), by omega,
-    Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨⟨0, 0, true⟩, rfl, rfl, rfl⟩)))), Or.inr ?_⟩
+    Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨⟨0, 0, true⟩, 0, rfl, rfl, rfl⟩)))), Or.inr ?_⟩
   intro g hg1 hg2 hg
   have hg2eq : g = 2 := by omega
   subst hg2eq
-  have he2 : dmaProtectEx.event 2 = some (.protect 0 ⟨0, 0, true⟩) := rfl
+  have he2 : dmaProtectEx.event 2 = some (.protect 0 ⟨0, 0, true⟩ 0) := rfl
   rcases hg with ⟨_, _, _, _, _, _, _, _, hev, -⟩ | ⟨_, _, _, hev⟩ | ⟨_, _, hev⟩ |
-    ⟨_, hev, -, -, hwf⟩ | ⟨_, _, hev, -, -⟩
+    ⟨_, _shp, hev, -, -, hwf⟩ | ⟨_, _, _shp, hev, -, -⟩
   · rw [he2] at hev; cases hev
   · rw [he2] at hev; cases hev
   · rw [he2] at hev; cases hev
@@ -324,9 +324,9 @@ theorem dmaDrainReLossEx_hb {a b : Nat} (h : Hb dmaDrainReLossEx a b) :
   | po hp => exact Or.inl hp
   | sw hs =>
     rcases hs with ⟨_, _, _, _, _, _, _, _, hi, hj, _, _, _, _, _, _⟩ | hh | ⟨_, _, _, _, _, hi, hj, _, _⟩ |
-      ⟨_, _, hi, hj, _⟩ | ⟨_, ⟨_, _, _, _, hj, hi, _⟩ | ⟨_, _, _, _, hi, hj⟩⟩ |
-      ⟨_, _, _, _, _, _, hi, hj, _, _, _, _, _, _⟩ | ⟨_, _, _, _, hi, hj, _, _, _, _, _, _⟩ |
-      ⟨_, _, _, _, _, _, _, hi, hj, _, _, _, _, _, _⟩ | ⟨_, _, _, _, _, _, hi, hj, _, _, _, _, _, _⟩ |
+      ⟨_, _, _, hi, hj, _⟩ | ⟨_, ⟨_, _, _, _, _, hj, hi, _⟩ | ⟨_, _, _, _, _, hi, hj⟩⟩ |
+      ⟨_, _, _, _, _, _, _, hi, hj, _, _, _, _, _, _⟩ | ⟨_, _, _, _, _, hi, hj, _, _, _, _, _, _⟩ |
+      ⟨_, _, _, _, _, _, _, _, hi, hj, _, _, _, _, _, _⟩ | ⟨_, _, _, _, _, _, _, hi, hj, _, _, _, _, _, _⟩ |
       ⟨_, _, _, hp, hj⟩
     · rcases dmaDrainReLossEx_cases hi with ⟨rfl, -⟩ | ⟨rfl, -⟩ | ⟨rfl, -⟩ | ⟨rfl, -⟩ | ⟨rfl, -⟩ |
         ⟨rfl, -⟩ <;>
@@ -401,7 +401,7 @@ theorem temporal_drain_reloss_refutable :
     subst hg4
     have he4 : dmaDrainReLossEx.event 4 = some (.grant 0 1 ⟨0, 0, true⟩ none 0) := rfl
     rcases hg with ⟨_, _, _, _, _, _, _, _, hev, -⟩ | ⟨_, _, _, hev⟩ | ⟨_, _, hev⟩ |
-      ⟨_, hev, -, -, -⟩ | ⟨_, _, hev, -, -⟩
+      ⟨_, _shp, hev, -, -, -⟩ | ⟨_, _, _shp, hev, -, -⟩
     · rw [he4] at hev; cases hev
     · rw [he4] at hev; cases hev
     · rw [he4] at hev; cases hev

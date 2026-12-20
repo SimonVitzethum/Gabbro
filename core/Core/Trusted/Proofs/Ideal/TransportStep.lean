@@ -69,7 +69,7 @@ theorem apply_access_coreEquiv {s s' : State} (h : coreEquivState s s') {c c' : 
     with the same constructor, context, handles and authority. -/
 def Step.ofUntimed : Step → Step
   | .alloc c base size label kind purpose dur layout exec shp => .alloc c base size label kind purpose 0 layout exec shp
-  | .allocFail c size label kind purpose dur layout exec => .allocFail c size label kind purpose 0 layout exec
+  | .allocFail c size label kind purpose dur layout exec owner shp => .allocFail c size label kind purpose 0 layout exec owner shp
   | .free c via dur shp => .free c via 0 shp
   | .access c via ev auth dur => .access c via { ev with rf := none } auth 0
   | .crypto c key nonce purpose algo dur => .crypto c key nonce purpose algo 0
@@ -78,19 +78,19 @@ def Step.ofUntimed : Step → Step
   | .send c m channel released authBy => .send c m channel released authBy
   | .recv c m => .recv c m
   | .grant c d cap authBy shp => .grant c d cap authBy shp
-  | .quarantine c via => .quarantine c via
-  | .endCtx c => .endCtx c
+  | .quarantine c via shp => .quarantine c via shp
+  | .endCtx c shp => .endCtx c shp
   | .spawn c c' d => .spawn c c' d
   | .join c c' => .join c c'
-  | .switchDomain c d => .switchDomain c d
+  | .switchDomain c d shp => .switchDomain c d shp
   | .clockRead c observed => .clockRead c observed
   | .wrap c key dest => .wrap c key dest
   | .lockAcquire c l rank => .lockAcquire c l rank
   | .lockRelease c l => .lockRelease c l
   | .ask c qid => .ask c qid
-  | .protect c via => .protect c via
+  | .protect c via shp => .protect c via shp
   | .fence c order => .fence c order
-  | .revoke c via => .revoke c via
+  | .revoke c via shp => .revoke c via shp
   | .erase c via => .erase c via
   | .mark c p => .mark c p
   | .require c p => .require c p
@@ -105,7 +105,7 @@ def Step.ofUntimed : Step → Step
   | .noise cell w => .noise cell w
   | .writeBack l => .writeBack l
   | .glitch c pc r v cap => .glitch c pc r v cap
-  | .preempt c c' => .preempt c c'
+  | .preempt c c' shp => .preempt c c' shp
   | .devWrite c via ev => .devWrite c via ev
   | .drainDev l => .drainDev l
   | .flushDev c loc gen => .flushDev c loc gen
@@ -124,7 +124,7 @@ theorem untimed_ofUntimed_untimed (t : Step) :
 /-- Whether a step is in the first half of the step constructors (proof splitting only). -/
 def halfA : Step → Bool
   | .alloc .. | .free .. | .access .. | .send .. | .recv .. | .grant .. | .quarantine ..
-    | .endCtx c | .spawn .. | .join .. | .switchDomain .. | .clockRead .. | .crypto ..
+    | .endCtx c shp | .spawn .. | .join .. | .switchDomain .. | .clockRead .. | .crypto ..
     | .wrap .. | .lockAcquire .. | .lockRelease .. | .ask .. | .ctEq .. | .protect .. => true
   | .fence .. | .revoke .. | .erase .. | .mark .. | .require .. | .persist .. | .crash
     | .clause .. | .share .. | .fault .. | .lockWait .. | .tick .. | .touch .. | .spec ..
@@ -289,6 +289,25 @@ theorem apply_flushDev_coreEquiv {s s' : State} (h : coreEquivState s s') {c : C
   refine ⟨hcells, hword, hdurable, hheld, hdom, hstartDom, hended, hstarted, helapsed, harchElapsed, hlocks, hlockRank, hacquiredAt, hacquiredDom, hnextTicket, hserving, hticket, hdurRegion, hcreator, hspawner, hreceived, hprompted, hasked, haskedBy, hmarked, hevents, hnonces, hkeysUsed, hkeysOnce, hwritten, hdirty, hsecret, hbypass, hsince, hrevoked, hshared, hforced, hshapeLab, hdevPending, ?_, hcapCtxs⟩
   exact List.Perm.filter _ hdevCache
 
+/-- A protection applied to equivalent states: both held lists map the protected handle to its
+    read-only copy in the protector's list, and both shape labels gain the protection's shape. -/
+theorem apply_protect_coreEquiv {s s' : State} (h : coreEquivState s s') {c : Ctx} {via : Cap} {shp : Label} :
+    coreEquivState ((Step.protect c via shp).apply s) ((Step.protect c via shp).apply s') := by
+  obtain ⟨hcells, hword, hdurable, hheld, hdom, hstartDom, hended, hstarted, helapsed, harchElapsed, hlocks,
+    hlockRank, hacquiredAt, hacquiredDom, hnextTicket, hserving, hticket, hdurRegion, hcreator,
+    hspawner, hreceived, hprompted, hasked, haskedBy, hmarked, hevents, hnonces,
+    hkeysUsed, hkeysOnce, hwritten, hdirty, hsecret, hbypass, hsince, hrevoked, hshared, hforced, hshapeLab, hdevPending, hdevCache, hcapCtxs⟩ := h
+  refine ⟨hcells, hword, hdurable, ?_, hdom, hstartDom, hended, hstarted, helapsed, harchElapsed, hlocks, hlockRank, hacquiredAt, hacquiredDom, hnextTicket, hserving, hticket, hdurRegion, hcreator, hspawner, hreceived, hprompted, hasked, haskedBy, hmarked, hevents, hnonces, hkeysUsed, hkeysOnce, hwritten, hdirty, hsecret, hbypass, hsince, hrevoked, hshared, hforced, ?_, hdevPending, hdevCache, hcapCtxs⟩
+  · funext k
+    by_cases hk : k = c
+    · subst hk
+      simp only [Step.apply, upd, if_pos rfl]
+      rw [hheld]
+    · simp only [Step.apply, upd, hk, if_false]
+      exact congrFun hheld k
+  · dsimp only [Step.apply]
+    rw [hshapeLab]
+
 /-- Application congruence to the canonical form, first half of the step constructors: durations,
     reads-from indices and authorities do not change the core-equivalent result. -/
 theorem apply_canon_a1 {s s' : State} (h : coreEquivState s s') {t : Step}
@@ -359,7 +378,7 @@ def quarterB : Step → Bool
   | .fence .. | .revoke .. | .erase .. | .mark .. | .require .. | .persist .. | .crash
     | .clause .. | .share .. | .fault .. => true
   | .alloc .. | .free .. | .access .. | .send .. | .recv .. | .grant .. | .quarantine ..
-    | .endCtx c | .spawn .. | .join .. | .switchDomain .. | .clockRead .. | .crypto ..
+    | .endCtx c shp | .spawn .. | .join .. | .switchDomain .. | .clockRead .. | .crypto ..
     | .wrap .. | .lockAcquire .. | .lockRelease .. | .ask .. | .ctEq .. | .protect ..
     | .lockWait .. | .tick .. | .touch .. | .spec .. | .noise .. | .writeBack .. | .glitch ..
     | .preempt .. | .allocFail .. | .devWrite .. | .drainDev .. | .flushDev ..
@@ -369,7 +388,7 @@ def quarterB : Step → Bool
 def fourthD : Step → Bool
   | .lockWait .. | .tick .. | .touch .. => true
   | .alloc .. | .free .. | .access .. | .send .. | .recv .. | .grant .. | .quarantine ..
-    | .endCtx c | .spawn .. | .join .. | .switchDomain .. | .clockRead .. | .crypto ..
+    | .endCtx c shp | .spawn .. | .join .. | .switchDomain .. | .clockRead .. | .crypto ..
     | .wrap .. | .lockAcquire .. | .lockRelease .. | .ask .. | .ctEq .. | .protect ..
     | .fence .. | .revoke .. | .erase .. | .mark .. | .require .. | .persist .. | .crash
     | .clause .. | .share .. | .fault .. | .spec .. | .noise .. | .writeBack .. | .glitch ..
@@ -380,7 +399,7 @@ def fourthD : Step → Bool
 def thirdC : Step → Bool
   | .lockWait .. | .tick .. | .touch .. | .spec .. | .noise .. | .writeBack .. => true
   | .alloc .. | .free .. | .access .. | .send .. | .recv .. | .grant .. | .quarantine ..
-    | .endCtx c | .spawn .. | .join .. | .switchDomain .. | .clockRead .. | .crypto ..
+    | .endCtx c shp | .spawn .. | .join .. | .switchDomain .. | .clockRead .. | .crypto ..
     | .wrap .. | .lockAcquire .. | .lockRelease .. | .ask .. | .ctEq .. | .protect ..
     | .fence .. | .revoke .. | .erase .. | .mark .. | .require .. | .persist .. | .crash
     | .clause .. | .share .. | .fault .. | .glitch .. | .preempt .. | .allocFail ..

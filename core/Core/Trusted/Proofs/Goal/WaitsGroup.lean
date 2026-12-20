@@ -345,8 +345,8 @@ theorem waitsGroupWitnessB_erfuellbar : ∃ M : CodeModel, M.WaitsGroupWitnessB 
       refine ⟨[], TCtl.init _ 0, 0, 0, Or.inl rfl, ?_, ⟨?_, ?_, ?_⟩,
         Visits.here (Thread.done _), rfl, rfl, ?_,
         fun j msg hj => (ofList_nil_event_false hj).elim⟩
-      · intro i hi
-        rcases hi with hh | ⟨c₀, hs, hh⟩ <;> rw [hempty i] at hh <;> cases hh
+      · intro i _ hi
+        rcases hi with hh | ⟨c₀, hs, shp, hh⟩ <;> rw [hempty i] at hh <;> cases hh
       · intro i e hi _
         rw [hempty i] at hi
         cases hi
@@ -366,8 +366,8 @@ theorem waitsGroupWitnessB_erfuellbar : ∃ M : CodeModel, M.WaitsGroupWitnessB 
       refine ⟨[], TCtl.init _ 0, 0, 0, Or.inl rfl, ?_, ⟨?_, ?_, ?_⟩,
         Visits.here (Thread.done _), rfl, rfl, ?_,
         fun j msg hj => (ofList_nil_event_false hj).elim⟩
-      · intro i hi
-        rcases hi with hh | ⟨c₀, hs, hh⟩ <;> rw [hempty i] at hh <;> cases hh
+      · intro i _ hi
+        rcases hi with hh | ⟨c₀, hs, shp, hh⟩ <;> rw [hempty i] at hh <;> cases hh
       · intro i e hi _
         rw [hempty i] at hi
         cases hi
@@ -441,7 +441,7 @@ theorem waitsGroupWitnessS_erfuellbar : ∃ M : CodeModel, M.WaitsGroupWitnessS 
   · intro l hl
     rw [List.mem_singleton] at hl
     subst hl
-    exact ⟨0, 0, false, [(0, false, 0, 1)], rfl, rfl⟩
+    exact ⟨0, 0, false, [(0, false, 0, 1)], rfl, rfl, rfl, rfl⟩
   · refine ⟨fun k _ => ⟨⟨S.SState.start S.genericOs, S.SRun.nil _⟩, ?_, ?_⟩,
       fun k _ => ⟨rfl, fun i => rfl⟩, fun l _ e _ => ?_,
       ⟨fun k i => i, fun k i j _ _ hj => (Nat.not_lt_zero j hj).elim, ?_⟩⟩
@@ -451,13 +451,15 @@ theorem waitsGroupWitnessS_erfuellbar : ∃ M : CodeModel, M.WaitsGroupWitnessS 
     · intro i s party a hi
       simp only [List.getElem?_nil] at hi
       cases hi
-    · refine ⟨?_, ?_, ?_⟩
+    · refine ⟨?_, ?_, ?_, ?_⟩
       · intro i j v hj
         cases hj
       · intro i i' j' v v' _ hs _
         exact absurd hs (waitsGroup_noSendsOn _ i _ v)
       · intro j v hrec
         exact absurd hrec (waitsGroup_noRecvsOn _ j _ v)
+      · intro l' _ e' _ _ _ _ i i' j hj
+        cases hj
     · intro l _ e _ i j v hj _
       cases hj
   · intro k i s hi

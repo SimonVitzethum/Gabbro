@@ -201,15 +201,15 @@ theorem apply_forcedEnded (s : State) (r : Step) (h : ForcedEnded s)
       exact h c hc
   | _ => exact h c hc
 
-theorem notForced_apply {s : State} {c : Ctx} (r : Step) (hr : ∀ c₀, r ≠ .preempt c₀ c)
+theorem notForced_apply {s : State} {c : Ctx} (r : Step) (hr : ∀ c₀ shp, r ≠ .preempt c₀ c shp)
     (hc : c ∉ s.forced) (hres : ∀ snap : Snap, r ≠ .restore snap) :
     c ∉ (Step.apply s r).forced := by
   cases r with
-  | preempt c₀ c' =>
+  | preempt c₀ c' shp =>
     intro hm
     rcases List.mem_cons.mp (show c ∈ c' :: s.forced from hm) with he | hm
     · subst he
-      exact hr c₀ rfl
+      exact hr c₀ shp rfl
     · exact hc hm
   | crash => exact List.not_mem_nil
   | restore snap => exact absurd rfl (hres snap)
@@ -225,8 +225,8 @@ theorem notForced_apply {s : State} {c : Ctx} (r : Step) (hr : ∀ c₀, r ≠ .
   | _ => exact hc
 
 theorem exec_preempt_other {hw : Hw} {s : State} {c : Ctx} {l : Ctl} {d : Nat} {tl : List (Ctx × Nat)} {i : Instr} {r : Step} {l' : Ctl}
-    (hx : Exec hw s c l d tl i (some r) l') : ∀ c₀, r ≠ .preempt c₀ c := by
-  intro c₀ he
+    (hx : Exec hw s c l d tl i (some r) l') : ∀ c₀ shp, r ≠ .preempt c₀ c shp := by
+  intro c₀ shp he
   cases hx with
   | preempt q hne =>
     cases he

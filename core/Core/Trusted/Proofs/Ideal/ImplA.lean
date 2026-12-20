@@ -31,7 +31,7 @@ theorem implA_endsAll_crash {code : Code} {decl : Decl} {hw : Hw} {b : Bool} :
 
 theorem implA_forces_preempt {code : Code} {decl : Decl} {hw : Hw} {c c' : Ctx}
     {vis : Bool} {d cell w : Nat} {rd b : Bool} :
-    (implA code decl hw).forces (some (.act c (some (.preempt c c')) vis d cell w rd, b)) =
+    (implA code decl hw).forces (some (.act c (some (.preempt c c' shp)) vis d cell w rd, b)) =
       some c' :=
   rfl
 

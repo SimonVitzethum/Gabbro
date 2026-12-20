@@ -242,10 +242,11 @@ def SwitchesDeclared : Prop :=
   ∀ i k d, tr.thread i = some k → tr.op img i = some (.switchDomain d) → ∀ d0, DomainAt tr img k i d0 →
     img.decl.switches d0 d = true
 
-/-- Every question is asked once per start, every context started once per start, and the context of the
-    first thread never started by a system call. -/
+/-- Every context is started once per start, and the context of the first thread is never started by a
+    system call. An input call is its own ask and answer, consumed once (`SStep.call`, `Prob.OnceS`), so a
+    second input is a new ask after a consumed answer, as A's `AskOnceRun` and B's `AskOnce` count per
+    context and question since the last crash; provenance/currency are `AskProvenance` and `Current`. -/
 def OncePerStart : Prop :=
-  (∀ i j k k' q l l' r r', i < j → tr.input img i k q l r → tr.input img j k' q l' r' → CrashBetween tr i j) ∧
   (∀ i j t t' c, i < j → tr.starts i t → tr.starts j t' → tr.ctx img (i + 1) t = some c →
     tr.ctx img (j + 1) t' = some c → CrashBetween tr i j) ∧
   ∀ i t, tr.starts i t → tr.ctx img (i + 1) t ≠ img.decl.ctxOf 0

@@ -114,35 +114,35 @@ theorem not_started_of_no_spawn (dom : Ctx → Domain) (run : Run) (c : Ctx) (hc
 
 /-- A context not ended at `n` whose end step lies before `n` was crashed since that step: only a crash
     resets `ended`, an end of the context sets it, and every other step keeps it. -/
-theorem ended_of_endStep {s : State} {c c' : Ctx} (hcc : c = c') :
-    (Step.apply s (.endCtx c')).ended c = true ∧ (Step.apply s (.preempt c c')).ended c = true := by
+theorem ended_of_endStep {s : State} {c c' : Ctx} (hcc : c = c') (shp : Nat) :
+    (Step.apply s (.endCtx c' shp)).ended c = true ∧ (Step.apply s (.preempt c c' shp)).ended c = true := by
   subst hcc
   exact ⟨if_pos rfl, if_pos rfl⟩
 
 theorem ended_crash_origin (dom : Ctx → Domain) (run : Run) (c : Ctx)
     (hres : ∀ snap : Snap, .restore snap ∉ run) :
     ∀ n, n ≤ run.length → ((State.empty dom dR).after (run.take n)).ended c = false →
-      ∀ e, e < n → (run[e]? = some (.endCtx c) ∨ ∃ c0, run[e]? = some (.preempt c0 c)) →
+      ∀ e shp, e < n → (run[e]? = some (.endCtx c shp) ∨ ∃ c0 shp, run[e]? = some (.preempt c0 c shp)) →
         ∃ k, e ≤ k ∧ k < n ∧ run[k]? = some .crash := by
   intro n
   induction n with
   | zero =>
-    intro _ _ e he _
+    intro _ _ e shp he _
     exact absurd he (Nat.not_lt_zero e)
   | succ n ih =>
-    intro hn hended e he hstep
+    intro hn hended e shpE he hstep
     have hnl : n < run.length := by omega
     rw [after_succ _ run hnl] at hended
     rcases Nat.lt_or_ge e n with hen | hen
     · cases hr : run[n] with
       | crash =>
           exact ⟨n, by omega, by omega, by rw [List.getElem?_eq_getElem hnl, hr]⟩
-      | endCtx c' =>
+      | endCtx c' shp =>
           by_cases hcc : c = c'
           · subst hcc
             rw [hr] at hended
-            have ht : (Step.apply ((State.empty dom dR).after (run.take n)) (.endCtx c)).ended c = true :=
-              (ended_of_endStep rfl).1
+            have ht : (Step.apply ((State.empty dom dR).after (run.take n)) (.endCtx c shp)).ended c = true :=
+              (ended_of_endStep rfl shp).1
             rw [ht] at hended
             cases hended
           · have hprev : ((State.empty dom dR).after (run.take n)).ended c = false := by
@@ -151,14 +151,14 @@ theorem ended_crash_origin (dom : Ctx → Domain) (run : Run) (c : Ctx)
                 exact hended
               rw [if_neg hcc] at h2
               exact h2
-            obtain ⟨k, hk1, hk2, hk3⟩ := ih (by omega) hprev e hen hstep
+            obtain ⟨k, hk1, hk2, hk3⟩ := ih (by omega) hprev e shpE hen hstep
             exact ⟨k, hk1, by omega, hk3⟩
-      | preempt c0 c' =>
+      | preempt c0 c' shp =>
           by_cases hcc : c = c'
           · subst hcc
             rw [hr] at hended
-            have ht : (Step.apply ((State.empty dom dR).after (run.take n)) (.preempt c0 c)).ended c = true :=
-              (ended_of_endStep rfl).2
+            have ht : (Step.apply ((State.empty dom dR).after (run.take n)) (.preempt c0 c shp)).ended c = true :=
+              (ended_of_endStep rfl shp).2
             rw [ht] at hended
             cases hended
           · have hprev : ((State.empty dom dR).after (run.take n)).ended c = false := by
@@ -167,27 +167,27 @@ theorem ended_crash_origin (dom : Ctx → Domain) (run : Run) (c : Ctx)
                 exact hended
               rw [if_neg hcc] at h2
               exact h2
-            obtain ⟨k, hk1, hk2, hk3⟩ := ih (by omega) hprev e hen hstep
+            obtain ⟨k, hk1, hk2, hk3⟩ := ih (by omega) hprev e shpE hen hstep
             exact ⟨k, hk1, by omega, hk3⟩
       | restore snap => exact absurd (hr ▸ List.getElem_mem hnl) (hres snap)
       | _ =>
           rw [hr] at hended
-          obtain ⟨k, hk1, hk2, hk3⟩ := ih (by omega) hended e hen hstep
+          obtain ⟨k, hk1, hk2, hk3⟩ := ih (by omega) hended e shpE hen hstep
           exact ⟨k, hk1, by omega, hk3⟩
     · have hen2 : e = n := by omega
       rw [hen2] at hstep
       rw [List.getElem?_eq_getElem hnl] at hstep
-      rcases hstep with hstep | ⟨c0, hstep⟩
-      · have hr : run[n] = .endCtx c := Option.some.inj hstep
+      rcases hstep with hstep | ⟨c0, shp, hstep⟩
+      · have hr : run[n] = .endCtx c shpE := Option.some.inj hstep
         have htrue : (Step.apply ((State.empty dom dR).after (run.take n)) run[n]).ended c = true := by
           rw [hr]
-          exact (ended_of_endStep rfl).1
+          exact (ended_of_endStep rfl shpE).1
         rw [htrue] at hended
         cases hended
-      · have hr : run[n] = .preempt c0 c := Option.some.inj hstep
+      · have hr : run[n] = .preempt c0 c shp := Option.some.inj hstep
         have htrue : (Step.apply ((State.empty dom dR).after (run.take n)) run[n]).ended c = true := by
           rw [hr]
-          exact (ended_of_endStep rfl).2
+          exact (ended_of_endStep rfl shp).2
         rw [htrue] at hended
         cases hended
 

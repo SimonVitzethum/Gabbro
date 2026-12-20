@@ -71,7 +71,7 @@ def trivialDecl : Decl :=
 
 theorem boundsMet_trivial {init : State} {run : Run} : BoundsMet trivialDecl init run := by
   intro k st _
-  refine ⟨fun d lim hlim => ?_, fun l lim c rank hlim => ?_, fun c d _ l lim rank hlim => ?_⟩
+  refine ⟨fun d lim hlim => ?_, fun l lim c rank hlim => ?_, fun c d _shp _ l lim rank hlim => ?_⟩
   · cases hlim
   · cases hlim
   · cases hlim
@@ -128,7 +128,7 @@ theorem boundsMetAt_pinned {s : State} {r : Step}
     (hhold : ∀ l c rank, (r.apply s).locks l = some (c, rank) →
       (r.apply s).archElapsed ((r.apply s).dom c) - (r.apply s).acquiredAt l ≤ 1000 ∧
         (r.apply s).archElapsed ((r.apply s).acquiredDom l) - (r.apply s).acquiredAt l ≤ 1000)
-    (hswitch : ∀ c d, r ≠ .switchDomain c d) :
+    (hswitch : ∀ c d shp, r ≠ .switchDomain c d shp) :
     boundsMetAt pinnedDecl s r := by
   refine ⟨fun d lim hlim => ?_, fun l lim c rank hlim hl => ?_, fun c d hr => ?_⟩
   · have hlim64 : lim = 64 := by
@@ -313,7 +313,7 @@ theorem refSatisfyingRunNonTrivial :
         have hnone : (allocStep.apply init).locks l = none := rfl
         rw [hnone] at hl
         cases hl
-      · intro c d h
+      · intro c d shp h
         simp only [allocStep] at h
         cases h
     · apply boundsMetAt_pinned
@@ -334,7 +334,7 @@ theorem refSatisfyingRunNonTrivial :
         have hnone : (accessStep.apply (allocStep.apply init)).locks l = none := rfl
         rw [hnone] at hl
         cases hl
-      · intro c d h
+      · intro c d shp h
         simp only [accessStep] at h
         cases h
     · apply boundsMetAt_pinned
@@ -349,7 +349,7 @@ theorem refSatisfyingRunNonTrivial :
         have hnone : (Step.crash.apply (accessStep.apply (allocStep.apply init))).locks l = none := rfl
         rw [hnone] at hl
         cases hl
-      · intro c d h
+      · intro c d shp h
         cases h
   · refine allSteps_cons_of ?_ (allSteps_cons_of ?_ (allSteps_singleton_of _ _ ?_))
     · exact True.intro

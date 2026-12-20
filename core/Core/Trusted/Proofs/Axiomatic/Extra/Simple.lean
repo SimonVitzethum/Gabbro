@@ -55,9 +55,9 @@ theorem simple_of (h : simpleOk evs = true) {i : Nat} {e : Ev} (he : (Execution.
 theorem simple_noSw (h : simpleOk evs = true) : ∀ i j, ¬ Sw (Execution.ofList evs dom) i j := by
   intro i j hs
   rcases hs with ⟨h1, e1, a1, d1, h2, e2, a2, d2, hi, _⟩ | ⟨_, hh⟩ | ⟨c, c', d, e, _, hi, hj, hc, _⟩ |
-    ⟨c, c', hi, _⟩ | ⟨_, ⟨_, _, _, _, hi, _⟩ | ⟨_, _, _, _, hi, _⟩⟩ |
-    ⟨_, _, _, _, _, _, hi, _, _, _, _, _⟩ | ⟨_, _, _, _, hi, _, _, _, _, _⟩ |
-    ⟨_, _, _, _, _, _, _, hi, _, _, _, _, _⟩ | ⟨_, _, _, _, _, _, hi, _, _, _, _, _⟩ | ⟨_, _, _, hp, -⟩
+    ⟨c, c', _shp, hi, _⟩ | ⟨_, ⟨_, _, _, _, _, hi, _⟩ | ⟨_, _, _, _, _, hi, _⟩⟩ |
+    ⟨_, _, _, _, _, _, _, hi, _, _, _, _, _⟩ | ⟨_, _, _, _, _, hi, _, _, _, _, _⟩ |
+    ⟨_, _, _, _, _, _, _, _, hi, _, _, _, _, _⟩ | ⟨_, _, _, _, _, _, _, hi, _, _, _, _, _⟩ | ⟨_, _, _, hp, -⟩
   · have := simple_of h hi
     cases this
   · rcases hh with ⟨_, _, _, _, hi, _⟩ | ⟨_, _, _, hi, _⟩ | ⟨_, _, _, _, _, _, hi, _⟩ | ⟨_, hi⟩ |
@@ -109,7 +109,7 @@ theorem simple_guarantees {o : Gabbro.Core.Ref.Ctx → Bool} (h : simpleOk evs =
       cases this
     · have := hs hi
       cases this
-    · rcases hf with ⟨_, _, _, _, hf, _⟩ | ⟨_, _, hf, _⟩ | ⟨_, _, hf, _⟩ <;>
+    · rcases hf with ⟨_, _, _, _, hf, _⟩ | ⟨_, _, _, hf, _⟩ | ⟨_, _, _, hf, _⟩ <;>
         (have := hs hf; cases this)
     · obtain ⟨_, _, _, _, ha⟩ := ha
       have := hs ha
@@ -142,19 +142,19 @@ theorem simple_guarantees {o : Gabbro.Core.Ref.Ctx → Bool} (h : simpleOk evs =
       (have := hs hi; cases this)
   · show NoLeak (Execution.ofList evs dom)
     refine ⟨?_, ?_, ?_, ?_, ?_⟩
-    · intro i c hh hi
+    · intro i c hh shp hi
       have := hs hi
       cases this
-    · intro i c l r hi
+    · intro i c l r shp hi
       have := hs hi
       cases this
-    · intro i c d hh hi
+    · intro i c d hh shp hi
       have := hs hi
       cases this
-    · intro i c d l r hi
+    · intro i c d l r shp hi
       have := hs hi
       cases this
-    · intro i c₀ c hsx l r hi
+    · intro i c₀ c hsx l r shp hi
       have := hs hi
       cases this
   · show Confined (Execution.ofList evs dom)
@@ -185,7 +185,7 @@ theorem simple_guarantees {o : Gabbro.Core.Ref.Ctx → Bool} (h : simpleOk evs =
       fun i c key dest j c' a b dur fa fb _ hi => ?_, ⟨fun i c key dest j c' hh hi => ?_, fun i hi => ?_⟩⟩ <;>
       (have := hs hi; cases this)
   · show Erasure (Execution.ofList evs dom) o
-    refine ⟨fun i c d' hi => ?_, fun i c d' hi => ?_⟩ <;> (have := hs hi; cases this)
+    refine ⟨fun i c d' shp hi => ?_, fun i c d' shp hi => ?_⟩ <;> (have := hs hi; cases this)
   · show BudgetsMet (Execution.ofList evs dom) (fun _ => none)
     intro d b hb
     cases hb

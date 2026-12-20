@@ -44,7 +44,7 @@ theorem not_allSteps {P : State → Step → Prop} {init : State} {run : Run} {k
 theorem boundsMet_of_none {decl : Decl} {init : State} {run : Run} (hm : ∀ d, decl.memLimit d = none)
     (hh : ∀ l, decl.holdLimit l = none) : BoundsMet decl init run := by
   intro k st _
-  refine ⟨fun d lim hd => ?_, fun l lim c rank hl _ => ?_, fun c d _ l lim rank hl => ?_⟩
+  refine ⟨fun d lim hd => ?_, fun l lim c rank hl _ => ?_, fun c d shp _ l lim rank hl => ?_⟩
   · rw [hm d] at hd
     cases hd
   · rw [hh l] at hl
@@ -73,19 +73,19 @@ theorem not_stepHb_next {run : Run} {i : Nat} {a b : Step} (ha : run[i]? = some 
     handle. -/
 theorem not_stepSync_access {run : Run} {i j : Nat} {c1 : Ctx} {v1 : Cap} {e1 : Event} {a1 : Option Msg} {d1 : Nat}
     (hi : run[i]? = some (Step.access c1 v1 e1 a1 d1)) (hrel : e1.order.releases = false)
-    (hjc : run[j]? ≠ some Step.crash) (hjp : ∀ c c', run[j]? ≠ some (Step.preempt c c'))
-    (hjr : ∀ c h, run[j]? ≠ some (Step.revoke c h)) : ¬ stepSync run i j := by
+    (hjc : run[j]? ≠ some Step.crash) (hjp : ∀ c c' shp, run[j]? ≠ some (Step.preempt c c' shp))
+    (hjr : ∀ c h shp, run[j]? ≠ some (Step.revoke c h shp)) : ¬ stepSync run i j := by
   rintro ⟨_, h⟩
-  rcases h with ⟨_, _, _, _, h1, _⟩ | ⟨_, _, _, _, h1, _⟩ | ⟨_, _, h1, _⟩ | ⟨_, h2⟩ | ⟨h1, _⟩ | ⟨_, _, _, h1, _⟩ |
+  rcases h with ⟨_, _, _, _, h1, _⟩ | ⟨_, _, _, _, h1, _⟩ | ⟨_, _, _, h1, _⟩ | ⟨_, h2⟩ | ⟨h1, _⟩ | ⟨_, _, _, h1, _⟩ |
     ⟨_, _, _, _, _, _, _, _, h1, _⟩ | ⟨_, _, _, h1, _⟩ | ⟨_, _, e, _, _, _, _, _, _, _, h1, _, _, hr, _⟩ |
-    ⟨c, c', _, hjp', _⟩ | ⟨_, _, _, h1, _⟩ | ⟨_, _, _, _, _, c₂, h₂, _, h2, _, _, _⟩ |
-    ⟨_, _, _, _, _, h1, _, _, _, _⟩ | ⟨_, _, _, _, _, _, _, h1, _, _, _, _, _, _⟩ |
-    ⟨_, _, _, _, _, _, h1, _, _, _, _, _, _⟩ | ⟨_, _, _, _, h1, _, _, _, _, _⟩
+    ⟨c, c', _s, shp, hjp', _⟩ | ⟨_, _, _, _, h1, _⟩ | ⟨_, _, _, _, _, c₂, h₂, shp, _, h2, _, _, _⟩ |
+    ⟨_, _, _, _, _, _, h1, _, _, _, _⟩ | ⟨_, _, _, _, _, _, _, _, h1, _, _, _, _, _, _⟩ |
+    ⟨_, _, _, _, _, _, _, h1, _, _, _, _, _, _⟩ | ⟨_, _, _, _, h1, _, _, _, _, _⟩
   all_goals first
     | (rw [hi] at h1; cases h1; done)
     | exact hjc h2
-    | exact hjp c c' hjp'
-    | exact hjr c₂ h₂ h2
+    | exact hjp c c' shp hjp'
+    | exact hjr c₂ h₂ shp h2
     | (rw [hi] at h1; cases h1; rw [hrel] at hr; cases hr)
 
 /-- The step cannot race: an atomic access, or a step that uses no cell in a way a race could reach. -/
@@ -121,8 +121,8 @@ theorem safe_of_get {run : Run} (h : run.all Step.raceSafe = true) {k : Nat} {st
 /-- A run of atomic accesses that ends no cell, wraps nothing, erases nothing, ends or forces out no context and
     changes no domain is race-free, however its contexts interleave. -/
 theorem raceFree_of_atomic {init : State} {run : Run} (h : run.all Step.raceSafe = true) : RaceFree init run := by
-  refine ⟨fun i j hr => ?_, fun i _ c _ _ hi _ _ _ _ _ => ?_, fun i c _ _ _ _ hi _ _ _ => ?_,
-    fun _ z _ _ _ _ _ _ _ _ _ hz _ _ _ _ => ?_, fun i _ c _ _ _ hi _ _ _ _ _ => ?_⟩
+  refine ⟨fun i j hr => ?_, fun i _ c _ _ _ hi _ _ _ _ => ?_, fun i c _ _ _ _ _ hi _ _ _ => ?_,
+    fun _ z _ _ _ _ _ _ _ _ _ hz _ _ _ _ => ?_, fun i _ c _ _ _ _ hi _ _ _ _ => ?_⟩
   · rcases hr with ⟨_, _, e1, _, _, _, _, e2, _, _, hi, hj, _, ha, _, _⟩ | ⟨_, e, _, he, _⟩ |
       ⟨_, _, _, _, hi, _⟩ | ⟨_, _, _, _, _, _, _, _, hj, _⟩ | ⟨ri, _, _, _, _, _, _, hri, ht, _⟩ |
       ⟨ri, _, _, hri, _, hw, _⟩ | ⟨_, _, _, _, _, hi7, _⟩ | ⟨_, _, _, _, _, _, _, hi8, _⟩ |

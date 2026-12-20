@@ -67,7 +67,7 @@ theorem lockish_guarantees {o : Gabbro.Core.Ref.Ctx → Bool} (h : lockishOk evs
       cases this
     · have := hs hi
       cases this
-    · rcases hf with ⟨_, _, _, _, hf, _⟩ | ⟨_, _, hf, _⟩ | ⟨_, _, hf, _⟩ <;>
+    · rcases hf with ⟨_, _, _, _, hf, _⟩ | ⟨_, _, _, hf, _⟩ | ⟨_, _, _, hf, _⟩ <;>
         (have := hs hf; cases this)
     · obtain ⟨_, _, _, _, ha⟩ := ha
       have := hs ha
@@ -100,19 +100,19 @@ theorem lockish_guarantees {o : Gabbro.Core.Ref.Ctx → Bool} (h : lockishOk evs
       (have := hs hi; cases this)
   · show NoLeak (Execution.ofList evs dom)
     refine ⟨?_, ?_, ?_, ?_, ?_⟩
-    · intro i c hh hi
+    · intro i c hh shp hi
       have := hs hi
       cases this
-    · intro i c l r hi
+    · intro i c l r shp hi
       have := hs hi
       cases this
-    · intro i c d hh hi
+    · intro i c d hh shp hi
       have := hs hi
       cases this
-    · intro i c d l r hi
+    · intro i c d l r shp hi
       have := hs hi
       cases this
-    · intro i c₀ c hsx l r hi
+    · intro i c₀ c hsx l r shp hi
       have := hs hi
       cases this
   · show Confined (Execution.ofList evs dom)
@@ -143,7 +143,7 @@ theorem lockish_guarantees {o : Gabbro.Core.Ref.Ctx → Bool} (h : lockishOk evs
       fun i c key dest j c' a b dur fa fb _ hi => ?_, ⟨fun i c key dest j c' hh hi => ?_, fun i hi => ?_⟩⟩ <;>
       (have := hs hi; cases this)
   · show Erasure (Execution.ofList evs dom) o
-    refine ⟨fun i c d' hi => ?_, fun i c d' hi => ?_⟩ <;> (have := hs hi; cases this)
+    refine ⟨fun i c d' shp hi => ?_, fun i c d' shp hi => ?_⟩ <;> (have := hs hi; cases this)
   · show BudgetsMet (Execution.ofList evs dom) (fun _ => none)
     intro d b hb
     cases hb
@@ -170,10 +170,9 @@ def noSpawn (evs : List Ev) : Bool := evs.all fun e => match e with
 theorem lockish_sw_lt (h : lockishOk evs = true) (hsp : noSpawn evs = true) :
     ∀ i j, Sw (Execution.ofList evs dom) i j → i < j := by
   intro i j hs
-  rcases hs with ⟨_, _, _, _, _, _, _, _, hi, _⟩ | ⟨hlt, _⟩ | ⟨_, _, _, _, _, hi, _⟩ | ⟨_, _, hi, _⟩ | ⟨hlt, _⟩ |
-    ⟨_, _, _, _, _, _, hi, _, _, _, _, _⟩ | ⟨_, _, _, _, hi, _, _, _, _, _⟩ |
-    ⟨_, _, _, _, _, _, _, hi, _, _, _, _, _⟩ | ⟨_, _, _, _, _, _, hi, _, _, _, _, _⟩ |
-    ⟨_, _, _, hp, -⟩
+  rcases hs with ⟨_, _, _, _, _, _, _, _, hi, _⟩ | ⟨hlt, _⟩ | ⟨_, _, _, _, _, hi, _⟩ | ⟨_, _, _, hi, _⟩ | ⟨hlt, _⟩ |
+    ⟨_, _, _, _, _, _, _, hi, _, _, _, _, _⟩ | ⟨_, _, _, _, _, hi, _, _, _, _, _⟩ |
+    ⟨_, _, _, _, _, _, _, _, hi, _, _, _, _, _⟩ | ⟨_, _, _, _, _, _, _, hi, _, _, _, _, _⟩ | ⟨_, _, _, hp, -⟩
   · have := lockish_of (dom := dom) h hi
     cases this
   · exact hlt
@@ -197,7 +196,7 @@ theorem lockish_sw_lt (h : lockishOk evs = true) (hsp : noSpawn evs = true) :
 /-- Without a switch or a spawn, every context is in domain `0` at every event. -/
 theorem domainAt_zero (h : lockishOk evs = true) (hsp : noSpawn evs = true) (c i : Nat) :
     (Execution.ofList evs dom).DomainAt c i (dom c) := by
-  refine Or.inr ⟨fun s d' _ hs => ?_, Or.inr ⟨fun s c0 d' hs _ => ?_, rfl⟩⟩
+  refine Or.inr ⟨fun s d' _shp _po hs => ?_, Or.inr ⟨fun s c0 d' hs _ => ?_, rfl⟩⟩
   · have := lockish_of h hs
     cases this
   · have := List.all_eq_true.mp hsp _ (mem_of_event hs)

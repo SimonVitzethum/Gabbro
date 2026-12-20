@@ -3,17 +3,15 @@ module
 public import Core.Trusted.Axiomatic.Consistent
 
 /-
-  The event graph of a sequential interleaving. A run of a machine that executes one step at a time
-  is a list of events; machine B reads it as a graph: events of one context are ordered by their
-  position, a lock is handed from each release to the next acquire of the same lock a marked point to every later
-  requirement of it and a granted handle to every later event of its receiver, every event to a later crash and a crash
-  to every later event, a free
-  to every later allocation that reuses its memory, a question to every later answer to it, a wait for a
-  lock to every later wait for it (taking a ticket is an atomic read-modify-write of the ticket counter), and
-  every other
-  synchronisation is derived from the events themselves (`Sw`). This is how a model run is turned into
-  an execution of B; nothing about the machine that produced the list is needed.
--/
+  The event graph of a sequential interleaving. A run of a machine that executes one step at a time is a list of events;
+  machine B reads it as a graph: events of one context are ordered by their position, a lock is handed from each release
+  to the next acquire of the same lock a marked point to every later requirement of it and a granted handle to every
+  later event of its receiver, every event to a later crash and a crash to every later event, a free to every later
+  allocation that reuses its memory, a question to every later answer to it, a wait for a lock to every later wait for
+  it (taking a ticket is an atomic read-modify-write of the ticket counter), and every other synchronisation is derived
+  from the events themselves (`Sw`). This is how a model run is turned into an execution of B; nothing about the machine
+  that produced the list is needed.
+ -/
 
 @[expose] public section
 

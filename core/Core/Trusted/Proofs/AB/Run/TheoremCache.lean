@@ -58,7 +58,7 @@ theorem mem_capCtxs_of_held {dom : Ctx → Domain} {run : Run}
           exact List.Mem.tail _ (List.Mem.head _)
         · simp only [Step.apply, upd, if_neg hd] at hx ⊢
           exact List.Mem.tail _ (List.Mem.tail _ (ih (by omega) c x hx))
-    | preempt c₀ c' =>
+    | preempt c₀ c' _ =>
       by_cases hc : c = c₀
       · subst hc
         exact List.Mem.head _
@@ -68,14 +68,14 @@ theorem mem_capCtxs_of_held {dom : Ctx → Domain} {run : Run}
           cases hx
         · simp only [Step.apply, upd, if_neg hc, if_neg hc'] at hx ⊢
           exact List.Mem.tail _ (List.Mem.tail _ (ih (by omega) c x hx))
-    | free c₀ _ _ _ | quarantine c₀ _ | revoke c₀ _ =>
+    | free c₀ _ _ _ | quarantine c₀ _ _ | revoke c₀ _ _ =>
       by_cases hc : c = c₀
       · subst hc
         simp only [Step.apply, upd, ↓reduceIte] at hx ⊢
         exact ih (by omega) c x (List.mem_filter.mp hx).1
       · simp only [Step.apply, upd, if_neg hc] at hx ⊢
         exact ih (by omega) c x hx
-    | protect c₀ _ =>
+    | protect c₀ _ _ =>
       by_cases hc : c = c₀
       · subst hc
         simp only [Step.apply, upd, ↓reduceIte] at hx ⊢
@@ -83,7 +83,7 @@ theorem mem_capCtxs_of_held {dom : Ctx → Domain} {run : Run}
         exact ih (by omega) c y hy
       · simp only [Step.apply, upd, if_neg hc] at hx ⊢
         exact ih (by omega) c x hx
-    | endCtx c₀ | switchDomain c₀ _ =>
+    | endCtx c₀ _ | switchDomain c₀ _ _ =>
       by_cases hc : c = c₀
       · subst hc
         simp only [Step.apply, upd, ↓reduceIte] at hx
@@ -104,9 +104,10 @@ theorem devCache_mem_revoke {dom : Ctx → Domain} {run : Run}
     ∀ n, n ≤ run.length → ∀ (c0 : Ctx) (l : Loc) (g sz : Nat),
       (c0, l, g, sz) ∈ ((State.empty dom dR).after (run.take n)).devCache →
       ∃ (r : Nat) (hrlen : r < run.length) (c' : Ctx) (via' : Cap) (cell : Cell), r < n ∧
-        (run[r] = .revoke c' via' ∨ (∃ d shp, run[r] = .free c' via' d shp) ∨
-          run[r] = .quarantine c' via' ∨ (∃ d a shp, run[r] = .grant c0 d via' a shp) ∨
-          run[r] = .endCtx c0 ∨ (∃ d, run[r] = .switchDomain c0 d)) ∧ via'.loc = l ∧ via'.gen = g ∧
+        ((∃ shp, run[r] = .revoke c' via' shp) ∨ (∃ d shp, run[r] = .free c' via' d shp) ∨
+          (∃ shp, run[r] = .quarantine c' via' shp) ∨ (∃ d a shp, run[r] = .grant c0 d via' a shp) ∨
+          (∃ shp, run[r] = .endCtx c0 shp) ∨ (∃ d shp, run[r] = .switchDomain c0 d shp)) ∧
+        via'.loc = l ∧ via'.gen = g ∧
         (((State.empty dom dR).after (run.take r)).cells l) = some cell ∧ cell.gen = g ∧
         cell.size = sz ∧ c0 ∈ ((State.empty dom dR).after (run.take r)).capCtxs ∧
         (∃ x ∈ ((State.empty dom dR).after (run.take r)).held c0, x.loc = via'.loc ∧ x.gen = via'.gen) ∧
@@ -125,7 +126,7 @@ theorem devCache_mem_revoke {dom : Ctx → Domain} {run : Run}
     generalize hgenx : run[n] = st
     intro h
     cases st with
-    | revoke c' via' | free c' via' _ _ | quarantine c' via' =>
+    | revoke c' via' _shp | free c' via' _ _ | quarantine c' via' _shp =>
       cases hcell : ((State.empty dom dR).after (run.take n)).cells via'.loc with
       | none =>
         change (c0, l, g, sz) ∈ (match ((State.empty dom dR).after (run.take n)).cells via'.loc with
@@ -180,9 +181,9 @@ theorem devCache_mem_revoke {dom : Ctx → Domain} {run : Run}
                   beq_iff_eq.mp (Eq.mp (Bool.and_eq_true _ _) hx).2⟩,
                 fun f hf1 hf2 _ _ => by omega, fun k hk1 hk2 _ _ => by omega⟩
               first
-                | exact Or.inl hgenx
+                | exact Or.inl ⟨_, hgenx⟩
                 | exact Or.inr (Or.inl ⟨_, _, hgenx⟩)
-                | exact Or.inr (Or.inr (Or.inl hgenx))
+                | exact Or.inr (Or.inr (Or.inl ⟨_, hgenx⟩))
             · simp only [hheld, ↓reduceIte] at hd
               cases hd
           · obtain ⟨r, hrlen, ce, via0, cell0, hr, hstep, hloc, hgen0, hcell0, hgen00, hsz0, hcap0,
@@ -310,7 +311,7 @@ theorem devCache_mem_revoke {dom : Ctx → Domain} {run : Run}
             rw [hgenx] at hkcon
             cases hkcon
 
-    | endCtx cf' =>
+    | endCtx cf' shp' =>
       change (c0, l, g, sz) ∈ (((State.empty dom dR).after (run.take n)).held cf').flatMap
           (((State.empty dom dR).after (run.take n)).loseEntries cf') ++
         ((State.empty dom dR).after (run.take n)).devCache at h
@@ -335,7 +336,7 @@ theorem devCache_mem_revoke {dom : Ctx → Domain} {run : Run}
             obtain ⟨rfl, rfl, rfl, rfl⟩ := h2
             refine ⟨n, hnl, c0, cap', cell, by omega, ?_, rfl, rfl, hcell, hgen.1.symm, rfl, ?_, ?_,
               fun f hf1 _ _ => by omega, fun k hk1 _ _ => by omega⟩
-            · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl hgenx))))
+            · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨shp', hgenx⟩))))
             · exact mem_capCtxs_of_held hres n (by omega) c0 cap' hcapmem
             · exact ⟨cap', hcapmem, rfl, rfl⟩
           · have h2 := hentry
@@ -363,7 +364,7 @@ theorem devCache_mem_revoke {dom : Ctx → Domain} {run : Run}
             rw [hgenx] at hkcon
             cases hkcon
 
-    | switchDomain cf' df' =>
+    | switchDomain cf' df' shp' =>
       change (c0, l, g, sz) ∈ (((State.empty dom dR).after (run.take n)).held cf').flatMap
           (((State.empty dom dR).after (run.take n)).loseEntries cf') ++
         ((State.empty dom dR).after (run.take n)).devCache at h
@@ -388,7 +389,7 @@ theorem devCache_mem_revoke {dom : Ctx → Domain} {run : Run}
             obtain ⟨rfl, rfl, rfl, rfl⟩ := h2
             refine ⟨n, hnl, c0, cap', cell, by omega, ?_, rfl, rfl, hcell, hgen.1.symm, rfl, ?_, ?_,
               fun f hf1 _ _ => by omega, fun k hk1 _ _ => by omega⟩
-            · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨df', hgenx⟩))))
+            · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨df', shp', hgenx⟩))))
             · exact mem_capCtxs_of_held hres n (by omega) c0 cap' hcapmem
             · exact ⟨cap', hcapmem, rfl, rfl⟩
           · have h2 := hentry

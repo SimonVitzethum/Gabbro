@@ -130,17 +130,17 @@ theorem revoked_apply (s : State) (r : Step) {p : Loc × Nat} (h : p ∈ s.revok
 
 /-- A cell revoked before step `n` stays among the revoked cells. -/
 theorem revoked_kept (s₀ : State) (run : Run) (hres : ∀ snap : Snap, .restore snap ∉ run) :
-    ∀ n, n ≤ run.length → ∀ r c cap, r < n → run[r]? = some (.revoke c cap) →
+    ∀ n, n ≤ run.length → ∀ r c cap shp, r < n → run[r]? = some (.revoke c cap shp) →
       (cap.loc, cap.gen) ∈ (s₀.after (run.take n)).revoked := by
   intro n
   induction n with
   | zero => intro _ r c cap hr; omega
   | succ n ih =>
-    intro hn r c cap hr hrr
+    intro hn r c cap shp hr hrr
     have hnl : n < run.length := by omega
     rw [after_succ _ run hnl]
     rcases Nat.lt_or_ge r n with h | h
-    · exact revoked_apply _ run[n] (ih (by omega) r c cap h hrr)
+    · exact revoked_apply _ run[n] (ih (by omega) r c cap shp h hrr)
         (fun snap heq => hres snap (List.mem_of_getElem? (by
           rw [List.getElem?_eq_getElem (show n < run.length by omega), heq])))
     · have hrn : r = n := by omega
@@ -148,6 +148,13 @@ theorem revoked_kept (s₀ : State) (run : Run) (hres : ∀ snap : Snap, .restor
       rw [List.getElem?_eq_getElem hnl] at hrr
       rw [Option.some.inj hrr]
       exact List.mem_cons_self ..
+
+theorem revoked_mem_of_reading {dom : Ctx → Domain} {run : Run}
+    (hres : ∀ snap : Snap, .restore snap ∉ run) {p r : Nat} {c : Ctx} {cap : Cap} {shp : Label}
+    (hp : p ≤ run.length) (hrp : r < p) (hr : run[r] = .revoke c cap shp) :
+    (cap.loc, cap.gen) ∈ ((State.empty dom dR).after (run.take p)).revoked :=
+  revoked_kept _ _ hres p hp r c cap shp hrp
+    (by rw [List.getElem?_eq_getElem (by omega), hr])
 
 /-- A context forced out stays forced out until a crash. -/
 theorem forced_stays (dom : Ctx → Domain) (run : Run) (c : Ctx) {a : Nat}
@@ -179,11 +186,11 @@ theorem forced_stays (dom : Ctx → Domain) (run : Run) (c : Ctx) {a : Nat}
     out has no tick, touch or transient run either. -/
 theorem reading_preempted {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR : RunOk decl hw dom dR run)
     {c : Ctx} (hc : decl.outside c = false) :
-    ∀ j c₀ hs, (readX dom dR run).event j = some (.preempt c₀ c hs) →
+    ∀ j c₀ hs shp, (readX dom dR run).event j = some (.preempt c₀ c hs shp) →
       ∀ p ∈ evsFrom (readX dom dR run) c 0, j < p.1 →
         (∃ m, p.2 = .recv c m) ∨ p.2 = .crash ∨
         ∃ k, j < k ∧ k < p.1 ∧ (readX dom dR run).event k = some .crash := by
-  intro j c₀ hs hj p hp hjp
+  intro j c₀ hs shp hj p hp hjp
   have hdom := hR.wf.domain
   obtain ⟨_, hpe, hpm⟩ := (mem_evsFrom hdom _ 0 rfl p).mp hp
   rcases mine_iff.mp hpm with hpc | hpcr
@@ -192,7 +199,7 @@ theorem reading_preempted {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : 
   by_cases hcr : ∃ k, j < k ∧ k < p.1 ∧ (readX dom dR run).event k = some .crash
   · exact Or.inr (Or.inr hcr)
   obtain ⟨hjl, hjs⟩ := reading_at (hj : (readRun (State.empty dom dR) [] run)[j]? = _)
-  have hrj : run[j] = .preempt c₀ c := by
+  have hrj : run[j] = .preempt c₀ c shp := by
     revert hjs
     generalize run[j] = r
     intro hjs

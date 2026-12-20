@@ -150,14 +150,29 @@ noncomputable def transportSEvS (a b : SState) : SEv → SEv
   | .evictTorn w mask => .evictTorn w mask
   | .flushTorn k addr mask => .flushTorn k addr mask
   | .giveWin src dst base size w => .giveWin src dst base size w
-/-- Whether a step event of S is visible, as in `implS.visible`. -/
+
+/-- Whether a mark ends or begins a region (a region end, a revoke or a mapping): such a step is
+    visible, as an allocation or free is on B (`visibleAfter`), wherever it stands. -/
+def isRegionMark : Option SOp → Bool
+  | some (.finishRegion ..) => true
+  | some (.revoke ..) => true
+  | _ => false
+
+/-- Whether a step event of S is visible, as in `implS.visible`: an atomic or shared access, and every
+    region-ending step (its annotation ends a region: a finish or a revoke, as `EndsRegion` reads
+    them; a mapping itself is the call that maps, already visible), which closes the unit. On B a
+    finish with reuse is a free (always visible) and a quarantine or revoke is visible only for a
+    shared cell (`visibleAfter`); `visibleB` takes no history to judge sharing, so S shows every
+    region end: S is at least as visible as B here, the stricter choice. -/
 def SEv.visibleB (img : SImage) : SEv → Bool
   | .exec _ rip => match img.code rip with
     | some (.xchg ..) => true
     | some (.cmpxchg ..) => true
-    | some (.load ..) => isAtomicMark (img.ann rip) || isSharedMark (img.ann rip)
-    | some (.store ..) => isAtomicMark (img.ann rip) || isSharedMark (img.ann rip)
-    | _ => false
+    | some (.load ..) => isAtomicMark (img.ann rip) || isSharedMark (img.ann rip) ||
+        isRegionMark (img.ann rip)
+    | some (.store ..) => isAtomicMark (img.ann rip) || isSharedMark (img.ann rip) ||
+        isRegionMark (img.ann rip)
+    | _ => isRegionMark (img.ann rip)
   | .sampled (.key ..) _ | .sampled (.env _) _ | .sampled Src.zero _ | .sampled Src.quot _ |
       .sampled Src.rem _ => true
   | .fault .. | .glitch .. | .spec .. | .sampled .. | .wait _ | .offer .. => false

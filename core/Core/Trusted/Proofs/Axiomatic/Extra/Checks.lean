@@ -72,7 +72,7 @@ theorem spawnOnce_base (h0 : noSpawnZero evs = true) (h : noClash spawnClash evs
 
 theorem spawnOnce_of {dev : Ctx → Bool} (h0 : noSpawnZero evs = true) (h : noClash spawnClash evs = true)
     (hp : noPreemptEv evs = true) : SpawnsConfined (Execution.ofList evs dom) dev := by
-  refine ⟨(spawnOnce_base h0 h).1, (spawnOnce_base h0 h).2, fun j c c' hs he => ?_⟩
+  refine ⟨(spawnOnce_base h0 h).1, (spawnOnce_base h0 h).2, fun j c c' hs shp he => ?_⟩
   have := List.all_eq_true.mp hp _ (mem_of_event he)
   cases this
 
@@ -83,7 +83,7 @@ def spawnsHome (dom : Ctx → Nat) (evs : List Ev) : Bool := evs.all fun e => ma
 
 theorem switchesDeclared_of (h : spawnsHome dom evs = true) :
     (Execution.ofList evs dom).SwitchesDeclared (fun _ _ => true) :=
-  ⟨fun _ _ _ _ _ _ => rfl, fun _ _ _ _ he => by
+  ⟨fun _ _ _ _ _ _ _ => rfl, fun _ _ _ _ he => by
     have := List.all_eq_true.mp h _ (mem_of_event he)
     simp only [decide_eq_true_eq] at this
     exact this⟩

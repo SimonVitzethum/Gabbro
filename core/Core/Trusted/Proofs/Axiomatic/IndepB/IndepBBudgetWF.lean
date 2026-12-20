@@ -49,11 +49,11 @@ theorem xBudget_mem_of {l : Nat} {e : Ev} (h : xBudget.event l = some e) : e ∈
 theorem xBudget_noSw : ∀ i j, ¬ Sw xBudget i j := by
   intro i j h
   rcases h with ⟨h1, e1, a1, d1, h2, e2, a2, d2, hi, hj, hw1, hw2⟩ | h | ⟨c, c', d, e, _, hi, hj⟩ |
-    ⟨c, c', hi, hj⟩ |
-    ⟨_, ⟨_, _, _, _, hi, _⟩ | ⟨_, _, _, _, hi, _⟩⟩ | ⟨_, _, _, _, _, _, hi, _, _, _, _, _⟩ |
-    ⟨_, _, _, _, hi, _, _, _, _, _⟩ |
-    ⟨_, _, _, _, _, _, _, hi, _, _, _, _, _⟩ |
-    ⟨_, _, _, _, _, _, hi, _, _, _, _, _⟩ | ⟨_, _, _, hp, -⟩
+    ⟨c, c', _shp, hi, hj⟩ |
+    ⟨_, ⟨_, _, _, _, _, hi, _⟩ | ⟨_, _, _, _, _, hi, _⟩⟩ | ⟨_, _, _, _, _, _, _, hi, _, _, _, _, _⟩ |
+    ⟨_, _, _, _, _, hi, _, _, _, _, _⟩ |
+    ⟨_, _, _, _, _, _, _, _, hi, _, _, _, _, _⟩ |
+    ⟨_, _, _, _, _, _, _, hi, _, _, _, _, _⟩ | ⟨_, _, _, hp, -⟩
   · have hc := xBudget_cases i _ hi
     rcases hc with ⟨_, heq⟩
     cases heq
@@ -110,7 +110,7 @@ theorem xBudget_temporal : Temporal xBudget := by
     rcases xBudget_cases i _ hev with ⟨rfl, heq⟩ <;> cases heq
   · intro f g base gen hf hg
     simp only [Execution.Ends] at hf
-    rcases hf with ⟨c, h, d, _, heq, _, _⟩ | ⟨c, h, heq, _, _⟩ | ⟨c, h, heq, _, _⟩ <;>
+    rcases hf with ⟨c, h, d, _, heq, _, _⟩ | ⟨c, h, _, heq, _, _⟩ | ⟨c, h, _, heq, _, _⟩ <;>
       rcases xBudget_mem_cases (xBudget_mem_of heq) with h <;> cases h
   · intro a b base size1 size2 gen o1 o2 l1 l2 k1 k2 p1 p2 hca hcb
     obtain ⟨c, dur, _, _, heq⟩ := hca
@@ -190,11 +190,11 @@ theorem xBudget_rest :
       rcases hc with ⟨_, heq⟩
       cases heq
   · refine ⟨?_, ?_, ?_, ?_, ?_⟩
-    · intro i c h hi hh
+    · intro i c h shp hi hh
       have hc := xBudget_cases i _ hi
       rcases hc with ⟨_, heq⟩
       cases heq
-    · intro i c l r hi
+    · intro i c l r shp hi
       refine ⟨?_, ?_⟩
       · intro a ha hai
         have hc := xBudget_cases i _ hi
@@ -204,11 +204,11 @@ theorem xBudget_rest :
         have hc := xBudget_cases i _ hi
         rcases hc with ⟨_, heq⟩
         cases heq
-    · intro i c d h hi hh
+    · intro i c d h shp hi hh
       have hc := xBudget_cases i _ hi
       rcases hc with ⟨_, heq⟩
       cases heq
-    · intro i c d l r hi
+    · intro i c d l r shp hi
       refine ⟨?_, ?_⟩
       · intro a ha hai
         have hc := xBudget_cases i _ hi
@@ -218,7 +218,7 @@ theorem xBudget_rest :
         have hc := xBudget_cases i _ hi
         rcases hc with ⟨_, heq⟩
         cases heq
-    · intro i c₀ c hsx l r hi
+    · intro i c₀ c hsx l r shp hi
       refine ⟨?_, ?_⟩
       · intro a ha hai
         have hc := xBudget_cases i _ hi
@@ -283,7 +283,7 @@ theorem xBudget_rest :
       have hc := xBudget_cases i _ hi
       rcases hc with ⟨_, heq⟩
       cases heq
-  · refine ⟨fun i c d' hi => ?_, fun i c d' hi => ?_⟩
+  · refine ⟨fun i c d' shp hi => ?_, fun i c d' shp hi => ?_⟩
     all_goals
       have hc := xBudget_cases i _ hi
       rcases hc with ⟨_, heq⟩
@@ -298,7 +298,7 @@ theorem xBudget_viol : ¬ BudgetsMet xBudget (fun _ => some 0) := by
     intro i hi
     simp only [List.mem_singleton] at hi
     subst hi
-    exact ⟨_, rfl, Or.inr ⟨fun s d' hs =>
+    exact ⟨_, rfl, Or.inr ⟨fun s d' shp hs _ =>
       absurd (ofList_hb_lt xBudget_noSw s 0 (Hb.po hs)) (Nat.not_lt_zero s),
       Or.inr ⟨fun s _ _ _ hb => absurd (ofList_hb_lt xBudget_noSw s 0 hb) (Nat.not_lt_zero s), rfl⟩⟩⟩
   have hsum := h 0 0 rfl [0] (List.nodup_cons.mpr ⟨List.not_mem_nil, List.nodup_nil⟩)

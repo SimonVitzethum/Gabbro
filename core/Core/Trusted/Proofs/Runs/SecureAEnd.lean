@@ -167,7 +167,7 @@ theorem secureAEnd_extension_erfuellbar :
             Ev.tick 0 1 true, Ev.touch 0 0 0, Ev.tick 0 1 false, Ev.touch 0 0 0, Ev.tick 0 1 false,
             Ev.touch 0 0 0, Ev.tick 0 40 false, Ev.touch 0 0 0, Ev.tick 0 30 false, Ev.touch 0 0 0,
             Ev.tick 0 26 false, Ev.touch 0 0 0, Ev.tick 0 0 false, Ev.touch 0 0 0,
-            Ev.send 0 ⟨0, 0, 0⟩ 0 false none, Ev.tick 0 1 false, Ev.touch 0 0 0, Ev.endCtx 0,
+            Ev.send 0 ⟨0, 0, 0⟩ 0 false none, Ev.tick 0 1 false, Ev.touch 0 0 0, Ev.endCtx 0 ((aZU9.ctl 0).atJoin aCode).ctlLab,
             Ev.tick 0 1 false, Ev.touch 0 0 0] (fun _ => 0) none := by
         unfold aReadOf
         rw [aReadEndZ_events]
@@ -190,7 +190,7 @@ theorem secureAEnd_extension_erfuellbar :
           Execution.ofList [Ev.ask 0 0, Ev.tick 0 1 false, Ev.touch 0 0 0, Ev.recv 0 ⟨0, 1, 1⟩,
             Ev.tick 0 1 true, Ev.touch 0 0 0, Ev.tick 0 1 false, Ev.touch 0 0 0, Ev.tick 0 1 false,
             Ev.touch 0 0 0, Ev.tick 0 96 false, Ev.touch 0 0 0,
-            Ev.send 0 ⟨0, 0, 0⟩ 0 false none, Ev.tick 0 1 false, Ev.touch 0 0 0, Ev.endCtx 0,
+            Ev.send 0 ⟨0, 0, 0⟩ 0 false none, Ev.tick 0 1 false, Ev.touch 0 0 0, Ev.endCtx 0 ((aSU6.ctl 0).atJoin aCode).ctlLab,
             Ev.tick 0 1 false, Ev.touch 0 0 0] (fun _ => 0) none := by
         unfold aReadOf
         rw [aReadEndS_events]
@@ -284,7 +284,7 @@ theorem secureAEnd_extension_erfuellbar :
             Ev.tick 0 1 true, Ev.touch 0 0 0, Ev.tick 0 1 false, Ev.touch 0 0 0, Ev.tick 0 1 false,
             Ev.touch 0 0 0, Ev.tick 0 40 false, Ev.touch 0 0 0, Ev.tick 0 30 false, Ev.touch 0 0 0,
             Ev.tick 0 26 false, Ev.touch 0 0 0, Ev.tick 0 0 false, Ev.touch 0 0 0,
-            Ev.send 0 ⟨0, 0, 0⟩ 0 false none, Ev.tick 0 1 false, Ev.touch 0 0 0, Ev.endCtx 0,
+            Ev.send 0 ⟨0, 0, 0⟩ 0 false none, Ev.tick 0 1 false, Ev.touch 0 0 0, Ev.endCtx 0 ((aZU9.ctl 0).atJoin aCode).ctlLab,
             Ev.tick 0 1 false, Ev.touch 0 0 0] (fun _ => 0) none := by
         unfold aReadOf
         rw [aReadEndZ_events]
@@ -307,7 +307,7 @@ theorem secureAEnd_extension_erfuellbar :
           Execution.ofList [Ev.ask 0 0, Ev.tick 0 1 false, Ev.touch 0 0 0, Ev.recv 0 ⟨0, 1, 1⟩,
             Ev.tick 0 1 true, Ev.touch 0 0 0, Ev.tick 0 1 false, Ev.touch 0 0 0, Ev.tick 0 1 false,
             Ev.touch 0 0 0, Ev.tick 0 96 false, Ev.touch 0 0 0,
-            Ev.send 0 ⟨0, 0, 0⟩ 0 false none, Ev.tick 0 1 false, Ev.touch 0 0 0, Ev.endCtx 0,
+            Ev.send 0 ⟨0, 0, 0⟩ 0 false none, Ev.tick 0 1 false, Ev.touch 0 0 0, Ev.endCtx 0 ((aSU6.ctl 0).atJoin aCode).ctlLab,
             Ev.tick 0 1 false, Ev.touch 0 0 0] (fun _ => 0) none := by
         unfold aReadOf
         rw [aReadEndS_events]

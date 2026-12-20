@@ -49,20 +49,20 @@ theorem occursSwForward : ∀ i j, Sw occursX i j → i < j := by
     obtain ⟨rfl, rfl, rfl, rfl⟩ := uniqSpawn i c c' d hi
     have hj26 := ctx1Idx j e hj hctx
     omega
-  · obtain ⟨c, c', hi, hj, _⟩ := h
-    rcases uniqEndCtx i c' hi with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
+  · obtain ⟨c, c', shp, hi, hj, _⟩ := h
+    rcases uniqEndCtx i c' shp hi with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
     · obtain ⟨rfl, _, _⟩ := uniqJoin j c 2 hj
       decide
     · obtain ⟨_, _, hc⟩ := uniqJoin j c 99 hj
       exact absurd hc (by decide)
   · exact h.1
-  · obtain ⟨_, _, _, _, _, _, _, _, _, _, hij, _⟩ := h
+  · obtain ⟨_, _, _, _, _, _, _, _, _, _, _, hij, _⟩ := h
     exact hij
-  · obtain ⟨_, _, _, _, _, _, _, _, hij, _⟩ := h
+  · obtain ⟨_, _, _, _, _, _, _, _, _, hij, _⟩ := h
+    exact hij
+  · obtain ⟨_, _, _, _, _, _, _, _, _, _, _, _, hij, _, _, _⟩ := h
     exact hij
   · obtain ⟨_, _, _, _, _, _, _, _, _, _, _, hij, _, _, _⟩ := h
-    exact hij
-  · obtain ⟨_, _, _, _, _, _, _, _, _, _, hij, _, _, _⟩ := h
     exact hij
   · obtain ⟨_, _, _, hpdr, _⟩ := h
     exact hpdr.2.2.2.1

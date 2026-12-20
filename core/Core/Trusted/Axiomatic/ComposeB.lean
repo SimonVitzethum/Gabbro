@@ -31,27 +31,21 @@ def sendWire (w : Wiring) (xs : Nat → Execution) (k i : Nat) : Option Wire :=
 abbrev DlvB := Nat → Nat → Nat → Bool
 /-- The executions `xs` of `n` programs run together over the links `w`, the linked send at event `i` of
     program `k` arriving at event `j` of the program its wire leads to exactly when `dlv k i j = true`:
-    each is an execution of its
-    program (`E k`); a send arrives as an answer of its wire's question at its wire's context, which has not
-    ended nor been forced out before the arrival (it may end after it), with its payload and the label the
-    receiver declares (as any answer), or, without `authenticLink` at the receiver, with a corrupted
-    payload, and the same send may arrive repeatedly, each arrival bound to it by `dlv`; where the receiver
-    chooses `authenticLink`, two sends of one program over one wire arrive in the order sent, no send
-    arrives twice and no arrival is of two sends, and every answer on a question that a link feeds is such
-    an arrival; and the
-    system ran in one causal order (`rank`): each program's events in the order of their indices, and every
-    send before each of its arrivals (as the global runs of A are), so no arrival answers a send its own
-    program makes only later. Read only under the goal's `DualSessions` premise: this definition does not itself
-    state that a program has at most one wire per channel or that linked sessions are dual (`wireOf` takes
-    the first wire on a channel), nor that the receiving context started since the last crash, which comes
-    from each execution being an execution of its program (`E k`). -/
+    each is an execution of its program (`E k`); a send arrives as an answer of its wire's question at its
+    wire's context (not ended nor forced out before the arrival; it may end after), with its payload and
+    the receiver's declared label, or, without `authenticLink` at the receiver, corrupted, and may arrive
+    repeatedly, each arrival bound by `dlv`; with `authenticLink`, sends over one wire arrive in order,
+    no send arrives twice, no arrival is of two sends, every answer on a fed question is such an arrival;
+    and the system ran in one causal order (`rank`): each program's events in index order, every send
+    before its arrivals. Read only under `DualSessions`: one wire per channel and dual sessions are not
+    stated here (`wireOf` takes the first wire), nor receiver-started-since-crash (from `E k`). -/
 def SysExecB (E : Nat → Execution → Prop) (qlabel : Nat → Nat → Nat) (auth : Nat → Bool) (n : Nat)
     (w : Wiring) (xs : Nat → Execution) (dlv : DlvB) : Prop :=
   (∀ k, k < n → E k (xs k)) ∧
   (∀ k i j, dlv k i j = true → k < n ∧ ∃ c m ch r a x, (xs k).event i = some (.send c m ch r a) ∧
     wireOf w k ch = some x ∧
-    (∀ i', i' < j → ((xs x.prog).event i' = some (.endCtx x.dst) ∨
-      ∃ c₀ hs, (xs x.prog).event i' = some (.preempt c₀ x.dst hs)) →
+    (∀ i' shp, i' < j → ((xs x.prog).event i' = some (.endCtx x.dst shp) ∨
+      ∃ c₀ hs shp, (xs x.prog).event i' = some (.preempt c₀ x.dst hs shp)) →
       ∃ k', i' < k' ∧ k' < j ∧ (xs x.prog).event k' = some .crash) ∧
     ∃ m'', (xs x.prog).event j = some (.recv x.dst m'') ∧ m''.qid = x.qid ∧
       m''.label = qlabel x.prog x.qid ∧ (auth x.prog = true → m''.payload = m.payload)) ∧
@@ -93,17 +87,15 @@ def endStep (l : Link) (xs : Nat → Execution) (dlv : DlvB) (k i : Nat) :
     | none => ((arrivalFrom xs dlv peer peerCh i).bind (sentQid (xs peer) peerCh)).map fun q => (!dir, q)
 
 open Classical in
-/-- The session steps program `k` sees on link `l`, in the order of its events, segmented at the crashes
-    of both ends that restart a session: a crash of `k` alone and the first arrival of a message the peer
-    sent after a crash of the peer alone drop their steps (neither end can see the other's crash) until a
-    step that follows crashes of both ends since the last segment begins a new stretch: an arrival of a
-    message the peer sent after its crash, following a crash of `k`, or `k`'s own first send after a crash
-    of `k` when the peer has crashed since the last segment, the crash last before this send's arrival
-    (for a send that never arrives: the peer's last crash anywhere in its execution, there being no
-    causal peer index to bound it; the caller sends first in a normal session);
-    such a step is preceded by a marker (`none`) and kept as the new stretch's first step; and `k`'s first
-    send that has not arrived ends its stretch (the step is kept, the rest dropped until such a step begins
-    a new one), since a loss restarts neither end. -/
+/-- The session steps program `k` sees on link `l`, in event order, segmented at crashes of both ends
+    restarting a session: a crash of `k` alone and the first arrival of a message the peer sent after its
+    own crash alone drop their steps (neither end sees the other's crash) until a step following crashes
+    of both ends since the last segment begins a new stretch (an arrival of a peer-post-crash message
+    after a crash of `k`, or `k`'s first send after its crash with peer crashed since the segment; the
+    crash last before this send's arrival — for a never-arriving send, the peer's last crash anywhere;
+    the caller sends first in a normal session); such a step is preceded by a marker (`none`) as the new
+    stretch's first step; `k`'s first unarrived send ends its stretch (kept, rest dropped), since a loss
+    restarts neither end. -/
 noncomputable def endViewSeg (l : Link) (xs : Nat → Execution) (dlv : DlvB) (k : Nat) :
     List (Option (Bool × Nat)) :=
   let (_, mine, peer, peerCh) := linkSide l k
@@ -195,22 +187,15 @@ def FairSysChainB (E : Nat → Execution → Prop) (qlabel : Nat → Nat → Nat
 def SystemFairB (E : Nat → Execution → Prop) (qlabel : Nat → Nat → Nat) (auth : Nat → Bool) (n : Nat)
     (w : Wiring) (xs : Nat → Nat → Execution) (dlvs : Nat → DlvB) : Prop :=
   FairSysChainB E qlabel auth n w xs dlvs
-/-- A system of `n` programs over links whose sessions they declare, in B: in every system execution, each
-    end of every link sees the link walk its session in the stretches `endViewSeg` keeps; and, when the links
-    go up a ranking of the programs, for every system execution in which every member of a group of contexts
-    waits for a linked message from the program of another member, the executions extend, each program's
-    own, with every earlier arrival kept, nothing crashing from the execution's end on, no fault or glitch
-    and every send from there on arriving (a send still outstanding may arrive in the extension), until a
-    member advances; the label of every delivered message flows into the label it arrives with; and, as in
-    A, on every fair infinite chain (`SystemFairB`, which on B is scheduler fairness only) no group of
-    contexts waits for ever at a point from which no member crashes, no sender of a message feeding a
-    waiting member's context and question crashes from its sending, and no such expected message is
-    ever lost, each for a linked message
-    from another member's program that no longer comes, or from a program whose receiving context has ended
-    for ever (eternal waiting excused only by loss of an awaited send or a crash of one of its ends).
-    Read only under `DualSessions decls n w`: the session of a link is read from its a-end's declaration
-    and asserted of both ends, which is the session of the link only when the two ends declare dual
-    sessions and each channel carries one wire. -/
+/-- A system of `n` programs over declared links, in B: each end of every link sees the link walk its
+    session in the stretches `endViewSeg` keeps; and, links ranked, for every system execution where a
+    group of contexts waits for a linked message from another member's program, the executions extend
+    (each program's own, earlier arrivals kept, nothing crashing from the end on, no fault/glitch, every
+    send from there arriving) until a member advances; delivered labels flow into arrival labels; and on
+    every fair infinite chain (`SystemFairB`, scheduler fairness only) no group waits for ever where no
+    member crashes, no feeding sender crashes from sending, and no expected message is lost (eternal
+    waiting excused only by loss of an awaited send or a crash of one of its ends). Read only under
+    `DualSessions decls n w` (dual sessions, one wire per channel). -/
 def SystemKeptB (E : Nat → Execution → Prop) (codes : Nat → Code) (decls : Nat → Decl) (hws : Nat → Hw)
     (n : Nat) (w : Wiring) : Prop :=
   (∀ xs dlv, SysExecB E (fun k q => (decls k).qlabel q) (fun k => (hws k).authenticLink) n w xs dlv →
