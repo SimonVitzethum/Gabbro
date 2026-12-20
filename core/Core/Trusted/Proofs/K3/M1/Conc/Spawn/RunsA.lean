@@ -208,9 +208,8 @@ theorem sjRefInv_resetDev {s : State} (hs : SJRefInv s) (d : Ctx) :
     rfl
   · intro c
     by_cases hcd : c = d
-    · subst hcd
-      show (upd s.held d [] d) = []
-      rw [updAtSelf]
+    · show (upd s.held d [] c) = []
+      rw [hcd, updAtSelf]
     · show (upd s.held d [] c) = []
       rw [updAtOther _ _ hcd]
       exact h16 c
@@ -330,7 +329,7 @@ theorem sj_allowed_emit {u : CSys} {e : Option CEv} (he : SjEvForm u e) :
       (Or.inl ⟨d, rfl⟩))))))))))))
   · rcases hst with rfl
     exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
-      (Or.inr (Or.inr ⟨c, d, rfl⟩)))))))))))
+      (Or.inr (Or.inr ⟨c, d, rfl⟩))))))))))
 
 /-- The context of a step from an invariant state which has started is `0` or `1`. -/
 theorem sj_ctx_started {u : CSys} (hu : SjInv u) {c : Ctx} (hst : u.ref.started c = true) :
