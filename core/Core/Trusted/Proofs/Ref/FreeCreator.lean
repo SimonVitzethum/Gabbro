@@ -62,14 +62,14 @@ def freeCreatorState : State :=
 theorem freeCreatorState_creator_memorySafeAt :
     memorySafeAt freeCreatorState (.free 1 freeCreatorCap 0 0) := by
   apply memorySafeAt_free_of_creator
-  · exact ⟨List.mem_cons_self _ _, freeCreatorCell, rfl, rfl, rfl⟩
+  · exact ⟨List.mem_cons_self, freeCreatorCell, rfl, rfl, rfl⟩
   · rfl
 
 /-- The non-creator does not free the same read-only handle memory-safely. -/
 theorem freeCreatorState_noncreator_not_memorySafeAt :
     ¬ memorySafeAt freeCreatorState (.free 2 freeCreatorCap 0 0) := by
   apply not_memorySafeAt_free_of_noncreator
-  · exact ⟨List.mem_cons_self _ _, freeCreatorCell, rfl, rfl, rfl⟩
+  · exact ⟨List.mem_cons_self, freeCreatorCell, rfl, rfl, rfl⟩
   · rfl
   · decide
 
