@@ -143,7 +143,7 @@ theorem apply_devCache_canon {s s' : State} (hcells : s.cells = s'.cells) (hheld
   have hlef : ∀ c, s.loseEntries c = s'.loseEntries c := fun c => by
     funext cap
     unfold State.loseEntries
-    rw [hcells]
+    rw [hcells, hheld]
   cases t <;> simp only [Step.apply, Step.untimed, Step.ofUntimed, State.charge, State.staleEntries, State.loseEntries, ← hcells, ← hheld] <;>
     first
       | exact hdevCache
@@ -163,7 +163,7 @@ theorem apply_devCache_self {s s' : State} (hcells : s.cells = s'.cells) (hheld 
   have hlef : ∀ c, s.loseEntries c = s'.loseEntries c := fun c => by
     funext cap
     unfold State.loseEntries
-    rw [hcells]
+    rw [hcells, hheld]
   cases t <;> simp only [Step.apply, State.charge, State.staleEntries, State.loseEntries, ← hcells, ← hheld] <;>
     first
       | exact hdevCache
