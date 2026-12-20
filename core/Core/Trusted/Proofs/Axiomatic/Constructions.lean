@@ -58,8 +58,8 @@ theorem emptyEx_wf : emptyEx.WellFormed := by
   · intro i j e1 e2 hne h1; exact (emptyEx_event_none h1).elim
   · intro i j e1 e2 h; exact h.elim
   · intro i j h; exact h.elim
-  · intro k i hk _; exact (emptyEx_event_none hk).elim
-  · intro k j hk _ _; exact (emptyEx_event_none hk).elim
+  · intro k i hk _; rcases hk with hk | hk <;> exact (emptyEx_event_none hk).elim
+  · intro k j hk _ _; rcases hk with hk | hk <;> exact (emptyEx_event_none hk).elim
   · intro i j h; exact (emptyEx_noHb i j h).elim
 
 
@@ -137,21 +137,13 @@ theorem oneAccess_independent_spatial : ∃ x : Execution, x.WellFormed ∧ ¬ S
     · intro i j e1 e2 h; exact h.elim
     · intro i j h; exact h.elim
     · intro k i hk _
-      have hev := oneAccess_event_some hk
-      cases hev
+      rcases hk with hk | hk <;> cases oneAccess_event_some hk
     · intro k j hk _ _
-      have hev := oneAccess_event_some hk
-      cases hev
+      rcases hk with hk | hk <;> cases oneAccess_event_some hk
     · intro i j h; exact (oneAccess_noHb i j h).elim
   · intro h
-    obtain ⟨_, _, n, size, owner, label, kind, purpose, hc, _⟩ :=
+    obtain ⟨n, _, size, _, _, _, _, _, _, _, hc, _⟩ :=
       h.1 0 ⟨0, 0, true⟩ ⟨0, .read, 0, .na, 0, none, 1, 0, 0⟩ none 0 oneAccess_event_zero
-    rcases hc with ⟨c, dur, ly, _, hn⟩ | ⟨c, dur, ly, _, _, hn⟩ <;>
-      · have hev := oneAccess_event_some hn
-        cases hev
-      h.1.1 0 ⟨0, 0, true⟩ ⟨0, .read, 0, .na, 0, none, 1, 0, 0⟩ none 0 oneAccess_event_zero
-    obtain ⟨c, dur, ly, _, hn⟩ := hc
-    have hev := oneAccess_event_some hn
-    cases hev
+    rcases hc with hn | ⟨_, hn⟩ <;> cases oneAccess_event_some hn
 
 end Gabbro.Core.Axiomatic

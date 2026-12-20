@@ -126,6 +126,7 @@ theorem refRaceFreeViolated : ∃ init steps, ¬ RaceFree init steps := by
       all_goals first
         | (have h1' := Option.some.inj h1; cases h1'; done)
         | (have h1' := Option.some.inj h1; cases h1'; cases hrel)
+        | (rcases h1 with h1 | h1 <;> (have h1' := Option.some.inj h1; cases h1'; done))
     | trans h1 h2 =>
       have := stepHb_lt h1
       have := stepHb_lt h2
