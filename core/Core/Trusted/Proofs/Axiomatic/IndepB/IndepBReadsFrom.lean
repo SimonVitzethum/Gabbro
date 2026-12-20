@@ -65,17 +65,11 @@ theorem xRf_noSw : ∀ i j, ¬ Sw xRf i j := by
     ⟨_, _, _, _, _, _, _, hi, _, _, _, _, _⟩ |
     ⟨_, _, _, _, _, _, hi, _, _, _, _, _⟩ | ⟨_, _, _, hp, -⟩
   · obtain ⟨hr1, _, _⟩ := hw2
-    try rcases hi with hi | hi
-    · have hc := xRf_cases i _ hi
-      rcases hc with ⟨_, heq⟩ | ⟨rfl, heq⟩
-      · cases heq
-      · cases heq
-        cases hr1
-    · have hc := xRf_cases i _ hi
-      rcases hc with ⟨_, heq⟩ | ⟨rfl, heq⟩
-      · cases heq
-      · cases heq
-        cases hr1
+    have hc := xRf_cases i _ hi
+    rcases hc with ⟨_, heq⟩ | ⟨rfl, heq⟩
+    · cases heq
+    · cases heq
+      cases hr1
   · rcases h with ⟨_, ⟨_, _, _, _, hi, _, _⟩ | ⟨_, _, _, hi, _⟩ | ⟨_, _, _, _, _, _, hi, _, _⟩ | ⟨_, hi⟩ |
       ⟨_, _, _, _, _, hi, _, _⟩ | ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, hi, _⟩ | ⟨_, _, _, _, hi, _⟩ | ⟨hi, _⟩ | ⟨_, _, _, hi, _⟩⟩
     all_goals (try rcases hi with hi | hi) <;> have hc := xRf_cases _ _ hi <;> rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
