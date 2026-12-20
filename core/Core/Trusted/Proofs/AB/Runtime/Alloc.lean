@@ -402,9 +402,9 @@ theorem disjoint_lt {s₀ : State} {run : Run} (dom : Ctx → Nat) (hms : Memory
       rw [readRun_get s₀ run f hfl]
       rcases hfr with hfr | hfr
       · rw [List.getElem?_eq_getElem hfl] at hfr
-        exact Or.inl (by rw [Option.some.inj hfr])
+        exact Or.inl (by rw [Option.some.inj hfr]; rfl)
       · rw [List.getElem?_eq_getElem hfl] at hfr
-        exact Or.inr (by rw [Option.some.inj hfr])
+        exact Or.inr (by rw [Option.some.inj hfr]; rfl)
     rcases hevf with hevf | hevf
     · exact Or.inr ⟨f, Or.inl hevf, hb_to_crash hf1 (by rcases hea' with h | ⟨cv, h⟩ <;> simp only [h, Option.isSome_some]) hevf,
         hb_from_crash hf2 hevf (by rcases heb' with h | ⟨cv, h⟩ <;> simp only [h, Option.isSome_some])⟩
