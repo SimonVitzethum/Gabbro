@@ -304,35 +304,24 @@ theorem sets_iff {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR 
       obtain ⟨szm, hmm⟩ := hmP
       have hmle : (Nat.findGreatest (fun k : Nat => ∃ sz, (run[k]?).bind Step.allocExtent = some (b, sz)) u) ≤ u := Nat.findGreatest_le u
       have ham : a ≤ (Nat.findGreatest (fun k : Nat => ∃ sz, (run[k]?).bind Step.allocExtent = some (b, sz)) u) := hle a hau.le hPa
-      have hgenu := gen_last_alloc (dom := dom) (dR := dR) hmm (u - ((Nat.findGreatest (fun k : Nat => ∃ sz, (run[k]?).bind Step.allocExtent = some (b, sz)) u) + 1)) (by show a + 1 + (u - ((Nat.findGreatest (fun k : Nat => ∃ sz, (run[k]?).bind Step.allocExtent = some (b, sz)) u) + 1)) ≤ run.length; omega) (fun k hk1 hk2 sz hk => by
-        have hle1 := hle k (by show k ≤ u; omega) ⟨sz, hk⟩
-        omega)
-      rw [show (Nat.findGreatest (fun k : Nat => ∃ sz, (run[k]?).bind Step.allocExtent = some (b, sz)) u) + 1 + (u - ((Nat.findGreatest (fun k : Nat => ∃ sz, (run[k]?).bind Step.allocExtent = some (b, sz)) u) + 1)) = u by show (Nat.findGreatest (fun k : Nat => ∃ sz, (run[k]?).bind Step.allocExtent = some (b, sz)) u) + 1 + (u - ((Nat.findGreatest (fun k : Nat => ∃ sz, (run[k]?).bind Step.allocExtent = some (b, sz)) u) + 1)) = u; omega] at hgenu
-      have h1 := hmono ((Nat.findGreatest (fun k : Nat => ∃ sz, (run[k]?).bind Step.allocExtent = some (b, sz)) u) - (a + 1)) (by show a + 1 + ((Nat.findGreatest (fun k : Nat => ∃ sz, (run[k]?).bind Step.allocExtent = some (b, sz)) u) - (a + 1)) ≤ u; omega)
-      rw [show a + 1 + ((Nat.findGreatest (fun k : Nat => ∃ sz, (run[k]?).bind Step.allocExtent = some (b, sz)) u) - (a + 1)) = (Nat.findGreatest (fun k : Nat => ∃ sz, (run[k]?).bind Step.allocExtent = some (b, sz)) u) by show a + 1 + ((Nat.findGreatest (fun k : Nat => ∃ sz, (run[k]?).bind Step.allocExtent = some (b, sz)) u) - (a + 1)) = (Nat.findGreatest (fun k : Nat => ∃ sz, (run[k]?).bind Step.allocExtent = some (b, sz)) u); omega] at h1
-      obtain ⟨g, hg, hgg⟩ := h1
-      have helim : (((State.empty dom dR).after (run.take (Nat.findGreatest (fun k : Nat => ∃ sz, (run[k]?).bind Step.allocExtent = some (b, sz)) u))).cells b).elim 0 (fun cell => cell.gen + 1) = g + 1 := by
-        cases hc : ((State.empty dom dR).after (run.take (Nat.findGreatest (fun k : Nat => ∃ sz, (run[k]?).bind Step.allocExtent = some (b, sz)) u))).cells b with
-        | none => rw [hc] at hg; cases hg
-        | some cellk =>
-          rw [hc] at hg
-          exact congrArg (· + 1) (Option.some.inj hg)
-      rw [helim] at hgenu
-      have hmapu : (((State.empty dom dR).after (run.take u)).cells b).map Cell.gen = some cellu.gen := by
-        rw [hcellu]; rfl
-      rw [hmapu] at hgenu
-      have hcontra : cellu.gen = g + 1 := Option.some.inj hgenu
+      have hFGltU : (Nat.findGreatest (fun k : Nat => ∃ sz, (run[k]?).bind Step.allocExtent = some (b, sz)) u) < u := by
+        apply lt_of_le_of_ne hmle
+        intro hFG
+        obtain ⟨sz, hsz⟩ := hmP
+        rw [hFG, hr] at hsz
+        simp only [Step.allocExtent, Option.bind_some, Option.some.injEq, reduceCtorEq] at hsz
       have hcr : (((State.empty dom dR).after (run.take u))).creator b cellu.gen = c₀ := by
-        rcases hra with ⟨kd₀, ex₀, shp₀, hra'⟩ | ⟨content₀, kd₀, ex₀, shp₀, hra'⟩
+        by_cases hFG : a = (Nat.findGreatest (fun k : Nat => ∃ sz, (run[k]?).bind Step.allocExtent = some (b, sz)) u)
+        ·         rcases hra with ⟨kd₀, ex₀, shp₀, hra'⟩ | ⟨content₀, kd₀, ex₀, shp₀, hra'⟩
         · rcases creator_until (s₀ := State.empty dom dR) (Or.inl hra') (u - (a + 1)) (by omega) with hc' |
               ⟨k, c₂, s₂, lb₂, kd₂, p₂, du₂, ly₂, ex₂, shp₂, hk1, hk2, hk3, hk4⟩ |
               ⟨k, c₂, s₂, lb₂, kd₂, p₂, du₂, ly₂, ex₂, shp₂, content₂, hk1, hk2, hk3, hk4⟩
           · rwa [show a + 1 + (u - (a + 1)) = u by omega, ← hgen] at hc'
           · exfalso
-            have hmge : k ≤ (Nat.findGreatest (fun k : Nat => ∃ sz, (run[k]?).bind Step.allocExtent = some (b, sz)) u) := hle k (by omega) ⟨s₂, by rw [hk3]; rfl⟩
+            have hmge : k ≤ FG := hle k (by omega) ⟨s₂, by rw [hk3]; rfl⟩
             omega
           · exfalso
-            have hmge : k ≤ (Nat.findGreatest (fun k : Nat => ∃ sz, (run[k]?).bind Step.allocExtent = some (b, sz)) u) := hle k (by omega) ⟨s₂, by rw [hk3]; rfl⟩
+            have hmge : k ≤ FG := hle k (by omega) ⟨s₂, by rw [hk3]; rfl⟩
             omega
         · rcases creator_until (s₀ := State.empty dom dR) (Or.inr ⟨content₀, hra'⟩)
               (u - (a + 1)) (by omega) with hc' |
@@ -340,10 +329,59 @@ theorem sets_iff {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR 
               ⟨k, c₂, s₂, lb₂, kd₂, p₂, du₂, ly₂, ex₂, shp₂, content₂, hk1, hk2, hk3, hk4⟩
           · rwa [show a + 1 + (u - (a + 1)) = u by omega, ← hgen] at hc'
           · exfalso
-            have hmge : k ≤ (Nat.findGreatest (fun k : Nat => ∃ sz, (run[k]?).bind Step.allocExtent = some (b, sz)) u) := hle k (by omega) ⟨s₂, by rw [hk3]; rfl⟩
+            have hmge : k ≤ FG := hle k (by omega) ⟨s₂, by rw [hk3]; rfl⟩
             omega
           · exfalso
-            have hmge : k ≤ (Nat.findGreatest (fun k : Nat => ∃ sz, (run[k]?).bind Step.allocExtent = some (b, sz)) u) := hle k (by omega) ⟨s₂, by rw [hk3]; rfl⟩
+            have hmge : k ≤ FG := hle k (by omega) ⟨s₂, by rw [hk3]; rfl⟩
+            omega
+        · have hFGlt : a < (Nat.findGreatest (fun k : Nat => ∃ sz, (run[k]?).bind Step.allocExtent = some (b, sz)) u) := lt_of_le_of_ne ham hFG
+          have hgenu := gen_last_alloc (dom := dom) (dR := dR) hmm (u - ((Nat.findGreatest (fun k : Nat => ∃ sz, (run[k]?).bind Step.allocExtent = some (b, sz)) u) + 1)) (by
+            show (Nat.findGreatest (fun k : Nat => ∃ sz, (run[k]?).bind Step.allocExtent = some (b, sz)) u) + 1 + (u - ((Nat.findGreatest (fun k : Nat => ∃ sz, (run[k]?).bind Step.allocExtent = some (b, sz)) u) + 1)) ≤ run.length
+            omega) (fun k hk1 hk2 sz hk => by
+            have hle1 := hle k (by show k ≤ u; omega) ⟨sz, hk⟩
+            omega)
+          rw [show (Nat.findGreatest (fun k : Nat => ∃ sz, (run[k]?).bind Step.allocExtent = some (b, sz)) u) + 1 + (u - ((Nat.findGreatest (fun k : Nat => ∃ sz, (run[k]?).bind Step.allocExtent = some (b, sz)) u) + 1)) = u by
+            show (Nat.findGreatest (fun k : Nat => ∃ sz, (run[k]?).bind Step.allocExtent = some (b, sz)) u) + 1 + (u - ((Nat.findGreatest (fun k : Nat => ∃ sz, (run[k]?).bind Step.allocExtent = some (b, sz)) u) + 1)) = u
+            omega] at hgenu
+          have h1 := hmono ((Nat.findGreatest (fun k : Nat => ∃ sz, (run[k]?).bind Step.allocExtent = some (b, sz)) u) - (a + 1)) (by
+            show a + 1 + ((Nat.findGreatest (fun k : Nat => ∃ sz, (run[k]?).bind Step.allocExtent = some (b, sz)) u) - (a + 1)) ≤ u
+            omega)
+          rw [show a + 1 + ((Nat.findGreatest (fun k : Nat => ∃ sz, (run[k]?).bind Step.allocExtent = some (b, sz)) u) - (a + 1)) = (Nat.findGreatest (fun k : Nat => ∃ sz, (run[k]?).bind Step.allocExtent = some (b, sz)) u) by
+            show a + 1 + ((Nat.findGreatest (fun k : Nat => ∃ sz, (run[k]?).bind Step.allocExtent = some (b, sz)) u) - (a + 1)) = (Nat.findGreatest (fun k : Nat => ∃ sz, (run[k]?).bind Step.allocExtent = some (b, sz)) u)
+            omega] at h1
+          obtain ⟨g, hg, hgg⟩ := h1
+          have helim : (((State.empty dom dR).after (run.take (Nat.findGreatest (fun k : Nat => ∃ sz, (run[k]?).bind Step.allocExtent = some (b, sz)) u))).cells b).elim 0 (fun cell => cell.gen + 1) = g + 1 := by
+            cases hc : ((State.empty dom dR).after (run.take (Nat.findGreatest (fun k : Nat => ∃ sz, (run[k]?).bind Step.allocExtent = some (b, sz)) u))).cells b with
+            | none => rw [hc] at hg; cases hg
+            | some cellk =>
+              rw [hc] at hg
+              exact congrArg (· + 1) (Option.some.inj hg)
+          rw [helim] at hgenu
+          have hmapu : (((State.empty dom dR).after (run.take u)).cells b).map Cell.gen = some cellu.gen := by
+            rw [hcellu]; rfl
+          rw [hmapu] at hgenu
+          have hcontra : cellu.gen = g + 1 := Option.some.inj hgenu
+                  rcases hra with ⟨kd₀, ex₀, shp₀, hra'⟩ | ⟨content₀, kd₀, ex₀, shp₀, hra'⟩
+        · rcases creator_until (s₀ := State.empty dom dR) (Or.inl hra') (u - (a + 1)) (by omega) with hc' |
+              ⟨k, c₂, s₂, lb₂, kd₂, p₂, du₂, ly₂, ex₂, shp₂, hk1, hk2, hk3, hk4⟩ |
+              ⟨k, c₂, s₂, lb₂, kd₂, p₂, du₂, ly₂, ex₂, shp₂, content₂, hk1, hk2, hk3, hk4⟩
+          · rwa [show a + 1 + (u - (a + 1)) = u by omega, ← hgen] at hc'
+          · exfalso
+            have hmge : k ≤ FG := hle k (by omega) ⟨s₂, by rw [hk3]; rfl⟩
+            omega
+          · exfalso
+            have hmge : k ≤ FG := hle k (by omega) ⟨s₂, by rw [hk3]; rfl⟩
+            omega
+        · rcases creator_until (s₀ := State.empty dom dR) (Or.inr ⟨content₀, hra'⟩)
+              (u - (a + 1)) (by omega) with hc' |
+              ⟨k, c₂, s₂, lb₂, kd₂, p₂, du₂, ly₂, ex₂, shp₂, hk1, hk2, hk3, hk4⟩ |
+              ⟨k, c₂, s₂, lb₂, kd₂, p₂, du₂, ly₂, ex₂, shp₂, content₂, hk1, hk2, hk3, hk4⟩
+          · rwa [show a + 1 + (u - (a + 1)) = u by omega, ← hgen] at hc'
+          · exfalso
+            have hmge : k ≤ FG := hle k (by omega) ⟨s₂, by rw [hk3]; rfl⟩
+            omega
+          · exfalso
+            have hmge : k ≤ FG := hle k (by omega) ⟨s₂, by rw [hk3]; rfl⟩
             omega
       refine Or.inl (Or.inr (Or.inr ⟨d, a, c₀, b, cellu.size, cellu.gen, cellu.owner,
         cellu.label, toCellKind cellu.kind cellu.exec, cellu.purpose,
@@ -363,13 +401,13 @@ theorem sets_iff {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR 
           exfalso
           obtain ⟨kd', ex, shp', hr', _, -⟩ := run_alloc_of heq
           have hPa' : ∃ sz, (run[a']?).bind Step.allocExtent = some (b, sz) := ⟨s'', by rw [hr']; rfl⟩
-          have hmge : a' ≤ m := hle a' (by omega) hPa'
+          have hmge : a' ≤ (Nat.findGreatest (fun k : Nat => ∃ sz, (run[k]?).bind Step.allocExtent = some (b, sz)) u) := hle a' (by omega) hPa'
           omega
         · intro content heq
           exfalso
           obtain ⟨kd', ex, shp', cv', hr', _, _⟩ := run_allocFresh_of heq
           have hPa' : ∃ sz, (run[a']?).bind Step.allocExtent = some (b, sz) := ⟨s'', by rw [hr']; rfl⟩
-          have hmge : a' ≤ m := hle a' (by omega) hPa'
+          have hmge : a' ≤ (Nat.findGreatest (fun k : Nat => ∃ sz, (run[k]?).bind Step.allocExtent = some (b, sz)) u) := hle a' (by omega) hPa'
           omega
     | fault l' v =>
       have hl : l' = l := hs
