@@ -416,7 +416,7 @@ theorem holds_of_given {evs : List Ev} {domB : Ctx → Nat}
   · rcases loses_ctx hl with ⟨e', he', hc', hf'⟩ | hcr | hcrw | ⟨c₀, hs, hpe⟩
     · exact hnoc l e' (by omega) h2 he' (Or.inl ⟨hc', hf'⟩)
     · exact hnoc l .crash (by omega) h2 hcr (Or.inr rfl)
-    · exact hncw l (by omega) (hfwd l i hli) hcrw
+    · exact hncw l (by omega) (hb_forward_of (ofList_po_forward _ domB) hsw hli) hcrw
     · exact hnop l c₀ hs (by omega) h2 hpe
 
 end Gabbro.Core.AB
