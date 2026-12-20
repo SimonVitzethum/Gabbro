@@ -265,7 +265,7 @@ theorem storesWithinLabel_of (h : writesFit evs = true) : StoresWithinLabel (Exe
           | true => rw [hre] at hk; cases hk
         obtain ⟨st, hcells, hst⟩ := cellsAt_alloc_current (j := j) (base := hh.base) (size := size)
           (gen := hh.gen) hja hji hbad
-        rcases hcl with ⟨n, size', owner, kind', purpose, st', hcr, hcells',
+        rcases hcl with ⟨n, size', owner, kind', purpose, st', -, hcr, hcells',
           hst'⟩ | ⟨hnone, hlb⟩
         · rcases hcr with ⟨c', dur', ly', _, hn⟩ | ⟨c', dur', ly', _, cv, hn⟩ <;>
             (have hthis := List.all_eq_true.mp hall _ (mem_of_event hn)
@@ -273,7 +273,7 @@ theorem storesWithinLabel_of (h : writesFit evs = true) : StoresWithinLabel (Exe
                decide_eq_true_eq] at hthis
              exact hthis)
         · exfalso
-          exact hnone j size owner l kind purpose st ⟨Or.inl ⟨c, dur, ly, shp, hja⟩, hcells, hst⟩
+          exact hnone j size owner l kind purpose st ⟨hji, Or.inl ⟨c, dur, ly, shp, hja⟩, hcells, hst⟩
       | allocFresh c b size g owner l kind purpose dur ly shp content =>
         simp only [isAllocOf, Bool.and_eq_true, decide_eq_true_eq] at hallocOf
         obtain ⟨hb, hg⟩ := hallocOf
@@ -289,7 +289,7 @@ theorem storesWithinLabel_of (h : writesFit evs = true) : StoresWithinLabel (Exe
           | true => rw [hre] at hk; cases hk
         obtain ⟨st, hcells, hst⟩ := cellsAt_allocFresh_current (j := j) (base := hh.base) (size := size)
           (gen := hh.gen) hja hji hbad
-        rcases hcl with ⟨n, size', owner, kind', purpose, st', hcr, hcells',
+        rcases hcl with ⟨n, size', owner, kind', purpose, st', -, hcr, hcells',
           hst'⟩ | ⟨hnone, hlb⟩
         · rcases hcr with ⟨c', dur', ly', _, hn⟩ | ⟨c', dur', ly', _, cv, hn⟩ <;>
             (have hthis := List.all_eq_true.mp hall _ (mem_of_event hn)
@@ -297,7 +297,7 @@ theorem storesWithinLabel_of (h : writesFit evs = true) : StoresWithinLabel (Exe
                decide_eq_true_eq] at hthis
              exact hthis)
         · exfalso
-          exact hnone j size owner l kind purpose st ⟨Or.inr ⟨c, dur, ly, shp, content, hja⟩, hcells, hst⟩
+          exact hnone j size owner l kind purpose st ⟨hji, Or.inr ⟨c, dur, ly, shp, content, hja⟩, hcells, hst⟩
       | _ => cases hallocOf
   · intro i hh e he hw lb hcl
     have hi : evs[i]? = some (.devWrite hh e) := he
@@ -340,13 +340,14 @@ theorem storesWithinLabel_of (h : writesFit evs = true) : StoresWithinLabel (Exe
             | true => rw [hre] at hk; cases hk
           obtain ⟨st, hcells, hst⟩ := cellsAt_alloc_current (j := j) (base := hh.base) (size := size)
             (gen := hh.gen) hja hji hbad
-          rcases hcl with ⟨n, size', owner, kind', purpose, st', -, ⟨c', dur', ly', _, hn⟩, hcells',
+          rcases hcl with ⟨n, size', owner, kind', purpose, st', -, hcr, hcells',
             hst'⟩ | ⟨hnone, hlb⟩
-          · have hthis := List.all_eq_true.mp hall _ (mem_of_event hn)
-            simp only [isAllocOf, labelAbove, decide_true, Bool.and_self, Bool.not_true, Bool.false_or,
-              decide_eq_true_eq] at hthis
-            exact hthis
+          · rcases hcr with ⟨c', dur', ly', _, hn⟩ | ⟨c', dur', ly', _, cv, hn⟩ <;>
+              (have hthis := List.all_eq_true.mp hall _ (mem_of_event hn)
+               simp only [isAllocOf, labelAbove, decide_true, Bool.and_self, Bool.not_true, Bool.false_or,
+                 decide_eq_true_eq] at hthis
+               exact hthis)
           · exfalso
-            exact hnone j size owner l kind purpose st ⟨hji, ⟨c, dur, ly, shp, hja⟩, hcells, hst⟩
+            exact hnone j size owner l kind purpose st ⟨hji, Or.inl ⟨c, dur, ly, shp, hja⟩, hcells, hst⟩
         | _ => cases hallocOf
 
