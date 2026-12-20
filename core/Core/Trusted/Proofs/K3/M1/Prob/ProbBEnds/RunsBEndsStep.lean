@@ -18,25 +18,28 @@ open Gabbro.Core.Axiomatic
 /-- The instruction table of `p_ends` in the form the step lemmas read. -/
 theorem ends_instr_cases_form {C : Code}
     (hInstr : ∀ pc i, C.instr pc = some i →
-      (pc = 6 ∧ i = .ask 0) ∨ (pc = 7 ∧ i = .take 1 0) ∨
-      (pc = 8 ∧ i = .msgPayload 2 1) ∨ (pc = 9 ∧ i = .branch 2 11) ∨
-      (pc = 10 ∧ i = .stop) ∨ (pc = 11 ∧ i = .take 1 0) ∨
-      (pc = 12 ∧ i = .send 0 0 0 0 false none) ∨ (pc = 13 ∧ i = .jump 11)) :
+      (pc = pEndsD.length ∧ i = .ask 0) ∨ (pc = pEndsD.length + 1 ∧ i = .take 1 0) ∨
+      (pc = pEndsD.length + 2 ∧ i = .msgPayload 2 1) ∨ (pc = pEndsD.length + 3 ∧ i = .branch 2 (pEndsD.length + 5)) ∨
+      (pc = pEndsD.length + 4 ∧ i = .stop) ∨ (pc = pEndsD.length + 5 ∧ i = .take 1 0) ∨
+      (pc = pEndsD.length + 6 ∧ i = .send 0 0 0 0 false none)
+      ∨ (pc = pEndsD.length + 7 ∧ i = .jump (pEndsD.length + 5))) :
     ∀ pc i, C.instr pc = some i →
-      (pc = 6 ∧ i = .ask 0) ∨ (pc = 7 ∧ i = .take 1 0) ∨
-      (pc = 8 ∧ i = .msgPayload 2 1) ∨ (pc = 9 ∧ i = .branch 2 11) ∨
-      (pc = 10 ∧ i = .stop) ∨ (pc = 11 ∧ i = .take 1 0) ∨
-      (pc = 12 ∧ i = .send 0 0 0 0 false none) ∨ (pc = 13 ∧ i = .jump 11) :=
+      (pc = pEndsD.length ∧ i = .ask 0) ∨ (pc = pEndsD.length + 1 ∧ i = .take 1 0) ∨
+      (pc = pEndsD.length + 2 ∧ i = .msgPayload 2 1) ∨ (pc = pEndsD.length + 3 ∧ i = .branch 2 (pEndsD.length + 5)) ∨
+      (pc = pEndsD.length + 4 ∧ i = .stop) ∨ (pc = pEndsD.length + 5 ∧ i = .take 1 0) ∨
+      (pc = pEndsD.length + 6 ∧ i = .send 0 0 0 0 false none)
+      ∨ (pc = pEndsD.length + 7 ∧ i = .jump (pEndsD.length + 5)) :=
   hInstr
 
 /-- A silent step of a `p_ends` thread preserves the invariant (in the pending phase
     of the step). -/
 theorem endsInvX_silent {C : Code}
     (hInstr : ∀ pc i, C.instr pc = some i →
-      (pc = 6 ∧ i = .ask 0) ∨ (pc = 7 ∧ i = .take 1 0) ∨
-      (pc = 8 ∧ i = .msgPayload 2 1) ∨ (pc = 9 ∧ i = .branch 2 11) ∨
-      (pc = 10 ∧ i = .stop) ∨ (pc = 11 ∧ i = .take 1 0) ∨
-      (pc = 12 ∧ i = .send 0 0 0 0 false none) ∨ (pc = 13 ∧ i = .jump 11))
+      (pc = pEndsD.length ∧ i = .ask 0) ∨ (pc = pEndsD.length + 1 ∧ i = .take 1 0) ∨
+      (pc = pEndsD.length + 2 ∧ i = .msgPayload 2 1) ∨ (pc = pEndsD.length + 3 ∧ i = .branch 2 (pEndsD.length + 5)) ∨
+      (pc = pEndsD.length + 4 ∧ i = .stop) ∨ (pc = pEndsD.length + 5 ∧ i = .take 1 0) ∨
+      (pc = pEndsD.length + 6 ∧ i = .send 0 0 0 0 false none)
+      ∨ (pc = pEndsD.length + 7 ∧ i = .jump (pEndsD.length + 5)))
     {x : Execution} {hashf : Nat → Nat → Nat} {n : Nat} {t t' : TCtl} {ins : Instr}
     {cell w : Nat}
     (ht : endsInvX x t) (hown : t.owed = none) (hins : C.instr t.pc = some ins)
@@ -53,7 +56,7 @@ theorem endsInvX_silent {C : Code}
     ⟨p, ho, -, hpc, hreg, hmsg1, hbad⟩ | ⟨ho, hpc, hreg, hmsg1, hbad⟩ |
     ⟨p, ho, -, hpc, hreg, hmsg1, hbad⟩ | ⟨ho, hpc, hreg, hmsg1, hbad⟩ |
     ⟨p, ho, -, hpc, hreg, hmsg1, hbad⟩)
-  · -- pc = 6, ins = ask: no silent constructor.
+  · -- pc = pEndsD.length, ins = ask: no silent constructor.
     have hie : ins = .ask 0 := by
       obtain (⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ |
         ⟨h1, h2⟩ | ⟨h1, h2⟩) :=
@@ -61,7 +64,7 @@ theorem endsInvX_silent {C : Code}
     rw [hie] at hs
     cases hs
   · rw [ho] at hown; cases hown
-  · -- pc = 7, take 1 0 (first take).
+  · -- pc = pEndsD.length + 1, take 1 0 (first take).
     have hie : ins = .take 1 0 := by
       obtain (⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ |
         ⟨h1, h2⟩ | ⟨h1, h2⟩) :=
@@ -112,7 +115,7 @@ theorem endsInvX_silent {C : Code}
           ⟨⟨ins, _, _, cell, w, false⟩, rfl, hie, ?_, hreg, Or.inl rfl⟩)))
         simp only [TCtl.atJoin, hpc]
   · rw [ho] at hown; cases hown
-  · -- pc = 8, msgPayload 2 1.
+  · -- pc = pEndsD.length + 2, msgPayload 2 1.
     have hie : ins = .msgPayload 2 1 := by
       obtain (⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ |
         ⟨h1, h2⟩ | ⟨h1, h2⟩) :=
@@ -140,8 +143,8 @@ theorem endsInvX_silent {C : Code}
         · simp only [TCtl.next, TCtl.put, TCtl.atJoin, hpc]
         · simp only [endsPayload, TCtl.put, TCtl.next, ↓reduceIte]
   · rw [ho] at hown; cases hown
-  · -- pc = 9, branch on the payload.
-    have hie : ins = .branch 2 11 := by
+  · -- pc = pEndsD.length + 3, branch on the payload.
+    have hie : ins = .branch 2 (pEndsD.length + 5) := by
       obtain (⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ |
         ⟨h1, h2⟩ | ⟨h1, h2⟩) :=
         hInstr 9 ins (hins' 9 hpc) <;> first | exact h2 | cases h1
@@ -192,10 +195,10 @@ theorem endsInvX_silent {C : Code}
         exact hlink j m' hjm'
       · refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
           (Or.inl ⟨⟨ins, _, _, cell, w, false⟩, rfl, hie, ?_, hr0, hmsg1⟩)))))))))
-        show t.pc + 1 = 10
+        show t.pc + 1 = pEndsD.length + 4
         rw [hpc]
   · rw [ho] at hown; cases hown
-  · -- pc = 11, take 1 0 (loop take).
+  · -- pc = pEndsD.length + 5, take 1 0 (loop take).
     have hie : ins = .take 1 0 := by
       obtain (⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ |
         ⟨h1, h2⟩ | ⟨h1, h2⟩) :=
@@ -248,7 +251,7 @@ theorem endsInvX_silent {C : Code}
           Or.inl rfl, hbad⟩)))))))))))
         simp only [TCtl.atJoin, hpc]
   · rw [ho] at hown; cases hown
-  · -- pc = 10, ins = stop: no silent constructor.
+  · -- pc = pEndsD.length + 4, ins = stop: no silent constructor.
     have hie : ins = .stop := by
       obtain (⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ |
         ⟨h1, h2⟩ | ⟨h1, h2⟩) :=
@@ -256,7 +259,7 @@ theorem endsInvX_silent {C : Code}
     rw [hie] at hs
     cases hs
   · rw [ho] at hown; cases hown
-  · -- pc = 12, ins = send: no silent constructor.
+  · -- pc = pEndsD.length + 6, ins = send: no silent constructor.
     have hie : ins = .send 0 0 0 0 false none := by
       obtain (⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ |
         ⟨h1, h2⟩ | ⟨h1, h2⟩) :=
@@ -264,8 +267,8 @@ theorem endsInvX_silent {C : Code}
     rw [hie] at hs
     cases hs
   · rw [ho] at hown; cases hown
-  · -- pc = 13, jump 11.
-    have hie : ins = .jump 11 := by
+  · -- pc = pEndsD.length + 7, jump 11.
+    have hie : ins = .jump (pEndsD.length + 5) := by
       obtain (⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ |
         ⟨h1, h2⟩ | ⟨h1, h2⟩) :=
         hInstr 13 ins (hins' 13 hpc) <;> first | exact h2 | cases h1
