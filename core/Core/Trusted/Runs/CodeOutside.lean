@@ -12,24 +12,15 @@ public import Core.Trusted.Platform.Hardware
 
 namespace Gabbro.Core.Ref
 
-/-- Outside steps in `s`: a message to any started context (answers to ended contexts are steps too,
-    PERFECT §3.5), any question, any word payload (asked or not), label `Decl.qlabel`; a relaxed outside
-    write; crash/fault where hardware allows. A confined party writes only through writable held handles
-    on the pages the handle-generation cell touches (whole pages: give only page-filling cells); written
-    value/address free; `ty`/`width` are access recording: at a slot start inside the live cell the slot's
-    pair, at a layout hole or on the rest of the page free (as in B; after a crash's reallocation free on A,
-    still bound on B unless an ending intervenes). A partial access is recorded whole-word with free value
-    (over-approximation, never a claim untouched bytes survive). The party keeps its handle when the program
-    frees/quarantines the cell (device mapping), so a write may follow the end: end no such cell unless
-    revoking it. Its cached translation (`State.devCache`) keeps a stale entry per holding context through
-    free/quarantine/revocation (writable through, an error; after revocation only without row 21); its own
-    `flushDev` empties only its entries. A confined party also reads through any held handle on those pages.
-    An unconfined party writes/reads any word, breaking `MemorySafe`: only confining rows can be accepted.
-    Preempt: an outside party stops one program context between instructions only without row 22
-    (`hw.noSignals = false`); stop-without-handles-outside is open work (`Goal.Legs`). Providing memory: an
-    outside party allocates a fresh whole-page data cell (no key, never executable, label = its clearance
-    in `shape`, laid out `rawLayout`) outside the durable region, granting/sharing it to a program context,
-    never to a declared-device context. Taking it back is a host crash (`Hw.crashes`), never a step. -/
+/-- Outside steps in `s`: a message to any started context (answers to ended contexts are steps too), any
+    question, any word payload, label `Decl.qlabel`; a relaxed outside write; crash/fault when the
+    hardware allows. A confined party writes only through writable held handles on the pages its
+    handle-generation cell touches (whole pages, beside the cell too, which breaks memory safety).
+    Recorded `ty`/`width` are access recording, not a capability: the slot pair inside the live cell at a
+    slot start, free at layout holes, beside the cell, and through a stale cached translation once the
+    cell ended/was reallocated, as in B. Rows 24–26: an undeclared party reads/writes any word, copies a
+    word out, or observes a word physically, only without the row; a restore is a `CStep` step, not an
+    outside step here. -/
 def OutsideStep (decl : Decl) (hw : Hw) (conf : Ctx → Bool) (faults crashes : Bool) (s : State) : Step → Prop
   | .recv c m => s.started c = true ∧ m.label = decl.qlabel m.qid ∧ m.payload < 2 ^ 64
   | .access c cap ev a dur => decl.outside c = true ∧ (ev.kind = .write → hw.dmaCoherent = true) ∧
@@ -83,6 +74,23 @@ def OutsideStep (decl : Decl) (hw : Hw) (conf : Ctx → Bool) (faults crashes : 
       shp = decl.clearance c ∧ decl.device d = false
   | .share c d cap shp => decl.outside c = true ∧ decl.outside d = false ∧ Usable s c cap ∧
       shp = decl.clearance c ∧ decl.device d = false
+    /- Row 24 (`noUndeclaredAccess`): without the row an undeclared party — privileged software
+      below the program, a tracer, a debugger — reads any word and writes any word with any value.
+      The reading is seen at the top observer level; the write breaks `MemorySafe`. Setting a
+      register of a started, unended context from outside is the `CStep.undSet` step (which also
+      sets the handle and the instruction pointer), not an outside step here. With the row (every
+      accepted text selects it) no such step occurs. -/
+  | .undRead l => hw.noUndeclaredAccess = false ∧ l < 2 ^ 64
+  | .undWrite l v => hw.noUndeclaredAccess = false ∧ l < 2 ^ 64 ∧ v < 2 ^ 64
+    /- Row 25 (`residentPrivate`): without the row the host copies any word out of memory to a
+      place an observer can read (swap, hibernation or snapshot image, core dump). -/
+  | .copyOut l => hw.residentPrivate = false ∧ l < 2 ^ 64
+    /- Row 26 (`noPhysicalObservation`): without the row a party observes any word physically
+      (power, electromagnetic or bus measurement, remanence after a power loss). -/
+  | .physObs l => hw.noPhysicalObservation = false ∧ l < 2 ^ 64
+    /- Row 27 (`noRestore`): a restore is the `CStep.restore` step, which also rewinds the
+      control of every context and the microarchitectural state from the snapshot; it is no
+      outside step on the reference state alone. -/
   | _ => False
 
 end Gabbro.Core.Ref

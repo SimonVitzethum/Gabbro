@@ -35,13 +35,15 @@ theorem readStep_noCrash {s s' : State} {evs : List Ev} {r : Step} (hp : ProgSte
 theorem sim_run {decl : Decl} {code : Code} {hw : Hw} {dom : Ctx → Domain} {run : Run}
     (hR : RunOk decl hw dom dR run) (c : Ctx) (hc : decl.outside c = false) :
     ∀ (u : CSys) (es : List (Option CEv)) (u_end : CSys), ReachesBy (CStep code decl hw) u es u_end →
+      (∀ snap : Snap, .restore snap ∉ emitted CEv.emit es) →
       ∀ τ, τ ≤ run.length → run.drop τ = emitted CEv.emit es → u.ref = (State.empty dom dR).after (run.take τ) →
       SimInv code hw dom dR run c τ u → TimeInv dom dR run τ u →
       Thread (readX dom dR run) code hw c (TCtl.init code c) (evsFrom (readX dom dR run) c 0) := by
-  intro u es u_end hreach
+  intro u es u_end hreach hres
+  revert hres
   induction hreach with
   | refl u =>
-    intro τ _ hdrop _ hinv _
+    intro _ τ _ hdrop _ hinv _
     have hlen : run.length ≤ τ := by
       have := congrArg List.length hdrop
       rw [List.length_drop] at this
@@ -49,14 +51,18 @@ theorem sim_run {decl : Decl} {code : Code} {hw : Hw} {dom : Ctx → Domain} {ru
       omega
     exact simInv_final hR hlen hinv
   | @cons u u1 u2 e es hst _ ih =>
-    intro τ hτ hdrop hu hinv htime
+    intro hres τ hτ hdrop hu hinv htime
+    have hres_tail : ∀ snap : Snap, .restore snap ∉ emitted CEv.emit es :=
+      fun snap hmem => hres snap (by
+        simp only [emitted, List.flatMap_cons, List.mem_append]
+        exact Or.inr hmem)
     cases hst with
     | @act c' i ro l _ _ hst' hend hins hx =>
       cases ro with
       | none =>
         obtain ⟨hτl0, hrun, hdrop1⟩ := drop_cons (hdrop : run.drop τ = .tick c' _ _ :: .touch c' _ _ :: emitted CEv.emit es)
         obtain ⟨hτl, hrun1, hdrop'⟩ := drop_cons hdrop1
-        refine ih (τ + 1 + 1) hτl hdrop' ?_ ?_ ?_
+        refine ih hres_tail (τ + 1 + 1) hτl hdrop' ?_ ?_ ?_
         · show Step.apply u.ref (.tick c' (hw.dur i (u.uarch (hw.timingCell (u.ref.dom c'))) (ctlView (u.ctl c') i)) i.readsArrival) = _
           rw [after_succ _ run hτl, hrun1, after_succ _ run hτl0, hrun, hu]
           rfl
@@ -78,7 +84,7 @@ theorem sim_run {decl : Decl} {code : Code} {hw : Hw} {dom : Ctx → Domain} {ru
         obtain ⟨hτl1, hrun1, hdrop2⟩ := drop_cons hdrop1
         obtain ⟨hτl, hrun2, hdrop'⟩ := drop_cons hdrop2
         have hnt : r.isTime = false := by cases hx <;> rfl
-        refine ih (τ + 1 + 1 + 1) hτl hdrop' ?_ ?_ ?_
+        refine ih hres_tail (τ + 1 + 1 + 1) hτl hdrop' ?_ ?_ ?_
         · show Step.apply (Step.apply u.ref r) (.tick c' (hw.dur i (u.uarch (hw.timingCell (u.ref.dom c'))) (ctlView (u.ctl c') i)) i.readsArrival) = _
           rw [after_succ _ run hτl, hrun2, after_succ _ run hτl1, hrun1, after_succ _ run hτl0, hrun, hu]
           rfl
@@ -109,13 +115,14 @@ theorem sim_run {decl : Decl} {code : Code} {hw : Hw} {dom : Ctx → Domain} {ru
               rw [if_pos rfl]
             refine simInv_other3 hm0 hm1 hm2
               (upd_other _ _ (fun h => hcc h.symm))
-              (apply_ended_ne _ _ _ (by rw [hrc]; exact hcc) (exec_not_crash hx) (fun c₀ shp h => hp ⟨c₀, shp, h⟩)) hinv
+              (apply_ended_ne _ _ _ (by rw [hrc]; exact hcc) (exec_not_crash hx) (fun c₀ shp h => hp ⟨c₀, shp, h⟩)
+                (exec_ne_restore hx)) hinv
         · exact timeInv_set (u := ⟨u.ref, u.ctl, u.uarch, u.timeline ++ [(c', _, _)]⟩) hτl hrun2 rfl rfl rfl rfl
             (timeInv_tick (u := u) hτl1 hrun1 rfl rfl (timeInv_untimed (u' := u) hτl0 hrun hnt rfl rfl htime))
     | @env r ctl' ho hnd =>
       obtain ⟨hτl, hrun, hdrop'⟩ := drop_cons (hdrop : run.drop τ = r :: emitted CEv.emit es)
       have hnt : r.isTime = false := by cases r <;> first | rfl | exact (ho : False).elim
-      refine ih (τ + 1) hτl hdrop' ?_ ?_ (timeInv_untimed hτl hrun hnt rfl rfl htime)
+      refine ih hres_tail (τ + 1) hτl hdrop' ?_ ?_ (timeInv_untimed hτl hrun hnt rfl rfl htime)
       · show Step.apply u.ref r = _
         rw [after_succ _ run hτl, hrun, hu]
       · have he : (readX dom dR run).event τ = some (readStep ((State.empty dom dR).after (run.take τ))
@@ -213,10 +220,31 @@ theorem sim_run {decl : Decl} {code : Code} {hw : Hw} {dom : Ctx → Domain} {ru
           rw [he] at he'
           rw [← Option.some.inj he']
           exact not_mine hoc rfl
+        | undRead l =>
+          refine simInv_other (u := u) (fun e' he' => ?_) (congrFun (hnd.2 (fun h => nomatch h)) c) rfl hinv
+          rw [he] at he'
+          rw [← Option.some.inj he']
+          exact not_mine_hw rfl rfl
+        | undWrite l v =>
+          refine simInv_other (u := u) (fun e' he' => ?_) (congrFun (hnd.2 (fun h => nomatch h)) c) rfl hinv
+          rw [he] at he'
+          rw [← Option.some.inj he']
+          exact not_mine_hw rfl rfl
+        | undReg o pc r v cap npc => exact (ho : False).elim
+        | copyOut l =>
+          refine simInv_other (u := u) (fun e' he' => ?_) (congrFun (hnd.2 (fun h => nomatch h)) c) rfl hinv
+          rw [he] at he'
+          rw [← Option.some.inj he']
+          exact not_mine_hw rfl rfl
+        | physObs l =>
+          refine simInv_other (u := u) (fun e' he' => ?_) (congrFun (hnd.2 (fun h => nomatch h)) c) rfl hinv
+          rw [he] at he'
+          rw [← Option.some.inj he']
+          exact not_mine_hw rfl rfl
         | _ => exact (ho : False).elim
     | @spec c' pc n w ds sc _ hout hst' hend' hfc hbound htr =>
       obtain ⟨hτl, hrun, hdrop'⟩ := drop_cons (hdrop : run.drop τ = .spec c' pc n _ w sc ds :: emitted CEv.emit es)
-      refine ih (τ + 1) hτl hdrop' ?_ ?_ (timeInv_spec hτl hrun rfl rfl htime)
+      refine ih hres_tail (τ + 1) hτl hdrop' ?_ ?_ (timeInv_spec hτl hrun rfl rfl htime)
       · show (Step.spec c' pc n (hw.timingCell (u.ref.dom c')) w sc ds).apply u.ref = _
         rw [after_succ _ run hτl, hrun, hu]
       · by_cases hcc : c' = c
@@ -228,7 +256,7 @@ theorem sim_run {decl : Decl} {code : Code} {hw : Hw} {dom : Ctx → Domain} {ru
           exact not_mine hcc rfl
     | @noise cell w hn =>
       obtain ⟨hτl, hrun, hdrop'⟩ := drop_cons (hdrop : run.drop τ = .noise cell w :: emitted CEv.emit es)
-      refine ih (τ + 1) hτl hdrop' ?_ ?_ (timeInv_set hτl hrun rfl rfl rfl rfl htime)
+      refine ih hres_tail (τ + 1) hτl hdrop' ?_ ?_ (timeInv_set hτl hrun rfl rfl rfl rfl htime)
       · show u.ref = _
         rw [after_succ _ run hτl, hrun, hu]
         rfl
@@ -241,7 +269,7 @@ theorem sim_run {decl : Decl} {code : Code} {hw : Hw} {dom : Ctx → Domain} {ru
     | @glitch c' r v cap _ hcf _ _ hend' =>
       obtain ⟨hτl, hrun, hdrop'⟩ :=
         drop_cons (hdrop : run.drop τ = .glitch c' (u.ctl c').pc r v cap :: emitted CEv.emit es)
-      refine ih (τ + 1) hτl hdrop' ?_ ?_ (timeInv_untimed hτl hrun rfl rfl rfl htime)
+      refine ih hres_tail (τ + 1) hτl hdrop' ?_ ?_ (timeInv_untimed hτl hrun rfl rfl rfl htime)
       · show u.ref = _
         rw [after_succ _ run hτl, hrun, hu]
         rfl
@@ -255,5 +283,28 @@ theorem sim_run {decl : Decl} {code : Code} {hw : Hw} {dom : Ctx → Domain} {ru
           rw [he] at he'
           rw [← Option.some.inj he']
           exact not_mine hcc rfl
+    | @undSet c' r v cap npc _ hnd _ hst' hend' _ _ _ =>
+      obtain ⟨hτl, hrun, hdrop'⟩ :=
+        drop_cons (hdrop : run.drop τ = .undReg c' (u.ctl c').pc r v cap npc :: emitted CEv.emit es)
+      refine ih hres_tail (τ + 1) hτl hdrop' ?_ ?_ (timeInv_untimed hτl hrun rfl rfl rfl htime)
+      · show u.ref = _
+        rw [after_succ _ run hτl, hrun, hu]
+        rfl
+      · have he : (readX dom dR run).event τ =
+            some (.undSet c' (u.ctl c').pc r v (toHandle cap) npc) :=
+          readX_at hτl hrun
+        have hτs : τ < (readX dom dR run).size := by rw [readX_size]; exact hτl
+        by_cases hcc : c' = c
+        · subst hcc
+          exact simInv_undSet (u := u) hnd rfl (upd_self u.ctl c' _) hend' hτs he hinv
+        · refine simInv_other (fun e' he' => ?_) (upd_other _ _ (fun h => hcc h.symm)) rfl hinv
+          rw [he] at he'
+          rw [← Option.some.inj he']
+          exact not_mine hcc rfl
+    | @restore snap _ =>
+      exfalso
+      apply hres snap
+      simp only [emitted, List.flatMap_cons, CEv.emit]
+      exact List.mem_append_left _ List.mem_cons_self
 
 end Gabbro.Core.AB

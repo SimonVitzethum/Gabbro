@@ -2,6 +2,7 @@ module
 
 public import Core.Trusted.Decl.Text
 public import Core.Trusted.Decl.TextWords
+public import Core.Trusted.Platform.Hardware
 
 /-! Well-formedness of the declarations of a program text: what the goal requires of every accepted text. -/
 
@@ -59,17 +60,16 @@ def deviceQuestionsDisjoint (ps₁ ps₂ : List Nat) : Prop :=
   (paramsOf ps₁).qbase % Nat.gcd (max 1 (paramsOf ps₁).stride) (max 1 (paramsOf ps₂).stride) ≠
     (paramsOf ps₂).qbase % Nat.gcd (max 1 (paramsOf ps₁).stride) (max 1 (paramsOf ps₂).stride)
 
-/-- Well-formed declarations (each clause a conjunct below): every header `declare` line listed; no device
-    for context `0`, device context neither outside nor entry, context `0` no outside party; bounds
-    non-degenerate (ending `0 < p ≤ r`, privacy `0 < r ≤ p`, guessing `p < r` with `0 < k`, share >0; ending
-    bound counts ≥1 step); random weights sum >0, number ≤ `2 ^ 64`; guessing only of random questions,
-    privacy only of non-random; no entry names an outside party, no two contexts share an entry; no item
-    twice (`DeclLine.key`); privacy/guessing answers above-lowest label readable by no outside party;
-    recovery only with positive durable region holding every atom's words; asking devices declare queue
-    base, two asking devices' progressions disjoint; monitor secure ≠ normal domain; no correctable device
-    parameter zero; device base >0; every declared word < `2 ^ 64`; sends+asks both-or-neither; argument-less
-    row kinds (except 0,1,2,4,6,16) carry argument zero; no post-header declaration-like line except an
-    assignment head. -/
+/-- Well-formed declarations (each clause is a conjunct below): every header `declare` line listed; no
+    device for context `0`, no device context an outside party/entry, context `0` no outside party; bounds
+    non-degenerate (ending `0 < p ≤ r`, privacy `0 < r ≤ p`, guessing `p < r` with `0 < k`, share >0;
+    ending-time counts ≥1 step); random weights sum >0, number ≤ `2 ^ 64`; guessing only of random
+    questions, privacy only of non-random; no entry names an outside party, no shared entry line; no item
+    twice (`DeclLine.key`); privacy/guessing answers above-lowest and outside-unreadable; recovery only
+    with a positive durable region holding every atom's words; asking devices declare queue base, two
+    asking devices' progressions disjoint; monitor secure ≠ normal; no correctable parameter zero; device
+    base >0; every word < `2 ^ 64`; sends+asks both-or-neither; row kinds in `rowKinds` (0–27),
+    argument-less kinds only with argument zero; no post-header declaration-like line. -/
 def DeclsWellFormed (text : String) : Prop :=
   (∀ d ∈ declsOf text, d.isSome = true) ∧
     (∀ dv c ps, some (DeclLine.device dv c ps) ∈ declsOf text → c ≠ 0 ∧ (deviceAsks dv = true → ps ≠ []) ∧ (∀ k, some
@@ -100,7 +100,7 @@ def DeclsWellFormed (text : String) : Prop :=
       ((splitCharsAll (· == '\n') (stripText 0 text.toList)).takeWhile headerLine).length ≤ l ∧
       l < (splitCharsAll (· == '\n') (stripText 0 text.toList)).length) ∧
     (∀ n, some (DeclLine.constTime n) ∈ declsOf text → 0 < n ∧ n < 2 ^ 64) ∧
-    (∀ i, some (DeclLine.row i) ∈ declsOf text → i < 2 ^ 64 ∧ i % 32 ≤ 23 ∧
+    (∀ i, some (DeclLine.row i) ∈ declsOf text → i < 2 ^ 64 ∧ i % 32 ∈ rowKinds ∧
       ((i % 32 = 4 ∨ i % 32 = 6) → 0 < i / 32) ∧
       (i % 32 = 0 ∨ i % 32 = 1 ∨ i % 32 = 2 ∨ i % 32 = 4 ∨ i % 32 = 6 ∨ i % 32 = 16 ∨ i / 32 = 0)) ∧
     (∀ n i, some (DeclLine.constTime n) ∈ declsOf text → some (DeclLine.row i) ∈ declsOf text →

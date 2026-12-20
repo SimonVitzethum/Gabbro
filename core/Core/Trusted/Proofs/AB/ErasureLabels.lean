@@ -35,7 +35,8 @@ theorem apply_secret_keep (s : State) (r : Step) {x : Domain × Loc × Loc × Na
       (∃ c b sz lb kd p du ly ex shp, r = .alloc c b sz lb kd p du ly ex shp ∧
         s.keeps c b sz lb kd ex = false ∧ b ≤ x.2.1 ∧ x.2.1 < b + sz) ∨
       (∃ l, r = .fault l 0 ∧ l = x.2.1) ∨
-      (r = .crash ∧ s.inDurable x.2.1 = false) := by
+      (r = .crash ∧ s.inDurable x.2.1 = false) ∨
+      (∃ snap, r = .restore snap) := by
   cases r with
   | access c via ev a dur =>
     left
@@ -86,18 +87,20 @@ theorem apply_secret_keep (s : State) (r : Step) {x : Domain × Loc × Loc × Na
   | crash =>
     cases hd : s.inDurable x.2.1 with
     | true => exact Or.inl (List.mem_filter.mpr ⟨h, hd⟩)
-    | false => exact Or.inr (Or.inr (Or.inr (Or.inr ⟨rfl, rfl⟩)))
+    | false => exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨rfl, rfl⟩))))
   | devWrite c via ev =>
     left
     show x ∈ (if decide (0 < ev.label) then _ else s.secretWrites)
     split
     · exact List.mem_cons_of_mem _ h
     · exact h
+  | restore snap => exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨snap, rfl⟩))))
   | _ => exact Or.inl h
 
 /-- A record of a secret write stays until the word is zeroed or a crash outside the durable region
     intervenes. -/
-theorem secret_stays {dom : Ctx → Domain} {run : Run} {x : Domain × Loc × Loc × Nat} {m : Nat} :
+theorem secret_stays {dom : Ctx → Domain} {run : Run} {x : Domain × Loc × Loc × Nat} {m : Nat}
+    (hres : ∀ snap : Snap, .restore snap ∉ run) :
     ∀ d, m + d ≤ run.length → x ∈ ((State.empty dom dR).after (run.take m)).secretWrites →
       (∀ k, m ≤ k → k < m + d → ∀ cz e, run[k]? = some (.erase cz e) → e.loc ≤ x.2.1 →
         x.2.1 < e.loc + (((State.empty dom dR).after (run.take k)).cells e.loc).elim 1 Cell.size → False) →
@@ -119,13 +122,14 @@ theorem secret_stays {dom : Ctx → Domain} {run : Run} {x : Domain × Loc × Lo
         (fun k h1 h2 => hnoa k h1 (by omega)) (fun k h1 h2 => hnof k h1 (by omega))
         (fun k h1 h2 => hnc k h1 (by omega))) with
       h' | ⟨cz, e, he, h1, h2⟩ | ⟨c, b, sz, lb, kd, p, du, ly, ex, shp, he, hkeep, h1, h2⟩ |
-      ⟨l, he, hl⟩ | ⟨he, hd'⟩
+      ⟨l, he, hl⟩ | ⟨he, hd'⟩ | ⟨snap, he⟩
     · exact h'
     · exact (hno (m + d) (by omega) (by omega) cz e (by rw [List.getElem?_eq_getElem hk, he]) h1 h2).elim
     · exact (hnoa (m + d) (by omega) (by omega) c b sz lb kd p du ly ex shp
         (by rw [List.getElem?_eq_getElem hk, he]) hkeep h1 h2).elim
     · exact (hnof (m + d) (by omega) (by omega) l (by rw [List.getElem?_eq_getElem hk, he]) hl).elim
     · exact (hnc (m + d) (by omega) (by omega) (by rw [List.getElem?_eq_getElem hk, he]) hd').elim
+    · exact (hres snap (he ▸ List.getElem_mem hk)).elim
 
 theorem run_switch_of {dom : Ctx → Domain} {run : Run} {k : Nat} {c : Ctx} {d : Nat}
     (he : (readX dom dR run).event k = some (.switchDomain c d shp)) : run[k]? = some (.switchDomain c d shp) := by
@@ -142,8 +146,9 @@ theorem dom_agree {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR
     {k : Nat} {e : Ev} {c : Ctx} {d : Nat} (he : (readX dom dR run).event k = some e) (hctx : e.ctx = c)
     (hhw : e.ofHw = false) (hst : ((State.empty dom dR).after (run.take k)).started c = true) (hd : (readX dom dR run).DomainAt c k d) :
     ((State.empty dom dR).after (run.take k)).dom c = d :=
-  domainAt_unique hR.wf (agree_spawnOnce hR.guar.confinement)
-    (domainAt_of hR.origin hR.guar.confinement hR.guar.outsideCleared hR.guar.faithful he hctx hhw hst) hd
+  domainAt_unique hR.wf (agree_spawnOnce hR.guar.confinement (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic))
+    (domainAt_of hR.origin hR.guar.confinement hR.guar.outsideCleared hR.guar.faithful
+      (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic) he hctx hhw hst) hd
 
 /-- An erasure of A covering a word is one of B whose handle covers it. -/
 theorem covers_of_erase {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR : RunOk decl hw dom dR run)
@@ -155,7 +160,8 @@ theorem covers_of_erase {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Ru
   rw [List.getElem?_eq_getElem hzl'] at hrz
   rw [Option.some.inj hrz] at hmsz
   obtain ⟨⟨_, cell, hcell, _, hgen⟩, _⟩ := hmsz
-  obtain ⟨n, cn, du, shp', _, hen⟩ := cells_created_kind dom run k (Nat.le_of_lt hzl') e'.loc cell hcell
+  obtain ⟨n, cn, du, shp', _, hen⟩ := cells_created_kind dom run
+      (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic) k (Nat.le_of_lt hzl') e'.loc cell hcell
   have hsz : (((State.empty dom dR).after (run.take k)).cells e'.loc).elim 1 Cell.size = cell.size := by
     rw [hcell]
     rfl
@@ -204,8 +210,8 @@ theorem keepsAt_run {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (
     fun i hi => reading_get_prefix _ run (by rw [hlen1] at hi; exact hi) (Nat.succ_le_of_lt hu)
   have hk := keepsAt_iff (dom := dom) (dR := dR) hpre (u := u) (by rw [hlen1]; omega)
   rw [hk, take_succ_get hu, readRun_snoc, hru]
-  have hv := (vis_run dom run hR.guar.memorySafe u (Nat.le_of_lt hu)).1
-  have hd : ((State.empty dom dR).after (run.take u)).durRegion = dR := empty_after_durRegion _ _ _
+  have hv := (vis_run dom run hR.guar.memorySafe (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic) (not_mem_undWrite_of_memorySafe hR.guar.memorySafe) u (Nat.le_of_lt hu)).1
+  have hd : ((State.empty dom dR).after (run.take u)).durRegion = dR := empty_after_durRegion _ _ _ (fun snap hmem => not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic snap (List.mem_of_mem_take hmem))
   have := keepsIn_alloc hv.labels c base size lb kd p du ly ex shp
   rw [hd, hlen] at this
   rw [this]
@@ -278,7 +284,7 @@ theorem agree_erasure_labels {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run
       refine Or.inr ⟨⟨k, hkB, hb_to_crash h1 (hsome w hwl) hkB, hb_from_crash h2 hkB (hsome i hil)⟩,
         fun b n hd hin => ?_⟩
       have hdr : ((State.empty dom dR).after (run.take k)).durRegion = some (b, n) :=
-        (empty_after_durRegion _ _ _).trans hd
+        (empty_after_durRegion _ _ _ (fun snap hmem => not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic snap (List.mem_of_mem_take hmem))).trans hd
       have hin' : ((State.empty dom dR).after (run.take k)).inDurable E.loc = true := by
         unfold State.inDurable
         rw [hdr]
@@ -302,7 +308,7 @@ theorem agree_erasure_labels {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run
       apply Classical.byContradiction
       intro hne
       apply hgone
-      have := secret_stays (dR := dR) (dom := dom) (m := w + 1) (i - (w + 1)) (by omega) hrec
+      have := secret_stays (dR := dR) (dom := dom) (m := w + 1) (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic) (i - (w + 1)) (by omega) hrec
         (fun k h1 h2 cz e' hk hl hg => hne ⟨k, by omega, by omega, Or.inl ⟨cz, e', hk, hl, hg⟩⟩)
         (fun k h1 h2 c b sz lb kd p du ly ex shp hk hkeep hb1 hb2 =>
           hne ⟨k, by omega, by omega, Or.inr (Or.inl ⟨c, b, sz, lb, kd, p, du, ly, ex, shp, hk, hkeep, hb1, hb2⟩)⟩)
@@ -342,7 +348,7 @@ theorem agree_erasure_labels {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run
             (fun k hk1 hk2 hkcr => hcrash ⟨k, hk1, hk2, hkcr⟩))
       have hrecZ : (d, E.loc, v.loc, v.gen) ∈
           ((State.empty dom dR).after (run.take z)).secretWrites := by
-        have hst := secret_stays (dR := dR) (dom := dom) (m := w + 1) (z - (w + 1)) (by omega) hrec
+        have hst := secret_stays (dR := dR) (dom := dom) (m := w + 1) (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic) (z - (w + 1)) (by omega) hrec
           (fun k hk1 hk2 cz' e' hk hl hg => hzmin k (by omega) (by omega) (Or.inl ⟨cz', e', hk, hl, hg⟩))
           (fun k hk1 hk2 c' b' sz' lb' kd' p' du' ly' ex' shp' hk hkeep hb1' hb2' =>
             hzmin k (by omega) (by omega)

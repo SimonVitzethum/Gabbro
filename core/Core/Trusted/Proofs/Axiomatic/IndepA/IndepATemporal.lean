@@ -174,7 +174,7 @@ theorem runTemporal_nodownflow : NoDownFlow runTemporal := by
   cases heq
 
 theorem runTemporal_cryptohygiene : CryptoHygiene runTemporal := by
-  refine ⟨?_, ?_, ?_, ?_, CryptoHygiene.wrapClauses_of_noWrap ?_⟩
+  refine ⟨?_, ?_, ?_, ?_, CryptoHygiene.wrapClauses_of_noWrap ?_ ?_⟩
   · intro i h e a d hacc n size owner label purpose hcr
     obtain ⟨rfl, heq⟩ := runTemporal_event i _ hacc
     cases heq
@@ -191,6 +191,10 @@ theorem runTemporal_cryptohygiene : CryptoHygiene runTemporal := by
     · obtain ⟨rfl, heq⟩ := runTemporal_event i _ hct
       cases heq
   · intro i c key dest hi
+    obtain ⟨rfl, heq⟩ := runTemporal_event i _ hi
+    cases heq
+
+  · intro i hi
     obtain ⟨rfl, heq⟩ := runTemporal_event i _ hi
     cases heq
 

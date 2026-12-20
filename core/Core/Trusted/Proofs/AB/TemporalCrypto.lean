@@ -34,7 +34,7 @@ theorem drain_no_loses_of_usable {decl : Decl} {hw : Hw} {dom : Ctx → Domain} 
   rintro ⟨k, hb1, hki, hloses, hro | hnogive⟩
   · rw [hwr] at hro; cases hro
   have hil : i < run.length := (List.getElem?_eq_some_iff.mp hi).1
-  obtain ⟨g, hgi, hgives, hnone⟩ := held_inv' dom run dom i (Nat.le_of_lt hil) c cap hu.1
+  obtain ⟨g, hgi, hgives, hnone⟩ := held_inv' dom run dom (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic) i (Nat.le_of_lt hil) c cap hu.1
   rw [hc, ← hh] at hloses hnogive
   rcases Nat.lt_trichotomy g k with hlt | heq | hgt
   · exact hnone k hlt hki hloses
@@ -83,7 +83,7 @@ theorem agree_temporal {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run
       have hgl : g < run.length := (List.getElem?_eq_some_iff.mp hr).1
       obtain ⟨_, cell, hcell, hlive, hgen⟩ := usable_of_use hR hr hcu
       rw [hl] at hcell
-      exact noEnds dom run hR.guar.memorySafe (Nat.le_of_lt hgl) hcell (hgen.symm.trans hgn) hlive f hfg hf
+      exact noEnds dom run hR.guar.memorySafe (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic) (Nat.le_of_lt hgl) hcell (hgen.symm.trans hgn) hlive f hfg hf
     rcases Nat.lt_trichotomy f g with h | h | h
     · exact (once f g h hf hg).elim
     · exact h
@@ -92,7 +92,7 @@ theorem agree_temporal {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run
     · exact hab
     · obtain ⟨c1, d1, y1, shp1, ha'⟩ := ha
       obtain ⟨c2, d2, y2, shp2, hb'⟩ := hb
-      exact (reading_freshGen _ run dom a b _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ hab ha' hb').elim
+      exact (reading_freshGen _ run dom (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic) a b _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ hab ha' hb').elim
   · obtain ⟨hw_ev, hww, hloc, hwlt, hlatest, hnodrain, hnocrash⟩ := hnew
     have hri : run[i]? = some (.drainDev l) := run_drain_of hi
     obtain ⟨c2, v2, E2, hrw, hh2, hl2, hc2, -, -⟩ := run_devWrite_of hw_ev
@@ -124,7 +124,7 @@ theorem agree_temporal {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run
       congrArg (fun p : Ctx × Cap × Event => p.2.1) (Option.some.inj (hfind.symm.trans hfind2))
     subst hvia3
     rw [← hh2] at hend
-    exact noEnds dom run hR.guar.memorySafe (Nat.le_of_lt (List.getElem?_eq_some_iff.mp hri).1)
+    exact noEnds dom run hR.guar.memorySafe (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic) (Nat.le_of_lt (List.getElem?_eq_some_iff.mp hri).1)
       hcell hgen3.symm hlive3 f hf hend
     have hri2 : run[i]? = some (.drainDev l) := run_drain_of hi
     obtain ⟨c4, v4, E4, hrw4, hh4, hl4, hc4, -, -⟩ := run_devWrite_of hw_ev

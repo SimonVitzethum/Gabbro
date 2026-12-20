@@ -19,7 +19,8 @@ variable {dR : Option (Nat × Nat)}
 
 /-- Every recorded cell was created by an earlier allocation of the reading with its base, generation,
     extent, label, kind and purpose. -/
-theorem cells_created_kind (dom : Ctx → Domain) (run : Run) :
+theorem cells_created_kind (dom : Ctx → Domain) (run : Run)
+    (hres : ∀ snap : Snap, .restore snap ∉ run) :
     ∀ n, n ≤ run.length → ∀ base cell, ((State.empty dom dR).after (run.take n)).cells base = some cell →
       ∃ a c' du shp, a < n ∧
         (readRun (State.empty dom dR) [] run)[a]? = some (.alloc c' base cell.size cell.gen cell.owner cell.label
@@ -108,16 +109,18 @@ theorem cells_created_kind (dom : Ctx → Domain) (run : Run) :
           rw [hc] at h
           cases h
           exact hold cell' hc rfl rfl rfl rfl rfl rfl rfl rfl
+      | restore snap => exact absurd (hr ▸ List.getElem_mem hnl) (hres snap)
       | _ => rw [hr] at ht; cases ht
 
 /-- Every recorded cell was created by an earlier allocation of the reading with its base, generation,
     extent and label. -/
-theorem cells_created (dom : Ctx → Domain) (run : Run) :
+theorem cells_created (dom : Ctx → Domain) (run : Run)
+    (hres : ∀ snap : Snap, .restore snap ∉ run) :
     ∀ n, n ≤ run.length → ∀ base cell, ((State.empty dom dR).after (run.take n)).cells base = some cell →
       ∃ a c' o k p du shp, a < n ∧
         (readRun (State.empty dom dR) [] run)[a]? = some (.alloc c' base cell.size cell.gen o cell.label k p du cell.layout shp) := by
   intro n hn base cell h
-  obtain ⟨a, c', du, shp, ha, he⟩ := cells_created_kind dom run n hn base cell h
+  obtain ⟨a, c', du, shp, ha, he⟩ := cells_created_kind dom run hres n hn base cell h
   exact ⟨a, c', cell.owner, _, _, du, shp, ha, he⟩
 
 /-- A step that touches no cell table reads to an event that records no cell change. -/
@@ -128,7 +131,8 @@ theorem cellsStep_readStep_other {s : State} {pre : List Ev} {r : Step} (hr : to
 
 /-- The recorded cells of the reading before event `n` are exactly the cell table A holds there,
     projected to size, generation and life state. -/
-theorem cellsAt_after (dom : Ctx → Domain) (domB : Ctx → Nat) (run : Run) :
+theorem cellsAt_after (dom : Ctx → Domain) (domB : Ctx → Nat) (run : Run)
+    (hres : ∀ snap : Snap, .restore snap ∉ run) :
     ∀ n, n ≤ run.length → ∀ b,
       (Execution.ofList (readRun (State.empty dom dR) [] run) domB dR).cellsAt n b =
         (((State.empty dom dR).after (run.take n)).cells b).map fun c => (c.size, c.gen, c.state) := by
@@ -180,6 +184,7 @@ theorem cellsAt_after (dom : Ctx → Domain) (domB : Ctx → Nat) (run : Run) :
         rw [apply_crash_cells]
         cases hc : ((State.empty dom dR).after (run.take n)).cells b <;>
           simp only [Execution.cellsAt, Execution.cellsStep, hev, hr, readStep, toHandle, ihb, hc, ite_true, ite_false, Option.map_some, Option.map_none, Option.map_map]
+      | restore snap => exact absurd (hr ▸ List.getElem_mem hnl) (hres snap)
       | _ => rw [hr] at ht; cases ht
     · have htf : touchesCells run[n] = false := by
         cases htc : touchesCells run[n] with
@@ -191,12 +196,13 @@ theorem cellsAt_after (dom : Ctx → Domain) (domB : Ctx → Nat) (run : Run) :
       exact ihb b
 
 /-- The label A reads through a handle of a recorded cell's generation is the label B gives the handle. -/
-theorem cellLabel_agrees {dom : Ctx → Domain} {run : Run} {n : Nat} (hn : n ≤ run.length) (domB : Ctx → Nat)
+theorem cellLabel_agrees {dom : Ctx → Domain} {run : Run} {n : Nat} (hn : n ≤ run.length)
+    (hres : ∀ snap : Snap, .restore snap ∉ run) (domB : Ctx → Nat)
     {cap : Cap} {cell : Cell} (hc : ((State.empty dom dR).after (run.take n)).cells cap.loc = some cell)
     (hg : cap.gen = cell.gen) (hst : cell.state ≠ CellState.freed) :
     (Execution.ofList (readRun (State.empty dom dR) [] run) domB dR).CellLabel n (toHandle cap)
       (cellLabel ((State.empty dom dR).after (run.take n)) cap) := by
-  obtain ⟨a, c', o, k, p, du, shp, ha, he⟩ := cells_created dom run n hn cap.loc cell hc
+  obtain ⟨a, c', o, k, p, du, shp, ha, he⟩ := cells_created dom run hres n hn cap.loc cell hc
   have hl : cellLabel ((State.empty dom dR).after (run.take n)) cap = cell.label := by
     simp only [cellLabel, hc, if_pos (And.intro hg.symm hst)]
   rw [hl]
@@ -209,7 +215,7 @@ theorem cellLabel_agrees {dom : Ctx → Domain} {run : Run} {n : Nat} (hn : n �
     rw [hg]
   · show (Execution.ofList (readRun (State.empty dom dR) [] run) domB dR).cellsAt n cap.loc =
       some (cell.size, cap.gen, cell.state)
-    rw [cellsAt_after dom domB run n hn cap.loc, hc]
+    rw [cellsAt_after dom domB run hres n hn cap.loc, hc]
     simp only [Option.map_some, hg]
 
 end Gabbro.Core.AB

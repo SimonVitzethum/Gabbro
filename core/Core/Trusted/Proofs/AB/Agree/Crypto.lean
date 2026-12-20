@@ -13,7 +13,7 @@ theorem agree_cryptoHygiene {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run 
   refine ⟨fun i h e a d he n size owner label purpose hcr => ?_, fun i c key nonce purpose algo d nf he => ?_,
     fun i c key dest he => ?_, fun i c a b dur fa fb he => ?_, fun i c key dest j h e a d he hj hb hloc hw => ?_,
     fun i c key dest j c' a b dur fa fb he hj hb hor => ?_,
-    fun i c key dest j c' hh he hj hb hloc => ?_⟩
+    fun i c key dest j c' hh he hj hb hloc => ?_, fun i he => ?_⟩
   · -- no access touches a key cell
     obtain ⟨hk, hs⟩ := reading_at (he : (readRun (State.empty dom dR) [] run)[i]? = _)
     have hget : run[i]? = some run[i] := List.getElem?_eq_getElem hk
@@ -29,7 +29,8 @@ theorem agree_cryptoHygiene {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run 
       rw [hh] at hcr
       have hcr' : (readX dom dR run).Created n v.loc size cell.gen owner label .key purpose := by
         rw [← hgen]; exact hcr
-      exact hcy cell hcell (toCellKind_key (created_kind (Nat.le_of_lt hk) hcell hcr').symm)
+      exact hcy cell hcell (toCellKind_key (created_kind
+          (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic) (Nat.le_of_lt hk) hcell hcr').symm)
     | _ => cases hs
   · obtain ⟨key', nonce', algo', hr, hkey, hn, ha⟩ := run_crypto_of he
     have hil : i < run.length := (List.getElem?_eq_some_iff.mp hr).1
@@ -61,14 +62,16 @@ theorem agree_cryptoHygiene {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run 
             rw [← hK, ← hkey] at this
             exact this
           rcases Nat.lt_or_gt_of_ne hne with hji | hij
-          · have hs := key_used (dR := dR) (dom := dom) hrj (i - (j + 1)) (by omega)
+          · have hs := key_used (dR := dR) (dom := dom) hrj
+              (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic) (i - (j + 1)) (by omega)
             rw [show j + 1 + (i - (j + 1)) = i by omega, hKl, hKg] at hs
             exact hused rfl hs
           · have hcyj := allSteps_at hR.guar.cryptoHygienic.1 hjl
             rw [List.getElem?_eq_getElem hjl] at hrj
             rw [Option.some.inj hrj] at hcyj
             obtain ⟨_, _, _, honcej, _⟩ := hcyj
-            have hs := key_once (dR := dR) (dom := dom) hr (j - (i + 1)) (by omega)
+            have hs := key_once (dR := dR) (dom := dom) hr
+              (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic) (j - (i + 1)) (by omega)
             rw [show i + 1 + (j - (i + 1)) = j by omega, ← hKl, ← hKg] at hs
             exact honcej hs
         · exact Or.inr hkg
@@ -89,7 +92,7 @@ theorem agree_cryptoHygiene {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run 
           rw [Option.some.inj hr] at hms
           rw [← List.getElem?_eq_getElem hil] at hr
           obtain ⟨ncap, hncU, hncl⟩ := hms.2 nl0 rfl
-          obtain ⟨g, hg, hgive, hnone⟩ := held_inv dom run dom i (Nat.le_of_lt hil) c ncap hncU.1
+          obtain ⟨g, hg, hgive, hnone⟩ := held_inv dom run dom (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic) i (Nat.le_of_lt hil) c ncap hncU.1
             (notEnded_of_use hR hr (rfl : (Step.crypto c key' (some nl0) _ _ _).capUsed = some key'))
           have hholds := holds_of_given hR.sw (Nat.le_refl i) (ev_of_run hr) (Or.inl ⟨rfl, rfl⟩)
             (fun l _ h1 h2 _ => absurd h2 (by omega)) hg hgive hnone
@@ -98,7 +101,8 @@ theorem agree_cryptoHygiene {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run 
             obtain ⟨_, cell, hcell, _, hgen⟩ := hncU
             rw [hncl, hnc] at hcell
             cases hcell
-            obtain ⟨n', c', du', shp', _, he'⟩ := cells_created_kind dom run i (Nat.le_of_lt hil) nl0 ncell hnc
+            obtain ⟨n', c', du', shp', _, he'⟩ := cells_created_kind dom run
+              (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic) i (Nat.le_of_lt hil) nl0 ncell hnc
             rw [hnk] at he'
             exact ⟨n', ncell.size, ncell.owner, ncell.label, ncell.purpose,
               ⟨c', du', ncell.layout, shp', by rw [show (toHandle ncap).gen = ncell.gen from hgen]; exact he'⟩, hpos⟩
@@ -110,7 +114,7 @@ theorem agree_cryptoHygiene {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run 
           have hnc := noCrash_of_live hR (Nat.le_of_lt hil) hcell hlive hcr'
           refine ⟨a0, size, o, lb, kd, p0, hcr, hb0, hnc, fun f hf => ?_⟩
           rcases Nat.lt_trichotomy f i with hlt | heq | hgt
-          · exact (noEnds dom run hR.guar.memorySafe (Nat.le_of_lt hil) hcell hgen.symm hlive f hlt hf).elim
+          · exact (noEnds dom run hR.guar.memorySafe (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic) (Nat.le_of_lt hil) hcell hgen.symm hlive f hlt hf).elim
           · exact Or.inl heq
           · right
             obtain ⟨hfl, c', via, hb', hg', hr'⟩ := ends_step hf
@@ -144,7 +148,8 @@ theorem agree_cryptoHygiene {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run 
                 (nl', ((State.empty dom dR).after (run.take i)).word nl0) := Option.some.inj hn''
             injection hn2 with _ hw
             rcases Nat.lt_or_gt_of_ne hne with hji | hij
-            · have hs := nonce_seen (dR := dR) (dom := dom) hrj (i - (j + 1)) (by omega)
+            · have hs := nonce_seen (dR := dR) (dom := dom) hrj
+                (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic) (i - (j + 1)) (by omega)
               rw [show j + 1 + (i - (j + 1)) = i by omega, hKl, hKg, hw] at hs
               exact hnotseen hs
             · have hcyj := allSteps_at hR.guar.cryptoHygienic.1 hjl
@@ -152,7 +157,8 @@ theorem agree_cryptoHygiene {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run 
               rw [Option.some.inj hrj] at hcyj
               obtain ⟨_, _, hnj, _⟩ := hcyj
               obtain ⟨_, _, hnotj⟩ := hnj nlj rfl
-              have hs := nonce_seen (dR := dR) (dom := dom) hr (j - (i + 1)) (by omega)
+              have hs := nonce_seen (dR := dR) (dom := dom) hr
+                (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic) (j - (i + 1)) (by omega)
               rw [show i + 1 + (j - (i + 1)) = j by omega] at hs
               rw [hKl, hKg, hw] at hnotj
               exact hnotj hs
@@ -169,9 +175,10 @@ theorem agree_cryptoHygiene {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run 
     · obtain ⟨n, size, owner, label, hc, hsz⟩ := key_created hR hr rfl hcell hkind hkpos
       rw [← hkey]
       exact ⟨n, size, owner, label, cell.purpose, hc, hsz⟩
-    · obtain ⟨n', c', du', shp', _, he'⟩ := cells_created_kind dom run i (Nat.le_of_lt hil) dest dcell hdc
+    · obtain ⟨n', c', du', shp', _, he'⟩ := cells_created_kind dom run
+              (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic) i (Nat.le_of_lt hil) dest dcell hdc
       -- the wrapping context holds a handle of the cell
-      obtain ⟨g, hg, hgive, hnone⟩ := held_inv dom run dom i (Nat.le_of_lt hil) c dcap hdU.1
+      obtain ⟨g, hg, hgive, hnone⟩ := held_inv dom run dom (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic) i (Nat.le_of_lt hil) c dcap hdU.1
         (notEnded_of_use hR hr (rfl : (Step.wrap c key' dest).capUsed = some key'))
       have hholds := holds_of_given hR.sw (Nat.le_refl i) (ev_of_run hr) (Or.inl ⟨rfl, rfl⟩)
         (fun l _ h1 h2 _ => absurd h2 (by omega)) hg hgive hnone
@@ -194,7 +201,7 @@ theorem agree_cryptoHygiene {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run 
       refine ⟨a, size, o, lb, kd, p, hcr', hb, noCrash_of_live hR (Nat.le_of_lt hil) hdc hdl hcr',
         fun f hf => ?_⟩
       rcases Nat.lt_trichotomy f i with hlt | heq | hgt
-      · exact (noEnds dom run hR.guar.memorySafe (Nat.le_of_lt hil) hdc rfl hdl f hlt hf).elim
+      · exact (noEnds dom run hR.guar.memorySafe (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic) (Nat.le_of_lt hil) hdc rfl hdl f hlt hf).elim
       · exact Or.inl heq
       · right
         obtain ⟨hfl, c', via, hvb, _, hrf⟩ := ends_step hf
@@ -212,16 +219,9 @@ theorem agree_cryptoHygiene {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run 
       | some bn =>
         obtain ⟨b, n⟩ := bn
         intro hcon
-        have hreg : ((State.empty dom dR).after (run.take i)).durRegion = dR := by
-          have hgen : ∀ (s : State) (steps : Run), (s.after steps).durRegion = s.durRegion := by
-            intro s steps
-            induction steps generalizing s with
-            | nil => rfl
-            | cons r rest ih =>
-              show ((Step.apply s r).after rest).durRegion = s.durRegion
-              rw [ih]
-              cases r <;> rfl
-          exact hgen _ _
+        have hreg : ((State.empty dom dR).after (run.take i)).durRegion = dR :=
+          empty_after_durRegion dom dR (run.take i)
+            (fun snap hmem => not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic snap (List.mem_of_mem_take hmem))
         have key : (match ((State.empty dom dR).after (run.take i)).durRegion with
           | some (b, n) => decide (b ≤ dest ∧ dest < b + n)
           | none => false) = false := hdnd
@@ -243,7 +243,8 @@ theorem agree_cryptoHygiene {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run 
         rw [ha] at hcr
         have hcr' : (readX dom dR run).Created n A.loc size cell.gen owner label .key purpose := by
           rw [← hgen]; exact hcr
-        exact hcy.1 cell hcell (toCellKind_key (created_kind (Nat.le_of_lt hk) hcell hcr').symm)
+        exact hcy.1 cell hcell (toCellKind_key (created_kind
+          (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic) (Nat.le_of_lt hk) hcell hcr').symm)
       | _ => cases hs
     · obtain ⟨hk, hs⟩ := reading_at (he : (readRun (State.empty dom dR) [] run)[i]? = _)
       have hget : run[i]? = some run[i] := List.getElem?_eq_getElem hk
@@ -259,7 +260,8 @@ theorem agree_cryptoHygiene {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run 
         rw [hb] at hcr
         have hcr' : (readX dom dR run).Created n B.loc size cell.gen owner label .key purpose := by
           rw [← hgen]; exact hcr
-        exact hcy.2 cell hcell (toCellKind_key (created_kind (Nat.le_of_lt hk) hcell hcr').symm)
+        exact hcy.2 cell hcell (toCellKind_key (created_kind
+          (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic) (Nat.le_of_lt hk) hcell hcr').symm)
       | _ => cases hs
   · obtain ⟨key', hrw, _⟩ := run_wrap_of he
     obtain ⟨c₁, via₁, E, a₁, d₁, hra, hlocE, _, hkindE, _⟩ := run_access_of hj
@@ -290,4 +292,12 @@ theorem agree_cryptoHygiene {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run 
     obtain ⟨k, r, hik, hkj, hrk, hconv⟩ :=
       hR.guar.cryptoHygienic.2.2.2 i j c key' dest c' via' hrw hgetj hb hvia
     exact ⟨k, crypto_updates_of_converges hR hrk hconv, hik, hkj⟩
+  · obtain ⟨hk, hs⟩ := reading_at (he : (readRun (State.empty dom dR) [] run)[i]? = _)
+    have hc := allSteps_at hR.guar.cryptoHygienic.1 hk
+    revert hs hc
+    generalize run[i] = st
+    intro hs hc
+    cases st with
+    | restore snap => exact (hc : False).elim
+    | _ => cases hs
 end Gabbro.Core.AB

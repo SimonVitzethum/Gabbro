@@ -60,7 +60,7 @@ theorem apply_crash_cells (s : State) (x : Nat) :
 
 /-- Whether a step changes the cell table. -/
 def touchesCells : Step → Bool
-  | .alloc .. | .free .. | .quarantine .. | .revoke .. | .crash => true
+  | .alloc .. | .free .. | .quarantine .. | .revoke .. | .crash | .restore .. => true
   | _ => false
 
 theorem apply_cells_other (s : State) (r : Step) (h : touchesCells r = false) : (Step.apply s r).cells = s.cells := by
@@ -69,7 +69,8 @@ theorem apply_cells_other (s : State) (r : Step) (h : touchesCells r = false) : 
 /-- The cell recorded at `base` carries generation `g` or a newer one. -/
 def GenAtLeast (base g : Nat) (s : State) : Prop := ∃ cell, s.cells base = some cell ∧ g ≤ cell.gen
 
-theorem apply_genAtLeast {base g : Nat} (s : State) (r : Step) (h : GenAtLeast base g s) :
+theorem apply_genAtLeast {base g : Nat} (s : State) (r : Step)
+    (hr : ∀ snap : Snap, r ≠ .restore snap) (h : GenAtLeast base g s) :
     GenAtLeast base g (Step.apply s r) := by
   obtain ⟨cell, hc, hg⟩ := h
   cases ht : touchesCells r with
@@ -118,6 +119,7 @@ theorem apply_genAtLeast {base g : Nat} (s : State) (r : Step) (h : GenAtLeast b
       unfold GenAtLeast
       rw [apply_crash_cells, hc]
       exact ⟨_, rfl, hg⟩
+    | restore snap => exact absurd rfl (hr snap)
     | _ => cases ht
 
 /-- The cell `(base, gen)` of extent `size` is recorded and not freed. -/
@@ -125,7 +127,8 @@ def Alive (base gen size : Nat) (s : State) : Prop :=
   ∃ cell, s.cells base = some cell ∧ cell.gen = gen ∧ cell.size = size ∧ cell.state ≠ .freed
 
 /-- A memory-safe step keeps a cell that is not freed, unless it is the free of that cell or a crash. -/
-theorem apply_alive {base g sz : Nat} {s : State} {r : Step} (h : Alive base g sz s) (hms : memorySafeAt s r) :
+theorem apply_alive {base g sz : Nat} {s : State} {r : Step} (h : Alive base g sz s)
+    (hr : ∀ snap : Snap, r ≠ .restore snap) (hms : memorySafeAt s r) :
     Alive base g sz (Step.apply s r) ∨ (∃ c via d shp, r = .free c via d shp ∧ via.loc = base ∧ via.gen = g) ∨
       r = .crash := by
   obtain ⟨cell, hc, hg, hsz, hst⟩ := h
@@ -174,6 +177,7 @@ theorem apply_alive {base g sz : Nat} {s : State} {r : Step} (h : Alive base g s
         exact ⟨_, rfl, hg, hsz, fun h => by cases h⟩
       · exact ⟨cell, hc, hg, hsz, hst⟩
     | crash => exact Or.inr (Or.inr rfl)
+    | restore snap => exact absurd rfl (hr snap)
     | _ => cases ht
 
 theorem after_succ (s₀ : State) (run : Run) {n : Nat} (hn : n < run.length) :
@@ -182,7 +186,8 @@ theorem after_succ (s₀ : State) (run : Run) {n : Nat} (hn : n < run.length) :
 
 /-- A cell created at step `a` is, at every later point, still recorded and not freed, or freed by a step
     between, or a crash lies between. -/
-theorem alive_or_freed {s₀ : State} {run : Run} (hms : MemorySafe s₀ run) {a base g sz : Nat}
+theorem alive_or_freed {s₀ : State} {run : Run} (hms : MemorySafe s₀ run)
+    (hres : ∀ snap : Snap, .restore snap ∉ run) {a base g sz : Nat}
     (h0 : Alive base g sz (s₀.after (run.take (a + 1)))) :
     ∀ k, a + 1 + k ≤ run.length → Alive base g sz (s₀.after (run.take (a + 1 + k))) ∨
       (∃ f c via d shp, a < f ∧ f < a + 1 + k ∧ run[f]? = some (.free c via d shp) ∧ via.loc = base ∧ via.gen = g) ∨
@@ -196,7 +201,7 @@ theorem alive_or_freed {s₀ : State} {run : Run} (hms : MemorySafe s₀ run) {a
     have heq : a + 1 + (k + 1) = a + 1 + k + 1 := rfl
     rcases ih (by omega) with hal | ⟨f, c, via, d, shp, hf1, hf2, hfr, hloc, hgen⟩ | ⟨f, hf1, hf2, hfr⟩
     · rw [heq, after_succ s₀ run hn]
-      rcases apply_alive hal (allSteps_at hms hn) with hal' | ⟨c, via, d, shp, hr, hloc, hgen⟩ | hr
+      rcases apply_alive hal (fun snap heq => hres snap (heq ▸ List.getElem_mem hn)) (allSteps_at hms hn) with hal' | ⟨c, via, d, shp, hr, hloc, hgen⟩ | hr
       · exact Or.inl hal'
       · exact Or.inr (Or.inl ⟨a + 1 + k, c, via, d, shp, by omega, by omega,
           by rw [List.getElem?_eq_getElem hn, hr], hloc, hgen⟩)
@@ -222,31 +227,35 @@ theorem reading_alloc {s₀ : State} {run : Run} {a : Nat} {c : Ctx} {base size 
   exact ⟨_, rfl, hgen.symm, rfl, fun h => by cases h⟩
 
 theorem fresh_lt {s₀ : State} {run : Run} {a b : Nat} {c₁ c₂ : Ctx} {base s₁ s₂ g o₁ o₂ l₁ l₂ : Nat}
-    {k₁ k₂ : CellKind} {p₁ p₂ d₁ d₂ q₁ q₂ : Nat} {y₁ y₂ : (Nat → Option (Nat × Nat))} (hab : a < b)
+    {k₁ k₂ : CellKind} {p₁ p₂ d₁ d₂ q₁ q₂ : Nat} {y₁ y₂ : (Nat → Option (Nat × Nat))}
+    (hres : ∀ snap : Snap, .restore snap ∉ run) (hab : a < b)
     (ha : (readRun s₀ [] run)[a]? = some (.alloc c₁ base s₁ g o₁ l₁ k₁ p₁ d₁ y₁ q₁))
     (hb : (readRun s₀ [] run)[b]? = some (.alloc c₂ base s₂ g o₂ l₂ k₂ p₂ d₂ y₂ q₂)) : False := by
   obtain ⟨_, _, _, ⟨cell, hc, hg, _, _⟩⟩ := reading_alloc ha
   obtain ⟨hbl, _, hgb, _⟩ := reading_alloc hb
   have hge : GenAtLeast base g (s₀.after (run.take (a + 1))) := ⟨cell, hc, by omega⟩
   obtain ⟨cell', hc', hg'⟩ :=
-    after_take_mono (Q := GenAtLeast base g) (fun s r h => apply_genAtLeast s r h) s₀ run (by omega : a + 1 ≤ b) hge
+    after_take_mono (Q := GenAtLeast base g) (fun s r hr h => apply_genAtLeast s r hr h) s₀ run hres
+      (by omega : a + 1 ≤ b) hge
   rw [hc'] at hgb
   have : g = cell'.gen + 1 := hgb
   omega
 
 /-- No two allocations of the reading create the same cell. -/
-theorem reading_freshGen (s₀ : State) (run : Run) (dom : Ctx → Nat) :
+theorem reading_freshGen (s₀ : State) (run : Run) (dom : Ctx → Nat)
+    (hres : ∀ snap : Snap, .restore snap ∉ run) :
     ∀ a b c₁ c₂ base s₁ s₂ g o₁ o₂ l₁ l₂ k₁ k₂ p₁ p₂ d₁ d₂ y₁ y₂ q₁ q₂, a ≠ b →
       (Execution.ofList (readRun s₀ [] run) dom dR).event a = some (.alloc c₁ base s₁ g o₁ l₁ k₁ p₁ d₁ y₁ q₁) →
       (Execution.ofList (readRun s₀ [] run) dom dR).event b = some (.alloc c₂ base s₂ g o₂ l₂ k₂ p₂ d₂ y₂ q₂) → False := by
   intro a b c₁ c₂ base s₁ s₂ g o₁ o₂ l₁ l₂ k₁ k₂ p₁ p₂ d₁ d₂ y₁ y₂ q₁ q₂ hne ha hb
   rcases Nat.lt_or_gt_of_ne hne with hlt | hlt
-  · exact fresh_lt hlt ha hb
-  · exact fresh_lt hlt hb ha
+  · exact fresh_lt hres hlt ha hb
+  · exact fresh_lt hres hlt hb ha
 
 /-- Of two overlapping cells of the reading, the earlier is freed before the later is created, or a crash lies
     between them. -/
-theorem disjoint_lt {s₀ : State} {run : Run} (dom : Ctx → Nat) (hms : MemorySafe s₀ run) {a b : Nat}
+theorem disjoint_lt {s₀ : State} {run : Run} (dom : Ctx → Nat) (hms : MemorySafe s₀ run)
+    (hres : ∀ snap : Snap, .restore snap ∉ run) {a b : Nat}
     {b1 s1 g1 o1 l1 p1 b2 s2 g2 o2 l2 p2 : Nat} {k1 k2 : CellKind} (hab : a < b)
     (ha : (Execution.ofList (readRun s₀ [] run) dom dR).Created a b1 s1 g1 o1 l1 k1 p1)
     (hb : (Execution.ofList (readRun s₀ [] run) dom dR).Created b b2 s2 g2 o2 l2 k2 p2)
@@ -264,7 +273,7 @@ theorem disjoint_lt {s₀ : State} {run : Run} (dom : Ctx → Nat) (hms : Memory
   rw [hrb] at hmsb
   obtain ⟨hdisj, _, _⟩ := hmsb
   have hk : a + 1 + (b - a - 1) = b := by omega
-  have hst := alive_or_freed hms halive (b - a - 1) (by omega)
+  have hst := alive_or_freed hms hres halive (b - a - 1) (by omega)
   rw [hk] at hst
   rcases hst with ⟨cell, hc, _, hsz, hstate⟩ | ⟨f, c, via, d, shp, hf1, hf2, hfr, hloc, hgen⟩ | ⟨f, hf1, hf2, hfr⟩
   rotate_left 2
@@ -297,7 +306,7 @@ theorem disjoint_lt {s₀ : State} {run : Run} (dom : Ctx → Nat) (hms : Memory
       have heq'' : (Execution.ofList (readRun s₀ [] run) dom dR).event a' =
           some (.alloc c'' via.loc sz'' via.gen o'' l'' k'' p'' d'' ly'' q'') := heq'
       rw [hloc, hgen] at heq''
-      exact reading_freshGen s₀ run dom a a' _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ (by omega) hea' heq''
+      exact reading_freshGen s₀ run dom hres a a' _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ (by omega) hea' heq''
     · show b2 < via.loc + s1
       rw [hloc]
       exact h2
@@ -306,7 +315,8 @@ theorem disjoint_lt {s₀ : State} {run : Run} (dom : Ctx → Nat) (hms : Memory
       exact h1
 
 /-- Of two overlapping cells of the reading, one is freed before the other is created. -/
-theorem reading_disjoint {s₀ : State} {run : Run} (dom : Ctx → Nat) (hms : MemorySafe s₀ run) :
+theorem reading_disjoint {s₀ : State} {run : Run} (dom : Ctx → Nat) (hms : MemorySafe s₀ run)
+    (hres : ∀ snap : Snap, .restore snap ∉ run) :
     Disjoint (Execution.ofList (readRun s₀ [] run) dom dR) := by
   have hsize : ∀ a b s g o l k p,
       (Execution.ofList (readRun s₀ [] run) dom dR).Created a b s g o l k p →
@@ -338,17 +348,18 @@ theorem reading_disjoint {s₀ : State} {run : Run} (dom : Ctx → Nat) (hms : M
     obtain ⟨_, _, _, hpos, _, _, _⟩ := hmsb
     exact hpos
   rcases Nat.lt_or_gt_of_ne hne with hlt | hlt
-  · rcases disjoint_lt dom hms hlt ha hb h1 h2 with h | h
+  · rcases disjoint_lt dom hms hres hlt ha hb h1 h2 with h | h
     · exact ⟨hpos1, hpos2, Or.inl h⟩
     · exact ⟨hpos1, hpos2, Or.inr (Or.inr (Or.inl h))⟩
-  · rcases disjoint_lt dom hms hlt hb ha (by omega) (by omega) with h | h
+  · rcases disjoint_lt dom hms hres hlt hb ha (by omega) (by omega) with h | h
     · exact ⟨hpos1, hpos2, Or.inr (Or.inl h)⟩
     · exact ⟨hpos1, hpos2, Or.inr (Or.inr (Or.inr h))⟩
 
 /-- A step keeps the record of a word a context wrote unless it creates a cell covering the word without keeping
     its contents, erases a cell covering it, is a fault zeroing it, or is a crash and the word lies outside the
     durable region. -/
-theorem apply_written_keep (s : State) (r : Step) {x : Ctx × Loc} (h : x ∈ s.written) :
+theorem apply_written_keep (s : State) (r : Step) {x : Ctx × Loc}
+    (hr : ∀ snap : Snap, r ≠ .restore snap) (h : x ∈ s.written) :
     x ∈ (Step.apply s r).written ∨
       (∃ c b size lb kd p du ly ex shp, r = .alloc c b size lb kd p du ly ex shp ∧ s.keeps c b size lb kd ex = false ∧
         b ≤ x.2 ∧ x.2 < b + size) ∨
@@ -406,6 +417,7 @@ theorem apply_written_keep (s : State) (r : Step) {x : Ctx × Loc} (h : x ∈ s.
     | true => exact Or.inl (List.mem_filter.mpr ⟨h, hd⟩)
     | false => exact Or.inr (Or.inr (Or.inr (Or.inr ⟨rfl, rfl⟩)))
   | devWrite c via ev => exact Or.inl (List.mem_cons_of_mem _ h)
+  | restore snap => exact absurd rfl (hr snap)
   | _ => exact Or.inl h
 
 /-- A property of the states of a run that holds at `m` and not at `m + d` is lost by some step between. -/
@@ -423,7 +435,8 @@ theorem lost_between {P : State → Prop} {init : State} {run : Run} {m : Nat} :
       exact ⟨k, h1, by omega, h3, h4⟩
 
 /-- Without an allocation at its base, the cell recorded there keeps its owner, label and size. -/
-theorem cell_fields_stay {dom : Ctx → Domain} {run : Run} {base m : Nat} {cell : Cell} :
+theorem cell_fields_stay {dom : Ctx → Domain} {run : Run} {base m : Nat} {cell : Cell}
+    (hres : ∀ snap : Snap, .restore snap ∉ run) :
     ∀ d, m + d ≤ run.length → ((State.empty dom dR).after (run.take m)).cells base = some cell →
       (∀ k, m ≤ k → k < m + d → ∀ c size lb kd p du ly ex shp, run[k]? ≠ some (.alloc c base size lb kd p du ly ex shp)) →
       ∃ cell', ((State.empty dom dR).after (run.take (m + d))).cells base = some cell' ∧ cell'.owner = cell.owner ∧
@@ -477,6 +490,8 @@ theorem cell_fields_stay {dom : Ctx → Domain} {run : Run} {base m : Nat} {cell
       | crash =>
         rw [apply_crash_cells, h1]
         exact ⟨_, rfl, ho, hl, hs⟩
+      | restore snap =>
+        exact absurd (List.mem_iff_getElem?.mpr ⟨m + d, hget⟩) (hres snap)
       | _ => cases ht
 
 end Gabbro.Core.AB

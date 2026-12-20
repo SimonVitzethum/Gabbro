@@ -24,7 +24,7 @@ def LosesStep (r : Step) (c : Ctx) (cap : Cap) : Prop :=
     ∃ d shp, r = .switchDomain c d shp
 
 /-- A step keeps a handle in a context's list unless it makes the context lose it. -/
-theorem apply_held_keep (s : State) (r : Step) {c : Ctx} {cap : Cap} (hc : cap ∈ s.held c) :
+theorem apply_held_keep (s : State) (r : Step) (hr : ∀ snap : Snap, r ≠ .restore snap) {c : Ctx} {cap : Cap} (hc : cap ∈ s.held c) :
     cap ∈ (Step.apply s r).held c ∨ LosesStep r c cap := by
   cases r with
   | alloc c' b sz lb kd p du ly ex shp =>
@@ -117,6 +117,7 @@ theorem apply_held_keep (s : State) (r : Step) {c : Ctx} {cap : Cap} (hc : cap �
       subst h
       exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨d, _, rfl⟩))))))))
     · exact Or.inl hc
+  | restore snap => exact absurd rfl (hr snap)
   | _ => exact Or.inl hc
 
 /-- A step that makes a context lose a handle is read as an event by which B sees it lose it. -/
@@ -137,6 +138,7 @@ theorem loses_read {dom : Ctx → Domain} {run : Run} {k : Nat} {c : Ctx} {cap :
 /-- A handle in a context's list right after an event stays there to `i` while B sees the context not
     lose it in between. -/
 theorem held_stays {dom : Ctx → Domain} {run : Run} {s i : Nat} {c : Ctx} {cap : Cap}
+    (hres : ∀ snap : Snap, Step.restore snap ∉ run)
     (hnl : ∀ k, s < k → k < i → ¬ (readX dom dR run).Loses c (toHandle cap) k) (hi : i ≤ run.length) :
     ∀ d, s + 1 + d ≤ i → cap ∈ ((State.empty dom dR).after (run.take (s + 1))).held c →
       cap ∈ ((State.empty dom dR).after (run.take (s + 1 + d))).held c := by
@@ -147,7 +149,7 @@ theorem held_stays {dom : Ctx → Domain} {run : Run} {s i : Nat} {c : Ctx} {cap
     intro hd h
     have hk : s + 1 + d < run.length := by omega
     rw [show s + 1 + (d + 1) = s + 1 + d + 1 from rfl, after_succ _ run hk]
-    rcases apply_held_keep _ run[s + 1 + d] (ih (by omega) h) with h' | hl
+    rcases apply_held_keep _ run[s + 1 + d] (fun snap heq => hres snap (heq ▸ List.getElem_mem hk)) (ih (by omega) h) with h' | hl
     · exact h'
     · exact (hnl _ (by omega) (by omega) (loses_read hk hl)).elim
 
@@ -188,7 +190,7 @@ theorem holds_to_held {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
         show (upd _ c true) c = true
         unfold upd
         rw [if_pos rfl]
-      obtain ⟨m, hm1, hm2, hm3⟩ := crash_between_of_ended hin (i - (k + 1)) (by omega)
+      obtain ⟨m, hm1, hm2, hm3⟩ := crash_between_of_ended (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic) hin (i - (k + 1)) (by omega)
         (by rw [show k + 1 + (i - (k + 1)) = i by omega]; exact hnend)
       have hcr := (crash_reading (dR := dR) (dom := dom)).mp hm3
       exact hnl m (hb_to_crash (by omega) hsr hcr) (hb_from_crash (by omega) hcr hir)
@@ -197,7 +199,7 @@ theorem holds_to_held {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
   have finish : ∀ cap, toHandle cap = h → cap ∈ ((State.empty dom dR).after (run.take (s + 1))).held c →
       ∃ cap, cap ∈ ((State.empty dom dR).after (run.take i)).held c ∧ toHandle cap = h := by
     intro cap hcap hin
-    have := held_stays (hnl' cap hcap) (Nat.le_of_lt hil) (i - (s + 1)) (by omega) hin
+    have := held_stays (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic) (hnl' cap hcap) (Nat.le_of_lt hil) (i - (s + 1)) (by omega) hin
     rw [show s + 1 + (i - (s + 1)) = i by omega] at this
     exact ⟨cap, this, hcap⟩
   rw [after_succ _ run hsl] at finish

@@ -100,6 +100,12 @@ theorem occursTemporal : Temporal occursX := by
     | writeBack _ => cases huses
     | glitch _ _ _ _ _ => cases huses
     | preempt _ _ _ => cases huses
+    | undRead _ => cases huses
+    | undWrite _ _ => cases huses
+    | undSet _ _ _ _ _ _ => cases huses
+    | copyOut _ => cases huses
+    | physObs _ => cases huses
+    | restore => cases huses
     | devWrite _ _ => exact (occursNoDevWrite hev).elim
     | drainDev _ => cases huses
     | flushDev _ _ _ => cases huses
@@ -428,10 +434,17 @@ theorem occursCryptoHygiene : CryptoHygiene occursX := by
     obtain ⟨rfl, rfl, rfl, rfl⟩ := uniqWrap i c key dest hi
     obtain ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩ := uniqCtEq j c' a b dur fa fb hj
     rcases hor with ⟨_, hne⟩ | ⟨_, hne⟩ <;> exact (hne rfl).elim
-  · intro i c key dest j c' hh hi hj hb _
-    obtain ⟨rfl, rfl, rfl, rfl⟩ := uniqWrap i c key dest hi
-    obtain ⟨rfl, rfl, rfl⟩ := uniqPersist j c' hh hj
-    exact absurd hb (by omega)
+  · refine ⟨?_, ?_⟩
+    · intro i c key dest j c' hh hi hj hb _
+      obtain ⟨rfl, rfl, rfl, rfl⟩ := uniqWrap i c key dest hi
+      obtain ⟨rfl, rfl, rfl⟩ := uniqPersist j c' hh hj
+      exact absurd hb (by omega)
+    · intro i hi
+      have hev2 : occursEvs[i]? = some (Ev.restore) := hi
+      have hlt : i < 100 := lt_of_lt_of_le (List.getElem?_eq_some_iff.mp hev2).1 (by
+        simp only [occursEvs, List.length_cons, List.length_nil]; omega)
+      interval_cases i <;> simp only [occursEvs, List.getElem?_cons_zero, List.getElem?_cons_succ,
+        Option.some.injEq] at hev2 <;> cases hev2
 
 theorem occursErasure : Erasure occursX (fun _ => false) := by
   refine ⟨fun i c d' _ _ _ _ w h e a dur hw hwr _ _ _ => ?_, fun i c d' _ _ _ _ w h e a dur hw hwr _ _ _ _ => ?_⟩

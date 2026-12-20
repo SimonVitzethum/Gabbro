@@ -188,6 +188,10 @@ inductive CEv where
     result of an instruction): its number to `v`
       and its handle to `cap`, which may be any handle, since a pointer is a number in a register. -/
   | glitch (c : Ctx) (pc : Nat) (r : Reg) (v : Nat) (cap : Cap)
+  /-- An undeclared party sets register/handle/IP of `c` (row 24; value labelled top); only without the row. -/
+  | undSet (c : Ctx) (pc : Nat) (r : Reg) (v : Nat) (cap : Cap) (npc : Nat)
+  /-- The host restores a snapshot of the whole running state (row 27); only without the row. -/
+  | restore (snap : Snap)
 /-- Apply an optional reference step. -/
 def applyOpt (s : State) : Option Step → State
   | none => s
@@ -248,6 +252,17 @@ inductive CStep (code : Code) (decl : Decl) (hw : Hw) : CSys → Option CEv → 
       CStep code decl hw u (some (.glitch c (u.ctl c).pc r v cap))
         ⟨u.ref, upd u.ctl c { (u.ctl c).set r v ((u.ctl c).lab r) with cap := upd (u.ctl c).cap r cap },
           u.uarch, u.timeline⟩
+  | undSet {u : CSys} {c : Ctx} {r : Reg} {v : Nat} {cap : Cap} {npc : Nat} :
+      ¬ CodeFinal decl u → hw.noUndeclaredAccess = false → decl.outside c = false →
+      u.ref.started c = true → u.ref.ended c = false → v < 2 ^ 64 → npc < 2 ^ 64 → r < 64 →
+      CStep code decl hw u (some (.undSet c (u.ctl c).pc r v cap npc))
+        ⟨u.ref, upd u.ctl c
+          { (u.ctl c).set r v (1 <<< 64) with cap := upd (u.ctl c).cap r cap, pc := npc },
+          u.uarch, u.timeline⟩
+  | restore {u : CSys} {snap : Snap} :
+      hw.noRestore = false →
+      CStep code decl hw u (some (.restore snap))
+        ⟨(Step.restore snap).apply u.ref, snap.ctl, snap.uarch, u.timeline⟩
 /-- The reference steps an event emits: an instruction its step, if any, then its tick and then its touch of the timing
 cell; an outside step itself; a transient run
     and a touch of the outside their timing step; a fault of a register its step, which B reads as an event of the
@@ -258,6 +273,8 @@ def CEv.emit : Option CEv → List Step
   | some (.spec c pc n cell w sc ds) => [.spec c pc n cell w sc ds]
   | some (.noise cell w) => [.noise cell w]
   | some (.glitch c pc r v cap) => [.glitch c pc r v cap]
+  | some (.undSet c pc r v cap npc) => [.undReg c pc r v cap npc]
+  | some (.restore snap) => [.restore snap]
   | none => []
 /-- The start of a code run: the empty reference state and every context at its entry. -/
 def codeInit (code : Code) (dom : Ctx → Domain) (dur : Option (Nat × Nat) := none) : CSys :=

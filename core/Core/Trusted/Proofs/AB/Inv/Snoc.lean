@@ -70,6 +70,7 @@ theorem updatesIn_snoc {evs : List Ev} {e : Ev} (hcov : CovInv evs) {u : Nat} (h
     rw [he] at hz
     cases x with
     | access => rfl
+    | undWrite l' v => rfl
     | _ => exact hz
 
 theorem persistsIn_snoc {evs : List Ev} {e : Ev} (hcov : CovInv evs) {u : Nat} (hu : u < evs.length) (l : Loc) :

@@ -205,6 +205,8 @@ def cryptoHygienicAt (s : State) : Step → Prop
         ∃ dcap, Usable s c dcap ∧ dcap.loc = dest ∧ dcap.write = true
   | .ctEq _ a b _ => (∀ cell, s.cells a.loc = some cell → cell.kind ≠ .key) ∧
       (∀ cell, s.cells b.loc = some cell → cell.kind ≠ .key)
+  /- Row 27: a restore rewinds the key bookkeeping, so the run is never hygienic. -/
+  | .restore _ => False
   | _ => True
 /-- In the state `s` before it, the step makes word `l` and its durable contents agree again: a write of `l`, an
 allocation covering `l` that does not keep its

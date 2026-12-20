@@ -54,12 +54,13 @@ theorem cellSizeIn_of_unique {h : Handle} {sz : Nat} :
         by have := huniq (i + 1) c' sz' o' lb' k' pu' du' ly' shp hi; omega
 
 /-- The extent of the cell of a usable handle among the events read so far is the extent A uses. -/
-theorem cellSize_usable (dom : Ctx → Domain) (run : Run) {n : Nat} (hn : n ≤ run.length) {c : Ctx} {via : Cap}
+theorem cellSize_usable (dom : Ctx → Domain) (run : Run) {n : Nat} (hn : n ≤ run.length)
+    (hres : ∀ snap : Snap, .restore snap ∉ run) {c : Ctx} {via : Cap}
     (hu : Usable ((State.empty dom dR).after (run.take n)) c via) :
     cellSizeIn (readRun (State.empty dom dR) [] (run.take n)) (toHandle via) =
       some (capSize ((State.empty dom dR).after (run.take n)) via) := by
   obtain ⟨_, cell, hcell, _, hgen⟩ := hu
-  obtain ⟨a, c', o, k, p, du, shp, han, ha⟩ := cells_created dom run n hn via.loc cell hcell
+  obtain ⟨a, c', o, k, p, du, shp, han, ha⟩ := cells_created dom run hres n hn via.loc cell hcell
   have hcap : capSize ((State.empty dom dR).after (run.take n)) via = cell.size := by
     unfold capSize
     rw [hcell]
@@ -76,12 +77,34 @@ theorem cellSize_usable (dom : Ctx → Domain) (run : Run) {n : Nat} (hn : n ≤
   rw [← reading_get_prefix (State.empty dom dR) run hil hn] at hi
   by_cases hia : i = a
   · exact hia
-  · exact (reading_freshGen (dR := dR) (State.empty dom dR) run dom i a c₂ c' via.loc sz' cell.size via.gen o' o lb' cell.label
+  · exact (reading_freshGen (dR := dR) (State.empty dom dR) run dom hres i a c₂ c' via.loc sz' cell.size via.gen o' o lb' cell.label
       k' k pu' p du' du ly' cell.layout shp' shp hia hi (by show (readRun (State.empty dom dR) [] run)[a]? = _; rw [ha, hgen])).elim
+
+/-- A crypto-hygienic run contains no restore step: a restore is never hygienic. -/
+theorem not_mem_restore_of_cryptoHygienic {init : State} {run : Run}
+    (h : CryptoHygienic init run) (snap : Snap) : .restore snap ∉ run := by
+  intro hmem
+  obtain ⟨k, hk⟩ := List.mem_iff_getElem?.mp hmem
+  obtain ⟨hklt, heq⟩ := List.getElem?_eq_some_iff.mp hk
+  have hstep := allSteps_at h.1 hklt
+  rw [heq] at hstep
+  exact hstep
+
+/-- A memory-safe run contains no undeclared write: such a step is never memory-safe. -/
+theorem not_mem_undWrite_of_memorySafe {init : State} {run : Run}
+    (h : MemorySafe init run) (l : Loc) (v : Nat) : .undWrite l v ∉ run := by
+  intro hmem
+  obtain ⟨k, hk⟩ := List.mem_iff_getElem?.mp hmem
+  obtain ⟨hklt, heq⟩ := List.getElem?_eq_some_iff.mp hk
+  have hstep := allSteps_at h hklt
+  rw [heq] at hstep
+  exact hstep
 
 /-- At every point of a memory-safe run of A the words and their durable contents follow the updates of the
     reading. -/
-theorem vis_run (dom : Ctx → Domain) (run : Run) (hms : MemorySafe (State.empty dom dR) run) :
+theorem vis_run (dom : Ctx → Domain) (run : Run) (hms : MemorySafe (State.empty dom dR) run)
+    (hres : ∀ snap : Snap, .restore snap ∉ run)
+    (huw : ∀ l v, .undWrite l v ∉ run) :
     ∀ n, n ≤ run.length → VisInv ((State.empty dom dR).after (run.take n)) (readRun (State.empty dom dR) [] (run.take n)) ∧
       CovInv (readRun (State.empty dom dR) [] (run.take n)) := by
   intro n
@@ -100,20 +123,26 @@ theorem vis_run (dom : Ctx → Domain) (run : Run) (hms : MemorySafe (State.empt
       intro c via hr
       have hms' := allSteps_at hms hnl
       rcases hr with hr | hr <;> rw [hr] at hms'
-      · exact cellSize_usable dom run (by omega) hms'.1
-      · exact cellSize_usable dom run (by omega) hms'
+      · exact cellSize_usable dom run (by omega) hres hms'.1
+      · exact cellSize_usable dom run (by omega) hres hms'
     have hms'' := allSteps_at hms hnl
     have hdev : ∀ l, run[n] = .drainDev l →
         ∃ c via ev, (c, via, ev) ∈ ((State.empty dom dR).after (run.take n)).devPending ∧ ev.loc = l := by
       intro l hl
       rw [hl] at hms''
-      obtain ⟨c, via, ev, hmem, hloc, -⟩ := hms''
-      exact ⟨c, via, ev, List.mem_of_find?_eq_some hmem, hloc⟩
+      obtain ⟨c, via, ev, hfind, hloc, -, -⟩ := hms''
+      exact ⟨c, via, ev, List.mem_of_find?_eq_some hfind, hloc⟩
     have hdevw : ∀ c via ev, run[n] = .devWrite c via ev → ev.kind = .write := by
       intro c via ev hl
       rw [hl] at hms''
       exact hms''.1
     rw [after_succ _ run hnl, take_succ_get hnl, readRun_snoc]
-    exact ⟨visInv_step run[n] hv hcov hcell hdev hdevw, covInv_step run[n] hcov hcell⟩
+    have hmemn : run[n] ∈ run := List.getElem_mem hnl
+    have hresn : ∀ snap : Snap, run[n] ≠ .restore snap :=
+      fun snap heq => hres snap (heq ▸ hmemn)
+    have huwn : ∀ l v, run[n] ≠ .undWrite l v :=
+      fun l v heq => huw l v (heq ▸ hmemn)
+    exact ⟨visInv_step run[n] hv hcov hcell hdev hdevw hresn huwn,
+      covInv_step run[n] hcov hcell⟩
 
 end Gabbro.Core.AB

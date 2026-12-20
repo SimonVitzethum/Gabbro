@@ -61,7 +61,7 @@ theorem usable_of_use {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
   | revoke c v => cases hu; exact hs
   | grant c d cap' a => cases hu; exact hc
   | share c d cap' => cases hu; exact hc
-  | devWrite c v ev => cases hu; exact hs.2.1
+  | devWrite c via ev => cases hu; exact hs.2.1
   | _ => cases hu
 
 /-- B finds the handle a step of A uses held by the step's context. -/
@@ -69,7 +69,7 @@ theorem holds_of_use {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} 
     {k : Nat} {r : Step} {cap : Cap} (h : run[k]? = some r) (hu : r.capUsed = some cap) :
     (readX dom dR run).Holds r.ctx (toHandle cap) k := by
   have hk : k < run.length := (List.getElem?_eq_some_iff.mp h).1
-  obtain ⟨g, hg, hgive, hnone⟩ := held_inv dom run dom k (Nat.le_of_lt hk) r.ctx cap (usable_of_use hR h hu).1
+  obtain ⟨g, hg, hgive, hnone⟩ := held_inv dom run dom (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic) k (Nat.le_of_lt hk) r.ctx cap (usable_of_use hR h hu).1
     (notEnded_of_use hR h hu)
   have hhw : (readStep ((State.empty dom dR).after (run.take k)) (readRun (State.empty dom dR) [] (run.take k)) r).ofHw =
       false := by
@@ -138,7 +138,7 @@ theorem created_preempt {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Ru
   | _ s ih =>
   intro hsn c₀ c'' cap _shp hrs hcap
   have hsl : s < run.length := (List.getElem?_eq_some_iff.mp hrs).1
-  obtain ⟨g, hgs, hgive, hnone⟩ := held_inv' dom run dom s (Nat.le_of_lt hsl) c'' cap hcap
+  obtain ⟨g, hgs, hgive, hnone⟩ := held_inv' dom run dom (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic) s (Nat.le_of_lt hsl) c'' cap hcap
   have hes := reading_at_step (s₀ := State.empty dom dR) hrs
   have hsw : ∀ e, (readX dom dR run).event g = some e → (e.ctx = c'' ∧ e.ofHw = false) →
       Hb (readX dom dR run) g s := fun e he hc =>
@@ -239,7 +239,7 @@ theorem noCrash_of_live {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Ru
   have hge : GenAtLeast base cell.gen ((State.empty dom dR).after (run.take (a + 1))) :=
     ⟨cell0, hc0, Nat.le_of_eq hg0.symm⟩
   obtain ⟨cellk, hck, hgk⟩ := after_take_mono (Q := GenAtLeast base cell.gen)
-    (fun s r h => apply_genAtLeast s r h) _ run (by omega : a + 1 ≤ kc) hge
+    (fun s r hr h => apply_genAtLeast s r hr h) _ run (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic) (by omega : a + 1 ≤ kc) hge
   have hrk := (crash_reading (dR := dR) (dom := dom)).mpr hkc
   have hkcl : kc < run.length := (List.getElem?_eq_some_iff.mp hrk).1
   have hrk' : run[kc] = .crash := by
@@ -248,7 +248,7 @@ theorem noCrash_of_live {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Ru
   have hdead : Dead base cell.gen ((State.empty dom dR).after (run.take (kc + 1))) := by
     rw [after_succ _ run hkcl, hrk']
     exact ⟨{ cellk with state := .freed }, by rw [apply_crash_cells, hck]; rfl, hgk, fun _ h => by cases h⟩
-  have hd := dead_stays _ run hdead (k - (kc + 1)) (by omega)
+  have hd := dead_stays _ run hdead (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic) (k - (kc + 1)) (by omega)
   rw [show kc + 1 + (k - (kc + 1)) = k by omega, Dead, hcell] at hd
   obtain ⟨cell', hc', _, hnl⟩ := hd
   cases hc'
@@ -275,7 +275,7 @@ theorem live_of_use {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (
   have hnc := noCrash_of_use hR h hu hcr
   refine ⟨a, size, o, lb, kd, p, hcr, hb, hnc, fun f hf => ?_⟩
   rcases Nat.lt_trichotomy f k with hlt | heq | hgt
-  · exact (noEnds dom run hR.guar.memorySafe (Nat.le_of_lt hk) hcell hgen.symm hlive f hlt hf).elim
+  · exact (noEnds dom run hR.guar.memorySafe (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic) (Nat.le_of_lt hk) hcell hgen.symm hlive f hlt hf).elim
   · exact Or.inl heq
   · right
     obtain ⟨hfl, c', via, hb', hg', hr'⟩ := ends_step hf
@@ -290,11 +290,13 @@ theorem live_of_use {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (
 /-- Every access of the reading of a memory-safe run goes to a slot its cell declares, with its type and
     width. -/
 theorem agree_typed {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
-    (hR : RunOk decl hw dom dR run) :
+    (hR : RunOk decl hw dom dR run) (hres : ∀ snap : Snap, .restore snap ∉ run) :
     Typed (readX dom dR run) := by
   have h : MemorySafe (State.empty dom dR) run := hR.guar.memorySafe
   refine ⟨?_, fun i c hd d shp he => ?_, fun i c hd he => ?_,
-    fun i c base size gen owner label kind purpose du ly shp he b n hdr => ?_, ?_, ?_⟩
+    fun i c base size gen owner label kind purpose du ly shp he b n hdr => ?_,
+    fun i l v he => ?_, fun i l v he => ?_, fun i c pc r v hh npc he => ?_,
+    fun i l v he => ?_, fun i l v he => ?_, ?_, ?_⟩
   rotate_left
   · obtain ⟨hk, hstep⟩ := reading_at (he : (readRun (State.empty dom dR) [] run)[i]? = _)
     have hms := allSteps_at h hk
@@ -308,7 +310,7 @@ theorem agree_typed {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
       · exact Or.inl hw
       · obtain ⟨cell, hcell, hlive, hgen⟩ := hms.1.2
         obtain ⟨a, size, owner, label, kind, purpose, dur, ly, shpA, ha, hev⟩ :=
-          creator_reading_alloc (by omega) hcr ⟨cell, hcell, hgen.symm, hlive⟩
+          creator_reading_alloc hres (by omega) hcr ⟨cell, hcell, hgen.symm, hlive⟩
         have hevi : (readX dom dR run).event i = some (.free c (toHandle via) d shp) := by
           show (readRun (State.empty dom dR) [] run)[i]? = _
           rw [reading_at_step hri, readStep_free]
@@ -334,7 +336,49 @@ theorem agree_typed {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
       injection hstep with _ hb0 hs0
       subst hb0
       subst hs0
-      exact hms.2.2.2.2.2.2 b n (by rw [empty_after_durRegion]; exact hdr)
+      exact hms.2.2.2.2.2.2 b n (by
+        rw [empty_after_durRegion _ _ _ (fun snap hmem => hres snap (List.mem_of_mem_take hmem))]
+        exact hdr)
+    | _ => cases hstep
+  · obtain ⟨hk, hstep⟩ := reading_at he
+    have hms := allSteps_at h hk
+    generalize run[i] = r at hstep hms
+    cases r with
+    | undRead l' =>
+      cases hstep
+      exact False.elim hms
+    | _ => cases hstep
+  · obtain ⟨hk, hstep⟩ := reading_at he
+    have hms := allSteps_at h hk
+    generalize run[i] = r at hstep hms
+    cases r with
+    | undWrite l' v' =>
+      cases hstep
+      exact False.elim hms
+    | _ => cases hstep
+  · obtain ⟨hk, hstep⟩ := reading_at he
+    have hms := allSteps_at h hk
+    generalize run[i] = r at hstep hms
+    cases r with
+    | undReg c' pc' r' v' cap' npc' =>
+      cases hstep
+      exact False.elim hms
+    | _ => cases hstep
+  · obtain ⟨hk, hstep⟩ := reading_at he
+    have hms := allSteps_at h hk
+    generalize run[i] = r at hstep hms
+    cases r with
+    | copyOut l' =>
+      cases hstep
+      exact False.elim hms
+    | _ => cases hstep
+  · obtain ⟨hk, hstep⟩ := reading_at he
+    have hms := allSteps_at h hk
+    generalize run[i] = r at hstep hms
+    cases r with
+    | physObs l' =>
+      cases hstep
+      exact False.elim hms
     | _ => cases hstep
   · intro i hd e he
     obtain ⟨hk, hstep⟩ := reading_at (he : (readRun (State.empty dom dR) [] run)[i]? = _)
@@ -346,7 +390,7 @@ theorem agree_typed {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
       obtain ⟨_, ⟨_, cell, hcell, _, hgen⟩, _, cell', hcell', hlo, hhi, _, hly, hexec, hfit⟩ := hms
       rw [hcell] at hcell'
       cases hcell'
-      obtain ⟨n, c', du, shp', hnlt, hev⟩ := cells_created_kind dom run i (Nat.le_of_lt hk) via.loc cell hcell
+      obtain ⟨n, c', du, shp', hnlt, hev⟩ := cells_created_kind dom run hres i (Nat.le_of_lt hk) via.loc cell hcell
       have hposw : ∀ off ty w, off < cell.size → cell.layout off = some (ty, w) → 0 < w := by
         obtain ⟨hnl, hsn⟩ := reading_at hev
         have hmsn := allSteps_at h hnl
@@ -391,7 +435,7 @@ theorem agree_typed {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
     obtain ⟨⟨_, cell, hcell, _, hgen⟩, _, cell', hcell', hlo, hhi, _, hly, hexec, hfit⟩ := hms
     rw [hcell] at hcell'
     cases hcell'
-    obtain ⟨n, c', du, shp', hnlt, hev⟩ := cells_created_kind dom run i (Nat.le_of_lt hk) via.loc cell hcell
+    obtain ⟨n, c', du, shp', hnlt, hev⟩ := cells_created_kind dom run hres i (Nat.le_of_lt hk) via.loc cell hcell
     have hposw : ∀ off ty w, off < cell.size → cell.layout off = some (ty, w) → 0 < w := by
       obtain ⟨hnl, hsn⟩ := reading_at hev
       have hmsn := allSteps_at h hnl

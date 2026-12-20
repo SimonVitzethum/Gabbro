@@ -240,6 +240,7 @@ def setsIn (evs : List Ev) (l : Nat) (e : Option Ev) : Bool := zeroesIn evs l e 
 def updatesIn (evs : List Ev) (l : Nat) : Option Ev → Bool
   | some (.access _ e _ _) => e.kind.writes && decide (e.loc = l)
   | some (.devWrite _ _) => false
+  | some (.undWrite l' _) => decide (l' = l)
   | e => setsIn evs l e
 /-- The event `e` makes the word `l` durable: a persist of a cell that covers it. -/
 def persistsIn (evs : List Ev) (l : Nat) : Option Ev → Bool

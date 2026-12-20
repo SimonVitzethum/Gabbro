@@ -25,7 +25,9 @@ theorem emitted_block {code : Code} {decl : Decl} {hw : Hw} :
       (∃ c d _rd, r = .tick c d _rd ∧ ∃ cl w, (emitted CEv.emit es)[i + 1]? = some (.touch c cl w)) ∨
       (∃ c cl w, r = .touch c cl w) ∨ (∃ c pc n cl w sc ds, r = .spec c pc n cl w sc ds) ∨ (∃ cl w, r = .noise cl w) ∨
       (∃ c pc rg v cap, r = .glitch c pc rg v cap) ∨ (∃ s, OutsideStep decl hw hw.confined hw.faults hw.crashes s r) ∨
-      ∃ d _rd, (emitted CEv.emit es)[i + 1]? = some (.tick r.ctx d _rd) := by
+      (∃ d _rd, (emitted CEv.emit es)[i + 1]? = some (.tick r.ctx d _rd)) ∨
+      (∃ c pc rg v cap npc, r = .undReg c pc rg v cap npc) ∨
+      (∃ snap : Snap, r = .restore snap) := by
   intro u es v h
   induction h with
   | refl =>
@@ -60,8 +62,8 @@ theorem emitted_block {code : Code} {decl : Decl} {hw : Hw} :
           · simp only [CEv.emit, Option.toList, List.cons_append, List.nil_append, List.getElem?_cons_zero,
               Option.some.injEq] at hr
             subst hr
-            refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
-              ⟨hw.dur ins (s.uarch (hw.timingCell (s.ref.dom c))) (ctlView (s.ctl c) ins), ins.readsArrival, ?_⟩)))))
+            refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl
+              ⟨hw.dur ins (s.uarch (hw.timingCell (s.ref.dom c))) (ctlView (s.ctl c) ins), ins.readsArrival, ?_⟩))))))
             rw [(exec_ctx hx).1]
             rfl
           · simp only [CEv.emit, Option.toList, List.cons_append, List.nil_append, List.getElem?_cons_succ,
@@ -100,6 +102,20 @@ theorem emitted_block {code : Code} {decl : Decl} {hw : Hw} :
         simp only [CEv.emit, List.cons_append, List.nil_append, List.getElem?_cons_zero, Option.some.injEq] at hr
         subst hr
         exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨_, _, _, _, _, rfl⟩))))
+      | undSet =>
+        obtain rfl : i = 0 := by
+          simp only [CEv.emit, List.length_cons, List.length_nil] at hi
+          omega
+        simp only [CEv.emit, List.cons_append, List.nil_append, List.getElem?_cons_zero, Option.some.injEq] at hr
+        subst hr
+        exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨_, _, _, _, _, _, rfl⟩)))))))
+      | restore =>
+        obtain rfl : i = 0 := by
+          simp only [CEv.emit, List.length_cons, List.length_nil] at hi
+          omega
+        simp only [CEv.emit, List.cons_append, List.nil_append, List.getElem?_cons_zero, Option.some.injEq] at hr
+        subst hr
+        exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨_, rfl⟩)))))))
     · have hsh : ∀ k, (CEv.emit e ++ emitted CEv.emit es)[(CEv.emit e).length + k]? = (emitted CEv.emit es)[k]? :=
         fun k => by
           rw [List.getElem?_append_right (Nat.le_add_right _ _), Nat.add_sub_cancel_left]
@@ -118,7 +134,8 @@ theorem reading_between {code : Code} {decl : Decl} {hw : Hw} {dom : Ctx → Dom
       ∀ p ∈ evsFrom (readX dom dR (emitted CEv.emit es)) c 0, p.1 < j →
       (∀ q ∈ evsFrom (readX dom dR (emitted CEv.emit es)) c 0, p.1 < q.1 → q.1 < j → ∃ m, q.2 = .recv c m) →
       (∃ m, p.2 = .recv c m) ∨ p.2 = .crash ∨ (∃ cell w, p.2 = .touch c cell w) ∨
-      (∃ pc n cell w sc ds, p.2 = .spec c pc n cell w sc ds) ∨ ∃ pc r v h, p.2 = .glitch c pc r v h := by
+      (∃ pc n cell w sc ds, p.2 = .spec c pc n cell w sc ds) ∨ (∃ pc r v h, p.2 = .glitch c pc r v h) ∨
+      ∃ pc r v h npc, p.2 = .undSet c pc r v h npc := by
   have hblk := emitted_block hreach
   generalize emitted CEv.emit es = run at hR hblk ⊢
   intro j c₀ hs shp hj p hp hpj hlast
@@ -155,7 +172,7 @@ theorem reading_between {code : Code} {decl : Decl} {hw : Hw} {dom : Ctx → Dom
   rw [hep] at hofHw
   rcases hblk p.1 run[p.1] (List.getElem?_eq_getElem hpl) with
     ⟨c', d, _rd, hr, cl, w, hn⟩ | ⟨c', cl, w, hr⟩ | ⟨c', pc, n, cl, w, sc, ds, hr⟩ | ⟨cl, w, hr⟩ |
-    ⟨c', pc, rg, v, cap, hr⟩ | ⟨s, ho⟩ | ⟨d, _rd, hn⟩
+    ⟨c', pc, rg, v, cap, hr⟩ | ⟨s, ho⟩ | ⟨d, _rd, hn⟩ | ⟨c', pc, rg, v, cap, npc, hr⟩ | ⟨snap, hr⟩
   · exfalso
     have hc' : c' = c := by rw [hr] at hctx; exact hctx
     subst hc'
@@ -175,7 +192,7 @@ theorem reading_between {code : Code} {decl : Decl} {hw : Hw} {dom : Ctx → Dom
   · have hc' : c' = c := by rw [hr] at hctx; exact hctx
     subst hc'
     rw [hr] at hep
-    exact Or.inr (Or.inr (Or.inr (Or.inr ⟨pc, rg, v, toHandle cap, hep⟩)))
+    exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨pc, rg, v, toHandle cap, hep⟩))))
   · cases hr : run[p.1] with
     | recv c'' m =>
       rw [hr] at hctx hep
@@ -229,6 +246,24 @@ theorem reading_between {code : Code} {decl : Decl} {hw : Hw} {dom : Ctx → Dom
       have h1 : decl.outside o = true := ho
       rw [show o = c from hctx, hc] at h1
       cases h1
+    | undRead l =>
+      rw [hr] at hofHw
+      cases hofHw
+    | undWrite l v =>
+      rw [hr] at hofHw
+      cases hofHw
+    | undReg c' pc' rg v cap npc =>
+      rw [hr] at ho
+      exact (ho : False).elim
+    | copyOut l =>
+      rw [hr] at hofHw
+      cases hofHw
+    | physObs l =>
+      rw [hr] at hofHw
+      cases hofHw
+    | restore snap =>
+      rw [hr] at hofHw
+      cases hofHw
     | _ =>
       rw [hr] at ho
       exact (ho : False).elim
@@ -237,5 +272,12 @@ theorem reading_between {code : Code} {decl : Decl} {hw : Hw} {dom : Ctx → Dom
     have hk := (List.getElem?_eq_some_iff.mp hn).1
     exact hno (p.1 + 1) (.tick c d _rd) (by omega) (hnext _ hn fun _ _ _ h => by cases h)
       (readX_at hk (List.getElem?_eq_some_iff.mp hn).2) rfl rfl fun _ h => by cases h
+
+  · have hc' : c' = c := by rw [hr] at hctx; exact hctx
+    subst hc'
+    rw [hr] at hep
+    exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨pc, rg, v, toHandle cap, npc, hep⟩))))
+  · rw [hr] at hofHw
+    cases hofHw
 
 end Gabbro.Core.AB

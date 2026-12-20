@@ -184,6 +184,12 @@ inductive Upto (x : Execution) (code : Code) (hw : Hw) (c : Ctx) (t₀ : TCtl) :
       evsFrom x c (τs + 1 + 1 + 1) = L ++ evsFrom x c τ →
       (∀ p ∈ L, ∃ m, p.2 = .recv c m) →
       τ < x.size → x.event τ = some .crash → RestartTCtlOk code c t' → Upto x code hw c t₀ (τ + 1) t'
+  /-- An undeclared party sets a register from outside (row 24), as in `Thread.undSet` (label top). -/
+  | undSet {τ : Nat} {t : TCtl} {r : Reg} {v : Nat} {h : Handle} {npc : Nat} :
+      Upto x code hw c t₀ τ t → hw.noUndeclaredAccess = false → t.owed = none → τ < x.size →
+      x.event τ = some (.undSet c t.pc r v h npc) →
+      Upto x code hw c t₀ (τ + 1)
+        { t.put r v (1 <<< 64) with cap := fun q => if q = r then h else t.cap q, pc := npc }
 
 /-- The tail after a stop: its tick and touch, then answers. -/
 theorem stopTail_build {x : Execution} {hw : Hw} {c : Ctx} {dm τs : Nat} {t : TCtl} {L : List (Nat × Ev)}
@@ -295,6 +301,11 @@ theorem upto_thread {x : Execution} {code : Code} {hw : Hw} {c : Ctx} {t₀ t : 
     rw [evsFrom_mine (c := c) (by omega) hend rfl rfl, evsFrom_mine (c := c) (by omega) htick rfl rfl,
       evsFrom_mine (c := c) hsz htouch rfl rfl, hsplit, evsFrom_crash hτ hev]
     exact Thread.stopCrash dm hown hins hdm (stopTail_build hL) hr ht
+  | undSet _ hg hown hτ he ih =>
+    intro ht
+    apply ih
+    rw [evsFrom_mine (c := c) hτ he rfl rfl]
+    exact Thread.undSet hg hown ht
 
 /-- After a stop only answers of the context follow. -/
 theorem stopped_recv {x : Execution} {c : Ctx} (hdom : ∀ i, (x.event i).isSome = true ↔ i < x.size)

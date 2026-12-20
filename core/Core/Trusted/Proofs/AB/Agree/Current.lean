@@ -29,7 +29,7 @@ theorem cite_current {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} 
   have hnr : newestReceived ((State.empty dom dR).after (run.take i)) c msg.qid = some msg := hnew
   have hrf : RecvFacts run i c msg.qid (some msg) := by
     rw [← hnr]
-    exact recv_facts (dR := dR) dom run i (Nat.le_of_lt hi) c msg.qid
+    exact recv_facts (dR := dR) dom run (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic) i (Nat.le_of_lt hi) c msg.qid
   obtain ⟨_, j, hj, hrj, hnoj, hmax⟩ := hrf
   have hjp : (readRun (State.empty dom dR) [] (run.take i))[j]? = some (.recv c (toMessage msg)) := by
     rw [← reading_get_prefix _ run hj (Nat.le_of_lt hi)]
@@ -130,7 +130,7 @@ theorem agree_askProvenance {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run 
       c₀ = c ∧ a < i ∧ ∃ q, (readX dom dR run).event q = some (.ask c m.qid) ∧ Hb (readX dom dR run) q a ∧
         ¬ (readX dom dR run).CrashBetween q a ∧ ¬ (readX dom dR run).CrashBetween a i := by
     intro c₀ msg hp ha
-    obtain ⟨q, hq, hb, hae, hqa, hai, hnc⟩ := cite_asked hk hp ha
+    obtain ⟨q, hq, hb, hae, hqa, hai, hnc⟩ := cite_asked hk (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic) hp ha
     rw [hrecv] at hae
     cases hae
     refine ⟨rfl, hai, q, hq, hb, ?_, ?_⟩

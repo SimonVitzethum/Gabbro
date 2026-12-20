@@ -128,10 +128,13 @@ def CryptoHygiene : Prop :=
     tr[j]? = some (s, SEv.outsideRead party ad) → i < j →
     dest ≤ ad → ad < dest + 8 →
     ∃ m, i < m ∧ m < j ∧ ¬ CrashBetween tr m j ∧ WrapHealed tr img i m dest none) ∧
-  (∀ i key dest j s k n args r ps to base size w, tr.op img i = some (.wrap key dest) →
+  ((∀ i key dest j s k n args r ps to base size w, tr.op img i = some (.wrap key dest) →
     tr[j]? = some (s, SEv.call k n args r ps) → img.io.grants n args = some (to, base, size, w) →
     i < j → base < dest + 8 → dest < base + size →
-    ∃ m, i < m ∧ m < j ∧ ¬ CrashBetween tr m j ∧ WrapHealed tr img i m dest none)
+    ∃ m, i < m ∧ m < j ∧ ¬ CrashBetween tr m j ∧ WrapHealed tr img i m dest none) ∧
+    /- A restore (row 27) rewinds the host history and the key bookkeeping with it: a key the
+      snapshot had not used may be used again, so a run with a restore is never hygienic. -/
+  (∀ (i : Nat) (s : SState), tr[i]? ≠ some (s, SEv.restore)))
 
 /-- The instructions, system calls and flushes of thread `k` strictly between `i` and `j`. -/
 def stepsOf (k i j : Nat) : Nat := ((List.range (j - (i + 1))).filter fun m => tr.thread (i + 1 + m) == some k).length

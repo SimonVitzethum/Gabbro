@@ -62,7 +62,8 @@ theorem view_rel {evs : List Ev} {c : Ctx} {τ : Nat} {l : Ctl} {t : TCtl}
 def Dead (base g : Nat) (s : State) : Prop :=
   ∃ cell, s.cells base = some cell ∧ g ≤ cell.gen ∧ (cell.gen = g → cell.state ≠ .live)
 
-theorem apply_dead {base g : Nat} (s : State) (r : Step) (h : Dead base g s) : Dead base g (Step.apply s r) := by
+theorem apply_dead {base g : Nat} (s : State) (r : Step) (hr : ∀ snap : Snap, r ≠ .restore snap)
+    (h : Dead base g s) : Dead base g (Step.apply s r) := by
   obtain ⟨cell, hc, hg, hl⟩ := h
   cases ht : touchesCells r with
   | false => exact ⟨cell, by rw [apply_cells_other s r ht]; exact hc, hg, hl⟩
@@ -110,9 +111,11 @@ theorem apply_dead {base g : Nat} (s : State) (r : Step) (h : Dead base g s) : D
       unfold Dead
       rw [apply_crash_cells, hc]
       exact ⟨_, rfl, hg, fun _ h => by cases h⟩
+    | restore snap => exact absurd rfl (hr snap)
     | _ => cases ht
 
-theorem dead_stays (s₀ : State) (run : Run) {base g a : Nat} (h0 : Dead base g (s₀.after (run.take a))) :
+theorem dead_stays (s₀ : State) (run : Run) {base g a : Nat} (h0 : Dead base g (s₀.after (run.take a)))
+    (hres : ∀ snap : Snap, .restore snap ∉ run) :
     ∀ k, a + k ≤ run.length → Dead base g (s₀.after (run.take (a + k))) := by
   intro k
   induction k with
@@ -120,7 +123,7 @@ theorem dead_stays (s₀ : State) (run : Run) {base g a : Nat} (h0 : Dead base g
   | succ k ih =>
     intro hk
     rw [← Nat.add_assoc, after_succ _ run (by omega)]
-    exact apply_dead _ _ (ih (by omega))
+    exact apply_dead _ _ (fun snap heq => hres snap (heq ▸ List.getElem_mem (show a + k < run.length by omega))) (ih (by omega))
 
 /-- The step `r` ends the cell `(base, g)` in the reading. -/
 theorem ends_step {dom : Ctx → Domain} {run : Run} {f base g : Nat} (h : (readX dom dR run).Ends f base g) :
@@ -149,7 +152,8 @@ theorem ends_step {dom : Ctx → Domain} {run : Run} {f base g : Nat} (h : (read
     | _ => rw [hr] at hstep; simp only [readStep] at hstep; cases hstep
 
 /-- A cell live in generation `g` at point `τ` of a memory-safe run did not end in that generation before. -/
-theorem noEnds (dom : Ctx → Domain) (run : Run) (hms : MemorySafe (State.empty dom dR) run) {τ : Nat}
+theorem noEnds (dom : Ctx → Domain) (run : Run) (hms : MemorySafe (State.empty dom dR) run)
+    (hres : ∀ snap : Snap, .restore snap ∉ run) {τ : Nat}
     (hτ : τ ≤ run.length) {base g : Nat} {cell : Cell}
     (hc : ((State.empty dom dR).after (run.take τ)).cells base = some cell) (hg : cell.gen = g)
     (hl : cell.state = .live) : ∀ f, f < τ → ¬ (readX dom dR run).Ends f base g := by
@@ -169,7 +173,7 @@ theorem noEnds (dom : Ctx → Domain) (run : Run) (hms : MemorySafe (State.empty
     · obtain ⟨_, cell', hc', hl', hg'⟩ := hsafe
       exact ⟨{ cell' with state := .quarantined }, by rw [apply_revoke_cells, if_pos rfl, hc']; try rfl,
         Nat.le_of_eq hg', fun _ h => by cases h⟩
-  have hd := dead_stays _ run hdead (τ - (f + 1)) (by omega)
+  have hd := dead_stays _ run hdead hres (τ - (f + 1)) (by omega)
   rw [show f + 1 + (τ - (f + 1)) = τ by omega, Dead, hc] at hd
   obtain ⟨cell', hc', _, hnl⟩ := hd
   cases hc'
@@ -226,10 +230,27 @@ theorem sim_transient {decl : Decl} {code : Code} {hw : Hw} {dom : Ctx → Domai
     obtain ⟨rfl, rfl, hv, rfl⟩ := hg
     have hjτ : j < τ := bypassAt_lt _ τ _ (List.mem_of_getElem? hp)
     have hjl : j ≤ run.length := by omega
-    obtain ⟨hvis, _⟩ := vis_run (dR := dR) dom run hR.guar.memorySafe j hjl
+    obtain ⟨hvis, _⟩ := vis_run (dR := dR) dom run hR.guar.memorySafe (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic) (not_mem_undWrite_of_memorySafe hR.guar.memorySafe) j hjl
+    have huw : ∀ (l v i : Nat), (readRun (State.empty dom dR) [] (run.take j))[i]? ≠
+        some (Ev.undWrite l v) := by
+      intro l v i hi
+      obtain ⟨hk, hread⟩ := reading_at hi
+      have hmem : (run.take j)[i]'hk ∈ run := List.mem_of_mem_take (List.getElem_mem hk)
+      cases hst : (run.take j)[i]'hk with
+      | undWrite l'' v'' =>
+        rw [hst] at hread hmem
+        dsimp only [readStep] at hread
+        injection hread with h1 h2
+        subst h1
+        subst h2
+        exact not_mem_undWrite_of_memorySafe hR.guar.memorySafe l v hmem
+      | _ =>
+        rw [hst] at hread
+        dsimp only [readStep] at hread
+        cases hread
     have hrv := readValue_vis (dR := dR) (domB := dom) (evs := readRun (State.empty dom dR) [] run) hvis
-      (fun k hk => (reading_get_prefix _ run hk hjl).symm) (readRun_take_length _ run hjl) l''
-    rw [empty_after_durRegion, ← upTo_readX (dR := dR) dom run hjl, hv] at hrv
+      (fun k hk => (reading_get_prefix _ run hk hjl).symm) (readRun_take_length _ run hjl) huw l''
+    rw [empty_after_durRegion _ _ _ (fun snap hmem => not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic snap (List.mem_of_mem_take hmem)), ← upTo_readX (dR := dR) dom run hjl, hv] at hrv
     have hloc : l.addr k off = t.addr k off := by
       show wrapLoc ((l.cap k).loc + l.reg off) = wrapLoc ((t.cap k).base + t.reg off)
       rw [hrel.reg, ← hrel.cap k]
@@ -321,10 +342,27 @@ theorem sim_transient {decl : Decl} {code : Code} {hw : Hw} {dom : Ctx → Domai
     intro t hrel
     have hins' : code.instr t.pc = some (.load r k off order ty width) := by rw [← hrel.pc]; exact hins
     have hτl' : τ ≤ run.length := Nat.le_of_lt hτl
-    obtain ⟨hvis, _⟩ := vis_run (dR := dR) dom run hR.guar.memorySafe τ hτl'
+    obtain ⟨hvis, _⟩ := vis_run (dR := dR) dom run hR.guar.memorySafe (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic) (not_mem_undWrite_of_memorySafe hR.guar.memorySafe) τ hτl'
+    have huw : ∀ (l v i : Nat), (readRun (State.empty dom dR) [] (run.take τ))[i]? ≠
+        some (Ev.undWrite l v) := by
+      intro l v i hi
+      obtain ⟨hk, hread⟩ := reading_at hi
+      have hmem : (run.take τ)[i]'hk ∈ run := List.mem_of_mem_take (List.getElem_mem hk)
+      cases hst : (run.take τ)[i]'hk with
+      | undWrite l'' v'' =>
+        rw [hst] at hread hmem
+        dsimp only [readStep] at hread
+        injection hread with h1 h2
+        subst h1
+        subst h2
+        exact not_mem_undWrite_of_memorySafe hR.guar.memorySafe l v hmem
+      | _ =>
+        rw [hst] at hread
+        dsimp only [readStep] at hread
+        cases hread
     have hrv := readValue_vis (dR := dR) (domB := dom) (evs := readRun (State.empty dom dR) [] run) hvis
-      (fun kk hk => (reading_get_prefix _ run hk hτl').symm) (readRun_take_length _ run hτl') a
-    rw [empty_after_durRegion, ← upTo_readX (dR := dR) dom run hτl'] at hrv
+      (fun kk hk => (reading_get_prefix _ run hk hτl').symm) (readRun_take_length _ run hτl') huw a
+    rw [empty_after_durRegion _ _ _ (fun snap hmem => not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic snap (List.mem_of_mem_take hmem)), ← upTo_readX (dR := dR) dom run hτl'] at hrv
     rw [congrArg (hw.dur (.load r k off order ty width) w) (view_rel hrel (.load r k off order ty width))]
     refine TransientB.current (lb := lb) a hins' hsamp hrv ?_
     have hrel' := (hrel.set r (((State.empty dom dR).after (run.take τ)).word a) lb).next
@@ -368,7 +406,7 @@ theorem sim_transient {decl : Decl} {code : Code} {hw : Hw} {dom : Ctx → Domai
     cases r with
     | none =>
       obtain ⟨t', hs, hrel'⟩ := sim_silent hx hrel (takeFacts_of hR (Nat.le_of_lt hτl) hev)
-        (heldList_read dom dom run c (Nat.le_of_lt hτl)) (shapeLab_after_take τ (Nat.le_of_lt hτl))
+        (heldList_read dom dom run c (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic) (Nat.le_of_lt hτl)) (shapeLab_after_take (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic) τ (Nat.le_of_lt hτl))
       refine TransientB.silent l'.lab hins' htrans hpass hs ?_
       have h1 := ih _ hrel'.lab'
       rw [touchOf_rel hrel hrel' i, view_rel hrel i] at h1
@@ -383,12 +421,12 @@ theorem sim_transient {decl : Decl} {code : Code} {hw : Hw} {dom : Ctx → Domai
         exact h1
       · obtain ⟨t', e, hem, hsteq, hreads, hvisE, hrel'⟩ := sim_emitT (fun ins' => hw.dur ins' w (t.view ins')) hx
           (congrArg (hw.dur i w) (view_rel hrel i)) hstop hrel E he hctx hhw htl
-          hF (elapsed_read dom run τ (Nat.le_of_lt hτl) _)
+          hF (elapsed_read dom run (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic) τ (Nat.le_of_lt hτl) _)
         have hvis : (readStep ((State.empty dom dR).after (run.take τ)) (readRun (State.empty dom dR) [] (run.take τ))
             st).RfVisible (readX dom dR run).durRegion ((readX dom dR run).upTo τ) := by
           have := rfVisible_readStep ((State.empty dom dR).after (run.take τ))
             (readRun (State.empty dom dR) [] (run.take τ)) st
-          rw [empty_after_durRegion] at this
+          rw [empty_after_durRegion _ _ _ (fun snap hmem => not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic snap (List.mem_of_mem_take hmem))] at this
           rw [upTo_readX dom run (Nat.le_of_lt hτl)]
           exact this
         refine TransientB.emit l'.lab hins' htrans hpass hnc hem
@@ -406,7 +444,7 @@ theorem sim_transient {decl : Decl} {code : Code} {hw : Hw} {dom : Ctx → Domai
     · refine ⟨((State.empty dom dR).after (run.take τ)).dom c, E.dom,
         fun hiso => by rw [htl]; exact hv.2 hiso,
         fun hiso => ⟨tickDom dom dR run, hF, by
-          rw [elapsed_read dom run τ (Nat.le_of_lt hτl) _]; exact hv.1 hiso⟩⟩
+          rw [elapsed_read dom run (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic) τ (Nat.le_of_lt hτl) _]; exact hv.1 hiso⟩⟩
     · have h1 := ih _ ((hrel.set cr v 0).next.lab')
       rw [touchOf_rel hrel ((hrel.set cr v 0).next.lab') (.clock cr),
         view_rel hrel (.clock cr)] at h1

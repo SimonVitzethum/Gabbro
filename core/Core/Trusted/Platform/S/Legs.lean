@@ -189,7 +189,17 @@ def MemSafe : Prop :=
       ∃ c₀ s₀ l₀ k₀ ctx₀, Allocates tr img c₀ b s₀ l₀ ∧ LiveAt tr img c₀ f ∧
         tr.thread c₀ = some k₀ ∧ tr.ctx img c₀ k₀ = some ctx₀ ∧ tr.ctx img f k = some ctx₀) ∧
     ∃ c s l, Allocates tr img c b s l ∧ LiveAt tr img c f) ∧
-  ∀ (i : Nat) (s : SState) k, tr[i]? ≠ some (s, SEv.trap k)
+  (∀ (i : Nat) (s : SState) k, tr[i]? ≠ some (s, SEv.trap k)) ∧
+    /- An undeclared access (row 24), a copy out of memory (row 25) and a physical observation
+      (row 26) are accesses by a party outside the declarations: never memory-safe. They occur
+      only on hardware without the row, which `hwOkS` binds to `SHw` and every accepted text
+      selects. -/
+  (∀ (i : Nat) (s : SState) party a v, tr[i]? ≠ some (s, SEv.undWrite party a v)) ∧
+  (∀ (i : Nat) (s : SState) party a, tr[i]? ≠ some (s, SEv.undRead party a)) ∧
+  (∀ (i : Nat) (s : SState) k r v, tr[i]? ≠ some (s, SEv.undSet k r v)) ∧
+  (∀ (i : Nat) (s : SState) k npc, tr[i]? ≠ some (s, SEv.undRip k npc)) ∧
+  (∀ (i : Nat) (s : SState) a v, tr[i]? ≠ some (s, SEv.copyOut a v)) ∧
+  (∀ (i : Nat) (s : SState) a v, tr[i]? ≠ some (s, SEv.physObs a v))
 
 /-- Disjoint regions on S: every region has a size of whole words above zero (so its base names it alone), and two
     regions live at one step that overlap are one allocation. -/
