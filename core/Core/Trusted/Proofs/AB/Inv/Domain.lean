@@ -360,7 +360,7 @@ theorem domainAtIdx_readX {dom : Ctx → Domain} {run : Run}
         reading_at_step (s₀ := State.empty dom dR) (List.getElem?_eq_getElem hl)
       have hfold : (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR).domIdxFrom c (dom c) (τ + 1) =
           (match (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR).event τ with
-          | some (.switchDomain c' d) =>
+          | some (.switchDomain c' d _) =>
               if c' == c then (d, ((Execution.ofList (readRun (State.empty dom dR) [] run) dom dR).domIdxFrom c (dom c) τ).2)
               else (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR).domIdxFrom c (dom c) τ
           | some (.spawn _ c' d) =>
@@ -372,7 +372,7 @@ theorem domainAtIdx_readX {dom : Ctx → Domain} {run : Run}
         rfl
       rw [after_succ _ run hl, hfold, ih']
       cases hst : run[τ] with
-      | switchDomain c' d =>
+      | switchDomain c' d shp' =>
         rw [hst] at hevX
         rw [hevX]
         simp only [readStep]
@@ -382,7 +382,7 @@ theorem domainAtIdx_readX {dom : Ctx → Domain} {run : Run}
           · show d = (if c = c' then d else ((State.empty dom dR).after (run.take τ)).dom c)
             rw [if_pos hcc.symm]
           · show ((State.empty dom dR).after (run.take τ)).startDom c =
-              (Step.apply ((State.empty dom dR).after (run.take τ)) (.switchDomain c' d)).startDom c
+              (Step.apply ((State.empty dom dR).after (run.take τ)) (.switchDomain c' d shp')).startDom c
             apply Eq.symm
             apply apply_startDom_other
             · intro c0 dd hc; cases hc
@@ -393,7 +393,7 @@ theorem domainAtIdx_readX {dom : Ctx → Domain} {run : Run}
               (if c = c' then d else ((State.empty dom dR).after (run.take τ)).dom c)
             rw [if_neg (fun h => hcc h.symm)]
           · show ((State.empty dom dR).after (run.take τ)).startDom c =
-              (Step.apply ((State.empty dom dR).after (run.take τ)) (.switchDomain c' d)).startDom c
+              (Step.apply ((State.empty dom dR).after (run.take τ)) (.switchDomain c' d shp')).startDom c
             apply Eq.symm
             apply apply_startDom_other
             · intro c0 dd hc; cases hc
