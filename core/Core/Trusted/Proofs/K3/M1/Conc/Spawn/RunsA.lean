@@ -58,7 +58,7 @@ def SjAllowedStep (r : Step) : Prop :=
   (∃ c pc n cell w sc ds, r = .spec c pc n cell w sc ds ∧
     ((c = 0 ∧ (pc = 4 ∨ pc = 5 ∨ pc = 6 ∨ pc = 7 ∨ pc = 8 ∨ pc = 9 ∨ pc = 10 ∨ pc = 12 ∨
       pc = 13)) ∨ (c = 1 ∧ pc = 11))) ∨
-  ∃ cell w, r = .noise cell w
+  (∃ cell w, r = .noise cell w) ∨ (∃ d, r = .resetDev d) ∨ ∃ c d, r = .clockJump c d
 
 /-- An event at `p_spawnjoin`: an instruction act of context `0` (invisible `const`/`jump`, the
     sends, the spawn, the join) or of context `1` (its `stop`), an environment receive, crash or
@@ -81,7 +81,8 @@ def SjEvForm (u : CSys) (e : Option CEv) : Prop :=
   (∃ c pc n cell w sc ds, e = some (.spec c pc n cell w sc ds) ∧
     ((c = 0 ∧ (pc = 4 ∨ pc = 5 ∨ pc = 6 ∨ pc = 7 ∨ pc = 8 ∨ pc = 9 ∨ pc = 10 ∨ pc = 12 ∨
       pc = 13)) ∨ (c = 1 ∧ pc = 11))) ∨
-  ∃ cell w, e = some (.noise cell w)
+  (∃ cell w, e = some (.noise cell w)) ∨ (∃ d, e = some (.env (.resetDev d))) ∨
+  ∃ c d, e = some (.clockJump c d)
 
 /-- The reference invariant at the start state of `p_spawnjoin`. -/
 theorem sjRefInv_init {dom : Ctx → Domain} (hdom : ∀ c, dom c = 0) :
@@ -179,6 +180,32 @@ theorem sjRefInv_crash {s : State} (hs : SJRefInv s) :
     rfl
   · intro p hp
     cases hp
+
+/-- A partial reset keeps the reference invariant. -/
+theorem sjRefInv_resetDev {s : State} (hs : SJRefInv s) (d : Ctx) :
+    SJRefInv (Step.apply s (.resetDev d)) := by
+  obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13, h14, h15, h16, h17, h18, h19⟩ := hs
+  refine ⟨h1, h2, h3, h4, h5, h6, ?_, ?_, h9, h10, h11, h12, ?_, h14, h15, h16, h17, rfl, rfl⟩
+  · intro l
+    show (if (List.range (l + 1)).any (fun b => match s.cells b with
+        | some cell => decide (s.creator b cell.gen = d ∧ l < b + cell.size)
+        | none => false) then 0 else s.word l) = 0
+    split
+    · rfl
+    · exact h7 l
+  · intro l
+    show (if (List.range (l + 1)).any (fun b => match s.cells b with
+        | some cell => decide (s.creator b cell.gen = d ∧ l < b + cell.size)
+        | none => false) then 0 else s.durable l) = 0
+    split
+    · rfl
+    · exact h8 l
+  · have hd : (Step.apply s (.resetDev d)).dirty =
+        s.dirty.filter (fun p => !((List.range (p.1 + 1)).any fun b => match s.cells b with
+          | some cell => decide (s.creator b cell.gen = d ∧ p.1 < b + cell.size)
+          | none => false)) := rfl
+    rw [hd, h13]
+    rfl
 
 /-- A write-back keeps the reference invariant. -/
 theorem sjRefInv_writeBack {s : State} (hs : SJRefInv s) (l : Loc) :
