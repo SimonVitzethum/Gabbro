@@ -43,7 +43,6 @@ theorem drainedAt_of_newest {evs : List Ev} {l l' w u : Nat} {h : Handle} {e : E
     cases hcase : evs[w']? with
     | none => rfl
     | some x' =>
-      rw [hcase]
       cases x' with
       | devWrite h' e' =>
         show (!(decide (w < w') && e'.kind.writes && decide (e'.loc = l)) = true)
