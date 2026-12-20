@@ -342,9 +342,7 @@ theorem stripText?_zero_id {cs : List Char}
     have ih' := ih hcs
     unfold stripText?
     split <;> first
-      | exact False.elim (h1 rfl)
-      | exact False.elim (h2 rfl)
-      | exact False.elim (h3 rfl)
+      | falso
       | (subst_eqs <;> rw [ih'])
 
 /-- Dropping while a predicate holds everywhere drops everything. -/
