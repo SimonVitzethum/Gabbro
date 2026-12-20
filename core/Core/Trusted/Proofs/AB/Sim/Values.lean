@@ -65,7 +65,7 @@ theorem shownUpdate_vis {s : State} {evs pre : List Ev} {τ : Nat} (hvis : VisIn
         (∀ w' h' e', w < w' → w' < i → evs[w']? = some (.devWrite h' e') →
           e'.kind.writes = true → e'.loc ≠ addr) ∧
         (∀ k, w < k → k < i → evs[k]? ≠ some (.drainDev addr)) ∧
-        (∀ k, w < k → k < i → evs[k]? ≠ some .crash)) ∨
+        ∀ k, w < k → k < i → evs[k]? ≠ some .crash) ∨
       evs[i]? = some (.fault addr (s.word addr))) := by
   have hword := hvis.word addr
   rw [hv] at hword
@@ -124,42 +124,45 @@ theorem shownUpdate_vis {s : State} {evs pre : List Ev} {τ : Nat} (hvis : VisIn
       cases x with
       | drainDev l' =>
         change (decide (l' = addr) && (List.range i).any (fun w => match pre[w]? with
-          | some (.devWrite _ ee) => ee.kind.writes && decide (ee.loc = addr) &&
-              ((List.range i).all (fun w' => match pre[w']? with
-                | some (.devWrite _ e') => !(decide (w < w') && e'.kind.writes && decide (e'.loc = addr))
-                | _ => true)) &&
-              ((List.range i).all (fun k => !(decide (w < k) && consumesAt pre addr k))) | _ => false)) = true at hdrain
+          | some (.devWrite h eo) =>
+            eo.kind.writes && decide (eo.loc = addr) &&
+              ((List.range i).all fun w' =>
+                match pre[w']? with
+                | some (.devWrite h e') => !(decide (w < w') && e'.kind.writes && decide (e'.loc = addr))
+                | _ => true) &&
+              ((List.range i).all fun k =>
+                !(decide (w < k) && consumesAt pre addr k))
+          | _ => false)) = true at hdrain
         rw [Bool.and_eq_true, decide_eq_true_eq] at hdrain
         obtain ⟨hl'eq, hdiag⟩ := hdrain
         have hex : ∃ w, lastWhere i (fun k => match pre[k]? with
-            | some (.devWrite hh ee) => ee.kind.writes && decide (ee.loc = l') | _ => false) =
+            | some (.devWrite h eo) =>
+              eo.kind.writes && decide (eo.loc = addr) &&
+                ((List.range i).all fun w' =>
+                  match pre[w']? with
+                  | some (.devWrite h e') => !(decide (k < w') && e'.kind.writes && decide (e'.loc = addr))
+                  | _ => true) &&
+                ((List.range i).all fun k2 =>
+                  !(decide (k < k2) && consumesAt pre addr k2))
+            | _ => false) =
             some w := by
           cases hlw : lastWhere i (fun k => match pre[k]? with
-              | some (.devWrite hh ee) => ee.kind.writes && decide (ee.loc = l') | _ => false) with
+              | some (.devWrite h eo) =>
+                eo.kind.writes && decide (eo.loc = addr) &&
+                  ((List.range i).all fun w' =>
+                    match pre[w']? with
+                    | some (.devWrite h e') => !(decide (k < w') && e'.kind.writes && decide (e'.loc = addr))
+                    | _ => true) &&
+                  ((List.range i).all fun k2 =>
+                    !(decide (k < k2) && consumesAt pre addr k2))
+              | _ => false) with
           | none =>
             exfalso
             obtain ⟨w, hwmem, hpred⟩ := List.any_eq_true.mp hdiag
             have hlt : w < i := List.mem_range.mp hwmem
             have h2 := lastWhere_none hlw w hlt
-            rw [hl'eq] at h2
-            cases hw2 : pre[w]? with
-            | none => rw [hw2] at hpred; cases hpred
-            | some e2 =>
-              rw [hw2] at hpred
-              cases e2 with
-              | devWrite hh2 ee2 =>
-                change (ee2.kind.writes && decide (ee2.loc = addr) &&
-                  ((List.range i).all (fun w' => match pre[w']? with
-                    | some (.devWrite _ e') => !(decide (w < w') && e'.kind.writes && decide (e'.loc = addr))
-                    | _ => true)) &&
-                  ((List.range i).all (fun k => !(decide (w < k) && consumesAt pre addr k)))) = true at hpred
-                rw [hw2] at h2
-                change (ee2.kind.writes && decide (ee2.loc = addr)) = false at h2
-                rw [Bool.and_eq_true] at hpred
-                obtain ⟨hw2t, hlocd, -, -⟩ := hpred
-                rw [hw2t, hlocd] at h2
-                cases h2
-              | _ => cases hpred
+            rw [h2] at hpred
+            cases hpred
           | some w => exact ⟨w, rfl⟩
         obtain ⟨w, hlw⟩ := hex
         have hlt : w < i := (lastWhere_some hlw).1
@@ -170,72 +173,70 @@ theorem shownUpdate_vis {s : State} {evs pre : List Ev} {τ : Nat} (hvis : VisIn
           rw [hw2] at hpred
           cases e2 with
           | devWrite hh ee =>
-            change (ee.kind.writes && decide (ee.loc = l')) = true at hpred
-            rw [Bool.and_eq_true, decide_eq_true_eq] at hpred
-            have hw0dat : ∃ w0, w0 < i ∧ ∃ hh0 ee0, pre[w0]? = some (.devWrite hh0 ee0) ∧
-                ee0.kind.writes = true ∧ ee0.loc = addr ∧
-                (∀ k, w0 < k → k < i → pre[k]? ≠ some (.drainDev addr)) ∧
-                (∀ k, w0 < k → k < i → pre[k]? ≠ some .crash) := by
-              obtain ⟨w0, hw0mem, hpred0⟩ := List.any_eq_true.mp hdiag
-              have hw0i : w0 < i := List.mem_range.mp hw0mem
-              cases hcase0 : pre[w0]? with
-              | none => rw [hcase0] at hpred0; cases hpred0
-              | some e0 =>
-                rw [hcase0] at hpred0
-                cases e0 with
-                | devWrite hh0 ee0 =>
-                  change (ee0.kind.writes && decide (ee0.loc = addr) &&
-                    ((List.range i).all (fun w' => match pre[w']? with
-                      | some (.devWrite _ e') => !(decide (w0 < w') && e'.kind.writes && decide (e'.loc = addr))
-                      | _ => true)) &&
-                    ((List.range i).all (fun k => !(decide (w0 < k) && consumesAt pre addr k)))) = true at hpred0
-                  simp only [Bool.and_eq_true] at hpred0
-                  obtain ⟨hw0w, hw0l, -, hallno⟩ := hpred0
-                  have hw0loc : ee0.loc = addr := by
-                    rw [decide_eq_true_eq] at hw0l; exact hw0l
-                  refine ⟨w0, hw0i, hh0, ee0, hcase0, hw0w, hw0loc, ?_, ?_⟩
-                  · intro k hw0k hki hkcase
-                    have hallk := (List.all_eq_true.mp hallno) k (List.mem_range.mpr hki)
-                    have hcons : consumesAt pre addr k = true := by
-                      simp only [consumesAt, hkcase, decide_eq_true rfl]
-                    simp only [decide_eq_true hw0k, hcons, Bool.true_and, Bool.not_true] at hallk
-                  · intro k hw0k hki hkcase
-                    have hallk := (List.all_eq_true.mp hallno) k (List.mem_range.mpr hki)
-                    have hcons : consumesAt pre addr k = true := by
-                      simp only [consumesAt, hkcase]
-                    simp only [decide_eq_true hw0k, hcons, Bool.true_and, Bool.not_true] at hallk
-                | _ => cases hpred0
-            obtain ⟨w0, hw0i, hh0, ee0, hw0ev, hw0w, hw0l, hw0nodrain, hw0nocrash⟩ := hw0dat
-            have hw0le : w0 ≤ w := by
-              by_contra hgt
-              have hmax := (lastWhere_some hlw).2.2 w0 (by omega) hw0i
-              have htrue : (match pre[w0]? with
-                  | some (.devWrite _ ee) => ee.kind.writes && decide (ee.loc = l') | _ => false) = true := by
-                rw [hw0ev, hw0w, decide_eq_true (hw0l.trans hl'eq.symm)]
-              rw [htrue] at hmax
-              cases hmax
-            have hnodrain_pre : ∀ k, w < k → k < i → pre[k]? ≠ some (.drainDev addr) :=
-              fun k hwk hki hkcase => hw0nodrain k (by omega) hki hkcase
-            have hnocrash_pre : ∀ k, w < k → k < i → pre[k]? ≠ some .crash :=
-              fun k hwk hki hkcase => hw0nocrash k (by omega) hki hkcase
+            change (ee.kind.writes && decide (ee.loc = addr) &&
+              ((List.range i).all fun w' =>
+                match pre[w']? with
+                | some (.devWrite h e') => !(decide (w < w') && e'.kind.writes && decide (e'.loc = addr))
+                | _ => true) &&
+              ((List.range i).all fun k =>
+                !(decide (w < k) && consumesAt pre addr k))) = true at hpred
+            simp only [Bool.and_eq_true] at hpred
+            obtain ⟨⟨⟨hwrites, hlocl'⟩, hall1⟩, hall2⟩ := hpred
+            have hlw2 : lastWhere i (fun k => match pre[k]? with
+                | some (.devWrite _ e) => e.kind.writes && decide (e.loc = l') | _ => false) = some w := by
+              apply lastWhere_of hlt
+              · rw [hw2]
+                change (ee.kind.writes && decide (ee.loc = l')) = true
+                rw [hwrites, decide_eq_true ((decide_eq_true_eq.mp hlocl').trans hl'eq.symm), Bool.and_true]
+              · intro v hwv hvi
+                have h1v := List.all_eq_true.mp hall1 v (List.mem_range.mpr hvi)
+                cases hv2 : pre[v]? with
+                | none => rfl
+                | some e2 =>
+                  cases e2 with
+                  | devWrite hh' ee' =>
+                    have h1v' : !(decide (w < v) && ee'.kind.writes && decide (ee'.loc = addr)) = true := by
+                      rw [hv2] at h1v; exact h1v
+                    rw [decide_eq_true hwv, Bool.true_and, Bool.not_eq_true'] at h1v'
+                    change (ee'.kind.writes && decide (ee'.loc = l')) = false
+                    rw [hl'eq]
+                    exact h1v'
+                  | _ => rfl
             refine Or.inr (Or.inr (Or.inl ⟨l', w, hh, ee, hx.symm, hl'eq,
-              by rw [← hpre w (hlt.trans hiτ), hw2], hpred.1, hpred.2.trans hl'eq,
+              by rw [← hpre w (hlt.trans hiτ), hw2], hwrites, decide_eq_true_eq.mp hlocl',
               (by simp only [valueIn, hev]
                   show ee.value = ((lastWhere i fun k => match pre[k]? with
                     | some (.devWrite hh ee) => ee.kind.writes && decide (ee.loc = l') | _ => false).bind
                       fun k => match pre[k]? with
                       | some (.devWrite _ e) => some e.value | _ => none).getD 0
-                  rw [hlw]; simp only [hw2, Option.bind_some, Option.getD_some]), hlt,
-              (by
-                intro w' h' e' hw' hwi hev' hw'w heq
-                have hmax := (lastWhere_some hlw).2.2 w' hw' hwi
+                  rw [hlw2]; simp only [hw2, Option.bind_some, Option.getD_some]), hlt,
+              fun w' h' e' hw' hwi hev' hw'w => by
+                intro heq
+                have h1 := List.all_eq_true.mp hall1 w' (List.mem_range.mpr hwi)
                 have hpre' : pre[w']? = some (.devWrite h' e') := by
                   rw [hpre w' (hwi.trans hiτ)]; exact hev'
-                have heql : e'.loc = l' := heq.trans hl'eq.symm
-                simp only [hpre', hw'w, heql, decide_eq_true rfl, Bool.true_and] at hmax
-                exact absurd hmax (by decide)),
-              fun k hwk hki hk => hnodrain_pre k hwk hki ((hpre k (hki.trans hiτ)).trans hk),
-              fun k hwk hki hk => hnocrash_pre k hwk hki ((hpre k (hki.trans hiτ)).trans hk))⟩))
+                have h1' : !(decide (w < w') && e'.kind.writes && decide (e'.loc = addr)) = true := by
+                  rw [hpre'] at h1; exact h1
+                rw [decide_eq_true hw', hw'w, decide_eq_true heq] at h1'
+                exact absurd h1' (by decide),
+              fun k hk1 hk2 hkEv => by
+                have h2 := List.all_eq_true.mp hall2 k (List.mem_range.mpr hk2)
+                unfold consumesAt at h2
+                have hev2 : pre[k]? = some (Ev.drainDev addr) := by
+                  rw [hpre k (hk2.trans hiτ)]; exact hkEv
+                have h2' : !(decide (w < k) && decide (addr = addr)) = true := by
+                  rw [hev2] at h2; exact h2
+                rw [decide_eq_true hk1, decide_eq_true rfl] at h2'
+                exact absurd h2' (by decide),
+              fun k hk1 hk2 hkEv => by
+                have h2 := List.all_eq_true.mp hall2 k (List.mem_range.mpr hk2)
+                unfold consumesAt at h2
+                have hev2 : pre[k]? = some Ev.crash := by
+                  rw [hpre k (hk2.trans hiτ)]; exact hkEv
+                have h2' : !(decide (w < k) && true) = true := by
+                  rw [hev2] at h2; exact h2
+                rw [decide_eq_true hk1] at h2'
+                exact absurd h2' (by decide)⟩))
           | _ => cases hpred
       | _ => cases hdrain
 
@@ -249,15 +250,17 @@ theorem readValue_vis {s : State} {evs pre : List Ev} {domB : Ctx → Nat} {τ :
     rw [hv] at hword
     exact hword
   | some i =>
-    rcases (shownUpdate_vis hvis hpre hlen hv).2 with ⟨h, e, a, d, he, _, _, hval⟩ | ⟨hz, h0⟩ |
+    have hshown := shownUpdate_vis hvis hpre hlen hv
+    rcases hshown.2 with ⟨h, e, a, d, he, _, _, hval⟩ | ⟨hz, h0⟩ |
       ⟨l', w, hh, ee, he1, hl'eq, he2, hw2, hl2, hval, hlt, hlast, hnodrain, hnocrash⟩ | hf
     · exact Or.inl ⟨h, e, a, d, he, hval⟩
     · exact Or.inr (Or.inl ⟨hz, h0⟩)
     · exact Or.inr (Or.inr (Or.inl ⟨l', w, hh, ee, he1, hval, he2, hw2, hl2.trans hl'eq.symm,
         hlt, fun w' h' e' hw' hwi hev' hw'w hloc =>
           hlast w' h' e' hw' hwi hev' hw'w (hloc.trans hl'eq),
-        fun k hwk hki hk => hnodrain k hwk hki (by rw [hl'eq] at hk; exact hk),
-        fun k hwk hki hk => hnocrash k hwk hki hk⟩))
+        fun k hk1 hk2 hkEv => hnodrain k hk1 hk2 (by
+          rw [← hl'eq]; exact hkEv),
+        fun k hk1 hk2 hkEv => hnocrash k hk1 hk2 hkEv⟩))
     · exact Or.inr (Or.inr (Or.inr ⟨addr, hf⟩))
 
 /-- The update a word shows is an update among the events read so far, and A's word holds its value. -/
@@ -271,11 +274,15 @@ theorem shown_update {s : State} {c : Ctx} {evs pre : List Ev} {domB : Ctx → N
       (∃ l' w h e, evs[i]? = some (.drainDev l') ∧ l' = addr ∧ evs[w]? = some (.devWrite h e) ∧
         e.kind.writes = true ∧ e.loc = addr ∧ e.value = s.word addr ∧ w < i ∧
         (∀ w' h' e', w < w' → w' < i → evs[w']? = some (.devWrite h' e') →
-          e'.kind.writes = true → e'.loc ≠ addr) ∧
-        (∀ k, w < k → k < i → evs[k]? ≠ some (.drainDev addr)) ∧
-        (∀ k, w < k → k < i → evs[k]? ≠ some .crash)) ∨
-      evs[i]? = some (.fault addr (s.word addr))) :=
-  shownUpdate_vis E.vis E.hpre E.hlen hv
+          e'.kind.writes = true → e'.loc ≠ addr)) ∨
+      evs[i]? = some (.fault addr (s.word addr))) := by
+  obtain ⟨hlt, hdisj⟩ := shownUpdate_vis E.vis E.hpre E.hlen hv
+  refine ⟨hlt, ?_⟩
+  rcases hdisj with h | h | ⟨l', w, hh, ee, he1, hl'eq, he2, hw2, hl2, hval, hlt2, hlast, -, -⟩ | h
+  · exact Or.inl h
+  · exact Or.inr (Or.inl h)
+  · exact Or.inr (Or.inr (Or.inl ⟨l', w, hh, ee, he1, hl'eq, he2, hw2, hl2, hval, hlt2, hlast⟩))
+  · exact Or.inr (Or.inr (Or.inr h))
 
 /-- The value A reads is the value of the update the reading names, or zero when it names none. -/
 theorem readValue_of {s : State} {c : Ctx} {evs pre : List Ev} {domB : Ctx → Nat} {τ : Nat}
@@ -305,7 +312,7 @@ theorem readsAt_of {s : State} {c : Ctx} {evs pre : List Ev} {domB : Ctx → Nat
     rw [hup, hsv] at this
     cases this
   | some w =>
-    obtain ⟨hwτ, hcase⟩ := shown_update E hv
+    obtain ⟨hwτ, hcase⟩ := shownUpdate_vis E.vis E.hpre E.hlen hv
     have hv' := hv
     rw [E.durEq, visibleUpdate_eq] at hv'
     obtain ⟨hwl, hP, hmax⟩ := lastWhere_some hv'
@@ -323,8 +330,9 @@ theorem readsAt_of {s : State} {c : Ctx} {evs pre : List Ev} {domB : Ctx → Nat
       · exact Or.inr (Or.inr (Or.inl ⟨l', w, hh, ee, he1, hval, he2, hw2, hl2.trans hl'eq.symm,
           hlt, fun w' h' e' hw' hwi hev' hw'w hloc =>
             hlast w' h' e' hw' hwi hev' hw'w (hloc.trans hl'eq),
-          fun k hwk hki hk => hnodrain k hwk hki (by rw [hl'eq] at hk; exact hk),
-          fun k hwk hki hk => hnocrash k hwk hki hk⟩))
+          fun k hk1 hk2 hkEv => hnodrain k hk1 hk2 (by
+            rw [← hl'eq]; exact hkEv),
+          fun k hk1 hk2 hkEv => hnocrash k hk1 hk2 hkEv⟩))
       · exact Or.inr (Or.inr (Or.inr ⟨addr, hf⟩))
     refine ⟨updates_of_in hpre' hwl hP.1, hval, (by rw [← E.hlen]; exact hwl), fun hb => ?_,
       survives_of_in hpre' E.hb E.hlen.symm hP.2 hkw, fun u hu hwu huτ hsure => ?_⟩
