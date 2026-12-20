@@ -394,7 +394,7 @@ theorem thread_transfer_gen {C : Code} {hw : Hw} {y : Execution} (hWF : y.WellFo
     have hend'' : ∀ p ∈ rest, ∀ shp : Nat, p.2 = .endCtx c shp →
         ∃ q ∈ rest, p.1 < q.1 ∧ q.2 = .crash := by
       intro p hp shp hpe
-      have hpmem : p ∈ (i, .endCtx c shp) :: (evs ++ (k, .crash) :: rest) :=
+      have hpmem : p ∈ (i, .endCtx c (TCtl.atJoin C.joinAt t).ctlLab) :: (evs ++ (k, .crash) :: rest) :=
         List.mem_cons_of_mem _ (List.mem_append_right _
           (List.mem_cons_of_mem _ hp))
       obtain ⟨q, hq, hltq, hqc⟩ := hend p hpmem shp hpe
@@ -448,7 +448,7 @@ theorem thread_transfer_gen {C : Code} {hw : Hw} {y : Execution} (hWF : y.WellFo
         ∃ q ∈ evs, p.1 < q.1 ∧ q.2 = .crash := by
       intro p hp shp hpe
       have hpmem : p ∈ (i, .crash) :: evs := List.mem_cons_of_mem _ hp
-      obtain ⟨q, hq, hltq, hqc⟩ := hend p hpmem hpe
+      obtain ⟨q, hq, hltq, hqc⟩ := hend p hpmem shp hpe
       rcases List.mem_cons.mp hq with rfl | hq2
       · have hHb := (List.pairwise_cons.mp hpair).1 p hp
         have hlt := hWF.hbForward _ _ hHb

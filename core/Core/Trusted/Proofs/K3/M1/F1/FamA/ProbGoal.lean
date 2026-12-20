@@ -380,7 +380,7 @@ theorem k3m1_p_det_deterministic {M : CodeModel}
     simp only [Ctl.init, hF.entry]
   have hnoend_of_forms : ∀ {evs : List Ev}, (∀ e ∈ evs, F1EvForm2' (M.decl p_det) 0 0 e) →
       ∀ e ∈ evs, ∀ c shp, e ≠ .endCtx c shp := by
-    intro evs hforms e he c hcontra
+    intro evs hforms e he c shp hcontra
     subst hcontra
     rcases hforms _ he with h | ⟨d, h⟩ | ⟨cell, w, h⟩ | ⟨m, h, -, -⟩ | h | ⟨l, h⟩ |
       ⟨pc, nn, cell, w, sc, ds, h⟩ | ⟨cell, w, h⟩ <;> cases h
