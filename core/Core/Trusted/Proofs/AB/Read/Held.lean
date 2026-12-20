@@ -45,9 +45,11 @@ theorem map_protect (l : List Cap) (via : Cap) :
   intro x _
   simp only [Function.comp_apply]
   by_cases hx : x.loc = via.loc ∧ x.gen = via.gen
-  · rw [if_pos hx, if_pos hx]
+  · have hx2 : (toHandle x).base = via.loc ∧ (toHandle x).gen = via.gen := hx
+    rw [if_pos hx, if_pos hx2]
     rfl
-  · rw [if_neg hx, if_neg hx]
+  · have hx2 : ¬ ((toHandle x).base = via.loc ∧ (toHandle x).gen = via.gen) := hx
+    rw [if_neg hx, if_neg hx2]
 
 /-- One step of A changes the handles of `c` as its reading changes B's list. -/
 theorem heldStep_read (c : Ctx) (s : State) (evs : List Ev) (r : Step) :
