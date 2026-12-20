@@ -59,7 +59,9 @@ theorem cevOccurs_erfuellbar (e : CEv)
   | env r =>
     exact ⟨aCode, declIso, hwIso, aSU1, aSU2, _, isoStepS2, rfl, rfl, rfl, rfl, rfl⟩
   | spec c pc n cell w sc ds =>
-    refine ⟨aCode, declIso, hwIso, aU0, _, _, ?_, rfl, rfl, rfl, rfl, rfl⟩
+    refine ⟨aCode, declIso, hwIso, aU0, _,
+      .spec 0 (aU0.ctl 0).pc 0 (hwIso.timingCell (aU0.ref.dom 0))
+        (aU0.uarch (hwIso.timingCell (aU0.ref.dom 0))) [] 0, ?_, rfl, rfl, rfl, rfl, rfl⟩
     refine @CStep.spec aCode declIso hwIso aU0 0 (aU0.ctl 0).pc 0
       (aU0.uarch (hwIso.timingCell (aU0.ref.dom 0))) 0 [] ?_ ?_ ?_ ?_ rfl (Nat.zero_le _) ?_
     · intro hfin
@@ -91,8 +93,8 @@ theorem sevOccurs_erfuellbar (e : SEv)
       hw.noPhysicalObservation = true ∧ hw.noRestore = true := by
   cases e with
   | exec k rip =>
-    obtain ⟨s, e', s', hs, rfl⟩ := exec_erfuellbar
-    exact ⟨_, genericOs, shwZero, s, s', e', hs, rfl, rfl, rfl, rfl, rfl⟩
+    obtain ⟨s, _, s', hs, rfl⟩ := exec_erfuellbar
+    exact ⟨_, genericOs, shwZero, s, s', _, hs, rfl, rfl, rfl, rfl, rfl⟩
   | drain k p =>
     refine ⟨fun _ => none, genericOs, shwZero,
       { SState.start genericOs with
@@ -128,18 +130,21 @@ theorem sevOccurs_erfuellbar (e : SEv)
     exact ⟨fun _ => none, genericOs, shwZero, SState.start genericOs, _, _, SStep.outsideRead,
       rfl, rfl, rfl, rfl, rfl⟩
   | sampled src v =>
-    exact ⟨fun _ => none, genericOs, { shwZero with sampling := true }, SState.start genericOs,
-      _, _, @SStep.sampled _ genericOs _ _ .zero 0 (Or.inl rfl)
-        ⟨fun j r h => by cases h, fun j h => by cases h⟩ (by omega) rfl,
+    refine ⟨fun _ => none, genericOs, { shwZero with sampling := true }, SState.start genericOs,
+      _, _, @SStep.sampled _ genericOs _ _ .zero 0 ?_ ?_ (by omega) rfl,
       rfl, rfl, rfl, rfl, rfl⟩
+    · exact Or.inl rfl
+    · constructor
+      · intro j r h; cases h
+      · intro j h; cases h
   | trap k => exact absurd rfl (htr k)
   | flushDone k a =>
     refine ⟨fun _ => none, genericOs, shwZero,
       { SState.start genericOs with flushing := [(k, a)] }, _, _, ?_, rfl, rfl, rfl, rfl, rfl⟩
     exact SStep.flushDone (List.Mem.head _)
   | wait k =>
-    obtain ⟨s, e', s', hs, rfl⟩ := wait_erfuellbar
-    exact ⟨_, genericOs, shwZero, s, s', e', hs, rfl, rfl, rfl, rfl, rfl⟩
+    obtain ⟨s, _, s', hs, rfl⟩ := wait_erfuellbar
+    exact ⟨_, genericOs, shwZero, s, s', _, hs, rfl, rfl, rfl, rfl, rfl⟩
   | offer k n =>
     obtain ⟨s, s', hs, -⟩ := offer_erfuellbar
     exact ⟨_, genericOs, shwZero, s, s', _, hs, rfl, rfl, rfl, rfl, rfl⟩
