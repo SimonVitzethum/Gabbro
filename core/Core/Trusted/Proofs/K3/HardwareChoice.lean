@@ -23,18 +23,17 @@ theorem p0_witnesses : ∃ h hw, M0.rowsHold p0 h ∧ M0.hwOkS p0 hw ∧
     wall := fun tl => tl.foldl (fun acc p => acc + p.2) 0, storeBypass := false,
     bufferSampling := false, specBarrier := true, specFollowsCode := true, cpuFaults := false,
     faults := false, crashes := false, dmaCoherent := true, iommuFlushOnRevoke := true,
-    persistAtomic8 := true, blindHost := false, specWindow := 0, imageIntact := true } with hhdef
+    persistAtomic8 := true, blindHost := false, specWindow := 0, imageIntact := true,
+    stableHw := true } with hhdef
   set hw : S.SHw := { S.shwZero with
     hash := h.hash, mac := h.mac, keyOf := h.keyOf,
     retAddr := fun i => i % 2 ^ 32, doit := true, fixedFreq := true, valPrefetch := false,
     specBarrier := true, specFollowsCode := true, sampling := false, bufLimit := some 0,
-    pageBytes := 4096, confined := fun _ => false, imageIntact := true } with hwdef
+    pageBytes := 4096, confined := fun _ => false, imageIntact := true,
+    monotonicClock := true, stableHw := true, noPartialReset := true,
+    memPartitioned := fun _ => true } with hwdef
   have hplat : h.PlatformOk := by
-    refine ⟨hh0, ⟨9, by decide, rfl⟩, fun _ _ _ => Nat.zero_lt_one, rfl, ?_⟩
-    intro tl x
-    show tl.foldl (fun acc p => acc + p.2) 0 + x.2 ≤ (tl ++ [x]).foldl (fun acc p => acc + p.2) 0
-    rw [List.foldl_append]
-    exact Nat.le_refl _
+    refine ⟨hh0, ⟨9, by decide, rfl⟩, fun _ _ _ => Nat.zero_lt_one⟩
   have hcodeN : ∀ a, 8 ≤ a → (M0.simage p0).code a = none := by
     intro a ha
     have hnone : (srules0.code p0)[a]? = none :=
@@ -47,26 +46,31 @@ theorem p0_witnesses : ∃ h hw, M0.rowsHold p0 h ∧ M0.hwOkS p0 hw ∧
     rw [p0_blind_false]
   refine ⟨h, hw, ⟨?_, hplat, hblindEq⟩, ⟨h, ?_, hplat, rfl, rfl, rfl, rfl, rfl, ?_, ?_, ?_,
     ?_, ?_, fun _ => ⟨rfl, rfl, rfl⟩, fun _ => rfl, fun _ => rfl, fun _ => rfl, (fun _ => rfl),
-    (fun _ => rfl), ⟨0, rfl⟩, ?_, rfl⟩, rfl, rfl, rfl, rfl, ?_⟩
+    (fun _ => rfl), (fun _ => rfl), (fun _ => rfl), (fun _ => rfl), (fun _ _ => rfl), ⟨0, rfl⟩,
+    ?_, rfl⟩, rfl, rfl, rfl, rfl, ?_⟩
   · intro i hi
     rw [p0_rowsOf] at hi
     simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hi
-    rcases hi with rfl | rfl | rfl
+    rcases hi with rfl | rfl | rfl | rfl
     · show h.cpuFaults = false
       rfl
     · show h.faults = false
       rfl
     · show h.imageIntact = true
+      rfl
+    · show h.stableHw = true
       rfl
   · intro i hi
     rw [p0_rowsOfS] at hi
     simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hi
-    rcases hi with rfl | rfl | rfl
+    rcases hi with rfl | rfl | rfl | rfl
     · show h.cpuFaults = false
       rfl
     · show h.faults = false
       rfl
     · show h.imageIntact = true
+      rfl
+    · show h.stableHw = true
       rfl
   · intro hc
     change (false = true) at hc
@@ -104,11 +108,11 @@ theorem p0_witnesses : ∃ h hw, M0.rowsHold p0 h ∧ M0.hwOkS p0 hw ∧
       rw [p0_rowsOfS] at hi
       simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hi
       exfalso
-      rcases hi with rfl | rfl | rfl <;> omega
+      rcases hi with rfl | rfl | rfl | rfl <;> omega
   · intro i hi
     rw [p0_rowsOfS] at hi
     simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hi
-    rcases hi with rfl | rfl | rfl <;> refine ⟨by omega, by omega, by omega, by omega⟩
+    rcases hi with rfl | rfl | rfl | rfl <;> refine ⟨by omega, by omega, by omega, by omega⟩
 
 /-- Some hardware choice satisfies the selected rows of `p0`. -/
 theorem p0_rowsHold_witness : ∃ h, M0.rowsHold p0 h := by
