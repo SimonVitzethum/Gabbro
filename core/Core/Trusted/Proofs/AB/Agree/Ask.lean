@@ -19,7 +19,7 @@ open Gabbro.Core.Axiomatic
 
 variable {dR : Option (Nat × Nat)}
 
-theorem noCrashIn_succ {run : Run} {j n : Nat} (h : NoCrashIn' run j n) (hn : run[n]? ≠ some .crash) :
+theorem noCrashIn_succ {run : Run} {j n : Nat} (h : NoCrashIn' run j n) (hn : run[n]? ≠ some .crash ∧ run[n]? ≠ some .crashWarm) :
     NoCrashIn' run j (n + 1) := by
   intro k h1 h2
   rcases Nat.lt_or_ge k n with hk | hk
