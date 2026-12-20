@@ -62,7 +62,7 @@ theorem xRf_noSw : ∀ i j, ¬ Sw xRf i j := by
     ⟨_, ⟨_, _, _, _, hi, _⟩ | ⟨_, _, _, _, hi, _⟩⟩ | ⟨_, _, _, _, _, _, hi, hj, _, _, _, _⟩ |
     ⟨_, _, _, _, hi, _, _, _, _, _⟩ |
     ⟨_, _, _, _, _, _, _, hi, _, _, _, _, _⟩ |
-    ⟨_, _, _, _, _, _, hi, _, _, _, _, _⟩
+    ⟨_, _, _, _, _, _, hi, _, _, _, _, _⟩ | ⟨_, _, _, hp, -⟩
   · obtain ⟨hr1, _, _⟩ := hw2
     have hc := xRf_cases i _ hi
     rcases hc with ⟨_, heq⟩ | ⟨rfl, he⟩
@@ -90,6 +90,8 @@ theorem xRf_noSw : ∀ i j, ¬ Sw xRf i j := by
     rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
   · have hc := xRf_cases _ _ hi
     rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
+  · have hc := xRf_cases i _ hp.1
+    rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
 
 /-- Happens-before of the reads-from run goes forward. -/
 theorem xRf_hb : ∀ a b, Hb xRf a b → a < b := ofList_hb_lt xRf_noSw
@@ -112,10 +114,9 @@ theorem xRf_noEndsLoses : (∀ f base gen, ¬ xRf.Ends f base gen) ∧
     simp only [Execution.Loses] at hL
     rcases hL with ⟨d, a, _, heq⟩ | ⟨d, _, heq⟩ | heq | heq | heq | heq | heq | ⟨_, _, heq⟩ | ⟨d, heq⟩ <;>
       rcases xRf_mem_cases (xRf_mem_of heq) with h | h <;> cases h
-
 /-- The reads-from run is spatially safe. -/
 theorem xRf_spatial : Spatial xRf := by
-  refine ⟨?_, spatialCompare_ofList _ _ rfl⟩
+  refine ⟨⟨?_, ?_⟩, spatialCompare_ofList _ _ rfl⟩
   intro i h e a d hi
   have hc := xRf_cases i _ hi
   rcases hc with ⟨_, heq⟩ | ⟨rfl, he⟩
@@ -128,6 +129,10 @@ theorem xRf_spatial : Spatial xRf := by
       omega
     · exact ⟨0, 1, 0, 0, .data, 0, ⟨0, 0, _, _, rfl⟩, le_rfl, (by show (0:ℕ) < 1; omega), (by omega), (by show (0 : Nat) + 1 ≤ 2 ^ 64; omega), fun _ h => by cases h⟩
 
+  · intro i h e hi
+    have hc := xRf_cases i _ hi
+    rcases hc with ⟨_, heq⟩ | ⟨rfl, he⟩ <;> first | cases heq | cases he
+
 /-- Spatial safety of accesses with the creation bound is satisfiable. -/
 theorem spatialAccess_erfuellbar : ∃ x : Execution, SpatialAccess x :=
   ⟨xRf, xRf_spatial.1⟩
@@ -138,7 +143,7 @@ theorem spatialCompare_erfuellbar : ∃ x : Execution, SpatialCompare x :=
 
 /-- The reads-from run is temporally safe. -/
 theorem xRf_temporal : Temporal xRf := by
-  refine ⟨?_, ?_, ?_, ?_, ?_⟩
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩
   · intro i ev c h hi hu
     have hc := xRf_cases i _ hi
     rcases hc with ⟨rfl, rfl⟩ | ⟨rfl, he⟩
@@ -174,7 +179,11 @@ theorem xRf_temporal : Temporal xRf := by
       · cases heq2
     exact ha0.trans hb0.symm
 
+  · intro i l w h e hi _
+    rcases xRf_cases i _ hi with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
+
 /-- The reads-from run is disjoint and race free. -/
+
 theorem xRf_disjointRace : Disjoint xRf ∧ RaceFree xRf := by
   have hsize : ∀ a b s g o l k p, xRf.Created a b s g o l k p →
       0 < s ∧ b + s ≤ 2 ^ 64 := by
@@ -201,7 +210,8 @@ theorem xRf_disjointRace : Disjoint xRf ∧ RaceFree xRf := by
       · exact h
       · cases heq2
     exact absurd (ha0.trans hb0.symm) hne
-  · intro i j h1 e1 a1 d1 h2 e2 a2 d2 hi hj hctx hlo hwr hat
+  · refine ⟨?_, ?_, ?_⟩
+    intro i j h1 e1 a1 d1 h2 e2 a2 d2 hi hj hctx hlo hwr hat
     have hi1 : i = 1 := by
       have hc := xRf_cases i _ hi
       rcases hc with ⟨_, heq⟩ | ⟨h, _⟩
@@ -219,6 +229,13 @@ theorem xRf_disjointRace : Disjoint xRf ∧ RaceFree xRf := by
     have he12 : e2 = e1 := hi.2.1
     rw [he12] at hctx
     exact (hctx rfl).elim
+
+    · intro i j h e a d l w hh ee _ hdrain _ _ _
+      have hc := xRf_cases j _ hdrain
+      rcases hc with ⟨_, heq⟩ | ⟨rfl, he⟩ <;> first | cases heq | cases he
+    · intro i j l w hh ee h e a d hdrain _ _ _
+      have hc := xRf_cases i _ hdrain
+      rcases hc with ⟨_, heq⟩ | ⟨rfl, he⟩ <;> first | cases heq | cases he
 
 /-- The reads-from run has no pending effects, leaks or grants. -/
 theorem xRf_noEffectLeak : Current xRf ∧ NoLeak xRf ∧ Confined xRf := by
@@ -306,12 +323,7 @@ theorem xRf_rest :
 
 /-- The reads-from run keeps cryptographic hygiene: it touches no key cell. -/
 theorem xRf_crypto : CryptoHygiene xRf := by
-  have hnw : ∀ i c key dest, xRf.event i ≠ some (.wrap c key dest) := by
-    intro i c key dest hi
-    rcases xRf_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
-  refine ⟨?_, ?_, ?_, ?_, (CryptoHygiene.wrapClauses_of_noWrap hnw).1,
-    (CryptoHygiene.wrapClauses_of_noWrap hnw).2.1,
-    ⟨(CryptoHygiene.wrapClauses_of_noWrap hnw).2.2, ?_⟩⟩
+  refine ⟨?_, ?_, ?_, ?_, CryptoHygiene.wrapClauses_of_noWrap ?_⟩
   · intro i h e a d hi n size owner label purpose hc
     obtain ⟨c, dur, _, _, hn⟩ := hc
     rcases xRf_cases n _ hn with ⟨_, heq⟩ | ⟨_, heq⟩ <;>
@@ -324,7 +336,7 @@ theorem xRf_crypto : CryptoHygiene xRf := by
     constructor <;> intro n size owner label purpose hc
     · rcases xRf_cases i _ hct with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
     · rcases xRf_cases i _ hct with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
-  · intro i hi
+  · intro i c key dest hi
     rcases xRf_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
 
 /-- The reads-from run violates real reads-from: its read names the allocation, not a write, and returns one, not

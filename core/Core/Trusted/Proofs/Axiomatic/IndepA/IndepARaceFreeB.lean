@@ -16,7 +16,7 @@ open Gabbro.Core.Ref
 theorem runRaceFree_not_racefree : ¬ RaceFree runRaceFree := by
   intro h
   have hne : (1 : Nat) ≠ 0 := by omega
-  have hrace := h 3 4 ⟨0, 0, true⟩ ⟨1, .read, 5, .na, 0, none, 1, 0, 0⟩ none 0
+  have hrace := h.1 3 4 ⟨0, 0, true⟩ ⟨1, .read, 5, .na, 0, none, 1, 0, 0⟩ none 0
     ⟨0, 0, true⟩ ⟨0, .write, 5, .na, 0, none, 1, 0, 0⟩ none 0 rfl rfl hne rfl
     (Or.inr rfl) (Or.inl rfl)
   rcases hrace with hb | hb
@@ -97,10 +97,7 @@ theorem runRaceFree_nodownflow : NoDownFlow runRaceFree := by
     ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
 
 theorem runRaceFree_cryptohygiene : CryptoHygiene runRaceFree := by
-  have hnw : ∀ i c key dest, runRaceFree.event i ≠ some (.wrap c key dest) := by
-    intro i c key dest hi
-    rcases runRaceFree_event i _ hi with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
-  refine ⟨?_, ?_, ?_, ?_, (CryptoHygiene.wrapClauses_of_noWrap hnw).1, (CryptoHygiene.wrapClauses_of_noWrap hnw).2.1, ⟨(CryptoHygiene.wrapClauses_of_noWrap hnw).2.2, ?_⟩⟩
+  refine ⟨?_, ?_, ?_, ?_, CryptoHygiene.wrapClauses_of_noWrap ?_⟩
   · intro i h e a d hacc n size owner label purpose hcr
     rcases runRaceFree_event i _ hacc with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩ |
       ⟨rfl, heq⟩ | ⟨rfl, heq⟩
@@ -135,7 +132,7 @@ theorem runRaceFree_cryptohygiene : CryptoHygiene runRaceFree := by
         ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
     · rcases runRaceFree_event i _ hct with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩ |
         ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
-  · intro i hi
+  · intro i c key dest hi
     rcases runRaceFree_event i _ hi with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
 
 theorem runRaceFree_erasure : Erasure runRaceFree (fun _ => false) := by
