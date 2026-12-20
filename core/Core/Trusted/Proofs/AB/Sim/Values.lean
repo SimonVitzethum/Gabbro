@@ -49,11 +49,13 @@ structure EmitCtx (s : State) (c : Ctx) (evs pre : List Ev) (domB : Ctx → Nat)
   shapeEq : s.shapeLab = (Execution.ofList evs domB dR).shapeAt τ
   createdLab : ∀ cap, (Execution.ofList evs domB dR).createdLabelAt (toHandle cap) τ =
       cellLabel s cap
+  noUnd : ∀ (l v i : Nat), pre[i]? ≠ some (Ev.undWrite l v)
 
 /-- The update a word shows after the events `pre` (the first `τ` of `evs`) is an update among them, and A's word
     holds its value. -/
 theorem shownUpdate_vis {s : State} {evs pre : List Ev} {τ : Nat} (hvis : VisInv s pre)
-    (hpre : ∀ k, k < τ → pre[k]? = evs[k]?) (hlen : pre.length = τ) {addr : Loc} {i : Nat}
+    (hpre : ∀ k, k < τ → pre[k]? = evs[k]?) (hlen : pre.length = τ)
+    (huw : ∀ (l v i : Nat), pre[i]? ≠ some (Ev.undWrite l v)) {addr : Loc} {i : Nat}
     (hv : visibleUpdate s.durRegion pre addr = some i) :
     i < τ ∧ ((∃ h e a d, evs[i]? = some (.access h e a d) ∧ e.kind.writes = true ∧ e.loc = addr ∧
         e.value = s.word addr) ∨
@@ -116,6 +118,7 @@ theorem shownUpdate_vis {s : State} {evs pre : List Ev} {τ : Nat} (hvis : VisIn
         refine Or.inr (Or.inr (Or.inr ?_))
         simp only [valueIn, hev]
         exact hx.symm
+      | undWrite l v => exact (huw l v i hev).elim
       | _ =>
         have h1 := hup
         cases h1
@@ -242,7 +245,8 @@ theorem shownUpdate_vis {s : State} {evs pre : List Ev} {τ : Nat} (hvis : VisIn
 
 /-- The value A holds in a word is the value of the update the events `pre` name, or zero when they name none. -/
 theorem readValue_vis {s : State} {evs pre : List Ev} {domB : Ctx → Nat} {τ : Nat} (hvis : VisInv s pre)
-    (hpre : ∀ k, k < τ → pre[k]? = evs[k]?) (hlen : pre.length = τ) (addr : Loc) :
+    (hpre : ∀ k, k < τ → pre[k]? = evs[k]?) (hlen : pre.length = τ)
+    (huw : ∀ (l v i : Nat), pre[i]? ≠ some (Ev.undWrite l v)) (addr : Loc) :
     ReadValue (Execution.ofList evs domB dR) addr (visibleUpdate s.durRegion pre addr) (s.word addr) := by
   cases hv : visibleUpdate s.durRegion pre addr with
   | none =>
@@ -259,7 +263,7 @@ theorem readValue_vis {s : State} {evs pre : List Ev} {domB : Ctx → Nat} {τ :
     rw [hs0]
     exact hword
   | some i =>
-    have hshown := shownUpdate_vis hvis hpre hlen hv
+    have hshown := shownUpdate_vis hvis hpre hlen huw hv
     rcases hshown.2 with ⟨h, e, a, d, he, _, _, hval⟩ | ⟨hz, h0⟩ |
       ⟨l', w, hh, ee, he1, hl'eq, he2, hw2, hl2, hval, hlt, hlast, hnodrain, hnocrash⟩ | hf
     · exact Or.inl ⟨h, e, a, d, he, hval⟩
@@ -270,7 +274,7 @@ theorem readValue_vis {s : State} {evs pre : List Ev} {domB : Ctx → Nat} {τ :
         fun k hk1 hk2 hkEv => hnodrain k hk1 hk2 (by
           rw [← hl'eq]; exact hkEv),
         fun k hk1 hk2 hkEv => hnocrash k hk1 hk2 hkEv⟩))
-    · exact Or.inr (Or.inr (Or.inr ⟨addr, hf⟩))
+    · exact Or.inr (Or.inr (Or.inr (Or.inl ⟨addr, hf⟩)))
 
 /-- The update a word shows is an update among the events read so far, and A's word holds its value. -/
 theorem shown_update {s : State} {c : Ctx} {evs pre : List Ev} {domB : Ctx → Nat} {τ : Nat}
@@ -285,7 +289,7 @@ theorem shown_update {s : State} {c : Ctx} {evs pre : List Ev} {domB : Ctx → N
         (∀ w' h' e', w < w' → w' < i → evs[w']? = some (.devWrite h' e') →
           e'.kind.writes = true → e'.loc ≠ addr)) ∨
       evs[i]? = some (.fault addr (s.word addr))) := by
-  obtain ⟨hlt, hdisj⟩ := shownUpdate_vis E.vis E.hpre E.hlen hv
+  obtain ⟨hlt, hdisj⟩ := shownUpdate_vis E.vis E.hpre E.hlen E.noUnd hv
   refine ⟨hlt, ?_⟩
   rcases hdisj with h | h | ⟨l', w, hh, ee, he1, hl'eq, he2, hw2, hl2, hval, hlt2, hlast, -, -⟩ | h
   · exact Or.inl h
@@ -297,7 +301,7 @@ theorem shown_update {s : State} {c : Ctx} {evs pre : List Ev} {domB : Ctx → N
 theorem readValue_of {s : State} {c : Ctx} {evs pre : List Ev} {domB : Ctx → Nat} {τ : Nat}
     (E : EmitCtx s c evs pre domB dR τ) (addr : Loc) :
     ReadValue (Execution.ofList evs domB dR) addr (visibleUpdate s.durRegion pre addr) (s.word addr) :=
-  readValue_vis E.vis E.hpre E.hlen addr
+  readValue_vis E.vis E.hpre E.hlen E.noUnd addr
 
 /-- The value of a word A shows at `τ` is the value B's coherence allows there, read from the update the reading
     names: the latest update of the word that survives, or zero when none does. -/
@@ -331,7 +335,7 @@ theorem readsAt_of {s : State} {c : Ctx} {evs pre : List Ev} {domB : Ctx → Nat
     rw [hup, hsv] at this
     cases this
   | some w =>
-    obtain ⟨hwτ, hcase⟩ := shownUpdate_vis E.vis E.hpre E.hlen hv
+    obtain ⟨hwτ, hcase⟩ := shownUpdate_vis E.vis E.hpre E.hlen E.noUnd hv
     have hv' := hv
     rw [E.durEq, visibleUpdate_eq] at hv'
     obtain ⟨hwl, hP, hmax⟩ := lastWhere_some hv'
