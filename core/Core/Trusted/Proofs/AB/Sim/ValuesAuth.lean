@@ -315,16 +315,19 @@ theorem readValue_vis {s : State} {evs pre : List Ev} {domB : Ctx → Nat} {τ :
       ⟨l, hres, h0⟩ | hf
     · exact Or.inl ⟨h, e, a, d, he, hval⟩
     · exact Or.inr (Or.inl ⟨hz, h0⟩)
+    · refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ?_)))))
+      exact ⟨l', w, hh, ee, he1, hval, he2, hw2, hl2.trans hl'eq.symm,
+        hlt, fun w' h' e' hw' hwi hev' hw'w hloc =>
+          hlast w' h' e' hw' hwi hev' hw'w (hloc.trans hl'eq),
+        fun k hk1 hk2 hkEv => hnodrain k hk1 hk2 (by
+          rw [← hl'eq]; exact hkEv),
+        fun k hk1 hk2 hkEv => hnocrash k hk1 hk2 hkEv⟩
     · refine Or.inr (Or.inr (Or.inl ?_))
-      exact ⟨l', w, hh, ee, he1, hl'eq, he2, hw2, hl2, hval, hlt,
-        fun w' h' e' hw' hwi hev' hw'w hloc =>
-          hlast w' h' e' hw' hwi hev' hw'w (hloc.trans hl'eq)⟩
-    · refine Or.inr (Or.inr (Or.inr (Or.inl ?_)))
       exact ⟨c, base, size, gen, owner, label, kind, purpose, dur, ly, shp,
         content, l, hev, hb1, hb2, hval⟩
-    · refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ?_))))
+    · refine Or.inr (Or.inr (Or.inr (Or.inl ?_)))
       exact ⟨l, hres, h0⟩
-    · exact Or.inr <| Or.inr <| Or.inr <| Or.inr <| Or.inr hf
+    · exact Or.inr <| Or.inr <| Or.inr <| Or.inr <| Or.inl ⟨addr, hf⟩
 
 /-- The update a word shows is an update among the events read so far, and A's word holds its value. -/
 theorem shown_update {s : State} {c : Ctx} {evs pre : List Ev} {domB : Ctx → Nat} {τ : Nat}
@@ -417,10 +420,12 @@ theorem readsAt_of {s : State} {c : Ctx} {evs pre : List Ev} {domB : Ctx → Nat
           fun k hk1 hk2 hkEv => hnodrain k hk1 hk2 (by
             rw [← hl'eq]; exact hkEv),
           fun k hk1 hk2 hkEv => hnocrash k hk1 hk2 hkEv⟩)))))
-      · exact Or.inr (Or.inr (Or.inr (Or.inl ⟨c, base, size, gen, owner, label, kind, purpose, dur, ly, shp,
-          content, l, hev, hb1, hb2, hval⟩)))
-      · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨l, hres, h0⟩))))
-      · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨addr, hf⟩))))
+      · refine Or.inr (Or.inr (Or.inl ?_))
+        exact ⟨c, base, size, gen, owner, label, kind, purpose, dur, ly, shp,
+          content, l, hev, hb1, hb2, hval⟩
+      · refine Or.inr (Or.inr (Or.inr (Or.inl ?_)))
+        exact ⟨l, hres, h0⟩
+      · exact Or.inr <| Or.inr <| Or.inr <| Or.inr <| Or.inl ⟨addr, hf⟩
     refine ⟨updates_of_in hpre' hwl hP.1, hval, (by rw [← E.hlen]; exact hwl), fun hb => ?_,
       survives_of_in hpre' E.hb E.hlen.symm hP.2 hkw, fun u hu hwu huτ hsure => ?_⟩
     · have := E.hb _ _ hb
