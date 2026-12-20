@@ -158,22 +158,14 @@ theorem thread_trim_head {x : Execution} {hw : Hw} (hc : hw.cpuFaults = false) :
                 rw [hc] at hg
                 cases hg
               | stop dm' hown' hins' hdom' htail' =>
-                have hpc4 : ({ ((t.atJoin (M0.code p0).joinAt).put 0 0
-                    (t.atJoin (M0.code p0).joinAt).ctlLab).next with
-                    owed := some ⟨.const 0 0, t.view (.const 0 0), t.touchOf
-                      ((t.atJoin (M0.code p0).joinAt).put 0 0
-                        (t.atJoin (M0.code p0).joinAt).ctlLab).next (.const 0 0),
-                      hw.timingCell dm, w, false⟩ } : TCtl).pc = 4 := by
+                have hpc4 : (((t.atJoin (M0.code p0).joinAt).put 0 0
+                    (t.atJoin (M0.code p0).joinAt).ctlLab).next).pc = 4 := by
                   show t.pc + 1 = 4
                   rw [hpc3]
                 simp only [p0_code_instr, hpc4, show ¬ ((4 : Nat) = 3) by omega, ↓reduceIte, reduceCtorEq] at hins'
               | stopCrash dm' hown' hins' hdom' htail' hsub' =>
-                have hpc4 : ({ ((t.atJoin (M0.code p0).joinAt).put 0 0
-                    (t.atJoin (M0.code p0).joinAt).ctlLab).next with
-                    owed := some ⟨.const 0 0, t.view (.const 0 0), t.touchOf
-                      ((t.atJoin (M0.code p0).joinAt).put 0 0
-                        (t.atJoin (M0.code p0).joinAt).ctlLab).next (.const 0 0),
-                      hw.timingCell dm, w, false⟩ } : TCtl).pc = 4 := by
+                have hpc4 : (((t.atJoin (M0.code p0).joinAt).put 0 0
+                    (t.atJoin (M0.code p0).joinAt).ctlLab).next).pc = 4 := by
                   show t.pc + 1 = 4
                   rw [hpc3]
                 simp only [p0_code_instr, hpc4, show ¬ ((4 : Nat) = 3) by omega, ↓reduceIte, reduceCtorEq] at hins'
