@@ -324,7 +324,7 @@ theorem witTraceFrom1 {tr : List (Option CEv × CSys)} (h : Trace witStep witU1 
       | cons hstep2 htail2 =>
         rcases hstep2 with ⟨hu, -, -⟩ | ⟨hu, -, -⟩ | ⟨-, he, hu⟩ | ⟨hu, -, -⟩
         · exact absurd hu.symm witU0_ne_U2
-        · exact absurd hu.symm (Ne.symm witU1_ne_U2)
+        · exact absurd hu.symm witU1_ne_U2
         · subst hu
           subst he
           cases htail2 with
@@ -332,8 +332,8 @@ theorem witTraceFrom1 {tr : List (Option CEv × CSys)} (h : Trace witStep witU1 
           | cons hstep3 htail3 =>
             rcases hstep3 with ⟨hu, -, -⟩ | ⟨hu, -, -⟩ | ⟨hu, -, -⟩ | ⟨-, he, hu⟩
             · exact absurd hu.symm witU0_ne_U3
-            · exact absurd hu.symm (Ne.symm witU1_ne_U3)
-            · exact absurd hu.symm (Ne.symm witU2_ne_U3)
+            · exact absurd hu.symm witU1_ne_U3
+            · exact absurd hu.symm witU2_ne_U3
             · subst hu
               subst he
               cases htail3 with
