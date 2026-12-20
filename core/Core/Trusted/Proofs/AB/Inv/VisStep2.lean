@@ -156,19 +156,6 @@ theorem visInv_step {s : State} {evs : List Ev} (r : Step) (hv : VisInv s evs) (
             cases hev
     | resetDev d =>
       cases hf
-        · intro k hk1 hk2 hkEv
-          by_cases hkn : k < evs.length
-          · exact hnod k hk1 hkn (by rw [get_snoc_lt hkn] at hkEv; exact hkEv)
-          · have hkeq : k = evs.length := by
-              have h2 := (List.getElem?_eq_some_iff.mp hkEv).1
-              rw [length_snoc] at h2
-              omega
-            subst hkeq
-            rw [get_snoc_eq] at hkEv
-            simp only [readStep] at hkEv
-            cases hkEv
-            exact hl rfl
-          · exact hnoc k hk1 hkn (by rw [get_snoc_lt hkn] at hkEv; exact hkEv)
     | crash =>
       cases hf
     | _ =>

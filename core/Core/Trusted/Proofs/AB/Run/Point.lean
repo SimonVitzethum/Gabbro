@@ -51,6 +51,16 @@ theorem crash_reading {dom : Ctx → Domain} {run : Run} {k : Nat} :
     obtain ⟨hk, he⟩ := reading_at h
     rw [List.getElem?_eq_getElem hk, readStep_crash_inv he.symm]
 
+/-- A warm restart of the run is one of its reading, and back. -/
+theorem crashWarm_reading {dom : Ctx → Domain} {run : Run} {k : Nat} :
+    run[k]? = some .crashWarm ↔ (readRun (State.empty dom dR) [] run)[k]? = some .crashWarm := by
+  constructor
+  · intro h
+    exact reading_at_step (s₀ := State.empty dom dR) h
+  · intro h
+    obtain ⟨hk, he⟩ := reading_at h
+    rw [List.getElem?_eq_getElem hk, readStep_crashWarm_inv he.symm]
+
 /-- What B's `take` needs at the next event of `c` from `τ` on holds for the newest answers A finds at `τ`. -/
 theorem takeFacts_of {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (h : RunOk decl hw dom dR run)
     {τ : Nat} (hτ : τ ≤ run.length) {c : Ctx} {p : Nat × Ev} {rest : List (Nat × Ev)}

@@ -243,7 +243,7 @@ theorem member_facts {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} 
   have hiS : ((readRun (State.empty dom dR) [] run)[i]?).isSome = true := hb_target hb'
   have hsi := keeps_until_crash (State.empty dom dR) run (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic) (fun s => base ∈ s.sinceStart)
     (fun s r hr hres h => apply_sinceStart_mono s r hr hres h) hs0 (i - (a' + 1)) (by omega)
-    (fun m h1 h2 hc => hnc (crash_between_of hai haS hiS ⟨m, by omega, by omega, hc⟩))
+    (fun m h1 h2 hc => hnc (crash_between_of hai haS hiS ⟨m, by omega, by omega, Or.inl hc⟩))
   rw [show a' + 1 + (i - (a' + 1)) = i by omega] at hsi
   refine ⟨hai, hil, hsi, fun τ h1 h2 => ?_, _, hfirst, rfl, hown.symm, rfl⟩
   have := stays (τ - (a' + 1)) (by omega)
@@ -374,7 +374,7 @@ theorem agree_memoryWithin {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run :
           have hsi : base ∈ ((State.empty dom dR).after (run.take i)).sinceStart := by
             have h1 := keeps_until_crash (State.empty dom dR) run (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic) (fun s => base ∈ s.sinceStart)
               (fun s r hr hres h => apply_sinceStart_mono s r hr hres h) hs1 (i - (a + 1)) (by omega)
-              (fun m h1 h2 hc => hncF (crash_between_of hai' haS hiS ⟨m, by omega, by omega, hc⟩))
+              (fun m h1 h2 hc => hncF (crash_between_of hai' haS hiS ⟨m, by omega, by omega, Or.inl hc⟩))
             rwa [show a + 1 + (i - (a + 1)) = i by omega] at h1
           have hbeq : base ≠ base0 := by
             intro hb2

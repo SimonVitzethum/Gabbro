@@ -75,13 +75,17 @@ theorem agree_holdWithin {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : R
       cases st with
       | switchDomain c' d' => cases hsj; rfl
       | _ => cases hsj
-    have hnc' : ∀ t, i < t → t < j → run[t]? ≠ some .crash := by
-      intro t h1 h2 hc
+    have hnc' : ∀ t, i < t → t < j → run[t]? ≠ some .crash ∧ run[t]? ≠ some .crashWarm := by
+      intro t h1 h2
       have hiS : ((readRun (State.empty dom dR) [] run)[i]?).isSome = true := by
         rw [show (readRun (State.empty dom dR) [] run)[i]? = _ from he]; rfl
       have hjS : ((readRun (State.empty dom dR) [] run)[j]?).isSome = true := by
         rw [show (readRun (State.empty dom dR) [] run)[j]? = _ from hej]; rfl
-      exact hncj (crash_between_of hij hiS hjS ⟨t, h1, h2, hc⟩)
+      constructor
+      · intro hc
+        exact hncj (crash_between_of hij hiS hjS ⟨t, h1, h2, Or.inl hc⟩)
+      · intro hc
+        exact hncj (crash_between_of hij hiS hjS ⟨t, h1, h2, Or.inr hc⟩)
     have hnr' : ∀ t, i < t → t < j → run[t]? ≠ some (.lockRelease c l) :=
       fun t h1 h2 hr => hnrj t h1 h2 (reading_at_step (s₀ := State.empty dom dR) hr)
     have hheld := held_forward hld (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic) hri hij (Nat.le_of_lt hjl) hnc' hnr'
@@ -151,18 +155,27 @@ theorem agree_holdWithin {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : R
         rfl
       rw [← this]
       exact hpK
-    have hnc' : ∀ t, i < t → t < K + 1 → run[t]? ≠ some .crash := by
-      intro t h1 h2 hc
-      rcases Nat.lt_or_ge t K with htK | htK
-      · have hiS : ((readRun (State.empty dom dR) [] run)[i]?).isSome = true := by
-          rw [show (readRun (State.empty dom dR) [] run)[i]? = _ from he]; rfl
-        have hKS : ((readRun (State.empty dom dR) [] run)[K]?).isSome = true := by
-          rw [show (readRun (State.empty dom dR) [] run)[K]? = _ from heK]; rfl
-        exact hncK (crash_between_of hiK hiS hKS ⟨t, h1, htK, hc⟩)
-      · have htK' : t = K := by omega
-        subst htK'
-        have := hKnot .crash (crash_reading.mp hc)
-        cases this
+    have hnc' : ∀ t, i < t → t < K + 1 → run[t]? ≠ some .crash ∧ run[t]? ≠ some .crashWarm := by
+      intro t h1 h2
+      have hiS : ((readRun (State.empty dom dR) [] run)[i]?).isSome = true := by
+        rw [show (readRun (State.empty dom dR) [] run)[i]? = _ from he]; rfl
+      have hKS : ((readRun (State.empty dom dR) [] run)[K]?).isSome = true := by
+        rw [show (readRun (State.empty dom dR) [] run)[K]? = _ from heK]; rfl
+      constructor
+      · intro hc
+        rcases Nat.lt_or_ge t K with htK | htK
+        · exact hncK (crash_between_of hiK hiS hKS ⟨t, h1, htK, Or.inl hc⟩)
+        · have htK' : t = K := by omega
+          subst htK'
+          have := hKnot .crash (crash_reading.mp hc)
+          cases this
+      · intro hc
+        rcases Nat.lt_or_ge t K with htK | htK
+        · exact hncK (crash_between_of hiK hiS hKS ⟨t, h1, htK, Or.inr hc⟩)
+        · have htK' : t = K := by omega
+          subst htK'
+          have := hKnot .crashWarm (crashWarm_reading.mp hc)
+          cases this
     have hnr' : ∀ t, i < t → t < K + 1 → run[t]? ≠ some (.lockRelease c l) := by
       intro t h1 h2 hr
       have het := reading_at_step (s₀ := State.empty dom dR) hr

@@ -67,7 +67,7 @@ theorem apply_release_locks_other (s : State) (c : Ctx) (l : Lock)
 
 /-- A lock operation on `l` takes or releases `l`. -/
 theorem isLockOp_true {l : Lock} {r : Step} (h : isLockOp l r = true) :
-    (∃ c rank, r = .lockAcquire c l rank) ∨ (∃ c, r = .lockRelease c l) ∨ r = .crash := by
+    (∃ c rank, r = .lockAcquire c l rank) ∨ (∃ c, r = .lockRelease c l) ∨ r = .crash ∨ r = .crashWarm := by
   cases r with
   | lockAcquire c l' rank =>
     have he : l' = l := Nat.eq_of_beq_eq_true h
@@ -77,7 +77,8 @@ theorem isLockOp_true {l : Lock} {r : Step} (h : isLockOp l r = true) :
     have he : l' = l := Nat.eq_of_beq_eq_true h
     subst he
     exact Or.inr (Or.inl ⟨c, rfl⟩)
-  | crash => exact Or.inr (Or.inr rfl)
+  | crash => exact Or.inr (Or.inr (Or.inl rfl))
+  | crashWarm => exact Or.inr (Or.inr (Or.inr rfl))
   | _ => cases h
 
 /-- The holder of a lock does not change over steps that do not touch it. -/

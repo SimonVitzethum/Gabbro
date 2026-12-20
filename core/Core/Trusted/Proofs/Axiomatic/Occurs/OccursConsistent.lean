@@ -79,8 +79,8 @@ theorem occursSpatial : Spatial occursX := by
   swap
   · obtain ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩ := uniqCtEq i cc aa bb dd fa fb hev
     rcases hh with rfl | rfl <;> exact ⟨1, 1, 0, 0, .data, 0, Or.inl ⟨0, 0, _, _, rfl⟩, by decide⟩
-  refine ⟨⟨?_, ?_⟩, fun i cc aa bb dd fa fb hev h hh => ?_⟩
-  intro i h e a d hev
+  refine ⟨?_, ?_⟩
+  · intro i h e a d hev
   obtain ⟨rfl, rfl, rfl, _, _⟩ := uniqAccess i h e a d hev
   refine ⟨?_, ?_, ?_⟩
   · intro hw
@@ -90,8 +90,6 @@ theorem occursSpatial : Spatial occursX := by
   · exact ⟨1, 1, 0, 0, .data, 0, Or.inl ⟨0, 0, _, _, rfl⟩, by decide, by decide, by omega, by show (100 : Nat) + 1 ≤ 2 ^ 64; omega, fun _ h => by cases h⟩
   · intro i h e hev
     exact (occursNoDevWrite hev).elim
-  · obtain ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩ := uniqCtEq i cc aa bb dd fa fb hev
-    rcases hh with rfl | rfl <;> exact ⟨1, 1, 0, 0, .data, 0, ⟨0, 0, _, _, rfl⟩, by decide⟩
 
 theorem occursTemporal : Temporal occursX := by
   refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩
