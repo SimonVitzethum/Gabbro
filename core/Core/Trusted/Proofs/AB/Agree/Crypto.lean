@@ -63,7 +63,7 @@ theorem agree_cryptoHygiene {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run 
             exact this
           rcases Nat.lt_or_gt_of_ne hne with hji | hij
           · have hs := key_used (dR := dR) (dom := dom) hrj
-            (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic) (i - (j + 1)) (by omega)
+              (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic) (i - (j + 1)) (by omega)
             rw [show j + 1 + (i - (j + 1)) = i by omega, hKl, hKg] at hs
             exact hused rfl hs
           · have hcyj := allSteps_at hR.guar.cryptoHygienic.1 hjl
@@ -71,7 +71,7 @@ theorem agree_cryptoHygiene {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run 
             rw [Option.some.inj hrj] at hcyj
             obtain ⟨_, _, _, honcej, _⟩ := hcyj
             have hs := key_once (dR := dR) (dom := dom) hr
-            (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic) (j - (i + 1)) (by omega)
+              (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic) (j - (i + 1)) (by omega)
             rw [show i + 1 + (j - (i + 1)) = j by omega, ← hKl, ← hKg] at hs
             exact honcej hs
         · exact Or.inr hkg
