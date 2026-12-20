@@ -215,11 +215,6 @@ theorem sess_hb_append {dom : Ctx → Nat} {y : Execution} (hWF : y.WellFormed)
     · exact (sessB_not_grant (hcls _ _ hiEv) rfl).elim
     · exact (sessB_not_share (hcls _ _ hiEv) rfl).elim
     · exact (sessB_not_devWrite (hcls _ _ hnew.1) rfl).elim
-    · exact (sessB_not_devWrite (hcls _ _ (by
-        have h2 : (evList y ++ tail)[_]? = some (Ev.devWrite hh1 e1) := hnew.1
-        rw [List.getElem?_append_left (by rw [length_evList hWF]; exact hi)] at h2
-        obtain ⟨e, he, hi'⟩ := getElem_evList hWF hi
-        rw [he, Option.some.inj (hi'.symm.trans h2)])) rfl).elim
   | trans h1 h2 ih1 ih2 =>
     have hk1 : _ < y.size := Nat.lt_trans (hWF.hbForward _ _ h2) hj
     exact Hb.trans (ih1 hi hk1) (ih2 hk1 hj)
@@ -289,6 +284,11 @@ theorem sess_hb_append_rev {dom : Ctx → Nat} {y : Execution} (hWF : y.WellForm
         rw [he, Option.some.inj (hi'.symm.trans h2)])) rfl).elim
     · exact (sessB_not_share (hcls _ _ (by
         have h2 : (evList y ++ tail)[_]? = some (Ev.share csh ddsh hh1 shpsh) := hiEv
+        rw [List.getElem?_append_left (by rw [length_evList hWF]; exact hi)] at h2
+        obtain ⟨e, he, hi'⟩ := getElem_evList hWF hi
+        rw [he, Option.some.inj (hi'.symm.trans h2)])) rfl).elim
+    · exact (sessB_not_devWrite (hcls _ _ (by
+        have h2 : (evList y ++ tail)[_]? = some (Ev.devWrite hh1 e1) := hnew.1
         rw [List.getElem?_append_left (by rw [length_evList hWF]; exact hi)] at h2
         obtain ⟨e, he, hi'⟩ := getElem_evList hWF hi
         rw [he, Option.some.inj (hi'.symm.trans h2)])) rfl).elim
