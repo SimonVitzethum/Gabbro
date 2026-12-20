@@ -256,13 +256,13 @@ theorem k3m1_memFam_aGuarantees {M : CodeModel} {txt : String} {base : Nat}
         rcases hr with ⟨b, d, _, rfl, -⟩ | ⟨b, g, d, rfl⟩ | ⟨b, g, d, rf, rfl⟩ |
           ⟨d, _rd, rfl⟩ | ⟨cell, w, rfl⟩ | rfl | ⟨m, rfl, -, -⟩ | rfl | ⟨l, rfl⟩ |
           ⟨pc, n, cell, w, sc, ds, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨d, rfl⟩ | ⟨l', rfl⟩ <;> exact True.intro)
-    · refine ⟨fun i j hrace => ?_, fun i f c cap e hi _ _ _ _ _ =>
+    · refine ⟨fun i j hrace => ?_, fun i f c cap e shp hi _ _ _ _ _ =>
         absurd rfl (allowed_ne_endCtx_mem (hallowed _ (List.mem_of_getElem? hi))),
-        fun i c d' z cz e hi _ _ =>
+        fun i c d' z cz e shp hi _ _ =>
         absurd rfl (allowed_ne_switchDomain_mem (hallowed _ (List.mem_of_getElem? hi))),
         fun i j c v ev a d cz e _ _ hj _ _ _ =>
         absurd rfl (allowed_ne_erase_mem (hallowed _ (List.mem_of_getElem? hj))),
-        fun i f c d' cap e hi _ _ _ _ _ =>
+        fun i f c d' cap e shp hi _ _ _ _ _ =>
         absurd rfl (allowed_ne_switchDomain_mem (hallowed _ (List.mem_of_getElem? hi)))⟩
       rcases hrace with (⟨c₁, v₁, e₁, a₁, d₁, c₂, v₂, e₂, a₂, d₂, hi, hj, hconf, -, -, -⟩ |
         ⟨u1, e1, hu1, he1, -, -, -, -⟩ | ⟨c, key, dest, e1, hi, -, -, -, -⟩ |
@@ -315,7 +315,7 @@ theorem k3m1_memFam_aGuarantees {M : CodeModel} {txt : String} {base : Nat}
           first
             | (intro d lim hlim; rw [hmem d] at hlim; cases hlim)
             | (intro l lim c rank hlim _; rw [hhold l] at hlim; cases hlim)
-            | (intro c d hsw; cases hsw))
+            | (intro c d shp hsw; cases hsw))
     · exact allSteps_allowed_mem hallowed (by
         intro s r hr
         rcases hr with ⟨b, d, _, rfl, -⟩ | ⟨b, g, d, rfl⟩ | ⟨b, g, d, rf, rfl⟩ |
