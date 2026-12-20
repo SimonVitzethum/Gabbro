@@ -151,8 +151,8 @@ theorem shownUpdate_vis {s : State} {evs pre : List Ev} {τ : Nat} (hvis : VisIn
           obtain ⟨a, hau, _, hcreation, hno⟩ := lastCreationAt_spec hlast
           rcases hcreation with ⟨g', o', l', k', p', d', y', q', hea⟩ |
             ⟨g', o', l', k', p', d', y', q', cv', hea⟩ <;>
-            refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨addr, d, a, c', b, sz', g', o', l', k', p', hx.symm,
-              hb'.1, hb1, hb'.2, ?_, hau, ?_, by simp only [hword, valueIn, hev]⟩))))
+            refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨addr, ⟨d, a, c', b, sz', g', o', l', k', p', hx.symm,
+              hb'.1, hb1, hb'.2, ?_, hau, ?_⟩, by simp only [hword, valueIn, hev]⟩))))
           · exact Or.inl ⟨d', y', q', (hpre a (by omega)).trans hea⟩
           · intro a' c'' s'' g'' o'' l'' k'' p'' d'' y'' q'' h1 h2
             exact ⟨fun hev' => (hno a' c'' s'' g'' o'' l'' k'' p'' d'' y'' q'' h1 h2).1

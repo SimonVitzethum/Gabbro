@@ -65,7 +65,7 @@ theorem freshFree_append_erase {dom : Ctx → Domain} {dur : Option (Nat × Nat)
               (.erase c via)]) domB dur).cellsAt (readRun (State.empty dom dur) [] run).length via.loc =
           some (cell.size, via.gen, cell.state) := by
         rw [cellsAt_congr _ hpt]
-        rw [cellsAt_after dom domB run (readRun (State.empty dom dur) [] run).length (by
+        rw [cellsAt_after dom domB run hres (readRun (State.empty dom dur) [] run).length (by
           rw [readRun_length]
           simp) via.loc]
         simp only [readRun_length, List.length_nil, Nat.zero_add, List.take_of_length_le (Nat.le_refl _), hcell, Option.map_some, hgen]
@@ -518,7 +518,7 @@ theorem freshFree_iff {dom : Ctx → Domain} {dur : Option (Nat × Nat)} {domB :
         rwa [readRun_snoc] at h
     have herase : EraseCreatedBound dur (readRun (State.empty dom dur) [] run ++
         [readStep ((State.empty dom dur).after run) (readRun (State.empty dom dur) [] run) r]) domB
-      (readRun (State.empty dom dur) [] run).length := eraseCreatedBound_append hs hfres
+      (readRun (State.empty dom dur) [] run).length := eraseCreatedBound_append hs hfres hres
     have hevlen : (Execution.ofList (readRun (State.empty dom dur) [] run ++
         [readStep ((State.empty dom dur).after run) (readRun (State.empty dom dur) [] run) r]) domB dur).event
         (readRun (State.empty dom dur) [] run).length =

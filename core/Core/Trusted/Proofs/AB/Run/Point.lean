@@ -361,7 +361,7 @@ theorem emitCtx_of {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (h
             rfl
           have hcells : (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR).cellsAt w hh.base =
               some (szc, hh.gen, stc) := by
-            rw [cellsAt_after dom dom run w (Nat.le_of_lt hwlen) hh.base, hhbase, hcell]
+            rw [cellsAt_after dom dom run (not_mem_restore_of_cryptoHygienic h.guar.cryptoHygienic) w (Nat.le_of_lt hwlen) hh.base, hhbase, hcell]
             simp only [hhgen]
           obtain ⟨a1, c1, o1, l1, k1, p1, du1, ly1, shp1, ha1, -, hev1⟩ :=
             cellsAt_some_creation w hh.base szc hh.gen stc hcells
