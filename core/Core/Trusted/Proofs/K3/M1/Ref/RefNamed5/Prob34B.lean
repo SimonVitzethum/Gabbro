@@ -316,53 +316,6 @@ theorem x34_wellFormed (v n : Nat) : (x34 v n).WellFormed := by
   · intro i j e1 e2 hne he1 he2 hctx hf1 hf2
     simp only [ofList_po, ofList_event] at he1 he2 ⊢
     by_cases h : i < j
-    · obtain ⟨h', e', l', hnew, -⟩ := hdrain
-      exact hnew.2.2.2.1
-  | trans _ _ ih1 ih2 => exact Nat.lt_trans ih1 ih2
-
-/-- A prefix execution is well formed. -/
-theorem x34_wellFormed (v n : Nat) : (x34 v n).WellFormed := by
-  show (Execution.ofList (evs34 v n) (fun _ => 0) none).WellFormed
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
-  · intro i
-    simp only [ofList_event, ofList_size]
-    constructor
-    · intro h
-      by_contra hc
-      have hc' : (evs34 v n).length ≤ i := not_lt.mp hc
-      rw [List.getElem?_eq_none_iff.mpr hc'] at h
-      cases h
-    · intro h
-      have hne : (evs34 v n)[i]? ≠ none := by
-        intro he
-        rw [List.getElem?_eq_none_iff] at he
-        exact absurd he (not_le.mpr h)
-      cases h' : (evs34 v n)[i]? with
-      | none => exact absurd h' hne
-      | some _ => rfl
-  · intro i j e1 e2 h he1 he2
-    simp only [ofList_po, ofList_event] at h he1 he2
-    obtain ⟨_, a, b, ha, hb2, hctx, _, _⟩ := h
-    rw [he1] at ha
-    rw [he2] at hb2
-    have ha' : e1 = a := Option.some_inj.mp ha
-    have hb' : e2 = b := Option.some_inj.mp hb2
-    rw [ha', hb']
-    exact hctx
-  · intro i h
-    rw [ofList_po] at h
-    exact absurd h.1 (Nat.lt_irrefl i)
-  · intro i j k h1 h2
-    simp only [ofList_po] at h1 h2 ⊢
-    obtain ⟨lt1, a, b, ha, hb, hctx, hfa, _⟩ := h1
-    obtain ⟨lt2, c, d, hc, hd, hctx2, _, hfd⟩ := h2
-    rw [hc] at hb
-    have hbc : c = b := Option.some_inj.mp hb
-    subst hbc
-    exact ⟨Nat.lt_trans lt1 lt2, a, d, ha, hd, hctx.trans hctx2, hfa, hfd⟩
-  · intro i j e1 e2 hne he1 he2 hctx hf1 hf2
-    simp only [ofList_po, ofList_event] at he1 he2 ⊢
-    by_cases h : i < j
     · exact Or.inl ⟨h, e1, e2, he1, he2, hctx, hf1, hf2⟩
     · have h' : j < i := lt_of_le_of_ne (not_lt.mp h) (Ne.symm hne)
       exact Or.inr ⟨h', e2, e1, he2, he1, hctx.symm, hf2, hf1⟩
@@ -389,13 +342,22 @@ theorem x34_wellFormed (v n : Nat) : (x34 v n).WellFormed := by
         ⟨⟨c, hh, d, shp, hi⟩, c2, b, s, g, o, l, k, p, du, ly, shp2, hj⟩)))))
     · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨c, q, m, hi, hj, hq⟩))))))
     · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨hi, e, hj⟩)))))))
-    · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
-        ⟨c, c', lw, hi, hj⟩)))))))
-    · obtain ⟨h', e', l', hnew, -⟩ := hdrain
-      obtain ⟨-, he⟩ := x34_event_cases hnew.1
-      rcases ev34val_cases5 v i with h2 | h2 | h2 | h2 | h2 | h2 <;> rw [h2] at he <;>
-        simp only [askEv34, tickEv34, touchEv34, recvEv34, tickTEv34, sendEv34,
-          reduceCtorEq] at he
+    · first
+        | exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
+            ⟨c, c', lw, hi, hj⟩)))))))
+        | (obtain ⟨h', e', l', hnew, -⟩ := hdrain
+           obtain ⟨-, he⟩ := x34_event_cases hnew.1
+           rcases ev34val_cases5 v i with h2 | h2 | h2 | h2 | h2 | h2 <;> rw [h2] at he <;>
+             simp only [askEv34, tickEv34, touchEv34, recvEv34, tickTEv34, sendEv34,
+               reduceCtorEq] at he)
+    · first
+        | exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
+            ⟨c, c', lw, hi, hj⟩)))))))
+        | (obtain ⟨h', e', l', hnew, -⟩ := hdrain
+           obtain ⟨-, he⟩ := x34_event_cases hnew.1
+           rcases ev34val_cases5 v i with h2 | h2 | h2 | h2 | h2 | h2 <;> rw [h2] at he <;>
+             simp only [askEv34, tickEv34, touchEv34, recvEv34, tickTEv34, sendEv34,
+               reduceCtorEq] at he)
   · intro k i hk _
     exact (no34_crash hk).elim
   · intro k j hk _
