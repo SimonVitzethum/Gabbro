@@ -269,9 +269,9 @@ theorem new_gives {s : State} {pre : List Ev} {r : Step} {x : Execution} {n : Na
   | share c0 d cap0 shp =>
     obtain ⟨rfl, rfl⟩ := hnew
     exact Or.inr (Or.inr (Or.inl ⟨c0, shp, hev⟩))
-  | protect c0 via =>
+  | protect c0 via shp =>
     obtain ⟨rfl, rfl⟩ := hnew
-    exact Or.inr (Or.inr (Or.inr (Or.inl ⟨toHandle via, hev, rfl, rfl, rfl⟩)))
+    exact Or.inr (Or.inr (Or.inr (Or.inl ⟨toHandle via, shp, hev, rfl, rfl, rfl⟩)))
   | preempt c0 c' shp =>
     obtain ⟨rfl, hne, hm⟩ := hnew
     exact Or.inr (Or.inr (Or.inr (Or.inr ⟨c', _, shp, hev, hne, List.mem_map_of_mem hm⟩)))
@@ -339,11 +339,11 @@ theorem holds_of_given {evs : List Ev} {domB : Ctx → Nat}
     rotate_left
     · subst hcr
       have hg' : (evs[g]?).isSome = true := by
-        rcases hgive with ⟨_, _, _, _, _, _, _, _, hgv, _⟩ | ⟨_, _, _, hgv⟩ | ⟨_, _, hgv⟩ | ⟨_, hgv, _⟩ | ⟨_, _, _, hgv, _⟩ <;>
+        rcases hgive with ⟨_, _, _, _, _, _, _, _, hgv, _⟩ | ⟨_, _, _, hgv⟩ | ⟨_, _, hgv⟩ | ⟨_, _, hgv, _⟩ | ⟨_, _, _, hgv, _⟩ <;>
           exact Option.isSome_iff_exists.mpr ⟨_, hgv⟩
       exact hb_to_crash hgi hg' hi
     rcases hgive with ⟨size, owner, label, kind, purpose, dur, _, _, hgv, _⟩ | ⟨d, a, _, hgv⟩ | ⟨d, _, hgv⟩ |
-      ⟨h0, hgv, _, _, _⟩ | ⟨c', hs, _, hgv, _⟩
+      ⟨h0, _, hgv, _, _⟩ | ⟨c', hs, _, hgv, _⟩
     · exact Hb.po ⟨hgi, _, _, hgv, hi, hctx.1.symm, rfl, hctx.2⟩
     · exact Hb.sw (Or.inr (Or.inl ⟨hgi, Or.inr (Or.inr (Or.inl ⟨d, c, h, a, _, e, hgv, hi, hctx.1⟩))⟩))
     · exact Hb.sw (Or.inr (Or.inl ⟨hgi, Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨d, c, h, _, e, hgv, hi, hctx.1⟩))))⟩))

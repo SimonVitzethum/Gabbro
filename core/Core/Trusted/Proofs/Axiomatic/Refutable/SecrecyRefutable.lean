@@ -81,10 +81,10 @@ theorem allocClsOrd_succ {x : Execution} {j c size label kindCode purpose : Nat}
     cases e with
     | alloc c' base size' gen owner' label' kind' purpose' dur' ly' shp' =>
       dsimp only
-      split <;> split <;> rename_i h1 h2 <;> first | omega | exact absurd h1 h2
+      split <;> split <;> rename_i h1 h2 <;> first | omega | exact absurd h1 h2 | exact absurd h2 h1
     | allocFail c' size' label' kind' purpose' dur' ly' ex' owner' shp' =>
       dsimp only
-      split <;> split <;> rename_i h1 h2 <;> first | omega | exact absurd h1 h2
+      split <;> split <;> rename_i h1 h2 <;> first | omega | exact absurd h1 h2 | exact absurd h2 h1
     | _ => simp [hxj]
 
 /-- A same-class request place strictly grows along requests of its class. -/
