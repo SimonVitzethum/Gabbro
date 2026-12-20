@@ -226,7 +226,6 @@ theorem freshFree_append_fault {dom : Ctx → Domain} {dur : Option (Nat × Nat)
         rcases hU with (⟨hh, e', a', d', hev', -, -⟩ | ⟨l', w', hh', ee', hev', -, -, -, -, -⟩ | ⟨l', vv, hev', -⟩) |
           (⟨c', base', size', gen', owner', label', kind', purpose', d', ly', shp', hev', -, -, -⟩ |
            ⟨cc, hh2, hev', -⟩) | hF | hR | ⟨v, hfv⟩
-           ⟨cc, hh2, hev', -⟩) | hF | hR | ⟨v, hfv⟩
         · exact absurd (hevlen.symm.trans hev') (by simp only [readStep, Option.some.injEq, reduceCtorEq, not_false_eq_true])
         · exact absurd (hevlen.symm.trans hev') (by simp only [readStep, Option.some.injEq, reduceCtorEq, not_false_eq_true])
         · exact absurd (hevlen.symm.trans hev') (by simp only [readStep, Option.some.injEq, reduceCtorEq, not_false_eq_true])
@@ -372,7 +371,6 @@ theorem freshFree_append_resetDev {dom : Ctx → Domain} {dur : Option (Nat × N
       · intro hU
         rcases hU with (⟨hh, e', a', d', hev', -, -⟩ | ⟨l', w', hh', ee', hev', -, -, -, -, -⟩ | ⟨l', vv, hev', -⟩) |
           (⟨c', base', size', gen', owner', label', kind', purpose', d', ly', shp', hev', -, -, -⟩ |
-           ⟨cc, hh2, hev', -⟩) | hF | hR | ⟨v, hfv⟩
            ⟨cc, hh2, hev', -⟩) | hF | hR | ⟨v, hfv⟩
         · exact absurd (hevlen.symm.trans hev') (by simp only [readStep, Option.some.injEq, reduceCtorEq, not_false_eq_true])
         · exact absurd (hevlen.symm.trans hev') (by simp only [readStep, Option.some.injEq, reduceCtorEq, not_false_eq_true])
@@ -573,7 +571,6 @@ theorem freshFree_iff {dom : Ctx → Domain} {dur : Option (Nat × Nat)} {domB :
           · intro _ hU
             rcases hU with (⟨hh, e', a', d', hev', -, -⟩ | ⟨l', w', hh', ee', hev', -, -, -, -, -⟩ | ⟨l', vv, hev', -⟩) |
               (⟨c', base', size', gen', owner', label', kind', purpose', d', ly', shp', hev', -, -, -⟩ |
-               ⟨cc, hh2, hev', -⟩) | hF | hR | ⟨v, hfv⟩
                ⟨cc, hh2, hev', -⟩) | hF | hR | ⟨v, hfv⟩
             · exact absurd (hevlen.symm.trans hev') (by simp only [readStep, Option.some.injEq, reduceCtorEq, not_false_eq_true])
             · exact absurd (hevlen.symm.trans hev') (by simp only [readStep, Option.some.injEq, reduceCtorEq, not_false_eq_true])
