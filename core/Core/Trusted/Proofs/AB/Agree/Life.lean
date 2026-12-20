@@ -286,4 +286,130 @@ theorem live_of_use {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (
     · exact stepHb_read hR hkf
     · exact (hR.guar.raceFree.1 k f (Or.inr (Or.inl ⟨cap, via, huse, hend, hb'.symm, hg'.symm, hgt, hkf⟩))).elim
 
+/-- Every access of the reading of a memory-safe run goes to a slot its cell declares, with its type and
+    width. -/
+theorem agree_typed {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
+    (hR : RunOk decl hw dom dR run) :
+    Typed (readX dom dR run) := by
+  have h : MemorySafe (State.empty dom dR) run := hR.guar.memorySafe
+  refine ⟨?_, fun i c hd d shp he => ?_, fun i c hd he => ?_,
+    fun i c base size gen owner label kind purpose du ly shp he b n hdr => ?_, ?_, ?_⟩
+  rotate_left
+  · obtain ⟨hk, hstep⟩ := reading_at (he : (readRun (State.empty dom dR) [] run)[i]? = _)
+    have hms := allSteps_at h hk
+    generalize hr : run[i] = r at hstep hms
+    cases r with
+    | free c' via d' shp =>
+      cases hstep
+      have hri : run[i]? = some (.free c via d' shp) := by
+        rw [List.getElem?_eq_getElem hk, hr]
+      rcases hms.2 with hw | hcr
+      · exact Or.inl hw
+      · obtain ⟨cell, hcell, hlive, hgen⟩ := hms.1.2
+        obtain ⟨a, size, owner, label, kind, purpose, dur, ly, shp, ha, hev⟩ :=
+          creator_reading_alloc (by omega) hcr ⟨cell, hcell, hgen.symm, hlive⟩
+        exact Or.inr ⟨a, size, owner, label, kind, purpose, dur, ly, shp, ha, hev,
+          live_of_use hR hri rfl⟩
+    | _ => cases hstep
+  · obtain ⟨hk, hstep⟩ := reading_at (he : (readRun (State.empty dom dR) [] run)[i]? = _)
+    have hms := allSteps_at h hk
+    generalize run[i] = r at hstep hms
+    cases r with
+    | erase c' via =>
+      cases hstep
+      exact hms.2
+    | _ => cases hstep
+  · obtain ⟨hk, hstep⟩ := reading_at (he : (readRun (State.empty dom dR) [] run)[i]? = _)
+    have hms := allSteps_at h hk
+    generalize run[i] = r at hstep hms
+    cases r with
+    | alloc c0 b0 s0 l0 k0 p0 d0 ly0 e0 shp =>
+      injection hstep with _ hb0 hs0
+      subst hb0
+      subst hs0
+      exact hms.2.2.2.2.2.2 b n (by rw [empty_after_durRegion]; exact hdr)
+    | _ => cases hstep
+  · intro i hd e he
+    obtain ⟨hk, hstep⟩ := reading_at (he : (readRun (State.empty dom dR) [] run)[i]? = _)
+    have hms := allSteps_at h hk
+    generalize run[i] = r at hstep hms
+    cases r with
+    | devWrite c via ev =>
+      cases hstep
+      obtain ⟨_, ⟨_, cell, hcell, _, hgen⟩, _, cell', hcell', hlo, hhi, _, hly, hexec, hfit⟩ := hms
+      rw [hcell] at hcell'
+      cases hcell'
+      obtain ⟨n, c', du, shp', hnlt, hev⟩ := cells_created_kind dom run i (Nat.le_of_lt hk) via.loc cell hcell
+      have hposw : ∀ off ty w, off < cell.size → cell.layout off = some (ty, w) → 0 < w := by
+        obtain ⟨hnl, hsn⟩ := reading_at hev
+        have hmsn := allSteps_at h hnl
+        revert hsn hmsn
+        generalize run[n] = rn
+        intro hsn hmsn
+        cases rn with
+        | alloc c0 b0 s0 l0 k0 p0 d0 ly0 e0 shp =>
+          injection hsn with _ _ hs0 _ _ _ _ _ _ hly0 _
+          rw [hs0, hly0]
+          intro off ty w hoff hl
+          exact (hmsn.2.2.2.2.2.1 off ty w hoff hl).1
+        | _ => cases hsn
+      refine ⟨n, c', cell.size, cell.owner, cell.label, toCellKind cell.kind cell.exec, cell.purpose, du, cell.layout, shp', ?_, hnlt, hlo,
+        hly, hposw _ _ _ ((Nat.sub_lt_iff_lt_add' hlo).mpr hhi) hly, hfit, fun hw => ?_⟩
+      · show (readRun (State.empty dom dR) [] run)[n]? = _
+        rw [hev]
+        show some (Ev.alloc c' via.loc cell.size cell.gen cell.owner cell.label (toCellKind cell.kind cell.exec) cell.purpose du
+            cell.layout shp') =
+          some (Ev.alloc c' via.loc cell.size via.gen cell.owner cell.label (toCellKind cell.kind cell.exec) cell.purpose du
+            cell.layout shp')
+        rw [hgen]
+      · rw [hexec]
+        cases cell.kind <;> exact fun h => CellKind.noConfusion h
+    | _ => cases hstep
+  · intro i c base size gen owner label kind purpose du ly shp he
+    obtain ⟨hk, hstep⟩ := reading_at (he : (readRun (State.empty dom dR) [] run)[i]? = _)
+    have hms := allSteps_at h hk
+    generalize run[i] = r at hstep hms
+    cases r with
+    | alloc c0 b0 s0 l0 k0 p0 d0 ly0 e0 shp =>
+      cases hstep
+      exact hms.2.2.2.2.2.1
+    | _ => cases hstep
+  intro i hd e a d he
+  obtain ⟨hk, hstep⟩ := reading_at (he : (readRun (State.empty dom dR) [] run)[i]? = _)
+  have hms := allSteps_at h hk
+  generalize run[i] = r at hstep hms
+  cases r with
+  | access c via ev a' d' =>
+    cases hstep
+    obtain ⟨⟨_, cell, hcell, _, hgen⟩, _, cell', hcell', hlo, hhi, _, hly, hexec, hfit⟩ := hms
+    rw [hcell] at hcell'
+    cases hcell'
+    obtain ⟨n, c', du, shp', hnlt, hev⟩ := cells_created_kind dom run i (Nat.le_of_lt hk) via.loc cell hcell
+    have hposw : ∀ off ty w, off < cell.size → cell.layout off = some (ty, w) → 0 < w := by
+      obtain ⟨hnl, hsn⟩ := reading_at hev
+      have hmsn := allSteps_at h hnl
+      revert hsn hmsn
+      generalize run[n] = rn
+      intro hsn hmsn
+      cases rn with
+      | alloc c0 b0 s0 l0 k0 p0 d0 ly0 e0 shp =>
+        injection hsn with _ _ hs0 _ _ _ _ _ _ hly0 _
+        rw [hs0, hly0]
+        intro off ty w hoff hl
+        exact (hmsn.2.2.2.2.2.1 off ty w hoff hl).1
+      | _ => cases hsn
+    refine ⟨n, c', cell.size, cell.owner, cell.label, toCellKind cell.kind cell.exec, cell.purpose, du, cell.layout, shp', ?_, hnlt, hlo,
+        hly, hposw _ _ _ ((Nat.sub_lt_iff_lt_add' hlo).mpr hhi) hly, hfit, fun hw => ?_⟩
+    · show (readRun (State.empty dom dR) [] run)[n]? = _
+      rw [hev]
+      show some (Ev.alloc c' via.loc cell.size cell.gen cell.owner cell.label (toCellKind cell.kind cell.exec) cell.purpose du
+          cell.layout shp') =
+        some (Ev.alloc c' via.loc cell.size via.gen cell.owner cell.label (toCellKind cell.kind cell.exec) cell.purpose du
+          cell.layout shp')
+      rw [hgen]
+    · rw [hexec hw]
+      cases cell.kind <;> exact fun h => CellKind.noConfusion h
+  | _ => cases hstep
+
+
 end Gabbro.Core.AB
