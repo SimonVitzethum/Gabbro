@@ -398,7 +398,7 @@ theorem rowsHold_printNil {M : CodeModel} (hE : M.elaborate = elaborateText)
       hholds ?_ hi
     intro j hj
     rw [rowsOfText_printTextOf (fun d hd => absurd hd List.not_mem_nil) hss hne] at hj
-    simp only [List.filterMap_nil, List.nil_append, List.any_nil, ↓reduceIte, List.mem_cons,
+    simp only [List.filterMap_nil, List.nil_append, List.any_nil, Bool.false_eq_true, ↓reduceIte, List.mem_cons,
       List.mem_singleton, List.not_mem_nil, or_false] at hj
     subst hj
     exact hholds 29 (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _
