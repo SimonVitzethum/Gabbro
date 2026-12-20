@@ -24,10 +24,11 @@ open Gabbro.Core.Goal
     crash below the bound in the first. -/
 theorem transientB_transfer_ends {x z : Execution} {code : Code}
     (hInstr : ∀ pc i, code.instr pc = some i →
-      (pc = 6 ∧ i = .ask 0) ∨ (pc = 7 ∧ i = .take 1 0) ∨
-      (pc = 8 ∧ i = .msgPayload 2 1) ∨ (pc = 9 ∧ i = .branch 2 11) ∨
-      (pc = 10 ∧ i = .stop) ∨ (pc = 11 ∧ i = .take 1 0) ∨
-      (pc = 12 ∧ i = .send 0 0 0 0 false none) ∨ (pc = 13 ∧ i = .jump 11))
+      (pc = pEndsD.length ∧ i = .ask 0) ∨ (pc = pEndsD.length + 1 ∧ i = .take 1 0) ∨
+      (pc = pEndsD.length + 2 ∧ i = .msgPayload 2 1) ∨ (pc = pEndsD.length + 3 ∧ i = .branch 2 (pEndsD.length + 5)) ∨
+      (pc = pEndsD.length + 4 ∧ i = .stop) ∨ (pc = pEndsD.length + 5 ∧ i = .take 1 0) ∨
+      (pc = pEndsD.length + 6 ∧ i = .send 0 0 0 0 false none)
+      ∨ (pc = pEndsD.length + 7 ∧ i = .jump (pEndsD.length + 5)))
     {hw : Hw} {c i bound : Nat}
     (hi : i < bound)
     (hEvEq : ∀ j, j < bound → z.event j = x.event j)
@@ -136,7 +137,7 @@ theorem transientB_transfer_ends {x z : Execution} {code : Code}
       cases hsil
     · subst rins
       cases hsil
-      exact TransientB.silent lab hinstr htrans hpass (Silent.jump 11) ih
+      exact TransientB.silent lab hinstr htrans hpass (Silent.jump (pEndsD.length + 5)) ih
   | @emit done fw n t t' ins e w w' ds sc lab hinstr htrans hpass hne hem hrf hrfv htail ih =>
     obtain (⟨-, rins⟩ | ⟨-, rins⟩ | ⟨-, rins⟩ | ⟨-, rins⟩ | ⟨-, rins⟩ | ⟨-, rins⟩ |
       ⟨-, rins⟩ | ⟨-, rins⟩) := hInstr t.pc ins hinstr
