@@ -85,6 +85,8 @@ theorem updatesIn_snoc {evs : List Ev} {e : Ev} (hcov : CovInv evs) {u : Nat} (h
     | access => rfl
     | devWrite => rfl
     | _ => exact setsIn_snoc hcov hu l
+    | undWrite l' v => rfl
+    | _ => exact hz
 
 theorem persistsIn_snoc {evs : List Ev} {e : Ev} (hcov : CovInv evs) {u : Nat} (hu : u < evs.length) (l : Loc) :
     persistsIn (evs ++ [e]) l (evs ++ [e])[u]? = persistsIn evs l evs[u]? := by
@@ -132,18 +134,59 @@ theorem drainedAt_snoc {evs : List Ev} {e : Ev} {u : Nat} (hu : u < evs.length) 
   | some x =>
     cases x with
     | drainDev l' =>
-      show (decide (l' = l) && (List.range u).any (fun w => match (evs ++ [e])[w]? with
-          | some (.devWrite _ ee) => ee.kind.writes && decide (ee.loc = l) | _ => false)) =
-        (decide (l' = l) && (List.range u).any (fun w => match evs[w]? with
-          | some (.devWrite _ ee) => ee.kind.writes && decide (ee.loc = l) | _ => false))
+      dsimp only
       congr 1
       apply Bool.eq_iff_iff.mpr
       simp only [List.any_eq_true, List.mem_range]
       constructor
       · rintro ⟨w, hw, h⟩
-        exact ⟨w, hw, by rw [get_snoc_lt (hw.trans hu)] at h; exact h⟩
+        refine ⟨w, hw, ?_⟩
+        rw [get_snoc_lt (hw.trans hu)] at h
+        cases hev : evs[w]? with
+        | none => rw [hev] at h; exact h
+        | some x =>
+          rw [hev] at h
+          cases x with
+          | devWrite hh ee =>
+            dsimp only at h ⊢
+            simp only [Bool.and_eq_true] at h ⊢
+            obtain ⟨⟨hw1, h1⟩, h2⟩ := h
+            refine ⟨⟨hw1, ?_⟩, ?_⟩
+            · simp only [List.all_eq_true, List.mem_range] at h1 ⊢
+              intro x hx
+              have h2 := h1 x hx
+              rw [get_snoc_lt (hx.trans hu)] at h2
+              exact h2
+            · simp only [List.all_eq_true, List.mem_range] at h2 ⊢
+              intro k hk
+              have h3 := h2 k hk
+              unfold consumesAt at h3 ⊢
+              rw [get_snoc_lt (hk.trans hu)] at h3
+              exact h3
+          | _ => exact h
       · rintro ⟨w, hw, h⟩
-        exact ⟨w, hw, by rw [get_snoc_lt (hw.trans hu)]; exact h⟩
+        refine ⟨w, hw, ?_⟩
+        rw [get_snoc_lt (hw.trans hu)]
+        cases hev : evs[w]? with
+        | none => rw [hev] at h; exact h
+        | some x =>
+          rw [hev] at h
+          cases x with
+          | devWrite hh ee =>
+            dsimp only at h ⊢
+            simp only [Bool.and_eq_true] at h ⊢
+            obtain ⟨⟨hw1, h1⟩, h2⟩ := h
+            refine ⟨⟨hw1, ?_⟩, ?_⟩
+            · simp only [List.all_eq_true, List.mem_range] at h1 ⊢
+              intro x hx
+              rw [get_snoc_lt (hx.trans hu)]
+              exact h1 x hx
+            · simp only [List.all_eq_true, List.mem_range] at h2 ⊢
+              intro k hk
+              unfold consumesAt at h2 ⊢
+              rw [get_snoc_lt (hk.trans hu)]
+              exact h2 k hk
+          | _ => exact h
     | _ => rfl
 
 theorem effIn_snoc {dur : Option (Nat × Nat)} {evs : List Ev} {e : Ev} (hcov : CovInv evs) {u : Nat}

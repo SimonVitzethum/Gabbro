@@ -74,6 +74,39 @@ theorem CtlRel.next {evs : List Ev} {c : Ctx} {τ : Nat} {l : Ctl} {t : TCtl} (h
     CtlRel evs c τ l.next t.next :=
   ⟨by show l.pc + 1 = t.pc + 1; rw [h.pc], h.reg, h.lab, h.capLab, h.msgLab, h.ctl, h.cap, h.msg, h.rel⟩
 
+/-- Agreement is kept by protecting a handle register: both controls copy the
+    protected handle to its read-only copy. -/
+theorem CtlRel.protectNext {evs : List Ev} {c : Ctx} {τ : Nat} {l : Ctl} {t : TCtl}
+    (h : CtlRel evs c τ l t) (k : Reg) :
+    CtlRel evs c τ (l.protectNext k) (t.protectNext k) := by
+  have hinj : Function.Injective toHandle := by
+    intro a b hab
+    cases a <;> cases b <;> simp only [toHandle, Handle.mk.injEq, Cap.mk.injEq] at hab ⊢
+    exact ⟨hab.1, hab.2.1, hab.2.2⟩
+  refine ⟨by show l.pc + 1 = t.pc + 1; rw [h.pc], h.reg, h.lab, h.capLab, h.msgLab, h.ctl, ?_,
+    h.msg, h.rel⟩
+  intro r
+  show toHandle ((l.protectNext k).cap r) = (t.protectNext k).cap r
+  simp only [Ctl.protectNext, TCtl.protectNext]
+  have hbl : ∀ x : Cap, (toHandle x).base = x.loc := fun _ => rfl
+  have hgl : ∀ x : Cap, (toHandle x).gen = x.gen := fun _ => rfl
+  by_cases hr : (l.cap r).loc = (l.cap k).loc ∧ (l.cap r).gen = (l.cap k).gen
+  · have hr2 : (t.cap r).base = (t.cap k).base ∧ (t.cap r).gen = (t.cap k).gen :=
+      ⟨(congrArg Handle.base (h.cap r)).symm.trans
+        (hr.1.trans (congrArg Handle.base (h.cap k))),
+       (congrArg Handle.gen (h.cap r)).symm.trans
+        (hr.2.trans (congrArg Handle.gen (h.cap k)))⟩
+    rw [if_pos hr, if_pos hr2]
+    exact congrArg (fun hh => { hh with write := false }) (h.cap r)
+  · have hr2 : ¬ ((t.cap r).base = (t.cap k).base ∧ (t.cap r).gen = (t.cap k).gen) := by
+      intro hB
+      exact hr ⟨(congrArg Handle.base (h.cap r)).trans
+        (hB.1.trans (congrArg Handle.base (h.cap k)).symm),
+        (congrArg Handle.gen (h.cap r)).trans
+        (hB.2.trans (congrArg Handle.gen (h.cap k)).symm)⟩
+    rw [if_neg hr, if_neg hr2]
+    exact h.cap r
+
 theorem CtlRel.cleared {evs : List Ev} {c : Ctx} {τ : Nat} {l : Ctl} {t : TCtl} (h : CtlRel evs c τ l t) :
     CtlRel evs c τ l.cleared t.cleared :=
   ⟨by show l.pc + 1 = t.pc + 1; rw [h.pc], rfl, rfl, rfl, rfl, rfl, fun _ => rfl, fun _ => Or.inl ⟨rfl, rfl⟩, rfl⟩
@@ -177,6 +210,27 @@ theorem toHandle_noCap : toHandle noCap = noHandle := rfl
 theorem ctlRel_init (evs : List Ev) (code : Code) (c : Ctx) (τ : Nat) :
     CtlRel evs c τ (Ctl.init code c) (TCtl.init code c) :=
   ⟨rfl, rfl, rfl, rfl, rfl, rfl, fun _ => rfl, fun _ => Or.inl ⟨rfl, rfl⟩, rfl⟩
+
+theorem ctlRel_freeInit (evs : List Ev) (code : Code) (c : Ctx) (τ : Nat) :
+    CtlRel evs c τ (Ctl.freeInit code c) (TCtl.freeInit code c) :=
+  ⟨rfl, rfl, rfl, rfl, rfl, rfl, fun _ => rfl, fun _ => Or.inl ⟨rfl, rfl⟩, rfl⟩
+
+/-- A crash restart control of A (`RestartCtlOk`: per context admissible free or canonical)
+    agrees with a restart control of B (`RestartTCtlOk`) carrying the same registers and handles. -/
+theorem ctlRel_restart (evs : List Ev) (code : Code) (c : Ctx) (τ : Nat) (ctl : Ctx → Ctl)
+    (h : RestartCtlOk code ctl) :
+    ∃ t', RestartTCtlOk code c t' ∧ CtlRel evs c τ (ctl c) t' := by
+  rcases h c with hadm | hinit
+  · obtain ⟨hpc, hreg, hctl⟩ := hadm
+    refine ⟨⟨code.entry c, (ctl c).reg, fun k => toHandle ((ctl c).cap k), fun _ => none,
+      fun _ => 1 <<< 64, fun _ => 1 <<< 64, fun _ => 0, [], fun _ => false, none⟩, Or.inl ?_, ?_⟩
+    · exact ⟨rfl, fun r => ⟨rfl, rfl, rfl, rfl, rfl, (hreg r).2.2.2.2.2.2.1, (hreg r).2.2.2.2.2.2.2⟩, rfl, rfl⟩
+    · exact ⟨hpc, rfl, funext fun r => (hreg r).1, funext fun r => (hreg r).2.1,
+        funext fun r => (hreg r).2.2.1, hctl, fun _ => rfl,
+        fun m => Or.inl ⟨(hreg m).2.2.2.2.1, rfl⟩, funext fun r => (hreg r).2.2.2.1⟩
+  · refine ⟨TCtl.init code c, Or.inr rfl, ?_⟩
+    rw [hinit]
+    exact ctlRel_init evs code c τ
 
 theorem toCellKind_kindOf (k : Nat) (exec : Bool) :
     toCellKind (kindOf k) exec = (cellKindOf k).withExec exec := by

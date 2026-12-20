@@ -46,9 +46,6 @@ def GuaranteeList (x : Execution) (d : Option Nat) (budget : Nat → Option Nat)
    Erasure x outside, BudgetsMet x budget, Required x, CrashConsistent x recover,
    LockExclusive x, ReadsFromReal x]
 
-/-- The number of single-run guarantees of B. -/
-def guaranteeCount : Nat := 19
-
 /- Independence of the guarantee predicates over abstract executions and the occurrence of every
     event kind in a consistent run are proved in `Proofs` (the `nonVacuousB` theorem there); no leg of
     the goal over Tier 1 uses them, so they are not part of the trusted base. -/

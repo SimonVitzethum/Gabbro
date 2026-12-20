@@ -170,7 +170,7 @@ theorem agree_noLeak {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} 
           have hb2 : Hb (readX dom dR run) t i := hb_preempt ht2 htr rfl rfl (fun k hk1 hk2 hkc =>
             hnc k (Nat.lt_trans ht1 hk1) hk2 hkc)
           exact hno t hb1 hb2 htB
-        exact hleak.1 l r (held_forward hR.guar.lockDiscipline hacq hai' (Nat.le_of_lt hil) hnc hnrel)
+        exact hleak.1 l r (held_forward hR.guar.lockDiscipline (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic) hacq hai' (Nat.le_of_lt hil) hnc hnrel)
     · by_cases hcrw : (readX dom dR run).CrashBetween w i
       · exact Or.inl hcrw
       · have hwi' : w < i := hR.hb _ _ hwi
@@ -182,7 +182,7 @@ theorem agree_noLeak {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} 
           intro hs
           cases st <;> cases hs
           rfl
-        obtain ⟨k, hk1, hk2, hk3⟩ := ticket_none_between dom run c l i (Nat.le_of_lt hil) (hleak.2 l) w hwi' hrw
+        obtain ⟨k, hk1, hk2, hk3⟩ := ticket_none_between dom run c l (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic) i (Nat.le_of_lt hil) (hleak.2 l) w hwi' hrw
         rcases hk3 with hcrash | ⟨rk, hacq⟩
         · exact Or.inl ⟨k, (crash_reading (dR := dR) (dom := dom)).mp hcrash,
             hb_to_crash hk1 (hss hrw) ((crash_reading (dR := dR) (dom := dom)).mp hcrash),

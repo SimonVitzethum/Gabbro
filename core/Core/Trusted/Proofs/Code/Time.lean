@@ -38,15 +38,25 @@ theorem exec_ctx {hw : Hw} {s : State} {c : Ctx} {l : Ctl} {d : Nat} {tl : List 
     (h : Exec hw s c l d tl i (some r) l') : r.ctx = c ∧ r ≠ .crash := by
   cases h <;> exact ⟨rfl, fun e => by cases e⟩
 
-/-- A step of a context of another domain leaves the elapsed time of `d` unchanged. -/
-theorem apply_elapsed_other (s : State) (r : Step) (d : Nat) (hc : r ≠ .crash) (h : s.dom r.ctx ≠ d) :
+/-- No instruction step is a restore (row 27): the step a host restore takes is no step any
+    instruction of the code performs. -/
+theorem exec_ne_restore {hw : Hw} {s : State} {c : Ctx} {l : Ctl} {d : Nat} {tl : List (Ctx × Nat)}
+    {i : Instr} {r : Step} {l' : Ctl}
+    (h : Exec hw s c l d tl i (some r) l') : ∀ snap : Snap, r ≠ .restore snap := by
+  cases h <;> exact fun _ e => by cases e
+
+/-- A step of a context of another domain leaves the elapsed time of `d` unchanged, unless it is
+    a restore (row 27), which rewinds the clock with the rest of the state. -/
+theorem apply_elapsed_other (s : State) (r : Step) (d : Nat) (hc : r ≠ .crash)
+    (hr : ∀ snap : Snap, r ≠ .restore snap) (h : s.dom r.ctx ≠ d) :
     (r.apply s).elapsed d = s.elapsed d := by
   cases r with
   | tick c dur => exact charge_other _ c dur d h
   | spec c _ _ _ _ _ durSum => exact charge_other _ c durSum d h
   | crash => exact absurd rfl hc
+  | restore snap => exact absurd rfl (hr snap)
   | drainDev l =>
-    cases hf : s.devPending.find? (fun p => p.2.loc = l) <;> simp only [Step.apply, hf]
+    cases hf : s.devPending.find? (fun p => p.2.2.loc = l) <;> simp only [Step.apply, hf]
   | _ => rfl
 
 /-- The clock of a time-partitioned domain shows its elapsed time. -/
@@ -66,6 +76,7 @@ theorem cstep_time_isolated {code : Code} {decl : Decl} {hw : Hw} {u t : CSys} {
     (hspec : ∀ c pc n cell w sc ds, e = some (.spec c pc n cell w sc ds) → u.ref.dom c ≠ d)
     (hout : hw.outsideTouches (hw.timingCell d) = false) (hmem : hw.memPartitioned d = true)
     (hstable : hw.stableHw = true) :
+    (hout : hw.outsideTouches (hw.timingCell d) = false) (hres : hw.noRestore = true) :
     t.ref.elapsed d = u.ref.elapsed d ∧ t.uarch (hw.timingCell d) = u.uarch (hw.timingCell d) := by
   cases h with
   | @act c i r l _ _ _ _ _ hx =>
@@ -77,7 +88,7 @@ theorem cstep_time_isolated {code : Code} {decl : Decl} {hw : Hw} {u t : CSys} {
       | none => rfl
       | some r' =>
         obtain ⟨hctx, hcr⟩ := exec_ctx hx
-        exact apply_elapsed_other _ r' d hcr (by rw [hctx]; exact hd)
+        exact apply_elapsed_other _ r' d hcr (exec_ne_restore hx) (by rw [hctx]; exact hd)
     · have hne : hw.timingCell d ≠ hw.timingCell (u.ref.dom c) := fun e => hd (hpart _ e.symm)
       simp only [upd]
       rw [if_neg hne]
@@ -97,13 +108,16 @@ theorem cstep_time_isolated {code : Code} {decl : Decl} {hw : Hw} {u t : CSys} {
       · rw [hstable] at h2; cases h2
     simp only [upd]
     rw [if_neg hne]
-  | @env r ho =>
+  | @env r _ ho _ =>
     refine ⟨?_, rfl⟩
     cases r with
     | drainDev l =>
-      cases hf : u.ref.devPending.find? (fun p => p.2.loc = l) <;> simp only [Step.apply, hf]
+      cases hf : u.ref.devPending.find? (fun p => p.2.2.loc = l) <;> simp only [Step.apply, hf]
+    | restore snap => exact ho.elim
     | _ => first | rfl | exact ho.elim
   | glitch _ _ _ _ _ => exact ⟨rfl, rfl⟩
   | clockJump _ => exact ⟨rfl, rfl⟩
+  | undSet _ _ _ _ _ _ _ _ => exact ⟨rfl, rfl⟩
+  | restore hno => rw [hres] at hno; cases hno
 
 end Gabbro.Core.Ref

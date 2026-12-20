@@ -5,6 +5,7 @@ public import Core.Trusted.Proofs.Axiomatic.Required
 public import Core.Trusted.Proofs.Axiomatic.IndepB.IndepBBase
 import Init.Omega
 import Mathlib.Tactic.IntervalCases
+public import Core.Trusted.Proofs.Axiomatic.Extra.Defs
 
 /-
   Independence of guarantee 17 of machine B (`NonVacuous.GuaranteeList`): mutual exclusion. The
@@ -54,7 +55,7 @@ theorem xEx_noSw : ∀ i j, ¬ Sw xEx i j := by
     ⟨_, ⟨_, _, _, _, hi, _⟩ | ⟨_, _, _, _, hi, _⟩⟩ | ⟨_, _, _, _, _, _, hi, _, _, _, _, _⟩ |
     ⟨_, _, _, _, hi, _, _, _, _, _⟩ |
     ⟨_, _, _, _, _, _, _, hi, _, _, _, _, _⟩ |
-    ⟨_, _, _, _, _, _, hi, _, _, _, _, _⟩
+    ⟨_, _, _, _, _, _, hi, _, _, _, _, _⟩ | ⟨_, _, _, hp, -⟩
   · have hc := xEx_cases i _ hi
     rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
   · rcases h with ⟨_, ⟨_, _, _, _, hi, _, _⟩ | ⟨_, _, _, hi, _⟩ | ⟨_, _, _, _, _, _, hi, _, _⟩ | ⟨_, hi⟩ |
@@ -77,6 +78,8 @@ theorem xEx_noSw : ∀ i j, ¬ Sw xEx i j := by
   · have hc := xEx_cases _ _ hi
     rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
   · have hc := xEx_cases _ _ hi
+    rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
+  · have hc := xEx_cases i _ hp.1
     rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
 
 /-- The exclusion run is well formed. -/
@@ -105,7 +108,7 @@ theorem xEx_noEnds : ∀ f base gen, ¬ xEx.Ends f base gen := by
 
 /-- The exclusion run is temporally safe. -/
 theorem xEx_temporal : Temporal xEx := by
-  refine ⟨?_, ?_, ?_, ?_, ?_⟩
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩
   · intro i ev c h hi hu
     have hc := xEx_cases i _ hi
     rcases hc with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ <;> exact (hu : False).elim
@@ -119,7 +122,11 @@ theorem xEx_temporal : Temporal xEx := by
     rcases hca with ⟨c, dur, _, _, heq⟩ | ⟨c, dur, _, _, _, heq⟩ <;>
       have hc := xEx_cases a _ heq <;> rcases hc with ⟨_, heq2⟩ | ⟨_, heq2⟩ <;> cases heq2
 
+  · intro i l w h e hi _
+    rcases xEx_cases i _ hi with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
+
 /-- Program order relates no two events of the exclusion run: they belong to different contexts. -/
+
 theorem xEx_noPo : ∀ s i, ¬ xEx.po s i := by
   intro s i hpo
   obtain ⟨hlt, a, b, ha, hb, hab⟩ := hpo
@@ -135,17 +142,31 @@ theorem xEx_memory : Spatial xEx ∧ Disjoint xEx ∧ RaceFree xEx ∧
     rcases ha with ⟨c, dur, _, _, heq⟩ | ⟨c, dur, _, _, _, heq⟩ <;>
       have hc := xEx_cases a _ heq <;> rcases hc with ⟨_, heq2⟩ | ⟨_, heq2⟩ <;> cases heq2
   refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩
-  · refine ⟨?_, spatialCompare_ofList _ _ rfl⟩
+  · refine ⟨⟨?_, ?_⟩, spatialCompare_ofList _ _ rfl⟩
     intro i h e a d hi
     have hc := xEx_cases i _ hi
     rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
+    · intro i h e hi
+      have hc := xEx_cases i _ hi
+      rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
   · refine ⟨hsize, ?_⟩
     intro a b b1 s1 g1 o1 l1 k1 p1 b2 s2 g2 o2 l2 k2 p2 ha hb hne h1 h2
     rcases ha with ⟨c, dur, _, _, heq⟩ | ⟨c, dur, _, _, _, heq⟩ <;>
       have hc := xEx_cases a _ heq <;> rcases hc with ⟨_, heq2⟩ | ⟨_, heq2⟩ <;> cases heq2
   · intro i j h1 e1 a1 d1 h2 e2 a2 d2 hi hj hctx hlo hwr hat
+    obtain ⟨c, dur, _, _, heq⟩ := ha
+    have hc := xEx_cases a _ heq
+    rcases hc with ⟨_, heq2⟩ | ⟨_, heq2⟩ <;> cases heq2
+  · refine ⟨?_, ?_, ?_⟩
+    intro i j h1 e1 a1 d1 h2 e2 a2 d2 hi hj hctx hlo hwr hat
     have hc := xEx_cases i _ hi
     rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
+    · intro i j h e a d l w hh ee _ hdrain _ _ _
+      have hc := xEx_cases j _ hdrain
+      rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
+    · intro i j l w hh ee h e a d hdrain _ _ _
+      have hc := xEx_cases i _ hdrain
+      rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
   · refine ⟨?_, ?_, ?_⟩
     · intro i h e a d hi
       have hc := xEx_cases i _ hi
@@ -192,7 +213,7 @@ theorem xEx_memory : Spatial xEx ∧ Disjoint xEx ∧ RaceFree xEx ∧
     rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
 /-- The exclusion run keeps cryptographic hygiene. -/
 theorem xEx_crypto : CryptoHygiene xEx := by
-  refine ⟨?_, ?_, ?_, ?_, CryptoHygiene.wrapClauses_of_noWrap ?_⟩
+  refine ⟨?_, ?_, ?_, ?_, CryptoHygiene.wrapClauses_of_noWrap ?_ ?_⟩
   · intro i h e a d hi n size owner label purpose hc
     rcases hc with ⟨c, dur, _, _, heq⟩ | ⟨c, dur, _, _, _, heq⟩ <;>
       have hcases := xEx_cases n _ heq <;> rcases hcases with ⟨_, heq2⟩ | ⟨_, heq2⟩ <;> cases heq2
@@ -209,6 +230,10 @@ theorem xEx_crypto : CryptoHygiene xEx := by
     · have hc := xEx_cases i _ hct
       rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
   · intro i c key dest hi
+    have hc := xEx_cases i _ hi
+    rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
+
+  · intro i hi
     have hc := xEx_cases i _ hi
     rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
 

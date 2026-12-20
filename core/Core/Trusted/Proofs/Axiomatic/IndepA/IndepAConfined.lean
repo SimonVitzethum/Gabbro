@@ -2,6 +2,7 @@ module
 
 public import Core.Trusted.Proofs.Axiomatic.NoRf
 public import Core.Trusted.Proofs.Axiomatic.IndepA.IndepACommon
+public import Core.Trusted.Proofs.Axiomatic.Extra.Defs
 
 /-
   Confinement is independent: a lone grant breaks confinement (the granter holds nothing)
@@ -37,7 +38,7 @@ theorem runConfined_event : ∀ i v, runConfined.event i = some v →
 /-- Synchronisation of the run goes forward (there is none). -/
 theorem runConfined_sw : ∀ i j, Sw runConfined i j → i < j := by
   intro i j h
-  rcases h with h | h | h | h | h | h | h | h | h
+  rcases h with h | h | h | h | h | h | h | h | h | h
   · obtain ⟨h1, e1, a1, d1, h2, e2, a2, d2, hi, hj, hw, hr1, ha1, hrf⟩ := h
     obtain ⟨rfl, heq⟩ := runConfined_event i _ hi
     cases heq
@@ -58,6 +59,9 @@ theorem runConfined_sw : ∀ i j, Sw runConfined i j → i < j := by
     exact hij
   · obtain ⟨_, _, _, _, _, _, _, _, _, _, hij, _, _, _⟩ := h
     exact hij
+  · obtain ⟨_, _, _, hp, -⟩ := h
+    obtain ⟨rfl, heq⟩ := runConfined_event i _ hp.1
+    cases heq
 theorem runConfined_wf : runConfined.WellFormed := by
   have w := ofList_wf [Ev.grant 0 0 ⟨0, 0, true⟩ none 0] (fun _ => 0)
     runConfined_sw
@@ -69,13 +73,16 @@ theorem runConfined_fwd : ∀ i j, Hb runConfined i j → i < j := by
   exact hb_forward_of (fun a b (hh : runConfined.po a b) => hh.1) runConfined_sw h
 
 theorem runConfined_spatial : Spatial runConfined := by
-  refine ⟨?_, spatialCompare_ofList _ _ rfl⟩
+  refine ⟨⟨?_, ?_⟩, spatialCompare_ofList _ _ rfl⟩
   intro i h e a d hacc
   obtain ⟨rfl, heq⟩ := runConfined_event i _ hacc
   cases heq
+  · intro i h e hacc
+    obtain ⟨rfl, heq⟩ := runConfined_event i _ hacc
+    cases heq
 
 theorem runConfined_temporal : Temporal runConfined := by
-  refine ⟨?_, ?_, ?_, ?_, ?_⟩
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩
   · intro i ev c h hev huses
     obtain ⟨rfl, heq⟩ := runConfined_event i _ hev
     cases heq
@@ -95,6 +102,11 @@ theorem runConfined_temporal : Temporal runConfined := by
   · intro a b base size1 size2 gen o1 o2 l1 l2 k1 k2 p1 p2 ha hb
     rcases ha with ⟨c, dur, _, _, hev⟩ | ⟨c, dur, _, _, _, hev⟩ <;>
       obtain ⟨rfl, heq⟩ := runConfined_event a _ hev <;> cases heq
+    obtain ⟨c, dur, _, _, hev⟩ := ha
+    obtain ⟨rfl, heq⟩ := runConfined_event a _ hev
+    cases heq
+  · intro i l w h e hi _
+    obtain ⟨rfl, heq⟩ := runConfined_event i _ hi
 
 theorem runConfined_disjoint : Disjoint runConfined := by
   have hsize : ∀ a b s g o l k p, runConfined.Created a b s g o l k p →
@@ -108,9 +120,16 @@ theorem runConfined_disjoint : Disjoint runConfined := by
     obtain ⟨rfl, heq⟩ := runConfined_event a _ hev <;> cases heq
 
 theorem runConfined_racefree : RaceFree runConfined := by
+  refine ⟨?_, ?_, ?_⟩
   intro i j h1 e1 a1 d1 h2 e2 a2 d2 hi hj _ _ _ _
   obtain ⟨rfl, heq⟩ := runConfined_event i _ hi
   cases heq
+  · intro i j h e a d l w hh ee _ hdrain _ _ _
+    obtain ⟨rfl, heq⟩ := runConfined_event j _ hdrain
+    cases heq
+  · intro i j l w hh ee h e a d hdrain _ _ _
+    obtain ⟨rfl, heq⟩ := runConfined_event i _ hdrain
+    cases heq
 
 theorem runConfined_current : Current runConfined := by
   refine ⟨?_, ?_, ?_⟩
@@ -179,7 +198,7 @@ theorem runConfined_nodownflow : NoDownFlow runConfined := by
   cases heq
 
 theorem runConfined_cryptohygiene : CryptoHygiene runConfined := by
-  refine ⟨?_, ?_, ?_, ?_, CryptoHygiene.wrapClauses_of_noWrap ?_⟩
+  refine ⟨?_, ?_, ?_, ?_, CryptoHygiene.wrapClauses_of_noWrap ?_ ?_⟩
   · intro i h e a d hacc n size owner label purpose hcr
     obtain ⟨rfl, heq⟩ := runConfined_event i _ hacc
     cases heq
@@ -196,6 +215,10 @@ theorem runConfined_cryptohygiene : CryptoHygiene runConfined := by
     · obtain ⟨rfl, heq⟩ := runConfined_event i _ hct
       cases heq
   · intro i c key dest hi
+    obtain ⟨rfl, heq⟩ := runConfined_event i _ hi
+    cases heq
+
+  · intro i hi
     obtain ⟨rfl, heq⟩ := runConfined_event i _ hi
     cases heq
 

@@ -65,7 +65,7 @@ theorem xCell_noSw : ∀ i j, ¬ Sw (xCell lbl wl ly) i j := by
     ⟨_, ⟨_, _, _, _, hi, _⟩ | ⟨_, _, _, _, hi, _⟩⟩ | ⟨_, _, _, _, _, _, hi, hj, _, _, _, _⟩ |
     ⟨_, _, _, _, hi, _, _, _, _, _⟩ |
     ⟨_, _, _, _, _, _, _, hi, _, _, _, _, _⟩ |
-    ⟨_, _, _, _, _, _, hi, _, _, _, _, _⟩
+    ⟨_, _, _, _, _, _, hi, _, _, _, _, _⟩ | ⟨_, _, _, hp, -⟩
   · obtain ⟨hr1, _, _⟩ := hw2
     have hc := xCell_cases i _ hi
     rcases hc with ⟨_, heq⟩ | ⟨rfl, he⟩
@@ -94,6 +94,9 @@ theorem xCell_noSw : ∀ i j, ¬ Sw (xCell lbl wl ly) i j := by
   · have hc := xCell_cases _ _ hi
     rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
 
+  · have hc := xCell_cases i _ hp.1
+    rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
+
 /-- Happens-before of the cell run goes forward. -/
 theorem xCell_hb : ∀ a b, Hb (xCell lbl wl ly) a b → a < b := ofList_hb_lt xCell_noSw
 
@@ -114,6 +117,7 @@ theorem xCell_noEndsLoses : (∀ f base gen, ¬ (xCell lbl wl ly).Ends f base ge
   · intro c h l hL
     simp only [Execution.Loses] at hL
     rcases hL with ⟨d, a, _, heq⟩ | ⟨d, _, heq⟩ | heq | heq | heq | heq | heq | heq | ⟨_, _, heq⟩ | ⟨d, heq⟩ <;>
+    rcases hL with ⟨d, a, _, heq⟩ | ⟨d, _, heq⟩ | heq | heq | ⟨_, heq, -, -⟩ | heq | heq | ⟨_, _, heq⟩ | ⟨d, heq⟩ <;>
       rcases xCell_mem_cases (xCell_mem_of heq) with h | h <;> cases h
 
 /-- The cell run is spatially safe. -/
@@ -130,10 +134,24 @@ theorem xCell_spatial : Spatial (xCell lbl wl ly) := by
     · show (0 : Nat) < 2 ^ 64
       omega
     · exact ⟨0, 1, 0, lbl, .data, 0, Or.inl ⟨0, 0, _, _, rfl⟩, le_rfl, (by show (0:ℕ) < 1; omega), (by omega), (by show (0 : Nat) + 1 ≤ 2 ^ 64; omega), fun _ h => by cases h⟩
+  refine ⟨⟨?_, ?_⟩, spatialCompare_ofList _ _ rfl⟩
+  · intro i h e a d hi
+    have hc := xCell_cases i _ hi
+    rcases hc with ⟨_, heq⟩ | ⟨rfl, he⟩
+    · cases heq
+    · cases he
+      refine ⟨?_, ?_, ?_⟩
+      · intro _
+        rfl
+      · show (0 : Nat) < 2 ^ 64
+        omega
+      · exact ⟨0, 1, 0, lbl, .data, 0, ⟨0, 0, _, _, rfl⟩, le_rfl, (by show (0:ℕ) < 1; omega), (by omega), (by show (0 : Nat) + 1 ≤ 2 ^ 64; omega), fun _ h => by cases h⟩
+  · intro i h e hi
+    rcases xCell_cases i _ hi with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
 
 /-- The cell run is temporally safe. -/
 theorem xCell_temporal : Temporal (xCell lbl wl ly) := by
-  refine ⟨?_, ?_, ?_, ?_, ?_⟩
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩
   · intro i ev c h hi hu
     have hc := xCell_cases i _ hi
     rcases hc with ⟨rfl, rfl⟩ | ⟨rfl, he⟩
@@ -170,7 +188,11 @@ theorem xCell_temporal : Temporal (xCell lbl wl ly) := by
         · cases heq2
       exact ha0.trans hb0.symm
 
+  · intro i l w h e hi _
+    rcases xCell_cases i _ hi with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
+
 /-- The cell run is disjoint and race free. -/
+
 theorem xCell_disjointRace : Disjoint (xCell lbl wl ly) ∧ RaceFree (xCell lbl wl ly) := by
   have hsize : ∀ a b s g o l k p, (xCell lbl wl ly).Created a b s g o l k p →
       0 < s ∧ b + s ≤ 2 ^ 64 := by
@@ -195,9 +217,6 @@ theorem xCell_disjointRace : Disjoint (xCell lbl wl ly) ∧ RaceFree (xCell lbl 
         · cases heq2
       have hb0 : b = 0 := by
         have hc := xCell_cases b _ heq'
-        rcases hc with ⟨h, _⟩ | ⟨_, heq2⟩
-        · exact h
-        · cases heq2
       exact absurd (ha0.trans hb0.symm) hne
   · intro i j h1 e1 a1 d1 h2 e2 a2 d2 hi hj hctx hlo hwr hat
     have hi1 : i = 1 := by
@@ -207,9 +226,6 @@ theorem xCell_disjointRace : Disjoint (xCell lbl wl ly) ∧ RaceFree (xCell lbl 
       · exact h
     have hj1 : j = 1 := by
       have hc := xCell_cases j _ hj
-      rcases hc with ⟨_, heq⟩ | ⟨h, _⟩
-      · cases heq
-      · exact h
     subst hi1
     subst hj1
     rw [hj] at hi
@@ -217,6 +233,34 @@ theorem xCell_disjointRace : Disjoint (xCell lbl wl ly) ∧ RaceFree (xCell lbl 
     have he12 : e2 = e1 := hi.2.1
     rw [he12] at hctx
     exact (hctx rfl).elim
+    obtain ⟨c, dur, _, _, heq⟩ := ha
+    obtain ⟨c', dur', _, _, heq'⟩ := hb
+    have ha0 : a = 0 := by
+      have hc := xCell_cases a _ heq
+      rcases hc with ⟨h, _⟩ | ⟨_, heq2⟩
+      · cases heq2
+    have hb0 : b = 0 := by
+      have hc := xCell_cases b _ heq'
+    exact absurd (ha0.trans hb0.symm) hne
+  · refine ⟨?_, ?_, ?_⟩
+    · intro i j h1 e1 a1 d1 h2 e2 a2 d2 hi hj hctx hlo hwr hat
+      have hi1 : i = 1 := by
+        have hc := xCell_cases i _ hi
+        rcases hc with ⟨_, heq⟩ | ⟨h, _⟩
+        · cases heq
+      have hj1 : j = 1 := by
+        have hc := xCell_cases j _ hj
+      subst hi1
+      subst hj1
+      rw [hj] at hi
+      simp only [Option.some.injEq, Ev.access.injEq] at hi
+      have he12 : e2 = e1 := hi.2.1
+      rw [he12] at hctx
+      exact (hctx rfl).elim
+    · intro i j h e a d l w hh ee _ hdrain _ _ _
+      rcases xCell_cases j _ hdrain with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
+    · intro i j l w hh ee h e a d hdrain _ _ _
+      rcases xCell_cases i _ hdrain with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
 
 /-- The cell run has no pending effects, leaks or grants. -/
 theorem xCell_noEffectLeak : Current (xCell lbl wl ly) ∧ NoLeak (xCell lbl wl ly) ∧ Confined (xCell lbl wl ly) := by
@@ -303,7 +347,7 @@ theorem xCell_rest :
 
 /-- The cell run keeps cryptographic hygiene: it touches no key cell. -/
 theorem xCell_crypto : CryptoHygiene (xCell lbl wl ly) := by
-  refine ⟨?_, ?_, ?_, ?_, CryptoHygiene.wrapClauses_of_noWrap ?_⟩
+  refine ⟨?_, ?_, ?_, ?_, CryptoHygiene.wrapClauses_of_noWrap ?_ ?_⟩
   · intro i h e a d hi n size owner label purpose hc
     rcases hc with ⟨c, dur, _, _, hn⟩ | ⟨c, dur, _, _, _, hn⟩ <;>
       rcases xCell_cases n _ hn with ⟨_, heq⟩ | ⟨_, heq⟩ <;>
@@ -317,6 +361,9 @@ theorem xCell_crypto : CryptoHygiene (xCell lbl wl ly) := by
     · rcases xCell_cases i _ hct with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
     · rcases xCell_cases i _ hct with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
   · intro i c key dest hi
+    rcases xCell_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
+
+  · intro i hi
     rcases xCell_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
 
 /-- The cell run keeps every one of the nineteen guarantees of B. -/

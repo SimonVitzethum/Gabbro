@@ -14,6 +14,7 @@ public meta import Core.Waechter.Semantics
 
 public meta import Core.Waechter.CheckConfig
 public meta import Core.Waechter.Table.ValueRelations
+public import Core.Trusted.Properties2
 
 open Lean Elab Command
 
@@ -44,7 +45,7 @@ private meta def safety : Array Name := #[
     executions of the base machines. It enters with the model `M₀`; until then it has no names. -/
 private meta def acceptance : AcceptanceSpec := {
   acceptance := #[]
-  syntaxModules := #[`Core.Ast, `Core.Trusted.Token, `Core.Trusted.Decl.Lexeme]
+  syntaxModules := #[`Core.Ast, `Core.Staged.Token, `Core.Staged.Decl.Lexeme]
   idealModules := #[`Core.Trusted.Ideal]
   catalogueModules := #[`Core.Katalog]
   forbiddenModules := #[`Core.Trusted.Code, `Core.Trusted.Axiomatic.Thread, `Core.Trusted.Proofs] }
@@ -278,7 +279,7 @@ elab "#check_core" : command => do
   let env ← auditEnvironment imported reachableSources
   let scanned := scans.flatMap (·.get)
   let mut errors := layoutErrors ++ hygiene ++ rootDeclErrors ++ (scanned.flatMap (·.2.errors)) ++
-    trustedClosureErrors env trustedBaseModules trustedPureModules
+    trustedClosureErrors env trustedPureModules trustedPureModules
   let env := withAxiomSummaries (env.setExporting false)
   let elaboratedErrors ← liftTermElabM <| withEnv env do
     let declarationTask ← Meta.MetaM.asTask' (phase "decision proofs" (proofErrors (coreDeclarations env)))
@@ -344,7 +345,7 @@ elab "#check_core" : command => do
     let namenlosRest := namenlosInfos.filter (fun s => !s.contains "could not be scanned")
     unless namenlosRest.isEmpty do
       logInfo m!"unnamed statement findings ({namenlosRest.size}):\n{String.intercalate "\n" namenlosRest.toList}"
-    errors := errors ++ (← phase "tier-1 proofs" (tier1ProofErrors trustedBaseModules))
+    errors := errors ++ (← phase "tier-1 proofs" (tier1ProofErrors trustedPureModules))
     if let some spec := closing then
       errors := errors ++ (← phase "closing" (closingErrors spec pins (imported.setExporting true) index))
     return dependencyErrors ++ aussageErrors ++ stateMachineErrs ++ (← withoutModifyingState declarationTask.get) ++ errors

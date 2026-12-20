@@ -4,6 +4,7 @@ public import Core.Trusted.Proofs.Axiomatic.NoRf
 public import Core.Trusted.Proofs.Axiomatic.IndepB.IndepBBase
 import Init.Omega
 import Mathlib.Tactic.IntervalCases
+public import Core.Trusted.Proofs.Axiomatic.Extra.Defs
 
 /-
   Independence of guarantee 17 of machine B (`NonVacuous.GuaranteeList`): no downward
@@ -51,7 +52,7 @@ theorem xFlow_noSw : ∀ i j, ¬ Sw xFlow i j := by
     ⟨_, ⟨_, _, _, _, hi, _⟩ | ⟨_, _, _, _, hi, _⟩⟩ | ⟨_, _, _, _, _, _, hi, _, _, _, _, _⟩ |
     ⟨_, _, _, _, hi, _, _, _, _, _⟩ |
     ⟨_, _, _, _, _, _, _, hi, _, _, _, _, _⟩ |
-    ⟨_, _, _, _, _, _, hi, _, _, _, _, _⟩
+    ⟨_, _, _, _, _, _, hi, _, _, _, _, _⟩ | ⟨_, _, _, hp, -⟩
   · have hc := xFlow_cases i _ hi
     rcases hc with ⟨_, heq⟩
     cases heq
@@ -85,6 +86,9 @@ theorem xFlow_noSw : ∀ i j, ¬ Sw xFlow i j := by
   · have hc := xFlow_cases _ _ hi
     rcases hc with ⟨_, heq⟩
     cases heq
+  · have hc := xFlow_cases i _ hp.1
+    rcases hc with ⟨_, heq⟩
+    cases heq
 
 /-- The flow run is well formed. -/
 theorem xFlow_wf : xFlow.WellFormed := ofList_wellFormed _ _ xFlow_noSw
@@ -106,7 +110,7 @@ theorem xFlow_noEnds : ∀ f base gen, ¬ xFlow.Ends f base gen := by
 
 /-- The flow run is temporally safe. -/
 theorem xFlow_temporal : Temporal xFlow := by
-  refine ⟨?_, ?_, ?_, ?_, ?_⟩
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩
   · intro i ev c h hi hu
     have hc := xFlow_cases i _ hi
     rcases hc with ⟨rfl, rfl⟩
@@ -121,7 +125,12 @@ theorem xFlow_temporal : Temporal xFlow := by
     rcases hca with ⟨c, dur, _, _, heq⟩ | ⟨c, dur, _, _, _, heq⟩ <;>
       have hc := xFlow_cases a _ heq <;> rcases hc with ⟨_, heq2⟩ <;> cases heq2
 
+  · intro i l w h e hi _
+    obtain ⟨rfl, heq⟩ := xFlow_cases i _ hi
+    cases heq
+
 /-- The flow run satisfies every memory, effect and lock guarantee. -/
+
 theorem xFlow_memory :
     Spatial xFlow ∧ Disjoint xFlow ∧ RaceFree xFlow ∧ NoLeak xFlow ∧ Confined xFlow ∧ LockDiscipline xFlow ∧ AskProvenance xFlow ∧ ConstTime xFlow (some 0) := by
   have hsize : ∀ a b s g o l k p, xFlow.Created a b s g o l k p →
@@ -130,19 +139,37 @@ theorem xFlow_memory :
     rcases ha with ⟨c, dur, _, _, heq⟩ | ⟨c, dur, _, _, _, heq⟩ <;>
       have hc := xFlow_cases a _ heq <;> rcases hc with ⟨_, heq2⟩ <;> cases heq2
   refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
-  · refine ⟨?_, spatialCompare_ofList _ _ rfl⟩
+  · refine ⟨⟨?_, ?_⟩, spatialCompare_ofList _ _ rfl⟩
     intro i h e a d hi
     have hc := xFlow_cases i _ hi
     rcases hc with ⟨_, heq⟩
     cases heq
+    · intro i h e hi
+      have hc := xFlow_cases i _ hi
+      rcases hc with ⟨_, heq⟩
+      cases heq
   · refine ⟨hsize, ?_⟩
     intro a b b1 s1 g1 o1 l1 k1 p1 b2 s2 g2 o2 l2 k2 p2 ha hb hne h1 h2
     rcases ha with ⟨c, dur, _, _, heq⟩ | ⟨c, dur, _, _, _, heq⟩ <;>
       have hc := xFlow_cases a _ heq <;> rcases hc with ⟨_, heq2⟩ <;> cases heq2
   · intro i j h1 e1 a1 d1 h2 e2 a2 d2 hi hj hctx hlo hwr hat
+    obtain ⟨c, dur, _, _, heq⟩ := ha
+    have hc := xFlow_cases a _ heq
+    rcases hc with ⟨_, heq2⟩
+    cases heq2
+  · refine ⟨?_, ?_, ?_⟩
+    intro i j h1 e1 a1 d1 h2 e2 a2 d2 hi hj hctx hlo hwr hat
     have hc := xFlow_cases i _ hi
     rcases hc with ⟨_, heq⟩
     cases heq
+    · intro i j h e a d l w hh ee _ hdrain _ _ _
+      have hc := xFlow_cases j _ hdrain
+      rcases hc with ⟨_, heq⟩
+      cases heq
+    · intro i j l w hh ee h e a d hdrain _ _ _
+      have hc := xFlow_cases i _ hdrain
+      rcases hc with ⟨_, heq⟩
+      cases heq
   · refine ⟨?_, ?_, ?_, ?_, ?_⟩
     · intro i c h hi hh
       have hc := xFlow_cases i _ hi
@@ -207,7 +234,7 @@ theorem xFlow_memory :
 /-- The flow run is current, keeps hygiene and secrets, and meets its budgets. -/
 theorem xFlow_rest : Current xFlow ∧ CryptoHygiene xFlow ∧ Erasure xFlow (fun _ => false) ∧
     BudgetsMet xFlow (fun _ => some 0) := by
-  refine ⟨?_, ⟨?_, ?_, ?_, ?_, CryptoHygiene.wrapClauses_of_noWrap ?_⟩, ?_, ?_⟩
+  refine ⟨?_, ⟨?_, ?_, ?_, ?_, CryptoHygiene.wrapClauses_of_noWrap ?_ ?_⟩, ?_, ?_⟩
   · refine ⟨?_, ?_, ?_⟩
     · intro i h e a d hi
       have hc := xFlow_cases i _ hi
@@ -242,6 +269,10 @@ theorem xFlow_rest : Current xFlow ∧ CryptoHygiene xFlow ∧ Erasure xFlow (fu
       rcases hc with ⟨_, heq⟩
       cases heq
   · intro i c key dest hi
+    have hc := xFlow_cases i _ hi
+    rcases hc with ⟨_, heq⟩
+    cases heq
+  · intro i hi
     have hc := xFlow_cases i _ hi
     rcases hc with ⟨_, heq⟩
     cases heq

@@ -5,6 +5,7 @@ public import Core.Trusted.Proofs.Axiomatic.IndepB.IndepBBase
 public import Core.Trusted.Proofs.Axiomatic.IndepB.IndepBWF
 import Init.Omega
 import Mathlib.Tactic.IntervalCases
+public import Core.Trusted.Proofs.Axiomatic.Extra.Defs
 
 /-
   Independence of guarantee 21 of machine B (`NonVacuous.GuaranteeList`): budgets.
@@ -52,7 +53,7 @@ theorem xBudget_noSw : ∀ i j, ¬ Sw xBudget i j := by
     ⟨_, ⟨_, _, _, _, hi, _⟩ | ⟨_, _, _, _, hi, _⟩⟩ | ⟨_, _, _, _, _, _, hi, _, _, _, _, _⟩ |
     ⟨_, _, _, _, hi, _, _, _, _, _⟩ |
     ⟨_, _, _, _, _, _, _, hi, _, _, _, _, _⟩ |
-    ⟨_, _, _, _, _, _, hi, _, _, _, _, _⟩
+    ⟨_, _, _, _, _, _, hi, _, _, _, _, _⟩ | ⟨_, _, _, hp, -⟩
   · have hc := xBudget_cases i _ hi
     rcases hc with ⟨_, heq⟩
     cases heq
@@ -86,6 +87,9 @@ theorem xBudget_noSw : ∀ i j, ¬ Sw xBudget i j := by
   · have hc := xBudget_cases _ _ hi
     rcases hc with ⟨_, heq⟩
     cases heq
+  · have hc := xBudget_cases i _ hp.1
+    rcases hc with ⟨_, heq⟩
+    cases heq
 
 /-- Happens-before of the budget run goes forward. -/
 theorem xBudget_hb : ∀ a b, Hb xBudget a b → a < b := ofList_hb_lt xBudget_noSw
@@ -95,7 +99,7 @@ theorem xBudget_wf : xBudget.WellFormed := ofList_wellFormed _ _ xBudget_noSw
 
 /-- The budget run is temporally safe. -/
 theorem xBudget_temporal : Temporal xBudget := by
-  refine ⟨?_, ?_, ?_, ?_, ?_⟩
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩
   · intro i ev c h hi hu
     have hc := xBudget_cases i _ hi
     rcases hc with ⟨rfl, rfl⟩
@@ -122,7 +126,12 @@ theorem xBudget_temporal : Temporal xBudget := by
         exact h
       exact ha0.trans hb0.symm
 
+  · intro i l w h e hi _
+    obtain ⟨rfl, heq⟩ := xBudget_cases i _ hi
+    cases heq
+
 /-- The budget run satisfies every guarantee but budgets. -/
+
 theorem xBudget_rest :
     Spatial xBudget ∧ Disjoint xBudget ∧ RaceFree xBudget ∧ Current xBudget ∧ NoLeak xBudget ∧ Confined xBudget ∧ LockDiscipline xBudget ∧ AskProvenance xBudget ∧ ConstTime xBudget (some 0) ∧ NoDownFlow xBudget ∧ CryptoHygiene xBudget ∧ Erasure xBudget (fun _ => false) := by
   have hsize : ∀ a b s g o l k p, xBudget.Created a b s g o l k p →
@@ -131,11 +140,15 @@ theorem xBudget_rest :
     rcases ha with ⟨c, dur, _, _, heq⟩ | ⟨c, dur, _, _, _, heq⟩ <;>
       have hc := xBudget_cases a _ heq <;> rcases hc with ⟨_, heq2⟩ <;> cases heq2
   refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
-  · refine ⟨?_, spatialCompare_ofList _ _ rfl⟩
+  · refine ⟨⟨?_, ?_⟩, spatialCompare_ofList _ _ rfl⟩
     intro i h e a d hi
     have hc := xBudget_cases i _ hi
     rcases hc with ⟨_, heq⟩
     cases heq
+    · intro i h e hi
+      have hc := xBudget_cases i _ hi
+      rcases hc with ⟨_, heq⟩
+      cases heq
   · refine ⟨hsize, ?_⟩
     intro a b b1 s1 g1 o1 l1 k1 p1 b2 s2 g2 o2 l2 k2 p2 ha hb hne h1 h2
     rcases ha with ⟨c, dur, _, _, heq⟩ | ⟨c, dur, _, _, _, heq⟩ <;>
@@ -147,13 +160,30 @@ theorem xBudget_rest :
         exact h
       have hb0 : b = 0 := by
         have hc := xBudget_cases b _ heq'
-        rcases hc with ⟨h, _⟩
-        exact h
       exact absurd (ha0.trans hb0.symm) hne
   · intro i j h1 e1 a1 d1 h2 e2 a2 d2 hi hj hctx hlo hwr hat
+    obtain ⟨c, dur, _, _, heq⟩ := ha
+    obtain ⟨c', dur', _, _, heq'⟩ := hb
+    have ha0 : a = 0 := by
+      have hc := xBudget_cases a _ heq
+      rcases hc with ⟨h, _⟩
+      exact h
+    have hb0 : b = 0 := by
+      have hc := xBudget_cases b _ heq'
+    exact absurd (ha0.trans hb0.symm) hne
+  · refine ⟨?_, ?_, ?_⟩
+    intro i j h1 e1 a1 d1 h2 e2 a2 d2 hi hj hctx hlo hwr hat
     have hc := xBudget_cases i _ hi
     rcases hc with ⟨_, heq⟩
     cases heq
+    · intro i j h e a d l w hh ee _ hdrain _ _ _
+      have hc := xBudget_cases j _ hdrain
+      rcases hc with ⟨_, heq⟩
+      cases heq
+    · intro i j l w hh ee h e a d hdrain _ _ _
+      have hc := xBudget_cases i _ hdrain
+      rcases hc with ⟨_, heq⟩
+      cases heq
   · refine ⟨?_, ?_, ?_⟩
     · intro i h e a d hi
       have hc := xBudget_cases i _ hi
@@ -231,7 +261,7 @@ theorem xBudget_rest :
     have hc := xBudget_cases i _ hi
     rcases hc with ⟨_, heq⟩
     cases heq
-  · refine ⟨?_, ?_, ?_, ?_, CryptoHygiene.wrapClauses_of_noWrap ?_⟩
+  · refine ⟨?_, ?_, ?_, ?_, CryptoHygiene.wrapClauses_of_noWrap ?_ ?_⟩
     · intro i h e a d hi n size owner label purpose hc
       rcases hc with ⟨c, dur, _, _, heq⟩ | ⟨c, dur, _, _, _, heq⟩ <;>
         have hcases := xBudget_cases n _ heq <;> rcases hcases with ⟨_, heq2⟩ <;> simp only [Ev.alloc.injEq, reduceCtorEq, false_and, and_false] at heq2
@@ -255,11 +285,16 @@ theorem xBudget_rest :
       have hc := xBudget_cases i _ hi
       rcases hc with ⟨_, heq⟩
       cases heq
+    · intro i hi
+      have hc := xBudget_cases i _ hi
+      rcases hc with ⟨_, heq⟩
+      cases heq
   · refine ⟨fun i c d' hi => ?_, fun i c d' hi => ?_⟩
     all_goals
       have hc := xBudget_cases i _ hi
       rcases hc with ⟨_, heq⟩
       cases heq
+
 
 /-- The budget run violates budgets: one charged unit exceeds the zero budget. -/
 theorem xBudget_viol : ¬ BudgetsMet xBudget (fun _ => some 0) := by

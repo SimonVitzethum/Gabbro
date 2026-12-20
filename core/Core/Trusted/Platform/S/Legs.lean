@@ -78,7 +78,8 @@ def OutsideKeeps (conf : Nat → Bool) : Prop :=
 
 /-- The step at `g` gives thread `k` the region at `base`, with the right to write it when `w`: its allocation by
     `k` (which may write), a give to the context of `k` (with the right the give passes), or a protect of it by a
-    thread of the context of `k` (read-only). -/
+    thread of the context of `k` (read-only: after `protect` every thread of the context holds the region only
+    to read it, as the held list in A and `Holds` in B also read only from here on). -/
 def GivesWith (k base g : Nat) (w : Bool) : Prop :=
   (∃ s l, Allocates tr img g base s l ∧ tr.thread g = some k ∧ w = true) ∨
   (∃ keep c, tr.op img g = some (.give c base keep w) ∧ tr.ctx img g k = some c) ∨
@@ -87,25 +88,31 @@ def GivesWith (k base g : Nat) (w : Bool) : Prop :=
 
 /-- The step at `l` makes thread `k` lose the region at `base`: a grant away, an end of it by any thread (so no
     hold outlives its region into a later region at the same base), a protect of it by a thread of its context
-    (after which the context holds it read-only), its revocation by any thread, its end, or its domain switch
-    (at which A and B drop the handles, as does this thread, whose exit otherwise passes them to its stopper). -/
+    (after which the context holds it read-only), its revocation by any thread, its end, its domain switch
+    (at which A and B drop the handles, as does this thread, whose exit otherwise passes them to its stopper),
+    or a stop of it by another thread: the stop call passes the obligation for its regions to the stopper
+    at the call (the victim stands still only later, at its `stopNow`, as on A at the `preempt`). -/
 def LosesAt (k base l : Nat) : Prop :=
   (tr.thread l = some k ∧ ∃ to w, tr.op img l = some (.give to base false w)) ∨ EndsRegion tr img l base ∨
   (∃ k' c, tr.thread l = some k' ∧ tr.op img l = some (.protect base) ∧ tr.ctx img l k' = some c ∧
     tr.ctx img l k = some c) ∨
-  tr.op img l = some (.revoke base) ∨ tr.ends l k ∨ ∃ d, tr.thread l = some k ∧ tr.op img l = some (.switchDomain d)
+  tr.op img l = some (.revoke base) ∨ tr.ends l k ∨ tr.stops img l k ∨
+  ∃ d, tr.thread l = some k ∧ tr.op img l = some (.switchDomain d)
 
 /-- Thread `k` holds the region at `base` at step `i`, with the right to write it when `w` (and possibly with
-    it otherwise): a step before `i` in the same start gave it the region, or `k`'s stop of a thread took
-    effect there (`stopEnds`: the regions of a thread forced out pass to the thread that stopped it, as A's
-    handles pass to the context that forces another out, and only once it really stands still),
-    and `k` has not lost it since. -/
+    it otherwise): a step before `i` in the same start gave it the region, or `k` stopped a thread holding
+    it at a stop call before `i` (`stops`: the regions of a thread forced out pass to the thread that stopped
+    it at the call, as A's handles pass to the context that forces another out at its `preempt`; the
+    clearing of the victim's registers and the draining of its buffer stay with the later `stopNow`), and
+    `k` has not lost it since. The victim loses it at that call (`LosesAt`), so the region stands in
+    exactly one thread's holding from the call on, and the stopper's end checks it even when the stopper
+    ends before the victim stands still. -/
 inductive HoldsWith : Nat → Nat → Nat → Bool → Prop where
   | given {k base i g : Nat} {w w' : Bool} : SHb tr img g i → ¬ CrashBetween tr g i → GivesWith tr img k base g w' →
       (w = true → w' = true) → (∀ l, SHb tr img g l → SHb tr img l i → ¬ LosesAt tr img k base l) →
       HoldsWith k base i w
-  | stopped {k base i g j : Nat} {w : Bool} {u : Thread} : SHb tr img g i → ¬ CrashBetween tr g i →
-      tr.stopEnds g j k u →
+  | stopped {k base i g j : Nat} {w : Bool} : SHb tr img g i → ¬ CrashBetween tr g i →
+      tr.stops img g j →
       tr.thread g = some k → HoldsWith j base g w →
       (∀ l, SHb tr img g l → SHb tr img l i → ¬ LosesAt tr img k base l) → HoldsWith k base i w
 
@@ -144,8 +151,8 @@ right to write (as A's and B's
     earlier mapping of the same start (S has no unmap: `mapped` only grows within a start and resets at a crash, and a
     revoke closes a window only, so
     even a fixed remap after a revoke overlaps the earlier mapping and is refused); a region ends only by a holding
-    thread while live, a free needs
-    the write right; and no step is a trap (a faulting division or split lock ends the program, unreachable for accepted
+    thread while live, a free one needs the write right or comes from the region's creator
+    context; and no step is a trap (a faulting division or split lock ends the program, unreachable for accepted
     programs: the checker decides
     divisor and alignment). -/
 def MemSafe : Prop :=
@@ -178,9 +185,21 @@ def MemSafe : Prop :=
   (∀ i (s : SState) k a, tr[i]? = some (s, SEv.flush k a) → ∃ c base size label, Allocates tr img c base size label ∧
     base ≤ a ∧ a < base + size ∧ LiveAt tr img c i ∧ HoldsAt tr img k base i) ∧
   (∀ f k b, tr.thread f = some k → EndsRegion tr img f b → HoldsAt tr img k b f ∧
-    (tr.op img f = some (.finishRegion b true) → HoldsWith tr img k b f true) ∧
+    (tr.op img f = some (.finishRegion b true) → HoldsWith tr img k b f true ∨
+      ∃ c₀ s₀ l₀ k₀ ctx₀, Allocates tr img c₀ b s₀ l₀ ∧ LiveAt tr img c₀ f ∧
+        tr.thread c₀ = some k₀ ∧ tr.ctx img c₀ k₀ = some ctx₀ ∧ tr.ctx img f k = some ctx₀) ∧
     ∃ c s l, Allocates tr img c b s l ∧ LiveAt tr img c f) ∧
-  ∀ (i : Nat) (s : SState) k, tr[i]? ≠ some (s, SEv.trap k)
+  (∀ (i : Nat) (s : SState) k, tr[i]? ≠ some (s, SEv.trap k)) ∧
+    /- An undeclared access (row 24), a copy out of memory (row 25) and a physical observation
+      (row 26) are accesses by a party outside the declarations: never memory-safe. They occur
+      only on hardware without the row, which `hwOkS` binds to `SHw` and every accepted text
+      selects. -/
+  (∀ (i : Nat) (s : SState) party a v, tr[i]? ≠ some (s, SEv.undWrite party a v)) ∧
+  (∀ (i : Nat) (s : SState) party a, tr[i]? ≠ some (s, SEv.undRead party a)) ∧
+  (∀ (i : Nat) (s : SState) k r v, tr[i]? ≠ some (s, SEv.undSet k r v)) ∧
+  (∀ (i : Nat) (s : SState) k npc, tr[i]? ≠ some (s, SEv.undRip k npc)) ∧
+  (∀ (i : Nat) (s : SState) a v, tr[i]? ≠ some (s, SEv.copyOut a v)) ∧
+  (∀ (i : Nat) (s : SState) a v, tr[i]? ≠ some (s, SEv.physObs a v))
 
 /-- Disjoint regions on S: every region has a size of whole words above zero (so its base names it alone), and two
     regions live at one step that overlap are one allocation. -/
@@ -190,7 +209,8 @@ def Disjoint : Prop :=
   ∀ i c c' b s l b' s' l', LiveAt tr img c i → LiveAt tr img c' i → Allocates tr img c b s l →
     Allocates tr img c' b' s' l' → b < b' + s' → b' < b + s → c = c'
 
-/-- Race freedom on S over every memory access (`STrace.touches`: instructions, system calls, outside parties):
+/-- Race freedom on S over every memory access (`STrace.touches`: instructions, system calls,
+    drained buffered stores, outside parties):
     two accesses by different actors to overlapping bytes, one of them writing, are ordered by happens-before
     unless both are atomic and either one is an outside party's (a device writes bytes of a word the program
     accesses atomically) or both are atomic accesses of the same word. -/
@@ -254,7 +274,8 @@ def Confined : Prop :=
 /-- Leak freedom on S: when a thread exits by its own call, or the program traps (ending every thread, so
     the obligation binds every thread the trap ends and not only the trapping one), every region it holds has
     ended before, in happens-before, after its last allocation (the regions of a thread forced out pass to
-    the thread that stopped it, whose exit checks them). -/
+    the thread that stopped it at the stop call, whose exit checks them — even when the stopper ends
+    before the victim's `stopNow`, so no region falls through the pending-stop window). -/
 def NoLeak (s : SState) : Prop :=
   ∀ i k base, (tr.ends i k ∨ tr.endsEnd s i k) → (tr.thread i = some k ∨ ∃ s kt, tr[i]? = some (s, SEv.trap kt)) →
     HoldsAt tr img k base i →

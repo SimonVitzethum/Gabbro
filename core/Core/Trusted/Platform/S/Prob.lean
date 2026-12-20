@@ -4,8 +4,9 @@ public import Core.Trusted.Runs.Draws
 /-
   Probabilities on S. A run is driven by an adversary, a function of the history so far that picks the next
   step of S (a thread's instruction, a drain, a system call with the operating system's answer, a write-back,
-  a crash or fault when the hardware has them) or waits; only the answers to the questions declared random
-  are drawn, with their declared weights. Probabilities and expectations are taken over these draws for the
+  a crash or fault when the hardware has them) or waits; only under row 17 (`os.freshRandom`) are the
+  answers to the questions declared random drawn afresh, with their declared weights; without it the
+  payload is the host's answer. Probabilities and expectations are taken over these draws for the
   first `n` steps, up to the first crash or fault of memory. The statements: noninterference in probability for
   adversaries that see only which thread acts, the steps of the hardware, the observations at `ℓ` and which
   threads can step after each step (`enabledSeenS`);
@@ -28,35 +29,63 @@ section
 variable (img : SImage) (os : Os) (hw : SHw)
 /-- An answer to a random question is drawn with the question's declared weights. The draw replacement
     (`drawS`/`fillS`) is the source's semantics only under row 17 (`os.freshRandom`, tied by
-    `OsOk.freshRandom` to the selected contract); without the field `ProbGuaranteesS` asserts nothing. -/
+    `OsOk.freshRandom` to the selected contract); without the field the payload stands as the host
+    answered it (`drawSF`/`fillSF`, as over A and B). -/
 def drawS (ch : SChoice) : Option (List Nat) :=
   match ch.1 with
   | some (.call _ n args _ _) => match img.io.input n args with
     | some q => if img.decl.random q = [] then none else some (img.decl.random q)
     | none => none
   | _ => none
-/-- The step a pick becomes with the draw `d`: a random question answered with `d`. -/
+/-- The step a pick becomes with the draw `d`: a random question answered with `d`. Where the thread
+    the call names does not exist there is no call step to answer: the payload is still the draw `d`
+    (never the adversary's unchanged payload) and the state stands, so weights hold even off the
+    support of a valid adversary, which never makes such a pick. -/
 def fillS (h : List SChoice) (ch : SChoice) (d : Nat) : SChoice :=
   match ch.1 with
   | some (.call k n args _ ps) =>
     match (lastS os h).threads k with
     | some t => (some (.call k n args d ps), callState os hw (lastS os h) k t d ps)
-    | none => ch
+    | none => (some (.call k n args d ps), lastS os h)
   | _ => ch
-/-- The histories the adversary reaches. -/
-def ReachedS (A : SAdversary) : List SChoice → Prop := ReachedG (fun _ ch => drawS img ch) (fillS os hw) A
-/-- The step the adversary's pick leads to with the draw `d`. -/
-def pickS (A : SAdversary) (h : List SChoice) (d : Nat) : SChoice :=
-  match drawS img (A h) with
-  | some _ => fillS os hw h (A h) d
+/-- The draw a pick makes under the host's source policy: the declared weights of a random question
+    where row 17 is set (`os.freshRandom`), no draw where it is not (the answer is then the host's,
+    replaying ones included). -/
+def drawSF (ch : SChoice) : Option (List Nat) :=
+  match os.freshRandom with
+  | true => drawS img ch
+  | false => none
+/-- The step a pick becomes under the host's source policy: the fresh draw of `fillS` where row 17 is
+    set, the pick itself where it is not. -/
+def fillSF (h : List SChoice) (ch : SChoice) (d : Nat) : SChoice :=
+  match os.freshRandom with
+  | true => fillS os hw h ch d
+  | false => ch
+/-- The histories the adversary reaches under the host's source policy (`drawSF`/`fillSF`). -/
+def ReachedSF (A : SAdversary) : List SChoice → Prop :=
+  ReachedG (fun _ ch => drawSF img os ch) (fillSF os hw) A
+/-- The step the adversary's pick leads to with the draw `d`, under the host's source policy. -/
+def pickSF (A : SAdversary) (h : List SChoice) (d : Nat) : SChoice :=
+  match drawSF img os (A h) with
+  | some _ => fillSF os hw h (A h) d
   | none => A h
 /-- The adversary makes only steps of S, or waits, and keeps the host contract: outside writes only through
-    open windows (fresh mappings are the machine's). -/
-def ValidS (A : SAdversary) : Prop :=
-  (∀ h, ReachedS img os hw A h → OutsideKeeps (traceOf os h) img hw hw.confined) ∧
-  ∀ h d, ReachedS img os hw A h → Ref.Drawable (drawS img (A h)) d →
-    ((pickS img os hw A h d).1 = none ∧ (pickS img os hw A h d).2 = lastS os h) ∨
-    ∃ e, (pickS img os hw A h d).1 = some e ∧ SStep img.code os hw (lastS os h) e (pickS img os hw A h d).2
+    open windows (fresh mappings are the machine's). The step is the raw pick where no draw replaces
+    it: payload and successor state are the machine's, on every reached history. -/
+def ValidSF (A : SAdversary) : Prop :=
+  (∀ h, ReachedSF img os hw A h → OutsideKeeps (traceOf os h) img hw hw.confined) ∧
+  ∀ h d, ReachedSF img os hw A h → Ref.Drawable (drawSF img os (A h)) d →
+    ((pickSF img os hw A h d).1 = none ∧ (pickSF img os hw A h d).2 = lastS os h) ∨
+    ∃ e, (pickSF img os hw A h d).1 = some e ∧ SStep img.code os hw (lastS os h) e (pickSF img os hw A h d).2
+/-- On S the ask is the call itself: a call step is issued only by a thread standing at its syscall
+    instruction, with the call number and arguments of that thread, and the step consumes the call
+    (`callState` advances the thread past it), so no second answer to one ask is issued. This is the
+    structural once-per-ask clause of S, in place of an `OncePerAskF` premise. -/
+def OnceS (A : SAdversary) : Prop :=
+  ∀ h d, ReachedSF img os hw A h → Ref.Drawable (drawSF img os (A h)) d →
+    ∀ k n args r ps, (pickSF img os hw A h d).1 = some (.call k n args r ps) →
+      ∃ t, (lastS os h).threads k = some t ∧ img.code t.rip = some .syscall ∧
+        t.reg .rax = n ∧ t.args = args
 open Classical in
 /-- The probability that the history after `n` steps from the start satisfies `P`. -/
 noncomputable def probS (A : SAdversary) (P : List SChoice → Prop) (n : Nat) : ℚ :=
@@ -64,6 +93,15 @@ noncomputable def probS (A : SAdversary) (P : List SChoice → Prop) (n : Nat) :
 /-- The expectation of `f` over the history after `n` steps from the start. -/
 def expS (A : SAdversary) (f : List SChoice → ℚ) (n : Nat) : ℚ :=
   expOfG (fun _ ch => drawS img ch) (fillS os hw) A f n []
+/-- The expectation of `f` over the history after `n` steps from the start, under the host's source
+    policy: a random answer is drawn afresh at its declared weights only where row 17 is set
+    (`os.freshRandom`); without it every step is the adversary's pick, payload included. -/
+def expSF (A : SAdversary) (f : List SChoice → ℚ) (n : Nat) : ℚ :=
+  expOfG (fun _ ch => drawSF img os ch) (fillSF os hw) A f n []
+open Classical in
+/-- The probability under the host's source policy (`expSF`). -/
+noncomputable def probSF (A : SAdversary) (P : List SChoice → Prop) (n : Nat) : ℚ :=
+  expOfG (fun _ ch => drawSF img os ch) (fillSF os hw) A (fun h => if P h then 1 else 0) n []
 end
 /-- The history up to the first crash or fault of memory, as in A and B: the legs hold past a fault of a
     register. -/
@@ -110,8 +148,8 @@ def enabledSeenS (h : List SChoice) : List (Nat → Prop) :=
   (List.range (h.length + 1)).map fun j k => Enabled img os hw (lastS os (h.take j)) k
 /-- The adversaries pick alike where the observer at `ℓ` sees alike, and which threads can step after each
     step (as over A and B). -/
-def BlindS (ℓ : Nat) (A A' : SAdversary) : Prop :=
-  ∀ h h', ReachedS img os hw A h → ReachedS img os hw A' h' →
+def BlindSF (ℓ : Nat) (A A' : SAdversary) : Prop :=
+  ∀ h h', ReachedSF img os hw A h → ReachedSF img os hw A' h' →
     (h.map fun ch => viewS img ℓ ch.1) = (h'.map fun ch => viewS img ℓ ch.1) →
     enabledSeenS img os hw h = enabledSeenS img os hw h' →
     observe img hw ℓ (traceOf os h) = observe img hw ℓ (traceOf os h') → viewS img ℓ (A h).1 = viewS img ℓ (A' h').1
@@ -137,20 +175,24 @@ def answersButS (q : Nat) (h : List SChoice) : List (Nat × Nat × Nat) :=
 /-- The adversary chooses the answer to a private question from what it sees only: what the observer at `ℓ`
     sees, and every output; it never sees a random draw nor the program's data (the named assumption of the
     random source and of the host), as over A. -/
-def PayloadBlindS (ℓ : Nat) (A : SAdversary) : Prop :=
-  ∀ h h', ReachedS img os hw A h → ReachedS img os hw A h' →
+def PayloadBlindSF (ℓ : Nat) (A : SAdversary) : Prop :=
+  ∀ h h', ReachedSF img os hw A h → ReachedSF img os hw A h' →
     (h.map fun ch => viewS img ℓ ch.1) = (h'.map fun ch => viewS img ℓ ch.1) →
     observe img hw ℓ (traceOf os h) = observe img hw ℓ (traceOf os h') → outsS img os h = outsS img os h' →
     enabledSeenS img os hw h = enabledSeenS img os hw h' → privAnswerS img (A h) = privAnswerS img (A h')
 /-- Noninterference in probability on S at `ℓ`: any two valid adversaries that pick alike where the observer
     sees alike give every set of observations, with which threads can step after each step (as the observer
-    of A and B sees it), the same probability after every number of steps. -/
+    of A and B sees it), the same probability after every number of steps. The probabilities are those of
+    the field-dependent draw (`probSF`, `os.freshRandom`): a random answer's payload is drawn afresh only
+    under row 17, and is the host's answer without it, as in `ProbGuaranteesS`. -/
 def ProbSecure (ℓ : Nat) : Prop :=
-  ∀ A A', ValidS img os hw A → ValidS img os hw A' → BlindS img os hw ℓ A A →
-    BlindS img os hw ℓ A' A' → BlindS img os hw ℓ A A' →
+  (∀ q ws, img.decl.random q = ws → ws ≠ [] → 0 < ws.sum) ∧
+  ∀ A A', ValidSF img os hw A → ValidSF img os hw A' → OnceS img os hw A → OnceS img os hw A' →
+    BlindSF img os hw ℓ A A →
+    BlindSF img os hw ℓ A' A' → BlindSF img os hw ℓ A A' →
     ∀ k (T : List SObs × List (Nat → Prop) → Prop),
-      probS img os hw A (fun h => T (observe img hw ℓ (traceOf os h), enabledSeenS img os hw h)) k =
-        probS img os hw A' (fun h => T (observe img hw ℓ (traceOf os h), enabledSeenS img os hw h)) k
+      probSF img os hw A (fun h => T (observe img hw ℓ (traceOf os h), enabledSeenS img os hw h)) k =
+        probSF img os hw A' (fun h => T (observe img hw ℓ (traceOf os h), enabledSeenS img os hw h)) k
 /-- The steps the threads of context `c` take in a history. -/
 def stepsOfS (c : Nat) (h : List SChoice) : Nat :=
   ((List.range h.length).filter fun j => match (h[j]?).bind (fun ch => ch.1.bind SEv.thread) with
@@ -186,15 +228,17 @@ def firstAnswerS (q : Nat) (h : List SChoice) : Option Nat :=
     | _ => none
 /-- The adversaries differ in at most one answer to the private question `q` (with its stores, at the same
     addresses). -/
-def NeighbourS (q : Nat) (A A' : SAdversary) : Prop :=
-  ∃ j, ∀ h, A' h = A h ∨
+def NeighbourSF (q : Nat) (A A' : SAdversary) : Prop :=
+  ∃ j, ∀ h, ReachedSF img os hw A' h → A' h = A h ∨
     (answersOfS img q h = j ∧ ∃ k n args r r' ps ps', (A h).1 = some (.call k n args r ps) ∧
       img.io.input n args = some q ∧ (A' h).1 = some (.call k n args r' ps') ∧
       ps'.map (fun p => p.addr) = ps.map (fun p => p.addr))
-/-- The probabilistic guarantees on S, under row 17 (`os.freshRandom`: the draw replacement of
-    `drawS`/`fillS` is the source's semantics only there; without the field this asserts nothing, and a
-    text that declares random weights must select the row, `Goal.GabbroGoal`), up to the first crash or
-    fault of memory: every declared bound on ending holds,
+/-- The probabilistic guarantees on S, unconditionally: the declared random weights are positive, and
+    for every valid adversary, up to the first crash or
+    fault of memory (the payload of a random answer is drawn afresh at the declared weights only under
+    row 17, `os.freshRandom`; without the field it is the host's answer, replaying ones included, as
+    over A and B, and a text that declares random weights or a guessing bound must select the row for
+    the goal to promise the bounds, `Goal.GabbroGoal`): every declared bound on ending holds,
     every context declared to end ends almost surely, every declared bound on the expected steps holds, every
     private question is differentially private with its factor in everything an observer at every level sees
     (outputs, the timing a co-resident party measures, transient observations) and in every output with the
@@ -202,24 +246,28 @@ def NeighbourS (q : Nat) (A A' : SAdversary) : Prop :=
     view, every output, everything the lowest observer sees and which threads can step guesses a random answer
     better than declared. -/
 def ProbGuaranteesS : Prop :=
-  os.freshRandom = true → ∀ A, ValidS img os hw A →
+  (∀ q ws, img.decl.random q = ws → ws ≠ [] → 0 < ws.sum) ∧ ∀ A, ValidSF img os hw A → OnceS img os hw A →
     (∀ c n p r, (c, n, p, r) ∈ img.decl.ends → ∀ m,
-      probS img os hw A (fun h => WithoutEndS img os c n (beforeHwS h)) m ≤ 1 - (p : ℚ) / r) ∧
+      probSF img os hw A (fun h => WithoutEndS img os c n (beforeHwS h)) m ≤ 1 - (p : ℚ) / r) ∧
     (∀ c, img.decl.terminates c = true → ∀ ε : ℚ, 0 < ε → ∃ n, ∀ m,
-      probS img os hw A (fun h => WithoutEndS img os c n (beforeHwS h)) m ≤ ε) ∧
-    (∀ c b, img.decl.expected c = some b → ∀ m, expS img os hw A (fun h => (stepsOfS img os c (beforeHwS h) : ℚ)) m ≤ b)
+      probSF img os hw A (fun h => WithoutEndS img os c n (beforeHwS h)) m ≤ ε) ∧
+    (∀ c b, img.decl.expected c = some b → ∀ m, expSF img os hw A (fun h => (stepsOfS img os c (beforeHwS h) : ℚ))
+      m ≤ b)
       ∧
-    (∀ q p r A' ℓ, img.decl.privacy q = some (p, r) → ValidS img os hw A' → NeighbourS img q A A' →
-      BlindS img os hw ℓ A A → BlindS img os hw ℓ A' A' → PayloadBlindS img os hw ℓ A → PayloadBlindS img os hw ℓ A' →
+    (∀ q p r A' ℓ, img.decl.privacy q = some (p, r) → ValidSF img os hw A' → OnceS img os hw A' →
+      NeighbourSF img os hw q A A' →
+      BlindSF img os hw ℓ A A → BlindSF img os hw ℓ A' A' → PayloadBlindSF img os hw ℓ A →
+        PayloadBlindSF img os hw ℓ A' →
       ∀ m (T : List SObs × List (Nat → Prop) × List ((Nat × Nat × Nat) × List Nat) → Prop),
-        probS img os hw A (fun h => T (observe img hw ℓ (traceOf os (beforeHwS h)), enabledSeenS img os hw (beforeHwS
+        probSF img os hw A (fun h => T (observe img hw ℓ (traceOf os (beforeHwS h)), enabledSeenS img os hw (beforeHwS
           h),
           outsS img os (beforeHwS h))) m ≤
-          (p : ℚ) / r * probS img os hw A' (fun h => T (observe img hw ℓ (traceOf os (beforeHwS h)),
+          (p : ℚ) / r * probSF img os hw A' (fun h => T (observe img hw ℓ (traceOf os (beforeHwS h)),
             enabledSeenS img os hw (beforeHwS h), outsS img os (beforeHwS h))) m) ∧
-    (∀ q p r b, img.decl.guess q = some (p, r, b) → BlindS img os hw 0 A A → PayloadBlindS img os hw 0 A →
+    (∀ q p r b, img.decl.guess q = some (p, r, b) → img.decl.random q ≠ [] → BlindSF img os hw 0 A A →
+      PayloadBlindSF img os hw 0 A →
       ∀ (G : List (Option SEv) → List ((Nat × Nat × Nat) × List Nat) → List SObs → List (Nat → Prop) → Nat) m,
-        probS img os hw A (fun h => answersAllS img (beforeHwS h) ≤ b ∧
+        probSF img os hw A (fun h => answersAllS img (beforeHwS h) ≤ b ∧
           firstAnswerS img q (beforeHwS h) = some (G ((beforeHwS h).map fun ch => viewS img 0 ch.1)
             ((traceOf os (beforeHwS h)).filterMap fun p => match p.2 with
               | .call k n args _ _ => (img.io.output n args).map fun o => (o, sentBytes img p.1 k n args)

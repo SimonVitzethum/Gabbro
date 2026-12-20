@@ -1,6 +1,6 @@
 module
 
-public import Core.Trusted.Decl.PrintText
+public import Core.Staged.Decl.PrintText
 public import Core.Trusted.Proofs.Decl.RoundTrip
 public import Core.Trusted.Decl.Elaborate
 public import Core.Trusted.Proofs.Decl.PrintTheorems
@@ -16,39 +16,39 @@ namespace Gabbro.Core.Ref
 
 theorem splitChars_eq (sep : Char → Bool) (cs : List Char) :
     splitChars sep cs =
-      (cs.foldr (splitStep sep) [[]]).filter (fun w => !w.isEmpty) :=
+      (cs.foldr (splitAcc sep) [[]]).filter (fun w => !w.isEmpty) :=
   rfl
 
-theorem foldr_splitStep_ne_nil {sep : Char → Bool} {cs : List Char} {a : List Char}
+theorem foldr_splitAcc_ne_nil {sep : Char → Bool} {cs : List Char} {a : List Char}
     {acc : List (List Char)} :
-    (cs.foldr (splitStep sep) (a :: acc)) ≠ [] := by
+    (cs.foldr (splitAcc sep) (a :: acc)) ≠ [] := by
   induction cs generalizing a acc with
   | nil => exact List.cons_ne_nil _ _
   | cons c cs ih =>
     obtain ⟨x, xs, hx⟩ := List.exists_cons_of_ne_nil (ih (a := a) (acc := acc))
-    simp only [List.foldr_cons, hx, splitStep]
+    simp only [List.foldr_cons, hx, splitAcc]
     split
     · exact List.cons_ne_nil _ _
     · exact List.cons_ne_nil _ _
 
-theorem foldr_splitStep_append_word {sep : Char → Bool} {w cs : List Char}
+theorem foldr_splitAcc_append_word {sep : Char → Bool} {w cs : List Char}
     (hw : ∀ c ∈ w, ¬ sep c) {a : List Char} {acc : List (List Char)} :
-    (w ++ cs).foldr (splitStep sep) (a :: acc) =
-      match cs.foldr (splitStep sep) (a :: acc) with
+    (w ++ cs).foldr (splitAcc sep) (a :: acc) =
+      match cs.foldr (splitAcc sep) (a :: acc) with
       | [] => [w]
       | x :: xs => (w ++ x) :: xs := by
   induction w generalizing a with
   | nil =>
     obtain ⟨x, xs, hx⟩ := List.exists_cons_of_ne_nil
-      (foldr_splitStep_ne_nil (sep := sep) (cs := cs) (a := a) (acc := acc))
+      (foldr_splitAcc_ne_nil (sep := sep) (cs := cs) (a := a) (acc := acc))
     simp only [List.nil_append, hx]
   | cons c w ih =>
     have hc : ¬ sep c := hw c List.mem_cons_self
     have hw' : ∀ x ∈ w, ¬ sep x := fun x hx => hw x (List.mem_cons_of_mem c hx)
     obtain ⟨x, xs, hx⟩ := List.exists_cons_of_ne_nil
-      (foldr_splitStep_ne_nil (sep := sep) (cs := cs) (a := a) (acc := acc))
+      (foldr_splitAcc_ne_nil (sep := sep) (cs := cs) (a := a) (acc := acc))
     simp only [List.cons_append, List.foldr_cons, hx, ih hw', hc, Bool.false_eq_true, ite_false,
-      splitStep]
+      splitAcc]
 
 theorem splitChars_joinWords_gen {sep : Char → Bool} (hsep : sep ' ' = true)
     {ws : List (List Char)} (h : ∀ w ∈ ws, w ≠ [] ∧ ∀ c ∈ w, ¬ sep c) :
@@ -68,7 +68,7 @@ theorem splitChars_joinWords_gen {sep : Char → Bool} (hsep : sep ' ' = true)
       have hj : joinWords [w] = w := by
         simp only [joinWords, List.isEmpty_nil, ite_true, List.append_nil]
       rw [hj, splitChars_eq]
-      have hF := foldr_splitStep_append_word (sep := sep) (w := w) (cs := ([] : List Char))
+      have hF := foldr_splitAcc_append_word (sep := sep) (w := w) (cs := ([] : List Char))
         hw.2 (a := ([] : List Char)) (acc := ([] : List (List Char)))
       simp only [List.append_nil, List.foldr_nil] at hF
       rw [hF]
@@ -77,12 +77,12 @@ theorem splitChars_joinWords_gen {sep : Char → Bool} (hsep : sep ' ' = true)
       have hj : joinWords (w :: u :: us) = w ++ ' ' :: joinWords (u :: us) := by
         simp only [joinWords, List.isEmpty_cons, Bool.false_eq_true, ite_false]
       rw [hj, splitChars_eq]
-      have hF := foldr_splitStep_append_word (sep := sep) (w := w)
+      have hF := foldr_splitAcc_append_word (sep := sep) (w := w)
         (cs := ' ' :: joinWords (u :: us)) hw.2 (a := ([] : List Char))
         (acc := ([] : List (List Char)))
-      have hFcs : (' ' :: joinWords (u :: us)).foldr (splitStep sep) [[]] =
-          [] :: (joinWords (u :: us)).foldr (splitStep sep) [[]] := by
-        simp only [List.foldr_cons, splitStep, hsep, ite_true]
+      have hFcs : (' ' :: joinWords (u :: us)).foldr (splitAcc sep) [[]] =
+          [] :: (joinWords (u :: us)).foldr (splitAcc sep) [[]] := by
+        simp only [List.foldr_cons, splitAcc, hsep, ite_true]
       rw [hFcs] at hF
       simp only [List.append_nil] at hF
       rw [hF]
@@ -189,7 +189,7 @@ theorem mem_joinLines {ls : List (List Char)} {c : Char} (hc : c ∈ joinLines l
           · exact Or.inr ⟨l', List.mem_cons_of_mem l hl', hc'⟩
 
 theorem splitCharsAll_eq (sep : Char → Bool) (cs : List Char) :
-    splitCharsAll sep cs = cs.foldr (splitStep sep) [[]] :=
+    splitCharsAll sep cs = cs.foldr (splitAcc sep) [[]] :=
   rfl
 
 theorem splitCharsAll_joinLines {ls : List (List Char)} (h0 : ls ≠ [])
@@ -207,7 +207,7 @@ theorem splitCharsAll_joinLines {ls : List (List Char)} (h0 : ls ≠ [])
       have hj : joinLines [l] = l := by
         simp only [joinLines, List.isEmpty_nil, ite_true, List.append_nil]
       rw [hj, splitCharsAll_eq]
-      have hF := foldr_splitStep_append_word (sep := (· == '\n')) (w := l)
+      have hF := foldr_splitAcc_append_word (sep := (· == '\n')) (w := l)
         (cs := ([] : List Char)) hsep (a := ([] : List Char)) (acc := ([] : List (List Char)))
       simp only [List.append_nil, List.foldr_nil] at hF
       exact hF
@@ -215,13 +215,13 @@ theorem splitCharsAll_joinLines {ls : List (List Char)} (h0 : ls ≠ [])
       have hj : joinLines (l :: u :: us) = l ++ '\n' :: joinLines (u :: us) := by
         simp only [joinLines, List.isEmpty_cons, Bool.false_eq_true, ite_false]
       rw [hj, splitCharsAll_eq]
-      have hF := foldr_splitStep_append_word (sep := (· == '\n')) (w := l)
+      have hF := foldr_splitAcc_append_word (sep := (· == '\n')) (w := l)
         (cs := '\n' :: joinLines (u :: us)) hsep (a := ([] : List Char))
         (acc := ([] : List (List Char)))
       have hnl : ((fun c => c == '\n') '\n') = true := rfl
-      have hFcs : ('\n' :: joinLines (u :: us)).foldr (splitStep (· == '\n')) [[]] =
-          [] :: (joinLines (u :: us)).foldr (splitStep (· == '\n')) [[]] := by
-        simp only [List.foldr_cons, splitStep, hnl, ite_true]
+      have hFcs : ('\n' :: joinLines (u :: us)).foldr (splitAcc (· == '\n')) [[]] =
+          [] :: (joinLines (u :: us)).foldr (splitAcc (· == '\n')) [[]] := by
+        simp only [List.foldr_cons, splitAcc, hnl, ite_true]
       rw [hFcs] at hF
       simp only [List.append_nil] at hF
       rw [hF, ← splitCharsAll_eq]

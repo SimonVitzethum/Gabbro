@@ -6,8 +6,8 @@ public import Core.Trusted.Goal.StatementBase
 public import Core.Trusted.Goal.StatementNonVacuous2
 
 /-
-  The goal statement: the model is not degenerate (`CodeModel.NonVacuous`), and every accepted program keeps
-  every leg over A, B and S (`GabbroGoal`). The model and the legs are in `Goal.Legs` and `Goal.LegsS`.
+  `CodeModel.NonVacuous`, first part: the model is not degenerate — premise witnesses, refuters and
+  occurrence of every step/event kind. The second part is in `Goal.StatementNonVacuous2`.
 -/
 
 @[expose] public section
@@ -17,87 +17,43 @@ namespace Gabbro.Core.Goal
 open Gabbro.Core.Ref
 open Gabbro.Core.Axiomatic
 
-/-- The model is not degenerate. Accepted programs exist, their selected rows can hold (on S together with a
-    host that keeps the selected contract), and the premise
-    bundles of the conditional legs hold for accepted programs at full strength (their hardware fields and
-    eventually clauses): a deterministic program on hardware whose registers do not fault; a program that masks
-    faults on hardware that faults, over A and on S; an infinite fair run of A with a context that has started
-    and not ended, eventually free of faults, register faults and crashes; an infinite run of A fair with a bound and a
-    started context of a domain with a declared share, eventually free of faults, register faults and crashes; fair
-    chains in B, strongly and with a bound, in both cases eventually free of faults, register faults and crashes,
-    with a context of the program that has started (whether or not it has acted) and has not ended, of a
-    domain with a share in the bounded case; fair infinite runs on S, strongly and with a bound, with a thread that has
-    not exited (of a domain with a share in the bounded case); a program with sequentially
-    consistent atomics and no clock with an execution in B in which the outside writes no memory, and one on
-    multi-copy atomic hardware in which the outside writes; two
-    different admitted hardware choices of the same kinds; accepted programs linked by dual sessions over a
-    ranked wiring, with a fair system run of A that no link breaks, an intact system execution of B, a
-    system run on S over links that go up with a thread that has not exited, and a run of A that asked and
-    received an answer with no outside grant or share (the backward S premise), premise witnesses for
-    the three group-extension conjuncts (a waiting group, after the last loss or crash on A, crash-free on B and on S).
-    Every kind of event of S and every marked operation occurs in an `S.Runs` run of an accepted program (the host maps
-    fresh memory, the outside writes only what it was given), every kind of transient step runs there (its head choice
-    fits where the thread stands, so that choice is not squashed) but a faulting division (where it would fit, the
-    division faults for real, which no run of an accepted program on S does: S could not realise the trap on A; deeper
-    in a run a division by zero does run transiently, as a sampled zero word at a division, which no architectural
-    division of an accepted program produces), every kind of source gives a sampled or transiently loaded word,
-    and every kind of observation is seen but a host read (an accepted program's call makes the host read no memory:
-    A sends none with an output) and a trap; and so does an output, and an output that is no declared
-    release and sends data above the lowest label (under a contract whose output path is blind,
-    `S.SysIO.blind`), so the clearances of channels are not vacuous on S. The legs listed here that a program can break
-    are each broken by some refused program: each
-    guarantee of A (`AList`) and of B (`BList`) but those that hold by the construction of the machines
-    (`aBuiltIn`, `bBuiltIn`; `execsA` to `execsB` and portability hold by the construction of the machines
-    and are named with them below), each guarantee of a run on S (`sRunList`, on a run along which the operating
-    system maps fresh memory) and of the code on S (`sImageList`); noninterference over A and over B;
-    refinement of the ideal run over A and over B, on hardware that faults and on hardware that does not;
-    noninterference in probability over A and over B, whose premises two adversaries of an accepted program
-    meet that choose differently on a history both reach; well-formed declarations and a host contract of the catalogue;
-    progress on a fair run of A and in B and continuing on A; sequential
-    consistency; determinism over A and over B; the probabilistic guarantees, shares, effects, flows and current answers
-    and masked
-    faults over A and B (portability holds by the construction of A and B: a run of code that reads no clock
-    depends on no field of the hardware that the premise leaves free, so no program breaks it); site reaching over A and
-    over B; the entry, boundedness and closedness legs, the device tail and the text leg, each broken by a refused
-    well-formed text (the text leg by a text that does not strip); durable mappability on S, broken by a refused
-    well-formed text that declares an empty durable region; the definitional conjuncts (the unconditional elaboration
-    and site-map pinning, `AdmissibleStart (M.start p)` (definitional, since `M.start` is the empty start by
-    definition), the unconditional `Splits` of the rules and the image length bound, which depends on the
-    rules' templates rather than on a text alone) carry no program refuter, and pinning the rules' templates to
-    reference rules is M0.2; every refuter here is over a well-formed text except the `DeclsWellFormed` refuter, the
-    text-leg refuter, the plain-`alloc`-line and halt-entry text refuters and the plain-`alloc`-in-code refuters
-    (a well-formed text has no plain `alloc` line, so no well-formed text carries one in its code);
-    the `WaitsOn`/`StuckOn`
-    extension conjuncts are sub-conjuncts of the system legs and are refuted with them; an accepted program with a
-    secret above a level that sends at that level
-    with its time, over A and over B, so noninterference speaks of programs that hold secrets; the systems of linked
-    programs, among them one whose links respect labels and
-    deliver a message, over A and over B; and running on S as meant. The refinement of the ideal run has satisfiable
-    premises: an accepted program has a run that takes a unit of two steps (its context inside the unit between them)
-    and ends where no context is inside a unit, over A and in B, and on S one on hardware that samples, with a sample
-    of a register taken inside a unit of its thread, between an invisible step of it and the next. Each declared
-    probabilistic bound has satisfiable premises that are not met trivially, over A and in B, under an adversary
-    that lets each random answer arrive once per ask: an accepted program declares a bound on ending above
-    zero, of a context whose ending is uncertain (it has not ended with a probability strictly between zero
-    and one), a context that ends almost surely and a bound on the expected
-    steps, each of a context that acts under a valid adversary; a privacy bound of a question that is not
-    random, with two valid blind neighbouring adversaries that choose differently on a history both reach
-    before any crash or fault and under which what the program sends differs in probability (so the bound
-    speaks of a program whose output depends on the private answer); and a guessing bound below one, of a random
-    question, with a valid blind
-    adversary under which its answer arrives within the bound on answers and the view differs where only
-    the answer does (every other answer the same; so the bound speaks of a program that reveals something of
-    the answer); and so on S, with noninterference
-    in probability of two valid adversaries that pick alike where the observer sees alike and differ on a
-    history both reach. Each kind of probabilistic bound is
-    broken by a refused program that declares bounds of that kind only, over A and over B. Every kind of
-    reference step is taken, and every kind of event of a code run of A occurs, in some run of an accepted
-    program on A, and every kind of event occurs in some execution of an accepted program in B, a fault of a
-    register (row 7 holds for every program) and a clock reading (no host has a clock call: no image on S) aside; every
-    kind of
-    transient choice occurs in a transient run that takes its whole script, over A and in B; on S a fault of a register,
-    a fault of a division and a trap aside: S assumes reliable registers, and a division of an accepted program
-    never faults (S could not realise it on A). -/
+/-- The conditional rows `GabbroGoal` forces for a text beyond the always rows: the implications of
+    the row-18 pin conjunct below, verbatim. The row-24–27 pins carry it whole; the older pins carry
+    it inline, omitting the implications whose consequent is the pin's own missing row. -/
+def ForcedRows (M : CodeModel) (p : String) : Prop :=
+  ((∃ pc r, (M.code p).instr pc = some (.clock r)) → 28 ∈ rowsOfText p) ∧
+  ((∃ ch q side ts, (M.decl p).session ch = some (q, side, ts)) → 20 ∈ rowsOfText p) ∧
+  ((M.decl p).faults = none → 3 ∈ rowsOfText p) ∧ ((∃ q, (M.decl p).random q ≠ []) →
+    17 ∈ rowsOfText p) ∧ ((∃ q a b k, (M.decl p).guess q = some (a, b, k)) → 17 ∈ rowsOfText p) ∧
+  (((∃ pc r k d pu, (M.code p).instr pc = some (.mac r k d pu)) ∨
+        (∃ pc k n pu al, (M.code p).instr pc = some (.crypto k n pu al)) ∨
+        (∃ pc k d, (M.code p).instr pc = some (.wrap k d)) ∨
+        (∃ pc k sz lb pu ly ex, (M.code p).instr pc = some (.alloc k sz lb 1 pu ly ex)) ∨
+        ∃ pc k st sz lb pu ly ex, (M.code p).instr pc =
+          some (.allocS k st sz lb 1 pu ly ex)) →
+    5 ∈ rowsOfText p ∧ 10 ∈ rowsOfText p ∧ 12 ∈ rowsOfText p ∧ 15 ∈ rowsOfText p ∧ 23 ∈ rowsOfText p) ∧
+  (((∃ q, labelOfText p q ≠ 0) ∨ (∃ c, (M.decl p).clearance c ≠ 0) ∨
+        (∃ c, (M.decl p).device c = true ∧ (M.decl p).level (domainsOfText p c) ≠ 0) ∨
+        (∃ q, (M.decl p).random q ≠ []) ∨ (∃ q a b, (M.decl p).privacy q = some (a, b)) ∨
+        (∃ q a b k, (M.decl p).guess q = some (a, b, k)) ∨
+        (∃ pc k sz lb kd pu ly ex, (M.code p).instr pc = some (.alloc k sz lb kd pu ly ex) ∧ lb ≠ 0) ∨
+        (∃ pc k st sz lb kd pu ly ex, (M.code p).instr pc = some (.allocS k st sz lb kd pu ly ex) ∧ lb ≠ 0) ∨
+        (∃ pc k st pg lb pu, (M.code p).instr pc = some (.allocP k st pg lb pu) ∧ lb ≠ 0) ∨
+        (∃ pc q pl lb ch rel au, (M.code p).instr pc = some (.send q pl lb ch rel au) ∧ lb ≠ 0) ∨
+        ∃ pc r a b, (M.code p).instr pc = some (.ctEq r a b)) →
+    5 ∈ rowsOfText p ∧ 12 ∈ rowsOfText p ∧ 15 ∈ rowsOfText p) ∧
+  (∀ c, (M.decl p).outside c = true → 32 * c ∈ rowsOfText p) ∧
+  ((devicesOfText p ≠ [] ∨ (∃ c, (M.decl p).outside c = true)) →
+    13 ∈ rowsOfText p ∧ 21 ∈ rowsOfText p ∧ 22 ∈ rowsOfText p ∧ 30 ∈ rowsOfText p)
+
+/-- Not degenerate. Accepted programs exist; selected rows can hold; conditional premise bundles hold
+    accepted at full strength. Every S/A/B event, step and transient kind occurs
+    in an accepted run, except the kinds rows 24–27 and 29/31 (and, for the texts that select them,
+    rows 28/30) forbid: accepted texts select those rows, so
+    their steps occur only without the row (the refuters below). Each breakable leg is broken by a refused
+    program (well-formed texts except where noted). Ideal/probabilistic premises are satisfiable
+    non-trivially; each bound kind is broken by a refused program declaring only it. -/
+
 def CodeModel.NonVacuous (M : CodeModel) : Prop :=
   (∃ p, M.accepts p) ∧
   (∃ p h, M.accepts p ∧ M.rowsHold p h ∧ (M.decl p).deterministic = true ∧ h.cpuFaults = false) ∧
@@ -118,6 +74,7 @@ def CodeModel.NonVacuous (M : CodeModel) : Prop :=
   (∃ p os hw k pt, M.accepts p ∧ M.hwOkS p hw ∧ S.OsOk (M.scontract p) os ∧ (M.decl p).faults = some (k, pt) ∧
     hw.faults = true ∧ 0 < k ∧ ∃ tr, S.Runs (M.simage p) os hw tr ∧ 0 < S.faultsIn tr ∧ S.faultsIn tr ≤ k) ∧
   (∃ p h state label n c, M.accepts p ∧ M.rowsHold p h ∧ h.faults = false ∧ h.cpuFaults = false ∧ h.crashes = false ∧
+    h.fair = true ∧ 0 < h.fairBound ∧ 19 ∈ M.rowsOf p ∧
     (∃ N, ∀ m, N ≤ m → (∀ l v, label m ≠ some (.env (.fault l v))) ∧ (∀ c pc r v cap, label m ≠ some (.glitch c pc r v
       cap)) ∧ label m ≠ some (.env .crash)) ∧
     IsInfRun (M.code p) (M.decl p) h (M.init p) state label ∧
@@ -139,8 +96,9 @@ def CodeModel.NonVacuous (M : CodeModel) : Prop :=
     state 0 = ((fun k => M.init (ps.getD k "")), []) ∧
     (∀ t, SysStep (fun k => M.code (ps.getD k "")) (fun k => M.decl (ps.getD k "")) hs ps.length w (state t) (label t)
       (state (t + 1))) ∧
-    (∀ k, k < ps.length → FairRun (M.code (ps.getD k "")) (M.decl (ps.getD k "")) (hs k) (fun t => (state t).1 k)
-      (fun t => label t k)) ∧ (∀ t, ¬ Broken w ps.length state label t) ∧
+    SystemFair (fun k => M.code (ps.getD k "")) (fun k => M.decl (ps.getD k "")) hs ps.length w state label ∧
+    (∀ k, k < ps.length → (hs k).fair = true ∧ 0 < (hs k).fairBound) ∧
+    (∀ t, ¬ Broken w ps.length state label t) ∧
     LinksFlow (fun k => M.decl (ps.getD k "")) w ∧
     ∃ t k, (deliver (w.out k) (label t k)).isSome) ∧
   (∃ (ps : List String) (hs : Nat → Hw) (w : Wiring) (xs : Nat → Execution) (dlv : DlvB),
@@ -165,22 +123,23 @@ def CodeModel.NonVacuous (M : CodeModel) : Prop :=
     DualSessions (fun k => M.decl (ps.getD k "")) ps.length w ∧
     SysChainB (fun k => M.execsB (ps.getD k "") (hs k)) (fun k => (M.decl (ps.getD k "")).qlabel)
       (fun k => (hs k).authenticLink) ps.length w xs dlvs ∧
-    FairSysChainB (fun k => M.execsB (ps.getD k "") (hs k)) (fun k => (M.decl (ps.getD k "")).qlabel)
+    SystemFairB (fun k => M.execsB (ps.getD k "") (hs k)) (fun k => (M.decl (ps.getD k "")).qlabel)
       (fun k => (hs k).authenticLink) ps.length w xs dlvs ∧
     (∀ t k i, k < ps.length → (xs t k).event i ≠ some .crash) ∧
-    (∀ t k i, (sendWire w (xs t) k i).isSome → ∃ t' j, dlvs t' k i j = true)) ∧
+    (∀ k, k < ps.length → (hs k).fair = true ∧ 0 < (hs k).fairBound)) ∧
   (∃ (ps : List String) (oss : Nat → S.Os) (hws : Nat → S.SHw) (w : List S.SLink) (trs : Nat → Nat → S.STrace)
     (dlvs : Nat → Nat → Nat → Option Nat), w ≠ [] ∧
     (∀ p ∈ ps, M.accepts p) ∧ (∀ k, k < ps.length → M.hwOkS (ps.getD k "") (hws k) ∧
       S.OsOk (M.scontract (ps.getD k "")) (oss k)) ∧
     S.CallersBelow (fun k => M.simage (ps.getD k "")) w ∧ (∀ l ∈ w, S.DualLink (fun k => M.simage (ps.getD k "")) l) ∧
     S.SysChainS (fun k => M.simage (ps.getD k "")) oss hws ps.length w trs dlvs ∧
-    S.FairSysS (fun k => M.simage (ps.getD k "")) oss hws ps.length w trs dlvs ∧
+    S.SystemFairS (fun k => M.simage (ps.getD k "")) oss hws ps.length w trs dlvs ∧
     (∀ t k (i : Nat) (s : S.SState), k < ps.length → (trs t k)[i]? ≠ some (s, S.SEv.crash)) ∧
-    (∀ t, ∀ l ∈ w, ∀ e ∈ l.ends, ∀ i v, S.SendsOn (M.simage (ps.getD e.1 "")) (trs t e.1) i e.2.1 v →
-      ∃ t', (dlvs t' e.1 i).isSome)) ∧
+    (∀ k, k < ps.length → (oss k).fairSched = true ∧ 0 < (oss k).fairBound)) ∧
   M.WaitsGroupWitnessA ∧ M.WaitsGroupWitnessB ∧ M.WaitsGroupWitnessS ∧
-  (∃ p h k state label i c n, M.accepts p ∧ M.rowsHold p h ∧ h.faults = false ∧ h.crashes = false ∧ h.cpuFaults = false
+  (∃ p h k state label i c n, M.accepts p ∧ M.rowsHold p h ∧ h.faults = false ∧ h.crashes = false ∧
+    h.cpuFaults = false ∧
+    h.fair = true ∧ k = h.fairBound ∧ 19 ∈ M.rowsOf p
     ∧ IsInfRun (M.code p) (M.decl p) h (M.init p) state label ∧
     0 < k ∧ BoundedFairRun (M.code p) (M.decl p) h k state label ∧ (∃ N', ∀ m, N' ≤ m → label m ≠ some (.env .crash)) ∧
     (∃ N, ∀ m, N ≤ m → (∀ l v, label m ≠ some (.env (.fault l v))) ∧ (∀ c pc r v cap, label m ≠ some (.glitch c pc r
@@ -188,33 +147,38 @@ def CodeModel.NonVacuous (M : CodeModel) : Prop :=
     (state i).ref.started c = true ∧
     (M.decl p).outside c = false ∧ deviceCtx p c = false ∧ (state i).ref.ended c = false ∧ (M.decl p).share ((state
       i).ref.dom c) = some n ∧ 0 < n) ∧
-  (∃ p h xs n c, M.accepts p ∧ M.rowsHold p h ∧ h.faults = false ∧ h.cpuFaults = false ∧ h.crashes = false ∧ ChainB
+  (∃ p h xs n c, M.accepts p ∧ M.rowsHold p h ∧ h.faults = false ∧ h.cpuFaults = false ∧ h.crashes = false ∧
+    h.fair = true ∧ 0 < h.fairBound ∧ 19 ∈ M.rowsOf p ∧ ChainB
     (M.execsB p h) xs ∧
     FairChainB (M.execsB p h) xs ∧ (∃ N, ∀ m, N ≤ m → (∀ l v, chainEvent xs m ≠ some (.fault l v)) ∧ (∀ c pc r v h,
       chainEvent xs m ≠ some (.glitch c pc r v h)) ∧ chainEvent xs m ≠ some .crash) ∧
     (M.decl p).outside c = false ∧ deviceCtx p c = false ∧ (xs n).StartedThisStart c ∧ (xs n).NotEnded c) ∧
   (∃ p h b xs k c d n, M.accepts p ∧ M.rowsHold p h ∧ h.faults = false ∧ h.crashes = false ∧ h.cpuFaults = false ∧
-    ChainB (M.execsB p h) xs ∧
+    h.fair = true ∧ b = h.fairBound ∧ 19 ∈ M.rowsOf p ∧ ChainB (M.execsB p h) xs ∧
     0 < b ∧ BoundedFairChainB (M.execsB p h) (fun d => ((M.decl p).outside d || deviceCtx p d) && !(deviceCtx p d)) b xs
       ∧ (∃ N', ∀ m, N' ≤ m → chainEvent xs m ≠ some .crash) ∧ (∃ N, ∀ m, N ≤ m → (∀ l v, chainEvent xs m ≠ some
         (.fault l v)) ∧ (∀ c pc r v h, chainEvent xs m ≠ some (.glitch c pc r v h))) ∧
     (M.decl p).outside c = false ∧ deviceCtx p c = false ∧ (M.decl p).share d = some n ∧ 0 < n ∧
     (xs k).StartedThisStart c ∧ (xs k).LastDomain c d ∧ (xs k).NotEnded c) ∧
   (∃ p os hw st lb n k t, M.accepts p ∧ M.hwOkS p hw ∧ hw.faults = false ∧ hw.cpuFaults = false ∧ S.OsOk (M.scontract p)
-    os ∧
+    os ∧ os.fairSched = true ∧ 0 < os.fairBound ∧ 19 ∈ M.rowsOfS p ∧
     S.InfRun (M.simage p) os hw st lb ∧ S.Fair (M.simage p) os hw st lb ∧
     (∃ N, ∀ m, N ≤ m → (∀ a v, lb m ≠ .fault a v) ∧ (∀ k r v, lb m ≠ .glitch k r v) ∧ lb m ≠ .crash) ∧
     (st n).threads k = some t ∧
     t.done = false) ∧
   (∃ p os hw b st lb n k t d sh, M.accepts p ∧ M.hwOkS p hw ∧ S.OsOk (M.scontract p) os ∧
+    os.fairSched = true ∧ b = os.fairBound ∧ 19 ∈ M.rowsOfS p ∧
     S.InfRun (M.simage p) os hw st lb ∧ S.BoundedFair (M.simage p) os hw b st lb ∧
     (∃ N, ∀ m, N ≤ m → lb m ≠ .crash) ∧
     (∃ N, ∀ m, N ≤ m → (∀ a v, lb m ≠ .fault a v) ∧ (∀ k r v, lb m ≠ .glitch k r v)) ∧ (st n).threads k = some t ∧
     t.done = false ∧ (M.simage p).decl.share d = some sh ∧ S.DomainAt (S.prefixOf st lb (n + 1)) (M.simage p) k n d) ∧
-  (∀ e : S.SEv, (∀ k r v, e ≠ .glitch k r v) → (∀ k, e ≠ .trap k) → ∃ p os hw, ∃ tr : S.STrace, ∃ (i : Nat) (st :
-    S.SState) (e' : S.SEv), M.accepts p ∧
-    M.hwOkS p hw ∧ S.OsOk (M.scontract p) os ∧
-    S.Runs (M.simage p) os hw tr ∧ tr[i]? = some (st, e') ∧ e'.ctorIdx = e.ctorIdx) ∧
+  (∀ e : S.SEv, (∀ k r v, e ≠ .glitch k r v) → (∀ k, e ≠ .trap k) →
+    (∀ party a v, e ≠ .undWrite party a v) → (∀ party a, e ≠ .undRead party a) →
+    (∀ k r v, e ≠ .undSet k r v) → (∀ k npc, e ≠ .undRip k npc) → (∀ a v, e ≠ .copyOut a v) →
+    (∀ a v, e ≠ .physObs a v) → e ≠ .restore → (∀ v, e ≠ .clockJump v) → (∀ k, e ≠ .resetDev k) →
+    ∃ p os hw, ∃ tr : S.STrace, ∃ (i : Nat) (st : S.SState)
+    (e' : S.SEv), M.accepts p ∧ M.hwOkS p hw ∧ S.OsOk (M.scontract p) os ∧ S.Runs (M.simage p) os hw tr ∧
+    tr[i]? = some (st, e') ∧ e'.ctorIdx = e.ctorIdx) ∧
   (∀ ch : S.SpecStep, (∀ q v, ch ≠ .divFault q v) → ∃ p os hw, ∃ tr : S.STrace, ∃ (i k : Nat) (st : S.SState) (t :
     S.Thread) (ch' : S.SpecStep)
       (sc : List S.SpecStep) (obs : List (Nat × Nat × Nat)), M.accepts p ∧ M.hwOkS p hw ∧ S.OsOk (M.scontract p) os ∧
@@ -256,30 +220,269 @@ def CodeModel.NonVacuous (M : CodeModel) : Prop :=
     fun _ _ _ _ => ⟨false, false, false,
     false, false, false, false⟩, fun _ _ => none,
       fun _ _ => 0, fun _ => ⟨false, false, false, false, false, false, false⟩, fun _ _ regs _ => regs, fun _ _ _ f =>
-        f, fun _ _ => false, true, fun _ _ _ => none, fun _ => false, true, true⟩
+        f, fun _ _ => false, fun _ _ _ => none, fun _ => false, true, 1, true, fun _ => 0, true⟩
       ⟨false, false, none, false, fun _ _ => 0, fun _ _ => 0, fun _ _ => 0, fun _ _ _ => ⟨false, false, false, false,
         false, false, false⟩, fun _ _ _ => ⟨false, false, false, false, false, false, false⟩, fun _ => 0, fun _ => 0,
         false, false, false, false,
         fun _ _ _ _ => (0, 0, ⟨false, false, false, false, false, false, false⟩), false, false, fun _ => false, 4096,
-          false, false, false, false, false, false, fun _ => false⟩).length →
+          false, false, false, true, true, true, true, false, false, false, fun _ => false⟩).length →
     ∃ p os hw, ¬ M.accepts p ∧ WellFormedText p ∧ M.hwOkS p hw ∧ S.OsOk (M.scontract p) os ∧
       ¬ (sImageList (M.simage p) os hw).getD j True) ∧
-  -- The visible-row conjuncts of `GabbroGoal` are not vacuous: a text without row 7 is refused, a text
-  -- with a declared random question but without row 17 is refused, and a replaying source (a hardware
-  -- choice without row 17) breaks a probabilistic leg of a program that declares random weights.
-  (∃ p, ¬ M.accepts p ∧ 7 ∉ rowsOfText p) ∧
-  (∃ p, ¬ M.accepts p ∧ (∃ q, (M.decl p).random q ≠ []) ∧ 17 ∉ rowsOfText p) ∧
-  -- The clock, partial-reset and fresh-allocation rows are not vacuous either: a text that reads the
-  -- clock but does not select row 28 is refused, a text with a device but without row 30 is refused,
-  -- and a text whose fresh allocations are not zeroed (row 31 unselected) exists to be refused when
-  -- it reads unwritten fresh contents. Row 29 is selected by every text (`rowsOfText`), so its
-  -- refuter is the hardware choice without the field breaking a leg (the step-existence conjuncts).
-  (∃ p, ¬ M.accepts p ∧ (∃ pc r, (M.code p).instr pc = some (.clock r)) ∧ 28 ∉ rowsOfText p) ∧
-  (∃ p, ¬ M.accepts p ∧ devicesOfText p ≠ []) ∧
-  (∃ p, ¬ M.accepts p ∧ 31 ∉ rowsOfText p) ∧
+  -- The visible-row conjuncts of `GabbroGoal` are not vacuous, and each pins the ground of refusal: the
+  -- refused text is well formed and carries every other row `GabbroGoal` forces for it.
+  (∃ p, ¬ M.accepts p ∧ WellFormedText p ∧ 7 ∉ rowsOfText p ∧ 18 ∈ rowsOfText p ∧ 19 ∈ rowsOfText p ∧
+    24 ∈ rowsOfText p ∧ 25 ∈ rowsOfText p ∧ 26 ∈ rowsOfText p ∧ 27 ∈ rowsOfText p ∧
+    ((∃ ch q side ts, (M.decl p).session ch = some (q, side, ts)) → 20 ∈ rowsOfText p) ∧
+    ((M.decl p).faults = none → 3 ∈ rowsOfText p) ∧ ((∃ q, (M.decl p).random q ≠ []) →
+      17 ∈ rowsOfText p) ∧ ((∃ q a b k, (M.decl p).guess q = some (a, b, k)) → 17 ∈ rowsOfText p) ∧
+    (((∃ pc r k d pu, (M.code p).instr pc = some (.mac r k d pu)) ∨
+          (∃ pc k n pu al, (M.code p).instr pc = some (.crypto k n pu al)) ∨
+          (∃ pc k d, (M.code p).instr pc = some (.wrap k d)) ∨
+          (∃ pc k sz lb pu ly ex, (M.code p).instr pc = some (.alloc k sz lb 1 pu ly ex)) ∨
+          ∃ pc k st sz lb pu ly ex, (M.code p).instr pc =
+            some (.allocS k st sz lb 1 pu ly ex)) →
+      5 ∈ rowsOfText p ∧ 10 ∈ rowsOfText p ∧ 12 ∈ rowsOfText p ∧ 15 ∈ rowsOfText p ∧ 23 ∈ rowsOfText p) ∧
+    (((∃ q, labelOfText p q ≠ 0) ∨ (∃ c, (M.decl p).clearance c ≠ 0) ∨
+          (∃ c, (M.decl p).device c = true ∧ (M.decl p).level (domainsOfText p c) ≠ 0) ∨
+          (∃ q, (M.decl p).random q ≠ []) ∨ (∃ q a b, (M.decl p).privacy q = some (a, b)) ∨
+          (∃ q a b k, (M.decl p).guess q = some (a, b, k)) ∨
+          (∃ pc k sz lb kd pu ly ex, (M.code p).instr pc = some (.alloc k sz lb kd pu ly ex) ∧ lb ≠ 0) ∨
+          (∃ pc k st sz lb kd pu ly ex, (M.code p).instr pc = some (.allocS k st sz lb kd pu ly ex) ∧ lb ≠ 0) ∨
+          (∃ pc k st pg lb pu, (M.code p).instr pc = some (.allocP k st pg lb pu) ∧ lb ≠ 0) ∨
+          (∃ pc q pl lb ch rel au, (M.code p).instr pc = some (.send q pl lb ch rel au) ∧ lb ≠ 0) ∨
+          ∃ pc r a b, (M.code p).instr pc = some (.ctEq r a b)) →
+      5 ∈ rowsOfText p ∧ 12 ∈ rowsOfText p ∧ 15 ∈ rowsOfText p) ∧
+    (∀ c, (M.decl p).outside c = true → 32 * c ∈ rowsOfText p) ∧
+    ((devicesOfText p ≠ [] ∨ (∃ c, (M.decl p).outside c = true)) →
+      13 ∈ rowsOfText p ∧ 21 ∈ rowsOfText p ∧ 22 ∈ rowsOfText p)) ∧
+  (∃ p, ¬ M.accepts p ∧ WellFormedText p ∧ (∃ q, (M.decl p).random q ≠ []) ∧
+    17 ∉ rowsOfText p ∧ 7 ∈ rowsOfText p ∧ 18 ∈ rowsOfText p ∧ 19 ∈ rowsOfText p ∧
+    24 ∈ rowsOfText p ∧ 25 ∈ rowsOfText p ∧ 26 ∈ rowsOfText p ∧ 27 ∈ rowsOfText p ∧
+    ((∃ ch q side ts, (M.decl p).session ch = some (q, side, ts)) → 20 ∈ rowsOfText p) ∧
+    ((M.decl p).faults = none → 3 ∈ rowsOfText p) ∧
+    (((∃ pc r k d pu, (M.code p).instr pc = some (.mac r k d pu)) ∨
+          (∃ pc k n pu al, (M.code p).instr pc = some (.crypto k n pu al)) ∨
+          (∃ pc k d, (M.code p).instr pc = some (.wrap k d)) ∨
+          (∃ pc k sz lb pu ly ex, (M.code p).instr pc = some (.alloc k sz lb 1 pu ly ex)) ∨
+          ∃ pc k st sz lb pu ly ex, (M.code p).instr pc =
+            some (.allocS k st sz lb 1 pu ly ex)) →
+      5 ∈ rowsOfText p ∧ 10 ∈ rowsOfText p ∧ 12 ∈ rowsOfText p ∧ 15 ∈ rowsOfText p ∧ 23 ∈ rowsOfText p) ∧
+    (((∃ q, labelOfText p q ≠ 0) ∨ (∃ c, (M.decl p).clearance c ≠ 0) ∨
+          (∃ c, (M.decl p).device c = true ∧ (M.decl p).level (domainsOfText p c) ≠ 0) ∨
+          (∃ q, (M.decl p).random q ≠ []) ∨ (∃ q a b, (M.decl p).privacy q = some (a, b)) ∨
+          (∃ q a b k, (M.decl p).guess q = some (a, b, k)) ∨
+          (∃ pc k sz lb kd pu ly ex, (M.code p).instr pc = some (.alloc k sz lb kd pu ly ex) ∧ lb ≠ 0) ∨
+          (∃ pc k st sz lb kd pu ly ex, (M.code p).instr pc = some (.allocS k st sz lb kd pu ly ex) ∧ lb ≠ 0) ∨
+          (∃ pc k st pg lb pu, (M.code p).instr pc = some (.allocP k st pg lb pu) ∧ lb ≠ 0) ∨
+          (∃ pc q pl lb ch rel au, (M.code p).instr pc = some (.send q pl lb ch rel au) ∧ lb ≠ 0) ∨
+          ∃ pc r a b, (M.code p).instr pc = some (.ctEq r a b)) →
+      5 ∈ rowsOfText p ∧ 12 ∈ rowsOfText p ∧ 15 ∈ rowsOfText p) ∧
+    (∀ c, (M.decl p).outside c = true → 32 * c ∈ rowsOfText p) ∧
+    ((devicesOfText p ≠ [] ∨ (∃ c, (M.decl p).outside c = true)) →
+      13 ∈ rowsOfText p ∧ 21 ∈ rowsOfText p ∧ 22 ∈ rowsOfText p)) ∧
   (∃ p h, h.freshRandom = false ∧ (∃ q, (M.decl p).random q ≠ []) ∧
-    ¬ ProbGuaranteesB (M.execsB p h) (M.decl p) h.outsideTouches h.wall h.isolated
-      h.freshRandom 0 (M.initDom p)) ∧
+    ¬ ProbGuaranteesB (M.execsB p h) (M.decl p) h.outsideTouches h.wall h.isolated h.freshRandom 0 (M.initDom p)) ∧
+  (∃ p, ¬ M.accepts p ∧ WellFormedText p ∧ 19 ∉ rowsOfText p ∧ 7 ∈ rowsOfText p ∧ 18 ∈ rowsOfText p ∧
+    24 ∈ rowsOfText p ∧ 25 ∈ rowsOfText p ∧ 26 ∈ rowsOfText p ∧ 27 ∈ rowsOfText p ∧
+    ((∃ ch q side ts, (M.decl p).session ch = some (q, side, ts)) → 20 ∈ rowsOfText p) ∧
+    ((M.decl p).faults = none → 3 ∈ rowsOfText p) ∧ ((∃ q, (M.decl p).random q ≠ []) →
+      17 ∈ rowsOfText p) ∧ ((∃ q a b k, (M.decl p).guess q = some (a, b, k)) → 17 ∈ rowsOfText p) ∧
+    (((∃ pc r k d pu, (M.code p).instr pc = some (.mac r k d pu)) ∨
+          (∃ pc k n pu al, (M.code p).instr pc = some (.crypto k n pu al)) ∨
+          (∃ pc k d, (M.code p).instr pc = some (.wrap k d)) ∨
+          (∃ pc k sz lb pu ly ex, (M.code p).instr pc = some (.alloc k sz lb 1 pu ly ex)) ∨
+          ∃ pc k st sz lb pu ly ex, (M.code p).instr pc =
+            some (.allocS k st sz lb 1 pu ly ex)) →
+      5 ∈ rowsOfText p ∧ 10 ∈ rowsOfText p ∧ 12 ∈ rowsOfText p ∧ 15 ∈ rowsOfText p ∧ 23 ∈ rowsOfText p) ∧
+    (((∃ q, labelOfText p q ≠ 0) ∨ (∃ c, (M.decl p).clearance c ≠ 0) ∨
+          (∃ c, (M.decl p).device c = true ∧ (M.decl p).level (domainsOfText p c) ≠ 0) ∨
+          (∃ q, (M.decl p).random q ≠ []) ∨ (∃ q a b, (M.decl p).privacy q = some (a, b)) ∨
+          (∃ q a b k, (M.decl p).guess q = some (a, b, k)) ∨
+          (∃ pc k sz lb kd pu ly ex, (M.code p).instr pc = some (.alloc k sz lb kd pu ly ex) ∧ lb ≠ 0) ∨
+          (∃ pc k st sz lb kd pu ly ex, (M.code p).instr pc = some (.allocS k st sz lb kd pu ly ex) ∧ lb ≠ 0) ∨
+          (∃ pc k st pg lb pu, (M.code p).instr pc = some (.allocP k st pg lb pu) ∧ lb ≠ 0) ∨
+          (∃ pc q pl lb ch rel au, (M.code p).instr pc = some (.send q pl lb ch rel au) ∧ lb ≠ 0) ∨
+          ∃ pc r a b, (M.code p).instr pc = some (.ctEq r a b)) →
+      5 ∈ rowsOfText p ∧ 12 ∈ rowsOfText p ∧ 15 ∈ rowsOfText p) ∧
+    (∀ c, (M.decl p).outside c = true → 32 * c ∈ rowsOfText p) ∧
+    ((devicesOfText p ≠ [] ∨ (∃ c, (M.decl p).outside c = true)) →
+      13 ∈ rowsOfText p ∧ 21 ∈ rowsOfText p ∧ 22 ∈ rowsOfText p)) ∧
+  (∃ p, ¬ M.accepts p ∧ WellFormedText p ∧ (∃ ch q side ts, (M.decl p).session ch = some (q, side, ts)) ∧
+    20 ∉ rowsOfText p ∧ 7 ∈ rowsOfText p ∧ 18 ∈ rowsOfText p ∧ 19 ∈ rowsOfText p ∧
+    24 ∈ rowsOfText p ∧ 25 ∈ rowsOfText p ∧ 26 ∈ rowsOfText p ∧ 27 ∈ rowsOfText p ∧
+    ((M.decl p).faults = none → 3 ∈ rowsOfText p) ∧ ((∃ q, (M.decl p).random q ≠ []) →
+      17 ∈ rowsOfText p) ∧ ((∃ q a b k, (M.decl p).guess q = some (a, b, k)) → 17 ∈ rowsOfText p) ∧
+    (((∃ pc r k d pu, (M.code p).instr pc = some (.mac r k d pu)) ∨
+          (∃ pc k n pu al, (M.code p).instr pc = some (.crypto k n pu al)) ∨
+          (∃ pc k d, (M.code p).instr pc = some (.wrap k d)) ∨
+          (∃ pc k sz lb pu ly ex, (M.code p).instr pc = some (.alloc k sz lb 1 pu ly ex)) ∨
+          ∃ pc k st sz lb pu ly ex, (M.code p).instr pc =
+            some (.allocS k st sz lb 1 pu ly ex)) →
+      5 ∈ rowsOfText p ∧ 10 ∈ rowsOfText p ∧ 12 ∈ rowsOfText p ∧ 15 ∈ rowsOfText p ∧ 23 ∈ rowsOfText p) ∧
+    (((∃ q, labelOfText p q ≠ 0) ∨ (∃ c, (M.decl p).clearance c ≠ 0) ∨
+          (∃ c, (M.decl p).device c = true ∧ (M.decl p).level (domainsOfText p c) ≠ 0) ∨
+          (∃ q, (M.decl p).random q ≠ []) ∨ (∃ q a b, (M.decl p).privacy q = some (a, b)) ∨
+          (∃ q a b k, (M.decl p).guess q = some (a, b, k)) ∨
+          (∃ pc k sz lb kd pu ly ex, (M.code p).instr pc = some (.alloc k sz lb kd pu ly ex) ∧ lb ≠ 0) ∨
+          (∃ pc k st sz lb kd pu ly ex, (M.code p).instr pc = some (.allocS k st sz lb kd pu ly ex) ∧ lb ≠ 0) ∨
+          (∃ pc k st pg lb pu, (M.code p).instr pc = some (.allocP k st pg lb pu) ∧ lb ≠ 0) ∨
+          (∃ pc q pl lb ch rel au, (M.code p).instr pc = some (.send q pl lb ch rel au) ∧ lb ≠ 0) ∨
+          ∃ pc r a b, (M.code p).instr pc = some (.ctEq r a b)) →
+      5 ∈ rowsOfText p ∧ 12 ∈ rowsOfText p ∧ 15 ∈ rowsOfText p) ∧
+    (∀ c, (M.decl p).outside c = true → 32 * c ∈ rowsOfText p) ∧
+    ((devicesOfText p ≠ [] ∨ (∃ c, (M.decl p).outside c = true)) →
+      13 ∈ rowsOfText p ∧ 21 ∈ rowsOfText p ∧ 22 ∈ rowsOfText p)) ∧
+  -- Row 18: refused with every other forced row present (above); satisfiable with `PlatformOk`.
+  (∃ p, ¬ M.accepts p ∧ WellFormedText p ∧ 18 ∉ rowsOfText p ∧ 7 ∈ rowsOfText p ∧ 19 ∈ rowsOfText p ∧
+    24 ∈ rowsOfText p ∧ 25 ∈ rowsOfText p ∧ 26 ∈ rowsOfText p ∧ 27 ∈ rowsOfText p ∧
+    ((∃ ch q side ts, (M.decl p).session ch = some (q, side, ts)) → 20 ∈ rowsOfText p) ∧
+    ((M.decl p).faults = none → 3 ∈ rowsOfText p) ∧ ((∃ q, (M.decl p).random q ≠ []) →
+      17 ∈ rowsOfText p) ∧ ((∃ q a b k, (M.decl p).guess q = some (a, b, k)) → 17 ∈ rowsOfText p) ∧
+    (((∃ pc r k d pu, (M.code p).instr pc = some (.mac r k d pu)) ∨
+          (∃ pc k n pu al, (M.code p).instr pc = some (.crypto k n pu al)) ∨
+          (∃ pc k d, (M.code p).instr pc = some (.wrap k d)) ∨
+          (∃ pc k sz lb pu ly ex, (M.code p).instr pc = some (.alloc k sz lb 1 pu ly ex)) ∨
+          ∃ pc k st sz lb pu ly ex, (M.code p).instr pc =
+            some (.allocS k st sz lb 1 pu ly ex)) →
+      5 ∈ rowsOfText p ∧ 10 ∈ rowsOfText p ∧ 12 ∈ rowsOfText p ∧ 15 ∈ rowsOfText p ∧ 23 ∈ rowsOfText p) ∧
+    (((∃ q, labelOfText p q ≠ 0) ∨ (∃ c, (M.decl p).clearance c ≠ 0) ∨
+          (∃ c, (M.decl p).device c = true ∧ (M.decl p).level (domainsOfText p c) ≠ 0) ∨
+          (∃ q, (M.decl p).random q ≠ []) ∨ (∃ q a b, (M.decl p).privacy q = some (a, b)) ∨
+          (∃ q a b k, (M.decl p).guess q = some (a, b, k)) ∨
+          (∃ pc k sz lb kd pu ly ex, (M.code p).instr pc = some (.alloc k sz lb kd pu ly ex) ∧ lb ≠ 0) ∨
+          (∃ pc k st sz lb kd pu ly ex, (M.code p).instr pc = some (.allocS k st sz lb kd pu ly ex) ∧ lb ≠ 0) ∨
+          (∃ pc k st pg lb pu, (M.code p).instr pc = some (.allocP k st pg lb pu) ∧ lb ≠ 0) ∨
+          (∃ pc q pl lb ch rel au, (M.code p).instr pc = some (.send q pl lb ch rel au) ∧ lb ≠ 0) ∨
+          ∃ pc r a b, (M.code p).instr pc = some (.ctEq r a b)) →
+      5 ∈ rowsOfText p ∧ 12 ∈ rowsOfText p ∧ 15 ∈ rowsOfText p) ∧
+    (∀ c, (M.decl p).outside c = true → 32 * c ∈ rowsOfText p) ∧
+    ((devicesOfText p ≠ [] ∨ (∃ c, (M.decl p).outside c = true)) →
+      13 ∈ rowsOfText p ∧ 21 ∈ rowsOfText p ∧ 22 ∈ rowsOfText p)) ∧
+  (∃ h : Hw, h.PlatformOk ∧ h.imageIntact = true) ∧
+  -- The secret, confinement and crypto row conjuncts are not vacuous, each with the refusal ground pinned.
+  (∃ p, ¬ M.accepts p ∧ WellFormedText p ∧
+    ((∃ q, labelOfText p q ≠ 0) ∨ (∃ c, (M.decl p).clearance c ≠ 0) ∨
+          (∃ c, (M.decl p).device c = true ∧ (M.decl p).level (domainsOfText p c) ≠ 0) ∨
+          (∃ q, (M.decl p).random q ≠ []) ∨ (∃ q a b, (M.decl p).privacy q = some (a, b)) ∨
+          (∃ q a b k, (M.decl p).guess q = some (a, b, k)) ∨
+          (∃ pc k sz lb kd pu ly ex, (M.code p).instr pc = some (.alloc k sz lb kd pu ly ex) ∧ lb ≠ 0) ∨
+          (∃ pc k st sz lb kd pu ly ex, (M.code p).instr pc = some (.allocS k st sz lb kd pu ly ex) ∧ lb ≠ 0) ∨
+          (∃ pc k st pg lb pu, (M.code p).instr pc = some (.allocP k st pg lb pu) ∧ lb ≠ 0) ∨
+          (∃ pc q pl lb ch rel au, (M.code p).instr pc = some (.send q pl lb ch rel au) ∧ lb ≠ 0) ∨
+          ∃ pc r a b, (M.code p).instr pc = some (.ctEq r a b)) ∧
+    12 ∉ rowsOfText p ∧ 7 ∈ rowsOfText p ∧ 18 ∈ rowsOfText p ∧ 19 ∈ rowsOfText p ∧
+    24 ∈ rowsOfText p ∧ 25 ∈ rowsOfText p ∧ 26 ∈ rowsOfText p ∧ 27 ∈ rowsOfText p ∧
+    ((∃ ch q side ts, (M.decl p).session ch = some (q, side, ts)) → 20 ∈ rowsOfText p) ∧
+    ((M.decl p).faults = none → 3 ∈ rowsOfText p) ∧ ((∃ q, (M.decl p).random q ≠ []) →
+      17 ∈ rowsOfText p) ∧ ((∃ q a b k, (M.decl p).guess q = some (a, b, k)) → 17 ∈ rowsOfText p) ∧
+    (((∃ pc r k d pu, (M.code p).instr pc = some (.mac r k d pu)) ∨
+          (∃ pc k n pu al, (M.code p).instr pc = some (.crypto k n pu al)) ∨
+          (∃ pc k d, (M.code p).instr pc = some (.wrap k d)) ∨
+          (∃ pc k sz lb pu ly ex, (M.code p).instr pc = some (.alloc k sz lb 1 pu ly ex)) ∨
+          ∃ pc k st sz lb pu ly ex, (M.code p).instr pc =
+            some (.allocS k st sz lb 1 pu ly ex)) →
+      5 ∈ rowsOfText p ∧ 10 ∈ rowsOfText p ∧ 15 ∈ rowsOfText p ∧ 23 ∈ rowsOfText p) ∧
+    (((∃ q, labelOfText p q ≠ 0) ∨ (∃ c, (M.decl p).clearance c ≠ 0) ∨
+          (∃ c, (M.decl p).device c = true ∧ (M.decl p).level (domainsOfText p c) ≠ 0) ∨
+          (∃ q, (M.decl p).random q ≠ []) ∨ (∃ q a b, (M.decl p).privacy q = some (a, b)) ∨
+          (∃ q a b k, (M.decl p).guess q = some (a, b, k)) ∨
+          (∃ pc k sz lb kd pu ly ex, (M.code p).instr pc = some (.alloc k sz lb kd pu ly ex) ∧ lb ≠ 0) ∨
+          (∃ pc k st sz lb kd pu ly ex, (M.code p).instr pc = some (.allocS k st sz lb kd pu ly ex) ∧ lb ≠ 0) ∨
+          (∃ pc k st pg lb pu, (M.code p).instr pc = some (.allocP k st pg lb pu) ∧ lb ≠ 0) ∨
+          (∃ pc q pl lb ch rel au, (M.code p).instr pc = some (.send q pl lb ch rel au) ∧ lb ≠ 0) ∨
+          ∃ pc r a b, (M.code p).instr pc = some (.ctEq r a b)) → 5 ∈ rowsOfText p ∧ 15 ∈ rowsOfText p) ∧
+    (∀ c, (M.decl p).outside c = true → 32 * c ∈ rowsOfText p) ∧
+    ((devicesOfText p ≠ [] ∨ (∃ c, (M.decl p).outside c = true)) →
+      13 ∈ rowsOfText p ∧ 21 ∈ rowsOfText p ∧ 22 ∈ rowsOfText p)) ∧
+  (∃ p c, ¬ M.accepts p ∧ WellFormedText p ∧ (M.decl p).outside c = true ∧
+    (32 * c) ∉ rowsOfText p ∧ 7 ∈ rowsOfText p ∧ 18 ∈ rowsOfText p ∧ 19 ∈ rowsOfText p ∧
+    24 ∈ rowsOfText p ∧ 25 ∈ rowsOfText p ∧ 26 ∈ rowsOfText p ∧ 27 ∈ rowsOfText p ∧
+    ((∃ ch q side ts, (M.decl p).session ch = some (q, side, ts)) → 20 ∈ rowsOfText p) ∧
+    ((M.decl p).faults = none → 3 ∈ rowsOfText p) ∧ ((∃ q, (M.decl p).random q ≠ []) →
+      17 ∈ rowsOfText p) ∧ ((∃ q a b k, (M.decl p).guess q = some (a, b, k)) → 17 ∈ rowsOfText p) ∧
+    (((∃ pc r k d pu, (M.code p).instr pc = some (.mac r k d pu)) ∨
+          (∃ pc k n pu al, (M.code p).instr pc = some (.crypto k n pu al)) ∨
+          (∃ pc k d, (M.code p).instr pc = some (.wrap k d)) ∨
+          (∃ pc k sz lb pu ly ex, (M.code p).instr pc = some (.alloc k sz lb 1 pu ly ex)) ∨
+          ∃ pc k st sz lb pu ly ex, (M.code p).instr pc =
+            some (.allocS k st sz lb 1 pu ly ex)) →
+      5 ∈ rowsOfText p ∧ 10 ∈ rowsOfText p ∧ 12 ∈ rowsOfText p ∧ 15 ∈ rowsOfText p ∧ 23 ∈ rowsOfText p) ∧
+    (((∃ q, labelOfText p q ≠ 0) ∨ (∃ c, (M.decl p).clearance c ≠ 0) ∨
+          (∃ c, (M.decl p).device c = true ∧ (M.decl p).level (domainsOfText p c) ≠ 0) ∨
+          (∃ q, (M.decl p).random q ≠ []) ∨ (∃ q a b, (M.decl p).privacy q = some (a, b)) ∨
+          (∃ q a b k, (M.decl p).guess q = some (a, b, k)) ∨
+          (∃ pc k sz lb kd pu ly ex, (M.code p).instr pc = some (.alloc k sz lb kd pu ly ex) ∧ lb ≠ 0) ∨
+          (∃ pc k st sz lb kd pu ly ex, (M.code p).instr pc = some (.allocS k st sz lb kd pu ly ex) ∧ lb ≠ 0) ∨
+          (∃ pc k st pg lb pu, (M.code p).instr pc = some (.allocP k st pg lb pu) ∧ lb ≠ 0) ∨
+          (∃ pc q pl lb ch rel au, (M.code p).instr pc = some (.send q pl lb ch rel au) ∧ lb ≠ 0) ∨
+          ∃ pc r a b, (M.code p).instr pc = some (.ctEq r a b)) →
+      5 ∈ rowsOfText p ∧ 12 ∈ rowsOfText p ∧ 15 ∈ rowsOfText p) ∧
+    ((devicesOfText p ≠ [] ∨ (∃ c, (M.decl p).outside c = true)) →
+      13 ∈ rowsOfText p ∧ 21 ∈ rowsOfText p ∧ 22 ∈ rowsOfText p) ∧
+    (∀ c', (M.decl p).outside c' = true → c' ≠ c → 32 * c' ∈ rowsOfText p)) ∧
+  (∃ p, ¬ M.accepts p ∧ WellFormedText p ∧
+    ((∃ pc r k d pu, (M.code p).instr pc = some (.mac r k d pu)) ∨
+          (∃ pc k n pu al, (M.code p).instr pc = some (.crypto k n pu al)) ∨
+          (∃ pc k d, (M.code p).instr pc = some (.wrap k d)) ∨
+          (∃ pc k sz lb pu ly ex, (M.code p).instr pc = some (.alloc k sz lb 1 pu ly ex)) ∨
+          ∃ pc k st sz lb pu ly ex, (M.code p).instr pc =
+            some (.allocS k st sz lb 1 pu ly ex)) ∧
+    23 ∉ rowsOfText p ∧ 7 ∈ rowsOfText p ∧ 18 ∈ rowsOfText p ∧ 19 ∈ rowsOfText p ∧
+    24 ∈ rowsOfText p ∧ 25 ∈ rowsOfText p ∧ 26 ∈ rowsOfText p ∧ 27 ∈ rowsOfText p ∧
+    ((∃ ch q side ts, (M.decl p).session ch = some (q, side, ts)) → 20 ∈ rowsOfText p) ∧
+    ((M.decl p).faults = none → 3 ∈ rowsOfText p) ∧ ((∃ q, (M.decl p).random q ≠ []) →
+      17 ∈ rowsOfText p) ∧ ((∃ q a b k, (M.decl p).guess q = some (a, b, k)) → 17 ∈ rowsOfText p) ∧
+    (((∃ pc r k d pu, (M.code p).instr pc = some (.mac r k d pu)) ∨
+          (∃ pc k n pu al, (M.code p).instr pc = some (.crypto k n pu al)) ∨
+          (∃ pc k d, (M.code p).instr pc = some (.wrap k d)) ∨
+          (∃ pc k sz lb pu ly ex, (M.code p).instr pc = some (.alloc k sz lb 1 pu ly ex)) ∨
+          ∃ pc k st sz lb pu ly ex, (M.code p).instr pc =
+            some (.allocS k st sz lb 1 pu ly ex)) →
+      5 ∈ rowsOfText p ∧ 10 ∈ rowsOfText p ∧ 12 ∈ rowsOfText p ∧ 15 ∈ rowsOfText p) ∧
+    (((∃ q, labelOfText p q ≠ 0) ∨ (∃ c, (M.decl p).clearance c ≠ 0) ∨
+          (∃ c, (M.decl p).device c = true ∧ (M.decl p).level (domainsOfText p c) ≠ 0) ∨
+          (∃ q, (M.decl p).random q ≠ []) ∨ (∃ q a b, (M.decl p).privacy q = some (a, b)) ∨
+          (∃ q a b k, (M.decl p).guess q = some (a, b, k)) ∨
+          (∃ pc k sz lb kd pu ly ex, (M.code p).instr pc = some (.alloc k sz lb kd pu ly ex) ∧ lb ≠ 0) ∨
+          (∃ pc k st sz lb kd pu ly ex, (M.code p).instr pc = some (.allocS k st sz lb kd pu ly ex) ∧ lb ≠ 0) ∨
+          (∃ pc k st pg lb pu, (M.code p).instr pc = some (.allocP k st pg lb pu) ∧ lb ≠ 0) ∨
+          (∃ pc q pl lb ch rel au, (M.code p).instr pc = some (.send q pl lb ch rel au) ∧ lb ≠ 0) ∨
+          ∃ pc r a b, (M.code p).instr pc = some (.ctEq r a b)) →
+      5 ∈ rowsOfText p ∧ 12 ∈ rowsOfText p ∧ 15 ∈ rowsOfText p) ∧
+    (∀ c, (M.decl p).outside c = true → 32 * c ∈ rowsOfText p) ∧
+    ((devicesOfText p ≠ [] ∨ (∃ c, (M.decl p).outside c = true)) →
+      13 ∈ rowsOfText p ∧ 21 ∈ rowsOfText p ∧ 22 ∈ rowsOfText p)) ∧
+  -- Rows 24–27 of `GabbroGoal` are not vacuous, each pinned as the row-18 conjunct pins its row: a
+  -- refused well-formed text carrying every other forced row (always and conditional, `ForcedRows`
+  -- whole) but not the row in question; without its field the row's step breaks its leg (refuters).
+  (∃ p, ¬ M.accepts p ∧ WellFormedText p ∧ 24 ∉ rowsOfText p ∧ 7 ∈ rowsOfText p ∧ 18 ∈ rowsOfText p ∧
+    19 ∈ rowsOfText p ∧ 25 ∈ rowsOfText p ∧ 26 ∈ rowsOfText p ∧ 27 ∈ rowsOfText p ∧ 29 ∈ rowsOfText p ∧ 31 ∈ rowsOfText p ∧ ForcedRows M p) ∧
+  (∃ p, ¬ M.accepts p ∧ WellFormedText p ∧ 25 ∉ rowsOfText p ∧ 7 ∈ rowsOfText p ∧ 18 ∈ rowsOfText p ∧
+    19 ∈ rowsOfText p ∧ 24 ∈ rowsOfText p ∧ 26 ∈ rowsOfText p ∧ 27 ∈ rowsOfText p ∧ 29 ∈ rowsOfText p ∧ 31 ∈ rowsOfText p ∧ ForcedRows M p) ∧
+  (∃ p, ¬ M.accepts p ∧ WellFormedText p ∧ 26 ∉ rowsOfText p ∧ 7 ∈ rowsOfText p ∧ 18 ∈ rowsOfText p ∧
+    19 ∈ rowsOfText p ∧ 24 ∈ rowsOfText p ∧ 25 ∈ rowsOfText p ∧ 27 ∈ rowsOfText p ∧ 29 ∈ rowsOfText p ∧ 31 ∈ rowsOfText p ∧ ForcedRows M p) ∧
+  (∃ p, ¬ M.accepts p ∧ WellFormedText p ∧ 27 ∉ rowsOfText p ∧ 7 ∈ rowsOfText p ∧ 18 ∈ rowsOfText p ∧
+    19 ∈ rowsOfText p ∧ 24 ∈ rowsOfText p ∧ 25 ∈ rowsOfText p ∧ 26 ∈ rowsOfText p ∧ 29 ∈ rowsOfText p ∧ 31 ∈ rowsOfText p ∧ ForcedRows M p) ∧
+  (∃ p h es u, h.noUndeclaredAccess = false ∧ ReachesBy (M.step p h) (M.init p) es u ∧
+    ¬ MemorySafe (M.start p) (emitted CEv.emit es)) ∧
+  (∃ p h x, h.noUndeclaredAccess = false ∧ M.execsB p h x ∧ ¬ Typed x) ∧
+  (∃ p os hw tr, hw.noUndeclaredAccess = false ∧ S.Runs (M.simage p) os hw tr ∧
+    ¬ S.MemSafe tr (M.simage p)) ∧
+  (∃ p h es u, h.residentPrivate = false ∧ ReachesBy (M.step p h) (M.init p) es u ∧
+    ¬ MemorySafe (M.start p) (emitted CEv.emit es)) ∧
+  (∃ p h x, h.residentPrivate = false ∧ M.execsB p h x ∧ ¬ Typed x) ∧
+  (∃ p os hw tr, hw.residentPrivate = false ∧ S.Runs (M.simage p) os hw tr ∧
+    ¬ S.MemSafe tr (M.simage p)) ∧
+  (∃ p h es u, h.noPhysicalObservation = false ∧ ReachesBy (M.step p h) (M.init p) es u ∧
+    ¬ MemorySafe (M.start p) (emitted CEv.emit es)) ∧
+  (∃ p h x, h.noPhysicalObservation = false ∧ M.execsB p h x ∧ ¬ Typed x) ∧
+  (∃ p os hw tr, hw.noPhysicalObservation = false ∧ S.Runs (M.simage p) os hw tr ∧
+    ¬ S.MemSafe tr (M.simage p)) ∧
+  (∃ p h es u, h.noRestore = false ∧ ReachesBy (M.step p h) (M.init p) es u ∧
+    ¬ CryptoHygienic (M.start p) (emitted CEv.emit es)) ∧
+  (∃ p h x, h.noRestore = false ∧ M.execsB p h x ∧ ¬ CryptoHygiene x) ∧
+  (∃ p os hw tr, hw.noRestore = false ∧ S.Runs (M.simage p) os hw tr ∧
+    ¬ S.CryptoHygiene tr (M.simage p)) ∧
   M.NonVacuousRest
 
 end Gabbro.Core.Goal

@@ -40,7 +40,9 @@ order in which it is built. `PERFECT-MODEL.md` §7 states the honest limits, §8
   It imports nothing but itself and Mathlib/Init; the guard's `trustedBaseModules` lists every counted module.
 - Size and content: the limit of PERFECT-MODEL §7 (guard `trustedBaseLimit`), doc comments included; a doc
   comment for every declaration; no tactics, `decide`, meta definitions or computed tables in base files;
-  every module in the import closure of `Goal.Statement` or named in `trustedOutsideGoal` with its reason.
+  every module under `core/Core/Trusted/` outside `Proofs/` stands in exactly one trusted list (tier 1 or
+  tier 3) and lies in the import closure of `Goal.Statement`; modules a later step brings into the goal
+  wait in `core/Core/Staged/` and are trusted only once moved there.
 - **Axioms are ZFC only:** no `axiom` declaration; `#print axioms` shows `propext`, `Classical.choice`,
   `Quot.sound`. The guarantees of B are definitions over natural numbers, finite lists and relations.
 - **Not vacuous:** every guarantee of A and B is refutable by a run that violates exactly it, one non-trivial run
@@ -379,7 +381,7 @@ axioms, and the guard (layout, standalone imports, pins) is green.
      (`Runs/Forms`, `EffectsFaithful`, `CodeModel.siteOf`, and over B `Axiomatic/Sites`, `EffectsFaithfulB`). The
      elaboration stays the untrusted meaning of every other form; a form that hides an effect then breaks
      a leg instead of the programmer's expectation.
-   The order of this work, with the goal's satisfiability (K3) before it and the open rows of the promise after it, is the table of PERFECT-MODEL §8. Work order inside: the core fragment that reaches every step kind first (it is needed for non-degeneracy), then
+   The order of this work, with the minimal language (M₀.0) before it and the open rows of the promise after it, is the table of PERFECT-MODEL §8. Work order inside: the core fragment that reaches every step kind first (it is needed for non-degeneracy), then
    the remaining forms one by one, each with its fragment, its checker rule and its case of M₀.4 and M₀.5;
    then the base and the goal are pinned by hash. Estimate: several months; the critical path is M₀.4.
 

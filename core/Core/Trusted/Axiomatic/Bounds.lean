@@ -35,18 +35,24 @@ def MemoryWithin (x : Execution) (limit : Nat → Option Nat) : Prop :=
 
 /-- `lb` is the label of the cell of handle `h` at index `i`: the label its creation gave it when that
     creation is the current cell version at `i` (the recorded cell at its base then has its generation and
-    is not freed), or the top label (`1 <<< 64`) otherwise, as on A (`cellLabel`): a stale, freed or empty
-    handle names no current cell of its generation, so what it touches is labelled as by nothing known,
-    never by the label of a cell of another generation at the same base. -/
+    is not freed), or the top label (`1 <<< 64`) otherwise, as on A (`cellLabel`). Only a creation before
+    `i` counts, so a label of a later creation at the same base never explains an earlier index. The label
+    is functional where `(base, gen)` is created at most once, as every `Runtime` execution has it
+    (`Runtime.freshGen`): a stale, freed or empty handle names no current cell of its generation, so what
+    it touches is labelled as by nothing known, never by the label of a cell of another generation at the
+    same base. -/
 def Execution.CellLabel (x : Execution) (i : Nat) (h : Handle) (lb : Nat) : Prop :=
-  (∃ a size owner kind purpose st, x.Created a h.base size h.gen owner lb kind purpose ∧
+  (∃ a size owner kind purpose st, a < i ∧ x.Created a h.base size h.gen owner lb kind purpose ∧
     x.cellsAt i h.base = some (size, h.gen, st) ∧ st ≠ CellState.freed) ∨
-  ((∀ a size owner l kind purpose st, ¬ (x.Created a h.base size h.gen owner l kind purpose ∧
+  ((∀ a size owner l kind purpose st, ¬ (a < i ∧ x.Created a h.base size h.gen owner l kind purpose ∧
     x.cellsAt i h.base = some (size, h.gen, st) ∧ st ≠ CellState.freed)) ∧ lb = 1 <<< 64)
 
-/-- No write stores data of a higher label than the label of its cell. -/
+/-- No write stores data of a higher label than the label of its cell; a queued device write is a
+    write for this leg exactly as a coherent one. -/
 def StoresWithinLabel (x : Execution) : Prop :=
-  ∀ i h e a d, x.event i = some (.access h e a d) → e.kind.writes = true → ∀ lb, x.CellLabel i h lb → Flows e.label lb
+  (∀ i h e a d, x.event i = some (.access h e a d) → e.kind.writes = true → ∀ lb, x.CellLabel i h lb →
+    Flows e.label lb) ∧
+  ∀ i h e, x.event i = some (.devWrite h e) → e.kind.writes = true → ∀ lb, x.CellLabel i h lb → Flows e.label lb
 
 /-- No cell reaches an outside party above its clearance through a grant or a share, no key cell reaches one at all (a
 key leaves only by wrap), and every cell that
@@ -101,9 +107,13 @@ def ClausesKept (x : Execution) : Prop :=
     slot the layout of the cell created before the access declares with exactly the type
     and width of the access, which is positive and ends inside the cell, as A's memory
     safety requires of every access, and no write goes to a cell of code (writable memory
-    is never executable, as A's memory safety says); and a free or an erasure, which
-    overwrite the whole cell, goes through a handle with the right to write, as in A; and
-    an allocation lies apart from the durable region or is exactly it, as in A. -/
+    is never executable, as A's memory safety says); and a free one, which overwrites the
+    whole cell, goes through a handle with the write right or by the cell's creator (that
+    allocation happens before it, no crash between, every end of the cell at or after it),
+    an erase one with the write right, as in A; and
+    an allocation lies apart from the durable region or is exactly it, as in A; a queued device
+    write is typed exactly as an access, and every allocation's layout is well formed (`LayoutOk`,
+    as A's `memorySafeAt`). -/
 def Typed (x : Execution) : Prop :=
   (∀ i h e a d, x.event i = some (.access h e a d) →
     ∃ n c size owner label kind purpose dur ly shp,
@@ -111,10 +121,29 @@ def Typed (x : Execution) : Prop :=
         ∃ content, x.event n = some (.allocFresh c h.base size h.gen owner label kind purpose dur ly shp content)) ∧ n < i ∧ h.base ≤ e.loc ∧
         ly (e.loc - h.base) = some (e.ty, e.width) ∧ 0 < e.width ∧ e.loc - h.base + e.width ≤ size ∧
         (e.kind.writes = true → kind ≠ .code)) ∧
-  (∀ i c h d shp, x.event i = some (.free c h d shp) → h.write = true) ∧
+  (∀ i c h d shp, x.event i = some (.free c h d shp) → h.write = true ∨
+    ∃ a size owner label kind purpose dur ly shp,
+      x.event a = some (.alloc c h.base size h.gen owner label kind purpose dur ly shp) ∧
+      Hb x a i ∧ ¬ x.CrashBetween a i ∧
+      (∀ f, x.Ends f h.base h.gen → f = i ∨ Hb x i f)) ∧
   (∀ i c h, x.event i = some (.erase c h) → h.write = true) ∧
-  ∀ i c base size gen owner label kind purpose dur ly shp,
+  (∀ i c base size gen owner label kind purpose dur ly shp,
     x.event i = some (.alloc c base size gen owner label kind purpose dur ly shp) → ∀ b n, x.durRegion = some (b, n) →
-      base + size ≤ b ∨ b + n ≤ base ∨ (base = b ∧ size = n)
+      base + size ≤ b ∨ b + n ≤ base ∨ (base = b ∧ size = n)) ∧
+    /- An undeclared access (row 24), a copy out of memory (row 25) and a physical observation
+      (row 26) go through no handle of a live cell with a declared layout: never typed. They
+      occur only on hardware without the row, which no accepted text selects. -/
+  (∀ i l v, x.event i = some (.undRead l v) → False) ∧
+  (∀ i l v, x.event i = some (.undWrite l v) → False) ∧
+  (∀ i c pc r v h npc, x.event i = some (.undSet c pc r v h npc) → False) ∧
+  (∀ i l v, x.event i = some (.copyOut l v) → False) ∧
+  (∀ i l v, x.event i = some (.physObs l v) → False) ∧
+  (∀ i h e, x.event i = some (.devWrite h e) →
+    ∃ n c size owner label kind purpose dur ly shp,
+      x.event n = some (.alloc c h.base size h.gen owner label kind purpose dur ly shp) ∧ n < i ∧ h.base ≤ e.loc ∧
+        ly (e.loc - h.base) = some (e.ty, e.width) ∧ 0 < e.width ∧ e.loc - h.base + e.width ≤ size ∧
+        (e.kind.writes = true → kind ≠ .code)) ∧
+  ∀ i c base size gen owner label kind purpose dur ly shp,
+    x.event i = some (.alloc c base size gen owner label kind purpose dur ly shp) → LayoutOk size ly
 
 end Gabbro.Core.Axiomatic

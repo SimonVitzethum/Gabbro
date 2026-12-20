@@ -97,16 +97,20 @@ theorem decide_range (a b l : Nat) :
   · exact (decide_eq_false fun h => by rw [decide_eq_true h.2] at h2; cases h2).symm
   · exact (decide_eq_true ⟨decide_eq_true_iff.mp h1, decide_eq_true_iff.mp h2⟩).symm
 
-theorem apply_durRegion {s : State} {r : Step} : (Step.apply s r).durRegion = s.durRegion := by
-  cases r <;> rfl
+theorem apply_durRegion {s : State} {r : Step} (hr : ∀ snap : Snap, r ≠ .restore snap) :
+    (Step.apply s r).durRegion = s.durRegion := by
+  cases r with
+  | restore snap => exact absurd rfl (hr snap)
+  | _ => rfl
 
 /-- A step keeps the label of the cell A records at `b`, but the creation of a cell there, which records its
     label, as the event it reads as says. -/
-theorem labels_step (s : State) (evs : List Ev) (r : Step) (b : Nat) :
+theorem labels_step (s : State) (evs : List Ev) (r : Step) (hr : ∀ snap : Snap, r ≠ .restore snap) (b : Nat) :
     ((Step.apply s r).cells b).map cellKey =
       if allocAt b (some (readStep s evs r)) = true then allocKey (some (readStep s evs r))
       else (s.cells b).map cellKey := by
   cases r with
+  | restore snap => exact absurd rfl (hr snap)
   | alloc c base size label kind purpose dur layout exec shp =>
     show ((upd s.cells base _) b).map cellKey =
       if decide (base = b) = true then some (label, s.dom c, toCellKind kind exec) else _
@@ -297,7 +301,9 @@ theorem keepsIn_allocFresh {s : State} {evs : List Ev}
 theorem visInv_point {s : State} {evs : List Ev} (r : Step) (hv : VisInv s evs) (hcov : CovInv evs)
     (hcell : ∀ c via, (r = .erase c via ∨ r = .persist c via) →
       cellSizeIn evs (toHandle via) = some (capSize s via))
-    (hdev : ∀ l, r = .drainDev l → ∃ c ev, (c, ev) ∈ s.devPending ∧ ev.loc = l) (l : Loc) :
+    (hdev : ∀ l, r = .drainDev l → ∃ c via ev, (c, via, ev) ∈ s.devPending ∧ ev.loc = l)
+    (hres : ∀ snap : Snap, r ≠ .restore snap)
+    (huw : ∀ l v, r ≠ .undWrite l v) (l : Loc) :
     (Step.apply s r).word l =
         valueIn l (evs ++ [readStep s evs r]) (visibleUpdate s.durRegion (evs ++ [readStep s evs r]) l) ∧
       (Step.apply s r).durable l =
@@ -521,17 +527,17 @@ theorem visInv_point {s : State} {evs : List Ev} (r : Step) (hv : VisInv s evs) 
   | drainDev l' =>
     by_cases hl : l' = l
     · subst hl
-      obtain ⟨c0, e0, hc0, hloc0⟩ := hdev l' rfl
-      cases hf : s.devPending.find? (fun p => p.2.loc = l') with
+      obtain ⟨c0, via0, e0, hc0, hloc0⟩ := hdev l' rfl
+      cases hf : s.devPending.find? (fun p => p.2.2.loc = l') with
       | none =>
         exfalso
-        have h1 := List.find?_eq_none.mp hf (c0, e0) hc0
+        have h1 := List.find?_eq_none.mp hf (c0, via0, e0) hc0
         exact h1 (decide_eq_true hloc0)
       | some p0 =>
         have hpred := List.find?_some hf
-        have hploc : p0.2.loc = l' := decide_eq_true_iff.mp hpred
-        have hf' : s.devPending.find? (fun p => p.2.loc = l') = some p0 := hf
-        obtain ⟨w, _hh, e, hw, hkind, hloc, hval, hmax⟩ := hv.pending l' p0.1 p0.2 hf'
+        have hploc : p0.2.2.loc = l' := decide_eq_true_iff.mp hpred
+        have hf' : s.devPending.find? (fun p => p.2.2.loc = l') = some p0 := hf
+        obtain ⟨w, _hh, e, hw, hkind, hloc, hval, hmax, hnod, hnoc⟩ := hv.pending l' p0.1 p0.2.1 p0.2.2 hf'
         have hlt : w < evs.length := (List.getElem?_eq_some_iff.mp hw).1
         have hwr : e.kind.writes = true := hkind
         have hu : (updatesIn (evs ++ [readStep s evs (.drainDev l')] ) l'
@@ -540,22 +546,69 @@ theorem visInv_point {s : State} {evs : List Ev} (r : Step) (hv : VisInv s evs) 
           have hdtrue : drainedAt (evs ++ [readStep s evs (.drainDev l')]) l' evs.length = true := by
             unfold drainedAt
             rw [get_snoc_eq]
-            show (decide (l' = l') && (List.range evs.length).any (fun w => match (evs ++ [readStep s evs (.drainDev l')])[w]? with
-              | some (.devWrite _ e) => e.kind.writes && decide (e.loc = l') | _ => false)) = true
-            rw [decide_eq_true rfl, Bool.true_and]
+            simp only [readStep]
+            show (true && _) = true
+            rw [Bool.true_and]
             apply List.any_eq_true.mpr
-            exact ⟨w, List.mem_range.mpr hlt, by rw [get_snoc_lt hlt, hw]; show (e.kind.writes && decide (e.loc = l')) = true; simp only [hwr, decide_eq_true hloc, Bool.and_true]⟩
+            refine ⟨w, List.mem_range.mpr hlt, ?_⟩
+            rw [get_snoc_lt hlt, hw]
+            show (e.kind.writes && decide (e.loc = l') &&
+                (List.range evs.length).all _ && (List.range evs.length).all _) = true
+            simp only [Bool.and_eq_true]
+            refine ⟨⟨⟨hwr, decide_eq_true hloc⟩, ?h1⟩, ?h2⟩
+            case h1 =>
+              apply List.all_eq_true.mpr
+              intro w' hw'
+              rw [List.mem_range] at hw'
+              rw [get_snoc_lt hw']
+              cases hev' : evs[w']? with
+              | none => rfl
+              | some x =>
+                cases x with
+                | devWrite h2 e' =>
+                  dsimp only
+                  by_cases hlt2 : w < w'
+                  · simp only [decide_eq_true hlt2, Bool.true_and]
+                    rcases hmax w' h2 e' hlt2 hev' with hloc2 | hw2
+                    · simp only [decide_eq_false hloc2, Bool.and_false, Bool.not_false]
+                    · cases hkw : e'.kind.writes with
+                      | false => simp only [hkw, Bool.false_and, Bool.not_false]
+                      | true => exact absurd hkw hw2
+                  · simp only [decide_eq_false hlt2, Bool.false_and, Bool.not_false]
+                | _ => rfl
+            case h2 =>
+              apply List.all_eq_true.mpr
+              intro k hk
+              rw [List.mem_range] at hk
+              by_cases hkw : w < k
+              · simp only [decide_eq_true hkw, Bool.true_and]
+                unfold consumesAt
+                rw [get_snoc_lt hk]
+                cases hev' : evs[k]? with
+                | none => rfl
+                | some x =>
+                  cases x with
+                  | drainDev l'' =>
+                    dsimp only
+                    by_cases hl'' : l'' = l'
+                    · subst hl''
+                      exact absurd hev' (hnod k hkw hk)
+                    · simp only [decide_eq_false hl'', Bool.not_false]
+                  | crash => exact absurd hev' (hnoc k hkw hk)
+                  | _ => rfl
+              · simp only [decide_eq_false hkw, Bool.false_and, Bool.not_false]
           rw [hdtrue, Bool.or_true]
         rw [snoc_update_visible hu (keepsIn_last_of rfl), snoc_write_durable hcov (by simp only [setsIn, zeroesIn_last, faultsIn_last, readStep, Bool.false_or]) rfl]
         refine ⟨?_, ?_⟩
-        · have hword : (Step.apply s (.drainDev l')).word l' = p0.2.value := by
+        · have hword : (Step.apply s (.drainDev l')).word l' = p0.2.2.value := by
             show (if l' = l' then
-              (s.devPending.find? (fun p => p.2.loc = l')).elim (s.word l') (fun p => p.2.value)
-              else s.word l') = p0.2.value
+              (s.devPending.find? (fun p => p.2.2.loc = l')).elim (s.word l') (fun p => p.2.2.value)
+              else s.word l') = p0.2.2.value
             rw [if_pos rfl, hf]
             rfl
           rw [hword]
           show p0.2.value = valueIn l' (evs ++ [readStep s evs (.drainDev l')]) (some evs.length)
+          show p0.2.2.value = valueIn (evs ++ [readStep s evs (.drainDev l')]) (some evs.length)
           simp only [valueIn, get_snoc_eq, readStep]
           have hlw : lastWhere evs.length (fun k => match (evs ++ [Ev.drainDev l'])[k]? with
               | some (.devWrite _ ee) => ee.kind.writes && decide (ee.loc = l') | _ => false) = some w := by
@@ -577,26 +630,24 @@ theorem visInv_point {s : State} {evs : List Ev} (r : Step) (hv : VisInv s evs) 
                     | false => rfl
                     | true => exact (h hkw).elim
                 | _ => rfl
-          show p0.2.value = ((lastWhere evs.length (fun k => match (evs ++ [Ev.drainDev l'])[k]? with
+          show p0.2.2.value = ((lastWhere evs.length (fun k => match (evs ++ [Ev.drainDev l'])[k]? with
               | some (.devWrite _ ee) => ee.kind.writes && decide (ee.loc = l') | x => false)).bind
             (fun k => match (evs ++ [Ev.drainDev l'])[k]? with
               | some (.devWrite _ ee) => some ee.value | _ => none)).getD 0
           rw [hlw]
-          show p0.2.value = (match (evs ++ [Ev.drainDev l'])[w]? with | some (.devWrite _ ee) => some ee.value | _ => none).getD 0
+          show p0.2.2.value = (match (evs ++ [Ev.drainDev l'])[w]? with | some (.devWrite _ ee) => some ee.value | _ => none).getD 0
           rw [get_snoc_lt hlt, hw]
           exact hval.symm
         · rw [valueIn_snoc (fun u h => durableUpdate_lt h)]
           exact hv.durable l'
     · refine vis_keep hv hcov ?_ rfl (Or.inl (by simp only [updatesIn_last, readStep, setsIn, zeroesIn_last, faultsIn_last, Bool.false_or])) ?_ rfl rfl
       · show (if l = l' then
-          (s.devPending.find? (fun p => p.2.loc = l')).elim (s.word l) (fun p => p.2.value)
+          (s.devPending.find? (fun p => p.2.2.loc = l')).elim (s.word l) (fun p => p.2.2.value)
           else s.word l) = s.word l
         rw [if_neg (fun h => hl h.symm)]
       · unfold drainedAt
         rw [get_snoc_eq]
         simp only [readStep]
-        show (decide (l' = l) && (List.range evs.length).any (fun w => match (evs ++ [readStep s evs (.drainDev l')])[w]? with
-          | some (.devWrite _ e) => e.kind.writes && decide (e.loc = l) | _ => false)) = false
         rw [decide_eq_false hl]
         rfl
   | resetDev d =>
@@ -625,10 +676,7 @@ theorem visInv_point {s : State} {evs : List Ev} (r : Step) (hv : VisInv s evs) 
             | some cell => decide (s.creator b cell.gen = d ∧ l < b + cell.size)
             | none => false) then 0 else s.word l) = 0
         rw [if_pos hdevCell]
-      · show (if (List.range (l + 1)).any (fun b => match s.cells b with
-            | some cell => decide (s.creator b cell.gen = d ∧ l < b + cell.size)
             | none => false) then 0 else s.durable l) = 0
-        rw [if_pos hdevCell]
       · rw [updatesIn_last]
         show setsIn _ l _ = true
         unfold setsIn
@@ -641,11 +689,8 @@ theorem visInv_point {s : State} {evs : List Ev} (r : Step) (hv : VisInv s evs) 
         exact hz
       · show valueIn l (evs ++ [_]) (some evs.length) = 0
         simp only [valueIn, get_snoc_eq, readStep]
-    · have hdevCell : (List.range (l + 1)).any (fun b => match s.cells b with
-          | some cell => decide (s.creator b cell.gen = d ∧ l < b + cell.size)
           | none => false) = false := by
         cases hdc : (List.range (l + 1)).any (fun b => match s.cells b with
-          | some cell => decide (s.creator b cell.gen = d ∧ l < b + cell.size)
           | none => false) with
         | false => rfl
         | true =>
@@ -666,25 +711,18 @@ theorem visInv_point {s : State} {evs : List Ev} (r : Step) (hv : VisInv s evs) 
             simp only [Bool.and_eq_true]
             exact ⟨decide_eq_true h1, decide_eq_true h2⟩
       refine vis_keep hv hcov ?_ ?_ (Or.inl ?_) (by unfold drainedAt; rw [get_snoc_eq]; rfl) rfl rfl
-      · show (if (List.range (l + 1)).any (fun b => match s.cells b with
-            | some cell => decide (s.creator b cell.gen = d ∧ l < b + cell.size)
             | none => false) then 0 else s.word l) = s.word l
         rw [if_neg (fun h => by rw [hdevCell] at h; cases h)]
-      · show (if (List.range (l + 1)).any (fun b => match s.cells b with
-            | some cell => decide (s.creator b cell.gen = d ∧ l < b + cell.size)
             | none => false) then 0 else s.durable l) = s.durable l
-        rw [if_neg (fun h => by rw [hdevCell] at h; cases h)]
-      · rw [updatesIn_last]
         show setsIn _ l _ = false
-        unfold setsIn
-        rw [zeroesIn_last]
         simp only [faultsIn_last, readStep, Bool.false_or, Bool.or_false]
         cases hrz : resetZeroes (evs ++ [Ev.resetDev d]) d l evs.length with
-        | false => rfl
         | true => exact absurd hrz hz
   | clockJump c d =>
     exact vis_keep hv hcov rfl rfl (Or.inl (by simp only [updatesIn_last, readStep, setsIn, zeroesIn_last, faultsIn_last, Bool.false_or])) (by unfold drainedAt; rw [get_snoc_eq]; rfl) rfl rfl
   | _ => exact vis_keep hv hcov rfl rfl (Or.inl (by simp only [updatesIn_last, readStep, setsIn, zeroesIn_last, faultsIn_last, Bool.false_or])) (by unfold drainedAt; rw [get_snoc_eq]; rfl) rfl rfl
-
+  | undWrite l' v' => exact absurd rfl (huw l' v')
+  | restore snap => exact absurd rfl (hres snap)
+  | _ => exact vis_keep hv hcov rfl rfl (Or.inl rfl) (by unfold drainedAt; rw [get_snoc_eq]; rfl) rfl rfl
 
 end Gabbro.Core.AB

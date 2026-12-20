@@ -1,6 +1,6 @@
 module
 
-public import Core.Trusted.Textbook
+public import Core.Staged.Textbook
 
 /-
   Proofs of the textbook implications of `Textbook`. Every theorem here is a leaf checked by the
@@ -39,6 +39,15 @@ theorem memorySafe_spatial : memorySafe_spatialAussage := by
       cases hcellBU
       simp only [spatialSafeAt]
       exact ⟨⟨cellA, hcellA, hliveA, hgenA, hsizeA⟩, ⟨cellB, hcellB, hliveB, hgenB, hsizeB⟩⟩
+  | devWrite c via ev =>
+      simp only [memorySafeAt] at hms
+      rcases hms with ⟨_, hus, _, cell, hcell, hle, hlt, hwrite, hlayout, hexec, hwidth⟩
+      simp only [Usable] at hus
+      rcases hus with ⟨_, cellU, hcellU, hlive, hgen⟩
+      rw [hcell] at hcellU
+      cases hcellU
+      simp only [spatialSafeAt]
+      exact ⟨cell, hcell, hlive, hgen, hle, hlt, fun _ => hwrite, fun _ => hexec, hlayout, hwidth⟩
   | _ => simp only [spatialSafeAt]
 
 /-- Memory safety gives temporal safety: every handle a step uses is usable by memory safety (a grant and
@@ -130,6 +139,14 @@ theorem memorySafe_temporal : memorySafe_temporalAussage := by
         simp only [memorySafeAt] at hms
         simp only [Usable] at hms
         rcases hms with ⟨hheld, cell, hcell, hlive, hgen⟩
+        exact ⟨hheld, cell, hcell, hlive, hgen⟩
+    | devWrite c via ev =>
+        simp only [Step.capUsed, Option.some.injEq] at hcap
+        subst hcap
+        simp only [memorySafeAt] at hms
+        rcases hms with ⟨_, hus, _⟩
+        simp only [Usable] at hus
+        rcases hus with ⟨hheld, cell, hcell, hlive, hgen⟩
         exact ⟨hheld, cell, hcell, hlive, hgen⟩
     | _ =>
         simp only [Step.capUsed] at hcap

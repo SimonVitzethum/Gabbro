@@ -69,7 +69,18 @@ theorem ofHw_of_touchStep {r : Step} {l : Loc} (h : r.ReadsMem l ∨ r.WritesMem
   cases r <;> first | rfl | (rcases h with h | h <;> cases h)
 
 /-- A run of one context is race-free. -/
-theorem raceFree_of_oneCtx {init : State} {run : Run} {c : Ctx} (h : ∀ r ∈ run, r.ctx = c) :
+def Step.noDrain : Step → Bool
+  | .drainDev _ => false
+  | _ => true
+
+theorem noDrain_of_all {run : Run} (h : (run.all Step.noDrain) = true) :
+    ∀ l, Step.drainDev l ∉ run := by
+  intro l hl
+  have hd := List.all_eq_true.mp h _ hl
+  cases hd
+
+theorem raceFree_of_oneCtx {init : State} {run : Run} {c : Ctx} (h : ∀ r ∈ run, r.ctx = c)
+    (hdrain : ∀ l, Step.drainDev l ∉ run) :
     RaceFree init run := by
   refine ⟨fun i j hr => ?_, fun i f c' cap e hi _ he _ _ hfi => ?_, fun i c' d' z cz e hi hz hzi _ =>
     stepHb_of_oneCtx h hzi hz hi rfl rfl, fun w z c' v ev a d cz e hw _ hz hwz _ _ _ =>
@@ -81,7 +92,11 @@ theorem raceFree_of_oneCtx {init : State} {run : Run} {c : Ctx} (h : ∀ r ∈ r
       ⟨ri, rj, l, hri, hrj, hw6, ht6, hne6, hn1, hn2⟩ |
       ⟨c', a, b, d, e, hi7, he, _, hij, hn⟩ |
       ⟨c', key, n, p, al, d, e, hi8, he, _, hij, hn⟩ |
-      ⟨ri9, l9, c9, e9, hri9, ht9, hj9, _, _, hn1, hn2⟩
+      ⟨ri9, l9, c9, e9, hri9, ht9, hj9, _, _, hn1, hn2⟩ |
+      ⟨c10, v10, ev10, a10, d10, l10, cw10, vw10, ew10, hi10, hj10, _, _, _, _, hn1, hn2⟩ |
+      ⟨l11, cw11, vw11, ew11, c11, v11, ev11, a11, d11, hi11, hj11, _, _, _, _, hn1, hn2⟩ |
+      ⟨c12, v12, ev12, c12', e12, hi12, hj12, _, _, hn1, hn2⟩ |
+      ⟨l13, cw13, vw13, ew13, c13, e13, hi13, hj13, _, _, _, _, hn1, hn2⟩
     · rcases Nat.lt_trichotomy i j with hlt | heq | hgt
       · exact hn1 (stepHb_of_oneCtx h hlt hi hj rfl rfl)
       · subst heq
@@ -127,6 +142,15 @@ theorem raceFree_of_oneCtx {init : State} {run : Run} {c : Ctx} (h : ∀ r ∈ r
         cases hj9
         rcases ht9 with ht | ht <;> cases ht
       · exact hn2 (stepHb_of_oneCtx h hgt hj9 hri9 rfl (ofHw_of_touchStep ht9))
+    · exact (hdrain l10 (List.mem_of_getElem? hj10)).elim
+    · exact (hdrain l11 (List.mem_of_getElem? hi11)).elim
+    · rcases Nat.lt_trichotomy i j with hlt | heq | hgt
+      · exact hn1 (stepHb_of_oneCtx h hlt hi12 hj12 rfl rfl)
+      · subst heq
+        rw [hi12] at hj12
+        cases hj12
+      · exact hn2 (stepHb_of_oneCtx h hgt hj12 hi12 rfl rfl)
+    · exact (hdrain l13 (List.mem_of_getElem? hi13)).elim
   · rcases some_of_bind_some he with ⟨b, hb⟩
     rw [hb] at he
     exact stepHb_of_oneCtx h hfi hb hi (ofHw_of_capEnded he) rfl
@@ -134,9 +158,12 @@ theorem raceFree_of_oneCtx {init : State} {run : Run} {c : Ctx} (h : ∀ r ∈ r
     rw [hb] at he
     exact stepHb_of_oneCtx h hfi hb hi (ofHw_of_capEnded he) rfl
 
-/-- The step creates a cell of at most one word, or creates none. -/
+/-- The step creates a cell of at most one word, or creates none. A `restore` is `false` here (not
+    `true`): it rewinds to an arbitrary earlier state, whose cells need not be small, so excluding it is
+    the stricter, realistic reading of the premise bundle. -/
 def Step.smallCells : Step → Bool
   | .alloc _ base size .. => Nat.ble size 1 && Nat.ble 1 size && Nat.ble (base + size) (2 ^ 64)
+  | .restore _ => false
   | _ => true
 
 theorem cells_small_step {s : State} {r : Step} (hr : r.smallCells = true)
@@ -212,6 +239,9 @@ theorem cells_small_step {s : State} {r : Step} (hr : r.smallCells = true)
       rw [h] at hb
       cases hb
       exact hs _ x h
+  | restore snap =>
+    simp only [Step.smallCells] at hr
+    cases hr
   | _ => exact hs b cell hb
 
 theorem cells_small_after {s : State} {run : Run} (hr : run.all Step.smallCells = true)

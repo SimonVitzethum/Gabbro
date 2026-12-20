@@ -36,20 +36,24 @@ theorem map_filter_ne (l : List Cap) (via : Cap) :
   exact decide_eq_decide.mpr ⟨fun h => h ▸ rfl, toHandle_inj⟩
 
 theorem map_protect (l : List Cap) (via : Cap) :
-    (l.map fun cap => if cap = via then { cap with write := false } else cap).map toHandle =
-      (l.map toHandle).map fun h => if h = toHandle via then { h with write := false } else h := by
+    (l.map fun cap => if cap.loc = via.loc ∧ cap.gen = via.gen then { cap with write := false }
+      else cap).map toHandle =
+      (l.map toHandle).map fun h => if h.base = via.loc ∧ h.gen = via.gen then
+        { h with write := false } else h := by
   rw [List.map_map, List.map_map]
   apply List.map_congr_left
   intro x _
   simp only [Function.comp_apply]
-  by_cases hx : x = via
-  · subst hx
-    rw [if_pos rfl, if_pos rfl]
+  by_cases hx : x.loc = via.loc ∧ x.gen = via.gen
+  · have hx2 : (toHandle x).base = via.loc ∧ (toHandle x).gen = via.gen := hx
+    rw [if_pos hx, if_pos hx2]
     rfl
-  · rw [if_neg hx, if_neg (fun h => hx (toHandle_inj h))]
+  · have hx2 : ¬ ((toHandle x).base = via.loc ∧ (toHandle x).gen = via.gen) := hx
+    rw [if_neg hx, if_neg hx2]
 
 /-- One step of A changes the handles of `c` as its reading changes B's list. -/
-theorem heldStep_read (c : Ctx) (s : State) (evs : List Ev) (r : Step) :
+theorem heldStep_read (c : Ctx) (s : State) (evs : List Ev) (r : Step)
+    (hr : ∀ snap : Snap, r ≠ .restore snap) :
     heldStep c ((s.held c).map toHandle) (readStep s evs r) = ((Step.apply s r).held c).map toHandle := by
   cases r with
   | alloc c' base size label kind purpose dur layout exec shp =>
@@ -86,6 +90,7 @@ theorem heldStep_read (c : Ctx) (s : State) (evs : List Ev) (r : Step) :
     by_cases h : c' = c
     · subst h
       simp only [readStep, heldStep, Step.apply, upd, eq_self_iff_true, ↓reduceIte, map_protect]
+      rfl
     · simp only [readStep, heldStep, Step.apply, upd, h, Ne.symm h, ↓reduceIte]
   | share c' d cap =>
     by_cases hd : d = c
@@ -118,20 +123,21 @@ theorem heldStep_read (c : Ctx) (s : State) (evs : List Ev) (r : Step) :
     · simp only [readStep, heldStep, Step.apply, upd, h, Ne.symm h, ↓reduceIte]
   | resetDev d =>
     by_cases h : d = c
-    · subst h
       simp only [readStep, heldStep, Step.apply, upd, eq_self_iff_true, ↓reduceIte, List.map_nil]
-    · simp only [readStep, heldStep, Step.apply, upd, h, Ne.symm h, ↓reduceIte]
+  | restore snap => exact absurd rfl (hr snap)
   | _ => rfl
 
-theorem foldl_readRun (c : Ctx) (rs : Run) :
+theorem foldl_readRun (c : Ctx) (rs : Run) (hr : ∀ snap : Snap, .restore snap ∉ rs) :
     ∀ (s : State) (acc : List Ev), acc.foldl (heldStep c) [] = (s.held c).map toHandle →
       (readRun s acc rs).foldl (heldStep c) [] = ((s.after rs).held c).map toHandle := by
   induction rs with
   | nil => exact fun _ _ h => h
   | cons r rs ih =>
     intro s acc h
-    apply ih (Step.apply s r) (acc ++ [readStep s acc r])
-    rw [List.foldl_append, List.foldl_cons, List.foldl_nil, h, heldStep_read]
+    apply ih (fun snap hmem => hr snap (List.mem_cons_of_mem r hmem)) (Step.apply s r)
+      (acc ++ [readStep s acc r])
+    rw [List.foldl_append, List.foldl_cons, List.foldl_nil, h,
+      heldStep_read c s acc r (fun snap heq => hr snap (heq ▸ List.mem_cons_self))]
 
 theorem filterMap_range_get (evs : List Ev) : ∀ n, n ≤ evs.length →
     (List.range n).filterMap (fun i => evs[i]?) = evs.take n := by
@@ -147,7 +153,7 @@ theorem filterMap_range_get (evs : List Ev) : ∀ n, n ≤ evs.length →
 /-- The handles `c` holds before event `τ` of the reading of a run, in B's order, are those it holds in A
     after the first `τ` steps, in A's order. -/
 theorem heldList_read (dom : Ctx → Domain) (domB : Ctx → Nat) (run : Run) (c : Ctx) {τ : Nat}
-    (hτ : τ ≤ run.length) :
+    (hres : ∀ snap : Snap, .restore snap ∉ run) (hτ : τ ≤ run.length) :
     (Execution.ofList (readRun (State.empty dom dR) [] run) domB dR).heldList c τ =
       (((State.empty dom dR).after (run.take τ)).held c).map toHandle := by
   have hlen : τ ≤ (readRun (State.empty dom dR) [] run).length := by
@@ -165,11 +171,12 @@ theorem heldList_read (dom : Ctx → Domain) (domB : Ctx → Nat) (run : Run) (c
     simp only [List.length_nil]
     omega
   rw [h1, List.take_append_of_le_length (by omega), List.take_of_length_le (by omega)]
-  exact foldl_readRun c _ _ [] rfl
+  exact foldl_readRun c _ (fun snap hmem => hres snap (List.mem_of_mem_take hmem)) _ [] rfl
 
 /-- One step of A changes the locks held as its reading changes the folded lock state. -/
 theorem lockStep_read {s : State} {evs : List Ev} {lk : Nat → Option (Ctx × Nat)} {r : Step}
-    (h : lk = s.locks) : lockStep lk (readStep s evs r) = (Step.apply s r).locks := by
+    (h : lk = s.locks) (hr : ∀ snap : Snap, r ≠ .restore snap) :
+    lockStep lk (readStep s evs r) = (Step.apply s r).locks := by
   cases r with
   | lockAcquire c l rank =>
     simp only [readStep, lockStep, Step.apply, h]
@@ -178,11 +185,12 @@ theorem lockStep_read {s : State} {evs : List Ev} {lk : Nat → Option (Ctx × N
     simp only [readStep, lockStep, Step.apply, h]
   | crash =>
     simp only [readStep, lockStep, Step.apply]
+  | restore snap => exact absurd rfl (hr snap)
   | _ =>
     simp only [readStep, Step.apply]
     exact h
 
-theorem foldl_readRun_lockStep (rs : Run) :
+theorem foldl_readRun_lockStep (rs : Run) (hr : ∀ snap : Snap, .restore snap ∉ rs) :
     ∀ (s : State) (acc : List Ev) (lk : Nat → Option (Ctx × Nat)),
       acc.foldl lockStep lk = s.locks →
       (readRun s acc rs).foldl lockStep lk = (s.after rs).locks := by
@@ -192,14 +200,16 @@ theorem foldl_readRun_lockStep (rs : Run) :
     exact hacc
   | cons r rs ih =>
     intro s acc lk hacc
-    apply ih (Step.apply s r) (acc ++ [readStep s acc r])
+    apply ih (fun snap hmem => hr snap (List.mem_cons_of_mem r hmem)) (Step.apply s r)
+      (acc ++ [readStep s acc r])
     rw [List.foldl_append, List.foldl_cons, List.foldl_nil, hacc]
-    exact lockStep_read rfl
+    exact lockStep_read rfl (fun snap heq => hr snap (heq ▸ List.mem_cons_self))
 
 /-- One step of A changes the tickets and next tickets as its reading changes the folded ticket state. -/
 theorem ticketStep_read {s : State} {evs : List Ev}
     {tk : (Ctx → Nat → Option Nat) × (Nat → Nat)} {r : Step}
-    (h1 : tk.1 = s.ticket) (h2 : tk.2 = s.nextTicket) :
+    (h1 : tk.1 = s.ticket) (h2 : tk.2 = s.nextTicket)
+    (hr : ∀ snap : Snap, r ≠ .restore snap) :
     ticketStep tk (readStep s evs r) = ((Step.apply s r).ticket, (Step.apply s r).nextTicket) := by
   cases r with
   | lockAcquire c l _ =>
@@ -230,11 +240,12 @@ theorem ticketStep_read {s : State} {evs : List Ev}
   | crash =>
     simp only [readStep, ticketStep, Step.apply]
     exact Prod.ext rfl h2
+  | restore snap => exact absurd rfl (hr snap)
   | _ =>
     simp only [readStep, Step.apply]
     exact Prod.ext h1 h2
 
-theorem foldl_readRun_ticketStep (rs : Run) :
+theorem foldl_readRun_ticketStep (rs : Run) (hr : ∀ snap : Snap, .restore snap ∉ rs) :
     ∀ (s : State) (acc : List Ev) (tk : (Ctx → Nat → Option Nat) × (Nat → Nat)),
       acc.foldl ticketStep tk = (s.ticket, s.nextTicket) →
       (readRun s acc rs).foldl ticketStep tk = ((s.after rs).ticket, (s.after rs).nextTicket) := by
@@ -244,13 +255,14 @@ theorem foldl_readRun_ticketStep (rs : Run) :
     exact hacc
   | cons r rs ih =>
     intro s acc tk hacc
-    apply ih (Step.apply s r) (acc ++ [readStep s acc r])
+    apply ih (fun snap hmem => hr snap (List.mem_cons_of_mem r hmem)) (Step.apply s r)
+      (acc ++ [readStep s acc r])
     rw [List.foldl_append, List.foldl_cons, List.foldl_nil, hacc]
-    exact ticketStep_read rfl rfl
+    exact ticketStep_read rfl rfl (fun snap heq => hr snap (heq ▸ List.mem_cons_self))
 
 /-- The locks folded over the reading before event `τ` are those A holds after the first `τ` steps. -/
 theorem locksAt_read (dom : Ctx → Domain) (domB : Ctx → Nat) (run : Run) {τ : Nat}
-    (hτ : τ ≤ run.length) :
+    (hres : ∀ snap : Snap, .restore snap ∉ run) (hτ : τ ≤ run.length) :
     (Execution.ofList (readRun (State.empty dom dR) [] run) domB dR).locksAt τ =
       ((State.empty dom dR).after (run.take τ)).locks := by
   have hlen : τ ≤ (readRun (State.empty dom dR) [] run).length := by
@@ -269,12 +281,12 @@ theorem locksAt_read (dom : Ctx → Domain) (domB : Ctx → Nat) (run : Run) {τ
     simp only [List.length_nil]
     omega
   rw [h1, List.take_append_of_le_length (by omega), List.take_of_length_le (by omega)]
-  exact foldl_readRun_lockStep _ _ [] _ rfl
+  exact foldl_readRun_lockStep _ (fun snap hmem => hres snap (List.mem_of_mem_take hmem)) _ [] _ rfl
 
 /-- The tickets and next tickets folded over the reading before event `τ` are those A holds after the
     first `τ` steps. -/
 theorem ticketsAt_read (dom : Ctx → Domain) (domB : Ctx → Nat) (run : Run) {τ : Nat}
-    (hτ : τ ≤ run.length) :
+    (hres : ∀ snap : Snap, .restore snap ∉ run) (hτ : τ ≤ run.length) :
     (Execution.ofList (readRun (State.empty dom dR) [] run) domB dR).ticketsAt τ =
       (((State.empty dom dR).after (run.take τ)).ticket, ((State.empty dom dR).after (run.take τ)).nextTicket) := by
   have hlen : τ ≤ (readRun (State.empty dom dR) [] run).length := by
@@ -293,6 +305,6 @@ theorem ticketsAt_read (dom : Ctx → Domain) (domB : Ctx → Nat) (run : Run) {
     simp only [List.length_nil]
     omega
   rw [h1, List.take_append_of_le_length (by omega), List.take_of_length_le (by omega)]
-  exact foldl_readRun_ticketStep _ _ [] _ rfl
+  exact foldl_readRun_ticketStep _ (fun snap hmem => hres snap (List.mem_of_mem_take hmem)) _ [] _ rfl
 
 end Gabbro.Core.AB

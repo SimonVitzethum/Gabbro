@@ -148,11 +148,12 @@ theorem dirty_new {init : State} {run : Run} {n : Nat} {l : Loc} {r : Step} {v :
 
 /-- Every step of a memory-safe run keeps the three sources of every word. -/
 theorem src_step {init : State} {run : Run} {n : Nat} {r : Step} {l : Loc} (hk : run[n]? = some r)
+    (hres : ∀ snap : Snap, Step.restore snap ∉ run)
     (hm : memorySafeAt (init.after (run.take n)) r) (hd : DurSrc init run n l) (hw : WordSrc init run n l)
     (hy : ∀ v, (l, v) ∈ (init.after (run.take n)).dirty → DirtyWit init run n l v) :
     DurSrc init run (n + 1) l ∧ WordSrc init run (n + 1) l ∧
       ∀ v, (l, v) ∈ (init.after (run.take (n + 1))).dirty → DirtyWit init run (n + 1) l v := by
-  have he := effect_of hm l
+  have he := effect_of hm (fun snap heq => hres snap (heq ▸ List.mem_of_getElem? hk)) l
   rw [after_take_succ hk] at he
   have hupd : UpdatesStep init run n l → r.writesWord l ∨ r.setsWord (init.after (run.take n)) l := by
     rintro ⟨r', h, h'⟩
@@ -212,7 +213,8 @@ theorem src_step {init : State} {run : Run} {n : Nat} {r : Step} {l : Loc} (hk :
       cases hv
 
 /-- In a memory-safe run from the start every word keeps its three sources at every step. -/
-theorem src_all {dom : Ctx → Domain} {run : Run} (hm : MemorySafe (State.empty dom) run) :
+theorem src_all {dom : Ctx → Domain} {run : Run} (hm : MemorySafe (State.empty dom) run)
+    (hres : ∀ snap : Snap, Step.restore snap ∉ run) :
     ∀ n, n ≤ run.length → ∀ l, DurSrc (State.empty dom) run n l ∧ WordSrc (State.empty dom) run n l ∧
       ∀ v, (l, v) ∈ ((State.empty dom).after (run.take n)).dirty → DirtyWit (State.empty dom) run n l v := by
   intro n
@@ -225,12 +227,13 @@ theorem src_all {dom : Ctx → Domain} {run : Run} (hm : MemorySafe (State.empty
     intro hn l
     have hst : run[n]? = some run[n] := List.getElem?_eq_getElem (by omega)
     obtain ⟨hd, hw, hy⟩ := ih (by omega) l
-    exact src_step hst (hm n _ hst) hd hw hy
+    exact src_step hst hres (hm n _ hst) hd hw hy
 
 /-- In a memory-safe run from the start, crash images imply crash consistency: every contents a crash falls
     back to in machine A, durable or written back by a cache, is a crash image. -/
 theorem crashConsistent_of_images {decl : Decl} {dom : Ctx → Domain} {run : Run}
-    (hm : MemorySafe (State.empty dom) run) (h : CrashImages decl (State.empty dom) run) :
+    (hm : MemorySafe (State.empty dom) run) (h : CrashImages decl (State.empty dom) run)
+    (hres : ∀ snap : Snap, Step.restore snap ∉ run) :
     CrashConsistent decl (State.empty dom) run := by
   intro k st hk
   cases st with
@@ -238,7 +241,7 @@ theorem crashConsistent_of_images {decl : Decl} {dom : Ctx → Domain} {run : Ru
     intro img himg
     have hkl := lt_of_getElem?_some hk
     refine h k hk img fun l => ?_
-    obtain ⟨hd, _, hy⟩ := src_all hm k (Nat.le_of_lt hkl) l
+    obtain ⟨hd, _, hy⟩ := src_all hm hres k (Nat.le_of_lt hkl) l
     rcases himg l with e | e
     · rcases hd with ⟨u, r0, hu, huk, hval, hs, hsup⟩ | ⟨h0, hsup⟩
       · refine Or.inl ⟨u, r0, hu, ?_, by rw [e]; exact hval, huk, ?_,

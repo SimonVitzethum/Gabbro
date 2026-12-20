@@ -76,12 +76,9 @@ a cryptographic operation
     outside the durable range that
     is no key region, which its thread holds with the right to write; every keyed hash is such an operation on its key
     register (as A's `mac` is a
-    cryptographic step without a nonce). Nonces are unique per key region in a start, and a key region used without a
-    nonce serves one operation in a
-    start: a key region is created at most once at an address in a start, and the key store gives each start its own
-    keys (`SHw.keyOf`), so each
-    creation has its own key. A key leaves only by wrap, as in A and B: no window the host opens to a party outside the
-    image covers a byte of a live
+    cryptographic step without a nonce). Nonces are unique per key region in a start, and a key region used
+    without a nonce serves one operation in a start (each creation has its own key, `SHw.keyOf`). A key leaves
+    only by wrap, as in A and B: no window the host opens to a party outside the image covers a byte of a live
     key region, and no system call sends or reads a byte of one. And as in A and B, no step reads a wrap's destination
     word back — by a load, a locked
     exchange or a locked compare-exchange overlapping it, a system call reading it, or a party outside reading it —
@@ -89,8 +86,8 @@ a cryptographic operation
     thread, a drain of a store issued after the wrap, or a locked exchange or successful compare-exchange has
     overwritten the whole word with no crash
     between the overwrite and the read (the drain of the wrap's own store is no such overwrite); a comparison reads
-    registers, so the load covers a
-    comparison's read-back too, and transient reads are not steps of the run and are not covered here, as in A and B. -/
+    registers, so the load covers a comparison's read-back too, and transient reads are not steps of the run and are
+    not covered here, as in A and B. -/
 def CryptoHygiene : Prop :=
   (∀ i a c, tr.access img i = some a → ¬ LiveKindAt tr img c i 1 a.addr) ∧
   (∀ i (s : SState) k n args r ps to base size w, tr[i]? = some (s, SEv.call k n args r ps) →
@@ -131,10 +128,13 @@ def CryptoHygiene : Prop :=
     tr[j]? = some (s, SEv.outsideRead party ad) → i < j →
     dest ≤ ad → ad < dest + 8 →
     ∃ m, i < m ∧ m < j ∧ ¬ CrashBetween tr m j ∧ WrapHealed tr img i m dest none) ∧
-  (∀ i key dest j s k n args r ps to base size w, tr.op img i = some (.wrap key dest) →
+  ((∀ i key dest j s k n args r ps to base size w, tr.op img i = some (.wrap key dest) →
     tr[j]? = some (s, SEv.call k n args r ps) → img.io.grants n args = some (to, base, size, w) →
     i < j → base < dest + 8 → dest < base + size →
-    ∃ m, i < m ∧ m < j ∧ ¬ CrashBetween tr m j ∧ WrapHealed tr img i m dest none)
+    ∃ m, i < m ∧ m < j ∧ ¬ CrashBetween tr m j ∧ WrapHealed tr img i m dest none) ∧
+    /- A restore (row 27) rewinds the host history and the key bookkeeping with it: a key the
+      snapshot had not used may be used again, so a run with a restore is never hygienic. -/
+  (∀ (i : Nat) (s : SState), tr[i]? ≠ some (s, SEv.restore)))
 
 /-- The instructions, system calls and flushes of thread `k` strictly between `i` and `j`. -/
 def stepsOf (k i j : Nat) : Nat := ((List.range (j - (i + 1))).filter fun m => tr.thread (i + 1 + m) == some k).length

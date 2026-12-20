@@ -28,6 +28,7 @@ variable {dR : Option (Nat × Nat)}
 /-- With only creations at the base that keep their contents and cover `l` (and `l` in the cell at `m`), the
     cell recorded at the base keeps its owner, its label flows into the new label, and it still covers `l`. -/
 theorem cell_fields_keeps {dom : Ctx → Domain} {run : Run} {base m l : Nat} {cell : Cell}
+    (hres : ∀ snap : Snap, .restore snap ∉ run)
     (hl0 : base ≤ l) (hl1 : l < base + cell.size) :
     ∀ d, m + d ≤ run.length → ((State.empty dom dR).after (run.take m)).cells base = some cell →
       (∀ k, m ≤ k → k < m + d → ∀ c size lb kd p du ly ex shp,
@@ -142,6 +143,10 @@ theorem cell_fields_keeps {dom : Ctx → Domain} {run : Run} {base m l : Nat} {c
       | crash =>
         rw [apply_crash_cells, h1]
         exact ⟨_, rfl, ho, hl, hcov⟩
+      | restore snap =>
+        have hr : run[m + d] = .restore snap :=
+          Option.some.inj ((List.getElem?_eq_getElem hk).symm.trans hget)
+        exact absurd (hr ▸ List.getElem_mem hk) (hres snap)
       | _ => cases ht
 
 
@@ -232,7 +237,7 @@ theorem agree_erasure_cells {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run 
           cases hsu'
     obtain ⟨cellu, hcellu, hszu, hownu, hlabu⟩ := hcellu
     obtain ⟨cell'', hc'', ho'', hl'', hcov''⟩ := cell_fields_keeps (dom := dom) (dR := dR) (m := u' + 1)
-      hlo (by rw [hszu]; exact hcov') (i - (u' + 1)) (by omega) hcellu
+      (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic) hlo (by rw [hszu]; exact hcov') (i - (u' + 1)) (by omega) hcellu
       (fun k h1 h2 c0 size0 lb0 kd0 p0 du0 ly0 ex0 shp0 hk =>
         match hk with
         | Or.inl hk => ((hnonew k c0 size0 _ _ lb0 _ p0 du0 ly0 _ (by omega) (by omega)).1
@@ -274,7 +279,7 @@ theorem agree_erasure_cells {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run 
     revert hgk hkout
     generalize run[k] = st
     intro hkout hgk
-    rcases apply_written_keep _ st hkin with h' | ⟨c0, b, sz, lb, kd, p, du, ly, ex, shp, hst, hkeep, hb1, hb2⟩ |
+    rcases apply_written_keep _ st (fun snap hsnap => (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic) snap (hsnap ▸ List.mem_of_getElem? hgk)) hkin with h' | ⟨c0, b, sz, lb, kd, p, du, ly, ex, shp, hst, hkeep, hb1, hb2⟩ |
         ⟨cz, e', hst, hz1, hz2⟩ | hst | ⟨hst, hnd⟩
     · exact absurd h' hkout
     · subst hst
@@ -292,7 +297,7 @@ theorem agree_erasure_cells {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run 
     · subst hst
       refine Or.inr ⟨⟨k, (crash_reading (dR := dR) (dom := dom)).mp hgk, by omega, by omega⟩, fun b n hd hin => ?_⟩
       have hdr : ((State.empty dom dR).after (run.take k)).durRegion = some (b, n) :=
-        (empty_after_durRegion _ _ _).trans hd
+        (empty_after_durRegion _ _ _ (fun snap hmem => not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic snap (List.mem_of_mem_take hmem))).trans hd
       have hin' : ((State.empty dom dR).after (run.take k)).inDurable E.loc = true := by
         unfold State.inDurable
         rw [hdr]

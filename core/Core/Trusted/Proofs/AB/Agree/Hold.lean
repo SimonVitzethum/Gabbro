@@ -17,7 +17,8 @@ open Gabbro.Core.Axiomatic
 
 variable {dR : Option (Nat × Nat)}
 
-theorem apply_acquired_other {l : Lock} (s : State) (r : Step) (h : ∀ c rank, r ≠ .lockAcquire c l rank) :
+theorem apply_acquired_other {l : Lock} (s : State) (r : Step) (h : ∀ c rank, r ≠ .lockAcquire c l rank)
+    (hres : ∀ snap : Snap, r ≠ .restore snap) :
     (Step.apply s r).acquiredAt l = s.acquiredAt l ∧ (Step.apply s r).acquiredDom l = s.acquiredDom l := by
   cases r with
   | lockAcquire c l' rank =>
@@ -27,10 +28,12 @@ theorem apply_acquired_other {l : Lock} (s : State) (r : Step) (h : ∀ c rank, 
       rw [if_neg hne]
     · show (if l = l' then _ else s.acquiredDom l) = _
       rw [if_neg hne]
+  | restore snap => exact absurd rfl (hres snap)
   | _ => exact ⟨rfl, rfl⟩
 
 /-- The time and domain of the last acquisition of a lock stay over steps that do not acquire it. -/
-theorem acquired_stable (s₀ : State) (run : Run) (l : Lock) (m : Nat) :
+theorem acquired_stable (s₀ : State) (run : Run) (l : Lock) (m : Nat)
+    (hres : ∀ snap : Snap, .restore snap ∉ run) :
     ∀ d, m + d ≤ run.length → (∀ k, m ≤ k → k < m + d → ∀ c rank, run[k]? ≠ some (.lockAcquire c l rank)) →
       (s₀.after (run.take (m + d))).acquiredAt l = (s₀.after (run.take m)).acquiredAt l ∧
         (s₀.after (run.take (m + d))).acquiredDom l = (s₀.after (run.take m)).acquiredDom l := by
@@ -43,6 +46,7 @@ theorem acquired_stable (s₀ : State) (run : Run) (l : Lock) (m : Nat) :
     rw [show m + (d + 1) = m + d + 1 from rfl, after_succ s₀ run hn]
     have ho := apply_acquired_other (s₀.after (run.take (m + d))) run[m + d]
       (fun c rank he => hnone (m + d) (by omega) (by omega) c rank (by rw [List.getElem?_eq_getElem hn, he]))
+      (fun snap heq => hres snap (List.mem_of_getElem? (by rw [List.getElem?_eq_getElem hn, heq])))
     rw [ho.1, ho.2]
     exact ih (by omega) fun k h1 h2 => hnone k h1 (by omega)
 
@@ -80,10 +84,10 @@ theorem agree_holdWithin {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : R
       exact hncj (crash_between_of hij hiS hjS ⟨t, h1, h2, hc⟩)
     have hnr' : ∀ t, i < t → t < j → run[t]? ≠ some (.lockRelease c l) :=
       fun t h1 h2 hr => hnrj t h1 h2 (reading_at_step (s₀ := State.empty dom dR) hr)
-    have hheld := held_forward hld hri hij (Nat.le_of_lt hjl) hnc' hnr'
+    have hheld := held_forward hld (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic) hri hij (Nat.le_of_lt hjl) hnc' hnr'
     exact (allSteps_at hR.guar.boundsMet hjl).2.2 c d hrj l lim rank hlim hheld
   · have hld := hR.guar.lockDiscipline
-    have hso := agree_spawnOnce (dR := dR) (dom := dom) hR.guar.confinement
+    have hso := agree_spawnOnce (dR := dR) (dom := dom) hR.guar.confinement (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic)
     have hri := run_acquire_of he
     have hil : i < run.length := (List.getElem?_eq_some_iff.mp hri).1
     have hst : ((State.empty dom dR).after (run.take i)).started c = true := by
@@ -98,6 +102,7 @@ theorem agree_holdWithin {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : R
       · cases hT
     have hri : run[i]? = some (.lockAcquire c l rank) := run_acquire_of he
     have hdi := domainAt_of hR.origin hR.guar.confinement hR.guar.outsideCleared hR.guar.faithful
+      (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic)
       (he : (readRun (State.empty dom dR) [] run)[i]? = _) rfl rfl hst
     let dm0 := ((State.empty dom dR).after (run.take i)).dom c
     let g := chargeOf (readX dom dR run) (tickDom dom dR run) dm0
@@ -167,19 +172,19 @@ theorem agree_holdWithin {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : R
         subst htK'
         have := hKnot _ het
         cases this
-    have hheld := held_forward hld hri (by omega : i < K + 1) (by omega) hnc' hnr'
+    have hheld := held_forward hld (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic) hri (by omega : i < K + 1) (by omega) hnc' hnr'
     -- no acquisition of the lock between `i` and `K`
     have hnoacq : ∀ a, i + 1 ≤ a → a < i + 1 + (K - i) → ∀ c' r', run[a]? ≠ some (.lockAcquire c' l r') := by
       intro a h1 h2 c' r' ha
       have hal : a < run.length := (List.getElem?_eq_some_iff.mp ha).1
-      have hfa := held_forward hld hri (by omega : i < a) (Nat.le_of_lt hal)
+      have hfa := held_forward hld (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic) hri (by omega : i < a) (Nat.le_of_lt hal)
         (fun t t1 t2 => hnc' t t1 (by omega)) (fun t t1 t2 => hnr' t t1 (by omega))
       have hd := allSteps_at hld hal
       rw [List.getElem?_eq_getElem hal] at ha
       rw [Option.some.inj ha] at hd
       rw [hd.2.1] at hfa
       cases hfa
-    have hstab := acquired_stable (State.empty dom dR) run l (i + 1) (K - i) (by omega) hnoacq
+    have hstab := acquired_stable (State.empty dom dR) run l (i + 1) (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic) (K - i) (by omega) hnoacq
     rw [show i + 1 + (K - i) = K + 1 by omega] at hstab
     have hacq : ((State.empty dom dR).after (run.take (i + 1))).acquiredAt l =
           ((State.empty dom dR).after (run.take i)).archElapsed dm0 ∧
@@ -195,8 +200,8 @@ theorem agree_holdWithin {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : R
     have hB := (allSteps_at hR.guar.boundsMet hKl).2.1 l lim c rank hlim
     rw [← after_succ _ run hKl] at hB
     have hA := (hB hheld).2
-    rw [hstab.1, hstab.2, hacq.1, hacq.2, arch_read dom run (K + 1) (by omega) dm0,
-      arch_read dom run i (by omega) dm0] at hA
+    rw [hstab.1, hstab.2, hacq.1, hacq.2, arch_read dom run (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic) (K + 1) (by omega) dm0,
+      arch_read dom run (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic) i (by omega) dm0] at hA
     have hs := sum_le_range g i (K + 1) (by omega) (ks.filter p) (hnd.filter p)
       (fun x hx => ⟨by have := (hks x (List.mem_filter.mp hx).1).2.1; omega,
         by have := (hbound x hx).2; omega⟩)

@@ -1,0 +1,167 @@
+module
+
+public import Core.Trusted.Proofs.Axiomatic.Occurs.OccursEvery2
+public import Core.Trusted.Proofs.Ref.Satisfiable.All
+public import Core.Trusted.Proofs.Runs.SecureAIsolated
+public import Core.Trusted.Proofs.Platform.S.Satisfiable
+public import Core.Trusted.Proofs.Platform.S.Contract2
+
+/- Satisfiability of the premise bundles of the repaired occurrence conjuncts of
+   `CodeModel.NonVacuous` (`Goal.StatementNonVacuous`, `Goal.StatementNonVacuous2`), at the
+   measure of `aBundle_erfuellbar` and `everyEventOccurs`: the bundles that exclude the kinds
+   of rows 24–27 (and glitch/clockRead) are not contradictory — each remaining kind occurs in a
+   guarantee-keeping abstract A run (Step, at hardware whose row-24–27 fields hold), a
+   consistent abstract B execution (Ev), or a single `CStep`/`SStep` at such hardware (CEv,
+   SEv). Not proved here: the conjuncts as stated, which ask for a model's accepted text,
+   `rowsHold`/`hwOkS` and the occurrence from the model's start (`Reaches`/`execsB`/`Runs`).
+   No concrete `CodeModel` is exhibited here and abstract runs or steps are not in general
+   realised from a model's `init` under its code and declarations; lifting these four lemmas
+   to the conjunct form verbatim is open work of the concrete model (per kind: a text whose
+   elaborated code drives the step by `Reaches` resp. `execsB`, on S a trace by `Runs` from
+   `SState.start` under `OsOk`). -/
+
+@[expose] public section
+
+namespace Gabbro.Core.Goal
+
+open Gabbro.Core.Ref
+open Gabbro.Core.Axiomatic
+open Gabbro.Core.S
+
+/-- Every A step kind except glitch, clockRead and the kinds of rows 24–27 occurs in a run
+    keeping every A guarantee, at hardware whose fields of rows 24–27 hold. -/
+theorem stepOccurs_erfuellbar (r : Step)
+    (_hgl : ∀ c pc g v cap, r ≠ .glitch c pc g v cap) (_hck : ∀ c v, r ≠ .clockRead c v)
+    (h0 : ∀ l, r ≠ .undRead l) (h1 : ∀ l v, r ≠ .undWrite l v)
+    (h2 : ∀ c pc g v cap npc, r ≠ .undReg c pc g v cap npc)
+    (h3 : ∀ l, r ≠ .copyOut l) (h4 : ∀ l, r ≠ .physObs l) (h5 : ∀ snap, r ≠ .restore snap) :
+    ∃ decl hw dom run, (∃ r' ∈ run, r'.ctorIdx = r.ctorIdx) ∧
+      ABundle decl hw (State.empty dom) run ∧ hw.noUndeclaredAccess = true ∧
+      hw.residentPrivate = true ∧ hw.noPhysicalObservation = true ∧ hw.noRestore = true :=
+  aBundle_erfuellbar r h0 h1 h2 h3 h4 h5
+
+/-- Every B event kind except glitch, clockRead and the kinds of rows 24–27 occurs in a
+    consistent execution. -/
+theorem evOccurs_erfuellbar (e : Ev)
+    (_hgl : ∀ c pc r v h, e ≠ .glitch c pc r v h) (_hck : ∀ c v, e ≠ .clockRead c v)
+    (_h0 : ∀ l v, e ≠ .undRead l v) (_h1 : ∀ l v, e ≠ .undWrite l v)
+    (_h2 : ∀ c pc g v h npc, e ≠ .undSet c pc g v h npc)
+    (_h3 : ∀ l v, e ≠ .copyOut l v) (_h4 : ∀ l v, e ≠ .physObs l v) (h5 : e ≠ .restore) :
+    ∃ (x : Execution) (d : Nat) (budget : Nat → Option Nat) (recover : (Nat → Nat) → Bool)
+      (outside : Ctx → Bool), Consistent x d budget recover outside ∧
+      ∃ i f, x.event i = some f ∧ f.ctorIdx = e.ctorIdx := by
+  exact everyEventOccurs e h5
+
+/-- Every CEv kind except glitch, undSet and restore is taken by a single `CStep` under
+    hardware whose fields of rows 24–27 hold. -/
+theorem cevOccurs_erfuellbar (e : CEv)
+    (hgl : ∀ c pc r v cap, e ≠ .glitch c pc r v cap)
+    (hus : ∀ c pc r v cap npc, e ≠ .undSet c pc r v cap npc)
+    (hre : ∀ snap, e ≠ .restore snap) :
+    ∃ (code : Code) (decl : Decl) (hw : Hw) (u t : CSys) (e' : CEv),
+      CStep code decl hw u (some e') t ∧ e'.ctorIdx = e.ctorIdx ∧
+      hw.noUndeclaredAccess = true ∧ hw.residentPrivate = true ∧
+      hw.noPhysicalObservation = true ∧ hw.noRestore = true := by
+  cases e with
+  | act c r v d cell w rd =>
+    exact ⟨aCode, declIso, hwIso, aSU1, aSTake1, _, isoStepSTake1, rfl, rfl, rfl, rfl, rfl⟩
+  | env r =>
+    exact ⟨aCode, declIso, hwIso, aSU1, aSU2, _, isoStepS2, rfl, rfl, rfl, rfl, rfl⟩
+  | spec c pc n cell w sc ds =>
+    have hstep := @CStep.spec aCode declIso hwIso aU0 0 (aU0.ctl 0).pc 0
+      (aU0.uarch (hwIso.timingCell (aU0.ref.dom 0))) 0 []
+      (by intro hfin; have hend := hfin 0 rfl rfl; change false = true at hend; cases hend)
+      rfl rfl rfl rfl (Nat.zero_le _) Transient.stop
+    exact ⟨aCode, declIso, hwIso, aU0, _, _, hstep, rfl, rfl, rfl, rfl, rfl⟩
+  | noise cell w =>
+    have hstep := @CStep.noise aCode declIso { hwZero with outsideTouches := fun _ => true }
+      aU0 cell w rfl
+    exact ⟨aCode, declIso, { hwZero with outsideTouches := fun _ => true }, aU0, _, _, hstep,
+      rfl, rfl, rfl, rfl, rfl⟩
+  | glitch c pc r v cap => exact absurd rfl (hgl c pc r v cap)
+  | undSet c pc r v cap npc => exact absurd rfl (hus c pc r v cap npc)
+  | restore snap => exact absurd rfl (hre snap)
+
+/-- Every SEv kind except glitch, trap and the kinds of rows 24–27 is taken by a single
+    `SStep` under hardware whose fields of rows 24–27 hold. -/
+theorem sevOccurs_erfuellbar (e : SEv)
+    (hgl : ∀ k r v, e ≠ .glitch k r v) (htr : ∀ k, e ≠ .trap k)
+    (h0 : ∀ party a v, e ≠ .undWrite party a v) (h1 : ∀ party a, e ≠ .undRead party a)
+    (h2 : ∀ k r v, e ≠ .undSet k r v) (h3 : ∀ k npc, e ≠ .undRip k npc)
+    (h4 : ∀ a v, e ≠ .copyOut a v) (h5 : ∀ a v, e ≠ .physObs a v) (h6 : e ≠ .restore) :
+    ∃ (code : Nat → Option SInstr) (os : Os) (hw : SHw) (s t : SState) (e' : SEv),
+      SStep code os hw s e' t ∧ e'.ctorIdx = e.ctorIdx ∧
+      hw.noUndeclaredAccess = true ∧ hw.residentPrivate = true ∧
+      hw.noPhysicalObservation = true ∧ hw.noRestore = true := by
+  cases e with
+  | exec k rip =>
+    obtain ⟨s, _, s', hs, rfl⟩ := exec_erfuellbar
+    exact ⟨_, genericOs, shwZero, s, s', _, hs, rfl, rfl, rfl, rfl, rfl⟩
+  | drain k p =>
+    have hstep := @SStep.drain (fun _ => none) genericOs shwZero
+      { SState.start genericOs with
+        threads := fun j => if j = 0 then
+          some { Thread.start genericOs.startRegs genericOs.startFlags with buf := [p] } else none }
+      0 { Thread.start genericOs.startRegs genericOs.startFlags with buf := [p] } p [] rfl rfl
+    exact ⟨fun _ => none, genericOs, shwZero, _, _, _, hstep, rfl, rfl, rfl, rfl, rfl⟩
+  | call k n args r ps =>
+    obtain ⟨s, s', hs, -, -⟩ := call_offer_erfuellbar
+    exact ⟨_, genericOs, shwZero, s, s', _, hs, rfl, rfl, rfl, rfl, rfl⟩
+  | flush k a =>
+    have hstep := @SStep.flush (fun _ => some (.clflush ⟨.rax, 0⟩)) genericOs shwZero
+      (SState.start genericOs) 0 (Thread.start genericOs.startRegs genericOs.startFlags) ⟨.rax, 0⟩
+      rfl rfl rfl rfl
+      (by simp only [SInstr.encodable, Mem.encodable, decide_eq_true_eq]; omega) List.not_mem_nil
+    exact ⟨_, genericOs, shwZero, _, _, _, hstep, rfl, rfl, rfl, rfl, rfl⟩
+  | evict w =>
+    exact ⟨fun _ => none, genericOs, shwZero, SState.start genericOs, _, _, SStep.evict,
+      rfl, rfl, rfl, rfl, rfl⟩
+  | crash =>
+    exact ⟨fun _ => none, genericOs, { shwZero with crashes := true }, SState.start genericOs, _, _,
+      SStep.crash rfl, rfl, rfl, rfl, rfl, rfl⟩
+  | fault a v =>
+    exact ⟨fun _ => none, genericOs, { shwZero with faults := true }, SState.start genericOs, _, _,
+      @SStep.fault _ genericOs _ _ 0 0 rfl (by omega), rfl, rfl, rfl, rfl, rfl⟩
+  | glitch k r v => exact absurd rfl (hgl k r v)
+  | spec k sc obs =>
+    obtain ⟨s, s', obs', hs, -, -⟩ := transient_movRI_erfuellbar
+    exact ⟨_, genericOs, shwZero, s, s', _, hs, rfl, rfl, rfl, rfl, rfl⟩
+  | outside party a v =>
+    obtain ⟨s, s', hs, -⟩ := outside_blocked_erfuellbar
+    exact ⟨_, genericOs, shwZero, s, s', _, hs, rfl, rfl, rfl, rfl, rfl⟩
+  | outsideRead party a =>
+    exact ⟨fun _ => none, genericOs, shwZero, SState.start genericOs, _, _, SStep.outsideRead,
+      rfl, rfl, rfl, rfl, rfl⟩
+  | sampled src v =>
+    refine ⟨fun _ => none, genericOs, { shwZero with sampling := true }, SState.start genericOs,
+      _, _, @SStep.sampled _ genericOs _ _ .zero 0 ?_ ?_ (by omega) rfl,
+      rfl, rfl, rfl, rfl, rfl⟩
+    · exact Or.inl rfl
+    · constructor
+      · intro j r h; cases h
+      · intro j h; cases h
+  | trap k => exact absurd rfl (htr k)
+  | flushDone k a =>
+    have hstep := @SStep.flushDone (fun _ => none) genericOs shwZero
+      { SState.start genericOs with flushing := [(k, a)] } k a (List.Mem.head _)
+    exact ⟨_, genericOs, shwZero, _, _, _, hstep, rfl, rfl, rfl, rfl, rfl⟩
+  | wait k =>
+    obtain ⟨s, _, s', hs, rfl⟩ := wait_erfuellbar
+    exact ⟨_, genericOs, shwZero, s, s', _, hs, rfl, rfl, rfl, rfl, rfl⟩
+  | offer k n =>
+    obtain ⟨s, s', hs, -⟩ := offer_erfuellbar
+    exact ⟨_, genericOs, shwZero, s, s', _, hs, rfl, rfl, rfl, rfl, rfl⟩
+  | stopNow j k =>
+    have hstep := @SStep.stopNow (fun _ => none) genericOs shwZero
+      { SState.start genericOs with stopping := [(0, 1)] } 1 0
+      (Thread.start genericOs.startRegs genericOs.startFlags) rfl rfl (List.Mem.head _) (by decide)
+    exact ⟨_, genericOs, shwZero, _, _, _, hstep, rfl, rfl, rfl, rfl, rfl⟩
+  | undWrite party a v => exact absurd rfl (h0 party a v)
+  | undRead party a => exact absurd rfl (h1 party a)
+  | undSet k r v => exact absurd rfl (h2 k r v)
+  | undRip k npc => exact absurd rfl (h3 k npc)
+  | copyOut a v => exact absurd rfl (h4 a v)
+  | physObs a v => exact absurd rfl (h5 a v)
+  | restore => exact absurd rfl h6
+
+end Gabbro.Core.Goal

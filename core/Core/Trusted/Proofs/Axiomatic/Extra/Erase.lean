@@ -46,7 +46,8 @@ theorem xEr_sw : ∀ i j, Sw xEr i j → i < j := by
   intro i j hs
   rcases hs with ⟨_, _, _, _, _, _, _, _, hi, _, hw, _⟩ | ⟨hlt, _⟩ | ⟨_, _, _, _, hlt, _, _, _, _⟩ | ⟨_, _, hi, _⟩ | ⟨hlt, _⟩ |
     ⟨_, _, _, _, _, _, _, _, _, _, hlt, _⟩ | ⟨_, _, _, _, _, _, _, _, hlt, _⟩ |
-    ⟨_, _, _, _, _, _, _, _, _, _, _, hlt, _, _, _⟩ | ⟨_, _, _, _, _, _, _, _, _, _, hlt, _, _, _⟩
+    ⟨_, _, _, _, _, _, _, _, _, _, _, hlt, _, _, _⟩ | ⟨_, _, _, _, _, _, _, _, _, _, hlt, _, _, _⟩ |
+    ⟨_, _, _, hp, -⟩
   · rcases xEr_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
     cases hw
   · exact hlt
@@ -57,6 +58,8 @@ theorem xEr_sw : ∀ i j, Sw xEr i j → i < j := by
   · exact hlt
   · exact hlt
   · exact hlt
+
+  · exact hp.2.2.2.1
 
 theorem xEr_hb : ∀ a b, Hb xEr a b → a < b := fun _ _ h => hb_forward_of (ofList_po_forward _ _) xEr_sw h
 
@@ -75,6 +78,7 @@ theorem xEr_noEnds : ∀ f base gen, ¬ xEr.Ends f base gen := by
 theorem xEr_noLoses : ∀ c h l, ¬ xEr.Loses c h l := by
   intro c h l hL
   rcases hL with ⟨_, _, _, heq⟩ | ⟨_, _, heq⟩ | heq | heq | heq | heq | heq | heq | ⟨_, _, heq⟩ | ⟨d, heq⟩ <;>
+  rcases hL with ⟨_, _, _, heq⟩ | ⟨_, _, heq⟩ | heq | heq | ⟨_, heq, -, -⟩ | heq | heq | ⟨_, _, heq⟩ | ⟨d, heq⟩ <;>
     rcases xEr_cases l _ heq with ⟨_, h⟩ | ⟨_, h⟩ | ⟨_, h⟩ | ⟨_, h⟩ | ⟨_, h⟩ <;> cases h
 
 theorem xEr_live (i : Nat) (hi : Hb xEr 1 i) : xEr.LiveAt i 0 0 :=
@@ -108,7 +112,8 @@ theorem xEr_noHb2 : ∀ a b, Hb xEr a b → a = 3 → False := by
     rcases h with ⟨_, _, _, _, _, _, _, _, hx, _, hw, _⟩ | ⟨_, hh⟩ | ⟨_, _, _, _, _, hx, _⟩ | ⟨_, _, hx, _⟩ |
       ⟨_, ⟨_, _, _, _, hy, _⟩ | ⟨_, _, _, _, hx, _⟩⟩ | ⟨_, _, _, _, _, _, hx, hy, _, _, _, _⟩ |
       ⟨_, _, _, _, hx, hy, _, _, _, _⟩ | ⟨_, _, _, _, _, _, _, hx, hy, _, _, _, _⟩ |
-      ⟨_, _, _, _, _, _, hx, hy, _, _, _, _⟩
+      ⟨_, _, _, _, _, _, hx, hy, _, _, _, _⟩ |
+      ⟨_, _, _, hp, hy⟩
     · rcases xEr_cases 3 _ hx with ⟨h, _⟩ | ⟨h, _⟩ | ⟨h, _⟩ | ⟨_, heq⟩ | ⟨h, _⟩
       · omega
       · omega
@@ -132,12 +137,13 @@ theorem xEr_noHb2 : ∀ a b, Hb xEr a b → a = 3 → False := by
     · rcases xEr_cases 3 _ hx with ⟨h, _⟩ | ⟨h, _⟩ | ⟨h, _⟩ | ⟨_, heq⟩ | ⟨h, _⟩ <;> first | omega | cases heq
     · rcases xEr_cases 3 _ hx with ⟨h, _⟩ | ⟨h, _⟩ | ⟨h, _⟩ | ⟨_, heq⟩ | ⟨h, _⟩ <;> first | omega | cases heq
     · rcases xEr_cases 3 _ hx with ⟨h, _⟩ | ⟨h, _⟩ | ⟨h, _⟩ | ⟨_, heq⟩ | ⟨h, _⟩ <;> first | omega | cases heq
+    · rcases xEr_cases 3 _ hp.1 with ⟨h, _⟩ | ⟨h, _⟩ | ⟨h, _⟩ | ⟨_, heq⟩ | ⟨h, _⟩ <;> first | omega | cases heq
   | trans _ _ ih1 _ => exact ih1
 
 theorem xEr_temporal : Temporal xEr := by
   refine ⟨fun i ev c h hi hu => ?_, fun i c key dest hi => ?_,
     fun i c key nl v purpose algo dur nf hi => ?_, fun f g base gen hf _ => (xEr_noEnds f base gen hf).elim,
-    fun a b base s1 s2 gen o1 o2 l1 l2 k1 k2 p1 p2 ha hb => ?_⟩
+    fun a b base s1 s2 gen o1 o2 l1 l2 k1 k2 p1 p2 ha hb => ?_, fun i l w hh e hi _ => ?_⟩
   · rcases xEr_cases i _ hi with ⟨_, rfl⟩ | ⟨_, rfl⟩ | ⟨_, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
     · exact (hu : False).elim
     · exact (hu : False).elim
@@ -162,6 +168,8 @@ theorem xEr_temporal : Temporal xEr := by
         all_goals cases heq
       all_goals cases heq
 
+  · rcases xEr_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
+
 theorem xEr_guarantees {o : Gabbro.Core.Ref.Ctx → Bool} : ∀ j, j < guaranteeCount →
     (GuaranteeList xEr (some 0) (fun _ => none) (fun _ => true) o)[j]! := by
   intro j hj
@@ -173,6 +181,14 @@ theorem xEr_guarantees {o : Gabbro.Core.Ref.Ctx → Bool} : ∀ j, j < guarantee
     intro i h e a d hi
     rcases xEr_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨rfl, heq⟩ | ⟨_, heq⟩ <;> cases heq
     exact ⟨fun hw => (by cases hw), by show (0 : Nat) < 2 ^ 64; omega, 1, 1, 0, 0, .data, 0, Or.inl ⟨0, 0, _, _, rfl⟩, le_rfl, (by show (0:ℕ) < 0 + 1; omega), (by omega), (by show (0 : Nat) + 1 ≤ 2 ^ 64; omega), fun _ h => by cases h⟩
+    refine ⟨⟨?_, ?_⟩, spatialCompare_ofList _ _ rfl⟩
+    · intro i h e a d hi
+      rcases xEr_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨rfl, heq⟩ | ⟨_, heq⟩ <;> cases heq
+      exact ⟨fun hw => (by cases hw), by show (0 : Nat) < 2 ^ 64; omega, 1, 1, 0, 0, .data, 0,
+        ⟨0, 0, _, _, rfl⟩, le_rfl, (by show (0:ℕ) < 0 + 1; omega), (by omega),
+        (by show (0 : Nat) + 1 ≤ 2 ^ 64; omega), fun _ h => by cases h⟩
+    · intro i h e hi
+      rcases xEr_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
   · exact xEr_temporal
   · show Disjoint xEr
     refine ⟨?_, ?_⟩
@@ -202,10 +218,15 @@ theorem xEr_guarantees {o : Gabbro.Core.Ref.Ctx → Bool} : ∀ j, j < guarantee
           all_goals cases heq
         all_goals cases heq
   · show RaceFree xEr
-    intro i j h1 e1 a1 d1 h2 e2 a2 d2 hi hj hc
-    rcases xEr_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨rfl, heq⟩ | ⟨_, heq⟩ <;> cases heq
-    rcases xEr_cases j _ hj with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨rfl, heq⟩ | ⟨_, heq⟩ <;> cases heq
-    exact (hc rfl).elim
+    refine ⟨?_, ?_, ?_⟩
+    · intro i j h1 e1 a1 d1 h2 e2 a2 d2 hi hj hc
+      rcases xEr_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨rfl, heq⟩ | ⟨_, heq⟩ <;> cases heq
+      rcases xEr_cases j _ hj with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨rfl, heq⟩ | ⟨_, heq⟩ <;> cases heq
+      exact (hc rfl).elim
+    · intro i j h e a d l w hh ee _ hdrain _ _ _
+      rcases xEr_cases j _ hdrain with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
+    · intro i j l w hh ee h e a d hdrain _ _ _
+      rcases xEr_cases i _ hdrain with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
   · show Current xEr
     refine ⟨fun i h e a d hi => ?_, fun i c m ch r a hi => ?_, fun i c d h a shp hi => ?_⟩ <;>
       rcases xEr_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
@@ -255,6 +276,9 @@ theorem xEr_guarantees {o : Gabbro.Core.Ref.Ctx → Bool} : ∀ j, j < guarantee
       fun i c key dest j c' hh hi => ?_⟩
     · rcases hc with ⟨c, dur, _, _, hn⟩ | ⟨c, dur, _, _, _, hn⟩ <;>
         rcases xEr_cases n _ hn with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;>
+      ⟨fun i c key dest j c' hh hi => ?_, fun i hi => ?_⟩⟩
+    · obtain ⟨_, _, _, _, hn⟩ := hc
+      rcases xEr_cases n _ hn with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;>
         first | (simp only [Ev.alloc.injEq, reduceCtorEq, and_false, false_and] at heq) | cases heq
     all_goals rcases xEr_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
   · show Erasure xEr o

@@ -1,0 +1,298 @@
+module
+public import Core.Trusted.Axiomatic.Thread.Base
+
+/- What the steps of B read from an execution, continued from `Thread.Base`: the newest update a word
+  still holds, the bypass list a load may sample, and the runtime conditions on an execution. -/
+
+@[expose] public section
+namespace Gabbro.Core.Axiomatic
+open Gabbro.Core.Ref
+/-- The event creates a cell at `b`. -/
+def allocAt (b : Nat) : Option Ev → Bool
+  | some (.alloc _ base ..) => decide (base = b)
+  | some (.allocFresh _ base ..) => decide (base = b)
+  | _ => false
+/-- The extent of the cell the event creates, if it creates one. -/
+def allocExtent : Option Ev → Option Nat
+  | some (.alloc _ _ size ..) => some size
+  | some (.allocFresh _ _ size ..) => some size
+  | _ => none
+/-- What the contents of the cell the event creates may pass on to: its label, its owner and its kind, if it
+    creates one. -/
+def allocKey : Option Ev → Option (Nat × Nat × CellKind)
+  | some (.alloc _ _ _ _ owner label kind ..) => some (label, owner, kind)
+  | some (.allocFresh _ _ _ _ owner label kind ..) => some (label, owner, kind)
+  | _ => none
+/-- The label, owner and kind of the last cell created at `b` among the first `u` events, if any. -/
+def lastKeyAt (evs : List Ev) (b u : Nat) : Option (Nat × Nat × CellKind) :=
+  ((List.range u).reverse.find? fun a => allocAt b evs[a]?).bind fun a => allocKey evs[a]?
+/-- The contents of a cell with the first label, owner and kind may pass to a cell with the second: the label
+    flows, and owner and kind are the same (as A's `Cell.keepsFor`). -/
+def keyFlowsInto : Option (Nat × Nat × CellKind) → Option (Nat × Nat × CellKind) → Bool
+  | some a, some b => decide (Flows a.1 b.1) && decide (a.2 = b.2) && decide (a.2.2 = b.2.2)
+  | _, _ => false
+/-- The event at `u` creates the cell of the durable region `dur` again and keeps its contents, as A does
+    (`State.keeps`): it creates the region, and the last cell created at its base before it has the same owner
+    and kind and a label that flows into its label. -/
+def keepsIn (dur : Option (Nat × Nat)) (evs : List Ev) (u : Nat) : Bool :=
+  match dur with
+  | some (b, n) => allocAt b evs[u]? && decide (allocExtent evs[u]? = some n) &&
+      keyFlowsInto (lastKeyAt evs b u) (allocKey evs[u]?)
+  | none => false
+/-- The event at `k` ends the queue at `l` before a later drain can take it: a drain of `l`
+    (which consumes every queued write at `l`) or a crash (which empties the queue), as in A. -/
+def consumesAt (evs : List Ev) (l k : Nat) : Bool :=
+  match evs[k]? with
+  | some (.drainDev l') => decide (l' = l)
+  | some .crash => true
+  | _ => false
+/-- The drain at `u` of `l` is the drain of the newest queued device write at `l` before it that
+    no earlier drain of `l` and no crash between it and the drain has consumed or forgotten
+    (A's queue: a drain takes the newest pending write at its word, drops every pending write
+    there, and a crash empties the queue). -/
+def drainedAt (evs : List Ev) (l : Nat) (u : Nat) : Bool :=
+  match evs[u]? with
+  | some (.drainDev l') => decide (l' = l) && (List.range u).any fun w => match evs[w]? with
+      | some (.devWrite _ e) => e.kind.writes && decide (e.loc = l) &&
+          ((List.range u).all fun w' => match evs[w']? with
+            | some (.devWrite _ e') => !(decide (w < w') && e'.kind.writes && decide (e'.loc = l))
+            | _ => true) &&
+          ((List.range u).all fun k => !(decide (w < k) && consumesAt evs l k))
+      | _ => false
+  | _ => false
+/-- `keepsIn` at `u` reads only the first `u + 1` events. -/
+theorem keepsIn_take_succ (dR : Option (Nat × Nat)) (evs : List Ev) (u : Nat) :
+    keepsIn dR evs u = keepsIn dR (evs.take (u + 1)) u := by
+  have htake : ∀ a, a < u + 1 → (evs.take (u + 1))[a]? = evs[a]? := by
+    intro a ha
+    rw [List.getElem?_take]
+    simp only [ha, ↓reduceIte]
+  rcases dR with _ | ⟨b, n⟩
+  · rfl
+  · have hfindgen : ∀ (l : List Nat), (∀ a ∈ l, a < u) →
+        l.find? (fun a => allocAt b evs[a]?) = l.find? (fun a => allocAt b (evs.take (u + 1))[a]?) := by
+      intro l hl
+      induction l with
+      | nil => rfl
+      | cons x xs ih =>
+        have hx : x < u := hl x (by simp)
+        have hxs : ∀ a ∈ xs, a < u := fun a ha => hl a (List.mem_cons_of_mem x ha)
+        rw [List.find?_cons, List.find?_cons, htake x (by omega), ih hxs]
+    have hlast : lastKeyAt evs b u = lastKeyAt (evs.take (u + 1)) b u := by
+      unfold lastKeyAt
+      rw [hfindgen _ (fun a ha => by
+        rw [List.mem_reverse, List.mem_range] at ha
+        exact ha)]
+      cases hf : (List.range u).reverse.find? (fun a => allocAt b (evs.take (u + 1))[a]?) with
+      | none => rfl
+      | some a0 =>
+        have ha0 : a0 < u := by
+          have hmem : a0 ∈ (List.range u).reverse := List.mem_of_find?_eq_some hf
+          rwa [List.mem_reverse, List.mem_range] at hmem
+        simp only [Option.bind_some, htake a0 (by omega)]
+    show (allocAt b evs[u]? && decide (allocExtent evs[u]? = some n) &&
+        keyFlowsInto (lastKeyAt evs b u) (allocKey evs[u]?)) =
+      (allocAt b (evs.take (u + 1))[u]? && decide (allocExtent (evs.take (u + 1))[u]? = some n) &&
+        keyFlowsInto (lastKeyAt (evs.take (u + 1)) b u) (allocKey (evs.take (u + 1))[u]?))
+    rw [hlast]
+    simp only [List.getElem?_take, show u < u + 1 by omega, ↓reduceIte]
+
+/-- The B index of the update a read of the word `l` reads from after the events read so far: the latest
+    update of `l` that still holds, skipping a creation of the durable cell that keeps its contents (under the
+    durable region `dur`); none when there is none and the word holds zero. A queued device write counts
+    only once drained. -/
+def visibleUpdate (dur : Option (Nat × Nat)) (evs : List Ev) (l : Nat) : Option Nat :=
+  (List.range evs.length).reverse.find? fun u =>
+    (updatesIn evs l u || drainedAt evs l u) && !keepsIn dur evs u && survivesIn evs l u
+/-- The first `n` events of an execution, in order. -/
+def Execution.upTo (x : Execution) (n : Nat) : List Ev := (List.range n).filterMap x.event
+/-- The entries for the bypass after event `i`, from those before it (`L`): a write adds one for its word, an
+    allocation that zeroes its cell and an erasure add one for each word of the cell, each with the context that
+    made it, the word, the index of the update and whether a fence of that context came since; a fence marks the
+    entries of its context; a crash keeps them (a restart flushes no buffer of the core). -/
+def Execution.bypassStep (x : Execution) (i : Nat) (L : List (Ctx × Nat × Nat × Bool)) :
+    List (Ctx × Nat × Nat × Bool) :=
+  match x.event i with
+  | some (.access _ e _ _) => if e.kind.writes then (e.ctx, e.loc, i, false) :: L else L
+  | some (.alloc c base size _ _ _ _ _ _ _ _) =>
+    if keepsIn x.durRegion (x.upTo (i + 1)) i then L else (List.range size).map (fun k => (c, base + k, i, false)) ++ L
+  | some (.allocFresh c base size _ _ _ _ _ _ _ _ _) =>
+    if keepsIn x.durRegion (x.upTo (i + 1)) i then L else (List.range size).map (fun k => (c, base + k, i, false)) ++ L
+  | some (.erase c h) => ((List.range ((cellSizeIn (x.upTo i) h).getD 0)).map fun k => (c, h.base + k, i, false)) ++ L
+  | some (.fence c _) => L.map fun p => if p.1 = c then (p.1, p.2.1, p.2.2.1, true) else p
+  | some (.drainDev l) =>
+      ((List.range i).reverse.find? fun u => match x.event u with
+        | some (.devWrite _ e) => e.kind.writes && decide (e.loc = l) &&
+            ((List.range i).all fun k => !(decide (u < k) &&
+              (match x.event k with
+               | some (.drainDev l') => decide (l' = l)
+               | some .crash => true
+               | _ => false)))
+        | _ => false).elim L fun u =>
+        match x.event u with
+        | some (.devWrite _ e) => (e.ctx, l, i, false) :: L
+        | _ => L
+  | _ => L
+/-- The words held before an update that a load running past newer stores may still see after the first `i`
+    events, newest first, as A keeps them (`State.bypass`): the context that updated the word, the word, the
+    index of the update and whether a fence of that context came since. -/
+def Execution.bypassAt (x : Execution) : Nat → List (Ctx × Nat × Nat × Bool)
+  | 0 => []
+  | i + 1 => x.bypassStep i (x.bypassAt i)
+/-- The event reads every word from the newest update of it that still holds after the events `pre` (as a
+    transient run of A reads memory as it is): the read of an access, both words of a comparison, the nonce of
+    a cryptographic operation. -/
+def Ev.RfVisible (dur : Option (Nat × Nat)) (pre : List Ev) : Ev → Prop
+  | .access _ ev _ _ => ev.kind ≠ .write → ev.rf = visibleUpdate dur pre ev.loc
+  | .ctEq _ a b _ fa fb => fa = visibleUpdate dur pre a.base ∧ fb = visibleUpdate dur pre b.base
+  | .crypto _ _ nonce _ _ _ nf => nf = nonce.bind fun p => visibleUpdate dur pre p.1
+  | _ => True
+/-- An instruction step of context `c` that produces no event but its tick; `n` is the index of the
+    context's next event, which is that tick in a run of A (or the size of the run). -/
+inductive Silent (x : Execution) (hashf : Nat → Nat → Nat) (c : Ctx) (n : Nat) (t : TCtl) : Instr → TCtl → Prop where
+  | const (r : Reg) (v : Nat) : Silent x hashf c n t (.const r v) (t.put r v t.ctlLab).next
+  | arith (o : ArithOp) (r a b : Reg) : Silent x hashf c n t (.arith o r a b) (t.put r (o.eval (t.reg a) (t.reg b))
+    (joinLabel (joinLabel (t.lab a) (t.lab b)) t.ctlLab)).next
+  | jump (k : Nat) : Silent x hashf c n t (.jump k) { t with pc := k }
+  | branchTaken (r : Reg) (k : Nat) : t.reg r ≠ 0 → Silent x hashf c n t (.branch r k) (t.branched r k)
+  | branchNext (r : Reg) (k : Nat) : t.reg r = 0 → Silent x hashf c n t (.branch r k) (t.branched r (t.pc + 1))
+  | take (m q : Reg) (j : Nat) (msg : Message) :
+      x.event j = some (.recv c msg) → msg.qid = t.reg q → Hb x j n → ¬ x.CrashBetween j n →
+      (∀ j' msg', x.event j' = some (.recv c msg') → msg'.qid = t.reg q → Hb x j' n → ¬ x.CrashBetween j' n →
+        j' = j ∨ Hb x j' j) →
+      Silent x hashf c n t (.take m q) { t with
+        msg := fun r => if r = m then some (j, msg) else t.msg r,
+        msgLab := fun r => if r = m then joinLabel (joinLabel (t.lab q) msg.label) t.ctlLab else t.msgLab r,
+        pc := t.pc + 1 }
+  | takeNone (m q : Reg) :
+      (∀ j msg, x.event j = some (.recv c msg) → msg.qid = t.reg q → Hb x j n → x.CrashBetween j n) →
+      Silent x hashf c n t (.take m q) { t with
+        msg := fun r => if r = m then none else t.msg r,
+        msgLab := fun r => if r = m then joinLabel (joinLabel (t.lab q) 0) t.ctlLab else t.msgLab r,
+        pc := t.pc + 1 }
+  | hash (r a b : Reg) :
+      Silent x hashf c n t (.hash r a b) (t.put r (hashf (t.reg a) (t.reg b)) (joinLabel (joinLabel (t.lab a) (t.lab b))
+        t.ctlLab)).next
+  | msgPresent (r m : Reg) :
+      Silent x hashf c n t (.msgPresent r m) (t.put r (if (t.msg m).isSome then 1 else 0) (joinLabel (t.msgLab m)
+        t.ctlLab)).next
+  | msgPayload (r m : Reg) :
+      Silent x hashf c n t (.msgPayload r m) (t.put r ((t.msg m).elim 0 fun p => p.2.payload) (joinLabel (joinLabel
+        ((t.msg m).elim 0 fun p => p.2.label) (t.msgLab m)) t.ctlLab)).next
+  | pick (k i : Reg) :
+      Silent x hashf c n t (.pick k i)
+        { t with cap := fun r => if r = k then ((x.heldList c n)[t.reg i]?).getD noHandle else t.cap r, capLab := fun r
+          => if r = k then joinLabel (joinLabel (t.lab i) t.ctlLab) (x.shapeAt n) else t.capLab r, pc := t.pc + 1 }
+  | flushTiming : Silent x hashf c n t .flushTiming t.next
+/-- The index of the next event of a list, or the size of the run when there is none. -/
+def nextIndex (x : Execution) : List (Nat × Ev) → Nat
+  | [] => x.size
+  | (i, _) :: _ => i
+/-- The choice `ch` of a transient run of context `c` at event `i` fits where the run stands, as A's
+    `TChoice.Fits`, with the bypass B reads off its events. -/
+def _root_.Gabbro.Core.Ref.TChoice.FitsB (x : Execution) (code : Code) (hw : Hw) (c : Ctx) (i : Nat) (fw : List (Nat ×
+  Nat)) (t : TCtl) :
+    TChoice → Prop
+  | .step => ∃ ins, code.instr t.pc = some ins ∧ ins.transient hw.specBarrier hw.specFollowsCode = true ∧
+      ins.passable = false
+  | .stale idx => ∃ r k off order ty width c' l' j f, code.instr t.pc = some (.load r k off order ty width) ∧
+      (x.bypassAt i)[idx]? = some (c', l', j, f) ∧
+        ((c' = c ∧ l' = t.addr k off ∧ hw.storeBypass = true ∧ (f = true → hw.specBarrier = false)) ∨ hw.bufferSampling
+          = true)
+  | .redirect pc' => hw.specFollowsCode = true →
+      (∃ r tg, code.instr t.pc = some (.branch r tg) ∧ (pc' = tg ∨ pc' = t.pc + 1)) ∨
+        ∃ tg, code.instr t.pc = some (.jump tg) ∧ pc' = t.pc + 1
+  | .forward idx => ∃ r k off order ty width a' v, code.instr t.pc = some (.load r k off order ty width) ∧
+      fw[idx]? = some (a', v) ∧ (a' = t.addr k off ∨ hw.storeBypass = true)
+  | .pass => ∃ ins, code.instr t.pc = some ins ∧ ins.passable = true
+  | .alloc _ => (∃ k size label kind purpose layout exec,
+      code.instr t.pc = some (.alloc k size label kind purpose layout exec)) ∨
+      (∃ k st size label kind purpose layout exec,
+        code.instr t.pc = some (.allocS k st size label kind purpose layout exec)) ∨
+      ∃ k st pages label purpose, code.instr t.pc = some (.allocP k st pages label purpose)
+  | .current _ => (∃ r k off order ty width, code.instr t.pc = some (.load r k off order ty width)) ∧
+      (hw.bufferSampling = true ∨ hw.specFollowsCode = false)
+/-- What may follow the end of a context in domain `dm` from control `t` before a crash: the tick and the touch
+    of its stop, once each, and answers that still arrive. -/
+def StopTail (x : Execution) (hw : Hw) (c : Ctx) (dm : Nat) (t : TCtl) (evs : List (Nat × Ev)) : Prop :=
+  (∀ p ∈ evs, (∃ m, p.2 = .recv c m) ∨
+    p.2 = .tick c (hw.dur .stop (x.uarchAt p.1 (hw.timingCell dm)) (t.view .stop)) false ∨
+    p.2 = .touch c (hw.timingCell dm) (hw.touch (x.uarchAt p.1 (hw.timingCell dm)) .stop (t.touchOf t .stop))) ∧
+  (∀ p ∈ evs, ∀ q ∈ evs, (∃ d r, p.2 = .tick c d r) → (∃ d r, q.2 = .tick c d r) → p.1 = q.1) ∧
+  (∀ p ∈ evs, ∀ q ∈ evs, (∃ a b, p.2 = .touch c a b) → (∃ a b, q.2 = .touch c a b) → p.1 = q.1)
+/-- `evs` lists the events of context `c` and the crashes with their indices, in happens-before order. -/
+def Execution.EventsOf (x : Execution) (c : Ctx) (evs : List (Nat × Ev)) : Prop :=
+  (∀ i e, x.event i = some e → ((e.ctx = c ∧ e.ofHw = false) ∨ e = .crash) → (i, e) ∈ evs) ∧
+  (∀ p ∈ evs, x.event p.1 = some p.2 ∧ ((p.2.ctx = c ∧ p.2.ofHw = false) ∨ p.2 = .crash)) ∧
+  evs.Pairwise fun p q => Hb x p.1 q.1
+/-- Event `i` is a sequentially consistent access. -/
+def Execution.IsSc (x : Execution) (i : Nat) : Prop :=
+  ∃ h e a d, x.event i = some (.access h e a d) ∧ e.order = .sc
+/-- `v` is the latest sequentially consistent write of the word `l` before event `j` in the order `S` that no crash lies
+after. -/
+def Execution.LatestScWrite (x : Execution) (S : Nat → Nat → Prop) (l j v : Nat) : Prop :=
+  x.IsSc v ∧ x.WritesAt v l ∧ S v j ∧ ¬ x.CrashBetween v j ∧
+    ∀ v', x.IsSc v' → x.WritesAt v' l → S v v' → S v' j → x.CrashBetween v' j
+/-- Event `i` is a sequentially consistent access or a write of an outside party. -/
+def Execution.IsScOrOutside (x : Execution) (outside : Ctx → Bool) (i : Nat) : Prop :=
+  x.IsSc i ∨ ∃ h e a d, x.event i = some (.access h e a d) ∧ e.kind = .write ∧ outside e.ctx = true
+/-- `v` is the last write to `l` before `j` in the order `S` among the events `P`, with no crash after it. -/
+def Execution.LatestWriteIn (x : Execution) (P : Nat → Prop) (S : Nat → Nat → Prop) (l j v : Nat) : Prop :=
+  P v ∧ x.WritesAt v l ∧ S v j ∧ ¬ x.CrashBetween v j ∧
+    ∀ v', P v' → x.WritesAt v' l → S v v' → S v' j → x.CrashBetween v' j
+/-- Multi-copy atomicity: the sequentially consistent accesses and the writes of outside parties lie in one order that
+extends happens-before, and a sequentially
+    consistent read of such a write reads the last one before it in that order, and a sequentially consistent read that
+    reads no write has none of them before it
+    since the last crash, so no two contexts see two writes in different orders and no context reads a location
+    backwards. -/
+def Execution.MultiCopyAtomic (x : Execution) (outside : Ctx → Bool) : Prop :=
+  ∃ S : Nat → Nat → Prop, (∀ i, ¬ S i i) ∧ (∀ i j k, S i j → S j k → S i k) ∧
+    (∀ i j, x.IsScOrOutside outside i → x.IsScOrOutside outside j → i ≠ j → S i j ∨ S j i) ∧
+    (∀ i j, x.IsScOrOutside outside i → x.IsScOrOutside outside j → Hb x i j → S i j) ∧
+    (∀ j h e a d w v, x.event j = some (.access h e a d) → e.order = .sc → e.kind ≠ .write → e.rf = some w →
+      x.IsScOrOutside outside w → x.LatestWriteIn (x.IsScOrOutside outside) S e.loc j v → w = v) ∧
+    ∀ j h e a d v, x.event j = some (.access h e a d) → e.order = .sc → e.kind ≠ .write → e.rf = none →
+      x.IsScOrOutside outside v → x.WritesAt v e.loc → S v j → x.CrashBetween v j
+/-- The runtime of the language as part of an execution: allocations are fresh in range and generation, a read returns
+an update that may still hold and sees none
+    that certainly holds after it, a lock has one holder, a crash is ordered with every event, the waits for one lock
+    are ordered, a lock goes to its waiters in the
+    order they came. -/
+structure Runtime (x : Execution) : Prop where
+  disjoint : Disjoint x
+  freshGen : ∀ a b c₁ c₂ base s₁ s₂ g o₁ o₂ l₁ l₂ k₁ k₂ p₁ p₂ d₁ d₂ y₁ y₂ q₁ q₂, a ≠ b →
+    x.event a = some (.alloc c₁ base s₁ g o₁ l₁ k₁ p₁ d₁ y₁ q₁) →
+      x.event b = some (.alloc c₂ base s₂ g o₂ l₂ k₂ p₂ d₂ y₂ q₂)
+      →
+      False
+  readsFrom : ReadsFromReal x
+  coherent : ∀ j h e a d w, x.event j = some (.access h e a d) → e.rf = some w →
+    x.Survives w e.loc j ∧ ∀ u, x.Updates u e.loc → Hb x w u → Hb x u j → ¬ x.SurelySurvives u e.loc j
+  lockExclusive : LockExclusive x
+  fresh : ∀ j h e a d, x.event j = some (.access h e a d) → e.kind ≠ .write → e.rf = none →
+    ∀ u, x.Updates u e.loc → Hb x u j → ¬ x.SurelySurvives u e.loc j
+  crashTotal : ∀ k i, x.event k = some .crash → i < x.size → i ≠ k → Hb x i k ∨ Hb x k i
+  waitsOrdered : ∀ i j c c' l, x.event i = some (.lockWait c l) → x.event j = some (.lockWait c' l) → i ≠ j →
+    Hb x i j ∨ Hb x j i
+  lockFifo : ∀ w₁ w₂ a₂ c₁ c₂ l r₂, x.event w₁ = some (.lockWait c₁ l) → x.event w₂ = some (.lockWait c₂ l) →
+    c₁ ≠ c₂ → Hb x w₁ w₂ → x.event a₂ = some (.lockAcquire c₂ l r₂) → Hb x w₂ a₂ → ¬ x.CrashBetween w₁ a₂ →
+    ∃ a₁ r₁, x.event a₁ = some (.lockAcquire c₁ l r₁) ∧ Hb x w₁ a₁ ∧ Hb x a₁ a₂
+  scOrder : ∃ S : Nat → Nat → Prop, (∀ i, ¬ S i i) ∧ (∀ i j k, S i j → S j k → S i k) ∧
+    (∀ i j, x.IsSc i → x.IsSc j → i ≠ j → S i j ∨ S j i) ∧ (∀ i j, x.IsSc i → x.IsSc j → Hb x i j → S i j) ∧
+    ∀ j h e a d w v, x.event j = some (.access h e a d) → e.order = .sc → e.kind ≠ .write → e.rf = some w →
+      x.LatestScWrite S e.loc j v → w = v ∨ ¬ Hb x w v
+    /-- A context is joined only once it has ended in the same start: every join has an end or a forced exit of the
+    joined context before it with no crash between (so
+      it synchronises with the join, `Sw`). -/
+  joinEnded : ∀ j c c', x.event j = some (.join c c') → ∃ e, (x.event e = some (.endCtx c') ∨
+    ∃ c₀ hs, x.event e = some (.preempt c₀ c' hs)) ∧ e < j ∧ ∀ k, e < k → k < j → x.event k ≠ some .crash
+  /-- A context acquires a lock only after waiting for it since its last acquisition and the last crash. -/
+  waitBeforeAcquire : ∀ a c l r, x.event a = some (.lockAcquire c l r) →
+    ∃ w, x.event w = some (.lockWait c l) ∧ Hb x w a ∧ ¬ x.CrashBetween w a ∧
+      ∀ k r', x.event k = some (.lockAcquire c l r') → Hb x w k → ¬ Hb x k a
+    /-- A context waits for a lock once per acquisition: between two of its waits lies an acquisition or a crash. -/
+  waitOnce : ∀ w₁ w₂ c l, x.event w₁ = some (.lockWait c l) → x.event w₂ = some (.lockWait c l) → Hb x w₁ w₂ →
+    x.CrashBetween w₁ w₂ ∨ ∃ a r, x.event a = some (.lockAcquire c l r) ∧ Hb x w₁ a ∧ Hb x a w₂
+
+end Gabbro.Core.Axiomatic

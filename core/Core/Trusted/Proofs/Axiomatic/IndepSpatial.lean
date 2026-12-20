@@ -4,6 +4,7 @@ public import Core.Trusted.Proofs.Axiomatic.NoRf
 public import Core.Trusted.Proofs.Axiomatic.IndepB.IndepBBase
 import Init.Omega
 import Mathlib.Tactic.IntervalCases
+public import Core.Trusted.Proofs.Axiomatic.Extra.Defs
 
 /-
   Independence of guarantee 1 of machine B (`NonVacuous.GuaranteeList`): spatial
@@ -67,7 +68,7 @@ theorem xSpatial_noSw : ∀ i j, ¬ Sw xSpatial i j := by
     ⟨_, ⟨_, _, _, _, hi, _⟩ | ⟨_, _, _, _, hi, _⟩⟩ | ⟨_, _, _, _, _, _, hi, hj, _, _, _, _⟩ |
     ⟨_, _, _, _, hi, _, _, _, _, _⟩ |
     ⟨_, _, _, _, _, _, _, hi, _, _, _, _, _⟩ |
-    ⟨_, _, _, _, _, _, hi, _, _, _, _, _⟩
+    ⟨_, _, _, _, _, _, hi, _, _, _, _, _⟩ | ⟨_, _, _, hp, -⟩
   · obtain ⟨hr1, _, _⟩ := hw2
     have hc := xSpatial_cases i _ hi
     rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨rfl, he⟩
@@ -96,6 +97,8 @@ theorem xSpatial_noSw : ∀ i j, ¬ Sw xSpatial i j := by
     rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
   · have hc := xSpatial_cases _ _ hi
     rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
+  · have hc := xSpatial_cases i _ hp.1
+    rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
 
 /-- Happens-before of the spatial run goes forward. -/
 theorem xSpatial_hb : ∀ a b, Hb xSpatial a b → a < b := ofList_hb_lt xSpatial_noSw
@@ -113,13 +116,18 @@ theorem xSpatial_noEnds : ∀ f base gen, ¬ xSpatial.Ends f base gen := by
   rcases hE with ⟨c, h, d, _, heq, _, _⟩ | ⟨c, h, heq, _, _⟩ | ⟨c, h, heq, _, _⟩ <;>
     rcases xSpatial_mem_cases (xSpatial_mem_of heq) with h | h | h <;> cases h
 
-/-- The spatial run loses the protected handle nowhere: only its protection mentions a handle, and it names the
-    unprotected one. -/
-theorem xSpatial_noLoses : ∀ l, ¬ xSpatial.Loses 0 hSread l := by
-  intro l hL
+/-- The spatial run loses the protected handle at no event but its protection: a protect of the same cell
+    (same base and generation) loses the read-only copy too, and the protection is event `1`. -/
+theorem xSpatial_noLoses : ∀ l, l ≠ 1 → ¬ xSpatial.Loses 0 hSread l := by
+  intro l hl hL
   simp only [Execution.Loses] at hL
   rcases hL with ⟨d, a, _, heq⟩ | ⟨d, _, heq⟩ | heq | heq | heq | heq | heq | heq | ⟨_, _, heq⟩ | ⟨d, heq⟩ <;>
     rcases xSpatial_mem_cases (xSpatial_mem_of heq) with h | h | h <;> cases h
+  rcases hL with ⟨d, a, _, heq⟩ | ⟨d, _, heq⟩ | heq | heq | ⟨_, heq, -, -⟩ | heq | heq | ⟨_, _, heq⟩ | ⟨d, heq⟩
+  · rcases xSpatial_mem_cases (xSpatial_mem_of heq) with h | h | h <;> cases h
+  · rcases xSpatial_cases l _ heq with ⟨-, h⟩ | ⟨h1, -⟩ | ⟨-, h⟩
+    · cases h
+    · exact absurd h1 hl
 
 /-- The spatial run gives the handle by allocation. -/
 theorem xSpatial_gives : xSpatial.Gives 0 hS 0 :=
@@ -141,7 +149,9 @@ theorem xSpatial_po12 : xSpatial.po 1 2 := ⟨by omega, _, _, rfl, rfl, rfl, rfl
 
 /-- The spatial run holds the protected handle at the write. -/
 theorem xSpatial_holdsRead : xSpatial.Holds 0 hSread 2 :=
-  ⟨1, Hb.po xSpatial_po12, xSpatial_givesRead, fun l _ _ => xSpatial_noLoses l⟩
+  ⟨1, Hb.po xSpatial_po12, xSpatial_givesRead, fun l h1 _ => by
+    have hlt1 := xSpatial_hb 1 l h1
+    exact xSpatial_noLoses l (by omega)⟩
 
 /-- The spatial run keeps the cell live at the write. -/
 theorem xSpatial_live2 : xSpatial.LiveAt 2 0 0 :=
@@ -155,7 +165,7 @@ theorem xSpatial_live : xSpatial.LiveAt 1 0 0 :=
 
 /-- The spatial run is temporally safe. -/
 theorem xSpatial_temporal : Temporal xSpatial := by
-  refine ⟨?_, ?_, ?_, ?_, ?_⟩
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩
   · intro i ev c h hi hu
     have hc := xSpatial_cases i _ hi
     rcases hc with ⟨rfl, rfl⟩ | ⟨rfl, he⟩ | ⟨rfl, he⟩
@@ -186,14 +196,21 @@ theorem xSpatial_temporal : Temporal xSpatial := by
         rcases hc with ⟨h, _⟩ | ⟨_, heq2⟩ | ⟨_, heq2⟩
         · exact h
         · cases heq2
-        · cases heq2
       have hb0 : b = 0 := by
         have hc := xSpatial_cases b _ heq'
-        rcases hc with ⟨h, _⟩ | ⟨_, heq2⟩ | ⟨_, heq2⟩
-        · exact h
-        · cases heq2
-        · cases heq2
       exact ha0.trans hb0.symm
+    obtain ⟨c, dur, ly, _, heq⟩ := hca
+    obtain ⟨c', dur', _, _, heq'⟩ := hcb
+    have ha0 : a = 0 := by
+      have hc := xSpatial_cases a _ heq
+      rcases hc with ⟨h, _⟩ | ⟨_, heq2⟩ | ⟨_, heq2⟩
+      · exact h
+      · cases heq2
+    have hb0 : b = 0 := by
+      have hc := xSpatial_cases b _ heq'
+    exact ha0.trans hb0.symm
+  · intro i l w h e hi _
+    rcases xSpatial_cases i _ hi with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
 
 /-- The spatial run is disjoint and race free. -/
 theorem xSpatial_disjointRace : Disjoint xSpatial ∧ RaceFree xSpatial := by
@@ -220,15 +237,22 @@ theorem xSpatial_disjointRace : Disjoint xSpatial ∧ RaceFree xSpatial := by
         rcases hc with ⟨h, _⟩ | ⟨_, heq2⟩ | ⟨_, heq2⟩
         · exact h
         · cases heq2
-        · cases heq2
       have hb0 : b = 0 := by
         have hc := xSpatial_cases b _ heq'
-        rcases hc with ⟨h, _⟩ | ⟨_, heq2⟩ | ⟨_, heq2⟩
-        · exact h
-        · cases heq2
-        · cases heq2
       exact absurd (ha0.trans hb0.symm) hne
   · intro i j h1 e1 a1 d1 h2 e2 a2 d2 hi hj hctx hlo hwr hat
+    obtain ⟨c, dur, _, _, heq⟩ := ha
+    obtain ⟨c', dur', _, _, heq'⟩ := hb
+    have ha0 : a = 0 := by
+      have hc := xSpatial_cases a _ heq
+      rcases hc with ⟨h, _⟩ | ⟨_, heq2⟩ | ⟨_, heq2⟩
+      · exact h
+      · cases heq2
+    have hb0 : b = 0 := by
+      have hc := xSpatial_cases b _ heq'
+    exact absurd (ha0.trans hb0.symm) hne
+  · refine ⟨?_, ?_, ?_⟩
+    intro i j h1 e1 a1 d1 h2 e2 a2 d2 hi hj hctx hlo hwr hat
     have hi1 : i = 2 := by
       have hc := xSpatial_cases i _ hi
       rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨h, _⟩
@@ -248,6 +272,13 @@ theorem xSpatial_disjointRace : Disjoint xSpatial ∧ RaceFree xSpatial := by
     have he12 : e2 = e1 := hi.2.1
     rw [he12] at hctx
     exact (hctx rfl).elim
+
+    · intro i j h e a d l w hh ee _ hdrain _ _ _
+      have hc := xSpatial_cases j _ hdrain
+      rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
+    · intro i j l w hh ee h e a d hdrain _ _ _
+      have hc := xSpatial_cases i _ hdrain
+      rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
 
 /-- The spatial run has no pending effects, leaks or grants. -/
 theorem xSpatial_noEffectLeak : Current xSpatial ∧ NoLeak xSpatial ∧ Confined xSpatial := by
@@ -325,7 +356,7 @@ theorem xSpatial_controlFlow :
 theorem xSpatial_rest :
     CryptoHygiene xSpatial ∧ Erasure xSpatial (fun _ => false) ∧ BudgetsMet xSpatial (fun _ => some 8) := by
   refine ⟨?_, ?_, ?_⟩
-  · refine ⟨?_, ?_, ?_, ?_, CryptoHygiene.wrapClauses_of_noWrap ?_⟩
+  · refine ⟨?_, ?_, ?_, ?_, CryptoHygiene.wrapClauses_of_noWrap ?_ ?_⟩
     · intro i h e a d hi n size owner label purpose hc
       rcases hc with ⟨c, dur, ly, _, heq⟩ | ⟨c, dur, ly, _, _, heq⟩ <;>
         have hcases := xSpatial_cases n _ heq <;>
@@ -351,6 +382,9 @@ theorem xSpatial_rest :
     · intro i c key dest hi
       have hc := xSpatial_cases i _ hi
       rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
+    · intro i hi
+      have hc := xSpatial_cases i _ hi
+      rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
   · refine ⟨fun i c d' hi => ?_, fun i c d' hi => ?_⟩
     all_goals
       have hc := xSpatial_cases i _ hi
@@ -363,7 +397,7 @@ theorem xSpatial_rest :
 /-- The spatial run violates spatial safety: the write goes through a handle without the write right. -/
 theorem xSpatial_viol : ¬ Spatial xSpatial := by
   intro h
-  obtain ⟨hw, _⟩ := h.1 2 hSread eOut none 0 rfl
+  obtain ⟨hw, _⟩ := h.1.1 2 hSread eOut none 0 rfl
   have hcontra := hw rfl
   cases hcontra
 

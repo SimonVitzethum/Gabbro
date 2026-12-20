@@ -2,6 +2,7 @@ module
 
 public import Core.Trusted.Proofs.Axiomatic.NoRf
 public import Core.Trusted.Proofs.Axiomatic.IndepA.IndepACurrent
+public import Core.Trusted.Proofs.Axiomatic.Extra.Defs
 
 /-
   Currency, continued: the remaining single-run guarantees of the stale-answer run and
@@ -15,6 +16,7 @@ namespace Gabbro.Core.Axiomatic
 open Gabbro.Core.Ref
 
 theorem runCurrent_racefree : RaceFree runCurrent := by
+  refine ⟨?_, ?_, ?_⟩
   intro i j h1 e1 a1 d1 h2 e2 a2 d2 hi hj hne _ _ _
   rcases runCurrent_event i _ hi with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩ |
     ⟨rfl, heq⟩ | ⟨rfl, heq⟩
@@ -31,6 +33,12 @@ theorem runCurrent_racefree : RaceFree runCurrent := by
     · cases heq2
     · cases heq2
       exact False.elim (hne rfl)
+  · intro i j h e a d l w hh ee _ hdrain _ _ _
+    rcases runCurrent_event j _ hdrain with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩ |
+      ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
+  · intro i j l w hh ee h e a d hdrain _ _ _
+    rcases runCurrent_event i _ hdrain with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩ |
+      ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
 
 theorem runCurrent_noleak : NoLeak runCurrent := by
   refine ⟨?_, ?_, ?_, ?_, ?_⟩
@@ -102,7 +110,7 @@ theorem runCurrent_nodownflow : NoDownFlow runCurrent := by
     ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
 
 theorem runCurrent_cryptohygiene : CryptoHygiene runCurrent := by
-  refine ⟨?_, ?_, ?_, ?_, CryptoHygiene.wrapClauses_of_noWrap ?_⟩
+  refine ⟨?_, ?_, ?_, ?_, CryptoHygiene.wrapClauses_of_noWrap ?_ ?_⟩
   · intro i h e a d hacc n size owner label purpose hcr
     rcases runCurrent_event i _ hacc with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩ |
       ⟨rfl, heq⟩ | ⟨rfl, heq⟩
@@ -130,6 +138,9 @@ theorem runCurrent_cryptohygiene : CryptoHygiene runCurrent := by
     · rcases runCurrent_event i _ hct with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩ |
         ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
   · intro i c key dest hi
+    rcases runCurrent_event i _ hi with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
+
+  · intro i hi
     rcases runCurrent_event i _ hi with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
 
 theorem runCurrent_erasure : Erasure runCurrent (fun _ => false) := by

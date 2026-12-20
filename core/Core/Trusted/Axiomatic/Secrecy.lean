@@ -6,30 +6,13 @@ public import Core.Trusted.Axiomatic.Liveness
 public import Core.Trusted.Platform.Hardware
 
 /-
-  Noninterference over machine B, for every observer level `ℓ`. The observer at level `ℓ` is all outside parties whose
-  clearance is
-  at most `ℓ`, together. It sees, each with the time at which it happens: every send on a channel up to `ℓ` that is not
-  a declared
-  release (declared for a context and a channel; a merely marked send is seen), every question to the outside, every
-  change to a
-  cell it can read, or to memory it can read later before it is overwritten (a write, a creation, an erasure, the end of
-  its life, a
-  making read-only, a wrap into it, which leaves the cell's words as they are, the wrapped key revealing nothing of the
-  key), every
-  word of such a cell the program reads, and every handle passed to one of its parties. Its contexts in domains of level
-  at most `ℓ`
-  belong to it too: it sees every value and clock they read. It can read a cell when one of its parties holds a handle
-  to it at some
-  event, and every cell when one is unconfined. An observation or input is timed by the wall clock, since every domain
-  may delay
-  every other and an outside party times an arrival by its own clock; a read or clock of a context is timed in its
-  domain.
-  What enters from outside is an answer, a write of an outside party, and a crash or fault of memory; an answer above
-  `ℓ` and a
-  write into a cell above `ℓ` are secret at `ℓ`. A set of executions is noninterferent at `ℓ` when every execution is
-  matched by one
-  whose secrets are all zero, with the same inputs, touches, timed observations and shared cells, as over A.
--/
+  Noninterference over machine B, for every observer level `ℓ` (outside parties of clearance at most `ℓ`
+  plus contexts in domains of level at most `ℓ`, together). It sees, with times: non-release sends up to
+  `ℓ`, questions, changes to cells it can read (incl. later-read memory), words of such cells read by the
+  program, handles passed to its parties, and every value/clock its contexts read. A cell is readable when
+  one of its parties holds a handle to it (live cell, gen matching); timing cells shared with it are seen
+  through co-resident probing. Noninterference: the observations could have happened with every secret
+  (above-`ℓ` label) input zero, including timing. -/
 
 @[expose] public section
 

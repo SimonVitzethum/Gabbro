@@ -58,7 +58,7 @@ theorem xShare_noSw : ∀ i j, ¬ Sw xShare i j := by
     ⟨_, ⟨_, _, _, _, hi, _⟩ | ⟨_, _, _, _, hi, _⟩⟩ | ⟨_, _, _, _, _, _, hi, _, _, _, _, _⟩ |
     ⟨_, _, _, _, hi, _, _, _, _, _⟩ |
     ⟨_, _, _, _, _, _, _, hi, _, _, _, _, _⟩ |
-    ⟨_, c, _, _, _, _, hi, _, _, _, _, _, hcne, -⟩
+    ⟨_, c, _, _, _, _, hi, _, _, _, _, _, hcne, -⟩ | ⟨_, _, _, hp, -⟩
   · have hc := xShare_cases i _ hi
     rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
   · rcases h with ⟨hlt, ⟨_, _, _, _, hi, _, _⟩ | ⟨_, _, _, hi, _⟩ | ⟨_, _, _, _, _, _, hi, _, _⟩ | ⟨_, hi⟩ |
@@ -91,6 +91,8 @@ theorem xShare_noSw : ∀ i j, ¬ Sw xShare i j := by
     · simp only [Ev.share.injEq] at heq
       obtain ⟨rfl, -, -, -⟩ := heq
       exact hcne rfl
+  · have hc := xShare_cases i _ hp.1
+    rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
 
 /-- Happens-before of the share run goes forward. -/
 theorem xShare_hb : ∀ a b, Hb xShare a b → a < b := ofList_hb_lt xShare_noSw
@@ -112,17 +114,20 @@ theorem xShare_noEndsLoses : (∀ f base gen, ¬ xShare.Ends f base gen) ∧
   · intro c h l hL
     simp only [Execution.Loses] at hL
     rcases hL with ⟨d, a, _, heq⟩ | ⟨d, _, heq⟩ | heq | heq | heq | heq | heq | heq | ⟨_, _, heq⟩ | ⟨d, heq⟩ <;>
+    rcases hL with ⟨d, a, _, heq⟩ | ⟨d, _, heq⟩ | heq | heq | ⟨_, heq, -, -⟩ | heq | heq | ⟨_, _, heq⟩ | ⟨d, heq⟩ <;>
       rcases xShare_mem_cases (xShare_mem_of heq) with h | h <;> cases h
 
 /-- The share run is spatially safe: it has no access. -/
 theorem xShare_spatial : Spatial xShare := by
-  refine ⟨?_, spatialCompare_ofList _ _ rfl⟩
+  refine ⟨⟨?_, ?_⟩, spatialCompare_ofList _ _ rfl⟩
   intro i h e a d hi
   rcases xShare_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
+  · intro i h e hi
+    rcases xShare_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
 
 /-- The share run is temporally safe: it uses no handle, ends no cell and creates one. -/
 theorem xShare_temporal : Temporal xShare := by
-  refine ⟨?_, ?_, ?_, ?_, ?_⟩
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩
   · intro i ev c h hi hu
     rcases xShare_cases i _ hi with ⟨_, rfl⟩ | ⟨_, rfl⟩
     · exact (hu : False).elim
@@ -143,9 +148,18 @@ theorem xShare_temporal : Temporal xShare := by
         · cases heq2
       have hb0 : b = 0 := by
         rcases xShare_cases b _ heq' with ⟨h, _⟩ | ⟨_, heq2⟩
-        · exact h
-        · cases heq2
       exact ha0.trans hb0.symm
+    obtain ⟨c, dur, _, _, heq⟩ := hca
+    obtain ⟨c', dur', _, _, heq'⟩ := hcb
+    have ha0 : a = 0 := by
+      rcases xShare_cases a _ heq with ⟨h, _⟩ | ⟨_, heq2⟩
+      · exact h
+      · cases heq2
+    have hb0 : b = 0 := by
+      rcases xShare_cases b _ heq' with ⟨h, _⟩ | ⟨_, heq2⟩
+    exact ha0.trans hb0.symm
+  · intro i l w h e hi _
+    rcases xShare_cases i _ hi with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
 
 /-- The share run is disjoint and race free. -/
 theorem xShare_disjointRace : Disjoint xShare ∧ RaceFree xShare := by
@@ -171,11 +185,24 @@ theorem xShare_disjointRace : Disjoint xShare ∧ RaceFree xShare := by
         · cases heq2
       have hb0 : b = 0 := by
         rcases xShare_cases b _ heq' with ⟨h, _⟩ | ⟨_, heq2⟩
-        · exact h
-        · cases heq2
       exact absurd (ha0.trans hb0.symm) hne
   · intro i j h1 e1 a1 d1 h2 e2 a2 d2 hi
+    obtain ⟨c, dur, _, _, heq⟩ := ha
+    obtain ⟨c', dur', _, _, heq'⟩ := hb
+    have ha0 : a = 0 := by
+      rcases xShare_cases a _ heq with ⟨h, _⟩ | ⟨_, heq2⟩
+      · exact h
+      · cases heq2
+    have hb0 : b = 0 := by
+      rcases xShare_cases b _ heq' with ⟨h, _⟩ | ⟨_, heq2⟩
+    exact absurd (ha0.trans hb0.symm) hne
+  · refine ⟨?_, ?_, ?_⟩
+    intro i j h1 e1 a1 d1 h2 e2 a2 d2 hi
     rcases xShare_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
+    · intro i j h e a d l w hh ee _ hdrain _ _ _
+      rcases xShare_cases j _ hdrain with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
+    · intro i j l w hh ee h e a d hdrain _ _ _
+      rcases xShare_cases i _ hdrain with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
 
 /-- The share run has no pending effects, leaks or grants. -/
 theorem xShare_noEffectLeak : Current xShare ∧ NoLeak xShare ∧ Confined xShare := by
@@ -230,7 +257,7 @@ theorem xShare_controlFlow :
 
 /-- The share run keeps cryptographic hygiene, secrets and budgets. -/
 theorem xShare_rest : CryptoHygiene xShare ∧ Erasure xShare (fun _ => false) ∧ BudgetsMet xShare (fun _ => some 0) := by
-  refine ⟨⟨?_, ?_, ?_, ?_, CryptoHygiene.wrapClauses_of_noWrap ?_⟩, ?_, ?_⟩
+  refine ⟨⟨?_, ?_, ?_, ?_, CryptoHygiene.wrapClauses_of_noWrap ?_ ?_⟩, ?_, ?_⟩
   · intro i h e a d hi
     rcases xShare_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
   · intro i c key nonce purpose algo d nf hi
@@ -242,6 +269,8 @@ theorem xShare_rest : CryptoHygiene xShare ∧ Erasure xShare (fun _ => false) �
     · rcases xShare_cases i _ hct with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
     · rcases xShare_cases i _ hct with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
   · intro i c key dest hi
+    rcases xShare_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
+  · intro i hi
     rcases xShare_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
   · refine ⟨fun i c d' hi => ?_, fun i c d' hi => ?_⟩
     all_goals

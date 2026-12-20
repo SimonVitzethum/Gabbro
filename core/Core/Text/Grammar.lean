@@ -1,6 +1,6 @@
 module
 
-public import Core.Trusted.Decl.Lexed
+public import Core.Staged.Decl.Lexed
 public import Core.Trusted.Proofs.Decl.Lexed
 
 @[expose] public section

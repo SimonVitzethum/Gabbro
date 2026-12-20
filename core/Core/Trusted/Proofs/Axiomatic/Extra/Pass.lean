@@ -51,7 +51,7 @@ theorem xGr_noSw : ∀ i j, ¬ Sw xGr i j := by
     ⟨_, ⟨_, _, _, _, hi, _⟩ | ⟨_, _, _, _, hi, _⟩⟩ | ⟨_, _, _, _, _, _, hi, _, _, _, _, _⟩ |
     ⟨_, _, _, _, hi, _, _, _, _, _⟩ |
     ⟨_, _, _, _, _, _, _, hi, hj, _, _, _, _, _⟩ |
-    ⟨_, _, _, _, _, _, hi, _, _, _, _, _⟩
+    ⟨_, _, _, _, _, _, hi, _, _, _, _, _⟩ | ⟨_, _, _, hp, -⟩
   · rcases xGr_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
   · rcases hh with ⟨_, _, _, _, hi, hj, _⟩ | ⟨_, _, _, hi, hj⟩ | ⟨_, _, _, _, _, _, hi, hj, _⟩ | ⟨⟨_, hi⟩, hj⟩ |
       ⟨_, _, _, _, _, hi, hj, _⟩ | ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, hi, _⟩ | ⟨_, _, _, hi, hj, _⟩ |
@@ -71,6 +71,7 @@ theorem xGr_noSw : ∀ i j, ¬ Sw xGr i j := by
   · rcases xGr_cases _ _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
   · rcases xGr_cases j _ hj with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
   · rcases xGr_cases _ _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
+  · rcases xGr_cases i _ hp.1 with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
 
 /-- Happens-before of the grant run goes forward. -/
 theorem xGr_hb : ∀ a b, Hb xGr a b → a < b := ofList_hb_lt xGr_noSw
@@ -90,13 +91,15 @@ theorem xGr_noEnds : ∀ f base gen, ¬ xGr.Ends f base gen := by
 
 /-- The grant run is spatially safe: it has no access. -/
 theorem xGr_spatial : Spatial xGr := by
-  refine ⟨?_, spatialCompare_ofList _ _ rfl⟩
+  refine ⟨⟨?_, ?_⟩, spatialCompare_ofList _ _ rfl⟩
   intro i h e a d hi
   rcases xGr_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
+  · intro i h e hi
+    rcases xGr_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
 
 /-- The grant run is temporally safe: it uses no handle, ends no cell and creates one. -/
 theorem xGr_temporal : Temporal xGr := by
-  refine ⟨?_, ?_, ?_, ?_, ?_⟩
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩
   · intro i ev c h hi hu
     rcases xGr_cases i _ hi with ⟨_, rfl⟩ | ⟨_, rfl⟩
     · exact (hu : False).elim
@@ -121,7 +124,11 @@ theorem xGr_temporal : Temporal xGr := by
         · cases heq2
       exact ha0.trans hb0.symm
 
+  · intro i l w h e hi _
+    rcases xGr_cases i _ hi with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
+
 /-- The grant run is disjoint and race free. -/
+
 theorem xGr_disjointRace : Disjoint xGr ∧ RaceFree xGr := by
   have hsize : ∀ a b s g o l k p, xGr.Created a b s g o l k p →
       0 < s ∧ b + s ≤ 2 ^ 64 := by
@@ -145,11 +152,24 @@ theorem xGr_disjointRace : Disjoint xGr ∧ RaceFree xGr := by
         · cases heq2
       have hb0 : b = 0 := by
         rcases xGr_cases b _ heq' with ⟨h, _⟩ | ⟨_, heq2⟩
-        · exact h
-        · cases heq2
       exact absurd (ha0.trans hb0.symm) hne
   · intro i j h1 e1 a1 d1 h2 e2 a2 d2 hi
+    obtain ⟨c, dur, _, _, heq⟩ := ha
+    obtain ⟨c', dur', _, _, heq'⟩ := hb
+    have ha0 : a = 0 := by
+      rcases xGr_cases a _ heq with ⟨h, _⟩ | ⟨_, heq2⟩
+      · exact h
+      · cases heq2
+    have hb0 : b = 0 := by
+      rcases xGr_cases b _ heq' with ⟨h, _⟩ | ⟨_, heq2⟩
+    exact absurd (ha0.trans hb0.symm) hne
+  · refine ⟨?_, ?_, ?_⟩
+    intro i j h1 e1 a1 d1 h2 e2 a2 d2 hi
     rcases xGr_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
+    · intro i j h e a d l w hh ee _ hdrain _ _ _
+      rcases xGr_cases j _ hdrain with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
+    · intro i j l w hh ee h e a d hdrain _ _ _
+      rcases xGr_cases i _ hdrain with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
 
 /-- The grant run has no pending effects, leaks or grants. -/
 theorem xGr_noEffectLeak : Current xGr ∧ NoLeak xGr ∧ Confined xGr := by
@@ -211,7 +231,7 @@ theorem xGr_controlFlow :
 
 /-- The grant run keeps cryptographic hygiene, secrets and budgets. -/
 theorem xGr_rest : CryptoHygiene xGr ∧ (∀ o : Gabbro.Core.Ref.Ctx → Bool, Erasure xGr o) ∧ BudgetsMet xGr (fun _ => some 0) := by
-  refine ⟨⟨?_, ?_, ?_, ?_, CryptoHygiene.wrapClauses_of_noWrap ?_⟩, ?_, ?_⟩
+  refine ⟨⟨?_, ?_, ?_, ?_, CryptoHygiene.wrapClauses_of_noWrap ?_ ?_⟩, ?_, ?_⟩
   · intro i h e a d hi
     rcases xGr_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
   · intro i c key nonce purpose algo d nf hi
@@ -223,6 +243,8 @@ theorem xGr_rest : CryptoHygiene xGr ∧ (∀ o : Gabbro.Core.Ref.Ctx → Bool, 
     · rcases xGr_cases i _ hct with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
     · rcases xGr_cases i _ hct with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
   · intro i c key dest hi
+    rcases xGr_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
+  · intro i hi
     rcases xGr_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
   · intro o
     refine ⟨fun i c d' hi => ?_, fun i c d' hi => ?_⟩ <;>
@@ -296,6 +318,8 @@ theorem indepGrant : (∀ j, j < bLegCount → j ≠ 22 → (bFullList xGr PGran
   refine ⟨bFull_of (fun j hj _ => xGr_guarantees j hj) extraGrant, fun h => ?_⟩
   have h' : OutsideCleared xGr PGrant.hw (fun c => decide (c = 3)) (fun _ => 0) := h
   have := (h'.1 1 0 3 hGr (Or.inl ⟨none, 0, rfl⟩) rfl).2.1 1 (Or.inl ⟨0, 1, 0, .data, 0, CellState.live, Or.inl ⟨0, 0, _, _, rfl⟩, rfl, (by decide)⟩)
+  have := (h'.1 1 0 3 hGr (Or.inl ⟨none, 0, rfl⟩) rfl).2.1 1
+    (Or.inl ⟨0, 1, 0, .data, 0, CellState.live, Nat.succ_pos 0, ⟨0, 0, _, _, rfl⟩, rfl, (by decide)⟩)
   exact absurd this (by decide)
 
 end Gabbro.Core.Axiomatic

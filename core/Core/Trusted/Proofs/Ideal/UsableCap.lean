@@ -1,6 +1,6 @@
 module
 
-public import Core.Trusted.Platform.IdealA
+public import Core.Staged.Platform.IdealA
 
 /-
   The premise of `RefinesIdealA` comes from the memory-safety leg: a step that keeps
@@ -19,7 +19,7 @@ namespace Gabbro.Core.Ref
 theorem usableCapStep_of_memorySafeAt {u : CSys} {l : Option (CEv × Bool)}
     (h : ∀ (c : Ctx) (r : Option Step) (vis : Bool) (d cell w : Nat) (rd b : Bool) (st : Step),
       l = some (.act c r vis d cell w rd, b) → r = some st → memorySafeAt u.ref st) :
-    UsableCapStep u l := by
+    UsableCapAt u l := by
   intro c r vis d cell w rd b hl
   refine ⟨?_, ?_⟩
   · intro cap ev a du hr
