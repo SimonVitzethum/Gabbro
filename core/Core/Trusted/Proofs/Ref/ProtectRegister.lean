@@ -1,8 +1,10 @@
 module
 
 public import Core.Trusted.Properties
+public import Core.Trusted.Code
 public import Core.Trusted.Axiomatic.Memory
 public import Core.Trusted.Axiomatic.OfEvents
+public import Core.Trusted.Axiomatic.Thread
 
 @[expose] public section
 
