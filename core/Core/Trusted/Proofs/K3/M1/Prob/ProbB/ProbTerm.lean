@@ -207,7 +207,7 @@ theorem probB_ends_zero_eq_one {E : Execution → Prop} {decl : Decl}
   classical
   have hstep : StepsWithoutEndB E decl.outside dom0 0 0 (beforeHwB ([] : List Execution)) := by
     refine ⟨Or.inl (Nat.zero_le _), ?_⟩
-    intro i hi
+    intro i shp hi
     simp only [beforeHwB, List.takeWhile_nil, lastExec, List.getLast?_nil,
       Option.getD_none, Execution.ofList, List.getElem?_nil] at hi
     cases hi

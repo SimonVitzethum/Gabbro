@@ -256,7 +256,7 @@ theorem thread_term_ask_separated {C : Code}
           simp only [hpask, reduceCtorEq] at h
     have hcrlt : ∀ p ∈ rest, k < p.1 :=
       (List.pairwise_cons.mp hpair2).1
-    have hmemcr : (k, .crash) ∈ (i, .endCtx 0 shp) :: (evs ++ (k, .crash) :: rest) :=
+    have hmemcr : (k, .crash) ∈ (i, .endCtx 0 (TCtl.atJoin C.joinAt t).ctlLab) :: (evs ++ (k, .crash) :: rest) :=
       List.mem_cons_of_mem _ (List.mem_append_right _ List.mem_cons_self)
     refine ⟨fun p hp hpask => ?_, fun p hp q hq hpask hqask => ?_⟩
     · rcases List.mem_cons.mp hp with rfl | hp
