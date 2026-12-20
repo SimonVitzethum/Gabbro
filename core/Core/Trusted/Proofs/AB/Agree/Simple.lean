@@ -142,7 +142,7 @@ theorem agree_typed {dom : Ctx → Domain} {run : Run} (h : MemorySafe (State.em
       obtain ⟨_, ⟨_, cell, hcell, _, hgen⟩, _, cell', hcell', hlo, hhi, _, hly, hexec, hfit⟩ := hms
       rw [hcell] at hcell'
       cases hcell'
-      obtain ⟨n, c', du, shp', hnlt, hev⟩ := cells_created_kind dom run i (Nat.le_of_lt hk) via.loc cell hcell
+      obtain ⟨n, c', du, shp', hnlt, hev⟩ := cells_created_kind dom run hres i (Nat.le_of_lt hk) via.loc cell hcell
       have hposw : ∀ off ty w, off < cell.size → cell.layout off = some (ty, w) → 0 < w := by
         obtain ⟨hnl, hsn⟩ := reading_at hev
         have hmsn := allSteps_at h hnl
@@ -188,7 +188,7 @@ theorem agree_typed {dom : Ctx → Domain} {run : Run} (h : MemorySafe (State.em
     rw [hcell] at hcell'
     cases hcell'
     obtain ⟨n, c', du, shp', hnlt, hev⟩ := cells_created_kind dom run hres i (Nat.le_of_lt hk) via.loc cell hcell
-    have hposw : ∀ off ty w, off < cell.size → cell.layout off = some (ty, w) → 0 < w ∧ off + w ≤ cell.size := by
+    have hposw : ∀ off ty w, off < cell.size → cell.layout off = some (ty, w) → 0 < w := by
       obtain ⟨hnl, hsn⟩ := reading_at hev
       have hmsn := allSteps_at h hnl
       revert hsn hmsn
@@ -276,7 +276,7 @@ theorem agree_spatial {dom : Ctx → Domain} {run : Run} (h : MemorySafe (State.
       obtain ⟨_, ⟨_, cell, hcell, _, hgen⟩, hloclt, cell', hcell', hlo, hhi, hwr, _, hexec, hfit⟩ := hms
       rw [hcell] at hcell'
       cases hcell'
-      obtain ⟨n, c', du, shp', hnlt, hev⟩ := cells_created_kind dom run i (Nat.le_of_lt hk) via.loc cell hcell
+      obtain ⟨n, c', du, shp', hnlt, hev⟩ := cells_created_kind dom run hres i (Nat.le_of_lt hk) via.loc cell hcell
       have hbdd : via.loc + cell.size ≤ 2 ^ 64 := by
         obtain ⟨hnl, hsn⟩ := reading_at hev
         have hmsn := allSteps_at h hnl
