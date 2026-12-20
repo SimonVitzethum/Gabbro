@@ -122,7 +122,7 @@ theorem seg_case_ps0 {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
         hrun', hequiv', ?_⟩
       rw [List.filter_append]
       exact hoist_append_left hhoist'
-      · have hn0 : n = 0 := by omega
+    · have hn0 : n = 0 := by omega
         have hv : e.shown (fun _ => false) none s = true := hv_of_form hsend (shown_send s)
         have hmap : (s ++ [e]).map Ev.untimed =
             (s ++ [Ev.send 0 ⟨0, 0, 0⟩ 0 false none]).map Ev.untimed := by
