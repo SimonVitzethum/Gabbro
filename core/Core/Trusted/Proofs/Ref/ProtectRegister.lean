@@ -185,7 +185,7 @@ theorem typedFree_creator_witness :
         all_goals
           cases f with
           | zero =>
-            rw [he0] at hev2
+            rw [he0] at hev
             cases hev
           | succ f =>
             cases f with
