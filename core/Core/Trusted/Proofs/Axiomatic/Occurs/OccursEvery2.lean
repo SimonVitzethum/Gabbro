@@ -35,7 +35,7 @@ theorem xDevW_cases : ∀ i (e : Ev), xDevW.event i = some e →
 theorem xDevW_noSw : ∀ i j, ¬ Sw xDevW i j := by
   intro i j h
   rcases h with ⟨h1, e1, a1, d1, h2, e2, a2, d2, hi, hj, hw1, hw2⟩ | h | ⟨c, c', d, e, _, hi, hj⟩ |
-    ⟨c, c', hi, hj⟩ |
+    ⟨c, c', _, hi, hj, _⟩ |
     ⟨hij, hsub⟩ | ⟨_, _, _, _, _, _, hi, hj, _, _, hij, _, _, _⟩ |
     ⟨_, _, _, _, hi, hj, _, _, hij, _, _, _⟩ |
     ⟨_, _, _, _, _, _, _, hi, hj, _, _, hij, _, _, _⟩ |
@@ -47,7 +47,7 @@ theorem xDevW_noSw : ∀ i j, ¬ Sw xDevW i j := by
       rcases xDevW_cases _ _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
   · rcases xDevW_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
   · rcases xDevW_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
-  · rcases hsub with ⟨_, _, _, _, hi, _⟩ | ⟨_, _, _, _, hi, _⟩ <;>
+  · rcases hsub with ⟨_, _, _, _, _, hi, _⟩ | ⟨_, _, _, _, _, hi, _⟩ <;>
       rcases xDevW_cases _ _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
   · rcases xDevW_cases j _ hj with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
   · rcases xDevW_cases j _ hj with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq

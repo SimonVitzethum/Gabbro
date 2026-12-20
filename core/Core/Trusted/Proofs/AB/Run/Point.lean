@@ -185,6 +185,11 @@ theorem shapeLab_after_take {dom : Ctx → Domain} {run : Run} :
         joinLabel ((Execution.ofList (readRun (State.empty dom dR) [] run) dom dR).shapeAt τ) shp
       rw [ih (by omega)]
       rfl
+    | protect c via shp =>
+      show ((State.empty dom dR).after (run.take τ)).shapeLab ||| shp =
+        joinLabel ((Execution.ofList (readRun (State.empty dom dR) [] run) dom dR).shapeAt τ) shp
+      rw [ih (by omega)]
+      rfl
     | _ =>
       exact ih (by omega)
 
