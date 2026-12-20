@@ -327,11 +327,11 @@ theorem k3m1_ends_probGuarantees {M : CodeModel} (hE : M.elaborate = elaborateTe
       exact hmem
     have hBhInit : endsBh h (M.init p_ends) [] = 1 / 2 := by
       have hinv0 := invEnds_init hE
-      have hpc0 : ((M.init p_ends).ctl 0).pc = 6 := by
+      have hpc0 : ((M.init p_ends).ctl 0).pc = pEndsD.length := by
         have h1 : (M.init p_ends).ctl 0 = Ctl.init (elaborateText p_ends) 0 := by
           simp only [CodeModel.init, ends_code_eq hE, codeInit]
         rw [h1]
-        show (Ctl.init (elaborateText p_ends) 0).pc = 6
+        show (Ctl.init (elaborateText p_ends) 0).pc = pEndsD.length
         simp only [Ctl.init, ends_entry_elab]
       have hend0 : (M.init p_ends).ref.ended 0 = false := by
         obtain ⟨-, -, -, -, -, hphase0⟩ := hinv0
