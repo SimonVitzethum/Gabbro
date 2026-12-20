@@ -50,7 +50,8 @@ theorem hb_append_iff_gen {y : Execution} (hWF : y.WellFormed)
         ⟨hh1, e1, a1, d1, c, h2, hiEv, hjEv, hbase, hgen, hlt, hncrash, hctxne, hnospawn⟩ |
         ⟨hh1, e1, c, h2, hiEv, hjEv, hbase, hgen, hlt, hncrash, hctxne, hnospawn⟩ |
         ⟨hh1, cg, ddg, ag, shpg, cg', h2, hiEv, hjEv, hbase, hgen, hlt, hncrash, hctxne, hnospawn⟩ |
-        ⟨hh1, csh, ddsh, shpsh, csh', h2, hiEv, hjEv, hbase, hgen, hlt, hncrash, hctxne, hnospawn⟩
+        ⟨hh1, csh, ddsh, shpsh, csh', h2, hiEv, hjEv, hbase, hgen, hlt, hncrash, hctxne, hnospawn⟩ |
+        hdrain
       · refine Hb.sw (Or.inl ⟨hh1, e1, a1, d1, hh2, e2, a2, d2, ?_, ?_, hw1, hr1, ha1, hrf,
           hloc, hlt⟩)
         · rw [hevZ a hi]; exact hiEv
@@ -105,6 +106,21 @@ theorem hb_append_iff_gen {y : Execution} (hWF : y.WellFormed)
         · exact hctxne
         · rintro ⟨s, c0, d0, hsb, hsp⟩
           exact hnospawn ⟨s, c0, d0, hsb, by rw [← hevZ s (by omega)]; exact hsp⟩
+      · obtain ⟨hh, ee, ll, hnew, hdrainEq⟩ := hdrain
+        refine Hb.sw (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
+          ⟨hh, ee, ll, ?_, ?_⟩))))))))
+        · exact ⟨by rw [← hevZ a hi]; exact hnew.1, hnew.2.1, hnew.2.2.1, hnew.2.2.2.1,
+            fun w' h' e' hw1 hw2 hev hw3 hl =>
+              hnew.2.2.2.2.1 w' h' e' hw1 hw2
+                (by rw [← hevZ w' (show w' < y.size by omega)]; exact hev) hw3 hl,
+            fun k hk1 hk2 hev =>
+              hnew.2.2.2.2.2.1 k hk1 hk2
+                (by rw [← hevZ k (show k < y.size by omega)]; exact hev),
+            fun k hk1 hk2 hev =>
+              hnew.2.2.2.2.2.2 k hk1 hk2
+                (by rw [← hevZ k (show k < y.size by omega)]; exact hev)⟩
+        · rw [← hevZ b hj]
+          exact hdrainEq
     | @trans a b c h1 h2 ih1 ih2 =>
       refine Hb.trans (ih1 hi ?_) (ih2 ?_ hj)
       · have hbc := hWF.hbForward _ _ h2
@@ -123,7 +139,8 @@ theorem hb_append_iff_gen {y : Execution} (hWF : y.WellFormed)
         ⟨hh1, e1, a1, d1, c, h2, hiEv, hjEv, hbase, hgen, hlt, hncrash, hctxne, hnospawn⟩ |
         ⟨hh1, e1, c, h2, hiEv, hjEv, hbase, hgen, hlt, hncrash, hctxne, hnospawn⟩ |
         ⟨hh1, cg, ddg, ag, shpg, cg', h2, hiEv, hjEv, hbase, hgen, hlt, hncrash, hctxne, hnospawn⟩ |
-        ⟨hh1, csh, ddsh, shpsh, csh', h2, hiEv, hjEv, hbase, hgen, hlt, hncrash, hctxne, hnospawn⟩
+        ⟨hh1, csh, ddsh, shpsh, csh', h2, hiEv, hjEv, hbase, hgen, hlt, hncrash, hctxne, hnospawn⟩ |
+        hdrain
       · refine Hb.sw (Or.inl ⟨hh1, e1, a1, d1, hh2, e2, a2, d2, ?_, ?_, hw1, hr1, ha1, hrf,
           hloc, hlt⟩)
         · rw [← hevZ a hi]; exact hiEv
@@ -178,6 +195,21 @@ theorem hb_append_iff_gen {y : Execution} (hWF : y.WellFormed)
         · exact hctxne
         · rintro ⟨s, c0, d0, hsb, hsp⟩
           exact hnospawn ⟨s, c0, d0, hsb, by rw [hevZ s (by omega)]; exact hsp⟩
+      · obtain ⟨hh, ee, ll, hnew, hdrainEq⟩ := hdrain
+        refine Hb.sw (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
+          ⟨hh, ee, ll, ?_, ?_⟩))))))))
+        · exact ⟨by rw [hevZ a hi]; exact hnew.1, hnew.2.1, hnew.2.2.1, hnew.2.2.2.1,
+            fun w' h' e' hw1 hw2 hev hw3 hl =>
+              hnew.2.2.2.2.1 w' h' e' hw1 hw2
+                (by rw [hevZ w' (show w' < y.size by omega)]; exact hev) hw3 hl,
+            fun k hk1 hk2 hev =>
+              hnew.2.2.2.2.2.1 k hk1 hk2
+                (by rw [hevZ k (show k < y.size by omega)]; exact hev),
+            fun k hk1 hk2 hev =>
+              hnew.2.2.2.2.2.2 k hk1 hk2
+                (by rw [hevZ k (show k < y.size by omega)]; exact hev)⟩
+        · rw [hevZ b hj]
+          exact hdrainEq
     | @trans a b c h1 h2 ih1 ih2 =>
       have hbc := (ofList_wellFormed_any (evs := evList y ++ tail) (dom := dom0)
         (dur := dur)).hbForward _ _ h2
