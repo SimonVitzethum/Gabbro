@@ -50,7 +50,8 @@ theorem dmaStale_step :
       rw [h] at hcell
       exact (Option.some.inj hcell).symm
     rw [hcell0] at hgen
-    exact absurd hgen (by decide)
+    change (1 : Nat) = 2 at hgen
+    cases hgen
   · show (7 : Nat) < 2 ^ 64
     omega
 
