@@ -143,8 +143,11 @@ theorem readStep_ne_ask {s : State} {evs : List Ev} {st : Step}
 theorem readStep_ne_recv {s : State} {evs : List Ev} {st : Step}
     (hst : ∀ c' (m : Msg), st ≠ .recv c' m) : ∀ c' (m : Msg), readStep s evs st ≠ .recv c' (toMessage m) := by
   intro c' m heq
-  cases st <;> simp only [readStep] at heq <;> cases heq
-  exact (hst _ _) rfl
+  cases st with
+  | recv c0 m0 => exact (hst c0 m0) rfl
+  | _ =>
+    simp only [readStep] at heq
+    cases heq
 
 /-- The ask count does not change over a step that is not an ask, when no crash enters
 between the endpoints. -/
