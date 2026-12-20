@@ -52,7 +52,8 @@ theorem pSessC_declSess : (∀ c, (Decl.ofText p_sessC).outside c = false) ∧
   refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_,
     ?_, ?_, ?_, ?_, ?_, ?_⟩ <;>
     simp only [Decl.ofText, hdl, domainsOfText, labelOfText, durableOfText, pSessCD, m1RowDecls_eq,
-      List.cons_append, List.nil_append, List.foldl_cons, List.foldl_nil, List.any_cons, List.any_nil, List.all_cons, List.all_nil,
+      List.cons_append, List.nil_append, List.foldl_cons, List.foldl_nil, List.any_cons,
+      List.any_nil, List.all_cons, List.all_nil,
       List.filterMap_cons, List.filterMap_nil, Bool.false_or, Bool.or_false, Bool.false_eq_true,
       ite_false] <;>
     first
