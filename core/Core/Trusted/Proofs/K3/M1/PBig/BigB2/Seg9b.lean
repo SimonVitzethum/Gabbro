@@ -241,7 +241,7 @@ theorem obl_o80 {M : CodeModel} (hM : M.elaborate = elaborateText)
   · intro e t' v tc cell w hem hv
     cases hem
 
-/-- Obligation at `pBigBase + 81`: `jump (pBigBase + 87)`. -/
+/-- Obligation at `pBigBase + 81`: `jump (pBigBase + 86)`. -/
 theorem obl_j81 {M : CodeModel} (hM : M.elaborate = elaborateText)
     {x : Execution} {hw : Hw} {hashf : Nat → Nat → Nat} {dur : Instr → Nat}
     {c : Ctx} {n i : Nat} {t : TCtl}
@@ -249,11 +249,11 @@ theorem obl_j81 {M : CodeModel} (hM : M.elaborate = elaborateText)
     (hrecv0 : ∀ j c0 m, x.event j = some (.recv c0 m) → m.label = 0 ∧ m.payload < 2 ^ 64)
     (hpw0 : hw.pageWords ≠ 0) (hshapei : x.shapeAt i = 0)
     (ht : BInv (M.code p_big) PBigPcFacts t) (hpc : t.pc = pBigBase + 81)
-    (hins : (M.code p_big).instr t.pc = some (.jump (pBigBase + 87))) :
+    (hins : (M.code p_big).instr t.pc = some (.jump (pBigBase + 86))) :
     SilentObl (M.code p_big) PBigPcFacts (x := x) (hashf := hashf) (c := c) (n := n)
-      t (.jump (pBigBase + 87)) ∧
+      t (.jump (pBigBase + 86)) ∧
     EmitObl (M.code p_big) PBigPcFacts (AllowedBEvBig hw.pageWords)
-      (x := x) (hw := hw) (dur := dur) (c := c) (i := i) t (.jump (pBigBase + 87)) := by
+      (x := x) (hw := hw) (dur := dur) (c := c) (i := i) t (.jump (pBigBase + 86)) := by
   obtain ⟨ins0, hins0, hf⟩ := ht
   have htA : PBigPcFacts t.pc (t.atJoin (M.code p_big).joinAt) := pBigPcFacts_atJoin hf
   have htA0 := htA
@@ -263,13 +263,13 @@ theorem obl_j81 {M : CodeModel} (hM : M.elaborate = elaborateText)
   · intro t' hs v tc cell w hv
     cases hs with
     | @jump k0 =>
-      have hsuccpc : ({ { (t.atJoin (M.code p_big).joinAt) with pc := pBigBase + 87 } with
-        owed := some ⟨.jump (pBigBase + 87), v, tc, cell, w, false⟩ } : TCtl).pc =
-        pBigBase + 87 := rfl
+      have hsuccpc : ({ { (t.atJoin (M.code p_big).joinAt) with pc := pBigBase + 86 } with
+        owed := some ⟨.jump (pBigBase + 86), v, tc, cell, w, false⟩ } : TCtl).pc =
+        pBigBase + 86 := rfl
       refine bInv_of_pc_range hM
-        (hsuccpc.symm ▸ (show pBigBase ≤ pBigBase + 87 ∧ pBigBase + 87 ≤ pBigBase + 147 from
-          ⟨by omega, by omega⟩)) (pcFacts_jump_next (k := pBigBase + 87) htA
-        (by show v.pc ≤ pBigBase + 87; omega) ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_)
+        (hsuccpc.symm ▸ (show pBigBase ≤ pBigBase + 86 ∧ pBigBase + 86 ≤ pBigBase + 147 from
+          ⟨by omega, by omega⟩)) (pcFacts_jump_next (k := pBigBase + 86) htA
+        (by show v.pc ≤ pBigBase + 86; omega) ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_)
       · refine ⟨fun h => absurd h (by omega), fun h => hrel6A.2 (by omega)⟩
       · intro h
         exact absurd h (by omega)

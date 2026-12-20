@@ -110,12 +110,12 @@ structure PBigFacts (M : CodeModel) : Prop where
     (pc = pBigBase + 78 ∧ i = .const 0 512) ∨
     (pc = pBigBase + 79 ∧ i = .allocS 1 8 0 0 0 0 (fun _ => some (0, 1)) false) ∨
     (pc = pBigBase + 80 ∧ i = .branch 8 (pBigBase + 82)) ∨
-    (pc = pBigBase + 81 ∧ i = .jump (pBigBase + 87)) ∨
+    (pc = pBigBase + 81 ∧ i = .jump (pBigBase + 86)) ∨
     (pc = pBigBase + 82 ∧ i = .const 2 7) ∨
     (pc = pBigBase + 83 ∧ i = .const 3 0) ∨
     (pc = pBigBase + 84 ∧ i = .store 1 3 2 .sc 0 1 none) ∨
     (pc = pBigBase + 85 ∧ i = .protect 1) ∨
-    (pc = pBigBase + 86 ∧ i = .free 1) ∨
+    (pc = pBigBase + 86 ∧ i = .const 0 512) ∨
     (pc = pBigBase + 87 ∧ i = .allocS 1 8 0 0 0 0 (fun _ => some (0, 1)) false) ∨
     (pc = pBigBase + 88 ∧ i = .branch 8 (pBigBase + 90)) ∨
     (pc = pBigBase + 89 ∧ i = .jump (pBigBase + 94)) ∨
@@ -127,7 +127,7 @@ structure PBigFacts (M : CodeModel) : Prop where
     (pc = pBigBase + 95 ∧ i = .allocP 1 9 3 0 0) ∨
     (pc = pBigBase + 96 ∧ i = .branch 9 (pBigBase + 98)) ∨
     (pc = pBigBase + 97 ∧ i = .jump (pBigBase + 100)) ∨
-    (pc = pBigBase + 98 ∧ i = .free 1) ∨
+    (pc = pBigBase + 98 ∧ i = .const 3 1) ∨
     (pc = pBigBase + 99 ∧ i = .const 3 1) ∨
     (pc = pBigBase + 100 ∧ i = .const 3 1) ∨
     (pc = pBigBase + 101 ∧ i = .allocP 1 9 3 0 0) ∨
