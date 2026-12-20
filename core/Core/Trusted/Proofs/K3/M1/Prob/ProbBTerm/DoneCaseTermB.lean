@@ -111,7 +111,7 @@ theorem thread_done_append_term {M : CodeModel} (hE : M.elaborate = elaborateTex
     ⟨p, ho, -, hpc, hr6, hr3, hr6eq, hr4, hr5, hr2, hmsg1⟩ |
     ⟨p, ho, -, hpc, hr6, hr3, hr4, hr5, hr2, hmsg1⟩ |
     ⟨ho, hpc, hr6, hr3, hr4, hr5, hr2, hmsg1⟩)
-  · -- Idle at the ask, pc = 3.
+  · -- Idle at the ask.
     have hth := thread_append_ask_term (M := M) hL ho (by rw [hpc]; exact pTerm_instr_ask hE)
       hreg0 (hw := h)
     refine ⟨t, [.ask 0 0], Or.inl rfl, ?_, Or.inl ⟨0, rfl⟩, ?_, ?_, hth⟩
@@ -129,7 +129,7 @@ theorem thread_done_append_term {M : CodeModel} (hE : M.elaborate = elaborateTex
       subst he
       cases hcr
   · exact happ ho
-  · -- Idle at the first constant, pc = 4.
+  · -- Idle at the first constant.
     obtain ⟨tickEv, touchEv, hth, -, hTouchEq, hf1, hf2⟩ :=
       thread_append_silent_term (M := M) hL ho (by rw [hpc]; exact pTerm_instr_const4 hE)
         (fun z n => Silent.const 3 0) (hw := h)
@@ -153,7 +153,7 @@ theorem thread_done_append_term {M : CodeModel} (hE : M.elaborate = elaborateTex
         rcases hf2 with hcase | ⟨dd, _rd, hcase⟩ | ⟨cell, w, hcase⟩ | ⟨m, hcase, -, -⟩ |
           hcase <;> simp only [reduceCtorEq] at hcase
   · exact happ ho
-  · -- Idle at the second constant, pc = 5.
+  · -- Idle at the second constant.
     obtain ⟨tickEv, touchEv, hth, -, hTouchEq, hf1, hf2⟩ :=
       thread_append_silent_term (M := M) hL ho (by rw [hpc]; exact pTerm_instr_const5 hE)
         (fun z n => Silent.const 4 10) (hw := h)
@@ -177,7 +177,7 @@ theorem thread_done_append_term {M : CodeModel} (hE : M.elaborate = elaborateTex
         rcases hf2 with hcase | ⟨dd, _rd, hcase⟩ | ⟨cell, w, hcase⟩ | ⟨m, hcase, -, -⟩ |
           hcase <;> simp only [reduceCtorEq] at hcase
   · exact happ ho
-  · -- Idle at the third constant, pc = 6.
+  · -- Idle at the third constant.
     obtain ⟨tickEv, touchEv, hth, -, hTouchEq, hf1, hf2⟩ :=
       thread_append_silent_term (M := M) hL ho (by rw [hpc]; exact pTerm_instr_const6 hE)
         (fun z n => Silent.const 5 1) (hw := h)
