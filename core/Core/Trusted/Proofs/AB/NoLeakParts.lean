@@ -90,6 +90,8 @@ theorem alloc_fate {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (h
           exact Or.inr (Or.inl ⟨a + 1 + d, via, by omega, by omega, by rw [hget, hr]; rfl, hb.symm, hg'.trans hgen⟩)
         · exact Or.inl ⟨cell, hcell, hgen, hlive⟩
       | crash => exact Or.inr (Or.inr ⟨a + 1 + d, by omega, by omega, by rw [hget, hr]⟩)
+      | restore snap =>
+        exact absurd (hr ▸ List.getElem_mem hk) (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic snap)
       | _ =>
         rw [apply_cells_other _ _ rfl]
         exact Or.inl ⟨cell, hcell, hgen, hlive⟩
@@ -130,7 +132,7 @@ theorem created_of_holds {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : R
     exact ⟨a0, size, o, lb, kd, p, hcr, by have := hR.hb _ _ hb; omega⟩
 
 /-- One step leaves the creator of a creation recorded, unless it creates the cell at that base and generation. -/
-theorem apply_creator (s : State) (r : Step) (base g : Nat) :
+theorem apply_creator (s : State) (r : Step) (hr : ∀ snap : Snap, r ≠ .restore snap) (base g : Nat) :
     (Step.apply s r).creator base g = s.creator base g ∨ ∃ c₂ s₂ lb₂ kd₂ p₂ du₂ ly₂ ex₂ shp₂,
       r = .alloc c₂ base s₂ lb₂ kd₂ p₂ du₂ ly₂ ex₂ shp₂ ∧ (s.cells base).elim 0 (fun cell => cell.gen + 1) = g := by
   cases r with
@@ -141,12 +143,14 @@ theorem apply_creator (s : State) (r : Step) (base g : Nat) :
       exact Or.inr ⟨_, _, _, _, _, _, _, _, shp₂, rfl, rfl⟩
     · rw [if_neg h]
       exact Or.inl rfl
+  | restore snap => exact absurd rfl (hr snap)
   | _ => exact Or.inl rfl
 
 /-- After a creation at step `a`, its creator stays recorded for its base and generation, unless a later step
     creates a cell at that base with that generation. -/
 theorem creator_until {s₀ : State} {run : Run} {a : Nat} {c : Ctx} {base size lb : Nat} {kd : Kind} {p du : Nat}
-    {ly : Nat → Option (Nat × Nat)} {ex : Bool} (ha : run[a]? = some (.alloc c base size lb kd p du ly ex shp)) :
+    {ly : Nat → Option (Nat × Nat)} {ex : Bool} (ha : run[a]? = some (.alloc c base size lb kd p du ly ex shp))
+    (hres : ∀ snap : Snap, Step.restore snap ∉ run) :
     ∀ d, a + 1 + d ≤ run.length →
       (s₀.after (run.take (a + 1 + d))).creator base
           (((s₀.after (run.take a)).cells base).elim 0 (fun cell => cell.gen + 1)) = c ∨
@@ -171,7 +175,8 @@ theorem creator_until {s₀ : State} {run : Run} {a : Nat} {c : Ctx} {base size 
     have hkl : a + 1 + d < run.length := by omega
     rcases ih (by omega) with h | ⟨k, c₂, s₂, lb₂, kd₂, p₂, du₂, ly₂, ex₂, shp₂, h1, h2, h3, h4⟩
     · rw [show a + 1 + (d + 1) = a + 1 + d + 1 by omega, after_succ s₀ run hkl]
-      rcases apply_creator (s₀.after (run.take (a + 1 + d))) run[a + 1 + d] base
+      rcases apply_creator (s₀.after (run.take (a + 1 + d))) run[a + 1 + d]
+          (fun snap heq => hres snap (heq ▸ List.getElem_mem hkl)) base
           (((s₀.after (run.take a)).cells base).elim 0 (fun cell => cell.gen + 1)) with h' |
           ⟨c₃, s₃, lb₃, kd₃, p₃, du₃, ly₃, ex₃, shp₃, hr3, hg3⟩
       · exact Or.inl (h'.trans h)
@@ -182,7 +187,7 @@ theorem creator_until {s₀ : State} {run : Run} {a : Nat} {c : Ctx} {base size 
 /-- On a run from an admissible start, the creator field names the allocating context of
     every live cell: the default `0` at unallocated generations never satisfies the
     creator clause of `memorySafeAt .free` for a live cell. -/
-theorem creator_live {s₀ : State} (hs : AdmissibleStart s₀) {run : Run} :
+theorem creator_live {s₀ : State} (hs : AdmissibleStart s₀) {run : Run} (hres : ∀ snap : Snap, Step.restore snap ∉ run) :
     ∀ {i : Nat}, i ≤ run.length → ∀ {loc : Nat} {cell : Cell},
       ((s₀.after (run.take i)).cells loc = some cell) → cell.state = .live →
       ∃ a c' sz lb kd p du ly ex shp, a < i ∧
@@ -212,7 +217,7 @@ theorem creator_live {s₀ : State} (hs : AdmissibleStart s₀) {run : Run} :
           (((s₀.after (run.take i)).cells loc).elim 0 (fun c0 => c0.gen + 1)) then c' else _) = c'
       rw [if_pos ⟨rfl, helim.symm⟩]
     rw [after_succ _ run hnl] at hcell
-    rcases cells_before_of_after hcell hlive with ⟨cell0, hc0, hg0, hl0⟩ |
+    rcases cells_before_of_after (fun snap heq => hres snap (heq ▸ List.getElem_mem hnl)) hcell hlive with ⟨cell0, hc0, hg0, hl0⟩ |
       ⟨c₂, sz, lb, kd, p, du, ly, ex, shp, hr, helim⟩
     · obtain ⟨a, c', sz, lb, kd, p, du, ly, ex, shp, ha, hra, hcr⟩ := ih (by omega) hc0 hl0
       refine ⟨a, c', sz, lb, kd, p, du, ly, ex, shp, by omega, hra, ?_⟩
@@ -335,7 +340,7 @@ theorem noLeak_cell {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (
     refine hleak1 cap hcap cell (by rw [hloc]; exact hcell) (by rw [hgn, hcg, hgen]) ?_ hlive
     have hcr : ((State.empty dom dR).after (run.take i)).creator cap.loc cap.gen = c' := by
       rw [hloc, hgn, hgen]
-      rcases creator_until (s₀ := State.empty dom dR) hra (i - (a + 1)) (by omega) with hc' |
+      rcases creator_until (s₀ := State.empty dom dR) hra (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic) (i - (a + 1)) (by omega) with hc' |
           ⟨k, c₂, s₂, lb₂, kd₂, p₂, du₂, ly₂, ex₂, shp₂, h1, h2, h3, h4⟩
       · rw [show a + 1 + (i - (a + 1)) = i by omega] at hc'
         exact hc'
@@ -429,7 +434,7 @@ theorem noLeak_locks {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} 
         have hb2 : Hb (readX dom dR run) t i :=
           stepHb_read hR (StepHb.po ht2 htr hri hctx.symm rfl hof)
         exact hno t hb1 hb2 htB
-      exact hlock l r' (held_forward hR.guar.lockDiscipline hacq hai' (Nat.le_of_lt hil) hnc hnrel)
+      exact hlock l r' (held_forward hR.guar.lockDiscipline (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic) hacq hai' (Nat.le_of_lt hil) hnc hnrel)
   · have hwi' : w < i := hR.hb _ _ hwi
     have hrw : run[w]? = some (.lockWait c l) := by
       obtain ⟨hk, hs⟩ := reading_at (hw : (readRun (State.empty dom dR) [] run)[w]? = _)
