@@ -249,7 +249,9 @@ theorem allowed_emit {u : CSys} {e : Option CEv} (he : @P0EvForm u e) :
 /-- An outside step at `p0` is a receive of context `0`, a crash, or a write-back: the outside
     parties of `p0` are none, so no outside access, allocation, grant or share stands, and a
     fault is excluded by the hardware. -/
-theorem outsideStep_p0_class {h : Hw} (hf : h.faults = false) {s : State} (hs : P0RefInv s) {r : Step}
+theorem outsideStep_p0_class {h : Hw} (hf : h.faults = false)
+    (hnd : h.noUndeclaredAccess = true) (hrp : h.residentPrivate = true)
+    (hnpo : h.noPhysicalObservation = true) {s : State} (hs : P0RefInv s) {r : Step}
     (hOut : OutsideStep (M0.decl p0) h h.confined h.faults h.crashes s r) :
     (∃ c m, r = .recv c m ∧ c = 0 ∧ m.label = 0 ∧ m.payload < 2 ^ 64) ∨ r = .crash ∨
     ∃ l, r = .writeBack l := by
@@ -269,11 +271,23 @@ theorem outsideStep_p0_class {h : Hw} (hf : h.faults = false) {s : State} (hs : 
   · obtain ⟨c, v, hc, -⟩ := hOut.2
     rw [hpend] at hc
     cases hc
+  · rw [hnd] at hOut
+    cases hOut.1
+  · rw [hnd] at hOut
+    cases hOut.1
+  · cases hOut
+  · rw [hrp] at hOut
+    cases hOut.1
+  · rw [hnpo] at hOut
+    cases hOut.1
+  · cases hOut
 
 /-- Step classification at `p0`: from an invariant state, a step of machine A at `p0` under
     fault-free hardware keeps the invariant, its event is a send, a jump, a receive, a crash,
     a write-back, a transient run or noise, and the reference steps it emits are allowed. -/
 theorem cstep_p0_class {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
+    (hnd : h.noUndeclaredAccess = true) (hrp : h.residentPrivate = true)
+    (hnpo : h.noPhysicalObservation = true) (hnr : h.noRestore = true)
     {u : CSys} (hu : P0Inv u) {e : Option CEv} {v : CSys}
     (hstep : CStep (M0.code p0) (M0.decl p0) h u e v) :
     P0Inv v ∧ @P0EvForm u e ∧ (∀ st ∈ CEv.emit e, AllowedStep st) := by
@@ -294,7 +308,7 @@ theorem cstep_p0_class {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = fals
       · exact p0RefInv_tick href _ _ false
       · refine Or.inr ?_
         simp only [upd, ↓reduceIte]
-        show ((u.ctl 0).atJoin (M0.code p0)).pc + 1 = 5
+        show ((u.ctl 0).atJoin (M0.code p0)).pc + 1 = p0D.length + 1
         rw [haj.1, hpc0]
       · intro c hcne
         simp only [upd, hcne, ↓reduceIte]
@@ -382,21 +396,21 @@ theorem cstep_p0_class {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = fals
             exact haj.2.2.2.2.2.2
         · simp only [upd, hc0', ↓reduceIte]
           exact hctlInv c r
-      · refine Or.inr (Or.inl ⟨h.dur (.jump 4) (u.uarch (h.timingCell (u.ref.dom 0)))
-            (ctlView (u.ctl 0) (.jump 4)), h.timingCell (u.ref.dom 0),
-          h.touch (u.uarch (h.timingCell (u.ref.dom 0))) (.jump 4)
-            (touchOf (u.ctl 0) ({ ((u.ctl 0).atJoin (M0.code p0)) with pc := 4 }) (.jump 4)),
+      · refine Or.inr (Or.inl ⟨h.dur (.jump p0D.length) (u.uarch (h.timingCell (u.ref.dom 0)))
+            (ctlView (u.ctl 0) (.jump p0D.length)), h.timingCell (u.ref.dom 0),
+          h.touch (u.uarch (h.timingCell (u.ref.dom 0))) (.jump p0D.length)
+            (touchOf (u.ctl 0) ({ ((u.ctl 0).atJoin (M0.code p0)) with pc := p0D.length }) (.jump p0D.length)),
           ?_, hpc1⟩)
         simp only [visibleTo, Instr.readsArrival]
       · refine allowed_emit (u := u) ?_
-        refine Or.inr (Or.inl ⟨h.dur (.jump 4) (u.uarch (h.timingCell (u.ref.dom 0)))
-            (ctlView (u.ctl 0) (.jump 4)), h.timingCell (u.ref.dom 0),
-          h.touch (u.uarch (h.timingCell (u.ref.dom 0))) (.jump 4)
-            (touchOf (u.ctl 0) ({ ((u.ctl 0).atJoin (M0.code p0)) with pc := 4 }) (.jump 4)),
+        refine Or.inr (Or.inl ⟨h.dur (.jump p0D.length) (u.uarch (h.timingCell (u.ref.dom 0)))
+            (ctlView (u.ctl 0) (.jump p0D.length)), h.timingCell (u.ref.dom 0),
+          h.touch (u.uarch (h.timingCell (u.ref.dom 0))) (.jump p0D.length)
+            (touchOf (u.ctl 0) ({ ((u.ctl 0).atJoin (M0.code p0)) with pc := p0D.length }) (.jump p0D.length)),
           ?_, hpc1⟩)
         simp only [visibleTo, Instr.readsArrival]
   | env houtStep =>
-    rcases outsideStep_p0_class hf href houtStep with (⟨c, m, rfl, hc0, hl, hp⟩ | rfl | ⟨l, rfl⟩)
+    rcases outsideStep_p0_class hf hnd hrp hnpo href houtStep with (⟨c, m, rfl, hc0, hl, hp⟩ | rfl | ⟨l, rfl⟩)
     · subst hc0
       refine ⟨⟨p0RefInv_recv href hl hp, hpcInv, hpcOther, hctlInv⟩, ?_, ?_⟩
       · refine Or.inr (Or.inr (Or.inl ⟨m, rfl, hl, hp⟩))
@@ -437,11 +451,19 @@ theorem cstep_p0_class {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = fals
   | glitch hfin hcpu hout hstarted hended =>
     rw [hc] at hcpu
     cases hcpu
+  | undSet hfin hno hout hstarted hended hv hn hreg =>
+    rw [hnd] at hno
+    cases hno
+  | restore hno =>
+    rw [hnr] at hno
+    cases hno
 
 /-- Reachable-state classification at `p0` (`a_class`): by induction on the run, the end state
     keeps the invariant, every event of the run is a classified event, and every reference step
     the run emits is allowed. -/
-theorem a_class {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false) :
+theorem a_class {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
+    (hnd : h.noUndeclaredAccess = true) (hrp : h.residentPrivate = true)
+    (hnpo : h.noPhysicalObservation = true) (hnr : h.noRestore = true) :
     ∀ {s : CSys} {es : List (Option CEv)} {u : CSys}, P0Inv s →
     ReachesBy (CStep (M0.code p0) (M0.decl p0) h) s es u →
     P0Inv u ∧ (∀ e ∈ es, ∃ s, @P0EvForm s e) ∧ (∀ st ∈ emitted CEv.emit es, AllowedStep st) := by
@@ -454,7 +476,7 @@ theorem a_class {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false) :
     · intro st hst
       cases hst
   | cons e hstep _ ih =>
-    obtain ⟨hinv, hev, hemit⟩ := cstep_p0_class hf hc hs hstep
+    obtain ⟨hinv, hev, hemit⟩ := cstep_p0_class hf hc hnd hrp hnpo hnr hs hstep
     obtain ⟨ihinv, ihevs, ihsteps⟩ := ih hinv
     refine ⟨ihinv, ?_, ?_⟩
     · intro e' he'
