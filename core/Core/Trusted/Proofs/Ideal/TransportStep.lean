@@ -251,6 +251,25 @@ theorem apply_flushDev_coreEquiv {s s' : State} (h : coreEquivState s s') {c : C
   refine ⟨hcells, hword, hdurable, hheld, hdom, hstartDom, hended, hstarted, helapsed, harchElapsed, hlocks, hlockRank, hacquiredAt, hacquiredDom, hnextTicket, hserving, hticket, hdurRegion, hcreator, hspawner, hreceived, hprompted, hasked, haskedBy, hmarked, hevents, hnonces, hkeysUsed, hkeysOnce, hwritten, hdirty, hsecret, hbypass, hsince, hrevoked, hshared, hforced, hshapeLab, hdevPending, ?_, hcapCtxs⟩
   exact List.Perm.filter _ hdevCache
 
+/-- A protection applied to equivalent states: both held lists map the protected handle to its
+    read-only copy in the protector's list, and both shape labels gain the protection's shape. -/
+theorem apply_protect_coreEquiv {s s' : State} (h : coreEquivState s s') {c : Ctx} {via : Cap} {shp : Label} :
+    coreEquivState ((Step.protect c via shp).apply s) ((Step.protect c via shp).apply s') := by
+  obtain ⟨hcells, hword, hdurable, hheld, hdom, hstartDom, hended, hstarted, helapsed, harchElapsed, hlocks,
+    hlockRank, hacquiredAt, hacquiredDom, hnextTicket, hserving, hticket, hdurRegion, hcreator,
+    hspawner, hreceived, hprompted, hasked, haskedBy, hmarked, hevents, hnonces,
+    hkeysUsed, hkeysOnce, hwritten, hdirty, hsecret, hbypass, hsince, hrevoked, hshared, hforced, hshapeLab, hdevPending, hdevCache, hcapCtxs⟩ := h
+  refine ⟨hcells, hword, hdurable, ?_, hdom, hstartDom, hended, hstarted, helapsed, harchElapsed, hlocks, hlockRank, hacquiredAt, hacquiredDom, hnextTicket, hserving, hticket, hdurRegion, hcreator, hspawner, hreceived, hprompted, hasked, haskedBy, hmarked, hevents, hnonces, hkeysUsed, hkeysOnce, hwritten, hdirty, hsecret, hbypass, hsince, hrevoked, hshared, hforced, ?_, hdevPending, hdevCache, hcapCtxs⟩
+  · funext k
+    by_cases hk : k = c
+    · subst hk
+      simp only [Step.apply, upd, if_pos rfl]
+      rw [hheld]
+    · simp only [Step.apply, upd, hk, if_false]
+      exact congrFun hheld k
+  · dsimp only [Step.apply]
+    rw [hshapeLab]
+
 /-- Application congruence to the canonical form, first half of the step constructors: durations,
     reads-from indices and authorities do not change the core-equivalent result. -/
 theorem apply_canon_a1 {s s' : State} (h : coreEquivState s s') {t : Step}
