@@ -751,7 +751,8 @@ theorem witBStages {t : TCtl} {sh : Shadow Nat} {evs : List (Nat × Ev)} {u : TC
         rfl
       refine ih (Or.inr (Or.inl ⟨rfl, ⟨_, rfl, rfl, rfl⟩, ?_, rfl⟩))
       simp only [ShadowVisits.clearFor, Shadow.step, Instr.flow, Shadow.inAns, Shadow.ctlAns,
-        Shadow.at, hplant, tookB, freeLabB, Instr.memWords, Instr.memAddr]
+        Shadow.at, show nextIndex witBX witBEv0 = 2 from rfl, hplant, tookB, freeLabB,
+        Instr.memWords, Instr.memAddr]
       exact ⟨rfl, rfl, rfl, rfl⟩
     · obtain ⟨p, hp1, -, -⟩ := howed
       rw [hp1] at howed0
@@ -770,7 +771,7 @@ theorem witBStages {t : TCtl} {sh : Shadow Nat} {evs : List (Nat × Ev)} {u : TC
       cases howed0
     · rw [hpc] at hins0
       cases hins0
-  | emit dm0 w0 howed0 hins0 hem _ ih =>
+  | emit dm0 w0 howed0 hins0 hem _ hsub ih =>
     intro hp
     rcases hp with ⟨rfl, rfl, -⟩ | ⟨hpc, howed, -, -⟩ | ⟨hpc, howed, -, -⟩ | ⟨hpc, -, hprops, -⟩ |
       ⟨hpc, howed, -, -⟩ | ⟨hpc, howed, -, -⟩ | ⟨hpc, -, -, -⟩
@@ -797,7 +798,7 @@ theorem witBStages {t : TCtl} {sh : Shadow Nat} {evs : List (Nat × Ev)} {u : TC
       cases howed0
     · rw [hpc] at hins0
       cases hins0
-  | tick ht1 ht2 _ ih =>
+  | tick ht1 ht2 _ hsub ih =>
     intro hp
     rcases hp with ⟨rfl, rfl, -⟩ | ⟨hpc, howed, hprops, rfl⟩ | ⟨hpc, howed, hprops, rfl⟩ |
       ⟨hpc, howed, hprops, rfl⟩ | ⟨hpc, howed, hprops, rfl⟩ | ⟨hpc, howed, hprops, rfl⟩ |
@@ -824,7 +825,7 @@ theorem witBStages {t : TCtl} {sh : Shadow Nat} {evs : List (Nat × Ev)} {u : TC
       cases ht2
     · rw [howed] at ht1
       cases ht1
-  | touch ht1 ht2 ih =>
+  | touch ht1 ht2 hsub ih =>
     intro hp
     rcases hp with ⟨rfl, rfl, -⟩ | ⟨hpc, howed, hprops, rfl⟩ | ⟨hpc, howed, hprops, rfl⟩ |
       ⟨hpc, howed, hprops, rfl⟩ | ⟨hpc, howed, hprops, rfl⟩ | ⟨hpc, howed, hprops, rfl⟩ |
