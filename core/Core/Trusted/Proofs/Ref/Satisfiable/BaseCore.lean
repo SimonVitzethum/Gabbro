@@ -158,7 +158,9 @@ theorem raceFree_of_oneCtx {init : State} {run : Run} {c : Ctx} (h : ∀ r ∈ r
     rw [hb] at he
     exact stepHb_of_oneCtx h hfi hb hi (ofHw_of_capEnded he) rfl
 
-/-- The step creates a cell of at most one word, or creates none. -/
+/-- The step creates a cell of at most one word, or creates none. A `restore` is `false` here (not
+    `true`): it rewinds to an arbitrary earlier state, whose cells need not be small, so excluding it is
+    the stricter, realistic reading of the premise bundle. -/
 def Step.smallCells : Step → Bool
   | .alloc _ base size .. => Nat.ble size 1 && Nat.ble 1 size && Nat.ble (base + size) (2 ^ 64)
   | .restore _ => false

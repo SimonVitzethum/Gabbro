@@ -60,21 +60,16 @@ def deviceQuestionsDisjoint (ps₁ ps₂ : List Nat) : Prop :=
   (paramsOf ps₁).qbase % Nat.gcd (max 1 (paramsOf ps₁).stride) (max 1 (paramsOf ps₂).stride) ≠
     (paramsOf ps₂).qbase % Nat.gcd (max 1 (paramsOf ps₁).stride) (max 1 (paramsOf ps₂).stride)
 
-/-- Well-formed declarations (each clause is a conjunct of the definition below): every header `declare`
-    line listed; no device for context `0` (it would replace it), device context neither outside party nor
-    entry, context `0` no outside party; bounds non-degenerate (ending `0 < p ≤ r`, privacy `0 < r ≤ p`,
-    guessing `p < r` with `0 < k`, share >0; ending-time bound counts ≥1 step — none = no bound, A/B/S alike);
-    random weights sum >0, number ≤ `2 ^ 64` (every draw a word); guessing only of random questions, privacy
-    only of non-random (outside-given answers); no entry names an outside party (code runs outside), no two
-    contexts share an entry line; no item twice (`DeclLine.key`); privacy/guessing answers carry above-lowest
-    label readable by no outside party (lowest-level NI keeps them out of every step's time and co-resident-
-    probed shared cells, each clearance out of that party's read memory — neither measured by privacy);
-    recovery only with positive-size durable region holding every atom's words; asking devices declare queue
-    base explicitly, two asking devices' question progressions disjoint; monitor secure ≠ normal domain; no
-    correctable device parameter (stride/size/width/period) written zero; device base >0; every declared word
-    < `2 ^ 64` (durable region fits address word); sends+asks both-or-neither; argument-less row kinds (all
-    except 0,1,2,4,6,16) carry argument zero; no post-header declaration-like line (`declareLine`) except an
-    assignment head. -/
+/-- Well-formed declarations (each clause is a conjunct below): every header `declare` line listed; no
+    device for context `0`, no device context an outside party/entry, context `0` no outside party; bounds
+    non-degenerate (ending `0 < p ≤ r`, privacy `0 < r ≤ p`, guessing `p < r` with `0 < k`, share >0;
+    ending-time counts ≥1 step); random weights sum >0, number ≤ `2 ^ 64`; guessing only of random
+    questions, privacy only of non-random; no entry names an outside party, no shared entry line; no item
+    twice (`DeclLine.key`); privacy/guessing answers above-lowest and outside-unreadable; recovery only
+    with a positive durable region holding every atom's words; asking devices declare queue base, two
+    asking devices' progressions disjoint; monitor secure ≠ normal; no correctable parameter zero; device
+    base >0; every word < `2 ^ 64`; sends+asks both-or-neither; row kinds in `rowKinds` (0–27),
+    argument-less kinds only with argument zero; no post-header declaration-like line. -/
 def DeclsWellFormed (text : String) : Prop :=
   (∀ d ∈ declsOf text, d.isSome = true) ∧
     (∀ dv c ps, some (DeclLine.device dv c ps) ∈ declsOf text → c ≠ 0 ∧ (deviceAsks dv = true → ps ≠ []) ∧ (∀ k, some

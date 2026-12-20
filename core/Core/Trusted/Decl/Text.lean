@@ -4,70 +4,17 @@ public import Core.Trusted.Decl
 public import Core.Trusted.Platform.Devices
 
 /-
-  The declarations of a program, read from its text by the trusted base itself, so no elaboration stands
-  between what the programmer wrote and what the guarantees are measured against. A declaration is a line
-  whose first word is `declare`; every other line belongs to the language and is not read here. Words are
-  separated by spaces and tabs, numbers are decimal. The forms (each `declare …` selects its row where
-  the gloss says so; rows are mapped by `rowsOfText` in `Decl/TextWords` (`constTime n` → row `32 * n + 6`),
-  while `declOfWords` below only parses each line into a `DeclLine`):
-
-    consttime N (row; every constant-time comparison takes N) · budget D N (domain D's time budget) ·
-    memlimit D N (domain D's live cells at most N words) · holdlimit L N (lock L held at most N of its
-    holder domain's time; a holder waiting for lock/join or unscheduled takes none) · outside C N
-    (context C outside party, clearance N; memory it provides counts against its domain — own domain) ·
-    domain C D (C starts in D) · row I (select catalogue row I) · confined C (row confining outside party
-    C; needed for every outside party, an unconfined one breaks memory safety) · isolated D (row isolating
-    D's clock) · partitioned D (row giving D its own timing cell) · reliable (reliable-memory row) ·
-    bounded N (row bounding every instruction by N) · pagebound N (row bounding page size by 2^N words) ·
-    dataindependent (row: timing independent of values) · reliablecompute (row: reliable registers/execution
-    units; needed by every memory-accessing program, a glitched register breaks memory safety) · nocrash
-    (row: machine never stops by itself) · multicopy (multi-copy-atomic row) · specbarrier (speculation
-    barrier with every fence) · release C CH (C may release on CH a release function's result — keyed hash
-    `mac`, constant-time comparison; only that value, hiding as much as the keyed hash is hard, may depend
-    on secrets) · level D N (domain D's level N; its contexts observe at N) · deterministic (same answers,
-    same messages) · random Q W0 W1 … (answers to Q drawn: payload d with weight Wd) · ends C N P R (C takes
-    N steps without ending with probability at most 1 - P/R) · terminates C (C ends almost surely within its
-    own steps; a stall breaks progress) · expected C B (C at most B steps in expectation) · privacy Q P R
-    (Q's answers private; one changed answer changes any message set's probability by at most factor P/R) ·
-    guess Q P R K (adversary with at most K answers guesses Q's first answer with probability at most P/R) ·
-    protocol CH S Q T … (messages on CH follow transitions (S,Q,T) from state 0) · share D N (a context of D
-    advances within N rounds of a bounded-fair scheduler) · device KIND C P … (C runs device KIND, a
-    `LibAB.Device` name, with constants P in order: queue base, stride, bit, domain, purpose, point, size,
-    width, normal domain, secure domain, period, digest; missing take defaults, more than twelve ill formed) ·
-    devicebase B (device code starts at B) · sends C CH … (C sends only on these channels, its reach) ·
-    asks C Q … (C asks only these questions, its reach) · faults K [P] (up to K memory faults corrected, or
-    detected at point P) · session CH Q SIDE S D Q' T … (session with another program: sent on CH, answered
-    on Q, side SIDE 0/1, transitions (S,D,Q',T), direction D 0/1) · recover A or A … (durable contents
-    satisfy one atom (`eq L N`, `ne L N`, `le L L'`); all recover lines must hold; an atom reads a durable
-    word, every other word reads zero) · durable B N (durable region: N words from word B — on S bytes from
-    8*B; the program recreates its one cell there every start, keeping contents) · label Q N (answers to Q
-    carry label N; undeclared zero) · switch D E (switch D→E allowed; undeclared only within one domain;
-    spawned context starts in its declared domain) · entry C L (C's code begins with text from line L, counted
-    from 0; on S its threads start at the code the rules produce for that line; undeclared, context 0 begins
-    at the code start) · os N (host contract N, `S.osCatalogue`; a number the catalogue does not hold refused)
-
-  Labels, clearances, levels and channels are compartment sets, one per bit (`Flows`): label `N` sees
-  exactly the channels/data whose compartments are among `N`'s. A channel is named by its label (endpoints
-  told apart by a compartment each, e.g. network `2`, log `4`); disjoint compartments see nothing of each
-  other. An item is declared at most once: a second declaration of the same item (bound, party, domain,
-  question, channel, context, global setting) makes the declarations ill formed, so no accepted declaration
-  is silently replaced. (The readers alone are last-wins for scalar fields, first-wins between two devices
-  of one context; only under `DeclsWellFormed`, refusing duplicates, do they read the text as written — up
-  to device normalisation: `DeviceParams.normalize` reads zero stride/size/width/period as one and a secure
-  domain equal to the normal as the next, and well-formedness refuses equal domains only for a monitor-class
-  device.) Rows, releases, switches, recovery conditions, ending bounds and the flags `deterministic`/
-  `terminates` may repeat; they add up. Undeclared: no budget/limit/outside party, domain zero, no row,
-  recovery always admitted, no release, level zero, not deterministic, no durable region (recovery atoms
-  read zeros), answers label zero, contract 0. Declarations stand in the header: first lines, read without
-  comments, up to the first line neither empty nor `declare`; a later declare-like line (`declareLine`,
-  `Decl.TextWords`) or a `declare` line of no listed form makes the declarations ill formed
-  (`DeclsWellFormed`, `Decl.WellFormed`, required by the goal), so nothing is silently ignored. A protocol/
-  sends/asks/session line with no entries declares the empty list; it counts as declared, not missing.
-  Limits of that check: a digit replacing a letter in the first word (`dec1are` reads `decare`) is not
-  caught, but a digit merely inserted (`decl1are` still reads `declare`) is; a comment cutting the word in
-  two is not caught either — such a line ends the header and is read as code, and its intended declaration
-  is absent.
--/
+  The declarations of a program, read from its text by the trusted base itself. A declaration is a line
+  whose first word is `declare`; words are separated by spaces/tabs, numbers decimal. Each `declare …`
+  form selects its catalogue row where the gloss in `Decl.TextWords` (`rowsOfText`) says so
+  (`constTime n` → row `32 * n + 6`); `declOfWords` below only parses each line into a `DeclLine`.
+  Forms: consttime, budget, memlimit, holdlimit, outside, domain, row, confined, isolated, partitioned,
+  reliable, reliableCompute, uninterrupted (noCrash), multiCopyAtomic, specBarrier, persistAtomic,
+  speculationFollowsCode, timingFlush, bufferSamplingOff, pageBound, freshRandom, imageIntact, fair,
+  authenticLink, iommuFlush, noSignals, crypto, noUndeclaredAccess, residentPrivate,
+  noPhysicalObservation, noRestore, entry, device, recover, kinds, ask/send, timing, labels, clearance,
+  level, session, faults, random, privacy, guess, prot, share and the other listed declaration forms
+  (each parsed below into its `DeclLine` constructor). -/
 
 @[expose] public section
 

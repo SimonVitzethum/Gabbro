@@ -318,7 +318,8 @@ inductive SStep (code : Nat → Option SInstr) (os : Os) (hw : SHw) : SState →
       hw.noUndeclaredAccess = false → v < 256 →
       SStep code os hw s (.undWrite party a v)
         ⟨s.threads, setByte s.mem a v, s.durable,
-        (none, a / 8 * 8, read64 s.mem (a / 8 * 8), []) :: s.stale, s.starts, s.quot, s.flushing, s.mapped, s.offer, s.hist, s.stopping⟩
+          (none, a / 8 * 8, read64 s.mem (a / 8 * 8), []) :: s.stale, s.starts, s.quot, s.flushing,
+          s.mapped, s.offer, s.hist, s.stopping⟩
   /- Row 24: an undeclared party reads any byte; the state does not change. -/
   | undRead {s : SState} {party a : Nat} :
       hw.noUndeclaredAccess = false → SStep code os hw s (.undRead party a) s
