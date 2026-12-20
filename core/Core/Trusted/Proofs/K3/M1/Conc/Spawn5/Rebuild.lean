@@ -72,6 +72,33 @@ theorem emits_append_gen {y : Execution} (hWF : y.WellFormed)
       have hheld : (Execution.ofList (evList y ++ tail) dom0 dur).heldList (t.reg r) i =
           y.heldList (t.reg r) i := (hfold (t.reg r)).1
       rw [← hheld]
+      have hcreated : ∀ h : Handle,
+          (Execution.ofList (evList y ++ tail) dom0 dur).createdLabelAt h i =
+            y.createdLabelAt h i := by
+        intro h
+        have hyoung : ∀ n, n ≤ y.size →
+            (Execution.ofList (evList y ++ tail) dom0 dur).youngestAllocLabel h.base n =
+              y.youngestAllocLabel h.base n := by
+          intro n
+          induction n with
+          | zero => intro _; rfl
+          | succ n ih =>
+            intro hn
+            have hxZ := hevZ n (by omega)
+            cases hx : (Execution.ofList (evList y ++ tail) dom0 dur).event n with
+            | none =>
+              rw [hxZ] at hx
+              simp only [Execution.youngestAllocLabel, hxZ, hx, ih (by omega)]
+            | some e =>
+              rw [hxZ] at hx
+              cases e with
+              | alloc c' b _ _ _ label _ _ _ _ _ =>
+                by_cases hb : b = h.base <;>
+                  simp only [Execution.youngestAllocLabel, hxZ, hx, hb, ih (by omega)]
+              | _ => simp only [Execution.youngestAllocLabel, hxZ, hx, ih (by omega)]
+        unfold Execution.createdLabelAt
+        rw [(hfold h.base).2.2.2, hyoung i hi.le]
+      simp only [← hcreated]
       refine Emits.preempt r hne ?_ ?_ ⟨?_, ?_⟩
       · rcases hspawn with h0 | ⟨s, c0, d, hs1, hs2, hs3⟩
         · exact Or.inl h0

@@ -45,13 +45,13 @@ theorem f1_course_eq {M : CodeModel} {p : String} {head lbl ch : Nat} {qlab : Na
   have hseg_ne : ∀ {n : Nat} {q : Nat × Ev}, q ∈ segPairs evs n → q.2 ≠ .crash :=
     fun hq hcon => (mem_segPairs.mp hq).2.1 (congrArg Ev.ctorIdx hcon)
   have hnoend : ∀ i c shp, x.event i ≠ some (.endCtx c shp) := by
-    intro i c hi
+    intro i c shp hi
     have hf := hform i _ hi
     rcases hf with heq | ⟨dd, rd, heq⟩ | ⟨cell, w, heq⟩ | ⟨m, heq, -, -⟩ | heq |
       ⟨pc, n0, cell, w, sc, ds, heq, -⟩ | ⟨l, v, heq⟩ | ⟨cell, w, heq⟩ | ⟨l, heq⟩ | ⟨l, heq⟩ <;>
       cases heq
   have hnopre : ∀ i c₀ c hs shp, x.event i ≠ some (.preempt c₀ c hs shp) := by
-    intro i c₀ c hs hi
+    intro i c₀ c hs shp hi
     have hf := hform i _ hi
     rcases hf with heq | ⟨dd, rd, heq⟩ | ⟨cell, w, heq⟩ | ⟨m, heq, -, -⟩ | heq |
       ⟨pc, n0, cell, w, sc, ds, heq, -⟩ | ⟨l, v, heq⟩ | ⟨cell, w, heq⟩ | ⟨l, heq⟩ | ⟨l, heq⟩ <;>
@@ -85,7 +85,7 @@ theorem f1_course_eq {M : CodeModel} {p : String} {head lbl ch : Nat} {qlab : Na
     · simp only [Ev.ofHw, ↓reduceCtorEq] at hof
   have hcourseCand_to_in : ∀ {n i : Nat},
       x.CourseCand (M.decl p).outside 0 n i → x.InCourse (M.decl p).outside 0 n i :=
-    fun hcand => ⟨hcand, fun j _ _ => hnoend j 0⟩
+    fun hcand => ⟨hcand, fun j shp _ _ => hnoend j 0 shp⟩
   have hinCourse_iff : ∀ n i, x.InCourse (M.decl p).outside 0 n i ↔
       i ∈ courseIdx evs n := by
     intro n i
