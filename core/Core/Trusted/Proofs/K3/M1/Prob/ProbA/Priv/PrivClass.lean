@@ -42,9 +42,9 @@ theorem outside_priv_class {hw : Hw} (hf : hw.faults = false) {s : State} (hs : 
       exact hl
   · exact Or.inr (Or.inl rfl)
   · exact Or.inr (Or.inr ⟨_, rfl⟩)
-  · obtain ⟨c, ev, hm, -⟩ := hOut.2
-    rw [hpend] at hm
-    cases hm
+  · obtain ⟨c, ev, hm, hmem, -⟩ := hOut.2
+    rw [hpend] at hmem
+    cases hmem
 
 /-- Context `0` has started in an invariant state of `p_priv`. -/
 theorem priv_started0 {u : CSys} (hu : InvPriv u) : u.ref.started 0 = true := by
