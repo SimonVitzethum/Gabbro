@@ -300,7 +300,7 @@ theorem sets_iff {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR 
       let m := Nat.findGreatest (fun k => ∃ sz, (run[k]?).bind Step.allocExtent = some (b, sz)) u
       have hmP : ∃ sz, (run[m]?).bind Step.allocExtent = some (b, sz) :=
         Nat.findGreatest_spec (P := fun k => ∃ sz, (run[k]?).bind Step.allocExtent = some (b, sz)) (by omega : a ≤ u) hPa
-      have hle : ∀ k, k ≤ u → (∃ sz, (run[k]?).bind Step.allocExtent = some (b, sz)) → k ≤ m := fun k hk1 hk2 =>
+      have hle : ∀ k : Nat, k ≤ u → (∃ sz, (run[k]?).bind Step.allocExtent = some (b, sz)) → k ≤ m := fun k hk1 hk2 =>
         Nat.le_findGreatest (P := fun k => ∃ sz, (run[k]?).bind Step.allocExtent = some (b, sz)) hk1 hk2
       obtain ⟨szm, hmm⟩ := hmP
       have hgenu := gen_last_alloc (dom := dom) (dR := dR) hmm (u - (m + 1)) (by omega) (fun k hk1 hk2 sz hk => by
