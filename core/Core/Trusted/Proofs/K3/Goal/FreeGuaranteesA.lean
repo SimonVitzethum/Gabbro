@@ -124,11 +124,7 @@ theorem k3_aGuaranteesFree : ∀ p h, M0.accepts p → M0.rowsHold p h → h.fau
         ⟨ri, l, c₂, v₂, e₂, a₂, d₂, -, -, hj, -, -, -, -⟩ |
         ⟨ri, rj, l, hi, -, hw, -, -, -, -⟩ | ⟨c, a, b, d, e', hi, -, -, -, -⟩ |
         ⟨c, key, n, p, al, d, e', hi, -, -, -, -⟩ |
-        ⟨ri, l, c', e', -, -, hj, -, -, -, -⟩ |
-        ⟨c, v, ev, a, d, l, cw, vw, ew, hi, hj, -, -, _, _, _, _⟩ |
-        ⟨l, cw, vw, ew, c, v, ev, a, d, hi, hj, -, -, _, _, _, _⟩ |
-        ⟨c, v, ev, c', e', hi, hj, -, -, _, _⟩ |
-        ⟨l, cw, vw, ew, c', e', hi, hj, -, -, _, _, _, _⟩)
+        ⟨ri, l, c', e', -, -, hj, -, -, -, -⟩)
       · exact allowedFree_ne_access (hallowed _ (List.mem_of_getElem? hi)) rfl
       · exact allowedFree_bind_capUsed_false hallowed hu
       · exact allowedFree_ne_wrap (hallowed _ (List.mem_of_getElem? hi)) rfl
@@ -138,10 +134,6 @@ theorem k3_aGuaranteesFree : ∀ p h, M0.accepts p → M0.rowsHold p h → h.fau
       · exact allowedFree_ne_ctEq (hallowed _ (List.mem_of_getElem? hi)) rfl
       · exact allowedFree_ne_crypto (hallowed _ (List.mem_of_getElem? hi)) rfl
       · exact allowedFree_ne_erase (hallowed _ (List.mem_of_getElem? hj)) rfl
-      · exact allowedFree_ne_access (hallowed _ (List.mem_of_getElem? hi)) rfl
-      · exact allowedFree_ne_drainDev (hallowed _ (List.mem_of_getElem? hi)) rfl
-      · exact allowedFree_ne_devWrite (hallowed _ (List.mem_of_getElem? hi)) rfl
-      · exact allowedFree_ne_drainDev (hallowed _ (List.mem_of_getElem? hi)) rfl
     · intro d b hb
       rw [hbudget d] at hb
       cases hb

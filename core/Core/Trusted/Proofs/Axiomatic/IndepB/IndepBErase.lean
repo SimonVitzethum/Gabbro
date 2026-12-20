@@ -27,7 +27,7 @@ theorem xErase_sw : ∀ i j, Sw xErase i j → i < j := by
     ⟨_, ⟨_, _, _, _, hi, _⟩ | ⟨_, _, _, _, hi, _⟩⟩ | ⟨_, _, _, _, _, _, hi, hj, _, _, _, _⟩ |
     ⟨_, _, _, _, hi, _, _, _, _, _⟩ |
     ⟨_, _, _, _, _, _, _, hi, _, _, _, _, _⟩ |
-    ⟨_, _, _, _, _, _, hi, _, _, _, _, _⟩ | ⟨_, _, _, hp, -⟩
+    ⟨_, _, _, _, _, _, hi, _, _, _, _, _⟩
   · obtain ⟨hr1, _, _⟩ := hw2
     have hc := xErase_cases i _ hi
     rcases hc with ⟨_, heq⟩ | ⟨rfl, he⟩ | ⟨_, heq⟩ | ⟨_, heq⟩
@@ -52,8 +52,6 @@ theorem xErase_sw : ∀ i j, Sw xErase i j → i < j := by
   · have hc := xErase_cases _ _ hi
     rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
   · have hc := xErase_cases _ _ hi
-    rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
-  · have hc := xErase_cases i _ hp.1
     rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
 
 /-- Happens-before of the erasure run goes forward. -/
@@ -116,7 +114,7 @@ theorem xErase_noLoses : ∀ c h l, l ≠ 2 ∧ l ≠ 3 → ¬ xErase.Loses c h 
 
 /-- The erasure run is spatially safe. -/
 theorem xErase_spatial : Spatial xErase := by
-  refine ⟨⟨?_, ?_⟩, spatialCompare_ofList _ _ rfl⟩
+  refine ⟨?_, spatialCompare_ofList _ _ rfl⟩
   intro i h e a d hi
   have hc := xErase_cases i _ hi
   rcases hc with ⟨_, heq⟩ | ⟨rfl, he⟩ | ⟨_, heq⟩ | ⟨_, heq⟩
@@ -130,13 +128,10 @@ theorem xErase_spatial : Spatial xErase := by
     · exact ⟨0, 1, 0, 1, .data, 0, ⟨0, 0, _, _, rfl⟩, le_rfl, (by show (0:ℕ) < 1; omega), (by omega), (by show (0 : Nat) + 1 ≤ 2 ^ 64; omega), fun _ h => by cases h⟩
   · cases heq
   · cases heq
-  · intro i h e hi
-    have hc := xErase_cases i _ hi
-    rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
 
 /-- The erasure run is temporally safe. -/
 theorem xErase_temporal : Temporal xErase := by
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩
+  refine ⟨?_, ?_, ?_, ?_, ?_⟩
   · intro i ev c h hi hu
     have hc := xErase_cases i _ hi
     rcases hc with ⟨rfl, rfl⟩ | ⟨rfl, he⟩ | ⟨rfl, he2⟩ | ⟨rfl, rfl⟩
@@ -202,11 +197,7 @@ theorem xErase_temporal : Temporal xErase := by
       · cases heq2
     exact ha0.trans hb0.symm
 
-  · intro i l w h e hi _
-    rcases xErase_cases i _ hi with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
-
 /-- The erasure run is disjoint and race free. -/
-
 theorem xErase_disjointRace : Disjoint xErase ∧ RaceFree xErase := by
   have hsize : ∀ a b s g o l k p, xErase.Created a b s g o l k p →
       0 < s ∧ b + s ≤ 2 ^ 64 := by
@@ -239,8 +230,7 @@ theorem xErase_disjointRace : Disjoint xErase ∧ RaceFree xErase := by
       · cases heq2
       · cases heq2
     exact absurd (ha0.trans hb0.symm) hne
-  · refine ⟨?_, ?_, ?_⟩
-    intro i j h1 e1 a1 d1 h2 e2 a2 d2 hi hj hctx hlo hwr hat
+  · intro i j h1 e1 a1 d1 h2 e2 a2 d2 hi hj hctx hlo hwr hat
     have hi1 : i = 1 := by
       have hc := xErase_cases i _ hi
       rcases hc with ⟨_, heq⟩ | ⟨h, _⟩ | ⟨_, heq⟩ | ⟨_, heq⟩
@@ -262,12 +252,6 @@ theorem xErase_disjointRace : Disjoint xErase ∧ RaceFree xErase := by
     have he12 : e2 = e1 := hi.2.1
     rw [he12] at hctx
     exact (hctx rfl).elim
-    · intro i j h e a d l w hh ee _ hdrain _ _ _
-      have hc := xErase_cases j _ hdrain
-      rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
-    · intro i j l w hh ee h e a d hdrain _ _ _
-      have hc := xErase_cases i _ hdrain
-      rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
 
 /-- The erasure run has no pending effects, leaks or grants. -/
 theorem xErase_noEffectLeak : Current xErase ∧ NoLeak xErase ∧ Confined xErase := by

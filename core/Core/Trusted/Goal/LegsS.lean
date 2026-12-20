@@ -5,10 +5,7 @@ public import Core.Trusted.Goal.Legs2
 
 /-! The legs of the goal over machine S: the image of a program on S, the hardware and host its rows admit,
     the agreement of S with A, and the legs of S one by one. The named assumptions are in the header of
-    `Goal.Legs`. On S devices act only through the host contract: its outside writes are immediate coherent
-    byte writes behind the contract, there is no queued device write and no drain or flush step, and rows 13
-    (`dmaCoherent`) and 21 (`iommuFlushOnRevoke`) have no S step — in `hwOkS` they bind only the existential
-    hardware choice `h`, whose coherence and flush fields no step of S reads. -/
+    `Goal.Legs`. -/
 
 @[expose] public section
 

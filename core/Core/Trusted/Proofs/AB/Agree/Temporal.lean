@@ -172,9 +172,6 @@ theorem use_of_ev {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR
   | revoke c0 v =>
     obtain ⟨h1, h2⟩ := hu
     exact ⟨_, v, hr, rfl, h2.symm, h1.symm⟩
-  | devWrite c0 v E =>
-    obtain ⟨h1, h2⟩ := hu
-    exact ⟨_, v, hr, rfl, h1.symm, hctx.symm.trans h2⟩
   | ctEq c0 a b d => exact (hne _ _ _ _ _ _ rfl).elim
   | _ => exact hu.elim
 

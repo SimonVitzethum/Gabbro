@@ -56,7 +56,7 @@ theorem xTime_noSw : ∀ i j, ¬ Sw xTime i j := by
     ⟨_, ⟨_, _, _, _, hi, _⟩ | ⟨_, _, _, _, hi, _⟩⟩ | ⟨_, _, _, _, _, _, hi, _, _, _, _, _⟩ |
     ⟨_, _, _, _, hi, _, _, _, _, _⟩ |
     ⟨_, _, _, _, _, _, _, hi, _, _, _, _, _⟩ |
-    ⟨_, _, _, _, _, _, hi, _, _, _, _, _⟩ | ⟨_, _, _, hp, -⟩
+    ⟨_, _, _, _, _, _, hi, _, _, _, _, _⟩
   · rcases xTime_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
   · rcases h with ⟨_, ⟨_, _, _, _, hi, _, _⟩ | ⟨_, _, _, hi, _⟩ | ⟨_, _, _, _, _, _, hi, _, _⟩ | ⟨_, hi⟩ |
       ⟨_, _, _, _, _, hi, _, _⟩ | ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, hi, _⟩ | ⟨_, _, _, _, hi, _⟩ | ⟨hi, _⟩ | ⟨_, _, _, hi, _⟩⟩
@@ -70,7 +70,6 @@ theorem xTime_noSw : ∀ i j, ¬ Sw xTime i j := by
   · rcases xTime_cases _ _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
   · rcases xTime_cases _ _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
   · rcases xTime_cases _ _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
-  · rcases xTime_cases i _ hp.1 with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
 
 /-- The time run is well formed. -/
 theorem xTime_wf : xTime.WellFormed := ofList_wellFormed _ _ xTime_noSw
@@ -103,7 +102,7 @@ theorem xTime_live : xTime.LiveAt 1 hT.base hT.gen :=
 
 /-- The time run is temporally safe. -/
 theorem xTime_temporal : Temporal xTime := by
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩
+  refine ⟨?_, ?_, ?_, ?_, ?_⟩
   · intro i ev c h hi hu
     rcases xTime_cases i _ hi with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
     · exact (hu : False).elim
@@ -126,11 +125,7 @@ theorem xTime_temporal : Temporal xTime := by
       · cases heq3
     · cases heq2
 
-  · intro i l w h e hi _
-    rcases xTime_cases i _ hi with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
-
 /-- The time run satisfies every guarantee that needs a memory event. -/
-
 theorem xTime_memory : Spatial xTime ∧ Disjoint xTime ∧ RaceFree xTime ∧
     Current xTime ∧ NoLeak xTime ∧ Confined xTime := by
   have hsize : ∀ a b s g o l k p, xTime.Created a b s g o l k p →
@@ -142,10 +137,8 @@ theorem xTime_memory : Spatial xTime ∧ Disjoint xTime ∧ RaceFree xTime ∧
       exact ⟨by omega, by omega⟩
     · cases heq2
   refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩
-  · refine ⟨⟨?_, ?_⟩, fun i c a b dur fa fb hi h hh => ?_⟩
+  · refine ⟨?_, fun i c a b dur fa fb hi h hh => ?_⟩
     · intro i h e a d hi
-      rcases xTime_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
-    · intro i h e hi
       rcases xTime_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
     · rcases xTime_cases i _ hi with ⟨_, heq⟩ | ⟨rfl, heq⟩
       · cases heq
@@ -160,13 +153,8 @@ theorem xTime_memory : Spatial xTime ∧ Disjoint xTime ∧ RaceFree xTime ∧
       · exact absurd rfl hne
       · cases heq3
     · cases heq2
-  · refine ⟨?_, ?_, ?_⟩
-    intro i j h1 e1 a1 d1 h2 e2 a2 d2 hi hj hctx hlo hwr hat
+  · intro i j h1 e1 a1 d1 h2 e2 a2 d2 hi hj hctx hlo hwr hat
     rcases xTime_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
-    · intro i j h e a d l w hh ee _ hdrain _ _ _
-      rcases xTime_cases j _ hdrain with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
-    · intro i j l w hh ee h e a d hdrain _ _ _
-      rcases xTime_cases i _ hdrain with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
   · refine ⟨?_, ?_, ?_⟩
     · intro i h e a d hi
       rcases xTime_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq

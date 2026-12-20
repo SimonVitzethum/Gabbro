@@ -56,11 +56,6 @@ def writesFit (evs : List Ev) : Bool :=
           isAllocOf h a && (List.range i).all fun k =>
             (evs[k]?).elim true fun b => !(decide (j < k) && replacesAt h.base b)) &&
         (evs.all fun a => !isAllocOf h a || labelAbove ev.label a))
-  | some (.devWrite h ev) => !ev.kind.writes || decide (ev.label = 0) ||
-      (((List.range i).any fun j => (evs[j]?).elim false fun a =>
-          isAllocOf h a && (List.range i).all fun k =>
-            (evs[k]?).elim true fun b => !(decide (j < k) && replacesAt h.base b)) &&
-        (evs.all fun a => !isAllocOf h a || labelAbove ev.label a))
   | some _ => true
   | none => true
 
@@ -134,7 +129,6 @@ theorem cellsAt_alloc_current {j : Nat} {base size gen : Nat}
           exact hist
 
 theorem storesWithinLabel_of (h : writesFit evs = true) : StoresWithinLabel (Execution.ofList evs dom) := by
-  refine ⟨?_, ?_⟩
   intro i hh e a d he hw lb hcl
   have hi : evs[i]? = some (.access hh e a d) := he
   have hc := List.all_eq_true.mp h i (List.mem_range.mpr (lt_of_event he))
@@ -185,54 +179,4 @@ theorem storesWithinLabel_of (h : writesFit evs = true) : StoresWithinLabel (Exe
         · exfalso
           exact hnone j size owner l kind purpose st ⟨hji, ⟨c, dur, ly, shp, hja⟩, hcells, hst⟩
       | _ => cases hallocOf
-  · intro i hh e he hw lb hcl
-    have hi : evs[i]? = some (.devWrite hh e) := he
-    have hc := List.all_eq_true.mp h i (List.mem_range.mpr (lt_of_event he))
-    rw [hi] at hc
-    change (!e.kind.writes || decide (e.label = 0) ||
-      (((List.range i).any fun j => (evs[j]?).elim false fun a =>
-          isAllocOf hh a && (List.range i).all fun k =>
-            (evs[k]?).elim true fun b => !(decide (j < k) && replacesAt hh.base b)) &&
-        (evs.all fun a => !isAllocOf hh a || labelAbove e.label a))) = true at hc
-    rw [hw, Bool.not_true, Bool.false_or] at hc
-    show e.label &&& lb = e.label
-    rcases Bool.or_eq_true_iff.mp hc with h0 | h1
-    · rw [decide_eq_true_eq] at h0
-      rw [h0, Nat.zero_and]
-    · rw [Bool.and_eq_true] at h1
-      obtain ⟨hany, hall⟩ := h1
-      obtain ⟨j, hjmem, hj⟩ := List.any_eq_true.mp hany
-      have hji : j < i := List.mem_range.mp hjmem
-      cases hja : evs[j]? with
-      | none => simp only [hja, Option.elim_none, Bool.false_eq_true] at hj
-      | some ja =>
-        rw [hja] at hj
-        simp only [Option.elim_some] at hj
-        rw [Bool.and_eq_true] at hj
-        obtain ⟨hallocOf, hrange⟩ := hj
-        cases ja with
-        | alloc c b size g owner l kind purpose dur ly shp =>
-          simp only [isAllocOf, Bool.and_eq_true, decide_eq_true_eq] at hallocOf
-          obtain ⟨hb, hg⟩ := hallocOf
-          subst hb
-          subst hg
-          have hbad : ∀ k, j < k → k < i → ∀ b, evs[k]? = some b → replacesAt hh.base b = false := by
-            intro k hjk hki b hb
-            have hk := List.all_eq_true.mp hrange k (List.mem_range.mpr hki)
-            rw [hb] at hk
-            simp only [Option.elim_some, hjk, decide_true, Bool.true_and] at hk
-            cases hre : replacesAt hh.base b with
-            | false => rfl
-            | true => rw [hre] at hk; cases hk
-          obtain ⟨st, hcells, hst⟩ := cellsAt_alloc_current (j := j) (base := hh.base) (size := size)
-            (gen := hh.gen) hja hji hbad
-          rcases hcl with ⟨n, size', owner, kind', purpose, st', -, ⟨c', dur', ly', _, hn⟩, hcells',
-            hst'⟩ | ⟨hnone, hlb⟩
-          · have hthis := List.all_eq_true.mp hall _ (mem_of_event hn)
-            simp only [isAllocOf, labelAbove, decide_true, Bool.and_self, Bool.not_true, Bool.false_or,
-              decide_eq_true_eq] at hthis
-            exact hthis
-          · exfalso
-            exact hnone j size owner l kind purpose st ⟨hji, ⟨c, dur, ly, shp, hja⟩, hcells, hst⟩
-        | _ => cases hallocOf
 
