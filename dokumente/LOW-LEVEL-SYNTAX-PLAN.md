@@ -714,7 +714,7 @@ timed core within 5 us else late {                  // this core: interrupts and
 
 ### 4.19 Inventory: the constructs and their rows
 
-The count that the estimate of PLAN-COMPILER-READY §7 uses (111 constructs; each gets a G rule, an `accepts`
+The count that the estimate of PLAN-COMPILER-READY §7 uses (115 constructs; each gets a G rule, an `accepts`
 rule, a parser/exporter form, an `_erfuellbar` lemma, and on the compiler side a GIR cell with its lowering theorem):
 
 | Row | Constructs | Count |
@@ -734,8 +734,8 @@ rule, a parser/exporter form, an `_erfuellbar` lemma, and on the compiler side a
 | L16 | `io.space.new`, `group_of`, `attach group` (PASID, ATS policy), `dma_fault` entry | 4 |
 | L17 | monitor state with worlds, `monitor_call` entry, `return to world`, `resume world`, `protect physical`, `provide environment` | 6 |
 | L18 | `wait at least`, `wait until`, `timed core within … else late` | 3 |
-| L19 | accelerator declaration, `kernel fn … over grid(…) group(…)`, `grid`/`group`/`lane` indices, `in group` memory, `group.barrier`, subgroup operations, scoped atomics, `mma` matrix cells, kernel code values `accel_code<K>` and argument records `kernel_args<K>`, accelerator address space with `map` and `accel<r>`, ray tracing cells (`ray.intersect_*`, `ray.traverse`, `hits.reorder`), texture cells | 12 |
-| **sum** | | **111** |
+| L19 | accelerator declaration, `kernel fn … over grid(…) group(…)`, `grid`/`group`/`lane` indices, `in group` memory, `group.barrier`, subgroup operations, scoped atomics, `mma … by` matrix cells, kernel code values `accel_code<K>` and argument records `kernel_args<K>`, accelerator address space with `map` and `accel<r>`, ray tracing cells (`ray.intersect_*`, `ray.traverse`, `hits.reorder`), texture cells, `uniform` types, partitioned borrows (`lane()`, `group_tile()`), texture, sampler and storage-image types, bindless resource arrays | 16 |
+| **sum** | | **115** |
 
 ### 4.20 Accelerators: GPUs, NPUs, DSPs (L19)
 
@@ -748,9 +748,11 @@ for the kernels and for the driver.
 
 ```gabbro
 // the kernel: checked like every function, compiled for the accelerator's table
-kernel fn saxpy(a: f32, x: &[f32] in global, y: &mut [f32] in global, n: u32) over grid(n) group(256) {
-    let i = grid.index();
-    if i < n { y[i] = a * x[i] + y[i]; }            // disjoint writes: decided from the index
+kernel fn saxpy(a: f32, x: &[f32] in global, y: &mut [f32] in global) over grid(y.len()) group(256)
+    requires x.len() == y.len() cost <= 4 ops
+{
+    let yi = y.lane();                               // &mut f32: this lane's element, disjoint by construction
+    *yi = a * x.lane() + *yi;                        // x.lane(): in bounds by the requires clause
 }
 
 // the driver: written by the program
@@ -759,37 +761,72 @@ let gs   = gpu.space.new(tables) else no_memory;                  // the acceler
 let code = image.kernel(saxpy for amd_rdna3);                     // accel_code<saxpy>, compiled into the image
 let xa   = gs.map(lend xs for gpu, read) else no_space;           // accel<xs>: an address only the accelerator sees
 let ya   = gs.map(lend ys for gpu, read_write) else no_space;
-let args = saxpy.args(2.0, xa, ya, n) into arg_region;            // kernel_args<saxpy>: a typed record
-ring.write(dispatch { code: code, args: args, grid: n, group: 256, fence: f + 1 });   // a layout (§4.6)
+let args = saxpy.args(a: 2.0, x: xa, y: ya) into arg_region;      // kernel_args<saxpy>: a typed record
+ring.write(dispatch { code: code, args: args, grid: args.grid(), group: 256, fence: f + 1 });   // a layout (§4.6)
 gpu.doorbell.store64(ring.tail);
 await fence.read() >= f + 1 within budget else hung { … };  // completion: a device answer, checked
 gs.unmap(xa); gs.flush(); take back xs else quarantined;  // as for every lent region
 ```
 
+- **One record syntax.** Every record, block of settings and call with named arguments is written `name: value`,
+  separated by commas: dispatch packets, `raster`, `depth`, `targets`, `draw`, `raytrace` and argument records alike.
+  A failure channel is never a field of a record; it follows the statement that can fail (`… else hung;`).
+- **Every kernel has a full signature.** `kernel fn NAME(params) over SOURCE group(g) [-> OUTPUT] cost <= n ops
+  { body }`: parameters in parentheses (possibly empty), the iteration source, the group size, the output type,
+  the clauses of every function (`requires`, SYNTAX.md §6) and the cost bound in `ops` (the unit of `costs` in
+  SYNTAX.md). The grid of `over grid(e)` is computed from the argument record (`args.grid()`), and a dispatch
+  packet's grid field accepts only that value. A declaration has no `else`: what can fail at run time
+  fails at the statement that does it (`emit … else`, `draw … else`, `await … else`). A kernel without a cost bound
+  is refused. Another kernel is named exactly by its name (`launch<shade_mesh, …>`).
 - **What the types carry.** `accel_code<K>` is the compiled code of kernel `K` for one accelerator ISA;
   it comes from the image record (compiled ahead of time) or from a genuine module loaded at run time (§4.9);
-  `kernel_args<K>` is a record whose fields have exactly `K`'s parameter types, with accelerator addresses as
-  `accel<r>` values of regions mapped into the accelerator's space with the rights `K` needs. A dispatch packet is a
-  layout (§4.6) whose code field accepts only an `accel_code<K>` and whose argument field only a `kernel_args<K>`
+  `kernel_args<K>` is a record whose fields have exactly `K`'s parameter names and types, with accelerator addresses
+  as `accel<r>` values of regions mapped into the accelerator's space with the rights `K` needs. A dispatch packet is
+  a layout (§4.6) whose code field accepts only an `accel_code<K>` and whose argument field only a `kernel_args<K>`
   of the same `K`, so a packet cannot pair a kernel with arguments of another type, an unmapped region or a wider
-  right. Grid and group sizes are plain integers; the kernel's own bounds checks decide what each lane touches,
-  and its cost bound is a function of them.
+  right. Grid and group sizes are plain integers; the kernel's own bounds decide what each lane touches, and its
+  cost bound is a function of them.
 - **Kernels.** A kernel runs as one context per lane, grouped into workgroups and subgroups (waves, warps). Memory
-  spaces are regions with a space class: `global` (mapped lent regions), `group` (per workgroup), `private` (per
-  lane), `constant`. Writes by different lanes go to disjoint places (decided over the index expressions), or
-  through scoped atomics (`scope subgroup | group | device | system`, under the accelerator's scoped memory model,
-  a catalogue row extending RC11), or are separated by a barrier of the right scope; `group.barrier()` is allowed
-  only where control flow is uniform across its group (decided), so no barrier can hang. A kernel without a cost
-  bound is refused.
+  spaces are regions with a space class: `global` (mapped lent regions), `group` (per workgroup, `let t: [f32; 256]
+  in group;`), `private` (per lane), `constant`, `bindless` (below).
+- **Disjoint writes by construction.** A lane writes a place another lane may write only in one of three ways, in
+  this order of preference:
+  - **partitioned borrows:** `v.lane()` is the element of `v` at `grid.index()` and `v.group_tile()` the contiguous
+    slice `[group.index() * g, +g)`; through a `&mut` slice they are `&mut` borrows that no other lane holds. When
+    the source is `over grid(v.len())` (respectively a multiple of `g`) they need no check; otherwise they take
+    `else outside`;
+  - **decided indices:** a write `y[e]` whose index expressions the checker decides pairwise distinct across lanes
+    (affine in the lane and group indices); any other write by index is refused with the pair of lanes that may
+    collide;
+  - **scoped atomics** (`scope subgroup | group | device | system`, under the accelerator's scoped memory model, a
+    catalogue row extending RC11), or writes separated by a barrier of the right scope.
+- **Uniformity is a type.** `uniform T` is a value that is the same for every lane of its group, `uniform<subgroup>
+  T` for every lane of its subgroup and `uniform<quad> T` for every lane of its quad. Kernel parameters, constants,
+  grid and group sizes, `group.index()` and the results of group and subgroup reductions are uniform; an operation
+  on uniform values is uniform; anything that depends on `grid.index()`, `lane` or memory written by lanes is not.
+  `group.barrier()` is allowed only where every enclosing condition and loop bound is `uniform`; subgroup
+  operations need `uniform<subgroup>` conditions and derivatives `uniform<quad>` ones. Uniformity is therefore
+  checked by types at the point of the barrier, and no barrier can hang.
+- **Textures, samplers and storage images are types.** `texture2d<F>`, `texture3d<F>`, `texture_cube<F>`,
+  `texture2d_array<F>` and `storage2d<F, rw>` carry their format `F` (`rgba8_unorm`, `rgba8_srgb`, `rgba16f`,
+  `r32f`, `d32f`, …, the formats the row lists); `sampler<filter, address>` carries filtering and addressing.
+  `t.sample(s, uv)`, `t.sample_level(s, uv, lod)` and `t.gather(s, uv)` read through a sampler; `t.load(xy) else
+  outside` and `img.store(xy, v) else outside` read and write texels by integer coordinates. A format the selected
+  row does not list is refused by name for that target.
+- **Bindless resources.** A parameter `ts: &[texture2d<rgba8_srgb>] in bindless` (likewise for buffers, storage
+  images and samplers) is a typed array of resources indexed by any value, uniform or not: `ts.at(i) else outside`
+  yields the resource. The array is a region whose entries the driver writes from `accel<r>` values of mapped
+  regions with the rights of the element type, so an entry can never name an unmapped region or a wider right;
+  the compiler lowers non-uniform indexing to what the row's table gives.
 - **Special units are cells of GIR, reachable from Gabbro** (MACHINE-IR-PLAN §4.4):
-  - matrix units (tensor cores, matrix cores, NPUs): `mma<m, n, k, A, B, C>(a, b, c)` over tiles, with the element
-    types the row offers (`f16`, `bf16`, `f8` as OCP E4M3, `f8e5m2`, `f4` as OCP E2M1, `i8`, `i4`, `tf32`),
-    structured-sparse variants as their own family;
+  - matrix units (tensor cores, matrix cores, NPUs): `mma<m, n, k>(a, b, acc) by subgroup | group | cluster` over
+    tiles, the element types read from the operand types (`f16`, `bf16`, `f8` as OCP E4M3, `f8e5m2`, `f4` as OCP
+    E2M1, `i8`, `i4`, `tf32`), structured-sparse variants as their own family (`mma_sparse<…>`);
   - ray tracing units (RT cores, ray accelerators): `ray.intersect_box(node, ray)`, `ray.intersect_triangle(tri,
     ray)` and `ray.traverse(bvh, ray, query) -> hit` over a BVH in a declared layout, the any-hit and closest-hit
     logic as Gabbro closures the traversal calls; `hits.reorder(key)` reorders lanes by a key (shader execution
     reordering); opacity and displacement micro-maps as layouts the traversal reads;
-  - texture units: `texture.sample(t, coords, sampler)` and `texture.gather` over textures in a declared layout.
+  - texture units: the texture methods above over textures in a declared layout.
   On a target without such a unit the cell is ordinary GIR and tiles into vector cells, so the same source runs
 everywhere and the unit only changes speed. A BVH or texture layout the vendor keeps undocumented can be built
 only by the vendor's driver code: written in Gabbro it is program logic like any driver; outside the image its
@@ -815,11 +852,11 @@ whether the code comes from the image record or a loaded module. Retirement wait
 before unmap and flush of the device translation caches; the shared dispatch machine is reused, no second
 machine exists for this.
 - **Ray tracing pipelines.** The declaration
-  `raytrace NAME for FAMILY { geometry …; miss M; payload P, attributes A; max depth n; }` binds one hit-program
-  body per geometry kind and role (`closest` writes the payload and releases it before the next bounce, `any`
-  only reads, `intersection` produces the hit with attributes); `NAME.trace(tlas, ray, payload, mask m)` runs one
-  traversal over the shared dispatch machine, `hits.reorder(key)` reorders lanes by key, and `accel.build` /
-  `accel.refit` manage BLAS/TLAS structures with motion blur and masks (refit only on the recorded build
+  `raytrace NAME for FAMILY { geometry: […], miss: M, payload: P, attributes: A, max_depth: n }` binds one
+  hit-program body per geometry kind and role (`closest` writes the payload and releases it before the next bounce,
+  `any` only reads, `intersection` produces the hit with attributes); `NAME.trace(tlas, ray, payload, mask: m)`
+  runs one traversal over the shared dispatch machine, `hits.reorder(key)` reorders lanes by key, and `accel.build`
+  / `accel.refit` manage BLAS/TLAS structures with motion blur and masks (refit only on the recorded build
   topology). Trace, build and refit are commands over `AccelDispatchState` with fence completion and the shared
   budget; BVH and payload authority are held regions. The compiler generates the typed shader-binding table from
   the declaration; there is no surface form for a handwritten table. The checker derives the recursion depth,
@@ -830,78 +867,126 @@ machine exists for this.
 
 ### 4.20.1 Rendering: geometry, fragment, pipeline, draw
 
+The vertex type names how each field reaches the fragment stage. `position` is the one `clip` field and is
+mandatory; every other field is `smooth` (perspective-correct interpolation) or `flat` (taken from the provoking
+vertex):
+
+```gabbro
+struct V { clip position: vec4<f32>, smooth uv: vec2<f32>, smooth normal: vec3<f32>, flat material: u32 }
+```
+
 One geometry form covers mesh and amplification outputs over `grid(n) group(g)` and
-`indexed(idx, topology) group(g)` sources, one lane per referenced vertex:
+`indexed(idx, topology) group(g)` sources, one lane per referenced vertex. The output is produced by exactly one
+`emit` in tail position, so "exactly once" is a property of the syntax:
 
 ```gabbro
-kernel fn shadeMesh over grid(64) group(8) -> mesh<V, P, max 256 vertices, max 256 primitives> cost 100 else tooMany;
-kernel fn shadeVert over indexed(idx, triangle) group(8) -> mesh<V, P, max 256 vertices, max 128 primitives> cost 100 else tooMany;
-kernel fn shadeAmp over grid(16) group(4) -> launch<ShadeMesh, Payload, max 64 groups> cost 60 else tooMany;
-```
-
-Body: `mesh.vertex(i, v)`, `mesh.primitive(j, triangle(a, b, c))`, `mesh.counts(nv, np)` exactly once in
-group-uniform control flow, `lane.vertex()`, `group.lane()`, `grid.group()`. No tessellation or geometry shaders.
-
-```gabbro
-kernel fn shadeFrag(v: V) over fragments -> color 1 depth less cost 50 else noTarget;
-```
-
-Input is exactly the vertex type `V` of the geometry; `position` is the mandatory `clip` field, others are
-`smooth` or `flat`. `discard`, derivatives and implicit mip levels only in quad-uniform control flow.
-
-```gabbro
-pipeline shadePipe for rdna {
-  geometry shadeMesh;
-  raster { cull back; front ccw; samples 4; }
-  depth { test less; write 1; format 1; }
-  fragment shadeFrag;
-  targets { color 1 blend alpha; }
-  else noPipe;
+kernel fn shade_mesh(m: &Meshlets in global) over grid(64) group(8)
+    -> mesh<V, P, max 256 vertices, max 256 primitives> cost <= 100 ops
+{
+    let (nv, np) = m.counts(grid.group());           // uniform: depends only on the group
+    emit mesh(nv, np) else too_many {
+        vertex i    => m.vertex(i),
+        primitive j => triangle(m.index(j, 0), m.index(j, 1), m.index(j, 2)),
+    }
 }
-draw { pipeline shadePipe; groups 3; args shadeArgs; targets shadeTargets; else hung; }
+
+kernel fn shade_vert(vs: &[Vertex] in global, idx: &[u32] in global) over indexed(idx, triangle) group(8)
+    -> mesh<V, P, max 256 vertices, max 128 primitives> cost <= 100 ops { … }
+
+kernel fn shade_amp(objs: &[Object] in global) over grid(16) group(4)
+    -> launch<shade_mesh, Payload, max 64 groups> cost <= 60 ops { … }
 ```
+
+`emit mesh(nv, np) else too_many { vertex i => …, primitive j => … }` requires `nv` and `np` to be `uniform`; counts
+above the declared maxima take `else too_many`. `emit launch(groups, payload) else too_many` is its counterpart for
+amplification. Inside the arms, `lane.vertex()`, `group.lane()` and `grid.group()` are available. No tessellation or
+geometry shaders.
+
+The fragment stage returns its render targets by name and format; `depth` is a target like the others:
+
+```gabbro
+kernel fn shade_frag(v: V, ts: &[texture2d<rgba8_srgb>] in bindless, s: sampler<linear, repeat>) over fragments
+    -> (albedo: rgba8_srgb, normal: rgb10a2) cost <= 50 ops
+{
+    let t = ts.at(v.material) else outside;
+    (albedo: t.sample(s, v.uv), normal: encode(v.normal))
+}
+```
+
+Input is exactly the vertex type `V` of the geometry. `discard`, derivatives and implicit mip levels are allowed
+only under `uniform<quad>` conditions.
+
+```gabbro
+pipeline shade_pipe for rdna {
+    geometry: shade_mesh,
+    raster:   { cull: back, front: ccw, samples: 4, views: 1 },
+    depth:    { test: less, write: true, format: d32f },
+    fragment: shade_frag,
+    targets:  { albedo: { blend: alpha, resolve: true }, normal: { blend: replace } },
+}
+
+draw(shade_pipe, groups: 3, args: shade_args, targets: shade_targets) else hung;
+draw_indirect(shade_pipe, from: cmds, count: n, args: shade_args, targets: shade_targets) else hung;
+```
+
+- **Targets are typed.** The fragment's output record and the pipeline's `targets` name the same targets, and their
+  formats must agree with the target images bound at `draw` (`shade_targets: targets<shade_pipe>`); a mismatch is
+  a type error at the declaration or at the `draw`. `resolve: true` adds a single-sample resolve image of the same
+  format to that target; `samples: 1` with `resolve: true` is refused.
+- **Multiview.** `views: n` renders `n` views in one pass; `view.index()` is `uniform` in geometry and fragment.
+- **Indirect draws.** `cmds: &[draw_args<shade_pipe>] in global` is an array of typed draw records that a kernel
+  wrote; `draw_indirect(…, from: cmds, count: n, …)` draws at most `cmds.len()` of them, `n` read from a
+  `&u32 in global` and clamped to that length by the command processor's row, so a kernel-computed count can never
+  reach past the array.
 
 The pipeline is typed and compiled ahead of time into the image (`image.pipeline(NAME)` yields
-`accel_pipeline<NAME>`); the draw packet is its typed layout. There is no run-time, no start path and no
+`accel_pipeline<NAME>`); the draw packet is its typed layout. A pipeline declaration has no failure channel: a
+feature the selected family's row lacks is refused at the declaration. There is no run-time, no start path and no
 Vulkan interface in the compiler; the driver is program code. Fixed function (vertex fetch, primitive
 assembly, mesh hardware, rasterizer/MSAA/Hi-Z, depth/stencil, blending, texture filter) is catalogue rows
 per family (AMD RDNA/CDNA, Intel Xe documented; NVIDIA only through a vendor component as an environment
 row); pipeline state is typed parameters of these rows. Stage meaning: lanes per source, interpolation,
 raster coverage as row behaviour (every result the row allows); Early-Z is an optimisation without meaning
 change. Checker: geometry output equals fragment input per field, counts under maxima, primitive indices
-under vertex count, `counts` exactly once uniform, derivatives quad-uniform, fragments write only bound
-targets in declared format, cost bound per stage; memory, isolation, NI and erasure as for compute kernels.
+under vertex count, one `emit` in tail position with uniform counts, derivatives under `uniform<quad>`, fragments
+write only bound targets in declared format, cost bound per stage; memory, isolation, NI and erasure as for
+compute kernels.
 
 ### 4.20a Performance cells
 
 The following performance cells are admitted; the checker
 decides each of them, the compiler has no per-program work beyond tiling them into GIR cells:
 
-- **Subgroups.** `subgroup.reduce_<op>(x, pred, lane)`, `subgroup.scan_<op>(x, pred, lane)` with
-  `op ∈ {add, mul, min, max, and, or, xor}`, `subgroup.ballot/all/any/match/broadcast/shuffle`: admitted only on a
-  control path the checker decides convergent; anything else takes the refusal channel, so a subgroup can never
-  split at an operation. Reductions fold lane values in lane order; the order is fixed, never a fast-math variant.
+- **Subgroups.** `subgroup.reduce(op, x)` and `subgroup.scan(op, x, inclusive | exclusive)` with
+  `op ∈ {add, mul, min, max, and, or, xor}`; `subgroup.ballot(p)`, `subgroup.all(p)`, `subgroup.any(p)`,
+  `subgroup.match(x)`, `subgroup.broadcast(x, from: l)` and `subgroup.shuffle(x, from: l)`. Each takes an optional
+  `where: p` that restricts the participating lanes. They are admitted only under `uniform<subgroup>` conditions;
+  anything else is a type error, so a subgroup can never split at an operation. Reductions fold lane values in lane
+  order; the order is fixed, never a fast-math variant.
 - **Asynchronous copies.** `group.copy_async(src -> dst)` and `tensor.load_async(desc, coords -> tile)` issue a
   linear token and guard the destination; the destination is unreadable and unwritable until `token.wait()` after
   the device answer. An unissued token takes the `else` channel; before the answer the queue stays pending.
-- **Cluster.** `over grid(n) group(g) cluster(c)`, `cluster.barrier/rank/shared`: the barrier needs the convergent
-  path, the rank lies below the cluster size, a shared buffer is held with its rank in range.
-- **Grid-wide barrier.** `grid.barrier()` in a `cooperative` kernel advances only when every group is resident
-  within the row capacity; otherwise the `else` channel is taken and no lane hangs.
-- **`warpgroup.mma(a_tile, b_desc, acc, format)`** issues asynchronously with a token and a wait like a copy;
-  the row names the format (`f16`, `bf16`, `tf32`, `f8`); a format the row does not name takes `else`.
+- **Cluster.** `over grid(n) group(g) cluster(c)`, `cluster.barrier()`, `cluster.rank()`, `cluster.shared(…)`: the
+  barrier needs `uniform` conditions over the cluster, the rank lies below the cluster size, a shared buffer is held
+  with its rank in range.
+- **Grid-wide barrier.** `grid.barrier() else not_resident` in a `cooperative` kernel advances only when every group
+  is resident within the row capacity; otherwise the `else` channel is taken and no lane hangs.
+- **Asynchronous matrix operations.** `mma_async<m, n, k>(a_tile, b, acc) by group else unsupported` issues
+  asynchronously with a token and a wait like a copy; the element types come from the operands, and a format the
+  row does not name takes `else unsupported`.
   Named gap: the `f4` format has no catalogue constructor (`MmaFormat` ends at `tf32`);
   the model reads the row's format list, so adding the constructor needs no model change beyond the row.
-- **Warp specialization.** `group.split(producers, consumers, stages)` is hang-free exactly for positive fixed
-  roles, a positive stage count within the row limit and roles that fit one group; anything else is refused.
+- **Producer–consumer groups.** `group.split(producers: p, consumers: c, stages: s)` is hang-free exactly for
+  positive fixed roles, a positive stage count within the row limit and roles that fit one group; anything else is
+  refused.
 - **Floating point.** No fast-math: a kernel with fast-math is refused, `fma` is explicit and exact
   (`a * b + c`), reductions over one lane are that lane.
 - **Rows.** Every cell reads its formats, residency capacity and pipe limits from the selected catalogue row;
   without the named unit the same source evaluates identically over vector cells.
 
-Joint satisfiability is required over three kernel programs (GEMM with cluster and `wgmma`, subgroup reduction,
-copy pipeline with arrival and wait) and four refused counterprograms (divergent shuffle, read before wait,
-non-resident grid barrier, hanging warp pipeline).
+Joint satisfiability is required over three kernel programs (GEMM with cluster and `mma_async`, subgroup reduction,
+copy pipeline with arrival and wait) and four refused counterprograms (shuffle under a non-uniform condition, read
+before wait, non-resident grid barrier, hanging producer–consumer pipeline).
 
 ### 4.21 Time protection between domains (B41)
 
