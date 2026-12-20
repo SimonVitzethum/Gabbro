@@ -493,5 +493,9 @@ theorem sstep_transport {img : SImage} {os : Os} {hw : SHw} {a b : SState} (h : 
   | restore hno =>
       refine ⟨_, u, rfl, SStep.restore hno, ?_⟩
       exact ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Perm.refl _⟩
+  | giveWin =>
+      refine ⟨_, _, rfl, ?_, equivS_symm h⟩
+      simp only [transportSEvS]
+      exact SStep.giveWin
 
 end Gabbro.Core.IdealRun

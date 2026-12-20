@@ -170,5 +170,8 @@ theorem sevOccurs_erfuellbar (e : SEv)
     have hstep := @SStep.flushTorn (fun _ => none) genericOs shwZero
       { SState.start genericOs with flushing := [(k, a)] } k a mask rfl (List.Mem.head _)
     exact ⟨_, genericOs, shwZero, _, _, _, hstep, rfl, rfl, rfl, rfl, rfl⟩
+  | giveWin from to base size w =>
+    exact ⟨fun _ => none, genericOs, shwZero, SState.start genericOs, _, _, SStep.giveWin,
+      rfl, rfl, rfl, rfl, rfl⟩
 
 end Gabbro.Core.Goal

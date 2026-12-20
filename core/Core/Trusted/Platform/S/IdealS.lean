@@ -82,7 +82,8 @@ def probeTouchesEv (img : SImage) (os : Os) (p x : SEv) : Bool :=
     | .sampled (.flags j') _ => j' == j
     | _ => false
   | .restore => true
-  | .sampled .. | .outsideRead .. | .undRead .. | .copyOut .. | .physObs .. | .flush _ _ | .offer .. => false
+  | .sampled .. | .outsideRead .. | .undRead .. | .copyOut .. | .physObs .. | .flush _ _ | .offer .. |
+    .giveWin .. => false
 /-- Machine S's end-state equivalence: all fields equal except `stale` as a multiset. -/
 def equivS (a b : SState) : Prop :=
   a.threads = b.threads ∧ a.mem = b.mem ∧ a.durable = b.durable ∧ a.starts = b.starts ∧
@@ -148,6 +149,7 @@ noncomputable def transportSEvS (a b : SState) : SEv → SEv
   | .restore => .restore
   | .evictTorn w mask => .evictTorn w mask
   | .flushTorn k addr mask => .flushTorn k addr mask
+  | .giveWin from to base size w => .giveWin from to base size w
 /-- Whether a step event of S is visible, as in `implS.visible`. -/
 def SEv.visibleB (img : SImage) : SEv → Bool
   | .exec _ rip => match img.code rip with
