@@ -101,16 +101,18 @@ theorem held_sub (s : State) (r : Step) (c : Ctx) (cap : Cap) (h : cap ∈ (Step
       · exact Or.inl hm
     · exact Or.inl h
   | protect c0 via =>
-    change cap ∈ (if c = c0 then (s.held c0).map (fun x => if x = via then { x with write := false } else x)
+    change cap ∈ (if c = c0 then (s.held c0).map
+        (fun x => if x.loc = via.loc ∧ x.gen = via.gen then { x with write := false } else x)
       else s.held c) at h
     split at h
     · next hc =>
       subst hc
       obtain ⟨a, ha, hfa⟩ := List.mem_map.mp h
-      by_cases hav : a = via
-      · subst hav
-        rw [if_pos rfl] at hfa
-        exact Or.inr ⟨rfl, hfa.symm⟩
+      by_cases hav : a.loc = via.loc ∧ a.gen = via.gen
+      · have hcap : cap = { via with write := false } := by
+          rw [← hfa, if_pos hav]
+          cases a <;> cases via <;> simp_all
+        exact Or.inr ⟨rfl, hcap⟩
       · rw [if_neg hav] at hfa
         rw [← hfa]
         exact Or.inl ha
@@ -224,16 +226,19 @@ theorem lose_kept {s : State} {pre : List Ev} {r : Step} {x : Execution} {n : Na
   · obtain ⟨cap0, rfl, hh⟩ := readStep_protect_inv he
     have hc := toHandle_inj hh
     subst cap0
-    change cap ∈ (if c = c then (s.held c).map (fun x => if x = cap then { x with write := false } else x)
+    change cap ∈ (if c = c then (s.held c).map
+        (fun x => if x.loc = cap.loc ∧ x.gen = cap.gen then { x with write := false } else x)
       else s.held c) at h
     rw [if_pos rfl] at h
     obtain ⟨a, _, hfa⟩ := List.mem_map.mp h
-    by_cases hav : a = cap
-    · subst hav
-      rw [if_pos rfl] at hfa
-      exact ⟨rfl, hfa.symm⟩
+    by_cases hav : a.loc = cap.loc ∧ a.gen = cap.gen
+    · have hcap : cap = { cap with write := false } := by
+        rw [← hfa, if_pos hav]
+        cases a <;> cases cap <;> simp_all
+      exact ⟨rfl, hcap⟩
     · rw [if_neg hav] at hfa
-      exact absurd hfa hav
+      subst hfa
+      exact (hav ⟨rfl, rfl⟩).elim
   · have hr := readStep_endCtx he
     subst hr
     change cap ∈ (if c = c then [] else s.held c) at h
