@@ -1,7 +1,6 @@
 module
 
 public import Core.Trusted.Proofs.AB.Run.Theorem
-public import Core.Trusted.Proofs.AB.NoLeakParts
 public import Core.Trusted.Proofs.AB.Runtime.Alloc
 public import Core.Trusted.Proofs.AB.Runtime.Lock
 public import Core.Trusted.Axiomatic.Secrecy
@@ -58,6 +57,25 @@ theorem agree_reach {decl : Decl} {dom : Ctx → Domain} {run : Run} (h : ReachK
   subst hstep
   generalize run[i] = r at h'
   cases r <;> first | exact h' | trivial
+
+/-- One step leaves the creator of a creation recorded, unless it creates the cell
+    at that base and generation (the creator step of `NoLeakParts`, restated here
+    to keep the import order). -/
+theorem creator_apply_step (s : State) (r : Step) (base g : Nat) :
+    (Step.apply s r).creator base g = s.creator base g ∨
+      ∃ c₂ s₂ lb₂ kd₂ p₂ du₂ ly₂ ex₂ shp₂,
+        r = .alloc c₂ base s₂ lb₂ kd₂ p₂ du₂ ly₂ ex₂ shp₂ ∧
+        (s.cells base).elim 0 (fun cell => cell.gen + 1) = g := by
+  cases r with
+  | alloc c₂ b₂ s₂ lb₂ kd₂ p₂ du₂ ly₂ ex₂ shp₂ =>
+    show (if base = b₂ ∧ g = (s.cells b₂).elim 0 (fun cell => cell.gen + 1) then c₂
+      else s.creator base g) = _ ∨ _
+    by_cases h : base = b₂ ∧ g = (s.cells b₂).elim 0 (fun cell => cell.gen + 1)
+    · obtain ⟨rfl, rfl⟩ := h
+      exact Or.inr ⟨_, _, _, _, _, _, _, _, shp₂, rfl, rfl⟩
+    · rw [if_neg h]
+      exact Or.inl rfl
+  | _ => exact Or.inl rfl
 
 /-- A live cell after one step was already there with the same generation before it, or the
     step is the allocation that created it at that base. -/
@@ -169,7 +187,7 @@ theorem creator_reading_alloc {dom : Ctx → Domain} {run : Run} :
           (((State.empty dom dR).after (run.take i)).dom c) lb (toCellKind kd ex) p du ly shp)
       rw [reading_at_step hri]
       simp only [readStep, helim]
-    rcases apply_creator ((State.empty dom dR).after (run.take i)) run[i] via.loc via.gen with
+    rcases creator_apply_step ((State.empty dom dR).after (run.take i)) run[i] via.loc via.gen with
       hleft | ⟨c₂, s₂, lb₂, kd₂, p₂, du₂, ly₂, ex₂, shp₂, hr, helim⟩
     · -- creator before the step, and the cell was already there or the step created it
       have hcri : ((State.empty dom dR).after (run.take i)).creator via.loc via.gen = c :=
