@@ -148,7 +148,7 @@ theorem restartCtlMixed_erfuellbar (code : Code) :
       rw [if_pos rfl],
     by
       show AdmissibleCtlOne code 1 (if (1 : Ctx) = 0 then Ctl.init code 1 else Ctl.freeInit code 1)
-      rw [if_neg (by omega : ¬ ((1 : Ctx) = 0))]
+      rw [if_neg (by decide : ¬ ((1 : Ctx) = 0))]
       exact admissibleCtl_freeInit code 1⟩
 
 /-- The free-start bundle with a B start image (`img`, `ua0`) is satisfiable: the empty start,
