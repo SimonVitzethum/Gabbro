@@ -95,6 +95,8 @@ def eraseTouchClash (evs : List Ev) : Ev → Ev → Bool
       evs.any (fun e => match e with
         | .alloc _ b sz g _ _ _ _ _ _ shp => decide (b = h.base ∧ g = h.gen) &&
             (List.range sz).any (fun off => decide (h.base + off = l))
+        | .allocFresh _ b sz g _ _ _ _ _ _ shp _ => decide (b = h.base ∧ g = h.gen) &&
+            (List.range sz).any (fun off => decide (h.base + off = l))
         | _ => false)
   | a, .erase c h => !decide (a.ctx = c) &&
       evs.any (fun e => match e with
@@ -104,6 +106,20 @@ def eraseTouchClash (evs : List Ev) : Ev → Ev → Bool
             (List.range sz).any (fun off => readsB a (h.base + off) || writesB a (h.base + off))
         | _ => false)
   | _, _ => false
+
+/-- The general arm of `eraseTouchClash` for an erasure, when the event is no device drain. -/
+theorem eraseTouchClash_erase (evs : List Ev) (a : Ev) (c : Ctx) (h : Handle)
+    (hd : ∀ l, a ≠ .drainDev l) :
+    eraseTouchClash evs a (.erase c h) = (!decide (a.ctx = c) &&
+      evs.any (fun e => match e with
+        | .alloc _ b sz g _ _ _ _ _ _ shp => decide (b = h.base ∧ g = h.gen) &&
+            (List.range sz).any (fun off => readsB a (h.base + off) || writesB a (h.base + off))
+        | .allocFresh _ b sz g _ _ _ _ _ _ shp _ => decide (b = h.base ∧ g = h.gen) &&
+            (List.range sz).any (fun off => readsB a (h.base + off) || writesB a (h.base + off))
+        | _ => false)) := by
+  cases a with
+  | drainDev l => exact absurd rfl (hd l)
+  | _ => rfl
 
 theorem erasesOrdered_of (h : noClash eraseClash evs = true) (h2 : noClash touchClash evs = true)
     (h3 : noClash wrapClash evs = true) (h4 : noClash (eraseTouchClash evs) evs = true) :
@@ -139,13 +155,11 @@ theorem erasesOrdered_of (h : noClash eraseClash evs = true) (h2 : noClash touch
               exact List.any_eq_true.mpr ⟨l - h'.base, List.mem_range.mpr ((Nat.sub_lt_iff_lt_add h1).mpr (by rw [Nat.add_comm]; exact h2)),
                 by rw [Nat.add_sub_cancel' h1]; exact ht⟩
             have hcl : eraseTouchClash evs e (.erase c h') = true := by
-              show (!decide (e.ctx = c) &&
-                evs.any (fun x => match x with
-                  | .alloc _ b sz g _ _ _ _ _ _ shp => decide (b = h'.base ∧ g = h'.gen) &&
-                      (List.range sz).any (fun off => readsB e (h'.base + off) || writesB e (h'.base + off))
-                  | .allocFresh _ b sz g _ _ _ _ _ _ shp _ => decide (b = h'.base ∧ g = h'.gen) &&
-                      (List.range sz).any (fun off => readsB e (h'.base + off) || writesB e (h'.base + off))
-                  | _ => false)) = true
+              have hd : ∀ l0, e ≠ .drainDev l0 := by
+                intro l0 hl0
+                subst hl0
+                cases ht
+              rw [eraseTouchClash_erase evs e c h' hd]
               simp only [decide_eq_false hcx, Bool.not_false, Bool.true_and]
               exact List.any_eq_true.mpr ⟨_, hmem, hmatch⟩
             rw [hc] at hcl
@@ -162,13 +176,11 @@ theorem erasesOrdered_of (h : noClash eraseClash evs = true) (h2 : noClash touch
               exact List.any_eq_true.mpr ⟨l - h'.base, List.mem_range.mpr ((Nat.sub_lt_iff_lt_add h1).mpr (by rw [Nat.add_comm]; exact h2)),
                 by rw [Nat.add_sub_cancel' h1]; exact ht⟩
             have hcl : eraseTouchClash evs e (.erase c h') = true := by
-              show (!decide (e.ctx = c) &&
-                evs.any (fun x => match x with
-                  | .alloc _ b sz g _ _ _ _ _ _ shp => decide (b = h'.base ∧ g = h'.gen) &&
-                      (List.range sz).any (fun off => readsB e (h'.base + off) || writesB e (h'.base + off))
-                  | .allocFresh _ b sz g _ _ _ _ _ _ shp _ => decide (b = h'.base ∧ g = h'.gen) &&
-                      (List.range sz).any (fun off => readsB e (h'.base + off) || writesB e (h'.base + off))
-                  | _ => false)) = true
+              have hd : ∀ l0, e ≠ .drainDev l0 := by
+                intro l0 hl0
+                subst hl0
+                cases ht
+              rw [eraseTouchClash_erase evs e c h' hd]
               simp only [decide_eq_false hcx, Bool.not_false, Bool.true_and]
               exact List.any_eq_true.mpr ⟨_, hmem, hmatch⟩
             rw [hc] at hcl
@@ -192,26 +204,49 @@ theorem erasesOrdered_of (h : noClash eraseClash evs = true) (h2 : noClash touch
     · exfalso
       have hc := noClash_spec h4 hi hj hne
       obtain ⟨a, size, o, lb, kd, pu, hcr, h1, h2⟩ := hl
-      obtain ⟨c0, du, ly, q, haev⟩ := hcr
-      have hmem : Ev.alloc c0 h'.base size h'.gen o lb kd pu du ly q ∈ evs :=
-        List.mem_of_getElem? haev
-      have hmatch : (match Ev.alloc c0 h'.base size h'.gen o lb kd pu du ly q with
-          | .alloc _ b sz g _ _ _ _ _ _ shp => decide (b = h'.base ∧ g = h'.gen) &&
-              (List.range sz).any (fun off => decide (h'.base + off = l))
-          | _ => false) = true := by
-        show (decide (h'.base = h'.base ∧ h'.gen = h'.gen) &&
-          (List.range size).any (fun off => decide (h'.base + off = l))) = true
-        rw [decide_eq_true ⟨rfl, rfl⟩, Bool.true_and]
-        exact List.any_eq_true.mpr ⟨l - h'.base, List.mem_range.mpr ((Nat.sub_lt_iff_lt_add h1).mpr (by rw [Nat.add_comm]; exact h2)),
-          by rw [Nat.add_sub_cancel' h1]; exact decide_eq_true rfl⟩
-      have hcl : eraseTouchClash evs (.drainDev l) (.erase c h') = true := by
-        show evs.any (fun x => match x with
-          | .alloc _ b sz g _ _ _ _ _ _ shp => decide (b = h'.base ∧ g = h'.gen) &&
-              (List.range sz).any (fun off => decide (h'.base + off = l))
-          | _ => false) = true
-        exact List.any_eq_true.mpr ⟨_, hmem, hmatch⟩
-      rw [hc] at hcl
-      cases hcl
+      rcases hcr with ⟨c0, du, ly, q, haev⟩ | ⟨c0, du, ly, q, cv, haev⟩
+      · have hmem : Ev.alloc c0 h'.base size h'.gen o lb kd pu du ly q ∈ evs :=
+          List.mem_of_getElem? haev
+        have hmatch : (match Ev.alloc c0 h'.base size h'.gen o lb kd pu du ly q with
+            | .alloc _ b sz g _ _ _ _ _ _ shp => decide (b = h'.base ∧ g = h'.gen) &&
+                (List.range sz).any (fun off => decide (h'.base + off = l))
+            | _ => false) = true := by
+          show (decide (h'.base = h'.base ∧ h'.gen = h'.gen) &&
+            (List.range size).any (fun off => decide (h'.base + off = l))) = true
+          rw [decide_eq_true ⟨rfl, rfl⟩, Bool.true_and]
+          exact List.any_eq_true.mpr ⟨l - h'.base, List.mem_range.mpr ((Nat.sub_lt_iff_lt_add h1).mpr (by rw [Nat.add_comm]; exact h2)),
+            by rw [Nat.add_sub_cancel' h1]; exact decide_eq_true rfl⟩
+        have hcl : eraseTouchClash evs (.drainDev l) (.erase c h') = true := by
+          show evs.any (fun x => match x with
+            | .alloc _ b sz g _ _ _ _ _ _ shp => decide (b = h'.base ∧ g = h'.gen) &&
+                (List.range sz).any (fun off => decide (h'.base + off = l))
+            | .allocFresh _ b sz g _ _ _ _ _ _ shp _ => decide (b = h'.base ∧ g = h'.gen) &&
+                (List.range sz).any (fun off => decide (h'.base + off = l))
+            | _ => false) = true
+          exact List.any_eq_true.mpr ⟨_, hmem, hmatch⟩
+        rw [hc] at hcl
+        cases hcl
+      · have hmem : Ev.allocFresh c0 h'.base size h'.gen o lb kd pu du ly q cv ∈ evs :=
+          List.mem_of_getElem? haev
+        have hmatch : (match Ev.allocFresh c0 h'.base size h'.gen o lb kd pu du ly q cv with
+            | .allocFresh _ b sz g _ _ _ _ _ _ shp _ => decide (b = h'.base ∧ g = h'.gen) &&
+                (List.range sz).any (fun off => decide (h'.base + off = l))
+            | _ => false) = true := by
+          show (decide (h'.base = h'.base ∧ h'.gen = h'.gen) &&
+            (List.range size).any (fun off => decide (h'.base + off = l))) = true
+          rw [decide_eq_true ⟨rfl, rfl⟩, Bool.true_and]
+          exact List.any_eq_true.mpr ⟨l - h'.base, List.mem_range.mpr ((Nat.sub_lt_iff_lt_add h1).mpr (by rw [Nat.add_comm]; exact h2)),
+            by rw [Nat.add_sub_cancel' h1]; exact decide_eq_true rfl⟩
+        have hcl : eraseTouchClash evs (.drainDev l) (.erase c h') = true := by
+          show evs.any (fun x => match x with
+            | .alloc _ b sz g _ _ _ _ _ _ shp => decide (b = h'.base ∧ g = h'.gen) &&
+                (List.range sz).any (fun off => decide (h'.base + off = l))
+            | .allocFresh _ b sz g _ _ _ _ _ _ shp _ => decide (b = h'.base ∧ g = h'.gen) &&
+                (List.range sz).any (fun off => decide (h'.base + off = l))
+            | _ => false) = true
+          exact List.any_eq_true.mpr ⟨_, hmem, hmatch⟩
+        rw [hc] at hcl
+        cases hcl
   · intro i j hh e a d c h' hi hj hb hg
     by_cases hne : i = j
     · subst hne
