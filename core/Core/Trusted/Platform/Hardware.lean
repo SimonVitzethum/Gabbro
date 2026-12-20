@@ -294,82 +294,6 @@ def allocWords (pw : Nat) (ins : Instr) (v : View) : Nat := match ins with
   | .allocP _ _ pages .. => v.reg pages * pw
   | _ => 0
 
-/-- The one catalogue of rows. Row `i` is read as `i = 32 * arg + kind`: kind 0 confines the outside
-    party `arg` to the pages of the cells it holds (an IOMMU or the host's memory protection, which map whole
-    pages, `OnPages`), until the program revokes the cell (the unmapping and the invalidation of the
-translation
-    cache of a device (as PCIe ATS keeps one) is model state: after a revocation the device may still
-    write through the translation it cached until a flush step empties the cache, unless row 21
-    (`iommuFlush`) holds, which guarantees the flush at the revocation, as stock VFIO does not);
-    kind 1 makes the clock of domain `arg` show its own elapsed time; kind 2 gives domain `arg` a timing cell
-    that no other domain and not the outside uses (rows 1 and 2 hold only of hardware whose shared memory
-    controller, DRAM banks and interconnect are partitioned in time too, as row 14 names); kind 3 is reliable memory
-    under a named defence (error correction, refresh
-    against row hammering): memory holds what was written; kind 4 bounds the duration of every instruction by
-    `arg`, that of an allocation by `arg` per word it clears (a worst-case execution time; an erasure, a
-    persist or a revocation of a large cell acts on all of it, so the row holds only of hardware that does
-    that within `arg` too, and a send or a take only with a host of bounded latency; a bound of zero would describe only
-    hardware whose instructions take no
-    time, which no processor is, so it holds of no hardware); kind 5 is timing independent of values (data-independent
-    timing
-    with store bypass, predictive store forwarding and value-following prefetch switched off, at a frequency
-    that does not follow the data: a fixed clock, so no power-dependent frequency scaling shows a Hamming
-    weight): durations and the timing
-    state depend on instruction and memory addresses, the cells an instruction names and branch outcomes
-    only, never on the values of registers, except for division and remainder, which no processor's mode makes
-    data-independent, an unkeyed hash, whose operands every processor may let its time follow, a send to and a
-    take from a host whose path is not blind (`Hw.blindHost`; to a blind host only the payload of a send is
-    exempt, every other register may still show in its time), and allocation, whose clearing takes time by its
-    size (the row leaves the time of each of these free to follow every register: a program under the row holds
-    no secret in a register at such an instruction that it must keep from the timing); where the
-    core samples its buffers the timing state may still show values; kind 6 makes
-    every constant-time comparison take exactly `arg`, never zero; kind 7 is reliable registers and execution units
-    under
-    a named defence (lockstep cores, hardened logic); kind 8 is a machine that never stops by itself
-    (uninterrupted power, a host that never ends the program); kind 9 is multi-copy-atomic hardware; kind 10
-    is a speculation barrier with every fence (on AMD only where `lfence` is made dispatch-serialising, MSR
-    `C001_1029` bit 1, as Linux sets it; no out-of-order RISC-V core has one, so a program that needs the row,
-    every program with a key among them, cannot be deployed there); kind 11 is eight aligned
-    bytes persisting atomically on power failure (ADR/eADR), selected like every row and required of no
-    hardware choice by `PlatformOk` (without it a crash may tear a word); kind 13 is coherent device
-    writes (without it a device write is visible only at its drain);
-    kind 12 is speculation that follows the code (transient runs start where their context stands and leave
-    it only by a mispredicted conditional branch or straight on past a jump, on processors without phantom
-    speculation, branch-type confusion or SRSO, and with a host that mitigates its own branch-target and return
-    speculation on every entry, IBPB or a safe return, BHI_DIS_S, eIBRS: otherwise another process reads the
-    program's pages through the host's speculation); kind 14 is a timing flush (`flushTiming` leaves the timing
-    cell in one state, whatever it held and whatever the instruction shows, and takes one duration; what the
-    flush does to caches, predictors, TLBs and buffers beyond the timing cell is not part of this row — a
-    program that relies on buffered copies being gone needs the speculation rows as well). It holds only of hardware
-    whose
-    timing cells are state of one core: every state shared between cores (the last-level cache, DRAM row
-    buffers, frequency scaling) is partitioned between the domains or held still (row `partitioned`, cache
-    colouring, fixed frequency), since no flush of a core resets it; RISC-V, without a standard flush, has no
-    such row; kind 15 is hardware on which no context reads another's data transiently from the core: immune to
-    every class of such reading, including every buffer-sampling class (MSBDS, MFBDS, MLPDS, TAA, GDS, stale
-    MMIO data, CacheOut/L1DES, SRBDS/CrossTalk where a key store or a random source uses the shared staging
-    buffer), cache-tag based forwarding (L1TF/Foreshadow), the transient scheduler attacks of AMD (TSA-SQ,
-    TSA-L1), register-file leaks (RFDS, Zenbleed), load value injection (LVI), load-address and load-value
-    prediction (SLAP, FLOP) and forwarding stale data of another context; kind 16 bounds the page size of the
-    hardware by `2 ^ arg` words, which a program that allocates whole pages for an outside party selects so
-    that a page allocation of it has room in the address word; kind 17 is a random source that answers each
-    ask exactly once with a fresh draw independent of every earlier draw and of everything the outside
-    chooses, at the declared weights (`Hw.freshRandom`); kind 18 is a platform that keeps the image and the
-    runtime's bookkeeping intact against faults of memory and every outside party (`Hw.imageIntact`); kind
-    19 is fairness of hardware and host (`Hw.fair`: a context enabled again and again also acts again and
-    again); kind 20 is an authentic link (the wire into the program forges nothing on a fed question,
-    delivers in the order sent, exactly once and uncorrupted); kind 21 is a flush of every device
-    translation cache at a revocation (`iommuFlushOnRevoke`); kind 22 is no signals (`noSignals`:
-    the host stops no single context of the program and lets no handler run in one, so no outside
-    `preempt` step occurs); kind 28 is a monotonic clock starting at zero (without it a `clockJump` step may
-    move the wall clock by deviating from that clause at the current timeline, backwards included); kind 29
-    is stable hardware (frequency and every row field unchanged over the run; without it the duration scale
-    through the timing-cell state and the speculation and fault fields may change mid-run); kind 30 is no
-    partial reset (no device reset, offline or suspend mid-run; without it a `resetDev` step resets one
-    device context alone); kind 31 is zeroed fresh allocations (without it a fresh allocation's contents
-    are free and labelled top where read unwritten). Kinds 23 to 27 are rows of their own (crypto and the
-    undeclared-access, residence, physical-observation and restore rows); kinds beyond 31 are no rows yet:
-    `DeclsWellFormed` refuses a text that selects one. -/
 /-- Exactly the row kinds with a catalogue row: 0 to 31. Kinds beyond 31 have no row and are refused by
 `DeclsWellFormed` (the kind of every selected row lies in this list). -/
 def rowKinds : List Nat :=
@@ -399,7 +323,11 @@ def rowKinds : List Nat :=
     named assumption only); kind 20 authentic link; kind 21 device-translation flush at revocation;
     kind 22 no signals/outside preempt; kind 23 cryptographic hardness (`CryptoOk`); kind 24 no
     undeclared access; kind 25 resident private; kind 26 no physical observation; kind 27 no restore.
-    Kinds 28–31 are no rows (`rowKinds` is exactly 0–27). A kind reading no argument (all except
+    kind 28 monotonic clock from zero (a `clockJump` step deviates backwards included); kind 29
+    stable hardware (a mid-run field change admits faults, glitches and patched transient runs);
+    kind 30 no partial reset (a `resetDev` step, and a warm restart leaving device caches alive);
+    kind 31 zeroed fresh allocations (an unzeroed creation's contents are free, top where unwritten).
+    Kinds beyond 31 are no rows. A kind reading no argument (all except
     0, 1, 2, 4, 6, 16) is selected only with argument zero. -/
 def catalogue (i : Nat) : Row :=
   match i % 32 with
