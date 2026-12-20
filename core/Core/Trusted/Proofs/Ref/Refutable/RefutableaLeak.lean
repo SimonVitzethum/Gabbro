@@ -49,15 +49,11 @@ theorem LeakFree_independent :
       · intro x hm
         change none = some x at hm
         cases hm
-      · intro off ty w hl
-        simp only at hl
-        by_cases hoff : off < 1
-        · simp only [hoff, ite_true] at hl
-          injection hl with hp
-          cases hp
-          omega
-        · simp only [hoff, ite_false] at hl
-          cases hl
+      · intro off ty w hoff hl
+        simp only [hoff, ite_true] at hl
+        injection hl with hp
+        cases hp
+        omega
     · trivial
   · exact allSteps_double_of init allocStep endStep trivial trivial
   · exact allSteps_double_of init allocStep endStep trivial trivial

@@ -106,14 +106,11 @@ theorem cryptoErasure_erfuellbar :
     rcases wrapX_cases j _ hj with ⟨_, h⟩ | ⟨_, h⟩ | ⟨_, h⟩ | ⟨_, h⟩ | ⟨_, h⟩ <;> cases h
   · intro i c key dest j c' a b dur fa fb _ hj
     rcases wrapX_cases j _ hj with ⟨_, h⟩ | ⟨_, h⟩ | ⟨_, h⟩ | ⟨_, h⟩ | ⟨_, h⟩ <;> cases h
-  · refine ⟨?_, ?_⟩
-    · intro i c key dest j c' hh hi hj hij _
-      rcases wrapX_cases i _ hi with ⟨_, h⟩ | ⟨_, h⟩ | ⟨_, h⟩ | ⟨rfl, h⟩ | ⟨_, h⟩ <;> cases h
-      rcases wrapX_cases j _ hj with ⟨_, h⟩ | ⟨_, h⟩ | ⟨rfl, h⟩ | ⟨_, h⟩ | ⟨_, h⟩ <;> cases h
-      exfalso
-      omega
-    · intro i hi
-      rcases wrapX_cases i _ hi with ⟨_, h⟩ | ⟨_, h⟩ | ⟨_, h⟩ | ⟨_, h⟩ | ⟨_, h⟩ <;> cases h
+  · intro i c key dest j c' hh hi hj hij _
+    rcases wrapX_cases i _ hi with ⟨_, h⟩ | ⟨_, h⟩ | ⟨_, h⟩ | ⟨rfl, h⟩ | ⟨_, h⟩ <;> cases h
+    rcases wrapX_cases j _ hj with ⟨_, h⟩ | ⟨_, h⟩ | ⟨rfl, h⟩ | ⟨_, h⟩ | ⟨_, h⟩ <;> cases h
+    exfalso
+    omega
   · intro outside
     refine ⟨?_, ?_⟩
     · intro i _ _ hi
