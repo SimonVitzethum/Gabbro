@@ -39,7 +39,7 @@ theorem agree_all {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR
   ⟨{ wellFormed := hR.wf
      spatial := agree_spatial hR.guar.memorySafe (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic)
      temporal := agree_temporal hR
-     disjoint := reading_disjoint dom hR.guar.memorySafe
+     disjoint := reading_disjoint dom hR.guar.memorySafe (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic)
      raceFree := agree_raceFree hR
      current := agree_current hR
      noLeak := agree_noLeak hR
