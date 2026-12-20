@@ -315,11 +315,11 @@ theorem hb_append_iff_gen {y : Execution} (hWF : y.WellFormed)
         · rw [← hevEq hi]
           exact hnew.1
         · intro w' h' e' hw1 hw2 hdev' hww
-          exact hnew.2.2.2.2.1 w' h' e' hw1 hw2 ((hevEq (show w' < y.size by omega)).symm.trans hdev') hww
+          exact hnew.2.2.2.2.1 w' h' e' hw1 hw2 ((hevEq (show w' < y.size by omega)).trans hdev') hww
         · intro k hk1 hk2 hkd
-          exact hnew.2.2.2.2.2.1 k hk1 hk2 ((hevEq (show k < y.size by omega)).symm.trans hkd)
+          exact hnew.2.2.2.2.2.1 k hk1 hk2 ((hevEq (show k < y.size by omega)).trans hkd)
         · intro k hk1 hk2 hkc
-          exact hnew.2.2.2.2.2.2 k hk1 hk2 ((hevEq (show k < y.size by omega)).symm.trans hkc)
+          exact hnew.2.2.2.2.2.2 k hk1 hk2 ((hevEq (show k < y.size by omega)).trans hkc)
         · rw [← hevEq hj]
           exact hdrain
     | @trans i m j h1 h2 ih1 ih2 =>
@@ -443,11 +443,11 @@ theorem hb_append_iff_gen {y : Execution} (hWF : y.WellFormed)
         · rw [hevEq hi]
           exact hnew.1
         · intro w' h' e' hw1 hw2 hdev' hww
-          exact hnew.2.2.2.2.1 w' h' e' hw1 hw2 ((hevEq (show w' < y.size by omega)).trans hdev') hww
+          exact hnew.2.2.2.2.1 w' h' e' hw1 hw2 ((hevEq (show w' < y.size by omega)).symm.trans hdev') hww
         · intro k hk1 hk2 hkd
-          exact hnew.2.2.2.2.2.1 k hk1 hk2 ((hevEq (show k < y.size by omega)).trans hkd)
+          exact hnew.2.2.2.2.2.1 k hk1 hk2 ((hevEq (show k < y.size by omega)).symm.trans hkd)
         · intro k hk1 hk2 hkc
-          exact hnew.2.2.2.2.2.2 k hk1 hk2 ((hevEq (show k < y.size by omega)).trans hkc)
+          exact hnew.2.2.2.2.2.2 k hk1 hk2 ((hevEq (show k < y.size by omega)).symm.trans hkc)
         · rw [hevEq hj]
           exact hdrain
     | @trans i m j h1 h2 ih1 ih2 =>
