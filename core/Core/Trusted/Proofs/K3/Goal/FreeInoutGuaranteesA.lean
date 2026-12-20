@@ -312,7 +312,7 @@ theorem k3m1_inoutFam_aGuaranteesFree {M : CodeModel} {txt : String} {base : Nat
       · exact allowedFree_ne_erase (hallowed _ (List.mem_of_getElem? hj)) rfl
       · exact allowedFree_ne_access (hallowed _ (List.mem_of_getElem? hi)) rfl
       · exact allowedFree_ne_access (hallowed _ (List.mem_of_getElem? hj)) rfl
-      · exact allowedFree_ne_devWrite (hallowed _ (List.mem_of_getElem? hi)) rfl
+      · exact allowedFree_ne_erase (hallowed _ (List.mem_of_getElem? hj)) rfl
       · exact allowedFree_ne_erase (hallowed _ (List.mem_of_getElem? hj)) rfl
     · intro d b hb
       rw [hbudget d] at hb
