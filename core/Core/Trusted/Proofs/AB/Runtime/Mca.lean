@@ -50,13 +50,16 @@ theorem drainedAt_of_newest {evs : List Ev} {l l' w u : Nat} {h : Handle} {e : E
         · by_cases hw2 : e'.kind.writes = true
           · by_cases hl2 : e'.loc = l
             · exact absurd hl2 (hnewest w' h' e' hlt hw'v hcase hw2)
-            · simp only [Bool.not_eq_true', decide_eq_false hl2, Bool.and_false, Bool.false_eq_true, decide_False]
+            · rw [Bool.not_eq_true', decide_eq_false hl2, Bool.and_false, Bool.false_eq_true]
+              exact rfl
           · have hf : e'.kind.writes = false := by
               cases hkw : e'.kind.writes with
               | false => rfl
               | true => exact absurd hkw hw2
-            simp only [Bool.not_eq_true', hf, Bool.and_false, Bool.false_and, Bool.false_eq_true, decide_False]
-        · simp only [Bool.not_eq_true', decide_eq_false hlt, Bool.false_and, Bool.false_eq_true, decide_False]
+            rw [Bool.not_eq_true', hf, Bool.and_false, Bool.false_and, Bool.false_eq_true]
+            exact rfl
+        · rw [Bool.not_eq_true', decide_eq_false hlt, Bool.false_and, Bool.false_eq_true]
+          exact rfl
       | _ => rfl
   · apply List.all_eq_true.mpr
     intro k hk

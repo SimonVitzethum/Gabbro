@@ -61,7 +61,6 @@ theorem apply_canon_a2b_timing1 {s s' : State} (h : coreEquivState s s') {t : St
                 | rfl
                 | (exact True.intro)
                 | exact List.Perm.refl _
-                | exact List.Perm.cons _ hcapCtxs
                 | exact List.Perm.cons _ (List.Perm.cons _ hcapCtxs)
                 | assumption
                 | (apply List.Perm.map <;> first | assumption | exact List.Perm.of_eq (congrFun hheld _)))
@@ -84,14 +83,12 @@ theorem apply_canon_a2b_timing1 {s s' : State} (h : coreEquivState s s') {t : St
                 | rfl
                 | (exact True.intro)
                 | exact List.Perm.refl _
-                | exact List.Perm.cons _ hcapCtxs
                 | exact List.Perm.cons _ (List.Perm.cons _ hcapCtxs)
                 | assumption
                 | (apply List.Perm.append <;> first
                     | rfl
                     | (exact True.intro)
                     | exact List.Perm.refl _
-                    | exact List.Perm.cons _ hcapCtxs
                     | exact List.Perm.cons _ (List.Perm.cons _ hcapCtxs)
                     | assumption
                     | (simp only [← hword, ← hcells]; exact List.Perm.refl _))
@@ -145,7 +142,6 @@ theorem apply_canon_a2b_timing2 {s s' : State} (h : coreEquivState s s') {t : St
                 | rfl
                 | (exact True.intro)
                 | exact List.Perm.refl _
-                | exact List.Perm.cons _ hcapCtxs
                 | exact List.Perm.cons _ (List.Perm.cons _ hcapCtxs)
                 | assumption
                 | (apply List.Perm.map <;> first | assumption | exact List.Perm.of_eq (congrFun hheld _)))
@@ -168,14 +164,12 @@ theorem apply_canon_a2b_timing2 {s s' : State} (h : coreEquivState s s') {t : St
                 | rfl
                 | (exact True.intro)
                 | exact List.Perm.refl _
-                | exact List.Perm.cons _ hcapCtxs
                 | exact List.Perm.cons _ (List.Perm.cons _ hcapCtxs)
                 | assumption
                 | (apply List.Perm.append <;> first
                     | rfl
                     | (exact True.intro)
                     | exact List.Perm.refl _
-                    | exact List.Perm.cons _ hcapCtxs
                     | exact List.Perm.cons _ (List.Perm.cons _ hcapCtxs)
                     | assumption
                     | (simp only [← hword, ← hcells]; exact List.Perm.refl _))
@@ -246,7 +240,6 @@ theorem apply_canon_a2b_rest {s s' : State} (h : coreEquivState s s') {t : Step}
                 | rfl
                 | (exact True.intro)
                 | exact List.Perm.refl _
-                | exact List.Perm.cons _ hcapCtxs
                 | exact List.Perm.cons _ (List.Perm.cons _ hcapCtxs)
                 | assumption
                 | (apply List.Perm.map <;> first | assumption | exact List.Perm.of_eq (congrFun hheld _)))
@@ -269,14 +262,12 @@ theorem apply_canon_a2b_rest {s s' : State} (h : coreEquivState s s') {t : Step}
                 | rfl
                 | (exact True.intro)
                 | exact List.Perm.refl _
-                | exact List.Perm.cons _ hcapCtxs
                 | exact List.Perm.cons _ (List.Perm.cons _ hcapCtxs)
                 | assumption
                 | (apply List.Perm.append <;> first
                     | rfl
                     | (exact True.intro)
                     | exact List.Perm.refl _
-                    | exact List.Perm.cons _ hcapCtxs
                     | exact List.Perm.cons _ (List.Perm.cons _ hcapCtxs)
                     | assumption
                     | (simp only [← hword, ← hcells]; exact List.Perm.refl _))
@@ -322,7 +313,6 @@ theorem apply_canon_b1 {s s' : State} (h : coreEquivState s s') {t : Step}
                 | rfl
                 | (exact True.intro)
                 | exact List.Perm.refl _
-                | exact List.Perm.cons _ hcapCtxs
                 | exact List.Perm.cons _ (List.Perm.cons _ hcapCtxs)
                 | assumption
                 | (apply List.Perm.map <;> first | assumption | exact List.Perm.of_eq (congrFun hheld _)))
@@ -345,14 +335,12 @@ theorem apply_canon_b1 {s s' : State} (h : coreEquivState s s') {t : Step}
                   | rfl
                   | (exact True.intro)
                   | exact List.Perm.refl _
-                  | exact List.Perm.cons _ hcapCtxs
                   | exact List.Perm.cons _ (List.Perm.cons _ hcapCtxs)
                   | assumption
                   | (apply List.Perm.append <;> first
                       | rfl
                       | (exact True.intro)
                       | exact List.Perm.refl _
-                      | exact List.Perm.cons _ hcapCtxs
                       | exact List.Perm.cons _ (List.Perm.cons _ hcapCtxs)
                       | assumption
                       | (simp only [← hword, ← hcells]; exact List.Perm.refl _))
@@ -401,7 +389,6 @@ theorem apply_canon_b2a {s s' : State} (h : coreEquivState s s') {t : Step}
                 | rfl
                 | (exact True.intro)
                 | exact List.Perm.refl _
-                | exact List.Perm.cons _ hcapCtxs
                 | exact List.Perm.cons _ (List.Perm.cons _ hcapCtxs)
                 | assumption
                 | (apply List.Perm.map <;> first | assumption | exact List.Perm.of_eq (congrFun hheld _)))
@@ -424,14 +411,12 @@ theorem apply_canon_b2a {s s' : State} (h : coreEquivState s s') {t : Step}
                   | rfl
                   | (exact True.intro)
                   | exact List.Perm.refl _
-                  | exact List.Perm.cons _ hcapCtxs
                   | exact List.Perm.cons _ (List.Perm.cons _ hcapCtxs)
                   | assumption
                   | (apply List.Perm.append <;> first
                       | rfl
                       | (exact True.intro)
                       | exact List.Perm.refl _
-                      | exact List.Perm.cons _ hcapCtxs
                       | exact List.Perm.cons _ (List.Perm.cons _ hcapCtxs)
                       | assumption
                       | (simp only [← hword, ← hcells]; exact List.Perm.refl _))
