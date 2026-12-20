@@ -101,7 +101,7 @@ theorem fifo_run {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
           rw [hr] at ho
           rcases ho with ⟨_, _, _, _, _, hp, _⟩ | ho | ⟨hTk, _⟩
           · exact absurd ((hp : (stAt dom dR run (w₁ + 1 + d)).ticket c₁ l = none).symm.trans hcur)
-              (fun h => nomatch h)
+              (fun h => by cases h)
           · exact ho.elim
           · cases hTk
         · exact Or.inl ⟨w₁ + 1 + d, rank, by omega, by omega, by rw [List.getElem?_eq_getElem hk, hr]⟩

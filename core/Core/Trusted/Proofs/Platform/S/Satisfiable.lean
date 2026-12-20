@@ -264,7 +264,7 @@ theorem memSafe_erfuellbar : ∃ img tr, MemSafe tr img ∧
     show witImg.io.maps 5 [2 ^ 32, 4096] (2 ^ 32) = some (2 ^ 32, 4096)
     rfl
   have hholds12 : HoldsWith witTrace witImg 0 (2 ^ 32) 2 false := by
-    refine HoldsWith.given (w' := true) hb12 hnc12 ?_ (fun h => nomatch h) ?_
+    refine HoldsWith.given (w' := true) hb12 hnc12 ?_ (fun h => by cases h) ?_
     · exact Or.inl ⟨4096, 0, halloc1, hthread1, rfl⟩
     · intro l hl1 hl2 _
       have h1 : 1 < l := shb_lt hl1
@@ -355,7 +355,7 @@ theorem transient_movRI_erfuellbar : ∃ s s' obs,
     [(2, 5, 0)], ?_, ?_, Nat.le_of_ble_eq_true rfl⟩
   · refine SStep.spec rfl rfl rfl ?_ List.not_mem_nil
     exact Transient.exec rfl (by simp only [SInstr.encodable, decide_eq_true_eq]; exact Nat.le_of_ble_eq_true rfl)
-      (fun h => nomatch h) (fun h => nomatch h) (fun d k a h => by cases h)
+      (fun h => by cases h) (fun h => by cases h) (fun d k a h => by cases h)
       (Exec.movRI .rax 5) (Transient.stop _ _)
   · simp only [SInstr.encodable, decide_eq_true_eq]
     exact Nat.le_of_ble_eq_true rfl

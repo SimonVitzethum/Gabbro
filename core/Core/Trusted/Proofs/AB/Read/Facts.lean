@@ -262,7 +262,7 @@ theorem reaches_origin {code : Code} {decl : Decl} {hw : Hw} {u₀ u : CSys} {es
           exact hnf c hend, fun _ _ h => by cases h⟩), (allSteps_cons _ _ _).mpr ⟨Or.inr (Or.inr ⟨rfl,
           fun c' hc' => by
             cases hc'
-            exact ⟨apply_started _ (fun h => nomatch h) hs, hout⟩, fun c' hc' => by
+            exact ⟨apply_started _ (fun h => by cases h) hs, hout⟩, fun c' hc' => by
             cases hc'
             exact hnf c hend, fun _ _ h => by cases h⟩), hall⟩⟩⟩
       | some r =>
@@ -276,7 +276,7 @@ theorem reaches_origin {code : Code} {decl : Decl} {hw : Hw} {u₀ u : CSys} {es
             exact hnf', fun _ _ h => by cases h⟩), (allSteps_cons _ _ _).mpr ⟨Or.inr (Or.inr ⟨rfl,
             fun c' hc' => by
               cases hc'
-              exact ⟨apply_started _ (fun h => nomatch h) hs', hout⟩, fun c' hc' => by
+              exact ⟨apply_started _ (fun h => by cases h) hs', hout⟩, fun c' hc' => by
               cases hc'
               exact hnf', fun _ _ h => by cases h⟩), hall⟩⟩⟩⟩
     | @env r ho =>
