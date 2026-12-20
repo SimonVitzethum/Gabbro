@@ -272,8 +272,8 @@ theorem disjointRun_of_small {init : State} {run : Run} (hr : run.all Step.small
     · exact Or.inr (Nat.le_trans (Nat.add_le_add_left h2 b') (Nat.succ_le_of_lt h))
 
 /-- A run without a crash has no crash image to check. -/
-theorem crashImages_of_noCrash {decl : Decl} {init : State} {run : Run} (h : ∀ k : Nat, run[k]? ≠ some Step.crash) :
-    CrashImages decl init run := fun k hk => absurd hk (h k)
+theorem crashImages_of_noCrash {decl : Decl} {init : State} {run : Run} {atomic : Bool} (h : ∀ k : Nat, run[k]? ≠ some Step.crash) :
+    CrashImages decl init run atomic := fun k hk => absurd hk (h k)
 
 /-- A run without a lock acquisition keeps every lock exclusive. -/
 theorem lockExclusive_of_noAcquire {run : Run} (h : ∀ (k : Nat) c l r, run[k]? ≠ some (Step.lockAcquire c l r)) :
