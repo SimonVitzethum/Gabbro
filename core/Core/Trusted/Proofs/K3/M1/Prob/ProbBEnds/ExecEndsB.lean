@@ -24,8 +24,8 @@ def endsBEventForm (e : Ev) : Prop :=
   e = .ask 0 0 ∨ (∃ d rd, e = .tick 0 d rd) ∨ (∃ cell w, e = .touch 0 cell w) ∨
   (∃ m, e = .recv 0 m ∧ m.label = 0 ∧ m.payload < 2 ^ 64) ∨
   (∃ pc n cell w sc ds, e = .spec 0 pc n cell w sc ds ∧ pc ≤ 14) ∨
-  (∃ m shp, e = .send 0 m 0 false none ∧ m.qid = 0 ∧ m.payload = 0) ∨
-  e = .endCtx 0 shp ∨ e = .crash ∨ (∃ l v, e = .fault l v) ∨
+  (∃ m, e = .send 0 m 0 false none ∧ m.qid = 0 ∧ m.payload = 0) ∨
+  (∃ shp : Nat, e = .endCtx 0 shp) ∨ e = .crash ∨ (∃ l v, e = .fault l v) ∨
   (∃ cell w, e = .noise cell w) ∨ (∃ l, e = .writeBack l) ∨ ∃ l, e = .drainDev l
 
 /-- The thread of context `0` of an execution of `p_ends`, with pairwise indices. -/
@@ -70,7 +70,7 @@ theorem pEnds_b_class {M : CodeModel} (hE : M.elaborate = elaborateText) {h : Hw
         have hmem : (s, Ev.spawn 0 c' d) ∈ evs0 :=
           hevOf0.1 s (.spawn 0 c' d) hs (Or.inl ⟨rfl, rfl⟩)
         have hf := hforms0 (s, .spawn 0 c' d) hmem
-        rcases hf with h | ⟨d1, rd1, h⟩ | ⟨cell, w, h⟩ | ⟨m, h⟩ | h | h |
+        rcases hf with h | ⟨d1, rd1, h⟩ | ⟨cell, w, h⟩ | ⟨m, h⟩ | h | ⟨shp, h⟩ |
           ⟨m, h, -, -⟩ | ⟨pc, n, cell, w, sc, ds, h, -⟩ <;> cases h
       · obtain ⟨evsc, hevOfc, hcInfo⟩ := hctxs c0
         have hmemc : (s, Ev.spawn c0 c' d) ∈ evsc :=
