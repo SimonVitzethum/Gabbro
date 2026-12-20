@@ -50,7 +50,7 @@ theorem term_act_sub {hw : Hw} {u v : CSys} {r : Option Step} {vv : Bool}
     · exact absurd (hpcN.symm.trans hpc) (by omega)
     · exact absurd (hpcN.symm.trans hpc) (by omega)
     · exact absurd (hpcN.symm.trans hpc) (by omega)
-    · -- sub at `15` to `16`
+    · -- sub
       rw [hpc, term_instr_elab] at hinstr
       simp only [show ¬(pTermD.length + 8 = pTermD.length) by omega,
         show ¬(pTermD.length + 8 = pTermD.length + 1) by omega,
@@ -165,7 +165,7 @@ theorem term_act_branch12 {hw : Hw} {u v : CSys} {r : Option Step} {vv : Bool}
     · exact absurd (hpcN.symm.trans hpc) (by omega)
     · exact absurd (hpcN.symm.trans hpc) (by omega)
     · exact absurd (hpcN.symm.trans hpc) (by omega)
-    · -- branch at `16` to `11`
+    · -- branch
       rw [hpc, term_instr_elab] at hinstr
       simp only [show ¬(pTermD.length + 9 = pTermD.length) by omega,
         show ¬(pTermD.length + 9 = pTermD.length + 1) by omega,
