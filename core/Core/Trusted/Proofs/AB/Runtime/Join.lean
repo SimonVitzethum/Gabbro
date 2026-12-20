@@ -24,7 +24,7 @@ theorem ended_origin (dom : Ctx → Domain) (run : Run) (c : Ctx)
     (hres : ∀ snap : Snap, .restore snap ∉ run) :
     ∀ n, n ≤ run.length → ((State.empty dom dR).after (run.take n)).ended c = true →
       ∃ k, k < n ∧ (run[k]? = some (.endCtx c) ∨ ∃ c₀, run[k]? = some (.preempt c₀ c)) ∧
-        ∀ m, k < m → m < n → run[m]? ≠ some .crash := by
+        ∀ m, k < m → m < n → run[m]? ≠ some .crash ∧ run[m]? ≠ some .crashWarm := by
   intro n
   induction n with
   | zero =>
