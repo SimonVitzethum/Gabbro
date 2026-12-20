@@ -30,16 +30,16 @@ theorem pm_act_form {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
       (((u.ctl 0).pc = 5) ∧ r = some (.send 0 ⟨2, 0, 2⟩ 0 false none) ∧ vv = true) ∨
       (((u.ctl 0).pc = 9) ∧ r = some (.send 0 ⟨0, 0, 0⟩ 0 false none) ∧ vv = true) ∨
       ((u.ctl 0).pc = 6 ∧ r = some (.spawn 0 2 0) ∧ vv = true) ∨
-      ((u.ctl 0).pc = 7 ∧ r = some (.preempt 0 2 shp) ∧ vv = true) ∨
-      ((u.ctl 0).pc = 10 ∧ r = some (.endCtx 0 shp) ∧ vv = true))) ∨
+      ((u.ctl 0).pc = 7 ∧ (∃ shp, r = some (.preempt 0 2 shp)) ∧ vv = true) ∨
+      ((u.ctl 0).pc = 10 ∧ (∃ shp, r = some (.endCtx 0 shp)) ∧ vv = true))) ∨
     (c = 2 ∧ (((u.ctl 2).pc = 11 ∧ r = some (.send 2 ⟨0, 0, 0⟩ 0 false none) ∧ vv = true) ∨
       ((u.ctl 2).pc = 12 ∧ r = none ∧ vv = false))) := by
   obtain ⟨-, hev, -⟩ := cstep_pm_class hf hc hu hs
   rw [he] at hev
   clear hu
   rcases hev with (⟨d', cell', w', h1, hpc⟩ | ⟨d', cell', w', h1, hpc⟩ |
-    ⟨d', cell', w', h1, hpc⟩ | ⟨d', cell', w', h1, hpc, -⟩ | ⟨d', cell', w', h1, hpc, -, -⟩ |
-    ⟨d', cell', w', shp, h1, hpc⟩ | hrest)
+    ⟨d', cell', w', h1, hpc⟩ | ⟨d', cell', w', h1, hpc, -⟩ | ⟨d', cell', w', shp', h1, hpc, -, -⟩ |
+    ⟨d', cell', w', shp', h1, hpc⟩ | hrest)
   · simp only [Option.some.injEq, CEv.act.injEq] at h1
     obtain ⟨hc0, hr, hvv, -, -, -, -⟩ := h1
     exact Or.inl ⟨hc0, Or.inl ⟨hpc, hr, hvv⟩⟩
@@ -52,12 +52,12 @@ theorem pm_act_form {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
   · simp only [Option.some.injEq, CEv.act.injEq] at h1
     obtain ⟨hc0, hr, hvv, -, -, -, -⟩ := h1
     exact Or.inl ⟨hc0, Or.inr (Or.inr (Or.inr (Or.inl ⟨hpc, hr, hvv⟩)))⟩
-  · injection h1 with hstepEq
-    injection hstepEq with hc0 hr hvv _ _ _ _
-    exact Or.inl ⟨hc0, Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨hpc, ⟨shp, hr⟩, hvv⟩)))))⟩
-  · injection h1 with hstepEq
-    injection hstepEq with hc0 hr hvv _ _ _ _
-    exact Or.inl ⟨hc0, Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨hpc, ⟨shp, hr⟩, hvv⟩))))))⟩
+  · simp only [Option.some.injEq, CEv.act.injEq] at h1
+    obtain ⟨hc0, hr, hvv, -, -, -, -⟩ := h1
+    exact Or.inl ⟨hc0, Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨hpc, ⟨shp', hr⟩, hvv⟩))))⟩
+  · simp only [Option.some.injEq, CEv.act.injEq] at h1
+    obtain ⟨hc0, hr, hvv, -, -, -, -⟩ := h1
+    exact Or.inl ⟨hc0, Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨hpc, ⟨shp', hr⟩, hvv⟩)))))⟩
   · rcases hrest with (⟨q, d, cell, w, h1, hpc⟩ | ⟨d', cell', w', h1, hpc⟩ | hrest2)
     · simp only [Option.some.injEq, CEv.act.injEq] at h1
       obtain ⟨hc2, hr, hvv, -, -, -, -⟩ := h1
@@ -264,7 +264,7 @@ theorem k3m1_preempt_continues {M : CodeModel} (hE : M.elaborate = elaborateText
       refine Or.inr ⟨[], u, .spawn 0 2 0, true, d, cell, w, false, v,
         ReachesBy.refl u, List.not_mem_nil, fun _ _ => List.not_mem_nil,
         fun _ _ _ _ _ => List.not_mem_nil, hstep, rfl, True.intro⟩
-    · obtain ⟨d1, cell1, w1, v1, hs1, hinv1, hpc1, -⟩ :=
+    · obtain ⟨d1, cell1, w1, v1, shp, hs1, hinv1, hpc1, -, -⟩ :=
         preempt_step_pm hf hcpu hinv hpc (hinv.2.2.2.2.2.1 (Or.inl hpc))
           (hinv.2.2.2.2.1 (Or.inr (Or.inr (Or.inr hpc))))
       obtain ⟨d2, cell2, w2, v2, hs2, hinv2, hpc2⟩ := const5_step_pm hf hcpu hinv1 hpc1
@@ -301,7 +301,7 @@ theorem k3m1_preempt_continues {M : CodeModel} (hE : M.elaborate = elaborateText
       refine Or.inr ⟨[], u, .send 0 ⟨0, 0, 0⟩ 0 false none, true, d, cell, w, false, v,
         ReachesBy.refl u, List.not_mem_nil, fun _ _ => List.not_mem_nil,
         fun _ _ _ _ _ => List.not_mem_nil, hstep, rfl, True.intro⟩
-    · obtain ⟨d, cell, w, v, hstep, -, -⟩ := stop0_step_pm hf hcpu hinv hpc hended
+    · obtain ⟨d, cell, w, v, shp, hstep, -, -, -⟩ := stop0_step_pm hf hcpu hinv hpc hended
       refine Or.inr ⟨[], u, .endCtx 0 shp, true, d, cell, w, false, v,
         ReachesBy.refl u, List.not_mem_nil, fun _ _ => List.not_mem_nil,
         fun _ _ _ _ _ => List.not_mem_nil, hstep, rfl, True.intro⟩

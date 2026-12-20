@@ -449,7 +449,7 @@ theorem pm_thread0_class {C : Code} (hInstr : PmInstrTable C)
         exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨_, false, rfl⟩)))))
       · rw [hm]
         exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨_, _, rfl⟩))))))
-    · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨_, rfl⟩))))))))
+    · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl))))))))
     · exact ih (pmBInv0_init_gen (hentry c hc2)) q hq
   | @answer t i m evs _ ih =>
     intro ht q hq
@@ -461,7 +461,7 @@ theorem pm_thread0_class {C : Code} (hInstr : PmInstrTable C)
     intro ht q hq
     simp only [List.mem_cons] at hq
     rcases hq with rfl | hq
-    · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨_, rfl⟩))))))))
+    · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl))))))))
     · exact ih (pmBInv0_init_gen (hentry c hc2)) q hq
   | @glitch t i r v h evs hg hown _ ih =>
     intro _ q _

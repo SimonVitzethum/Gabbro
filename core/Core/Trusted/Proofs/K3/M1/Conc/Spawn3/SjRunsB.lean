@@ -133,7 +133,8 @@ theorem sj_b_class {M : CodeModel} {p : String} {qlab : Nat → Nat}
         rcases hform with hh | ⟨dd, _rd, hh⟩ | ⟨cell, w, hh⟩ | ⟨m, hh⟩ | hh |
           ⟨pc, n, cell, w, sc, ds, hh, hpc⟩
         · obtain ⟨shp, hh'⟩ := hh
-          rw [hh', hc1]
+          have hh'' : e = .endCtx e.ctx shp := hh'
+          rw [hh'', hc1]
           exact Or.inr (Or.inr (Or.inr (Or.inl ⟨shp, rfl⟩)))
         · have hh' : e = .tick e.ctx dd _rd := hh
           rw [hh', hc1]
