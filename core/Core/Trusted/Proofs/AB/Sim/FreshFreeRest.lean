@@ -473,10 +473,12 @@ theorem freshFree_iff {dom : Ctx → Domain} {dur : Option (Nat × Nat)} {domB :
           [readStep ((State.empty dom dur).after run) (readRun (State.empty dom dur) [] run) r] :=
       readRun_snoc _ _ _ _
     have hvis : VisInv ((State.empty dom dur).after run) (readRun (State.empty dom dur) [] run) := by
-      have h := (vis_run dom run hsrun run.length le_rfl).1
+      have h := (vis_run dom run hsrun (fun snap hmem => hres snap (List.mem_append.mpr (Or.inl hmem)))
+        (not_mem_undWrite_of_memorySafe hsrun) run.length le_rfl).1
       simpa using h
     have hcov : CovInv (readRun (State.empty dom dur) [] run) := by
-      have h := (vis_run dom run hsrun run.length le_rfl).2
+      have h := (vis_run dom run hsrun (fun snap hmem => hres snap (List.mem_append.mpr (Or.inl hmem)))
+        (not_mem_undWrite_of_memorySafe hsrun) run.length le_rfl).2
       simpa using h
     have hdurS : ((State.empty dom dur).after run).durRegion = dur := by
       rw [after_durRegion]
@@ -488,15 +490,17 @@ theorem freshFree_iff {dom : Ctx → Domain} {dur : Option (Nat × Nat)} {domB :
         intro a b c₁ c₂ base s₁ s₂ g o₁ o₂ l₁ l₂ k₁ k₂ p₁ p₂ d₁ d₂ y₁ y₂ q₁ q₂ content₁ content₂ hne ha hb
         by_cases haL : a = (readRun (State.empty dom dur) [] run).length
         · subst haL
+          simp only [Execution.ofList] at ha
           rw [List.getElem?_append_right (by simp)] at ha
           simp only [readStep] at ha
           rcases ha with ha | ha <;> cases ha
         by_cases hbL : b = (readRun (State.empty dom dur) [] run).length
         · subst hbL
+          simp only [Execution.ofList] at hb
           rw [List.getElem?_append_right (by simp)] at hb
           simp only [readStep] at hb
           rcases hb with hb | hb <;> cases hb
-        · have hlen : (readRun (State.empty dom dur) [] run).length ≤ a ∨ a < (readRun (State.empty dom dur) [] run).length := Nat.le_or_lt _ _
+        · have hlen : (readRun (State.empty dom dur) [] run).length ≤ a ∨ a < (readRun (State.empty dom dur) [] run).length := le_or_lt _ _
           have ha' : (readRun (State.empty dom dur) [] run)[a]? =
               some (.alloc c₁ base s₁ g o₁ l₁ k₁ p₁ d₁ y₁ q₁) ∨
               (readRun (State.empty dom dur) [] run)[a]? =
@@ -505,6 +509,7 @@ theorem freshFree_iff {dom : Ctx → Domain} {dur : Option (Nat × Nat)} {domB :
               by_contra hcon
               have : (readRun (State.empty dom dur) [] run).length ≤ a := Nat.le_of_not_lt hcon
               omega
+            simp only [Execution.ofList] at ha
             rw [List.getElem?_append_left hlt] at ha
             exact ha
           have hb' : (readRun (State.empty dom dur) [] run)[b]? =
@@ -515,6 +520,7 @@ theorem freshFree_iff {dom : Ctx → Domain} {dur : Option (Nat × Nat)} {domB :
               by_contra hcon
               have : (readRun (State.empty dom dur) [] run).length ≤ b := Nat.le_of_not_lt hcon
               omega
+            simp only [Execution.ofList] at hb
             rw [List.getElem?_append_left hlt] at hb
             exact hb
           exact reading_freshGenG (State.empty dom dur) run dom hres a b c₁ c₂ base s₁ s₂ g o₁ o₂ l₁ l₂ k₁ k₂ p₁ p₂ d₁ d₂ y₁ y₂ q₁ q₂ content₁ content₂ hne ha' hb'
