@@ -95,27 +95,39 @@ theorem cellSize_usable (dom : Ctx → Domain) (run : Run) {n : Nat} (hn : n ≤
       · exact (reading_freshGen (dR := dR) (State.empty dom dR) run dom hres i a c₂ c' via.loc sz' cell.size via.gen o' o lb' cell.label
           k' k pu' p du' du ly' cell.layout shp' shp (fun _ => 0) (fun _ => 0) hia (Or.inl hi)
           (Or.inl (by show (readRun (State.empty dom dR) [] run)[a]? = _; rw [ha, hgen]))).elim
+    · have hil : i < n := by
+        have := (List.getElem?_eq_some_iff.mp hi).1
+        rwa [readRun_take_length (State.empty dom dR) run hn] at this
+      rw [← reading_get_prefix (State.empty dom dR) run hil hn] at hi
+      by_cases hia : i = a
+      · exact hia
       · exact (reading_freshGenG (dR := dR) (State.empty dom dR) run dom hres i a c₂ c' via.loc sz' cell.size via.gen o' o lb' cell.label
           k' k pu' p du' du ly' cell.layout shp' shp cv2 (fun _ => 0) hia (Or.inr hi)
           (by have h2 := ha; rw [← hgen] at h2; exact Or.inl h2)).elim
+  · have ha' : (readRun (State.empty dom dR) [] (run.take n))[a]? =
         some (.allocFresh c' (toHandle via).base cell.size (toHandle via).gen o cell.label k p du cell.layout shp cv) := by
+      rw [← reading_get_prefix (State.empty dom dR) run han hn, ha, ← hgen]
+      rfl
     refine cellSizeIn_of_unique _ a c' o cell.label p du k cell.layout (Or.inr ⟨cv, ha'⟩) fun i c₂ sz' o' lb' k' pu' du' ly' shp' hi => ?_
+    rcases hi with hi | ⟨cv2, hi⟩
+    · have hil : i < n := by
+        have := (List.getElem?_eq_some_iff.mp hi).1
+        rwa [readRun_take_length (State.empty dom dR) run hn] at this
+      rw [← reading_get_prefix (State.empty dom dR) run hil hn] at hi
+      by_cases hia : i = a
+      · exact hia
+      · exact (reading_freshGen (dR := dR) (State.empty dom dR) run dom hres i a c₂ c' via.loc sz' cell.size via.gen o' o lb' cell.label
           k' k pu' p du' du ly' cell.layout shp' shp (fun _ => 0) cv hia (Or.inl hi)
           (by have h2 := ha; rw [← hgen] at h2; exact Or.inr h2)).elim
+    · have hil : i < n := by
+        have := (List.getElem?_eq_some_iff.mp hi).1
+        rwa [readRun_take_length (State.empty dom dR) run hn] at this
+      rw [← reading_get_prefix (State.empty dom dR) run hil hn] at hi
+      by_cases hia : i = a
+      · exact hia
+      · exact (reading_freshGenG (dR := dR) (State.empty dom dR) run dom hres i a c₂ c' via.loc sz' cell.size via.gen o' o lb' cell.label
           k' k pu' p du' du ly' cell.layout shp' shp cv2 cv hia (Or.inr hi)
-  have ha' : (readRun (State.empty dom dR) [] (run.take n))[a]? =
-      some (.alloc c' (toHandle via).base cell.size (toHandle via).gen o cell.label k p du cell.layout shp) := by
-    rw [← reading_get_prefix (State.empty dom dR) run han hn, ha, ← hgen]
-    rfl
-  refine cellSizeIn_of_unique _ a c' o cell.label p du k cell.layout ha' fun i c₂ sz' o' lb' k' pu' du' ly' shp' hi => ?_
-  have hil : i < n := by
-    have := (List.getElem?_eq_some_iff.mp hi).1
-    rwa [readRun_take_length (State.empty dom dR) run hn] at this
-  rw [← reading_get_prefix (State.empty dom dR) run hil hn] at hi
-  by_cases hia : i = a
-  · exact hia
-  · exact (reading_freshGen (dR := dR) (State.empty dom dR) run dom hres i a c₂ c' via.loc sz' cell.size via.gen o' o lb' cell.label
-      k' k pu' p du' du ly' cell.layout shp' shp (fun _ => 0) (fun _ => 0) hia (Or.inl hi) (Or.inl (by show (readRun (State.empty dom dR) [] run)[a]? = _; rw [ha, hgen]))).elim
+          (by have h2 := ha; rw [← hgen] at h2; exact Or.inr h2)).elim
 
 /-- A crypto-hygienic run contains no restore step: a restore is never hygienic. -/
 theorem not_mem_restore_of_cryptoHygienic {init : State} {run : Run}
@@ -148,8 +160,7 @@ theorem vis_run (dom : Ctx → Domain) (run : Run) (hms : MemorySafe (State.empt
   induction n with
   | zero =>
     intro _
-    refine ⟨⟨fun l => rfl, fun l => rfl, fun b => rfl, fun b => rfl, fun l c ev h => by cases h⟩, fun u c h hu => ?_⟩
-    refine ⟨⟨fun l => rfl, fun l => rfl, fun b => rfl, fun l c via ev h => by cases h⟩, fun u c h hu => ?_⟩
+    refine ⟨⟨fun l => rfl, fun l => rfl, fun b => rfl, fun b => rfl, fun l c via ev h => by cases h⟩, fun u c h hu => ?_⟩
     rcases hu with hu | hu <;> cases hu
   | succ n ih =>
     intro hn
