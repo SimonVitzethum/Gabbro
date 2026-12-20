@@ -415,7 +415,7 @@ theorem instrCases_84_87 {M : CodeModel} (F : PBigFacts M) {pc : Nat} {ins : Ins
     (hlo : pBigBase + 84 ≤ pc) (hhi : pc < pBigBase + 87) :
     (pc = pBigBase + 84 ∧ ins = .store 1 3 2 .sc 0 1 none) ∨
     (pc = pBigBase + 85 ∧ ins = .protect 1) ∨
-    (pc = pBigBase + 86 ∧ ins = .const 0 512) := by
+    (pc = pBigBase + 86 ∧ ins = .free 1) := by
   rcases F.instrCases pc ins hins with ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩
     | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩
     | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩
