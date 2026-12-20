@@ -230,8 +230,8 @@ theorem k3m1_pTerm_bGuaranteesB {M : CodeModel} (hE : M.elaborate = elaborateTex
     have hlim' : (Decl.ofText p_term).memLimit d = some lim := hlim
     rw [hmem d] at hlim'
     cases hlim'
-  · intro i hh e a d hi
-    exact (hno_access i hh e a d hi).elim
+  · refine ⟨fun i hh e a d hi => (hno_access i hh e a d hi).elim,
+      fun i hh e hi => (hno_devWrite i hh e hi).elim⟩
   · intro i c holds hi
     exact (hno_clause i c holds hi).elim
   · refine ⟨?_, fun i c d hh a shp hi => (hno_grant i c d hh a shp hi).elim,
@@ -251,7 +251,10 @@ theorem k3m1_pTerm_bGuaranteesB {M : CodeModel} (hE : M.elaborate = elaborateTex
       ⟨l, heq⟩ | ⟨ld, heq⟩ <;> cases heq
   · refine ⟨fun i hh e a d hi => (hno_access i hh e a d hi).elim,
       fun i c hh d shp hi => (hno_free i c hh d shp hi).elim,
-      fun i c hh hi => (hno_erase i c hh hi).elim, ?_⟩
+      fun i c hh hi => (hno_erase i c hh hi).elim, ?_,
+      fun i hh e hi => (hno_devWrite i hh e hi).elim,
+      fun i c base size gen owner label kind purpose dur ly shp hi =>
+        (hno_alloc i c base size gen owner label kind purpose dur ly shp hi).elim⟩
     intro i c base size gen owner label kind purpose dur ly shp hi
     exact (hno_alloc i c base size gen owner label kind purpose dur ly shp hi).elim
   · intro ch ts hts
