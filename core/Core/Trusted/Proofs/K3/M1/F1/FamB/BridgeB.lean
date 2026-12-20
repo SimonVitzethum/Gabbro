@@ -70,7 +70,7 @@ theorem f1_execsAB {M : CodeModel} {p : String} {head lbl ch : Nat} {qlab : Nat 
     (f1_aGuarantees hInstr hentry hout hqlab hproto hreach hbudget hmem hhold hrecover hdomains
       hdurable hndf hc hr).1
   have hexec : ExecutionOf (M.code p) h (M.decl p).outside (M.decl p).device
-      (M.initDom p) (Execution.ofList
+      (M.decl p).clearance (M.initDom p) (Execution.ofList
         (AB.readRun (M.start p) [] (emitted CEv.emit es)) (M.initDom p)
         (durableOfText p)) :=
     AB.aRunsAreBExecutions (M.code p) (M.decl p) h (M.initDom p) (durableOfText p) es u

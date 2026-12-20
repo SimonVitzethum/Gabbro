@@ -162,7 +162,7 @@ theorem f1_secureB_zero {M : CodeModel} {p : String} {head lbl ch : Nat} {qlab :
     f1_b_class hInstr hentry hout hlabel hcpu hx
   refine ⟨recvMap (fun _ e => zeroEv ℓ e) x,
     execsB_recvMap (zeroEv_recvOnly ℓ) hInstr hentry hout hlabel hcpu hx,
-    secretsZero_zeroRecvMap hInstr hentry hout hlabel hcpu hx ℓ, (by intro a b ha hb hreq; rw [allocRequests_recvMap (zeroEv_recvOnly ℓ) x] at ha; exact sameAlloc_refl x ha hb hreq),
+    secretsZero_zeroRecvMap hInstr hentry hout hlabel hcpu hx ℓ, (by intro a b ha hb hreq; rw [allocRequests_recvMap (zeroEv_recvOnly ℓ) x] at ha; exact sameAlloc_refl x a b ha hb hreq),
     lowInputs_recvMap hInstr hentry hout hlabel hcpu hx (zeroEv_recvOnly ℓ)
       (fun i c m _ hf => zeroEv_recv_of_flows hf),
     noiseList_recvMap hInstr hentry hout hlabel hcpu hx (zeroEv_recvOnly ℓ),
@@ -172,7 +172,7 @@ theorem f1_secureB_zero {M : CodeModel} {p : String} {head lbl ch : Nat} {qlab :
   · intro z0 hz0 hext0
     refine ⟨recvMap (fun _ e => zeroEv ℓ e) z0,
       execsB_recvMap (zeroEv_recvOnly ℓ) hInstr hentry hout hlabel hcpu hz0, ?_,
-      secretsZero_zeroRecvMap hInstr hentry hout hlabel hcpu hz0 ℓ, (by intro a b ha hb hreq; rw [allocRequests_recvMap (zeroEv_recvOnly ℓ) z0] at ha; exact sameAlloc_refl z0 ha hb hreq),
+      secretsZero_zeroRecvMap hInstr hentry hout hlabel hcpu hz0 ℓ, (by intro a b ha hb hreq; rw [allocRequests_recvMap (zeroEv_recvOnly ℓ) z0] at ha; exact sameAlloc_refl z0 a b ha hb hreq),
       lowInputs_recvMap hInstr hentry hout hlabel hcpu hz0 (zeroEv_recvOnly ℓ)
         (fun i c m _ hf => zeroEv_recv_of_flows hf),
       noiseList_recvMap hInstr hentry hout hlabel hcpu hz0 (zeroEv_recvOnly ℓ),
@@ -241,7 +241,7 @@ theorem f1_secureB_zero {M : CodeModel} {p : String} {head lbl ch : Nat} {qlab :
             cases hi
       · exact restoreEv_of_ge (Nat.le_of_not_lt hi2) _
     refine ⟨recvMap (restoreEv x x.size) z',
-      execsB_recvMap (restoreEv_recvOnly hx x.size) hInstr hentry hout hlabel hcpu hz', ?_, (by intro a b ha hb hreq; rw [allocRequests_recvMap (restoreEv_recvOnly hx x.size) z'] at hb; exact sameAlloc_refl z' ha hb hreq),
+      execsB_recvMap (restoreEv_recvOnly hx x.size) hInstr hentry hout hlabel hcpu hz', ?_, (by intro a b ha hb hreq; rw [allocRequests_recvMap (restoreEv_recvOnly hx x.size) z'] at hb; exact sameAlloc_refl z' a b ha hb hreq),
       (lowInputs_recvMap hInstr hentry hout hlabel hcpu hz' (restoreEv_recvOnly hx x.size)
         hflows).symm,
       (noiseList_recvMap hInstr hentry hout hlabel hcpu hz' (restoreEv_recvOnly hx x.size)).symm,
