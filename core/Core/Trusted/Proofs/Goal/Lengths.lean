@@ -328,4 +328,31 @@ theorem srulesCode_length_erfuellbar : ∃ (M : CodeModel) (p : String), M.accep
   show (2 : Nat) ≤ 2 ^ 32
   omega
 
+/-- `stripText?` in code mode is the identity on texts whose characters are no comment or literal
+    starters (the analogue of `Gabbro.Core.Ref.stripText_zero_id` for the refusing variant). -/
+theorem stripText?_zero_id {cs : List Char}
+    (h : ∀ c ∈ cs, c ≠ '/' ∧ c ≠ '"' ∧ c ≠ '\'') :
+    stripText? 0 cs = some cs := by
+  induction cs with
+  | nil => rfl
+  | cons c cs ih =>
+    obtain ⟨h1, h2, h3⟩ := h c List.mem_cons_self
+    have hcs : ∀ x ∈ cs, x ≠ '/' ∧ x ≠ '"' ∧ x ≠ '\'' :=
+      fun x hx => h x (List.mem_cons_of_mem c hx)
+    have ih' := ih hcs
+    unfold stripText?
+    split <;> first
+      | contradiction
+      | rw [ih']
+
+/-- Dropping while a predicate holds everywhere drops everything. -/
+theorem dropWhile_all_true {p : List Char → Bool} {ls : List (List Char)}
+    (h : ∀ l ∈ ls, p l = true) : ls.dropWhile p = [] := by
+  induction ls with
+  | nil => rfl
+  | cons l ls ih =>
+    have hl : p l = true := h l List.mem_cons_self
+    have hls : ∀ x ∈ ls, p x = true := fun x hx => h x (List.mem_cons_of_mem l hx)
+    simp only [List.dropWhile_cons, hl, if_true, ih hls]
+
 end Gabbro.Core.Goal
