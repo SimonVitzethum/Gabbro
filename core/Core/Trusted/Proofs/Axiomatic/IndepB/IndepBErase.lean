@@ -417,7 +417,13 @@ theorem xErase_viol : ¬ Erasure xErase (fun _ => false) := by
     · rcases xErase_cases z _ hev with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
     · have hz2' : z = 2 := by omega
       subst hz2'
-      rcases hz1 with ⟨_, _, _, _, _, _, _, _, _, _, _, hev, -, -, -⟩ | ⟨_, hev, -⟩
+      rcases hz1 with ⟨_, _, _, _, _, _, _, _, _, _, _, hev, -, -, -⟩ |
+        ⟨_, _, _, _, _, _, _, _, _, _, _, _, hev, -, -, -⟩ | ⟨_, hev, -⟩
+      · rcases xErase_cases 2 _ hev with ⟨hidx, -⟩ | ⟨hidx, -⟩ | ⟨-, heq⟩ | ⟨hidx, -⟩
+        · exact absurd hidx (by decide)
+        · exact absurd hidx (by decide)
+        · cases heq
+        · exact absurd hidx (by decide)
       · rcases xErase_cases 2 _ hev with ⟨hidx, -⟩ | ⟨hidx, -⟩ | ⟨-, heq⟩ | ⟨hidx, -⟩
         · exact absurd hidx (by decide)
         · exact absurd hidx (by decide)
