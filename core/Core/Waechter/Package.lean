@@ -144,8 +144,8 @@ public meta def trustedPureModules : List Name := trustedBaseModules ++ trustedH
 /-- The size limit of tier 1, in weighted lines: every physical line counts
     `max(1, ⌈codepoints/120⌉)`, so a long line cannot hide trusted text, and a tier-1 line over
     120 codepoints is itself an error (the width rule in `packageErrors`). The value is the measured
-    size (13 219 weighted lines) after the FZA merge (rows 24–27 on A/B/S). -/
-public meta def trustedBaseLimit : Nat := 13219
+    size (13 275 weighted lines) after the provenance tagging of answers on A (F08 r13). -/
+public meta def trustedBaseLimit : Nat := 13275
 
 /-- The size limit of tier 3 (the hardware rows), in the same weighted lines as `trustedBaseLimit` and
     under the same width rule. The value is the measured size (6 292 weighted lines) after the FZA
