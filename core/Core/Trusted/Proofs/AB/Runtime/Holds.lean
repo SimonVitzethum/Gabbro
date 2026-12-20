@@ -65,15 +65,26 @@ theorem reading_lockFifo {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : R
     rw [List.getElem?_eq_getElem hk2, readStep_lockWait_inv he2.symm]
   have ra₂ : run[a₂]? = some (.lockAcquire c₂ l r₂) := by
     rw [List.getElem?_eq_getElem hka, readStep_lockAcquire_inv hea.symm]
-  have hnc : ∀ k, w₁ < k → k < a₂ → run[k]? ≠ some .crash := by
-    intro k h1 h2 hk
-    apply hcb
-    have hX : (readRun (State.empty dom dR) [] run)[k]? = some .crash := by
-      rw [reading_at_step hk]
-      rfl
-    have hw₁' : (readRun (State.empty dom dR) [] run)[w₁]? = some (.lockWait c₁ l) := hw₁
-    have ha₂' : (readRun (State.empty dom dR) [] run)[a₂]? = some (.lockAcquire c₂ l r₂) := ha₂
-    exact ⟨k, hX, hb_to_crash h1 (by rw [hw₁']; rfl) hX, hb_from_crash h2 hX (by rw [ha₂']; rfl)⟩
+  have hnc : ∀ k, w₁ < k → k < a₂ → run[k]? ≠ some .crash ∧ run[k]? ≠ some .crashWarm := by
+    intro k h1 h2
+    constructor
+    · intro hk
+      apply hcb
+      have hX : (readRun (State.empty dom dR) [] run)[k]? = some .crash := by
+        rw [reading_at_step hk]
+        rfl
+      have hw₁' : (readRun (State.empty dom dR) [] run)[w₁]? = some (.lockWait c₁ l) := hw₁
+      have ha₂' : (readRun (State.empty dom dR) [] run)[a₂]? = some (.lockAcquire c₂ l r₂) := ha₂
+      exact ⟨k, hX, hb_to_crash h1 (by rw [hw₁']; rfl) hX, hb_from_crash h2 hX (by rw [ha₂']; rfl)⟩
+    · intro hk
+      apply hcb
+      have hX : (readRun (State.empty dom dR) [] run)[k]? = some .crashWarm := by
+        rw [reading_at_step hk]
+        rfl
+      have hw₁' : (readRun (State.empty dom dR) [] run)[w₁]? = some (.lockWait c₁ l) := hw₁
+      have ha₂' : (readRun (State.empty dom dR) [] run)[a₂]? = some (.lockAcquire c₂ l r₂) := ha₂
+      exact ⟨k, Or.inr hX, hb_to_crashWarm h1 (by rw [hw₁']; rfl) hX,
+        hb_from_crashWarm h2 hX (by rw [ha₂']; rfl)⟩
   obtain ⟨a₁, r₁, h1, h2, ha₁⟩ := fifo_run horig hres rw₁ rw₂ i12 ra₂ i2a hnc
   have hXa₁ : (readRun (State.empty dom dR) [] run)[a₁]? = some (.lockAcquire c₁ l r₁) := by
     rw [reading_at_step ha₁]

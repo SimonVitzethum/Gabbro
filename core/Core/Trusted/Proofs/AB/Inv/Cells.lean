@@ -125,6 +125,16 @@ theorem cells_created_kind (dom : Ctx → Domain) (run : Run)
           rw [hc] at h
           cases h
           exact hold cell' hc rfl rfl rfl rfl rfl rfl rfl rfl
+      | crashWarm =>
+        rw [hr, apply_crashWarm_cells] at h
+        cases hc : ((State.empty dom dR).after (run.take n)).cells base with
+        | none =>
+          rw [hc] at h
+          cases h
+        | some cell' =>
+          rw [hc] at h
+          cases h
+          exact hold cell' hc rfl rfl rfl rfl rfl rfl rfl rfl
       | restore snap => exact absurd (hr ▸ List.getElem_mem hnl) (hres snap)
       | _ => rw [hr] at ht; cases ht
 
@@ -208,6 +218,10 @@ theorem cellsAt_after (dom : Ctx → Domain) (domB : Ctx → Nat) (run : Run)
         rw [apply_crash_cells]
         cases hc : ((State.empty dom dR).after (run.take n)).cells b <;>
           simp only [Execution.cellsAt, Execution.cellsStep, hev, hr, readStep, toHandle, ihb, hc, ite_true, ite_false, Option.map_some, Option.map_none, Option.map_map]
+      | crashWarm =>
+        rw [apply_crashWarm_cells]
+        cases hc : ((State.empty dom dR).after (run.take n)).cells b <;>
+          simp only [Execution.cellsAt, Execution.cellsStep, hev, hr, readStep, toHandle, ihb, hc, ite_true, ite_false, Option.map_some, Option.map_none, Option.map_map]
       | restore snap => exact absurd (hr ▸ List.getElem_mem hnl) (hres snap)
       | _ => rw [hr] at ht; cases ht
     · have htf : touchesCells run[n] = false := by
@@ -231,30 +245,19 @@ theorem cellLabel_agrees {dom : Ctx → Domain} {run : Run} {n : Nat} (hn : n �
     simp only [cellLabel, hc, if_pos (And.intro hg.symm hst)]
   rw [hl]
   rcases he with h | ⟨content, h⟩
-  · refine Or.inl ⟨a, cell.size, o, k, p, cell.state, Or.inl ⟨c', du, cell.layout, shp, ?_⟩,
-      ?_, hst⟩
-    · show (readRun (State.empty dom dR) [] run)[a]? = _
-      rw [h]
-      show some (Ev.alloc c' cap.loc cell.size cell.gen o cell.label k p du cell.layout shp) =
-        some (Ev.alloc c' cap.loc cell.size cap.gen o cell.label k p du cell.layout shp)
-      rw [hg]
+  · refine Or.inl ⟨a, cell.size, o, k, p, cell.state, ha,
+      ⟨c', du, cell.layout, shp, Or.inl ?_⟩, ?_, hst⟩
+    · rw [h, ← hg]
     · show (Execution.ofList (readRun (State.empty dom dR) [] run) domB dR).cellsAt n cap.loc =
         some (cell.size, cap.gen, cell.state)
-      rw [cellsAt_after dom domB run n hn cap.loc, hc]
+      rw [cellsAt_after dom domB run hres n hn cap.loc, hc]
       simp only [Option.map_some, hg]
-  · refine Or.inl ⟨a, cell.size, o, k, p, cell.state, Or.inr ⟨c', du, cell.layout, shp, content, ?_⟩,
-      show some (Ev.allocFresh c' cap.loc cell.size cell.gen o cell.label k p du cell.layout shp content) =
-        some (Ev.allocFresh c' cap.loc cell.size cap.gen o cell.label k p du cell.layout shp content)
-  refine Or.inl ⟨a, cell.size, o, k, p, cell.state, ha, ⟨c', du, cell.layout, shp, ?_⟩,
-    ?_, hst⟩
-  · show (readRun (State.empty dom dR) [] run)[a]? = _
-    rw [he]
-    show some (Ev.alloc c' cap.loc cell.size cell.gen o cell.label k p du cell.layout shp) =
-      some (Ev.alloc c' cap.loc cell.size cap.gen o cell.label k p du cell.layout shp)
-    rw [hg]
-  · show (Execution.ofList (readRun (State.empty dom dR) [] run) domB dR).cellsAt n cap.loc =
-      some (cell.size, cap.gen, cell.state)
-    rw [cellsAt_after dom domB run hres n hn cap.loc, hc]
-    simp only [Option.map_some, hg]
+  · refine Or.inl ⟨a, cell.size, o, k, p, cell.state, ha,
+      ⟨c', du, cell.layout, shp, content, ?_⟩, ?_, hst⟩
+    · rw [h, ← hg]
+    · show (Execution.ofList (readRun (State.empty dom dR) [] run) domB dR).cellsAt n cap.loc =
+        some (cell.size, cap.gen, cell.state)
+      rw [cellsAt_after dom domB run hres n hn cap.loc, hc]
+      simp only [Option.map_some, hg]
 
 end Gabbro.Core.AB

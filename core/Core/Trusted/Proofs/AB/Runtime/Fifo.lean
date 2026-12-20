@@ -57,7 +57,7 @@ theorem fifo_run {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
     (hres : ∀ snap : Snap, .restore snap ∉ run) {w₁ w₂ a₂ : Nat} {c₁ c₂ : Ctx} {l : Lock} {r₂ : Nat}
     (hw₁ : run[w₁]? = some (.lockWait c₁ l)) (hw₂ : run[w₂]? = some (.lockWait c₂ l))
     (h12 : w₁ < w₂) (ha₂ : run[a₂]? = some (.lockAcquire c₂ l r₂)) (h2a : w₂ < a₂)
-    (hnc : ∀ k, w₁ < k → k < a₂ → run[k]? ≠ some .crash) :
+    (hnc : ∀ k, w₁ < k → k < a₂ → run[k]? ≠ some .crash ∧ run[k]? ≠ some .crashWarm) :
     ∃ a₁ r₁, w₁ < a₁ ∧ a₁ < a₂ ∧ run[a₁]? = some (.lockAcquire c₁ l r₁) := by
   have hlen : a₂ < run.length := (List.getElem?_eq_some_iff.mp ha₂).1
   obtain ⟨t₁, ht₁⟩ : ∃ t, (stAt dom dR run w₁).nextTicket l = t := ⟨_, rfl⟩
@@ -100,14 +100,16 @@ theorem fifo_run {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
           he | ⟨hr, _⟩ | ⟨rank, hr, _⟩ | hr
         · exact Or.inr (he.trans hcur)
         · have ho := allSteps_at horig hk
-          rw [hr] at ho
+          rcases hr with hr | hr <;> rw [hr] at ho
           rcases ho with ⟨_, _, _, _, _, hp, _⟩ | ho | ⟨hTk, _⟩
           · exact absurd ((hp : (stAt dom dR run (w₁ + 1 + d)).ticket c₁ l = none).symm.trans hcur)
               (fun h => by cases h)
           · exact ho.elim
           · cases hTk
         · exact Or.inl ⟨w₁ + 1 + d, rank, by omega, by omega, by rw [List.getElem?_eq_getElem hk, hr]⟩
-        · exact absurd (by rw [List.getElem?_eq_getElem hk, hr]) (hnc (w₁ + 1 + d) (by omega) (by omega))
+        · rcases hr with hr | hr
+          · exact absurd (by rw [List.getElem?_eq_getElem hk, hr]) (hnc (w₁ + 1 + d) (by omega) (by omega)).1
+          · exact absurd (by rw [List.getElem?_eq_getElem hk, hr]) (hnc (w₁ + 1 + d) (by omega) (by omega)).2
   -- every ticket `c₂` holds after its wait is at least its first one
   have hB : ∀ d, w₂ + 1 + d ≤ a₂ → ∀ t, (stAt dom dR run (w₂ + 1 + d)).ticket c₂ l = some t → t₂ ≤ t := by
     intro d
@@ -132,7 +134,9 @@ theorem fifo_run {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
         exact h1
       · rw [he] at ht
         cases ht
-      · exact absurd (by rw [List.getElem?_eq_getElem hk, hr]) (hnc (w₂ + 1 + d) (by omega) (by omega))
+      · rcases hr with hr | hr
+        · exact absurd (by rw [List.getElem?_eq_getElem hk, hr]) (hnc (w₂ + 1 + d) (by omega) (by omega)).1
+        · exact absurd (by rw [List.getElem?_eq_getElem hk, hr]) (hnc (w₂ + 1 + d) (by omega) (by omega)).2
   -- the served ticket at the acquisition of `c₂` is above the ticket of `c₁`
   have hσ : t₁ < (stAt dom dR run a₂).serving l := by
     have ho := allSteps_at horig hlen
@@ -163,7 +167,9 @@ theorem fifo_run {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
           omega
         · rw [he] at hlt
           exact ⟨w₁ + 1 + d, c, rank, by omega, by omega, by rw [List.getElem?_eq_getElem hk, hr], by omega⟩
-        · exact absurd (by rw [List.getElem?_eq_getElem hk, hr]) (hnc (w₁ + 1 + d) (by omega) (by omega))
+        · rcases hr with hr | hr
+          · exact absurd (by rw [List.getElem?_eq_getElem hk, hr]) (hnc (w₁ + 1 + d) (by omega) (by omega)).1
+          · exact absurd (by rw [List.getElem?_eq_getElem hk, hr]) (hnc (w₁ + 1 + d) (by omega) (by omega)).2
   obtain ⟨k, c, r, hk1, hk2, hkr, hks⟩ :=
     hC (a₂ - (w₁ + 1)) (by omega) (by rw [show w₁ + 1 + (a₂ - (w₁ + 1)) = a₂ by omega]; exact hσ)
   have hka : k < a₂ := by omega

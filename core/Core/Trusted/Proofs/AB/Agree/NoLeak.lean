@@ -190,10 +190,13 @@ theorem agree_noLeak {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} 
           cases st <;> cases hs
           rfl
         obtain ⟨k, hk1, hk2, hk3⟩ := ticket_none_between dom run c l (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic) i (Nat.le_of_lt hil) (hleak.2 l) w hwi' hrw
-        rcases hk3 with hcrash | ⟨rk, hacq⟩
+        rcases hk3 with hcrash | hcrash | ⟨rk, hacq⟩
         · exact Or.inl ⟨k, (crash_reading (dR := dR) (dom := dom)).mp hcrash,
             hb_to_crash hk1 (hss hrw) ((crash_reading (dR := dR) (dom := dom)).mp hcrash),
             hb_from_crash hk2 ((crash_reading (dR := dR) (dom := dom)).mp hcrash) (hss hri)⟩
+        · exact Or.inl ⟨k, Or.inr ((crashWarm_reading (dR := dR) (dom := dom)).mp hcrash),
+            hb_to_crashWarm hk1 (hss hrw) ((crashWarm_reading (dR := dR) (dom := dom)).mp hcrash),
+            hb_from_crashWarm hk2 ((crashWarm_reading (dR := dR) (dom := dom)).mp hcrash) (hss hri)⟩
         · refine Or.inr ⟨k, rk, ev_of_run hacq, stepHb_read hR (StepHb.po hk1 hrw hacq rfl rfl rfl), ?_⟩
           exact hb_preempt hk2 hacq rfl rfl (fun kk hkk1 hkk2 hkc => by
             apply hcrw

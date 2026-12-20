@@ -39,7 +39,7 @@ theorem ticket_upd_hit (s : State) (c : Ctx) (l : Lock) (v : Option Nat) :
 theorem apply_ticket (s : State) (r : Step) (hr : ∀ snap : Snap, r ≠ .restore snap) (c : Ctx) (l : Lock) :
     (r.apply s).ticket c l = s.ticket c l ∨
       (r = .lockWait c l ∧ (r.apply s).ticket c l = some (s.nextTicket l)) ∨
-      (∃ rank, r = .lockAcquire c l rank ∧ (r.apply s).ticket c l = none) ∨ r = .crash := by
+      (∃ rank, r = .lockAcquire c l rank ∧ (r.apply s).ticket c l = none) ∨ (r = .crash ∨ r = .crashWarm) := by
   cases r with
   | lockWait c' l' =>
     by_cases h : c = c' ∧ l = l'
@@ -51,7 +51,8 @@ theorem apply_ticket (s : State) (r : Step) (hr : ∀ snap : Snap, r ≠ .restor
     · obtain ⟨rfl, rfl⟩ := h
       exact Or.inr (Or.inr (Or.inl ⟨rank, rfl, ticket_upd_hit s c l _⟩))
     · exact Or.inl (ticket_upd_other s c' l' l _ c h)
-  | crash => exact Or.inr (Or.inr (Or.inr rfl))
+  | crash => exact Or.inr (Or.inr (Or.inr (Or.inl rfl)))
+  | crashWarm => exact Or.inr (Or.inr (Or.inr (Or.inr rfl)))
   | restore snap => exact absurd rfl (hr snap)
   | _ => exact Or.inl rfl
 
@@ -77,7 +78,7 @@ theorem apply_wait_next (s : State) (c : Ctx) (l : Lock) :
 /-- What a step does to the served ticket of lock `l`. -/
 theorem apply_serving (s : State) (r : Step) (hr : ∀ snap : Snap, r ≠ .restore snap) (l : Lock) :
     (r.apply s).serving l = s.serving l ∨
-      (∃ c rank, r = .lockAcquire c l rank ∧ (r.apply s).serving l = s.serving l + 1) ∨ r = .crash := by
+      (∃ c rank, r = .lockAcquire c l rank ∧ (r.apply s).serving l = s.serving l + 1) ∨ (r = .crash ∨ r = .crashWarm) := by
   cases r with
   | lockAcquire c' l' rank =>
     by_cases h : l = l'
@@ -88,7 +89,8 @@ theorem apply_serving (s : State) (r : Step) (hr : ∀ snap : Snap, r ≠ .resto
     · left
       show upd s.serving l' (s.serving l' + 1) l = _
       rw [upd_eq, if_neg h]
-  | crash => exact Or.inr (Or.inr rfl)
+  | crash => exact Or.inr (Or.inr (Or.inl rfl))
+  | crashWarm => exact Or.inr (Or.inr (Or.inr rfl))
   | restore snap => exact absurd rfl (hr snap)
   | _ => exact Or.inl rfl
 
@@ -193,6 +195,10 @@ theorem ticketInv_step (s : State) (r : Step) (hr : ∀ snap : Snap, r ≠ .rest
         rw [ht c''] at hct'
         exact h3 c c'' t hct hct'
   | crash =>
+    refine ⟨Nat.le_refl _, fun c t hct => ?_, fun c c'' t hct _ => ?_⟩
+    · cases hct
+    · cases hct
+  | crashWarm =>
     refine ⟨Nat.le_refl _, fun c t hct => ?_, fun c c'' t hct _ => ?_⟩
     · cases hct
     · cases hct
