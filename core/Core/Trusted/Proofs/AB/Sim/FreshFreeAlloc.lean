@@ -149,7 +149,8 @@ theorem freshFree_append_alloc {dom : Ctx → Domain} {dur : Option (Nat × Nat)
           · exact absurd (hevlen''.symm.trans hev') (fun h => by cases h)
           · exact absurd (hevlen''.symm.trans hev') (fun h => by cases h)
           · exact absurd (hevlen''.symm.trans hev') (fun h => by cases h)
-          · exact hncov ⟨hb1, hb2⟩
+          · obtain ⟨rfl, rfl, -, -, -, -, -, -, -, -, -⟩ := Option.some.inj (hevlen''.symm.trans hev')
+            exact hncov ⟨hb1, hb2⟩
           · exact absurd (hevlen''.symm.trans hev') (fun h => by cases h)
           · obtain ⟨c', base', size', gen', owner', label', kind', purpose', d', ly', shp', content', hev', -, -, -⟩ := hF
             exact absurd (hevlen''.symm.trans hev') (fun h => by cases h)
@@ -173,7 +174,7 @@ theorem freshFree_append_alloc {dom : Ctx → Domain} {dur : Option (Nat × Nat)
     constructor
     · intro h
       obtain ⟨w', hw', hdev, hclearx⟩ := ih2.mp h
-      refine Or.inl ⟨⟨w', by omega, ?_, ?_⟩, by simp [readStep], by simp [readStep], by intro d; simp [readStep]⟩
+      refine Or.inl ⟨⟨w', by omega, ?_, ?_⟩, by intro h; cases h, by intro h; cases h, by intro d h; cases h⟩
       · obtain ⟨hh', ee', hev', hw3, hl3⟩ := hdev
         exact ⟨hh', ee', hev', hw3, hl3⟩
       · intro k hk1 hk2
@@ -264,7 +265,7 @@ theorem freshFree_append_allocFresh {dom : Ctx → Domain} {dur : Option (Nat ×
           · exact absurd (hevlen'.symm.trans hev') (fun h => by cases h)
           · exact absurd (hevlen'.symm.trans hev') (fun h => by cases h)
           · obtain ⟨c', base', size', gen', owner', label', kind', purpose', d', ly', shp', content', hev', hb1, hb2, hnk⟩ := hF
-            exact absurd hkeep (by simpa only [hkeepsiff, hkeep] using hnk)
+            exact absurd hkeep (by simpa only [readStep, hkeepsiff, hkeep] using hnk)
           · obtain ⟨d', a', c', b', s', g', o', lab', k', p', hev', -⟩ := hR
             exact absurd (hevlen'.symm.trans hev') (fun h => by cases h)
           · exact absurd (hevlen'.symm.trans hfv) (fun h => by cases h)
@@ -314,7 +315,8 @@ theorem freshFree_append_allocFresh {dom : Ctx → Domain} {dur : Option (Nat ×
           refine Or.inl ⟨ih1.mp hold1, fun h => (by simp only [readStep, Option.some.injEq, reduceCtorEq] at h), fun h => (by simp only [readStep, Option.some.injEq, reduceCtorEq] at h), ?_, ?_, ?_⟩
           · intro _ hU
             simp only [Execution.Updates, Execution.WritesAt, Execution.Zeroes, Execution.FreshAt,
-              Execution.ResetsAt, Execution.Faults, hevlen', reduceCtorEq, or_false, false_or] at hU
+              Execution.ResetsAt, Execution.Faults, hevlen', reduceCtorEq, or_false, false_or,
+              exists_false, false_and, and_false] at hU
             obtain ⟨c', base', size', gen', owner', label', kind', purpose', d', ly', shp', content', hev', hb1, hb2, -⟩ := hU
             obtain ⟨rfl, -, -, -, -, -, -, -, -, -, -, -⟩ := Option.some.inj hev'
             exact hncov ⟨hb1, hb2⟩
