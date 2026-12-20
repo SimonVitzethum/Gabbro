@@ -608,16 +608,15 @@ theorem witBEventsOf0 {evs : List (Nat × Ev)} (h : witBX.EventsOf 0 evs) : evs 
     intro p hp
     simp only [witBEv0, List.mem_cons, List.mem_singleton] at hp
     rcases hp with hp | hp | hp | hp | hp
-    · obtain rfl : p = (2, .tick 0 0 true) := hp.symm
+    · obtain rfl := hp
       exact h1 2 _ rfl (Or.inl ⟨rfl, rfl⟩)
-    · obtain rfl : p = (3, .touch 0 0 0) := hp.symm
+    · obtain rfl := hp
       exact h1 3 _ rfl (Or.inl ⟨rfl, rfl⟩)
-    · obtain rfl : p = (4, .access witBHandle ⟨0, .write, 4096, .rlx, 0, none, 0, 0, 0⟩ none 0) :=
-        hp.symm
+    · obtain rfl := hp
       exact h1 4 _ rfl (Or.inl ⟨rfl, rfl⟩)
-    · obtain rfl : p = (5, .tick 0 0 false) := hp.symm
+    · obtain rfl := hp
       exact h1 5 _ rfl (Or.inl ⟨rfl, rfl⟩)
-    · obtain rfl : p = (6, .touch 0 0 0) := hp
+    · obtain rfl := hp
       exact h1 6 _ rfl (Or.inl ⟨rfl, rfl⟩)
   have hnodup : ∀ {l : List (Nat × Ev)}, l.Pairwise (fun p q => Hb witBX p.1 q.1) → l.Nodup := by
     intro l
@@ -629,7 +628,7 @@ theorem witBEventsOf0 {evs : List (Nat × Ev)} (h : witBX.EventsOf 0 evs) : evs 
       rw [List.nodup_cons]
       exact ⟨fun hp => absurd (witBHb (hpair.1 p hp)) (lt_irrefl _), ih hpair.2⟩
   have hpair : evs.Pairwise (fun p q => p.1 < q.1) :=
-    h3.imp (fun _ _ h => witBHb h)
+    h3.imp (fun (p q : Nat × Ev) h => witBHb h)
   have hpair0 : witBEv0.Pairwise (fun p q => p.1 < q.1) := by decide
   have hirr : Std.Irrefl (fun p q : Nat × Ev => p.1 < q.1) :=
     ⟨fun a h => (lt_irrefl a.1 h).elim⟩
