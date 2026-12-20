@@ -305,9 +305,10 @@ theorem bypass_read {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (
     show _ = ((readX dom dR run).bypassStep n ((readX dom dR run).bypassAt n)).map (entryOf dom dR run)
     unfold Execution.bypassStep
     rw [hev]
-    revert hf hms hup
+    have hc0 := allSteps_at hR.guar.cryptoHygienic hnl
+    revert hf hms hup hc0
     generalize run[n] = st
-    intro hf hms hup
+    intro hf hms hup hc0
     cases st with
     | access c via ev a d =>
       have hc : ev.ctx = c := hf.1
@@ -436,8 +437,7 @@ theorem bypass_read {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (
             ((State.empty dom dR).after (run.take n)).bypass
         simp only [hfA, Option.elim]
     | restore snap =>
-      exact absurd (List.getElem_mem hnl : Step.restore snap ∈ run)
-        (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic snap)
+      exact (hc0 : False).elim
     | _ => simp only [readStep]; exact hih
 
 /-- A read of the reading sees the newest update of each word it reads that still holds. -/
