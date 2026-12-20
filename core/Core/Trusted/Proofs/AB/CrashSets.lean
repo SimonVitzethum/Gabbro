@@ -132,6 +132,7 @@ theorem sets_iff {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR 
             · next hb =>
               refine ⟨{ cellu with state := .quarantined }, ?_, hg, hsz, hcr⟩
               rw [← hb, hc]
+              rfl
             · refine ⟨cellu, hc, hg, hsz, ?_⟩
               exact hcr
           | revoke c₂ via =>
@@ -140,6 +141,7 @@ theorem sets_iff {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR 
             · next hb =>
               refine ⟨{ cellu with state := .quarantined }, ?_, hg, hsz, hcr⟩
               rw [← hb, hc]
+              rfl
             · refine ⟨cellu, hc, hg, hsz, ?_⟩
               exact hcr
           | crash =>
@@ -151,7 +153,7 @@ theorem sets_iff {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR 
             exact ⟨cellu, hc, hg, hsz, hcr⟩
       obtain ⟨cellu, hcellu, hgencell, hszcell, hcr⟩ := hpers (u - (a + 1)) (by omega)
       rw [show a + 1 + (u - (a + 1)) = u by omega] at hcellu hcr
-      exact ⟨_, hr, base, cellu, hcellu, by rw [hgencell]; exact hcr.trans hcd, hb1, by rw [hszcell]; exact hb2⟩
+      exact ⟨_, hr, base, cellu, hcellu, by rw [← hgencell]; exact hcr.trans hcd, hb1, by rw [hszcell]; exact hb2⟩
     · exact ⟨_, run_fault_of he, rfl⟩
   · rintro ⟨r, hr, hs⟩
     cases r with
@@ -424,20 +426,27 @@ theorem updates_AB {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (h
     | resetDev d =>
       rcases (sets_iff hR u l).mpr ⟨Step.resetDev d, hr, hs⟩ with hz | hfresh | hreset | hf
       · rcases hz with ⟨c, base, size, gen, o, lb, kd, p, du, ly, shp, he, -, -, -⟩ | ⟨c, hh, he, -⟩
-        · have hev := ev_of_run (dR := dR) (dom := dom) hr
-          rw [he] at hev
-          cases hev
-        · have hev := ev_of_run (dR := dR) (dom := dom) hr
-          rw [he] at hev
-          cases hev
-      · have hev := ev_of_run (dR := dR) (dom := dom) hr
-        rw [hfresh.2.2.2.1] at hev
-        cases hev
+        · have hev2 : (readX dom dR run).event u = some (.resetDev d) :=
+            ev_of_run (dR := dR) (dom := dom) hr
+          rw [he] at hev2
+          cases hev2
+        · have hev2 : (readX dom dR run).event u = some (.resetDev d) :=
+            ev_of_run (dR := dR) (dom := dom) hr
+          rw [he] at hev2
+          cases hev2
+      · obtain ⟨c', base', size', gen', o', lb', kd', p', du', ly', shp', content', he', -, -, -⟩ :=
+          hfresh
+        have hev2 : (readX dom dR run).event u = some (.resetDev d) :=
+          ev_of_run (dR := dR) (dom := dom) hr
+        rw [he'] at hev2
+        cases hev2
       · exact Or.inr (Or.inr (Or.inr (Or.inl hreset)))
       · obtain ⟨v, he⟩ := hf
-        have hev := ev_of_run (dR := dR) (dom := dom) hr
-        rw [he] at hev
-        cases hev
+        have heF : (readX dom dR run).event u = some (.fault l v) := he
+        have hev2 : (readX dom dR run).event u = some (.resetDev d) :=
+          ev_of_run (dR := dR) (dom := dom) hr
+        rw [heF] at hev2
+        cases hev2
     | fault l' v =>
       have hl : l' = l := hs
       subst hl
