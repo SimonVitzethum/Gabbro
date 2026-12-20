@@ -66,7 +66,7 @@ theorem cellsApart_mark {cells : Loc → Option Cell} {loc : Loc} {x : Cell} (hs
     CellsApart (upd cells loc (some { x with state := st })) := by
   intro b b' cell cell' hb hb' hne hf hf'
   simp only [upd] at hb hb'
-  have hxf : x.state ≠ .freed := by rw [hlive]; exact fun h => by cases h
+  have hxf : x.state ≠ .freed := by rw [hlive]; exact fun h => nomatch h
   split at hb <;> split at hb'
   · next h1 h2 => exact absurd (h1.trans h2.symm) hne
   · next h1 _ =>

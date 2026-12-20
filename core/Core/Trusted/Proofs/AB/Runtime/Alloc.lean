@@ -161,7 +161,7 @@ theorem apply_alive {base g sz : Nat} {s : State} {r : Step} (h : Alive base g s
       · next hb =>
         subst hb
         rw [hc]
-        exact ⟨_, rfl, hg, hsz, fun h => by cases h⟩
+        exact ⟨_, rfl, hg, hsz, fun h => nomatch h⟩
       · exact ⟨cell, hc, hg, hsz, hst⟩
     | revoke c via =>
       left
@@ -171,7 +171,7 @@ theorem apply_alive {base g sz : Nat} {s : State} {r : Step} (h : Alive base g s
       · next hb =>
         subst hb
         rw [hc]
-        exact ⟨_, rfl, hg, hsz, fun h => by cases h⟩
+        exact ⟨_, rfl, hg, hsz, fun h => nomatch h⟩
       · exact ⟨cell, hc, hg, hsz, hst⟩
     | crash => exact Or.inr (Or.inr rfl)
     | _ => cases ht
@@ -219,7 +219,7 @@ theorem reading_alloc {s₀ : State} {run : Run} {a : Nat} {c : Ctx} {base size 
   rw [after_succ s₀ run ha, hr]
   unfold Alive
   rw [apply_alloc_cells, if_pos rfl]
-  exact ⟨_, rfl, hgen.symm, rfl, fun h => by cases h⟩
+  exact ⟨_, rfl, hgen.symm, rfl, fun h => nomatch h⟩
 
 theorem fresh_lt {s₀ : State} {run : Run} {a b : Nat} {c₁ c₂ : Ctx} {base s₁ s₂ g o₁ o₂ l₁ l₂ : Nat}
     {k₁ k₂ : CellKind} {p₁ p₂ d₁ d₂ q₁ q₂ : Nat} {y₁ y₂ : (Nat → Option (Nat × Nat))} (hab : a < b)

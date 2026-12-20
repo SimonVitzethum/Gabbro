@@ -162,7 +162,7 @@ theorem cryptoRun_crypto : CryptoHygienic (State.empty fun _ => 0) cryptoRun := 
     (allSteps_step ⟨⟨_, rfl, rfl, rfl, Nat.lt_succ_self 0⟩, rfl, (fun n hn => by
         cases hn
         exact ⟨⟨_, rfl, rfl, Nat.lt_succ_self 0⟩, ⟨capAt 2, ⟨List.Mem.head _, _, rfl, rfl, rfl⟩, rfl⟩,
-          fun h => by cases h⟩), (fun h => by cases h), (fun h => by cases h)⟩
+          fun h => nomatch h⟩), (fun h => nomatch h), (fun h => nomatch h)⟩
     (allSteps_step True.intro (allSteps_step ⟨⟨_, rfl, rfl, Nat.lt_succ_self 0⟩, _, rfl, rfl, rfl, capAt 3,
       ⟨List.Mem.head _, _, rfl, rfl, rfl⟩, rfl, rfl⟩ (allSteps_step
       ⟨fun cell h => by
