@@ -208,10 +208,10 @@ theorem r286raceActA_complete {M : CodeModel} :
   obtain ⟨i, e, hi, hctx, _hOfHw⟩ := hfrom
   by_cases hc1 : c = 1
   · subst hc1
-    exact ⟨29, Or.inl rfl⟩
+    exact ⟨29, Or.inl (by rw [r286raceActA_event]; simp only [r286raceRunEvsA, List.getElem?_cons_succ, List.getElem?_cons_zero])⟩
   · by_cases hc0 : c = 0
     · subst hc0
-      exact ⟨41, Or.inl rfl⟩
+      exact ⟨41, Or.inl (by rw [r286raceActA_event]; simp only [r286raceRunEvsA, List.getElem?_cons_succ, List.getElem?_cons_zero])⟩
     · obtain h01 | h01 := r286raceActA_ctx i e hi
       · exact absurd (h01.symm.trans hctx) (fun h => hc0 h.symm)
       · exact absurd (h01.symm.trans hctx) (fun h => hc1 h.symm)
