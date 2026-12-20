@@ -91,15 +91,16 @@ theorem miscRun_erfuellbar : ABundle trivialDecl hwZero (State.empty fun _ => 0)
     | (intro _ h; cases h; done)
     | (intro h; cases h; done)
 
-/-- A device write at word `0` with value `0` under no handle, its drain and a flush of the
-    translation cache at word `0`, generation `0`. -/
+/-- An allocation of the word-`0` cell, a device write at word `0` with value `0` through its
+    handle, its drain and a flush of the translation cache at word `0`, generation `0`. -/
 def devRun : Run :=
-  [.devWrite 0 noCap ⟨0, .write, 0, .rlx, 0, none, 1, 0, 0⟩, .drainDev 0, .flushDev 0 0 0]
+  [.alloc 0 0 1 0 .data 0 0 secretLayout false 0,
+    .devWrite 0 ⟨0, 0, true⟩ ⟨0, .write, 0, .rlx, 0, none, 1, 0, 0⟩, .drainDev 0, .flushDev 0 0 0]
 
 /-- The device run contains no requirement. -/
 theorem devRun_requiredOrdered : RequiredOrdered devRun := by
   intro i c p hi
-  rcases i with _ | _ | _ | _ | i <;> simp only [devRun] at hi <;> cases hi
+  rcases i with _ | _ | _ | _ | _ | i <;> simp only [devRun] at hi <;> cases hi
 
 /-- The device run is leak-free from the empty start. -/
 theorem devRun_leakFree : LeakFree (State.empty fun _ => 0) devRun := by
@@ -178,10 +179,10 @@ theorem devRun_raceFree : RaceFree (State.empty fun _ => 0) devRun := by
         cases hj9
         rcases ht9 with ht | ht <;> cases ht
       · exact hn2 (stepHb_of_oneCtx h hgt hj9 hri9 rfl (ofHw_of_touchStep ht9))
-    · have hi3 : i < 3 := (List.getElem?_eq_some_iff.mp hi10).1
+    · have hi3 : i < 4 := (List.getElem?_eq_some_iff.mp hi10).1
       interval_cases i <;> simp only [devRun, List.getElem?_cons_zero, List.getElem?_cons_succ,
         Option.some.injEq, reduceCtorEq] at hi10
-    · have hj3 : j < 3 := (List.getElem?_eq_some_iff.mp hj11).1
+    · have hj3 : j < 4 := (List.getElem?_eq_some_iff.mp hj11).1
       interval_cases j <;> simp only [devRun, List.getElem?_cons_zero, List.getElem?_cons_succ,
         Option.some.injEq, reduceCtorEq] at hj11
     · rcases Nat.lt_trichotomy i j with hlt | heq | hgt
@@ -190,7 +191,7 @@ theorem devRun_raceFree : RaceFree (State.empty fun _ => 0) devRun := by
         rw [hi12] at hj12
         cases hj12
       · exact hn2 (stepHb_of_oneCtx h hgt hj12 hi12 rfl rfl)
-    · have hj3 : j < 3 := (List.getElem?_eq_some_iff.mp hj13).1
+    · have hj3 : j < 4 := (List.getElem?_eq_some_iff.mp hj13).1
       interval_cases j <;> simp only [devRun, List.getElem?_cons_zero, List.getElem?_cons_succ,
         Option.some.injEq, reduceCtorEq] at hj13
   · rcases some_of_bind_some he with ⟨b, hb⟩
@@ -199,6 +200,36 @@ theorem devRun_raceFree : RaceFree (State.empty fun _ => 0) devRun := by
   · rcases some_of_bind_some he with ⟨b, hb⟩
     rw [hb] at he
     exact stepHb_of_oneCtx h hfi hb hi (ofHw_of_capEnded he) rfl
+
+/-- The device run is memory-safe: the allocation creates the cell the device write and its drain use. -/
+theorem devRun_memorySafe : MemorySafe (State.empty fun _ => 0) devRun := by
+  unfold MemorySafe devRun
+  refine allSteps_step ⟨fun _ _ h => (by cases h), fun _ h => (by cases h), fun h => (by cases h), by omega,
+    by omega, fun off ty w _ hl => ⟨secretLayout_pos off ty w hl, secretLayout_fits off ty w hl⟩,
+    fun _ _ hd => (by cases hd)⟩ ?_
+  refine allSteps_step ⟨rfl, ⟨List.Mem.head _, ⟨_, rfl, rfl, rfl⟩⟩, by omega,
+    ⟨_, rfl, by omega, by omega, rfl, rfl, rfl, by omega⟩⟩ ?_
+  refine allSteps_step ⟨0, ⟨0, 0, true⟩, _, rfl, rfl, ⟨List.Mem.head _, ⟨_, rfl, rfl, rfl⟩⟩, rfl,
+    ⟨_, rfl, by omega, by omega, rfl, rfl, rfl, by omega⟩⟩ ?_
+  exact allSteps_step True.intro (allSteps_done _)
+
+/-- The device run stores nothing above its cell's label (label `0` throughout). -/
+theorem devRun_noDownFlow : NoDownFlow (State.empty fun _ => 0) devRun := by
+  unfold NoDownFlow devRun
+  refine allSteps_step True.intro (allSteps_step (fun _ => rfl)
+    (allSteps_step True.intro (allSteps_step True.intro (allSteps_done _))))
+
+/-- Every access of the device run is typed: the device write hits the slot its cell declares. -/
+theorem devRun_typed : TypedRun (State.empty fun _ => 0) devRun := by
+  unfold TypedRun devRun
+  refine allSteps_step True.intro (allSteps_step ⟨_, rfl, by omega, rfl, fun _ => rfl, by omega, by omega⟩
+    (allSteps_step True.intro (allSteps_step True.intro (allSteps_done _))))
+
+/-- The device write stores data within its cell's label. -/
+theorem devRun_storesLabel : StoresWithinLabelRun (State.empty fun _ => 0) devRun := by
+  unfold StoresWithinLabelRun devRun
+  refine allSteps_step True.intro (allSteps_step (fun _ => rfl)
+    (allSteps_step True.intro (allSteps_step True.intro (allSteps_done _))))
 
 /-- The device steps keep every guarantee of A: the queued write is no access, the drain reads
     the queued word it drains, and the flush only drops a cache entry. -/
@@ -209,18 +240,18 @@ theorem devRun_erfuellbar : ABundle trivialDecl hwZero (State.empty fun _ => 0) 
     · repeat' (first | exact allSteps_done _ | refine allSteps_step ?_ ?_)
       all_goals exact True.intro
     · intro i j _ _ dest _ _ ev _ _ hi
-      have hlt : i < 3 := (List.getElem?_eq_some_iff.mp hi).1
+      have hlt : i < 4 := (List.getElem?_eq_some_iff.mp hi).1
       interval_cases i <;> simp only [devRun] at hi <;> cases hi
     · intro i j _ _ dest _ a b _ hi
-      have hlt : i < 3 := (List.getElem?_eq_some_iff.mp hi).1
+      have hlt : i < 4 := (List.getElem?_eq_some_iff.mp hi).1
       interval_cases i <;> simp only [devRun] at hi <;> cases hi
     · intro i j _ _ dest _ via hi
-      have hlt : i < 3 := (List.getElem?_eq_some_iff.mp hi).1
+      have hlt : i < 4 := (List.getElem?_eq_some_iff.mp hi).1
       interval_cases i <;> simp only [devRun] at hi <;> cases hi
-  refine ⟨⟨?_, ?_, devRun_leakFree, ?_, hcrypto, ?_, ?_, ?_, ?_, ?_, devRun_raceFree, budgetsMet_none, ⟨?_, devRun_requiredOrdered⟩, ?_,
+  refine ⟨⟨devRun_memorySafe, ?_, devRun_leakFree, devRun_noDownFlow, hcrypto, ?_, ?_, ?_, ?_, ?_, devRun_raceFree, budgetsMet_none, ⟨?_, devRun_requiredOrdered⟩, ?_,
       crashImages_of_noCrash (noCrash_of_all rfl), ?_, boundsMet_trivial, ?_, ?_⟩,
     ⟨disjointRun_of_small rfl (fun _ _ h => by cases h), lockExclusive_of_noAcquire (noAcquire_of_all rfl),
-      ?_, ?_, ?_, ?_, ?_, ?_⟩, ?_, protocolsKept_none, ?_⟩
+      devRun_typed, ?_, ?_, devRun_storesLabel, ?_, ?_⟩, ?_, protocolsKept_none, ?_⟩
   all_goals (repeat' (first | exact allSteps_done _ | refine allSteps_step ?_ ?_))
   all_goals first
     | exact True.intro
@@ -322,9 +353,9 @@ theorem aBundle_erfuellbar (r : Step)
   · exact covers miscRun_erfuellbar (i := 17) rfl rfl
   · exact covers miscRun_erfuellbar (i := 13) rfl rfl
   · exact covers miscRun_erfuellbar (i := 18) rfl rfl
-  · exact covers devRun_erfuellbar (i := 0) rfl rfl
   · exact covers devRun_erfuellbar (i := 1) rfl rfl
   · exact covers devRun_erfuellbar (i := 2) rfl rfl
+  · exact covers devRun_erfuellbar (i := 3) rfl rfl
   · exact absurd rfl (hr0 _)
   · exact absurd rfl (hr1 _ _)
   · exact absurd rfl (hr2 _ _ _ _ _ _)
