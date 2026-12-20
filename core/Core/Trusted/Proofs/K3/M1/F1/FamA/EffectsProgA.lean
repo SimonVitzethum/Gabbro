@@ -140,7 +140,7 @@ theorem k3m1_p_fault_siteReached {M : CodeModel} (hE : ∀ q, M.elaborate q = el
       ∃ h, M.rowsHold p_fault h ∧
         SiteReached (M.step p_fault h) (M.init p_fault) (M.siteOf p_fault) (deviceCtx p_fault) s := by
   have hwit : ∃ h, M.rowsHold p_fault h ∧ h.faults = false ∧ h.cpuFaults = false := by
-    obtain ⟨h, hplat, hf, hcpu, -, hb, h5, h15, h7, h18⟩ := f1_hw_witness false false
+    obtain ⟨h, hplat, hf, hcpu, -, hb, h5, h15, h7, h18, h29⟩ := f1_hw_witness false false
     refine ⟨h, ⟨?_, hplat, ?_⟩, hf, hcpu⟩
     · intro i hi
       rw [pFault_rowsOf hE] at hi
