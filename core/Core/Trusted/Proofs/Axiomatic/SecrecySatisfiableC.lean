@@ -728,7 +728,7 @@ theorem witBStages {t : TCtl} {sh : Shadow Nat} {evs : List (Nat × Ev)} {u : TC
     · exact Or.inr (Or.inr (Or.inr (Or.inl ⟨rfl, hpc⟩)))
     · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨rfl, hpc⟩))))
     · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨rfl, hpc, howed, hprops⟩))))
-  | silent dm0 w0 howed0 hins0 hsil _ ih =>
+  | silent dm0 w0 howed0 hins0 hsil _ hsub ih =>
     intro hp
     rcases hp with ⟨rfl, rfl, rfl⟩ | ⟨hpc, howed, -, -⟩ | ⟨hpc, howed, -, -⟩ | ⟨hpc, -, -, -⟩ |
       ⟨hpc, howed, -, -⟩ | ⟨hpc, howed, -, -⟩ | ⟨hpc, -, -, -⟩
@@ -772,7 +772,7 @@ theorem witBStages {t : TCtl} {sh : Shadow Nat} {evs : List (Nat × Ev)} {u : TC
       cases hins0
   | emit dm0 w0 howed0 hins0 hem _ ih =>
     intro hp
-    rcases hp with ⟨rfl, rfl, rfl⟩ | ⟨hpc, howed, -, -⟩ | ⟨hpc, howed, -, -⟩ | ⟨hpc, -, hprops, -⟩ |
+    rcases hp with ⟨rfl, rfl, -⟩ | ⟨hpc, howed, -, -⟩ | ⟨hpc, howed, -, -⟩ | ⟨hpc, -, hprops, -⟩ |
       ⟨hpc, howed, -, -⟩ | ⟨hpc, howed, -, -⟩ | ⟨hpc, -, -, -⟩
     · cases hins0
       cases hem
@@ -799,7 +799,7 @@ theorem witBStages {t : TCtl} {sh : Shadow Nat} {evs : List (Nat × Ev)} {u : TC
       cases hins0
   | tick ht1 ht2 _ ih =>
     intro hp
-    rcases hp with ⟨rfl, rfl, rfl⟩ | ⟨hpc, howed, hprops, rfl⟩ | ⟨hpc, howed, hprops, rfl⟩ |
+    rcases hp with ⟨rfl, rfl, -⟩ | ⟨hpc, howed, hprops, rfl⟩ | ⟨hpc, howed, hprops, rfl⟩ |
       ⟨hpc, howed, hprops, rfl⟩ | ⟨hpc, howed, hprops, rfl⟩ | ⟨hpc, howed, hprops, rfl⟩ |
       ⟨hpc, howed, hprops, rfl⟩
     · cases ht1
@@ -826,7 +826,7 @@ theorem witBStages {t : TCtl} {sh : Shadow Nat} {evs : List (Nat × Ev)} {u : TC
       cases ht1
   | touch ht1 ht2 ih =>
     intro hp
-    rcases hp with ⟨rfl, rfl, rfl⟩ | ⟨hpc, howed, hprops, rfl⟩ | ⟨hpc, howed, hprops, rfl⟩ |
+    rcases hp with ⟨rfl, rfl, -⟩ | ⟨hpc, howed, hprops, rfl⟩ | ⟨hpc, howed, hprops, rfl⟩ |
       ⟨hpc, howed, hprops, rfl⟩ | ⟨hpc, howed, hprops, rfl⟩ | ⟨hpc, howed, hprops, rfl⟩ |
       ⟨hpc, howed, hprops, rfl⟩
     · cases ht1
