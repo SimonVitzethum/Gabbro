@@ -1,0 +1,263 @@
+module
+
+public import Core.Trusted.Proofs.AB.Runtime.Mca
+public import Core.Trusted.Proofs.AB.Run.Between
+public import Core.Trusted.Proofs.AB.Run.TheoremCache
+public import Mathlib.Tactic.IntervalCases
+
+/-
+  Every run of A that keeps A's guarantees, crashes included, read as events, is an execution of B of the same
+  code under the same hardware choice: the reading is well formed (`reading_wf`), satisfies B's runtime
+  (`reading_runtime`), every context of the program follows its code from its entry and again from its entry
+  after every crash (`sim_run`) and acts only after its spawn, and every outside party only receives answers and
+  writes as B allows.
+-/
+
+@[expose] public section
+
+namespace Gabbro.Core.AB
+
+open Gabbro.Core.Ref
+open Gabbro.Core.Axiomatic
+
+variable {dR : Option (Nat × Nat)}
+
+/-- An outside party never ends: only a context of the program stops. -/
+theorem outside_not_ended {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR : RunOk decl hw dom dR run)
+    {c : Ctx} (hc : decl.outside c = true) (n : Nat) (hn : n ≤ run.length) :
+    ((State.empty dom dR).after (run.take n)).ended c = false := by
+  cases he : ((State.empty dom dR).after (run.take n)).ended c with
+  | false => rfl
+  | true =>
+    obtain ⟨k, hk, hrk, _⟩ :=
+      ended_origin dom run c (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic) n hn he
+    have hkl : k < run.length := by omega
+    rcases hrk with hrk | ⟨c₀, hrk⟩
+    · have ho := allSteps_at hR.origin hkl
+      rw [List.getElem?_eq_getElem hkl] at hrk
+      rw [Option.some.inj hrk] at ho
+      rcases ho with ⟨c', _, _, hout, hctx, _⟩ | ho | ⟨hTk, _⟩
+      · have hcc : c = c' := hctx
+        rw [← hcc, hc] at hout
+        cases hout
+      · exact (ho : False).elim
+      · cases hTk
+    · have hcf := allSteps_at hR.guar.confinement hkl
+      rw [List.getElem?_eq_getElem hkl] at hrk
+      rw [Option.some.inj hrk] at hcf
+      change ((State.empty dom dR).after (run.take k)).spawner c = some c₀ at hcf
+      obtain ⟨s, d, hsk, hrs, _⟩ := spawner_origin dom run c₀ c (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic) k (Nat.le_of_lt hkl) hcf
+      have hsl : s < run.length := by omega
+      have hoc := allSteps_at hR.guar.outsideCleared hsl
+      rw [List.getElem?_eq_getElem hsl] at hrs
+      rw [Option.some.inj hrs] at hoc
+      have hoc' : decl.outside c = false := hoc
+      rw [hc] at hoc'
+      cases hoc'
+
+/-- The step at an index of an event of the reading has the context of the event. -/
+theorem reading_step_ctx {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR : RunOk decl hw dom dR run)
+    {k : Nat} {e : Ev} (hk : k < run.length)
+    (he : e = readStep ((State.empty dom dR).after (run.take k)) (readRun (State.empty dom dR) [] (run.take k)) run[k]) :
+    run[k].ctx = e.ctx := by
+  rw [he, readStep_ctx (allSteps_at hR.guar.faithful hk)]
+
+/-- Two events a context follows, in index order, are ordered by happens-before. -/
+theorem hb_of_mine {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR : RunOk decl hw dom dR run)
+    {c : Ctx} {p q : Nat × Ev} (hpq : p.1 < q.1)
+    (hp : (readX dom dR run).event p.1 = some p.2) (hpm : Mine c p.2)
+    (hq : (readX dom dR run).event q.1 = some q.2) (hqm : Mine c q.2) : Hb (readX dom dR run) p.1 q.1 := by
+  have hp' : (readRun (State.empty dom dR) [] run)[p.1]? = some p.2 := hp
+  have hq' : (readRun (State.empty dom dR) [] run)[q.1]? = some q.2 := hq
+  rcases mine_iff.mp hqm with hqc | hqc
+  · rcases mine_iff.mp hpm with hpc | hpc
+    · exact hb_to_mine hpq hp' hpc hq' hqm
+    · rw [hpc] at hp'
+      exact hb_from_crash hpq hp' (by rw [hq']; rfl)
+  · rw [hqc] at hq'
+    exact hb_to_crash hpq (by rw [hp']; rfl) hq'
+
+/-- A function update at a point takes the new value there and the old value elsewhere. -/
+theorem upd_cases {α β : Type} [DecidableEq α] (f : α → β) (a : α) (b : β) (x : α) :
+    upd f a b x = b ∨ upd f a b x = f x := by
+  unfold upd
+  split
+  · exact Or.inl rfl
+  · exact Or.inr rfl
+
+/-- An instruction step from a control whose registers are below `2 ^ 64` reaches such a control:
+every register write masks to 64 bits. -/
+theorem exec_reg_lt {hw : Hw} {s : State} {c : Ctx} {l : Ctl} {d : Nat} {tl : List (Ctx × Nat)}
+    {ins : Instr} {r : Option Step} {l' : Ctl} (hx : Exec hw s c l d tl ins r l')
+    (h : ∀ q, l.reg q < 2 ^ 64) (hword : ∀ x, s.word x < 2 ^ 64) : ∀ q, l'.reg q < 2 ^ 64 := by
+  cases hx <;> intro q <;> have hq := h q <;>
+    (try simp only [Ctl.set, Ctl.setRel, Ctl.next, Ctl.branched, Ctl.withCap, Ctl.withCapLab,
+      Ctl.cleared, Ctl.protectNext, upd]) <;> (try split) <;>
+    first | exact hq | exact hword _ | (apply Nat.mod_lt; positivity) | omega
+
+/-- An instruction step from a state whose words and durable contents are below `2 ^ 64`, with
+registers below `2 ^ 64`, writes no word or durable word at or above `2 ^ 64`: the only word
+write takes a register value, and the only durable write copies a word. -/
+theorem exec_state_lt {hw : Hw} {s : State} {c : Ctx} {l : Ctl} {d : Nat} {tl : List (Ctx × Nat)}
+    {ins : Instr} {r : Option Step} {l' : Ctl} (hx : Exec hw s c l d tl ins r l')
+    (hword : ∀ x, s.word x < 2 ^ 64) (hdurable : ∀ x, s.durable x < 2 ^ 64)
+    (hreg : ∀ q, l.reg q < 2 ^ 64) :
+    (∀ x, (applyOpt s r).word x < 2 ^ 64) ∧ ∀ x, (applyOpt s r).durable x < 2 ^ 64 := by
+  cases hx <;> constructor <;> intro x <;> have hw1 := hword x <;> have hd1 := hdurable x <;>
+    (try simp only [applyOpt, Step.apply]) <;> (try split) <;>
+    first | exact hw1 | exact hd1 | exact hword _ | exact hdurable _ | exact hreg _ | omega |
+      (rcases upd_cases _ _ _ x with h | h <;> rw [h] <;>
+        first | exact hw1 | exact hd1 | exact hword _ | exact hdurable _ | exact hreg _ | omega)
+
+/-- One code step keeps registers, words, durable contents and queued device values below
+`2 ^ 64`, unless it emits a restore or an undeclared write (both excluded): register writes mask
+to 64 bits, word writes take a register value, a device value the outside step bounds, a queued
+device value, or the durable contents on a crash, and the other steps leave them alone. -/
+theorem cstep_bounds {code : Code} {decl : Decl} {hw : Hw} {u t : CSys} {e : Option CEv}
+    (hst : CStep code decl hw u e t)
+    (hreg : ∀ c r, (u.ctl c).reg r < 2 ^ 64) (hword : ∀ l, u.ref.word l < 2 ^ 64)
+    (hdurable : ∀ l, u.ref.durable l < 2 ^ 64)
+    (hpend : ∀ p ∈ u.ref.devPending, p.2.2.value < 2 ^ 64)
+    (hres : ∀ snap : Snap, .restore snap ∉ CEv.emit e)
+    (huw : ∀ l v, .undWrite l v ∉ CEv.emit e) :
+    (∀ c r, (t.ctl c).reg r < 2 ^ 64) ∧ (∀ l, t.ref.word l < 2 ^ 64) ∧
+      (∀ l, t.ref.durable l < 2 ^ 64) ∧ ∀ p ∈ t.ref.devPending, p.2.2.value < 2 ^ 64 := by
+  cases hst with
+  | @act c ins ro l _ _ _ _ _ hx =>
+    refine ⟨fun c' q => ?_, (exec_state_lt hx hword hdurable (fun q => hreg c q)).1,
+      (exec_state_lt hx hword hdurable (fun q => hreg c q)).2, fun p hp => ?_⟩
+    · by_cases hcc : c' = c
+      · simp only [upd, if_pos hcc]
+        exact exec_reg_lt hx (fun q => hreg c q) hword q
+      · simp only [upd, if_neg hcc]
+        exact hreg c' q
+    · cases hx <;> simp only [applyOpt, Step.apply] at hp <;> exact hpend p hp
+  | spec => exact ⟨hreg, fun x => hword x, fun x => hdurable x, hpend⟩
+  | noise => exact ⟨hreg, fun x => hword x, fun x => hdurable x, hpend⟩
+  | @env r' ctl' ho hnd =>
+    cases r' with
+    | undWrite l v =>
+      exact absurd (by simp only [CEv.emit]; exact List.mem_cons_self) (huw l v)
+    | devWrite c0 via ev =>
+      refine ⟨fun c r => by rw [hnd.2 (fun h => nomatch h)]; exact hreg c r, fun x => hword x, fun x => hdurable x, fun p hp => ?_⟩
+      simp only [Step.apply, List.mem_cons] at hp
+      rcases hp with rfl | hp
+      · exact ho.2.2.2.2.2.2.2.2
+      · exact hpend p hp
+    | crash =>
+      refine ⟨fun c r => by
+        rcases hnd.1 rfl c with hadm | hinit
+        · exact (hadm.2.1 r).2.2.2.2.2.2.1
+        · show (ctl' c).reg r < 2 ^ 64
+          rw [hinit]; show (0 : Nat) < 2 ^ 64; positivity, fun x => hdurable x,
+        fun x => hdurable x, fun p hp => by simp only [Step.apply, List.not_mem_nil] at hp⟩
+    | fault l v =>
+      refine ⟨fun c r => by rw [hnd.2 (fun h => nomatch h)]; exact hreg c r, fun x => ?_, fun x => ?_, hpend⟩
+      · by_cases hxx : x = l
+        · subst hxx
+          simp only [Step.apply, upd, if_pos rfl]
+          exact ho.2
+        · simp only [Step.apply, upd, if_neg hxx]
+          exact hword x
+      · by_cases hxx : x = l
+        · subst hxx
+          simp only [Step.apply, upd, if_pos rfl]
+          exact ho.2
+        · simp only [Step.apply, upd, if_neg hxx]
+          exact hdurable x
+    | drainDev ll =>
+      refine ⟨fun c r => by rw [hnd.2 (fun h => nomatch h)]; exact hreg c r, fun x => ?_, fun x => hdurable x, fun p hp => ?_⟩
+      · by_cases hxx : x = ll
+        · simp only [Step.apply, if_pos hxx]
+          cases hfind : u.ref.devPending.find? (fun p => p.2.2.loc = ll) with
+          | none => exact hword x
+          | some p =>
+            exact hpend p (by
+              have hgen : ∀ (l : List (Ctx × Cap × Event)),
+                  (l.find? (fun p => p.2.2.loc = ll)) = some p → p ∈ l := by
+                intro l
+                induction l with
+                | nil =>
+                  intro h
+                  cases h
+                | cons a l ih =>
+                  intro h
+                  simp only [List.find?_cons] at h
+                  split at h
+                  · next hpa =>
+                    have hpa2 : p = a := Option.some.inj h.symm
+                    subst hpa2
+                    exact List.mem_cons_self ..
+                  · exact List.mem_cons_of_mem _ (ih h)
+              exact hgen _ hfind)
+        · simp only [Step.apply, if_neg hxx]
+          exact hword x
+      · simp only [Step.apply, List.mem_filter] at hp
+        exact hpend p hp.1
+    | restore snap =>
+      exact absurd (by simp only [CEv.emit]; exact List.mem_cons_self) (hres snap)
+    | access c0 via ev a dur =>
+      refine ⟨fun c r => by rw [hnd.2 (fun h => nomatch h)]; exact hreg c r, fun x => ?_, fun x => hdurable x, hpend⟩
+      by_cases hw : ev.kind.writes = true
+      · by_cases hxx : x = ev.loc
+        · subst hxx
+          simp only [Step.apply, hw, ↓reduceIte]
+          have hupd : upd u.ref.word ev.loc ev.value ev.loc = ev.value := by
+            unfold upd
+            rw [if_pos rfl]
+          rw [hupd]
+          exact ho.2.2.2.2.2.2.2.2.2.2.1
+        · simp only [Step.apply, hw, ↓reduceIte]
+          have hupd : upd u.ref.word ev.loc ev.value x = u.ref.word x := by
+            unfold upd
+            rw [if_neg hxx]
+          rw [hupd]
+          exact hword x
+      · simp only [Step.apply, hw, ↓reduceIte]
+        exact hword x
+    | _ => exact ⟨by
+        intro c r
+        rw [hnd.2 (fun h => nomatch h)]
+        exact hreg c r, fun x => by
+        have hx2 := hword x
+        have hx3 := hdurable x
+        simp only [Step.apply]
+        (try unfold upd)
+        (try split) <;> first | exact hx2 | exact hx3 | exact hword _ | exact hdurable _ | positivity | (apply Nat.mod_lt; positivity) | omega,
+        fun x => by
+        have hx2 := hword x
+        have hx3 := hdurable x
+        simp only [Step.apply]
+        (try unfold upd)
+        (try split) <;> first | exact hx2 | exact hx3 | exact hword _ | exact hdurable _ | positivity | (apply Nat.mod_lt; positivity) | omega,
+        fun p hp => by
+        simp only [Step.apply] at hp
+        exact hpend p hp⟩
+  | @glitch c0 r0 v0 cap0 hfin hcpu hout hstart hend =>
+    refine ⟨fun c' q => by
+      have hq := hreg c' q
+      have hq0 := hreg c0 q
+      by_cases hcc : c' = c0
+      · simp only [upd, if_pos hcc]
+        show upd (u.ctl c0).reg r0 (v0 % 2 ^ 64) q < 2 ^ 64
+        rcases upd_cases _ _ _ q with h | h <;> rw [h] <;> first | exact hq0 | (apply Nat.mod_lt; positivity)
+      · unfold upd
+        simp only []
+        rw [if_neg hcc]
+        exact hq, fun x => hword x, fun x => hdurable x, hpend⟩
+  | @undSet c0 r0 v0 cap0 npc0 hfin hno hout hstart hend hv hn hreg' =>
+    refine ⟨fun c' q => by
+      have hq := hreg c' q
+      have hq0 := hreg c0 q
+      by_cases hcc : c' = c0
+      · simp only [upd, if_pos hcc]
+        show upd (u.ctl c0).reg r0 (v0 % 2 ^ 64) q < 2 ^ 64
+        rcases upd_cases _ _ _ q with h | h <;> rw [h] <;> first | exact hq0 | (apply Nat.mod_lt; positivity)
+      · unfold upd
+        simp only []
+        rw [if_neg hcc]
+        exact hq, fun x => hword x, fun x => hdurable x, hpend⟩
+  | @restore snap0 _ =>
+    exact absurd (List.mem_singleton.mpr rfl) (hres snap0)
+
+end Gabbro.Core.AB

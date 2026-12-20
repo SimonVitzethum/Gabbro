@@ -5,10 +5,9 @@ public import Core.Trusted.Goal.Legs2
 
 /-! The legs of the goal over machine S: the image of a program on S, the hardware and host its rows admit,
     the agreement of S with A, and the legs of S one by one. The named assumptions are in the header of
-    `Goal.Legs`. On S devices act only through the host contract: its outside writes are immediate coherent
-    byte writes behind the contract, there is no queued device write and no drain or flush step, and rows 13
-    (`dmaCoherent`) and 21 (`iommuFlushOnRevoke`) have no S step — in `hwOkS` they bind only the existential
-    hardware choice `h`, whose coherence and flush fields no step of S reads. -/
+    `Goal.Legs`. On S devices act only through the host contract (immediate coherent byte writes; no
+    queued device write, drain or flush step), and rows 13/21 have no S step: in `hwOkS` they bind
+    only the existential hardware choice `h`, whose fields no step of S reads. -/
 
 @[expose] public section
 
@@ -16,10 +15,9 @@ namespace Gabbro.Core.Goal
 
 open Gabbro.Core.Ref
 open Gabbro.Core.Axiomatic
-/-- The declarations of program `p` in machine S's terms, as the trusted base reads them from its text: by
-    context, the context of each start address read from the entries the text declares (`declare entry C L`,
-    the code the rules produce for line `L`); the recovery invariant reads durable memory in words of eight
-    bytes. -/
+/-- The declarations of program `p` in machine S's terms, as the trusted base reads them from its text
+    (context of each start address from the declared entries; recovery reads durable memory in
+    eight-byte words). -/
 def CodeModel.sdeclOf (M : CodeModel) (p : String) : S.SDecl :=
   let d := Decl.ofText p
   { ctxOf := M.srules.ctxOf p (entriesOfText p), outside := d.outside, domain0 := domainsOfText p, level := d.level,
@@ -54,15 +52,12 @@ noncomputable def CodeModel.rowsOfS (M : CodeModel) (p : String) : List Nat :=
     target S, so it stands with the goal over S and not among the language's declarations. -/
 def durableMappableS (p : String) : Prop :=
   ∀ b n, some (DeclLine.durable b n) ∈ declsOf p → 0 < n ∧ 512 ∣ b ∧ 2 ^ 29 ≤ b ∧ b + n ≤ 2 ^ 44
-/-- S hardware admitted by `p`'s selected rows (`rowsOfS`): a choice those rows admit (4096-byte pages,
-    image below `2 ^ 32`, increasing instruction addresses); faults/crashes only where that choice does;
-    data-independent timing/fixed frequency/no value-prefetch where `dataIndependent` is; transient
-    execution stopped at `lfence` where `speculationBarrier` is; no buffer sampling where
-    `bufferSamplingOff` is; speculation along the code where `speculationFollowsCode` is; confines
-    exactly the `confined`-named parties; ≥1 buffered store; image intact where row 18 is; row 20 bound
-    to its field; no processor fault where row 7 is; rows 24–27 bound to their fields where selected
-    (every accepted text selects all four, so on S none of those steps occurs and `S.OutsideKeeps`
-    filters no goal run). No counter exposed, no supervisor access: duties in PERFECT-MODEL §7. -/
+/-- S hardware admitted by `p`'s selected rows (`rowsOfS`): a choice those rows admit, clause by
+    clause below (4096-byte pages, image below `2 ^ 32`, faults/crashes, timing and speculation
+    fields, confinement, buffered stores, rows 7/18/20 bound to their fields, rows 24–27 bound to
+    their fields where selected — every accepted text selects all four, so on S none of those steps
+    occurs and `S.OutsideKeeps` filters no goal run). No counter exposed, no supervisor access:
+    duties in PERFECT-MODEL §7. -/
 def CodeModel.hwOkS (M : CodeModel) (p : String) (hw : S.SHw) : Prop :=
   ∃ h, (∀ i ∈ M.rowsOfS p, (catalogue i).holds h) ∧ h.PlatformOk ∧ hw.hash = h.hash ∧ hw.mac = h.mac ∧
     hw.keyOf = h.keyOf ∧ hw.pageBytes = 8 * h.pageWords ∧ hw.pageBytes = 4096 ∧

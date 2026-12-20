@@ -45,17 +45,16 @@ public import Core.Trusted.Axiomatic.FlowB
   within bounded-fair rounds; dual sessions kept where both ends select row 20, no endless cyclic waits
   (`Compose`/`ComposeB`); effects only from naming sites (`Forms`/`Sites`); masked-fault counts honoured.
   S keeps all S-only legs (`S.SGoal`) under contract-keeping OSs and runs as meant (`LegsS.SRealises`).
-  `NonVacuous`: every breakable leg is broken by a refused program; every step/event kind occurs accepted;
+  `NonVacuous`: every breakable leg is broken by a refused program; every step/event kind occurs
+  accepted (except the kinds of rows 24–27, which accepted texts always select, see below);
   conditional premises are satisfiable accepted. Assumptions are the selected rows plus the tier-3 named
   platform/host duties of PERFECT-MODEL §7 (NOT conjuncts of `GabbroGoal`), except rows 24–27
   (`noUndeclaredAccess`, `residentPrivate`, `noPhysicalObservation`, `noRestore`), which every accepted
   text selects: without a row the matching step occurs on A, B and S (B shows undRead/undWrite/copyOut/
   physObs/restore as events only and undSet as a step; S splits undSet/undRip). The remaining S/host
-  duties (x86-TSO, target `hash`/`mac` rows, image below `2^32`, timed observations, blind contracts,
-  host/speculation mitigation, durable backing, call/page footprints, crash windows, device confinement,
-  fairness row 19) are as `LegsS` states the fields and PERFECT-MODEL §7 states the duties. Row 23 is the
-  assumption (keyed hash/key store, never a `PlatformOk` premise; no injectivity, collision resistance or
-  unforgeability is claimed anywhere). Randomness is fresh only under row 17.
+  duties are as `LegsS` states the fields and PERFECT-MODEL §7 states the duties. Row 23 is the
+  assumption (keyed hash/key store, never a `PlatformOk` premise; PERFECT-MODEL §7). Randomness is
+  fresh only under row 17.
 -/
 @[expose] public section
 
