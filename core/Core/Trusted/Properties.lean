@@ -326,6 +326,18 @@ def StepRace (init : State) (run : Run) (i j : Nat) : Prop :=
     e.loc = n ∧ i < j ∧ ¬ StepHb run i j) ∨
   (∃ ri l c' e, run[i]? = some ri ∧ (ri.ReadsMem l ∨ ri.WritesMem l) ∧ run[j]? = some (.erase c' e) ∧
     e.loc ≤ l ∧ l < e.loc + ((init.after (run.take j)).cells e.loc).elim 1 Cell.size ∧
+    ¬ StepHb run i j ∧ ¬ StepHb run j i) ∨
+  (∃ c v ev a d l cw vw ew, run[i]? = some (.access c v ev a d) ∧ run[j]? = some (.drainDev l) ∧ ev.loc = l ∧
+    cw ≠ c ∧ (init.after (run.take j)).devPending.find? (fun p => p.2.2.loc = l) = some (cw, vw, ew) ∧ ew.loc = l ∧
+    ¬ StepHb run i j ∧ ¬ StepHb run j i) ∨
+  (∃ l cw vw ew c v ev a d, run[i]? = some (.drainDev l) ∧ run[j]? = some (.access c v ev a d) ∧ ev.loc = l ∧
+    cw ≠ c ∧ (init.after (run.take i)).devPending.find? (fun p => p.2.2.loc = l) = some (cw, vw, ew) ∧ ew.loc = l ∧
+    ¬ StepHb run i j ∧ ¬ StepHb run j i) ∨
+  (∃ c v ev c' e, run[i]? = some (.devWrite c v ev) ∧ run[j]? = some (.erase c' e) ∧
+    e.loc = v.loc ∧ e.gen = v.gen ∧ ¬ StepHb run i j ∧ ¬ StepHb run j i) ∨
+  (∃ l cw vw ew c' e, run[i]? = some (.drainDev l) ∧ run[j]? = some (.erase c' e) ∧
+    (init.after (run.take i)).devPending.find? (fun p => p.2.2.loc = l) = some (cw, vw, ew) ∧ ew.loc = l ∧ e.loc ≤ l ∧
+    l < e.loc + ((init.after (run.take j)).cells e.loc).elim 1 Cell.size ∧
     ¬ StepHb run i j ∧ ¬ StepHb run j i)
 
 /-- Race freedom over the steps of the run, with the synchronisations of `stepSync` only (no release sequences, so it is
