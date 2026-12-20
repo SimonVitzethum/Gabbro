@@ -514,7 +514,7 @@ Parts of the sum by gate (each includes what the earlier gates need):
 | R3 and R4: trusted seed-chain output on the finished model, low-level included (adds M, the rest of S, A5, B6) | 901 300–2 349 700 |
 | R5 kernel ready, Lean side (adds C1–C5, C9, C10, C12, C13, C14, K, U1) | 1 125 300–2 933 700 |
 
-**The low-level rows.** The low-level design has 111 constructs; the 12 accelerator constructs of L19 are sized in M6A, the other 99 here
+**The low-level rows.** The low-level design has 115 constructs; the 16 accelerator constructs of L19 are sized in M6A, the other 99 here
 (LOW-LEVEL-SYNTAX-PLAN §4.19, with the row of each). Bottom-up per row (forms × 1 500–4 000 lines, plus the
 cross-cutting theorems: goal integration of the per-core architectural state with the replay of the goal proof,
 no-bypass, the isolation theorems for guests and VMs, the shootdown and transition protocols, DMA confinement with
