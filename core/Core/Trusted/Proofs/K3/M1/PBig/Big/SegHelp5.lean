@@ -249,7 +249,9 @@ theorem inv_stateStep {code : Code} {u : CSys} {c : Ctx} {l0 : Ctl} {st : Step} 
   · intro b cell hb
     have hb' : (Step.apply u.ref st).cells b = some cell := hb
     show (Step.apply u.ref st).creator b cell.gen = 0
-    exact creator0_apply_of_cells_upd_map (fun cell => rfl) hcells hu.creator0 b cell hb'
+    exact creator0_apply_of_cells_upd_map
+      (f := fun cell => { cell with state := CellState.quarantined }) (fun cell => rfl) hcells
+      hu.creator0 b cell hb'
 
 /-- Preservation by a domain switch: the control is cleared and advanced by one, the
     reference domain changes, and the phase bundle at the new state is supplied by the
