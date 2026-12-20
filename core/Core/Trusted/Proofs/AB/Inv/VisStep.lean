@@ -339,7 +339,7 @@ theorem visInv_point {s : State} {evs : List Ev} (r : Step) (hv : VisInv s evs) 
       · show s.durable l = _
         rw [valueIn_snoc (fun u h => durableUpdate_lt h)]
         exact hv.durable l
-    · refine vis_keep hv hcov ?_ rfl (Or.inl ?_) (by unfold drainedAt; rw [get_snoc_eq]; rfl) rfl rfl
+    · refine vis_keep hv hcov ?_ ?_ (Or.inl ?_) (by unfold drainedAt; rw [get_snoc_eq]; rfl) rfl rfl
       · show (if ev.kind.writes = true then upd s.word ev.loc ev.value else s.word) l = s.word l
         split
         · next hk =>
@@ -703,8 +703,7 @@ theorem visInv_point {s : State} {evs : List Ev} (r : Step) (hv : VisInv s evs) 
       · rw [zeroesIn_last]
         exact hz
       · show valueIn l (evs ++ [_]) (some evs.length) = 0
-        unfold valueIn
-        rw [get_snoc_eq]
+        simp only [valueIn, get_snoc_eq, readStep]
     · have hdevCell : (List.range (l + 1)).any (fun b => match s.cells b with
           | some cell => decide (s.creator b cell.gen = d ∧ l < b + cell.size)
           | none => false) = false := by

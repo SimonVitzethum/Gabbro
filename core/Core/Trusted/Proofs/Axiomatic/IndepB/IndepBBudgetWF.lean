@@ -59,10 +59,7 @@ theorem xBudget_noSw : ∀ i j, ¬ Sw xBudget i j := by
     cases heq
   · rcases h with ⟨_, ⟨_, _, _, _, hi, _, _⟩ | ⟨_, _, _, hi, _⟩ | ⟨_, _, _, _, _, _, hi, _, _⟩ | ⟨_, hi⟩ |
       ⟨_, _, _, _, _, hi, _, _⟩ | ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, hi, _⟩ | ⟨_, _, _, _, hi, _⟩ | ⟨hi, _⟩ | ⟨_, _, _, hi, _⟩⟩
-    all_goals
-      have hc := xBudget_cases _ _ hi
-      rcases hc with ⟨_, heq⟩
-      cases heq
+    all_goals (try rcases hi with hi | hi) <;> have hc := xBudget_cases _ _ hi <;> rcases hc with ⟨_, heq⟩ <;> cases heq
   · have hc := xBudget_cases i _ hi
     rcases hc with ⟨_, heq⟩
     cases heq
@@ -160,17 +157,9 @@ theorem xBudget_rest :
         exact h
       have hb0 : b = 0 := by
         have hc := xBudget_cases b _ heq'
+        rcases hc with ⟨h, _⟩
+        exact h
       exact absurd (ha0.trans hb0.symm) hne
-  · intro i j h1 e1 a1 d1 h2 e2 a2 d2 hi hj hctx hlo hwr hat
-    obtain ⟨c, dur, _, _, heq⟩ := ha
-    obtain ⟨c', dur', _, _, heq'⟩ := hb
-    have ha0 : a = 0 := by
-      have hc := xBudget_cases a _ heq
-      rcases hc with ⟨h, _⟩
-      exact h
-    have hb0 : b = 0 := by
-      have hc := xBudget_cases b _ heq'
-    exact absurd (ha0.trans hb0.symm) hne
   · refine ⟨?_, ?_, ?_⟩
     intro i j h1 e1 a1 d1 h2 e2 a2 d2 hi hj hctx hlo hwr hat
     have hc := xBudget_cases i _ hi
