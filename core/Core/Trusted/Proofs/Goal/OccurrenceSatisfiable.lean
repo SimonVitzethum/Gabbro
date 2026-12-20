@@ -59,14 +59,11 @@ theorem cevOccurs_erfuellbar (e : CEv)
   | env r =>
     exact ⟨aCode, declIso, hwIso, aSU1, aSU2, _, isoStepS2, rfl, rfl, rfl, rfl, rfl⟩
   | spec c pc n cell w sc ds =>
-    exact ⟨aCode, declIso, hwIso, aU0, _,
-      .spec 0 (aU0.ctl 0).pc 0 (hwIso.timingCell (aU0.ref.dom 0))
-        (aU0.uarch (hwIso.timingCell (aU0.ref.dom 0))) [] 0,
-      @CStep.spec aCode declIso hwIso aU0 0 (aU0.ctl 0).pc 0
-        (aU0.uarch (hwIso.timingCell (aU0.ref.dom 0))) 0 []
-        (by intro hfin; have hend := hfin 0 rfl rfl; change false = true at hend; cases hend)
-        rfl rfl rfl rfl (Nat.zero_le _) Transient.stop,
-      rfl, rfl, rfl, rfl, rfl⟩
+    have hstep := @CStep.spec aCode declIso hwIso aU0 0 (aU0.ctl 0).pc 0
+      (aU0.uarch (hwIso.timingCell (aU0.ref.dom 0))) 0 []
+      (by intro hfin; have hend := hfin 0 rfl rfl; change false = true at hend; cases hend)
+      rfl rfl rfl rfl (Nat.zero_le _) Transient.stop
+    exact ⟨aCode, declIso, hwIso, aU0, _, _, hstep, rfl, rfl, rfl, rfl, rfl⟩
   | noise cell w =>
     refine ⟨aCode, declIso, { hwZero with outsideTouches := fun _ => true }, aU0, _, _, ?_,
       rfl, rfl, rfl, rfl, rfl⟩
@@ -91,14 +88,12 @@ theorem sevOccurs_erfuellbar (e : SEv)
     obtain ⟨s, _, s', hs, rfl⟩ := exec_erfuellbar
     exact ⟨_, genericOs, shwZero, s, s', _, hs, rfl, rfl, rfl, rfl, rfl⟩
   | drain k p =>
-    exact ⟨fun _ => none, genericOs, shwZero,
+    have hstep := @SStep.drain _ genericOs shwZero
       { SState.start genericOs with
         threads := fun j => if j = 0 then
-          some { Thread.start genericOs.startRegs genericOs.startFlags with buf := [p] } else none },
-      _, .drain 0 p,
-      @SStep.drain _ genericOs shwZero _ 0
-        { Thread.start genericOs.startRegs genericOs.startFlags with buf := [p] } p [] rfl rfl,
-      rfl, rfl, rfl, rfl, rfl⟩
+          some { Thread.start genericOs.startRegs genericOs.startFlags with buf := [p] } else none }
+      0 { Thread.start genericOs.startRegs genericOs.startFlags with buf := [p] } p [] rfl rfl
+    exact ⟨fun _ => none, genericOs, shwZero, _, _, _, hstep, rfl, rfl, rfl, rfl, rfl⟩
   | call k n args r ps =>
     obtain ⟨s, s', hs, -, -⟩ := call_offer_erfuellbar
     exact ⟨_, genericOs, shwZero, s, s', _, hs, rfl, rfl, rfl, rfl, rfl⟩
