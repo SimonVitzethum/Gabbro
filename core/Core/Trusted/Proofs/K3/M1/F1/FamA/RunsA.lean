@@ -205,7 +205,7 @@ theorem outsideStep_f1_class {decl : Decl} (hout : ∀ c, decl.outside c = false
       exact hst
     · exact hOut.2.1
   · exact Or.inr (Or.inl rfl)
-  · exact Or.inr (Or.inr (Or.inr ⟨_, _, rfl, hOut.2⟩))
+  · exact Or.inr (Or.inr (Or.inr (Or.inl ⟨_, _, rfl, hOut.2⟩)))
   · exact Or.inr (Or.inr (Or.inl ⟨_, rfl⟩))
   · obtain ⟨-, c1, v1, hp, -⟩ := hOut
     rw [hs.2.2.2.2.2.2.2.2.2.2.2.1] at hp
@@ -398,25 +398,21 @@ theorem cstep_f1_class {code : Code} {decl : Decl} {K Ls Ch : Nat}
           refine Or.inl ?_
           show ((Ctl.init code) 0).pc = K
           simp only [Ctl.init, hentry 0]
-        · simp only [upd, if_neg (show ¬ ((0 : Ctx) = d) from fun hh => hd0 hh.symm)]
+        · simp only [afterOutside, upd, if_neg (show ¬ ((0 : Ctx) = d) from fun hh => hd0 hh.symm)]
           exact hpcInv
       · intro c hcne
         show (upd u.ctl d (Ctl.init code d) c).pc = K
         by_cases hcd : c = d
         · subst hcd
-          simp only [upd, if_pos rfl, Ctl.init, hentry c]
-        · simp only [upd, if_neg hcd]
+          simp only [afterOutside, upd, if_pos rfl, Ctl.init, hentry c]
+        · simp only [afterOutside, upd, if_neg hcd]
           exact hpcOther c hcne
       · intro c r
-        show (upd u.ctl d (Ctl.init code d) c).reg r = 0 ∧ (upd u.ctl d (Ctl.init code d) c).lab r = 0 ∧
-          (upd u.ctl d (Ctl.init code d) c).rel r = false ∧ (upd u.ctl d (Ctl.init code d) c).cap r = noCap ∧
-          (upd u.ctl d (Ctl.init code d) c).msg r = none ∧ (upd u.ctl d (Ctl.init code d) c).capLab r = 0 ∧
-          (upd u.ctl d (Ctl.init code d) c).taken r = 0 ∧ (upd u.ctl d (Ctl.init code d) c).ctl = []
         by_cases hcd : c = d
         · subst hcd
-          simp only [upd, if_pos rfl, Ctl.init]
+          simp only [afterOutside, upd, if_pos rfl, Ctl.init]
           exact ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
-        · simp only [upd, if_neg hcd]
+        · simp only [afterOutside, upd, if_neg hcd]
           exact hctlInv c r
       · refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨d, rfl⟩)))))))
       · refine f1_allowed_emit (h := h) (K := K) (u := u) ?_
@@ -444,7 +440,7 @@ theorem cstep_f1_class {code : Code} {decl : Decl} {K Ls Ch : Nat}
         | exact absurd h (fun hh => by rw [hstable] at hh; cases hh)
   | clockJump _ =>
     refine ⟨⟨href, hpcInv, hpcOther, hctlInv⟩, Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨_, _, rfl⟩))))))), ?_⟩
-    exact f1_allowed_emit (h := h) (K := K) (u := u) (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨_, _, rfl⟩))))))))
+    exact f1_allowed_emit (h := h) (K := K) (u := u) (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨_, _, rfl⟩)))))))))
 
 /-- Reachable-state classification at F1 (`f1_class`): by induction on the run. -/
 theorem f1_class {code : Code} {decl : Decl} {K Ls Ch : Nat}
@@ -481,11 +477,13 @@ theorem f1_class {code : Code} {decl : Decl} {K Ls Ch : Nat}
 
 /-- Under fault-free hardware the emitted steps of a classified event are fault-free allowed. -/
 theorem f1_allowedNF_emit {decl : Decl} {K Ls Ch : Nat} {h : Hw} (hf : h.faults = false)
+    (hstable : h.stableHw = true)
     {u : CSys} {e : Option CEv} (he : @F1EvForm decl K Ls Ch h u e) :
     ∀ st ∈ CEv.emit e, F1AllowedNF decl Ls Ch st := by
   intro st hst
   rcases he with (⟨d, cell, w, rfl, -⟩ | ⟨d, cell, w, rfl, -⟩ | ⟨m, rfl, hl, hp⟩ | rfl |
-    ⟨l, rfl⟩ | ⟨l, v, rfl, hv, hftrue⟩ | ⟨pc, n, cell, w, sc, ds, rfl, -⟩ | ⟨cell, w, rfl⟩)
+    ⟨l, rfl⟩ | ⟨l, v, rfl, hv, hftrue⟩ | ⟨pc, n, cell, w, sc, ds, rfl, -⟩ | ⟨cell, w, rfl⟩ |
+    ⟨d, rfl⟩ | ⟨c, d, rfl⟩)
   · simp only [CEv.emit, Option.toList_some, Option.toList_none, List.cons_append, List.nil_append, List.mem_cons,
       List.not_mem_nil, or_false] at hst
     rcases hst with rfl | rfl | rfl
@@ -506,15 +504,23 @@ theorem f1_allowedNF_emit {decl : Decl} {K Ls Ch : Nat} {h : Hw} (hf : h.faults 
   · simp only [CEv.emit, Option.toList_some, Option.toList_none, List.mem_cons, List.not_mem_nil, or_false] at hst
     rcases hst with rfl
     exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨l, rfl⟩)))))
-  · have hcontra : (false : Bool) = true := hf.symm.trans hftrue
-    cases hcontra
+  · rcases hftrue with hftrue | hftrue
+    · have hcontra : (false : Bool) = true := hf.symm.trans hftrue
+      cases hcontra
+    · have hcontra : (true : Bool) = false := hstable.symm.trans hftrue
+      cases hcontra
   · simp only [CEv.emit, Option.toList_some, Option.toList_none, List.mem_cons, List.not_mem_nil, or_false] at hst
     rcases hst with rfl
     exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl
       ⟨pc, n, cell, w, sc, ds, rfl⟩))))))
   · simp only [CEv.emit, Option.toList_some, Option.toList_none, List.mem_cons, List.not_mem_nil, or_false] at hst
     rcases hst with rfl
-    exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨cell, w, rfl⟩))))))
-
-
-end Gabbro.Core.Goal.M1.FamA
+    exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨cell, w, rfl⟩)))))))
+  · simp only [CEv.emit, Option.toList_some, Option.toList_none, List.cons_append, List.nil_append, List.mem_cons,
+      List.not_mem_nil, or_false] at hst
+    rcases hst with rfl
+    exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨d, rfl⟩))))))))
+  · simp only [CEv.emit, Option.toList_some, Option.toList_none, List.cons_append, List.nil_append, List.mem_cons,
+      List.not_mem_nil, or_false] at hst
+    rcases hst with rfl
+    exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨c, d, rfl⟩))))))))
