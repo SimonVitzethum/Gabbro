@@ -29,6 +29,11 @@ def wrapLoc (a : Nat) : Loc := a % 2 ^ 64
     The host maps words; it chooses no types, so a program reads and writes such memory as plain words. -/
 def rawLayout (size : Nat) : Nat → Option (Nat × Nat) := fun off => if off < size then some (0, 1) else none
 
+/-- A layout is well formed in a cell of the given size: every declared slot has positive width
+    and ends inside the cell. -/
+def LayoutOk (size : Nat) (layout : Nat → Option (Nat × Nat)) : Prop :=
+  ∀ off ty w, off < size → layout off = some (ty, w) → 0 < w ∧ off + w ≤ size
+
 /-- A context identifier. -/
 abbrev Ctx := Nat
 
