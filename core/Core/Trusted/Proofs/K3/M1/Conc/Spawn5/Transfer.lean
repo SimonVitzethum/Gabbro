@@ -381,7 +381,8 @@ theorem thread_transfer_gen {C : Code} {hw : Hw} {y : Execution} (hWF : y.WellFo
       hforms', hmodeT', hmodeF', hnoc'⟩
   | @stop t i evs dm hown hins hdomAt htail =>
     intro _ _ _ _ hend _
-    obtain ⟨q, hq, hltq, hqc⟩ := hend (i, .endCtx c shp) List.mem_cons_self rfl
+    obtain ⟨q, hq, hltq, hqc⟩ := hend (i, .endCtx c (TCtl.atJoin C.joinAt t).ctlLab)
+      List.mem_cons_self (TCtl.atJoin C.joinAt t).ctlLab rfl
     rcases List.mem_cons.mp hq with rfl | hq2
     · exact (Nat.lt_irrefl _ hltq).elim
     · rcases htail.1 q hq2 with ⟨m, hm⟩ | hm | hm <;> rw [hm] at hqc <;> cases hqc
@@ -390,12 +391,13 @@ theorem thread_transfer_gen {C : Code} {hw : Hw} {y : Execution} (hWF : y.WellFo
     have hpairApp := (List.pairwise_cons.mp hpair).2
     have hpairRest : rest.Pairwise (fun p q => Hb y p.1 q.1) :=
       (List.pairwise_cons.mp (List.pairwise_append.mp hpairApp).2.1).2
-    have hend'' : ∀ p ∈ rest shp, p.2 = .endCtx c shp → ∃ q ∈ rest shp, p.1 < q.1 ∧ q.2 = .crash := by
-      intro p hp hpe
+    have hend'' : ∀ p ∈ rest, ∀ shp : Nat, p.2 = .endCtx c shp →
+        ∃ q ∈ rest, p.1 < q.1 ∧ q.2 = .crash := by
+      intro p hp shp hpe
       have hpmem : p ∈ (i, .endCtx c shp) :: (evs ++ (k, .crash) :: rest) :=
         List.mem_cons_of_mem _ (List.mem_append_right _
           (List.mem_cons_of_mem _ hp))
-      obtain ⟨q, hq, hltq, hqc⟩ := hend p hpmem hpe
+      obtain ⟨q, hq, hltq, hqc⟩ := hend p hpmem shp hpe
       rcases List.mem_cons.mp hq with rfl | hq1
       · have hHb := (List.pairwise_cons.mp hpair).1 p
           (List.mem_append_right _ (List.mem_cons_of_mem _ hp))
@@ -442,8 +444,9 @@ theorem thread_transfer_gen {C : Code} {hw : Hw} {y : Execution} (hWF : y.WellFo
     exact ⟨tu', tail', hrel', Thread.answer hth', hforms', hmodeT', hmodeF', hnoc'⟩
   | @crash t i evs hsub ih =>
     intro ht hev hlt hpair hend hB'
-    have hend' : ∀ p ∈ evs shp, p.2 = .endCtx c shp → ∃ q ∈ evs, p.1 < q.1 ∧ q.2 = .crash := by
-      intro p hp hpe
+    have hend' : ∀ p ∈ evs, ∀ shp : Nat, p.2 = .endCtx c shp →
+        ∃ q ∈ evs, p.1 < q.1 ∧ q.2 = .crash := by
+      intro p hp shp hpe
       have hpmem : p ∈ (i, .crash) :: evs := List.mem_cons_of_mem _ hp
       obtain ⟨q, hq, hltq, hqc⟩ := hend p hpmem hpe
       rcases List.mem_cons.mp hq with rfl | hq2
