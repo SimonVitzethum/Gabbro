@@ -34,7 +34,7 @@ theorem pm_const_step {h : Hw} {u : CSys} (hpc : (u.ctl 0).pc = pPreemptD.length
     (hfin : ¬ CodeFinal (Decl.ofText p_preempt) u) (hctl : (u.ctl 0).ctl = []) :
     ∃ d cell w v, CStep (elaborateText p_preempt) (Decl.ofText p_preempt) h u
         (some (.act 0 none false d cell w false)) v ∧
-      (v.ctl 0).pc = 5 ∧ (v.ctl 0).reg 0 = 2 ∧ (v.ctl 0).lab 0 = 0 ∧
+      (v.ctl 0).pc = pPreemptD.length + 1 ∧ (v.ctl 0).reg 0 = 2 ∧ (v.ctl 0).lab 0 = 0 ∧
       (v.ctl 0).rel 0 = false ∧ (v.ctl 0).ctl = [] ∧
       v.ref.ended = u.ref.ended ∧ v.ref.started = u.ref.started ∧
       v.ref.locks = u.ref.locks ∧ v.ref.ticket = u.ref.ticket ∧
@@ -55,7 +55,7 @@ theorem pm_const_step {h : Hw} {u : CSys} (hpc : (u.ctl 0).pc = pPreemptD.length
   rw [hvis] at hstep0
   refine ⟨_, _, _, _, hstep0, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · simp only [upd, ↓reduceIte]
-    show ((u.ctl 0).atJoin (elaborateText p_preempt)).pc + 1 = 5
+    show ((u.ctl 0).atJoin (elaborateText p_preempt)).pc + 1 = pPreemptD.length + 1
     rw [haj.1, hpc]
   · simp only [upd, ↓reduceIte]
     show upd ((u.ctl 0).atJoin (elaborateText p_preempt)).reg 0 (2 % 2 ^ 64) 0 = 2
@@ -85,7 +85,7 @@ theorem pm_send_step {h : Hw} {u : CSys} (hpc : (u.ctl 0).pc = pPreemptD.length 
     (hfin : ¬ CodeFinal (Decl.ofText p_preempt) u) :
     ∃ d cell w v, CStep (elaborateText p_preempt) (Decl.ofText p_preempt) h u
         (some (.act 0 (some (.send 0 ⟨2, 0, 2⟩ 0 false none)) true d cell w false)) v ∧
-      (v.ctl 0).pc = 6 ∧ (v.ctl 0).lab 0 = 0 ∧ v.ref.ended = u.ref.ended ∧
+      (v.ctl 0).pc = pPreemptD.length + 2 ∧ (v.ctl 0).lab 0 = 0 ∧ v.ref.ended = u.ref.ended ∧
       v.ref.started = u.ref.started ∧
       v.ref.locks = u.ref.locks ∧ v.ref.ticket = u.ref.ticket ∧
       v.ref.held = u.ref.held ∧ v.ref.dom = u.ref.dom ∧
@@ -163,7 +163,7 @@ theorem pm_spawn_step {h : Hw} {u : CSys} (hpc : (u.ctl 0).pc = pPreemptD.length
     (hdom2 : u.ref.dom 2 = 0) :
     ∃ d cell w v, CStep (elaborateText p_preempt) (Decl.ofText p_preempt) h u
         (some (.act 0 (some (.spawn 0 2 0)) true d cell w false)) v ∧
-      (v.ctl 0).pc = 7 ∧ (v.ctl 0).reg 0 = 2 ∧ (v.ctl 0).lab 0 = 0 ∧ (v.ctl 0).ctl = [] ∧
+      (v.ctl 0).pc = pPreemptD.length + 3 ∧ (v.ctl 0).reg 0 = 2 ∧ (v.ctl 0).lab 0 = 0 ∧ (v.ctl 0).ctl = [] ∧
       v.ref.started 2 = true ∧ v.ref.started 0 = u.ref.started 0 ∧ v.ref.ended = u.ref.ended ∧
       (∀ lk, v.ref.locks lk = none) ∧ (∀ c lk, v.ref.ticket c lk = none) ∧
       (∀ c, v.ref.held c = u.ref.held c) ∧ v.ref.dom = u.ref.dom := by
@@ -229,7 +229,7 @@ theorem pm_preempt_step {h : Hw} {u : CSys} (hpc : (u.ctl 0).pc = pPreemptD.leng
     (hheld2 : u.ref.held 2 = []) :
     ∃ d cell w v, CStep (elaborateText p_preempt) (Decl.ofText p_preempt) h u
         (some (.act 0 (some (.preempt 0 2)) true d cell w false)) v ∧
-      (v.ctl 0).pc = 8 ∧ (v.ctl 0).reg 0 = 0 ∧ (v.ctl 0).lab 0 = 1 <<< 64 ∧
+      (v.ctl 0).pc = pPreemptD.length + 4 ∧ (v.ctl 0).reg 0 = 0 ∧ (v.ctl 0).lab 0 = 1 <<< 64 ∧
       (v.ctl 0).rel 0 = false ∧ (v.ctl 0).ctl = [] ∧
       v.ref.ended 2 = true ∧ v.ref.ended 0 = u.ref.ended 0 ∧
       v.ref.started = u.ref.started ∧ v.ref.started 0 = true ∧ v.ref.ended 0 = false := by
@@ -304,7 +304,7 @@ theorem pm_const0_step {h : Hw} {u : CSys} (hpc : (u.ctl 0).pc = pPreemptD.lengt
     (hfin : ¬ CodeFinal (Decl.ofText p_preempt) u) (hctl : (u.ctl 0).ctl = []) :
     ∃ d cell w v, CStep (elaborateText p_preempt) (Decl.ofText p_preempt) h u
         (some (.act 0 none false d cell w false)) v ∧
-      (v.ctl 0).pc = 9 ∧ (v.ctl 0).reg 0 = 0 ∧ (v.ctl 0).lab 0 = 0 ∧
+      (v.ctl 0).pc = pPreemptD.length + 5 ∧ (v.ctl 0).reg 0 = 0 ∧ (v.ctl 0).lab 0 = 0 ∧
       (v.ctl 0).rel 0 = false ∧ (v.ctl 0).ctl = [] ∧
       v.ref.ended = u.ref.ended ∧ v.ref.started = u.ref.started ∧
       v.ref.locks = u.ref.locks ∧ v.ref.ticket = u.ref.ticket ∧
@@ -355,7 +355,7 @@ theorem pm_send0_step {h : Hw} {u : CSys} (hpc : (u.ctl 0).pc = pPreemptD.length
     (hfin : ¬ CodeFinal (Decl.ofText p_preempt) u) :
     ∃ d cell w v, CStep (elaborateText p_preempt) (Decl.ofText p_preempt) h u
         (some (.act 0 (some (.send 0 ⟨0, 0, 0⟩ 0 false none)) true d cell w false)) v ∧
-      (v.ctl 0).pc = 10 ∧ (v.ctl 0).lab 0 = 0 ∧ v.ref.ended = u.ref.ended ∧
+      (v.ctl 0).pc = pPreemptD.length + 6 ∧ (v.ctl 0).lab 0 = 0 ∧ v.ref.ended = u.ref.ended ∧
       v.ref.started = u.ref.started ∧
       v.ref.locks = u.ref.locks ∧ v.ref.ticket = u.ref.ticket ∧
       v.ref.held = u.ref.held ∧ v.ref.dom = u.ref.dom ∧
