@@ -68,8 +68,10 @@ def OutsideStep (decl : Decl) (hw : Hw) (conf : Ctx → Bool) (faults crashes : 
         (((cap.loc, cap.gen) ∉ s.revoked ∧
           ∃ cell, s.cells cap.loc = some cell ∧ cap.gen = cell.gen ∧ OnPages hw cap.loc cell.size ev.loc ∧
             (cap.loc ≤ ev.loc → ev.loc < cap.loc + cell.size →
-              cell.layout (ev.loc - cap.loc) = some (ev.ty, ev.width))) ∨
-        (hw.iommuFlushOnRevoke = false ∧ ∃ sz, (cap.loc, cap.gen, sz) ∈ s.devCache ∧
+              cell.layout (ev.loc - cap.loc) = none ∨
+                cell.layout (ev.loc - cap.loc) = some (ev.ty, ev.width))) ∨
+        ((hw.iommuFlushOnRevoke = false ∨ (cap.loc, cap.gen) ∉ s.revoked) ∧
+          ∃ sz, (c, cap.loc, cap.gen, sz) ∈ s.devCache ∧
           OnPages hw cap.loc sz ev.loc))) ∧
       ev.ctx = c ∧ (ev.kind = .write ∨ ev.kind = .read) ∧ ev.order = .rlx ∧ ev.rf = none ∧ ev.label = 0 ∧
         a = none ∧ dur = 0 ∧
@@ -79,11 +81,13 @@ def OutsideStep (decl : Decl) (hw : Hw) (conf : Ctx → Bool) (faults crashes : 
         (((cap.loc, cap.gen) ∉ s.revoked ∧
           ∃ cell, s.cells cap.loc = some cell ∧ cap.gen = cell.gen ∧ OnPages hw cap.loc cell.size ev.loc ∧
             (cap.loc ≤ ev.loc → ev.loc < cap.loc + cell.size →
-              cell.layout (ev.loc - cap.loc) = some (ev.ty, ev.width))) ∨
-        (hw.iommuFlushOnRevoke = false ∧ ∃ sz, (cap.loc, cap.gen, sz) ∈ s.devCache ∧
+              cell.layout (ev.loc - cap.loc) = none ∨
+                cell.layout (ev.loc - cap.loc) = some (ev.ty, ev.width))) ∨
+        ((hw.iommuFlushOnRevoke = false ∨ (cap.loc, cap.gen) ∉ s.revoked) ∧
+          ∃ sz, (c, cap.loc, cap.gen, sz) ∈ s.devCache ∧
           OnPages hw cap.loc sz ev.loc))) ∧
       ev.ctx = c ∧ ev.order = .rlx ∧ ev.rf = none ∧ ev.label = 0 ∧ ev.value < 2 ^ 64
-  | .drainDev l => hw.dmaCoherent = false ∧ ∃ c ev, (c, ev) ∈ s.devPending ∧ ev.loc = l
+  | .drainDev l => hw.dmaCoherent = false ∧ ∃ c via ev, (c, via, ev) ∈ s.devPending ∧ ev.loc = l
   | .flushDev c _ _ => decl.outside c = true
   | .preempt c c' => decl.outside c = true ∧ decl.outside c' = false ∧ s.started c' = true ∧
       s.ended c' = false ∧ hw.noSignals = false
