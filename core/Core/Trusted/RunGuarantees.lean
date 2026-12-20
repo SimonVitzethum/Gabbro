@@ -109,10 +109,10 @@ def DurableImageStep (k : Nat) (img : Loc → Nat) (atomic : Bool := true) : Pro
             TornOf (fun a => (a = init.durable l ∨ a = init.word l ∨
               ∃ u' r', run[u']? = some r' ∧ UpdatesStep init run u' l ∧ MayPersistStep init run u' l k ∧
                 r'.updateValue (init.after (run.take u')) a) ∧
-              ∀ u* r* v*, run[u*]? = some r* → MustPersistStep init run u* l k →
-                r*.updateValue (init.after (run.take u*)) v* → a = v* ∨
+              ∀ us rs vs, run[us]? = some rs → MustPersistStep init run us l k →
+                rs.updateValue (init.after (run.take us)) vs → a = vs ∨
                 ∃ u' r', run[u']? = some r' ∧ UpdatesStep init run u' l ∧ MayPersistStep init run u' l k ∧
-                  r'.updateValue (init.after (run.take u')) a ∧ ¬ StepHb run u' u*) (img l)) ∨
+                  r'.updateValue (init.after (run.take u')) a ∧ ¬ StepHb run u' us) (img l)) ∨
          (TornOf (fun a => a = init.durable l) (img l) ∧
             ∀ u, UpdatesStep init run u l → u < k → MustPersistStep init run u l k → False) ∨
          (∃ p, PersistsStep init run p l ∧ p < k ∧
