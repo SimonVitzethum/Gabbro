@@ -149,7 +149,7 @@ noncomputable def transportSEvS (a b : SState) : SEv → SEv
   | .restore => .restore
   | .evictTorn w mask => .evictTorn w mask
   | .flushTorn k addr mask => .flushTorn k addr mask
-  | .giveWin from to base size w => .giveWin from to base size w
+  | .giveWin src dst base size w => .giveWin src dst base size w
 /-- Whether a step event of S is visible, as in `implS.visible`. -/
 def SEv.visibleB (img : SImage) : SEv → Bool
   | .exec _ rip => match img.code rip with
