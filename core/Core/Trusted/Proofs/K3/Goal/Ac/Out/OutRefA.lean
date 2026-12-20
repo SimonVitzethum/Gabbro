@@ -431,7 +431,7 @@ theorem outRefInv_revoke {hw : Hw} {s : State} (hs : OutRefInv hw s)
           · have hcc : cell0 = cellv := Option.some.inj (hb0.symm.trans hvcell)
             rw [hcc]
           · exact (hbloc rfl).elim
-      · rw [if_neg (by simp only [hcond, Bool.false_eq_true, not_false_eq_true]; exact hcond)] at hdeq
+      · rw [if_neg hcond] at hdeq
         cases hdeq
     · obtain ⟨hszmod, hex, hgenle, hszle⟩ := h26 c0 loc gen sz hold
       refine ⟨hszmod, ?_, ?_, ?_⟩
