@@ -138,8 +138,8 @@ theorem implStep_sj_class {M : CodeModel} (hE : M.elaborate = elaborateText) {h 
             subst hinstr
             cases hexec
             injection hr with hr2
-            injection hr2 with _ hr3
-            exact hr3
+            simp only [Step.endCtx.injEq] at hr2
+            exact hr2.2
           | env ho =>
             simp only [Option.some.injEq, reduceCtorEq] at he'
           | spec =>
