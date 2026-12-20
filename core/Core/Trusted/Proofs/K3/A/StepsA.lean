@@ -34,7 +34,9 @@ theorem p0_started_zero {u : CSys} (hu : P0Inv u) : u.ref.started 0 = true :=
 /-- The send step of context `0` from an invariant state at address `0`: it is a step of machine
     A, the successor keeps the invariant and stands at address `1`. -/
 theorem send_step_p0 {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
-    {u : CSys} (hu : P0Inv u) (hpc : (u.ctl 0).pc = 4) :
+    (hnd : h.noUndeclaredAccess = true) (hrp : h.residentPrivate = true)
+    (hnpo : h.noPhysicalObservation = true) (hnr : h.noRestore = true)
+    {u : CSys} (hu : P0Inv u) (hpc : (u.ctl 0).pc = p0D.length) :
     ∃ d cell w v, CStep (M0.code p0) (M0.decl p0) h u
         (some (.act 0 (some (.send 0 ⟨0, 0, 0⟩ 0 false none)) true d cell w false)) v ∧
       P0Inv v ∧ (v.ctl 0).pc = 5 := by
@@ -47,7 +49,7 @@ theorem send_step_p0 {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
     simp only [Ctl.ctlLab, haj.2.2.2.2.2.2, List.foldl_nil]
   have hinstr : (M0.code p0).instr (u.ctl 0).pc = some (.send 0 0 0 0 false none) := by
     rw [hpc, p0_code_instr]
-    simp only [↓reduceIte]
+    rw [if_pos rfl]
   have hexec : Exec h u.ref 0 ((u.ctl 0).atJoin (M0.code p0))
       (h.dur (.send 0 0 0 0 false none) (u.uarch (h.timingCell (u.ref.dom 0)))
         (ctlView (u.ctl 0) (.send 0 0 0 0 false none))) u.wallTimeline
@@ -86,7 +88,7 @@ theorem send_step_p0 {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
         (authMsg u.ref 0 ((u.ctl 0).atJoin (M0.code p0)) none))) = true := by
     simp only [hr, visibleTo]
   rw [hvis, hr] at hstep0
-  refine ⟨_, _, _, _, hstep0, (cstep_p0_class hf hc ⟨href, hpcInv, hpcOther, hctlInv⟩ hstep0).1, ?_⟩
+  refine ⟨_, _, _, _, hstep0, (cstep_p0_class hf hc hnd hrp hnpo hnr ⟨href, hpcInv, hpcOther, hctlInv⟩ hstep0).1, ?_⟩
   simp only [upd, ↓reduceIte]
   show ((u.ctl 0).atJoin (M0.code p0)).pc + 1 = 5
   rw [haj.1, hpc]
@@ -94,7 +96,9 @@ theorem send_step_p0 {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
 /-- The jump step of context `0` from an invariant state at address `1`: it is a step of machine
     A through control only, the successor keeps the invariant and stands at address `0`. -/
 theorem jump_step_p0 {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
-    {u : CSys} (hu : P0Inv u) (hpc : (u.ctl 0).pc = 5) :
+    (hnd : h.noUndeclaredAccess = true) (hrp : h.residentPrivate = true)
+    (hnpo : h.noPhysicalObservation = true) (hnr : h.noRestore = true)
+    {u : CSys} (hu : P0Inv u) (hpc : (u.ctl 0).pc = p0D.length + 1) :
     ∃ d cell w v, CStep (M0.code p0) (M0.decl p0) h u
         (some (.act 0 none false d cell w false)) v ∧
       P0Inv v ∧ (v.ctl 0).pc = 4 := by
@@ -113,7 +117,7 @@ theorem jump_step_p0 {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
     hinstr hexec
   have hvis : visibleTo u.ref (none : Option Step) = false := rfl
   rw [hvis] at hstep0
-  refine ⟨_, _, _, _, hstep0, (cstep_p0_class hf hc ⟨href, hpcInv, hpcOther, hctlInv⟩ hstep0).1, ?_⟩
+  refine ⟨_, _, _, _, hstep0, (cstep_p0_class hf hc hnd hrp hnpo hnr ⟨href, hpcInv, hpcOther, hctlInv⟩ hstep0).1, ?_⟩
   simp only [upd, ↓reduceIte]
 
 /-- From an invariant state no step at `p0` is final, and context `0` can always act: at address
@@ -340,7 +344,7 @@ theorem trace_preState_shadowInv_p0 {h : Hw} (hf : h.faults = false) (hc : h.cpu
         have hinstr : (M0.code p0).instr ((preState (M0.init p0) tr k).ctl 0).pc =
             some (.send 0 0 0 0 false none) := by
           rw [hpc0, p0_code_instr]
-          simp only [↓reduceIte]
+          simp only [show ¬ (p0D.length + 1 = p0D.length) by omega, ↓reduceIte]
         simp only [hinstr, ↓reduceIte]
         apply shadowInv_step_p0 (hshadowk 0) (Or.inl rfl)
       · have hne : ¬ ((0 : Ctx) = c) := fun hh => hc0 hh.symm
