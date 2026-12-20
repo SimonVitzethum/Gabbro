@@ -154,5 +154,12 @@ theorem sevOccurs_erfuellbar (e : SEv)
   | copyOut a v => exact absurd rfl (h4 a v)
   | physObs a v => exact absurd rfl (h5 a v)
   | restore => exact absurd rfl h6
+  | evictTorn w mask =>
+    exact ⟨fun _ => none, genericOs, shwZero, SState.start genericOs, _, _, SStep.evictTorn rfl,
+      rfl, rfl, rfl, rfl, rfl⟩
+  | flushTorn k a mask =>
+    have hstep := @SStep.flushTorn (fun _ => none) genericOs shwZero
+      { SState.start genericOs with flushing := [(k, a)] } k a mask rfl (List.Mem.head _)
+    exact ⟨_, genericOs, shwZero, _, _, _, hstep, rfl, rfl, rfl, rfl, rfl⟩
 
 end Gabbro.Core.Goal

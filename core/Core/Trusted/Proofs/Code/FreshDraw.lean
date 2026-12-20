@@ -219,6 +219,8 @@ theorem drawS_none_of {img : S.SImage} (h : ∀ q, img.decl.random q = []) (ch :
       | copyOut a v => rfl
       | physObs a v => rfl
       | restore => rfl
+      | evictTorn word mask => rfl
+      | flushTorn k addr mask => rfl
 
 /-- The field-dependent draw of a declaration with no random question is no draw, under either field. -/
 theorem drawSF_none_of {img : S.SImage} {os : S.Os} (h : ∀ q, img.decl.random q = []) (ch : S.SChoice) :

@@ -256,13 +256,13 @@ inductive SStep (code : Nat → Option SInstr) (os : Os) (hw : SHw) : SState →
   /-- Without row 11 (`persistAtomic8 = false`) an eviction or flush completion may tear the
     word: byte `i` comes from memory exactly when bit `i` of `mask` stands. -/
   | evictTorn {s : SState} {w mask : Nat} :
-      hw.persistAtomic8 = false → mask < 256 →
+      hw.persistAtomic8 = false →
       SStep code os hw s (.evictTorn w mask)
         ⟨s.threads, s.mem, fun x => if w * 8 ≤ x ∧ x < w * 8 + 8 ∧ os.persistent x = true ∧
             (mask / 2 ^ (x - w * 8)) % 2 = 1 then s.mem x else s.durable x, s.stale, s.starts,
           s.quot, s.flushing, s.mapped, s.offer, s.hist, s.stopping⟩
   | flushTorn {s : SState} {k a mask : Nat} :
-      hw.persistAtomic8 = false → mask < 256 → (k, a) ∈ s.flushing →
+      hw.persistAtomic8 = false → (k, a) ∈ s.flushing →
       SStep code os hw s (.flushTorn k a mask)
         ⟨s.threads, s.mem, fun x => if a ≤ x ∧ x < a + 8 ∧ os.persistent x = true ∧
             (mask / 2 ^ (x - a)) % 2 = 1 then s.mem x else s.durable x, s.stale, s.starts, s.quot,
