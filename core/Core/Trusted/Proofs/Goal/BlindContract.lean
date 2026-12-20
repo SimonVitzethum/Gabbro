@@ -431,27 +431,27 @@ theorem blindContractRefuser_erfuellbar : ∃ (M : CodeModel) (p : String),
     rw [hdl]
     rfl
   have h3 : 3 ∈ rowsOfText P := by rw [hrows]; simp only [List.mem_cons, List.not_mem_nil, or_false] <;> exact
-    Or.inl rfl 
+    Or.inl True.intro 
   have h5 : 5 ∈ rowsOfText P := by rw [hrows]; simp only [List.mem_cons, List.not_mem_nil, or_false] <;> exact
-    Or.inr ( Or.inl rfl )
+    Or.inr ( Or.inl True.intro )
   have h7 : 7 ∈ rowsOfText P := by rw [hrows]; simp only [List.mem_cons, List.not_mem_nil, or_false] <;> exact
-    Or.inr ( Or.inr ( Or.inl rfl ))
+    Or.inr ( Or.inr ( Or.inl True.intro ))
   have h12 : 12 ∈ rowsOfText P := by rw [hrows]; simp only [List.mem_cons, List.not_mem_nil, or_false] <;> exact
-    Or.inr ( Or.inr ( Or.inr ( Or.inl rfl )))
+    Or.inr ( Or.inr ( Or.inr ( Or.inl True.intro )))
   have h15 : 15 ∈ rowsOfText P := by rw [hrows]; simp only [List.mem_cons, List.not_mem_nil, or_false] <;> exact
-    Or.inr ( Or.inr ( Or.inr ( Or.inr ( Or.inl rfl ))))
+    Or.inr ( Or.inr ( Or.inr ( Or.inr ( Or.inl True.intro ))))
   have h18 : 18 ∈ rowsOfText P := by rw [hrows]; simp only [List.mem_cons, List.not_mem_nil, or_false] <;> exact
-    Or.inr ( Or.inr ( Or.inr ( Or.inr ( Or.inr ( Or.inl rfl )))))
+    Or.inr ( Or.inr ( Or.inr ( Or.inr ( Or.inr ( Or.inl True.intro )))))
   have h19 : 19 ∈ rowsOfText P := by rw [hrows]; simp only [List.mem_cons, List.not_mem_nil, or_false] <;> exact
-    Or.inr ( Or.inr ( Or.inr ( Or.inr ( Or.inr ( Or.inr ( Or.inl rfl ))))))
+    Or.inr ( Or.inr ( Or.inr ( Or.inr ( Or.inr ( Or.inr ( Or.inl True.intro ))))))
   have h24 : 24 ∈ rowsOfText P := by rw [hrows]; simp only [List.mem_cons, List.not_mem_nil, or_false] <;> exact
-    Or.inr ( Or.inr ( Or.inr ( Or.inr ( Or.inr ( Or.inr ( Or.inr ( Or.inl rfl )))))))
+    Or.inr ( Or.inr ( Or.inr ( Or.inr ( Or.inr ( Or.inr ( Or.inr ( Or.inl True.intro )))))))
   have h25 : 25 ∈ rowsOfText P := by rw [hrows]; simp only [List.mem_cons, List.not_mem_nil, or_false] <;> exact
-    Or.inr ( Or.inr ( Or.inr ( Or.inr ( Or.inr ( Or.inr ( Or.inr ( Or.inr ( Or.inl rfl ))))))))
+    Or.inr ( Or.inr ( Or.inr ( Or.inr ( Or.inr ( Or.inr ( Or.inr ( Or.inr ( Or.inl True.intro ))))))))
   have h26 : 26 ∈ rowsOfText P := by rw [hrows]; simp only [List.mem_cons, List.not_mem_nil, or_false] <;> exact
-    Or.inr ( Or.inr ( Or.inr ( Or.inr ( Or.inr ( Or.inr ( Or.inr ( Or.inr ( Or.inr ( Or.inl rfl )))))))))
+    Or.inr ( Or.inr ( Or.inr ( Or.inr ( Or.inr ( Or.inr ( Or.inr ( Or.inr ( Or.inr ( Or.inl True.intro )))))))))
   have h27 : 27 ∈ rowsOfText P := by rw [hrows]; simp only [List.mem_cons, List.not_mem_nil, or_false] <;> exact
-    Or.inr ( Or.inr ( Or.inr ( Or.inr ( Or.inr ( Or.inr ( Or.inr ( Or.inr ( Or.inr ( Or.inr ( Or.inl rfl ))))))))))
+    Or.inr ( Or.inr ( Or.inr ( Or.inr ( Or.inr ( Or.inr ( Or.inr ( Or.inr ( Or.inr ( Or.inr ( Or.inl True.intro ))))))))))
   have hSess : ((∃ ch q side ts, (M.decl P).session ch = some (q, side, ts)) →
       20 ∈ rowsOfText P) := by
     rintro ⟨ch, q, side, ts, h⟩
