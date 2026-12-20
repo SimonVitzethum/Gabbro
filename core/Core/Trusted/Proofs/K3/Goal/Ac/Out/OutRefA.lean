@@ -187,7 +187,8 @@ theorem outRefInv_allocCell {hw : Hw} {s : State}
           rw [hcell0] at hcell0
           cases hcell0
         | some cell0 =>
-          rw [hcell0] at hgenle ⊢
+          change gen ≤ (upd s.cells base _ base).elim 0 Cell.gen
+          rw [updAtSelf, hcell0] at hgenle ⊢
           simp only [Option.elim_some] at hgenle ⊢
           omega
       · have heq : (Step.apply s (.alloc c base size 0 .data pup d
@@ -402,7 +403,10 @@ theorem outRefInv_revoke {hw : Hw} {s : State} (hs : OutRefInv hw s)
         | some cell => if cell.gen = via.gen then s.staleEntries via cell.size ++ s.devCache
           else s.devCache
         | none => s.devCache) = _
-      rw [hvcell, if_pos hvgen.symm]
+      rw [hvcell]
+      change (if cellv.gen = via.gen then s.staleEntries via cellv.size ++ s.devCache
+        else s.devCache) = _
+      rw [if_pos hvgen.symm]
     rw [hdc, List.mem_append] at hmem
     rcases hmem with hstale | hold
     · obtain ⟨d, -, hdeq⟩ := List.mem_filterMap.mp hstale
@@ -420,11 +424,11 @@ theorem outRefInv_revoke {hw : Hw} {s : State} (hs : OutRefInv hw s)
               state := .quarantined }) via.loc).elim 0 Cell.gen
           rw [updAtSelf, hvcell]
           simp only [Option.map_some, Option.elim_some]
-          exact Nat.le_refl _
+          exact Nat.le_of_eq hvgen
         · intro cell hcell hgen
-          rcases hcellmap via.loc cell hcell with ⟨-, -, hb0, rfl⟩ | ⟨hbloc, -⟩
-          · obtain ⟨hcc⟩ : cellv = cellv := rfl
-            exact Nat.le_refl _
+          rcases hcellmap via.loc cell hcell with ⟨-, cell0, hb0, rfl⟩ | ⟨hbloc, -⟩
+          · have hcc : cell0 = cellv := Option.some.inj (hb0.symm.trans hvcell)
+            rw [hcc]
           · exact (hbloc rfl).elim
       · rw [if_neg (by simp only [hcond, Bool.false_eq_true, not_false_eq_true]; exact hcond)] at hdeq
         cases hdeq
