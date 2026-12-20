@@ -338,8 +338,8 @@ theorem FaultsMasked_erfuellbar :
     rw [hf]
     intro hh
     cases hh
-  have htext0 : rowsOfText "declare faults 0\n" = [] := rfl
-  have hrows : M.rowsOf "declare faults 0\n" = [] := by
+  have htext0 : rowsOfText "declare faults 0\n" = [29] := rfl
+  have hrows : M.rowsOf "declare faults 0\n" = [29] := by
     simp only [Gabbro.Core.Goal.CodeModel.rowsOf, htext0]
   have hpoB : ∀ x, M.execsB "declare faults 0\n" h x → (∀ i, ¬ x.po i i) ∧
       (∀ i j k, x.po i j → x.po j k → x.po i k) ∧
