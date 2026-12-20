@@ -182,15 +182,9 @@ inductive Step where
   | require (c : Ctx) (p : Nat)
   /-- Make the current contents of the cell of `via` durable, whoever wrote them. -/
   | persist (c : Ctx) (via : Cap)
-    /-- A crash: every cell falls back to its durable contents (the contents persisted, or written back by the cache
-    with `writeBack`) and ends, every handle is lost
-      (the durable cell is created again to be used), the writes outside the durable region that were not persisted or
-      written back are gone (those that were stay in
-      memory, architecturally unreachable: every cell ended, and a creation zeroes its words), every lock is free, every
-      context is back in the domain it started in,
-      every question and answer and every point reached is forgotten, and only context `0` counts as started: every
-      other context runs again once it is spawned again
-      (it ran once per start). -/
+    /-- A crash: every cell falls back to its durable contents and ends, every handle is lost, every lock
+    is free, every context is back in its starting domain, every question/answer/point is forgotten, and
+    only context `0` counts as started (others run again once respawned). -/
   | crash
     /-- The context reaches a point where a declared clause must hold; `holds` is its value, which the fixed meaning of
     the `assert` instruction computes from the
@@ -234,28 +228,17 @@ inductive Step where
       zero). A step of the acting context, no fault of the environment. -/
   | allocFail (c : Ctx) (size : Nat) (label : Label) (kind : Kind) (purpose dur : Nat)
       (layout : Nat → Option (Nat × Nat)) (exec : Bool)
-    /-- A write of an outside party (a DMA device) that is not coherent with the processors: the event
-    is recorded and the write is queued in `State.devPending` (with its handle, so a drain can be
-    checked against that handle's cell and generation); it becomes the word's contents only at its
-    drain (`drainDev`). This is a posted-write queue, not an incoherent per-processor cache: once
-    drained, the value is the word's contents for every context, and no stale pre-drain value can be
-    read after the drain. Row 13 (`dmaCoherent`) is coherence *and* visibility after completion;
-    since every text with a device or an outside party selects row 13, this queued path exists to
-    make violations of the memory-safety legs visible on hardware without the row, exactly as the
-    coherent `access` write is checked. Only hardware without row 13 takes this step; coherent
-    hardware takes the plain `access` write, visible at once. -/
+    /-- A write of an outside party (a DMA device) not coherent with the processors: recorded, queued in
+    `State.devPending` with its handle, visible only at its drain (`drainDev`). Only hardware without
+    row 13 takes it; coherent hardware takes the plain `access` write. -/
   | devWrite (c : Ctx) (via : Cap) (ev : Event)
     /-- The interconnect drains the queued device writes at `l`: the newest queued value at `l`
     becomes the word's contents, and every queued write at `l` leaves the queue (an older queued
     write at the same word is superseded by the newest, as a posted-write queue coalesces them). -/
   | drainDev (l : Loc)
-    /-- A device flushes its own translation cache for the cell at `loc` of generation `gen`: its
-    stale translations of that cell (which a revocation, a free or a quarantine left behind for it in
-    `State.devCache`, one entry per holding context) are forgotten, so no later write of that context
-    uses them; another context's entries stay. The revocation step itself flushes nothing: it records
-    the stale entries, and row 21 (`iommuFlush`) then forbids writing through them (in B the flush is
-    required by the revocation event itself); without the row the flush is a step the outside may
-    take or not. -/
+    /-- A device flushes its translation cache for the cell at `loc`/`gen`: its stale entries for that
+    cell are forgotten, other contexts' stay. Revocation itself flushes nothing (row 21 forbids writing
+    through the entries it records). -/
   | flushDev (c : Ctx) (loc : Loc) (gen : Nat)
 
 /-- An undeclared party reads the word `l` (row 24): the reading is recorded as the event
@@ -288,13 +271,10 @@ inductive Step where
       this step, and the snapshot may be any earlier state of the run. -/
   | restore (snap : Snap)
 
-/-- The state. `word` holds the contents, `dom` the domain of a context, `elapsed` the summed duration per domain,
-`noncesSeen` the (key, nonce value) pairs used,
-    `keysUsed` the keys (base and generation: each creation of a key cell is its own key) any cryptographic step used
-    and `keysOnce` those a step without a nonce
-    used, `marked` the points reached so far, `durable` the contents a crash falls back to, `received` which context
-    received which answer, and `written` the
-    addresses written since their cell was last zeroed, each with its writer. -/
+/-- The state: `word` contents, `dom` per-context domain, `elapsed` summed duration per domain,
+`noncesSeen` used (key, nonce) pairs, `keysUsed`/`keysOnce` used keys (base, generation), `marked`
+points reached, `durable` crash fallback contents, `received` answers, `written` addresses since
+zeroing with writers. -/
 structure State where
   cells : Loc → Option Cell
   word : Loc → Nat
@@ -349,13 +329,9 @@ structure State where
   serving : Lock → Nat := fun _ => 0
   /-- The ticket a context holds for a lock while it waits for it. -/
   ticket : Ctx → Lock → Option Nat := fun _ _ => none
-    /-- What a load of a context may see transiently when the hardware lets it pass the context's own newer stores
-    (speculative store bypass): for every update of a
-      word by a context (a write, or the zeroing of an allocation or an erasure) since the machine first started (a
-      crash or a restart by the host flushes no buffer
-      of the core), the context, the word and the value the update overwrote (still in the cache, or an older store
-      still in the buffer), and whether a fence of the
-      context came after it (it ends the bypass where fences are speculation barriers). -/
+    /-- What a load may see transiently past the context's own newer stores (speculative store bypass):
+    per update since first start (crash/restart flushes no core buffer): context, word, overwritten
+    value, and whether a fence of the context came after it. -/
   bypass : List (Ctx × Loc × Nat × Bool) := []
   /-- The cells allocated since the machine last started: what the memory of this start holds. -/
   sinceStart : List Loc := []
@@ -380,13 +356,9 @@ structure State where
   /-- The architectural elapsed time per domain: the durations of ticks only. Speculative
       durations charge `elapsed` (the clock and timeline) but no budget or hold limit. -/
   archElapsed : Domain → Nat := fun _ => 0
-    /-- The device translation caches, one list of per-context entries: a context, the (base,
-    generation, extent) translation it still holds after the program revoked the cell, or freed or
-    quarantined it while the context held its handle, until a flush step of that same context
-    forgets its entries. A device may write through a cached translation of a dead generation —
-    into whatever cell now stands there — unless row 21 (`iommuFlush`) holds for a revocation (a
-    free or a quarantine withdraws no mapping by that row; the stale write there is an error the
-    legs mark, as after a revocation without the row). -/
+    /-- Device translation caches: per-context stale (base, generation, extent) translations held after
+    revocation/free/quarantine, until that context's flush. A device may write through a cached
+    translation of a dead generation unless row 21 (`iommuFlush`) holds for a revocation. -/
   devCache : List (Ctx × Loc × Nat × Nat) := []
     /-- Device writes queued in the posted-write interconnect (hardware without row 13): the writer
     context, the handle it wrote through and the recorded device-write event, newest first; a drain
@@ -504,12 +476,9 @@ def Cell.keepsFor (cell : Cell) (owner : Domain) (label : Label) (kind : Kind) (
   decide (Flows cell.label label) && decide (cell.owner = owner) && decide (cell.kind = kind) &&
     decide (kind = .data → cell.exec = exec)
 
-/-- Context `c` creating a cell at `base` with `size` words, label `label`, kind `kind` and executability `exec` keeps
-the contents there: the cell is the declared
-    durable region, and the cell created there before it may pass its contents to it (`Cell.keepsFor`). With
-    no earlier cell there the creation zeroes its words: the free contents at a start act at a crash before
-    any creation (the recovery invariant), not through a first allocation. Every other creation zeroes
-    its words. -/
+/-- Context `c` creating a cell at `base`/`size`: the cell's label flows into the new cell's label
+only for a durable recreation (same domain/kind, `creator`/`spawn` records), else the label is the
+creating step's. -/
 def State.keeps (s : State) (c : Ctx) (base size : Nat) (label : Label) (kind : Kind) (exec : Bool) : Bool :=
   match s.durRegion, s.cells base with
   | some (b, n), some cell => decide (base = b) && decide (size = n) && cell.keepsFor (s.dom c) label kind exec
