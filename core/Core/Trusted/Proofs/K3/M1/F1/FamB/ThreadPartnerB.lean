@@ -33,8 +33,10 @@ theorem bypassAt_eq_nil {head lbl ch : Nat} {qlab : Nat → Nat} {x : Execution}
         ⟨l, rfl⟩ <;>
         simp only [Execution.bypassStep, hxi]
       have hnone : (List.range i).reverse.find? (fun u => match x.event u with
-          | some (.devWrite _ e) => e.kind.writes && decide (e.loc = l) | _ => false) =
-          none := by
+          | some (.devWrite _ e) => e.kind.writes && decide (e.loc = l) &&
+              (List.range i).all (fun k => !(decide (u < k) && match x.event k with
+                | some (.drainDev l') => decide (l' = l) | some .crash => true | _ => false))
+          | _ => false) = none := by
         rw [List.find?_eq_none]
         intro u hu
         rw [List.mem_reverse, List.mem_range] at hu

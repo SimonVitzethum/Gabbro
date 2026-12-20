@@ -51,7 +51,7 @@ theorem sjRefInvFree_init {s : State} (hs : AdmissibleStart s)
   refine ⟨?_, ?_, fun c _ => congrFun hended c, hdom, fun c => (congrFun hstartDom c).trans (hdom c),
     fun l => congrFun hcells l, fun l => ?_, fun l => ?_, hdurn, hasked, haskedBy, hprompted,
     hdirty, fun lk => congrFun hlocks lk, fun c lk => congrFun (congrFun hticket c) lk,
-    fun c => congrFun hheld c, ?_, hdevPending, hdevCache⟩
+    fun c => congrFun hheld c, ?_, hdevPending.1, hdevCache⟩
   · rw [congrFun hstarted 0]
     rfl
   · intro c hc
@@ -136,7 +136,7 @@ theorem sj_outside_class_free {h : Hw} (hf : h.faults = false) {u : CSys} (hu : 
       exact hl
   · exact Or.inr (Or.inl rfl)
   · exact Or.inr (Or.inr ⟨_, rfl⟩)
-  · obtain ⟨-, c1, ev, hp, -⟩ := hOut
+  · obtain ⟨-, c1, v1, ev, hp, -⟩ := hOut
     rw [hu.1.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1] at hp
     cases hp
 

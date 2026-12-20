@@ -263,13 +263,13 @@ theorem sessWaitsGroupWitnessA {M : CodeModel} (hE : M.elaborate = elaborateText
         exact SysStep.wait
   · intro s _ hs hb
     obtain ⟨k, hk, hor⟩ := hb
-    rcases hor with hcrash | ⟨j, c, m, hmem, -, -⟩
+    rcases hor with hcrash | ⟨kk, j, c, m, hmem, -, -⟩
     · exact absurd hcrash (hnotBroken s hs k hk).1
     · cases hmem
   · intro s hs hb
     obtain ⟨k, hk, hor⟩ := hb
     have hk2 : k < 2 := hk
-    rcases hor with hcrash | ⟨j, c, m, hmem, -, -⟩
+    rcases hor with hcrash | ⟨kk, j, c, m, hmem, -, -⟩
     · exact absurd hcrash (hnotBroken s hs k hk2).1
     · cases hmem
   · exact Nat.zero_le 2
