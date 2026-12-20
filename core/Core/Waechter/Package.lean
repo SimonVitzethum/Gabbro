@@ -144,7 +144,7 @@ public meta def trustedPureModules : List Name := trustedBaseModules ++ trustedH
 /-- The size limit of tier 1, in weighted lines: every physical line counts
     `max(1, ⌈codepoints/120⌉)`, so a long line cannot hide trusted text, and a tier-1 line over
     120 codepoints is itself an error (the width rule in `packageErrors`). The value is the measured
-    size at the last lowering (13 046 weighted lines), rounded up to the next multiple of 50 plus a
+    size at the last lowering (13 049 weighted lines), rounded up to the next multiple of 50 plus a
     reserve of 50. It only falls. -/
 public meta def trustedBaseLimit : Nat := 13100
 

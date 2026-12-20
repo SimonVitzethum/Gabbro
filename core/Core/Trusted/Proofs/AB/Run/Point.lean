@@ -388,7 +388,16 @@ theorem cryptoNonce_reads {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : 
       (readRun (State.empty dom dR) [] (run.take i)) nl with
   | none =>
     rw [hv] at hra
-    exact Or.inr ⟨rfl, hra.1, hra.2⟩
+    have hs0 : (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR).seedVal nl = 0 := by
+      cases dR with
+      | none => rfl
+      | some bn =>
+        obtain ⟨b, n⟩ := bn
+        show (if b ≤ nl ∧ nl < b + n then (0 : Nat) else 0) = 0
+        split <;> rfl
+    refine Or.inr ⟨rfl, ?_, hra.2⟩
+    rw [← hs0]
+    exact hra.1
   | some w =>
     rw [hv] at hra
     exact Or.inl ⟨w, rfl, hra.1, hra.2.1, hra.2.2.1, hra.2.2.2.1, hra.2.2.2.2.1, hra.2.2.2.2.2⟩

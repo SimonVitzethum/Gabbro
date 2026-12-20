@@ -50,7 +50,8 @@ def canonicalHandoff (event : Nat → Option Ev) : Nat → Nat → Prop :=
     (∃ c c' l, event i = some (.lockWait c l) ∧ event j = some (.lockWait c' l)))
 
 /-- The `i`-th event of an event list, if there is one. -/
-def Execution.ofList (evs : List Ev) (dom0 : Ctx → Nat) (dur : Option (Nat × Nat) := none) : Execution where
+def Execution.ofList (evs : List Ev) (dom0 : Ctx → Nat) (dur : Option (Nat × Nat) := none)
+    (img0 : Nat → Nat := fun _ => 0) (ua0 : Nat → Nat := fun _ => 0) : Execution where
   size := evs.length
   event := fun i => evs[i]?
   po := fun i j => i < j ∧ ∃ a b, evs[i]? = some a ∧ evs[j]? = some b ∧ a.ctx = b.ctx ∧ a.ofHw = false ∧
@@ -58,5 +59,7 @@ def Execution.ofList (evs : List Ev) (dom0 : Ctx → Nat) (dur : Option (Nat × 
   handoff := canonicalHandoff (fun i => evs[i]?)
   domain0 := dom0
   durRegion := dur
+  img0 := img0
+  ua0 := ua0
 
 end Gabbro.Core.Axiomatic

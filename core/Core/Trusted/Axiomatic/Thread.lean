@@ -45,7 +45,7 @@ inductive Emits (x : Execution) (hw : Hw) (dur : Instr → Nat) (c : Ctx) (i : N
   | free (k : Reg) (lb : Nat) : x.CellLabel i (t.cap k) lb → Emits x hw dur c i t (.free k)
       (.free c (t.cap k) (dur (.free k)) (joinLabel (joinLabel lb (t.capLab k)) t.ctlLab)) t.next
   | load (r k off : Reg) (order : Order) (ty width : Nat) (rf : Option Nat) (v lb : Nat) :
-      ReadValue x rf v → (∀ w, rf = some w → w < i) → x.CellLabel i (t.cap k) lb →
+      ReadValue x (t.addr k off) rf v → (∀ w, rf = some w → w < i) → x.CellLabel i (t.cap k) lb →
       Emits x hw dur c i t (.load r k off order ty width)
         (.access (t.cap k) ⟨c, .read, t.addr k off, order, v, rf, width, ty, 0⟩ none
           (dur (.load r k off order ty width)))
@@ -58,7 +58,7 @@ inductive Emits (x : Execution) (hw : Hw) (dur : Instr → Nat) (c : Ctx) (i : N
           ai (dur (.store k off v order ty width auth)))
         t.next
   | swap (r k off v : Reg) (order : Order) (ty width : Nat) (rf : Option Nat) (old lb : Nat) :
-      ReadValue x rf old → (∀ w, rf = some w → w < i) → x.CellLabel i (t.cap k) lb →
+      ReadValue x (t.addr k off) rf old → (∀ w, rf = some w → w < i) → x.CellLabel i (t.cap k) lb →
       Emits x hw dur c i t (.swap r k off v order ty width)
         (.access (t.cap k) ⟨c, .rmw, t.addr k off, order, t.reg v, rf, width, ty, joinLabel (joinLabel (t.lab v) (t.lab
           off)) (joinLabel (t.capLab k) t.ctlLab)⟩ none
@@ -241,7 +241,7 @@ inductive TransientB (x : Execution) (code : Code) (hw : Hw) (c : Ctx) (i : Nat)
       code.instr t.pc = some (.load r k off order ty width) →
       ((c' = c ∧ l' = t.addr k off ∧ hw.storeBypass = true ∧ (f = true → hw.specBarrier = false)) ∨ hw.bufferSampling =
         true) →
-      (x.bypassAt i)[idx]? = some (c', l', j, f) → ReadValue x (visibleUpdate x.durRegion (x.upTo j) l') v →
+      (x.bypassAt i)[idx]? = some (c', l', j, f) → ReadValue x l' (visibleUpdate x.durRegion (x.upTo j) l') v →
       TransientB x code hw c i (done ++ [(c, hw.dur (.load r k off order ty width) w (t.view (.load r k off order ty
         width)))]) fw n (t.put r v lb).next
         (hw.touch w (.load r k off order ty width) (t.touchOf (t.put r v lb).next (.load r k off order ty width))) w' ds
@@ -316,7 +316,7 @@ inductive TransientB (x : Execution) (code : Code) (hw : Hw) (c : Ctx) (i : Nat)
     {order : Order}
       {ty width v lb : Nat} {sc : List TChoice} (a : Nat) :
       code.instr t.pc = some (.load r k off order ty width) → (hw.bufferSampling = true ∨ hw.specFollowsCode = false) →
-      ReadValue x (visibleUpdate x.durRegion (x.upTo i) a) v →
+      ReadValue x a (visibleUpdate x.durRegion (x.upTo i) a) v →
       TransientB x code hw c i (done ++ [(c, hw.dur (.load r k off order ty width) w (t.view (.load r k off order ty
         width)))]) fw n (t.put r v lb).next
         (hw.touch w (.load r k off order ty width) (t.touchOf (t.put r v lb).next (.load r k off order ty width))) w' ds
@@ -389,27 +389,20 @@ inductive Thread (x : Execution) (code : Code) (hw : Hw) (c : Ctx) : TCtl → Li
       Thread x code hw c
         { t.put r v (t.lab r) with cap := fun q => if q = r then h else t.cap q } evs →
       Thread x code hw c t ((i, .glitch c t.pc r v h) :: evs)
-
-/-- `x` executes `code` in B on `hw`, outside parties `outside`, start domains `dom0`, entry controls `t0`
-    (`ExecutionOf` = instance at `TCtl.init code`): every program context follows the code from its start
-    control, after a crash from a restart control (`RestartTCtlOk`: free admissible or canonical). Context
-    ≠ 0 acts only after a spawn since the last crash; a forced-out context does nothing until the next crash
-    but receive answers (no instruction/tick/transient run; forced out between two instructions, so its last
-    pre-exit event, answers aside, ends an instruction with its touch, is a transient run, a hardware register
-    change, or a crash). Outside parties write: confined, only through writable held handles on the cell's
-    pages; value/address free; event `ty`/`width` are recording, not capability: at a slot start inside a
-    not-yet-ended cell the recorded pair is that slot, at a layout hole (`ly .. = none`: interior word,
-    padding, untyped field) free (typed leg marks it, as in A), and free on the rest of the page and through
-    a cached translation after an ending event (revocation without row 21, free, quarantine; no party flush
-    and no crash since, `StaleBefore`). Unconfined: any word. Outside parties create cells outside the durable
-    region, grant/share never to a declared-device context (`device`), only held handles of cells in use (A's
-    `Usable`); outside preempt only without row 22 (`hw.noSignals = false`; under row 22 the host stops no
-    single context, no handler runs in one); memory faults, crashes and outside timing-cell touches only as
-    hardware lets; `Runtime` holds; handoff edges exactly the canonical ones events justify
-    (`canonicalHandoff`). -/
+/-- `x` is an execution of `code` in B on `hw` from entry controls `t0` and start image `img`/`ua0`: every context
+    follows the code from its start control, again after every crash from a `RestartTCtlOk` control (a context other
+    than `0` only after a spawn since the last crash; a forced-out context does nothing until the next crash but
+    receive answers), outside parties write (a confined one only through held writable handles on the pages its cell
+    touches; a write on coherent hardware, row 13, else queued as `devWrite`), touch shared timing cells, may preempt
+    only without row 22, and may not grant/share to a device; faults and crashes only as `hw` allows; the runtime holds;
+    handoff edges are exactly the canonical ones. The start image seeds first reads and the first crash image (`img`,
+    through `seedVal`/`DurableImage`) and the timing fold (`ua0`); both zero at the canonical start. The recorded
+    `ty`/`width` of an outside access is the slot's pair at a slot start in a live cell, else free (a layout hole, a
+    stale cached translation), as in A. -/
 def ExecutionOfFrom (code : Code) (hw : Hw) (outside device : Ctx → Bool) (dom0 : Ctx → Nat)
-    (t0 : Ctx → TCtl) (x : Execution) : Prop :=
-  x.WellFormed ∧ x.domain0 = dom0 ∧ Runtime x ∧ (∀ i l v, x.event i = some (.fault l v) → hw.faults = true) ∧
+    (t0 : Ctx → TCtl) (img ua0 : Nat → Nat) (x : Execution) : Prop :=
+  x.img0 = img ∧ x.ua0 = ua0 ∧ x.WellFormed ∧ x.domain0 = dom0 ∧ Runtime x ∧
+    (∀ i l v, x.event i = some (.fault l v) → hw.faults = true) ∧
   (∀ i, x.event i = some .crash → hw.crashes = true) ∧ (hw.mca = true → x.MultiCopyAtomic outside) ∧
   (∀ i cell w, x.event i = some (.noise cell w) → hw.outsideTouches cell = true) ∧
   (∀ i l, x.event i = some (.writeBack l) → hw.crashes = true) ∧
@@ -466,7 +459,8 @@ def ExecutionOfFrom (code : Code) (hw : Hw) (outside device : Ctx → Bool) (dom
       (∃ c' hs, p.2 = .preempt c c' hs ∧ outside c' = false ∧ hw.noSignals = false) ∨
       (∃ l g, p.2 = .flushDev c l g))) ∧
   x.handoff = canonicalHandoff x.event
-/-- An execution of `code` in B from the canonical entry controls (`ExecutionOfFrom` at `TCtl.init code`). -/
+/-- An execution of `code` in B from the canonical entry controls (`ExecutionOfFrom` at `TCtl.init code`)
+    with the canonical zero start image. -/
 def ExecutionOf (code : Code) (hw : Hw) (outside device : Ctx → Bool) (dom0 : Ctx → Nat) (x : Execution) : Prop :=
-  ExecutionOfFrom code hw outside device dom0 (TCtl.init code) x
+  ExecutionOfFrom code hw outside device dom0 (TCtl.init code) (fun _ => 0) (fun _ => 0) x
 end Gabbro.Core.Axiomatic

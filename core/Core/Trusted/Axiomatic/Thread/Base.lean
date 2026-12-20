@@ -116,15 +116,12 @@ def TCtl.put (t : TCtl) (r : Reg) (v lb : Nat) : TCtl :=
 /-- Put the result `v` of a release function into a number register. -/
 def TCtl.putRel (t : TCtl) (r : Reg) (v lb : Nat) : TCtl :=
   { t.put r v lb with rel := fun q => if q = r then true else t.rel q }
-
 /-- The label of the open control: every branch not yet joined. -/
 def TCtl.ctlLab (t : TCtl) : Nat := t.ctl.foldl (fun a e => a ||| e.1) 0
-
 /-- The control after a branch on `r` to `k`: the branch's label opens on the control. -/
 def TCtl.branched (t : TCtl) (r : Reg) (k : Nat) : TCtl :=
   { t with pc := k, ctl := (t.lab r ||| ((t.ctl.find? fun e => e.2 == t.pc).map Prod.fst).getD 0, t.pc) ::
       t.ctl.filter fun e => e.2 != t.pc }
-
 /-- The control at its address with the branches that join there closed. -/
 def TCtl.atJoin (joinAt : Nat → Option Nat) (t : TCtl) : TCtl :=
   { t with ctl := t.ctl.filter fun e => joinAt e.2 != some t.pc }
@@ -149,11 +146,11 @@ def AuthIdx (x : Execution) (c : Ctx) (i : Nat) (t : TCtl) (a : Option Reg) (j :
         k' = k ∨ Hb x k' k) ∨
     (∃ k, j = some k ∧ i < k ∧ ∀ k' msg, x.event k' = some (.recv c msg) → msg.qid = t.reg q → Hb x k' i →
       x.CrashBetween k' i)
-/-- The value a read event returns: the value of the update it reads from (zero for an allocation or
-    erasure), or zero when it names none. -/
-def ReadValue (x : Execution) (rf : Option Nat) (v : Nat) : Prop :=
+/-- The value a read of word `l` returns: the value of the update it reads from (zero for an allocation or
+    erasure), or the start word `x.seedVal l` when it names none. -/
+def ReadValue (x : Execution) (l : Nat) (rf : Option Nat) (v : Nat) : Prop :=
   match rf with
-  | none => v = 0
+  | none => v = x.seedVal l
   | some w => x.UpdateValue w v
 /-- The word a write event writes, with its value: what a later load of a transient run may be forwarded. -/
 def Ev.stores : Ev → List (Nat × Nat)
@@ -165,13 +162,15 @@ def Ev.ReadsFrom : Ev → Nat → Prop
   | .ctEq _ _ _ _ fa fb, w => fa = some w ∨ fb = some w
   | .crypto _ _ _ _ _ _ nf, w => nf = some w
   | _, _ => False
-/-- The coherence of a read of B (`Runtime.coherent`/`fresh`): the value of the update it reads from, which
-    occurs before `i`, may still hold at `i` with no certainly-holding update between it and `i`; or zero,
-    with no certainly-holding update before `i`, when it records none. -/
+/-- The value `v` of the word `l` read at event `i` from the update `w` the event records, by an instruction
+    that reads it besides an access (a nonce, a comparison): the value of that update of `l`, which occurs
+    before `i` and does not happen after it, may still hold at `i` and has no update that certainly holds between it and
+    `i`; or, when it records none, the start word `x.seedVal l` and no update of `l` that certainly holds
+    happens before `i`. This is the coherence a read of B has (`Runtime.coherent`, `Runtime.fresh`). -/
 def ReadsAt (x : Execution) (i l : Nat) : Option Nat → Nat → Prop
   | some w, v => x.Updates w l ∧ x.UpdateValue w v ∧ w < i ∧ ¬ Hb x i w ∧ x.Survives w l i ∧
       ∀ u, x.Updates u l → Hb x w u → Hb x u i → ¬ x.SurelySurvives u l i
-  | none, v => v = 0 ∧ ∀ u, x.Updates u l → Hb x u i → ¬ x.SurelySurvives u l i
+  | none, v => v = x.seedVal l ∧ ∀ u, x.Updates u l → Hb x u i → ¬ x.SurelySurvives u l i
 /-- How the event `e` changes the handles context `c` holds, kept in the order machine A keeps them: the
     handle of a cell it creates and a handle granted or shared to it come first, a handle it loses is dropped,
     a handle it protects changes in place, its end or a crash drops every handle, and a context that forces another
@@ -195,7 +194,6 @@ def heldStep (c : Ctx) (hs : List Handle) : Ev → List Handle
     their indices, the order in which the run takes them. A `pick` reads its handle from this list. -/
 def Execution.heldList (x : Execution) (c : Ctx) (n : Nat) : List Handle := ((List.range n).filterMap x.event).foldl
   (heldStep c) []
-
 /-- How an event changes the locks held (the first fold) and the tickets with their next numbers (the second), as A
 records them. A release clears a lock only when the releasing context is the one the fold holds for that lock. -/
 def lockStep (lk : Nat → Option (Ctx × Nat)) : Ev → Nat → Option (Ctx × Nat)

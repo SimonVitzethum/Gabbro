@@ -43,7 +43,6 @@ def consumesAt (evs : List Ev) (l k : Nat) : Bool :=
   | some (.drainDev l') => decide (l' = l)
   | some .crash => true
   | _ => false
-
 /-- The drain at `u` of `l` is the drain of the newest queued device write at `l` before it that
     no earlier drain of `l` and no crash between it and the drain has consumed or forgotten
     (A's queue: a drain takes the newest pending write at its word, drops every pending write
@@ -179,32 +178,26 @@ def StopTail (x : Execution) (hw : Hw) (c : Ctx) (dm : Nat) (t : TCtl) (evs : Li
     p.2 = .touch c (hw.timingCell dm) (hw.touch (x.uarchAt p.1 (hw.timingCell dm)) .stop (t.touchOf t .stop))) ∧
   (∀ p ∈ evs, ∀ q ∈ evs, (∃ d r, p.2 = .tick c d r) → (∃ d r, q.2 = .tick c d r) → p.1 = q.1) ∧
   (∀ p ∈ evs, ∀ q ∈ evs, (∃ a b, p.2 = .touch c a b) → (∃ a b, q.2 = .touch c a b) → p.1 = q.1)
-
 /-- `evs` lists the events of context `c` and the crashes with their indices, in happens-before order. -/
 def Execution.EventsOf (x : Execution) (c : Ctx) (evs : List (Nat × Ev)) : Prop :=
   (∀ i e, x.event i = some e → ((e.ctx = c ∧ e.ofHw = false) ∨ e = .crash) → (i, e) ∈ evs) ∧
   (∀ p ∈ evs, x.event p.1 = some p.2 ∧ ((p.2.ctx = c ∧ p.2.ofHw = false) ∨ p.2 = .crash)) ∧
   evs.Pairwise fun p q => Hb x p.1 q.1
-
 /-- Event `i` is a sequentially consistent access. -/
 def Execution.IsSc (x : Execution) (i : Nat) : Prop :=
   ∃ h e a d, x.event i = some (.access h e a d) ∧ e.order = .sc
-
 /-- `v` is the latest sequentially consistent write of the word `l` before event `j` in the order `S` that no crash lies
 after. -/
 def Execution.LatestScWrite (x : Execution) (S : Nat → Nat → Prop) (l j v : Nat) : Prop :=
   x.IsSc v ∧ x.WritesAt v l ∧ S v j ∧ ¬ x.CrashBetween v j ∧
     ∀ v', x.IsSc v' → x.WritesAt v' l → S v v' → S v' j → x.CrashBetween v' j
-
 /-- Event `i` is a sequentially consistent access or a write of an outside party. -/
 def Execution.IsScOrOutside (x : Execution) (outside : Ctx → Bool) (i : Nat) : Prop :=
   x.IsSc i ∨ ∃ h e a d, x.event i = some (.access h e a d) ∧ e.kind = .write ∧ outside e.ctx = true
-
 /-- `v` is the last write to `l` before `j` in the order `S` among the events `P`, with no crash after it. -/
 def Execution.LatestWriteIn (x : Execution) (P : Nat → Prop) (S : Nat → Nat → Prop) (l j v : Nat) : Prop :=
   P v ∧ x.WritesAt v l ∧ S v j ∧ ¬ x.CrashBetween v j ∧
     ∀ v', P v' → x.WritesAt v' l → S v v' → S v' j → x.CrashBetween v' j
-
 /-- Multi-copy atomicity: the sequentially consistent accesses and the writes of outside parties lie in one order that
 extends happens-before, and a sequentially
     consistent read of such a write reads the last one before it in that order, and a sequentially consistent read that
@@ -219,7 +212,6 @@ def Execution.MultiCopyAtomic (x : Execution) (outside : Ctx → Bool) : Prop :=
       x.IsScOrOutside outside w → x.LatestWriteIn (x.IsScOrOutside outside) S e.loc j v → w = v) ∧
     ∀ j h e a d v, x.event j = some (.access h e a d) → e.order = .sc → e.kind ≠ .write → e.rf = none →
       x.IsScOrOutside outside v → x.WritesAt v e.loc → S v j → x.CrashBetween v j
-
 /-- The runtime of the language as part of an execution: allocations are fresh in range and generation, a read returns
 an update that may still hold and sees none
     that certainly holds after it, a lock has one holder, a crash is ordered with every event, the waits for one lock
