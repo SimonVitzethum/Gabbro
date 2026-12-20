@@ -246,7 +246,8 @@ theorem hb_append_iff_ends {y : Execution} (hWF : y.WellFormed)
       · rcases hrev with ⟨hh, e, a, d, c, h2, hiEv, hjEv, hbase, hgen, hlt, hnc, hctx, hns⟩ |
           ⟨hh, e, c, h2, hiEv, hjEv, hbase, hgen, hlt, hnc, hctx, hns⟩ |
           ⟨hh, cg, ddg, ag, shpg, c, h2, hiEv, hjEv, hbase, hgen, hlt, hnc, hctx, hns⟩ |
-          ⟨hh, csh, ddsh, shpsh, c, h2, hiEv, hjEv, hbase, hgen, hlt, hnc, hctx, hns⟩
+          ⟨hh, csh, ddsh, shpsh, c, h2, hiEv, hjEv, hbase, hgen, hlt, hnc, hctx, hns⟩ |
+          ⟨hh, e, l, hw, hjEv⟩
         · apply Hb.sw
           apply Or.inr
           apply Or.inr
@@ -301,6 +302,7 @@ theorem hb_append_iff_ends {y : Execution} (hWF : y.WellFormed)
           apply Or.inr
           apply Or.inr
           apply Or.inr
+          apply Or.inl
           refine ⟨hh, csh, ddsh, shpsh, c, h2, ?_, ?_, hbase, hgen, hlt, ?_, hctx, ?_⟩
           · exact (hevZ _ hi).trans hiEv
           · exact (hevZ _ hj).trans hjEv
@@ -308,6 +310,13 @@ theorem hb_append_iff_ends {y : Execution} (hWF : y.WellFormed)
             exact hnc k hk1 hk2 ((hevZ k (by omega)).symm.trans hkcr)
           · rintro ⟨s, c0, d, hsj, hsp⟩
             exact hns ⟨s, c0, d, hsj, (hevZ s (by omega)).symm.trans hsp⟩
+        · exact Hb.sw (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨hh, e, l,
+            ⟨(hevZ _ hi).trans hw.1, hw.2.1, hw.2.2.1, hw.2.2.2.1,
+              fun w' h' e' a b hev c =>
+                hw.2.2.2.2.1 w' h' e' a b ((hevZ _ (by omega)).symm.trans hev) c,
+              fun k a b hev => hw.2.2.2.2.2.1 k a b ((hevZ _ (by omega)).symm.trans hev),
+              fun k a b hev => hw.2.2.2.2.2.2 k a b ((hevZ _ (by omega)).symm.trans hev)⟩,
+            (hevZ _ hj).trans hjEv⟩)))))))))
     | trans h1 h2 ih1 ih2 =>
       refine Hb.trans (ih1 hi ?_) (ih2 ?_ hj)
       · have hbc := hWF.hbForward _ _ h2
@@ -333,7 +342,8 @@ theorem hb_append_iff_ends {y : Execution} (hWF : y.WellFormed)
       · rcases hrev with ⟨hh, e, a, d, c, h2, hiEv, hjEv, hbase, hgen, hlt, hnc, hctx, hns⟩ |
           ⟨hh, e, c, h2, hiEv, hjEv, hbase, hgen, hlt, hnc, hctx, hns⟩ |
           ⟨hh, cg, ddg, ag, shpg, c, h2, hiEv, hjEv, hbase, hgen, hlt, hnc, hctx, hns⟩ |
-          ⟨hh, csh, ddsh, shpsh, c, h2, hiEv, hjEv, hbase, hgen, hlt, hnc, hctx, hns⟩
+          ⟨hh, csh, ddsh, shpsh, c, h2, hiEv, hjEv, hbase, hgen, hlt, hnc, hctx, hns⟩ |
+          ⟨hh, e, l, hw, hjEv⟩
         · apply Hb.sw
           apply Or.inr
           apply Or.inr
@@ -388,6 +398,7 @@ theorem hb_append_iff_ends {y : Execution} (hWF : y.WellFormed)
           apply Or.inr
           apply Or.inr
           apply Or.inr
+          apply Or.inl
           refine ⟨hh, csh, ddsh, shpsh, c, h2, ?_, ?_, hbase, hgen, hlt, ?_, hctx, ?_⟩
           · exact (hevZ _ hi).symm.trans hiEv
           · exact (hevZ _ hj).symm.trans hjEv
@@ -395,6 +406,13 @@ theorem hb_append_iff_ends {y : Execution} (hWF : y.WellFormed)
             exact hnc k hk1 hk2 ((hevZ k (by omega)).trans hkcr)
           · rintro ⟨s, c0, d, hsj, hsp⟩
             exact hns ⟨s, c0, d, hsj, (hevZ s (by omega)).trans hsp⟩
+        · exact Hb.sw (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨hh, e, l,
+            ⟨(hevZ _ hi).symm.trans hw.1, hw.2.1, hw.2.2.1, hw.2.2.2.1,
+              fun w' h' e' a b hev c =>
+                hw.2.2.2.2.1 w' h' e' a b ((hevZ _ (by omega)).trans hev) c,
+              fun k a b hev => hw.2.2.2.2.2.1 k a b ((hevZ _ (by omega)).trans hev),
+              fun k a b hev => hw.2.2.2.2.2.2 k a b ((hevZ _ (by omega)).trans hev)⟩,
+            (hevZ _ hj).symm.trans hjEv⟩)))))))))
     | trans h1 h2 ih1 ih2 =>
       have hbc := (ofList_wellFormed_any (evs := evList y ++ tail) (dom := dom0)
         (dur := dur)).hbForward _ _ h2

@@ -229,7 +229,11 @@ theorem k3m1_sessFam_aGuarantees {M : CodeModel} {txt : String}
         ⟨ri, l, c₂, v₂, e₂, a₂, d₂, -, -, hj, -, -, -, -⟩ |
         ⟨ri, rj, l, hi, -, hw, -, -, -, -⟩ | ⟨c, a, b, d, e', hi, -, -, -, -⟩ |
         ⟨c, key, n, p, al, d, e', hi, -, -, -, -⟩ |
-        ⟨ri, l, c', e', -, -, hj, -, -, -, -⟩)
+        ⟨ri, l, c', e', -, -, hj, -, -, -, -⟩ |
+        ⟨c, v, ev, a, d, l, cw, vw, ew, hi, -, -, -, -, -, -, -⟩ |
+        ⟨l, cw, vw, ew, c, v, ev, a, d, -, hj, -, -, -, -, -, -⟩ |
+        ⟨c, v, ev, c', e', -, hj, -, -, -, -⟩ |
+        ⟨l, cw, vw, ew, c', e', -, hj, -, -, -, -, -, -⟩)
       · exact allowed_ne_access (hallowed _ (List.mem_of_getElem? hi)) rfl
       · exact allowed_bind_capUsed_false hallowed hu
       · exact allowed_ne_wrap (hallowed _ (List.mem_of_getElem? hi)) rfl
@@ -238,6 +242,10 @@ theorem k3m1_sessFam_aGuarantees {M : CodeModel} {txt : String}
       · exact allowed_not_writesMem (hallowed _ (List.mem_of_getElem? hi)) hw
       · exact allowed_ne_ctEq (hallowed _ (List.mem_of_getElem? hi)) rfl
       · exact allowed_ne_crypto (hallowed _ (List.mem_of_getElem? hi)) rfl
+      · exact allowed_ne_erase (hallowed _ (List.mem_of_getElem? hj)) rfl
+      · exact allowed_ne_access (hallowed _ (List.mem_of_getElem? hi)) rfl
+      · exact allowed_ne_access (hallowed _ (List.mem_of_getElem? hj)) rfl
+      · exact allowed_ne_erase (hallowed _ (List.mem_of_getElem? hj)) rfl
       · exact allowed_ne_erase (hallowed _ (List.mem_of_getElem? hj)) rfl
     · intro d b hb
       rw [hbudget d] at hb

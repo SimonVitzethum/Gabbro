@@ -375,8 +375,8 @@ theorem hbRaceB14_bound : ∀ {i j : Nat}, Hb xRaceB14 i j → i < 15 →
         ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ |
         ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ <;>
         simp only [allocEv16, spawnEvB11, storeEvB14C0, storeEvB14, tickEvB11, touchEvB11, tickEvN, touchEvN, reduceCtorEq] at hcase
-    · obtain ⟨-, -, -, -, evj⟩ := h
-      have hjc := evsRaceB14_cases evj
+    · obtain ⟨hh, e, l, hw, evjd⟩ := h
+      have hjc := evsRaceB14_cases evjd
       rcases hjc with ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ |
         ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ |
         ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ | ⟨rfl, hcase⟩ |

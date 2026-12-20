@@ -431,7 +431,7 @@ theorem k3m1_nv230_j20 {M : CodeModel} (hE : M.elaborate = elaborateText)
   have hcell : xClkB7.CellLabel 10 ⟨0, 0, true⟩ 0 :=
     Or.inl ⟨2, 512, 0, .data, 0, .live, by omega, ⟨0, 1, (fun _ => some (0, 1)), 0, rfl⟩, rfl,
       fun h => by cases h⟩
-  have hflow := h20 10 ⟨0, 0, true⟩ ⟨0, .write, 0, .sc, 3, none, 1, 0, 1 <<< 64⟩ none 1 rfl rfl 0 hcell
+  have hflow := h20.1 10 ⟨0, 0, true⟩ ⟨0, .write, 0, .sc, 3, none, 1, 0, 1 <<< 64⟩ none 1 rfl rfl 0 hcell
   simp only [Nat.and_zero] at hflow
   have hpos : 0 < 1 <<< 64 := by
     rw [Nat.shiftLeft_eq]
