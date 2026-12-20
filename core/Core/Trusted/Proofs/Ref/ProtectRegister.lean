@@ -229,6 +229,7 @@ theorem not_typedFree_noncreator :
         some (.alloc 2 0 1 0 0 0 .data 0 0 (fun _ => some (0, 1)) 0) := rfl
     rw [he0] at hev2
     simp only [Option.some.injEq, Ev.alloc.injEq] at hev2
+    obtain ⟨h21, -⟩ := hev2
     omega
 
 end Gabbro.Core.Axiomatic
