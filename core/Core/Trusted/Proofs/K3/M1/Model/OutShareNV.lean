@@ -268,7 +268,7 @@ theorem out_instr_cases {M : CodeModel} (hE : M.elaborate = elaborateText) {pc :
 /-- The selected rows of `p_out` are `32`, `304`, the forced rows `7` and `3`, and the
     device rows `13`, `21` and `22` its outside party requires. -/
 theorem out_rowsOf {M : CodeModel} (hE : M.elaborate = elaborateText) :
-    M.rowsOf p_out = [32, 304, 7, 3, 18, 13, 21, 22] := by
+    M.rowsOf p_out = [32, 304, 7, 3, 18, 13, 21, 22, 29, 30] := by
   have hno : ¬ ((∃ pc r k d pu, (M.code p_out).instr pc = some (.mac r k d pu)) ∨
       (∃ pc k n pu al, (M.code p_out).instr pc = some (.crypto k n pu al)) ∨
       (∃ pc k d, (M.code p_out).instr pc = some (.wrap k d)) ∨
@@ -307,22 +307,19 @@ theorem out_rowsHold_witness {M : CodeModel} (hE : M.elaborate = elaborateText) 
     wall := fun tl => tl.foldl (fun acc p => acc + p.2) 0,
     confined := fun _ => true, faults := false, cpuFaults := false, crashes := false,
     blindHost := false, dmaCoherent := true, iommuFlushOnRevoke := true,
-    persistAtomic8 := true, imageIntact := true, noSignals := true } with hhdef
+    persistAtomic8 := true, imageIntact := true, noSignals := true, stableHw := true,
+    noPartialReset := true } with hhdef
   have hplat : h.PlatformOk := by
-    refine ⟨hh0, ⟨9, by decide, rfl⟩, fun _ _ _ => Nat.zero_lt_one, rfl, ?_⟩
-    intro tl x
-    show tl.foldl (fun acc p => acc + p.2) 0 + x.2 ≤ (tl ++ [x]).foldl (fun acc p => acc + p.2) 0
-    rw [List.foldl_append]
-    exact Nat.le_refl _
+    exact ⟨hh0, ⟨9, by decide, rfl⟩, fun _ _ _ => Nat.zero_lt_one⟩
   have hblind : h.blindHost =
       ((S.osCatalogue (osOfText p_out)).map fun c => c.io.blind).getD false := by
     rw [pOut_text.2.2.1]
     rfl
-  have hrows : M.rowsOf p_out = [32, 304, 7, 3, 18, 13, 21, 22] := out_rowsOf hE
+  have hrows : M.rowsOf p_out = [32, 304, 7, 3, 18, 13, 21, 22, 29, 30] := out_rowsOf hE
   refine ⟨h, ⟨fun i hi => ?_, hplat, hblind⟩, hplat, rfl, rfl, rfl⟩
   rw [hrows] at hi
   simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hi
-  rcases hi with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
+  rcases hi with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
   · refine ⟨rfl, ?_⟩
     show (512 : Nat) ≠ 0
     omega
@@ -340,6 +337,10 @@ theorem out_rowsHold_witness {M : CodeModel} (hE : M.elaborate = elaborateText) 
   · show h.iommuFlushOnRevoke = true
     rfl
   · show h.noSignals = true
+    rfl
+  · show h.stableHw = true
+    rfl
+  · show h.noPartialReset = true
     rfl
 
 /-- The state facts the concrete run of `p_out` carries through every acting step:
