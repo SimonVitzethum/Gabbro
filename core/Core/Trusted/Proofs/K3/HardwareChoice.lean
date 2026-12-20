@@ -48,7 +48,7 @@ theorem p0_witnesses : ∃ h hw, M0.rowsHold p0 h ∧ M0.hwOkS p0 hw ∧
     rw [p0_blind_false]
   refine ⟨h, hw, ⟨?_, hplat, hblindEq⟩, ⟨h, ?_, hplat, rfl, rfl, rfl, rfl, rfl, ?_, ?_, ?_,
     ?_, ?_, fun _ => ⟨rfl, rfl, rfl⟩, fun _ => rfl, fun _ => rfl, fun _ => rfl, (fun _ => rfl),
-    (fun _ => rfl), ?_, ⟨0, rfl⟩, ?_, rfl⟩, rfl, rfl, rfl, rfl, ?_⟩
+    (fun _ => rfl), ?_, (fun _ => rfl), (fun _ => rfl), (fun _ => rfl), (fun _ => rfl), ⟨0, rfl⟩, ?_, rfl⟩, rfl, rfl, rfl, rfl, ?_⟩
   · intro i hi
     rw [p0_rowsOf] at hi
     simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hi
