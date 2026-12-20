@@ -719,9 +719,8 @@ theorem witBStages {t : TCtl} {sh : Shadow Nat} {evs : List (Nat × Ev)} {u : TC
   induction h with
   | here _ =>
     intro hp
-    rcases hp with ⟨rfl, rfl, rfl⟩ | ⟨hpc, howed, hprops, rfl⟩ | ⟨hpc, howed, hprops, rfl⟩ |
-      ⟨hpc, howed, hprops, rfl⟩ | ⟨hpc, howed, hprops, rfl⟩ | ⟨hpc, howed, hprops, rfl⟩ |
-      ⟨hpc, howed, hprops, rfl⟩
+    rcases hp with ⟨rfl, rfl, rfl⟩ | ⟨hpc, _, _, rfl⟩ | ⟨hpc, _, _, rfl⟩ | ⟨hpc, howed, hprops, rfl⟩ |
+      ⟨hpc, _, _, rfl⟩ | ⟨hpc, _, _, rfl⟩ | ⟨hpc, howed, hprops, rfl⟩
     · exact Or.inl ⟨rfl, Or.inl rfl⟩
     · exact Or.inl ⟨rfl, Or.inr hpc⟩
     · exact Or.inr (Or.inl ⟨rfl, hpc⟩)
@@ -729,23 +728,304 @@ theorem witBStages {t : TCtl} {sh : Shadow Nat} {evs : List (Nat × Ev)} {u : TC
     · exact Or.inr (Or.inr (Or.inr (Or.inl ⟨rfl, hpc⟩)))
     · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨rfl, hpc⟩))))
     · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨rfl, hpc, howed, hprops⟩))))
-  | silent dm0 w0 howed0 hins0 hsil hdom ih =>
+  | silent dm0 w0 howed0 hins0 hsil _ ih =>
     intro hp
-    rcases hp with ⟨rfl, rfl, rfl⟩ | ⟨hpc, howed, -, -⟩ | ⟨hpc, howed, -, -⟩ | ⟨hpc, howed, -, -⟩ |
+    rcases hp with ⟨rfl, rfl, rfl⟩ | ⟨hpc, howed, -, -⟩ | ⟨hpc, howed, -, -⟩ | ⟨hpc, -, -, -⟩ |
       ⟨hpc, howed, -, -⟩ | ⟨hpc, howed, -, -⟩ | ⟨hpc, -, -, -⟩
-    · obtain rfl : ins✝ = .pick 0 1 := (Option.some.inj hins0).symm
-      sorry
+    · cases hins0
+      cases hsil
+      have hrecv : recvIdxTo witBX witCode hwZero witOutside 1 1 = [0] := by
+        simp only [recvIdxTo, List.range_one, List.filterMap_cons, List.filterMap_nil, witBX,
+          Execution.ofList, List.getElem?_cons_zero]
+        rw [if_pos ⟨rfl, Or.inl ⟨rfl, witBMsg, rfl, rfl, fun r msg hr _ _ => by
+          interval_cases r
+          exact Nat.le_refl 0⟩⟩]
+      have hplant : Shadow.plantTo witBX witCode hwZero witOutside 0 2 Shadow.empty =
+          { Shadow.empty with faultsTo := 2, shape := 8, shapeAns := [0] } := by
+        simp only [Shadow.plantTo, List.range_succ, List.range_zero, List.foldl_cons,
+          List.foldl_nil, witBX, Execution.ofList, Ev.shapeCarrying, Ev.shapeContrib, hrecv]
+        rw [if_pos (Nat.zero_le 1), if_pos (by decide)]
+      refine ih (Or.inr (Or.inl ⟨rfl, ⟨_, rfl, rfl, rfl⟩, ?_, rfl⟩))
+      simp only [ShadowVisits.clearFor, Shadow.step, Instr.flow, Shadow.inAns, Shadow.ctlAns,
+        Shadow.at, hplant, tookB, freeLabB, Instr.memWords, Instr.memAddr]
+      exact ⟨by simp, by simp, by simp, by simp⟩
     · obtain ⟨p, hp1, -, -⟩ := howed
       rw [hp1] at howed0
       cases howed0
     · obtain ⟨p, hp1, -, -⟩ := howed
       rw [hp1] at howed0
       cases howed0
-    · sorry
-    · sorry
-    · sorry
-    · sorry
-  | _ => sorry
+    · rw [hpc] at hins0
+      cases hins0
+      cases hsil
+    · obtain ⟨p, hp1, -, -⟩ := howed
+      rw [hp1] at howed0
+      cases howed0
+    · obtain ⟨p, hp1, -, -⟩ := howed
+      rw [hp1] at howed0
+      cases howed0
+    · rw [hpc] at hins0
+      cases hins0
+  | emit dm0 w0 howed0 hins0 hem _ ih =>
+    intro hp
+    rcases hp with ⟨rfl, rfl, rfl⟩ | ⟨hpc, howed, -, -⟩ | ⟨hpc, howed, -, -⟩ | ⟨hpc, -, hprops, -⟩ |
+      ⟨hpc, howed, -, -⟩ | ⟨hpc, howed, -, -⟩ | ⟨hpc, -, -, -⟩
+    · cases hins0
+      cases hem
+    · obtain ⟨p, hp1, -, -⟩ := howed
+      rw [hp1] at howed0
+      cases howed0
+    · obtain ⟨p, hp1, -, -⟩ := howed
+      rw [hp1] at howed0
+      cases howed0
+    · cases hem
+      refine ih (Or.inr (Or.inr (Or.inr (Or.inl ⟨rfl, ⟨_, rfl, rfl, rfl⟩, ?_, rfl⟩))))
+      obtain ⟨hcap, hans2, hans3, hctl⟩ := hprops
+      simp only [ShadowVisits.clearForEv, ShadowVisits.clearFor, Shadow.step, Instr.flow,
+        Shadow.plantTo, List.range_succ, List.foldl_cons, List.foldl_nil, witBX,
+        Execution.ofList, Ev.shapeCarrying, Ev.shapeContrib, apply_ite]
+      exact ⟨hcap, hans2, hans3, hctl⟩
+    · obtain ⟨p, hp1, -, -⟩ := howed
+      rw [hp1] at howed0
+      cases howed0
+    · obtain ⟨p, hp1, -, -⟩ := howed
+      rw [hp1] at howed0
+      cases howed0
+    · rw [hpc] at hins0
+      cases hins0
+  | tick ht1 ht2 _ ih =>
+    intro hp
+    rcases hp with ⟨rfl, rfl, rfl⟩ | ⟨hpc, howed, hprops, rfl⟩ | ⟨hpc, howed, hprops, rfl⟩ |
+      ⟨hpc, howed, hprops, rfl⟩ | ⟨hpc, howed, hprops, rfl⟩ | ⟨hpc, howed, hprops, rfl⟩ |
+      ⟨hpc, howed, hprops, rfl⟩
+    · cases ht1
+    · obtain ⟨p, hp1, hpins, -⟩ := howed
+      obtain rfl := Option.some.inj ht1
+      refine ih (Or.inr (Or.inr (Or.inl ⟨hpc, ⟨_, rfl, hpins, rfl⟩, hprops, ?_⟩)))
+      simp only [witBEv0, List.tail_cons]
+      rfl
+    · obtain ⟨p, hp1, -, hticked⟩ := howed
+      obtain rfl := Option.some.inj ht1
+      rw [hticked] at ht2
+      cases ht2
+    · rw [howed] at ht1
+      cases ht1
+    · obtain ⟨p, hp1, hpins, -⟩ := howed
+      obtain rfl := Option.some.inj ht1
+      refine ih (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨hpc, ⟨_, rfl, hpins, rfl⟩, hprops, ?_⟩)))))
+      rfl
+    · obtain ⟨p, hp1, -, hticked⟩ := howed
+      obtain rfl := Option.some.inj ht1
+      rw [hticked] at ht2
+      cases ht2
+    · rw [howed] at ht1
+      cases ht1
+  | touch ht1 ht2 ih =>
+    intro hp
+    rcases hp with ⟨rfl, rfl, rfl⟩ | ⟨hpc, howed, hprops, rfl⟩ | ⟨hpc, howed, hprops, rfl⟩ |
+      ⟨hpc, howed, hprops, rfl⟩ | ⟨hpc, howed, hprops, rfl⟩ | ⟨hpc, howed, hprops, rfl⟩ |
+      ⟨hpc, howed, hprops, rfl⟩
+    · cases ht1
+    · obtain ⟨p, hp1, -, hticked⟩ := howed
+      obtain rfl := Option.some.inj ht1
+      rw [hticked] at ht2
+      cases ht2
+    · refine ih (Or.inr (Or.inr (Or.inr (Or.inl ⟨hpc, rfl, hprops, ?_⟩))))
+      rfl
+    · rw [howed] at ht1
+      cases ht1
+    · obtain ⟨p, hp1, -, hticked⟩ := howed
+      obtain rfl := Option.some.inj ht1
+      rw [hticked] at ht2
+      cases ht2
+    · refine ih (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨hpc, rfl, hprops, ?_⟩)))))
+      rfl
+    · rw [howed] at ht1
+      cases ht1
+  | spec _ _ _ _ _ _ =>
+    intro hp
+    rcases hp with ⟨-, -, hev⟩ | ⟨-, -, -, hev⟩ | ⟨-, -, -, hev⟩ | ⟨-, -, -, hev⟩ |
+      ⟨-, -, -, hev⟩ | ⟨-, -, -, hev⟩ | ⟨-, -, -, hev⟩ <;>
+      simp only [witBEv0] at hev
+    · injection hev with hhead _
+      cases hhead
+    · injection hev with hhead _
+      cases hhead
+    · injection hev with hhead _
+      cases hhead
+    · injection hev with hhead _
+      cases hhead
+    · injection hev with hhead _
+      cases hhead
+    · injection hev with hhead _
+      cases hhead
+  | answer _ =>
+    intro hp
+    rcases hp with ⟨-, -, hev⟩ | ⟨-, -, -, hev⟩ | ⟨-, -, -, hev⟩ | ⟨-, -, -, hev⟩ |
+      ⟨-, -, -, hev⟩ | ⟨-, -, -, hev⟩ | ⟨-, -, -, hev⟩ <;>
+      simp only [witBEv0] at hev
+    · injection hev with hhead _
+      cases hhead
+    · injection hev with hhead _
+      cases hhead
+    · injection hev with hhead _
+      cases hhead
+    · injection hev with hhead _
+      cases hhead
+    · injection hev with hhead _
+      cases hhead
+    · injection hev with hhead _
+      cases hhead
+  | crash _ =>
+    intro hp
+    rcases hp with ⟨-, -, hev⟩ | ⟨-, -, -, hev⟩ | ⟨-, -, -, hev⟩ | ⟨-, -, -, hev⟩ |
+      ⟨-, -, -, hev⟩ | ⟨-, -, -, hev⟩ | ⟨-, -, -, hev⟩ <;>
+      simp only [witBEv0] at hev
+    · injection hev with hhead _
+      cases hhead
+    · injection hev with hhead _
+      cases hhead
+    · injection hev with hhead _
+      cases hhead
+    · injection hev with hhead _
+      cases hhead
+    · injection hev with hhead _
+      cases hhead
+    · injection hev with hhead _
+      cases hhead
+  | glitch _ _ _ =>
+    intro hp
+    rcases hp with ⟨-, -, hev⟩ | ⟨-, -, -, hev⟩ | ⟨-, -, -, hev⟩ | ⟨-, -, -, hev⟩ |
+      ⟨-, -, -, hev⟩ | ⟨-, -, -, hev⟩ | ⟨-, -, -, hev⟩ <;>
+      simp only [witBEv0] at hev
+    · injection hev with hhead _
+      cases hhead
+    · injection hev with hhead _
+      cases hhead
+    · injection hev with hhead _
+      cases hhead
+    · injection hev with hhead _
+      cases hhead
+    · injection hev with hhead _
+      cases hhead
+    · injection hev with hhead _
+      cases hhead
+  | stopCrash _ _ _ _ _ _ =>
+    intro hp
+    rcases hp with ⟨-, -, hev⟩ | ⟨-, -, -, hev⟩ | ⟨-, -, -, hev⟩ | ⟨-, -, -, hev⟩ |
+      ⟨-, -, -, hev⟩ | ⟨-, -, -, hev⟩ | ⟨-, -, -, hev⟩ <;>
+      simp only [witBEv0] at hev
+    · injection hev with hhead _
+      cases hhead
+    · injection hev with hhead _
+      cases hhead
+    · injection hev with hhead _
+      cases hhead
+    · injection hev with hhead _
+      cases hhead
+    · injection hev with hhead _
+      cases hhead
+    · injection hev with hhead _
+      cases hhead
+
+theorem answersCurrentB_erfuellbar :
+    ∃ (E : Execution → Prop) (code : Code) (hw : Hw) (outside : Ctx → Bool),
+      AnswersCurrentB E code hw outside := by
+  refine ⟨fun x => x = witBX, witCode, hwZero, witOutside, ?_, ?_⟩
+  · intro x hx c evs u sh i e rest ins w t' hout hev hderiv howed hins hemit j hj
+    subst hx
+    have hc1 : c ≠ 1 := by
+      intro hcc
+      subst hcc
+      change witOutside 1 = false at hout
+      cases hout
+    by_cases hc0 : c = 0
+    · subst hc0
+      have hq := witBStages hderiv (Or.inl ⟨rfl, rfl, witBEventsOf0 hev⟩)
+      rcases hq with ⟨hrest, hpc⟩ | ⟨hrest, hpc⟩ | ⟨hrest, hpc, -, hprops⟩ | ⟨hrest, hpc⟩ |
+        ⟨hrest, hpc⟩ | ⟨hrest, -, -, -⟩
+      · simp only [witBEv0] at hrest
+        injection hrest with hhead _
+        cases hhead
+        rcases hpc with hpc | hpc
+        · rw [hpc] at hins
+          cases hins
+          cases hemit
+        · rw [hpc] at hins
+          cases hins
+          cases hemit
+      · injection hrest with hhead _
+        cases hhead
+        rw [hpc] at hins
+        cases hins
+        cases hemit
+      · injection hrest with hhead _
+        cases hhead
+        obtain ⟨hcap, hans2, hans3, hctl⟩ := hprops
+        have hins2 : ins = .store 0 2 3 .rlx 0 0 none := by
+          rw [hpc] at hins
+          exact (Option.some.inj hins).symm
+        subst hins2
+        simp only [Shadow.deps, Instr.effect, Shadow.inAns, Instr.flow, Shadow.at, Shadow.ctlAns,
+          hcap, hans2, hans3, hctl] at hj
+        have hj0 : j = 0 := by simpa only [List.mem_singleton] using hj
+        subst hj0
+        refine Or.inr ⟨1, witBMsg, rfl, rfl, ?_⟩
+        intro r msg hr hev2 _
+        by_cases hr0 : r = 0
+        · subst hr0
+          omega
+        · interval_cases r
+          · exact absurd hr0 (by decide)
+          · simp only [witBX, Execution.ofList, List.getElem?_cons_succ,
+              List.getElem?_cons_zero] at hev2
+            cases hev2
+          · simp only [witBX, Execution.ofList, List.getElem?_cons_succ,
+              List.getElem?_cons_zero] at hev2
+            cases hev2
+          · simp only [witBX, Execution.ofList, List.getElem?_cons_succ,
+              List.getElem?_cons_zero] at hev2
+            cases hev2
+      · rw [hpc] at hins
+        cases hins
+      · rw [hpc] at hins
+        cases hins
+      · cases hrest
+    · have hev0 : evs = [] := witBEventsOfNe hc0 hc1 hev
+      subst hev0
+      cases hderiv with
+      | silent _ _ _ _ _ _ hsub =>
+        cases hsub with
+        | silent _ _ h1 _ _ _ _ => cases h1
+  · intro x hx c evs u sh i rest shp hout hev hderiv howed hins j hj
+    subst hx
+    have hc1 : c ≠ 1 := by
+      intro hcc
+      subst hcc
+      change witOutside 1 = false at hout
+      cases hout
+    by_cases hc0 : c = 0
+    · subst hc0
+      have hq := witBStages hderiv (Or.inl ⟨rfl, rfl, witBEventsOf0 hev⟩)
+      rcases hq with ⟨hrest, -⟩ | ⟨hrest, -⟩ | ⟨hrest, -, -, -⟩ | ⟨hrest, -⟩ | ⟨hrest, -⟩ |
+        ⟨hrest, -, -, -⟩ <;> simp only [witBEv0] at hrest
+      · injection hrest with hhead _
+        cases hhead
+      · injection hrest with hhead _
+        cases hhead
+      · injection hrest with hhead _
+        cases hhead
+      · injection hrest with hhead _
+        cases hhead
+      · injection hrest with hhead _
+        cases hhead
+      · cases hrest
+    · have hev0 : evs = [] := witBEventsOfNe hc0 hc1 hev
+      subst hev0
+      cases hderiv with
+      | silent _ _ _ _ _ _ hsub =>
+        cases hsub with
+        | silent _ _ h1 _ _ _ _ => cases h1
 
 /-- The allocator pinning is satisfiable: two empty executions make no allocation requests. -/
 theorem sameAllocatorChoices_erfuellbar :
