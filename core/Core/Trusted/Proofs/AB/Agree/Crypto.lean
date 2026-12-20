@@ -149,7 +149,7 @@ theorem agree_cryptoHygiene {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run 
             injection hn2 with _ hw
             rcases Nat.lt_or_gt_of_ne hne with hji | hij
             · have hs := nonce_seen (dR := dR) (dom := dom) hrj
-              (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic) (i - (j + 1)) (by omega)
+                (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic) (i - (j + 1)) (by omega)
               rw [show j + 1 + (i - (j + 1)) = i by omega, hKl, hKg, hw] at hs
               exact hnotseen hs
             · have hcyj := allSteps_at hR.guar.cryptoHygienic.1 hjl
@@ -158,7 +158,7 @@ theorem agree_cryptoHygiene {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run 
               obtain ⟨_, _, hnj, _⟩ := hcyj
               obtain ⟨_, _, hnotj⟩ := hnj nlj rfl
               have hs := nonce_seen (dR := dR) (dom := dom) hr
-              (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic) (j - (i + 1)) (by omega)
+                (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic) (j - (i + 1)) (by omega)
               rw [show i + 1 + (j - (i + 1)) = j by omega] at hs
               rw [hKl, hKg, hw] at hnotj
               exact hnotj hs
