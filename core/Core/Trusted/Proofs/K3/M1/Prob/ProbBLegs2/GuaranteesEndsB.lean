@@ -120,12 +120,12 @@ theorem k3m1_pEnds_bGuaranteesB {M : CodeModel} (hE : M.elaborate = elaborateTex
       ⟨pc, n, cell, w, sc, ds, heq, -⟩ | ⟨m, heq, -, -⟩ | ⟨shp, heq⟩ | heq | ⟨l, v, heq⟩ |
       ⟨cell, w, heq⟩ | ⟨l, heq⟩ | ⟨l', heq⟩ <;> cases heq
   have hno_quarantine : ∀ i c hh shp, x.event i ≠ some (.quarantine c hh shp) := by
-    intro i c hh hi
+    intro i c hh shp hi
     rcases hform i _ hi with heq | ⟨dd, _rd, heq⟩ | ⟨cell, w, heq⟩ | ⟨m, heq, -, -⟩ |
       ⟨pc, n, cell, w, sc, ds, heq, -⟩ | ⟨m, heq, -, -⟩ | ⟨shp, heq⟩ | heq | ⟨l, v, heq⟩ |
       ⟨cell, w, heq⟩ | ⟨l, heq⟩ | ⟨l', heq⟩ <;> cases heq
   have hno_revoke : ∀ i c hh shp, x.event i ≠ some (.revoke c hh shp) := by
-    intro i c hh hi
+    intro i c hh shp hi
     rcases hform i _ hi with heq | ⟨dd, _rd, heq⟩ | ⟨cell, w, heq⟩ | ⟨m, heq, -, -⟩ |
       ⟨pc, n, cell, w, sc, ds, heq, -⟩ | ⟨m, heq, -, -⟩ | ⟨shp, heq⟩ | heq | ⟨l, v, heq⟩ |
       ⟨cell, w, heq⟩ | ⟨l, heq⟩ | ⟨l', heq⟩ <;> cases heq
@@ -136,24 +136,24 @@ theorem k3m1_pEnds_bGuaranteesB {M : CodeModel} (hE : M.elaborate = elaborateTex
       ⟨cell, w, heq⟩ | ⟨l, heq⟩ | ⟨l', heq⟩ <;> cases heq
   have hNoLeak : NoLeak x := by
     refine ⟨?_, ?_, ?_, ?_, ?_⟩
-    · intro i c hhh _ hholds _
+    · intro i c hhh shp _ hholds _
       obtain ⟨s, -, hgives, -⟩ := hholds
       rcases hgives with ⟨size, owner, label, kind, purpose, dur, ly, shp, hev, -⟩ |
-        ⟨d, a, shp, hev⟩ | ⟨d, shp, hev⟩ | ⟨h0, hev, -, -⟩ | ⟨c', hs, hev, -, -⟩
+        ⟨d, a, shp, hev⟩ | ⟨d, shp, hev⟩ | ⟨h0, hev, -, -⟩ | ⟨c', hs, shp2, hev, -, -⟩
       · exact (hno_alloc s c hhh.base size hhh.gen owner label kind purpose dur ly shp hev).elim
       · exact (hno_grant s d c hhh a shp hev).elim
       · exact (hno_share s d c hhh shp hev).elim
       · exact (hno_protect s c h0 hev).elim
-      · exact (hno_preempt s c c' hs hev).elim
-    · intro i c l r _
+      · exact (hno_preempt s c c' hs shp2 hev).elim
+    · intro i c l r shp _
       exact ⟨fun a ha => (hno_lockAcquire a c l r ha).elim,
         fun w hw => (hno_lockWait w c l hw).elim⟩
-    · intro i c d _ hi
-      exact (hno_switch i c d hi).elim
-    · intro i c d l r hi
-      exact (hno_switch i c d hi).elim
-    · intro i c0 c hs l r hi
-      exact (hno_preempt i c0 c hs hi).elim
+    · intro i c d hh shp hi _ _
+      exact (hno_switch i c d shp hi).elim
+    · intro i c d l r shp hi
+      exact (hno_switch i c d shp hi).elim
+    · intro i c0 c hs l r shp hi
+      exact (hno_preempt i c0 c hs shp hi).elim
   refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · refine {
       wellFormed := hx.1.1
@@ -183,8 +183,8 @@ theorem k3m1_pEnds_bGuaranteesB {M : CodeModel} (hE : M.elaborate = elaborateTex
         fun i c key dest j hh e a d hi => (hno_wrap i c key dest hi).elim,
         fun i c key dest j c' a b dur fa fb hi => (hno_wrap i c key dest hi).elim,
         fun i c key dest j c' hh hi => (hno_wrap i c key dest hi).elim⟩
-      erasure := ⟨fun i c d' hi => (hno_switch i c d' hi).elim,
-        fun i c d' hi => (hno_switch i c d' hi).elim⟩
+      erasure := ⟨fun i c d' shp hi => (hno_switch i c d' shp hi).elim,
+        fun i c d' shp hi => (hno_switch i c d' shp hi).elim⟩
       budgetsMet := ?_
       required := fun i c p hi => (hno_require i c p hi).elim
       crashConsistent := fun k _ img _ => hrecover img
@@ -195,10 +195,10 @@ theorem k3m1_pEnds_bGuaranteesB {M : CodeModel} (hE : M.elaborate = elaborateTex
         ⟨pc, n, cell, w, sc, ds, heq, -⟩ | ⟨m, heq, -, -⟩ | ⟨shp, heq⟩ | heq | ⟨l, v, heq⟩ |
         ⟨cell, w, heq⟩ | ⟨l, heq⟩ | ⟨l', heq⟩ <;> rw [heq] at huses <;> cases huses
     · intro f g base gen hf _
-      rcases hf with ⟨c, hh, d, shp, he⟩ | ⟨c, hh, he⟩ | ⟨c, hh, he⟩
+      rcases hf with ⟨c, hh, d, shp, he⟩ | ⟨c, hh, shp, he⟩ | ⟨c, hh, shp, he⟩
       · exact (hno_free f c hh d shp he.1).elim
-      · exact (hno_quarantine f c hh he.1).elim
-      · exact (hno_revoke f c hh he.1).elim
+      · exact (hno_quarantine f c hh shp he.1).elim
+      · exact (hno_revoke f c hh shp he.1).elim
     · intro a b base sz1 _sz2 gen o1 o2 l1 l2 k1 k2 p1 _p2 h1 _
       obtain ⟨c, dur, ly, shp, ha⟩ := h1
       exact (hno_alloc a c base sz1 gen o1 l1 k1 p1 dur ly shp ha).elim
