@@ -26,7 +26,7 @@ theorem r286raceActA_crashFree {M : CodeModel} :
   · interval_cases i <;> intro hc <;> subst hc <;>
       simp only [r286raceRunEvsA, List.getElem?_cons_succ, List.getElem?_cons_zero,
         Option.some.injEq, reduceCtorEq] at hi
-  · have hnone : r286raceRunEvsA[i]? = none :=
+  · have hnone : (r286raceRunEvsA (M := M))[i]? = none :=
       List.getElem?_eq_none_iff.mpr (by rw [r286raceRunEvsA_length]; omega)
     rw [hnone] at hi
     cases hi
@@ -161,7 +161,7 @@ theorem r286raceActA_course {M : CodeModel} :
       rcases hi with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl |
         rfl <;>
         refine ⟨⟨_, rfl, Or.inl rfl, rfl, rfl, r286raceActA_startOf _⟩, ?_⟩ <;>
-        intro j hj _ hjev <;>
+        intro j shp hj _ hjev <;>
         have h29 := r286raceActA_end1 hjev <;>
         omega
     · intro hIn
