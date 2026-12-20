@@ -22,7 +22,8 @@ variable {dR : Option (Nat × Nat)}
 
 /-- A context of the reading of a run with answer provenance asks each question only when no question
     of the same context to the same question is still unanswered. -/
-theorem agree_askOnce {dom : Ctx → Domain} {run : Run} (h : AskProvenance (State.empty dom dR) run) :
+theorem agree_askOnce {dom : Ctx → Domain} {run : Run} (h : AskProvenance (State.empty dom dR) run)
+    (hres : ∀ snap : Snap, .restore snap ∉ run) :
     AskOnce (readX dom dR run) := by
   intro j c q hj
   obtain ⟨hki, hsi⟩ := reading_at (hj : (readRun (State.empty dom dR) [] run)[j]? = _)
@@ -32,7 +33,7 @@ theorem agree_askOnce {dom : Ctx → Domain} {run : Run} (h : AskProvenance (Sta
     intro hsi
     cases r <;> cases hsi
     rfl
-  have hcnt := counts_agree (dR := dR) (c := c) (q := q) (dom := dom) (run := run) (not_mem_restore_of_cryptoHygienic hg.cryptoHygienic) j hki
+  have hcnt := counts_agree (dR := dR) (c := c) (q := q) (dom := dom) (run := run) hres j hki
   rw [hcnt.1, hcnt.2]
   have hap := allSteps_at h hki
   rw [hrj] at hap
@@ -138,7 +139,7 @@ theorem agree_spawnOnce {dom : Ctx → Domain} {run : Run} (h : Confinement (Sta
     have hcf := allSteps_at h hk
     rw [hr] at hcf
     change ((State.empty dom dR).after (run.take j)).spawner c' = some c at hcf
-    obtain ⟨k, d, hkj, hrk, hnk⟩ := spawner_origin dom run c c' (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic) j (Nat.le_of_lt hk) hcf
+    obtain ⟨k, d, hkj, hrk, hnk⟩ := spawner_origin dom run c c' hres j (Nat.le_of_lt hk) hcf
     refine ⟨rfl, k, d, reading_at_step hrk, hkj, fun m h1 h2 hm => ?_⟩
     obtain ⟨hml, hme⟩ := reading_at hm
     exact hnk m h1 h2 (by rw [List.getElem?_eq_getElem hml, readStep_crash_inv hme.symm])
