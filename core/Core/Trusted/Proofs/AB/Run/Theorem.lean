@@ -92,7 +92,8 @@ theorem exec_reg_lt {hw : Hw} {s : State} {c : Ctx} {l : Ctl} {d : Nat} {tl : Li
     (h : ∀ q, l.reg q < 2 ^ 64) (hword : ∀ x, s.word x < 2 ^ 64) : ∀ q, l'.reg q < 2 ^ 64 := by
   cases hx <;> intro q <;> have hq := h q <;>
     (try simp only [Ctl.set, Ctl.setRel, Ctl.next, Ctl.branched, Ctl.withCap, Ctl.withCapLab,
-      Ctl.cleared, Ctl.protectNext, upd]) <;> (try split) <;> first | omega | exact hword _
+      Ctl.cleared, Ctl.protectNext, upd]) <;> (try split) <;>
+    first | exact hq | exact hword _ | (apply Nat.mod_lt; positivity) | omega
 
 /-- An instruction step from a state whose words and durable contents are below `2 ^ 64`, with
 registers below `2 ^ 64`, writes no word or durable word at or above `2 ^ 64`: the only word
@@ -148,7 +149,7 @@ theorem cstep_bounds {code : Code} {decl : Decl} {hw : Hw} {u t : CSys} {e : Opt
         rcases hnd.1 rfl c with hadm | hinit
         · exact (hadm.2.1 r).2.2.2.2.2.2.1
         · show (ctl' c).reg r < 2 ^ 64
-          rw [hinit]; show (0 : Nat) < 2 ^ 64; omega, fun x => hdurable x,
+          rw [hinit]; show (0 : Nat) < 2 ^ 64; positivity, fun x => hdurable x,
         fun x => hdurable x, fun p hp => by simp [Step.apply] at hp⟩
     | fault l v =>
       refine ⟨fun c r => by rw [hnd.2 (fun h => nomatch h)]; exact hreg c r, fun x => ?_, fun x => ?_, hpend⟩
