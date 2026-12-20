@@ -356,8 +356,7 @@ theorem outRefInv_revoke {hw : Hw} {s : State} (hs : OutRefInv hw s)
         | some cell => if cell.gen = via.gen then
             s.staleEntries via cell.size ++ s.devCache else s.devCache
         | none => s.devCache) := he
-    rw [hvcell, if_pos hvgen.symm] at he2
-    simp only [List.mem_append] at he2
+    simp only [hvcell, hvgen.symm, ↓reduceIte, List.mem_append] at he2
     rcases he2 with he2 | he2
     · obtain ⟨d, -, hd⟩ := List.mem_filterMap.mp he2
       by_cases hh : (s.held d).any (fun x => x.loc == via.loc && x.gen == via.gen)
