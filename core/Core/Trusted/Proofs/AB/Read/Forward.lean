@@ -98,7 +98,7 @@ theorem started_until {s₀ : State} {run : Run} {c : Ctx} {a : Nat}
     (hres : ∀ snap : Snap, .restore snap ∉ run)
     (ha : (s₀.after (run.take a)).started c = true) :
     ∀ b, a ≤ b → b ≤ run.length →
-      (s₀.after (run.take b)).started c = true ∨ ∃ k, a ≤ k ∧ k < b ∧ run[k]? = some .crash := by
+      (s₀.after (run.take b)).started c = true ∨ ∃ k, a ≤ k ∧ k < b ∧ (run[k]? = some .crash ∨ run[k]? = some .crashWarm) := by
   intro b
   induction b with
   | zero =>
@@ -114,13 +114,13 @@ theorem started_until {s₀ : State} {run : Run} {c : Ctx} {a : Nat}
     · have hbl : b < run.length := by omega
       rcases ih (by omega) (by omega) with hs | ⟨k, h1, h2, h3⟩
       · rw [after_take_succ_fw s₀ run hbl]
-        by_cases hr : run[b] = .crash
-        · exact Or.inr ⟨b, by omega, by omega, by rw [List.getElem?_eq_getElem hbl, hr]⟩
-        · exact Or.inl (apply_started _ hr
+        by_cases hr : run[b] = .crash ∨ run[b] = .crashWarm
+        · exact Or.inr ⟨b, by omega, by omega, by rcases hr with hr | hr <;> rw [List.getElem?_eq_getElem hbl, hr]⟩
+        · exact Or.inl (apply_started _ ⟨fun h => hr (Or.inl h), fun h => hr (Or.inr h)⟩
             (fun snap heq => hres snap (heq ▸ List.getElem_mem hbl)) hs)
       · exact Or.inr ⟨k, h1, by omega, h3⟩
 
-theorem apply_ended {s : State} {c : Ctx} (r : Step) (hc : r ≠ .crash)
+theorem apply_ended {s : State} {c : Ctx} (r : Step) (hc : r ≠ .crash ∧ r ≠ .crashWarm)
     (hres : ∀ snap : Snap, r ≠ .restore snap) (h : s.ended c = true) :
     (Step.apply s r).ended c = true := by
   cases r with
@@ -134,7 +134,8 @@ theorem apply_ended {s : State} {c : Ctx} (r : Step) (hc : r ≠ .crash)
     split
     · rfl
     · exact h
-  | crash => exact absurd rfl hc
+  | crash => exact absurd rfl hc.1
+  | crashWarm => exact absurd rfl hc.2
   | restore snap => exact absurd rfl (hres snap)
   | drainDev l =>
     cases hf : s.devPending.find? (fun p => p.2.2.loc = l) with
@@ -152,7 +153,7 @@ theorem crash_between_of_ended {s₀ : State} {run : Run} {c : Ctx} {j : Nat}
     (hres : ∀ snap : Snap, .restore snap ∉ run)
     (hj : (s₀.after (run.take j)).ended c = true) :
     ∀ d, j + d ≤ run.length → (s₀.after (run.take (j + d))).ended c = false →
-      ∃ k, j ≤ k ∧ k < j + d ∧ run[k]? = some .crash := by
+      ∃ k, j ≤ k ∧ k < j + d ∧ (run[k]? = some .crash ∨ run[k]? = some .crashWarm) := by
   intro d
   induction d with
   | zero =>
@@ -162,14 +163,15 @@ theorem crash_between_of_ended {s₀ : State} {run : Run} {c : Ctx} {j : Nat}
   | succ d ih =>
     intro hl h
     have hnl : j + d < run.length := by omega
-    by_cases hc : run[j + d]? = some .crash
+    by_cases hc : run[j + d]? = some .crash ∨ run[j + d]? = some .crashWarm
     · exact ⟨j + d, by omega, by omega, hc⟩
     · have hprev : (s₀.after (run.take (j + d))).ended c = false := by
         cases he : (s₀.after (run.take (j + d))).ended c with
         | false => rfl
         | true =>
           rw [show j + (d + 1) = (j + d) + 1 by omega, after_take_succ_fw s₀ run hnl] at h
-          rw [apply_ended _ (fun hr => hc (by rw [List.getElem?_eq_getElem hnl, hr]))
+          rw [apply_ended _ ⟨fun hr => hc (Or.inl (by rw [List.getElem?_eq_getElem hnl, hr])),
+            fun hr => hc (Or.inr (by rw [List.getElem?_eq_getElem hnl, hr]))⟩
             (fun snap heq => hres snap (heq ▸ List.getElem_mem hnl)) he] at h
           cases h
       obtain ⟨k, h1, h2, h3⟩ := ih (by omega) hprev

@@ -19,12 +19,12 @@ open Gabbro.Core.Axiomatic
 
 variable {dR : Option (Nat × Nat)}
 
-theorem apply_asked_mono (s : State) (r : Step) (hr : r ≠ .crash) {q : Nat} (h : q ∈ s.asked)
+theorem apply_asked_mono (s : State) (r : Step) (hr : r ≠ .crash ∧ r ≠ .crashWarm) {q : Nat} (h : q ∈ s.asked)
     (hres : ∀ snap : Snap, r ≠ .restore snap) :
     q ∈ (Step.apply s r).asked := by
   cases r with
   | restore snap => exact absurd rfl (hres snap)
-  | _ => first | exact h | exact List.mem_append_left _ h | exact absurd rfl hr
+  | _ => first | exact h | exact List.mem_append_left _ h | exact absurd rfl hr.1 | exact absurd rfl hr.2
 
 /-- A property that every step but a crash keeps holds from `a` on while no crash comes. -/
 theorem keeps_until_crash (s₀ : State) (run : Run) (hres : ∀ snap : Snap, Step.restore snap ∉ run) (P : State → Prop)
@@ -47,13 +47,20 @@ theorem keeps_until_crash (s₀ : State) (run : Run) (hres : ∀ snap : Snap, St
 theorem crash_between_of {dom : Ctx → Domain} {run : Run} {i j : Nat} (hij : i < j)
     (hi : ((readRun (State.empty dom dR) [] run)[i]?).isSome = true)
     (hj : ((readRun (State.empty dom dR) [] run)[j]?).isSome = true)
-    (hc : ∃ k, i < k ∧ k < j ∧ run[k]? = some .crash) : (readX dom dR run).CrashBetween i j := by
+    (hc : ∃ k, i < k ∧ k < j ∧ (run[k]? = some .crash ∨ run[k]? = some .crashWarm)) :
+    (readX dom dR run).CrashBetween i j := by
   obtain ⟨k, h1, h2, h3⟩ := hc
-  obtain ⟨hk, hrk⟩ := List.getElem?_eq_some_iff.mp h3
-  have hk3 : (readRun (State.empty dom dR) [] run)[k]? = some .crash := by
-    rw [readRun_get _ run k hk, hrk]
-    rfl
-  exact ⟨k, hk3, hb_to_crash h1 hi hk3, hb_from_crash h2 hk3 hj⟩
+  rcases h3 with h3 | h3
+  · obtain ⟨hk, hrk⟩ := List.getElem?_eq_some_iff.mp h3
+    have hk3 : (readRun (State.empty dom dR) [] run)[k]? = some .crash := by
+      rw [readRun_get _ run k hk, hrk]
+      rfl
+    exact ⟨k, Or.inl hk3, hb_to_crash h1 hi hk3, hb_from_crash h2 hk3 hj⟩
+  · obtain ⟨hk, hrk⟩ := List.getElem?_eq_some_iff.mp h3
+    have hk3 : (readRun (State.empty dom dR) [] run)[k]? = some .crashWarm := by
+      rw [readRun_get _ run k hk, hrk]
+      rfl
+    exact ⟨k, Or.inr hk3, hb_to_crashWarm h1 hi hk3, hb_from_crashWarm h2 hk3 hj⟩
 
 /-- The step is an ask of context `c` to question `q`. -/
 def askPred (c : Ctx) (q : Nat) : Step → Bool
