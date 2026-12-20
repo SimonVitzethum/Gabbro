@@ -51,7 +51,7 @@ theorem hb_append_iff_gen {y : Execution} (hWF : y.WellFormed)
         ⟨hh1, e1, c, h2, hiEv, hjEv, hbase, hgen, hlt, hncrash, hctxne, hnospawn⟩ |
         ⟨hh1, cg, ddg, ag, shpg, cg', h2, hiEv, hjEv, hbase, hgen, hlt, hncrash, hctxne, hnospawn⟩ |
         ⟨hh1, csh, ddsh, shpsh, csh', h2, hiEv, hjEv, hbase, hgen, hlt, hncrash, hctxne, hnospawn⟩ |
-        ⟨hh1, e1, l, hnew, -⟩
+        ⟨hh1, e1, l, hnew, hdrain⟩
       · refine Hb.sw (Or.inl ⟨hh1, e1, a1, d1, hh2, e2, a2, d2, ?_, ?_, hw1, hr1, ha1, hrf,
           hloc, hlt⟩)
         · rw [hevZ a hi]; exact hiEv
@@ -138,7 +138,7 @@ theorem hb_append_iff_gen {y : Execution} (hWF : y.WellFormed)
         ⟨hh1, e1, c, h2, hiEv, hjEv, hbase, hgen, hlt, hncrash, hctxne, hnospawn⟩ |
         ⟨hh1, cg, ddg, ag, shpg, cg', h2, hiEv, hjEv, hbase, hgen, hlt, hncrash, hctxne, hnospawn⟩ |
         ⟨hh1, csh, ddsh, shpsh, csh', h2, hiEv, hjEv, hbase, hgen, hlt, hncrash, hctxne, hnospawn⟩ |
-        ⟨hh1, e1, l, hnew, -⟩
+        ⟨hh1, e1, l, hnew, hdrain⟩
       · refine Hb.sw (Or.inl ⟨hh1, e1, a1, d1, hh2, e2, a2, d2, ?_, ?_, hw1, hr1, ha1, hrf,
           hloc, hlt⟩)
         · rw [← hevZ a hi]; exact hiEv
