@@ -106,6 +106,7 @@ theorem xErase_noLoses : ∀ c h l, l ≠ 2 ∧ l ≠ 3 → ¬ xErase.Loses c h 
   · rcases xErase_mem_cases (xErase_mem_of heq) with h | h | h | h <;> cases h
   · rcases xErase_mem_cases (xErase_mem_of heq) with h | h | h | h <;> cases h
   · rcases xErase_mem_cases (xErase_mem_of heq) with h | h | h | h <;> cases h
+  · rcases xErase_mem_cases (xErase_mem_of heq) with h | h | h | h <;> cases h
   · rcases xErase_cases l _ heq with ⟨h1, -⟩ | ⟨h1, he⟩ | ⟨h1, he⟩ | ⟨h1, -⟩
     · subst h1
       cases heq
