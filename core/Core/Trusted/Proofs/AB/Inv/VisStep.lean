@@ -704,7 +704,7 @@ theorem visInv_point {s : State} {evs : List Ev} (r : Step) (hv : VisInv s evs) 
         exact hz
       · show valueIn l (evs ++ [_]) (some evs.length) = 0
         simp only [valueIn, get_snoc_eq, readStep]
-      refine vis_keep hv hcov ?_ ?_ (Or.inl ?_) (by unfold drainedAt; rw [get_snoc_eq]; rfl) rfl rfl
+    · refine vis_keep hv hcov ?_ ?_ (Or.inl ?_) (by unfold drainedAt; rw [get_snoc_eq]; rfl) rfl rfl
       · show (if (List.range (l + 1)).any (fun b => match s.cells b with
             | some cell => decide (s.creator b cell.gen = d ∧ l < b + cell.size)
             | none => false) then 0 else s.word l) = s.word l
@@ -714,6 +714,7 @@ theorem visInv_point {s : State} {evs : List Ev} (r : Step) (hv : VisInv s evs) 
             | none => false) then 0 else s.durable l) = s.durable l
         rw [if_neg (fun h => by rw [hdevCell] at h; cases h)]
       · show setsIn _ l _ = false
+        rw [zeroesIn_last]
         simp only [faultsIn_last, readStep, Bool.false_or, Bool.or_false]
         cases hrz : resetZeroes (evs ++ [Ev.resetDev d]) d l evs.length with
         | false => rfl
@@ -722,6 +723,6 @@ theorem visInv_point {s : State} {evs : List Ev} (r : Step) (hv : VisInv s evs) 
     exact vis_keep hv hcov rfl rfl (Or.inl (by simp only [updatesIn_last, readStep, setsIn, zeroesIn_last, faultsIn_last, Bool.false_or])) (by unfold drainedAt; rw [get_snoc_eq]; rfl) rfl rfl
   | undWrite l' v' => exact absurd rfl (huw l' v')
   | restore snap => exact absurd rfl (hres snap)
-  | _ => exact vis_keep hv hcov rfl rfl (Or.inl rfl) (by unfold drainedAt; rw [get_snoc_eq]; rfl) rfl rfl
+  | _ => exact vis_keep hv hcov rfl rfl (Or.inl (by simp only [updatesIn_last, readStep, setsIn, zeroesIn_last, faultsIn_last, Bool.false_or])) (by unfold drainedAt; rw [get_snoc_eq]; rfl) rfl rfl
 
 end Gabbro.Core.AB
