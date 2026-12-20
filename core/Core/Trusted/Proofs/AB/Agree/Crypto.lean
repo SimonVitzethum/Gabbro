@@ -219,9 +219,9 @@ theorem agree_cryptoHygiene {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run 
       | some bn =>
         obtain ⟨b, n⟩ := bn
         intro hcon
-          have hreg : ((State.empty dom dR).after (run.take i)).durRegion = dR :=
-            empty_after_durRegion dom dR (run.take i)
-              (fun snap hmem => not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic snap (List.mem_of_mem_take hmem))
+        have hreg : ((State.empty dom dR).after (run.take i)).durRegion = dR :=
+          empty_after_durRegion dom dR (run.take i)
+            (fun snap hmem => not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic snap (List.mem_of_mem_take hmem))
         have key : (match ((State.empty dom dR).after (run.take i)).durRegion with
           | some (b, n) => decide (b ≤ dest ∧ dest < b + n)
           | none => false) = false := hdnd
