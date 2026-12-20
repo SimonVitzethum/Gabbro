@@ -97,8 +97,8 @@ theorem hb_append_iff_gen {y : Execution} (hWF : y.WellFormed)
         · exact hctxne
         · rintro ⟨s, c0, d0, hsb, hsp⟩
           exact hnospawn ⟨s, c0, d0, hsb, by rw [← hevZ s (by omega)]; exact hsp⟩
-      · refine Hb.sw (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨hh1, csh, ddsh, shpsh, csh', h2, ?_, ?_,
-          hbase, hgen, hlt, ?_, ?_, ?_⟩))))))))
+      · refine Hb.sw (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨hh1, csh, ddsh, shpsh, csh', h2, ?_, ?_,
+          hbase, hgen, hlt, ?_, ?_, ?_⟩)))))))))
         · rw [hevZ a hi]; exact hiEv
         · rw [hevZ b hj]; exact hjEv
         · intro k hak hkb hkcr
@@ -108,7 +108,7 @@ theorem hb_append_iff_gen {y : Execution} (hWF : y.WellFormed)
           exact hnospawn ⟨s, c0, d0, hsb, by rw [← hevZ s (by omega)]; exact hsp⟩
       · obtain ⟨hh, ee, ll, hnew, hdrainEq⟩ := hdrain
         refine Hb.sw (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
-          ⟨hh, ee, ll, ?_, ?_⟩))))))))
+          ⟨hh, ee, ll, ?_, ?_⟩))))))))))
         · exact ⟨by rw [← hevZ a hi]; exact hnew.1, hnew.2.1, hnew.2.2.1, hnew.2.2.2.1,
             fun w' h' e' hw1 hw2 hev hw3 hl =>
               hnew.2.2.2.2.1 w' h' e' hw1 hw2
@@ -186,8 +186,8 @@ theorem hb_append_iff_gen {y : Execution} (hWF : y.WellFormed)
         · exact hctxne
         · rintro ⟨s, c0, d0, hsb, hsp⟩
           exact hnospawn ⟨s, c0, d0, hsb, by rw [hevZ s (by omega)]; exact hsp⟩
-      · refine Hb.sw (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨hh1, csh, ddsh, shpsh, csh', h2, ?_, ?_,
-          hbase, hgen, hlt, ?_, ?_, ?_⟩))))))))
+      · refine Hb.sw (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨hh1, csh, ddsh, shpsh, csh', h2, ?_, ?_,
+          hbase, hgen, hlt, ?_, ?_, ?_⟩)))))))))
         · rw [← hevZ a hi]; exact hiEv
         · rw [← hevZ b hj]; exact hjEv
         · intro k hak hkb hkcr
@@ -197,7 +197,7 @@ theorem hb_append_iff_gen {y : Execution} (hWF : y.WellFormed)
           exact hnospawn ⟨s, c0, d0, hsb, by rw [hevZ s (by omega)]; exact hsp⟩
       · obtain ⟨hh, ee, ll, hnew, hdrainEq⟩ := hdrain
         refine Hb.sw (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
-          ⟨hh, ee, ll, ?_, ?_⟩))))))))
+          ⟨hh, ee, ll, ?_, ?_⟩))))))))))
         · exact ⟨by rw [hevZ a hi]; exact hnew.1, hnew.2.1, hnew.2.2.1, hnew.2.2.2.1,
             fun w' h' e' hw1 hw2 hev hw3 hl =>
               hnew.2.2.2.2.1 w' h' e' hw1 hw2
