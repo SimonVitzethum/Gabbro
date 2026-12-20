@@ -25,10 +25,10 @@ theorem emits_preempt_hs {x : Execution} {hw : Hw} {dur : Instr → Nat} {c tgt 
     (hs : Emits x hw dur c i t ins e t') (he : ∃ hs shp, e = .preempt c tgt hs shp) :
     ∃ r, ins = .preempt r ∧ t.reg r = tgt ∧
       ∃ hs shp, e = .preempt c tgt hs shp ∧ hs = x.heldList tgt i := by
-  obtain ⟨hs0, rfl⟩ := he
+  obtain ⟨hs0, shp0, rfl⟩ := he
   cases hs with
   | preempt r _ _ _ _ =>
-    exact ⟨r, rfl, rfl, x.heldList (t.reg r) i, rfl, rfl⟩
+    exact ⟨r, rfl, rfl, x.heldList (t.reg r) i, _, rfl, rfl⟩
 
 /-- A forced exit in a thread carries the victim's held list at its own index. -/
 theorem thread_preempt_hs {C : Code} {x : Execution} {hw : Hw} {c tgt : Nat} :
@@ -40,45 +40,46 @@ theorem thread_preempt_hs {C : Code} {x : Execution} {hw : Hw} {c tgt : Nat} :
     intro p hp _
     cases hp
   | @silent t t' ins evs dm w hown hins hs hdm hcont ih =>
-    intro p hp hs2 hpp
+    intro p hp hs2 shp hpp
     exact ih p hp hs2 hpp
   | @emit t t' ins i e evs dm w hown hins hem hdm hcont ih =>
-    intro p hp hs2 hpp
+    intro p hp hs2 shp hpp
     simp only [List.mem_cons] at hp
     rcases hp with rfl | hp
-    · obtain ⟨r, -, -, hs', hev, hhs⟩ := emits_preempt_hs hem ⟨hs2, hpp⟩
-      rw [hev] at hpp
-      simp only [Ev.preempt.injEq] at hpp
-      obtain ⟨-, -, rfl⟩ := hpp
+    · obtain ⟨r, -, -, hs', hev, hhs⟩ := emits_preempt_hs hem ⟨hs2, shp, hpp⟩
+      have hpp2 : e = .preempt c tgt hs2 shp := hpp
+      rw [hev] at hpp2
+      simp only [Ev.preempt.injEq] at hpp2
+      obtain ⟨-, -, rfl, -⟩ := hpp2
       exact hhs
     · exact ih p hp hs2 hpp
   | @tick t pd i evs hown htk hu hcont ih =>
-    intro p hp hs2 hpp
+    intro p hp hs2 shp hpp
     simp only [List.mem_cons] at hp
     rcases hp with rfl | hp
     · cases hpp
     · exact ih p hp hs2 hpp
   | @touch t pd i evs hown htk hcont ih =>
-    intro p hp hs2 hpp
+    intro p hp hs2 shp hpp
     simp only [List.mem_cons] at hp
     rcases hp with rfl | hp
     · cases hpp
     · exact ih p hp hs2 hpp
   | @spec t i pc n w ds sc evs dm hown hdom hpcEq hn htr hcont ih =>
-    intro p hp hs2 hpp
+    intro p hp hs2 shp hpp
     simp only [List.mem_cons] at hp
     rcases hp with rfl | hp
     · cases hpp
     · exact ih p hp hs2 hpp
   | @stop t i evs dm hown hins hdom htail =>
-    intro p hp hs2 hpp
+    intro p hp hs2 shp hpp
     simp only [List.mem_cons] at hp
     rcases hp with rfl | hp
     · cases hpp
     · rcases htail.1 p hp with ⟨m, hm⟩ | hm | hm <;>
         simp only [hm, reduceCtorEq] at hpp
   | @stopCrash t i k evs rest dm hown hins hdom htail hcont ih =>
-    intro p hp hs2 hpp
+    intro p hp hs2 shp hpp
     simp only [List.mem_cons, List.mem_append] at hp
     rcases hp with rfl | hp | hp
     · cases hpp
@@ -88,19 +89,19 @@ theorem thread_preempt_hs {C : Code} {x : Execution} {hw : Hw} {c tgt : Nat} :
       · cases hpp
       · exact ih p hp hs2 hpp
   | @answer t i m evs hcont ih =>
-    intro p hp hs2 hpp
+    intro p hp hs2 shp hpp
     simp only [List.mem_cons] at hp
     rcases hp with rfl | hp
     · cases hpp
     · exact ih p hp hs2 hpp
   | @crash t i evs hcont ih =>
-    intro p hp hs2 hpp
+    intro p hp hs2 shp hpp
     simp only [List.mem_cons] at hp
     rcases hp with rfl | hp
     · cases hpp
     · exact ih p hp hs2 hpp
   | @glitch t i r v h evs hg hown hcont ih =>
-    intro p hp hs2 hpp
+    intro p hp hs2 shp hpp
     simp only [List.mem_cons] at hp
     rcases hp with rfl | hp
     · cases hpp
@@ -124,7 +125,7 @@ theorem pm_heldList_nil {x : Execution} {qlab : Nat → Nat}
       have he : ∃ i, x.event i = some e ∧ i < n := hl e List.mem_cons_self
       obtain ⟨i, hi, -⟩ := he
       have hstep : heldStep 2 [] e = [] := by
-        rcases hform i e hi with heq | heq | heq | heq | ⟨hsP, heq⟩ | heq |
+        rcases hform i e hi with heq | heq | heq | heq | ⟨hsP, shp, heq⟩ | ⟨shp, heq⟩ |
           ⟨dd, _rd, heq⟩ | ⟨dd, _rd, heq⟩ | ⟨cell, w, heq⟩ | ⟨cell, w, heq⟩ |
           ⟨m2, heq, -, -⟩ | ⟨m2, heq, -, -⟩ | heq |
           ⟨pc, n, cell, w, sc, ds, heq, -⟩ | ⟨pc, n, cell, w, sc, ds, heq, -⟩ |
@@ -160,39 +161,39 @@ theorem pm_holds_none {M : CodeModel} {p : String} {qlab : Nat → Nat}
     pm_b_class hInstr hentry0 hentry2 hout hlabel hcpu hx2
   have hpreemptHs : ∀ (i : Nat) (hs : List Handle) shp,
       x.event i = some (.preempt 0 2 hs shp) → hs = [] := by
-    intro i hs hi
+    intro i hs shp hi
     obtain ⟨hexec, -, -, -, -, -⟩ := hx2
     obtain ⟨-, -, -, -, -, -, -, -, -, -, hctxs, -⟩ := hexec
     obtain ⟨evs0, hevOf, hcInfo⟩ := hctxs 0
     have hth := (hcInfo.1 (hout 0)).1
     have hmem : (i, Ev.preempt 0 2 hs shp) ∈ evs0 := hevOf.1 i _ hi (Or.inl ⟨rfl, rfl⟩)
-    rw [thread_preempt_hs hth (i, Ev.preempt 0 2 hs shp) hmem hs rfl]
+    rw [thread_preempt_hs hth (i, Ev.preempt 0 2 hs shp) hmem hs shp rfl]
     exact pm_heldList_nil hform i
   intro hholds
   obtain ⟨s, -, hgives, -⟩ := hholds
   rcases hgives with ⟨size', owner', label', kind', purpose', dur', ly', shp', hev, -⟩ |
-    ⟨d, a, shp, hev⟩ | ⟨d, shp, hev⟩ | ⟨h0, hev, -, -⟩ | ⟨c', hs, hev, -, hmem⟩
-  · rcases hform s _ hev with heq | heq | heq | heq | ⟨hsP, heq⟩ | heq |
+    ⟨d, a, shp, hev⟩ | ⟨d, shp, hev⟩ | ⟨h0, hev, -, -⟩ | ⟨c', hs, shp, hev, -, hmem⟩
+  · rcases hform s _ hev with heq | heq | heq | heq | ⟨hsP, shp, heq⟩ | ⟨shp, heq⟩ |
       ⟨dd, _rd, heq⟩ | ⟨dd, _rd, heq⟩ | ⟨cell, w, heq⟩ | ⟨cell, w, heq⟩ |
       ⟨m2, heq, -, -⟩ | ⟨m2, heq, -, -⟩ | heq |
       ⟨pc, n, cell, w, sc, ds, heq, -⟩ | ⟨pc, n, cell, w, sc, ds, heq, -⟩ |
       ⟨l0, v, heq⟩ | ⟨cell, w, heq⟩ | ⟨l, heq⟩ | ⟨l, heq⟩ <;> cases heq
-  · rcases hform s _ hev with heq | heq | heq | heq | ⟨hsP, heq⟩ | heq |
+  · rcases hform s _ hev with heq | heq | heq | heq | ⟨hsP, shp, heq⟩ | ⟨shp, heq⟩ |
       ⟨dd, _rd, heq⟩ | ⟨dd, _rd, heq⟩ | ⟨cell, w, heq⟩ | ⟨cell, w, heq⟩ |
       ⟨m2, heq, -, -⟩ | ⟨m2, heq, -, -⟩ | heq |
       ⟨pc, n, cell, w, sc, ds, heq, -⟩ | ⟨pc, n, cell, w, sc, ds, heq, -⟩ |
       ⟨l0, v, heq⟩ | ⟨cell, w, heq⟩ | ⟨l, heq⟩ | ⟨l, heq⟩ <;> cases heq
-  · rcases hform s _ hev with heq | heq | heq | heq | ⟨hsP, heq⟩ | heq |
+  · rcases hform s _ hev with heq | heq | heq | heq | ⟨hsP, shp, heq⟩ | ⟨shp, heq⟩ |
       ⟨dd, _rd, heq⟩ | ⟨dd, _rd, heq⟩ | ⟨cell, w, heq⟩ | ⟨cell, w, heq⟩ |
       ⟨m2, heq, -, -⟩ | ⟨m2, heq, -, -⟩ | heq |
       ⟨pc, n, cell, w, sc, ds, heq, -⟩ | ⟨pc, n, cell, w, sc, ds, heq, -⟩ |
       ⟨l0, v, heq⟩ | ⟨cell, w, heq⟩ | ⟨l, heq⟩ | ⟨l, heq⟩ <;> cases heq
-  · rcases hform s _ hev with heq | heq | heq | heq | ⟨hsP, heq⟩ | heq |
+  · rcases hform s _ hev with heq | heq | heq | heq | ⟨hsP, shp, heq⟩ | ⟨shp, heq⟩ |
       ⟨dd, _rd, heq⟩ | ⟨dd, _rd, heq⟩ | ⟨cell, w, heq⟩ | ⟨cell, w, heq⟩ |
       ⟨m2, heq, -, -⟩ | ⟨m2, heq, -, -⟩ | heq |
       ⟨pc, n, cell, w, sc, ds, heq, -⟩ | ⟨pc, n, cell, w, sc, ds, heq, -⟩ |
       ⟨l0, v, heq⟩ | ⟨cell, w, heq⟩ | ⟨l, heq⟩ | ⟨l, heq⟩ <;> cases heq
-  · rcases hform s _ hev with heq | heq | heq | heq | ⟨hsP, heq⟩ | heq |
+  · rcases hform s _ hev with heq | heq | heq | heq | ⟨hsP, shp, heq⟩ | ⟨shp, heq⟩ |
       ⟨dd, _rd, heq⟩ | ⟨dd, _rd, heq⟩ | ⟨cell, w, heq⟩ | ⟨cell, w, heq⟩ |
       ⟨m2, heq, -, -⟩ | ⟨m2, heq, -, -⟩ | heq |
       ⟨pc, n, cell, w, sc, ds, heq, -⟩ | ⟨pc, n, cell, w, sc, ds, heq, -⟩ |
