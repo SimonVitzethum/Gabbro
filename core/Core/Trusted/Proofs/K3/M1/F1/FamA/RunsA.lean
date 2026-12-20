@@ -53,7 +53,7 @@ def F1AllowedNF (decl : Decl) (Ls Ch : Nat) (r : Step) : Prop :=
   (∃ cell w, r = .touch 0 cell w) ∨
   (∃ m, r = .recv 0 m ∧ m.label = decl.qlabel m.qid ∧ m.payload < 2 ^ 64) ∨ r = .crash ∨
   (∃ l, r = .writeBack l) ∨ (∃ pc n cell w sc ds, r = .spec 0 pc n cell w sc ds) ∨
-  ∃ cell w, r = .noise cell w
+  (∃ cell w, r = .noise cell w) ∨ (∃ d, r = .resetDev d) ∨ ∃ c d, r = .clockJump c d
 
 /-- A reference step of a run at F1: a fault-free step, or a memory fault with a word value. -/
 def F1Allowed (decl : Decl) (Ls Ch : Nat) (r : Step) : Prop :=
@@ -66,9 +66,10 @@ def F1EvForm (decl : Decl) (K Ls Ch : Nat) (h : Hw) (u : CSys) (e : Option CEv) 
   (∃ d cell w, e = some (.act 0 none false d cell w false) ∧ (u.ctl 0).pc = K + 1) ∨
   (∃ m, e = some (.env (.recv 0 m)) ∧ m.label = decl.qlabel m.qid ∧ m.payload < 2 ^ 64) ∨
   e = some (.env .crash) ∨ (∃ l, e = some (.env (.writeBack l))) ∨
-  (∃ l v, e = some (.env (.fault l v)) ∧ v < 2 ^ 64 ∧ h.faults = true) ∨
+  (∃ l v, e = some (.env (.fault l v)) ∧ v < 2 ^ 64 ∧ (h.faults = true ∨ h.stableHw = false)) ∨
   (∃ pc n cell w sc ds, e = some (.spec 0 pc n cell w sc ds) ∧ (pc = K ∨ pc = K + 1)) ∨
-  ∃ cell w, e = some (.noise cell w)
+  (∃ cell w, e = some (.noise cell w)) ∨ (∃ d, e = some (.env (.resetDev d))) ∨
+  ∃ c d, e = some (.clockJump c d)
 
 /-- The context of a step from an invariant state which has started is `0`. -/
 theorem f1_ctx_eq_zero {decl : Decl} {K : Nat} {u : CSys} (hu : F1Inv decl K u) {c : Ctx}
@@ -131,6 +132,18 @@ theorem f1RefInv_writeBack {decl : Decl} {s : State} (hs : F1RefInv decl s) (l :
   rfl
 
 /-- A memory fault keeps the reference invariant. -/
+theorem f1RefInv_resetDev {decl : Decl} {s : State} (hs : F1RefInv decl s) (d : Ctx) :
+    F1RefInv decl (Step.apply s (.resetDev d)) := by
+  obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13⟩ := hs
+  refine ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, ?_, h11, rfl, rfl⟩
+  have hd : (Step.apply s (.resetDev d)).dirty =
+      s.dirty.filter (fun p => !((List.range (p.1 + 1)).any fun b => match s.cells b with
+        | some cell => decide (s.creator b cell.gen = d ∧ p.1 < b + cell.size)
+        | none => false)) := rfl
+  rw [hd, h10]
+  rfl
+
+
 theorem f1RefInv_fault {decl : Decl} {s : State} (hs : F1RefInv decl s) (l : Loc) (v : Nat) :
     F1RefInv decl (Step.apply s (.fault l v)) := by
   obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13⟩ := hs
@@ -147,7 +160,8 @@ theorem f1_allowed_emit {decl : Decl} {K Ls Ch : Nat} {h : Hw} {u : CSys} {e : O
     ∀ st ∈ CEv.emit e, F1Allowed decl Ls Ch st := by
   intro st hst
   rcases he with (⟨d, cell, w, rfl, -⟩ | ⟨d, cell, w, rfl, -⟩ | ⟨m, rfl, hl, hp⟩ | rfl |
-    ⟨l, rfl⟩ | ⟨l, v, rfl, hv, -⟩ | ⟨pc, n, cell, w, sc, ds, rfl, -⟩ | ⟨cell, w, rfl⟩) <;>
+    ⟨l, rfl⟩ | ⟨l, v, rfl, hv, -⟩ | ⟨pc, n, cell, w, sc, ds, rfl, -⟩ | ⟨cell, w, rfl⟩ |
+    ⟨d, rfl⟩ | ⟨c, d, rfl⟩) <;>
     simp only [CEv.emit, Option.toList_some, Option.toList_none, List.cons_append,
       List.nil_append, List.mem_cons, List.not_mem_nil, or_false] at hst
   · rcases hst with rfl | rfl | rfl
@@ -169,7 +183,11 @@ theorem f1_allowed_emit {decl : Decl} {K Ls Ch : Nat} {h : Hw} {u : CSys} {e : O
     exact Or.inl (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl
       ⟨pc, n, cell, w, sc, ds, rfl⟩)))))))
   · rcases hst with rfl
-    exact Or.inl (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨cell, w, rfl⟩)))))))
+    exact Or.inl (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨cell, w, rfl⟩))))))))
+  · rcases hst with rfl
+    exact Or.inl (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨d, rfl⟩))))))))
+  · rcases hst with rfl
+    exact Or.inl (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨c, d, rfl⟩)))))))))
 
 /-- An outside step at F1 is a receive of context `0`, a crash, a write-back or a memory
     fault: no outside party exists, so no outside access, allocation, grant or share stands. -/
@@ -177,7 +195,8 @@ theorem outsideStep_f1_class {decl : Decl} (hout : ∀ c, decl.outside c = false
     {s : State} (hs : F1RefInv decl s) {r : Step}
     (hOut : OutsideStep decl h h.confined h.faults h.crashes s r) :
     (∃ c m, r = .recv c m ∧ c = 0 ∧ m.label = decl.qlabel m.qid ∧ m.payload < 2 ^ 64) ∨
-    r = .crash ∨ (∃ l, r = .writeBack l) ∨ ∃ l v, r = .fault l v ∧ v < 2 ^ 64 := by
+    r = .crash ∨ (∃ l, r = .writeBack l) ∨ (∃ l v, r = .fault l v ∧ v < 2 ^ 64) ∨
+    ∃ d, r = .resetDev d := by
   cases r <;> simp only [OutsideStep, hout, Bool.false_eq_true, false_and] at hOut
   · refine Or.inl ⟨_, _, rfl, ?_, ?_, hOut.2.2⟩
     · have hst := hOut.1
@@ -191,6 +210,7 @@ theorem outsideStep_f1_class {decl : Decl} (hout : ∀ c, decl.outside c = false
   · obtain ⟨-, c1, v1, hp, -⟩ := hOut
     rw [hs.2.2.2.2.2.2.2.2.2.2.2.1] at hp
     cases hp
+  · exact Or.inr (Or.inr (Or.inr (Or.inr ⟨_, rfl⟩)))
 
 /-- Step classification at F1: from an invariant state, a step of machine A under
     register-fault-free hardware keeps the invariant, its event is classified, and the
@@ -199,7 +219,7 @@ theorem cstep_f1_class {code : Code} {decl : Decl} {K Ls Ch : Nat}
     (hcode : ∀ pc i, code.instr pc = some i →
       (pc = K ∧ i = .send 0 0 Ls Ch false none) ∨ (pc = K + 1 ∧ i = .jump K))
     (hentry : ∀ c, code.entry c = K) (hout : ∀ c, decl.outside c = false)
-    {h : Hw} (hc : h.cpuFaults = false)
+    {h : Hw} (hc : h.cpuFaults = false) (hstable : h.stableHw = true)
     {u : CSys} (hu : F1Inv decl K u) {e : Option CEv} {v : CSys}
     (hstep : CStep code decl h u e v) :
     F1Inv decl K v ∧ @F1EvForm decl K Ls Ch h u e ∧ (∀ st ∈ CEv.emit e, F1Allowed decl Ls Ch st) := by
@@ -343,7 +363,7 @@ theorem cstep_f1_class {code : Code} {decl : Decl} {K Ls Ch : Nat}
         simp only [visibleTo, Instr.readsArrival]
   | env houtStep =>
     rcases outsideStep_f1_class hout href houtStep with
-      (⟨c, m, rfl, hc0, hl, hp⟩ | rfl | ⟨l, rfl⟩ | ⟨l, v, rfl, hv⟩)
+      (⟨c, m, rfl, hc0, hl, hp⟩ | rfl | ⟨l, rfl⟩ | ⟨l, v, rfl, hv⟩ | ⟨d, rfl⟩)
     · subst hc0
       refine ⟨⟨f1RefInv_recv href hl hp, hpcInv, hpcOther, hctlInv⟩, ?_, ?_⟩
       · refine Or.inr (Or.inr (Or.inl ⟨m, rfl, hl, hp⟩))
@@ -365,13 +385,17 @@ theorem cstep_f1_class {code : Code} {decl : Decl} {K Ls Ch : Nat}
       · refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨l, rfl⟩))))
       · refine f1_allowed_emit (h := h) (K := K) (u := u) ?_
         refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨l, rfl⟩))))
-    · have hftrue : h.faults = true := by
+    · have hftrue : h.faults = true ∨ h.stableHw = false := by
         simp only [OutsideStep] at houtStep
         exact houtStep.1
       refine ⟨⟨f1RefInv_fault href l v, hpcInv, hpcOther, hctlInv⟩, ?_, ?_⟩
       · refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨l, v, rfl, hv, hftrue⟩)))))
       · refine f1_allowed_emit (h := h) (K := K) (u := u) ?_
         refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨l, v, rfl, hv, hftrue⟩)))))
+    · refine ⟨⟨f1RefInv_resetDev href d, hpcInv, hpcOther, hctlInv⟩, ?_, ?_⟩
+      · refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨d, rfl⟩)))))))
+      · refine f1_allowed_emit (h := h) (K := K) (u := u) ?_
+        refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨d, rfl⟩)))))))
   | spec hfin hout' hstarted hended hpcEq hwin htrans =>
     have hc0 := f1_ctx_eq_zero ⟨href, hpcInv, hpcOther, hctlInv⟩ hstarted
     subst hc0
@@ -385,19 +409,24 @@ theorem cstep_f1_class {code : Code} {decl : Decl} {K Ls Ch : Nat}
         h.timingCell (u.ref.dom 0), wS, scS, dsS, rfl, hpcEq.symm ▸ hpcInv⟩))))))
   | noise htouches =>
     refine ⟨⟨href, hpcInv, hpcOther, hctlInv⟩, ?_, ?_⟩
-    · refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨_, _, rfl⟩))))))
+    · refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨_, _, rfl⟩)))))))
     · refine f1_allowed_emit (h := h) (K := K) (u := u) ?_
-      refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨_, _, rfl⟩))))))
+      refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨_, _, rfl⟩)))))))
   | glitch hfin hcpu hout' hstarted hended =>
-    rw [hc] at hcpu
-    cases hcpu
+    rcases hcpu with h | h <;>
+      first
+        | exact absurd h (fun hh => by rw [hc] at hh; cases hh)
+        | exact absurd h (fun hh => by rw [hstable] at hh; cases hh)
+  | clockJump _ =>
+    refine ⟨⟨href, hpcInv, hpcOther, hctlInv⟩, Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨_, _, rfl⟩))))))), ?_⟩
+    exact f1_allowed_emit (h := h) (K := K) (u := u) (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨_, _, rfl⟩))))))))
 
 /-- Reachable-state classification at F1 (`f1_class`): by induction on the run. -/
 theorem f1_class {code : Code} {decl : Decl} {K Ls Ch : Nat}
     (hcode : ∀ pc i, code.instr pc = some i →
       (pc = K ∧ i = .send 0 0 Ls Ch false none) ∨ (pc = K + 1 ∧ i = .jump K))
     (hentry : ∀ c, code.entry c = K) (hout : ∀ c, decl.outside c = false)
-    {h : Hw} (hc : h.cpuFaults = false) :
+    {h : Hw} (hc : h.cpuFaults = false) (hstable : h.stableHw = true) :
     ∀ {s : CSys} {es : List (Option CEv)} {u : CSys}, F1Inv decl K s →
     ReachesBy (CStep code decl h) s es u →
     F1Inv decl K u ∧ (∀ e ∈ es, ∃ s, @F1EvForm decl K Ls Ch h s e) ∧
@@ -411,7 +440,7 @@ theorem f1_class {code : Code} {decl : Decl} {K Ls Ch : Nat}
     · intro st hst
       cases hst
   | cons e hstep _ ih =>
-    obtain ⟨hinv, hev, hemit⟩ := cstep_f1_class hcode hentry hout hc hs hstep
+    obtain ⟨hinv, hev, hemit⟩ := cstep_f1_class hcode hentry hout hc hstable hs hstep
     obtain ⟨ihinv, ihevs, ihsteps⟩ := ih hinv
     refine ⟨ihinv, ?_, ?_⟩
     · intro e' he'

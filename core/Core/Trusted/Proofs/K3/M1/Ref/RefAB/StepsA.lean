@@ -390,7 +390,7 @@ theorem rowsHold_printNil {M : CodeModel} (hE : M.elaborate = elaborateText)
     {ss : List Stmt} (hss : ∀ s ∈ ss, StmtTextOk s)
     (hne : ([] : List DeclLine).length + ss.length ≠ 0)
     {h : Hw} (hplat : h.PlatformOk) (hblind : h.blindHost = false)
-    (hholds : ∀ i ∈ ([3, 5, 7, 10, 12, 15, 32, 18] : List Nat), (catalogue i).holds h) :
+    (hholds : ∀ i ∈ ([3, 5, 7, 10, 12, 15, 32, 18, 29] : List Nat), (catalogue i).holds h) :
     M.rowsHold (printTextOf [] ss) h := by
   refine rowsHold_of ?_ hplat ?_
   · intro i hi
@@ -398,7 +398,12 @@ theorem rowsHold_printNil {M : CodeModel} (hE : M.elaborate = elaborateText)
       hholds ?_ hi
     intro j hj
     rw [rowsOfText_printTextOf (fun d hd => absurd hd List.not_mem_nil) hss hne] at hj
-    simp only [List.filterMap_nil, List.not_mem_nil] at hj
+    simp only [List.filterMap_nil, List.nil_append, List.any_nil, ↓reduceIte, List.mem_cons,
+      List.mem_singleton, List.not_mem_nil, or_false] at hj
+    subst hj
+    exact hholds 29 (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _
+      (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _
+      (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ List.mem_cons_self))))))))
   · have hos : osOfText (printTextOf [] ss) = 0 := by
       rw [osOfText_printTextOf (fun d hd => absurd hd List.not_mem_nil) hss hne]
       rfl
