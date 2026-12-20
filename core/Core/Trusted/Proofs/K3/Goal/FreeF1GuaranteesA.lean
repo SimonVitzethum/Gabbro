@@ -140,7 +140,7 @@ theorem f1_aGuaranteesFree {M : CodeModel} {p : String} {K Ls Ch : Nat} {qlab le
     (hentryE : ∀ c, (elaborateText p).entry c = K)
     (hdom : ∀ c, domainsOfText p c = 0) (hdur : durableOfText p = none)
     (hdf : F1DeclFacts (M.decl p) qlab lev) (hFlow : Flows Ls Ch)
-    {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
+    {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false) (hstable : h.stableHw = true)
     {s : State} {ctl : Ctx → Ctl} (hs : AdmissibleStart s)
     (hdomS : ∀ c, s.dom c = 0) (hdurS : s.durRegion = none)
     (hctl : AdmissibleCtl (M.code p) ctl)
@@ -155,7 +155,7 @@ theorem f1_aGuaranteesFree {M : CodeModel} {p : String} {K Ls Ch : Nat} {qlab le
     fun c => by rw [f1_code_eq_elaborate hE hdev]; exact hentryE c
   obtain ⟨hout, -, hproto, hreach, hbudget, hmem, hhold, hrecover, -, -, -, -, -, -, -, -, -, -⟩ :=
     hdf
-  obtain ⟨-, hallowed⟩ := f1_class_free_progNF hcodeCases hentry hout hf hc
+  obtain ⟨-, hallowed⟩ := f1_class_free_progNF hcodeCases hentry hout hf hc hstable
     (f1InvFree_init hentry hs hdomS hdurS hctl) hr
   have hcells0 : ∀ l, s.cells l = none := fun l => congrFun hs.1 l
   have hdisj : DisjointRun s (emitted CEv.emit es) := by
@@ -333,66 +333,66 @@ theorem f1_aGuaranteesFree {M : CodeModel} {p : String} {K Ls Ch : Nat} {qlab le
 
 /-- The free-start A-guarantees leg for `p_det`. -/
 theorem k3m1_p_det_aGuaranteesFree {M : CodeModel} (hE : ∀ q, M.elaborate q = elaborateText q)
-    {h : Hw} (_hrows : M.rowsHold p_det h) (hf : h.faults = false) (hc : h.cpuFaults = false)
+    {h : Hw} (hrows : M.rowsHold p_det h) (hf : h.faults = false) (hc : h.cpuFaults = false)
     (s : State) (ctl : Ctx → Ctl) (hs : AdmissibleStart s) (hdom : s.dom = M.initDom p_det)
     (hdurr : s.durRegion = durableOfText p_det) (hctl : AdmissibleCtl (M.code p_det) ctl)
     {es : List (Option CEv)} {u : CSys}
     (hr : ReachesBy (M.step p_det h) ⟨s, ctl, fun _ => 0, []⟩ es u) :
     M.AGuaranteesFrom p_det h s es :=
   f1_aGuaranteesFree hE pDet_devices pDet_instr pDet_entry pDet_domains
-    pDet_text.2.2.2.2 pDet_declFacts (by decide) hf hc hs
+    pDet_text.2.2.2.2 pDet_declFacts (by decide) hf hc (hrows.1 29 (by rw [pDet_rowsOf hE]; exact List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ List.mem_cons_self)))) hs
     (fun c => (congrFun hdom c).trans (pDet_domains c))
     (hdurr.trans pDet_text.2.2.2.2) hctl hr
 
 /-- The free-start A-guarantees leg for `p_fault`. -/
 theorem k3m1_p_fault_aGuaranteesFree {M : CodeModel} (hE : ∀ q, M.elaborate q = elaborateText q)
-    {h : Hw} (_hrows : M.rowsHold p_fault h) (hf : h.faults = false) (hc : h.cpuFaults = false)
+    {h : Hw} (hrows : M.rowsHold p_fault h) (hf : h.faults = false) (hc : h.cpuFaults = false)
     (s : State) (ctl : Ctx → Ctl) (hs : AdmissibleStart s) (hdom : s.dom = M.initDom p_fault)
     (hdurr : s.durRegion = durableOfText p_fault) (hctl : AdmissibleCtl (M.code p_fault) ctl)
     {es : List (Option CEv)} {u : CSys}
     (hr : ReachesBy (M.step p_fault h) ⟨s, ctl, fun _ => 0, []⟩ es u) :
     M.AGuaranteesFrom p_fault h s es :=
   f1_aGuaranteesFree hE pFault_devices pFault_instr pFault_entry pFault_domains
-    pFault_text.2.2.2.2 pFault_declFacts (by decide) hf hc hs
+    pFault_text.2.2.2.2 pFault_declFacts (by decide) hf hc (hrows.1 29 (by rw [pFault_rowsOf hE]; exact List.mem_cons_of_mem _ (List.mem_cons_of_mem _ List.mem_cons_self))) hs
     (fun c => (congrFun hdom c).trans (pFault_domains c))
     (hdurr.trans pFault_text.2.2.2.2) hctl hr
 
 /-- The free-start A-guarantees leg for `p_share`. -/
 theorem k3m1_p_share_aGuaranteesFree {M : CodeModel} (hE : ∀ q, M.elaborate q = elaborateText q)
-    {h : Hw} (_hrows : M.rowsHold p_share h) (hf : h.faults = false) (hc : h.cpuFaults = false)
+    {h : Hw} (hrows : M.rowsHold p_share h) (hf : h.faults = false) (hc : h.cpuFaults = false)
     (s : State) (ctl : Ctx → Ctl) (hs : AdmissibleStart s) (hdom : s.dom = M.initDom p_share)
     (hdurr : s.durRegion = durableOfText p_share) (hctl : AdmissibleCtl (M.code p_share) ctl)
     {es : List (Option CEv)} {u : CSys}
     (hr : ReachesBy (M.step p_share h) ⟨s, ctl, fun _ => 0, []⟩ es u) :
     M.AGuaranteesFrom p_share h s es :=
   f1_aGuaranteesFree hE pShare_devices pShare_instr pShare_entry pShare_domains
-    pShare_text.2.2.2.2 pShare_declFacts (by decide) hf hc hs
+    pShare_text.2.2.2.2 pShare_declFacts (by decide) hf hc (hrows.1 29 (by rw [pShare_rowsOf hE]; exact List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ List.mem_cons_self)))) hs
     (fun c => (congrFun hdom c).trans (pShare_domains c))
     (hdurr.trans pShare_text.2.2.2.2) hctl hr
 
 /-- The free-start A-guarantees leg for `p_secret`. -/
 theorem k3m1_p_secret_aGuaranteesFree {M : CodeModel} (hE : ∀ q, M.elaborate q = elaborateText q)
-    {h : Hw} (_hrows : M.rowsHold p_secret h) (hf : h.faults = false) (hc : h.cpuFaults = false)
+    {h : Hw} (hrows : M.rowsHold p_secret h) (hf : h.faults = false) (hc : h.cpuFaults = false)
     (s : State) (ctl : Ctx → Ctl) (hs : AdmissibleStart s) (hdom : s.dom = M.initDom p_secret)
     (hdurr : s.durRegion = durableOfText p_secret) (hctl : AdmissibleCtl (M.code p_secret) ctl)
     {es : List (Option CEv)} {u : CSys}
     (hr : ReachesBy (M.step p_secret h) ⟨s, ctl, fun _ => 0, []⟩ es u) :
     M.AGuaranteesFrom p_secret h s es :=
   f1_aGuaranteesFree hE pSecret_devices pSecret_instr pSecret_entry pSecret_domains
-    pSecret_text.2.2.2.2 pSecret_declFacts (by decide) hf hc hs
+    pSecret_text.2.2.2.2 pSecret_declFacts (by decide) hf hc (hrows.1 29 (by rw [pSecret_rowsOf hE]; exact List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ List.mem_cons_self)))) hs
     (fun c => (congrFun hdom c).trans (pSecret_domains c))
     (hdurr.trans pSecret_text.2.2.2.2) hctl hr
 
 /-- The free-start A-guarantees leg for `p_blind`. -/
 theorem k3m1_p_blind_aGuaranteesFree {M : CodeModel} (hE : ∀ q, M.elaborate q = elaborateText q)
-    {h : Hw} (_hrows : M.rowsHold p_blind h) (hf : h.faults = false) (hc : h.cpuFaults = false)
+    {h : Hw} (hrows : M.rowsHold p_blind h) (hf : h.faults = false) (hc : h.cpuFaults = false)
     (s : State) (ctl : Ctx → Ctl) (hs : AdmissibleStart s) (hdom : s.dom = M.initDom p_blind)
     (hdurr : s.durRegion = durableOfText p_blind) (hctl : AdmissibleCtl (M.code p_blind) ctl)
     {es : List (Option CEv)} {u : CSys}
     (hr : ReachesBy (M.step p_blind h) ⟨s, ctl, fun _ => 0, []⟩ es u) :
     M.AGuaranteesFrom p_blind h s es :=
   f1_aGuaranteesFree hE pBlind_devices pBlind_instr pBlind_entry pBlind_domains
-    pBlind_text.2.2.2.2 pBlind_declFacts (by decide) hf hc hs
+    pBlind_text.2.2.2.2 pBlind_declFacts (by decide) hf hc (hrows.1 29 (by rw [pBlind_rowsOf hE]; exact List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ List.mem_cons_self))))))) hs
     (fun c => (congrFun hdom c).trans (pBlind_domains c))
     (hdurr.trans pBlind_text.2.2.2.2) hctl hr
 
