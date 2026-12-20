@@ -418,7 +418,7 @@ theorem outStepPred_event {hw : Hw} (hpw : hw.pageWords ≠ 0)
             dsimp only
             rw [if_pos ⟨hgen'.symm, (by rw [hstateL]; intro hh; cases hh)⟩]
             exact hlabU
-          have hhi' : ev.loc < cap.loc + cell'.size := by omega
+          have hhi' : ev.loc < cap.loc + cell'.size := hhi.trans_le (Nat.add_le_add_left hle cap.loc)
           refine Gabbro.Core.Goal.M1.Inout.allSteps_cons ⟨⟨husable1,
             Nat.lt_of_lt_of_le hhi' hbndU, cell', hcell', hlo, hhi', fun _ => hwr,
             hlayoutcap, fun _ => hexecU, by rw [hwidth1]; exact Nat.succ_le_of_lt hofflt⟩,
@@ -426,7 +426,7 @@ theorem outStepPred_event {hw : Hw} (hpw : hw.pageWords ≠ 0)
             fun cell2 hc2 hkk => (by rw [(hcellfact cap.loc cell2 hc2).2.2.2.2.1] at hkk; cases hkk),
             ⟨hevctx2, fun i hi => (by rw [hrf] at hi; cases hi),
               fun _ hk => hreadval hk⟩,
-            ⟨cell', hcell', hlo, hhi', hlayoutcap, fun _ => hexecU, by rw [hwidth1]; exact Nat.one_pos,
+            ⟨cell', hcell', hlo, hlayoutcap, fun _ => hexecU, by rw [hwidth1]; exact Nat.one_pos,
             by rw [hwidth1]; exact Nat.succ_le_of_lt hofflt⟩,
             fun _ => (by rw [hlab2, hcl]; rfl),
             fun i hi => (by rw [hrf] at hi; cases hi), True.intro, Or.inl True.intro,
