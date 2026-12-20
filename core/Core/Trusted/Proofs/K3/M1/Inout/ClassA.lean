@@ -54,7 +54,7 @@ theorem a_class_p_inout {M : CodeModel} (hE : M.elaborate = elaborateText)
   have F := inoutFacts_p_inout hE
   obtain ⟨hf, hc⟩ := F.rowsFF h hrows
   have hstable : h.stableHw = true := hrows.1 29 (by
-    show 29 ∈ rowsOfText txt
+    show 29 ∈ rowsOfText p_inout
     simp only [rowsOfText]
     exact List.mem_append_left _ (List.mem_append_right _ List.mem_cons_self))
   exact a_class_inout F hf hc hstable (inoutInv_init F) hr
