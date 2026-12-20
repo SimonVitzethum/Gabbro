@@ -1,6 +1,7 @@
 module
 
 public import Core.Trusted.Proofs.AB.Agree.Held
+public import Core.Trusted.Platform.Start
 
 /-
   A and B agree on leak freedom. A handle B finds a context holding at its end is in A's list of the

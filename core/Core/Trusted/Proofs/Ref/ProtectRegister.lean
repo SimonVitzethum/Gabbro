@@ -185,7 +185,7 @@ theorem typedFree_creator_witness :
         all_goals
           cases f with
           | zero =>
-            rw [he0] at hev
+            rw [he0] at hev2
             cases hev
           | succ f =>
             cases f with
@@ -194,7 +194,7 @@ theorem typedFree_creator_witness :
               rw [hen (f + 1 + 1) (by omega)] at hev
               cases hev
     | succ i =>
-      rw [hen (by omega)] at he
+      rw [hen (i + 1 + 1) (by omega)] at he
       cases he
 
 /-- On the before-witness, the free clause of `Typed` fails: no allocation
@@ -221,14 +221,14 @@ theorem not_typedFree_noncreator :
         typedWitnessOther.LiveAt i h.base h.gen := by
   intro hall
   have h1 := hall 1 1 ⟨0, 0, false⟩ 0 0 rfl
-  rcases h1 with hw | ⟨a, -, -, -, -, -, -, -, -, ha, hev, -⟩
+  rcases h1 with hw | ⟨a, -, -, -, -, -, -, -, -, ha, hev2, -⟩
   · cases hw
   · have ha0 : a = 0 := by omega
     subst ha0
     have he0 : typedWitnessOther.event 0 =
         some (.alloc 2 0 1 0 0 0 .data 0 0 (fun _ => some (0, 1)) 0) := rfl
-    rw [he0] at hev
-    simp only [Option.some.injEq, Ev.alloc.injEq] at hev
+    rw [he0] at hev2
+    simp only [Option.some.injEq, Ev.alloc.injEq] at hev2
     omega
 
 end Gabbro.Core.Axiomatic
