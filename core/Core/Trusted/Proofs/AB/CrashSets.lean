@@ -295,9 +295,9 @@ theorem sets_iff {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR 
         rcases hra with ⟨kd₀, ex₀, shp₀, hra⟩ | ⟨content, kd₀, ex₀, shp₀, hra⟩
         · exact ⟨cellu.size, by rw [hra]; rfl⟩
         · exact ⟨cellu.size, by rw [hra]; rfl⟩
-      letI : DecidablePred (fun k => ∃ sz, (run[k]?).bind Step.allocExtent = some (b, sz)) :=
+      letI : DecidablePred (fun k : Nat => ∃ sz, (run[k]?).bind Step.allocExtent = some (b, sz)) :=
         fun k => Classical.propDecidable _
-      let m := Nat.findGreatest (fun k => ∃ sz, (run[k]?).bind Step.allocExtent = some (b, sz)) u
+      let m := Nat.findGreatest (fun k : Nat => ∃ sz, (run[k]?).bind Step.allocExtent = some (b, sz)) u
       have hmP : ∃ sz, (run[m]?).bind Step.allocExtent = some (b, sz) :=
         Nat.findGreatest_spec (P := fun k => ∃ sz, (run[k]?).bind Step.allocExtent = some (b, sz)) (by omega : a ≤ u) hPa
       have hle : ∀ k : Nat, k ≤ u → (∃ sz, (run[k]?).bind Step.allocExtent = some (b, sz)) → k ≤ m := fun k hk1 hk2 =>
