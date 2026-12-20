@@ -214,7 +214,7 @@ theorem reading_readsFrom {decl : Decl} {hw : Hw} {dom' : Ctx → Domain} {run :
                 ((List.range i).all fun w' => match (readRun (State.empty dom' dR) [] (run.take j))[w']? with
                   | some (.devWrite hh' ee') => !(decide (k < w') && ee'.kind.writes && decide (ee'.loc = ev.loc))
                   | _ => true) &&
-                ((List.range i).all fun k => !(decide (k < k) && consumesAt (readRun (State.empty dom' dR) [] (run.take j)) ev.loc k))
+                ((List.range i).all fun k2 => !(decide (k < k2) && consumesAt (readRun (State.empty dom' dR) [] (run.take j)) ev.loc k))
             | _ => false) =
               some w := by
             cases hlw : lastWhere i (fun k => match (readRun (State.empty dom' dR) [] (run.take j))[k]? with
@@ -222,7 +222,7 @@ theorem reading_readsFrom {decl : Decl} {hw : Hw} {dom' : Ctx → Domain} {run :
                 ((List.range i).all fun w' => match (readRun (State.empty dom' dR) [] (run.take j))[w']? with
                   | some (.devWrite hh' ee') => !(decide (k < w') && ee'.kind.writes && decide (ee'.loc = ev.loc))
                   | _ => true) &&
-                ((List.range i).all fun k => !(decide (k < k) && consumesAt (readRun (State.empty dom' dR) [] (run.take j)) ev.loc k))
+                ((List.range i).all fun k2 => !(decide (k < k2) && consumesAt (readRun (State.empty dom' dR) [] (run.take j)) ev.loc k))
             | _ => false) with
             | none =>
               exfalso
@@ -253,7 +253,7 @@ theorem reading_readsFrom {decl : Decl} {hw : Hw} {dom' : Ctx → Domain} {run :
                 ((List.range i).all fun w' => match (readRun (State.empty dom' dR) [] (run.take j))[w']? with
                   | some (.devWrite hh' ee') => !(decide (k < w') && ee'.kind.writes && decide (ee'.loc = ev.loc))
                   | _ => true) &&
-                ((List.range i).all fun k => !(decide (k < k) && consumesAt (readRun (State.empty dom' dR) [] (run.take j)) ev.loc k))
+                ((List.range i).all fun k2 => !(decide (k < k2) && consumesAt (readRun (State.empty dom' dR) [] (run.take j)) ev.loc k))
             | _ => false)).bind
                 (fun k => match (readRun (State.empty dom' dR) [] (run.take j))[k]? with
                   | some (.devWrite hh ee) => some ee.value | _ => none)).getD 0 = ee.value
