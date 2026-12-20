@@ -117,9 +117,9 @@ theorem f1_view_of_incourse {decl : Decl} : ∀ {n : Nat} {x : Execution} {evsy 
   · intro hi
     obtain ⟨h1, h2 | h2⟩ := hi
     · exact (hmemy i).mpr h2
-    · exact (hmemy i).mpr ⟨h1, fun j _ _ hje => by
+    · exact (hmemy i).mpr ⟨h1, fun j shp _ _ hje => by
         have hmem2 : Ev.endCtx 0 shp ∈ evsy := hxev j _ hje
-        exact hnoendy _ hmem2 0 rfl⟩
+        exact hnoendy _ hmem2 0 shp rfl⟩
 theorem f1_es_of_map : ∀ {evsy : List Ev} {isy : List Nat} {esy : List Ev},
     isy.map (fun i => (evsy[i]?).map Ev.untimed) = esy.map some →
     esy = isy.map (fun i => ((evsy[i]?).map Ev.untimed).getD .crash) := by
