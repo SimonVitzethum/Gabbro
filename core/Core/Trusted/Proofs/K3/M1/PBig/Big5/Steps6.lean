@@ -17,6 +17,10 @@ theorem pBig_typedRun_formX {M : CodeModel} {h : Hw} {s : State} {r : Step} (hf 
           cell.layout (ev.loc - via.loc) = some (ev.ty, ev.width) ∧
           (ev.kind.writes = true → cell.exec = false) ∧ 0 < ev.width ∧
           ev.loc - via.loc + ev.width ≤ cell.size
+      | .devWrite _ via ev => ∃ cell, s.cells via.loc = some cell ∧ via.loc ≤ ev.loc ∧
+          cell.layout (ev.loc - via.loc) = some (ev.ty, ev.width) ∧
+          (ev.kind.writes = true → cell.exec = false) ∧ 0 < ev.width ∧
+          ev.loc - via.loc + ev.width ≤ cell.size
       | .free _ via _ shp => via.write = true
       | .erase _ via => via.write = true
       | _ => True) s r := by
@@ -76,7 +80,9 @@ theorem pBig_typedRun_formX {M : CodeModel} {h : Hw} {s : State} {r : Step} (hf 
   | glitch x1 x2 x3 x4 x5 => exact True.intro
   | preempt x1 x2 => exact True.intro
   | allocFail x1 x2 x3 x4 x5 x6 x7 x8 => exact True.intro
-  | devWrite x1 x2 x3 => exact True.intro
+  | devWrite c via ev =>
+    have h1 := hf.1
+    simp only [PBigForm, reduceCtorEq, false_or, exists_false, false_and, or_false] at h1
   | drainDev x1 => exact True.intro
   | flushDev x1 x2 x3 => exact True.intro
 
@@ -193,6 +199,8 @@ theorem pBig_storesWithinLabelRun_formX {M : CodeModel} {h : Hw} {s : State} {r 
     (fun s r => match r with
       | .access _ via ev _ _ => ev.kind.writes = true →
           Flows ev.label (cellLabel s via)
+      | .devWrite _ via ev => ev.kind.writes = true →
+          Flows ev.label (cellLabel s via)
       | _ => True) s r := by
   cases r with
   | access c via ev a d =>
@@ -240,7 +248,9 @@ theorem pBig_storesWithinLabelRun_formX {M : CodeModel} {h : Hw} {s : State} {r 
   | glitch x1 x2 x3 x4 x5 => exact True.intro
   | preempt x1 x2 => exact True.intro
   | allocFail x1 x2 x3 x4 x5 x6 x7 x8 => exact True.intro
-  | devWrite x1 x2 x3 => exact True.intro
+  | devWrite c via ev =>
+    have h1 := hf.1
+    simp only [PBigForm, reduceCtorEq, false_or, exists_false, false_and, or_false] at h1
   | drainDev x1 => exact True.intro
   | flushDev x1 x2 x3 => exact True.intro
 
