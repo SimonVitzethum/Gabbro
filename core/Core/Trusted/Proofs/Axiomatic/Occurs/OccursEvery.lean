@@ -104,7 +104,7 @@ theorem xAF_noSw : ∀ i j, ¬ Sw xAF i j := by
     ⟨_, _, _, _, hi, _, _, _, _, _⟩ |
     ⟨_, _, _, _, _, _, _, hi, _, _, _, _, _⟩ |
     ⟨_, _, _, _, _, _, hi, _, _, _, _, _⟩ |
-    ⟨_, _, _, hn, _⟩
+    ⟨_, _, _, hn, hj⟩
   · rcases xAF_cases _ _ hi with ⟨_, heq⟩; cases heq
   · rcases h with ⟨_, ⟨_, _, _, _, hi, _, _⟩ | ⟨_, _, _, hi, _⟩ | ⟨_, _, _, _, _, _, hi, _, _⟩ | ⟨_, hi⟩ |
       ⟨_, _, _, _, _, hi, _, _⟩ | ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, hi, _⟩ | ⟨_, _, _, _, hi, _⟩ | ⟨hi, _⟩ | ⟨_, _, _, hi, _⟩⟩
@@ -352,7 +352,7 @@ theorem consistent_single_dev (e0 : Ev)
       ⟨_, _, _, _, _, _, hi, _, _, _, _, _⟩ | ⟨_, _, _, _, hi, hj, _, _, hij, _⟩ |
       ⟨_, _, _, _, _, _, _, hi, hj, _, _, hij, _, _, _⟩ |
       ⟨_, _, _, _, _, _, hi, hj, _, _, hij, _, _, _⟩ |
-      ⟨_, _, _, hn, _⟩
+      ⟨_, _, _, hn, hj⟩
     · exact hcontra hi (by simp only [List.mem_cons, List.not_mem_nil, or_false]; repeat (first | exact Or.inl rfl | apply Or.inr | exact rfl))
     · rcases h with ⟨_, ⟨_, _, _, _, hi, _, _⟩ | ⟨_, _, _, hi, _⟩ | ⟨_, _, _, _, _, _, hi, _, _⟩ |
         ⟨⟨_, ho⟩, hi⟩ | ⟨_, _, _, _, _, hi, _, _⟩ |
@@ -374,7 +374,7 @@ theorem consistent_single_dev (e0 : Ev)
       have hj0 := (hmem j _ hj).1
       omega
     · have hi0 := (hmem i _ hn.1).1
-      have hj0 := (hmem j _ hn.2).1
+      have hj0 := (hmem j _ hj).1
       have hlt := hn.1.2.2.2.1
       omega
   refine ⟨ofList_wellFormed _ _ hnoSw, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_,

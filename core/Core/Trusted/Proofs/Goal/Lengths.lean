@@ -102,8 +102,8 @@ theorem hwOkS_erfuellbar : ∃ (M : CodeModel) (p : String) (hw : S.SHw), M.hwOk
       show (0 : Nat) % 2 ^ 32 < 1 % 2 ^ 32
       rw [Nat.zero_mod, Nat.mod_eq_of_lt (show (1 : Nat) < 2 ^ 32 by omega)]
       omega⟩⟩
-  refine ⟨h, ?_, ?_, rfl, rfl, rfl, rfl, rfl, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, (fun _ => rfl),
-    ?_, ?_, ?_, ?_, ?_, ⟨0, rfl⟩, ?_, rfl⟩
+  refine ⟨h, ?_, ?_, rfl, rfl, rfl, rfl, rfl, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, (fun _ => rfl),
+    ?_, ?_, ?_, ?_, ?_, ?_, ⟨0, rfl⟩, ?_, rfl⟩
   · intro i hi
     rw [hrowsS] at hi
     simp only [List.mem_singleton] at hi
@@ -155,6 +155,12 @@ theorem hwOkS_erfuellbar : ∃ (M : CodeModel) (p : String) (hw : S.SHw), M.hwOk
     rfl
   · intro _
     rfl
+  · intro hcon
+    obtain ⟨i, hi, hm⟩ := hcon
+    rw [hrowsS] at hi
+    simp only [List.mem_singleton] at hi
+    subst hi
+    exact absurd hm (by omega)
   · intro hcon
     obtain ⟨i, hi, hm⟩ := hcon
     rw [hrowsS] at hi
