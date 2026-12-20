@@ -364,12 +364,14 @@ theorem aStepZFin : CStep aCode aDecl aHw aZU10 (some (.act 0 none (visibleTo aZ
 
 theorem aStepS2 : CStep aCode aDecl aHw aSU1 (some (.env (.recv 0 ⟨0, 1, 1⟩))) aSU2 := by
   refine CStep.env ⟨rfl, rfl, ?_⟩ ⟨(fun h => nomatch h), fun _ => rfl⟩
-  · show (1 : Nat) < 2 ^ 64
+  · refine ⟨?_, fun hr _ => (hr rfl).elim⟩
+    show (1 : Nat) < 2 ^ 64
     omega
 
 theorem aStepZ2 : CStep aCode aDecl aHw aZU1 (some (.env (.recv 0 ⟨0, 1, 0⟩))) aZU2 := by
   refine CStep.env ⟨rfl, rfl, ?_⟩ ⟨(fun h => nomatch h), fun _ => rfl⟩
-  · show (0 : Nat) < 2 ^ 64
+  · refine ⟨?_, fun hr _ => (hr rfl).elim⟩
+    show (0 : Nat) < 2 ^ 64
     omega
 
 /-- The secret run: seven choices, the send at wall time `101`. -/
