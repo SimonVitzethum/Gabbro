@@ -41,8 +41,8 @@ theorem readX_executionOf {code : Code} {decl : Decl} {hw : Hw} {dom : Ctx → D
     exact hb_of_mine hR hab ha2 ha3 hb2 hb3
   · intro hc
     refine ⟨sim_run hR c hc _ es u hreach (not_mem_restore_of_cryptoHygienic hg.cryptoHygienic) 0 (Nat.zero_le _) rfl rfl (simInv_init code hw dom _ c)
-      (timeInv_init code dom _), ?_, reading_preempted hR hc, fun j c₀ hs hj p hp hpj hlast => by
-        rcases reading_between hreach hR hc j c₀ hs hj p hp hpj hlast with h | h | h | h | h | ⟨pc, r, v, hh, npc, h⟩
+      (timeInv_init code dom _), ?_, reading_preempted hR hc, fun j c₀ hs shp hj p hp hpj hlast => by
+        rcases reading_between hreach hR hc j c₀ hs shp hj p hp hpj hlast with h | h | h | h | h | ⟨pc, r, v, hh, npc, h⟩
         · exact Or.inl h
         · exact Or.inr (Or.inl h)
         · exact Or.inr (Or.inr (Or.inl h))
@@ -405,10 +405,10 @@ theorem readX_executionOf {code : Code} {decl : Decl} {hw : Hw} {dom : Ctx → D
           | nil => rfl
           | cons cap rest ih =>
             simp only [List.foldl_cons, List.map_cons]
-            rw [ih, createdLabelAt_after_take p.1 (Nat.le_of_lt hpl) cap]
+            rw [ih, createdLabelAt_after_take (not_mem_restore_of_cryptoHygienic hg.cryptoHygienic) p.1 (Nat.le_of_lt hpl) cap]
         exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨c' , _, _, hep, hout', hnoSig,
-          (heldList_read dom dom _ c' (Nat.le_of_lt hpl)).symm,
-          (by rw [hshpA, heldList_read dom dom _ c' (Nat.le_of_lt hpl)]; congr 1; exact hfold _ _)⟩)))))))
+          (heldList_read dom dom _ c' (not_mem_restore_of_cryptoHygienic hg.cryptoHygienic) (Nat.le_of_lt hpl)).symm,
+          (by rw [hshpA, heldList_read dom dom _ c' (not_mem_restore_of_cryptoHygienic hg.cryptoHygienic) (Nat.le_of_lt hpl)]; congr 1; exact hfold _ _)⟩)))))))
       | flushDev o loc gen =>
         rw [hr] at hep hctx
         have hoc : o = c := hctx
