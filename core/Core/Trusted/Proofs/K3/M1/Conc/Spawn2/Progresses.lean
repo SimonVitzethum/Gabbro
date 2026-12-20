@@ -282,7 +282,7 @@ theorem k3m1_preempt_progresses {M : CodeModel} (hE : M.elaborate = elaborateTex
               | inr hE =>
                 cases hE with
                 | inl hE1 =>
-                  have hr1 := hE1.2.1
+                  obtain ⟨shp1, hr1⟩ := hE1.2.1
                   subst hr1
                   have hvv1 := hE1.2.2
                   subst hvv1
@@ -372,7 +372,7 @@ theorem k3m1_preempt_progresses {M : CodeModel} (hE : M.elaborate = elaborateTex
                   | inr hR2 =>
                     cases hR2.1
                 | inr hF =>
-                  have hr1 := hF.2.1
+                  obtain ⟨shp, hr1⟩ := hF.2.1
                   subst hr1
                   exact ⟨m1, by omega, Or.inl (Or.inl ⟨.endCtx 0 shp, vv1, d1, cell1, w1, rd1,
                     hlab1, rfl, True.intro⟩)⟩
