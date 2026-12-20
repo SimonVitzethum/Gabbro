@@ -29,7 +29,7 @@ open Gabbro.Core.Goal.M1.OutNV
 theorem out_refInv_spawner_none {hw : Hw} {s : State} (hs : OutRefInv hw s) :
     ∀ c, s.spawner c = none := by
   obtain ⟨-, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, hspawner,
-    -⟩ := hs
+    -, -⟩ := hs
   exact hspawner
 
 /-- Without row `22` (`hw.noSignals = false`), the outside preemption of

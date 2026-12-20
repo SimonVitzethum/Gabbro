@@ -105,7 +105,7 @@ theorem outStepPred_event {hw : Hw} (hpw : hw.pageWords ≠ 0)
   obtain ⟨hinv, hev, -⟩ := out_class_free hpw hconf1 hdma hflush hf hc hu hstep
   refine ⟨hinv, ?_⟩
   obtain ⟨-, -, -, hdurf, -, -, -, -, -, hcellfact, -, -, hheldFact, -, -, -, -, -, -, -, -,
-    -, -, -, -⟩ := hu.1
+    -, -, -, -, hcacheRev⟩ := hu.1
   have htrue2 : ∀ {s : State} {cell w d : Nat} {rd : Bool},
       OutStepPred hw s (.tick 0 d rd) ∧ OutStepPred hw (Step.apply s (.tick 0 d rd))
         (.touch 0 cell w) := by
@@ -384,8 +384,12 @@ theorem outStepPred_event {hw : Hw} (hpw : hw.pageWords ≠ 0)
           fun hout1 cap2 hcap2 => (by simp only [Step.ctx] at hout1; rw [pOut_decl.1] at hout1; cases hout1),
           fun _ _ _ _ _ _ _ _ _ _ _ _ _ hd => (by rw [pOut_text.2.2.2.2] at hd; cases hd)⟩
           Gabbro.Core.Goal.M1.Inout.allSteps_nil
-      · rw [hflush] at hflushfalse
-        cases hflushfalse
+      · cases hflushfalse with
+        | inl hff =>
+          rw [hflush] at hff
+          exact absurd hff (by decide)
+        | inr hnotrev =>
+          exact absurd (hcacheRev _ hcache) hnotrev
   · have hemit : CEv.emit (some (.env (.recv 0 m))) = [.recv 0 m] := rfl
     rw [hemit]
     exact Gabbro.Core.Goal.M1.Inout.allSteps_cons ⟨True.intro, True.intro, True.intro,

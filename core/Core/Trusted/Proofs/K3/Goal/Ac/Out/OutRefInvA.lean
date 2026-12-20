@@ -23,9 +23,9 @@ theorem outRefInv_recv {hw : Hw} {s : State} (hs : OutRefInv hw s)
     {m : Msg} (hl : m.label = 0) (hp : m.payload < 2 ^ 64) :
     OutRefInv hw (Step.apply s (.recv 0 m)) := by
   obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13, h14, h15, h16, h17,
-    h18, h19, h20, h21, h22, h23, h24, h25⟩ := hs
+    h18, h19, h20, h21, h22, h23, h24, h25, h26⟩ := hs
   refine ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13, h14, h15, h16, h17,
-    ?_, ?_, h20, h21, h22, h23, h24, h25⟩
+    ?_, ?_, h20, h21, h22, h23, h24, h25, h26⟩
   · intro p hp'
     change p ∈ s.received ++ [(0, m)] at hp'
     simp only [List.mem_append, List.mem_cons, List.not_mem_nil, or_false] at hp'
@@ -43,9 +43,9 @@ theorem outRefInv_preempt {hw : Hw} {s : State} (hs : OutRefInv hw s)
     {c c' : Ctx} :
     OutRefInv hw (Step.apply s (.preempt c c')) := by
   obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13, h14, h15, h16, h17,
-    h18, h19, h20, h21, h22, h23, h24, h25⟩ := hs
+    h18, h19, h20, h21, h22, h23, h24, h25, h26⟩ := hs
   refine ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, ?_, h14, h15, h16, h17,
-    h18, h19, h20, h21, h22, h23, h24, h25⟩
+    h18, h19, h20, h21, h22, h23, h24, h25, h26⟩
   intro x cap hcap
   by_cases hxc' : x = c'
   · have h : cap ∈ ([] : List Cap) := by
@@ -77,7 +77,7 @@ theorem outRefInv_preempt {hw : Hw} {s : State} (hs : OutRefInv hw s)
 theorem outRefInv_crash {hw : Hw} {s : State} (hs : OutRefInv hw s) :
     OutRefInv hw (Step.apply s .crash) := by
   obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13, h14, h15, h16, h17,
-    h18, h19, h20, h21, h22, h23, h24, h25⟩ := hs
+    h18, h19, h20, h21, h22, h23, h24, h25, h26⟩ := hs
   have hfr : ∀ b cell, (Step.apply s .crash).cells b = some cell →
       cell.state = .freed := by
     intro b cell hb
@@ -92,7 +92,7 @@ theorem outRefInv_crash {hw : Hw} {s : State} (hs : OutRefInv hw s) :
       rw [← hb]
   refine ⟨fun c => rfl, fun c => h3 c, h3, h4, fun l => rfl, h6, fun c l => rfl,
     fun l => h9 l, h9, ?_, ?_, ?_, ?_, h14, ?_, rfl, rfl, ?_, rfl, rfl, h21, h22, h23,
-    fun c => rfl, rfl⟩
+    fun c => rfl, rfl, ?_⟩
   · intro b cell hb
     change (s.cells b).map (fun cell => { cell with state := .freed }) = some cell at hb
     cases hcell : s.cells b with
@@ -118,6 +118,21 @@ theorem outRefInv_crash {hw : Hw} {s : State} (hs : OutRefInv hw s) :
   · intro p hp
     change p ∈ ([] : List (Ctx × Msg)) at hp
     cases hp
+  · intro e he
+    change e ∈ ([] : List (Ctx × Loc × Nat × Nat)) at he
+    cases he
+
+/-- A device-cache flush keeps the reference invariant: it only drops entries. -/
+theorem outRefInv_flushDev {hw : Hw} {s : State} (hs : OutRefInv hw s)
+    {c : Ctx} {loc gen : Nat} :
+    OutRefInv hw (Step.apply s (.flushDev c loc gen)) := by
+  obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13, h14, h15, h16, h17,
+    h18, h19, h20, h21, h22, h23, h24, h25, h26⟩ := hs
+  refine ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13, h14, h15, h16, h17,
+    h18, h19, h20, h21, h22, h23, h24, h25, ?_⟩
+  intro e he
+  change e ∈ s.devCache.filter (fun e => !(e.1 = c ∧ e.2.1 = loc ∧ e.2.2.1 = gen)) at he
+  exact h26 e (List.mem_filter.mp he).1
 
 /-- The held fact of the reference invariant, read off its thirteenth component. -/
 theorem outRefInv_held {hw : Hw} {s : State} (hs : OutRefInv hw s) :
