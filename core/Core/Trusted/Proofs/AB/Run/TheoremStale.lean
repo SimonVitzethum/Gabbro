@@ -87,7 +87,7 @@ theorem confined_transport {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run :
         intro r c' h' shp hrp hev hbg
         obtain ⟨_, hs⟩ := reading_at (hev : (readRun (State.empty dom dR) [] run)[r]? = _)
         obtain ⟨cap0, shp0, hr0, hh⟩ := readStep_revoke_inv hs.symm
-        have hin := revoked_mem_of_reading hres hle hrp hr0
+        have hin := revoked_mem_of_reading (dom := dom) (dR := dR) hres hle hrp hr0
         obtain ⟨hb, hg2⟩ := hbg
         rw [hh] at hb hg2
         have hl : cap0.loc = hnd.loc := hb
@@ -175,7 +175,7 @@ theorem confined_transport {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run :
           intro r c' h' shp hrp hev hbg
           obtain ⟨_, hs⟩ := reading_at (hev : (readRun (State.empty dom dR) [] run)[r]? = _)
           obtain ⟨cap0, shp0, hr0, hh⟩ := readStep_revoke_inv hs.symm
-          have hin := revoked_mem_of_reading hres hle hrp hr0
+          have hin := revoked_mem_of_reading (dom := dom) (dR := dR) hres hle hrp hr0
           obtain ⟨hb, hg2⟩ := hbg
           rw [hh] at hb hg2
           have hl : cap0.loc = hnd.loc := hb
@@ -215,7 +215,7 @@ theorem confined_transport {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run :
               by_contra hne
               rw [hgenU] at he
               rw [← hgenNow] at he2
-              exact (reading_runtime hR.origin hg).freshGen a a2 _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+              exact (reading_runtime hR.origin hg).freshGen a a2 _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
                 (fun h : a = a2 => hne h.symm) he he2
             subst haa
             have hly : cellU.layout = cellNow.layout := by
@@ -348,7 +348,7 @@ theorem confined_transport {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run :
             by_contra hne
             rw [hgenU] at he
             rw [← hgenNow] at he2
-            exact (reading_runtime hR.origin hg).freshGen a a2 _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+            exact (reading_runtime hR.origin hg).freshGen a a2 _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
               (fun h : a = a2 => hne h.symm) he he2
           subst haa
           have hly : cellU.layout = cellNow.layout := by
