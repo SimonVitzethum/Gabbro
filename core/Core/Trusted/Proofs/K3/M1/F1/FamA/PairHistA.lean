@@ -442,7 +442,7 @@ theorem f1_empty_of_complete : ∀ {decl : Decl} {n : Nat} {x : Execution} {evsy
     esy = isy.map (fun i => ((x.event i).map Ev.untimed).getD .crash) → esy = [] := by
   intro decl n x evsy isy esy hout hcompl hmem hforms hnoend hxev hesy
   by_contra hne
-  obtain ⟨i, hi⟩ : ∃ i shp, i ∈ isy := by
+  obtain ⟨i, hi⟩ : ∃ i, i ∈ isy := by
     cases isy with
     | nil =>
       rw [List.map_nil] at hesy
@@ -456,9 +456,9 @@ theorem f1_empty_of_complete : ∀ {decl : Decl} {n : Nat} {x : Execution} {evsy
       cases h1.1
   have hcomplete := hcompl 0 (hout 0) ⟨i, e, hev, hctx0, hof⟩
   rcases hcomplete with ⟨i2, hi2⟩
-  rcases hi2 with h2 | ⟨c0, hs, h2⟩
+  rcases hi2 with ⟨shp, h2⟩ | ⟨c0, hs, shp, h2⟩
   · have hmem2 : Ev.endCtx 0 shp ∈ evsy := hxev i2 _ h2
-    exact hnoend _ hmem2 0 rfl
+    exact hnoend _ hmem2 0 shp rfl
   · have hmem2 : Ev.preempt c0 0 hs shp ∈ evsy := hxev i2 _ h2
     rcases hforms _ hmem2 with h | ⟨d, h⟩ | ⟨cell, w, h⟩ | ⟨m, h, -, -⟩ | h |
       ⟨l, h⟩ | ⟨pc, nn, cell, w, sc, ds, h⟩ | ⟨cell, w, h⟩ <;> cases h
