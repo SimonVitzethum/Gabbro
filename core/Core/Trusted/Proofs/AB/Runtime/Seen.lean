@@ -238,10 +238,11 @@ theorem reading_readsFrom {decl : Decl} {hw : Hw} {dom' : Ctx → Domain} {run :
           cases hw2 : (readRun (State.empty dom' dR) [] (run.take j))[w]? with
           | none => rw [hw2] at hpred; cases hpred
           | some e2 =>
-            rw [hw2] at hpred
+            simp only [hw2] at hpred
             cases e2 with
             | devWrite hh ee =>
-              obtain ⟨⟨hw1, hw2⟩, -, -⟩ := Bool.and_eq_true.mp hpred
+              rw [Bool.and_eq_true, Bool.and_eq_true, Bool.and_eq_true] at hpred
+              obtain ⟨⟨hw1, hw2⟩, -, -⟩ := hpred
               refine Or.inr (Or.inr (Or.inr ⟨ev.loc, w, hh, ee, hx, rfl,
                 (hpre w (hlt.trans hil)).trans hw2, hw1, decide_eq_true_eq.mp hw2, hlt, hij, hnot,
                 fun hrd => ?_⟩))
