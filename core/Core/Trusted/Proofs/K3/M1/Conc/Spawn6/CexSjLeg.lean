@@ -102,7 +102,7 @@ theorem sjCex_execsB {M : CodeModel} (hE : M.elaborate = elaborateText) {hw : Hw
     · by_cases hc1 : c = 1
       · subst hc1
         exact ⟨[(6, .endCtx 1 0), (8, .tick 1 1 false), (10, .touch 1 0 0)], sjCex_eventsOf_one,
-          fun _ => ⟨sjCex_thread1 hE hdur htouch tcell, fun _ => hspawn1, hpre1, hpre21⟩,
+          fun _ => ⟨sjCex_thread1 hE hdur htouch (fun d _ => tcell d), fun _ => hspawn1, hpre1, hpre21⟩,
           fun ht => absurd ht (by rw [hout 1]; exact Bool.false_ne_true)⟩
       · have hpreC : ∀ j c₀ hs shp, xSjCex.event j = some (.preempt c₀ c hs shp) →
             ∀ p ∈ ([] : List (Nat × Ev)), j < p.1 →

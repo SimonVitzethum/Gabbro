@@ -58,8 +58,8 @@ theorem domainAt_zero_of_forms {x : Execution} {k : Ctx}
     (c : Ctx) (i : Nat) :
     x.DomainAt c i 0 := by
   refine Or.inr ⟨?_, ?_⟩
-  · intro s d' _ hsw'
-    exact absurd hsw' (hsw s c d')
+  · intro s d' shp _ hsw'
+    exact absurd hsw' (hsw s c d' shp)
   · by_cases hc' : c = k
     · classical
       by_cases hex : ∃ s c₀, x.event s = some (.spawn c₀ c 0) ∧ Hb x s i
@@ -106,8 +106,8 @@ theorem domainAt_eq_zero_of_forms {x : Execution} {k : Ctx}
     (hspawn : ∀ i c₀ c' d, x.event i = some (.spawn c₀ c' d) → c' = k ∧ d = 0)
     (hdom : ∀ c, x.domain0 c = 0)
     {c : Ctx} {i dm : Nat} (hDm : x.DomainAt c i dm) : dm = 0 := by
-  rcases hDm with ⟨s, _, hs, -, -⟩ | ⟨-, hstart⟩
-  · exact absurd hs (hsw s c dm)
+  rcases hDm with ⟨s, shp, -, hs, -, -⟩ | ⟨-, hstart⟩
+  · exact absurd hs (hsw s c dm shp)
   · rcases hstart with ⟨s, c0, hs, -, -⟩ | ⟨-, hd0⟩
     · exact (hspawn s c0 c dm hs).2
     · exact hd0.symm.trans (hdom c)
@@ -122,7 +122,7 @@ theorem runtime_ofList_clean {L : List Ev} {dom : Ctx → Nat} {dur : Option (Na
       (∀ c l r, e ≠ .lockAcquire c l r) ∧
       (∀ c l, e ≠ .lockWait c l))
     (hjoin : ∀ (j : Nat) (c c' : Ctx), L[j]? = some (Ev.join c c') →
-      ∃ e : Nat shp, (L[e]? = some (Ev.endCtx c' shp) ∨ ∃ c₀ hs shp, L[e]? = some (Ev.preempt c₀ c' hs shp)) ∧
+      ∃ e shp : Nat, (L[e]? = some (Ev.endCtx c' shp) ∨ ∃ c₀ hs shp, L[e]? = some (Ev.preempt c₀ c' hs shp)) ∧
         e < j ∧ ∀ k : Nat, e < k → k < j → L[k]? ≠ some Ev.crash) :
     Runtime (Execution.ofList L dom dur) := by
   have hwf := ofList_wellFormed_any (evs := L) (dom := dom) (dur := dur)
