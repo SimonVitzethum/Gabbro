@@ -251,7 +251,6 @@ def Step.apply (s : State) : Step → State
         durRegion := snap.durRegion
         shapeLab := snap.shapeLab
         archElapsed := snap.archElapsed
-        devCache := snap.devCache
         devPending := snap.devPending }
 
 /-- A run is a list of steps. -/
