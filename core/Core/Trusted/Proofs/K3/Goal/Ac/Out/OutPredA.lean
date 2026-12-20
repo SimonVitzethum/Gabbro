@@ -30,11 +30,17 @@ def OutStepPred (hw : Hw) (s : State) (r : Step) : Prop :=
        cell.layout (ev.loc - via.loc) = some (ev.ty, ev.width) ∧
        (ev.kind.writes = true → cell.exec = false) ∧
        0 < ev.width ∧ ev.loc - via.loc + ev.width ≤ cell.size
+   | .devWrite _ via ev => ∃ cell, s.cells via.loc = some cell ∧ via.loc ≤ ev.loc ∧
+       cell.layout (ev.loc - via.loc) = some (ev.ty, ev.width) ∧
+       (ev.kind.writes = true → cell.exec = false) ∧
+       0 < ev.width ∧ ev.loc - via.loc + ev.width ≤ cell.size
    | .free _ via _ _ => via.write = true
    | .erase _ via => via.write = true
    | _ => True) ∧
-  (match r with
+   (match r with
    | .access _ via ev _ _ => ev.kind.writes = true →
+       Flows ev.label (cellLabel s via)
+   | .devWrite _ via ev => ev.kind.writes = true →
        Flows ev.label (cellLabel s via)
    | _ => True) ∧
   (match r with
