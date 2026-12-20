@@ -47,6 +47,7 @@ def replacesAt (base : Nat) : Ev → Bool
   | .allocFresh _ b _ _ _ _ _ _ _ _ _ _ => decide (b = base)
   | .free _ h _ _ => decide (h.base = base)
   | .crash => true
+  | .crashWarm => true
   | _ => false
 
 /-- Every write stores data whose label flows into the label of its cell: zero, or a label below that of every
@@ -136,6 +137,9 @@ theorem cellsAt_alloc_current {j : Nat} {base size gen : Nat}
         | crash =>
           simp only [replacesAt] at hrep
           cases hrep
+        | crashWarm =>
+          simp only [replacesAt] at hrep
+          cases hrep
         | _ =>
           refine ⟨st, ?_, hst⟩
           show Execution.cellsStep (evs[i]?) _ base = _
@@ -209,6 +213,9 @@ theorem cellsAt_allocFresh_current {j : Nat} {base size gen : Nat}
         | crash =>
           simp only [replacesAt] at hrep
           cases hrep
+        | crashWarm =>
+          simp only [replacesAt] at hrep
+          cases hrep
         | _ =>
           refine ⟨st, ?_, hst⟩
           show Execution.cellsStep (evs[i]?) _ base = _
@@ -259,7 +266,6 @@ theorem storesWithinLabel_of (h : writesFit evs = true) : StoresWithinLabel (Exe
         obtain ⟨st, hcells, hst⟩ := cellsAt_alloc_current (j := j) (base := hh.base) (size := size)
           (gen := hh.gen) hja hji hbad
         rcases hcl with ⟨n, size', owner, kind', purpose, st', hcr, hcells',
-        rcases hcl with ⟨n, size', owner, kind', purpose, st', -, ⟨c', dur', ly', _, hn⟩, hcells',
           hst'⟩ | ⟨hnone, hlb⟩
         · rcases hcr with ⟨c', dur', ly', _, hn⟩ | ⟨c', dur', ly', _, cv, hn⟩ <;>
             (have hthis := List.all_eq_true.mp hall _ (mem_of_event hn)
@@ -292,7 +298,6 @@ theorem storesWithinLabel_of (h : writesFit evs = true) : StoresWithinLabel (Exe
              exact hthis)
         · exfalso
           exact hnone j size owner l kind purpose st ⟨Or.inr ⟨c, dur, ly, shp, content, hja⟩, hcells, hst⟩
-          exact hnone j size owner l kind purpose st ⟨hji, ⟨c, dur, ly, shp, hja⟩, hcells, hst⟩
       | _ => cases hallocOf
   · intro i hh e he hw lb hcl
     have hi : evs[i]? = some (.devWrite hh e) := he
