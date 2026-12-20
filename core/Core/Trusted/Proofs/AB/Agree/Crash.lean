@@ -91,14 +91,19 @@ theorem cover_iff {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR
 /-- An undeclared write B reads is the undeclared-write step of A. -/
 theorem run_undWrite_of {dom : Ctx → Domain} {run : Run} {k l v : Nat}
     (he : (readX dom dR run).event k = some (.undWrite l v)) : run[k]? = some (.undWrite l v) := by
-  have hk : k < (readRun (State.empty dom dR) [] run).length := (List.getElem?_eq_some_iff.mp he).1
-  have hs := reading_at (he : (readRun (State.empty dom dR) [] run)[k]? = _)
-  rw [List.getElem?_eq_getElem hk]
-  revert hs
-  generalize run[k] = st
-  intro hs
-  cases st <;> cases hs
-  rfl
+  obtain ⟨hk, hread⟩ := reading_at (he : (readRun (State.empty dom dR) [] run)[k]? = _)
+  cases hst : run[k] with
+  | undWrite l'' v'' =>
+    rw [hst] at hread
+    dsimp only [readStep] at hread
+    injection hread with h1 h2
+    subst h1
+    subst h2
+    exact List.getElem?_eq_some_iff.mpr ⟨hk, hst⟩
+  | _ =>
+    rw [hst] at hread
+    dsimp only [readStep] at hread
+    cases hread
 
 /-- An update B reads is an update of the same step of A. -/
 theorem updates_BA {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR : RunOk decl hw dom dR run)
