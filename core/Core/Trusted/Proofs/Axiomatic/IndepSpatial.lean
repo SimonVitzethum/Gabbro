@@ -368,15 +368,6 @@ theorem xSpatial_rest :
           rcases xSpatial_mem_cases he with rfl | rfl | rfl <;> exact le_rfl)
       (by show (0:ℕ) ≤ 8; omega)
 
-  · refine ⟨fun i c d' hi => ?_, fun i c d' hi => ?_⟩
-    all_goals
-      have hc := xSpatial_cases i _ hi
-      rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
-  · exact ofList_budgetsMet _ 0 8
-      (by intro e he
-          rcases xSpatial_mem_cases he with rfl | rfl | rfl <;> exact le_rfl)
-      (by show (0:ℕ) ≤ 8; omega)
-
 /-- The spatial run violates spatial safety: the write goes through a handle without the write right. -/
 theorem xSpatial_viol : ¬ Spatial xSpatial := by
   intro h

@@ -179,21 +179,6 @@ theorem xWfBad_rest : Spatial xWfBad ∧ Temporal xWfBad ∧ Disjoint xWfBad ∧
     rw [hzero]
     exact Nat.zero_le b
 
-  · refine ⟨fun i c d' hi => ?_, fun i c d' hi => ?_⟩
-    all_goals
-      rw [xWfBad_event] at hi
-      cases hi
-  · intro d b hb is hnodup _ hall
-    have hzero : (is.filterMap fun i => (xWfBad.event i).map Ev.archDuration).sum = 0 := by
-      rw [List.sum_eq_zero_iff_forall_eq_nat]
-      intro x hx
-      obtain ⟨i, hi, hxi⟩ := List.mem_filterMap.mp hx
-      rw [xWfBad_event] at hxi
-      simp only [Option.map_none] at hxi
-      cases hxi
-    rw [hzero]
-    exact Nat.zero_le b
-
 /-- The ill-formed run violates well-formedness: its program order is reflexive. -/
 theorem xWfBad_viol : ¬ xWfBad.WellFormed := by
   intro h
