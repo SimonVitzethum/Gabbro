@@ -276,7 +276,16 @@ theorem rowsOf_inout {M : CodeModel} (hE : M.elaborate = elaborateText)
         obtain ⟨ch, q, side, ts, rfl⟩ := hd d List.mem_cons_self
         simp only [List.any_cons, Bool.false_or]
         exact ih (fun d hd' => hd d (List.mem_cons_of_mem _ hd'))
-    simp only [key ds hsess, key2 ds hsess, List.nil_append, ↓reduceIte]
+    show (ds.filterMap (fun d => match d with
+          | .row i => some i
+          | .constTime n => some (32 * n + 6)
+          | _ => none) ++ [29] ++
+        if ds.any (fun d => match d with
+          | .device .. => true
+          | .outside .. => true
+          | _ => false) = true then [30] else []) = [29]
+    rw [key ds hsess, key2 ds hsess]
+    rfl
   simp only [CodeModel.rowsOf, hrowstext]
 
 /-- Rows `7` and `3` selected by an ask-once text hold only of fault-free hardware. -/
