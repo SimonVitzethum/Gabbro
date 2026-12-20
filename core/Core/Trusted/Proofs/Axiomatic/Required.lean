@@ -29,22 +29,30 @@ theorem required_ofList (evs : List Ev) (dom0 : Ref.Ctx → Nat) (h : (evs.all f
 /-- The event is a crash. -/
 def Ev.isCrash : Ev → Bool
   | .crash => true
+  | .crashWarm => true
   | _ => false
 
 /-- An event list without a crash is crash consistent. -/
 theorem crash_ofList {r : (Nat → Nat) → Bool} (evs : List Ev) (dom0 : Ref.Ctx → Nat) (h : (evs.all fun e => !e.isCrash) = true) :
     CrashConsistent (Execution.ofList evs dom0 dur0) r := by
   intro i hi
-  have hmem : Ev.crash ∈ evs := List.mem_of_getElem? hi
-  have hall := List.all_eq_true.mp h _ hmem
-  cases hall
+  rcases hi with hi | hi
+  · have hmem : Ev.crash ∈ evs := List.mem_of_getElem? hi
+    have hall := List.all_eq_true.mp h _ hmem
+    cases hall
+  · have hmem : Ev.crashWarm ∈ evs := List.mem_of_getElem? hi
+    have hall := List.all_eq_true.mp h _ hmem
+    cases hall
 
 /-- In an event list without a crash no crash lies between two events. -/
 theorem noCrashBetween_ofList {evs : List Ev} {dom0 : Ref.Ctx → Nat} (h : (evs.all fun e => !e.isCrash) = true)
     {a b : Nat} : ¬ (Execution.ofList evs dom0 dur0).CrashBetween a b := by
   rintro ⟨k, hk, _, _⟩
-  have hall := List.all_eq_true.mp h _ (List.mem_of_getElem? hk)
-  cases hall
+  rcases hk with hk | hk
+  · have hall := List.all_eq_true.mp h _ (List.mem_of_getElem? hk)
+    cases hall
+  · have hall := List.all_eq_true.mp h _ (List.mem_of_getElem? hk)
+    cases hall
 
 /-- The event acquires a lock. -/
 def Ev.isAcquire : Ev → Bool
