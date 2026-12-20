@@ -20,7 +20,7 @@ variable {dR : Option (Nat × Nat)}
 /-- The step makes the context `c` lose the handle `cap` from its list. -/
 def LosesStep (r : Step) (c : Ctx) (cap : Cap) : Prop :=
   (∃ d shp, r = .free c cap d shp) ∨ (∃ d a shp, r = .grant c d cap a shp ∧ d ≠ c) ∨ (∃ shp, r = .quarantine c cap shp) ∨
-    (∃ shp, r = .protect c cap shp) ∨ (∃ shp, r = .revoke c cap shp) ∨ (∃ shp, r = .endCtx c shp) ∨ r = .crash ∨ (∃ c₀ shp, r = .preempt c₀ c shp) ∨
+    (∃ via shp, r = .protect c via shp ∧ cap.loc = via.loc ∧ cap.gen = via.gen) ∨ (∃ shp, r = .revoke c cap shp) ∨ (∃ shp, r = .endCtx c shp) ∨ r = .crash ∨ (∃ c₀ shp, r = .preempt c₀ c shp) ∨
     ∃ d shp, r = .switchDomain c d shp
 
 /-- A step keeps a handle in a context's list unless it makes the context lose it. -/
@@ -56,7 +56,7 @@ theorem apply_held_keep (s : State) (r : Step) {c : Ctx} {cap : Cap} (hc : cap �
           exact Or.inr (Or.inr (Or.inl ⟨d', a, shp', rfl, fun e => hd e.symm⟩))
         · exact Or.inl (List.mem_filter.mpr ⟨hc, decide_eq_true hv⟩)
       · exact Or.inl hc
-  | quarantine c' via =>
+  | quarantine c' via shp =>
     show cap ∈ (if c = c' then _ else s.held c) ∨ _
     split
     · next h =>
@@ -71,12 +71,11 @@ theorem apply_held_keep (s : State) (r : Step) {c : Ctx} {cap : Cap} (hc : cap �
     split
     · next h =>
       subst h
-      by_cases hv : cap = via
-      · subst hv
-        exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨shp, rfl⟩))))
+      by_cases hv : cap.loc = via.loc ∧ cap.gen = via.gen
+      · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨via, shp, rfl, hv⟩))))
       · exact Or.inl (List.mem_map.mpr ⟨cap, hc, if_neg hv⟩)
     · exact Or.inl hc
-  | revoke c' via =>
+  | revoke c' via shp =>
     show cap ∈ (if c = c' then _ else s.held c) ∨ _
     split
     · next h =>
@@ -86,14 +85,14 @@ theorem apply_held_keep (s : State) (r : Step) {c : Ctx} {cap : Cap} (hc : cap �
         exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨_, rfl⟩)))))
       · exact Or.inl (List.mem_filter.mpr ⟨hc, decide_eq_true hv⟩)
     · exact Or.inl hc
-  | endCtx c' =>
+  | endCtx c' shp =>
     show cap ∈ (if c = c' then _ else s.held c) ∨ _
     split
     · next h =>
       subst h
       exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨_, rfl⟩))))))
     · exact Or.inl hc
-  | share c' d' cap' =>
+  | share c' d' cap' shp' =>
     left
     show cap ∈ (if c = d' then _ else s.held c)
     split
@@ -124,11 +123,11 @@ theorem apply_held_keep (s : State) (r : Step) {c : Ctx} {cap : Cap} (hc : cap �
 theorem loses_read {dom : Ctx → Domain} {run : Run} {k : Nat} {c : Ctx} {cap : Cap} (hk : k < run.length)
     (h : LosesStep run[k] c cap) : (readX dom dR run).Loses c (toHandle cap) k := by
   have hr : run[k]? = some run[k] := List.getElem?_eq_getElem hk
-  rcases h with ⟨d, shp, he⟩ | ⟨d, a, shp, he, _⟩ | ⟨_shp, he⟩ | ⟨_shp, he⟩ | ⟨_shp, he⟩ | ⟨_shp, he⟩ | he | ⟨c₀, _shp, he⟩ | ⟨d, _shp, he⟩ <;> rw [he] at hr
+  rcases h with ⟨d, shp, he⟩ | ⟨d, a, shp, he, _⟩ | ⟨_shp, he⟩ | ⟨via, _shp, he, hloc, hgen⟩ | ⟨_shp, he⟩ | ⟨_shp, he⟩ | he | ⟨c₀, _shp, he⟩ | ⟨d, _shp, he⟩ <;> rw [he] at hr
   · exact Or.inr (Or.inl ⟨d, shp, ev_of_run hr⟩)
   · exact Or.inl ⟨d, _, _, ev_of_run hr⟩
   · exact Or.inr (Or.inr (Or.inl ⟨_, ev_of_run hr⟩))
-  · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨_, ev_of_run hr⟩))))
+  · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨toHandle via, _, ev_of_run hr, hloc.symm, hgen.symm⟩))))
   · exact Or.inr (Or.inr (Or.inr (Or.inl ⟨_, ev_of_run hr⟩)))
   · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨_, ev_of_run hr⟩)))))
   · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl (ev_of_run hr)))))))
@@ -239,7 +238,7 @@ theorem holds_to_held {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
     · rw [Option.some.inj hrs]
       show _ ∈ (if c = c then _ else _)
       rw [if_pos rfl]
-      exact List.mem_map.mpr ⟨via, hv, if_pos rfl⟩
+      exact List.mem_map.mpr ⟨via, hv, if_pos ⟨rfl, rfl⟩⟩
   · obtain ⟨_, hst⟩ := reading_at (hes : (readRun (State.empty dom dR) [] run)[s]? = _)
     obtain ⟨hrr, hhs⟩ := readStep_preempt_inv hst.symm
     rw [hhs] at hm3

@@ -3,14 +3,9 @@ module
 public import Core.Trusted.Platform.S.Prob
 
 /-
-  The statements about S that concern devices, faults and systems of programs. A device is part of the host on
-  S: it reads and writes the windows the program opens to it (`OutsideKeeps`), and every system call the code
-  makes is one the contract classifies (an input, an output, a mapping of memory, a window opened or closed,
-  a spawn or an exit).
-  Faults the program declares masked are masked: a run with faults in at most the declared number of words
-  (eight bytes, as A and B count a fault) has a fault-free run in which every context received and sent the
-  same: exactly that when it detected no fault, at least that up to the point at which it detected a fault
-  after one came when it detected one. Programs linked by sessions
+  A device is part of the host on S (`OutsideKeeps` below), and every system call the code makes is one
+  the contract classifies (an input, output, mapping, window, spawn or exit).
+  Faults the program declares masked are masked (`FaultsMasked` below). Programs linked by sessions
   they declare dually, each on its own S under the operating system that carries the links (in order,
   exactly once and uncorrupted only where the receiving program's hardware carries the authentic-link
   row, `authenticLink`), keep their sessions (the messages over a link walk it where both ends carry
@@ -58,7 +53,8 @@ def exchanges (img : SImage) (tr : STrace) (c : Nat) : List (Bool × Nat × Nat 
     trace exchanged with the outside, the memory sent with an output included, every stop call that signals
     a started, not yet ended thread not already under a pending stop (the first such signal per
     victim; a repeated stop of an already signalled thread is coalesced, as in `callState`),
-    emitted at the call (as `Goal.aExchangesAll`: an input on channel `2` naming the context forced out; the later `stopNow` that stands the victim still
+    emitted at the call (as `Goal.aExchangesAll`: an input on channel `2` naming the context forced
+    out; the later `stopNow` that stands the victim still
     emits nothing, a machine-internal step with no A counterpart). Threads attributed to no
     context (`ctxOf` none) and victims attributed to none drop out of the exchange list, as
     `SRealises` states for unattributed threads (`CtxKnown` excludes them for accepted programs),

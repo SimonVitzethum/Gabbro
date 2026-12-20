@@ -22,7 +22,8 @@ namespace Gabbro.Core.Axiomatic
 open Gabbro.Core.Ref
 
 /-- `y` extends `x`: it has the events of `x` at the same indices, with the same program order, hand-overs
-    and starting domains among them, and possibly more events after them. -/
+    and starting domains among them, and possibly more events after them. (The start image is not an
+    `Extends` component: a leg's execution set pins it, as `execsBFrom` pins `img0`/`ua0`.) -/
 def Execution.Extends (x y : Execution) : Prop :=
   x.size ≤ y.size ∧ y.domain0 = x.domain0 ∧ (∀ i, i < x.size → y.event i = x.event i) ∧
     ∀ i j, i < x.size → j < x.size → (y.po i j ↔ x.po i j) ∧ (y.handoff i j ↔ x.handoff i j)

@@ -19,7 +19,10 @@ public import Core.Trusted.Code
   contents a context starts with are likewise free in value at the top label
   (`AdmissibleCtl`: at its entry address, number and handle registers holding any word or handle
   below `2 ^ 64`, no answer taken); a program that reads a register before writing it reads
-  loader-chosen contents at that label. `State.at dom dur img` is the start at the declared domains and
+  loader-chosen contents at that label. No register is handed over at a declared public label:
+  there is no text form or catalogue row for a public entry parameter, so a boot argument must
+  arrive by a declared answer or by memory under declared labels.
+  `State.at dom dur img` is the start at the declared domains and
   region with durable contents `img`; `AdmissibleStart s` is exactly `s = State.at s.dom
   s.durRegion s.durable` (`admissibleStart_iff` in the proofs), and the empty start `State.empty`
   is the one with zero contents, so the predicate is satisfiable at every declaration and not
@@ -27,9 +30,13 @@ public import Core.Trusted.Code
   `State.empty` of the text's declared domains and durable region by definition (`Goal.Legs2`), and
   the goal quantifies its A legs over every admissible start at the text's declared domains and
   region (`GabbroGoal`), so the empty start is one legal start among them, not the only one. That
-  the image a start runs is intact is not part of this predicate: it is the platform assumption the
-  goal makes (`Hw.imageIntact` in `Platform.Hardware`, row 18), listed with the named assumptions
-  in `Goal.Legs`. A loader is judged independently of its own success: `LoaderOk` (the empty start
+  the image a start runs is the elaborated image, delivered exactly and kept intact afterwards, is not
+  part of this predicate and is not bound by `LoaderOkFree` (which judges only the state handed over):
+  it is the platform duty the goal names (`Hw.imageIntact` in `Platform.Hardware`, row 18 — RX/W^X
+  pages, IOMMU protection of the image region, ECC over code and metadata, the loader delivering exactly
+  the elaborated image), selected by every accepted text and listed with the named assumptions in
+  `Goal.Legs`; the machines fetch from the code table, separate from the data memory, in every run. A
+  loader is judged independently of its own success: `LoaderOk` (the empty start
   at zero contents) and `LoaderOkFree` (every declared start, durable contents and all, delivered
   as `State.at` of exactly those contents) state what a loading function owes for the reference
   state; `LoaderOkFreeCtl` judges a loader handing over state and entry controls together, and
@@ -65,20 +72,6 @@ def State.at (dom : Ctx → Domain) (dur : Option (Nat × Nat)) (img : Loc → N
   { State.empty dom dur with
     durable := fun l => if (State.empty dom dur).inDurable l then img l else 0,
     word := fun l => if (State.empty dom dur).inDurable l then img l else 0 }
-
-/-- The loader row of the catalogue: a loading function from a boot input (the declared
-    domains and durable region) to a start, or failure, that drops no legal boot input —
-    every declared start is delivered as the empty start at exactly its declared domains and
-    durable region. The quantification is over all typed boot inputs; the text-declared ones
-    (the `Decl.TextWords` readers) are among them. The skeleton's boot input is only
-    (domains, durable region): start assignment and initial outside state (PERFECT-MODEL §2)
-    enter with the `E`/`H` parameters. -/
-def LoaderOk (load : (Ctx → Domain) → Option (Nat × Nat) → Option State) : Prop :=
-  ∀ dom dur, load dom dur = some (State.empty dom dur)
-
-/-- The loader that hands the declared start over unchanged. -/
-def canonicalLoader (dom : Ctx → Domain) (dur : Option (Nat × Nat)) : Option State :=
-  some (State.empty dom dur)
 
 /-- The free loader row: a loading function from a boot input (the declared domains, the declared
     durable region and the durable contents found there) to a start, or failure, that drops no

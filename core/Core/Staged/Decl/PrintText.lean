@@ -1,6 +1,6 @@
 module
 
-public import Core.Trusted.Decl.Print
+public import Core.Staged.Decl.Print
 
 @[expose] public section
 
@@ -16,6 +16,7 @@ namespace Gabbro.Core.Ref
   references are exempted from the decision audit as definitional unfolding machinery in
   `Waechter/Dependencies`), the newline split gives the printed lines, and each printed line
   parses back to its form (`elaborateText_printText_instr`).
+  Staged: this module enters the trusted base with the round trip leg, when a goal leg reads it.
 -/
 
 /-- The separator predicate of the word split in `parseLine`. -/
@@ -37,7 +38,7 @@ def StmtTextOk (s : Stmt) : Prop :=
 
 /-- One step of the fold behind `splitChars`, named so the lemmas in `Proofs/Decl/PrintTextTheorems` rewrite at one
 shape. -/
-def splitStep (sep : Char → Bool) (ch : Char) (acc : List (List Char)) : List (List Char) :=
+def splitAcc (sep : Char → Bool) (ch : Char) (acc : List (List Char)) : List (List Char) :=
   if sep ch then [] :: acc else
     match acc with
     | [] => [[ch]]

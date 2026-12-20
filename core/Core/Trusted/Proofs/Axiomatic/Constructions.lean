@@ -1,6 +1,6 @@
 module
 
-public import Core.Trusted.Axiomatic
+public import Core.Staged.Axiomatic
 
 /-
   Small executions of machine B used to show that its guarantees are not decoration. The empty execution

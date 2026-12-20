@@ -28,225 +28,112 @@ public import Core.Trusted.Runs.OnS
 public import Core.Trusted.Axiomatic.FlowB
 
 /-
-  The goal over the trusted base. The model is the language: the code each program text elaborates to and
-  the checker, both computable functions of the text (the guard refuses a goal theorem over a model that is
-  not computed). The declarations, starting domains, releases and selected rows of the catalogue are read
-  from the program text by the trusted base (`Decl.Text`), and every accepted program declares only in the
-  listed forms. The text also fixes what the outside cannot choose: the label of every answer, the durable region
-  (a crash ends every cell and handle in A, B and S; the durable cell created again by the same domain, of the
-  same kind and with a label the old one flows into, keeps its contents), the code each context begins with
-  on S (`declare entry C L`) and the
-  domain changes the program may make (a switch clears every register). The language runs on both base machines itself:
-  machine A executes the code operationally,
-  machine B executes the same code as a set of event graphs, without A. Every leg is stated twice, once
-  over A and once over B, so that an error in either machine shows against the other. The goal says, for every accepted
-  program and every hardware choice the selected rows of the one catalogue (`catalogue`) admit: every run of A
-  satisfies every guarantee of A and releases only where it declares; every run of A, read event by event,
-  is an execution in B; every execution in B satisfies every guarantee of B, the declared memory limits,
-  the labels of stored data, the declared clauses, the clearance of outside parties, the confinement of
-  shares, the hold limits, the declared releases and typed memory; at every observer level, the runs of A and the
-  executions of B are noninterferent: what the outside parties up to that level see, and when they see it
-  (every domain delays every other unless time-partitioned), and what co-resident software probes of the
-  timing cells it shares, could have happened with every secret input zero, and over A and over B every
-  set of such observations is as likely whatever the secrets, under every scheduler and outside that decide
-  from what the observer sees; the program refines its ideal run, in which every private stretch of a
-  context runs as one indivisible unit, over A and over B (`IdealB`); on every infinite run of A on which hardware
-  and host are fair, every started context of the program that has not ended advances again (a synchronising
-  step, or waiting for the outside), unless the hardware or the host crashes the machine or it is forced out; every
-  execution of B in which a context of the program started in this start and has not ended extends without a
-  crash or a fault to one in which it takes a synchronising step, and on every fair chain of executions it
-  synchronises, waits for the outside or ends; a program whose
-  atomics are sequentially consistent and that reads no clock behaves in B as in A when the outside writes no
-  memory or the hardware is multi-copy atomic (sequential consistency); a program that reads no clock behaves the same
-  on every hardware choice
-  of the same confinement, hash, keyed hash, key store, crashes and kinds of faults (only durations and
-  transient behaviour differ), in A and in B (in B unless only the
-  new choice is multi-copy atomic, which every run of A is anyway); and a program that declares itself deterministic
-  takes the same course for the same answers and the same decisions of the memory provider (allocation
-  outcomes are inputs, as `InputAt` reads them), up to renaming the instances allocations receive, on hardware
-  whose registers do not fault, in A and in B (a fault of a register is no answer; a clock reading is an
-  answer like any other, so the declaration speaks of runs that read the same clock values); and under every
-  adversary valid under the field's policy (letting each answer to a declared random question arrive at
-  most once per ask and drawing its payload afresh at the declared weights only on hardware carrying
-  row 17, `freshRandom`; without the row the payload is the adversary's, every such adversary and
-  replaying or correlated sources included), every
-  declared bound on ending, on almost-sure ending and on the expected number of steps holds, and every
-  declared private source is differentially private with its declared factor against every adversary that
-  decides from its view, and no adversary that decides from its view guesses the
-  answer to a declared random question with more than its declared probability, over A (`Prob`) and over B
-  (`ProbB`); and every context of a
-  domain with a declared share advances within its share of rounds of a scheduler that is fair with a bound;
-  and accepted programs linked by sessions they declare dually, running together, keep every session
-  where both ends select row 20 (`authenticLink`) and never wait for each other in a cycle for ever on
-  fair system runs, over A (`Compose`) and over B (`ComposeB`); every effect of
-  a run comes from a site of the text that names it, over A (`Forms`) and over B (`Sites`); and a program that
-  declares how many faults of the memory it masks masks them, in A and in B. The observers of noninterference are the
-  outside parties and the program's domains up to the observer's level; noninterference says that whatever
-  they see of a run they see of a run with every secret zero. The code each program's rules produce on
-  machine S, an x86-64 subset independent of A and B, keeps every leg stated over S alone (`S.SGoal`) under
-  every operating system that keeps the host contract the text selects, and runs as meant: every run on S
-  exchanges with the outside, context by context and in one order, what some run of A does, and every run of
-  A is done so by some run on S. The model is not degenerate (`NonVacuous`): every leg over A, over B and
-  over S that a program can break, and each of the other legs, is broken by some refused program; every kind
-  of step and event occurs in a run of an accepted program; and the premise bundles of the conditional legs
-  hold for   accepted programs. The assumptions are the selected rows of the hardware catalogue — the host duties
-  named below (resident memory, no tracing, signals or handlers in a thread, no third party changing a
-  thread's registers, flags or instruction pointer, no counter exposed) are tier-3 named assumptions of the
-  platform outside the Lean statement, as PERFECT-MODEL §7 lists them, not conjuncts of `GabbroGoal` (for S also
-  that an x86-64 processor runs the instructions of S as S defines them, with x86-TSO and no transient
-  behaviour beyond `S.Transient` and `S.SState.sampleOf`; that the rows `hash` and `mac` of the target table
-  do what `S.SHw` says of them: a `mac` begins with `lfence`, writes no memory, leaves no key material and
-  clears every register outside S it uses; that the image is loaded below `2 ^ 32`, where no mapping of the
-  host lies;
-  that the instructions S does not observe take time independent of their data: S observes the address of
-  every access and of every transient one, every jump direction, every division's operands, the operands of
-  every unkeyed hash, the arguments of every system call (the payload of every output under a blind contract
-  aside, a declared release included only there) with the bytes the host reads for it and, under a contract
-  that is not blind, every other register and the flags of the caller, and, unless the rows
-  `dataIndependent` (which `hwOkS` ties to a fixed frequency and no value-following prefetch, row 5) and
-  `bufferSamplingOff` are both selected, every arithmetic and comparison operand, every value a register
-  move or `setcc` writes and every word a load, a store or a locked instruction moves, with
-  the words of its line; a device
-  the text declares acts as the program of its kind in the catalogue, `Platform.Devices`, which is part of its
-  row, and on S is part of the host, confined to the windows given to it where the row `confined` names it;
-  on S the rows `isolated`, `partitioned` and `timingFlush` count for nothing, since S shows every
-  observation live to a party sharing the core; without the rows `speculationFollowsCode` and
-  `bufferSamplingOff` a party sharing the core reads memory and registers itself, so a program that holds a
-  secret (an answer above the lowest label, a random or private question, a guessing bound or a key) selects
-  both: a key adds them itself, and for every other secret noninterference with time and the privacy and
-  guessing bounds hold on S only with them; the privacy bound on S speaks of everything an observer at every
-  level sees, the words threads load included, so a private answer reaches no word a thread loads before its
-  noise is added (a sum of private records in registers only); every question above the lowest label (a
-  secret, random or private answer) needs a blind contract on S, since otherwise the host's answer is seen;
-  and the host mitigates its own branch-target and return speculation on every entry,
-  as the row `speculationFollowsCode` states),
-  the selected host contract of the operating system (which also carries the links between linked programs
-  authentically where the receiving end selects row 20, and maps memory to outside parties only outside the
-  durable region of the program: the
-  host gives a device or itself no window onto the program's persistent memory; the host sees every system
-  call and keeps what the calls pass to it to itself, so it is no observer; it keeps the program's memory
-  resident and to itself outside calls too (no compression, merging of equal pages, swapping or dumping of it,
-  no access to it by another process, speculative too: no path of the host through a conditional branch, a
-  speculative race or code another process loads into it reaches the program's pages or saved registers
-  transiently, for example since they are absent from its direct map; the host's branch-target and return
-  speculation is the hardware half, which the row `speculationFollowsCode` covers, and without that row S
-  lets another process read them through it); it keeps the registers, the flags and the instruction pointer
-  it saves outside calls (on a preemption or an interrupt) to itself as it keeps memory (no tracing,
-  profiling or other architectural read of them by another party, such as `ptrace`, perf sampling or
-  `/proc`; transient reads stay with the row `speculationFollowsCode`) and exposes no energy, power or
-  current reading of the processor, its package or its memory to another party; no other party changes a
-  thread's registers, flags or instruction pointer or runs a handler in it; but an outside party may at any
-  instruction boundary stop a single thread while the others run (a `preempt` outside step, its handles and
-  locks passing as at a program preempt) only where row 22 (`noSignals`) does not hold: under row 22 the
-  host stops no single context of the program and lets no handler run in one, so no such step occurs there
-  (in A and in B alike); a signal that ends the whole program is a crash, `Hw.crashes`, that row 8
-  excludes, or is ignored; threads end by the exit and stop calls, a trap or a crash); that a host stops
-  a single thread without row 22 yet without handing its handles to the outside party is open work of
-  the model, not part of this contract; and its handling of a page takes time and leaves a
-  footprint that
-  depend on the page's address only; its time and its footprint in the
-  caches on a call depend only on the call's number, the ranges it reads and fills and the addresses it stores
-  to, its arguments and, under a contract that is not blind, every register of the caller (the host saves them
-  on entry; a blind host saves and handles them in time and footprint independent of their values), the
-  bytes it reads and,
-  of an input, the answer and the bytes it stores, which S shows
-  a co-resident party, but not on the payload of an output nor on the answer of an input under a contract that states a
-  blind path (`S.SysIO.blind`, contract
-  `1` of the catalogue), where it also answers an output alike whatever its payload in the arguments, at
-  the same view;
-  the host backs the durable region with storage whose contents at a start are free (whatever a previous
-  deployment, a disk from another system or loader boot data left there: no start reads zero there by
-  promise; a first allocation of the region zeroes its words (no earlier cell there keeps them),
-  and a program carrying a declared recovery invariant carries it for every such contents (a
-  sanitising step cannot precede a crash at the first step); outside the region a start
-  reads zero), and
-  between starts nothing but the program changes it, and the platform makes a line written back (a completed
-  flush, an eviction) durable at once — eight aligned bytes atomically on power failure only under row 11
-  (`persistAtomic`; without it a crash may tear an aligned word between its old and new halves, which a
-  `fault` step shows) (a store edited offline is no store of this contract);
-  a call keeps the registers and the flags the contract says it keeps (`S.SysIO.keeps`; the generic contract
-  keeps all but `rax`, `rcx` and `r11`, as Linux does on x86-64); a stop call completes before it
-  returns, and a revoke call closes its window before it returns zero; a fault of a division ends the program; a grant
-  or share of an outside party is ordered after
-  everything that party did before, as a host's mapping with its shootdown is), that every party reaching the
-  program's memory is one the text declares (an outside party or a device: the platform has no other bus
-  master that reaches it), that a crash ends every window the host gave an outside party (the platform resets its memory
-  protection and its devices with the program, and non-durable memory reads zero at every start, as a loader zeroes
-  recycled pages), that a fault of the processor hits data only (the
-  instruction pointer, the flags and the fetched code keep their values, `Hw.cpuFaults`), and on S that the
-  processor's registers do not fault where row 7 is selected (`hwOkS` ties row 7, `reliableCompute`, to
-  `SHw.cpuFaults = false` where the text selects it, and every accepted text does: on S every access and
-  every call goes through a register, so a fault there breaks memory safety against which no code defends;
-  lockstep cores or hardened logic), that a fault of memory never changes the
-  code and never changes the runtime's own bookkeeping either — which cells exist with which extent,
-  generation, kind and label, which handles a context holds, which locks are held, and the return addresses
-  of calls — only under row 18 (`imageIntact`, `Hw.imageIntact`, selected by every accepted text: the
-  platform keeps the image intact and keeps the bookkeeping in memory a fault does not reach, such as memory
-  with error correction, and no party outside, confined or not, reaches either; the model keeps the
-  bookkeeping outside of memory, so a memory fault hits only the data words of cells there, and on S the
-  image's bytes lie in memory at its addresses, which a fault or an outside write overwrites only without
-  the row), that no party observes the platform physically beyond what the machines show
-  (power
-  draw, electromagnetic emanation, probing of buses or memory, remanence of memory after power-off), that a
-  device the text declares
-  reaches memory only under the rows the text selects: a queued device write is visible to the processors
-  once drained, at once coherently only under row 13 (`dmaCoherent`), and behind a translation the device
-  cached it may still write through the stale translation after its window was revoked until the platform
-  flushes that cache, which it does only under row 21 (`iommuFlushOnRevoke`),
-  and the fairness of hardware and host (row 19, selected by every accepted text: `Hw.fair` with
-  `Hw.fairBound` on A and B, `Os.fairSched` with `Os.fairBound` under the selected contract on S; the
-  fields are the named assumption and no step reads them, and real runs are fair under it; the
-  progress legs quantify over fair runs themselves (`FairRun`/`Fair`) and the shares legs over runs
-  fair with every positive bound (no leg takes the named bound as its bound), and over fair system
-  runs (on A with buffer delivery as part of fairness; on B and S scheduler fairness, the delivery
-  duties in the stuck and extension clauses));
-  the outside is otherwise free in all three machines. The legs
-  treat the hardware's release functions as functions and nothing more: a declared release sends their value,
-  and the one cryptographic assumption is that a keyed hash the hardware computes (`Hw.mac`, the same on A, B
-  and S, where it is a row of the target table: the processor's key store or the host's key service) reveals nothing of
-  its data to the outside, whose keys the hardware generates and holds in its key
-  store (`Hw.keyOf`) out of reach of every program, access and system call, and each of which hashes one data
-  only (`CryptoHygiene`: an operation without a nonce is the one use of its key, so no released result is
-  compared against another); a wrap (`wrap`, a row of the target table as well) puts the key under another
-  key into its destination, and that the wrapped key reveals nothing of either key is an instantiation
-  duty of the platform (named with `PlatformOk`), not a predicate on `Hw`: A and B leave the destination's words as they
-  are, as if the wrapped key were a value
-  independent of the key (a modelling choice, not part of the assumption: A and B leave the destination's
-  words as they are, and no wrap goes into the durable range, so the hygiene legs forbid reading or
-  read-modifying the destination's words back, or comparing such a word against a different word,
-  before a write to them intervenes (a comparison of a destination word against itself reads the same
-  word twice and is excepted), and the divergence stays unobservable). An unkeyed hash releases
-  nothing (a dictionary would invert it). No injectivity of `Hw.hash` or `Hw.mac` is assumed (`CryptoOk`
-  carries none): a digest in a register is truncated to a word, so distinct data collide there, and that no
-  one finds a second word with the hash of a given one is no part of the statement — a unit that installs only
-  what hashes to a fused digest (the microcode unit) carries a collision as a possible event, excluded only
-  by a declared probabilistic bound, never by `CryptoOk`. A keyed operation
-  (`mac`, `crypto`, `wrap`) takes time and leaves a footprint independent of the value of its key (the
-  hardware's durations see no key). The key store is
-  volatile, so every key, the attestation key of a measurement unit included, is fresh at every start; that a
-  verifier learns the attestation key of each start (as a TPM certifies a fresh attestation key under its
-  persistent endorsement key, which no program reaches and which certifies only keys) is assumed of the
-  platform that declares such a unit. A crash closes every channel to the outside, so a peer begins a new
-  session with the restarted program (the protocol legs walk each start anew). A microcode update a unit installs during
-  a run changes no row: the
-  selected rows hold of the hardware before and after every update. The source that answers a declared random question
-  (an entropy device
-  of the catalogue or the host's random service, under the host contract) is fresh only under row 17
-  (`Hw.freshRandom` on A and B, the actual field `Os.freshRandom` on S, tied to the selected contract
-  one-sidedly by `OsOk.freshRandom`: selection forces the field, the field may be set without
-  selection): under the field it draws each answer anew, independent
-  of every earlier draw and of everything the outside chooses, answers each ask at most once (no second
-  answer to an ask arrives; on S the ask is the call step itself, clause `OnceS`), and a blind
-  adversary's decisions do not depend on the draw's value (`BlindF`/`PickMatch` compare picks without
-  random payloads, the view nulls them). The weights the text declares
-  for the question are the semantics of the `random` question, not of the device or the host: the draw
-  replaces the answer's payload with a fresh draw at those weights only under the row (`expOfF` on A,
-  `probBF` on B, `probSF` on S). Every accepted text that declares a random question or a guessing bound
-  selects row 17 (`GabbroGoal`), so the probabilistic legs (bounds on ending, on expected steps and on
-  guessing, over A, B and S) rest on the selected row there, as noninterference rests on the host keeping
-  answers to itself; without the row they quantify over every valid adversary's payloads, replaying and
-  correlated ones included (the bounds on ending, expected steps and privacy, which need no fresh source,
-  hold over those histories on A, B and S alike).
+  The goal. Model = language: elaborated code and checker are computable functions of the text (guard
+  refuses a goal theorem over an uncomputed model). Declarations/start domains/releases/selected rows are
+  read from the text by the trusted base (`Decl.Text`); accepted programs declare only listed forms. Text
+  fixes what the outside cannot choose: answer labels; durable region (crash ends every cell/handle in
+  A/B/S; durable cell recreated by same domain/kind, label flowing from the old, keeps contents); S entry
+  code (`declare entry C L`); allowed domain switches (switch clears registers). A executes code
+  operationally, B as event graphs without A; every leg over A and B (an error in either shows against
+  the other). For every accepted program and hardware choice the selected rows of `catalogue` admit:
+  A runs satisfy all A guarantees, release only where declared; A runs read as B executions; B executions
+  satisfy all B guarantees, declared memory limits, stored-data labels, clauses, outside clearance, share
+  confinement, hold limits, declared releases, typed memory; noninterference at every level (observers:
+  outside parties + domains up to the level; what/when they see — domains delay each other unless
+  time-partitioned, co-resident shared-timing-cell probes included — as with secrets zero) and probabilistic
+  NI over A/B under view-deciding schedulers/outside (`Prob`/`ProbB`); ideal refinement (private stretches
+  indivisible) over A/B (`IdealB`); A progress on infinite fair runs (started unended contexts advance:
+  synchronise or wait outside; unless crash/forced out), B extension crash/fault-free to a synchronising
+  step and fair-chain synchronise/wait/end; SC clock-free program: B as A when outside writes no memory or
+  hardware MCA; clock-free portability across same confinement/hash/keyed-hash/key-store/crashes/fault-kinds
+  (only durations/transients differ) in A, and B unless only the new choice is MCA (every A run is);
+  determinism (same answers + provider decisions, allocation outcomes inputs `InputAt`, up to renaming
+  instances, register-nonfaulting hardware; register fault = no answer, clock reading = answer so values
+  fixed) in A/B; under policy-valid adversaries (random answers ≤once/ask, fresh payloads at declared
+  weights only with row 17 `freshRandom`, else adversary's incl. replaying/correlated): ending/almost-sure/
+  expected-steps bounds, differential privacy at declared factor vs view-deciders, guessing ≤ declared
+  probability (`Prob` A, `ProbB` B); shares: advance within share of bounded-fair rounds; dual sessions:
+  sessions kept where both ends select row 20 (`authenticLink`), no endless cyclic waits on fair system
+  runs (`Compose` A, `ComposeB` B); effects only from naming text sites (`Forms` A, `Sites` B); declared
+  masked-fault counts honoured in A/B. S (x86-64 subset, independent): program's S code keeps all S-only
+  legs (`S.SGoal`) under OSs keeping the text-selected host contract, and runs as meant (`LegsS.SRealises`:
+  S↔A exchanges context-by-context in one order, both directions). `NonVacuous`: every breakable A/B/S leg
+  (and each other leg) broken by a refused program; every step/event kind occurs accepted; conditional
+  premises satisfiable accepted. Assumptions (tier-3 named platform/host duties, PERFECT §7, NOT conjuncts
+  of `GabbroGoal`): selected rows; resident memory; no tracing/signals/handlers in a thread; no third party
+  changing registers/flags/IP; no counter exposed (for S also
+  x86-64 runs S instructions as S defines, x86-TSO, transients only `S.Transient`/`S.SState.sampleOf`;
+  target rows `hash`/`mac` as `S.SHw` says (`mac`: `lfence` first, no memory write, no key material left,
+  clears used registers outside S); image loaded below `2 ^ 32` (no host mapping there); unobserved
+  instructions data-independent in time — S observes: every access/transient address, jump direction,
+  division operands, unkeyed-hash operands, syscall arguments (output payload under blind contract aside,
+  declared release only there) + host-read bytes, non-blind: all other caller registers/flags, and unless
+  `dataIndependent` (→ fixed frequency + no value-following prefetch, `hwOkS`, row 5) AND `bufferSamplingOff`
+  both selected: all arithmetic/comparison operands, register-move/`setcc` written values, every
+  load/store/locked word with its line's words; declared devices act as catalogue programs of their kind
+  (`Platform.Devices`, part of row; on S host part), confined to given windows where `confined` names them;
+  S: rows `isolated`/`partitioned`/`timingFlush` count for nothing (observations live to core-sharers);
+  without `speculationFollowsCode`+`bufferSamplingOff` core-sharers read memory/registers themselves, so
+  secret-holders (above-lowest label, random/private question, guessing bound, key) select both (a key adds
+  them itself; other secrets: timed NI + privacy/guessing bounds on S only with both); S privacy = all any-
+  level observers see incl. loaded words (private answer reaches no loaded word before noise: sums of
+  private records registers-only); above-lowest-label questions need blind S contract (else host answer
+  seen); host mitigates own BTB/return speculation every entry (`speculationFollowsCode`)),
+  selected host contract (authentic links where receiver selects row 20; outside mappings only outside
+  durable region, no host/device window on persistent memory; host sees calls, keeps call data itself (no
+  observer); memory resident/private outside calls — no compression/merge-equal-pages/swap/dump/other-process
+  access, speculative too (host paths via branch/speculative-race/other-loaded code never reach pages/saved
+  registers transiently; BTB/return speculation = `speculationFollowsCode` hardware half); saved regs/flags/
+  IP private as memory (no `ptrace`/perf/`/proc` reads; transient = that row); no energy/power/current
+  exposure; no third-party reg/flag/IP change or handler in thread; single-thread `preempt` stops only
+  without row 22 (`noSignals`: none/handler-free, A+B; whole-program signal = crash `Hw.crashes` (row 8
+  excludes) or ignored; ends via exit/stop/trap/crash); stop-without-22-without-handles-outside = open work;
+  page time/footprint: address only; call time/cache footprint: number, read/filled ranges, stored addrs,
+  args, non-blind all caller regs (blind: value-independent), bytes read, input answer+stores (S-shown) —
+  not output payload/input answer under blind (`S.SysIO.blind`, contract `1`, payload-alike output answers);
+  durable backing free at start (prior/foreign/loader contents, no zero promise; first allocation zeroes;
+  recovery invariant for all contents, no pre-first-crash sanitising; outside-region starts zero); only
+  program changes it between starts; write-back durable at once (8B atomic power-loss only row 11
+  `persistAtomic`, else tear shown by `fault`; offline edits ∉ contract); calls keep `S.SysIO.keeps` regs/
+  flags (generic: all but `rax`/`rcx`/`r11`, Linux-like); stop completes/revoke closes-window before return
+  zero; division fault ends program; outside grant/share ordered after party's prior acts; memory-reachers
+  text-declared only (no other bus master); crash ends host windows (platform resets protection/devices;
+  non-durable zero at starts); CPU faults hit data only (`Hw.cpuFaults`: IP/flags/code kept); S register
+  faults excluded where row 7 (`hwOkS`→`SHw.cpuFaults=false`, every accepted text: all S access/call via
+  register); memory faults never change code/bookkeeping (cells/handles/locks/returns) only row 18
+  (`imageIntact`, every accepted text). Machines separate image/bookkeeping from data always (fetch=code
+  table; no step writes tables/held-lists/code entries) — row 18 = deployment duty (RX/W^X, IOMMU vs DMA,
+  ECC, exact-image loader), claimed by no leg without it; no physical observation beyond machines (power,
+  EM, probing, remanence); devices reach memory only via selected rows (queued=drained-visible, row 13
+  `dmaCoherent` coherent-immediate, stale translation until row-21 `iommuFlushOnRevoke` flush); fairness
+  row 19 always (`Hw.fair`/`fairBound` A/B, `Os.fairSched`/`fairBound` S; unread named assumption; progress
+  over fair runs themselves, shares over all-positive-bound fair + fair system runs: A delivery-in-fairness,
+  B/S scheduler + stuck/extension delivery duties); outside otherwise free. The legs
+  treat release functions as functions only (declared release sends their value). One crypto assumption,
+  row 23 (`crypto`, every keyed-op/key-alloc text, never `PlatformOk` premise): hardware keyed hash
+  (`Hw.mac`, A/B/S same, target-table row: CPU key store/host key service) reveals nothing of its data;
+  keys hardware-generated in `Hw.keyOf`, unreachable by programs/accesses/calls, each hashes one datum only
+  (`CryptoHygiene`: nonce-less op = key's one use; released results never compared). Wrap (target row too)
+  puts key under another into destination; wrapped-key secrecy = platform instantiation duty (no row-23
+  clause, no `Hw` predicate): A/B leave destination words unchanged, as if independent (modelling choice,
+  not assumption; no wrap into durable range; hygiene forbids reading/RMW destination or comparing it to a
+  different word pre-write — self-comparison excepted, same word twice; divergence unobservable). Unkeyed
+  hash releases nothing (dictionary inversion). No `Hw.hash`/`Hw.mac` injectivity (`CryptoOk` carries none),
+  no collision-resistance/unforgeability anywhere: register digests truncate to a word (collisions), opponent
+  unbounded (a hash/tag-colliding word is a possible event no clause/bound excludes). Digest/tag equality ≠
+  authenticity (fused-digest microcode unit installs any collider); genuineness is program logic (`Genuine`).
+  Keyed ops (`mac`/`crypto`/`wrap`): key-value-independent time/footprint (durations blind to key). Key store
+  volatile: all keys incl. measurement attestation keys fresh per start; verifier learns each start's
+  attestation key assumed of such platform (TPM-style: persistent endorsement certifies fresh keys only,
+  program-unreachable). Crash closes outside channels (peer restarts session; protocol legs per start).
+  Mid-run microcode updates change no row (rows hold before/after). Random source (catalogue entropy/host
+  service under contract) fresh only row 17 (`Hw.freshRandom` A/B; S field `Os.freshRandom`, one-sidedly tied
+  by `OsOk.freshRandom`: selection ⇒ field, field ⇏ selection): fresh independent draws, ≤1 answer/ask (S:
+  ask = call step, `OnceS`), blind decisions draw-independent (`BlindF`/`PickMatch` null payloads in view).
+  Declared weights = `random` semantics (draw replaces payload at weights only under row: `expOfF` A,
+  `probBF` B, `probSF` S). Accepted random/guessing texts select row 17 (`GabbroGoal`): probabilistic legs
+  rest there (NI rests on host keeping answers); without row, all valid/replaying/correlated payloads
+  quantified (ending/expected/privacy need no freshness, hold likewise on A/B/S).
 -/
 @[expose] public section
 

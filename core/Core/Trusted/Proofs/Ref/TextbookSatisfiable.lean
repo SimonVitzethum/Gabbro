@@ -1,6 +1,6 @@
 module
 
-public import Core.Trusted.Textbook
+public import Core.Staged.Textbook
 public import Core.Trusted.Proofs.Ref.TextbookProofs
 public import Core.Trusted.Proofs.Ref.NonEmpty
 

@@ -1,6 +1,7 @@
 module
 
 public import Core.Trusted.Properties
+public import Core.Trusted.Properties2
 
 @[expose] public section
 

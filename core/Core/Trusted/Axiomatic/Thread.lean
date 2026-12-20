@@ -1,39 +1,25 @@
 module
 
-public import Core.Trusted.Axiomatic.ThreadBase
+public import Core.Trusted.Axiomatic.Thread.Base
+public import Core.Trusted.Axiomatic.Thread.Base2
 public import Core.Trusted.Axiomatic.OfEvents
 public import Core.Trusted.Code
 
-/- Machine B executes code too, without machine A. An execution of a program is an event graph whose every context
-follows the code from its entry: the events of a
-   context, in program order, are the events its instructions produce, each instruction followed by its tick, which
-   carries its duration as the state of its domain's
-   timing cell gives it, and its touch, which changes that state, with every choice the code leaves open read off the
-   graph — a load returns the value of the write
-   it reads from (zero when it names none), a picked handle is the one at the picked position of the handles the context
-   holds there, in the order machine A keeps
-   them, a taken answer, and the answer an effect takes as its authority, is the newest answer of its question the
-   context received since the last crash. Answers may
-   arrive at any point. A crash may come at any point where the hardware or the host may stop the machine: it is ordered
-   with every event, every context that has not
-   ended starts again from its entry in its starting domain, every word falls back to its durable contents, every lock
-   is free, and every earlier question and answer
-   is forgotten. Outside      parties write any word of any cell they hold (a write only on coherent hardware, row 13; on
-     incoherent hardware the write is queued, `devWrite`) and touch any timing cell they share. The hardware
-   may run instructions transiently between two
-   of a context; that changes only the timing cell of its domain. A clock shows the wall clock of the ticks before it,
-   and in a time-partitioned domain the time of
-the ticks charged to that domain, each tick to the domain its context is in there. The runtime of
-the language is part of what an execution is: allocations take fresh ranges and the next generation
-at their base, as A gives it, a read returns an update of its word that every crash since may have
-kept (zero when there is none) and none that a later update,
-   which certainly holds at the read, replaced along happens-before (writes to a word have no order beyond
-   happens-before and the one order of sequentially
-   consistent accesses; the rest is in `Runtime`), and a lock is held by one context at a time. Answers may arrive
-   unasked, as in A; only an answer an effect cites
-   is bound: `AuthIdx` gives it the newest answer to its question the context received since the last crash, and
-   `AskProvenance` with `Current` check the cited
-   answer. Nothing else is assumed: every guarantee is then a claim about the program. -/
+/- Machine B executes code too, without machine A (per-step effects as in `Code`): an execution is an event
+   graph whose every context follows the code from its entry — its events in program order are those its
+   instructions produce, each followed by its tick (duration as its domain timing cell's state gives it) and
+   its touch (changing that state), every open choice read off the graph: a load returns its read-from write's
+   value (zero if none), a picked handle is at the picked position among held handles in A's order, a taken
+   answer and an effect's authority answer is the newest answer to its question received since the last
+   crash. Answers may arrive unasked, as in A; only an answer an effect cites is bound (`AuthIdx`;
+   `AskProvenance`/`Current` check the citation). A crash may come wherever hardware/host may stop the
+   machine: ordered with every event, every unended context restarts from its entry in its starting domain,
+   every word falls back to durable contents, every lock is free, earlier questions/answers are forgotten.
+   Outside parties write any word of any held cell (coherent hardware only, row 13; incoherent: queued,
+   `devWrite`) and touch any shared timing cell. Transient runs between two instructions change only the
+   acting domain's timing cell. A clock shows wall time of preceding ticks, in a time-partitioned domain
+   that domain's charged ticks (each tick to its context's domain there). Runtime (allocation ages, readable
+   values, lock holding) is `Runtime` in `Thread.Base`. Nothing else is assumed. -/
 
 @[expose] public section
 
@@ -59,7 +45,7 @@ inductive Emits (x : Execution) (hw : Hw) (dur : Instr → Nat) (c : Ctx) (i : N
   | free (k : Reg) (lb : Nat) : x.CellLabel i (t.cap k) lb → Emits x hw dur c i t (.free k)
       (.free c (t.cap k) (dur (.free k)) (joinLabel (joinLabel lb (t.capLab k)) t.ctlLab)) t.next
   | load (r k off : Reg) (order : Order) (ty width : Nat) (rf : Option Nat) (v lb : Nat) :
-      ReadValue x rf v → (∀ w, rf = some w → w < i) → x.CellLabel i (t.cap k) lb →
+      ReadValue x (t.addr k off) rf v → (∀ w, rf = some w → w < i) → x.CellLabel i (t.cap k) lb →
       Emits x hw dur c i t (.load r k off order ty width)
         (.access (t.cap k) ⟨c, .read, t.addr k off, order, v, rf, width, ty, 0⟩ none
           (dur (.load r k off order ty width)))
@@ -72,7 +58,7 @@ inductive Emits (x : Execution) (hw : Hw) (dur : Instr → Nat) (c : Ctx) (i : N
           ai (dur (.store k off v order ty width auth)))
         t.next
   | swap (r k off v : Reg) (order : Order) (ty width : Nat) (rf : Option Nat) (old lb : Nat) :
-      ReadValue x rf old → (∀ w, rf = some w → w < i) → x.CellLabel i (t.cap k) lb →
+      ReadValue x (t.addr k off) rf old → (∀ w, rf = some w → w < i) → x.CellLabel i (t.cap k) lb →
       Emits x hw dur c i t (.swap r k off v order ty width)
         (.access (t.cap k) ⟨c, .rmw, t.addr k off, order, t.reg v, rf, width, ty, joinLabel (joinLabel (t.lab v) (t.lab
           off)) (joinLabel (t.capLab k) t.ctlLab)⟩ none
@@ -136,11 +122,10 @@ inductive Emits (x : Execution) (hw : Hw) (dur : Instr → Nat) (c : Ctx) (i : N
         (.crypto c (t.cap key) none purpose none (dur (.mac r key data purpose)) none)
         (t.putRel r (hw.mac (hw.keyOf (t.cap key).base (t.cap key).gen) (t.reg data)) (joinLabel (joinLabel (t.lab data)
           (t.capLab key)) t.ctlLab)).next
-  /-- The handles that pass are those the context forced out holds there; a context that still holds a lock or a ticket
-  in the folded record is not forced out. The fold clears a lock only on a release by the context the fold names as its
-  holder, so a release by another context leaves the victim's entry standing, as `HoldsLock` and `NoLeak` read holding
-  on the legs that judge the same point; on runs that keep lock discipline and lock exclusivity the folded record and
-  those readings name the same holder. -/
+  /-- Passing handles are those the forced-out context holds there; a context still holding a lock/ticket in the
+  folded record is not forced out (the fold clears a lock only on its named holder's release, so another
+  context's release leaves the victim's entry standing, as `HoldsLock`/`NoLeak` read holding; under lock
+  discipline+exclusivity the readings agree). -/
   | preempt (r : Reg) : t.reg r ≠ c → (t.reg r = 0 ∨ ∃ s c₀ d, x.event s = some (.spawn c₀ (t.reg r) d) ∧ s < i ∧ ∀ k, s
     < k → k < i → x.event k ≠ some .crash) →
       (∀ e, e < i → ((∃ shp, x.event e = some (.endCtx (t.reg r) shp)) ∨ ∃ c₀ hs shp, x.event e =
@@ -151,8 +136,8 @@ inductive Emits (x : Execution) (hw : Hw) (dur : Instr → Nat) (c : Ctx) (i : N
         (joinLabel (joinLabel ((x.heldList (t.reg r) i).foldl
           (fun a h => joinLabel a (x.createdLabelAt h i)) 0) (t.lab r)) t.ctlLab))
         (t.put r (distinct (x.heldList (t.reg r) i)).length (joinLabel (1 <<< 64) t.ctlLab)).next
-    /-- A failed allocation at `i`: the provider may refuse any allocation, and one no base admits or of size zero
-      always fails. Nothing is created; the handle register receives the empty handle. -/
+    /-- Failed allocation at `i` (as in A, `Code`): any allocation may be refused, one no base admits or of
+      size zero always is; nothing created, handle register gets the empty handle. -/
   | allocFail (k size : Reg) (label kind purpose : Nat) (layout : Nat → Option (Nat × Nat)) (exec : Bool)
       (owner : Nat) :
       x.DomainAt c i owner →
@@ -164,9 +149,8 @@ inductive Emits (x : Execution) (hw : Hw) (dur : Instr → Nat) (c : Ctx) (i : N
           cap := fun r => if r = k then noHandle else t.cap r,
           capLab := fun r => if r = k then joinLabel (joinLabel (t.lab size) t.ctlLab) (x.shapeAt i) else t.capLab r,
           pc := t.pc + 1 }
-  /-- An allocation a base admits, reporting success in register `st`. The status carries the label of the size, of
-    the open control and of the memory shape before it (`x.shapeAt i`); the allocation's own contribution to the
-    memory shape is the label of its size joined with the open control. -/
+  /-- Admitted allocation reporting success in `st` (as in `Code`): status label = size's, open control's and
+    pre-allocation shape's (`x.shapeAt i`); its own shape contribution is size label joined with open control. -/
   | allocS (k st size : Reg) (label kind purpose : Nat) (layout : Nat → Option (Nat × Nat)) (exec : Bool)
       (base gen owner : Nat) :
       x.DomainAt c i owner → 0 < t.reg size →
@@ -182,9 +166,8 @@ inductive Emits (x : Execution) (hw : Hw) (dur : Instr → Nat) (c : Ctx) (i : N
           cap := fun r => if r = k then ⟨base, gen, true⟩ else t.cap r,
           capLab := fun r => if r = k then joinLabel (joinLabel (t.lab size) t.ctlLab) (x.shapeAt i) else t.capLab r,
           pc := t.pc + 1 }).put st 1 (joinLabel (joinLabel (t.lab size) t.ctlLab) (x.shapeAt i)))
-  /-- A failed allocation, reporting failure in register `st`: the provider may refuse any allocation, and one no base
-      admits or of size zero always fails. The status carries the label of the size, of the open control and of the
-      memory shape before it (`x.shapeAt i`). -/
+  /-- Failed allocation reporting failure in `st` (as in `Code`): refusal as `allocFail`; status label as in
+    `allocS` (size, open control, `x.shapeAt i`). -/
   | allocSFail (k st size : Reg) (label kind purpose : Nat) (layout : Nat → Option (Nat × Nat)) (exec : Bool)
       (owner : Nat) :
       x.DomainAt c i owner →
@@ -196,10 +179,9 @@ inductive Emits (x : Execution) (hw : Hw) (dur : Instr → Nat) (c : Ctx) (i : N
           cap := fun r => if r = k then noHandle else t.cap r,
           capLab := fun r => if r = k then joinLabel (joinLabel (t.lab size) t.ctlLab) (x.shapeAt i) else t.capLab r,
           pc := t.pc + 1 }).put st 0 (joinLabel (joinLabel (t.lab size) t.ctlLab) (x.shapeAt i)))
-  /-- An allocation of `pages` whole pages at a page-aligned base, reporting success in register `st`: a data cell of
-  `pages` times the page size words with a raw layout, not executable. The status carries the label of the page
-  count, of the open control and of the memory shape before it (`x.shapeAt i`); the allocation's own contribution
-  to the memory shape is the label of its page count joined with the open control. -/
+  /-- `pages` whole pages at a page-aligned base, success in `st` (as in `Code`): data cell of `pages` × page
+    size words, raw layout, not executable; status label = page count's, open control's, `x.shapeAt i`'s; own
+    shape contribution is page-count label joined with open control. -/
   | allocP (k st pages : Reg) (label purpose : Nat) (base gen owner : Nat) :
       x.DomainAt c i owner → 0 < t.reg pages → base % hw.pageWords = 0 →
       base + t.reg pages * hw.pageWords ≤ 2 ^ 64 →
@@ -214,9 +196,9 @@ inductive Emits (x : Execution) (hw : Hw) (dur : Instr → Nat) (c : Ctx) (i : N
           cap := fun r => if r = k then ⟨base, gen, true⟩ else t.cap r,
           capLab := fun r => if r = k then joinLabel (joinLabel (t.lab pages) t.ctlLab) (x.shapeAt i) else t.capLab r,
           pc := t.pc + 1 }).put st 1 (joinLabel (joinLabel (t.lab pages) t.ctlLab) (x.shapeAt i)))
-  /-- A failed page allocation, reporting failure in register `st`: the provider may refuse any allocation, and one no
-      page-aligned base admits or of zero pages always fails. The status carries the label of the page count, of the
-      open control and of the memory shape before it (`x.shapeAt i`). -/
+  /-- Failed page allocation, failure in `st` (as in `Code`): provider may refuse any allocation; one no
+    page-aligned base admits or of zero pages always fails; status label as in `allocP` (page count,
+    open control, `x.shapeAt i`). -/
   | allocPFail (k st pages : Reg) (label purpose : Nat) (owner : Nat) :
       x.DomainAt c i owner →
       Emits x hw dur c i t (.allocP k st pages label purpose)
@@ -250,9 +232,8 @@ inductive TransientB (x : Execution) (code : Code) (hw : Hw) (c : Ctx) (i : Nat)
       TransientB x code hw c i (done ++ [(c, hw.dur ins w (t.view ins))]) (e.stores ++ fw) n { t' with lab := lab }
         (hw.touch w ins (t.touchOf t' ins)) w' ds sc →
       TransientB x code hw c i done fw (n + 1) t w w' (hw.dur ins w (t.view ins) + ds) (.step :: sc)
-    /-- A clock read in the run shows the clock after the instructions before it: the wall time
-      of the timeline before the transient event with the ticks run so far, and, for a
-      time-partitioned domain, that domain's elapsed time with the durations run so far added. -/
+    /-- Transient clock: wall time of pre-event timeline + ticks run so far; time-partitioned: that domain's
+      elapsed + durations run so far. -/
   | clock {done : List (Ctx × Nat)} {fw : List (Nat × Nat)} {n : Nat} {t : TCtl} {w w' ds : Nat} {cr : Reg} {v : Nat}
     {sc : List TChoice}
       (lab : Reg → Nat) :
@@ -266,18 +247,16 @@ inductive TransientB (x : Execution) (code : Code) (hw : Hw) (c : Ctx) (i : Nat)
         { (t.put cr v 0).next with lab := lab }
         (hw.touch w (.clock cr) (t.touchOf (t.put cr v 0).next (.clock cr))) w' ds sc →
       TransientB x code hw c i done fw (n + 1) t w w' (hw.dur (.clock cr) w (t.view (.clock cr)) + ds) (.step :: sc)
-    /-- A load that runs past newer stores sees the value a word held before an update of it by any context (a write, or
-    a zeroing by an allocation or an erasure), the
-      entry `idx` of the bypass (`Execution.bypassAt`): store bypass, forwarding to another address and buffer sampling,
-      as in A; for the context's own bypass where
-      fences are speculation barriers, only while no fence of it came since. -/
+    /-- Stale load past newer stores: value before any context's update (write/allocation-zeroing/erasure),
+      bypass entry `idx` (`Execution.bypassAt`): store bypass, other-address forwarding, buffer sampling,
+      as in A; own bypass with fence-barriers only while no fence of its came since. -/
   | stale {done : List (Ctx × Nat)} {fw : List (Nat × Nat)} {n : Nat} {t : TCtl} {w w' ds : Nat} {r k off : Reg} {order
     : Order} {ty width v lb j : Nat}
       {f : Bool} {c' : Ctx} {l' : Nat} {sc : List TChoice} (idx : Nat) :
       code.instr t.pc = some (.load r k off order ty width) →
       ((c' = c ∧ l' = t.addr k off ∧ hw.storeBypass = true ∧ (f = true → hw.specBarrier = false)) ∨ hw.bufferSampling =
         true) →
-      (x.bypassAt i)[idx]? = some (c', l', j, f) → ReadValue x (visibleUpdate x.durRegion (x.upTo j) l') v →
+      (x.bypassAt i)[idx]? = some (c', l', j, f) → ReadValue x l' (visibleUpdate x.durRegion (x.upTo j) l') v →
       TransientB x code hw c i (done ++ [(c, hw.dur (.load r k off order ty width) w (t.view (.load r k off order ty
         width)))]) fw n (t.put r v lb).next
         (hw.touch w (.load r k off order ty width) (t.touchOf (t.put r v lb).next (.load r k off order ty width))) w' ds
@@ -296,8 +275,7 @@ inductive TransientB (x : Execution) (code : Code) (hw : Hw) (c : Ctx) (i : Nat)
         ∃ tg, code.instr t.pc = some (.jump tg) ∧ pc' = t.pc + 1) →
       TransientB x code hw c i done fw n { t with pc := pc' } w w' ds sc →
       TransientB x code hw c i done fw n t w w' ds (.redirect pc' :: sc)
-    /-- A load is fed a value a store of the run wrote, its entry `idx`: to its own word, or to another word where the
-    hardware forwards by prediction, as in A. -/
+    /-- Load fed a store's value (entry `idx`): own word, or another where hardware forwards by prediction, as in A. -/
   | forward {done : List (Ctx × Nat)} {fw : List (Nat × Nat)} {n : Nat} {t : TCtl} {w w' ds : Nat} {r k off : Reg}
     {order : Order}
       {ty width v lb a' : Nat} {sc : List TChoice} (idx : Nat) :
@@ -353,7 +331,7 @@ inductive TransientB (x : Execution) (code : Code) (hw : Hw) (c : Ctx) (i : Nat)
     {order : Order}
       {ty width v lb : Nat} {sc : List TChoice} (a : Nat) :
       code.instr t.pc = some (.load r k off order ty width) → (hw.bufferSampling = true ∨ hw.specFollowsCode = false) →
-      ReadValue x (visibleUpdate x.durRegion (x.upTo i) a) v →
+      ReadValue x a (visibleUpdate x.durRegion (x.upTo i) a) v →
       TransientB x code hw c i (done ++ [(c, hw.dur (.load r k off order ty width) w (t.view (.load r k off order ty
         width)))]) fw n (t.put r v lb).next
         (hw.touch w (.load r k off order ty width) (t.touchOf (t.put r v lb).next (.load r k off order ty width))) w' ds
@@ -377,8 +355,7 @@ inductive TransientB (x : Execution) (code : Code) (hw : Hw) (c : Ctx) (i : Nat)
 inductive Thread (x : Execution) (code : Code) (hw : Hw) (c : Ctx) : TCtl → List (Nat × Ev) → Prop where
   /-- A context may stop producing events at any point. -/
   | done (t : TCtl) : Thread x code hw c t []
-    /-- An instruction without an event; it owes its tick and its touch of the timing cell `hw.timingCell dm` of its
-    domain, which it finds in state `w`. -/
+    /-- Eventless instruction; owes tick + touch of `hw.timingCell dm`, found in state `w`. -/
   | silent {t t' : TCtl} {ins : Instr} {evs : List (Nat × Ev)} (dm w : Nat) :
       t.owed = none → code.instr t.pc = some ins → Silent x hw.hash c (nextIndex x evs) (t.atJoin code.joinAt) ins t' →
       x.DomainAt c (nextIndex x evs) dm →
@@ -401,77 +378,59 @@ inductive Thread (x : Execution) (code : Code) (hw : Hw) (c : Ctx) : TCtl → Li
   | touch {t : TCtl} {p : Pending} {i : Nat} {evs : List (Nat × Ev)} :
       t.owed = some p → p.ticked = true → Thread x code hw c { t with owed := none } evs →
       Thread x code hw c t ((i, .touch c p.cell (hw.touch (x.uarchAt i p.cell) p.ins p.touch)) :: evs)
-    /-- A transient run between two instructions, from where the context stands (the script sends it elsewhere), of the
-    timing cell of its domain. -/
+    /-- Transient run between instructions from where it stands (script sends it elsewhere), domain timing cell. -/
   | spec {t : TCtl} {i pc n w ds : Nat} {sc : List TChoice} {evs : List (Nat × Ev)} (dm : Nat) :
       t.owed = none → x.DomainAt c i dm → pc = t.pc → n ≤ hw.specWindow →
       TransientB x code hw c i [] [] n { t with pc := pc } (x.uarchAt i (hw.timingCell dm)) w ds sc →
       Thread x code hw c t evs → Thread x code hw c t ((i, .spec c pc n (hw.timingCell dm) w sc ds) :: evs)
-    /-- The context ends; nothing of it follows but the tick and the touch of its stop and answers that still arrive,
-    and no crash. -/
+    /-- Context ends; only stop's tick/touch and still-arriving answers follow, no crash. -/
   | stop {t : TCtl} {i : Nat} {evs : List (Nat × Ev)} (dm : Nat) :
       t.owed = none → code.instr t.pc = some .stop → x.DomainAt c i dm → StopTail x hw c dm t evs →
       Thread x code hw c t ((i, .endCtx c (t.atJoin code.joinAt).ctlLab) :: evs)
-    /-- The context ends, and after the tick and touch of its stop and answers a crash comes: the context starts again
-    from its entry. -/
-  | stopCrash {t : TCtl} {i k : Nat} {evs rest : List (Nat × Ev)} (dm : Nat) :
+    /-- Context ends; after stop tick/touch + answers a crash: restart from a `RestartTCtlOk` control. -/
+  | stopCrash {t t' : TCtl} {i k : Nat} {evs rest : List (Nat × Ev)} (dm : Nat) :
       t.owed = none → code.instr t.pc = some .stop → x.DomainAt c i dm → StopTail x hw c dm t evs →
-      Thread x code hw c (TCtl.init code c) rest →
-      Thread x code hw c t ((i, .endCtx c (t.atJoin code.joinAt).ctlLab) :: (evs ++ (k, .crash) :: rest))
+      RestartTCtlOk code c t' → Thread x code hw c t' rest →
+      Thread x code hw c t ((i, .endCtx c (t.atJoin code.joinAt).ctlLab) ::
+        (evs ++ (k, .crash) :: rest))
   /-- An answer arrives. -/
   | answer {t : TCtl} {i : Nat} {m : Message} {evs : List (Nat × Ev)} :
       Thread x code hw c t evs → Thread x code hw c t ((i, .recv c m) :: evs)
   /-- A crash: the context starts again from its entry. -/
-  | crash {t : TCtl} {i : Nat} {evs : List (Nat × Ev)} :
-      Thread x code hw c (TCtl.init code c) evs → Thread x code hw c t ((i, .crash) :: evs)
-    /-- On hardware whose registers may fail, a register changes by itself between two instructions, as an event that
-    names the address the context is at: its number
-      and its handle. -/
+  | crash {t t' : TCtl} {i : Nat} {evs : List (Nat × Ev)} :
+      RestartTCtlOk code c t' → Thread x code hw c t' evs → Thread x code hw c t ((i, .crash) :: evs)
+    /-- Register-faulting hw: a register changes by itself between instructions; event names pc, register, handle. -/
   | glitch {t : TCtl} {i : Nat} {r : Reg} {v : Nat} {h : Handle} {evs : List (Nat × Ev)} :
       hw.cpuFaults = true → t.owed = none →
       Thread x code hw c
         { t.put r v (t.lab r) with cap := fun q => if q = r then h else t.cap q } evs →
       Thread x code hw c t ((i, .glitch c t.pc r v h) :: evs)
-
-/-- `x` is an execution of the code `code` in B on the hardware `hw`, with outside parties `outside` and starting
-domains `dom0`: every context of the program
-    follows the code from its entry, again after every crash (a context other than 0 acts only after a spawn of it since
-    the last crash, and a context forced out
-    does nothing until the next crash but receive answers: no instruction, no tick and no transient run; it is forced
-    out between two of its instructions, so its
-     last event before the exit, answers aside, ends an instruction with its touch, is a transient run, a change of a
-     register by the hardware or a crash), outside
-     parties write, a confined one only through writable handles it holds, on the pages the cell touches. The value
-     written and the address reached are free; the event's `ty` and `width` are no capability of the party but the
-     recording of the access, conditionally: where it lands inside a cell no event has ended yet, at an
-     offset whose layout defines a slot there (a slot start), the recorded pair is that slot; at a hole
-     of the layout (`ly .. = none`: an interior word, padding, an untyped field) the recording stays free
-     and the typed leg marks it, as in A; on the rest of the page, and through a cached translation after
-     an ending event (a revocation without row 21, a free or a quarantine, with no flush of the party and
-     no crash since, `StaleBefore`), the recording stays free. An unconfined
-     one writes any word, outside parties create cells outside the durable region (of their clearance
-     label, which the creation's shape field carries, as in A) and grant or share (with shape field their
-     clearance, as in A), never to a
-     context of a
-    declared device (`device`), only handles they
-     hold of cells in use (as A's `Usable`), an outside party preempts a context of the program only
-     when row 22 does not hold (`hw.noSignals = false`: under row 22 the host stops no single context
-     and lets no handler run in one), taking exactly the handles the victim holds at the forced exit
-     (`hs = x.heldList c' p.1`, as A's state holds them) with their creation labels and its clearance as
-     the shape field (as in A), and an outside creation is owned by the party's starting domain
-     (`owner = dom0 c`), the memory has faults, the machine crashes and the outside touches a timing
-     cell only when the hardware lets it, the
-    runtime holds, and its handoff edges are exactly the canonical ones its events justify (`canonicalHandoff`). -/
-def ExecutionOf (code : Code) (hw : Hw) (outside device : Ctx → Bool) (clearance : Ctx → Nat)
-    (dom0 : Ctx → Nat) (x : Execution) : Prop :=
-  x.WellFormed ∧ x.domain0 = dom0 ∧ Runtime x ∧ (∀ i l v, x.event i = some (.fault l v) → hw.faults = true) ∧
+/-- `x` is an execution of `code` in B on `hw` from entry controls `t0` and start image `img`/`ua0`: every context
+    follows the code from its start control, again after every crash from a `RestartTCtlOk` control (a context other
+    than `0` only after a spawn since the last crash; a forced-out context does nothing until the next crash but
+    receive answers, and, forced out between two instructions, its last event before the exit, answers aside, ends
+    an instruction with its touch, is a transient run, a hardware register change or a crash), outside parties write
+    (a confined one only through held writable handles on the pages its cell
+    touches; a write on coherent hardware, row 13, else queued as `devWrite`), touch shared timing cells, may preempt
+    only without row 22, and may not grant/share to a device; faults and crashes only as `hw` allows; the runtime holds;
+    handoff edges are exactly the canonical ones. The start image seeds first reads and the first crash image (`img`,
+    through `seedVal`/`DurableImage`) and the timing fold (`ua0`); both zero at the canonical start. The recorded
+    `ty`/`width` of an outside access is the slot's pair at a slot start in a live cell, else free (a layout hole, a
+    stale cached translation), as in A. An outside creation is owned by the party's starting domain
+    (`owner = dom0 c`) and carries its clearance; grant/share carry the clearance as shape; an outside preempt
+    takes exactly the handles the victim holds (`hs = x.heldList c' p.1`) with their creation labels and the
+    party's clearance as shape, as in A. -/
+def ExecutionOfFrom (code : Code) (hw : Hw) (outside device : Ctx → Bool) (clearance : Ctx → Nat)
+    (dom0 : Ctx → Nat) (t0 : Ctx → TCtl) (img ua0 : Nat → Nat) (x : Execution) : Prop :=
+  x.img0 = img ∧ x.ua0 = ua0 ∧ x.WellFormed ∧ x.domain0 = dom0 ∧ Runtime x ∧
+    (∀ i l v, x.event i = some (.fault l v) → hw.faults = true) ∧
   (∀ i, x.event i = some .crash → hw.crashes = true) ∧ (hw.mca = true → x.MultiCopyAtomic outside) ∧
   (∀ i cell w, x.event i = some (.noise cell w) → hw.outsideTouches cell = true) ∧
   (∀ i l, x.event i = some (.writeBack l) → hw.crashes = true) ∧
   (∀ i l, x.event i = some (.drainDev l) → hw.dmaCoherent = false) ∧
   (∀ i h e, x.event i = some (.devWrite h e) → hw.dmaCoherent = false) ∧
   (∀ c, ∃ evs, x.EventsOf c evs ∧
-    (outside c = false → Thread x code hw c (TCtl.init code c) evs ∧
+    (outside c = false → Thread x code hw c (t0 c) evs ∧
       (c ≠ 0 → ∀ p ∈ evs, p.2 ≠ .crash → ∃ s c₀ d, x.event s = some (.spawn c₀ c d) ∧ Hb x s p.1 ∧
         ¬ x.CrashBetween s p.1) ∧
       (∀ j c₀ hs shp, x.event j = some (.preempt c₀ c hs shp) → ∀ p ∈ evs, j < p.1 →
@@ -491,7 +450,8 @@ def ExecutionOf (code : Code) (hw : Hw) (outside device : Ctx → Bool) (clearan
         ∃ n c' size o lb k pu du ly shp, x.event n = some (.alloc c' h.base size h.gen o lb k pu du ly shp) ∧
           OnPages hw h.base size e.loc ∧
           (¬ x.EndedBefore h.base h.gen p.1 →
-            h.base ≤ e.loc → e.loc < h.base + size → ly (e.loc - h.base) = none ∨ ly (e.loc - h.base) = some (e.ty, e.width)))) ∨
+            h.base ≤ e.loc → e.loc < h.base + size → ly (e.loc - h.base) = none ∨
+              ly (e.loc - h.base) = some (e.ty, e.width)))) ∨
       (∃ h e, p.2 = .devWrite h e ∧ e.kind = .write ∧ hw.dmaCoherent = false ∧ e.order = .rlx ∧ e.label = 0 ∧
         (hw.confined c = true → x.Holds c h p.1 ∧ h.write = true ∧
         ((∀ r c' h' shp, r < p.1 → x.event r = some (.revoke c' h' shp) → ¬(h'.base = h.base ∧ h'.gen = h.gen)) ∨ x.StaleBefore hw c h p.1 ∨
@@ -502,7 +462,8 @@ def ExecutionOf (code : Code) (hw : Hw) (outside device : Ctx → Bool) (clearan
         ∃ n c' size o lb k pu du ly shp, x.event n = some (.alloc c' h.base size h.gen o lb k pu du ly shp) ∧
           OnPages hw h.base size e.loc ∧
           (¬ x.EndedBefore h.base h.gen p.1 →
-            h.base ≤ e.loc → e.loc < h.base + size → ly (e.loc - h.base) = none ∨ ly (e.loc - h.base) = some (e.ty, e.width)))) ∨
+            h.base ≤ e.loc → e.loc < h.base + size → ly (e.loc - h.base) = none ∨
+              ly (e.loc - h.base) = some (e.ty, e.width)))) ∨
         p.2 = .crash ∨
       (∃ base size gen owner label purpose,
         p.2 = .alloc c base size gen owner label .data purpose 0 (rawLayout size) label ∧
@@ -519,5 +480,9 @@ def ExecutionOf (code : Code) (hw : Hw) (outside device : Ctx → Bool) (clearan
           (fun a h => joinLabel a (x.createdLabelAt h p.1)) 0) (clearance c)) ∨
       (∃ l g, p.2 = .flushDev c l g))) ∧
   x.handoff = canonicalHandoff x.event
-
+/-- An execution of `code` in B from the canonical entry controls (`ExecutionOfFrom` at `TCtl.init code`)
+    with the canonical zero start image. -/
+def ExecutionOf (code : Code) (hw : Hw) (outside device : Ctx → Bool) (clearance : Ctx → Nat)
+    (dom0 : Ctx → Nat) (x : Execution) : Prop :=
+  ExecutionOfFrom code hw outside device clearance dom0 (TCtl.init code) (fun _ => 0) (fun _ => 0) x
 end Gabbro.Core.Axiomatic

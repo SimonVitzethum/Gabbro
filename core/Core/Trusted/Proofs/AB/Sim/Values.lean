@@ -243,11 +243,20 @@ theorem shownUpdate_vis {s : State} {evs pre : List Ev} {τ : Nat} (hvis : VisIn
 /-- The value A holds in a word is the value of the update the events `pre` name, or zero when they name none. -/
 theorem readValue_vis {s : State} {evs pre : List Ev} {domB : Ctx → Nat} {τ : Nat} (hvis : VisInv s pre)
     (hpre : ∀ k, k < τ → pre[k]? = evs[k]?) (hlen : pre.length = τ) (addr : Loc) :
-    ReadValue (Execution.ofList evs domB dR) (visibleUpdate s.durRegion pre addr) (s.word addr) := by
+    ReadValue (Execution.ofList evs domB dR) addr (visibleUpdate s.durRegion pre addr) (s.word addr) := by
   cases hv : visibleUpdate s.durRegion pre addr with
   | none =>
     have hword := hvis.word addr
     rw [hv] at hword
+    have hs0 : (Execution.ofList evs domB dR).seedVal addr = 0 := by
+      cases dR with
+      | none => rfl
+      | some bn =>
+        obtain ⟨b, n⟩ := bn
+        show (if b ≤ addr ∧ addr < b + n then (0 : Nat) else 0) = 0
+        split <;> rfl
+    show s.word addr = (Execution.ofList evs domB dR).seedVal addr
+    rw [hs0]
     exact hword
   | some i =>
     have hshown := shownUpdate_vis hvis hpre hlen hv
@@ -287,7 +296,7 @@ theorem shown_update {s : State} {c : Ctx} {evs pre : List Ev} {domB : Ctx → N
 /-- The value A reads is the value of the update the reading names, or zero when it names none. -/
 theorem readValue_of {s : State} {c : Ctx} {evs pre : List Ev} {domB : Ctx → Nat} {τ : Nat}
     (E : EmitCtx s c evs pre domB dR τ) (addr : Loc) :
-    ReadValue (Execution.ofList evs domB dR) (visibleUpdate s.durRegion pre addr) (s.word addr) :=
+    ReadValue (Execution.ofList evs domB dR) addr (visibleUpdate s.durRegion pre addr) (s.word addr) :=
   readValue_vis E.vis E.hpre E.hlen addr
 
 /-- The value of a word A shows at `τ` is the value B's coherence allows there, read from the update the reading
@@ -301,7 +310,17 @@ theorem readsAt_of {s : State} {c : Ctx} {evs pre : List Ev} {domB : Ctx → Nat
   | none =>
     have hword := E.vis.word addr
     rw [hv] at hword
-    refine ⟨hword, fun u hu huτ hsure => ?_⟩
+    have hs0 : (Execution.ofList evs domB dR).seedVal addr = 0 := by
+      cases dR with
+      | none => rfl
+      | some bn =>
+        obtain ⟨b, n⟩ := bn
+        show (if b ≤ addr ∧ addr < b + n then (0 : Nat) else 0) = 0
+        split <;> rfl
+    refine ⟨?_, fun u hu huτ hsure => ?_⟩
+    · show s.word addr = (Execution.ofList evs domB dR).seedVal addr
+      rw [hs0]
+      exact hword
     rw [E.durEq, visibleUpdate_eq] at hv
     have hnone := lastWhere_none hv
     have hul : u < pre.length := by rw [E.hlen]; exact E.hb u τ huτ

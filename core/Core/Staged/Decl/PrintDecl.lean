@@ -1,7 +1,7 @@
 module
 
-public import Core.Trusted.Decl.DeviceNames
-public import Core.Trusted.Decl.PrintText
+public import Core.Staged.Decl.DeviceNames
+public import Core.Staged.Decl.PrintText
 @[expose] public section
 namespace Gabbro.Core.Ref
 /-
@@ -10,6 +10,7 @@ namespace Gabbro.Core.Ref
   printable when its list-shaped parts fit the reader's conditions (`DeclPrintable`): a recovery
   has at least one atom, a random declaration has at least one weight, and a device carries at
   most twelve parameters.
+  Staged: this module enters the trusted base with the round trip leg, when a goal leg reads it.
 -/
 /-- The words of a recovery atom, as `atomOf` reads them. -/
 def atomWords : RecoverAtom → List (List Char)

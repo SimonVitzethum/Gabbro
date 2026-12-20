@@ -1,6 +1,7 @@
 module
 
 public meta import Core.Waechter.Dependencies
+public import Core.Trusted.Properties2
 
 open Lean
 

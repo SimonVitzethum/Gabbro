@@ -5,9 +5,7 @@ public import Core.Trusted.Decl.Elaborate
 public import Core.Trusted.Goal.StatementBase
 
 /-
-  The second part of `CodeModel.NonVacuous` (split out of `Goal.StatementNonVacuous` for size, at the
-  conjunct boundary after the image-list refuter): the remaining premise witnesses and refuters. `NonVacuous`
-  in `Goal.StatementNonVacuous` is the first part conjoined with this one, verbatim.
+  The second part of `CodeModel.NonVacuous` (see `Goal.StatementNonVacuous` for the first part).
 -/
 
 @[expose] public section
@@ -16,10 +14,35 @@ namespace Gabbro.Core.Goal
 
 open Gabbro.Core.Ref
 open Gabbro.Core.Axiomatic
-
 /-- The rest of `CodeModel.NonVacuous`: every premise witness and refuter after the image-list refuter,
     verbatim as in `Goal.StatementNonVacuous` before the split. -/
 def CodeModel.NonVacuousRest (M : CodeModel) : Prop :=
+  -- The free-start A leg is not vacuous: some refused well-formed text keeps the canonical A
+  -- single-run guarantees (`AGuarantees`) from the empty start and breaks the free-start leg
+  -- from a catalogue-conformant start (reading an entry register it never wrote, at the top
+  -- label; the zero timing-cell state is one free timing state), so replacing that leg by
+  -- `True` falsifies this conjunct. The conjunct isolates the free-start leg against the
+  -- canonical A single-run family only, not against every canonical leg. The witness hardware
+  -- selects row 8 (`crashes = false`), so no canonical run reaches a crash restart at all and
+  -- the entry-register reading is reached only from the free start.
+  (∃ p h s ctl, ¬ M.accepts p ∧ WellFormedText p ∧ M.rowsHold p h ∧ h.faults = false ∧
+    h.cpuFaults = false ∧ h.crashes = false ∧
+    AdmissibleStart s ∧ s.dom = M.initDom p ∧ s.durRegion = durableOfText p ∧
+    AdmissibleCtl (M.code p) ctl ∧
+    (∀ {es u}, ReachesBy (M.step p h) (M.init p) es u → M.AGuarantees p h es) ∧
+    ∃ es u, ReachesBy (M.step p h) ⟨s, ctl, fun _ => 0, []⟩ es u ∧
+      ¬ M.AGuaranteesFrom p h s es) ∧
+  -- The free-start B leg is not vacuous: some refused well-formed text keeps the canonical B
+  -- single-run guarantees (`BGuarantees`) on every execution from the empty start and breaks
+  -- them on an execution from an admissible free entry control at a free start image (reading
+  -- an entry register it never wrote, at the top label), so replacing that leg by `True`
+  -- falsifies this conjunct. The conjunct isolates the free-start B leg against the canonical
+  -- B single-run family only. As on A, the witness hardware selects row 8 (`crashes = false`),
+  -- so no canonical execution reaches a crash restart.
+  (∃ p h t0 img ua0, ¬ M.accepts p ∧ WellFormedText p ∧ M.rowsHold p h ∧ h.faults = false ∧
+    h.cpuFaults = false ∧ h.crashes = false ∧ AdmissibleTCtl (M.code p) t0 ∧
+    (∀ x, M.execsB p h x → M.BGuarantees p h x) ∧
+    ∃ x, M.execsBFrom p h t0 img ua0 x ∧ ¬ M.BGuarantees p h x) ∧
   (∃ p, ¬ M.accepts p ∧ WellFormedText p ∧ ¬ M.SRealises p) ∧
   (∃ p h, ¬ M.accepts p ∧ WellFormedText p ∧ M.rowsHold p h ∧ h.faults = false ∧ h.cpuFaults = false ∧
     ∃ ℓ, ¬ M.SecureA p h ℓ) ∧
@@ -30,16 +53,22 @@ def CodeModel.NonVacuousRest (M : CodeModel) : Prop :=
     ¬ ProbNoninterferentB (M.execsB p h) (M.decl p)
     (M.initDom p) ℓ (M.lowObsB p h ℓ) h.freshRandom) ∧
   (∃ p h ℓ, ∃ A A' : Adversary, M.accepts p ∧ M.rowsHold p h ∧
-    (∃ hs, ReachedF h.freshRandom (M.decl p) (M.init p) A hs ∧ ReachedF h.freshRandom (M.decl p) (M.init p) A' hs ∧ A hs ≠ A' hs) ∧
-    A.ValidF h.freshRandom (M.code p) (M.decl p) h (M.init p) ∧ A'.ValidF h.freshRandom (M.code p) (M.decl p) h (M.init p) ∧
-    A.BlindAtF h.freshRandom (M.decl p) (M.init p) ℓ (M.lowObs p h ℓ) ∧ A'.BlindAtF h.freshRandom (M.decl p) (M.init p) ℓ (M.lowObs p h ℓ) ∧
+    (∃ hs, ReachedF h.freshRandom (M.decl p) (M.init p) A hs ∧ ReachedF h.freshRandom (M.decl p) (M.init p) A' hs ∧
+      A hs ≠ A' hs) ∧
+    A.ValidF h.freshRandom (M.code p) (M.decl p) h (M.init p) ∧ A'.ValidF h.freshRandom (M.code p) (M.decl p)
+      h (M.init p) ∧
+    A.BlindAtF h.freshRandom (M.decl p) (M.init p) ℓ (M.lowObs p h ℓ) ∧ A'.BlindAtF h.freshRandom (M.decl p) (M.init p)
+      ℓ (M.lowObs p h ℓ) ∧
     A.SameLowF h.freshRandom (M.decl p) (M.init p) ℓ (M.lowObs p h ℓ) A' ∧
     (h.freshRandom = true → A.OncePerAskF h.freshRandom (M.decl p) (M.init p)) ∧
     (h.freshRandom = true → A'.OncePerAskF h.freshRandom (M.decl p) (M.init p))) ∧
   (∃ p h ℓ, ∃ A A' : AdversaryB, M.accepts p ∧ M.rowsHold p h ∧
-    (∃ hs, ReachedBF h.freshRandom (M.decl p) (M.initDom p) A hs ∧ ReachedBF h.freshRandom (M.decl p) (M.initDom p) A' hs ∧ A hs ≠ A' hs) ∧
-    A.ValidF h.freshRandom (M.execsB p h) (M.decl p) (M.initDom p) ∧ A'.ValidF h.freshRandom (M.execsB p h) (M.decl p) (M.initDom p) ∧
-    A.BlindAtF h.freshRandom (M.decl p) (M.initDom p) ℓ (M.lowObsB p h ℓ) ∧ A'.BlindAtF h.freshRandom (M.decl p) (M.initDom p) ℓ (M.lowObsB p h ℓ) ∧
+    (∃ hs, ReachedBF h.freshRandom (M.decl p) (M.initDom p) A hs ∧ ReachedBF h.freshRandom (M.decl p) (M.initDom p)
+      A' hs ∧ A hs ≠ A' hs) ∧
+    A.ValidF h.freshRandom (M.execsB p h) (M.decl p) (M.initDom p) ∧ A'.ValidF h.freshRandom (M.execsB p h) (M.decl p)
+      (M.initDom p) ∧
+    A.BlindAtF h.freshRandom (M.decl p) (M.initDom p) ℓ (M.lowObsB p h ℓ) ∧ A'.BlindAtF h.freshRandom (M.decl p)
+      (M.initDom p) ℓ (M.lowObsB p h ℓ) ∧
     A.SameLowF h.freshRandom (M.decl p) (M.initDom p) ℓ (M.lowObsB p h ℓ) A' ∧
     (h.freshRandom = true → A.OncePerAskF h.freshRandom (M.decl p) (M.initDom p)) ∧
     (h.freshRandom = true → A'.OncePerAskF h.freshRandom (M.decl p) (M.initDom p))) ∧
@@ -125,7 +154,7 @@ def CodeModel.NonVacuousRest (M : CodeModel) : Prop :=
     ¬ SiteReached (M.step p h) (M.init p) (M.siteOf p) (deviceCtx p) s ∧
     ¬ SiteReachedB (M.execsB p h) (M.code p) h (M.decl p).outside (M.siteOf p)
       (deviceCtx p) s) ∧
-  (∃ p h s, M.accepts p ∧ M.rowsHold p h ∧ s < (sitesOf p).length ∧
+  (∃ p h s, M.accepts p ∧ M.rowsHold p h ∧ h.crashes = false ∧ s < (sitesOf p).length ∧
     SiteReached (M.step p h) (M.init p) (M.siteOf p) (deviceCtx p) s ∧
     SiteReachedB (M.execsB p h) (M.code p) h (M.decl p).outside (M.siteOf p) (deviceCtx p) s) ∧
   (∃ p, ¬ M.accepts p ∧ WellFormedText p ∧ ¬ M.EntryBound p) ∧
@@ -149,11 +178,14 @@ def CodeModel.NonVacuousRest (M : CodeModel) : Prop :=
     (∀ c d cap a shp, (M.decl p).outside c = true → Step.grant c d cap a shp ∉ emitted CEv.emit es) ∧
     (∀ c d cap shp, (M.decl p).outside c = true → Step.share c d cap shp ∉ emitted CEv.emit es)) ∧
   (∃ p h c n pr r, ∃ A : Adversary, M.accepts p ∧ M.rowsHold p h ∧ (c, n, pr, r) ∈ (M.decl p).ends ∧ 0 < pr ∧
-    (pr : ℚ) < (r : ℚ) ∧ A.ValidF h.freshRandom (M.code p) (M.decl p) h (M.init p) ∧ A.OncePerAskF h.freshRandom (M.decl p) (M.init p) ∧
+    (pr : ℚ) < (r : ℚ) ∧ A.ValidF h.freshRandom (M.code p) (M.decl p) h (M.init p) ∧
+      A.OncePerAskF h.freshRandom (M.decl p) (M.init p) ∧
     (∃ hs, ReachedF h.freshRandom (M.decl p) (M.init p) A hs ∧ 0 < actsCount c (beforeHw hs)) ∧
-    ∃ k, 0 < probOfF h.freshRandom (M.decl p) (M.init p) A (fun hh => StepsWithoutEnd (M.code p) (M.decl p) h (M.init p) c n (beforeHw
+    ∃ k, 0 < probOfF h.freshRandom (M.decl p) (M.init p) A (fun hh => StepsWithoutEnd (M.code p) (M.decl p) h (M.init p)
+      c n (beforeHw
       hh)) k ∧
-      probOfF h.freshRandom (M.decl p) (M.init p) A (fun hh => StepsWithoutEnd (M.code p) (M.decl p) h (M.init p) c n (beforeHw hh)) k
+      probOfF h.freshRandom (M.decl p) (M.init p) A (fun hh => StepsWithoutEnd (M.code p) (M.decl p) h (M.init p)
+        c n (beforeHw hh)) k
         < 1) ∧
   (∃ p h c, ∃ A : Adversary, M.accepts p ∧ M.rowsHold p h ∧ (M.decl p).terminates c = true ∧
     A.ValidF h.freshRandom (M.code p) (M.decl p) h (M.init p) ∧ A.OncePerAskF h.freshRandom (M.decl p) (M.init p) ∧
@@ -167,62 +199,84 @@ def CodeModel.NonVacuousRest (M : CodeModel) : Prop :=
       expOfF h.freshRandom (M.decl p) (M.init p) A (fun hh => (actsCount c (beforeHw hh) : ℚ)) k [] ≤ b) ∧
   (∃ p h q pr r ℓ, ∃ A A' : Adversary, M.accepts p ∧ M.rowsHold p h ∧ (M.decl p).privacy q = some (pr, r) ∧
     (M.decl p).random q = [] ∧
-    A.ValidF h.freshRandom (M.code p) (M.decl p) h (M.init p) ∧ A.OncePerAskF h.freshRandom (M.decl p) (M.init p) ∧ A.BlindF h.freshRandom (M.code p) (M.decl p) h
+    A.ValidF h.freshRandom (M.code p) (M.decl p) h (M.init p) ∧ A.OncePerAskF h.freshRandom (M.decl p) (M.init p) ∧
+      A.BlindF h.freshRandom (M.code p) (M.decl p) h
       (M.init p) ℓ ∧
-    A'.ValidF h.freshRandom (M.code p) (M.decl p) h (M.init p) ∧ A'.OncePerAskF h.freshRandom (M.decl p) (M.init p) ∧ A'.BlindF h.freshRandom (M.code p) (M.decl p) h
+    A'.ValidF h.freshRandom (M.code p) (M.decl p) h (M.init p) ∧ A'.OncePerAskF h.freshRandom (M.decl p) (M.init p) ∧
+      A'.BlindF h.freshRandom (M.code p) (M.decl p) h
       (M.init p) ℓ ∧ NeighbourF h.freshRandom (M.decl p) (M.init p) q A A' ∧
-    (∃ hs, ReachedF h.freshRandom (M.decl p) (M.init p) A hs ∧ ReachedF h.freshRandom (M.decl p) (M.init p) A' hs ∧ A hs ≠ A' hs ∧ beforeHw hs = hs) ∧
-    ∃ k, ∃ T : List (Ctx × Nat × Nat × Nat) × List Nat → Prop, probOfF h.freshRandom (M.decl p) (M.init p) A (fun hs => T (sendsOf hs,
+    (∃ hs, ReachedF h.freshRandom (M.decl p) (M.init p) A hs ∧ ReachedF h.freshRandom (M.decl p) (M.init p) A' hs ∧
+      A hs ≠ A' hs ∧ beforeHw hs = hs) ∧
+    ∃ k, ∃ T : List (Ctx × Nat × Nat × Nat) × List Nat → Prop, probOfF h.freshRandom (M.decl p) (M.init p)
+      A (fun hs => T (sendsOf hs,
       sendTimes h hs)) k ≠
       probOfF h.freshRandom (M.decl p) (M.init p) A' (fun hs => T (sendsOf hs, sendTimes h hs)) k) ∧
   (∃ p h q pr r b ℓ, ∃ A : Adversary, M.accepts p ∧ M.rowsHold p h ∧ (M.decl p).guess q = some (pr, r, b) ∧
     (M.decl p).random q ≠ [] ∧ 0 < b ∧ pr < r ∧
-    A.ValidF h.freshRandom (M.code p) (M.decl p) h (M.init p) ∧ A.OncePerAskF h.freshRandom (M.decl p) (M.init p) ∧ A.BlindF h.freshRandom (M.code p) (M.decl p) h
+    A.ValidF h.freshRandom (M.code p) (M.decl p) h (M.init p) ∧ A.OncePerAskF h.freshRandom (M.decl p) (M.init p) ∧
+      A.BlindF h.freshRandom (M.code p) (M.decl p) h
       (M.init p) ℓ ∧
-    (∃ hs, ReachedF h.freshRandom (M.decl p) (M.init p) A hs ∧ (firstAnswer q (beforeHw hs)).isSome ∧ answersAll (beforeHw hs) ≤ b) ∧
-    ∃ hs hs' a a', ReachedF h.freshRandom (M.decl p) (M.init p) A hs ∧ ReachedF h.freshRandom (M.decl p) (M.init p) A hs' ∧
+    (∃ hs, ReachedF h.freshRandom (M.decl p) (M.init p) A hs ∧ (firstAnswer q (beforeHw hs)).isSome ∧
+      answersAll (beforeHw hs) ≤ b) ∧
+    ∃ hs hs' a a', ReachedF h.freshRandom (M.decl p) (M.init p) A hs ∧ ReachedF h.freshRandom (M.decl p) (M.init p)
+      A hs' ∧
       hs.length = hs'.length ∧ firstAnswer q (beforeHw hs) = some a ∧ firstAnswer q (beforeHw hs') = some a' ∧
       a ≠ a' ∧ answersBut q (beforeHw hs) = answersBut q (beforeHw hs') ∧ advView (M.decl p) h (beforeHw hs) ≠ advView
         (M.decl p) h (beforeHw hs')) ∧
   (∃ p h c n pr r, ∃ A : AdversaryB, M.accepts p ∧ M.rowsHold p h ∧ (c, n, pr, r) ∈ (M.decl p).ends ∧ 0 < pr ∧
     (pr : ℚ) < (r : ℚ) ∧ A.ValidF h.freshRandom (M.execsB p h) (M.decl p) (M.initDom p) ∧
     A.OncePerAskF h.freshRandom (M.decl p) (M.initDom p) ∧
-    (∃ hs, ReachedBF h.freshRandom (M.decl p) (M.initDom p) A hs ∧ 0 < (lastExec (M.initDom p) (beforeHwB hs)).actsOf c) ∧
-    ∃ k, 0 < probBF h.freshRandom (M.decl p) (M.initDom p) A (fun hh => StepsWithoutEndB (M.execsB p h) (M.decl p).outside (M.initDom
+    (∃ hs, ReachedBF h.freshRandom (M.decl p) (M.initDom p) A hs ∧ 0 < (lastExec (M.initDom p) (beforeHwB hs)).actsOf c)
+      ∧
+    ∃ k, 0 < probBF h.freshRandom (M.decl p) (M.initDom p) A (fun hh => StepsWithoutEndB (M.execsB p h)
+      (M.decl p).outside (M.initDom
       p) c n (beforeHwB hh)) k ∧
-      probBF h.freshRandom (M.decl p) (M.initDom p) A (fun hh => StepsWithoutEndB (M.execsB p h) (M.decl p).outside (M.initDom p) c n
+      probBF h.freshRandom (M.decl p) (M.initDom p) A (fun hh => StepsWithoutEndB (M.execsB p h)
+        (M.decl p).outside (M.initDom p) c n
         (beforeHwB hh)) k < 1) ∧
   (∃ p h c, ∃ A : AdversaryB, M.accepts p ∧ M.rowsHold p h ∧ (M.decl p).terminates c = true ∧
-    A.ValidF h.freshRandom (M.execsB p h) (M.decl p) (M.initDom p) ∧ A.OncePerAskF h.freshRandom (M.decl p) (M.initDom p) ∧
+    A.ValidF h.freshRandom (M.execsB p h) (M.decl p) (M.initDom p) ∧ A.OncePerAskF h.freshRandom (M.decl p)
+      (M.initDom p) ∧
     ∃ hs, ReachedBF h.freshRandom (M.decl p) (M.initDom p) A hs ∧ 0 < (lastExec (M.initDom p) (beforeHwB hs)).actsOf c ∧
     (∀ ε : ℚ, 0 < ε → ∃ n, ∀ k, probBF h.freshRandom (M.decl p) (M.initDom p) A
       (fun hh => StepsWithoutEndB (M.execsB p h) (M.decl p).outside (M.initDom p) c n (beforeHwB hh)) k ≤ ε)) ∧
   (∃ p h c b, ∃ A : AdversaryB, M.accepts p ∧ M.rowsHold p h ∧ (M.decl p).expected c = some b ∧
-    A.ValidF h.freshRandom (M.execsB p h) (M.decl p) (M.initDom p) ∧ A.OncePerAskF h.freshRandom (M.decl p) (M.initDom p) ∧
+    A.ValidF h.freshRandom (M.execsB p h) (M.decl p) (M.initDom p) ∧ A.OncePerAskF h.freshRandom (M.decl p)
+      (M.initDom p) ∧
     ∃ hs, ReachedBF h.freshRandom (M.decl p) (M.initDom p) A hs ∧ 0 < (lastExec (M.initDom p) (beforeHwB hs)).actsOf c ∧
-    ∃ k, 0 < expBF h.freshRandom (M.decl p) (M.initDom p) A (fun h => ((lastExec (M.initDom p) (beforeHwB h)).actsOf c : ℚ)) k ∧
-      expBF h.freshRandom (M.decl p) (M.initDom p) A (fun h => ((lastExec (M.initDom p) (beforeHwB h)).actsOf c : ℚ)) k ≤ b) ∧
+    ∃ k, 0 < expBF h.freshRandom (M.decl p) (M.initDom p) A (fun h => ((lastExec (M.initDom p)
+      (beforeHwB h)).actsOf c : ℚ)) k ∧
+      expBF h.freshRandom (M.decl p) (M.initDom p) A (fun h => ((lastExec (M.initDom p) (beforeHwB h)).actsOf c : ℚ))
+        k ≤ b) ∧
   (∃ p h q pr r ℓ, ∃ A A' : AdversaryB, M.accepts p ∧ M.rowsHold p h ∧ (M.decl p).privacy q = some (pr, r) ∧
     (M.decl p).random q = [] ∧
-    A.ValidF h.freshRandom (M.execsB p h) (M.decl p) (M.initDom p) ∧ A.OncePerAskF h.freshRandom (M.decl p) (M.initDom p) ∧ A.BlindF h.freshRandom (M.execsB p h)
+    A.ValidF h.freshRandom (M.execsB p h) (M.decl p) (M.initDom p) ∧ A.OncePerAskF h.freshRandom (M.decl p)
+      (M.initDom p) ∧ A.BlindF h.freshRandom (M.execsB p h)
       (M.decl p) h.outsideTouches h.wall h.isolated ℓ (M.initDom p) ∧
-    A'.ValidF h.freshRandom (M.execsB p h) (M.decl p) (M.initDom p) ∧ A'.OncePerAskF h.freshRandom (M.decl p) (M.initDom p) ∧ A'.BlindF h.freshRandom (M.execsB p h)
+    A'.ValidF h.freshRandom (M.execsB p h) (M.decl p) (M.initDom p) ∧ A'.OncePerAskF h.freshRandom (M.decl p)
+      (M.initDom p) ∧ A'.BlindF h.freshRandom (M.execsB p h)
       (M.decl p) h.outsideTouches h.wall h.isolated ℓ (M.initDom p) ∧
     NeighbourBF h.freshRandom (M.decl p) (M.initDom p) q A A' ∧
-    (∃ hs, ReachedBF h.freshRandom (M.decl p) (M.initDom p) A hs ∧ ReachedBF h.freshRandom (M.decl p) (M.initDom p) A' hs ∧ A hs ≠ A' hs ∧ beforeHwB
+    (∃ hs, ReachedBF h.freshRandom (M.decl p) (M.initDom p) A hs ∧ ReachedBF h.freshRandom (M.decl p) (M.initDom p)
+      A' hs ∧ A hs ≠ A' hs ∧ beforeHwB
       hs = hs) ∧
     ∃ k, ∃ T : List (Ctx × Nat × Nat × Nat) × List Nat → Prop,
-      probBF h.freshRandom (M.decl p) (M.initDom p) A (fun hs => T ((lastExec (M.initDom p) hs).sends, (lastExec (M.initDom p)
+      probBF h.freshRandom (M.decl p) (M.initDom p) A (fun hs => T ((lastExec (M.initDom p) hs).sends,
+        (lastExec (M.initDom p)
         hs).sendTimes h.wall h.isolated)) k ≠
-        probBF h.freshRandom (M.decl p) (M.initDom p) A' (fun hs => T ((lastExec (M.initDom p) hs).sends, (lastExec (M.initDom p)
+        probBF h.freshRandom (M.decl p) (M.initDom p) A' (fun hs => T ((lastExec (M.initDom p) hs).sends,
+          (lastExec (M.initDom p)
           hs).sendTimes h.wall h.isolated)) k) ∧
   (∃ p h q pr r b ℓ, ∃ A : AdversaryB, M.accepts p ∧ M.rowsHold p h ∧ (M.decl p).guess q = some (pr, r, b) ∧
     (M.decl p).random q ≠ [] ∧ 0 < b ∧ pr < r ∧
-    A.ValidF h.freshRandom (M.execsB p h) (M.decl p) (M.initDom p) ∧ A.OncePerAskF h.freshRandom (M.decl p) (M.initDom p) ∧ A.BlindF h.freshRandom (M.execsB p h)
+    A.ValidF h.freshRandom (M.execsB p h) (M.decl p) (M.initDom p) ∧ A.OncePerAskF h.freshRandom (M.decl p)
+      (M.initDom p) ∧ A.BlindF h.freshRandom (M.execsB p h)
       (M.decl p) h.outsideTouches h.wall h.isolated ℓ (M.initDom p) ∧
-    (∃ hs, ReachedBF h.freshRandom (M.decl p) (M.initDom p) A hs ∧ ((lastExec (M.initDom p) (beforeHwB hs)).firstAnswer q).isSome ∧
+    (∃ hs, ReachedBF h.freshRandom (M.decl p) (M.initDom p) A hs ∧ ((lastExec (M.initDom p)
+      (beforeHwB hs)).firstAnswer q).isSome ∧
       (lastExec (M.initDom p) (beforeHwB hs)).answersAll ≤ b) ∧
-    ∃ hs hs' a a', ReachedBF h.freshRandom (M.decl p) (M.initDom p) A hs ∧ ReachedBF h.freshRandom (M.decl p) (M.initDom p) A hs' ∧
+    ∃ hs hs' a a', ReachedBF h.freshRandom (M.decl p) (M.initDom p) A hs ∧ ReachedBF h.freshRandom (M.decl p)
+      (M.initDom p) A hs' ∧
       hs.length = hs'.length ∧ (lastExec (M.initDom p) (beforeHwB hs)).firstAnswer q = some a ∧
       (lastExec (M.initDom p) (beforeHwB hs')).firstAnswer q = some a' ∧ a ≠ a' ∧
       (lastExec (M.initDom p) (beforeHwB hs)).answersBut q = (lastExec (M.initDom p) (beforeHwB hs')).answersBut q ∧
@@ -252,7 +306,8 @@ def CodeModel.NonVacuousRest (M : CodeModel) : Prop :=
     (M.simage p).decl.privacy q = some (pr, r) ∧ (M.simage p).decl.random q = [] ∧
     S.ValidSF (M.simage p) os hw A ∧ S.OnceS (M.simage p) os hw A ∧ S.ValidSF (M.simage p) os hw A' ∧
     S.OnceS (M.simage p) os hw A' ∧ S.NeighbourSF (M.simage p) os hw q A A' ∧
-    S.BlindSF (M.simage p) os hw ℓ A A ∧ S.BlindSF (M.simage p) os hw ℓ A' A' ∧ S.PayloadBlindSF (M.simage p) os hw ℓ A ∧
+    S.BlindSF (M.simage p) os hw ℓ A A ∧ S.BlindSF (M.simage p) os hw ℓ A' A' ∧ S.PayloadBlindSF (M.simage p)
+      os hw ℓ A ∧
     S.PayloadBlindSF (M.simage p) os hw ℓ A' ∧
     (∃ h, S.ReachedSF (M.simage p) os hw A h ∧ S.ReachedSF (M.simage p) os hw A' h ∧ A h ≠ A' h ∧ S.beforeHwS h = h) ∧
     ∃ m, ∃ T : List S.SObs → Prop,
@@ -330,10 +385,14 @@ def CodeModel.NonVacuousRest (M : CodeModel) : Prop :=
   (∃ s : State, ¬ memorySafeAt s (.drainDev 0)) ∧
   (∃ x : Execution, ∀ i l w h e, x.event i = some (.drainDev l) →
     newestDevWriteAt x.event l w i h e → x.LiveAt w h.base h.gen ∧
-    ¬ x.EndedBefore h.base h.gen i) ∧
+    ¬ x.EndedBefore h.base h.gen i ∧
+    ¬ ∃ k, Hb x w k ∧ k < i ∧ x.Loses e.ctx h k ∧
+      (h.write = false ∨ ∀ g, k ≤ g → g < i → ¬ x.Gives e.ctx h g)) ∧
   (∃ x : Execution, ¬ ∀ i l w h e, x.event i = some (.drainDev l) →
     newestDevWriteAt x.event l w i h e → x.LiveAt w h.base h.gen ∧
-    ¬ x.EndedBefore h.base h.gen i) ∧
+    ¬ x.EndedBefore h.base h.gen i ∧
+    ¬ ∃ k, Hb x w k ∧ k < i ∧ x.Loses e.ctx h k ∧
+      (h.write = false ∨ ∀ g, k ≤ g → g < i → ¬ x.Gives e.ctx h g)) ∧
   (∃ x : Execution, ∀ i j l w h' e' h e a d, x.event i = some (.drainDev l) →
     x.event j = some (.access h e a d) → e.loc = l → e'.ctx ≠ e.ctx →
     newestDevWriteAt x.event l w i h' e' → Hb x i j ∨ Hb x j i) ∧
@@ -368,6 +427,5 @@ def CodeModel.NonVacuousRest (M : CodeModel) : Prop :=
     ∀ lb, x.CellLabel i h lb → Flows e.label lb) ∧
   (∃ x : Execution, ¬ ∀ i h e, x.event i = some (.devWrite h e) → e.kind.writes = true →
     ∀ lb, x.CellLabel i h lb → Flows e.label lb)
-
 
 end Gabbro.Core.Goal

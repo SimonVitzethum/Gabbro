@@ -1,7 +1,7 @@
 module
 
-public import Core.Trusted.Proofs.AB.Agree.StepHb
-public import Core.Trusted.Proofs.AB.Agree.StepHb2
+public import Core.Trusted.Proofs.AB.Agree.Step.StepHb
+public import Core.Trusted.Proofs.AB.Agree.Step.StepHb2
 public import Core.Trusted.Proofs.AB.Run.Spec
 public import Core.Trusted.Proofs.AB.Run.Theorem
 
@@ -307,10 +307,16 @@ theorem agree_typed {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
       rcases hms.2 with hw | hcr
       · exact Or.inl hw
       · obtain ⟨cell, hcell, hlive, hgen⟩ := hms.1.2
-        obtain ⟨a, size, owner, label, kind, purpose, dur, ly, shp, ha, hev⟩ :=
+        obtain ⟨a, size, owner, label, kind, purpose, dur, ly, shpA, ha, hev⟩ :=
           creator_reading_alloc (by omega) hcr ⟨cell, hcell, hgen.symm, hlive⟩
-        exact Or.inr ⟨a, size, owner, label, kind, purpose, dur, ly, shp, ha, hev,
-          live_of_use hR hri rfl⟩
+        have hevi : (readX dom dR run).event i = some (.free c (toHandle via) d shp) := by
+          show (readRun (State.empty dom dR) [] run)[i]? = _
+          rw [reading_at_step hri, readStep_free]
+        obtain ⟨-, -, -, -, -, -, -, -, -, hends⟩ := live_of_use hR hri rfl
+        refine Or.inr ⟨a, size, owner, label, kind, purpose, dur, ly, shpA, hev, ?_, ?_, hends⟩
+        · exact Hb.po ⟨ha, .alloc c via.loc size via.gen owner label kind purpose dur ly shpA,
+            .free c (toHandle via) d shp, hev, hevi, rfl, rfl, rfl⟩
+        · exact noCrash_of_use hR hri rfl ⟨c, dur, ly, shpA, hev⟩
     | _ => cases hstep
   · obtain ⟨hk, hstep⟩ := reading_at (he : (readRun (State.empty dom dR) [] run)[i]? = _)
     have hms := allSteps_at h hk

@@ -69,7 +69,8 @@ def ReachedBF (freshRandom : Bool) (decl : Decl) (dom0 : Ctx → Nat) (A : Adver
 /-- The adversary only extends executions of `E` by one event, on every chain it reaches, whatever draw the weights can
 give;
     it also plays the hardware and the host, so the event may be a crash or a fault when `E` has them. -/
-def AdversaryB.ValidF (freshRandom : Bool) (E : Execution → Prop) (decl : Decl) (dom0 : Ctx → Nat) (A : AdversaryB) : Prop :=
+def AdversaryB.ValidF (freshRandom : Bool) (E : Execution → Prop) (decl : Decl) (dom0 : Ctx → Nat) (A : AdversaryB)
+  : Prop :=
   ∀ h d, ReachedBF freshRandom decl dom0 A h → Drawable (rndBF freshRandom decl dom0 h (A h)) d →
     let x := fillBF freshRandom dom0 h (A h) d
     (lastExec dom0 h).Extends x ∧ x.size = (lastExec dom0 h).size + 1 ∧ E x
@@ -83,11 +84,6 @@ noncomputable def beforeHwB (h : List Execution) : List Execution :=
 /-- The expectation of `f` over the chain after `n` steps from the start. -/
 def expB (decl : Decl) (dom0 : Ctx → Nat) (A : AdversaryB) (f : List Execution → ℚ) (n : Nat) : ℚ :=
   expOfG (rndB decl dom0) (fillB dom0) A f n []
-
-open Classical in
-/-- The probability that the chain after `n` steps satisfies `P`. -/
-noncomputable def probB (decl : Decl) (dom0 : Ctx → Nat) (A : AdversaryB) (P : List Execution → Prop) (n : Nat) : ℚ :=
-  expB decl dom0 A (fun h => if P h then 1 else 0) n
 
 /-- The expectation of `f` over the chain after `n` steps from the start, under the source policy
     `freshRandom`: a random answer is drawn afresh at its declared weights only where row 17 is set;
@@ -283,14 +279,16 @@ def AdversaryB.OncePerAskF (freshRandom : Bool) (decl : Decl) (dom0 : Ctx → Na
 
 /-- The adversary decides at level `ℓ` from what the observer sees (`obs`): on chains it reaches with the
     same observation, the events it adds look the same at `ℓ`. -/
-def AdversaryB.BlindAtF {Obs : Type} (freshRandom : Bool) (decl : Decl) (dom0 : Ctx → Nat) (ℓ : Nat) (obs : List Execution → Obs)
+def AdversaryB.BlindAtF {Obs : Type} (freshRandom : Bool) (decl : Decl) (dom0 : Ctx → Nat) (ℓ : Nat)
+  (obs : List Execution → Obs)
     (A : AdversaryB) : Prop :=
   ∀ h h', ReachedBF freshRandom decl dom0 A h → ReachedBF freshRandom decl dom0 A h' → obs h = obs h' →
     PickMatchB decl ℓ (A h) (A h') (newEvent dom0 h (A h)) (newEvent dom0 h' (A h'))
 
 /-- Two adversaries add events that look the same at `ℓ` on chains they reach with the same observation:
     they differ only in secret payloads. -/
-def AdversaryB.SameLowF {Obs : Type} (freshRandom : Bool) (decl : Decl) (dom0 : Ctx → Nat) (ℓ : Nat) (obs : List Execution → Obs)
+def AdversaryB.SameLowF {Obs : Type} (freshRandom : Bool) (decl : Decl) (dom0 : Ctx → Nat) (ℓ : Nat)
+  (obs : List Execution → Obs)
     (A A' : AdversaryB) : Prop :=
   ∀ h h', ReachedBF freshRandom decl dom0 A h → ReachedBF freshRandom decl dom0 A' h' → obs h = obs h' →
     PickMatchB decl ℓ (A h) (A' h') (newEvent dom0 h (A h)) (newEvent dom0 h' (A' h'))
@@ -335,7 +333,8 @@ noncomputable def enabledChangesB (E : Execution → Prop) (decl : Decl) (wall :
 /-- The adversary decides from its view only, as over A: on chains it cannot tell apart it makes the same
     decisions, as `PickMatchB` reads them (including whether an allocation is granted), and lets the same private
     answer arrive. -/
-def AdversaryB.BlindF (freshRandom : Bool) (E : Execution → Prop) (decl : Decl) (shared : Nat → Bool) (wall : List (Ctx × Nat) → Nat)
+def AdversaryB.BlindF (freshRandom : Bool) (E : Execution → Prop) (decl : Decl) (shared : Nat → Bool)
+  (wall : List (Ctx × Nat) → Nat)
   (isolated : Nat → Bool) (ℓ : Nat)
     (dom0 : Ctx → Nat) (A : AdversaryB) : Prop :=
   ∀ h h', ReachedBF freshRandom decl dom0 A h → ReachedBF freshRandom decl dom0 A h' →
@@ -374,12 +373,14 @@ def ProbGuaranteesB (E : Execution → Prop) (decl : Decl) (shared : Nat → Boo
   (∀ q ws, decl.random q = ws → ws ≠ [] → 0 < ws.sum) ∧ ∀ A : AdversaryB, A.ValidF freshRandom E decl dom0 →
     (freshRandom = true → A.OncePerAskF freshRandom decl dom0) →
     (∀ c n p r, (c, n, p, r) ∈ decl.ends → ∀ k,
-      probBF freshRandom decl dom0 A (fun h => StepsWithoutEndB E decl.outside dom0 c n (beforeHwB h)) k ≤ 1 - (p : ℚ) / r) ∧
+      probBF freshRandom decl dom0 A (fun h => StepsWithoutEndB E decl.outside dom0 c n (beforeHwB h)) k ≤ 1 - (p : ℚ)
+        / r) ∧
     (∀ c, decl.terminates c = true → ∀ ε : ℚ, 0 < ε → ∃ n, ∀ k,
       probBF freshRandom decl dom0 A (fun h => StepsWithoutEndB E decl.outside dom0 c n (beforeHwB h)) k ≤ ε) ∧
     (∀ c b, decl.expected c = some b → ∀ k,
       expBF freshRandom decl dom0 A (fun h => ((lastExec dom0 (beforeHwB h)).actsOf c : ℚ)) k ≤ b) ∧
-    (∀ q p r A', decl.privacy q = some (p, r) → A.BlindF freshRandom E decl shared wall isolated ℓ dom0 → A'.ValidF freshRandom E decl dom0 →
+    (∀ q p r A', decl.privacy q = some (p, r) → A.BlindF freshRandom E decl shared wall isolated ℓ dom0 →
+      A'.ValidF freshRandom E decl dom0 →
       (freshRandom = true → A'.OncePerAskF freshRandom decl dom0) →
       A'.BlindF freshRandom E decl shared wall isolated ℓ dom0 → NeighbourBF freshRandom decl dom0 q A A' →
       ∀ k (T : List (Ctx × Nat × Nat × Nat) × List Nat × List ((Nat → Option Nat) × Nat) ×
@@ -389,7 +390,8 @@ def ProbGuaranteesB (E : Execution → Prop) (decl : Decl) (shared : Nat → Boo
           (p : ℚ) / r * probBF freshRandom decl dom0 A' (fun h => T ((lastExec dom0 h).sends,
             (lastExec dom0 h).sendTimes wall isolated, (lastExec dom0 h).sharedSeen shared wall,
             enabledChangesB E decl wall isolated ℓ dom0 h)) k) ∧
-    (∀ q p r b, decl.guess q = some (p, r, b) → decl.random q ≠ [] → A.BlindF freshRandom E decl shared wall isolated ℓ dom0 →
+    (∀ q p r b, decl.guess q = some (p, r, b) → decl.random q ≠ [] →
+      A.BlindF freshRandom E decl shared wall isolated ℓ dom0 →
       ∀ (G : List (List (Option (Ev × Bool)) × List (Ctx × Nat × Nat × Nat) × List ((Nat → Option Nat) × Nat) ×
           List Nat) × List ((Ctx → Prop) × Nat) → Nat) k,
         probBF freshRandom decl dom0 A (fun h => (lastExec dom0 h).answersAll ≤ b ∧

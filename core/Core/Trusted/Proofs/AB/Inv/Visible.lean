@@ -1,6 +1,7 @@
 module
 
 public import Core.Trusted.Proofs.AB.Inv.Snoc
+public import Core.Trusted.Reading
 
 /-
   How the update a read sees moves when an event is appended to the events read so far: an event that neither
@@ -17,6 +18,9 @@ open Gabbro.Core.Ref
 open Gabbro.Core.Axiomatic
 
 variable {dur : Option (Nat × Nat)}
+
+/-- The label, owner and kind A records for a cell, as B reads them. -/
+def cellKey (cell : Cell) : Nat × Nat × CellKind := (cell.label, cell.owner, toCellKind cell.kind cell.exec)
 
 /-- The value the update at the index gives its word: the value of a write or a fault; zero for none, an
     allocation or an erasure. -/

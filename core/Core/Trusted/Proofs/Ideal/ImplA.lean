@@ -1,6 +1,6 @@
 module
 
-public import Core.Trusted.Platform.IdealA
+public import Core.Staged.Platform.IdealA
 
 @[expose] public section
 
