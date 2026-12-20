@@ -99,15 +99,31 @@ theorem freshFree_append_alloc {dom : Ctx → Domain} {dur : Option (Nat × Nat)
     · simp only [Step.apply, hkeep, ↓reduceIte, List.mem_filter, ih1]
       constructor
       · intro hold
-        refine Or.inl ⟨hold.1, ?_, ?_, ?_, ?_⟩
-        · exact fun h => by simp only [readStep, reduceCtorEq] at h
+        obtain ⟨u, hF, hu, -, -⟩ := hold.1
+        refine ⟨u, hF, by omega, ?_, ?_⟩
         · intro k hk1 hk2
           exact ⟨fun hc => by simp only [readStep, reduceCtorEq] at hc,
             fun hw => by simp only [readStep, reduceCtorEq] at hw⟩
-        · rintro ⟨c', base', size', gen', owner', label', kind', purpose', d', ly', shp', content', heq, -, -⟩
-          simp only [readStep, reduceCtorEq] at heq
-        · intro l' heq' _ w' hh' ee' hev'' hw' hloc' hwlt
-          simp only [readStep, reduceCtorEq] at heq'
+        · intro w hw1 hw2
+          refine ⟨?_, ?_, ?_⟩
+          · intro l' heq'
+            exact (hold.1.2.2 w hw1 hw2).1 (by
+              show (readRun (State.empty dom dur) [] run)[w]? = some (.drainDev l')
+              rw [← hpt w (by omega)]
+              exact heq')
+          · rintro ⟨c', base', size', gen', owner', label', kind', purpose', d', ly', shp', content', heq, -, -⟩
+            simp only [readStep, reduceCtorEq] at heq
+          · intro l' heq' hl' w' hh' ee' hev'' hw' hloc' hwlt
+            obtain ⟨k, hk1, hk2, hk3⟩ := (hold.1.2.2 w hw1 hw2).2.2 l'
+              (by show (readRun (State.empty dom dur) [] run)[w]? = some (.drainDev l');
+                  rw [← hpt w (by omega)]; exact heq') hl' w' hh' ee'
+              (by show (readRun (State.empty dom dur) [] run)[w']? = some (.devWrite hh' ee');
+                  rw [← hpt w' (by omega)]; exact hev'') hw' hloc' hwlt
+            refine ⟨k, hk1, hk2, ?_⟩
+            rcases hk3 with hk3 | hk3 | ⟨d, hk3⟩
+            · exact Or.inl (by rw [hpt k (by omega)]; exact hk3)
+            · exact Or.inr (Or.inl (by rw [hpt k (by omega)]; exact hk3))
+            · exact Or.inr (Or.inr ⟨d, by rw [hpt k (by omega)]; exact hk3⟩)
       · rintro (⟨holdF, -, -, -, -⟩ | ⟨c', base', size', gen', owner', label', kind', purpose',
           d', ly', shp', content', heq, -, -, -⟩)
         · refine ⟨holdF, ?_⟩
@@ -127,14 +143,31 @@ theorem freshFree_append_alloc {dom : Ctx → Domain} {dur : Option (Nat × Nat)
           intro hcov
           rw [decide_eq_true hcov] at hold2
           simp only [Bool.not_true, Bool.false_eq_true] at hold2
-        refine Or.inl ⟨hold1, fun h => (by simp only [readStep, Option.some.injEq, reduceCtorEq] at h), ?_, ?_, ?_⟩
+        obtain ⟨u, hF, hu, -, -⟩ := hold1
+        refine ⟨u, hF, by omega, ?_, ?_⟩
         · intro k hk1 hk2
           exact ⟨fun hc => by simp only [readStep, reduceCtorEq] at hc,
             fun hw => by simp only [readStep, reduceCtorEq] at hw⟩
-        · rintro ⟨c', base', size', gen', owner', label', kind', purpose', d', ly', shp', content', heq, -, -⟩
-          simp only [readStep, Option.some.injEq, reduceCtorEq] at heq
-        · intro l' heq' _ w' hh' ee' hev'' hw' hloc' hwlt
-          simp only [readStep, Option.some.injEq, reduceCtorEq] at heq'
+        · intro w hw1 hw2
+          refine ⟨?_, ?_, ?_⟩
+          · intro l' heq'
+            exact (hold1.2.2 w hw1 hw2).1 (by
+              show (readRun (State.empty dom dur) [] run)[w]? = some (.drainDev l')
+              rw [← hpt w (by omega)]
+              exact heq')
+          · rintro ⟨c', base', size', gen', owner', label', kind', purpose', d', ly', shp', content', heq, -, -⟩
+            simp only [readStep, Option.some.injEq, reduceCtorEq] at heq
+          · intro l' heq' hl' w' hh' ee' hev'' hw' hloc' hwlt
+            obtain ⟨k, hk1, hk2, hk3⟩ := (hold1.2.2 w hw1 hw2).2.2 l'
+              (by show (readRun (State.empty dom dur) [] run)[w]? = some (.drainDev l');
+                  rw [← hpt w (by omega)]; exact heq') hl' w' hh' ee'
+              (by show (readRun (State.empty dom dur) [] run)[w']? = some (.devWrite hh' ee');
+                  rw [← hpt w' (by omega)]; exact hev'') hw' hloc' hwlt
+            refine ⟨k, hk1, hk2, ?_⟩
+            rcases hk3 with hk3 | hk3 | ⟨d, hk3⟩
+            · exact Or.inl (by rw [hpt k (by omega)]; exact hk3)
+            · exact Or.inr (Or.inl (by rw [hpt k (by omega)]; exact hk3))
+            · exact Or.inr (Or.inr ⟨d, by rw [hpt k (by omega)]; exact hk3⟩)
       · rintro (⟨holdF, -, hcl1, -, -⟩ | ⟨c', base', size', gen', owner', label', kind', purpose',
           d', ly', shp', content', heq, -, -, -⟩)
         · refine ⟨holdF, ?_⟩
