@@ -66,14 +66,14 @@ theorem apply_held_keep (s : State) (r : Step) {c : Ctx} {cap : Cap} (hc : cap �
         exact Or.inr (Or.inr (Or.inr (Or.inl ⟨_, rfl⟩)))
       · exact Or.inl (List.mem_filter.mpr ⟨hc, decide_eq_true hv⟩)
     · exact Or.inl hc
-  | protect c' via =>
+  | protect c' via shp =>
     show cap ∈ (if c = c' then _ else s.held c) ∨ _
     split
     · next h =>
       subst h
       by_cases hv : cap = via
       · subst hv
-        exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl))))
+        exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨shp, rfl⟩))))
       · exact Or.inl (List.mem_map.mpr ⟨cap, hc, if_neg hv⟩)
     · exact Or.inl hc
   | revoke c' via =>
@@ -124,11 +124,11 @@ theorem apply_held_keep (s : State) (r : Step) {c : Ctx} {cap : Cap} (hc : cap �
 theorem loses_read {dom : Ctx → Domain} {run : Run} {k : Nat} {c : Ctx} {cap : Cap} (hk : k < run.length)
     (h : LosesStep run[k] c cap) : (readX dom dR run).Loses c (toHandle cap) k := by
   have hr : run[k]? = some run[k] := List.getElem?_eq_getElem hk
-  rcases h with ⟨d, shp, he⟩ | ⟨d, a, shp, he, _⟩ | ⟨_shp, he⟩ | he | ⟨_shp, he⟩ | ⟨_shp, he⟩ | he | ⟨c₀, _shp, he⟩ | ⟨d, _shp, he⟩ <;> rw [he] at hr
+  rcases h with ⟨d, shp, he⟩ | ⟨d, a, shp, he, _⟩ | ⟨_shp, he⟩ | ⟨_shp, he⟩ | ⟨_shp, he⟩ | ⟨_shp, he⟩ | he | ⟨c₀, _shp, he⟩ | ⟨d, _shp, he⟩ <;> rw [he] at hr
   · exact Or.inr (Or.inl ⟨d, shp, ev_of_run hr⟩)
   · exact Or.inl ⟨d, _, _, ev_of_run hr⟩
   · exact Or.inr (Or.inr (Or.inl ⟨_, ev_of_run hr⟩))
-  · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl (ev_of_run hr)))))
+  · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨_, ev_of_run hr⟩))))
   · exact Or.inr (Or.inr (Or.inr (Or.inl ⟨_, ev_of_run hr⟩)))
   · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨_, ev_of_run hr⟩)))))
   · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl (ev_of_run hr)))))))
