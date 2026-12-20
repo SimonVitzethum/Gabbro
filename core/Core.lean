@@ -73,6 +73,7 @@ public import Core.Trusted.Proofs.Code.Faithful
 public import Core.Trusted.Proofs.Code.Time
 public import Core.Trusted.Proofs.Code.FairRuns
 public import Core.Trusted.Proofs.Code.FairProgress
+public import Core.Trusted.Proofs.Code.FreshDraw
 public import Core.Trusted.Proofs.Code.ProbRefutable
 public import Core.Trusted.Proofs.Code.ComposeNonVacuous
 public import Core.Trusted.Proofs.Code.ComposeSwap

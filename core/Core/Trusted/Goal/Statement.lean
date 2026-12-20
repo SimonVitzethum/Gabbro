@@ -79,7 +79,7 @@ def GabbroGoal (M : CodeModel) : Prop :=
   (∀ p h, M.accepts p → M.rowsHold p h → h.faults = false → h.cpuFaults = false → ∀ ℓ, M.SecureA p h ℓ ∧ M.Secure p h ℓ
     (M.execsB p h) ∧
     ProbNoninterferent (M.code p) (M.decl p) h (M.init p) ℓ (M.lowObs p h ℓ) ∧
-    ProbNoninterferentB (M.execsB p h) (M.decl p) (M.initDom p) ℓ (M.lowObsB p h ℓ)) ∧
+    ProbNoninterferentB (M.execsB p h) (M.decl p) (M.initDom p) ℓ (M.lowObsB p h ℓ) h.freshRandom) ∧
   (∀ p h, M.accepts p → M.rowsHold p h → IdealRun.RefinesIdeal (impl M p h) (M.init p) ∧
     IdealRun.RefinesIdeal (implB (M.code p) (fun x => ∃ w, M.execsB p
       { h with isolated := fun _ => false, wall := w } x)
@@ -109,7 +109,11 @@ def GabbroGoal (M : CodeModel) : Prop :=
     ((h'.mca = true → h.mca = true) → ∀ x, M.execsB p h x → ∃ y, M.execsB p h' y ∧ SameThreads Ev.untimed x y)) ∧
   (∀ p h, M.accepts p → M.rowsHold p h → (M.decl p).deterministic = true → h.cpuFaults = false →
     DeterministicRuns (M.execsA p h) (M.decl p).outside ∧ DeterministicRuns (M.execsB p h) (M.decl p).outside) ∧
-  -- The source policy is row 17 (`h.freshRandom`, passed to B): the legs bind once-per-ask only there.
+  -- The source policy is row 17 (`h.freshRandom`,
+  -- passed to B): the legs bind once-per-ask only there (on S the structural `OnceS` (always,
+  -- and implied by `ValidSF`)),
+  -- and draw a random answer's payload afresh at the declared weights only there; without it the
+  -- payload is the adversary's (on S, the host's answer under the selected contract).
   (∀ p h, M.accepts p → M.rowsHold p h → h.cpuFaults = false → ∀ ℓ,
     ProbGuarantees (M.code p) (M.decl p) h (M.init p) ℓ ∧ ProbGuaranteesB (M.execsB p h) (M.decl p) h.outsideTouches
       h.wall h.isolated h.freshRandom ℓ (M.initDom p)) ∧

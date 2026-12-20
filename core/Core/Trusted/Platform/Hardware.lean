@@ -10,7 +10,8 @@ public import Mathlib.Data.Nat.Pairing
   the header of `Goal.Legs`, the one list of named assumptions. A hardware choice `Hw`
   fixes the durations of the instructions, which outside parties the hardware confines to the cells they hold
   (`Hw.fair`/`Hw.fairBound`, row 19; `Hw.freshRandom`, row 17; `Hw.imageIntact`, row 18 — each a field,
-  selected like every row, never a silent premise; see `Goal.Legs` for the named assumptions). The
+  selected like every row; the probabilistic legs name the fresh field in their premises
+  (`ValidF`/`BlindF` under `hw.freshRandom`, `os.freshRandom` on S), never a silent premise). The
   A row of the catalogue is a named property of hardware choices; a program selects rows, and the goal
   assumes the selected rows of the one fixed catalogue `catalogue` here, with the named assumptions above. The
   model of the language selects rows; it never writes one, and no goal theorem chooses its own catalogue.
@@ -122,10 +123,16 @@ structure Hw where
   /-- The most instructions one transient run may execute (its window). Its summed hardware duration
       charges the timeline and observation time, never a declared budget or hold limit. -/
   specWindow : Nat := 0
-  /-- The source that answers a declared random question answers each ask exactly once, with a fresh draw
-      independent of every earlier draw and of everything the outside chooses, at the declared weights
-      (row 17, `freshRandom`); without it the probabilistic legs quantify over every source, replaying
-      ones included, and the fresh-draw expectation (`expOf`) is not the source's semantics. -/
+  /-- The source that answers a declared random question answers each ask at most once, with a fresh draw
+      independent of every earlier draw and of everything the outside chooses (row 17, `freshRandom`).
+      The declared weights are the semantics of the `random` question, not of the device: sampling at
+      them is the language form's draw (`expOfF` on A, `probBF` on B, `probSF` on S), which replaces
+      the answer's payload only under this row. Without it the payload is the adversary's, as for
+      every other answer, and the probabilistic legs quantify over every adversary valid under the
+      field's policy (raw picks are machine steps; payloads arbitrary words), replaying and
+      correlated sources included. The catalogue predicate of kind 17 is this field itself: at most
+      once is the legs' gated `OncePerAskF` premise where the field is set (on S the structural
+      `OnceS` (always, and implied by `ValidSF`)), not a further checkable restriction of the field. -/
   freshRandom : Bool := false
   /-- The platform keeps the program's image and the runtime's bookkeeping (which cells exist, which
       handles and locks are held, the return addresses) intact: no fault of memory and no party outside
@@ -196,8 +203,9 @@ def Hw.CryptoOk (h : Hw) : Prop :=
     undeclared bus master, no physical observation): timing-partition rows hold only
     where the memory controller, DRAM banks and interconnect are time-partitioned too (a timing flush only
     where shared timing state is partitioned or held still), a wrap reveals neither key (no field or clause
-    of `CryptoOk` carries it), and cache lines are 64 bytes. The random source for the probabilistic legs is
-    fresh and independent only under row 17 (`freshRandom`), the image and bookkeeping intact only under
+    of `CryptoOk` carries it), and cache lines are 64 bytes. The random source's draw replacement in the
+    probabilistic legs (`expOfF`/`probBF`/`probSF`, with premises `ValidF`/`BlindF` over the same
+    histories) is fresh and independent only under row 17 (`freshRandom`), the image and bookkeeping intact only under
     row 18 (`imageIntact`), and fairness with its bound only under row 19 (`fair`, `fairBound`).
     `CryptoOk` idealises over unbounded
     words and claims no injectivity over register-truncated outputs; a realising hash and mac must be

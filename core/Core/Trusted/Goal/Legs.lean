@@ -139,13 +139,17 @@ public import Core.Trusted.Axiomatic.FlowB
   outside channel, so a peer begins
   a new session with the restarted program (protocol legs walk each start anew). A microcode update
   during a run changes no row. The random source (catalogue entropy device or host random service, under
-  the host contract) is fresh only under row 17 (`Hw.freshRandom` on A/B, `Os.freshRandom` under the
-  contract on S, tied by `OsOk.freshRandom`): each answer drawn anew, independent of earlier draws and
-  outside choices, at declared weights, each ask answered at most once, shown to no party but the
-  program. Every accepted text declaring a random question or guessing bound selects row 17
-  (`GabbroGoal`), so the probabilistic legs (ending, expected steps, guessing, over A/B/S) rest on the
-  selected row there, as noninterference rests on the host keeping answers to itself; without the row
-  they quantify over every source, replaying ones included.
+  the host contract) is fresh only under row 17 (`Hw.freshRandom` on A/B, the actual field
+  `Os.freshRandom` on S, tied one-sidedly by `OsOk.freshRandom`: selection forces the field, the field
+  may be set without selection): under the field each answer is drawn anew, independent of earlier draws
+  and outside choices, each ask answered at most once (on S the ask is the call step, clause `OnceS`),
+  and a blind adversary's decisions do not depend on the draw (`BlindF`/`PickMatch`, the view nulls
+  payloads). The declared weights are the semantics of the `random` question, not of the device: the
+  draw replaces the payload only under the row (`expOfF`/`probBF`/`probSF`). Every accepted text declaring
+  a random question or guessing bound selects row 17 (`GabbroGoal`), so the probabilistic legs rest on
+  the selected row there, as noninterference rests on the host keeping answers to itself; without the
+  row they quantify over every valid adversary's payloads, replaying and correlated included (ending,
+  expected-step and privacy bounds need no fresh source, holding over those histories on A/B/S alike).
 -/
 @[expose] public section
 
