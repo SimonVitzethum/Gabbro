@@ -141,7 +141,7 @@ theorem act_quarantine43 {M : CodeModel} (hM : M.elaborate = elaborateText) {h :
   obtain ⟨cq0, hc0q, hliveq, -⟩ := husable.2
   have hpcge : (u.ctl 0).pc ≤ (((((u.ctl 0).atJoin (elaborateText p_big))).next)).pc := by omega
   have hphase : PBigPhase ⟨Step.apply (Step.apply u.ref (.quarantine 0 (((u.ctl 0).atJoin
-      (elaborateText p_big)).cap 1))) (.tick 0 d rd),
+      (elaborateText p_big)).cap 1) joinLabel (joinLabel (cellLabel u.ref (((u.ctl 0).atJoin (elaborateText p_big)).cap 1)) (((u.ctl 0).atJoin (elaborateText p_big)).capLab 1)) (((u.ctl 0).atJoin (elaborateText p_big))).ctlLab)) (.tick 0 d rd),
       upd u.ctl 0 ((((u.ctl 0).atJoin (elaborateText p_big))).next), upd u.uarch 0 w,
       u.timeline ++ [(0, u.ref.dom 0, d)]⟩ := by
     refine pBigPhase_intro (q := pBigBase + 60) ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_
@@ -187,13 +187,27 @@ theorem act_quarantine43 {M : CodeModel} (hM : M.elaborate = elaborateText) {h :
         fun h => absurd h (by omega), fun _ => hu.ticketLocks.2.2.2.2.2 (by omega)⟩
   refine ⟨?_, ?_⟩
   · exact inv_stateStep (k := 1) hu rfl rfl hpcge (fun b => rfl) rfl rfl rfl rfl rfl rfl rfl rfl
-      ⟨cq0, hc0q, hliveq⟩ hphase
+      ⟨cq0, hc0q, hliveq⟩ hphase (by
+        have hcapLab1 : (((u.ctl 0).atJoin (elaborateText p_big)).capLab 1) = 0 :=
+          (hu.labs 0 1).2.1
+        have hctlLab0 : (((u.ctl 0).atJoin (elaborateText p_big))).ctlLab = 0 :=
+          ctlLab_eq_zero_of_all_zero (fun e he => (hu.labs 0 0).2.2.2 e
+            (List.mem_filter.mp he).1)
+        have hcellLabel0 : cellLabel u.ref (((u.ctl 0).atJoin (elaborateText p_big)).cap 1) = 0 := by
+          show (match u.ref.cells ((u.ctl 0).cap 1).loc with
+            | some cell => if cell.gen = ((u.ctl 0).cap 1).gen ∧ cell.state ≠ .freed
+                then cell.label else 1 <<< 64
+            | none => 1 <<< 64) = 0
+          rw [hcellq]
+          simp only [hliveq, (hu.cells _ _ hcellq).2.1, hc0q, ↓reduceIte]
+        show u.ref.shapeLab ||| joinLabel (joinLabel (cellLabel u.ref (((u.ctl 0).atJoin (elaborateText p_big)).cap 1)) (((u.ctl 0).atJoin (elaborateText p_big)).capLab 1)) (((u.ctl 0).atJoin (elaborateText p_big))).ctlLab = u.ref.shapeLab
+        rw [hu.shapeLab, joinLabel_eq_zero (joinLabel_eq_zero hcellLabel0 hcapLab1) hctlLab0])
   · intro st hst
     simp only [Option.some.injEq] at hst
     subst hst
     refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
       (Or.inr (Or.inr (Or.inl ?_))))))))))))
-    exact ⟨(((u.ctl 0).atJoin (elaborateText p_big))).cap 1, rfl, husable⟩
+    exact ⟨(((u.ctl 0).atJoin (elaborateText p_big))).cap 1, joinLabel (joinLabel (cellLabel u.ref (((u.ctl 0).atJoin (elaborateText p_big)).cap 1)) (((u.ctl 0).atJoin (elaborateText p_big)).capLab 1)) (((u.ctl 0).atJoin (elaborateText p_big))).ctlLab, rfl, husable⟩
 /-- Act classification at the quarantine segment of `p_big`. -/
 theorem act_quarantine {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} {u : CSys}
     {c : Ctx} {i : Instr} {r : Option Step} {l : Ctl} {d w : Nat} {rd : Bool}
