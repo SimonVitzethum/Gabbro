@@ -12,22 +12,22 @@ open Gabbro.Core.Axiomatic
 
 /-!
   Code facts of the output-first session program `p_sessC` (assignment K3-W5): its
-  text is the output-first body `outBody 1` under a one-line session header, so the
-  body elaborates at addresses `1 .. 5` to
-  `send 0 2 0 0; take 1 0; msgPayload 2 1; send 0 2 0 0; jump 2`, every context
-  enters at `1`, and no device is declared. The classification lemmas are proved
-  once over a header length `base` and instantiated at `1`, as for the ask-once
+  text is the output-first body `outBody 10` under its session header, so the
+  body elaborates at addresses `10 .. 14` to
+  `send 0 2 0 0; take 1 0; msgPayload 2 1; send 0 2 0 0; jump 11`, every context
+  enters at `10`, and no device is declared. The classification lemmas are proved
+  once over a header length `base` and instantiated at `10`, as for the ask-once
   pair, with the head instruction a send in place of the ask.
 -/
 
 /-- The header of `p_sessC` has length `1`. -/
-theorem pSessCD_length : pSessCD.length = 4 := rfl
+theorem pSessCD_length : pSessCD.length = 10 := rfl
 
 /-- The body of `p_sessC` is the output-first body at head `1`. -/
-theorem pSessCS_eq : pSessCS = outBody 4 := rfl
+theorem pSessCS_eq : pSessCS = outBody 10 := rfl
 
 /-- `p_sessC` is its printed header and body. -/
-theorem p_sessC_eq : p_sessC = printTextOf pSessCD (outBody 4) := rfl
+theorem p_sessC_eq : p_sessC = printTextOf pSessCD (outBody 10) := rfl
 
 /-- No instruction of an output-first text over a header of length `base` stands at
     an address at or above `base + 5`. -/
