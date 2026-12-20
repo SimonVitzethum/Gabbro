@@ -55,6 +55,13 @@ theorem sj_allowed_ne_erase {r : Step} (hr : SjAllowedStep r) {c : Ctx} {via : C
     ⟨c₁, m, rfl, -, -, -⟩ | rfl | ⟨l, rfl⟩ | ⟨c₁, pc, n, cell, w, sc, ds, rfl, -⟩ |
     ⟨cell, w, rfl⟩ <;> intro h <;> cases h
 
+/-- An allowed step at `p_spawnjoin` is no device write. -/
+theorem sj_allowed_ne_devWrite {r : Step} (hr : SjAllowedStep r) {c : Ctx} {via : Cap}
+    {ev : Event} : r ≠ .devWrite c via ev := by
+  rcases hr with rfl | rfl | rfl | rfl | ⟨c₁, d₁, rd, rfl, -⟩ | ⟨c₁, cell, w, rfl, -⟩ |
+    ⟨c₁, m, rfl, -, -, -⟩ | rfl | ⟨l, rfl⟩ | ⟨c₁, pc, n, cell, w, sc, ds, rfl, -⟩ |
+    ⟨cell, w, rfl⟩ <;> intro h <;> cases h
+
 /-- An allowed step at `p_spawnjoin` is no lock acquisition. -/
 theorem sj_allowed_ne_lockAcquire {r : Step} (hr : SjAllowedStep r) {c : Ctx} {l : Nat}
     {rk : Nat} : r ≠ .lockAcquire c l rk := by
