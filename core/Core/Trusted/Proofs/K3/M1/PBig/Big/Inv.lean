@@ -76,8 +76,7 @@ def PBigFailAt (q : Nat) (u : CSys) : Prop :=
     (u.ctl 0).reg 8 = 0) ∧
   ((q = pBigBase + 96 ∨ q = pBigBase + 102) →
     (u.ctl 0).reg 9 = 0 ∨ (u.ctl 0).reg 9 = 1) ∧
-  ((q = pBigBase + 97 ∨ q = pBigBase + 103) → (u.ctl 0).reg 9 = 0) ∧
-  (q = pBigBase + 86 → Usable u.ref 0 ((u.ctl 0).cap 1)))
+  ((q = pBigBase + 97 ∨ q = pBigBase + 103) → (u.ctl 0).reg 9 = 0))
 
 /-- The invariant of the states reachable at `p_big`. -/
 structure PBigInv (u : CSys) : Prop where
@@ -579,7 +578,7 @@ theorem pBigInv_init {M : CodeModel} (hM : M.elaborate = elaborateText) :
       fun h => absurd h (by omega), fun h => absurd h.1 (by omega),
       fun h => absurd h (by omega),
       fun h => absurd h (by omega), fun h => absurd h (by omega),
-      fun h => absurd h (by omega), fun h => absurd h (by omega)⟩
+      fun h => absurd h (by omega)⟩
 
   · rfl
   · rfl

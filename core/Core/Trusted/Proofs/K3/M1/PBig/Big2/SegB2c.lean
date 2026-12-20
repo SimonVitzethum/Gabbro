@@ -36,7 +36,7 @@ theorem act_cryptoJump2 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : 
           21}),
       upd u.uarch 0 w, u.timeline ++ [(0, u.ref.dom 0, d)]⟩ := by
     unfold PBigFailAt
-    refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, fun h => absurd h (by omega)⟩
+    refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
     · intro h
       exact absurd h (by omega)
     · intro h
