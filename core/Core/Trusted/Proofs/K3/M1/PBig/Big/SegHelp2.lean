@@ -372,7 +372,7 @@ theorem inv_freeStep {code : Code} {u : CSys} {c : Ctx} {l0 : Ctl} {k d w : Nat}
         rw [hcv] at hb'
         simp only [Option.map_some, Option.some.injEq] at hb'
         subst hb'
-        exact hu.creator0 _ _ hcv
+        exact hu.creator0 _ c0 hcv
     · rw [updAtOther _ _ hb1] at hb'
       exact hu.creator0 b cell hb'
 
