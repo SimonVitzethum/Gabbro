@@ -22,22 +22,23 @@ theorem ctx_of_ofHw {r : Step} (h : r.ofHw = true) : r.ctx = 0 := by
 theorem stepHb_to_hw {run : Run} (hsp : ∀ (i : Nat) (c : Ctx) (d : Domain), run[i]? ≠ some (Step.spawn c 0 d))
     {u p : Nat}
     (h : StepHb run u p) : ∀ {r : Step}, run[p]? = some r → r.ofHw = true → r ≠ .crash → r ≠ .crashWarm →
-      (∀ l, r ≠ .drainDev l) → ∃ k, u ≤ k ∧ k < p ∧ (run[k]? = some .crash ∨ run[k]? = some .crashWarm) := by
+      (∀ l, r ≠ .drainDev l) → (∀ c via ev val, r ≠ .drainDevTo c via ev val) →
+      ∃ k, u ≤ k ∧ k < p ∧ (run[k]? = some .crash ∨ run[k]? = some .crashWarm) := by
   induction h with
   | po _ _ hb _ _ hbf =>
-    intro r hr hhw _ _ _
+    intro r hr hhw _ _ _ _
     rw [hb] at hr
     cases hr
     rw [hbf] at hhw
     cases hhw
   | @sync i j hs =>
-    intro r hr hhw hnc hncw hnd
+    intro r hr hhw hnc hncw hnd hndTo
     obtain ⟨hij, hd⟩ := hs
     rcases hd with ⟨c, c', l, rk, hI, hJ, _⟩ | ⟨c, c', d, s, hI, hJ, hs⟩ | ⟨c, c', _shp, hI, hJ, _⟩ | ⟨_, hJ⟩ |
       ⟨hI, _⟩ | ⟨c, q, m, hI, hJ, _⟩ | ⟨c, cap, d, shp, b, sz, a, asz, hI, hJ, _⟩ | ⟨c, c', l, hI, hJ⟩ |
       ⟨c1, v1, e1, a1, d1, c2, v2, e2, a2, d2, hI, hJ, _⟩ | ⟨c, c', s, _shp, hJ, _, _, _⟩ | ⟨c, c', c'', _shp, hI, hJ, _⟩ |
       ⟨_, _, _, _, _, _, _, _, _, hJ, _, _, _⟩ | ⟨_, _, _, _, _, _, _, hJ, _, _, _⟩ |
-      ⟨_, _, _, _, _, _, _, _, _, hJ, _, _, _⟩ | ⟨_, _, _, _, _, _, _, _, hJ, _, _, _⟩ | ⟨c, v, e, l, hI, hJ, hloc, hlatest, hnodrain, hnoc⟩
+      ⟨_, _, _, _, _, _, _, _, _, hJ, _, _, _⟩ | ⟨_, _, _, _, _, _, _, _, hJ, _, _, _⟩ | ⟨c, v, e, l, hI, hJ, hloc, hlatest, hnodrain, hnoc⟩ | ⟨c, v, e, val, hI, hJ, _⟩
     · rw [hJ] at hr; cases hr; cases hhw
     · rw [hJ] at hr
       cases hr
@@ -62,14 +63,16 @@ theorem stepHb_to_hw {run : Run} (hsp : ∀ (i : Nat) (c : Ctx) (d : Domain), ru
     · rw [hJ] at hr; cases hr; cases hhw
     · rw [hJ] at hr; cases hr; cases hhw
     · rw [hJ] at hr; cases hr; exact absurd rfl (hnd _)
+    · rw [hJ] at hr; cases hr; exact absurd rfl (hndTo c v e val)
   | trans h1 _ _ ih2 =>
-    intro r hr hhw hnc hncw hnd
-    obtain ⟨k, hk1, hk2, hk3⟩ := ih2 hr hhw hnc hncw hnd
+    intro r hr hhw hnc hncw hnd hndTo
+    obtain ⟨k, hk1, hk2, hk3⟩ := ih2 hr hhw hnc hncw hnd hndTo
     exact ⟨k, Nat.le_trans (Nat.le_of_lt (stepHb_lt h1)) hk1, hk2, hk3⟩
 
 /-- The value of a step of A that is not a drain is the value of its reading in B. -/
 theorem value_AB {dom : Ctx → Domain} {run : Run} {u v : Nat} {r : Step} (hr : run[u]? = some r)
     (hnd : ∀ l', r ≠ Step.drainDev l') (hnrd : ∀ d, r ≠ Step.resetDev d)
+    (hndTo : ∀ c via ev val, r ≠ Step.drainDevTo c via ev val)
     (h : Step.updateValue ((State.empty dom dR).after (run.take u)) r v) :
     (readX dom dR run).UpdateValue u v := by
   have hev := ev_of_run (dR := dR) (dom := dom) hr
@@ -88,9 +91,11 @@ theorem value_AB {dom : Ctx → Domain} {run : Run} {u v : Nat} {r : Step} (hr :
   | fault l' v' =>
     subst h
     exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨l', hev⟩))))
+  | drainDevTo c via ev val =>
+    exact (hndTo c via ev val rfl).elim
   | undWrite l' v' =>
     subst h
-    exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨l', v', hev, rfl⟩)))))
+    exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨l', v', hev, rfl⟩))))))
   | drainDev l' =>
     exact (hnd l' rfl).elim
   | resetDev d =>
@@ -129,7 +134,7 @@ theorem image_BA {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR 
       have hsp : ∀ (i : Nat) (c : Ctx) (d : Domain), run[i]? ≠ some (Step.spawn c 0 d) :=
         fun i c d he => (agree_spawnOnce hR.guar.confinement (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic)).1 i c d (ev_of_run (dR := dR) (dom := dom) he)
       obtain ⟨k', hk1, hk2, hk3⟩ := stepHb_to_hw hsp hup (run_writeBack_of hwb) rfl (fun e => by cases e)
-        (fun e => by cases e) (fun l e => by cases e)
+        (fun e => by cases e) (fun l e => by cases e) (fun c via ev val he => by cases he)
       rcases Nat.eq_or_lt_of_le hk1 with e | e
       · subst e
         obtain ⟨r', hr', hw'⟩ := hu
@@ -150,13 +155,27 @@ theorem image_BA {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR 
       exact Or.inr (Or.inl ⟨p, (persists_iff hR p l).mp hp, fun hs => hnotb (stepHb_read hR hs), hR.hb _ _ hpk,
         (noCrash_iff hR huS (isSome_of_run hrp)).mp hnc, hup⟩)
     · rcases hw1 with ⟨hh, e, a, d, he, hw1w, hw2⟩ | ⟨l'', w, hh2, e, he, hl'', _hew, _hkw, _hloc, _hlt⟩ |
-        ⟨l'', vv, he, hl''⟩
+        ⟨hh, e, val, w, he, hl, _hpend⟩ | ⟨l'', vv, he, hl''⟩
       · obtain ⟨c, v, E, a', d', hrr, hl', _, hk', _⟩ := run_access_of he
         rw [hr] at hrr
         cases hrr
         exact Or.inr (Or.inr (Or.inl ⟨_, hr, ⟨by rw [← hk']; exact hw1w, by rw [← hl']; exact hw2⟩,
           (noCrash_iff hR huS hkS).mp hnck⟩))
       · exact Or.inr (Or.inr (Or.inl ⟨_, run_drainDev_of he, hl'', (noCrash_iff hR huS hkS).mp hnck⟩))
+      · obtain ⟨hku, hread⟩ := reading_at (he : (readRun (State.empty dom dR) [] run)[u']? = _)
+        cases hst : run[u'] with
+        | drainDevTo c' v' e' val' =>
+          rw [hst] at hread
+          dsimp only [readStep] at hread
+          injection hread with h1 h2 h3
+          subst h1
+          subst h2
+          subst h3
+          exact Or.inr (Or.inr (Or.inl ⟨_, List.getElem?_eq_some_iff.mpr ⟨hku, hst⟩, hl,
+            (noCrash_iff hR huS hkS).mp hnck⟩))
+        | _ =>
+          rw [hst] at hread
+          simp only [readStep, ↓reduceCtorEq] at hread
       · have hr2 := run_undWrite_of he
         have hlt : u' < run.length := (List.getElem?_eq_some_iff.mp hr2).1
         have hms := allSteps_at hR.guar.memorySafe hlt
@@ -191,7 +210,7 @@ theorem image_BA {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR 
           (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic)).1 i c d
           (ev_of_run (dR := dR) (dom := dom) he)
       obtain ⟨k', hk1, hk2, hk3⟩ := stepHb_to_hw hsp hup (run_writeBack_of hwb) rfl (fun e => by cases e)
-        (fun e => by cases e) (fun l e => by cases e)
+        (fun e => by cases e) (fun l e => by cases e) (fun c via ev val he => by cases he)
       rcases Nat.eq_or_lt_of_le hk1 with e | e
       · subst e
         rcases hk3 with hk3 | hk3
@@ -294,7 +313,11 @@ theorem image_BA {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR 
                 rw [he] at hev2
                 cases hev2
             · have hnrd : ∀ d, rs ≠ Step.resetDev d := fun d hd => hrd ⟨d, hd⟩
-              exact value_AB hrs hnd hnrd hvalA
+              have hndTo : ∀ c via ev val, rs ≠ Step.drainDevTo c via ev val := by
+                intro c via ev val hce
+                subst hce
+                cases hset
+              exact value_AB hrs hnd hnrd hndTo hvalA
           have hsetB : (readX dom dR run).SetsWord us l := (sets_iff hR us l).mpr ⟨rs, hrs, hset⟩
           rcases haMust us vs hsetB hmB hvB with hEq | ⟨u', hu'B, hHb', hMay', hVal', hnhb⟩
           · exact Or.inl hEq
@@ -349,7 +372,7 @@ theorem writesMem_read {s : State} {evs : List Ev} {r : Step} {l : Loc} :
     nonce or a wrap touches with every access or such step that writes it. -/
 theorem agree_erasesOrdered {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR : RunOk decl hw dom dR run) :
     ErasesOrdered (readX dom dR run) := by
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · intro i j h e a d c h' hi hj hb hg
     obtain ⟨c1, v, E, a', d', hri, hv⟩ := run_access_cap_of hi
     obtain ⟨via, hrj, hvia⟩ := run_erase_of hj
@@ -419,7 +442,7 @@ theorem agree_erasesOrdered {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run 
         (congrArg Handle.gen hvia).trans (hg.trans (congrArg Handle.gen hh1).symm),
         fun hs => hno (Or.inl (stepHb_read hR hs)), fun hs => hno (Or.inr (stepHb_read hR hs))⟩))))))))))))
   · intro i j l w h' e' c h hi hj hnew hl
-    obtain ⟨hev', hw'w, hloc', hwlt, hlatest, hnodrain, hnocrash, hnoR⟩ := hnew
+    obtain ⟨hev', hw'w, hloc', hwlt, hlatest, hnodrain, hnocrash, hnoR, hnodTo2⟩ := hnew
     have hri : run[i]? = some (.drainDev l) := run_drain_of hi
     obtain ⟨via, hrj, hvia⟩ := run_erase_of hj
     obtain ⟨c2, v2, E2, hrw, hh2, hl2, hc2, hk2, ho2⟩ := run_devWrite_of hev'
@@ -437,6 +460,8 @@ theorem agree_erasesOrdered {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run 
         (fun k hk1 hk2 => ⟨fun hk3 => hnodrain k hk1 hk2 (ev_of_run hk3),
           fun hk3 => hnocrash k hk1 hk2 (ev_of_run hk3)⟩)
         (fun k hk1 hk2 d hk3 => hnoR k hk1 hk2 d (ev_of_run hk3)) hlatest'
+        (fun k hk1 hk2 c' v' e' val' => (hnodTo2 k hk1 hk2 (toHandle v') e' val').elim
+          (fun hne => Or.inl fun hstep => hne (ev_of_run hstep)) Or.inr)
     obtain ⟨a, size, o, lb, kd, pu, hcr, h1, h2⟩ := hl
     have hbase : via.loc = h.base := congrArg Handle.base hvia
     have hgen : via.gen = h.gen := congrArg Handle.gen hvia
@@ -447,9 +472,41 @@ theorem agree_erasesOrdered {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run 
       · rw [show (toHandle via).base = h.base from hbase]; exact h2
     obtain ⟨cell, hcell, hr1, hr2⟩ := (cover_iff hR hrj rfl l).mpr hcov
     exact Classical.byContradiction fun hno => hR.guar.raceFree.1 i j (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
-      (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (⟨l, c2, v2, E2, c, via, hri, hrj, hpend,
+      (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ((Or.inl ⟨l, c2, v2, E2, c, via, hri, hrj, hpend,
         hl2.symm.trans hloc', by rw [hbase]; exact h1,
         by rw [hcell]; exact hr2,
-        fun hs => hno (Or.inl (stepHb_read hR hs)), fun hs => hno (Or.inr (stepHb_read hR hs))⟩)))))))))))))
+        fun hs => hno (Or.inl (stepHb_read hR hs)), fun hs => hno (Or.inr (stepHb_read hR hs))⟩))))))))))))))
+  · intro i j h' e' v w c h hi hj hp hl
+    obtain ⟨hev', hw'w, -, hwlt, hint⟩ := hp
+    obtain ⟨via, hrj, hvia⟩ := run_erase_of hj
+    obtain ⟨hk, hs⟩ := reading_at (hi : (readRun (State.empty dom dR) [] run)[i]? = _)
+    obtain ⟨c2, v2, E2, val, hri', hh2, hh1⟩ : ∃ c2 v2 E2 val,
+        run[i] = .drainDevTo c2 v2 E2 val ∧ E2 = e' ∧ toHandle v2 = h' := by
+      cases hst : run[i] with
+      | drainDevTo c2 v2 E2 val =>
+        rw [hst] at hs
+        dsimp only [readStep] at hs
+        injection hs with h1 h2 h3
+        exact ⟨c2, v2, E2, val, rfl, h2.symm, h1.symm⟩
+      | _ =>
+        rw [hst] at hs
+        simp only [readStep, ↓reduceCtorEq] at hs
+    have hri : run[i]? = some (.drainDevTo c2 v2 E2 val) := by
+      rw [List.getElem?_eq_getElem hk, hri']
+    have hms := allSteps_at hR.guar.memorySafe hk
+    rw [hri'] at hms
+    obtain ⟨a, size, o, lb, kd, pu, hcr, h1, h2⟩ := hl
+    have hbase : via.loc = h.base := congrArg Handle.base hvia
+    have hgen : via.gen = h.gen := congrArg Handle.gen hvia
+    have hcov : (readX dom dR run).Covers (toHandle via) E2.loc := by
+      refine ⟨a, size, o, lb, kd, pu, ?_, ?_, ?_⟩
+      · rw [show (toHandle via).base = h.base from hbase, show (toHandle via).gen = h.gen from hgen]; exact hcr
+      · rw [show (toHandle via).base = h.base from hbase, hh2]; exact h1
+      · rw [show (toHandle via).base = h.base from hbase, hh2]; exact h2
+    obtain ⟨cell, hcell, hr1, hr2⟩ := (cover_iff hR hrj rfl E2.loc).mpr hcov
+    exact Classical.byContradiction fun hno => hR.guar.raceFree.1 i j (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨c2, v2, E2, val, c, via, hri, hrj, hms.1,
+      by rw [hbase, hh2]; exact h1,
+      by rw [hcell]; exact hr2,
+      fun hs => hno (Or.inl (stepHb_read hR hs)), fun hs => hno (Or.inr (stepHb_read hR hs))⟩)))))))))))))))
 
 end Gabbro.Core.AB
