@@ -20,7 +20,8 @@ theorem trailingRecv_erfuellbar :
           (fun _ => 0) ∧
       y = Execution.ofList [Ev.endCtx 0 0, Ev.tick 0 1 false, Ev.touch 0 0 0] (fun _ => 0) ∧
       x.Complete (fun _ => false) ∧ y.Complete (fun _ => false) ∧
-      (∀ i, x.event i ≠ some .crash) ∧ (∀ i, y.event i ≠ some .crash) ∧
+      (∀ i, x.event i ≠ some .crash ∧ x.event i ≠ some .crashWarm) ∧
+      (∀ i, y.event i ≠ some .crash ∧ y.event i ≠ some .crashWarm) ∧
       InputsAgree (fun _ => false) x y 0 id ∧
       DeterministicRuns (fun z => z = x ∨ z = y) (fun _ => false) := by
   obtain ⟨x, y, hxdef, hydef,
