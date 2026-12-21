@@ -3,6 +3,7 @@ module
 public import Core.Trusted.Proofs.Axiomatic.Extra.Cell
 public import Core.Trusted.Proofs.Axiomatic.Extra.CrashChecks
 import Mathlib.Tactic.IntervalCases
+public import Core.Trusted.Proofs.Axiomatic.Extra.New.PreemptSilent
 
 /-
   Three legs of B beyond the nineteen guarantees, each broken by a run of one cell that keeps every other leg:
@@ -19,7 +20,7 @@ open Gabbro.Core.Ref
 /-- A cell under a memory limit of zero. -/
 def PMem : BParams := { BParams.neutral (some 0) (fun _ => some 0) (fun _ => true) with limit := fun _ => some 0 }
 
-theorem extraMem : ∀ j, j < 16 → j + 19 ≠ 19 → (bExtraList (xCell 0 0 (fun _ => some (0, 1))) PMem).getD j True := by
+theorem extraMem : ∀ j, j < 20 → j + 19 ≠ 19 → (bExtraList (xCell 0 0 (fun _ => some (0, 1))) PMem).getD j True := by
   intro j hj hne
   interval_cases j <;> first
     | exact memoryWithin_none _ | exact storesWithinLabel_of rfl | exact clausesKept_of rfl
@@ -27,7 +28,8 @@ theorem extraMem : ∀ j, j < 16 → j + 19 ≠ 19 → (bExtraList (xCell 0 0 (f
     | exact releasesDeclared_all _ | exact typed_of rfl | exact protocolsKept_none _
     | exact reachKept_none _ _ | exact askOnce_of rfl | exact spawnOnce_of rfl rfl rfl
     | exact lockRanked_of rfl | exact erasesOrdered_of rfl rfl rfl rfl | exact crashScoped_noCrash rfl
-    | exact switchesDeclared_of rfl | exact (hne rfl).elim
+    | exact switchesDeclared_of rfl | exact faithfulB_of rfl | exact joinEnded_of rfl
+    | exact lockFifo_of rfl | exact preemptSilent_of_noPreempt xCell_wf rfl | exact (hne rfl).elim
 
 theorem indepMem : (∀ j, j < bLegCount → j ≠ 19 → (bFullList (xCell 0 0 (fun _ => some (0, 1))) PMem).getD j True) ∧
     ¬ (bFullList (xCell 0 0 (fun _ => some (0, 1))) PMem).getD 19 True := by
@@ -51,7 +53,7 @@ theorem indepMem : (∀ j, j < bLegCount → j ≠ 19 → (bFullList (xCell 0 0 
 /-- Data of label one stored into a cell of label zero. -/
 def PLabel : BParams := BParams.neutral (some 0) (fun _ => some 0) (fun _ => true)
 
-theorem extraLabel : ∀ j, j < 16 → j + 19 ≠ 20 → (bExtraList (xCell 0 1 (fun _ => some (0, 1))) PLabel).getD j True := by
+theorem extraLabel : ∀ j, j < 20 → j + 19 ≠ 20 → (bExtraList (xCell 0 1 (fun _ => some (0, 1))) PLabel).getD j True := by
   intro j hj hne
   interval_cases j <;> first
     | exact memoryWithin_none _ | exact storesWithinLabel_of rfl | exact clausesKept_of rfl
@@ -59,7 +61,8 @@ theorem extraLabel : ∀ j, j < 16 → j + 19 ≠ 20 → (bExtraList (xCell 0 1 
     | exact releasesDeclared_all _ | exact typed_of rfl | exact protocolsKept_none _
     | exact reachKept_none _ _ | exact askOnce_of rfl | exact spawnOnce_of rfl rfl rfl
     | exact lockRanked_of rfl | exact erasesOrdered_of rfl rfl rfl rfl | exact crashScoped_noCrash rfl
-    | exact switchesDeclared_of rfl | exact (hne rfl).elim
+    | exact switchesDeclared_of rfl | exact faithfulB_of rfl | exact joinEnded_of rfl
+    | exact lockFifo_of rfl | exact preemptSilent_of_noPreempt xCell_wf rfl | exact (hne rfl).elim
 
 theorem indepLabel : (∀ j, j < bLegCount → j ≠ 20 → (bFullList (xCell 0 1 (fun _ => some (0, 1))) PLabel).getD j True) ∧
     ¬ (bFullList (xCell 0 1 (fun _ => some (0, 1))) PLabel).getD 20 True := by
@@ -72,7 +75,7 @@ theorem indepLabel : (∀ j, j < bLegCount → j ≠ 20 → (bFullList (xCell 0 
 /-- An access to a cell whose layout declares no slot. -/
 def PTyped : BParams := BParams.neutral (some 0) (fun _ => some 0) (fun _ => true)
 
-theorem extraTyped : ∀ j, j < 16 → j + 19 ≠ 26 → (bExtraList (xCell 0 0 (fun _ => none)) PTyped).getD j True := by
+theorem extraTyped : ∀ j, j < 20 → j + 19 ≠ 26 → (bExtraList (xCell 0 0 (fun _ => none)) PTyped).getD j True := by
   intro j hj hne
   interval_cases j <;> first
     | exact memoryWithin_none _ | exact storesWithinLabel_of rfl | exact clausesKept_of rfl
@@ -80,7 +83,8 @@ theorem extraTyped : ∀ j, j < 16 → j + 19 ≠ 26 → (bExtraList (xCell 0 0 
     | exact releasesDeclared_all _ | exact typed_of rfl | exact protocolsKept_none _
     | exact reachKept_none _ _ | exact askOnce_of rfl | exact spawnOnce_of rfl rfl rfl
     | exact lockRanked_of rfl | exact erasesOrdered_of rfl rfl rfl rfl | exact crashScoped_noCrash rfl
-    | exact switchesDeclared_of rfl | exact (hne rfl).elim
+    | exact switchesDeclared_of rfl | exact faithfulB_of rfl | exact joinEnded_of rfl
+    | exact lockFifo_of rfl | exact preemptSilent_of_noPreempt xCell_wf rfl | exact (hne rfl).elim
 
 theorem typed_erfuellbar : ∃ x : Execution, Typed x :=
   ⟨Execution.ofList [.alloc 0 0 1 0 0 0 .data 0 0 (fun _ => some (0, 1)) 0,

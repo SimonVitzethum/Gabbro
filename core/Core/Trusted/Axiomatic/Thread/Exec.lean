@@ -73,6 +73,7 @@ def ExecutionOfFrom (code : Code) (hw : Hw) (outside device : Ctx → Bool) (cle
         p.2 = .resetDev c ∨ ∃ c' d, p.2 = .clockJump c' d) ∧
     (outside c = true → ∀ p ∈ evs, (∃ m, p.2 = .recv c m) ∨ (∃ h e, p.2 = .access h e none 0 ∧
       (e.kind = .write ∨ e.kind = .read) ∧ e.order = .rlx ∧ e.label = 0 ∧
+      (e.kind = .read → ReadValue x e.loc e.rf e.value) ∧
       (e.kind = .write → hw.dmaCoherent = true) ∧
         (hw.confined c = true → (x.Holds c h p.1 ∨ x.StaleBefore hw c h p.1) ∧
           (e.kind = .write → h.write = true) ∧

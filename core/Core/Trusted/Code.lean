@@ -138,25 +138,6 @@ def authMsg (s : State) (c : Ctx) (l : Ctl) : Option Reg → Option Msg
     falls off the end, into a header or blank line, or behind a jump into nothing. -/
 def Code.Closed (code : Code) : Prop := ∀ pc i, code.instr pc = some i → ∀ t ∈ i.succs pc, code.instr t ≠ none
 
-/-- Every way on from address `pc` comes to address `j` before it ends. -/
-inductive Code.AllReach (code : Code) (j : Nat) : Nat → Prop where
-  | here : code.AllReach j j
-  | step {pc : Nat} {i : Instr} : pc ≠ j → code.instr pc = some i → i.succs pc ≠ [] →
-      (∀ q ∈ i.succs pc, code.AllReach j q) → code.AllReach j pc
-
-/-- Address `j` joins the branch at `b`: every way on from it comes to `j`. -/
-def Code.Joins (code : Code) (b j : Nat) : Prop :=
-  j ≠ b ∧ ∃ i, code.instr b = some i ∧ ∀ q ∈ i.succs b, code.AllReach j q
-
-/-- Address `j` is the nearest join of the branch at `b`: every other join is at or after it. -/
-def Code.IsJoin (code : Code) (b j : Nat) : Prop :=
-  code.Joins b j ∧ ∀ j', code.Joins b j' → j ≤ j'
-
-open Classical in
-/-- The nearest join of the branch at `b`, if it has one. -/
-noncomputable def Code.joinAt (code : Code) (b : Nat) : Option Nat :=
-  if h : ∃ j, code.IsJoin b j then some (Classical.choose h) else none
-
 /-- The control at its address with the branches that join there closed. -/
 noncomputable def Ctl.atJoin (code : Code) (l : Ctl) : Ctl :=
   { l with ctl := l.ctl.filter fun e => code.joinAt e.2 != some l.pc }

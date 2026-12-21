@@ -293,6 +293,7 @@ public import Core.Trusted.Proofs.Goal.DeterminismSatisfiable
 public import Core.Trusted.Proofs.Goal.ScSatisfiable
 public import Core.Trusted.Runs.OnS
 public import Core.Trusted.Goal.Legs
+public import Core.Trusted.Goal.LegsSteps
 public import Core.Trusted.Goal.Legs2
 public import Core.Trusted.Goal.LegsS
 public import Core.Trusted.Goal.StatementBase
@@ -423,9 +424,19 @@ public import Core.Trusted.Proofs.Axiomatic.Extra.Cell
 public import Core.Trusted.Proofs.Axiomatic.Extra.WitCell
 public import Core.Trusted.Proofs.Axiomatic.Extra.PassCore
 public import Core.Trusted.Proofs.Axiomatic.Extra.Pass
+public import Core.Trusted.Proofs.Axiomatic.Extra.New.LockHold
 public import Core.Trusted.Proofs.Axiomatic.Extra.Lock
 public import Core.Trusted.Proofs.Axiomatic.Extra.Erase
 public import Core.Trusted.Proofs.Axiomatic.Extra.All
+public import Core.Trusted.Proofs.Axiomatic.Extra.New.WitJoin
+public import Core.Trusted.Proofs.Axiomatic.Extra.New.WitPreempt
+public import Core.Trusted.Proofs.Axiomatic.Extra.New.WitRead
+public import Core.Trusted.Proofs.Axiomatic.Extra.New.BuiltIn
+public import Core.Trusted.Proofs.Axiomatic.Extra.New.PreemptSilent
+public import Core.Trusted.Proofs.Axiomatic.Extra.New.WitRf
+public import Core.Trusted.Proofs.Axiomatic.Extra.New.WitEx
+public import Core.Trusted.Proofs.Axiomatic.Extra.New.WitExMem
+public import Core.Trusted.Proofs.Axiomatic.Extra.New.WitCrash
 public import Core.Trusted.Proofs.Platform.Hardware
 public import Core.Trusted.Proofs.Platform.S.Contract
 public import Core.Trusted.Proofs.Platform.S.Contract2
