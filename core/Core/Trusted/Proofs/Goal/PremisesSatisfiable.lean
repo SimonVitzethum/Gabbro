@@ -99,7 +99,7 @@ theorem portabilityRun_erfuellbar : ∃ (code : Code) (h h' : Hw) (ins : Instr)
     (∃ i c rd, x.event i = some (.tick c (h.dur ins w v) rd)) := by
   refine ⟨⟨fun _ => some .stop, fun _ => 0⟩, hwZero, { hwZero with dur := fun _ _ _ => 1 },
     .stop, Execution.ofList [.tick 0 0 false] (fun _ => 0), 0, 0, ⟨0, fun _ => 0, 0, []⟩,
-    rfl, ?_, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, ?_, ?_, 0, 0, false, rfl⟩
+    rfl, ?_, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, ?_, ?_, 0, 0, false, rfl⟩
   · intro heq
     have hd := congrArg (fun hw : Hw => hw.dur .stop 0 ⟨0, fun _ => 0, 0, []⟩) heq
     change (0 : Nat) = 1 at hd
