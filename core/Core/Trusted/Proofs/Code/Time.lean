@@ -215,7 +215,7 @@ theorem clockPrefixA {M : Gabbro.Core.Goal.CodeModel} {p : String} {h : Hw} (hro
           simp only [CEv.emit, Option.toList_none, List.nil_append, applyOpt]
           by_cases hd : u.ref.dom c = d
           · simp only [Step.apply, State.charge, upd]
-            rw [if_pos hd]
+            rw [if_pos hd.symm]
             simp only [durOf, Step.dur, Step.ofHw, Step.ctx, hd, and_true, if_true, and_false, if_false, List.append_nil, List.sum_cons, List.sum_nil, Nat.add_zero]
             omega
           · simp only [Step.apply, State.charge, upd]
@@ -234,7 +234,7 @@ theorem clockPrefixA {M : Gabbro.Core.Goal.CodeModel} {p : String} {h : Hw} (hro
                 (r'.apply u.ref).elapsed d +
                 (h.dur i (u.uarch (h.timingCell (u.ref.dom c))) (ctlView (u.ctl c) i)) := by
               simp only [State.charge, upd]
-              rw [if_pos hd]
+              rw [if_pos hd.symm]
             have htk : (durOf d (r'.apply u.ref)
                 [.tick c (h.dur i (u.uarch (h.timingCell (u.ref.dom c))) (ctlView (u.ctl c) i))
                   i.readsArrival, .touch c (h.timingCell (u.ref.dom c))
