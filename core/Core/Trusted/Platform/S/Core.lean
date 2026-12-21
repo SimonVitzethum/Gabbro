@@ -137,10 +137,8 @@ def Flags.rflagsWord (f : Flags) : Nat :=
 /-- The flags the packed word `v` names, at exactly the bit positions `Flags.rflagsWord`
     writes (`cf` at 1, `pf` at 4, `af` at 16, `zf` at 64, `sf` at 128, `ov` at 2048; the fixed
     bit 1 of the word carries nothing), with `lt` derived as the model derives it, sign differs
-    from overflow (`sf ≠ ov`, as in `cmpFlags`): the exact inverse packing of `rflagsWord`, so
-    `rflagsWord (flagsOfNat v)` re-encodes the six encoded flags of `v` (with the fixed bit set)
-    and a flags read followed by a flags-only setting round-trips every encoded flag. What an
-    undeclared party sets the flags alone to (`SEv.undFlagsSet`). -/
+    from overflow (`sf ≠ ov`, as in `cmpFlags`): the exact inverse packing of `rflagsWord`, so a
+    flags read followed by a flags-only setting round-trips every encoded flag. -/
 def flagsOfNat (v : Nat) : Flags :=
   let sf := decide (v / 128 % 2 = 1)
   let ov := decide (v / 2048 % 2 = 1)
