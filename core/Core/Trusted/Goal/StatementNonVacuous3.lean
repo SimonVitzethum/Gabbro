@@ -239,7 +239,7 @@ def CodeModel.NonVacuousTail (M : CodeModel) : Prop :=
     S.Runs (M.simage p) os hw tr ∧
     tr[i]? = some (st, S.SEv.call k n args (2 ^ 64 - 14) []) ∧
     (M.simage p).io.reads n args = some (a, len) ∧ S.covered st.mapped a len = false) ∧
-  -- S image closure is not vacuous: a code table whose reachable addresses run past its end
+  -- S image closure is not vacuous: a code table whose fall-through successor runs past its end
   -- (`S.codeClosed` fails), which `udTrap` then traps. Support only: no leg is claimed broken.
   (∃ p, ¬ M.accepts p ∧ ¬ S.codeClosed (M.simage p).code)
 

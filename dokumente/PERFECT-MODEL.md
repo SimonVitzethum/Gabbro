@@ -681,7 +681,8 @@ names:
   header but whose successor check refuses it, the successor check being part of well-formedness itself, so no
   well-formed text over the elaboration is unclosed): for the A/B legs executed independence theorems in
   `Proofs/` exhibit them, while for the structural legs (entry bound, boundedness, closedness, S
-  image closure — every reachable S address holds an encodable word, where running past the end
+  image closure — every present S instruction and each successor (targets, fall-through, syscall
+  return) holds an encodable word, where running past the end
   would trap on S though a CPU decodes the following bytes — the device tail, the text leg) the
   refuter conjuncts are asserted there and no executed independence theorem exists yet — that
   remainder is open work, like the clause kinds below,
@@ -1201,8 +1202,11 @@ them (x86-TSO, transients only as `S.Transient`/`SState.sampleOf` describes, the
 rows as `SHw` says; the bits an instruction leaves undefined are free per occurrence, signed-less is
 `sf ≠ ov` derived, `rflags` carries its fixed bits 1 and 9 in ring 3, a non-canonical or unmapped
 access traps (`#GP`/`#PF`, with transient accesses over-approximated), a host read outside mapped
-memory answers `-EFAULT` without stores, a host answer's stores drain word by word, a signal may end
-a blocking call with `-EINTR` unless the host contract excludes signals, and `mac` runs transiently
+memory that its mapped ranges do not cover answers `-EFAULT` or a short count over the covered
+prefix, never bytes from unmapped memory (and no fill stores outside mapped ranges), a host
+answer's stores drain word by word, a signal may end a blocking call with `-EINTR` unless the
+declared contract sets `signals = false` (an option of a declared contract only; no catalogue
+contract excludes signals), and `mac` runs transiently
 like any instruction — the `mac` row begins with `lfence`); declared devices acting as catalogue
 programs of their kind, confined to their
 windows where `confined` names them, reaching memory only through selected rows; durable backing

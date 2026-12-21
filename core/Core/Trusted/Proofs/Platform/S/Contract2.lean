@@ -21,12 +21,14 @@ theorem osOk_erfuellbar (c : OsContract)
       OsOk c { genericOs with persistent := c.persistent, signals := c.signals } := by
     intro c₀ hg hio h3₀ h4₀ hinput0
     refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_,
-      ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+      ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
     · exact hg.total
     · exact hg.answerWord
-    · intro hist n args view view' mapped r r' ps ps' hinput hanswer hr' hbytes hps'
+    · intro hist n args view view' mapped r r' ps ps' hinput hanswer hcovered hr' hbytes hps'
       rw [hio] at hinput
-      exact hg.inputsFree hist n args view view' mapped r r' ps ps' hinput hanswer hr' hbytes hps'
+      have hcovered0 : ∀ a len, c₀.io.reads n args = some (a, len) → covered mapped a len = true :=
+        fun a len hr => hcovered a len (by rw [hio]; exact hr)
+      exact hg.inputsFree hist n args view view' mapped r r' ps ps' hinput hanswer hcovered0 hr' hbytes hps'
     · intro hist n args v v' mapped r ps hinput hsame hanswer
       rw [hio] at hinput
       have hsame' : SameReads c₀ n args v v' := by
@@ -107,6 +109,9 @@ theorem osOk_erfuellbar (c : OsContract)
       rw [hio] at hreads
       exact hg.faultAnswer hist n args view mapped r ps a len hanswer hreads hcov
     · rfl
+    · intro hist n args view mapped r ps hanswer hfills p hp
+      rw [hio] at hfills
+      exact hg.fillFault hist n args view mapped r ps hanswer hfills p hp
   rcases hc with hc | hc
   · exact ⟨_, transfer osOk_genericOs.1 hc rfl rfl rfl⟩
   · exact ⟨_, transfer osOk_genericOs.2 hc rfl rfl rfl⟩
@@ -263,7 +268,7 @@ theorem intr_erfuellbar : ∃ s s', SStep (fun _ => some SInstr.syscall) generic
 /-- Satisfiable: a call whose read range lies outside every mapped range is answered `-EFAULT`
     without stores (`SStep.call` with `genericOs`, answer `2 ^ 64 - 14`). -/
 theorem efault_erfuellbar : ∃ s s', SStep (fun _ => some SInstr.syscall) genericOs shwZero s
-      (.call 0 1 [0, 0, 0, 0, 0, 0] (2 ^ 64 - 14) []) s' := by
+      (.call 0 1 [0, 0, 0, 0, 8, 0] (2 ^ 64 - 14) []) s' := by
   have hpos : (0 : Nat) < 2 ^ 64 :=
     Nat.lt_of_lt_of_le (by omega) (Nat.le_self_pow (Nat.ne_of_gt (by omega : 64 > 0)) 2)
   refine ⟨{ SState.start genericOs with
@@ -272,12 +277,12 @@ theorem efault_erfuellbar : ∃ s s', SStep (fun _ => some SInstr.syscall) gener
     _, @SStep.call _ genericOs shwZero _ 0 (2 ^ 64 - 14)
       ((Thread.start genericOs.startRegs genericOs.startFlags).set .rax 1) []
       rfl rfl rfl ?_ ?_ ?_ ?_ (Nat.sub_lt hpos (by decide)) ?_ ?_ List.not_mem_nil⟩
-  · show genericOs.stops 1 [0, 0, 0, 0, 0, 0] ≠ some 0
-    change (if (1 : Nat) = 8 then some ([0, 0, 0, 0, 0, 0].getD 0 0) else none) ≠ some 0
+  · show genericOs.stops 1 [0, 0, 0, 0, 8, 0] ≠ some 0
+    change (if (1 : Nat) = 8 then some ([0, 0, 0, 0, 8, 0].getD 0 0) else none) ≠ some 0
     rw [if_neg (by decide : ¬ ((1 : Nat) = 8))]
     intro h; cases h
   · intro h
-    change (if (1 : Nat) = 3 then some ([0, 0, 0, 0, 0, 0].getD 0 0, [0, 0, 0, 0, 0, 0].getD 1 0)
+    change (if (1 : Nat) = 3 then some ([0, 0, 0, 0, 8, 0].getD 0 0, [0, 0, 0, 0, 8, 0].getD 1 0)
       else none).isSome = true at h
     rw [if_neg (by decide : ¬ ((1 : Nat) = 3))] at h; cases h
   · intro n h
