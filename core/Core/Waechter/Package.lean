@@ -76,6 +76,7 @@ public meta def trustedBaseModules : List Name := [
    `Core.Trusted.Platform.Start, `Core.Trusted.Code, `Core.Trusted.Runs.CodeOutside,
    `Core.Trusted.Runs.CodeTransient,
    `Core.Trusted.Axiomatic.Thread.Base, `Core.Trusted.Axiomatic.Thread.Base2,
+   `Core.Trusted.Axiomatic.Thread.Exec,
    `Core.Trusted.Axiomatic.Thread, `Core.Trusted.Axiomatic.Bounds,
    `Core.Trusted.Axiomatic.Secrecy, `Core.Trusted.Axiomatic.Liveness, `Core.Trusted.Axiomatic.Behaviour,
    `Core.Trusted.Runs.Fair, `Core.Trusted.Runs.Draws, `Core.Trusted.Runs.Prob, `Core.Trusted.Runs.Compose,
@@ -86,6 +87,7 @@ public meta def trustedBaseModules : List Name := [
    `Core.Trusted.Goal.Legs, `Core.Trusted.Goal.Legs2, `Core.Trusted.Goal.LegsS,
    `Core.Trusted.Goal.StatementBase, `Core.Trusted.Goal.StatementNonVacuousHead,
    `Core.Trusted.Goal.StatementNonVacuous, `Core.Trusted.Goal.StatementNonVacuous2,
+   `Core.Trusted.Goal.StatementNonVacuous3,
    `Core.Trusted.Goal.Statement]
 
 /-- Tier 3 of the trusted base (PERFECT-MODEL §7): the HARDWARE rows, `Platform/Hardware`, the device rows

@@ -3,6 +3,7 @@ module
 public import Core.Trusted.Goal.LegsS
 public import Core.Trusted.Decl.Elaborate
 public import Core.Trusted.Goal.StatementBase
+public import Core.Trusted.Goal.StatementNonVacuous3
 
 /-
   The second part of `CodeModel.NonVacuous` (see `Goal.StatementNonVacuous` for the first part).
@@ -16,7 +17,7 @@ open Gabbro.Core.Ref
 open Gabbro.Core.Axiomatic
 /-- The rest of `CodeModel.NonVacuous`: every premise witness and refuter after the image-list refuter,
     verbatim as in `Goal.StatementNonVacuous` before the split. -/
-def CodeModel.NonVacuousRest (M : CodeModel) : Prop :=
+def CodeModel.NonVacuousMid (M : CodeModel) : Prop :=
   -- The free-start A leg is not vacuous: some refused well-formed text keeps `AGuarantees` from the
   -- empty start and breaks the free-start leg from a catalogue-conformant start (reading an entry
   -- register it never wrote, at the top label), so replacing that leg by `True` falsifies this
@@ -331,172 +332,11 @@ def CodeModel.NonVacuousRest (M : CodeModel) : Prop :=
       (S.implS (M.simage p) os hw).visible (some (.exec j a₁, S.touchedWords (M.simage p) os s₁ (.exec j a₁))) = false ∧
       ¬ IdealRun.Done (S.implS (M.simage p) os hw) j s₂) ∧
     ((tr.map fun q => some (q.2, S.touchedWords (M.simage p) os q.1 q.2)).filter
-      (S.implS (M.simage p) os hw).shown).length ≥ 2) ∧
-  -- Occurrence of every CEv/Step/Ev kind except glitch/clockRead and the kinds rows 24–31 forbid (for
-  -- the texts that select 28/30)
-  -- (accepted texts always select those rows; their refuters are in `StatementNonVacuous`).
-  (∀ e : CEv, (∀ c pc r v cap, e ≠ .glitch c pc r v cap) → (∀ c pc r v cap npc, e ≠ .undSet c pc r v
-    cap npc) → (∀ snap, e ≠ .restore snap) → (∀ c d, e ≠ .clockJump c d) →
-    ∃ p h, M.accepts p ∧ M.rowsHold p h ∧ ∃ s t e', Reaches
-    (M.step p h) (M.init p) s ∧ M.step p h s (some e') t ∧ e'.ctorIdx = e.ctorIdx) ∧
-  (∀ r : Step, (∀ c pc g v cap, r ≠ .glitch c pc g v cap) → (∀ c v, r ≠ .clockRead c v) →
-    (∀ l, r ≠ .undRead l) → (∀ l v, r ≠ .undWrite l v) → (∀ c pc g v cap npc, r ≠ .undReg c pc g v cap
-    npc) → (∀ l, r ≠ .copyOut l) → (∀ l, r ≠ .physObs l) → (∀ snap, r ≠ .restore snap) →
-    (∀ c d, r ≠ .clockJump c d) → (∀ d, r ≠ .resetDev d) →
-    (∀ c base size label kind purpose dur layout exec shape content,
-      r ≠ .allocFresh c base size label kind purpose dur layout exec shape content) → ∃ p h,
-    M.accepts p ∧ M.rowsHold p h ∧ ∃ s e t r', Reaches (M.step p h) (M.init p) s ∧ M.step p h s e t ∧
-    r' ∈ CEv.emit e ∧ r'.ctorIdx = r.ctorIdx) ∧
-  (∀ e : Ev, (∀ c pc r v h, e ≠ .glitch c pc r v h) → (∀ c v, e ≠ .clockRead c v) →
-    (∀ l v, e ≠ .undRead l v) → (∀ l v, e ≠ .undWrite l v) → (∀ c pc g v h npc, e ≠ .undSet c pc g v h
-    npc) → (∀ l v, e ≠ .copyOut l v) → (∀ l v, e ≠ .physObs l v) → e ≠ .restore →
-    (∀ c d, e ≠ .clockJump c d) → (∀ d, e ≠ .resetDev d) →
-    (∀ c base size gen owner label kind purpose dur ly shp content,
-      e ≠ .allocFresh c base size gen owner label kind purpose dur ly shp content) → ∃ p h, M.accepts p ∧
-    M.rowsHold p h ∧ ∃ x i e', M.execsB p h x ∧ x.event i = some e' ∧ e'.ctorIdx = e.ctorIdx) ∧
-  (∀ ch : TChoice, ∃ p h, M.accepts p ∧ M.rowsHold p h ∧ ∃ s t c pc n cell w ch' sc ds,
-    Reaches (M.step p h) (M.init p) s ∧ M.step p h s (some (.spec c pc n cell w sc ds)) t ∧ ch' ∈ sc ∧
-    ch'.ctorIdx = ch.ctorIdx ∧ TakenWhole n sc) ∧
-  ∀ ch : TChoice, ∃ p h, M.accepts p ∧ M.rowsHold p h ∧ ∃ x i c pc n cell w ch' sc ds, M.execsB p h x ∧
-    x.event i = some (.spec c pc n cell w sc ds) ∧ ch' ∈ sc ∧ ch'.ctorIdx = ch.ctorIdx ∧ TakenWhole n sc ∧
-  (∃ p, ¬ M.accepts p ∧ ¬ WellFormedText p ∧
-    ∃ (i : Nat) (k size : Operand) (label kind purpose : Nat) (exec : Bool), (lineForms p)[i]? =
-      some (LineForm.atom (.alloc k size label kind purpose exec))) ∧
-  (∃ p, ¬ M.accepts p ∧ ¬ WellFormedText p ∧
-    ∃ c l, (c, l) ∈ entriesOfText p ∧ addrOfText p l = (placed p).length) ∧
-  (∃ p, ¬ M.accepts p ∧ ¬ WellFormedText p ∧
-    ∃ pc k size label kind purpose layout exec, (M.code p).instr pc =
-      some (.alloc k size label kind purpose layout exec) ∧
-      ∃ (i : Nat) (kk ss : Operand), (lineForms p)[i]? = some (LineForm.atom (.alloc kk ss label kind purpose exec))) ∧
-  (∃ p, ¬ M.accepts p ∧ ¬ WellFormedText p ∧ (∃ c, deviceCtx p c = true) ∧
-    ∃ pc k size label kind purpose layout exec, (M.code p).instr pc =
-      some (.alloc k size label kind purpose layout exec) ∧
-      ∃ (i : Nat) (kk ss : Operand), (lineForms p)[i]? = some (LineForm.atom (.alloc kk ss label kind purpose exec))) ∧
-  (∃ x : Execution, (∀ i j h e a d l w h' e', x.event i = some (.access h e a d) →
-    x.event j = some (.drainDev l) → e.loc = l → e'.ctx ≠ e.ctx →
-    newestDevWriteAt x.event l w j h' e' → Hb x i j ∨ Hb x j i) ∧
-    (∃ w h e, x.event w = some (.devWrite h e)) ∧ ∃ j l, x.event j = some (.drainDev l)) ∧
-  (∃ x : Execution, ¬ ∀ i j h e a d l w h' e', x.event i = some (.access h e a d) →
-    x.event j = some (.drainDev l) → e.loc = l → e'.ctx ≠ e.ctx →
-    newestDevWriteAt x.event l w j h' e' → Hb x i j ∨ Hb x j i) ∧
-  (∃ x : Execution, (∀ i h e, x.event i = some (.devWrite h e) →
-    ∃ n c size owner label kind purpose dur ly shp,
-      x.event n = some (.alloc c h.base size h.gen owner label kind purpose dur ly shp) ∧ n < i ∧
-      h.base ≤ e.loc ∧ ly (e.loc - h.base) = some (e.ty, e.width) ∧ 0 < e.width ∧
-      e.loc - h.base + e.width ≤ size ∧ (e.kind.writes = true → kind ≠ .code)) ∧
-    ∃ i h e, x.event i = some (.devWrite h e)) ∧
-  (∃ x : Execution, ¬ ∀ i h e, x.event i = some (.devWrite h e) →
-    ∃ n c size owner label kind purpose dur ly shp,
-      x.event n = some (.alloc c h.base size h.gen owner label kind purpose dur ly shp) ∧ n < i ∧
-      h.base ≤ e.loc ∧ ly (e.loc - h.base) = some (e.ty, e.width) ∧ 0 < e.width ∧
-      e.loc - h.base + e.width ≤ size ∧ (e.kind.writes = true → kind ≠ .code)) ∧
-  (∃ (size : Nat) (layout : Nat → Option (Nat × Nat)), LayoutOk size layout) ∧
-  (∃ (size : Nat) (layout : Nat → Option (Nat × Nat)), ¬ LayoutOk size layout) ∧
-  (∃ s : State, memorySafeAt s (.drainDev 0)) ∧
-  (∃ s : State, ¬ memorySafeAt s (.drainDev 0)) ∧
-  (∃ x : Execution, (∀ i l w h e, x.event i = some (.drainDev l) →
-    newestDevWriteAt x.event l w i h e → x.LiveAt w h.base h.gen ∧
-    ¬ x.EndedBefore h.base h.gen i ∧
-    ¬ ∃ k, Hb x w k ∧ k < i ∧ x.Loses e.ctx h k ∧
-      (h.write = false ∨ ∀ g, k ≤ g → g < i → ¬ x.Gives e.ctx h g)) ∧
-    (∃ w h e, x.event w = some (.devWrite h e)) ∧ ∃ i l, x.event i = some (.drainDev l)) ∧
-  (∃ x : Execution, ¬ ∀ i l w h e, x.event i = some (.drainDev l) →
-    newestDevWriteAt x.event l w i h e → x.LiveAt w h.base h.gen ∧
-    ¬ x.EndedBefore h.base h.gen i ∧
-    ¬ ∃ k, Hb x w k ∧ k < i ∧ x.Loses e.ctx h k ∧
-      (h.write = false ∨ ∀ g, k ≤ g → g < i → ¬ x.Gives e.ctx h g)) ∧
-  (∃ x : Execution, (∀ i j l w h' e' h e a d, x.event i = some (.drainDev l) →
-    x.event j = some (.access h e a d) → e.loc = l → e'.ctx ≠ e.ctx →
-    newestDevWriteAt x.event l w i h' e' → Hb x i j ∨ Hb x j i) ∧
-    (∃ w h e, x.event w = some (.devWrite h e)) ∧ ∃ j l, x.event j = some (.drainDev l)) ∧
-  (∃ x : Execution, ¬ ∀ i j l w h' e' h e a d, x.event i = some (.drainDev l) →
-    x.event j = some (.access h e a d) → e.loc = l → e'.ctx ≠ e.ctx →
-    newestDevWriteAt x.event l w i h' e' → Hb x i j ∨ Hb x j i) ∧
-  (∃ x : Execution, (∀ i j h e c h', x.event i = some (.devWrite h e) →
-    x.event j = some (.erase c h') → h'.base = h.base → h'.gen = h.gen →
-    Hb x i j ∨ Hb x j i) ∧
-    (∃ i h e, x.event i = some (.devWrite h e)) ∧ ∃ j c h, x.event j = some (.erase c h)) ∧
-  (∃ x : Execution, ¬ ∀ i j h e c h', x.event i = some (.devWrite h e) →
-    x.event j = some (.erase c h') → h'.base = h.base → h'.gen = h.gen →
-    Hb x i j ∨ Hb x j i) ∧
-  (∃ x : Execution, (∀ i j l w h' e' c h, x.event i = some (.drainDev l) →
-    x.event j = some (.erase c h) → newestDevWriteAt x.event l w i h' e' →
-    (∃ a size o lb kd pu, x.Created a h.base size h.gen o lb kd pu ∧ h.base ≤ l ∧
-      l < h.base + size) → Hb x i j ∨ Hb x j i) ∧
-    (∃ w h e, x.event w = some (.devWrite h e)) ∧ ∃ i l, x.event i = some (.drainDev l)) ∧
-  (∃ x : Execution, ¬ ∀ i j l w h' e' c h, x.event i = some (.drainDev l) →
-    x.event j = some (.erase c h) → newestDevWriteAt x.event l w i h' e' →
-    (∃ a size o lb kd pu, x.Created a h.base size h.gen o lb kd pu ∧ h.base ≤ l ∧
-      l < h.base + size) → Hb x i j ∨ Hb x j i) ∧
-  (∃ x : Execution, (∀ i h e, x.event i = some (.devWrite h e) →
-    (e.kind.writes = true → h.write = true) ∧ e.loc < 2 ^ 64 ∧
-    ∃ n size owner label kind purpose, x.Created n h.base size h.gen owner label kind purpose ∧
-      h.base ≤ e.loc ∧ e.loc < h.base + size ∧ n < i ∧ h.base + size ≤ 2 ^ 64 ∧
-      (e.kind.writes = true → kind ≠ .code)) ∧
-    ∃ i h e, x.event i = some (.devWrite h e)) ∧
-  (∃ x : Execution, ¬ ∀ i h e, x.event i = some (.devWrite h e) →
-    (e.kind.writes = true → h.write = true) ∧ e.loc < 2 ^ 64 ∧
-    ∃ n size owner label kind purpose, x.Created n h.base size h.gen owner label kind purpose ∧
-      h.base ≤ e.loc ∧ e.loc < h.base + size ∧ n < i ∧ h.base + size ≤ 2 ^ 64 ∧
-      (e.kind.writes = true → kind ≠ .code)) ∧
-  (∃ x : Execution, (∀ i h e, x.event i = some (.devWrite h e) → e.kind.writes = true →
-    ∀ lb, x.CellLabel i h lb → Flows e.label lb) ∧
-    ∃ i h e, x.event i = some (.devWrite h e)) ∧
-  (∃ x : Execution, ¬ ∀ i h e, x.event i = some (.devWrite h e) → e.kind.writes = true →
-    ∀ lb, x.CellLabel i h lb → Flows e.label lb) ∧
-  -- Row 28 (`monotonicClock`) is forced for a text that reads the clock, and row 31 (`zeroesFresh`)
-  -- always, each pinned as row 18 pins its row. Rows 29 and 30 are selected by `rowsOfText` itself
-  -- (every text, resp. every device/outside text), so their refuters are the hardware choices
-  -- without the field in which the row's step occurs (below).
-  (∃ p, ¬ M.accepts p ∧ WellFormedText p ∧ (∃ pc r, (M.code p).instr pc = some (.clock r)) ∧
-    28 ∉ rowsOfText p ∧ 7 ∈ rowsOfText p ∧ 18 ∈ rowsOfText p ∧ 19 ∈ rowsOfText p ∧
-    24 ∈ rowsOfText p ∧ 25 ∈ rowsOfText p ∧ 26 ∈ rowsOfText p ∧ 27 ∈ rowsOfText p ∧
-    29 ∈ rowsOfText p ∧ 31 ∈ rowsOfText p ∧ ForcedRowsBut28 M p) ∧
-  (∃ p, ¬ M.accepts p ∧ WellFormedText p ∧ 31 ∉ rowsOfText p ∧ 7 ∈ rowsOfText p ∧ 18 ∈ rowsOfText p ∧
-    19 ∈ rowsOfText p ∧ 24 ∈ rowsOfText p ∧ 25 ∈ rowsOfText p ∧ 26 ∈ rowsOfText p ∧ 27 ∈ rowsOfText p ∧
-    29 ∈ rowsOfText p ∧ ForcedRows M p) ∧
-  -- Rows 28–31 refuters (in `StatementNonVacuous`): without the row the attacker step occurs.
-  -- Rows 28–31 are not vacuous: without the row the attacker step occurs (on A, B and S alike),
-  -- under the gate its field names, and no accepted text (which selects the row) admits it.
-  -- Row 28: a clock jump deviating from the monotonic clause. Row 29: a register glitch on hardware
-  -- whose registers do not fault (`cpuFaults = false`), which only the mid-run field change admits.
-  -- Row 30: a partial reset of a device context. Row 31: an unzeroed fresh allocation (on S, a
-  -- fresh range holding earlier bytes, against `MemSafe`).
-  (∃ p h es u c d, ¬ (h.wall [] = 0 ∧ ∀ tl x, h.wall tl + x.2 ≤ h.wall (tl ++ [x])) ∧
-    ReachesBy (M.step p h) (M.init p) es u ∧ (some (.clockJump c d)) ∈ es) ∧
-  (∃ p h x i c d, ¬ (h.wall [] = 0 ∧ ∀ tl x', h.wall tl + x'.2 ≤ h.wall (tl ++ [x'])) ∧
-    M.execsB p h x ∧ x.event i = some (.clockJump c d)) ∧
-  (∃ (p : String) (os : S.Os) (hw : S.SHw) (tr : S.STrace) (i : Nat) (st : S.SState) (v : Nat),
-    hw.monotonicClock = false ∧ S.Runs (M.simage p) os hw tr ∧
-    tr[i]? = some (st, S.SEv.clockJump v)) ∧
-  (∃ p h es u c pc r v cap, h.stableHw = false ∧ h.cpuFaults = false ∧
-    ReachesBy (M.step p h) (M.init p) es u ∧ (some (.glitch c pc r v cap)) ∈ es) ∧
-  (∃ p h x i c pc r v hh, h.stableHw = false ∧ h.cpuFaults = false ∧ M.execsB p h x ∧
-    x.event i = some (.glitch c pc r v hh)) ∧
-  (∃ (p : String) (os : S.Os) (hw : S.SHw) (tr : S.STrace) (i : Nat) (st : S.SState) (k : Nat) (r : S.GReg) (v : Nat),
-    hw.stableHw = false ∧ hw.cpuFaults = false ∧
-    S.Runs (M.simage p) os hw tr ∧ tr[i]? = some (st, S.SEv.glitch k r v)) ∧
-  (∃ p h es u d, h.noPartialReset = false ∧ ReachesBy (M.step p h) (M.init p) es u ∧
-    (some (.env (.resetDev d))) ∈ es) ∧
-  (∃ p h x i d, h.noPartialReset = false ∧ M.execsB p h x ∧ x.event i = some (.resetDev d)) ∧
-  (∃ (p : String) (os : S.Os) (hw : S.SHw) (tr : S.STrace) (i : Nat) (st : S.SState) (k : Nat),
-    hw.noPartialReset = false ∧ S.Runs (M.simage p) os hw tr ∧
-    tr[i]? = some (st, S.SEv.resetDev k)) ∧
-  (∃ p h es u c base size label kind purpose dur layout exec shape content,
-    h.zeroesFresh = false ∧ ReachesBy (M.step p h) (M.init p) es u ∧
-    (.allocFresh c base size label kind purpose dur layout exec shape content) ∈ emitted CEv.emit es) ∧
-  (∃ p h x i c base size gen owner label kind purpose dur ly shp content,
-    h.zeroesFresh = false ∧ M.execsB p h x ∧
-    x.event i = some (.allocFresh c base size gen owner label kind purpose dur ly shp content)) ∧
-  (∃ p os hw tr, os.zeroesMaps = false ∧ S.Runs (M.simage p) os hw tr ∧
-    ¬ S.MemSafe tr (M.simage p)) ∧
-  -- Row 30's warm restart (F5a): without the row a restart leaves device state alive.
-  (∃ p h es u, h.noPartialReset = false ∧ (h.crashes = true ∨ h.stableHw = false) ∧
-    ReachesBy (M.step p h) (M.init p) es u ∧ (some (.env .crashWarm)) ∈ es) ∧
-  (∃ p h x i, h.noPartialReset = false ∧ (h.crashes = true ∨ h.stableHw = false) ∧
-    M.execsB p h x ∧ x.event i = some .crashWarm) ∧
-  (∃ (p : String) (os : S.Os) (hw : S.SHw) (tr : S.STrace) (i : Nat) (st : S.SState),
-    hw.noPartialReset = false ∧ (hw.crashes = true ∨ hw.stableHw = false) ∧
-    S.Runs (M.simage p) os hw tr ∧ tr[i]? = some (st, S.SEv.crashWarm))
+      (S.implS (M.simage p) os hw).shown).length ≥ 2)
+
+/-- The rest of `CodeModel.NonVacuous`: the premise witnesses and refuters of
+    `CodeModel.NonVacuousMid` together with the occurrence conjuncts of `CodeModel.NonVacuousTail`. -/
+def CodeModel.NonVacuousRest (M : CodeModel) : Prop :=
+  M.NonVacuousMid ∧ M.NonVacuousTail
 
 end Gabbro.Core.Goal
