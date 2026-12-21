@@ -135,10 +135,7 @@ theorem outsideStep_congr {decl : Decl} {hw : Hw} {a b : State} (h : coreEquivSt
         · intro cell hcellb hlive hgen hle hlt
           rw [← hcells] at hcellb
           exact hlay cell hcellb hlive hgen hle hlt
-    · intro hk
-      obtain ⟨hc1, hc2⟩ := hval hk
-      exact ⟨fun hcc => by rw [← hword]; exact hc1 hcc,
-        fun hcc => by rw [← hword, ← hdurable]; exact hc2 hcc⟩
+    · exact ⟨hval.1, fun hk => by rw [← hword, ← hdurable, ← hdevPending]; exact hval.2 hk⟩
   · cases hout
   · refine ⟨?_, hout.2.1, hout.2.2.1, fun hr hf => ?_⟩
     · rw [← hstarted]; exact hout.1
@@ -214,9 +211,6 @@ theorem outsideStep_congr {decl : Decl} {hw : Hw} {a b : State} (h : coreEquivSt
         exact hlay cell hcellb hlive hgen hle hlt
   · obtain ⟨h1, c, v, hm⟩ := hout
     exact ⟨h1, c, v, by rw [← hdevPending]; exact hm⟩
-  · obtain ⟨h1, h2, h3, h4, h5, h6, h7⟩ := hout
-    refine ⟨h1, by rw [← hdevPending]; exact h2, h3, h4, h5, h6,
-      fun hk => by rw [← hword]; exact h7 hk⟩
   · exact hout
   · exact hout
   · exact hout
@@ -240,6 +234,10 @@ theorem outsideStep_congr {decl : Decl} {hw : Hw} {a b : State} (h : coreEquivSt
   · exact hout
   · exact hout
   · cases hout
+
+  · obtain ⟨h1, h2, h3, h4, h5, h6, h7⟩ := hout
+    refine ⟨h1, by rw [← hdevPending]; exact h2, h3, h4, h5, h6,
+      fun hk => by rw [← hword]; exact h7 hk⟩
 
 /-- Untimed-equal optional steps store the same words. -/
 theorem stores_congr {x y : Option Step} (h : y.map Step.untimed = x.map Step.untimed) :
