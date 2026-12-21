@@ -80,12 +80,7 @@ theorem waitModel_witness_hw : ∃ h hw, ∀ p, p = waitTextA ∨ p = waitTextB 
     simp only [CodeModel.rowsOf, htext]
   have hrowsS : waitModel.rowsOfS p = [29] := by
     simp only [CodeModel.rowsOfS, hrows]
-  have hplat : h.PlatformOk := by
-    refine ⟨⟨9, by decide, rfl⟩, fun _ _ _ => Nat.zero_lt_one, rfl, ?_⟩
-    intro tl x
-    show tl.foldl (fun acc p => acc + p.2) 0 + x.2 ≤ (tl ++ [x]).foldl (fun acc p => acc + p.2) 0
-    rw [List.foldl_append]
-    exact Nat.le_refl _
+  have hplat : h.PlatformOk := ⟨⟨9, by decide, rfl⟩, fun _ _ _ => Nat.zero_lt_one⟩
   have hcodeN : ∀ a, 1 ≤ a → (waitModel.simage p).code a = none := by
     intro a ha
     show (([(S.SInstr.syscall, none)] : List (S.SInstr × Option S.SOp))[a]?).map Prod.fst = none
