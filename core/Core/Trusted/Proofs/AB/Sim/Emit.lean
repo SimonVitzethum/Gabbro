@@ -91,9 +91,9 @@ theorem not_keeps_premise {s : State} {c : Ctx} {evs pre : List Ev} {domB : Ctx 
       rcases hcr with ⟨c₂, du₂, ly₂, shp₂, hev⟩ | ⟨c₂, du₂, ly₂, shp₂, cv₂, hev⟩ <;>
         rw [hgen] at hev
       · have hev' : evs[a']? = some (.alloc c₂ base size 0 o' l' k' p' du₂ ly₂ shp₂) := hev
-        exact hcontra (by rw [E.hpre a' hlt, hev'])
+        exact hcontra (by rw [E.hpre a' hlt, hev']; simp only [allocAt, decide_eq_true_eq])
       · have hev' : evs[a']? = some (.allocFresh c₂ base size 0 o' l' k' p' du₂ ly₂ shp₂ cv₂) := hev
-        exact hcontra (by rw [E.hpre a' hlt, hev'])
+        exact hcontra (by rw [E.hpre a' hlt, hev']; simp only [allocAt, decide_eq_true_eq])
     · obtain ⟨c₁, o₁, l₁, k₁, p₁, du₁, ly₁, shp₁, cv₁, hτev⟩ := hτfresh
       have hgen0 : (((s.cells base).elim 0 (fun cell => cell.gen + 1)) - 1) = 0 := by rw [hc]; rfl
       have hevτ : (Execution.ofList evs domB dR).event τ =
@@ -135,7 +135,7 @@ theorem not_keeps_premise {s : State} {c : Ctx} {evs pre : List Ev} {domB : Ctx 
     have haa : a' = a0 := by
       by_contra hne2
       have hgen : (((s.cells base).elim 0 (fun cell => cell.gen + 1)) - 1) = cell.gen := by
-        rw [hc]; simp only [Nat.add_sub_cancel]
+        rw [hc]; simp only [Option.elim_some, Nat.add_sub_cancel]
       rcases hcr with ⟨c₂, du₂, ly₂, shp₂, hev⟩ | ⟨c₂, du₂, ly₂, shp₂, cv₂, hev⟩
       · rw [hgen] at hev
         rcases hev0 with hev0 | ⟨cv0, hev0⟩
@@ -177,12 +177,12 @@ theorem not_keeps_premise {s : State} {c : Ctx} {evs pre : List Ev} {domB : Ctx 
         obtain ⟨szc, ownc, genc, labc, kindc, purpc, stc, layc, execc⟩ := cell
         rcases (show kind = 0 ∨ kind = 1 ∨ 2 ≤ kind by omega) with rfl | rfl | hk2bound
         · cases kindc <;> cases execc <;> cases exec <;>
-            simp only [cellKindOf, toCellKind, CellKind.withExec, kindOf] at hk2 ⊢
+            simp only [cellKindOf, toCellKind, CellKind.withExec, kindOf] at hk2 ⊢ <;> exact ⟨True.intro, fun _ => True.intro⟩
         · cases kindc <;> cases execc <;> cases exec <;>
-            simp only [cellKindOf, toCellKind, CellKind.withExec, kindOf] at hk2 ⊢
+            simp only [cellKindOf, toCellKind, CellKind.withExec, kindOf] at hk2 ⊢ <;> exact ⟨True.intro, fun _ => True.intro⟩
         · obtain ⟨k', rfl⟩ : ∃ k', kind = k' + 2 := ⟨kind - 2, by omega⟩
           cases kindc <;> cases execc <;> cases exec <;>
-            simp only [cellKindOf, toCellKind, CellKind.withExec, kindOf] at hk2 ⊢
+            simp only [cellKindOf, toCellKind, CellKind.withExec, kindOf] at hk2 ⊢ <;> exact ⟨True.intro, fun _ => True.intro⟩
       rw [decide_eq_true hkindParts.1, decide_eq_true hkindParts.2]
       rfl
     rw [hkeeps] at hkeep

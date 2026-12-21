@@ -138,7 +138,7 @@ theorem typed_refutable : ¬ Typed untypedAccess := by
     rcases hn with hn | ⟨cv, hn⟩
     · rw [h0] at hn
       cases hn
-      change none = some (1, 0) at hly
+      change none = some (0, 1) at hly
       cases hly
     · rw [h0] at hn
       cases hn
