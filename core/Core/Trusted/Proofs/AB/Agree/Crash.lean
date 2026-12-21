@@ -156,13 +156,29 @@ theorem value_BA {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR 
       obtain ⟨p0, hp0⟩ : ∃ p0, ((State.empty dom dR).after (run.take u)).devPending.find?
           (fun p => p.2.2.loc = l') = some p0 := ⟨(c, v0, E), hmem⟩
       have hp0loc : p0.2.2.loc = l' := decide_eq_true_iff.mp (List.find?_some (p := fun p : Ctx × Cap × Event => decide (p.2.2.loc = l')) hp0)
-      obtain ⟨w', h', e', hev', -, hwr', hloc', hval', hlt', hmax', _, _⟩ :=
+      obtain ⟨w', h', e', hev', -, hwr', hloc', hval', hlt', hmax', hdrain', hcrash', hreset', hnoTo'⟩ :=
         pending_find_reading hR u hlenU.le l' p0.1 p0.2.1 p0.2.2 hp0 hp0loc
       have hweq : w = w' := by
         rcases Nat.lt_trichotomy w w' with hlt2 | heq2 | hgt2
-        · exact ((hmax.1 w' h' e' hlt2 hlt' hev' hwr') hloc').elim
+        · rcases hmax.1 w' h' e' hlt2 hlt' hev' hwr' with hlocne | ⟨k, hk1, hk2, hk3⟩
+          · exact (hlocne hloc').elim
+          · rcases hk3 with hd | hc | ⟨d, hd⟩ | ⟨v, hd⟩
+            · exact (hdrain' k hk1 hk2 hd).elim
+            · exact (hcrash' k hk1 hk2 hc).elim
+            · exact (hreset' k hk1 hk2 d hd).elim
+            · rcases (hnoTo' k hk1 hk2 h' e' v) with hne | hnp
+              · exact (hne hd).elim
+              · exact (hnp ⟨rfl, rfl⟩).elim
         · exact heq2
-        · exact (hmax' w hh e hgt2 hlt hkw hval hloc).elim
+        · rcases hmax' w hh e hgt2 hlt hkw hloc with hlocne | ⟨k, hk1, hk2, hk3⟩
+          · exact (hlocne hval).elim
+          · rcases hk3 with hd | hc | ⟨d, hd⟩ | ⟨v, hd⟩
+            · exact (hmax.2.1 k hk1 hk2 hd).elim
+            · exact (hmax.2.2.1 k hk1 hk2 hc).elim
+            · exact (hmax.2.2.2.1 k hk1 hk2 d hd).elim
+            · rcases (hmax.2.2.2.2 k hk1 hk2 hh e v) with hne | hnp
+              · exact (hne hd).elim
+              · exact (hnp ⟨rfl, rfl⟩).elim
       subst hweq
       rw [hev'] at hkw
       cases hkw

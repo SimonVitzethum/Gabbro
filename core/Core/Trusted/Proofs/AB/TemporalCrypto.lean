@@ -60,7 +60,7 @@ theorem agree_temporal {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run
   refine ⟨fun i ev c h he hu => ?_, fun i c key dest he => ?_,
     fun i c key nl v purpose algo dur nf he => ?_, fun f g base gen hf hg => ?_,
     fun a b base s1 s2 gen o1 o2 l1 l2 k1 k2 p1 p2 ha hb => ?_,
-    fun i l w h e hi hnew => ?_, fun i l hi => ?_, fun i hh e v hi => ?_⟩
+    fun i l w h e hi hnew => ?_, fun i l hi => ?_, ⟨fun i hh e v hi => ?_, fun i hh e v w hi hpend => ?_⟩⟩
   · by_cases hct : ∃ c' a b d fa fb, ev = .ctEq c' a b d fa fb
     · obtain ⟨c', a, b, d, fa, fb, rfl⟩ := hct
       obtain ⟨rfl, hh⟩ := hu
@@ -103,12 +103,26 @@ theorem agree_temporal {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run
     have hwlen : w < run.length := (List.getElem?_eq_some_iff.mp hrw).1
     have hlive : (readX dom dR run).LiveAt w v2.loc v2.gen :=
       live_of_use hR hrw rfl
+    have hh' : h = toHandle v2 ∧ e = E2 := by
+      have h1 : (readRun (State.empty dom dR) [] run)[w]? =
+          some (.devWrite (toHandle v2) E2) := by
+        rw [reading_at_step hrw]
+        simp only [readStep]
+      have h2 : (readX dom dR run).event w = some (.devWrite (toHandle v2) E2) := h1
+      rw [hw_ev] at h2
+      have hpair := Option.some.inj h2
+      injection hpair with hh1 he1
+      exact ⟨hh1, he1⟩
     have hnoTo' : ∀ k, w < k → k < i → ∀ (c' : Ctx) (v' : Cap) (e' : Event) (val' : Nat),
-        run[k]? ≠ some (.drainDevTo c' v' e' val') ∨ e'.loc ≠ l := by
+        run[k]? ≠ some (.drainDevTo c' v' e' val') ∨ ¬(v' = v2 ∧ e' = E2) := by
       intro k hk1 hk2 c' v' e' val'
-      rcases (hnoR.2 k hk1 hk2 (toHandle v') e' val') with hne | hloc2
+      rcases (hnoR.2 k hk1 hk2 (toHandle v') e' val') with hne | hnamed
       · exact Or.inl (fun hk3 => hne (ev_of_run hk3))
-      · exact Or.inr hloc2
+      · refine Or.inr (fun hpair => hnamed ⟨?_, ?_⟩)
+        · rw [hpair.1]
+          exact hh'.1.symm
+        · rw [hpair.2]
+          exact hh'.2.symm
     refine ⟨by rw [← hh2]; exact hlive, ?_, ?_⟩
     rintro ⟨f, hf, hend⟩
     have hms := allSteps_at hR.guar.memorySafe (List.getElem?_eq_some_iff.mp hri).1
@@ -116,16 +130,68 @@ theorem agree_temporal {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run
       Option.some.inj ((List.getElem?_eq_getElem (List.getElem?_eq_some_iff.mp hri).1).symm.trans hri)] at hms
     obtain ⟨c3, via3, ev3, hfind, -, hu, -, -⟩ := hms
     obtain ⟨_, cell, hcell, hlive3, hgen3⟩ := hu
-    have hlatest' : ∀ k, w < k → k < i → ∀ c v e, run[k]? = some (.devWrite c v e) → e.loc ≠ l := by
+    have hlatest' : ∀ k, w < k → k < i → ∀ c v e, run[k]? = some (.devWrite c v e) →
+        e.loc ≠ l ∨ ∃ k', k < k' ∧ k' < i ∧ (run[k']? = some (.drainDev l) ∨ run[k']? = some .crash ∨
+          (∃ d, run[k']? = some (.resetDev d)) ∨ ∃ c' val', run[k']? = some (.drainDevTo c' v e val')) := by
       intro k hk1 hk2 c v e hk3
-      have hklen : k < run.length := (List.getElem?_eq_some_iff.mp hk3).1
       have hms2 := allSteps_at hR.guar.memorySafe (List.getElem?_eq_some_iff.mp hk3).1
       rw [show run[k] = .devWrite c v e from
         Option.some.inj ((List.getElem?_eq_getElem (List.getElem?_eq_some_iff.mp hk3).1).symm.trans hk3)] at hms2
-      exact hlatest k (toHandle v) e hk1 hk2 (ev_of_run hk3) (by rw [hms2.1]; rfl)
+      rcases hlatest k (toHandle v) e hk1 hk2 (ev_of_run hk3) (by rw [hms2.1]; rfl) with hh | ⟨k', hk1', hk2', hk3'⟩
+      · exact Or.inl hh
+      · refine Or.inr ⟨k', hk1', hk2', ?_⟩
+        rcases hk3' with hd | hc | ⟨d, hd⟩ | ⟨v', hd⟩
+        · exact Or.inl (by
+            obtain ⟨hklen, hstep⟩ := reading_at hd
+            cases hru : run[k'] with
+            | drainDev l'' =>
+              rw [hru] at hstep
+              simp only [readStep] at hstep
+              injection hstep with hl'
+              subst hl'
+              rw [List.getElem?_eq_getElem hklen, hru]
+            | _ =>
+              rw [hru] at hstep
+              simp only [readStep, reduceCtorEq] at hstep)
+        · exact Or.inr (Or.inl (by
+            obtain ⟨hklen, hstep⟩ := reading_at hc
+            cases hru : run[k'] with
+            | crash => rw [List.getElem?_eq_getElem hklen, hru]
+            | _ =>
+              rw [hru] at hstep
+              simp only [readStep, reduceCtorEq] at hstep))
+        · exact Or.inr (Or.inr (Or.inl ⟨d, by
+            obtain ⟨hklen, hstep⟩ := reading_at hd
+            cases hru : run[k'] with
+            | resetDev d' =>
+              rw [hru] at hstep
+              simp only [readStep] at hstep
+              injection hstep with hd2
+              subst hd2
+              rw [List.getElem?_eq_getElem hklen, hru]
+            | _ =>
+              rw [hru] at hstep
+              simp only [readStep, reduceCtorEq] at hstep⟩))
+        · refine Or.inr (Or.inr (Or.inr ?_))
+          obtain ⟨hklen, hstep⟩ := reading_at hd
+          cases hru : run[k'] with
+          | drainDevTo c'' v'' e'' val'' =>
+            rw [hru] at hstep
+            simp only [readStep] at hstep
+            injection hstep with hh2 he2 hv2
+            subst he2
+            subst hv2
+            have hv2' : v'' = v := by
+              have hcc := congrArg capOfHandle hh2.symm
+              simpa only [capOfHandle_toHandle] using hcc
+            subst hv2'
+            exact ⟨c'', v', by rw [List.getElem?_eq_getElem hklen, hru]⟩
+          | _ =>
+            rw [hru] at hstep
+            simp only [readStep, reduceCtorEq] at hstep
     have hfind2 : ((State.empty dom dR).after (run.take i)).devPending.find?
         (fun p => p.2.2.loc = l) = some (c2, v2, E2) :=
-      devPending_find_of_devWrite hrw (hl2.symm.trans hloc) hwlt
+      devPending_find_of_devWrite hR hrw (hl2.symm.trans hloc) hwlt
         (Nat.le_of_lt (List.getElem?_eq_some_iff.mp hri).1)
         (fun k hk1 hk2 => ⟨fun hk3 => hnodrain k hk1 hk2 (ev_of_run hk3),
           fun hk3 => hnocrash k hk1 hk2 (ev_of_run hk3)⟩)
@@ -142,19 +208,92 @@ theorem agree_temporal {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run
     rw [show run[i] = .drainDev l from
       Option.some.inj ((List.getElem?_eq_getElem (List.getElem?_eq_some_iff.mp hri2).1).symm.trans hri2)] at hms4
     obtain ⟨c5, via5, ev5, hfind5, -, hu5, hw5, -⟩ := hms4
-    have hlatest5 : ∀ k, w < k → k < i → ∀ c v e, run[k]? = some (.devWrite c v e) → e.loc ≠ l := by
+    have hlatest5 : ∀ k, w < k → k < i → ∀ c v e, run[k]? = some (.devWrite c v e) →
+        e.loc ≠ l ∨ ∃ k', k < k' ∧ k' < i ∧ (run[k']? = some (.drainDev l) ∨ run[k']? = some .crash ∨
+          (∃ d, run[k']? = some (.resetDev d)) ∨ ∃ c' val', run[k']? = some (.drainDevTo c' v e val')) := by
       intro k hk1 hk2 c v e hk3
       have hms5 := allSteps_at hR.guar.memorySafe (List.getElem?_eq_some_iff.mp hk3).1
       rw [show run[k] = .devWrite c v e from
         Option.some.inj ((List.getElem?_eq_getElem (List.getElem?_eq_some_iff.mp hk3).1).symm.trans hk3)] at hms5
-      exact hlatest k (toHandle v) e hk1 hk2 (ev_of_run hk3) (by rw [hms5.1]; rfl)
+      rcases hlatest k (toHandle v) e hk1 hk2 (ev_of_run hk3) (by rw [hms5.1]; rfl) with hh | ⟨k', hk1', hk2', hk3'⟩
+      · exact Or.inl hh
+      · refine Or.inr ⟨k', hk1', hk2', ?_⟩
+        rcases hk3' with hd | hc | ⟨d, hd⟩ | ⟨v', hd⟩
+        · exact Or.inl (by
+            obtain ⟨hklen, hstep⟩ := reading_at hd
+            cases hru : run[k'] with
+            | drainDev l'' =>
+              rw [hru] at hstep
+              simp only [readStep] at hstep
+              injection hstep with hl'
+              subst hl'
+              rw [List.getElem?_eq_getElem hklen, hru]
+            | _ =>
+              rw [hru] at hstep
+              simp only [readStep, reduceCtorEq] at hstep)
+        · exact Or.inr (Or.inl (by
+            obtain ⟨hklen, hstep⟩ := reading_at hc
+            cases hru : run[k'] with
+            | crash => rw [List.getElem?_eq_getElem hklen, hru]
+            | _ =>
+              rw [hru] at hstep
+              simp only [readStep, reduceCtorEq] at hstep))
+        · exact Or.inr (Or.inr (Or.inl ⟨d, by
+            obtain ⟨hklen, hstep⟩ := reading_at hd
+            cases hru : run[k'] with
+            | resetDev d' =>
+              rw [hru] at hstep
+              simp only [readStep] at hstep
+              injection hstep with hd2
+              subst hd2
+              rw [List.getElem?_eq_getElem hklen, hru]
+            | _ =>
+              rw [hru] at hstep
+              simp only [readStep, reduceCtorEq] at hstep⟩))
+        · refine Or.inr (Or.inr (Or.inr ?_))
+          obtain ⟨hklen, hstep⟩ := reading_at hd
+          cases hru : run[k'] with
+          | drainDevTo c'' v'' e'' val'' =>
+            rw [hru] at hstep
+            simp only [readStep] at hstep
+            injection hstep with hh2 he2 hv2
+            subst he2
+            subst hv2
+            have hv2' : v'' = v := by
+              have hcc := congrArg capOfHandle hh2.symm
+              simpa only [capOfHandle_toHandle] using hcc
+            subst hv2'
+            exact ⟨c'', v', by rw [List.getElem?_eq_getElem hklen, hru]⟩
+          | _ =>
+            rw [hru] at hstep
+            simp only [readStep, reduceCtorEq] at hstep
+    have hh4' : h = toHandle v4 ∧ e = E4 := by
+      have h1 : (readRun (State.empty dom dR) [] run)[w]? =
+          some (.devWrite (toHandle v4) E4) := by
+        rw [reading_at_step hrw4]
+        simp only [readStep]
+      have h2 : (readX dom dR run).event w = some (.devWrite (toHandle v4) E4) := h1
+      rw [hw_ev] at h2
+      have hpair := Option.some.inj h2
+      injection hpair with hh1 he1
+      exact ⟨hh1, he1⟩
+    have hnoTo4 : ∀ k, w < k → k < i → ∀ (c' : Ctx) (v' : Cap) (e' : Event) (val' : Nat),
+        run[k]? ≠ some (.drainDevTo c' v' e' val') ∨ ¬(v' = v4 ∧ e' = E4) := by
+      intro k hk1 hk2 c' v' e' val'
+      rcases (hnoR.2 k hk1 hk2 (toHandle v') e' val') with hne | hnamed
+      · exact Or.inl (fun hk3 => hne (ev_of_run hk3))
+      · refine Or.inr (fun hpair => hnamed ⟨?_, ?_⟩)
+        · rw [hpair.1]
+          exact hh4'.1.symm
+        · rw [hpair.2]
+          exact hh4'.2.symm
     have hfind6 : ((State.empty dom dR).after (run.take i)).devPending.find?
         (fun p => p.2.2.loc = l) = some (c4, v4, E4) :=
-      devPending_find_of_devWrite hrw4 (hl4.symm.trans hloc) hwlt
+      devPending_find_of_devWrite hR hrw4 (hl4.symm.trans hloc) hwlt
         (Nat.le_of_lt (List.getElem?_eq_some_iff.mp hri2).1)
         (fun k hk1 hk2 => ⟨fun hk3 => hnodrain k hk1 hk2 (ev_of_run hk3),
           fun hk3 => hnocrash k hk1 hk2 (ev_of_run hk3)⟩)
-        (fun k hk1 hk2 d hk3 => hnoR.1 k hk1 hk2 d (ev_of_run hk3)) hlatest5 hnoTo'
+        (fun k hk1 hk2 d hk3 => hnoR.1 k hk1 hk2 d (ev_of_run hk3)) hlatest5 hnoTo4
     have hvia6 : via5 = v4 :=
       congrArg (fun p : Ctx × Cap × Event => p.2.1) (Option.some.inj (hfind5.symm.trans hfind6))
     subst hvia6
@@ -180,7 +319,7 @@ theorem agree_temporal {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run
       exact decide_eq_true_iff.mp h2
     obtain ⟨w, hh, e, hev, hctx, hwr, hloc, hval, hwlt, hmax, hnodrain, hnocrash, hnoR, hnoTo⟩ :=
       pending_find_reading hR i (Nat.le_of_lt hil) l c3 via3 ev3 hfind hloc3
-    exact ⟨w, hh, e, hev, hwr, hloc, hwlt, fun w' h' e' hw1 hw2 hev hwr' hloc' => hmax w' h' e' hw1 hw2 hev hloc' hwr', hnodrain, hnocrash, hnoR, hnoTo⟩
+    exact ⟨w, hh, e, hev, hwr, hloc, hwlt, fun w' h' e' hw1 hw2 hev hwr' => hmax w' h' e' hw1 hw2 hev hwr', hnodrain, hnocrash, hnoR, hnoTo⟩
   · obtain ⟨hilen, hstep⟩ := reading_at hi
     cases hr : run[i] with
     | drainDevTo c'' v'' e'' val =>
@@ -236,12 +375,12 @@ theorem agree_temporal {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run
         | drainDevTo c'' v'' e'' val'' =>
           rw [hr2] at hstep2
           simp only [readStep] at hstep2
-          injection hstep2 with hh' he' hv'
-          subst he'
+          injection hstep2 with hh2' he2 hv2
+          subst he2
           rcases (hw_int k hk1 (by rw [readRun_take_length _ _ (Nat.le_of_lt hilen)]; exact hk2)).2.2.2
             h' e' v' with hne | hloc2
           · exact absurd ((reading_get_prefix _ run hk2 (Nat.le_of_lt hilen)).symm.trans hev) hne
-          · exact hloc2
+          · exact fun hp => hloc2 ⟨hp.1.trans hh', hp.2⟩
         | _ =>
           rw [hr2] at hstep2
           simp only [readStep] at hstep2
@@ -251,5 +390,44 @@ theorem agree_temporal {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run
       simp only [readStep] at hstep
       cases hstep
 
+  · obtain ⟨hw_ev, -, -, -, -⟩ := hpend
+    obtain ⟨hilen, hstep⟩ := reading_at hi
+    cases hr : run[i] with
+    | drainDevTo c'' v'' e'' val =>
+      rw [hr] at hstep
+      simp only [readStep] at hstep
+      injection hstep with hh' he' hv'
+      subst he'
+      obtain ⟨c2, v2, E2, hrw, hh2, hl2, hc2, -, -⟩ := run_devWrite_of hw_ev
+      have hlive : (readX dom dR run).LiveAt w v2.loc v2.gen :=
+        live_of_use hR hrw rfl
+      have hms := allSteps_at hR.guar.memorySafe hilen
+      rw [hr] at hms
+      obtain ⟨hmem, -, hu, hwr2, cell, hcell, -, -, -, -, -, -⟩ := hms
+      have hc : e.ctx = c'' :=
+        devPending_ctx_take hR i (Nat.le_of_lt hilen) (c'', v'', e) hmem
+      have hwr : hh.write = true := by
+        rw [hh']
+        exact hwr2
+      refine ⟨by rw [← hh2]; exact hlive, ?_, ?_⟩
+      · rintro ⟨f, hf, hend⟩
+        rw [hh'] at hend
+        obtain ⟨-, cell', hcell', hlive3, hgen3⟩ := hu
+        exact noEnds dom run hR.guar.memorySafe
+          (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic) (Nat.le_of_lt hilen)
+          hcell' hgen3.symm hlive3 f hf hend
+      · rintro ⟨k, hb1, hki, hloses, hro | hnogive⟩
+        · rw [hwr] at hro; cases hro
+        · obtain ⟨g, hgi, hgives, hnone⟩ := held_inv' dom run dom
+            (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic) i (Nat.le_of_lt hilen) c'' v'' hu.1
+          rw [hc, ← hh'.symm] at hloses hnogive
+          rcases Nat.lt_trichotomy g k with hlt | heq | hgt
+          · exact hnone k hlt hki hloses
+          · exact hnogive g (by omega) hgi hgives
+          · exact hnogive g (by omega) hgi hgives
+    | _ =>
+      rw [hr] at hstep
+      simp only [readStep] at hstep
+      cases hstep
 
 end Gabbro.Core.AB
