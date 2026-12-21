@@ -119,7 +119,7 @@ theorem reading_resetDev {code : Code} {decl : Decl} {hw : Hw} {dom : Ctx → Do
           · rw [tick_at hτl1 hrun1] at hi; cases hi
           · rw [touch_at hτl hrun2] at hi; cases hi
         · exact ih (τ + 1 + 1 + 1) hτl hdrop' i (by omega) d hi
-    | @env r ho =>
+    | @env r ctl' ho hnd =>
       obtain ⟨hτl, hrun, hdrop'⟩ := drop_cons (hdrop : run.drop τ = r :: emitted CEv.emit es)
       by_cases hi0 : i < τ + 1
       · have hiτ' : i = τ := by omega
@@ -229,7 +229,7 @@ theorem reading_clockJump {code : Code} {decl : Decl} {hw : Hw} {dom : Ctx → D
             rfl
           · exact timeInv_set (u := ⟨u.ref, u.ctl, u.uarch, u.timeline ++ [(c', _, _)]⟩) hτl hrun2 rfl rfl rfl rfl
               (timeInv_tick (u := u) hτl1 hrun1 rfl rfl (timeInv_untimed (u' := u) hτl0 hrun hnt rfl rfl htime))
-    | @env r ho =>
+    | @env r ctl' ho hnd =>
       obtain ⟨hτl, hrun, hdrop'⟩ := drop_cons (hdrop : run.drop τ = r :: emitted CEv.emit es)
       have hnt : r.isTime = false := by cases r <;> first | rfl | exact (ho : False).elim
       by_cases hi0 : i < τ + 1
@@ -237,7 +237,14 @@ theorem reading_clockJump {code : Code} {decl : Decl} {hw : Hw} {dom : Ctx → D
         subst hiτ'
         rw [readX_at hτl hrun] at hi
         cases r with
-        | clockJump c0 d0 => exact (ho : False).elim
+        | clockJump c0 d0 =>
+          have hinj : c = c0 ∧ d = d0 := by
+            have h1 := Option.some.inj (hi.symm.trans (readX_at hτl hrun))
+            simp only [readStep, Ev.clockJump.injEq] at h1
+            exact h1
+          obtain ⟨rfl, rfl⟩ := hinj
+          rw [htime.2]
+          exact ho
         | _ => simp only [readStep] at hi; cases hi
       · refine ih (τ + 1) hτl hdrop' ?_ ?_ i (by omega) c d hi
         · show Step.apply u.ref r = _
@@ -417,17 +424,21 @@ theorem reading_preempted {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : 
     {c : Ctx} (hc : decl.outside c = false) :
     ∀ j c₀ hs shp, (readX dom dR run).event j = some (.preempt c₀ c hs shp) →
       ∀ p ∈ evsFrom (readX dom dR run) c 0, j < p.1 →
-        (∃ m, p.2 = .recv c m) ∨ p.2 = .crash ∨
-        (∃ k, j < k ∧ k < p.1 ∧ (readX dom dR run).event k = some .crash) ∨
+        (∃ m, p.2 = .recv c m) ∨ p.2 = .crash ∨ p.2 = .crashWarm ∨
+        (∃ k, j < k ∧ k < p.1 ∧ ((readX dom dR run).event k = some .crash ∨
+          (readX dom dR run).event k = some .crashWarm)) ∨
         ∃ c' d, p.2 = .clockJump c' d := by
   intro j c₀ hs shp hj p hp hjp
   have hdom := hR.wf.domain
   obtain ⟨_, hpe, hpm⟩ := (mem_evsFrom hdom _ 0 rfl p).mp hp
   rcases mine_iff.mp hpm with hpc | hpcr
   rotate_left
-  · exact Or.inr (Or.inl hpcr)
-  by_cases hcr : ∃ k, j < k ∧ k < p.1 ∧ (readX dom dR run).event k = some .crash
-  · exact Or.inr (Or.inr (Or.inl hcr))
+  · rcases hpcr with hpcr | hpcr
+    · exact Or.inr (Or.inl hpcr)
+    · exact Or.inr (Or.inr (Or.inl hpcr))
+  by_cases hcr : ∃ k, j < k ∧ k < p.1 ∧ ((readX dom dR run).event k = some .crash ∨
+      (readX dom dR run).event k = some .crashWarm)
+  · exact Or.inr (Or.inr (Or.inr (Or.inl hcr)))
   obtain ⟨hjl, hjs⟩ := reading_at (hj : (readRun (State.empty dom dR) [] run)[j]? = _)
   have hrj : run[j] = .preempt c₀ c shp := by
     revert hjs
