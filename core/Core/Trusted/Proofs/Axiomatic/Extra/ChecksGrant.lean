@@ -140,7 +140,8 @@ def typedOk (evs : List Ev) : Bool :=
     | some (.devWrite h ev) => (List.range i).any fun n => match evs[n]? with | some f => allocFits h ev f | none => false
     | some (.free _ h _ _) => h.write | some (.erase _ h) => h.write
     | some (.undRead _ _) | some (.undWrite _ _) | some (.undSet _ _ _ _ _ _) |
-      some (.copyOut _ _) | some (.physObs _ _) => false
+      some (.undRegRead _ _ _) | some (.alias _ _ _) | some (.copyOut _ _) |
+      some (.physObs _ _) | some (.physObsCF _ _ _) => false
     | some (.alloc _ _ size _ _ _ _ _ _ ly _) =>
         (List.range size).all fun off => match ly off with
           | none => true | some (_, w) => decide (0 < w && off + w ≤ size)
@@ -150,7 +151,7 @@ def typedOk (evs : List Ev) : Bool :=
     | _ => true
 
 theorem typed_of (h : typedOk evs = true) : Typed (Execution.ofList evs dom) := by
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · intro i hh e a d he
     have he' : evs[i]? = some (.access hh e a d) := he
     have hc := List.all_eq_true.mp h i (List.mem_range.mpr (List.getElem_of_getElem? he').1)
@@ -215,6 +216,26 @@ theorem typed_of (h : typedOk evs = true) : Typed (Execution.ofList evs dom) := 
     have hc := List.all_eq_true.mp h i (List.mem_range.mpr (List.getElem_of_getElem? he').1)
     rw [he'] at hc
     cases hc
+  · intro i c r v hi
+    have he' : evs[i]? = some (.undRegRead c r v) := hi
+    have hc := List.all_eq_true.mp h i (List.mem_range.mpr (List.getElem_of_getElem? he').1)
+    rw [he'] at hc
+    cases hc
+  · intro i vp ps sz hi
+    have he' : evs[i]? = some (.alias vp ps sz) := hi
+    have hc := List.all_eq_true.mp h i (List.mem_range.mpr (List.getElem_of_getElem? he').1)
+    rw [he'] at hc
+    cases hc
+  · intro i hh e a d he j vp ps sz hj _ _ _ _ _
+    have he' : evs[j]? = some (.alias vp ps sz) := hj
+    have hc := List.all_eq_true.mp h j (List.mem_range.mpr (List.getElem_of_getElem? he').1)
+    rw [he'] at hc
+    cases hc
+  · intro i hh e he j vp ps sz hj _ _ _ _ _
+    have he' : evs[j]? = some (.alias vp ps sz) := hj
+    have hc := List.all_eq_true.mp h j (List.mem_range.mpr (List.getElem_of_getElem? he').1)
+    rw [he'] at hc
+    cases hc
   · intro i l v hi
     have he' : evs[i]? = some (.copyOut l v) := hi
     have hc := List.all_eq_true.mp h i (List.mem_range.mpr (List.getElem_of_getElem? he').1)
@@ -222,6 +243,11 @@ theorem typed_of (h : typedOk evs = true) : Typed (Execution.ofList evs dom) := 
     cases hc
   · intro i l v hi
     have he' : evs[i]? = some (.physObs l v) := hi
+    have hc := List.all_eq_true.mp h i (List.mem_range.mpr (List.getElem_of_getElem? he').1)
+    rw [he'] at hc
+    cases hc
+  · intro i c pc nxt hi
+    have he' : evs[i]? = some (.physObsCF c pc nxt) := hi
     have hc := List.all_eq_true.mp h i (List.mem_range.mpr (List.getElem_of_getElem? he').1)
     rw [he'] at hc
     cases hc

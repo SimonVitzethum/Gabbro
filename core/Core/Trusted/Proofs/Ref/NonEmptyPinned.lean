@@ -237,7 +237,7 @@ theorem refSatisfyingRunNonTrivial :
         injection hl with hp
         cases hp
         omega
-    · refine ⟨?_, ?_, dataCell, rfl, Nat.le_refl 1, Nat.lt_succ_self 1, ?_, rfl, ?_, ?_⟩
+    · refine ⟨?_, ?_, dataCell, rfl, Nat.le_refl 1, Nat.lt_succ_self 1, ?_, rfl, ?_, ?_, ?_⟩
       · refine ⟨?_, dataCell, rfl, rfl, rfl⟩
         · change cap ∈ [cap]
           exact List.mem_cons_self
@@ -248,6 +248,8 @@ theorem refSatisfyingRunNonTrivial :
       · intro hwrite
         rfl
       · exact Nat.le_refl 1
+      · intro vp ps sz hm
+        cases hm
     · exact True.intro
   · exact raceFree_of_cells (Nat.le_of_ble_eq_true rfl)
   · exact allSteps_cons_of True.intro (allSteps_cons_of (by first | exact True.intro | exact noDownFlowAt_access rfl) (allSteps_singleton_of _ _ True.intro))
