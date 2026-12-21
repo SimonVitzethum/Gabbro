@@ -275,6 +275,7 @@ public import Core.Trusted.Proofs.Goal.DmaSatisfiable2
 public import Core.Trusted.Proofs.Goal.DmaSatisfiable3
 public import Core.Trusted.Proofs.Goal.OccurrenceSatisfiable
 public import Core.Trusted.Proofs.Axiomatic.Occurs.RegSampleSatisfiable
+public import Core.Trusted.Proofs.Axiomatic.Occurs.DivStaleSatisfiable
 public import Core.Trusted.Proofs.Goal.PinText
 public import Core.Trusted.Proofs.Goal.RowPins
 public import Core.Trusted.Proofs.Goal.RowPins2
@@ -393,7 +394,7 @@ public import Core.Trusted.Proofs.Axiomatic.Occurs.OccursConsistentA
 public import Core.Trusted.Proofs.Axiomatic.Occurs.OccursConsistentB
 public import Core.Trusted.Proofs.Axiomatic.Occurs.OccursConsistent2
 public import Core.Trusted.Proofs.Axiomatic.Occurs.OccursEvery
-public import Core.Trusted.Proofs.Axiomatic.Occurs.OccursEveryBase
+public import Core.Trusted.Proofs.Axiomatic.Extra.OccursEveryBase
 public import Core.Trusted.Proofs.Axiomatic.Occurs.OccursEvery2
 public import Core.Trusted.Proofs.Axiomatic.Occurs.OccursEvery2A
 public import Core.Trusted.Proofs.Axiomatic.Occurs.OccursEvery2ABase

@@ -389,7 +389,9 @@ theorem crypto_satisfiable : ∃ (code : Code) (hw : Hw),
   set hw2 : Hw := { hw1 with wall := (fun tl => tl.foldl (fun acc p => acc + p.2) 0) }
   set hw3 : Hw := { hw2 with dmaCoherent := true, iommuFlushOnRevoke := true, cpuFaults := false, faults := false }
   set hw4 : Hw := { hw3 with persistAtomic8 := true, specBarrier := true }
-  set hw5 : Hw := { hw4 with specFollowsCode := true, bufferSampling := false }
+  set hw5 : Hw := { hw4 with
+    specFollowsCode := true, rsbSafe := true, bhiSafe := true, bufferSampling := false,
+    divStaleSafe := true }
   set hw6 : Hw := { hw5 with storeBypass := false, blindHost := true }
   set hw7 : Hw := { hw6 with imageIntact := true, fair := true, fairBound := 1 }
   set hw8 : Hw := { hw7 with stableHw := true, zeroesFresh := true, noPartialReset := true }
@@ -406,8 +408,8 @@ theorem crypto_satisfiable : ∃ (code : Code) (hw : Hw),
   · exact ⟨fun _ _ _ _ _ _ _ _ _ _ _ _ _ _ => rfl, fun _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ => rfl, rfl⟩
   · rfl
   · rfl
-  · rfl
-  · rfl
+  · exact ⟨rfl, rfl, rfl⟩
+  · exact ⟨rfl, rfl⟩
   · rfl
   · exact ⟨rfl, Nat.zero_lt_one⟩
   · exact hh0
