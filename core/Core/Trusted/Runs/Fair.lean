@@ -45,7 +45,9 @@ def FairRun (code : Code) (decl : Decl) (hw : Hw) (state : Nat → CSys) (label 
   (∀ c, (∀ n, ∃ m, n ≤ m ∧ Enabled code decl hw (state m) c) → ∀ n, ∃ m, n ≤ m ∧ ActsAt label m c) ∧
   ∀ l n, hw.dmaCoherent = false →
     (∀ m, n ≤ m → ∃ c via ev, (c, via, ev) ∈ (state m).ref.devPending ∧ ev.loc = l) →
-    ∃ m, n ≤ m ∧ label m = some (.env (.drainDev l))
+    ∃ m, n ≤ m ∧ (label m = some (.env (.drainDev l)) ∨
+      ∃ c via ev v, label m = some (.env (.drainDevTo c via ev v)) ∧
+        (c, via, ev) ∈ (state m).ref.devPending ∧ ev.loc = l)
 
 /-- Context `c` waits for the outside in `u`: its next instruction takes a message of a question asked in
 this start more often than answers arrived, none received since it last took into that register (a question

@@ -95,7 +95,7 @@ theorem updates_AB {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (h
         pending_find_reading hR u hlt.le l' c via ev hp0 hlocE.1
       unfold Execution.Updates Execution.WritesAt
       refine Or.inl (Or.inr ?_)
-      exact Or.inl ⟨l', w, h, e, ev_of_run hr, rfl, hev, hwr, hloc, hltw, (fun w' h' e' hw1 hw2 hev' hw'w hloc' => hlatest w' h' e' hw1 hw2 hev' hloc' hw'w), hdrain, hcrash, hreset⟩
+      exact Or.inl ⟨l', w, h, e, ev_of_run hr, rfl, hev, hwr, hloc, hltw, (fun w' h' e' hw1 hw2 hev' hw'w => hlatest w' h' e' hw1 hw2 hev' hw'w), hdrain, hcrash, hreset⟩
     | drainDevTo c via ev val =>
       have hl' : ev.loc = l := hw
       have hlt : u < run.length := (List.getElem?_eq_some_iff.mp hr).1

@@ -42,7 +42,7 @@ def visibleAfter (dur : Option (Nat × Nat)) (evs : List Ev) : Ev → Bool
     device drain or outside party. -/
 def Ev.ofEnv (outside : Ctx → Bool) : Ev → Bool
   | .recv .. | .fault .. | .crash | .crashWarm | .spec .. => true
-  | .noise .. | .writeBack .. | .drainDev .. | .glitch .. | .glitchPc .. => true
+  | .noise .. | .writeBack .. | .drainDev .. | .drainDevTo .. | .glitch .. | .glitchPc .. => true
   | e => outside e.ctx
 /-- Shown after `evs`, as in A (transient runs hidden here; `implB` shows them as probes). -/
 def Ev.shown (outside : Ctx → Bool) (dur : Option (Nat × Nat)) (evs : List Ev) : Ev → Bool
@@ -170,6 +170,7 @@ noncomputable def implB (code : Code) (E : Execution → Prop) (outside : Ctx �
     | some (.noise _ _, _) => openInstr outside evs c
     | some (.writeBack _, _) => openInstr outside evs c
     | some (.drainDev _, _) => openInstr outside evs c
+    | some (.drainDevTo _ _ _, _) => openInstr outside evs c
     | _ => false
   equiv a b := (a.map Ev.untimed).Perm (b.map Ev.untimed) ∧
     (∀ c, (a.filter fun e => e.ctx == c).map Ev.untimed =

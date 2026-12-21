@@ -62,42 +62,49 @@ theorem live_of_use {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (
 theorem agree_typed {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
     (hR : RunOk decl hw dom dR run) (hres : ∀ snap : Snap, .restore snap ∉ run) :
     Typed (readX dom dR run) := by
-  have h : MemorySafe (State.empty dom dR) run := hR.guar.memorySafe
+  have hmsafe : MemorySafe (State.empty dom dR) run := hR.guar.memorySafe
   refine ⟨?_, fun i c hd d shp he => ?_, fun i c hd he => ?_,
     fun i c base size gen owner label kind purpose du ly shp he b n hdr => ?_,
     fun i c base size gen owner label kind purpose du ly shp content he b n hdr => ?_,
     fun i l v he => ?_, fun i l v he => ?_, fun i c pc r v hh npc he => ?_,
     (fun i c r v he => by
       obtain ⟨hk, hstep⟩ := reading_at he
-      have hms := allSteps_at h hk
+      have hms := allSteps_at hmsafe hk
       generalize run[i] = r at hstep hms
       cases r with
       | undRegRead c' r' v' => cases hstep; exact False.elim hms
       | _ => cases hstep),
     (fun i virt phys size he => by
       obtain ⟨hk, hstep⟩ := reading_at he
-      have hms := allSteps_at h hk
+      have hms := allSteps_at hmsafe hk
       generalize run[i] = r at hstep hms
       cases r with
       | aliasPage virt' phys' size' => cases hstep; exact False.elim hms
       | _ => cases hstep),
     (fun i hh e a d he j vp ps sz hj _ _ _ _ => by
       obtain ⟨hk, hstep⟩ := reading_at hj
-      have hms := allSteps_at h hk
+      have hms := allSteps_at hmsafe hk
       generalize run[j] = r at hstep hms
       cases r with
       | aliasPage virt' phys' size' => cases hstep; exact False.elim hms
       | _ => cases hstep),
     (fun i hh e he j vp ps sz hj _ _ _ _ => by
       obtain ⟨hk, hstep⟩ := reading_at hj
-      have hms := allSteps_at h hk
+      have hms := allSteps_at hmsafe hk
       generalize run[j] = r at hstep hms
       cases r with
       | aliasPage virt' phys' size' => cases hstep; exact False.elim hms
       | _ => cases hstep),
     (fun i l hi j vp ps sz hj _ _ _ _ => by
       obtain ⟨hk, hstep⟩ := reading_at hj
-      have hms := allSteps_at h hk
+      have hms := allSteps_at hmsafe hk
+      generalize run[j] = r at hstep hms
+      cases r with
+      | aliasPage virt' phys' size' => cases hstep; exact False.elim hms
+      | _ => cases hstep),
+    (fun i h e v hi j vp ps sz hj _ _ _ _ => by
+      obtain ⟨hk, hstep⟩ := reading_at hj
+      have hms := allSteps_at hmsafe hk
       generalize run[j] = r at hstep hms
       cases r with
       | aliasPage virt' phys' size' => cases hstep; exact False.elim hms
@@ -105,14 +112,14 @@ theorem agree_typed {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
     fun i l v he => ?_, fun i l v he => ?_,
     (fun i c pc nxt he => by
       obtain ⟨hk, hstep⟩ := reading_at he
-      have hms := allSteps_at h hk
+      have hms := allSteps_at hmsafe hk
       generalize run[i] = r at hstep hms
       cases r with
       | physObsCF c' pc' nxt' => cases hstep; exact False.elim hms
       | _ => cases hstep), ?_, ?_, ?_, ?_⟩
   rotate_left
   · obtain ⟨hk, hstep⟩ := reading_at (he : (readRun (State.empty dom dR) [] run)[i]? = _)
-    have hms := allSteps_at h hk
+    have hms := allSteps_at hmsafe hk
     generalize hr : run[i] = r at hstep hms
     cases r with
     | free c' via d' shp =>
@@ -139,7 +146,7 @@ theorem agree_typed {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
           · exact noCrash_of_use hR hri rfl (Or.inr ⟨c, dur, ly, shpA, cv, hev⟩)
     | _ => cases hstep
   · obtain ⟨hk, hstep⟩ := reading_at (he : (readRun (State.empty dom dR) [] run)[i]? = _)
-    have hms := allSteps_at h hk
+    have hms := allSteps_at hmsafe hk
     generalize run[i] = r at hstep hms
     cases r with
     | erase c' via =>
@@ -147,7 +154,7 @@ theorem agree_typed {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
       exact hms.2
     | _ => cases hstep
   · obtain ⟨hk, hstep⟩ := reading_at (he : (readRun (State.empty dom dR) [] run)[i]? = _)
-    have hms := allSteps_at h hk
+    have hms := allSteps_at hmsafe hk
     generalize run[i] = r at hstep hms
     cases r with
     | alloc c0 b0 s0 l0 k0 p0 d0 ly0 e0 shp =>
@@ -159,7 +166,7 @@ theorem agree_typed {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
         exact hdr)
     | _ => cases hstep
   · obtain ⟨hk, hstep⟩ := reading_at (he : (readRun (State.empty dom dR) [] run)[i]? = _)
-    have hms := allSteps_at h hk
+    have hms := allSteps_at hmsafe hk
     generalize run[i] = r at hstep hms
     cases r with
     | allocFresh c0 b0 s0 l0 k0 p0 d0 ly0 e0 shp cv =>
@@ -171,7 +178,7 @@ theorem agree_typed {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
         exact hdr)
     | _ => cases hstep
   · obtain ⟨hk, hstep⟩ := reading_at he
-    have hms := allSteps_at h hk
+    have hms := allSteps_at hmsafe hk
     generalize run[i] = r at hstep hms
     cases r with
     | undRead l' =>
@@ -179,7 +186,7 @@ theorem agree_typed {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
       exact False.elim hms
     | _ => cases hstep
   · obtain ⟨hk, hstep⟩ := reading_at he
-    have hms := allSteps_at h hk
+    have hms := allSteps_at hmsafe hk
     generalize run[i] = r at hstep hms
     cases r with
     | undWrite l' v' =>
@@ -187,7 +194,7 @@ theorem agree_typed {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
       exact False.elim hms
     | _ => cases hstep
   · obtain ⟨hk, hstep⟩ := reading_at he
-    have hms := allSteps_at h hk
+    have hms := allSteps_at hmsafe hk
     generalize run[i] = r at hstep hms
     cases r with
     | undReg c' pc' r' v' cap' npc' =>
@@ -195,7 +202,7 @@ theorem agree_typed {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
       exact False.elim hms
     | _ => cases hstep
   · obtain ⟨hk, hstep⟩ := reading_at he
-    have hms := allSteps_at h hk
+    have hms := allSteps_at hmsafe hk
     generalize run[i] = r at hstep hms
     cases r with
     | copyOut l' =>
@@ -203,7 +210,7 @@ theorem agree_typed {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
       exact False.elim hms
     | _ => cases hstep
   · obtain ⟨hk, hstep⟩ := reading_at he
-    have hms := allSteps_at h hk
+    have hms := allSteps_at hmsafe hk
     generalize run[i] = r at hstep hms
     cases r with
     | physObs l' =>
@@ -212,7 +219,7 @@ theorem agree_typed {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
     | _ => cases hstep
   · intro i hd e he
     obtain ⟨hk, hstep⟩ := reading_at (he : (readRun (State.empty dom dR) [] run)[i]? = _)
-    have hms := allSteps_at h hk
+    have hms := allSteps_at hmsafe hk
     generalize run[i] = r at hstep hms
     cases r with
     | devWrite c via ev =>
@@ -224,7 +231,7 @@ theorem agree_typed {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
       have hposw : ∀ off ty w, off < cell.size → cell.layout off = some (ty, w) → 0 < w := by
         rcases hev with hev | ⟨cv, hev⟩
         · obtain ⟨hnl, hsn⟩ := reading_at hev
-          have hmsn := allSteps_at h hnl
+          have hmsn := allSteps_at hmsafe hnl
           revert hsn hmsn
           generalize run[n] = rn
           intro hsn hmsn
@@ -236,7 +243,7 @@ theorem agree_typed {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
             exact (hmsn.2.2.2.2.2.1 off ty w hoff hl).1
           | _ => cases hsn
         · obtain ⟨hnl, hsn⟩ := reading_at hev
-          have hmsn := allSteps_at h hnl
+          have hmsn := allSteps_at hmsafe hnl
           revert hsn hmsn
           generalize run[n] = rn
           intro hsn hmsn
@@ -271,7 +278,7 @@ theorem agree_typed {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
     | _ => cases hstep
   · intro i c base size gen owner label kind purpose du ly shp he
     obtain ⟨hk, hstep⟩ := reading_at (he : (readRun (State.empty dom dR) [] run)[i]? = _)
-    have hms := allSteps_at h hk
+    have hms := allSteps_at hmsafe hk
     generalize run[i] = r at hstep hms
     cases r with
     | alloc c0 b0 s0 l0 k0 p0 d0 ly0 e0 shp =>
@@ -280,7 +287,7 @@ theorem agree_typed {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
     | _ => cases hstep
   · intro i c base size gen owner label kind purpose du ly shp content he
     obtain ⟨hk, hstep⟩ := reading_at (he : (readRun (State.empty dom dR) [] run)[i]? = _)
-    have hms := allSteps_at h hk
+    have hms := allSteps_at hmsafe hk
     generalize run[i] = r at hstep hms
     cases r with
     | allocFresh c0 b0 s0 l0 k0 p0 d0 ly0 e0 shp cv =>
@@ -289,7 +296,7 @@ theorem agree_typed {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
     | _ => cases hstep
   · intro i k v he
     obtain ⟨hk, hstep⟩ := reading_at he
-    have hms := allSteps_at h hk
+    have hms := allSteps_at hmsafe hk
     generalize run[i] = r at hstep hms
     cases r with
     | hwFlip k' v' =>
@@ -298,7 +305,7 @@ theorem agree_typed {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
     | _ => cases hstep
   intro i hd e a d he
   obtain ⟨hk, hstep⟩ := reading_at (he : (readRun (State.empty dom dR) [] run)[i]? = _)
-  have hms := allSteps_at h hk
+  have hms := allSteps_at hmsafe hk
   generalize run[i] = r at hstep hms
   cases r with
   | access c via ev a' d' =>
@@ -310,7 +317,7 @@ theorem agree_typed {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
     have hposw : ∀ off ty w, off < cell.size → cell.layout off = some (ty, w) → 0 < w := by
       rcases hev with hev | ⟨cv, hev⟩
       · obtain ⟨hnl, hsn⟩ := reading_at hev
-        have hmsn := allSteps_at h hnl
+        have hmsn := allSteps_at hmsafe hnl
         revert hsn hmsn
         generalize run[n] = rn
         intro hsn hmsn
@@ -322,7 +329,7 @@ theorem agree_typed {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
           exact (hmsn.2.2.2.2.2.1 off ty w hoff hl).1
         | _ => cases hsn
       · obtain ⟨hnl, hsn⟩ := reading_at hev
-        have hmsn := allSteps_at h hnl
+        have hmsn := allSteps_at hmsafe hnl
         revert hsn hmsn
         generalize run[n] = rn
         intro hsn hmsn

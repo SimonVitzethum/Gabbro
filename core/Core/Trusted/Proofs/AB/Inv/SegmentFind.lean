@@ -163,4 +163,168 @@ theorem segment_find_of_queueOf {evs : List Ev} {l : Loc} {via : Cap} {e : Event
   obtain ⟨w, -, hw, hwr, hnc, hcl⟩ := segment_find_aux evs.length (Nat.le_refl _) hf
   exact ⟨w, hw, hwr, hnc, hcl⟩
 
+/-- The first queued write at `l` in a reading is the segment's write, from its queue
+    characterisation: splitting the reversed range at its index, every earlier queued
+    entry comes from a later device write at `l`, which the max clause says was consumed. -/
+theorem segment_find_of_queueOf_rev {evs : List Ev} {l : Loc} {via : Cap} {e : Event} {w : Nat}
+    (hw : evs[w]? = some (.devWrite (toHandle via) e)) (hwr : e.kind.writes = true) (hloc : e.loc = l)
+    (hnc : ∀ k, w < k → k < evs.length → consumesEntryAt evs (toHandle via) e k = false)
+    (hmax : ∀ w' h' e', w < w' → w' < evs.length → evs[w']? = some (.devWrite h' e') →
+      e'.kind.writes = true → e'.loc = l →
+      ∃ k, w' < k ∧ k < evs.length ∧ consumesEntryAt evs h' e' k = true) :
+    (queueOf evs).find? (fun q => q.2.loc = l) = some (via, e) := by
+  have hwlen : w < evs.length := (List.getElem?_eq_some_iff.mp hw).1
+  have hsplit : ∀ n w, w < n → (List.range n).reverse =
+      ((List.range n).filter (fun k => w < k)).reverse ++ w ::
+        ((List.range n).filter (fun k => k < w)).reverse := by
+    intro n
+    induction n with
+    | zero => intro w hw; omega
+    | succ n ih =>
+      intro w hw
+      rw [range_succ_reverse]
+      by_cases hwn : w = n
+      · subst hwn
+        have h1 : (List.range (w + 1)).filter (fun k => w < k) = [] := by
+          rw [List.filter_eq_nil_iff]
+          intro x hx hdec
+          rw [List.mem_range] at hx
+          simp only [decide_eq_true_eq] at hdec
+          omega
+        have h2 : (List.range (w + 1)).filter (fun k => k < w) = List.range w := by
+          rw [List.range_succ, List.filter_append,
+            List.filter_eq_self.mpr (fun x hx => decide_eq_true (List.mem_range.mp hx))]
+          simp only [List.filter_cons, decide_eq_false (lt_irrefl w), Bool.false_eq_true, if_false,
+            List.filter_nil, List.append_nil]
+        rw [h1, h2]
+        simp only [List.reverse_nil, List.nil_append]
+      · have hlt : w < n := by omega
+        have ih' := ih w hlt
+        have h1 : (List.range (n + 1)).filter (fun k => w < k) =
+            (List.range n).filter (fun k => w < k) ++ [n] := by
+          rw [List.range_succ, List.filter_append]
+          simp only [List.filter_cons, decide_eq_true hlt, eq_self_iff_true, if_true, List.filter_nil]
+        have h2 : (List.range (n + 1)).filter (fun k => k < w) =
+            (List.range n).filter (fun k => k < w) := by
+          rw [List.range_succ, List.filter_append]
+          simp only [List.filter_cons, decide_eq_false (show ¬n < w by omega), Bool.false_eq_true, if_false,
+            List.filter_nil, List.append_nil]
+        rw [h1, h2]
+        simp only [List.reverse_append, List.reverse_cons, List.reverse_nil, List.cons_append,
+          List.nil_append]
+        rw [ih']
+  have hmem : ∀ q ∈ ((List.range evs.length).filter (fun k => w < k)).reverse.filterMap
+      (fun w' => match evs[w']? with
+        | some (Ev.devWrite h e) => if e.kind.writes &&
+            ((List.range evs.length).all fun k => !(decide (w' < k) && consumesEntryAt evs h e k)) then
+            some (capOfHandle h, e) else none
+        | _ => none), q.2.loc ≠ l := by
+    intro q hq
+    obtain ⟨w', hw', hqw⟩ := List.mem_filterMap.mp hq
+    obtain ⟨-, hwgt⟩ := List.mem_filter.mp (List.mem_reverse.mp hw')
+    cases hev' : evs[w']? with
+    | none => rw [hev'] at hqw; try dsimp only at hqw; cases hqw
+    | some y =>
+      cases y with
+      | devWrite h' e' =>
+        rw [hev'] at hqw; try dsimp only at hqw
+        by_cases hcond : (e'.kind.writes &&
+            ((List.range evs.length).all fun k => !(decide (w' < k) && consumesEntryAt evs h' e' k))) = true
+        · rw [if_pos hcond] at hqw
+          injection hqw with hqeq
+          subst hqeq
+          by_contra hl'
+          have hwlen' : w' < evs.length := (List.getElem?_eq_some_iff.mp hev').1
+          have hwgt' : w < w' := decide_eq_true_iff.mp hwgt
+          obtain ⟨k, hk1, hk2, hkc⟩ := hmax w' h' e' hwgt' hwlen' hev'
+            (Bool.and_eq_true_iff.mp hcond).1 hl'
+          have hall := (Bool.and_eq_true_iff.mp hcond).2
+          have hterm := List.all_eq_true.mp hall k (List.mem_range.mpr hk2)
+          rw [hkc] at hterm
+          simp only [decide_eq_true hk1, Bool.and_true, Bool.not_true, reduceCtorEq] at hterm
+        · rw [if_neg hcond] at hqw; cases hqw
+      | _ => rw [hev'] at hqw; try dsimp only at hqw; cases hqw
+  have hfw : (fun w' => match evs[w']? with
+      | some (Ev.devWrite h e) => if e.kind.writes &&
+          ((List.range evs.length).all fun k => !(decide (w' < k) && consumesEntryAt evs h e k)) then
+          some (capOfHandle h, e) else none
+      | _ => none) w = some (via, e) := by
+    show (match evs[w]? with
+      | some (Ev.devWrite h e) => if e.kind.writes &&
+          ((List.range evs.length).all fun k => !(decide (w < k) && consumesEntryAt evs h e k)) then
+          some (capOfHandle h, e) else none
+      | _ => none) = some (via, e)
+    rw [hw]
+    try dsimp only
+    have hall : ((List.range evs.length).all fun k => !(decide (w < k) &&
+        consumesEntryAt evs (toHandle via) e k)) = true := by
+      apply List.all_eq_true.mpr
+      intro k hk
+      rw [List.mem_range] at hk
+      by_cases hwk : w < k
+      · rw [hnc k hwk hk]
+        simp only [Bool.and_false, Bool.not_false]
+      · simp only [decide_eq_false hwk, Bool.false_and, Bool.not_false]
+    rw [if_pos (Bool.and_eq_true_iff.mpr ⟨hwr, hall⟩)]
+    simp only [capOfHandle_toHandle]
+  have hfw2 : (match evs[w]? with
+      | some (Ev.devWrite h e) => if e.kind.writes &&
+          ((List.range evs.length).all fun k => !(decide (w < k) && consumesEntryAt evs h e k)) then
+          some (capOfHandle h, e) else none
+      | _ => none) = some (via, e) := hfw
+  have hcons : List.filterMap (fun w' => match evs[w']? with
+      | some (Ev.devWrite h e) => if e.kind.writes &&
+          ((List.range evs.length).all fun k => !(decide (w' < k) && consumesEntryAt evs h e k)) then
+          some (capOfHandle h, e) else none
+      | _ => none) (w :: ((List.range evs.length).filter (fun k => k < w)).reverse) =
+      (via, e) :: ((List.range evs.length).filter (fun k => k < w)).reverse.filterMap
+        (fun w' => match evs[w']? with
+          | some (Ev.devWrite h e) => if e.kind.writes &&
+              ((List.range evs.length).all fun k => !(decide (w' < k) && consumesEntryAt evs h e k)) then
+              some (capOfHandle h, e) else none
+          | _ => none) := by
+    rw [List.filterMap_cons, hfw2]
+    try rfl
+  unfold queueOf
+  refine List.find?_eq_some_iff_append.mpr ⟨?_,
+    ((List.range evs.length).filter (fun k => w < k)).reverse.filterMap
+      (fun w' => match evs[w']? with
+        | some (Ev.devWrite h e) => if e.kind.writes &&
+            ((List.range evs.length).all fun k => !(decide (w' < k) && consumesEntryAt evs h e k)) then
+            some (capOfHandle h, e) else none
+        | _ => none),
+    ((List.range evs.length).filter (fun k => k < w)).reverse.filterMap
+      (fun w' => match evs[w']? with
+        | some (Ev.devWrite h e) => if e.kind.writes &&
+            ((List.range evs.length).all fun k => !(decide (w' < k) && consumesEntryAt evs h e k)) then
+            some (capOfHandle h, e) else none
+        | _ => none), ?_, ?_⟩
+  · exact decide_eq_true hloc
+  · rw [hsplit evs.length w hwlen, List.filterMap_append]
+    show List.filterMap (fun w' => match evs[w']? with
+        | some (Ev.devWrite h e) => if e.kind.writes &&
+            ((List.range evs.length).all fun k => !(decide (w' < k) && consumesEntryAt evs h e k)) then
+            some (capOfHandle h, e) else none
+        | _ => none) ((List.range evs.length).filter (fun k => w < k)).reverse ++
+      List.filterMap (fun w' => match evs[w']? with
+        | some (Ev.devWrite h e) => if e.kind.writes &&
+            ((List.range evs.length).all fun k => !(decide (w' < k) && consumesEntryAt evs h e k)) then
+            some (capOfHandle h, e) else none
+        | _ => none) (w :: ((List.range evs.length).filter (fun k => k < w)).reverse) =
+    ((List.range evs.length).filter (fun k => w < k)).reverse.filterMap
+        (fun w' => match evs[w']? with
+          | some (Ev.devWrite h e) => if e.kind.writes &&
+              ((List.range evs.length).all fun k => !(decide (w' < k) && consumesEntryAt evs h e k)) then
+              some (capOfHandle h, e) else none
+          | _ => none) ++ (via, e) ::
+      ((List.range evs.length).filter (fun k => k < w)).reverse.filterMap
+        (fun w' => match evs[w']? with
+          | some (Ev.devWrite h e) => if e.kind.writes &&
+              ((List.range evs.length).all fun k => !(decide (w' < k) && consumesEntryAt evs h e k)) then
+              some (capOfHandle h, e) else none
+          | _ => none)
+    rw [hcons]
+  · intro x hx
+    have hb2 : decide (x.2.loc = l) = false := decide_eq_false (hmem x hx)
+    simp only [hb2, Bool.and_false, Bool.not_false]
 end Gabbro.Core.AB
