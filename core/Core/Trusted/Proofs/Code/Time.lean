@@ -202,8 +202,6 @@ theorem clockPrefixA {M : Gabbro.Core.Goal.CodeModel} {p : String} {h : Hw} (hro
     intro u t e hstep
     cases hstep with
     | @act c i r l _ _ _ _ _ hx =>
-      obtain ⟨hctx, hcr⟩ := exec_ctx hx
-      have hr := exec_ne_restore hx
       have h1 : ∀ d, ((applyOpt u.ref r).charge c
             (h.dur i (u.uarch (h.timingCell (u.ref.dom c))) (ctlView (u.ctl c) i))).elapsed d =
           u.ref.elapsed d + (durOf d u.ref (CEv.emit (some (.act c r _
@@ -222,6 +220,8 @@ theorem clockPrefixA {M : Gabbro.Core.Goal.CodeModel} {p : String} {h : Hw} (hro
             rw [if_neg (fun e => hd e.symm)]
             simp only [durOf, Step.dur, Step.ofHw, Step.ctx, hd, and_true, if_true, and_false, if_false, List.append_nil, List.sum_cons, List.sum_nil, Nat.add_zero]
         | some r' =>
+          obtain ⟨hctx, hcr⟩ := exec_ctx hx
+          have hr := exec_ne_restore hx
           have h2 := apply_elapsed_sum u.ref r' d hcr hr
           simp only [CEv.emit, Option.toList_some, List.append_assoc]
           rw [durOf_append]
@@ -365,54 +365,60 @@ theorem clockPrefixA {M : Gabbro.Core.Goal.CodeModel} {p : String} {h : Hw} (hro
       interval_cases k
       simp only [CEv.emit, List.getElem?_cons_zero] at hread
       cases hread
-    | @glitch _ _ _ _ _ => exact ⟨fun d => by simp only [CEv.emit, Step.apply, durOf, Step.dur], rfl,
-        fun k c₁ v hread _ => by
-          have hklen : k < (CEv.emit (some (.glitch _ _ _ _ _))).length :=
-            (List.getElem?_eq_some_iff.mp hread).1
-          simp only [CEv.emit, List.length_cons, List.length_nil] at hklen
-          interval_cases k
-          simp only [CEv.emit, List.getElem?_cons_zero] at hread
-          cases hread⟩
-    | @glitchPc _ _ _ _ _ _ => exact ⟨fun d => by simp only [CEv.emit, Step.apply, durOf, Step.dur], rfl,
-        fun k c₁ v hread _ => by
-          have hklen : k < (CEv.emit (some (.glitchPc _ _ _ _ _ _))).length :=
-            (List.getElem?_eq_some_iff.mp hread).1
-          simp only [CEv.emit, List.length_cons, List.length_nil] at hklen
-          interval_cases k
-          simp only [CEv.emit, List.getElem?_cons_zero] at hread
-          cases hread⟩
-    | clockJump _ => exact ⟨fun d => by simp only [CEv.emit, Step.apply, durOf, Step.dur], rfl,
-        fun k c₁ v hread _ => by
-          have hklen : k < (CEv.emit (some (.clockJump _ _))).length :=
-            (List.getElem?_eq_some_iff.mp hread).1
-          simp only [CEv.emit, List.length_cons, List.length_nil] at hklen
-          interval_cases k
-          simp only [CEv.emit, List.getElem?_cons_zero] at hread
-          cases hread⟩
-    | undSet _ _ _ _ _ _ _ => exact ⟨fun d => by simp only [CEv.emit, Step.apply, durOf, Step.dur], rfl,
-        fun k c₁ v hread _ => by
-          have hklen : k < (CEv.emit (some (.undSet _ _ _ _ _ _ _))).length :=
-            (List.getElem?_eq_some_iff.mp hread).1
-          simp only [CEv.emit, List.length_cons, List.length_nil] at hklen
-          interval_cases k
-          simp only [CEv.emit, List.getElem?_cons_zero] at hread
-          cases hread⟩
-    | undRegRead => exact ⟨fun d => by simp only [CEv.emit, Step.apply, durOf, Step.dur], rfl,
-        fun k c₁ v hread _ => by
-          have hklen : k < (CEv.emit (some (.undRegRead _ _))).length :=
-            (List.getElem?_eq_some_iff.mp hread).1
-          simp only [CEv.emit, List.length_cons, List.length_nil] at hklen
-          interval_cases k
-          simp only [CEv.emit, List.getElem?_cons_zero] at hread
-          cases hread⟩
-    | physObsCF => exact ⟨fun d => by simp only [CEv.emit, Step.apply, durOf, Step.dur], rfl,
-        fun k c₁ v hread _ => by
-          have hklen : k < (CEv.emit (some (.physObsCF _ _ _))).length :=
-            (List.getElem?_eq_some_iff.mp hread).1
-          simp only [CEv.emit, List.length_cons, List.length_nil] at hklen
-          interval_cases k
-          simp only [CEv.emit, List.getElem?_cons_zero] at hread
-          cases hread⟩
+    | @glitch c pc r v cap =>
+      refine ⟨fun d => by simp only [CEv.emit, Step.apply, durOf, Step.dur], rfl, ?_⟩
+      intro k c₁ v hread _
+      have hklen : k < (CEv.emit (some (glitch c pc r v cap))).length :=
+        (List.getElem?_eq_some_iff.mp hread).1
+      simp only [CEv.emit, List.length_cons, List.length_nil] at hklen
+      interval_cases k
+      simp only [CEv.emit, List.getElem?_cons_zero] at hread
+      cases hread
+    | @glitchPc c pc r v cap npc =>
+      refine ⟨fun d => by simp only [CEv.emit, Step.apply, durOf, Step.dur], rfl, ?_⟩
+      intro k c₁ v hread _
+      have hklen : k < (CEv.emit (some (glitchPc c pc r v cap npc))).length :=
+        (List.getElem?_eq_some_iff.mp hread).1
+      simp only [CEv.emit, List.length_cons, List.length_nil] at hklen
+      interval_cases k
+      simp only [CEv.emit, List.getElem?_cons_zero] at hread
+      cases hread
+    | @clockJump c d =>
+      refine ⟨fun d => by simp only [CEv.emit, Step.apply, durOf, Step.dur], rfl, ?_⟩
+      intro k c₁ v hread _
+      have hklen : k < (CEv.emit (some (clockJump c d))).length :=
+        (List.getElem?_eq_some_iff.mp hread).1
+      simp only [CEv.emit, List.length_cons, List.length_nil] at hklen
+      interval_cases k
+      simp only [CEv.emit, List.getElem?_cons_zero] at hread
+      cases hread
+    | @undSet c pc r v cap npc =>
+      refine ⟨fun d => by simp only [CEv.emit, Step.apply, durOf, Step.dur], rfl, ?_⟩
+      intro k c₁ v hread _
+      have hklen : k < (CEv.emit (some (undSet c pc r v cap npc))).length :=
+        (List.getElem?_eq_some_iff.mp hread).1
+      simp only [CEv.emit, List.length_cons, List.length_nil] at hklen
+      interval_cases k
+      simp only [CEv.emit, List.getElem?_cons_zero] at hread
+      cases hread
+    | @undRegRead c r v =>
+      refine ⟨fun d => by simp only [CEv.emit, Step.apply, durOf, Step.dur], rfl, ?_⟩
+      intro k c₁ v hread _
+      have hklen : k < (CEv.emit (some (undRegRead c r v))).length :=
+        (List.getElem?_eq_some_iff.mp hread).1
+      simp only [CEv.emit, List.length_cons, List.length_nil] at hklen
+      interval_cases k
+      simp only [CEv.emit, List.getElem?_cons_zero] at hread
+      cases hread
+    | @physObsCF c pc nxt =>
+      refine ⟨fun d => by simp only [CEv.emit, Step.apply, durOf, Step.dur], rfl, ?_⟩
+      intro k c₁ v hread _
+      have hklen : k < (CEv.emit (some (physObsCF c pc nxt))).length :=
+        (List.getElem?_eq_some_iff.mp hread).1
+      simp only [CEv.emit, List.length_cons, List.length_nil] at hklen
+      interval_cases k
+      simp only [CEv.emit, List.getElem?_cons_zero] at hread
+      cases hread
     | restore hno =>
       rw [hnoR] at hno
       cases hno
