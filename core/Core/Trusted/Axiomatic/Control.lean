@@ -86,7 +86,8 @@ def SpawnsConfined (x : Execution) (device : Ctx → Bool) : Prop :=
   (∀ i c d, x.event i ≠ some (.spawn c 0 d)) ∧
     (∀ i j c₁ c₂ c' d₁ d₂, x.event i = some (.spawn c₁ c' d₁) → x.event j = some (.spawn c₂ c' d₂) → i ≠ j →
       x.CrashBetween i j ∨ x.CrashBetween j i) ∧
-    ∀ j c c' hs shp, x.event j = some (.preempt c c' hs shp) → device c' = false ∧ ∃ s d, x.event s = some (.spawn c c' d) ∧
+    ∀ j c c' hs shp, x.event j = some (.preempt c c' hs shp) →
+      device c' = false ∧ ∃ s d, x.event s = some (.spawn c c' d) ∧
       s < j ∧ ∀ k, s < k → k < j → x.event k ≠ some .crash ∧ x.event k ≠ some .crashWarm
 /-- Constant time: when a fixed duration `d` is declared, every comparison carries it. It carries the selected
     row `compare` into the execution; timing secrecy is the timed noninterference of the goal. -/

@@ -399,7 +399,7 @@ theorem emitCtx_of {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (h
             cellsAt_some_creation w hh.base szc hh.gen stc hcells
           exact ⟨a1, c1, o1, l1, k1, p1, du1, ly1, shp1, szc, ha1, hev1⟩
         | _ =>
-          simp [readStep, hstw2] at hstev
+          simp only [readStep, hstw2, ↓reduceCtorEq] at hstev
       have hfres : FreshGen (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR) :=
         reading_freshGen (State.empty dom dR) run dom (not_mem_restore_of_cryptoHygienic h.guar.cryptoHygienic)
       have ha0app : ∃ (c₁ : Ctx) (o₁ l₁ p₁ du₁ shp₁ : Nat) (k₁ : CellKind) (ly₁ : Nat → Option (Nat × Nat)), (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR).Created

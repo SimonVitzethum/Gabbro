@@ -466,18 +466,21 @@ def CodeModel.NonVacuousRest (M : CodeModel) : Prop :=
     ReachesBy (M.step p h) (M.init p) es u ∧ (some (.clockJump c d)) ∈ es) ∧
   (∃ p h x i c d, ¬ (h.wall [] = 0 ∧ ∀ tl x', h.wall tl + x'.2 ≤ h.wall (tl ++ [x'])) ∧
     M.execsB p h x ∧ x.event i = some (.clockJump c d)) ∧
-  (∃ (p : String) (os : S.Os) (hw : S.SHw) (tr : S.STrace) (i : Nat) (st : S.SState) (v : Nat), hw.monotonicClock = false ∧ S.Runs (M.simage p) os hw tr ∧
+  (∃ (p : String) (os : S.Os) (hw : S.SHw) (tr : S.STrace) (i : Nat) (st : S.SState) (v : Nat),
+    hw.monotonicClock = false ∧ S.Runs (M.simage p) os hw tr ∧
     tr[i]? = some (st, S.SEv.clockJump v)) ∧
   (∃ p h es u c pc r v cap, h.stableHw = false ∧ h.cpuFaults = false ∧
     ReachesBy (M.step p h) (M.init p) es u ∧ (some (.glitch c pc r v cap)) ∈ es) ∧
   (∃ p h x i c pc r v hh, h.stableHw = false ∧ h.cpuFaults = false ∧ M.execsB p h x ∧
     x.event i = some (.glitch c pc r v hh)) ∧
-  (∃ (p : String) (os : S.Os) (hw : S.SHw) (tr : S.STrace) (i : Nat) (st : S.SState) (k : Nat) (r : S.GReg) (v : Nat), hw.stableHw = false ∧ hw.cpuFaults = false ∧
+  (∃ (p : String) (os : S.Os) (hw : S.SHw) (tr : S.STrace) (i : Nat) (st : S.SState) (k : Nat) (r : S.GReg) (v : Nat),
+    hw.stableHw = false ∧ hw.cpuFaults = false ∧
     S.Runs (M.simage p) os hw tr ∧ tr[i]? = some (st, S.SEv.glitch k r v)) ∧
   (∃ p h es u d, h.noPartialReset = false ∧ ReachesBy (M.step p h) (M.init p) es u ∧
     (some (.env (.resetDev d))) ∈ es) ∧
   (∃ p h x i d, h.noPartialReset = false ∧ M.execsB p h x ∧ x.event i = some (.resetDev d)) ∧
-  (∃ (p : String) (os : S.Os) (hw : S.SHw) (tr : S.STrace) (i : Nat) (st : S.SState) (k : Nat), hw.noPartialReset = false ∧ S.Runs (M.simage p) os hw tr ∧
+  (∃ (p : String) (os : S.Os) (hw : S.SHw) (tr : S.STrace) (i : Nat) (st : S.SState) (k : Nat),
+    hw.noPartialReset = false ∧ S.Runs (M.simage p) os hw tr ∧
     tr[i]? = some (st, S.SEv.resetDev k)) ∧
   (∃ p h es u c base size label kind purpose dur layout exec shape content,
     h.zeroesFresh = false ∧ ReachesBy (M.step p h) (M.init p) es u ∧
@@ -492,7 +495,8 @@ def CodeModel.NonVacuousRest (M : CodeModel) : Prop :=
     ReachesBy (M.step p h) (M.init p) es u ∧ (some (.env .crashWarm)) ∈ es) ∧
   (∃ p h x i, h.noPartialReset = false ∧ (h.crashes = true ∨ h.stableHw = false) ∧
     M.execsB p h x ∧ x.event i = some .crashWarm) ∧
-  (∃ (p : String) (os : S.Os) (hw : S.SHw) (tr : S.STrace) (i : Nat) (st : S.SState), hw.noPartialReset = false ∧ (hw.crashes = true ∨ hw.stableHw = false) ∧
+  (∃ (p : String) (os : S.Os) (hw : S.SHw) (tr : S.STrace) (i : Nat) (st : S.SState),
+    hw.noPartialReset = false ∧ (hw.crashes = true ∨ hw.stableHw = false) ∧
     S.Runs (M.simage p) os hw tr ∧ tr[i]? = some (st, S.SEv.crashWarm))
 
 end Gabbro.Core.Goal

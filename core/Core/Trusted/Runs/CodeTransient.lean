@@ -239,7 +239,8 @@ inductive CStep (code : Code) (decl : Decl) (hw : Hw) : CSys → Option CEv → 
             c) i))]⟩
   | env {u : CSys} {r : Step} {ctl' : Ctx → Ctl} :
       OutsideStep decl hw hw.confined hw.faults hw.crashes u.ref r →
-      ((r = .crash ∨ r = .crashWarm) → RestartCtlOk code ctl') ∧ (r ≠ .crash ∧ r ≠ .crashWarm → ctl' = afterOutside code r u.ctl) →
+      ((r = .crash ∨ r = .crashWarm) → RestartCtlOk code ctl') ∧
+        (r ≠ .crash ∧ r ≠ .crashWarm → ctl' = afterOutside code r u.ctl) →
       CStep code decl hw u (some (.env r)) ⟨r.apply u.ref, ctl', u.uarch, u.timeline⟩
   | spec {u : CSys} {c : Ctx} {pc n w ds : Nat} {sc : List TChoice} :
       ¬ CodeFinal decl u → decl.outside c = false → u.ref.started c = true → u.ref.ended c = false →

@@ -283,7 +283,7 @@ theorem simInv_spec {decl : Decl} {code : Code} {hw : Hw} {dom : Ctx → Domain}
     rcases htr with htr | ⟨-, hsb, hsfc, hbs, hsbp, htr⟩
     · exact htr
     · have hw'eq : ({ hw with specBarrier := false, specFollowsCode := false, bufferSampling := true, storeBypass := true } : Hw) = hw := by
-        cases hw <;> simp_all
+        cases hw <;> simp_all only [hsb, hsfc, hbs, hsbp]
       rwa [hw'eq] at htr
   have he : (readX dom dR run).event τ = some (.spec c pc n (hw.timingCell (u.ref.dom c)) w sc ds) := by
     show (readRun (State.empty dom dR) [] run)[τ]? = _
