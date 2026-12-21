@@ -279,14 +279,16 @@ theorem xFlow_rest : Current xFlow ∧ CryptoHygiene xFlow ∧ Erasure xFlow (fu
     · have hc := xFlow_cases i _ hi
       rcases hc with ⟨_, heq⟩
       cases heq
-    · rcases hend with ⟨c, dur, shp, he⟩ | ⟨c, shp, he⟩ | ⟨c, shp, he⟩ <;>
-      have hc := xFlow_cases i _ he
-      rcases hc with ⟨_, heq⟩
-      cases heq
-    · rcases hend with ⟨c, dur, shp, he⟩ | ⟨c, shp, he⟩ | ⟨c, shp, he⟩ <;>
-      have hc := xFlow_cases i _ he
-      rcases hc with ⟨_, heq⟩
-      cases heq
+    · rcases hend with ⟨c, dur, shp, he⟩ | ⟨c, shp, he⟩ | ⟨c, shp, he⟩
+      all_goals
+        have hc := xFlow_cases i _ he
+        rcases hc with ⟨_, heq⟩
+        cases heq
+    · rcases hend with ⟨c, dur, shp, he⟩ | ⟨c, shp, he⟩ | ⟨c, shp, he⟩
+      all_goals
+        have hc := xFlow_cases i _ he
+        rcases hc with ⟨_, heq⟩
+        cases heq
   · exact ofList_budgetsMet _ 0 0
       (by intro e he
           rcases xFlow_mem_cases he with rfl
