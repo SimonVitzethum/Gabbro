@@ -748,7 +748,7 @@ theorem cellsAt_some_creation {evs : List Ev} {domB : Ctx → Nat} :
       obtain ⟨a, c, o, l, k, pp, du, ly, shp, ha, hlk, hev'⟩ := ih b sz g st' hτ
       refine ⟨a, c, o, l, k, pp, du, ly, shp, by omega, ?_, hev'⟩
       rw [hlast]
-      simp only [halloc, hlk, allocKey, ↓reduceIte]
+      simp only [halloc, hlk, allocKey, ↓reduceIte, reduceCtorEq]
 
 /-- Erasures in a reading erase cells created below their index: the creation is unique by
     fresh-generation, and the erased handle's cell was created before the erasure. -/
@@ -877,7 +877,7 @@ theorem resetZeroes_iff_devCell {s : State} {pre : List Ev} {d l : Nat} (hvis : 
       rw [hc] at h
       simpa only [Option.map_some] using h.symm
     rw [hcr]
-    simp only [hcd, hlt, Bool.and_eq_true, decide_eq_true_eq]
+    simp only [hcd, hlt, Bool.and_eq_true, decide_eq_true_eq] <;> exact ⟨True.intro, True.intro⟩
 
 
 /-- A device write for `l` stands pending among the first `n` events: written, not yet drained,
@@ -985,7 +985,7 @@ theorem resetsAt_append {pre : List Ev} {domB : Ctx → Nat} {dur : Option (Nat 
             exact hev'
     rw [hlast]
     rw [hd'] at hcdeq
-    simp only [hcdeq, hb2, Bool.and_eq_true, decide_eq_true_eq]
+    simp only [hcdeq, hb2, Bool.and_eq_true, decide_eq_true_eq] <;> exact ⟨True.intro, True.intro⟩
   · intro h
     obtain ⟨b, hbmem, hb⟩ := List.any_eq_true.mp h
     have hb1 : b ≤ l := by
