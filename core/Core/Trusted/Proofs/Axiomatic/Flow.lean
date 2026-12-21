@@ -397,8 +397,9 @@ theorem domainAtDet_domainAt {x : Execution} (wf : x.WellFormed) (c i : Nat) :
 /-- A two-event execution satisfying the B clock prefix leg at domain `0`, with its clock read. -/
 def clockGoodX : Execution := Execution.ofList [.tick 0 5 false, .clockRead 0 5] (fun _ => 0)
 
-/-- A one-event execution breaking the B clock prefix leg at domain `0`: the read `7` with prefix sum `0`. -/
-def clockBadX : Execution := Execution.ofList [.clockRead 0 7] (fun _ => 0)
+/-- A two-event execution breaking the B clock prefix leg at domain `0`: a tick of duration `5`
+    before the read, yet the read shows `7`, not the prefix sum `5` — the prefix dependence itself. -/
+def clockBadX : Execution := Execution.ofList [.tick 0 5 false, .clockRead 0 7] (fun _ => 0)
 
 /-- Satisfiable: an execution satisfying the B clock prefix leg at domain `0`, with a clock read. -/
 theorem clockPrefix_satisfiable :
@@ -424,8 +425,8 @@ theorem clockPrefix_refutable :
     ∃ x : Execution, ∃ i c v, x.event i = some (.clockRead c v) ∧ x.domainAtDet c i = 0 ∧
       v ≠ (((List.range i).filterMap fun j => (x.event j).bind fun e =>
         if x.domainAtDet e.ctx j = x.domainAtDet c i then some (Ev.duration e) else none)).sum := by
-  refine ⟨clockBadX, 0, 0, 7, rfl, rfl, ?_⟩
-  simp only [List.range_zero, List.filterMap_nil, List.sum_nil]
-  omega
+  refine ⟨clockBadX, 1, 0, 7, rfl, rfl, ?_⟩
+  show (7 : Nat) ≠ 5
+  exact fun h => by cases h
 
 end Gabbro.Core.Axiomatic
