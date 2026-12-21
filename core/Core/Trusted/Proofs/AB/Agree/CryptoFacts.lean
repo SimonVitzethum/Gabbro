@@ -50,7 +50,7 @@ theorem created_kind {dom : Ctx → Domain} {run : Run}
     (hres : ∀ snap : Snap, Step.restore snap ∉ run) {τ : Nat} (hτ : τ ≤ run.length) {base : Loc} {cell : Cell}
     (hc : ((State.empty dom dR).after (run.take τ)).cells base = some cell) {n size o lb : Nat} {k : CellKind} {p : Nat}
     (hcr : (readX dom dR run).Created n base size cell.gen o lb k p) : k = toCellKind cell.kind cell.exec := by
-  obtain ⟨n', c', du', shp', hn', he'⟩ := cells_created_kind dom run τ hτ base cell hc
+  obtain ⟨n', c', du', shp', hn', he'⟩ := cells_created_kind dom run hres τ hτ base cell hc
   rcases hcr with ⟨c'', du'', ly'', shp'', he⟩ | ⟨c'', du'', ly'', shp'', cv'', he⟩
   · by_cases hnn : n = n'
     · subst hnn
@@ -60,23 +60,27 @@ theorem created_kind {dom : Ctx → Domain} {run : Run}
         injection h2 with h
         injection h with _ _ _ _ _ _ hk
         exact hk.symm
+      · have h2 : (readRun (State.empty dom dR) [] run)[n]? = _ := he
+        rw [he'] at h2
         cases h2
     · rcases he' with he' | ⟨cv', he'⟩
-      · exact (reading_freshGen _ run dom n n' _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ (fun _ => 0) (fun _ => 0) hnn (Or.inl he) (Or.inl he')).elim
-      · exact (reading_freshGen _ run dom n n' _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ (fun _ => 0) cv' hnn (Or.inl he) (Or.inr he')).elim
-      · exact (reading_freshGen _ run dom n n' _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ cv'' (fun _ => 0) hnn (Or.inr he) (Or.inl he')).elim
-      · exact (reading_freshGen _ run dom n n' _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ cv'' cv' hnn (Or.inr he) (Or.inr he')).elim
-theorem apply_nonces_mono {x : (Loc × Nat) × Nat} (s : State) (r : Step) (h : x ∈ s.noncesSeen) :
-  obtain ⟨n', c', du', shp', hn', he'⟩ := cells_created_kind dom run hres τ hτ base cell hc
-  obtain ⟨c'', du'', ly'', shp'', he⟩ := hcr
-  by_cases hnn : n = n'
-  · subst hnn
-    have : (readRun (State.empty dom dR) [] run)[n]? = _ := he
-    rw [he'] at this
-    injection this with h
-    injection h with _ _ _ _ _ _ hk
-    exact hk.symm
-  · exact (reading_freshGen _ run dom hres n n' _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ hnn he he').elim
+      · exact (reading_freshGen _ run dom hres n n' _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ (fun _ => 0) (fun _ => 0) hnn (Or.inl he) (Or.inl he')).elim
+      · exact (reading_freshGen _ run dom hres n n' _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ (fun _ => 0) cv' hnn (Or.inl he) (Or.inr he')).elim
+  · by_cases hnn : n = n'
+    · subst hnn
+      rcases he' with he' | ⟨cv', he'⟩
+      · have h2 : (readRun (State.empty dom dR) [] run)[n]? = _ := he
+        rw [he'] at h2
+        cases h2
+      · have h2 : (readRun (State.empty dom dR) [] run)[n]? = _ := he
+        rw [he'] at h2
+        injection h2 with h
+        injection h with _ _ _ _ _ _ hk
+        exact hk.symm
+    · rcases he' with he' | ⟨cv', he'⟩
+      · exact (reading_freshGen _ run dom hres n n' _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ cv'' (fun _ => 0) hnn (Or.inr he) (Or.inl he')).elim
+      · exact (reading_freshGen _ run dom hres n n' _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ cv'' cv' hnn (Or.inr he) (Or.inr he')).elim
+
 theorem apply_nonces_mono {x : (Loc × Nat) × Nat} (s : State) (r : Step) (hr : ∀ snap : Snap, r ≠ .restore snap) (h : x ∈ s.noncesSeen) :
     x ∈ (Step.apply s r).noncesSeen := by
   cases r with
@@ -256,7 +260,7 @@ theorem crypto_keepsAt_run_fresh {decl : Decl} {hw : Hw} {dom : Ctx → Domain} 
     fun i hi => reading_get_prefix _ run (by rw [hlen1] at hi; exact hi) (Nat.succ_le_of_lt hu)
   have hk := keepsAt_iff (dom := dom) (dR := dR) hpre (u := u) (by rw [hlen1]; omega)
   rw [hk, take_succ_get hu, readRun_snoc, hru]
-  have hv := (vis_run dom run hR.guar.memorySafe u (Nat.le_of_lt hu)).1
+  have hv := (vis_run dom run hR.guar.memorySafe (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic) (not_mem_undWrite_of_memorySafe hR.guar.memorySafe) u (Nat.le_of_lt hu)).1
   have hd : ((State.empty dom dR).after (run.take u)).durRegion = dR := empty_after_durRegion _ _ _
   have hkeep := keepsIn_allocFresh hv.labels c base size lb kd p du ly ex shp content
   rw [hd, hlen] at hkeep
@@ -270,7 +274,7 @@ theorem crypto_covers_of_erase {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {r
     (readX dom dR run).Covers (toHandle via) dest := by
   have hul : u < run.length := (List.getElem?_eq_some_iff.mp hr).1
   obtain ⟨_, cell, hcell, _, hgen⟩ := usable_of_use hR hr rfl
-  obtain ⟨n', c', du', shp', _, he'⟩ := cells_created_kind dom run u (Nat.le_of_lt hul) via.loc cell hcell
+  obtain ⟨n', c', du', shp', _, he'⟩ := cells_created_kind dom run (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic) u (Nat.le_of_lt hul) via.loc cell hcell
   rcases he' with he' | ⟨cv', he'⟩
   · have hn' : (readX dom dR run).event n' = some (.alloc c' via.loc cell.size via.gen cell.owner cell.label
         (toCellKind cell.kind cell.exec) cell.purpose du' cell.layout shp') := by
@@ -283,17 +287,13 @@ theorem crypto_covers_of_erase {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {r
       Or.inl ⟨c', du', cell.layout, shp', hn'⟩, h1, h2⟩
   · have hn' : (readX dom dR run).event n' = some (.allocFresh c' via.loc cell.size via.gen cell.owner cell.label
         (toCellKind cell.kind cell.exec) cell.purpose du' cell.layout shp' cv') := by
+      show (readRun (State.empty dom dR) [] run)[n']? = _
+      rw [he', hgen]
+    obtain ⟨cell', hc', h1, h2⟩ := hc
+    rw [hcell] at hc'
+    cases hc'
+    exact ⟨n', cell.size, cell.owner, cell.label, toCellKind cell.kind cell.exec, cell.purpose,
       Or.inr ⟨c', du', cell.layout, shp', cv', hn'⟩, h1, h2⟩
-  obtain ⟨n', c', du', shp', _, he'⟩ := cells_created_kind dom run (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic) u (Nat.le_of_lt hul) via.loc cell hcell
-  have hn' : (readX dom dR run).event n' = some (.alloc c' via.loc cell.size via.gen cell.owner cell.label
-      (toCellKind cell.kind cell.exec) cell.purpose du' cell.layout shp') := by
-    show (readRun (State.empty dom dR) [] run)[n']? = _
-    rw [he', hgen]
-  obtain ⟨cell', hc', h1, h2⟩ := hc
-  rw [hcell] at hc'
-  cases hc'
-  exact ⟨n', cell.size, cell.owner, cell.label, toCellKind cell.kind cell.exec, cell.purpose,
-    ⟨c', du', cell.layout, shp', hn'⟩, h1, h2⟩
 
 /-- A step of A that settles a word and its durable contents (`Step.writeConverges`) is an update of
     that word in B's reading. -/
