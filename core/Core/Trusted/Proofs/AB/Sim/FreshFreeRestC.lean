@@ -239,7 +239,7 @@ theorem freshFree_iff {dom : Ctx → Domain} {dur : Option (Nat × Nat)} {domB :
           and_true, true_and, or_false]
         constructor
         · intro hold
-          refine Or.inl ⟨hold, fun h => by simp only [readStep, reduceCtorEq] at h, fun h => by simp only [readStep, reduceCtorEq] at h, ?_, ?_, ?_⟩
+          refine Or.inl ⟨ih1.mp hold, fun h => by simp only [readStep, reduceCtorEq] at h, fun h => by simp only [readStep, reduceCtorEq] at h, ?_, ?_, ?_⟩
           · intro _ hU
             rcases hU with (⟨hh, e', a', d', hev', -, -⟩ | ⟨l', w', hh', ee', hev', -, -, -, -, -⟩ | ⟨l', vv, hev', -⟩) |
               (⟨c', base', size', gen', owner', label', kind', purpose', d', ly', shp', hev', -, -, -⟩ |
@@ -262,7 +262,7 @@ theorem freshFree_iff {dom : Ctx → Domain} {dur : Option (Nat × Nat)} {domB :
             cases heq'
         · rintro (⟨holdF, -, -, -, -⟩ | ⟨c', base', size', gen', owner', label', kind', purpose',
             d', ly', shp', content', heq, -, -, -⟩)
-          · exact holdF
+          · exact ih1.mpr holdF
           · cases heq
       · simp only [PendingAt, readStep, hevlen, reduceCtorEq, hpt]
         constructor
