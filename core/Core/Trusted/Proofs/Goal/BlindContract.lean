@@ -332,4 +332,117 @@ theorem blindContractRefuser_erfuellbar : ∃ (M : CodeModel) (p : String),
     Or.inl ⟨0, by rw [hlab]; omega⟩, by rw [hos]; omega,
     h5, h12, h15, h3, h7, h18, h19, h24, h25, h26, h27,
     hForced, hSess, hFault, hRand, hGuess, hCrypto, hOut, hDevPlain⟩
+
+/-- Satisfiable: the row-31 pin of `CodeModel.NonVacuousRest` minus `¬M.accepts` — on a model
+    with empty code, the blind text (declaring rows 3, 5, 7, 12, 15, 18, 19, 24-27, question `0`
+    at label `1`) does not select row 31, carries every other forced row and `ForcedRows` whole.
+    Refusal is the concrete model's business. -/
+theorem row31Pin_erfuellbar : ∃ (M : CodeModel) (p : String),
+    WellFormedText p ∧ 31 ∉ rowsOfText p ∧ 7 ∈ rowsOfText p ∧ 18 ∈ rowsOfText p ∧
+    19 ∈ rowsOfText p ∧ 24 ∈ rowsOfText p ∧ 25 ∈ rowsOfText p ∧ 26 ∈ rowsOfText p ∧
+    27 ∈ rowsOfText p ∧ 29 ∈ rowsOfText p ∧ ForcedRows M p := by
+  set M : CodeModel := {
+    elaborate := fun _ => ⟨fun _ => none, fun _ => 0⟩,
+    accepts := fun _ => false, siteOf := fun _ _ => none,
+    srules := ⟨fun _ => [""], fun _ => []⟩ } with hMdef
+  set P : String := printDeclText blindDs with hPdef
+  have hdl : declLines P =
+      [.row 3, .row 5, .row 7, .row 12, .row 15, .row 18, .row 19, .row 24, .row 25,
+        .row 26, .row 27, .label 0 1] :=
+    declLines_printDeclText blindDs_printable
+  have hdev : devicesOfText P = [] := by
+    show ((declLines P).filterMap (fun d => match d with
+        | .device dv c ps => some (dv, c, (paramsOf ps).normalize) | _ => none)).foldl
+      (fun acc x => if acc.any (fun y => y.2.1 == x.2.1) then acc else acc ++ [x]) [] = []
+    rw [hdl]
+    rfl
+  have hcode : (M.code P).instr = fun _ => none := by
+    show (Gabbro.Core.LibAB.withDevices (M.elaborate P) (deviceBaseOfText P)
+      (devicesOfText P)).instr = fun _ => none
+    rw [hdev]
+    rfl
+  have hsession : ∀ ch, (M.decl P).session ch = none := by
+    intro ch
+    show (declLines P).foldl (fun o d => match d with
+      | .session ch' q side ts => if ch' = ch then some (q, side, ts) else o | _ => o) none =
+      none
+    rw [hdl]
+    rfl
+  have hrandom : ∀ q, (M.decl P).random q = [] := by
+    intro q
+    show (declLines P).foldl (fun o d => match d with
+      | .random q' ws => if q' = q then ws else o | _ => o) [] = []
+    rw [hdl]
+    rfl
+  have hguess : ∀ q, (M.decl P).guess q = none := by
+    intro q
+    show (declLines P).foldl (fun o d => match d with
+      | .guess q' p r k => if q' = q then some (p, r, k) else o | _ => o) none = none
+    rw [hdl]
+    rfl
+  have houtside : ∀ c, (M.decl P).outside c = false := by
+    intro c
+    show (declLines P).any (fun d => match d with | .outside c' _ => c' == c | _ => false) =
+      false
+    rw [hdl]
+    rfl
+  have h3 : 3 ∈ rowsOfText P := by rw [blindDs_rows]; exact List.mem_cons.mpr (Or.inl rfl)
+  have h5 : 5 ∈ rowsOfText P := by rw [blindDs_rows]; exact List.mem_cons.mpr (Or.inr (List.mem_cons.mpr (Or.inl rfl)))
+  have h7 : 7 ∈ rowsOfText P := by rw [blindDs_rows]; exact List.mem_cons.mpr (Or.inr (List.mem_cons.mpr (Or.inr (List.mem_cons.mpr (Or.inl rfl)))))
+  have h12 : 12 ∈ rowsOfText P := by rw [blindDs_rows]; exact List.mem_cons.mpr (Or.inr (List.mem_cons.mpr (Or.inr (List.mem_cons.mpr (Or.inr (List.mem_cons.mpr (Or.inl rfl)))))))
+  have h15 : 15 ∈ rowsOfText P := by rw [blindDs_rows]; exact List.mem_cons.mpr (Or.inr (List.mem_cons.mpr (Or.inr (List.mem_cons.mpr (Or.inr (List.mem_cons.mpr (Or.inr (List.mem_cons.mpr (Or.inl rfl)))))))))
+  have h18 : 18 ∈ rowsOfText P := by rw [blindDs_rows]; exact List.mem_cons.mpr (Or.inr (List.mem_cons.mpr (Or.inr (List.mem_cons.mpr (Or.inr (List.mem_cons.mpr (Or.inr (List.mem_cons.mpr (Or.inr (List.mem_cons.mpr (Or.inl rfl)))))))))))
+  have h19 : 19 ∈ rowsOfText P := by rw [blindDs_rows]; exact List.mem_cons.mpr (Or.inr (List.mem_cons.mpr (Or.inr (List.mem_cons.mpr (Or.inr (List.mem_cons.mpr (Or.inr (List.mem_cons.mpr (Or.inr (List.mem_cons.mpr (Or.inr (List.mem_cons.mpr (Or.inl rfl)))))))))))))
+  have h24 : 24 ∈ rowsOfText P := by rw [blindDs_rows]; exact List.mem_cons.mpr (Or.inr (List.mem_cons.mpr (Or.inr (List.mem_cons.mpr (Or.inr (List.mem_cons.mpr (Or.inr (List.mem_cons.mpr (Or.inr (List.mem_cons.mpr (Or.inr (List.mem_cons.mpr (Or.inr (List.mem_cons.mpr (Or.inl rfl)))))))))))))))
+  have h25 : 25 ∈ rowsOfText P := by rw [blindDs_rows]; exact List.mem_cons.mpr (Or.inr (List.mem_cons.mpr (Or.inr (List.mem_cons.mpr (Or.inr (List.mem_cons.mpr (Or.inr (List.mem_cons.mpr (Or.inr (List.mem_cons.mpr (Or.inr (List.mem_cons.mpr (Or.inr (List.mem_cons.mpr (Or.inr (List.mem_cons.mpr (Or.inl rfl)))))))))))))))))
+  have h26 : 26 ∈ rowsOfText P := by rw [blindDs_rows]; exact List.mem_cons.mpr (Or.inr (List.mem_cons.mpr (Or.inr (List.mem_cons.mpr (Or.inr (List.mem_cons.mpr (Or.inr (List.mem_cons.mpr (Or.inr (List.mem_cons.mpr (Or.inr (List.mem_cons.mpr (Or.inr (List.mem_cons.mpr (Or.inr (List.mem_cons.mpr (Or.inr (List.mem_cons.mpr (Or.inl rfl)))))))))))))))))))
+  have h27 : 27 ∈ rowsOfText P := by rw [blindDs_rows]; exact List.mem_cons.mpr (Or.inr (List.mem_cons.mpr (Or.inr (List.mem_cons.mpr (Or.inr (List.mem_cons.mpr (Or.inr (List.mem_cons.mpr (Or.inr (List.mem_cons.mpr (Or.inr (List.mem_cons.mpr (Or.inr (List.mem_cons.mpr (Or.inr (List.mem_cons.mpr (Or.inr (List.mem_cons.mpr (Or.inr (List.mem_cons.mpr (Or.inl rfl)))))))))))))))))))))
+  have h29 : 29 ∈ rowsOfText P := by rw [blindDs_rows]; exact List.mem_cons.mpr (Or.inr (List.mem_cons.mpr (Or.inr (List.mem_cons.mpr (Or.inr (List.mem_cons.mpr (Or.inr (List.mem_cons.mpr (Or.inr (List.mem_cons.mpr (Or.inr (List.mem_cons.mpr (Or.inr (List.mem_cons.mpr (Or.inr (List.mem_cons.mpr (Or.inr (List.mem_cons.mpr (Or.inr (List.mem_cons.mpr (Or.inr (List.mem_cons.mpr (Or.inl rfl)))))))))))))))))))))))
+  have hnot31 : 31 ∉ rowsOfText P := by
+    rw [blindDs_rows]
+    simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false]
+    omega
+  have hClock : ((∃ pc r, (M.code P).instr pc = some (.clock r)) → 28 ∈ rowsOfText P) := by
+    rintro ⟨pc, r, hpc⟩
+    rw [hcode] at hpc
+    cases hpc
+  have hSess : ((∃ ch q side ts, (M.decl P).session ch = some (q, side, ts)) →
+      20 ∈ rowsOfText P) := by
+    rintro ⟨ch, q, side, ts, h⟩
+    rw [hsession ch] at h
+    cases h
+  have hFault : ((M.decl P).faults = none → 3 ∈ rowsOfText P) := fun _ => h3
+  have hRand : ((∃ q, (M.decl P).random q ≠ []) → 17 ∈ rowsOfText P) := by
+    rintro ⟨q, h⟩
+    rw [hrandom q] at h
+    exact absurd rfl h
+  have hGuess : ((∃ q a b k, (M.decl P).guess q = some (a, b, k)) → 17 ∈ rowsOfText P) := by
+    rintro ⟨q, a, b, k, h⟩
+    rw [hguess q] at h
+    cases h
+  have hCrypto : (((∃ pc r k d pu, (M.code P).instr pc = some (.mac r k d pu)) ∨
+          (∃ pc k n pu al, (M.code P).instr pc = some (.crypto k n pu al)) ∨
+          (∃ pc k d, (M.code P).instr pc = some (.wrap k d)) ∨
+          (∃ pc k sz lb pu ly ex, (M.code P).instr pc = some (.alloc k sz lb 1 pu ly ex)) ∨
+          ∃ pc k st sz lb pu ly ex, (M.code P).instr pc =
+            some (.allocS k st sz lb 1 pu ly ex)) →
+      5 ∈ rowsOfText P ∧ 10 ∈ rowsOfText P ∧ 12 ∈ rowsOfText P ∧ 15 ∈ rowsOfText P ∧
+        23 ∈ rowsOfText P) := by
+    intro h
+    rcases h with ⟨pc, r, k, d, pu, hpc⟩ | ⟨pc, k, n, pu, al, hpc⟩ | ⟨pc, k, d, hpc⟩ |
+      ⟨pc, k, sz, lb, pu, ly, ex, hpc⟩ | ⟨pc, k, st, sz, lb, pu, ly, ex, hpc⟩ <;>
+      rw [hcode] at hpc <;> cases hpc
+  have hOut : (∀ c, (M.decl P).outside c = true → 32 * c ∈ rowsOfText P) := by
+    intro c hc
+    rw [houtside c] at hc
+    cases hc
+  have hDev : ((devicesOfText P ≠ [] ∨ (∃ c, (M.decl P).outside c = true)) →
+      13 ∈ rowsOfText P ∧ 21 ∈ rowsOfText P ∧ 22 ∈ rowsOfText P ∧ 30 ∈ rowsOfText P) := by
+    intro h
+    rcases h with h | ⟨c, hc⟩
+    · rw [hdev] at h; exact absurd rfl h
+    · rw [houtside c] at hc; cases hc
+  refine ⟨M, P, blindWellFormed, hnot31, h7, h18, h19, h24, h25, h26, h27, h29,
+    ⟨hClock, hSess, hFault, hRand, hGuess, hCrypto, fun _ => ⟨h5, h12, h15⟩, hOut, hDev⟩⟩
+
 end Gabbro.Core.Goal
