@@ -70,10 +70,7 @@ theorem pollExecB_eventsOf : pollExecB.EventsOf 0 pollEvsB := by
       exact Or.inl ⟨rfl, rfl⟩
     · cases e <;> first
         | (rw [Bool.or_eq_true]; exact Or.inr rfl)
-        | (exfalso
-           rcases pollExecB_event_cases hi with h | h | h | h | h | h | h | h | h | h | h | h | h | h <;>
-             cases h)
-        | cases hcrash
+        | (rcases hcrash with h | h <;> cases h)
   · intro p hp
     unfold pollEvsB at hp
     rw [List.mem_filter] at hp
