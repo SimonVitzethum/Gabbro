@@ -23,7 +23,7 @@ def stepFirstHalf : Step → Bool
     | .share .. | .fault .. | .lockWait .. | .touch .. | .spec .. | .noise .. | .writeBack ..
     | .glitch .. | .preempt .. | .devWrite .. | .drainDev .. | .flushDev .. | .undRead ..
     | .undWrite .. | .undReg .. | .copyOut .. | .physObs .. | .restore .. | .clockJump ..
-    | .resetDev .. | .allocFresh .. | .crashWarm => false
+    | .resetDev .. | .allocFresh .. | .crashWarm | .undRegRead .. | .aliasPage .. | .physObsCF .. => false
 
 /-- An undeclared write changes the word and durable contents at one word identically in
     core-equivalent states. -/
@@ -33,12 +33,12 @@ theorem coreEquivState_undWrite {s s' : State} (h : coreEquivState s s') (l : Lo
     hlocks, hlockRank, hacquiredAt, hacquiredDom, hnextTicket, hserving, hticket, hdurRegion,
     hcreator, hspawner, hreceived, hprompted, hasked, haskedBy, hmarked, hevents, hnonces,
     hkeysUsed, hkeysOnce, hwritten, hdirty, hsecret, hbypass, hsince, hrevoked, hshared, hforced,
-    hshapeLab, hdevPending, hdevCache, hfreshFree, hcapCtxs⟩ := h
+    hshapeLab, hdevPending, hdevCache, hfreshFree, hcapCtxs, haliases⟩ := h
   refine ⟨hcells, ?_, ?_, hheld, hdom, hstartDom, hended, hstarted, helapsed, harchElapsed,
     hlocks, hlockRank, hacquiredAt, hacquiredDom, hnextTicket, hserving, hticket, hdurRegion,
     hcreator, hspawner, hreceived, hprompted, hasked, haskedBy, hmarked, hevents, hnonces,
     hkeysUsed, hkeysOnce, hwritten, ?_, hsecret, hbypass, hsince, hrevoked, hshared, hforced,
-    hshapeLab, hdevPending, hdevCache, hfreshFree, hcapCtxs⟩
+    hshapeLab, hdevPending, hdevCache, hfreshFree, hcapCtxs, haliases⟩
   · show upd s.word l v = upd s'.word l v
     rw [hword]
   · show upd s.durable l v = upd s'.durable l v
@@ -49,12 +49,12 @@ theorem coreEquivState_undWrite {s s' : State} (h : coreEquivState s s') (l : Lo
 theorem coreEquivState_restore {s s' : State} (h : coreEquivState s s') (snap : Snap) :
     coreEquivState ((Step.restore snap).apply s) ((Step.restore snap).apply s') := by
   obtain ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, hevents,
-    _, _, _, _, _, _, _, _, _, _, _, _, hdevPending, hdevCache, hfreshFree, hcapCtxs⟩ := h
+    _, _, _, _, _, _, _, _, _, _, _, _, hdevPending, hdevCache, hfreshFree, hcapCtxs, haliases⟩ := h
   exact ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl,
     rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, hevents, List.Perm.refl _, List.Perm.refl _,
     List.Perm.refl _, List.Perm.refl _, List.Perm.refl _, List.Perm.refl _, List.Perm.refl _,
     List.Perm.refl _, List.Perm.refl _, List.Perm.refl _, List.Perm.refl _, rfl, hdevPending,
-    hdevCache, hfreshFree, hcapCtxs⟩
+    hdevCache, hfreshFree, hcapCtxs, List.Perm.refl _⟩
 
 
 /-- The a case of the generic remaining-constructors proof of `apply_canon_b2b`,
@@ -67,7 +67,7 @@ theorem apply_canon_b2b_generic_a {s s' : State} (h : coreEquivState s s') {t : 
   obtain ⟨hcells, hword, hdurable, hheld, hdom, hstartDom, hended, hstarted, helapsed, harchElapsed, hlocks,
     hlockRank, hacquiredAt, hacquiredDom, hnextTicket, hserving, hticket, hdurRegion, hcreator,
     hspawner, hreceived, hprompted, hasked, haskedBy, hmarked, hevents, hnonces,
-    hkeysUsed, hkeysOnce, hwritten, hdirty, hsecret, hbypass, hsince, hrevoked, hshared, hforced, hshapeLab, hdevPending, hdevCache, hfreshFree, hcapCtxs⟩ := h
+    hkeysUsed, hkeysOnce, hwritten, hdirty, hsecret, hbypass, hsince, hrevoked, hshared, hforced, hshapeLab, hdevPending, hdevCache, hfreshFree, hcapCtxs, haliases⟩ := h
   have hkeeps : ∀ (c : Ctx) (base size : Nat) (label : Label) (kind : Kind) (exec : Bool),
       s.keeps c base size label kind exec = s'.keeps c base size label kind exec :=
     fun c base size label kind exec => by
@@ -79,7 +79,7 @@ theorem apply_canon_b2b_generic_a {s s' : State} (h : coreEquivState s s') {t : 
       | (dsimp only [quarterB] at hq; exact ((by decide : ¬(true = false)) hq).elim)
       | (apply apply_access_coreEquiv hcore <;> rfl)
       | (cases hnorm;
-          refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, apply_devPending_self hdevPending _, apply_devCache_self hcells hheld hdevCache hcapCtxs _, ?_, apply_capCtxs_self hcapCtxs _⟩ <;>
+          refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, apply_devPending_self hdevPending _, apply_devCache_self hcells hheld hdevCache hcapCtxs _, ?_, apply_capCtxs_self hcapCtxs _, ?_⟩ <;>
             dsimp only [hshapeLab, ← hcells, Step.apply, Step.untimed, Step.ofUntimed, State.charge, List.map_append, List.map_cons, List.map_nil] <;>
             first
               | rfl
@@ -87,7 +87,7 @@ theorem apply_canon_b2b_generic_a {s s' : State} (h : coreEquivState s s') {t : 
               | exact ⟨True.intro, True.intro⟩
               | exact List.Perm.refl _
               | assumption
-              | exact List.Perm.cons _ (List.Perm.cons _ hcapCtxs)
+              | exact haliases | exact List.Perm.cons _ haliases | exact List.Perm.cons _ (List.Perm.cons _ hcapCtxs)
               | exact List.Perm.cons _ hcapCtxs
                       | (apply List.Perm.append <;> first
                 | rfl
@@ -137,7 +137,7 @@ theorem apply_canon_b2b_generic_b {s s' : State} (h : coreEquivState s s') {t : 
   obtain ⟨hcells, hword, hdurable, hheld, hdom, hstartDom, hended, hstarted, helapsed, harchElapsed, hlocks,
     hlockRank, hacquiredAt, hacquiredDom, hnextTicket, hserving, hticket, hdurRegion, hcreator,
     hspawner, hreceived, hprompted, hasked, haskedBy, hmarked, hevents, hnonces,
-    hkeysUsed, hkeysOnce, hwritten, hdirty, hsecret, hbypass, hsince, hrevoked, hshared, hforced, hshapeLab, hdevPending, hdevCache, hfreshFree, hcapCtxs⟩ := h
+    hkeysUsed, hkeysOnce, hwritten, hdirty, hsecret, hbypass, hsince, hrevoked, hshared, hforced, hshapeLab, hdevPending, hdevCache, hfreshFree, hcapCtxs, haliases⟩ := h
   have hkeeps : ∀ (c : Ctx) (base size : Nat) (label : Label) (kind : Kind) (exec : Bool),
       s.keeps c base size label kind exec = s'.keeps c base size label kind exec :=
     fun c base size label kind exec => by
@@ -160,7 +160,7 @@ theorem apply_canon_b2b_generic_b {s s' : State} (h : coreEquivState s s') {t : 
       | (dsimp only [quarterB] at hq; exact ((by decide : ¬(true = false)) hq).elim)
       | (apply apply_access_coreEquiv hcore <;> rfl)
       | (cases hnorm;
-          refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, apply_devPending_self hdevPending _, apply_devCache_self hcells hheld hdevCache hcapCtxs _, ?_, apply_capCtxs_self hcapCtxs _⟩ <;>
+          refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, apply_devPending_self hdevPending _, apply_devCache_self hcells hheld hdevCache hcapCtxs _, ?_, apply_capCtxs_self hcapCtxs _, ?_⟩ <;>
             dsimp only [hshapeLab, ← hcells, Step.apply, Step.untimed, Step.ofUntimed, State.charge, List.map_append, List.map_cons, List.map_nil] <;>
             first
               | rfl
@@ -173,7 +173,7 @@ theorem apply_canon_b2b_generic_b {s s' : State} (h : coreEquivState s s') {t : 
               | exact ⟨True.intro, True.intro⟩
               | exact List.Perm.refl _
               | assumption
-              | exact List.Perm.cons _ (List.Perm.cons _ hcapCtxs)
+              | exact haliases | exact List.Perm.cons _ haliases | exact List.Perm.cons _ (List.Perm.cons _ hcapCtxs)
               | exact List.Perm.cons _ hcapCtxs
                       | (apply List.Perm.append <;> first
                 | rfl
@@ -225,7 +225,7 @@ theorem apply_canon_a2b_timing2_first {s s' : State} (h : coreEquivState s s') {
   obtain ⟨hcells, hword, hdurable, hheld, hdom, hstartDom, hended, hstarted, helapsed, harchElapsed, hlocks,
     hlockRank, hacquiredAt, hacquiredDom, hnextTicket, hserving, hticket, hdurRegion, hcreator,
     hspawner, hreceived, hprompted, hasked, haskedBy, hmarked, hevents, hnonces,
-    hkeysUsed, hkeysOnce, hwritten, hdirty, hsecret, hbypass, hsince, hrevoked, hshared, hforced, hshapeLab, hdevPending, hdevCache, hfreshFree, hcapCtxs⟩ := h
+    hkeysUsed, hkeysOnce, hwritten, hdirty, hsecret, hbypass, hsince, hrevoked, hshared, hforced, hshapeLab, hdevPending, hdevCache, hfreshFree, hcapCtxs, haliases⟩ := h
   have hkeeps : ∀ (c : Ctx) (base size : Nat) (label : Label) (kind : Kind) (exec : Bool),
       s.keeps c base size label kind exec = s'.keeps c base size label kind exec :=
     fun c base size label kind exec => by
@@ -246,13 +246,13 @@ theorem apply_canon_a2b_timing2_first {s s' : State} (h : coreEquivState s s') {
             | rfl
             | (exact True.intro)
             | exact List.Perm.refl _
-            | exact List.Perm.cons _ (List.Perm.cons _ hcapCtxs)
+            | exact haliases | exact List.Perm.cons _ haliases | exact List.Perm.cons _ (List.Perm.cons _ hcapCtxs)
             | assumption
                   | (apply List.Perm.append <;> first
                 | rfl
                 | (exact True.intro)
                 | exact List.Perm.refl _
-                | exact List.Perm.cons _ (List.Perm.cons _ hcapCtxs)
+                | exact haliases | exact List.Perm.cons _ haliases | exact List.Perm.cons _ (List.Perm.cons _ hcapCtxs)
                 | assumption
                 | (apply List.Perm.map <;> first | assumption | exact List.Perm.of_eq (congrFun hheld _)))
             | ((try simp only [← hword, ← hdom, ← hcells]); apply List.Perm.cons <;> first | rfl | exact List.Perm.refl _ | assumption)
@@ -274,13 +274,13 @@ theorem apply_canon_a2b_timing2_first {s s' : State} (h : coreEquivState s s') {
                 | rfl
                 | (exact True.intro)
                 | exact List.Perm.refl _
-                | exact List.Perm.cons _ (List.Perm.cons _ hcapCtxs)
+                | exact haliases | exact List.Perm.cons _ haliases | exact List.Perm.cons _ (List.Perm.cons _ hcapCtxs)
                 | assumption
                 | (apply List.Perm.append <;> first
                     | rfl
                     | (exact True.intro)
                     | exact List.Perm.refl _
-                    | exact List.Perm.cons _ (List.Perm.cons _ hcapCtxs)
+                    | exact haliases | exact List.Perm.cons _ haliases | exact List.Perm.cons _ (List.Perm.cons _ hcapCtxs)
                     | assumption
                     | (simp only [← hword, ← hcells]; exact List.Perm.refl _))
                 | ((try simp only [← hword, ← hdom, ← hcells]); apply List.Perm.cons <;> first | rfl | exact List.Perm.refl _ | assumption)
@@ -295,7 +295,7 @@ theorem apply_canon_a2b_timing2_second {s s' : State} (h : coreEquivState s s') 
   obtain ⟨hcells, hword, hdurable, hheld, hdom, hstartDom, hended, hstarted, helapsed, harchElapsed, hlocks,
     hlockRank, hacquiredAt, hacquiredDom, hnextTicket, hserving, hticket, hdurRegion, hcreator,
     hspawner, hreceived, hprompted, hasked, haskedBy, hmarked, hevents, hnonces,
-    hkeysUsed, hkeysOnce, hwritten, hdirty, hsecret, hbypass, hsince, hrevoked, hshared, hforced, hshapeLab, hdevPending, hdevCache, hfreshFree, hcapCtxs⟩ := h
+    hkeysUsed, hkeysOnce, hwritten, hdirty, hsecret, hbypass, hsince, hrevoked, hshared, hforced, hshapeLab, hdevPending, hdevCache, hfreshFree, hcapCtxs, haliases⟩ := h
   have hkeeps : ∀ (c : Ctx) (base size : Nat) (label : Label) (kind : Kind) (exec : Bool),
       s.keeps c base size label kind exec = s'.keeps c base size label kind exec :=
     fun c base size label kind exec => by
@@ -320,13 +320,13 @@ theorem apply_canon_a2b_timing2_second {s s' : State} (h : coreEquivState s s') 
             | rfl
             | (exact True.intro)
             | exact List.Perm.refl _
-            | exact List.Perm.cons _ (List.Perm.cons _ hcapCtxs)
+            | exact haliases | exact List.Perm.cons _ haliases | exact List.Perm.cons _ (List.Perm.cons _ hcapCtxs)
             | assumption
                   | (apply List.Perm.append <;> first
                 | rfl
                 | (exact True.intro)
                 | exact List.Perm.refl _
-                | exact List.Perm.cons _ (List.Perm.cons _ hcapCtxs)
+                | exact haliases | exact List.Perm.cons _ haliases | exact List.Perm.cons _ (List.Perm.cons _ hcapCtxs)
                 | assumption
                 | (apply List.Perm.map <;> first | assumption | exact List.Perm.of_eq (congrFun hheld _)))
             | ((try simp only [← hword, ← hdom, ← hcells]); apply List.Perm.cons <;> first | rfl | exact List.Perm.refl _ | assumption)
@@ -348,13 +348,13 @@ theorem apply_canon_a2b_timing2_second {s s' : State} (h : coreEquivState s s') 
                 | rfl
                 | (exact True.intro)
                 | exact List.Perm.refl _
-                | exact List.Perm.cons _ (List.Perm.cons _ hcapCtxs)
+                | exact haliases | exact List.Perm.cons _ haliases | exact List.Perm.cons _ (List.Perm.cons _ hcapCtxs)
                 | assumption
                 | (apply List.Perm.append <;> first
                     | rfl
                     | (exact True.intro)
                     | exact List.Perm.refl _
-                    | exact List.Perm.cons _ (List.Perm.cons _ hcapCtxs)
+                    | exact haliases | exact List.Perm.cons _ haliases | exact List.Perm.cons _ (List.Perm.cons _ hcapCtxs)
                     | assumption
                     | (simp only [← hword, ← hcells]; exact List.Perm.refl _))
                 | ((try simp only [← hword, ← hdom, ← hcells]); apply List.Perm.cons <;> first | rfl | exact List.Perm.refl _ | assumption)
@@ -369,7 +369,7 @@ theorem apply_canon_a2b_rest_first {s s' : State} (h : coreEquivState s s') {t :
   obtain ⟨hcells, hword, hdurable, hheld, hdom, hstartDom, hended, hstarted, helapsed, harchElapsed, hlocks,
     hlockRank, hacquiredAt, hacquiredDom, hnextTicket, hserving, hticket, hdurRegion, hcreator,
     hspawner, hreceived, hprompted, hasked, haskedBy, hmarked, hevents, hnonces,
-    hkeysUsed, hkeysOnce, hwritten, hdirty, hsecret, hbypass, hsince, hrevoked, hshared, hforced, hshapeLab, hdevPending, hdevCache, hfreshFree, hcapCtxs⟩ := h
+    hkeysUsed, hkeysOnce, hwritten, hdirty, hsecret, hbypass, hsince, hrevoked, hshared, hforced, hshapeLab, hdevPending, hdevCache, hfreshFree, hcapCtxs, haliases⟩ := h
   have hkeeps : ∀ (c : Ctx) (base size : Nat) (label : Label) (kind : Kind) (exec : Bool),
       s.keeps c base size label kind exec = s'.keeps c base size label kind exec :=
     fun c base size label kind exec => by
@@ -416,13 +416,13 @@ theorem apply_canon_a2b_rest_first {s s' : State} (h : coreEquivState s s') {t :
             | rfl
             | (exact True.intro)
             | exact List.Perm.refl _
-            | exact List.Perm.cons _ (List.Perm.cons _ hcapCtxs)
+            | exact haliases | exact List.Perm.cons _ haliases | exact List.Perm.cons _ (List.Perm.cons _ hcapCtxs)
             | assumption
                   | (apply List.Perm.append <;> first
                 | rfl
                 | (exact True.intro)
                 | exact List.Perm.refl _
-                | exact List.Perm.cons _ (List.Perm.cons _ hcapCtxs)
+                | exact haliases | exact List.Perm.cons _ haliases | exact List.Perm.cons _ (List.Perm.cons _ hcapCtxs)
                 | assumption
                 | (apply List.Perm.map <;> first | assumption | exact List.Perm.of_eq (congrFun hheld _)))
             | ((try simp only [← hword, ← hdom, ← hcells]); apply List.Perm.cons <;> first | rfl | exact List.Perm.refl _ | assumption)
@@ -444,13 +444,13 @@ theorem apply_canon_a2b_rest_first {s s' : State} (h : coreEquivState s s') {t :
                 | rfl
                 | (exact True.intro)
                 | exact List.Perm.refl _
-                | exact List.Perm.cons _ (List.Perm.cons _ hcapCtxs)
+                | exact haliases | exact List.Perm.cons _ haliases | exact List.Perm.cons _ (List.Perm.cons _ hcapCtxs)
                 | assumption
                 | (apply List.Perm.append <;> first
                     | rfl
                     | (exact True.intro)
                     | exact List.Perm.refl _
-                    | exact List.Perm.cons _ (List.Perm.cons _ hcapCtxs)
+                    | exact haliases | exact List.Perm.cons _ haliases | exact List.Perm.cons _ (List.Perm.cons _ hcapCtxs)
                     | assumption
                     | (simp only [← hword, ← hcells]; exact List.Perm.refl _))
                 | ((try simp only [← hword, ← hdom, ← hcells]); apply List.Perm.cons <;> first | rfl | exact List.Perm.refl _ | assumption)
