@@ -54,6 +54,7 @@ def envIn (low : Bool) (ℓ : Nat) (tr : STrace) : List (Nat × SEv) :=
     | some (_, SEv.crashWarm) => if low then some (i, .crashWarm) else none
     | some (_, SEv.fault a v) => if low then some (i, .fault a v) else none
     | some (_, SEv.glitch k r v) => if low then some (i, .glitch k r v) else none
+    | some (_, SEv.glitchPc k r v npc fl) => if low then some (i, .glitchPc k r v npc fl) else none
     | some (_, SEv.spec k sc _) => if low then some (i, .spec k sc []) else none
     | some (_, SEv.sampled src _) => if low then some (i, .sampled src 0) else none
     | some (_, SEv.undRegRead k r _) => if low then some (i, .undRegRead k r 0) else none

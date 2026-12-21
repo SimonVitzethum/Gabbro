@@ -35,6 +35,7 @@ def Ev.noiseOf : Ev → Option Ev
   | .noise cell w => some (.noise cell w)
   | .spec c _ n _ _ sc ds => some (.spec c 0 n 0 0 sc ds)
   | .glitch c _ r v h => some (.glitch c 0 r v h)
+  | .glitchPc c _ r v h npc => some (.glitchPc c 0 r v h npc)
   | _ => none
 
 /-- The state of the timing cell `cell` before event `j`: what the last touch, transient run or touch of the
@@ -60,6 +61,7 @@ def Execution.elapsedWith (x : Execution) (f : Nat → Nat) (dm j : Nat) : Nat :
 def Ev.hasTick : Ev → Bool
   | .tick .. => true
   | .recv .. | .crash | .crashWarm | .fault .. | .noise .. | .writeBack .. | .spec .. | .touch .. | .glitch ..
+      | .glitchPc ..
       | .clockJump .. |
       .resetDev .. => false
   | _ => true
