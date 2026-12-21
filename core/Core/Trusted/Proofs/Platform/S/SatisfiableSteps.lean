@@ -23,7 +23,7 @@ theorem shb_lt {tr : STrace} {img : SImage} {a b : Nat} (h : SHb tr img a b) : a
 def witThread : Thread where
   rip := 0
   reg := fun q => if q = .rax then 5 else if q = .rdi then 2 ^ 32 else if q = .rsi then 4096 else 0
-  flags := ⟨false, false, false, false, false, false, false⟩
+  flags := ⟨false, false, false, false, false, false⟩
   buf := []
   done := false
   entry := 0
@@ -472,7 +472,7 @@ theorem fork_erfuellbar :
 
 theorem glitchPc_erfuellbar :
     ∃ hw t, SStep (fun _ => none) genericOs hw (witState 0)
-      (.glitchPc 0 .rax 0 0 ⟨false, false, false, false, false, false, false⟩) t :=
+      (.glitchPc 0 .rax 0 0 ⟨false, false, false, false, false, false⟩) t :=
   ⟨{ shwZero with cpuFaults := true }, _, SStep.glitchPc (Or.inl rfl) (by omega) (by omega) rfl rfl rfl
     List.not_mem_nil⟩
 

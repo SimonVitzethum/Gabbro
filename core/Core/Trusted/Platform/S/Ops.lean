@@ -118,6 +118,25 @@ def SInstr.succs (rip : Nat) : SInstr → List Nat
   | .syscall => []
   | _ => [rip + 1]
 
+/-- The successors closure on S counts (unlike `SInstr.succs` for joins, where a system call may end
+    the path): jump and conditional targets, fall-through, and the return after a system call. -/
+def SInstr.succsClosed (rip : Nat) : SInstr → List Nat
+  | .jmp t => [t]
+  | .jcc _ t => [t, rip + 1]
+  | _ => [rip + 1]
+
+/-- A code table is closed on S, as `Code.Closed` on A: every present instruction is encodable, and
+    every successor it may continue at (jump or conditional target, fall-through, the return after a
+    system call) holds an encodable code word. Running past the code end traps on S (`SStep.udTrap`)
+    where a real CPU decodes the following bytes; the goal requires closure of every accepted
+    program's S image (not a premise). Spawn entries are chosen at run time (`OsOk.spawns`): a spawn
+    to an address without code reaches `udTrap`, which `MemSafe` forbids, so no accepted program's
+    real run executes bytes outside the image, even where closure does not name the entry. -/
+def codeClosed (code : Nat → Option SInstr) : Prop :=
+  ∀ pc i, code pc = some i → i.encodable = true ∧
+    ∀ t ∈ i.succsClosed pc, ∃ j, code t = some j ∧ j.encodable = true
+
+
 /-- Every way on from address `rip` in the code comes to address `j` before it ends (as A's `AllReach`). -/
 inductive SAllReach (code : Nat → Option SInstr) (j : Nat) : Nat → Prop where
   | here : SAllReach code j j

@@ -26,7 +26,7 @@ theorem DeclsWellFormed_erfuellbar : ∃ text, DeclsWellFormed text ∧
     ⟨1048576, by omega⟩, by omega, by omega⟩
   · refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_,
       ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_,
-      ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+      ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
     · intro d hd
       rw [hdecls] at hd
       simp only [List.mem_singleton, Option.some.injEq] at hd
@@ -53,6 +53,7 @@ theorem DeclsWellFormed_erfuellbar : ∃ text, DeclsWellFormed text ∧
     · intro i h; cases hmem h
     · intro n i h; cases hmem h
     · intro i j h; cases hmem h
+    · intro i h _; cases hmem h
     · intro c n h; cases hmem h
     · intro d n h; cases hmem h
     · intro l n h; cases hmem h

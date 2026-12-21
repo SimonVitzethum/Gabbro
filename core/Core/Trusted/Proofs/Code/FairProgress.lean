@@ -74,7 +74,10 @@ theorem waits_reachesBy {code : Code} {decl : Decl} {hw : Hw} {st : Nat → CSys
     never lets the outside act, and it neither faults nor crashes, so the leg's premises hold there. -/
 theorem progress_possible {code : Code} {decl : Decl} {hw : Hw} {u₀ s : CSys} {dev : Ctx → Bool}
     (hprog : ∀ state label, IsInfRun code decl hw u₀ state label → FairRun code decl hw state label →
-      (∃ N, ∀ m, N ≤ m → (∀ l v, label m ≠ some (.env (.fault l v))) ∧ (∀ c pc r v cap, label m ≠ some (.glitch c pc r v cap)) ∧ label m ≠ some (.env .crash) ∧ label m ≠ some (.env .crashWarm)) →
+      (∃ N, ∀ m, N ≤ m → (∀ l v, label m ≠ some (.env (.fault l v))) ∧
+        (∀ c pc r v cap, label m ≠ some (.glitch c pc r v cap)) ∧
+        (∀ c pc r v cap npc, label m ≠ some (.glitchPc c pc r v cap npc)) ∧
+        label m ≠ some (.env .crash) ∧ label m ≠ some (.env .crashWarm)) →
       ∀ n c, (state n).ref.started c = true → decl.outside c = false → dev c = false → (state n).ref.ended c = false →
         ∃ m, n ≤ m ∧ (AdvancesAt code dev decl.outside state label m c ∨
           (state m).ref.ended c = true ∨ ∃ t, n ≤ t ∧ t ≤ m ∧ (label t = some (.env .crash) ∨ label t = some (.env .crashWarm))))
@@ -133,12 +136,14 @@ theorem progress_possible {code : Code} {decl : Decl} {hw : Hw} {u₀ s : CSys} 
       exact hl
   have hsk : state k = s := by rw [hstate_ge k (Nat.le_refl k), Nat.sub_self]; exact hst0
   have hfin : ∃ N, ∀ m, N ≤ m → (∀ l v, label m ≠ some (.env (.fault l v))) ∧
-      (∀ c pc r v cap, label m ≠ some (.glitch c pc r v cap)) ∧ label m ≠ some (.env .crash) ∧
-        label m ≠ some (.env .crashWarm) := by
+      (∀ c pc r v cap, label m ≠ some (.glitch c pc r v cap)) ∧
+      (∀ c pc r v cap npc, label m ≠ some (.glitchPc c pc r v cap npc)) ∧
+      label m ≠ some (.env .crash) ∧ label m ≠ some (.env .crashWarm) := by
     refine ⟨k, fun m hm => ?_⟩
     rw [hlabel_ge m hm]
     rcases hkind (m - k) with hn | ⟨_, _, _, _, _, _, _, hn⟩ | ⟨_, hn⟩ <;> rw [hn] <;>
-      exact ⟨fun _ _ h => (by cases h), fun _ _ _ _ _ h => (by cases h), fun h => (by cases h), fun h => (by cases h)⟩
+      exact ⟨fun _ _ h => (by cases h), fun _ _ _ _ _ h => (by cases h),
+        fun _ _ _ _ _ _ h => (by cases h), fun h => (by cases h), fun h => (by cases h)⟩
   obtain ⟨m, hkm, hadv⟩ := hprog state label hinf hfair' hfin k c (by rw [hsk]; exact hst) ho hd
     (by rw [hsk]; exact hen)
   obtain ⟨es0, hr0⟩ := waits_reachesBy (m - k) 0 (fun i _ _ => hrun i)
@@ -177,7 +182,7 @@ theorem goal_progress_possible {M : CodeModel} (hg : GabbroGoal M) {p : String} 
     (hd : deviceCtx p c = false) (hen : s.ref.ended c = false) :
     ∃ es t, ReachesBy (M.step p h) s es t ∧ ((∃ r v d cell w rd, some (CEv.act c r v d cell w rd) ∈ es) ∨
       Waiting (M.code p) (deviceCtx p) t c ∨ t.ref.ended c = true) :=
-  have hprog := hg.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
+  have hprog := hg.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
   progress_possible (dev := deviceCtx p) (fun state label hi hf hfin => hprog p h hacc hrows hcpu state label hi hf hfin) hreach c hst ho hd hen
 
 end Gabbro.Core.Goal

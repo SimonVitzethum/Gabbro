@@ -42,7 +42,7 @@ theorem pin26Ds_rows : rowsOfText (printDeclText pin26Ds) =
 
 theorem pin26Ds_mem : ∀ d ∈ pin26Ds, d = .row 3 ∨ d = .row 5 ∨ d = .row 7 ∨ d = .row 12 ∨
     d = .row 15 ∨ d = .row 18 ∨ d = .row 19 ∨ d = .row 24 ∨ d = .row 25 ∨ d = .row 26 ∨
-    d = .row 27 ∨ d = .row 31 ∨ d = .label 0 1 ∨ d = .os 1 := by
+    d = .row 27 ∨ d = .row 31 ∨ d = .label 0 1 ∨ d = .os 1 ∨ d = .budget 0 10 := by
   intro d hd
   simp only [pin26Ds, List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hd
   rcases hd with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
@@ -95,6 +95,18 @@ theorem row26Pin_erfuellbar : ∃ (M : CodeModel) (p : String),
       show ((declLines (printDeclText pin26Ds)).filterMap (fun d => match d with
           | .device dv c ps => some (dv, c, (paramsOf ps).normalize) | _ => none)).foldl
         (fun acc x => if acc.any (fun y => y.2.1 == x.2.1) then acc else acc ++ [x]) [] = []
+      rw [pin26Ds_declLines]
+      rfl)
+    (by
+      intro c
+      show (declLines (printDeclText pin26Ds)).foldl (fun o d => match d with
+        | .budget d' m => if d' = c then some m else o | _ => o) none = none
+      rw [pin26Ds_declLines]
+      rfl)
+    (by
+      intro l
+      show (declLines (printDeclText pin26Ds)).foldl (fun o d => match d with
+        | .holdLimit l' m => if l' = l then some m else o | _ => o) none = none
       rw [pin26Ds_declLines]
       rfl)
     (by
@@ -154,7 +166,7 @@ theorem pin27Ds_rows : rowsOfText (printDeclText pin27Ds) =
 
 theorem pin27Ds_mem : ∀ d ∈ pin27Ds, d = .row 3 ∨ d = .row 5 ∨ d = .row 7 ∨ d = .row 12 ∨
     d = .row 15 ∨ d = .row 18 ∨ d = .row 19 ∨ d = .row 24 ∨ d = .row 25 ∨ d = .row 26 ∨
-    d = .row 27 ∨ d = .row 31 ∨ d = .label 0 1 ∨ d = .os 1 := by
+    d = .row 27 ∨ d = .row 31 ∨ d = .label 0 1 ∨ d = .os 1 ∨ d = .budget 0 10 := by
   intro d hd
   simp only [pin27Ds, List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hd
   rcases hd with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
@@ -207,6 +219,18 @@ theorem row27Pin_erfuellbar : ∃ (M : CodeModel) (p : String),
       show ((declLines (printDeclText pin27Ds)).filterMap (fun d => match d with
           | .device dv c ps => some (dv, c, (paramsOf ps).normalize) | _ => none)).foldl
         (fun acc x => if acc.any (fun y => y.2.1 == x.2.1) then acc else acc ++ [x]) [] = []
+      rw [pin27Ds_declLines]
+      rfl)
+    (by
+      intro c
+      show (declLines (printDeclText pin27Ds)).foldl (fun o d => match d with
+        | .budget d' m => if d' = c then some m else o | _ => o) none = none
+      rw [pin27Ds_declLines]
+      rfl)
+    (by
+      intro l
+      show (declLines (printDeclText pin27Ds)).foldl (fun o d => match d with
+        | .holdLimit l' m => if l' = l then some m else o | _ => o) none = none
       rw [pin27Ds_declLines]
       rfl)
     (by

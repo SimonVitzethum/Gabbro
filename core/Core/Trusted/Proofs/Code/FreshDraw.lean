@@ -234,6 +234,7 @@ theorem drawS_none_of {img : S.SImage} (h : ∀ q, img.decl.random q = []) (ch :
       | undFlagsSet k v => rfl
       | aliasPage virt phys size => rfl
       | physObsCF k rip nxt => rfl
+      | intr k => rfl
       | hwFlip k v => rfl
       | fork => rfl
       | glitchPc k r v npc fl => rfl

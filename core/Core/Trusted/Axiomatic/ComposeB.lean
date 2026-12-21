@@ -216,7 +216,8 @@ def SystemKeptB (E : Nat → Execution → Prop) (codes : Nat → Code) (decls :
         (∀ k, k < n → (xs k).Extends (ys k)) ∧
         (∀ k i j, dlv k i j = true → dlv' k i j = true) ∧
         (∀ k i, k < n → (xs k).size ≤ i → (∀ l v, (ys k).event i ≠ some (.fault l v)) ∧
-          ∀ c pc r v h, (ys k).event i ≠ some (.glitch c pc r v h)) ∧
+          (∀ c pc r v h, (ys k).event i ≠ some (.glitch c pc r v h)) ∧
+          (∀ c pc r v h npc, (ys k).event i ≠ some (.glitchPc c pc r v h npc))) ∧
         ∃ p ∈ g, ∃ i, (xs p.1).size ≤ i ∧ (ys p.1).AdvancesIn (decls p.1).outside p.2 i)) ∧
   (∀ xs dlv, SysExecB E (fun k q => (decls k).qlabel q) (fun k => (hws k).authenticLink) n w xs dlv →
     ∀ k i j c m ch r a x, dlv k i j = true →

@@ -37,7 +37,7 @@ theorem transient_movRI_erfuellbar : ∃ s s' obs,
       (samp := (SState.start genericOs).sampleOf shwZero 0) (start := (SState.start genericOs).starts)
       (t := Thread.start genericOs.startRegs genericOs.startFlags) (m := (SState.start genericOs).mem)
       (i := .movRI .rax 5) rfl (by simp only [SInstr.encodable, decide_eq_true_eq]; exact Nat.le_of_ble_eq_true rfl)
-      (fun h => by cases h) (fun h => by cases h) (fun d k a h => by cases h)
+      (fun h => by cases h) (fun h => by cases h)
       (Exec.movRI .rax 5) (Transient.stop _ _))
   · simp only [SInstr.encodable, decide_eq_true_eq]
     exact Nat.le_of_ble_eq_true rfl
@@ -167,7 +167,8 @@ theorem mapped_erfuellbar : ∃ t, t.reg .rax = 5 ∧
     (callState genericOs shwZero (SState.start genericOs) 0 t (2 ^ 32) []).mem 0 = 9 ∧
     ((callState genericOs shwZero (SState.start genericOs) 0 t (2 ^ 32) []).threads 0).map Thread.buf =
       some [] := by
-  refine ⟨{ (((Thread.start (fun _ => 0) ⟨false, false, false, false, false, false, false⟩).set .rax 5).set .rdi (2 ^ 32)).set .rsi
+  refine ⟨{ (((Thread.start (fun _ => 0)
+      ⟨false, false, false, false, false, false⟩).set .rax 5).set .rdi (2 ^ 32)).set .rsi
       4096 with buf := [⟨0, [9]⟩, ⟨2 ^ 32, [7]⟩] }, ?_, ?_, ?_, ?_, ?_⟩
   · rfl
   · rfl
