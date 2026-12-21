@@ -33,7 +33,7 @@ theorem memTrap_refuter_erfuellbar :
   set M : CodeModel := sDummy [(.load .rax ⟨.rax, 0⟩, none)] with hM
   have hbad : badAddr (SState.start genericOs)
       ((Thread.start genericOs.startRegs genericOs.startFlags).addr ⟨.rax, 0⟩) :=
-    Or.inr fun ⟨b, len, hb, -, -⟩ => List.not_mem_nil hb
+    Or.inr fun ⟨b, len, hb, hle, hlt⟩ => List.not_mem_nil hb
   have hstep : SStep (M.simage "").code genericOs shwZero (SState.start genericOs) (.trap 0)
       (let dm := drainAll 0 (Thread.start genericOs.startRegs genericOs.startFlags).buf
         (SState.start genericOs).mem (SState.start genericOs).stale

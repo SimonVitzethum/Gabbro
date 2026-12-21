@@ -229,7 +229,7 @@ theorem memTrap_erfuellbar : ∃ s s', SStep (fun _ => some (.load .rax { base :
       t.flags = cmpFlags 0 0 := by
   have hbad : badAddr (SState.start genericOs)
       ((Thread.start genericOs.startRegs genericOs.startFlags).addr ({ base := .rax, disp := 0 } : Mem)) :=
-    Or.inr fun ⟨b, len, hb, -, -⟩ => List.not_mem_nil hb
+    Or.inr fun ⟨b, len, hb, hle, hlt⟩ => List.not_mem_nil hb
   refine ⟨SState.start genericOs, _, SStep.memTrap rfl rfl rfl rfl (Or.inl ⟨.rax, rfl⟩) hbad
     List.not_mem_nil, ?_⟩
   intro j t hj
