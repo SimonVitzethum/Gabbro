@@ -11,31 +11,29 @@ namespace Gabbro.Core.IdealRun
 
 open Gabbro.Core.S
 
-local macro "equivS_fields" hthr:term hmem:term hdur:term hstart:term hquot:term
-    hflush:term hmapped:term hoffer:term hhist:term hstopping:term hstale:term :
-    tactic =>
+local macro "equivS_fields" : tactic =>
   `(tactic| refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;>
         first
-          | rfl | exact ($hthr).symm
-          | exact ($hmem).symm | exact ($hdur).symm
-          | exact ($hstart).symm | exact ($hquot).symm
-          | exact ($hflush).symm | exact ($hmapped).symm
-          | exact ($hoffer).symm | exact ($hhist).symm | exact ($hstopping).symm | exact ($hstale).symm
-          | (funext j; rw [$hthr] <;> rfl)
+          | rfl | exact hthr.symm
+          | exact hmem.symm | exact hdur.symm
+          | exact hstart.symm | exact hquot.symm
+          | exact hflush.symm | exact hmapped.symm
+          | exact hoffer.symm | exact hhist.symm | exact hstopping.symm | exact hstale.symm
+          | (funext j; rw [hthr] <;> rfl)
           | (funext x; dsimp only [] <;> split <;> first
-              | rfl | exact congrFun ($hmem).symm x | exact congrFun ($hdur).symm x)
-          | (rw [$hmem] <;> rfl)
-          | (rw [$hstart] <;> rfl)
-          | (rw [$hflush] <;> rfl)
-          | (rw [$hdur] <;> rfl)
-          | (dsimp only [] <;> split <;> dsimp only [] <;> simp only [$hmem] <;> first
-              | rfl | exact ($hquot).symm | exact ($hstale).symm | exact ($hstale).symm.map _
-              | exact List.Perm.append (List.Perm.refl _) ($hstale).symm)
-          | (simp only [$hmem]; exact List.Perm.cons _ ($hstale).symm)
-          | (simp only [$hmem]; exact List.Perm.append (List.Perm.refl _) ($hstale).symm)
-          | exact (drainAll_congr _ ($hmem).symm ($hstale).symm).1 | exact (drainAll_congr _ ($hmem).symm ($hstale).symm).2
-          | (cases hq : lastQuot _ <;> simp only [Option.getD] <;> first | rfl | exact ($hquot).symm)
-          | exact ($hstale).symm.map _)
+              | rfl | exact congrFun hmem.symm x | exact congrFun hdur.symm x)
+          | (rw [hmem] <;> rfl)
+          | (rw [hstart] <;> rfl)
+          | (rw [hflush] <;> rfl)
+          | (rw [hdur] <;> rfl)
+          | (dsimp only [] <;> split <;> dsimp only [] <;> simp only [hmem] <;> first
+              | rfl | exact hquot.symm | exact hstale.symm | exact hstale.symm.map _
+              | exact List.Perm.append (List.Perm.refl _) hstale.symm)
+          | (simp only [hmem]; exact List.Perm.cons _ hstale.symm)
+          | (simp only [hmem]; exact List.Perm.append (List.Perm.refl _) hstale.symm)
+          | exact (drainAll_congr _ hmem.symm hstale.symm).1 | exact (drainAll_congr _ hmem.symm hstale.symm).2
+          | (cases hq : lastQuot _ <;> simp only [Option.getD] <;> first | rfl | exact hquot.symm)
+          | exact hstale.symm.map _)
 
 /-- A step from `a` has a transported step from any equivalent `b`: the event is the renumbered
     `transportSEvS a b e`, and the successors are equivalent. -/
@@ -76,7 +74,7 @@ theorem sstep_transport {img : SImage} {os : Os} {hw : SHw} {a b : SState} (h : 
             | exact List.Perm.append (List.Perm.refl _) hstale.symm
   | drain hk hbuf =>
       refine ⟨_, _, rfl, SStep.drain (by rw [← congrFun hthr _]; exact hk) hbuf, ?_⟩
-      · equivS_fields hthr hmem hdur hstart hquot hflush hmapped hoffer hhist hstopping hstale
+      · equivS_fields
   | call hk hdone hcode hstops hspawn hbuflim hblocks hrbound hbytes hanswer hstopn =>
       refine ⟨_, _, rfl, SStep.call (by rw [← congrFun hthr _]; exact hk) hdone hcode hstops
         (fun hs => ⟨(hspawn hs).1, fun j hj1 hj2 => (hspawn hs).2 j
@@ -88,10 +86,10 @@ theorem sstep_transport {img : SImage} {os : Os} {hw : SHw} {a b : SState} (h : 
   | flush hk hdone hblocked hcode henc hstopn =>
       refine ⟨_, _, rfl, SStep.flush (by rw [← congrFun hthr _]; exact hk) hdone hblocked hcode henc
         (by rwa [hstopping] at hstopn), ?_⟩
-      · equivS_fields hthr hmem hdur hstart hquot hflush hmapped hoffer hhist hstopping hstale
+      · equivS_fields
   | evict =>
       refine ⟨_, _, rfl, SStep.evict, ?_⟩
-      · equivS_fields hthr hmem hdur hstart hquot hflush hmapped hoffer hhist hstopping hstale
+      · equivS_fields
   | evictTorn hgate =>
       refine ⟨_, _, rfl, SStep.evictTorn hgate, hthr.symm, hmem.symm, ?_, hstart.symm, hquot.symm,
         hflush.symm, hmapped.symm, hoffer.symm, hhist.symm, hstopping.symm, hstale.symm⟩
@@ -102,17 +100,17 @@ theorem sstep_transport {img : SImage} {os : Os} {hw : SHw} {a b : SState} (h : 
       · exact congrFun hdur.symm x
   | crash hcrashes =>
       refine ⟨_, _, rfl, SStep.crash hcrashes, ?_⟩
-      · equivS_fields hthr hmem hdur hstart hquot hflush hmapped hoffer hhist hstopping hstale
+      · equivS_fields
   | crashWarm hprem =>
       refine ⟨_, _, rfl, SStep.crashWarm hprem, ?_⟩
-      · equivS_fields hthr hmem hdur hstart hquot hflush hmapped hoffer hhist hstopping hstale
+      · equivS_fields
   | fault hfaults hv =>
       refine ⟨_, _, rfl, SStep.fault hfaults hv, ?_⟩
-      · equivS_fields hthr hmem hdur hstart hquot hflush hmapped hoffer hhist hstopping hstale
+      · equivS_fields
   | glitch hgl hv hk hdone hblocked hstopn =>
       refine ⟨_, _, rfl, SStep.glitch hgl hv (by rw [← congrFun hthr _]; exact hk) hdone hblocked
         (by rwa [hstopping] at hstopn), ?_⟩
-      · equivS_fields hthr hmem hdur hstart hquot hflush hmapped hoffer hhist hstopping hstale
+      · equivS_fields
   | spec hk hdone hblocked htrans hstopn =>
       refine ⟨_, _, rfl, SStep.spec (by rw [← congrFun hthr _]; exact hk) hdone hblocked
         (match htrans with
@@ -120,10 +118,10 @@ theorem sstep_transport {img : SImage} {os : Os} {hw : SHw} {a b : SState} (h : 
           | Or.inr ⟨hs1, htransp⟩ => Or.inr ⟨hs1,
               transient_transportS (hw := { hw with sampling := true, specBarrier := false, specFollowsCode := false, doit := false }) h (hmem ▸ htransp)⟩)
         (by rwa [hstopping] at hstopn), ?_⟩
-      · equivS_fields hthr hmem hdur hstart hquot hflush hmapped hoffer hhist hstopping hstale
+      · equivS_fields
   | outside hv =>
       refine ⟨_, _, rfl, SStep.outside hv, ?_⟩
-      · equivS_fields hthr hmem hdur hstart hquot hflush hmapped hoffer hhist hstopping hstale
+      · equivS_fields
   | outsideRead =>
       refine ⟨_, _, rfl, ?_, equivS_symm h⟩
       simp only [transportSEvS]
@@ -176,14 +174,14 @@ theorem sstep_transport {img : SImage} {os : Os} {hw : SHw} {a b : SState} (h : 
   | trap hk hdone hblocked hcode hnotdiv hstopn =>
       refine ⟨_, _, rfl, SStep.trap (by rw [← congrFun hthr _]; exact hk) hdone hblocked hcode hnotdiv
         (by rwa [hstopping] at hstopn), ?_⟩
-      · equivS_fields hthr hmem hdur hstart hquot hflush hmapped hoffer hhist hstopping hstale
+      · equivS_fields
   | udTrap hk hdone hblocked hfetch hstopn =>
       refine ⟨_, _, rfl, SStep.udTrap (by rw [← congrFun hthr _]; exact hk) hdone hblocked hfetch
         (by rwa [hstopping] at hstopn), ?_⟩
-      · equivS_fields hthr hmem hdur hstart hquot hflush hmapped hoffer hhist hstopping hstale
+      · equivS_fields
   | flushDone hmem2 =>
       refine ⟨_, _, rfl, SStep.flushDone (by rwa [hflush] at hmem2), ?_⟩
-      · equivS_fields hthr hmem hdur hstart hquot hflush hmapped hoffer hhist hstopping hstale
+      · equivS_fields
   | flushTorn hgate hmem2 =>
       refine ⟨_, _, rfl, SStep.flushTorn hgate (by rwa [hflush] at hmem2), hthr.symm, hmem.symm, ?_,
         hstart.symm, hquot.symm, ?_, hmapped.symm, hoffer.symm, hhist.symm, hstopping.symm, hstale.symm⟩
@@ -196,11 +194,11 @@ theorem sstep_transport {img : SImage} {os : Os} {hw : SHw} {a b : SState} (h : 
   | wait hk hdone hcode hblocks hblocked hstopn =>
       refine ⟨_, _, rfl, SStep.wait (by rw [← congrFun hthr _]; exact hk) hdone hcode hblocks hblocked
         (by rwa [hstopping] at hstopn), ?_⟩
-      · equivS_fields hthr hmem hdur hstart hquot hflush hmapped hoffer hhist hstopping hstale
+      · equivS_fields
   | splitTrap hk hdone hblocked henc hdet hcodeor hgt hstopn =>
       refine ⟨_, _, rfl, SStep.splitTrap (by rw [← congrFun hthr _]; exact hk) hdone hblocked henc
         hdet hcodeor hgt (by rwa [hstopping] at hstopn), ?_⟩
-      · equivS_fields hthr hmem hdur hstart hquot hflush hmapped hoffer hhist hstopping hstale
+      · equivS_fields
 
   | outsideOffer hk hdone hcode hblocks hstopn =>
       refine ⟨_, _, rfl, SStep.outsideOffer (by rw [← congrFun hthr _]; exact hk) hdone hcode hblocks
