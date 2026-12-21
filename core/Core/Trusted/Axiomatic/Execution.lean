@@ -41,7 +41,8 @@ def newestDevWriteAt (event : Nat → Option Ev) (l w u : Nat) (h : Handle) (e :
   (∀ w' h' e', w < w' → w' < u → event w' = some (.devWrite h' e') →
     e'.kind.writes = true → e'.loc ≠ l) ∧
   (∀ k, w < k → k < u → event k ≠ some (.drainDev l)) ∧
-  ∀ k, w < k → k < u → event k ≠ some .crash ∧ ∀ d, event k ≠ some (.resetDev d)
+  (∀ k, w < k → k < u → event k ≠ some .crash) ∧
+  (∀ k, w < k → k < u → ∀ d, event k ≠ some (.resetDev d))
 /-- Synchronises-with, as A's `stepSync` with B differences: releasing-write→acquiring-read same word
     without A's blocker/non-write condition (B currency is `ReadsFromReal` + coherence); `handoff`; spawn
     before every later non-hardware event of the new context; end→join; context events→forced exit→join;
