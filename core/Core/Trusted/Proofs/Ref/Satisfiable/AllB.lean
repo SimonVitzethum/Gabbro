@@ -313,6 +313,79 @@ theorem not_noDownFlow_freshSend {dom : Ctx → Domain} {via : Cap} {ev : Event}
   change (0 : Nat) = 2 ^ 64 at h2
   omega
 
+/-- The landed-drain run: an allocation, a device write through its handle, and a landed drain
+    of that write. -/
+def drainToRun : Run :=
+  [.alloc 0 0 1 0 .data 0 0 secretLayout false 0,
+   .devWrite 0 ⟨0, 0, true⟩ ⟨0, .write, 0, .rlx, 0, none, 1, 0, 0⟩,
+   .drainDevTo 0 ⟨0, 0, true⟩ ⟨0, .write, 0, .rlx, 0, none, 1, 0, 0⟩ 0]
+
+theorem drainToRun_requiredOrdered : RequiredOrdered drainToRun := by
+  intro i c p hi
+  have hlt : i < 3 := (List.getElem?_eq_some_iff.mp hi).1
+  interval_cases i <;> cases hi
+
+theorem drainToRun_leakFree : LeakFree (State.empty fun _ => 0) drainToRun := by
+  unfold LeakFree drainToRun
+  exact allSteps_step True.intro (allSteps_step True.intro (allSteps_step True.intro (allSteps_done _)))
+
+theorem drainToRun_memorySafe : MemorySafe (State.empty fun _ => 0) drainToRun := by
+  have hres : ∀ snap : Snap, .restore snap ∉ drainToRun := fun snap hmem => by
+    simp only [drainToRun, List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false,
+      reduceCtorEq] at hmem
+  unfold MemorySafe drainToRun
+  exact allSteps_step ⟨fun _ _ h => (by cases h), fun _ h => (by cases h), fun h => (by cases h), by omega,
+      by show (0 : Nat) + 1 ≤ 2 ^ 64; omega,
+      fun off ty w _ hl => ⟨secretLayout_pos off ty w hl, secretLayout_fits off ty w hl⟩,
+      fun _ _ hd => (by first | cases hd | (rw [durRegion_after _ _ hres] at hd; cases hd))⟩
+    (allSteps_step ⟨rfl, ⟨List.Mem.head _, _, rfl, rfl, rfl⟩, by show (0 : Nat) < 2 ^ 64; omega,
+      _, rfl, Nat.le_refl _, Nat.lt_succ_self _, rfl, rfl, rfl, Nat.le_refl 1,
+      fun vp ps sz hm => by cases hm⟩
+    (allSteps_step ⟨List.Mem.head _, by show (0 : Nat) < 2 ^ 64; omega,
+      ⟨List.Mem.head _, _, rfl, rfl, rfl⟩, rfl, _, rfl, Nat.le_refl _, Nat.lt_succ_self _, rfl, rfl,
+      Nat.le_refl 1, fun vp ps sz hm => by cases hm⟩
+    (allSteps_done _)))
+
+theorem drainToRun_faithful : Faithful (State.empty fun _ => 0) drainToRun := by
+  unfold Faithful drainToRun
+  exact allSteps_step True.intro (allSteps_step ⟨rfl, rfl⟩
+    (allSteps_step True.intro (allSteps_done _)))
+
+/-- The landed-drain run keeps every guarantee of A. -/
+theorem drainToRun_erfuellbar : ABundle trivialDecl hwZero (State.empty fun _ => 0) drainToRun := by
+  have hctx : ∀ r ∈ drainToRun, r.ctx = 0 := oneCtx_of_all rfl
+  have hcrypto : CryptoHygienic (State.empty fun _ => 0) drainToRun := by
+    refine ⟨?_, ?_, ?_, ?_⟩
+    · repeat' (first | exact allSteps_done _ | refine allSteps_step ?_ ?_)
+      all_goals exact True.intro
+    · intro i j _ _ dest _ _ ev _ _ hi
+      have hlt : i < 3 := (List.getElem?_eq_some_iff.mp hi).1
+      interval_cases i <;> cases hi
+    · intro i j _ _ dest _ a b _ hi
+      have hlt : i < 3 := (List.getElem?_eq_some_iff.mp hi).1
+      interval_cases i <;> cases hi
+    · intro i j _ _ dest _ via hi
+      have hlt : i < 3 := (List.getElem?_eq_some_iff.mp hi).1
+      interval_cases i <;> cases hi
+  refine ⟨⟨drainToRun_memorySafe, ?_, drainToRun_leakFree, ?_, hcrypto, ?_, ?_, ?_, ?_, ?_,
+      raceFree_of_oneCtx hctx (noDrain_of_all rfl), budgetsMet_none, ⟨?_, drainToRun_requiredOrdered⟩, ?_,
+      crashImages_of_noCrash (noCrash_of_all rfl), ?_, boundsMet_trivial, fun _ => drainToRun_faithful, ?_⟩,
+    ⟨disjointRun_of_small rfl (fun _ _ h => by cases h), lockExclusive_of_noAcquire (noAcquire_of_all rfl),
+      typedRun_of_memorySafe drainToRun_memorySafe
+        (by intro snap hmem; simp only [drainToRun, List.mem_cons, List.mem_singleton, List.not_mem_nil,
+          or_false, reduceCtorEq] at hmem), ?_, ?_, ?_, ?_, ?_⟩, ?_, protocolsKept_none, ?_⟩
+  all_goals (repeat' (first | exact allSteps_done _ | refine allSteps_step ?_ ?_))
+  all_goals first
+    | exact True.intro
+    | rfl
+    | exact ⟨rfl, List.Mem.head _⟩
+    | exact List.Mem.head _
+    | exact Or.inr rfl
+    | exact Nat.zero_le _
+    | (intro _ h; cases h; done)
+    | (intro h; cases h; done)
+    | (dsimp only [noDownFlowAt]; intro _; show (0 : Nat) &&& _ = 0; simp)
+
 /-- Every kind of step of A except the steps of rows 24–27 and 29 (`hwFlip`, `fork`), each of
     which breaks a guarantee of A by design, is taken in a list of steps that keeps every
     guarantee of A: the guarantees, as predicates on step lists, are consistent with each other
@@ -390,5 +463,6 @@ theorem aBundle_erfuellbar (r : Step)
   · exact absurd rfl (hr9 _ _)
   · exact absurd rfl (hr10 _)
   · exact covers miscRun_erfuellbar (i := 19) rfl rfl rfl rfl rfl rfl
+  · exact covers drainToRun_erfuellbar (i := 2) rfl rfl rfl rfl rfl rfl
 
 end Gabbro.Core.Ref
