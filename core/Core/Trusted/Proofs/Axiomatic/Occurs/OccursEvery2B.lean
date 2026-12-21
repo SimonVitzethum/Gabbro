@@ -84,11 +84,11 @@ theorem xUndRR_consistent : Consistent xUndRR (some 0) (fun _ => none) (fun _ =>
     (fun h => by cases h) rfl rfl rfl rfl rfl
 
 /-- The one-event run of a page aliasing (row 25). -/
-def xAliasP : Execution := Execution.ofList [.aliasPage 0 0 0] (fun _ => 0)
+def xAliasP : Execution := Execution.ofList [.aliasPage 0 1 1] (fun _ => 0)
 
-theorem xAliasP_cases : ∀ i (e : Ev), xAliasP.event i = some e → i = 0 ∧ e = .aliasPage 0 0 0 := by
+theorem xAliasP_cases : ∀ i (e : Ev), xAliasP.event i = some e → i = 0 ∧ e = .aliasPage 0 1 1 := by
   intro i e h
-  have h' : ([.aliasPage 0 0 0] : List Ev)[i]? = some e := h
+  have h' : ([.aliasPage 0 1 1] : List Ev)[i]? = some e := h
   have hlt : i < 1 := (List.getElem?_eq_some_iff.mp h').1
   have hi0 : i = 0 := by omega
   subst hi0

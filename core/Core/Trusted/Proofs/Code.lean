@@ -145,8 +145,8 @@ theorem Exec.allocS_lab_status_zero {hw : Hw} {s : State} {c : Ctx} {l l' : Ctl}
   simp only [Ctl.set, upd, hctl, hlab, hshape, joinLabel, if_true]
   rfl
 
-/-- The undeclared register-read step is inhabited: hardware without row 24, a started
-    context, the register's own value. -/
+/-- The undeclared register-read step is inhabited: hardware without row 24, the
+    register's own value. -/
 theorem CStep.undRegRead_erfuellbar (code : Code) (decl : Decl) :
     ∃ (hw : Hw) (u : CSys) (c : Ctx) (r : Reg) (v : Nat),
       hw.noUndeclaredAccess = false ∧ v < 2 ^ 64 ∧ v = (u.ctl c).reg r ∧
@@ -155,7 +155,7 @@ theorem CStep.undRegRead_erfuellbar (code : Code) (decl : Decl) :
     ((codeInit code (fun _ => 0)).ctl 0).reg 0, rfl, Nat.two_pow_pos 64, rfl, ?_⟩
   exact CStep.undRegRead rfl (Nat.two_pow_pos 64) rfl
 
-/-- The physical control-flow trace step is inhabited: hardware without row 26, a started
+/-- The physical control-flow trace step is inhabited: hardware without row 26, any
     context at its own address, any next address below the word bound. -/
 theorem CStep.physObsCF_erfuellbar (code : Code) (decl : Decl) :
     ∃ (hw : Hw) (u : CSys) (c : Ctx) (pc nxt : Nat),

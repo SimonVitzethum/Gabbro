@@ -424,7 +424,7 @@ unwritten (never for a keeping allocation, which recreates the durable cell with
 contents either way). On S row 31 is the host duty `Os.zeroesMaps` (the host zeroes a fresh range
 only under that field), and `SHw.memPartitioned` likewise has no S step (as `imageIntact`, it
 names a deployment duty). Three attacker classes have a step on every machine and are excluded
-only by the row that names them: host remapping, merging or aliasing of pages (kind 25's `alias`
+only by the row that names them: host remapping, merging or aliasing of pages (kind 25's `aliasPage`
 step, beside its copy out), reading a register or setting S flags without setting a register
 (kind 24's `undRegRead`/`undFlagsRead`/`undFlagsSet` steps, beside its word and register writes),
 and a physical trace that decodes control flow without observing a word (kind 26's `physObsCF`
