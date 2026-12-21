@@ -162,10 +162,10 @@ theorem apply_canon_b2b_generic_b {s s' : State} (h : coreEquivState s s') {t : 
             dsimp only [hshapeLab, ← hcells, Step.apply, Step.untimed, Step.ofUntimed, State.charge, List.map_append, List.map_cons, List.map_nil] <;>
             first
               | rfl
-              | (rw [hdirty])
-              | (rw [hfreshFree])
-              | (simp only [hcells, hword])
-              | (rw [hcreator])
+              | (simp only [hdirty]; done)
+              | (simp only [hfreshFree]; done)
+              | (simp only [hcells, hword, hcreator, hdurable, hfreshFree]; done)
+              | (simp only [hcreator]; done)
               | (exact True.intro)
               | exact ⟨True.intro, True.intro⟩
               | exact List.Perm.refl _
