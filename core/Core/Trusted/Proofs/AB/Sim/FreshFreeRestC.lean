@@ -19,9 +19,9 @@ open Gabbro.Core.Axiomatic
 
 
 /-- Appended-step case of `freshFree_iff`: warm restart. Split out for its heartbeat budget. -/
-theorem freshFree_append_crashWarm {dom : Ctx â Domain} {dur : Option (Nat Ã Nat)} {domB : Ctx â Nat}
+theorem freshFree_append_crashWarm {dom : Ctx → Domain} {dur : Option (Nat × Nat)} {domB : Ctx → Nat}
     {run : List Step} {l : Loc}
-    (ih1 : l \in ((State.empty dom dur).after run).freshFree ↔
+    (ih1 : l ∈ ((State.empty dom dur).after run).freshFree ↔
       (Execution.ofList (readRun (State.empty dom dur) [] run) domB dur).FreshIn
         (readRun (State.empty dom dur) [] run).length l)
     (ih2 : ((State.empty dom dur).after run).devPending.find? (fun p => p.2.2.loc = l) ≠ none ↔
@@ -29,7 +29,7 @@ theorem freshFree_append_crashWarm {dom : Ctx â Domain} {dur : Option (Nat 
     (herase : EraseCreatedBound dur (readRun (State.empty dom dur) [] run ++
       [readStep ((State.empty dom dur).after run) (readRun (State.empty dom dur) [] run) (.crashWarm)]) domB
       (readRun (State.empty dom dur) [] run).length) :
-    (l \in (Step.apply ((State.empty dom dur).after run) (.crashWarm)).freshFree ↔
+    (l ∈ (Step.apply ((State.empty dom dur).after run) (.crashWarm)).freshFree ↔
       (Execution.ofList ((readRun (State.empty dom dur) [] run) ++
         [readStep ((State.empty dom dur).after run) (readRun (State.empty dom dur) [] run) (.crashWarm)]) domB dur).FreshIn
         ((readRun (State.empty dom dur) [] run).length + 1) l) ∧
