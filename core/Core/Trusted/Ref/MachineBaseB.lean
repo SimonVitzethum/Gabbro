@@ -193,6 +193,7 @@ def Snap.ofState (s : State) (ctl : Ctx → Ctl) (uarch : Nat → Nat) : Snap wh
   archElapsed := s.archElapsed
   ctl := ctl
   uarch := uarch
+  freshFree := s.freshFree
 
 
 /-- The label of the cell a handle names: the cell's label when the cell exists, is not freed and its

@@ -86,13 +86,15 @@ structure Ctl where
 
 /-- A snapshot of the running state a host restore may return to (row 27, `Step.restore`): the
     cells, the words and their durable contents, the handles and domains, the locks, the key and
-    nonce bookkeeping, the questions, answers and points reached and the elapsed time — every field
+    nonce bookkeeping, the questions, answers and points reached and the elapsed time, and
+    `freshFree`, the words a fresh allocation left free — every field
     of `State` but the event list, `capCtxs` and the copies/observations recorded so far — and the
     control state of the contexts with the microarchitectural state, which a restore also sets back
     exactly: the replay is visible in the run (the program executes the snapshotted steps again),
     and independently the hygiene legs forbid the restore event itself, because the rewound key
     bookkeeping lets a key be used twice. The device queues are no part of a snapshot (not rewinding
-    queued device writes is the stricter choice). -/
+    queued device writes is the stricter choice), and `devCache` stays NOT restored (device caches
+    are not part of a state snapshot; that is the stricter model). -/
 structure Snap where
   cells : Loc → Option Cell
   word : Loc → Nat
@@ -133,6 +135,9 @@ structure Snap where
   archElapsed : Domain → Nat := fun _ => 0
   ctl : Ctx → Ctl
   uarch : Nat → Nat
+  /-- The words a fresh allocation left free and nothing has since valued (`State.freshFree`),
+    restored with the snapshot as every other snapshotted field is. -/
+  freshFree : List Loc := []
 
 
 /-- One step: it records an event; nothing is checked. `authBy` is the answer that authorises an effect. -/
