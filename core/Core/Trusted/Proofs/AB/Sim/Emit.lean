@@ -111,7 +111,7 @@ theorem not_keeps_premise {s : State} {c : Ctx} {evs pre : List Ev} {domB : Ctx 
     have hlk : lastKeyAt pre base τ = some (cell.label, cell.owner, toCellKind cell.kind cell.exec) := by
       have h := E.vis.labels base
       rw [hc, E.hlen] at h
-      simpa [cellKey] using h.symm
+      simpa only [cellKey, Option.map_some] using h.symm
     have hcells : (Execution.ofList evs domB dR).cellsAt τ base = some (cell.size, cell.gen, cell.state) := by
       rw [E.cells base, hc]
       rfl
