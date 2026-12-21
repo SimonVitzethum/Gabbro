@@ -155,8 +155,10 @@ public meta def trustedPureModules : List Name := trustedBaseModules ++ trustedH
     findings (register reads, alias steps and control-flow traces on A and B), then to the
     measured value for the R12B findings (the word-setting and reconvergence sets, the drain
     gate, the NoLeak ordering clause and the allocFresh clauses on B), then to the measured
-    value for the R13S findings (the S image-closure conjunct with its NonVacuous refuters). -/
-public meta def trustedBaseLimit : Nat := 14337
+    value for the R13S findings (the S image-closure conjunct with its NonVacuous refuters), then to the
+    measured value for the R13 findings (the bounded component and row-3/row-4 pins, the accepted
+    clock-read occurrences and the strengthened NonVacuous witnesses). -/
+public meta def trustedBaseLimit : Nat := 14444
 
 /-- The size limit of tier 3 (the hardware rows), in the same weighted lines as `trustedBaseLimit` and
     under the same width rule. The limit only falls; it rises only to the measured value under the
