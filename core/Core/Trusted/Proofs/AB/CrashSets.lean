@@ -297,7 +297,7 @@ theorem sets_iff {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR 
             rw [apply_crashWarm_cells, hck]
             exact congrArg some hgk
           | restore snap =>
-            have hr : run[k] = .restore snap :=
+            have hr : run[a + 1 + d'] = .restore snap :=
               Option.some.inj ((List.getElem?_eq_getElem hk).symm.trans hget)
             exact absurd (hr ▸ List.getElem_mem hk) (hres snap)
           | _ =>
@@ -484,6 +484,8 @@ theorem updates_BA {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (h
     · obtain ⟨c, v, E, a', d', hr, hl', _, hk', _⟩ := run_access_of he
       exact ⟨_, hr, Or.inl ⟨by rw [← hk']; exact hw, by rw [← hl']; exact hl⟩⟩
     · exact ⟨_, run_drainDev_of he, Or.inl hl'⟩
+    · obtain ⟨l', v, he, hl⟩ := h✝
+      exact ⟨_, run_undWrite_of he, Or.inl hl⟩
   · rcases hz with ⟨c, base, size, gen, o, lb, kd, p, du, ly, shp, he, h1, h2, hnk⟩ |
       ⟨c, hh, he, hcov⟩
     · obtain ⟨kd', ex, shp, hr, _, _⟩ := run_alloc_of he
@@ -520,7 +522,7 @@ theorem updates_AB {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (h
       have hms := allSteps_at hR.guar.memorySafe hlt
       rw [hrr] at hms
       obtain ⟨c, via, ev, hp0, hlocE⟩ := hms
-      obtain ⟨w, h, e, hev, -, hwr, hloc, -, hltw, hlatest, hdrain, hcrash, hreset⟩ :=
+      obtain ⟨w, h, e, hev, -, hwr, hloc, -, hltw, fun w' h' e' hw1 hw2 hev' hw'w hloc' => hlatest w' h' e' hw1 hw2 hev' hloc' hw'w, hdrain, hcrash, hreset⟩ :=
         pending_find_reading hR u hlt.le l' c via ev hp0 hlocE.1
       unfold Execution.Updates Execution.WritesAt
       refine Or.inl (Or.inr ?_)
