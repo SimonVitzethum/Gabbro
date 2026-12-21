@@ -93,13 +93,6 @@ theorem drainedAt_read {dom : Ctx → Domain} {run : Run} {j k : Nat} {l : Loc}
     (hk : k < run.length) (hj : k < j) (hjlen : j ≤ run.length)
     (hblk : (run[k]).blocksRead l = false) :
     drainedAt (readRun (State.empty dom dR) [] (run.take j)) l k = false := by
-
-/-- A step that does not block reads of `l` is no drain of `l` in the reading: the event it is
-    read as at `k` is not a drain of `l` that a device write feeds. -/
-theorem drainedAt_read {dom : Ctx → Domain} {run : Run} {j k : Nat} {l : Loc}
-    (hk : k < run.length) (hj : k < j) (hjlen : j ≤ run.length)
-    (hblk : (run[k]).blocksRead l = false) :
-    drainedAt (readRun (State.empty dom dR) [] (run.take j)) l k = false := by
   have hget : (readRun (State.empty dom dR) [] (run.take j))[k]? =
       some (readStep ((State.empty dom dR).after (run.take k))
         (readRun (State.empty dom dR) [] (run.take k)) run[k]) := by
