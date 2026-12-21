@@ -295,7 +295,7 @@ theorem transient_transport {code : Code} {hw : Hw} {a b : CSys} (h : coreEquivC
   induction htr with
   | stop => exact Transient.stop
   | step hinstr htransient hpass hnc hexec _tail ih =>
-      obtain ⟨r', hexec', huntimed, -, -, -, -⟩ := exec_congr (hw := { hw with isolated := fun _ => false, wall := w }) (hw' := { hw with isolated := fun _ => false, wall := fun t => w (a.wallTimeline ++ t.drop b.wallTimeline.length) }) (tl := a.wallTimeline) (tl' := b.wallTimeline) rfl rfl rfl rfl rfl (by simp only [List.drop_length, List.append_nil]) (by rfl) h.1 hexec
+      obtain ⟨r', hexec', huntimed, -, -, -, -⟩ := exec_congr (hw := { hw with isolated := fun _ => false, wall := w }) (hw' := { hw with isolated := fun _ => false, wall := fun t => w (a.wallTimeline ++ t.drop b.wallTimeline.length) }) (tl := a.wallTimeline) (tl' := b.wallTimeline) rfl rfl rfl rfl rfl (by simp only [List.drop_length, List.append_nil]) (by unfold_let; rfl) h.1 hexec
       have hstores := stores_congr huntimed
       rw [← hstores] at ih
       exact Transient.step hinstr htransient hpass hnc hexec' ih
@@ -338,7 +338,7 @@ theorem cstep_transport {code : Code} {decl : Decl} {hw : Hw} {a b : CSys} (h : 
   | act hfin hout hstart hend hinstr hexec =>
       rename_i c0 i0 r0 l0
       rw [hctl] at hexec
-      obtain ⟨r', hexec', huntimed, hvis, -, htickr, htickr'⟩ := exec_congr (hw := { hw with isolated := fun _ => false, wall := w }) (hw' := { hw with isolated := fun _ => false, wall := fun _ => w a.wallTimeline }) (tl := a.wallTimeline) (tl' := b.wallTimeline) rfl rfl rfl rfl rfl rfl (by rfl) hcore hexec
+      obtain ⟨r', hexec', huntimed, hvis, -, htickr, htickr'⟩ := exec_congr (hw := { hw with isolated := fun _ => false, wall := w }) (hw' := { hw with isolated := fun _ => false, wall := fun _ => w a.wallTimeline }) (tl := a.wallTimeline) (tl' := b.wallTimeline) rfl rfl rfl rfl rfl rfl (by unfold_let; rfl) hcore hexec
       have happ := applyOpt_coreEquiv hcore huntimed htickr
       have hdurEq : ({ hw with isolated := fun _ => false, wall := fun _ => w a.wallTimeline } : Hw).dur i0
             (b.uarch (({ hw with isolated := fun _ => false, wall := fun _ => w a.wallTimeline } : Hw).timingCell
@@ -446,6 +446,11 @@ theorem cstep_transport {code : Code} {decl : Decl} {hw : Hw} {a b : CSys} (h : 
       · rw [← hended]; exact hend
       · exact ⟨state_coreEquiv_symm hcore, upd_congr hctl.symm rfl (by simp only [← hctl]),
           huarch.symm, htimeline.symm⟩
+  | clockJump hlt =>
+      rename_i c0 d0
+      refine ⟨_, _, ⟨fun t => w (a.wallTimeline ++ t.drop b.wallTimeline.length), CStep.clockJump ?_⟩, Or.inl rfl, ?_⟩
+      · simpa only [List.drop_left, List.drop_length, List.append_nil] using hlt
+      · exact ⟨href, hctl, huarch, List.Perm.append htimeline (List.singleton_perm_singleton.mpr (by simp only [← hdom]))⟩
 
 /-- Machine A's core agreement is an `equiv` of the new form: the extension clauses hold by
     `cstep_transport`. -/
