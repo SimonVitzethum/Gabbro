@@ -68,6 +68,8 @@ namespace Gabbro.Core.Ref
   dmaCoherent := aHw.dmaCoherent
   iommuFlushOnRevoke := aHw.iommuFlushOnRevoke
   persistAtomic8 := aHw.persistAtomic8
+  memPartitioned := fun _ => true
+  stableHw := true
 
 /-- The duration `CStep.act` charges for instruction `i` in state `u` at context `0`, as `aDur`. -/
 def aDurIso (i : Instr) (u : CSys) : Nat :=
