@@ -68,13 +68,14 @@ theorem pollExecB_eventsOf : pollExecB.EventsOf 0 pollEvsB := by
     rcases hctx with ⟨h1, h2⟩ | hcrash
     · simp only [h1, h2, Bool.or_eq_true, Bool.and_eq_true]
       exact Or.inl ⟨rfl, rfl⟩
-    · cases e <;> first
-        | (rw [Bool.or_eq_true]; exact Or.inr rfl)
-        | (exfalso
-           rcases pollExecB_event_cases hi with h | h | h | h | h | h | h | h | h | h | h | h | h | h <;>
-             first
-               | cases h
-               | (rcases hcrash with h' | h' <;> cases h'))
+    · rcases hcrash with hcr | hcr
+      · subst hcr
+        rw [Bool.or_eq_true]
+        exact Or.inr rfl
+      · subst hcr
+        exfalso
+        rcases pollExecB_event_cases hi with h | h | h | h | h | h | h | h | h | h | h | h | h | h <;>
+          cases h
   · intro p hp
     unfold pollEvsB at hp
     rw [List.mem_filter] at hp

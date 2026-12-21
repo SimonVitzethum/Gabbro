@@ -77,7 +77,7 @@ theorem progress_possible {code : Code} {decl : Decl} {hw : Hw} {u₀ s : CSys} 
       (∃ N, ∀ m, N ≤ m → (∀ l v, label m ≠ some (.env (.fault l v))) ∧ (∀ c pc r v cap, label m ≠ some (.glitch c pc r v cap)) ∧ label m ≠ some (.env .crash) ∧ label m ≠ some (.env .crashWarm)) →
       ∀ n c, (state n).ref.started c = true → decl.outside c = false → dev c = false → (state n).ref.ended c = false →
         ∃ m, n ≤ m ∧ (AdvancesAt code dev decl.outside state label m c ∨
-          (state m).ref.ended c = true ∨ ∃ t, n ≤ t ∧ t ≤ m ∧ label t = some (.env .crash)))
+          (state m).ref.ended c = true ∨ ∃ t, n ≤ t ∧ t ≤ m ∧ (label t = some (.env .crash) ∨ label t = some (.env .crashWarm))))
     (hreach : Reaches (CStep code decl hw) u₀ s) (c : Ctx) (hst : s.ref.started c = true)
     (ho : decl.outside c = false) (hd : dev c = false) (hen : s.ref.ended c = false) :
     ∃ es t, ReachesBy (CStep code decl hw) s es t ∧
@@ -158,7 +158,8 @@ theorem progress_possible {code : Code} {decl : Decl} {hw : Hw} {u₀ s : CSys} 
   · rw [hstate_ge m hkm] at hend
     exact ⟨es0, _, hr0, Or.inr (Or.inr hend)⟩
   · rw [hlabel_ge t ht1] at htcr
-    rcases hkind (t - k) with hn | ⟨_, _, _, _, _, _, _, hn⟩ | ⟨_, hn⟩ <;> rw [hn] at htcr <;> cases htcr
+    rcases hkind (t - k) with hn | ⟨_, _, _, _, _, _, _, hn⟩ | ⟨_, hn⟩ <;> rw [hn] at htcr <;>
+      (rcases htcr with htcr | htcr <;> cases htcr)
 
 end Gabbro.Core.Ref
 
