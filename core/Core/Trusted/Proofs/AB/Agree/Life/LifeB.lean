@@ -170,7 +170,7 @@ theorem agree_typed {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
       cases hstep
       exact False.elim hms
     | _ => cases hstep
-  · intro i h e a d he j vp ps sz hj _ _ _ _ _
+  · intro i h e a d he j vp ps sz hj _ _ _ _
     obtain ⟨hk, hstep⟩ := reading_at hj
     have hms := allSteps_at h hk
     generalize run[j] = r at hstep hms
@@ -179,7 +179,7 @@ theorem agree_typed {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
       cases hstep
       exact False.elim hms
     | _ => cases hstep
-  · intro i h e he j vp ps sz hj _ _ _ _ _
+  · intro i h e he j vp ps sz hj _ _ _ _
     obtain ⟨hk, hstep⟩ := reading_at hj
     have hms := allSteps_at h hk
     generalize run[j] = r at hstep hms
@@ -251,7 +251,7 @@ theorem agree_typed {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
             exact (hmsn.2.2.2.2.2.1 off ty w hoff hl).1
           | _ => cases hsn
       refine ⟨n, c', cell.size, cell.owner, cell.label, toCellKind cell.kind cell.exec, cell.purpose, du, cell.layout, shp', ?_, hnlt, hlo,
-        hly, hposw _ _ _ ((Nat.sub_lt_iff_lt_add' hlo).mpr hhi) hly, hfit, fun hw => ?_⟩
+        hly, hposw _ _ _ ((Nat.sub_lt_iff_lt_add' hlo).mpr hhi) hly, hfit.1, fun hw => ?_⟩
       · rcases hev with hev | ⟨cv, hev⟩
         · refine Or.inl ?_
           show (readRun (State.empty dom dR) [] run)[n]? = _
