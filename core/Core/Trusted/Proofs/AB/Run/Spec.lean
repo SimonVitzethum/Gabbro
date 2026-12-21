@@ -122,6 +122,10 @@ theorem apply_dead {base g : Nat} (s : State) (r : Step) (hr : ∀ snap : Snap, 
       unfold Dead
       rw [apply_crash_cells, hc]
       exact ⟨_, rfl, hg, fun _ h => by cases h⟩
+    | crashWarm =>
+      unfold Dead
+      rw [apply_crashWarm_cells, hc]
+      exact ⟨_, rfl, hg, fun _ h => by cases h⟩
     | restore snap => exact absurd rfl (hr snap)
     | _ => cases ht
 
