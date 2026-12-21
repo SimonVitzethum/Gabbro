@@ -45,8 +45,8 @@ theorem freshFree_append_access {dom : Ctx → Domain} {dur : Option (Nat × Nat
       some (readStep ((State.empty dom dur).after run) (readRun (State.empty dom dur) [] run) (.access c via ev authBy dstep)) := by
     show ((readRun (State.empty dom dur) [] run) ++ [readStep ((State.empty dom dur).after run) (readRun (State.empty dom dur) [] run) (.access c via ev authBy dstep)])[(readRun (State.empty dom dur) [] run).length]? =
       some (readStep ((State.empty dom dur).after run) (readRun (State.empty dom dur) [] run) (.access c via ev authBy dstep))
-    rw [List.getElem?_append_right (by simp)]
-    simp
+    rw [List.getElem?_append_right (Nat.le_refl _)]
+    simp only [Nat.sub_self, List.getElem?_singleton]
   rw [freshIn_append herase, pending_append]
   constructor
   ·
@@ -169,8 +169,8 @@ theorem freshFree_append_devWrite {dom : Ctx → Domain} {dur : Option (Nat × N
       some (readStep ((State.empty dom dur).after run) (readRun (State.empty dom dur) [] run) (.devWrite c via ev)) := by
     show ((readRun (State.empty dom dur) [] run) ++ [readStep ((State.empty dom dur).after run) (readRun (State.empty dom dur) [] run) (.devWrite c via ev)])[(readRun (State.empty dom dur) [] run).length]? =
       some (readStep ((State.empty dom dur).after run) (readRun (State.empty dom dur) [] run) (.devWrite c via ev))
-    rw [List.getElem?_append_right (by simp)]
-    simp
+    rw [List.getElem?_append_right (Nat.le_refl _)]
+    simp only [Nat.sub_self, List.getElem?_singleton]
   rw [freshIn_append herase, pending_append]
   constructor
   ·
@@ -272,8 +272,8 @@ theorem freshFree_append_drainDev {dom : Ctx → Domain} {dur : Option (Nat × N
       some (readStep ((State.empty dom dur).after run) (readRun (State.empty dom dur) [] run) (.drainDev l0)) := by
     show ((readRun (State.empty dom dur) [] run) ++ [readStep ((State.empty dom dur).after run) (readRun (State.empty dom dur) [] run) (.drainDev l0)])[(readRun (State.empty dom dur) [] run).length]? =
       some (readStep ((State.empty dom dur).after run) (readRun (State.empty dom dur) [] run) (.drainDev l0))
-    rw [List.getElem?_append_right (by simp)]
-    simp
+    rw [List.getElem?_append_right (Nat.le_refl _)]
+    simp only [Nat.sub_self, List.getElem?_singleton]
   rw [freshIn_append herase, pending_append]
   constructor
   ·
@@ -427,7 +427,7 @@ theorem freshFree_append_drainDev {dom : Ctx → Domain} {dur : Option (Nat × N
         reduceCtorEq]
       constructor
       · intro h
-        exact absurd h (by simp)
+        exact absurd h (by simp only [hevlen, ↓reduceCtorEq])
       · rintro (⟨⟨w', hw', -, hclearx⟩, hne1, -, -⟩ | ⟨hh, ee, heq, -, -⟩)
         · exact absurd rfl hne1
         · simp only [readStep, Option.some.injEq, reduceCtorEq] at heq
