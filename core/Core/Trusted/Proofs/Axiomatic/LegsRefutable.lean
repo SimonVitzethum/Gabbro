@@ -138,15 +138,16 @@ theorem typed_refutable : ¬ Typed untypedAccess := by
     rcases hn with hn | ⟨cv, hn⟩
     · rw [h0] at hn
       cases hn
-      simp at hly
+      change none = some (1, 0) at hly
+      cases hly
     · rw [h0] at hn
-      simp at hn
+      cases hn
   | succ n =>
     cases n with
     | zero =>
       have h1 : untypedAccess.event 1 =
           some (Ev.access ⟨0, 0, true⟩ ⟨0, .read, 0, .na, 0, none, 1, 0, 0⟩ none 0) := rfl
-      rcases hn with hn | ⟨cv, hn⟩ <;> rw [h1] at hn <;> simp at hn
+      rcases hn with hn | ⟨cv, hn⟩ <;> rw [h1] at hn <;> cases hn
     | succ n =>
       rcases hn with hn | ⟨cv, hn⟩
       · change ([Ev.alloc 0 0 1 0 0 0 .data 0 0 (fun _ => none) 0,
