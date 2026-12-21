@@ -554,7 +554,7 @@ theorem agree_typed {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
           injection hsn with _ _ hs0 _ _ _ _ _ _ hly0 _ _
           rw [hs0, hly0]
           intro off ty w hoff hl
-          exact hmsn.2.2.2.2.2.1 off ty w hl
+          exact (hmsn.2.2.2.2.2.1 off ty w (hs0.symm ▸ hoff) hl).1
         | _ => cases hsn
     refine ⟨n, c', cell.size, cell.owner, cell.label, toCellKind cell.kind cell.exec, cell.purpose, du, cell.layout, shp', ?_, hnlt, hlo,
         hly, hposw _ _ _ ((Nat.sub_lt_iff_lt_add' hlo).mpr hhi) hly, hfit, fun hw => ?_⟩
