@@ -139,7 +139,11 @@ theorem lockish_guarantees {o : Gabbro.Core.Ref.Ctx → Bool} (h : lockishOk evs
       ⟨⟨fun i c key dest j c' hh hi => ?_, fun i hi => ?_⟩, fun i hi => ?_⟩⟩ <;>
       (have := hs hi; cases this)
   · show Erasure (Execution.ofList evs dom) o
-    refine ⟨fun i c d' shp hi => ?_, fun i c d' shp hi => ?_⟩ <;> (have := hs hi; cases this)
+    refine ⟨fun i c d' shp hi => ?_, fun i c d' shp hi => ?_, fun i h hend => ?_, fun i h hend => ?_⟩
+    · have := hs hi; cases this
+    · have := hs hi; cases this
+    · rcases hend with ⟨c, dur, shp, he⟩ | ⟨c, shp, he⟩ | ⟨c, shp, he⟩ <;> (have := hs he; cases this)
+    · rcases hend with ⟨c, dur, shp, he⟩ | ⟨c, shp, he⟩ | ⟨c, shp, he⟩ <;> (have := hs he; cases this)
   · show BudgetsMet (Execution.ofList evs dom) (fun _ => none)
     intro d b hb
     cases hb

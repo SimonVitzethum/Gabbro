@@ -309,8 +309,13 @@ theorem xCell_rest :
     (∀ o : Gabbro.Core.Ref.Ctx → Bool, Erasure (xCell lbl wl ly) o) ∧ BudgetsMet (xCell lbl wl ly) (fun _ => some 0) := by
   refine ⟨?_, ?_⟩
   · intro o
-    refine ⟨fun i c d' shp hi => ?_, fun i c d' shp hi => ?_⟩ <;>
-      rcases xCell_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
+    refine ⟨fun i c d' shp hi => ?_, fun i c d' shp hi => ?_, fun i h hend => ?_, fun i h hend => ?_⟩
+    · rcases xCell_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
+    · rcases xCell_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
+    · rcases hend with ⟨c, dur, shp, he⟩ | ⟨c, shp, he⟩ | ⟨c, shp, he⟩ <;>
+        rcases xCell_cases i _ he with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
+    · rcases hend with ⟨c, dur, shp, he⟩ | ⟨c, shp, he⟩ | ⟨c, shp, he⟩ <;>
+        rcases xCell_cases i _ he with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
   · exact ofList_budgetsMet _ 0 0
       (by intro e he
           rcases xCell_mem_cases he with rfl | rfl <;> exact le_rfl)
