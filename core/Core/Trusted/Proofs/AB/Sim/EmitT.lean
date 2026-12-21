@@ -141,7 +141,7 @@ theorem sim_emitT {hw : Hw} {s : State} {c : Ctx} {l : Ctl} {d : Nat} {tl : List
     obtain ⟨lb, hcl⟩ := cellLabel_ex (Execution.ofList evs domB dR) τ (t.cap k)
     refine ⟨(t.put r (s.word (l.addr k off)) (joinLabel (joinLabel ((Execution.ofList evs domB dR).wordLabel τ (l.addr k off) lb) (l.lab off)) (joinLabel (l.capLab k) l.ctlLab))).next, readStep s pre _, ?_, rfl, fun w => Iff.rfl, fun du pre' => Iff.rfl,
       (hrel.set r (s.word (l.addr k off)) (joinLabel (joinLabel (s.wordLabel (l.cap k) (l.addr k off)) (l.lab off)) (joinLabel (l.capLab k) l.ctlLab))).next.relabel
-        rfl rfl rfl rfl rfl rfl rfl rfl⟩
+        rfl rfl rfl rfl rfl rfl rfl rfl rfl⟩
     have hE := Emits.load (x := Execution.ofList evs domB dR) (hw := hw) (dur := dur) (c := c) (i := τ)
       (t := t) r k off order ty width (visibleUpdate s.durRegion pre (l.addr k off)) (s.word (l.addr k off))
       lb (by rw [hloc]; exact readValue_of E (l.addr k off))
@@ -168,7 +168,7 @@ theorem sim_emitT {hw : Hw} {s : State} {c : Ctx} {l : Ctl} {d : Nat} {tl : List
     obtain ⟨lb, hcl⟩ := cellLabel_ex (Execution.ofList evs domB dR) τ (t.cap k)
     refine ⟨(t.put r (s.word (l.addr k off)) (joinLabel (joinLabel ((Execution.ofList evs domB dR).wordLabel τ (l.addr k off) lb) (l.lab off)) (joinLabel (l.capLab k) l.ctlLab))).next, readStep s pre _, ?_, rfl, fun w => Iff.rfl, fun du pre' => Iff.rfl,
       (hrel.set r (s.word (l.addr k off)) (joinLabel (joinLabel (s.wordLabel (l.cap k) (l.addr k off)) (l.lab off)) (joinLabel (l.capLab k) l.ctlLab))).next.relabel
-        rfl rfl rfl rfl rfl rfl rfl rfl⟩
+        rfl rfl rfl rfl rfl rfl rfl rfl rfl⟩
     have hE := Emits.swap (x := Execution.ofList evs domB dR) (hw := hw) (dur := dur) (c := c) (i := τ)
       (t := t) r k off v order ty width (visibleUpdate s.durRegion pre (l.addr k off))
       (s.word (l.addr k off)) lb (by rw [hloc]; exact readValue_of E (l.addr k off))
@@ -309,7 +309,7 @@ theorem sim_emitT {hw : Hw} {s : State} {c : Ctx} {l : Ctl} {d : Nat} {tl : List
         (joinLabel (l.capLab a) (l.capLab b))) l.ctlLab)).next, readStep s pre _, ?_, rfl, fun w => Iff.rfl, fun du pre' => Iff.rfl,
       (hrel.setRel r (if s.word (l.cap a).loc = s.word (l.cap b).loc then 1 else 0)
         (joinLabel (joinLabel (joinLabel (s.wordLabel (l.cap a) (l.cap a).loc) (s.wordLabel (l.cap b) (l.cap b).loc))
-          (joinLabel (l.capLab a) (l.capLab b))) l.ctlLab)).next.relabel rfl rfl rfl rfl rfl rfl rfl rfl⟩
+          (joinLabel (l.capLab a) (l.capLab b))) l.ctlLab)).next.relabel rfl rfl rfl rfl rfl rfl rfl rfl rfl⟩
     have hE := Emits.ctEq (x := Execution.ofList evs domB dR) (hw := hw) (dur := dur) (c := c) (i := τ)
       (t := t) r a b (s.word (l.cap a).loc) (s.word (l.cap b).loc) la lb _ _ hla hlb (by rw [← hrel.cap a]; exact readsAt_of E _) (by rw [← hrel.cap b]; exact readsAt_of E _)
     simp only [← hrel.cap a, ← hrel.cap b, ← hrel.capLab, ← hctl] at hE
