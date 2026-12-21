@@ -287,6 +287,8 @@ theorem reading_between {code : Code} {decl : Decl} {hw : Hw} {dom : Ctx → Dom
     | restore snap =>
       rw [hr] at hofHw
       cases hofHw
+    | crashWarm =>
+      exact Or.inr (Or.inr (Or.inl (by rw [hr] at hep; exact hep)))
     | _ =>
       rw [hr] at ho
       exact (ho : False).elim
