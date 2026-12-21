@@ -78,7 +78,7 @@ theorem runGuarantees_nil (decl : Decl) (init : State) (hw : Hw) :
     cases hi
   · intro k hk
     simp only [List.getElem?_nil] at hk
-    cases hk
+    rcases hk with hk | hk <;> cases hk
 
 /-- No send stands in the empty trace. -/
 theorem waitsGroup_noSendsOn (img : S.SImage) (i ch v : Nat) :
