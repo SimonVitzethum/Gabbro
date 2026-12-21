@@ -235,8 +235,24 @@ theorem updates_to_upd (hpre : ∀ i, i < evs.length → R[i]? = evs[i]?) (hfres
             by_cases hwlt : w < w'
             · by_cases hwk' : e'.kind.writes = true
               · by_cases hloc' : e'.loc = l
-                · exfalso
-                  exact hmax2 w' h' e' hwlt hw2'u ((hpre w' (hw2'u.trans hu)).trans hew') hwk' hloc'
+                · rcases hmax2 w' h' e' hwlt hw2'u ((hpre w' (hw2'u.trans hu)).trans hew') hwk' with hh | hh
+                  · exact absurd hloc' hh
+                  · obtain ⟨k, hk1, hk2, hk3⟩ := hh
+                    have hany : ((List.range u).any fun k =>
+                        decide (w' < k) && consumesEntryAt evs h' e' k) = true := by
+                      apply List.any_eq_true.mpr
+                      refine ⟨k, List.mem_range.mpr hk2, ?_⟩
+                      simp only [decide_eq_true hk1, Bool.true_and]
+                      unfold consumesEntryAt
+                      rcases hk3 with hk3 | hk3 | ⟨d, hk3⟩ | ⟨v, hk3⟩
+                      · rw [(hpre k (hk2.trans hu)).symm.trans hk3]
+                        exact decide_eq_true hloc'.symm
+                      · rw [(hpre k (hk2.trans hu)).symm.trans hk3]
+                      · rw [(hpre k (hk2.trans hu)).symm.trans hk3]
+                      · rw [(hpre k (hk2.trans hu)).symm.trans hk3]
+                        simp only [decide_eq_true rfl, Event.same_self, Bool.true_and, decide_true]
+                    simp only [decide_eq_true hwlt, hwk', decide_eq_true hloc', hany, Bool.not_true,
+                      Bool.and_false, Bool.false_and, Bool.not_false] <;> rfl
                 · simp only [decide_eq_false hloc', Bool.and_false, Bool.false_and, Bool.not_false] <;> rfl
               · have hwf : e'.kind.writes = false := by
                   cases hwv : e'.kind.writes with
