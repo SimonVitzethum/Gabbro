@@ -32,6 +32,7 @@ def valueIn (l : Nat) (evs : List Ev) : Option Nat → Nat
         | _ => false)).bind fun k => match evs[k]? with
         | some (.devWrite _ e) => some e.value
         | _ => none).getD 0
+    | some (.drainDevTo _ _ v) => v
     | _ => 0
   | none => 0
 
@@ -54,7 +55,8 @@ structure VisInv (s : State) (evs : List Ev) : Prop where
         e'.loc ≠ l ∨ e'.kind.writes ≠ true) ∧
       (∀ k, w < k → k < evs.length → evs[k]? ≠ some (Ev.drainDev l)) ∧
       (∀ k, w < k → k < evs.length → evs[k]? ≠ some Ev.crash) ∧
-      ∀ k, w < k → k < evs.length → ∀ d, evs[k]? ≠ some (Ev.resetDev d)
+      (∀ k, w < k → k < evs.length → ∀ d, evs[k]? ≠ some (Ev.resetDev d)) ∧
+      ∀ k, w < k → k < evs.length → ∀ h' e' v, evs[k]? ≠ some (.drainDevTo h' e' v) ∨ e'.loc ≠ l
 
 theorem visibleUpdate_lt {dur : Option (Nat × Nat)} {evs : List Ev} {l : Loc} {u : Nat}
     (h : visibleUpdate dur evs l = some u) : u < evs.length :=

@@ -263,9 +263,9 @@ def stepSync (run : Run) (i j : Nat) : Prop :=
       ∀ k, i < k → k < j → run[k]? ≠ some .crash ∧ run[k]? ≠ some .crashWarm ∧
         ∀ d, run[k]? ≠ some (.resetDev d)) ∨
     (∃ c v e val, run[i]? = some (.devWrite c v e) ∧ run[j]? = some (.drainDevTo c v e val) ∧
-      (∀ k, i < k → k < j → run[k]? ≠ some .crash ∧ ∀ d, run[k]? ≠ some (.resetDev d)) ∧
-      (∀ k, i < k → k < j → ∀ c' v' e' val', run[k]? = some (.drainDevTo c' v' e' val') →
-        ¬ (c' = c ∧ v' = v ∧ e' = e))))
+      ∀ k, i < k → k < j → run[k]? ≠ some (.drainDev e.loc) ∧ run[k]? ≠ some .crash ∧
+        (∀ d, run[k]? ≠ some (.resetDev d)) ∧
+        ∀ c' v' e' val', run[k]? ≠ some (.drainDevTo c' v' e' val') ∨ e'.loc ≠ e.loc))
 /-- Happens-before on the steps of a run: program order (steps of one context in order, the hardware's steps in none)
 and synchronisation, closed under transitivity. -/
 inductive StepHb (run : Run) : Nat → Nat → Prop
@@ -287,7 +287,6 @@ def Step.capUsed : Step → Option Cap
   | .grant _ _ cap _ _ => some cap
   | .share _ _ cap _ => some cap
   | .devWrite _ via _ => some via
-  | .drainDevTo _ via _ _ => some via
   | _ => none
 /-- The handle whose cell a step ends, if any. -/
 def Step.capEnded : Step → Option Cap

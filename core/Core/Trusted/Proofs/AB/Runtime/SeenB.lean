@@ -320,7 +320,7 @@ theorem reading_coherent {dom' : Ctx → Domain} {run : Run} (hms : MemorySafe (
   obtain ⟨hk, hrfe⟩ := access_rf hj
   have hpre := prefix_get (dR := dR) (dom' := dom') hk
   have hlen := readRun_take_length (State.empty dom' dR) run (Nat.le_of_lt hk)
-  have hcov := (vis_run dom' run hms hres huw j (Nat.le_of_lt hk)).2
+  have hcov := (vis_run dom' run hms hres huw j (Nat.le_of_lt hk)).2.1
   rw [hrfe] at hrf
   split at hrf
   · cases hrf
@@ -363,7 +363,7 @@ theorem reading_fresh {dom' : Ctx → Domain} {run : Run} (hms : MemorySafe (Sta
   obtain ⟨hk, hrfe⟩ := access_rf hj
   have hpre := prefix_get (dR := dR) (dom' := dom') hk
   have hlen := readRun_take_length (State.empty dom' dR) run (Nat.le_of_lt hk)
-  have hcov := (vis_run dom' run hms hres huw j (Nat.le_of_lt hk)).2
+  have hcov := (vis_run dom' run hms hres huw j (Nat.le_of_lt hk)).2.1
   rw [hrfe, if_neg hkw, empty_after_durRegion _ _ _
     (fun snap h => hres snap (List.mem_of_mem_take h)), visibleUpdate_eq] at hrf
   have hnone := lastWhere_none hrf

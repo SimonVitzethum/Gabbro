@@ -262,7 +262,7 @@ theorem freshFree_iff {dom : Ctx → Domain} {dur : Option (Nat × Nat)} {domB :
       simpa only [List.take_of_length_le le_rfl] using h
     have hcov : CovInv (readRun (State.empty dom dur) [] run) := by
       have h := (vis_run dom run hsrun hresrun
-        (not_mem_undWrite_of_memorySafe hsrun) run.length le_rfl).2
+        (not_mem_undWrite_of_memorySafe hsrun) run.length le_rfl).2.1
       simpa only [List.take_of_length_le le_rfl] using h
     have hdurS : ((State.empty dom dur).after run).durRegion = dur := by
       rw [after_durRegion _ _ hresrun]

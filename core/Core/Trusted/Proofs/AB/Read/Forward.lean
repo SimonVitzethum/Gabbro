@@ -223,6 +223,7 @@ theorem origin_ctx {decl : Decl} {hw : Hw} {s : State} {r : Step} (h : Origin de
     | devWrite c cap ev => exact Or.inr ho.1
     | flushDev c loc gen => exact Or.inr ho
     | drainDev l => exact absurd rfl hf
+    | drainDevTo _ _ _ _ => exact absurd rfl hf
     | undRead l => exact absurd rfl hf
     | undWrite l v => exact absurd rfl hf
     | undReg c _ r v _ npc => exact (ho : False).elim
@@ -255,7 +256,7 @@ theorem reading_sw_forward {decl : Decl} {hw : Hw} {s₀ : State} {run : Run} (d
     ⟨c, c', d, e, hij, hi, hj, hctx, _⟩ |
     ⟨c, c', _shp, hi, hj, hij⟩ | ⟨hlt, _⟩ | ⟨_, _, _, _, _, _, _, _, _, _, _, hij, _⟩ |
     ⟨_, _, _, _, _, _, _, _, _, hij, _⟩ | ⟨_, _, _, _, _, _, _, _, _, _, _, _, hij, _, _, _⟩ |
-    ⟨_, _, _, _, _, _, _, _, _, _, _, hij, _, _, _⟩ | ⟨_, _, _, hn, -⟩
+    ⟨_, _, _, _, _, _, _, _, _, _, _, hij, _, _, _⟩ | ⟨_, _, _, hn, -⟩ | ⟨_, _, _, _, _, hn2⟩
   · exact hij
   · exact hh.1
   · exact hij
@@ -266,6 +267,7 @@ theorem reading_sw_forward {decl : Decl} {hw : Hw} {s₀ : State} {run : Run} (d
   · exact hij
   · exact hij
   · exact hn.2.2.2.1
+  · exact hn2.2.2.2.1
 
 /-- The reading of a code run that keeps confinement, outside clearance and faithfulness is a well-formed run
     of B. -/

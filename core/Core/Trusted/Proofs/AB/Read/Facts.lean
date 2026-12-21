@@ -129,7 +129,7 @@ def Origin (decl : Decl) (hw : Hw) (s : State) (r : Step) : Prop :=
   (r.isTime = true ∧ (∀ c, r.timedBy = some c → s.started c = true ∧ decl.outside c = false) ∧
     (∀ c, r.timedBy = some c → c ∉ s.forced) ∧ ∀ cell w, r = .noise cell w →
       hw.outsideTouches cell = true ∨ (∃ d, hw.timingCell d = cell ∧ hw.memPartitioned d = false) ∨
-        hw.stableHw = false)
+        (∃ d, hw.timingCell d = cell ∧ hw.corePartitioned d = false) ∨ hw.stableHw = false)
 
 theorem apply_started {s : State} {c : Ctx} (r : Step) (hr : r ≠ .crash) (hrw : r ≠ .crashWarm)
     (hres : ∀ snap : Snap, r ≠ .restore snap) (h : s.started c = true) :
