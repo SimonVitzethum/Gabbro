@@ -141,7 +141,7 @@ theorem reading_between {code : Code} {decl : Decl} {hw : Hw} {dom : Ctx → Dom
     ∀ j c₀ hs shp, (readX dom dR (emitted CEv.emit es)).event j = some (.preempt c₀ c hs shp) →
       ∀ p ∈ evsFrom (readX dom dR (emitted CEv.emit es)) c 0, p.1 < j →
       (∀ q ∈ evsFrom (readX dom dR (emitted CEv.emit es)) c 0, p.1 < q.1 → q.1 < j → ∃ m, q.2 = .recv c m) →
-      (∃ m, p.2 = .recv c m) ∨ p.2 = .crash ∨ (∃ cell w, p.2 = .touch c cell w) ∨
+      (∃ m, p.2 = .recv c m) ∨ p.2 = .crash ∨ p.2 = .crashWarm ∨ (∃ cell w, p.2 = .touch c cell w) ∨
       (∃ pc n cell w sc ds, p.2 = .spec c pc n cell w sc ds) ∨ (∃ pc r v h, p.2 = .glitch c pc r v h) ∨
       p.2 = .resetDev c ∨ (∃ c' d, p.2 = .clockJump c' d) ∨
       ∃ pc r v h npc, p.2 = .undSet c pc r v h npc := by
@@ -152,7 +152,9 @@ theorem reading_between {code : Code} {decl : Decl} {hw : Hw} {dom : Ctx → Dom
   obtain ⟨_, hpe, hpm⟩ := (mem_evsFrom hdom _ 0 rfl p).mp hp
   rcases mine_iff.mp hpm with hpc | hpcr
   rotate_left
-  · exact Or.inr (Or.inl hpcr)
+  · rcases hpcr with hpcr | hpcr
+    · exact Or.inr (Or.inl hpcr)
+    · exact Or.inr (Or.inr (Or.inl hpcr))
   obtain ⟨hpl, hep⟩ := reading_at (hpe : (readRun (State.empty dom dR) [] run)[p.1]? = _)
   obtain ⟨hjl, hjs⟩ := reading_at (hj : (readRun (State.empty dom dR) [] run)[j]? = _)
   have hrj : run[j] = .preempt c₀ c shp := by
@@ -181,8 +183,8 @@ theorem reading_between {code : Code} {decl : Decl} {hw : Hw} {dom : Ctx → Dom
   rw [hep] at hofHw
   rcases hblk p.1 run[p.1] (List.getElem?_eq_getElem hpl) with
     ⟨c', d, _rd, hr, cl, w, hn⟩ | ⟨c', cl, w, hr⟩ | ⟨c', pc, n, cl, w, sc, ds, hr⟩ | ⟨cl, w, hr⟩ |
-    ⟨c', pc, rg, v, cap, hr⟩ | ⟨s, ho⟩ | ⟨d, _rd, hn⟩ | ⟨d, hr⟩ | ⟨c', d, hr⟩
-    ⟨c', pc, rg, v, cap, hr⟩ | ⟨s, ho⟩ | ⟨d, _rd, hn⟩ | ⟨c', pc, rg, v, cap, npc, hr⟩ | ⟨snap, hr⟩
+    ⟨c', pc, rg, v, cap, hr⟩ | ⟨s, ho⟩ | ⟨d, _rd, hn⟩ | ⟨d, hr⟩ | ⟨c', d, hr⟩ |
+    ⟨c', pc, rg, v, cap, npc, hr⟩ | ⟨snap, hr⟩
   · exfalso
     have hc' : c' = c := by rw [hr] at hctx; exact hctx
     subst hc'
@@ -192,17 +194,17 @@ theorem reading_between {code : Code} {decl : Decl} {hw : Hw} {dom : Ctx → Dom
   · have hc' : c' = c := by rw [hr] at hctx; exact hctx
     subst hc'
     rw [hr] at hep
-    exact Or.inr (Or.inr (Or.inl ⟨cl, w, hep⟩))
+    exact Or.inr (Or.inr (Or.inr (Or.inl ⟨cl, w, hep⟩)))
   · have hc' : c' = c := by rw [hr] at hctx; exact hctx
     subst hc'
     rw [hr] at hep
-    exact Or.inr (Or.inr (Or.inr (Or.inl ⟨pc, n, cl, w, sc, ds, hep⟩)))
+    exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨pc, n, cl, w, sc, ds, hep⟩))))
   · rw [hr] at hofHw
     cases hofHw
   · have hc' : c' = c := by rw [hr] at hctx; exact hctx
     subst hc'
     rw [hr] at hep
-    exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨pc, rg, v, toHandle cap, hep⟩))))
+    exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨pc, rg, v, toHandle cap, hep⟩)))))
   · cases hr : run[p.1] with
     | recv c'' m =>
       rw [hr] at hctx hep
@@ -264,19 +266,27 @@ theorem reading_between {code : Code} {decl : Decl} {hw : Hw} {dom : Ctx → Dom
     | resetDev d =>
       have hd' : d = c := by rw [hr] at hctx; exact hctx
       subst hd'
-      exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl (by rw [hr] at hep; exact hep))))))
+      exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl (by rw [hr] at hep; exact hep)))))))
     | clockJump c' d =>
-      exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨c', d, by rw [hr] at hep; exact hep⟩)))))
+      exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨c', d, by rw [hr] at hep; exact hep⟩)))))))
     | undRead l =>
       rw [hr] at hofHw
       cases hofHw
     | undWrite l v =>
+      rw [hr] at hofHw
+      cases hofHw
     | undReg c' pc' rg v cap npc =>
       rw [hr] at ho
       exact (ho : False).elim
     | copyOut l =>
+      rw [hr] at hofHw
+      cases hofHw
     | physObs l =>
+      rw [hr] at hofHw
+      cases hofHw
     | restore snap =>
+      rw [hr] at hofHw
+      cases hofHw
     | _ =>
       rw [hr] at ho
       exact (ho : False).elim
@@ -287,13 +297,13 @@ theorem reading_between {code : Code} {decl : Decl} {hw : Hw} {dom : Ctx → Dom
       (readX_at hk (List.getElem?_eq_some_iff.mp hn).2) rfl rfl fun _ h => by cases h
   · have hd' : d = c := by rw [hr] at hctx; exact hctx
     subst hd'
-    exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl (by rw [hr] at hep; exact hep))))))
-  · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨c', d, by rw [hr] at hep; exact hep⟩)))))
+    exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl (by rw [hr] at hep; exact hep)))))))
+  · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨c', d, by rw [hr] at hep; exact hep⟩)))))))
 
   · have hc' : c' = c := by rw [hr] at hctx; exact hctx
     subst hc'
     rw [hr] at hep
-    exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨pc, rg, v, toHandle cap, npc, hep⟩))))
+    exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (⟨pc, rg, v, toHandle cap, npc, hep⟩))))))))
   · rw [hr] at hofHw
     cases hofHw
 
