@@ -58,7 +58,7 @@ theorem Faithful_independent :
           left
           trivial
         · exact ⟨dataCell, rfl, rfl, rfl⟩
-      · refine ⟨?_, dataCell, rfl, by decide, by decide, ?_, ?_, ?_, ?_⟩
+      · refine ⟨?_, dataCell, rfl, by decide, by decide, ?_, ?_, ?_, ?_, ?_⟩
         · show (1 : Nat) < 2 ^ 64
           omega
         · intro _
@@ -67,6 +67,8 @@ theorem Faithful_independent :
         · intro _
           rfl
         · exact Nat.le_refl 1
+        · intro vp ps sz hm
+          cases hm
   · exact allSteps_double_of init allocStep accessStep trivial (by first | exact True.intro | exact noDownFlowAt_access rfl | trivial)
   · exact allSteps_double_of init allocStep accessStep trivial (by first | exact True.intro | exact noDownFlowAt_access rfl | trivial)
   · exact allSteps_double_of init allocStep accessStep trivial (by first | exact True.intro | exact noDownFlowAt_access rfl | trivial)
