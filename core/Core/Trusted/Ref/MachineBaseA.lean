@@ -138,6 +138,8 @@ structure Snap where
   /-- The words a fresh allocation left free and nothing has since valued (`State.freshFree`),
     restored with the snapshot as every other snapshotted field is. -/
   freshFree : List Loc := []
+  /-- The foreign mappings then recorded (`State.aliases`), restored with the snapshot. -/
+  aliases : List (Loc × Loc × Nat) := []
 
 
 /-- One step: it records an event; nothing is checked. `authBy` is the answer that authorises an effect. -/
@@ -295,3 +297,10 @@ inductive Step where
       register empty; a preempted context keeps its control (it resumes) and is protected only by
       this step's row gate. -/
   | undRegRead (c : Ctx) (r : Reg) (v : Nat)
+    /-- The host maps the physical range `[phys, phys + size)` also at `[virt, virt + size)`
+      (row 25, `residentPrivate`: host remapping, merging or aliasing of pages): the triple is
+      recorded in `State.aliases`, and an access at a virtual address in it is through the
+      foreign mapping, which `memorySafeAt` and `TypedRun` refuse as not handle-based. Only
+      hardware without row 25 (`Hw.residentPrivate = false`) takes this step; no copy out is
+      involved, and kind 25 has no further step for it. -/
+  | alias (virt phys size : Nat)

@@ -62,6 +62,7 @@ def Step.ctx : Step → Ctx
   | .allocFresh c .. => c
 
   | .undRead .. | .undWrite .. | .copyOut .. | .physObs .. | .restore .. => 0
+  | .alias .. => 0
   | .undReg c .. => c
   | .undRegRead c .. => c
 /-- Context `c` holds the handle `cap`, and it names the live allocation of its generation. -/
@@ -95,7 +96,8 @@ def memorySafeAt (s : State) : Step → Prop
       Usable s c via ∧ ev.loc < 2 ^ 64 ∧ ∃ cell, s.cells via.loc = some cell ∧ via.loc ≤ ev.loc ∧ ev.loc < via.loc +
         cell.size ∧
         (ev.kind.writes = true → via.write = true) ∧ cell.layout (ev.loc - via.loc) = some (ev.ty, ev.width) ∧
-        (ev.kind.writes = true → cell.exec = false) ∧ ev.loc - via.loc + ev.width ≤ cell.size
+        (ev.kind.writes = true → cell.exec = false) ∧ ev.loc - via.loc + ev.width ≤ cell.size ∧
+        ∀ vp ps sz, (vp, ps, sz) ∈ s.aliases → vp ≠ ps → ¬ (vp ≤ ev.loc ∧ ev.loc < vp + sz)
   | .free c via .. => Usable s c via ∧ (via.write = true ∨ s.creator via.loc via.gen = c)
   | .quarantine c via shp => Usable s c via
   | .crypto c key nonce .. => Usable s c key ∧ ∀ n, nonce = some n → ∃ ncap, Usable s c ncap ∧ ncap.loc = n
@@ -118,12 +120,14 @@ def memorySafeAt (s : State) : Step → Prop
       ev.kind = .write ∧ Usable s c via ∧ ev.loc < 2 ^ 64 ∧ ∃ cell, s.cells via.loc = some cell ∧
         via.loc ≤ ev.loc ∧ ev.loc < via.loc + cell.size ∧ via.write = true ∧
         cell.layout (ev.loc - via.loc) = some (ev.ty, ev.width) ∧ cell.exec = false ∧
-        ev.loc - via.loc + ev.width ≤ cell.size
+        ev.loc - via.loc + ev.width ≤ cell.size ∧
+        ∀ vp ps sz, (vp, ps, sz) ∈ s.aliases → vp ≠ ps → ¬ (vp ≤ ev.loc ∧ ev.loc < vp + sz)
   /- Rows 24-26: accesses by a party holding no cell, and an undeclared read of a register
       (`undRegRead`), are never memory-safe. -/
   | .undRead _ | .copyOut _ | .physObs _ => False
   | .undWrite _ _ | .undReg .. => False
   | .undRegRead .. => False
+  | .alias .. => False
   | _ => True
 /-- Memory safety of a run: every step satisfies `memorySafeAt` in the state before it, the steps of outside parties and
 of the hardware included. -/
@@ -178,6 +182,7 @@ def Step.ofHw : Step → Bool
   | .clockJump .. => true
   | .undRead .. | .undWrite .. | .copyOut .. | .physObs .. | .restore .. => true
   | .undRegRead .. => true
+  | .alias .. => true
   | _ => false
 /-- Event-list index of the event-recording step at `i`: recorded events before it. Every `drainDev` counts,
     even nothing-queued ones recording no event; so the count is the access/device-write (and its drain)
