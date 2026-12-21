@@ -261,15 +261,15 @@ inductive Emits (x : Execution) (hw : Hw) (dur : Instr → Nat) (c : Ctx) (i : N
 
 /-- One event of context `c` at index `j` read forward from control `t` to `t'`, as `Thread`
     reads its events backward: an answering message leaves the control; a tick discharges the
-    owed instruction (a silent one first, as `Thread.silent`, or the owed one as `Thread.tick`)
-    and any tick at all leaves the owed tick marked; a touch discharges the owed touch and any
-    touch at all leaves nothing owed; an instruction with an event runs as `Emits` and owes its
-    tick and touch; a transient run, a clock jump and an answer change no register; a glitch
-    sets a register (and with it the address, `glitchPc`), an undeclared set a register at the
-    top label with its address; a crash or warm restart starts again at an admissible entry
-    control; a partial reset at the canonical entry; a stop clears the control. The register
-    transitions are exactly `Thread`'s; the catch-all tick and touch (`tickAny`/`touchAny`,
-    which change no register) only discharge bookkeeping `Thread` has already discharged. -/
+    owed instruction (a silent one first, as `Thread.silent`, or the owed one as `Thread.tick`);
+    a touch discharges the owed touch and leaves nothing owed; an instruction with an event
+    runs as `Emits` and owes its tick and touch; a transient run, a clock jump and an answer
+    change no register; a glitch sets a register (and with it the address, `glitchPc`), an
+    undeclared set a register at the top label with its address; a crash or warm restart
+    starts again at an admissible entry control; a partial reset at the canonical entry; a
+    stop clears the control. The register transitions are exactly `Thread`'s; the catch-all
+    tick and touch (`tickAny`/`touchAny`) leave the whole control, owed included, unchanged —
+    they read events `Thread` has already discharged past, for register reconstruction only. -/
 inductive CtrlStep (x : Execution) (code : Code) (hw : Hw) (c : Ctx) (j : Nat) (t : TCtl) : Ev → TCtl → Prop where
   | recv (m : Message) : CtrlStep x code hw c j t (.recv c m) t
   | tickOwed {p : Pending} :
@@ -317,9 +317,15 @@ inductive CtrlStep (x : Execution) (code : Code) (hw : Hw) (c : Ctx) (j : Nat) (
   | endCtx {shp : Nat} :
       code.instr t.pc = some .stop → shp = (t.atJoin code.joinAt).ctlLab →
       CtrlStep x code hw c j t (.endCtx c shp) t.cleared
-  /-- An event of `c` that is no instruction of `c` (an outside party's step filed under `c`
-    in B): the control is unchanged, as A's `afterOutside` leaves it. Only the reconstruction
-    of an outside context's registers reads these. -/
+  /-- Any non-hardware event of `c` read forward with the control unchanged — including a
+    program instruction event of `c` that this reading does not run as `Emits` or `Silent`,
+    and any event of a context that never started. With the fold's start any admissible entry
+    control (as in `TransientB.regSample`'s premise), B's register reconstruction therefore
+    over-approximates A's: a fold may skip a register-changing event of `c`, or start from an
+    entry control whose registers differ from A's, so B may sample registers A does not hold
+    there (stopped or never-started registers at their entry labels included). This is the
+    safe direction: the premise is existential, so more folds only admit more B runs, and B's
+    legs quantify over all of them. -/
   | envAct {e : Ev} : e.ctx = c → e.ofHw = false → CtrlStep x code hw c j t e t
 
 /-- The control of context `c` after its events `evs` read forward from control `t` (in
@@ -330,7 +336,8 @@ inductive CtrlFold (x : Execution) (code : Code) (hw : Hw) (c : Ctx) : TCtl → 
   | silent {j dm w : Nat} {ins : Instr} {t1 u : TCtl} {evs : List (Nat × Ev)} {t : TCtl} :
       t.owed = none → code.instr (t.atJoin code.joinAt).pc = some ins →
       Silent x hw.hash c j (t.atJoin code.joinAt) ins t1 → x.DomainAt c j dm →
-      CtrlFold x code hw c { t1 with owed := some ⟨ins, t.view ins, t.touchOf t1 ins, hw.timingCell dm, w, false⟩ } evs u →
+      CtrlFold x code hw c { t1 with owed := some ⟨ins, t.view ins, t.touchOf t1 ins,
+        hw.timingCell dm, w, false⟩ } evs u →
       CtrlFold x code hw c t evs u
   | cons {t t' u : TCtl} {j : Nat} {e : Ev} {evs : List (Nat × Ev)} :
       CtrlStep x code hw c j t e t' → CtrlFold x code hw c t' evs u →

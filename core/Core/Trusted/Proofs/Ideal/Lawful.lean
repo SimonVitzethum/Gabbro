@@ -3,6 +3,7 @@ module
 public import Core.Trusted.Proofs.Ideal.Equiv
 public import Core.Trusted.Proofs.Ideal.TransportStep
 public import Core.Trusted.Proofs.Ideal.TransportStep2
+public import Core.Trusted.Proofs.Ideal.TransportStep3
 public import Core.Trusted.Proofs.Ideal.LawfulS2
 
 /- The laws of the three implementation machines. Tier 1 carries the instances as data only
