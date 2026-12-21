@@ -20,10 +20,10 @@ variable {dR : Option (Nat × Nat)}
 theorem reading_drainDevTo {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
     (hR : RunOk decl hw dom dR run) :
     ∀ i h e v, (readX dom dR run).event i = some (.drainDevTo h e v) → hw.dmaCoherent = false ∧ (∃ w, pendingDevWriteAt (readX dom dR run).event e.loc w i h e) ∧
-        e.kind.writes = true ∧ e.value < 2 ^ 64 ∧ v < 2 ^ 64 ∧
+        e.kind = .write ∧ e.value < 2 ^ 64 ∧ v < 2 ^ 64 ∧
         (hw.persistAtomic8 = true → v = e.value) ∧
         (hw.persistAtomic8 = false → Execution.TornOf
-          (fun a => (∃ u, visibleUpdate (readX dom dR run).durRegion ((readX dom dR run).upTo i) e.loc = some u ∧ (readX dom dR run).UpdateValue u a) ∨ (visibleUpdate (readX dom dR run).durRegion ((readX dom dR run).upTo i) e.loc = none ∧ a = 0) ∨
+          (fun a => (∃ u, visibleUpdate (readX dom dR run).durRegion ((readX dom dR run).upTo i) e.loc = some u ∧ (readX dom dR run).UpdateValue u a) ∨ (visibleUpdate (readX dom dR run).durRegion ((readX dom dR run).upTo i) e.loc = none ∧ a = (readX dom dR run).seedVal e.loc) ∨
             a = e.value) v) := by
   intro i h e v hi
   obtain ⟨hk, he⟩ := reading_at (hi : (readRun (State.empty dom dR) [] run)[i]? = _)
@@ -88,7 +88,12 @@ theorem reading_drainDevTo {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run :
             refine Or.inr (Or.inl ⟨?_, ?_⟩)
             · rw [hvuGate]
               exact hvu
-            · simp only [hword, hvu, valueIn]
+            · simp only [hword, hvu, valueIn, Execution.seedVal, readX, Execution.ofList]
+              cases dR with
+              | none => rfl
+              | some bn =>
+                obtain ⟨b, n⟩ := bn
+                simp only [ite_self]
           | some u =>
             have hult : u < i := by
               have h1 := visibleUpdate_lt hvu

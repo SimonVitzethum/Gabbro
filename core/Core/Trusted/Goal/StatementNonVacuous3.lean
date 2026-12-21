@@ -403,6 +403,19 @@ def CodeModel.NonVacuousTail (M : CodeModel) : Prop :=
     ∃ i c v, x.event i = some (.clockRead c v)) ∧
   (∃ x : Execution, ∃ i c v, x.event i = some (.clockRead c v) ∧ x.domainAtDet c i = 0 ∧
     v ≠ (((List.range i).filterMap fun j => (x.event j).bind fun e =>
-      if x.domainAtDet e.ctx j = x.domainAtDet c i then some (Ev.duration e) else none)).sum)
+      if x.domainAtDet e.ctx j = x.domainAtDet c i then some (Ev.duration e) else none)).sum) ∧
+  -- Temporal existence of the drains (`Temporal` clauses on `drainDev` / `drainDevTo`): a drain
+  -- of a queued write with an occurrence (`xDrainBoth`), and a lone drain of an empty queue
+  -- breaking exactly that clause.
+  (∃ x : Execution, (∀ i l, x.event i = some (.drainDev l) →
+    ∃ w h e, newestDevWriteAt x.event l w i h e) ∧
+    ∃ i l, x.event i = some (.drainDev l)) ∧
+  (∃ x : Execution, ¬ ∀ i l, x.event i = some (.drainDev l) →
+    ∃ w h e, newestDevWriteAt x.event l w i h e) ∧
+  (∃ x : Execution, (∀ i h e v, x.event i = some (.drainDevTo h e v) →
+    ∃ w, pendingDevWriteAt x.event e.loc w i h e) ∧
+    ∃ i h e v, x.event i = some (.drainDevTo h e v)) ∧
+  (∃ x : Execution, ¬ ∀ i h e v, x.event i = some (.drainDevTo h e v) →
+    ∃ w, pendingDevWriteAt x.event e.loc w i h e)
 
 end Gabbro.Core.Goal

@@ -335,7 +335,8 @@ inductive Step where
       and 29, so no accepted run takes it. -/
   | glitchPc (c : Ctx) (pc : Nat) (r : Reg) (v : Nat) (cap : Cap) (npc : Nat)
     /-- The interconnect drains the one named queued device write `(c, via, ev)` at its word:
-      `v` becomes the word's contents and every queued write at that word leaves the queue.
+      `v` becomes the word's contents and only the named entry leaves the queue (one
+      occurrence: the oldest identical queued write, if several are queued).
       `v` is `ev.value`, or, without row 11 (`persistAtomic8`), torn between the word's old
       contents and `ev.value` (`TornOf`); the gate is `OutsideStep`. Posted writes of different
       devices land in any order, so a drain may name any pending entry at its word, not only

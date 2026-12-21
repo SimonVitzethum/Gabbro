@@ -294,6 +294,7 @@ public import Core.Trusted.Proofs.Goal.DmaSatisfiable
 public import Core.Trusted.Proofs.Goal.DmaSatisfiable2
 public import Core.Trusted.Proofs.Goal.Dma.DmaSatisfiable3
 public import Core.Trusted.Proofs.Goal.Dma.DmaSatisfiable4
+public import Core.Trusted.Proofs.Goal.Dma.DmaSatisfiable5
 public import Core.Trusted.Proofs.Goal.OccurrenceSatisfiable
 public import Core.Trusted.Proofs.Axiomatic.Occurs.RegSampleSatisfiable
 public import Core.Trusted.Proofs.Axiomatic.Occurs.DivStaleSatisfiable
