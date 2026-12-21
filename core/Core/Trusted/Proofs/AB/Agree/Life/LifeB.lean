@@ -168,7 +168,8 @@ theorem agree_typed {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
       cases hstep
       exact False.elim hms
     | _ => cases hstep
-  · obtain ⟨hk, hstep⟩ := reading_at he
+  · intro i c r v he
+    obtain ⟨hk, hstep⟩ := reading_at he
     have hms := allSteps_at h hk
     generalize run[i] = r at hstep hms
     cases r with
@@ -176,7 +177,8 @@ theorem agree_typed {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
       cases hstep
       exact False.elim hms
     | _ => cases hstep
-  · obtain ⟨hk, hstep⟩ := reading_at he
+  · intro i virt phys size he
+    obtain ⟨hk, hstep⟩ := reading_at he
     have hms := allSteps_at h hk
     generalize run[i] = r at hstep hms
     cases r with
@@ -202,7 +204,8 @@ theorem agree_typed {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
       cases hstep
       exact False.elim hms
     | _ => cases hstep
-  · obtain ⟨hk, hstep⟩ := reading_at he
+  · intro i c pc nxt he
+    obtain ⟨hk, hstep⟩ := reading_at he
     have hms := allSteps_at h hk
     generalize run[i] = r at hstep hms
     cases r with
