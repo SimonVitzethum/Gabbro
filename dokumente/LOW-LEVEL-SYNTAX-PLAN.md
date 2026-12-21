@@ -980,7 +980,8 @@ whether the code comes from the image record or a loaded module. Retirement wait
 before unmap and flush of the device translation caches; the shared dispatch machine is reused, no second
 machine exists for this.
 - **Ray tracing pipelines.** The declaration
-  `raytrace NAME for FAMILY { geometry: […], miss: M, payload: P, attributes: A, max_depth: n }` binds one
+  `raytrace NAME { geometry: […], miss: M, payload: P, attributes: A, max_depth: n }` names no family, like a
+  pipeline (§4.20.1), and binds one
   hit-program body per geometry kind and role (`closest` writes the payload and releases it before the next bounce,
   `any` only reads, `intersection` produces the hit with attributes); `NAME.trace(tlas, ray, payload, mask: m)`
   runs one traversal over the shared dispatch machine, `hits.reorder(key)` reorders lanes by key, and `accel.build`
@@ -1058,7 +1059,7 @@ and implicit mip levels are allowed only under `uniform<quad>` control; `discard
 lane into a helper lane (§4.20, uniformity).
 
 ```gabbro
-pipeline shade_pipe for rdna {
+pipeline shade_pipe {
     geometry: shade_mesh,
     raster:   { cull: back, front: ccw, samples: 4, views: 1 },
     depth:    { test: less, write: true, format: d32f },
@@ -1095,9 +1096,13 @@ draw_indirect(shade_pipe, from: cmds, count: n, max: cmds.len(), args: shade_arg
     `draw_indirect` takes them as `&`, which is available only after that fence has been awaited, and no dispatch
     may hold them as `&mut` until the draw's own fence has been awaited.
 
-The pipeline is typed and compiled ahead of time into the image (`image.pipeline(NAME)` yields
-`accel_pipeline<NAME>`); the draw packet is its typed layout. A pipeline declaration has no failure channel: a
-feature the selected family's row lacks is refused at the declaration. There is no run-time, no start path and no
+A pipeline names no family, like a kernel: the image that contains it lists the families
+(`image kernels format accel for amd_rdna3, intel_xe2 …`), and the pipeline is typed and compiled ahead of time
+for each of them (`image.pipeline(shade_pipe for amd_rdna3)` yields `accel_pipeline<shade_pipe>`, as
+`image.kernel(saxpy for amd_rdna3)` yields `accel_code<saxpy>`; `raytrace` declarations likewise); the draw
+packet is its typed layout for that family. Neither the pipeline nor the image has a failure channel: a feature
+that a listed family's row lacks is refused at the image declaration, naming the pipeline, the feature and the
+family. There is no run-time, no start path and no
 Vulkan interface in the compiler; the driver is program code. Fixed function (vertex fetch, primitive
 assembly, mesh hardware, rasterizer/MSAA/Hi-Z, depth/stencil, blending, texture filter) is catalogue rows
 per family (AMD RDNA/CDNA, Intel Xe documented; NVIDIA only through a vendor component as an environment
@@ -1169,8 +1174,9 @@ buffers than those bound, a partial cluster, a protected form in a kernel withou
 row, a persistent region reached by a kernel (as an argument, through a bindless entry or through a mapping), a
 MAC comparison in a kernel without the family's timing row, an unwaited `tensor.load_async` token, a read in
 another group after `grid.barrier() else not_resident` of a place written before it, a subgroup operation over a
-grid extent or group size its width does not divide, a `scope group` atomic without the scoped-RC11 row, and a `draw_indirect`
-with a device-written count without the family's command-processor row selected. Each guarantee above is exercised
+grid extent or group size its width does not divide, a `scope group` atomic without the scoped-RC11 row, an image listing a family whose
+row lacks a feature of a pipeline it contains (accepted with the same pipeline in an image listing only families
+whose rows grant it), and a `draw_indirect` with a device-written count without the family's command-processor row selected. Each guarantee above is exercised
 by an accepted kernel program and broken by a refused one; for timing/flow, fault protection, scoped atomics and
 device-written counts the accepted program selects the row the accelerator model work of §4.20 adds to `core/`, and
 the refused counterprogram is the same program without that row selected.
