@@ -247,7 +247,7 @@ theorem xDrain_consistent : Consistent xDrain (some 0) (fun _ => none) (fun _ =>
     (by intro k hk
         simp only [List.mem_cons, List.not_mem_nil, or_false] at hk
         rcases hk with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl |
-          rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> decide)
+          rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> decide)
     (fun h => by cases h) rfl rfl rfl rfl rfl
 
 /-- The one-event run of a translation-cache flush. -/
@@ -270,7 +270,7 @@ theorem xFlush_consistent : Consistent xFlush (some 0) (fun _ => none) (fun _ =>
     (by intro k hk
         simp only [List.mem_cons, List.not_mem_nil, or_false] at hk
         rcases hk with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl |
-          rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> decide)
+          rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> decide)
     (fun h => by cases h) rfl rfl rfl rfl rfl
 
 /-- The one-event run of an undeclared read. -/
@@ -293,7 +293,7 @@ theorem xUndR_consistent : Consistent xUndR (some 0) (fun _ => none) (fun _ => t
     (by intro k hk
         simp only [List.mem_cons, List.not_mem_nil, or_false] at hk
         rcases hk with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl |
-          rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> decide)
+          rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> decide)
     (fun h => by cases h) rfl rfl rfl rfl rfl
 
 /-- The one-event run of an undeclared write. -/
@@ -316,7 +316,7 @@ theorem xUndW_consistent : Consistent xUndW (some 0) (fun _ => none) (fun _ => t
     (by intro k hk
         simp only [List.mem_cons, List.not_mem_nil, or_false] at hk
         rcases hk with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl |
-          rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> decide)
+          rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> decide)
     (fun h => by cases h) rfl rfl rfl rfl rfl
 
 /-- The one-event run of an undeclared register setting. -/
@@ -340,7 +340,7 @@ theorem xUndS_consistent : Consistent xUndS (some 0) (fun _ => none) (fun _ => t
     (by intro k hk
         simp only [List.mem_cons, List.not_mem_nil, or_false] at hk
         rcases hk with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl |
-          rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> decide)
+          rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> decide)
     (fun h => by cases h) rfl rfl rfl rfl rfl
 
 /-- The one-event run of a copy-out. -/
@@ -363,7 +363,7 @@ theorem xCopyO_consistent : Consistent xCopyO (some 0) (fun _ => none) (fun _ =>
     (by intro k hk
         simp only [List.mem_cons, List.not_mem_nil, or_false] at hk
         rcases hk with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl |
-          rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> decide)
+          rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> decide)
     (fun h => by cases h) rfl rfl rfl rfl rfl
 
 /-- The one-event run of a physical observation. -/
@@ -386,7 +386,7 @@ theorem xPhysO_consistent : Consistent xPhysO (some 0) (fun _ => none) (fun _ =>
     (by intro k hk
         simp only [List.mem_cons, List.not_mem_nil, or_false] at hk
         rcases hk with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl |
-          rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> decide)
+          rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> decide)
     (fun h => by cases h) rfl rfl rfl rfl rfl
 
 /-- Every kind of event except `restore` occurs in a consistent run (see `EveryEventOccurs`). -/
