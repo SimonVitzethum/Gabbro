@@ -228,9 +228,10 @@ theorem printDeclText_wellFormed {ds : List DeclLine} (hne : ds ≠ [])
         first
           | (injection hh with hi'; subst hi'; exact absurd hi (by omega))
           | cases hh
-    · intro c n h; rcases hmemOf h with hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh
-    <;> cases hh
-    exact ⟨by omega, by omega⟩
+    · intro c n h
+      rcases hmemOf h with hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh |
+        hh <;> cases hh
+      exact ⟨by omega, by omega⟩
     · intro l n h; rcases hmemOf h with hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh
     <;> cases hh
     · intro l n h; rcases hmemOf h with hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh
