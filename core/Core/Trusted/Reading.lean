@@ -114,6 +114,7 @@ def readStep (s : State) (evs : List Ev) : Step → Ev
   | .copyOut l => .copyOut l (s.word l)
   | .physObs l => .physObs l (s.word l)
   | .restore _ => .restore
+  | .undRegRead c r v => .undRegRead c r v
 
 /-- A run of A from state `s`, read after the events `evs`. -/
 def readRun : State → List Ev → Run → List Ev

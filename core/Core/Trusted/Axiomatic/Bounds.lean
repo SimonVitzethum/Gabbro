@@ -141,6 +141,7 @@ def Typed (x : Execution) : Prop :=
   (∀ i l v, x.event i = some (.undRead l v) → False) ∧
   (∀ i l v, x.event i = some (.undWrite l v) → False) ∧
   (∀ i c pc r v h npc, x.event i = some (.undSet c pc r v h npc) → False) ∧
+  (∀ i c r v, x.event i = some (.undRegRead c r v) → False) ∧
   (∀ i l v, x.event i = some (.copyOut l v) → False) ∧
   (∀ i l v, x.event i = some (.physObs l v) → False) ∧
   (∀ i h e, x.event i = some (.devWrite h e) →

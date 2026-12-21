@@ -106,6 +106,17 @@ inductive SEv where
   | resetDev (k : Nat)
   /-- A warm restart (row 30): every thread restarts as at a crash, mappings surviving; no-row hardware only. -/
   | crashWarm
+  /-- An undeclared party read general register `r` of thread `k`, whose value is `v` (row 24,
+    `noUndeclaredAccess`): a debugger reads the saved registers of a done thread as readily as a
+    running one's, which `sampled` (live threads only) does not show. Only hardware without the
+    row (`SHw.noUndeclaredAccess = false`) takes this step. -/
+  | undRegRead (k : Nat) (r : GReg) (v : Nat)
+  /-- An undeclared party read the flags of thread `k`, whose `rflags` word is `v` (row 24):
+    done threads included, as `undRegRead`. -/
+  | undFlagsRead (k v : Nat)
+  /-- An undeclared party set only the flags of thread `k` to the packed word `v`
+    (`flagsOfNat`, row 24), no register touched: the step `undSet` cannot express. -/
+  | undFlagsSet (k v : Nat)
 
 /-- The thread after a row of the target table: `rcx`, `r11` and the flags as `u` gives them, `d` holds `v`. -/
 def Thread.afterRow (t : Thread) (u : Nat × Nat × Flags) (d : GReg) (v : Nat) : Thread :=

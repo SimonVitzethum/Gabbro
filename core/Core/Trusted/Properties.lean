@@ -63,6 +63,7 @@ def Step.ctx : Step → Ctx
 
   | .undRead .. | .undWrite .. | .copyOut .. | .physObs .. | .restore .. => 0
   | .undReg c .. => c
+  | .undRegRead c .. => c
 /-- Context `c` holds the handle `cap`, and it names the live allocation of its generation. -/
 def Usable (s : State) (c : Ctx) (cap : Cap) : Prop :=
   cap ∈ s.held c ∧ ∃ cell, s.cells cap.loc = some cell ∧ cell.state = .live ∧ cap.gen = cell.gen
@@ -118,9 +119,11 @@ def memorySafeAt (s : State) : Step → Prop
         via.loc ≤ ev.loc ∧ ev.loc < via.loc + cell.size ∧ via.write = true ∧
         cell.layout (ev.loc - via.loc) = some (ev.ty, ev.width) ∧ cell.exec = false ∧
         ev.loc - via.loc + ev.width ≤ cell.size
-  /- Rows 24-26: accesses by a party holding no cell are never memory-safe. -/
+  /- Rows 24-26: accesses by a party holding no cell, and an undeclared read of a register
+      (`undRegRead`), are never memory-safe. -/
   | .undRead _ | .copyOut _ | .physObs _ => False
   | .undWrite _ _ | .undReg .. => False
+  | .undRegRead .. => False
   | _ => True
 /-- Memory safety of a run: every step satisfies `memorySafeAt` in the state before it, the steps of outside parties and
 of the hardware included. -/
@@ -174,6 +177,7 @@ def Step.ofHw : Step → Bool
   | .drainDev .. => true
   | .clockJump .. => true
   | .undRead .. | .undWrite .. | .copyOut .. | .physObs .. | .restore .. => true
+  | .undRegRead .. => true
   | _ => false
 /-- Event-list index of the event-recording step at `i`: recorded events before it. Every `drainDev` counts,
     even nothing-queued ones recording no event; so the count is the access/device-write (and its drain)

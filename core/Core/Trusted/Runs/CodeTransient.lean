@@ -196,6 +196,9 @@ inductive CEv where
       hardware's wall function gives the extended timeline. Only hardware that deviates from row 28
       (`monotonicClock`) at the current timeline takes this step. -/
   | clockJump (c d : Nat)
+  /-- An undeclared party reads register `r` of context `c` (any context, ended or preempted
+    ones included), whose value is `v` (row 24); only without the row. -/
+  | undRegRead (c : Ctx) (r : Reg) (v : Nat)
 /-- Apply an optional reference step. -/
 def applyOpt (s : State) : Option Step → State
   | none => s
@@ -276,6 +279,12 @@ inductive CStep (code : Code) (decl : Decl) (hw : Hw) : CSys → Option CEv → 
       hw.wall (u.wallTimeline ++ [(c, d)]) < hw.wall u.wallTimeline + d →
       CStep code decl hw u (some (.clockJump c d))
         ⟨u.ref, u.ctl, u.uarch, u.timeline ++ [(c, u.ref.dom c, d)]⟩
+  /-- Row 24: an undeclared party reads a register of any context, a stopped or preempted
+      one's saved control included; the value is the register's, the state does not change.
+      No started-or-unended premise: reading a saved control is the step. -/
+  | undRegRead {u : CSys} {c : Ctx} {r : Reg} {v : Nat} :
+      hw.noUndeclaredAccess = false → v < 2 ^ 64 → v = (u.ctl c).reg r →
+      CStep code decl hw u (some (.undRegRead c r v)) u
 /-- The reference steps an event emits: an instruction its step, if any, then its tick and then its touch of the timing
 cell; an outside step itself; a transient run
     and a touch of the outside their timing step; a fault of a register its step, which B reads as an event of the
@@ -289,6 +298,7 @@ def CEv.emit : Option CEv → List Step
   | some (.clockJump c d) => [.clockJump c d]
   | some (.undSet c pc r v cap npc) => [.undReg c pc r v cap npc]
   | some (.restore snap) => [.restore snap]
+  | some (.undRegRead c r v) => [.undRegRead c r v]
   | none => []
 /-- The start of a code run: the empty reference state and every context at its entry. -/
 def codeInit (code : Code) (dom : Ctx → Domain) (dur : Option (Nat × Nat) := none) : CSys :=

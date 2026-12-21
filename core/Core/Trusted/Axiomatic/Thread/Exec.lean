@@ -26,6 +26,7 @@ def ExecutionOfFrom (code : Code) (hw : Hw) (outside device : Ctx → Bool) (cle
   (∀ i l v, x.event i = some (.undWrite l v) → hw.noUndeclaredAccess = false ∧ v < 2 ^ 64) ∧
   (∀ i c pc r v h npc, x.event i = some (.undSet c pc r v h npc) →
     hw.noUndeclaredAccess = false ∧ outside c = false ∧ v < 2 ^ 64 ∧ npc < 2 ^ 64) ∧
+  (∀ i c r v, x.event i = some (.undRegRead c r v) → hw.noUndeclaredAccess = false ∧ v < 2 ^ 64) ∧
   (∀ i l v, x.event i = some (.copyOut l v) → hw.residentPrivate = false ∧ v < 2 ^ 64) ∧
   (∀ i l v, x.event i = some (.physObs l v) → hw.noPhysicalObservation = false ∧ v < 2 ^ 64) ∧
   (∀ i, x.event i = some .restore → hw.noRestore = false) ∧

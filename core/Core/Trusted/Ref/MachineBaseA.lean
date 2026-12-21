@@ -286,3 +286,12 @@ inductive Step where
       machine and its devices stay on, so queued device writes and cached device translations
       survive. Only hardware without row 30 (`noPartialReset`) takes this step. -/
   | crashWarm
+    /-- An undeclared party reads register `r` of context `c`, whose value is `v` (row 24): a
+      debugger or tracer reads the saved control of a stopped or preempted context as readily as a
+      running one; the state does not change. Only hardware without row 24
+      (`Hw.noUndeclaredAccess = false`) takes this step (the `CStep.undRegRead` step, which binds
+      `v` to the register's value); every accepted text selects the row. A context that ends by
+      `stop` hands over its cleared control (`Ctl.cleared`), so a read after its end finds every
+      register empty; a preempted context keeps its control (it resumes) and is protected only by
+      this step's row gate. -/
+  | undRegRead (c : Ctx) (r : Reg) (v : Nat)

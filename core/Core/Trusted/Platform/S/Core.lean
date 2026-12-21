@@ -134,6 +134,13 @@ def Flags.rflagsWord (f : Flags) : Nat :=
   2 + (if f.cf then 1 else 0) + (if f.pf then 4 else 0) + (if f.af then 16 else 0) +
     (if f.zf then 64 else 0) + (if f.sf then 128 else 0) + (if f.ov then 2048 else 0)
 
+/-- The flags the packed word `v` names, bit `i` the `i`-th flag in the order `zf, cf, lt, pf, af,
+    sf, ov`: what an undeclared party sets the flags alone to (`SEv.undFlagsSet`), every flags
+    value being packable so. -/
+def flagsOfNat (v : Nat) : Flags :=
+  ⟨decide (v % 2 = 1), decide (v / 2 % 2 = 1), decide (v / 4 % 2 = 1), decide (v / 8 % 2 = 1),
+    decide (v / 16 % 2 = 1), decide (v / 32 % 2 = 1), decide (v / 64 % 2 = 1)⟩
+
 /-- The flags of `cmp a, b` (and of `sub a, b`). -/
 def cmpFlags (a b : Nat) : Flags :=
   let r := word (a + wordMod - word b)

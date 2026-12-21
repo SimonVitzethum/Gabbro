@@ -397,5 +397,21 @@ inductive SStep (code : Nat → Option SInstr) (os : Os) (hw : SHw) : SState →
     change (`Confined` checks the handover, `WindowOpen.transfer` reads the receiver's window). -/
   | giveWin {s : SState} {src dst base size : Nat} {w : Bool} :
       SStep code os hw s (.giveWin src dst base size w) s
+  /- Row 24: an undeclared party reads any general register of any thread, a done thread's
+    saved registers included; the state does not change, and `MemSafe` sees the read. -/
+  | undRegRead {s : SState} {k : Nat} {t : Thread} {r : GReg} {v : Nat} :
+      hw.noUndeclaredAccess = false → v < 2 ^ 64 → s.threads k = some t → v = t.reg r →
+      SStep code os hw s (.undRegRead k r v) s
+  /- Row 24: an undeclared party reads the flags of any thread, done ones included, as the
+    `rflags` word `hw.rflags` gives them; the state does not change. -/
+  | undFlagsRead {s : SState} {k : Nat} {t : Thread} {v : Nat} :
+      hw.noUndeclaredAccess = false → v < 2 ^ 64 → s.threads k = some t → v = hw.rflags t.flags →
+      SStep code os hw s (.undFlagsRead k v) s
+  /- Row 24: an undeclared party sets only the flags of a thread (packed `v`, `flagsOfNat`),
+    no register: as `undSet` but flags alone; the state changes only in those flags. -/
+  | undFlagsSet {s : SState} {k : Nat} {t : Thread} {v : Nat} :
+      hw.noUndeclaredAccess = false → v < 2 ^ 64 → s.threads k = some t →
+      SStep code os hw s (.undFlagsSet k v)
+        { s with threads := fun j => if j = k then some { t with flags := flagsOfNat v } else s.threads j }
 
 end Gabbro.Core.S

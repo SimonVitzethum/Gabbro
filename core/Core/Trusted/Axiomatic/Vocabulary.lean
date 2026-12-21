@@ -195,6 +195,13 @@ inductive Ev where
     and queued writes survive (`StaleBefore` does not count it as a flush). Only hardware without
     the row takes it. -/
   | crashWarm
+  /-- An undeclared party reads register `r` of context `c`, whose value is `v` (row 24,
+    `noUndeclaredAccess`): the saved control of a stopped or preempted context as readily as a
+    running one's; in no context's program order (the hardware's class, like `undRead`). Only
+    hardware without the row admits it. A thread that ends hands over its cleared control
+    (`Ended` in `Thread/Base2`), so a read after its end finds every register empty; a
+    preempted thread keeps its control and is protected only by this row gate. -/
+  | undRegRead (c : Ctx) (r v : Nat)
 
 /-- The event is the hardware's: a crash, a fault of memory, noise or a write-back of the cache. `Ev.ctx` files
     it under context `0`, but it is in no context's program order. -/
@@ -211,6 +218,7 @@ def Ev.ofHw : Ev → Bool
   | .copyOut .. => true
   | .physObs .. => true
   | .restore => true
+  | .undRegRead .. => true
   | _ => false
 
 /-- The context that acts in an event. -/
@@ -266,6 +274,7 @@ def Ev.ctx : Ev → Ctx
   | .copyOut .. => 0
   | .physObs .. => 0
   | .restore => 0
+  | .undRegRead c .. => c
 
 /-- The duration an event charges to its context's domain: a tick charges the duration of its instruction;
     the duration fields of other events record the duration of their instruction, which its tick charges. -/

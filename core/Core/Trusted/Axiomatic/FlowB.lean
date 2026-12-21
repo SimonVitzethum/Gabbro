@@ -110,7 +110,7 @@ inductive TakenVisitsB (x : Execution) (code : Code) (hw : Hw) (c : Ctx) :
         tk evs u tk rest →
       TakenVisitsB x code hw c t tk ((i, .glitch c t.pc r v h) :: evs) u tk rest
   | stopCrash {t u : TCtl} {tk tk' : Nat → Option Nat} {i k : Nat} {evs rest rest' : List (Nat × Ev)} (dm : Nat) :
-      t.owed = none → code.instr t.pc = some .stop → x.DomainAt c i dm → StopTail x hw c dm t evs →
+      t.owed = none → code.instr t.pc = some .stop → x.DomainAt c i dm → Ended x hw c dm t evs →
       TakenVisitsB x code hw c (TCtl.init code c) (fun _ => none) rest u tk' rest' →
       TakenVisitsB x code hw c t tk ((i, .endCtx c (t.atJoin code.joinAt).ctlLab) ::
         (evs ++ (k, .crash) :: rest)) u tk' rest'
@@ -308,14 +308,14 @@ inductive ShadowVisits (x : Execution) (code : Code) (hw : Hw) (outside : Ctx �
         (sh.taintReg x.size r) evs u sh' rest →
       ShadowVisits x code hw outside c t sh ((i, .glitch c t.pc r v h) :: evs) u sh' rest
   | stopCrash {t u : TCtl} {sh sh' : Shadow Nat} {i k : Nat} {evs rest rest' : List (Nat × Ev)} (dm : Nat) :
-      t.owed = none → code.instr t.pc = some .stop → x.DomainAt c i dm → StopTail x hw c dm t evs →
+      t.owed = none → code.instr t.pc = some .stop → x.DomainAt c i dm → Ended x hw c dm t evs →
       ShadowVisits x code hw outside c (TCtl.init code c) (sh.keepDur fun l => match x.durRegion with
         | some (b, n) => decide (b ≤ l ∧ l < b + n)
         | none => false) rest u sh' rest' →
       ShadowVisits x code hw outside c t sh
         ((i, .endCtx c (t.atJoin code.joinAt).ctlLab) :: (evs ++ (k, .crash) :: rest)) u sh' rest'
   | stopCrashWarm {t u : TCtl} {sh sh' : Shadow Nat} {i k : Nat} {evs rest rest' : List (Nat × Ev)} (dm : Nat) :
-      t.owed = none → code.instr t.pc = some .stop → x.DomainAt c i dm → StopTail x hw c dm t evs →
+      t.owed = none → code.instr t.pc = some .stop → x.DomainAt c i dm → Ended x hw c dm t evs →
       ShadowVisits x code hw outside c (TCtl.init code c) (sh.keepDur fun l => match x.durRegion with
         | some (b, n) => decide (b ≤ l ∧ l < b + n)
         | none => false) rest u sh' rest' →

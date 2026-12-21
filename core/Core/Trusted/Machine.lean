@@ -284,6 +284,7 @@ def Step.apply (s : State) : Step → State
         durable := upd s.durable l v
         dirty := s.dirty.filter fun p => !decide (p.1 = l) }
   | .undReg .. => s
+  | .undRegRead .. => s
   | .copyOut l => { s with copies := s.copies ++ [(l, s.word l)] }
   | .physObs l => { s with physSeen := s.physSeen ++ [(l, s.word l)] }
   | .restore snap =>
