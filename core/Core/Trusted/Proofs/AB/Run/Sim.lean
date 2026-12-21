@@ -350,7 +350,8 @@ theorem simInv_preempted {code : Code} {hw : Hw} {dom : Ctx → Domain} {run : R
 /-- The forward reading of a context's events before `τ` from its simulation invariant: from
     the entry control to a control whose registers and labels are those `u`'s control holds at
     `τ` (a stopped context's are the cleared control's, by the invariant's register clauses),
-    following exactly its events before `τ`. The reconstruction a transient `regSample` reads. -/
+    following exactly its events before `τ`. The reconstruction a transient `regSample` or
+    `divStale` reads. -/
 theorem simInv_ctrlFold {code : Code} {hw : Hw} {dom : Ctx → Domain} {run : Run} {c : Ctx} {τ : Nat}
     {u : CSys}
     (hdom : ∀ i, ((readX dom dR run).event i).isSome = true ↔ i < (readX dom dR run).size)
