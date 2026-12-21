@@ -144,14 +144,16 @@ def SharesKept (code : Code) (decl : Decl) (hw : Hw) (u₀ : CSys) (device : Ctx
     device c = false → u.ref.ended c = false → decl.share (u.ref.dom c) = some n → 0 < n →
     Waiting code device u c ∨ ∃ es' u' st v d cell w rd t, ReachesBy (CStep code decl hw) u es' u' ∧ es'.length < n ∧
       (∀ e ∈ es', e ≠ some (.env .crash) ∧ e ≠ some (.env .crashWarm) ∧ (∀ l v, e ≠ some (.env (.fault l v))) ∧
-        (∀ c' pc r v cap, e ≠ some (.glitch c' pc r v cap)) ∧ (∀ c' pc r v cap npc, e ≠ some (.glitchPc c' pc r v cap npc))) ∧
+        (∀ c' pc r v cap, e ≠ some (.glitch c' pc r v cap)) ∧
+        (∀ c' pc r v cap npc, e ≠ some (.glitchPc c' pc r v cap npc))) ∧
       CStep code decl hw u' (some (CEv.act c (some st) v d cell w rd)) t ∧
         st.synchronizes (fun d => decl.outside d && !device d) = true ∧
       st.givesFresh u'.ref) ∧
   ∀ k state label, IsInfRun code decl hw u₀ state label → BoundedFairRun code decl hw k state label → 0 < k →
     (∃ N', ∀ m, N' ≤ m → label m ≠ some (.env .crash) ∧ label m ≠ some (.env .crashWarm)) →
     (∃ N, ∀ m, N ≤ m → (∀ l v, label m ≠ some (.env (.fault l v))) ∧
-      (∀ c pc r v cap, label m ≠ some (.glitch c pc r v cap)) ∧ (∀ c pc r v cap npc, label m ≠ some (.glitchPc c pc r v cap npc))) →
+      (∀ c pc r v cap, label m ≠ some (.glitch c pc r v cap)) ∧
+      (∀ c pc r v cap npc, label m ≠ some (.glitchPc c pc r v cap npc))) →
     ∀ i c n, (state i).ref.started c = true → decl.outside c = false → device c = false →
       (state i).ref.ended c = false →
       decl.share ((state i).ref.dom c) = some n → 0 < n →

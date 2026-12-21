@@ -71,7 +71,8 @@ inductive Visits (x : Execution) (code : Code) (hw : Hw) (c : Ctx) :
       Visits x code hw c t ((i, .glitch c t.pc r v h) :: evs) u rest
   | glitchPc {t u : TCtl} {i : Nat} {r : Reg} {v : Nat} {h : Handle} {npc : Nat} {evs rest : List (Nat × Ev)} :
       hw.cpuFaults = true → t.owed = none → npc < 2 ^ 64 →
-      Visits x code hw c { t.put r v (t.lab r) with cap := fun q => if q = r then h else t.cap q, pc := npc } evs u rest →
+      Visits x code hw c { t.put r v (t.lab r) with
+        cap := fun q => if q = r then h else t.cap q, pc := npc } evs u rest →
       Visits x code hw c t ((i, .glitchPc c t.pc r v h npc) :: evs) u rest
   /-- The context stops, the tick and touch of its stop and answers follow, then a crash, then on from the
       entry (as `Thread.stopCrash`). -/
