@@ -113,7 +113,7 @@ noncomputable def Execution.actsOf (x : Execution) (c : Ctx) : Nat :=
 def ProgressEnabledB (E : Execution → Prop) (outside : Ctx → Bool) (x : Execution) (c : Ctx) : Prop :=
   ∃ y, E y ∧ x.Extends y ∧
     (∀ i, x.size ≤ i → y.event i ≠ some .crash ∧ y.event i ≠ some .crashWarm ∧ (∀ l v, y.event i ≠ some (.fault l v)) ∧
-      ∀ c' pc r v h, y.event i ≠ some (.glitch c' pc r v h)) ∧
+      (∀ c' pc r v h, y.event i ≠ some (.glitch c' pc r v h)) ∧ (∀ c' pc r v h npc, y.event i ≠ some (.glitchPc c' pc r v h npc))) ∧
     ((∃ i, x.size ≤ i ∧ y.AdvancesIn outside c i) ∨
       ∃ i cell w j, x.size ≤ i ∧ y.event i = some (.touch c cell w) ∧
         j < x.size ∧ x.AdvancesIn outside c j)
@@ -173,6 +173,7 @@ def shapeOf (decl : Decl) : Ev → Ev
   | .noise cell w => .noise cell w
   | .writeBack l => .writeBack l
   | .glitch c _ r v h => .glitch c 0 r v h
+  | .glitchPc c _ r v h npc => .glitchPc c 0 r v h npc
   | .spec c _ _ _ _ sc _ => .spec c 0 0 0 0 sc 0
   | .ask c q => if decl.outside c = true then .ask c q else .mark c (2000 + q)
   | e => if decl.outside e.ctx = true then e else .mark e.ctx (e.ctorIdx + 1)
@@ -220,6 +221,7 @@ noncomputable def pickB (decl : Decl) (ℓ : Nat) (x : Execution) : Ev → Ev
   | .lockWait c l => .lockWait c l
   | .lockRelease c l => .lockRelease c l
   | .glitch c _ r v h => .glitch c 0 r v h
+  | .glitchPc c _ r v h npc => .glitchPc c 0 r v h npc
   | .drainDev l => .drainDev l
   | e => if decl.outside e.ctx = true then e else .mark e.ctx (e.ctorIdx + 1)
 
@@ -249,6 +251,7 @@ def progCtx (decl : Decl) (e : Ev) : Option Ctx := if programEv decl e then some
 /-- A fault of a register without its address: context, register, contents and handle. -/
 def glitchOfB : Ev → Option (Ctx × Nat × Nat × Handle)
   | .glitch c _ r v h => some (c, r, v, h)
+  | .glitchPc c _ r v h _ => some (c, r, v, h)
   | _ => none
 
 /-- Two adversary-added events are the same at level `ℓ`, as A's `PickMatch`: a program event is its

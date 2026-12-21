@@ -256,6 +256,7 @@ theorem cstep_forcedEnded {code : Code} {decl : Decl} {hw : Hw} {u t : CSys} {e 
   | spec => exact h
   | noise => exact h
   | glitch => exact h
+  | glitchPc => exact h
   | clockJump => exact h
   | undSet _ _ _ _ _ _ _ => exact h
   | undRegRead => exact h
@@ -325,6 +326,9 @@ theorem reaches_origin {code : Code} {decl : Decl} {hw : Hw} {u₀ u : CSys} {es
         cases h
         exact hn⟩), hall⟩⟩
     | @glitch c _ _ _ _ _ hout hs hend =>
+      exact ⟨hu, (allSteps_cons _ _ _).mpr ⟨Or.inl ⟨c, hs, hend, hout, rfl, True.intro, fun _ _ h => by cases h⟩,
+        hall⟩⟩
+    | @glitchPc c _ _ _ _ _ _ hout hs hend _ =>
       exact ⟨hu, (allSteps_cons _ _ _).mpr ⟨Or.inl ⟨c, hs, hend, hout, rfl, True.intro, fun _ _ h => by cases h⟩,
         hall⟩⟩
     | @clockJump c d _ =>

@@ -81,11 +81,9 @@ theorem blind28DsOs_wellFormed : WellFormedText (printDeclText blind28DsOs) := b
     · exact False.elim ha
 
 theorem blind28DsOs_rows : rowsOfText (printDeclText blind28DsOs) =
-    [3, 5, 7, 12, 15, 18, 19, 24, 25, 26, 27, 31, 29] := by
+    [3, 5, 7, 12, 15, 18, 19, 24, 25, 26, 27, 31, 29, 30] := by
   show (declLines (printDeclText blind28DsOs)).filterMap (fun d => match d with
-    | .row i => some i | .constTime n => some (32 * n + 6) | _ => none) ++ [29] ++
-    (if (declLines (printDeclText blind28DsOs)).any (fun d => match d with
-      | .device .. => true | .outside .. => true | _ => false) then [30] else []) = _
+    | .row i => some i | .constTime n => some (32 * n + 6) | _ => none) ++ [29, 30] = _
   rw [blind28DsOs_declLines]
   rfl
 

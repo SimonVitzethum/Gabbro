@@ -277,6 +277,16 @@ theorem sim_run {decl : Decl} {code : Code} {hw : Hw} {dom : Ctx → Domain} {ru
           rw [he] at he'
           rw [← Option.some.inj he']
           exact not_mine_hw rfl rfl
+        | hwFlip k v =>
+          refine simInv_other (u := u) (fun e' he' => ?_) (congrFun (hnd.2 (And.intro (fun h => nomatch h) (fun h => nomatch h))) c) rfl hinv
+          rw [he] at he'
+          rw [← Option.some.inj he']
+          exact not_mine_hw rfl rfl
+        | fork snap =>
+          refine simInv_other (u := u) (fun e' he' => ?_) (congrFun (hnd.2 (And.intro (fun h => nomatch h) (fun h => nomatch h))) c) rfl hinv
+          rw [he] at he'
+          rw [← Option.some.inj he']
+          exact not_mine_hw rfl rfl
         | _ => exact (ho : False).elim
     | @spec c' pc n w ds sc _ hout hst' hend' hfc hbound htr =>
       obtain ⟨hτl, hrun, hdrop'⟩ := drop_cons (hdrop : run.drop τ = .spec c' pc n _ w sc ds :: emitted CEv.emit es)
@@ -327,6 +337,23 @@ theorem sim_run {decl : Decl} {code : Code} {hw : Hw} {dom : Ctx → Domain} {ru
         by_cases hcc : c' = c
         · subst hcc
           exact simInv_glitch (u := u) hcf rfl (upd_self u.ctl c' _) hend' hτs he hinv
+        · refine simInv_other (fun e' he' => ?_) (upd_other _ _ (fun h => hcc h.symm)) rfl hinv
+          rw [he] at he'
+          rw [← Option.some.inj he']
+          exact not_mine hcc rfl
+    | @glitchPc c' r v cap npc _ hcf _ _ hend' hn =>
+      obtain ⟨hτl, hrun, hdrop'⟩ :=
+        drop_cons (hdrop : run.drop τ = .glitchPc c' (u.ctl c').pc r v cap npc :: emitted CEv.emit es)
+      refine ih hres_tail (τ + 1) hτl hdrop' ?_ ?_ (timeInv_untimed hτl hrun rfl rfl rfl htime)
+      · show u.ref = _
+        rw [after_succ _ run hτl, hrun, hu]
+        rfl
+      · have he : (readX dom dR run).event τ = some (.glitchPc c' (u.ctl c').pc r v (toHandle cap) npc) :=
+          readX_at hτl hrun
+        have hτs : τ < (readX dom dR run).size := by rw [readX_size]; exact hτl
+        by_cases hcc : c' = c
+        · subst hcc
+          exact simInv_glitchPc (u := u) hcf rfl (upd_self u.ctl c' _) hend' hn hτs he hinv
         · refine simInv_other (fun e' he' => ?_) (upd_other _ _ (fun h => hcc h.symm)) rfl hinv
           rw [he] at he'
           rw [← Option.some.inj he']

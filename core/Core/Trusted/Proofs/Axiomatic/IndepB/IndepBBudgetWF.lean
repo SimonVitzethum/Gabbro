@@ -250,7 +250,7 @@ theorem xBudget_rest :
     have hc := xBudget_cases i _ hi
     rcases hc with ⟨_, heq⟩
     cases heq
-  · refine ⟨?_, ?_, ?_, ?_, CryptoHygiene.wrapClauses_of_noWrap ?_ ?_⟩
+  · refine ⟨?_, ?_, ?_, ?_, CryptoHygiene.wrapClauses_of_noWrap ?_ ?_ ?_⟩
     · intro i h e a d hi n size owner label purpose hc
       rcases hc with ⟨c, dur, _, _, heq⟩ | ⟨c, dur, _, _, _, heq⟩ <;>
         have hcases := xBudget_cases n _ heq <;> rcases hcases with ⟨_, heq2⟩ <;> simp only [Ev.alloc.injEq, reduceCtorEq, false_and, and_false] at heq2
@@ -271,6 +271,10 @@ theorem xBudget_rest :
         rcases hc with ⟨_, heq⟩
         cases heq
     · intro i c key dest hi
+      have hc := xBudget_cases i _ hi
+      rcases hc with ⟨_, heq⟩
+      cases heq
+    · intro i hi
       have hc := xBudget_cases i _ hi
       rcases hc with ⟨_, heq⟩
       cases heq

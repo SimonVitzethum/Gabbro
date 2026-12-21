@@ -109,7 +109,7 @@ theorem agree_typed {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
       generalize run[i] = r at hstep hms
       cases r with
       | physObsCF c' pc' nxt' => cases hstep; exact False.elim hms
-      | _ => cases hstep), ?_, ?_, ?_⟩
+      | _ => cases hstep), ?_, ?_, ?_, ?_⟩
   rotate_left
   · obtain ⟨hk, hstep⟩ := reading_at (he : (readRun (State.empty dom dR) [] run)[i]? = _)
     have hms := allSteps_at h hk
@@ -286,6 +286,15 @@ theorem agree_typed {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
     | allocFresh c0 b0 s0 l0 k0 p0 d0 ly0 e0 shp cv =>
       cases hstep
       exact hms.2.2.2.2.2.1
+    | _ => cases hstep
+  · intro i k v he
+    obtain ⟨hk, hstep⟩ := reading_at he
+    have hms := allSteps_at h hk
+    generalize run[i] = r at hstep hms
+    cases r with
+    | hwFlip k' v' =>
+      cases hstep
+      exact (hms : False).elim
     | _ => cases hstep
   intro i hd e a d he
   obtain ⟨hk, hstep⟩ := reading_at (he : (readRun (State.empty dom dR) [] run)[i]? = _)

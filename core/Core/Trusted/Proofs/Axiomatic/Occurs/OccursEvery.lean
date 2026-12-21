@@ -248,7 +248,7 @@ theorem xAF_cryptoHygiene : CryptoHygiene xAF := by
   have hnw : ∀ i c key dest, xAF.event i ≠ some (.wrap c key dest) := by
     intro i c key dest hi
     rcases xAF_cases _ _ hi with ⟨_, heq⟩; cases heq
-  refine ⟨?_, ?_, ?_, ?_, CryptoHygiene.wrapClauses_of_noWrap hnw ?_⟩
+  refine ⟨?_, ?_, ?_, ?_, CryptoHygiene.wrapClauses_of_noWrap hnw ?_ ?_⟩
   · intro i h e a d hi n size owner label purpose hc
     rcases xAF_cases _ _ hi with ⟨_, heq⟩; cases heq
   · intro i c key nonce purpose algo d nf hi
@@ -257,6 +257,9 @@ theorem xAF_cryptoHygiene : CryptoHygiene xAF := by
     rcases xAF_cases _ _ hi with ⟨_, heq⟩; cases heq
   · intro i c a b dur fa fb hct
     rcases xAF_cases i _ hct with ⟨_, heq⟩; cases heq
+  · intro i hi
+    rcases xAF_cases _ _ hi with ⟨_, heq⟩; cases heq
+
   · intro i hi
     rcases xAF_cases _ _ hi with ⟨_, heq⟩; cases heq
 
@@ -306,7 +309,7 @@ def GuaranteesIndependent : Prop :=
     the other attacker events of rows 24–26 do occur, because `Typed`, which forbids them, is
     not among those 19. -/
 def EveryEventOccurs : Prop :=
-  ∀ e : Ev, e ≠ .restore → ∃ (x : Execution) (d : Nat) (budget : Nat → Option Nat) (recover : (Nat → Nat) → Bool)
+  ∀ e : Ev, e ≠ .restore → (∀ k v, e ≠ .hwFlip k v) → e ≠ .fork → ∃ (x : Execution) (d : Nat) (budget : Nat → Option Nat) (recover : (Nat → Nat) → Bool)
     (outside : Gabbro.Core.Ref.Ctx → Bool), Consistent x d budget recover outside true ∧ ∃ i f, x.event i = some f ∧
       f.ctorIdx = e.ctorIdx
 
@@ -316,7 +319,7 @@ theorem not_consistent_restore {x : Execution} {d : Nat} {budget : Nat → Optio
     {recover : (Nat → Nat) → Bool} {outside : Gabbro.Core.Ref.Ctx → Bool}
     (h : Consistent x d budget recover outside true) : ∀ i, x.event i ≠ some .restore := by
   intro i hi
-  obtain ⟨_, _, _, _, _, _, _, hr⟩ := h.cryptoHygiene
+  obtain ⟨_, _, _, _, _, _, ⟨_, hr⟩, _⟩ := h.cryptoHygiene
   exact hr i hi
 
 /-- B's guarantee predicates are not degenerate: they are independent over abstract executions, and every
@@ -336,7 +339,7 @@ theorem consistent_single_dev (e0 : Ev)
     (hcites : e0.cites = none)
     (hidx : ∀ k ∈ ([2, 17, 13, 12, 0, 1, 6, 20, 7, 10, 36, 14, 15, 29, 5, 3, 22, 27, 25, 16, 8, 38, 49, 50] :
       List Nat), e0.ctorIdx ≠ k)
-    (hres : e0 ≠ .restore)
+    (hres : e0 ≠ .restore) (hfork : e0 ≠ .fork)
     (hct : e0.isCtEq = false) (hreq : e0.isRequire = false) (hcrash : e0.isCrash = false)
     (hacq : e0.isAcquire = false) (hnorf : e0.noRf = true) :
     Consistent (Execution.ofList [e0] (fun _ => 0)) (some 0) (fun _ => none) (fun _ => true)
@@ -456,7 +459,7 @@ theorem consistent_single_dev (e0 : Ev)
     exact (hcontra hev (by simp only [List.mem_cons, List.not_mem_nil, or_false]; repeat (first | exact Or.inl rfl | apply Or.inr | exact rfl))).elim
   · intro i c m ch r a hev
     exact (hcontra hev (by simp only [List.mem_cons, List.not_mem_nil, or_false]; repeat (first | exact Or.inl rfl | apply Or.inr | exact rfl))).elim
-  · refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  · refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ⟨⟨?_, ?_⟩, ?_⟩⟩
     · intro i h e a d hev _
       exact (hcontra hev (by simp only [List.mem_cons, List.not_mem_nil, or_false]; repeat (first | exact Or.inl rfl | apply Or.inr | exact rfl))).elim
     · intro i c key nonce purpose algo d nf hev
@@ -474,6 +477,9 @@ theorem consistent_single_dev (e0 : Ev)
     · intro i hev
       obtain ⟨_, he0⟩ := hmem i _ hev
       exact hres he0.symm
+    · intro i hev
+      obtain ⟨_, he0⟩ := hmem i _ hev
+      exact hfork he0.symm
   · refine ⟨?_, ?_⟩
     · intro i c d' shp hev
       exact (hcontra hev (by simp only [List.mem_cons, List.not_mem_nil, or_false]; repeat (first | exact Or.inl rfl | apply Or.inr | exact rfl))).elim

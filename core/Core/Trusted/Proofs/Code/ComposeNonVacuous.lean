@@ -329,9 +329,9 @@ theorem stepsWithoutEnd_joinNotBlocked_erfuellbar :
     intro e he
     simp only [List.mem_cons, List.mem_nil_iff, or_false] at he
     rcases he with rfl | rfl
-    · refine ⟨fun h => ?_, fun h => ?_, fun l v h => ?_, fun c' pc r v' cap h => ?_⟩
+    · refine ⟨fun h => ?_, fun h => ?_, fun l v h => ?_, fun c' pc r v' cap h => ?_, fun c' pc r v' cap npc h => ?_⟩
       all_goals cases Option.some.inj h
-    · refine ⟨fun h => ?_, fun h => ?_, fun l v h => ?_, fun c' pc r v' cap h => ?_⟩
+    · refine ⟨fun h => ?_, fun h => ?_, fun l v h => ?_, fun c' pc r v' cap h => ?_, fun c' pc r v' cap npc h => ?_⟩
       all_goals cases Option.some.inj h
   have hnot : ¬ StepsWithoutEnd joinWorkerCode (probDecl []) plainHw joinWorkerState 0 3 [] := by
     rintro ⟨hdisj, -⟩

@@ -34,11 +34,9 @@ theorem pin26Ds_declLines : declLines (printDeclText pin26Ds) =
   declLines_printDeclText pin26Ds_printable
 
 theorem pin26Ds_rows : rowsOfText (printDeclText pin26Ds) =
-    [3, 5, 7, 12, 15, 18, 19, 24, 25, 27, 31, 29] := by
+    [3, 5, 7, 12, 15, 18, 19, 24, 25, 27, 31, 29, 30] := by
   show (declLines (printDeclText pin26Ds)).filterMap (fun d => match d with
-    | .row i => some i | .constTime n => some (32 * n + 6) | _ => none) ++ [29] ++
-    (if (declLines (printDeclText pin26Ds)).any (fun d => match d with
-      | .device .. => true | .outside .. => true | _ => false) then [30] else []) = _
+    | .row i => some i | .constTime n => some (32 * n + 6) | _ => none) ++ [29, 30] = _
   rw [pin26Ds_declLines]
   rfl
 
@@ -160,11 +158,9 @@ theorem pin27Ds_declLines : declLines (printDeclText pin27Ds) =
   declLines_printDeclText pin27Ds_printable
 
 theorem pin27Ds_rows : rowsOfText (printDeclText pin27Ds) =
-    [3, 5, 7, 12, 15, 18, 19, 24, 25, 26, 31, 29] := by
+    [3, 5, 7, 12, 15, 18, 19, 24, 25, 26, 31, 29, 30] := by
   show (declLines (printDeclText pin27Ds)).filterMap (fun d => match d with
-    | .row i => some i | .constTime n => some (32 * n + 6) | _ => none) ++ [29] ++
-    (if (declLines (printDeclText pin27Ds)).any (fun d => match d with
-      | .device .. => true | .outside .. => true | _ => false) then [30] else []) = _
+    | .row i => some i | .constTime n => some (32 * n + 6) | _ => none) ++ [29, 30] = _
   rw [pin27Ds_declLines]
   rfl
 

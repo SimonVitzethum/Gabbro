@@ -130,6 +130,7 @@ theorem viewOf_alloc_isSome (decl : Decl) (ch : Choice) :
     | spec c pc n cell w sc => rfl
     | noise cell w => rfl
     | glitch c pc r' v cap => rfl
+    | glitchPc c pc r' v cap npc => rfl
     | clockJump c d => rfl
     | undSet c pc r v cap npc => rfl
     | restore snap => rfl
@@ -195,6 +196,7 @@ theorem randomDraw_privacyDecl_none (ch : Choice) : randomDraw privacyDecl ch.1 
     | spec c pc n cell w sc => rfl
     | noise cell w => rfl
     | glitch c pc r' v cap => rfl
+    | glitchPc c pc r' v cap npc => rfl
     | clockJump c d => rfl
     | undSet c pc r v cap npc => rfl
     | restore snap => rfl
@@ -242,6 +244,9 @@ theorem wait_of_valid_idle (A : Adversary) (hA : A.ValidF true emptyCode privacy
         simp only [plainHw] at htouch
         rcases htouch with h | ⟨d, -, h⟩ | h <;> cases h
       | glitch _ _ _ hstart _ =>
+        simp only [idleStart] at hstart
+        cases hstart
+      | glitchPc _ _ _ hstart _ _ =>
         simp only [idleStart] at hstart
         cases hstart
       | clockJump hdev =>

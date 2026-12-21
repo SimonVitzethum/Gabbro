@@ -124,6 +124,42 @@ theorem simInv_glitch {code : Code} {hw : Hw} {dom : Ctx → Domain} {run : Run}
   · rw [hnend] at he
     cases he
 
+theorem simInv_glitchPc {code : Code} {hw : Hw} {dom : Ctx → Domain} {run : Run} {c : Ctx} {τ : Nat} {u u' : CSys}
+    {r : Reg} {v : Nat} {cap : Cap} {npc : Nat} (hcf : hw.cpuFaults = true ∨ hw.stableHw = false) (href : u'.ref = u.ref)
+    (hctl : u'.ctl c = { (u.ctl c).set r v ((u.ctl c).lab r) with cap := upd (u.ctl c).cap r cap, pc := npc })
+    (hnend : u.ref.ended c = false) (hnpc : npc < 2 ^ 64) (hτ : τ < (readX dom dR run).size)
+    (hev : (readX dom dR run).event τ = some (.glitchPc c (u.ctl c).pc r v (toHandle cap) npc))
+    (h : SimInv code hw dom dR run c τ u) : SimInv code hw dom dR run c (τ + 1) u' := by
+  rcases h with ⟨t, hup, hown, ⟨he, hrel⟩ | hdone | hpre⟩ | ⟨he, τs, t, dm, hlt, hup, hS⟩
+  · rw [hrel.pc] at hev
+    refine Or.inl ⟨_, Upto.glitchPc (r := r) (v := v) (h := toHandle cap) (npc := npc) hup hcf hown hnpc hτ hev, hown,
+      Or.inl ⟨by rw [href]; exact he, ?_⟩⟩
+    have hrel' := hrel.mono (Nat.le_succ τ) fun k h1 h2 hk => by
+      have hkτ : k = τ := by omega
+      subst hkτ
+      have hev' : (readRun (State.empty dom dR) [] run)[k]? = some (.glitchPc c t.pc r v (toHandle cap) npc) := hev
+      rw [hev'] at hk
+      cases hk
+    rw [hctl]
+    exact ⟨rfl, by funext q; show (if q = r then v % 2 ^ 64 else (u.ctl c).reg q) = _; rw [hrel'.reg]; rfl,
+      by funext q; show (if q = r then (u.ctl c).lab r else (u.ctl c).lab q) = (if q = r then t.lab r else t.lab q)
+         rw [hrel'.lab],
+      hrel'.capLab, hrel'.msgLab, hrel'.ctl,
+      fun k => by
+        show toHandle (if k = r then cap else (u.ctl c).cap k) = (if k = r then toHandle cap else t.cap k)
+        split
+        · rfl
+        · exact hrel'.cap k,
+      hrel'.msg,
+      by funext q; show (if q = r then false else (u.ctl c).rel q) = (if q = r then false else t.rel q)
+         rw [hrel'.rel]⟩
+  · rw [evsFrom_mine (c := c) hτ hev rfl rfl] at hdone
+    cases hdone
+  · rw [hnend] at hpre
+    cases hpre
+  · rw [hnend] at he
+    cases he
+
 theorem simInv_undSet {code : Code} {hw : Hw} {dom : Ctx → Domain} {run : Run} {c : Ctx} {τ : Nat} {u u' : CSys}
     {r : Reg} {v : Nat} {cap : Cap} {npc : Nat} (hnd : hw.noUndeclaredAccess = false) (href : u'.ref = u.ref)
     (hctl : u'.ctl c = { (u.ctl c).set r v (1 <<< 64) with cap := upd (u.ctl c).cap r cap, pc := npc })

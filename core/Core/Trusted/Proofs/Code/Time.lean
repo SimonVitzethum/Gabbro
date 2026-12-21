@@ -115,6 +115,7 @@ theorem cstep_time_isolated {code : Code} {decl : Decl} {hw : Hw} {u t : CSys} {
     | restore snap => exact ho.elim
     | _ => first | rfl | exact ho.elim
   | glitch _ _ _ _ _ => exact ⟨rfl, rfl⟩
+  | glitchPc _ _ _ _ _ _ => exact ⟨rfl, rfl⟩
   | clockJump _ => exact ⟨rfl, rfl⟩
   | undSet _ _ _ _ _ _ _ => exact ⟨rfl, rfl⟩
   | undRegRead => exact ⟨rfl, rfl⟩

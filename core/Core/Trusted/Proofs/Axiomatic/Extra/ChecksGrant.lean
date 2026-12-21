@@ -141,7 +141,7 @@ def typedOk (evs : List Ev) : Bool :=
     | some (.free _ h _ _) => h.write | some (.erase _ h) => h.write
     | some (.undRead _ _) | some (.undWrite _ _) | some (.undSet _ _ _ _ _ _) |
       some (.undRegRead _ _ _) | some (.aliasPage _ _ _) | some (.copyOut _ _) |
-      some (.physObs _ _) | some (.physObsCF _ _ _) => false
+      some (.physObs _ _) | some (.physObsCF _ _ _) | some (.hwFlip _ _) => false
     | some (.alloc _ _ size _ _ _ _ _ _ ly _) =>
         (List.range size).all fun off => match ly off with
           | none => true | some (_, w) => decide (0 < w && off + w ≤ size)
@@ -151,7 +151,7 @@ def typedOk (evs : List Ev) : Bool :=
     | _ => true
 
 theorem typed_of (h : typedOk evs = true) : Typed (Execution.ofList evs dom) := by
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · intro i hh e a d he
     have he' : evs[i]? = some (.access hh e a d) := he
     have hc := List.all_eq_true.mp h i (List.mem_range.mpr (List.getElem_of_getElem? he').1)
@@ -311,3 +311,8 @@ theorem typed_of (h : typedOk evs = true) : Typed (Execution.ofList evs dom) := 
     have hcc := decide_eq_true_iff.mp hc2
     rw [Bool.and_eq_true] at hcc
     exact ⟨decide_eq_true_iff.mp hcc.1, decide_eq_true_iff.mp hcc.2⟩
+  · intro i k v hi
+    have he' : evs[i]? = some (.hwFlip k v) := hi
+    have hc := List.all_eq_true.mp h i (List.mem_range.mpr (List.getElem_of_getElem? he').1)
+    rw [he'] at hc
+    cases hc

@@ -109,6 +109,12 @@ inductive TakenVisitsB (x : Execution) (code : Code) (hw : Hw) (c : Ctx) :
       TakenVisitsB x code hw c { t.put r v (t.lab r) with cap := fun q => if q = r then h else t.cap q }
         tk evs u tk rest →
       TakenVisitsB x code hw c t tk ((i, .glitch c t.pc r v h) :: evs) u tk rest
+  | glitchPc {t u : TCtl} {tk : Nat → Option Nat} {i : Nat} {r : Reg} {v : Nat} {h : Handle} {npc : Nat}
+      {evs rest : List (Nat × Ev)} :
+      hw.cpuFaults = true → t.owed = none → npc < 2 ^ 64 →
+      TakenVisitsB x code hw c { t.put r v (t.lab r) with cap := fun q => if q = r then h else t.cap q, pc := npc }
+        tk evs u tk rest →
+      TakenVisitsB x code hw c t tk ((i, .glitchPc c t.pc r v h npc) :: evs) u tk rest
   | stopCrash {t u : TCtl} {tk tk' : Nat → Option Nat} {i k : Nat} {evs rest rest' : List (Nat × Ev)} (dm : Nat) :
       t.owed = none → code.instr t.pc = some .stop → x.DomainAt c i dm → Ended x hw c dm t evs →
       TakenVisitsB x code hw c (TCtl.init code c) (fun _ => none) rest u tk' rest' →
@@ -307,6 +313,12 @@ inductive ShadowVisits (x : Execution) (code : Code) (hw : Hw) (outside : Ctx �
       ShadowVisits x code hw outside c { t.put r v (t.lab r) with cap := fun q => if q = r then h else t.cap q }
         (sh.taintReg x.size r) evs u sh' rest →
       ShadowVisits x code hw outside c t sh ((i, .glitch c t.pc r v h) :: evs) u sh' rest
+  | glitchPc {t u : TCtl} {sh sh' : Shadow Nat} {i : Nat} {r : Reg} {v : Nat} {h : Handle} {npc : Nat}
+      {evs rest : List (Nat × Ev)} :
+      hw.cpuFaults = true → t.owed = none → npc < 2 ^ 64 →
+      ShadowVisits x code hw outside c { t.put r v (t.lab r) with cap := fun q => if q = r then h else t.cap q, pc := npc }
+        (sh.taintReg x.size r) evs u sh' rest →
+      ShadowVisits x code hw outside c t sh ((i, .glitchPc c t.pc r v h npc) :: evs) u sh' rest
   | stopCrash {t u : TCtl} {sh sh' : Shadow Nat} {i k : Nat} {evs rest rest' : List (Nat × Ev)} (dm : Nat) :
       t.owed = none → code.instr t.pc = some .stop → x.DomainAt c i dm → Ended x hw c dm t evs →
       ShadowVisits x code hw outside c (TCtl.init code c) (sh.keepDur fun l => match x.durRegion with

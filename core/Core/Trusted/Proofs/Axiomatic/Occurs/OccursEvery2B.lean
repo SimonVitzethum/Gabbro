@@ -35,7 +35,7 @@ theorem xCopyO_consistent : Consistent xCopyO (some 0) (fun _ => none) (fun _ =>
         simp only [List.mem_cons, List.not_mem_nil, or_false] at hk
         rcases hk with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl |
           rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> decide)
-    (fun h => by cases h) rfl rfl rfl rfl rfl
+    (fun h => by cases h) (fun h => by cases h) rfl rfl rfl rfl rfl
 
 /-- The one-event run of a physical observation. -/
 def xPhysO : Execution := Execution.ofList [.physObs 0 0] (fun _ => 0)
@@ -58,7 +58,7 @@ theorem xPhysO_consistent : Consistent xPhysO (some 0) (fun _ => none) (fun _ =>
         simp only [List.mem_cons, List.not_mem_nil, or_false] at hk
         rcases hk with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl |
           rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> decide)
-    (fun h => by cases h) rfl rfl rfl rfl rfl
+    (fun h => by cases h) (fun h => by cases h) rfl rfl rfl rfl rfl
 
 
 
@@ -81,7 +81,7 @@ theorem xUndRR_consistent : Consistent xUndRR (some 0) (fun _ => none) (fun _ =>
         simp only [List.mem_cons, List.not_mem_nil, or_false] at hk
         rcases hk with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl |
           rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> decide)
-    (fun h => by cases h) rfl rfl rfl rfl rfl
+    (fun h => by cases h) (fun h => by cases h) rfl rfl rfl rfl rfl
 
 /-- The one-event run of a page aliasing (row 25). -/
 def xAliasP : Execution := Execution.ofList [.aliasPage 0 1 1] (fun _ => 0)
@@ -102,7 +102,7 @@ theorem xAliasP_consistent : Consistent xAliasP (some 0) (fun _ => none) (fun _ 
         simp only [List.mem_cons, List.not_mem_nil, or_false] at hk
         rcases hk with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl |
           rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> decide)
-    (fun h => by cases h) rfl rfl rfl rfl rfl
+    (fun h => by cases h) (fun h => by cases h) rfl rfl rfl rfl rfl
 
 /-- The one-event run of a physical control-flow trace (row 26). -/
 def xPhysCF : Execution := Execution.ofList [.physObsCF 0 0 0] (fun _ => 0)
@@ -123,7 +123,7 @@ theorem xPhysCF_consistent : Consistent xPhysCF (some 0) (fun _ => none) (fun _ 
         simp only [List.mem_cons, List.not_mem_nil, or_false] at hk
         rcases hk with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl |
           rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> decide)
-    (fun h => by cases h) rfl rfl rfl rfl rfl
+    (fun h => by cases h) (fun h => by cases h) rfl rfl rfl rfl rfl
 
 /-- The one-event run of a wall-clock jump. -/
 def xClockJ : Execution := Execution.ofList [.clockJump 0 0] (fun _ => 0)
@@ -144,7 +144,7 @@ theorem xClockJ_consistent : Consistent xClockJ (some 0) (fun _ => none) (fun _ 
         simp only [List.mem_cons, List.not_mem_nil, or_false] at hk
         rcases hk with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl |
           rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> decide)
-    (fun h => by cases h) rfl rfl rfl rfl rfl
+    (fun h => by cases h) (fun h => by cases h) rfl rfl rfl rfl rfl
 
 /-- The one-event run of a partial device reset. -/
 def xReset : Execution := Execution.ofList [.resetDev 0] (fun _ => 0)
@@ -165,7 +165,28 @@ theorem xReset_consistent : Consistent xReset (some 0) (fun _ => none) (fun _ =>
         simp only [List.mem_cons, List.not_mem_nil, or_false] at hk
         rcases hk with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl |
           rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> decide)
-    (fun h => by cases h) rfl rfl rfl rfl rfl
+    (fun h => by cases h) (fun h => by cases h) rfl rfl rfl rfl rfl
+
+/-- The one-event run of a glitch that also sets the address. -/
+def xGlitchPc : Execution := Execution.ofList [.glitchPc 0 0 0 0 ⟨0, 0, true⟩ 0] (fun _ => 0)
+
+theorem xGlitchPc_cases : ∀ i (e : Ev), xGlitchPc.event i = some e → i = 0 ∧ e = .glitchPc 0 0 0 0 ⟨0, 0, true⟩ 0 := by
+  intro i e h
+  have h' : ([.glitchPc 0 0 0 0 ⟨0, 0, true⟩ 0] : List Ev)[i]? = some e := h
+  have hlt : i < 1 := (List.getElem?_eq_some_iff.mp h').1
+  have hi0 : i = 0 := by omega
+  subst hi0
+  simp only [List.getElem?_cons_zero, Option.some.injEq] at h'
+  exact ⟨rfl, h'.symm⟩
+
+theorem xGlitchPc_consistent : Consistent xGlitchPc (some 0) (fun _ => none) (fun _ => true)
+    (fun _ => false) true :=
+  consistent_single_dev _ xGlitchPc_cases (fun c h hu => False.elim hu) rfl
+    (by intro k hk
+        simp only [List.mem_cons, List.not_mem_nil, or_false] at hk
+        rcases hk with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl |
+          rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> decide)
+    (fun h => by cases h) (fun h => by cases h) rfl rfl rfl rfl rfl
 
 /-- The one-event run of an unzeroed allocation. -/
 def xFresh : Execution :=
@@ -339,7 +360,7 @@ theorem xFresh_cryptoHygiene : CryptoHygiene xFresh := by
   have hnw : ∀ i c key dest, xFresh.event i ≠ some (.wrap c key dest) := by
     intro i c key dest hi
     rcases xFresh_cases _ _ hi with ⟨rfl, heq⟩ <;> cases heq <;> omega
-  refine ⟨?_, ?_, ?_, ?_, CryptoHygiene.wrapClauses_of_noWrap hnw ?_⟩
+  refine ⟨?_, ?_, ?_, ?_, CryptoHygiene.wrapClauses_of_noWrap hnw ?_ ?_⟩
   · intro i h e a d hi n size owner label purpose hc
     rcases xFresh_cases _ _ hi with ⟨rfl, heq⟩ <;> cases heq <;> omega
   · intro i c key nonce purpose algo d nf hi
@@ -348,6 +369,9 @@ theorem xFresh_cryptoHygiene : CryptoHygiene xFresh := by
     rcases xFresh_cases _ _ hi with ⟨rfl, heq⟩ <;> cases heq <;> omega
   · intro i c a b dur fa fb hct
     rcases xFresh_cases i _ hct with ⟨_, heq⟩; cases heq
+  · intro i hi
+    rcases xFresh_cases _ _ hi with ⟨rfl, heq⟩ <;> cases heq <;> omega
+
   · intro i hi
     rcases xFresh_cases _ _ hi with ⟨rfl, heq⟩ <;> cases heq <;> omega
 

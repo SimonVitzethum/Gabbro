@@ -17,19 +17,22 @@ open Gabbro.Core.Axiomatic
     transient kind occurs outside the kinds rows 24-31 forbid for accepted texts. -/
 def CodeModel.NonVacuousTail (M : CodeModel) : Prop :=
   -- Occurrence of every CEv/Step/Ev kind except glitch and the kinds rows 24–31 forbid (for
-  -- the texts that select 28/30); clockRead is excluded from the general Step/Ev conjuncts
-  -- below only because its accepted occurrence is stated separately underneath (row 28).
+  -- the texts that select 28; row 30 every text); clockRead is excluded from the general
+  -- Step/Ev conjuncts below only because its accepted occurrence is stated separately
+  -- underneath (row 28).
   -- (accepted texts always select those rows; their refuters are in `StatementNonVacuous`).
   (∀ e : CEv, (∀ c pc r v cap, e ≠ .glitch c pc r v cap) → (∀ c pc r v cap npc, e ≠ .undSet c pc r v
     cap npc) → (∀ c g v, e ≠ .undRegRead c g v) → (∀ c pc nxt, e ≠ .physObsCF c pc nxt) →
     (∀ snap, e ≠ .restore snap) → (∀ c d, e ≠ .clockJump c d) →
+    (∀ c pc r v cap npc, e ≠ .glitchPc c pc r v cap npc) →
     ∃ p h, M.accepts p ∧ M.rowsHold p h ∧ ∃ s t e', Reaches
     (M.step p h) (M.init p) s ∧ M.step p h s (some e') t ∧ e'.ctorIdx = e.ctorIdx) ∧
   (∀ r : Step, (∀ c pc g v cap, r ≠ .glitch c pc g v cap) → (∀ c v, r ≠ .clockRead c v) →
     (∀ l, r ≠ .undRead l) → (∀ l v, r ≠ .undWrite l v) → (∀ c pc g v cap npc, r ≠ .undReg c pc g v cap
     npc) → (∀ c g v, r ≠ .undRegRead c g v) → (∀ vp ps sz, r ≠ .aliasPage vp ps sz) →
     (∀ c pc nxt, r ≠ .physObsCF c pc nxt) → (∀ l, r ≠ .copyOut l) → (∀ l, r ≠ .physObs l) →
-    (∀ snap, r ≠ .restore snap) →
+    (∀ snap, r ≠ .restore snap) → (∀ k v, r ≠ .hwFlip k v) → (∀ snap, r ≠ .fork snap) →
+    (∀ c pc rr v cap npc, r ≠ .glitchPc c pc rr v cap npc) →
     (∀ c d, r ≠ .clockJump c d) → (∀ d, r ≠ .resetDev d) →
     (∀ c base size label kind purpose dur layout exec shape content,
       r ≠ .allocFresh c base size label kind purpose dur layout exec shape content) → ∃ p h,
@@ -39,7 +42,8 @@ def CodeModel.NonVacuousTail (M : CodeModel) : Prop :=
     (∀ l v, e ≠ .undRead l v) → (∀ l v, e ≠ .undWrite l v) → (∀ c pc g v h npc, e ≠ .undSet c pc g v h
     npc) → (∀ c g v, e ≠ .undRegRead c g v) → (∀ vp ps sz, e ≠ .aliasPage vp ps sz) →
     (∀ c pc nxt, e ≠ .physObsCF c pc nxt) → (∀ l v, e ≠ .copyOut l v) → (∀ l v, e ≠ .physObs l v) →
-    e ≠ .restore →
+    e ≠ .restore → (∀ k v, e ≠ .hwFlip k v) → e ≠ .fork →
+    (∀ c pc r v h npc, e ≠ .glitchPc c pc r v h npc) →
     (∀ c d, e ≠ .clockJump c d) → (∀ d, e ≠ .resetDev d) →
     (∀ c base size gen owner label kind purpose dur ly shp content,
       e ≠ .allocFresh c base size gen owner label kind purpose dur ly shp content) → ∃ p h, M.accepts p ∧
@@ -255,6 +259,49 @@ def CodeModel.NonVacuousTail (M : CodeModel) : Prop :=
     (M.simage p).io.reads n args = some (a, len) ∧ S.covered st.mapped a len = false) ∧
   -- S image closure is not vacuous: a code table whose fall-through successor runs past its end
   -- (`S.codeClosed` fails), which `udTrap` then traps. Support only: no leg is claimed broken.
-  (∃ p, ¬ M.accepts p ∧ ¬ S.codeClosed (M.simage p).code)
+  (∃ p, ¬ M.accepts p ∧ ¬ S.codeClosed (M.simage p).code) ∧
+  -- Row 29 (`stableHw`): a firmware flip of a row field mid-run on hardware without the row
+  -- breaks `MemorySafe`/`Typed` (A/B) resp. `MemSafe` (S) at the flip step itself.
+  (∃ p h es u k v, h.stableHw = false ∧
+    ReachesBy (M.step p h) (M.init p) es u ∧
+    (∃ pre post, es = pre ++ [some (.env (.hwFlip k v))] ++ post ∧
+      MemorySafe (M.start p) (emitted CEv.emit pre) ∧
+      ¬ MemorySafe (M.start p) (emitted CEv.emit es))) ∧
+  (∃ p h x i k v, h.stableHw = false ∧ M.execsB p h x ∧
+    x.event i = some (.hwFlip k v) ∧ ¬ Typed x) ∧
+  (∃ (p : String) (os : S.Os) (hw : S.SHw) (tr : S.STrace) (i : Nat) (st : S.SState) (k v : Nat),
+    hw.stableHw = false ∧
+    S.Runs (M.simage p) os hw tr ∧ tr[i]? = some (st, S.SEv.hwFlip k v) ∧
+    ¬ S.MemSafe tr (M.simage p)) ∧
+  -- Row 27 (`noRestore`): a fork (clone) of a snapshot on hardware without the row duplicates
+  -- the key bookkeeping onto a second branch and breaks the hygiene legs at the fork step.
+  (∃ p h es u snap, h.noRestore = false ∧
+    ReachesBy (M.step p h) (M.init p) es u ∧
+    (∃ pre post, es = pre ++ [some (.env (.fork snap))] ++ post ∧
+      CryptoHygienic (M.start p) (emitted CEv.emit pre) ∧
+      ¬ CryptoHygienic (M.start p) (emitted CEv.emit es))) ∧
+  (∃ p h x i, h.noRestore = false ∧ M.execsB p h x ∧
+    x.event i = some .fork ∧ ¬ CryptoHygiene x) ∧
+  (∃ (p : String) (os : S.Os) (hw : S.SHw) (tr : S.STrace) (i : Nat) (st : S.SState),
+    hw.noRestore = false ∧
+    S.Runs (M.simage p) os hw tr ∧ tr[i]? = some (st, S.SEv.fork) ∧
+    ¬ S.CryptoHygiene tr (M.simage p)) ∧
+  -- A glitch that also sets the address (rows 7/29): on hardware whose compute does not fault
+  -- (`cpuFaults = false`), admitted only by the mid-run flip, the following access through the
+  -- glitched handle breaks `MemorySafe`/`Typed` (A/B) resp. `MemSafe` (S), as a plain glitch's.
+  (∃ p h es u c pc r v cap npc, h.stableHw = false ∧ h.cpuFaults = false ∧
+    ReachesBy (M.step p h) (M.init p) es u ∧
+    (∃ pre post, es = pre ++ [some (.glitchPc c pc r v cap npc)] ++ post ∧
+      MemorySafe (M.start p) (emitted CEv.emit pre) ∧
+      ¬ MemorySafe (M.start p) (emitted CEv.emit es))) ∧
+  (∃ p h x i c pc r v hh npc, h.stableHw = false ∧ h.cpuFaults = false ∧ M.execsB p h x ∧
+    x.event i = some (.glitchPc c pc r v hh npc) ∧
+    (∃ j h e a d, i < j ∧ x.event j = some (.access h e a d)) ∧ ¬ Typed x) ∧
+  (∃ (p : String) (os : S.Os) (hw : S.SHw) (tr : S.STrace) (i : Nat) (st : S.SState) (k : Nat)
+    (r : S.GReg) (v npc : Nat) (fl : S.Flags),
+    hw.stableHw = false ∧ hw.cpuFaults = false ∧
+    S.Runs (M.simage p) os hw tr ∧ tr[i]? = some (st, S.SEv.glitchPc k r v npc fl) ∧
+    (∃ j a, i < j ∧ tr.access (M.simage p) j = some a) ∧
+    ¬ S.MemSafe tr (M.simage p))
 
 end Gabbro.Core.Goal

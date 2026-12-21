@@ -194,7 +194,8 @@ structure Hw where
   /-- Frequency and every row field stay over the whole run (row 29, `stableHw`); without it they may
       change mid-run (`noise`, a fault, a glitch and a patched transient run are steps then). -/
   stableHw : Bool := false
-  /-- No partial reset (row 30, `noPartialReset`); without it a `resetDev` step resets one device. -/
+  /-- No partial reset (row 30, `noPartialReset`); without it a `resetDev` step resets one started
+    context, program or device, while the rest runs on, and a warm restart leaves device state alive. -/
   noPartialReset : Bool := false
   /-- A fresh allocation is zeroed (row 31, `zeroesFresh`); without it its contents are free. -/
   zeroesFresh : Bool := false
@@ -319,7 +320,8 @@ def rowKinds : List Nat :=
     undeclared access; kind 25 resident private; kind 26 no physical observation; kind 27 no restore.
     kind 28 monotonic clock from zero (a `clockJump` step deviates backwards included); kind 29
     stable hardware (a mid-run field change admits faults, glitches and patched transient runs);
-    kind 30 no partial reset (a `resetDev` step, and a warm restart leaving device caches alive);
+    kind 30 no partial reset (a `resetDev` step resetting any started context, and a warm restart
+    leaving device caches alive);
     kind 31 zeroed fresh allocations (an unzeroed creation's contents are free, top where unwritten).
     Kinds beyond 31 are no rows. A kind reading no argument (all except
     0, 1, 2, 4, 6, 16) is selected only with argument zero. -/

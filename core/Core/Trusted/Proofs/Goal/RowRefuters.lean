@@ -323,4 +323,136 @@ theorem freshWrite_refuter :
       ¬ StoresWithinLabel freshWriteEx :=
   ⟨0, 1, rfl, by omega, ⟨_, _, _, _, rfl, rfl⟩, not_storesWithinLabel_fresh⟩
 
+/-- A run whose only step is a firmware flip of a row field (row 29) is not memory-safe. -/
+theorem not_memorySafe_hwFlip {dom : Ctx → Domain} {k v : Nat} :
+    ¬ MemorySafe (State.empty dom dR) [.hwFlip k v] :=
+  fun h => (h 0 _ rfl : False).elim
+
+/-- Order-bound form of `not_memorySafe_hwFlip` (machine A). -/
+theorem hwFlipA_refuter {dom : Ctx → Domain} {k v : Nat} :
+    ∃ pre post : Run,
+      [.hwFlip k v] = pre ++ [.hwFlip k v] ++ post ∧
+      MemorySafe (State.empty dom dR) pre ∧
+      ¬ MemorySafe (State.empty dom dR) (pre ++ [.hwFlip k v] ++ post) :=
+  ⟨[], [], rfl, memorySafe_nil, not_memorySafe_hwFlip⟩
+
+/-- The empty run is cryptographically hygienic. -/
+theorem cryptoHygienic_nil {dom : Ctx → Domain} {dur : Option (Nat × Nat)} :
+    CryptoHygienic (State.empty dom dur) [] := by
+  refine ⟨?_, ?_, ?_, ?_⟩
+  · intro k st hk
+    cases k <;> cases hk
+  · intro i j _ _ _ _ _ _ _ _ hi
+    cases hi
+  · intro i j _ _ _ _ _ _ _ _ hi
+    cases hi
+  · intro i j _ _ _ _ _ _ hi
+    cases hi
+
+/-- A run whose only step is a fork (clone) of a snapshot (row 27) is not cryptographically
+    hygienic, as a restore is not. -/
+theorem not_cryptoHygienic_fork {dom : Ctx → Domain} {snap : Snap} :
+    ¬ CryptoHygienic (State.empty dom dR) [.fork snap] :=
+  fun h => (h.1 0 _ rfl : False).elim
+
+/-- Order-bound form of `not_cryptoHygienic_fork` (machine A). -/
+theorem forkA_refuter {dom : Ctx → Domain} {snap : Snap} :
+    ∃ pre post : Run,
+      [.fork snap] = pre ++ [.fork snap] ++ post ∧
+      CryptoHygienic (State.empty dom dR) pre ∧
+      ¬ CryptoHygienic (State.empty dom dR) (pre ++ [.fork snap] ++ post) :=
+  ⟨[], [], rfl, cryptoHygienic_nil, not_cryptoHygienic_fork⟩
+
+/-- A glitch that also sets the address, then an access through a handle naming no live cell, is
+    not memory-safe: the reference state does not change at the glitch, as for a plain glitch. -/
+theorem not_memorySafe_glitchPcAccess {dom : Ctx → Domain} {c pc r v : Nat} {cap via : Cap}
+    {ev : Event} {npc : Nat} :
+    ¬ MemorySafe (State.empty dom dR) [.glitchPc c pc r v cap npc, .access c via ev none 0] := by
+  intro h
+  have h1 := h 1 _ rfl
+  simp only [memorySafeAt] at h1
+  exact h1.2.2.elim (fun cl hcl => by
+    have hcell' : (none : Option Cell) = some cl := hcl.1
+    cases hcell')
+
+/-- Order-bound form of `not_memorySafe_glitchPcAccess` (machine A). -/
+theorem glitchPcAccessA_refuter {dom : Ctx → Domain} {c pc r v : Nat} {cap via : Cap}
+    {ev : Event} {npc : Nat} :
+    ∃ pre post : Run,
+      [.glitchPc c pc r v cap npc, .access c via ev none 0] =
+        pre ++ [.glitchPc c pc r v cap npc] ++ post ∧
+      MemorySafe (State.empty dom dR) pre ∧
+      ¬ MemorySafe (State.empty dom dR) (pre ++ [.glitchPc c pc r v cap npc] ++ post) :=
+  ⟨[], [.access c via ev none 0], rfl, memorySafe_nil, not_memorySafe_glitchPcAccess⟩
+
+/-- A firmware flip of a row field (row 29) is never typed. -/
+def hwFlipEx : Execution := Execution.ofList [.hwFlip 0 0] (fun _ => 0)
+
+theorem not_typed_hwFlip : ¬ Typed hwFlipEx := by
+  intro hT
+  obtain ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, hh⟩ := hT
+  exact hh 0 0 0 rfl
+
+/-- Order-bound form of `not_typed_hwFlip` (machine B). -/
+theorem hwFlip_refuter :
+    ∃ i, hwFlipEx.event i = some (.hwFlip 0 0) ∧ ¬ Typed hwFlipEx :=
+  ⟨0, rfl, not_typed_hwFlip⟩
+
+/-- A fork (clone) of a snapshot (row 27) is never cryptographically hygienic. -/
+def forkEx : Execution := Execution.ofList [.fork] (fun _ => 0)
+
+theorem not_cryptoHygiene_fork : ¬ CryptoHygiene forkEx :=
+  fun h => h.2.2.2.2.2.2.2 0 rfl
+
+/-- Order-bound form of `not_cryptoHygiene_fork` (machine B). -/
+theorem fork_refuter :
+    ∃ i, forkEx.event i = some .fork ∧ ¬ CryptoHygiene forkEx :=
+  ⟨0, rfl, not_cryptoHygiene_fork⟩
+
+/-- A glitch that also sets the address, then an access through a handle no allocation created. -/
+def glitchPcAccessEx : Execution where
+  size := 2
+  event := fun i => match i with
+    | 0 => some (.glitchPc 0 0 0 0 ⟨0, 0, true⟩ 0)
+    | 1 => some (.access ⟨0, 0, true⟩
+        { ctx := 0, kind := .write, loc := 0, order := .rlx, value := 1, rf := none, width := 1,
+          ty := 0 } none 0)
+    | _ + 2 => none
+  po := fun _ _ => False
+  handoff := fun _ _ => False
+  domain0 := fun _ => 0
+
+theorem glitchPcAccessEx_cases {i : Nat} {e : Ev} (h : glitchPcAccessEx.event i = some e) :
+    (i = 0 ∧ e = .glitchPc 0 0 0 0 ⟨0, 0, true⟩ 0) ∨
+    (i = 1 ∧ e = .access ⟨0, 0, true⟩
+      { ctx := 0, kind := .write, loc := 0, order := .rlx, value := 1, rf := none, width := 1,
+        ty := 0 } none 0) := by
+  cases i with
+  | zero => exact Or.inl ⟨rfl, by cases h; rfl⟩
+  | succ i =>
+      cases i with
+      | zero => exact Or.inr ⟨rfl, by cases h; rfl⟩
+      | succ i => cases h
+
+/-- Without rows 7 and 29 a glitch can set the handle register and the address, and the following
+    access is untyped: no allocation precedes it. -/
+theorem not_typed_glitchPcAccess : ¬ Typed glitchPcAccessEx := by
+  intro hT
+  have hex := hT.1 1 _ _ _ _ rfl
+  obtain ⟨n, c, size, owner, label, kind, purpose, dur, ly, shp, halloc, hn, -⟩ := hex
+  have hn0 : n = 0 := by omega
+  cases hn0
+  have h0 : glitchPcAccessEx.event 0 = some (.glitchPc 0 0 0 0 ⟨0, 0, true⟩ 0) := rfl
+  rcases halloc with h | ⟨content, h⟩
+  · rw [h0] at h
+    simp only [Option.some.injEq, reduceCtorEq] at h
+  · rw [h0] at h
+    simp only [Option.some.injEq, reduceCtorEq] at h
+
+/-- Order-bound form of `not_typed_glitchPcAccess` (machine B). -/
+theorem glitchPcAccess_refuter :
+    ∃ i j, glitchPcAccessEx.event i = some (.glitchPc 0 0 0 0 ⟨0, 0, true⟩ 0) ∧ i < j ∧
+      (∃ h e a d, glitchPcAccessEx.event j = some (.access h e a d)) ∧ ¬ Typed glitchPcAccessEx :=
+  ⟨0, 1, rfl, by omega, ⟨_, _, _, _, rfl⟩, not_typed_glitchPcAccess⟩
+
 end Gabbro.Core.Goal

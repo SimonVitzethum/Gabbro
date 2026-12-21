@@ -402,6 +402,10 @@ noncomputable def shadowOf (code : Code) (u₀ : CSys) (tr : List (Option CEv ×
       (shadowOf code u₀ tr k c).keepDur (preState u₀ tr k).ref.inDurable
     | some (some (.glitch c' _ r _ _)) =>
       if c' = c then (shadowOf code u₀ tr k c).taintReg .phantom r else shadowOf code u₀ tr k c
+    | some (some (.glitchPc c' _ r _ _ npc)) =>
+      if c' = c then { (shadowOf code u₀ tr k c).taintReg .phantom r with
+        ctl := ((1 <<< 64), [.phantom], none, npc) :: (shadowOf code u₀ tr k c).ctl }
+      else shadowOf code u₀ tr k c
     | some (some (.env (.fault l _))) =>
       { shadowOf code u₀ tr k c with
         memAns := fun x => if x = l then [.phantom] else (shadowOf code u₀ tr k c).memAns x }
