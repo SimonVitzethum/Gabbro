@@ -150,8 +150,11 @@ theorem sets_iff {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR 
           | crashWarm =>
             rw [apply_crashWarm_cells, hc]
             exact ⟨{ cellu with state := .freed }, rfl, hg, hsz, hcr⟩
+          | restore snap =>
+            have hr : run[a + 1 + d'] = .restore snap :=
+              Option.some.inj ((List.getElem?_eq_getElem hk).symm.trans hget)
+            exact absurd (hr ▸ List.getElem_mem hk) (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic snap)
           | _ =>
-            rename_i st
             rw [apply_cells_other _ _ (by cases st <;> rfl)]
             exact ⟨cellu, hc, hg, hsz, hcr⟩
       obtain ⟨cellu, hcellu, hgencell, hszcell, hcr⟩ := hpers (u - (a + 1)) (by omega)
@@ -289,8 +292,15 @@ theorem sets_iff {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR 
             refine ⟨g, ?_, hgg⟩
             rw [apply_crash_cells, hck]
             exact congrArg some hgk
+          | crashWarm =>
+            refine ⟨g, ?_, hgg⟩
+            rw [apply_crashWarm_cells, hck]
+            exact congrArg some hgk
+          | restore snap =>
+            have hr : run[k] = .restore snap :=
+              Option.some.inj ((List.getElem?_eq_getElem hk).symm.trans hget)
+            exact absurd (hr ▸ List.getElem_mem hk) (hres snap)
           | _ =>
-            rename_i st
             refine ⟨g, ?_, hgg⟩
             rw [apply_cells_other _ _ (by cases st <;> rfl), hck]
             exact congrArg some hgk
@@ -316,7 +326,7 @@ theorem sets_iff {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR 
       have hcr : (((State.empty dom dR).after (run.take u))).creator b cellu.gen = c₀ := by
         by_cases hFG : a = (Nat.findGreatest (fun k : Nat => ∃ sz, (run[k]?).bind Step.allocExtent = some (b, sz)) u)
         · rcases hra with ⟨kd₀, ex₀, shp₀, hra'⟩ | ⟨content₀, kd₀, ex₀, shp₀, hra'⟩
-          · rcases creator_until (s₀ := State.empty dom dR) (Or.inl hra') (u - (a + 1)) (by omega) with hc' |
+          · rcases creator_until (s₀ := State.empty dom dR) (Or.inl hra') (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic) (u - (a + 1)) (by omega) with hc' |
                 ⟨k, c₂, s₂, lb₂, kd₂, p₂, du₂, ly₂, ex₂, shp₂, hk1, hk2, hk3, hk4⟩ |
                 ⟨k, c₂, s₂, lb₂, kd₂, p₂, du₂, ly₂, ex₂, shp₂, content₂, hk1, hk2, hk3, hk4⟩
             · rwa [show a + 1 + (u - (a + 1)) = u by omega, ← hgen] at hc'
@@ -327,7 +337,7 @@ theorem sets_iff {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR 
               have hmge : k ≤ (Nat.findGreatest (fun k : Nat => ∃ sz, (run[k]?).bind Step.allocExtent = some (b, sz)) u) := hle k (by omega) ⟨s₂, by rw [hk3]; rfl⟩
               omega
           · rcases creator_until (s₀ := State.empty dom dR) (Or.inr ⟨content₀, hra'⟩)
-                (u - (a + 1)) (by omega) with hc' |
+                (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic) (u - (a + 1)) (by omega) with hc' |
                 ⟨k, c₂, s₂, lb₂, kd₂, p₂, du₂, ly₂, ex₂, shp₂, hk1, hk2, hk3, hk4⟩ |
                 ⟨k, c₂, s₂, lb₂, kd₂, p₂, du₂, ly₂, ex₂, shp₂, content₂, hk1, hk2, hk3, hk4⟩
             · rwa [show a + 1 + (u - (a + 1)) = u by omega, ← hgen] at hc'
@@ -365,7 +375,7 @@ theorem sets_iff {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR 
           rw [hmapu] at hgenu
           have hcontra : cellu.gen = g + 1 := Option.some.inj hgenu
           rcases hra with ⟨kd₀, ex₀, shp₀, hra'⟩ | ⟨content₀, kd₀, ex₀, shp₀, hra'⟩
-          · rcases creator_until (s₀ := State.empty dom dR) (Or.inl hra') (u - (a + 1)) (by omega) with hc' |
+          · rcases creator_until (s₀ := State.empty dom dR) (Or.inl hra') (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic) (u - (a + 1)) (by omega) with hc' |
                 ⟨k, c₂, s₂, lb₂, kd₂, p₂, du₂, ly₂, ex₂, shp₂, hk1, hk2, hk3, hk4⟩ |
                 ⟨k, c₂, s₂, lb₂, kd₂, p₂, du₂, ly₂, ex₂, shp₂, content₂, hk1, hk2, hk3, hk4⟩
             · rwa [show a + 1 + (u - (a + 1)) = u by omega, ← hgen] at hc'
@@ -376,7 +386,7 @@ theorem sets_iff {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR 
               have hmge : k ≤ (Nat.findGreatest (fun k : Nat => ∃ sz, (run[k]?).bind Step.allocExtent = some (b, sz)) u) := hle k (by omega) ⟨s₂, by rw [hk3]; rfl⟩
               omega
           · rcases creator_until (s₀ := State.empty dom dR) (Or.inr ⟨content₀, hra'⟩)
-                (u - (a + 1)) (by omega) with hc' |
+                (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic) (u - (a + 1)) (by omega) with hc' |
                 ⟨k, c₂, s₂, lb₂, kd₂, p₂, du₂, ly₂, ex₂, shp₂, hk1, hk2, hk3, hk4⟩ |
                 ⟨k, c₂, s₂, lb₂, kd₂, p₂, du₂, ly₂, ex₂, shp₂, content₂, hk1, hk2, hk3, hk4⟩
             · rwa [show a + 1 + (u - (a + 1)) = u by omega, ← hgen] at hc'
@@ -425,7 +435,7 @@ theorem sets_iff {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR 
               show cellu.gen + 1 ≤ cellk.gen + 1
               omega
           have hgu := after_take_mono (Q := GenAtLeast b (cellu.gen + 1))
-            (fun s r h => apply_genAtLeast s r h) (State.empty dom dR) run (i := a' + 1) (j := u) (by omega) hga
+            (fun s r hr h => apply_genAtLeast s r hr h) (State.empty dom dR) run (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic) (i := a' + 1) (j := u) (by omega) hga
           obtain ⟨cellx, hcellx, hgenx⟩ := hgu
           rw [hcellu] at hcellx
           cases hcellx
@@ -455,7 +465,7 @@ theorem sets_iff {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR 
               show cellu.gen + 1 ≤ cellk.gen + 1
               omega
           have hgu := after_take_mono (Q := GenAtLeast b (cellu.gen + 1))
-            (fun s r h => apply_genAtLeast s r h) (State.empty dom dR) run (i := a' + 1) (j := u) (by omega) hga
+            (fun s r hr h => apply_genAtLeast s r hr h) (State.empty dom dR) run (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic) (i := a' + 1) (j := u) (by omega) hga
           obtain ⟨cellx, hcellx, hgenx⟩ := hgu
           rw [hcellu] at hcellx
           cases hcellx
