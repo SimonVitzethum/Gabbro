@@ -43,8 +43,12 @@ def CodeModel.NonVacuousHead (M : CodeModel) : Prop :=
     FairRun (M.code p) (M.decl p) h state label ∧ (state n).ref.started c = true ∧ (M.decl p).outside c = false ∧
       deviceCtx p c = false ∧
     (state n).ref.ended c = false) ∧
+  -- The SC witness carries a real program write (not only the empty execution): a write access
+  -- by a context that is no outside party, so `NoOutsideWrites` is non-vacuous here.
   (∃ p h x, M.accepts p ∧ M.rowsHold p h ∧ Code.ScOnly (M.code p) ∧ Code.ClockFree (M.code p) ∧ M.execsB p h x ∧
-    x.NoOutsideWrites (M.decl p).outside) ∧
+    x.NoOutsideWrites (M.decl p).outside ∧
+    ∃ i hh e a d, x.event i = some (.access hh e a d) ∧ e.kind.writes = true ∧
+      (M.decl p).outside e.ctx = false) ∧
   (∃ p h x, M.accepts p ∧ M.rowsHold p h ∧ Code.ScOnly (M.code p) ∧ Code.ClockFree (M.code p) ∧ M.execsB p h x ∧
     h.mca = true ∧ ¬ x.NoOutsideWrites (M.decl p).outside) ∧
   (∃ p h h', M.accepts p ∧ M.rowsHold p h ∧ M.rowsHold p h' ∧ h ≠ h' ∧ h.confined = h'.confined ∧ h.hash = h'.hash ∧
