@@ -121,8 +121,9 @@ theorem timelineBefore_ofList_append_left {E E' : List Ev} {dom : Ctx → Nat}
   apply filterMap_congr_mem_local
   intro j hj
   rw [List.mem_range] at hj
-  show (((E ++ E')[j]?).bind Ev.tickOf) = ((E[j]?).bind Ev.tickOf)
-  rw [List.getElem?_append_left (by omega)]
+  cases hEv : (E ++ E')[j]? with
+  | none => simp only [Execution.ofList, hEv, List.getElem?_append_left (show j < E.length by omega)]
+  | some e => simp only [Execution.ofList, hEv, List.getElem?_append_left (show j < E.length by omega)]
 
 /-- The wall time of a prefix index is the prefix's wall time: appended answers have no tick. -/
 theorem wallAt_ofList_append_recv {E E' : List Ev} {dom : Ctx → Nat}
@@ -207,7 +208,7 @@ theorem inputOf_recv_label1 {x : Execution} {c : Ctx} {m : Message} (hm : m.labe
 above `0`. -/
 theorem lowInputs_ofList_append_recv {E E' : List Ev}
     (hE : ∀ e ∈ E, match e with
-      | .access .. | .crash | .fault .. => False
+      | .access .. | .crash | .crashWarm | .fault .. => False
       | .recv _ m => m.label = 1
       | _ => True)
     (hE' : ∀ e ∈ E', ∃ c m, e = .recv c m ∧ m.label = 1) :
