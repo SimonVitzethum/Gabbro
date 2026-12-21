@@ -141,7 +141,8 @@ theorem raceFree_of_atomic {init : State} {run : Run} (h : run.all Step.raceSafe
       ⟨ri, _, _, hri, _, hw, _⟩ | ⟨_, _, _, _, _, hi7, _⟩ | ⟨_, _, _, _, _, _, _, hi8, _⟩ |
       ⟨ri9, _, _, _, hri9, ht9, _⟩ | ⟨_, _, _, _, _, _, _, _, _, hi, hj, _, _, _, _, _, _⟩ |
       ⟨_, _, _, _, _, _, _, _, _, hi, hj, _, _, _, _, _, _⟩ | ⟨_, _, _, _, _, hi, hj, _, _, _, _⟩ |
-      ⟨_, _, _, _, _, _, hi, hj, _, _, _, _, _, _⟩
+      ⟨_, _, _, _, _, _, hi, hj, _, _, _, _, _, _⟩ | ⟨_, _, _, _, _, _, _, _, _, hi, hj, _, _, _, _⟩ |
+      ⟨_, _, _, _, _, _, _, _, _, hi, hj, _, _, _, _⟩
     · have h1 : e1.order.atomic = true := safe_of_get h hi
       have h2 : e2.order.atomic = true := safe_of_get h hj
       rcases ha with ha | ha
@@ -177,6 +178,10 @@ theorem raceFree_of_atomic {init : State} {run : Run} (h : run.all Step.raceSafe
     · have hs := safe_of_get h hj
       cases hs
     · have hs := safe_of_get h hj
+      cases hs
+    · have hs := safe_of_get h hj
+      cases hs
+    · have hs := safe_of_get h hi
       cases hs
   · have hs := safe_of_get h hi
     cases hs
