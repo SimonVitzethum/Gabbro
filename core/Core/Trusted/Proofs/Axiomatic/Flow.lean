@@ -313,7 +313,7 @@ theorem domainAtDet_domainAt {x : Execution} (wf : x.WellFormed) (c i : Nat) :
             exact List.mem_filterMap.mpr ⟨t, List.mem_range.mpr (wf.hbForward t i (Hb.po hti)),
               by rw [hevt]; exact if_pos (by
                 simp only [Bool.and_eq_true, decide_eq_true_eq, beq_iff_eq]
-                refine ⟨⟨?_, hti⟩, hcb_t⟩; trivial)⟩
+                refine ⟨⟨?_, hti⟩, hcb_t⟩; rfl)⟩
           have hle := hmax hfsw hsws (t, d'') htmem
           have hlt : s < t := wf.hbForward s t (Hb.po hjt)
           omega
@@ -336,7 +336,7 @@ theorem domainAtDet_domainAt {x : Execution} (wf : x.WellFormed) (c i : Nat) :
           List.mem_filterMap.mpr ⟨s, List.mem_range.mpr (wf.hbForward s i (Hb.po hpo)),
             by rw [hev]; exact if_pos (by
               simp only [Bool.and_eq_true, decide_eq_true_eq, beq_iff_eq]
-              refine ⟨⟨?_, hpo⟩, hcb⟩; trivial)⟩
+              refine ⟨⟨?_, hpo⟩, hcb⟩; rfl)⟩
         rw [hsws_nil] at hmem
         cases hmem
     · cases hsps : ((List.range i).filterMap fun s => match x.event s with
@@ -370,7 +370,7 @@ theorem domainAtDet_domainAt {x : Execution} (wf : x.WellFormed) (c i : Nat) :
                 exact List.mem_filterMap.mpr ⟨t, List.mem_range.mpr (wf.hbForward t i hti),
                   by rw [hevt]; exact if_pos (by
                     simp only [Bool.and_eq_true, decide_eq_true_eq, beq_iff_eq]
-                    refine ⟨?_, hti⟩; trivial)⟩
+                    refine ⟨?_, hti⟩; rfl)⟩
               have hle := hmax hfsp hsps (t, d'') htmem
               have hlt : s < t := wf.hbForward s t hjt
               omega
@@ -389,7 +389,7 @@ theorem domainAtDet_domainAt {x : Execution} (wf : x.WellFormed) (c i : Nat) :
             List.mem_filterMap.mpr ⟨s, List.mem_range.mpr (wf.hbForward s i hhb),
               by rw [hev]; exact if_pos (by
                 simp only [Bool.and_eq_true, decide_eq_true_eq, beq_iff_eq]
-                refine ⟨?_, hhb⟩; trivial)⟩
+                refine ⟨?_, hhb⟩; rfl)⟩
           rw [hsps_nil] at hmem
           cases hmem
         · rfl
