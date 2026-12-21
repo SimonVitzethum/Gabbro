@@ -24,7 +24,7 @@ theorem sstep_transport_trap {img : SImage} {os : Os} {hw : SHw} {a b : SState} 
     (hcode : img.code t.rip = some (.div r))
     (hnotdiv : ¬ (t.reg r ≠ 0 ∧ (t.reg .rdx * wordMod + t.reg .rax) / t.reg r < wordMod))
     (hstopn : k ∉ a.stopping.map Prod.fst)
-    : ∃ e' v, e' = transportSEvS a b (.trap k) ∧ SStep img.code os hw b e' v ∧ equivS v (let dm := drainAll k t.buf a.mem a.stale
+    : ∃ e' w, e' = transportSEvS a b (.trap k) ∧ SStep img.code os hw b e' w ∧ equivS w (let dm := drainAll k t.buf a.mem a.stale
          ⟨fun j => (a.threads j).map fun u => { u with
             done := true, buf := if j = k then [] else u.buf,
             reg := fun q => if q = .rsp then u.reg q else 0, flags := cmpFlags 0 0 }, dm.1, a.durable,
@@ -64,7 +64,7 @@ theorem sstep_transport_udTrap {img : SImage} {os : Os} {hw : SHw} {a b : SState
     (hblocked : t.blocked = false)
     (hfetch : img.code t.rip = none ∨ ∃ i, img.code t.rip = some i ∧ i.encodable = false)
     (hstopn : k ∉ a.stopping.map Prod.fst)
-    : ∃ e' v, e' = transportSEvS a b (.trap k) ∧ SStep img.code os hw b e' v ∧ equivS v (let dm := drainAll k t.buf a.mem a.stale
+    : ∃ e' w, e' = transportSEvS a b (.trap k) ∧ SStep img.code os hw b e' w ∧ equivS w (let dm := drainAll k t.buf a.mem a.stale
          ⟨fun j => (a.threads j).map fun u => { u with
             done := true, buf := if j = k then [] else u.buf,
             reg := fun q => if q = .rsp then u.reg q else 0, flags := cmpFlags 0 0 }, dm.1, a.durable,
@@ -100,7 +100,7 @@ theorem sstep_transport_flushDone {img : SImage} {os : Os} {hw : SHw} {a b : SSt
     (hmapped : a.mapped = b.mapped) (hoffer : a.offer = b.offer) (hhist : a.hist = b.hist)
     (hstopping : a.stopping = b.stopping) (hstale : a.stale.Perm b.stale)
     (hmem2 : (k, loc) ∈ a.flushing)
-    : ∃ e' v, e' = transportSEvS a b (.flushDone k loc) ∧ SStep img.code os hw b e' v ∧ equivS v ⟨a.threads, a.mem, fun x => if loc ≤ x ∧ x < loc + 8 ∧ os.persistent x = true then a.mem x
+    : ∃ e' w, e' = transportSEvS a b (.flushDone k loc) ∧ SStep img.code os hw b e' w ∧ equivS w ⟨a.threads, a.mem, fun x => if loc ≤ x ∧ x < loc + 8 ∧ os.persistent x = true then a.mem x
           else a.durable x, a.stale, a.starts, a.quot, a.flushing.erase (k, loc), a.mapped, a.offer,
           a.hist, a.stopping⟩ := by
       refine ⟨_, _, rfl, SStep.flushDone (by rwa [hflush] at hmem2), ?_⟩
@@ -138,7 +138,7 @@ theorem sstep_transport_wait {img : SImage} {os : Os} {hw : SHw} {a b : SState} 
     (hblocks : os.blocks (t.reg .rax) t.args = true)
     (hblocked : t.blocked = false)
     (hstopn : k ∉ a.stopping.map Prod.fst)
-    : ∃ e' v, e' = transportSEvS a b (.wait k) ∧ SStep img.code os hw b e' v ∧ equivS v ⟨fun j => if j = k then some { t with blocked := true } else a.threads j, a.mem, a.durable,
+    : ∃ e' w, e' = transportSEvS a b (.wait k) ∧ SStep img.code os hw b e' w ∧ equivS w ⟨fun j => if j = k then some { t with blocked := true } else a.threads j, a.mem, a.durable,
           a.stale, a.starts, a.quot, a.flushing, a.mapped, a.offer, a.hist, a.stopping⟩ := by
       refine ⟨_, _, rfl, SStep.wait (by rw [← congrFun hthr _]; exact hk) hdone hcode hblocks hblocked
         (by rwa [hstopping] at hstopn), ?_⟩
@@ -178,7 +178,7 @@ theorem sstep_transport_splitTrap {img : SImage} {os : Os} {hw : SHw} {a b : SSt
     (hcodeor : img.code t.rip = some (.xchg o r) ∨ img.code t.rip = some (.cmpxchg o r))
     (hgt : 56 < t.addr o % 64)
     (hstopn : k ∉ a.stopping.map Prod.fst)
-    : ∃ e' v, e' = transportSEvS a b (.trap k) ∧ SStep img.code os hw b e' v ∧ equivS v (let dm := drainAll k t.buf a.mem a.stale
+    : ∃ e' w, e' = transportSEvS a b (.trap k) ∧ SStep img.code os hw b e' w ∧ equivS w (let dm := drainAll k t.buf a.mem a.stale
          ⟨fun j => (a.threads j).map fun u => { u with
             done := true, buf := if j = k then [] else u.buf,
             reg := fun q => if q = .rsp then u.reg q else 0, flags := cmpFlags 0 0 }, dm.1, a.durable,
@@ -211,7 +211,7 @@ theorem sstep_transport_splitTrap {img : SImage} {os : Os} {hw : SHw} {a b : SSt
     `transportSEvS a b e`, and the successors are equivalent. -/
 theorem sstep_transport {img : SImage} {os : Os} {hw : SHw} {a b : SState} (h : equivS a b)
     {e : SEv} {u : SState} (hs : SStep img.code os hw a e u) :
-    ∃ e' v, e' = transportSEvS a b e ∧ SStep img.code os hw b e' v ∧ equivS v u := by
+    ∃ e' w, e' = transportSEvS a b e ∧ SStep img.code os hw b e' w ∧ equivS w u := by
   have hthr := h.1
   have hmem := h.2.1
   have hdur := h.2.2.1
@@ -278,7 +278,7 @@ theorem sstep_transport {img : SImage} {os : Os} {hw : SHw} {a b : SState} (h : 
       exact sstep_transport_glitch hthr hmem hdur hstart hquot hflush hmapped hoffer hhist hstopping hstale
         hgl hv hk hdone hblocked hstopn
   | spec hk hdone hblocked htrans hstopn =>
-      exact sstep_transport_spec hthr hmem hdur hstart hquot hflush hmapped hoffer hhist hstopping hstale
+      exact sstep_transport_spec h hthr hmem hdur hstart hquot hflush hmapped hoffer hhist hstopping hstale
         hk hdone hblocked htrans hstopn
   | outside hv =>
       exact sstep_transport_outside hthr hmem hdur hstart hquot hflush hmapped hoffer hhist hstopping hstale hv
