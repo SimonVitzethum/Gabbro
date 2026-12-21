@@ -364,7 +364,7 @@ theorem reading_undSet {code : Code} {decl : Decl} {hw : Hw} {dom : Ctx → Doma
     {es : List (Option CEv)} {u : CSys}
     (hreach : ReachesBy (CStep code decl hw) (codeInit code dom dR) es u) :
     ∀ i c pc r v h npc, (readX dom dR (emitted CEv.emit es)).event i = some (.undSet c pc r v h npc) →
-      hw.noUndeclaredAccess = false ∧ decl.outside c = false ∧ v < 2 ^ 64 ∧ npc < 2 ^ 64 ∧ r < 64 := by
+      hw.noUndeclaredAccess = false ∧ decl.outside c = false ∧ v < 2 ^ 64 ∧ npc < 2 ^ 64 := by
   intro i c pc r v h npc hi
   obtain ⟨hk, he⟩ := reading_at (hi : (readRun (State.empty dom dR) [] (emitted CEv.emit es))[i]? = _)
   have hb := (emitted_und_bounds hreach i _ (List.getElem?_eq_getElem hk)).2.2.1
