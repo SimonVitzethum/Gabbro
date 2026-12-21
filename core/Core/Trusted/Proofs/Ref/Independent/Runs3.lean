@@ -32,7 +32,7 @@ def crashImg5 : Loc → Nat := fun l => if l = 1 then 5 else 0
 
 theorem runCrashImg_unordered : ¬ StepHb runCrashImg 3 4 := by
   have hs : ¬ stepSync runCrashImg 3 4 := not_stepSync_access (c1 := 0) (v1 := capAt 1) (e1 := a5) (a1 := none)
-    (d1 := 0) rfl rfl ⟨fun e => by cases e, fun e => by cases e⟩ (fun _ _ _ h => by cases h) (fun _ _ _ h => by cases h)
+    (d1 := 0) rfl rfl ⟨(fun e => by simp only [runCrashImg] at e; injection e with h; cases h), (fun e => by simp only [runCrashImg] at e; injection e with h; cases h)⟩ (fun _ _ _ h => by cases h) (fun _ _ _ h => by cases h)
   have hc : (Step.access 0 (capAt 1) a5 none 0).ctx ≠ (Step.access 1 (capAt 1) a6 none 0).ctx := fun e => by cases e
   exact not_stepHb_next rfl rfl hc hs
 
@@ -54,7 +54,7 @@ theorem mayPersistStep_erfuellbar :
     fun h => absurd (stepHb_lt h) (by omega), by omega, ?_, by omega⟩)
   intro k hk h1 h2
   obtain rfl : k = 4 := by omega
-  cases hk
+  rcases hk with hk | hk <;> simp only [runCrashImg] at hk <;> injection hk with h <;> cases h
 
 /-- The first write may reach durable memory after the persist of the second: a crash image holds `5`. -/
 theorem runCrashImg_image : DurableImageStep (State.empty fun _ => 0) runCrashImg 6 crashImg5 := by
@@ -66,7 +66,7 @@ theorem runCrashImg_image : DurableImageStep (State.empty fun _ => 0) runCrashIm
         fun h => absurd (stepHb_lt h) (by omega), by omega, ?_, by omega⟩), ?_⟩
     · intro k hk h1 h2
       obtain rfl : k = 4 := by omega
-      cases hk
+      rcases hk with hk | hk <;> simp only [runCrashImg] at hk <;> injection hk with h <;> cases h
     · intro u' hu hb hlt _
       have h2 := stepHb_lt hb
       rcases u' with _ | _ | _ | _ | _ | _ | u'
@@ -128,7 +128,7 @@ theorem durableInitWord_erfuellbar :
 theorem indep_crashImages : IndependentLeg 14 := by
   refine ⟨crash6Decl, unitPageHw, fun _ => 0, runCrashImg, ?_, fun i hi hne => ?_⟩
   · intro h
-    have hc := h 6 rfl crashImg5 runCrashImg_image
+    have hc := h 6 (Or.inl rfl) crashImg5 runCrashImg_image
     cases hc
   · skip
     rcases i with _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | i
