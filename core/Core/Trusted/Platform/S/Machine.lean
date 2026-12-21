@@ -427,5 +427,24 @@ inductive SStep (code : Nat → Option SInstr) (os : Os) (hw : SHw) : SState →
   | physObsCF {s : SState} {k : Nat} {t : Thread} {rip nxt : Nat} :
       hw.noPhysicalObservation = false → s.threads k = some t → rip = t.rip →
       SStep code os hw s (.physObsCF k rip nxt) s
+  /- Row 29 (`SHw.stableHw`): without the row firmware flips any other row field mid-run; the
+    state does not change here (the flipped semantics is not modelled in every guard), the
+    step is visible, and `MemSafe` refuses it. -/
+  | hwFlip {s : SState} {k v : Nat} :
+      hw.stableHw = false → SStep code os hw s (.hwFlip k v) s
+  /- Row 27 (`SHw.noRestore`): without the row the host forks the whole state; both branches
+    run on (the current branch is unchanged here). -/
+  | fork {s : SState} :
+      hw.noRestore = false → SStep code os hw s .fork s
+  /- A processor fault that also sets the instruction pointer and the flags (a glitch skipping
+    instructions), as `glitch` but rip and flags move too. -/
+  | glitchPc {s : SState} {k : Nat} {t : Thread} {r : GReg} {v npc : Nat} {fl : Flags} :
+      (hw.cpuFaults = true ∨ hw.stableHw = false) → v < 2 ^ 64 → npc < 2 ^ 64 →
+        s.threads k = some t → t.done = false → t.blocked = false →
+      k ∉ s.stopping.map Prod.fst →
+      SStep code os hw s (.glitchPc k r v npc fl)
+        ⟨fun j => if j = k then some { (t.set r v) with rip := npc, flags := fl } else s.threads j, s.mem,
+          s.durable, s.stale, s.starts, s.quot, s.flushing, s.mapped, s.offer, s.hist, s.stopping,
+          s.aliases⟩
 
 end Gabbro.Core.S

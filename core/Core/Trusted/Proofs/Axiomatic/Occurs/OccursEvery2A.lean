@@ -186,7 +186,7 @@ theorem xDevW_consistent : Consistent xDevW (some 0) (fun _ => none) (fun _ => t
     rcases xDevW_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
   · intro i c m ch r a hi
     rcases xDevW_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
-  · refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  · refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ⟨⟨?_, ?_⟩, ?_⟩⟩
     · intro i h e a d hi _
       rcases xDevW_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
     · intro i c key nonce purpose algo d nf hi
@@ -199,11 +199,12 @@ theorem xDevW_consistent : Consistent xDevW (some 0) (fun _ => none) (fun _ => t
       rcases xDevW_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
     · intro i c key dest j c' a b dur fa fb hi _ _ _
       rcases xDevW_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
-    · refine ⟨?_, ?_⟩
-      · intro i c key dest j c' h hi _ _ _
-        rcases xDevW_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
-      · intro i hi
-        rcases xDevW_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
+    · intro i c key dest j c' h hi _ _ _
+      rcases xDevW_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
+    · intro i hi
+      rcases xDevW_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
+    · intro i hi
+      rcases xDevW_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
   · refine ⟨?_, ?_⟩
     · intro i c d' shp hi
       rcases xDevW_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
@@ -241,7 +242,7 @@ theorem xDrain_consistent : Consistent xDrain (some 0) (fun _ => none) (fun _ =>
         simp only [List.mem_cons, List.not_mem_nil, or_false] at hk
         rcases hk with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl |
           rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> decide)
-    (fun h => by cases h) rfl rfl rfl rfl rfl
+    (fun h => by cases h) (fun h => by cases h) rfl rfl rfl rfl rfl
 
 /-- The one-event run of a translation-cache flush. -/
 def xFlush : Execution := Execution.ofList [.flushDev 0 0 0] (fun _ => 0)
@@ -264,7 +265,7 @@ theorem xFlush_consistent : Consistent xFlush (some 0) (fun _ => none) (fun _ =>
         simp only [List.mem_cons, List.not_mem_nil, or_false] at hk
         rcases hk with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl |
           rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> decide)
-    (fun h => by cases h) rfl rfl rfl rfl rfl
+    (fun h => by cases h) (fun h => by cases h) rfl rfl rfl rfl rfl
 
 /-- The one-event run of an undeclared read. -/
 def xUndR : Execution := Execution.ofList [.undRead 0 0] (fun _ => 0)
@@ -287,7 +288,7 @@ theorem xUndR_consistent : Consistent xUndR (some 0) (fun _ => none) (fun _ => t
         simp only [List.mem_cons, List.not_mem_nil, or_false] at hk
         rcases hk with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl |
           rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> decide)
-    (fun h => by cases h) rfl rfl rfl rfl rfl
+    (fun h => by cases h) (fun h => by cases h) rfl rfl rfl rfl rfl
 
 /-- The one-event run of an undeclared write. -/
 def xUndW : Execution := Execution.ofList [.undWrite 0 0] (fun _ => 0)
@@ -310,7 +311,7 @@ theorem xUndW_consistent : Consistent xUndW (some 0) (fun _ => none) (fun _ => t
         simp only [List.mem_cons, List.not_mem_nil, or_false] at hk
         rcases hk with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl |
           rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> decide)
-    (fun h => by cases h) rfl rfl rfl rfl rfl
+    (fun h => by cases h) (fun h => by cases h) rfl rfl rfl rfl rfl
 
 /-- The one-event run of an undeclared register setting. -/
 def xUndS : Execution := Execution.ofList [.undSet 0 0 0 0 ⟨0, 0, false⟩ 0] (fun _ => 0)
@@ -334,6 +335,6 @@ theorem xUndS_consistent : Consistent xUndS (some 0) (fun _ => none) (fun _ => t
         simp only [List.mem_cons, List.not_mem_nil, or_false] at hk
         rcases hk with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl |
           rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> decide)
-    (fun h => by cases h) rfl rfl rfl rfl rfl
+    (fun h => by cases h) (fun h => by cases h) rfl rfl rfl rfl rfl
 
 end Gabbro.Core.Axiomatic

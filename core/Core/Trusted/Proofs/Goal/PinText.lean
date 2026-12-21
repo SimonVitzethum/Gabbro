@@ -333,11 +333,9 @@ theorem blindDs31_wellFormed : WellFormedText (printDeclText blindDs31) := by
       List.mem_singleton, List.disjoint_left]
 
 theorem blindDs31_rows : rowsOfText (printDeclText blindDs31) =
-    [3, 5, 7, 12, 15, 18, 19, 24, 25, 26, 27, 31, 29] := by
+    [3, 5, 7, 12, 15, 18, 19, 24, 25, 26, 27, 31, 29, 30] := by
   show (declLines (printDeclText blindDs31)).filterMap (fun d => match d with
-    | .row i => some i | .constTime n => some (32 * n + 6) | _ => none) ++ [29] ++
-    (if (declLines (printDeclText blindDs31)).any (fun d => match d with
-      | .device .. => true | .outside .. => true | _ => false) then [30] else []) = _
+    | .row i => some i | .constTime n => some (32 * n + 6) | _ => none) ++ [29, 30] = _
   rw [blindDs31_declLines]
   rfl
 
@@ -392,11 +390,9 @@ theorem blindDsOs_wellFormed : WellFormedText (printDeclText blindDsOs) := by
     · exact False.elim ha
 
 theorem blindDsOs_rows : rowsOfText (printDeclText blindDsOs) =
-    [3, 5, 7, 12, 15, 18, 19, 24, 25, 26, 27, 29] := by
+    [3, 5, 7, 12, 15, 18, 19, 24, 25, 26, 27, 29, 30] := by
   show (declLines (printDeclText blindDsOs)).filterMap (fun d => match d with
-    | .row i => some i | .constTime n => some (32 * n + 6) | _ => none) ++ [29] ++
-    (if (declLines (printDeclText blindDsOs)).any (fun d => match d with
-      | .device .. => true | .outside .. => true | _ => false) then [30] else []) = _
+    | .row i => some i | .constTime n => some (32 * n + 6) | _ => none) ++ [29, 30] = _
   rw [blindDsOs_declLines]
   rfl
 

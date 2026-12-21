@@ -70,6 +70,7 @@ namespace Gabbro.Core.Ref
   persistAtomic8 := aHw.persistAtomic8
   memPartitioned := fun _ => true
   stableHw := true
+  noPartialReset := true
 
 /-- The duration `CStep.act` charges for instruction `i` in state `u` at context `0`, as `aDur`. -/
 def aDurIso (i : Instr) (u : CSys) : Nat :=

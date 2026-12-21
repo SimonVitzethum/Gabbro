@@ -338,6 +338,7 @@ def probeTouchesA : CEv → CEv → Bool
     | _ => false
   | .spec _ _ _ cell _ _ _, .spec _ _ _ cell' _ _ _ => cell == cell'
   | .spec c _ _ cell _ _ _, .glitch d .. => d == c
+  | .spec c _ _ cell _ _ _, .glitchPc d .. => d == c
   | .spec _ _ _ cell _ _ _, .noise cell' _ => cell == cell'
   | _, _ => true
 open Classical in
@@ -438,13 +439,14 @@ noncomputable def implOf (code : Code) (decl : Decl) (hw : Hw) : IdealRun.Impl w
     | some (.noise _ _, _) => true
     | some (.clockJump _ _, _) => true
     | some (.glitch .., _) => false
+    | some (.glitchPc .., _) => false
     | some (.undSet .., _) => false
     | some (.restore _, _) => false
     | some (.undRegRead .., _) => false
     | some (.physObsCF .., _) => false
     | none => false
   error e := match e with
-    | some (.env (.fault ..), _) | some (.glitch .., _) => true
+    | some (.env (.fault ..), _) | some (.glitch .., _) | some (.glitchPc .., _) => true
     | _ => false
   probe e := match e with
     | some (.spec c .., _) => some c
@@ -474,6 +476,7 @@ noncomputable def implOf (code : Code) (decl : Decl) (hw : Hw) : IdealRun.Impl w
     | _, _ => true
   strikes e := match e with
     | some (.glitch c .., _) => some c
+    | some (.glitchPc c .., _) => some c
     | _ => none
   forces := fun e => match e with
     | some (.act _ (some (.preempt _ c' shp)) .., _) => some c'

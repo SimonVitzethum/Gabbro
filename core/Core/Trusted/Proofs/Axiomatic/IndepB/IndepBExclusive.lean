@@ -207,7 +207,7 @@ theorem xEx_memory : Spatial xEx ∧ Disjoint xEx ∧ RaceFree xEx ∧
     rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
 /-- The exclusion run keeps cryptographic hygiene. -/
 theorem xEx_crypto : CryptoHygiene xEx := by
-  refine ⟨?_, ?_, ?_, ?_, CryptoHygiene.wrapClauses_of_noWrap ?_ ?_⟩
+  refine ⟨?_, ?_, ?_, ?_, CryptoHygiene.wrapClauses_of_noWrap ?_ ?_ ?_⟩
   · intro i h e a d hi n size owner label purpose hc
     rcases hc with ⟨c, dur, _, _, heq⟩ | ⟨c, dur, _, _, _, heq⟩ <;>
       have hcases := xEx_cases n _ heq <;> rcases hcases with ⟨_, heq2⟩ | ⟨_, heq2⟩ <;> cases heq2
@@ -224,6 +224,10 @@ theorem xEx_crypto : CryptoHygiene xEx := by
     · have hc := xEx_cases i _ hct
       rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
   · intro i c key dest hi
+    have hc := xEx_cases i _ hi
+    rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
+
+  · intro i hi
     have hc := xEx_cases i _ hi
     rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
 

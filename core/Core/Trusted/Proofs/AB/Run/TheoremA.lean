@@ -88,13 +88,13 @@ theorem reading_noise {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
     · exact hn.2 cell' w' rfl
   | _ => rw [hr] at he; cases he
 
-/-- A partial reset in the reading comes from a declared device on hardware without row 30. -/
+/-- A partial reset in the reading comes on hardware without row 30. -/
 theorem reading_resetDev {code : Code} {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
     (hR : RunOk decl hw dom dR run) :
     ∀ (u : CSys) (es : List (Option CEv)) (u2 : CSys), ReachesBy (CStep code decl hw) u es u2 →
     ∀ τ, τ ≤ run.length → run.drop τ = emitted CEv.emit es →
       ∀ i ≥ τ, ∀ d, (readX dom dR run).event i = some (.resetDev d) →
-        decl.device d = true ∧ hw.noPartialReset = false := by
+        hw.noPartialReset = false := by
   intro u es u2 hreach
   induction hreach with
   | refl =>
@@ -146,7 +146,7 @@ theorem reading_resetDev {code : Code} {decl : Decl} {hw : Hw} {dom : Ctx → Do
         | resetDev d0 =>
           simp only [readStep, Ev.resetDev.injEq, Option.some.injEq] at hi
           obtain ⟨rfl⟩ := hi
-          exact ⟨ho.1, ho.2.1⟩
+          exact ho.1
         | _ => simp only [readStep] at hi; cases hi
       · exact ih (τ + 1) hτl hdrop' i (by omega) d hi
     | @spec c' pc n w ds sc _ hout hst' hend' hfc hbound htr =>
@@ -178,6 +178,15 @@ theorem reading_resetDev {code : Code} {decl : Decl} {hw : Hw} {dom : Ctx → Do
       · exact ih (τ + 1) hτl hdrop' i (by omega) d hi
     | @glitch c' r v cap _ hcf _ _ hend' =>
       obtain ⟨hτl, hrun, hdrop'⟩ := drop_cons (hdrop : run.drop τ = .glitch c' (u.ctl c').pc r v cap :: emitted CEv.emit es)
+      by_cases hi0 : i < τ + 1
+      · have hiτ' : i = τ := by omega
+        subst hiτ'
+        rw [readX_at hτl hrun] at hi
+        simp only [readStep] at hi
+        cases hi
+      · exact ih (τ + 1) hτl hdrop' i (by omega) d hi
+    | @glitchPc c' r v cap npc _ hcf _ _ hend' _ =>
+      obtain ⟨hτl, hrun, hdrop'⟩ := drop_cons (hdrop : run.drop τ = .glitchPc c' (u.ctl c').pc r v cap npc :: emitted CEv.emit es)
       by_cases hi0 : i < τ + 1
       · have hiτ' : i = τ := by omega
         subst hiτ'
@@ -340,6 +349,19 @@ theorem reading_clockJump {code : Code} {decl : Decl} {hw : Hw} {dom : Ctx → D
         · exact timeInv_clockJump (u := u) (u' := ⟨u.ref, u.ctl, u.uarch, u.timeline ++ [(c0, u.ref.dom c0, d0)]⟩) hτl hrun rfl rfl htime
     | @glitch c' r v cap _ hcf _ _ hend' =>
       obtain ⟨hτl, hrun, hdrop'⟩ := drop_cons (hdrop : run.drop τ = .glitch c' (u.ctl c').pc r v cap :: emitted CEv.emit es)
+      by_cases hi0 : i < τ + 1
+      · have hiτ' : i = τ := by omega
+        subst hiτ'
+        rw [readX_at hτl hrun] at hi
+        simp only [readStep] at hi
+        cases hi
+      · refine ih (τ + 1) hτl hdrop' ?_ ?_ i (by omega) c d hi
+        · show u.ref = _
+          rw [after_succ _ run hτl, hrun, hu]
+          rfl
+        · exact timeInv_untimed hτl hrun rfl rfl rfl htime
+    | @glitchPc c' r v cap npc _ hcf _ _ hend' _ =>
+      obtain ⟨hτl, hrun, hdrop'⟩ := drop_cons (hdrop : run.drop τ = .glitchPc c' (u.ctl c').pc r v cap npc :: emitted CEv.emit es)
       by_cases hi0 : i < τ + 1
       · have hiτ' : i = τ := by omega
         subst hiτ'

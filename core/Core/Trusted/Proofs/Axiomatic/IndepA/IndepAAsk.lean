@@ -173,7 +173,7 @@ theorem runAskProvenance_nodownflow : NoDownFlow runAskProvenance := by
     exact Nat.zero_and _
 
 theorem runAskProvenance_cryptohygiene : CryptoHygiene runAskProvenance := by
-  refine ⟨?_, ?_, ?_, ?_, CryptoHygiene.wrapClauses_of_noWrap ?_ ?_⟩
+  refine ⟨?_, ?_, ?_, ?_, CryptoHygiene.wrapClauses_of_noWrap ?_ ?_ ?_⟩
   · intro i h e a d hacc n size owner label purpose hcr
     rcases runAskProvenance_event i _ hacc with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
   · intro i c key nonce purpose algo d nf hcr
@@ -185,6 +185,9 @@ theorem runAskProvenance_cryptohygiene : CryptoHygiene runAskProvenance := by
     · rcases runAskProvenance_event i _ hct with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
     · rcases runAskProvenance_event i _ hct with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
   · intro i c key dest hi
+    rcases runAskProvenance_event i _ hi with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
+
+  · intro i hi
     rcases runAskProvenance_event i _ hi with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
 
   · intro i hi

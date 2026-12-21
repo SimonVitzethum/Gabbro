@@ -50,7 +50,7 @@ theorem hwOkS_erfuellbar : ∃ (M : CodeModel) (p : String) (hw : S.SHw), M.hwOk
     wall := fun tl => tl.foldl (fun acc p => acc + p.2) 0, storeBypass := false,
     bufferSampling := false, specBarrier := true, specFollowsCode := true, cpuFaults := false,
     faults := false, crashes := false, dmaCoherent := true, iommuFlushOnRevoke := true,
-    persistAtomic8 := true, stableHw := true } with hhdef
+    persistAtomic8 := true, stableHw := true, noPartialReset := true } with hhdef
   set hw : S.SHw := { S.shwZero with
     hash := h.hash, mac := h.mac, keyOf := h.keyOf,
     retAddr := fun i => i % 2 ^ 32, doit := true, fixedFreq := true, valPrefetch := false,
@@ -62,7 +62,7 @@ theorem hwOkS_erfuellbar : ∃ (M : CodeModel) (p : String) (hw : S.SHw), M.hwOk
     accepts := fun _ => false, siteOf := fun _ _ => none,
     srules := ⟨fun _ => [""], fun _ => [(S.SInstr.movRI .rax 0, none),
       (S.SInstr.movRI .rax 1, none)]⟩ } with hMdef
-  have htext : rowsOfText "declare dataindependent\n" = [5, 29] := rfl
+  have htext : rowsOfText "declare dataindependent\n" = [5, 29, 30] := rfl
   have hcode0 : (M.code "declare dataindependent\n").instr = fun _ => none := rfl
   have hmac : ¬ ((∃ pc r k d pu, (M.code "declare dataindependent\n").instr pc =
         some (.mac r k d pu)) ∨
@@ -86,9 +86,9 @@ theorem hwOkS_erfuellbar : ∃ (M : CodeModel) (p : String) (hw : S.SHw), M.hwOk
     change (false = true) at hh
     cases hh
   have hfault : (M.decl "declare dataindependent\n").faults = none := rfl
-  have hrows : M.rowsOf "declare dataindependent\n" = [5, 29] := by
+  have hrows : M.rowsOf "declare dataindependent\n" = [5, 29, 30] := by
     simp only [CodeModel.rowsOf, htext]
-  have hrowsS : M.rowsOfS "declare dataindependent\n" = [5, 29] := by
+  have hrowsS : M.rowsOfS "declare dataindependent\n" = [5, 29, 30] := by
     simp only [CodeModel.rowsOfS, hrows]
   have hlen : (M.srules.code "declare dataindependent\n").length = 2 := rfl
   have hcode2 : ∀ a, 2 ≤ a → (M.simage "declare dataindependent\n").code a = none := by
@@ -110,18 +110,19 @@ theorem hwOkS_erfuellbar : ∃ (M : CodeModel) (p : String) (hw : S.SHw), M.hwOk
     obtain ⟨i, hi, hm, -⟩ := hcon
     rw [hrowsS] at hi
     simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hi
-    rcases hi with rfl | rfl <;> exact absurd hm (by decide)
+    rcases hi with rfl | rfl | rfl <;> exact absurd hm (by decide)
   refine ⟨h, ?_, ?_, rfl, rfl, rfl, rfl, rfl, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_,
-    (by first | (exact hpart) | (intro hcon; obtain ⟨i, hi, hm⟩ := hcon; rw [hrowsS] at hi; simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hi; rcases hi with rfl | rfl <;> cases hm <;> done) | (intro _; rfl)), (by first | (exact hpart) | (intro hcon; obtain ⟨i, hi, hm⟩ := hcon; rw [hrowsS] at hi; simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hi; rcases hi with rfl | rfl <;> cases hm <;> done) | (intro _; rfl)), (by first | (exact hpart) | (intro hcon; obtain ⟨i, hi, hm⟩ := hcon; rw [hrowsS] at hi; simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hi; rcases hi with rfl | rfl <;> cases hm <;> done) | (intro _; rfl)), (by first | (exact hpart) | (intro hcon; obtain ⟨i, hi, hm⟩ := hcon; rw [hrowsS] at hi; simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hi; rcases hi with rfl | rfl <;> cases hm <;> done) | (intro _; rfl)), (by first | (exact hpart) | (intro hcon; obtain ⟨i, hi, hm⟩ := hcon; rw [hrowsS] at hi; simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hi; rcases hi with rfl | rfl <;> cases hm <;> done) | (intro _; rfl)), (by first | (exact hpart) | (intro hcon; obtain ⟨i, hi, hm⟩ := hcon; rw [hrowsS] at hi; simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hi; rcases hi with rfl | rfl <;> cases hm <;> done) | (intro _; rfl)), (by first | (exact hpart) | (intro hcon; obtain ⟨i, hi, hm⟩ := hcon; rw [hrowsS] at hi; simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hi; rcases hi with rfl | rfl <;> cases hm <;> done) | (intro _; rfl)), (by first | (exact hpart) | (intro hcon; obtain ⟨i, hi, hm⟩ := hcon; rw [hrowsS] at hi; simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hi; rcases hi with rfl | rfl <;> cases hm <;> done) | (intro _; rfl)), (fun _ => rfl), ⟨0, rfl⟩, ?_, rfl⟩
+    (by first | (exact hpart) | (intro hcon; obtain ⟨i, hi, hm⟩ := hcon; rw [hrowsS] at hi; simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hi; rcases hi with rfl | rfl | rfl <;> cases hm <;> done) | (intro _; rfl)), (by first | (exact hpart) | (intro hcon; obtain ⟨i, hi, hm⟩ := hcon; rw [hrowsS] at hi; simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hi; rcases hi with rfl | rfl | rfl <;> cases hm <;> done) | (intro _; rfl)), (by first | (exact hpart) | (intro hcon; obtain ⟨i, hi, hm⟩ := hcon; rw [hrowsS] at hi; simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hi; rcases hi with rfl | rfl | rfl <;> cases hm <;> done) | (intro _; rfl)), (by first | (exact hpart) | (intro hcon; obtain ⟨i, hi, hm⟩ := hcon; rw [hrowsS] at hi; simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hi; rcases hi with rfl | rfl | rfl <;> cases hm <;> done) | (intro _; rfl)), (by first | (exact hpart) | (intro hcon; obtain ⟨i, hi, hm⟩ := hcon; rw [hrowsS] at hi; simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hi; rcases hi with rfl | rfl | rfl <;> cases hm <;> done) | (intro _; rfl)), (by first | (exact hpart) | (intro hcon; obtain ⟨i, hi, hm⟩ := hcon; rw [hrowsS] at hi; simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hi; rcases hi with rfl | rfl | rfl <;> cases hm <;> done) | (intro _; rfl)), (by first | (exact hpart) | (intro hcon; obtain ⟨i, hi, hm⟩ := hcon; rw [hrowsS] at hi; simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hi; rcases hi with rfl | rfl | rfl <;> cases hm <;> done) | (intro _; rfl)), (by first | (exact hpart) | (intro hcon; obtain ⟨i, hi, hm⟩ := hcon; rw [hrowsS] at hi; simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hi; rcases hi with rfl | rfl | rfl <;> cases hm <;> done) | (intro _; rfl)), (fun _ => rfl), ⟨0, rfl⟩, ?_, rfl⟩
   · intro i hi
     rw [hrowsS] at hi
     simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hi
-    rcases hi with rfl | rfl
+    rcases hi with rfl | rfl | rfl
     · refine ⟨?_, ?_, rfl⟩
       · intro ins w v v' _ _ _ _ _ _ _ _ _ _
         rfl
       · intro _ ins w t t' _ _ _ _ _ _ _ _ _ _ _
         rfl
+    · rfl
     · rfl
   · exact ⟨⟨9, by decide, rfl⟩, fun _ _ _ => Nat.zero_lt_one⟩
   · intro hc
@@ -165,12 +166,12 @@ theorem hwOkS_erfuellbar : ∃ (M : CodeModel) (p : String) (hw : S.SHw), M.hwOk
     obtain ⟨i, hi, hm⟩ := hcon
     rw [hrowsS] at hi
     simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hi
-    rcases hi with rfl | rfl <;> exact absurd hm (by omega)
+    rcases hi with rfl | rfl | rfl <;> exact absurd hm (by omega)
   · intro hcon
     obtain ⟨i, hi, hm⟩ := hcon
     rw [hrowsS] at hi
     simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hi
-    rcases hi with rfl | rfl <;> exact absurd hm (by omega)
+    rcases hi with rfl | rfl | rfl <;> exact absurd hm (by omega)
   · intro _
     rfl
   · intro c
@@ -182,7 +183,7 @@ theorem hwOkS_erfuellbar : ∃ (M : CodeModel) (p : String) (hw : S.SHw), M.hwOk
       obtain ⟨i, hi, hm, -⟩ := hc
       rw [hrowsS] at hi
       simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hi
-      rcases hi with rfl | rfl <;> exact absurd hm (by omega)
+      rcases hi with rfl | rfl | rfl <;> exact absurd hm (by omega)
 
 /-- Every program selects row 7 (`reliableCompute`): its registers and execution units do not fault. -/
 theorem CodeModel.rowsOf_mem_seven (M : CodeModel) (p : String)
@@ -214,12 +215,12 @@ theorem rowsHold_erfuellbar : ∃ (M : CodeModel) (p : String) (h : Hw), M.rowsH
     wall := fun tl => tl.foldl (fun acc p => acc + p.2) 0, storeBypass := false,
     bufferSampling := false, specBarrier := true, specFollowsCode := true, cpuFaults := false,
     faults := false, crashes := false, dmaCoherent := true, iommuFlushOnRevoke := true,
-    persistAtomic8 := true, blindHost := false, specWindow := 0, stableHw := true } with hhdef
+    persistAtomic8 := true, blindHost := false, specWindow := 0, stableHw := true, noPartialReset := true } with hhdef
   set M : CodeModel := {
     elaborate := fun _ => ⟨fun _ => none, fun _ => 0⟩,
     accepts := fun _ => true, siteOf := fun _ _ => none,
     srules := ⟨fun _ => [""], fun _ => []⟩ } with hMdef
-  have htext : rowsOfText "declare dataindependent\n" = [5, 29] := rfl
+  have htext : rowsOfText "declare dataindependent\n" = [5, 29, 30] := rfl
   have hcode0 : (M.code "declare dataindependent\n").instr = fun _ => none := rfl
   have hmac : ¬ ((∃ pc r k d pu, (M.code "declare dataindependent\n").instr pc =
         some (.mac r k d pu)) ∨
@@ -243,18 +244,19 @@ theorem rowsHold_erfuellbar : ∃ (M : CodeModel) (p : String) (h : Hw), M.rowsH
     change (false = true) at hh
     cases hh
   have hfault : (M.decl "declare dataindependent\n").faults = none := rfl
-  have hrows : M.rowsOf "declare dataindependent\n" = [5, 29] := by
+  have hrows : M.rowsOf "declare dataindependent\n" = [5, 29, 30] := by
     simp only [CodeModel.rowsOf, htext]
   refine ⟨M, "declare dataindependent\n", h, ⟨?_, ?_, rfl⟩, hfault, rfl, rfl⟩
   · intro i hi
     rw [hrows] at hi
     simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hi
-    rcases hi with rfl | rfl
+    rcases hi with rfl | rfl | rfl
     · refine ⟨?_, ?_, rfl⟩
       · intro ins w v v' _ _ _ _ _ _ _ _ _ _
         rfl
       · intro _ ins w t t' _ _ _ _ _ _ _ _ _ _ _
         rfl
+    · rfl
     · rfl
   · exact ⟨⟨9, by decide, rfl⟩, fun _ _ _ => Nat.zero_lt_one⟩
 
@@ -269,7 +271,7 @@ theorem rowsHold_faulty_erfuellbar : ∃ (M : CodeModel) (p : String) (h : Hw), 
     wall := fun tl => tl.foldl (fun acc p => acc + p.2) 0, storeBypass := false,
     bufferSampling := false, specBarrier := true, specFollowsCode := true, cpuFaults := false,
     faults := true, crashes := false, dmaCoherent := true, iommuFlushOnRevoke := true,
-    persistAtomic8 := true, blindHost := false, specWindow := 0, stableHw := true } with hhdef
+    persistAtomic8 := true, blindHost := false, specWindow := 0, stableHw := true, noPartialReset := true } with hhdef
   set M : CodeModel := {
     elaborate := fun _ => ⟨fun _ => none, fun _ => 0⟩,
     accepts := fun _ => true, siteOf := fun _ _ => none,
@@ -298,15 +300,14 @@ theorem rowsHold_faulty_erfuellbar : ∃ (M : CodeModel) (p : String) (h : Hw), 
     cases hh
   have hf : (M.decl "declare faults 1\n").faults = some (1, none) := rfl
   have hfne : ¬ (M.decl "declare faults 1\n").faults = none := by rw [hf]; intro hh; cases hh
-  have htext0 : rowsOfText "declare faults 1\n" = [29] := rfl
-  have hrows : M.rowsOf "declare faults 1\n" = [29] := by
+  have htext0 : rowsOfText "declare faults 1\n" = [29, 30] := rfl
+  have hrows : M.rowsOf "declare faults 1\n" = [29, 30] := by
     simp only [CodeModel.rowsOf, htext0]
   refine ⟨M, "declare faults 1\n", h, ⟨?_, ?_, rfl⟩, ⟨1, none, hf⟩, rfl, rfl⟩
   · intro i hi
     rw [hrows] at hi
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hi
-    subst hi
-    rfl
+    rcases hi with rfl | rfl <;> rfl
   · exact ⟨⟨9, by decide, rfl⟩, fun _ _ _ => Nat.zero_lt_one⟩
 
 /-- Satisfiable: an accepted program whose S code (two instructions) meets the length bound the return
@@ -460,11 +461,9 @@ theorem blindRowPairClause : ∀ i j,
   exact ⟨fun hi _ => (hne6 i h hi).elim, fun hi _ => (hne6 i h hi).elim⟩
 
 theorem blindDs_rows : rowsOfText (printDeclText blindDs) =
-    [3, 5, 7, 12, 15, 18, 19, 24, 25, 26, 27, 29] := by
+    [3, 5, 7, 12, 15, 18, 19, 24, 25, 26, 27, 29, 30] := by
   show (declLines (printDeclText blindDs)).filterMap (fun d => match d with
-    | .row i => some i | .constTime n => some (32 * n + 6) | _ => none) ++ [29] ++
-    (if (declLines (printDeclText blindDs)).any (fun d => match d with
-      | .device .. => true | .outside .. => true | _ => false) then [30] else []) = _
+    | .row i => some i | .constTime n => some (32 * n + 6) | _ => none) ++ [29, 30] = _
   rw [declLines_printDeclText blindDs_printable]
   rfl
 

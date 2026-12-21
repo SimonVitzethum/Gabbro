@@ -12,7 +12,6 @@ namespace Gabbro.Core.IdealRun
 
 open Gabbro.Core.Ref
 open Gabbro.Core.Goal
-
 /-- Application congruence at a canonical step. -/
 theorem apply_canon_self {s s' : State} (h : coreEquivState s s') {t : Step}
     (hnorm : Step.untimed t = t) :
@@ -22,7 +21,6 @@ theorem apply_canon_self {s s' : State} (h : coreEquivState s s') {t : Step}
       | exact apply_canon_b1 h hhalf hnorm
       | exact apply_canon_b2a h hhalf hq hnorm
       | exact apply_canon_b2b h hhalf hq hnorm
-
 /-- Application congruence: untimed-equal steps (never a tick on the source side) applied to
     core-equivalent states give core-equivalent states. -/
 theorem apply_coreEquiv {s s' : State} (h : coreEquivState s s') {r r' : Step}
@@ -44,7 +42,6 @@ theorem apply_coreEquiv {s s' : State} (h : coreEquivState s s') {r r' : Step}
     (t := Step.ofUntimed (Step.untimed r')) (untimed_ofUntimed_untimed r')
   rw [hcanon] at hA
   exact state_coreEquiv_trans hA (state_coreEquiv_trans hB (state_coreEquiv_symm hA'))
-
 /-- Application of an optional step between core-equivalent states. -/
 theorem applyOpt_coreEquiv {s s' : State} (h : coreEquivState s s') {r r' : Option Step}
     (hU : r'.map Step.untimed = r.map Step.untimed) (htick : ∀ c d rd, r ≠ some (.tick c d rd)) :
@@ -57,7 +54,6 @@ theorem applyOpt_coreEquiv {s s' : State} (h : coreEquivState s s') {r r' : Opti
 
 
 open Gabbro.Core.Goal
-
 /-- Charging a duration to a domain preserves core equivalence at the same duration. -/
 theorem tick_coreEquiv {s s' : State} (h : coreEquivState s s') (c : Ctx) (d : Nat) :
     coreEquivState (s.charge c d) (s'.charge c d) := by
@@ -222,8 +218,8 @@ theorem outsideStep_congr {decl : Decl} {hw : Hw} {a b : State} (h : coreEquivSt
   · exact hout
   · exact hout
   · cases hout
-  · obtain ⟨h1, h2, h3, h4⟩ := hout
-    exact ⟨h1, h2, hstarted ▸ h3, hended ▸ h4⟩
+  · obtain ⟨h1, h2⟩ := hout
+    exact ⟨h1, hstarted ▸ h2⟩
   · obtain ⟨hdecl, hdur, hshape, hz, hkeeps, hkind, hpos, hexec, hlabel, hreg, hdisj, hfree, hrange, hlayout, hpage, hbound, hcontent⟩ := hout
     refine ⟨hdecl, hdur, hshape, hz, ?_, hkind, hpos, hexec, hlabel, ?_, ?_, ?_, hrange, hlayout, hpage, hbound, hcontent⟩
     · simp only [State.keeps, ← hdurRegion, ← hcells, ← hdom]; exact hkeeps
@@ -234,6 +230,9 @@ theorem outsideStep_congr {decl : Decl} {hw : Hw} {a b : State} (h : coreEquivSt
   · exact hout
   · exact hout
   · exact hout
+  · exact hout
+  · exact hout
+  · cases hout
 
 /-- Untimed-equal optional steps store the same words. -/
 theorem stores_congr {x y : Option Step} (h : y.map Step.untimed = x.map Step.untimed) :
@@ -250,7 +249,7 @@ theorem stores_congr {x y : Option Step} (h : y.map Step.untimed = x.map Step.un
           simp only [Option.map_some, Option.map_none, ↓reduceCtorEq] at h
       | some s2 =>
           cases s1 <;> cases s2 <;>
-            simp only [Option.map_some, Step.untimed, ↓reduceCtorEq] at h <;>
+            dsimp only [Option.map_some, Step.untimed, ↓reduceCtorEq] at h <;>
             simp only [Step.stores] at ⊢ <;>
             first
               | rfl
@@ -442,6 +441,15 @@ theorem cstep_transport {code : Code} {decl : Decl} {hw : Hw} {a b : CSys} (h : 
   | glitch hfin hcpu hout hstart hend =>
       rename_i c0 r0 v0 cap0
       refine ⟨_, _, ⟨fun _ => w a.wallTimeline, CStep.glitch (c := c0) (r := r0) (v := v0) (cap := cap0) ?_ hcpu hout ?_ ?_⟩, Or.inl (by simp only [CEv.untimed, ← hctl]), ?_⟩
+      · intro hfin2; apply hfin
+        simp only [CodeFinal, ← hstarted, ← hended] at hfin2; exact hfin2
+      · rw [← hstarted]; exact hstart
+      · rw [← hended]; exact hend
+      · exact ⟨state_coreEquiv_symm hcore, upd_congr hctl.symm rfl (by simp only [← hctl]),
+          huarch.symm, htimeline.symm⟩
+  | glitchPc hfin hcpu hout hstart hend hn =>
+      rename_i c0 r0 v0 cap0 npc0
+      refine ⟨_, _, ⟨fun _ => w a.wallTimeline, CStep.glitchPc (c := c0) (r := r0) (v := v0) (cap := cap0) (npc := npc0) ?_ hcpu hout ?_ ?_ hn⟩, Or.inl (by simp only [CEv.untimed, ← hctl]), ?_⟩
       · intro hfin2; apply hfin
         simp only [CodeFinal, ← hstarted, ← hended] at hfin2; exact hfin2
       · rw [← hstarted]; exact hstart
