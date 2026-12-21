@@ -472,7 +472,7 @@ theorem fork_erfuellbar :
 
 theorem glitchPc_erfuellbar :
     ∃ hw t, SStep (fun _ => none) genericOs hw (witState 0)
-      (.glitchPc 0 .rax 0 0 ⟨false, false, false, false, false, false, false⟩) t :=
+      (.glitchPc 0 .rax 0 0 ⟨false, false, false, false, false, false⟩) t :=
   ⟨{ shwZero with cpuFaults := true }, _, SStep.glitchPc (Or.inl rfl) (by omega) (by omega) rfl rfl rfl
     List.not_mem_nil⟩
 
