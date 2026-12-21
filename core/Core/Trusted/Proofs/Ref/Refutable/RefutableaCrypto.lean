@@ -56,7 +56,7 @@ theorem CryptoHygienic_independent :
           left
           trivial
         · exact ⟨keyCell, rfl, rfl, rfl⟩
-      · refine ⟨?_, keyCell, rfl, by decide, by decide, ?_, ?_, ?_, ?_⟩
+      · refine ⟨?_, keyCell, rfl, by decide, by decide, ?_, ?_, ?_, ?_, ?_⟩
         · show (7 : Nat) < 2 ^ 64
           omega
         · intro hwrite
@@ -65,6 +65,8 @@ theorem CryptoHygienic_independent :
         · intro hwrite
           rfl
         · exact Nat.le_refl 1
+        · intro vp ps sz hm
+          cases hm
   · exact allSteps_double_of init allocStep accessStep trivial (by first | exact True.intro | exact noDownFlowAt_access rfl | trivial)
   · exact allSteps_double_of init allocStep accessStep trivial (by first | exact True.intro | exact noDownFlowAt_access rfl | trivial)
   · exact allSteps_double_of init allocStep accessStep trivial (by first | exact True.intro | exact noDownFlowAt_access rfl | trivial)
