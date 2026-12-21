@@ -213,7 +213,7 @@ theorem devRun_memorySafe : MemorySafe (State.empty fun _ => 0) devRun := by
       Nat.le_refl 1, fun vp ps sz hm => by cases hm⟩⟩ ?_
   refine allSteps_step ⟨0, ⟨0, 0, true⟩, _, rfl, rfl, ⟨List.Mem.head _, ⟨_, rfl, rfl, rfl⟩⟩, rfl, ?_⟩ ?_
   · exact ⟨_, rfl, Nat.le_refl _, by show (0 : Nat) < 0 + 1; omega, rfl, rfl,
-      Nat.le_refl 1⟩
+      Nat.le_refl 1, fun vp ps sz hm => by cases hm⟩
   exact allSteps_step True.intro (allSteps_done _)
 
 /-- The device run stores nothing above its cell's label (label `0` throughout). -/
@@ -226,7 +226,7 @@ theorem devRun_noDownFlow : NoDownFlow (State.empty fun _ => 0) devRun := by
 theorem devRun_typed : TypedRun (State.empty fun _ => 0) devRun := by
   unfold TypedRun devRun
   refine allSteps_step True.intro (allSteps_step ⟨_, rfl, by exact Nat.le_refl _, rfl, fun _ => rfl,
-    by show (0 : Nat) < 1; omega, Nat.le_refl 1⟩
+    by show (0 : Nat) < 1; omega, Nat.le_refl 1, fun vp ps sz hm => by cases hm⟩
     (allSteps_step True.intro (allSteps_step True.intro (allSteps_done _))))
 
 /-- The device write stores data within its cell's label. -/
