@@ -280,7 +280,7 @@ theorem stepSync_read {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
       exact no_spawn_read (ctx := c) hnospawn ⟨s, c₀, d, hsj, by rwa [hctx] at hev⟩
   · refine Hb.sw (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨toHandle v, c, dd, a, shp, c', toHandle h, _,
       ev_of_run hI, ev_of_run hJ, hloc, hgen, hij,
-      fun k k1 k2 => ⟨fun hev => (hnoc k k1 k2).1 ((crash_reading (dR := dR) (dom := dom)).mpr hev), fun hev => (hnoc k k1 k2).2 ((crashWarm_reading (dR := dR) (dom := dom)).mpr hev)⟩, hc0, ?_⟩))))))))
+      fun k k1 k2 => ⟨fun hev => (hnoc k k1 k2).1 ((crash_reading (dR := dR) (dom := dom)).mpr hev), fun hev => (hnoc k k1 k2).2 ((crashWarm_reading (dR := dR) (dom := dom)).mpr hev)⟩, hc0, ?_⟩)))))))))
     intro hsp
     obtain ⟨s, c₀, d, hsj, hev⟩ := hsp
     exact no_spawn_read (ctx := c) hnospawn ⟨s, c₀, d, hsj, hev⟩
@@ -297,7 +297,7 @@ theorem stepSync_read {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
     rw [hI'] at hms
     have hkw : e.kind = .write := hms.1
     refine Hb.sw (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl
-      ⟨toHandle v, e, l, ⟨ev_of_run hI, by rw [hkw], hloc, hij, ?_, ?_, ?_⟩, ev_of_run hJ⟩)))))))))
+      ⟨toHandle v, e, l, ⟨ev_of_run hI, by rw [hkw], hloc, hij, ?_, ?_, ?_⟩, ev_of_run hJ⟩))))))))))
     · intro w' h' e' h1 h2 hev _
       obtain ⟨hwlen, hstep⟩ := reading_at (hev : (readRun (State.empty dom dR) [] run)[w']? = _)
       cases hr : run[w'] with
@@ -341,7 +341,8 @@ theorem stepHb_read {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (
     `0` acts only after a spawn of it since the last crash (`ExecutionOf`), so it has no program
     events at all without a spawn. -/
 theorem outside_of_no_spawn {code : Code} {hw : Hw} {outside device : Ctx → Bool}
-    {dom0 : Ctx → Nat} {x : Execution} (hE : ExecutionOf code hw outside device dom0 x)
+    {clearance : Ctx → Nat} {dom0 : Ctx → Nat} {x : Execution}
+    (hE : ExecutionOf code hw outside device clearance dom0 x)
     {i j : Nat} {e : Ev} (he : x.event i = some e) (hctx : e.ctx ≠ 0) (hof : e.ofHw = false)
     (hij : i < j) (hno : ¬ ∃ s c₀ d, s < j ∧ x.event s = some (.spawn c₀ e.ctx d)) :
     outside e.ctx = true := by
@@ -377,7 +378,7 @@ theorem run_access_of {dom : Ctx → Domain} {run : Run} {k : Nat} {h : Handle} 
     injection hs with hh' he' ha' hd'
     subst he'
     subst hd'
-    exact ⟨c, v, E, a', d', rfl, rfl, rfl, rfl, rfl⟩
+    exact ⟨c, v, E, a', d, rfl, rfl, rfl, rfl, rfl⟩
   | _ => cases hs
 
 /-- A device write of the reading is the reading of a device-write step with the same address,
