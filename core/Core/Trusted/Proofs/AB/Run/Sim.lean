@@ -1,6 +1,7 @@
 module
 
 public import Core.Trusted.Proofs.AB.Run.Point
+public import Core.Trusted.Proofs.AB.Sim.CtrlFold
 
 /-
   Every context of the program follows its code in B through its events of the reading of a crash-free code
@@ -372,7 +373,7 @@ theorem simInv_ctrlFold {code : Code} {hw : Hw} {dom : Ctx → Domain} {run : Ru
     exact ⟨t, evs, hfold, hrel.reg.symm, hrel.lab.symm, hmem, hcomp⟩
   · obtain ⟨evs0, hfold0, hmem0, hcomp0⟩ := upto_ctrlFold hdom hup
     have hfoldStop : ∀ {τ'} (_ : Stopped (readX dom dR run) c (τs + 1 + 1 + 1) τ'),
-        ∃ evs t', CtrlFold (readX dom dR run) code hw c { t.cleared with owed := none } evs t' ∧
+        ∃ evs t', CtrlFold (readX dom dR run) code hw c t.cleared evs t' ∧
           t'.reg = (fun _ => 0) ∧ t'.lab = (fun _ => 0) ∧ τs + 1 + 1 + 1 ≤ τ' ∧
           (∀ p ∈ evs, τs + 1 + 1 + 1 ≤ p.1 ∧ p.1 < τ' ∧ (readX dom dR run).event p.1 = some p.2 ∧
             ((p.2.ctx = c ∧ p.2.ofHw = false) ∨ p.2 = .crash ∨ p.2 = .crashWarm)) ∧
@@ -381,7 +382,7 @@ theorem simInv_ctrlFold {code : Code} {hw : Hw} {dom : Ctx → Domain} {run : Ru
             τs + 1 + 1 + 1 ≤ j → j < τ' → (j, e) ∈ evs) := by
       intro τ' hstop
       induction hstop with
-      | refl => exact ⟨[], { t.cleared with owed := none }, CtrlFold.nil, rfl, rfl, Nat.le_refl _,
+      | refl => exact ⟨[], t.cleared, CtrlFold.nil, rfl, rfl, Nat.le_refl _,
           fun p hp => absurd hp List.not_mem_nil,
           fun j e _ _ hj1 hj2 => by omega⟩
       | @answer τ' m _ he ih =>
@@ -418,7 +419,7 @@ theorem simInv_ctrlFold {code : Code} {hw : Hw} {dom : Ctx → Domain} {run : Ru
         (show CtrlFold (readX dom dR run) code hw c t.cleared
           [(τs + 1, .tick c (hw.dur .stop ((readX dom dR run).uarchAt (τs + 1) (hw.timingCell dm)) (t.view .stop)) false),
             (τs + 1 + 1, .touch c (hw.timingCell dm)
-              (hw.touch ((readX dom dR run).uarchAt (τs + 1 + 1) (hw.timingCell dm)) .stop (t.touchOf t.cleared .stop)))] { t.cleared with owed := none } from
+              (hw.touch ((readX dom dR run).uarchAt (τs + 1 + 1) (hw.timingCell dm)) .stop (t.touchOf t.cleared .stop)))] t.cleared from
           CtrlFold.cons (CtrlStep.tickAny) (CtrlFold.cons (CtrlStep.touchAny) CtrlFold.nil)))) hfoldS,
       hregS.trans hreg0.symm, hlabS.trans hlab0.symm, ?_, ?_⟩
     · intro p hp

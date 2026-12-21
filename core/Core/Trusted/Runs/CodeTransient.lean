@@ -245,8 +245,8 @@ def RestartCtlOk (code : Code) (ctl : Ctx → Ctl) : Prop :=
 /-- The state a transient run reads memory and registers from: as `s`, with the register file
     `regOf` filled from the controls `ctl` (every context's number registers with their labels,
     where the run stands), which a `regSample` load samples. -/
-@[reducible] def State.withRegs (s : State) (ctl : Ctx → Ctl) : State :=
-  { s with regOf := fun c r => ((ctl c).reg r, (ctl c).lab r) }
+@[reducible] def State.withRegs (decl : Decl) (s : State) (ctl : Ctx → Ctl) : State :=
+  { s with regOf := fun c r => if decl.outside c then (0, 0) else ((ctl c).reg r, (ctl c).lab r) }
 /-- One step of the code under `decl`/`hw`: a started, unended program context executes at its pc
     (the tick charges its duration, read from its domain's timing cell, to its domain), or the
     outside acts (answers also after the end). -/
@@ -274,12 +274,12 @@ inductive CStep (code : Code) (decl : Decl) (hw : Hw) : CSys → Option CEv → 
   | spec {u : CSys} {c : Ctx} {pc n w ds : Nat} {sc : List TChoice} :
       ¬ CodeFinal decl u → decl.outside c = false → u.ref.started c = true → u.ref.ended c = false →
       pc = (u.ctl c).pc → n ≤ hw.specWindow →
-      (Transient code hw (u.ref.withRegs u.ctl) c u.wallTimeline [] [] n { u.ctl c with pc := pc }
+      (Transient code hw (u.ref.withRegs decl u.ctl) c u.wallTimeline [] [] n { u.ctl c with pc := pc }
         (u.uarch (hw.timingCell (u.ref.dom c)))
         w ds sc ∨
       (hw.stableHw = false ∧ Transient code
         { hw with specBarrier := false, specFollowsCode := false, bufferSampling := true, storeBypass := true }
-        (u.ref.withRegs u.ctl) c u.wallTimeline [] [] n { u.ctl c with pc := pc } (u.uarch (hw.timingCell (u.ref.dom c)))
+        (u.ref.withRegs decl u.ctl) c u.wallTimeline [] [] n { u.ctl c with pc := pc } (u.uarch (hw.timingCell (u.ref.dom c)))
         w ds sc)) →
       CStep code decl hw u (some (.spec c pc n (hw.timingCell (u.ref.dom c)) w sc ds)) ⟨(Step.spec c pc n (hw.timingCell
         (u.ref.dom c)) w sc ds).apply u.ref, u.ctl, upd u.uarch (hw.timingCell (u.ref.dom c)) w, u.timeline ++ [(c,
