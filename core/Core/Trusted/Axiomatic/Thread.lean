@@ -415,13 +415,12 @@ inductive Thread (x : Execution) (code : Code) (hw : Hw) (c : Ctx) : TCtl → Li
     instruction with its touch, is a transient run, a hardware register change or a crash). Outside parties write (a
     confined one only through held writable handles, or a stale translation it kept on losing one, on the pages its
     cell touches; a write on coherent hardware, row 13, else queued as `devWrite`), touch shared timing cells, may
-    preempt only without row 22, and may grant/share to any party (the clearance legs check the recipient); faults and
-    crashes only as `hw` allows; the runtime holds; handoff edges are exactly the canonical ones. The start image
-    seeds first reads and the first crash image (`img`, through `seedVal`/`DurableImage`) and the timing fold (`ua0`);
-    both zero at the canonical start. The recorded `ty`/`width` of an outside access is the slot's pair at a slot
-    start in a live cell, else free (a layout hole, a stale cached translation), as in A. An outside creation is
-    owned by the party's starting domain and carries its clearance as shape; an outside preempt takes exactly the
-    victim's held handles. -/
+    preempt only without row 22, and may grant/share to any non-device party (the clearance legs check the
+    recipient); faults and crashes as `hw` allows; the runtime holds; handoff is canonical. The start image
+    seeds first reads and crash image and timing fold (both zero at the canonical start). The recorded
+    `ty`/`width` of an outside access is the slot's pair at a slot in a live cell, else free, as in A. An
+    outside creation is owned by the party's starting domain and carries its clearance as shape; an outside
+    preempt takes exactly the victim's held handles. -/
 def ExecutionOfFrom (code : Code) (hw : Hw) (outside device : Ctx → Bool) (clearance : Ctx → Nat)
     (dom0 : Ctx → Nat) (t0 : Ctx → TCtl) (img ua0 : Nat → Nat) (x : Execution) : Prop :=
   x.img0 = img ∧ x.ua0 = ua0 ∧ x.WellFormed ∧ x.domain0 = dom0 ∧ Runtime x ∧
@@ -482,8 +481,10 @@ def ExecutionOfFrom (code : Code) (hw : Hw) (outside device : Ctx → Bool) (cle
         (∀ b n, x.durRegion = some (b, n) → base + size ≤ b ∨ b + n ≤ base) ∧
         0 < size ∧ base % hw.pageWords = 0 ∧ size % hw.pageWords = 0 ∧ base + size ≤ 2 ^ 64 ∧
         gen = ((x.cellsAt p.1 base).elim 0 fun c => c.2.1 + 1) ∧ label = clearance c ∧ owner = dom0 c) ∨
-      (∃ d h shp, p.2 = .grant c d h none shp ∧ shp = clearance c ∧ x.Holds c h p.1 ∧ x.LiveAt p.1 h.base h.gen) ∨
-      (∃ d h shp, p.2 = .share c d h shp ∧ shp = clearance c ∧ x.Holds c h p.1 ∧ x.LiveAt p.1 h.base h.gen) ∨
+      (∃ d h shp, p.2 = .grant c d h none shp ∧ device d = false ∧ shp = clearance c ∧
+        x.Holds c h p.1 ∧ x.LiveAt p.1 h.base h.gen) ∨
+      (∃ d h shp, p.2 = .share c d h shp ∧ device d = false ∧ shp = clearance c ∧
+        x.Holds c h p.1 ∧ x.LiveAt p.1 h.base h.gen) ∨
       (∃ c' hs shp, p.2 = .preempt c c' hs shp ∧ outside c' = false ∧ hw.noSignals = false ∧
         hs = x.heldList c' p.1 ∧
         shp = joinLabel ((x.heldList c' p.1).foldl

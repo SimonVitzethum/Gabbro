@@ -143,8 +143,8 @@ theorem outsideStep_congr {decl : Decl} {hw : Hw} {a b : State} (h : coreEquivSt
   · refine ⟨?_, hout.2.1, hout.2.2.1, fun hr hf => ?_⟩
     · rw [← hstarted]; exact hout.1
     · rw [← hreceived, ← haskedBy]; exact hout.2.2.2 hr hf
-  · obtain ⟨hdecl, husable, hauth, hdev⟩ := hout
-    refine ⟨hdecl, ?_, hauth, hdev⟩
+  · obtain ⟨hdecl, hnodev, husable, hauth, hdev⟩ := hout
+    refine ⟨hdecl, hnodev, ?_, hauth, hdev⟩
     simp only [Usable] at husable
     obtain ⟨h1, cell, hc1, hc2, hc3⟩ := husable
     exact ⟨by rw [← hheld]; exact h1, cell, by rw [← hcells]; exact hc1, hc2, hc3⟩
@@ -169,8 +169,8 @@ theorem outsideStep_congr {decl : Decl} {hw : Hw} {a b : State} (h : coreEquivSt
   · cases hout
   · exact hout
   · cases hout
-  · obtain ⟨hdecl, husable, hdev⟩ := hout
-    refine ⟨hdecl, ?_, hdev⟩
+  · obtain ⟨hdecl, hnodev, husable, hdev⟩ := hout
+    refine ⟨hdecl, hnodev, ?_, hdev⟩
     simp only [Usable] at husable
     obtain ⟨h1, cell, hc1, hc2, hc3⟩ := husable
     exact ⟨by rw [← hheld]; exact h1, cell, by rw [← hcells]; exact hc1, hc2, hc3⟩
