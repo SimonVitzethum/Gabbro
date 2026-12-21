@@ -36,7 +36,7 @@ theorem stepRace_nil (init : State) (i j : Nat) : ¬ StepRace init [] i j := by
 
 /-- The empty run is race-free. -/
 theorem raceFree_nil (init : State) : RaceFree init [] := by
-  refine ⟨fun i j h => stepRace_nil init i j h, ?_, ?_, ?_, ?_⟩
+  refine ⟨fun i j h => stepRace_nil init i j h, ?_, ?_, ?_, ?_, ?_⟩
   · intro i f c cap e shp hi
     simp only [List.getElem?_nil] at hi
     cases hi
@@ -47,6 +47,9 @@ theorem raceFree_nil (init : State) : RaceFree init [] := by
     simp only [List.getElem?_nil] at hi
     cases hi
   · intro i f c d' cap e shp hi
+    simp only [List.getElem?_nil] at hi
+    cases hi
+  · intro i f via cz e hi
     simp only [List.getElem?_nil] at hi
     cases hi
 
