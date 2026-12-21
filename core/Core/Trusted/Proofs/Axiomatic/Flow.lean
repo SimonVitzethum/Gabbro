@@ -83,9 +83,9 @@ theorem wrapX_noLoses : ∀ c h l, ¬ wrapX.Loses c h l := by
 
 /-- The strengthened `CryptoHygiene` (wrap read-backs by index, as in A) and `Erasure` (only a covering
     creation that keeps its contents lets the duty stand) are jointly satisfiable on the wrap execution
-    above, in which a wrap, an erasure and a persist really occur: the wrap reads back nothing (its only
-    persist is before it and no access or comparison follows it), and with no domain switch the erasure
-    duties are vacuous. -/
+    above, in which a wrap, an erasure and a persist really occur:     the wrap reads back nothing (its only
+    persist is before it and no access or comparison follows it), and with no domain switch and no
+    cell ending the erasure duties are vacuous. -/
 theorem cryptoErasure_erfuellbar :
     ∃ x : Execution, CryptoHygiene x ∧ ∀ outside : Ctx → Bool, Erasure x outside := by
   refine ⟨wrapX, ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩, ?_⟩
@@ -125,11 +125,17 @@ theorem cryptoErasure_erfuellbar :
   · intro i hi
     rcases wrapX_cases i _ hi with ⟨_, h⟩ | ⟨_, h⟩ | ⟨_, h⟩ | ⟨_, h⟩ | ⟨_, h⟩ <;> cases h
   · intro outside
-    refine ⟨?_, ?_⟩
+    refine ⟨?_, ?_, ?_, ?_⟩
     · intro i _ _ _ hi
       rcases wrapX_cases i _ hi with ⟨_, h⟩ | ⟨_, h⟩ | ⟨_, h⟩ | ⟨_, h⟩ | ⟨_, h⟩ <;> cases h
     · intro i _ _ _ hi
       rcases wrapX_cases i _ hi with ⟨_, h⟩ | ⟨_, h⟩ | ⟨_, h⟩ | ⟨_, h⟩ | ⟨_, h⟩ <;> cases h
+    · intro i h hend
+      rcases hend with ⟨c, dur, shp, he⟩ | ⟨c, shp, he⟩ | ⟨c, shp, he⟩ <;>
+        rcases wrapX_cases i _ he with ⟨_, h⟩ | ⟨_, h⟩ | ⟨_, h⟩ | ⟨_, h⟩ | ⟨_, h⟩ <;> cases h
+    · intro i h hend
+      rcases hend with ⟨c, dur, shp, he⟩ | ⟨c, shp, he⟩ | ⟨c, shp, he⟩ <;>
+        rcases wrapX_cases i _ he with ⟨_, h⟩ | ⟨_, h⟩ | ⟨_, h⟩ | ⟨_, h⟩ | ⟨_, h⟩ <;> cases h
 
 /-- Code holding a constant and a stop instruction, and no clock instruction. -/
 def clockFreeCode : Code :=
