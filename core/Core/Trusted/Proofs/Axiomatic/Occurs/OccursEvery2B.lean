@@ -34,7 +34,7 @@ theorem xCopyO_consistent : Consistent xCopyO (some 0) (fun _ => none) (fun _ =>
     (by intro k hk
         simp only [List.mem_cons, List.not_mem_nil, or_false] at hk
         rcases hk with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl |
-          rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> decide)
+          rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> decide)
     (fun h => by cases h) (fun h => by cases h) rfl rfl rfl rfl rfl
 
 /-- The one-event run of a physical observation. -/
@@ -57,7 +57,7 @@ theorem xPhysO_consistent : Consistent xPhysO (some 0) (fun _ => none) (fun _ =>
     (by intro k hk
         simp only [List.mem_cons, List.not_mem_nil, or_false] at hk
         rcases hk with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl |
-          rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> decide)
+          rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> decide)
     (fun h => by cases h) (fun h => by cases h) rfl rfl rfl rfl rfl
 
 
@@ -80,7 +80,7 @@ theorem xUndRR_consistent : Consistent xUndRR (some 0) (fun _ => none) (fun _ =>
     (by intro k hk
         simp only [List.mem_cons, List.not_mem_nil, or_false] at hk
         rcases hk with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl |
-          rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> decide)
+          rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> decide)
     (fun h => by cases h) (fun h => by cases h) rfl rfl rfl rfl rfl
 
 /-- The one-event run of a page aliasing (row 25). -/
@@ -101,7 +101,7 @@ theorem xAliasP_consistent : Consistent xAliasP (some 0) (fun _ => none) (fun _ 
     (by intro k hk
         simp only [List.mem_cons, List.not_mem_nil, or_false] at hk
         rcases hk with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl |
-          rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> decide)
+          rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> decide)
     (fun h => by cases h) (fun h => by cases h) rfl rfl rfl rfl rfl
 
 /-- The one-event run of a physical control-flow trace (row 26). -/
@@ -122,7 +122,7 @@ theorem xPhysCF_consistent : Consistent xPhysCF (some 0) (fun _ => none) (fun _ 
     (by intro k hk
         simp only [List.mem_cons, List.not_mem_nil, or_false] at hk
         rcases hk with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl |
-          rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> decide)
+          rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> decide)
     (fun h => by cases h) (fun h => by cases h) rfl rfl rfl rfl rfl
 
 /-- The one-event run of a wall-clock jump. -/
@@ -143,7 +143,7 @@ theorem xClockJ_consistent : Consistent xClockJ (some 0) (fun _ => none) (fun _ 
     (by intro k hk
         simp only [List.mem_cons, List.not_mem_nil, or_false] at hk
         rcases hk with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl |
-          rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> decide)
+          rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> decide)
     (fun h => by cases h) (fun h => by cases h) rfl rfl rfl rfl rfl
 
 /-- The one-event run of a partial device reset. -/
@@ -164,7 +164,7 @@ theorem xReset_consistent : Consistent xReset (some 0) (fun _ => none) (fun _ =>
     (by intro k hk
         simp only [List.mem_cons, List.not_mem_nil, or_false] at hk
         rcases hk with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl |
-          rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> decide)
+          rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> decide)
     (fun h => by cases h) (fun h => by cases h) rfl rfl rfl rfl rfl
 
 /-- The one-event run of a glitch that also sets the address. -/
@@ -185,7 +185,7 @@ theorem xGlitchPc_consistent : Consistent xGlitchPc (some 0) (fun _ => none) (fu
     (by intro k hk
         simp only [List.mem_cons, List.not_mem_nil, or_false] at hk
         rcases hk with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl |
-          rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> decide)
+          rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> decide)
     (fun h => by cases h) (fun h => by cases h) rfl rfl rfl rfl rfl
 
 /-- The one-event run of an unzeroed allocation. -/
@@ -211,7 +211,7 @@ theorem xFresh_noSw : ∀ i j, ¬ Sw xFresh i j := by
     ⟨_, ⟨_, _, _, _, _, hi, _⟩ | ⟨_, _, _, _, _, hi, _⟩⟩ | ⟨_, _, _, _, _, _, _, hi, _, _, _, _, _⟩ |
     ⟨_, _, _, _, _, hi, _, _, _, _, _⟩ |
     ⟨_, _, _, _, _, _, _, _, hi, _, _, _, _, _⟩ |
-    ⟨_, _, _, _, _, _, _, hi, _, _, _, _, _⟩ | ⟨_, _, _, hn, hj⟩
+    ⟨_, _, _, _, _, _, _, hi, _, _, _, _, _⟩ | ⟨_, _, _, hn, hj⟩ | ⟨_, _, _, hi, _, _⟩
   · rcases xFresh_cases _ _ hi with ⟨rfl, heq⟩ <;> cases heq <;> omega
   · rcases h with ⟨_, ⟨_, _, _, _, hi, _, _⟩ | ⟨_, _, _, hi, _⟩ | ⟨_, _, _, _, _, _, hi, _, _⟩ | ⟨_, hi⟩ |
       ⟨_, _, _, _, _, hi, _, _⟩ | ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, hi, _⟩ | ⟨_, _, _, _, hi, _⟩ | ⟨hi, _⟩ | ⟨_, _, _, hi, _⟩⟩
@@ -229,6 +229,7 @@ theorem xFresh_noSw : ∀ i j, ¬ Sw xFresh i j := by
   · rcases xFresh_cases _ _ hi with ⟨rfl, heq⟩ <;> cases heq <;> omega
 
   · rcases xFresh_cases _ _ hn.1 with ⟨rfl, heq⟩ <;> cases heq <;> omega
+  · rcases xFresh_cases _ _ hi with ⟨rfl, heq⟩ <;> cases heq <;> omega
 /-- The unzeroed-allocation run is well formed. -/
 theorem xFresh_wf : xFresh.WellFormed := ofList_wellFormed _ _ xFresh_noSw
 
@@ -244,7 +245,7 @@ theorem xFresh_spatial : Spatial xFresh := by
 /-- Temporality of the unzeroed-allocation run: the unzeroed allocation uses no handle, ends no cell and
     creates none. -/
 theorem xFresh_temporal : Temporal xFresh := by
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · intro i ev c h hev huses
     rcases xFresh_cases i ev hev with ⟨_, rfl⟩
     cases huses
@@ -264,6 +265,10 @@ theorem xFresh_temporal : Temporal xFresh := by
       cases heq <;> cases heq' <;> exact ha0.trans hb0.symm
   · intro i l w hh ee hi _
     rcases xFresh_cases _ _ hi with ⟨rfl, heq⟩ <;> cases heq <;> omega
+  · intro i l hi
+    rcases xFresh_cases _ _ hi with ⟨rfl, heq⟩ <;> cases heq
+  · intro i h e v hi
+    rcases xFresh_cases _ _ hi with ⟨rfl, heq⟩ <;> cases heq
 
 /-- Disjointness of the unzeroed-allocation run: it creates no cell. -/
 theorem xFresh_disjoint : Disjoint xFresh := by
@@ -281,13 +286,17 @@ theorem xFresh_disjoint : Disjoint xFresh := by
 
 /-- Race freedom of the unzeroed-allocation run: it has no access. -/
 theorem xFresh_raceFree : RaceFree xFresh := by
-  refine ⟨?_, ?_, ?_⟩
+  refine ⟨?_, ?_, ?_, ?_, ?_⟩
   · intro i j h1 e1 a1 d1 h2 e2 a2 d2 hi hj hctx hlo hwr hat
     rcases xFresh_cases _ _ hi with ⟨rfl, heq⟩ <;> cases heq <;> omega
   · intro i j h e a d l w hh ee hi _ _ _ _
     rcases xFresh_cases _ _ hi with ⟨rfl, heq⟩ <;> cases heq <;> omega
   · intro i j l w hh ee h e a d _ hj _ _ _
     rcases xFresh_cases _ _ hj with ⟨_, heq⟩; cases heq
+  · intro i j h e a d h' e' v w hi _ _ _ _
+    rcases xFresh_cases _ _ hi with ⟨rfl, heq⟩ <;> cases heq
+  · intro i j h' e' v w h e a d hi _ _ _ _
+    rcases xFresh_cases _ _ hi with ⟨rfl, heq⟩ <;> cases heq
 
 /-- Currency of the unzeroed-allocation run: it has no access, send or grant. -/
 theorem xFresh_current : Current xFresh := by
