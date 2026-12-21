@@ -21,52 +21,6 @@ open Gabbro.Core.Axiomatic
 
 variable {dR : Option (Nat × Nat)}
 
-theorem run_erase_of {dom : Ctx → Domain} {run : Run} {k : Nat} {c : Ctx} {h : Handle}
-    (he : (readX dom dR run).event k = some (.erase c h)) : ∃ via, run[k]? = some (.erase c via) ∧ toHandle via = h := by
-  obtain ⟨hk, hs⟩ := reading_at (he : (readRun (State.empty dom dR) [] run)[k]? = _)
-  rw [List.getElem?_eq_getElem hk]
-  revert hs
-  generalize run[k] = st
-  intro hs
-  cases st with
-  | erase c' via => injection hs with h1 h2; subst h1; exact ⟨via, rfl, h2.symm⟩
-  | _ => cases hs
-
-theorem run_persist_of {dom : Ctx → Domain} {run : Run} {k : Nat} {c : Ctx} {h : Handle}
-    (he : (readX dom dR run).event k = some (.persist c h)) : ∃ via, run[k]? = some (.persist c via) ∧ toHandle via = h := by
-  | persist c' via => injection hs with h1 h2; subst h1; exact ⟨via, rfl, h2.symm⟩
-theorem run_fault_of {dom : Ctx → Domain} {run : Run} {k : Nat} {l v : Nat}
-    (he : (readX dom dR run).event k = some (.fault l v)) : run[k]? = some (.fault l v) := by
-  cases st <;> cases hs
-  rfl
-theorem run_drainDev_of {dom : Ctx → Domain} {run : Run} {k l : Nat}
-    (he : (readX dom dR run).event k = some (.drainDev l)) : run[k]? = some (.drainDev l) := by
-  | drainDev l' => injection hs with h1; rw [h1]
-/-- A's cover of a word by the cell of a usable handle is B's. -/
-theorem cover_iff {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR : RunOk decl hw dom dR run)
-    {u : Nat} {r : Step} {via : Cap} (hr : run[u]? = some r) (hu : r.capUsed = some via) (l : Loc) :
-    (∃ cell, ((State.empty dom dR).after (run.take u)).cells via.loc = some cell ∧ via.loc ≤ l ∧ l < via.loc + cell.size) ↔
-      (readX dom dR run).Covers (toHandle via) l := by
-  have hul : u < run.length := (List.getElem?_eq_some_iff.mp hr).1
-  obtain ⟨_, cell, hcell, _, hgen⟩ := usable_of_use hR hr hu
-  obtain ⟨n', c', du', shp', _, he'⟩ := cells_created_kind dom run (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic) u (Nat.le_of_lt hul) via.loc cell hcell
-  have hn' : (readX dom dR run).event n' = some (.alloc c' via.loc cell.size via.gen cell.owner cell.label (toCellKind cell.kind cell.exec)
-      cell.purpose du' cell.layout shp') := by
-    show (readRun (State.empty dom dR) [] run)[n']? = _
-    rw [he', hgen]
-  constructor
-  · rintro ⟨cell', hc', h1, h2⟩
-    rw [hcell] at hc'
-    cases hc'
-    exact ⟨n', cell.size, cell.owner, cell.label, toCellKind cell.kind cell.exec, cell.purpose, ⟨c', du', cell.layout, shp', hn'⟩, h1, h2⟩
-  · rintro ⟨n, size, o, lb, kd, p, ⟨c'', du, ly, shp2, hn⟩, h1, h2⟩
-    have hsz : size = cell.size := by
-      by_cases hnn : n = n'
-      · subst hnn
-        rw [hn'] at hn
-        exact (Ev.alloc.inj (Option.some.inj hn)).2.2.1.symm
-      · exact (reading_freshGen _ run dom (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic) n n' _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ hnn hn hn').elim
-    exact ⟨cell, hcell, h1, by rw [← hsz]; exact h2⟩
 /-- An undeclared write B reads is the undeclared-write step of A. -/
 theorem run_undWrite_of {dom : Ctx → Domain} {run : Run} {k l v : Nat}
     (he : (readX dom dR run).event k = some (.undWrite l v)) : run[k]? = some (.undWrite l v) := by
