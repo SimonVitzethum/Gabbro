@@ -317,6 +317,29 @@ theorem cellRun_shares : SharesConfinedRun (State.empty fun _ => 0) cellRun := b
     (allSteps_step True.intro (allSteps_step ⟨List.Mem.head _, _, rfl, rfl, rfl⟩ (allSteps_step True.intro
     (allSteps_step True.intro (allSteps_done _))))))))))
 
+theorem cellRun_erasure : Erasure trivialDecl.outside (State.empty fun _ => 0) cellRun := by
+  have hw2 : (Step.apply (Step.apply (State.empty fun _ => 0)
+      (.alloc 0 1 1 0 .data 0 0 secretLayout false 0)) (.protect 0 (capAt 1) 0)).written = [] := rfl
+  have hs2 : (Step.apply (Step.apply (State.empty fun _ => 0)
+      (.alloc 0 1 1 0 .data 0 0 secretLayout false 0)) (.protect 0 (capAt 1) 0)).secretWrites = [] := rfl
+  have hw4 : (Step.apply (Step.apply (Step.apply (Step.apply (State.empty fun _ => 0)
+      (.alloc 0 1 1 0 .data 0 0 secretLayout false 0)) (.protect 0 (capAt 1) 0))
+      (.quarantine 0 { capAt 1 with write := false } 0))
+      (.alloc 0 2 1 0 .data 0 0 secretLayout false 0)).written = [] := rfl
+  have hs4 : (Step.apply (Step.apply (Step.apply (Step.apply (State.empty fun _ => 0)
+      (.alloc 0 1 1 0 .data 0 0 secretLayout false 0)) (.protect 0 (capAt 1) 0))
+      (.quarantine 0 { capAt 1 with write := false } 0))
+      (.alloc 0 2 1 0 .data 0 0 secretLayout false 0)).secretWrites = [] := rfl
+  unfold Erasure cellRun
+  exact allSteps_step True.intro (allSteps_step True.intro
+    (allSteps_step ⟨(by intro _ _ _ _ _ _ hw; rw [hw2] at hw; cases hw),
+      (by intro _ hw; rw [hs2] at hw; cases hw)⟩
+    (allSteps_step True.intro
+    (allSteps_step ⟨(by intro _ _ _ _ _ _ hw; rw [hw4] at hw; cases hw),
+      (by intro _ hw; rw [hs4] at hw; cases hw)⟩
+    (allSteps_step True.intro (allSteps_step True.intro (allSteps_step True.intro
+    (allSteps_step True.intro (allSteps_step True.intro (allSteps_done _)))))))))
+
 /-- The cell run keeps every guarantee of A. -/
 theorem cellRun_erfuellbar : ABundle trivialDecl hwZero (State.empty fun _ => 0) cellRun := by
   have hctx : ∀ r ∈ cellRun, r.ctx = 0 := oneCtx_of_all rfl
@@ -335,7 +358,7 @@ theorem cellRun_erfuellbar : ABundle trivialDecl hwZero (State.empty fun _ => 0)
     · intro i j _ _ dest _ via hi
       have hlt : i < 10 := by have hh := (List.getElem?_eq_some_iff.mp hi).1; simpa only [cellRun, List.length_cons, List.length_nil] using hh
       interval_cases i <;> simp only [cellRun] at hi <;> cases hi
-  refine ⟨⟨cellRun_memorySafe, ?_, ?_, ?_, hcrypto, ?_, cellRun_confinement, ?_, ?_, ?_,
+  refine ⟨⟨cellRun_memorySafe, ?_, ?_, ?_, hcrypto, cellRun_erasure, cellRun_confinement, ?_, ?_, ?_,
       raceFree_of_oneCtx hctx (noDrain_of_all rfl), budgetsMet_none, ⟨?_, requiredOrdered_of_all rfl⟩, ?_, crashImages_of_noCrash (noCrash_of_all rfl), ?_,
       boundsMet_trivial, ?_, ?_⟩,
     ⟨disjointRun_of_small rfl (fun _ _ h => by cases h), lockExclusive_of_noAcquire (noAcquire_of_all rfl),
