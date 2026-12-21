@@ -26,7 +26,7 @@ def runRevokeAfterAccess : Run :=
 /-- The outside access and the free are unordered: no synchronisation edge ends a free. -/
 theorem runFreeAfterAccess_unordered : ¬ StepHb runFreeAfterAccess 2 3 := by
   have hs : ¬ stepSync runFreeAfterAccess 2 3 := not_stepSync_access (c1 := 1) (v1 := capAt 1)
-    (e1 := w6) (a1 := none) (d1 := 0) rfl rfl ⟨fun e => by cases e, fun e => by cases e⟩ (fun _ _ _ e => by cases e)
+    (e1 := w6) (a1 := none) (d1 := 0) rfl rfl ⟨(fun e => by simp only [runFreeAfterAccess] at e; injection e with h; cases h), (fun e => by simp only [runFreeAfterAccess] at e; injection e with h; cases h)⟩ (fun _ _ _ e => by cases e)
     (fun _ _ _ e => by cases e)
   have hc : (Step.access 1 (capAt 1) w6 none 0).ctx ≠ (Step.free 0 (capAt 1) 0 0).ctx :=
     fun e => by cases e
@@ -61,22 +61,35 @@ def runSpawnAccessRevoke : Run :=
     before the revoke spawns the accessing context, and step `1` spawns it. -/
 theorem runSpawnAccessRevoke_not_sync : ¬ stepSync runSpawnAccessRevoke 3 4 := by
   have hi3 : runSpawnAccessRevoke[3]? = some (.access 1 (capAt 1) w6 none 0) := rfl
-  have h4crash : runSpawnAccessRevoke[4]? ≠ some Step.crash := fun hh => by cases hh
+  have h4crash : runSpawnAccessRevoke[4]? ≠ some Step.crash :=
+    fun hh => by simp only [runSpawnAccessRevoke] at hh; injection hh with h; cases h
+  have h4crashWarm : runSpawnAccessRevoke[4]? ≠ some Step.crashWarm :=
+    fun hh => by simp only [runSpawnAccessRevoke] at hh; injection hh with h; cases h
   have h4pre : ∀ c c' shp, runSpawnAccessRevoke[4]? ≠ some (Step.preempt c c' shp) :=
-    fun c c' shp hh => by cases hh
+    fun c c' shp hh => by simp only [runSpawnAccessRevoke] at hh; injection hh with h; cases h
   rintro ⟨-, h⟩
   rcases h with ⟨_, _, _, _, h1, _⟩ | ⟨_, _, _, _, h1, _⟩ | ⟨_, _, _, h1, _⟩ | ⟨_, h2⟩ | ⟨h1, _⟩ |
     ⟨_, _, _, h1, _⟩ | ⟨_, _, _, _, _, _, _, _, h1, _⟩ | ⟨_, _, _, h1, _⟩ |
-    ⟨_, _, e, _, _, _, _, _, _, _, h1, _, _, hr, _⟩ | ⟨c, c', _s, shp, hjp', _⟩ | ⟨_, _, _, _, h1, _⟩ |
+    ⟨_, _, _, _, _, _, _, _, _, _, h1, _, _, hr, _, _, _, _, _⟩ | ⟨c, c', _s, shp, hjp', _⟩ | ⟨_, _, _, _, h1, _⟩ |
     ⟨_, _, _, _, _, _, _, _, hi, _, _, _, _, hnospawn, _⟩ | ⟨_, _, _, _, _, _, h1, _, _, _, _, _, _⟩ |
     ⟨_, _, _, _, _, _, _, _, h1, _, _, _, _, _, _⟩ | ⟨_, _, _, _, _, _, _, h1, _, _, _, _, _, _⟩ |
       ⟨_, _, _, _, h1, _, -, -, -, -⟩
-  all_goals first
-    | (rw [hi3] at h1; cases h1; done)
-    | exact h4crash h2
-    | exact h4pre c c' shp hjp'
-    | (rw [hi3] at hi; cases hi; exact hnospawn 1 (by omega) 0 0 rfl)
-    | (rw [hi3] at h1; cases h1; rw [show w6.order.releases = false from rfl] at hr; cases hr)
+  · rw [hi3] at h1; cases h1
+  · rw [hi3] at h1; cases h1
+  · rw [hi3] at h1; cases h1
+  · rcases h2 with h2 | h2 <;> first | exact h4crash h2 | exact h4crashWarm h2
+  · rcases h1 with h1 | h1 <;> rw [hi3] at h1 <;> cases h1
+  · rw [hi3] at h1; cases h1
+  · rw [hi3] at h1; cases h1
+  · rw [hi3] at h1; cases h1
+  · rw [hi3] at h1; cases h1; rw [show w6.order.releases = false from rfl] at hr; cases hr
+  · exact h4pre c c' shp hjp'
+  · rw [hi3] at h1; cases h1
+  · rw [hi3] at hi; cases hi; exact hnospawn 1 (by omega) 0 0 rfl
+  · rw [hi3] at h1; cases h1
+  · rw [hi3] at h1; cases h1
+  · rw [hi3] at h1; cases h1
+  · rw [hi3] at h1; cases h1
 
 /-- The spawned access and the revoke are unordered. -/
 theorem runSpawnAccessRevoke_unordered : ¬ StepHb runSpawnAccessRevoke 3 4 := by
