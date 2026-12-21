@@ -325,6 +325,12 @@ def GabbroGoal (M : CodeModel) : Prop :=
     h.noRestore = true →
     Gabbro.Core.Ref.ClockPrefix (fun d => DeclLine.isolated d ∈ declLines p)
       (fun sr => ∃ (ctl : Ctx → Ctl) (ua : Nat → Nat) (es : List (Option CEv)) (u : CSys),
-        ReachesBy (M.step p h) ⟨sr.1, ctl, ua, []⟩ es u ∧ sr.2 = emitted CEv.emit es))
+        ReachesBy (M.step p h) ⟨sr.1, ctl, ua, []⟩ es u ∧ sr.2 = emitted CEv.emit es)) ∧
+  -- Time isolation, clock prefix form, over B: the same reading over the executions of B, by the
+  -- deterministic domain (`domainAtDet`) and the durations of its events before the read. No
+  -- `noRestore` premise: the pinned `Emits.clock` charges ticks and transient runs by
+  -- `domainAtDet` only, and no other event of a thread of B is a clock read.
+  (∀ p h, M.accepts p → M.rowsHold p h → h.faults = false → h.cpuFaults = false →
+    Gabbro.Core.Axiomatic.ClockPrefix (fun d => DeclLine.isolated d ∈ declLines p) (M.execsB p h))
 
 end Gabbro.Core.Goal
