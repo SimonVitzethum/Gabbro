@@ -142,7 +142,7 @@ theorem extra_xWfBad : ∀ j, j < 16 →
       fun i _ _ _ he => hn i _ he,
       fun i _ _ he => (hn i _ he).elim,
       fun i _ _ _ _ _ _ _ _ _ _ _ he => (hn i _ he).elim,
-      fun i _ _ _ _ _ _ _ _ _ _ _ _ he => (hn i _ he).elim⟩
+      fun i _ _ _ _ _ _ _ _ _ _ _ _ he => (hn i _ he).elim, fun i _ _ hi => hn i _ hi⟩
     (fun j c q he => (hn j _ he).elim)
     ⟨fun i _ _ he => hn i _ he, fun i _ _ _ _ _ _ he => (hn i _ he).elim, fun j _ _ _ _ he => (hn j _ he).elim⟩
     (fun i _ _ _ _ _ _ _ he => (hn i _ he).elim)
