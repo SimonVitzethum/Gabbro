@@ -94,7 +94,7 @@ theorem blindWellFormed : WellFormedText (printDeclText blindDs) := by
   refine ⟨hstripSome, ?_, ?_, ?_⟩
   · refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_,
       ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_,
-      ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+      ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
     · intro d hd
       rw [blindDs_decls] at hd
       simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hd
@@ -122,6 +122,8 @@ theorem blindWellFormed : WellFormedText (printDeclText blindDs) := by
     · exact blindRowClause
     · intro n i h _; rcases blindDs_mem h with hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh <;> cases hh
     · exact blindRowPairClause
+    · intro i h hi; rcases blindDs_mem h with hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh <;>
+        first | (injection hh with hi'; subst hi'; exact absurd hi (by omega)) | cases hh
     · intro c n h; rcases blindDs_mem h with hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh <;> cases hh
     · intro l n h; rcases blindDs_mem h with hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh <;> cases hh
     · intro l n h; rcases blindDs_mem h with hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh <;> cases hh
@@ -251,6 +253,16 @@ theorem blindContractRefuser_erfuellbar : ∃ (M : CodeModel) (p : String),
       false
     rw [hdl]
     rfl
+  have hbudget : ∀ c, (M.decl P).budget c = none := by
+    intro c
+    show (declLines P).foldl (fun o d => match d with
+      | .budget d' m => if d' = c then some m else o | _ => o) none = none
+    rw [hdl]; rfl
+  have hhold : ∀ l, (M.decl P).holdLimit l = none := by
+    intro l
+    show (declLines P).foldl (fun o d => match d with
+      | .holdLimit l' m => if l' = l then some m else o | _ => o) none = none
+    rw [hdl]; rfl
   have h3 : 3 ∈ rowsOfText P := by rw [blindDs31_rows]
                                    repeat' (first | exact List.mem_cons_self | apply List.mem_cons_of_mem)
   have h5 : 5 ∈ rowsOfText P := by rw [blindDs31_rows]
@@ -324,8 +336,12 @@ theorem blindContractRefuser_erfuellbar : ∃ (M : CodeModel) (p : String),
     rcases h with h | ⟨c, hc⟩
     · rw [hdev] at h; exact absurd rfl h
     · rw [houtside c] at hc; cases hc
+  have hBounded : ForcedBounded4 M P := by
+    rintro (⟨c, n, hn⟩ | ⟨l, n, hn⟩)
+    · rw [hbudget c] at hn; cases hn
+    · rw [hhold l] at hn; cases hn
   have hForced : ForcedRowsButOs M P := by
-    refine ⟨hClock, hSess, hFault, hRand, hGuess, hCrypto, fun _ => ⟨h5, h12, h15⟩, hOut, ?_⟩
+    refine ⟨hClock, hSess, hFault, hRand, hGuess, hCrypto, fun _ => ⟨h5, h12, h15⟩, hOut, ?_, hBounded⟩
     exact hDev
   have hWF : WellFormedText P := blindDs31_wellFormed
   refine ⟨M, P, hWF,
@@ -391,6 +407,16 @@ theorem row31Pin_erfuellbar : ∃ (M : CodeModel) (p : String),
       false
     rw [hdl]
     rfl
+  have hbudget : ∀ c, (M.decl P).budget c = none := by
+    intro c
+    show (declLines P).foldl (fun o d => match d with
+      | .budget d' m => if d' = c then some m else o | _ => o) none = none
+    rw [hdl]; rfl
+  have hhold : ∀ l, (M.decl P).holdLimit l = none := by
+    intro l
+    show (declLines P).foldl (fun o d => match d with
+      | .holdLimit l' m => if l' = l then some m else o | _ => o) none = none
+    rw [hdl]; rfl
   have h3 : 3 ∈ rowsOfText P := by rw [blindDsOs_rows]
                                    repeat' (first | exact List.mem_cons_self | apply List.mem_cons_of_mem)
   have h5 : 5 ∈ rowsOfText P := by rw [blindDsOs_rows]
@@ -460,6 +486,9 @@ theorem row31Pin_erfuellbar : ∃ (M : CodeModel) (p : String),
     · rw [hdev] at h; exact absurd rfl h
     · rw [houtside c] at hc; cases hc
   refine ⟨M, P, blindDsOs_wellFormed, hnot31, h7, h18, h19, h24, h25, h26, h27, h29,
-    ⟨hClock, hSess, hFault, hRand, hGuess, hCrypto, fun _ => ⟨h5, h12, h15, hos⟩, hOut, hDev⟩⟩
+    ⟨hClock, hSess, hFault, hRand, hGuess, hCrypto, fun _ => ⟨h5, h12, h15, hos⟩, hOut, hDev, by
+      rintro (⟨c, n, hn⟩ | ⟨l, n, hn⟩)
+      · rw [hbudget c] at hn; cases hn
+      · rw [hhold l] at hn; cases hn⟩⟩
 
 end Gabbro.Core.Goal

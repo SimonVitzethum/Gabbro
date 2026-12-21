@@ -36,7 +36,10 @@ def CodeModel.NonVacuous (M : CodeModel) : Prop :=
     17 ∉ rowsOfText p ∧ 7 ∈ rowsOfText p ∧ 18 ∈ rowsOfText p ∧ 19 ∈ rowsOfText p ∧
     24 ∈ rowsOfText p ∧ 25 ∈ rowsOfText p ∧ 26 ∈ rowsOfText p ∧ 27 ∈ rowsOfText p ∧
     29 ∈ rowsOfText p ∧ 31 ∈ rowsOfText p ∧ ForcedRowsBut17 M p) ∧
-  (∃ p h, h.freshRandom = false ∧ (∃ q, (M.decl p).random q ≠ []) ∧
+  -- The row-17 B refuter carries the probabilistic leg's gates (`rowsHold`, `cpuFaults = false`
+  -- as the leg states them, and the refused well-formed text), so it breaks the leg as stated.
+  (∃ p h, ¬ M.accepts p ∧ WellFormedText p ∧ M.rowsHold p h ∧ h.cpuFaults = false ∧
+    h.freshRandom = false ∧ (∃ q, (M.decl p).random q ≠ []) ∧
     ¬ ProbGuaranteesB (M.execsB p h) (M.decl p) h.outsideTouches h.wall h.isolated h.freshRandom 0 (M.initDom p)) ∧
   (∃ p, ¬ M.accepts p ∧ WellFormedText p ∧ 19 ∉ rowsOfText p ∧ 7 ∈ rowsOfText p ∧ 18 ∈ rowsOfText p ∧
     24 ∈ rowsOfText p ∧ 25 ∈ rowsOfText p ∧ 26 ∈ rowsOfText p ∧ 27 ∈ rowsOfText p ∧
@@ -49,6 +52,20 @@ def CodeModel.NonVacuous (M : CodeModel) : Prop :=
   (∃ p, ¬ M.accepts p ∧ WellFormedText p ∧ 18 ∉ rowsOfText p ∧ 7 ∈ rowsOfText p ∧ 19 ∈ rowsOfText p ∧
     24 ∈ rowsOfText p ∧ 25 ∈ rowsOfText p ∧ 26 ∈ rowsOfText p ∧ 27 ∈ rowsOfText p ∧
     29 ∈ rowsOfText p ∧ 31 ∈ rowsOfText p ∧ ForcedRows M p) ∧
+  -- Row 3 (`reliable`): refused with its trigger present (no fault envelope, `faults = none`)
+  -- and every other forced row present, its own forced component dropped (`ForcedRowsBut3`).
+  (∃ p, ¬ M.accepts p ∧ WellFormedText p ∧ (M.decl p).faults = none ∧ 3 ∉ rowsOfText p ∧
+    7 ∈ rowsOfText p ∧ 18 ∈ rowsOfText p ∧ 19 ∈ rowsOfText p ∧
+    24 ∈ rowsOfText p ∧ 25 ∈ rowsOfText p ∧ 26 ∈ rowsOfText p ∧ 27 ∈ rowsOfText p ∧
+    29 ∈ rowsOfText p ∧ 31 ∈ rowsOfText p ∧ ForcedRowsBut3 M p) ∧
+  -- Row 4 (`bounded`): refused with its trigger present (a declared budget or hold limit) and
+  -- no `bounded` row selected, every other forced row present (`ForcedRowsBut4`).
+  (∃ p, ¬ M.accepts p ∧ WellFormedText p ∧
+    ((∃ c n, (M.decl p).budget c = some n) ∨ (∃ l n, (M.decl p).holdLimit l = some n)) ∧
+    (∀ m, 32 * m + 4 ∉ rowsOfText p) ∧
+    7 ∈ rowsOfText p ∧ 18 ∈ rowsOfText p ∧ 19 ∈ rowsOfText p ∧
+    24 ∈ rowsOfText p ∧ 25 ∈ rowsOfText p ∧ 26 ∈ rowsOfText p ∧ 27 ∈ rowsOfText p ∧
+    29 ∈ rowsOfText p ∧ 31 ∈ rowsOfText p ∧ ForcedRowsBut4 M p) ∧
   (∃ h : Hw, h.PlatformOk ∧ h.imageIntact = true) ∧
   -- The secret, confinement and crypto row conjuncts are not vacuous, each with the refusal ground pinned.
   (∃ p, ¬ M.accepts p ∧ WellFormedText p ∧ SecretTrigger M p ∧
@@ -85,26 +102,32 @@ def CodeModel.NonVacuous (M : CodeModel) : Prop :=
   (∃ p, ¬ M.accepts p ∧ WellFormedText p ∧ 27 ∉ rowsOfText p ∧ 7 ∈ rowsOfText p ∧ 18 ∈ rowsOfText p ∧
     19 ∈ rowsOfText p ∧ 24 ∈ rowsOfText p ∧ 25 ∈ rowsOfText p ∧ 26 ∈ rowsOfText p ∧
       29 ∈ rowsOfText p ∧ 31 ∈ rowsOfText p ∧ ForcedRows M p) ∧
-  (∃ p h es u, h.noUndeclaredAccess = false ∧ ReachesBy (M.step p h) (M.init p) es u ∧
-    ¬ MemorySafe (M.start p) (emitted CEv.emit es)) ∧
-  (∃ p h x, h.noUndeclaredAccess = false ∧ M.execsB p h x ∧ ¬ Typed x) ∧
-  (∃ p os hw tr, hw.noUndeclaredAccess = false ∧ S.Runs (M.simage p) os hw tr ∧
-    ¬ S.MemSafe tr (M.simage p)) ∧
-  (∃ p h es u, h.residentPrivate = false ∧ ReachesBy (M.step p h) (M.init p) es u ∧
-    ¬ MemorySafe (M.start p) (emitted CEv.emit es)) ∧
-  (∃ p h x, h.residentPrivate = false ∧ M.execsB p h x ∧ ¬ Typed x) ∧
-  (∃ p os hw tr, hw.residentPrivate = false ∧ S.Runs (M.simage p) os hw tr ∧
-    ¬ S.MemSafe tr (M.simage p)) ∧
-  (∃ p h es u, h.noPhysicalObservation = false ∧ ReachesBy (M.step p h) (M.init p) es u ∧
-    ¬ MemorySafe (M.start p) (emitted CEv.emit es)) ∧
-  (∃ p h x, h.noPhysicalObservation = false ∧ M.execsB p h x ∧ ¬ Typed x) ∧
-  (∃ p os hw tr, hw.noPhysicalObservation = false ∧ S.Runs (M.simage p) os hw tr ∧
-    ¬ S.MemSafe tr (M.simage p)) ∧
-  (∃ p h es u, h.noRestore = false ∧ ReachesBy (M.step p h) (M.init p) es u ∧
-    ¬ CryptoHygienic (M.start p) (emitted CEv.emit es)) ∧
-  (∃ p h x, h.noRestore = false ∧ M.execsB p h x ∧ ¬ CryptoHygiene x) ∧
-  (∃ p os hw tr, hw.noRestore = false ∧ S.Runs (M.simage p) os hw tr ∧
-    ¬ S.CryptoHygiene tr (M.simage p)) ∧
+  -- Each refuter below is bound to its pin text: refused, well formed, and without the row
+  -- whose absence the pin above states, as in the pins themselves.
+  (∃ p h es u, ¬ M.accepts p ∧ WellFormedText p ∧ 24 ∉ rowsOfText p ∧ h.noUndeclaredAccess = false ∧
+    ReachesBy (M.step p h) (M.init p) es u ∧ ¬ MemorySafe (M.start p) (emitted CEv.emit es)) ∧
+  (∃ p h x, ¬ M.accepts p ∧ WellFormedText p ∧ 24 ∉ rowsOfText p ∧ h.noUndeclaredAccess = false ∧
+    M.execsB p h x ∧ ¬ Typed x) ∧
+  (∃ p os hw tr, ¬ M.accepts p ∧ WellFormedText p ∧ 24 ∉ rowsOfText p ∧ hw.noUndeclaredAccess = false ∧
+    S.Runs (M.simage p) os hw tr ∧ ¬ S.MemSafe tr (M.simage p)) ∧
+  (∃ p h es u, ¬ M.accepts p ∧ WellFormedText p ∧ 25 ∉ rowsOfText p ∧ h.residentPrivate = false ∧
+    ReachesBy (M.step p h) (M.init p) es u ∧ ¬ MemorySafe (M.start p) (emitted CEv.emit es)) ∧
+  (∃ p h x, ¬ M.accepts p ∧ WellFormedText p ∧ 25 ∉ rowsOfText p ∧ h.residentPrivate = false ∧
+    M.execsB p h x ∧ ¬ Typed x) ∧
+  (∃ p os hw tr, ¬ M.accepts p ∧ WellFormedText p ∧ 25 ∉ rowsOfText p ∧ hw.residentPrivate = false ∧
+    S.Runs (M.simage p) os hw tr ∧ ¬ S.MemSafe tr (M.simage p)) ∧
+  (∃ p h es u, ¬ M.accepts p ∧ WellFormedText p ∧ 26 ∉ rowsOfText p ∧ h.noPhysicalObservation = false ∧
+    ReachesBy (M.step p h) (M.init p) es u ∧ ¬ MemorySafe (M.start p) (emitted CEv.emit es)) ∧
+  (∃ p h x, ¬ M.accepts p ∧ WellFormedText p ∧ 26 ∉ rowsOfText p ∧ h.noPhysicalObservation = false ∧
+    M.execsB p h x ∧ ¬ Typed x) ∧
+  (∃ p os hw tr, ¬ M.accepts p ∧ WellFormedText p ∧ 26 ∉ rowsOfText p ∧ hw.noPhysicalObservation = false ∧
+    S.Runs (M.simage p) os hw tr ∧ ¬ S.MemSafe tr (M.simage p)) ∧
+  (∃ p h es u, ¬ M.accepts p ∧ WellFormedText p ∧ 27 ∉ rowsOfText p ∧ h.noRestore = false ∧
+    ReachesBy (M.step p h) (M.init p) es u ∧ ¬ CryptoHygienic (M.start p) (emitted CEv.emit es)) ∧
+  (∃ p h x, ¬ M.accepts p ∧ WellFormedText p ∧ 27 ∉ rowsOfText p ∧ h.noRestore = false ∧
+    M.execsB p h x ∧ ¬ CryptoHygiene x) ∧
+  (∃ p os hw tr, ¬ M.accepts p ∧ WellFormedText p ∧ 27 ∉ rowsOfText p ∧ hw.noRestore = false ∧
+    S.Runs (M.simage p) os hw tr ∧ ¬ S.CryptoHygiene tr (M.simage p)) ∧
   M.NonVacuousRest
 
 end Gabbro.Core.Goal
