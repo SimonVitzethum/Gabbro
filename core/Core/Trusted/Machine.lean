@@ -334,7 +334,8 @@ def Step.apply (s : State) : Step → State
         shapeLab := snap.shapeLab
         archElapsed := snap.archElapsed
         freshFree := snap.freshFree
-        aliases := snap.aliases }
+        aliases := snap.aliases
+        regOf := snap.regOf }
 
 /-- A run is a list of steps. -/
 abbrev Run := List Step

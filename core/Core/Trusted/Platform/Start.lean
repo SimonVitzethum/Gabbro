@@ -32,7 +32,7 @@ def AdmissibleStart (s : State) : Prop :=
   s.bypass = [] ∧ s.sinceStart = [] ∧ s.revoked = [] ∧ s.creator = (fun _ _ => 0) ∧
   s.spawner = (fun _ => none) ∧ s.forced = [] ∧ s.shapeLab = 0 ∧ s.archElapsed = (fun _ => 0) ∧
   s.devCache = [] ∧ s.devPending = [] ∧ s.copies = [] ∧ s.physSeen = [] ∧ s.capCtxs = [] ∧
-    s.freshFree = [] ∧ s.aliases = []
+    s.freshFree = [] ∧ s.aliases = [] ∧ s.regOf = (fun _ _ => (0, 0))
 
 def State.at (dom : Ctx → Domain) (dur : Option (Nat × Nat)) (img : Loc → Nat) : State :=
   { State.empty dom dur with
