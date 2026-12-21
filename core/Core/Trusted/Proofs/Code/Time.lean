@@ -132,8 +132,8 @@ theorem apply_elapsed_sum (s : State) (r' : Step) (d : Nat) (hc : r' ≠ .crash)
   | tick c dur rd =>
     by_cases hd : s.dom c = d
     · simp only [Step.apply, State.charge, upd]
-      rw [if_pos hd]
-      simp only [durOf, Step.dur, hd, List.sum_cons, List.sum_nil]
+      rw [if_pos hd.symm]
+      simp only [durOf, Step.dur, Step.ofHw, hd, List.sum_cons, List.sum_nil]
       omega
     · simp only [Step.apply, State.charge, upd]
       rw [if_neg (fun e => hd e.symm)]
@@ -141,8 +141,8 @@ theorem apply_elapsed_sum (s : State) (r' : Step) (d : Nat) (hc : r' ≠ .crash)
   | spec c _ _ _ _ _ ds =>
     by_cases hd : s.dom c = d
     · simp only [Step.apply, State.charge, upd]
-      rw [if_pos hd]
-      simp only [durOf, Step.dur, hd, List.sum_cons, List.sum_nil]
+      rw [if_pos hd.symm]
+      simp only [durOf, Step.dur, Step.ofHw, hd, List.sum_cons, List.sum_nil]
       omega
     · simp only [Step.apply, State.charge, upd]
       rw [if_neg (fun e => hd e.symm)]
@@ -448,10 +448,11 @@ theorem clockPrefixA {M : CodeModel} {p : String} {h : Hw} (hrows : M.rowsHold p
       · intro k c₁ v hread hiso
         by_cases hk : k < (CEv.emit e).length
         · have htake : (emitted CEv.emit (e :: _)).take k = (CEv.emit e).take k := by
-            simp only [emitted, List.flatMap_cons, List.take_append,
-              show k - (CEv.emit e).length = 0 from by omega, List.take_zero, List.append_nil]
+            have h0 : k - (CEv.emit e).length = 0 := by omega
+            simp only [emitted, List.flatMap_cons, List.take_append, h0, List.take_zero,
+              List.append_nil]
           have hread' : (CEv.emit e)[k]? = some (.clockRead c₁ v) := by
-            rwa [emitted, List.flatMap_cons, List.getElem?_append_left hk] at hread
+            simpa only [emitted, List.flatMap_cons, List.getElem?_append_left hk] using hread
           rw [htake] at hiso ⊢
           exact hblock3 hread' hiso
         · have htake : (emitted CEv.emit (e :: _)).take k =
