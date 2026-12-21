@@ -476,6 +476,7 @@ theorem warmRun_erfuellbar : ABundle trivialDecl hwZero (State.empty fun _ => 0)
     | exact List.Mem.head _
     | exact Or.inr rfl
     | exact Nat.zero_le _
+    | (simp only [constTimeAt]; intro img _; rfl)
     | (intro _ h; cases h; done)
     | (intro h; cases h; done)
     | (intro _ _ _ h; cases h)
