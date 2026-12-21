@@ -17,7 +17,7 @@ theorem sstep_transport_trap {img : SImage} {os : Os} {hw : SHw} {a b : SState} 
     (hthr : a.threads = b.threads) (hmem : a.mem = b.mem) (hdur : a.durable = b.durable)
     (hstart : a.starts = b.starts) (hquot : a.quot = b.quot) (hflush : a.flushing = b.flushing)
     (hmapped : a.mapped = b.mapped) (hoffer : a.offer = b.offer) (hhist : a.hist = b.hist)
-    (hstopping : a.stopping = b.stopping) (hstale : a.stale.Perm b.stale)
+    (hstopping : a.stopping = b.stopping) (haliases : a.aliases.Perm b.aliases) (hstale : a.stale.Perm b.stale)
     (hk : a.threads k = some t)
     (hdone : t.done = false)
     (hblocked : t.blocked = false)
@@ -28,12 +28,12 @@ theorem sstep_transport_trap {img : SImage} {os : Os} {hw : SHw} {a b : SState} 
          ⟨fun j => (a.threads j).map fun u => { u with
             done := true, buf := if j = k then [] else u.buf,
             reg := fun q => if q = .rsp then u.reg q else 0, flags := cmpFlags 0 0 }, dm.1, a.durable,
-           dm.2, a.starts, (0, 0), a.flushing, a.mapped, [], a.hist, []⟩) := by
+           dm.2, a.starts, (0, 0), a.flushing, a.mapped, [], a.hist, [], []⟩) := by
       refine ⟨_, _, rfl, SStep.trap (by rw [← congrFun hthr _]; exact hk) hdone hblocked hcode hnotdiv
         (by rwa [hstopping] at hstopn), ?_⟩
-      · refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;>
+      · refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;>
         first
-          | rfl | exact hthr.symm
+          | rfl | exact List.Perm.refl _ | exact haliases.symm | exact hthr.symm
           | exact hmem.symm | exact hdur.symm
           | exact hstart.symm | exact hquot.symm
           | exact hflush.symm | exact hmapped.symm
@@ -58,7 +58,7 @@ theorem sstep_transport_udTrap {img : SImage} {os : Os} {hw : SHw} {a b : SState
     (hthr : a.threads = b.threads) (hmem : a.mem = b.mem) (hdur : a.durable = b.durable)
     (hstart : a.starts = b.starts) (hquot : a.quot = b.quot) (hflush : a.flushing = b.flushing)
     (hmapped : a.mapped = b.mapped) (hoffer : a.offer = b.offer) (hhist : a.hist = b.hist)
-    (hstopping : a.stopping = b.stopping) (hstale : a.stale.Perm b.stale)
+    (hstopping : a.stopping = b.stopping) (haliases : a.aliases.Perm b.aliases) (hstale : a.stale.Perm b.stale)
     (hk : a.threads k = some t)
     (hdone : t.done = false)
     (hblocked : t.blocked = false)
@@ -68,12 +68,12 @@ theorem sstep_transport_udTrap {img : SImage} {os : Os} {hw : SHw} {a b : SState
          ⟨fun j => (a.threads j).map fun u => { u with
             done := true, buf := if j = k then [] else u.buf,
             reg := fun q => if q = .rsp then u.reg q else 0, flags := cmpFlags 0 0 }, dm.1, a.durable,
-           dm.2, a.starts, (0, 0), a.flushing, a.mapped, [], a.hist, []⟩) := by
+           dm.2, a.starts, (0, 0), a.flushing, a.mapped, [], a.hist, [], []⟩) := by
       refine ⟨_, _, rfl, SStep.udTrap (by rw [← congrFun hthr _]; exact hk) hdone hblocked hfetch
         (by rwa [hstopping] at hstopn), ?_⟩
-      · refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;>
+      · refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;>
         first
-          | rfl | exact hthr.symm
+          | rfl | exact List.Perm.refl _ | exact haliases.symm | exact hthr.symm
           | exact hmem.symm | exact hdur.symm
           | exact hstart.symm | exact hquot.symm
           | exact hflush.symm | exact hmapped.symm
@@ -98,15 +98,15 @@ theorem sstep_transport_flushDone {img : SImage} {os : Os} {hw : SHw} {a b : SSt
     (hthr : a.threads = b.threads) (hmem : a.mem = b.mem) (hdur : a.durable = b.durable)
     (hstart : a.starts = b.starts) (hquot : a.quot = b.quot) (hflush : a.flushing = b.flushing)
     (hmapped : a.mapped = b.mapped) (hoffer : a.offer = b.offer) (hhist : a.hist = b.hist)
-    (hstopping : a.stopping = b.stopping) (hstale : a.stale.Perm b.stale)
+    (hstopping : a.stopping = b.stopping) (haliases : a.aliases.Perm b.aliases) (hstale : a.stale.Perm b.stale)
     (hmem2 : (k, loc) ∈ a.flushing)
     : ∃ e' u, e' = transportSEvS a b (.flushDone k loc) ∧ SStep img.code os hw b e' u ∧ equivS u ⟨a.threads, a.mem, fun x => if loc ≤ x ∧ x < loc + 8 ∧ os.persistent x = true then a.mem x
           else a.durable x, a.stale, a.starts, a.quot, a.flushing.erase (k, loc), a.mapped, a.offer,
-          a.hist, a.stopping⟩ := by
+          a.hist, a.stopping, a.aliases⟩ := by
       refine ⟨_, _, rfl, SStep.flushDone (by rwa [hflush] at hmem2), ?_⟩
-      · refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;>
+      · refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;>
         first
-          | rfl | exact hthr.symm
+          | rfl | exact List.Perm.refl _ | exact haliases.symm | exact hthr.symm
           | exact hmem.symm | exact hdur.symm
           | exact hstart.symm | exact hquot.symm
           | exact hflush.symm | exact hmapped.symm
@@ -131,7 +131,7 @@ theorem sstep_transport_wait {img : SImage} {os : Os} {hw : SHw} {a b : SState} 
     (hthr : a.threads = b.threads) (hmem : a.mem = b.mem) (hdur : a.durable = b.durable)
     (hstart : a.starts = b.starts) (hquot : a.quot = b.quot) (hflush : a.flushing = b.flushing)
     (hmapped : a.mapped = b.mapped) (hoffer : a.offer = b.offer) (hhist : a.hist = b.hist)
-    (hstopping : a.stopping = b.stopping) (hstale : a.stale.Perm b.stale)
+    (hstopping : a.stopping = b.stopping) (haliases : a.aliases.Perm b.aliases) (hstale : a.stale.Perm b.stale)
     (hk : a.threads k = some t)
     (hdone : t.done = false)
     (hcode : img.code t.rip = some .syscall)
@@ -139,12 +139,12 @@ theorem sstep_transport_wait {img : SImage} {os : Os} {hw : SHw} {a b : SState} 
     (hblocked : t.blocked = false)
     (hstopn : k ∉ a.stopping.map Prod.fst)
     : ∃ e' u, e' = transportSEvS a b (.wait k) ∧ SStep img.code os hw b e' u ∧ equivS u ⟨fun j => if j = k then some { t with blocked := true } else a.threads j, a.mem, a.durable,
-          a.stale, a.starts, a.quot, a.flushing, a.mapped, a.offer, a.hist, a.stopping⟩ := by
+          a.stale, a.starts, a.quot, a.flushing, a.mapped, a.offer, a.hist, a.stopping, a.aliases⟩ := by
       refine ⟨_, _, rfl, SStep.wait (by rw [← congrFun hthr _]; exact hk) hdone hcode hblocks hblocked
         (by rwa [hstopping] at hstopn), ?_⟩
-      · refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;>
+      · refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;>
         first
-          | rfl | exact hthr.symm
+          | rfl | exact List.Perm.refl _ | exact haliases.symm | exact hthr.symm
           | exact hmem.symm | exact hdur.symm
           | exact hstart.symm | exact hquot.symm
           | exact hflush.symm | exact hmapped.symm
@@ -169,7 +169,7 @@ theorem sstep_transport_splitTrap {img : SImage} {os : Os} {hw : SHw} {a b : SSt
     (hthr : a.threads = b.threads) (hmem : a.mem = b.mem) (hdur : a.durable = b.durable)
     (hstart : a.starts = b.starts) (hquot : a.quot = b.quot) (hflush : a.flushing = b.flushing)
     (hmapped : a.mapped = b.mapped) (hoffer : a.offer = b.offer) (hhist : a.hist = b.hist)
-    (hstopping : a.stopping = b.stopping) (hstale : a.stale.Perm b.stale)
+    (hstopping : a.stopping = b.stopping) (haliases : a.aliases.Perm b.aliases) (hstale : a.stale.Perm b.stale)
     (hk : a.threads k = some t)
     (hdone : t.done = false)
     (hblocked : t.blocked = false)
@@ -182,12 +182,12 @@ theorem sstep_transport_splitTrap {img : SImage} {os : Os} {hw : SHw} {a b : SSt
          ⟨fun j => (a.threads j).map fun u => { u with
             done := true, buf := if j = k then [] else u.buf,
             reg := fun q => if q = .rsp then u.reg q else 0, flags := cmpFlags 0 0 }, dm.1, a.durable,
-           dm.2, a.starts, (0, 0), a.flushing, a.mapped, [], a.hist, []⟩) := by
+           dm.2, a.starts, (0, 0), a.flushing, a.mapped, [], a.hist, [], []⟩) := by
       refine ⟨_, _, rfl, SStep.splitTrap (by rw [← congrFun hthr _]; exact hk) hdone hblocked henc
         hdet hcodeor hgt (by rwa [hstopping] at hstopn), ?_⟩
-      · refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;>
+      · refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;>
         first
-          | rfl | exact hthr.symm
+          | rfl | exact List.Perm.refl _ | exact haliases.symm | exact hthr.symm
           | exact hmem.symm | exact hdur.symm
           | exact hstart.symm | exact hquot.symm
           | exact hflush.symm | exact hmapped.symm
@@ -230,7 +230,7 @@ theorem sstep_transport {img : SImage} {os : Os} {hw : SHw} {a b : SState} (h : 
         (by rwa [hstart, hmem] at hexec) hbuflim
         (fun hcond aa haa => hflcond hcond aa (by rwa [← hflush] at haa)) hsplitcond
         (by rwa [hstopping] at hstopn), ?_⟩
-      · refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+      · refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
         · funext j; rw [hthr]
         · rfl
         · exact hdur.symm
@@ -356,9 +356,9 @@ theorem sstep_transport {img : SImage} {os : Os} {hw : SHw} {a b : SState} (h : 
   | outsideOffer hk hdone hcode hblocks hstopn =>
       refine ⟨_, _, rfl, SStep.outsideOffer (by rw [← congrFun hthr _]; exact hk) hdone hcode hblocks
         (by rwa [hstopping] at hstopn), ?_⟩
-      · refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;>
+      · refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;>
         first
-          | rfl | exact hthr.symm
+          | rfl | exact List.Perm.refl _ | exact haliases.symm | exact hthr.symm
           | exact hmem.symm | exact hdur.symm
           | exact hstart.symm | exact hquot.symm
           | exact hflush.symm | exact hmapped.symm
@@ -381,9 +381,9 @@ theorem sstep_transport {img : SImage} {os : Os} {hw : SHw} {a b : SState} (h : 
   | stopNow hk hdone hstopin hjk =>
       refine ⟨_, _, rfl, SStep.stopNow (by rw [← congrFun hthr _]; exact hk) hdone
         (by rwa [hstopping] at hstopin) hjk, ?_⟩
-      refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;>
+      refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;>
         first
-          | rfl | exact hthr.symm | exact hmem.symm | exact hdur.symm | exact hstart.symm
+          | rfl | exact List.Perm.refl _ | exact haliases.symm | exact hthr.symm | exact hmem.symm | exact hdur.symm | exact hstart.symm
           | exact hquot.symm | exact hflush.symm | exact hmapped.symm | exact hoffer.symm
           | exact hhist.symm | exact hstopping.symm | exact hstale.symm
           | (funext j; rw [hthr] <;> rfl)
