@@ -536,7 +536,7 @@ theorem freshFree_iff {dom : Ctx → Domain} {dur : Option (Nat × Nat)} {domB :
             simp only [Execution.ofList] at hb
             rw [List.getElem?_append_left hlt] at hb
             exact hb
-          exact reading_freshGenG (State.empty dom dur) run dom hresrun a b c₁ c₂ base s₁ s₂ g o₁ o₂ l₁ l₂ k₁ k₂ p₁ p₂ d₁ d₂ y₁ y₂ q₁ q₂ content₁ content₂ hne ha' hb'
+          exact reading_freshGenG (dR := dur) (State.empty dom dur) run dom hresrun a b c₁ c₂ base s₁ s₂ g o₁ o₂ l₁ l₂ k₁ k₂ p₁ p₂ d₁ d₂ y₁ y₂ q₁ q₂ content₁ content₂ hne ha' hb'
       · have hres' : ∀ snap : Snap, .restore snap ∉ run ++ [r] := by
           intro snap hmem
           rcases List.mem_append.mp hmem with hm | hm
@@ -579,6 +579,36 @@ theorem freshFree_iff {dom : Ctx → Domain} {dur : Option (Nat × Nat)} {domB :
     | erase c via => exact freshFree_append_erase ih1 ih2 hfres hresrun hmsr herase
     | fault l0 v => exact freshFree_append_fault ih1 ih2 herase
     | crash => exact freshFree_append_crash ih1 ih2 herase
+    | crashWarm =>
+      rw [freshIn_append herase, pending_append]
+      constructor
+      · simp only [Step.apply, ih1, readStep, Execution.Updates, Execution.WritesAt, Execution.Zeroes,
+          Execution.FreshAt, Execution.ResetsAt, Execution.Faults, hevlen, reduceCtorEq,
+          and_true, true_and, or_false]
+        constructor
+        · intro hold
+          exact (List.not_mem_nil l hold).elim
+        · rintro (⟨-, -, hcw, -, -, -⟩ | ⟨c', base', size', gen', owner', label', kind', purpose', d', ly', shp', content', heq, -, -, -⟩)
+          · exact (hcw rfl).elim
+          · simp only [readStep, Option.some.injEq, reduceCtorEq] at heq
+      · simp only [Step.apply, ih2, PendingAt, readStep, hevlen, reduceCtorEq, hpt]
+        constructor
+        · intro h
+          obtain ⟨w', hw', hdev, hclearx⟩ := ih2.mp h
+          refine Or.inl ⟨⟨w', by omega, ?_, ?_⟩, ?_, ?_, ?_⟩
+          · obtain ⟨hh', ee', hev', hw3, hl3⟩ := hdev
+            exact ⟨hh', ee', hev', hw3, hl3⟩
+          · intro k hk1 hk2
+            obtain ⟨h1, h2, h3⟩ := hclearx k hk1 (by omega)
+            refine ⟨h1, h2, h3⟩
+          · intro h; cases h
+          · intro h; cases h
+          · intro d h; cases h
+        · rintro (⟨⟨w', hw', ⟨hh', ee', hev', hw3, hl3⟩, hclearx⟩, -, -, -⟩ | ⟨hh', ee', heq, -, -⟩)
+          · exact ih2.mpr ⟨w', by omega, ⟨hh', ee', hev', hw3, hl3⟩, fun k hk1 hk2 => by
+              obtain ⟨h1, h2, h3⟩ := hclearx k hk1 (by omega)
+              exact ⟨fun h => h1 h, fun h => h2 h, fun d h => h3 d h⟩⟩
+          · simp only [readStep, Option.some.injEq, reduceCtorEq] at heq
     | resetDev d => exact freshFree_append_resetDev ih1 ih2 hvis herase
     | _ =>
       rw [freshIn_append herase, pending_append]
