@@ -457,7 +457,7 @@ theorem sstep_transport {img : SImage} {os : Os} {hw : SHw} {a b : SState} (h : 
       simp only [transportSEvS]
       exact SStep.undFlagsRead hno hv (by rw [← congrFun hthr _]; exact hk) hvflags
   | undFlagsSet hno hv hk =>
-      rename_i k t
+      rename_i k t v
       refine ⟨_, _, rfl, SStep.undFlagsSet hno hv (by rw [← congrFun hthr _]; exact hk), ?_⟩
       refine ⟨?_, hmem.symm, hdur.symm, hstart.symm, hquot.symm, hflush.symm, hmapped.symm,
         hoffer.symm, hhist.symm, hstopping.symm, haliases.symm, hstale.symm⟩
