@@ -448,6 +448,7 @@ theorem noLeak_cell {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (
           ⟨f, Or.inr hfB, hb_to_crashWarm h1 (hsome a (by omega)) hfB, hb_from_crashWarm hfs hfB (hsome s (by omega))⟩
         exact gives_noCrash hR hcr s c h rfl rfl hg hcrs
   · rw [show a + 1 + (i - (a + 1)) = i by omega] at hcell
+    exfalso
     refine hleak1 cap hcap cell (by rw [hloc]; exact hcell) (by rw [hgn, hcg, hgen]) ?_ hlive
     have hcr : ((State.empty dom dR).after (run.take i)).creator cap.loc cap.gen = c' := by
       rw [hloc, hgn, hgen]
