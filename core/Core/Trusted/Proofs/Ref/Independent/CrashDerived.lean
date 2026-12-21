@@ -46,13 +46,15 @@ def DirtyWit (n : Nat) (l : Loc) (v : Nat) : Prop :=
 end
 
 theorem noCrash_succ {run : Run} {a n : Nat} {r : Step} (h : NoCrashStep run a n) (hk : run[n]? = some r)
-    (hr : r ≠ Step.crash) : NoCrashStep run a (n + 1) := by
+    (hr : r ≠ Step.crash ∧ r ≠ Step.crashWarm) : NoCrashStep run a (n + 1) := by
   intro k hk' h1 h2
   rcases Nat.lt_or_ge k n with hlt | hge
   · exact h k hk' h1 hlt
   · have e : k = n := by omega
     rw [e, hk] at hk'
-    exact hr (Option.some.inj hk')
+    rcases hk' with hk' | hk'
+    · exact hr.1 (Option.some.inj hk')
+    · exact hr.2 (Option.some.inj hk')
 
 theorem noCrash_next {run : Run} {n : Nat} : NoCrashStep run n (n + 1) := fun _ _ h1 h2 => by omega
 
@@ -103,7 +105,7 @@ theorem dur_keep {init : State} {run : Run} {n : Nat} {l : Loc} {r : Step} (hk :
     exact hsup u' hlt hu' hmp'
 
 theorem word_keep {init : State} {run : Run} {n : Nat} {l : Loc} {r : Step} (hk : run[n]? = some r)
-    (hr : r ≠ Step.crash)
+    (hr : r ≠ Step.crash ∧ r ≠ Step.crashWarm)
     (hword : (init.after (run.take (n + 1))).word l = (init.after (run.take n)).word l)
     (hwd : (init.after (run.take n)).word l = (init.after (run.take n)).durable l →
       (init.after (run.take (n + 1))).word l = (init.after (run.take (n + 1))).durable l)
@@ -125,7 +127,7 @@ theorem word_keep {init : State} {run : Run} {n : Nat} {l : Loc} {r : Step} (hk 
       exact (hnu hu).elim
 
 theorem dirty_ext {init : State} {run : Run} {n : Nat} {l : Loc} {r : Step} {v : Nat} (hk : run[n]? = some r)
-    (hr : r ≠ Step.crash) (hns : ¬ r.setsWord (init.after (run.take n)) l)
+    (hr : r ≠ Step.crash ∧ r ≠ Step.crashWarm) (hns : ¬ r.setsWord (init.after (run.take n)) l)
     (hnp : ¬ r.persistsWord (init.after (run.take n)) l) (h : DirtyWit init run n l v) :
     DirtyWit init run (n + 1) l v := by
   obtain ⟨w, r0, hw0, hwn, hww, hval, hnc, hno⟩ := h
@@ -199,9 +201,9 @@ theorem src_step {init : State} {run : Run} {n : Nat} {r : Step} {l : Loc} (hk :
           exact hnu hu'
     · refine dur_keep hk (by rw [hdur, heq]) hns (fun u hu hupdu _ hncu => ?_) hd
       obtain ⟨c, h1, h2, h3⟩ := hcr u hu hupdu
-      exact hncu c h3 h1 h2
+      exact hncu c (Or.inl h3) h1 h2
   | crash hr hword hdur hdirty =>
-    rw [hr] at hk hupd hper
+    rcases hr with hr | hr <;> rw [hr] at hk hupd hper
     refine ⟨dur_keep hk hdur (fun h => h) (fun _ _ _ hp _ => hper hp) hd,
       Or.inr ⟨by rw [hword, hdur], fun u hu hupdu => ?_⟩, fun v hv => ?_⟩
     · rcases Nat.lt_or_ge u n with hlt | hge
@@ -240,7 +242,32 @@ theorem crashConsistent_of_images {decl : Decl} {dom : Ctx → Domain} {run : Ru
   | crash =>
     intro img himg
     have hkl := lt_of_getElem?_some hk
-    refine h k hk img fun l => ?_
+    refine h k (Or.inl hk) img fun l => ?_
+    obtain ⟨hd, _, hy⟩ := src_all hm hres k (Nat.le_of_lt hkl) l
+    rcases himg l with e | e
+    · rcases hd with ⟨u, r0, hu, huk, hval, hs, hsup⟩ | ⟨h0, hsup⟩
+      · refine Or.inl ⟨u, r0, hu, ?_, by rw [e]; exact hval, huk, ?_,
+          fun u' hu' hb hlt hmp => hsup u' (stepHb_lt hb) hlt hu' hmp⟩
+        · rcases hs with hs | ⟨hw, _⟩
+          · exact ⟨r0, hu, Or.inr hs⟩
+          · exact ⟨r0, hu, Or.inl hw⟩
+        · cases hs with
+          | inl hs =>
+            exact Or.inl ⟨r0, hu, hs⟩
+          | inr hs =>
+            obtain ⟨_, p, hp, hup, hpk, hnc⟩ := hs
+            exact Or.inr (Or.inl ⟨p, hp, fun hb => absurd (stepHb_lt hb) (by omega), hpk, hnc, hup⟩)
+      · exact Or.inr (Or.inl ⟨by rw [e]; exact h0, fun u hu hlt hmp => hsup u hlt hu hmp⟩)
+    · obtain ⟨w, r0, hw0, hwk, hww, hval, hnc, hno⟩ := hy (img l) e
+      refine Or.inl ⟨w, r0, hw0, ⟨r0, hw0, Or.inl hww⟩, hval, hwk, Or.inr (Or.inr (Or.inl ⟨r0, hw0, hww, fun k' hk' h1 h2 => hnc k' hk' h1 h2⟩)),
+        fun u' _ hb hlt hmp => ?_⟩
+      have hwu := stepHb_lt hb
+      obtain ⟨p, hp, hb', hpk, _⟩ := hmp
+      exact (hno p (Nat.lt_trans hwu (stepHb_lt hb')) hpk).2 hp
+  | crashWarm =>
+    intro img himg
+    have hkl := lt_of_getElem?_some hk
+    refine h k (Or.inr hk) img fun l => ?_
     obtain ⟨hd, _, hy⟩ := src_all hm hres k (Nat.le_of_lt hkl) l
     rcases himg l with e | e
     · rcases hd with ⟨u, r0, hu, huk, hval, hs, hsup⟩ | ⟨h0, hsup⟩
