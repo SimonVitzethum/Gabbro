@@ -299,6 +299,7 @@ theorem domainAtDet_domainAt {x : Execution} (wf : x.WellFormed) (c i : Nat) :
           have hcond := hc1
           simp only [Bool.and_eq_true, decide_eq_true_eq, beq_iff_eq] at hcond
           obtain ⟨⟨hcc, hpo⟩, hcb⟩ := hcond
+          subst hcc
           obtain ⟨rfl, rfl⟩ := Option.some.inj hmatch
           refine Or.inl ⟨s, shp, hpo, hev, hcb, ?_⟩
           intro t d'' shp' hjt hti hevt
@@ -358,6 +359,7 @@ theorem domainAtDet_domainAt {x : Execution} (wf : x.WellFormed) (c i : Nat) :
               have hcond := hc1
               simp only [Bool.and_eq_true, decide_eq_true_eq, beq_iff_eq] at hcond
               obtain ⟨hcc, hhb⟩ := hcond
+              subst hcc
               obtain ⟨rfl, rfl⟩ := Option.some.inj hmatch
               refine Or.inl ⟨s, c0, hev, hhb, ?_⟩
               intro t c1 d'' hevt hjt
