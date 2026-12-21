@@ -286,7 +286,11 @@ Bindings that are part of the definitions:
   either partitioned between them or flushed at every switch between them, when the switch takes a fixed time,
   when interrupts of one domain are not delivered while the other runs, when the SMT siblings of a core run
   contexts of only one domain at a time (core scheduling, LOW-LEVEL-SYNTAX-PLAN §4.21), and when two domains that
-  share unpartitioned interconnect never run at the same time on different cores. So no timing channel remains
+  share unpartitioned interconnect never run at the same time on different cores. A domain whose cores are
+  not dedicated (`Hw.corePartitioned d = false`: an SMT sibling may run, the frequency may move) has no such
+  guarantee from its timing cell alone: an outside noise step may touch the cell of a domain that is not
+  core-partitioned even when the cell is partitioned, so the timing rows 1 and 2 demand
+  `corePartitioned` for their domain beside the partitioning and flush duties above. So no timing channel remains
   between them on any hardware that meets its rows. The fourth part of `NINonEmpty` shows that `A` really
   differs in the compared runs.
 
@@ -414,7 +418,8 @@ with a run whose clock read observes the timeline sum up to that step. Row 29
 (`stableHw`), selected by every accepted text (`rowsOfText` itself appends it), holds frequency
 and every row field over the whole run; without it the modelled effects are a fault or register
 glitch where their own fields forbid them, a crash, warm restart or write-back where crashes are
-excluded, a noise step on a partitioned timing cell, a patched transient run (no speculation
+excluded, a noise step on a partitioned timing cell or on the cell of a domain that is not
+core-partitioned, a patched transient run (no speculation
 barrier, no code-following speculation, buffer sampling and store bypass on) and buffer sampling
 past the speculation settings. Without row 29 a firmware or privileged-software flip of any other
 row field is a visible `hwFlip`
@@ -445,7 +450,7 @@ step, beside its copy out), reading a register or setting S flags without settin
 (kind 24's `undRegRead`/`undFlagsRead`/`undFlagsSet` steps, beside its word and register writes),
 and a physical trace that decodes control flow without observing a word (kind 26's `physObsCF`
 step, beside its word observation); a change of instruction duration
-under DVFS (`Hw.dur`) has no step yet; a per-device reset of queued writes (only device `d`'s
+under DVFS (`Hw.dur`) has no step yet (its coupling is carried by `Hw.corePartitioned`, above); a per-device reset of queued writes (only device `d`'s
 pending writes forgotten) has no step yet; today every queued write is forgotten on a `resetDev`. On B a restore is the hardware event `.restore`, which
   `CryptoHygiene` forbids in every execution; its effect on the contexts is not modelled, since
   every execution containing it already breaks that leg. On S, `OutsideKeeps` filters no run the goal speaks of: the
@@ -755,11 +760,19 @@ wrote; each refuter isolates its free-start leg against that canonical single-ru
 every canonical leg. Their witness hardware selects row 8 (`crashes = false`), so no canonical run of the
 refuter text reaches a crash restart and the entry-register reading is reached only from the free start. Likewise DMA is not
 coherent or flushed by platform fiat: without the `dmaCoherent` row a device write enters a posted-write queue
-and becomes the word's contents, for every context, at its drain — the model has no incoherent per-processor
-cache (a stale value read after the drain, or a dirty cache line overwriting a neighbour word after it, is not
-modelled; hardware with a cache the program does not invalidate is outside this model unless it selects the
-row). Row 13 is therefore coherence *and* visibility after completion: coherent at once, and visible to all
-once completed. A device may still write through a stale cached translation of its own after the program ends
+at its word, and a drain makes a queued value the word's contents for every context — `drainDev` lands the
+newest queued write at the word and drops every queued write there, `drainDevTo` lands the one queued write
+it names (its value, or without the `persistAtomic8` row a torn value between the word and it) and likewise
+drops every queued write at that word, posted writes of different devices landing in any order. Before its
+drain a queued value is seen only by an outside read of the word without the row, which may return the word,
+its durable contents or a queued device write at the word; with the row an outside read returns the word. A
+stale value read after the drain, or a dirty cache line overwriting a neighbour word after it, is not
+modelled. Row 13 is therefore coherence *and* visibility after completion: coherent at once, and visible to all
+once completed. In B every drain names its pending write (the `Temporal` existence clauses for both drains,
+over the segment since that write with no drain of its word, crash or reset between), a queued write
+synchronises with the drain that lands it, and a landed drain at a word is an interval end for `FreshIn` at
+that word exactly like a coalescing drain; on A an access and a landed drain of another context's queued
+write at its word, and a landed drain and an erasure covering its word, are races (`StepRace`). A device may still write through a stale cached translation of its own after the program ends
 the cell by a revocation, a free or a quarantine — one stale entry per holding context, forgotten by that
 context's own flush and cleared like the queue by a crash — after a revocation only without the
 `iommuFlushOnRevoke` row, which guarantees the flush at the revocation; and eight aligned bytes persist
