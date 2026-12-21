@@ -164,17 +164,18 @@ theorem durOf_append (d : Domain) (s : State) (l₁ l₂ : Run) :
   | cons a l₁ ih =>
     simp only [List.cons_append, durOf]
     rw [ih]
+    rfl
 
 /-- The A clock prefix leg: every clock reading of a context of a declared-isolated domain equals the
     start's elapsed time of that domain plus the domain's own step durations strictly before the read.
     Only ticks and transient runs charge elapsed time (by exactly their `Step.dur`), a restore is the
     only step that could rewind it and is excluded by row 27, and a partitioned domain's clock shows
     its elapsed time (`clock_isolated`). -/
-theorem clockPrefixA {M : CodeModel} {p : String} {h : Hw} (hrows : M.rowsHold p h)
+theorem clockPrefixA {M : CodeModel} {p : String} {h : Hw} (hrows : Gabbro.Core.Goal.CodeModel.rowsHold M p h)
     (hfaults : h.faults = false) (hcpu : h.cpuFaults = false) (hnoR : h.noRestore = true) :
     Gabbro.Core.Ref.ClockPrefix (fun d => DeclLine.isolated d ∈ declLines p)
       (fun sr => ∃ (ctl : Ctx → Ctl) (ua : Nat → Nat) (es : List (Option CEv)) (u : CSys),
-        ReachesBy (M.step p h) ⟨sr.1, ctl, ua, []⟩ es u ∧ sr.2 = emitted CEv.emit es) := by
+        ReachesBy (Gabbro.Core.Goal.CodeModel.step M p h) ⟨sr.1, ctl, ua, []⟩ es u ∧ sr.2 = emitted CEv.emit es) := by
   obtain ⟨hcat0, -, -⟩ := hrows
   have hiso_hw : ∀ d, DeclLine.isolated d ∈ declLines p → h.isolated d = true := by
     intro d hd
@@ -416,7 +417,7 @@ theorem clockPrefixA {M : CodeModel} {p : String} {h : Hw} (hrows : M.rowsHold p
   intro sr hruns k c v hread hiso
   obtain ⟨ctl, ua, es, u, hreach, rfl⟩ := hruns
   have key : ∀ {u0 : CSys} {es : List (Option CEv)} {u : CSys},
-      ReachesBy (M.step p h) u0 es u →
+      ReachesBy (Gabbro.Core.Goal.CodeModel.step M p h) u0 es u →
       (∀ d, (u0.ref.after (emitted CEv.emit es)).elapsed d =
         u0.ref.elapsed d + (durOf d u0.ref (emitted CEv.emit es)).sum) ∧
       (∀ k c v, (emitted CEv.emit es)[k]? = some (.clockRead c v) →
