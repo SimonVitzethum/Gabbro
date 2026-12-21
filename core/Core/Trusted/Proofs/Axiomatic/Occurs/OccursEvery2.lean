@@ -66,11 +66,11 @@ theorem xDevW_noEndsLoses : (∀ f base gen, ¬ xDevW.Ends f base gen) ∧
   · intro f base gen hE
     simp only [Execution.Ends] at hE
     rcases hE with ⟨c, h, d, _, heq, _, _⟩ | ⟨c, h, _, heq, _, _⟩ | ⟨c, h, _, heq, _, _⟩ <;>
-      rcases xDevW_cases _ _ heq with ⟨rfl, heq2⟩ | ⟨rfl, heq2⟩ <;> cases heq2
+      rcases xDevW_cases _ _ heq with ⟨rfl, heq2⟩ | ⟨rfl, heq2⟩ <;> injection heq2
   · intro c h l hL
     simp only [Execution.Loses] at hL
     rcases hL with ⟨d, a, _, heq⟩ | ⟨d, _, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, _, heq, -, -⟩ | ⟨_, heq⟩ | heq | heq | ⟨d, heq⟩ | ⟨_, _, _, heq⟩ | ⟨d, _, heq⟩ <;>
-      rcases xDevW_cases _ _ heq with ⟨rfl, heq2⟩ | ⟨rfl, heq2⟩ <;> cases heq2
+      rcases xDevW_cases _ _ heq with ⟨rfl, heq2⟩ | ⟨rfl, heq2⟩ <;> injection heq2
 
 /-- The device-write run is consistent: the allocation gives the handle the device write uses, in
     its generation, inside its extent, at its layout slot, and nothing else happens. -/
@@ -444,7 +444,6 @@ theorem xFresh_cases : ∀ i (e : Ev), xFresh.event i = some e →
   simp only [List.getElem?_cons_zero, Option.some.injEq] at h'
   exact ⟨rfl, h'.symm⟩
 
-/-- The unzeroed-allocation run is consistent. -/
 /-- The unzeroed allocation synchronises with nothing. -/
 theorem xFresh_noSw : ∀ i j, ¬ Sw xFresh i j := by
   intro i j h
@@ -514,7 +513,9 @@ theorem xFresh_disjoint : Disjoint xFresh := by
   refine ⟨hsize, ?_⟩
   intro a b b1 s1 g1 o1 l1 k1 p1 b2 s2 g2 o2 l2 k2 p2 ha hb hne h1 h2
   rcases ha with ⟨c, dur, _, _, heq⟩ | ⟨c, dur, _, _, _, heq⟩ <;>
-    rcases xFresh_cases _ _ heq with ⟨_, heq⟩ <;> cases heq
+    rcases hb with ⟨c', dur', _, _, heq'⟩ | ⟨c', dur', _, _, _, heq'⟩ <;>
+    rcases xFresh_cases _ _ heq with ⟨rfl, heq⟩ <;> rcases xFresh_cases _ _ heq' with ⟨rfl, heq'⟩ <;>
+    cases heq <;> cases heq' <;> exact absurd rfl hne
 
 /-- Race freedom of the unzeroed-allocation run: it has no access. -/
 theorem xFresh_raceFree : RaceFree xFresh := by
