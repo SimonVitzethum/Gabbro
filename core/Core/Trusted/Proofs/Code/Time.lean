@@ -248,7 +248,7 @@ theorem clockPrefixA {M : Gabbro.Core.Goal.CodeModel} {p : String} {h : Hw} (hro
                     [.tick c (h.dur i (u.uarch (h.timingCell (u.ref.dom c))) (ctlView (u.ctl c) i))
                       i.readsArrival, .touch c (h.timingCell (u.ref.dom c))
                       (h.touch (u.uarch (h.timingCell (u.ref.dom c))) i
-                        (touchOf (u.ctl c) l i))]).sum) := by omega
+                        (touchOf (u.ctl c) l i))]).sum) := by rw [hch, h2, htk, Nat.add_assoc]
             rw [hgoal, h2, htk]
           · have hch : ((r'.apply u.ref).charge c
                 (h.dur i (u.uarch (h.timingCell (u.ref.dom c))) (ctlView (u.ctl c) i))).elapsed d =
