@@ -78,7 +78,7 @@ theorem xDevW_noEndsLoses : (∀ f base gen, ¬ xDevW.Ends f base gen) ∧
     · exact (xDevW_cases _ _ hL.2).elim (fun h => absurd (congrArg Ev.ctorIdx h.2) (by simp only [Ev.ctorIdx]; decide)) (fun h => absurd (congrArg Ev.ctorIdx h.2) (by simp only [Ev.ctorIdx]; decide))
     · exact (xDevW_cases _ _ hL).elim (fun h => absurd (congrArg Ev.ctorIdx h.2) (by simp only [Ev.ctorIdx]; decide)) (fun h => absurd (congrArg Ev.ctorIdx h.2) (by simp only [Ev.ctorIdx]; decide))
     · exact (xDevW_cases _ _ hL).elim (fun h => absurd (congrArg Ev.ctorIdx h.2) (by simp only [Ev.ctorIdx]; decide)) (fun h => absurd (congrArg Ev.ctorIdx h.2) (by simp only [Ev.ctorIdx]; decide))
-    · exact (xDevW_cases _ _ hL.2).elim (fun h => absurd (congrArg Ev.ctorIdx h.2) (by simp only [Ev.ctorIdx]; decide)) (fun h => absurd (congrArg Ev.ctorIdx h.2) (by simp only [Ev.ctorIdx]; decide))
+    · exact (xDevW_cases _ _ hL).elim (fun h => absurd (congrArg Ev.ctorIdx h.2) (by simp only [Ev.ctorIdx]; decide)) (fun h => absurd (congrArg Ev.ctorIdx h.2) (by simp only [Ev.ctorIdx]; decide))
     · exact (xDevW_cases _ _ hL.2.2.2).elim (fun h => absurd (congrArg Ev.ctorIdx h.2) (by simp only [Ev.ctorIdx]; decide)) (fun h => absurd (congrArg Ev.ctorIdx h.2) (by simp only [Ev.ctorIdx]; decide))
     · exact (xDevW_cases _ _ hL.2.2).elim (fun h => absurd (congrArg Ev.ctorIdx h.2) (by simp only [Ev.ctorIdx]; decide)) (fun h => absurd (congrArg Ev.ctorIdx h.2) (by simp only [Ev.ctorIdx]; decide))
 
