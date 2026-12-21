@@ -109,6 +109,7 @@ public import Core.Trusted.Proofs.AB.Runtime.Seen
 public import Core.Trusted.Proofs.AB.Runtime.SeenA
 public import Core.Trusted.Proofs.AB.Runtime.SeenB
 public import Core.Trusted.Proofs.AB.Runtime.Holds
+public import Core.Trusted.Proofs.AB.Runtime.HoldsBase
 public import Core.Trusted.Proofs.AB.Inv.Cells
 public import Core.Trusted.Proofs.AB.Inv.LastCreation
 public import Core.Trusted.Proofs.AB.Inv.Last
@@ -130,6 +131,7 @@ public import Core.Trusted.Proofs.AB.Sim.Base
 public import Core.Trusted.Proofs.AB.Sim.Silent
 public import Core.Trusted.Proofs.AB.Sim.FreshFree
 public import Core.Trusted.Proofs.AB.Sim.FreshFreeA
+public import Core.Trusted.Proofs.AB.Inv.FreshFreeABase
 public import Core.Trusted.Proofs.AB.Sim.FreshFreeB
 public import Core.Trusted.Proofs.AB.Sim.FreshFreeC
 public import Core.Trusted.Proofs.AB.Sim.FreshFreeAlloc
@@ -138,8 +140,10 @@ public import Core.Trusted.Proofs.AB.Sim.FreshFreeRest
 public import Core.Trusted.Proofs.AB.Sim.FreshFreeRestA
 public import Core.Trusted.Proofs.AB.Sim.FreshFreeRestB
 public import Core.Trusted.Proofs.AB.Sim.FreshFreeRestC
+public import Core.Trusted.Proofs.AB.Inv.FreshFreeRestCBase
 public import Core.Trusted.Proofs.AB.Sim.Values
 public import Core.Trusted.Proofs.AB.Sim.ValuesAuth
+public import Core.Trusted.Proofs.AB.Inv.ValuesAuthBase
 public import Core.Trusted.Proofs.AB.Sim.Emit
 public import Core.Trusted.Proofs.AB.Sim.EmitA
 public import Core.Trusted.Proofs.AB.Sim.EmitB
@@ -389,6 +393,7 @@ public import Core.Trusted.Proofs.Axiomatic.Occurs.OccursEvery
 public import Core.Trusted.Proofs.Axiomatic.Occurs.OccursEveryBase
 public import Core.Trusted.Proofs.Axiomatic.Occurs.OccursEvery2
 public import Core.Trusted.Proofs.Axiomatic.Occurs.OccursEvery2A
+public import Core.Trusted.Proofs.Axiomatic.Occurs.OccursEvery2ABase
 public import Core.Trusted.Proofs.Axiomatic.Occurs.OccursEvery2B
 public import Core.Trusted.Proofs.Axiomatic.Occurs.OccursEvery2C
 public import Core.Trusted.Proofs.Axiomatic.Independence
