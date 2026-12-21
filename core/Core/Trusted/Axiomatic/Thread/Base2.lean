@@ -177,13 +177,22 @@ def _root_.Gabbro.Core.Ref.TChoice.FitsB (x : Execution) (code : Code) (hw : Hw)
   | .current _ => (∃ r k off order ty width, code.instr t.pc = some (.load r k off order ty width)) ∧
       (hw.bufferSampling = true ∨ hw.specFollowsCode = false)
 /-- What may follow the end of a context in domain `dm` from control `t` before a crash: the tick and the touch
-    of its stop, once each, and answers that still arrive. -/
+    of its stop, once each, and answers that still arrive. The touch is the ended leg's: it reads
+    the control the context ends with cleared (`TCtl.cleared`, as A's `stop` hands over
+    `l.cleared`), so what follows the end sees no register of the ended thread. -/
 def StopTail (x : Execution) (hw : Hw) (c : Ctx) (dm : Nat) (t : TCtl) (evs : List (Nat × Ev)) : Prop :=
   (∀ p ∈ evs, (∃ m, p.2 = .recv c m) ∨
     p.2 = .tick c (hw.dur .stop (x.uarchAt p.1 (hw.timingCell dm)) (t.view .stop)) false ∨
-    p.2 = .touch c (hw.timingCell dm) (hw.touch (x.uarchAt p.1 (hw.timingCell dm)) .stop (t.touchOf t .stop))) ∧
+    p.2 = .touch c (hw.timingCell dm) (hw.touch (x.uarchAt p.1 (hw.timingCell dm)) .stop
+      (t.touchOf t.cleared .stop))) ∧
   (∀ p ∈ evs, ∀ q ∈ evs, (∃ d r, p.2 = .tick c d r) → (∃ d r, q.2 = .tick c d r) → p.1 = q.1) ∧
   (∀ p ∈ evs, ∀ q ∈ evs, (∃ a b, p.2 = .touch c a b) → (∃ a b, q.2 = .touch c a b) → p.1 = q.1)
+/-- The ended leg over B's controls: what may follow the end of context `c` from control
+    `t` is `StopTail` from `t`, whose touch reads `t.cleared` — the ended thread's registers
+    are empty to everything after its end (a preempted thread is not ended here: it keeps
+    its control and resumes, and `undRegRead`'s row gate alone protects it). -/
+def Ended (x : Execution) (hw : Hw) (c : Ctx) (dm : Nat) (t : TCtl) (evs : List (Nat × Ev)) : Prop :=
+  StopTail x hw c dm t evs
 /-- `evs` lists the events of context `c` and the crashes with their indices, in happens-before order. -/
 def Execution.EventsOf (x : Execution) (c : Ctx) (evs : List (Nat × Ev)) : Prop :=
   (∀ i e, x.event i = some e → ((e.ctx = c ∧ e.ofHw = false) ∨ e = .crash ∨ e = .crashWarm) → (i, e) ∈ evs) ∧

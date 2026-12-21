@@ -72,12 +72,12 @@ inductive Visits (x : Execution) (code : Code) (hw : Hw) (c : Ctx) :
   /-- The context stops, the tick and touch of its stop and answers follow, then a crash, then on from the
       entry (as `Thread.stopCrash`). -/
   | stopCrash {t u : TCtl} {i k : Nat} {evs rest rest' : List (Nat × Ev)} (dm : Nat) :
-      t.owed = none → code.instr t.pc = some .stop → x.DomainAt c i dm → StopTail x hw c dm t evs →
+      t.owed = none → code.instr t.pc = some .stop → x.DomainAt c i dm → Ended x hw c dm t evs →
       Visits x code hw c (TCtl.init code c) rest u rest' →
       Visits x code hw c t ((i, .endCtx c (t.atJoin code.joinAt).ctlLab) :: (evs ++ (k, .crash) :: rest)) u rest'
   /-- The context stops, then a warm restart, then on from the entry. -/
   | stopCrashWarm {t u : TCtl} {i k : Nat} {evs rest rest' : List (Nat × Ev)} (dm : Nat) :
-      t.owed = none → code.instr t.pc = some .stop → x.DomainAt c i dm → StopTail x hw c dm t evs →
+      t.owed = none → code.instr t.pc = some .stop → x.DomainAt c i dm → Ended x hw c dm t evs →
       Visits x code hw c (TCtl.init code c) rest u rest' →
       Visits x code hw c t ((i, .endCtx c (t.atJoin code.joinAt).ctlLab) :: (evs ++ (k, .crashWarm) :: rest)) u rest'
 

@@ -192,6 +192,8 @@ def TypedRun (init : State) (run : Run) : Prop := AllSteps init run fun s r => m
       0 < ev.width ∧ ev.loc - via.loc + ev.width ≤ cell.size
   | .free c via _ _ => via.write = true ∨ s.creator via.loc via.gen = c
   | .erase _ via => via.write = true
+  /- Rows 24-26: an undeclared register read goes through no handle of a live cell: never typed. -/
+  | .undRegRead .. => False
   | _ => True
 
 /-- Every question is asked only when no question of the same context to the same question is still

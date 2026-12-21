@@ -246,7 +246,7 @@ inductive Exec (hw : Hw) (s : State) (c : Ctx) (l : Ctl) (d : Nat) (tl : List (C
       (joinLabel (joinLabel (cellLabel s (l.cap k)) (l.capLab k)) l.ctlLab))) (l.protectNext k)
   | spawn (r : Reg) (dom : Nat) : Exec hw s c l d tl (.spawn r dom) (some (.spawn c (l.reg r) dom)) l.next
   | join (r : Reg) : s.ended (l.reg r) = true → Exec hw s c l d tl (.join r) (some (.join c (l.reg r))) l.next
-  | stop : Exec hw s c l d tl .stop (some (.endCtx c l.ctlLab)) l
+  | stop : Exec hw s c l d tl .stop (some (.endCtx c l.ctlLab)) l.cleared
   | switchDomain (dom : Nat) : Exec hw s c l d tl (.switchDomain dom)
       (some (.switchDomain c dom l.ctlLab)) l.cleared
   | clock (r : Reg) (v : Nat) : (hw.isolated (s.dom c) = true → v = s.elapsed (s.dom c)) ∧ (hw.isolated (s.dom c) =

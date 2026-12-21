@@ -212,7 +212,10 @@ def MemSafe : Prop :=
   (∀ (i : Nat) (s : SState) k r v, tr[i]? ≠ some (s, SEv.undSet k r v)) ∧
   (∀ (i : Nat) (s : SState) k npc, tr[i]? ≠ some (s, SEv.undRip k npc)) ∧
   (∀ (i : Nat) (s : SState) a v, tr[i]? ≠ some (s, SEv.copyOut a v)) ∧
-  (∀ (i : Nat) (s : SState) a v, tr[i]? ≠ some (s, SEv.physObs a v))
+  (∀ (i : Nat) (s : SState) a v, tr[i]? ≠ some (s, SEv.physObs a v)) ∧
+  (∀ (i : Nat) (s : SState) k r v, tr[i]? ≠ some (s, SEv.undRegRead k r v)) ∧
+  (∀ (i : Nat) (s : SState) k v, tr[i]? ≠ some (s, SEv.undFlagsRead k v)) ∧
+  (∀ (i : Nat) (s : SState) k v, tr[i]? ≠ some (s, SEv.undFlagsSet k v))
 
 /-- Disjoint regions on S: every region has a size of whole words above zero (so its base names it alone), and two
     regions live at one step that overlap are one allocation. -/

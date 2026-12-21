@@ -444,11 +444,11 @@ inductive Thread (x : Execution) (code : Code) (hw : Hw) (c : Ctx) : TCtl → Li
       Thread x code hw c t evs → Thread x code hw c t ((i, .spec c pc n (hw.timingCell dm) w sc ds) :: evs)
     /-- Context ends; only stop's tick/touch and still-arriving answers follow, no crash. -/
   | stop {t : TCtl} {i : Nat} {evs : List (Nat × Ev)} (dm : Nat) :
-      t.owed = none → code.instr t.pc = some .stop → x.DomainAt c i dm → StopTail x hw c dm t evs →
+      t.owed = none → code.instr t.pc = some .stop → x.DomainAt c i dm → Ended x hw c dm t evs →
       Thread x code hw c t ((i, .endCtx c (t.atJoin code.joinAt).ctlLab) :: evs)
     /-- Context ends; after stop tick/touch + answers a crash: restart from a `RestartTCtlOk` control. -/
   | stopCrash {t t' : TCtl} {i k : Nat} {evs rest : List (Nat × Ev)} (dm : Nat) :
-      t.owed = none → code.instr t.pc = some .stop → x.DomainAt c i dm → StopTail x hw c dm t evs →
+      t.owed = none → code.instr t.pc = some .stop → x.DomainAt c i dm → Ended x hw c dm t evs →
       RestartTCtlOk code c t' → Thread x code hw c t' rest →
       Thread x code hw c t ((i, .endCtx c (t.atJoin code.joinAt).ctlLab) ::
         (evs ++ (k, .crash) :: rest))
@@ -475,7 +475,7 @@ inductive Thread (x : Execution) (code : Code) (hw : Hw) (c : Ctx) : TCtl → Li
     /-- Context ends; after stop tick/touch + answers a partial reset of this device context:
       it starts again at its entry. -/
   | stopResetDev {t : TCtl} {i k : Nat} {evs rest : List (Nat × Ev)} (dm : Nat) :
-      t.owed = none → code.instr t.pc = some .stop → x.DomainAt c i dm → StopTail x hw c dm t evs →
+      t.owed = none → code.instr t.pc = some .stop → x.DomainAt c i dm → Ended x hw c dm t evs →
       Thread x code hw c (TCtl.init code c) rest →
       Thread x code hw c t ((i, .endCtx c (t.atJoin code.joinAt).ctlLab) :: (evs ++ (k, .resetDev c) :: rest))
     /-- A partial reset of this context (a device): it starts again from its entry, the rest runs on. -/
@@ -486,7 +486,7 @@ inductive Thread (x : Execution) (code : Code) (hw : Hw) (c : Ctx) : TCtl → Li
       RestartTCtlOk code c t' → Thread x code hw c t' evs → Thread x code hw c t ((i, .crashWarm) :: evs)
     /-- Context ends; after stop tick/touch + answers a warm restart, then on from an entry. -/
   | stopCrashWarm {t t' : TCtl} {i k : Nat} {evs rest : List (Nat × Ev)} (dm : Nat) :
-      t.owed = none → code.instr t.pc = some .stop → x.DomainAt c i dm → StopTail x hw c dm t evs →
+      t.owed = none → code.instr t.pc = some .stop → x.DomainAt c i dm → Ended x hw c dm t evs →
       RestartTCtlOk code c t' → Thread x code hw c t' rest →
       Thread x code hw c t ((i, .endCtx c (t.atJoin code.joinAt).ctlLab) :: (evs ++ (k, .crashWarm) :: rest))
 

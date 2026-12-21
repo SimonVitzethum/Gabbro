@@ -38,6 +38,8 @@ def SEv.probeCtx : SEv → Option Nat
   | .sampled (.reg j _) _ => some j
   | .sampled (.buf j _ _) _ => some j
   | .sampled (.flags j) _ => some j
+  | .undRegRead j _ _ => some j
+  | .undFlagsRead j _ => some j
   | _ => none
 /-- A step `x` changes the state the probe `p` of S reads. -/
 def probeTouchesEv (img : SImage) (os : Os) (p x : SEv) : Bool :=
@@ -59,7 +61,7 @@ def probeTouchesEv (img : SImage) (os : Os) (p x : SEv) : Bool :=
     | .spec _ _ _ => true
     | .sampled (.buf ..) _ => true
     | _ => p.probeCtx == some k
-  | .glitch j _ _ | .undSet j _ _ | .undRip j _ => match p with
+  | .glitch j _ _ | .undSet j _ _ | .undRip j _ | .undFlagsSet j _ => match p with
     | .spec _ _ _ => true
     | .sampled (.buf ..) _ => false
     | _ => p.probeCtx == some j
@@ -88,7 +90,7 @@ def probeTouchesEv (img : SImage) (os : Os) (p x : SEv) : Bool :=
     | .sampled (.flags j') _ => j' == j
     | _ => false
   | .restore => true
-  | .sampled .. | .outsideRead .. | .undRead .. | .copyOut .. | .physObs .. | .flush _ _ | .offer .. |
+  | .sampled .. | .outsideRead .. | .undRead .. | .undRegRead .. | .undFlagsRead .. | .copyOut .. | .physObs .. | .flush _ _ | .offer .. |
     .giveWin .. => false
 /-- Machine S's end-state equivalence: all fields equal except `stale` as a multiset. -/
 def equivS (a b : SState) : Prop :=
@@ -159,6 +161,9 @@ noncomputable def transportSEvS (a b : SState) : SEv → SEv
   | .evictTorn w mask => .evictTorn w mask
   | .flushTorn k addr mask => .flushTorn k addr mask
   | .giveWin src dst base size w => .giveWin src dst base size w
+  | .undRegRead k r v => .undRegRead k r v
+  | .undFlagsRead k v => .undFlagsRead k v
+  | .undFlagsSet k v => .undFlagsSet k v
 
 /-- Whether a mark ends or begins a region (a region end, a revoke or a mapping): such a step is
     visible, as an allocation or free is on B (`visibleAfter`), wherever it stands. -/

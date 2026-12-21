@@ -38,6 +38,9 @@ inductive Obs where
   | touched (c : Ctx) (loc : Nat)
   /-- A context of the program ended (by its own stop or by being forced out): low termination is observed. -/
   | ctxEnded (c : Ctx)
+  /-- An undeclared party read register `r` of context `c`, value `v` (row 24): the value an
+      observer without the row sees, fed into the observation like `undRead`'s word. -/
+  | regRead (c r v : Nat)
   deriving DecidableEq
 
 /-- What enters a run from outside the program: an answer, a write of an outside party, a crash or a fault
@@ -180,6 +183,7 @@ noncomputable def Execution.obsOf (x : Execution) (hw : Hw) (outside conf : Ctx 
     if outside c = false ∧ Observer outside clearance ℓ d then some (.gained d h) else none
   | some (.endCtx c shp) => if outside c = false then some (.ctxEnded c) else none
   | some (.preempt _ c _ shp) => if outside c = false then some (.ctxEnded c) else none
+  | some (.undRegRead c r v) => some (.regRead c r v)
   | _ => none
 
 open Classical in
