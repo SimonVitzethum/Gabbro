@@ -95,7 +95,7 @@ theorem indep_budget : IndependentLeg 11 := by
   · intro h
     refine Nat.not_succ_le_zero 0 (h 0 0 rfl 0 1 (Nat.zero_le _) fun m _ hm => ?_)
     obtain rfl : m = 0 := by omega
-    exact fun e => by injection e with h; cases h
+    exact ⟨(fun e => by injection e with h; cases h), (fun e => by injection e with h; cases h)⟩
   · have hctx : ∀ r ∈ runBudget, r.ctx = 0 := oneCtx_of_all rfl
     rcases i with _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | i
     all_goals first | exact absurd rfl hne | omega | skip
