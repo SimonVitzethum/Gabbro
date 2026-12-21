@@ -282,14 +282,13 @@ inductive CtrlStep (x : Execution) (code : Code) (hw : Hw) (c : Ctx) (j : Nat) (
       CtrlStep x code hw c j t (.tick c (hw.dur ins w ((t.atJoin code.joinAt).view ins)) ins.readsArrival)
         { t1 with owed := some ⟨ins, t.view ins, t.touchOf t1 ins, hw.timingCell dm, w, true⟩ }
   | tickAny {d : Nat} {rd : Bool} :
-      CtrlStep x code hw c j t (.tick c d rd)
-        { t with owed := t.owed.map fun p => { p with ticked := true } }
+      CtrlStep x code hw c j t (.tick c d rd) t
   | touchOwed {p : Pending} :
       t.owed = some p → p.ticked = true →
       CtrlStep x code hw c j t (.touch c p.cell (hw.touch (x.uarchAt j p.cell) p.ins p.touch))
         { t with owed := none }
   | touchAny {cell w : Nat} :
-      CtrlStep x code hw c j t (.touch c cell w) { t with owed := none }
+      CtrlStep x code hw c j t (.touch c cell w) t
   | emit {dm w : Nat} {ins : Instr} {e : Ev} {t1 : TCtl} :
       t.owed = none → code.instr (t.atJoin code.joinAt).pc = some ins →
       Emits x hw (fun ins' => hw.dur ins' w ((t.atJoin code.joinAt).view ins')) c j (t.atJoin code.joinAt) ins e t1 →
@@ -318,6 +317,10 @@ inductive CtrlStep (x : Execution) (code : Code) (hw : Hw) (c : Ctx) (j : Nat) (
   | endCtx {shp : Nat} :
       code.instr t.pc = some .stop → shp = (t.atJoin code.joinAt).ctlLab →
       CtrlStep x code hw c j t (.endCtx c shp) t.cleared
+  /-- An event of `c` that is no instruction of `c` (an outside party's step filed under `c`
+    in B): the control is unchanged, as A's `afterOutside` leaves it. Only the reconstruction
+    of an outside context's registers reads these. -/
+  | envAct {e : Ev} : e.ctx = c → e.ofHw = false → CtrlStep x code hw c j t e t
 
 /-- The control of context `c` after its events `evs` read forward from control `t` (in
     increasing index order): a silent instruction may stand between two events. The

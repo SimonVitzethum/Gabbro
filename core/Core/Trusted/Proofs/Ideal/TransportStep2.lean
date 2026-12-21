@@ -2,6 +2,7 @@ module
 
 public import Core.Trusted.Proofs.Ideal.TransportStep
 public import Core.Trusted.Proofs.Ideal.TransportStepB
+public import Core.Trusted.Proofs.AB.Run.Spec
 
 /- Transport of machine A steps between core-equivalent states, continued: charging, outside
    steps, transient runs and code steps. -/
@@ -299,10 +300,12 @@ theorem fits_of_renumber {code : Code} {hw : Hw} {a b : State}
   | pass => exact hfit
   | alloc base => exact hfit
   | current a => exact hfit
+  | regSample c' rr => exact hfit
 
 /-- Transient-run transport between core-equivalent states (the wall read on the second side is
     that on the first, with the ticks run so far appended). -/
 theorem transient_transport {code : Code} {hw : Hw} {a b : CSys} (h : coreEquivCSys a b)
+    (hreg : a.ref.regOf = b.ref.regOf)
     {w : List (Ctx × Nat) → Nat} :
     ∀ {done : List (Ctx × Nat)} {fw : List (Loc × Nat)} {n : Nat} {l : Ctl} {w0 w' ds : Nat} {sc : List TChoice} {c : Ctx},
       Transient code { hw with isolated := fun _ => false, wall := w } a.ref c a.wallTimeline done fw n l w0 w' ds sc →
@@ -332,6 +335,50 @@ theorem transient_transport {code : Code} {hw : Hw} {a b : CSys} (h : coreEquivC
   | current a' hinstr hcond _tail ih =>
       rw [coreEquiv_word h.1] at ih
       exact Transient.current a' hinstr hcond ih
+  | regSample c' rr hinstr hsamp hv hlb _tail ih =>
+      rw [hreg] at hv hlb
+      exact Transient.regSample c' rr hinstr hsamp hv hlb ih
+  | squash hnot =>
+      exact Transient.squash (fun hfit => hnot (fits_of_renumber (coreEquiv_bypass h.1) hfit))
+
+/-- Transient-run transport between core-equivalent states with the register file filled
+    from the controls (the `CStep.spec` form): the filled register of a sampled register is
+    the controls', which agree. -/
+theorem transient_transport_withRegs {code : Code} {decl : Decl} {hw : Hw} {a b : CSys}
+    (h : coreEquivCSys a b) (hctl : a.ctl = b.ctl)
+    {w : List (Ctx × Nat) → Nat} :
+    ∀ {done : List (Ctx × Nat)} {fw : List (Loc × Nat)} {n : Nat} {l : Ctl} {w0 w' ds : Nat} {sc : List TChoice} {c : Ctx},
+      Transient code { hw with isolated := fun _ => false, wall := w } (a.ref.withRegs decl a.ctl) c a.wallTimeline done fw n l w0 w' ds sc →
+      Transient code { hw with isolated := fun _ => false, wall := fun t => w (a.wallTimeline ++ t.drop b.wallTimeline.length) } (b.ref.withRegs decl b.ctl) c
+        b.wallTimeline done fw n l w0 w' ds (sc.map (renumberChoice (a.ref.withRegs decl a.ctl).bypass (b.ref.withRegs decl b.ctl).bypass)) := by
+  intro done fw n l w0 w' ds sc c htr
+  induction htr with
+  | stop => exact Transient.stop
+  | step hinstr htransient hpass hnc hexec _tail ih =>
+      obtain ⟨r', hexec', huntimed, -, -, -, -⟩ := exec_congr (hw := { hw with isolated := fun _ => false, wall := w }) (hw' := { hw with isolated := fun _ => false, wall := fun t => w (a.wallTimeline ++ t.drop b.wallTimeline.length) }) (tl := a.wallTimeline) (tl' := b.wallTimeline) rfl rfl rfl rfl rfl (by exact Eq.refl hw.zeroesFresh) (by simp only [List.drop_length, List.append_nil]) h.1 (Gabbro.Core.AB.exec_of_withRegs hexec)
+      have hstores := stores_congr huntimed
+      rw [← hstores] at ih
+      exact Transient.step hinstr htransient hpass hnc (Gabbro.Core.AB.exec_withRegs hexec') ih
+  | clock hinstr htransient hpass hv _tail ih =>
+      refine Transient.clock hinstr htransient hpass ⟨fun hh => (Bool.false_ne_true hh).elim, fun _ => ?_⟩ ih
+      simp only [List.drop_left]
+      exact hv.2 rfl
+  | stale i hinstr hcond hbypass _tail ih =>
+      have hb' := staleIdx_spec (coreEquiv_bypass h.1) hbypass
+      exact Transient.stale _ hinstr hcond hb' ih
+  | redirect pc' hprem _tail ih => exact Transient.redirect pc' hprem ih
+  | forward i hinstr hfw haddr _tail ih => exact Transient.forward i hinstr hfw haddr ih
+  | pass hinstr hpass _tail ih => exact Transient.pass hinstr hpass ih
+  | alloc base hinstr _tail ih => exact Transient.alloc base hinstr ih
+  | allocS base hinstr _tail ih => exact Transient.allocS base hinstr ih
+  | allocP base hinstr _tail ih => exact Transient.allocP base hinstr ih
+  | current a' hinstr hcond _tail ih =>
+      simp only [State.withRegs] at ih
+      rw [coreEquiv_word h.1] at ih
+      exact Transient.current a' hinstr hcond ih
+  | regSample c' rr hinstr hsamp hv hlb _tail ih =>
+      rw [hctl] at hv hlb
+      exact Transient.regSample c' rr hinstr hsamp hv hlb ih
   | squash hnot =>
       exact Transient.squash (fun hfit => hnot (fits_of_renumber (coreEquiv_bypass h.1) hfit))
 
@@ -394,7 +441,7 @@ theorem cstep_transport {code : Code} {decl : Decl} {hw : Hw} {a b : CSys} (h : 
   | spec hfin hout hstart hend hpc hbound htrans =>
       rename_i c0 pc0 n0 w0 ds0 sc0
       rcases htrans with htrans | ⟨hs1, htransp⟩
-      · have htrans' := transient_transport hCSys htrans
+      · have htrans' := transient_transport_withRegs hCSys hctl htrans
         have hl : { a.ctl c0 with pc := pc0 } = { b.ctl c0 with pc := pc0 } := by rw [hctl]
         rw [hl] at htrans'
         have hw0 : a.uarch (({ hw with isolated := fun _ => false, wall := w } : Hw).timingCell
@@ -414,7 +461,7 @@ theorem cstep_transport {code : Code} {decl : Decl} {hw : Hw} {a b : CSys} (h : 
         · exact ⟨tick_coreEquiv (state_coreEquiv_symm hcore) c0 ds0, hctl.symm,
             upd_congr huarch.symm (by simp only [hcell]) rfl,
             List.Perm.append htimeline.symm (List.singleton_perm_singleton.mpr (by simp only [← hdom]))⟩
-      · have htrans' := transient_transport (hw := { hw with specBarrier := false, specFollowsCode := false, bufferSampling := true, storeBypass := true }) hCSys htransp
+      · have htrans' := transient_transport_withRegs (hw := { hw with specBarrier := false, specFollowsCode := false, bufferSampling := true, storeBypass := true }) hCSys hctl htransp
         have hl : { a.ctl c0 with pc := pc0 } = { b.ctl c0 with pc := pc0 } := by rw [hctl]
         rw [hl] at htrans'
         have hw0 : a.uarch (({ hw with isolated := fun _ => false, wall := w } : Hw).timingCell

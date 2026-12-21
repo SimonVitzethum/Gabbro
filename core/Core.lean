@@ -122,6 +122,7 @@ public import Core.Trusted.Proofs.AB.Inv.Held
 public import Core.Trusted.Proofs.AB.Inv.Recv
 public import Core.Trusted.Proofs.AB.Inv.Domain
 public import Core.Trusted.Proofs.AB.Sim.Upto
+public import Core.Trusted.Proofs.AB.Sim.CtrlFold
 public import Core.Trusted.Proofs.AB.Sim.Base
 public import Core.Trusted.Proofs.AB.Sim.Silent
 public import Core.Trusted.Proofs.AB.Sim.FreshFree
@@ -146,6 +147,7 @@ public import Core.Trusted.Proofs.AB.Run.PointB
 public import Core.Trusted.Proofs.AB.Run.Sim
 public import Core.Trusted.Proofs.AB.Run.Steps
 public import Core.Trusted.Proofs.AB.Run.SpecPatched
+public import Core.Trusted.Proofs.AB.Run.InductFold
 public import Core.Trusted.Proofs.AB.Run.Induct
 public import Core.Trusted.Proofs.AB.Run.Between
 public import Core.Trusted.Proofs.AB.Run.Theorem
