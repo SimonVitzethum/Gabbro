@@ -2,6 +2,7 @@ module
 
 public import Core.Trusted.Proofs.Goal.OccurrenceSatisfiable
 public import Core.Trusted.Proofs.Platform.Hardware
+import Mathlib.Tactic.IntervalCases
 
 /- Satisfiability, at the measure of `Goal.OccurrenceSatisfiable`, of the premise bundles
    the R13 repairs add to `CodeModel.NonVacuous`: the accepted clock-read occurrences on A
@@ -26,12 +27,66 @@ open Gabbro.Core.Axiomatic
 def tickSum (steps : List Step) : Nat :=
   (steps.filterMap fun st => match st with | .tick _ d _ => some d | _ => none).sum
 
-/-- Satisfiable: a guarantee-keeping A run reads the clock, observing the timeline sum of
-    the steps before it (here the reading `0` after seven tick-free steps). -/
+/-- A tick of duration `5`, then a clock reading of the elapsed `5`. -/
+def tickClockRun : Run := [.tick 0 5 false, .clockRead 0 5]
+
+theorem tickClockRun_requiredOrdered : RequiredOrdered tickClockRun := by
+  intro i c p hi
+  have hlt : i < 2 := (List.getElem?_eq_some_iff.mp hi).1
+  interval_cases i <;> simp only [tickClockRun] at hi <;> cases hi
+
+theorem tickClockRun_leakFree : LeakFree (State.empty fun _ => 0) tickClockRun := by
+  unfold LeakFree tickClockRun
+  repeat' (first | exact allSteps_done _ | refine allSteps_step ?_ ?_)
+  all_goals first
+    | exact True.intro
+    | (simp only [leakFreeAt]
+       refine ⟨?_, ?_⟩
+       · intro l r hl
+         cases hl
+       · intro l
+         rfl)
+
+/-- The tick-clock run keeps every guarantee of A. -/
+theorem tickClockRun_erfuellbar : ABundle trivialDecl hwZero (State.empty fun _ => 0) tickClockRun := by
+  have hctx : ∀ r ∈ tickClockRun, r.ctx = 0 := oneCtx_of_all rfl
+  have hcrypto : CryptoHygienic (State.empty fun _ => 0) tickClockRun := by
+    refine ⟨?_, ?_, ?_, ?_⟩
+    · repeat' (first | exact allSteps_done _ | refine allSteps_step ?_ ?_)
+      all_goals exact True.intro
+    · intro i j _ _ dest _ _ ev _ _ hi
+      have hlt : i < 2 := (List.getElem?_eq_some_iff.mp hi).1
+      interval_cases i <;> simp only [tickClockRun] at hi <;> cases hi
+    · intro i j _ _ dest _ a b _ hi
+      have hlt : i < 2 := (List.getElem?_eq_some_iff.mp hi).1
+      interval_cases i <;> simp only [tickClockRun] at hi <;> cases hi
+    · intro i j _ _ dest _ via hi
+      have hlt : i < 2 := (List.getElem?_eq_some_iff.mp hi).1
+      interval_cases i <;> simp only [tickClockRun] at hi <;> cases hi
+  refine ⟨⟨?_, ?_, tickClockRun_leakFree, ?_, hcrypto, ?_, ?_, ?_, ?_, ?_,
+    raceFree_of_oneCtx hctx (noDrain_of_all rfl), budgetsMet_none,
+    ⟨?_, tickClockRun_requiredOrdered⟩, ?_,
+    crashImages_of_noCrash (noCrash_of_all rfl), ?_, boundsMet_trivial, ?_, ?_⟩,
+    ⟨disjointRun_of_small rfl (fun _ _ h => by cases h),
+    lockExclusive_of_noAcquire (noAcquire_of_all rfl),
+    ?_, ?_, ?_, ?_, ?_, ?_⟩, ?_, protocolsKept_none, ?_⟩
+  all_goals (repeat' (first | exact allSteps_done _ | refine allSteps_step ?_ ?_))
+  all_goals first
+    | exact True.intro
+    | rfl
+    | exact ⟨rfl, List.Mem.head _⟩
+    | exact List.Mem.head _
+    | exact Or.inr rfl
+    | exact Nat.zero_le _
+    | (intro _ h; cases h; done)
+    | (intro h; cases h; done)
+
+/-- Satisfiable: a guarantee-keeping A run reads the clock after a tick, observing a
+    positive timeline sum (the elapsed time `5`). -/
 theorem stepClockRead_erfuellbar : ∃ (run : Run) (i : Nat) (c v : Nat),
     ABundle trivialDecl hwZero (State.empty fun _ => 0) run ∧
-    run[i]? = some (.clockRead c v) ∧ v = tickSum (run.take i) :=
-  ⟨miscRun, 7, 0, 0, miscRun_erfuellbar, rfl, rfl⟩
+    run[i]? = some (.clockRead c v) ∧ 0 < v ∧ v = tickSum (run.take i) :=
+  ⟨tickClockRun, 1, 0, 5, tickClockRun_erfuellbar, rfl, by omega, rfl⟩
 
 /-- Satisfiable: a consistent B execution reads the clock, observing the timeline sum
     before the reading event. -/

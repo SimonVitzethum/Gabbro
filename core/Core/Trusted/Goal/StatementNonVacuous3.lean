@@ -50,17 +50,18 @@ def CodeModel.NonVacuousTail (M : CodeModel) : Prop :=
     M.rowsHold p h ∧ ∃ x i e', M.execsB p h x ∧ x.event i = some e' ∧ e'.ctorIdx = e.ctorIdx) ∧
   -- Accepted clock-read occurrence, on A and on B: a text that reads the clock (so row 28 is
   -- forced for it) is accepted, and a run under hardware selecting the row reads the clock
-  -- observing the timeline sum up to that step (on A the sum of the state's wall timeline, on
-  -- B the sum of the timeline before the event). A checker refusing every clock-reading text
-  -- would satisfy the general conjuncts above, which exclude clockRead, but not these.
+  -- observing a positive timeline sum up to that step (the read observes elapsed time; on A
+  -- the sum of the state's wall timeline, on B the sum of the timeline before the event). A
+  -- checker refusing every clock-reading text would satisfy the general conjuncts above,
+  -- which exclude clockRead, but not these.
   (∃ p h s t e c v, M.accepts p ∧ M.rowsHold p h ∧ 28 ∈ rowsOfText p ∧
     (∃ pc r, (M.code p).instr pc = some (.clock r)) ∧
     Reaches (M.step p h) (M.init p) s ∧ M.step p h s (some e) t ∧
-    Step.clockRead c v ∈ CEv.emit e ∧ v = (s.wallTimeline.map Prod.snd).sum) ∧
+    Step.clockRead c v ∈ CEv.emit e ∧ 0 < v ∧ v = (s.wallTimeline.map Prod.snd).sum) ∧
   (∃ p h x i c v, M.accepts p ∧ M.rowsHold p h ∧ 28 ∈ rowsOfText p ∧
     (∃ pc r, (M.code p).instr pc = some (.clock r)) ∧
     M.execsB p h x ∧ x.event i = some (.clockRead c v) ∧
-    v = ((x.timelineBefore i).map Prod.snd).sum) ∧
+    0 < v ∧ v = ((x.timelineBefore i).map Prod.snd).sum) ∧
   (∀ ch : TChoice, ∃ p h, M.accepts p ∧ M.rowsHold p h ∧ ∃ s t c pc n cell w ch' sc ds,
     Reaches (M.step p h) (M.init p) s ∧ M.step p h s (some (.spec c pc n cell w sc ds)) t ∧ ch' ∈ sc ∧
     ch'.ctorIdx = ch.ctorIdx ∧ TakenWhole n sc) ∧
