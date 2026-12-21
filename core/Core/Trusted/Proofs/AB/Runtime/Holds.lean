@@ -296,7 +296,11 @@ theorem reading_scOrder {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Ru
               | crash =>
                 have heq2 : (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR).event k =
                     some Ev.crash := (hpre k (hk.trans hvl)).trans hev'
-                exact absurd heq2 (hnocrash k hkw hk)
+                exact absurd heq2 (hnocrash.1 k hkw hk)
+              | resetDev d'' =>
+                have heq2 : (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR).event k =
+                    some (Ev.resetDev d'') := (hpre k (hk.trans hvl)).trans hev'
+                exact absurd heq2 (hnocrash.2 k hkw hk d'')
               | _ => rfl
           · simp only [decide_eq_false hkw, Bool.false_and, Bool.not_false]
       have hS : survivesIn (readRun (State.empty dom dR) [] (run.take j)) e.loc v = true := by
