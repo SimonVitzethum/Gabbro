@@ -281,13 +281,17 @@ theorem clockPrefixA {M : Gabbro.Core.Goal.CodeModel} {p : String} {h : Hw} (hro
             applyOpt]
           rfl
       · intro k c₁ v hread hiso
-        have hklen : k < (CEv.emit (some (.act c r _
+        have hklen : k < (CEv.emit (some (.act c r (visibleTo u.ref r)
             (h.dur i (u.uarch (h.timingCell (u.ref.dom c))) (ctlView (u.ctl c) i))
-            (h.timingCell (u.ref.dom c)) _ _))).length :=
+            (h.timingCell (u.ref.dom c))
+            (h.touch (u.uarch (h.timingCell (u.ref.dom c))) i (touchOf (u.ctl c) l i))
+            i.readsArrival))).length :=
           (List.getElem?_eq_some_iff.mp hread).1
-        have hlen3 : (CEv.emit (some (.act c r _
+        have hlen3 : (CEv.emit (some (.act c r (visibleTo u.ref r)
             (h.dur i (u.uarch (h.timingCell (u.ref.dom c))) (ctlView (u.ctl c) i))
-            (h.timingCell (u.ref.dom c)) _ _))).length ≤ 3 := by
+            (h.timingCell (u.ref.dom c))
+            (h.touch (u.uarch (h.timingCell (u.ref.dom c))) i (touchOf (u.ctl c) l i))
+            i.readsArrival))).length ≤ 3 := by
           cases r <;> simp only [CEv.emit, Option.toList_none, Option.toList_some, List.nil_append,
             List.length_cons, List.length_nil]
         interval_cases k
