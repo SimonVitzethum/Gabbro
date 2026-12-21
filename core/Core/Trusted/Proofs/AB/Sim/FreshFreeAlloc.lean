@@ -82,14 +82,14 @@ theorem freshFree_append_alloc {dom : Ctx → Domain} {dur : Option (Nat × Nat)
           ⟨l', vv, hev', -⟩) |
           (⟨c', base', size', gen', owner', label', kind', purpose', d', ly', shp', hev', hb1, hb2, hnk⟩ |
            ⟨cc, hh2, hev', -⟩) | hF | hR | ⟨v, hfv⟩
-        · exact absurd (hevlen''.symm.trans hev') (fun h => by cases h)
-        · exact absurd (hevlen''.symm.trans hev') (fun h => by cases h)
-        · exact absurd (hevlen''.symm.trans hev') (fun h => by cases h)
+        · exact absurd hev' (fun h => by cases h)
+        · exact absurd hev' (fun h => by cases h)
+        · exact absurd hev' (fun h => by cases h)
         · obtain ⟨rfl, rfl, rfl, -, -, -, -, -, -, -, -⟩ := Option.some.inj hev'
           exact ⟨fun hk => hnk (hkeepsiff.mpr hk), hb1, hb2⟩
-        · exact absurd (hevlen''.symm.trans hev') (fun h => by cases h)
+        · exact absurd hev' (fun h => by cases h)
         · obtain ⟨c1, b1, s1, g1, o1, l1, k1, p1, d1, ly1, shp1, cv1, heq, -⟩ := hF
-          exact absurd (hevlen''.symm.trans heq) (fun h => by cases h)
+          exact absurd heq (fun h => by cases h)
         · obtain ⟨d1, a1, c1, b1, s1, g1, o1, l1, k1, p1, heq, -⟩ := hR
           exact absurd (hevlen''.symm.trans heq) (fun h => by cases h)
         · exact absurd (hevlen''.symm.trans hfv) (fun h => by cases h)
