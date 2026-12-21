@@ -197,6 +197,23 @@ theorem simInv_crash {code : Code} {hw : Hw} {dom : Ctx → Domain} {run : Run} 
     exact Or.inl ⟨t', Upto.restart dm hup hS.own hS.ins hS.dom (by omega) hS.endc hS.tick htouch hL hLp hτ hev hr, howed,
       Or.inl ⟨hend, hrel⟩⟩
 
+theorem simInv_crashWarm {code : Code} {hw : Hw} {dom : Ctx → Domain} {run : Run} {c : Ctx} {τ : Nat}
+    {u u' : CSys} {t' : TCtl} (hdom : ∀ i, ((readX dom dR run).event i).isSome = true ↔ i < (readX dom dR run).size)
+    (hτ : τ < (readX dom dR run).size) (hev : (readX dom dR run).event τ = some .crashWarm)
+    (hr : RestartTCtlOk code c t')
+    (hrel : CtlRel (readRun (State.empty dom dR) [] run) c (τ + 1) (u'.ctl c) t')
+    (hend : u'.ref.ended c = false) (h : SimInv code hw dom dR run c τ u) :
+    SimInv code hw dom dR run c (τ + 1) u' := by
+  have howed : t'.owed = none := hr.elim (fun h => h.2.2.2) (fun h => by subst h; rfl)
+  rcases h with ⟨t, hup, hown, ⟨he, _⟩ | hdone | _⟩ | ⟨he, τs, t, dm, hlt, hup, hS⟩
+  · exact Or.inl ⟨t', Upto.crashWarm hup hτ hev hr, howed, Or.inl ⟨hend, hrel⟩⟩
+  · exact Or.inl ⟨t', Upto.crashWarm hup hτ hev hr, howed, Or.inl ⟨hend, hrel⟩⟩
+  · exact Or.inl ⟨t', Upto.crashWarm hup hτ hev hr, howed, Or.inl ⟨hend, hrel⟩⟩
+  · obtain ⟨L, hL, hLp⟩ := stopped_split hdom hS.rest
+    have htouch : (readX dom dR run).event (τs + 1 + 1) = _ := hS.touch
+    exact Or.inl ⟨t', Upto.stopCrashWarm dm hup hS.own hS.ins hS.dom (by omega) hS.endc hS.tick htouch hL hLp hτ hev hr, howed,
+      Or.inl ⟨hend, hrel⟩⟩
+
 theorem simInv_resetDev {code : Code} {hw : Hw} {dom : Ctx → Domain} {run : Run} {c : Ctx} {τ : Nat}
     {u u' : CSys} (hdom : ∀ i, ((readX dom dR run).event i).isSome = true ↔ i < (readX dom dR run).size)
     (hτ : τ < (readX dom dR run).size) (hev : (readX dom dR run).event τ = some (.resetDev c))

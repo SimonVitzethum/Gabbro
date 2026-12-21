@@ -205,6 +205,22 @@ inductive Upto (x : Execution) (code : Code) (hw : Hw) (c : Ctx) (t₀ : TCtl) :
       (∀ p ∈ L, ∃ m, p.2 = .recv c m) →
       τ < x.size → x.event τ = some (.resetDev c) →
       Upto x code hw c t₀ (τ + 1) (TCtl.init code c)
+  /-- A warm restart at `τ`: after which the context starts again from an admissible free entry. -/
+  | crashWarm {τ : Nat} {t t' : TCtl} : Upto x code hw c t₀ τ t → τ < x.size →
+      x.event τ = some .crashWarm → RestartTCtlOk code c t' →
+      Upto x code hw c t₀ (τ + 1) t'
+  /-- The context stopped at `τs`; after the tick and touch of its stop only answers follow (`L`) up to a
+      warm restart at `τ`, after which it starts again from an admissible free entry. -/
+  | stopCrashWarm {τs τ : Nat} {t t' : TCtl} {L : List (Nat × Ev)} (dm : Nat) : Upto x code hw c t₀ τs t →
+      t.owed = none → code.instr t.pc = some .stop → x.DomainAt c τs dm → τs + 2 < x.size →
+      x.event τs = some (.endCtx c (t.atJoin code.joinAt).ctlLab) →
+      x.event (τs + 1) = some (.tick c (hw.dur .stop (x.uarchAt (τs + 1) (hw.timingCell dm)) (t.view .stop)) false) →
+      x.event (τs + 1 + 1) =
+        some (.touch c (hw.timingCell dm) (hw.touch (x.uarchAt (τs + 1 + 1) (hw.timingCell dm)) .stop (t.touchOf t .stop))) →
+      evsFrom x c (τs + 1 + 1 + 1) = L ++ evsFrom x c τ →
+      (∀ p ∈ L, ∃ m, p.2 = .recv c m) →
+      τ < x.size → x.event τ = some .crashWarm → RestartTCtlOk code c t' →
+      Upto x code hw c t₀ (τ + 1) t'
 
 /-- The tail after a stop: its tick and touch, then answers. -/
 theorem stopTail_build {x : Execution} {hw : Hw} {c : Ctx} {dm τs : Nat} {t : TCtl} {L : List (Nat × Ev)}
@@ -327,6 +343,17 @@ theorem upto_thread {x : Execution} {code : Code} {hw : Hw} {c : Ctx} {t₀ t : 
     rw [evsFrom_mine (c := c) (by omega) hend rfl rfl, evsFrom_mine (c := c) (by omega) htick rfl rfl,
       evsFrom_mine (c := c) hsz htouch rfl rfl, hsplit, evsFrom_mine (c := c) hτ hev rfl rfl]
     exact Thread.stopResetDev dm hown hins hdm (stopTail_build hL) ht
+  | crashWarm _ hτ he hr ih =>
+    intro ht
+    apply ih
+    rw [evsFrom_mine (c := c) hτ he rfl rfl]
+    exact Thread.crashWarm hr ht
+  | stopCrashWarm dm _ hown hins hdm hsz hend htick htouch hsplit hL hτ hev hr ih =>
+    intro ht
+    apply ih
+    rw [evsFrom_mine (c := c) (by omega) hend rfl rfl, evsFrom_mine (c := c) (by omega) htick rfl rfl,
+      evsFrom_mine (c := c) hsz htouch rfl rfl, hsplit, evsFrom_mine (c := c) hτ hev rfl rfl]
+    exact Thread.stopCrashWarm dm hown hins hdm (stopTail_build hL) hr ht
   | undSet _ hg hown hτ he ih =>
     intro ht
     apply ih
