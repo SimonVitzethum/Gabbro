@@ -198,6 +198,7 @@ public import Core.Trusted.Proofs.AB.Agree.CryptoFacts
 public import Core.Trusted.Proofs.AB.Agree.Crypto
 public import Core.Trusted.Proofs.AB.TemporalCrypto
 public import Core.Trusted.Proofs.AB.ErasureLabels
+public import Core.Trusted.Proofs.AB.ErasureFree
 public import Core.Trusted.Proofs.AB.Agree.Erasure
 public import Core.Trusted.Proofs.AB.Agree.Crash
 public import Core.Trusted.Proofs.AB.Agree.Step.Crash2
