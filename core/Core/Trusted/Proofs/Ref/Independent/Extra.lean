@@ -321,7 +321,7 @@ theorem locks_keep {s : State} {st : Step} {c : Ctx} {l : Lock} {r : Nat} (hl : 
       exact absurd rfl hrel
     · exact hl
   | crash => exact absurd rfl hcr
-  | crashWarm => simp only [Step.apply]; exact absurd rfl (by decide)
+  | crashWarm => simp only [Step.apply]; exact absurd rfl (fun h => by injection h)
   | _ => exact hl
 
 /-- Under lock discipline, of two acquisitions of one lock the holder of the first releases it in between, or
