@@ -124,7 +124,7 @@ theorem crashRun_erfuellbar : ABundle crashDecl { hwZero with persistAtomic8 := 
       boundsMet_of_total (fun _ => rfl) (fun _ => rfl) (fun _ _ h => by cases h) rfl
         (fun snap hmem => by
           simp only [crashRun, List.mem_cons, List.not_mem_nil, or_false, reduceCtorEq] at hmem),
-        crashRun_faithful, ?_⟩,
+        fun _ => crashRun_faithful, ?_⟩,
     ⟨disjointRun_of_small rfl (fun _ _ h => by cases h), lockExclusive_of_noAcquire (noAcquire_of_all rfl),
       crashRun_typed, ?_, ?_, ?_, ?_, crashRun_reads⟩, ?_, protocolsKept_none, ?_⟩
   all_goals (repeat' (first | exact allSteps_done _ | refine allSteps_step ?_ ?_))

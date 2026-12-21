@@ -25,6 +25,46 @@ open Gabbro.Core.Axiomatic
 
 variable {dR : Option (Nat × Nat)}
 
+/-- Every queued device write of a faithful run carries its step's context: device writes are
+    faithful, so the queued event's context is the entry's. -/
+theorem devPending_ctx {dom : Ctx → Domain} {run : Run}
+    (hf : Faithful (State.empty dom dR) run) :
+    ∀ p ∈ ((State.empty dom dR).after run).devPending, p.2.2.ctx = p.1 := by
+  induction run using List.reverseRecOn with
+  | nil => intro p hp; cases hp
+  | append_singleton run r ih =>
+    intro p hp
+    have hf1 : Faithful (State.empty dom dR) run := by
+      intro k st hk
+      have hk' : (run ++ [r])[k]? = some st := by
+        rw [List.getElem?_append_left (List.getElem?_eq_some_iff.mp hk).1]
+        exact hk
+      have h := hf k st hk'
+      rwa [List.take_append_of_le_length (Nat.le_of_lt (List.getElem?_eq_some_iff.mp hk).1)] at h
+    have hfr : faithfulAt ((State.empty dom dR).after run) r := by
+      have h := hf run.length r (by
+        rw [List.getElem?_append_right (Nat.le_refl _)]
+        simp only [Nat.sub_self, List.getElem?_singleton, if_true])
+      rwa [List.take_append_of_le_length (le_refl _), List.take_length] at h
+    have hsucc : (State.empty dom dR).after (run ++ [r]) =
+        r.apply ((State.empty dom dR).after run) := by
+      show List.foldl Step.apply _ (run ++ [r]) = _
+      rw [List.foldl_append]
+      rfl
+    rw [hsucc] at hp
+    cases r with
+    | devWrite c via ev =>
+      simp only [Step.apply, List.mem_cons] at hp
+      rcases hp with rfl | hp
+      · exact hfr.1
+      · exact ih hf1 p hp
+    | _ =>
+      simp only [Step.apply, List.mem_filter] at hp
+      first
+        | exact ih hf1 p hp
+        | exact ih hf1 p hp.1
+        | cases hp
+
 /-- A keeps the entries of the bypass as B reads them off the reading, in order. -/
 theorem bypass_read {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR : RunOk decl hw dom dR run) :
     ∀ n, n ≤ run.length → ((State.empty dom dR).after (run.take n)).bypass =
@@ -37,7 +77,19 @@ theorem bypass_read {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (
     have hnl : n < run.length := by omega
     have hih := ih (by omega)
     have hev := readX_at (dR := dR) (dom := dom) hnl rfl
-    have hf := allSteps_at hR.guar.faithful hnl
+    have hf := allSteps_at (hR.guar.faithful hR.coh) hnl
+    have hftake : Faithful (State.empty dom dR) (run.take n) := by
+      intro k st hk
+      have hkn : k < n := by
+        have h1 := (List.getElem?_eq_some_iff.mp hk).1
+        rw [List.length_take] at h1
+        omega
+      rw [List.getElem?_take_of_lt hkn] at hk
+      have hk2 : run[k]'(by omega) = st :=
+        Option.some.inj ((List.getElem?_eq_getElem (show k < run.length by omega)).symm.trans hk)
+      rw [← hk2]
+      simpa only [List.take_take, Nat.min_eq_left (Nat.le_of_lt hkn)] using
+        allSteps_at (hR.guar.faithful hR.coh) (show k < run.length by omega)
     have hms := allSteps_at hR.guar.memorySafe hnl
     obtain ⟨hvis, _⟩ := vis_run (dR := dR) dom run hR.guar.memorySafe (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic) (not_mem_undWrite_of_memorySafe hR.guar.memorySafe) n (by omega)
     have hup : (readX dom dR run).upTo (n + 1) =
@@ -156,7 +208,7 @@ theorem bypass_read {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (
                     exact absurd hevj (hnod j hjw hjn)
                   · (dsimp only <;> rw [decide_eq_true hjw, decide_eq_false hl'] <;> decide)
                 | crash => exact absurd hevj (hnocr.1 j hjw hjn)
-                | resetDev d' => exact absurd hevj (hnocr.2 j hjw hjn d')
+                | resetDev d' => exact absurd hevj (hnocr.2.1 j hjw hjn d')
                 | _ => (dsimp only <;> rw [decide_eq_true hjw] <;> decide)
             · simp only [decide_eq_false hjw, Bool.false_and, Bool.not_false]
           · intro v hv1 hv2
@@ -202,6 +254,10 @@ theorem bypass_read {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (
         simp only [hfA, Option.elim]
     | restore snap =>
       exact (hc0 : False).elim
+    | drainDevTo c1 via1 ev1 v1 =>
+      have hctx1 : ev1.ctx = c1 :=
+        devPending_ctx (dom := dom) (dR := dR) hftake (c1, via1, ev1) hms.1
+      simp only [readStep, Execution.bypassStep, Step.apply, List.map_cons, hih, hctx1]
     | _ => simp only [readStep]; exact hih
 
 /-- A read of the reading sees the newest update of each word it reads that still holds. -/

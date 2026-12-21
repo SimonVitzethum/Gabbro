@@ -114,7 +114,7 @@ theorem outsideRead_step :
     OutsideStep dmaDecl dmaHw (fun _ => false) false false (State.empty (fun _ => 0) none)
       (.access 0 dmaCap outsideReadEv none 0) := by
   refine ⟨rfl, fun hw2 => absurd hw2 (by decide), fun hc => absurd hc (by decide), rfl, Or.inr rfl,
-    rfl, rfl, rfl, rfl, rfl, ?_, fun _ => rfl⟩
+    rfl, rfl, rfl, rfl, rfl, ?_, fun _ => ⟨fun h => absurd h (by decide), fun _ => Or.inl rfl⟩⟩
   show (0 : Nat) < 2 ^ 64
   omega
 
