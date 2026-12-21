@@ -226,7 +226,7 @@ theorem sstep_transport {img : SImage} {os : Os} {hw : SHw} {a b : SState} (h : 
       refine ⟨_, _, rfl, SStep.spec (by rw [← congrFun hthr _]; exact hk) hdone hblocked
         (match htrans with
           | Or.inl htransL => Or.inl (transient_transportS h (hmem ▸ htransL))
-          | Or.inr ⟨hs1, hs2, hs3, hs4, hs5, htransp⟩ => Or.inr ⟨hs1, hs2, hs3, hs4, hs5,
+          | Or.inr ⟨hs1, htransp⟩ => Or.inr ⟨hs1,
               transient_transportS (hw := { hw with sampling := true, specBarrier := false, specFollowsCode := false, doit := false }) h (hmem ▸ htransp)⟩)
         (by rwa [hstopping] at hstopn), ?_⟩
       · refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;>
