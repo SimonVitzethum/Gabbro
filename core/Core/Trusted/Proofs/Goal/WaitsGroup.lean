@@ -134,7 +134,11 @@ theorem waitModel_witness_hw : ∃ h hw, ∀ p, p = waitTextA ∨ p = waitTextB 
     simp only [List.mem_singleton] at hi
     subst hi
     cases hm
-  · exact absurd hcon (by rw [hrowsS]; decide)
+  · obtain ⟨i, hi, hm⟩ := hcon
+    rw [hrowsS] at hi
+    simp only [List.mem_singleton] at hi
+    subst hi
+    cases hm
   · intro c
     constructor
     · intro hc
@@ -401,7 +405,7 @@ theorem waitsGroupWitnessS_erfuellbar : ∃ M : CodeModel, M.WaitsGroupWitnessS 
         hg.exits, hg.stops, hg.spawnAnswers, hg.spawnFails, hg.stopAnswer, hg.mapsFixed,
         fun x => rfl, hg.blindAnswers, hg.revokeAnswer, hg.keepsRegs, hg.keepsFlags,
         hg.mapsAgree, hg.fixedAgree, hg.blocksAgree, hg.disjointMaps,
-        fun h => absurd h (by decide), fun h => absurd h (by decide), fun h => absurd h (by decide), hg.blindPayload⟩
+        fun h => by change (false = true) at h; cases h, fun h => by change (false = true) at h; cases h, fun h => by change (false = true) at h; cases h, hg.blindPayload⟩
   have hcode : ∀ p a, (waitModel.simage p).code a =
       (if a = 0 then some S.SInstr.syscall else none) := by
     intro p a
