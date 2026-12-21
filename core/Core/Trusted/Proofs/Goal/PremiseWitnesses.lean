@@ -54,8 +54,8 @@ theorem cryptoWitness_erfuellbar : ∃ (code : Code) (hw : Hw),
       (catalogue i).holds hw := by
   obtain ⟨h0, hh0⟩ := Hw.CryptoOk_erfuellbar
   set code : Code := ⟨fun pc => if pc = 0 then some (.mac 0 0 0 0) else none, fun _ => 0⟩ with hcode
-  set hw : Hw := { h0 with pageWords := 512, dur := fun _ _ _ => 1,
-      wall := fun tl => tl.foldl (fun acc p => acc + p.2) 0,
+  set hw : Hw := { h0 with pageWords := 512, dur := (fun _ _ _ => 1),
+      wall := (fun tl => tl.foldl (fun acc p => acc + p.2) 0),
       dmaCoherent := true, iommuFlushOnRevoke := true, persistAtomic8 := true,
       specBarrier := true, specFollowsCode := true, bufferSampling := false,
       storeBypass := false, blindHost := true, imageIntact := true,
