@@ -234,7 +234,7 @@ theorem freshFree_iff {dom : Ctx → Domain} {dur : Option (Nat × Nat)} {domB :
     | _ =>
       rw [freshIn_append herase, pending_append]
       constructor
-      · simp only [Step.apply, ih1, readStep, Execution.Updates, Execution.WritesAt, Execution.Zeroes,
+      · simp only [ih1, readStep, Execution.Updates, Execution.WritesAt, Execution.Zeroes,
           Execution.FreshAt, Execution.ResetsAt, Execution.Faults, hevlen, reduceCtorEq,
           and_true, true_and, or_false]
         constructor
@@ -264,7 +264,7 @@ theorem freshFree_iff {dom : Ctx → Domain} {dur : Option (Nat × Nat)} {domB :
             d', ly', shp', content', heq, -, -, -⟩)
           · exact holdF
           · cases heq
-      · simp only [Step.apply, PendingAt, readStep, hevlen, reduceCtorEq, hpt]
+      · simp only [PendingAt, readStep, hevlen, reduceCtorEq, hpt]
         constructor
         · intro h
           obtain ⟨w', hw', hdev, hclearx⟩ := ih2.mp h
