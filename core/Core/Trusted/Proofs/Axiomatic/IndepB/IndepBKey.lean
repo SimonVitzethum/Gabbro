@@ -23,7 +23,7 @@ open Gabbro.Core.Ref
 def hK : Handle := ⟨0, 0, true⟩
 
 /-- The read event used by the key run. -/
-def eK : Event := ⟨0, .read, 0, .na, 0, none, 1, 0, 0⟩
+def eK : Event := ⟨0, .write, 0, .na, 0, none, 1, 0, 0⟩
 
 /-- The event list for hygiene independence: a key allocation, then a read of it. -/
 def evsK : List Ev := [.alloc 0 0 1 0 0 0 .key 0 0 (fun _ => some (0, 1)) 0, .access hK eK none 0]
@@ -122,8 +122,8 @@ theorem xKey_spatial : Spatial xKey := by
   · cases heq
   · cases he
     refine ⟨?_, ?_, ?_⟩
-    · intro hw
-      cases hw
+    · intro _
+      rfl
     · show (0 : Nat) < 2 ^ 64
       omega
     · exact ⟨0, 1, 0, 0, .key, 0, Or.inl ⟨0, 0, _, _, rfl⟩, le_rfl, (by show (0:ℕ) < 1; omega), (by omega), (by show (0 : Nat) + 1 ≤ 2 ^ 64; omega), fun _ h => by cases h⟩

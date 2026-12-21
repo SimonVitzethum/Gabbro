@@ -139,15 +139,65 @@ theorem readX_executionOf {code : Code} {decl : Decl} {hw : Hw} {dom : Ctx → D
         subst hoc
         subst ha
         subst hdur
-        refine ⟨_, _, hep, hkind, horder, hlab, fun hwk => hcoh hwk, fun hconfc => ?_⟩
-        have hms := allSteps_at hg.memorySafe hpl
-        rw [hr] at hms
-        obtain ⟨⟨_, cellNow, hcellNow, _, hgenNow⟩, _, cellNow2, hcellNow2, _, _, _,
-          hlayoutEq, _, _⟩ := hms
-        rw [hcellNow] at hcellNow2
-        cases hcellNow2
-        exact confined_transport hg hR hpl hpe (Or.inl hpc) hout
-          ⟨cellNow, hcellNow, hgenNow, hlayoutEq⟩ (hconf hconfc)
+        refine ⟨_, _, hep, hkind, horder, hlab, fun hk => ?_, fun hwk => hcoh hwk, fun hconfc => ?_⟩
+        · have hAread : ev.kind = .read := hk
+          have hfaith := allSteps_at hg.faithful hpl
+          rw [hr] at hfaith
+          have hval : ev.value =
+              ((State.empty dom dR).after ((emitted CEv.emit es).take p.1)).word ev.loc :=
+            hfaith.2.2 hrf hAread
+          have hvis : VisInv ((State.empty dom dR).after ((emitted CEv.emit es).take p.1))
+              (readRun (State.empty dom dR) [] ((emitted CEv.emit es).take p.1)) :=
+            (vis_run dom (emitted CEv.emit es) hg.memorySafe
+              (not_mem_restore_of_cryptoHygienic hg.cryptoHygienic)
+              (not_mem_undWrite_of_memorySafe hg.memorySafe) p.1 (Nat.le_of_lt hpl)).1
+          have hpre : ∀ k, k < p.1 → (readRun (State.empty dom dR) [] ((emitted CEv.emit es).take p.1))[k]? =
+              (readRun (State.empty dom dR) [] (emitted CEv.emit es))[k]? := by
+            intro k hk
+            obtain ⟨l, hl⟩ := reading_prefix (State.empty dom dR) (emitted CEv.emit es) p.1
+            rw [hl]
+            exact (List.getElem?_append_left (by
+              rw [readRun_take_length _ _ (Nat.le_of_lt hpl)]; exact hk)).symm
+          have hlen : (readRun (State.empty dom dR) [] ((emitted CEv.emit es).take p.1)).length = p.1 :=
+            readRun_take_length _ _ (Nat.le_of_lt hpl)
+          have huw : ∀ (l v i : Nat), (readRun (State.empty dom dR) [] ((emitted CEv.emit es).take p.1))[i]?
+              ≠ some (Ev.undWrite l v) := by
+            intro l v i hi
+            obtain ⟨hk2, hread⟩ := reading_at hi
+            have hmem : ((emitted CEv.emit es).take p.1)[i]'hk2 ∈ emitted CEv.emit es :=
+              List.mem_of_mem_take (List.getElem_mem hk2)
+            cases hst : ((emitted CEv.emit es).take p.1)[i]'hk2 with
+            | undWrite l'' v'' =>
+              rw [hst] at hread hmem
+              dsimp only [readStep] at hread
+              injection hread with h1 h2
+              subst h1
+              subst h2
+              exact not_mem_undWrite_of_memorySafe hg.memorySafe l v hmem
+            | _ =>
+              rw [hst] at hread
+              dsimp only [readStep] at hread
+              cases hread
+          have hrv := readValue_vis (domB := dom) (dR := dR) hvis hpre hlen huw ev.loc
+          rw [empty_after_durRegion _ _ _ (fun snap hmem =>
+            not_mem_restore_of_cryptoHygienic hg.cryptoHygienic snap (List.mem_of_mem_take hmem))] at hrv
+          rw [← hval] at hrv
+          show ReadValue (Execution.ofList (readRun (State.empty dom dR) [] (emitted CEv.emit es)) dom dR)
+            ev.loc (if ev.kind = .write then none else
+              visibleUpdate ((State.empty dom dR).after ((emitted CEv.emit es).take p.1)).durRegion
+                (readRun (State.empty dom dR) [] ((emitted CEv.emit es).take p.1)) ev.loc) ev.value
+          rw [if_neg (fun h => by rw [hAread] at h; cases h),
+            empty_after_durRegion _ _ _ (fun snap hmem =>
+              not_mem_restore_of_cryptoHygienic hg.cryptoHygienic snap (List.mem_of_mem_take hmem))]
+          exact hrv
+        · have hms := allSteps_at hg.memorySafe hpl
+          rw [hr] at hms
+          obtain ⟨⟨_, cellNow, hcellNow, _, hgenNow⟩, _, cellNow2, hcellNow2, _, _, _,
+            hlayoutEq, _, _⟩ := hms
+          rw [hcellNow] at hcellNow2
+          cases hcellNow2
+          exact confined_transport hg hR hpl hpe (Or.inl hpc) hout
+            ⟨cellNow, hcellNow, hgenNow, hlayoutEq⟩ (hconf hconfc)
       | devWrite o via ev =>
         right
         right

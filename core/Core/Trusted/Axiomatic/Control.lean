@@ -26,6 +26,22 @@ def LockDiscipline (x : Execution) : Prop :=
     ¬ x.HoldsLock c l i ∧
     ∀ s l' r', x.po s i → x.event s = some (.lockAcquire c l' r') → x.HoldsLock c l' i → r' < rank) ∧
   (∀ i c l, x.event i = some (.lockRelease c l) → x.HoldsLock c l i)
+/-- Ticket order for locks (machine A's `lockDisciplineAt` ticket clause): the waits for one lock are
+    ordered, a lock goes to its waiters in the order they came, a context acquires a lock only after waiting
+    for it since its last acquisition and the last crash, and waits for a lock once per acquisition
+    (`Runtime`'s four lock clauses). -/
+def LockFifo (x : Execution) : Prop :=
+  (∀ i j c c' l, x.event i = some (.lockWait c l) → x.event j = some (.lockWait c' l) → i ≠ j →
+    Hb x i j ∨ Hb x j i) ∧
+  (∀ w₁ w₂ a₂ c₁ c₂ l r₂, x.event w₁ = some (.lockWait c₁ l) → x.event w₂ = some (.lockWait c₂ l) →
+    c₁ ≠ c₂ → Hb x w₁ w₂ → x.event a₂ = some (.lockAcquire c₂ l r₂) → Hb x w₂ a₂ → ¬ x.CrashBetween w₁ a₂ →
+    ∃ a₁ r₁, x.event a₁ = some (.lockAcquire c₁ l r₁) ∧ Hb x w₁ a₁ ∧ Hb x a₁ a₂) ∧
+  (∀ a c l r, x.event a = some (.lockAcquire c l r) →
+    ∃ w, x.event w = some (.lockWait c l) ∧ Hb x w a ∧ ¬ x.CrashBetween w a ∧
+      ∀ k r', x.event k = some (.lockAcquire c l r') → Hb x w k → ¬ Hb x k a) ∧
+  ∀ w₁ w₂ c l, x.event w₁ = some (.lockWait c l) → x.event w₂ = some (.lockWait c l) → Hb x w₁ w₂ →
+    x.CrashBetween w₁ w₂ ∨ ∃ a r, x.event a = some (.lockAcquire c l r) ∧ Hb x w₁ a ∧ Hb x a w₂
+
 /-- Every acquisition of a lock carries the one rank of the lock, in every start. -/
 def LockRanked (x : Execution) : Prop :=
   ∀ i j c c' l r r', x.event i = some (.lockAcquire c l r) → x.event j = some (.lockAcquire c' l r') → r = r'
