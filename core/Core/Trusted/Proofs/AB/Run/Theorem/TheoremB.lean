@@ -2,10 +2,10 @@ module
 
 public import Core.Trusted.Proofs.AB.Runtime.Mca
 public import Core.Trusted.Proofs.AB.Run.Between
-public import Core.Trusted.Proofs.AB.Run.TheoremCache
+public import Core.Trusted.Proofs.AB.Run.Theorem.TheoremCache
 public import Mathlib.Tactic.IntervalCases
-public import Core.Trusted.Proofs.AB.Run.TheoremUnd
-public import Core.Trusted.Proofs.AB.Run.TheoremA
+public import Core.Trusted.Proofs.AB.Run.Theorem.TheoremUnd
+public import Core.Trusted.Proofs.AB.Run.Theorem.TheoremA
 
 /- The reading facts of the remaining step kinds and forced exits (`reading_faults` on), split out of
    `AB.Run.TheoremUnd` so the three files stay below the size guard; `TheoremBounds` and `TheoremUnd`

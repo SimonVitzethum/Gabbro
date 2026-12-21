@@ -2,7 +2,7 @@ module
 
 public import Core.Trusted.Goal.LegsS
 public import Core.Trusted.Proofs.AB.Run.Theorem
-public import Core.Trusted.Proofs.AB.Run.TheoremMain
+public import Core.Trusted.Proofs.AB.Run.Theorem.TheoremMain
 public import Core.Trusted.Proofs.Goal.WaitsGroupNil
 public import Core.Trusted.Proofs.Platform.Hardware
 public import Core.Trusted.Proofs.Platform.S.Contract

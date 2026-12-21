@@ -1,7 +1,7 @@
 module
 
 public import Core.Trusted.Proofs.AB.Run.Theorem
-public import Core.Trusted.Proofs.AB.Run.TheoremStale
+public import Core.Trusted.Proofs.AB.Run.Theorem.TheoremStale
 
 /- Every run of A that keeps A's guarantees, read as events, is an execution of B: the main
    reading theorem, split out of `Theorem` for size. -/

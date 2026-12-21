@@ -2,9 +2,9 @@ module
 
 public import Core.Trusted.Proofs.AB.Runtime.Mca
 public import Core.Trusted.Proofs.AB.Run.Between
-public import Core.Trusted.Proofs.AB.Run.TheoremCache
+public import Core.Trusted.Proofs.AB.Run.Theorem.TheoremCache
 public import Mathlib.Tactic.IntervalCases
-public import Core.Trusted.Proofs.AB.Run.TheoremBounds
+public import Core.Trusted.Proofs.AB.Run.Theorem.TheoremBounds
 
 /- The word-bounds and attacker-step facts along a code run (`word_lt_take`, `emitted_und_bounds`,
    `reading_undRead` on), split out of `AB.Run.Theorem` so that file stays below the size guard. -/
