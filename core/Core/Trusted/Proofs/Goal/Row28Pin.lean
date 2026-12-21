@@ -262,10 +262,7 @@ theorem blind28WellFormed : WellFormedText (printDeclText blind28Ds) := by
     · intro c l h; rcases blind28Ds_mem h with hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh <;> cases hh
     · intro d e h; rcases blind28Ds_mem h with hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh <;> cases hh
     · rw [declLines_printDeclText blind28Ds_printable]
-      simp only [blind28Ds, List.filterMap_cons, List.filterMap_nil, DeclLine.key,
-        Option.toList_some,
-        List.append_nil, List.nodup_cons, List.nodup_nil, List.not_mem_nil, not_false_eq_true,
-        and_true]
+      decide
     · intro q p r c k _ h
       rcases blind28Ds_mem h with hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh <;> cases hh
     · intro q p r h
@@ -409,7 +406,7 @@ theorem row28Pin_erfuellbar : ∃ (M : CodeModel) (p : String),
     rcases h with h | ⟨c, hc⟩
     · rw [hdev] at h; exact absurd rfl h
     · rw [houtside c] at hc; cases hc
-  refine ⟨M, P, blind28WellFormed, ⟨0, 0, by rw [hcode]⟩, hnot28, h7, h18, h19,
+  refine ⟨M, P, blind28WellFormed, ⟨0, 0, by rw [hcode]; exact rfl⟩, hnot28, h7, h18, h19,
     h24, h25, h26, h27, h29, h31,
     ⟨hSess, hFault, hRand, hGuess, hCrypto, fun _ => ⟨by rw [blind28Ds_rows]; decide,
       by rw [blind28Ds_rows]; decide, by rw [blind28Ds_rows]; decide⟩, hOut, hDev⟩⟩
