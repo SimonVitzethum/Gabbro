@@ -378,4 +378,26 @@ theorem memSafe_erfuellbar : ∃ img tr, MemSafe tr img ∧
   · have h2 : witTrace.access witImg 2 = some ⟨0, word (2 ^ 32), false, 0, false, false⟩ := rfl
     rw [h2, wit_word32]
 
+/-- A glitch, then the load of the first word with no allocation anywhere in the trace. -/
+def glitchLoadTrace : STrace :=
+  [(witState 0, .glitch 0 .rax 1), (witState 1, .exec 0 1)]
+
+/-- Without row 29 a glitch can set the base register, and the following load is not memory-safe:
+    the access clause of `MemSafe` requires an allocation covering it, and the trace allocates
+    nothing (`op` is `none` at every index: a glitch and an unannotated load). -/
+theorem not_memSafe_glitchLoad : ¬ MemSafe glitchLoadTrace witImg := by
+  intro hM
+  have hacc : glitchLoadTrace.access witImg 1 = some ⟨0, word (2 ^ 32), false, 0, false, false⟩ := rfl
+  obtain ⟨c, base, size, label, halloc, -⟩ := hM.2.2.2.2.2.1 1 _ hacc
+  obtain ⟨k, p, ly, hop⟩ := halloc
+  have hopnone : ∀ c, glitchLoadTrace.op witImg c = none := by
+    intro c
+    by_cases hc : c < 2
+    · interval_cases c <;> rfl
+    · have hnone : glitchLoadTrace[c]? = none :=
+        List.getElem?_eq_none (by simp only [glitchLoadTrace, List.length_cons, List.length_nil]; omega)
+      simp only [STrace.op, hnone]
+  rw [hopnone c] at hop
+  cases hop
+
 end Gabbro.Core.S
