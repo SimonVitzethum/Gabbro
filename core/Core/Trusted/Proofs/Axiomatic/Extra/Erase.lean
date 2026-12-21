@@ -144,7 +144,7 @@ theorem xEr_noHb2 : ∀ a b, Hb xEr a b → a = 3 → False := by
 theorem xEr_temporal : Temporal xEr := by
   refine ⟨fun i ev c h hi hu => ?_, fun i c key dest hi => ?_,
     fun i c key nl v purpose algo dur nf hi => ?_, fun f g base gen hf _ => (xEr_noEnds f base gen hf).elim,
-    fun a b base s1 s2 gen o1 o2 l1 l2 k1 k2 p1 p2 ha hb => ?_, fun i l w hh e hi _ => ?_, fun i l hi => ?_, fun i hh e v hi => ?_⟩
+    fun a b base s1 s2 gen o1 o2 l1 l2 k1 k2 p1 p2 ha hb => ?_, fun i l w hh e hi _ => ?_, fun i l hi => ?_, ⟨fun i hh e v hi => ?_, fun i hh e v w hi _ => ?_⟩⟩
   · rcases xEr_cases i _ hi with ⟨_, rfl⟩ | ⟨_, rfl⟩ | ⟨_, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
     · exact (hu : False).elim
     · exact (hu : False).elim
@@ -169,6 +169,7 @@ theorem xEr_temporal : Temporal xEr := by
         all_goals cases heq
       all_goals cases heq
 
+  · rcases xEr_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
   · rcases xEr_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
   · rcases xEr_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
   · rcases xEr_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq

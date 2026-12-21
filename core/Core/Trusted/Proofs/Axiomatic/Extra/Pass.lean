@@ -102,7 +102,7 @@ theorem xGr_spatial : Spatial xGr := by
 
 /-- The grant run is temporally safe: it uses no handle, ends no cell and creates one. -/
 theorem xGr_temporal : Temporal xGr := by
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ⟨?_, ?_⟩⟩
   · intro i ev c h hi hu
     rcases xGr_cases i _ hi with ⟨_, rfl⟩ | ⟨_, rfl⟩
     · exact (hu : False).elim
@@ -132,6 +132,8 @@ theorem xGr_temporal : Temporal xGr := by
   · intro i l hi
     rcases xGr_cases i _ hi with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
   · intro i h e v hi
+    rcases xGr_cases i _ hi with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
+  · intro i h e v w hi _
     rcases xGr_cases i _ hi with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
 
 /-- The grant run is disjoint and race free. -/
