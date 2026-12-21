@@ -143,6 +143,9 @@ theorem cell_fields_keeps {dom : Ctx → Domain} {run : Run} {base m l : Nat} {c
       | crash =>
         rw [apply_crash_cells, h1]
         exact ⟨_, rfl, ho, hl, hcov⟩
+      | crashWarm =>
+        rw [apply_crashWarm_cells, h1]
+        exact ⟨_, rfl, ho, hl, hcov⟩
       | restore snap =>
         have hr : run[m + d] = .restore snap :=
           Option.some.inj ((List.getElem?_eq_getElem hk).symm.trans hget)
@@ -174,7 +177,7 @@ theorem agree_erasure_cells {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run 
             some (.allocFresh c'' h.base size'' gen'' o'' l'' k'' p'' d''' ly'' shp content)) →
       (∃ z, ((readX dom dR run).Zeroes z e.loc ∨ (readX dom dR run).FreshAt z e.loc ∨
         ∃ v, (readX dom dR run).Faults z e.loc v ∧ v = 0) ∧ w < z ∧ z < i) ∨
-      ((∃ k, (readX dom dR run).event k = some .crash ∧ w < k ∧ k < i) ∧
+      ((∃ k, ((readX dom dR run).event k = some .crash ∨ (readX dom dR run).event k = some .crashWarm) ∧ w < k ∧ k < i) ∧
         ∀ b n, (readX dom dR run).durRegion = some (b, n) → ¬ (b ≤ e.loc ∧ e.loc < b + n)) := by
   intro i c d' shp he d hdi w h e a dur hew hwr hout hwi ⟨n, size, label, kind, purpose, hcr, hlab⟩ hnoalloc hnewest
   obtain ⟨u', c', size', gen', o', l', k', p', d'', ly', shp', hu'i, heu', hcov', hown', hlab', hnonew⟩ := hnewest
@@ -280,7 +283,7 @@ theorem agree_erasure_cells {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run 
     generalize run[k] = st
     intro hkout hgk
     rcases apply_written_keep _ st (fun snap hsnap => (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic) snap (hsnap ▸ List.mem_of_getElem? hgk)) hkin with h' | ⟨c0, b, sz, lb, kd, p, du, ly, ex, shp, hst, hkeep, hb1, hb2⟩ |
-        ⟨cz, e', hst, hz1, hz2⟩ | hst | ⟨hst, hnd⟩
+        ⟨cz, e', hst, hz1, hz2⟩ | ⟨l0, hst, hl0⟩ | ⟨hst, hnd⟩
     · exact absurd h' hkout
     · subst hst
       have hnk : ¬ (readX dom dR run).KeepsAt k := by
@@ -294,16 +297,27 @@ theorem agree_erasure_cells {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run 
         covers_of_erase hR hgk hz1 hz2⟩), by omega, by omega⟩
     · subst hst
       exact Or.inl ⟨k, Or.inr (Or.inr ⟨0, ev_of_run (dom := dom) (dR := dR) hgk, rfl⟩), by omega, by omega⟩
-    · subst hst
-      refine Or.inr ⟨⟨k, (crash_reading (dR := dR) (dom := dom)).mp hgk, by omega, by omega⟩, fun b n hd hin => ?_⟩
-      have hdr : ((State.empty dom dR).after (run.take k)).durRegion = some (b, n) :=
-        (empty_after_durRegion _ _ _ (fun snap hmem => not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic snap (List.mem_of_mem_take hmem))).trans hd
-      have hin' : ((State.empty dom dR).after (run.take k)).inDurable E.loc = true := by
-        unfold State.inDurable
-        rw [hdr]
-        exact decide_eq_true hin
-      rw [hin'] at hnd
-      cases hnd
+    · rcases hst with hst | hst
+      · subst hst
+        refine Or.inr ⟨⟨k, Or.inl ((crash_reading (dR := dR) (dom := dom)).mp hgk), by omega, by omega⟩, fun b n hd hin => ?_⟩
+        have hdr : ((State.empty dom dR).after (run.take k)).durRegion = some (b, n) :=
+          (empty_after_durRegion _ _ _ (fun snap hmem => not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic snap (List.mem_of_mem_take hmem))).trans hd
+        have hin' : ((State.empty dom dR).after (run.take k)).inDurable E.loc = true := by
+          unfold State.inDurable
+          rw [hdr]
+          exact decide_eq_true hin
+        rw [hin'] at hnd
+        cases hnd
+      · subst hst
+        refine Or.inr ⟨⟨k, Or.inr ((crashWarm_reading (dR := dR) (dom := dom)).mp hgk), by omega, by omega⟩, fun b n hd hin => ?_⟩
+        have hdr : ((State.empty dom dR).after (run.take k)).durRegion = some (b, n) :=
+          (empty_after_durRegion _ _ _ (fun snap hmem => not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic snap (List.mem_of_mem_take hmem))).trans hd
+        have hin' : ((State.empty dom dR).after (run.take k)).inDurable E.loc = true := by
+          unfold State.inDurable
+          rw [hdr]
+          exact decide_eq_true hin
+        rw [hin'] at hnd
+        cases hnd
   | _ => cases hs
 
 /-- When a context of the reading of a run of A leaves a domain, its secrets are erased as B demands. -/
