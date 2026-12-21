@@ -81,12 +81,12 @@ theorem freshFree_append_crashWarm {dom : Ctx → Domain} {dur : Option (Nat × 
           exact ⟨fun h => h1 h, fun h => h2 h, fun d h => h3 d h⟩⟩
       · simp only [readStep, Option.some.injEq, reduceCtorEq] at heq
 
-local macro "fresh_other" ih1:ident ih2:ident herase:ident hevlen:ident hpt:ident hmsr:ident : tactic =>
+local macro "fresh_other" : tactic =>
   `(tactic|
-    rw [freshIn_append $herase, pending_append]
+    rw [freshIn_append herase, pending_append]
     constructor
-    · simp only [Step.apply, State.charge, $ih1, readStep, Execution.Updates, Execution.WritesAt,
-        Execution.Zeroes, Execution.FreshAt, Execution.ResetsAt, Execution.Faults, $hevlen,
+    · simp only [Step.apply, State.charge, ih1, readStep, Execution.Updates, Execution.WritesAt,
+        Execution.Zeroes, Execution.FreshAt, Execution.ResetsAt, Execution.Faults, hevlen,
         reduceCtorEq, and_true, true_and, or_false]
       constructor
       · intro hold
@@ -127,10 +127,10 @@ local macro "fresh_other" ih1:ident ih2:ident herase:ident hevlen:ident hpt:iden
           shp', content', heq, -, -, -⟩)
         · exact holdF
         · cases heq
-    · simp only [Step.apply, PendingAt, readStep, $hevlen, reduceCtorEq, $hpt]
+    · simp only [Step.apply, PendingAt, readStep, hevlen, reduceCtorEq, hpt]
       constructor
       · intro h
-        obtain ⟨w', hw', hdev, hclearx⟩ := $ih2.mp h
+        obtain ⟨w', hw', hdev, hclearx⟩ := ih2.mp h
         refine Or.inl ⟨⟨w', by omega, ?_, ?_⟩, ?_, ?_, ?_⟩
         · obtain ⟨hh', ee', hev', hw3, hl3⟩ := hdev
           exact ⟨hh', ee', hev', hw3, hl3⟩
@@ -141,7 +141,7 @@ local macro "fresh_other" ih1:ident ih2:ident herase:ident hevlen:ident hpt:iden
         · intro h; cases h
         · intro d h; cases h
       · rintro (⟨⟨w', hw', ⟨hh', ee', hev', hw3, hl3⟩, hclearx⟩, -, -, -⟩ | ⟨hh', ee', heq, -, -⟩)
-        · exact $ih2.mpr ⟨w', by omega, ⟨hh', ee', hev', hw3, hl3⟩,
+        · exact ih2.mpr ⟨w', by omega, ⟨hh', ee', hev', hw3, hl3⟩,
             fun k hk1 hk2 => by
               obtain ⟨h1, h2, h3⟩ := hclearx k hk1 (by omega)
               exact ⟨fun h => h1 h, fun h => h2 h, fun d h => h3 d h⟩⟩
@@ -185,7 +185,7 @@ theorem freshFree_append_other {dom : Ctx → Domain} {dur : Option (Nat × Nat)
       some (readStep ((State.empty dom dur).after run) (readRun (State.empty dom dur) [] run) r)
     rw [List.getElem?_append_right (Nat.le_refl _)]
     simp only [Nat.sub_self, List.getElem?_singleton, if_true]
-  cases r <;> fresh_other ih1 ih2 herase hevlen hpt hmsr
+  cases r <;> fresh_other
 
 /-- Fresh content and pending device writes agree on A and on the reading, by induction on the
     run from the empty start. -/
