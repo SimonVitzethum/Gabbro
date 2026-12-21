@@ -407,7 +407,10 @@ public import Core.Trusted.Proofs.Axiomatic.Extra.New.WitJoin
 public import Core.Trusted.Proofs.Axiomatic.Extra.New.WitPreempt
 public import Core.Trusted.Proofs.Axiomatic.Extra.New.WitRead
 public import Core.Trusted.Proofs.Axiomatic.Extra.New.BuiltIn
+public import Core.Trusted.Proofs.Axiomatic.Extra.New.PreemptSilent
 public import Core.Trusted.Proofs.Axiomatic.Extra.New.WitRf
+public import Core.Trusted.Proofs.Axiomatic.Extra.New.WitEx
+public import Core.Trusted.Proofs.Axiomatic.Extra.New.WitCrash
 public import Core.Trusted.Proofs.Platform.Hardware
 public import Core.Trusted.Proofs.Platform.S.Contract
 public import Core.Trusted.Proofs.Platform.S.Contract2

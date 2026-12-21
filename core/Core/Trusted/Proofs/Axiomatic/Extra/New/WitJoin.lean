@@ -210,10 +210,14 @@ theorem indepJoin : (∀ j, j < 19 → (GuaranteeList xJoin (some 0) (fun _ => n
     FaithfulB xJoin ∧ LockFifo xJoin ∧ PreemptSilent xJoin (fun _ => false) ∧ ¬ JoinEnded xJoin := by
   refine ⟨xJoin_guarantees, ?_, xJoin_faithfulLockSilent.1, xJoin_faithfulLockSilent.2.1,
     xJoin_faithfulLockSilent.2.2, fun h => ?_⟩
-  · exact extra_of_neutral (storesWithinLabel_of rfl) (clausesKept_of rfl) (sharesConfined_of rfl)
-      (typed_of rfl) (askOnce_of rfl) (spawnOnce_of rfl rfl rfl) (lockRanked_of rfl)
-      (erasesOrdered_of rfl rfl rfl rfl) (crashScoped_noCrash rfl) (switchesDeclared_of rfl)
-      (fun cl => outsideCleared_of rfl rfl cl)
+  · intro j hj
+    interval_cases j <;> first
+      | exact memoryWithin_none _ | exact storesWithinLabel_of rfl | exact clausesKept_of rfl
+      | exact outsideCleared_of rfl rfl _ | exact sharesConfined_of rfl | exact holdWithin_none _
+      | exact releasesDeclared_all _ | exact typed_of rfl | exact protocolsKept_none _
+      | exact reachKept_none _ _ | exact askOnce_of rfl | exact spawnOnce_of rfl rfl rfl
+      | exact lockRanked_of rfl | exact erasesOrdered_of rfl rfl rfl rfl | exact crashScoped_noCrash rfl
+      | exact switchesDeclared_of rfl
   · obtain ⟨e, shp, he, _, _⟩ := h 0 0 1 rfl
     rcases he with he | ⟨c₀, hs, shp, he⟩ <;>
       (obtain ⟨_, heq⟩ := xJoin_cases _ _ he; cases heq)
@@ -342,10 +346,14 @@ theorem indepLock : (∀ j, j < 19 → (GuaranteeList xLock (some 0) (fun _ => n
     FaithfulB xLock ∧ JoinEnded xLock ∧ PreemptSilent xLock (fun _ => false) ∧ ¬ LockFifo xLock := by
   refine ⟨xLock_guarantees, ?_, xLock_faithfulJoinSilent.1, xLock_faithfulJoinSilent.2.1,
     xLock_faithfulJoinSilent.2.2, fun h => ?_⟩
-  · exact extra_of_neutral (storesWithinLabel_of rfl) (clausesKept_of rfl) (sharesConfined_of rfl)
-      (typed_of rfl) (askOnce_of rfl) (spawnOnce_of rfl rfl rfl) (lockRanked_of rfl)
-      (erasesOrdered_of rfl rfl rfl rfl) (crashScoped_noCrash rfl) (switchesDeclared_of rfl)
-      (fun cl => outsideCleared_of rfl rfl cl)
+  · intro j hj
+    interval_cases j <;> first
+      | exact memoryWithin_none _ | exact storesWithinLabel_of rfl | exact clausesKept_of rfl
+      | exact outsideCleared_of rfl rfl _ | exact sharesConfined_of rfl | exact holdWithin_none _
+      | exact releasesDeclared_all _ | exact typed_of rfl | exact protocolsKept_none _
+      | exact reachKept_none _ _ | exact askOnce_of rfl | exact spawnOnce_of rfl rfl rfl
+      | exact lockRanked_of rfl | exact erasesOrdered_of rfl rfl rfl rfl | exact crashScoped_noCrash rfl
+      | exact switchesDeclared_of rfl
   · obtain ⟨w, hw, _, _⟩ := h.2.2.1 0 0 0 1 rfl
     obtain ⟨_, heq⟩ := xLock_cases _ _ hw
     cases heq

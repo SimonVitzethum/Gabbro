@@ -9,13 +9,16 @@ public import Core.Trusted.Proofs.Axiomatic.Extra.New.WitJoin
 public import Core.Trusted.Proofs.Axiomatic.Extra.New.WitPreempt
 public import Core.Trusted.Proofs.Axiomatic.Extra.New.WitRead
 public import Core.Trusted.Proofs.Axiomatic.Extra.New.BuiltIn
+public import Core.Trusted.Proofs.Axiomatic.Extra.New.PreemptSilent
 public import Core.Trusted.Proofs.Axiomatic.Extra.New.WitRf
+public import Core.Trusted.Proofs.Axiomatic.Extra.New.WitEx
+public import Core.Trusted.Proofs.Axiomatic.Extra.New.WitCrash
 import Mathlib.Tactic.IntervalCases
 
 /-
-  The legs of B are independent: for each of the thirty-five legs the goal lists over B, an execution breaks it
+  The legs of B are independent: for each of the thirty-nine legs the goal lists over B, an execution breaks it
   and keeps every other. The nineteen guarantees are broken by the executions of `guaranteesIndependent`, which
-  keep every leg beyond them under the neutral declarations; the sixteen further legs by their own executions.
+  keep every leg beyond them under the neutral declarations; the twenty further legs by their own executions.
 -/
 
 @[expose] public section
@@ -30,16 +33,16 @@ theorem indep_of_core {x : Execution} {d : Option Nat} {b : Nat → Option Nat} 
     (hk : k < 19)
     (hc : (∀ j, j < guaranteeCount → j ≠ k → (GuaranteeList x d b r (fun _ => false) true)[j]!) ∧
       ¬ (GuaranteeList x d b r (fun _ => false) true)[k]!)
-    (he : ∀ j, j < 16 → (bExtraList x (BParams.neutral d b r)).getD j True) :
+    (he : ∀ j, j < 20 → (bExtraList x (BParams.neutral d b r)).getD j True) :
     (∀ j, j < bLegCount → j ≠ k → (bFullList x (BParams.neutral d b r)).getD j True) ∧
       ¬ (bFullList x (BParams.neutral d b r)).getD k True := by
   refine ⟨bFull_of hc.1 (fun j hj _ => he j hj), fun h => ?_⟩
   interval_cases k <;> exact hc.2 h
 
-/-- The thirty-five legs of B are independent. -/
+/-- The thirty-nine legs of B are independent. -/
 theorem bLegsIndependent : BLegsIndependent := by
   intro k hk
-  have hk' : k < 35 := hk
+  have hk' : k < 39 := hk
   interval_cases k
   · exact ⟨xWfBad, BParams.neutral (some 0) (fun _ => some 0) (fun _ => true), indep_of_core (by omega) wellFormed_independent_core extra_xWfBad⟩
   · exact ⟨xSpatial, BParams.neutral (some 0) (fun _ => some 8) (fun _ => true), indep_of_core (by omega) spatial_independent_core extra_xSpatial⟩
@@ -57,9 +60,9 @@ theorem bLegsIndependent : BLegsIndependent := by
   · exact ⟨xErase, BParams.neutral (some 0) (fun _ => some 8) (fun _ => true), indep_of_core (by omega) erasure_independent_core extra_xErase⟩
   · exact ⟨xBudget, BParams.neutral (some 0) (fun _ => some 0) (fun _ => true), indep_of_core (by omega) budgetsMet_independent_core extra_xBudget⟩
   · exact ⟨xReq, BParams.neutral (some 0) (fun _ => some 8) (fun _ => true), indep_of_core (by omega) required_independent_core extra_xReq⟩
-  · exact ⟨occursX, BParams.neutral (some 0) (fun _ => none) (fun _ => false), indep_of_core (by omega) crashConsistent_independent_core extra_occursX⟩
-  · exact ⟨xEx, BParams.neutral (some 0) (fun _ => some 8) (fun _ => true), indep_of_core (by omega) lockExclusive_independent_core extra_xEx⟩
-  · exact ⟨xRf, BParams.neutral (some 0) (fun _ => some 0) (fun _ => true), indep_of_core (by omega) readsFrom_independent_core extra_xRf⟩
+  · exact ⟨xCrashOnly, BParams.neutral (some 0) (fun _ => none) (fun _ => false), indep_of_core (by omega) xCrashOnly_independent_core extra_xCrashOnly⟩
+  · exact ⟨xEx2, BParams.neutral (some 0) (fun _ => some 8) (fun _ => true), indep_of_core (by omega) xEx2_independent_core extra_xEx2⟩
+  · exact ⟨xRf2, BParams.neutral (some 0) (fun _ => some 0) (fun _ => true), indep_of_core (by omega) xRf2_independent_core extra_xRf2⟩
   · exact ⟨xCell 0 0 (fun _ => some (0, 1)), PMem, indepMem⟩
   · exact ⟨xCell 0 1 (fun _ => some (0, 1)), PLabel, indepLabel⟩
   · exact ⟨xClause, PClause, indepClause⟩
@@ -76,5 +79,25 @@ theorem bLegsIndependent : BLegsIndependent := by
   · exact ⟨xEr, PEr, indepEr⟩
   · exact ⟨xCr, PCr, indepCr⟩
   · exact ⟨xSwitch, PSwitch, indepSwitch⟩
+  · exact ⟨xRead, PRead, bFull_of (fun j hj _ => indepFaithful.1 j hj) (fun j hj hne => by
+      interval_cases j <;> first
+        | exact indepFaithful.2.1 _ (by omega) | exact indepFaithful.2.2.1
+        | exact indepFaithful.2.2.2.1 | exact indepFaithful.2.2.2.2.1 | exact absurd rfl hne),
+      fun h => indepFaithful.2.2.2.2.2 h⟩
+  · exact ⟨xJoin, PJoin, bFull_of (fun j hj _ => indepJoin.1 j hj) (fun j hj hne => by
+      interval_cases j <;> first
+        | exact indepJoin.2.1 _ (by omega) | exact indepJoin.2.2.1
+        | exact indepJoin.2.2.2.1 | exact indepJoin.2.2.2.2.1 | exact absurd rfl hne),
+      fun h => indepJoin.2.2.2.2.2 h⟩
+  · exact ⟨xLock, PLock, bFull_of (fun j hj _ => indepLock.1 j hj) (fun j hj hne => by
+      interval_cases j <;> first
+        | exact indepLock.2.1 _ (by omega) | exact indepLock.2.2.1
+        | exact indepLock.2.2.2.1 | exact indepLock.2.2.2.2.1 | exact absurd rfl hne),
+      fun h => indepLock.2.2.2.2.2 h⟩
+  · exact ⟨xPre, PPre, bFull_of (fun j hj _ => indepPreempt.1 j hj) (fun j hj hne => by
+      interval_cases j <;> first
+        | exact indepPreempt.2.1 _ (by omega) | exact indepPreempt.2.2.1
+        | exact indepPreempt.2.2.2.1 | exact indepPreempt.2.2.2.2.1 | exact absurd rfl hne),
+      fun h => indepPreempt.2.2.2.2.2 h⟩
 
 end Gabbro.Core.Axiomatic

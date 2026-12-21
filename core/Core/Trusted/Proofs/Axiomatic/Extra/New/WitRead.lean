@@ -325,10 +325,14 @@ theorem indepFaithful : (∀ j, j < 19 → (GuaranteeList xRead (some 0) (fun _ 
     JoinEnded xRead ∧ LockFifo xRead ∧ PreemptSilent xRead (fun _ => false) ∧ ¬ FaithfulB xRead := by
   refine ⟨xRead_guarantees, ?_, xRead_joinFifoSilent.1, xRead_joinFifoSilent.2.1,
     xRead_joinFifoSilent.2.2, fun h => ?_⟩
-  · exact extra_of_neutral (storesWithinLabel_of rfl) (clausesKept_of rfl) (sharesConfined_of rfl)
-      (typed_of rfl) (askOnce_of rfl) (spawnOnce_of rfl rfl rfl) (lockRanked_of rfl)
-      (erasesOrdered_of rfl rfl rfl rfl) (crashScoped_noCrash rfl) (switchesDeclared_of rfl)
-      (fun cl => outsideCleared_of rfl rfl cl)
+  · intro j hj
+    interval_cases j <;> first
+      | exact memoryWithin_none _ | exact storesWithinLabel_of rfl | exact clausesKept_of rfl
+      | exact outsideCleared_of rfl rfl _ | exact sharesConfined_of rfl | exact holdWithin_none _
+      | exact releasesDeclared_all _ | exact typed_of rfl | exact protocolsKept_none _
+      | exact reachKept_none _ _ | exact askOnce_of rfl | exact spawnOnce_of rfl rfl rfl
+      | exact lockRanked_of rfl | exact erasesOrdered_of rfl rfl rfl rfl | exact crashScoped_noCrash rfl
+      | exact switchesDeclared_of rfl
   · have h1 := (h.1 1 hR eR none 0 rfl (by decide) rfl).1
     have hseed : xRead.seedVal eR.loc = 0 := rfl
     rw [hseed] at h1

@@ -5,6 +5,7 @@ public import Core.Trusted.Proofs.Axiomatic.Occurs.OccursShare
 public import Core.Trusted.Proofs.Axiomatic.Extra.CrashChecks
 import Init.Omega
 import Mathlib.Tactic.IntervalCases
+public import Core.Trusted.Proofs.Axiomatic.Extra.New.PreemptSilent
 public import Core.Trusted.Proofs.Axiomatic.Extra.PassCore
 
 /- Two legs of B beyond the nineteen guarantees, each broken by a run that creates one cell and passes it on, keeping every other leg: a share by a context that does
@@ -278,7 +279,7 @@ theorem xGr_guarantees {o : Gabbro.Core.Ref.Ctx → Bool} : ∀ j, j < guarantee
 /-- A share by a context that does not hold the handle. -/
 def PShareBad : BParams := BParams.neutral (some 0) (fun _ => some 0) (fun _ => true)
 
-theorem extraShareBad : ∀ j, j < 16 → j + 19 ≠ 23 → (bExtraList xShB PShareBad).getD j True := by
+theorem extraShareBad : ∀ j, j < 20 → j + 19 ≠ 23 → (bExtraList xShB PShareBad).getD j True := by
   intro j hj hne
   interval_cases j <;> first
     | exact memoryWithin_none _ | exact storesWithinLabel_of rfl | exact clausesKept_of rfl
@@ -286,7 +287,8 @@ theorem extraShareBad : ∀ j, j < 16 → j + 19 ≠ 23 → (bExtraList xShB PSh
     | exact releasesDeclared_all _ | exact typed_of rfl | exact protocolsKept_none _
     | exact reachKept_none _ _ | exact askOnce_of rfl | exact spawnOnce_of rfl rfl rfl
     | exact lockRanked_of rfl | exact erasesOrdered_of rfl rfl rfl rfl | exact crashScoped_noCrash rfl
-    | exact switchesDeclared_of rfl | exact (hne rfl).elim
+    | exact switchesDeclared_of rfl | exact faithfulB_of rfl | exact joinEnded_of rfl
+    | exact lockFifo_of rfl | exact preemptSilent_of_noPreempt xShB_wf rfl | exact (hne rfl).elim
 
 theorem indepShareBad : (∀ j, j < bLegCount → j ≠ 23 → (bFullList xShB PShareBad).getD j True) ∧
     ¬ (bFullList xShB PShareBad).getD 23 True := by
@@ -299,7 +301,7 @@ theorem indepShareBad : (∀ j, j < bLegCount → j ≠ 23 → (bFullList xShB P
 /-- A grant of a cell of label one to an outside party of clearance zero. -/
 def PGrant : BParams := { BParams.neutral (some 0) (fun _ => some 0) (fun _ => true) with outside := fun c => decide (c = 3), clearance := fun _ => 0 }
 
-theorem extraGrant : ∀ j, j < 16 → j + 19 ≠ 22 → (bExtraList xGr PGrant).getD j True := by
+theorem extraGrant : ∀ j, j < 20 → j + 19 ≠ 22 → (bExtraList xGr PGrant).getD j True := by
   intro j hj hne
   interval_cases j <;> first
     | exact memoryWithin_none _ | exact storesWithinLabel_of rfl | exact clausesKept_of rfl
@@ -307,7 +309,8 @@ theorem extraGrant : ∀ j, j < 16 → j + 19 ≠ 22 → (bExtraList xGr PGrant)
     | exact releasesDeclared_all _ | exact typed_of rfl | exact protocolsKept_none _
     | exact reachKept_none _ _ | exact askOnce_of rfl | exact spawnOnce_of rfl rfl rfl
     | exact lockRanked_of rfl | exact erasesOrdered_of rfl rfl rfl rfl | exact crashScoped_noCrash rfl
-    | exact switchesDeclared_of rfl | exact (hne rfl).elim
+    | exact switchesDeclared_of rfl | exact faithfulB_of rfl | exact joinEnded_of rfl
+    | exact lockFifo_of rfl | exact preemptSilent_of_noPreempt xGr_wf rfl | exact (hne rfl).elim
 
 theorem indepGrant : (∀ j, j < bLegCount → j ≠ 22 → (bFullList xGr PGrant).getD j True) ∧
     ¬ (bFullList xGr PGrant).getD 22 True := by
