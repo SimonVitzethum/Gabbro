@@ -122,8 +122,11 @@ theorem timelineBefore_ofList_append_left {E E' : List Ev} {dom : Ctx → Nat}
   intro j hj
   rw [List.mem_range] at hj
   cases hEv : (E ++ E')[j]? with
-  | none => simp only [Execution.ofList, hEv, List.getElem?_append_left (show j < E.length by omega)]
-  | some e => simp only [Execution.ofList, hEv, List.getElem?_append_left (show j < E.length by omega)]
+  | none =>
+    have hEj : E[j]? = none := by
+      rw [← List.getElem?_append_left (show j < E.length by omega)]; exact hEv
+    simp only [Execution.ofList, hEv, hEj]
+  | some e => simp only [Execution.ofList, hEv, ← List.getElem?_append_left (show j < E.length by omega)]
 
 /-- The wall time of a prefix index is the prefix's wall time: appended answers have no tick. -/
 theorem wallAt_ofList_append_recv {E E' : List Ev} {dom : Ctx → Nat}
