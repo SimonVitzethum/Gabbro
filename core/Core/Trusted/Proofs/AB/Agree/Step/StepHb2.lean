@@ -189,8 +189,8 @@ theorem agree_raceFree {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run
       · by_cases hji : StepHb run j i
         · exact Or.inr (stepHb_read hR hji)
         · exfalso
-          refine hR.guar.raceFree.1 i j (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨c'', v'', e', val, c1, v1, E1, a1', d1', by rw [List.getElem?_eq_getElem hilen, hri], hrj,
-            hl1.symm.trans hloc, hms.1, hij, hji⟩))))))))))))))
+          refine hR.guar.raceFree.1 i j (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨c'', v'', e', val, c1, v1, E1, a1', d1', by rw [List.getElem?_eq_getElem hilen, hri], hrj,
+            hl1.symm.trans hloc, hms.1, hij, hji⟩)))))))))))))))
     | _ =>
       rw [hri] at hstep
       simp only [readStep] at hstep
