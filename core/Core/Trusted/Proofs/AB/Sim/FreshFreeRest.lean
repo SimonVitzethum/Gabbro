@@ -625,7 +625,9 @@ theorem freshFree_iff {dom : Ctx → Domain} {dur : Option (Nat × Nat)} {domB :
                ⟨cc, hh2, hev', -⟩) | hF | hR | ⟨v, hfv⟩
             · exact absurd (hevlen.symm.trans hev') (by simp only [readStep, Option.some.injEq, reduceCtorEq, not_false_eq_true])
             · exact absurd (hevlen.symm.trans hev') (by simp only [readStep, Option.some.injEq, reduceCtorEq, not_false_eq_true])
-            · exact hmsr
+            · first
+              | exact hmsr
+              | exact absurd (hevlen.symm.trans hev') (by simp only [readStep, Option.some.injEq, reduceCtorEq, not_false_eq_true])
             · exact absurd (hevlen.symm.trans hev') (by simp only [readStep, Option.some.injEq, reduceCtorEq, not_false_eq_true])
             · exact absurd (hevlen.symm.trans hev') (by simp only [readStep, Option.some.injEq, reduceCtorEq, not_false_eq_true])
             · obtain ⟨c', base', size', gen', owner', label', kind', purpose', d', ly', shp', content', hev', -, -, -⟩ := hF
