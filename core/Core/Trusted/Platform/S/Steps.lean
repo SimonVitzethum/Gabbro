@@ -130,6 +130,20 @@ inductive SEv where
   /-- A signal ends the blocking call of thread `k` with the error answer `-EINTR`
     (`SStep.intr`): the environment's step, no host answer. -/
   | intr (k : Nat)
+  /-- Firmware or privileged software flips a row field `k` to `v` mid-run (row 29,
+    `stableHw`): the flip is visible as a step and `MemSafe` refuses it; only hardware without
+    the row (`SHw.stableHw = false`) takes it, and every accepted text selects the row. -/
+  | hwFlip (k v : Nat)
+  /-- The host forks (clones) a snapshot of the whole state (row 27, `noRestore`): both
+    branches run on with the same key bookkeeping, so each may use a key and nonce again. The
+    step itself changes no state (the current branch runs on); only hardware without the row
+    takes it, and `CryptoHygiene` forbids it as it forbids a restore. -/
+  | fork
+  /-- A processor fault sets register `r` of thread `k` to `v`, the instruction pointer to
+    `npc < 2 ^ 64` and the flags to `fl` (a glitch skipping instructions): only hardware that
+    faults compute or flips fields mid-run (`cpuFaults = true ∨ stableHw = false`) takes it,
+    as `glitch`. -/
+  | glitchPc (k : Nat) (r : GReg) (v npc : Nat) (fl : Flags)
 
 /-- The thread after a row of the target table: `rcx`, `r11` and the flags as `u` gives them, `d` holds `v`. -/
 def Thread.afterRow (t : Thread) (u : Nat × Nat × Flags) (d : GReg) (v : Nat) : Thread :=

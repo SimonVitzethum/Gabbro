@@ -204,6 +204,7 @@ def Ev.renamed (θ : Nat → Nat) : Ev → Ev
   | .fault l v => .fault (addrRenamed θ l) v
   | .writeBack l => .writeBack (addrRenamed θ l)
   | .glitch c pc r v h => .glitch c pc r v (h.renamed θ)
+  | .glitchPc c pc r v h npc => .glitchPc c pc r v (h.renamed θ) npc
   | .preempt c c' hs shp => .preempt c c' (hs.map (Handle.renamed θ)) shp
   | e => e
 

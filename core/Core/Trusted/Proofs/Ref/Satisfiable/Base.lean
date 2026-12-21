@@ -232,6 +232,7 @@ theorem typedRun_of_memorySafe {dom : Ctx → Domain} {run : Run}
   | undRegRead c r v => exact (hm : False).elim
   | aliasPage virt phys size => exact (hm : False).elim
   | physObsCF c pc nxt => exact (hm : False).elim
+  | hwFlip _ _ => exact (hm : False).elim
   | _ => exact True.intro
 
 /-- The step switches domain. -/

@@ -12,7 +12,7 @@ open Gabbro.Core.Ref
 /-- An execution with no wrap step at all satisfies the wrap-read conjuncts of `CryptoHygiene`. -/
 theorem CryptoHygiene.wrapClauses_of_noWrap {x : Execution}
     (h : ∀ i c key dest, x.event i ≠ some (.wrap c key dest))
-    (h2 : ∀ i, x.event i ≠ some .restore) :
+    (h2 : ∀ i, x.event i ≠ some .restore) (h3 : ∀ i, x.event i ≠ some .fork) :
     (∀ i c key dest j h' e a d, x.event i = some (.wrap c key dest) → x.event j = some (.access h' e a d) →
       i < j → e.loc = dest → e.kind ≠ .write →
       ∃ k, x.ConvergesAt k dest ∧ i < k ∧ k < j) ∧
@@ -20,19 +20,22 @@ theorem CryptoHygiene.wrapClauses_of_noWrap {x : Execution}
       x.event j = some (.ctEq c' a b dur fa fb) → i < j →
       ((a.base = dest ∧ b.base ≠ dest) ∨ (b.base = dest ∧ a.base ≠ dest)) →
       ∃ k, x.ConvergesAt k dest ∧ i < k ∧ k < j) ∧
-    (∀ i c key dest j c' hh, x.event i = some (.wrap c key dest) → x.event j = some (.persist c' hh) →
+    ((∀ i c key dest j c' hh, x.event i = some (.wrap c key dest) → x.event j = some (.persist c' hh) →
       i < j → hh.base = dest →
-      ∃ k, x.ConvergesAt k dest ∧ i < k ∧ k < j) ∧
-    (∀ i, x.event i = some .restore → False) := by
+      ∃ k, x.ConvergesAt k dest ∧ i < k ∧ k < j) ∧ (∀ i, x.event i = some .restore → False)) ∧
+    (∀ i, x.event i = some .fork → False) := by
   refine ⟨?_, ?_, ?_, ?_⟩
   · intro i c key dest j _ _ _ _ hi
     exact absurd hi (h i c key dest)
   · intro i c key dest j _ _ _ _ _ _ hi
     exact absurd hi (h i c key dest)
-  · intro i c key dest j _ _ hi
-    exact absurd hi (h i c key dest)
+  · refine ⟨?_, ?_⟩
+    · intro i c key dest j _ _ hi
+      exact absurd hi (h i c key dest)
+    · intro i hi
+      exact absurd hi (h2 i)
   · intro i hi
-    exact absurd hi (h2 i)
+    exact absurd hi (h3 i)
 
 /-- The handle of the key cell in the wrap execution below. -/
 def wrapKeyH : Handle := ⟨1, 0, true⟩
@@ -85,7 +88,7 @@ theorem wrapX_noLoses : ∀ c h l, ¬ wrapX.Loses c h l := by
     duties are vacuous. -/
 theorem cryptoErasure_erfuellbar :
     ∃ x : Execution, CryptoHygiene x ∧ ∀ outside : Ctx → Bool, Erasure x outside := by
-  refine ⟨wrapX, ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_⟩, ?_⟩
+  refine ⟨wrapX, ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩, ?_⟩
   · intro i h e a d hi
     rcases wrapX_cases i _ hi with ⟨_, h⟩ | ⟨_, h⟩ | ⟨_, h⟩ | ⟨_, h⟩ | ⟨_, h⟩ <;> cases h
   · intro i c key nonce purpose algo dd nf hi
@@ -119,6 +122,8 @@ theorem cryptoErasure_erfuellbar :
       omega
     · intro i hi
       rcases wrapX_cases i _ hi with ⟨_, h⟩ | ⟨_, h⟩ | ⟨_, h⟩ | ⟨_, h⟩ | ⟨_, h⟩ <;> cases h
+  · intro i hi
+    rcases wrapX_cases i _ hi with ⟨_, h⟩ | ⟨_, h⟩ | ⟨_, h⟩ | ⟨_, h⟩ | ⟨_, h⟩ <;> cases h
   · intro outside
     refine ⟨?_, ?_⟩
     · intro i _ _ _ hi

@@ -36,13 +36,13 @@ def visibleAfter (dur : Option (Nat × Nat)) (evs : List Ev) : Ev → Bool
   | .crypto _ key nonce _ _ _ _ =>
       sharedIn evs key.base || (match nonce with | some (l, _) => sharedIn evs l | none => false)
   | .tick _ _ rd => rd
-  | .clause .. | .glitch .. | .touch .. | .spec .. => false
+  | .clause .. | .glitch .. | .glitchPc .. | .touch .. | .spec .. => false
   | _ => true
 /-- The event is the environment's: answer, fault, crash, transient run, noise, write-back,
     device drain or outside party. -/
 def Ev.ofEnv (outside : Ctx → Bool) : Ev → Bool
   | .recv .. | .fault .. | .crash | .crashWarm | .spec .. => true
-  | .noise .. | .writeBack .. | .drainDev .. | .glitch .. => true
+  | .noise .. | .writeBack .. | .drainDev .. | .glitch .. | .glitchPc .. => true
   | e => outside e.ctx
 /-- Shown after `evs`, as in A (transient runs hidden here; `implB` shows them as probes). -/
 def Ev.shown (outside : Ctx → Bool) (dur : Option (Nat × Nat)) (evs : List Ev) : Ev → Bool
@@ -99,7 +99,7 @@ def openInstr (outside : Ctx → Bool) (evs : List Ev) (c : Ctx) : Bool :=
     | .tick c' _ _ => if c' == c && !outside c then true else st
     | .crash => false
     | .crashWarm => false
-    | .recv .. | .spec .. | .glitch .. | .fault .. | .noise .. | .writeBack .. => st
+    | .recv .. | .spec .. | .glitch .. | .glitchPc .. | .fault .. | .noise .. | .writeBack .. => st
     | _ => if e.ctx == c && !e.ofEnv outside then true else st) false
 /-- The first events of `x`, read untimed, are `evs` read untimed. -/
 def Execution.StartsWithUntimed (x : Execution) (evs : List Ev) : Prop :=
@@ -132,7 +132,7 @@ def Ev.touchesAt (e : Ev) (a : Nat) : Bool :=
 def Ev.probeTouchesEv (p x : Ev) : Bool :=
   match p with
   | .spec c .. => match x with
-    | .recv d _ | .glitch d .. | .protect d _ _ | .switchDomain d _ shp | .endCtx d shp => d == c
+    | .recv d _ | .glitch d .. | .glitchPc d .. | .protect d _ _ | .switchDomain d _ shp | .endCtx d shp => d == c
     | .grant _ d _ _ _ | .share _ d _ _ | .spawn _ d _ => d == c
     | .access _ e .. => e.kind.writes
     | .alloc .. | .free .. | .erase .. | .persist .. | .quarantine .. | .revoke .. | .crypto ..
@@ -159,10 +159,10 @@ noncomputable def implB (code : Code) (E : Execution → Prop) (outside : Ctx �
     | some (e, _) => if e.ofEnv outside then none else some e.ctx
     | none => none
   visible l := match l with
-    | some (.fault .., _) | some (.glitch .., _) => false
+    | some (.fault .., _) | some (.glitch .., _) | some (.glitchPc .., _) => false
     | some (.preempt .., _) | some (.crash, _) | some (.crashWarm, _) => true
     | some (_, v) => v | none => false
-  error l := match l with | some (.fault .., _) | some (.glitch .., _) => true | _ => false
+  error l := match l with | some (.fault .., _) | some (.glitch .., _) | some (.glitchPc .., _) => true | _ => false
   probe l := match l with | some (.spec c .., _) => some c | _ => none
   midCan evs l c := match l with
     | some (.recv c' _, _) => c' == c && openInstr outside evs c &&
@@ -179,7 +179,7 @@ noncomputable def implB (code : Code) (E : Execution → Prop) (outside : Ctx �
   touches l a := match l with | some (e, _) => e.touchesAt a | none => false
   probeTouches e x := match e, x with
     | some (pe, _), some (xe, _) => pe.probeTouchesEv xe | _, _ => true
-  strikes l := match l with | some (.glitch c .., _) => some c | _ => none
+  strikes l := match l with | some (.glitch c .., _) => some c | some (.glitchPc c .., _) => some c | _ => none
   forces l := match l with | some (.preempt _ c' _ shp, _) => some c' | _ => none
   endsAll l := match l with | some (.crash, _) | some (.crashWarm, _) => true | _ => false
 end Gabbro.Core.Axiomatic

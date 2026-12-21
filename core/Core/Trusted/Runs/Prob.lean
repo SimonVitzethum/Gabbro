@@ -168,6 +168,7 @@ def viewOf (decl : Decl) (ch : Choice) : Option CEv :=
       | _ => .mark c (st.ctorIdx + 1)) v 0 0 0 rd)
   | some (.spec c _ _ _ _ sc _) => some (.spec c 0 0 0 0 sc 0)
   | some (.glitch c _ r v cap) => some (.glitch c 0 r v cap)
+  | some (.glitchPc c _ r v cap npc) => some (.glitchPc c 0 r v cap npc)
   | some (.env (.recv c m)) =>
     if decl.random m.qid ≠ [] ∨ (decl.privacy m.qid).isSome then some (.env (.recv c { m with payload := 0 }))
     else ch.1
@@ -210,6 +211,7 @@ def actOf : Option CEv → Option Ctx
 /-- A fault of a register without its address: context, register and contents. -/
 def glitchOf : Option CEv → Option (Ctx × Nat × Nat × Cap)
   | some (.glitch c _ r v cap) => some (c, r, v, cap)
+  | some (.glitchPc c _ r v cap _) => some (c, r, v, cap)
   | _ => none
 
 /-- The payload of an answer to a private question the step lets arrive, which the adversary chooses. -/
@@ -278,7 +280,7 @@ def firstAnswer (q : Nat) (h : List Choice) : Option Nat :=
 def ProgressEnabled (code : Code) (decl : Decl) (hw : Hw) (u : CSys) (c : Ctx) : Prop :=
   ∃ es u' st v d cell w rd t, ReachesBy (CStep code decl hw) u es u' ∧
     (∀ e ∈ es, e ≠ some (.env .crash) ∧ e ≠ some (.env .crashWarm) ∧ (∀ l v, e ≠ some (.env (.fault l v))) ∧
-      ∀ c' pc r v' cap, e ≠ some (.glitch c' pc r v' cap)) ∧
+      (∀ c' pc r v' cap, e ≠ some (.glitch c' pc r v' cap)) ∧ (∀ c' pc r v' cap npc, e ≠ some (.glitchPc c' pc r v' cap npc))) ∧
     CStep code decl hw u' (some (.act c (some st) v d cell w rd)) t ∧
       st.synchronizes (fun d => decl.outside d && !decl.device d) = true ∧ st.givesFresh u'.ref
 

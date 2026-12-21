@@ -313,10 +313,10 @@ theorem not_noDownFlow_freshSend {dom : Ctx → Domain} {via : Cap} {ev : Event}
   change (0 : Nat) = 2 ^ 64 at h2
   omega
 
-/-- Every kind of step of A except the six steps of rows 24–27, each of which breaks a
-    guarantee of A by design, is taken in a list of steps that keeps every guarantee of A: the
-    guarantees, as predicates on step lists, are consistent with each other and leave room for
-    every remaining kind of step. Their refuters are `not_memorySafe_undRead`,
+/-- Every kind of step of A except the steps of rows 24–27 and 29 (`hwFlip`, `fork`), each of
+    which breaks a guarantee of A by design, is taken in a list of steps that keeps every
+    guarantee of A: the guarantees, as predicates on step lists, are consistent with each other
+    and leave room for every remaining kind of step. Their refuters are `not_memorySafe_undRead`,
     `not_memorySafe_undWrite`, `not_memorySafe_undReg`, `not_memorySafe_copyOut`,
     `not_memorySafe_physObs` and `not_cryptoHygienic_restore` below. That the
     runs of A of accepted programs keep them is the goal, not this lemma. -/
@@ -327,7 +327,8 @@ theorem aBundle_erfuellbar (r : Step)
     (hr5 : ∀ snap : Snap, r ≠ .restore snap)
     (hr6 : ∀ (c r' v : Nat), r ≠ .undRegRead c r' v)
     (hr7 : ∀ (virt phys size : Nat), r ≠ .aliasPage virt phys size)
-    (hr8 : ∀ (c pc nxt : Nat), r ≠ .physObsCF c pc nxt) :
+    (hr8 : ∀ (c pc nxt : Nat), r ≠ .physObsCF c pc nxt)
+    (hr9 : ∀ (k v : Nat), r ≠ .hwFlip k v) (hr10 : ∀ snap : Snap, r ≠ .fork snap) :
     ∃ decl hw dom run, (∃ r' ∈ run, r'.ctorIdx = r.ctorIdx) ∧ ABundle decl hw (State.empty dom) run ∧
       hw.noUndeclaredAccess = true ∧ hw.residentPrivate = true ∧
       hw.noPhysicalObservation = true ∧ hw.noRestore = true := by
@@ -386,5 +387,8 @@ theorem aBundle_erfuellbar (r : Step)
   · exact absurd rfl (hr6 _ _ _)
   · exact absurd rfl (hr7 _ _ _)
   · exact absurd rfl (hr8 _ _ _)
+  · exact absurd rfl (hr9 _ _)
+  · exact absurd rfl (hr10 _)
+  · exact covers miscRun_erfuellbar (i := 19) rfl rfl rfl rfl rfl rfl
 
 end Gabbro.Core.Ref

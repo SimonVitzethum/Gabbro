@@ -276,9 +276,9 @@ inductive Step where
     /-- The wall clock jumps by `(c, d)` (row 28): only hardware deviating from the monotonic clause
       at the current timeline takes it; the reference state does not change. -/
   | clockJump (c d : Nat)
-    /-- A partial reset (FLR) of device context `d` (row 30): its cells' contents, handles and queued
-      writes are forgotten, its cached translations kept; it starts again at its entry, the rest
-      runs on. -/
+    /-- A partial reset (FLR) of any started context `d`, program or device (row 30): the cells it
+      created lose their contents, its handles and queued writes are forgotten, its cached
+      translations kept; its control returns to its entry, the rest runs on (as S's `Thread.reset`). -/
   | resetDev (d : Ctx)
     /-- An unzeroed allocation (row 31): as `alloc`, but the words take the free `content` and stay
       labelled top where read unwritten (`State.freshFree`). -/
@@ -311,3 +311,23 @@ inductive Step where
       state changes). Only hardware without row 26 (`Hw.noPhysicalObservation = false`) takes
       this step, at observer level zero. -/
   | physObsCF (c : Ctx) (pc next : Nat)
+    /-- Firmware or privileged software flips a row field mid-run (row 29, `stableHw`): field `k`
+      takes value `v` from now on, so a guard that read the field before reads it differently
+      after. The step itself changes no reference state (the flipped semantics is not modelled
+      in every guard); it is visible in the run, and the legs refuse it (`TypedRun`): only
+      hardware without row 29 (`Hw.stableHw = false`) takes it, and every accepted text selects
+      the row. -/
+  | hwFlip (k v : Nat)
+    /-- The host forks (clones) a snapshot of the running state (row 27, `noRestore`): both
+      branches run on from the snapshot with the same key and nonce bookkeeping, so each may
+      use `crypto(K, n)` again. The step itself changes no reference state (the current branch
+      runs on; the other branch is off this trace); only hardware without row 27
+      (`Hw.noRestore = false`) takes it, and the hygiene legs forbid it as they forbid a restore. -/
+  | fork (snap : Snap)
+    /-- The hardware changes register `r` of context `c` by itself at address `pc` and sets its
+      address to `npc` (a clock or voltage glitch skipping instructions, row 7's `cpuFaults`):
+      its number to `v` and its handle to `cap`, the value it leaves labelled as the register's
+      own. Only hardware that faults compute or flips fields mid-run takes it
+      (`cpuFaults = true ∨ stableHw = false`), as `glitch`; every accepted text selects rows 7
+      and 29, so no accepted run takes it. -/
+  | glitchPc (c : Ctx) (pc : Nat) (r : Reg) (v : Nat) (cap : Cap) (npc : Nat)

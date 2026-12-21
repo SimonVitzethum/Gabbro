@@ -253,6 +253,44 @@ theorem sstep_transport_glitch {img : SImage} {os : Os} {hw : SHw} {a b : SState
           | (cases hq : lastQuot _ <;> simp only [Option.getD] <;> first | rfl | exact hquot.symm)
           | exact hstale.symm.map _
 
+theorem sstep_transport_glitchPc {img : SImage} {os : Os} {hw : SHw} {a b : SState} {k : Nat} {t : Thread} {r : GReg} {v npc : Nat} {fl : Flags}
+    (hthr : a.threads = b.threads) (hmem : a.mem = b.mem) (hdur : a.durable = b.durable)
+    (hstart : a.starts = b.starts) (hquot : a.quot = b.quot) (hflush : a.flushing = b.flushing)
+    (hmapped : a.mapped = b.mapped) (hoffer : a.offer = b.offer) (hhist : a.hist = b.hist)
+    (hstopping : a.stopping = b.stopping) (haliases : a.aliases.Perm b.aliases) (hstale : a.stale.Perm b.stale)
+    (hgl : hw.cpuFaults = true ∨ hw.stableHw = false)
+    (hv : v < 2 ^ 64)
+    (hn : npc < 2 ^ 64)
+    (hk : a.threads k = some t)
+    (hdone : t.done = false)
+    (hblocked : t.blocked = false)
+    (hstopn : k ∉ a.stopping.map Prod.fst)
+    : ∃ e' u, e' = transportSEvS a b (.glitchPc k r v npc fl) ∧ SStep img.code os hw b e' u ∧ equivS u ⟨fun j => if j = k then some ({ (t.set r v) with rip := npc, flags := fl }) else a.threads j, a.mem, a.durable,
+        a.stale, a.starts, a.quot, a.flushing, a.mapped, a.offer, a.hist, a.stopping, a.aliases⟩ := by
+      refine ⟨_, _, rfl, SStep.glitchPc hgl hv hn (by rw [← congrFun hthr _]; exact hk) hdone hblocked
+        (by rwa [hstopping] at hstopn), ?_⟩
+      · refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;>
+        first
+          | rfl | exact List.Perm.refl _ | exact haliases.symm | exact hthr.symm
+          | exact hmem.symm | exact hdur.symm
+          | exact hstart.symm | exact hquot.symm
+          | exact hflush.symm | exact hmapped.symm
+          | exact hoffer.symm | exact hhist.symm | exact hstopping.symm | exact hstale.symm
+          | (funext j; rw [hthr] <;> rfl)
+          | (funext x; dsimp only [] <;> split <;> first | rfl | exact congrFun hmem.symm x | exact congrFun hdur.symm x)
+          | (rw [hmem] <;> rfl)
+          | (rw [hstart] <;> rfl)
+          | (rw [hflush] <;> rfl)
+          | (rw [hdur] <;> rfl)
+          | (dsimp only [] <;> split <;> dsimp only [] <;> simp only [hmem] <;> first
+              | rfl | exact hquot.symm | exact hstale.symm | exact hstale.symm.map _
+              | exact List.Perm.append (List.Perm.refl _) hstale.symm)
+          | (simp only [hmem]; exact List.Perm.cons _ hstale.symm)
+          | (simp only [hmem]; exact List.Perm.append (List.Perm.refl _) hstale.symm)
+          | exact (drainAll_congr _ hmem.symm hstale.symm).1 | exact (drainAll_congr _ hmem.symm hstale.symm).2
+          | (cases hq : lastQuot _ <;> simp only [Option.getD] <;> first | rfl | exact hquot.symm)
+          | exact hstale.symm.map _
+
 /-- Transport of the `spec` step across `equivS` (the `spec` case of `sstep_transport`). -/
 theorem sstep_transport_spec {img : SImage} {os : Os} {hw : SHw} {a b : SState} {k : Nat} {t : Thread} {sc : List SpecStep} {obs : List (Nat × Nat × Nat)}
     (h : equivS a b)

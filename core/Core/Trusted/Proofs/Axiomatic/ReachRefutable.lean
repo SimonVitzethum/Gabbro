@@ -307,7 +307,7 @@ theorem FaultsMasked_erfuellbar :
     wall := fun tl => tl.foldl (fun acc p => acc + p.2) 0, storeBypass := false,
     bufferSampling := false, specBarrier := true, specFollowsCode := true, cpuFaults := false,
     faults := true, crashes := false, dmaCoherent := true, iommuFlushOnRevoke := true,
-    persistAtomic8 := true, blindHost := false, specWindow := 0, stableHw := true } with hhdef
+    persistAtomic8 := true, blindHost := false, specWindow := 0, stableHw := true, noPartialReset := true } with hhdef
   set M : Gabbro.Core.Goal.CodeModel := {
     elaborate := fun _ => ⟨fun _ => none, fun _ => 0⟩,
     accepts := fun _ => true, siteOf := fun _ _ => none,
@@ -339,8 +339,8 @@ theorem FaultsMasked_erfuellbar :
     rw [hf]
     intro hh
     cases hh
-  have htext0 : rowsOfText "declare faults 0\n" = [29] := rfl
-  have hrows : M.rowsOf "declare faults 0\n" = [29] := by
+  have htext0 : rowsOfText "declare faults 0\n" = [29, 30] := rfl
+  have hrows : M.rowsOf "declare faults 0\n" = [29, 30] := by
     simp only [Gabbro.Core.Goal.CodeModel.rowsOf, htext0]
   have hpoB : ∀ x, M.execsB "declare faults 0\n" h x → (∀ i, ¬ x.po i i) ∧
       (∀ i j k, x.po i j → x.po j k → x.po i k) ∧
@@ -382,10 +382,8 @@ theorem FaultsMasked_erfuellbar :
     faultsMasked_zero hpoA, faultsMasked_zero hpoB⟩
   · intro i hi
     rw [hrows] at hi
-    simp only [List.mem_singleton] at hi
-    subst hi
-    show h.stableHw = true
-    exact rfl
+    simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hi
+    rcases hi with rfl | rfl <;> rfl
   · exact ⟨⟨9, by decide, rfl⟩, fun _ _ _ => Nat.zero_lt_one⟩
 
 end Gabbro.Core.Axiomatic

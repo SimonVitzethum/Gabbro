@@ -82,7 +82,7 @@ def OutsideStep (decl : Decl) (hw : Hw) (conf : Ctx → Bool) (faults crashes : 
   | .crashWarm => (crashes = true ∨ hw.stableHw = false) ∧ hw.noPartialReset = false
   | .fault _ v => (faults = true ∨ hw.stableHw = false) ∧ v < 2 ^ 64
   | .writeBack _ => crashes = true ∨ hw.stableHw = false
-  | .resetDev d => decl.device d = true ∧ hw.noPartialReset = false ∧ s.started d = true ∧ s.ended d = false
+  | .resetDev d => hw.noPartialReset = false ∧ s.started d = true
   | .alloc c base size label kind _ dur layout exec shape => decl.outside c = true ∧ dur = 0 ∧ shape = label ∧
       kind = .data ∧ 0 < size ∧
       exec = false ∧ label = decl.clearance c ∧
@@ -133,6 +133,14 @@ def OutsideStep (decl : Decl) (hw : Hw) (conf : Ctx → Bool) (faults crashes : 
     /- Row 27 (`noRestore`): a restore is the `CStep.restore` step, which also rewinds the
       control of every context and the microarchitectural state from the snapshot; it is no
       outside step on the reference state alone. -/
+    /- Row 29 (`stableHw`): without the row firmware flips any other row field mid-run; the flip
+      is visible as a step and `TypedRun`/`memorySafeAt` refuse it. Every accepted text selects
+      the row, so no accepted run takes it. -/
+  | .hwFlip _ _ => hw.stableHw = false
+    /- Row 27 (`noRestore`): without the row the host forks (clones) a snapshot; both branches
+      run on with the same key and nonce bookkeeping. Unlike a restore the current branch runs
+      on (the reference state does not change here); the hygiene legs forbid the step. -/
+  | .fork _ => hw.noRestore = false
   | _ => False
 
 end Gabbro.Core.Ref

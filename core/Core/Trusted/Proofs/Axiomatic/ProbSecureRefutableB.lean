@@ -237,12 +237,13 @@ def joinStartB : Execution := Execution.ofList [.spawn 0 1 0] (fun _ => 0)
 theorem joinExecB_clean : ∀ i, 1 ≤ i → (joinExecB.event i ≠ some .crash ∧
     joinExecB.event i ≠ some .crashWarm ∧
     (∀ l v, joinExecB.event i ≠ some (.fault l v)) ∧
-      ∀ c' pc r v h, joinExecB.event i ≠ some (.glitch c' pc r v h)) := by
+      (∀ c' pc r v h, joinExecB.event i ≠ some (.glitch c' pc r v h)) ∧
+      (∀ c' pc r v h npc, joinExecB.event i ≠ some (.glitchPc c' pc r v h npc))) := by
   intro i _
   have hmem : ∀ e, joinExecB.event i = some e →
       e ∈ ([.spawn 0 1 0, .endCtx 1 0, .join 0 1, .endCtx 0 0] : List Ev) :=
     fun e he => List.mem_of_getElem? he
-  refine ⟨fun hc => ?_, fun hw => ?_, fun l v hf => ?_, fun c' pc r v h hg => ?_⟩ <;>
+  refine ⟨fun hc => ?_, fun hw => ?_, fun l v hf => ?_, fun c' pc r v h hg => ?_, fun c' pc r v h npc hg => ?_⟩ <;>
     · have hm := hmem _ (by assumption)
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hm
       rcases hm with hm | hm | hm | hm <;> cases hm
@@ -303,12 +304,13 @@ theorem touchProgressB_erfuellbar :
   have hclean : ∀ i, 1 ≤ i → (touchExecB.event i ≠ some .crash ∧
       touchExecB.event i ≠ some .crashWarm ∧
       (∀ l v, touchExecB.event i ≠ some (.fault l v)) ∧
-        ∀ c' pc r v h, touchExecB.event i ≠ some (.glitch c' pc r v h)) := by
+        (∀ c' pc r v h, touchExecB.event i ≠ some (.glitch c' pc r v h)) ∧
+        (∀ c' pc r v h npc, touchExecB.event i ≠ some (.glitchPc c' pc r v h npc))) := by
     intro i _
     have hmem : ∀ e, touchExecB.event i = some e →
         e ∈ ([.ask 0 7, .touch 0 0 0] : List Ev) :=
       fun e he => List.mem_of_getElem? he
-    refine ⟨fun hc => ?_, fun hw => ?_, fun l v hf => ?_, fun c' pc r v h hg => ?_⟩ <;>
+    refine ⟨fun hc => ?_, fun hw => ?_, fun l v hf => ?_, fun c' pc r v h hg => ?_, fun c' pc r v h npc hg => ?_⟩ <;>
       · have hm := hmem _ (by assumption)
         simp only [List.mem_cons, List.not_mem_nil, or_false] at hm
         rcases hm with hm | hm <;> cases hm

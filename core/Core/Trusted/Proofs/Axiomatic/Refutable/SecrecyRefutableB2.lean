@@ -250,6 +250,13 @@ theorem witBStages {t : TCtl} {sh : Shadow Nat} {evs : List (Nat × Ev)} {u : TC
       first
         | (simp only [witBEv0] at hev; injection hev with hhead _; cases hhead)
         | cases hev
+  | glitchPc _ _ _ _ =>
+    intro hp
+    rcases hp with ⟨-, -, hev⟩ | ⟨-, -, -, hev⟩ | ⟨-, -, -, hev⟩ | ⟨-, -, -, hev⟩ |
+      ⟨-, -, -, hev⟩ | ⟨-, -, -, hev⟩ | ⟨-, -, -, hev⟩ <;>
+      first
+        | (simp only [witBEv0] at hev; injection hev with hhead _; cases hhead)
+        | cases hev
   | stopCrash _ _ _ _ _ _ =>
     intro hp
     rcases hp with ⟨-, -, hev⟩ | ⟨-, -, -, hev⟩ | ⟨-, -, -, hev⟩ | ⟨-, -, -, hev⟩ |
