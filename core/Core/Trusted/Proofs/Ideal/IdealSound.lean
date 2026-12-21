@@ -288,9 +288,9 @@ theorem startOf_eq_zero {x : Execution}
     apply List.eq_nil_iff_forall_not_mem.mpr
     intro k hk
     simp only [List.mem_filter, List.mem_range] at hk
-    have hk2 : x.event k = some .crash ∧ Hb x k i := by
+    have hk2 : (x.event k = some .crash ∨ x.event k = some .crashWarm) ∧ Hb x k i := by
       simpa only [decide_eq_true_eq] using hk.2
-    exact hk2.1.elim (fun h1 => (hcr k).1 h1) (fun h1 => (hcr k).2 h1)
+    exact Or.elim hk2.1 (fun h1 => (hcr k).1 h1) (fun h1 => (hcr k).2 h1)
   simp only [Execution.startOf, hf, List.length_nil]
 
 
