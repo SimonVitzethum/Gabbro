@@ -1,6 +1,7 @@
 module
 
 public import Core.Trusted.Proofs.AB.Inv.Snoc
+public import Core.Trusted.Proofs.AB.Inv.QueueOf
 public import Core.Trusted.Reading
 
 /-
@@ -28,7 +29,8 @@ def valueIn (l : Nat) (evs : List Ev) : Option Nat → Nat
     | some (.fault _ v) => v
     | some (.allocFresh _ _ _ _ _ _ _ _ _ _ _ content) => content l
     | some (.drainDev l') => ((lastWhere u (fun k => match evs[k]? with
-        | some (.devWrite _ e) => e.kind.writes && decide (e.loc = l')
+        | some (.devWrite h e) => e.kind.writes && decide (e.loc = l') &&
+            ((List.range u).all fun k' => !(decide (k < k') && consumesEntryAt evs h e k'))
         | _ => false)).bind fun k => match evs[k]? with
         | some (.devWrite _ e) => some e.value
         | _ => none).getD 0
@@ -48,16 +50,7 @@ structure VisInv (s : State) (evs : List Ev) : Prop where
   labels : ∀ b, (s.cells b).map cellKey = lastKeyAt evs b evs.length
   creator : ∀ b, (s.cells b).map (fun cell => (s.creator b cell.gen, cell.size)) =
     lastCreationAt evs b evs.length
-  pending : ∀ l c via ev, s.devPending.find? (fun p => p.2.2.loc = l) = some (c, via, ev) →
-    ∃ (w : Nat) (h : Handle) (e : Event), evs[w]? = some (Ev.devWrite h e) ∧ e.kind.writes = true ∧
-      e.loc = l ∧ e.value = ev.value ∧
-      (∀ (w' : Nat) (h' : Handle) (e' : Event), w < w' → evs[w']? = some (Ev.devWrite h' e') →
-        e'.loc ≠ l ∨ e'.kind.writes ≠ true) ∧
-      (∀ k, w < k → k < evs.length → evs[k]? ≠ some (Ev.drainDev l)) ∧
-      (∀ k, w < k → k < evs.length → evs[k]? ≠ some Ev.crash) ∧
-      (∀ k, w < k → k < evs.length → ∀ d, evs[k]? ≠ some (Ev.resetDev d)) ∧
-      ∀ k, w < k → k < evs.length → ∀ h' e' v, evs[k]? ≠ some (.drainDevTo h' e' v) ∨
-        ¬(h' = h ∧ e' = e)
+  queue : s.devPending.map (fun p => (p.2.1, p.2.2)) = queueOf evs
 
 theorem visibleUpdate_lt {dur : Option (Nat × Nat)} {evs : List Ev} {l : Loc} {u : Nat}
     (h : visibleUpdate dur evs l = some u) : u < evs.length :=
@@ -101,14 +94,61 @@ theorem valueIn_snoc {l : Nat} {evs : List Ev} {e : Ev} {o : Option Nat} (h : �
       cases x with
       | drainDev l' =>
         show ((lastWhere u (fun k => match (evs ++ [e])[k]? with
-            | some (.devWrite _ ee) => ee.kind.writes && decide (ee.loc = l') | _ => false)).bind
+            | some (.devWrite h ee) => ee.kind.writes && decide (ee.loc = l') &&
+                ((List.range u).all fun k' => !(decide (k < k') && consumesEntryAt (evs ++ [e]) h ee k'))
+            | _ => false)).bind
           (fun k => match (evs ++ [e])[k]? with | some (.devWrite _ ee) => some ee.value | _ => none)).getD 0 =
           ((lastWhere u (fun k => match evs[k]? with
-            | some (.devWrite _ ee) => ee.kind.writes && decide (ee.loc = l') | _ => false)).bind
+            | some (.devWrite h ee) => ee.kind.writes && decide (ee.loc = l') &&
+                ((List.range u).all fun k' => !(decide (k < k') && consumesEntryAt evs h ee k'))
+            | _ => false)).bind
           (fun k => match evs[k]? with | some (.devWrite _ ee) => some ee.value | _ => none)).getD 0
-        rw [lastWhere_congr (fun v hv => by rw [get_snoc_lt (hv.trans hlt)])]
+        have hce : ∀ (h' : Handle) (e' : Event) (k : Nat), k < evs.length →
+            consumesEntryAt (evs ++ [e]) h' e' k = consumesEntryAt evs h' e' k := by
+          intro h' e' k hk
+          unfold consumesEntryAt
+          rw [get_snoc_lt hk]
+        have hcong : lastWhere u (fun k => match (evs ++ [e])[k]? with
+            | some (.devWrite h ee) => ee.kind.writes && decide (ee.loc = l') &&
+                ((List.range u).all fun k' => !(decide (k < k') && consumesEntryAt (evs ++ [e]) h ee k'))
+            | _ => false) =
+          lastWhere u (fun k => match evs[k]? with
+            | some (.devWrite h ee) => ee.kind.writes && decide (ee.loc = l') &&
+                ((List.range u).all fun k' => !(decide (k < k') && consumesEntryAt evs h ee k'))
+            | _ => false) := by
+          apply lastWhere_congr
+          intro v hv
+          rw [get_snoc_lt (hv.trans hlt)]
+          cases hev : evs[v]? with
+          | none => rfl
+          | some y =>
+            cases y with
+            | devWrite h ee =>
+              have hall : ((List.range u).all fun k' =>
+                  !(decide (v < k') && consumesEntryAt (evs ++ [e]) h ee k')) =
+                  ((List.range u).all fun k' => !(decide (v < k') && consumesEntryAt evs h ee k')) := by
+                apply Bool.eq_iff_iff.mpr
+                constructor
+                · intro htrue
+                  apply List.all_eq_true.mpr
+                  intro k hk
+                  rw [List.mem_range] at hk
+                  have hk2 := List.all_eq_true.mp htrue k (List.mem_range.mpr hk)
+                  rwa [hce h ee k (hk.trans hlt)] at hk2
+                · intro htrue
+                  apply List.all_eq_true.mpr
+                  intro k hk
+                  rw [List.mem_range] at hk
+                  have hk2 := List.all_eq_true.mp htrue k (List.mem_range.mpr hk)
+                  rwa [← hce h ee k (hk.trans hlt)] at hk2
+              dsimp only
+              rw [hall]
+            | _ => rfl
+        rw [hcong]
         cases hw : lastWhere u (fun k => match evs[k]? with
-            | some (.devWrite _ ee) => ee.kind.writes && decide (ee.loc = l') | _ => false) with
+            | some (.devWrite h ee) => ee.kind.writes && decide (ee.loc = l') &&
+                ((List.range u).all fun k' => !(decide (k < k') && consumesEntryAt evs h ee k'))
+            | _ => false) with
         | none => rfl
         | some w =>
           have hwlt : w < u := (lastWhere_some hw).1
@@ -295,5 +335,28 @@ theorem snoc_crashWarm_durable {evs : List Ev} (hcov : CovInv evs) (l : Loc) :
   unfold durableUpdate
   rw [length_snoc, lastWhere_succ, effIn_last_false (evs := evs) (e := .crashWarm) (l := l) (Or.inl (by simp only [updatesIn, zeroesIn, faultsIn, undWritesIn, setsIn, get_snoc_eq, Bool.false_or])) (by unfold drainedAt; rw [get_snoc_eq]), Bool.false_and]
   exact lastWhere_congr fun v hv => by rw [effIn_snoc hcov hv, persistedIn_snoc hcov rfl hv]
+
+/-- `Event.same` is equality of events, field by field. -/
+theorem Event.same_eq {a b : Event} (h : a.same b = true) : a = b := by
+  cases a; cases b
+  simp only [Event.same, Bool.and_eq_true, decide_eq_true_eq] at h
+  obtain ⟨⟨⟨⟨⟨⟨⟨⟨⟨rfl, rfl⟩, rfl⟩, rfl⟩, rfl⟩, rfl⟩, rfl⟩, rfl⟩⟩⟩ := h
+  subst_vars
+  rfl
+
+theorem Event.same_self (e : Event) : e.same e = true := by
+  cases e <;> simp only [Event.same, Bool.and_eq_true, decide_eq_true_eq, and_self]
+
+theorem Event.same_comm {a b : Event} : a.same b = b.same a := by
+  apply Bool.eq_iff_iff.mpr
+  constructor
+  · intro h
+    have := Event.same_eq h
+    subst this
+    exact Event.same_self _
+  · intro h
+    have := Event.same_eq h
+    subst this
+    exact Event.same_self _
 
 end Gabbro.Core.AB
