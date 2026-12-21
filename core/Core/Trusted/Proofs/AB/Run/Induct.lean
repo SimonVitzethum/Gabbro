@@ -29,6 +29,7 @@ theorem readStep_noCrash {s s' : State} {evs : List Ev} {r : Step} (hp : ProgSte
     isCrashEv (readStep s evs r) = false := by
   cases r with
   | crash => exact (hp : False).elim
+  | crashWarm => exact (hp : False).elim
   | _ => rfl
 
 /-- Every context of the program follows its code in B through its events of the reading. -/
