@@ -345,11 +345,16 @@ theorem divLatchBOccurs_erfuellbar :
     refine Or.inr ⟨?_, Or.inr ⟨fun s c0 d' hs => ?_, rfl⟩⟩
     · intro s d' shp hpo hev
       exact absurd hpo.1 (Nat.not_lt_zero s)
-    · rcases (show s = 0 ∨ 1 ≤ s from by omega) with rfl | hs1
-      · rw [List.getElem?_cons_zero] at hs
-        exact absurd (Option.some.inj hs) (fun h => by cases h)
-      · rw [List.getElem?_eq_none (by exact hs1)] at hs
-        cases hs
+    · have hspawn : ∀ (s c0 c d' : Nat),
+          ([.spec 0 0 1 (divStaleHw.timingCell 0) 0 [TChoice.divStale 1 0] 0] : List Ev)[s]?
+            ≠ some (Ev.spawn c0 c d') := by
+        intro s c0 c d' hs
+        rcases (show s = 0 ∨ 1 ≤ s from by omega) with rfl | hs1
+        · rw [List.getElem?_cons_zero] at hs
+          exact absurd (Option.some.inj hs) (fun h => by cases h)
+        · rw [List.getElem?_eq_none (by exact hs1)] at hs
+          cases hs
+      exact hspawn s c0 c d' hs
   have hevFrom : Gabbro.Core.AB.evsFrom (Execution.ofList
         [.spec 0 0 1 (divStaleHw.timingCell 0) 0 [TChoice.divStale 1 0] 0] (fun _ => 0) none) 0 0 =
       [(0, .spec 0 0 1 (divStaleHw.timingCell 0) 0 [TChoice.divStale 1 0] 0)] := by
