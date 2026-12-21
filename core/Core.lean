@@ -184,7 +184,8 @@ public import Core.Trusted.Proofs.AB.Agree.Step.StepHb2
 public import Core.Trusted.Proofs.AB.Agree.Life.LifeA
 public import Core.Trusted.Proofs.AB.Agree.Life.LifeB
 public import Core.Trusted.Proofs.AB.Agree.Temporal
-public import Core.Trusted.Proofs.AB.Agree.Memory
+public import Core.Trusted.Proofs.AB.Agree.Memory.Memory
+public import Core.Trusted.Proofs.AB.Agree.Memory.MemoryWithin
 public import Core.Trusted.Proofs.AB.Agree.Held
 public import Core.Trusted.Proofs.AB.NoLeakParts
 public import Core.Trusted.Proofs.AB.NoLeakCell
@@ -348,6 +349,7 @@ public import Core.Trusted.Proofs.Axiomatic.IndepB.IndepBBase
 public import Core.Trusted.Proofs.Axiomatic.IndepB.IndepBTime
 public import Core.Trusted.Proofs.Axiomatic.IndepB.IndepBFlowKey
 public import Core.Trusted.Proofs.Axiomatic.IndepB.IndepBKey
+public import Core.Trusted.Proofs.Axiomatic.IndepB.IndepBEraseA
 public import Core.Trusted.Proofs.Axiomatic.IndepB.IndepBErase
 public import Core.Trusted.Proofs.Axiomatic.IndepB.IndepBEraseBase
 public import Core.Trusted.Proofs.Axiomatic.IndepB.IndepBBudgetWF
@@ -358,6 +360,7 @@ public import Core.Trusted.Proofs.Axiomatic.Occurs.OccursWellFormed
 public import Core.Trusted.Proofs.Axiomatic.Occurs.OccursHolds
 public import Core.Trusted.Proofs.Axiomatic.Occurs.OccursHoldsA
 public import Core.Trusted.Proofs.Axiomatic.Occurs.OccursHoldsB
+public import Core.Trusted.Proofs.Axiomatic.Occurs.OccursLiveA
 public import Core.Trusted.Proofs.Axiomatic.Occurs.OccursLive
 public import Core.Trusted.Proofs.Axiomatic.Occurs.OccursConsistent
 public import Core.Trusted.Proofs.Axiomatic.Occurs.OccursConsistentA

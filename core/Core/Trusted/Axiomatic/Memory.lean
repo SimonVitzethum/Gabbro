@@ -44,7 +44,8 @@ def Ev.WritesMem : Ev → Nat → Prop
 /-- Spatial safety of accesses: an access lies inside the extent of the cell of its
     handle, inside the 64-bit address word, the cell was created before the access, and
     a write needs the write right and never goes to a cell of code. A queued device write is
-    checked exactly as a writing access, so incoherent DMA is no less checked than coherent. -/
+    a write (`kind = .write`, as in A) and is checked exactly as a writing access, so
+    incoherent DMA is no less checked than coherent. -/
 def SpatialAccess (x : Execution) : Prop :=
   (∀ i h e a d, x.event i = some (.access h e a d) →
     (e.kind.writes = true → h.write = true) ∧ e.loc < 2 ^ 64 ∧
@@ -52,7 +53,7 @@ def SpatialAccess (x : Execution) : Prop :=
       h.base ≤ e.loc ∧ e.loc < h.base + size ∧ n < i ∧ h.base + size ≤ 2 ^ 64 ∧
       (e.kind.writes = true → kind ≠ .code)) ∧
   (∀ i h e, x.event i = some (.devWrite h e) →
-    (e.kind.writes = true → h.write = true) ∧ e.loc < 2 ^ 64 ∧
+    e.kind = .write ∧ (e.kind.writes = true → h.write = true) ∧ e.loc < 2 ^ 64 ∧
     ∃ n size owner label kind purpose, x.Created n h.base size h.gen owner label kind purpose ∧
       h.base ≤ e.loc ∧ e.loc < h.base + size ∧ n < i ∧ h.base + size ≤ 2 ^ 64 ∧
       (e.kind.writes = true → kind ≠ .code))
@@ -154,31 +155,34 @@ def Current (x : Execution) : Prop :=
   (∀ i c m ch r a, x.event i = some (.send c m ch r (some a)) → x.Current a i) ∧
   (∀ i c d h a shp, x.event i = some (.grant c d h (some a) shp) → x.Current a i)
 
-/-- No leak: when a context ends or changes its domain, every cell whose handle it holds and that a context
-    of the program created (context `0`, or one spawned before the end with no crash since: an outside party
-    is never spawned, and memory it provided is its own to take back) has been ended (a crash loses every
-    handle, so this is per start), and it holds no lock and has no outstanding ticket (a crash releases every
-    lock and ticket). A domain change loses the context's handles as an end does, so it owes the same clause.
-    When a context is forced out, its handles pass to the context forcing it out
-    (named by the forced exit's handle list); the clause checks only that it holds no lock and has no
-    outstanding ticket. -/
+/-- No leak: when a context ends or changes its domain, every earlier end of a cell whose handle it holds
+    happens-before the end (as A's `RaceFree` orders it, with no restriction on the cell's creator), and
+    every cell whose handle it holds and that a context of the program created (context `0`, or one spawned
+    before the end with no crash since: an outside party is never spawned, and memory it provided is its own
+    to take back, as A's `LeakFree` premise `started`) has been ended (a crash loses every handle, so this is
+    per start), and it holds no lock and has no outstanding ticket (a crash releases every lock and ticket).
+    A domain change loses the context's handles as an end does, so it owes the same clauses. When a context
+    is forced out, its handles pass to the context forcing it out (named by the forced exit's handle list);
+    the clause checks only that it holds no lock and has no outstanding ticket. -/
 def NoLeak (x : Execution) : Prop :=
   (∀ i c h shp, x.event i = some (.endCtx c shp) → x.Holds c h i →
-    (∀ n c' size o lb k pu du ly shp, (x.event n = some (.alloc c' h.base size h.gen o lb k pu du ly shp) ∨
+    (∀ f, x.Ends f h.base h.gen → f < i → Hb x f i) ∧
+    ((∀ n c' size o lb k pu du ly shp, (x.event n = some (.alloc c' h.base size h.gen o lb k pu du ly shp) ∨
         ∃ content, x.event n = some (.allocFresh c' h.base size h.gen o lb k pu du ly shp content)) →
       c' = 0 ∨ ∃ s c₀ d, x.event s = some (.spawn c₀ c' d) ∧ s < i ∧ ∀ k, s < k →
         k < i → x.event k ≠ some .crash ∧ x.event k ≠ some .crashWarm) →
-    ∃ f, x.Ends f h.base h.gen ∧ Hb x f i) ∧
+    ∃ f, x.Ends f h.base h.gen ∧ Hb x f i)) ∧
   (∀ i c l r shp, x.event i = some (.endCtx c shp) → (∀ a, x.event a = some (.lockAcquire c l r) → Hb x a i →
         x.CrashBetween a i ∨ ∃ t, Hb x a t ∧ Hb x t i ∧ x.event t = some (.lockRelease c l)) ∧
       ∀ w, x.event w = some (.lockWait c l) → Hb x w i →
         x.CrashBetween w i ∨ ∃ a r', x.event a = some (.lockAcquire c l r') ∧ Hb x w a ∧ Hb x a i) ∧
   (∀ i c d h shp, x.event i = some (.switchDomain c d shp) → x.Holds c h i →
-    (∀ n c' size o lb k pu du ly shp, (x.event n = some (.alloc c' h.base size h.gen o lb k pu du ly shp) ∨
+    (∀ f, x.Ends f h.base h.gen → f < i → Hb x f i) ∧
+    ((∀ n c' size o lb k pu du ly shp, (x.event n = some (.alloc c' h.base size h.gen o lb k pu du ly shp) ∨
         ∃ content, x.event n = some (.allocFresh c' h.base size h.gen o lb k pu du ly shp content)) →
       c' = 0 ∨ ∃ s c₀ d, x.event s = some (.spawn c₀ c' d) ∧ s < i ∧ ∀ k, s < k →
         k < i → x.event k ≠ some .crash ∧ x.event k ≠ some .crashWarm) →
-    ∃ f, x.Ends f h.base h.gen ∧ Hb x f i) ∧
+    ∃ f, x.Ends f h.base h.gen ∧ Hb x f i)) ∧
   (∀ i c d l r shp, x.event i = some (.switchDomain c d shp) → (∀ a, x.event a = some (.lockAcquire c l r) → Hb x a i →
         x.CrashBetween a i ∨ ∃ t, Hb x a t ∧ Hb x t i ∧ x.event t = some (.lockRelease c l)) ∧
       ∀ w, x.event w = some (.lockWait c l) → Hb x w i →

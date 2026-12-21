@@ -5,6 +5,7 @@ public import Core.Trusted.Proofs.AB.Agree.Step.Crash2
 public import Core.Trusted.Proofs.AB.Agree.Step.StepHb2
 public import Core.Trusted.Proofs.AB.TemporalCrypto
 public import Core.Trusted.Proofs.AB.Agree.Labels
+public import Core.Trusted.Proofs.AB.Agree.Memory.MemoryWithin
 public import Core.Trusted.Proofs.AB.Run.TheoremMain
 
 /-

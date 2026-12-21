@@ -13,6 +13,42 @@ open Gabbro.Core.Axiomatic
 
 variable {dR : Option (Nat × Nat)}
 
+theorem run_free_of {dom : Ctx → Domain} {run : Run} {k : Nat} {c : Ctx} {h : Handle} {d : Nat} {shp : Nat}
+    (he : (readX dom dR run).event k = some (.free c h d shp)) :
+    ∃ via, run[k]? = some (.free c via d shp) ∧ toHandle via = h := by
+  obtain ⟨hk, hs⟩ := reading_at (he : (readRun (State.empty dom dR) [] run)[k]? = _)
+  rw [List.getElem?_eq_getElem hk]
+  revert hs
+  generalize run[k] = st
+  intro hs
+  cases st with
+  | free c' via d' shp' => injection hs with h1 h2 h3 h4; subst h1 h3 h4; exact ⟨via, rfl, h2.symm⟩
+  | _ => cases hs
+
+theorem run_quarantine_of {dom : Ctx → Domain} {run : Run} {k : Nat} {c : Ctx} {h : Handle} {shp : Nat}
+    (he : (readX dom dR run).event k = some (.quarantine c h shp)) :
+    ∃ via, run[k]? = some (.quarantine c via shp) ∧ toHandle via = h := by
+  obtain ⟨hk, hs⟩ := reading_at (he : (readRun (State.empty dom dR) [] run)[k]? = _)
+  rw [List.getElem?_eq_getElem hk]
+  revert hs
+  generalize run[k] = st
+  intro hs
+  cases st with
+  | quarantine c' via shp' => injection hs with h1 h2 h3; subst h1 h3; exact ⟨via, rfl, h2.symm⟩
+  | _ => cases hs
+
+theorem run_revoke_of {dom : Ctx → Domain} {run : Run} {k : Nat} {c : Ctx} {h : Handle} {shp : Nat}
+    (he : (readX dom dR run).event k = some (.revoke c h shp)) :
+    ∃ via, run[k]? = some (.revoke c via shp) ∧ toHandle via = h := by
+  obtain ⟨hk, hs⟩ := reading_at (he : (readRun (State.empty dom dR) [] run)[k]? = _)
+  rw [List.getElem?_eq_getElem hk]
+  revert hs
+  generalize run[k] = st
+  intro hs
+  cases st with
+  | revoke c' via shp' => injection hs with h1 h2 h3; subst h1 h3; exact ⟨via, rfl, h2.symm⟩
+  | _ => cases hs
+
 /-- The cell component of `NoLeak` at a step of `c` (an end or a domain switch) whose leak and race
 facts are given: every cell whose handle `c` holds there has ended before, in happens-before. -/
 theorem noLeak_cell {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR : RunOk decl hw dom dR run)
@@ -166,6 +202,38 @@ theorem noLeak_cell {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (
       subst h3'
       exact Or.inr (Or.inr ⟨c'', toHandle via, shp, ev_of_run hget, h4, h5⟩)
     | _ => exact absurd (h3 : none = some e) (by intro h; cases h)
+
+
+/-- The ordering component of `NoLeak` at a step of `c`: every earlier end of a cell whose handle `c`
+    holds there happens-before the step, as A's `RaceFree` orders it, for every creator. -/
+theorem noLeak_cell_order {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR : RunOk decl hw dom dR run)
+    {i : Nat} {c : Ctx} {e : Ev} {r : Step}
+    (he : (readX dom dR run).event i = some e) (hctx : e.ctx = c) (hof : e.ofHw = false)
+    (hri : run[i]? = some r)
+    (hnend : ((State.empty dom dR).after (run.take i)).ended c = false)
+    (hrace : ∀ f cap e, cap ∈ ((State.empty dom dR).after (run.take i)).held c →
+      (run[f]?).bind Step.capEnded = some e → e.loc = cap.loc → e.gen = cap.gen → f < i →
+        StepHb run f i) :
+    ∀ h, (readX dom dR run).Holds c h i →
+      ∀ f, (readX dom dR run).Ends f h.base h.gen → f < i → Hb (readX dom dR run) f i := by
+  intro h hh f hf hfi
+  obtain ⟨cap, hcap, hch⟩ := holds_to_held hR he hctx hof hh hnend
+  have hloc : cap.loc = h.base := congrArg Handle.base hch
+  have hgn : cap.gen = h.gen := congrArg Handle.gen hch
+  rcases hf with ⟨c', h', d, shp, hev, hb, hg⟩ | ⟨c', h', shp, hev, hb, hg⟩ |
+    ⟨c', h', shp, hev, hb, hg⟩
+  · obtain ⟨via, hr, hvia⟩ := run_free_of hev
+    exact stepHb_read hR (hrace f cap via hcap (by simp only [hr, Option.bind_some, Step.capEnded])
+      ((congrArg Handle.base hvia).trans (hb.trans hloc.symm))
+      ((congrArg Handle.gen hvia).trans (hg.trans hgn.symm)) hfi)
+  · obtain ⟨via, hr, hvia⟩ := run_quarantine_of hev
+    exact stepHb_read hR (hrace f cap via hcap (by simp only [hr, Option.bind_some, Step.capEnded])
+      ((congrArg Handle.base hvia).trans (hb.trans hloc.symm))
+      ((congrArg Handle.gen hvia).trans (hg.trans hgn.symm)) hfi)
+  · obtain ⟨via, hr, hvia⟩ := run_revoke_of hev
+    exact stepHb_read hR (hrace f cap via hcap (by simp only [hr, Option.bind_some, Step.capEnded])
+      ((congrArg Handle.base hvia).trans (hb.trans hloc.symm))
+      ((congrArg Handle.gen hvia).trans (hg.trans hgn.symm)) hfi)
 
 
 end Gabbro.Core.AB

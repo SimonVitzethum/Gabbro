@@ -375,7 +375,7 @@ theorem secretsZero_ofList_append_recv {E E' : List Ev}
       | _ => True)
     (hE' : ∀ e ∈ E', ∃ c m, e = .recv c m ∧ m.label = 1 ∧ m.payload = 0) :
     (Execution.ofList (E ++ E') (fun _ => 0) none).SecretsZero declIso.outside declIso.clearance 0 := by
-  refine ⟨?_, ?_, ?_, ?_, ?_⟩
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩
   · intro i c m hi _
     by_cases hiE : i < E.length
     · have hEv : E[i]? = some (.recv c m) := by
@@ -404,6 +404,8 @@ theorem secretsZero_ofList_append_recv {E E' : List Ev}
       obtain ⟨c, m, heq, -, -⟩ := hE' _ (List.mem_of_getElem? hEv)
       cases heq
   · intro i c b sz g o l k pu du ly shp hi hout _
+    cases hout
+  · intro i c b sz g o l k pu du ly shp cv hi hout _
     cases hout
   · intro i c d hh a shp hi hout _ _
     cases hout

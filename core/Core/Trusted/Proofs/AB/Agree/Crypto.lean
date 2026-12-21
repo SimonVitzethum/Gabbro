@@ -298,7 +298,7 @@ theorem agree_cryptoHygiene {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run 
     obtain ⟨k, r, hik, hkj, hrk, hconv⟩ :=
       hR.guar.cryptoHygienic.2.1 i j c key' dest c₁ via₁ E a₁ d₁ hrw hra hb
         (by rw [← hlocE]; exact hloc) (by rw [← hkindE]; exact hw)
-    exact ⟨k, crypto_updates_of_converges hR hrk hconv, hik, hkj⟩
+    exact ⟨k, crypto_convergesAt_of_writeConverges hR hrk hconv, hik, hkj⟩
   · obtain ⟨key', hrw, _⟩ := run_wrap_of he
     obtain ⟨hk, hs⟩ := reading_at (hj : (readRun (State.empty dom dR) [] run)[j]? = _)
     obtain ⟨a', b', hrj, ha, hb'⟩ := readStep_ctEq_inv hs.symm
@@ -310,7 +310,7 @@ theorem agree_cryptoHygiene {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run 
       rw [h1, h2]; exact hor
     obtain ⟨k, r, hik, hkj, hrk, hconv⟩ :=
       hR.guar.cryptoHygienic.2.2.1 i j c key' dest c' a' b' dur hrw hgetj hb hor2
-    exact ⟨k, crypto_updates_of_converges hR hrk hconv, hik, hkj⟩
+    exact ⟨k, crypto_convergesAt_of_writeConverges hR hrk hconv, hik, hkj⟩
   · obtain ⟨key', hrw, _⟩ := run_wrap_of he
     obtain ⟨hk, hs⟩ := reading_at (hj : (readRun (State.empty dom dR) [] run)[j]? = _)
     obtain ⟨via', hrj, hv⟩ := readStep_persist_inv hs.symm
@@ -321,7 +321,7 @@ theorem agree_cryptoHygiene {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run 
       exact hloc
     obtain ⟨k, r, hik, hkj, hrk, hconv⟩ :=
       hR.guar.cryptoHygienic.2.2.2 i j c key' dest c' via' hrw hgetj hb hvia
-    exact ⟨k, crypto_updates_of_converges hR hrk hconv, hik, hkj⟩
+    exact ⟨k, crypto_convergesAt_of_writeConverges hR hrk hconv, hik, hkj⟩
   · obtain ⟨hk, hs⟩ := reading_at (he : (readRun (State.empty dom dR) [] run)[i]? = _)
     have hc := allSteps_at hR.guar.cryptoHygienic.1 hk
     revert hs hc

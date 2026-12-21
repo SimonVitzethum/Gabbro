@@ -97,7 +97,7 @@ theorem xDevW_consistent : Consistent xDevW (some 0) (fun _ => none) (fun _ => t
       rcases xDevW_cases i _ hi with ⟨_, heq⟩ | ⟨rfl, heq⟩
       · cases heq
       · cases heq
-        refine ⟨fun _ => rfl, by show (0 : Nat) < 2 ^ 64; omega, 0, 1, 0, 0, .data, 0,
+        refine ⟨rfl, fun _ => rfl, by show (0 : Nat) < 2 ^ 64; omega, 0, 1, 0, 0, .data, 0,
           Or.inl ⟨0, 0, _, _, rfl⟩, le_rfl, by decide, by decide,
           by show (0 : Nat) + 1 ≤ 2 ^ 64; omega, fun _ h => by cases h⟩
     · simp only [evsDevW, List.all_cons, List.all_nil]
