@@ -101,6 +101,9 @@ theorem bypassAt_lt (x : Execution) : ∀ n, ∀ p ∈ x.bypassAt n, p.2.2.1 < n
           | _ =>
             simp only [hu] at hq
             exact Nat.lt_succ_of_lt (ih q hq)) p hp
+    · rcases List.mem_cons.mp hp with rfl | hp
+      · exact Nat.lt_succ_self n
+      · exact Nat.lt_succ_of_lt (ih p hp)
     · exact Nat.lt_succ_of_lt (ih p hp)
 
  /-- A's entry for an update made at step `j`, as B reads it: the value is the word at `j`. -/
@@ -132,7 +135,7 @@ theorem pending_find_reading {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run
   | succ n ih =>
     intro hn l c v0 E hf hlE
     have hnl : n < run.length := by omega
-    have hf2 := allSteps_at hR.guar.faithful hnl
+    have hf2 := allSteps_at (hR.guar.faithful hR.coh) hnl
     have hms2 := allSteps_at hR.guar.memorySafe hnl
     have hev := readX_at (dR := dR) (dom := dom) hnl rfl
     rw [after_succ _ run hnl] at hf
@@ -365,20 +368,20 @@ theorem pending_find_reading {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run
             rw [hev] at hkEv
             simp only [readStep] at hkEv
             cases hkEv
-      · intro k hk1 hk2 h' e' v'
-        by_cases hkn : k < n
-        · rcases hnodTo k hk1 hkn h' e' v' with hh | hh
-          · exact Or.inl hh
-          · exact Or.inr hh
-        · have hkeq : k = n := by omega
-          subst hkeq
-          by_cases hloc2 : e'.loc = l
-          · refine Or.inl (fun hh => ?_)
-            rw [hev] at hh
-            simp only [readStep] at hh
-            cases hh
-            exact hl hloc2.symm
-          · exact Or.inr hloc2
+        · intro k hk1 hk2 h' e' v'
+          by_cases hkn : k < n
+          · rcases hnodTo k hk1 hkn h' e' v' with hh | hh
+            · exact Or.inl hh
+            · exact Or.inr hh
+          · have hkeq : k = n := by omega
+            subst hkeq
+            by_cases hloc2 : e'.loc = l
+            · refine Or.inl (fun hh => ?_)
+              rw [hev] at hh
+              simp only [readStep] at hh
+              cases hh
+              exact hl hloc2.symm
+            · exact Or.inr hloc2
     | crash =>
       change (([] : List (Ctx × Cap × Event)).find? (fun p => p.2.2.loc = l)) = some (c, v0, E) at hf
       cases hf
