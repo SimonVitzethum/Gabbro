@@ -34,7 +34,7 @@ theorem final_step_recv {u v : CSys} {e : Option CEv} (hfin : CodeFinal declIso 
       · simp_all only [hwEnd, hwIso, aHw, hwZero, ↓reduceCtorEq, false_and, false_or, or_false]
       · simp_all only [hwEnd, hwIso, aHw, hwZero, ↓reduceCtorEq, false_and, false_or, or_false]
       · simp_all only [hwEnd, hwIso, aHw, hwZero, ↓reduceCtorEq, false_and, false_or, or_false]
-      · simp_all only [hwEnd, hwIso, aHw, hwZero, ↓reduceCtorEq, false_and, false_or, or_false]
+      · simp_all only [hwEnd, hwIso, aHw, hwZero, ↓reduceCtorEq, false_and, false_or, or_false, List.mem_nil_iff]
   | spec _ hout hstart hend _ _ _ =>
       have hend' := hfin _ hstart hout
       rw [hend] at hend'
