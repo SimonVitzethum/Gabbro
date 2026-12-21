@@ -217,7 +217,7 @@ def InputsAgree (outside : Ctx → Bool) (x y : Execution) (n : Nat) (θ : Nat �
 /-- Determinism up to renaming of allocation instances: when some injective renaming of a start's
     instances makes the outside inputs agree (as far as both go), some such renaming also makes every
     context run the same course (one a prefix of the other until a crash cuts one short; and per
-    context: a crash-free run's course is a prefix of the renamed course of a run in which the context
+    context: the other run's course is a prefix of the renamed course of a run in which the context
     ended — it cannot run beyond the deterministic end — and the courses are equal when the context
     ended in both; a course ends at its context's end, later answers are inputs only).
     A clock value is input; a received base/generation is payload of a `recv` input (`InputAt` holds the
@@ -229,17 +229,9 @@ def DeterministicRuns (E : Execution → Prop) (outside : Ctx → Bool) : Prop :
     ∀ c es es', x.CourseIn outside c n es → y.CourseIn outside c n es' →
       ((es.map (Ev.renamed θ)) <+: es' ∨ es' <+: (es.map (Ev.renamed θ))) ∧
       ((∃ shp, Ev.endCtx c shp ∈ es) → (∃ shp, Ev.endCtx c shp ∈ es') →
-        (∀ i, x.event i ≠ some .crash ∧ x.event i ≠ some .crashWarm) →
-        (∀ i, y.event i ≠ some .crash ∧ y.event i ≠ some .crashWarm) →
         (es.map (Ev.renamed θ)) = es') ∧
-      (((∃ shp, Ev.endCtx c shp ∈ es) ∧
-          (∀ i, x.event i ≠ some .crash ∧ x.event i ≠ some .crashWarm) ∧
-          (∀ i, y.event i ≠ some .crash ∧ y.event i ≠ some .crashWarm)) →
-        es' <+: (es.map (Ev.renamed θ))) ∧
-      (((∃ shp, Ev.endCtx c shp ∈ es') ∧
-          (∀ i, y.event i ≠ some .crash ∧ y.event i ≠ some .crashWarm) ∧
-          (∀ i, x.event i ≠ some .crash ∧ x.event i ≠ some .crashWarm)) →
-        (es.map (Ev.renamed θ)) <+: es')
+      ((∃ shp, Ev.endCtx c shp ∈ es) → es' <+: (es.map (Ev.renamed θ))) ∧
+      ((∃ shp, Ev.endCtx c shp ∈ es') → (es.map (Ev.renamed θ)) <+: es')
 
 /-- The questions walk the protocol `ts` from state `s`, starting again from state `0` at every crash (`none`):
     every question has a transition. The walk is existential: a state and question with several transitions

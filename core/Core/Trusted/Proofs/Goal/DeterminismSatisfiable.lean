@@ -361,8 +361,8 @@ theorem determinism_satisfiable : ∃ (x y : Execution) (θ : Nat → Nat),
               rcases hm with h | h <;> cases h
           · rw [hcourseEmpty detX hincX c n es hc1 hc, hcourseEmpty detX hincX c n es' hc2 hc]
             constructor <;> rintro ⟨shp, hm⟩ <;> cases hm
-        refine ⟨?_, fun hend => absurd hend hnoEnd.1, fun hcon => absurd hcon.1 hnoEnd.1,
-          fun hcon => absurd hcon.1 hnoEnd.2⟩
+        refine ⟨?_, fun hend => absurd hend hnoEnd.1, fun hend => absurd hend hnoEnd.1,
+          fun hend => absurd hend hnoEnd.2⟩
         by_cases hc : c = 0 ∧ n = 0
         · obtain ⟨rfl, rfl⟩ := hc
           have hes : es = [detAllocA, detSend] := IdealRun.courseIn_unique hc1 hcourseX
@@ -395,8 +395,8 @@ theorem determinism_satisfiable : ∃ (x y : Execution) (θ : Nat → Nat),
               rcases hm with h | h <;> cases h
           · rw [hcourseEmpty detX hincX c n es hc1 hc, hcourseEmpty detY hincY c n es' hc2 hc]
             constructor <;> rintro ⟨shp, hm⟩ <;> cases hm
-        refine ⟨?_, fun hend => absurd hend hnoEnd.1, fun hcon => absurd hcon.1 hnoEnd.1,
-          fun hcon => absurd hcon.1 hnoEnd.2⟩
+        refine ⟨?_, fun hend => absurd hend hnoEnd.1, fun hend => absurd hend hnoEnd.1,
+          fun hend => absurd hend hnoEnd.2⟩
         by_cases hc : c = 0 ∧ n = 0
         · obtain ⟨rfl, rfl⟩ := hc
           have hes : es = [detAllocA, detSend] := IdealRun.courseIn_unique hc1 hcourseX
@@ -429,8 +429,8 @@ theorem determinism_satisfiable : ∃ (x y : Execution) (θ : Nat → Nat),
               rcases hm with h | h <;> cases h
           · rw [hcourseEmpty detY hincY c n es hc1 hc, hcourseEmpty detX hincX c n es' hc2 hc]
             constructor <;> rintro ⟨shp, hm⟩ <;> cases hm
-        refine ⟨?_, fun hend => absurd hend hnoEnd.1, fun hcon => absurd hcon.1 hnoEnd.1,
-          fun hcon => absurd hcon.1 hnoEnd.2⟩
+        refine ⟨?_, fun hend => absurd hend hnoEnd.1, fun hend => absurd hend hnoEnd.1,
+          fun hend => absurd hend hnoEnd.2⟩
         by_cases hc : c = 0 ∧ n = 0
         · obtain ⟨rfl, rfl⟩ := hc
           have hes : es = [detAllocB, detSend] := IdealRun.courseIn_unique hc1 hcourseY
@@ -462,8 +462,8 @@ theorem determinism_satisfiable : ∃ (x y : Execution) (θ : Nat → Nat),
               rcases hm with h | h <;> cases h
           · rw [hcourseEmpty detY hincY c n es hc1 hc, hcourseEmpty detY hincY c n es' hc2 hc]
             constructor <;> rintro ⟨shp, hm⟩ <;> cases hm
-        refine ⟨?_, fun hend => absurd hend hnoEnd.1, fun hcon => absurd hcon.1 hnoEnd.1,
-          fun hcon => absurd hcon.1 hnoEnd.2⟩
+        refine ⟨?_, fun hend => absurd hend hnoEnd.1, fun hend => absurd hend hnoEnd.1,
+          fun hend => absurd hend hnoEnd.2⟩
         by_cases hc : c = 0 ∧ n = 0
         · obtain ⟨rfl, rfl⟩ := hc
           have hes : es = [detAllocB, detSend] := IdealRun.courseIn_unique hc1 hcourseY
