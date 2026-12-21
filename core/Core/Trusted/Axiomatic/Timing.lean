@@ -103,22 +103,14 @@ noncomputable def Execution.sharedSeen (x : Execution) (shared : Nat → Bool) (
 def Execution.noiseList (x : Execution) : List Ev :=
   (List.range x.size).filterMap fun i => (x.event i).bind Ev.noiseOf
 
-/-- The clock readings of the contexts of domain `d` along an execution, as machine B sees them. -/
-noncomputable def Execution.clockReads (x : Execution) (d : Nat) : List Nat :=
-  (List.range x.size).filterMap fun i => match x.event i with
-    | some (.clockRead c v) => if x.domainAtDet c i = d then some v else none
-    | _ => none
-
-/-- The durations of the events of domain `d` along an execution, as machine B counts them. -/
-noncomputable def Execution.domainDurations (x : Execution) (d : Nat) : List Nat :=
-  (List.range x.size).filterMap fun i => (x.event i).bind fun e =>
-    if x.domainAtDet e.ctx i = d then e.archDuration else none
-
-/-- Time isolation over machine B, two-run form (as `Ref.TimeIsolation` over A): in an isolated
-    domain, the clock readings are a function of the domain's own event durations; no other
-    domain's timing is visible. -/
-noncomputable def TimeIsolation (isolated : Nat → Prop) (execs : Execution → Prop) : Prop :=
-  ∀ x y, execs x → execs y → ∀ d, isolated d →
-    x.domainDurations d = y.domainDurations d → x.clockReads d = y.clockReads d
+/-- The clock prefix leg over B, single-run form (as `Ref.ClockPrefix` over A): a clock reading of a
+    context whose deterministic domain (`domainAtDet`, the one reading of "the domain of an event")
+    is the isolated domain `d` equals the sum of the durations (`Ev.duration`: ticks and transient
+    runs) of `d`'s events strictly before the read; the start value is `0`, as `elapsedWith` starts. -/
+noncomputable def ClockPrefix (isolated : Nat → Prop) (execs : Execution → Prop) : Prop :=
+  ∀ x, execs x → ∀ i c v, x.event i = some (.clockRead c v) →
+    isolated (x.domainAtDet c i) →
+    v = (((List.range i).filterMap fun j => (x.event j).bind fun e =>
+      if x.domainAtDet e.ctx j = x.domainAtDet c i then some (Ev.duration e) else none)).sum
 
 end Gabbro.Core.Axiomatic

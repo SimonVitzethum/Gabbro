@@ -60,12 +60,21 @@ def durOf (d : Domain) : State → Run → List Nat
   | _, [] => []
   | s, st :: rest => (if st.ofHw = false ∧ s.dom st.ctx = d then [st.dur] else []) ++ durOf d (st.apply s) rest
 /-- Time isolation, two-run form: in an isolated domain, the clock readings are a function of the domain's own step
-durations; no other domain's timing is visible. A
-    textbook form for the proofs, not a leg of the goal (which states timing through `Secure` and the shared timing
-    cells). -/
+    durations; no other domain's timing is visible. A
+    textbook form for the proofs; the goal states the stronger prefix form (`ClockPrefix` below), under which the
+    readings are the start's elapsed time plus the domain's own durations before each read. -/
 def TimeIsolation (isolated : Domain → Prop) (runs : State × Run → Prop) : Prop :=
   ∀ a b, runs a → runs b → ∀ d, isolated d → durOf d a.1 a.2 = durOf d b.1 b.2 →
     obsOf d a.1 a.2 = obsOf d b.1 b.2
+/-- The clock prefix leg over A, single-run and stronger than any pair form: a clock reading of a context
+    of an isolated domain `d` equals the start's elapsed time of `d` plus the sum of the durations
+    (`Step.dur`: ticks and transient runs, hardware steps excluded as in `durOf`) of `d`'s steps strictly
+    before the read. -/
+def ClockPrefix (isolated : Domain → Prop) (runs : State × Run → Prop) : Prop :=
+  ∀ sr, runs sr → ∀ k c v, sr.2[k]? = some (.clockRead c v) →
+    isolated ((sr.1.after (sr.2.take k)).dom c) →
+    v = sr.1.elapsed ((sr.1.after (sr.2.take k)).dom c) +
+      (durOf ((sr.1.after (sr.2.take k)).dom c) sr.1 (sr.2.take k)).sum
 /-- Budgets: no domain spends more than its budget between crashes (a crash restarts the machine; each start
     has the whole budget): in every crash-free stretch the domain's architectural elapsed time grows by at
     most the budget. Speculative durations charge clock/timeline, not budget: hardware may repeat a transient
