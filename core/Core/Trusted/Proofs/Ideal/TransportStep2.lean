@@ -211,7 +211,7 @@ theorem outsideStep_congr {decl : Decl} {hw : Hw} {a b : State} (h : coreEquivSt
     exact ⟨h1, h2, hstarted ▸ h3, hended ▸ h4⟩
   · obtain ⟨hdecl, hdur, hshape, hz, hkeeps, hkind, hpos, hexec, hlabel, hreg, hdisj, hfree, hrange, hlayout, hpage, hbound, hcontent⟩ := hout
     refine ⟨hdecl, hdur, hshape, hz, ?_, hkind, hpos, hexec, hlabel, ?_, ?_, ?_, hrange, hlayout, hpage, hbound, hcontent⟩
-    · cases h1 : b.durRegion <;> cases h2 : b.cells base <;> simp only [State.keeps, h1, h2, ← hdurRegion, ← hcells, ← hdom]; exact hkeeps
+    · simp only [State.keeps, ← hdurRegion, ← hcells, ← hdom]; exact hkeeps
     · intro bb nn hb; rw [← hdurRegion] at hb; exact hreg bb nn hb
     · intro bb cell hb; rw [← hcells] at hb; exact hdisj bb cell hb
     · intro cell hc1; rw [← hcells] at hc1; exact hfree cell hc1
@@ -295,7 +295,7 @@ theorem transient_transport {code : Code} {hw : Hw} {a b : CSys} (h : coreEquivC
   induction htr with
   | stop => exact Transient.stop
   | step hinstr htransient hpass hnc hexec _tail ih =>
-      obtain ⟨r', hexec', huntimed, -, -, -, -⟩ := exec_congr (hw := { hw with isolated := fun _ => false, wall := w }) (hw' := { hw with isolated := fun _ => false, wall := fun t => w (a.wallTimeline ++ t.drop b.wallTimeline.length) }) (tl := a.wallTimeline) (tl' := b.wallTimeline) rfl rfl rfl rfl rfl (by simp only [List.drop_length, List.append_nil]) rfl h.1 hexec
+      obtain ⟨r', hexec', huntimed, -, -, -, -⟩ := exec_congr (hw := { hw with isolated := fun _ => false, wall := w }) (hw' := { hw with isolated := fun _ => false, wall := fun t => w (a.wallTimeline ++ t.drop b.wallTimeline.length) }) (tl := a.wallTimeline) (tl' := b.wallTimeline) rfl rfl rfl rfl rfl (by simp only [List.drop_length, List.append_nil]) (by show hw.zeroesFresh = hw.zeroesFresh; exact rfl) h.1 hexec
       have hstores := stores_congr huntimed
       rw [← hstores] at ih
       exact Transient.step hinstr htransient hpass hnc hexec' ih
@@ -338,7 +338,7 @@ theorem cstep_transport {code : Code} {decl : Decl} {hw : Hw} {a b : CSys} (h : 
   | act hfin hout hstart hend hinstr hexec =>
       rename_i c0 i0 r0 l0
       rw [hctl] at hexec
-      obtain ⟨r', hexec', huntimed, hvis, -, htickr, htickr'⟩ := exec_congr (hw := { hw with isolated := fun _ => false, wall := w }) (hw' := { hw with isolated := fun _ => false, wall := fun _ => w a.wallTimeline }) (tl := a.wallTimeline) (tl' := b.wallTimeline) rfl rfl rfl rfl rfl rfl rfl hcore hexec
+      obtain ⟨r', hexec', huntimed, hvis, -, htickr, htickr'⟩ := exec_congr (hw := { hw with isolated := fun _ => false, wall := w }) (hw' := { hw with isolated := fun _ => false, wall := fun _ => w a.wallTimeline }) (tl := a.wallTimeline) (tl' := b.wallTimeline) rfl rfl rfl rfl rfl rfl (by show hw.zeroesFresh = hw.zeroesFresh; exact rfl) hcore hexec
       have happ := applyOpt_coreEquiv hcore huntimed htickr
       have hdurEq : ({ hw with isolated := fun _ => false, wall := fun _ => w a.wallTimeline } : Hw).dur i0
             (b.uarch (({ hw with isolated := fun _ => false, wall := fun _ => w a.wallTimeline } : Hw).timingCell
@@ -370,30 +370,52 @@ theorem cstep_transport {code : Code} {decl : Decl} {hw : Hw} {a b : CSys} (h : 
       have hout' := outsideStep_congr hcore houtside
       have htickr : ∀ c d rd, r0 ≠ .tick c d rd := fun c d _rd hd => by
         rw [hd] at houtside; simp only [OutsideStep] at houtside
-      refine ⟨_, _, ⟨fun _ => w a.wallTimeline, CStep.env (ctl' := ctl0) hout' ⟨hnd.1, fun h => (hnd.2 h).trans hctl⟩⟩, Or.inl rfl, ?_⟩
+      refine ⟨_, _, ⟨fun _ => w a.wallTimeline, CStep.env (ctl' := ctl0) hout' ⟨hnd.1, fun h => (hnd.2 h).trans (congrArg (afterOutside code r0) hctl)⟩⟩, Or.inl rfl, ?_⟩
       · refine ⟨state_coreEquiv_symm (apply_coreEquiv hcore rfl htickr), ?_, huarch.symm,
           htimeline.symm⟩
         rfl
   | spec hfin hout hstart hend hpc hbound htrans =>
       rename_i c0 pc0 n0 w0 ds0 sc0
-      have htrans' := transient_transport hCSys htrans
-      have hl : { a.ctl c0 with pc := pc0 } = { b.ctl c0 with pc := pc0 } := by rw [hctl]
-      rw [hl] at htrans'
-      have hw0 : a.uarch (({ hw with isolated := fun _ => false, wall := w } : Hw).timingCell
-            (a.ref.dom c0)) =
-          b.uarch (({ hw with isolated := fun _ => false, wall := fun t => w (a.wallTimeline ++ t.drop b.wallTimeline.length) } : Hw).timingCell
-            (b.ref.dom c0)) := by
-        simp only [← huarch, hcell]
-      rw [hw0] at htrans'
+      rcases htrans with htrans | ⟨hs1, hs2, hs3, hs4, hs5, htransp⟩
+      · have htrans' := transient_transport hCSys htrans
+        have hl : { a.ctl c0 with pc := pc0 } = { b.ctl c0 with pc := pc0 } := by rw [hctl]
+        rw [hl] at htrans'
+        have hw0 : a.uarch (({ hw with isolated := fun _ => false, wall := w } : Hw).timingCell
+              (a.ref.dom c0)) =
+            b.uarch (({ hw with isolated := fun _ => false, wall := fun t => w (a.wallTimeline ++ t.drop b.wallTimeline.length) } : Hw).timingCell
+              (b.ref.dom c0)) := by
+          simp only [← huarch, hcell]
+        rw [hw0] at htrans'
+        refine ⟨_, _, ⟨fun t => w (a.wallTimeline ++ t.drop b.wallTimeline.length), CStep.spec ?_ hout ?_ ?_ ?_ hbound (Or.inl htrans')⟩, ?_, ?_⟩
       refine ⟨_, _, ⟨fun t => w (a.wallTimeline ++ t.drop b.wallTimeline.length), CStep.spec ?_ hout ?_ ?_ ?_ hbound htrans'⟩, ?_, ?_⟩
-      · intro hfin2; apply hfin
+        · intro hfin2; apply hfin
         simp only [CodeFinal, ← hstarted, ← hended] at hfin2; exact hfin2
-      · rw [← hstarted]; exact hstart
-      · rw [← hended]; exact hend
-      · rw [← hctl]; exact hpc
-      · refine Or.inr ⟨c0, pc0, n0, _, w0, sc0, _, ds0, rfl, ?_, rfl⟩
+        · rw [← hstarted]; exact hstart
+        · rw [← hended]; exact hend
+        · rw [← hctl]; exact hpc
+        · refine Or.inr ⟨c0, pc0, n0, _, w0, sc0, _, ds0, rfl, ?_, rfl⟩
         simp only [hcell]
-      · exact ⟨tick_coreEquiv (state_coreEquiv_symm hcore) c0 ds0, hctl.symm,
+        · exact ⟨tick_coreEquiv (state_coreEquiv_symm hcore) c0 ds0, hctl.symm,
+          upd_congr huarch.symm (by simp only [hcell]) rfl,
+      · have htrans' := transient_transport hCSys htransp
+        have hl : { a.ctl c0 with pc := pc0 } = { b.ctl c0 with pc := pc0 } := by rw [hctl]
+        rw [hl] at htrans'
+        have hw0 : a.uarch (({ hw with isolated := fun _ => false, wall := w } : Hw).timingCell
+              (a.ref.dom c0)) =
+            b.uarch (({ hw with isolated := fun _ => false, wall := fun t => w (a.wallTimeline ++ t.drop b.wallTimeline.length) } : Hw).timingCell
+              (b.ref.dom c0)) := by
+          simp only [← huarch, hcell]
+        rw [hw0] at htrans'
+        refine ⟨_, _, ⟨fun t => w (a.wallTimeline ++ t.drop b.wallTimeline.length), CStep.spec ?_ hout ?_ ?_ ?_ hbound (Or.inr ⟨hs1, hs2, hs3, hs4, hs5, htrans'⟩)⟩, ?_, ?_⟩
+      refine ⟨_, _, ⟨fun t => w (a.wallTimeline ++ t.drop b.wallTimeline.length), CStep.spec ?_ hout ?_ ?_ ?_ hbound htrans'⟩, ?_, ?_⟩
+        · intro hfin2; apply hfin
+        simp only [CodeFinal, ← hstarted, ← hended] at hfin2; exact hfin2
+        · rw [← hstarted]; exact hstart
+        · rw [← hended]; exact hend
+        · rw [← hctl]; exact hpc
+        · refine Or.inr ⟨c0, pc0, n0, _, w0, sc0, _, ds0, rfl, ?_, rfl⟩
+        simp only [hcell]
+        · exact ⟨tick_coreEquiv (state_coreEquiv_symm hcore) c0 ds0, hctl.symm,
           upd_congr huarch.symm (by simp only [hcell]) rfl,
           List.Perm.append htimeline.symm (List.singleton_perm_singleton.mpr (by simp only [← hdom]))⟩
   | noise htouch =>
