@@ -411,6 +411,8 @@ def SystemKept (imgs : Nat → SImage) (oss : Nat → Os) (hws : Nat → SHw) (n
           SEv.crash) ∧ (trs' k')[i]? ≠ some (s, SEv.crashWarm)) ∧
         (∀ k' (i : Nat) (s : SState) a v, k' < n → (trs k').length ≤ i → (trs' k')[i]? ≠ some (s, SEv.fault a v)) ∧
         (∀ k' (i : Nat) (s : SState) q r v, k' < n → (trs k').length ≤ i → (trs' k')[i]? ≠ some (s, SEv.glitch q r v)) ∧
+        (∀ k' (i : Nat) (s : SState) q r v npc fl, k' < n → (trs k').length ≤ i →
+          (trs' k')[i]? ≠ some (s, SEv.glitchPc q r v npc fl)) ∧
         ∃ i, (trs k).length ≤ i ∧ AdvancesAt (imgs k) (oss k) (hws k) (trs' k) i t) ∧
     (CallersBelow imgs w → ∀ g : List (Nat × Nat), g ≠ [] →
       (∀ p ∈ g, p.1 < n ∧ (PendingAtEndS imgs oss hws trs p.1 p.2 ∨
@@ -422,6 +424,8 @@ def SystemKept (imgs : Nat → SImage) (oss : Nat → Os) (hws : Nat → SHw) (n
           SEv.crash) ∧ (trs' k')[i]? ≠ some (s, SEv.crashWarm)) ∧
         (∀ k' (i : Nat) (s : SState) a v, k' < n → (trs k').length ≤ i → (trs' k')[i]? ≠ some (s, SEv.fault a v)) ∧
         (∀ k' (i : Nat) (s : SState) q r v, k' < n → (trs k').length ≤ i → (trs' k')[i]? ≠ some (s, SEv.glitch q r v)) ∧
+        (∀ k' (i : Nat) (s : SState) q r v npc fl, k' < n → (trs k').length ≤ i →
+          (trs' k')[i]? ≠ some (s, SEv.glitchPc q r v npc fl)) ∧
         ∃ p ∈ g, ∃ i, (trs p.1).length ≤ i ∧ AdvancesAt (imgs p.1) (oss p.1) (hws p.1) (trs' p.1) i p.2))) ∧
   (CallersBelow imgs w → ∀ trs dlvs, SysChainS imgs oss hws n w trs dlvs →
     SystemFairS imgs oss hws n w trs dlvs →

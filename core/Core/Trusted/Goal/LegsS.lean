@@ -177,9 +177,11 @@ def CodeModel.SRealises (M : CodeModel) (p : String) : Prop :=
       h.cpuFaults = hw.cpuFaults ∧ hw.pageBytes = 8 * h.pageWords ∧ ReachesBy (M.step p h) (M.init p) es u ∧
       ((emitted CEv.emit es).filter (fun r => match r with | .fault .. => true | _ => false)).length ≤
         (tr.filter fun q => match q.2 with | .fault .. => true | _ => false).length ∧
-      (es.filterMap fun e => match e with | some (.glitch c ..) => some c | _ => none) =
+      (es.filterMap fun e => match e with
+        | some (.glitch c ..) => some c | some (.glitchPc c ..) => some c | _ => none) =
         (tr.filterMap fun q => match q.2 with
           | .glitch k _ _ => (q.1.threads k).bind fun t => (M.simage p).decl.ctxOf t.entry
+          | .glitchPc k _ _ _ _ => (q.1.threads k).bind fun t => (M.simage p).decl.ctxOf t.entry
           | _ => none) ∧
       S.exchangesAll (M.simage p) tr =
         (aExchangesAll (emitted CEv.emit es)).filter (fun e => !(M.sdeclOf p).device e.1) ∧
