@@ -318,6 +318,12 @@ theorem blindContractRefuser_erfuellbar : ∃ (M : CodeModel) (p : String),
     rcases h with h | ⟨c, hc⟩
     · rw [hdev] at h; exact absurd rfl h
     · rw [houtside c] at hc; cases hc
+  have hDevPlain : ((devicesOfText P ≠ [] ∨ (∃ c, (M.decl P).outside c = true)) →
+      13 ∈ rowsOfText P ∧ 21 ∈ rowsOfText P ∧ 22 ∈ rowsOfText P) := by
+    intro h
+    rcases h with h | ⟨c, hc⟩
+    · rw [hdev] at h; exact absurd rfl h
+    · rw [houtside c] at hc; cases hc
   have hForced : ForcedRows M P := by
     refine ⟨hClock, hSess, hFault, hRand, hGuess, hCrypto, fun _ => ⟨h5, h12, h15⟩, hOut, ?_⟩
     exact hDev
@@ -325,5 +331,5 @@ theorem blindContractRefuser_erfuellbar : ∃ (M : CodeModel) (p : String),
   refine ⟨M, P, hWF,
     Or.inl ⟨0, by rw [hlab]; omega⟩, by rw [hos]; omega,
     h5, h12, h15, h3, h7, h18, h19, h24, h25, h26, h27,
-    hForced, hSess, hFault, hRand, hGuess, hCrypto, hOut, hDev⟩
+    hForced, hSess, hFault, hRand, hGuess, hCrypto, hOut, hDevPlain⟩
 end Gabbro.Core.Goal
