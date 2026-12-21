@@ -161,9 +161,9 @@ theorem hwOkS_erfuellbar : ∃ (M : CodeModel) (p : String) (hw : S.SHw), M.hwOk
   · intro _
     rfl
   · intro _
-    rfl
+    exact ⟨rfl, rfl⟩
   · intro _
-    rfl
+    exact ⟨rfl, rfl, rfl⟩
   · intro hcon
     obtain ⟨i, hi, hm⟩ := hcon
     rw [hrowsS] at hi
