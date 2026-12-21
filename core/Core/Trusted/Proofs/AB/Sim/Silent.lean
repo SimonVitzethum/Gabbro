@@ -44,7 +44,9 @@ theorem sim_silent {hw : Hw} {s : State} {c : Ctx} {l : Ctl} {d : Nat} {tl : Lis
   | arith o r a b =>
     refine ⟨_, Silent.arith o r a b, ?_⟩
     rw [← hrel.reg, ← hrel.lab, ← hctl]
-    exact (hrel.set _ _ _).next
+    have hset := (hrel.set _ _ _).next
+    exact ⟨hset.pc, hset.reg, hset.lab, hset.capLab, hset.msgLab, hset.ctl, hset.cap, hset.msg, hset.rel,
+      hrel.latchAfter o a b⟩
   | jump k => exact ⟨_, Silent.jump k, hrel.jump k⟩
   | branchTaken r k h => exact ⟨_, Silent.branchTaken r k (by rw [← hrel.reg]; exact h), hrel.branched r k⟩
   | branchNext r k h =>

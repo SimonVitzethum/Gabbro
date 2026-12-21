@@ -115,8 +115,9 @@ def Ev.RfVisible (dur : Option (Nat × Nat)) (pre : List Ev) : Ev → Prop
     context's next event, which is that tick in a run of A (or the size of the run). -/
 inductive Silent (x : Execution) (hashf : Nat → Nat → Nat) (c : Ctx) (n : Nat) (t : TCtl) : Instr → TCtl → Prop where
   | const (r : Reg) (v : Nat) : Silent x hashf c n t (.const r v) (t.put r v t.ctlLab).next
-  | arith (o : ArithOp) (r a b : Reg) : Silent x hashf c n t (.arith o r a b) (t.put r (o.eval (t.reg a) (t.reg b))
-    (joinLabel (joinLabel (t.lab a) (t.lab b)) t.ctlLab)).next
+  | arith (o : ArithOp) (r a b : Reg) : Silent x hashf c n t (.arith o r a b)
+    { (t.put r (o.eval (t.reg a) (t.reg b))
+      (joinLabel (joinLabel (t.lab a) (t.lab b)) t.ctlLab)).next with latch := t.latchAfter o a b }
   | jump (k : Nat) : Silent x hashf c n t (.jump k) { t with pc := k }
   | branchTaken (r : Reg) (k : Nat) : t.reg r ≠ 0 → Silent x hashf c n t (.branch r k) (t.branched r k)
   | branchNext (r : Reg) (k : Nat) : t.reg r = 0 → Silent x hashf c n t (.branch r k) (t.branched r (t.pc + 1))
