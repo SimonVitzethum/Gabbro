@@ -44,6 +44,8 @@ theorem xDevW_noSw : ∀ i j, ¬ Sw xDevW i j := by
   · rcases h with ⟨_, ⟨_, _, _, _, hi, _, _⟩ | ⟨_, _, _, hi, _⟩ | ⟨_, _, _, _, _, _, hi, _, _⟩ | ⟨_, hi⟩ |
       ⟨_, _, _, _, _, hi, _, _⟩ | ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, hi, _⟩ | ⟨_, _, _, hi, _⟩ | ⟨hi, _⟩ | ⟨_, _, _, hi, _⟩⟩
     all_goals
+      try rcases hi with hi | hi
+    all_goals
       rcases xDevW_cases _ _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
   · rcases xDevW_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
   · rcases xDevW_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
@@ -67,7 +69,7 @@ theorem xDevW_noEndsLoses : (∀ f base gen, ¬ xDevW.Ends f base gen) ∧
       rcases xDevW_cases _ _ heq with ⟨_, heq2⟩ | ⟨_, heq2⟩ <;> cases heq2
   · intro c h l hL
     simp only [Execution.Loses] at hL
-    rcases hL with ⟨d, a, _, heq⟩ | ⟨d, _, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, _, heq, -, -⟩ | ⟨_, heq⟩ | heq | ⟨_, _, _, heq⟩ | ⟨d, _, heq⟩ <;>
+    rcases hL with ⟨d, a, _, heq⟩ | ⟨d, _, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, _, heq, -, -⟩ | ⟨_, heq⟩ | heq | heq | ⟨d, heq⟩ | ⟨_, _, _, heq⟩ | ⟨d, _, heq⟩ <;>
       rcases xDevW_cases _ _ heq with ⟨_, heq2⟩ | ⟨_, heq2⟩ <;> cases heq2
 
 /-- The device-write run is consistent: the allocation gives the handle the device write uses, in
@@ -77,11 +79,8 @@ theorem xDevW_consistent : Consistent xDevW (some 0) (fun _ => none) (fun _ => t
   have hsize : ∀ a b s g o l k p, xDevW.Created a b s g o l k p →
       0 < s ∧ b + s ≤ 2 ^ 64 := by
     intro a b s g o l k p ha
-    obtain ⟨c, dur, _, _, heq⟩ := ha
-    rcases xDevW_cases a _ heq with ⟨_, heq2⟩ | ⟨_, heq2⟩
-    · cases heq2
-      exact ⟨by omega, by omega⟩
-    · cases heq2
+    rcases ha with ⟨c, dur, _, _, heq⟩ | ⟨c, dur, _, _, _, heq⟩ <;>
+      rcases xDevW_cases a _ heq with ⟨_, heq2⟩ | ⟨_, heq2⟩ <;> cases heq2
   refine ⟨ofList_wellFormed _ _ xDevW_noSw, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_,
     required_ofList _ _ ?_, crash_ofList _ _ ?_, exclusive_ofList _ _ ?_,
     readsFromReal_ofList _ _ ?_⟩
@@ -93,7 +92,7 @@ theorem xDevW_consistent : Consistent xDevW (some 0) (fun _ => none) (fun _ => t
       · cases heq
       · cases heq
         refine ⟨fun _ => rfl, by show (0 : Nat) < 2 ^ 64; omega, 0, 1, 0, 0, .data, 0,
-          ⟨0, 0, _, _, rfl⟩, le_rfl, by decide, by decide,
+          Or.inl ⟨0, 0, _, _, rfl⟩, le_rfl, by decide, by decide,
           by show (0 : Nat) + 1 ≤ 2 ^ 64; omega, fun _ h => by cases h⟩
     · simp only [evsDevW, List.all_cons, List.all_nil]
       rfl
@@ -108,7 +107,7 @@ theorem xDevW_consistent : Consistent xDevW (some 0) (fun _ => none) (fun _ => t
         refine ⟨?_, ?_⟩
         · exact ⟨0, Hb.po xDevW_po01, Or.inl ⟨1, 0, 0, .data, 0, 0, _, _, rfl, rfl⟩,
             fun l _ _ => xDevW_noEndsLoses.2 _ _ _⟩
-        · exact ⟨0, 1, 0, 0, .data, 0, ⟨0, 0, _, _, rfl⟩, Hb.po xDevW_po01, noCrashBetween_ofList rfl,
+        · exact ⟨0, 1, 0, 0, .data, 0, Or.inl ⟨0, 0, _, _, rfl⟩, Hb.po xDevW_po01, noCrashBetween_ofList rfl,
             fun f hf => (xDevW_noEndsLoses.1 f 0 0 hf).elim⟩
     · intro i c key dest hev
       rcases xDevW_cases i _ hev with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
@@ -434,13 +433,13 @@ theorem xReset_consistent : Consistent xReset (some 0) (fun _ => none) (fun _ =>
 
 /-- The one-event run of an unzeroed allocation. -/
 def xFresh : Execution :=
-  Execution.ofList [.allocFresh 0 0 1 0 0 .data 0 0 (fun _ => none) false 0 (fun _ => 0)] (fun _ => 0)
+  Execution.ofList [.allocFresh 0 0 1 0 0 0 .data 0 0 (fun _ => none) false 0 (fun _ => 0)] (fun _ => 0)
 
 /-- The only event of the unzeroed-allocation run is at index `0`. -/
 theorem xFresh_cases : ∀ i (e : Ev), xFresh.event i = some e →
-    i = 0 ∧ e = .allocFresh 0 0 1 0 0 .data 0 0 (fun _ => none) false 0 (fun _ => 0) := by
+    i = 0 ∧ e = .allocFresh 0 0 1 0 0 0 .data 0 0 (fun _ => none) false 0 (fun _ => 0) := by
   intro i e h
-  have h' : ([.allocFresh 0 0 1 0 0 .data 0 0 (fun _ => none) false 0 (fun _ => 0)] : List Ev)[i]? = some e := h
+  have h' : ([.allocFresh 0 0 1 0 0 0 .data 0 0 (fun _ => none) false 0 (fun _ => 0)] : List Ev)[i]? = some e := h
   have hlt : i < 1 := (List.getElem?_eq_some_iff.mp h').1
   have hi0 : i = 0 := by omega
   subst hi0
@@ -479,10 +478,14 @@ theorem xCrashW_noSw : ∀ i j, ¬ Sw xCrashW i j := by
     ⟨_, _, _, _, _, _, _, _, hi, _, _, _, _, _⟩ |
     ⟨_, _, _, _, _, _, _, hi, _, _, _, _, _⟩ | ⟨_, _, _, hn, hj⟩
   · rcases xCrashW_cases _ _ hi with ⟨rfl, heq⟩ <;> cases heq <;> omega
-  · rcases h with ⟨_, ⟨_, _, _, _, hi, _, _⟩ | ⟨_, _, _, hi, _⟩ | ⟨_, _, _, _, _, _, hi, _, _⟩ | ⟨_, hi⟩ |
-      ⟨_, _, _, _, _, hi, _, _⟩ | ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, hi, _⟩ | ⟨_, _, _, _, hi, _⟩ | ⟨hi, _⟩ | ⟨_, _, _, hi, _⟩⟩
+  · rcases h with ⟨_, ⟨_, _, _, _, hi, _, _⟩ | ⟨_, _, _, hi, _⟩ | ⟨_, _, _, _, _, _, hi, _, _⟩ | ⟨hi0, hi⟩ |
+      ⟨_, _, _, _, _, hi, _, _⟩ | ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, hi, _⟩ | ⟨_, _, _, _, hi, _⟩ | ⟨hi, hj0⟩ | ⟨_, _, _, hi, _⟩⟩
     all_goals
       try rcases hi with hi | hi
+    all_goals
+      try rcases xCrashW_cases _ _ hi0 with ⟨rfl, heq⟩
+    all_goals
+      try rcases xCrashW_cases _ _ hj0 with ⟨rfl, heq⟩
     all_goals
       rcases xCrashW_cases _ _ hi with ⟨rfl, heq⟩ <;> cases heq <;> omega
   · rcases xCrashW_cases _ _ hi with ⟨rfl, heq⟩ <;> cases heq <;> omega
@@ -655,7 +658,7 @@ theorem xCrashW_budgetsMet : BudgetsMet xCrashW (fun _ => some 0) := by
 theorem xCrashW_consistent : Consistent xCrashW (some 0) (fun _ => some 0) (fun _ => true) (fun _ => false) :=
   ⟨xCrashW_wf, xCrashW_spatial, xCrashW_temporal, xCrashW_disjoint, xCrashW_raceFree, xCrashW_current, xCrashW_noLeak,
     xCrashW_confined, xCrashW_lockDiscipline, xCrashW_askProvenance, xCrashW_constTime, xCrashW_noDownFlow,
-    xCrashW_cryptoHygiene, xCrashW_erasure, xCrashW_budgetsMet, required_ofList _ _ rfl, crash_ofList _ _ rfl,
+    xCrashW_cryptoHygiene, xCrashW_erasure, xCrashW_budgetsMet, required_ofList _ _ rfl, (fun k _ img _ => rfl),
     exclusive_ofList _ _ rfl, readsFromReal_ofList _ _ rfl⟩
 
 
