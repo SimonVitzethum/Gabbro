@@ -338,7 +338,7 @@ theorem cellRun_erasure : Erasure trivialDecl.outside (State.empty fun _ => 0) c
     (allSteps_step ⟨(by intro _ _ _ _ _ _ hw; rw [hw4] at hw; cases hw),
       (by intro _ hw; rw [hs4] at hw; cases hw)⟩
     (allSteps_step True.intro (allSteps_step True.intro (allSteps_step True.intro
-    (allSteps_step True.intro (allSteps_step True.intro (allSteps_done _)))))))))
+    (allSteps_step True.intro (allSteps_step True.intro (allSteps_done _))))))))))
 
 /-- The cell run keeps every guarantee of A. -/
 theorem cellRun_erfuellbar : ABundle trivialDecl hwZero (State.empty fun _ => 0) cellRun := by
