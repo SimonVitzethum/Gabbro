@@ -96,7 +96,7 @@ theorem waitModel_witness_hw : ∃ h hw, ∀ p, p = waitTextA ∨ p = waitTextB 
     rw [hrowsS] at hi
     simp only [List.mem_singleton] at hi
     subst hi
-    exact absurd hm.1 (by decide)
+    exact absurd hm (by decide)
   refine ⟨⟨fun i hi => ?_, hplat, hblindEq⟩, ⟨h, ?_, hplat, rfl, rfl, rfl, rfl, rfl, ?_, ?_, ?_,
     fun i => by show i % 2 ^ 32 < 2 ^ 32; exact Nat.mod_lt i (by omega), ?_,
     fun _ => ⟨rfl, rfl, rfl⟩, fun _ => rfl, fun _ => rfl, fun _ => rfl, (fun _ => rfl),
