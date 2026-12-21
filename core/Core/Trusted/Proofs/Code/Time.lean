@@ -273,12 +273,11 @@ theorem clockPrefixA {M : Gabbro.Core.Goal.CodeModel} {p : String} {h : Hw} (hro
                         (touchOf (u.ctl c) l i))]).sum) := by omega
             rw [hgoal, htk]
       refine ⟨fun d => h1 d, ?_, ?_⟩
-      · cases r with
-        | none => simp only [CEv.emit, Option.toList_none, List.nil_append, State.after,
+      · cases r
+        · simp only [CEv.emit, Option.toList_none, List.nil_append, State.after,
             List.foldl_cons, List.foldl_nil, applyOpt, Step.apply]
           rfl
-        | some r' =>
-          simp only [CEv.emit, Option.toList_some, State.after, List.foldl_cons, List.foldl_nil,
+        · simp only [CEv.emit, Option.toList_some, State.after, List.foldl_cons, List.foldl_nil,
             applyOpt, Step.apply]
       · intro k c₁ v hread hiso
         have hklen : k < (CEv.emit (some (.act c r _
