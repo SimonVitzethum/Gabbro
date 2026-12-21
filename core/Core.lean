@@ -119,6 +119,7 @@ public import Core.Trusted.Proofs.AB.Run.Facts
 public import Core.Trusted.Proofs.AB.Run.Point
 public import Core.Trusted.Proofs.AB.Run.Sim
 public import Core.Trusted.Proofs.AB.Run.Steps
+public import Core.Trusted.Proofs.AB.Run.SpecPatched
 public import Core.Trusted.Proofs.AB.Run.Induct
 public import Core.Trusted.Proofs.AB.Run.Between
 public import Core.Trusted.Proofs.AB.Run.Theorem

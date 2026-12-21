@@ -391,7 +391,7 @@ theorem cstep_transport {code : Code} {decl : Decl} {hw : Hw} {a b : CSys} (h : 
         rfl
   | spec hfin hout hstart hend hpc hbound htrans =>
       rename_i c0 pc0 n0 w0 ds0 sc0
-      rcases htrans with htrans | ⟨hs1, hs2, hs3, hs4, hs5, htransp⟩
+      rcases htrans with htrans | ⟨hs1, htransp⟩
       · have htrans' := transient_transport hCSys htrans
         have hl : { a.ctl c0 with pc := pc0 } = { b.ctl c0 with pc := pc0 } := by rw [hctl]
         rw [hl] at htrans'
@@ -421,7 +421,7 @@ theorem cstep_transport {code : Code} {decl : Decl} {hw : Hw} {a b : CSys} (h : 
               (b.ref.dom c0)) := by
           simp only [← huarch, hcell]
         rw [hw0] at htrans'
-        refine ⟨_, _, ⟨fun t => w (a.wallTimeline ++ t.drop b.wallTimeline.length), CStep.spec ?_ hout ?_ ?_ ?_ hbound (Or.inr ⟨hs1, hs2, hs3, hs4, hs5, htrans'⟩)⟩, ?_, ?_⟩
+        refine ⟨_, _, ⟨fun t => w (a.wallTimeline ++ t.drop b.wallTimeline.length), CStep.spec ?_ hout ?_ ?_ ?_ hbound (Or.inr ⟨hs1, htrans'⟩)⟩, ?_, ?_⟩
         · intro hfin2; apply hfin
           simp only [CodeFinal, ← hstarted, ← hended] at hfin2; exact hfin2
         · rw [← hstarted]; exact hstart
