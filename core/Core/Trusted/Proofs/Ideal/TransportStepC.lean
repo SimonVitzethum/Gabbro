@@ -43,7 +43,7 @@ theorem coreEquivState_undWrite {s s' : State} (h : coreEquivState s s') (l : Lo
     rw [hword]
   · show upd s.durable l v = upd s'.durable l v
     rw [hdurable]
-  · exact List.Perm.filter _ hdirty
+  · exact hdirtyF _
 
 /-- A restore sets the snapshotted fields identically in both states. -/
 theorem coreEquivState_restore {s s' : State} (h : coreEquivState s s') (snap : Snap) :
@@ -143,6 +143,8 @@ theorem apply_canon_b2b_generic_b {s s' : State} (h : coreEquivState s s') {t : 
     fun c base size label kind exec => by
       cases h1 : s.durRegion <;> cases h2 : s.cells base <;>
         simp only [State.keeps, h1, h2, ← hdurRegion, ← hcells, ← hdom]
+  have hdirtyF : ∀ (P : (Nat × Nat) → Bool), (List.filter P s.dirty).Perm (List.filter P s'.dirty) :=
+    fun P => List.Perm.filter P hdirty
   cases t with
   | devWrite c via ev => exact apply_devWrite_coreEquiv hcore
   | drainDev l => exact apply_drainDev_coreEquiv hcore
