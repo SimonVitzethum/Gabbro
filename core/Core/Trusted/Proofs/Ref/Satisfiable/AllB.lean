@@ -481,7 +481,7 @@ theorem drainToRun_erfuellbar : ABundle trivialDecl hwZero (State.empty fun _ =>
     | exact Nat.zero_le _
     | (intro _ h; cases h; done)
     | (intro h; cases h; done)
-    | (dsimp only [noDownFlowAt]; intro _; show (0 : Nat) &&& _ = 0; simp)
+    | (dsimp only [noDownFlowAt]; intro _; show (0 : Nat) &&& _ = 0; exact Nat.zero_and _)
 
 /-- Every kind of step of A except the steps of rows 24–27 and 29 (`hwFlip`, `fork`), each of
     which breaks a guarantee of A by design, is taken in a list of steps that keeps every

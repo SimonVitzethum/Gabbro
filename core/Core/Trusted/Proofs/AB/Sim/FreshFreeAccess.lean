@@ -134,7 +134,7 @@ theorem freshFree_append_access {dom : Ctx → Domain} {dur : Option (Nat × Nat
       · intro h; cases h
       · intro d h; cases h
       · intro h' e' v'
-        exact Or.inl (fun hh => by simp at hh)
+        exact Or.inl (fun hh => by cases hh)
     · rintro (⟨⟨w', hw', ⟨hh', ee', hev', hw3, hl3⟩, hclearx⟩, -, -, -, -⟩ | ⟨hh', ee', heq, -, -⟩)
       · exact ih2.mpr ⟨w', by omega, ⟨hh', ee', hev', hw3, hl3⟩,
           fun k hk1 hk2 => by
@@ -488,7 +488,7 @@ theorem freshFree_append_drainDev {dom : Ctx → Domain} {dur : Option (Nat × N
         · intro d h
           simp only [readStep, reduceCtorEq] at h
         · intro h' e' v'
-          exact Or.inl (fun hh => by simp at hh)
+          exact Or.inl (fun hh => by cases hh)
       · rintro (⟨⟨w', hw', ⟨hh', ee', hev', hw3, hl3⟩, hclearx⟩, -, -, -, -⟩ | ⟨hh', ee', heq, -, -⟩)
         · exact (hfind_eq _).mpr (ih2.mpr ⟨w', by omega, ⟨hh', ee', hev', hw3, hl3⟩, fun k hk1 hk2 => by
             obtain ⟨h1, h2, h3, h4⟩ := hclearx k hk1 (by omega)

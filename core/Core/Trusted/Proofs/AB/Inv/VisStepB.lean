@@ -458,7 +458,7 @@ theorem visInv_point {s : State} {evs : List Ev} (r : Step) (hv : VisInv s evs) 
         refine ⟨w, List.mem_range.mpr hlt, ?_⟩
         rw [get_snoc_lt hlt, hw]
         dsimp only
-        have hsame : ev.same ev = true := by cases ev <;> simp [Event.same]
+        have hsame : ev.same ev = true := by cases ev <;> simp only [Event.same, Bool.and_eq_true, decide_eq_true_eq, and_self]
         rw [decide_eq_true (rfl : toHandle via = toHandle via), hsame, hwr,
           decide_eq_true (rfl : ev.loc = ev.loc)]
         simp only [Bool.true_and]
