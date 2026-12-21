@@ -210,7 +210,7 @@ theorem devRun_memorySafe : MemorySafe (State.empty fun _ => 0) devRun := by
   refine allSteps_step ⟨rfl, ⟨List.Mem.head _, ⟨_, rfl, rfl, rfl⟩⟩,
     by show (0 : Nat) < 2 ^ 64; omega,
     ⟨_, rfl, by exact Nat.le_refl _, by show (0 : Nat) < 0 + 1; omega, rfl, rfl, rfl,
-      by show (0 : Nat) - 0 + 1 ≤ 1; omega, fun vp ps sz hm => by cases hm⟩⟩ ?_
+      Nat.le_refl 1, fun vp ps sz hm => by cases hm⟩⟩ ?_
   refine allSteps_step ⟨0, ⟨0, 0, true⟩, _, rfl, rfl, ⟨List.Mem.head _, ⟨_, rfl, rfl, rfl⟩⟩, rfl, ?_⟩ ?_
   · exact ⟨_, rfl, Nat.le_refl _, by show (0 : Nat) < 0 + 1; omega, rfl, rfl,
       by show (0 : Nat) - 0 + 1 ≤ 1; omega⟩
