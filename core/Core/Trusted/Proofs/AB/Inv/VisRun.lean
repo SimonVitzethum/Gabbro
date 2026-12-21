@@ -3,6 +3,7 @@ module
 public import Core.Trusted.Proofs.AB.Inv.VisStep
 public import Core.Trusted.Proofs.AB.Inv.VisStep2
 public import Core.Trusted.Proofs.AB.Inv.Cells
+public import Core.Trusted.Proofs.AB.Inv.SegmentNext
 
 /-
   Along a memory-safe run of A, crashes included, every word holds the value of the update the reading shows
@@ -149,23 +150,35 @@ theorem not_mem_undWrite_of_memorySafe {init : State} {run : Run}
   rw [heq] at hstep
   exact hstep
 
+
 /-- At every point of a memory-safe run of A the words and their durable contents follow the updates of the
-    reading. -/
+    reading, and every queued device write stands in the reading after its device write with no drain
+    of its word or crash or reset since. -/
 theorem vis_run (dom : Ctx → Domain) (run : Run) (hms : MemorySafe (State.empty dom dR) run)
     (hres : ∀ snap : Snap, .restore snap ∉ run)
     (huw : ∀ l v, .undWrite l v ∉ run) :
     ∀ n, n ≤ run.length → VisInv ((State.empty dom dR).after (run.take n)) (readRun (State.empty dom dR) [] (run.take n)) ∧
-      CovInv (readRun (State.empty dom dR) [] (run.take n)) := by
+      CovInv (readRun (State.empty dom dR) [] (run.take n)) ∧
+      ∀ entry, entry ∈ ((State.empty dom dR).after (run.take n)).devPending →
+        ∃ w, (readRun (State.empty dom dR) [] (run.take n))[w]? = some (.devWrite (toHandle entry.2.1) entry.2.2) ∧
+          entry.2.2.kind.writes = true ∧
+          ∀ k, w < k → k < (readRun (State.empty dom dR) [] (run.take n)).length →
+            (readRun (State.empty dom dR) [] (run.take n))[k]? ≠ some (.drainDev entry.2.2.loc) ∧
+            (readRun (State.empty dom dR) [] (run.take n))[k]? ≠ some .crash ∧
+            (∀ d, (readRun (State.empty dom dR) [] (run.take n))[k]? ≠ some (.resetDev d)) ∧
+            ∀ h' e' v, (readRun (State.empty dom dR) [] (run.take n))[k]? ≠
+              some (.drainDevTo h' e' v) ∨ e'.loc ≠ entry.2.2.loc := by
   intro n
   induction n with
   | zero =>
     intro _
-    refine ⟨⟨fun l => rfl, fun l => rfl, fun b => rfl, fun b => rfl, fun l c via ev h => by cases h⟩, fun u c h hu => ?_⟩
+    refine ⟨⟨fun l => rfl, fun l => rfl, fun b => rfl, fun b => rfl, fun l c via ev h => by cases h⟩,
+      fun u c h hu => ?_, fun entry hmem => by cases hmem⟩
     rcases hu with hu | hu <;> cases hu
   | succ n ih =>
     intro hn
     have hnl : n < run.length := by omega
-    obtain ⟨hv, hcov⟩ := ih (by omega)
+    obtain ⟨hv, hcov, hseg⟩ := ih (by omega)
     have hcell : ∀ c via, (run[n] = .erase c via ∨ run[n] = .persist c via) →
         cellSizeIn (readRun (State.empty dom dR) [] (run.take n)) (toHandle via) =
           some (capSize ((State.empty dom dR).after (run.take n)) via) := by
@@ -185,13 +198,26 @@ theorem vis_run (dom : Ctx → Domain) (run : Run) (hms : MemorySafe (State.empt
       intro c via ev hl
       rw [hl] at hms''
       exact hms''.1
+    have hdto : ∀ c via ev v, run[n] = .drainDevTo c via ev v →
+        ∃ w, (readRun (State.empty dom dR) [] (run.take n))[w]? = some (.devWrite (toHandle via) ev) ∧
+          ev.kind.writes = true ∧
+          ∀ k, w < k → k < (readRun (State.empty dom dR) [] (run.take n)).length →
+            (readRun (State.empty dom dR) [] (run.take n))[k]? ≠ some (.drainDev ev.loc) ∧
+            (readRun (State.empty dom dR) [] (run.take n))[k]? ≠ some .crash ∧
+            (∀ d, (readRun (State.empty dom dR) [] (run.take n))[k]? ≠ some (.resetDev d)) ∧
+            ∀ h' e' v', (readRun (State.empty dom dR) [] (run.take n))[k]? ≠
+              some (.drainDevTo h' e' v') ∨ e'.loc ≠ ev.loc := by
+      intro c via ev v hr
+      have hmsd := allSteps_at hms hnl
+      rw [hr] at hmsd
+      exact hseg (c, via, ev) hmsd.1
     rw [after_succ _ run hnl, take_succ_get hnl, readRun_snoc]
     have hmemn : run[n] ∈ run := List.getElem_mem hnl
     have hresn : ∀ snap : Snap, run[n] ≠ .restore snap :=
       fun snap heq => hres snap (heq ▸ hmemn)
     have huwn : ∀ l v, run[n] ≠ .undWrite l v :=
       fun l v heq => huw l v (heq ▸ hmemn)
-    exact ⟨visInv_step run[n] hv hcov hcell hdev hdevw hresn huwn,
-      covInv_step run[n] hcov hcell⟩
+    exact ⟨visInv_step run[n] hv hcov hcell hdev hdevw hdto hresn huwn,
+      covInv_step run[n] hcov hcell, fun entry hmem => segment_next hseg hdevw entry hmem⟩
 
 end Gabbro.Core.AB

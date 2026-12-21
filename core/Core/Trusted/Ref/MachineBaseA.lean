@@ -241,9 +241,10 @@ inductive Step where
     `State.devPending` with its handle, visible only at its drain (`drainDev`). Only hardware without
     row 13 takes it; coherent hardware takes the plain `access` write. -/
   | devWrite (c : Ctx) (via : Cap) (ev : Event)
-    /-- The interconnect drains one queued device write at `l`: the newest queued value at `l`
-    becomes the word's contents, and only that entry leaves the queue (posted writes of different
-    devices may land in any order; see `drainDevTo`). -/
+    /-- The interconnect drains the queued device writes at `l`: the newest queued value at `l`
+    becomes the word's contents, and every queued write at `l` leaves the queue (an older queued
+    write at the same word is superseded by the newest, as a posted-write queue coalesces them;
+    a drain may instead land one named queued write, `drainDevTo`). -/
   | drainDev (l : Loc)
     /-- A device flushes its translation cache for the cell at `loc`/`gen`: its stale entries for that
     cell are forgotten, other contexts' stay. Revocation itself flushes nothing (row 21 forbids writing
@@ -334,8 +335,9 @@ inductive Step where
       and 29, so no accepted run takes it. -/
   | glitchPc (c : Ctx) (pc : Nat) (r : Reg) (v : Nat) (cap : Cap) (npc : Nat)
     /-- The interconnect drains the one named queued device write `(c, via, ev)` at its word:
-      `v` becomes the word's contents and only that entry leaves the queue. `v` is `ev.value`,
-      or, without row 11 (`persistAtomic8`), torn between the word's old contents and `ev.value`
-      (`TornOf`); the gate is `OutsideStep`. Posted writes of different devices land in any
-      order, so a drain may name any pending entry at its word, not only the newest. -/
+      `v` becomes the word's contents and every queued write at that word leaves the queue.
+      `v` is `ev.value`, or, without row 11 (`persistAtomic8`), torn between the word's old
+      contents and `ev.value` (`TornOf`); the gate is `OutsideStep`. Posted writes of different
+      devices land in any order, so a drain may name any pending entry at its word, not only
+      the newest. -/
   | drainDevTo (c : Ctx) (via : Cap) (ev : Event) (v : Nat)

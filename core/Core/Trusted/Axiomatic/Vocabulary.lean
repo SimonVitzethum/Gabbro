@@ -145,10 +145,10 @@ inductive Ev where
     completion; required of device/outside texts, this path exists to make violations visible, exactly as
     the coherent outside write is checked. -/
   | devWrite (h : Handle) (e : Event)
-  /-- The interconnect drains one queued device write at `l`: the newest queued write to `l`
-    becomes visible and only it is consumed (an older queued write stays queued, and a
-    crash in between forgets the queue, as in A; a drain may name any pending entry instead,
-    `drainDevTo`). A hardware event, in no context's program order. -/
+  /-- The interconnect drains the queued device writes at `l`: the newest queued write to `l`
+    becomes visible and every queued write at `l` is consumed (an older one is superseded, and a
+    crash in between forgets the queue, as in A; a drain may instead land one named queued
+    write, `drainDevTo`). A hardware event, in no context's program order. -/
   | drainDev (l : Nat)
   /-- An outside party flushes its own device translation cache for the cell at `l` of generation
     `gen`: the stale translation a revocation, free or quarantine left behind for it is forgotten
@@ -232,7 +232,7 @@ inductive Ev where
     it; every accepted text selects rows 7 and 29. -/
   | glitchPc (c : Ctx) (pc r v : Nat) (h : Handle) (npc : Nat)
   /-- The interconnect drains the one named queued device write `e` through `h`: `v` becomes the
-    word's contents and only that entry is consumed. `v` is `e.value`, or, without row 11
+    word's contents and every queued write at that word is consumed. `v` is `e.value`, or, without row 11
     (`persistAtomic8`), torn between the word's old contents and `e.value`; the gate is
     `ExecutionOf`. Posted writes of different devices land in any order, so a drain may name any
     pending entry at its word, not only the newest. In no context's program order. -/

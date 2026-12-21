@@ -23,6 +23,11 @@ theorem visInv_point {s : State} {evs : List Ev} (r : Step) (hv : VisInv s evs) 
     (hcell : ∀ c via, (r = .erase c via ∨ r = .persist c via) →
       cellSizeIn evs (toHandle via) = some (capSize s via))
     (hdev : ∀ l, r = .drainDev l → ∃ c via ev, (c, via, ev) ∈ s.devPending ∧ ev.loc = l)
+    (hdto : ∀ c via ev v, r = .drainDevTo c via ev v → ∃ w, evs[w]? = some (.devWrite (toHandle via) ev) ∧
+      ev.kind.writes = true ∧
+      ∀ k, w < k → k < evs.length → evs[k]? ≠ some (.drainDev ev.loc) ∧ evs[k]? ≠ some .crash ∧
+        (∀ d, evs[k]? ≠ some (.resetDev d)) ∧
+        ∀ h' e' v', evs[k]? ≠ some (.drainDevTo h' e' v') ∨ e'.loc ≠ ev.loc)
     (hres : ∀ snap : Snap, r ≠ .restore snap)
     (huw : ∀ l v, r ≠ .undWrite l v) (l : Loc) :
     (Step.apply s r).word l =
@@ -231,7 +236,7 @@ theorem visInv_point {s : State} {evs : List Ev} (r : Step) (hv : VisInv s evs) 
         have hpred := List.find?_some hf
         have hploc : p0.2.2.loc = l' := decide_eq_true_iff.mp hpred
         have hf' : s.devPending.find? (fun p => p.2.2.loc = l') = some p0 := hf
-        obtain ⟨w, _hh, e, hw, hkind, hloc, hval, hmax, hnod, hnoc, hnoR⟩ := hv.pending l' p0.1 p0.2.1 p0.2.2 hf'
+        obtain ⟨w, _hh, e, hw, hkind, hloc, hval, hmax, hnod, hnoc, hnoR, hnodTo⟩ := hv.pending l' p0.1 p0.2.1 p0.2.2 hf'
         have hlt : w < evs.length := (List.getElem?_eq_some_iff.mp hw).1
         have hwr : e.kind.writes = true := hkind
         have hu : (updatesIn (evs ++ [readStep s evs (.drainDev l')] ) l'
@@ -288,6 +293,11 @@ theorem visInv_point {s : State} {evs : List Ev} (r : Step) (hv : VisInv s evs) 
                     · subst hl''
                       exact absurd hev' (hnod k hkw hk)
                     · simp only [decide_eq_false hl'', Bool.not_false]
+                  | drainDevTo h' e' v' =>
+                    dsimp only
+                    rcases hnodTo k hkw hk h' e' v' with hh | hh
+                    · exact absurd hev' hh
+                    · simp only [decide_eq_false hh, Bool.not_false]
                   | crash => exact absurd hev' (hnoc k hkw hk)
                   | resetDev d' => exact absurd hev' (hnoR k hkw hk d')
                   | _ => rfl
@@ -432,6 +442,72 @@ theorem visInv_point {s : State} {evs : List Ev} (r : Step) (hv : VisInv s evs) 
     exact vis_keep hv hcov rfl rfl (Or.inl (by simp only [updatesIn_last, readStep, setsIn, zeroesIn_last, faultsIn_last, undWritesIn_last, Bool.false_or])) (by unfold drainedAt; rw [get_snoc_eq]; rfl) rfl rfl
   | undWrite l' v' => exact absurd rfl (huw l' v')
   | restore snap => exact absurd rfl (hres snap)
+  | drainDevTo c via ev v =>
+    by_cases hl : l = ev.loc
+    · subst hl
+      obtain ⟨w, hw, hwr, hseg⟩ := hdto c via ev v rfl
+      have hlt : w < evs.length := (List.getElem?_eq_some_iff.mp hw).1
+      have hdtrue : drainedAt (evs ++ [readStep s evs (.drainDevTo c via ev v)]) ev.loc
+          evs.length = true := by
+        unfold drainedAt
+        rw [get_snoc_eq]
+        simp only [readStep]
+        simp only [Bool.and_eq_true]
+        refine ⟨⟨hwr, rfl⟩, ?_⟩
+        apply List.any_eq_true.mpr
+        refine ⟨w, List.mem_range.mpr hlt, ?_⟩
+        rw [get_snoc_lt hlt, hw]
+        dsimp only
+        have hsame : ev.same ev = true := by cases ev <;> simp [Event.same]
+        rw [decide_eq_true (rfl : toHandle via = toHandle via), hsame, hwr,
+          decide_eq_true (rfl : ev.loc = ev.loc)]
+        simp only [Bool.true_and]
+        apply List.all_eq_true.mpr
+        intro k hk
+        rw [List.mem_range] at hk
+        by_cases hkw : w < k
+        · simp only [decide_eq_true hkw, Bool.true_and]
+          unfold consumesAt
+          rw [get_snoc_lt hk]
+          cases hev' : evs[k]? with
+          | none => rfl
+          | some x =>
+            cases x with
+            | drainDev l'' =>
+              dsimp only
+              by_cases hl'' : l'' = ev.loc
+              · subst hl''
+                exact absurd hev' (hseg k hkw hk).1
+              · simp only [decide_eq_false hl'', Bool.not_false]
+            | drainDevTo h' e' v' =>
+              dsimp only
+              rcases (hseg k hkw hk).2.2.2 h' e' v' with h1 | h1
+              · exact absurd hev' h1
+              · simp only [decide_eq_false h1, Bool.not_false]
+            | crash => exact absurd hev' (hseg k hkw hk).2.1
+            | resetDev d' => exact absurd hev' ((hseg k hkw hk).2.2.1 d')
+            | _ => rfl
+        · simp only [decide_eq_false hkw, Bool.false_and, Bool.not_false]
+      rw [snoc_update_visible (by rw [hdtrue, Bool.or_true]) (keepsIn_last_of rfl),
+        snoc_write_durable hcov (by simp only [setsIn, zeroesIn_last, faultsIn_last, undWritesIn_last, readStep, Bool.false_or]) rfl]
+      refine ⟨?_, ?_⟩
+      · show (if ev.loc = ev.loc then v else s.word ev.loc) = _
+        rw [if_pos rfl]
+        simp only [valueIn, get_snoc_eq, readStep]
+      · show s.durable ev.loc = _
+        rw [valueIn_snoc (fun u h => durableUpdate_lt h)]
+        exact hv.durable ev.loc
+    · refine vis_keep hv hcov ?_ ?_ (Or.inl ?_) ?_ rfl rfl
+      · show (if l = ev.loc then v else s.word l) = s.word l
+        rw [if_neg hl]
+      · rfl
+      · simp only [updatesIn_last, readStep, setsIn, zeroesIn_last, faultsIn_last, undWritesIn_last, Bool.false_or]
+      · unfold drainedAt
+        rw [get_snoc_eq]
+        simp only [readStep]
+        show (ev.kind.writes && decide (ev.loc = l) && _) = false
+        rw [decide_eq_false (fun h => hl h.symm)]
+        simp only [Bool.and_false, Bool.false_and]
   | _ => exact vis_keep hv hcov rfl rfl (Or.inl (by simp only [updatesIn_last, readStep, setsIn, zeroesIn_last, faultsIn_last, undWritesIn_last, Bool.false_or])) (by unfold drainedAt; rw [get_snoc_eq]; rfl) rfl rfl
 
 end Gabbro.Core.AB

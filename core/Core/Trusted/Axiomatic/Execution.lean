@@ -43,20 +43,15 @@ def newestDevWriteAt (event : Nat → Option Ev) (l w u : Nat) (h : Handle) (e :
   (∀ k, w < k → k < u → event k ≠ some (.drainDev l)) ∧
   (∀ k, w < k → k < u → event k ≠ some .crash) ∧
   (∀ k, w < k → k < u → ∀ d, event k ≠ some (.resetDev d))
-/-- The device write `e` through `h` at `w` is pending at `u`: it writes `l`, no crash or reset
-    forgets it between `w` and `u`, and fewer drains naming it (`drainDevTo` of the same `h`/`e`)
-    stand before `u` than device writes naming it up to `u` — a drain names any one pending entry
-    at its word and consumes only it, so posted writes of different devices land in any order. -/
+/-- The device write `e` through `h` at `w` is pending at `u`: it writes `l`, and no drain of
+    `l` (a `drainDev` or a `drainDevTo` at `l`), crash or reset between `w` and `u` has emptied
+    the queue at `l` — a drain names any one pending entry at its word and lands its value, and
+    posted writes of different devices land in any order. -/
 def pendingDevWriteAt (event : Nat → Option Ev) (l w u : Nat) (h : Handle) (e : Event) : Prop :=
   event w = some (.devWrite h e) ∧ e.kind.writes = true ∧ e.loc = l ∧ w < u ∧
-  (∀ k, w < k → k < u → event k ≠ some .crash) ∧
-  (∀ k, w < k → k < u → ∀ d, event k ≠ some (.resetDev d)) ∧
-  ((List.range u).filter fun k => match event k with
-    | some (Ev.drainDevTo h' e' _) => decide (h' = h) && e'.same e
-    | _ => false).length <
-  ((List.range (u + 1)).filter fun k => match event k with
-    | some (Ev.devWrite h' e') => decide (h' = h ∧ e'.kind.writes = true ∧ e'.loc = l) && e'.same e
-    | _ => false).length
+  (∀ k, w < k → k < u → event k ≠ some (.drainDev l) ∧ event k ≠ some .crash ∧
+    (∀ d, event k ≠ some (.resetDev d)) ∧
+    (∀ h' e' v, event k = some (.drainDevTo h' e' v) → e'.loc ≠ l))
 /-- Synchronises-with, as A's `stepSync` with B differences: releasing-write→acquiring-read same word
     without A's blocker/non-write condition (B currency is `ReadsFromReal` + coherence); `handoff`; spawn
     before every later non-hardware event of the new context; end→join; context events→forced exit→join;
@@ -164,8 +159,9 @@ def Execution.StaleBefore (x : Execution) (hw : Hw) (c : Ctx) (h : Handle) (i : 
     ((∃ c' h' shp, x.event r = some (.revoke c' h' shp)) → hw.iommuFlushOnRevoke = false)
 /-- Event `i` writes the location `l`. A drain writes `l` only through the newest queued device
     write at `l` before it that no earlier drain of `l` and no crash has consumed or forgotten
-    (as A's queue: a drain takes the newest pending write at its word and drops only it, and a
-    crash empties the queue), or through the one pending device write a `drainDevTo` names, an
+    (as A's queue: a drain takes the newest pending write at its word, drops every pending write
+    there, and a crash empties the queue), or through the one pending device write a `drainDevTo`
+    names, an
     undeclared write writes `l` with its value (as A's
     `undWrite` writes word and durable), the same lastness `UpdateValue` gives the drained value. -/
 def Execution.WritesAt (x : Execution) (i l : Nat) : Prop :=
