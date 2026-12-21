@@ -561,6 +561,11 @@ theorem updates_to_upd (hpre : ∀ i, i < evs.length → R[i]? = evs[i]?) (hfres
             · exfalso
               exact hnoc2.1 k hwlt hku ((hpre k (hku.trans hu)).trans hek)
             · simp only [decide_eq_false hwlt, Bool.false_and, Bool.not_false]
+          | resetDev d'' =>
+            by_cases hwlt : w < k
+            · exfalso
+              exact hnoc2.2 k hwlt hku d'' ((hpre k (hku.trans hu)).trans hek)
+            · simp only [decide_eq_false hwlt, Bool.false_and, Bool.not_false]
           | _ => simp only [consumesAt, hek, Bool.and_false, Bool.not_false]
     · rw [Bool.and_eq_true]
       refine ⟨?_, by rw [Bool.not_eq_true']; exact keepsIn_none_of (by rw [← hx, he]; rfl)⟩
