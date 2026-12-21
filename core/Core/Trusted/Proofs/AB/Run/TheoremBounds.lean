@@ -274,16 +274,16 @@ theorem cstep_bounds {code : Code} {decl : Decl} {hw : Hw} {u t : CSys} {e : Opt
       · simp only [Step.apply, hw, ↓reduceIte]
         exact hword x
     | allocFresh c0 base size label kind _ dur layout exec shape content =>
-      obtain ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, hcontent⟩ := ho
+      obtain ⟨_, _, _, _, hkf, _, _, _, _, _, _, _, _, _, _, _, hcontent⟩ := ho
       refine ⟨fun c r => by
         rw [hnd.2 (And.intro (fun h => nomatch h) (fun h => nomatch h))]
         exact hreg c r, fun x => ?_, fun x => ?_, hpend⟩
-      · by_cases hx : base ≤ x ∧ x < base + size
+      · by_cases hx : u.ref.keeps c0 base size label kind exec = false ∧ base ≤ x ∧ x < base + size
         · simp only [Step.apply, if_pos hx]
           exact hcontent x
         · simp only [Step.apply, if_neg hx]
           exact hword x
-      · by_cases hx : base ≤ x ∧ x < base + size
+      · by_cases hx : u.ref.keeps c0 base size label kind exec = false ∧ base ≤ x ∧ x < base + size
         · simp only [Step.apply, if_pos hx]
           exact hcontent x
         · simp only [Step.apply, if_neg hx]
@@ -315,6 +315,13 @@ theorem cstep_bounds {code : Code} {decl : Decl} {hw : Hw} {u t : CSys} {e : Opt
           · exact hdurable x
       · simp only [Step.apply] at hp
         cases hp
+    | crashWarm =>
+      refine ⟨fun c r => by
+        rcases hnd.1 (Or.inr rfl) c with hadm | hinit
+        · exact (hadm.2.1 r).2.2.2.2.2.2.1
+        · show (ctl' c).reg r < 2 ^ 64
+          rw [hinit]; show (0 : Nat) < 2 ^ 64; positivity, fun x => hdurable x,
+        fun x => hdurable x, hpend⟩
     | clockJump c0 d0 =>
       refine ⟨fun c r => by
         rw [hnd.2 (And.intro (fun h => nomatch h) (fun h => nomatch h))]
@@ -349,6 +356,7 @@ theorem cstep_bounds {code : Code} {decl : Decl} {hw : Hw} {u t : CSys} {e : Opt
         simp only []
         rw [if_neg hcc]
         exact hq, fun x => hword x, fun x => hdurable x, hpend⟩
+  | clockJump => exact ⟨hreg, fun x => hword x, fun x => hdurable x, hpend⟩
   | @undSet c0 r0 v0 cap0 npc0 hfin hno hout hstart hend hv hn hreg' =>
     refine ⟨fun c' q => by
       have hq := hreg c' q
