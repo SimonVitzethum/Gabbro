@@ -168,7 +168,13 @@ theorem cstep_faithful {code : Code} {decl : Decl} {hw : Hw} {u t : CSys}
   | clockJump _ =>
     rw [List.mem_singleton.mp he]
     exact True.intro
-  | undSet _ _ _ _ _ _ _ _ =>
+  | undSet _ _ _ _ _ _ _ =>
+    rw [List.mem_singleton.mp he]
+    exact True.intro
+  | undRegRead =>
+    rw [List.mem_singleton.mp he]
+    exact True.intro
+  | physObsCF =>
     rw [List.mem_singleton.mp he]
     exact True.intro
   | restore _ =>
