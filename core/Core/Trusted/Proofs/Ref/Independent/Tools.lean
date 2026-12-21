@@ -82,14 +82,23 @@ theorem not_stepSync_access {run : Run} {i j : Nat} {c1 : Ctx} {v1 : Cap} {e1 : 
     ⟨c, c', _s, shp, hjp', _⟩ | ⟨_, _, _, _, h1, _⟩ | ⟨_, _, _, _, _, c₂, h₂, shp, _, h2, _, _, _⟩ |
     ⟨_, _, _, _, _, _, h1, _, _, _, _⟩ | ⟨_, _, _, _, _, _, _, _, h1, _, _, _, _, _, _⟩ |
     ⟨_, _, _, _, _, _, _, h1, _, _, _, _, _, _⟩ | ⟨_, _, _, _, h1, _, _, _, _, _⟩
-  all_goals first
-    | (rw [hi] at h1; cases h1; done)
-    | exact hjc h2
-    | exact hjp c c' shp hjp'
-    | exact hjr c₂ h₂ shp h2
-    | (obtain ⟨_, h2⟩ := h2; rcases h2 with h2 | h2 <;> first | exact hjc.1 h2 | exact hjc.2 h2)
-    | (rcases h1 with h1 | h1 <;> rw [hi] at h1 <;> cases h1)
-    | (rw [hi] at h1; cases h1; simp_all only [hrel])
+  · rw [hi] at h1; cases h1
+  · rw [hi] at h1; cases h1
+  · rw [hi] at h1; cases h1
+  · obtain ⟨_, h2⟩ := h2
+    rcases h2 with h2 | h2 <;> first | exact hjc.1 h2 | exact hjc.2 h2
+  · rcases h1 with h1 | h1 <;> rw [hi] at h1 <;> cases h1
+  · rw [hi] at h1; cases h1
+  · simp_all only [hi]
+  · rw [hi] at h1; cases h1
+  · rw [hi] at h1; cases h1; simp_all only [hrel]
+  · exact hjp c c' shp hjp'
+  · rw [hi] at h1; cases h1
+  · exact hjr c₂ h₂ shp h2
+  · rw [hi] at h1; cases h1
+  · exact hjr _ _ _ (by assumption)
+  · exact hjr _ _ _ (by assumption)
+  · rw [hi] at h1; cases h1
 
 /-- The step cannot race: an atomic access, or a step that uses no cell in a way a race could reach. -/
 def Step.raceSafe : Step → Bool
