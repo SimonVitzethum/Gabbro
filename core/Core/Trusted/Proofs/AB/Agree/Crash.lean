@@ -99,8 +99,7 @@ theorem value_BA {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR 
   have he := ev_of_run (dR := dR) (dom := dom) hr
   rcases h with ⟨hh, e, a, d, hu, hv⟩ | ⟨⟨c, base, size, gen, o, lb, kd, p, du, ly, shp, hu⟩ | ⟨c, hh, hu⟩, hv⟩ |
     ⟨l', w, hh, e, hu, hew, hkw, hloc, hval, hlt, hmax⟩ |
-    ⟨c, base, size, gen, o, lb, kd, p, du, ly, shp, content, l, hu, hb1, hb2, hcv⟩ | ⟨l, hu, hv0⟩ | ⟨l, hu⟩
-    ⟨l', w, hh, e, hu, hew, hkw, hloc, hval, hlt, hmax⟩ | ⟨l, hu⟩ | ⟨l', v', hu, _hv'⟩
+    ⟨c, base, size, gen, o, lb, kd, p, du, ly, shp, content, l, hu, hb1, hb2, hcv⟩ | ⟨l, hu, hv0⟩ | ⟨l, hu⟩ | ⟨l', v', hu, _hv'⟩
   all_goals
     try rw [hu] at he
   all_goals
@@ -109,13 +108,13 @@ theorem value_BA {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR 
       | skip
   · cases r with
     | access c v' ev a' d' => injection he' with _ h2; subst h2; exact hv
-    | _ => cases he'
+    | _ => simp only [readStep, ↓reduceCtorEq] at he'
   · cases r with
     | alloc c base size lb kd p du ly ex shp => exact hv
-    | _ => cases he'
+    | _ => simp only [readStep, ↓reduceCtorEq] at he'
   · cases r with
     | erase c via => exact hv
-    | _ => cases he'
+    | _ => simp only [readStep, ↓reduceCtorEq] at he'
   · cases r with
     | drainDev l'' =>
       injection he' with h2
@@ -146,7 +145,7 @@ theorem value_BA {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR 
         (fun p => p.2.2.value) = v
       rw [hp0]
       exact hval'.symm.trans hew
-    | _ => cases he'
+    | _ => simp only [readStep, ↓reduceCtorEq] at he'
   · cases r with
     | allocFresh c base size lb kd p du ly ex shp content =>
       injection he' with _ hb hs _ _ _ _ _ _ _ _ hc
@@ -154,7 +153,7 @@ theorem value_BA {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR 
       rw [hb, hs] at hb2
       rw [hc] at hcv
       exact ⟨l, hb1, hb2, hcv⟩
-    | _ => cases he'
+    | _ => simp only [readStep, ↓reduceCtorEq] at he'
   · obtain ⟨d', -, -, -, -, -, -, -, -, -, heR, -, -, -, -, -, -⟩ := hu
     have he' : Ev.resetDev d' =
         readStep ((State.empty dom dR).after (run.take u))
@@ -164,9 +163,17 @@ theorem value_BA {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR 
       exact Option.some.inj h2
     cases r with
     | resetDev d => exact hv0
-    | _ => cases he'
+    | _ => simp only [readStep, ↓reduceCtorEq] at he'
   · cases r with
     | fault l' v' => injection he' with _ h2; exact h2.symm
-    | _ => cases he'
+    | _ => simp only [readStep, ↓reduceCtorEq] at he'
+  · cases r with
+    | undWrite l'' v'' =>
+      have hlt : u < run.length := (List.getElem?_eq_some_iff.mp hr).1
+      have hms := allSteps_at hR.guar.memorySafe hlt
+      rw [List.getElem?_eq_getElem hlt] at hr
+      rw [Option.some.inj hr] at hms
+      exact (hms : False).elim
+    | _ => simp only [readStep, ↓reduceCtorEq] at he'
 
 end Gabbro.Core.AB
