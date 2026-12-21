@@ -109,6 +109,7 @@ def CodeModel.NonVacuousHead (M : CodeModel) : Prop :=
     (dlv : Nat → Nat → Option Nat), w ≠ [] ∧
     (∀ p ∈ ps, M.accepts p) ∧ (∀ k, k < ps.length → M.hwOkS (ps.getD k "") (hws k) ∧
       S.OsOk (M.scontract (ps.getD k "")) (oss k)) ∧
+    (∀ k, k < ps.length → (hws k).faults = false ∧ (hws k).cpuFaults = false) ∧
     S.CallersBelow (fun k => M.simage (ps.getD k "")) w ∧ (∀ l ∈ w, S.DualLink (fun k => M.simage (ps.getD k "")) l) ∧
     S.SysRun (fun k => M.simage (ps.getD k "")) oss hws ps.length w trs dlv ∧
     ∃ l ∈ w, ∃ e ∈ l.ends, ∃ i j v, dlv e.1 i = some j ∧ S.SendsOn (M.simage (ps.getD e.1 "")) (trs e.1) i e.2.1 v ∧

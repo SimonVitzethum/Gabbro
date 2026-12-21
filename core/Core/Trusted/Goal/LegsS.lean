@@ -98,12 +98,13 @@ def CodeModel.hwOkS (M : CodeModel) (p : String) (hw : S.SHw) : Prop :=
     (`Compose.lean`) — accepted linked programs in a run reaching a state where every member of a non-empty
     group waits on another member, after the last loss/crash. The two waiting contexts of one link wait on
     each other over the bidirectional wire (`Wiring.out` feeds both directions), so link ranking does not
-    exclude the group. -/
+    exclude the group. The bundle carries the composition legs' fault gate per program. -/
 def CodeModel.WaitsGroupWitnessA (M : CodeModel) : Prop :=
   ∃ (ps : List String) (hs : Nat → Hw) (w : Wiring) (state : Nat → (Nat → CSys) × Buffer)
     (label : Nat → Nat → Option CEv) (m t0 : Nat) (g : List (Nat × Ctx)),
     w ≠ [] ∧ w.Ranked ∧ (∀ p ∈ ps, M.accepts p) ∧
     (∀ k, k < ps.length → M.rowsHold (ps.getD k "") (hs k)) ∧
+    (∀ k, k < ps.length → (hs k).faults = false ∧ (hs k).cpuFaults = false) ∧
     DualSessions (fun k => M.decl (ps.getD k "")) ps.length w ∧
     state 0 = ((fun k => M.init (ps.getD k "")), []) ∧
     (∀ t, SysStep (fun k => M.code (ps.getD k "")) (fun k => M.decl (ps.getD k "")) hs
@@ -115,12 +116,14 @@ def CodeModel.WaitsGroupWitnessA (M : CodeModel) : Prop :=
       WaitsOn w (M.code (ps.getD p.1 "")) p.1 p'.1 ((state m).1 p.1) p.2
 /-- Waiting group over a ranked wiring in B: premise bundle of `SystemKeptB`'s group-extension conjunct
     (`ComposeB.lean`) — accepted linked programs whose executions form a crash-free system execution where
-    every member of a non-empty group waits on another member (`WaitsOnB`). -/
+    every member of a non-empty group waits on another member (`WaitsOnB`); the bundle carries the
+    composition legs' fault gate per program. -/
 def CodeModel.WaitsGroupWitnessB (M : CodeModel) : Prop :=
   ∃ (ps : List String) (hs : Nat → Hw) (w : Wiring) (xs : Nat → Execution)
     (dlv : DlvB) (g : List (Nat × Ctx)),
     w ≠ [] ∧ w.Ranked ∧ (∀ p ∈ ps, M.accepts p) ∧
     (∀ k, k < ps.length → M.rowsHold (ps.getD k "") (hs k)) ∧
+    (∀ k, k < ps.length → (hs k).faults = false ∧ (hs k).cpuFaults = false) ∧
     DualSessions (fun k => M.decl (ps.getD k "")) ps.length w ∧
     SysExecB (fun k => M.execsB (ps.getD k "") (hs k))
       (fun k => (M.decl (ps.getD k "")).qlabel) (fun k => (hs k).authenticLink) ps.length w xs dlv ∧
@@ -130,13 +133,15 @@ def CodeModel.WaitsGroupWitnessB (M : CodeModel) : Prop :=
 /-- Waiting group over up-going links on S: premise bundle of `S.SystemKept`'s group-extension conjunct
     (`System.lean`) — accepted linked programs in a crash-free run where every member of a non-empty group
     waits on another member's link (`WaitsOnS`, peer sends on it already delivered) and no member is under
-    a pending stop at its trace end (a signalled thread is already ended, as on A; it witnesses no group). -/
+    a pending stop at its trace end (a signalled thread is already ended, as on A; it witnesses no group);
+    the bundle carries the composition legs' fault gate per program. -/
 def CodeModel.WaitsGroupWitnessS (M : CodeModel) : Prop :=
   ∃ (ps : List String) (oss : Nat → S.Os) (hws : Nat → S.SHw) (w : List S.SLink)
     (trs : Nat → S.STrace) (dlv : Nat → Nat → Option Nat) (g : List (Nat × Nat)),
     w ≠ [] ∧ (∀ p ∈ ps, M.accepts p) ∧
     (∀ k, k < ps.length → M.hwOkS (ps.getD k "") (hws k) ∧
       S.OsOk (M.scontract (ps.getD k "")) (oss k)) ∧
+    (∀ k, k < ps.length → (hws k).faults = false ∧ (hws k).cpuFaults = false) ∧
     (∀ l ∈ w, S.DualLink (fun k => M.simage (ps.getD k "")) l) ∧
     S.SysRun (fun k => M.simage (ps.getD k "")) oss hws ps.length w trs dlv ∧
     (∀ k (i : Nat) (s : S.SState), (trs k)[i]? ≠ some (s, S.SEv.crash) ∧ (trs k)[i]? ≠ some (s, S.SEv.crashWarm)) ∧

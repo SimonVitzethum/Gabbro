@@ -28,7 +28,7 @@ open Gabbro.Core.Axiomatic
 /-- Satisfiable: a waiting group in B — the empty executions of the two programs (ExecutionOf by
     the reading of the empty A run), crash-free, both contexts waiting at the fed `take`. -/
 theorem waitsGroupWitnessB_erfuellbar : ∃ M : CodeModel, M.WaitsGroupWitnessB := by
-  obtain ⟨h, _, hkey⟩ := waitModel_witness_hw
+  obtain ⟨h, _, hkey, hfaults, hcpufaults, -, -⟩ := waitModel_witness_hw
   have hexecB : ∀ k, k < 2 → waitModel.execsB ([waitTextA, waitTextB].getD k "")
       h (Execution.ofList [] (waitModel.initDom ([waitTextA, waitTextB].getD k ""))
         (durableOfText ([waitTextA, waitTextB].getD k ""))) := by
@@ -63,7 +63,7 @@ theorem waitsGroupWitnessB_erfuellbar : ∃ M : CodeModel, M.WaitsGroupWitnessB 
   refine ⟨waitModel, [waitTextA, waitTextB], fun _ => h, [⟨0, 1, 0, 0, 0, 0, 0, 0⟩],
     fun k => Execution.ofList [] (waitModel.initDom ([waitTextA, waitTextB].getD k ""))
       (durableOfText ([waitTextA, waitTextB].getD k "")), fun _ _ _ => false, [(0, 0), (1, 0)],
-    ?_, ⟨fun k => k, fun l hl => ?_⟩, ?_, ?_, waitsGroup_dual, ?_, ?_, ?_, ?_⟩
+    ?_, ⟨fun k => k, fun l hl => ?_⟩, ?_, ?_, ?_, waitsGroup_dual, ?_, ?_, ?_, ?_⟩
   · intro hh
     cases hh
   · rw [List.mem_singleton] at hl
@@ -78,6 +78,8 @@ theorem waitsGroupWitnessB_erfuellbar : ∃ M : CodeModel, M.WaitsGroupWitnessB 
     rcases (by omega : k = 0 ∨ k = 1) with rfl | rfl
     · exact (hkey waitTextA (Or.inl rfl)).1
     · exact (hkey waitTextB (Or.inr rfl)).1
+  · intro k _
+    exact ⟨hfaults, hcpufaults⟩
   · refine ⟨?_, ?_, ?_, ?_, ?_, fun k i => i, ?_, ?_⟩
     · intro k hk
       exact hexecB k hk
@@ -153,7 +155,7 @@ theorem waitsGroupWitnessB_erfuellbar : ∃ M : CodeModel, M.WaitsGroupWitnessB 
     empty crash-free system traces, both first threads at the blocking input call of the fed
     channel with every peer send (none) delivered. -/
 theorem waitsGroupWitnessS_erfuellbar : ∃ M : CodeModel, M.WaitsGroupWitnessS := by
-  obtain ⟨h, hw, hkey⟩ := waitModel_witness_hw
+  obtain ⟨h, hw, hkey, -, -, hwfaults, hwcpufaults⟩ := waitModel_witness_hw
   have hos : ∀ p, p = waitTextA ∨ p = waitTextB →
       S.OsOk (waitModel.scontract p) S.genericOs := by
     intro p hp
@@ -205,7 +207,7 @@ theorem waitsGroupWitnessS_erfuellbar : ∃ M : CodeModel, M.WaitsGroupWitnessS 
           fun i v hs => absurd hs (waitsGroup_noSendsOn _ i 0 v)⟩
   refine ⟨waitModel, [waitTextA, waitTextB], fun _ => S.genericOs, fun _ => hw,
     [⟨0, 0, 1, 0, 0, 0⟩], fun _ => [], fun _ _ => none, [(0, 0), (1, 0)],
-    ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+    ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · intro hh
     cases hh
   · intro p hp
@@ -216,6 +218,8 @@ theorem waitsGroupWitnessS_erfuellbar : ∃ M : CodeModel, M.WaitsGroupWitnessS 
     rcases (by omega : k = 0 ∨ k = 1) with rfl | rfl
     · exact ⟨(hkey waitTextA (Or.inl rfl)).2, hos waitTextA (Or.inl rfl)⟩
     · exact ⟨(hkey waitTextB (Or.inr rfl)).2, hos waitTextB (Or.inr rfl)⟩
+  · intro k _
+    exact ⟨hwfaults, hwcpufaults⟩
   · intro l hl
     rw [List.mem_singleton] at hl
     subst hl

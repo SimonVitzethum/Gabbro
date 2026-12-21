@@ -40,8 +40,9 @@ def waitModel : CodeModel := {
 
 /-- Satisfiable: for the two session texts of the waiting group, `rowsHold` and `hwOkS` hold
     jointly at one hardware choice (rows 3 and 7 selected, a 4096-byte page, no fault). -/
-theorem waitModel_witness_hw : ∃ h hw, ∀ p, p = waitTextA ∨ p = waitTextB →
-    waitModel.rowsHold p h ∧ waitModel.hwOkS p hw := by
+theorem waitModel_witness_hw : ∃ h hw, (∀ p, p = waitTextA ∨ p = waitTextB →
+    waitModel.rowsHold p h ∧ waitModel.hwOkS p hw) ∧
+    h.faults = false ∧ h.cpuFaults = false ∧ hw.faults = false ∧ hw.cpuFaults = false := by
   obtain ⟨h0, hh0⟩ := Hw.CryptoOk_erfuellbar
   set h : Hw := { h0 with
     pageWords := 512, dur := fun _ _ _ => 1, touch := fun _ _ _ => 0,
@@ -55,7 +56,7 @@ theorem waitModel_witness_hw : ∃ h hw, ∀ p, p = waitTextA ∨ p = waitTextB 
     specBarrier := true, specFollowsCode := true, sampling := false, bufLimit := some 0,
     stableHw := true, monotonicClock := true, noPartialReset := true, storeBypass := false,
     pageBytes := 4096, confined := fun _ => false, persistAtomic8 := true } with hwdef
-  refine ⟨h, hw, fun p hp => ?_⟩
+  refine ⟨h, hw, fun p hp => ?_, rfl, rfl, rfl, rfl⟩
   have htext : rowsOfText p = [29, 30] := by rcases hp with rfl | rfl <;> rfl
   have hfault : (waitModel.decl p).faults = none := by rcases hp with rfl | rfl <;> rfl
   have hcode : (waitModel.code p).instr = fun _ => some (.take 0 0) := by
@@ -213,11 +214,11 @@ theorem waitsGroup_dual : DualSessions
 /-- Satisfiable: a waiting group on A — accepted linked programs, a system run that waits all
     along (no step is `Broken`), and both contexts of the group at a `take` of the fed question. -/
 theorem waitsGroupWitnessA_erfuellbar : ∃ M : CodeModel, M.WaitsGroupWitnessA := by
-  obtain ⟨h, _, hkey⟩ := waitModel_witness_hw
+  obtain ⟨h, _, hkey, hfaults, hcpufaults, -, -⟩ := waitModel_witness_hw
   refine ⟨waitModel, [waitTextA, waitTextB], fun _ => h, [⟨0, 1, 0, 0, 0, 0, 0, 0⟩],
     fun _ => ((fun k => waitModel.init ([waitTextA, waitTextB].getD k "")), []),
     fun _ _ => none, 0, 0,
-    [(0, 0), (1, 0)], ?_, ⟨fun k => k, fun l hl => ?_⟩, ?_, ?_,
+    [(0, 0), (1, 0)], ?_, ⟨fun k => k, fun l hl => ?_⟩, ?_, ?_, ?_,
     waitsGroup_dual, rfl, fun _ => SysStep.wait, ?_, ?_, Or.inl rfl, ?_, ?_, ?_⟩
   · intro hh
     cases hh
@@ -233,6 +234,8 @@ theorem waitsGroupWitnessA_erfuellbar : ∃ M : CodeModel, M.WaitsGroupWitnessA 
     rcases (by omega : k = 0 ∨ k = 1) with rfl | rfl
     · exact (hkey waitTextA (Or.inl rfl)).1
     · exact (hkey waitTextB (Or.inr rfl)).1
+  · intro k _
+    exact ⟨hfaults, hcpufaults⟩
   · intro s _ hs hb
     omega
   · intro s hs _
