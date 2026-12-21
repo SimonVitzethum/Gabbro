@@ -123,10 +123,10 @@ def OutsideStep (decl : Decl) (hw : Hw) (conf : Ctx → Bool) (faults crashes : 
     /- Row 24: without the row an undeclared party reads a register of any context (the
       `CStep.undRegRead` step binds the value to the register; as an outside step on the
       reference state alone any value is allowed, which the legs refuse either way). -/
-  | .undRegRead _c _r v => hw.noUndeclaredAccess = false ∧ v < 2 ^ 64
+  | .undRegRead c _r v => s.started c = true ∧ hw.noUndeclaredAccess = false ∧ v < 2 ^ 64
     /- Row 26: without the row a physical trace observes a context's control flow (address
       and next address, no word); as an outside step any address is allowed. -/
-  | .physObsCF _c _pc nxt => hw.noPhysicalObservation = false ∧ nxt < 2 ^ 64
+  | .physObsCF c _pc nxt => s.started c = true ∧ hw.noPhysicalObservation = false ∧ nxt < 2 ^ 64
     /- Row 26 (`noPhysicalObservation`): without the row a party observes any word physically
       (power, electromagnetic or bus measurement, remanence after a power loss). -/
   | .physObs l => hw.noPhysicalObservation = false ∧ l < 2 ^ 64
