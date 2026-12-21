@@ -31,7 +31,7 @@ theorem final_step_recv {u v : CSys} {e : Option CEv} (hfin : CodeFinal declIso 
       · intro c' hstart' hout'
         exact hfin c' hstart' hout'
       · exact hpend
-      · cases ‹False ∨ False› <;> contradiction
+      · contradiction
   | spec _ hout hstart hend _ _ _ =>
       have hend' := hfin _ hstart hout
       rw [hend] at hend'
