@@ -57,7 +57,7 @@ theorem runGuarantees_nil (decl : Decl) (init : State) (hw : Hw) :
     ⟨allSteps_nil _ _, ?_⟩, allSteps_nil _ _, allSteps_nil _ _, allSteps_nil _ _,
     allSteps_nil _ _, allSteps_nil _ _, raceFree_nil _, ?_,
     ⟨allSteps_nil _ _, ?_⟩, allSteps_nil _ _, ?_, allSteps_nil _ _, allSteps_nil _ _,
-    allSteps_nil _ _, allSteps_nil _ _⟩
+    (fun _ => allSteps_nil _ _), allSteps_nil _ _⟩
   · refine ⟨?_, ?_, ?_⟩
     · refine fun i j c₀ key₀ dest c₁ via₀ ev authBy₀ dur₀ hi => ?_
       simp only [List.getElem?_nil] at hi

@@ -59,7 +59,7 @@ theorem waitsGroupWitnessB_erfuellbar : ∃ M : CodeModel, M.WaitsGroupWitnessB 
       (code := waitModel.code ([waitTextA, waitTextB].getD k ""))
       (decl := waitModel.decl ([waitTextA, waitTextB].getD k "")) (hw := h)
       (u := waitModel.init ([waitTextA, waitTextB].getD k "")) (ReachesBy.refl _)
-      (runGuarantees_nil _ _ _) hconf hsh
+      (runGuarantees_nil _ _ _) rfl hconf hsh
   refine ⟨waitModel, [waitTextA, waitTextB], fun _ => h, [⟨0, 1, 0, 0, 0, 0, 0, 0⟩],
     fun k => Execution.ofList [] (waitModel.initDom ([waitTextA, waitTextB].getD k ""))
       (durableOfText ([waitTextA, waitTextB].getD k "")), fun _ _ _ => false, [(0, 0), (1, 0)],

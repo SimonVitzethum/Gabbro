@@ -18,6 +18,7 @@ variable {dR : Option (Nat × Nat)}
 theorem readX_executionOf {code : Code} {decl : Decl} {hw : Hw} {dom : Ctx → Domain}
     {es : List (Option CEv)} {u : CSys} (hreach : ReachesBy (CStep code decl hw) (codeInit code dom dR) es u)
     (hg : RunGuarantees decl (State.empty dom dR) (emitted CEv.emit es) hw)
+    (hcoh : hw.dmaCoherent = true)
     (hconf : Gabbro.Core.Axiomatic.Confined (readX dom dR (emitted CEv.emit es)))
     (hsh : SharesConfined (readX dom dR (emitted CEv.emit es))) :
     ExecutionOf code hw decl.outside decl.device decl.clearance dom
@@ -25,7 +26,7 @@ theorem readX_executionOf {code : Code} {decl : Decl} {hw : Hw} {dom : Ctx → D
   have horig := (reaches_origin hreach (fun _ h => absurd h List.not_mem_nil) (not_mem_restore_of_cryptoHygienic hg.cryptoHygienic)).2
   have hR : RunOk decl hw dom dR (emitted CEv.emit es) := ⟨horig, hg⟩
   have hdom := hR.wf.domain
-  refine ⟨rfl, rfl, hR.wf, rfl, reading_runtime horig hg, reading_faults horig,
+  refine ⟨rfl, rfl, hR.wf, rfl, reading_runtime horig hg hcoh, reading_faults horig,
     reading_undRead hreach (not_mem_restore_of_cryptoHygienic hg.cryptoHygienic) (not_mem_undWrite_of_memorySafe hg.memorySafe),
     reading_undWrite hreach, reading_undSet hreach, reading_undRegRead hreach,
     reading_aliasPage hreach,
