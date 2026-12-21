@@ -1174,9 +1174,10 @@ buffers than those bound, a partial cluster, a protected form in a kernel withou
 row, a persistent region reached by a kernel (as an argument, through a bindless entry or through a mapping), a
 MAC comparison in a kernel without the family's timing row, an unwaited `tensor.load_async` token, a read in
 another group after `grid.barrier() else not_resident` of a place written before it, a subgroup operation over a
-grid extent or group size its width does not divide, a `scope group` atomic without the scoped-RC11 row, an image listing a family whose
-row lacks a feature of a pipeline it contains (accepted with the same pipeline in an image listing only families
-whose rows grant it), and a `draw_indirect` with a device-written count without the family's command-processor row selected. Each guarantee above is exercised
+grid extent or group size its width does not divide, a `scope group` atomic without the scoped-RC11 row, an
+image listing a family whose row lacks a feature of a pipeline it contains (accepted with the same pipeline in an
+image listing only families whose rows grant it), and a `draw_indirect` with a device-written count without the
+family's command-processor row selected. Each guarantee above is exercised
 by an accepted kernel program and broken by a refused one; for timing/flow, fault protection, scoped atomics and
 device-written counts the accepted program selects the row the accelerator model work of §4.20 adds to `core/`, and
 the refused counterprogram is the same program without that row selected.
