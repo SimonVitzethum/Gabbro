@@ -41,6 +41,8 @@ inductive Obs where
   /-- An undeclared party read register `r` of context `c`, value `v` (row 24): the value an
       observer without the row sees, fed into the observation like `undRead`'s word. -/
   | regRead (c r v : Nat)
+  /-- A physical trace saw context `c` at `pc` go to `next` (row 26), at level zero. -/
+  | physCF (c pc next : Nat)
   deriving DecidableEq
 
 /-- What enters a run from outside the program: an answer, a write of an outside party, a crash or a fault
@@ -184,6 +186,7 @@ noncomputable def Execution.obsOf (x : Execution) (hw : Hw) (outside conf : Ctx 
   | some (.endCtx c shp) => if outside c = false then some (.ctxEnded c) else none
   | some (.preempt _ c _ shp) => if outside c = false then some (.ctxEnded c) else none
   | some (.undRegRead c r v) => some (.regRead c r v)
+  | some (.physObsCF c pc nxt) => if ℓ = 0 then some (.physCF c pc nxt) else none
   | _ => none
 
 open Classical in

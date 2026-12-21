@@ -358,14 +358,17 @@ structure SHw where
   authenticLink : Bool := false
   /-- No party outside the declarations reads or writes the program's memory or registers
       (row 24, `noUndeclaredAccess`, tied by `hwOkS`): only when `false` may a `SStep.undWrite`,
-      `SStep.undRead` or `SStep.undSet` step occur. -/
+      `SStep.undRead`, `SStep.undSet`, `SStep.undRegRead` (any thread's saved register, done
+      ones included), `SStep.undFlagsRead` or `SStep.undFlagsSet` (the flags alone) step occur. -/
   noUndeclaredAccess : Bool := true
   /-- The program's memory stays resident and private (row 25, `residentPrivate`, tied by
       `hwOkS`): only when `false` may a `SStep.copyOut` step place a copy of a byte where an
-      observer can read it. -/
+      observer can read it, or a `SStep.alias` step map a physical range at a second virtual
+      address (`SState.aliases`, which `MemSafe` reads at every access). -/
   residentPrivate : Bool := true
   /-- No physical observation of a byte (row 26, `noPhysicalObservation`, tied by `hwOkS`):
-      only when `false` may a `SStep.physObs` step observe any byte at observer level zero. -/
+      only when `false` may a `SStep.physObs` step observe any byte, or a `SStep.physObsCF`
+      step a thread's control flow, at observer level zero. -/
   noPhysicalObservation : Bool := true
   /-- No restore of an earlier state (row 27, `noRestore`, tied by `hwOkS`): only when `false`
       may a `SStep.restore` step set the whole state back to an earlier one. -/

@@ -304,3 +304,10 @@ inductive Step where
       hardware without row 25 (`Hw.residentPrivate = false`) takes this step; no copy out is
       involved, and kind 25 has no further step for it. -/
   | alias (virt phys size : Nat)
+    /-- A party observes the control flow of context `c` physically (row 26): the address `pc`
+      it stands at and the address `next` control goes to, by power, electromagnetic or bus
+      measurement, with no word observed — the trace that decodes a branch on a secret bit
+      between two private cells. The step itself is the observation (as `undRead`'s is, no
+      state changes). Only hardware without row 26 (`Hw.noPhysicalObservation = false`) takes
+      this step, at observer level zero. -/
+  | physObsCF (c : Ctx) (pc next : Nat)

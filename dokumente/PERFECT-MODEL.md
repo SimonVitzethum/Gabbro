@@ -388,12 +388,17 @@ kinds, and only the first two kinds are premises of the promise at all:
   `noUndeclaredAccess` (kind 24: no party outside the declarations — no hypervisor without
   confidential computing, no system-management or secure-monitor firmware, no management engine, no
   tracer, debugger, profiler or core dump — takes an `undeclared` step: it reads or writes any word
-  of the program's memory and sets any register, the instruction pointer included; without the row
-  that step occurs), `residentPrivate` (kind 25: the mapping stays resident and private, no copy of
-  its pages leaves memory — no swap, hibernation or snapshot image; without the row a `copyOut`
-  step places a copy where an observer reads it), `noPhysicalObservation` (kind 26: no physical
-  measurement — power, electromagnetic or bus — and no remanence after a power loss observes a word;
-  without the row a `physObs` step observes any word at observer level zero) and `noRestore` (kind 27:
+  of the program's memory, reads any register (a stopped or preempted context's saved control
+  included; a context that ends hands over its cleared control) and the flags on S, sets any
+  register, the instruction pointer included, or S's flags alone; without the row those steps
+  occur), `residentPrivate` (kind 25: the mapping stays resident and private, no copy of
+  its pages leaves memory — no swap, hibernation or snapshot image — and no physical range is
+  mapped again at a second virtual address; without the row a `copyOut` step places a copy where
+  an observer reads it and an `alias` step records a foreign mapping through which the legs refuse
+  any access), `noPhysicalObservation` (kind 26: no physical
+  measurement — power, electromagnetic or bus — and no remanence after a power loss observes a word
+  or a control flow; without the row a `physObs` step observes any word and a `physObsCF` step a
+  context's address and next address, no word, at observer level zero) and `noRestore` (kind 27:
   no snapshot restore, rollback, fork or duplicate of the running state; without the row a `restore`
   step rewinds the whole state, key and nonce bookkeeping included, and the hygiene legs see the
 second use of a rewound key). Row 28 (`monotonicClock`), selected by every text that reads the
@@ -418,12 +423,12 @@ accepted text, zeroes a fresh allocation's words in memory and durable contents;
 unwritten (never for a keeping allocation, which recreates the durable cell with its kept
 contents either way). On S row 31 is the host duty `Os.zeroesMaps` (the host zeroes a fresh range
 only under that field), and `SHw.memPartitioned` likewise has no S step (as `imageIntact`, it
-names a deployment duty). Three attacker classes have no step on any machine and stay outside
-these rows' promise (open work of the model, to be closed as attacker steps in a later delivery):
-host remapping, merging or aliasing of pages (kind 25's
-  step is a copy out, not an alias), reading a register or setting S flags without setting a register
-  (kind 24's steps write words and set registers), and a physical trace that decodes control flow
-  without observing a word (kind 26's step observes a word); a change of instruction duration
+names a deployment duty). Three attacker classes have a step on every machine and are excluded
+only by the row that names them: host remapping, merging or aliasing of pages (kind 25's `alias`
+step, beside its copy out), reading a register or setting S flags without setting a register
+(kind 24's `undRegRead`/`undFlagsRead`/`undFlagsSet` steps, beside its word and register writes),
+and a physical trace that decodes control flow without observing a word (kind 26's `physObsCF`
+step, beside its word observation); a change of instruction duration
 under DVFS (`Hw.dur`) has no step yet; a per-device reset of queued writes (only device `d`'s
 pending writes forgotten) has no step yet; today every queued write is forgotten on a `resetDev`. On B a restore is the hardware event `.restore`, which
   `CryptoHygiene` forbids in every execution; its effect on the contexts is not modelled, since
@@ -1220,13 +1225,17 @@ Not trusted in any tier: the parser of the full syntax into the forms, the check
 machine, the compiler and every proof, since each is proved against the texts above. Until B6/C9 the bytes. The promise of §1 covers every effect the pinned semantics records (internal state
 changes and authority effects included); physical dimensions outside it stay invisible only under the
 rows that name them — kind 26 (`noPhysicalObservation`) excludes power, electromagnetic and bus
-measurement and remanence after a power loss as observations of a word (a trace decoding control flow
-without observing a word is not excluded by it), kind 25 (`residentPrivate`)
+measurement and remanence after a power loss as observations of a word and of a control flow (a
+trace decoding control flow at level zero is its `physObsCF` step, banned with the word step),
+kind 25 (`residentPrivate`)
 excludes copies of a word leaving memory (swap, hibernation or snapshot page, core dump; `Erasure`
 covers the architectural state, and a copy out is covered only by the `MemorySafe`/`Typed` ban on the
-step — no leg reads the copies the machines record), and kind 24
-(`noUndeclaredAccess`) excludes reading or writing a word or register by an undeclared party
-(register reads and S flag settings have no step);
+step — no leg reads the copies the machines record) and a second mapping of a physical range (its
+`alias` step records the foreign mapping in the state, and the legs refuse any access through it),
+and kind 24
+(`noUndeclaredAccess`) excludes reading or writing a word or register or S's flags by an undeclared
+party (register reads of stopped or preempted contexts and S flag reads and flag-only settings are
+its steps, banned with the word accesses);
 speculation beyond its envelope stays invisible as before. The rows describe hardware without
 silent faults: a fault the hardware reports (machine check, ECC report) is an event of its row and is handled; a
 bit flip the hardware neither corrects nor reports (memory without ECC, a register, Rowhammer beyond the row's

@@ -248,6 +248,7 @@ def observations (hw : SHw) (ℓ : Nat) (tr : STrace) : List SObs :=
       | some (_, SEv.sampled _ v) => [.sampledVal v time]
       | some (_, SEv.undRegRead _ _ v) => [.sampledVal v time]
       | some (_, SEv.undFlagsRead _ v) => [.sampledVal v time]
+      | some (_, SEv.physObsCF _ rip nxt) => if ℓ = 0 then [.branch rip (decide (nxt ≠ rip + 1)) time] else []
       | some (s, SEv.call k n args r ps) =>
         .call n (((List.range args.length).filterMap fun j =>
             if img.io.blind = true ∧ img.io.payloadArg n = some j then some 0

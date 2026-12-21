@@ -90,7 +90,7 @@ def probeTouchesEv (img : SImage) (os : Os) (p x : SEv) : Bool :=
     | .sampled (.flags j') _ => j' == j
     | _ => false
   | .restore => true
-  | .sampled .. | .outsideRead .. | .undRead .. | .undRegRead .. | .undFlagsRead .. | .alias .. | .copyOut .. | .physObs .. | .flush _ _ | .offer .. |
+  | .sampled .. | .outsideRead .. | .undRead .. | .undRegRead .. | .undFlagsRead .. | .alias .. | .physObsCF .. | .copyOut .. | .physObs .. | .flush _ _ | .offer .. |
     .giveWin .. => false
 /-- Machine S's end-state equivalence: all fields equal except `stale` as a multiset. -/
 def equivS (a b : SState) : Prop :=
@@ -165,6 +165,7 @@ noncomputable def transportSEvS (a b : SState) : SEv → SEv
   | .undFlagsRead k v => .undFlagsRead k v
   | .undFlagsSet k v => .undFlagsSet k v
   | .alias virt phys size => .alias virt phys size
+  | .physObsCF k rip nxt => .physObsCF k rip nxt
 
 /-- Whether a mark ends or begins a region (a region end, a revoke or a mapping): such a step is
     visible, as an allocation or free is on B (`visibleAfter`), wherever it stands. -/

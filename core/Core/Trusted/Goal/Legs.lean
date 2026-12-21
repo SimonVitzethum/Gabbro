@@ -51,8 +51,9 @@ public import Core.Trusted.Axiomatic.FlowB
   conditional premises are satisfiable accepted. Assumptions are the selected rows plus the tier-3 named
   platform/host duties of PERFECT-MODEL §7 (NOT conjuncts of `GabbroGoal`), except rows 24–27
   (`noUndeclaredAccess`, `residentPrivate`, `noPhysicalObservation`, `noRestore`), which every accepted
-  text selects: without a row the matching step occurs on A, B and S (B shows undRead/undWrite/copyOut/
-  physObs/restore as events only and undSet as a step; S splits undSet/undRip). Row 29 (`stableHw`)
+  text selects: without a row the matching step occurs on A, B and S (B shows
+  undRead/undWrite/undRegRead/copyOut/alias/physObs/physObsCF/restore as events only and undSet
+  as a step; S splits undSet/undRip and adds undFlagsRead/undFlagsSet). Row 29 (`stableHw`)
   likewise holds for every accepted text: without it the speculation and fault fields and the duration
   scale may change mid-run (a fault, a register change and buffer sampling are steps then), so no
   selected row is silently switched off. Row 31 (`zeroesFresh`) likewise always: without it a fresh

@@ -142,7 +142,10 @@ def CodeModel.NonVacuousHead (M : CodeModel) : Prop :=
     t.done = false ∧ (M.simage p).decl.share d = some sh ∧ S.DomainAt (S.prefixOf st lb (n + 1)) (M.simage p) k n d) ∧
   (∀ e : S.SEv, (∀ k r v, e ≠ .glitch k r v) → (∀ k, e ≠ .trap k) →
     (∀ party a v, e ≠ .undWrite party a v) → (∀ party a, e ≠ .undRead party a) →
-    (∀ k r v, e ≠ .undSet k r v) → (∀ k npc, e ≠ .undRip k npc) → (∀ a v, e ≠ .copyOut a v) →
+    (∀ k r v, e ≠ .undSet k r v) → (∀ k npc, e ≠ .undRip k npc) →
+    (∀ k r v, e ≠ .undRegRead k r v) → (∀ k v, e ≠ .undFlagsRead k v) →
+    (∀ k v, e ≠ .undFlagsSet k v) → (∀ vp ps sz, e ≠ .alias vp ps sz) →
+    (∀ k rip nxt, e ≠ .physObsCF k rip nxt) → (∀ a v, e ≠ .copyOut a v) →
     (∀ a v, e ≠ .physObs a v) → e ≠ .restore → (∀ v, e ≠ .clockJump v) → (∀ k, e ≠ .resetDev k) →
     ∃ p os hw, ∃ tr : S.STrace, ∃ (i : Nat) (st : S.SState)
     (e' : S.SEv), M.accepts p ∧ M.hwOkS p hw ∧ S.OsOk (M.scontract p) os ∧ S.Runs (M.simage p) os hw tr ∧

@@ -176,11 +176,14 @@ structure Hw where
       Every accepted text selects rows 24–27, so on S no undeclared party occurs and `S.OutsideKeeps`
       filters no run the goal speaks of: the row guards the step, never the filter. -/
   noUndeclaredAccess : Bool := true
-  /-- Mapping stays resident and private (row 25): no copy of its pages leaves memory; only when `false`
-      may a `copyOut` step place a readable copy of a word. -/
+  /-- Mapping stays resident and private (row 25): no copy of its pages leaves memory and no
+      physical range is mapped again at a second virtual address; only when `false` may a
+      `copyOut` step place a readable copy of a word or an `alias` step record a foreign mapping
+      (`State.aliases`), through which the legs refuse any access. -/
   residentPrivate : Bool := true
   /-- No physical observation beyond the machines (row 26): only when `false` may a `physObs` step
-      observe any word at level zero. -/
+      observe any word, or a `physObsCF` step observe a context's control flow (address and next
+      address, no word), at level zero. -/
   noPhysicalObservation : Bool := true
   /-- No snapshot restore/rollback/fork of the running state (row 27): only when `false` may a `restore`
       step rewind the whole state, key and nonce bookkeeping included. -/
