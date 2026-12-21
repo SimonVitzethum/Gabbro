@@ -124,15 +124,15 @@ def Erasure (x : Execution) (outside : Ctx → Bool) : Prop :=
       (∃ z, (x.Zeroes z e.loc ∨ x.FreshAt z e.loc ∨ ∃ v, x.Faults z e.loc v ∧ v = 0) ∧ w < z ∧ z < i) ∨
       ((∃ k, (x.event k = some .crash ∨ x.event k = some .crashWarm) ∧ w < k ∧ k < i) ∧
         ∀ b n, x.durRegion = some (b, n) → ¬ (b ≤ e.loc ∧ e.loc < b + n)) ∧
-  ∀ i h, x.EndsLife i h → ∀ w hw e a dur, x.event w = some (.access hw e a dur) →
+  (∀ i h, x.EndsLife i h → ∀ w hw e a dur, x.event w = some (.access hw e a dur) →
     e.kind.writes = true → 0 < e.label → hw.base = h.base → hw.gen = h.gen → w < i →
       (∃ z, ((∃ c hh, x.event z = some (.erase c hh) ∧ x.Covers hh e.loc) ∧ Hb x w z ∧ Hb x z i) ∨
         (((∃ c base size gen owner label kind purpose d ly shp, x.event z = some (.alloc c base size gen owner label
             kind purpose d ly shp) ∧ base ≤ e.loc ∧ e.loc < base + size ∧ ¬ x.KeepsAt z) ∨
           x.FreshAt z e.loc ∨
           ∃ v, x.Faults z e.loc v ∧ v = 0) ∧ w < z ∧ z < i)) ∨
-      (x.CrashBetween w i ∧ ∀ b n, x.durRegion = some (b, n) → ¬ (b ≤ e.loc ∧ e.loc < b + n)) ∧
-  ∀ i h, x.EndsLife i h → ∀ d, ∀ w hw e a dur, x.event w = some (.access hw e a dur) →
+      (x.CrashBetween w i ∧ ∀ b n, x.durRegion = some (b, n) → ¬ (b ≤ e.loc ∧ e.loc < b + n))) ∧
+  (∀ i h, x.EndsLife i h → ∀ d, ∀ w hw e a dur, x.event w = some (.access hw e a dur) →
     e.kind.writes = true → outside e.ctx = false → w < i → hw.base = h.base → hw.gen = h.gen →
       (∃ n size label kind purpose, x.Created n hw.base size hw.gen d label kind purpose ∧ 0 < label) →
       (∀ u c' size' gen' o' l' k' p' d'' ly' shp, w < u → u < i →
@@ -148,7 +148,7 @@ def Erasure (x : Execution) (outside : Ctx → Bool) : Prop :=
           ∀ content, x.event u' ≠ some (.allocFresh c'' hw.base size'' gen'' o'' l'' k'' p'' d''' ly'' shp' content)) →
       (∃ z, (x.Zeroes z e.loc ∨ x.FreshAt z e.loc ∨ ∃ v, x.Faults z e.loc v ∧ v = 0) ∧ w < z ∧ z < i) ∨
       ((∃ k, (x.event k = some .crash ∨ x.event k = some .crashWarm) ∧ w < k ∧ k < i) ∧
-        ∀ b n, x.durRegion = some (b, n) → ¬ (b ≤ e.loc ∧ e.loc < b + n))
+        ∀ b n, x.durRegion = some (b, n) → ¬ (b ≤ e.loc ∧ e.loc < b + n)))
 
 /-- Budgets: for every domain with a budget, the architectural durations (ticks only; a transient
     run's duration charges the timeline and observation time, not a budget, as in A) of any set of
