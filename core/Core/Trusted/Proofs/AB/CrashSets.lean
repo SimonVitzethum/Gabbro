@@ -497,7 +497,11 @@ theorem updates_BA {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (h
         | _ =>
           rw [hst] at hread
           simp only [readStep, ↓reduceCtorEq] at hread
-      exact ⟨_, hstep, Or.inl hl⟩
+      have hlt : u < run.length := (List.getElem?_eq_some_iff.mp hstep).1
+      have hms := allSteps_at hR.guar.memorySafe hlt
+      rw [List.getElem?_eq_getElem hlt] at hstep
+      rw [Option.some.inj hstep] at hms
+      exact (hms : False).elim
   · rcases hz with ⟨c, base, size, gen, o, lb, kd, p, du, ly, shp, he, h1, h2, hnk⟩ |
       ⟨c, hh, he, hcov⟩
     · obtain ⟨kd', ex, shp, hr, _, _⟩ := run_alloc_of he
