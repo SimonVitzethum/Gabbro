@@ -69,8 +69,10 @@ theorem confined_transport {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run :
         ∃ r c' h' shp, r < n ∧ (readX dom dR run).event r = some (.revoke c' h' shp) ∧
           h'.base = hnd.loc ∧ h'.gen = hnd.gen ∧
           ∀ f, r < f → f < n → (readX dom dR run).event f ≠ some (.flushDev o hnd.loc hnd.gen))) ∧
-    ∃ nn c' size oo lb k pu du ly shp, (readX dom dR run).event nn =
-        some (.alloc c' hnd.loc size hnd.gen oo lb k pu du ly shp) ∧
+    ∃ nn c' size oo lb k pu du ly shp, ((readX dom dR run).event nn =
+        some (.alloc c' hnd.loc size hnd.gen oo lb k pu du ly shp) ∨
+      ∃ content, (readX dom dR run).event nn =
+        some (.allocFresh c' hnd.loc size hnd.gen oo lb k pu du ly shp content)) ∧
       OnPages hw hnd.loc size ev.loc ∧
       (¬ (readX dom dR run).EndedBefore hnd.loc hnd.gen n →
         hnd.loc ≤ ev.loc → ev.loc < hnd.loc + size →
@@ -187,22 +189,20 @@ theorem confined_transport {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run :
           cells_created_kind dom run hres n hle hnd.loc cellU hcellU
         refine ⟨a, c', cellU.size, cellU.owner, cellU.label, toCellKind cellU.kind cellU.exec,
           cellU.purpose, du, cellU.layout, shp, ?_, ⟨hpg.1, fun _ => hpg.2⟩⟩
-        show (readRun (State.empty dom dR) [] run)[a]? =
-          some (.alloc c' hnd.loc cellU.size hnd.gen cellU.owner cellU.label
-            (toCellKind cellU.kind cellU.exec) cellU.purpose du cellU.layout shp)
         rw [hgenU]
-        exact he
+        rcases he with he | ⟨cv, he⟩
+        · exact Or.inl he
+        · exact Or.inr ⟨cv, he⟩
       · obtain ⟨r, _, c', via', cellU, hrlt, hstep, hloc', hgen', hcellU, hgenU, hszU, -, -, -, -⟩ :=
           devCache_mem_revoke hres (run := run) n hle o hnd.loc hnd.gen sz hcache
         obtain ⟨a, c'', du, shp, _, he⟩ :=
           cells_created_kind dom run hres r (by omega) hnd.loc cellU hcellU
         refine ⟨a, c'', cellU.size, cellU.owner, cellU.label, toCellKind cellU.kind cellU.exec,
           cellU.purpose, du, cellU.layout, shp, ?_, ?_⟩
-        · show (readRun (State.empty dom dR) [] run)[a]? =
-            some (.alloc c'' hnd.loc cellU.size hnd.gen cellU.owner cellU.label
-              (toCellKind cellU.kind cellU.exec) cellU.purpose du cellU.layout shp)
-          rw [← hgenU]
-          exact he
+        · rw [← hgenU]
+          rcases he with he | ⟨cv, he⟩
+          · exact Or.inl he
+          · exact Or.inr ⟨cv, he⟩
         · rw [hszU]
           refine ⟨hpg, ?_⟩
           intro hno hb1 hb2
@@ -215,14 +215,23 @@ theorem confined_transport {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run :
               by_contra hne
               rw [hgenU] at he
               rw [← hgenNow] at he2
-              exact (reading_runtime hR.origin hg).freshGen a a2 _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+              exact reading_freshGen (State.empty dom dR) run dom hres a a2 _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
                 (fun h : a = a2 => hne h.symm) he he2
             subst haa
             have hly : cellU.layout = cellNow.layout := by
-              have h := he.symm.trans he2
-              simp only [Option.some.injEq, Ev.alloc.injEq] at h
-              obtain ⟨_, _, _, _, _, _, _, _, _, hly, _⟩ := h
-              exact hly
+              rcases he with he | ⟨cv, he⟩ <;> rcases he2 with he2 | ⟨cv2, he2⟩
+              · have h := he.symm.trans he2
+                simp only [Option.some.injEq, Ev.alloc.injEq] at h
+                obtain ⟨_, _, _, _, _, _, _, _, _, hly, _⟩ := h
+                exact hly
+              · have h := he.symm.trans he2
+                cases h
+              · have h := he.symm.trans he2
+                cases h
+              · have h := he.symm.trans he2
+                simp only [Option.some.injEq, Ev.allocFresh.injEq] at h
+                obtain ⟨_, _, _, _, _, _, _, _, _, hly, _, _, _⟩ := h
+                exact hly
             exact Or.inr (by rw [hly]; exact hlayoutEq)
           rcases hstep with ⟨_, hrevstep⟩ | ⟨d, shp2, hfreestep⟩ | ⟨_, hquarstep⟩ |
             ⟨d, a3, shp2, hgrantstep⟩ | ⟨_, hendstep⟩ | ⟨d, _, hswitchstep⟩
@@ -319,8 +328,10 @@ theorem confined_transport {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run :
           have h1 : run[r] = .revoke c'' cap0 shp0 := hr0
           rw [h1] at hswitchstep
           simp only [Option.some.injEq, ↓reduceCtorEq] at hswitchstep
-    have halloc : ∃ nn c' size oo lb k pu du ly shp, (readX dom dR run).event nn =
-          some (.alloc c' hnd.loc size hnd.gen oo lb k pu du ly shp) ∧
+    have halloc : ∃ nn c' size oo lb k pu du ly shp, ((readX dom dR run).event nn =
+          some (.alloc c' hnd.loc size hnd.gen oo lb k pu du ly shp) ∨
+        ∃ content, (readX dom dR run).event nn =
+          some (.allocFresh c' hnd.loc size hnd.gen oo lb k pu du ly shp content)) ∧
         OnPages hw hnd.loc size ev.loc ∧
         (¬ (readX dom dR run).EndedBefore hnd.loc hnd.gen n →
           hnd.loc ≤ ev.loc → ev.loc < hnd.loc + size →
@@ -331,11 +342,10 @@ theorem confined_transport {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run :
         cells_created_kind dom run hres r (by omega) hnd.loc cellU hcellU
       refine ⟨a, c'', cellU.size, cellU.owner, cellU.label, toCellKind cellU.kind cellU.exec,
         cellU.purpose, du, cellU.layout, shp, ?_, ?_⟩
-      · show (readRun (State.empty dom dR) [] run)[a]? =
-          some (.alloc c'' hnd.loc cellU.size hnd.gen cellU.owner cellU.label
-            (toCellKind cellU.kind cellU.exec) cellU.purpose du cellU.layout shp)
-        rw [← hgenU]
-        exact he
+      · rw [← hgenU]
+        rcases he with he | ⟨cv, he⟩
+        · exact Or.inl he
+        · exact Or.inr ⟨cv, he⟩
       · rw [hszU]
         refine ⟨hpg, ?_⟩
         intro hno hb1 hb2
@@ -348,14 +358,23 @@ theorem confined_transport {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run :
             by_contra hne
             rw [hgenU] at he
             rw [← hgenNow] at he2
-            exact (reading_runtime hR.origin hg).freshGen a a2 _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+            exact reading_freshGen (State.empty dom dR) run dom hres a a2 _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
               (fun h : a = a2 => hne h.symm) he he2
           subst haa
           have hly : cellU.layout = cellNow.layout := by
-            have h := he.symm.trans he2
-            simp only [Option.some.injEq, Ev.alloc.injEq] at h
-            obtain ⟨_, _, _, _, _, _, _, _, _, hly, _⟩ := h
-            exact hly
+            rcases he with he | ⟨cv, he⟩ <;> rcases he2 with he2 | ⟨cv2, he2⟩
+            · have h := he.symm.trans he2
+              simp only [Option.some.injEq, Ev.alloc.injEq] at h
+              obtain ⟨_, _, _, _, _, _, _, _, _, hly, _⟩ := h
+              exact hly
+            · have h := he.symm.trans he2
+              cases h
+            · have h := he.symm.trans he2
+              cases h
+            · have h := he.symm.trans he2
+              simp only [Option.some.injEq, Ev.allocFresh.injEq] at h
+              obtain ⟨_, _, _, _, _, _, _, _, _, hly, _, _, _⟩ := h
+              exact hly
           exact Or.inr (by rw [hly]; exact hlayoutEq)
         rcases hstep with ⟨_, hrevstep⟩ | ⟨d, shp2, hfreestep⟩ | ⟨_, hquarstep⟩ |
           ⟨d, a3, shp2, hgrantstep⟩ | ⟨_, hendstep⟩ | ⟨d, _, hswitchstep⟩
