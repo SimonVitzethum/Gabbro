@@ -330,7 +330,7 @@ theorem memSafe_erfuellbar : ∃ img tr, MemSafe tr img ∧
     exact (hflush hi).elim
   · intro f k b _ hend
     exact absurd hend hends
-  · refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  · refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
     · intro i s k htr
       exact htrap htr
     · intro i s party a v hi
@@ -411,6 +411,16 @@ theorem memSafe_erfuellbar : ∃ img tr, MemSafe tr img ∧
       interval_cases i <;> simp only [witTrace, List.getElem?_cons_zero, List.getElem?_cons_succ,
         Option.some.injEq, Prod.mk.injEq, reduceCtorEq] at hi <;> exact hi.2.elim
     · intro i s e a htr ha vp ps sz hm
+      have hi3 : i < 3 := by
+        by_contra hn
+        rw [List.getElem?_eq_none (by simp only [witTrace, List.length_cons, List.length_nil]; omega)] at htr
+        cases htr
+      interval_cases i <;> simp only [witTrace, List.getElem?_cons_zero, List.getElem?_cons_succ,
+        Option.some.injEq, Prod.mk.injEq] at htr
+      all_goals rcases htr with ⟨rfl, -⟩
+      all_goals simp only [witState] at hm
+      all_goals cases hm
+    · intro i s e x htr hx vp ps sz hm
       have hi3 : i < 3 := by
         by_contra hn
         rw [List.getElem?_eq_none (by simp only [witTrace, List.length_cons, List.length_nil]; omega)] at htr
