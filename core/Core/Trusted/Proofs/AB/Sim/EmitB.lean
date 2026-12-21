@@ -18,6 +18,28 @@ open Gabbro.Core.Axiomatic
 
 variable {dR : Option (Nat × Nat)}
 
+/-- `elapsedWith` reads its domain function only at tick and transient indices: two domain functions
+    agreeing there charge the same time. -/
+theorem elapsedWith_congr {x : Execution} {f g : Nat → Nat} (dm : Nat) :
+    ∀ τ, (∀ k, k < τ → ((x.event k).bind Ev.tickOf) ≠ none → f k = g k) →
+      x.elapsedWith f dm τ = x.elapsedWith g dm τ := by
+  intro τ
+  induction τ with
+  | zero => intro _; rfl
+  | succ τ ih =>
+    intro h
+    have hsucc : ∀ f' : Nat → Nat, x.elapsedWith f' dm (τ + 1) =
+        x.elapsedWith f' dm τ + ((x.event τ).bind Ev.tickOf).elim 0
+          (fun p => if f' τ = dm then p.2 else 0) := by
+      intro f'
+      unfold Execution.elapsedWith
+      rw [List.range_succ, List.map_append, List.sum_append]
+      simp only [List.map_cons, List.map_nil, List.sum_cons, List.sum_nil, Nat.add_zero]
+    rw [hsucc f, hsucc g, ih (fun k hk => h k (by omega))]
+    by_cases ht : ((x.event τ).bind Ev.tickOf) = none
+    · rw [ht]
+    · rw [h τ (by omega) ht]
+
 theorem sim_emit {code : Code} {hw : Hw} {s : State} {c : Ctx} {l : Ctl} {d : Nat} {tl : List (Ctx × Nat)} {i : Instr} {r : Step} {l' : Ctl}
     {evs pre : List Ev} {domB : Ctx → Nat} {τ w : Nat} {t : TCtl}
     (hx : Exec hw s c (l.atJoin code) d tl i (some r) l') (hd : d = hw.dur i w (ctlView l i)) (hstop : i ≠ .stop)
@@ -25,8 +47,12 @@ theorem sim_emit {code : Code} {hw : Hw} {s : State} {c : Ctx} {l : Ctl} {d : Na
     (hτ : evs[τ]? = some (readStep s pre r)) (hms : memorySafeAt s r) (hto : toctouFreeAt s r) (hch : cryptoHygienicAt s r)
     (htl : (Execution.ofList evs domB dR).timelineBefore τ = tl)
     {F : Nat → Nat}
-    (hF : ∀ k c' d _rd, k < τ → (Execution.ofList evs domB dR).event k = some (.tick c' d _rd) →
-      (Execution.ofList evs domB dR).DomainAt c' k (F k))
+    (hdet : (Execution.ofList evs domB dR).domainAtDet c τ = s.dom c)
+    (hdetTick : ∀ k c' d _rd, k < τ → (Execution.ofList evs domB dR).event k = some (.tick c' d _rd) →
+      (Execution.ofList evs domB dR).domainAtDet c' k = F k)
+    (hdetSpec : ∀ k c' pc n cell w ds sc, k < τ →
+      (Execution.ofList evs domB dR).event k = some (.spec c' pc n cell w sc ds) →
+      (Execution.ofList evs domB dR).domainAtDet c' k = F k)
     (hel : (Execution.ofList evs domB dR).elapsedWith F (s.dom c) τ = s.elapsed (s.dom c)) :
     ∃ t', Emits (Execution.ofList evs domB dR) hw (fun ins => hw.dur ins w (ctlView l ins)) c τ (t.atJoin code.joinAt) i (readStep s pre r) t' ∧
       CtlRel evs c (τ + 1) l' t' := by
@@ -308,8 +334,20 @@ theorem sim_emit {code : Code} {hw : Hw} {s : State} {c : Ctx} {l : Ctl} {d : Na
     rw [← hctl] at hE
     exact ⟨_, hE, hrel.cleared.mono (Nat.le_succ τ) hnc1⟩
   | clock r v hiv =>
-    refine ⟨_, Emits.clock r v ⟨s.dom c, E.dom, fun hiso => by rw [htl]; exact hiv.2 hiso,
-        fun hiso => ⟨F, hF, by rw [hel]; exact hiv.1 hiso⟩⟩, ?_⟩
+    have hcong : (Execution.ofList evs domB dR).elapsedWith
+        (fun k => match (Execution.ofList evs domB dR).event k with | some e => (Execution.ofList evs domB dR).domainAtDet e.ctx k | none => 0)
+        (s.dom c) τ = s.elapsed (s.dom c) := by
+      rw [elapsedWith_congr (s.dom c) τ (fun k hk ht => ?_), hel]
+      cases hek : (Execution.ofList evs domB dR).event k with
+      | none => rw [hek] at ht; exact absurd rfl ht
+      | some e =>
+        have hte : e.tickOf ≠ none := ht
+        cases e with
+        | tick c' d rd => exact hdetTick k c' d rd hk hek
+        | spec c' pc n cell w ds sc => exact hdetSpec k c' pc n cell w ds sc hk hek
+        | _ => exact absurd rfl hte
+    refine ⟨_, Emits.clock r v ⟨fun hiso => by rw [hdet] at hiso; rw [htl]; exact hiv.2 hiso,
+        fun hiso => by rw [hdet] at hiso ⊢; rw [hcong]; exact hiv.1 hiso⟩, ?_⟩
     rw [← hctl]
     exact (hrel.set r v (joinLabel (1 <<< 64) (l.atJoin code).ctlLab)).next.mono (Nat.le_succ τ) hnc1
   | crypto key nonce purpose algo =>

@@ -78,9 +78,10 @@ inductive Emits (x : Execution) (hw : Hw) (dur : Instr → Nat) (c : Ctx) (i : N
   | switchDomain (d : Nat) : Emits x hw dur c i t (.switchDomain d)
       (.switchDomain c d t.ctlLab) t.cleared
   | clock (r : Reg) (v : Nat) :
-      (∃ dm, x.DomainAt c i dm ∧ (hw.isolated dm = false → v = hw.wall (x.timelineBefore i)) ∧
-        (hw.isolated dm = true → ∃ f : Nat → Nat,
-          (∀ k c' d rd, k < i → x.event k = some (.tick c' d rd) → x.DomainAt c' k (f k)) ∧ v = x.elapsedWith f dm i)) →
+      (hw.isolated (x.domainAtDet c i) = false → v = hw.wall (x.timelineBefore i)) ∧
+        (hw.isolated (x.domainAtDet c i) = true →
+          v = x.elapsedWith (fun k => match x.event k with | some e => x.domainAtDet e.ctx k | none => 0)
+            (x.domainAtDet c i) i) →
       Emits x hw dur c i t (.clock r) (.clockRead c v) (t.put r v (joinLabel (1 <<< 64) t.ctlLab)).next
   | crypto (key : Reg) (nonce : Option Reg) (purpose : Nat) (algo : Option Reg) (nv : Option (Loc × Nat))
       (ai : Option Nat) (nf : Option Nat) : AuthIdx x c i t algo ai →

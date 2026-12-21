@@ -37,8 +37,12 @@ theorem sim_emitT {hw : Hw} {s : State} {c : Ctx} {l : Ctl} {d : Nat} {tl : List
     (hτ : evs[τ]? = some e₀) (hctx₀ : e₀.ctx = c) (hhw₀ : e₀.ofHw = false)
     (htl : (Execution.ofList evs domB dR).timelineBefore τ = tl)
     {F : Nat → Nat}
-    (hF : ∀ k c' d _rd, k < τ → (Execution.ofList evs domB dR).event k = some (.tick c' d _rd) →
-      (Execution.ofList evs domB dR).DomainAt c' k (F k))
+    (hdet : (Execution.ofList evs domB dR).domainAtDet c τ = s.dom c)
+    (hdetTick : ∀ k c' d _rd, k < τ → (Execution.ofList evs domB dR).event k = some (.tick c' d _rd) →
+      (Execution.ofList evs domB dR).domainAtDet c' k = F k)
+    (hdetSpec : ∀ k c' pc n cell w ds sc, k < τ →
+      (Execution.ofList evs domB dR).event k = some (.spec c' pc n cell w sc ds) →
+      (Execution.ofList evs domB dR).domainAtDet c' k = F k)
     (hel : (Execution.ofList evs domB dR).elapsedWith F (s.dom c) τ = s.elapsed (s.dom c)) :
     ∃ t' e, Emits (Execution.ofList evs domB dR) hw dur c τ t i e t' ∧
       e.stores = (readStep s pre r).stores ∧
@@ -263,8 +267,20 @@ theorem sim_emitT {hw : Hw} {s : State} {c : Ctx} {l : Ctl} {d : Nat} {tl : List
     rw [← hctl] at hE
     exact ⟨_, readStep s pre (.switchDomain c dom l.ctlLab), hE, rfl, fun w => Iff.rfl, fun du pre' => Iff.rfl, hrel.cleared.lab'⟩
   | clock r v hiv =>
-    refine ⟨_, readStep s pre _, Emits.clock r v ⟨s.dom c, E.dom, fun hiso => by rw [htl]; exact hiv.2 hiso,
-        fun hiso => ⟨F, hF, by rw [hel]; exact hiv.1 hiso⟩⟩, rfl, fun w => Iff.rfl, fun du pre' => Iff.rfl, ?_⟩
+    have hcong : (Execution.ofList evs domB dR).elapsedWith
+        (fun k => match (Execution.ofList evs domB dR).event k with | some e => (Execution.ofList evs domB dR).domainAtDet e.ctx k | none => 0)
+        (s.dom c) τ = s.elapsed (s.dom c) := by
+      rw [elapsedWith_congr (s.dom c) τ (fun k hk ht => ?_), hel]
+      cases hek : (Execution.ofList evs domB dR).event k with
+      | none => rw [hek] at ht; exact absurd rfl ht
+      | some e =>
+        have hte : e.tickOf ≠ none := ht
+        cases e with
+        | tick c' d rd => exact hdetTick k c' d rd hk hek
+        | spec c' pc n cell w ds sc => exact hdetSpec k c' pc n cell w ds sc hk hek
+        | _ => exact absurd rfl hte
+    refine ⟨_, readStep s pre _, Emits.clock r v ⟨fun hiso => by rw [hdet] at hiso; rw [htl]; exact hiv.2 hiso,
+        fun hiso => by rw [hdet] at hiso ⊢; rw [hcong]; exact hiv.1 hiso⟩, rfl, fun w => Iff.rfl, fun du pre' => Iff.rfl, ?_⟩
     rw [← hctl]
     exact (hrel.set r v (joinLabel (1 <<< 64) l.ctlLab)).next.lab'
   | crypto key nonce purpose algo =>
