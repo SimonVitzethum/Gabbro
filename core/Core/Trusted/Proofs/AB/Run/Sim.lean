@@ -194,8 +194,6 @@ theorem simInv_crash {code : Code} {hw : Hw} {dom : Ctx → Domain} {run : Run} 
   · exact Or.inl ⟨t', Upto.crash hup hτ hev hr, howed, Or.inl ⟨hend, hrel⟩⟩
   · obtain ⟨L, hL, hLp⟩ := stopped_split hdom hS.rest
     have htouch : (readX dom dR run).event (τs + 1 + 1) = _ := hS.touch
-    exact Or.inl ⟨_, Upto.restart dm hup hS.own hS.ins hS.dom (by omega) hS.endc hS.tick htouch hL hLp hτ (Or.inl hev), rfl,
-      Or.inl ⟨hend, by rw [hctl]; exact ctlRel_init _ code c _⟩⟩
     exact Or.inl ⟨t', Upto.restart dm hup hS.own hS.ins hS.dom (by omega) hS.endc hS.tick htouch hL hLp hτ hev hr, howed,
       Or.inl ⟨hend, hrel⟩⟩
 
@@ -212,7 +210,7 @@ theorem simInv_resetDev {code : Code} {hw : Hw} {dom : Ctx → Domain} {run : Ru
   · exact Or.inl ⟨_, Upto.resetDev hup hτ hev, rfl, Or.inr (Or.inr (by rw [hend]; exact hpre))⟩
   · obtain ⟨L, hL, hLp⟩ := stopped_split hdom hS.rest
     have htouch : (readX dom dR run).event (τs + 1 + 1) = _ := hS.touch
-    exact Or.inl ⟨_, Upto.restart dm hup hS.own hS.ins hS.dom (by omega) hS.endc hS.tick htouch hL hLp hτ (Or.inr hev), rfl,
+    exact Or.inl ⟨_, Upto.stopResetDev dm hup hS.own hS.ins hS.dom (by omega) hS.endc hS.tick htouch hL hLp hτ hev, rfl,
       Or.inr (Or.inr (by rw [hend]; exact he))⟩
 
 theorem readX_size (dom : Ctx → Domain) (run : Run) : (readX dom dR run).size = run.length := by
@@ -253,12 +251,19 @@ theorem exec_not_crash {hw : Hw} {s : State} {c : Ctx} {l : Ctl} {d : Nat} {tl :
   subst h
   cases hx
 
-theorem apply_ended_noend (s : State) (r : Step) (c : Ctx) (h : ∀ c' shp, r ≠ .endCtx c' shp) (hc : r ≠ .crash)
+theorem exec_not_crashWarm {hw : Hw} {s : State} {c : Ctx} {l : Ctl} {d : Nat} {tl : List (Ctx × Nat)} {i : Instr} {r : Step} {l' : Ctl}
+    (hx : Exec hw s c l d tl i (some r) l') : r ≠ .crashWarm := by
+  intro h
+  subst h
+  cases hx
+
+theorem apply_ended_noend (s : State) (r : Step) (c : Ctx) (h : ∀ c' shp, r ≠ .endCtx c' shp) (hc : r ≠ .crash) (hcw : r ≠ .crashWarm)
     (hp : ∀ c₀ shp, r ≠ .preempt c₀ c shp) (hr : ∀ snap : Snap, r ≠ .restore snap) :
     (Step.apply s r).ended c = s.ended c := by
   cases r with
   | endCtx c' shp => exact absurd rfl (h c' shp)
   | crash => exact absurd rfl hc
+  | crashWarm => exact absurd rfl hcw
   | preempt c₀ c' shp =>
     show (if c = c' then true else s.ended c) = s.ended c
     rw [if_neg (fun he => hp c₀ shp (by subst he; rfl))]
@@ -274,10 +279,11 @@ theorem exec_not_preempt_self {hw : Hw} {s : State} {c : Ctx} {l : Ctl} {d : Nat
     exact hne.1 rfl
   | _ => cases he
 
-theorem apply_ended_ne (s : State) (r : Step) (c : Ctx) (h : r.ctx ≠ c) (hc : r ≠ .crash)
+theorem apply_ended_ne (s : State) (r : Step) (c : Ctx) (h : r.ctx ≠ c) (hc : r ≠ .crash) (hcw : r ≠ .crashWarm)
     (hp : ∀ c₀ shp, r ≠ .preempt c₀ c shp) (hr : ∀ snap : Snap, r ≠ .restore snap) :
     (Step.apply s r).ended c = s.ended c := by
   cases r with
+  | crashWarm => exact absurd rfl hcw
   | endCtx c' shp =>
     show (if c = c' then true else s.ended c) = s.ended c
     rw [if_neg (fun he => h he.symm)]

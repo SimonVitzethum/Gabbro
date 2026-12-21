@@ -115,7 +115,7 @@ theorem sim_run {decl : Decl} {code : Code} {hw : Hw} {dom : Ctx → Domain} {ru
               rw [if_pos rfl]
             refine simInv_other3 hm0 hm1 hm2
               (upd_other _ _ (fun h => hcc h.symm))
-              (apply_ended_ne _ _ _ (by rw [hrc]; exact hcc) (exec_not_crash hx) (fun c₀ shp h => hp ⟨c₀, shp, h⟩)
+              (apply_ended_ne _ _ _ (by rw [hrc]; exact hcc) (exec_not_crash hx) (exec_not_crashWarm hx) (fun c₀ shp h => hp ⟨c₀, shp, h⟩)
                 (exec_ne_restore hx)) hinv
         · exact timeInv_set (u := ⟨u.ref, u.ctl, u.uarch, u.timeline ++ [(c', _, _)]⟩) hτl hrun2 rfl rfl rfl rfl
             (timeInv_tick (u := u) hτl1 hrun1 rfl rfl (timeInv_untimed (u' := u) hτl0 hrun hnt rfl rfl htime))
