@@ -16,6 +16,7 @@ namespace Gabbro.Core.Ref
 /-- The step allocates below `B` a cell of at most one word, or allocates nothing. -/
 def Step.allocBelow (B : Nat) : Step → Bool
   | .alloc _ base size .. => Nat.ble (base + 1) B && Nat.ble size 1
+  | .allocFresh _ base size .. => Nat.ble (base + 1) B && Nat.ble size 1
   | _ => true
 
 theorem cells_below_step {B : Nat} {s : State} {r : Step} (hr : r.allocBelow B = true)
@@ -86,6 +87,25 @@ theorem cells_below_step {B : Nat} {s : State} {r : Step} (hr : r.allocBelow B =
       cases hb
       exact hs _ x hx
   | restore snap => exact absurd rfl (hres snap)
+  | allocFresh c base size label kind purpose dur layout exec shp content =>
+    simp only [Step.allocBelow, Bool.and_eq_true] at hr
+    simp only [Step.apply, upd] at hb
+    split at hb
+    · next h =>
+      cases hb
+      subst h
+      exact ⟨Nat.le_of_ble_eq_true hr.1, Nat.le_of_ble_eq_true hr.2⟩
+    · exact hs b cell hb
+  | crashWarm =>
+    simp only [Step.apply] at hb
+    cases hx : s.cells b with
+    | none =>
+      rw [hx] at hb
+      cases hb
+    | some x =>
+      rw [hx] at hb
+      cases hb
+      exact hs _ x hx
   | _ => exact hs b cell hb
 
 theorem cells_below_after {B : Nat} {s : State} {run : Run} (hr : run.all (Step.allocBelow B) = true)
