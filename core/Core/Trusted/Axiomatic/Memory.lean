@@ -234,11 +234,14 @@ def ReadsFromReal (x : Execution) : Prop :=
     (∃ l' w h e', x.event i = some (.drainDev l') ∧ l' = e.loc ∧ x.event w = some (.devWrite h e') ∧
       e'.kind.writes = true ∧ e'.loc = e.loc ∧ w < i ∧ i < j ∧ ¬ Hb x j i ∧
       (∀ w' h'' e'', w < w' → w' < i → x.event w' = some (.devWrite h'' e'') →
-        e''.kind.writes = true → e''.loc ≠ l') ∧
+        e''.kind.writes = true → e''.loc ≠ l' ∨
+          ∃ k, w' < k ∧ k < i ∧ (x.event k = some (.drainDev l') ∨ x.event k = some .crash ∨
+            (∃ d, x.event k = some (.resetDev d)) ∨
+            (∃ v, x.event k = some (.drainDevTo h'' e'' v)))) ∧
       (∀ k, w < k → k < i → x.event k ≠ some (.drainDev l')) ∧
       (∀ k, w < k → k < i → x.event k ≠ some .crash) ∧
-      (∀ k, w < k → k < i → ∀ h' e' v, x.event k ≠ some (.drainDevTo h' e' v) ∨
-        ¬(h' = h ∧ e' = e)) ∧
+      (∀ k, w < k → k < i → ∀ h'' e'' v, x.event k ≠ some (.drainDevTo h'' e'' v) ∨
+        ¬(h'' = h ∧ e'' = e')) ∧
       (e.kind = .read → e.value = e'.value)) ∨
     (∃ h' e' v w, x.event i = some (.drainDevTo h' e' v) ∧ e'.loc = e.loc ∧
       pendingDevWriteAt x.event e.loc w i h' e' ∧ w < i ∧ i < j ∧ ¬ Hb x j i ∧

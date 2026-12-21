@@ -66,10 +66,9 @@ theorem freshFree_append_crashWarm {dom : Ctx → Domain} {dur : Option (Nat × 
   · simp only [Step.apply, PendingAt, readStep, hevlen, reduceCtorEq, hpt]
     constructor
     · intro h
-      obtain ⟨w', hw', hdev, hclearx⟩ := ih2.mp h
-      refine Or.inl ⟨⟨w', by omega, ?_, ?_⟩, ?_, ?_, ?_, ?_⟩
-      · obtain ⟨hh', ee', hev', hw3, hl3⟩ := hdev
-        exact ⟨hh', ee', hev', hw3, hl3⟩
+      obtain ⟨w', hw', hh', ee', hev', hw3, hl3, hclearx⟩ := ih2.mp h
+      refine Or.inl ⟨w', hh', ee', by omega, ?_, hw3, hl3, ?_, ?_, ?_, ?_, ?_⟩
+      · exact hev'
       · intro k hk1 hk2
         obtain ⟨h1, h2, h3, h4⟩ := hclearx k hk1 (by omega)
         refine ⟨h1, h2, h3, h4⟩
@@ -78,10 +77,10 @@ theorem freshFree_append_crashWarm {dom : Ctx → Domain} {dur : Option (Nat × 
       · intro d h; cases h
       · intro h' e' v'
         exact Or.inl (fun hh => by cases hh)
-    · rintro (⟨⟨w', hw', ⟨hh', ee', hev', hw3, hl3⟩, hclearx⟩, -, -, -, -⟩ | ⟨hh', ee', heq, -, -⟩)
-      · exact ih2.mpr ⟨w', by omega, ⟨hh', ee', hev', hw3, hl3⟩, fun k hk1 hk2 => by
+    · rintro (⟨w', hh', ee', hw', hev', hw3, hl3, hclearx, -, -, -, -⟩ | ⟨hh', ee', heq, -, -⟩)
+      · exact ih2.mpr ⟨w', by omega, ⟨hh', ee', hev', hw3, hl3, fun k hk1 hk2 => by
           obtain ⟨h1, h2, h3, h4⟩ := hclearx k hk1 (by omega)
-          exact ⟨fun h => h1 h, fun h => h2 h, fun d h => h3 d h, h4⟩⟩
+          exact ⟨fun h => h1 h, fun h => h2 h, fun d h => h3 d h, h4⟩⟩⟩
       · simp only [readStep, Option.some.injEq, reduceCtorEq] at heq
 
 

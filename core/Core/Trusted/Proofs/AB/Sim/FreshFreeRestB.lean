@@ -63,7 +63,7 @@ theorem freshFree_append_crash {dom : Ctx → Domain} {dur : Option (Nat × Nat)
     constructor
     · intro h
       exact (h rfl).elim
-    · rintro (⟨-, -, hne, -⟩ | ⟨hh, ee, heq, -, -⟩)
+    · rintro (⟨-, -, -, -, -, -, -, -, -, hne, -, -⟩ | ⟨hh, ee, heq, -, -⟩)
       · exact absurd rfl hne
       · simp only [readStep, Option.some.injEq, reduceCtorEq] at heq
 
@@ -167,7 +167,7 @@ theorem freshFree_append_resetDev {dom : Ctx → Domain} {dur : Option (Nat × N
     constructor
     · intro h
       exact (h rfl).elim
-    · rintro (⟨-, -, -, hne, -⟩ | ⟨hh, ee, heq, -, -⟩)
+    · rintro (⟨-, -, -, -, -, -, -, -, -, -, hne, -⟩ | ⟨hh, ee, heq, -, -⟩)
       · exact absurd rfl (hne d)
       · simp only [readStep, Option.some.injEq, reduceCtorEq] at heq
 

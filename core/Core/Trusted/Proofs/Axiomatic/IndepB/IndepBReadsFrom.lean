@@ -137,7 +137,7 @@ theorem spatialCompare_erfuellbar : ∃ x : Execution, SpatialCompare x :=
 
 /-- The reads-from run is temporally safe. -/
 theorem xRf_temporal : Temporal xRf := by
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · intro i ev c h hi hu
     (try rcases hi with hi | hi) <;> have hc := xRf_cases i _ hi
     rcases hc with ⟨rfl, rfl⟩ | ⟨rfl, he⟩
@@ -179,6 +179,8 @@ theorem xRf_temporal : Temporal xRf := by
   · intro i l hi
     rcases xRf_cases i _ hi with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
   · intro i h e v hi
+    rcases xRf_cases i _ hi with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
+  · intro i h e v w hi _
     rcases xRf_cases i _ hi with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
 
 /-- The reads-from run is disjoint and race free. -/

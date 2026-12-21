@@ -39,7 +39,7 @@ theorem readX_executionOf {code : Code} {decl : Decl} {hw : Hw} {dom : Ctx → D
     reading_writeBack horig,
     (fun i c d hi => reading_clockJump hR _ es u hreach 0 (Nat.zero_le _) rfl rfl (timeInv_init code dom _) i (Nat.zero_le i) c d hi),
     (fun i d hi => reading_resetDev hR _ es u hreach 0 (Nat.zero_le _) rfl i (Nat.zero_le i) d hi),
-    reading_drainDev hR, reading_devWrite horig,
+    reading_drainDev hR, reading_drainDevTo hR, reading_devWrite horig,
     fun c => ⟨evsFrom (readX dom dR (emitted CEv.emit es)) c 0, ⟨?_, ?_, ?_⟩, ?_, ?_⟩, rfl⟩
   · exact fun i e he hc => (mem_evsFrom hdom _ 0 rfl (i, e)).mpr ⟨Nat.zero_le _, he, mine_iff.mpr hc⟩
   · exact fun p hp => have h := (mem_evsFrom hdom _ 0 rfl p).mp hp; ⟨h.2.1, mine_iff.mp h.2.2⟩

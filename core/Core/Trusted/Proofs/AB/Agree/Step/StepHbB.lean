@@ -166,7 +166,31 @@ theorem stepSync_read {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
         simp only [readStep] at hstep
         injection hstep with hh' he'
         subst he'
-        exact hnoDev w' h1 h2 c' v' e' (by rw [List.getElem?_eq_getElem hwlen, hr])
+        rcases hnoDev w' h1 h2 c' v' e' (by rw [List.getElem?_eq_getElem hwlen, hr]) with hh | ⟨kk, hk1, hk2, hk3⟩
+        · exact Or.inl hh
+        · refine Or.inr ⟨kk, hk1, hk2, ?_⟩
+          have hjlen : j < run.length := (List.getElem?_eq_some_iff.mp hJ).1
+          rcases hk3 with hd | hc | ⟨d, hd⟩ | ⟨vv, hd⟩
+          · exact Or.inl (by
+              have hkr : run[kk]'(by omega : kk < run.length) = .drainDev l :=
+                Option.some.inj ((List.getElem?_eq_getElem (by omega : kk < run.length)).symm.trans hd)
+              have hkEv := readX_at (dom := dom) (dR := dR) (τ := kk) (r := Step.drainDev l) (by omega) hkr
+              simpa only [readStep] using hkEv)
+          · exact Or.inr (Or.inl (by
+              have hkr : run[kk]'(by omega : kk < run.length) = .crash :=
+                Option.some.inj ((List.getElem?_eq_getElem (by omega : kk < run.length)).symm.trans hc)
+              have hkEv := readX_at (dom := dom) (dR := dR) (τ := kk) (r := Step.crash) (by omega) hkr
+              simpa only [readStep] using hkEv))
+          · exact Or.inr (Or.inr (Or.inl ⟨d, by
+              have hkr : run[kk]'(by omega : kk < run.length) = .resetDev d :=
+                Option.some.inj ((List.getElem?_eq_getElem (by omega : kk < run.length)).symm.trans hd)
+              have hkEv := readX_at (dom := dom) (dR := dR) (τ := kk) (r := Step.resetDev d) (by omega) hkr
+              simpa only [readStep] using hkEv⟩))
+          · exact Or.inr (Or.inr (Or.inr ⟨vv, by
+              have hkr : run[kk]'(by omega : kk < run.length) = .drainDevTo c' v' e' vv :=
+                Option.some.inj ((List.getElem?_eq_getElem (by omega : kk < run.length)).symm.trans hd)
+              have hkEv := readX_at (dom := dom) (dR := dR) (τ := kk) (r := Step.drainDevTo c' v' e' vv) (by omega) hkr
+              simpa only [readStep, hh'] using hkEv⟩))
       | _ =>
         rw [hr] at hstep
         simp only [readStep] at hstep
@@ -199,8 +223,8 @@ theorem stepSync_read {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
         rw [hr] at hstep
         simp only [readStep] at hstep
         cases hstep
-    · intro k h1 h2 h' e' v
-      by_cases hloc' : e'.loc = l
+    · intro k h1 h2 h' e' vv
+      by_cases hh : h' = toHandle v ∧ e' = e
       · refine Or.inl (fun hev => ?_)
         obtain ⟨hklen, hstep⟩ := reading_at (hev : (readRun (State.empty dom dR) [] run)[k]? = _)
         cases hr : run[k] with
@@ -211,12 +235,16 @@ theorem stepSync_read {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
           subst he'
           rcases ((hnoc k h1 h2).2.2 c).2 k h1 h2 c'' v'' e' val'' with hne | hloc2
           · exact hne (by rw [List.getElem?_eq_getElem hklen, hr])
-          · exact hloc2 hloc'
+          · apply hloc2
+            have hv2 : v'' = v := by
+              have hcc := congrArg capOfHandle (hh'.symm.trans hh.1)
+              simpa only [capOfHandle_toHandle] using hcc
+            exact ⟨hv2, hh.2⟩
         | _ =>
           rw [hr] at hstep
           simp only [readStep] at hstep
           cases hstep
-      · exact Or.inr hloc'
+      · exact Or.inr hh
   · have hil : i < run.length := (List.getElem?_eq_some_iff.mp hI).1
     have hms := allSteps_at hR.guar.memorySafe hil
     have hI' : run[i] = .devWrite c v e :=
@@ -255,7 +283,7 @@ theorem stepSync_read {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
         rw [hr] at hstep
         simp only [readStep] at hstep
         cases hstep
-    · intro h' e' v hev
+    · intro h' e' vv hev
       obtain ⟨hklen, hstep⟩ := reading_at (hev : (readRun (State.empty dom dR) [] run)[k]? = _)
       cases hr : run[k] with
       | drainDevTo c'' v'' e'' val'' =>
@@ -265,7 +293,12 @@ theorem stepSync_read {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
         subst he'
         rcases (hnovel k h1 h2).2.2.2 c'' v'' e' val'' with hne | hloc2
         · exact absurd (by rw [List.getElem?_eq_getElem hklen, hr]) hne
-        · exact hloc2
+        · intro hcon
+          apply hloc2
+          have hv2 : v'' = v := by
+            have hcc := congrArg capOfHandle (hh'.symm.trans hcon.1)
+            simpa only [capOfHandle_toHandle] using hcc
+          exact ⟨hv2, hcon.2⟩
       | _ =>
         rw [hr] at hstep
         simp only [readStep] at hstep
@@ -294,7 +327,7 @@ theorem outside_of_no_spawn {code : Code} {hw : Hw} {outside device : Ctx → Bo
   | true => rfl
   | false =>
     have hWF := hE.2.2.1
-    obtain ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, hctxs, _⟩ := hE
+    obtain ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, hctxs, _⟩ := hE
     obtain ⟨evs, hEv, hcInfo⟩ := hctxs e.ctx
     have hmem : (i, e) ∈ evs := hEv.1 i e he (Or.inl ⟨rfl, hof⟩)
     have hne : e ≠ .crash ∧ e ≠ .crashWarm := by
@@ -432,23 +465,37 @@ theorem devPending_find_of_devWrite {dom : Ctx → Domain} {run : Run} {w j : Na
           · exact absurd (by rw [List.getElem?_eq_getElem hmlen, hstep]) hne
           · exact hloc3
         · change (((State.empty dom dR).after (run.take m)).devPending.filter
-              (fun p => p.2.2.loc ≠ ev3.loc)).find? (fun p => p.2.2.loc = l) = some (c2, v2, E2)
+              (fun p => !(decide (p.2.1 = v3) && p.2.2.same ev3))).find? (fun p => p.2.2.loc = l) = some (c2, v2, E2)
           have hfind0 : ∀ P : List (Ctx × Cap × Event),
-              (P.filter (fun p => p.2.2.loc ≠ ev3.loc)).find? (fun p => p.2.2.loc = l) =
+              (P.filter (fun p => !(decide (p.2.1 = v3) && p.2.2.same ev3))).find? (fun p => p.2.2.loc = l) =
                 P.find? (fun p => p.2.2.loc = l) := by
             intro P
             induction P with
             | nil => rfl
             | cons x xs ihx =>
               by_cases hx : x.2.2.loc = l
-              · by_cases hx0 : x.2.2.loc = ev3.loc
-                · exact (hl0 (hx0.symm.trans hx)).elim
-                · rw [List.filter_cons, decide_eq_true hx0, if_pos rfl, List.find?_cons, List.find?_cons,
+              · by_cases hx0 : x.2.1 = v3 ∧ x.2.2.same ev3 = true
+                · exact (hl0 ((congrArg Event.loc (Event.same_eq hx0.2)).symm.trans hx)).elim
+                · have hpred : (!(decide (x.2.1 = v3) && x.2.2.same ev3)) = true := by
+                    by_cases h1 : x.2.1 = v3
+                    · cases hsame : x.2.2.same ev3 with
+                      | false => simp only [hsame, Bool.and_false, Bool.not_false]
+                      | true => exact absurd hsame (fun hh => hx0 ⟨h1, hh⟩)
+                    · simp only [decide_eq_false h1, Bool.false_and, Bool.not_false]
+                  rw [List.filter_cons, hpred, if_pos rfl, List.find?_cons, List.find?_cons,
                     decide_eq_true hx]
-              · by_cases hx0 : x.2.2.loc = ev3.loc
-                · rw [List.filter_cons, decide_eq_false (fun h => h hx0), if_neg Bool.false_ne_true,
-                    List.find?_cons, decide_eq_false hx, ihx]
-                · rw [List.filter_cons, decide_eq_true hx0, if_pos rfl, List.find?_cons, List.find?_cons,
+              · by_cases hx0 : x.2.1 = v3 ∧ x.2.2.same ev3 = true
+                · have hpred : (!(decide (x.2.1 = v3) && x.2.2.same ev3)) = false := by
+                    rw [decide_eq_true hx0.1, hx0.2]
+                    simp only [Bool.and_true, Bool.not_true]
+                  rw [List.filter_cons, hpred, if_neg Bool.false_ne_true, List.find?_cons, decide_eq_false hx, ihx]
+                · have hpred : (!(decide (x.2.1 = v3) && x.2.2.same ev3)) = true := by
+                    by_cases h1 : x.2.1 = v3
+                    · cases hsame : x.2.2.same ev3 with
+                      | false => simp only [hsame, Bool.and_false, Bool.not_false]
+                      | true => exact absurd hsame (fun hh => hx0 ⟨h1, hh⟩)
+                    · simp only [decide_eq_false h1, Bool.false_and, Bool.not_false]
+                  rw [List.filter_cons, hpred, if_pos rfl, List.find?_cons, List.find?_cons,
                     decide_eq_false hx, ihx]
           rw [hfind0]
           exact hfind

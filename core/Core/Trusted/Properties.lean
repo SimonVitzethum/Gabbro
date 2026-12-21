@@ -258,16 +258,19 @@ def stepSync (run : Run) (i j : Nat) : Prop :=
       (∀ k, k < j → ∀ c₀ d, run[k]? ≠ some (.spawn c₀ c d)) ∧
       ∀ k, i < k → k < j → run[k]? ≠ some .crash ∧ run[k]? ≠ some .crashWarm) ∨
     (∃ c v e l, run[i]? = some (.devWrite c v e) ∧ run[j]? = some (.drainDev l) ∧ e.loc = l ∧
-      (∀ k, i < k → k < j → ∀ c' v' e', run[k]? = some (.devWrite c' v' e') → e'.loc ≠ l) ∧
+      (∀ k, i < k → k < j → ∀ c' v' e', run[k]? = some (.devWrite c' v' e') →
+        e'.loc ≠ l ∨ ∃ k', k < k' ∧ k' < j ∧ (run[k']? = some (Step.drainDev l) ∨ run[k']? = some Step.crash ∨
+          (∃ d, run[k']? = some (Step.resetDev d)) ∨
+          (∃ v, run[k']? = some (Step.drainDevTo c' v' e' v)))) ∧
       (∀ k, i < k → k < j → run[k]? ≠ some (.drainDev l)) ∧
       ∀ k, i < k → k < j → run[k]? ≠ some .crash ∧ run[k]? ≠ some .crashWarm ∧
         ∀ d, run[k]? ≠ some (.resetDev d) ∧
       (∀ k, i < k → k < j → ∀ c' v' e' val', run[k]? ≠ some (.drainDevTo c' v' e' val') ∨
-        ¬(c' = c ∧ v' = v ∧ e' = e))) ∨
+        ¬(v' = v ∧ e' = e))) ∨
     (∃ c v e val, run[i]? = some (.devWrite c v e) ∧ run[j]? = some (.drainDevTo c v e val) ∧
       ∀ k, i < k → k < j → run[k]? ≠ some (.drainDev e.loc) ∧ run[k]? ≠ some .crash ∧
         (∀ d, run[k]? ≠ some (.resetDev d)) ∧
-        ∀ c' v' e' val', run[k]? ≠ some (.drainDevTo c' v' e' val') ∨ ¬(c' = c ∧ v' = v ∧ e' = e)))
+        ∀ c' v' e' val', run[k]? ≠ some (.drainDevTo c' v' e' val') ∨ ¬(v' = v ∧ e' = e)))
 /-- Happens-before on the steps of a run: program order (steps of one context in order, the hardware's steps in none)
 and synchronisation, closed under transitivity. -/
 inductive StepHb (run : Run) : Nat → Nat → Prop

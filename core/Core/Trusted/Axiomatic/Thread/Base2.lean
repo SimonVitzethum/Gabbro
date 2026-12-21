@@ -106,11 +106,13 @@ def Execution.bypassStep (x : Execution) (i : Nat) (L : List (Ctx × Nat × Nat 
   | some (.fence c _) => L.map fun p => if p.1 = c then (p.1, p.2.1, p.2.2.1, true) else p
   | some (.drainDev l) =>
       ((List.range i).reverse.find? fun u => match x.event u with
-        | some (.devWrite _ e) => e.kind.writes && decide (e.loc = l) &&
+        | some (.devWrite hh e) => e.kind.writes && decide (e.loc = l) &&
             ((List.range i).all fun k => !(decide (u < k) &&
               (match x.event k with
                | some (.drainDev l') => decide (l' = l)
                | some .crash => true
+               | some (.resetDev _) => true
+               | some (.drainDevTo h' e' v) => decide (h' = hh) && e'.same e
                | _ => false)))
         | _ => false).elim L fun u =>
         match x.event u with

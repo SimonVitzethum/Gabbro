@@ -52,19 +52,26 @@ theorem readValue_vis {s : State} {evs pre : List Ev} {domB : Ctx → Nat} {τ :
     · exact Or.inr (Or.inl ⟨hz, h0⟩)
     · refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ?_)))))
       exact ⟨l', w, hh, ee, he1, hval, he2, hw2, hl2.trans hl'eq.symm,
-        hlt, fun w' h' e' hw' hwi hev' hw'w hloc =>
-          hlast w' h' e' hw' hwi hev' hw'w (hloc.trans hl'eq),
+        hlt, fun w' h' e' hw' hwi hev' hw'w => by
+          rcases hlast w' h' e' hw' hwi hev' hw'w with hh | ⟨k, hk1, hk2, hkEv⟩
+          · exact Or.inl (fun hloc => hh (hloc.trans hl'eq))
+          · refine Or.inr ⟨k, hk1, hk2, ?_⟩
+            rcases hkEv with hd | hc | ⟨d, hd⟩ | ⟨v', hd⟩
+            · exact Or.inl (by rw [hl'eq]; exact hd)
+            · exact Or.inr (Or.inl hc)
+            · exact Or.inr (Or.inr (Or.inl ⟨d, hd⟩))
+            · exact Or.inr (Or.inr (Or.inr ⟨v', hd⟩)),
         fun k hk1 hk2 hkEv => hnodrain k hk1 hk2 (by
           rw [← hl'eq]; exact hkEv),
         ⟨fun k hk1 hk2 hkEv => hnocrash k hk1 hk2 hkEv, fun k hk1 hk2 d hkEv => hnoreset k hk1 hk2 d hkEv, fun k hk1 hk2 h' e' v' => by
             rcases hnodrainTo k hk1 hk2 h' e' v' with h | h
             · exact Or.inl h
-            · exact Or.inr (fun hl => h (hl.trans hl'eq))⟩⟩
+            · exact Or.inr h⟩⟩
     · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨hh, ee, vv, ww, he1, hval, he2, hw2t, rfl, hlt,
         fun k hk1 hk2 => by
             obtain ⟨h1, h2, h3, h4⟩ := hpend k hk1 hk2
             exact ⟨fun h => h1 (by rw [hl2] at h; exact h), h2, h3,
-              fun h'' e'' v'' h hl => h4 h'' e'' v'' h (hl.trans hl2)⟩⟩))))))
+              fun h'' e'' v'' h hl => h4 h'' e'' v'' h hl⟩⟩))))))
     · refine Or.inr (Or.inr (Or.inl ?_))
       exact ⟨c, base, size, gen, owner, label, kind, purpose, dur, ly, shp,
         content, l, hev, hb1, hb2, hval⟩
@@ -83,7 +90,10 @@ theorem shown_update {s : State} {c : Ctx} {evs pre : List Ev} {domB : Ctx → N
       (∃ l' w h e, evs[i]? = some (.drainDev l') ∧ l' = addr ∧ evs[w]? = some (.devWrite h e) ∧
         e.kind.writes = true ∧ e.loc = addr ∧ e.value = s.word addr ∧ w < i ∧
         (∀ w' h' e', w < w' → w' < i → evs[w']? = some (.devWrite h' e') →
-          e'.kind.writes = true → e'.loc ≠ addr)) ∨
+          e'.kind.writes = true → e'.loc ≠ addr ∨
+            ∃ k, w' < k ∧ k < i ∧ (evs[k]? = some (.drainDev addr) ∨ evs[k]? = some .crash ∨
+              (∃ d, evs[k]? = some (.resetDev d)) ∨
+              (∃ v, evs[k]? = some (.drainDevTo h' e' v))))) ∨
       (∃ h e v w, evs[i]? = some (.drainDevTo h e v) ∧ e.loc = addr ∧ evs[w]? = some (.devWrite h e) ∧
         e.kind.writes = true ∧ e.loc = addr ∧ v = s.word addr ∧ w < i) ∨
       (∃ c base size gen owner label kind purpose dur ly shp content l,
@@ -163,19 +173,26 @@ theorem readsAt_of {s : State} {c : Ctx} {evs pre : List Ev} {domB : Ctx → Nat
       · exact Or.inl ⟨h, e, a, d, he, hval⟩
       · exact Or.inr (Or.inl ⟨hz, h0⟩)
       · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨l', w, hh, ee, he1, hval, he2, hw2, hl2.trans hl'eq.symm,
-          hlt, fun w' h' e' hw' hwi hev' hw'w hloc =>
-            hlast w' h' e' hw' hwi hev' hw'w (hloc.trans hl'eq),
+          hlt, fun w' h' e' hw' hwi hev' hw'w => by
+            rcases hlast w' h' e' hw' hwi hev' hw'w with hh | ⟨k, hk1, hk2, hkEv⟩
+            · exact Or.inl (fun hloc => hh (hloc.trans hl'eq))
+            · refine Or.inr ⟨k, hk1, hk2, ?_⟩
+              rcases hkEv with hd | hc | ⟨d, hd⟩ | ⟨v', hd⟩
+              · exact Or.inl (by rw [hl'eq]; exact hd)
+              · exact Or.inr (Or.inl hc)
+              · exact Or.inr (Or.inr (Or.inl ⟨d, hd⟩))
+              · exact Or.inr (Or.inr (Or.inr ⟨v', hd⟩)),
           fun k hk1 hk2 hkEv => hnodrain k hk1 hk2 (by
             rw [← hl'eq]; exact hkEv),
           ⟨fun k hk1 hk2 hkEv => hnocrash k hk1 hk2 hkEv, fun k hk1 hk2 d hkEv => hnoreset k hk1 hk2 d hkEv, fun k hk1 hk2 h' e' v' => by
             rcases hnodrainTo k hk1 hk2 h' e' v' with h | h
             · exact Or.inl h
-            · exact Or.inr (fun hl => h (hl.trans hl'eq))⟩⟩)))))
+            · exact Or.inr h⟩⟩)))))
       · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨hh, ee, vv, ww, he1, hval, he2, hw2t, rfl, hlt,
           fun k hk1 hk2 => by
           obtain ⟨h1, h2, h3, h4⟩ := hpend k hk1 hk2
           exact ⟨fun h => h1 (by rw [hl2] at h; exact h), h2, h3,
-            fun h'' e'' v'' h hl => h4 h'' e'' v'' h (hl.trans hl2)⟩⟩))))))
+            fun h'' e'' v'' h hl => h4 h'' e'' v'' h hl⟩⟩))))))
       · refine Or.inr (Or.inr (Or.inl ?_))
         exact ⟨c, base, size, gen, owner, label, kind, purpose, dur, ly, shp,
           content, l, hev, hb1, hb2, hval⟩

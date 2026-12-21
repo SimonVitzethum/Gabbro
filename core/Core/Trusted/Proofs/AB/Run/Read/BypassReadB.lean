@@ -182,11 +182,13 @@ theorem bypass_read {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (
         obtain ⟨w, hh, e, hev, hctx, hwr, hloc, hval, hlt, hmax, hnod, hnocr⟩ :=
           pending_find_reading hR n (by omega) l p0.1 p0.2.1 p0.2.2 hf' hp0loc
         have hlw : lastWhere n (fun k => match (readX dom dR run).event k with
-            | some (.devWrite _ e) => e.kind.writes && decide (e.loc = l) &&
+            | some (.devWrite hh e) => e.kind.writes && decide (e.loc = l) &&
                 ((List.range n).all fun j => !(decide (k < j) &&
                   (match (readX dom dR run).event j with
                    | some (.drainDev l') => decide (l' = l)
                    | some .crash => true
+                   | some (.resetDev _) => true
+                   | some (.drainDevTo h' e'' v'') => decide (h' = hh) && e''.same e
                    | _ => false)))
             | _ => false) = some w := by
           apply lastWhere_of hlt
@@ -209,6 +211,20 @@ theorem bypass_read {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (
                   · (dsimp only <;> rw [decide_eq_true hjw, decide_eq_false hl'] <;> decide)
                 | crash => exact absurd hevj (hnocr.1 j hjw hjn)
                 | resetDev d' => exact absurd hevj (hnocr.2.1 j hjw hjn d')
+                | drainDevTo h' e' v' =>
+                  rcases hnocr.2.2 j hjw hjn h' e' v' with hne | hnamed
+                  · exact absurd hevj hne
+                  · dsimp only
+                    rw [decide_eq_true hjw]
+                    by_cases h1 : h' = hh
+                    · by_cases h2 : e' = e
+                      · exact (hnamed ⟨h1, h2⟩).elim
+                      · have hs : e'.same e = false := by
+                          cases hs : e'.same e with
+                          | false => rfl
+                          | true => exact absurd (Event.same_eq hs) h2
+                        simp only [Bool.true_and, decide_eq_true h1, hs, Bool.and_false, Bool.not_false]
+                    · simp only [Bool.true_and, decide_eq_false h1, Bool.false_and, Bool.not_false]
                 | _ => (dsimp only <;> rw [decide_eq_true hjw] <;> decide)
             · simp only [decide_eq_false hjw, Bool.false_and, Bool.not_false]
           · intro v hv1 hv2
@@ -220,7 +236,24 @@ theorem bypass_read {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (
                 show (e'.kind.writes && decide (e'.loc = l) && (List.range n).all _) = false
                 by_cases hl2 : e'.loc = l
                 · by_cases hw2 : e'.kind.writes = true
-                  · exact (hmax v h2 e' hv1 hv2 hv' hl2 hw2).elim
+                  · rcases hmax v h2 e' hv1 hv2 hv' hw2 with hh | ⟨k, hk1, hk2, hk3⟩
+                    · exact (hh hl2).elim
+                    · simp only [hw2, decide_eq_true hl2, Bool.and_true]
+                      cases hall : ((List.range n).all fun j => !(decide (v < j) &&
+                          (match (readX dom dR run).event j with
+                           | some (.drainDev l') => decide (l' = l)
+                           | some .crash => true
+                           | some (.resetDev _) => true
+                           | some (.drainDevTo h' e'' v'') => decide (h' = h2) && e''.same e'
+                           | _ => false))) with
+                      | false => rfl
+                      | true =>
+                        have hterm := List.all_eq_true.mp hall k (List.mem_range.mpr hk2)
+                        rcases hk3 with hd | hc | ⟨d, hd⟩ | ⟨v', hd⟩
+                        · rw [hd] at hterm; simp only [decide_eq_true hk1, Bool.and_true, eq_self_iff_true, decide_true, Bool.not_true, reduceCtorEq] at hterm
+                        · rw [hc] at hterm; simp only [decide_eq_true hk1, Bool.and_true, Bool.not_true, reduceCtorEq] at hterm
+                        · rw [hd] at hterm; simp only [decide_eq_true hk1, Bool.and_true, Bool.not_true, reduceCtorEq] at hterm
+                        · rw [hd] at hterm; simp only [decide_eq_true hk1, eq_self_iff_true, decide_true, Event.same_self, Bool.and_true, Bool.not_true, reduceCtorEq] at hterm
                   · simp only [hw2, Bool.false_and]
                 · simp only [decide_eq_false hl2, Bool.and_false, Bool.false_and]
               | _ => rfl
@@ -228,11 +261,13 @@ theorem bypass_read {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (
         show (Step.apply ((State.empty dom dR).after (run.take n)) (.drainDev l)).bypass =
           List.map (entryOf dom dR run)
             ((lastWhere n (fun k => match (readX dom dR run).event k with
-              | some (.devWrite _ e) => e.kind.writes && decide (e.loc = l) &&
+              | some (.devWrite hh e) => e.kind.writes && decide (e.loc = l) &&
                   ((List.range n).all fun j => !(decide (k < j) &&
                     (match (readX dom dR run).event j with
                      | some (.drainDev l') => decide (l' = l)
                      | some .crash => true
+                     | some (.resetDev _) => true
+                     | some (.drainDevTo h' e'' v'') => decide (h' = hh) && e''.same e
                      | _ => false)))
               | _ => false)).elim
               ((readX dom dR run).bypassAt n) (fun u => match (readX dom dR run).event u with
