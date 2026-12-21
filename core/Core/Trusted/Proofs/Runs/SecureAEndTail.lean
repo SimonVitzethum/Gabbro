@@ -31,7 +31,7 @@ theorem final_step_recv {u v : CSys} {e : Option CEv} (hfin : CodeFinal declIso 
       · intro c' hstart' hout'
         exact hfin c' hstart' hout'
       · exact hpend
-      · rename_i hfl _
+      · rename_i hfl
         exact absurd hfl (by simp only [false_or, not_false_eq_true])
       · cases ho
   | spec _ hout hstart hend _ _ _ =>
