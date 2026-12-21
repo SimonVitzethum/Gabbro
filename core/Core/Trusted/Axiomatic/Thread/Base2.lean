@@ -284,4 +284,21 @@ def FaithfulB (x : Execution) : Prop :=
   ∀ j h e a d w, x.event j = some (.access h e a d) → e.rf = some w →
     x.Survives w e.loc j ∧ ∀ u, x.Updates u e.loc → Hb x w u → Hb x u j → ¬ x.SurelySurvives u e.loc j
 
+/-- A forced exit silences its victim that is no outside party (`ExecutionOf`'s silence clauses verbatim):
+    after the forced exit, the victim's own events until the next crash are only answers arriving, clock
+    jumps and its partial reset; before it, its last event stands at an instruction boundary (its touch, a
+    transient run or a hardware register change) unless only answers arrived since it. -/
+def PreemptSilent (x : Execution) (outside : Ctx → Bool) : Prop :=
+  ∀ c, outside c = false → ∀ evs, x.EventsOf c evs →
+    (∀ j c₀ hs shp, x.event j = some (.preempt c₀ c hs shp) → ∀ p ∈ evs, j < p.1 →
+      (∃ m, p.2 = .recv c m) ∨ p.2 = .crash ∨ p.2 = .crashWarm ∨
+      (∃ k, j < k ∧ k < p.1 ∧ (x.event k = some .crash ∨ x.event k = some .crashWarm)) ∨
+      (∃ c' d, p.2 = .clockJump c' d) ∨ p.2 = .resetDev c) ∧
+    ∀ j c₀ hs shp, x.event j = some (.preempt c₀ c hs shp) → ∀ p ∈ evs, p.1 < j →
+      (∀ q ∈ evs, p.1 < q.1 → q.1 < j → ∃ m, q.2 = .recv c m) →
+      (∃ m, p.2 = .recv c m) ∨ p.2 = .crash ∨ p.2 = .crashWarm ∨ (∃ cell w, p.2 = .touch c cell w) ∨
+      (∃ pc n cell w sc ds, p.2 = .spec c pc n cell w sc ds) ∨ (∃ pc r v h, p.2 = .glitch c pc r v h) ∨
+      (∃ pc r v h npc, p.2 = .glitchPc c pc r v h npc) ∨ p.2 = .resetDev c ∨
+      ∃ c' d, p.2 = .clockJump c' d
+
 end Gabbro.Core.Axiomatic

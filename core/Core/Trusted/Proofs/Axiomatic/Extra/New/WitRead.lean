@@ -273,8 +273,8 @@ theorem xRead_guarantees {o : Gabbro.Core.Ref.Ctx → Bool} : ∀ j, j < guarant
   · exact readsFromReal_ofList _ _ rfl
 
 /-- The read run keeps every further leg but its faithful-read leg and the legs beyond the nineteen. -/
-theorem xRead_joinFifoSilent : JoinEnded xRead ∧ LockFifo xRead ∧ PreemptSilent xRead := by
-  refine ⟨?_, ⟨?_, ?_, ?_, ?_⟩, ⟨?_, ?_⟩⟩
+theorem xRead_joinFifoSilent : JoinEnded xRead ∧ LockFifo xRead ∧ PreemptSilent xRead (fun _ => false) := by
+  refine ⟨?_, ⟨?_, ?_, ?_, ?_⟩, ?_⟩
   · intro j c c' hj
     rcases xRead_cases _ _ hj with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
   · intro i j c c' l hi
@@ -285,16 +285,15 @@ theorem xRead_joinFifoSilent : JoinEnded xRead ∧ LockFifo xRead ∧ PreemptSil
     rcases xRead_cases _ _ ha with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
   · intro w₁ w₂ c l h1
     rcases xRead_cases _ _ h1 with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
-  · intro j c₀ c hs shp hj p e _
-    rcases xRead_cases _ _ hj with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
-  · intro j c₀ c hs shp hj p e _
-    rcases xRead_cases _ _ hj with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
+  · intro c _ evs _
+    refine ⟨fun j c₀ hs shp hj p _ _ => ?_, fun j c₀ hs shp hj p _ _ _ => ?_⟩ <;>
+      (rcases xRead_cases _ _ hj with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq)
 
 /-- The read run breaks `FaithfulB` and keeps every other leg of the goal over B. -/
 theorem indepFaithful : (∀ j, j < 19 → (GuaranteeList xRead (some 0) (fun _ => some 0) (fun _ => true)
       (fun _ => false) true)[j]!) ∧
     (∀ j, j < 16 → (bExtraList xRead PRead).getD j True) ∧
-    JoinEnded xRead ∧ LockFifo xRead ∧ PreemptSilent xRead ∧ ¬ FaithfulB xRead := by
+    JoinEnded xRead ∧ LockFifo xRead ∧ PreemptSilent xRead (fun _ => false) ∧ ¬ FaithfulB xRead := by
   refine ⟨xRead_guarantees, ?_, xRead_joinFifoSilent.1, xRead_joinFifoSilent.2.1,
     xRead_joinFifoSilent.2.2, fun h => ?_⟩
   · exact extra_of_neutral (storesWithinLabel_of rfl) (clausesKept_of rfl) (sharesConfined_of rfl)

@@ -193,23 +193,6 @@ def NoLeak (x : Execution) : Prop :=
       ∀ w, x.event w = some (.lockWait c l) → Hb x w i →
         x.CrashBetween w i ∨ ∃ a r', x.event a = some (.lockAcquire c l r') ∧ Hb x w a ∧ Hb x a i
 
-/-- A forced exit silences its victim: after the forced exit, the victim's own events until the next crash
-    are only answers arriving, clock jumps and its partial reset; before it, its last event stands at an
-    instruction boundary (its touch, a transient run or a hardware register change) unless only answers
-    arrived since it (`ExecutionOf`'s silence clauses for an exited context). -/
-def PreemptSilent (x : Execution) : Prop :=
-  (∀ j c₀ c hs shp, x.event j = some (.preempt c₀ c hs shp) → ∀ p e, x.event p = some e →
-    j < p → e.ctx = c → e.ofHw = false →
-    (∃ m, e = .recv c m) ∨ e = .crash ∨ e = .crashWarm ∨
-    (∃ k, j < k ∧ k < p ∧ (x.event k = some .crash ∨ x.event k = some .crashWarm)) ∨
-    (∃ c' d, e = .clockJump c' d) ∨ e = .resetDev c) ∧
-  ∀ j c₀ c hs shp, x.event j = some (.preempt c₀ c hs shp) → ∀ p e, x.event p = some e →
-    p < j → e.ctx = c → e.ofHw = false →
-    (∀ q f, x.event q = some f → f.ctx = c → f.ofHw = false → p < q → q < j → ∃ m, f = .recv c m) →
-    (∃ m, e = .recv c m) ∨ e = .crash ∨ e = .crashWarm ∨ (∃ cell w, e = .touch c cell w) ∨
-    (∃ pc n cell w sc ds, e = .spec c pc n cell w sc ds) ∨ (∃ pc r v h, e = .glitch c pc r v h) ∨
-    (∃ pc r v h npc, e = .glitchPc c pc r v h npc) ∨ e = .resetDev c ∨ ∃ c' d, e = .clockJump c' d
-
 /-- Confinement: a grant passes only a handle that the granting context holds and whose cell is alive. -/
 def Confined (x : Execution) : Prop :=
   ∀ i c d h a shp, x.event i = some (.grant c d h a shp) → x.Holds c h i ∧ x.LiveAt i h.base h.gen
