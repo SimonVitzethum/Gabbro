@@ -217,7 +217,7 @@ def MemSafe : Prop :=
   (∀ (i : Nat) (s : SState) k v, tr[i]? ≠ some (s, SEv.undFlagsRead k v)) ∧
   (∀ (i : Nat) (s : SState) k v, tr[i]? ≠ some (s, SEv.undFlagsSet k v)) ∧
   (∀ (i : Nat) (s : SState) k rip nxt, tr[i]? ≠ some (s, SEv.physObsCF k rip nxt)) ∧
-  (∀ (i : Nat) (s : SState) vp ps sz, tr[i]? ≠ some (s, SEv.alias vp ps sz)) ∧
+  (∀ (i : Nat) (s : SState) vp ps sz, tr[i]? ≠ some (s, SEv.aliasPage vp ps sz)) ∧
   (∀ (i : Nat) (s : SState) (e : SEv) (a : SAccess), tr[i]? = some (s, e) → tr.access img i = some a →
     ∀ vp ps sz, (vp, ps, sz) ∈ s.aliases → vp ≠ ps → ¬ (vp ≤ a.addr ∧ a.addr < vp + sz))
 

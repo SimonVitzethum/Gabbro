@@ -115,7 +115,7 @@ def readStep (s : State) (evs : List Ev) : Step → Ev
   | .physObs l => .physObs l (s.word l)
   | .restore _ => .restore
   | .undRegRead c r v => .undRegRead c r v
-  | .alias virt phys size => .alias virt phys size
+  | .aliasPage virt phys size => .aliasPage virt phys size
   | .physObsCF c pc nxt => .physObsCF c pc nxt
 
 /-- A run of A from state `s`, read after the events `evs`. -/

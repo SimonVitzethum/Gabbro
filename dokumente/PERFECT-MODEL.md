@@ -394,7 +394,7 @@ kinds, and only the first two kinds are premises of the promise at all:
   occur), `residentPrivate` (kind 25: the mapping stays resident and private, no copy of
   its pages leaves memory — no swap, hibernation or snapshot image — and no physical range is
   mapped again at a second virtual address; without the row a `copyOut` step places a copy where
-  an observer reads it and an `alias` step records a foreign mapping through which the legs refuse
+  an observer reads it and an `aliasPage` step records a foreign mapping through which the legs refuse
   any access), `noPhysicalObservation` (kind 26: no physical
   measurement — power, electromagnetic or bus — and no remanence after a power loss observes a word
   or a control flow; without the row a `physObs` step observes any word and a `physObsCF` step a
@@ -1231,7 +1231,7 @@ kind 25 (`residentPrivate`)
 excludes copies of a word leaving memory (swap, hibernation or snapshot page, core dump; `Erasure`
 covers the architectural state, and a copy out is covered only by the `MemorySafe`/`Typed` ban on the
 step — no leg reads the copies the machines record) and a second mapping of a physical range (its
-`alias` step records the foreign mapping in the state, and the legs refuse any access through it),
+`aliasPage` step records the foreign mapping in the state, and the legs refuse any access through it),
 and kind 24
 (`noUndeclaredAccess`) excludes reading or writing a word or register or S's flags by an undeclared
 party (register reads of stopped or preempted contexts and S flag reads and flag-only settings are

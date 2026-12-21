@@ -121,7 +121,7 @@ inductive SEv where
     (row 25, `residentPrivate`: remapping, merging or aliasing of pages, no copy out): the triple
     is recorded in `SState.aliases`, and `MemSafe` refuses an access at such a virtual address
     (virtual ≠ physical) as not held. Only hardware without the row takes this step. -/
-  | alias (virt phys size : Nat)
+  | aliasPage (virt phys size : Nat)
   /-- A party observes the control flow of thread `k` physically — `rip` and the next
     address `nxt` (row 26, `noPhysicalObservation`): a trace decoding control flow with no
     byte observed, at observer level zero (`SObs.branch` there). Only hardware without the

@@ -270,7 +270,7 @@ structure SState where
       A trap clears the list (every thread of the start is ended there) and a crash clears it
       with the threads of the old start (thread 0 of the new start runs). -/
   stopping : List (Nat × Nat) := []
-  /-- Foreign mappings the host made (row 25, `SEv.alias`): triples (virtual base, physical
+  /-- Foreign mappings the host made (row 25, `SEv.aliasPage`): triples (virtual base, physical
     base, extent in bytes) under which one physical range answers at a second address;
     `MemSafe` reads this list at every access and refuses one at a virtual address in it
     (virtual ≠ physical) as not held. A crash clears the list with `mapped`. -/
@@ -363,7 +363,7 @@ structure SHw where
   noUndeclaredAccess : Bool := true
   /-- The program's memory stays resident and private (row 25, `residentPrivate`, tied by
       `hwOkS`): only when `false` may a `SStep.copyOut` step place a copy of a byte where an
-      observer can read it, or a `SStep.alias` step map a physical range at a second virtual
+      observer can read it, or a `SStep.aliasPage` step map a physical range at a second virtual
       address (`SState.aliases`, which `MemSafe` reads at every access). -/
   residentPrivate : Bool := true
   /-- No physical observation of a byte (row 26, `noPhysicalObservation`, tied by `hwOkS`):

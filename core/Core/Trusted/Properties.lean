@@ -62,7 +62,7 @@ def Step.ctx : Step → Ctx
   | .allocFresh c .. => c
 
   | .undRead .. | .undWrite .. | .copyOut .. | .physObs .. | .restore .. => 0
-  | .alias .. => 0
+  | .aliasPage .. => 0
   | .physObsCF c .. => c
   | .undReg c .. => c
   | .undRegRead c .. => c
@@ -128,7 +128,7 @@ def memorySafeAt (s : State) : Step → Prop
   | .undRead _ | .copyOut _ | .physObs _ => False
   | .undWrite _ _ | .undReg .. => False
   | .undRegRead .. => False
-  | .alias .. => False
+  | .aliasPage .. => False
   | .physObsCF .. => False
   | _ => True
 /-- Memory safety of a run: every step satisfies `memorySafeAt` in the state before it, the steps of outside parties and
@@ -184,7 +184,7 @@ def Step.ofHw : Step → Bool
   | .clockJump .. => true
   | .undRead .. | .undWrite .. | .copyOut .. | .physObs .. | .restore .. => true
   | .undRegRead .. => true
-  | .alias .. => true
+  | .aliasPage .. => true
   | .physObsCF .. => true
   | _ => false
 /-- Event-list index of the event-recording step at `i`: recorded events before it. Every `drainDev` counts,

@@ -206,7 +206,7 @@ inductive Ev where
     (row 25, `residentPrivate`: remapping, merging or aliasing of pages): in no context's
     program order. An access at a virtual address in it (virtual ≠ physical) is through the
     foreign mapping and never typed (`Typed`). Only hardware without the row admits it. -/
-  | alias (virt phys size : Nat)
+  | aliasPage (virt phys size : Nat)
   /-- A party observes the control flow of context `c` physically — address `pc`, next
     address `next` (row 26, `noPhysicalObservation`): a trace decoding control flow with no
     word observed, at observer level zero (`Obs.physCF` there). In no context's program
@@ -229,7 +229,7 @@ def Ev.ofHw : Ev → Bool
   | .physObs .. => true
   | .restore => true
   | .undRegRead .. => true
-  | .alias .. => true
+  | .aliasPage .. => true
   | .physObsCF .. => true
   | _ => false
 
@@ -287,7 +287,7 @@ def Ev.ctx : Ev → Ctx
   | .physObs .. => 0
   | .restore => 0
   | .undRegRead c .. => c
-  | .alias .. => 0
+  | .aliasPage .. => 0
   | .physObsCF c .. => c
 
 /-- The duration an event charges to its context's domain: a tick charges the duration of its instruction;
