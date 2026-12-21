@@ -148,7 +148,8 @@ theorem extra_xWfBad : ∀ j, j < 16 →
     (fun i _ _ _ _ _ _ _ he => (hn i _ he).elim)
     ⟨fun i _ _ _ _ _ _ _ he => (hn i _ he).elim, fun i _ _ _ _ _ _ _ he => (hn i _ he).elim,
       fun i _ _ _ _ he => (hn i _ he).elim, fun i _ _ _ _ _ he => (hn i _ he).elim,
-      fun i _ _ _ _ _ he => (hn i _ he).elim, fun i _ _ _ _ _ _ _ _ he => (hn i _ he).elim⟩
+      fun i _ _ _ _ _ he => (hn i _ he).elim, fun i _ _ _ _ _ _ _ _ he => (hn i _ he).elim,
+      fun i _ _ _ _ _ _ _ _ hi => (hn i _ hi).elim⟩
     ⟨fun i _ _ _ he => (hn i _ he).elim, fun _ _ _ _ _ _ _ _ _ _ _ hd => by cases hd⟩
     ⟨fun i _ _ _ he => (hn i _ he).elim, fun i _ _ _ he => (hn i _ he).elim⟩
     (fun _ => ⟨fun i _ _ _ _ ho => (by rcases ho with h | h <;> cases h), fun i _ _ _ _ _ he => (hn i _ he).elim,
