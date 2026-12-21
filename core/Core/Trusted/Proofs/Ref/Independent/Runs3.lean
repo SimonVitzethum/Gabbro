@@ -156,7 +156,7 @@ theorem indep_crashImages : IndependentLeg 14 := by
       | exact ⟨List.Mem.head _, _, rfl, rfl, rfl⟩
       | exact ⟨⟨List.Mem.head _, _, rfl, rfl, rfl⟩, ⟨List.Mem.head _, _, rfl, rfl, rfl⟩⟩
       | exact ⟨⟨List.Mem.head _, _, rfl, rfl, rfl⟩, by show (1 : Nat) < 2 ^ 64; omega, _, rfl, Nat.le_refl _, Nat.lt_succ_self _, fun _ => rfl, rfl,
-          fun _ => rfl, Nat.le_refl 1⟩
+          fun _ => rfl, Nat.le_refl 1, fun vp ps sz hm => by cases hm⟩
       | (refine ⟨rfl, ?_, ?_⟩ <;> intro _ h <;> first | (cases h; done) | rfl)
       | (intro cell h; cases h; intro hk; cases hk; done)
       | (refine ⟨fun _ _ h => ?_, rfl, fun _ h => ?_⟩ <;> cases h <;> done)
@@ -198,7 +198,7 @@ theorem indep_confinement : IndependentLeg 6 := by
       | exact ⟨⟨List.Mem.head _, _, rfl, rfl, rfl⟩, ⟨List.Mem.head _, _, rfl, rfl, rfl⟩,
           ⟨_, rfl, Nat.lt_succ_self _⟩, _, rfl, Nat.lt_succ_self _⟩
       | exact ⟨⟨List.Mem.head _, _, rfl, rfl, rfl⟩, by show (1 : Nat) < 2 ^ 64; omega, _, rfl, Nat.le_refl _, Nat.lt_succ_self _, fun _ => rfl, rfl,
-          fun _ => rfl, Nat.le_refl 1⟩
+          fun _ => rfl, Nat.le_refl 1, fun vp ps sz hm => by cases hm⟩
       | (refine ⟨rfl, ?_, ?_⟩ <;> intro _ h <;> first | (cases h; done) | rfl)
       | (intro cell h; cases h; intro hk; cases hk; done)
       | exact ⟨fun cell h => by
@@ -255,7 +255,7 @@ theorem indep_lock : IndependentLeg 7 := by
       | exact ⟨⟨List.Mem.head _, _, rfl, rfl, rfl⟩, ⟨List.Mem.head _, _, rfl, rfl, rfl⟩,
           ⟨_, rfl, Nat.lt_succ_self _⟩, _, rfl, Nat.lt_succ_self _⟩
       | exact ⟨⟨List.Mem.head _, _, rfl, rfl, rfl⟩, by show (1 : Nat) < 2 ^ 64; omega, _, rfl, Nat.le_refl _, Nat.lt_succ_self _, fun _ => rfl, rfl,
-          fun _ => rfl, Nat.le_refl 1⟩
+          fun _ => rfl, Nat.le_refl 1, fun vp ps sz hm => by cases hm⟩
       | (refine ⟨rfl, ?_, ?_⟩ <;> intro _ h <;> first | (cases h; done) | rfl)
       | (intro cell h; cases h; intro hk; cases hk; done)
       | exact ⟨fun cell h => by
@@ -312,7 +312,7 @@ theorem indep_ask : IndependentLeg 8 := by
       | exact ⟨⟨List.Mem.head _, _, rfl, rfl, rfl⟩, ⟨List.Mem.head _, _, rfl, rfl, rfl⟩,
           ⟨_, rfl, Nat.lt_succ_self _⟩, _, rfl, Nat.lt_succ_self _⟩
       | exact ⟨⟨List.Mem.head _, _, rfl, rfl, rfl⟩, by show (1 : Nat) < 2 ^ 64; omega, _, rfl, Nat.le_refl _, Nat.lt_succ_self _, fun _ => rfl, rfl,
-          fun _ => rfl, Nat.le_refl 1⟩
+          fun _ => rfl, Nat.le_refl 1, fun vp ps sz hm => by cases hm⟩
       | (refine ⟨rfl, ?_, ?_⟩ <;> intro _ h <;> first | (cases h; done) | rfl)
       | (intro cell h; cases h; intro hk; cases hk; done)
       | exact ⟨fun cell h => by
@@ -369,7 +369,7 @@ theorem indep_constTime : IndependentLeg 9 := by
       | exact ⟨⟨List.Mem.head _, _, rfl, rfl, rfl⟩, ⟨List.Mem.head _, _, rfl, rfl, rfl⟩,
           ⟨_, rfl, Nat.lt_succ_self _⟩, _, rfl, Nat.lt_succ_self _⟩
       | exact ⟨⟨List.Mem.head _, _, rfl, rfl, rfl⟩, by show (1 : Nat) < 2 ^ 64; omega, _, rfl, Nat.le_refl _, Nat.lt_succ_self _, fun _ => rfl, rfl,
-          fun _ => rfl, Nat.le_refl 1⟩
+          fun _ => rfl, Nat.le_refl 1, fun vp ps sz hm => by cases hm⟩
       | (refine ⟨rfl, ?_, ?_⟩ <;> intro _ h <;> first | (cases h; done) | rfl)
       | (intro cell h; cases h; intro hk; cases hk; done)
       | exact ⟨fun cell h => by
