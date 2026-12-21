@@ -31,7 +31,7 @@ theorem crashRun_memorySafe : MemorySafe (State.empty fun _ => 0) crashRun := by
   unfold MemorySafe crashRun
   exact allSteps_step ⟨fun _ _ h => (by cases h), fun _ h => (by cases h), fun h => (by cases h), by omega, by show (1 : Nat) + 1 ≤ 2 ^ 64; omega, fun off ty w _ hl => ⟨secretLayout_pos off ty w hl, secretLayout_fits off ty w hl⟩, fun _ _ hd => (by first | cases hd | (rw [durRegion_after _ _ hres] at hd; cases hd))⟩
     (allSteps_step ⟨⟨List.Mem.head _, _, rfl, rfl, rfl⟩, by show (1 : Nat) < 2 ^ 64; omega, _, rfl, Nat.le_refl _, Nat.lt_succ_self _, fun _ => rfl,
-      rfl, fun _ => rfl, Nat.le_refl 1⟩
+      rfl, fun _ => rfl, Nat.le_refl 1, fun vp ps sz hm => by cases hm⟩
     (allSteps_step ⟨List.Mem.head _, _, rfl, rfl, rfl⟩
     (allSteps_step True.intro (allSteps_done _))))
 

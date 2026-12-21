@@ -415,8 +415,8 @@ theorem memSafe_erfuellbar : ∃ img tr, MemSafe tr img ∧
         by_contra hn
         rw [List.getElem?_eq_none (by simp only [witTrace, List.length_cons, List.length_nil]; omega)] at htr
         cases htr
-      interval_cases i <;> simp only [witTrace, List.getElem?_cons_zero, List.getElem?_cons_succ] at htr hm
-      all_goals cases hm
+      interval_cases i <;> simp only [witTrace, witState, SState.start, List.getElem?_cons_zero,
+        List.getElem?_cons_succ] at hm <;> cases hm
   · have h2 : witTrace.access witImg 2 = some ⟨0, word (2 ^ 32), false, 0, false, false⟩ := rfl
     rw [h2, wit_word32]
 
