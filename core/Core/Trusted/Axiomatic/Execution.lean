@@ -365,6 +365,11 @@ def Execution.Faults (x : Execution) (u l v : Nat) : Prop := x.event u = some (.
     zeroing it or a fault. -/
 def Execution.Updates (x : Execution) (u l : Nat) : Prop :=
   x.WritesAt u l ∨ x.Zeroes u l ∨ x.FreshAt u l ∨ x.ResetsAt u l ∨ ∃ v, x.Faults u l v
+/-- Event `u` sets the word `l` in memory and durable contents at once, as A's `Step.setsWord`: a
+    zeroing, a fresh creation, a partial reset, a fault or an undeclared write. -/
+def Execution.SetsWord (x : Execution) (u l : Nat) : Prop :=
+  (((x.Zeroes u l ∨ x.FreshAt u l ∨ x.ResetsAt u l) ∨ ∃ v, x.Faults u l v) ∨
+    ∃ l' v, x.event u = some (.undWrite l' v) ∧ l' = l)
 open Classical in
 /-- The word `l` is unwritten fresh content at event `i` in index order (a non-keeping fresh creation,
     no crash or later update or fresh covering between); a read of it carries top label. -/

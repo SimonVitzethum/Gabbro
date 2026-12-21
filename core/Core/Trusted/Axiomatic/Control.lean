@@ -100,7 +100,9 @@ def Execution.TornOf (vals : Nat → Prop) (v : Nat) : Prop :=
 /-- `img` may be the durable contents at the crash `k`: every word holds the value of an update before `k` that may be
     durable at `k` and that no later certainly durable update replaced, or the seed word when none is certainly
     durable. Without word atomicity (`atomic = false`) a word may be torn byte-wise between the seed and values of
-    updates that may persist, except across a certainly durable update (as in A). -/
+    updates that may persist, except across a certainly durable word-setting update (`SetsWord`:
+    a zeroing, fresh creation, partial reset, fault or undeclared write), exactly as in A
+    (`DurableImageStep`), so A and B admit the same torn images. -/
 def Execution.DurableImage (x : Execution) (k : Nat) (img : Nat → Nat) (atomic : Bool) : Prop :=
   match atomic with
   | true => ∀ l, (∃ u, x.Updates u l ∧ x.UpdateValue u (img l) ∧ Hb x u k ∧ x.MayPersist u l k ∧
@@ -109,7 +111,7 @@ def Execution.DurableImage (x : Execution) (k : Nat) (img : Nat → Nat) (atomic
   | false => ∀ l, (∃ u, x.Updates u l ∧ Hb x u k ∧ x.MayPersist u l k ∧
             Execution.TornOf (fun a => (a = x.seedVal l ∨
               ∃ u', x.Updates u' l ∧ Hb x u' k ∧ x.MayPersist u' l k ∧ x.UpdateValue u' a) ∧
-              ∀ us vs, x.MustPersist us l k → x.UpdateValue us vs → a = vs ∨
+              ∀ us vs, x.SetsWord us l → x.MustPersist us l k → x.UpdateValue us vs → a = vs ∨
                 ∃ u', x.Updates u' l ∧ Hb x u' k ∧ x.MayPersist u' l k ∧ x.UpdateValue u' a ∧ ¬ Hb x u' us) (img l)) ∨
          (Execution.TornOf (fun a => a = x.seedVal l) (img l) ∧
             ∀ u, x.Updates u l → Hb x u k → x.MustPersist u l k → False)
