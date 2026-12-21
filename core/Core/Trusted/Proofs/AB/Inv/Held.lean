@@ -393,12 +393,13 @@ theorem holds_of_given {evs : List Ev} {domB : Ctx → Nat}
   have hb : Hb (Execution.ofList evs domB dR) g i := by
     rcases (mine_iff.mp hctx) with hctx | hcr
     rotate_left
-    · subst hcr
-      have hg' : (evs[g]?).isSome = true := by
+    · have hg' : (evs[g]?).isSome = true := by
         rcases hgive with ⟨_, _, _, _, _, _, _, _, hgv, _⟩ | ⟨_, _, _, _, _, _, _, _, _, hgv, _⟩ |
           ⟨_, _, _, hgv⟩ | ⟨_, _, hgv⟩ | ⟨_, _, hgv, _⟩ | ⟨_, _, _, hgv, _⟩ <;>
           exact Option.isSome_iff_exists.mpr ⟨_, hgv⟩
-      exact hb_to_crash hgi hg' hi
+      rcases hcr with rfl | rfl
+      · exact hb_to_crash hgi hg' hi
+      · exact hb_to_crashWarm hgi hg' hi
     rcases hgive with ⟨size, owner, label, kind, purpose, dur, _, _, hgv, _⟩ |
       ⟨size, owner, label, kind, purpose, dur, _, _, _, hgv, _⟩ | ⟨d, a, _, hgv⟩ | ⟨d, _, hgv⟩ |
       ⟨h0, _, hgv, _, _⟩ | ⟨c', hs, _, hgv, _⟩
