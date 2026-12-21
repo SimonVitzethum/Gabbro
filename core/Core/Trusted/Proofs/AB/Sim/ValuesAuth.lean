@@ -70,7 +70,14 @@ theorem shownUpdate_vis {s : State} {evs pre : List Ev} {τ : Nat} (hvis : VisIn
           e'.kind.writes = true → e'.loc ≠ addr) ∧
         (∀ k, w < k → k < i → evs[k]? ≠ some (.drainDev addr)) ∧
         (∀ k, w < k → k < i → evs[k]? ≠ some .crash) ∧
-        (∀ k, w < k → k < i → ∀ d, evs[k]? ≠ some (.resetDev d))) ∨
+        (∀ k, w < k → k < i → ∀ d, evs[k]? ≠ some (.resetDev d)) ∧
+        (∀ k, w < k → k < i → ∀ h' e' v, evs[k]? ≠ some (.drainDevTo h' e' v) ∨ e'.loc ≠ addr)) ∨
+      (∃ h' e' v w, evs[i]? = some (.drainDevTo h' e' v) ∧ e'.loc = addr ∧
+        evs[w]? = some (.devWrite h' e') ∧ e'.kind.writes = true ∧ e'.loc = addr ∧
+        v = s.word addr ∧ w < i ∧
+        (∀ k, w < k → k < i → evs[k]? ≠ some (.drainDev addr) ∧ evs[k]? ≠ some .crash ∧
+          (∀ d, evs[k]? ≠ some (.resetDev d)) ∧
+          ∀ h'' e'' v'', evs[k]? = some (.drainDevTo h'' e'' v'') → e''.loc ≠ addr)) ∨
       (∃ c base size gen owner label kind purpose dur ly shp content l,
           evs[i]? = some (.allocFresh c base size gen owner label kind purpose dur ly shp content) ∧
             base ≤ l ∧ l < base + size ∧ content l = s.word addr) ∨
@@ -122,15 +129,15 @@ theorem shownUpdate_vis {s : State} {evs pre : List Ev} {τ : Nat} (hvis : VisIn
             decide_eq_true_eq] at h1
           exact h1
         subst hl
-        refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ?_))))
+        refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ?_)))))
         simp only [valueIn, hev]
         exact hx.symm
       | allocFresh c base size gen owner label kind purpose dur ly shp content =>
         have h1 := hup
         simp only [updatesIn, hev, setsIn, zeroesIn, faultsIn, undWritesIn, Bool.or_false, Bool.and_eq_true,
           decide_eq_true_eq] at h1
-        exact Or.inr (Or.inr (Or.inr (Or.inl ⟨c, base, size, gen, owner, label, kind, purpose, dur, ly, shp,
-          content, addr, hx.symm, h1.1, h1.2, by simp only [hword, valueIn, hev]⟩)))
+        exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨c, base, size, gen, owner, label, kind, purpose, dur, ly, shp,
+          content, addr, hx.symm, h1.1, h1.2, by simp only [hword, valueIn, hev]⟩))))
       | resetDev d =>
         have hz : zeroesIn pre addr i = true := by
           have h1 := hup
@@ -155,8 +162,8 @@ theorem shownUpdate_vis {s : State} {evs pre : List Ev} {τ : Nat} (hvis : VisIn
           obtain ⟨a, hau, _, hcreation, hno⟩ := lastCreationAt_spec hlast
           rcases hcreation with ⟨g', o', l', k', p', d', y', q', hea⟩ |
             ⟨g', o', l', k', p', d', y', q', cv', hea⟩ <;>
-            refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨addr, ⟨d, a, c', b, sz', g', o', l', k', p', hx.symm,
-              hb'.1, hb1, hb'.2, ?_, hau, ?_⟩, by simp only [hword, valueIn, hev]⟩))))
+            refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨addr, ⟨d, a, c', b, sz', g', o', l', k', p', hx.symm,
+              hb'.1, hb1, hb'.2, ?_, hau, ?_⟩, by simp only [hword, valueIn, hev]⟩)))))
           · exact Or.inl ⟨d', y', q', (hpre a (by omega)).symm.trans hea⟩
           · intro a' c'' s'' g'' o'' l'' k'' p'' d'' y'' q'' h1 h2
             exact ⟨fun hev' => (hno a' h1 h2 c'' s'' g'' o'' l'' k'' p'' d'' y'' q'').1
@@ -297,7 +304,85 @@ theorem shownUpdate_vis {s : State} {evs pre : List Ev} {τ : Nat} (hvis : VisIn
                 have h2' : !(decide (w < k) && true) = true := by
                   rw [hev2] at h2; exact h2
                 rw [decide_eq_true hk1] at h2'
-                exact absurd h2' (by decide)⟩))
+                exact absurd h2' (by decide),
+              fun k hk1 hk2 h' e' v' => by
+                by_cases hl : e'.loc = addr
+                · exact Or.inl (fun hkEv => by
+                    have h2 := List.all_eq_true.mp hall2 k (List.mem_range.mpr hk2)
+                    unfold consumesAt at h2
+                    have hev2 : pre[k]? = some (Ev.drainDevTo h' e' v') := by
+                      rw [hpre k (hk2.trans hiτ)]; exact hkEv
+                    have h2' : !(decide (w < k) && decide (e'.loc = addr)) = true := by
+                      rw [hev2] at h2; exact h2
+                    rw [decide_eq_true hk1, decide_eq_true hl] at h2'
+                    exact absurd h2' (by decide))
+                · exact Or.inr hl⟩))
+          | _ => cases hpred
+      | drainDevTo h e v =>
+        change (e.kind.writes && decide (e.loc = addr) && (List.range i).any (fun w => match pre[w]? with
+          | some (.devWrite h' e') => decide (h' = h) && e'.same e && e'.kind.writes && decide (e'.loc = addr) &&
+              ((List.range i).all fun k => !(decide (w < k) && consumesAt pre addr k))
+          | _ => false)) = true at hdrain
+        rw [Bool.and_eq_true, Bool.and_eq_true] at hdrain
+        obtain ⟨⟨hwrites, hloc⟩, hdiag⟩ := hdrain
+        obtain ⟨w, hwmem, hpred⟩ := List.any_eq_true.mp hdiag
+        have hlt : w < i := List.mem_range.mp hwmem
+        cases hw2 : pre[w]? with
+        | none => rw [hw2] at hpred; cases hpred
+        | some e2 =>
+          rw [hw2] at hpred
+          cases e2 with
+          | devWrite hh' ee' =>
+            change (decide (hh' = h) && ee'.same e && ee'.kind.writes && decide (ee'.loc = addr) &&
+              ((List.range i).all fun k => !(decide (w < k) && consumesAt pre addr k))) = true at hpred
+            simp only [Bool.and_eq_true] at hpred
+            obtain ⟨⟨⟨⟨hh1, hsame⟩, hw2w⟩, hloc2⟩, hall2⟩ := hpred
+            have hheq : hh' = h := of_decide_eq_true hh1
+            have heeq : ee' = e := Event.same_eq hsame
+            rw [hheq] at hw2
+            rw [heeq] at hw2 hw2w hloc2
+            refine Or.inr (Or.inr (Or.inr (Or.inl ⟨h, e, v, w, hx.symm, decide_eq_true_eq.mp hloc,
+              (hpre w (hlt.trans hiτ)).symm.trans hw2, hwrites, decide_eq_true_eq.mp hloc2,
+              by simp only [valueIn, hev], hlt, ?_⟩)))
+            intro k hk1 hk2
+            refine ⟨fun hkEv => by
+                have h2 := List.all_eq_true.mp hall2 k (List.mem_range.mpr hk2)
+                unfold consumesAt at h2
+                have hev2 : pre[k]? = some (Ev.drainDev addr) := by
+                  rw [hpre k (hk2.trans hiτ)]; exact hkEv
+                have h2' : !(decide (w < k) && decide (addr = addr)) = true := by
+                  rw [hev2] at h2; exact h2
+                rw [decide_eq_true hk1, decide_eq_true rfl] at h2'
+                exact absurd h2' (by decide),
+              fun hkEv => by
+                have h2 := List.all_eq_true.mp hall2 k (List.mem_range.mpr hk2)
+                unfold consumesAt at h2
+                have hev2 : pre[k]? = some Ev.crash := by
+                  rw [hpre k (hk2.trans hiτ)]; exact hkEv
+                have h2' : !(decide (w < k) && true) = true := by
+                  rw [hev2] at h2; exact h2
+                rw [decide_eq_true hk1] at h2'
+                exact absurd h2' (by decide),
+              fun d hkEv => by
+                have h2 := List.all_eq_true.mp hall2 k (List.mem_range.mpr hk2)
+                unfold consumesAt at h2
+                have hev2 : pre[k]? = some (Ev.resetDev d) := by
+                  rw [hpre k (hk2.trans hiτ)]; exact hkEv
+                have h2' : !(decide (w < k) && true) = true := by
+                  rw [hev2] at h2; exact h2
+                rw [decide_eq_true hk1] at h2'
+                exact absurd h2' (by decide),
+              fun h'' e'' v'' hkEv => by
+                by_cases hl : e''.loc = addr
+                · have h2 := List.all_eq_true.mp hall2 k (List.mem_range.mpr hk2)
+                  unfold consumesAt at h2
+                  have hev2 : pre[k]? = some (Ev.drainDevTo h'' e'' v'') := by
+                    rw [hpre k (hk2.trans hiτ)]; exact hkEv
+                  have h2' : !(decide (w < k) && decide (e''.loc = addr)) = true := by
+                    rw [hev2] at h2; exact h2
+                  rw [decide_eq_true hk1, decide_eq_true hl] at h2'
+                  exact absurd h2' (by decide)
+                · exact hl⟩
           | _ => cases hpred
       | _ => cases hdrain
 
@@ -323,7 +408,8 @@ theorem readValue_vis {s : State} {evs pre : List Ev} {domB : Ctx → Nat} {τ :
   | some i =>
     have hshown := shownUpdate_vis (domB := domB) (dR := dR) hvis hpre hlen huw hv
     rcases hshown.2 with ⟨h, e, a, d, he, _, _, hval⟩ | ⟨hz, h0⟩ |
-      ⟨l', w, hh, ee, he1, hl'eq, he2, hw2, hl2, hval, hlt, hlast, hnodrain, hnocrash, hnoreset⟩ |
+      ⟨l', w, hh, ee, he1, hl'eq, he2, hw2, hl2, hval, hlt, hlast, hnodrain, hnocrash, hnoreset, hnodrainTo⟩ |
+      ⟨hh, ee, vv, ww, he1, hloc1, he2, hw2t, hl2, hval, hlt, hpend⟩ |
       ⟨c, base, size, gen, owner, label, kind, purpose, dur, ly, shp, content, l, hev, hb1, hb2, hval⟩ |
       ⟨l, hres, h0⟩ | hf
     · exact Or.inl ⟨h, e, a, d, he, hval⟩
@@ -334,7 +420,15 @@ theorem readValue_vis {s : State} {evs pre : List Ev} {domB : Ctx → Nat} {τ :
           hlast w' h' e' hw' hwi hev' hw'w (hloc.trans hl'eq),
         fun k hk1 hk2 hkEv => hnodrain k hk1 hk2 (by
           rw [← hl'eq]; exact hkEv),
-        ⟨fun k hk1 hk2 hkEv => hnocrash k hk1 hk2 hkEv, fun k hk1 hk2 d hkEv => hnoreset k hk1 hk2 d hkEv⟩⟩
+        ⟨fun k hk1 hk2 hkEv => hnocrash k hk1 hk2 hkEv, fun k hk1 hk2 d hkEv => hnoreset k hk1 hk2 d hkEv, fun k hk1 hk2 h' e' v' => by
+            rcases hnodrainTo k hk1 hk2 h' e' v' with h | h
+            · exact Or.inl h
+            · exact Or.inr (fun hl => h (hl.trans hl'eq))⟩⟩
+    · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨hh, ee, vv, ww, he1, hval, he2, hw2t, rfl, hlt,
+        fun k hk1 hk2 => by
+            obtain ⟨h1, h2, h3, h4⟩ := hpend k hk1 hk2
+            exact ⟨fun h => h1 (by rw [hl2] at h; exact h), h2, h3,
+              fun h'' e'' v'' h hl => h4 h'' e'' v'' h (hl.trans hl2)⟩⟩))))))
     · refine Or.inr (Or.inr (Or.inl ?_))
       exact ⟨c, base, size, gen, owner, label, kind, purpose, dur, ly, shp,
         content, l, hev, hb1, hb2, hval⟩
@@ -354,6 +448,8 @@ theorem shown_update {s : State} {c : Ctx} {evs pre : List Ev} {domB : Ctx → N
         e.kind.writes = true ∧ e.loc = addr ∧ e.value = s.word addr ∧ w < i ∧
         (∀ w' h' e', w < w' → w' < i → evs[w']? = some (.devWrite h' e') →
           e'.kind.writes = true → e'.loc ≠ addr)) ∨
+      (∃ h e v w, evs[i]? = some (.drainDevTo h e v) ∧ e.loc = addr ∧ evs[w]? = some (.devWrite h e) ∧
+        e.kind.writes = true ∧ e.loc = addr ∧ v = s.word addr ∧ w < i) ∨
       (∃ c base size gen owner label kind purpose dur ly shp content l,
           evs[i]? = some (.allocFresh c base size gen owner label kind purpose dur ly shp content) ∧
             base ≤ l ∧ l < base + size ∧ content l = s.word addr) ∨
@@ -361,16 +457,18 @@ theorem shown_update {s : State} {c : Ctx} {evs pre : List Ev} {domB : Ctx → N
       evs[i]? = some (.fault addr (s.word addr))) := by
   obtain ⟨hlt, hdisj⟩ := shownUpdate_vis (domB := domB) (dR := dR) E.vis E.hpre E.hlen E.noUnd hv
   refine ⟨hlt, ?_⟩
-  rcases hdisj with h | h | ⟨l', w, hh, ee, he1, hl'eq, he2, hw2, hl2, hval, hlt2, hlast, -, -⟩ |
+  rcases hdisj with h | h | ⟨l', w, hh, ee, he1, hl'eq, he2, hw2, hl2, hval, hlt2, hlast, -, -, -, -⟩ |
+    ⟨hh, ee, vv, ww, he1, hloc1, he2, hw2t, hl2, hval, hlt, -⟩ |
     ⟨c, base, size, gen, owner, label, kind, purpose, dur, ly, shp, content, l, hev, hb1, hb2, hval⟩ |
     ⟨l, hres, h0⟩ | h
   · exact Or.inl h
   · exact Or.inr (Or.inl h)
   · exact Or.inr (Or.inr (Or.inl ⟨l', w, hh, ee, he1, hl'eq, he2, hw2, hl2, hval, hlt2, hlast⟩))
-  · exact Or.inr (Or.inr (Or.inr (Or.inl ⟨c, base, size, gen, owner, label, kind, purpose, dur, ly, shp,
-      content, l, hev, hb1, hb2, hval⟩)))
-  · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨l, hres, h0⟩))))
-  · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr h))))
+  · exact Or.inr (Or.inr (Or.inr (Or.inl ⟨hh, ee, vv, ww, he1, hloc1, he2, hw2t, hl2, hval, hlt⟩)))
+  · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨c, base, size, gen, owner, label, kind, purpose, dur, ly, shp,
+      content, l, hev, hb1, hb2, hval⟩))))
+  · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨l, hres, h0⟩)))))
+  · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr h)))))
 
 /-- The value A reads is the value of the update the reading names, or zero when it names none. -/
 theorem readValue_of {s : State} {c : Ctx} {evs pre : List Ev} {domB : Ctx → Nat} {τ : Nat}
@@ -422,7 +520,8 @@ theorem readsAt_of {s : State} {c : Ctx} {evs pre : List Ev} {domB : Ctx → Nat
       exact h1.2
     have hval : (Execution.ofList evs domB dR).UpdateValue w (s.word addr) := by
       rcases hcase with ⟨h, e, a, d, he, _, _, hval⟩ | ⟨hz, h0⟩ |
-        ⟨l', w, hh, ee, he1, hl'eq, he2, hw2, hl2, hval, hlt, hlast, hnodrain, hnocrash, hnoreset⟩ |
+        ⟨l', w, hh, ee, he1, hl'eq, he2, hw2, hl2, hval, hlt, hlast, hnodrain, hnocrash, hnoreset, hnodrainTo⟩ |
+      ⟨hh, ee, vv, ww, he1, hloc1, he2, hw2t, hl2, hval, hlt, hpend⟩ |
         ⟨c, base, size, gen, owner, label, kind, purpose, dur, ly, shp, content, l, hev, hb1, hb2, hval⟩ |
         ⟨l, hres, h0⟩ | hf
       · exact Or.inl ⟨h, e, a, d, he, hval⟩
@@ -432,7 +531,15 @@ theorem readsAt_of {s : State} {c : Ctx} {evs pre : List Ev} {domB : Ctx → Nat
             hlast w' h' e' hw' hwi hev' hw'w (hloc.trans hl'eq),
           fun k hk1 hk2 hkEv => hnodrain k hk1 hk2 (by
             rw [← hl'eq]; exact hkEv),
-          ⟨fun k hk1 hk2 hkEv => hnocrash k hk1 hk2 hkEv, fun k hk1 hk2 d hkEv => hnoreset k hk1 hk2 d hkEv⟩⟩)))))
+          ⟨fun k hk1 hk2 hkEv => hnocrash k hk1 hk2 hkEv, fun k hk1 hk2 d hkEv => hnoreset k hk1 hk2 d hkEv, fun k hk1 hk2 h' e' v' => by
+            rcases hnodrainTo k hk1 hk2 h' e' v' with h | h
+            · exact Or.inl h
+            · exact Or.inr (fun hl => h (hl.trans hl'eq))⟩⟩)))))
+      · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨hh, ee, vv, ww, he1, hval, he2, hw2t, rfl, hlt,
+          fun k hk1 hk2 => by
+          obtain ⟨h1, h2, h3, h4⟩ := hpend k hk1 hk2
+          exact ⟨fun h => h1 (by rw [hl2] at h; exact h), h2, h3,
+            fun h'' e'' v'' h hl => h4 h'' e'' v'' h (hl.trans hl2)⟩⟩))))))
       · refine Or.inr (Or.inr (Or.inl ?_))
         exact ⟨c, base, size, gen, owner, label, kind, purpose, dur, ly, shp,
           content, l, hev, hb1, hb2, hval⟩
