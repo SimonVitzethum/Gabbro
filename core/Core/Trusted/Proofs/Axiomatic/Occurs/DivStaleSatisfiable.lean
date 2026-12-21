@@ -37,6 +37,7 @@ theorem divStaleCOccurs_erfuellbar :
     ∃ (code : Code) (decl : Decl) (hw : Hw) (u t : CSys),
       (∃ c pc n cell w sc ds, CStep code decl hw u (some (.spec c pc n cell w sc ds)) t ∧
         (TChoice.divStale 1 0) ∈ sc ∧ TakenWhole n sc) ∧
+      hw.divStaleSafe = false ∧ hw.bufferSampling = false ∧ hw.specFollowsCode = true ∧
       hw.noUndeclaredAccess = true ∧ hw.residentPrivate = true ∧
       hw.noPhysicalObservation = true ∧ hw.noRestore = true := by
   have htr := Transient.divStale (code := divStaleCode) (hw := divStaleHw)
@@ -51,7 +52,8 @@ theorem divStaleCOccurs_erfuellbar :
     (by intro hfin; have hend := hfin 0 rfl rfl; change false = true at hend; cases hend)
     rfl rfl rfl rfl (Nat.le_refl 1) (Or.inl htr)
   exact ⟨divStaleCode, declIso, divStaleHw, aU0, _,
-    ⟨⟨0, _, 1, _, _, [TChoice.divStale 1 0], _, hstep, (List.mem_cons_self), ⟨rfl, (by omega), rfl⟩⟩, rfl, rfl, rfl, rfl⟩⟩
+    ⟨⟨0, _, 1, _, _, [TChoice.divStale 1 0], _, hstep, (List.mem_cons_self), ⟨rfl, (by omega), rfl⟩⟩,
+    rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩⟩
 
 /-- The stale-division choice is taken whole in a B thread derivation: context `1` writes
     register `0`, whose value context `0`'s transient division forwards stale (the Zen 1 shape),
@@ -59,6 +61,7 @@ theorem divStaleCOccurs_erfuellbar :
 theorem divStaleBOccurs_erfuellbar :
     ∃ (code : Code) (hw : Hw) (x : Execution),
       Gabbro.Core.Axiomatic.Thread x code hw 0 (TCtl.init code 0) (Gabbro.Core.AB.evsFrom x 0 0) ∧
+      hw.divStaleSafe = false ∧ hw.bufferSampling = false ∧ hw.specFollowsCode = true ∧
       hw.noUndeclaredAccess = true ∧ hw.residentPrivate = true ∧
       hw.noPhysicalObservation = true ∧ hw.noRestore = true ∧
       ∃ i, x.event i = some (.spec 0 0 1 (hw.timingCell 0) 0 [TChoice.divStale 1 0] 0) ∧
@@ -85,7 +88,7 @@ theorem divStaleBOccurs_erfuellbar :
           (((TCtl.init divStaleCode 1).atJoin divStaleCode.joinAt).put 0 7
             ((TCtl.init divStaleCode 1).atJoin divStaleCode.joinAt).ctlLab).next (.const 0 7))),
       .spec 0 0 1 ((divStaleHw : Hw).timingCell 0) 0 [TChoice.divStale 1 0] 0]
-      (fun _ => 0) none, ?_, rfl, rfl, rfl, rfl, 2, rfl, ⟨rfl, by omega, rfl⟩⟩
+      (fun _ => 0) none, ?_, rfl, rfl, rfl, rfl, rfl, rfl, rfl, 2, rfl, ⟨rfl, by omega, rfl⟩⟩
   have hdomAt : ∀ (c i : Nat), c ≤ 1 → i ≤ 2 →
       (Execution.ofList [.tick 1 1 false,
         .touch 1 0 ((divStaleHw : Hw).touch 0 (.const 0 7)
@@ -292,6 +295,27 @@ theorem divStaleBOccurs_erfuellbar :
       subst hee
       exact List.mem_cons_of_mem _ List.mem_cons_self
 
+/-- A one-step transient run whose head step is a `divStale` forwarding the value `7` at the
+    top label: its tail stands at the control with register `r` holding `7` at the top join. -/
+def divStaleTopPin {code : Code} {hw : Hw} {s : State} {c : Ctx} {tl : List (Ctx × Nat)}
+    {l : Ctl} {w w' ds : Nat} {c' : Ctx} {rr : Reg} {o : ArithOp} {r a b : Reg}
+    (h : Transient code hw s c tl [] [] 1 l w w' ds [.divStale c' rr]) : Prop :=
+  ∃ _ : Transient code hw s c tl [(c, hw.dur (.arith o r a b) w (ctlView l (.arith o r a b)))] [] 0
+    (l.set r 7 (joinLabel (1 <<< 64) (joinLabel (joinLabel (l.lab a) (l.lab b)) l.ctlLab))).next
+    (hw.touch w (.arith o r a b)
+      (touchOf l (l.set r 7 (joinLabel (1 <<< 64)
+        (joinLabel (joinLabel (l.lab a) (l.lab b)) l.ctlLab))).next (.arith o r a b))) w' ds [], True
+
+/-- The B form of `divStaleTopPin`. -/
+def divStaleTopPinB {x : Execution} {code : Code} {hw : Hw} {c : Ctx} {i : Nat} {t : TCtl}
+    {w w' ds : Nat} {c' : Ctx} {rr : Reg} {o : ArithOp} {r a b : Reg}
+    (h : TransientB x code hw c i [] [] 1 t w w' ds [.divStale c' rr]) : Prop :=
+  ∃ _ : TransientB x code hw c i [(c, hw.dur (.arith o r a b) w (t.view (.arith o r a b)))] [] 0
+    (t.put r 7 (joinLabel (1 <<< 64) (joinLabel (joinLabel (t.lab a) (t.lab b)) t.ctlLab))).next
+    (hw.touch w (.arith o r a b)
+      (t.touchOf (t.put r 7 (joinLabel (1 <<< 64)
+        (joinLabel (joinLabel (t.lab a) (t.lab b)) t.ctlLab))).next (.arith o r a b))) w' ds [], True
+
 /-- The top-label case of the stale-division choice is taken whole by a single `CStep.spec`:
     the forwarded `7` is no register-file value (context `1`'s register `0` holds `0`), so it is
     the any-value case at the top label. -/
@@ -299,7 +323,9 @@ theorem divTopCOccurs_erfuellbar :
     ∃ (code : Code) (decl : Decl) (hw : Hw) (u t : CSys),
       (∃ c pc n cell w sc ds, CStep code decl hw u (some (.spec c pc n cell w sc ds)) t ∧
         (TChoice.divStale 1 0) ∈ sc ∧ TakenWhole n sc) ∧
-      ((u.ref.withRegs decl u.ctl).regOf 1 0).1 ≠ 7 ∧
+      (∀ c' rr, ((u.ref.withRegs decl u.ctl).regOf c' rr).1 ≠ 7) ∧
+      (∃ h : Transient code hw (u.ref.withRegs decl u.ctl) 0 u.wallTimeline [] [] 1
+          { u.ctl 0 with pc := (u.ctl 0).pc } (u.uarch (hw.timingCell (u.ref.dom 0))) (hw.touch (u.uarch (hw.timingCell (u.ref.dom 0))) (.arith .div 0 0 0) (touchOf { u.ctl 0 with pc := (u.ctl 0).pc } ({ u.ctl 0 with pc := (u.ctl 0).pc }.set 0 7 (joinLabel (1 <<< 64) (joinLabel (joinLabel ({ u.ctl 0 with pc := (u.ctl 0).pc }.lab 0) ({ u.ctl 0 with pc := (u.ctl 0).pc }.lab 0)) { u.ctl 0 with pc := (u.ctl 0).pc }.ctlLab))).next (.arith .div 0 0 0))) (hw.dur (.arith .div 0 0 0) (u.uarch (hw.timingCell (u.ref.dom 0))) (ctlView { u.ctl 0 with pc := (u.ctl 0).pc } (.arith .div 0 0 0)) + 0) [TChoice.divStale 1 0], divStaleTopPin (o := .div) (r := 0) (a := 0) (b := 0) h) ∧
       hw.divStaleSafe = false ∧ hw.bufferSampling = false ∧ hw.specFollowsCode = true ∧
       hw.noUndeclaredAccess = true ∧ hw.residentPrivate = true ∧
       hw.noPhysicalObservation = true ∧ hw.noRestore = true := by
@@ -317,10 +343,36 @@ theorem divTopCOccurs_erfuellbar :
   exact ⟨divStaleCode, declIso, divStaleHw, aU0, _,
     ⟨⟨0, _, 1, _, _, [TChoice.divStale 1 0], _, hstep, (List.mem_cons_self), ⟨rfl, (by omega), rfl⟩⟩,
     (by
-      intro h7
-      have h0 : ((aU0.ref.withRegs declIso aU0.ctl).regOf 1 0).1 = 0 := rfl
-      rw [h0] at h7
-      cases h7), rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩⟩
+      intro c' rr h7
+      by_cases hout : declIso.outside c' = false
+      · have hreg : ((aU0.ref.withRegs declIso aU0.ctl).regOf c' rr).1 = (aU0.ctl c').reg rr := by
+          show (if declIso.outside c' = true then (0, 0)
+            else ((aU0.ctl c').reg rr, (aU0.ctl c').lab rr)).1 = (aU0.ctl c').reg rr
+          rw [if_neg (fun htrue => by rw [hout] at htrue; cases htrue)]
+        rw [hreg] at h7
+        by_cases hc0 : c' = 0
+        · subst hc0
+          have hpre : aPreset rr ≠ 7 := by
+            unfold aPreset
+            split <;> omega
+          exact hpre h7
+        · have h0 : (aU0.ctl c').reg rr = 0 := by
+            show (if c' = 0 then aCtlF else Ctl.init aCode c').reg rr = 0
+            rw [if_neg hc0]
+            rfl
+          rw [h0] at h7
+          cases h7
+      · have hout' : declIso.outside c' = true := by
+          cases h : declIso.outside c' with
+          | false => exact absurd h hout
+          | true => rfl
+        have h0 : ((aU0.ref.withRegs declIso aU0.ctl).regOf c' rr).1 = 0 := by
+          show (if declIso.outside c' = true then (0, 0)
+            else ((aU0.ctl c').reg rr, (aU0.ctl c').lab rr)).1 = 0
+          rw [if_pos hout']
+        rw [h0] at h7
+        cases h7),
+    ⟨htr, ⟨Transient.stop, trivial⟩⟩, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩⟩
 
 /-- The top-label case of the stale-division choice is taken whole in a B thread derivation. -/
 theorem divTopBOccurs_erfuellbar :
@@ -329,11 +381,16 @@ theorem divTopBOccurs_erfuellbar :
       hw.divStaleSafe = false ∧ hw.bufferSampling = false ∧ hw.specFollowsCode = true ∧
       hw.noUndeclaredAccess = true ∧ hw.residentPrivate = true ∧
       hw.noPhysicalObservation = true ∧ hw.noRestore = true ∧
+      (∃ h : TransientB x code hw 0 0 [] [] 1 (TCtl.init code 0) (x.uarchAt 0 (hw.timingCell 0)) (hw.touch (x.uarchAt 0 (hw.timingCell 0)) (.arith .div 0 0 0) ((TCtl.init code 0).touchOf ((TCtl.init code 0).put 0 7 (joinLabel (1 <<< 64) (joinLabel (joinLabel ((TCtl.init code 0).lab 0) ((TCtl.init code 0).lab 0)) (TCtl.init code 0).ctlLab))).next (.arith .div 0 0 0))) (hw.dur (.arith .div 0 0 0) (x.uarchAt 0 (hw.timingCell 0)) ((TCtl.init code 0).view (.arith .div 0 0 0)) + 0)
+          [TChoice.divStale 1 0], divStaleTopPinB (o := .div) (r := 0) (a := 0) (b := 0) h) ∧
       ∃ i, x.event i = some (.spec 0 0 1 (hw.timingCell 0) 0 [TChoice.divStale 1 0] 0) ∧
         TakenWhole 1 [TChoice.divStale 1 0] := by
   refine ⟨divStaleCode, divStaleHw,
     Execution.ofList [.spec 0 0 1 (divStaleHw.timingCell 0) 0 [TChoice.divStale 1 0] 0]
-      (fun _ => 0) none, ?_, rfl, rfl, rfl, rfl, rfl, rfl, rfl, 0, rfl, ⟨rfl, by omega, rfl⟩⟩
+      (fun _ => 0) none, ?_, rfl, rfl, rfl, rfl, rfl, rfl, rfl,
+    ⟨TransientB.divStale (o := .div) (r := 0) (a := 0) (b := 0) (v := 7) 1 0 rfl
+      (Or.inl rfl) (Or.inr (Or.inr rfl)) (Or.inr rfl) TransientB.done,
+      ⟨TransientB.done, trivial⟩⟩, 0, rfl, ⟨rfl, by omega, rfl⟩⟩
   have hdomAt : ∀ (c i : Nat), c ≤ 0 → i ≤ 0 →
       (Execution.ofList [.spec 0 0 1 (divStaleHw.timingCell 0) 0 [TChoice.divStale 1 0] 0]
         (fun _ => 0) none).DomainAt c i 0 := by
