@@ -29,6 +29,7 @@ theorem apply_canon_a2b_timing1 {s s' : State} (h : coreEquivState s s') {t : St
   cases t with
   | devWrite a1 a2 a3 => dsimp only [thirdC] at hthird; cases hthird
   | drainDev a1 => dsimp only [thirdC] at hthird; cases hthird
+  | drainDevTo a1 a2 a3 a4 => dsimp only [thirdC] at hthird; cases hthird
   | flushDev a1 a2 a3 => dsimp only [thirdC] at hthird; cases hthird
   | glitch a1 a2 a3 a4 a5 => dsimp only [thirdC] at hthird; cases hthird
   | hwFlip a1 a2 => dsimp only [thirdC] at hthird; cases hthird
@@ -118,6 +119,7 @@ theorem apply_canon_a2b_timing2 {s s' : State} (h : coreEquivState s s') {t : St
   cases t with
   | devWrite a1 a2 a3 => dsimp only [thirdC] at hthird; cases hthird
   | drainDev a1 => dsimp only [thirdC] at hthird; cases hthird
+  | drainDevTo a1 a2 a3 a4 => dsimp only [thirdC] at hthird; cases hthird
   | flushDev a1 a2 a3 => dsimp only [thirdC] at hthird; cases hthird
   | glitch a1 a2 a3 a4 a5 => dsimp only [thirdC] at hthird; cases hthird
   | hwFlip a1 a2 => dsimp only [thirdC] at hthird; cases hthird
@@ -172,6 +174,9 @@ theorem apply_canon_a2b_rest_second {s s' : State} (h : coreEquivState s s') {t 
   | drainDev l =>
     show coreEquivState ((Step.drainDev l).apply s) ((Step.drainDev l).apply s')
     exact apply_drainDev_coreEquiv hcore
+  | drainDevTo c via ev v =>
+    show coreEquivState ((Step.drainDevTo c via ev v).apply s) ((Step.drainDevTo c via ev v).apply s')
+    exact apply_drainDevTo_coreEquiv hcore
   | flushDev c loc gen =>
     show coreEquivState ((Step.flushDev c loc gen).apply s) ((Step.flushDev c loc gen).apply s')
     exact apply_flushDev_coreEquiv hcore
@@ -268,6 +273,9 @@ theorem apply_canon_a2b_rest {s s' : State} (h : coreEquivState s s') {t : Step}
   | drainDev l =>
     show coreEquivState ((Step.drainDev l).apply s) ((Step.drainDev l).apply s')
     exact apply_drainDev_coreEquiv hcore
+  | drainDevTo c via ev v =>
+    show coreEquivState ((Step.drainDevTo c via ev v).apply s) ((Step.drainDevTo c via ev v).apply s')
+    exact apply_drainDevTo_coreEquiv hcore
   | flushDev c loc gen =>
     show coreEquivState ((Step.flushDev c loc gen).apply s) ((Step.flushDev c loc gen).apply s')
     exact apply_flushDev_coreEquiv hcore
@@ -463,6 +471,9 @@ theorem apply_canon_b2b {s s' : State} (h : coreEquivState s s') {t : Step}
   | drainDev l =>
     show coreEquivState ((Step.drainDev l).apply s) ((Step.drainDev l).apply s')
     exact apply_drainDev_coreEquiv hcore
+  | drainDevTo c via ev v =>
+    show coreEquivState ((Step.drainDevTo c via ev v).apply s) ((Step.drainDevTo c via ev v).apply s')
+    exact apply_drainDevTo_coreEquiv hcore
   | flushDev c loc gen =>
     show coreEquivState ((Step.flushDev c loc gen).apply s) ((Step.flushDev c loc gen).apply s')
     exact apply_flushDev_coreEquiv hcore
