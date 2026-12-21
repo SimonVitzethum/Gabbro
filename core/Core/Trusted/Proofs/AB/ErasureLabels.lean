@@ -35,7 +35,7 @@ theorem apply_secret_keep (s : State) (r : Step) {x : Domain × Loc × Loc × Na
       (∃ c b sz lb kd p du ly ex shp, r = .alloc c b sz lb kd p du ly ex shp ∧
         s.keeps c b sz lb kd ex = false ∧ b ≤ x.2.1 ∧ x.2.1 < b + sz) ∨
       (∃ l, r = .fault l 0 ∧ l = x.2.1) ∨
-      (r = .crash ∧ s.inDurable x.2.1 = false) ∨
+      ((r = .crash ∨ r = .crashWarm) ∧ s.inDurable x.2.1 = false) ∨
       (∃ snap, r = .restore snap) := by
   cases r with
   | access c via ev a dur =>
@@ -87,11 +87,11 @@ theorem apply_secret_keep (s : State) (r : Step) {x : Domain × Loc × Loc × Na
   | crash =>
     cases hd : s.inDurable x.2.1 with
     | true => exact Or.inl (List.mem_filter.mpr ⟨h, hd⟩)
-    | false => exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨rfl, rfl⟩))))
+    | false => exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨Or.inl rfl, hd⟩))))
   | crashWarm =>
     cases hd : s.inDurable x.2.1 with
     | true => exact Or.inl (List.mem_filter.mpr ⟨h, hd⟩)
-    | false => exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨rfl, rfl⟩))))
+    | false => exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨Or.inr rfl, hd⟩))))
   | devWrite c via ev =>
     left
     show x ∈ (if decide (0 < ev.label) then _ else s.secretWrites)
@@ -112,8 +112,8 @@ theorem secret_stays {dom : Ctx → Domain} {run : Run} {x : Domain × Loc × Lo
         ((State.empty dom dR).after (run.take k)).keeps c b sz lb kd ex = false → b ≤ x.2.1 →
         x.2.1 < b + sz → False) →
       (∀ k, m ≤ k → k < m + d → ∀ l, run[k]? = some (.fault l 0) → l = x.2.1 → False) →
-      (∀ k, m ≤ k → k < m + d → run[k]? = some .crash → ((State.empty dom dR).after (run.take k)).inDurable x.2.1 =
-        false → False) →
+      (∀ k, m ≤ k → k < m + d → (run[k]? = some .crash ∨ run[k]? = some .crashWarm) →
+        ((State.empty dom dR).after (run.take k)).inDurable x.2.1 = false → False) →
       x ∈ ((State.empty dom dR).after (run.take (m + d))).secretWrites := by
   intro d
   induction d with
