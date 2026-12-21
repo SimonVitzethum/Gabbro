@@ -97,9 +97,9 @@ durable update replaced, the initial durable word where no update certainly pers
     where a persist or write-back before any update made it durable (no crash or warm restart before it). Without
     word atomicity (`atomic = false`, no row 11) a word may
     be torn byte-wise between initial contents and values of updates that may persist, except across a certainly
-    durable update *of the word* (replaced only by updates that do not happen-before it, as on B: a drain's
-    update value — its newest pending write, or the word it leaves — is covered by the source
-    clause, so no drain disjunct is needed). Torn sources are updates before the crash (`u' < k`,
+    durable update *of the word* (replaced only by updates that do not happen-before it; on A only
+    `setsWord` MustPersist updates block torn sources, on B every MustPersist does, so A admits more
+    torn images, the safe side). Torn sources are updates before the crash (`u' < k`,
     as Hb on B). -/
 def DurableImageStep (k : Nat) (img : Loc → Nat) (atomic : Bool) : Prop :=
   match atomic with

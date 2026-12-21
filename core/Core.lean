@@ -263,7 +263,6 @@ public import Core.Trusted.Goal.StatementNonVacuousHead
 public import Core.Trusted.Goal.StatementNonVacuous
 public import Core.Trusted.Goal.StatementNonVacuous2
 public import Core.Trusted.Goal.StatementNonVacuous3
-public import Core.Trusted.Goal.StatementNonVacuous3
 public import Core.Trusted.Goal.Statement
 public import Core.Trusted.Platform.S.Machine
 public import Core.Trusted.Platform.S.Trace
