@@ -168,6 +168,24 @@ theorem reading_resetDev {code : Code} {decl : Decl} {hw : Hw} {dom : Ctx → Do
         simp only [readStep] at hi
         cases hi
       · exact ih (τ + 1) hτl hdrop' i (by omega) d hi
+    | @undSet c0 r0 v0 cap0 npc0 _ _ _ _ _ _ _ _ _ =>
+      obtain ⟨hτl, hrun, hdrop'⟩ := drop_cons (hdrop : run.drop τ = .undReg c0 (u.ctl c0).pc r0 v0 cap0 npc0 :: emitted CEv.emit es)
+      by_cases hi0 : i < τ + 1
+      · have hiτ' : i = τ := by omega
+        subst hiτ'
+        rw [readX_at hτl hrun] at hi
+        simp only [readStep] at hi
+        cases hi
+      · exact ih (τ + 1) hτl hdrop' i (by omega) d hi
+    | @restore snap0 _ =>
+      obtain ⟨hτl, hrun, hdrop'⟩ := drop_cons (hdrop : run.drop τ = .restore snap0 :: emitted CEv.emit es)
+      by_cases hi0 : i < τ + 1
+      · have hiτ' : i = τ := by omega
+        subst hiτ'
+        rw [readX_at hτl hrun] at hi
+        simp only [readStep] at hi
+        cases hi
+      · exact ih (τ + 1) hτl hdrop' i (by omega) d hi
 
 /-- A clock jump in the reading deviates from the wall timeline before it, as the step that made it does. -/
 theorem reading_clockJump {code : Code} {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
@@ -237,14 +255,7 @@ theorem reading_clockJump {code : Code} {decl : Decl} {hw : Hw} {dom : Ctx → D
         subst hiτ'
         rw [readX_at hτl hrun] at hi
         cases r with
-        | clockJump c0 d0 =>
-          have hinj : c = c0 ∧ d = d0 := by
-            have h1 := Option.some.inj (hi.symm.trans (readX_at hτl hrun))
-            simp only [readStep, Ev.clockJump.injEq] at h1
-            exact h1
-          obtain ⟨rfl, rfl⟩ := hinj
-          rw [htime.2]
-          exact ho
+        | clockJump c0 d0 => exact (ho : False).elim
         | _ => simp only [readStep] at hi; cases hi
       · refine ih (τ + 1) hτl hdrop' ?_ ?_ i (by omega) c d hi
         · show Step.apply u.ref r = _
@@ -305,6 +316,31 @@ theorem reading_clockJump {code : Code} {decl : Decl} {hw : Hw} {dom : Ctx → D
           rw [after_succ _ run hτl, hrun, hu]
           rfl
         · exact timeInv_untimed hτl hrun rfl rfl rfl htime
+    | @undSet c0 r0 v0 cap0 npc0 _ _ _ _ _ _ _ _ _ =>
+      obtain ⟨hτl, hrun, hdrop'⟩ := drop_cons (hdrop : run.drop τ = .undReg c0 (u.ctl c0).pc r0 v0 cap0 npc0 :: emitted CEv.emit es)
+      by_cases hi0 : i < τ + 1
+      · have hiτ' : i = τ := by omega
+        subst hiτ'
+        rw [readX_at hτl hrun] at hi
+        simp only [readStep] at hi
+        cases hi
+      · refine ih (τ + 1) hτl hdrop' ?_ ?_ i (by omega) c d hi
+        · show u.ref = _
+          rw [after_succ _ run hτl, hrun, hu]
+          rfl
+        · exact timeInv_untimed hτl hrun rfl rfl rfl htime
+    | @restore snap0 _ =>
+      obtain ⟨hτl, hrun, hdrop'⟩ := drop_cons (hdrop : run.drop τ = .restore snap0 :: emitted CEv.emit es)
+      by_cases hi0 : i < τ + 1
+      · have hiτ' : i = τ := by omega
+        subst hiτ'
+        rw [readX_at hτl hrun] at hi
+        simp only [readStep] at hi
+        cases hi
+      · refine ih (τ + 1) hτl hdrop' ?_ ?_ i (by omega) c d hi
+        · show (Step.restore snap0).apply u.ref = _
+          rw [after_succ _ run hτl, hrun, hu]
+        · exact timeInv_clockJump (u := u) (u' := ⟨u.ref, u.ctl, u.uarch, u.timeline ++ [(c, u.ref.dom c, d)]⟩) hτl hrun rfl rfl htime
 
 /-- A write-back of the cache in the reading comes from hardware that may crash. -/
 theorem reading_writeBack {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
@@ -406,12 +442,12 @@ theorem forced_stays (dom : Ctx → Domain) (run : Run) (c : Ctx) {a : Nat}
     have hk : a + d < run.length := by omega
     have hp := ih (by omega) (fun m h1 h2 => hnc m h1 (by omega))
     rw [show a + (d + 1) = a + d + 1 by omega, after_succ _ run hk]
-    have hnr : run[a + d] ≠ .crash ∧ run[a + d] ≠ .crashWarm := hnc (a + d) (by omega) (by omega)
+    have hnr : run[a + d]? ≠ some .crash ∧ run[a + d]? ≠ some .crashWarm := hnc (a + d) (by omega) (by omega)
     generalize hrgen : run[a + d] = r at hnr
     cases r with
     | preempt c₀ c' => exact List.mem_cons_of_mem _ hp
-    | crash => exact absurd rfl hnr.1
-    | crashWarm => exact absurd rfl hnr.2
+    | crash => exact absurd (by rw [List.getElem?_eq_getElem hk, hrgen]) hnr.1
+    | crashWarm => exact absurd (by rw [List.getElem?_eq_getElem hk, hrgen]) hnr.2
     | restore snap =>
       exact (hres snap (List.mem_of_getElem? (by
         rw [List.getElem?_eq_getElem hk, hrgen]))).elim
@@ -551,7 +587,7 @@ theorem reading_preempted {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : 
     | crashWarm =>
       exact Or.inr (Or.inr (Or.inl (by rw [hr] at hep; exact hep)))
     | clockJump c' d =>
-      exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨c', d, by rw [hr] at hep; exact hep⟩)))))))
+      exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨c', d, by rw [hr] at hep; exact hep⟩))))
     | undRead l =>
       rw [hr] at hep
       have h2 := hpc.2
@@ -594,7 +630,7 @@ theorem reading_preempted {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : 
       rw [hep] at h2
       cases h2
     | clockJump c' d =>
-      exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨c', d, by rw [hr] at hep; exact hep⟩)))))))
+      exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨c', d, by rw [hr] at hep; exact hep⟩))))
     | _ =>
       rw [hr] at hTk
       cases hTk
