@@ -160,9 +160,9 @@ theorem apply_elapsed_sum (s : State) (r' : Step) (d : Nat) (hc : r' ≠ .crash)
 theorem durOf_append (d : Domain) (s : State) (l₁ l₂ : Run) :
     durOf d s (l₁ ++ l₂) = durOf d s l₁ ++ durOf d (s.after l₁) l₂ := by
   induction l₁ generalizing s with
-  | nil => simp [State.after]
+  | nil => simp only [State.after, List.foldl_nil, List.nil_append, durOf, List.append_nil]
   | cons a l₁ ih =>
-    simp only [List.cons_append, durOf, State.after, List.foldl_cons]
+    simp only [List.cons_append, durOf]
     rw [ih]
 
 /-- The A clock prefix leg: every clock reading of a context of a declared-isolated domain equals the
@@ -175,6 +175,7 @@ theorem clockPrefixA {M : CodeModel} {p : String} {h : Hw} (hrows : M.rowsHold p
     Gabbro.Core.Ref.ClockPrefix (fun d => DeclLine.isolated d ∈ declLines p)
       (fun sr => ∃ (ctl : Ctx → Ctl) (ua : Nat → Nat) (es : List (Option CEv)) (u : CSys),
         ReachesBy (M.step p h) ⟨sr.1, ctl, ua, []⟩ es u ∧ sr.2 = emitted CEv.emit es) := by
+  obtain ⟨hcat0, -, -⟩ := hrows
   have hiso_hw : ∀ d, DeclLine.isolated d ∈ declLines p → h.isolated d = true := by
     intro d hd
     have hmem : 32 * d + 1 ∈ rowsOfText p := by
@@ -183,7 +184,7 @@ theorem clockPrefixA {M : CodeModel} {p : String} {h : Hw} (hrows : M.rowsHold p
           | _ => []) :=
         List.mem_flatMap.mpr ⟨.isolated d, hd, List.mem_cons_self _ _⟩
       exact List.mem_append_left _ h1
-    have hcat := hrows.1 _ hmem
+    have hcat := hcat0 _ hmem
     have hmod : (32 * d + 1) % 32 = 1 := by omega
     have hdiv : (32 * d + 1) / 32 = d := by omega
     simp only [catalogue, hmod, hdiv] at hcat
