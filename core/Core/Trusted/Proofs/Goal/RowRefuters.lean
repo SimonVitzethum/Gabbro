@@ -171,4 +171,32 @@ theorem not_storesWithinLabel_fresh : ¬ StoresWithinLabel freshWriteEx := by
   change (0 : Nat) = 2 ^ 64 at h1
   omega
 
+/-- Order-bound form of `not_typed_glitchAccess`: the access breaking `Typed` is after the glitch. -/
+theorem glitchAccess_refuter :
+    ∃ i j, glitchAccessEx.event i = some (.glitch 0 0 0 0 ⟨0, 0, true⟩) ∧ i < j ∧
+      (∃ h e a d, glitchAccessEx.event j = some (.access h e a d)) ∧ ¬ Typed glitchAccessEx :=
+  ⟨0, 1, rfl, by omega, ⟨_, _, _, _, rfl⟩, not_typed_glitchAccess⟩
+
+/-- Order-bound form of `not_sharesConfined_resetShare`. -/
+theorem resetShare_refuter :
+    ∃ i j, resetShareEx.event i = some (.resetDev 0) ∧ i < j ∧
+      (∃ c' d' hh shp, resetShareEx.event j = some (.share c' d' hh shp)) ∧
+      ¬ SharesConfined resetShareEx :=
+  ⟨1, 2, rfl, by omega, ⟨_, _, _, _, rfl⟩, not_sharesConfined_resetShare⟩
+
+/-- Order-bound form of `not_crashScoped_warm`. -/
+theorem warmCrash_refuter :
+    ∃ i j, warmCrashEx.event i = some .crashWarm ∧ i < j ∧
+      (∃ hh e, warmCrashEx.event j = some (.devWrite hh e)) ∧
+      ¬ CrashScoped warmCrashEx (fun _ => false) none :=
+  ⟨1, 2, rfl, by omega, ⟨_, _, rfl⟩, not_crashScoped_warm⟩
+
+/-- Order-bound form of `not_storesWithinLabel_fresh`. -/
+theorem freshWrite_refuter :
+    ∃ i j, freshWriteEx.event i =
+        some (.allocFresh 0 0 1 0 0 0 .data 0 0 (fun _ => none) 0 (fun _ => 0)) ∧ i < j ∧
+      (∃ hh e a d, freshWriteEx.event j = some (.access hh e a d) ∧ e.kind.writes = true) ∧
+      ¬ StoresWithinLabel freshWriteEx :=
+  ⟨0, 1, rfl, by omega, ⟨_, _, _, _, rfl, rfl⟩, not_storesWithinLabel_fresh⟩
+
 end Gabbro.Core.Goal
