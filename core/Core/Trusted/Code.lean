@@ -81,15 +81,15 @@ def Ctl.set (l : Ctl) (r : Reg) (v lb : Nat) : Ctl :=
 
 /-- Set a register to the result `v` of a release function, of label `lb`. -/
 def Ctl.setRel (l : Ctl) (r : Reg) (v lb : Nat) : Ctl := { l.set r v lb with rel := upd l.rel r true }
+
+/-- The label of the open control: every branch not yet joined. -/
+def Ctl.ctlLab (l : Ctl) : Nat := l.ctl.foldl (fun a e => a ||| e.1) 0
 /-- The divider latch after an arithmetic instruction: a division or remainder latches its quotient,
     remainder and result label; every other operation keeps it. -/
 def Ctl.latchAfter (l : Ctl) (o : ArithOp) (a b : Reg) : Nat × Nat × Nat :=
   if o = .div ∨ o = .mod then
     (l.reg a / l.reg b, l.reg a % l.reg b, joinLabel (joinLabel (l.lab a) (l.lab b)) l.ctlLab)
   else l.latch
-
-/-- The label of the open control: every branch not yet joined. -/
-def Ctl.ctlLab (l : Ctl) : Nat := l.ctl.foldl (fun a e => a ||| e.1) 0
 
 /-- The control after a branch on `r` to `t`: the branch's label opens on the control. -/
 def Ctl.branched (l : Ctl) (r : Reg) (t : Nat) : Ctl :=
