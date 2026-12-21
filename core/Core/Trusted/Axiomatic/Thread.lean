@@ -207,8 +207,7 @@ inductive Emits (x : Execution) (hw : Hw) (dur : Instr → Nat) (c : Ctx) (i : N
           capLab := fun r => if r = k then joinLabel (joinLabel (t.lab pages) t.ctlLab) (x.shapeAt i) else t.capLab r,
           pc := t.pc + 1 }).put st 0 (joinLabel (joinLabel (t.lab pages) t.ctlLab) (x.shapeAt i)))
 
-  /-- An allocation with free contents, on hardware without row 31 (`zeroesFresh`), of a cell that is not
-      the durable region recreated with kept contents. -/
+  /-- An allocation with free contents, without row 31, of a cell not recreated with kept contents. -/
   | allocFresh (k size : Reg) (label kind purpose : Nat) (layout : Nat → Option (Nat × Nat)) (exec : Bool)
       (base gen owner : Nat) (content : Loc → Nat) :
       hw.zeroesFresh = false →

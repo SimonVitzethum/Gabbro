@@ -60,8 +60,9 @@ def durableMappableS (p : String) : Prop :=
     their fields where selected — every accepted text selects all four, so on S none of those steps
     occurs and `S.OutsideKeeps` filters no goal run); rows 28–30 bound to their fields where
     selected (a monotonic clock, stable hardware, no partial reset), and a partitioned shared memory
-    system where rows 1 or 2 are selected). No counter exposed, no supervisor access:
-    duties in PERFECT-MODEL §7. -/
+    system where rows 1 or 2 are selected). Row 28 is carried by A and B: S has no wall clock of
+    its own, so its `clockJump` step is occurrence-only (no S leg rests on the monotonic-clock
+    clause). No counter exposed, no supervisor access: duties in PERFECT-MODEL §7. -/
 def CodeModel.hwOkS (M : CodeModel) (p : String) (hw : S.SHw) : Prop :=
   ∃ h, (∀ i ∈ M.rowsOfS p, (catalogue i).holds h) ∧ h.PlatformOk ∧ hw.hash = h.hash ∧ hw.mac = h.mac ∧
     hw.keyOf = h.keyOf ∧ hw.pageBytes = 8 * h.pageWords ∧ hw.pageBytes = 4096 ∧

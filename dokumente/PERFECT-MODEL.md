@@ -396,12 +396,35 @@ kinds, and only the first two kinds are premises of the promise at all:
   without the row a `physObs` step observes any word at observer level zero) and `noRestore` (kind 27:
   no snapshot restore, rollback, fork or duplicate of the running state; without the row a `restore`
   step rewinds the whole state, key and nonce bookkeeping included, and the hygiene legs see the
-second use of a rewound key). Three attacker classes have no step on any machine and stay outside
+second use of a rewound key). Row 28 (`monotonicClock`), selected by every text that reads the
+clock, is a minimum-advance clause on the wall clock: it starts at zero and `wall tl + d ≤ wall
+(tl ++ [x])` for every appended duration `d`, and a `clockJump` step fires on any shortfall from
+that clause; without the row the wall clock is an arbitrary function of the timeline. Row 28 is
+carried by A and B: S has no wall clock of its own, so its `clockJump` step is occurrence-only.
+`PlatformOk` carries no wall clause; only row 28, for clock-reading texts, does. Row 29
+(`stableHw`), selected by every accepted text (`rowsOfText` itself appends it), holds frequency
+and every row field over the whole run; without it the modelled effects are a fault or register
+glitch where their own fields forbid them, a crash, warm restart or write-back where crashes are
+excluded, a noise step on a partitioned timing cell, a patched transient run (no speculation
+barrier, no code-following speculation, buffer sampling and store bypass on) and buffer sampling
+past the speculation settings. Row 30 (`noPartialReset`), selected by every text declaring a
+device or an outside party (also by `rowsOfText` itself), forbids a partial reset: without it a
+`resetDev` step on A/B resets one device (its cells' contents zeroed, its handles dropped, its
+queued writes and cached translations forgotten, it starts again at its entry while the rest runs
+on) and on S restarts one thread (its buffer lost, memory and mappings untouched); a warm restart
+is the row's other attacker step on all three machines. Row 31 (`zeroesFresh`), selected by every
+accepted text, zeroes a fresh allocation's words in memory and durable contents; without it an
+`allocFresh` step creates the cell with the earlier owner's free contents labelled top where read
+unwritten (never for a keeping allocation, which recreates the durable cell with its kept
+contents either way). On S row 31 is the host duty `Os.zeroesMaps` (the host zeroes a fresh range
+only under that field), and `SHw.memPartitioned` likewise has no S step (as `imageIntact`, it
+names a deployment duty). Three attacker classes have no step on any machine and stay outside
 these rows' promise (open work of the model, to be closed as attacker steps in a later delivery):
 host remapping, merging or aliasing of pages (kind 25's
   step is a copy out, not an alias), reading a register or setting S flags without setting a register
   (kind 24's steps write words and set registers), and a physical trace that decodes control flow
-  without observing a word (kind 26's step observes a word). On B a restore is the hardware event `.restore`, which
+  without observing a word (kind 26's step observes a word); a change of instruction duration
+under DVFS (`Hw.dur`) has no step yet. On B a restore is the hardware event `.restore`, which
   `CryptoHygiene` forbids in every execution; its effect on the contexts is not modelled, since
   every execution containing it already breaks that leg. On S, `OutsideKeeps` filters no run the goal speaks of: the
   undeclared steps are excluded by kind 24 through `hwOkS` together with the step guard, not by
@@ -433,10 +456,13 @@ host remapping, merging or aliasing of pages (kind 25's
   replaying and correlated ones included, on A, B and S alike; the progress legs quantify over fair runs
   themselves, the shares legs over runs fair with every positive bound (no leg takes row 19's named
   bound as its bound -- the legs are stronger); row 19 is the named assumption that real runs are fair --
-  no step reads the field. Rows come only from the text, and none is added for a program (the text's own
+  no step reads the field. Rows come only from the text, and none is added for a program beyond what `rowsOfText` itself
+  appends (row 29 always, row 30 with a device or outside party; the text's own
   selection syntax counts as its selection: `declare constTime n` selects row `32n + 6`, and no
   `declare os` selects host contract `0`): the goal requires every accepted text to select rows `7`,
-  `18`, `19` and rows 24–27 (always; see above), row `3` without a fault envelope, row `17` with a declared random question or guessing
+  `18`, `19`, rows 24–27 and row 31 (always; see above), row 29 always (selected by `rowsOfText`
+  itself), row 28 with a clock read, row 30 with a declared device or outside party (also selected
+  by `rowsOfText` itself), row `3` without a fault envelope, row `17` with a declared random question or guessing
   bound, rows `5`, `10`, `12`, `15` and `23` with a keyed operation or a key allocation, rows `5`, `12`
   and `15` with a secret (a label above zero anywhere: a declared question label, the clearance of an
   outside party whose provided memory carries that label, or the domain level of a declared device whose
@@ -704,7 +730,9 @@ atomically only under the `persistAtomic` row; an asynchronous stop of a single 
 `noSignals` row (`22`) the host stops no single context of the program and lets no handler run in
 one, so no outside `preempt` step occurs there (in A and in B alike: it needs `noSignals = false`).
 A text that declares a device or an outside party selects rows 13 (`dmaCoherent`), 21
-(`iommuFlushOnRevoke`) and 22 (`noSignals`), visibly in its catalogue selection — so on every accepted text
+(`iommuFlushOnRevoke`), 22 (`noSignals`) and 30 (`noPartialReset`, selected by `rowsOfText` itself),
+visibly in its catalogue selection (rows 29 and 31 are selected on every accepted text, row 28 on
+every clock-reading one) — so on every accepted text
 with a device the queued path is not taken at all: it stands in the legs to make a violation of them visible
 on hardware without the rows, exactly as the coherent write is checked, and no accepted program may rest on
 the queue's delay. On machine S there is no DMA step of either kind: devices act only through the host
@@ -794,7 +822,7 @@ rows by name and never writes one (AGENTS.md §1: the user "chooses named assump
 vocabulary is hardware and environment entities only; it never mentions the program's functions or carriers
 except through regions granted to it. In the built catalogue the rows above are kinds 17 (`freshRandom`),
   18 (`imageIntact`), 19 (`fair`), 20 (`authenticLink`), 21 (`iommuFlush`), 22 (`noSignals`), kind 23
-  (`crypto`) and kinds 24–27 beside kinds 0–16, and a text that selects a kind above 27 is refused. A kind that
+  (`crypto`) and kinds 24–31 beside kinds 0–16, and a text that selects a kind above 31 is refused. A kind that
   reads no argument — every kind except 0, 1, 2, 4, 6 and 16 — is selected only with argument zero, so
   `k ∈ rowsOf` is literally the kind chosen.
   Satisfiability is proved jointly for the rows a platform uses. Hardware
@@ -1119,9 +1147,9 @@ ratchet:
    fixed before more is built on it.
 9. Trusted size: tier 1 is exactly the modules under `core/Core/Trusted/` outside `Proofs/`, minus tier 3
    (the module list `trustedBaseModules` in `Core/Waechter/Package.lean`); the guard
-   counts the lines of those files in the build log and fails above `trustedBaseLimit` (13 468; today
-   13 468 weighted lines); tier 3
-   (`trustedHardwareModules`) is counted separately against `trustedHardwareLimit` (6 388; today 6 388). The
+   counts the lines of those files in the build log and fails above `trustedBaseLimit` (14 178; today
+   14 178 weighted lines); tier 3
+   (`trustedHardwareModules`) is counted separately against `trustedHardwareLimit` (6 498; today 6 498). The
    limits only fall; a limit rises only to the measured value when a verified finding requires trusted text
    that comment-only cuts cannot fit. For the
    closure audit theorems are leaves (`Core/Waechter/Dependencies.lean`), but their lines in a listed file
@@ -1184,8 +1212,8 @@ Trusted, in two tiers that a guard counts (§6.9); the meaning of the forms is n
 
 | Tier | What one trusts it for | Text | Size |
 |---|---|---|---|
-| 1 | every guarantee: safety, information flow, erasure, time isolation, leaks, confinement, bounds, budgets, and what a core text means | the Lean kernel; the two base machines A and B, the shared event type `Event` and the instruction set `Instr`, `Goal` (§7.1), the declaration reader `Decl` and the compositional elaboration of the forms (§8.7) — tier 1 = the modules under `core/Core/Trusted/` outside `Proofs/`, exactly the import closure of the goal minus tier 3 (the module lists `trustedBaseModules` and `trustedHardwareModules` in `core/Core/Waechter/Package.lean`); modules a later step brings into the goal wait in `core/Core/Staged/` and are trusted only once moved (the guard refuses a module under `core/Core/Trusted/` outside `Proofs/` that stands in neither or both lists, a counted module the goal does not import, and a tier-1 import of a staged module) | at most 13 468 lines without proofs (guard `trustedBaseLimit`, falling to it; today 13 468, with no proof in tier 1), the elaboration a named part of it |
-| 3 | that the hardware behaves as described | the HARDWARE rows (§2.4; the OS row with them is a premise of progress only, other environment rows of nothing): `Platform/Hardware`, the device rows and machine S of x86-64 (`Platform/S`); no CPU is verified, so these stay assumptions: for the device rows the assumption is the named one at each declaration — the real device behaves like the program of its declared device class, the catalogue program defining the class protocol (a kind named for a vendor part stands for its customary class; no vendor silicon behaviour is claimed) | counted separately (guard `trustedHardwareLimit`, today 6 388) |
+| 1 | every guarantee: safety, information flow, erasure, time isolation, leaks, confinement, bounds, budgets, and what a core text means | the Lean kernel; the two base machines A and B, the shared event type `Event` and the instruction set `Instr`, `Goal` (§7.1), the declaration reader `Decl` and the compositional elaboration of the forms (§8.7) — tier 1 = the modules under `core/Core/Trusted/` outside `Proofs/`, exactly the import closure of the goal minus tier 3 (the module lists `trustedBaseModules` and `trustedHardwareModules` in `core/Core/Waechter/Package.lean`); modules a later step brings into the goal wait in `core/Core/Staged/` and are trusted only once moved (the guard refuses a module under `core/Core/Trusted/` outside `Proofs/` that stands in neither or both lists, a counted module the goal does not import, and a tier-1 import of a staged module) | at most 14 178 lines without proofs (guard `trustedBaseLimit`, falling to it; today 14 178, with no proof in tier 1), the elaboration a named part of it |
+| 3 | that the hardware behaves as described | the HARDWARE rows (§2.4; the OS row with them is a premise of progress only, other environment rows of nothing): `Platform/Hardware`, the device rows and machine S of x86-64 (`Platform/S`); no CPU is verified, so these stay assumptions: for the device rows the assumption is the named one at each declaration — the real device behaves like the program of its declared device class, the catalogue program defining the class protocol (a kind named for a vendor part stands for its customary class; no vendor silicon behaviour is claimed) | counted separately (guard `trustedHardwareLimit`, today 6 498) |
 
 Not trusted in any tier: the parser of the full syntax into the forms, the checker, the decision procedures, the instruction
 machine, the compiler and every proof, since each is proved against the texts above. Until B6/C9 the bytes. The promise of §1 covers every effect the pinned semantics records (internal state

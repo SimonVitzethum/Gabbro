@@ -358,20 +358,16 @@ structure SHw where
   /-- No restore of an earlier state (row 27, `noRestore`, tied by `hwOkS`): only when `false`
       may a `SStep.restore` step set the whole state back to an earlier one. -/
   noRestore : Bool := true
-  /-- The clock is monotonic (row 28, `monotonicClock`; bound by `hwOkS`): without it a `clockJump`
-    step may move the wall clock. S has no clock value of its own; the step is the visible jump. -/
+  /-- The clock is monotonic (row 28; bound by `hwOkS`): without it a `clockJump` step moves the wall
+    clock (S has none of its own). -/
   monotonicClock : Bool := false
-  /-- Frequency and every row field stay (row 29, `stableHw`; bound by `hwOkS`): without it the
-    speculation and fault fields may change mid-run (a fault, a register change and buffer sampling
-    are steps then even where their own field forbids them). -/
+  /-- Frequency and every row field stay (row 29; bound by `hwOkS`); without it they may change mid-run. -/
   stableHw : Bool := false
-  /-- No partial reset (row 30, `noPartialReset`; bound by `hwOkS`): without it a `resetDev` step resets
-    one thread while the rest runs on. -/
+  /-- No partial reset (row 30; bound by `hwOkS`): without it a `resetDev` step resets one thread. -/
   noPartialReset : Bool := false
   /-- The shared memory system is partitioned for domain `d` (rows 1 and 2; bound by `hwOkS`). -/
   memPartitioned : Nat → Bool := fun _ => false
-  /-- A word written back is never torn within the word (row 11, `persistAtomic8`, tied by `hwOkS`): only when
-    `false` may `SStep.evictTorn`/`flushTorn` write part of a word from memory. -/
+  /-- A written-back word is never torn (row 11, `persistAtomic8`); without it `evictTorn`/`flushTorn` may. -/
   persistAtomic8 : Bool := false
 
 /-- The trivial S hardware choice: no crashes or faults, no store-buffer bound, unit flags. -/

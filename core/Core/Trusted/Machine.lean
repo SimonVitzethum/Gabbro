@@ -6,18 +6,11 @@ public import Core.Trusted.Ref.MachineBase
 
 namespace Gabbro.Core.Ref
 
-  /-- The state after one step. A new allocation starts with all its words zero, in memory and in their
-    durable contents, so no data of an earlier owner of the same addresses is visible through it, not
-    even after a crash; only the durable cell created again keeps its contents (`State.keeps`), and a
-    secret written into the earlier cell is then still owed its erasure. That zeroing is the step `alloc`
-    on hardware with row 31 (`zeroesFresh`); hardware without the row creates the cell by `allocFresh`,
-    whose words hold the earlier owner's contents free, labelled top where read unwritten
-    (`State.freshFree`) and still owing their erasure, as device-local allocators that do not zero do.
-    An erasure of a cell covering a word discharges every secret written there, whichever cell it was
-    written through (so the durable cell created again can erase what was written into the earlier one,
-    as in B and S), and a creation covering a word that does not keep its contents discharges the secrets
-    written there, as it zeroes the word, just as a fault writing zero to a word does. An erasure clears
-    the durable contents too. -/
+  /-- The state after one step. `alloc` zeroes a new cell's words in memory and durable contents
+    (only a recreated durable cell kept by `State.keeps` keeps its contents, and a secret there is
+    still owed its erasure); without row 31, `allocFresh` leaves the earlier owner's free contents,
+    labelled top where read unwritten. An erasure, a non-keeping creation covering a word and a
+    fault writing zero discharge every secret written there; an erasure clears durable contents too. -/
 def Step.apply (s : State) : Step → State
   | .alloc c base size label kind purpose dur layout exec shape =>
       let gen : Nat := (s.cells base).elim 0 fun cell => cell.gen + 1
