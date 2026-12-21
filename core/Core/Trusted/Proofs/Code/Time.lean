@@ -4,6 +4,7 @@ public import Core.Trusted.Code
 public import Core.Trusted.Runs.CodeTransient
 public import Core.Trusted.Proofs.Code.Faithful
 public import Core.Trusted.Goal.Legs2
+import Mathlib.Tactic.IntervalCases
 
 /-
   Time isolation of the code machine, for every program. The duration of an instruction depends only on the
