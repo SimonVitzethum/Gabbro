@@ -17,15 +17,15 @@ theorem sstep_transport_drain {img : SImage} {os : Os} {hw : SHw} {a b : SState}
     (hthr : a.threads = b.threads) (hmem : a.mem = b.mem) (hdur : a.durable = b.durable)
     (hstart : a.starts = b.starts) (hquot : a.quot = b.quot) (hflush : a.flushing = b.flushing)
     (hmapped : a.mapped = b.mapped) (hoffer : a.offer = b.offer) (hhist : a.hist = b.hist)
-    (hstopping : a.stopping = b.stopping) (hstale : a.stale.Perm b.stale)
+    (hstopping : a.stopping = b.stopping) (haliases : a.aliases.Perm b.aliases) (hstale : a.stale.Perm b.stale)
     (hk : a.threads k = some t)
     (hbuf : t.buf = p :: rest)
     : ∃ e' u, e' = transportSEvS a b (.drain k p) ∧ SStep img.code os hw b e' u ∧ equivS u ⟨fun j => if j = k then some { t with buf := rest } else a.threads j, p.apply a.mem, a.durable,
-          staleOf k p a.mem ++ a.stale, a.starts, a.quot, a.flushing, a.mapped, a.offer, a.hist, a.stopping⟩ := by
+          staleOf k p a.mem ++ a.stale, a.starts, a.quot, a.flushing, a.mapped, a.offer, a.hist, a.stopping, a.aliases⟩ := by
       refine ⟨_, _, rfl, SStep.drain (by rw [← congrFun hthr _]; exact hk) hbuf, ?_⟩
-      · refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;>
+      · refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;>
         first
-          | rfl | exact hthr.symm
+          | rfl | exact List.Perm.refl _ | exact haliases.symm | exact hthr.symm
           | exact hmem.symm | exact hdur.symm
           | exact hstart.symm | exact hquot.symm
           | exact hflush.symm | exact hmapped.symm
@@ -50,7 +50,7 @@ theorem sstep_transport_flush {img : SImage} {os : Os} {hw : SHw} {a b : SState}
     (hthr : a.threads = b.threads) (hmem : a.mem = b.mem) (hdur : a.durable = b.durable)
     (hstart : a.starts = b.starts) (hquot : a.quot = b.quot) (hflush : a.flushing = b.flushing)
     (hmapped : a.mapped = b.mapped) (hoffer : a.offer = b.offer) (hhist : a.hist = b.hist)
-    (hstopping : a.stopping = b.stopping) (hstale : a.stale.Perm b.stale)
+    (hstopping : a.stopping = b.stopping) (haliases : a.aliases.Perm b.aliases) (hstale : a.stale.Perm b.stale)
     (hk : a.threads k = some t)
     (hdone : t.done = false)
     (hblocked : t.blocked = false)
@@ -59,12 +59,12 @@ theorem sstep_transport_flush {img : SImage} {os : Os} {hw : SHw} {a b : SState}
     (hstopn : k ∉ a.stopping.map Prod.fst)
     : ∃ e' u, e' = transportSEvS a b (.flush k (t.addr o)) ∧ SStep img.code os hw b e' u ∧ equivS u ⟨fun j => if j = k then some t.next else a.threads j, a.mem, a.durable, a.stale, a.starts, a.quot,
           a.flushing ++ (List.range 8).map (fun w => (k, t.addr o / 64 * 64 + 8 * w)), a.mapped,
-          a.offer, a.hist, a.stopping⟩ := by
+          a.offer, a.hist, a.stopping, a.aliases⟩ := by
       refine ⟨_, _, rfl, SStep.flush (by rw [← congrFun hthr _]; exact hk) hdone hblocked hcode henc
         (by rwa [hstopping] at hstopn), ?_⟩
-      · refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;>
+      · refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;>
         first
-          | rfl | exact hthr.symm
+          | rfl | exact List.Perm.refl _ | exact haliases.symm | exact hthr.symm
           | exact hmem.symm | exact hdur.symm
           | exact hstart.symm | exact hquot.symm
           | exact hflush.symm | exact hmapped.symm
@@ -89,13 +89,13 @@ theorem sstep_transport_evict {img : SImage} {os : Os} {hw : SHw} {a b : SState}
     (hthr : a.threads = b.threads) (hmem : a.mem = b.mem) (hdur : a.durable = b.durable)
     (hstart : a.starts = b.starts) (hquot : a.quot = b.quot) (hflush : a.flushing = b.flushing)
     (hmapped : a.mapped = b.mapped) (hoffer : a.offer = b.offer) (hhist : a.hist = b.hist)
-    (hstopping : a.stopping = b.stopping) (hstale : a.stale.Perm b.stale)
+    (hstopping : a.stopping = b.stopping) (haliases : a.aliases.Perm b.aliases) (hstale : a.stale.Perm b.stale)
     : ∃ e' u, e' = transportSEvS a b (.evict w) ∧ SStep img.code os hw b e' u ∧ equivS u ⟨a.threads, a.mem, fun x => if w * 8 ≤ x ∧ x < w * 8 + 8 ∧ os.persistent x = true then a.mem x
-          else a.durable x, a.stale, a.starts, a.quot, a.flushing, a.mapped, a.offer, a.hist, a.stopping⟩ := by
+          else a.durable x, a.stale, a.starts, a.quot, a.flushing, a.mapped, a.offer, a.hist, a.stopping, a.aliases⟩ := by
       refine ⟨_, _, rfl, SStep.evict, ?_⟩
-      · refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;>
+      · refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;>
         first
-          | rfl | exact hthr.symm
+          | rfl | exact List.Perm.refl _ | exact haliases.symm | exact hthr.symm
           | exact hmem.symm | exact hdur.symm
           | exact hstart.symm | exact hquot.symm
           | exact hflush.symm | exact hmapped.symm
@@ -120,15 +120,15 @@ theorem sstep_transport_crash {img : SImage} {os : Os} {hw : SHw} {a b : SState}
     (hthr : a.threads = b.threads) (hmem : a.mem = b.mem) (hdur : a.durable = b.durable)
     (hstart : a.starts = b.starts) (hquot : a.quot = b.quot) (hflush : a.flushing = b.flushing)
     (hmapped : a.mapped = b.mapped) (hoffer : a.offer = b.offer) (hhist : a.hist = b.hist)
-    (hstopping : a.stopping = b.stopping) (hstale : a.stale.Perm b.stale)
+    (hstopping : a.stopping = b.stopping) (haliases : a.aliases.Perm b.aliases) (hstale : a.stale.Perm b.stale)
     (hcrashes : hw.crashes = true)
     : ∃ e' u, e' = transportSEvS a b .crash ∧ SStep img.code os hw b e' u ∧ equivS u ⟨fun j => if j = 0 then some (Thread.start (os.restartRegs (a.starts + 1)) (os.restartFlags (a.starts + 1)))
           else none, fun x => if os.persistent x then a.durable x else 0,
-          a.durable, a.stale.map (fun e => (e.1, e.2.1, e.2.2.1, [])), a.starts + 1, a.quot, [], [], [], a.hist, []⟩ := by
+          a.durable, a.stale.map (fun e => (e.1, e.2.1, e.2.2.1, [])), a.starts + 1, a.quot, [], [], [], a.hist, [], []⟩ := by
       refine ⟨_, _, rfl, SStep.crash hcrashes, ?_⟩
-      · refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;>
+      · refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;>
         first
-          | rfl | exact hthr.symm
+          | rfl | exact List.Perm.refl _ | exact haliases.symm | exact hthr.symm
           | exact hmem.symm | exact hdur.symm
           | exact hstart.symm | exact hquot.symm
           | exact hflush.symm | exact hmapped.symm
@@ -153,15 +153,15 @@ theorem sstep_transport_crashWarm {img : SImage} {os : Os} {hw : SHw} {a b : SSt
     (hthr : a.threads = b.threads) (hmem : a.mem = b.mem) (hdur : a.durable = b.durable)
     (hstart : a.starts = b.starts) (hquot : a.quot = b.quot) (hflush : a.flushing = b.flushing)
     (hmapped : a.mapped = b.mapped) (hoffer : a.offer = b.offer) (hhist : a.hist = b.hist)
-    (hstopping : a.stopping = b.stopping) (hstale : a.stale.Perm b.stale)
+    (hstopping : a.stopping = b.stopping) (haliases : a.aliases.Perm b.aliases) (hstale : a.stale.Perm b.stale)
     (hprem : (hw.crashes = true ∨ hw.stableHw = false) ∧ hw.noPartialReset = false)
     : ∃ e' u, e' = transportSEvS a b .crashWarm ∧ SStep img.code os hw b e' u ∧ equivS u ⟨fun j => if j = 0 then some (Thread.start (os.restartRegs (a.starts + 1)) (os.restartFlags (a.starts + 1)))
           else none, fun x => if os.persistent x then a.durable x else 0,
-          a.durable, a.stale.map (fun e => (e.1, e.2.1, e.2.2.1, [])), a.starts + 1, a.quot, [], a.mapped, [], a.hist, []⟩ := by
+          a.durable, a.stale.map (fun e => (e.1, e.2.1, e.2.2.1, [])), a.starts + 1, a.quot, [], a.mapped, [], a.hist, [], []⟩ := by
       refine ⟨_, _, rfl, SStep.crashWarm hprem, ?_⟩
-      · refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;>
+      · refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;>
         first
-          | rfl | exact hthr.symm
+          | rfl | exact List.Perm.refl _ | exact haliases.symm | exact hthr.symm
           | exact hmem.symm | exact hdur.symm
           | exact hstart.symm | exact hquot.symm
           | exact hflush.symm | exact hmapped.symm
@@ -186,16 +186,16 @@ theorem sstep_transport_fault {img : SImage} {os : Os} {hw : SHw} {a b : SState}
     (hthr : a.threads = b.threads) (hmem : a.mem = b.mem) (hdur : a.durable = b.durable)
     (hstart : a.starts = b.starts) (hquot : a.quot = b.quot) (hflush : a.flushing = b.flushing)
     (hmapped : a.mapped = b.mapped) (hoffer : a.offer = b.offer) (hhist : a.hist = b.hist)
-    (hstopping : a.stopping = b.stopping) (hstale : a.stale.Perm b.stale)
+    (hstopping : a.stopping = b.stopping) (haliases : a.aliases.Perm b.aliases) (hstale : a.stale.Perm b.stale)
     (hfaults : hw.faults = true ∨ hw.stableHw = false)
     (hv : v < 256)
     : ∃ e' u, e' = transportSEvS a b (.fault loc v) ∧ SStep img.code os hw b e' u ∧ equivS u ⟨a.threads, setByte a.mem loc v, if os.persistent loc then setByte a.durable loc v else a.durable,
           (none, loc / 8 * 8, read64 a.mem (loc / 8 * 8), []) :: a.stale, a.starts, a.quot, a.flushing,
-          a.mapped, a.offer, a.hist, a.stopping⟩ := by
+          a.mapped, a.offer, a.hist, a.stopping, a.aliases⟩ := by
       refine ⟨_, _, rfl, SStep.fault hfaults hv, ?_⟩
-      · refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;>
+      · refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;>
         first
-          | rfl | exact hthr.symm
+          | rfl | exact List.Perm.refl _ | exact haliases.symm | exact hthr.symm
           | exact hmem.symm | exact hdur.symm
           | exact hstart.symm | exact hquot.symm
           | exact hflush.symm | exact hmapped.symm
@@ -220,7 +220,7 @@ theorem sstep_transport_glitch {img : SImage} {os : Os} {hw : SHw} {a b : SState
     (hthr : a.threads = b.threads) (hmem : a.mem = b.mem) (hdur : a.durable = b.durable)
     (hstart : a.starts = b.starts) (hquot : a.quot = b.quot) (hflush : a.flushing = b.flushing)
     (hmapped : a.mapped = b.mapped) (hoffer : a.offer = b.offer) (hhist : a.hist = b.hist)
-    (hstopping : a.stopping = b.stopping) (hstale : a.stale.Perm b.stale)
+    (hstopping : a.stopping = b.stopping) (haliases : a.aliases.Perm b.aliases) (hstale : a.stale.Perm b.stale)
     (hgl : hw.cpuFaults = true ∨ hw.stableHw = false)
     (hv : v < 2 ^ 64)
     (hk : a.threads k = some t)
@@ -228,12 +228,12 @@ theorem sstep_transport_glitch {img : SImage} {os : Os} {hw : SHw} {a b : SState
     (hblocked : t.blocked = false)
     (hstopn : k ∉ a.stopping.map Prod.fst)
     : ∃ e' u, e' = transportSEvS a b (.glitch k r v) ∧ SStep img.code os hw b e' u ∧ equivS u ⟨fun j => if j = k then some (t.set r v) else a.threads j, a.mem, a.durable,
-        a.stale, a.starts, a.quot, a.flushing, a.mapped, a.offer, a.hist, a.stopping⟩ := by
+        a.stale, a.starts, a.quot, a.flushing, a.mapped, a.offer, a.hist, a.stopping, a.aliases⟩ := by
       refine ⟨_, _, rfl, SStep.glitch hgl hv (by rw [← congrFun hthr _]; exact hk) hdone hblocked
         (by rwa [hstopping] at hstopn), ?_⟩
-      · refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;>
+      · refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;>
         first
-          | rfl | exact hthr.symm
+          | rfl | exact List.Perm.refl _ | exact haliases.symm | exact hthr.symm
           | exact hmem.symm | exact hdur.symm
           | exact hstart.symm | exact hquot.symm
           | exact hflush.symm | exact hmapped.symm
@@ -259,7 +259,7 @@ theorem sstep_transport_spec {img : SImage} {os : Os} {hw : SHw} {a b : SState} 
     (hthr : a.threads = b.threads) (hmem : a.mem = b.mem) (hdur : a.durable = b.durable)
     (hstart : a.starts = b.starts) (hquot : a.quot = b.quot) (hflush : a.flushing = b.flushing)
     (hmapped : a.mapped = b.mapped) (hoffer : a.offer = b.offer) (hhist : a.hist = b.hist)
-    (hstopping : a.stopping = b.stopping) (hstale : a.stale.Perm b.stale)
+    (hstopping : a.stopping = b.stopping) (haliases : a.aliases.Perm b.aliases) (hstale : a.stale.Perm b.stale)
     (hk : a.threads k = some t)
     (hdone : t.done = false)
     (hblocked : t.blocked = false)
@@ -276,9 +276,9 @@ theorem sstep_transport_spec {img : SImage} {os : Os} {hw : SHw} {a b : SState} 
           | Or.inr ⟨hs1, htransp⟩ => Or.inr ⟨hs1,
               transient_transportS (hw := { hw with sampling := true, specBarrier := false, specFollowsCode := false, doit := false }) h (hmem ▸ htransp)⟩)
         (by rwa [hstopping] at hstopn), ?_⟩
-      · refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;>
+      · refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;>
         first
-          | rfl | exact hthr.symm
+          | rfl | exact List.Perm.refl _ | exact haliases.symm | exact hthr.symm
           | exact hmem.symm | exact hdur.symm
           | exact hstart.symm | exact hquot.symm
           | exact hflush.symm | exact hmapped.symm
@@ -303,15 +303,15 @@ theorem sstep_transport_outside {img : SImage} {os : Os} {hw : SHw} {a b : SStat
     (hthr : a.threads = b.threads) (hmem : a.mem = b.mem) (hdur : a.durable = b.durable)
     (hstart : a.starts = b.starts) (hquot : a.quot = b.quot) (hflush : a.flushing = b.flushing)
     (hmapped : a.mapped = b.mapped) (hoffer : a.offer = b.offer) (hhist : a.hist = b.hist)
-    (hstopping : a.stopping = b.stopping) (hstale : a.stale.Perm b.stale)
+    (hstopping : a.stopping = b.stopping) (haliases : a.aliases.Perm b.aliases) (hstale : a.stale.Perm b.stale)
     (hv : v < 256)
     : ∃ e' u, e' = transportSEvS a b (.outside party loc v) ∧ SStep img.code os hw b e' u ∧ equivS u ⟨a.threads, setByte a.mem loc v, a.durable,
         (none, loc / 8 * 8, read64 a.mem (loc / 8 * 8), []) :: a.stale, a.starts, a.quot, a.flushing,
-        a.mapped, a.offer, a.hist, a.stopping⟩ := by
+        a.mapped, a.offer, a.hist, a.stopping, a.aliases⟩ := by
       refine ⟨_, _, rfl, SStep.outside hv, ?_⟩
-      · refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;>
+      · refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;>
         first
-          | rfl | exact hthr.symm
+          | rfl | exact List.Perm.refl _ | exact haliases.symm | exact hthr.symm
           | exact hmem.symm | exact hdur.symm
           | exact hstart.symm | exact hquot.symm
           | exact hflush.symm | exact hmapped.symm
