@@ -265,7 +265,7 @@ theorem blind28WellFormed : WellFormedText (printDeclText blind28Ds) := by
       simp only [blind28Ds, blindDs, List.filterMap_append, List.filterMap_cons, List.filterMap_nil,
         DeclLine.key, Option.toList_some, List.append_nil, List.nodup_append, List.nodup_cons,
         List.nodup_nil, List.not_mem_nil, not_false_eq_true, and_true, List.mem_cons,
-        List.mem_singleton, List.disjoint_iff]
+        List.mem_singleton, List.disjoint_left]
     · intro q p r c k _ h
       rcases blind28Ds_mem h with hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh <;> cases hh
     · intro q p r h
