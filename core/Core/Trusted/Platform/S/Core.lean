@@ -331,7 +331,8 @@ structure SHw where
       across a crash (the row `bufferSamplingOff` clears it: immunity to every buffer-sampling class). -/
   sampling : Bool
   /-- Whether speculation follows the code: a transient run is redirected only at a conditional branch (the row
-      `speculationFollowsCode` selects it). -/
+      `speculationFollowsCode` selects it, together with `rsbSafe` and `bhiSafe` below: without them a
+      return-stack or branch-history redirect reaches any address). -/
   specFollowsCode : Bool
   /-- The parties outside the program that the platform confines to the windows the program opens to them (the
       row `confined` selects it per party, as in A); every other party reads and writes any byte. -/
@@ -388,6 +389,19 @@ structure SHw where
       with `DOITM` set — the control is `SSBD`/`SSBS`, not `doit` timing. Row 5 binds it `false` (`hwOkS`,
       as on A/B): the deployment duty is `SSBD` on. Default `true` = may bypass. -/
   storeBypass : Bool := true
+  /-- Return speculation cannot be sent to an arbitrary address (row 12, tied by `hwOkS`): no return-stack
+      underflow or poisoning (Retbleed, SRSO) redirects a transient run past its code's successors;
+      the deployment duty is IBRS/eIBRS plus return thunks, the SRSO mitigations and an IBPB on entry.
+      Default `false` = vulnerable. -/
+  rsbSafe : Bool := false
+  /-- Indirect branch prediction cannot be trained across threads (row 12, tied by `hwOkS`): no
+      branch-history injection or BTB training by a sibling thread redirects a transient run past its
+      code's successors; the deployment duty is the BHI mitigations. Default `false` = vulnerable. -/
+  bhiSafe : Bool := false
+  /-- A transient division never forwards a stale quotient (row 15, tied by `hwOkS`): `SState.sampleOf`'s
+      `.quot`/`.rem` sources answer only where sampling, speculation not following the code, or this
+      field `false` admits them, as `Hw.divStaleSafe` on A and B. Default `false` = vulnerable. -/
+  divStaleSafe : Bool := false
 
 /-- The trivial S hardware choice: no crashes or faults, no store-buffer bound, unit flags. -/
 def shwZero : SHw where

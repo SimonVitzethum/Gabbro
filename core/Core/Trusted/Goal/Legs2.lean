@@ -360,6 +360,7 @@ noncomputable def renumberChoice (la lb : List (Ctx × Loc × Nat × Bool)) : TC
   | .step => .step | .pass => .pass
   | .redirect pc => .redirect pc | .forward i => .forward i
   | .alloc base => .alloc base | .current a => .current a | .regSample c r => .regSample c r
+  | .divStale c r => .divStale c r
 /-- `e'` is `e` transported from bypass list `la` to `lb`. -/
 def transportCEv (la lb : List (Ctx × Loc × Nat × Bool)) (e e' : CEv) : Prop :=
   CEv.untimed e = CEv.untimed e' ∨ ∃ c pc n cell w sc sc' ds, e = .spec c pc n cell w sc ds ∧

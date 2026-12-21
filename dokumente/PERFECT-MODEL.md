@@ -439,7 +439,18 @@ names a deployment duty). Rows 4 (`bounded`), 9 (`multiCopyAtomic`) and 14 (`tim
 counterpart in `hwOkS`: row 9 always holds on x86 TSO; rows 4 and 14 hold only on A/B, because S has
 no duration or flush step for them to bind (like rows 13/21). On S, row 5's store-bypass half binds
 `SHw.storeBypass = false` — the deployment duty is `SSBD` on, not `DOITM` timing (`doit` keeps its
-timing meaning). Three attacker classes have a step on every machine and are excluded
+timing meaning). Three speculation rows name the rest of the transient envelope, each field defaulting
+to the vulnerable case: row 12 (`speculationFollowsCode`) holds only with `Hw.rsbSafe` and `Hw.bhiSafe`
+— a return-stack (Retbleed/SRSO class) or branch-history (BHI class, BTB trained by a sibling) redirect
+reaches any address past the code's successors without them, on A, B and S alike, so the deployment
+duty is IBRS/eIBRS plus return thunks, the SRSO mitigations, an IBPB on entry and the BHI
+mitigations; row 15 (`bufferSamplingOff`) holds only with `Hw.divStaleSafe` — without it a transient
+division or remainder forwards a stale quotient of an earlier division, possibly another context's
+(AMD Zen 1's class), modelled on A and B as a `divStale` choice taking a shared-register-file value
+labelled never lower than the join of the sampled, operand and control labels (on S the last quotient
+answers only under the same gate); and row 10 (`speculationBarrier`) is the switch a timing flush
+shares with a fence — a flush without a serialising fence does not stop younger µops, so flush
+serialisation is a deployment duty of the row. Three attacker classes have a step on every machine and are excluded
 only by the row that names them: host remapping, merging or aliasing of pages (kind 25's `aliasPage`
 step, beside its copy out), reading a register or setting S flags without setting a register
 (kind 24's `undRegRead`/`undFlagsRead`/`undFlagsSet` steps, beside its word and register writes),
