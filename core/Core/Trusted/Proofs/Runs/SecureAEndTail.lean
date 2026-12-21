@@ -37,6 +37,7 @@ theorem final_step_recv {u v : CSys} {e : Option CEv} (hfin : CodeFinal declIso 
       · obtain ⟨-, c, via, ev, hm, -⟩ := ho
         rw [hpend] at hm
         cases hm
+      · exact absurd ho.1 (by simp only [false_or, not_false_eq_true])
   | spec _ hout hstart hend _ _ _ =>
       have hend' := hfin _ hstart hout
       rw [hend] at hend'
