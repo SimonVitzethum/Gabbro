@@ -96,7 +96,7 @@ theorem canonicalLoaderFreeCtl_ok : LoaderOkFreeCtl canonicalLoaderFreeCtl :=
 /-- The free entry controls are admissible: values zero, labels top. -/
 theorem admissibleCtl_freeInit (code : Code) : AdmissibleCtl code (Ctl.freeInit code) := by
   intro c
-  refine ⟨rfl, fun r => ⟨rfl, rfl, rfl, rfl, rfl, rfl, ?_, ?_⟩, rfl, rfl⟩
+  refine ⟨rfl, fun r => ⟨rfl, rfl, rfl, rfl, rfl, rfl, ?_, ?_⟩, rfl⟩
   · exact Nat.two_pow_pos 64
   · exact Nat.two_pow_pos 64
 
@@ -104,7 +104,7 @@ theorem admissibleCtl_freeInit (code : Code) : AdmissibleCtl code (Ctl.freeInit 
 theorem admissibleTCtl_freeInit (code : Code) :
     Gabbro.Core.Axiomatic.AdmissibleTCtl code (Gabbro.Core.Axiomatic.TCtl.freeInit code) := by
   intro c
-  refine ⟨rfl, fun r => ⟨rfl, rfl, rfl, rfl, rfl, ?_, ?_⟩, rfl, rfl, rfl⟩
+  refine ⟨rfl, fun r => ⟨rfl, rfl, rfl, rfl, rfl, ?_, ?_⟩, rfl, rfl⟩
   · exact Nat.two_pow_pos 64
   · exact Nat.two_pow_pos 64
 
@@ -186,6 +186,6 @@ theorem freeStartBundleImg_erfuellbar (code : Code) (dom : Ctx → Domain) (dur 
 theorem restartTCtlOk_erfuellbar (code : Code) (c : Ctx) :
     ∃ t' : Gabbro.Core.Axiomatic.TCtl, Gabbro.Core.Axiomatic.RestartTCtlOk code c t' :=
   ⟨Gabbro.Core.Axiomatic.TCtl.freeInit code c,
-    Or.inl ⟨rfl, fun _ => ⟨rfl, rfl, rfl, rfl, rfl, Nat.two_pow_pos 64, Nat.two_pow_pos 64⟩, rfl, rfl, rfl⟩⟩
+    Or.inl ⟨rfl, fun _ => ⟨rfl, rfl, rfl, rfl, rfl, Nat.two_pow_pos 64, Nat.two_pow_pos 64⟩, rfl, rfl⟩⟩
 
 end Gabbro.Core.Ref

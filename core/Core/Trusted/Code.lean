@@ -31,19 +31,24 @@ def Ctl.init (code : Code) (c : Ctx) : Ctl :=
   { pc := code.entry c, reg := fun _ => 0, cap := fun _ => noCap, msg := fun _ => none, lab := fun _ => 0,
     rel := fun _ => false }
 
-/-- The entry control with unknown provenance: every register and the latch label at top
-    (`1 <<< 64`), values zero; a register overwritten at the open-control label loses it. -/
+/-- The entry control with unknown provenance: every number and handle register at the top label
+    (`1 <<< 64`), values zero. A register a program overwrites (`Ctl.set` at the open-control label,
+    which is `0` before any branch) loses the top label; one it reads first carries it into every
+    step, branch and store that uses it, so boot-code contents never pass as public data. -/
 def Ctl.freeInit (code : Code) (c : Ctx) : Ctl :=
-  { Ctl.init code c with lab := fun _ => 1 <<< 64, capLab := fun _ => 1 <<< 64, latch := (0, 0, 1 <<< 64) }
+  { Ctl.init code c with lab := fun _ => 1 <<< 64, capLab := fun _ => 1 <<< 64 }
 
-/-- The controls a loader may hand over at a start: every context at its entry, registers any word
-    `< 2 ^ 64` and handles any location `< 2 ^ 64`, all at the top label (`1 <<< 64`) with canonical
-    remaining bookkeeping (no answer taken, no open branch, latch label top): unknown provenance is
-    top, never public, and no text form hands a register over at a declared label. -/
+/-- The controls a loader may hand over at a start: every context at its entry, number registers any word
+    `< 2 ^ 64`, handle registers any handle with location `< 2 ^ 64` (generations unbounded), all at the
+    top label (`1 <<< 64`): unknown provenance is top, never public. No declarable public entry parameter:
+    no text form hands a register over at a declared label, so a public boot argument must arrive by a
+    declared answer or memory. Remaining bookkeeping canonical (no answer taken, no open branch, no release
+    value): a loader forges no release/answer authority, but a value it leaves is marked unknown-origin, and
+    reading a register before writing it branches/sends/stores at top label. -/
 def AdmissibleCtlOne (code : Code) (c : Ctx) (l : Ctl) : Prop :=
   l.pc = code.entry c ∧ (∀ r, l.lab r = 1 <<< 64 ∧ l.capLab r = 1 <<< 64 ∧
     l.msgLab r = 0 ∧ l.rel r = false ∧ l.msg r = none ∧ l.taken r = 0 ∧
-    l.reg r < 2 ^ 64 ∧ (l.cap r).loc < 2 ^ 64) ∧ l.ctl = [] ∧ l.latch.2.2 = 1 <<< 64
+    l.reg r < 2 ^ 64 ∧ (l.cap r).loc < 2 ^ 64) ∧ l.ctl = []
 
 /-- The controls a loader may hand over at a start: every context admissible (`AdmissibleCtlOne`). -/
 def AdmissibleCtl (code : Code) (ctl : Ctx → Ctl) : Prop :=
@@ -79,12 +84,6 @@ def Ctl.setRel (l : Ctl) (r : Reg) (v lb : Nat) : Ctl := { l.set r v lb with rel
 
 /-- The label of the open control: every branch not yet joined. -/
 def Ctl.ctlLab (l : Ctl) : Nat := l.ctl.foldl (fun a e => a ||| e.1) 0
-/-- The divider latch after an arithmetic instruction: a division or remainder latches its quotient,
-    remainder and result label; every other operation keeps it. -/
-def Ctl.latchAfter (l : Ctl) (o : ArithOp) (a b : Reg) : Nat × Nat × Nat :=
-  if o = .div ∨ o = .mod then
-    (l.reg a / l.reg b, l.reg a % l.reg b, joinLabel (joinLabel (l.lab a) (l.lab b)) l.ctlLab)
-  else l.latch
 
 /-- The control after a branch on `r` to `t`: the branch's label opens on the control. -/
 def Ctl.branched (l : Ctl) (r : Reg) (t : Nat) : Ctl :=
@@ -126,9 +125,11 @@ def State.lastTaken (s : State) (c : Ctx) : List Msg :=
   ((s.received.filter fun p => p.1 == c).map Prod.snd).foldr
     (fun m acc => if acc.any (fun m' => m'.qid == m.qid) then acc else m :: acc) []
 
-/-- The answer an effect cites as its authority: the newest answer to the question in register `q`
-    that `c` received, or a phantom answer (payload `2 ^ 64`, borne by no receipt) when none arrived,
-    so an effect citing a missing answer fails provenance and currency visibly. -/
+/-- The answer an effect cites as its authority: the newest answer to the question in the register
+    `q` that context `c` received, or, when the instruction names a question register (`some q`) but
+    no answer to it has arrived, a phantom answer no receipt carries (payload `2 ^ 64`, which no
+    receipt bears), so an effect citing a missing answer fails provenance and currency visibly
+    instead of passing unauthorised. -/
 def authMsg (s : State) (c : Ctx) (l : Ctl) : Option Reg → Option Msg
   | none => none
   | some q => (newestReceived s c (l.reg q)).getD ⟨l.reg q, 0, 2 ^ 64⟩
@@ -170,9 +171,8 @@ performs (`none`: no step) and the control after it.
 inductive Exec (hw : Hw) (s : State) (c : Ctx) (l : Ctl) (d : Nat) (tl : List (Ctx × Nat)) : Instr → Option Step → Ctl →
   Prop where
   | const (r : Reg) (n : Nat) : Exec hw s c l d tl (.const r n) none (l.set r n l.ctlLab).next
-  | arith (o : ArithOp) (r : Reg) (a : Reg) (b : Reg) : Exec hw s c l d tl (.arith o r a b) none
-      { (l.set r (o.eval (l.reg a) (l.reg b))
-        (joinLabel (joinLabel (l.lab a) (l.lab b)) l.ctlLab)).next with latch := l.latchAfter o a b }
+  | arith (o : ArithOp) (r : Reg) (a : Reg) (b : Reg) : Exec hw s c l d tl (.arith o r a b) none (l.set r (o.eval (l.reg
+    a) (l.reg b)) (joinLabel (joinLabel (l.lab a) (l.lab b)) l.ctlLab)).next
   | jump (t : Nat) : Exec hw s c l d tl (.jump t) none { l with pc := t }
   | branchTaken (r : Reg) (t : Nat) : l.reg r ≠ 0 → Exec hw s c l d tl (.branch r t) none (l.branched r t)
   | branchNext (r : Reg) (t : Nat) : l.reg r = 0 → Exec hw s c l d tl (.branch r t) none (l.branched r (l.pc + 1))

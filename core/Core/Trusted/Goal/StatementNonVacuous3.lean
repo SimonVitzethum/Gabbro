@@ -311,7 +311,8 @@ def CodeModel.NonVacuousTail (M : CodeModel) : Prop :=
   -- from the touch with the sampled value replaced by `0`): the secrecy leg over A (resp. B)
   -- fails at that hardware. `SecureA`/`Secure` quantify over traces, so the break is stated
   -- as their failure at the hardware of the named step, not as a split of the leg. On B the
-  -- acting and sampled controls at the step are the `CtrlFold`s of their contexts to it.
+  -- acting and sampled controls at the step are the `CtrlFold`s of their contexts to it. The
+  -- proof of these two refuters is open work of the concrete model.
   (∃ p h ℓ s t c pc n cell w sc ds c' rr o r a b, h.divStaleSafe = false ∧
     h.bufferSampling = false ∧ h.specFollowsCode = true ∧
     Reaches (M.step p h) (M.init p) s ∧ M.step p h s (some (.spec c pc n cell w sc ds)) t ∧
