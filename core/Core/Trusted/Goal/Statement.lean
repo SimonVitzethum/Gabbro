@@ -32,7 +32,8 @@ def GabbroGoal (M : CodeModel) : Prop :=
   (∀ p, M.elaborate p = Gabbro.Core.Ref.elaborateText p) ∧
   -- No row is added for a program: its selection syntax is part of the text (`declare constTime n` selects
   -- row `32 * n + 6`; no `declare os` selects generic contract `0`). Rows 7, 18, 19 always; row 3 without a
-  -- fault envelope; row 17 with a random question or guessing bound; rows 5, 10, 12, 15, 23 with a keyed
+  -- fault envelope; a `bounded` row (`32 * m + 4`) with a declared budget or hold limit; row 17 with a
+  -- random question or guessing bound; rows 5, 10, 12, 15, 23 with a keyed
   -- operation/allocation; rows 5, 12, 15 with a secret (below); row `32 * c` per outside party; rows 13, 21,
   -- 22 with a device/outside party; row 20 with a session. Then `cpuFaults = false` follows through
   -- `rowsHold`, and `faults = false` only without an envelope: an enveloped text carries it in its legs.
@@ -49,6 +50,9 @@ def GabbroGoal (M : CodeModel) : Prop :=
   (∀ p, M.accepts p → (∃ ch q side ts, (M.decl p).session ch = some (q, side, ts)) →
     20 ∈ M.rowsOf p) ∧
   (∀ p, M.accepts p → (M.decl p).faults = none → 3 ∈ M.rowsOf p) ∧
+  (∀ p, M.accepts p →
+    ((∃ c n, (M.decl p).budget c = some n) ∨ (∃ l n, (M.decl p).holdLimit l = some n)) →
+    ∃ m, 32 * m + 4 ∈ M.rowsOf p) ∧
   (∀ p, M.accepts p → (∃ q, (M.decl p).random q ≠ []) → 17 ∈ M.rowsOf p) ∧
   (∀ p, M.accepts p → (∃ q a b k, (M.decl p).guess q = some (a, b, k)) → 17 ∈ M.rowsOf p) ∧
   (∀ p, M.accepts p →

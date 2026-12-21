@@ -300,7 +300,9 @@ def rowKinds : List Nat :=
     instruction's duration by `arg` (allocation per word cleared); kind 5 timing independent of values
     (no store bypass/prediction/value-following prefetch, fixed frequency; durations depend on
     instruction, addresses, cells named and branch outcomes only, division/hash/send/take/allocation
-    timing free); kind 6: constant-time comparisons take exactly `arg`; kind 7 reliable registers/units;
+    timing free; the touch-independence clause holds only without buffer sampling — with sampling
+    the timing-cell update may depend on sampled values, and row 15 covers sampling); kind 6:
+    constant-time comparisons take exactly `arg`; kind 7 reliable registers/units;
     kind 8 never stops by itself; kind 9 multi-copy-atomic; kind 10 speculation barrier at every fence;
     kind 11 eight aligned bytes persist atomically; kind 12 speculation follows the code (transient runs
     start at their context, leave only by misprediction/jump; no phantom speculation, host mitigates
