@@ -363,15 +363,16 @@ theorem row4Pin_erfuellbar : ∃ (M : CodeModel) (p : String),
         hmem 15 (by repeat' (first | exact List.mem_cons_self | apply List.mem_cons_of_mem)),
         hos⟩, hOut, hDevF⟩⟩
   · show ([(20, 0), (19, 0), (1, 0)] : List (Nat × Nat)).Nodup
-    rw [List.nodup_cons, List.nodup_cons]
-    refine ⟨?_, ?_, by simp only [List.nodup_cons, List.nodup_nil, List.not_mem_nil,
-      not_false_eq_true, and_true]⟩
+    rw [List.nodup_cons]
+    refine ⟨?_, ?_⟩
     · simp only [List.mem_cons, List.mem_singleton]
+      rintro (hcon | hcon) <;> injection hcon with h1 _h2 <;> omega
+    · rw [List.nodup_cons]
+      refine ⟨?_, by simp only [List.nodup_nil]⟩
+      simp only [List.mem_singleton]
       intro hcon
-      rcases hcon with hcon | hcon <;> simp only [Prod.mk.injEq] at hcon <;> omega
-    · simp only [List.mem_cons, List.mem_singleton]
-      intro hcon
-      rcases hcon with hcon | hcon <;> simp only [Prod.mk.injEq] at hcon <;> omega
+      injection hcon with h1 _h2
+      omega
   · intro m hm
     rw [hrows] at hm
     simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hm
