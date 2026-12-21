@@ -90,9 +90,12 @@ theorem waitsGroup_noSendsOn (img : S.SImage) (i ch v : Nat) :
 /-- No receipt stands in the empty trace. -/
 theorem waitsGroup_noRecvsOn (img : S.SImage) (j ch v : Nat) :
     ¬ S.RecvsOn img [] j ch v := by
-  rintro ⟨k, l, s, n, args, r, ps, hi, -, -, -⟩
-  simp only [List.getElem?_nil] at hi
-  cases hi
+  rintro ⟨k, l, h⟩
+  rcases h with h | h
+  · obtain ⟨s, n, args, r, ps, hi, -, -, -⟩ := h
+    simp only [List.getElem?_nil] at hi; cases hi
+  · obtain ⟨s, t, hi, -, -, -, -⟩ := h
+    simp only [List.getElem?_nil] at hi; cases hi
 
 
 end Gabbro.Core.Goal

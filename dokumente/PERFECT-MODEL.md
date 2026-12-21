@@ -425,7 +425,11 @@ accepted text, zeroes a fresh allocation's words in memory and durable contents;
 unwritten (never for a keeping allocation, which recreates the durable cell with its kept
 contents either way). On S row 31 is the host duty `Os.zeroesMaps` (the host zeroes a fresh range
 only under that field), and `SHw.memPartitioned` likewise has no S step (as `imageIntact`, it
-names a deployment duty). Three attacker classes have a step on every machine and are excluded
+names a deployment duty). Rows 4 (`bounded`), 9 (`multiCopyAtomic`) and 14 (`timingFlush`) have no S
+counterpart in `hwOkS`: row 9 always holds on x86 TSO; rows 4 and 14 hold only on A/B, because S has
+no duration or flush step for them to bind (like rows 13/21). On S, row 5's store-bypass half binds
+`SHw.storeBypass = false` — the deployment duty is `SSBD` on, not `DOITM` timing (`doit` keeps its
+timing meaning). Three attacker classes have a step on every machine and are excluded
 only by the row that names them: host remapping, merging or aliasing of pages (kind 25's `aliasPage`
 step, beside its copy out), reading a register or setting S flags without setting a register
 (kind 24's `undRegRead`/`undFlagsRead`/`undFlagsSet` steps, beside its word and register writes),
@@ -681,8 +685,11 @@ names:
   the closedness refuter excepted — the closedness refuter shows a text whose lines all parse to forms past its
   header but whose successor check refuses it, the successor check being part of well-formedness itself, so no
   well-formed text over the elaboration is unclosed): for the A/B legs executed independence theorems in
-  `Proofs/` exhibit them, while for the structural legs (entry bound, boundedness, closedness, the device tail,
-  the text leg) the refuter conjuncts are asserted there and no executed independence theorem exists yet — that
+  `Proofs/` exhibit them, while for the structural legs (entry bound, boundedness, closedness, S
+  image closure — every present S instruction and each successor (targets, fall-through, syscall
+  return) holds an encodable word, where running past the end
+  would trap on S though a CPU decodes the following bytes — the device tail, the text leg) the
+  refuter conjuncts are asserted there and no executed independence theorem exists yet — that
   remainder is open work, like the clause kinds below,
   and `ConjunctNonEmpty` claims nothing about it beyond the asserted refuter. Two further classes have no program
 refuter: definitional conjuncts (the unconditional elaboration and site-map pinning, the start leg
@@ -1163,9 +1170,9 @@ ratchet:
    fixed before more is built on it.
 9. Trusted size: tier 1 is exactly the modules under `core/Core/Trusted/` outside `Proofs/`, minus tier 3
    (the module list `trustedBaseModules` in `Core/Waechter/Package.lean`); the guard
-   counts the lines of those files in the build log and fails above `trustedBaseLimit` (14311; today
-   14311 weighted lines); tier 3
-   (`trustedHardwareModules`) is counted separately against `trustedHardwareLimit` (6600; today 6600). The
+   counts the lines of those files in the build log and fails above `trustedBaseLimit` (14337; today
+   14337 weighted lines); tier 3
+   (`trustedHardwareModules`) is counted separately against `trustedHardwareLimit` (6760; today 6760). The
    limits only fall; a limit rises only to the measured value when a verified finding requires trusted text
    that comment-only cuts cannot fit. For the
    closure audit theorems are leaves (`Core/Waechter/Dependencies.lean`), but their lines in a listed file
@@ -1197,7 +1204,16 @@ strictly increasing instruction addresses; host calls keeping the `SysIO.keeps` 
 before the call returns zero, an outside grant or share ordered after the party's prior acts, and
 memory-reachers (bus masters) declared by the text only; x86-64 running S instructions as S defines
 them (x86-TSO, transients only as `S.Transient`/`SState.sampleOf` describes, the target `hash`/`mac`
-rows as `SHw` says); declared devices acting as catalogue programs of their kind, confined to their
+rows as `SHw` says; the bits an instruction leaves undefined are free per occurrence, signed-less is
+`sf ≠ ov` derived, `rflags` carries its fixed bits 1 and 9 in ring 3, a non-canonical or unmapped
+access traps (`#GP`/`#PF`, with transient accesses over-approximated), a host read outside mapped
+memory that its mapped ranges do not cover answers `-EFAULT` or a short count over the covered
+prefix, never bytes from unmapped memory (and no fill stores outside mapped ranges), a host
+answer's stores drain word by word, a signal may end a blocking call with `-EINTR` unless the
+declared contract sets `signals = false` (an option of a declared contract only; no catalogue
+contract excludes signals), and `mac` runs transiently
+like any instruction — the `mac` row begins with `lfence`); declared devices acting as catalogue
+programs of their kind, confined to their
 windows where `confined` names them, reaching memory only through selected rows; durable backing
 free at the start (prior, foreign or loader contents, no zero promise — the first allocation
 zeroes, the recovery invariant holds of all contents, only the program changes it between starts,
@@ -1228,8 +1244,8 @@ Trusted, in two tiers that a guard counts (§6.9); the meaning of the forms is n
 
 | Tier | What one trusts it for | Text | Size |
 |---|---|---|---|
-| 1 | every guarantee: safety, information flow, erasure, time isolation, leaks, confinement, bounds, budgets, and what a core text means | the Lean kernel; the two base machines A and B, the shared event type `Event` and the instruction set `Instr`, `Goal` (§7.1), the declaration reader `Decl` and the compositional elaboration of the forms (§8.7) — tier 1 = the modules under `core/Core/Trusted/` outside `Proofs/`, exactly the import closure of the goal minus tier 3 (the module lists `trustedBaseModules` and `trustedHardwareModules` in `core/Core/Waechter/Package.lean`); modules a later step brings into the goal wait in `core/Core/Staged/` and are trusted only once moved (the guard refuses a module under `core/Core/Trusted/` outside `Proofs/` that stands in neither or both lists, a counted module the goal does not import, and a tier-1 import of a staged module) | at most 14311 lines without proofs (guard `trustedBaseLimit`, falling to it; today 14311, with no proof in tier 1), the elaboration a named part of it |
-| 3 | that the hardware behaves as described | the HARDWARE rows (§2.4; the OS row with them is a premise of progress only, other environment rows of nothing): `Platform/Hardware`, the device rows and machine S of x86-64 (`Platform/S`); no CPU is verified, so these stay assumptions: for the device rows the assumption is the named one at each declaration — the real device behaves like the program of its declared device class, the catalogue program defining the class protocol (a kind named for a vendor part stands for its customary class; no vendor silicon behaviour is claimed) | counted separately (guard `trustedHardwareLimit`, today 6600) |
+| 1 | every guarantee: safety, information flow, erasure, time isolation, leaks, confinement, bounds, budgets, and what a core text means | the Lean kernel; the two base machines A and B, the shared event type `Event` and the instruction set `Instr`, `Goal` (§7.1), the declaration reader `Decl` and the compositional elaboration of the forms (§8.7) — tier 1 = the modules under `core/Core/Trusted/` outside `Proofs/`, exactly the import closure of the goal minus tier 3 (the module lists `trustedBaseModules` and `trustedHardwareModules` in `core/Core/Waechter/Package.lean`); modules a later step brings into the goal wait in `core/Core/Staged/` and are trusted only once moved (the guard refuses a module under `core/Core/Trusted/` outside `Proofs/` that stands in neither or both lists, a counted module the goal does not import, and a tier-1 import of a staged module) | at most 14337 lines without proofs (guard `trustedBaseLimit`, falling to it; today 14337, with no proof in tier 1), the elaboration a named part of it |
+| 3 | that the hardware behaves as described | the HARDWARE rows (§2.4; the OS row with them is a premise of progress only, other environment rows of nothing): `Platform/Hardware`, the device rows and machine S of x86-64 (`Platform/S`); no CPU is verified, so these stay assumptions: for the device rows the assumption is the named one at each declaration — the real device behaves like the program of its declared device class, the catalogue program defining the class protocol (a kind named for a vendor part stands for its customary class; no vendor silicon behaviour is claimed) | counted separately (guard `trustedHardwareLimit`, today 6760) |
 
 Not trusted in any tier: the parser of the full syntax into the forms, the checker, the decision procedures, the instruction
 machine, the compiler and every proof, since each is proved against the texts above. Until B6/C9 the bytes. The promise of §1 covers every effect the pinned semantics records (internal state

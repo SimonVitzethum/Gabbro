@@ -154,8 +154,9 @@ public meta def trustedPureModules : List Name := trustedBaseModules ++ trustedH
     that replace the inline pin bundles, then raised to the measured value for the R10C
     findings (register reads, alias steps and control-flow traces on A and B), then to the
     measured value for the R12B findings (the word-setting and reconvergence sets, the drain
-    gate, the NoLeak ordering clause and the allocFresh clauses on B). -/
-public meta def trustedBaseLimit : Nat := 14311
+    gate, the NoLeak ordering clause and the allocFresh clauses on B), then to the measured
+    value for the R13S findings (the S image-closure conjunct with its NonVacuous refuters). -/
+public meta def trustedBaseLimit : Nat := 14337
 
 /-- The size limit of tier 3 (the hardware rows), in the same weighted lines as `trustedBaseLimit` and
     under the same width rule. The limit only falls; it rises only to the measured value under the
@@ -163,8 +164,11 @@ public meta def trustedBaseLimit : Nat := 14311
     6 388 to the measured value for the FZB findings (rows 24-31 fields and steps on S) after
     comment-only cuts, by three for the fault gate in `SGoal`'s composition conjunct, and to the
     measured value for the R10C findings (register and flag reads and settings, alias steps and
-    control-flow traces on S). -/
-public meta def trustedHardwareLimit : Nat := 6600
+    control-flow traces on S), then to the measured value for the R13S findings (the S trap,
+    signal and word-wise store steps with their fields), then to the measured value for the
+    R13S round-2 findings (the stale-store gate, closed successors, per-byte coverage with
+    short-count and fill answers, and the signal as an outside answer). -/
+public meta def trustedHardwareLimit : Nat := 6760
 
 /-- The module of the goal statement: every guarantee is read from its import closure. -/
 public meta def goalModule : Name := `Core.Trusted.Goal.Statement

@@ -41,11 +41,17 @@ def inputs (low : Bool) (ℓ : Nat) (tr : STrace) : List (Nat × Nat × List Pen
     | some (_, SEv.call _ n args r ps) => match img.io.input n args with
       | some q => if decide (img.decl.qlabel q &&& ℓ = img.decl.qlabel q) = low then some (q, r, ps) else none
       | none => none
+    | some (s, SEv.intr k) => match s.threads k with
+      | some t => match img.io.input (t.reg .rax) t.args with
+        | some q => if decide (img.decl.qlabel q &&& ℓ = img.decl.qlabel q) = low then
+            some (q, wordMod - 4, []) else none
+        | none => none
+      | none => none
     | _ => none
 
-/-- The steps of the environment of a run that the observer at `ℓ` may know (`low`) or not: the writes of the
-    parties outside the image within `ℓ` (`low`) or not, and, as known, every crash, fault, glitch, transient
-    run (of its thread, its script blanked), sample source (its value blanked), eviction and flush completion. -/
+/-- The environment steps of a run the observer at `ℓ` may know (`low`) or not: the writes of the parties
+    outside the image within `ℓ` (`low`) or not, and, as known, every crash, fault, glitch, transient run (of
+    its thread, script blanked), sample source (value blanked), eviction, flush completion and signal (`intr`). -/
 def envIn (low : Bool) (ℓ : Nat) (tr : STrace) : List (Nat × SEv) :=
   (List.range tr.length).filterMap fun i => match tr[i]? with
     | some (_, SEv.outside to a v) =>
@@ -64,6 +70,7 @@ def envIn (low : Bool) (ℓ : Nat) (tr : STrace) : List (Nat × SEv) :=
     | some (_, SEv.evictTorn w mask) => if low then some (i, .evictTorn w mask) else none
     | some (_, SEv.flushTorn k a mask) => if low then some (i, .flushTorn k a mask) else none
     | some (_, SEv.offer k n) => if low then some (i, .offer k n) else none
+    | some (_, SEv.intr k) => if low then some (i, .intr k) else none
     | _ => none
 
 /-- The step shows only microarchitectural observations: a transient run or a sample of a party sharing the core. -/
@@ -248,6 +255,17 @@ def observations (hw : SHw) (ℓ : Nat) (tr : STrace) : List SObs :=
         | some t, some ins => (ins.micro t s.mem).map (SObs.ofMicro time)
         | _, _ => []
       | some (_, SEv.flush _ a) => [.touch a time]
+      | some (s, SEv.intr k) => (s.threads k).elim [] fun t =>
+          [.call (t.reg .rax) (((List.range t.args.length).filterMap fun j =>
+              if img.io.blind = true ∧ img.io.payloadArg (t.reg .rax) = some j then some 0
+              else t.args[j]?) ++
+            (if (img.io.input (t.reg .rax) t.args).isSome = true ∧ img.io.blind = false
+              then [wordMod - 4] else []) ++
+            (if img.io.blind = true then [] else
+              [t.reg .rcx, t.reg .rbx, t.reg .rsp, t.reg .rbp, t.reg .r11, t.reg .r12,
+                t.reg .r13, t.reg .r14, t.reg .r15, hw.rflags t.flags, if t.flags.zf then 1 else 0,
+                if t.flags.cf then 1 else 0, if t.flags.sf != t.flags.ov then 1 else 0]))
+            time]
       | some (_, SEv.spec _ _ obs) => obs.map (SObs.ofMicro time)
       | some (_, SEv.sampled _ v) => [.sampledVal v time]
       | some (_, SEv.undRegRead _ _ v) => [.sampledVal v time]
@@ -261,7 +279,7 @@ def observations (hw : SHw) (ℓ : Nat) (tr : STrace) : List SObs :=
           (if img.io.blind = true then [] else
             (s.threads k).elim [] fun t => [t.reg .rcx, t.reg .rbx, t.reg .rsp, t.reg .rbp, t.reg .r11, t.reg .r12,
               t.reg .r13, t.reg .r14, t.reg .r15, hw.rflags t.flags, if t.flags.zf then 1 else 0,
-              if t.flags.cf then 1 else 0, if t.flags.lt then 1 else 0]))
+              if t.flags.cf then 1 else 0, if t.flags.sf != t.flags.ov then 1 else 0]))
           time ::
           ((img.io.reads n args).toList.flatMap fun r => (List.range r.2).map fun o => .touch (r.1 + o) time) ++
           ((img.io.reads n args).toList.flatMap fun r => (List.range r.2).map fun o =>

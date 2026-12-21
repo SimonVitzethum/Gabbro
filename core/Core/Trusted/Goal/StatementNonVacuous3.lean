@@ -233,6 +233,28 @@ def CodeModel.NonVacuousTail (M : CodeModel) : Prop :=
   (∃ (p : String) (os : S.Os) (hw : S.SHw) (tr : S.STrace) (i : Nat) (st : S.SState),
     hw.noPartialReset = false ∧ (hw.crashes = true ∨ hw.stableHw = false) ∧
     S.Runs (M.simage p) os hw tr ∧ tr[i]? = some (st, S.SEv.crashWarm) ∧
-    ¬ S.Portable (M.simage p) os hw)
+    ¬ S.Portable (M.simage p) os hw) ∧
+  -- S memory trap (`SStep.memTrap`, the `#GP`/`#PF` image): an access to a non-canonical or
+  -- unmapped address traps and breaks `MemSafe` (which forbids every trap). The trap step is the
+  -- breaking step itself; no later step is needed.
+  (∃ (p : String) (os : S.Os) (hw : S.SHw) (tr : S.STrace) (i k : Nat) (st : S.SState)
+    (t : S.Thread) (o : S.Mem) (d : S.GReg),
+    S.Runs (M.simage p) os hw tr ∧ tr[i]? = some (st, S.SEv.trap k) ∧ st.threads k = some t ∧
+    (M.simage p).code t.rip = some (.load d o) ∧ S.badAddr st (t.addr o) ∧
+    ¬ S.MemSafe tr (M.simage p)) ∧
+  -- A signal ending a blocking call (`SStep.intr`): occurrence only — the `-EINTR` answer is a
+  -- legitimate answer a leg treats like any other (`STrace.input`), it breaks no leg.
+  (∃ (p : String) (os : S.Os) (hw : S.SHw) (tr : S.STrace) (i k : Nat) (st : S.SState),
+    os.signals = true ∧ S.Runs (M.simage p) os hw tr ∧ tr[i]? = some (st, S.SEv.intr k)) ∧
+  -- `-EFAULT`: a call whose read range lies outside every mapped range is answered `-EFAULT`
+  -- without stores (`OsOk.faultAnswer`), never with bytes from unmapped memory. Occurrence only.
+  (∃ (p : String) (os : S.Os) (hw : S.SHw) (tr : S.STrace) (i k n a len : Nat) (st : S.SState)
+    (args : List Nat),
+    S.Runs (M.simage p) os hw tr ∧
+    tr[i]? = some (st, S.SEv.call k n args (2 ^ 64 - 14) []) ∧
+    (M.simage p).io.reads n args = some (a, len) ∧ S.covered st.mapped a len = false) ∧
+  -- S image closure is not vacuous: a code table whose fall-through successor runs past its end
+  -- (`S.codeClosed` fails), which `udTrap` then traps. Support only: no leg is claimed broken.
+  (∃ p, ¬ M.accepts p ∧ ¬ S.codeClosed (M.simage p).code)
 
 end Gabbro.Core.Goal
