@@ -290,6 +290,29 @@ theorem apply_drainDev_coreEquiv {s s' : State} (h : coreEquivState s s') {l : L
   · show s.devPending.filter (fun p => p.2.2.loc ≠ l) = s'.devPending.filter (fun p => p.2.2.loc ≠ l)
     rw [hdevPending]
 
+/-- A landed drain applied to equivalent states: the landed word, bypass and dirty entries are
+    read off the same step, and the queue loses the drained location in both. -/
+theorem apply_drainDevTo_coreEquiv {s s' : State} (h : coreEquivState s s') {c : Ctx} {via : Cap}
+    {ev : Event} {v : Nat} :
+    coreEquivState ((Step.drainDevTo c via ev v).apply s) ((Step.drainDevTo c via ev v).apply s') := by
+  obtain ⟨hcells, hword, hdurable, hheld, hdom, hstartDom, hended, hstarted, helapsed, harchElapsed, hlocks,
+    hlockRank, hacquiredAt, hacquiredDom, hnextTicket, hserving, hticket, hdurRegion, hcreator,
+    hspawner, hreceived, hprompted, hasked, haskedBy, hmarked, hevents, hnonces,
+    hkeysUsed, hkeysOnce, hwritten, hdirty, hsecret, hbypass, hsince, hrevoked, hshared, hforced, hshapeLab, hdevPending, hdevCache, hfreshFree, hcapCtxs, haliases⟩ := h
+  refine ⟨hcells, ?_, hdurable, hheld, hdom, hstartDom, hended, hstarted, helapsed, harchElapsed, hlocks, hlockRank, hacquiredAt, hacquiredDom, hnextTicket, hserving, hticket, hdurRegion, hcreator, hspawner, hreceived, hprompted, hasked, haskedBy, hmarked, ?_, hnonces, hkeysUsed, hkeysOnce, hwritten, ?_, hsecret, ?_, hsince, hrevoked, hshared, hforced, hshapeLab, ?_, hdevCache, (by simp only [Step.apply, hfreshFree]), hcapCtxs, haliases⟩
+  · show upd s.word ev.loc v = upd s'.word ev.loc v
+    rw [hword]
+  · simp only [Step.apply, List.map_append, List.map_cons, List.map_nil]
+    exact List.Perm.append hevents (List.Perm.refl _)
+  · exact List.Perm.cons _ hdirty
+  · show ((c, ev.loc, s.word ev.loc, false) :: s.bypass).Perm
+      ((c, ev.loc, s'.word ev.loc, false) :: s'.bypass)
+    rw [hword]
+    exact List.Perm.cons _ hbypass
+  · show s.devPending.filter (fun p => p.2.2.loc ≠ ev.loc) =
+      s'.devPending.filter (fun p => p.2.2.loc ≠ ev.loc)
+    rw [hdevPending]
+
 /-- A flush of the device translation cache applied to equivalent states: both caches lose the
     flushed entry. -/
 theorem apply_flushDev_coreEquiv {s s' : State} (h : coreEquivState s s') {c : Ctx} {loc gen : Nat} :
