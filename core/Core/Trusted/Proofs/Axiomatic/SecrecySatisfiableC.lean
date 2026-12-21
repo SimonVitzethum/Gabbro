@@ -304,7 +304,7 @@ theorem executionOf_erfuellbar :
     exact (enone i _ hi).elim
   · intro i l hi
     exact (enone i _ hi).elim
-  · intro i l hi
+  · intro i c d hi
     exact (enone i _ hi).elim
   · intro i d hi
     exact (enone i _ hi).elim
