@@ -1,7 +1,7 @@
 module
 
 public import Core.Trusted.Proofs.Ideal.TransportStep
-public import Core.Trusted.Proofs.Ideal.TransportStepB
+public import Core.Trusted.Proofs.Ideal.TransportStep.TransportStepB
 public import Core.Trusted.Proofs.AB.Run.Spec
 
 /- Transport of machine A steps between core-equivalent states, continued: charging, outside

@@ -1,6 +1,6 @@
 module
 
-public import Core.Trusted.Proofs.Ideal.TransportStep2
+public import Core.Trusted.Proofs.Ideal.TransportStep.TransportStep2
 
 @[expose] public section
 

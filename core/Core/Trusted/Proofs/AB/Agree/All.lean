@@ -6,7 +6,7 @@ public import Core.Trusted.Proofs.AB.Agree.Step.StepHb2
 public import Core.Trusted.Proofs.AB.TemporalCrypto
 public import Core.Trusted.Proofs.AB.Agree.Labels
 public import Core.Trusted.Proofs.AB.Agree.Memory.MemoryWithin
-public import Core.Trusted.Proofs.AB.Run.TheoremMain
+public import Core.Trusted.Proofs.AB.Run.Theorem.TheoremMain
 
 /-
   A and B agree leg by leg: the reading of every run of A that keeps A's guarantees, its declared releases,
