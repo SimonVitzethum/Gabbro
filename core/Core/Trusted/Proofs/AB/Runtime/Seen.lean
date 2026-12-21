@@ -126,7 +126,7 @@ theorem survives_of_in (hpre : ∀ i, i < evs.length → R[i]? = evs[i]?)
       · exact Or.inr (Or.inr (Or.inr (Or.inl (faults_of_in hpre (by omega) hf))))
     · have hx : (Execution.ofList R dom dR).event w = evs[w]? := hpre w (by omega)
       cases he : evs[w]? with
-      | none => simp only [undWritesIn, he] at hu
+      | none => simp only [undWritesIn, he, Bool.false_eq_true] at hu
       | some e =>
         rw [he] at hx
         cases e with
@@ -134,7 +134,7 @@ theorem survives_of_in (hpre : ∀ i, i < evs.length → R[i]? = evs[i]?)
           refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨l', v, hx, ?_⟩))))))
           simp only [undWritesIn, he] at hu
           exact decide_eq_true_iff.mp hu
-        | _ => simp only [undWritesIn, he] at hu
+        | _ => simp only [undWritesIn, he, Bool.false_eq_true] at hu
   · have hcr : isCrash evs[k]? = true := by
       rcases hkE with hkE | hkE
       · simp only [hkE, isCrash]
