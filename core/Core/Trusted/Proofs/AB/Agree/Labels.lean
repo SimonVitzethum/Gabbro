@@ -46,24 +46,24 @@ theorem cellLabel_read {dom : Ctx → Domain} {run : Run} {τ : Nat} (hτ : τ �
     · subst hna
       rcases hev with hev | ⟨cv, hev⟩ <;>
         rcases hcr with ⟨c₁, d₁, y₁, shp₁, ha⟩ | ⟨c₁, d₁, y₁, shp₁, cv₁, ha⟩
-      · have hn : (readX dom dR run).event n =
+      · have hn : (readX dom dR run).event a =
             some (.alloc c' via.loc cell.size via.gen o cell.label k p du cell.layout shp) := by
-          show (readRun (State.empty dom dR) [] run)[n]? = _
+          show (readRun (State.empty dom dR) [] run)[a]? = _
           rw [hgen]; exact hev
         rw [hn] at ha; cases ha; rfl
-      · have hn : (readX dom dR run).event n =
+      · have hn : (readX dom dR run).event a =
             some (.alloc c' via.loc cell.size via.gen o cell.label k p du cell.layout shp) := by
-          show (readRun (State.empty dom dR) [] run)[n]? = _
+          show (readRun (State.empty dom dR) [] run)[a]? = _
           rw [hgen]; exact hev
         rw [hn] at ha; cases ha
-      · have hn : (readX dom dR run).event n =
+      · have hn : (readX dom dR run).event a =
             some (.allocFresh c' via.loc cell.size via.gen o cell.label k p du cell.layout shp cv) := by
-          show (readRun (State.empty dom dR) [] run)[n]? = _
+          show (readRun (State.empty dom dR) [] run)[a]? = _
           rw [hgen]; exact hev
         rw [hn] at ha; cases ha
-      · have hn : (readX dom dR run).event n =
+      · have hn : (readX dom dR run).event a =
             some (.allocFresh c' via.loc cell.size via.gen o cell.label k p du cell.layout shp cv) := by
-          show (readRun (State.empty dom dR) [] run)[n]? = _
+          show (readRun (State.empty dom dR) [] run)[a]? = _
           rw [hgen]; exact hev
         rw [hn] at ha; cases ha; rfl
     · exfalso
