@@ -95,7 +95,7 @@ structure Event where
     instruction, let a load take entry `i` of words held before an update (A `State.bypass`, B
     `Execution.bypassAt`, newest first), send the run to an address, feed a load from entry `i` of the
     run's own stores, sample a register of another context from the shared register file,
-    let a division or remainder take a stale quotient from the shared register file (`divStale`),
+    let a division or remainder take a stale quotient from the register file or any value at the top label (`divStale`),
     pass a lock held by another or an unended join as if succeeded, or let an allocation
     hand over a cell at any base (transient allocator returns its free-list head). A script of these names
     every choice and no value. -/
