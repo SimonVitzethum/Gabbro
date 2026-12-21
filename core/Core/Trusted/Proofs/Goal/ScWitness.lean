@@ -138,7 +138,8 @@ theorem scThreadIsC : scBadX.ThreadIsC Ev.untimed 0 [scR2u, scR1u] := by
   refine ⟨[2, 3], List.pairwise_cons.mpr
     ⟨fun a ha => by simp only [List.mem_singleton] at ha; omega,
       List.pairwise_cons.mpr ⟨fun a ha => absurd ha List.not_mem_nil,
-        List.Pairwise.nil⟩⟩, ?_, by simp only [List.map_cons, List.map_nil, hev2, hev3, Option.map_some, scR2_untimed,
+        List.Pairwise.nil⟩⟩, ?_, by simp only [List.map_cons, List.map_nil, hev2, hev3,
+        Option.map_some, scR2_untimed,
         scR1_untimed]⟩
   intro i
   by_cases hi : i < 4
