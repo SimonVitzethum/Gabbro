@@ -252,6 +252,7 @@ public import Core.Trusted.Proofs.Goal.DmaSatisfiable
 public import Core.Trusted.Proofs.Goal.DmaSatisfiable2
 public import Core.Trusted.Proofs.Goal.DmaSatisfiable3
 public import Core.Trusted.Proofs.Goal.OccurrenceSatisfiable
+public import Core.Trusted.Proofs.Goal.PinText
 public import Core.Trusted.Runs.OnS
 public import Core.Trusted.Goal.Legs
 public import Core.Trusted.Goal.Legs2

@@ -3,6 +3,7 @@ module
 public import Core.Trusted.Goal.StatementNonVacuous
 public import Core.Trusted.Proofs.Decl.PrintDeclText
 public import Core.Trusted.Proofs.Goal.Lengths
+public import Core.Trusted.Proofs.Goal.PinText
 
 @[expose] public section
 
