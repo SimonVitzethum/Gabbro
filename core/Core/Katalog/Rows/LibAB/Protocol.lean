@@ -21,18 +21,20 @@ namespace Gabbro.Core.LibAB
 
 open Gabbro.Core.Ref
 
-/-- After the instruction the control may stand at the following address: every instruction but a jump. A
-    `stop` counts too: it hands over the cleared control (`Ctl.cleared`), whose address is the next one. -/
+/-- After the instruction the next one at the following address may run. -/
 def Instr.fallsThrough : Instr → Bool
   | .jump _ => false
+  | .stop => false
   | _ => true
 
 /-- The control after an instruction is the next address (and the instruction falls through), its target,
-    or the same address. -/
+    the same address, or the step ends the context (a stop: its cleared control runs no more). -/
 theorem exec_pc {hw : Hw} {s : State} {c : Ctx} {l : Ctl} {d : Nat} {i : Instr} {r : Option Step} {l' : Ctl}
     (h : Exec hw s c l d tl i r l') :
-    (l'.pc = l.pc + 1 ∧ Instr.fallsThrough i = true) ∨ Instr.target i = some l'.pc ∨ l'.pc = l.pc := by
-  cases h <;> first | exact Or.inl ⟨rfl, rfl⟩ | exact Or.inr (Or.inl rfl) | exact Or.inr (Or.inr rfl)
+    (l'.pc = l.pc + 1 ∧ Instr.fallsThrough i = true) ∨ Instr.target i = some l'.pc ∨ l'.pc = l.pc ∨
+      ∃ lb, r = some (.endCtx c lb) := by
+  cases h <;> first | exact Or.inl ⟨rfl, rfl⟩ | exact Or.inr (Or.inl rfl) | exact Or.inr (Or.inr (Or.inl rfl)) |
+    exact Or.inr (Or.inr (Or.inr ⟨_, rfl⟩))
 
 /-- Control enters the addresses `lo … hi` of `is` from outside only from the addresses `bs`: no instruction
     outside the block other than those at `bs` jumps or branches into it, and the one before `lo` falls
@@ -52,12 +54,13 @@ theorem shift_fallsThrough (o : Nat) (i : Instr) : Instr.fallsThrough (Instr.shi
   cases i <;> rfl
 
 /-- A step of a context in the device code `is`, placed at address `o` of `code`, that moves control from
-    outside the block `lo … hi` into it starts at one of the addresses `bs`. -/
+    outside the block `lo … hi` into it and does not end the context starts at one of the addresses `bs`. -/
 theorem enters_only_from {is : List Instr} {lo hi : Nat} {bs : List Nat} (hc : entersOnlyFrom is lo hi bs = true)
     {code : Code} {o : Nat} (hcode : ∀ a, code.instr (a + o) = (is[a]?).map (Instr.shift o))
     {hw : Hw} {s : State} {c : Ctx} {l : Ctl} {d : Nat} {i : Instr} {r : Option Step} {l' : Ctl}
     (hpc : o ≤ l.pc) (hins : code.instr l.pc = some i) (hx : Exec hw s c l d tl i r l')
-    (hout : ¬ (lo + o ≤ l.pc ∧ l.pc ≤ hi + o)) (hin : lo + o ≤ l'.pc ∧ l'.pc ≤ hi + o) :
+    (hend : ∀ lb, r ≠ some (.endCtx c lb)) (hout : ¬ (lo + o ≤ l.pc ∧ l.pc ≤ hi + o))
+    (hin : lo + o ≤ l'.pc ∧ l'.pc ≤ hi + o) :
     ∃ b, b ∈ bs ∧ l.pc = b + o := by
   obtain ⟨a, ha⟩ : ∃ a, l.pc = a + o := ⟨l.pc - o, by omega⟩
   rw [ha] at hins hout ⊢
@@ -81,7 +84,7 @@ theorem enters_only_from {is : List Instr} {lo hi : Nat} {bs : List Nat} (hc : e
       exfalso
       rw [hab, Bool.false_or, Bool.and_eq_true] at hk
       obtain ⟨htg, hft⟩ := hk
-      rcases exec_pc hx with ⟨hp, hf⟩ | ht | hp
+      rcases exec_pc hx with ⟨hp, hf⟩ | ht | hp | ⟨lb, hr⟩
       · rw [hi0, shift_fallsThrough] at hf
         rw [hf, Bool.not_true, Bool.or_false, Bool.not_eq_true', decide_eq_false_iff_not] at hft
         rw [hp, ha] at hin
@@ -99,6 +102,7 @@ theorem enters_only_from {is : List Instr} {lo hi : Nat} {bs : List Nat} (hc : e
           cases htg
       · rw [hp, ha] at hin
         exact hout hin
+      · exact hend lb hr
 
 /-- Two instructions are of the same kind (the same constructor). -/
 def sameKind (j i : Instr) : Bool := i.ctorIdx == j.ctorIdx
