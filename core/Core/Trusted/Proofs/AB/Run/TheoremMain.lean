@@ -178,23 +178,23 @@ theorem readX_executionOf {code : Code} {decl : Decl} {hw : Hw} {dom : Ctx → D
         exact fun b n hd => hdr b n ((empty_after_durRegion _ _ _ (fun snap hmem => not_mem_restore_of_cryptoHygienic hg.cryptoHygienic snap (List.mem_of_mem_take hmem))).trans hd)
       | grant c' d cap a shp =>
         rw [hr] at ho hctx hep
-        obtain ⟨_, ⟨hheld, _⟩, ha, hshp⟩ := ho
+        obtain ⟨_, hnodev, ⟨hheld, _⟩, ha, hshp⟩ := ho
         subst ha
         have hcc : c' = c := hctx
         subst hcc
         obtain ⟨g, hg', hgive, hnone⟩ := held_inv dom _ dom (not_mem_restore_of_cryptoHygienic hg.cryptoHygienic) p.1 (Nat.le_of_lt hpl) c' cap hheld
           (outside_not_ended hR hc p.1 (Nat.le_of_lt hpl))
-        exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨d, _, shp, hep, hshp,
+        exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨d, _, shp, hep, hnodev, hshp,
           holds_of_given hR.sw (Nat.le_refl _) hpe (Or.inl hpc) (fun l _ h1 h2 _ => absurd h2 (by omega))
             hg' hgive hnone, (hconf _ _ _ _ _ _ (hep ▸ hpe)).2⟩)))))
       | share c' d cap shp =>
         rw [hr] at ho hctx hep
-        obtain ⟨_, ⟨hheld, _⟩, hshp⟩ := ho
+        obtain ⟨_, hnodev, ⟨hheld, _⟩, hshp⟩ := ho
         have hcc : c' = c := hctx
         subst hcc
         obtain ⟨g, hg', hgive, hnone⟩ := held_inv dom _ dom (not_mem_restore_of_cryptoHygienic hg.cryptoHygienic) p.1 (Nat.le_of_lt hpl) c' cap hheld
           (outside_not_ended hR hc p.1 (Nat.le_of_lt hpl))
-        exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨d, _, shp, hep, hshp,
+        exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨d, _, shp, hep, hnodev, hshp,
           holds_of_given hR.sw (Nat.le_refl _) hpe (Or.inl hpc) (fun l _ h1 h2 _ => absurd h2 (by omega))
             hg' hgive hnone, (hsh _ _ _ _ _ (hep ▸ hpe)).2⟩))))))
       | writeBack l =>

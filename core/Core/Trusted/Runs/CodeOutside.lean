@@ -24,7 +24,8 @@ namespace Gabbro.Core.Ref
     slot start, free at layout holes, beside the cell, and through a stale cached translation once the
     cell ended/was reallocated, as in B. Rows 24–26: an undeclared party reads/writes any word, copies a
     word out, or observes a word physically, only without the row; a restore is a `CStep` step, not an
-    outside step here. -/
+    outside step here. An outside grant/share never names a declared device as recipient: a device
+    program picks its handles by position, so an outside-held handle would shift every pick. -/
 def OutsideStep (decl : Decl) (hw : Hw) (conf : Ctx → Bool) (faults crashes : Bool) (s : State) : Step → Prop
   | .recv c m => s.started c = true ∧ m.label = decl.qlabel m.qid ∧ m.payload < 2 ^ 64 ∧
       (decl.random m.qid ≠ [] → hw.freshRandom = true →
@@ -93,9 +94,9 @@ def OutsideStep (decl : Decl) (hw : Hw) (conf : Ctx → Bool) (faults crashes : 
       (∀ b cell, s.cells b = some cell → cell.state ≠ .freed → b + cell.size ≤ base ∨ base + size ≤ b) ∧
       (∀ cell, s.cells base = some cell → cell.state = .freed) ∧
       layout = rawLayout size ∧ base % hw.pageWords = 0 ∧ size % hw.pageWords = 0 ∧ base + size ≤ 2 ^ 64
-  | .grant c d cap a shp => decl.outside c = true ∧ Usable s c cap ∧ a = none ∧
-      shp = decl.clearance c
-  | .share c d cap shp => decl.outside c = true ∧ Usable s c cap ∧
+  | .grant c d cap a shp => decl.outside c = true ∧ decl.device d = false ∧ Usable s c cap ∧
+      a = none ∧ shp = decl.clearance c
+  | .share c d cap shp => decl.outside c = true ∧ decl.device d = false ∧ Usable s c cap ∧
       shp = decl.clearance c
     /- Row 24 (`noUndeclaredAccess`): without the row an undeclared party — privileged software
       below the program, a tracer, a debugger — reads any word and writes any word with any value.
