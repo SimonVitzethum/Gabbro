@@ -267,16 +267,18 @@ theorem domainAtDet_domainAt {x : Execution} (wf : x.WellFormed) (c i : Nat) :
         have h' : (b' :: l').getLast? = none := h
         exact absurd (ih h') (by simp)
   unfold Execution.domainAtDet
-  set sws := (List.range i).filterMap (fun s => match x.event s with
-    | some (.switchDomain c' d shp) =>
-        if c' == c && decide (x.po s i) && decide (¬ x.CrashBetween s i) then some (s, d) else none
-    | _ => none) with hsws_def
-  cases hlast : sws.getLast? with
+  dsimp only
+  cases hlast : ((List.range i).filterMap fun s => match x.event s with
+      | some (.switchDomain c' d shp) =>
+          if c' == c && decide (x.po s i) && decide (¬ x.CrashBetween s i) then some (s, d) else none
+      | _ => none).getLast? with
   | some p =>
     obtain ⟨s, d⟩ := p
-    have hmem : (s, d) ∈ sws := hmem_last hlast
+    have hmem : (s, d) ∈ (List.range i).filterMap (fun s => match x.event s with
+        | some (.switchDomain c' d shp) =>
+            if c' == c && decide (x.po s i) && decide (¬ x.CrashBetween s i) then some (s, d) else none
+        | _ => none) := hmem_last hlast
     obtain ⟨j, hj, hmatch⟩ := List.mem_filterMap.mp hmem
-    have hjlt : j < i := List.mem_range.mp hj
     cases hev : x.event j with
     | none => simp only [hev] at hmatch; cases hmatch
     | some e =>
@@ -291,48 +293,51 @@ theorem domainAtDet_domainAt {x : Execution} (wf : x.WellFormed) (c i : Nat) :
           obtain ⟨rfl, rfl⟩ := Option.some.inj hmatch
           refine Or.inl ⟨s, shp, hpo, hev, hcb, ?_⟩
           intro t d'' shp' hjt hti hevt
-          have htmem : (t, d'') ∈ sws := by
+          have htmem : (t, d'') ∈ (List.range i).filterMap (fun s => match x.event s with
+              | some (.switchDomain c' d shp) =>
+                  if c' == c && decide (x.po s i) && decide (¬ x.CrashBetween s i) then some (s, d) else none
+              | _ => none) := by
             have hcb_t : ¬ x.CrashBetween t i := fun hcb' => hcb (by
               obtain ⟨k, hk, hk1, hk2⟩ := hcb'
               exact ⟨k, hk, Hb.trans (Hb.po hjt) hk1, hk2⟩)
-            rw [hsws_def]
             exact List.mem_filterMap.mpr ⟨t, List.mem_range.mpr (wf.hbForward t i (Hb.po hti)),
-              by rw [hevt]; exact if_pos (Bool.and_eq_true.mpr ⟨Bool.and_eq_true.mpr ⟨beq_self_eq_true c, decide_eq_true hti⟩, decide_eq_true hcb_t⟩)⟩
+              by rw [hevt]; exact if_pos (by
+                simp only [Bool.and_eq_true, decide_eq_true_eq, beq_iff_eq]
+                refine ⟨⟨?_, hti⟩, hcb_t⟩; trivial)⟩
           have hle := hmax hfsw hlast (t, d'') htmem
           have hlt : s < t := wf.hbForward s t (Hb.po hjt)
           omega
         · rw [if_neg hc1] at hmatch; cases hmatch
       | _ => simp only [hev] at hmatch; cases hmatch
   | none =>
-    have hsws_nil : sws = [] := hnil_of_none hlast
+    have hsws_nil : (List.range i).filterMap (fun s => match x.event s with
+        | some (.switchDomain c' d shp) =>
+            if c' == c && decide (x.po s i) && decide (¬ x.CrashBetween s i) then some (s, d) else none
+        | _ => none) = [] := hnil_of_none hlast
     refine Or.inr ⟨?_, ?_⟩
     · intro s d' shp hpo hev
       by_cases hcb : x.CrashBetween s i
       · exact hcb
       · exfalso
-        have hmem : (s, d') ∈ sws := by
-          rw [hsws_def]
-          exact List.mem_filterMap.mpr ⟨s, List.mem_range.mpr (wf.hbForward s i (Hb.po hpo)),
-            by rw [hev]; exact if_pos (Bool.and_eq_true.mpr ⟨Bool.and_eq_true.mpr ⟨beq_self_eq_true c, decide_eq_true hpo⟩, decide_eq_true hcb⟩)⟩
+        have hmem : (s, d') ∈ (List.range i).filterMap (fun s => match x.event s with
+            | some (.switchDomain c' d shp) =>
+                if c' == c && decide (x.po s i) && decide (¬ x.CrashBetween s i) then some (s, d) else none
+            | _ => none) :=
+          List.mem_filterMap.mpr ⟨s, List.mem_range.mpr (wf.hbForward s i (Hb.po hpo)),
+            by rw [hev]; exact if_pos (by
+              simp only [Bool.and_eq_true, decide_eq_true_eq, beq_iff_eq]
+              refine ⟨⟨?_, hpo⟩, hcb⟩; trivial)⟩
         rw [hsws_nil] at hmem
         cases hmem
-    · show x.StartDomainAt c i (match sws.getLast? with
-        | some (_, d) => d
-        | none => match ((List.range i).filterMap (fun s => match x.event s with
-            | some (.spawn c0 c' d) => if c' == c && decide (Hb x s i) then some (s, d) else none
-            | _ => none)).getLast? with
-          | some (_, d) => d
-          | none => x.domain0 c)
-      rw [hlast]
-      set sps := (List.range i).filterMap (fun s => match x.event s with
-        | some (.spawn c0 c' d) => if c' == c && decide (Hb x s i) then some (s, d) else none
-        | _ => none) with hsps_def
-      cases hlast2 : sps.getLast? with
+    · cases hlast2 : ((List.range i).filterMap fun s => match x.event s with
+          | some (.spawn c0 c' d) => if c' == c && decide (Hb x s i) then some (s, d) else none
+          | _ => none).getLast? with
       | some p =>
         obtain ⟨s, d⟩ := p
-        have hmem : (s, d) ∈ sps := hmem_last hlast2
+        have hmem : (s, d) ∈ (List.range i).filterMap (fun s => match x.event s with
+            | some (.spawn c0 c' d) => if c' == c && decide (Hb x s i) then some (s, d) else none
+            | _ => none) := hmem_last hlast2
         obtain ⟨j, hj, hmatch⟩ := List.mem_filterMap.mp hmem
-        have hjlt : j < i := List.mem_range.mp hj
         cases hev : x.event j with
         | none => simp only [hev] at hmatch; cases hmatch
         | some e =>
@@ -348,24 +353,32 @@ theorem domainAtDet_domainAt {x : Execution} (wf : x.WellFormed) (c i : Nat) :
               refine Or.inl ⟨s, c0, hev, hhb, ?_⟩
               intro t c1 d'' hevt hjt
               intro hti
-              have htmem : (t, d'') ∈ sps := by
-                rw [hsps_def]
+              have htmem : (t, d'') ∈ (List.range i).filterMap (fun s => match x.event s with
+                  | some (.spawn c0 c' d) => if c' == c && decide (Hb x s i) then some (s, d) else none
+                  | _ => none) := by
                 exact List.mem_filterMap.mpr ⟨t, List.mem_range.mpr (wf.hbForward t i hti),
-                  by rw [hevt]; exact if_pos (Bool.and_eq_true.mpr ⟨beq_self_eq_true c, decide_eq_true hti⟩)⟩
+                  by rw [hevt]; exact if_pos (by
+                    simp only [Bool.and_eq_true, decide_eq_true_eq, beq_iff_eq]
+                    refine ⟨?_, hti⟩; trivial)⟩
               have hle := hmax hfsp hlast2 (t, d'') htmem
               have hlt : s < t := wf.hbForward s t hjt
               omega
             · rw [if_neg hc1] at hmatch; cases hmatch
           | _ => simp only [hev] at hmatch; cases hmatch
       | none =>
-        have hsps_nil : sps = [] := hnil_of_none hlast2
+        have hsps_nil : (List.range i).filterMap (fun s => match x.event s with
+            | some (.spawn c0 c' d) => if c' == c && decide (Hb x s i) then some (s, d) else none
+            | _ => none) = [] := hnil_of_none hlast2
         refine Or.inr ⟨?_, ?_⟩
         · intro s c0 d' hev hhb
           exfalso
-          have hmem : (s, d') ∈ sps := by
-            rw [hsps_def]
-            exact List.mem_filterMap.mpr ⟨s, List.mem_range.mpr (wf.hbForward s i hhb),
-              by rw [hev]; exact if_pos (Bool.and_eq_true.mpr ⟨beq_self_eq_true c, decide_eq_true hhb⟩)⟩
+          have hmem : (s, d') ∈ (List.range i).filterMap (fun s => match x.event s with
+              | some (.spawn c0 c' d) => if c' == c && decide (Hb x s i) then some (s, d) else none
+              | _ => none) :=
+            List.mem_filterMap.mpr ⟨s, List.mem_range.mpr (wf.hbForward s i hhb),
+              by rw [hev]; exact if_pos (by
+                simp only [Bool.and_eq_true, decide_eq_true_eq, beq_iff_eq]
+                refine ⟨?_, hhb⟩; trivial)⟩
           rw [hsps_nil] at hmem
           cases hmem
         · rfl
