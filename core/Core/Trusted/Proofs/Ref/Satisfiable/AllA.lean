@@ -211,9 +211,9 @@ theorem devRun_memorySafe : MemorySafe (State.empty fun _ => 0) devRun := by
     by show (0 : Nat) < 2 ^ 64; omega,
     ⟨_, rfl, by exact Nat.le_refl _, by show (0 : Nat) < 0 + 1; omega, rfl, rfl, rfl,
       by show (0 : Nat) - 0 + 1 ≤ 1; omega, fun vp ps sz hm => by cases hm⟩⟩ ?_
-  refine allSteps_step ⟨0, ⟨0, 0, true⟩, _, rfl, rfl, ⟨List.Mem.head _, ⟨_, rfl, rfl, rfl⟩⟩, rfl,
-    ⟨_, rfl, by exact Nat.le_refl _, by show (0 : Nat) < 0 + 1; omega, rfl, rfl, rfl,
-      by show (0 : Nat) - 0 + 1 ≤ 1; omega, fun vp ps sz hm => by cases hm⟩⟩ ?_
+  refine allSteps_step ⟨0, ⟨0, 0, true⟩, _, rfl, rfl, ⟨List.Mem.head _, ⟨_, rfl, rfl, rfl⟩⟩, rfl, ?_⟩ ?_
+  · exact ⟨_, rfl, Nat.le_refl _, by omega, rfl, rfl, rfl, by omega,
+      fun vp ps sz hm => by cases hm⟩
   exact allSteps_step True.intro (allSteps_done _)
 
 /-- The device run stores nothing above its cell's label (label `0` throughout). -/
