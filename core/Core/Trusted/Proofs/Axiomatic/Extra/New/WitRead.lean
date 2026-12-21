@@ -285,9 +285,38 @@ theorem xRead_joinFifoSilent : JoinEnded xRead ∧ LockFifo xRead ∧ PreemptSil
     rcases xRead_cases _ _ ha with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
   · intro w₁ w₂ c l h1
     rcases xRead_cases _ _ h1 with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
-  · intro c _ evs _
-    refine ⟨fun j c₀ hs shp hj p _ _ => ?_, fun j c₀ hs shp hj p _ _ _ => ?_⟩ <;>
-      (rcases xRead_cases _ _ hj with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq)
+  · intro c _
+    by_cases hc0 : c = 0
+    · subst hc0
+      refine ⟨[(0, .alloc 0 10 1 0 0 0 .data 0 0 (fun _ => some (0, 1)) 0), (1, .access hR eR none 0)], ⟨?_, ?_, ?_⟩,
+        fun j c₀ hs shp hj p _ _ => ?_, fun j c₀ hs shp hj p _ _ _ => ?_⟩
+      · intro i e hi _
+        rcases xRead_cases i e hi with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ <;> simp
+      · intro p hp
+        rcases (List.mem_cons.mp hp) with rfl | hp
+        · exact ⟨rfl, Or.inl ⟨rfl, rfl⟩⟩
+        · rw [List.mem_singleton] at hp
+          obtain rfl := hp
+          exact ⟨rfl, Or.inl ⟨rfl, rfl⟩⟩
+      · refine List.pairwise_cons.mpr ⟨?_, List.pairwise_singleton _ _⟩
+        intro q hq
+        simp only [List.mem_singleton] at hq
+        obtain rfl := hq
+        exact Hb.po xRead_po01
+      · rcases xRead_cases _ _ hj with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
+      · rcases xRead_cases _ _ hj with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
+    · refine ⟨[], ⟨?_, ?_, List.Pairwise.nil⟩,
+        fun j c₀ hs shp hj p _ _ => ?_, fun j c₀ hs shp hj p _ _ _ => ?_⟩
+      · intro i e hi hctx
+        rcases xRead_cases i e hi with ⟨_, rfl⟩ | ⟨_, rfl⟩ <;>
+          · rcases hctx with ⟨h1, _⟩ | h1 | h1
+            · exact (hc0 h1.symm).elim
+            · cases h1
+            · cases h1
+      · intro p hp
+        cases hp
+      · rcases xRead_cases _ _ hj with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
+      · rcases xRead_cases _ _ hj with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
 
 /-- The read run breaks `FaithfulB` and keeps every other leg of the goal over B. -/
 theorem indepFaithful : (∀ j, j < 19 → (GuaranteeList xRead (some 0) (fun _ => some 0) (fun _ => true)

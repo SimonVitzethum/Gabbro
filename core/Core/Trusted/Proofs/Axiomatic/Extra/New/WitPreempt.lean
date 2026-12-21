@@ -265,25 +265,6 @@ theorem xPre_faithfulJoinFifo : FaithfulB xPre ∧ JoinEnded xPre ∧ LockFifo x
   · intro w₁ w₂ c l h1
     rcases xPre_cases _ _ h1 with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
 
-/-- The events of context `1` in the preempt run. -/
-theorem xPre_eventsOf1 : xPre.EventsOf 1 [(2, .send 1 ⟨0, 0, 0⟩ 0 false none)] := by
-  refine ⟨?_, ?_, List.pairwise_singleton _ _⟩
-  · intro i e hi hctx
-    rcases xPre_cases i e hi with ⟨_, rfl⟩ | ⟨_, rfl⟩ | ⟨h2, rfl⟩
-    · rcases hctx with ⟨h1, _⟩ | h1 | h1
-      · cases h1
-      · cases h1
-      · cases h1
-    · rcases hctx with ⟨h1, _⟩ | h1 | h1
-      · cases h1
-      · cases h1
-      · cases h1
-    · rw [List.mem_singleton, h2]
-  · intro p hp
-    rw [List.mem_singleton] at hp
-    obtain rfl := hp
-    exact ⟨rfl, Or.inl ⟨rfl, rfl⟩⟩
-
 /-- The preempt run breaks `PreemptSilent` and keeps every other leg of the goal over B. -/
 theorem indepPreempt : (∀ j, j < 19 → (GuaranteeList xPre (some 0) (fun _ => none) (fun _ => true)
       (fun _ => false) true)[j]!) ∧
@@ -295,8 +276,10 @@ theorem indepPreempt : (∀ j, j < 19 → (GuaranteeList xPre (some 0) (fun _ =>
       (typed_of rfl) (askOnce_of rfl) xPre_spawnsConfined (lockRanked_of rfl)
       (erasesOrdered_of rfl rfl rfl rfl) (crashScoped_noCrash rfl) (switchesDeclared_of rfl)
       (fun cl => outsideCleared_of rfl rfl cl)
-  · have h2 := (h 1 rfl [(2, .send 1 ⟨0, 0, 0⟩ 0 false none)] xPre_eventsOf1).1 1 0 [] 0 rfl
-      (2, .send 1 ⟨0, 0, 0⟩ 0 false none) (by simp) (by omega)
+  · obtain ⟨evs, hevs, hsil, -⟩ := h 1 rfl
+    have hmem : (2, .send 1 ⟨0, 0, 0⟩ 0 false none) ∈ evs :=
+      hevs.1 2 _ rfl (Or.inl ⟨rfl, rfl⟩)
+    have h2 := hsil 1 0 [] 0 rfl (2, .send 1 ⟨0, 0, 0⟩ 0 false none) hmem (by omega)
     rcases h2 with ⟨m, hm⟩ | hm | hm | ⟨k, hk1, hk2, hke⟩ | ⟨c', d, hm⟩ | hm
     · cases hm
     · cases hm

@@ -289,7 +289,7 @@ def FaithfulB (x : Execution) : Prop :=
     jumps and its partial reset; before it, its last event stands at an instruction boundary (its touch, a
     transient run or a hardware register change) unless only answers arrived since it. -/
 def PreemptSilent (x : Execution) (outside : Ctx → Bool) : Prop :=
-  ∀ c, outside c = false → ∀ evs, x.EventsOf c evs →
+  ∀ c, outside c = false → ∃ evs, x.EventsOf c evs ∧
     (∀ j c₀ hs shp, x.event j = some (.preempt c₀ c hs shp) → ∀ p ∈ evs, j < p.1 →
       (∃ m, p.2 = .recv c m) ∨ p.2 = .crash ∨ p.2 = .crashWarm ∨
       (∃ k, j < k ∧ k < p.1 ∧ (x.event k = some .crash ∨ x.event k = some .crashWarm)) ∨

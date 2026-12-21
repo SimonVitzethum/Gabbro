@@ -176,9 +176,32 @@ theorem xJoin_faithfulLockSilent : FaithfulB xJoin ∧ LockFifo xJoin ∧ Preemp
     obtain ⟨_, heq⟩ := xJoin_cases _ _ ha; cases heq
   · intro w₁ w₂ c l h1
     obtain ⟨_, heq⟩ := xJoin_cases _ _ h1; cases heq
-  · intro c _ evs _
-    refine ⟨fun j c₀ hs shp hj p _ _ => ?_, fun j c₀ hs shp hj p _ _ _ => ?_⟩ <;>
-      (obtain ⟨_, heq⟩ := xJoin_cases _ _ hj; cases heq)
+  · intro c _
+    by_cases hc0 : c = 0
+    · subst hc0
+      refine ⟨[(0, .join 0 1)], ⟨?_, ?_, List.pairwise_singleton _ _⟩,
+        fun j c₀ hs shp hj p _ _ => ?_, fun j c₀ hs shp hj p _ _ _ => ?_⟩
+      · intro i e hi _
+        obtain ⟨rfl, rfl⟩ := xJoin_cases i e hi
+        simp
+      · intro p hp
+        rw [List.mem_singleton] at hp
+        obtain rfl := hp
+        exact ⟨rfl, Or.inl ⟨rfl, rfl⟩⟩
+      · obtain ⟨_, heq⟩ := xJoin_cases _ _ hj; cases heq
+      · obtain ⟨_, heq⟩ := xJoin_cases _ _ hj; cases heq
+    · refine ⟨[], ⟨?_, ?_, List.Pairwise.nil⟩,
+        fun j c₀ hs shp hj p _ _ => ?_, fun j c₀ hs shp hj p _ _ _ => ?_⟩
+      · intro i e hi hctx
+        obtain ⟨_, rfl⟩ := xJoin_cases i e hi
+        rcases hctx with ⟨h1, _⟩ | h1 | h1
+        · exact (hc0 h1.symm).elim
+        · cases h1
+        · cases h1
+      · intro p hp
+        cases hp
+      · obtain ⟨_, heq⟩ := xJoin_cases _ _ hj; cases heq
+      · obtain ⟨_, heq⟩ := xJoin_cases _ _ hj; cases heq
 
 /-- The join run breaks `JoinEnded` and keeps every other leg of the goal over B. -/
 theorem indepJoin : (∀ j, j < 19 → (GuaranteeList xJoin (some 0) (fun _ => none) (fun _ => true)
@@ -285,9 +308,32 @@ theorem xLock_faithfulJoinSilent : FaithfulB xLock ∧ JoinEnded xLock ∧ Preem
     obtain ⟨_, heq⟩ := xLock_cases _ _ hj; cases heq
   · intro j c c' hj
     obtain ⟨_, heq⟩ := xLock_cases _ _ hj; cases heq
-  · intro c _ evs _
-    refine ⟨fun j c₀ hs shp hj p _ _ => ?_, fun j c₀ hs shp hj p _ _ _ => ?_⟩ <;>
-      (obtain ⟨_, heq⟩ := xLock_cases _ _ hj; cases heq)
+  · intro c _
+    by_cases hc0 : c = 0
+    · subst hc0
+      refine ⟨[(0, .lockAcquire 0 0 1)], ⟨?_, ?_, List.pairwise_singleton _ _⟩,
+        fun j c₀ hs shp hj p _ _ => ?_, fun j c₀ hs shp hj p _ _ _ => ?_⟩
+      · intro i e hi _
+        obtain ⟨rfl, rfl⟩ := xLock_cases i e hi
+        simp
+      · intro p hp
+        rw [List.mem_singleton] at hp
+        obtain rfl := hp
+        exact ⟨rfl, Or.inl ⟨rfl, rfl⟩⟩
+      · obtain ⟨_, heq⟩ := xLock_cases _ _ hj; cases heq
+      · obtain ⟨_, heq⟩ := xLock_cases _ _ hj; cases heq
+    · refine ⟨[], ⟨?_, ?_, List.Pairwise.nil⟩,
+        fun j c₀ hs shp hj p _ _ => ?_, fun j c₀ hs shp hj p _ _ _ => ?_⟩
+      · intro i e hi hctx
+        obtain ⟨_, rfl⟩ := xLock_cases i e hi
+        rcases hctx with ⟨h1, _⟩ | h1 | h1
+        · exact (hc0 h1.symm).elim
+        · cases h1
+        · cases h1
+      · intro p hp
+        cases hp
+      · obtain ⟨_, heq⟩ := xLock_cases _ _ hj; cases heq
+      · obtain ⟨_, heq⟩ := xLock_cases _ _ hj; cases heq
 
 /-- The lock run breaks `LockFifo` and keeps every other leg of the goal over B. -/
 theorem indepLock : (∀ j, j < 19 → (GuaranteeList xLock (some 0) (fun _ => none) (fun _ => true)
