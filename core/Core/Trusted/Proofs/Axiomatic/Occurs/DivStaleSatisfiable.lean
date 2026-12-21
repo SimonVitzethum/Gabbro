@@ -292,4 +292,80 @@ theorem divStaleBOccurs_erfuellbar :
       subst hee
       exact List.mem_cons_of_mem _ List.mem_cons_self
 
+/-- The latch case of the stale-division choice is taken whole by a single `CStep.spec`: context
+    `0`'s control carries the latch `(7, 3, 0)` while the shared register file holds `0` in register
+    `0` of context `1`, so the forwarded `7` is the latch's quotient, not a sampled register. -/
+theorem divLatchCOccurs_erfuellbar :
+    ∃ (code : Code) (decl : Decl) (hw : Hw) (u t : CSys),
+      (∃ c pc n cell w sc ds, CStep code decl hw u (some (.spec c pc n cell w sc ds)) t ∧
+        (TChoice.divStale 1 0) ∈ sc ∧ TakenWhole n sc) ∧
+      (u.ctl 0).latch = (7, 3, 0) ∧ ((u.ref.withRegs decl u.ctl).regOf 1 0).1 ≠ 7 ∧
+      hw.noUndeclaredAccess = true ∧ hw.residentPrivate = true ∧
+      hw.noPhysicalObservation = true ∧ hw.noRestore = true := by
+  set u : CSys := ⟨aU0.ref, upd aU0.ctl 0 { aU0.ctl 0 with latch := (7, 3, 0) }, aU0.uarch,
+    aU0.timeline⟩ with hudef
+  have htr := Transient.divStale (code := divStaleCode) (hw := divStaleHw)
+    (s := u.ref.withRegs declIso u.ctl) (c := 0) (tl := u.wallTimeline)
+    (l := { u.ctl 0 with pc := (u.ctl 0).pc })
+    (w := u.uarch (divStaleHw.timingCell (u.ref.dom 0))) (done := []) (fw := [])
+    1 0 (by rfl : divStaleCode.instr ({ u.ctl 0 with pc := (u.ctl 0).pc }).pc =
+      some (.arith .div 0 0 0)) (Or.inl rfl) (Or.inr (Or.inr rfl))
+    (Or.inr ⟨rfl, rfl⟩) Transient.stop
+  have hstep := @CStep.spec divStaleCode declIso divStaleHw u 0 (u.ctl 0).pc 1
+    (u.uarch (divStaleHw.timingCell (u.ref.dom 0))) 0 [TChoice.divStale 1 0]
+    (by intro hfin; have hend := hfin 0 rfl rfl; change false = true at hend; cases hend)
+    rfl rfl rfl rfl (Nat.le_refl 1) (Or.inl htr)
+  exact ⟨divStaleCode, declIso, divStaleHw, u, _,
+    ⟨⟨0, _, 1, _, _, [TChoice.divStale 1 0], _, hstep, (List.mem_cons_self), ⟨rfl, (by omega), rfl⟩⟩,
+    rfl, by
+      intro h7
+      have h0 : ((u.ref.withRegs declIso u.ctl).regOf 1 0).1 = 0 := rfl
+      rw [h0] at h7
+      cases h7, rfl, rfl, rfl, rfl⟩⟩
+
+/-- The latch case of the stale-division choice is taken whole in a B thread derivation: context
+    `0` starts with the latch `(7, 3, 0)` its transient division forwards. -/
+theorem divLatchBOccurs_erfuellbar :
+    ∃ (code : Code) (hw : Hw) (x : Execution) (t0 : TCtl),
+      t0.latch = (7, 3, 0) ∧
+      Gabbro.Core.Axiomatic.Thread x code hw 0 t0 (Gabbro.Core.AB.evsFrom x 0 0) ∧
+      hw.noUndeclaredAccess = true ∧ hw.residentPrivate = true ∧
+      hw.noPhysicalObservation = true ∧ hw.noRestore = true ∧
+      ∃ i, x.event i = some (.spec 0 0 1 (hw.timingCell 0) 0 [TChoice.divStale 1 0] 0) ∧
+        TakenWhole 1 [TChoice.divStale 1 0] := by
+  refine ⟨divStaleCode, divStaleHw,
+    Execution.ofList [.spec 0 0 1 (divStaleHw.timingCell 0) 0 [TChoice.divStale 1 0] 0]
+      (fun _ => 0) none,
+    { TCtl.init divStaleCode 0 with latch := (7, 3, 0) }, rfl, ?_, rfl, rfl, rfl, rfl, 0, rfl,
+    ⟨rfl, by omega, rfl⟩⟩
+  have hdomAt : ∀ (c i : Nat), c ≤ 0 → i ≤ 0 →
+      (Execution.ofList [.spec 0 0 1 (divStaleHw.timingCell 0) 0 [TChoice.divStale 1 0] 0]
+        (fun _ => 0) none).DomainAt c i 0 := by
+    intro c i _ _
+    refine Or.inr ⟨?_, Or.inr ⟨fun s c0 d' hs => ?_, rfl⟩⟩
+    · intro s d' shp hpo hev
+      exact absurd hpo.1 (Nat.not_lt_zero s)
+    · rcases (show s = 0 ∨ 1 ≤ s from by omega) with rfl | hs1
+      · rw [List.getElem?_cons_zero] at hs
+        exact absurd (Option.some.inj hs) (fun h => by cases h)
+      · rw [List.getElem?_eq_none (by exact hs1)] at hs
+        cases hs
+  have hevFrom : Gabbro.Core.AB.evsFrom (Execution.ofList
+        [.spec 0 0 1 (divStaleHw.timingCell 0) 0 [TChoice.divStale 1 0] 0] (fun _ => 0) none) 0 0 =
+      [(0, .spec 0 0 1 (divStaleHw.timingCell 0) 0 [TChoice.divStale 1 0] 0)] := by
+    calc Gabbro.Core.AB.evsFrom (Execution.ofList
+          [.spec 0 0 1 (divStaleHw.timingCell 0) 0 [TChoice.divStale 1 0] 0] (fun _ => 0) none) 0 0
+        = (0, .spec 0 0 1 (divStaleHw.timingCell 0) 0 [TChoice.divStale 1 0] 0) ::
+          Gabbro.Core.AB.evsFrom (Execution.ofList
+            [.spec 0 0 1 (divStaleHw.timingCell 0) 0 [TChoice.divStale 1 0] 0] (fun _ => 0) none) 0 1 :=
+          Gabbro.Core.AB.evsFrom_mine (by show (0 : Nat) < 1; omega) rfl rfl rfl
+      _ = [(0, .spec 0 0 1 (divStaleHw.timingCell 0) 0 [TChoice.divStale 1 0] 0)] := by
+          rw [Gabbro.Core.AB.evsFrom_ge (by show (1 : Nat) ≤ 1; omega)]
+  rw [hevFrom]
+  refine Gabbro.Core.Axiomatic.Thread.spec (w := 0) (ds := 0) (n := 1) (pc := 0) (i := 0)
+    (sc := [TChoice.divStale 1 0]) 0 rfl (hdomAt 0 0 le_rfl le_rfl) rfl (Nat.le_refl 1) (Or.inl ?_)
+    (Gabbro.Core.Axiomatic.Thread.done _)
+  refine TransientB.divStale (o := .div) (r := 0) (a := 0) (b := 0) (v := 7) (lb := 0) 1 0 rfl
+    (Or.inl rfl) (Or.inr (Or.inr rfl)) (Or.inr ⟨rfl, rfl⟩) TransientB.done
+
 end Gabbro.Core.Goal
