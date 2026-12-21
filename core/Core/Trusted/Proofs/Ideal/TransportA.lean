@@ -208,6 +208,7 @@ theorem exec_congr {hw hw' : Hw} (hiso : hw'.isolated = hw.isolated)
   obtain ⟨hcells, hword, -, hheld, hdom, -, hended, hstarted, helapsed, harchElapsed, hlocks, -, -, -, -, hserving, hticket, hdurRegion, -, -, hreceived, -, -, -, -, -, -, -, -, -, -, -, -, -, -, hshared, -, hshapeLab, hdevPending, hdevCache⟩ := h
   have hcellLabel : ∀ cap : Cap, cellLabel a cap = cellLabel b cap := fun cap => by
     simp only [cellLabel, hcells]
+  have hfresh : a.freshFree = b.freshFree := hdevCache.2.1
   cases hexec with
   | const r1 n1 =>
       try simp only [hcells, hword, hreceived, hheld, hcellLabel, newestReceived, hhash, hmac, hkey]
@@ -236,13 +237,13 @@ theorem exec_congr {hw hw' : Hw} (hiso : hw'.isolated = hw.isolated)
       try simp only [hcells, hword, hreceived, hheld, hcellLabel, newestReceived, hhash, hmac, hkey]
       exact ⟨_, Exec.free (hw := hw') (s := b) (c := c) (l := l) (d := d) k1, by first | rfl | simp only [Step.untimed, Option.map_some, Option.map_none, ← hword, ← hdevPending, ← hreceived, newestReceived, authMsg_received hreceived], by first | rfl | simp only [visibleTo, hshared.contains_eq, State.inDurable, hdurRegion], fun v hv => by first | exact hv | simp only [Option.some.injEq, ↓reduceCtorEq] at hv, fun cc dd _rd h => by simp only [Option.some.injEq, ↓reduceCtorEq] at h, fun cc dd _rd h => by simp only [Option.some.injEq, ↓reduceCtorEq] at h⟩
   | load r1 k1 off1 order1 ty1 width1 =>
-      try simp only [hcells, hword, hreceived, hheld, hcellLabel, State.wordLabel, newestReceived, hhash, hmac, hkey]
+      try simp only [hcells, hword, hreceived, hheld, hcellLabel, State.wordLabel, hfresh, newestReceived, hhash, hmac, hkey]
       exact ⟨_, Exec.load (hw := hw') (s := b) (c := c) (l := l) (d := d) r1 k1 off1 order1 ty1 width1, by first | rfl | simp only [Step.untimed, Option.map_some, Option.map_none, ← hword, ← hdevPending, ← hreceived, newestReceived, authMsg_received hreceived], by first | rfl | simp only [visibleTo, hshared.contains_eq, State.inDurable, hdurRegion], fun v hv => by first | exact hv | simp only [Option.some.injEq, ↓reduceCtorEq] at hv, fun cc dd _rd h => by simp only [Option.some.injEq, ↓reduceCtorEq] at h, fun cc dd _rd h => by simp only [Option.some.injEq, ↓reduceCtorEq] at h⟩
   | store k1 off1 v1 order1 ty1 width1 auth1 =>
       try simp only [hcells, hword, hreceived, hheld, hcellLabel, newestReceived, hhash, hmac, hkey]
       exact ⟨_, Exec.store (hw := hw') (s := b) (c := c) (l := l) (d := d) k1 off1 v1 order1 ty1 width1 auth1, by first | rfl | simp only [Step.untimed, Option.map_some, Option.map_none, ← hword, ← hdevPending, ← hreceived, newestReceived, authMsg_received hreceived], by first | rfl | simp only [visibleTo, hshared.contains_eq, State.inDurable, hdurRegion], fun v hv => by first | exact hv | simp only [Option.some.injEq, ↓reduceCtorEq] at hv, fun cc dd _rd h => by simp only [Option.some.injEq, ↓reduceCtorEq] at h, fun cc dd _rd h => by simp only [Option.some.injEq, ↓reduceCtorEq] at h⟩
   | swap r1 k1 off1 v1 order1 ty1 width1 =>
-      try simp only [hcells, hword, hreceived, hheld, hcellLabel, State.wordLabel, newestReceived, hhash, hmac, hkey]
+      try simp only [hcells, hword, hreceived, hheld, hcellLabel, State.wordLabel, hfresh, newestReceived, hhash, hmac, hkey]
       exact ⟨_, Exec.swap (hw := hw') (s := b) (c := c) (l := l) (d := d) r1 k1 off1 v1 order1 ty1 width1, by first | rfl | simp only [Step.untimed, Option.map_some, Option.map_none, ← hword, ← hdevPending, ← hreceived, newestReceived, authMsg_received hreceived], by first | rfl | simp only [visibleTo, hshared.contains_eq, State.inDurable, hdurRegion], fun v hv => by first | exact hv | simp only [Option.some.injEq, ↓reduceCtorEq] at hv, fun cc dd _rd h => by simp only [Option.some.injEq, ↓reduceCtorEq] at h, fun cc dd _rd h => by simp only [Option.some.injEq, ↓reduceCtorEq] at h⟩
   | fence order1 =>
       try simp only [hcells, hword, hreceived, hheld, hcellLabel, newestReceived, hhash, hmac, hkey]
@@ -312,7 +313,7 @@ theorem exec_congr {hw hw' : Hw} (hiso : hw'.isolated = hw.isolated)
       try simp only [hcells, hword, hreceived, hheld, hcellLabel, newestReceived, hhash, hmac, hkey]
       exact ⟨_, Exec.unlock (hw := hw') (s := b) (c := c) (l := l) (d := d) lk1, by first | rfl | simp only [Step.untimed, Option.map_some, Option.map_none, ← hword, ← hdevPending, ← hreceived, newestReceived, authMsg_received hreceived], by first | rfl | simp only [visibleTo, hshared.contains_eq, State.inDurable, hdurRegion], fun v hv => by first | exact hv | simp only [Option.some.injEq, ↓reduceCtorEq] at hv, fun cc dd _rd h => by simp only [Option.some.injEq, ↓reduceCtorEq] at h, fun cc dd _rd h => by simp only [Option.some.injEq, ↓reduceCtorEq] at h⟩
   | ctEq r1 a1 b1 =>
-      try simp only [hcells, hword, hreceived, hheld, hcellLabel, State.wordLabel, newestReceived, hhash, hmac, hkey]
+      try simp only [hcells, hword, hreceived, hheld, hcellLabel, State.wordLabel, hfresh, newestReceived, hhash, hmac, hkey]
       exact ⟨_, Exec.ctEq (hw := hw') (s := b) (c := c) (l := l) (d := d) r1 a1 b1, by first | rfl | simp only [Step.untimed, Option.map_some, Option.map_none, ← hword, ← hdevPending, ← hreceived, newestReceived, authMsg_received hreceived], by first | rfl | simp only [visibleTo, hshared.contains_eq, State.inDurable, hdurRegion], fun v hv => by first | exact hv | simp only [Option.some.injEq, ↓reduceCtorEq] at hv, fun cc dd _rd h => by simp only [Option.some.injEq, ↓reduceCtorEq] at h, fun cc dd _rd h => by simp only [Option.some.injEq, ↓reduceCtorEq] at h⟩
   | mark p1 =>
       try simp only [hcells, hword, hreceived, hheld, hcellLabel, newestReceived, hhash, hmac, hkey]
