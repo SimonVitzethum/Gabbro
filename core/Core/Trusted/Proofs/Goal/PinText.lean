@@ -231,7 +231,8 @@ theorem printDeclText_wellFormed {ds : List DeclLine} (hne : ds ≠ [])
     · intro c n h
       rcases hmemOf h with hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh |
         hh <;> cases hh
-      constructor <;> omega
+      exact ⟨Nat.two_pow_pos 64, Nat.lt_of_lt_of_le (show (10 : Nat) < 2 ^ 4 by decide)
+        (Nat.pow_le_pow_right (show (0 : Nat) < 2 by decide) (show 4 ≤ 64 by decide))⟩
     · intro l n h; rcases hmemOf h with hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh
     <;> cases hh
     · intro l n h; rcases hmemOf h with hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh
