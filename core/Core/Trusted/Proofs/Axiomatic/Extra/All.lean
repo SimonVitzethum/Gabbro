@@ -6,6 +6,7 @@ public import Core.Trusted.Proofs.Axiomatic.Extra.WitCell
 public import Core.Trusted.Proofs.Axiomatic.Extra.Pass
 public import Core.Trusted.Proofs.Axiomatic.Extra.Erase
 public import Core.Trusted.Proofs.Axiomatic.Extra.WitJoin
+public import Core.Trusted.Proofs.Axiomatic.Extra.WitPreempt
 import Mathlib.Tactic.IntervalCases
 
 /-
