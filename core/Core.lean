@@ -232,8 +232,10 @@ public import Core.Trusted.Proofs.Ideal.LawfulBMidA
 public import Core.Trusted.Proofs.Ideal.PathEnv
 public import Core.Trusted.Proofs.Ideal.LawfulBMidB
 public import Core.Trusted.Proofs.Ideal.LawfulBMid
-public import Core.Trusted.Proofs.Ideal.LawfulS
+public import Core.Trusted.Proofs.Ideal.LawfulS2.LawfulS
 public import Core.Trusted.Proofs.Ideal.LawfulS2
+public import Core.Trusted.Proofs.Ideal.LawfulS2.LawfulS2A
+public import Core.Trusted.Proofs.Ideal.LawfulS2.LawfulS2B
 public import Core.Trusted.Proofs.Ideal.Equiv
 public import Core.Trusted.Proofs.Ideal.Lawful
 public import Core.Trusted.Proofs.Ideal.UsableCap
