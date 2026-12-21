@@ -774,8 +774,9 @@ theorem hb_to_mine {c : Ctx} {j n : Nat} {e e' : Ev} (hjn : j < n) (hj : R[j]? =
     (hc : e.ctx = c ∧ e.ofHw = false) (hn : R[n]? = some e') (hm : Mine c e') : Hb (Execution.ofList R dom dR) j n := by
   rcases mine_iff.mp hm with h | h
   · exact Hb.po ⟨hjn, _, _, hj, hn, hc.1.trans h.1.symm, hc.2, h.2⟩
-  · subst h
-    exact hb_to_crash hjn (by rw [hj]; rfl) hn
+  · rcases h with rfl | rfl
+    · exact hb_to_crash hjn (by rw [hj]; rfl) hn
+    · exact hb_to_crashWarm hjn (by rw [hj]; rfl) hn
 /-- An event that is neither of context `c` nor a crash is not one `c` follows. -/
 theorem not_mine {c : Ctx} {e : Ev} (hc : e.ctx ≠ c) (hcr : isCrashEv e = false) : ¬ Mine c e := by
   rintro (⟨h, _⟩ | h)
