@@ -1,6 +1,6 @@
 module
 
-public import Core.Trusted.Proofs.AB.Run.TheoremB
+public import Core.Trusted.Proofs.AB.Run.Theorem.TheoremB
 
 @[expose] public section
 

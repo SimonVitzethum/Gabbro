@@ -1,7 +1,7 @@
 module
 
 public import Core.Trusted.Proofs.Ideal.TransportStep
-public import Core.Trusted.Proofs.Ideal.TransportStepC
+public import Core.Trusted.Proofs.Ideal.TransportStep.TransportStepC
 
 /- Transport of canonical steps, second half: the remaining step constructors and the
    device steps, split out of `TransportStep` for size. -/
