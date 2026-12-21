@@ -162,8 +162,8 @@ theorem xJoin_guarantees {o : Gabbro.Core.Ref.Ctx → Bool} : ∀ j, j < guarant
   · exact readsFromReal_ofList _ _ rfl
 
 /-- The join run keeps every further leg but its join leg and the legs beyond the nineteen. -/
-theorem xJoin_faithfulLockSilent : FaithfulB xJoin ∧ LockFifo xJoin ∧ PreemptSilent xJoin := by
-  refine ⟨⟨?_, ?_⟩, ⟨?_, ?_, ?_, ?_⟩, ⟨?_, ?_⟩⟩
+theorem xJoin_faithfulLockSilent : FaithfulB xJoin ∧ LockFifo xJoin ∧ PreemptSilent xJoin (fun _ => false) := by
+  refine ⟨⟨?_, ?_⟩, ⟨?_, ?_, ?_, ?_⟩, ?_⟩
   · intro j h e a d hj
     obtain ⟨_, heq⟩ := xJoin_cases _ _ hj; cases heq
   · intro j h e a d w hj
@@ -176,16 +176,15 @@ theorem xJoin_faithfulLockSilent : FaithfulB xJoin ∧ LockFifo xJoin ∧ Preemp
     obtain ⟨_, heq⟩ := xJoin_cases _ _ ha; cases heq
   · intro w₁ w₂ c l h1
     obtain ⟨_, heq⟩ := xJoin_cases _ _ h1; cases heq
-  · intro j c₀ c hs shp hj p e _
-    obtain ⟨_, heq⟩ := xJoin_cases _ _ hj; cases heq
-  · intro j c₀ c hs shp hj p e _
-    obtain ⟨_, heq⟩ := xJoin_cases _ _ hj; cases heq
+  · intro c _ evs _
+    refine ⟨fun j c₀ hs shp hj p _ _ => ?_, fun j c₀ hs shp hj p _ _ _ => ?_⟩ <;>
+      (obtain ⟨_, heq⟩ := xJoin_cases _ _ hj; cases heq)
 
 /-- The join run breaks `JoinEnded` and keeps every other leg of the goal over B. -/
 theorem indepJoin : (∀ j, j < 19 → (GuaranteeList xJoin (some 0) (fun _ => none) (fun _ => true)
       (fun _ => false) true)[j]!) ∧
     (∀ j, j < 16 → (bExtraList xJoin PJoin).getD j True) ∧
-    FaithfulB xJoin ∧ LockFifo xJoin ∧ PreemptSilent xJoin ∧ ¬ JoinEnded xJoin := by
+    FaithfulB xJoin ∧ LockFifo xJoin ∧ PreemptSilent xJoin (fun _ => false) ∧ ¬ JoinEnded xJoin := by
   refine ⟨xJoin_guarantees, ?_, xJoin_faithfulLockSilent.1, xJoin_faithfulLockSilent.2.1,
     xJoin_faithfulLockSilent.2.2, fun h => ?_⟩
   · exact extra_of_neutral (storesWithinLabel_of rfl) (clausesKept_of rfl) (sharesConfined_of rfl)
@@ -278,24 +277,23 @@ theorem xLock_guarantees : ∀ j, j < guaranteeCount →
   lockish_guarantees rfl _ _ rfl xLock_wf xLock_lockDiscipline xLock_lockExclusive
 
 /-- The lock run keeps every further leg but its ticket leg and the legs beyond the nineteen. -/
-theorem xLock_faithfulJoinSilent : FaithfulB xLock ∧ JoinEnded xLock ∧ PreemptSilent xLock := by
-  refine ⟨⟨?_, ?_⟩, ?_, ⟨?_, ?_⟩⟩
+theorem xLock_faithfulJoinSilent : FaithfulB xLock ∧ JoinEnded xLock ∧ PreemptSilent xLock (fun _ => false) := by
+  refine ⟨⟨?_, ?_⟩, ?_, ?_⟩
   · intro j h e a d hj
     obtain ⟨_, heq⟩ := xLock_cases _ _ hj; cases heq
   · intro j h e a d w hj
     obtain ⟨_, heq⟩ := xLock_cases _ _ hj; cases heq
   · intro j c c' hj
     obtain ⟨_, heq⟩ := xLock_cases _ _ hj; cases heq
-  · intro j c₀ c hs shp hj p e _
-    obtain ⟨_, heq⟩ := xLock_cases _ _ hj; cases heq
-  · intro j c₀ c hs shp hj p e _
-    obtain ⟨_, heq⟩ := xLock_cases _ _ hj; cases heq
+  · intro c _ evs _
+    refine ⟨fun j c₀ hs shp hj p _ _ => ?_, fun j c₀ hs shp hj p _ _ _ => ?_⟩ <;>
+      (obtain ⟨_, heq⟩ := xLock_cases _ _ hj; cases heq)
 
 /-- The lock run breaks `LockFifo` and keeps every other leg of the goal over B. -/
 theorem indepLock : (∀ j, j < 19 → (GuaranteeList xLock (some 0) (fun _ => none) (fun _ => true)
       (fun _ => false) true)[j]!) ∧
     (∀ j, j < 16 → (bExtraList xLock PLock).getD j True) ∧
-    FaithfulB xLock ∧ JoinEnded xLock ∧ PreemptSilent xLock ∧ ¬ LockFifo xLock := by
+    FaithfulB xLock ∧ JoinEnded xLock ∧ PreemptSilent xLock (fun _ => false) ∧ ¬ LockFifo xLock := by
   refine ⟨xLock_guarantees, ?_, xLock_faithfulJoinSilent.1, xLock_faithfulJoinSilent.2.1,
     xLock_faithfulJoinSilent.2.2, fun h => ?_⟩
   · exact extra_of_neutral (storesWithinLabel_of rfl) (clausesKept_of rfl) (sharesConfined_of rfl)
