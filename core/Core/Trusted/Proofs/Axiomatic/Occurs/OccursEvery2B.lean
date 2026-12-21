@@ -61,6 +61,70 @@ theorem xPhysO_consistent : Consistent xPhysO (some 0) (fun _ => none) (fun _ =>
     (fun h => by cases h) rfl rfl rfl rfl rfl
 
 
+
+/-- The one-event run of an undeclared register read (row 24). -/
+def xUndRR : Execution := Execution.ofList [.undRegRead 0 0 0] (fun _ => 0)
+
+theorem xUndRR_cases : ∀ i (e : Ev), xUndRR.event i = some e → i = 0 ∧ e = .undRegRead 0 0 0 := by
+  intro i e h
+  have h' : ([.undRegRead 0 0 0] : List Ev)[i]? = some e := h
+  have hlt : i < 1 := (List.getElem?_eq_some_iff.mp h').1
+  have hi0 : i = 0 := by omega
+  subst hi0
+  simp only [List.getElem?_cons_zero, Option.some.injEq] at h'
+  exact ⟨rfl, h'.symm⟩
+
+theorem xUndRR_consistent : Consistent xUndRR (some 0) (fun _ => none) (fun _ => true)
+    (fun _ => false) true :=
+  consistent_single_dev _ xUndRR_cases (fun c h hu => False.elim hu) rfl
+    (by intro k hk
+        simp only [List.mem_cons, List.not_mem_nil, or_false] at hk
+        rcases hk with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl |
+          rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> decide)
+    (fun h => by cases h) rfl rfl rfl rfl rfl
+
+/-- The one-event run of a page aliasing (row 25). -/
+def xAliasP : Execution := Execution.ofList [.aliasPage 0 0 0] (fun _ => 0)
+
+theorem xAliasP_cases : ∀ i (e : Ev), xAliasP.event i = some e → i = 0 ∧ e = .aliasPage 0 0 0 := by
+  intro i e h
+  have h' : ([.aliasPage 0 0 0] : List Ev)[i]? = some e := h
+  have hlt : i < 1 := (List.getElem?_eq_some_iff.mp h').1
+  have hi0 : i = 0 := by omega
+  subst hi0
+  simp only [List.getElem?_cons_zero, Option.some.injEq] at h'
+  exact ⟨rfl, h'.symm⟩
+
+theorem xAliasP_consistent : Consistent xAliasP (some 0) (fun _ => none) (fun _ => true)
+    (fun _ => false) true :=
+  consistent_single_dev _ xAliasP_cases (fun c h hu => False.elim hu) rfl
+    (by intro k hk
+        simp only [List.mem_cons, List.not_mem_nil, or_false] at hk
+        rcases hk with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl |
+          rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> decide)
+    (fun h => by cases h) rfl rfl rfl rfl rfl
+
+/-- The one-event run of a physical control-flow trace (row 26). -/
+def xPhysCF : Execution := Execution.ofList [.physObsCF 0 0 0] (fun _ => 0)
+
+theorem xPhysCF_cases : ∀ i (e : Ev), xPhysCF.event i = some e → i = 0 ∧ e = .physObsCF 0 0 0 := by
+  intro i e h
+  have h' : ([.physObsCF 0 0 0] : List Ev)[i]? = some e := h
+  have hlt : i < 1 := (List.getElem?_eq_some_iff.mp h').1
+  have hi0 : i = 0 := by omega
+  subst hi0
+  simp only [List.getElem?_cons_zero, Option.some.injEq] at h'
+  exact ⟨rfl, h'.symm⟩
+
+theorem xPhysCF_consistent : Consistent xPhysCF (some 0) (fun _ => none) (fun _ => true)
+    (fun _ => false) true :=
+  consistent_single_dev _ xPhysCF_cases (fun c h hu => False.elim hu) rfl
+    (by intro k hk
+        simp only [List.mem_cons, List.not_mem_nil, or_false] at hk
+        rcases hk with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl |
+          rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> decide)
+    (fun h => by cases h) rfl rfl rfl rfl rfl
+
 /-- The one-event run of a wall-clock jump. -/
 def xClockJ : Execution := Execution.ofList [.clockJump 0 0] (fun _ => 0)
 

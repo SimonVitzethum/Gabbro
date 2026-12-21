@@ -133,6 +133,8 @@ theorem viewOf_alloc_isSome (decl : Decl) (ch : Choice) :
     | clockJump c d => rfl
     | undSet c pc r v cap npc => rfl
     | restore snap => rfl
+    | undRegRead c r v => rfl
+    | physObsCF c pc nxt => rfl
 
 /-- Counting allocations in a history and in its view agree. -/
 theorem countP_allocBase_viewOf (decl : Decl) : ∀ h : List Choice,
@@ -196,6 +198,8 @@ theorem randomDraw_privacyDecl_none (ch : Choice) : randomDraw privacyDecl ch.1 
     | clockJump c d => rfl
     | undSet c pc r v cap npc => rfl
     | restore snap => rfl
+    | undRegRead c r v => rfl
+    | physObsCF c pc nxt => rfl
 
 /-- No outside step is possible from `idleStart`: every step is an outside step by a party the
     declarations do not have, a crash or fault the hardware does not have, or a message to a context
@@ -243,7 +247,13 @@ theorem wait_of_valid_idle (A : Adversary) (hA : A.ValidF true emptyCode privacy
       | clockJump hdev =>
         simp only [plainHw, List.foldl_append, List.foldl_cons, List.foldl_nil] at hdev
         exact absurd hdev (Nat.lt_irrefl _)
-      | undSet _ _ _ hstart _ _ _ _ =>
+      | undSet _ _ _ hstart _ _ _ =>
+        simp only [idleStart] at hstart
+        cases hstart
+      | undRegRead _ hstart _ _ =>
+        simp only [idleStart] at hstart
+        cases hstart
+      | physObsCF _ hstart _ _ =>
         simp only [idleStart] at hstart
         cases hstart
       | restore hno =>
