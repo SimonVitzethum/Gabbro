@@ -1,6 +1,7 @@
 module
 
 public import Core.Trusted.Proofs.AB.Agree.Simple.SimpleB
+public import Core.Trusted.Proofs.AB.Run.DomainDet
 
 /-
   A and B agree on asking a question and spawning a context: in a run of A a started context stays started
@@ -43,26 +44,6 @@ theorem keeps_until_crash (s₀ : State) (run : Run) (hres : ∀ snap : Snap, St
         (by rw [List.getElem?_eq_getElem (by omega), hc])⟩
       (fun snap heq => hres snap (heq ▸ List.getElem_mem (by omega : a + k < run.length)))
       (ih (by omega) fun m h1 h2 => hnc m h1 (by omega))
-
-/-- Two events of the reading that some steps of A between them cannot reach without a crash have a crash
-    between them. -/
-theorem crash_between_of {dom : Ctx → Domain} {run : Run} {i j : Nat} (hij : i < j)
-    (hi : ((readRun (State.empty dom dR) [] run)[i]?).isSome = true)
-    (hj : ((readRun (State.empty dom dR) [] run)[j]?).isSome = true)
-    (hc : ∃ k, i < k ∧ k < j ∧ (run[k]? = some .crash ∨ run[k]? = some .crashWarm)) :
-    (readX dom dR run).CrashBetween i j := by
-  obtain ⟨k, h1, h2, h3⟩ := hc
-  rcases h3 with h3 | h3
-  · obtain ⟨hk, hrk⟩ := List.getElem?_eq_some_iff.mp h3
-    have hk3 : (readRun (State.empty dom dR) [] run)[k]? = some .crash := by
-      rw [readRun_get _ run k hk, hrk]
-      rfl
-    exact ⟨k, Or.inl hk3, hb_to_crash h1 hi hk3, hb_from_crash h2 hk3 hj⟩
-  · obtain ⟨hk, hrk⟩ := List.getElem?_eq_some_iff.mp h3
-    have hk3 : (readRun (State.empty dom dR) [] run)[k]? = some .crashWarm := by
-      rw [readRun_get _ run k hk, hrk]
-      rfl
-    exact ⟨k, Or.inr hk3, hb_to_crashWarm h1 hi hk3, hb_from_crashWarm h2 hk3 hj⟩
 
 /-- The step is an ask of context `c` to question `q`. -/
 def askPred (c : Ctx) (q : Nat) : Step → Bool
