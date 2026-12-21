@@ -144,4 +144,32 @@ theorem Exec.allocS_lab_status_zero {hw : Hw} {s : State} {c : Ctx} {l l' : Ctl}
   simp only [Ctl.set, upd, hctl, hlab, hshape, joinLabel, if_true]
   rfl
 
+/-- The undeclared register-read step is inhabited: hardware without row 24, a started
+    context, the register's own value. -/
+theorem CStep.undRegRead_erfuellbar (code : Code) (decl : Decl) :
+    ∃ (hw : Hw) (u : CSys) (c : Ctx) (r : Reg) (v : Nat),
+      hw.noUndeclaredAccess = false ∧ u.ref.started c = true ∧ v < 2 ^ 64 ∧ v = (u.ctl c).reg r ∧
+        CStep code decl hw u (some (.undRegRead c r v)) u := by
+  refine ⟨{ hwZero with noUndeclaredAccess := false }, codeInit code (fun _ => 0), 0, 0,
+    (codeInit code (fun _ => 0)).ctl 0 |>.reg 0, rfl, rfl, Nat.two_pow_pos 64, rfl, ?_⟩
+  exact CStep.undRegRead rfl rfl (Nat.two_pow_pos 64) rfl
+
+/-- The physical control-flow trace step is inhabited: hardware without row 26, a started
+    context at its own address, any next address below the word bound. -/
+theorem CStep.physObsCF_erfuellbar (code : Code) (decl : Decl) :
+    ∃ (hw : Hw) (u : CSys) (c : Ctx) (pc nxt : Nat),
+      hw.noPhysicalObservation = false ∧ u.ref.started c = true ∧ pc = (u.ctl c).pc ∧
+        nxt < 2 ^ 64 ∧ CStep code decl hw u (some (.physObsCF c pc nxt)) u := by
+  refine ⟨{ hwZero with noPhysicalObservation := false }, codeInit code (fun _ => 0), 0,
+    (codeInit code (fun _ => 0)).ctl 0 |>.pc, 0, rfl, rfl, rfl, Nat.two_pow_pos 64, ?_⟩
+  exact CStep.physObsCF rfl rfl rfl (Nat.two_pow_pos 64)
+
+/-- The host aliasing step's outside gate is inhabited: hardware without row 25, two distinct
+    addresses and a positive extent inside the word. -/
+theorem outsideStep_aliasPage_erfuellbar (decl : Decl) :
+    ∃ (hw : Hw) (s : State) (virt phys size : Nat),
+      OutsideStep decl hw hw.confined hw.faults hw.crashes s (.aliasPage virt phys size) := by
+  refine ⟨{ hwZero with residentPrivate := false }, State.empty (fun _ => 0) none, 0, 1, 4096,
+    rfl, by decide, by omega, by omega, by omega⟩
+
 end Gabbro.Core.Ref
