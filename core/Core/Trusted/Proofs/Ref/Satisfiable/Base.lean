@@ -187,8 +187,7 @@ theorem typedRun_of_memorySafe {dom : Ctx → Domain} {run : Run}
         cases rn with
         | alloc c0 b0 s0 l0 k0 p0 d0 ly0 e0 shp => cases hsn
         | allocFresh c0 b0 s0 l0 k0 p0 d0 ly0 e0 shp content0 =>
-          simp only [Gabbro.Core.Axiomatic.Ev.allocFresh.injEq, Option.some.injEq] at hsn
-          obtain ⟨_, _, hs0, _, _, _, _, _, _, hly0, _, _⟩ := hsn
+          injection hsn with _ _ hs0 _ _ _ _ _ _ hly0 _
           rw [hly0]
           intro off ty w _ hl
           exact hmsn.2.2.2.2.2.1 off ty w hl
@@ -222,8 +221,7 @@ theorem typedRun_of_memorySafe {dom : Ctx → Domain} {run : Run}
         cases rn with
         | alloc c0 b0 s0 l0 k0 p0 d0 ly0 e0 shp => cases hsn
         | allocFresh c0 b0 s0 l0 k0 p0 d0 ly0 e0 shp content0 =>
-          simp only [Gabbro.Core.Axiomatic.Ev.allocFresh.injEq, Option.some.injEq] at hsn
-          obtain ⟨_, _, hs0, _, _, _, _, _, _, hly0, _, _⟩ := hsn
+          injection hsn with _ _ hs0 _ _ _ _ _ _ hly0 _
           rw [hly0]
           intro off ty w _ hl
           exact hmsn.2.2.2.2.2.1 off ty w hl
