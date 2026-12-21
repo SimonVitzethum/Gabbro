@@ -125,8 +125,11 @@ theorem raceFree_drain_refutable :
   have hnocrash : ∀ k, 1 < k → k < 2 → dmaRaceEx.event k ≠ some .crash := by
     intro k hk1 hk2 hkEv
     exact absurd hk2 (by omega)
+  have hnoreset : ∀ k, 1 < k → k < 2 → ∀ d, dmaRaceEx.event k ≠ some (.resetDev d) := by
+    intro k hk1 hk2 d hkEv
+    exact absurd hk2 (by omega)
   have h2 := h 0 2 ⟨0, 0, true⟩ _ none 0 0 1 ⟨1, 0, true⟩ _ rfl rfl rfl Nat.one_ne_zero
-    ⟨rfl, rfl, rfl, by omega, hlatest, hnodrain, hnocrash⟩
+    ⟨rfl, rfl, rfl, by omega, hlatest, hnodrain, hnocrash, hnoreset⟩
   · rcases h2 with h2 | h2
     · obtain ⟨h1, -⟩ := dmaRaceEx_hb h2
       cases h1
@@ -302,7 +305,7 @@ theorem temporal_drain_refutable :
   have hnew : newestDevWriteAt dmaLiveEx.event 0 1 3 ⟨0, 0, true⟩
       { ctx := 0, kind := .write, loc := 0, order := .rlx, value := 1, rf := none, width := 1,
         ty := 0 } := by
-    refine ⟨rfl, rfl, rfl, by omega, ?_, ?_, ?_⟩
+    refine ⟨rfl, rfl, rfl, by omega, ?_, ?_, ?_, ?_⟩
     · intro w' h' e' hw1 hw2 hev' _
       rcases dmaLiveEx_cases hev' with ⟨rfl, -⟩ | ⟨rfl, -⟩ | ⟨rfl, -⟩ | ⟨rfl, -⟩
       · exact absurd hw1 (by omega)
@@ -320,7 +323,13 @@ theorem temporal_drain_refutable :
       · exact absurd hk1 (by omega)
       · cases hkEv
       · cases hkEv
+      · exact absurd hk2 (by omega)    · intro k hk1 hk2 d hkEv
+      rcases dmaLiveEx_cases hkEv with ⟨rfl, -⟩ | ⟨rfl, -⟩ | ⟨rfl, -⟩ | ⟨rfl, -⟩
+      · exact absurd hk1 (by omega)
+      · cases hkEv
+      · cases hkEv
       · exact absurd hk2 (by omega)
+
   obtain ⟨-, hne, -⟩ := hT 3 0 1 ⟨0, 0, true⟩ _ rfl hnew
   exact hne ⟨2, by omega, Or.inl ⟨0, ⟨0, 0, true⟩, 0, 0, rfl, rfl, rfl⟩⟩
 

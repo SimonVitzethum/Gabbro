@@ -228,8 +228,11 @@ theorem erasesOrdered_drain_refutable :
   have hnocrash : ∀ k, 1 < k → k < 2 → dmaDrainEraseEx.event k ≠ some .crash := by
     intro k hk1 hk2 hkEv
     exact absurd hk2 (by omega)
+  have hnoreset : ∀ k, 1 < k → k < 2 → ∀ d, dmaDrainEraseEx.event k ≠ some (.resetDev d) := by
+    intro k hk1 hk2 d hkEv
+    exact absurd hk2 (by omega)
   have h2 := h 2 3 0 1 ⟨0, 0, true⟩ _ 0 ⟨0, 0, true⟩ rfl rfl
-    ⟨rfl, rfl, rfl, by omega, hlatest, hnodrain, hnocrash⟩
+    ⟨rfl, rfl, rfl, by omega, hlatest, hnodrain, hnocrash, hnoreset⟩
     ⟨0, 1, 0, 0, .data, 0, ⟨0, 0, fun _ => some (0, 1), 0, rfl⟩,
       by show (0 : Nat) ≤ 0; omega, by show (0 : Nat) < 0 + 1; omega⟩
   rcases h2 with h2 | h2
