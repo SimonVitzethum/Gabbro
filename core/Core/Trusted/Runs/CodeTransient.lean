@@ -19,7 +19,7 @@ def TChoice.Fits (code : Code) (hw : Hw) (s : State) (c : Ctx) (fw : List (Loc �
       s.bypass[idx]? = some (c', a', v, f) ∧
         ((c' = c ∧ a' = l.addr k off ∧ hw.storeBypass = true ∧ (f = true → hw.specBarrier = false)) ∨ hw.bufferSampling
           = true)
-  | .redirect pc' => hw.specFollowsCode = true →
+  | .redirect pc' => (hw.specFollowsCode = true ∧ hw.rsbSafe = true ∧ hw.bhiSafe = true) →
       (∃ r t, code.instr l.pc = some (.branch r t) ∧ (pc' = t ∨ pc' = l.pc + 1)) ∨
         ∃ t, code.instr l.pc = some (.jump t) ∧ pc' = l.pc + 1
   | .forward idx => ∃ r k off order ty width a' v, code.instr l.pc = some (.load r k off order ty width) ∧
@@ -34,6 +34,9 @@ def TChoice.Fits (code : Code) (hw : Hw) (s : State) (c : Ctx) (fw : List (Loc �
       (hw.bufferSampling = true ∨ hw.specFollowsCode = false)
   | .regSample _ _ => (∃ r k off order ty width, code.instr l.pc = some (.load r k off order ty width)) ∧
       (hw.bufferSampling = true ∨ hw.specFollowsCode = false)
+  | .divStale _ _ => (∃ r a b, code.instr l.pc = some (.arith .div r a b) ∨
+      code.instr l.pc = some (.arith .mod r a b)) ∧
+      (hw.bufferSampling = true ∨ hw.specFollowsCode = false ∨ hw.divStaleSafe = false)
 /-- A transient execution of context `c` from control `l` along script `sc`: code instructions run with
     the context's registers and current memory, no architectural effect, changing only timing-cell state
     `w`, in `n` instructions; passes a fence unless the hardware has a speculation barrier; accesses read
@@ -88,11 +91,13 @@ inductive Transient (code : Code) (hw : Hw) (s : State) (c : Ctx) (tl : List (Ct
         order ty width)) + ds) (.stale i :: sc)
     /-- The predictor sends the run to any address at any point (a mispredicted branch inside the window, a non-branch
     taken for one), with the registers the run has;
-      where speculation follows the code, only to either way of a conditional branch, or straight on past a jump
-      (straight-line speculation). -/
+      where speculation follows the code and return and branch-history speculation cannot leave it, only
+      to either way of a conditional branch, or straight on past a jump (straight-line speculation).
+      Without `rsbSafe` or `bhiSafe` a return-stack or branch-history redirect reaches any address. -/
   | redirect {done : List (Ctx × Nat)} {fw : List (Loc × Nat)} {n : Nat} {l : Ctl} {w w' ds : Nat} {sc : List TChoice}
     (pc' : Nat) :
-      (hw.specFollowsCode = true → (∃ r t, code.instr l.pc = some (.branch r t) ∧ (pc' = t ∨ pc' = l.pc + 1)) ∨
+      ((hw.specFollowsCode = true ∧ hw.rsbSafe = true ∧ hw.bhiSafe = true) →
+        (∃ r t, code.instr l.pc = some (.branch r t) ∧ (pc' = t ∨ pc' = l.pc + 1)) ∨
         ∃ t, code.instr l.pc = some (.jump t) ∧ pc' = l.pc + 1) →
       Transient code hw s c tl done fw n { l with pc := pc' } w w' ds sc →
       Transient code hw s c tl done fw n l w w' ds (.redirect pc' :: sc)
@@ -188,6 +193,21 @@ inductive Transient (code : Code) (hw : Hw) (s : State) (c : Ctx) (tl : List (Ct
           (touchOf l (l.set r v lb).next (.load r k off order ty width))) w' ds sc →
       Transient code hw s c tl done fw (n + 1) l w w' (hw.dur (.load r k off order ty width) w (ctlView l (.load r k off
         order ty width)) + ds) (.regSample c' rr :: sc)
+  /-- A division or remainder takes the value register `rr` of context `c'` holds in the shared register
+    file where the run stands (the stale quotient the core forwards, AMD Zen 1's class), labelled by the
+    join of that register's label, the operand labels and the control label, never lower. Gated like
+    `current`, and unless divisions are safe from stale forwarding (`Hw.divStaleSafe`, row 15). -/
+  | divStale {done : List (Ctx × Nat)} {fw : List (Loc × Nat)} {n : Nat} {l : Ctl} {w w' ds : Nat}
+      {o : ArithOp} {r a b : Reg} {v lb : Nat} {sc : List TChoice} (c' : Ctx) (rr : Reg) :
+      code.instr l.pc = some (.arith o r a b) → (o = .div ∨ o = .mod) →
+      (hw.bufferSampling = true ∨ hw.specFollowsCode = false ∨ hw.divStaleSafe = false) →
+      v = (s.regOf c' rr).1 →
+      lb = joinLabel (s.regOf c' rr).2 (joinLabel (joinLabel (l.lab a) (l.lab b)) l.ctlLab) →
+      Transient code hw s c tl (done ++ [(c, hw.dur (.arith o r a b) w (ctlView l (.arith o r a b)))]) fw n
+        (l.set r v lb).next
+        (hw.touch w (.arith o r a b) (touchOf l (l.set r v lb).next (.arith o r a b))) w' ds sc →
+      Transient code hw s c tl done fw (n + 1) l w w' (hw.dur (.arith o r a b) w (ctlView l (.arith o r a b)) +
+        ds) (.divStale c' rr :: sc)
 /-- The events of a code run: a step of context `c` with its reference step and whether it is visible, or a step of the
 outside. -/
 inductive CEv where

@@ -47,13 +47,15 @@ theorem waitModel_witness_hw : ∃ h hw, (∀ p, p = waitTextA ∨ p = waitTextB
   set h : Hw := { h0 with
     pageWords := 512, dur := fun _ _ _ => 1, touch := fun _ _ _ => 0,
     wall := fun tl => tl.foldl (fun acc p => acc + p.2) 0, storeBypass := false,
-    bufferSampling := false, specBarrier := true, specFollowsCode := true, cpuFaults := false,
+    bufferSampling := false, specBarrier := true, specFollowsCode := true, rsbSafe := true, bhiSafe := true,
+    divStaleSafe := true, cpuFaults := false,
     faults := false, crashes := false, dmaCoherent := true, iommuFlushOnRevoke := true,
     persistAtomic8 := true, blindHost := false, specWindow := 0, stableHw := true, noPartialReset := true } with hhdef
   set hw : S.SHw := { S.shwZero with
     hash := h.hash, mac := h.mac, keyOf := h.keyOf,
     retAddr := fun i => i % 2 ^ 32, doit := true, fixedFreq := true, valPrefetch := false,
-    specBarrier := true, specFollowsCode := true, sampling := false, bufLimit := some 0,
+    specBarrier := true, specFollowsCode := true, rsbSafe := true, bhiSafe := true, divStaleSafe := true,
+    sampling := false, bufLimit := some 0,
     stableHw := true, monotonicClock := true, noPartialReset := true, storeBypass := false,
     pageBytes := 4096, confined := fun _ => false, persistAtomic8 := true } with hwdef
   refine ⟨h, hw, fun p hp => ?_, rfl, rfl, rfl, rfl⟩
