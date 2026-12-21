@@ -226,4 +226,23 @@ def Instr.passable : Instr → Bool
   | .lock .. | .join .. => true
   | _ => false
 
+/-- Every way on from address `pc` comes to address `j` before it ends. -/
+inductive Code.AllReach (code : Code) (j : Nat) : Nat → Prop where
+  | here : code.AllReach j j
+  | step {pc : Nat} {i : Instr} : pc ≠ j → code.instr pc = some i → i.succs pc ≠ [] →
+      (∀ q ∈ i.succs pc, code.AllReach j q) → code.AllReach j pc
+
+/-- Address `j` joins the branch at `b`: every way on from it comes to `j`. -/
+def Code.Joins (code : Code) (b j : Nat) : Prop :=
+  j ≠ b ∧ ∃ i, code.instr b = some i ∧ ∀ q ∈ i.succs b, code.AllReach j q
+
+/-- Address `j` is the nearest join of the branch at `b`: every other join is at or after it. -/
+def Code.IsJoin (code : Code) (b j : Nat) : Prop :=
+  code.Joins b j ∧ ∀ j', code.Joins b j' → j ≤ j'
+
+open Classical in
+/-- The nearest join of the branch at `b`, if it has one. -/
+noncomputable def Code.joinAt (code : Code) (b : Nat) : Option Nat :=
+  if h : ∃ j, code.IsJoin b j then some (Classical.choose h) else none
+
 end Gabbro.Core.Ref
