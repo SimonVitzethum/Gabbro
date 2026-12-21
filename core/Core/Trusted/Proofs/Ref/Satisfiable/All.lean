@@ -425,7 +425,7 @@ theorem freshRun_erfuellbar : ABundle trivialDecl hwZero (State.empty fun _ => 0
     | exact Nat.zero_le _
     | (intro _ h; cases h; done)
     | (intro h; cases h; done)
-    | (intro _ _ _ h; cases h)
+    | exact ⟨fun _ _ h => (by cases h), fun _ h => (by cases h), fun h => (by cases h), by omega, by omega, fun _ _ _ h => (by cases h), fun _ _ h => (by cases h)⟩
 
 def warmRun : Run := [.crashWarm]
 
@@ -462,7 +462,7 @@ theorem warmRun_erfuellbar : ABundle trivialDecl hwZero (State.empty fun _ => 0)
       have hlt : i < 1 := (List.getElem?_eq_some_iff.mp hi).1
       interval_cases i <;> cases hi
   refine ⟨⟨?_, ?_, warmRun_leakFree, ?_, hcrypto, ?_, ?_, ?_, ?_, ?_, raceFree_of_oneCtx hctx (noDrain_of_all rfl), budgetsMet_none, ⟨?_, warmRun_requiredOrdered⟩, ?_,
-      fun k _ img _ => rfl, ?_, boundsMet_trivial, ?_, ?_⟩,
+      (by intro k _ img _; rfl), ?_, boundsMet_trivial, ?_, ?_⟩,
     ⟨disjointRun_of_small rfl (fun _ _ h => by cases h), lockExclusive_of_noAcquire (noAcquire_of_all rfl),
       ?_, ?_, ?_, ?_, ?_, ?_⟩, ?_, protocolsKept_none, ?_⟩
   all_goals (repeat' (first | exact allSteps_done _ | refine allSteps_step ?_ ?_))
