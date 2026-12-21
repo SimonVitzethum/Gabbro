@@ -63,9 +63,7 @@ theorem upTo_ofList_pre {evs pre : List Ev} {domB : Ctx → Nat} {τ : Nat}
     | zero => rfl
     | succ n ih =>
       rw [List.range_succ, List.filterMap_append, ih, List.take_succ]
-      cases h : evs[n]? with
-      | none => simp only [List.filterMap_cons, List.filterMap_nil, h, Option.toList]
-      | some a => simp only [List.filterMap_cons, List.filterMap_nil, h, Option.toList]
+      cases h : evs[n]? <;> simp only [List.filterMap_cons, List.filterMap_nil, h, Option.toList]
   have h1 : (Execution.ofList evs domB dR).upTo τ = evs.take τ := hgen τ
   rw [h1]
   apply List.ext_getElem?
