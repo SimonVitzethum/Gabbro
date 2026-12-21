@@ -333,20 +333,18 @@ noncomputable def Taint.step0 (img : SImage) (τ : Taint) : SState × SEv → Ta
              buf := fun k' => if k' = k then (τ.buf k).tail else τ.buf k',
              bufAns := fun k' => if k' = k then (τ.bufAns k).tail else τ.bufAns k' }
   | (s, .intr k) =>
-    let l : Nat := match s.threads k with
-      | some t => ((img.io.input (t.reg .rax) t.args).map img.decl.qlabel).getD 0 ||| τ.args k
-      | none => τ.whole k
-    let as : List (Nat × Nat) := match s.threads k with
-      | some t => ((img.io.input (t.reg .rax) t.args).map fun q => (q, τ.now)).toList ++ τ.argsAns k
-      | none => τ.wholeAns k
+    let l : Nat := (s.threads k).elim (τ.whole k) fun t =>
+      ((img.io.input (t.reg .rax) t.args).map img.decl.qlabel).getD 0 ||| τ.args k
+    let as : List (Nat × Nat) := (s.threads k).elim (τ.wholeAns k) fun t =>
+      ((img.io.input (t.reg .rax) t.args).map fun q => (q, τ.now)).toList ++ τ.argsAns k
+    let inp : Nat → Bool := fun q => (s.threads k).elim false fun t =>
+      img.io.input (t.reg .rax) t.args == some q
     { τ with reg := fun k' q => if k' = k ∧ q = .rax then l else if k' = k ∧ q = .rcx then τ.pc k
         else if k' = k ∧ q = .r11 then τ.flag k ||| τ.pc k else τ.reg k' q,
       ans := fun k' q => if k' = k ∧ q = .rax then as else if k' = k ∧ q = .rcx then τ.pcAns k
         else if k' = k ∧ q = .r11 then τ.flagAns k ++ τ.pcAns k else τ.ans k' q,
       rel := fun k' q => if k' = k ∧ (q = .rax ∨ q = .rcx ∨ q = .r11) then false else τ.rel k' q,
-      taken := fun k' q => if k' = k ∧ (match s.threads k with
-        | some t => img.io.input (t.reg .rax) t.args = some q | none => false) then some τ.now
-        else τ.taken k' q }
+      taken := fun k' q => if k' = k ∧ inp q = true then some τ.now else τ.taken k' q }
   | (s, .call k n args r ps) =>
     let lr := match s.threads k, img.io.reads n args with
       | some t, some (a, len) => τ.range t k a len
