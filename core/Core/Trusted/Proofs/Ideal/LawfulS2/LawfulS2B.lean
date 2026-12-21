@@ -211,7 +211,7 @@ theorem sstep_transport_splitTrap {img : SImage} {os : Os} {hw : SHw} {a b : SSt
     `transportSEvS a b e`, and the successors are equivalent. -/
 theorem sstep_transport {img : SImage} {os : Os} {hw : SHw} {a b : SState} (h : equivS a b)
     {e : SEv} {u : SState} (hs : SStep img.code os hw a e u) :
-    ∃ e' u, e' = transportSEvS a b e ∧ SStep img.code os hw b e' u ∧ equivS u u := by
+    ∃ e' v, e' = transportSEvS a b e ∧ SStep img.code os hw b e' v ∧ equivS v u := by
   have hthr := h.1
   have hmem := h.2.1
   have hdur := h.2.2.1
@@ -223,7 +223,6 @@ theorem sstep_transport {img : SImage} {os : Os} {hw : SHw} {a b : SState} (h : 
   have hhist := h.2.2.2.2.2.2.2.2.1
   have hstopping := h.2.2.2.2.2.2.2.2.2.1
   have hstale := h.2.2.2.2.2.2.2.2.2.2
-  cases hs with
   cases hs with
   | exec hk hdone hblocked hcode henc hexec hbuflim hflcond hsplitcond hstopn =>
       rename_i k t t' i m'
