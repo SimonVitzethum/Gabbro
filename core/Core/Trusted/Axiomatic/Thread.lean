@@ -4,7 +4,6 @@ public import Core.Trusted.Axiomatic.Thread.Base
 public import Core.Trusted.Axiomatic.Thread.Base2
 public import Core.Trusted.Axiomatic.Thread.Ctrl
 public import Core.Trusted.Axiomatic.OfEvents
-public import Core.Trusted.Code
 
 /- Machine B executes code too, without machine A (per-step effects as in `Code`): an execution is an event graph whose
   every context follows the code from its entry — its events in program order are those its instructions produce, each

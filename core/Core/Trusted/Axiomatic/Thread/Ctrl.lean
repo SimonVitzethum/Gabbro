@@ -2,7 +2,6 @@ module
 
 public import Core.Trusted.Axiomatic.Thread.Base2
 public import Core.Trusted.Axiomatic.OfEvents
-public import Core.Trusted.Code
 
 /- Machine B's per-instruction effects (`Emits`), its silent steps' forward reading of one
    context's events (`CtrlStep`) and the fold of those readings (`CtrlFold`), split out of
