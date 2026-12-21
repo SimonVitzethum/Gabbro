@@ -42,7 +42,7 @@ theorem effect_of {s : State} {r : Step} (hm : memorySafeAt s r) (hr : ∀ snap 
   | access c via ev a d =>
     cases hw : ev.kind.writes with
     | false =>
-      refine WordEffect.none ?_ rfl ?_ ?_ (fun h => h) (fun h => h) ⟨fun h => by cases h, fun h => by cases h⟩
+      refine WordEffect.none ?_ rfl ?_ ?_ (fun h => h) (fun h => h) ⟨(fun h => by cases h), (fun h => by cases h)⟩
       · show (if ev.kind.writes = true then upd s.word ev.loc ev.value else s.word) l = s.word l
         rw [hw]
         rfl
@@ -67,7 +67,7 @@ theorem effect_of {s : State} {r : Step} (hm : memorySafeAt s r) (hr : ∀ snap 
           rcases List.mem_cons.mp hv' with e | e
           · exact Or.inl (Prod.mk.inj e).2
           · exact Or.inr e
-      · refine WordEffect.none ?_ rfl ?_ (fun h => hl h.2) (fun h => h) (fun h => h) ⟨fun h => by cases h, fun h => by cases h⟩
+      · refine WordEffect.none ?_ rfl ?_ (fun h => hl h.2) (fun h => h) (fun h => h) ⟨(fun h => by cases h), (fun h => by cases h)⟩
         · show (if ev.kind.writes = true then upd s.word ev.loc ev.value else s.word) l = s.word l
           rw [hw]
           show (if l = ev.loc then ev.value else s.word l) = s.word l
@@ -89,7 +89,7 @@ theorem effect_of {s : State} {r : Step} (hm : memorySafeAt s r) (hr : ∀ snap 
         change (s.keeps c base size label kind exec || !decide (base ≤ l ∧ l < base + size)) = true at h2
         rw [hc.1, decide_eq_true hc.2, Bool.not_true, Bool.false_or] at h2
         cases h2
-    · refine WordEffect.none ?_ ?_ (fun v hv => mem_of_mem_filter' hv) (fun h => h) hc (fun h => h) ⟨fun h => by cases h, fun h => by cases h⟩
+    · refine WordEffect.none ?_ ?_ (fun v hv => mem_of_mem_filter' hv) (fun h => h) hc (fun h => h) ⟨(fun h => by cases h), (fun h => by cases h)⟩
       · show (if s.keeps c base size label kind exec = false ∧ base ≤ l ∧ l < base + size then 0 else s.word l) = s.word l
         exact if_neg hc
       · show (if s.keeps c base size label kind exec = false ∧ base ≤ l ∧ l < base + size then 0 else s.durable l) = s.durable l
@@ -105,7 +105,7 @@ theorem effect_of {s : State} {r : Step} (hm : memorySafeAt s r) (hr : ∀ snap 
         change (s.keeps c base size label kind exec || !decide (base ≤ l ∧ l < base + size)) = true at h2
         rw [hc.1, decide_eq_true hc.2, Bool.not_true, Bool.false_or] at h2
         cases h2
-    · refine WordEffect.none ?_ ?_ (fun v hv => mem_of_mem_filter' hv) (fun h => h) hc (fun h => h) ⟨fun h => by cases h, fun h => by cases h⟩
+    · refine WordEffect.none ?_ ?_ (fun v hv => mem_of_mem_filter' hv) (fun h => h) hc (fun h => h) ⟨(fun h => by cases h), (fun h => by cases h)⟩
       · show (if s.keeps c base size label kind exec = false ∧ base ≤ l ∧ l < base + size then content l else s.word l) = s.word l
         exact if_neg hc
       · show (if s.keeps c base size label kind exec = false ∧ base ≤ l ∧ l < base + size then content l else s.durable l) = s.durable l
@@ -126,7 +126,7 @@ theorem effect_of {s : State} {r : Step} (hm : memorySafeAt s r) (hr : ∀ snap 
         exact if_pos hc'
     · have hc' : ¬ (via.loc ≤ l ∧ l < via.loc + (s.cells via.loc).elim 1 (fun cell => cell.size)) := by
         rw [hsize]; exact hc
-      refine WordEffect.none ?_ ?_ (fun v hv => mem_of_mem_filter' hv) (fun h => h) ?_ (fun h => h) ⟨fun h => by cases h, fun h => by cases h⟩
+      refine WordEffect.none ?_ ?_ (fun v hv => mem_of_mem_filter' hv) (fun h => h) ?_ (fun h => h) ⟨(fun h => by cases h), (fun h => by cases h)⟩
       · show (if via.loc ≤ l ∧ l < via.loc + (s.cells via.loc).elim 1 (fun cell => cell.size) then 0
           else s.word l) = s.word l
         exact if_neg hc'
@@ -151,7 +151,7 @@ theorem effect_of {s : State} {r : Step} (hm : memorySafeAt s r) (hr : ∀ snap 
       exact if_pos hc'
     · have hc' : ¬ (via.loc ≤ l ∧ l < via.loc + (s.cells via.loc).elim 1 (fun cell => cell.size)) := by
         rw [hsize]; exact hc
-      refine WordEffect.none rfl ?_ (fun v hv => mem_of_mem_filter' hv) (fun h => h) (fun h => h) ?_ ⟨fun h => by cases h, fun h => by cases h⟩
+      refine WordEffect.none rfl ?_ (fun v hv => mem_of_mem_filter' hv) (fun h => h) (fun h => h) ?_ ⟨(fun h => by cases h), (fun h => by cases h)⟩
       · show (if via.loc ≤ l ∧ l < via.loc + (s.cells via.loc).elim 1 (fun cell => cell.size) then s.word l
           else s.durable l) = s.durable l
         exact if_neg hc'
@@ -167,7 +167,7 @@ theorem effect_of {s : State} {r : Step} (hm : memorySafeAt s r) (hr : ∀ snap 
         exact if_pos hl.symm
       · show (if l = l' then v else s.durable l) = v
         exact if_pos hl.symm
-    · refine WordEffect.none ?_ ?_ (fun v hv => mem_of_mem_filter' hv) (fun h => h) hl (fun h => h) ⟨fun h => by cases h, fun h => by cases h⟩
+    · refine WordEffect.none ?_ ?_ (fun v hv => mem_of_mem_filter' hv) (fun h => h) hl (fun h => h) ⟨(fun h => by cases h), (fun h => by cases h)⟩
       · show (if l = l' then v else s.word l) = s.word l
         exact if_neg fun e => hl e.symm
       · show (if l = l' then v else s.durable l) = s.durable l
@@ -181,7 +181,7 @@ theorem effect_of {s : State} {r : Step} (hm : memorySafeAt s r) (hr : ∀ snap 
       show (if l = l' then s.word l' else s.durable l) = s.word l
       rw [if_pos hl.symm, hl]
     · refine WordEffect.none rfl ?_ (fun v hv => mem_of_mem_filter' hv) (fun h => h) (fun h => h) hl
-        ⟨fun h => by cases h, fun h => by cases h⟩
+        ⟨(fun h => by cases h), (fun h => by cases h)⟩
       show (if l = l' then s.word l' else s.durable l) = s.durable l
       exact if_neg fun e => hl e.symm
   | drainDev l' =>
@@ -218,7 +218,7 @@ theorem effect_of {s : State} {r : Step} (hm : memorySafeAt s r) (hr : ∀ snap 
           rcases List.mem_cons.mp hv' with h | h
           · exact absurd (Prod.mk.inj h).1 (fun hh => hl hh.symm)
           · exact h) (fun h => hl h) (fun h => h) (fun h => h)
-        ⟨fun h => by cases h, fun h => by cases h⟩
+        ⟨(fun h => by cases h), (fun h => by cases h)⟩
       show (if l = l' then ((s.devPending.find? (fun p => p.2.2.loc = l')).elim (s.word l)
         (fun p => p.2.2.value)) else s.word l) = s.word l
       exact if_neg (fun h => hl h.symm)
@@ -250,13 +250,13 @@ theorem effect_of {s : State} {r : Step} (hm : memorySafeAt s r) (hr : ∀ snap 
           simp only [hc] at hbtrue
           exact ⟨b, cell, hc, (decide_eq_true_eq.mp hbtrue).1,
             Nat.le_of_lt_succ (List.mem_range.mp hb), (decide_eq_true_eq.mp hbtrue).2⟩
-      refine WordEffect.none ?_ ?_ (fun v hv => mem_of_mem_filter' hv) (fun h => h) hsets ⟨fun h => by cases h, fun h => by cases h⟩ ⟨fun h => by cases h, fun h => by cases h⟩
+      refine WordEffect.none ?_ ?_ (fun v hv => mem_of_mem_filter' hv) (fun h => h) hsets ⟨(fun h => by cases h), (fun h => by cases h)⟩ ⟨(fun h => by cases h), (fun h => by cases h)⟩
       · show (if (List.range (l + 1)).any (fun b => match s.cells b with
             | some cell => decide (s.creator b cell.gen = d ∧ l < b + cell.size) | none => false) then 0 else s.word l) = s.word l
         exact if_neg hdev
       · show (if (List.range (l + 1)).any (fun b => match s.cells b with
             | some cell => decide (s.creator b cell.gen = d ∧ l < b + cell.size) | none => false) then 0 else s.durable l) = s.durable l
         exact if_neg hdev
-  | _ => exact WordEffect.none rfl rfl (fun _ h => h) (fun h => h) (fun h => h) (fun h => h) ⟨fun h => by cases h, fun h => by cases h⟩
+  | _ => exact WordEffect.none rfl rfl (fun _ h => h) (fun h => h) (fun h => h) (fun h => h) ⟨(fun h => by cases h), (fun h => by cases h)⟩
 
 end Gabbro.Core.Ref
