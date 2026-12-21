@@ -66,7 +66,7 @@ theorem freshFree_append_alloc {dom : Ctx → Domain} {dur : Option (Nat × Nat)
             (.alloc c base size label kind purpose dstep layout exec shp)])
         (evs := readRun (State.empty dom dur) [] run ++
           [readStep ((State.empty dom dur).after run) (readRun (State.empty dom dur) [] run)
-            (.alloc c base size label kind purpose dstep layout exec shp)]) (fun i _ => rfl) (by simp only [List.length_append]; omega)]
+            (.alloc c base size label kind purpose dstep layout exec shp)]) (fun i _ => rfl) (by simp only [List.length_append, List.length_singleton]; omega)]
       exact keepsIn_last_iff_keeps hvis hdurS (Or.inl (Option.some.inj (hevlen.symm.trans hevlen''))) rfl
     have hupd : (Execution.ofList (readRun (State.empty dom dur) [] run ++
           [readStep ((State.empty dom dur).after run) (readRun (State.empty dom dur) [] run)
@@ -82,15 +82,15 @@ theorem freshFree_append_alloc {dom : Ctx → Domain} {dur : Option (Nat × Nat)
           ⟨l', vv, hev', -⟩) |
           (⟨c', base', size', gen', owner', label', kind', purpose', d', ly', shp', hev', hb1, hb2, hnk⟩ |
            ⟨cc, hh2, hev', -⟩) | hF | hR | ⟨v, hfv⟩
-        · simp only [hevlen'', ↓reduceCtorEq] at hev'
-        · simp only [hevlen'', ↓reduceCtorEq] at hev'
-        · simp only [hevlen'', ↓reduceCtorEq] at hev'
+        · simp_all only [Execution.ofList, Execution.event, hevlen'', ↓reduceCtorEq] at hev'
+        · simp_all only [Execution.ofList, Execution.event, hevlen'', ↓reduceCtorEq] at hev'
+        · simp_all only [Execution.ofList, Execution.event, hevlen'', ↓reduceCtorEq] at hev'
         · obtain ⟨rfl, rfl, rfl, -, -, -, -, -, -, -, -⟩ := Option.some.inj hev'
           exact ⟨fun hk => hnk (hkeepsiff.mpr hk), hb1, hb2⟩
-        · simp only [hevlen'', ↓reduceCtorEq] at hev'
-        · simp only [hevlen'', ↓reduceCtorEq] at hF
-        · simp only [hevlen'', Execution.ResetsAt, ↓reduceCtorEq] at hR
-        · simp only [hevlen'', Execution.Faults, ↓reduceCtorEq] at hfv
+        · simp_all only [Execution.ofList, Execution.event, hevlen'', ↓reduceCtorEq] at hev'
+        · simp_all only [Execution.ofList, Execution.event, hevlen'', ↓reduceCtorEq] at hF
+        · simp_all only [Execution.ofList, Execution.event, hevlen'', Execution.ResetsAt, ↓reduceCtorEq] at hR
+        · simp_all only [Execution.ofList, Execution.event, hevlen'', Execution.Faults, ↓reduceCtorEq] at hfv
       · rintro ⟨hkeep, hb1, hb2⟩
         exact Or.inr (Or.inl (Or.inl ⟨c, base, size, Option.elim (((State.empty dom dur).after run).cells base) (0 : Nat) (fun cell : Cell => cell.gen + 1), ((State.empty dom dur).after run).dom c, label,
           (toCellKind kind exec), purpose, dstep, layout, shp, rfl, hb1, hb2,
@@ -249,7 +249,7 @@ theorem freshFree_append_allocFresh {dom : Ctx → Domain} {dur : Option (Nat ×
             (.allocFresh c base size label kind purpose dstep layout exec shp content)])
         (evs := readRun (State.empty dom dur) [] run ++
           [readStep ((State.empty dom dur).after run) (readRun (State.empty dom dur) [] run)
-            (.allocFresh c base size label kind purpose dstep layout exec shp content)]) (fun i _ => rfl) (by simp only [List.length_append]; omega)]
+            (.allocFresh c base size label kind purpose dstep layout exec shp content)]) (fun i _ => rfl) (by simp only [List.length_append, List.length_singleton]; omega)]
       exact keepsIn_last_iff_keeps hvis hdurS (Or.inr ⟨content, Option.some.inj (hevlen.symm.trans hevlen')⟩) rfl
     by_cases hkeep : ((State.empty dom dur).after run).keeps c base size label kind exec = true
     · simp only [Step.apply, hkeep, ↓reduceIte, List.mem_filter, ih1, readStep, hevlen', reduceCtorEq,
@@ -362,7 +362,7 @@ theorem freshFree_append_allocFresh {dom : Ctx → Domain} {dur : Option (Nat ×
     constructor
     · intro h
       obtain ⟨w', hw', hdev, hclearx⟩ := ih2.mp h
-      refine Or.inl ⟨⟨w', by omega, ?_, ?_⟩, by simp only [readStep], by simp only [readStep], by intro d; simp only [readStep]⟩
+      refine Or.inl ⟨⟨w', by omega, ?_, ?_⟩, by rfl, by rfl, by intro d h; cases h⟩
       · obtain ⟨hh', ee', hev', hw3, hl3⟩ := hdev
         exact ⟨hh', ee', hev', hw3, hl3⟩
       · intro k hk1 hk2
