@@ -101,7 +101,7 @@ theorem reading_step_ctx {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : R
     {k : Nat} {e : Ev} (hk : k < run.length)
     (he : e = readStep ((State.empty dom dR).after (run.take k)) (readRun (State.empty dom dR) [] (run.take k)) run[k]) :
     run[k].ctx = e.ctx := by
-  rw [he, readStep_ctx (allSteps_at hR.guar.faithful hk)]
+  rw [he, readStep_ctx (allSteps_at (hR.guar.faithful hR.coh) hk)]
 
 /-- Two events a context follows, in index order, are ordered by happens-before. -/
 theorem hb_of_mine {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR : RunOk decl hw dom dR run)
@@ -326,6 +326,21 @@ theorem cstep_bounds {code : Code} {decl : Decl} {hw : Hw} {u t : CSys} {e : Opt
       refine ⟨fun c r => by
         rw [hnd.2 (And.intro (fun h => nomatch h) (fun h => nomatch h))]
         exact hreg c r, fun x => hword x, fun x => hdurable x, hpend⟩
+    | drainDevTo c via ev v =>
+      refine ⟨fun c r => by
+        rw [hnd.2 (And.intro (fun h => nomatch h) (fun h => nomatch h))]
+        exact hreg c r, fun x => by
+        by_cases hx : x = ev.loc
+        · subst hx
+          simp only [Step.apply, upd]
+          exact ho.2.2.2.2.1
+        · simp only [Step.apply, upd]
+          rw [if_neg hx]
+          exact hword x, fun x => by
+        simp only [Step.apply]
+        exact hdurable x, fun p hp => by
+        simp only [Step.apply, List.mem_filter] at hp
+        exact hpend p hp.1⟩
     | _ => exact ⟨by
         intro c r
         rw [hnd.2 (And.intro (fun h => nomatch h) (fun h => nomatch h))]
