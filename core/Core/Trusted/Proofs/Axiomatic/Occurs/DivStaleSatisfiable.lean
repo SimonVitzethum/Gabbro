@@ -346,7 +346,9 @@ theorem divTopCOccurs_erfuellbar :
       intro c' rr h7
       by_cases hout : declIso.outside c' = false
       · have hreg : ((aU0.ref.withRegs declIso aU0.ctl).regOf c' rr).1 = (aU0.ctl c').reg rr := by
-          simp only [State.withRegs, hout, ↓reduceIte]
+          show (if declIso.outside c' = true then (0, 0)
+            else ((aU0.ctl c').reg rr, (aU0.ctl c').lab rr)).1 = (aU0.ctl c').reg rr
+          rw [if_neg (fun htrue => by rw [hout] at htrue; cases htrue)]
         rw [hreg] at h7
         by_cases hc0 : c' = 0
         · subst hc0
@@ -365,7 +367,9 @@ theorem divTopCOccurs_erfuellbar :
           | false => exact absurd h hout
           | true => rfl
         have h0 : ((aU0.ref.withRegs declIso aU0.ctl).regOf c' rr).1 = 0 := by
-          simp only [State.withRegs, hout', ↓reduceIte]
+          show (if declIso.outside c' = true then (0, 0)
+            else ((aU0.ctl c').reg rr, (aU0.ctl c').lab rr)).1 = 0
+          rw [if_pos hout']
         rw [h0] at h7
         cases h7),
     ⟨htr, ⟨Transient.stop, trivial⟩⟩, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩⟩
