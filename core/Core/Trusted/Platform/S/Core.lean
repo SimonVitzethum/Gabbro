@@ -257,9 +257,8 @@ structure SState where
   /-- The quotient and remainder of the last division the core completed: what a faulting division may still
       be handed transiently (as on processors that forward a stale quotient on a division fault). -/
   quot : Nat × Nat := (0, 0)
-  /-- The flushes issued and not yet written back, with the thread that issued them and the address: `clflush`
-      is weakly ordered (on AMD processors without `CLFLUSHOPT` it may take effect while younger stores are
-      still pending, unless an `mfence` stands before it), so it completes at a later step (`SStep.flushDone`). -/
+  /-- The flushes issued and not yet written back, with thread and address: `clflush` is weakly ordered
+      (without `CLFLUSHOPT`/`mfence` it may take effect while younger stores are pending), so it completes later. -/
   flushing : List (Nat × Nat) := []
   /-- The ranges mapped in this start (`Os.maps`, fixed ones included): the host is given them with every answer
       (`Os.answer`), and keeps a host-chosen range apart from all of them (`OsOk.disjointMaps`). -/
@@ -267,21 +266,16 @@ structure SState where
   /-- The outside acts outstanding for blocking calls: the (thread, call number) each outside offer made
       ready and the answering call consumes; several threads may be ready at once. -/
   offer : List (Nat × Nat) := []
-  /-- The host history of this run: every call answered so far (its calling thread, number, arguments,
-      result and stores), in order; the answer relation reads it (`Os.answer`), so a host with state
-      (file offsets, sequence numbers, time, thread-local state) is representable. A crash keeps it
-      (the host survives the machine), and a fresh start state begins with the empty history. -/
+  /-- The host history of this run: every call answered so far (thread, number, arguments, result, stores),
+      in order, read by `Os.answer`; a crash keeps it, a fresh start begins empty. -/
   hist : HostHist := []
-  /-- The stops a stop call has signalled and that have not yet taken effect (`SStep.stopNow`), as
-      pairs (signalled thread, stopping thread): a signalled thread executes no further instruction,
-      but it is not yet ended, its registers are not yet cleared and its store buffer not yet drained.
-      A trap clears the list (every thread of the start is ended there) and a crash clears it
-      with the threads of the old start (thread 0 of the new start runs). -/
+  /-- The stops a stop call has signalled and not yet taken effect (`SStep.stopNow`): pairs (signalled
+      thread, stopping thread); the signalled thread executes no further instruction but is not yet ended.
+      A trap or crash clears the list. -/
   stopping : List (Nat × Nat) := []
-  /-- Foreign mappings the host made (row 25, `SEv.aliasPage`): triples (virtual base, physical
-    base, extent in bytes) under which one physical range answers at a second address;
-    `MemSafe` reads this list at every access and refuses one at a virtual address in it
-    (virtual ≠ physical) as not held. A crash clears the list with `mapped`. -/
+  /-- Foreign mappings the host made (row 25, `SEv.aliasPage`): triples (virtual base, physical base,
+      extent) under which one physical range answers at a second address; `MemSafe` refuses an access
+      at such a virtual address (virtual ≠ physical) as not held. A crash clears it with `mapped`. -/
   aliases : List (Nat × Nat × Nat) := []
 
 /-- What the hardware may do beyond executing the program (crash, change a byte of memory, or change a register
@@ -309,15 +303,10 @@ structure SHw where
   /-- The word `syscall` leaves in `r11`: exactly `Flags.rflagsWord` of the flags (`hwOkS` binds it), the
       architectural flag bits and no operand. -/
   rflags : Flags → Nat
-  /-- Whether the processor runs arithmetic and comparisons in time independent of their operands, and memory accesses
-  in time independent of the
-      words they move (the row `dataIndependent` selects it); the addresses of accesses, the directions of conditional
-      jumps, the operands of
-      divisions and of unkeyed hashes stay observed regardless. Time in cycles being data-independent does not hold its
-      frequency fixed, nor switch
-      off a prefetcher that follows values (Hertzbleed learns the Hamming weight from the clock frequency alone), so the
-      observer filter needs the two
-      fields after it as well. -/
+  /-- Whether arithmetic, comparisons and memory accesses run in time independent of their operands and of
+      the words they move (row `dataIndependent`); access addresses, jump directions, division and hash
+      operands stay observed, and the two fields after it (fixed frequency against Hertzbleed, no
+      value-following prefetcher) are needed beside it. -/
   doit : Bool
   /-- Whether the clock frequency is fixed independently of the data executed (no frequency channel). -/
   fixedFreq : Bool := false
@@ -330,9 +319,8 @@ structure SHw where
   /-- Whether a transient load may sample the buffers of the core: stale values and buffered stores, kept
       across a crash (the row `bufferSamplingOff` clears it: immunity to every buffer-sampling class). -/
   sampling : Bool
-  /-- Whether speculation follows the code: a transient run is redirected only at a conditional branch (the row
-      `speculationFollowsCode` selects it, together with `rsbSafe` and `bhiSafe` below: without them a
-      return-stack or branch-history redirect reaches any address). -/
+  /-- Whether speculation follows the code: redirected only at a conditional branch (row
+      `speculationFollowsCode`, with `rsbSafe`/`bhiSafe` below). -/
   specFollowsCode : Bool
   /-- The parties outside the program that the platform confines to the windows the program opens to them (the
       row `confined` selects it per party, as in A); every other party reads and writes any byte. -/
@@ -389,18 +377,14 @@ structure SHw where
       with `DOITM` set — the control is `SSBD`/`SSBS`, not `doit` timing. Row 5 binds it `false` (`hwOkS`,
       as on A/B): the deployment duty is `SSBD` on. Default `true` = may bypass. -/
   storeBypass : Bool := true
-  /-- Return speculation cannot be sent to an arbitrary address (row 12, tied by `hwOkS`): no return-stack
-      underflow or poisoning (Retbleed, SRSO) redirects a transient run past its code's successors;
-      the deployment duty is IBRS/eIBRS plus return thunks, the SRSO mitigations and an IBPB on entry.
-      Default `false` = vulnerable. -/
+  /-- Return speculation cannot leave the successors (row 12, tied by `hwOkS`): no return-stack
+      underflow/poisoning (Retbleed/SRSO); IBRS/eIBRS, return thunks, SRSO mitigations, IBPB on entry. -/
   rsbSafe : Bool := false
-  /-- Indirect branch prediction cannot be trained across threads (row 12, tied by `hwOkS`): no
-      branch-history injection or BTB training by a sibling thread redirects a transient run past its
-      code's successors; the deployment duty is the BHI mitigations. Default `false` = vulnerable. -/
+  /-- Branch history cannot be trained across threads (row 12, tied by `hwOkS`): no BHI/BTB redirect
+      past the successors; the BHI mitigations. Default `false` = vulnerable. -/
   bhiSafe : Bool := false
-  /-- A transient division never forwards a stale quotient (row 15, tied by `hwOkS`): `SState.sampleOf`'s
-      `.quot`/`.rem` sources answer only where sampling, speculation not following the code, or this
-      field `false` admits them, as `Hw.divStaleSafe` on A and B. Default `false` = vulnerable. -/
+  /-- No stale quotient is forwarded transiently (row 15, tied by `hwOkS`): `.quot`/`.rem` answer only
+      gated, as `Hw.divStaleSafe` on A/B. Default `false` = vulnerable. -/
   divStaleSafe : Bool := false
 
 /-- The trivial S hardware choice: no crashes or faults, no store-buffer bound, unit flags. -/
