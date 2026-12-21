@@ -44,7 +44,8 @@ def Ev.WritesMem : Ev → Nat → Prop
 /-- Spatial safety of accesses: an access lies inside the extent of the cell of its
     handle, inside the 64-bit address word, the cell was created before the access, and
     a write needs the write right and never goes to a cell of code. A queued device write is
-    checked exactly as a writing access, so incoherent DMA is no less checked than coherent. -/
+    a write (`kind = .write`, as in A) and is checked exactly as a writing access, so
+    incoherent DMA is no less checked than coherent. -/
 def SpatialAccess (x : Execution) : Prop :=
   (∀ i h e a d, x.event i = some (.access h e a d) →
     (e.kind.writes = true → h.write = true) ∧ e.loc < 2 ^ 64 ∧
@@ -52,7 +53,7 @@ def SpatialAccess (x : Execution) : Prop :=
       h.base ≤ e.loc ∧ e.loc < h.base + size ∧ n < i ∧ h.base + size ≤ 2 ^ 64 ∧
       (e.kind.writes = true → kind ≠ .code)) ∧
   (∀ i h e, x.event i = some (.devWrite h e) →
-    (e.kind.writes = true → h.write = true) ∧ e.loc < 2 ^ 64 ∧
+    e.kind = .write ∧ (e.kind.writes = true → h.write = true) ∧ e.loc < 2 ^ 64 ∧
     ∃ n size owner label kind purpose, x.Created n h.base size h.gen owner label kind purpose ∧
       h.base ≤ e.loc ∧ e.loc < h.base + size ∧ n < i ∧ h.base + size ≤ 2 ^ 64 ∧
       (e.kind.writes = true → kind ≠ .code))
