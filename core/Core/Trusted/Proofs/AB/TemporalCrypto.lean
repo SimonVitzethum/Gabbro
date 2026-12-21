@@ -99,7 +99,7 @@ theorem agree_temporal {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run
     · obtain ⟨c1, d1, y1, shp1, ha'⟩ := ha
       obtain ⟨c2, d2, y2, shp2, hb'⟩ := hb
       exact (reading_freshGen _ run dom (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic) a b _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ hab ha' hb').elim
-  · obtain ⟨hw_ev, hww, hloc, hwlt, hlatest, hnodrain, hnocrash⟩ := hnew
+  · obtain ⟨hw_ev, hww, hloc, hwlt, hlatest, hnodrain, hnocrash, hnoR⟩ := hnew
     have hri : run[i]? = some (.drainDev l) := run_drain_of hi
     obtain ⟨c2, v2, E2, hrw, hh2, hl2, hc2, -, -⟩ := run_devWrite_of hw_ev
     have hil : i < run.length := (List.getElem?_eq_some_iff.mp hri).1
@@ -125,7 +125,8 @@ theorem agree_temporal {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run
       devPending_find_of_devWrite hrw (hl2.symm.trans hloc) hwlt
         (Nat.le_of_lt (List.getElem?_eq_some_iff.mp hri).1)
         (fun k hk1 hk2 => ⟨fun hk3 => hnodrain k hk1 hk2 (ev_of_run hk3),
-          fun hk3 => hnocrash k hk1 hk2 (ev_of_run hk3)⟩) hlatest'
+          fun hk3 => hnocrash k hk1 hk2 (ev_of_run hk3)⟩)
+        (fun k hk1 hk2 d hk3 => hnoR k hk1 hk2 d (ev_of_run hk3)) hlatest'
     have hvia3 : via3 = v2 :=
       congrArg (fun p : Ctx × Cap × Event => p.2.1) (Option.some.inj (hfind.symm.trans hfind2))
     subst hvia3
@@ -135,17 +136,22 @@ theorem agree_temporal {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run
     have hri2 : run[i]? = some (.drainDev l) := run_drain_of hi
     obtain ⟨c4, v4, E4, hrw4, hh4, hl4, hc4, -, -⟩ := run_devWrite_of hw_ev
     have hms4 := allSteps_at hR.guar.memorySafe (List.getElem?_eq_some_iff.mp hri2).1
+    rw [show run[i] = .drainDev l from
       Option.some.inj ((List.getElem?_eq_getElem (List.getElem?_eq_some_iff.mp hri2).1).symm.trans hri2)] at hms4
     obtain ⟨c5, via5, ev5, hfind5, -, hu5, hw5, -⟩ := hms4
     have hlatest5 : ∀ k, w < k → k < i → ∀ c v e, run[k]? = some (.devWrite c v e) → e.loc ≠ l := by
+      intro k hk1 hk2 c v e hk3
       have hms5 := allSteps_at hR.guar.memorySafe (List.getElem?_eq_some_iff.mp hk3).1
+      rw [show run[k] = .devWrite c v e from
         Option.some.inj ((List.getElem?_eq_getElem (List.getElem?_eq_some_iff.mp hk3).1).symm.trans hk3)] at hms5
       exact hlatest k (toHandle v) e hk1 hk2 (ev_of_run hk3) (by rw [hms5.1]; rfl)
     have hfind6 : ((State.empty dom dR).after (run.take i)).devPending.find?
         (fun p => p.2.2.loc = l) = some (c4, v4, E4) :=
       devPending_find_of_devWrite hrw4 (hl4.symm.trans hloc) hwlt
         (Nat.le_of_lt (List.getElem?_eq_some_iff.mp hri2).1)
-          fun hk3 => hnocrash k hk1 hk2 (ev_of_run hk3)⟩) hlatest5
+        (fun k hk1 hk2 => ⟨fun hk3 => hnodrain k hk1 hk2 (ev_of_run hk3),
+          fun hk3 => hnocrash k hk1 hk2 (ev_of_run hk3)⟩)
+        (fun k hk1 hk2 d hk3 => hnoR k hk1 hk2 d (ev_of_run hk3)) hlatest5
     have hvia6 : via5 = v4 :=
       congrArg (fun p : Ctx × Cap × Event => p.2.1) (Option.some.inj (hfind5.symm.trans hfind6))
     subst hvia6

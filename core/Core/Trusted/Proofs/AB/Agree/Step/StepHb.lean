@@ -297,7 +297,7 @@ theorem stepSync_read {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
     rw [hI'] at hms
     have hkw : e.kind = .write := hms.1
     refine Hb.sw (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
-      ⟨toHandle v, e, l, ⟨ev_of_run hI, by rw [hkw]; rfl, hloc, hij, ?_, ?_, ?_⟩, ev_of_run hJ⟩)))))))))
+      ⟨toHandle v, e, l, ⟨ev_of_run hI, by rw [hkw]; rfl, hloc, hij, ?_, ?_, ?_, ?_⟩, ev_of_run hJ⟩)))))))))
     · intro w' h' e' h1 h2 hev _
       obtain ⟨hwlen, hstep⟩ := reading_at (hev : (readRun (State.empty dom dR) [] run)[w']? = _)
       cases hr : run[w'] with
@@ -326,6 +326,19 @@ theorem stepSync_read {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
         cases hstep
     · intro k h1 h2 hev
       exact (hnoc k h1 h2).1 ((crash_reading (dR := dR) (dom := dom)).mpr hev)
+    · intro k h1 h2 d hev
+      obtain ⟨hklen, hstep⟩ := reading_at (hev : (readRun (State.empty dom dR) [] run)[k]? = _)
+      cases hr : run[k] with
+      | resetDev d' =>
+        rw [hr] at hstep
+        simp only [readStep] at hstep
+        injection hstep with hd'
+        subst hd'
+        exact (hnoc k h1 h2).2.2 d (by rw [List.getElem?_eq_getElem hklen, hr])
+      | _ =>
+        rw [hr] at hstep
+        simp only [readStep] at hstep
+        cases hstep
 
 /-- A's happens-before on the steps of a run is part of B's on its reading. -/
 theorem stepHb_read {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR : RunOk decl hw dom dR run)

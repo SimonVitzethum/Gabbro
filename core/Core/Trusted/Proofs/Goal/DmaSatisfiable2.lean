@@ -62,8 +62,11 @@ theorem raceFree_drain2_refutable :
   have hnocrash : ∀ k, 1 < k → k < 2 → dmaRaceEx.event k ≠ some .crash := by
     intro k hk1 hk2 hkEv
     exact absurd hk2 (by omega)
+  have hnoreset : ∀ k, 1 < k → k < 2 → ∀ d, dmaRaceEx.event k ≠ some (.resetDev d) := by
+    intro k hk1 hk2 d hkEv
+    exact absurd hk2 (by omega)
   have h2 := h 2 0 0 1 ⟨1, 0, true⟩ _ ⟨0, 0, true⟩ _ none 0 rfl rfl rfl Nat.one_ne_zero
-    ⟨rfl, rfl, rfl, by omega, hlatest, hnodrain, hnocrash⟩
+    ⟨rfl, rfl, rfl, by omega, hlatest, hnodrain, hnocrash, hnoreset⟩
   rcases h2 with h2 | h2
   · obtain ⟨h1, -⟩ := dmaRaceEx_hb h2
     cases h1
@@ -237,7 +240,7 @@ theorem temporal_drain_loses_refutable :
   have hnew : newestDevWriteAt dmaProtectEx.event 0 1 3 ⟨0, 0, true⟩
       { ctx := 0, kind := .write, loc := 0, order := .rlx, value := 1, rf := none, width := 1,
         ty := 0 } := by
-    refine ⟨rfl, rfl, rfl, by omega, ?_, ?_, ?_⟩
+    refine ⟨rfl, rfl, rfl, by omega, ?_, ?_, ?_, ?_⟩
     · intro w' h' e' hw1 hw2 hev' _
       have hw'2 : w' = 2 := by omega
       subst hw'2
@@ -247,6 +250,10 @@ theorem temporal_drain_loses_refutable :
       subst hk2'
       cases hkEv
     · intro k hk1 hk2 hkEv
+      have hk2' : k = 2 := by omega
+      subst hk2'
+      cases hkEv
+    · intro k hk1 hk2 d hkEv
       have hk2' : k = 2 := by omega
       subst hk2'
       cases hkEv
@@ -413,7 +420,7 @@ theorem temporal_drain_reloss_refutable :
     have hnew : newestDevWriteAt dmaDrainReLossEx.event 0 1 5 ⟨0, 0, true⟩
         { ctx := 0, kind := .write, loc := 0, order := .rlx, value := 1, rf := none, width := 1,
           ty := 0 } := by
-      refine ⟨rfl, rfl, rfl, by omega, ?_, ?_, ?_⟩
+      refine ⟨rfl, rfl, rfl, by omega, ?_, ?_, ?_, ?_⟩
       · intro w' h' e' hw1 hw2 hev' _
         rcases dmaDrainReLossEx_cases hev' with ⟨rfl, -⟩ | ⟨rfl, -⟩ | ⟨rfl, -⟩ | ⟨rfl, -⟩ |
           ⟨rfl, -⟩ | ⟨rfl, -⟩
@@ -433,6 +440,15 @@ theorem temporal_drain_reloss_refutable :
         · cases hkEv
         · exact absurd hk2 (by omega)
       · intro k hk1 hk2 hkEv
+        rcases dmaDrainReLossEx_cases hkEv with ⟨rfl, -⟩ | ⟨rfl, -⟩ | ⟨rfl, -⟩ | ⟨rfl, -⟩ |
+          ⟨rfl, -⟩ | ⟨rfl, -⟩
+        · exact absurd hk1 (by omega)
+        · exact absurd hk1 (by omega)
+        · cases hkEv
+        · cases hkEv
+        · cases hkEv
+        · exact absurd hk2 (by omega)
+      · intro k hk1 hk2 d hkEv
         rcases dmaDrainReLossEx_cases hkEv with ⟨rfl, -⟩ | ⟨rfl, -⟩ | ⟨rfl, -⟩ | ⟨rfl, -⟩ |
           ⟨rfl, -⟩ | ⟨rfl, -⟩
         · exact absurd hk1 (by omega)
