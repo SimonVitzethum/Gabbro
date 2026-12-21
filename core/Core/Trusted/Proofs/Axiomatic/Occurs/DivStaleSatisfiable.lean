@@ -333,7 +333,7 @@ theorem divTopBOccurs_erfuellbar :
         TakenWhole 1 [TChoice.divStale 1 0] := by
   refine ⟨divStaleCode, divStaleHw,
     Execution.ofList [.spec 0 0 1 (divStaleHw.timingCell 0) 0 [TChoice.divStale 1 0] 0]
-      (fun _ => 0) none, ?_, rfl, rfl, rfl, rfl, rfl, rfl, 0, rfl, ⟨rfl, by omega, rfl⟩⟩
+      (fun _ => 0) none, ?_, rfl, rfl, rfl, rfl, rfl, rfl, rfl, 0, rfl, ⟨rfl, by omega, rfl⟩⟩
   have hdomAt : ∀ (c i : Nat), c ≤ 0 → i ≤ 0 →
       (Execution.ofList [.spec 0 0 1 (divStaleHw.timingCell 0) 0 [TChoice.divStale 1 0] 0]
         (fun _ => 0) none).DomainAt c i 0 := by
