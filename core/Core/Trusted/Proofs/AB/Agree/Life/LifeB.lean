@@ -95,6 +95,13 @@ theorem agree_typed {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
       cases r with
       | aliasPage virt' phys' size' => cases hstep; exact False.elim hms
       | _ => cases hstep),
+    (fun i l hi j vp ps sz hj _ _ _ _ => by
+      obtain ⟨hk, hstep⟩ := reading_at hj
+      have hms := allSteps_at h hk
+      generalize run[j] = r at hstep hms
+      cases r with
+      | aliasPage virt' phys' size' => cases hstep; exact False.elim hms
+      | _ => cases hstep),
     fun i l v he => ?_, fun i l v he => ?_,
     (fun i c pc nxt he => by
       obtain ⟨hk, hstep⟩ := reading_at he
