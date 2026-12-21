@@ -483,7 +483,7 @@ theorem freshFree_iff {dom : Ctx → Domain} {dur : Option (Nat × Nat)} {domB :
         (not_mem_undWrite_of_memorySafe hsrun) run.length le_rfl).2
       simpa using h
     have hdurS : ((State.empty dom dur).after run).durRegion = dur := by
-      rw [after_durRegion]
+      rw [after_durRegion _ _ hresrun]
       rfl
     have hfres : FreshGen (Execution.ofList (readRun (State.empty dom dur) [] run ++
         [readStep ((State.empty dom dur).after run) (readRun (State.empty dom dur) [] run) r]) domB dur) := by
@@ -626,6 +626,9 @@ theorem freshFree_iff {dom : Ctx → Domain} {dur : Option (Nat × Nat)} {domB :
             · intro d
               have := h3 d
               exact this
+          · intro h; cases h
+          · intro h; cases h
+          · intro d h; cases h
         · rintro (⟨⟨w', hw', ⟨hh', ee', hev', hw3, hl3⟩, hclearx⟩, -, -, -⟩ | ⟨hh', ee', heq, -, -⟩)
           · exact ih2.mpr ⟨w', by omega, ⟨hh', ee', hev', hw3, hl3⟩,
               fun k hk1 hk2 => by
