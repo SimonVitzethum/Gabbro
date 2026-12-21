@@ -10,7 +10,8 @@ import Mathlib.Tactic.IntervalCases
    observing the timeline sum up to that step), the crypto acceptance bundle (a keyed
    operation in code under hardware satisfying every row a crypto text selects), the
    portability witness (two hardware choices agreeing on every pinned field, differing in
-   `dur` at an instruction the run executes) and the joint A-to-B coupling witness (the reading of a
+   `dur` at the instruction a reachable step executes there, whose emitted tick carries the
+   first choice's duration) and the joint A-to-B coupling witness (the reading of a
    guarantee-keeping A run, which `aRunsAreBExecutions` admits as a B execution).
    As there, no concrete `CodeModel` is exhibited: the bundles below are the abstract
    contents — a run, an execution, code and hardware — that the model's witnesses must
@@ -410,28 +411,50 @@ theorem crypto_satisfiable : ∃ (code : Code) (hw : Hw),
   · rfl
   · rfl
 
-/-- Satisfiable: the portability bundle with a run — two hardware choices agreeing on
-    every pinned field and differing only in `dur` (zero against unit durations), with an
-    execution carrying an event. -/
-theorem portabilityRun_erfuellbar : ∃ (code : Code) (h h' : Hw) (ins : Instr)
-    (x : Execution) (pc w : Nat) (v : View),
-    code.instr pc = some ins ∧
+/-- Satisfiable: the portability bundle bound to the executing step — a reachable state
+    (the initial state itself) whose control stands at a `stop` instruction, with the
+    timing-cell state and control view that step uses; the step (by `CStep.act`/`Exec.stop`)
+    emits its tick at the first hardware's duration `5` against the second's `7`, and
+    every pinned field agrees. -/
+theorem portabilityRun_erfuellbar : ∃ (code : Code) (decl : Decl) (h h' : Hw)
+    (s t : CSys) (e : CEv) (c pc : Nat) (ins : Instr) (w : Nat) (v : View),
+    code.instr pc = some ins ∧ (s.ctl c).pc = pc ∧
+    w = s.uarch (h.timingCell (s.ref.dom c)) ∧ v = ctlView (s.ctl c) ins ∧
     h ≠ h' ∧ h.confined = h'.confined ∧ h.hash = h'.hash ∧ h.mac = h'.mac ∧
     h.keyOf = h'.keyOf ∧ h.faults = h'.faults ∧ h.cpuFaults = h'.cpuFaults ∧
     h.crashes = h'.crashes ∧ h.pageWords = h'.pageWords ∧
     (h'.mca = true → h.mca = true) ∧
     h.dur ins w v ≠ h'.dur ins w v ∧
-    (∃ i c rd, x.event i = some (.tick c (h.dur ins w v) rd)) := by
-  refine ⟨⟨fun _ => some .stop, fun _ => 0⟩, hwZero, { hwZero with dur := fun _ _ _ => 1 },
-    .stop, Execution.ofList [.tick 0 0 false] (fun _ => 0), 0, 0, ⟨0, fun _ => 0, 0, []⟩,
-    rfl, ?_, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, ?_, ?_, 0, 0, false, rfl⟩
+    Reaches (CStep code decl h) (codeInit code (fun _ => 0) none) s ∧
+    CStep code decl h s (some e) t ∧
+    Step.tick c (h.dur ins w v) ins.readsArrival ∈ CEv.emit e := by
+  set code : Code := ⟨fun _ => some .stop, fun _ => 0⟩ with hcode
+  set hw : Hw := { hwZero with dur := fun _ _ _ => 5 } with hhw
+  set hw' : Hw := { hwZero with dur := fun _ _ _ => 7 } with hhw'
+  set s : CSys := codeInit code (fun _ => 0) none with hs
+  refine ⟨code, trivialDecl, hw, hw', s, _, _, 0, 0, .stop,
+    s.uarch (hw.timingCell (s.ref.dom 0)), ctlView (s.ctl 0) .stop,
+    rfl, rfl, rfl, rfl, ?_, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, ?_, by decide,
+    Reaches.refl _, ?_, ?_⟩
   · intro heq
     have hd := congrArg (fun hw : Hw => hw.dur .stop 0 ⟨0, fun _ => 0, 0, []⟩) heq
-    change (0 : Nat) = 1 at hd
+    change (5 : Nat) = 7 at hd
     omega
   · intro hm
     exact absurd hm (by decide)
-  · decide
+  · refine @CStep.act code trivialDecl hw s 0 .stop
+      (some (.endCtx 0 ((s.ctl 0).atJoin code).ctlLab)) ((s.ctl 0).atJoin code)
+      ?_ ?_ ?_ ?_ ?_ Exec.stop
+    · intro hfin
+      have hend := hfin 0 rfl rfl
+      change false = true at hend
+      cases hend
+    · rfl
+    · rfl
+    · rfl
+    · rfl
+  · simp only [CEv.emit]
+    exact List.mem_append.mpr (Or.inr List.mem_cons_self)
 
 /-- Satisfiable: the joint coupling bundle — the reading of a guarantee-keeping A run has
     an event; by `aRunsAreBExecutions` that same execution is a B execution of the code
