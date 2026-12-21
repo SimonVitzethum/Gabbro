@@ -180,36 +180,6 @@ theorem reading_resetDev {code : Code} {decl : Decl} {hw : Hw} {dom : Ctx → Do
     | @restore snap0 _ =>
       obtain ⟨hτl, hrun, hdrop'⟩ := drop_cons (hdrop : run.drop τ = .restore snap0 :: emitted CEv.emit es)
       exact absurd (List.mem_of_getElem? (show run[τ]? = some (Step.restore snap0) by rw [List.getElem?_eq_getElem hτl, hrun])) (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic snap0)
-    | @undSet c0 r0 v0 cap0 npc0 _ _ _ _ _ _ _ _ =>
-      obtain ⟨hτl, hrun, hdrop'⟩ := drop_cons (hdrop : run.drop τ = .undReg c0 (u.ctl c0).pc r0 v0 cap0 npc0 :: emitted CEv.emit es)
-      by_cases hi0 : i < τ + 1
-      · have hiτ' : i = τ := by omega
-        subst hiτ'
-        rw [readX_at hτl hrun] at hi
-        simp only [readStep] at hi
-        cases hi
-      · refine ih (τ + 1) hτl hdrop' ?_ ?_ i (by omega) c d hi
-        · show u.ref = _
-          rw [after_succ _ run hτl, hrun, hu]
-          rfl
-        · exact timeInv_untimed hτl hrun rfl rfl rfl htime
-    | @restore snap0 _ =>
-      obtain ⟨hτl, hrun, hdrop'⟩ := drop_cons (hdrop : run.drop τ = .restore snap0 :: emitted CEv.emit es)
-      by_cases hi0 : i < τ + 1
-      · have hiτ' : i = τ := by omega
-        subst hiτ'
-        rw [readX_at hτl hrun] at hi
-        simp only [readStep] at hi
-        cases hi
-      · refine ih (τ + 1) hτl hdrop' ?_ ?_ i (by omega) c d hi
-        · show (Step.restore snap0).apply u.ref = _
-          rw [after_succ _ run hτl, hrun, hu]
-        · refine ⟨fun cell => ?_, ?_⟩
-          · have he := readX_at (dom := dom) (dR := dR) hτl hrun
-            rw [uarchAt_succ_none he (show (Step.apply ((State.empty dom dR).after (run.take τ)) (Step.restore snap0)).uarch = snap0.uarch from rfl)]
-          · have he := readX_at (dom := dom) (dR := dR) hτl hrun
-            rw [timelineBefore_succ_none he (show (readStep ((State.empty dom dR).after (run.take τ)) (readRun (State.empty dom dR) [] (run.take τ)) (Step.restore snap0)).tickOf = none from rfl) (fun c d hEq => by cases hEq)]
-            exact htime.2
 
 /-- A write-back of the cache in the reading comes from hardware that may crash. -/
 theorem reading_writeBack {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
