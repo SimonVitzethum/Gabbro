@@ -140,6 +140,8 @@ structure Snap where
   freshFree : List Loc := []
   /-- The foreign mappings then recorded (`State.aliases`), restored with the snapshot. -/
   aliases : List (Loc × Loc × Nat) := []
+  /-- The register file then filled (`State.regOf`), restored with the snapshot. -/
+  regOf : Ctx → Reg → Nat × Nat := fun _ _ => (0, 0)
 
 
 /-- One step: it records an event; nothing is checked. `authBy` is the answer that authorises an effect. -/

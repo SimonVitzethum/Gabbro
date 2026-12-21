@@ -427,4 +427,5 @@ theorem stopped_split {x : Execution} {c : Ctx} (hdom : ∀ i, (x.event i).isSom
     obtain ⟨L, hL, hp⟩ := ih
     exact ⟨L, by rw [hL, evsFrom_other hno], hp⟩
 
+
 end Gabbro.Core.AB
