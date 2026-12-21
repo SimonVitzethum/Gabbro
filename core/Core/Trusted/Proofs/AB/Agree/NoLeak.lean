@@ -103,9 +103,9 @@ theorem agree_noLeak {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} 
     rw [hri'] at hleak
     simp only [leakFreeAt] at hleak
     exact ⟨noLeak_cell_order hR he rfl rfl hri hnend
-        (fun f cap e hcap he2 hl hg hf => hR.guar.raceFree.2.2.2.2 i f c d cap e shp hri hcap he2 hl hg hf) h hh,
+        (fun f cap e hcap he2 hl hg hf => hR.guar.raceFree.2.2.2.2.1 i f c d cap e shp hri hcap he2 hl hg hf) h hh,
       fun hprog => noLeak_cell hR he rfl rfl hri hnend hleak.1
-        (fun f cap e hcap he2 hl hg hf => hR.guar.raceFree.2.2.2.2 i f c d cap e shp hri hcap he2 hl hg hf)
+        (fun f cap e hcap he2 hl hg hf => hR.guar.raceFree.2.2.2.2.1 i f c d cap e shp hri hcap he2 hl hg hf)
         h hh hprog⟩
   · intro i c d l r shp hev
     have hri : run[i]? = some (.switchDomain c d shp) := by
