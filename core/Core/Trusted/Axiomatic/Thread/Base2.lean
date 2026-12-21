@@ -61,43 +61,6 @@ def drainedAt (evs : List Ev) (l : Nat) (u : Nat) : Bool :=
           ((List.range u).all fun k => !(decide (w < k) && consumesAt evs l k))
       | _ => false
   | _ => false
-/-- `keepsIn` at `u` reads only the first `u + 1` events. -/
-theorem keepsIn_take_succ (dR : Option (Nat × Nat)) (evs : List Ev) (u : Nat) :
-    keepsIn dR evs u = keepsIn dR (evs.take (u + 1)) u := by
-  have htake : ∀ a, a < u + 1 → (evs.take (u + 1))[a]? = evs[a]? := by
-    intro a ha
-    rw [List.getElem?_take]
-    simp only [ha, ↓reduceIte]
-  rcases dR with _ | ⟨b, n⟩
-  · rfl
-  · have hfindgen : ∀ (l : List Nat), (∀ a ∈ l, a < u) →
-        l.find? (fun a => allocAt b evs[a]?) = l.find? (fun a => allocAt b (evs.take (u + 1))[a]?) := by
-      intro l hl
-      induction l with
-      | nil => rfl
-      | cons x xs ih =>
-        have hx : x < u := hl x List.mem_cons_self
-        have hxs : ∀ a ∈ xs, a < u := fun a ha => hl a (List.mem_cons_of_mem x ha)
-        rw [List.find?_cons, List.find?_cons, htake x (by omega), ih hxs]
-    have hlast : lastKeyAt evs b u = lastKeyAt (evs.take (u + 1)) b u := by
-      unfold lastKeyAt
-      rw [hfindgen _ (fun a ha => by
-        rw [List.mem_reverse, List.mem_range] at ha
-        exact ha)]
-      cases hf : (List.range u).reverse.find? (fun a => allocAt b (evs.take (u + 1))[a]?) with
-      | none => rfl
-      | some a0 =>
-        have ha0 : a0 < u := by
-          have hmem : a0 ∈ (List.range u).reverse := List.mem_of_find?_eq_some hf
-          rwa [List.mem_reverse, List.mem_range] at hmem
-        simp only [Option.bind_some, htake a0 (by omega)]
-    show (allocAt b evs[u]? && decide (allocExtent evs[u]? = some n) &&
-        keyFlowsInto (lastKeyAt evs b u) (allocKey evs[u]?)) =
-      (allocAt b (evs.take (u + 1))[u]? && decide (allocExtent (evs.take (u + 1))[u]? = some n) &&
-        keyFlowsInto (lastKeyAt (evs.take (u + 1)) b u) (allocKey (evs.take (u + 1))[u]?))
-    rw [hlast]
-    simp only [List.getElem?_take, show u < u + 1 by omega, ↓reduceIte]
-
 /-- The B index of the update a read of the word `l` reads from after the events read so far: the latest
     update of `l` that still holds, skipping a creation of the durable cell that keeps its contents (under the
     durable region `dur`); none when there is none and the word holds zero. A queued device write counts

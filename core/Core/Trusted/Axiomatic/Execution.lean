@@ -365,11 +365,6 @@ def Execution.Faults (x : Execution) (u l v : Nat) : Prop := x.event u = some (.
     zeroing it or a fault. -/
 def Execution.Updates (x : Execution) (u l : Nat) : Prop :=
   x.WritesAt u l ∨ x.Zeroes u l ∨ x.FreshAt u l ∨ x.ResetsAt u l ∨ ∃ v, x.Faults u l v
-/-- The word `l` is unwritten fresh content at event `i`: a fresh allocation covering it created it, no
-    crash and no later update of it stands between. A read of it carries top label. -/
-def Execution.FreshWord (x : Execution) (i l : Nat) : Prop :=
-  ∃ u, x.FreshAt u l ∧ u < i ∧ ¬ x.CrashBetween u i ∧
-    ∀ w, u < w → w < i → ¬ x.Updates w l
 open Classical in
 /-- The word `l` is unwritten fresh content at event `i` in index order: a fresh allocation covering it
     and not keeping its contents created it, no crash (by index) and no later update of it stands between,

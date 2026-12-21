@@ -1,6 +1,7 @@
 module
 
 public import Core.Trusted.Proofs.AB.Inv.VisRun
+public import Core.Trusted.Proofs.AB.Inv.LastCreation
 
 /-
   What the reading says about updates, persists and crashes among the events read so far is what B says about

@@ -96,6 +96,7 @@ public import Core.Trusted.Proofs.AB.Runtime.Cover
 public import Core.Trusted.Proofs.AB.Runtime.Seen
 public import Core.Trusted.Proofs.AB.Runtime.Holds
 public import Core.Trusted.Proofs.AB.Inv.Cells
+public import Core.Trusted.Proofs.AB.Inv.LastCreation
 public import Core.Trusted.Proofs.AB.Inv.Last
 public import Core.Trusted.Proofs.AB.Inv.Snoc
 public import Core.Trusted.Proofs.AB.Inv.Visible
@@ -218,6 +219,8 @@ public import Core.Trusted.Goal.StatementBase
 public import Core.Trusted.Goal.StatementNonVacuousHead
 public import Core.Trusted.Goal.StatementNonVacuous
 public import Core.Trusted.Goal.StatementNonVacuous2
+public import Core.Trusted.Goal.StatementNonVacuous3
+public import Core.Trusted.Goal.StatementNonVacuous3
 public import Core.Trusted.Goal.Statement
 public import Core.Trusted.Platform.S.Machine
 public import Core.Trusted.Platform.S.Trace
