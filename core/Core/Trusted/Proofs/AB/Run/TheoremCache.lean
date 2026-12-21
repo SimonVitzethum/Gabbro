@@ -93,6 +93,22 @@ theorem mem_capCtxs_of_held {dom : Ctx → Domain} {run : Run}
     | crash =>
       simp only [Step.apply] at hx
       cases hx
+    | allocFresh c₀ _ _ _ _ _ _ _ _ _ _ =>
+      by_cases hc : c = c₀
+      · subst hc
+        exact List.Mem.head _
+      · simp only [Step.apply, upd, if_neg hc] at hx ⊢
+        exact List.Mem.tail _ (ih (by omega) c x hx)
+    | resetDev d =>
+      by_cases hc : c = d
+      · subst hc
+        simp only [Step.apply, upd, ↓reduceIte] at hx
+        cases hx
+      · simp only [Step.apply, upd, if_neg hc] at hx ⊢
+        exact ih (by omega) c x hx
+    | crashWarm =>
+      simp only [Step.apply] at hx
+      cases hx
     | _ =>
       exact ih (by omega) c x hx
 
