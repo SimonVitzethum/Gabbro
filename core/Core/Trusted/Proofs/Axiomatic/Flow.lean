@@ -304,8 +304,8 @@ theorem domainAtDet_domainAt {x : Execution} (wf : x.WellFormed) (c i : Nat) :
           refine Or.inl ⟨s, shp, hpo, hev, hcb, ?_⟩
           intro t d'' shp' hjt hti hevt
           have htmem : (t, d'') ∈ (List.range i).filterMap (fun s => match x.event s with
-              | some (.switchDomain c' d shp) =>
-                  if c' == c' && decide (x.po s i) && decide (¬ x.CrashBetween s i) then some (s, d) else none
+              | some (.switchDomain c'' d shp) =>
+                  if c'' == c' && decide (x.po s i) && decide (¬ x.CrashBetween s i) then some (s, d) else none
               | _ => none) := by
             have hcb_t : ¬ x.CrashBetween t i := fun hcb' => hcb (by
               obtain ⟨k, hk, hk1, hk2⟩ := hcb'
@@ -365,7 +365,7 @@ theorem domainAtDet_domainAt {x : Execution} (wf : x.WellFormed) (c i : Nat) :
               intro t c1 d'' hevt hjt
               intro hti
               have htmem : (t, d'') ∈ (List.range i).filterMap (fun s => match x.event s with
-                  | some (.spawn c0 c' d) => if c' == c' && decide (Hb x s i) then some (s, d) else none
+                  | some (.spawn c0 c'' d) => if c'' == c' && decide (Hb x s i) then some (s, d) else none
                   | _ => none) := by
                 exact List.mem_filterMap.mpr ⟨t, List.mem_range.mpr (wf.hbForward t i hti),
                   by rw [hevt]; exact if_pos (by
