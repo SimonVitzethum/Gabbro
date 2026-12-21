@@ -2,6 +2,7 @@ module
 
 public import Core.Trusted.Proofs.AB.Run.Spec
 public import Core.Trusted.Proofs.AB.Run.SpecPatched
+public import Core.Trusted.Proofs.AB.Run.SpecRun
 
 /-
   The simulation state of a context is kept by every step of the code run: a silent step of the context, a
@@ -117,7 +118,7 @@ theorem simInv_silent {decl : Decl} {code : Code} {hw : Hw} {dom : Ctx → Domai
   have hτs1 : τ + 1 < (readX dom dR run).size := by rw [readX_size]; exact hτl
   have hev := evsFrom_mine (c := c) hτs he rfl rfl
   have hdm := domainAt_run hR hu he rfl rfl hst
-  rcases h with ⟨t, hup, hown, ⟨_, hrel⟩ | hdone | hpre⟩ | ⟨he', _⟩
+  rcases h with ⟨t, hup, hown, hrel⟩ | ⟨he', _⟩
   · have hx' := hx
     rw [hu] at hx'
     obtain ⟨t', hs, hrel'⟩ := sim_silent hx' (hrel.atJoin code) (takeFacts_of hR (Nat.le_of_lt hτl0) hev rfl)
@@ -136,7 +137,7 @@ theorem simInv_silent {decl : Decl} {code : Code} {hw : Hw} {dom : Ctx → Domai
       show some (Ev.touch c _ _) = some (Ev.touch c (hw.timingCell (u.ref.dom c))
         (hw.touch ((readX dom dR run).uarchAt (τ + 1) (hw.timingCell (u.ref.dom c))) i (t.touchOf t' i)))
       rw [hw1, touchOf_rel hrel hrel' i])
-    refine Or.inl ⟨_, hup3, rfl, Or.inl ⟨by rw [hendu]; exact hend, ?_⟩⟩
+    refine Or.inl ⟨_, hup3, rfl, ?_⟩
     rw [hctl]
     refine CtlRel.owed_irrel (hrel'.mono (show τ ≤ τ + 1 + 1 from by omega) fun k h1 h2 hk => ?_) none
     have he2 : (readRun (State.empty dom dR) [] run)[τ]? = some (.tick c _ _) := he
@@ -150,10 +151,6 @@ theorem simInv_silent {decl : Decl} {code : Code} {hw : Hw} {dom : Ctx → Domai
       subst hkτ
       rw [he3] at hk
       cases hk
-  · rw [hev] at hdone
-    cases hdone
-  · rw [hend] at hpre
-    cases hpre
   · rw [hend] at he'
     cases he'
 
@@ -203,7 +200,7 @@ theorem simInv_emit {decl : Decl} {code : Code} {hw : Hw} {dom : Ctx → Domain}
     exact hw1
   have hx' := hx
   rw [hu] at hx' hst hendu
-  rcases h with ⟨t, hup, hown, ⟨_, hrel⟩ | hdone | hpre⟩ | ⟨he', _⟩
+  rcases h with ⟨t, hup, hown, hrel⟩ | ⟨he', _⟩
   · by_cases hstop : i = .stop
     · subst hstop
       cases hx'
@@ -211,7 +208,7 @@ theorem simInv_emit {decl : Decl} {code : Code} {hw : Hw} {dom : Ctx → Domain}
         ⟨hown, by rw [← hrel.pc]; exact hins, hdm,
           by show (readRun (State.empty dom dR) [] run)[τ]? = some (Ev.endCtx c (t.atJoin code.joinAt).ctlLab); rw [he]; exact congrArg some (congrArg (Ev.endCtx c) (by unfold Ctl.atJoin TCtl.atJoin Ctl.ctlLab TCtl.ctlLab; rw [hrel.ctl, hrel.pc])),
           by simp only [htk, hw1, dur_rel hrel, Instr.readsArrival],
-          by rw [htc, hw2, touchOf_rel hrel (hrel.atJoin code).cleared .stop]; rfl, Stopped.refl⟩⟩
+          by rw [htc, hw2, touchOf_rel hrel (hrel.atJoin code).cleared .stop]; rfl, Stopped.refl⟩, by rw [hctl]; rfl, by rw [hctl]; rfl⟩
       rw [hendu]
       show (if c = c then true else _) = true
       rw [if_pos rfl]
@@ -241,10 +238,7 @@ theorem simInv_emit {decl : Decl} {code : Code} {hw : Hw} {dom : Ctx → Domain}
         show some (Ev.touch c _ _) = some (Ev.touch c (hw.timingCell (u.ref.dom c))
           (hw.touch ((readX dom dR run).uarchAt (τ + 1 + 1) (hw.timingCell (u.ref.dom c))) i (t.touchOf t' i)))
         rw [hw2, touchOf_rel hrel hrel' i])
-      refine Or.inl ⟨_, hup3, rfl, Or.inl ⟨?_, ?_⟩⟩
-      · rw [hendu, apply_ended_noend _ _ c (exec_not_endCtx hx' hstop) (exec_not_crash hx') (exec_not_crashWarm hx')
-          (exec_not_preempt_self hx') (exec_ne_restore hx'), ← hu]
-        exact hend
+      refine Or.inl ⟨_, hup3, rfl, ?_⟩
       · rw [hctl]
         refine CtlRel.owed_irrel (hrel'.mono (show τ + 1 ≤ τ + 1 + 1 + 1 from by omega) fun k h1 h2 hk => ?_) none
         have he2 : (readRun (State.empty dom dR) [] run)[τ + 1]? = some (.tick c _ _) := htk
@@ -258,12 +252,44 @@ theorem simInv_emit {decl : Decl} {code : Code} {hw : Hw} {dom : Ctx → Domain}
           subst hkτ
           rw [he3] at hk
           cases hk
-  · rw [evsFrom_mine (c := c) hτs he hctx hhw] at hdone
-    cases hdone
-  · rw [hend] at hpre
-    cases hpre
   · rw [hend] at he'
     cases he'
+
+/-- A forward reading under `hw` is one under the patched fields: the patched fields
+    (`specBarrier`, `specFollowsCode`, `bufferSampling`, `storeBypass`) occur in no
+    `CtrlStep` or `Silent` premise. -/
+theorem ctrlFold_patched {x : Execution} {code : Code} {hw : Hw} {c : Ctx} {t₀ t' : TCtl}
+    {evs : List (Nat × Ev)}
+    (h : CtrlFold x code hw c t₀ evs t') :
+    CtrlFold x code { hw with specBarrier := false, specFollowsCode := false, bufferSampling := true, storeBypass := true }
+      c t₀ evs t' := by
+  induction h with
+  | nil => exact CtrlFold.nil
+  | silent hown hins hsil hdm _ ih => exact CtrlFold.silent hown hins hsil hdm ih
+  | cons hstep _ ih =>
+    refine CtrlFold.cons ?_ ih
+    cases hstep with
+    | recv m => exact CtrlStep.recv m
+    | tickOwed h1 h2 h3 => exact CtrlStep.tickOwed h1 h2 h3
+    | tickSilent h1 h2 h3 h4 => exact CtrlStep.tickSilent h1 h2 h3 h4
+    | tickAny => exact CtrlStep.tickAny
+    | touchOwed h1 h2 => exact CtrlStep.touchOwed h1 h2
+    | touchAny => exact CtrlStep.touchAny
+    | emit h1 h2 h3 h4 =>
+      refine CtrlStep.emit h1 h2 ?_ h4
+      cases h3 <;> first
+        | assumption
+        | (constructor <;> assumption)
+    | specStep h1 h2 => exact CtrlStep.specStep h1 h2
+    | glitch h1 => exact CtrlStep.glitch h1
+    | glitchPc h1 h2 => exact CtrlStep.glitchPc h1 h2
+    | undSet h1 h2 => exact CtrlStep.undSet h1 h2
+    | crash h1 => exact CtrlStep.crash h1
+    | crashWarm h1 => exact CtrlStep.crashWarm h1
+    | resetDev => exact CtrlStep.resetDev
+    | clockJump => exact CtrlStep.clockJump
+    | endCtx h1 h2 => exact CtrlStep.endCtx h1 h2
+    | envAct h1 h2 => exact CtrlStep.envAct h1 h2
 
 /-- A transient run of context `c`: B's thread takes the transient run of the timing cell of its domain. -/
 theorem simInv_spec {decl : Decl} {code : Code} {hw : Hw} {dom : Ctx → Domain} {run : Run}
@@ -273,10 +299,18 @@ theorem simInv_spec {decl : Decl} {code : Code} {hw : Hw} {dom : Ctx → Domain}
     (hend : u.ref.ended c = false) (href : u'.ref = (Step.spec c pc n (hw.timingCell (u.ref.dom c)) w sc ds).apply u.ref) (hctl : u'.ctl c = u.ctl c)
     (hfc : pc = (u.ctl c).pc)
     (hbound : n ≤ hw.specWindow)
-    (htr : Transient code hw u.ref c u.wallTimeline [] [] n { u.ctl c with pc := pc } (u.uarch (hw.timingCell (u.ref.dom c))) w ds sc ∨
+    (htr : Transient code hw (u.ref.withRegs decl u.ctl) c u.wallTimeline [] [] n { u.ctl c with pc := pc } (u.uarch (hw.timingCell (u.ref.dom c))) w ds sc ∨
       (hw.stableHw = false ∧ Transient code
         { hw with specBarrier := false, specFollowsCode := false, bufferSampling := true, storeBypass := true }
-        u.ref c u.wallTimeline [] [] n { u.ctl c with pc := pc } (u.uarch (hw.timingCell (u.ref.dom c))) w ds sc))
+        (u.ref.withRegs decl u.ctl) c u.wallTimeline [] [] n { u.ctl c with pc := pc } (u.uarch (hw.timingCell (u.ref.dom c))) w ds sc))
+    (hother : ∀ c', decl.outside c' = false → SimInv code hw dom dR run c' τ u)
+    (hfoldOut : ∀ c', decl.outside c' = true → ∃ t' evs,
+      CtrlFold (readX dom dR run) code hw c' (TCtl.init code c') evs t' ∧
+      t'.reg = (fun _ => 0) ∧ t'.lab = (fun _ => 0) ∧
+      (∀ p ∈ evs, p.1 < τ ∧ (readX dom dR run).event p.1 = some p.2 ∧
+        ((p.2.ctx = c' ∧ p.2.ofHw = false) ∨ p.2 = .crash ∨ p.2 = .crashWarm)) ∧
+      (∀ j e, (readX dom dR run).event j = some e →
+        ((e.ctx = c' ∧ e.ofHw = false) ∨ e = .crash ∨ e = .crashWarm) → j < τ → (j, e) ∈ evs))
     (htime : TimeInv dom dR run τ u)
     (h : SimInv code hw dom dR run c τ u) : SimInv code hw dom dR run c (τ + 1) u' := by
   have he : (readX dom dR run).event τ = some (.spec c pc n (hw.timingCell (u.ref.dom c)) w sc ds) := by
@@ -285,7 +319,7 @@ theorem simInv_spec {decl : Decl} {code : Code} {hw : Hw} {dom : Ctx → Domain}
     rfl
   have hτs : τ < (readX dom dR run).size := by rw [readX_size]; exact hτl
   have hdm := domainAt_run hR hu he rfl rfl hst
-  rcases h with ⟨t, hup, hown, ⟨_, hrel⟩ | hdone | hpre⟩ | ⟨he', _⟩
+  rcases h with ⟨t, hup, hown, hrel⟩ | ⟨he', _⟩
   · have htrB : TransientB (readX dom dR run) code hw c τ [] [] n { t with pc := pc }
           ((readX dom dR run).uarchAt τ (hw.timingCell (u.ref.dom c))) w ds sc ∨
         (hw.stableHw = false ∧ TransientB (readX dom dR run) code
@@ -299,11 +333,18 @@ theorem simInv_spec {decl : Decl} {code : Code} {hw : Hw} {dom : Ctx → Domain}
       rw [hu]
       intro htr
       rcases htr with htr | ⟨hstable, htr⟩
-      · exact Or.inl (sim_transient hR hτl he' rfl rfl hst' htime.2 (fun k c' d _rd _ hk => tickDom_domainAt hR k c' d _rd hk) htr _
+      · exact Or.inl (sim_transient hR hτl he' rfl rfl hst' htime.2 (fun k c' d _rd _ hk => tickDom_domainAt hR k c' d _rd hk)
+          (fun c' hout => simInv_ctrlFold hR.wf.domain (hother c' hout)) hfoldOut htr _
           (hrel.jump pc))
-      · exact Or.inr ⟨hstable, sim_transient_patched hR hτl he' rfl rfl hst' htime.2 (fun k c' d _rd _ hk => tickDom_domainAt hR k c' d _rd hk) htr _
+      · exact Or.inr ⟨hstable, sim_transient_patched hR hτl he' rfl rfl hst' htime.2 (fun k c' d _rd _ hk => tickDom_domainAt hR k c' d _rd hk)
+          (fun c' hout => by
+            obtain ⟨t', evs, hf, hr, hl, hm, hc⟩ := simInv_ctrlFold hR.wf.domain (hother c' hout)
+            exact ⟨t', evs, ctrlFold_patched hf, hr, hl, hm, hc⟩)
+          (fun c' hout => by
+            obtain ⟨t', evs, hf, hr, hl, hm, hc⟩ := hfoldOut c' hout
+            exact ⟨t', evs, ctrlFold_patched hf, hr, hl, hm, hc⟩) htr _
           (hrel.jump pc)⟩
-    refine Or.inl ⟨t, Upto.spec (u.ref.dom c) hup hown hdm (hfc.trans hrel.pc) hbound htrB hτs he, hown, Or.inl ⟨by rw [href]; exact hend, ?_⟩⟩
+    refine Or.inl ⟨t, Upto.spec (u.ref.dom c) hup hown hdm (hfc.trans hrel.pc) hbound htrB hτs he, hown, ?_⟩
     rw [hctl]
     refine hrel.mono (Nat.le_succ τ) fun k h1 h2 hk => ?_
     have hkτ : k = τ := by omega
@@ -311,10 +352,6 @@ theorem simInv_spec {decl : Decl} {code : Code} {hw : Hw} {dom : Ctx → Domain}
     have he2 : (readRun (State.empty dom dR) [] run)[k]? = some (.spec c pc n _ w sc ds) := he
     rw [he2] at hk
     cases hk
-  · rw [evsFrom_mine (c := c) hτs he rfl rfl] at hdone
-    cases hdone
-  · rw [hend] at hpre
-    cases hpre
   · rw [hend] at he'
     cases he'
 

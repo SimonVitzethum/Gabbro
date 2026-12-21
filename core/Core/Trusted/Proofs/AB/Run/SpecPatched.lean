@@ -22,9 +22,24 @@ theorem sim_transient_patched {decl : Decl} {code : Code} {hw : Hw} {dom : Ctx �
     (hst : ((State.empty dom dR).after (run.take τ)).started c = true) {tl : List (Ctx × Nat)}
     (htl : (readX dom dR run).timelineBefore τ = tl)
     (hF : ∀ k c' d _rd, k < τ → (readX dom dR run).event k = some (.tick c' d _rd) →
-      (readX dom dR run).DomainAt c' k (tickDom dom dR run k)) :
+      (readX dom dR run).DomainAt c' k (tickDom dom dR run k))
+    {ctlτ : Ctx → Ctl}
+    (hfold : ∀ c', decl.outside c' = false → ∃ t' evs,
+      CtrlFold (readX dom dR run) code ({ hw with specBarrier := false, specFollowsCode := false, bufferSampling := true, storeBypass := true } : Hw) c' (TCtl.init code c') evs t' ∧
+      t'.reg = (ctlτ c').reg ∧ t'.lab = (ctlτ c').lab ∧
+      (∀ p ∈ evs, p.1 < τ ∧ (readX dom dR run).event p.1 = some p.2 ∧
+        ((p.2.ctx = c' ∧ p.2.ofHw = false) ∨ p.2 = .crash ∨ p.2 = .crashWarm)) ∧
+      (∀ j e, (readX dom dR run).event j = some e →
+        ((e.ctx = c' ∧ e.ofHw = false) ∨ e = .crash ∨ e = .crashWarm) → j < τ → (j, e) ∈ evs))
+    (hfoldOut : ∀ c', decl.outside c' = true → ∃ t' evs,
+      CtrlFold (readX dom dR run) code ({ hw with specBarrier := false, specFollowsCode := false, bufferSampling := true, storeBypass := true } : Hw) c' (TCtl.init code c') evs t' ∧
+      t'.reg = (fun _ => 0) ∧ t'.lab = (fun _ => 0) ∧
+      (∀ p ∈ evs, p.1 < τ ∧ (readX dom dR run).event p.1 = some p.2 ∧
+        ((p.2.ctx = c' ∧ p.2.ofHw = false) ∨ p.2 = .crash ∨ p.2 = .crashWarm)) ∧
+      (∀ j e, (readX dom dR run).event j = some e →
+        ((e.ctx = c' ∧ e.ofHw = false) ∨ e = .crash ∨ e = .crashWarm) → j < τ → (j, e) ∈ evs)) :
     ∀ {done : List (Ctx × Nat)} {fw : List (Loc × Nat)} {n : Nat} {l : Ctl} {w w' ds : Nat} {sc : List TChoice},
-      Transient code { hw with specBarrier := false, specFollowsCode := false, bufferSampling := true, storeBypass := true } ((State.empty dom dR).after (run.take τ)) c tl done fw n l w w' ds sc →
+      Transient code ({ hw with specBarrier := false, specFollowsCode := false, bufferSampling := true, storeBypass := true } : Hw) (((State.empty dom dR).after (run.take τ)).withRegs decl ctlτ) c tl done fw n l w w' ds sc →
       ∀ t, CtlRel (readRun (State.empty dom dR) [] run) c τ l t → TransientB (readX dom dR run) code { hw with specBarrier := false, specFollowsCode := false, bufferSampling := true, storeBypass := true } c τ done fw n t w w' ds sc := by
   intro done fw n l w w' ds sc htr
   have hτs : τ < (readX dom dR run).size := by rw [readX_size]; exact hτl
@@ -35,6 +50,7 @@ theorem sim_transient_patched {decl : Decl} {code : Code} {hw : Hw} {dom : Ctx �
   | @stale done fw n l w w' ds r k off order ty width v lb f c' a' sc i hins hsb hmem _ ih =>
     intro t hrel
     have hins' : code.instr t.pc = some (.load r k off order ty width) := by rw [← hrel.pc]; exact hins
+    change ((State.empty dom dR).after (run.take τ)).bypass[i]? = some (_, _, _, _) at hmem
     rw [bypass_read hR τ (Nat.le_of_lt hτl), List.getElem?_map] at hmem
     obtain ⟨⟨c'', l'', j, f'⟩, hp, hg⟩ := Option.map_eq_some_iff.mp hmem
     simp only [entryOf, Prod.mk.injEq] at hg
@@ -149,6 +165,9 @@ theorem sim_transient_patched {decl : Decl} {code : Code} {hw : Hw} {dom : Ctx �
     | current a =>
       obtain ⟨⟨r, k, off, order, ty, width, hins⟩, hs⟩ := hB
       exact ⟨⟨r, k, off, order, ty, width, by rw [hrel.pc]; exact hins⟩, hs⟩
+    | regSample c' rr =>
+      obtain ⟨⟨r, k, off, order, ty, width, hins⟩, hs⟩ := hB
+      exact ⟨⟨r, k, off, order, ty, width, by rw [hrel.pc]; exact hins⟩, hs⟩
   | @current done fw n l w w' ds r k off order ty width lb sc a hins hsamp _ ih =>
     intro t hrel
     have hins' : code.instr t.pc = some (.load r k off order ty width) := by rw [← hrel.pc]; exact hins
@@ -180,6 +199,42 @@ theorem sim_transient_patched {decl : Decl} {code : Code} {hw : Hw} {dom : Ctx �
     have h1 := ih _ hrel'
     rw [touchOf_rel hrel hrel' _, view_rel hrel (.load r k off order ty width)] at h1
     exact h1
+  | @regSample done fw n l w w' ds r k off order ty width v lb sc c' rr hins hsamp hv hlb _ ih =>
+    intro t hrel
+    have hins' : code.instr t.pc = some (.load r k off order ty width) := by rw [← hrel.pc]; exact hins
+    rw [congrArg (({ hw with specBarrier := false, specFollowsCode := false, bufferSampling := true, storeBypass := true } : Hw).dur (.load r k off order ty width) w) (view_rel hrel (.load r k off order ty width))]
+    by_cases hout : decl.outside c' = false
+    · obtain ⟨t', evs, hfold', hreg', hlab', hmem', hcomp'⟩ := hfold c' hout
+      simp only [hout] at hv hlb
+      refine TransientB.regSample (v := v) (lb := lb) c' rr hins' hsamp
+        ⟨TCtl.init code c', t', evs, Or.inr rfl, hfold', ?_, ?_, hmem', hcomp'⟩ ?_
+      · exact hv.trans (congrFun hreg' rr).symm
+      · exact hlb.trans (congrFun hlab' rr).symm
+      · have hrel' := (hrel.set r v lb).next
+        have h1 := ih _ hrel'
+        rw [touchOf_rel hrel hrel' _, view_rel hrel (.load r k off order ty width)] at h1
+        exact h1
+    · have hout' : decl.outside c' = true := by
+        cases h : decl.outside c' with
+        | false => exact absurd h hout
+        | true => rfl
+      obtain ⟨t', evs, hfold', hreg', hlab', hmem', hcomp'⟩ := hfoldOut c' hout'
+      have hv0 : v = 0 := by
+        have h1 : v = ((((State.empty dom dR).after (run.take τ)).withRegs decl ctlτ).regOf c' rr).1 := hv
+        simp only [State.withRegs, hout'] at h1
+        exact h1
+      have hlb0 : lb = 0 := by
+        have h2 : lb = ((((State.empty dom dR).after (run.take τ)).withRegs decl ctlτ).regOf c' rr).2 := hlb
+        simp only [State.withRegs, hout'] at h2
+        exact h2
+      refine TransientB.regSample (v := v) (lb := lb) c' rr hins' hsamp
+        ⟨TCtl.init code c', t', evs, Or.inr rfl, hfold', ?_, ?_, hmem', hcomp'⟩ ?_
+      · rw [hv0, congrFun hreg' rr]
+      · rw [hlb0, congrFun hlab' rr]
+      · have hrel' := (hrel.set r v lb).next
+        have h1 := ih _ hrel'
+        rw [touchOf_rel hrel hrel' _, view_rel hrel (.load r k off order ty width)] at h1
+        exact h1
   | @alloc done fw n l w w' ds k size label kind purpose layout exec sc base hins _ ih =>
     intro t hrel
     have hins' : code.instr t.pc = some (.alloc k size label kind purpose layout exec) := by
@@ -230,7 +285,7 @@ theorem sim_transient_patched {decl : Decl} {code : Code} {hw : Hw} {dom : Ctx �
         have h1 := ih t.cleared hrel.cleared
         rw [touchOf_rel hrel hrel.cleared .stop, view_rel hrel .stop] at h1
         exact h1
-      · obtain ⟨t', e, hem, hsteq, hreads, hvisE, hrel'⟩ := sim_emitT (fun ins' => ({ hw with specBarrier := false, specFollowsCode := false, bufferSampling := true, storeBypass := true } : Hw).dur ins' w (t.view ins')) hx
+      · obtain ⟨t', e, hem, hsteq, hreads, hvisE, hrel'⟩ := sim_emitT (fun ins' => ({ hw with specBarrier := false, specFollowsCode := false, bufferSampling := true, storeBypass := true } : Hw).dur ins' w (t.view ins')) (exec_of_withRegs hx)
           (congrArg (({ hw with specBarrier := false, specFollowsCode := false, bufferSampling := true, storeBypass := true } : Hw).dur i w) (view_rel hrel i)) hstop hrel E he hctx hhw htl
           hF (elapsed_read dom run (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic) τ (Nat.le_of_lt hτl) _)
         have hvis : (readStep ((State.empty dom dR).after (run.take τ)) (readRun (State.empty dom dR) [] (run.take τ))

@@ -176,6 +176,8 @@ def _root_.Gabbro.Core.Ref.TChoice.FitsB (x : Execution) (code : Code) (hw : Hw)
       ∃ k st pages label purpose, code.instr t.pc = some (.allocP k st pages label purpose)
   | .current _ => (∃ r k off order ty width, code.instr t.pc = some (.load r k off order ty width)) ∧
       (hw.bufferSampling = true ∨ hw.specFollowsCode = false)
+  | .regSample _ _ => (∃ r k off order ty width, code.instr t.pc = some (.load r k off order ty width)) ∧
+      (hw.bufferSampling = true ∨ hw.specFollowsCode = false)
 /-- What may follow the end of a context in domain `dm` from control `t` before a crash: the tick and the touch
     of its stop, once each, and answers that still arrive. The touch is the ended leg's: it reads
     the control the context ends with cleared (`TCtl.cleared`, as A's `stop` hands over
