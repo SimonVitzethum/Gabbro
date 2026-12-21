@@ -133,7 +133,7 @@ theorem apply_elapsed_sum (s : State) (r' : Step) (d : Nat) (hc : r' ≠ .crash)
     by_cases hd : s.dom c = d
     · simp only [Step.apply, State.charge, upd]
       rw [if_pos hd.symm]
-      simp only [durOf, Step.dur, Step.ofHw, Step.ctx, hd, List.sum_cons, List.sum_nil]
+      simp only [durOf, Step.dur, Step.ofHw, Step.ctx, hd, and_true, if_true, and_false, if_false, List.sum_cons, List.sum_nil]
       omega
     · simp only [Step.apply, State.charge, upd]
       rw [if_neg (fun e => hd e.symm)]
@@ -142,7 +142,7 @@ theorem apply_elapsed_sum (s : State) (r' : Step) (d : Nat) (hc : r' ≠ .crash)
     by_cases hd : s.dom c = d
     · simp only [Step.apply, State.charge, upd]
       rw [if_pos hd.symm]
-      simp only [durOf, Step.dur, Step.ofHw, Step.ctx, hd, List.sum_cons, List.sum_nil]
+      simp only [durOf, Step.dur, Step.ofHw, Step.ctx, hd, and_true, if_true, and_false, if_false, List.sum_cons, List.sum_nil]
       omega
     · simp only [Step.apply, State.charge, upd]
       rw [if_neg (fun e => hd e.symm)]
