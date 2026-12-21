@@ -156,6 +156,40 @@ theorem agree_typed {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
     have hms := allSteps_at h hk
     generalize run[i] = r at hstep hms
     cases r with
+    | undRegRead c' r' v' =>
+      cases hstep
+      exact False.elim hms
+    | _ => cases hstep
+  · obtain ⟨hk, hstep⟩ := reading_at he
+    have hms := allSteps_at h hk
+    generalize run[i] = r at hstep hms
+    cases r with
+    | aliasPage virt' phys' size' =>
+      cases hstep
+      exact False.elim hms
+    | _ => cases hstep
+  · intro i h e a d he j vp ps sz hj _ _ _ _ _
+    obtain ⟨hk, hstep⟩ := reading_at hj
+    have hms := allSteps_at h hk
+    generalize run[j] = r at hstep hms
+    cases r with
+    | aliasPage virt' phys' size' =>
+      cases hstep
+      exact False.elim hms
+    | _ => cases hstep
+  · intro i h e he j vp ps sz hj _ _ _ _ _
+    obtain ⟨hk, hstep⟩ := reading_at hj
+    have hms := allSteps_at h hk
+    generalize run[j] = r at hstep hms
+    cases r with
+    | aliasPage virt' phys' size' =>
+      cases hstep
+      exact False.elim hms
+    | _ => cases hstep
+  · obtain ⟨hk, hstep⟩ := reading_at he
+    have hms := allSteps_at h hk
+    generalize run[i] = r at hstep hms
+    cases r with
     | copyOut l' =>
       cases hstep
       exact False.elim hms
@@ -168,6 +202,14 @@ theorem agree_typed {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
       cases hstep
       exact False.elim hms
     | _ => cases hstep
+  · obtain ⟨hk, hstep⟩ := reading_at he
+    have hms := allSteps_at h hk
+    generalize run[i] = r at hstep hms
+    cases r with
+    | physObsCF c' pc' nxt' =>
+      cases hstep
+      exact False.elim hms
+    | _ => cases hstep
   · intro i hd e he
     obtain ⟨hk, hstep⟩ := reading_at (he : (readRun (State.empty dom dR) [] run)[i]? = _)
     have hms := allSteps_at h hk
@@ -175,7 +217,7 @@ theorem agree_typed {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
     cases r with
     | devWrite c via ev =>
       cases hstep
-      obtain ⟨_, ⟨_, cell, hcell, _, hgen⟩, _, cell', hcell', hlo, hhi, _, hly, hexec, hfit⟩ := hms
+      obtain ⟨_, ⟨_, cell, hcell, _, hgen⟩, _, cell', hcell', hlo, hhi, _, hly, hexec, hfit, _⟩ := hms
       rw [hcell] at hcell'
       cases hcell'
       obtain ⟨n, c', du, shp', hnlt, hev⟩ := cells_created_kind dom run hres i (Nat.le_of_lt hk) via.loc cell hcell
