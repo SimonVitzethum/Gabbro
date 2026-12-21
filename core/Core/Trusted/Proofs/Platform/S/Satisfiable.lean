@@ -37,7 +37,7 @@ theorem transient_movRI_erfuellbar : ∃ s s' obs,
       (samp := (SState.start genericOs).sampleOf shwZero 0) (start := (SState.start genericOs).starts)
       (t := Thread.start genericOs.startRegs genericOs.startFlags) (m := (SState.start genericOs).mem)
       (i := .movRI .rax 5) rfl (by simp only [SInstr.encodable, decide_eq_true_eq]; exact Nat.le_of_ble_eq_true rfl)
-      (fun h => by cases h) (fun h => by cases h) (fun d k a h => by cases h)
+      (fun h => by cases h) (fun h => by cases h)
       (Exec.movRI .rax 5) (Transient.stop _ _))
   · simp only [SInstr.encodable, decide_eq_true_eq]
     exact Nat.le_of_ble_eq_true rfl
