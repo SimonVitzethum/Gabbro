@@ -302,12 +302,11 @@ theorem apply_canon_a2b_timing2_second {s s' : State} (h : coreEquivState s s') 
       cases h1 : s.durRegion <;> cases h2 : s.cells base <;>
         simp only [State.keeps, h1, h2, ← hdurRegion, ← hcells, ← hdom]
   cases t with
-  | clockJump c d => exact absurd hthird (by decide)
-  | resetDev d => exact absurd hthird (by decide)
-  | allocFresh a1 a2 a3 a4 a5 a6 a7 a8 a9 a10 a11 => exact absurd hthird (by decide)
-  | crashWarm => exact absurd hthird (by decide)
+  | clockJump c d => (by dsimp only [thirdC] at hthird; cases hthird)
+  | resetDev d => (by dsimp only [thirdC] at hthird; cases hthird)
+  | allocFresh a1 a2 a3 a4 a5 a6 a7 a8 a9 a10 a11 => (by dsimp only [thirdC] at hthird; cases hthird)
+  | crashWarm => (by dsimp only [thirdC] at hthird; cases hthird)
   | _ => first
-    first
       | (dsimp only [stepFirstHalf] at hhalf; exact ((by decide : ¬(true = false)) hhalf).elim)
       | (dsimp only [thirdC] at hthird; exact ((by decide : ¬(false = true)) hthird).elim)
       | (dsimp only [fourthD] at hfourth; exact ((by decide : ¬(true = false)) hfourth).elim)
@@ -398,10 +397,10 @@ theorem apply_canon_a2b_rest_first {s s' : State} (h : coreEquivState s s') {t :
   | copyOut l => exact hcore
   | physObs l => exact hcore
   | restore snap => exact coreEquivState_restore hcore snap
-  | clockJump c d => exact absurd hhalf (by decide)
-  | resetDev d => exact absurd hhalf (by decide)
-  | allocFresh a1 a2 a3 a4 a5 a6 a7 a8 a9 a10 a11 => exact absurd hhalf (by decide)
-  | crashWarm => exact absurd hhalf (by decide)
+  | clockJump c d => (by dsimp only [stepFirstHalf] at hhalf; cases hhalf)
+  | resetDev d => (by dsimp only [stepFirstHalf] at hhalf; cases hhalf)
+  | allocFresh a1 a2 a3 a4 a5 a6 a7 a8 a9 a10 a11 => (by dsimp only [stepFirstHalf] at hhalf; cases hhalf)
+  | crashWarm => (by dsimp only [stepFirstHalf] at hhalf; cases hhalf)
   | _ =>
     first
       | (dsimp only [stepFirstHalf] at hhalf; exact (Bool.false_ne_true hhalf).elim)
