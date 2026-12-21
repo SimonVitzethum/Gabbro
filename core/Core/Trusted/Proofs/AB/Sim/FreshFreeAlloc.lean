@@ -84,13 +84,13 @@ theorem freshFree_append_alloc {dom : Ctx → Domain} {dur : Option (Nat × Nat)
            ⟨cc, hh2, hev', -⟩) | hF | hR | ⟨v, hfv⟩
         · simp_all only [Execution.ofList, Execution.event, hevlen'', List.getElem?_append_left, List.getElem?_append_right, Option.some.injEq, ↓reduceCtorEq] at hev'
         · simp_all only [Execution.ofList, Execution.event, hevlen'', readStep, List.getElem?_append_left, List.getElem?_append_right, Option.some.injEq, Execution.FreshAt, Execution.ResetsAt, Execution.Faults, ↓reduceCtorEq] at hev'
-          injection hev' with h; cases h
+          injection hev' with h; exact absurd h (by simp only [↓reduceCtorEq])
         · simp_all only [Execution.ofList, Execution.event, hevlen'', readStep, List.getElem?_append_left, List.getElem?_append_right, Option.some.injEq, Execution.FreshAt, Execution.ResetsAt, Execution.Faults, ↓reduceCtorEq] at hev'
-          injection hev' with h; cases h
+          injection hev' with h; exact absurd h (by simp only [↓reduceCtorEq])
         · obtain ⟨rfl, rfl, rfl, -, -, -, -, -, -, -, -⟩ := Option.some.inj hev'
           exact ⟨fun hk => hnk (hkeepsiff.mpr hk), hb1, hb2⟩
         · simp_all only [Execution.ofList, Execution.event, hevlen'', readStep, List.getElem?_append_left, List.getElem?_append_right, Option.some.injEq, Execution.FreshAt, Execution.ResetsAt, Execution.Faults, ↓reduceCtorEq] at hev'
-          injection hev' with h; cases h
+          injection hev' with h; exact absurd h (by simp only [↓reduceCtorEq])
         · simp_all only [Execution.ofList, Execution.event, hevlen'', List.getElem?_append_left, List.getElem?_append_right, Option.some.injEq, readStep, Execution.FreshAt, Execution.ResetsAt, Execution.Faults, ih1, ih2, hvis, hcov, ↓reduceCtorEq] at hF
         · simp_all only [Execution.ofList, Execution.event, hevlen'', Execution.ResetsAt, List.getElem?_append_left, List.getElem?_append_right, Option.some.injEq, Execution.FreshAt, Execution.Faults, ↓reduceCtorEq] at hR
         · simp_all only [Execution.ofList, Execution.event, hevlen'', Execution.Faults, List.getElem?_append_left, List.getElem?_append_right, Option.some.injEq, Execution.FreshAt, Execution.ResetsAt, ↓reduceCtorEq] at hfv
