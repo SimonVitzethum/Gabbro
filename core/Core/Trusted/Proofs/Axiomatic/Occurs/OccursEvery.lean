@@ -334,10 +334,10 @@ def NonVacuousB : Prop :=
 
 
 /-- A one-event execution whose only event is no access, allocation, comparison, cryptographic
-    operation, wrap, lock, grant, send, end, switch, preemption or crash and which uses no handle
-    and cites no answer is consistent at trivial parameters: every guarantee quantifies over events
-    of those other kinds, and the remaining ones hold of a list with no requirement, crash,
-    acquisition or reads-from. -/
+    operation, wrap, lock, grant, send, end, switch, preemption, free, quarantine, revoke or crash
+    and which uses no handle and cites no answer is consistent at trivial parameters: every
+    guarantee quantifies over events of those other kinds, and the remaining ones hold of a list
+    with no requirement, crash, acquisition or reads-from. -/
 theorem consistent_single_dev (e0 : Ev)
     (hmem : ∀ i e, (Execution.ofList [e0] (fun _ => 0)).event i = some e → i = 0 ∧ e = e0)
     (huses : ∀ c h, e0.Uses c h → False)
@@ -485,11 +485,17 @@ theorem consistent_single_dev (e0 : Ev)
     · intro i hev
       obtain ⟨_, he0⟩ := hmem i _ hev
       exact hfork he0.symm
-  · refine ⟨?_, ?_⟩
+  · refine ⟨?_, ?_, ?_, ?_⟩
     · intro i c d' shp hev
       exact (hcontra hev (by simp only [List.mem_cons, List.not_mem_nil, or_false]; repeat (first | exact Or.inl rfl | apply Or.inr | exact rfl))).elim
     · intro i c d' shp hev
       exact (hcontra hev (by simp only [List.mem_cons, List.not_mem_nil, or_false]; repeat (first | exact Or.inl rfl | apply Or.inr | exact rfl))).elim
+    · intro i h hend
+      rcases hend with ⟨c, dur, shp, he⟩ | ⟨c, shp, he⟩ | ⟨c, shp, he⟩ <;>
+        exact (hcontra he (by simp only [List.mem_cons, List.not_mem_nil, or_false]; repeat (first | exact Or.inl rfl | apply Or.inr | exact rfl))).elim
+    · intro i h hend
+      rcases hend with ⟨c, dur, shp, he⟩ | ⟨c, shp, he⟩ | ⟨c, shp, he⟩ <;>
+        exact (hcontra he (by simp only [List.mem_cons, List.not_mem_nil, or_false]; repeat (first | exact Or.inl rfl | apply Or.inr | exact rfl))).elim
   · intro d b hb
     cases hb
   · simp only [List.all_cons, List.all_nil, hreq, Bool.not_false, Bool.and_true]
