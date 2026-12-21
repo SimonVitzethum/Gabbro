@@ -92,7 +92,7 @@ def OutsideAct : Option (SState × SEv) → Prop
 
 /-- At step `m` thread `k` waits for the outside: it spins in place (its own steps alone bring it and memory
     back), and in every contract-keeping, crash- and fault-free run from there its next advance comes after an
-    outside act (an input call, a signal ending it, or a window write to a byte it then plain-reads); some such run, writing only
+    outside act (an input call, a signal ending it, or a window write it plain-reads); some such run, writing only
     through open windows, lets it advance after such an act. Work that does not repeat is no spinning. -/
 def SpinsOnOutside (os : Os) (hw : SHw) (st : Nat → SState) (lb : Nat → SEv) (m k : Nat) : Prop :=
   (∃ tr' s', SRun img os hw (st m) tr' s' ∧ tr' ≠ [] ∧ (∀ e ∈ tr', (∃ rip, e.2 = .exec k rip) ∨ ∃ p, e.2 = .drain k p) ∧

@@ -123,8 +123,8 @@ def touchesWord (addr : Option Nat) (w : Nat) : Bool :=
 forward one: under buffer
     sampling any stale entry, buffered store, register or key, a value a party planted, the last quotient and remainder
     for a division, and any word
-    memory holds now; otherwise a stale entry of a word it reads only where `storeBypass` admits bypassing
-    its own buffered store past it (as on A/B) and no fence since bars it where `lfence` is a barrier, a store of its own buffer
+    memory holds now; otherwise a stale entry of a word it reads only where bypassing its own store
+    is admitted (as on A/B), unless a fence since bars it (`lfence` barrier): a store of its own buffer
     it may bypass, zero, and (where speculation does not follow the code) any word and register. A buffered store is
     sampled from its thread dead or
     alive until the store has drained (a buffer exists physically until then, and a trap keeps foreign buffers draining
