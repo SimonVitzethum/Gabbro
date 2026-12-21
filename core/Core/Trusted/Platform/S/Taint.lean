@@ -445,6 +445,13 @@ noncomputable def Taint.step0 (img : SImage) (τ : Taint) : SState × SEv → Ta
     { τ with reg := fun k' q => if k' = k ∧ q = r then τ.reg k' q ||| (1 <<< 64) else τ.reg k' q,
              ans := fun k' q => if k' = k ∧ q = r then (0, τ.now) :: τ.ans k' q else τ.ans k' q,
              rel := fun k' q => if k' = k ∧ q = r then false else τ.rel k' q }
+  | (_, .glitchPc k r _ npc _) =>
+    { τ with reg := fun k' q => if k' = k ∧ q = r then τ.reg k' q ||| (1 <<< 64) else τ.reg k' q,
+             ans := fun k' q => if k' = k ∧ q = r then (0, τ.now) :: τ.ans k' q else τ.ans k' q,
+             rel := fun k' q => if k' = k ∧ q = r then false else τ.rel k' q,
+             flag := fun k' => if k' = k then τ.flag k' ||| (1 <<< 64) else τ.flag k',
+             flagAns := fun k' => if k' = k then (0, τ.now) :: τ.flagAns k' else τ.flagAns k',
+             pcs := fun k' => if k' = k then ((1 <<< 64), [(0, τ.now)], none, npc) :: τ.pcs k' else τ.pcs k' }
   | (_, .outside party a _) => { τ with
       mem := fun x => if x = a then img.decl.partyLabel party else τ.mem x,
       memAns := fun x => if x = a then [] else τ.memAns x }

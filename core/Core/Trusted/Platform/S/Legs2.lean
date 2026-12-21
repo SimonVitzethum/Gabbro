@@ -137,8 +137,11 @@ def CryptoHygiene : Prop :=
     i < j → base < dest + 8 → dest < base + size →
     ∃ m, i < m ∧ m < j ∧ ¬ CrashBetween tr m j ∧ WrapHealed tr img i m dest none) ∧
     /- A restore (row 27) rewinds the host history and the key bookkeeping with it: a key the
-      snapshot had not used may be used again, so a run with a restore is never hygienic. -/
-  (∀ (i : Nat) (s : SState), tr[i]? ≠ some (s, SEv.restore)))
+      snapshot had not used may be used again, so a run with a restore is never hygienic. A
+      fork (clone) duplicates the bookkeeping onto a second branch, so a run with a fork is
+      never hygienic either. -/
+  (∀ (i : Nat) (s : SState), tr[i]? ≠ some (s, SEv.restore)) ∧
+  (∀ (i : Nat) (s : SState), tr[i]? ≠ some (s, SEv.fork)))
 
 /-- The instructions, system calls and flushes of thread `k` strictly between `i` and `j`. -/
 def stepsOf (k i j : Nat) : Nat := ((List.range (j - (i + 1))).filter fun m => tr.thread (i + 1 + m) == some k).length

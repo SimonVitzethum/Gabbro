@@ -230,19 +230,14 @@ def osOfText (text : String) : Nat :=
   (declLines text).foldl (fun b d => match d with | .os n => n | _ => b) 0
 
 /-- The rows of the catalogue a program text selects: its `declare row` lines and its `constTime`
-    durations, row 29 (`stableHw`) with every text, as a `constTime` carries its comparison row:
-    frequency and every row field holding over the whole run is a duty of the language's platform,
-    selected by every text alike (`GabbroGoal` names it); and row 30 (`noPartialReset`) with every
-    text that declares a device or an outside party, whose devices a partial reset could reset
-    mid-run (`GabbroGoal` names it beside the DMA rows). -/
+    durations, row 29 (`stableHw`) and row 30 (`noPartialReset`) with every text, as a `constTime`
+    carries its comparison row: frequency and every row field holding over the whole run, and no
+    partial reset of any started context mid-run while the rest runs on, are duties of the
+    language's platform, selected by every text alike (`GabbroGoal` names both). -/
 def rowsOfText (text : String) : List Nat :=
   ((declLines text).filterMap fun d => match d with
     | .row i => some i
     | .constTime n => some (32 * n + 6)
-    | _ => none) ++ [29] ++
-    (if (declLines text).any (fun d => match d with
-      | .device .. => true
-      | .outside .. => true
-      | _ => false) then [30] else [])
+    | _ => none) ++ [29, 30]
 
 end Gabbro.Core.Ref

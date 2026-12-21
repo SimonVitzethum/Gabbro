@@ -197,6 +197,7 @@ def TypedRun (init : State) (run : Run) : Prop := AllSteps init run fun s r => m
   | .undRegRead .. => False
   | .aliasPage .. => False
   | .physObsCF .. => False
+  | .hwFlip .. => False
   | _ => True
 
 /-- Every question is asked only when no question of the same context to the same question is still

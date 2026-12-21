@@ -28,7 +28,7 @@ theorem emitted_block {code : Code} {decl : Decl} {hw : Hw} :
       (∃ d _rd, (emitted CEv.emit es)[i + 1]? = some (.tick r.ctx d _rd)) ∨
       (∃ d, r = .resetDev d) ∨ (∃ c d, r = .clockJump c d) ∨
       (∃ c pc rg v cap npc, r = .undReg c pc rg v cap npc) ∨
-      (∃ snap : Snap, r = .restore snap) := by
+      (∃ snap : Snap, r = .restore snap) ∨ (∃ c pc rg v cap npc, r = .glitchPc c pc rg v cap npc) := by
   intro u es v h
   induction h with
   | refl =>
@@ -103,6 +103,13 @@ theorem emitted_block {code : Code} {decl : Decl} {hw : Hw} :
         simp only [CEv.emit, List.cons_append, List.nil_append, List.getElem?_cons_zero, Option.some.injEq] at hr
         subst hr
         exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨_, _, _, _, _, rfl⟩))))
+      | glitchPc =>
+        obtain rfl : i = 0 := by
+          simp only [CEv.emit, List.length_cons, List.length_nil] at hi
+          omega
+        simp only [CEv.emit, List.cons_append, List.nil_append, List.getElem?_cons_zero, Option.some.injEq] at hr
+        subst hr
+        exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (⟨_, _, _, _, _, _, rfl⟩)))))))))))
       | clockJump =>
         obtain rfl : i = 0 := by
           simp only [CEv.emit, List.length_cons, List.length_nil] at hi
@@ -137,7 +144,7 @@ theorem emitted_block {code : Code} {decl : Decl} {hw : Hw} :
           omega
         simp only [CEv.emit, List.cons_append, List.nil_append, List.getElem?_cons_zero, Option.some.injEq] at hr
         subst hr
-        exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (⟨_, rfl⟩))))))))))
+        exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨_, rfl⟩))))))))))
     · have hsh : ∀ k, (CEv.emit e ++ emitted CEv.emit es)[(CEv.emit e).length + k]? = (emitted CEv.emit es)[k]? :=
         fun k => by
           rw [List.getElem?_append_right (Nat.le_add_right _ _), Nat.add_sub_cancel_left]
@@ -158,7 +165,8 @@ theorem reading_between {code : Code} {decl : Decl} {hw : Hw} {dom : Ctx → Dom
       (∃ m, p.2 = .recv c m) ∨ p.2 = .crash ∨ p.2 = .crashWarm ∨ (∃ cell w, p.2 = .touch c cell w) ∨
       (∃ pc n cell w sc ds, p.2 = .spec c pc n cell w sc ds) ∨ (∃ pc r v h, p.2 = .glitch c pc r v h) ∨
       p.2 = .resetDev c ∨ (∃ c' d, p.2 = .clockJump c' d) ∨
-      ∃ pc r v h npc, p.2 = .undSet c pc r v h npc := by
+      (∃ pc r v h npc, p.2 = .undSet c pc r v h npc) ∨
+      ∃ pc r v h npc, p.2 = .glitchPc c pc r v h npc := by
   have hblk := emitted_block hreach
   generalize emitted CEv.emit es = run at hR hblk ⊢
   intro j c₀ hs shp hj p hp hpj hlast
@@ -198,7 +206,7 @@ theorem reading_between {code : Code} {decl : Decl} {hw : Hw} {dom : Ctx → Dom
   rcases hblk p.1 run[p.1] (List.getElem?_eq_getElem hpl) with
     ⟨c', d, _rd, hr, cl, w, hn⟩ | ⟨c', cl, w, hr⟩ | ⟨c', pc, n, cl, w, sc, ds, hr⟩ | ⟨cl, w, hr⟩ |
     ⟨c', pc, rg, v, cap, hr⟩ | ⟨s, ho⟩ | ⟨d, _rd, hn⟩ | ⟨d, hr⟩ | ⟨c', d, hr⟩ |
-    ⟨c', pc, rg, v, cap, npc, hr⟩ | ⟨snap, hr⟩
+    ⟨c', pc, rg, v, cap, npc, hr⟩ | ⟨snap, hr⟩ | ⟨c', pc, rg, v, cap, npc, hr⟩
   · exfalso
     have hc' : c' = c := by rw [hr] at hctx; exact hctx
     subst hc'
@@ -307,6 +315,15 @@ theorem reading_between {code : Code} {decl : Decl} {hw : Hw} {dom : Ctx → Dom
     | physObsCF o pc nxt =>
       rw [hr] at hofHw
       cases hofHw
+    | hwFlip k v =>
+      rw [hr] at hofHw
+      cases hofHw
+    | fork snap =>
+      rw [hr] at hofHw
+      cases hofHw
+    | glitchPc c' pc' rg' v' cap' npc' =>
+      rw [hr] at ho
+      exact (ho : False).elim
     | restore snap =>
       rw [hr] at hofHw
       cases hofHw
@@ -328,8 +345,12 @@ theorem reading_between {code : Code} {decl : Decl} {hw : Hw} {dom : Ctx → Dom
   · have hc' : c' = c := by rw [hr] at hctx; exact hctx
     subst hc'
     rw [hr] at hep
-    exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (⟨pc, rg, v, toHandle cap, npc, hep⟩))))))))
+    exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl (a := ∃ pc r v h npc, p.2 = .undSet c' pc r v h npc) ⟨pc, rg, v, toHandle cap, npc, hep⟩))))))))
   · rw [hr] at hofHw
     cases hofHw
+  · have hc' : c' = c := by rw [hr] at hctx; exact hctx
+    subst hc'
+    rw [hr] at hep
+    exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨pc, rg, v, toHandle cap, npc, hep⟩))))))))
 
 end Gabbro.Core.AB

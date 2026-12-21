@@ -32,7 +32,8 @@ theorem readX_executionOf {code : Code} {decl : Decl} {hw : Hw} {dom : Ctx → D
     reading_copyOut hreach (not_mem_restore_of_cryptoHygienic hg.cryptoHygienic) (not_mem_undWrite_of_memorySafe hg.memorySafe),
     reading_physObs hreach (not_mem_restore_of_cryptoHygienic hg.cryptoHygienic) (not_mem_undWrite_of_memorySafe hg.memorySafe),
     reading_physObsCF hreach,
-    reading_restore hreach, reading_crashes horig, reading_crashWarm horig,
+    reading_restore hreach, reading_fork hreach, reading_hwFlip hreach,
+    reading_crashes horig, reading_crashWarm horig,
     fun _ => reading_mca decl.outside (reading_hb_forward horig hg), reading_noise horig,
     reading_writeBack horig,
     (fun i c d hi => reading_clockJump hR _ es u hreach 0 (Nat.zero_le _) rfl rfl (timeInv_init code dom _) i (Nat.zero_le i) c d hi),
@@ -49,15 +50,15 @@ theorem readX_executionOf {code : Code} {decl : Decl} {hw : Hw} {dom : Ctx → D
     refine ⟨sim_run hR c hc _ es u hreach (not_mem_restore_of_cryptoHygienic hg.cryptoHygienic) 0 (Nat.zero_le _) rfl rfl (simInv_init code hw dom _ c)
       (timeInv_init code dom _), ?_, reading_preempted hR hc, fun j c₀ hs shp hj p hp hpj hlast => by
         rcases reading_between hreach hR hc j c₀ hs shp hj p hp hpj hlast with
-          h | h | h | h | h | h | h | h | ⟨pc, r, v, hh, npc, h⟩
+          h | h | h | h | h | h | h | h | ⟨pc, r, v, hh, npc, h⟩ | ⟨pc, r, v, hh, npc, h⟩
         · exact Or.inl h
         · exact Or.inr (Or.inl h)
         · exact Or.inr (Or.inr (Or.inl h))
         · exact Or.inr (Or.inr (Or.inr (Or.inl h)))
         · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl h))))
         · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl h)))))
-        · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl h))))))
-        · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr h))))))
+        · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl h)))))))
+        · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr h)))))))
         · exfalso
           obtain ⟨_, hpe, _⟩ := (mem_evsFrom hdom _ 0 rfl p).mp hp
           obtain ⟨hpl, hep⟩ := reading_at hpe
@@ -68,7 +69,8 @@ theorem readX_executionOf {code : Code} {decl : Decl} {hw : Hw} {dom : Ctx → D
           | undReg c' pc' r' v' cap' npc' => exact False.elim hms
           | _ =>
             simp only [readStep] at hep
-            cases hep⟩
+            cases hep
+        · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨pc, r, v, hh, npc, h⟩))))))⟩
     intro hc0 p hp hpnc
     obtain ⟨_, hpe, hpm⟩ := (mem_evsFrom hdom _ 0 rfl p).mp hp
     have hpc : p.2.ctx = c := by
@@ -302,6 +304,16 @@ theorem readX_executionOf {code : Code} {decl : Decl} {hw : Hw} {dom : Ctx → D
         rw [hep] at h2
         cases h2
       | restore snap =>
+        rw [hr] at hep
+        have h2 := hpc.2
+        rw [hep] at h2
+        cases h2
+      | hwFlip k v =>
+        rw [hr] at hep
+        have h2 := hpc.2
+        rw [hep] at h2
+        cases h2
+      | fork snap =>
         rw [hr] at hep
         have h2 := hpc.2
         rw [hep] at h2

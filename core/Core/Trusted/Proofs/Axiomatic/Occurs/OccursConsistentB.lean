@@ -139,13 +139,19 @@ theorem occursCryptoHygiene : CryptoHygiene occursX := by
     obtain ⟨rfl, rfl, rfl, rfl⟩ := uniqWrap i c key dest hi
     obtain ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩ := uniqCtEq j c' a b dur fa fb hj
     rcases hor with ⟨_, hne⟩ | ⟨_, hne⟩ <;> exact (hne rfl).elim
-  · refine ⟨?_, ?_⟩
+  · refine ⟨⟨?_, ?_⟩, ?_⟩
     · intro i c key dest j c' hh hi hj hb _
       obtain ⟨rfl, rfl, rfl, rfl⟩ := uniqWrap i c key dest hi
       obtain ⟨rfl, rfl, rfl⟩ := uniqPersist j c' hh hj
       exact absurd hb (by omega)
     · intro i hi
       have hev2 : occursEvs[i]? = some (Ev.restore) := hi
+      have hlt : i < 100 := lt_of_lt_of_le (List.getElem?_eq_some_iff.mp hev2).1 (by
+        simp only [occursEvs, List.length_cons, List.length_nil]; omega)
+      interval_cases i <;> simp only [occursEvs, List.getElem?_cons_zero, List.getElem?_cons_succ,
+        Option.some.injEq] at hev2 <;> cases hev2
+    · intro i hi
+      have hev2 : occursEvs[i]? = some (Ev.fork) := hi
       have hlt : i < 100 := lt_of_lt_of_le (List.getElem?_eq_some_iff.mp hev2).1 (by
         simp only [occursEvs, List.length_cons, List.length_nil]; omega)
       interval_cases i <;> simp only [occursEvs, List.getElem?_cons_zero, List.getElem?_cons_succ,

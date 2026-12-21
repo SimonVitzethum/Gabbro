@@ -74,8 +74,11 @@ def CryptoHygiene (x : Execution) : Prop :=
       is the hardware event `.restore`, which `CryptoHygiene` forbids in every execution; its
       effect on the contexts is not modelled, since every execution containing it already
       breaks that leg. An execution with a restore is therefore never cryptographically
-      hygienic, by the replay and by the hygiene ban alike. -/
-  (∀ i, x.event i = some .restore → False))
+      hygienic, by the replay and by the hygiene ban alike. A fork (clone) duplicates the
+      bookkeeping onto a second branch instead, so both branches may use a key and nonce
+      again; `CryptoHygiene` forbids the fork event likewise. -/
+  (∀ i, x.event i = some .restore → False)) ∧
+  (∀ i, x.event i = some .fork → False)
 
 /-- Erasure: when a context switches out of a domain, every write of secret data (label above zero) that
     any context of that domain made before the switch has been erased before it: the word was zeroed after

@@ -202,6 +202,11 @@ inductive CEv where
   /-- A party observes the control flow of context `c` physically at address `pc`, going to
     `next` (row 26); only without the row, at observer level zero. -/
   | physObsCF (c : Ctx) (pc next : Nat)
+  /-- The hardware changes register `r` of context `c` by itself at its address `pc` and sets
+    its address to `npc < 2 ^ 64` (a glitch skipping instructions); its number to `v` and its
+    handle to `cap`, the value labelled as the register's own. Only hardware that faults
+    compute or flips fields mid-run, as `glitch`. -/
+  | glitchPc (c : Ctx) (pc : Nat) (r : Reg) (v : Nat) (cap : Cap) (npc : Nat)
 /-- Apply an optional reference step. -/
 def applyOpt (s : State) : Option Step → State
   | none => s
@@ -293,6 +298,16 @@ inductive CStep (code : Code) (decl : Decl) (hw : Hw) : CSys → Option CEv → 
   | physObsCF {u : CSys} {c : Ctx} {pc next : Nat} :
       hw.noPhysicalObservation = false → pc = (u.ctl c).pc → next < 2 ^ 64 →
       CStep code decl hw u (some (.physObsCF c pc next)) u
+  /-- Row 7's register fault that also sets the address: a glitch skips instructions, so the
+      next address control goes to is `npc` (`< 2 ^ 64`) with the register change of `glitch`.
+      The value it leaves is labelled as the register's own, as `glitch`'s. -/
+  | glitchPc {u : CSys} {c : Ctx} {r : Reg} {v : Nat} {cap : Cap} {npc : Nat} :
+      ¬ CodeFinal decl u → (hw.cpuFaults = true ∨ hw.stableHw = false) →
+        decl.outside c = false → u.ref.started c = true → u.ref.ended c = false → npc < 2 ^ 64 →
+      CStep code decl hw u (some (.glitchPc c (u.ctl c).pc r v cap npc))
+        ⟨u.ref, upd u.ctl c
+          { (u.ctl c).set r v ((u.ctl c).lab r) with cap := upd (u.ctl c).cap r cap, pc := npc },
+          u.uarch, u.timeline⟩
 /-- The reference steps an event emits: an instruction its step, if any, then its tick and then its touch of the timing
 cell; an outside step itself; a transient run
     and a touch of the outside their timing step; a fault of a register its step, which B reads as an event of the
@@ -308,6 +323,7 @@ def CEv.emit : Option CEv → List Step
   | some (.restore snap) => [.restore snap]
   | some (.undRegRead c r v) => [.undRegRead c r v]
   | some (.physObsCF c pc next) => [.physObsCF c pc next]
+  | some (.glitchPc c pc r v cap npc) => [.glitchPc c pc r v cap npc]
   | none => []
 /-- The start of a code run: the empty reference state and every context at its entry. -/
 def codeInit (code : Code) (dom : Ctx → Domain) (dur : Option (Nat × Nat) := none) : CSys :=

@@ -181,6 +181,7 @@ def CodeModel.NonVacuousHead (M : CodeModel) : Prop :=
     (∀ k v, e ≠ .undFlagsSet k v) → (∀ vp ps sz, e ≠ .aliasPage vp ps sz) →
     (∀ k rip nxt, e ≠ .physObsCF k rip nxt) → (∀ a v, e ≠ .copyOut a v) →
     (∀ a v, e ≠ .physObs a v) → e ≠ .restore → (∀ v, e ≠ .clockJump v) → (∀ k, e ≠ .resetDev k) →
+    (∀ k v, e ≠ .hwFlip k v) → e ≠ .fork → (∀ k r v npc fl, e ≠ .glitchPc k r v npc fl) →
     ∃ p os hw, ∃ tr : S.STrace, ∃ (i : Nat) (st : S.SState)
     (e' : S.SEv), M.accepts p ∧ M.hwOkS p hw ∧ S.OsOk (M.scontract p) os ∧ S.Runs (M.simage p) os hw tr ∧
     tr[i]? = some (st, e') ∧ e'.ctorIdx = e.ctorIdx) ∧

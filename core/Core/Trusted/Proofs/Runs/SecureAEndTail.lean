@@ -50,6 +50,10 @@ theorem final_step_recv {u v : CSys} {e : Option CEv} (hfin : CodeFinal declIso 
       have hend' := hfin _ hstart hout
       rw [hend] at hend'
       cases hend'
+  | glitchPc _ _ hout hstart hend _ =>
+      have hend' := hfin _ hstart hout
+      rw [hend] at hend'
+      cases hend'
   | undSet _ _ hout hstart hend _ _ =>
       have hend' := hfin _ hstart hout
       rw [hend] at hend'
