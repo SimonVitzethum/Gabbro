@@ -31,20 +31,15 @@ def Ctl.init (code : Code) (c : Ctx) : Ctl :=
   { pc := code.entry c, reg := fun _ => 0, cap := fun _ => noCap, msg := fun _ => none, lab := fun _ => 0,
     rel := fun _ => false }
 
-/-- The entry control with unknown provenance: every number and handle register at the top label
-    (`1 <<< 64`), values zero. A register a program overwrites (`Ctl.set` at the open-control label,
-    which is `0` before any branch) loses the top label; one it reads first carries it into every
-    step, branch and store that uses it, so boot-code contents never pass as public data. -/
+/-- The entry control with unknown provenance: every register and the latch label at top
+    (`1 <<< 64`), values zero; a register overwritten at the open-control label loses it. -/
 def Ctl.freeInit (code : Code) (c : Ctx) : Ctl :=
   { Ctl.init code c with lab := fun _ => 1 <<< 64, capLab := fun _ => 1 <<< 64, latch := (0, 0, 1 <<< 64) }
 
-/-- The controls a loader may hand over at a start: every context at its entry, number registers any word
-    `< 2 ^ 64`, handle registers any handle with location `< 2 ^ 64` (generations unbounded), all at the
-    top label (`1 <<< 64`): unknown provenance is top, never public. No declarable public entry parameter:
-    no text form hands a register over at a declared label, so a public boot argument must arrive by a
-    declared answer or memory. Remaining bookkeeping canonical (no answer taken, no open branch, no release
-    value): a loader forges no release/answer authority, but a value it leaves is marked unknown-origin, and
-    reading a register before writing it branches/sends/stores at top label. -/
+/-- The controls a loader may hand over at a start: every context at its entry, registers any word
+    `< 2 ^ 64` and handles any location `< 2 ^ 64`, all at the top label (`1 <<< 64`) with canonical
+    remaining bookkeeping (no answer taken, no open branch, latch label top): unknown provenance is
+    top, never public, and no text form hands a register over at a declared label. -/
 def AdmissibleCtlOne (code : Code) (c : Ctx) (l : Ctl) : Prop :=
   l.pc = code.entry c ∧ (∀ r, l.lab r = 1 <<< 64 ∧ l.capLab r = 1 <<< 64 ∧
     l.msgLab r = 0 ∧ l.rel r = false ∧ l.msg r = none ∧ l.taken r = 0 ∧
@@ -131,11 +126,9 @@ def State.lastTaken (s : State) (c : Ctx) : List Msg :=
   ((s.received.filter fun p => p.1 == c).map Prod.snd).foldr
     (fun m acc => if acc.any (fun m' => m'.qid == m.qid) then acc else m :: acc) []
 
-/-- The answer an effect cites as its authority: the newest answer to the question in the register
-    `q` that context `c` received, or, when the instruction names a question register (`some q`) but
-    no answer to it has arrived, a phantom answer no receipt carries (payload `2 ^ 64`, which no
-    receipt bears), so an effect citing a missing answer fails provenance and currency visibly
-    instead of passing unauthorised. -/
+/-- The answer an effect cites as its authority: the newest answer to the question in register `q`
+    that `c` received, or a phantom answer (payload `2 ^ 64`, borne by no receipt) when none arrived,
+    so an effect citing a missing answer fails provenance and currency visibly. -/
 def authMsg (s : State) (c : Ctx) (l : Ctl) : Option Reg → Option Msg
   | none => none
   | some q => (newestReceived s c (l.reg q)).getD ⟨l.reg q, 0, 2 ^ 64⟩
