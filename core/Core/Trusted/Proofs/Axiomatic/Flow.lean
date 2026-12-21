@@ -287,7 +287,7 @@ theorem domainAtDet_domainAt {x : Execution} (wf : x.WellFormed) (c i : Nat) :
         · rw [if_pos hc1] at hmatch
           have hcond := hc1
           simp only [Bool.and_eq_true, decide_eq_true_eq, beq_iff_eq] at hcond
-          obtain ⟨hcc, hpo, hcb⟩ := hcond
+          obtain ⟨⟨hcc, hpo⟩, hcb⟩ := hcond
           obtain ⟨rfl, rfl⟩ := Option.some.inj hmatch
           show x.DomainAt c i d
           refine Or.inl ⟨j, shp, hpo, hev, hcb, ?_⟩
@@ -298,8 +298,7 @@ theorem domainAtDet_domainAt {x : Execution} (wf : x.WellFormed) (c i : Nat) :
               exact ⟨k, hk, Hb.trans (Hb.po hjt) hk1, hk2⟩)
             rw [hsws_def]
             exact List.mem_filterMap.mpr ⟨t, List.mem_range.mpr (wf.hbForward t i (Hb.po hti)),
-              by rw [hevt]; exact if_pos (by
-                simp only [hcc, hti, hcb_t, beq_self_eq_true, decide_true, Bool.and_true, and_true])⟩
+              by rw [hevt]; exact if_pos (by simp only [Bool.and_eq_true, decide_eq_true_eq, beq_self_eq_true]; exact ⟨⟨rfl, hti⟩, hcb_t⟩)⟩
           have hle := hmax hfsw hlast (t, d'') htmem
           have hlt : j < t := wf.hbForward j t (Hb.po hjt)
           omega
@@ -315,7 +314,7 @@ theorem domainAtDet_domainAt {x : Execution} (wf : x.WellFormed) (c i : Nat) :
         have hmem : (s, d') ∈ sws := by
           rw [hsws_def]
           exact List.mem_filterMap.mpr ⟨s, List.mem_range.mpr (wf.hbForward s i (Hb.po hpo)),
-            by rw [hev]; exact if_pos (by simp only [hpo, hcb, beq_self_eq_true, decide_true, Bool.and_true, and_true])⟩
+            by rw [hev]; exact if_pos (by simp only [Bool.and_eq_true, decide_eq_true_eq, beq_self_eq_true]; exact ⟨⟨rfl, hpo⟩, hcb⟩)⟩
         rw [hsws_nil] at hmem
         cases hmem
     · show x.StartDomainAt c i (match sws.getLast? with
@@ -353,7 +352,7 @@ theorem domainAtDet_domainAt {x : Execution} (wf : x.WellFormed) (c i : Nat) :
               have htmem : (t, d'') ∈ sps := by
                 rw [hsps_def]
                 exact List.mem_filterMap.mpr ⟨t, List.mem_range.mpr (wf.hbForward t i hti),
-                  by rw [hevt]; exact if_pos (by simp only [hti, beq_self_eq_true, decide_true, Bool.and_true])⟩
+                  by rw [hevt]; exact if_pos (by simp only [Bool.and_eq_true, decide_eq_true_eq, beq_self_eq_true]; exact ⟨rfl, hti⟩)⟩
               have hle := hmax hfsp hlast2 (t, d'') htmem
               have hlt : j < t := wf.hbForward j t hjt
               omega
@@ -367,7 +366,7 @@ theorem domainAtDet_domainAt {x : Execution} (wf : x.WellFormed) (c i : Nat) :
           have hmem : (s, d') ∈ sps := by
             rw [hsps_def]
             exact List.mem_filterMap.mpr ⟨s, List.mem_range.mpr (wf.hbForward s i hhb),
-              by rw [hevt]; exact if_pos (by simp only [hhb, beq_self_eq_true, decide_true, Bool.and_true])⟩
+              by rw [hevt]; exact if_pos (by simp only [Bool.and_eq_true, decide_eq_true_eq, beq_self_eq_true]; exact ⟨rfl, hhb⟩)⟩
           rw [hsps_nil] at hmem
           cases hmem
         · rfl
