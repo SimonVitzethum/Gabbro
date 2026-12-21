@@ -125,7 +125,7 @@ theorem tickClockB_noSw : ∀ i j, ¬ Sw tickClockB i j := by
       ⟨_, _, _, _, hevi, -⟩ |
       ⟨_, _, _, hevi, -⟩ |
       ⟨_, _, _, _, _, _, hevi, -⟩ |
-      ⟨_, hevi, hcrashj⟩ |
+      ⟨-, hcrashj⟩ |
       ⟨_, _, _, _, _, hevi, -⟩ |
       ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, hevi, -⟩ |
       ⟨_, _, _, hevi, -⟩ |
