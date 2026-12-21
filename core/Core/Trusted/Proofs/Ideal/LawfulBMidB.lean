@@ -49,16 +49,28 @@ theorem trailingRecv_pre :
     List.getElem?_eq_none (by simp only [List.length_cons, List.length_nil]; omega)
   have heny : ∀ i, 3 ≤ i → y.event i = none := fun i hi =>
     List.getElem?_eq_none (by simp only [List.length_cons, List.length_nil]; omega)
-  have hcrx : ∀ k, x.event k ≠ some .crash := by
-    intro k hk
-    by_cases hk4 : k < 4
-    · interval_cases k <;> simp only [he0, he1, he2, he3] at hk <;> cases hk
-    · rw [henx k (by omega)] at hk; cases hk
-  have hcry : ∀ k, y.event k ≠ some .crash := by
-    intro k hk
-    by_cases hk3 : k < 3
-    · interval_cases k <;> simp only [hf0, hf1, hf2] at hk <;> cases hk
-    · rw [heny k (by omega)] at hk; cases hk
+  have hcrx : ∀ k, x.event k ≠ some .crash ∧ x.event k ≠ some .crashWarm := by
+    intro k
+    constructor
+    · intro hk
+      by_cases hk4 : k < 4
+      · interval_cases k <;> simp only [he0, he1, he2, he3] at hk <;> cases hk
+      · rw [henx k (by omega)] at hk; cases hk
+    · intro hk
+      by_cases hk4 : k < 4
+      · interval_cases k <;> simp only [he0, he1, he2, he3] at hk <;> cases hk
+      · rw [henx k (by omega)] at hk; cases hk
+  have hcry : ∀ k, y.event k ≠ some .crash ∧ y.event k ≠ some .crashWarm := by
+    intro k
+    constructor
+    · intro hk
+      by_cases hk3 : k < 3
+      · interval_cases k <;> simp only [hf0, hf1, hf2] at hk <;> cases hk
+      · rw [heny k (by omega)] at hk; cases hk
+    · intro hk
+      by_cases hk3 : k < 3
+      · interval_cases k <;> simp only [hf0, hf1, hf2] at hk <;> cases hk
+      · rw [heny k (by omega)] at hk; cases hk
   have hsx : ∀ i, x.startOf i = 0 := fun i => startOf_eq_zero hcrx i
   have hsy : ∀ i, y.startOf i = 0 := fun i => startOf_eq_zero hcry i
   have hcandy : ∀ c n i, y.CourseCand (fun _ => false) c n i ↔

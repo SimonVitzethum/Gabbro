@@ -279,7 +279,8 @@ theorem courseIn_unique {x : Execution} {outside : Gabbro.Core.Ref.Ctx → Bool}
   rw [← hmap1, hij, hmap2]
 
 /-- An execution without a crash is all in start `0`. -/
-theorem startOf_eq_zero {x : Execution} (hcr : ∀ k, x.event k ≠ some .crash) (i : Nat) :
+theorem startOf_eq_zero {x : Execution}
+    (hcr : ∀ k, x.event k ≠ some .crash ∧ x.event k ≠ some .crashWarm) (i : Nat) :
     x.startOf i = 0 := by
   classical
   have hf : (List.range x.size).filter (fun k => decide (x.event k = some .crash ∧ Hb x k i)) =
@@ -289,7 +290,9 @@ theorem startOf_eq_zero {x : Execution} (hcr : ∀ k, x.event k ≠ some .crash)
     simp only [List.mem_filter, List.mem_range] at hk
     have hk2 : x.event k = some .crash ∧ Hb x k i := by
       simpa only [decide_eq_true_eq] using hk.2
-    exact hcr k hk2.1
+    rcases hk2.1 with h1 | h1
+    · exact (hcr k).1 h1
+    · exact (hcr k).2 h1
   simp only [Execution.startOf, hf, List.length_nil]
 
 

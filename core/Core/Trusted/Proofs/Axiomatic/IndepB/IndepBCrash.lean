@@ -51,7 +51,7 @@ theorem crashConsistent_independent_core :
     · exact h.readsFrom
   · intro hc
     change CrashConsistent occursX (fun _ => false) at hc
-    exact Bool.false_ne_true (hc 0 occursAtCrash _ occurs_durableImage)
+    exact Bool.false_ne_true (hc 0 (Or.inl occursAtCrash) _ occurs_durableImage)
 
 theorem crashConsistent_independent : ∃ x d budget recover outside,
     (∀ j, j < guaranteeCount → j ≠ 16 → (GuaranteeList x d budget recover outside)[j]!) ∧
