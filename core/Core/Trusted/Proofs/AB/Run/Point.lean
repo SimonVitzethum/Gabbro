@@ -291,6 +291,10 @@ theorem youngestAllocLabel_after_take {dom : Ctx → Domain} {run : Run}
       cases hc : ((State.empty dom dR).after (run.take τ)).cells b <;>
         simp only [readStep, Step.apply, hc, Option.map_some, Option.map_none] <;>
         (have ih' := ih (by omega) b; rw [hc] at ih'; exact ih')
+    | crashWarm =>
+      cases hc : ((State.empty dom dR).after (run.take τ)).cells b <;>
+        simp only [readStep, Step.apply, hc, Option.map_some, Option.map_none] <;>
+        (have ih' := ih (by omega) b; rw [hc] at ih'; exact ih')
     | restore snap => exact absurd (hstep ▸ List.getElem_mem hτlt) (hres snap)
     | _ =>
       exact ih (by omega) b
@@ -344,7 +348,6 @@ theorem emitCtx_of {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (h
   cl := fun _ _ hc hg hst => cellLabel_agrees (Nat.le_of_lt hτ) (not_mem_restore_of_cryptoHygienic h.guar.cryptoHygienic) dom hc hg hst
   dom := domainAt_of h.origin h.guar.confinement h.guar.outsideCleared h.guar.faithful (not_mem_restore_of_cryptoHygienic h.guar.cryptoHygienic) he hctx hhw hst
   hb := h.hb
-  fresh := reading_freshGen (State.empty dom dR) run dom
   freshIn := by
     have hms_take : ∀ n, n ≤ run.length → MemorySafe (State.empty dom dR) (run.take n) := by
       intro n hn k st hk
@@ -387,19 +390,18 @@ theorem emitCtx_of {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (h
           have hhgen : hh.gen = genc := by
             rw [← hvia]
             exact hgen
-          have hhbase : hh.base = via.loc := by
-            rfl
+          have hhbase : hh.base = via.loc := congrArg Handle.base hvia.symm
           have hcells : (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR).cellsAt w hh.base =
               some (szc, hh.gen, stc) := by
             rw [cellsAt_after dom dom run (not_mem_restore_of_cryptoHygienic h.guar.cryptoHygienic) w (Nat.le_of_lt hwlen) hh.base, hhbase, hcell]
-            simp only [hhgen]
+            simp only [hhgen, Option.map_some]
           obtain ⟨a1, c1, o1, l1, k1, p1, du1, ly1, shp1, ha1, -, hev1⟩ :=
             cellsAt_some_creation w hh.base szc hh.gen stc hcells
           exact ⟨a1, c1, o1, l1, k1, p1, du1, ly1, shp1, szc, ha1, hev1⟩
         | _ =>
           simp [readStep, hstw2] at hstev
       have hfres : FreshGen (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR) :=
-        reading_freshGen (State.empty dom dR) run dom
+        reading_freshGen (State.empty dom dR) run dom (not_mem_restore_of_cryptoHygienic h.guar.cryptoHygienic)
       have ha0app : ∃ (c₁ : Ctx) (o₁ l₁ p₁ du₁ shp₁ : Nat) (k₁ : CellKind) (ly₁ : Nat → Option (Nat × Nat)), (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR).Created
           a0 hh.base szc hh.gen o₁ l₁ k₁ p₁ := by
         rcases hev0 with hev0 | ⟨cv0, hev0⟩
@@ -412,8 +414,11 @@ theorem emitCtx_of {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (h
           rcases hcr0 with ⟨c₃, du₃, ly₃, shp₃, hev3⟩ | ⟨c₃, du₃, ly₃, shp₃, cv₃, hev3⟩
         · exact hfres n a0 c₂ c₃ hh.base size szc hh.gen owner o₁ label l₁ kind k₁ purpose p₁ du₂ du₃ ly₂ ly₃ shp₂ shp₃
             (fun _ => 0) (fun _ => 0) hne2 (Or.inl hev2) (Or.inl hev3)
+        · exact hfres n a0 c₂ c₃ hh.base size szc hh.gen owner o₁ label l₁ kind k₁ purpose p₁ du₂ du₃ ly₂ ly₃ shp₂ shp₃
             (fun _ => 0) cv₃ hne2 (Or.inl hev2) (Or.inr hev3)
+        · exact hfres n a0 c₂ c₃ hh.base size szc hh.gen owner o₁ label l₁ kind k₁ purpose p₁ du₂ du₃ ly₂ ly₃ shp₂ shp₃
             cv₂ (fun _ => 0) hne2 (Or.inr hev2) (Or.inl hev3)
+        · exact hfres n a0 c₂ c₃ hh.base size szc hh.gen owner o₁ label l₁ kind k₁ purpose p₁ du₂ du₃ ly₂ ly₃ shp₂ shp₃
             cv₂ cv₃ hne2 (Or.inr hev2) (Or.inr hev3)
       omega
     intro w
@@ -424,7 +429,6 @@ theorem emitCtx_of {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (h
       (by rw [readRun_length]; simp only [List.length_nil, Nat.zero_add]; omega)
       (readRun_take_length (State.empty dom dR) run (Nat.le_of_lt hτ)).ge
       (readRun_take_length (State.empty dom dR) run (Nat.le_of_lt hτ)) heraseτ).symm
-  cov := (vis_run dom run h.guar.memorySafe τ (Nat.le_of_lt hτ)).2
   fresh := reading_freshGen (State.empty dom dR) run dom (not_mem_restore_of_cryptoHygienic h.guar.cryptoHygienic)
   cov := (vis_run dom run h.guar.memorySafe (not_mem_restore_of_cryptoHygienic h.guar.cryptoHygienic) (not_mem_undWrite_of_memorySafe h.guar.memorySafe) τ (Nat.le_of_lt hτ)).2
   here := by rw [he]; rfl
