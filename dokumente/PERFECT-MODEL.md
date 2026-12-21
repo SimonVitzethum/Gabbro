@@ -797,9 +797,12 @@ drain consuming that entry (FIFO among identical queued writes) — crash or res
 synchronises with the drain that lands it, and a landed drain at a word is an interval end for `FreshIn` at
 that word exactly like a coalescing drain; on A an access and a landed drain of another context's queued
 write at its word, and a landed drain and an erasure covering its word, are races (`StepRace`). A device may still write through a stale cached translation of its own after the program ends
-the cell by a revocation, a free or a quarantine — one stale entry per holding context, forgotten by that
-context's own flush and cleared like the queue by a crash — after a revocation only without the
-`iommuFlushOnRevoke` row, which guarantees the flush at the revocation; and eight aligned bytes persist
+the cell by a revocation, a free or a quarantine, or after it lost its own handle by granting it away, ending or
+changing its domain — one stale entry per holding context, forgotten by that
+context's own flush and cleared like the queue by a crash. The `iommuFlushOnRevoke` row guarantees the flush at a
+revocation of the cell and at the party's own loss of its handles; under it an entry stays only where another party
+freed or quarantined the cell while the device still holds a handle of it (`StaleAllowed` in A, `StaleBefore` in B),
+so a program that revokes a device's handles before it ends a cell is reached by no stale access; and eight aligned bytes persist
 atomically only under the `persistAtomic` row; an asynchronous stop of a single thread is an outside step, and under the
 `noSignals` row (`22`) the host stops no single context of the program and lets no handler run in
 one, so no outside `preempt` step occurs there (in A and in B alike: it needs `noSignals = false`).
@@ -1221,9 +1224,9 @@ ratchet:
    fixed before more is built on it.
 9. Trusted size: tier 1 is exactly the modules under `core/Core/Trusted/` outside `Proofs/`, minus tier 3
    (the module list `trustedBaseModules` in `Core/Waechter/Package.lean`); the guard
-   counts the lines of those files in the build log and fails above `trustedBaseLimit` (15361; today
-   15361 weighted lines); tier 3
-   (`trustedHardwareModules`) is counted separately against `trustedHardwareLimit` (6874; today 6874). The
+   counts the lines of those files in the build log and fails above `trustedBaseLimit` (15360; today
+   15360 weighted lines); tier 3
+   (`trustedHardwareModules`) is counted separately against `trustedHardwareLimit` (6870; today 6870). The
    limits only fall; a limit rises only to the measured value when a verified finding requires trusted text
    that comment-only cuts cannot fit. For the
    closure audit theorems are leaves (`Core/Waechter/Dependencies.lean`), but their lines in a listed file
@@ -1295,8 +1298,8 @@ Trusted, in two tiers that a guard counts (§6.9); the meaning of the forms is n
 
 | Tier | What one trusts it for | Text | Size |
 |---|---|---|---|
-| 1 | every guarantee: safety, information flow, erasure, time isolation, leaks, confinement, bounds, budgets, and what a core text means | the Lean kernel; the two base machines A and B, the shared event type `Event` and the instruction set `Instr`, `Goal` (§7.1), the declaration reader `Decl` and the compositional elaboration of the forms (§8.7) — tier 1 = the modules under `core/Core/Trusted/` outside `Proofs/`, exactly the import closure of the goal minus tier 3 (the module lists `trustedBaseModules` and `trustedHardwareModules` in `core/Core/Waechter/Package.lean`); modules a later step brings into the goal wait in `core/Core/Staged/` and are trusted only once moved (the guard refuses a module under `core/Core/Trusted/` outside `Proofs/` that stands in neither or both lists, a counted module the goal does not import, and a tier-1 import of a staged module) | at most 15361 lines without proofs (guard `trustedBaseLimit`, falling to it; today 15361, with no proof in tier 1), the elaboration a named part of it |
-| 3 | that the hardware behaves as described | the HARDWARE rows (§2.4; the OS row with them is a premise of progress only, other environment rows of nothing): `Platform/Hardware`, the device rows and machine S of x86-64 (`Platform/S`); no CPU is verified, so these stay assumptions: for the device rows the assumption is the named one at each declaration — the real device behaves like the program of its declared device class, the catalogue program defining the class protocol (a kind named for a vendor part stands for its customary class; no vendor silicon behaviour is claimed) | counted separately (guard `trustedHardwareLimit`, today 6874) |
+| 1 | every guarantee: safety, information flow, erasure, time isolation, leaks, confinement, bounds, budgets, and what a core text means | the Lean kernel; the two base machines A and B, the shared event type `Event` and the instruction set `Instr`, `Goal` (§7.1), the declaration reader `Decl` and the compositional elaboration of the forms (§8.7) — tier 1 = the modules under `core/Core/Trusted/` outside `Proofs/`, exactly the import closure of the goal minus tier 3 (the module lists `trustedBaseModules` and `trustedHardwareModules` in `core/Core/Waechter/Package.lean`); modules a later step brings into the goal wait in `core/Core/Staged/` and are trusted only once moved (the guard refuses a module under `core/Core/Trusted/` outside `Proofs/` that stands in neither or both lists, a counted module the goal does not import, and a tier-1 import of a staged module) | at most 15360 lines without proofs (guard `trustedBaseLimit`, falling to it; today 15360, with no proof in tier 1), the elaboration a named part of it |
+| 3 | that the hardware behaves as described | the HARDWARE rows (§2.4; the OS row with them is a premise of progress only, other environment rows of nothing): `Platform/Hardware`, the device rows and machine S of x86-64 (`Platform/S`); no CPU is verified, so these stay assumptions: for the device rows the assumption is the named one at each declaration — the real device behaves like the program of its declared device class, the catalogue program defining the class protocol (a kind named for a vendor part stands for its customary class; no vendor silicon behaviour is claimed) | counted separately (guard `trustedHardwareLimit`, today 6870) |
 
 Not trusted in any tier: the parser of the full syntax into the forms, the checker, the decision procedures, the instruction
 machine, the compiler and every proof, since each is proved against the texts above. Until B6/C9 the bytes. The promise of §1 covers every effect the pinned semantics records (internal state
@@ -1372,11 +1375,12 @@ does not count as done. Sizes are ranges of new Lean lines.
 | Step | Done when | Depends on |
 |---|---|---|
 | **H Hygiene** | tier 1 holds definitions and statements only (proofs in `Proofs/`); every module under `core/Core/Trusted/` outside `Proofs/` stands in exactly one trusted list (tier 1 or tier 3) and lies in the import closure of `Goal.Statement`, and modules waiting for a later step stand in `core/Core/Staged/`; no hardware definition known to be false (no aliases standing in for an architecture's model); the size limit falls to 12 000 lines | — |
-| **M₀.0 The minimal language** | a minimal syntax of Gabbro as one inductive family in `Lang/`, outside the trusted base (register constants and arithmetic, branch and loop, allocation, typed load and store, free, send and receive, end), with `lower` into core text and a proved theorem per form (§8.7), a computed `accepts` for it, one invariant kept by every step, and every leg of A and of B for every accepted text of this syntax — no proof about a particular program; `goal_satisfiable : ∃ M, GabbroGoal M` follows from these legs with the programs of `NonVacuous` written in this syntax. Until it builds, no new infrastructure beside it | H |
-| **M₀.1 Syntax and §8.7** | the forms of the inventory as one inductive family read by the grammar of `Text`, in `Lang/` outside the trusted base; `lower` into core text with a proved theorem per form (§8.7) | M₀.0 |
+| **M₀.0a The minimal language** | a minimal syntax of Gabbro as one inductive family in `Lang/`, outside the trusted base (register constants and arithmetic, branch and bounded loop, allocation, typed load and store, free, send and receive, end), with a small source semantics, `lower` into core text and one pinned theorem that `lower` preserves the meaning of every form (§8.7), a computed `accepts` for it that also decides the bounds and the reach of loops, an invariant over A and one over B, each kept by every step or event, and every leg of A, of B and of S for every accepted text of this syntax except `NonVacuous` — no proof about a particular program. Until it builds, no new infrastructure beside it | H |
+| **M₀.0b Every step kind** | one thin form for every reference step kind the minimal language lacks (grant, share, spawn and join, locks, clock, crypto, persistence, devices), each with its case of the invariants and of the theorems of M₀.0a; then `goal_satisfiable : ∃ M, GabbroGoal M` with the programs of `NonVacuous` written in this syntax | M₀.0a |
+| **M₀.1 Syntax and §8.7** | the forms of the inventory as one inductive family read by the grammar of `Text`, in `Lang/` outside the trusted base; source semantics and `lower` extended form by form, the pinned preservation theorem of M₀.0a kept for the whole family (§8.7) | M₀.0b |
 | **M₀.2 Fragments** | every form elaborates into a fragment of `Instr` with its interface (registers, handles before and after, reference steps it may emit, points it marks); no form inserts a run-time check | M₀.1 |
 | **M₀.3 Checker** | `accepts` as a computed function of the text: typing with labels, ownership and authority, lock ranks and hold limits, the clause calculus deciding every clause, static bounds, reach and sessions; it decides or refuses | M₀.2 |
-| **M₀.4 Preservation** | one invariant of the reference state and the controls, kept by every instruction of every fragment, every outside step, crash, fault, transient run and noise; every leg of A follows, B by `aRunsAreBExecutions` | M₀.3 |
+| **M₀.4 Preservation** | one invariant of the reference state and the controls, kept by every instruction of every fragment, every outside step, crash, fault, transient run and noise, from which every per-step leg of A follows; and an invariant over the executions of B themselves, from which every leg of B follows: B admits executions that are no reading of a run of A, so `aRunsAreBExecutions` gives no leg of B | M₀.3 |
 | **M₀.5 Relational and liveness legs** | noninterference by unwinding from the label typing, refinement from the private stretches of the fragments, progress from ranks and fairness, SC, portability, determinism, probability, composition | M₀.4 |
 | **G2 Clause kinds** | every clause kind of the clause language is refused in some program (a conjunct of `NonVacuous`) | M₀.3 |
 | **G3 Two-run erasure and time isolation** | `Erasure` and `TimeIsolation` of §2 over pairs of runs of A and executions of B as conjuncts | M₀.5 |
@@ -1385,7 +1389,7 @@ does not count as done. Sizes are ranges of new Lean lines.
 | **G6 Modules and attestation** | the module, measurement and attestation forms with the linking theorem (§8.2 item 5) and `gabbro_attested`; `Genuine` stays the one premise about a module's bytes | M₀.5 |
 | **M12 Closing** | every row of the table of §2 is stated; zero open registry entries; the closing guard of §6 | all |
 
-Critical path: H → M₀.0 → M₀.1 → M₀.2 → M₀.3 → M₀.4 → M₀.5. G2–G6 follow
+Critical path: H → M₀.0a → M₀.0b → M₀.1 → M₀.2 → M₀.3 → M₀.4 → M₀.5. G2–G6 follow
 the step they depend on.
 
 **Image gate** (PLAN-COMPILER-READY B6 in phase B, C9 in phase C; outside this plan): it lifts the WHOLE promise
