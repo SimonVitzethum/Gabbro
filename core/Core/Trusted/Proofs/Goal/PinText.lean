@@ -230,7 +230,7 @@ theorem printDeclText_wellFormed {ds : List DeclLine} (hne : ds ≠ [])
           | cases hh
     · intro c n h; rcases hmemOf h with hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh
     <;> first
-        | (injection hh with hc hn; subst hc; subst hn; exact ⟨by omega, by omega⟩)
+        | (injection hh with _hc _hn; exact ⟨by omega, by omega⟩)
         | cases hh
     · intro l n h; rcases hmemOf h with hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh | hh
     <;> cases hh
