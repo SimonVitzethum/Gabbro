@@ -21,13 +21,15 @@ open Gabbro.Core.Axiomatic
 theorem pin_erfuellbar {ds : List DeclLine} {missing : Nat}
     (hmem : ∀ d ∈ ds, d = .row 3 ∨ d = .row 5 ∨ d = .row 7 ∨ d = .row 12 ∨ d = .row 15 ∨
       d = .row 18 ∨ d = .row 19 ∨ d = .row 24 ∨ d = .row 25 ∨ d = .row 26 ∨ d = .row 27 ∨
-      d = .row 31 ∨ d = .label 0 1 ∨ d = .os 1)
+      d = .row 31 ∨ d = .label 0 1 ∨ d = .os 1 ∨ d = .budget 0 10)
     (hnd : (ds.filterMap DeclLine.key).Nodup) (hne : ds ≠ [])
     (hsession : ∀ ch, (Decl.ofText (printDeclText ds)).session ch = none)
     (hrandom : ∀ q, (Decl.ofText (printDeclText ds)).random q = [])
     (hguess : ∀ q, (Decl.ofText (printDeclText ds)).guess q = none)
     (houtside : ∀ c, (Decl.ofText (printDeclText ds)).outside c = false)
     (hdev : devicesOfText (printDeclText ds) = [])
+    (hbudget : ∀ c, (Decl.ofText (printDeclText ds)).budget c = none)
+    (hhold : ∀ l, (Decl.ofText (printDeclText ds)).holdLimit l = none)
     (hos : osOfText (printDeclText ds) = 1)
     (hin : ∀ k ∈ ([3, 5, 7, 12, 15, 18, 19, 24, 25, 26, 27, 29, 31] : List Nat),
       k ≠ missing → k ∈ rowsOfText (printDeclText ds))
@@ -40,7 +42,7 @@ theorem pin_erfuellbar {ds : List DeclLine} {missing : Nat}
   have hprint : ∀ d ∈ ds, DeclPrintable d := by
     intro d hd
     rcases hmem d hd with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl |
-      rfl | rfl <;> exact True.intro
+      rfl | rfl | rfl <;> exact True.intro
   set M : CodeModel := {
     elaborate := fun _ => ⟨fun _ => none, fun _ => 0⟩,
     accepts := fun _ => false, siteOf := fun _ _ => none,
@@ -51,6 +53,8 @@ theorem pin_erfuellbar {ds : List DeclLine} {missing : Nat}
   have hguessM : ∀ q, (M.decl P).guess q = none := hguess
   have houtsideM : ∀ c, (M.decl P).outside c = false := houtside
   have hdevM : devicesOfText P = [] := hdev
+  have hbudgetM : ∀ c, (M.decl P).budget c = none := hbudget
+  have hholdM : ∀ l, (M.decl P).holdLimit l = none := hhold
   have hosM : osOfText P = 1 := hos
   have hcode : (M.code P).instr = fun _ => none := by
     show (Gabbro.Core.LibAB.withDevices (M.elaborate P) (deviceBaseOfText P)
@@ -112,8 +116,14 @@ theorem pin_erfuellbar {ds : List DeclLine} {missing : Nat}
     rcases h with h | ⟨c, hc⟩
     · rw [hdevM] at h; exact absurd rfl h
     · rw [houtsideM c] at hc; cases hc
+  have hBounded : (((∃ c n, (M.decl P).budget c = some n) ∨
+        (∃ l n, (M.decl P).holdLimit l = some n)) → ∃ m, 32 * m + 4 ∈ rowsOfText P) := by
+    rintro (⟨c, n, hn⟩ | ⟨l, n, hn⟩)
+    · rw [hbudgetM c] at hn; cases hn
+    · rw [hholdM l] at hn; cases hn
   refine ⟨M, P, printDeclText_wellFormed hne hmem hnd, hin, hout,
-    ⟨hClock, hSess, hFault, hRand, hGuess, hCrypto, fun _ => ⟨h5, h12, h15, hosM⟩, hOut, hDev⟩⟩
+    ⟨hClock, hSess, hFault, hRand, hGuess, hCrypto, fun _ => ⟨h5, h12, h15, hosM⟩, hOut, hDev,
+      hBounded⟩⟩
 
 /-- Row 24's pin text: rows 3, 5, 7, 12, 15, 18, 19, 25–27, 31, question `0` at label `1`, `os 1`. -/
 def pin24Ds : List DeclLine :=
@@ -147,7 +157,7 @@ theorem pin24Ds_rows : rowsOfText (printDeclText pin24Ds) =
 
 theorem pin24Ds_mem : ∀ d ∈ pin24Ds, d = .row 3 ∨ d = .row 5 ∨ d = .row 7 ∨ d = .row 12 ∨
     d = .row 15 ∨ d = .row 18 ∨ d = .row 19 ∨ d = .row 24 ∨ d = .row 25 ∨ d = .row 26 ∨
-    d = .row 27 ∨ d = .row 31 ∨ d = .label 0 1 ∨ d = .os 1 := by
+    d = .row 27 ∨ d = .row 31 ∨ d = .label 0 1 ∨ d = .os 1 ∨ d = .budget 0 10 := by
   intro d hd
   simp only [pin24Ds, List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hd
   rcases hd with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
@@ -199,6 +209,18 @@ theorem row24Pin_erfuellbar : ∃ (M : CodeModel) (p : String),
       show ((declLines (printDeclText pin24Ds)).filterMap (fun d => match d with
           | .device dv c ps => some (dv, c, (paramsOf ps).normalize) | _ => none)).foldl
         (fun acc x => if acc.any (fun y => y.2.1 == x.2.1) then acc else acc ++ [x]) [] = []
+      rw [pin24Ds_declLines]
+      rfl)
+    (by
+      intro c
+      show (declLines (printDeclText pin24Ds)).foldl (fun o d => match d with
+        | .budget d' m => if d' = c then some m else o | _ => o) none = none
+      rw [pin24Ds_declLines]
+      rfl)
+    (by
+      intro l
+      show (declLines (printDeclText pin24Ds)).foldl (fun o d => match d with
+        | .holdLimit l' m => if l' = l then some m else o | _ => o) none = none
       rw [pin24Ds_declLines]
       rfl)
     (by
@@ -260,7 +282,7 @@ theorem pin25Ds_rows : rowsOfText (printDeclText pin25Ds) =
 
 theorem pin25Ds_mem : ∀ d ∈ pin25Ds, d = .row 3 ∨ d = .row 5 ∨ d = .row 7 ∨ d = .row 12 ∨
     d = .row 15 ∨ d = .row 18 ∨ d = .row 19 ∨ d = .row 24 ∨ d = .row 25 ∨ d = .row 26 ∨
-    d = .row 27 ∨ d = .row 31 ∨ d = .label 0 1 ∨ d = .os 1 := by
+    d = .row 27 ∨ d = .row 31 ∨ d = .label 0 1 ∨ d = .os 1 ∨ d = .budget 0 10 := by
   intro d hd
   simp only [pin25Ds, List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hd
   rcases hd with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
@@ -313,6 +335,18 @@ theorem row25Pin_erfuellbar : ∃ (M : CodeModel) (p : String),
       show ((declLines (printDeclText pin25Ds)).filterMap (fun d => match d with
           | .device dv c ps => some (dv, c, (paramsOf ps).normalize) | _ => none)).foldl
         (fun acc x => if acc.any (fun y => y.2.1 == x.2.1) then acc else acc ++ [x]) [] = []
+      rw [pin25Ds_declLines]
+      rfl)
+    (by
+      intro c
+      show (declLines (printDeclText pin25Ds)).foldl (fun o d => match d with
+        | .budget d' m => if d' = c then some m else o | _ => o) none = none
+      rw [pin25Ds_declLines]
+      rfl)
+    (by
+      intro l
+      show (declLines (printDeclText pin25Ds)).foldl (fun o d => match d with
+        | .holdLimit l' m => if l' = l then some m else o | _ => o) none = none
       rw [pin25Ds_declLines]
       rfl)
     (by
