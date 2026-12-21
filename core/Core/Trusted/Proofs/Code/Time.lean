@@ -133,18 +133,18 @@ theorem apply_elapsed_sum (s : State) (r' : Step) (d : Nat) (hc : r' ≠ .crash)
     by_cases hd : s.dom c = d
     · simp only [Step.apply, State.charge, upd]
       rw [if_pos hd.symm]
-      simp only [Step.apply, State.charge, durOf, Step.dur, Step.ofHw, Step.ctx, hd, and_true, if_true, and_false, if_false, List.append_nil, List.sum_append, List.sum_cons, List.sum_nil, Nat.add_zero]
+      simp only [durOf, Step.dur, Step.ofHw, Step.ctx, hdomtk, hd, and_true, if_true, and_false, if_false, List.append_nil, List.sum_append, List.sum_cons, List.sum_nil, Nat.add_zero]
     · simp only [Step.apply, State.charge, upd]
       rw [if_neg (fun e => hd e.symm)]
-      simp only [Step.apply, State.charge, durOf, Step.dur, Step.ofHw, Step.ctx, hd, and_true, if_true, and_false, if_false, List.append_nil, List.sum_append, List.sum_cons, List.sum_nil, Nat.add_zero]
+      simp only [durOf, Step.dur, Step.ofHw, Step.ctx, hdomtk, hd, and_true, if_true, and_false, if_false, List.append_nil, List.sum_append, List.sum_cons, List.sum_nil, Nat.add_zero]
   | spec c _ _ _ _ _ ds =>
     by_cases hd : s.dom c = d
     · simp only [Step.apply, State.charge, upd]
       rw [if_pos hd.symm]
-      simp only [Step.apply, State.charge, durOf, Step.dur, Step.ofHw, Step.ctx, hd, and_true, if_true, and_false, if_false, List.append_nil, List.sum_append, List.sum_cons, List.sum_nil, Nat.add_zero]
+      simp only [durOf, Step.dur, Step.ofHw, Step.ctx, hdomtk, hd, and_true, if_true, and_false, if_false, List.append_nil, List.sum_append, List.sum_cons, List.sum_nil, Nat.add_zero]
     · simp only [Step.apply, State.charge, upd]
       rw [if_neg (fun e => hd e.symm)]
-      simp only [Step.apply, State.charge, durOf, Step.dur, Step.ofHw, Step.ctx, hd, and_true, if_true, and_false, if_false, List.append_nil, List.sum_append, List.sum_cons, List.sum_nil, Nat.add_zero]
+      simp only [durOf, Step.dur, Step.ofHw, Step.ctx, hdomtk, hd, and_true, if_true, and_false, if_false, List.append_nil, List.sum_append, List.sum_cons, List.sum_nil, Nat.add_zero]
   | crash => exact absurd rfl hc
   | restore snap => exact absurd rfl (hr snap)
   | drainDev l =>
@@ -216,10 +216,10 @@ theorem clockPrefixA {M : Gabbro.Core.Goal.CodeModel} {p : String} {h : Hw} (hro
           by_cases hd : u.ref.dom c = d
           · simp only [Step.apply, State.charge, upd]
             rw [if_pos hd.symm]
-            simp only [Step.apply, State.charge, durOf, Step.dur, Step.ofHw, Step.ctx, hd, and_true, if_true, and_false, if_false, List.append_nil, List.sum_append, List.sum_cons, List.sum_nil, Nat.add_zero]
+            simp only [durOf, Step.dur, Step.ofHw, Step.ctx, hdomtk, hd, and_true, if_true, and_false, if_false, List.append_nil, List.sum_append, List.sum_cons, List.sum_nil, Nat.add_zero]
           · simp only [Step.apply, State.charge, upd]
             rw [if_neg (fun e => hd e.symm)]
-            simp only [Step.apply, State.charge, durOf, Step.dur, Step.ofHw, Step.ctx, hd, and_true, if_true, and_false, if_false, List.append_nil, List.sum_append, List.sum_cons, List.sum_nil, Nat.add_zero]
+            simp only [durOf, Step.dur, Step.ofHw, Step.ctx, hdomtk, hd, and_true, if_true, and_false, if_false, List.append_nil, List.sum_append, List.sum_cons, List.sum_nil, Nat.add_zero]
         | some r' =>
           obtain ⟨hctx, hcr⟩ := exec_ctx hx
           have hr := exec_ne_restore hx
@@ -227,6 +227,8 @@ theorem clockPrefixA {M : Gabbro.Core.Goal.CodeModel} {p : String} {h : Hw} (hro
           simp only [CEv.emit, Option.toList_some, List.append_assoc]
           rw [durOf_append]
           simp only [List.sum_append]
+          have hdomtk : ((Step.tick c (h.dur i (u.uarch (h.timingCell (u.ref.dom c))) (ctlView (u.ctl c) i)) i.readsArrival).apply (r'.apply u.ref)).dom c =
+              (r'.apply u.ref).dom c := rfl
           by_cases hd : (r'.apply u.ref).dom c = d
           · have hch : ((r'.apply u.ref).charge c
                 (h.dur i (u.uarch (h.timingCell (u.ref.dom c))) (ctlView (u.ctl c) i))).elapsed d =
@@ -240,7 +242,7 @@ theorem clockPrefixA {M : Gabbro.Core.Goal.CodeModel} {p : String} {h : Hw} (hro
                   (h.touch (u.uarch (h.timingCell (u.ref.dom c))) i
                     (touchOf (u.ctl c) l i))]).sum =
                 (h.dur i (u.uarch (h.timingCell (u.ref.dom c))) (ctlView (u.ctl c) i)) := by
-              simp only [Step.apply, State.charge, durOf, Step.dur, Step.ofHw, Step.ctx, hd, and_true, if_true, and_false, if_false, List.append_nil, List.sum_append, List.sum_cons, List.sum_nil, Nat.add_zero]
+              simp only [durOf, Step.dur, Step.ofHw, Step.ctx, hdomtk, hd, and_true, if_true, and_false, if_false, List.append_nil, List.sum_append, List.sum_cons, List.sum_nil, Nat.add_zero]
             have hgoal : ((r'.apply u.ref).charge c
                 (h.dur i (u.uarch (h.timingCell (u.ref.dom c))) (ctlView (u.ctl c) i))).elapsed d =
                 u.ref.elapsed d + ((durOf d u.ref [r']).sum +
@@ -260,7 +262,7 @@ theorem clockPrefixA {M : Gabbro.Core.Goal.CodeModel} {p : String} {h : Hw} (hro
                   i.readsArrival, .touch c (h.timingCell (u.ref.dom c))
                   (h.touch (u.uarch (h.timingCell (u.ref.dom c))) i
                     (touchOf (u.ctl c) l i))]).sum = 0 := by
-              simp only [Step.apply, State.charge, durOf, Step.dur, Step.ofHw, Step.ctx, hd, and_true, if_true, and_false, if_false, List.append_nil, List.sum_append, List.sum_cons, List.sum_nil, Nat.add_zero]
+              simp only [durOf, Step.dur, Step.ofHw, Step.ctx, hdomtk, hd, and_true, if_true, and_false, if_false, List.append_nil, List.sum_append, List.sum_cons, List.sum_nil, Nat.add_zero]
             have hgoal : ((r'.apply u.ref).charge c
                 (h.dur i (u.uarch (h.timingCell (u.ref.dom c))) (ctlView (u.ctl c) i))).elapsed d =
                 u.ref.elapsed d + ((durOf d u.ref [r']).sum +
@@ -327,11 +329,11 @@ theorem clockPrefixA {M : Gabbro.Core.Goal.CodeModel} {p : String} {h : Hw} (hro
         by_cases hd : u.ref.dom c = d
         · simp only [CEv.emit, Step.apply, State.charge, upd]
           rw [if_pos hd]
-          simp only [Step.apply, State.charge, durOf, Step.dur, Step.ofHw, Step.ctx, hd, and_true, if_true, and_false, if_false, List.append_nil, List.sum_append, List.sum_cons, List.sum_nil, Nat.add_zero]
+          simp only [durOf, Step.dur, Step.ofHw, Step.ctx, hdomtk, hd, and_true, if_true, and_false, if_false, List.append_nil, List.sum_append, List.sum_cons, List.sum_nil, Nat.add_zero]
         · have hne : u.ref.dom c ≠ d := hd
           simp only [CEv.emit, Step.apply, State.charge, upd]
           rw [if_neg (fun e => hd e.symm)]
-          simp only [Step.apply, State.charge, durOf, Step.dur, Step.ofHw, Step.ctx, hd, and_true, if_true, and_false, if_false, List.append_nil, List.sum_append, List.sum_cons, List.sum_nil, Nat.add_zero]
+          simp only [durOf, Step.dur, Step.ofHw, Step.ctx, hdomtk, hd, and_true, if_true, and_false, if_false, List.append_nil, List.sum_append, List.sum_cons, List.sum_nil, Nat.add_zero]
       · simp only [CEv.emit, State.after, Step.apply]
       · intro k c₁ v hread _
         have hklen : k < (CEv.emit (some (.spec c _ _ _ _ _ _))).length :=
