@@ -231,11 +231,9 @@ theorem outsideStep_congr {decl : Decl} {hw : Hw} {a b : State} (h : coreEquivSt
     · intro bb cell hb; rw [← hcells] at hb; exact hdisj bb cell hb
     · intro cell hc1; rw [← hcells] at hc1; exact hfree cell hc1
   · exact hout
-  · obtain ⟨h1, h2, h3⟩ := hout
-    exact ⟨by rw [← hstarted]; exact h1, h2, h3⟩
   · exact hout
-  · obtain ⟨h1, h2, h3⟩ := hout
-    exact ⟨by rw [← hstarted]; exact h1, h2, h3⟩
+  · exact hout
+  · exact hout
 
 /-- Untimed-equal optional steps store the same words. -/
 theorem stores_congr {x y : Option Step} (h : y.map Step.untimed = x.map Step.untimed) :
