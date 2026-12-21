@@ -46,8 +46,8 @@ public import Core.Trusted.Axiomatic.FlowB
   (`Compose`/`ComposeB`); effects only from naming sites (`Forms`/`Sites`); masked-fault counts honoured.
   S keeps all S-only legs (`S.SGoal`) under contract-keeping OSs and runs as meant (`LegsS.SRealises`).
   `NonVacuous`: every breakable leg is broken by a refused program; every step/event kind occurs
-  accepted (except the kinds rows 24–27, 29 and 31 forbid, which accepted texts always select,
-  and the kinds rows 28 and 30 forbid for the texts that select them, see below);
+  accepted (except the kinds rows 24–27, 29, 30 and 31 forbid, which accepted texts always select,
+  and the kind row 28 forbids for the texts that select it, see below);
   conditional premises are satisfiable accepted. Assumptions are the selected rows plus the tier-3 named
   platform/host duties of PERFECT-MODEL §7 (NOT conjuncts of `GabbroGoal`), except rows 24–27
   (`noUndeclaredAccess`, `residentPrivate`, `noPhysicalObservation`, `noRestore`), which every accepted
@@ -59,8 +59,8 @@ public import Core.Trusted.Axiomatic.FlowB
   selected row is silently switched off. Row 31 (`zeroesFresh`) likewise always: without it a fresh
   allocation's contents are the free memory contents, read at top label while unwritten. Row 28
   (`monotonicClock`) holds for every text that reads the clock: without it a `clockJump` step may move
-  the wall clock, backwards included;   the wall may jump at
-  act boundaries. Row 30 (`noPartialReset`) holds for every text: without it a `resetDev` step
+  the wall clock, backwards included; the wall may jump at any act, and idle passage is represented
+  at act boundaries. Row 30 (`noPartialReset`) holds for every text: without it a `resetDev` step
   resets one started context, program or device, mid-run while the rest runs on, and a warm
   restart (`crashWarm`) leaves device translation caches and queued writes alive. The remaining S/host
   duties are as `LegsS` states the fields and PERFECT-MODEL §7 states the duties. Row 23 is the

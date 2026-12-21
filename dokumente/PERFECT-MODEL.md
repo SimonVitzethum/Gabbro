@@ -414,7 +414,8 @@ and every row field over the whole run; without it the modelled effects are a fa
 glitch where their own fields forbid them, a crash, warm restart or write-back where crashes are
 excluded, a noise step on a partitioned timing cell, a patched transient run (no speculation
 barrier, no code-following speculation, buffer sampling and store bypass on) and buffer sampling
-past the speculation settings. Without row 29 a firmware or privileged-software flip of any other row field is a visible `hwFlip`
+past the speculation settings. Without row 29 a firmware or privileged-software flip of any other
+row field is a visible `hwFlip`
 step on A, B and S (the flipped semantics is not modelled in every guard; the legs refuse the step
 itself, and every accepted text selects the row, so no accepted run takes it). Row 30
 (`noPartialReset`), selected by every accepted text (`rowsOfText` itself appends it), forbids a
@@ -425,7 +426,8 @@ while the rest runs on, memory and locks of the rest untouched) and on S restart
 buffer lost, memory and mappings untouched); a warm restart is the row's other attacker step on all
 three machines. A register glitch may also set the address (a `glitchPc` step on A and B, rip and
 flags on S), under the same gate as the plain glitch; rows 7 and 29 together exclude it on every
-accepted text, and on B it is fixed environment choice for fault masking like the plain glitch. Row 31 (`zeroesFresh`), selected by every
+accepted text, and on B it is fixed environment choice for fault masking like the plain glitch.
+Row 31 (`zeroesFresh`), selected by every
 accepted text, zeroes a fresh allocation's words in memory and durable contents; without it an
 `allocFresh` step creates the cell with the earlier owner's free contents labelled top where read
 unwritten (never for a keeping allocation, which recreates the durable cell with its kept

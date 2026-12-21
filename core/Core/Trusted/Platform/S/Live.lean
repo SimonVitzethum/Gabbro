@@ -210,7 +210,7 @@ def Deterministic (os : Os) (hw : SHw) : Prop :=
     another takes the same ones, so it cannot invent a fault or a write to reach what it must show. -/
 def envSeq (tr : STrace) : List SEv :=
   tr.filterMap fun p => match p.2 with
-    | .outside .. | .crash | .crashWarm | .fault .. | .glitch .. | .giveWin .. => some p.2
+    | .outside .. | .crash | .crashWarm | .fault .. | .glitch .. | .glitchPc .. | .giveWin .. => some p.2
     | _ => none
 
 /-- A sequentially consistent run: every store reaches memory in the step right after it, as the only store its

@@ -221,7 +221,7 @@ noncomputable def implS (img : SImage) (os : Os) (hw : SHw) : IdealRun.Impl wher
     | some (e, _) => SEv.visibleB img e
     | none => false
   error l := match l with
-    | some (.fault .., _) | some (.glitch .., _) => true
+    | some (.fault .., _) | some (.glitch .., _) | some (.glitchPc .., _) => true
     | _ => false
   probe l := match l with
     | some (.spec k .., _) => some k
@@ -264,6 +264,7 @@ noncomputable def implS (img : SImage) (os : Os) (hw : SHw) : IdealRun.Impl wher
     | _, _ => true
   strikes l := match l with
     | some (.glitch k .., _) => some k
+    | some (.glitchPc k .., _) => some k
     | _ => none
   forces l := match l with
     | some (.stopNow j k, _) => if j = k then none else some j

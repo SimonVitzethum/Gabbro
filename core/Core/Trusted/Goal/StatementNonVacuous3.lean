@@ -17,7 +17,7 @@ open Gabbro.Core.Axiomatic
     transient kind occurs outside the kinds rows 24-31 forbid for accepted texts. -/
 def CodeModel.NonVacuousTail (M : CodeModel) : Prop :=
   -- Occurrence of every CEv/Step/Ev kind except glitch/clockRead and the kinds rows 24–31 forbid (for
-  -- the texts that select 28/30)
+  -- the texts that select 28; row 30 every text)
   -- (accepted texts always select those rows; their refuters are in `StatementNonVacuous`).
   (∀ e : CEv, (∀ c pc r v cap, e ≠ .glitch c pc r v cap) → (∀ c pc r v cap npc, e ≠ .undSet c pc r v
     cap npc) → (∀ c g v, e ≠ .undRegRead c g v) → (∀ c pc nxt, e ≠ .physObsCF c pc nxt) →
