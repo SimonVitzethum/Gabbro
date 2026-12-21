@@ -131,7 +131,7 @@ theorem chanMember_iff {x : Execution} {ch i : Nat} :
         · injection he with he
           subst he
           cases he'
-    | crash => exact ⟨fun _ => ⟨_, rfl, Or.inr rfl⟩, fun _ => rfl⟩
+    | crash => exact ⟨fun _ => ⟨_, rfl, Or.inr (Or.inl rfl)⟩, fun _ => rfl⟩
     | crashWarm => exact ⟨fun _ => ⟨_, rfl, Or.inr (Or.inr rfl)⟩, fun _ => rfl⟩
     | _ =>
       constructor
