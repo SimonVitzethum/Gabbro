@@ -37,8 +37,10 @@ def CodeModel.NonVacuousHead (M : CodeModel) : Prop :=
     hw.faults = true ∧ 0 < k ∧ ∃ tr, S.Runs (M.simage p) os hw tr ∧ 0 < S.faultsIn tr ∧ S.faultsIn tr ≤ k) ∧
   (∃ p h state label n c, M.accepts p ∧ M.rowsHold p h ∧ h.faults = false ∧ h.cpuFaults = false ∧ h.crashes = false ∧
     h.fair = true ∧ 0 < h.fairBound ∧ 19 ∈ M.rowsOf p ∧
-    (∃ N, ∀ m, N ≤ m → (∀ l v, label m ≠ some (.env (.fault l v))) ∧ (∀ c pc r v cap, label m ≠ some (.glitch c pc r v
-      cap)) ∧ label m ≠ some (.env .crash) ∧ label m ≠ some (.env .crashWarm)) ∧
+    (∃ N, ∀ m, N ≤ m → (∀ l v, label m ≠ some (.env (.fault l v))) ∧
+      (∀ c pc r v cap, label m ≠ some (.glitch c pc r v cap)) ∧
+      (∀ c pc r v cap npc, label m ≠ some (.glitchPc c pc r v cap npc)) ∧
+      label m ≠ some (.env .crash) ∧ label m ≠ some (.env .crashWarm)) ∧
     IsInfRun (M.code p) (M.decl p) h (M.init p) state label ∧
     FairRun (M.code p) (M.decl p) h state label ∧ (state n).ref.started c = true ∧ (M.decl p).outside c = false ∧
       deviceCtx p c = false ∧
@@ -111,16 +113,18 @@ def CodeModel.NonVacuousHead (M : CodeModel) : Prop :=
     ∧ IsInfRun (M.code p) (M.decl p) h (M.init p) state label ∧
     0 < k ∧ BoundedFairRun (M.code p) (M.decl p) h k state label ∧ (∃ N', ∀ m,
       N' ≤ m → label m ≠ some (.env .crash) ∧ label m ≠ some (.env .crashWarm)) ∧
-    (∃ N, ∀ m, N ≤ m → (∀ l v, label m ≠ some (.env (.fault l v))) ∧ (∀ c pc r v cap, label m ≠ some (.glitch c pc r
-      v cap))) ∧
+    (∃ N, ∀ m, N ≤ m → (∀ l v, label m ≠ some (.env (.fault l v))) ∧
+      (∀ c pc r v cap, label m ≠ some (.glitch c pc r v cap)) ∧
+      (∀ c pc r v cap npc, label m ≠ some (.glitchPc c pc r v cap npc))) ∧
     (state i).ref.started c = true ∧
     (M.decl p).outside c = false ∧ deviceCtx p c = false ∧ (state i).ref.ended c = false ∧ (M.decl p).share ((state
       i).ref.dom c) = some n ∧ 0 < n) ∧
   (∃ p h xs n c, M.accepts p ∧ M.rowsHold p h ∧ h.faults = false ∧ h.cpuFaults = false ∧ h.crashes = false ∧
     h.fair = true ∧ 0 < h.fairBound ∧ 19 ∈ M.rowsOf p ∧ ChainB
     (M.execsB p h) xs ∧
-    FairChainB (M.execsB p h) xs ∧ (∃ N, ∀ m, N ≤ m → (∀ l v, chainEvent xs m ≠ some (.fault l v)) ∧ (∀ c pc r v h,
-      chainEvent xs m ≠ some (.glitch c pc r v h)) ∧
+    FairChainB (M.execsB p h) xs ∧ (∃ N, ∀ m, N ≤ m → (∀ l v, chainEvent xs m ≠ some (.fault l v)) ∧
+      (∀ c pc r v h, chainEvent xs m ≠ some (.glitch c pc r v h)) ∧
+      (∀ c pc r v h npc, chainEvent xs m ≠ some (.glitchPc c pc r v h npc)) ∧
       chainEvent xs m ≠ some .crash ∧ chainEvent xs m ≠ some .crashWarm) ∧
     (M.decl p).outside c = false ∧ deviceCtx p c = false ∧ (xs n).StartedThisStart c ∧ (xs n).NotEnded c) ∧
   (∃ p h b xs k c d n, M.accepts p ∧ M.rowsHold p h ∧ h.faults = false ∧ h.crashes = false ∧ h.cpuFaults = false ∧
@@ -128,21 +132,23 @@ def CodeModel.NonVacuousHead (M : CodeModel) : Prop :=
     0 < b ∧ BoundedFairChainB (M.execsB p h) (fun d => ((M.decl p).outside d || deviceCtx p d) && !(deviceCtx p d)) b xs
       ∧ (∃ N', ∀ m, N' ≤ m → chainEvent xs m ≠ some .crash ∧
         chainEvent xs m ≠ some .crashWarm) ∧ (∃ N, ∀ m, N ≤ m → (∀ l v, chainEvent xs m ≠ some
-        (.fault l v)) ∧ (∀ c pc r v h, chainEvent xs m ≠ some (.glitch c pc r v h))) ∧
+        (.fault l v)) ∧ (∀ c pc r v h, chainEvent xs m ≠ some (.glitch c pc r v h)) ∧
+        (∀ c pc r v h npc, chainEvent xs m ≠ some (.glitchPc c pc r v h npc))) ∧
     (M.decl p).outside c = false ∧ deviceCtx p c = false ∧ (M.decl p).share d = some n ∧ 0 < n ∧
     (xs k).StartedThisStart c ∧ (xs k).LastDomain c d ∧ (xs k).NotEnded c) ∧
   (∃ p os hw st lb n k t, M.accepts p ∧ M.hwOkS p hw ∧ hw.faults = false ∧ hw.cpuFaults = false ∧ S.OsOk (M.scontract p)
     os ∧ os.fairSched = true ∧ 0 < os.fairBound ∧ 19 ∈ M.rowsOfS p ∧
     S.InfRun (M.simage p) os hw st lb ∧ S.Fair (M.simage p) os hw st lb ∧
     (∃ N, ∀ m, N ≤ m → (∀ a v, lb m ≠ .fault a v) ∧ (∀ k r v, lb m ≠ .glitch k r v) ∧
-      lb m ≠ .crash ∧ lb m ≠ .crashWarm) ∧
+      (∀ k r v npc fl, lb m ≠ .glitchPc k r v npc fl) ∧ lb m ≠ .crash ∧ lb m ≠ .crashWarm) ∧
     (st n).threads k = some t ∧
     t.done = false) ∧
   (∃ p os hw b st lb n k t d sh, M.accepts p ∧ M.hwOkS p hw ∧ S.OsOk (M.scontract p) os ∧
     os.fairSched = true ∧ b = os.fairBound ∧ 19 ∈ M.rowsOfS p ∧
     S.InfRun (M.simage p) os hw st lb ∧ S.BoundedFair (M.simage p) os hw b st lb ∧
     (∃ N, ∀ m, N ≤ m → lb m ≠ .crash ∧ lb m ≠ .crashWarm) ∧
-    (∃ N, ∀ m, N ≤ m → (∀ a v, lb m ≠ .fault a v) ∧ (∀ k r v, lb m ≠ .glitch k r v)) ∧ (st n).threads k = some t ∧
+    (∃ N, ∀ m, N ≤ m → (∀ a v, lb m ≠ .fault a v) ∧ (∀ k r v, lb m ≠ .glitch k r v) ∧
+      (∀ k r v npc fl, lb m ≠ .glitchPc k r v npc fl)) ∧ (st n).threads k = some t ∧
     t.done = false ∧ (M.simage p).decl.share d = some sh ∧ S.DomainAt (S.prefixOf st lb (n + 1)) (M.simage p) k n d) ∧
   (∀ e : S.SEv, (∀ k r v, e ≠ .glitch k r v) → (∀ k, e ≠ .trap k) →
     (∀ party a v, e ≠ .undWrite party a v) → (∀ party a, e ≠ .undRead party a) →
