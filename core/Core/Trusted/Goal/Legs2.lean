@@ -262,8 +262,10 @@ def CodeModel.BList (M : CodeModel) (p : String) (hw : Hw) (x : Execution) : Lis
 /-- Progress on an infinite run with finitely many faults and crashes. -/
 def CodeModel.Progresses (M : CodeModel) (p : String) (state : Nat → CSys) (label : Nat → Option CEv) :
     Prop :=
-  (∃ N, ∀ m, N ≤ m → (∀ l v, label m ≠ some (.env (.fault l v))) ∧ (∀ c pc r v cap, label m ≠ some (.glitch c pc r v
-    cap)) ∧ label m ≠ some (.env .crash) ∧ label m ≠ some (.env .crashWarm)) →
+  (∃ N, ∀ m, N ≤ m → (∀ l v, label m ≠ some (.env (.fault l v))) ∧
+    (∀ c pc r v cap, label m ≠ some (.glitch c pc r v cap)) ∧
+    (∀ c pc r v cap npc, label m ≠ some (.glitchPc c pc r v cap npc)) ∧
+    label m ≠ some (.env .crash) ∧ label m ≠ some (.env .crashWarm)) →
   ∀ n c, (state n).ref.started c = true → (M.decl p).outside c = false → deviceCtx p c = false →
     (state n).ref.ended c = false → ∃ m, n ≤ m ∧ (AdvancesAt (M.code p) (deviceCtx p) (M.decl p).outside state label m c
       ∨
@@ -275,7 +277,9 @@ def CodeModel.ContinuesFrom (M : CodeModel) (p : String) (h : Hw) (u0 : CSys) : 
     deviceCtx p c = false → u.ref.ended c = false → Waiting (M.code p) (deviceCtx p) u c ∨ ∃ es' u' r v d cell w rd t,
       ReachesBy (M.step p h) u es' u' ∧ some (.env .crash) ∉ es' ∧
         some (.env .crashWarm) ∉ es' ∧ (∀ l v, some (.env (.fault l v)) ∉ es') ∧
-      (∀ c' pc r' v' cap, some (.glitch c' pc r' v' cap) ∉ es') ∧ M.step p h u' (some (.act c (some r) v d cell w rd)) t
+      (∀ c' pc r' v' cap, some (.glitch c' pc r' v' cap) ∉ es') ∧
+      (∀ c' pc r' v' cap npc, some (.glitchPc c' pc r' v' cap npc) ∉ es') ∧
+      M.step p h u' (some (.act c (some r) v d cell w rd)) t
         ∧
       r.synchronizes (fun d => (M.decl p).outside d && !deviceCtx p d) = true ∧ r.givesFresh u'.ref
 /-- Every reached, started, unended non-device context of the empty start waits or synchronises. -/

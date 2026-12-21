@@ -102,7 +102,8 @@ def SpinsOnOutside (os : Os) (hw : SHw) (st : Nat → SState) (lb : Nat → SEv)
         (fun j => ((prefixOf st lb m ++ tr')[j]?).elim .crash Prod.snd) i k) ∧
   (∀ tr' s' i, SRun img os hw (st m) tr' s' →
     OutsideKeeps (prefixOf st lb m ++ tr') img hw hw.confined →
-    (∀ e ∈ tr', e.2 ≠ .crash ∧ e.2 ≠ .crashWarm ∧ (∀ a v, e.2 ≠ .fault a v) ∧ ∀ k' r v, e.2 ≠ .glitch k' r v) → m ≤ i →
+    (∀ e ∈ tr', e.2 ≠ .crash ∧ e.2 ≠ .crashWarm ∧ (∀ a v, e.2 ≠ .fault a v) ∧
+      ∀ k' r v, e.2 ≠ .glitch k' r v ∧ ∀ k' r v npc fl, e.2 ≠ .glitchPc k' r v npc fl) → m ≤ i →
     i < m + tr'.length →
     Advances img os hw (fun j => ((prefixOf st lb m ++ tr')[j]?).elim s' Prod.fst)
       (fun j => ((prefixOf st lb m ++ tr')[j]?).elim .crash Prod.snd) i k →
@@ -112,7 +113,8 @@ def SpinsOnOutside (os : Os) (hw : SHw) (st : Nat → SState) (lb : Nat → SEv)
           x.writes = false ∧ x.addr ≤ a ∧ a < x.addr + x.len) ∧
   ∃ tr' s' i j, SRun img os hw (st m) tr' s' ∧
     OutsideKeeps (prefixOf st lb m ++ tr') img hw hw.confined ∧
-    (∀ e ∈ tr', e.2 ≠ .crash ∧ e.2 ≠ .crashWarm ∧ (∀ a v, e.2 ≠ .fault a v) ∧ ∀ k' r v, e.2 ≠ .glitch k' r v) ∧
+    (∀ e ∈ tr', e.2 ≠ .crash ∧ e.2 ≠ .crashWarm ∧ (∀ a v, e.2 ≠ .fault a v) ∧
+      ∀ k' r v, e.2 ≠ .glitch k' r v ∧ ∀ k' r v npc fl, e.2 ≠ .glitchPc k' r v npc fl) ∧
     (∀ jj s₀ party a v, tr'[jj]? = some (s₀, .outside party a v) →
       WindowOpen (prefixOf st lb m ++ tr') img hw party a (m + jj) true) ∧
     m ≤ j ∧ j < i ∧ i < m + tr'.length ∧ OutsideAct img tr'[j - m]? ∧
@@ -127,8 +129,8 @@ def SpinsOnOutside (os : Os) (hw : SHw) (st : Nat → SState) (lb : Nat → SEv)
     threads that spin on each other never advance. -/
 def Progresses (os : Os) (hw : SHw) : Prop :=
   ∀ st lb, InfRun img os hw st lb → Fair img os hw st lb →
-    (∃ N, ∀ m, N ≤ m → (∀ a v, lb m ≠ .fault a v) ∧ (∀ k r v,
-      lb m ≠ .glitch k r v) ∧ lb m ≠ .crash ∧ lb m ≠ .crashWarm) → ∀ n k t, (st
+    (∃ N, ∀ m, N ≤ m → (∀ a v, lb m ≠ .fault a v) ∧ (∀ k r v, lb m ≠ .glitch k r v) ∧
+      (∀ k r v npc fl, lb m ≠ .glitchPc k r v npc fl) ∧ lb m ≠ .crash ∧ lb m ≠ .crashWarm) → ∀ n k t, (st
       n).threads k = some t → t.done = false →
     ∃ m, n ≤ m ∧ (Advances img os hw st lb m k ∨ WaitsOutside img (st m) k ∨ SpinsOnOutside img os hw st lb m k ∨
       lb m = .crash ∨ lb m = .crashWarm ∨ ∃ t', (st m).threads k = some t' ∧ t'.done = true)
@@ -148,7 +150,8 @@ def SharesKept (os : Os) (hw : SHw) : Prop :=
     k ∉ s.stopping.map Prod.fst →
     img.decl.share d = some sh → DomainAtEnd tr img k t d →
     WaitsOutside img s k ∨ ∃ tr' s' m, SRun img os hw s tr' s' ∧ Runs img os hw (tr ++ tr') ∧ tr'.length ≤ sh ∧
-      (∀ e ∈ tr', e.2 ≠ .crash ∧ e.2 ≠ .crashWarm ∧ (∀ a v, e.2 ≠ .fault a v) ∧ ∀ k' r v, e.2 ≠ .glitch k' r v) ∧
+      (∀ e ∈ tr', e.2 ≠ .crash ∧ e.2 ≠ .crashWarm ∧ (∀ a v, e.2 ≠ .fault a v) ∧
+        ∀ k' r v, e.2 ≠ .glitch k' r v ∧ ∀ k' r v npc fl, e.2 ≠ .glitchPc k' r v npc fl) ∧
       (∀ jj s₀ party a v, tr'[jj]? = some (s₀, .outside party a v) →
         WindowOpen (tr ++ tr') img hw party a (tr.length + jj) true) ∧
       tr.length ≤ m ∧ m < tr.length + tr'.length ∧
@@ -156,7 +159,8 @@ def SharesKept (os : Os) (hw : SHw) : Prop :=
         m k) ∧
   ∀ b st lb, InfRun img os hw st lb → BoundedFair img os hw b st lb →
     (∃ N, ∀ m, N ≤ m → lb m ≠ .crash ∧ lb m ≠ .crashWarm) →
-    (∃ N, ∀ m, N ≤ m → (∀ a v, lb m ≠ .fault a v) ∧ (∀ k r v, lb m ≠ .glitch k r v)) → ∀ n k t d sh,
+    (∃ N, ∀ m, N ≤ m → (∀ a v, lb m ≠ .fault a v) ∧ (∀ k r v, lb m ≠ .glitch k r v) ∧
+      (∀ k r v npc fl, lb m ≠ .glitchPc k r v npc fl)) → ∀ n k t d sh,
     (st n).threads k = some t →
     t.done = false → k ∉ (st n).stopping.map Prod.fst → img.decl.share d = some sh →
     DomainAt (prefixOf st lb (n + 1)) img k n d →
@@ -175,7 +179,8 @@ def Continues (os : Os) (hw : SHw) : Prop :=
   ∀ tr s k t, SRun img os hw (SState.start os) tr s → Runs img os hw tr → s.threads k = some t → t.done = false →
     k ∉ s.stopping.map Prod.fst →
     WaitsOutside img s k ∨ ∃ tr' s' m, SRun img os hw s tr' s' ∧ Runs img os hw (tr ++ tr') ∧
-      (∀ e ∈ tr', e.2 ≠ .crash ∧ e.2 ≠ .crashWarm ∧ (∀ a v, e.2 ≠ .fault a v) ∧ ∀ k' r v, e.2 ≠ .glitch k' r v) ∧
+      (∀ e ∈ tr', e.2 ≠ .crash ∧ e.2 ≠ .crashWarm ∧ (∀ a v, e.2 ≠ .fault a v) ∧
+        ∀ k' r v, e.2 ≠ .glitch k' r v ∧ ∀ k' r v npc fl, e.2 ≠ .glitchPc k' r v npc fl) ∧
       (∀ jj s₀ party a v, tr'[jj]? = some (s₀, .outside party a v) →
         WindowOpen (tr ++ tr') img hw party a (tr.length + jj) true) ∧
       tr.length ≤ m ∧ m < tr.length + tr'.length ∧
