@@ -559,7 +559,7 @@ theorem updates_to_upd (hpre : ∀ i, i < evs.length → R[i]? = evs[i]?) (hfres
           | crash =>
             by_cases hwlt : w < k
             · exfalso
-              exact hnoc2 k hwlt hku ((hpre k (hku.trans hu)).trans hek)
+              exact hnoc2.1 k hwlt hku ((hpre k (hku.trans hu)).trans hek)
             · simp only [decide_eq_false hwlt, Bool.false_and, Bool.not_false]
           | _ => simp only [consumesAt, hek, Bool.and_false, Bool.not_false]
     · rw [Bool.and_eq_true]
@@ -737,7 +737,7 @@ theorem updates_of_in (hpre : ∀ i, i < evs.length → R[i]? = evs[i]?) {u : Na
             have hmax := hpred.1.2
             have hnoc := hpred.2
             refine Or.inl (Or.inr (Or.inl ⟨l', w, hh, ee, by rw [hx, he], hdrain.1,
-              (hpre w (hlt.trans hu)).trans hw2, hwk, hloc, hlt, ?_, ?_, ?_⟩))
+              (hpre w (hlt.trans hu)).trans hw2, hwk, hloc, hlt, ?_, ?_, ?_, ?_⟩))
             · intro w' h' e' hw1 hw2' hev hwk' hl'
               have hall := List.all_eq_true.mp hmax w' (List.mem_range.mpr hw2')
               have hevE : evs[w']? = some (.devWrite h' e') := (hpre w' (hw2'.trans hu)).symm.trans hev
@@ -759,6 +759,14 @@ theorem updates_of_in (hpre : ∀ i, i < evs.length → R[i]? = evs[i]?) {u : Na
             · intro k hk1 hk2 hkEv
               have hall := List.all_eq_true.mp hnoc k (List.mem_range.mpr hk2)
               have hevE : evs[k]? = some .crash := (hpre k (hk2.trans hu)).symm.trans hkEv
+              have hcons : consumesAt evs l k = true := by
+                unfold consumesAt
+                rw [hevE]
+              rw [hcons, decide_eq_true hk1, Bool.and_true] at hall
+              cases hall
+            · intro k hk1 hk2 d hkEv
+              have hall := List.all_eq_true.mp hnoc k (List.mem_range.mpr hk2)
+              have hevE : evs[k]? = some (.resetDev d) := (hpre k (hk2.trans hu)).symm.trans hkEv
               have hcons : consumesAt evs l k = true := by
                 unfold consumesAt
                 rw [hevE]

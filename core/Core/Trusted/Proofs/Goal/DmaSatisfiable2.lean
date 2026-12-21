@@ -193,10 +193,11 @@ theorem temporal_drain_pos_erfuellbar :
     · injection hev with hh hee
       subst hh
       subst hee
-      refine ⟨⟨0, 1, 0, 0, .data, 0, ⟨0, 0, fun _ => some (0, 1), 0, rfl⟩, Hb.po ⟨rfl, rfl⟩, ?_, ?_⟩,
+      refine ⟨⟨0, 1, 0, 0, .data, 0, Or.inl ⟨0, 0, fun _ => some (0, 1), 0, rfl⟩, Hb.po ⟨rfl, rfl⟩, ?_, ?_⟩,
         ?_, ?_⟩
       · rintro ⟨k, hk, -, -⟩
-        rcases dmaLiveNoFreeEx_cases hk with ⟨rfl, -⟩ | ⟨rfl, -⟩ | ⟨rfl, -⟩ <;> cases hk
+        rcases hk with hk | hk <;>
+          rcases dmaLiveNoFreeEx_cases hk with ⟨rfl, -⟩ | ⟨rfl, -⟩ | ⟨rfl, -⟩ <;> cases hk
       · intro f hf
         rcases hf with ⟨c, h2, d, shp, hf, -, -⟩ | ⟨c, h2, _shp, hf, -, -⟩ | ⟨c, h2, _shp, hf, -, -⟩ <;>
           rcases dmaLiveNoFreeEx_cases hf with ⟨rfl, -⟩ | ⟨rfl, -⟩ | ⟨rfl, -⟩ <;> cases hf
@@ -264,8 +265,9 @@ theorem temporal_drain_loses_refutable :
   have hg2eq : g = 2 := by omega
   subst hg2eq
   have he2 : dmaProtectEx.event 2 = some (.protect 0 ⟨0, 0, true⟩ 0) := rfl
-  rcases hg with ⟨_, _, _, _, _, _, _, _, hev, -⟩ | ⟨_, _, _, hev⟩ | ⟨_, _, hev⟩ |
-    ⟨_, _shp, hev, -, -, hwf⟩ | ⟨_, _, _shp, hev, -, -⟩
+  rcases hg with ⟨_, _, _, _, _, _, _, _, hev, -⟩ | ⟨_, _, _, _, _, _, _, _, _, hev, -⟩ |
+    ⟨_, _, _, hev⟩ | ⟨_, _, hev⟩ | ⟨_, _shp, hev, -, -, hwf⟩ | ⟨_, _, _shp, hev, -, -⟩
+  · rw [he2] at hev; cases hev
   · rw [he2] at hev; cases hev
   · rw [he2] at hev; cases hev
   · rw [he2] at hev; cases hev
@@ -407,8 +409,9 @@ theorem temporal_drain_reloss_refutable :
     have hg4 : g = 4 := by omega
     subst hg4
     have he4 : dmaDrainReLossEx.event 4 = some (.grant 0 1 ⟨0, 0, true⟩ none 0) := rfl
-    rcases hg with ⟨_, _, _, _, _, _, _, _, hev, -⟩ | ⟨_, _, _, hev⟩ | ⟨_, _, hev⟩ |
-      ⟨_, _shp, hev, -, -, -⟩ | ⟨_, _, _shp, hev, -, -⟩
+    rcases hg with ⟨_, _, _, _, _, _, _, _, hev, -⟩ | ⟨_, _, _, _, _, _, _, _, _, hev, -⟩ |
+      ⟨_, _, _, hev⟩ | ⟨_, _, hev⟩ | ⟨_, _shp, hev, -, -, -⟩ | ⟨_, _, _shp, hev, -, -⟩
+    · rw [he4] at hev; cases hev
     · rw [he4] at hev; cases hev
     · rw [he4] at hev; cases hev
     · rw [he4] at hev; cases hev
