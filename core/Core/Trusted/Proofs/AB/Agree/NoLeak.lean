@@ -198,12 +198,18 @@ theorem agree_noLeak {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} 
             hb_to_crashWarm hk1 (hss hrw) ((crashWarm_reading (dR := dR) (dom := dom)).mp hcrash),
             hb_from_crashWarm hk2 ((crashWarm_reading (dR := dR) (dom := dom)).mp hcrash) (hss hri)⟩
         · refine Or.inr ⟨k, rk, ev_of_run hacq, stepHb_read hR (StepHb.po hk1 hrw hacq rfl rfl rfl), ?_⟩
-          exact hb_preempt hk2 hacq rfl rfl (fun kk hkk1 hkk2 hkc => by
+          exact hb_preempt hk2 hacq rfl rfl (fun kk hkk1 hkk2 => ⟨fun hkc => by
             apply hcrw
             have hkB : (readX dom dR run).event kk = some .crash :=
               (crash_reading (dR := dR) (dom := dom)).mp hkc
             exact ⟨kk, Or.inl hkB, hb_to_crash (Nat.lt_trans hk1 hkk1) (hss hrw) hkB,
-              hb_from_crash hkk2 hkB (hss hri)⟩)
+              hb_from_crash hkk2 hkB (hss hri)⟩,
+            fun hkc => by
+            apply hcrw
+            have hkB : (readX dom dR run).event kk = some .crashWarm :=
+              (crashWarm_reading (dR := dR) (dom := dom)).mp hkc
+            exact ⟨kk, Or.inr hkB, hb_to_crashWarm (Nat.lt_trans hk1 hkk1) (hss hrw) hkB,
+              hb_from_crashWarm hkk2 hkB (hss hri)⟩⟩)
 
 end Gabbro.Core.AB
 
