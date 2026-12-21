@@ -243,7 +243,10 @@ theorem sim_transient {decl : Decl} {code : Code} {hw : Hw} {dom : Ctx → Domai
       refine TransientB.divStale (v := v) (lb := lb) c' rr hins' ho hsamp
         ⟨TCtl.init code c', t', evs, Or.inr rfl, hfold', ?_, ?_, hmem', hcomp'⟩ ?_
       · exact hv.trans (congrFun hreg' rr).symm
-      · rw [hlb, ← congrFun hlab' rr, hrel.lab, hrel.ctlLab]
+      · rw [hlb]
+        congr 1
+        · exact (congrFun hlab' rr).symm
+        · rw [hrel.lab, hrel.ctlLab]
       · have hrel' := (hrel.set r v lb).next
         have h1 := ih _ hrel'
         rw [touchOf_rel hrel hrel' _, view_rel hrel (.arith o r a b)] at h1
