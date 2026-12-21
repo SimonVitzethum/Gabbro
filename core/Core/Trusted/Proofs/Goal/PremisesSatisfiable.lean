@@ -432,19 +432,12 @@ theorem portabilityRun_erfuellbar : ∃ (code : Code) (decl : Decl) (h h' : Hw)
   set hw : Hw := { hwZero with dur := fun _ _ _ => 5 } with hhw
   set hw' : Hw := { hwZero with dur := fun _ _ _ => 7 } with hhw'
   set s : CSys := codeInit code (fun _ => 0) none with hs
-  refine ⟨code, trivialDecl, hw, hw', s, _, _, 0, 0, .stop,
-    s.uarch (hw.timingCell (s.ref.dom 0)), ctlView (s.ctl 0) .stop,
-    rfl, rfl, rfl, rfl, ?_, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, ?_, by decide,
-    Reaches.refl _, ?_, ?_⟩
-  · intro heq
-    have hd := congrArg (fun hw : Hw => hw.dur .stop 0 ⟨0, fun _ => 0, 0, []⟩) heq
-    change (5 : Nat) = 7 at hd
-    omega
-  · intro hm
-    exact absurd hm (by decide)
-  · refine @CStep.act code trivialDecl hw s 0 .stop
+  have hstep : ∃ t e, CStep code trivialDecl hw s (some e) t ∧
+      Step.tick 0 (hw.dur .stop (s.uarch (hw.timingCell (s.ref.dom 0)))
+        (ctlView (s.ctl 0) .stop)) (.stop).readsArrival ∈ CEv.emit e := by
+    refine ⟨_, _, @CStep.act code trivialDecl hw s 0 .stop
       (some (.endCtx 0 ((s.ctl 0).atJoin code).ctlLab)) ((s.ctl 0).atJoin code)
-      ?_ ?_ ?_ ?_ ?_ Exec.stop
+      ?_ ?_ ?_ ?_ ?_ Exec.stop, ?_⟩
     · intro hfin
       have hend := hfin 0 rfl rfl
       change false = true at hend
@@ -453,8 +446,19 @@ theorem portabilityRun_erfuellbar : ∃ (code : Code) (decl : Decl) (h h' : Hw)
     · rfl
     · rfl
     · rfl
-  · simp only [CEv.emit]
-    exact List.mem_append.mpr (Or.inr List.mem_cons_self)
+    · simp only [CEv.emit]
+      exact List.mem_append.mpr (Or.inr List.mem_cons_self)
+  obtain ⟨t, e, hstepc, hstepm⟩ := hstep
+  refine ⟨code, trivialDecl, hw, hw', s, t, e, 0, 0, .stop,
+    s.uarch (hw.timingCell (s.ref.dom 0)), ctlView (s.ctl 0) .stop,
+    rfl, rfl, rfl, rfl, ?_, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, ?_, by decide,
+    Reaches.refl _, hstepc, hstepm⟩
+  · intro heq
+    have hd := congrArg (fun hw : Hw => hw.dur .stop 0 ⟨0, fun _ => 0, 0, []⟩) heq
+    change (5 : Nat) = 7 at hd
+    omega
+  · intro hm
+    exact absurd hm (by decide)
 
 /-- Satisfiable: the joint coupling bundle — the reading of a guarantee-keeping A run has
     an event; by `aRunsAreBExecutions` that same execution is a B execution of the code
