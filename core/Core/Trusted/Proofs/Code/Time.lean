@@ -3,6 +3,7 @@ module
 public import Core.Trusted.Code
 public import Core.Trusted.Runs.CodeTransient
 public import Core.Trusted.Proofs.Code.Faithful
+public import Core.Trusted.Goal.Legs2
 
 /-
   Time isolation of the code machine, for every program. The duration of an instruction depends only on the
@@ -121,5 +122,361 @@ theorem cstep_time_isolated {code : Code} {decl : Decl} {hw : Hw} {u t : CSys} {
   | undRegRead => exact ⟨rfl, rfl⟩
   | physObsCF => exact ⟨rfl, rfl⟩
   | restore hno => rw [hres] at hno; cases hno
+
+/-- One step's elapsed effect is its duration sum: only ticks and transient runs charge, by exactly their
+    `Step.dur`, and a restore (excluded here) is the only step that could rewind. -/
+theorem apply_elapsed_sum (s : State) (r' : Step) (d : Nat) (hc : r' ≠ .crash)
+    (hr : ∀ snap : Snap, r' ≠ .restore snap) :
+    (r'.apply s).elapsed d = s.elapsed d + (durOf d s [r']).sum := by
+  cases r' with
+  | tick c dur rd =>
+    by_cases hd : s.dom c = d
+    · simp only [Step.apply, State.charge, upd]
+      rw [if_pos hd]
+      simp only [durOf, Step.dur, hd, List.sum_cons, List.sum_nil]
+      omega
+    · simp only [Step.apply, State.charge, upd]
+      rw [if_neg (fun e => hd e.symm)]
+      simp only [durOf, Step.dur, hd, List.sum_cons, List.sum_nil]
+  | spec c _ _ _ _ _ ds =>
+    by_cases hd : s.dom c = d
+    · simp only [Step.apply, State.charge, upd]
+      rw [if_pos hd]
+      simp only [durOf, Step.dur, hd, List.sum_cons, List.sum_nil]
+      omega
+    · simp only [Step.apply, State.charge, upd]
+      rw [if_neg (fun e => hd e.symm)]
+      simp only [durOf, Step.dur, hd, List.sum_cons, List.sum_nil]
+  | crash => exact absurd rfl hc
+  | restore snap => exact absurd rfl (hr snap)
+  | drainDev l =>
+    cases hf : s.devPending.find? (fun p => p.2.2.loc = l) <;>
+      simp only [Step.apply, hf, durOf, Step.dur]
+  | _ => simp only [durOf, Step.dur]
+
+/-- Durations over an appended run split at the append point. -/
+theorem durOf_append (d : Domain) (s : State) (l₁ l₂ : Run) :
+    durOf d s (l₁ ++ l₂) = durOf d s l₁ ++ durOf d (s.after l₁) l₂ := by
+  induction l₁ generalizing s with
+  | nil => simp [State.after]
+  | cons a l₁ ih =>
+    simp only [List.cons_append, durOf, State.after, List.foldl_cons]
+    rw [ih]
+
+/-- The A clock prefix leg: every clock reading of a context of a declared-isolated domain equals the
+    start's elapsed time of that domain plus the domain's own step durations strictly before the read.
+    Only ticks and transient runs charge elapsed time (by exactly their `Step.dur`), a restore is the
+    only step that could rewind it and is excluded by row 27, and a partitioned domain's clock shows
+    its elapsed time (`clock_isolated`). -/
+theorem clockPrefixA {M : CodeModel} {p : String} {h : Hw} (hrows : M.rowsHold p h)
+    (hfaults : h.faults = false) (hcpu : h.cpuFaults = false) (hnoR : h.noRestore = true) :
+    Gabbro.Core.Ref.ClockPrefix (fun d => DeclLine.isolated d ∈ declLines p)
+      (fun sr => ∃ (ctl : Ctx → Ctl) (ua : Nat → Nat) (es : List (Option CEv)) (u : CSys),
+        ReachesBy (M.step p h) ⟨sr.1, ctl, ua, []⟩ es u ∧ sr.2 = emitted CEv.emit es) := by
+  have hiso_hw : ∀ d, DeclLine.isolated d ∈ declLines p → h.isolated d = true := by
+    intro d hd
+    have hmem : 32 * d + 1 ∈ rowsOfText p := by
+      have h1 : 32 * d + 1 ∈ (declLines p).flatMap (fun l => match l with
+          | .row i => [i] | .constTime n => [32 * n + 6] | .isolated n => [32 * n + 1, 32 * n + 2, 14]
+          | _ => []) :=
+        List.mem_flatMap.mpr ⟨.isolated d, hd, List.mem_cons_self _ _⟩
+      exact List.mem_append_left _ h1
+    have hcat := hrows.1 _ hmem
+    have hmod : (32 * d + 1) % 32 = 1 := by omega
+    have hdiv : (32 * d + 1) / 32 = d := by omega
+    simp only [catalogue, hmod, hdiv] at hcat
+    exact hcat.1
+  have hblock : ∀ {u t : CSys} {e : Option CEv}, CStep (M.code p) (M.decl p) h u e t →
+      (∀ d, t.ref.elapsed d = u.ref.elapsed d + (durOf d u.ref (CEv.emit e)).sum) ∧
+      t.ref = u.ref.after (CEv.emit e) ∧
+      (∀ k c v, (CEv.emit e)[k]? = some (.clockRead c v) →
+        DeclLine.isolated ((u.ref.after ((CEv.emit e).take k)).dom c) ∈ declLines p →
+        v = u.ref.elapsed ((u.ref.after ((CEv.emit e).take k)).dom c) +
+          (durOf ((u.ref.after ((CEv.emit e).take k)).dom c) u.ref ((CEv.emit e).take k)).sum) := by
+    intro u t e hstep
+    cases hstep with
+    | @act c i r l _ _ _ _ _ hx =>
+      obtain ⟨hctx, hcr⟩ := exec_ctx hx
+      have hr := exec_ne_restore hx
+      have h1 : ∀ d, ((applyOpt u.ref r).charge c
+            (h.dur i (u.uarch (h.timingCell (u.ref.dom c))) (ctlView (u.ctl c) i))).elapsed d =
+          u.ref.elapsed d + (durOf d u.ref (CEv.emit (some (.act c r _
+            (h.dur i (u.uarch (h.timingCell (u.ref.dom c))) (ctlView (u.ctl c) i))
+            (h.timingCell (u.ref.dom c)) _ _)))).sum := by
+        intro d
+        cases r with
+        | none =>
+          simp only [CEv.emit, Option.toList_none, List.nil_append, applyOpt]
+          by_cases hd : u.ref.dom c = d
+          · simp only [Step.apply, State.charge, upd]
+            rw [if_pos hd]
+            simp only [durOf, Step.dur, hd, List.sum_cons, List.sum_nil]
+            omega
+          · simp only [Step.apply, State.charge, upd]
+            rw [if_neg (fun e => hd e.symm)]
+            simp only [durOf, Step.dur, hd, List.sum_cons, List.sum_nil]
+        | some r' =>
+          have h2 := apply_elapsed_sum u.ref r' d hcr hr
+          simp only [CEv.emit, Option.toList_some, List.append_assoc]
+          rw [durOf_append]
+          simp only [List.sum_append]
+          by_cases hd : (r'.apply u.ref).dom c = d
+          · have hch : ((r'.apply u.ref).charge c
+                (h.dur i (u.uarch (h.timingCell (u.ref.dom c))) (ctlView (u.ctl c) i))).elapsed d =
+                (r'.apply u.ref).elapsed d +
+                (h.dur i (u.uarch (h.timingCell (u.ref.dom c))) (ctlView (u.ctl c) i)) := by
+              simp only [State.charge, upd]
+              rw [if_pos hd]
+            have htk : (durOf d (r'.apply u.ref)
+                [.tick c (h.dur i (u.uarch (h.timingCell (u.ref.dom c))) (ctlView (u.ctl c) i))
+                  i.readsArrival, .touch c (h.timingCell (u.ref.dom c))
+                  (h.touch (u.uarch (h.timingCell (u.ref.dom c))) i
+                    (touchOf (u.ctl c) l i))]).sum =
+                (h.dur i (u.uarch (h.timingCell (u.ref.dom c))) (ctlView (u.ctl c) i)) := by
+              simp only [durOf, Step.dur, hd, List.sum_cons, List.sum_nil]
+            have hgoal : ((r'.apply u.ref).charge c
+                (h.dur i (u.uarch (h.timingCell (u.ref.dom c))) (ctlView (u.ctl c) i))).elapsed d =
+                u.ref.elapsed d + ((durOf d u.ref [r']).sum +
+                  (durOf d (r'.apply u.ref)
+                    [.tick c (h.dur i (u.uarch (h.timingCell (u.ref.dom c))) (ctlView (u.ctl c) i))
+                      i.readsArrival, .touch c (h.timingCell (u.ref.dom c))
+                      (h.touch (u.uarch (h.timingCell (u.ref.dom c))) i
+                        (touchOf (u.ctl c) l i))]).sum) := by omega
+            rw [hgoal, h2, htk]
+          · have hch : ((r'.apply u.ref).charge c
+                (h.dur i (u.uarch (h.timingCell (u.ref.dom c))) (ctlView (u.ctl c) i))).elapsed d =
+                (r'.apply u.ref).elapsed d := by
+              simp only [State.charge, upd]
+              rw [if_neg (fun e => hd e.symm)]
+            have htk : (durOf d (r'.apply u.ref)
+                [.tick c (h.dur i (u.uarch (h.timingCell (u.ref.dom c))) (ctlView (u.ctl c) i))
+                  i.readsArrival, .touch c (h.timingCell (u.ref.dom c))
+                  (h.touch (u.uarch (h.timingCell (u.ref.dom c))) i
+                    (touchOf (u.ctl c) l i))]).sum = 0 := by
+              simp only [durOf, Step.dur, hd, List.sum_cons, List.sum_nil]
+            have hgoal : ((r'.apply u.ref).charge c
+                (h.dur i (u.uarch (h.timingCell (u.ref.dom c))) (ctlView (u.ctl c) i))).elapsed d =
+                u.ref.elapsed d + ((durOf d u.ref [r']).sum +
+                  (durOf d (r'.apply u.ref)
+                    [.tick c (h.dur i (u.uarch (h.timingCell (u.ref.dom c))) (ctlView (u.ctl c) i))
+                      i.readsArrival, .touch c (h.timingCell (u.ref.dom c))
+                      (h.touch (u.uarch (h.timingCell (u.ref.dom c))) i
+                        (touchOf (u.ctl c) l i))]).sum) := by omega
+            rw [hgoal, h2, htk]
+      refine ⟨fun d => h1 d, ?_, ?_⟩
+      · cases r with
+        | none => simp only [CEv.emit, Option.toList_none, List.nil_append, State.after,
+            List.foldl_cons, List.foldl_nil, applyOpt, Step.apply]
+          rfl
+        | some r' =>
+          simp only [CEv.emit, Option.toList_some, State.after, List.foldl_cons, List.foldl_nil,
+            applyOpt]
+      · intro k c₁ v hread hiso
+        have hklen : k < (CEv.emit (some (.act c r _
+            (h.dur i (u.uarch (h.timingCell (u.ref.dom c))) (ctlView (u.ctl c) i))
+            (h.timingCell (u.ref.dom c)) _ _))).length :=
+          (List.getElem?_eq_some_iff.mp hread).1
+        have hlen3 : (CEv.emit (some (.act c r _
+            (h.dur i (u.uarch (h.timingCell (u.ref.dom c))) (ctlView (u.ctl c) i))
+            (h.timingCell (u.ref.dom c)) _ _))).length ≤ 3 := by
+          cases r <;> simp [CEv.emit]
+        interval_cases k
+        · -- the effect step itself: only the clock instruction's step is a clockRead
+          cases hx with
+          | clock r0 v0 hiv =>
+            have hdom : h.isolated (u.ref.dom c) = true := hiso_hw _ hiso
+            have hv := hiv.1 hdom
+            simp only [CEv.emit] at hread
+            simp only [Option.toList_some, List.getElem?_append_left, List.getElem?_cons_zero] at hread
+            obtain ⟨rfl, rfl⟩ := by
+              simpa only [Option.some.injEq, Ev.clockRead.injEq] using hread
+            simp only [List.take_zero, State.after, List.foldl_nil, durOf]
+            omega
+          | _ =>
+            cases r with
+            | none => simp [CEv.emit] at hread
+            | some r' =>
+              simp only [CEv.emit, Option.toList_some, List.getElem?_append_left,
+                List.getElem?_cons_zero] at hread
+              cases hread
+        · cases r with
+          | none =>
+            simp only [CEv.emit, Option.toList_none, List.nil_append, List.getElem?_cons_succ,
+              List.getElem?_cons_zero] at hread
+            cases hread
+          | some r' =>
+            simp only [CEv.emit, Option.toList_some, List.getElem?_append_left,
+              List.getElem?_cons_succ, List.getElem?_cons_zero] at hread
+            cases hread
+        · cases r with
+          | none => simp [CEv.emit] at hklen
+          | some r' =>
+            simp only [CEv.emit, Option.toList_some, List.getElem?_append_left,
+              List.getElem?_cons_succ, List.getElem?_cons_zero] at hread
+            cases hread
+    | @spec c _ _ _ ds _ _ _ _ _ _ =>
+      refine ⟨?_, ?_, ?_⟩
+      · intro d
+        by_cases hd : u.ref.dom c = d
+        · simp only [CEv.emit, Step.apply, State.charge, upd]
+          rw [if_pos hd]
+          simp only [durOf, Step.dur, hd, List.sum_cons, List.sum_nil]
+        · have hne : u.ref.dom c ≠ d := hd
+          simp only [CEv.emit, Step.apply, State.charge, upd]
+          rw [if_neg (fun e => hd e.symm)]
+          simp only [durOf, Step.dur, hd, List.sum_cons, List.sum_nil]
+      · simp only [CEv.emit, State.after, Step.apply]
+      · intro k c₁ v hread _
+        have hklen : k < (CEv.emit (some (.spec c _ _ _ _ _ _))).length :=
+          (List.getElem?_eq_some_iff.mp hread).1
+        simp only [CEv.emit, List.length_cons, List.length_nil] at hklen
+        interval_cases k
+        simp only [CEv.emit, List.getElem?_cons_zero] at hread
+        cases hread
+    | @env r hO _ _ =>
+      refine ⟨?_, rfl, ?_⟩
+      · intro d
+        cases hO with
+        | restore snap hno =>
+          rw [hnoR] at hno
+          cases hno
+        | drainDev l =>
+            cases hf : u.ref.devPending.find? (fun p => p.2.2.loc = l) <;>
+              simp only [CEv.emit, Step.apply, hf, durOf, Step.dur]
+        | _ => simp only [CEv.emit, Step.apply, durOf, Step.dur]
+      · intro k c₁ v hread _
+        have hklen : k < (CEv.emit (some (.env r))).length :=
+          (List.getElem?_eq_some_iff.mp hread).1
+        simp only [CEv.emit, List.length_cons, List.length_nil] at hklen
+        interval_cases k
+        cases hO <;> simp only [CEv.emit, List.getElem?_cons_zero] at hread
+    | @noise cell w hn =>
+      refine ⟨fun d => by simp only [CEv.emit, Step.apply, durOf, Step.dur], rfl, ?_⟩
+      intro k c₁ v hread _
+      have hklen : k < (CEv.emit (some (.noise cell w))).length :=
+        (List.getElem?_eq_some_iff.mp hread).1
+      simp only [CEv.emit, List.length_cons, List.length_nil] at hklen
+      interval_cases k
+      simp only [CEv.emit, List.getElem?_cons_zero] at hread
+      cases hread
+    | @glitch _ _ _ _ _ => exact ⟨fun d => by simp only [CEv.emit, Step.apply, durOf, Step.dur], rfl,
+        fun k c₁ v hread _ => by
+          have hklen : k < (CEv.emit (some (.glitch _ _ _ _ _))).length :=
+            (List.getElem?_eq_some_iff.mp hread).1
+          simp only [CEv.emit, List.length_cons, List.length_nil] at hklen
+          interval_cases k
+          simp only [CEv.emit, List.getElem?_cons_zero] at hread
+          cases hread⟩
+    | @glitchPc _ _ _ _ _ _ => exact ⟨fun d => by simp only [CEv.emit, Step.apply, durOf, Step.dur], rfl,
+        fun k c₁ v hread _ => by
+          have hklen : k < (CEv.emit (some (.glitchPc _ _ _ _ _ _))).length :=
+            (List.getElem?_eq_some_iff.mp hread).1
+          simp only [CEv.emit, List.length_cons, List.length_nil] at hklen
+          interval_cases k
+          simp only [CEv.emit, List.getElem?_cons_zero] at hread
+          cases hread⟩
+    | clockJump _ => exact ⟨fun d => by simp only [CEv.emit, Step.apply, durOf, Step.dur], rfl,
+        fun k c₁ v hread _ => by
+          have hklen : k < (CEv.emit (some (.clockJump _ _))).length :=
+            (List.getElem?_eq_some_iff.mp hread).1
+          simp only [CEv.emit, List.length_cons, List.length_nil] at hklen
+          interval_cases k
+          simp only [CEv.emit, List.getElem?_cons_zero] at hread
+          cases hread⟩
+    | undSet _ _ _ _ _ _ _ => exact ⟨fun d => by simp only [CEv.emit, Step.apply, durOf, Step.dur], rfl,
+        fun k c₁ v hread _ => by
+          have hklen : k < (CEv.emit (some (.undSet _ _ _ _ _ _ _))).length :=
+            (List.getElem?_eq_some_iff.mp hread).1
+          simp only [CEv.emit, List.length_cons, List.length_nil] at hklen
+          interval_cases k
+          simp only [CEv.emit, List.getElem?_cons_zero] at hread
+          cases hread⟩
+    | undRegRead => exact ⟨fun d => by simp only [CEv.emit, Step.apply, durOf, Step.dur], rfl,
+        fun k c₁ v hread _ => by
+          have hklen : k < (CEv.emit (some (.undRegRead _ _))).length :=
+            (List.getElem?_eq_some_iff.mp hread).1
+          simp only [CEv.emit, List.length_cons, List.length_nil] at hklen
+          interval_cases k
+          simp only [CEv.emit, List.getElem?_cons_zero] at hread
+          cases hread⟩
+    | physObsCF => exact ⟨fun d => by simp only [CEv.emit, Step.apply, durOf, Step.dur], rfl,
+        fun k c₁ v hread _ => by
+          have hklen : k < (CEv.emit (some (.physObsCF _ _ _))).length :=
+            (List.getElem?_eq_some_iff.mp hread).1
+          simp only [CEv.emit, List.length_cons, List.length_nil] at hklen
+          interval_cases k
+          simp only [CEv.emit, List.getElem?_cons_zero] at hread
+          cases hread⟩
+    | restore hno =>
+      rw [hnoR] at hno
+      cases hno
+  intro sr hruns k c v hread hiso
+  obtain ⟨ctl, ua, es, u, hreach, rfl⟩ := hruns
+  have key : ∀ {u0 : CSys} {es : List (Option CEv)} {u : CSys},
+      ReachesBy (M.step p h) u0 es u →
+      (∀ d, (u0.ref.after (emitted CEv.emit es)).elapsed d =
+        u0.ref.elapsed d + (durOf d u0.ref (emitted CEv.emit es)).sum) ∧
+      (∀ k c v, (emitted CEv.emit es)[k]? = some (.clockRead c v) →
+        DeclLine.isolated ((u0.ref.after ((emitted CEv.emit es).take k)).dom c) ∈ declLines p →
+        v = u0.ref.elapsed ((u0.ref.after ((emitted CEv.emit es).take k)).dom c) +
+          (durOf ((u0.ref.after ((emitted CEv.emit es).take k)).dom c) u0.ref
+            ((emitted CEv.emit es).take k)).sum) := by
+    intro u0 es u hreach
+    induction hreach with
+    | refl =>
+      constructor
+      · intro d; simp [emitted]
+      · intro k c v hread _
+        simp [emitted] at hread
+    | cons e hstep _ ih =>
+      obtain ⟨ih1, ih2⟩ := ih
+      obtain ⟨hblock1, hblock2, hblock3⟩ := hblock hstep
+      constructor
+      · intro d
+        have h1 := hblock1 d
+        have h2 := ih1 d
+        have happ : (⟨u0.ctl, u0.uarch, u0.timeline⟩ : CSys).ref.after (emitted CEv.emit (e :: _)) =
+            t.ref.after (emitted CEv.emit _) := by
+          simp only [emitted, List.flatMap_cons, State.after, List.foldl_append]
+          rw [hblock2]
+        simp only [emitted, List.flatMap_cons] at h2 ⊢
+        rw [show u0.ref.after (CEv.emit e ++ emitted CEv.emit _) =
+            (u0.ref.after (CEv.emit e)).after (emitted CEv.emit _) from by
+          simp only [State.after, List.foldl_append], durOf_append] at *
+        simp only [List.sum_append] at *
+        omega
+      · intro k c₁ v hread hiso
+        by_cases hk : k < (CEv.emit e).length
+        · have htake : (emitted CEv.emit (e :: _)).take k = (CEv.emit e).take k := by
+            simp only [emitted, List.flatMap_cons, List.take_append,
+              show k - (CEv.emit e).length = 0 from by omega, List.take_zero, List.append_nil]
+          have hread' : (CEv.emit e)[k]? = some (.clockRead c₁ v) := by
+            rwa [emitted, List.flatMap_cons, List.getElem?_append_left hk] at hread
+          rw [htake] at hiso ⊢
+          exact hblock3 hread' hiso
+        · have htake : (emitted CEv.emit (e :: _)).take k =
+              CEv.emit e ++ (emitted CEv.emit _).take (k - (CEv.emit e).length) := by
+            simp only [emitted, List.flatMap_cons, List.take_append]
+          have hread' : (emitted CEv.emit _)[k - (CEv.emit e).length]? =
+              some (.clockRead c₁ v) := by
+            have h := hread
+            simp only [emitted, List.flatMap_cons] at h
+            rwa [List.getElem?_append_right (by omega : (CEv.emit e).length ≤ k)] at h
+          have hdom' : ((u0.ref.after ((emitted CEv.emit (e :: _)).take k)).dom c₁) =
+              ((t.ref.after ((emitted CEv.emit _).take (k - (CEv.emit e).length))).dom c₁) := by
+            rw [htake]
+            simp only [State.after, List.foldl_append]
+            rw [← hblock2]
+            simp only [State.after, List.foldl_append]
+          rw [hdom'] at hiso
+          have hIH := ih2 (k - (CEv.emit e).length) c₁ v hread' hiso
+          rw [htake, durOf_append] at *
+          simp only [List.sum_append] at *
+          have hdom2 : ((t.ref.after ((emitted CEv.emit _).take (k - (CEv.emit e).length))).dom c₁) =
+              ((u0.ref.after ((emitted CEv.emit (e :: _)).take k)).dom c₁) := hdom'.symm
+          rw [hdom'] at hIH
+          have h1 := hblock1 ((u0.ref.after ((emitted CEv.emit (e :: _)).take k)).dom c₁)
+          omega
+  exact (key hreach).2 k c v hread hiso
 
 end Gabbro.Core.Ref
