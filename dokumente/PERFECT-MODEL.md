@@ -406,7 +406,9 @@ clock, is a minimum-advance clause on the wall clock: it starts at zero and `wal
 (tl ++ [x])` for every appended duration `d`, and a `clockJump` step fires on any shortfall from
 that clause; without the row the wall clock is an arbitrary function of the timeline. Row 28 is
 carried by A and B: S has no wall clock of its own, so its `clockJump` step is occurrence-only.
-`PlatformOk` carries no wall clause; only row 28, for clock-reading texts, does. Row 29
+`PlatformOk` carries no wall clause; only row 28, for clock-reading texts, does. `NonVacuous`
+states the accepted occurrence on A and on B: a clock-reading accepted text (row 28 selected)
+with a run whose clock read observes the timeline sum up to that step. Row 29
 (`stableHw`), selected by every accepted text (`rowsOfText` itself appends it), holds frequency
 and every row field over the whole run; without it the modelled effects are a fault or register
 glitch where their own fields forbid them, a crash, warm restart or write-back where crashes are
@@ -465,9 +467,12 @@ pending writes forgotten) has no step yet; today every queued write is forgotten
   no step reads the field. Rows come only from the text, and none is added for a program beyond what `rowsOfText` itself
   appends (row 29 always, row 30 with a device or outside party; the text's own
   selection syntax counts as its selection: `declare constTime n` selects row `32n + 6`, and no
-  `declare os` selects host contract `0`): the goal requires every accepted text to select rows `7`,
+  `declare os` selects host contract `0`; a `declare row` of kind 6 is well-formed only with a
+  declared `constTime` line (`DeclsWellFormed`), so the constant-time legs are never vacuous for
+  such a text): the goal requires every accepted text to select rows `7`,
   `18`, `19`, rows 24–27 and row 31 (always; see above), row 29 always (selected by `rowsOfText`
-  itself), row 28 with a clock read, row 30 with a declared device or outside party (also selected
+  itself), row 28 with a clock read, a `bounded` row `32m + 4` with a declared budget or hold
+  limit (without it the declared bound itself need not hold), row 30 with a declared device or outside party (also selected
   by `rowsOfText` itself), row `3` without a fault envelope, row `17` with a declared random question or guessing
   bound, rows `5`, `10`, `12`, `15` and `23` with a keyed operation or a key allocation, rows `5`, `12`
   and `15` with a secret (a label above zero anywhere: a declared question label, the clearance of an
