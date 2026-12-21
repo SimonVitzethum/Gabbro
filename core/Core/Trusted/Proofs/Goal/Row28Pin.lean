@@ -106,7 +106,7 @@ theorem blind28RowClause : ∀ i, some (DeclLine.row i) ∈ declsOf (printDeclTe
         Or.inr (Or.inr ( Or.inr ( Or.inr (Or.inl True.intro )))))))))))))))))))))))))))
   · cases hh
   · injection hh with hi; subst hi
-    refine ⟨by omega, by simp only [rowKinds, List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false]; omega, fun hk => by omega, fun hk => by omega, by omega⟩
+    refine ⟨by omega, by simp only [rowKinds, List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false]; exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl True.intro))))))))))))))))))))))))))))))), fun hk => by omega, fun hk => by omega, by omega⟩
 
 theorem blind28RowPairClause : ∀ i j,
     some (DeclLine.row i) ∈ declsOf (printDeclText blind28Ds) →
@@ -361,15 +361,15 @@ theorem row28Pin_erfuellbar : ∃ (M : CodeModel) (p : String),
       false
     rw [hdl]
     rfl
-  have h7 : 7 ∈ rowsOfText P := by rw [blind28Ds_rows]; simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false]; exact Or.inr (Or.inr (Or.inl True.intro))
-  have h18 : 18 ∈ rowsOfText P := by rw [blind28Ds_rows]; simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false]; exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl True.intro)))))
-  have h19 : 19 ∈ rowsOfText P := by rw [blind28Ds_rows]; simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false]; exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl True.intro))))))
-  have h24 : 24 ∈ rowsOfText P := by rw [blind28Ds_rows]; simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false]; exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl True.intro)))))))
-  have h25 : 25 ∈ rowsOfText P := by rw [blind28Ds_rows]; simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false]; exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl True.intro))))))))
-  have h26 : 26 ∈ rowsOfText P := by rw [blind28Ds_rows]; simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false]; exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl True.intro)))))))))
-  have h27 : 27 ∈ rowsOfText P := by rw [blind28Ds_rows]; simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false]; exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl True.intro))))))))))
-  have h29 : 29 ∈ rowsOfText P := by rw [blind28Ds_rows]; simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false]; exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl True.intro))))))))))))
-  have h31 : 31 ∈ rowsOfText P := by rw [blind28Ds_rows]; simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false]; exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl True.intro)))))))))))
+  have h7 : 7 ∈ rowsOfText P := by rw [blind28Ds_rows]; simp only [List.mem_cons, List.not_mem_nil, or_false]; exact Or.inr (Or.inr (Or.inl True.intro))
+  have h18 : 18 ∈ rowsOfText P := by rw [blind28Ds_rows]; simp only [List.mem_cons, List.not_mem_nil, or_false]; exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl True.intro)))))
+  have h19 : 19 ∈ rowsOfText P := by rw [blind28Ds_rows]; simp only [List.mem_cons, List.not_mem_nil, or_false]; exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl True.intro))))))
+  have h24 : 24 ∈ rowsOfText P := by rw [blind28Ds_rows]; simp only [List.mem_cons, List.not_mem_nil, or_false]; exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl True.intro)))))))
+  have h25 : 25 ∈ rowsOfText P := by rw [blind28Ds_rows]; simp only [List.mem_cons, List.not_mem_nil, or_false]; exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl True.intro))))))))
+  have h26 : 26 ∈ rowsOfText P := by rw [blind28Ds_rows]; simp only [List.mem_cons, List.not_mem_nil, or_false]; exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl True.intro)))))))))
+  have h27 : 27 ∈ rowsOfText P := by rw [blind28Ds_rows]; simp only [List.mem_cons, List.not_mem_nil, or_false]; exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl True.intro))))))))))
+  have h29 : 29 ∈ rowsOfText P := by rw [blind28Ds_rows]; simp only [List.mem_cons, List.not_mem_nil, or_false]; exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl True.intro))))))))))))
+  have h31 : 31 ∈ rowsOfText P := by rw [blind28Ds_rows]; simp only [List.mem_cons, List.not_mem_nil, or_false]; exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl True.intro)))))))))))
   have hnot28 : 28 ∉ rowsOfText P := by rw [blind28Ds_rows]; simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false]; omega
   have hSess : ((∃ ch q side ts, (M.decl P).session ch = some (q, side, ts)) →
       20 ∈ rowsOfText P) := by
@@ -377,7 +377,7 @@ theorem row28Pin_erfuellbar : ∃ (M : CodeModel) (p : String),
     rw [hsession ch] at h
     cases h
   have hFault : ((M.decl P).faults = none → 3 ∈ rowsOfText P) := fun _ => by
-    rw [blind28Ds_rows]; simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false]; exact Or.inl True.intro
+    rw [blind28Ds_rows]; simp only [List.mem_cons, List.not_mem_nil, or_false]; exact Or.inl True.intro
   have hRand : ((∃ q, (M.decl P).random q ≠ []) → 17 ∈ rowsOfText P) := by
     rintro ⟨q, h⟩
     rw [hrandom q] at h
@@ -410,7 +410,7 @@ theorem row28Pin_erfuellbar : ∃ (M : CodeModel) (p : String),
     · rw [houtside c] at hc; cases hc
   refine ⟨M, P, blind28WellFormed, ⟨0, 0, by rw [hcode]; exact rfl⟩, hnot28, h7, h18, h19,
     h24, h25, h26, h27, h29, h31,
-    ⟨hSess, hFault, hRand, hGuess, hCrypto, fun _ => ⟨by rw [blind28Ds_rows]; simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false]; exact Or.inr (Or.inl True.intro),
-      by rw [blind28Ds_rows]; simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false]; exact Or.inr (Or.inr (Or.inr (Or.inl True.intro))), by rw [blind28Ds_rows]; simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false]; exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl True.intro))))⟩, hOut, hDev⟩⟩
+    ⟨hSess, hFault, hRand, hGuess, hCrypto, fun _ => ⟨by rw [blind28Ds_rows]; simp only [List.mem_cons, List.not_mem_nil, or_false]; exact Or.inr (Or.inl True.intro),
+      by rw [blind28Ds_rows]; simp only [List.mem_cons, List.not_mem_nil, or_false]; exact Or.inr (Or.inr (Or.inr (Or.inl True.intro))), by rw [blind28Ds_rows]; simp only [List.mem_cons, List.not_mem_nil, or_false]; exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl True.intro))))⟩, hOut, hDev⟩⟩
 
 end Gabbro.Core.Goal
