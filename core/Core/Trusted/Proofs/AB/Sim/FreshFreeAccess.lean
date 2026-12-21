@@ -59,11 +59,12 @@ theorem freshFree_append_access {dom : Ctx → Domain} {dur : Option (Nat × Nat
       unfold Execution.Updates Execution.WritesAt Execution.Zeroes Execution.Faults
       constructor
       · intro hU
-        rcases hU with (⟨hh, e', a', d', hev', hw', hl'⟩ | ⟨l', w', hh, ee, hev', -, -, -, -, -⟩ | ⟨l', vv, hev', -⟩) |
+        rcases hU with (⟨hh, e', a', d', hev', hw', hl'⟩ | ⟨l', w', hh, ee, hev', -, -, -, -, -⟩ | ⟨hh, ee, vv, ww, hev', -⟩ | ⟨l', vv, hev', -⟩) |
           (⟨c', base', size', gen', owner', label', kind', purpose', d', ly', shp', hev', -, -, -⟩ |
            ⟨cc, hh2, hev', -⟩) | hF | hR | ⟨v, hfv⟩
         · obtain ⟨-, -, -, -⟩ := Option.some.inj (hevlen'.symm.trans hev')
           exact ⟨hw', hl'⟩
+        · exact absurd (hevlen'.symm.trans hev') (by simp only [readStep, Option.some.injEq, reduceCtorEq, not_false_eq_true])
         · exact absurd (hevlen'.symm.trans hev') (by simp only [readStep, Option.some.injEq, reduceCtorEq, not_false_eq_true])
         · exact absurd (hevlen'.symm.trans hev') (by simp only [readStep, Option.some.injEq, reduceCtorEq, not_false_eq_true])
         · exact absurd (hevlen'.symm.trans hev') (by simp only [readStep, Option.some.injEq, reduceCtorEq, not_false_eq_true])
@@ -117,26 +118,29 @@ theorem freshFree_append_access {dom : Ctx → Domain} {dur : Option (Nat × Nat
     constructor
     · intro h
       obtain ⟨w', hw', hdev, hclearx⟩ := ih2.mp h
-      refine Or.inl ⟨⟨w', by omega, ?_, ?_⟩, ?_, ?_, ?_⟩
+      refine Or.inl ⟨⟨w', by omega, ?_, ?_⟩, ?_, ?_, ?_, ?_⟩
       · obtain ⟨hh', ee', hev', hw3, hl3⟩ := hdev
         exact ⟨hh', ee', hev', hw3, hl3⟩
       · intro k hk1 hk2
-        obtain ⟨h1, h2, h3⟩ := hclearx k hk1 (by omega)
-        refine ⟨?_, ?_, ?_⟩
+        obtain ⟨h1, h2, h3, h4⟩ := hclearx k hk1 (by omega)
+        refine ⟨?_, ?_, ?_, ?_⟩
         · exact h1
         · exact h2
         · intro d
           have := h3 d
           exact this
+        · exact h4
       · intro h; cases h
       · intro h; cases h
       · intro d h; cases h
-    · rintro (⟨⟨w', hw', ⟨hh', ee', hev', hw3, hl3⟩, hclearx⟩, -, -, -⟩ | ⟨hh', ee', heq, -, -⟩)
+      · intro h' e' v'
+        exact Or.inl (fun hh => by simp at hh)
+    · rintro (⟨⟨w', hw', ⟨hh', ee', hev', hw3, hl3⟩, hclearx⟩, -, -, -, -⟩ | ⟨hh', ee', heq, -, -⟩)
       · exact ih2.mpr ⟨w', by omega, ⟨hh', ee', hev', hw3, hl3⟩,
           fun k hk1 hk2 => by
-            obtain ⟨h1, h2, h3⟩ := hclearx k hk1 (by omega)
+            obtain ⟨h1, h2, h3, h4⟩ := hclearx k hk1 (by omega)
             exact ⟨fun h => h1 h, fun h => h2 h,
-              fun d h => h3 d h⟩⟩
+              fun d h => h3 d h, h4⟩⟩
       · simp only [readStep, Option.some.injEq, reduceCtorEq] at heq
 
 /-- Appended-step case of `freshFree_iff`: devWrite. -/
@@ -186,9 +190,10 @@ theorem freshFree_append_devWrite {dom : Ctx → Domain} {dur : Option (Nat × N
           some (.devWrite (toHandle via) ev) := hevlen
       unfold Execution.Updates Execution.WritesAt Execution.Zeroes Execution.Faults at hU
       simp only [Execution.FreshAt, Execution.ResetsAt] at hU
-      rcases hU with (⟨hh, e', a', d', hev', -, -⟩ | ⟨l', w', hh', ee', hev', -, -, -, -, -⟩ | ⟨l', vv, hev', -⟩) |
+      rcases hU with (⟨hh, e', a', d', hev', -, -⟩ | ⟨l', w', hh', ee', hev', -, -, -, -, -⟩ | ⟨hh, ee, vv, ww, hev', -⟩ | ⟨l', vv, hev', -⟩) |
         (⟨c', base', size', gen', owner', label', kind', purpose', d', ly', shp', hev', -, -, -⟩ |
          ⟨cc, hh2, hev', -⟩) | hF | hR | ⟨v, hfv⟩
+      · simp only [hevlen', Option.some.injEq, reduceCtorEq] at hev'
       · simp only [hevlen', Option.some.injEq, reduceCtorEq] at hev'
       · simp only [hevlen', Option.some.injEq, reduceCtorEq] at hev'
       · simp only [hevlen', Option.some.injEq, reduceCtorEq] at hev'
@@ -228,18 +233,20 @@ theorem freshFree_append_devWrite {dom : Ctx → Domain} {dur : Option (Nat × N
       constructor
       · intro h
         obtain ⟨w', hw', ⟨hh', ee', hev', hw3, hl3⟩, hclearx⟩ := h
-        refine Or.inl ⟨⟨w', by omega, ⟨hh', ee', hev', hw3, hl3⟩, ?_⟩, ?_, ?_, ?_⟩
+        refine Or.inl ⟨⟨w', by omega, ⟨hh', ee', hev', hw3, hl3⟩, ?_⟩, ?_, ?_, ?_, ?_⟩
         · intro k hk1 hk2
-          obtain ⟨h1, h2, h3⟩ := hclearx k hk1 hk2
-          exact ⟨h1, h2, h3⟩
+          obtain ⟨h1, h2, h3, h4⟩ := hclearx k hk1 hk2
+          exact ⟨h1, h2, h3, h4⟩
         · intro h; cases h
         · intro h; cases h
         · intro d h; cases h
+        · intro h' e' v'
+          exact Or.inl (fun hh => by cases hh)
       · rintro (⟨⟨w', hw', ⟨hh', ee', hev', hw3, hl3⟩, hclearx⟩, -, -, -⟩ | ⟨hh', ee', heq, -, hl3⟩)
         · exact ⟨w', by omega, ⟨hh', ee', hev', hw3, hl3⟩, fun k hk1 hk2 => by
-            obtain ⟨h1, h2, h3⟩ := hclearx k hk1 (by omega)
+            obtain ⟨h1, h2, h3, h4⟩ := hclearx k hk1 (by omega)
             exact ⟨fun h => h1 h, fun h => h2 h,
-              fun d h => h3 d h⟩⟩
+              fun d h => h3 d h, h4⟩⟩
         · obtain ⟨-, rfl⟩ := heq
           exact absurd hl3 hl
 
@@ -286,7 +293,7 @@ theorem freshFree_append_drainDev {dom : Ctx → Domain} {dur : Option (Nat × N
         · intro hold
           refine Or.inl ⟨ih1.mp hold, fun h => (by simp only [readStep, Option.some.injEq, reduceCtorEq] at h), fun h => (by simp only [readStep, Option.some.injEq, reduceCtorEq] at h), ?_, ?_, ?_⟩
           · intro hdrain hU
-            rcases hU with (⟨hh, e', a', d', hev', -, -⟩ | ⟨l', w', hh', ee', hev', hll, -, -, -, -⟩ | ⟨l', vv, hev', -⟩) |
+            rcases hU with (⟨hh, e', a', d', hev', -, -⟩ | ⟨l', w', hh', ee', hev', hll, -, -, -, -⟩ | ⟨hh, ee, vv, ww, hev', -⟩ | ⟨l', vv, hev', -⟩) |
               (⟨c', base', size', gen', owner', label', kind', purpose', d', ly', shp', hev', -, -, -⟩ |
                ⟨cc, hh2, hev', -⟩) | hF | hR | ⟨v, hfv⟩
             · exact absurd (hevlen.symm.trans hev') (by simp only [readStep, Option.some.injEq, reduceCtorEq, not_false_eq_true])
@@ -295,6 +302,7 @@ theorem freshFree_append_drainDev {dom : Ctx → Domain} {dur : Option (Nat × N
                 simp only [readStep, Option.some.injEq] at h3
                 exact h3
               exact (hdrain l' h2) hll
+            · exact absurd (hevlen.symm.trans hev') (by simp only [readStep, Option.some.injEq, reduceCtorEq, not_false_eq_true])
             · exact absurd (hevlen.symm.trans hev') (by simp only [readStep, Option.some.injEq, reduceCtorEq, not_false_eq_true])
             · exact absurd (hevlen.symm.trans hev') (by simp only [readStep, Option.some.injEq, reduceCtorEq, not_false_eq_true])
             · exact absurd (hevlen.symm.trans hev') (by simp only [readStep, Option.some.injEq, reduceCtorEq, not_false_eq_true])
@@ -309,20 +317,26 @@ theorem freshFree_append_drainDev {dom : Ctx → Domain} {dur : Option (Nat × N
             by_cases hcl : ∃ k, w' < k ∧ k < (readRun (State.empty dom dur) [] run).length ∧
                 ((readRun (State.empty dom dur) [] run)[k]? = some (.drainDev l) ∨
                   (readRun (State.empty dom dur) [] run)[k]? = some .crash ∨
-                  ∃ d, (readRun (State.empty dom dur) [] run)[k]? = some (.resetDev d))
+                  (∃ d, (readRun (State.empty dom dur) [] run)[k]? = some (.resetDev d)) ∨
+                  ∃ h' e' v, (readRun (State.empty dom dur) [] run)[k]? =
+                    some (.drainDevTo h' e' v) ∧ e'.loc = l)
             · exact hcl
             · exfalso
-              try rw [hpt w' hwlt] at hev''
               have hpend : PendingAt (readRun (State.empty dom dur) [] run)
                   (readRun (State.empty dom dur) [] run).length l :=
                 ⟨w', hwlt, ⟨hh', ee', hev'', hw', hloc'⟩, fun k hk1 hk2 => by
                   have hk3 : ¬ (((readRun (State.empty dom dur) [] run)[k]? = some (.drainDev l)) ∨
                       ((readRun (State.empty dom dur) [] run)[k]? = some .crash) ∨
-                      ∃ d, (readRun (State.empty dom dur) [] run)[k]? = some (.resetDev d)) :=
+                      (∃ d, (readRun (State.empty dom dur) [] run)[k]? = some (.resetDev d)) ∨
+                      ∃ h' e' v, (readRun (State.empty dom dur) [] run)[k]? =
+                        some (.drainDevTo h' e' v) ∧ e'.loc = l) :=
                     fun h => hcl ⟨k, hk1, hk2, h⟩
                   simp only [not_or] at hk3
-                  exact ⟨fun h => hk3.1 ((hpt k hk2) ▸ h), fun h => hk3.2.1 ((hpt k hk2) ▸ h),
-                    fun d h => hk3.2.2 ⟨d, (hpt k hk2) ▸ h⟩⟩⟩
+                  refine ⟨fun h => hk3.1 h, fun h => hk3.2.1 h, fun d h => hk3.2.2.1 ⟨d, h⟩, ?_⟩
+                  intro h' e' v'
+                  by_cases hl : e'.loc = l
+                  · exact Or.inl (fun h => hk3.2.2.2 ⟨h', e', v', h, hl⟩)
+                  · exact Or.inr hl⟩
               have hfindne := ih2.mpr hpend
               rw [hfind] at hfindne
               exact hfindne rfl
@@ -344,10 +358,13 @@ theorem freshFree_append_drainDev {dom : Ctx → Domain} {dur : Option (Nat × N
         · rintro (⟨holdF, -, -, -, -, hcl3⟩ | ⟨c', base', size', gen', owner', label', kind', purpose', d', ly', shp', content', heq, -, -, -⟩)
           · obtain ⟨w', hw', ⟨hh', ee', hev', hw3, hl3⟩, hclearx⟩ := ih2.mp hfind
             obtain ⟨k, hk1, hk2, hk3⟩ := hcl3 l rfl rfl w' hh' ee' hev' hw3 hl3 hw'
-            rcases hk3 with (h | h | ⟨d, h⟩)
+            rcases hk3 with (h | h | ⟨d, h⟩ | ⟨h', e', v', h, hloc⟩)
             · exact ((hclearx k hk1 hk2).1 h).elim
             · exact ((hclearx k hk1 hk2).2.1 h).elim
-            · exact ((hclearx k hk1 hk2).2.2 d h).elim
+            · exact ((hclearx k hk1 hk2).2.2.1 d h).elim
+            · rcases (hclearx k hk1 hk2).2.2.2 h' e' v' with hne | hne
+              · exact (hne h).elim
+              · exact (hne hloc).elim
           · simp only [readStep, Option.some.injEq, reduceCtorEq] at heq
     · by_cases hfind : ((State.empty dom dur).after run).devPending.find? (fun p => p.2.2.loc = l0) = none
       · simp only [Step.apply, hfind, Option.elim, ih1, List.mem_filter, readStep, Execution.Updates, Execution.WritesAt,
@@ -356,7 +373,7 @@ theorem freshFree_append_drainDev {dom : Ctx → Domain} {dur : Option (Nat × N
         · intro hold
           refine Or.inl ⟨hold, fun h => by simp only [readStep, reduceCtorEq] at h, fun h => by simp only [readStep, reduceCtorEq] at h, ?_, ?_, ?_⟩
           · intro _ hU
-            rcases hU with (⟨hh, e', a', d', hev', -, -⟩ | ⟨l', w', hh', ee', hev', hll, -, -, -, -⟩ | ⟨l', vv, hev', -⟩) |
+            rcases hU with (⟨hh, e', a', d', hev', -, -⟩ | ⟨l', w', hh', ee', hev', hll, -, -, -, -⟩ | ⟨hh, ee, vv, ww, hev', -⟩ | ⟨l', vv, hev', -⟩) |
               (⟨c', base', size', gen', owner', label', kind', purpose', d', ly', shp', hev', -, -, -⟩ |
                ⟨cc, hh2, hev', -⟩) | hF | hR | ⟨v, hfv⟩
             · exact absurd (hevlen.symm.trans hev') (by simp only [readStep, Option.some.injEq, reduceCtorEq, not_false_eq_true])
@@ -365,6 +382,7 @@ theorem freshFree_append_drainDev {dom : Ctx → Domain} {dur : Option (Nat × N
                 simp only [readStep, Option.some.injEq, Ev.drainDev.injEq] at h2
                 exact h2
               exact hl (hll2.trans hll)
+            · exact absurd (hevlen.symm.trans hev') (by simp only [readStep, Option.some.injEq, reduceCtorEq, not_false_eq_true])
             · exact absurd (hevlen.symm.trans hev') (by simp only [readStep, Option.some.injEq, reduceCtorEq, not_false_eq_true])
             · exact absurd (hevlen.symm.trans hev') (by simp only [readStep, Option.some.injEq, reduceCtorEq, not_false_eq_true])
             · exact absurd (hevlen.symm.trans hev') (by simp only [readStep, Option.some.injEq, reduceCtorEq, not_false_eq_true])
@@ -391,7 +409,7 @@ theorem freshFree_append_drainDev {dom : Ctx → Domain} {dur : Option (Nat × N
         · intro hold
           refine Or.inl ⟨hold.1, fun h => by simp only [readStep, reduceCtorEq] at h, fun h => by simp only [readStep, reduceCtorEq] at h, ?_, ?_, ?_⟩
           · intro _ hU
-            rcases hU with (⟨hh, e', a', d', hev', -, -⟩ | ⟨l', w', hh', ee', hev', hll, -, -, -, -⟩ | ⟨l', vv, hev', -⟩) |
+            rcases hU with (⟨hh, e', a', d', hev', -, -⟩ | ⟨l', w', hh', ee', hev', hll, -, -, -, -⟩ | ⟨hh, ee, vv, ww, hev', -⟩ | ⟨l', vv, hev', -⟩) |
               (⟨c', base', size', gen', owner', label', kind', purpose', d', ly', shp', hev', -, -, -⟩ |
                ⟨cc, hh2, hev', -⟩) | hF | hR | ⟨v, hfv⟩
             · exact absurd (hevlen.symm.trans hev') (by simp only [readStep, Option.some.injEq, reduceCtorEq, not_false_eq_true])
@@ -400,6 +418,7 @@ theorem freshFree_append_drainDev {dom : Ctx → Domain} {dur : Option (Nat × N
                 simp only [readStep, Option.some.injEq, Ev.drainDev.injEq] at h2
                 exact h2
               exact hl (hll2.trans hll)
+            · exact absurd (hevlen.symm.trans hev') (by simp only [readStep, Option.some.injEq, reduceCtorEq, not_false_eq_true])
             · exact absurd (hevlen.symm.trans hev') (by simp only [readStep, Option.some.injEq, reduceCtorEq, not_false_eq_true])
             · exact absurd (hevlen.symm.trans hev') (by simp only [readStep, Option.some.injEq, reduceCtorEq, not_false_eq_true])
             · exact absurd (hevlen.symm.trans hev') (by simp only [readStep, Option.some.injEq, reduceCtorEq, not_false_eq_true])
@@ -456,8 +475,8 @@ theorem freshFree_append_drainDev {dom : Ctx → Domain} {dur : Option (Nat × N
       · intro h
         obtain ⟨w', hw', hdev, hclearx⟩ := ih2.mp ((hfind_eq _).mp h)
         refine Or.inl ⟨⟨w', by omega, hdev, fun k hk1 hk2 => by
-          obtain ⟨h1, h2, h3⟩ := hclearx k hk1 (by omega)
-          exact ⟨fun h => h1 h, fun h => h2 h, fun d h => h3 d h⟩⟩, ?_, ?_, ?_⟩
+          obtain ⟨h1, h2, h3, h4⟩ := hclearx k hk1 (by omega)
+          exact ⟨fun h => h1 h, fun h => h2 h, fun d h => h3 d h, h4⟩⟩, ?_, ?_, ?_, ?_⟩
         · first
           | exact hl
           | (intro h
@@ -468,10 +487,12 @@ theorem freshFree_append_drainDev {dom : Ctx → Domain} {dur : Option (Nat × N
              cases h)
         · intro d h
           simp only [readStep, reduceCtorEq] at h
-      · rintro (⟨⟨w', hw', ⟨hh', ee', hev', hw3, hl3⟩, hclearx⟩, -, -, -⟩ | ⟨hh', ee', heq, -, -⟩)
+        · intro h' e' v'
+          exact Or.inl (fun hh => by simp at hh)
+      · rintro (⟨⟨w', hw', ⟨hh', ee', hev', hw3, hl3⟩, hclearx⟩, -, -, -, -⟩ | ⟨hh', ee', heq, -, -⟩)
         · exact (hfind_eq _).mpr (ih2.mpr ⟨w', by omega, ⟨hh', ee', hev', hw3, hl3⟩, fun k hk1 hk2 => by
-            obtain ⟨h1, h2, h3⟩ := hclearx k hk1 (by omega)
-            exact ⟨fun h => h1 h, fun h => h2 h, fun d h => h3 d h⟩⟩)
+            obtain ⟨h1, h2, h3, h4⟩ := hclearx k hk1 (by omega)
+            exact ⟨fun h => h1 h, fun h => h2 h, fun d h => h3 d h, h4⟩⟩)
         · cases heq
 
 end Gabbro.Core.AB
