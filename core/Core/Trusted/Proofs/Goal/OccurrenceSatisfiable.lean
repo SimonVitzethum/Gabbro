@@ -138,7 +138,7 @@ theorem regSampleCOccurs_erfuellbar :
     (by intro hfin; have hend := hfin 0 rfl rfl; change false = true at hend; cases hend)
     rfl rfl rfl rfl (Nat.le_refl 1) (Or.inl htr)
   exact ⟨regSampleCode, declIso, { hwIso with specWindow := 1 }, aU0, _,
-    ⟨⟨0, _, 1, _, _, [TChoice.regSample 1 0], _, hstep, (List.mem_cons_self _ _), ⟨rfl, (by omega), rfl⟩⟩, rfl, rfl, rfl, rfl⟩⟩
+    ⟨⟨0, _, 1, _, _, [TChoice.regSample 1 0], _, hstep, (List.mem_cons_self), ⟨rfl, (by omega), rfl⟩⟩, rfl, rfl, rfl, rfl⟩⟩
 
 /-- The register-sampling choice is taken whole in a B thread derivation: context `1` writes
     register `0` transiently-read by context `0`'s spec step (the Zenbleed shape), at hardware
@@ -159,9 +159,10 @@ theorem regSampleBOccurs_erfuellbar :
         List Ev)[s]? ≠ some (Ev.spawn c0 c d') := by
     intro s c0 c d' hs
     rcases (show s = 0 ∨ s = 1 ∨ s = 2 ∨ 3 ≤ s from by omega) with rfl | rfl | rfl | hs3
-    · simp only [] at hs
-    · simp only [] at hs
-    · simp only [] at hs
+    · rw [List.getElem?_cons_zero] at hs; exact absurd (Option.some.inj hs) (fun h => by cases h)
+    · rw [List.getElem?_cons_succ, List.getElem?_cons_zero] at hs; exact absurd (Option.some.inj hs) (fun h => by cases h)
+    · rw [List.getElem?_cons_succ, List.getElem?_cons_succ, List.getElem?_cons_zero] at hs;
+      exact absurd (Option.some.inj hs) (fun h => by cases h)
     · rw [List.getElem?_eq_none (by exact hs3)] at hs
       cases hs
   refine ⟨regSampleCode, { hwIso with specWindow := 1 },
@@ -184,7 +185,39 @@ theorem regSampleBOccurs_erfuellbar :
     refine Or.inr ⟨?_, Or.inr ⟨fun s c0 d' hs => ?_, rfl⟩⟩
     · intro s d' shp hpo hev
       obtain ⟨hslt, a, b, ha, hb, -, -, -⟩ := hpo
-      rcases (show s = 0 ∨ s = 1 ∨ s = 2 from by omega) with rfl | rfl | rfl <;> simp only [Execution.ofList] at ha hev
+      rcases (show s = 0 ∨ s = 1 from by omega) with rfl | rfl
+      · have ha' : ([.tick 1 1 false,
+            .touch 1 0 (({ hwIso with specWindow := 1 } : Hw).touch 0 (.const 0 7)
+              ((TCtl.init regSampleCode 1).touchOf
+                (((TCtl.init regSampleCode 1).atJoin regSampleCode.joinAt).put 0 7
+                  ((TCtl.init regSampleCode 1).atJoin regSampleCode.joinAt).ctlLab).next (.const 0 7))),
+            .spec 0 0 1 (({ hwIso with specWindow := 1 } : Hw).timingCell 0) 0 [TChoice.regSample 1 0] 1] :
+            List Ev)[0]? = some a := ha
+        have hev' : ([.tick 1 1 false,
+            .touch 1 0 (({ hwIso with specWindow := 1 } : Hw).touch 0 (.const 0 7)
+              ((TCtl.init regSampleCode 1).touchOf
+                (((TCtl.init regSampleCode 1).atJoin regSampleCode.joinAt).put 0 7
+                  ((TCtl.init regSampleCode 1).atJoin regSampleCode.joinAt).ctlLab).next (.const 0 7))),
+            .spec 0 0 1 (({ hwIso with specWindow := 1 } : Hw).timingCell 0) 0 [TChoice.regSample 1 0] 1] :
+            List Ev)[0]? = some (.switchDomain c d' shp) := hev
+        simp only [List.getElem?_cons_zero, Option.some.injEq] at ha' hev'
+        cases hev'
+      · have ha' : ([.tick 1 1 false,
+            .touch 1 0 (({ hwIso with specWindow := 1 } : Hw).touch 0 (.const 0 7)
+              ((TCtl.init regSampleCode 1).touchOf
+                (((TCtl.init regSampleCode 1).atJoin regSampleCode.joinAt).put 0 7
+                  ((TCtl.init regSampleCode 1).atJoin regSampleCode.joinAt).ctlLab).next (.const 0 7))),
+            .spec 0 0 1 (({ hwIso with specWindow := 1 } : Hw).timingCell 0) 0 [TChoice.regSample 1 0] 1] :
+            List Ev)[1]? = some a := ha
+        have hev' : ([.tick 1 1 false,
+            .touch 1 0 (({ hwIso with specWindow := 1 } : Hw).touch 0 (.const 0 7)
+              ((TCtl.init regSampleCode 1).touchOf
+                (((TCtl.init regSampleCode 1).atJoin regSampleCode.joinAt).put 0 7
+                  ((TCtl.init regSampleCode 1).atJoin regSampleCode.joinAt).ctlLab).next (.const 0 7))),
+            .spec 0 0 1 (({ hwIso with specWindow := 1 } : Hw).timingCell 0) 0 [TChoice.regSample 1 0] 1] :
+            List Ev)[1]? = some (.switchDomain c d' shp) := hev
+        simp only [List.getElem?_cons_succ, List.getElem?_cons_zero, Option.some.injEq] at ha' hev'
+        cases hev'
     · exact absurd hs (hspawn s c0 c d')
   have hfold : CtrlFold (Execution.ofList [.tick 1 1 false,
         .touch 1 0 (({ hwIso with specWindow := 1 } : Hw).touch 0 (.const 0 7)
@@ -221,8 +254,84 @@ theorem regSampleBOccurs_erfuellbar :
         .spec 0 0 1 (({ hwIso with specWindow := 1 } : Hw).timingCell 0) 0 [TChoice.regSample 1 0] 1]
         (fun _ => 0) none) 0 0 =
       [(2, .spec 0 0 1 (({ hwIso with specWindow := 1 } : Hw).timingCell 0) 0 [TChoice.regSample 1 0] 1)] := by
-    rw [Gabbro.Core.AB.evsFrom]
-    simp only [Gabbro.Core.AB.evsFrom, Execution.ofList, Gabbro.Core.AB.Mine, Ev.ctx, Ev.ofHw, Gabbro.Core.AB.isCrashEv]
+    have hnm0 : ∀ e, (Execution.ofList [.tick 1 1 false,
+          .touch 1 0 (({ hwIso with specWindow := 1 } : Hw).touch 0 (.const 0 7)
+            ((TCtl.init regSampleCode 1).touchOf
+              (((TCtl.init regSampleCode 1).atJoin regSampleCode.joinAt).put 0 7
+                ((TCtl.init regSampleCode 1).atJoin regSampleCode.joinAt).ctlLab).next (.const 0 7))),
+          .spec 0 0 1 (({ hwIso with specWindow := 1 } : Hw).timingCell 0) 0 [TChoice.regSample 1 0] 1]
+          (fun _ => 0) none).event 0 = some e → ¬ Gabbro.Core.AB.Mine 0 e := by
+      intro e hev hmine
+      have hee : e = .tick 1 1 false := by
+        have h0 : (Execution.ofList [.tick 1 1 false,
+            .touch 1 0 (({ hwIso with specWindow := 1 } : Hw).touch 0 (.const 0 7)
+              ((TCtl.init regSampleCode 1).touchOf
+                (((TCtl.init regSampleCode 1).atJoin regSampleCode.joinAt).put 0 7
+                  ((TCtl.init regSampleCode 1).atJoin regSampleCode.joinAt).ctlLab).next (.const 0 7))),
+            .spec 0 0 1 (({ hwIso with specWindow := 1 } : Hw).timingCell 0) 0 [TChoice.regSample 1 0] 1]
+            (fun _ => 0) none).event 0 = some (.tick 1 1 false) := rfl
+        exact Option.some.inj (hev.symm.trans h0)
+      subst hee
+      rcases hmine with ⟨h1, -⟩ | h1
+      · cases h1
+      · cases h1
+    have hnm1 : ∀ e, (Execution.ofList [.tick 1 1 false,
+          .touch 1 0 (({ hwIso with specWindow := 1 } : Hw).touch 0 (.const 0 7)
+            ((TCtl.init regSampleCode 1).touchOf
+              (((TCtl.init regSampleCode 1).atJoin regSampleCode.joinAt).put 0 7
+                ((TCtl.init regSampleCode 1).atJoin regSampleCode.joinAt).ctlLab).next (.const 0 7))),
+          .spec 0 0 1 (({ hwIso with specWindow := 1 } : Hw).timingCell 0) 0 [TChoice.regSample 1 0] 1]
+          (fun _ => 0) none).event 1 = some e → ¬ Gabbro.Core.AB.Mine 0 e := by
+      intro e hev hmine
+      have hee : e = .touch 1 0 (({ hwIso with specWindow := 1 } : Hw).touch 0 (.const 0 7)
+            ((TCtl.init regSampleCode 1).touchOf
+              (((TCtl.init regSampleCode 1).atJoin regSampleCode.joinAt).put 0 7
+                ((TCtl.init regSampleCode 1).atJoin regSampleCode.joinAt).ctlLab).next (.const 0 7))) := by
+        have h1 : (Execution.ofList [.tick 1 1 false,
+            .touch 1 0 (({ hwIso with specWindow := 1 } : Hw).touch 0 (.const 0 7)
+              ((TCtl.init regSampleCode 1).touchOf
+                (((TCtl.init regSampleCode 1).atJoin regSampleCode.joinAt).put 0 7
+                  ((TCtl.init regSampleCode 1).atJoin regSampleCode.joinAt).ctlLab).next (.const 0 7))),
+            .spec 0 0 1 (({ hwIso with specWindow := 1 } : Hw).timingCell 0) 0 [TChoice.regSample 1 0] 1]
+            (fun _ => 0) none).event 1 = some (.touch 1 0 (({ hwIso with specWindow := 1 } : Hw).touch 0 (.const 0 7)
+              ((TCtl.init regSampleCode 1).touchOf
+                (((TCtl.init regSampleCode 1).atJoin regSampleCode.joinAt).put 0 7
+                  ((TCtl.init regSampleCode 1).atJoin regSampleCode.joinAt).ctlLab).next (.const 0 7)))) := rfl
+        exact Option.some.inj (hev.symm.trans h1)
+      subst hee
+      rcases hmine with ⟨h1, -⟩ | h1
+      · cases h1
+      · cases h1
+    calc Gabbro.Core.AB.evsFrom (Execution.ofList [.tick 1 1 false,
+          .touch 1 0 (({ hwIso with specWindow := 1 } : Hw).touch 0 (.const 0 7)
+            ((TCtl.init regSampleCode 1).touchOf
+              (((TCtl.init regSampleCode 1).atJoin regSampleCode.joinAt).put 0 7
+                ((TCtl.init regSampleCode 1).atJoin regSampleCode.joinAt).ctlLab).next (.const 0 7))),
+          .spec 0 0 1 (({ hwIso with specWindow := 1 } : Hw).timingCell 0) 0 [TChoice.regSample 1 0] 1]
+          (fun _ => 0) none) 0 0
+        = Gabbro.Core.AB.evsFrom (Execution.ofList [.tick 1 1 false,
+          .touch 1 0 (({ hwIso with specWindow := 1 } : Hw).touch 0 (.const 0 7)
+            ((TCtl.init regSampleCode 1).touchOf
+              (((TCtl.init regSampleCode 1).atJoin regSampleCode.joinAt).put 0 7
+                ((TCtl.init regSampleCode 1).atJoin regSampleCode.joinAt).ctlLab).next (.const 0 7))),
+          .spec 0 0 1 (({ hwIso with specWindow := 1 } : Hw).timingCell 0) 0 [TChoice.regSample 1 0] 1]
+          (fun _ => 0) none) 0 1 := Gabbro.Core.AB.evsFrom_other hnm0
+      _ = Gabbro.Core.AB.evsFrom (Execution.ofList [.tick 1 1 false,
+          .touch 1 0 (({ hwIso with specWindow := 1 } : Hw).touch 0 (.const 0 7)
+            ((TCtl.init regSampleCode 1).touchOf
+              (((TCtl.init regSampleCode 1).atJoin regSampleCode.joinAt).put 0 7
+                ((TCtl.init regSampleCode 1).atJoin regSampleCode.joinAt).ctlLab).next (.const 0 7))),
+          .spec 0 0 1 (({ hwIso with specWindow := 1 } : Hw).timingCell 0) 0 [TChoice.regSample 1 0] 1]
+          (fun _ => 0) none) 0 2 := Gabbro.Core.AB.evsFrom_other hnm1
+      _ = (2, .spec 0 0 1 (({ hwIso with specWindow := 1 } : Hw).timingCell 0) 0 [TChoice.regSample 1 0] 1) :: Gabbro.Core.AB.evsFrom (Execution.ofList [.tick 1 1 false,
+          .touch 1 0 (({ hwIso with specWindow := 1 } : Hw).touch 0 (.const 0 7)
+            ((TCtl.init regSampleCode 1).touchOf
+              (((TCtl.init regSampleCode 1).atJoin regSampleCode.joinAt).put 0 7
+                ((TCtl.init regSampleCode 1).atJoin regSampleCode.joinAt).ctlLab).next (.const 0 7))),
+          .spec 0 0 1 (({ hwIso with specWindow := 1 } : Hw).timingCell 0) 0 [TChoice.regSample 1 0] 1]
+          (fun _ => 0) none) 0 3 :=
+          Gabbro.Core.AB.evsFrom_mine (by decide) rfl rfl rfl
+      _ = [(2, .spec 0 0 1 (({ hwIso with specWindow := 1 } : Hw).timingCell 0) 0 [TChoice.regSample 1 0] 1)] := by rw [Gabbro.Core.AB.evsFrom_ge (by decide)]
   rw [hevFrom]
   refine Gabbro.Core.Axiomatic.Thread.spec (w := 0) (ds := 1) (n := 1) (pc := 0) (i := 2) (sc := [TChoice.regSample 1 0]) 0 rfl (hdomAt 0 2 (by omega) le_rfl) rfl (Nat.le_refl 1) (Or.inl ?_) (Gabbro.Core.Axiomatic.Thread.done _)
   refine TransientB.regSample (r := 0) (k := 0) (off := 0) (order := .sc) (ty := 0) (width := 8) (v := 7) (lb := 0) 1 0 ?_ ?_ ⟨TCtl.init regSampleCode 1, _, _, Or.inr rfl, hfold, rfl, rfl, ?_, ?_⟩
