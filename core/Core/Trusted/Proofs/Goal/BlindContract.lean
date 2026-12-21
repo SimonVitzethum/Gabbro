@@ -313,7 +313,7 @@ theorem blindContractRefuser_erfuellbar : ∃ (M : CodeModel) (p : String),
     rw [hcode] at hpc
     cases hpc
   have hDev : ((devicesOfText P ≠ [] ∨ (∃ c, (M.decl P).outside c = true)) →
-      13 ∈ rowsOfText P ∧ 21 ∈ rowsOfText P ∧ 22 ∈ rowsOfText P ∧ 30 ∈ rowsOfText P) := by
+      13 ∈ rowsOfText P ∧ 21 ∈ rowsOfText P ∧ 22 ∈ rowsOfText P) := by
     intro h
     rcases h with h | ⟨c, hc⟩
     · rw [hdev] at h; exact absurd rfl h
