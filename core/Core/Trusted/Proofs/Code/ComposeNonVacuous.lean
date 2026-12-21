@@ -246,7 +246,8 @@ theorem stepsWithoutEnd_blocked_erfuellbar :
 
 /-- A stop step of a started, unended, non-outside context at a `stop` instruction, with the state it
     leaves: the context ended, the others and the starts unchanged, every control but this one's as it was,
-    this one's with the branches joining at its stop address closed. -/
+    this one's cleared (`Ctl.cleared` of the control with the branches joining at its stop address
+    closed), so no register of the ended context survives its end. -/
 theorem actStopStep (code : Code) (decl : Decl) (hw : Hw) (u : CSys) (c : Ctx)
     (hfin : ¬ CodeFinal decl u) (hout : decl.outside c = false)
     (hstart : u.ref.started c = true) (hend : u.ref.ended c = false)
@@ -254,7 +255,7 @@ theorem actStopStep (code : Code) (decl : Decl) (hw : Hw) (u : CSys) (c : Ctx)
     ∃ (t : CSys) (v : Bool × Nat × Nat × Nat) (shp : Nat),
       CStep code decl hw u (some (.act c (some (.endCtx c shp)) v.1 v.2.1 v.2.2.1 v.2.2.2 false)) t ∧
         t.ref.ended = upd u.ref.ended c true ∧ t.ref.started = u.ref.started ∧
-        t.ctl = upd u.ctl c ((u.ctl c).atJoin code) := by
+        t.ctl = upd u.ctl c (((u.ctl c).atJoin code).cleared) := by
   refine ⟨_, ⟨_, _, _, _⟩, _, CStep.act hfin hout hstart hend hinstr Exec.stop, rfl, rfl, rfl⟩
 
 /-- A join step of a started, unended, non-outside context whose join target has ended, with the state
