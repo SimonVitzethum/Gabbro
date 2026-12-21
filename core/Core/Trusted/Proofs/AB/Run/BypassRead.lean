@@ -266,21 +266,6 @@ theorem pending_find_reading {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run
           rw [hev] at hev'
           simp only [readStep] at hev'
           cases hev'
-    | crash =>
-      change (([] : List (Ctx × Event)).find? (fun p => p.2.loc = l)) = some (c, E) at hf
-      cases hf
-    | resetDev d =>
-    | _ =>
-      obtain ⟨w, hh, e, he1, hctx, hwr, hloc, hval, hlt, hmax⟩ := ih (by omega) l c E hf hlE
-      refine ⟨w, hh, e, he1, hctx, hwr, hloc, hval, Nat.lt_succ_of_lt hlt, ?_⟩
-      intro w' h' e' hw1 hw2 hev' hloc' hwr'
-      by_cases hw'n : w' < n
-      · exact hmax w' h' e' hw1 hw'n hev' hloc' hwr'
-      · have hw'eq : w' = n := by omega
-        subst hw'eq
-        rw [hev] at hev'
-        simp only [readStep] at hev'
-        cases hev'
       · intro k hk1 hk2 hkEv
         by_cases hkn : k < n
         · exact hdrain k hk1 hkn hkEv
@@ -351,7 +336,7 @@ theorem bypass_read {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (
           ((State.empty dom dR).after (run.take n)).keeps c base size label kind exec := by
         rw [hup]
         have hd : (readX dom dR run).durRegion = ((State.empty dom dR).after (run.take n)).durRegion :=
-          (empty_after_durRegion dom dR (run.take n)).symm
+          (empty_after_durRegion dom dR (run.take n) (fun snap hmem => not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic snap (List.mem_of_mem_take hmem))).symm
         rw [hd]
         have := keepsIn_allocFresh hvis.labels c base size label kind purpose dur layout exec shp content
         rw [hlen] at this
