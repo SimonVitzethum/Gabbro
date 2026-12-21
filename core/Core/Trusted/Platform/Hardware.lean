@@ -199,6 +199,12 @@ structure Hw where
   noPartialReset : Bool := false
   /-- A fresh allocation is zeroed (row 31, `zeroesFresh`); without it its contents are free. -/
   zeroesFresh : Bool := false
+  /-- The core (and package) is partitioned for domain `d` (rows 1 and 2, `corePartitioned`): a
+      dedicated core with SMT off, fixed frequency and pinned placement, and bandwidth partitioning;
+      without it another domain changes `d`'s durations through SMT-sibling port contention, the
+      package's DVFS/power budget, DRAM bandwidth contention or thread migration, so a `noise` step
+      may set `d`'s timing cell. Default: unselected (coupled). -/
+  corePartitioned : Nat → Bool := fun _ => false
 
 /-- The cryptographic hardness row 23 (`crypto`) assumes of the hardware's keyed hash and key store, as a
     predicate on the hardware choice, selected by a text that uses a keyed operation or a key allocation and
@@ -296,8 +302,10 @@ def rowKinds : List Nat :=
 /-- The one catalogue of rows. Row `i` is read as `i = 32 * arg + kind`: kind 0 confines outside party
     `arg` to pages of cells it holds (`OnPages`), until revocation (device translation cache is model
     state; a stale write may land until a flush, unless row 21); kind 1: domain `arg`'s clock shows its
-    own elapsed time; kind 2: domain `arg` has a timing cell no other domain/outside uses (rows 1/2 hold
-    only with time-partitioned shared state, row 14); kind 3 reliable memory; kind 4 bounds every
+    own elapsed time and its core is partitioned (`corePartitioned`: dedicated core, SMT off, fixed
+    frequency, pinned placement, bandwidth partitioning); kind 2: domain `arg` has a timing cell no
+    other domain/outside uses and its core is partitioned as in kind 1 (rows 1/2 hold only with
+    time-partitioned shared state, row 14); kind 3 reliable memory; kind 4 bounds every
     instruction's duration by `arg` (allocation per word cleared); kind 5 timing independent of values
     (no store bypass/prediction/value-following prefetch, fixed frequency; durations depend on
     instruction, addresses, cells named and branch outcomes only, division/hash/send/take/allocation
@@ -328,9 +336,11 @@ def rowKinds : List Nat :=
 def catalogue (i : Nat) : Row :=
   match i % 32 with
   | 0 => ⟨"confined", fun h => h.confined (i / 32) = true ∧ h.pageWords ≠ 0⟩
-  | 1 => ⟨"isolated", fun h => h.isolated (i / 32) = true ∧ h.memPartitioned (i / 32) = true⟩
+  | 1 => ⟨"isolated", fun h => h.isolated (i / 32) = true ∧ h.memPartitioned (i / 32) = true ∧
+      h.corePartitioned (i / 32) = true⟩
   | 2 => ⟨"partitioned", fun h => (∀ d, d ≠ i / 32 → h.timingCell d ≠ h.timingCell (i / 32)) ∧
-      h.outsideTouches (h.timingCell (i / 32)) = false ∧ h.memPartitioned (i / 32) = true⟩
+      h.outsideTouches (h.timingCell (i / 32)) = false ∧ h.memPartitioned (i / 32) = true ∧
+      h.corePartitioned (i / 32) = true⟩
   | 3 => ⟨"reliable", fun h => h.faults = false⟩
   | 4 => ⟨"bounded", fun h => 0 < i / 32 ∧ ∀ ins w v, h.dur ins w v ≤ i / 32 * (1 + allocWords h.pageWords ins v)⟩
   | 5 => ⟨"dataIndependent", fun h =>

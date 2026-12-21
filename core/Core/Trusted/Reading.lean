@@ -107,6 +107,7 @@ def readStep (s : State) (evs : List Ev) : Step → Ev
   | .preempt c c' shp => .preempt c c' ((s.held c').map toHandle) shp
   | .devWrite c via ev => .devWrite (toHandle via) ev
   | .drainDev l => .drainDev l
+  | .drainDevTo c via ev v => .drainDevTo (toHandle via) ev v
   | .flushDev c loc gen => .flushDev c loc gen
   | .undRead l => .undRead l (s.word l)
   | .undWrite l v => .undWrite l v

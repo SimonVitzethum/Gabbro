@@ -40,7 +40,7 @@ def keepsIn (dur : Option (Nat × Nat)) (evs : List Ev) (u : Nat) : Bool :=
       keyFlowsInto (lastKeyAt evs b u) (allocKey evs[u]?)
   | none => false
 /-- The event at `k` ends the queue at `l` before a later drain can take it: a drain of `l`
-    (which consumes every queued write at `l`) or a crash (which empties the queue), as in A. -/
+    (which consumes the newest queued write at `l`) or a crash (which empties the queue), as in A. -/
 def consumesAt (evs : List Ev) (l k : Nat) : Bool :=
   match evs[k]? with
   | some (.drainDev l') => decide (l' = l)
@@ -49,16 +49,36 @@ def consumesAt (evs : List Ev) (l k : Nat) : Bool :=
   | _ => false
 /-- The drain at `u` of `l` is the drain of the newest queued device write at `l` before it that
     no earlier drain of `l` and no crash between it and the drain has consumed or forgotten
-    (A's queue: a drain takes the newest pending write at its word, drops every pending write
-    there, and a crash empties the queue). -/
+    (A's queue: a drain takes the newest pending write at its word and drops only it, a
+    `drainDevTo` drops the one entry it names, and a crash empties the queue), or the drain of
+    the one pending device write it names. -/
 def drainedAt (evs : List Ev) (l : Nat) (u : Nat) : Bool :=
   match evs[u]? with
   | some (.drainDev l') => decide (l' = l) && (List.range u).any fun w => match evs[w]? with
-      | some (.devWrite _ e) => e.kind.writes && decide (e.loc = l) &&
+      | some (.devWrite h e) => e.kind.writes && decide (e.loc = l) &&
           ((List.range u).all fun w' => match evs[w']? with
             | some (.devWrite _ e') => !(decide (w < w') && e'.kind.writes && decide (e'.loc = l))
             | _ => true) &&
-          ((List.range u).all fun k => !(decide (w < k) && consumesAt evs l k))
+          ((List.range u).all fun k => !(decide (w < k) && (match evs[k]? with
+            | some (.drainDev l'') => decide (l'' = l)
+            | some (Ev.drainDevTo h' e' _) => decide (h' = h) && e'.same e
+            | some .crash => true
+            | some (.resetDev _) => true
+            | _ => false)))
+      | _ => false
+  | some (.drainDevTo h e _) => decide (e.loc = l) && e.kind.writes &&
+      decide (((List.range u).filter fun k => match evs[k]? with
+        | some (Ev.drainDevTo h' e' _) => decide (h' = h) && e'.same e
+        | _ => false).length <
+      ((List.range (u + 1)).filter fun k => match evs[k]? with
+        | some (Ev.devWrite h' e') => decide (h' = h ∧ e'.kind.writes = true ∧ e'.loc = l) && e'.same e
+        | _ => false).length) &&
+      (List.range u).any fun w => match evs[w]? with
+      | some (Ev.devWrite h' e') => decide (h' = h ∧ e'.kind.writes = true ∧ e'.loc = l) && e'.same e &&
+          ((List.range u).all fun k => !(decide (w < k) && (match evs[k]? with
+            | some .crash => true
+            | some (.resetDev _) => true
+            | _ => false)))
       | _ => false
   | _ => false
 /-- The B index of the update a read of the word `l` reads from after the events read so far: the latest
@@ -96,6 +116,7 @@ def Execution.bypassStep (x : Execution) (i : Nat) (L : List (Ctx × Nat × Nat 
         match x.event u with
         | some (.devWrite _ e) => (e.ctx, l, i, false) :: L
         | _ => L
+  | some (.drainDevTo _ e _) => (e.ctx, e.loc, i, false) :: L
   | _ => L
 /-- The words held before an update that a load running past newer stores may still see after the first `i`
     events, newest first, as A keeps them (`State.bypass`): the context that updated the word, the word, the

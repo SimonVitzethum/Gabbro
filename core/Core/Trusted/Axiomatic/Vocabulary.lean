@@ -145,9 +145,10 @@ inductive Ev where
     completion; required of device/outside texts, this path exists to make violations visible, exactly as
     the coherent outside write is checked. -/
   | devWrite (h : Handle) (e : Event)
-  /-- The interconnect drains the queued device writes at `l`: the newest queued write to `l`
-    becomes visible and every queued write at `l` is consumed (an older one is superseded, and a
-    crash in between forgets the queue, as in A). A hardware event, in no context's program order. -/
+  /-- The interconnect drains one queued device write at `l`: the newest queued write to `l`
+    becomes visible and only it is consumed (an older queued write stays queued, and a
+    crash in between forgets the queue, as in A; a drain may name any pending entry instead,
+    `drainDevTo`). A hardware event, in no context's program order. -/
   | drainDev (l : Nat)
   /-- An outside party flushes its own device translation cache for the cell at `l` of generation
     `gen`: the stale translation a revocation, free or quarantine left behind for it is forgotten
@@ -230,6 +231,12 @@ inductive Ev where
     instructions, as `glitch`. Only hardware that faults compute or flips fields mid-run admits
     it; every accepted text selects rows 7 and 29. -/
   | glitchPc (c : Ctx) (pc r v : Nat) (h : Handle) (npc : Nat)
+  /-- The interconnect drains the one named queued device write `e` through `h`: `v` becomes the
+    word's contents and only that entry is consumed. `v` is `e.value`, or, without row 11
+    (`persistAtomic8`), torn between the word's old contents and `e.value`; the gate is
+    `ExecutionOf`. Posted writes of different devices land in any order, so a drain may name any
+    pending entry at its word, not only the newest. In no context's program order. -/
+  | drainDevTo (h : Handle) (e : Event) (v : Nat)
 
 /-- The event is the hardware's: a crash, a fault of memory, noise or a write-back of the cache. `Ev.ctx` files
     it under context `0`, but it is in no context's program order. -/
@@ -240,6 +247,7 @@ def Ev.ofHw : Ev → Bool
   | .noise .. => true
   | .writeBack .. => true
   | .drainDev .. => true
+  | .drainDevTo .. => true
   | .clockJump .. => true
   | .undRead .. => true
   | .undWrite .. => true
@@ -312,6 +320,7 @@ def Ev.ctx : Ev → Ctx
   | .hwFlip .. => 0
   | .fork => 0
   | .glitchPc c .. => c
+  | .drainDevTo .. => 0
 
 /-- The duration an event charges to its context's domain: a tick charges the duration of its instruction;
     the duration fields of other events record the duration of their instruction, which its tick charges. -/

@@ -91,6 +91,12 @@ structure Event where
   ty : Nat
   label : Nat := 0
 
+/-- Whether two access events agree in every field (no `DecidableEq` is derived for `Event`). -/
+def Event.same (a b : Event) : Bool :=
+  decide (a.ctx = b.ctx) && decide (a.kind = b.kind) && decide (a.loc = b.loc) &&
+    decide (a.order = b.order) && decide (a.value = b.value) && decide (a.rf = b.rf) &&
+    decide (a.width = b.width) && decide (a.ty = b.ty) && decide (a.label = b.label)
+
 /-- One choice of a transient run, as the hardware (trained by the environment) makes it: execute the next
     instruction, let a load take entry `i` of words held before an update (A `State.bypass`, B
     `Execution.bypassAt`, newest first), send the run to an address, feed a load from entry `i` of the

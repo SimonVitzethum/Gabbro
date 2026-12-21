@@ -286,7 +286,8 @@ inductive CStep (code : Code) (decl : Decl) (hw : Hw) : CSys → Option CEv → 
         u.ref.dom c, ds)]⟩
   | noise {u : CSys} {cell w : Nat} :
       (hw.outsideTouches cell = true ∨
-        (∃ d, hw.timingCell d = cell ∧ hw.memPartitioned d = false) ∨ hw.stableHw = false) →
+        (∃ d, hw.timingCell d = cell ∧ hw.memPartitioned d = false) ∨
+        (∃ d, hw.timingCell d = cell ∧ hw.corePartitioned d = false) ∨ hw.stableHw = false) →
       CStep code decl hw u (some (.noise cell w)) ⟨u.ref, u.ctl, upd u.uarch cell w, u.timeline⟩
   | glitch {u : CSys} {c : Ctx} {r : Reg} {v : Nat} {cap : Cap} :
       ¬ CodeFinal decl u → (hw.cpuFaults = true ∨ hw.stableHw = false) →

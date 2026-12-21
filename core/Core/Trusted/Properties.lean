@@ -69,6 +69,7 @@ def Step.ctx : Step → Ctx
   | .hwFlip .. => 0
   | .fork .. => 0
   | .glitchPc c .. => c
+  | .drainDevTo .. => 0
 /-- Context `c` holds the handle `cap`, and it names the live allocation of its generation. -/
 def Usable (s : State) (c : Ctx) (cap : Cap) : Prop :=
   cap ∈ s.held c ∧ ∃ cell, s.cells cap.loc = some cell ∧ cell.state = .live ∧ cap.gen = cell.gen
@@ -121,6 +122,12 @@ def memorySafeAt (s : State) : Step → Prop
         cell.layout (ev.loc - via.loc) = some (ev.ty, ev.width) ∧ cell.exec = false ∧
         ev.loc - via.loc + ev.width ≤ cell.size ∧
         ∀ vp ps sz, (vp, ps, sz) ∈ s.aliases → vp ≠ ps → ¬ (vp ≤ ev.loc ∧ ev.loc < vp + sz)
+  | .drainDevTo c via ev _v => (c, via, ev) ∈ s.devPending ∧ ev.loc < 2 ^ 64 ∧
+      Usable s c via ∧ via.write = true ∧
+      ∃ cell, s.cells via.loc = some cell ∧ via.loc ≤ ev.loc ∧ ev.loc < via.loc + cell.size ∧
+        cell.layout (ev.loc - via.loc) = some (ev.ty, ev.width) ∧ cell.exec = false ∧
+        ev.loc - via.loc + ev.width ≤ cell.size ∧
+        ∀ vp ps sz, (vp, ps, sz) ∈ s.aliases → vp ≠ ps → ¬ (vp ≤ ev.loc ∧ ev.loc < vp + sz)
   | .devWrite c via ev =>
       ev.kind = .write ∧ Usable s c via ∧ ev.loc < 2 ^ 64 ∧ ∃ cell, s.cells via.loc = some cell ∧
         via.loc ≤ ev.loc ∧ ev.loc < via.loc + cell.size ∧ via.write = true ∧
@@ -151,6 +158,7 @@ def Step.isEvent : Step → Bool
   | .resetDev .. => true
   | .devWrite .. => true
   | .drainDev .. => true
+  | .drainDevTo .. => true
   | .clockJump .. => true
   | _ => false
 /-- The extent `(base, size)` a step allocates, if it is an allocation. -/
@@ -170,6 +178,7 @@ def Step.blocksRead (l : Loc) : Step → Bool
   | .erase _ via => decide (via.loc ≤ l)
   | .fault l' _ => decide (l' = l)
   | .drainDev l' => decide (l' = l)
+  | .drainDevTo _ _ ev _ => decide (ev.loc = l)
   | .resetDev .. => true
   | .undWrite l' _ => decide (l' = l)
   | .restore _ => true
@@ -186,6 +195,7 @@ def Step.ofHw : Step → Bool
   | .noise .. => true
   | .writeBack .. => true
   | .drainDev .. => true
+  | .drainDevTo .. => true
   | .clockJump .. => true
   | .undRead .. | .undWrite .. | .copyOut .. | .physObs .. | .restore .. => true
   | .undRegRead .. => true
@@ -251,7 +261,11 @@ def stepSync (run : Run) (i j : Nat) : Prop :=
       (∀ k, i < k → k < j → ∀ c' v' e', run[k]? = some (.devWrite c' v' e') → e'.loc ≠ l) ∧
       (∀ k, i < k → k < j → run[k]? ≠ some (.drainDev l)) ∧
       ∀ k, i < k → k < j → run[k]? ≠ some .crash ∧ run[k]? ≠ some .crashWarm ∧
-        ∀ d, run[k]? ≠ some (.resetDev d)))
+        ∀ d, run[k]? ≠ some (.resetDev d)) ∨
+    (∃ c v e val, run[i]? = some (.devWrite c v e) ∧ run[j]? = some (.drainDevTo c v e val) ∧
+      (∀ k, i < k → k < j → run[k]? ≠ some .crash ∧ ∀ d, run[k]? ≠ some (.resetDev d)) ∧
+      (∀ k, i < k → k < j → ∀ c' v' e' val', run[k]? = some (.drainDevTo c' v' e' val') →
+        ¬ (c' = c ∧ v' = v ∧ e' = e))))
 /-- Happens-before on the steps of a run: program order (steps of one context in order, the hardware's steps in none)
 and synchronisation, closed under transitivity. -/
 inductive StepHb (run : Run) : Nat → Nat → Prop
@@ -273,6 +287,7 @@ def Step.capUsed : Step → Option Cap
   | .grant _ _ cap _ _ => some cap
   | .share _ _ cap _ => some cap
   | .devWrite _ via _ => some via
+  | .drainDevTo _ via _ _ => some via
   | _ => none
 /-- The handle whose cell a step ends, if any. -/
 def Step.capEnded : Step → Option Cap
