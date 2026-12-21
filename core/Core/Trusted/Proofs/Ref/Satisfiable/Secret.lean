@@ -53,7 +53,7 @@ theorem secretRun_memorySafe : MemorySafe (State.empty fun _ => 0) secretRun := 
     by show (1 : Nat) + 1 ≤ 2 ^ 64; omega, fun off ty w _ hl => ⟨secretLayout_pos off ty w hl, secretLayout_fits off ty w hl⟩,
     fun _ _ hd => (by first | cases hd | (rw [durRegion_after _ _ hres] at hd; cases hd))⟩
     (allSteps_step ⟨⟨List.Mem.head _, _, rfl, rfl, rfl⟩, by show (1 : Nat) < 2 ^ 64; omega, _, rfl, Nat.le_refl _, Nat.lt_succ_self _, fun _ => rfl,
-      rfl, fun _ => rfl, Nat.le_refl 1, fun vp ps sz hm => (List.not_mem_nil _ hm).elim⟩
+      rfl, fun _ => rfl, Nat.le_refl 1, fun vp ps sz hm => by cases hm⟩
     (allSteps_step ⟨⟨List.Mem.head _, _, rfl, rfl, rfl⟩, rfl⟩
     (allSteps_step ⟨⟨List.Mem.head _, _, rfl, rfl, rfl⟩, Or.inl rfl⟩
     (allSteps_step True.intro
@@ -165,6 +165,6 @@ theorem totalLayoutRun_memorySafe_erfuellbar :
     (allSteps_step ⟨⟨List.Mem.head _, _, rfl, rfl, rfl⟩, by show (11 : Nat) < 2 ^ 64; omega, _, rfl, by show (10 : Nat) ≤ 11; omega,
       by show (11 : Nat) < 10 + 2; omega, fun _ => rfl,
       rfl, fun _ => rfl, by show (11 - 10 + 1 : Nat) ≤ 2; omega,
-      fun vp ps sz hm => (List.not_mem_nil _ hm).elim⟩ (allSteps_done _))
+      fun vp ps sz hm => by cases hm⟩ (allSteps_done _))
 
 end Gabbro.Core.Ref
