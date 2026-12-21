@@ -60,7 +60,7 @@ theorem lastKeyAt_succ {evs : List Ev} {b τ : Nat} :
   unfold lastKeyAt
   rw [List.range_succ, List.reverse_append]
   simp only [List.reverse_singleton, List.find?_append, List.find?_cons]
-  by_cases h1 : allocAt b evs[τ]? = true <;> simp [h1]
+  by_cases h1 : allocAt b evs[τ]? = true <;> simp only [h1, ↓reduceIte]
 
 /-- `lastKeyAt` only reads the events below its index. -/
 theorem lastKeyAt_congr {evs pre : List Ev} {b : Nat} :
@@ -310,9 +310,9 @@ theorem freshIn_append {evs : List Ev} {domB : Ctx → Nat} {e : Ev} {l : Loc}
     rw [List.getElem?_append_left ha]
   have hevlen : (Execution.ofList (evs ++ [e]) domB dR).event evs.length = some e := by
     show (evs ++ [e])[evs.length]? = some e
-    rw [List.getElem?_append_right (by simp)]
-    simp
-  have hle1 : evs.length + 1 ≤ (evs ++ [e]).length := by simp
+    rw [List.getElem?_append_right (Nat.le_refl _)]
+    simp only [Nat.sub_self, List.getElem?_singleton, if_true]
+  have hle1 : evs.length + 1 ≤ (evs ++ [e]).length := by simp only [List.length_append, List.length_singleton]; omega
   have hle2 : evs.length ≤ evs.length := le_rfl
   unfold Execution.FreshIn
   constructor
@@ -320,7 +320,7 @@ theorem freshIn_append {evs : List Ev} {domB : Ctx → Nat} {e : Ev} {l : Loc}
     rcases Nat.lt_succ_iff_lt_or_eq.mp hu with hlt | rfl
     · left
       have hF' : (Execution.ofList evs domB dR).FreshAt u l :=
-        (freshAt_congr hpt (by simp) hle2 hlt).mp hF
+        (freshAt_congr hpt le_rfl hle2 hlt).mp hF
       refine ⟨⟨u, hF', hlt, ?_, ?_⟩, ?_, ?_, ?_, ?_, ?_⟩
       · intro k hk1 hk2
         refine ⟨fun hc => ?_, fun hw => ?_⟩
@@ -339,7 +339,7 @@ theorem freshIn_append {evs : List Ev} {domB : Ctx → Nat} {e : Ev} {l : Loc}
           exact h1 (fun l' hl' => hdrain l' (by
             show evs[w]? = some (.drainDev l')
             rw [← hpt w (by omega)]
-            exact hl')) ((updates_congr hpt (by simp) le_rfl hw2 herase rfl).mpr hU)
+            exact hl')) ((updates_congr hpt le_rfl le_rfl hw2 herase rfl).mpr hU)
         · intro c base size gen owner label kind purpose d ly shp content hev' hcov
           exact h2 c base size gen owner label kind purpose d ly shp content (by
             show (evs ++ [e])[w]? = some (.allocFresh c base size gen owner label kind purpose d ly shp content)
@@ -396,7 +396,7 @@ theorem freshIn_append {evs : List Ev} {domB : Ctx → Nat} {e : Ev} {l : Loc}
       exact ⟨c, base, size, gen, owner, label, kind, purpose, d, ly, shp, content, rfl, hb1, hb2, hnk⟩
   · rintro (⟨⟨u, hF, hu, hcrash, hupd⟩, hecrash, hecrashWarm, hupdlen, hnoalloc, hdrain⟩ |
       ⟨c, base, size, gen, owner, label, kind, purpose, d, ly, shp, content, rfl, hb1, hb2, hnk⟩)
-    · refine ⟨u, (freshAt_congr hpt (by simp) hle2 hu).mpr hF, by omega, ?_, ?_⟩
+    · refine ⟨u, (freshAt_congr hpt le_rfl hle2 hu).mpr hF, by omega, ?_, ?_⟩
       · intro k hk1 hk2
         rcases Nat.lt_succ_iff_lt_or_eq.mp hk2 with hlt | rfl
         · have hev := hcrash k hk1 hlt
@@ -422,7 +422,7 @@ theorem freshIn_append {evs : List Ev} {domB : Ctx → Nat} {e : Ev} {l : Loc}
             exact h1 (fun l' hl' => hdrain l' (by
               show (evs ++ [e])[w]? = some (.drainDev l')
               rw [hpt w hlt]
-              exact hl')) ((updates_congr hpt (by simp) le_rfl hlt herase rfl).mp hU)
+              exact hl')) ((updates_congr hpt le_rfl le_rfl hlt herase rfl).mp hU)
           · intro c base size gen owner label kind purpose d ly shp content hev' hcov
             exact h2 c base size gen owner label kind purpose d ly shp content (by
               show evs[w]? = some (.allocFresh c base size gen owner label kind purpose d ly shp content)
@@ -486,8 +486,8 @@ theorem keepsIn_last_iff_keeps {s : State} {pre : List Ev} {dur : Option (Nat ×
     (hown : owner = s.dom c) :
     keepsIn dur (pre ++ [e]) pre.length = true ↔ s.keeps c base size label kind exec = true := by
   have hevlen : (pre ++ [e])[pre.length]? = some e := by
-    rw [List.getElem?_append_right (by simp)]
-    simp
+    rw [List.getElem?_append_right (Nat.le_refl _)]
+    simp only [Nat.sub_self, List.getElem?_singleton, if_true]
   have hallocKey : allocKey (pre ++ [e])[pre.length]? =
       some (label, owner, (toCellKind kind exec)) := by
     rw [hevlen]
@@ -526,10 +526,10 @@ theorem keepsIn_last_iff_keeps {s : State} {pre : List Ev} {dur : Option (Nat ×
           Flows l' label ∧ o' = owner ∧ k' = (toCellKind kind exec) := by
         by_cases hl : lastKeyAt pre base pre.length = none
         · rw [hl] at h3
-          simp [keyFlowsInto] at h3
+          simp only [keyFlowsInto, reduceCtorEq] at h3
         · obtain ⟨t, ht⟩ := Option.ne_none_iff_exists.mp hl
           obtain ⟨l', o', k'⟩ := t
-          refine ⟨l', o', k', ht.symm, ?_, ?_, ?_⟩ <;> simp [keyFlowsInto, Bool.and_eq_true, decide_eq_true_eq, ← ht] at h3 ⊢ <;> tauto
+          refine ⟨l', o', k', ht.symm, ?_, ?_, ?_⟩ <;> simp only [keyFlowsInto, Bool.and_eq_true, decide_eq_true_eq, ← ht] at h3 ⊢ <;> tauto
       obtain ⟨l', o', k', hl', hfl, how2, hkind2⟩ := hlk
       have hcells : ∃ cell, s.cells base = some cell ∧ cellKey cell = (l', o', k') := by
         have h := hvis.labels base
@@ -544,7 +544,7 @@ theorem keepsIn_last_iff_keeps {s : State} {pre : List Ev} {dur : Option (Nat ×
         have hk2 : toCellKind cell.kind cell.exec = toCellKind kind exec := hcell1.2.2.trans hkind2
         obtain ⟨szc, ownc, genc, labc, kindc, purpc, stc, layc, execc⟩ := cell
         cases kindc <;> cases kind <;> cases execc <;> cases exec <;>
-          simp [toCellKind, CellKind.withExec] at hk2 ⊢
+          simp only [toCellKind, CellKind.withExec, ↓reduceCtorEq] at hk2 ⊢
       unfold State.keeps
       rw [hdur, hdur] at *
       rw [hcell, hd]
@@ -582,14 +582,14 @@ theorem keepsIn_last_iff_keeps {s : State} {pre : List Ev} {dur : Option (Nat ×
     have hlk : lastKeyAt pre base pre.length = some (cell.label, cell.owner, toCellKind cell.kind cell.exec) := by
       have h := hvis.labels base
       rw [hcell] at h
-      simpa [cellKey] using h.symm
+      simpa only [cellKey, Option.map_some] using h.symm
     rw [hlk]
     have hkind2 : toCellKind cell.kind cell.exec = toCellKind kind exec := by
       rw [hkind1]
       cases kind with
-      | data => simp [toCellKind, CellKind.withExec, hexec]
-      | key => simp [toCellKind, CellKind.withExec]
-      | nonce => simp [toCellKind, CellKind.withExec]
+      | data => simp only [toCellKind, CellKind.withExec, hexec]
+      | key => simp only [toCellKind, CellKind.withExec]
+      | nonce => simp only [toCellKind, CellKind.withExec]
     simp only [decide_true, Bool.true_and, keyFlowsInto, Prod.mk.injEq,
       decide_eq_true hfl, decide_eq_true (how2.trans hown.symm), hkind2, hn, how2, hown]
 
@@ -606,7 +606,7 @@ theorem memorySafe_snoc {dom : Ctx → Domain} {dur : Option (Nat × Nat)} {run 
       exact hk
     have h := hs k st hk2
     rwa [List.take_append_of_le_length (Nat.le_of_lt hklen)] at h
-  · have h := hs run.length r (by simp [List.getElem?_append_right])
+  · have h := hs run.length r (by rw [List.getElem?_append_right (Nat.le_refl _)]; simp only [Nat.sub_self, List.getElem?_singleton, if_true])
     rwa [List.take_append_of_le_length (le_refl _), List.take_length] at h
 
 /-- A recorded cell was created by the last allocation at its base before the current index. -/
@@ -627,7 +627,7 @@ theorem cellsAt_some_creation {evs : List Ev} {domB : Ctx → Nat} :
       unfold lastKeyAt
       rw [List.range_succ, List.reverse_append]
       simp only [List.reverse_singleton, List.find?_append, List.find?_cons]
-      by_cases h1 : allocAt b evs[τ]? = true <;> simp [h1]
+      by_cases h1 : allocAt b evs[τ]? = true <;> simp only [h1, ↓reduceIte]
     have hstep : (Execution.ofList evs domB dR).cellsAt (τ + 1) b =
         Execution.cellsStep ((Execution.ofList evs domB dR).event τ)
           ((Execution.ofList evs domB dR).cellsAt τ) b := rfl
@@ -637,7 +637,7 @@ theorem cellsAt_some_creation {evs : List Ev} {domB : Ctx → Nat} :
     by_cases halloc : allocAt b evs[τ]? = true
     · cases hev : evs[τ]? with
       | none =>
-        simp [allocAt, hev] at halloc
+        simp only [allocAt, hev, reduceCtorEq] at halloc
       | some e =>
         cases e with
         | alloc c₁ b₁ s₁ g₁ o₁ l₁ k₁ p₁ du ly shp =>
@@ -650,7 +650,7 @@ theorem cellsAt_some_creation {evs : List Ev} {domB : Ctx → Nat} :
           obtain ⟨rfl, rfl, -⟩ := h
           refine ⟨τ, c₁, o₁, l₁, k₁, p₁, du, ly, shp, by omega, ?_, Or.inl hev⟩
           rw [hlast]
-          simp [allocAt, hev, allocKey]
+          simp only [allocAt, hev, allocKey, ↓reduceIte, decide_eq_true_eq, eq_self_iff_true]
         | allocFresh c₁ b₁ s₁ g₁ o₁ l₁ k₁ p₁ du ly shp cv =>
           simp only [allocAt, hev] at halloc
           have hb1 : b₁ = b := by
@@ -661,27 +661,27 @@ theorem cellsAt_some_creation {evs : List Ev} {domB : Ctx → Nat} :
           obtain ⟨rfl, rfl, -⟩ := h
           refine ⟨τ, c₁, o₁, l₁, k₁, p₁, du, ly, shp, by omega, ?_, Or.inr ⟨cv, hev⟩⟩
           rw [hlast]
-          simp [allocAt, hev, allocKey]
-        | _ => simp [allocAt, hev] at halloc
+          simp only [allocAt, hev, allocKey, ↓reduceIte, decide_eq_true_eq, eq_self_iff_true]
+        | _ => simp only [allocAt, hev, reduceCtorEq] at halloc
     · have hτ : ∃ st', (Execution.ofList evs domB dR).cellsAt τ b = some (sz, g, st') := by
         cases hev : evs[τ]? with
         | none =>
           refine ⟨st, ?_⟩
-          simpa [Execution.cellsStep, hev] using h
+          simpa only [Execution.cellsStep, hev, Option.map_some, Option.some.injEq] using h
         | some e =>
           cases e with
           | alloc c₁ b₁ s₁ g₁ o₁ l₁ k₁ p₁ du ly shp =>
             by_cases hb1 : b = b₁
             · subst hb1
-              simp [allocAt, hev] at halloc
+              simp only [allocAt, hev, reduceCtorEq] at halloc
             · refine ⟨st, ?_⟩
-              simpa [Execution.cellsStep, hev, hb1] using h
+              simpa only [Execution.cellsStep, hev, hb1, ↓reduceIte, Option.map_some, Option.some.injEq] using h
           | allocFresh c₁ b₁ s₁ g₁ o₁ l₁ k₁ p₁ du ly shp cv =>
             by_cases hb1 : b = b₁
             · subst hb1
-              simp [allocAt, hev] at halloc
+              simp only [allocAt, hev, reduceCtorEq] at halloc
             · refine ⟨st, ?_⟩
-              simpa [Execution.cellsStep, hev, hb1] using h
+              simpa only [Execution.cellsStep, hev, hb1, ↓reduceIte, Option.map_some, Option.some.injEq] using h
           | free c₁ hh d shp =>
             by_cases hb1 : b = hh.base
             · cases hcτ : (Execution.ofList evs domB dR).cellsAt τ b with
@@ -694,7 +694,7 @@ theorem cellsAt_some_creation {evs : List Ev} {domB : Ctx → Nat} :
                 obtain ⟨rfl, rfl, -⟩ := h
                 first | exact hcτ | rfl
             · refine ⟨st, ?_⟩
-              simpa [Execution.cellsStep, hev, hb1] using h
+              simpa only [Execution.cellsStep, hev, hb1, ↓reduceIte, Option.map_some, Option.some.injEq] using h
           | quarantine c₁ hh =>
             by_cases hb1 : b = hh.base
             · cases hcτ : (Execution.ofList evs domB dR).cellsAt τ b with
@@ -707,7 +707,7 @@ theorem cellsAt_some_creation {evs : List Ev} {domB : Ctx → Nat} :
                 obtain ⟨rfl, rfl, -⟩ := h
                 first | exact hcτ | rfl
             · refine ⟨st, ?_⟩
-              simpa [Execution.cellsStep, hev, hb1] using h
+              simpa only [Execution.cellsStep, hev, hb1, ↓reduceIte, Option.map_some, Option.some.injEq] using h
           | revoke c₁ hh =>
             by_cases hb1 : b = hh.base
             · cases hcτ : (Execution.ofList evs domB dR).cellsAt τ b with
@@ -720,7 +720,7 @@ theorem cellsAt_some_creation {evs : List Ev} {domB : Ctx → Nat} :
                 obtain ⟨rfl, rfl, -⟩ := h
                 first | exact hcτ | rfl
             · refine ⟨st, ?_⟩
-              simpa [Execution.cellsStep, hev, hb1] using h
+              simpa only [Execution.cellsStep, hev, hb1, ↓reduceIte, Option.map_some, Option.some.injEq] using h
           | crash =>
             cases hcτ : (Execution.ofList evs domB dR).cellsAt τ b with
             | none =>
@@ -743,12 +743,12 @@ theorem cellsAt_some_creation {evs : List Ev} {domB : Ctx → Nat} :
               first | exact hcτ | rfl
           | _ =>
             refine ⟨st, ?_⟩
-            simpa [Execution.cellsStep, hev] using h
+            simpa only [Execution.cellsStep, hev, Option.map_some, Option.some.injEq] using h
       obtain ⟨st', hτ⟩ := hτ
       obtain ⟨a, c, o, l, k, pp, du, ly, shp, ha, hlk, hev'⟩ := ih b sz g st' hτ
       refine ⟨a, c, o, l, k, pp, du, ly, shp, by omega, ?_, hev'⟩
       rw [hlast]
-      simp [halloc, hlk]
+      simp only [halloc, hlk, allocKey, ↓reduceIte]
 
 /-- Erasures in a reading erase cells created below their index: the creation is unique by
     fresh-generation, and the erased handle's cell was created before the erasure. -/
@@ -807,7 +807,7 @@ theorem eraseCreatedBound_append {dom : Ctx → Domain} {dur : Option (Nat × Na
         cellsAt_some_creation w hh.base szc hh.gen stc hcells
       exact ⟨a1, c1, o1, l1, k1, p1, du1, ly1, shp1, szc, ha1, hev1⟩
     | _ =>
-      simp [readStep, hstw2] at hstev
+      simp only [readStep, hstw2, reduceCtorEq] at hstev
   have ha0app : ∃ (c₁ : Ctx) (o₁ l₁ p₁ du₁ shp₁ : Nat) (k₁ : CellKind) (ly₁ : Nat → Option (Nat × Nat)), (Execution.ofList (readRun (State.empty dom dur) [] run ++
         [readStep ((State.empty dom dur).after run) (readRun (State.empty dom dur) [] run) r]) domB dur).Created
       a0 hh.base szc hh.gen o₁ l₁ k₁ p₁ := by
@@ -860,7 +860,7 @@ theorem resetZeroes_iff_devCell {s : State} {pre : List Ev} {d l : Nat} (hvis : 
     cases hc : s.cells b with
     | none =>
       rw [hc] at hcr
-      simp at hcr
+      simp only [Option.map_none] at hcr
       rw [hcr] at hb
       cases hb
     | some cell =>
@@ -875,9 +875,9 @@ theorem resetZeroes_iff_devCell {s : State} {pre : List Ev} {d l : Nat} (hvis : 
     have hcr : lastCreationAt pre b pre.length = some (s.creator b cell.gen, cell.size) := by
       have h := hvis.creator b
       rw [hc] at h
-      simpa using h.symm
+      simpa only [Option.map_some] using h.symm
     rw [hcr]
-    simp [hcd, hlt]
+    simp only [hcd, hlt, Bool.and_eq_true, decide_eq_true_eq]
 
 
 /-- A device write for `l` stands pending among the first `n` events: written, not yet drained,
@@ -895,8 +895,8 @@ theorem pending_append {pre : List Ev} {e : Ev} {l : Nat} :
   have hpt : ∀ a, a < pre.length → (pre ++ [e])[a]? = pre[a]? := fun a ha => by
     rw [List.getElem?_append_left ha]
   have hevlen : (pre ++ [e])[pre.length]? = some e := by
-    rw [List.getElem?_append_right (by simp)]
-    simp
+    rw [List.getElem?_append_right (Nat.le_refl _)]
+    simp only [Nat.sub_self, List.getElem?_singleton, if_true]
   unfold PendingAt
   constructor
   · rintro ⟨w', hw', ⟨hh, ee, hev, hw2, hl⟩, hclear⟩
@@ -952,8 +952,8 @@ theorem resetsAt_append {pre : List Ev} {domB : Ctx → Nat} {dur : Option (Nat 
   have hevlen : (Execution.ofList (pre ++ [.resetDev d]) domB dur).event pre.length =
       some (.resetDev d) := by
     show (pre ++ [.resetDev d])[pre.length]? = some (.resetDev d)
-    rw [List.getElem?_append_right (by simp)]
-    simp
+    rw [List.getElem?_append_right (Nat.le_refl _)]
+    simp only [Nat.sub_self, List.getElem?_singleton, if_true]
   have hpt : ∀ a, a < pre.length → (pre ++ [.resetDev d])[a]? = pre[a]? := fun a ha => by
     rw [List.getElem?_append_left ha]
   unfold resetZeroes
@@ -972,11 +972,11 @@ theorem resetsAt_append {pre : List Ev} {domB : Ctx → Nat} {dur : Option (Nat 
         · have hea' : pre[a]? = some (.alloc c base size gen owner label kind purpose du ly shp) := by
             rw [← hpt a hau]
             exact hea
-          simp [hea']
+          simp only [hea', allocAt, allocKey, ↓reduceIte]
         · have hea' : pre[a]? = some (.allocFresh c base size gen owner label kind purpose du ly shp cv) := by
             rw [← hpt a hau]
             exact hea
-          simp [hea']
+          simp only [hea', allocAt, allocKey, ↓reduceIte]
       · intro i hi1 hi2 c' sz' g' o' l' k' p' d' y' q'
         obtain ⟨h5, h6⟩ := hno i c' sz' g' o' l' k' p' d' y' q' hi1 hi2
         refine ⟨fun hev' => h5 ?_, fun content' hev' => h6 content' ?_⟩ <;>
@@ -985,7 +985,7 @@ theorem resetsAt_append {pre : List Ev} {domB : Ctx → Nat} {dur : Option (Nat 
             exact hev'
     rw [hlast]
     rw [hd'] at hcdeq
-    simp [hcdeq, hb2]
+    simp only [hcdeq, hb2, Bool.and_eq_true, decide_eq_true_eq]
   · intro h
     obtain ⟨b, hbmem, hb⟩ := List.any_eq_true.mp h
     have hb1 : b ≤ l := by
