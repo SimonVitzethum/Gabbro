@@ -214,32 +214,32 @@ theorem domainAtDet_domainAt {x : Execution} (wf : x.WellFormed) (c i : Nat) :
         | _ => none) = some v → v.1 = k := by
     intro k v hk
     cases hev : x.event k with
-    | none => rw [hev] at hk; cases hk
+    | none => simp only [hev] at hk; cases hk
     | some e =>
       cases e with
       | switchDomain c' d shp =>
-        rw [hev] at hk
+        simp only [hev] at hk
         by_cases hc1 : (c' == c && decide (x.po k i) && decide (¬ x.CrashBetween k i)) = true
         · rw [if_pos hc1] at hk
           exact congrArg Prod.fst (Option.some.inj hk).symm
         · rw [if_neg hc1] at hk; cases hk
-      | _ => rw [hev] at hk; cases hk
+      | _ => simp only [hev] at hk; cases hk
   have hfsp : ∀ k v, (match x.event k with
         | some (.spawn c0 c' d) =>
             if c' == c && decide (Hb x k i) then some (k, d) else none
         | _ => none) = some v → v.1 = k := by
     intro k v hk
     cases hev : x.event k with
-    | none => rw [hev] at hk; cases hk
+    | none => simp only [hev] at hk; cases hk
     | some e =>
       cases e with
       | spawn c0 c' d =>
-        rw [hev] at hk
+        simp only [hev] at hk
         by_cases hc1 : (c' == c && decide (Hb x k i)) = true
         · rw [if_pos hc1] at hk
           exact congrArg Prod.fst (Option.some.inj hk).symm
         · rw [if_neg hc1] at hk; cases hk
-      | _ => rw [hev] at hk; cases hk
+      | _ => simp only [hev] at hk; cases hk
   have hmem_last : ∀ {l : List (Nat × Nat)} {a : Nat × Nat}, l.getLast? = some a → a ∈ l := by
     intro l
     induction l with
@@ -278,11 +278,11 @@ theorem domainAtDet_domainAt {x : Execution} (wf : x.WellFormed) (c i : Nat) :
     obtain ⟨j, hj, hmatch⟩ := List.mem_filterMap.mp hmem
     have hjlt : j < i := List.mem_range.mp hj
     cases hev : x.event j with
-    | none => rw [hev] at hmatch; cases hmatch
+    | none => simp only [hev] at hmatch; cases hmatch
     | some e =>
       cases e with
       | switchDomain c' d' shp =>
-        rw [hev] at hmatch
+        simp only [hev] at hmatch
         by_cases hc1 : (c' == c && decide (x.po j i) && decide (¬ x.CrashBetween j i)) = true
         · rw [if_pos hc1] at hmatch
           have hcond := hc1
@@ -304,7 +304,7 @@ theorem domainAtDet_domainAt {x : Execution} (wf : x.WellFormed) (c i : Nat) :
           have hlt : j < t := wf.hbForward j t (Hb.po hjt)
           omega
         · rw [if_neg hc1] at hmatch; cases hmatch
-      | _ => rw [hev] at hmatch; cases hmatch
+      | _ => simp only [hev] at hmatch; cases hmatch
   | none =>
     have hsws_nil : sws = [] := hnil_of_none hlast
     refine Or.inr ⟨?_, ?_⟩
@@ -336,11 +336,11 @@ theorem domainAtDet_domainAt {x : Execution} (wf : x.WellFormed) (c i : Nat) :
         obtain ⟨j, hj, hmatch⟩ := List.mem_filterMap.mp hmem
         have hjlt : j < i := List.mem_range.mp hj
         cases hev : x.event j with
-        | none => rw [hev] at hmatch; cases hmatch
+        | none => simp only [hev] at hmatch; cases hmatch
         | some e =>
           cases e with
           | spawn c0 c' d' =>
-            rw [hev] at hmatch
+            simp only [hev] at hmatch
             by_cases hc1 : (c' == c && decide (Hb x j i)) = true
             · rw [if_pos hc1] at hmatch
               have hcond := hc1
@@ -358,7 +358,7 @@ theorem domainAtDet_domainAt {x : Execution} (wf : x.WellFormed) (c i : Nat) :
               have hlt : j < t := wf.hbForward j t hjt
               omega
             · rw [if_neg hc1] at hmatch; cases hmatch
-          | _ => rw [hev] at hmatch; cases hmatch
+          | _ => simp only [hev] at hmatch; cases hmatch
       | none =>
         have hsps_nil : sps = [] := hnil_of_none hlast2
         refine Or.inr ⟨?_, ?_⟩
