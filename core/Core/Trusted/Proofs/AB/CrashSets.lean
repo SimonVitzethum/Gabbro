@@ -560,6 +560,9 @@ theorem updates_AB {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (h
       unfold Execution.Updates Execution.WritesAt
       refine Or.inl (Or.inr ?_)
       exact Or.inl ⟨l', w, h, e, ev_of_run hr, rfl, hev, hwr, hloc, hltw, (fun w' h' e' hw1 hw2 hev' hw'w hloc' => hlatest w' h' e' hw1 hw2 hev' hloc' hw'w), hdrain, hcrash, hreset⟩
+    | undWrite l' v =>
+      unfold Execution.Updates Execution.WritesAt
+      exact Or.inl (Or.inr (Or.inr ⟨l', v, ev_of_run hr, hw⟩))
     | _ => exact hw.elim
   · cases r with
     | alloc c base size lb kd p du ly ex shp =>
@@ -606,6 +609,8 @@ theorem updates_AB {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (h
       have hl : l' = l := hs
       subst hl
       exact Or.inr (Or.inr (Or.inr (Or.inr ⟨v, ev_of_run hr⟩)))
+    | undWrite l' v =>
+      exact Or.inl (Or.inr (Or.inr ⟨l', v, ev_of_run hr, hs⟩))
     | _ => exact hs.elim
 
 end Gabbro.Core.AB
