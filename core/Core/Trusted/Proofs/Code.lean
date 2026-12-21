@@ -165,8 +165,6 @@ theorem CStep.physObsCF_erfuellbar (code : Code) (decl : Decl) :
     ((codeInit code (fun _ => 0)).ctl 0).pc, 0, rfl, rfl, Nat.two_pow_pos 64, ?_⟩
   exact CStep.physObsCF rfl rfl (Nat.two_pow_pos 64)
 
-/-- The host aliasing step's outside gate is inhabited: hardware without row 25, two distinct
-    addresses and a positive extent inside the word. -/
 /-- The outside-step form of the register read is inhabited: hardware without row 24 and
     any value below the word bound (the started premise is gone; the read needs no start). -/
 theorem outsideStep_undRegRead_erfuellbar (decl : Decl) :
@@ -183,6 +181,8 @@ theorem outsideStep_physObsCF_erfuellbar (decl : Decl) :
   refine ⟨{ hwZero with noPhysicalObservation := false }, State.empty (fun _ => 0) none, 0, 0, 0,
     rfl, by omega⟩
 
+/-- The host aliasing step's outside gate is inhabited: hardware without row 25, two distinct
+    addresses and a positive extent inside the word. -/
 theorem outsideStep_aliasPage_erfuellbar (decl : Decl) :
     ∃ (hw : Hw) (s : State) (virt phys size : Nat),
       OutsideStep decl hw hw.confined hw.faults hw.crashes s (.aliasPage virt phys size) := by
