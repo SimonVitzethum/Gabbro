@@ -393,7 +393,7 @@ theorem typedWitnessProtect_read :
         (protectReadEv.kind.writes = true → kind ≠ .code) :=
   ⟨(fun h1 => by cases h1), Nat.one_le_pow 64 2 (by omega),
     Or.inl ⟨0, 1, 0, 0, .data, 0, ⟨1, 0, (fun _ => some (0, 1)), 0, rfl⟩, Nat.le_refl _,
-      Nat.zero_lt_one, by omega, Nat.one_le_pow 64 2 (by omega), fun h1 => by cases h1⟩)⟩
+      Nat.zero_lt_one, by omega, Nat.one_le_pow 64 2 (by omega), fun h1 => by cases h1⟩⟩
 
 /-- After the protect, the write access on the witness does not satisfy the access
     component of `SpatialAccess`. -/
