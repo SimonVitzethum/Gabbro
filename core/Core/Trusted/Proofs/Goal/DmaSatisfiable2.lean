@@ -65,8 +65,12 @@ theorem raceFree_drain2_refutable :
   have hnoreset : ∀ k, 1 < k → k < 2 → ∀ d, dmaRaceEx.event k ≠ some (.resetDev d) := by
     intro k hk1 hk2 d hkEv
     exact absurd hk2 (by omega)
+  have hnodrainTo : ∀ k, 1 < k → k < 2 → ∀ h' e' v, dmaRaceEx.event k ≠ some (.drainDevTo h' e' v) ∨
+      e'.loc ≠ 0 := by
+    intro k hk1 hk2 h' e' v'
+    exact absurd hk2 (by omega)
   have h2 := h 2 0 0 1 ⟨1, 0, true⟩ _ ⟨0, 0, true⟩ _ none 0 rfl rfl rfl Nat.one_ne_zero
-    ⟨rfl, rfl, rfl, by omega, hlatest, hnodrain, hnocrash, hnoreset⟩
+    ⟨rfl, rfl, rfl, by omega, hlatest, hnodrain, hnocrash, hnoreset, hnodrainTo⟩
   rcases h2 with h2 | h2
   · obtain ⟨h1, -⟩ := dmaRaceEx_hb h2
     cases h1
@@ -135,7 +139,7 @@ theorem dmaLiveNoFreeEx_hb {a b : Nat} (h : Hb dmaLiveNoFreeEx a b) :
       ⟨_, _, _, hi, hj, _⟩ | ⟨_, ⟨_, _, _, _, _, hj, hi, _⟩ | ⟨_, _, _, _, _, hi, hj⟩⟩ |
       ⟨_, _, _, _, _, _, _, hi, hj, _, _, _, _, _, _⟩ | ⟨_, _, _, _, _, hi, hj, _, _, _, _, _, _⟩ |
       ⟨_, _, _, _, _, _, _, _, hi, hj, _, _, _, _, _, _⟩ | ⟨_, _, _, _, _, _, _, hi, hj, _, _, _, _, _, _⟩ |
-      ⟨_, _, _, hp, hj⟩
+      ⟨_, _, _, hp, hj⟩ | ⟨hh, ee, vv, _, hdrainEq, _⟩
     · rcases dmaLiveNoFreeEx_cases hi with ⟨rfl, -⟩ | ⟨rfl, -⟩ | ⟨rfl, -⟩ <;>
         rcases dmaLiveNoFreeEx_cases hj with ⟨rfl, -⟩ | ⟨rfl, -⟩ | ⟨rfl, -⟩ <;>
         cases hi <;> cases hj <;> omega
@@ -167,6 +171,7 @@ theorem dmaLiveNoFreeEx_hb {a b : Nat} (h : Hb dmaLiveNoFreeEx a b) :
     · rcases dmaLiveNoFreeEx_cases hp.1 with ⟨rfl, -⟩ | ⟨rfl, -⟩ | ⟨rfl, -⟩ <;>
         rcases dmaLiveNoFreeEx_cases hj with ⟨rfl, -⟩ | ⟨rfl, -⟩ | ⟨rfl, -⟩ <;>
         cases hp.1 <;> cases hj <;> omega
+    · rcases dmaLiveNoFreeEx_cases hdrainEq with ⟨rfl, -⟩ | ⟨rfl, -⟩ | ⟨rfl, -⟩ <;> cases hdrainEq
   | trans _ _ ih1 ih2 =>
     rcases ih1 with ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ <;>
       rcases ih2 with ⟨h3, h4⟩ | ⟨h3, h4⟩ | ⟨h3, h4⟩ <;> omega
@@ -343,7 +348,7 @@ theorem dmaDrainReLossEx_hb {a b : Nat} (h : Hb dmaDrainReLossEx a b) :
       ⟨_, _, _, hi, hj, _⟩ | ⟨_, ⟨_, _, _, _, _, hj, hi, _⟩ | ⟨_, _, _, _, _, hi, hj⟩⟩ |
       ⟨_, _, _, _, _, _, _, hi, hj, _, _, _, _, _, _⟩ | ⟨_, _, _, _, _, hi, hj, _, _, _, _, _, _⟩ |
       ⟨_, _, _, _, _, _, _, _, hi, hj, _, _, _, _, _, _⟩ | ⟨_, _, _, _, _, _, _, hi, hj, _, _, _, _, _, _⟩ |
-      ⟨_, _, _, hp, hj⟩
+      ⟨_, _, _, hp, hj⟩ | ⟨hh, ee, vv, _, hdrainEq, _⟩
     · rcases dmaDrainReLossEx_cases hi with ⟨rfl, -⟩ | ⟨rfl, -⟩ | ⟨rfl, -⟩ | ⟨rfl, -⟩ | ⟨rfl, -⟩ |
         ⟨rfl, -⟩ <;>
         rcases dmaDrainReLossEx_cases hj with ⟨rfl, -⟩ | ⟨rfl, -⟩ | ⟨rfl, -⟩ | ⟨rfl, -⟩ | ⟨rfl, -⟩ |
@@ -395,6 +400,7 @@ theorem dmaDrainReLossEx_hb {a b : Nat} (h : Hb dmaDrainReLossEx a b) :
         rcases dmaDrainReLossEx_cases hj with ⟨rfl, -⟩ | ⟨rfl, -⟩ | ⟨rfl, -⟩ | ⟨rfl, -⟩ | ⟨rfl, -⟩ |
           ⟨rfl, -⟩ <;>
         cases hp.1 <;> cases hj <;> omega
+    · rcases dmaDrainReLossEx_cases hdrainEq with ⟨rfl, -⟩ | ⟨rfl, -⟩ | ⟨rfl, -⟩ | ⟨rfl, -⟩ | ⟨rfl, -⟩ | ⟨rfl, -⟩ <;> cases hdrainEq
   | trans _ _ ih1 ih2 =>
     rcases ih1 with ⟨h1, h2⟩ | ⟨h1, h2⟩ <;>
       rcases ih2 with ⟨h3, h4⟩ | ⟨h3, h4⟩ <;> omega
