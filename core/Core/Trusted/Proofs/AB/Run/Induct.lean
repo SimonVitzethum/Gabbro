@@ -132,15 +132,15 @@ theorem sim_run {decl : Decl} {code : Code} {hw : Hw} {dom : Ctx → Domain} {ru
         | recv c'' m =>
           by_cases hcc : c'' = c
           · subst hcc
-            exact simInv_answer hτs he (congrFun (hnd.2 (fun h => nomatch h)) _) rfl hinv
-          · refine simInv_other (fun e' he' => ?_) (congrFun (hnd.2 (fun h => nomatch h)) c) rfl hinv
+            exact simInv_answer hτs he (congrFun (hnd.2 ⟨fun h => nomatch h, fun h => nomatch h⟩) _) rfl hinv
+          · refine simInv_other (fun e' he' => ?_) (congrFun (hnd.2 ⟨fun h => nomatch h, fun h => nomatch h⟩) c) rfl hinv
             rw [he] at he'
             rw [← Option.some.inj he']
             exact not_mine hcc rfl
         | access o cap ev a dur =>
           obtain ⟨hout, _, _, hctxo, _⟩ := ho
           have hoc : o ≠ c := fun h => by rw [h, hc] at hout; cases hout
-          refine simInv_other (fun e' he' => ?_) (congrFun (hnd.2 (fun h => nomatch h)) c) rfl hinv
+          refine simInv_other (fun e' he' => ?_) (congrFun (hnd.2 ⟨fun h => nomatch h, fun h => nomatch h⟩) c) rfl hinv
           rw [he] at he'
           rw [← Option.some.inj he']
           refine not_mine ?_ rfl
@@ -150,28 +150,28 @@ theorem sim_run {decl : Decl} {code : Code} {hw : Hw} {dom : Ctx → Domain} {ru
         | alloc o base size label kind purpose dur layout exec shp =>
           have hout := ho.1
           have hoc : o ≠ c := fun h => by rw [h, hc] at hout; cases hout
-          refine simInv_other (fun e' he' => ?_) (congrFun (hnd.2 (fun h => nomatch h)) c) rfl hinv
+          refine simInv_other (fun e' he' => ?_) (congrFun (hnd.2 ⟨fun h => nomatch h, fun h => nomatch h⟩) c) rfl hinv
           rw [he] at he'
           rw [← Option.some.inj he']
           exact not_mine hoc rfl
         | allocFresh o base size label kind purpose dur layout exec shp content =>
           have hout := ho.1
           have hoc : o ≠ c := fun h => by rw [h, hc] at hout; cases hout
-          refine simInv_other (fun e' he' => ?_) rfl rfl hinv
+          refine simInv_other (fun e' he' => ?_) (congrFun (hnd.2 ⟨fun h => nomatch h, fun h => nomatch h⟩) c) rfl hinv
           rw [he] at he'
           rw [← Option.some.inj he']
           exact not_mine hoc rfl
         | grant o d cap a =>
           have hout := ho.1
           have hoc : o ≠ c := fun h => by rw [h, hc] at hout; cases hout
-          refine simInv_other (fun e' he' => ?_) (congrFun (hnd.2 (fun h => nomatch h)) c) rfl hinv
+          refine simInv_other (fun e' he' => ?_) (congrFun (hnd.2 ⟨fun h => nomatch h, fun h => nomatch h⟩) c) rfl hinv
           rw [he] at he'
           rw [← Option.some.inj he']
           exact not_mine hoc rfl
         | share o d cap =>
           have hout := ho.1
           have hoc : o ≠ c := fun h => by rw [h, hc] at hout; cases hout
-          refine simInv_other (fun e' he' => ?_) (congrFun (hnd.2 (fun h => nomatch h)) c) rfl hinv
+          refine simInv_other (fun e' he' => ?_) (congrFun (hnd.2 ⟨fun h => nomatch h, fun h => nomatch h⟩) c) rfl hinv
           rw [he] at he'
           rw [← Option.some.inj he']
           exact not_mine hoc rfl
@@ -180,12 +180,12 @@ theorem sim_run {decl : Decl} {code : Code} {hw : Hw} {dom : Ctx → Domain} {ru
             ctl' (hnd.1 rfl)
           exact simInv_crash (u := u) hR.wf.domain hτs he hr hrel rfl hinv
         | fault l v =>
-          refine simInv_other (fun e' he' => ?_) (congrFun (hnd.2 (fun h => nomatch h)) c) rfl hinv
+          refine simInv_other (fun e' he' => ?_) (congrFun (hnd.2 ⟨fun h => nomatch h, fun h => nomatch h⟩) c) rfl hinv
           rw [he] at he'
           rw [← Option.some.inj he']
           exact not_mine_hw rfl rfl
         | writeBack l =>
-          refine simInv_other (fun e' he' => ?_) (congrFun (hnd.2 (fun h => nomatch h)) c) rfl hinv
+          refine simInv_other (fun e' he' => ?_) (congrFun (hnd.2 ⟨fun h => nomatch h, fun h => nomatch h⟩) c) rfl hinv
           rw [he] at he'
           rw [← Option.some.inj he']
           exact not_mine_hw rfl rfl
@@ -203,12 +203,12 @@ theorem sim_run {decl : Decl} {code : Code} {hw : Hw} {dom : Ctx → Domain} {ru
             · exact Or.inl ⟨t, Upto.other hup hev, hown, Or.inr (Or.inr (upd_self _ _ _))⟩
             · exact Or.inr ⟨upd_self _ _ _, τs, t, dm, by omega, hup,
                 { hS with rest := Stopped.other hS.rest hev }⟩
-          · refine simInv_other (u := u) hev (congrFun (hnd.2 (fun h => nomatch h)) c) ?_ hinv
+          · refine simInv_other (u := u) hev (congrFun (hnd.2 ⟨fun h => nomatch h, fun h => nomatch h⟩) c) ?_ hinv
             exact upd_other _ _ (fun h => hc' h.symm)
         | devWrite o via ev =>
           obtain ⟨hout, _, _, _, hctxo, _⟩ := ho
           have hoc : o ≠ c := fun h => by rw [h, hc] at hout; cases hout
-          refine simInv_other (fun e' he' => ?_) (congrFun (hnd.2 (fun h => nomatch h)) c) rfl hinv
+          refine simInv_other (fun e' he' => ?_) (congrFun (hnd.2 ⟨fun h => nomatch h, fun h => nomatch h⟩) c) rfl hinv
           rw [he] at he'
           rw [← Option.some.inj he']
           refine not_mine ?_ rfl
@@ -216,14 +216,14 @@ theorem sim_run {decl : Decl} {code : Code} {hw : Hw} {dom : Ctx → Domain} {ru
           rw [hctxo]
           exact hoc
         | drainDev l =>
-          refine simInv_other (fun e' he' => ?_) (congrFun (hnd.2 (fun h => nomatch h)) c) rfl hinv
+          refine simInv_other (fun e' he' => ?_) (congrFun (hnd.2 ⟨fun h => nomatch h, fun h => nomatch h⟩) c) rfl hinv
           rw [he] at he'
           rw [← Option.some.inj he']
           exact not_mine_hw rfl rfl
         | flushDev o loc gen =>
           have hout : decl.outside o = true := ho
           have hoc : o ≠ c := fun h => by rw [h, hc] at hout; cases hout
-          refine simInv_other (fun e' he' => ?_) (congrFun (hnd.2 (fun h => nomatch h)) c) rfl hinv
+          refine simInv_other (fun e' he' => ?_) (congrFun (hnd.2 ⟨fun h => nomatch h, fun h => nomatch h⟩) c) rfl hinv
           rw [he] at he'
           rw [← Option.some.inj he']
           exact not_mine hoc rfl
@@ -237,14 +237,26 @@ theorem sim_run {decl : Decl} {code : Code} {hw : Hw} {dom : Ctx → Domain} {ru
             rw [← Option.some.inj he']
             exact not_mine hd rfl
         | undRead l =>
-          refine simInv_other (u := u) (fun e' he' => ?_) (congrFun (hnd.2 (fun h => nomatch h)) c) rfl hinv
+          refine simInv_other (u := u) (fun e' he' => ?_) (congrFun (hnd.2 ⟨fun h => nomatch h, fun h => nomatch h⟩) c) rfl hinv
           rw [he] at he'
           rw [← Option.some.inj he']
           exact not_mine_hw rfl rfl
         | undWrite l v =>
+          refine simInv_other (u := u) (fun e' he' => ?_) (congrFun (hnd.2 ⟨fun h => nomatch h, fun h => nomatch h⟩) c) rfl hinv
+          rw [he] at he'
+          rw [← Option.some.inj he']
+          exact not_mine_hw rfl rfl
         | undReg o pc r v cap npc => exact (ho : False).elim
         | copyOut l =>
+          refine simInv_other (u := u) (fun e' he' => ?_) (congrFun (hnd.2 ⟨fun h => nomatch h, fun h => nomatch h⟩) c) rfl hinv
+          rw [he] at he'
+          rw [← Option.some.inj he']
+          exact not_mine_hw rfl rfl
         | physObs l =>
+          refine simInv_other (u := u) (fun e' he' => ?_) (congrFun (hnd.2 ⟨fun h => nomatch h, fun h => nomatch h⟩) c) rfl hinv
+          rw [he] at he'
+          rw [← Option.some.inj he']
+          exact not_mine_hw rfl rfl
         | _ => exact (ho : False).elim
     | @spec c' pc n w ds sc _ hout hst' hend' hfc hbound htr =>
       obtain ⟨hτl, hrun, hdrop'⟩ := drop_cons (hdrop : run.drop τ = .spec c' pc n _ w sc ds :: emitted CEv.emit es)
