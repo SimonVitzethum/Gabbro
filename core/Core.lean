@@ -177,7 +177,6 @@ public import Core.Trusted.Proofs.AB.CrashSets
 public import Core.Trusted.Proofs.AB.CrashSetsA
 public import Core.Trusted.Proofs.AB.CrashSetsB
 public import Core.Trusted.Proofs.AB.CrashSetsC
-public import Core.Trusted.Proofs.AB.Agree.StepHb
 public import Core.Trusted.Proofs.AB.Agree.Step.StepHb
 public import Core.Trusted.Proofs.AB.Agree.Step.StepHbA
 public import Core.Trusted.Proofs.AB.Agree.Step.StepHbB
