@@ -367,11 +367,12 @@ theorem not_mem_restore_of_cryptoHygienic {init : State} {run : Run}
 
 /-- The explicit forms follow from the guarantees of a run from the start. -/
 theorem extra_of_guarantees {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
-    (h : RunGuarantees decl (State.empty dom) run hw) : RunGuaranteesExtra (State.empty dom) run :=
+    (h : RunGuarantees decl (State.empty dom) run hw) (hcoh : hw.dmaCoherent = true) :
+    RunGuaranteesExtra (State.empty dom) run :=
   ⟨disjointRun_of_memorySafe h.memorySafe (not_mem_restore_of_cryptoHygienic h.cryptoHygienic),
     lockExclusive_of_discipline h.lockDiscipline (not_mem_restore_of_cryptoHygienic h.cryptoHygienic),
     typedRun_of_memorySafe h.memorySafe (not_mem_restore_of_cryptoHygienic h.cryptoHygienic), askOnce_of_provenance h.askProvenance,
     spawnOnce_of_confinement h.confinement, stores_of_noDownFlow h.noDownFlow,
-    shares_of_confinement h.confinement, reads_of_faithful h.faithful⟩
+    shares_of_confinement h.confinement, reads_of_faithful (h.faithful hcoh)⟩
 
 end Gabbro.Core.Ref

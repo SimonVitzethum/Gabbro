@@ -102,7 +102,7 @@ theorem sim_run {decl : Decl} {code : Code} {hw : Hw} {dom : Ctx → Domain} {ru
           · have hrc : r.ctx = c' := (exec_ctx hx).1
             have hm0 : ∀ e', (readX dom dR run).event τ = some e' → ¬ Mine c₁ e' := fun e' he' => by
               rw [readX_at hτl0 hrun] at he'
-              have hf := allSteps_at hR.guar.faithful hτl0
+              have hf := allSteps_at (hR.guar.faithful hR.coh) hτl0
               rw [hrun] at hf
               rw [← Option.some.inj he']
               exact not_mine (by rw [readStep_ctx hf, hrc]; exact Ne.symm hcc) (readStep_noCrash (exec_progStep hx))
@@ -126,7 +126,7 @@ theorem sim_run {decl : Decl} {code : Code} {hw : Hw} {dom : Ctx → Domain} {ru
               (apply_ended_ne _ _ _ (by rw [hrc]; exact fun h => hcc h.symm) (exec_not_crash hx) (exec_not_crashWarm hx) (fun c₀ shp h => hp ⟨c₀, shp, h⟩)
                 (exec_ne_restore hx)) (hinv c₁ hc₁)
         · intro c₁ hout1
-          have hf := allSteps_at hR.guar.faithful hτl0
+          have hf := allSteps_at (hR.guar.faithful hR.coh) hτl0
           rw [hrun] at hf
           exact fold_act_some (by assumption) hout1 (readX_at hτl0 hrun) (tick_at hτl1 hrun1)
             (touch_at hτl hrun2) (by rw [readStep_ctx hf]; exact (exec_ctx hx).1) (hinvF c₁ hout1)
