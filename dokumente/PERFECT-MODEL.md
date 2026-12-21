@@ -439,8 +439,8 @@ accepted text, zeroes a fresh allocation's words in memory and durable contents;
 `allocFresh` step creates the cell with the earlier owner's free contents labelled top where read
 unwritten (never for a keeping allocation, which recreates the durable cell with its kept
 contents either way). On S row 31 is the host duty `Os.zeroesMaps` (the host zeroes a fresh range
-only under that field), and `SHw.memPartitioned` likewise has no S step (as `imageIntact`, it
-names a deployment duty). Rows 4 (`bounded`), 9 (`multiCopyAtomic`) and 14 (`timingFlush`) have no S
+only under that field), and `SHw.memPartitioned` and `SHw.corePartitioned` likewise have no S step (as `imageIntact`, they
+name deployment duties). Rows 4 (`bounded`), 9 (`multiCopyAtomic`) and 14 (`timingFlush`) have no S
 counterpart in `hwOkS`: row 9 always holds on x86 TSO; rows 4 and 14 hold only on A/B, because S has
 no duration or flush step for them to bind (like rows 13/21). On S, row 5's store-bypass half binds
 `SHw.storeBypass = false` — the deployment duty is `SSBD` on, not `DOITM` timing (`doit` keeps its
@@ -776,14 +776,18 @@ refuter text reaches a crash restart and the entry-register reading is reached o
 coherent or flushed by platform fiat: without the `dmaCoherent` row a device write enters a posted-write queue
 at its word, and a drain makes a queued value the word's contents for every context — `drainDev` lands the
 newest queued write at the word and drops every queued write there, `drainDevTo` lands the one queued write
-it names (its value, or without the `persistAtomic8` row a torn value between the word and it) and likewise
-drops every queued write at that word, posted writes of different devices landing in any order. Before its
+it names (its value, or without the `persistAtomic8` row a torn value between the word and it) and drops
+only that entry, so queued writes of different devices land in any order afterwards. Before its
 drain a queued value is seen only by an outside read of the word without the row, which may return the word,
 its durable contents or a queued device write at the word; with the row an outside read returns the word. A
 stale value read after the drain, or a dirty cache line overwriting a neighbour word after it, is not
 modelled. Row 13 is therefore coherence *and* visibility after completion: coherent at once, and visible to all
-once completed. In B every drain names its pending write (the `Temporal` existence clauses for both drains,
-over the segment since that write with no drain of its word, crash or reset between), a queued write
+once completed. The reading of a code run is faithful only under the `dmaCoherent` row: without it an
+outside read may return a queued device write the reading's reads-from cannot name, so `Faithful` of the
+reading carries the row as a premise; row 13 is forced for every accepted text with a device or an outside
+party, so no goal leg changes. In B every drain names its pending write (the `Temporal` existence clauses
+for both drains, over the segment since that write with no drain ending it — for `drainDevTo` no landed
+drain naming that entry — crash or reset between), a queued write
 synchronises with the drain that lands it, and a landed drain at a word is an interval end for `FreshIn` at
 that word exactly like a coalescing drain; on A an access and a landed drain of another context's queued
 write at its word, and a landed drain and an erasure covering its word, are races (`StepRace`). A device may still write through a stale cached translation of its own after the program ends
@@ -1211,9 +1215,9 @@ ratchet:
    fixed before more is built on it.
 9. Trusted size: tier 1 is exactly the modules under `core/Core/Trusted/` outside `Proofs/`, minus tier 3
    (the module list `trustedBaseModules` in `Core/Waechter/Package.lean`); the guard
-   counts the lines of those files in the build log and fails above `trustedBaseLimit` (14928; today
-   14928 weighted lines); tier 3
-   (`trustedHardwareModules`) is counted separately against `trustedHardwareLimit` (6862; today 6862). The
+   counts the lines of those files in the build log and fails above `trustedBaseLimit` (15134; today
+   15134 weighted lines); tier 3
+   (`trustedHardwareModules`) is counted separately against `trustedHardwareLimit` (6874; today 6874). The
    limits only fall; a limit rises only to the measured value when a verified finding requires trusted text
    that comment-only cuts cannot fit. For the
    closure audit theorems are leaves (`Core/Waechter/Dependencies.lean`), but their lines in a listed file
@@ -1285,8 +1289,8 @@ Trusted, in two tiers that a guard counts (§6.9); the meaning of the forms is n
 
 | Tier | What one trusts it for | Text | Size |
 |---|---|---|---|
-| 1 | every guarantee: safety, information flow, erasure, time isolation, leaks, confinement, bounds, budgets, and what a core text means | the Lean kernel; the two base machines A and B, the shared event type `Event` and the instruction set `Instr`, `Goal` (§7.1), the declaration reader `Decl` and the compositional elaboration of the forms (§8.7) — tier 1 = the modules under `core/Core/Trusted/` outside `Proofs/`, exactly the import closure of the goal minus tier 3 (the module lists `trustedBaseModules` and `trustedHardwareModules` in `core/Core/Waechter/Package.lean`); modules a later step brings into the goal wait in `core/Core/Staged/` and are trusted only once moved (the guard refuses a module under `core/Core/Trusted/` outside `Proofs/` that stands in neither or both lists, a counted module the goal does not import, and a tier-1 import of a staged module) | at most 14928 lines without proofs (guard `trustedBaseLimit`, falling to it; today 14928, with no proof in tier 1), the elaboration a named part of it |
-| 3 | that the hardware behaves as described | the HARDWARE rows (§2.4; the OS row with them is a premise of progress only, other environment rows of nothing): `Platform/Hardware`, the device rows and machine S of x86-64 (`Platform/S`); no CPU is verified, so these stay assumptions: for the device rows the assumption is the named one at each declaration — the real device behaves like the program of its declared device class, the catalogue program defining the class protocol (a kind named for a vendor part stands for its customary class; no vendor silicon behaviour is claimed) | counted separately (guard `trustedHardwareLimit`, today 6862) |
+| 1 | every guarantee: safety, information flow, erasure, time isolation, leaks, confinement, bounds, budgets, and what a core text means | the Lean kernel; the two base machines A and B, the shared event type `Event` and the instruction set `Instr`, `Goal` (§7.1), the declaration reader `Decl` and the compositional elaboration of the forms (§8.7) — tier 1 = the modules under `core/Core/Trusted/` outside `Proofs/`, exactly the import closure of the goal minus tier 3 (the module lists `trustedBaseModules` and `trustedHardwareModules` in `core/Core/Waechter/Package.lean`); modules a later step brings into the goal wait in `core/Core/Staged/` and are trusted only once moved (the guard refuses a module under `core/Core/Trusted/` outside `Proofs/` that stands in neither or both lists, a counted module the goal does not import, and a tier-1 import of a staged module) | at most 15134 lines without proofs (guard `trustedBaseLimit`, falling to it; today 15134, with no proof in tier 1), the elaboration a named part of it |
+| 3 | that the hardware behaves as described | the HARDWARE rows (§2.4; the OS row with them is a premise of progress only, other environment rows of nothing): `Platform/Hardware`, the device rows and machine S of x86-64 (`Platform/S`); no CPU is verified, so these stay assumptions: for the device rows the assumption is the named one at each declaration — the real device behaves like the program of its declared device class, the catalogue program defining the class protocol (a kind named for a vendor part stands for its customary class; no vendor silicon behaviour is claimed) | counted separately (guard `trustedHardwareLimit`, today 6874) |
 
 Not trusted in any tier: the parser of the full syntax into the forms, the checker, the decision procedures, the instruction
 machine, the compiler and every proof, since each is proved against the texts above. Until B6/C9 the bytes. The promise of §1 covers every effect the pinned semantics records (internal state
@@ -1564,8 +1568,9 @@ nothing and projects nothing.
    free. In B the choices the code leaves open are read off the graph (a load returns the value of the
    write it reads from, coherently; a picked handle is one the context holds), so B admits weak behaviours
    A does not have. A clause is evaluated by the base in the state at the `clause` instruction, so the
-   report duty is a static property of the elaborated code; `Faithful` holds of every code run of A by
-   construction (`cstep_faithful`).
+   report duty is a static property of the elaborated code; `Faithful` holds of every code run of A under the
+   `dmaCoherent` row by construction (`cstep_faithful` needs the row, which every accepted text with a
+   device or an outside party selects, so the goal leg is unchanged).
 4. **The outside may do anything.** In both machines answers arrive at any point with any payload,
    outside parties write any word of any cell they hold, and a crash comes at any point. A guarantee never
    rests on the behaviour of the outside. The value written and the address reached are free; an access's
