@@ -152,22 +152,6 @@ theorem agree_typed {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
       cases hstep
       exact False.elim hms
     | _ => cases hstep
-  · obtain ⟨hk, hstep⟩ := reading_at he
-    have hms := allSteps_at h hk
-    generalize run[i] = r at hstep hms
-    cases r with
-    | copyOut l' =>
-      cases hstep
-      exact False.elim hms
-    | _ => cases hstep
-  · obtain ⟨hk, hstep⟩ := reading_at he
-    have hms := allSteps_at h hk
-    generalize run[i] = r at hstep hms
-    cases r with
-    | physObs l' =>
-      cases hstep
-      exact False.elim hms
-    | _ => cases hstep
   · intro i c r v he
     obtain ⟨hk, hstep⟩ := reading_at he
     have hms := allSteps_at h hk
@@ -201,6 +185,22 @@ theorem agree_typed {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
     generalize run[j] = r at hstep hms
     cases r with
     | aliasPage virt' phys' size' =>
+      cases hstep
+      exact False.elim hms
+    | _ => cases hstep
+  · obtain ⟨hk, hstep⟩ := reading_at he
+    have hms := allSteps_at h hk
+    generalize run[i] = r at hstep hms
+    cases r with
+    | copyOut l' =>
+      cases hstep
+      exact False.elim hms
+    | _ => cases hstep
+  · obtain ⟨hk, hstep⟩ := reading_at he
+    have hms := allSteps_at h hk
+    generalize run[i] = r at hstep hms
+    cases r with
+    | physObs l' =>
       cases hstep
       exact False.elim hms
     | _ => cases hstep
