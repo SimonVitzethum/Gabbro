@@ -58,8 +58,8 @@ theorem apply_canon_a2b_timing1 {s s' : State} (h : coreEquivState s s') {t : St
             | rfl
             | (exact True.intro)
             | exact List.Perm.refl _
-            | exact haliases | exact List.Perm.cons _ haliases
             | assumption
+            | exact haliases | exact List.Perm.cons _ haliases
             | exact List.Perm.cons _ (List.Perm.cons _ hcapCtxs)
                   | (apply List.Perm.append <;> first
                 | rfl
@@ -196,8 +196,8 @@ theorem apply_canon_a2b_rest_second {s s' : State} (h : coreEquivState s s') {t 
             | (simp only [hfreshFree]; done)
             | (exact True.intro)
             | exact List.Perm.refl _
-            | exact haliases | exact List.Perm.cons _ haliases
             | assumption
+            | exact haliases | exact List.Perm.cons _ haliases
             | exact List.Perm.cons _ (List.Perm.cons _ hcapCtxs)
                   | (apply List.Perm.append <;> first
                 | rfl
