@@ -276,6 +276,9 @@ theorem everyEventOccurs : EveryEventOccurs := by
   | allocFresh _ _ _ _ _ _ _ _ _ _ _ _ => exact ⟨xFresh, 0, _, _, _, xFresh_consistent, 0, _, rfl, rfl⟩
   | crashWarm => exact ⟨xCrashW, 0, _, _, _, xCrashW_consistent, 0, _, rfl, rfl⟩
   | physObs _ _ => exact ⟨xPhysO, 0, _, _, _, xPhysO_consistent, 0, _, rfl, rfl⟩
+  | undRegRead _ _ _ => exact ⟨xUndRR, 0, _, _, _, xUndRR_consistent, 0, _, rfl, rfl⟩
+  | aliasPage _ _ _ => exact ⟨xAliasP, 0, _, _, _, xAliasP_consistent, 0, _, rfl, rfl⟩
+  | physObsCF _ _ _ => exact ⟨xPhysCF, 0, _, _, _, xPhysCF_consistent, 0, _, rfl, rfl⟩
   | restore => exact (hre rfl).elim
 
 /-- Well-formedness with a crash is satisfiable: the occurrence witness is well formed and its first event is a crash. -/
