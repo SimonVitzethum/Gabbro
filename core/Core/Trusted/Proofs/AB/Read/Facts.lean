@@ -93,6 +93,7 @@ def ProgStep (s : State) : Step → Prop
   | .access _ _ ev _ _ => ev.kind = .read → ev.value = s.word ev.loc
   | .recv .. => False
   | .crash => False
+  | .crashWarm => False
   | .lockAcquire c l _ => s.ticket c l = some (s.serving l)
   | .lockWait c l => s.ticket c l = none
   | .noise .. => False
