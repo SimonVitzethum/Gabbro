@@ -60,7 +60,7 @@ theorem lastKeyAt_succ {evs : List Ev} {b τ : Nat} :
   unfold lastKeyAt
   rw [List.range_succ, List.reverse_append]
   simp only [List.reverse_singleton, List.find?_append, List.find?_cons]
-  by_cases h1 : allocAt b evs[τ]? = true <;> simp only [h1, ↓reduceIte]
+  by_cases h1 : allocAt b evs[τ]? = true <;> simp only [h1, ↓reduceIte] <;> rfl
 
 /-- `lastKeyAt` only reads the events below its index. -/
 theorem lastKeyAt_congr {evs pre : List Ev} {b : Nat} :
@@ -320,7 +320,7 @@ theorem freshIn_append {evs : List Ev} {domB : Ctx → Nat} {e : Ev} {l : Loc}
     rcases Nat.lt_succ_iff_lt_or_eq.mp hu with hlt | rfl
     · left
       have hF' : (Execution.ofList evs domB dR).FreshAt u l :=
-        (freshAt_congr hpt le_rfl hle2 hlt).mp hF
+        (freshAt_congr hpt (by simp only [List.length_append, List.length_singleton]; omega) hle2 hlt).mp hF
       refine ⟨⟨u, hF', hlt, ?_, ?_⟩, ?_, ?_, ?_, ?_, ?_⟩
       · intro k hk1 hk2
         refine ⟨fun hc => ?_, fun hw => ?_⟩
@@ -396,7 +396,7 @@ theorem freshIn_append {evs : List Ev} {domB : Ctx → Nat} {e : Ev} {l : Loc}
       exact ⟨c, base, size, gen, owner, label, kind, purpose, d, ly, shp, content, rfl, hb1, hb2, hnk⟩
   · rintro (⟨⟨u, hF, hu, hcrash, hupd⟩, hecrash, hecrashWarm, hupdlen, hnoalloc, hdrain⟩ |
       ⟨c, base, size, gen, owner, label, kind, purpose, d, ly, shp, content, rfl, hb1, hb2, hnk⟩)
-    · refine ⟨u, (freshAt_congr hpt le_rfl hle2 hu).mpr hF, by omega, ?_, ?_⟩
+    · refine ⟨u, (freshAt_congr hpt (by simp only [List.length_append, List.length_singleton]; omega) hle2 hu).mpr hF, by omega, ?_, ?_⟩
       · intro k hk1 hk2
         rcases Nat.lt_succ_iff_lt_or_eq.mp hk2 with hlt | rfl
         · have hev := hcrash k hk1 hlt
@@ -529,7 +529,7 @@ theorem keepsIn_last_iff_keeps {s : State} {pre : List Ev} {dur : Option (Nat ×
           simp only [keyFlowsInto, reduceCtorEq] at h3
         · obtain ⟨t, ht⟩ := Option.ne_none_iff_exists.mp hl
           obtain ⟨l', o', k'⟩ := t
-          refine ⟨l', o', k', ht.symm, ?_, ?_, ?_⟩ <;> simp only [keyFlowsInto, Bool.and_eq_true, decide_eq_true_eq, ← ht] at h3 ⊢ <;> tauto
+          refine ⟨l', o', k', ht.symm, ?_, ?_, ?_⟩ <;> simp only [keyFlowsInto, Bool.and_eq_true, decide_eq_true_eq, ← ht] at h3 ⊢ <;> first | exact h3.1 | exact h3.2.1 | exact h3.2.2 | tauto
       obtain ⟨l', o', k', hl', hfl, how2, hkind2⟩ := hlk
       have hcells : ∃ cell, s.cells base = some cell ∧ cellKey cell = (l', o', k') := by
         have h := hvis.labels base
@@ -544,7 +544,7 @@ theorem keepsIn_last_iff_keeps {s : State} {pre : List Ev} {dur : Option (Nat ×
         have hk2 : toCellKind cell.kind cell.exec = toCellKind kind exec := hcell1.2.2.trans hkind2
         obtain ⟨szc, ownc, genc, labc, kindc, purpc, stc, layc, execc⟩ := cell
         cases kindc <;> cases kind <;> cases execc <;> cases exec <;>
-          simp only [toCellKind, CellKind.withExec, ↓reduceCtorEq] at hk2 ⊢
+          simp only [toCellKind, CellKind.withExec, ↓reduceCtorEq, and_true, true_and, imp_true_iff] at hk2 ⊢
       unfold State.keeps
       rw [hdur, hdur] at *
       rw [hcell, hd]
@@ -627,7 +627,7 @@ theorem cellsAt_some_creation {evs : List Ev} {domB : Ctx → Nat} :
       unfold lastKeyAt
       rw [List.range_succ, List.reverse_append]
       simp only [List.reverse_singleton, List.find?_append, List.find?_cons]
-      by_cases h1 : allocAt b evs[τ]? = true <;> simp only [h1, ↓reduceIte]
+      by_cases h1 : allocAt b evs[τ]? = true <;> simp only [h1, ↓reduceIte] <;> rfl
     have hstep : (Execution.ofList evs domB dR).cellsAt (τ + 1) b =
         Execution.cellsStep ((Execution.ofList evs domB dR).event τ)
           ((Execution.ofList evs domB dR).cellsAt τ) b := rfl
