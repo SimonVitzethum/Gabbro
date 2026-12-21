@@ -48,7 +48,7 @@ theorem evClockRead_erfuellbar : ∃ (x : Execution) (d : Nat) (budget : Nat →
     key store and `mac (k, d) = a + b*d + c*d*d (mod 2^64)` of `Hw.CryptoOk_erfuellbar`
     (its fields other than `mac`/`keyOf` are set to unit durations, the summed timeline
     and the row fields; `CryptoOk` reads only `mac` and `keyOf`). -/
-theorem cryptoWitness_erfuellbar : ∃ (code : Code) (hw : Hw),
+theorem crypto_satisfiable : ∃ (code : Code) (hw : Hw),
     (∃ pc r k d pu, code.instr pc = some (.mac r k d pu)) ∧ hw.CryptoOk ∧ hw.PlatformOk ∧
     ∀ i ∈ ([5, 7, 10, 12, 15, 18, 19, 23, 24, 25, 26, 27, 29, 31] : List Nat),
       (catalogue i).holds hw := by
@@ -109,7 +109,7 @@ theorem portabilityRun_erfuellbar : ∃ (h h' : Hw) (ins : Instr) (x : Execution
 /-- Satisfiable: the joint coupling bundle — the reading of a guarantee-keeping A run has
     an event; by `aRunsAreBExecutions` that same execution is a B execution of the code
     that produced the run, so the joint witness is not tied to two unrelated runs. -/
-theorem couplingWitness_erfuellbar : ∃ (run : Run),
+theorem coupling_satisfiable : ∃ (run : Run),
     ABundle trivialDecl hwZero (State.empty fun _ => 0) run ∧
     ∃ i e, (Execution.ofList (Gabbro.Core.AB.readRun (State.empty (fun _ => 0) none) [] run)
       (fun _ => 0) none).event i = some e :=

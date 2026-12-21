@@ -273,7 +273,7 @@ theorem notComplete_two {e0 e1 : Ev} (h0ctx : e0.ctx = 0) (ho0 : e0.ofHw = false
 /-- Satisfiable: the determinism bundle with runs — two executions differing only by the
     allocator renaming `detSwap`, an allocation and a send occurring in them, a non-empty
     course, and `DeterministicRuns` on the two-run set. -/
-theorem determinismWitness_erfuellbar : ∃ (x y : Execution) (θ : Nat → Nat),
+theorem determinism_satisfiable : ∃ (x y : Execution) (θ : Nat → Nat),
     Function.Injective θ ∧ y.size = x.size ∧
     (∀ i, y.event i = (x.event i).map (Ev.renamed θ)) ∧ y.domain0 = x.domain0 ∧
     (∃ i c b s g o l k pu d ly shp, x.event i = some (.alloc c b s g o l k pu d ly shp)) ∧
