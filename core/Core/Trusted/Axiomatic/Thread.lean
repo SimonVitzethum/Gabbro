@@ -321,8 +321,8 @@ inductive TransientB (x : Execution) (code : Code) (hw : Hw) (c : Ctx) (i : Nat)
         order ty width)) + ds) (.stale idx :: sc)
   | halt {done : List (Ctx × Nat)} {fw : List (Nat × Nat)} {n : Nat} {t : TCtl} {w w' ds : Nat} {sc : List TChoice} :
       code.instr t.pc = some .stop →
-      TransientB x code hw c i (done ++ [(c, hw.dur .stop w (t.view .stop))]) fw n t (hw.touch w .stop (t.touchOf t
-        .stop)) w' ds sc →
+      TransientB x code hw c i (done ++ [(c, hw.dur .stop w (t.view .stop))]) fw n t (hw.touch w .stop
+        (t.touchOf t.cleared .stop)) w' ds sc →
       TransientB x code hw c i done fw (n + 1) t w w' (hw.dur .stop w (t.view .stop) + ds) (.step :: sc)
   /-- The predictor sends the run to any address at any point, with the registers the run has, as in A. -/
   | redirect {done : List (Ctx × Nat)} {fw : List (Nat × Nat)} {n : Nat} {t : TCtl} {w w' ds : Nat} {sc : List TChoice}
