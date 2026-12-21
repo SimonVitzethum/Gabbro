@@ -100,6 +100,7 @@ def ProgStep (s : State) : Step → Prop
   | .writeBack .. => False
   | .drainDev .. => False
   | .devWrite .. => False
+  | .drainDevTo .. => False
   | _ => True
 
 /-- The step only charges or changes timing: a tick, a touch, a transient run or a touch of the outside. -/

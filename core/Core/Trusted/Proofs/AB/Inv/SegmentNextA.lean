@@ -20,17 +20,17 @@ theorem segment_extend {s : State} {evs : List Ev} {r : Step} {entry : Ctx × Ca
     (hw : evs[w]? = some (.devWrite (toHandle entry.2.1) entry.2.2))
     (hseg : ∀ k, w < k → k < evs.length → evs[k]? ≠ some (.drainDev entry.2.2.loc) ∧
       evs[k]? ≠ some .crash ∧ (∀ d, evs[k]? ≠ some (.resetDev d)) ∧
-      ∀ h' e' v, evs[k]? ≠ some (.drainDevTo h' e' v) ∨ e'.loc ≠ entry.2.2.loc)
+      ∀ h' e' v, evs[k]? ≠ some (.drainDevTo h' e' v) ∨ ¬(h' = toHandle entry.2.1 ∧ e' = entry.2.2))
     (hclear : readStep s evs r ≠ .drainDev entry.2.2.loc ∧ readStep s evs r ≠ .crash ∧
       (∀ d, readStep s evs r ≠ .resetDev d) ∧
-      ∀ h' e' v, readStep s evs r ≠ .drainDevTo h' e' v ∨ e'.loc ≠ entry.2.2.loc) :
+      ∀ h' e' v, readStep s evs r ≠ .drainDevTo h' e' v ∨ ¬(h' = toHandle entry.2.1 ∧ e' = entry.2.2)) :
     ∃ w', (evs ++ [readStep s evs r])[w']? = some (.devWrite (toHandle entry.2.1) entry.2.2) ∧
       ∀ k, w' < k → k < (evs ++ [readStep s evs r]).length →
         (evs ++ [readStep s evs r])[k]? ≠ some (.drainDev entry.2.2.loc) ∧
         (evs ++ [readStep s evs r])[k]? ≠ some .crash ∧
         (∀ d, (evs ++ [readStep s evs r])[k]? ≠ some (.resetDev d)) ∧
         ∀ h' e' v, (evs ++ [readStep s evs r])[k]? ≠ some (.drainDevTo h' e' v) ∨
-          e'.loc ≠ entry.2.2.loc := by
+          ¬(h' = toHandle entry.2.1 ∧ e' = entry.2.2) := by
       refine ⟨w, ?_, ?_⟩
       · rw [get_snoc_lt (List.getElem?_eq_some_iff.mp hw).1]
         exact hw

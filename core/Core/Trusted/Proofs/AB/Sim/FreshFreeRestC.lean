@@ -31,6 +31,7 @@ theorem freshFree_append_drainDevTo {dom : Ctx → Domain} {dur : Option (Nat ×
     (ih2 : List.find? (fun p => decide (p.2.2.loc = l))
         ((State.empty dom dur).after run).devPending ≠ none ↔
       PendingAt (readRun (State.empty dom dur) [] run) (readRun (State.empty dom dur) [] run).length l)
+    (hvis : VisInv ((State.empty dom dur).after run) (readRun (State.empty dom dur) [] run))
     (herase : EraseCreatedBound dur ((readRun (State.empty dom dur) [] run) ++
       [readStep ((State.empty dom dur).after run) (readRun (State.empty dom dur) [] run)
         (.drainDevTo c via ev v)]) domB (readRun (State.empty dom dur) [] run).length)
@@ -43,7 +44,7 @@ theorem freshFree_append_drainDevTo {dom : Ctx → Domain} {dur : Option (Nat ×
           (readRun (State.empty dom dur) [] run)[k]? ≠ some .crash ∧
           (∀ d, (readRun (State.empty dom dur) [] run)[k]? ≠ some (.resetDev d)) ∧
           ∀ h' e' v, (readRun (State.empty dom dur) [] run)[k]? ≠
-            some (.drainDevTo h' e' v) ∨ e'.loc ≠ entry.2.2.loc)
+            some (.drainDevTo h' e' v) ∨ ¬(h' = toHandle entry.2.1 ∧ e' = entry.2.2))
     (hmem : (c, via, ev) ∈ ((State.empty dom dur).after run).devPending) :
     (l ∈ (Step.apply ((State.empty dom dur).after run) (.drainDevTo c via ev v)).freshFree ↔
       (Execution.ofList ((readRun (State.empty dom dur) [] run) ++
@@ -184,19 +185,130 @@ theorem freshFree_append_drainDevTo {dom : Ctx → Domain} {dur : Option (Nat ×
         ih2, reduceCtorEq, hl]
       constructor
       · intro h
-        exact absurd h (by
-          intro hh
-          apply hh
-          simp only [List.find?_eq_none, List.mem_filter, decide_eq_true_eq]
-          intro p hp
-          exact hp.2)
-      · rintro (⟨⟨w', hw', -, hclearx⟩, -, -, -, h5⟩ | ⟨hh, ee, heq, -, -⟩)
-        · rcases h5 (toHandle via) ev v with hne | hloc
-          · exact absurd rfl hne
-          · exact (hloc hl).elim
+        have his : ((List.filter (fun p => !(decide (p.2.1 = via) && p.2.2.same ev))
+            ((State.empty dom dur).after run).devPending).find?
+            (fun p => decide (p.2.2.loc = l))).isSome = true := by
+          cases hf : (List.filter (fun p => !(decide (p.2.1 = via) && p.2.2.same ev))
+              ((State.empty dom dur).after run).devPending).find?
+              (fun p => decide (p.2.2.loc = l)) with
+          | none => exact absurd hf h
+          | some a => rfl
+        obtain ⟨p, hp, hplocb⟩ := List.find?_isSome.mp his
+        obtain ⟨hp1, hp2⟩ := List.mem_filter.mp hp
+        have hploc : p.2.2.loc = l := decide_eq_true_iff.mp hplocb
+        obtain ⟨w, hev, hw2, hclear⟩ := hseg p hp1
+        have hwlen : w < (readRun (State.empty dom dur) [] run).length :=
+          (List.getElem?_eq_some_iff.mp hev).1
+        refine Or.inl ⟨w, toHandle p.2.1, p.2.2, by omega, ?_, hw2, hploc, ?_, ?_, ?_, ?_, ?_⟩
+        · exact hev
+        · intro k hk1 hk2
+          have hc := hclear k hk1 hk2
+          rw [hploc] at hc
+          exact ⟨hc.1, hc.2.1, hc.2.2.1, hc.2.2.2⟩
+        · intro h; cases h
+        · intro h; cases h
+        · intro d h; cases h
+        · intro h' e' v'
+          by_cases hh : h' = toHandle p.2.1 ∧ e' = p.2.2
+          · exact Or.inl (fun hEq => by
+              have hinj := Ev.drainDevTo.inj hEq
+              have hvia : via = p.2.1 := by
+                have hcc := congrArg capOfHandle (hinj.1.trans hh.1)
+                simpa only [capOfHandle_toHandle] using hcc
+              have hsame : p.2.2.same ev = true := by
+                have h2 : p.2.2 = ev := hh.2.symm.trans hinj.2.1.symm
+                rw [h2]
+                exact Event.same_self _
+              rw [decide_eq_true hvia.symm, hsame] at hp2
+              simp only [Bool.and_true, Bool.not_true, reduceCtorEq] at hp2)
+          · exact Or.inr hh
+      · rintro (⟨w', hh', ee', hw', hev', hw3, hl3, hclearx, -, -, -, h5⟩ | ⟨hh, ee, heq, -, -⟩)
+        · intro hall
+          have hne5 : ¬(toHandle via = hh' ∧ ev = ee') := by
+            rcases h5 (toHandle via) ev v with hne | hne
+            · exact absurd rfl hne
+            · exact hne
+          have hall2 : ((List.range (readRun (State.empty dom dur) [] run).length).all
+              fun k => !(decide (w' < k) &&
+                consumesEntryAt (readRun (State.empty dom dur) [] run) hh' ee' k)) = true := by
+            apply List.all_eq_true.mpr
+            intro k hk
+            rw [List.mem_range] at hk
+            by_cases hwk : w' < k
+            · have hconsf : consumesEntryAt (readRun (State.empty dom dur) [] run) hh' ee' k = false := by
+                unfold consumesEntryAt
+                cases hevK : (readRun (State.empty dom dur) [] run)[k]? with
+                | none => rfl
+                | some x =>
+                  cases x with
+                  | drainDev l'' =>
+                    by_cases hl'' : l'' = ee'.loc
+                    · subst hl''
+                      rw [hl3] at hevK
+                      exact absurd hevK (hclearx k hwk hk).1
+                    · simp only [hevK, decide_eq_false hl'']
+                  | crash => exact absurd hevK (hclearx k hwk hk).2.1
+                  | resetDev d => exact absurd hevK ((hclearx k hwk hk).2.2.1 d)
+                  | drainDevTo h'' e'' v' =>
+                    rcases (hclearx k hwk hk).2.2.2 h'' e'' v' with hne | hnamed
+                    · exact absurd hevK hne
+                    · by_cases h1 : h'' = hh'
+                      · by_cases h2 : e'' = ee'
+                        · exact (hnamed ⟨h1, h2⟩).elim
+                        · have hs : e''.same ee' = false := by
+                            cases hs : e''.same ee' with
+                            | false => rfl
+                            | true => exact absurd (Event.same_eq hs) h2
+                          simp only [hevK, decide_eq_true h1, hs, Bool.true_and]
+                      · simp only [hevK, decide_eq_false h1, Bool.false_and]
+                  | _ => rfl
+              rw [hconsf]
+              simp only [Bool.and_false, Bool.not_false]
+            · simp only [decide_eq_false hwk, Bool.false_and, Bool.not_false]
+          have hmemQ : (capOfHandle hh', ee') ∈ queueOf (readRun (State.empty dom dur) [] run) := by
+            apply List.mem_filterMap.mpr
+            refine ⟨w', List.mem_reverse.mpr (List.mem_range.mpr hw'), ?_⟩
+            show (match (readRun (State.empty dom dur) [] run)[w']? with
+              | some (Ev.devWrite h e) => if e.kind.writes &&
+                  ((List.range (readRun (State.empty dom dur) [] run).length).all
+                    fun k => !(decide (w' < k) &&
+                      consumesEntryAt (readRun (State.empty dom dur) [] run) h e k)) then
+                  some (capOfHandle h, e) else none
+              | _ => none) = some (capOfHandle hh', ee')
+            rw [hev']
+            simp only [hw3, hall2, Bool.and_true, if_true]
+          have hmemD : (capOfHandle hh', ee') ∈
+              ((State.empty dom dur).after run).devPending.map (fun p => (p.2.1, p.2.2)) := by
+            rw [hvis.queue]
+            exact hmemQ
+          obtain ⟨p, hpD, hpEq⟩ := List.mem_map.mp hmemD
+          have hp1 : p.2.1 = capOfHandle hh' := congrArg Prod.fst hpEq
+          have hp2 : p.2.2 = ee' := congrArg Prod.snd hpEq
+          have hmemF : p ∈ List.filter (fun p => !(decide (p.2.1 = via) && p.2.2.same ev))
+              ((State.empty dom dur).after run).devPending :=
+            List.mem_filter.mpr ⟨hpD, by
+              by_cases h1 : p.2.1 = via
+              · cases h2 : p.2.2.same ev with
+                | false => simp only [h2, Bool.and_false, Bool.not_false]
+                | true =>
+                  exfalso
+                  apply hne5
+                  constructor
+                  · rw [← h1, hp1]
+                    exact toHandle_capOfHandle hh'
+                  · rw [← hp2]
+                    exact (Event.same_eq h2).symm
+              · simp only [decide_eq_false h1, Bool.false_and, Bool.not_false]⟩
+          have his : ((List.filter (fun p => !(decide (p.2.1 = via) && p.2.2.same ev))
+              ((State.empty dom dur).after run).devPending).find?
+              (fun p => decide (p.2.2.loc = l))).isSome = true :=
+            List.find?_isSome.mpr ⟨p, hmemF, by rw [hp2]; exact decide_eq_true hl3⟩
+          rw [hall] at his
+          cases his
         · simp only [readStep, Option.some.injEq, reduceCtorEq] at heq
     · have hfind_eq : ∀ xs : List (Nat × Cap × Event),
-          (xs.filter (fun p => decide (p.2.2.loc ≠ ev.loc))).find? (fun p => p.2.2.loc = l) ≠ none ↔
+          (xs.filter (fun p => !(decide (p.2.1 = via) && p.2.2.same ev))).find?
+            (fun p => p.2.2.loc = l) ≠ none ↔
           xs.find? (fun p => p.2.2.loc = l) ≠ none := by
         intro xs
         simp only [ne_eq, List.find?_eq_none]
@@ -207,30 +319,35 @@ theorem freshFree_append_drainDevTo {dom : Ctx → Domain} {dur : Option (Nat ×
           exact ⟨x, hx1.1, hx2⟩
         · rintro ⟨x, hx1, hx2⟩
           refine ⟨x, List.mem_filter.mpr ⟨hx1, ?_⟩, hx2⟩
-          rw [decide_eq_true_iff]
-          intro hxx
-          exact hl ((decide_eq_true_iff.mp hx2).symm.trans hxx).symm
+          by_cases h1 : x.2.1 = via
+          · cases h2 : x.2.2.same ev with
+            | false => simp only [h2, Bool.and_false, Bool.not_false]
+            | true =>
+              exact absurd (Event.same_eq h2) (fun heq => hl (by
+                rw [← heq]; exact decide_eq_true_iff.mp hx2))
+          · simp only [decide_eq_false h1, Bool.false_and, Bool.not_false]
       simp only [Step.apply, List.mem_filter, PendingAt, readStep, hevlen, reduceCtorEq, hl]
       constructor
       · intro h
-        obtain ⟨w', hw', hdev, hclearx⟩ := ih2.mp ((hfind_eq _).mp h)
-        refine Or.inl ⟨⟨w', by omega, hdev, fun k hk1 hk2 => by
+        obtain ⟨w', hw', hh', ee', hev', hw3, hl3, hclearx⟩ := ih2.mp ((hfind_eq _).mp h)
+        refine Or.inl ⟨w', hh', ee', by omega, hev', hw3, hl3, fun k hk1 hk2 => by
           obtain ⟨h1, h2, h3, h4⟩ := hclearx k hk1 (by omega)
-          exact ⟨fun h => h1 h, fun h => h2 h, fun d h => h3 d h, h4⟩⟩, ?_, ?_, ?_, ?_⟩
+          exact ⟨fun h => h1 h, fun h => h2 h, fun d h => h3 d h, h4⟩, ?_, ?_, ?_, ?_⟩
         · intro h; cases h
         · intro h; cases h
         · intro d h; cases h
         · intro h' e' v'
-          by_cases hh : h' = toHandle via ∧ e' = ev ∧ v' = v
-          · obtain ⟨rfl, rfl, rfl⟩ := hh
-            exact Or.inr hl
-          · exact Or.inl (fun hEq => hh ⟨(Ev.drainDevTo.inj hEq).1.symm,
-              (Ev.drainDevTo.inj hEq).2.1.symm, (Ev.drainDevTo.inj hEq).2.2.symm⟩)
-      · rintro (⟨⟨w', hw', ⟨hh', ee', hev', hw3, hl3⟩, hclearx⟩, -, -, -, -⟩ | ⟨hh', ee', heq, -, -⟩)
-        · exact (hfind_eq _).mpr (ih2.mpr ⟨w', by omega, ⟨hh', ee', hev', hw3, hl3⟩,
+          by_cases hh : h' = hh' ∧ e' = ee'
+          · exact Or.inl (fun hEq => hl (by
+              have h2 : ev = e' := (Ev.drainDevTo.inj hEq).2.1
+              rw [hh.2] at h2
+              exact (congrArg Event.loc h2).trans hl3))
+          · exact Or.inr hh
+      · rintro (⟨w', hh', ee', hw', hev', hw3, hl3, hclearx, -, -, -, -⟩ | ⟨hh', ee', heq, -, -⟩)
+        · exact (hfind_eq _).mpr (ih2.mpr ⟨w', by omega, ⟨hh', ee', hev', hw3, hl3,
             fun k hk1 hk2 => by
             obtain ⟨h1, h2, h3, h4⟩ := hclearx k hk1 (by omega)
-            exact ⟨fun h => h1 h, fun h => h2 h, fun d h => h3 d h, h4⟩⟩)
+            exact ⟨fun h => h1 h, fun h => h2 h, fun d h => h3 d h, h4⟩⟩⟩)
         · cases heq
 
 /-- Appended-step case of `freshFree_iff` for a step that changes neither `freshFree` nor
@@ -293,9 +410,13 @@ theorem freshFree_append_idle {dom : Ctx → Domain} {dur : Option (Nat × Nat)}
   · rw [hdp]
     constructor
     · intro h
-      exact Or.inl ⟨ih2.mp h, hpend1, hcrash.1, hpend3, hpend4⟩
-    · rintro (⟨hpend, -, -, -, -⟩ | ⟨hh, ee, heq, -, -⟩)
-      · exact ih2.mpr hpend
+      obtain ⟨w', hw', hh', ee', hev', hw3, hl3, hclearx⟩ := ih2.mp h
+      exact Or.inl ⟨w', hh', ee', hw', hev', hw3, hl3, hclearx, hpend1, hcrash.1, hpend3, fun h' e' v' => by
+        rcases hpend4 h' e' v' with hh1 | hloc
+        · exact Or.inl hh1
+        · exact Or.inr (fun hcon => hloc (hcon.2 ▸ hl3))⟩
+    · rintro (⟨w', hh', ee', hw', hev', hw3, hl3, hclearx, -, -, -, -⟩ | ⟨hh, ee, heq, -, -⟩)
+      · exact ih2.mpr ⟨w', hw', ⟨hh', ee', hev', hw3, hl3, hclearx⟩⟩
       · exact (hnotdev hh ee heq).elim
 
 /-- Fresh content and pending device writes agree on A and on the reading, by induction on the
@@ -354,7 +475,7 @@ theorem freshFree_iff {dom : Ctx → Domain} {dur : Option (Nat × Nat)} {domB :
             (readRun (State.empty dom dur) [] run)[k]? ≠ some .crash ∧
             (∀ d, (readRun (State.empty dom dur) [] run)[k]? ≠ some (.resetDev d)) ∧
             ∀ h' e' v, (readRun (State.empty dom dur) [] run)[k]? ≠
-              some (.drainDevTo h' e' v) ∨ e'.loc ≠ entry.2.2.loc := by
+              some (.drainDevTo h' e' v) ∨ ¬(h' = toHandle entry.2.1 ∧ e' = entry.2.2) := by
       have h := (vis_run dom run hsrun hresrun
         (not_mem_undWrite_of_memorySafe hsrun) run.length le_rfl).2.2
       simpa only [List.take_of_length_le le_rfl] using h
@@ -401,7 +522,7 @@ theorem freshFree_iff {dom : Ctx → Domain} {dur : Option (Nat × Nat)} {domB :
       exact freshFree_append_access ih1 ih2 hvis hcov hdurS herase
     | devWrite c via ev => exact freshFree_append_devWrite ih1 ih2 hmsr herase
     | drainDev l0 => exact freshFree_append_drainDev ih1 ih2 herase
-    | drainDevTo c via ev v => exact freshFree_append_drainDevTo ih1 ih2 herase hseg hmsr.1
+    | drainDevTo c via ev v => exact freshFree_append_drainDevTo ih1 ih2 hvis herase hseg hmsr.1
     | erase c via => exact freshFree_append_erase ih1 ih2 hfres hresrun hmsr herase
     | fault l0 v => exact freshFree_append_fault ih1 ih2 herase
     | crash => exact freshFree_append_crash ih1 ih2 herase

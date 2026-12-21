@@ -21,7 +21,7 @@ theorem visInv_point_drainDevTo {s : State} {evs : List Ev} {c : Ctx} {via : Cap
     (hdto : ∃ w, evs[w]? = some (.devWrite (toHandle via) ev) ∧ ev.kind.writes = true ∧
       ∀ k, w < k → k < evs.length → evs[k]? ≠ some (.drainDev ev.loc) ∧ evs[k]? ≠ some .crash ∧
         (∀ d, evs[k]? ≠ some (.resetDev d)) ∧
-        ∀ h' e' v', evs[k]? ≠ some (.drainDevTo h' e' v') ∨ e'.loc ≠ ev.loc)
+        ∀ h' e' v', evs[k]? ≠ some (.drainDevTo h' e' v') ∨ ¬(h' = toHandle via ∧ e' = ev))
     (l : Loc) :
     (Step.apply s (.drainDevTo c via ev v)).word l =
         valueIn l (evs ++ [readStep s evs (.drainDevTo c via ev v)])
@@ -53,7 +53,7 @@ theorem visInv_point_drainDevTo {s : State} {evs : List Ev} {c : Ctx} {via : Cap
       rw [List.mem_range] at hk
       by_cases hkw : w < k
       · simp only [decide_eq_true hkw, Bool.true_and]
-        unfold consumesAt
+        unfold consumesEntryAt
         rw [get_snoc_lt hk]
         cases hev' : evs[k]? with
         | none => rfl
@@ -69,7 +69,13 @@ theorem visInv_point_drainDevTo {s : State} {evs : List Ev} {c : Ctx} {via : Cap
             dsimp only
             rcases (hseg k hkw hk).2.2.2 h' e' v' with h1 | h1
             · exact absurd hev' h1
-            · simp only [decide_eq_false h1, Bool.not_false]
+            · rw [Bool.not_eq_true']
+              by_cases hh1 : h' = toHandle via
+              · rw [decide_eq_true hh1, Bool.true_and]
+                cases hcase : e'.same ev with
+                | false => rfl
+                | true => exact absurd (Event.same_eq hcase) (fun hh2 => h1 ⟨hh1, hh2⟩)
+              · rw [decide_eq_false hh1, Bool.false_and]
           | crash => exact absurd hev' (hseg k hkw hk).2.1
           | resetDev d' => exact absurd hev' ((hseg k hkw hk).2.2.1 d')
           | _ => rfl

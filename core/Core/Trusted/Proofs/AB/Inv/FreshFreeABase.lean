@@ -142,25 +142,27 @@ theorem updates_congr {evs pre : List Ev} {domB : Ctx → Nat} {τ w l : Nat}
        ⟨c, hh, hev, hcov⟩) | hF | hR | ⟨v, hfv⟩
     · exact Or.inl (Or.inl ⟨hh, e, a, d, by rw [← heq w hw]; exact hev, hw2, hl⟩)
     · have hdrainTo : ∀ k, w' < k → k < w → ∀ h' e' v',
-          (Execution.ofList pre domB dR).event k ≠ some (.drainDevTo h' e' v') ∨ e'.loc ≠ l := by
+          (Execution.ofList pre domB dR).event k ≠ some (.drainDevTo h' e' v') ∨ ¬(h' = hh ∧ e' = ee) := by
         intro k h1 h2 h' e' v'
         rcases hlt.2.2.2.2.2 k h1 h2 h' e' v' with hh | hh
         · exact Or.inl (fun hev => hh ((heq k (by omega)).trans hev))
         · exact Or.inr hh
       exact Or.inl (Or.inr (Or.inl ⟨l', w', hh, ee, by rw [← heq w hw]; exact hev, hl',
         by rw [← heq w' (by omega)]; exact hew, hw2, hl, hlt.1,
-        fun w' h' e' h1 h2 hev' hw'w hloc => hlt.2.1 w' h' e' h1 h2 ((heq w' (by omega)).trans hev') hw'w hloc,
+        fun w' h' e' h1 h2 hev' hw'w => by
+          rcases hlt.2.1 w' h' e' h1 h2 ((heq w' (by omega)).trans hev') hw'w with hh | ⟨k, hk1, hk2, hkEv⟩
+          · exact Or.inl hh
+          · refine Or.inr ⟨k, hk1, hk2, ?_⟩
+            rcases hkEv with hd | hc | ⟨d, hd⟩ | ⟨v', hd⟩
+            · exact Or.inl ((heq k (by omega)).symm.trans hd)
+            · exact Or.inr (Or.inl ((heq k (by omega)).symm.trans hc))
+            · exact Or.inr (Or.inr (Or.inl ⟨d, (heq k (by omega)).symm.trans hd⟩))
+            · exact Or.inr (Or.inr (Or.inr ⟨v', (heq k (by omega)).symm.trans hd⟩)),
         fun k h1 h2 hk => hlt.2.2.1 k h1 h2 ((heq k (by omega)).trans hk),
         fun k h1 h2 hk => hlt.2.2.2.1 k h1 h2 ((heq k (by omega)).trans hk),
         fun k h1 h2 d hk => hlt.2.2.2.2.1 k h1 h2 d ((heq k (by omega)).trans hk),
         hdrainTo⟩))
-    · have hdrainTo : ∀ k, w' < k → k < w → ∀ h' e' v',
-          (Execution.ofList pre domB dR).event k ≠ some (.drainDevTo h' e' v') ∨ e'.loc ≠ l := by
-        intro k h1 h2 h' e' v'
-        by_cases hh : (Execution.ofList pre domB dR).event k = some (.drainDevTo h' e' v')
-        · exact Or.inr (fun hh2 => (hseg k h1 h2).2.2.2 h' e' v' ((heq k (by omega)).trans hh) (hh2.trans hl'.symm))
-        · exact Or.inl hh
-      refine Or.inl (Or.inr (Or.inr (Or.inl ⟨hh, ee, vv, w', ?_, hl',
+    · refine Or.inl (Or.inr (Or.inr (Or.inl ⟨hh, ee, vv, w', ?_, hl',
         ⟨?_, hww, hlw, hltw, ?_⟩⟩)))
       · rw [← heq w hw]; exact hev
       · rw [← heq w' (by omega)]; exact hew
@@ -202,25 +204,27 @@ theorem updates_congr {evs pre : List Ev} {domB : Ctx → Nat} {τ w l : Nat}
        ⟨c, hh, hev, hcov⟩) | hF | hR | ⟨v, hfv⟩
     · exact Or.inl (Or.inl ⟨hh, e, a, d, by rw [heq w hw]; exact hev, hw2, hl⟩)
     · have hdrainTo : ∀ k, w' < k → k < w → ∀ h' e' v',
-          (Execution.ofList evs domB dR).event k ≠ some (.drainDevTo h' e' v') ∨ e'.loc ≠ l := by
+          (Execution.ofList evs domB dR).event k ≠ some (.drainDevTo h' e' v') ∨ ¬(h' = hh ∧ e' = ee) := by
         intro k h1 h2 h' e' v'
         rcases hlt.2.2.2.2.2 k h1 h2 h' e' v' with hh | hh
         · exact Or.inl (fun hev => hh ((heq k (by omega)).symm.trans hev))
         · exact Or.inr hh
       exact Or.inl (Or.inr (Or.inl ⟨l', w', hh, ee, by rw [heq w hw]; exact hev, hl',
         by rw [heq w' (by omega)]; exact hew, hw2, hl, hlt.1,
-        fun w' h' e' h1 h2 hev' hw'w hloc => hlt.2.1 w' h' e' h1 h2 ((heq w' (by omega)).symm.trans hev') hw'w hloc,
+        fun w' h' e' h1 h2 hev' hw'w => by
+          rcases hlt.2.1 w' h' e' h1 h2 ((heq w' (by omega)).symm.trans hev') hw'w with hh | ⟨k, hk1, hk2, hkEv⟩
+          · exact Or.inl hh
+          · refine Or.inr ⟨k, hk1, hk2, ?_⟩
+            rcases hkEv with hd | hc | ⟨d, hd⟩ | ⟨v', hd⟩
+            · exact Or.inl ((heq k (by omega)).trans hd)
+            · exact Or.inr (Or.inl ((heq k (by omega)).trans hc))
+            · exact Or.inr (Or.inr (Or.inl ⟨d, (heq k (by omega)).trans hd⟩))
+            · exact Or.inr (Or.inr (Or.inr ⟨v', (heq k (by omega)).trans hd⟩)),
         fun k h1 h2 hk => hlt.2.2.1 k h1 h2 ((heq k (by omega)).symm.trans hk),
         fun k h1 h2 hk => hlt.2.2.2.1 k h1 h2 ((heq k (by omega)).symm.trans hk),
         fun k h1 h2 d hk => hlt.2.2.2.2.1 k h1 h2 d ((heq k (by omega)).symm.trans hk),
         hdrainTo⟩))
-    · have hdrainTo : ∀ k, w' < k → k < w → ∀ h' e' v',
-          (Execution.ofList evs domB dR).event k ≠ some (.drainDevTo h' e' v') ∨ e'.loc ≠ l := by
-        intro k h1 h2 h' e' v'
-        by_cases hh : (Execution.ofList evs domB dR).event k = some (.drainDevTo h' e' v')
-        · exact Or.inr (fun hh2 => (hseg k h1 h2).2.2.2 h' e' v' ((heq k (by omega)).symm.trans hh) (hh2.trans hl'.symm))
-        · exact Or.inl hh
-      refine Or.inl (Or.inr (Or.inr (Or.inl ⟨hh, ee, vv, w', ?_, hl',
+    · refine Or.inl (Or.inr (Or.inr (Or.inl ⟨hh, ee, vv, w', ?_, hl',
         ⟨?_, hww, hlw, hltw, ?_⟩⟩)))
       · rw [heq w hw]; exact hev
       · rw [heq w' (by omega)]; exact hew

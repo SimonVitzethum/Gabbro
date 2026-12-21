@@ -35,12 +35,17 @@ def Execution.seedVal (x : Execution) (l : Nat) : Nat :=
   | some (b, n) => if b ≤ l ∧ l < b + n then x.img0 l else 0
   | none => 0
 /-- The device write `e` through `h` at `w` is the newest unconsumed device write at `l` before `u`: writes `l`,
-    no later writing device write at `l` intervenes, and no coalescing drain of `l`, no landed
-    drain naming it, crash or reset between `w` and `u` consumed it. -/
+    no later writing device write at `l` still pending at `u` intervenes (a later one already
+    consumed by a drain of `l`, a landed drain naming it, a crash or a reset does not block it),
+    and no coalescing drain of `l`, no landed drain naming it, crash or reset between `w` and
+    `u` consumed it. -/
 def newestDevWriteAt (event : Nat → Option Ev) (l w u : Nat) (h : Handle) (e : Event) : Prop :=
   event w = some (.devWrite h e) ∧ e.kind.writes = true ∧ e.loc = l ∧ w < u ∧
   (∀ w' h' e', w < w' → w' < u → event w' = some (.devWrite h' e') →
-    e'.kind.writes = true → e'.loc ≠ l) ∧
+    e'.kind.writes = true → e'.loc ≠ l ∨
+      ∃ k, w' < k ∧ k < u ∧ (event k = some (.drainDev l) ∨ event k = some .crash ∨
+        (∃ d, event k = some (.resetDev d)) ∨
+        (∃ v, event k = some (.drainDevTo h' e' v)))) ∧
   (∀ k, w < k → k < u → event k ≠ some (.drainDev l)) ∧
   (∀ k, w < k → k < u → event k ≠ some .crash) ∧
   (∀ k, w < k → k < u → ∀ d, event k ≠ some (.resetDev d)) ∧
@@ -410,7 +415,7 @@ def Execution.FreshIn (x : Execution) (i l : Nat) : Prop :=
         ∀ w' hh' ee', x.event w' = some (.devWrite hh' ee') → ee'.kind.writes = true → ee'.loc = l → w' < w →
           ∃ k, w' < k ∧ k < w ∧ (x.event k = some (.drainDev l) ∨ x.event k = some .crash ∨
             (∃ d, x.event k = some (.resetDev d)) ∨
-            ∃ h' e' v, x.event k = some (.drainDevTo h' e' v) ∧ e'.loc = l))
+            ∃ h' e' v, x.event k = some (.drainDevTo h' e' v) ∧ h' = hh' ∧ e' = ee'))
 open Classical in
 /-- The label a read of word `l` at `i` through a cell labelled `lb` carries: top while the word is
     unwritten fresh content, `lb` otherwise. -/
