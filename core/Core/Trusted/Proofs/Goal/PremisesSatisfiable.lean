@@ -88,14 +88,269 @@ theorem stepClockRead_erfuellbar : ∃ (run : Run) (i : Nat) (c v : Nat),
     run[i]? = some (.clockRead c v) ∧ 0 < v ∧ v = tickSum (run.take i) :=
   ⟨tickClockRun, 1, 0, 5, tickClockRun_erfuellbar, rfl, by omega, rfl⟩
 
-/-- Satisfiable: a consistent B execution reads the clock, observing the timeline sum
-    before the reading event. -/
+/-- The B execution: a tick of duration `5`, then a clock reading of the elapsed `5`. -/
+def tickClockB : Execution :=
+  Execution.ofList [.tick 0 5 false, .clockRead 0 5] (fun _ => 0)
+
+theorem tickClockB_cases : ∀ i (e : Ev), tickClockB.event i = some e →
+    (i = 0 ∧ e = .tick 0 5 false) ∨ (i = 1 ∧ e = .clockRead 0 5) := by
+  intro i e h
+  have h' : ([.tick 0 5 false, .clockRead 0 5] : List Ev)[i]? = some e := h
+  have hlt : i < 2 := (List.getElem?_eq_some_iff.mp h').1
+  interval_cases i
+  · exact Or.inl ⟨rfl, by cases h'; rfl⟩
+  · exact Or.inr ⟨rfl, by cases h'; rfl⟩
+
+theorem tickClockB_noSw : ∀ i j, ¬ Sw tickClockB i j := by
+  intro i j hsw
+  have hev0 : tickClockB.event 0 = some (.tick 0 5 false) := rfl
+  have hev1 : tickClockB.event 1 = some (.clockRead 0 5) := rfl
+  rcases hsw with
+    ⟨_, _, _, _, _, _, _, _, hevi, -⟩ |
+    hhandoff |
+    ⟨_, _, _, _, -, hevi, -⟩ |
+    ⟨_, _, _, hevi, -⟩ |
+    ⟨-, ⟨_, _, _, _, _, _, hevi, -⟩ | ⟨_, _, _, _, _, hevi, -⟩⟩ |
+    ⟨_, _, _, _, _, _, _, hevi, -⟩ |
+    ⟨_, _, _, _, _, hevi, -⟩ |
+    ⟨_, _, _, _, _, _, _, _, hevi, -⟩ |
+    ⟨_, _, _, _, _, _, _, hevi, -⟩ |
+    ⟨_, _, _, ⟨hevi, -⟩, -⟩
+  · have hi2 : i < 2 := (List.getElem?_eq_some_iff.mp hevi).1
+    interval_cases i
+    · rw [hev0] at hevi; cases hevi
+    · rw [hev1] at hevi; cases hevi
+  · obtain ⟨-, hor⟩ := hhandoff
+    rcases hor with
+      ⟨_, _, _, _, hevi, -⟩ |
+      ⟨_, _, _, hevi, -⟩ |
+      ⟨_, _, _, _, _, hevi, -⟩ |
+      ⟨⟨_, hevi⟩, -⟩ |
+      ⟨_, _, _, _, _, hevi, -⟩ |
+      ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, hevi, -⟩ |
+      ⟨_, _, _, hevi, -⟩ |
+      ⟨hcrash, -⟩ |
+      ⟨_, _, _, hevi, -⟩
+    · have hi2 : i < 2 := (List.getElem?_eq_some_iff.mp hevi).1
+      interval_cases i
+      · rw [hev0] at hevi; cases hevi
+      · rw [hev1] at hevi; cases hevi
+    · have hi2 : i < 2 := (List.getElem?_eq_some_iff.mp hevi).1
+      interval_cases i
+      · rw [hev0] at hevi; cases hevi
+      · rw [hev1] at hevi; cases hevi
+    · have hi2 : i < 2 := (List.getElem?_eq_some_iff.mp hevi).1
+      interval_cases i
+      · rw [hev0] at hevi; cases hevi
+      · rw [hev1] at hevi; cases hevi
+    · have hi2 : i < 2 := (List.getElem?_eq_some_iff.mp hevi).1
+      interval_cases i
+      · rw [hev0] at hevi; cases hevi
+      · rw [hev1] at hevi; cases hevi
+    · have hi2 : i < 2 := (List.getElem?_eq_some_iff.mp hevi).1
+      interval_cases i
+      · rw [hev0] at hevi; cases hevi
+      · rw [hev1] at hevi; cases hevi
+    · have hi2 : i < 2 := (List.getElem?_eq_some_iff.mp hevi).1
+      interval_cases i
+      · rw [hev0] at hevi; cases hevi
+      · rw [hev1] at hevi; cases hevi
+    · have hi2 : i < 2 := (List.getElem?_eq_some_iff.mp hevi).1
+      interval_cases i
+      · rw [hev0] at hevi; cases hevi
+      · rw [hev1] at hevi; cases hevi
+    · rcases hcrash with hevi | hevi <;>
+        (have hi2 : i < 2 := (List.getElem?_eq_some_iff.mp hevi).1;
+         interval_cases i
+         · rw [hev0] at hevi; cases hevi
+         · rw [hev1] at hevi; cases hevi)
+    · have hi2 : i < 2 := (List.getElem?_eq_some_iff.mp hevi).1
+      interval_cases i
+      · rw [hev0] at hevi; cases hevi
+      · rw [hev1] at hevi; cases hevi
+  all_goals
+    have hi2 : i < 2 := (List.getElem?_eq_some_iff.mp hevi).1
+    interval_cases i
+    · rw [hev0] at hevi; cases hevi
+    · rw [hev1] at hevi; cases hevi
+
+theorem tickClockB_wf : tickClockB.WellFormed := ofList_wellFormed _ _ tickClockB_noSw
+
+theorem tickClockB_spatial : Spatial tickClockB := by
+  refine ⟨⟨?_, ?_⟩, fun i _ _ _ _ _ _ hi => by
+    rcases tickClockB_cases _ _ hi with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq <;> omega⟩
+  · intro i h e a d hi
+    rcases tickClockB_cases _ _ hi with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq <;> omega
+  · intro i h e hi
+    rcases tickClockB_cases _ _ hi with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq <;> omega
+
+theorem tickClockB_temporal : Temporal tickClockB := by
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩
+  · intro i ev c h hev huses
+    rcases tickClockB_cases i ev hev with ⟨_, rfl⟩ | ⟨_, rfl⟩
+    · cases huses
+    · cases huses
+  · intro i c key dest hev
+    rcases tickClockB_cases i _ hev with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
+  · intro i c key nl v purpose algo dur nf hev
+    rcases tickClockB_cases i _ hev with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
+  · intro f g base gen hf hg
+    simp only [Execution.Ends] at hf
+    rcases hf with ⟨c, h, d, _, heq, _, _⟩ | ⟨c, h, _, heq, _, _⟩ | ⟨c, h, _, heq, _, _⟩ <;>
+      rcases tickClockB_cases _ _ heq with ⟨_, h2⟩ | ⟨_, h2⟩ <;> cases h2
+  · intro a b base size1 size2 gen o1 o2 l1 l2 k1 k2 p1 p2 hca hcb
+    rcases hca with ⟨c, dur, _, _, heq⟩ | ⟨c, dur, _, _, _, heq⟩ <;>
+      rcases hcb with ⟨c', dur', _, _, heq'⟩ | ⟨c', dur', _, _, _, heq'⟩ <;>
+      rcases tickClockB_cases a _ heq with ⟨ha0, heq⟩ | ⟨ha0, heq⟩ <;>
+      rcases tickClockB_cases b _ heq' with ⟨hb0, heq'⟩ | ⟨hb0, heq'⟩ <;>
+      cases heq <;> cases heq' <;> exact ha0.trans hb0.symm
+  · intro i l w hh ee hi _
+    rcases tickClockB_cases _ _ hi with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq <;> omega
+
+theorem tickClockB_disjoint : Disjoint tickClockB := by
+  have hsize : ∀ a b s g o l k p, tickClockB.Created a b s g o l k p →
+      0 < s ∧ b + s ≤ 2 ^ 64 := by
+    intro a b s g o l k p ha
+    rcases ha with ⟨c, dur, _, _, heq⟩ | ⟨c, dur, _, _, _, heq⟩ <;>
+      rcases tickClockB_cases _ _ heq with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq <;>
+      exact ⟨by omega, by omega⟩
+  refine ⟨hsize, ?_⟩
+  intro a b b1 s1 g1 o1 l1 k1 p1 b2 s2 g2 o2 l2 k2 p2 ha hb hne h1 h2
+  rcases ha with ⟨c, dur, _, _, heq⟩ | ⟨c, dur, _, _, _, heq⟩ <;>
+    rcases hb with ⟨c', dur', _, _, heq'⟩ | ⟨c', dur', _, _, _, heq'⟩ <;>
+    rcases tickClockB_cases _ _ heq with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;>
+    rcases tickClockB_cases _ _ heq' with ⟨rfl, heq'⟩ | ⟨rfl, heq'⟩ <;>
+    cases heq <;> cases heq' <;> exact absurd rfl hne
+
+theorem tickClockB_raceFree : RaceFree tickClockB := by
+  refine ⟨?_, ?_, ?_⟩
+  · intro i j h1 e1 a1 d1 h2 e2 a2 d2 hi hj hctx hlo hwr hat
+    rcases tickClockB_cases _ _ hi with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq <;> omega
+  · intro i j h e a d l w hh ee hi _ _ _ _
+    rcases tickClockB_cases _ _ hi with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq <;> omega
+  · intro i j l w hh ee h e a d _ hj _ _ _
+    rcases tickClockB_cases _ _ hj with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
+
+theorem tickClockB_current : Current tickClockB := by
+  refine ⟨?_, ?_, ?_⟩
+  · intro i h e a d hi
+    rcases tickClockB_cases _ _ hi with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq <;> omega
+  · intro i c m ch r a hi
+    rcases tickClockB_cases _ _ hi with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq <;> omega
+  · intro i c d h a shp hi
+    rcases tickClockB_cases _ _ hi with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq <;> omega
+
+theorem tickClockB_noLeak : NoLeak tickClockB := by
+  refine ⟨?_, ?_, ?_, ?_, ?_⟩
+  · intro i c h shp hi _
+    rcases tickClockB_cases _ _ hi with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq <;> omega
+  · intro i c l r shp hi
+    refine ⟨?_, ?_⟩
+    · intro a ha hai
+      rcases tickClockB_cases _ _ hi with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq <;> omega
+    · intro w hw hwi
+      rcases tickClockB_cases _ _ hi with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq <;> omega
+  · intro i c d h shp hi _
+    rcases tickClockB_cases _ _ hi with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq <;> omega
+  · intro i c d l r shp hi
+    refine ⟨?_, ?_⟩
+    · intro a ha hai
+      rcases tickClockB_cases _ _ hi with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq <;> omega
+    · intro w hw hwi
+      rcases tickClockB_cases _ _ hi with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq <;> omega
+  · intro i c₀ c hsx l r shp hi
+    refine ⟨?_, ?_⟩
+    · intro a ha hai
+      rcases tickClockB_cases _ _ hi with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq <;> omega
+    · intro w hw hwi
+      rcases tickClockB_cases _ _ hi with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq <;> omega
+
+theorem tickClockB_confined : Confined tickClockB := by
+  intro i c d h a shp hi
+  rcases tickClockB_cases _ _ hi with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq <;> omega
+
+theorem tickClockB_lockDiscipline : LockDiscipline tickClockB := by
+  constructor
+  · intro i c l rank hi
+    rcases tickClockB_cases _ _ hi with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq <;> omega
+  · intro i c l hi
+    rcases tickClockB_cases _ _ hi with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq <;> omega
+
+theorem tickClockB_askProvenance : AskProvenance tickClockB := by
+  intro i e a c m hi hc _
+  rcases tickClockB_cases i e hi with ⟨_, rfl⟩ | ⟨_, rfl⟩ <;> cases hc
+
+theorem tickClockB_constTime : ConstTime tickClockB (some 0) := by
+  intro i c a b dur fa fb n hi _
+  rcases tickClockB_cases _ _ hi with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq <;> omega
+
+theorem tickClockB_noDownFlow : NoDownFlow tickClockB := by
+  intro i c m ch r a hi
+  rcases tickClockB_cases _ _ hi with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq <;> omega
+
+theorem tickClockB_cryptoHygiene : CryptoHygiene tickClockB := by
+  have hnw : ∀ i c key dest, tickClockB.event i ≠ some (.wrap c key dest) := by
+    intro i c key dest hi
+    rcases tickClockB_cases _ _ hi with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq <;> omega
+  refine ⟨?_, ?_, ?_, ?_, CryptoHygiene.wrapClauses_of_noWrap hnw ?_ ?_⟩
+  · intro i h e a d hi n size owner label purpose hc
+    rcases tickClockB_cases _ _ hi with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq <;> omega
+  · intro i c key nonce purpose algo d nf hi
+    rcases tickClockB_cases _ _ hi with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq <;> omega
+  · intro i c key dest hi
+    rcases tickClockB_cases _ _ hi with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq <;> omega
+  · intro i c a b dur fa fb hct
+    rcases tickClockB_cases i _ hct with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
+  · intro i hi
+    rcases tickClockB_cases _ _ hi with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq <;> omega
+  · intro i hi
+    rcases tickClockB_cases _ _ hi with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq <;> omega
+
+theorem tickClockB_erasure : Erasure tickClockB (fun _ => false) := by
+  refine ⟨fun i c d' shp hi => ?_, fun i c d' shp hi => ?_⟩
+  all_goals rcases tickClockB_cases _ _ hi with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq <;> omega
+
+theorem tickClockB_budgetsMet : BudgetsMet tickClockB (fun _ => none) := by
+  intro d b hb is hnodup _ hall
+  cases hb
+
+theorem tickClockB_required : Required tickClockB := by
+  intro i c p hi
+  rcases tickClockB_cases _ _ hi with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
+
+theorem tickClockB_crashConsistent :
+    CrashConsistent tickClockB (fun _ => true) true := by
+  intro k hk img _
+  rcases hk with hk | hk <;>
+    rcases tickClockB_cases _ _ hk with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
+
+theorem tickClockB_lockExclusive : LockExclusive tickClockB := by
+  intro i j c c' l r r' hi hj _
+  rcases tickClockB_cases _ _ hi with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
+
+theorem tickClockB_readsFromReal : ReadsFromReal tickClockB := by
+  intro j h e a d i hi _
+  rcases tickClockB_cases _ _ hi with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
+
+/-- The tick-clock execution is consistent. -/
+theorem tickClockB_consistent :
+    Consistent tickClockB (some 0) (fun _ => none) (fun _ => true) (fun _ => false) true :=
+  ⟨tickClockB_wf, tickClockB_spatial, tickClockB_temporal, tickClockB_disjoint,
+    tickClockB_raceFree, tickClockB_current, tickClockB_noLeak, tickClockB_confined,
+    tickClockB_lockDiscipline, tickClockB_askProvenance, tickClockB_constTime,
+    tickClockB_noDownFlow, tickClockB_cryptoHygiene, tickClockB_erasure,
+    tickClockB_budgetsMet, tickClockB_required, tickClockB_crashConsistent,
+    tickClockB_lockExclusive, tickClockB_readsFromReal⟩
+
+/-- Satisfiable: a consistent B execution reads the clock after a tick, observing a
+    positive timeline sum (the elapsed time `5`). -/
 theorem evClockRead_erfuellbar : ∃ (x : Execution) (d : Nat) (budget : Nat → Option Nat)
     (recover : (Nat → Nat) → Bool) (outside : Ctx → Bool),
-    Consistent x d budget recover outside true ∧
-    ∃ i c v, x.event i = some (.clockRead c v) ∧
+    Consistent x (some d) budget recover outside true ∧
+    ∃ i c v, x.event i = some (.clockRead c v) ∧ 0 < v ∧
       v = ((x.timelineBefore i).map Prod.snd).sum :=
-  ⟨occursX, 0, _, _, _, occursConsistent, 31, 0, 0, occursAtClockRead, rfl⟩
+  ⟨tickClockB, 0, fun _ => none, fun _ => true, fun _ => false, tickClockB_consistent,
+    1, 0, 5, rfl, by omega, rfl⟩
 
 /-- Satisfiable: the crypto bundle jointly — code with a keyed operation (`mac` at `0`)
     under hardware that satisfies the platform premises and every row `rowsOfText` yields for
