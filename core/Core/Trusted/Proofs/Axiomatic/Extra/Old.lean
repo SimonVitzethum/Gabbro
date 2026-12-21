@@ -35,13 +35,13 @@ theorem runRaceFree_sharesConfined : SharesConfined runRaceFree := by
   rcases runRaceFree_event i _ he with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;>
     cases heq
   refine ⟨⟨0, Hb.trans runRaceFree_hb01 runRaceFree_hb12, Or.inl ⟨10, 0, 0, .data, 0, 0, _, _, rfl, rfl⟩, fun l h1 h2 hlos => ?_⟩,
-    ⟨0, 10, 0, 0, .data, 0, ⟨0, 0, _, _, rfl⟩, Hb.trans runRaceFree_hb01 runRaceFree_hb12, noCrashBetween_ofList rfl, fun f hf => absurd hf (runRaceFree_noEnds f 0 0)⟩⟩
+    ⟨0, 10, 0, 0, .data, 0, Or.inl ⟨0, 0, _, _, rfl⟩, Hb.trans runRaceFree_hb01 runRaceFree_hb12, noCrashBetween_ofList rfl, fun f hf => absurd hf (runRaceFree_noEnds f 0 0)⟩⟩
   have hf1 := runRaceFree_fwd _ _ h1
   have hf2 := runRaceFree_fwd _ _ h2
   have hl : l = 1 := by omega
   subst hl
   have e1eq : runRaceFree.event 1 = some (Ev.spawn 0 1 0) := rfl
-  rcases hlos with ⟨d, a, shp, hev⟩ | ⟨d, _, hev⟩ | ⟨_, hev⟩ | ⟨_, hev⟩ | ⟨_, _, hev, -, -⟩ | ⟨_, hev⟩ | hev | ⟨_, _, _, hev⟩ | ⟨d, _, hev⟩ <;>
+  rcases hlos with ⟨d, a, shp, hev⟩ | ⟨d, _, hev⟩ | ⟨_, hev⟩ | ⟨_, hev⟩ | ⟨_, _, hev, -, -⟩ | ⟨_, hev⟩ | hev | hev | hev | ⟨_, _, _, hev⟩ | ⟨d, _, hev⟩ <;>
     (rw [e1eq] at hev; cases hev)
 
 theorem extra_runRaceFree : ∀ j, j < 16 → (bExtraList runRaceFree (BParams.neutral (some 0) (fun _ => none) (fun _ => true))).getD j True :=
@@ -120,7 +120,7 @@ theorem extra_occursX : ∀ j, j < 16 →
     (askOnce_of rfl) ⟨(spawnOnce_base (dom := fun _ => 0) rfl rfl).1, (spawnOnce_base (dom := fun _ => 0) rfl rfl).2,
       fun j c c' hs shp he => by
         obtain ⟨rfl, rfl, rfl, rfl⟩ := uniqPreempt j c c' hs shp he
-        exact ⟨rfl, 25, 0, rfl, by decide, fun k h1 _ hk => by have := uniqCrash k hk; omega⟩⟩
+        exact ⟨rfl, 25, 0, rfl, by decide, fun k h1 _ => ⟨fun hk => by have := uniqCrash k hk; omega, fun hk => by have := uniqCrashWarm k hk; omega⟩⟩⟩
     (lockRanked_of rfl) (erasesOrdered_of rfl rfl rfl rfl)
     (crashScoped_of rfl occursHbForward) (switchesDeclared_of rfl)
     (fun _ => outsideCleared_of rfl rfl _)

@@ -106,7 +106,7 @@ theorem Emits.preempt_erfuellbar :
         (t.put r (distinct (x.heldList (t.reg r) i)).length (joinLabel (1 <<< 64) t.ctlLab)).next := by
   refine ⟨Execution.ofList [.spawn 0 1 0] (fun _ => 0), hwZero, fun _ => 0, 0, 1,
     { TCtl.init { instr := fun _ => none, entry := fun _ => 0 } 0 with reg := fun _ => 1 }, 0, ?_⟩
-  refine Emits.preempt 0 (by decide) (Or.inr ⟨0, 0, 0, rfl, by omega, fun k hk1 hk2 _ => by omega⟩)
+  refine Emits.preempt 0 (by decide) (Or.inr ⟨0, 0, 0, rfl, by omega, fun k hk1 hk2 => ⟨fun _ => by omega, fun _ => by omega⟩⟩)
     (fun e he hEnd => by
       have he0 : e = 0 := by omega
       subst he0
