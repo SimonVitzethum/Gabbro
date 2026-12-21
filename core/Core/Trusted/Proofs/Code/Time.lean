@@ -204,9 +204,11 @@ theorem clockPrefixA {M : Gabbro.Core.Goal.CodeModel} {p : String} {h : Hw} (hro
     | @act c i r l _ _ _ _ _ hx =>
       have h1 : ∀ d, ((applyOpt u.ref r).charge c
             (h.dur i (u.uarch (h.timingCell (u.ref.dom c))) (ctlView (u.ctl c) i))).elapsed d =
-          u.ref.elapsed d + (durOf d u.ref (CEv.emit (some (.act c r _
+          u.ref.elapsed d + (durOf d u.ref (CEv.emit (some (.act c r (visibleTo u.ref r)
             (h.dur i (u.uarch (h.timingCell (u.ref.dom c))) (ctlView (u.ctl c) i))
-            (h.timingCell (u.ref.dom c)) _ _)))).sum := by
+            (h.timingCell (u.ref.dom c))
+            (h.touch (u.uarch (h.timingCell (u.ref.dom c))) i (touchOf (u.ctl c) l i))
+            i.readsArrival)))).sum := by
         intro d
         cases r with
         | none =>
