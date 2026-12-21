@@ -105,10 +105,11 @@ def chanMember (x : Execution) (ch : Nat) (i : Nat) : Bool :=
   match x.event i with
   | some (.send _ _ ch' _ _) => Nat.beq ch' ch
   | some .crash => true
+  | some .crashWarm => true
   | _ => false
 
 theorem chanMember_iff {x : Execution} {ch i : Nat} :
-    chanMember x ch i = true ↔ ∃ e, x.event i = some e ∧ ((∃ c m r a, e = .send c m ch r a) ∨ e = .crash) := by
+    chanMember x ch i = true ↔ ∃ e, x.event i = some e ∧ ((∃ c m r a, e = .send c m ch r a) ∨ e = .crash ∨ e = .crashWarm) := by
   unfold chanMember
   cases h : x.event i with
   | none => exact ⟨fun h' => (by cases h'), fun ⟨_, he, _⟩ => (by cases he)⟩
@@ -118,7 +119,7 @@ theorem chanMember_iff {x : Execution} {ch i : Nat} :
       constructor
       · intro h'
         exact ⟨_, rfl, Or.inl ⟨c, m, r, a, by rw [Nat.eq_of_beq_eq_true h']⟩⟩
-      · rintro ⟨e, he, ⟨c', m', r', a', he'⟩ | he'⟩
+      · rintro ⟨e, he, ⟨c', m', r', a', he'⟩ | he' | he'⟩
         · injection he with he
           subst he
           injection he' with _ _ hch
@@ -127,11 +128,15 @@ theorem chanMember_iff {x : Execution} {ch i : Nat} :
         · injection he with he
           subst he
           cases he'
+        · injection he with he
+          subst he
+          cases he'
     | crash => exact ⟨fun _ => ⟨_, rfl, Or.inr rfl⟩, fun _ => rfl⟩
+    | crashWarm => exact ⟨fun _ => ⟨_, rfl, Or.inr (Or.inr rfl)⟩, fun _ => rfl⟩
     | _ =>
       constructor
       · intro h'
         cases h'
-      · rintro ⟨e, he, ⟨c', m', r', a', he'⟩ | he'⟩ <;> (injection he with he; subst he; cases he')
+      · rintro ⟨e, he, ⟨c', m', r', a', he'⟩ | he' | he'⟩ <;> (injection he with he; subst he; cases he')
 
 end Gabbro.Core.AB

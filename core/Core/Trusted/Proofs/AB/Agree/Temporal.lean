@@ -220,7 +220,9 @@ theorem agree_required {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run
       rfl
     refine ⟨j, cm, hjm, stepHb_read hR hhb, ?_⟩
     rintro ⟨k, hkc, h1, h2⟩
-    exact hnc k (hR.hb j k h1) (hR.hb k i h2) ((crash_reading (dR := dR) (dom := dom)).mpr hkc)
+    rcases hkc with hkc | hkc
+    · exact (hnc k (hR.hb j k h1) (hR.hb k i h2)).1 ((crash_reading (dR := dR) (dom := dom)).mpr hkc)
+    · exact (hnc k (hR.hb j k h1) (hR.hb k i h2)).2 ((crashWarm_reading (dR := dR) (dom := dom)).mpr hkc)
   | _ => cases hstep
 
 /-- A send of the reading on a channel is the reading of a send of A there. -/
@@ -246,7 +248,8 @@ theorem agree_protocolsKept {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run 
   · obtain ⟨c1, m1, a1, hi'⟩ := send_of_reading hi
     obtain ⟨c2, m2, a2, hj'⟩ := send_of_reading hj
     exact stepHb_read hR (hord i j c1 c2 m1 m2 r r' a1 a2 hij hi' hj'
-      fun k h1 h2 hc => hnc k h1 h2 ((crash_reading (dR := dR) (dom := dom)).mp hc))
+      fun k h1 h2 => ⟨fun hc => (hnc k h1 h2).1 ((crash_reading (dR := dR) (dom := dom)).mp hc),
+        fun hc => (hnc k h1 h2).2 ((crashWarm_reading (dR := dR) (dom := dom)).mp hc)⟩)
   suffices hs : sentOnEvs ch es = sentOn ch run by
     rw [hs]
     exact hA
@@ -284,6 +287,14 @@ theorem agree_protocolsKept {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run 
       show none = (if ch' = ch then some (some m.qid) else none)
       rw [if_neg hch]
   | crash =>
+    have hev := readX_at (dR := dR) (dom := dom) hil hr'
+    have hq : chanMember (readX dom dR run) ch i = true := by
+      unfold chanMember
+      rw [hev]
+      rfl
+    rw [hq, if_pos rfl, hev]
+    rfl
+  | crashWarm =>
     have hev := readX_at (dR := dR) (dom := dom) hil hr'
     have hq : chanMember (readX dom dR run) ch i = true := by
       unfold chanMember
