@@ -75,7 +75,7 @@ less than an item it covers. The coverage, measured on `dev`:
 | safety legs of §2.2 over A and over B | `AGuarantees`, `BGuarantees`, `execsA → execsB` | stated |
 | noninterference at every observer level, timed, and in probability | `SecureA`, `Secure`, `ProbNoninterferent(B)` | stated |
 | progress per context under hardware and host fairness | `Progresses`, `Continues`, `ProgressesB` | stated |
-| determinism, composition, portability (over A unconditional; over B conditional on the MCA direction, with sequential consistency stated for `ScOnly ∧ ClockFree` alongside), sequential consistency, masked faults, probabilistic bounds and privacy budgets | `DeterministicRuns`, `SystemKept(B)`, `SameThreads` legs, `FaultsMasked`, `ProbGuarantees(B)` | stated |
+| determinism, composition, portability (over A unconditional; over B conditional on the MCA direction, with sequential consistency stated for `ScOnly ∧ ClockFree` alongside and unconditional for accepted texts, whose outside or device writers select row 9), sequential consistency, masked faults, probabilistic bounds and privacy budgets | `DeterministicRuns`, `SystemKept(B)`, `SameThreads` legs, `FaultsMasked`, `ProbGuarantees(B)` | stated |
 | effects only where the text names them | `EffectsFaithful(B)`, `SiteReached(B)` | stated |
 | the meaning of the core text is fixed by the base | `M.elaborate p = elaborateText p` over core lines (instructions, declarations, clauses) | stated (the blocks read today move to `Lang/` with M₀.1, §8.7) |
 | a form means what its core text does | per form a proved theorem in `Lang/` outside the trusted base; every leg holds for the core text whatever the translation did, declarations pass line for line | **open: §8.7, M₀.1** |
@@ -493,8 +493,9 @@ pending writes forgotten) has no step yet; today every queued write is forgotten
   and `15` with a secret (a label above zero anywhere: a declared question label, the clearance of an
   outside party whose provided memory carries that label, or the domain level of a declared device whose
   writes carry it; a declared random, privacy or guessing bound, a labelled allocation or send, or a
-  constant-time comparison), row `32c` for every declared outside party `c`, and rows `13`, `21`, `22`
-  with a declared device or outside party, and row `20` with a declared session, so the `cpuFaults =
+  constant-time comparison), row `32c` for every declared outside party `c`, and rows `9`, `13`, `21`, `22`
+  with a declared device or outside party (row `9`, `multiCopyAtomic`, makes the sequential-consistency
+  coupling unconditional for accepted texts), and row `20` with a declared session, so the `cpuFaults =
   false` premise of the legs follows from the visible rows through `rowsHold`, and `faults = false` only
   without a fault envelope.
 - The OS row (`os`, named per hosted platform): the declared contract of the host operating system of a hosted
@@ -625,7 +626,9 @@ theorem gabbro_confined :                       -- dependencies act only with gr
 ```
 
 - `E₁ ∥[w] E₂` connects the endpoints listed in the wiring `w`; `Dual` says each pair of connected endpoints
-  carries dual protocols. The composite is an accepted program, so `gabbro_goal`, `gabbro_ni` and `gabbro_safety`
+  carries dual protocols. A ranked wiring is part of composite acceptance, next to `Dual`: the composite
+  checker refuses an unranked wiring (a cycle of waits `a → b → a` deadlocks), and the deadlock clauses
+  carry no rank premise of their own. The composite is an accepted program, so `gabbro_goal`, `gabbro_ni` and `gabbro_safety`
   hold for it — deadlock freedom across both programs included, since the protocol ranks extend the wait ranks.
   The two programs may run on two machines; the channel between them is then a catalogue row (a network link)
   whose answers are checked like every outside answer. Linked messages travel through an in-flight buffer the
@@ -766,7 +769,7 @@ context's own flush and cleared like the queue by a crash — after a revocation
 atomically only under the `persistAtomic` row; an asynchronous stop of a single thread is an outside step, and under the
 `noSignals` row (`22`) the host stops no single context of the program and lets no handler run in
 one, so no outside `preempt` step occurs there (in A and in B alike: it needs `noSignals = false`).
-A text that declares a device or an outside party selects rows 13 (`dmaCoherent`), 21
+A text that declares a device or an outside party selects rows 9 (`multiCopyAtomic`), 13 (`dmaCoherent`), 21
 (`iommuFlushOnRevoke`), 22 (`noSignals`) and 30 (`noPartialReset`, selected by `rowsOfText` itself),
 visibly in its catalogue selection (rows 29, 30 and 31 are selected on every accepted text, row 28 on
 every clock-reading one) — so on every accepted text

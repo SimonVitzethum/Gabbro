@@ -86,12 +86,13 @@ def GabbroGoal (M : CodeModel) : Prop :=
     5 ∈ M.rowsOf p ∧ 12 ∈ M.rowsOf p ∧ 15 ∈ M.rowsOf p ∧ osOfText p = 1) ∧
   -- Every declared outside party is confined (row `32 * c`): its steps touch only cells it holds.
   (∀ p c, M.accepts p → (M.decl p).outside c = true → 32 * c ∈ M.rowsOf p) ∧
-  -- A text with a device/outside party (writes through handles/cached translations) selects rows 13, 21, 22
-  -- and 30: coherence, a translation-cache flush at revocation, no host stop/preemption of a single
+  -- A text with a device/outside party (writes through handles/cached translations) selects rows 9, 13, 21, 22
+  -- and 30: multi-copy atomicity (so the B-to-A sequential-consistency coupling below is
+  -- unconditional), coherence, a translation-cache flush at revocation, no host stop/preemption of a single
   -- context, and no partial reset (`noPartialReset`, always above): no reset, offline or suspend
   -- resets one started context mid-run while the rest runs on, and no restart leaves device state alive.
   (∀ p, M.accepts p → (devicesOfText p ≠ [] ∨ (∃ c, (M.decl p).outside c = true)) →
-    13 ∈ M.rowsOf p ∧ 21 ∈ M.rowsOf p ∧ 22 ∈ M.rowsOf p ∧ 30 ∈ M.rowsOf p) ∧
+    9 ∈ M.rowsOf p ∧ 13 ∈ M.rowsOf p ∧ 21 ∈ M.rowsOf p ∧ 22 ∈ M.rowsOf p ∧ 30 ∈ M.rowsOf p) ∧
   -- Rows 24 to 27 always: no undeclared access (`noUndeclaredAccess`), resident private memory
   -- (`residentPrivate`), no physical observation (`noPhysicalObservation`) and no restore
   -- (`noRestore`). Without a row one step per machine under the same guard occurs on A, B and S
@@ -158,6 +159,12 @@ def GabbroGoal (M : CodeModel) : Prop :=
     (∀ (s : State) (ctl : Ctx → Ctl) (ua : Nat → Nat), AdmissibleStart s → s.dom = M.initDom p →
       s.durRegion = durableOfText p → AdmissibleCtl (M.code p) ctl →
       IdealRun.RefinesIdeal (impl M p h) ⟨s, ctl, ua, []⟩) ∧
+    -- The B refinement holds from every admissible free start too (every free entry control,
+    -- start image and timing-cell state), as A's does from every free start above.
+    (∀ (t0 : Ctx → TCtl) (img ua0 : Nat → Nat), AdmissibleTCtl (M.code p) t0 →
+      IdealRun.RefinesIdeal (implB (M.code p) (fun x => ∃ w, M.execsBFrom p
+        { h with isolated := fun _ => false, wall := w } t0 img ua0 x)
+        (M.decl p).outside (durableOfText p)) []) ∧
     (∀ os hw, M.hwOkS p hw → S.OsOk (M.scontract p) os → (S.implS (M.simage p) os hw).Lawful)) ∧
   -- Fairness is row 19: every accepted text selects it, and the fields are the named assumption that
   -- real runs are fair -- no step reads them, and no `h.fair` gate stands before a leg. The legs
@@ -183,9 +190,11 @@ def GabbroGoal (M : CodeModel) : Prop :=
     M.ContinuesFrom p h ⟨s, ctl, ua, []⟩ ∧
     ProgressesB (M.execsBFrom p h t0 img ua0) (M.code p) h (fun c => (M.decl p).outside c || deviceCtx p c)
       (deviceCtx p)) ∧
+  -- Sequential consistency, unconditional for accepted texts: a text with outside or device
+  -- writers selects row 9 (`multiCopyAtomic`, above), so `rowsHold` gives `h.mca = true`
+  -- whenever an outside write can occur (and without one the coupling needs no premise).
   (∀ p h, M.accepts p → M.rowsHold p h → Code.ScOnly (M.code p) → Code.ClockFree (M.code p) →
-    ∀ x, M.execsB p h x → (x.NoOutsideWrites (M.decl p).outside ∨ h.mca = true) →
-      ∃ y, M.execsA p h y ∧ SameThreadsComm x y) ∧
+    ∀ x, M.execsB p h x → ∃ y, M.execsA p h y ∧ SameThreadsComm x y) ∧
   (∀ p h h', M.accepts p → M.rowsHold p h → M.rowsHold p h' → h.confined = h'.confined → h.hash = h'.hash → h.mac =
     h'.mac → h.keyOf = h'.keyOf →
     h.faults = h'.faults → h.cpuFaults = h'.cpuFaults → h.crashes = h'.crashes → h.pageWords = h'.pageWords →
@@ -219,11 +228,14 @@ def GabbroGoal (M : CodeModel) : Prop :=
       DeterministicRuns (M.execsBFrom p h t0 img ua0) (M.decl p).outside)) ∧
   -- Composition holds under the same fault gate as the single-program legs: a fault step may flip
   -- the word that selects which message a program sends, so linked traces need not walk the session
-  -- protocol on faulting hardware.
+  -- protocol on faulting hardware. A ranked wiring (`Wiring.Ranked`) is part of composite
+  -- acceptance, next to `DualSessions`: the checker refuses an unranked wiring (a cycle of waits
+  -- `a → b → a` deadlocks), and the deadlock clauses of `SystemKept`/`SystemKeptB` carry no
+  -- `Ranked` premise of their own.
   (∀ (ps : List String) (hs : Nat → Hw) w, (∀ p ∈ ps, M.accepts p) →
     (∀ k, k < ps.length → M.rowsHold (ps.getD k "") (hs k)) →
     (∀ k, k < ps.length → (hs k).faults = false ∧ (hs k).cpuFaults = false) →
-    DualSessions (fun k => M.decl (ps.getD k "")) ps.length w →
+    DualSessions (fun k => M.decl (ps.getD k "")) ps.length w → w.Ranked →
     SystemKept (fun k => M.code (ps.getD k "")) (fun k => M.decl (ps.getD k "")) hs ps.length w
       (fun k => M.init (ps.getD k "")) ∧
     SystemKeptB (fun k => M.execsB (ps.getD k "") (hs k)) (fun k => M.code (ps.getD k ""))
@@ -232,7 +244,7 @@ def GabbroGoal (M : CodeModel) : Prop :=
   (∀ (ps : List String) (hs : Nat → Hw) w, (∀ p ∈ ps, M.accepts p) →
     (∀ k, k < ps.length → M.rowsHold (ps.getD k "") (hs k)) →
     (∀ k, k < ps.length → (hs k).faults = false ∧ (hs k).cpuFaults = false) →
-    DualSessions (fun k => M.decl (ps.getD k "")) ps.length w →
+    DualSessions (fun k => M.decl (ps.getD k "")) ps.length w → w.Ranked →
     ∀ (ss : Nat → State) (ctls : Nat → Ctx → Ctl) (uas : Nat → Nat → Nat) (t0s : Nat → Ctx → TCtl)
       (imgs ua0s : Nat → Nat → Nat),
     (∀ k, k < ps.length → AdmissibleStart (ss k) ∧ (ss k).dom = M.initDom (ps.getD k "") ∧
