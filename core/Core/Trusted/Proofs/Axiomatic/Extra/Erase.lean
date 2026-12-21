@@ -170,7 +170,7 @@ theorem xEr_temporal : Temporal xEr := by
   · rcases xEr_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
 
 theorem xEr_guarantees {o : Gabbro.Core.Ref.Ctx → Bool} : ∀ j, j < guaranteeCount →
-    (GuaranteeList xEr (some 0) (fun _ => none) (fun _ => true) o)[j]! := by
+    (GuaranteeList xEr (some 0) (fun _ => none) (fun _ => true) o true)[j]! := by
   intro j hj
   have hj' : j < 19 := hj
   interval_cases j

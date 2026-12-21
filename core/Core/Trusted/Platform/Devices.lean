@@ -9,7 +9,9 @@ public import Core.Trusted.Platform.DevicesStd
   The devices of the trusted base. A program declares the devices it relies on in its text
   (`declare device KIND C …`); the trusted base itself places the program of each declared device above the
   program's code, from the address `declare devicebase B` names on, moves its jump targets with it, and lets
-  context `C` run it. The declaration is the named assumption that the real device acts like its program;
+  context `C` run it. The declaration is the named assumption that the real device acts like the
+  program of its declared device class (a kind named for a vendor part names the class it is the
+  customary instance of; the catalogue program is the class protocol, not vendor silicon behaviour);
   code of the model at or above the device base is replaced, so the model cannot change a device.
 -/
 

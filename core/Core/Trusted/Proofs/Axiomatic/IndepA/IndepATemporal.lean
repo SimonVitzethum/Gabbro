@@ -209,8 +209,8 @@ theorem runTemporal_budgetsmet : BudgetsMet runTemporal (fun _ => none) := by
 
 /-- Temporal safety is independent: some run breaks it and satisfies all other guarantees. -/
 theorem temporal_independent_core :
-    (∀ j, j < guaranteeCount → j ≠ 2 → (GuaranteeList runTemporal (some 0) (fun _ => none) (fun _ => true) (fun _ => false))[j]!) ∧
-    ¬ (GuaranteeList runTemporal (some 0) (fun _ => none) (fun _ => true) (fun _ => false))[2]! := by
+    (∀ j, j < guaranteeCount → j ≠ 2 → (GuaranteeList runTemporal (some 0) (fun _ => none) (fun _ => true) (fun _ => false) true)[j]!) ∧
+    ¬ (GuaranteeList runTemporal (some 0) (fun _ => none) (fun _ => true) (fun _ => false) true)[2]! := by
   refine ⟨?_, ?_⟩
   · intro j hj hne
     have hj22 : j < 19 := hj
@@ -246,7 +246,7 @@ theorem temporal_independent_core :
       exact runTemporal_budgetsmet
     · show Required runTemporal
       exact required_ofList _ _ rfl
-    · show CrashConsistent runTemporal (fun _ => true)
+    · show CrashConsistent runTemporal (fun _ => true) true
       exact crash_ofList _ _ rfl
     · show LockExclusive runTemporal
       exact exclusive_ofList _ _ rfl
@@ -257,8 +257,8 @@ theorem temporal_independent_core :
 theorem temporal_independent :
     ∃ (x : Execution) (d : Option Nat) (budget : Nat → Option Nat) (recover : (Nat → Nat) → Bool)
       (outside : Gabbro.Core.Ref.Ctx → Bool),
-      (∀ j, j < guaranteeCount → j ≠ 2 → (GuaranteeList x d budget recover outside)[j]!) ∧
-      ¬ (GuaranteeList x d budget recover outside)[2]! :=
+      (∀ j, j < guaranteeCount → j ≠ 2 → (GuaranteeList x d budget recover outside true)[j]!) ∧
+      ¬ (GuaranteeList x d budget recover outside true)[2]! :=
   ⟨runTemporal, some 0, fun _ => none, fun _ => true, fun _ => false, temporal_independent_core⟩
 
 end Gabbro.Core.Axiomatic

@@ -21,7 +21,7 @@ theorem NoDownFlow_independent :
     ∃ init run, ¬ NoDownFlow init run ∧ MemorySafe init run ∧ ToctouFree init run ∧ LeakFree init run ∧
       CryptoHygienic init run ∧ Erasure (fun _ => false) init run ∧ Confinement init run ∧ LockDiscipline init run ∧
       AskProvenance init run ∧ ConstTime (some 7) init run ∧ RaceFree init run ∧
-      BudgetsMet (fun _ => none) init run ∧ Required init run ∧ CrashConsistent trivialDecl init run ∧
+      BudgetsMet (fun _ => none) init run ∧ Required init run ∧ CrashConsistent trivialDecl init run true ∧
       ClausesHold init run ∧ BoundsMet trivialDecl init run ∧ Faithful init run := by
   let msg : Msg := { qid := 0, label := 1, payload := 5 }
   let step : Step := .send 0 msg 0 false none

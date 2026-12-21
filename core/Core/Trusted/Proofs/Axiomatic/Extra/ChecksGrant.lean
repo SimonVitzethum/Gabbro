@@ -46,7 +46,7 @@ def sharesRun (evs : List Ev) : Bool :=
 
 theorem outsideCleared_of {hw : Hw} (h : grantsRun evs = true) (hs : sharesRun evs = true) (cl : Ctx → Nat) :
     OutsideCleared (Execution.ofList evs dom) hw (fun _ => false) cl := by
-  refine ⟨fun i c d hh _ ho => (by cases ho), fun i c d hh a shp he _ _ => ?_,
+  refine ⟨fun i c d hh _ ho => (by rcases ho with h | h <;> cases h), fun i c d hh a shp he _ _ => ?_,
     fun i c d hh shp he _ _ => ?_, fun _ _ _ _ _ => rfl⟩
   have he' : evs[i]? = some (.grant c d hh a shp) := he
   have hi : i < evs.length := lt_of_event he

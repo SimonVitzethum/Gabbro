@@ -12,13 +12,13 @@ namespace Gabbro.Core.Ref
 def noRecoverDecl : Decl := { trivialDecl with recover := fun _ => false }
 
 /-- Crash consistency is refuted by a crash whose durable contents violate the recovery invariant. -/
-theorem crashConsistent_refutable : ∃ decl init run, ¬ CrashConsistent decl init run :=
+theorem crashConsistent_refutable : ∃ decl init run, ¬ CrashConsistent decl init run true :=
   refCrashConsistentViolated
 
 /-- The crash counterexample violates exactly that guarantee: every other step property holds vacuously
     for a crash. -/
 theorem crashConsistent_independent (d : Nat) :
-    ∃ init run, ¬ CrashConsistent noRecoverDecl init run ∧ MemorySafe init run ∧ ToctouFree init run ∧
+    ∃ init run, ¬ CrashConsistent noRecoverDecl init run true ∧ MemorySafe init run ∧ ToctouFree init run ∧
       LeakFree init run ∧ NoDownFlow init run ∧ CryptoHygienic init run ∧ Erasure (fun _ => false) init run ∧
       Confinement init run ∧ LockDiscipline init run ∧ AskProvenance init run ∧ ConstTime d init run ∧
       RaceFree init run ∧ BudgetsMet (fun _ => none) init run ∧ Required init run ∧

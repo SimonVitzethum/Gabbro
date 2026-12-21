@@ -25,7 +25,7 @@ def aCoreList (decl : Decl) (hw : Hw) (init : State) (run : Run) : List Prop :=
   [MemorySafe init run, ToctouFree init run, LeakFree init run, NoDownFlow init run, CryptoHygienic init run,
    Erasure decl.outside init run, Confinement init run, LockDiscipline init run, AskProvenance init run,
    ConstTime decl.constDuration init run, RaceFree init run,
-   BudgetsMet decl.budget init run, Required init run, CrashConsistent decl init run, CrashImages decl init run,
+   BudgetsMet decl.budget init run, Required init run, CrashConsistent decl init run true, CrashImages decl init run true,
    ClausesHold init run, BoundsMet decl init run, Faithful init run, OutsideCleared decl hw init run,
    ReleasesDeclared decl init run, Gabbro.Core.Axiomatic.ProtocolsKept decl.protocol run, ReachKept decl init run]
 

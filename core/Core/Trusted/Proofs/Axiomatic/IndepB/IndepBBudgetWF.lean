@@ -306,8 +306,8 @@ theorem xBudget_viol : ¬ BudgetsMet xBudget (fun _ => some 0) := by
 
 /-- Budgets are independent: the budget run satisfies every other guarantee. -/
 theorem budgetsMet_independent_core :
-    (∀ j, j < guaranteeCount → j ≠ 14 → (GuaranteeList xBudget (some 0) (fun _ => some 0) (fun _ => true) (fun _ => false))[j]!) ∧
-    ¬ (GuaranteeList xBudget (some 0) (fun _ => some 0) (fun _ => true) (fun _ => false))[14]! := by
+    (∀ j, j < guaranteeCount → j ≠ 14 → (GuaranteeList xBudget (some 0) (fun _ => some 0) (fun _ => true) (fun _ => false) true)[j]!) ∧
+    ¬ (GuaranteeList xBudget (some 0) (fun _ => some 0) (fun _ => true) (fun _ => false) true)[14]! := by
   refine ⟨?_, ?_⟩
   · intro j hj hne
     have hj' : j < 19 := hj
@@ -328,14 +328,14 @@ theorem budgetsMet_independent_core :
     · show Erasure xBudget (fun _ => false); exact xBudget_rest.2.2.2.2.2.2.2.2.2.2.2
     · exact (hne rfl).elim
     · show Required xBudget; exact required_ofList _ _ rfl
-    · show CrashConsistent xBudget (fun _ => true); exact crash_ofList _ _ rfl
+    · show CrashConsistent xBudget (fun _ => true) true; exact crash_ofList _ _ rfl
     · show LockExclusive xBudget; exact exclusive_ofList _ _ rfl
     · show ReadsFromReal xBudget; exact readsFromReal_ofList _ _ rfl
   · show ¬ BudgetsMet xBudget (fun _ => some 0); exact xBudget_viol
 
 theorem budgetsMet_independent : ∃ x d budget recover outside,
-    (∀ j, j < guaranteeCount → j ≠ 14 → (GuaranteeList x d budget recover outside)[j]!) ∧
-    ¬ (GuaranteeList x d budget recover outside)[14]! :=
+    (∀ j, j < guaranteeCount → j ≠ 14 → (GuaranteeList x d budget recover outside true)[j]!) ∧
+    ¬ (GuaranteeList x d budget recover outside true)[14]! :=
   ⟨xBudget, some 0, fun _ => some 0, fun _ => true, fun _ => false, budgetsMet_independent_core⟩
 
 end Gabbro.Core.Axiomatic

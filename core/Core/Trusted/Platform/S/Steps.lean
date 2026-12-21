@@ -101,6 +101,15 @@ inductive SEv where
   /-- A warm restart (row 30): every thread starts again as at a crash, but the host's mappings
     survive. Only hardware without the row takes it. -/
   | crashWarm
+  /-- An eviction writes word `word` back torn (no row 11): bit `i` of `mask` set means byte `i`
+    comes from memory, else it keeps its durable byte. -/
+  | evictTorn (word mask : Nat)
+  /-- A flush completion writes the word at `addr` back torn (as `evictTorn`). -/
+  | flushTorn (k addr mask : Nat)
+  /-- A party holding a window onto `[base, base + size)` hands it (with right `w`) to another
+    party inside the host: the receiver's window is the giver's, transferred (as a grant/share
+    between parties on A and B); the state does not change. -/
+  | giveWin (src dst base size : Nat) (w : Bool)
 
 /-- The thread after a row of the target table: `rcx`, `r11` and the flags as `u` gives them, `d` holds `v`. -/
 def Thread.afterRow (t : Thread) (u : Nat × Nat × Flags) (d : GReg) (v : Nat) : Thread :=

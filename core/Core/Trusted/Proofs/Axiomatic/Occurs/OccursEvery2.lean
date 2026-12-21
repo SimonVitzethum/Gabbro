@@ -76,7 +76,7 @@ theorem xDevW_noEndsLoses : (∀ f base gen, ¬ xDevW.Ends f base gen) ∧
 /-- The device-write run is consistent: the allocation gives the handle the device write uses, in
     its generation, inside its extent, at its layout slot, and nothing else happens. -/
 theorem xDevW_consistent : Consistent xDevW (some 0) (fun _ => none) (fun _ => true)
-    (fun _ => false) := by
+    (fun _ => false) true := by
   have hsize : ∀ a b s g o l k p, xDevW.Created a b s g o l k p →
       0 < s ∧ b + s ≤ 2 ^ 64 := by
     intro a b s g o l k p ha
@@ -234,7 +234,7 @@ theorem xDrain_cases : ∀ i (e : Ev), xDrain.event i = some e → i = 0 ∧ e =
 
 /-- The drain run is consistent. -/
 theorem xDrain_consistent : Consistent xDrain (some 0) (fun _ => none) (fun _ => true)
-    (fun _ => false) :=
+    (fun _ => false) true :=
   consistent_single_dev _ xDrain_cases (fun c h hu => False.elim hu) rfl
     (by intro k hk
         simp only [List.mem_cons, List.not_mem_nil, or_false] at hk
@@ -257,7 +257,7 @@ theorem xFlush_cases : ∀ i (e : Ev), xFlush.event i = some e → i = 0 ∧ e =
 
 /-- The flush run is consistent. -/
 theorem xFlush_consistent : Consistent xFlush (some 0) (fun _ => none) (fun _ => true)
-    (fun _ => false) :=
+    (fun _ => false) true :=
   consistent_single_dev _ xFlush_cases (fun c h hu => False.elim hu) rfl
     (by intro k hk
         simp only [List.mem_cons, List.not_mem_nil, or_false] at hk
@@ -280,7 +280,7 @@ theorem xUndR_cases : ∀ i (e : Ev), xUndR.event i = some e → i = 0 ∧ e = .
 
 /-- The undeclared-read run is consistent. -/
 theorem xUndR_consistent : Consistent xUndR (some 0) (fun _ => none) (fun _ => true)
-    (fun _ => false) :=
+    (fun _ => false) true :=
   consistent_single_dev _ xUndR_cases (fun c h hu => False.elim hu) rfl
     (by intro k hk
         simp only [List.mem_cons, List.not_mem_nil, or_false] at hk
@@ -303,7 +303,7 @@ theorem xUndW_cases : ∀ i (e : Ev), xUndW.event i = some e → i = 0 ∧ e = .
 
 /-- The undeclared-write run is consistent. -/
 theorem xUndW_consistent : Consistent xUndW (some 0) (fun _ => none) (fun _ => true)
-    (fun _ => false) :=
+    (fun _ => false) true :=
   consistent_single_dev _ xUndW_cases (fun c h hu => False.elim hu) rfl
     (by intro k hk
         simp only [List.mem_cons, List.not_mem_nil, or_false] at hk
@@ -327,7 +327,7 @@ theorem xUndS_cases : ∀ i (e : Ev), xUndS.event i = some e →
 
 /-- The undeclared-register run is consistent. -/
 theorem xUndS_consistent : Consistent xUndS (some 0) (fun _ => none) (fun _ => true)
-    (fun _ => false) :=
+    (fun _ => false) true :=
   consistent_single_dev _ xUndS_cases (fun c h hu => False.elim hu) rfl
     (by intro k hk
         simp only [List.mem_cons, List.not_mem_nil, or_false] at hk
@@ -350,7 +350,7 @@ theorem xCopyO_cases : ∀ i (e : Ev), xCopyO.event i = some e → i = 0 ∧ e =
 
 /-- The copy-out run is consistent. -/
 theorem xCopyO_consistent : Consistent xCopyO (some 0) (fun _ => none) (fun _ => true)
-    (fun _ => false) :=
+    (fun _ => false) true :=
   consistent_single_dev _ xCopyO_cases (fun c h hu => False.elim hu) rfl
     (by intro k hk
         simp only [List.mem_cons, List.not_mem_nil, or_false] at hk
@@ -373,7 +373,7 @@ theorem xPhysO_cases : ∀ i (e : Ev), xPhysO.event i = some e → i = 0 ∧ e =
 
 /-- The physical-observation run is consistent. -/
 theorem xPhysO_consistent : Consistent xPhysO (some 0) (fun _ => none) (fun _ => true)
-    (fun _ => false) :=
+    (fun _ => false) true :=
   consistent_single_dev _ xPhysO_cases (fun c h hu => False.elim hu) rfl
     (by intro k hk
         simp only [List.mem_cons, List.not_mem_nil, or_false] at hk

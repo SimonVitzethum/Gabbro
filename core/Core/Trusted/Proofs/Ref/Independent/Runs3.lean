@@ -36,7 +36,7 @@ theorem runCrashImg_unordered : ¬ StepHb runCrashImg 3 4 := by
   have hc : (Step.access 0 (capAt 1) a5 none 0).ctx ≠ (Step.access 1 (capAt 1) a6 none 0).ctx := fun e => by cases e
   exact not_stepHb_next rfl rfl hc hs
 
-theorem runCrashImg_consistent : CrashConsistent crash6Decl (State.empty fun _ => 0) runCrashImg := by
+theorem runCrashImg_consistent : CrashConsistent crash6Decl (State.empty fun _ => 0) runCrashImg true := by
   unfold CrashConsistent runCrashImg
   refine allSteps_step True.intro (allSteps_step True.intro (allSteps_step True.intro (allSteps_step True.intro
     (allSteps_step True.intro (allSteps_step True.intro (allSteps_step (fun img h => ?_) (allSteps_done _)))))))
@@ -57,7 +57,7 @@ theorem mayPersistStep_erfuellbar :
   rcases hk with hk | hk <;> simp only [runCrashImg] at hk <;> injection hk with h <;> cases h
 
 /-- The first write may reach durable memory after the persist of the second: a crash image holds `5`. -/
-theorem runCrashImg_image : DurableImageStep (State.empty fun _ => 0) runCrashImg 6 crashImg5 := by
+theorem runCrashImg_image : DurableImageStep (State.empty fun _ => 0) runCrashImg 6 crashImg5 true := by
   intro l
   by_cases hl : l = 1
   · subst hl
@@ -96,7 +96,7 @@ def runInitPersist : Run := [.persist 0 { loc := 0, gen := 0, write := true }, .
 /-- The initial word is a crash image of the persist run by the third disjunct of `DurableImageStep`:
     the persist is the first step, no update happens-before it, and no update certainly persists. -/
 theorem durableInitWord_erfuellbar :
-    DurableImageStep durableInitState runInitPersist 1 durableInitState.word := by
+    DurableImageStep durableInitState runInitPersist 1 durableInitState.word true := by
   have hstep : ∀ u, u < 1 → ∀ r, runInitPersist[u]? = some r →
       r = Step.persist 0 { loc := 0, gen := 0, write := true } := by
     intro u hu r hr
@@ -146,7 +146,7 @@ theorem indep_crashImages : IndependentLeg 14 := by
     all_goals (try (refine CryptoHygienic.mk_of_allSteps ?_ ?_))
     all_goals (repeat' (first | exact allSteps_done _ | refine allSteps_step ?_ ?_))
     all_goals (try (intro i c key dest hi; rcases i with _|_|_|_|_|_|_|_|_|_|_|_|i <;> cases hi))
-    all_goals (try exact ⟨fun h => (by cases h), fun _ _ => ⟨rfl, rfl⟩⟩)
+    all_goals (try exact ⟨fun h => (by rcases h with h | h <;> cases h), fun _ _ => ⟨rfl, rfl⟩⟩)
     all_goals first
       | exact True.intro
       | rfl

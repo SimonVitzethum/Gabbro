@@ -45,7 +45,7 @@ theorem lockish_of (h : lockishOk evs = true) {i : Nat} {e : Ev}
 theorem lockish_guarantees {o : Gabbro.Core.Ref.Ctx → Bool} (h : lockishOk evs = true) (d : Option Nat) (recover : (Nat → Nat) → Bool)
     (hcr : (evs.all fun e => !e.isCrash) = true) (hwf : (Execution.ofList evs dom).WellFormed)
     (hld : LockDiscipline (Execution.ofList evs dom)) (hex : LockExclusive (Execution.ofList evs dom)) :
-    ∀ j, j < guaranteeCount → (GuaranteeList (Execution.ofList evs dom) d (fun _ => none) recover o)[j]! := by
+    ∀ j, j < guaranteeCount → (GuaranteeList (Execution.ofList evs dom) d (fun _ => none) recover o true)[j]! := by
   have hs : ∀ {i : Nat} {e : Ev}, (Execution.ofList evs dom).event i = some e → lockishEv e = true :=
     fun he => lockish_of h he
   intro j hj
@@ -146,7 +146,7 @@ theorem lockish_guarantees {o : Gabbro.Core.Ref.Ctx → Bool} (h : lockishOk evs
     exact required_ofList _ _ (List.all_eq_true.mpr fun e he => by
       have := List.all_eq_true.mp h e he
       cases e <;> first | rfl | cases this)
-  · show CrashConsistent (Execution.ofList evs dom) recover
+  · show CrashConsistent (Execution.ofList evs dom) recover true
     exact crash_ofList _ _ hcr
   · show LockExclusive (Execution.ofList evs dom)
     exact hex

@@ -398,8 +398,15 @@ def faultsIn (evs : List Ev) (l u : Nat) : Bool :=
   match evs[u]? with
   | some (.fault l' _) => decide (l' = l)
   | _ => false
-/-- Event `u` sets the word `l` and its durable contents at once: a zeroing or a fault. -/
-def setsIn (evs : List Ev) (l u : Nat) : Bool := zeroesIn evs l u || faultsIn evs l u
+/-- Event `u` is an undeclared write of the word `l`. -/
+def undWritesIn (evs : List Ev) (l u : Nat) : Bool :=
+  match evs[u]? with
+  | some (.undWrite l' _) => decide (l' = l)
+  | _ => false
+/-- Event `u` sets the word `l` and its durable contents at once: a zeroing, a fault or an
+undeclared write. -/
+def setsIn (evs : List Ev) (l u : Nat) : Bool :=
+  zeroesIn evs l u || faultsIn evs l u || undWritesIn evs l u
 /-- Event `u` updates the word `l`: it writes `l`, or sets it with its durable contents. -/
 def updatesIn (evs : List Ev) (l u : Nat) : Bool :=
   match evs[u]? with

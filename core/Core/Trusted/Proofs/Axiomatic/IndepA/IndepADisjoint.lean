@@ -236,8 +236,8 @@ theorem runDisjoint_budgetsmet : BudgetsMet runDisjoint (fun _ => none) := by
 
 /-- Disjointness is independent: some run breaks it and satisfies all other guarantees. -/
 theorem disjoint_independent_core :
-    (∀ j, j < guaranteeCount → j ≠ 3 → (GuaranteeList runDisjoint (some 0) (fun _ => none) (fun _ => true) (fun _ => false))[j]!) ∧
-    ¬ (GuaranteeList runDisjoint (some 0) (fun _ => none) (fun _ => true) (fun _ => false))[3]! := by
+    (∀ j, j < guaranteeCount → j ≠ 3 → (GuaranteeList runDisjoint (some 0) (fun _ => none) (fun _ => true) (fun _ => false) true)[j]!) ∧
+    ¬ (GuaranteeList runDisjoint (some 0) (fun _ => none) (fun _ => true) (fun _ => false) true)[3]! := by
   refine ⟨?_, ?_⟩
   · intro j hj hne
     have hj22 : j < 19 := hj
@@ -273,7 +273,7 @@ theorem disjoint_independent_core :
       exact runDisjoint_budgetsmet
     · show Required runDisjoint
       exact required_ofList _ _ rfl
-    · show CrashConsistent runDisjoint (fun _ => true)
+    · show CrashConsistent runDisjoint (fun _ => true) true
       exact crash_ofList _ _ rfl
     · show LockExclusive runDisjoint
       exact exclusive_ofList _ _ rfl
@@ -284,8 +284,8 @@ theorem disjoint_independent_core :
 theorem disjoint_independent :
     ∃ (x : Execution) (d : Option Nat) (budget : Nat → Option Nat) (recover : (Nat → Nat) → Bool)
       (outside : Gabbro.Core.Ref.Ctx → Bool),
-      (∀ j, j < guaranteeCount → j ≠ 3 → (GuaranteeList x d budget recover outside)[j]!) ∧
-      ¬ (GuaranteeList x d budget recover outside)[3]! :=
+      (∀ j, j < guaranteeCount → j ≠ 3 → (GuaranteeList x d budget recover outside true)[j]!) ∧
+      ¬ (GuaranteeList x d budget recover outside true)[3]! :=
   ⟨runDisjoint, some 0, fun _ => none, fun _ => true, fun _ => false, disjoint_independent_core⟩
 
 end Gabbro.Core.Axiomatic

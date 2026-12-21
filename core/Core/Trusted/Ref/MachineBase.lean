@@ -300,9 +300,8 @@ structure State where
   asked : List Nat
   marked : List Nat
   durable : Loc → Nat
-    /-- The values written to each word since its cell was last made durable or zeroed: a cache may write any of them
-    back to durable memory at any time, so a crash
-      may fall back to any of them. -/
+    /-- Values written to each word since its cell was last made durable or zeroed: a cache may
+      write any of them back at any time, so a crash may fall back to any of them. -/
   dirty : List (Loc × Nat) := []
   received : List (Ctx × Msg)
     /-- The answers each context received to a question already asked when they arrived, since the last crash: the only
@@ -313,9 +312,8 @@ structure State where
   askedBy : List (Ctx × Nat) := []
   /-- The rank each lock was first acquired at; a crash keeps it, so a lock keeps one rank in every start. -/
   lockRank : Lock → Option Nat := fun _ => none
-    /-- The writes of secret data (a label above zero) not yet erased: the domain of the writer, the word,
-      and the base and generation of the cell written through; an erasure covering the word, a creation
-      covering it that does not keep its contents, or a fault writing zero to it removes them. -/
+    /-- Secret writes (label above zero) not yet erased: writer domain, word, and cell base and
+      generation; an erasure, a non-keeping creation, or a fault writing zero to the word removes them. -/
   secretWrites : List (Domain × Loc × Loc × Nat) := []
   written : List (Ctx × Loc)
   /-- The contexts that run: context 0 from the start, every other one from its spawn on. -/
@@ -324,11 +322,9 @@ structure State where
   acquiredAt : Lock → Nat := fun _ => 0
   /-- The domain of its holder when each lock was last acquired: the hold time is measured there. -/
   acquiredDom : Lock → Domain := fun _ => 0
-    /-- The addresses of the cells whose handle was ever shared or granted: more than one context or an outside party
-    may access them (a host that granted a region it
-      maps keeps reading it). They are kept by address, through later cells at the same place and through a crash, since
-      a party keeps a mapping it was given (as
-      noninterference reads it, `ReadableLocAt`). -/
+    /-- The addresses of cells whose handle was ever shared or granted: more than one context or an
+    outside party may access them (a host that granted a mapped region keeps reading it). Kept by
+    address through later cells at the place and through a crash (`ReadableLocAt`). -/
   sharedCells : List Loc := []
     /-- The domain each context starts in: its domain at the start, or the one its last spawn names. A crash puts every
     context back into it. -/
@@ -339,7 +335,9 @@ structure State where
   serving : Lock → Nat := fun _ => 0
   /-- The ticket a context holds for a lock while it waits for it. -/
   ticket : Ctx → Lock → Option Nat := fun _ _ => none
-    /-- Speculative store bypass: per update since first start, context, word, overwritten value, fenced. -/
+    /-- What a load may see transiently past the context's own newer stores (speculative bypass):
+    per update since first start (a crash flushes no core buffer): context, word, overwritten
+    value, and whether a fence of the context followed it. -/
   bypass : List (Ctx × Loc × Nat × Bool) := []
   /-- The cells allocated since the machine last started: what the memory of this start holds. -/
   sinceStart : List Loc := []
@@ -352,11 +350,12 @@ structure State where
   spawner : Ctx → Option Ctx := fun _ => none
   /-- The contexts forced out in this start (`preempt`): they run nothing more until a crash. -/
   forced : List Ctx := []
-    /-- The durable region the text declares, if any: its word address and number of words. The cell created at its
-    address with its extent is the durable cell;
-      creating it again after a crash keeps its contents. -/
+    /-- The durable region the text declares, if any: its word address and number of words. The
+      cell at its address with its extent is the durable cell; recreating it after a crash keeps contents. -/
   durRegion : Option (Nat × Nat) := none
-    /-- The memory-shape label so far: the union of the `shape` fields of allocations and frees. -/
+    /-- The label of the memory shape so far: the union of the decision labels of every allocation
+    and free so far (their `shape` fields; an outside allocation contributes its cell's label;
+    hardware 0). An allocation's status register carries this label. -/
   shapeLab : Label := 0
   /-- The architectural elapsed time per domain: the durations of ticks only. Speculative
       durations charge `elapsed` (the clock and timeline) but no budget or hold limit. -/
@@ -365,24 +364,39 @@ structure State where
     revocation/free/quarantine, until that context's flush. A device may write through a cached
     translation of a dead generation unless row 21 (`iommuFlush`) holds for a revocation. -/
   devCache : List (Ctx × Loc × Nat × Nat) := []
-    /-- Device writes queued in the interconnect (no row 13), newest first; a drain makes the newest
-      value at its word the contents. A crash empties the queue and the caches. -/
+    /-- Device writes queued in the posted-write interconnect (hardware without row 13): writer
+    context, handle and recorded event, newest first; a drain makes the newest value at its word
+    the contents, drops the word's queued writes, and records it. A crash empties queue and caches. -/
   devPending : List (Ctx × Cap × Event) := []
-    /-- Contexts that have held a handle so far, in first-appearance order: the holders a revocation
-      must leave a stale `devCache` entry for. Kept through a crash like `lockRank`. -/
+    /-- The contexts that have held a handle so far (allocating, granted/shared one, or taking a
+    forced exit's handles), in order of first appearance: the holders a revocation, free or
+    quarantine leaves a stale `devCache` entry for. Kept through a crash like `lockRank`. -/
   capCtxs : List Ctx := []
-    /-- Copies a host made of words (row 25): word and value then; readable after erasure in memory. -/
+    /-- Words a host copied out of memory (row 25, `Step.copyOut`): address and value then. A copy
+      stays readable after erasure in memory, which is what row 25 excludes. -/
   copies : List (Loc × Nat) := []
     /-- Words observed physically (row 26): word and value then, remanence after a crash included. -/
   physSeen : List (Loc × Nat) := []
   /-- Words a fresh allocation (row 31) left free and nothing has since valued: read at top label. -/
   freshFree : List Loc := []
 
-/-- The stale-translation entries ending the cell of `via` leaves in `devCache`: one per context
-    still holding a handle of the same `(loc, gen)`, as a device keeps the translation it cached. -/
+/-- The stale-translation entries ending the cell of `via` (of the given extent) leaves behind in
+    `devCache`: one entry per context that has held a handle and still holds a handle of the same
+    `(loc, gen)` before the ending step (the write right decides only whether a stale write is
+    admissible, not whether the translation was cached). -/
 def State.staleEntries (s : State) (via : Cap) (size : Nat) : List (Ctx × Loc × Nat × Nat) :=
   s.capCtxs.filterMap fun d => if (s.held d).any (fun x => x.loc == via.loc && x.gen == via.gen)
     then some (d, via.loc, via.gen, size) else none
+
+/-- The translation entry losing `cap` by `c` itself leaves in the device cache, whether `c` ends
+the cell, grants the handle away, ends, or changes domain: the gate is held-any at the loss time
+(held, not proven cached; the entry is the adversary's stale translation). -/
+def State.loseEntries (s : State) (c : Ctx) (cap : Cap) : List (Ctx × Loc × Nat × Nat) :=
+  match s.cells cap.loc with
+  | some cell => if cap.gen = cell.gen ∧
+      (s.held c).any (fun x => x.loc == cap.loc && x.gen == cap.gen) then
+        [(c, cap.loc, cap.gen, cell.size)] else []
+  | none => []
 
 /-- The start state: no allocation, no event, every context running in its domain `dom c`, with the durable region `dur`
 the text declares. -/

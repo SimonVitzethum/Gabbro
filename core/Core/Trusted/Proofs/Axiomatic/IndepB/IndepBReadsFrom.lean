@@ -364,8 +364,8 @@ theorem xRf_viol : ¬ ReadsFromReal xRf := by
 
 /-- Real reads-from is independent: the reads-from run satisfies every other guarantee. -/
 theorem readsFrom_independent_core :
-    (∀ j, j < guaranteeCount → j ≠ 18 → (GuaranteeList xRf (some 0) (fun _ => some 0) (fun _ => true) (fun _ => false))[j]!) ∧
-    ¬ (GuaranteeList xRf (some 0) (fun _ => some 0) (fun _ => true) (fun _ => false))[18]! := by
+    (∀ j, j < guaranteeCount → j ≠ 18 → (GuaranteeList xRf (some 0) (fun _ => some 0) (fun _ => true) (fun _ => false) true)[j]!) ∧
+    ¬ (GuaranteeList xRf (some 0) (fun _ => some 0) (fun _ => true) (fun _ => false) true)[18]! := by
   refine ⟨?_, ?_⟩
   · intro j hj hne
     have hj' : j < 19 := hj
@@ -386,14 +386,14 @@ theorem readsFrom_independent_core :
     · show Erasure xRf (fun _ => false); exact xRf_rest.1
     · show BudgetsMet xRf (fun _ => some 0); exact xRf_rest.2
     · show Required xRf; exact required_ofList _ _ rfl
-    · show CrashConsistent xRf (fun _ => true); exact crash_ofList _ _ rfl
+    · show CrashConsistent xRf (fun _ => true) true; exact crash_ofList _ _ rfl
     · show LockExclusive xRf; exact exclusive_ofList _ _ rfl
     · exact (hne rfl).elim
   · show ¬ ReadsFromReal xRf; exact xRf_viol
 
 theorem readsFrom_independent : ∃ x d budget recover outside,
-    (∀ j, j < guaranteeCount → j ≠ 18 → (GuaranteeList x d budget recover outside)[j]!) ∧
-    ¬ (GuaranteeList x d budget recover outside)[18]! :=
+    (∀ j, j < guaranteeCount → j ≠ 18 → (GuaranteeList x d budget recover outside true)[j]!) ∧
+    ¬ (GuaranteeList x d budget recover outside true)[18]! :=
   ⟨xRf, some 0, fun _ => some 0, fun _ => true, fun _ => false, readsFrom_independent_core⟩
 
 end Gabbro.Core.Axiomatic

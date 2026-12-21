@@ -305,8 +305,8 @@ theorem xReq_viol : ¬ Required xReq := by
 
 /-- Order obligations are independent: the requirement run satisfies every other guarantee. -/
 theorem required_independent_core :
-    (∀ j, j < guaranteeCount → j ≠ 15 → (GuaranteeList xReq (some 0) (fun _ => some 8) (fun _ => true) (fun _ => false))[j]!) ∧
-    ¬ (GuaranteeList xReq (some 0) (fun _ => some 8) (fun _ => true) (fun _ => false))[15]! := by
+    (∀ j, j < guaranteeCount → j ≠ 15 → (GuaranteeList xReq (some 0) (fun _ => some 8) (fun _ => true) (fun _ => false) true)[j]!) ∧
+    ¬ (GuaranteeList xReq (some 0) (fun _ => some 8) (fun _ => true) (fun _ => false) true)[15]! := by
   refine ⟨?_, ?_⟩
   · intro j hj hne
     have hj' : j < 19 := hj
@@ -327,14 +327,14 @@ theorem required_independent_core :
     · show Erasure xReq (fun _ => false); exact xReq_rest.2.2.2.1
     · show BudgetsMet xReq (fun _ => some 8); exact xReq_rest.2.2.2.2
     · exact (hne rfl).elim
-    · show CrashConsistent xReq (fun _ => true); exact crash_ofList _ _ rfl
+    · show CrashConsistent xReq (fun _ => true) true; exact crash_ofList _ _ rfl
     · show LockExclusive xReq; exact exclusive_ofList _ _ rfl
     · show ReadsFromReal xReq; exact readsFromReal_ofList _ _ rfl
   · show ¬ Required xReq; exact xReq_viol
 
 theorem required_independent : ∃ x d budget recover outside,
-    (∀ j, j < guaranteeCount → j ≠ 15 → (GuaranteeList x d budget recover outside)[j]!) ∧
-    ¬ (GuaranteeList x d budget recover outside)[15]! :=
+    (∀ j, j < guaranteeCount → j ≠ 15 → (GuaranteeList x d budget recover outside true)[j]!) ∧
+    ¬ (GuaranteeList x d budget recover outside true)[15]! :=
   ⟨xReq, some 0, fun _ => some 8, fun _ => true, fun _ => false, required_independent_core⟩
 
 end Gabbro.Core.Axiomatic

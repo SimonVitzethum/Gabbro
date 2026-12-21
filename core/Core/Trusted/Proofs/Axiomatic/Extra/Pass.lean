@@ -249,7 +249,7 @@ theorem xGr_rest : CryptoHygiene xGr ∧ (∀ o : Gabbro.Core.Ref.Ctx → Bool, 
       (by show (0:ℕ) ≤ 0; omega)
 
 theorem xGr_guarantees {o : Gabbro.Core.Ref.Ctx → Bool} : ∀ j, j < guaranteeCount →
-    (GuaranteeList xGr (some 0) (fun _ => some 0) (fun _ => true) o)[j]! := by
+    (GuaranteeList xGr (some 0) (fun _ => some 0) (fun _ => true) o true)[j]! := by
   intro j hj
   have hj' : j < 19 := hj
   interval_cases j
@@ -311,8 +311,11 @@ theorem indepGrant : (∀ j, j < bLegCount → j ≠ 22 → (bFullList xGr PGran
     ¬ (bFullList xGr PGrant).getD 22 True := by
   refine ⟨bFull_of (fun j hj _ => xGr_guarantees j hj) extraGrant, fun h => ?_⟩
   have h' : OutsideCleared xGr PGrant.hw (fun c => decide (c = 3)) (fun _ => 0) := h
-  have := (h'.1 1 0 3 hGr (Or.inl ⟨none, 0, rfl⟩) rfl).2.1 1
-    (Or.inl ⟨0, 1, 0, .data, 0, CellState.live, Nat.succ_pos 0, Or.inl ⟨0, 0, _, _, rfl⟩, rfl, (by decide)⟩)
-  exact absurd this (by decide)
+  have hl := ((h'.1 1 0 3 hGr (Or.inl ⟨none, 0, rfl⟩) (Or.inl rfl)).2.1 1
+    (Or.inl ⟨0, 1, 0, .data, 0, CellState.live, Nat.succ_pos 0, Or.inl ⟨0, 0, _, _, rfl⟩, rfl, (by decide)⟩)).1 rfl
+  unfold Flows at hl
+  change (1 : Nat) &&& 0 = 1 at hl
+  simp only [Nat.and_zero] at hl
+  exact absurd hl (by omega)
 
 end Gabbro.Core.Axiomatic

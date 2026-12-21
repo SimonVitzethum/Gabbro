@@ -272,6 +272,20 @@ inductive SStep (code : Nat → Option SInstr) (os : Os) (hw : SHw) : SState →
       SStep code os hw s (.flushDone k a)
         ⟨s.threads, s.mem, fun x => if a ≤ x ∧ x < a + 8 ∧ os.persistent x = true then s.mem x
           else s.durable x, s.stale, s.starts, s.quot, s.flushing.erase (k, a), s.mapped, s.offer, s.hist, s.stopping⟩
+  /-- Without row 11 (`persistAtomic8 = false`) an eviction or flush completion may tear the
+    word: byte `i` comes from memory exactly when bit `i` of `mask` stands. -/
+  | evictTorn {s : SState} {w mask : Nat} :
+      hw.persistAtomic8 = false →
+      SStep code os hw s (.evictTorn w mask)
+        ⟨s.threads, s.mem, fun x => if w * 8 ≤ x ∧ x < w * 8 + 8 ∧ os.persistent x = true ∧
+            (mask / 2 ^ (x - w * 8)) % 2 = 1 then s.mem x else s.durable x, s.stale, s.starts,
+          s.quot, s.flushing, s.mapped, s.offer, s.hist, s.stopping⟩
+  | flushTorn {s : SState} {k a mask : Nat} :
+      hw.persistAtomic8 = false → (k, a) ∈ s.flushing →
+      SStep code os hw s (.flushTorn k a mask)
+        ⟨s.threads, s.mem, fun x => if a ≤ x ∧ x < a + 8 ∧ os.persistent x = true ∧
+            (mask / 2 ^ (x - a)) % 2 = 1 then s.mem x else s.durable x, s.stale, s.starts, s.quot,
+          s.flushing.erase (k, a), s.mapped, s.offer, s.hist, s.stopping⟩
   /-- A thread at a blocking call enters its wait: until an outside act makes exactly this call ready
       (`SStep.outsideOffer`) and its answer arrives (`SStep.call`, which clears `blocked` and consumes the
       offer) it executes and speculates nothing. -/
@@ -379,5 +393,9 @@ inductive SStep (code : Nat → Option SInstr) (os : Os) (hw : SHw) : SState →
       history, clock — to any earlier state of the run. -/
   | restore {s t : SState} :
       hw.noRestore = false → SStep code os hw s .restore t
+  /-- A party hands a window it holds to another party inside the host; the state does not
+    change (`Confined` checks the handover, `WindowOpen.transfer` reads the receiver's window). -/
+  | giveWin {s : SState} {src dst base size : Nat} {w : Bool} :
+      SStep code os hw s (.giveWin src dst base size w) s
 
 end Gabbro.Core.S

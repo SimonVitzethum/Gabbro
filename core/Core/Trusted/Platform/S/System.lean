@@ -92,7 +92,9 @@ def detection (img : SImage) (tr : STrace) (c p : Nat) : Option Nat :=
         | _ => false
 
 /-- The steps of the environment and the hardware a fault-free run that stands for a run with faults must take
-    alike, in order: those of `envSeq` but its faults of memory, and the write-backs of the cache (as A's and
+    alike, in order: those of `envSeq` but its faults of memory, the write-backs of the cache, and the
+    window hand-ons (`giveWin`: a fault step may stand where one is taken, and a hand-on is history a
+    window transfer in `Confined` rests on, as an outside grant/share is named in B's `envUpTo`) (as A's and
     B's `envUpTo`). Not fixed: where these steps fall between the steps of the program, and the places of the
     program's own cells, but where a write of a confined party or a store of the host lands. A step of the environment
     after the last detection (of any context) is not compared:
@@ -101,7 +103,7 @@ def detection (img : SImage) (tr : STrace) (c p : Nat) : Option Nat :=
     such a program fails this leg. -/
 def envMasked (tr : STrace) : List SEv :=
   tr.filterMap fun p => match p.2 with
-    | .outside .. | .crash | .crashWarm | .glitch .. | .evict _ => some p.2
+    | .outside .. | .crash | .crashWarm | .glitch .. | .evict _ | .evictTorn .. | .giveWin .. => some p.2
     | _ => none
 
 /-- The last step at which some context detects a fault at the point `p`, if any. -/

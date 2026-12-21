@@ -320,8 +320,8 @@ theorem xKey_viol : ¬ CryptoHygiene xKey := by
 
 /-- Cryptographic hygiene is independent: the key run satisfies every other guarantee. -/
 theorem cryptoHygiene_independent_core :
-    (∀ j, j < guaranteeCount → j ≠ 12 → (GuaranteeList xKey (some 0) (fun _ => some 0) (fun _ => true) (fun _ => false))[j]!) ∧
-    ¬ (GuaranteeList xKey (some 0) (fun _ => some 0) (fun _ => true) (fun _ => false))[12]! := by
+    (∀ j, j < guaranteeCount → j ≠ 12 → (GuaranteeList xKey (some 0) (fun _ => some 0) (fun _ => true) (fun _ => false) true)[j]!) ∧
+    ¬ (GuaranteeList xKey (some 0) (fun _ => some 0) (fun _ => true) (fun _ => false) true)[12]! := by
   refine ⟨?_, ?_⟩
   · intro j hj hne
     have hj' : j < 19 := hj
@@ -342,14 +342,14 @@ theorem cryptoHygiene_independent_core :
     · show Erasure xKey (fun _ => false); exact xKey_rest.1
     · show BudgetsMet xKey (fun _ => some 0); exact xKey_rest.2
     · show Required xKey; exact required_ofList _ _ rfl
-    · show CrashConsistent xKey (fun _ => true); exact crash_ofList _ _ rfl
+    · show CrashConsistent xKey (fun _ => true) true; exact crash_ofList _ _ rfl
     · show LockExclusive xKey; exact exclusive_ofList _ _ rfl
     · show ReadsFromReal xKey; exact readsFromReal_ofList _ _ rfl
   · show ¬ CryptoHygiene xKey; exact xKey_viol
 
 theorem cryptoHygiene_independent : ∃ x d budget recover outside,
-    (∀ j, j < guaranteeCount → j ≠ 12 → (GuaranteeList x d budget recover outside)[j]!) ∧
-    ¬ (GuaranteeList x d budget recover outside)[12]! :=
+    (∀ j, j < guaranteeCount → j ≠ 12 → (GuaranteeList x d budget recover outside true)[j]!) ∧
+    ¬ (GuaranteeList x d budget recover outside true)[12]! :=
   ⟨xKey, some 0, fun _ => some 0, fun _ => true, fun _ => false, cryptoHygiene_independent_core⟩
 
 end Gabbro.Core.Axiomatic
