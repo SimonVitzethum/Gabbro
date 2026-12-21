@@ -341,13 +341,14 @@ theorem lockExclusive_of_discipline {init : State} {run : Run} (h : LockDiscipli
       rcases Nat.lt_or_ge i m with hlt | hge
       · have hst : run[m]? = some run[m] := List.getElem?_eq_getElem (by omega)
         rw [← after_take_succ hst]
-        refine locks_keep (ih hlt (by omega)) (h m _ hst) (fun he => hno (Or.inl ⟨m, hlt, by omega, ?_⟩))
-          ⟨fun he => hno (Or.inl ⟨m, hlt, by omega, ?_⟩), fun he => hno (Or.inr ⟨m, hlt, by omega, ?_⟩)⟩
+        have hrel : run[m] ≠ Step.lockRelease c l :=
+          fun he => hno (Or.inl ⟨m, hlt, by omega, he ▸ hst⟩)
+        have hcr1 : run[m] ≠ Step.crash :=
+          fun he => hno (Or.inr ⟨m, hlt, by omega, Or.inl (he ▸ hst)⟩)
+        have hcr2 : run[m] ≠ Step.crashWarm :=
+          fun he => hno (Or.inr ⟨m, hlt, by omega, Or.inr (he ▸ hst)⟩)
+        refine locks_keep (ih hlt (by omega)) (h m _ hst) hrel ⟨hcr1, hcr2⟩
           (fun snap heq => hres snap (List.mem_of_getElem? (heq ▸ hst)))
-        all_goals first
-          | rw [← he]; exact hst
-          | rw [← he]; exact Or.inl hst
-          | rw [← he]; exact Or.inr hst
         subst hmi
         rw [← after_take_succ hi]
         show (if l = l then some (c, r) else _) = some (c, r)
