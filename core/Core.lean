@@ -118,6 +118,7 @@ public import Core.Trusted.Proofs.AB.Inv.VisStepA
 public import Core.Trusted.Proofs.AB.Inv.VisStepB
 public import Core.Trusted.Proofs.AB.Inv.VisStep2
 public import Core.Trusted.Proofs.AB.Inv.SegmentNext
+public import Core.Trusted.Proofs.AB.Inv.SegmentNextA
 public import Core.Trusted.Proofs.AB.Inv.VisRun
 public import Core.Trusted.Proofs.AB.Inv.Held
 public import Core.Trusted.Proofs.AB.Inv.Recv
