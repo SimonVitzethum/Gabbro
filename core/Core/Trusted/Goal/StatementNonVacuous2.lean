@@ -132,19 +132,24 @@ def CodeModel.NonVacuousMid (M : CodeModel) : Prop :=
     (M.execsA p h) (M.decl p).outside k pt) ∧
   (∃ p h k pt, ¬ M.accepts p ∧ WellFormedText p ∧ M.rowsHold p h ∧ (M.decl p).faults = some (k, pt) ∧ ¬ FaultsMasked
     (M.execsB p h) (M.decl p).outside k pt) ∧
+  -- The composition refuters carry the goal's fault gate, so they refute the composition conjuncts
+  -- as now stated (refusal, not a fault, breaks the system).
   (∃ (ps : List String) (hs : Nat → Hw) (w : Wiring), (∃ p ∈ ps, ¬ M.accepts p) ∧ (∀ p ∈ ps, WellFormedText p) ∧
     (∀ k, k < ps.length → M.rowsHold (ps.getD k "") (hs k)) ∧
+    (∀ k, k < ps.length → (hs k).faults = false ∧ (hs k).cpuFaults = false) ∧
     DualSessions (fun k => M.decl (ps.getD k "")) ps.length w ∧
     ¬ SystemKept (fun k => M.code (ps.getD k "")) (fun k => M.decl (ps.getD k "")) hs ps.length w
       (fun k => M.init (ps.getD k ""))) ∧
   (∃ (ps : List String) (hs : Nat → Hw) (w : Wiring), (∃ p ∈ ps, ¬ M.accepts p) ∧ (∀ p ∈ ps, WellFormedText p) ∧
     (∀ k, k < ps.length → M.rowsHold (ps.getD k "") (hs k)) ∧
+    (∀ k, k < ps.length → (hs k).faults = false ∧ (hs k).cpuFaults = false) ∧
     DualSessions (fun k => M.decl (ps.getD k "")) ps.length w ∧
     ¬ SystemKeptB (fun k => M.execsB (ps.getD k "") (hs k)) (fun k => M.code (ps.getD k ""))
         (fun k => M.decl (ps.getD k "")) hs ps.length w) ∧
   (∃ (ps : List String) (oss : Nat → S.Os) (hws : Nat → S.SHw) (w : List S.SLink), (∃ p ∈ ps, ¬ M.accepts p) ∧ (∀ p ∈
     ps, WellFormedText p) ∧ w ≠ [] ∧
     (∀ k, k < ps.length → M.hwOkS (ps.getD k "") (hws k) ∧ S.OsOk (M.scontract (ps.getD k "")) (oss k)) ∧
+    (∀ k, k < ps.length → (hws k).faults = false ∧ (hws k).cpuFaults = false) ∧
     ¬ S.SystemKept (fun k => M.simage (ps.getD k "")) oss hws ps.length w) ∧
   (∃ p s, ¬ M.accepts p ∧ WellFormedText p ∧ s < (sitesOf p).length ∧ (∃ h, M.rowsHold p h) ∧ ∀ h, M.rowsHold p h →
     ¬ SiteReached (M.step p h) (M.init p) (M.siteOf p) (deviceCtx p) s ∧
