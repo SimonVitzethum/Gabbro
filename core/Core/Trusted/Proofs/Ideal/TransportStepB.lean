@@ -39,6 +39,10 @@ theorem apply_canon_a2b_timing1 {s s' : State} (h : coreEquivState s s') {t : St
   | copyOut a1 => dsimp only [thirdC] at hthird; cases hthird
   | physObs a1 => dsimp only [thirdC] at hthird; cases hthird
   | restore a1 => dsimp only [thirdC] at hthird; cases hthird
+  | clockJump a1 a2 => dsimp only [thirdC] at hthird; cases hthird
+  | resetDev a1 => dsimp only [thirdC] at hthird; cases hthird
+  | allocFresh a1 a2 a3 a4 a5 a6 a7 a8 a9 a10 a11 => dsimp only [thirdC] at hthird; cases hthird
+  | crashWarm => dsimp only [thirdC] at hthird; cases hthird
   | spec a1 a2 a3 a4 a5 a6 a7 => dsimp only [fourthD] at hfourth; cases hfourth
   | noise a1 a2 => dsimp only [fourthD] at hfourth; cases hfourth
   | writeBack a1 => dsimp only [fourthD] at hfourth; cases hfourth
@@ -184,6 +188,9 @@ theorem apply_canon_a2b_rest_second {s s' : State} (h : coreEquivState s s') {t 
             List.map_nil] <;>
           first
             | rfl
+            | exact List.Perm.filter _ hdirty
+            | exact ⟨True.intro, True.intro⟩
+            | (simp only [hfreshFree]; done)
             | (exact True.intro)
             | exact List.Perm.refl _
             | exact List.Perm.cons _ (List.Perm.cons _ hcapCtxs)
@@ -293,7 +300,7 @@ theorem apply_canon_b1 {s s' : State} (h : coreEquivState s s') {t : Step}
       | (dsimp only [halfA] at hh; exact (Bool.false_ne_true hh).elim)
       | (apply apply_access_coreEquiv hcore <;> rfl)
       | (cases hnorm;
-          refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, apply_devPending_self hdevPending _, apply_devCache_self hcells hheld hdevCache hcapCtxs _, apply_capCtxs_self hcapCtxs _⟩ <;>
+          refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, apply_devPending_self hdevPending _, apply_devCache_self hcells hheld hdevCache hcapCtxs _, ?_, apply_capCtxs_self hcapCtxs _⟩ <;>
             dsimp only [hshapeLab, ← hcells, Step.apply, Step.untimed, Step.ofUntimed, State.charge, List.map_append, List.map_cons, List.map_nil] <;>
             first
               | rfl
@@ -368,7 +375,7 @@ theorem apply_canon_b2a {s s' : State} (h : coreEquivState s s') {t : Step}
       | (dsimp only [quarterB] at hq; exact (Bool.false_ne_true hq).elim)
       | (apply apply_access_coreEquiv hcore <;> rfl)
       | (cases hnorm;
-          refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, apply_devPending_self hdevPending _, apply_devCache_self hcells hheld hdevCache hcapCtxs _, apply_capCtxs_self hcapCtxs _⟩ <;>
+          refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, apply_devPending_self hdevPending _, apply_devCache_self hcells hheld hdevCache hcapCtxs _, ?_, apply_capCtxs_self hcapCtxs _⟩ <;>
             dsimp only [hshapeLab, ← hcells, Step.apply, Step.untimed, Step.ofUntimed, State.charge, List.map_append, List.map_cons, List.map_nil] <;>
             first
               | rfl
