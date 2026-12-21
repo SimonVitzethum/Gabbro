@@ -396,7 +396,7 @@ theorem revoked_mem_of_reading {dom : Ctx → Domain} {run : Run}
 theorem forced_stays (dom : Ctx → Domain) (run : Run) (c : Ctx) {a : Nat}
     (h : c ∈ ((State.empty dom dR).after (run.take a)).forced)
     (hres : ∀ snap : Snap, .restore snap ∉ run) :
-    ∀ d, a + d ≤ run.length → (∀ m, a ≤ m → m < a + d → run[m]? ≠ some .crash) →
+    ∀ d, a + d ≤ run.length → (∀ m, a ≤ m → m < a + d → run[m]? ≠ some .crash ∧ run[m]? ≠ some .crashWarm) →
       c ∈ ((State.empty dom dR).after (run.take (a + d))).forced := by
   intro d
   induction d with
@@ -406,12 +406,12 @@ theorem forced_stays (dom : Ctx → Domain) (run : Run) (c : Ctx) {a : Nat}
     have hk : a + d < run.length := by omega
     have hp := ih (by omega) (fun m h1 h2 => hnc m h1 (by omega))
     rw [show a + (d + 1) = a + d + 1 by omega, after_succ _ run hk]
-    have hnr : run[a + d] ≠ .crash := fun he => hnc (a + d) (by omega) (by omega)
-      (by rw [List.getElem?_eq_getElem hk, he])
+    have hnr : run[a + d] ≠ .crash ∧ run[a + d] ≠ .crashWarm := hnc (a + d) (by omega) (by omega)
     generalize hrgen : run[a + d] = r at hnr
     cases r with
     | preempt c₀ c' => exact List.mem_cons_of_mem _ hp
-    | crash => exact absurd rfl hnr
+    | crash => exact absurd rfl hnr.1
+    | crashWarm => exact absurd rfl hnr.2
     | restore snap =>
       exact (hres snap (List.mem_of_getElem? (by
         rw [List.getElem?_eq_getElem hk, hrgen]))).elim
@@ -462,11 +462,13 @@ theorem reading_preempted {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : 
     | false =>
       obtain ⟨k, h1, h2, h3⟩ := crash_between_of_ended (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic) hin (p.1 - (j + 1)) (by omega)
         (by rw [show j + 1 + (p.1 - (j + 1)) = p.1 by omega]; exact he)
-      exact (hcr ⟨k, by omega, by omega, (crash_reading (dR := dR) (dom := dom)).mp h3⟩).elim
+      rcases h3 with h3 | h3
+      · exact (hcr ⟨k, by omega, by omega, Or.inl ((crash_reading (dR := dR) (dom := dom)).mp h3)⟩).elim
+      · exact (hcr ⟨k, by omega, by omega, Or.inr ((crashWarm_reading (dR := dR) (dom := dom)).mp h3)⟩).elim
   have hstayF : c ∈ ((State.empty dom dR).after (run.take p.1)).forced := by
     have := forced_stays dom run c hinF (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic)
-      (p.1 - (j + 1)) (by omega) (fun m h1 h2 hm =>
-      hcr ⟨m, by omega, by omega, (crash_reading (dR := dR) (dom := dom)).mp hm⟩)
+      (p.1 - (j + 1)) (by omega) (fun m h1 h2 => ⟨fun hm => hcr ⟨m, by omega, by omega, Or.inl ((crash_reading (dR := dR) (dom := dom)).mp hm)⟩,
+        fun hm => hcr ⟨m, by omega, by omega, Or.inr ((crashWarm_reading (dR := dR) (dom := dom)).mp hm)⟩⟩)
     rw [show j + 1 + (p.1 - (j + 1)) = p.1 by omega] at this
     exact this
   have ho := allSteps_at hR.origin hpl
@@ -546,18 +548,30 @@ theorem reading_preempted {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : 
       subst hd
       rw [ho.2.2.2] at hstay
       cases hstay
+    | crashWarm =>
+      exact Or.inr (Or.inr (Or.inl (by rw [hr] at hep; exact hep)))
+    | clockJump c' d =>
+      exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨c', d, by rw [hr] at hep; exact hep⟩)))))))
     | undRead l =>
       rw [hr] at hep
       have h2 := hpc.2
       rw [hep] at h2
       cases h2
     | undWrite l v =>
+      rw [hr] at hofHw
+      cases hofHw
     | undReg c' pc' rg v cap npc =>
       rw [hr] at ho
       exact (ho : False).elim
     | copyOut l =>
+      rw [hr] at hofHw
+      cases hofHw
     | physObs l =>
+      rw [hr] at hofHw
+      cases hofHw
     | restore snap =>
+      rw [hr] at hofHw
+      cases hofHw
     | _ =>
       rw [hr] at ho
       exact (ho : False).elim
@@ -580,7 +594,7 @@ theorem reading_preempted {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : 
       rw [hep] at h2
       cases h2
     | clockJump c' d =>
-      exact Or.inr (Or.inr (Or.inr ⟨c', d, by rw [hr] at hep; exact hep⟩))
+      exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨c', d, by rw [hr] at hep; exact hep⟩)))))))
     | _ =>
       rw [hr] at hTk
       cases hTk
