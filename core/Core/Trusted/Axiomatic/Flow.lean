@@ -80,6 +80,12 @@ def CryptoHygiene (x : Execution) : Prop :=
   (∀ i, x.event i = some .restore → False)) ∧
   (∀ i, x.event i = some .fork → False)
 
+/-- A life-ending event of handle `h`: a free, a quarantine or a revoke of its cell. -/
+def EndsLife (x : Execution) (i : Nat) (h : Handle) : Prop :=
+  (∃ c dur shp, x.event i = some (.free c h dur shp)) ∨
+  (∃ c shp, x.event i = some (.quarantine c h shp)) ∨
+  (∃ c shp, x.event i = some (.revoke c h shp))
+
 /-- Erasure: when a context switches out of a domain, every write of secret data (label above zero) that
     any context of that domain made before the switch has been erased before it: the word was zeroed after
     the write and happens-before the switch (erasure of a covering cell, a non-keeping creation covering it,
@@ -88,7 +94,9 @@ def CryptoHygiene (x : Execution) : Prop :=
     cell of that domain still reached by the newest covering creation at its base, all covering creations
     since the write keeping contents (a non-covering creation neither erases nor keeps), has been overwritten
     since or a crash came outside the durable region; this part follows execution order. Outside data
-    carries no secret of the domain. -/
+    carries no secret of the domain. The same two clauses, at every life-ending event (a free, a quarantine
+    or a revoke) of a cell, for the writes through that cell's handle: the word was zeroed before the cell
+    ends, so no trace of a secret outlives its cell. -/
 def Erasure (x : Execution) (outside : Ctx → Bool) : Prop :=
   (∀ i c d' shp, x.event i = some (.switchDomain c d' shp) → ∀ d, x.DomainAt c i d →
     ∀ w h e a dur, x.event w = some (.access h e a dur) → e.kind.writes = true → 0 < e.label →
@@ -113,6 +121,31 @@ def Erasure (x : Execution) (outside : Ctx → Bool) : Prop :=
         ∀ u' c'' size'' gen'' o'' l'' k'' p'' d''' ly'' shp', u < u' → u' < i →
           x.event u' ≠ some (.alloc c'' h.base size'' gen'' o'' l'' k'' p'' d''' ly'' shp') ∧
           ∀ content, x.event u' ≠ some (.allocFresh c'' h.base size'' gen'' o'' l'' k'' p'' d''' ly'' shp' content)) →
+      (∃ z, (x.Zeroes z e.loc ∨ x.FreshAt z e.loc ∨ ∃ v, x.Faults z e.loc v ∧ v = 0) ∧ w < z ∧ z < i) ∨
+      ((∃ k, (x.event k = some .crash ∨ x.event k = some .crashWarm) ∧ w < k ∧ k < i) ∧
+        ∀ b n, x.durRegion = some (b, n) → ¬ (b ≤ e.loc ∧ e.loc < b + n)) ∧
+  ∀ i h, x.EndsLife i h → ∀ w hw e a dur, x.event w = some (.access hw e a dur) →
+    e.kind.writes = true → 0 < e.label → hw.base = h.base → hw.gen = h.gen → w < i →
+      (∃ z, ((∃ c hh, x.event z = some (.erase c hh) ∧ x.Covers hh e.loc) ∧ Hb x w z ∧ Hb x z i) ∨
+        (((∃ c base size gen owner label kind purpose d ly shp, x.event z = some (.alloc c base size gen owner label
+            kind purpose d ly shp) ∧ base ≤ e.loc ∧ e.loc < base + size ∧ ¬ x.KeepsAt z) ∨
+          x.FreshAt z e.loc ∨
+          ∃ v, x.Faults z e.loc v ∧ v = 0) ∧ w < z ∧ z < i)) ∨
+      (x.CrashBetween w i ∧ ∀ b n, x.durRegion = some (b, n) → ¬ (b ≤ e.loc ∧ e.loc < b + n)) ∧
+  ∀ i h, x.EndsLife i h → ∀ d, ∀ w hw e a dur, x.event w = some (.access hw e a dur) →
+    e.kind.writes = true → outside e.ctx = false → w < i → hw.base = h.base → hw.gen = h.gen →
+      (∃ n size label kind purpose, x.Created n hw.base size hw.gen d label kind purpose ∧ 0 < label) →
+      (∀ u c' size' gen' o' l' k' p' d'' ly' shp, w < u → u < i →
+        (x.event u = some (.alloc c' hw.base size' gen' o' l' k' p' d'' ly' shp) ∨
+          ∃ content, x.event u = some (.allocFresh c' hw.base size' gen' o' l' k' p' d'' ly' shp content)) →
+          e.loc < hw.base + size' → x.KeepsAt u) →
+      (∃ u c' size' gen' o' l' k' p' d'' ly' shp, u < i ∧
+        (x.event u = some (.alloc c' hw.base size' gen' o' l' k' p' d'' ly' shp) ∨
+          ∃ content, x.event u = some (.allocFresh c' hw.base size' gen' o' l' k' p' d'' ly' shp content)) ∧
+          e.loc < hw.base + size' ∧ o' = d ∧ 0 < l' ∧
+        ∀ u' c'' size'' gen'' o'' l'' k'' p'' d''' ly'' shp', u < u' → u' < i →
+          x.event u' ≠ some (.alloc c'' hw.base size'' gen'' o'' l'' k'' p'' d''' ly'' shp') ∧
+          ∀ content, x.event u' ≠ some (.allocFresh c'' hw.base size'' gen'' o'' l'' k'' p'' d''' ly'' shp' content)) →
       (∃ z, (x.Zeroes z e.loc ∨ x.FreshAt z e.loc ∨ ∃ v, x.Faults z e.loc v ∧ v = 0) ∧ w < z ∧ z < i) ∨
       ((∃ k, (x.event k = some .crash ∨ x.event k = some .crashWarm) ∧ w < k ∧ k < i) ∧
         ∀ b n, x.durRegion = some (b, n) → ¬ (b ≤ e.loc ∧ e.loc < b + n))

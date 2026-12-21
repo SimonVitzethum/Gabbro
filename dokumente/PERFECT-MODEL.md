@@ -83,7 +83,7 @@ less than an item it covers. The coverage, measured on `dev`:
 | every form of the inventory occurs in an accepted program whose run performs it | every step kind and transient choice only | **open: §8.7** |
 | every clause kind can be refused | — | **open: G2** |
 | `Erasure` over pairs of runs (no trace of an ended secret in the state) | cell erasure legs of A and B, timed noninterference | **partial: G3** |
-| `TimeIsolation` over pairs of runs | the clock rule of A (`Exec.clock`) and timed noninterference; `Properties2.TimeIsolation` is defined but no conjunct | **partial: G3** |
+| `TimeIsolation` over pairs of runs | the clock rule of A (`Exec.clock`) and timed noninterference; `Properties2.TimeIsolation` is defined but no conjunct; `isolated n` selects rows `32n + 1` and `32n + 2` (and row `14` where the text also places a context in another domain) | **partial: the pair leg over A and B is open — with only row `32n + 1` a shared timing cell for domains `0` and `1` (row `33`) makes domain `1`'s clock reads differ with domain `0`'s touches, so the leg is not provable until the observations are stated over the partitioned cell (row `32n + 2`, now forced) and the outside answers to the isolated domain are equated; timed noninterference carries the observation equality meanwhile** |
 | `WithinBounds`: stack, memory, cost, time | `budgetsMet`, `boundsMet` (live words, hold time), `MemoryWithin`, `HoldWithin` | **partial: G4 (stack and cost bounds)** |
 | `I.Determined`, `I.Progress` | — | **open: G5** |
 | genuine modules loaded at run time, `gabbro_attested` | — | **open: G6 (with the module and measurement forms)** |
@@ -265,7 +265,9 @@ Bindings that are part of the definitions:
   secrets that are no longer live. The lifetime of a high value ends at its scope exit, its `consume`, the
   release of its region, its `take back`; the `Impl` step that ends it overwrites its
   storage (§3.5), so the program writes no erasure and the compiler may not remove it (the image gate carries
-  `Erasure`). Only storage that held a high value is overwritten, and the compiler may fuse the overwrite with a
+  `Erasure`). In the base machines the erasure leg fires at every life-ending step — a free, a quarantine
+  or a revoke of the cell, as at a domain switch: the cell's secret words are erased before that step.
+  Only storage that held a high value is overwritten, and the compiler may fuse the overwrite with a
   later write of the same storage or defer it up to the next low event, so a program without secrets pays nothing. The third part of `NINonEmpty` shows it is not vacuous: two compared runs store different secrets
   at event `m`, and those secrets have ended by event `n`.
 - `BudgetsMet E ρ` (counted in architectural steps: speculative execution takes real time, which every clock,
