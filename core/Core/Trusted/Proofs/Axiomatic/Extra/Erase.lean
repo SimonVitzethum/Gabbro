@@ -20,7 +20,7 @@ namespace Gabbro.Core.Axiomatic
 open Gabbro.Core.Ref
 
 /-- The read of context `1` in the erase run. -/
-def eR1 : Event := ⟨1, .read, 0, .na, 0, none, 1, 0, 0⟩
+def eR1 : Event := ⟨1, .write, 0, .na, 0, none, 1, 0, 0⟩
 
 /-- The erase run. -/
 def evsEr : List Ev :=
@@ -44,12 +44,12 @@ theorem xEr_cases : ∀ i (e : Ev), xEr.event i = some e →
 
 theorem xEr_sw : ∀ i j, Sw xEr i j → i < j := by
   intro i j hs
-  rcases hs with ⟨_, _, _, _, _, _, _, _, hi, _, hw, _⟩ | ⟨hlt, _⟩ | ⟨_, _, _, _, hlt, _, _, _, _⟩ | ⟨_, _, _, hi, _⟩ | ⟨hlt, _⟩ |
+  rcases hs with ⟨_, _, _, _, _, _, _, _, hi, _, hw, hrf⟩ | ⟨hlt, _⟩ | ⟨_, _, _, _, hlt, _, _, _, _⟩ | ⟨_, _, _, hi, _⟩ | ⟨hlt, _⟩ |
     ⟨_, _, _, _, _, _, _, _, _, _, _, hlt, _⟩ | ⟨_, _, _, _, _, _, _, _, _, hlt, _⟩ |
     ⟨_, _, _, _, _, _, _, _, _, _, _, _, hlt, _, _, _⟩ | ⟨_, _, _, _, _, _, _, _, _, _, _, hlt, _, _, _⟩ |
       ⟨_, _, _, hp, -⟩
   · rcases xEr_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
-    cases hw
+    exact hrf.2.2.2.2
   · exact hlt
   · exact hlt
   · rcases xEr_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
@@ -108,7 +108,7 @@ theorem xEr_noHb2 : ∀ a b, Hb xEr a b → a = 3 → False := by
   | @sw i j h =>
     intro hi
     subst hi
-    rcases h with ⟨_, _, _, _, _, _, _, _, hx, _, hw, _⟩ | ⟨_, hh⟩ | ⟨_, _, _, _, _, hx, _⟩ | ⟨_, _, _, hx, _⟩ |
+    rcases h with ⟨_, _, _, _, _, _, _, _, hx, _, hw, hrf⟩ | ⟨_, hh⟩ | ⟨_, _, _, _, _, hx, _⟩ | ⟨_, _, _, hx, _⟩ |
       ⟨_, ⟨_, _, _, _, _, hy, _⟩ | ⟨_, _, _, _, _, hx, _⟩⟩ | ⟨_, _, _, _, _, _, _, hx, hy, _, _, _, _⟩ |
       ⟨_, _, _, _, _, hx, hy, _, _, _, _⟩ | ⟨_, _, _, _, _, _, _, _, hx, hy, _, _, _, _⟩ |
       ⟨_, _, _, _, _, _, _, hx, hy, _, _, _, _⟩ | ⟨_, _, _, hp, hy⟩
@@ -117,7 +117,7 @@ theorem xEr_noHb2 : ∀ a b, Hb xEr a b → a = 3 → False := by
       · omega
       · omega
       · cases heq
-        cases hw
+        cases hrf.1
       · omega
     · rcases hh with ⟨_, _, _, _, hx, hy, _⟩ | ⟨_, _, _, hx, hy⟩ | ⟨_, _, _, _, _, _, hx, hy, _⟩ | ⟨⟨_, hx⟩, hy⟩ |
         ⟨_, _, _, _, _, hx, hy, _⟩ | ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, hx, _⟩ | ⟨_, _, _, hx, hy, _⟩ |
@@ -179,7 +179,7 @@ theorem xEr_guarantees {o : Gabbro.Core.Ref.Ctx → Bool} : ∀ j, j < guarantee
     refine ⟨⟨?_, ?_⟩, spatialCompare_ofList _ _ rfl⟩
     · intro i h e a d hi
       rcases xEr_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨rfl, heq⟩ | ⟨_, heq⟩ <;> cases heq
-      exact ⟨fun hw => (by cases hw), by show (0 : Nat) < 2 ^ 64; omega, 1, 1, 0, 0, .data, 0,
+      exact ⟨fun _ => rfl, by show (0 : Nat) < 2 ^ 64; omega, 1, 1, 0, 0, .data, 0,
         Or.inl ⟨0, 0, _, _, rfl⟩, le_rfl, (by show (0:ℕ) < 0 + 1; omega), (by omega),
         (by show (0 : Nat) + 1 ≤ 2 ^ 64; omega), fun _ h => by cases h⟩
     · intro i h e hi

@@ -23,7 +23,7 @@ def runRaceFree : Execution :=
     [Ev.alloc 0 0 10 0 0 0 CellKind.data 0 0 (fun _ => some (0, 1)) 0,
      Ev.spawn 0 1 0,
      Ev.share 0 1 ⟨0, 0, true⟩ 0,
-     Ev.access ⟨0, 0, true⟩ ⟨1, .read, 5, .na, 0, none, 1, 0, 0⟩ none 0,
+     Ev.access ⟨0, 0, true⟩ ⟨1, .write, 5, .na, 0, none, 1, 0, 0⟩ none 0,
      Ev.access ⟨0, 0, true⟩ ⟨0, .write, 5, .na, 0, none, 1, 0, 0⟩ none 0]
     (fun _ => 0)
 
@@ -32,13 +32,13 @@ theorem runRaceFree_event : ∀ i v, runRaceFree.event i = some v →
     (i = 0 ∧ v = Ev.alloc 0 0 10 0 0 0 CellKind.data 0 0 (fun _ => some (0, 1)) 0) ∨
     (i = 1 ∧ v = Ev.spawn 0 1 0) ∨
     (i = 2 ∧ v = Ev.share 0 1 ⟨0, 0, true⟩ 0) ∨
-    (i = 3 ∧ v = Ev.access ⟨0, 0, true⟩ ⟨1, .read, 5, .na, 0, none, 1, 0, 0⟩ none 0) ∨
+    (i = 3 ∧ v = Ev.access ⟨0, 0, true⟩ ⟨1, .write, 5, .na, 0, none, 1, 0, 0⟩ none 0) ∨
     (i = 4 ∧ v = Ev.access ⟨0, 0, true⟩ ⟨0, .write, 5, .na, 0, none, 1, 0, 0⟩ none 0) := by
   intro i v h
   have he : (([Ev.alloc 0 0 10 0 0 0 CellKind.data 0 0 (fun _ => some (0, 1)) 0,
     Ev.spawn 0 1 0,
     Ev.share 0 1 ⟨0, 0, true⟩ 0,
-    Ev.access ⟨0, 0, true⟩ ⟨1, .read, 5, .na, 0, none, 1, 0, 0⟩ none 0,
+    Ev.access ⟨0, 0, true⟩ ⟨1, .write, 5, .na, 0, none, 1, 0, 0⟩ none 0,
     Ev.access ⟨0, 0, true⟩ ⟨0, .write, 5, .na, 0, none, 1, 0, 0⟩ none 0] : List Ev)[i]? =
     some v) := h
   have hlen : i < 5 := (List.getElem_of_getElem? he).1
@@ -65,7 +65,7 @@ theorem runRaceFree_event : ∀ i v, runRaceFree.event i = some v →
       · by_cases h3 : i = 3
         · subst h3
           have e3 : runRaceFree.event 3 =
-              some (Ev.access ⟨0, 0, true⟩ ⟨1, .read, 5, .na, 0, none, 1, 0, 0⟩ none 0) := rfl
+              some (Ev.access ⟨0, 0, true⟩ ⟨1, .write, 5, .na, 0, none, 1, 0, 0⟩ none 0) := rfl
           rw [e3] at h
           cases h
           exact Or.inr (Or.inr (Or.inr (Or.inl (And.intro rfl rfl))))
@@ -111,7 +111,7 @@ theorem runRaceFree_sw : ∀ i j, Sw runRaceFree i j → i < j := by
     · cases heq
     · cases heq
     · cases heq
-      cases hw
+      exact hrf.2.2
     · cases heq
       cases hr1
   · obtain ⟨hlt, _⟩ := h
@@ -156,7 +156,7 @@ theorem runRaceFree_wf : runRaceFree.WellFormed := by
     [Ev.alloc 0 0 10 0 0 0 CellKind.data 0 0 (fun _ => some (0, 1)) 0,
      Ev.spawn 0 1 0,
      Ev.share 0 1 ⟨0, 0, true⟩ 0,
-     Ev.access ⟨0, 0, true⟩ ⟨1, .read, 5, .na, 0, none, 1, 0, 0⟩ none 0,
+     Ev.access ⟨0, 0, true⟩ ⟨1, .write, 5, .na, 0, none, 1, 0, 0⟩ none 0,
      Ev.access ⟨0, 0, true⟩ ⟨0, .write, 5, .na, 0, none, 1, 0, 0⟩ none 0]
     (fun _ => 0) runRaceFree_sw
   exact w
@@ -197,7 +197,7 @@ theorem runRaceFree_noHb3 (k : Nat) (hb : Hb runRaceFree 3 k) : False := by
       intro hm
       subst hm
       obtain ⟨hlt, a, b, ha, hb', hctx, _, _⟩ := h
-      have ea : (Ev.access ⟨0, 0, true⟩ ⟨1, .read, 5, .na, 0, none, 1, 0, 0⟩ none 0) = a :=
+      have ea : (Ev.access ⟨0, 0, true⟩ ⟨1, .write, 5, .na, 0, none, 1, 0, 0⟩ none 0) = a :=
         Option.some.inj ha
       subst ea
       have hb2 : runRaceFree.event j = some b := hb'
@@ -222,75 +222,75 @@ theorem runRaceFree_noHb3 (k : Nat) (hb : Hb runRaceFree 3 k) : False := by
       subst hm
       rcases h with h | h | h | h | h | h | h | h | h | h
       · obtain ⟨h1, e1, a1, d1, h2, e2, a2, d2, hi, hj, hw, hr1, ha1, hrf⟩ := h
-        have e3eq : (Ev.access ⟨0, 0, true⟩ ⟨1, .read, 5, .na, 0, none, 1, 0, 0⟩ none 0) =
+        have e3eq : (Ev.access ⟨0, 0, true⟩ ⟨1, .write, 5, .na, 0, none, 1, 0, 0⟩ none 0) =
             Ev.access h1 e1 a1 d1 := Option.some.inj hi
         cases e3eq
-        cases hw
+        cases hr1
       · rcases h with ⟨hlt, ⟨c, c', l, rank, hi, hj, _⟩ | ⟨c, c', p, hi, hj⟩ | ⟨c, d, h, a, shp, e, hi, hj, _⟩ |
           ⟨_, hj⟩ | ⟨c, d, h, shp, e, hi, hj, _⟩ | ⟨c, h, d, _, _, shp, _, _, _, _, _, _, _, _, _, _, hi, _⟩ |
           ⟨c, q, _, hi, _⟩ | ⟨hi, _⟩ | ⟨cw, _, lw, hi, _⟩⟩
-        · have e3eq : (Ev.access ⟨0, 0, true⟩ ⟨1, .read, 5, .na, 0, none, 1, 0, 0⟩ none 0) =
+        · have e3eq : (Ev.access ⟨0, 0, true⟩ ⟨1, .write, 5, .na, 0, none, 1, 0, 0⟩ none 0) =
               Ev.lockRelease c l := Option.some.inj hi
           exact Ev.noConfusion e3eq
-        · have e3eq : (Ev.access ⟨0, 0, true⟩ ⟨1, .read, 5, .na, 0, none, 1, 0, 0⟩ none 0) =
+        · have e3eq : (Ev.access ⟨0, 0, true⟩ ⟨1, .write, 5, .na, 0, none, 1, 0, 0⟩ none 0) =
               Ev.mark c p := Option.some.inj hi
           exact Ev.noConfusion e3eq
-        · have e3eq : (Ev.access ⟨0, 0, true⟩ ⟨1, .read, 5, .na, 0, none, 1, 0, 0⟩ none 0) =
+        · have e3eq : (Ev.access ⟨0, 0, true⟩ ⟨1, .write, 5, .na, 0, none, 1, 0, 0⟩ none 0) =
               Ev.grant c d h a shp := Option.some.inj hi
           exact Ev.noConfusion e3eq
         · rcases hj with hj | hj <;>
             rcases runRaceFree_event j _ hj with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;>
             cases heq
-        · have e3eq : (Ev.access ⟨0, 0, true⟩ ⟨1, .read, 5, .na, 0, none, 1, 0, 0⟩ none 0) =
+        · have e3eq : (Ev.access ⟨0, 0, true⟩ ⟨1, .write, 5, .na, 0, none, 1, 0, 0⟩ none 0) =
               Ev.share c d h shp := Option.some.inj hi
           exact Ev.noConfusion e3eq
-        · have e3eq : (Ev.access ⟨0, 0, true⟩ ⟨1, .read, 5, .na, 0, none, 1, 0, 0⟩ none 0) =
+        · have e3eq : (Ev.access ⟨0, 0, true⟩ ⟨1, .write, 5, .na, 0, none, 1, 0, 0⟩ none 0) =
               Ev.free c h d shp := Option.some.inj hi
           exact Ev.noConfusion e3eq
-        · have e3eq : (Ev.access ⟨0, 0, true⟩ ⟨1, .read, 5, .na, 0, none, 1, 0, 0⟩ none 0) =
+        · have e3eq : (Ev.access ⟨0, 0, true⟩ ⟨1, .write, 5, .na, 0, none, 1, 0, 0⟩ none 0) =
               Ev.ask c q := Option.some.inj hi
           exact Ev.noConfusion e3eq
         · rcases hi with hi | hi
-          · have e3eq : (Ev.access ⟨0, 0, true⟩ ⟨1, .read, 5, .na, 0, none, 1, 0, 0⟩ none 0) =
+          · have e3eq : (Ev.access ⟨0, 0, true⟩ ⟨1, .write, 5, .na, 0, none, 1, 0, 0⟩ none 0) =
                 Ev.crash := Option.some.inj hi
             exact Ev.noConfusion e3eq
-          · have e3eq : (Ev.access ⟨0, 0, true⟩ ⟨1, .read, 5, .na, 0, none, 1, 0, 0⟩ none 0) =
+          · have e3eq : (Ev.access ⟨0, 0, true⟩ ⟨1, .write, 5, .na, 0, none, 1, 0, 0⟩ none 0) =
                 Ev.crashWarm := Option.some.inj hi
             exact Ev.noConfusion e3eq
-        · have e3eq : (Ev.access ⟨0, 0, true⟩ ⟨1, .read, 5, .na, 0, none, 1, 0, 0⟩ none 0) =
+        · have e3eq : (Ev.access ⟨0, 0, true⟩ ⟨1, .write, 5, .na, 0, none, 1, 0, 0⟩ none 0) =
               Ev.lockWait cw lw := Option.some.inj hi
           exact Ev.noConfusion e3eq
       · obtain ⟨c, c', d, e, _, hi, hj, _⟩ := h
-        have e3eq : (Ev.access ⟨0, 0, true⟩ ⟨1, .read, 5, .na, 0, none, 1, 0, 0⟩ none 0) =
+        have e3eq : (Ev.access ⟨0, 0, true⟩ ⟨1, .write, 5, .na, 0, none, 1, 0, 0⟩ none 0) =
             Ev.spawn c c' d := Option.some.inj hi
         exact Ev.noConfusion e3eq
       · obtain ⟨c, c', shp, hi, hj⟩ := h
-        have e3eq : (Ev.access ⟨0, 0, true⟩ ⟨1, .read, 5, .na, 0, none, 1, 0, 0⟩ none 0) =
+        have e3eq : (Ev.access ⟨0, 0, true⟩ ⟨1, .write, 5, .na, 0, none, 1, 0, 0⟩ none 0) =
             Ev.endCtx c' shp := Option.some.inj hi
         exact Ev.noConfusion e3eq
       · rcases h with ⟨_, ⟨_, _, _, _, _, hj, _⟩ | ⟨_, _, _, _, shp, hi, _⟩⟩
         · rcases runRaceFree_event _ _ hj with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;>
             cases heq
-        · have e3eq : (Ev.access ⟨0, 0, true⟩ ⟨1, .read, 5, .na, 0, none, 1, 0, 0⟩ none 0) =
+        · have e3eq : (Ev.access ⟨0, 0, true⟩ ⟨1, .write, 5, .na, 0, none, 1, 0, 0⟩ none 0) =
               Ev.preempt _ _ _ shp := Option.some.inj hi
           exact Ev.noConfusion e3eq
       · obtain ⟨h1, e1, a1, d1, c, h2, _shp, hi, hj, -, -, -, -⟩ := h
         rcases runRaceFree_event _ _ hj with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;>
           cases heq
       · obtain ⟨h1, e1, c, h2, _shp, hi, hj, -, -, -, -⟩ := h
-        have e3eq : (Ev.access ⟨0, 0, true⟩ ⟨1, .read, 5, .na, 0, none, 1, 0, 0⟩ none 0) =
+        have e3eq : (Ev.access ⟨0, 0, true⟩ ⟨1, .write, 5, .na, 0, none, 1, 0, 0⟩ none 0) =
             Ev.devWrite h1 e1 := Option.some.inj hi
         exact Ev.noConfusion e3eq
       · obtain ⟨hh, cg, ddg, ag, shpg, cg', h2, _shp2, hi, hj, -, -, -, -, -, -⟩ := h
-        have e3eq : (Ev.access ⟨0, 0, true⟩ ⟨1, .read, 5, .na, 0, none, 1, 0, 0⟩ none 0) =
+        have e3eq : (Ev.access ⟨0, 0, true⟩ ⟨1, .write, 5, .na, 0, none, 1, 0, 0⟩ none 0) =
             Ev.grant cg ddg hh ag shpg := Option.some.inj hi
         exact Ev.noConfusion e3eq
       · obtain ⟨hh, csh, ddsh, shpsh, csh', h2, _shp2, hi, hj, -, -, -, -, -, -⟩ := h
-        have e3eq : (Ev.access ⟨0, 0, true⟩ ⟨1, .read, 5, .na, 0, none, 1, 0, 0⟩ none 0) =
+        have e3eq : (Ev.access ⟨0, 0, true⟩ ⟨1, .write, 5, .na, 0, none, 1, 0, 0⟩ none 0) =
             Ev.share csh ddsh hh shpsh := Option.some.inj hi
         exact Ev.noConfusion e3eq
       · obtain ⟨hh, ee, ll, hp, hj⟩ := h
-        have e3eq : (Ev.access ⟨0, 0, true⟩ ⟨1, .read, 5, .na, 0, none, 1, 0, 0⟩ none 0) =
+        have e3eq : (Ev.access ⟨0, 0, true⟩ ⟨1, .write, 5, .na, 0, none, 1, 0, 0⟩ none 0) =
             Ev.devWrite hh ee := Option.some.inj hp.1
         exact Ev.noConfusion e3eq
     | trans h1 h2 ih1 ih2 =>
@@ -318,8 +318,8 @@ theorem runRaceFree_spatial : Spatial runRaceFree := by
   · cases heq
   · cases heq
     refine ⟨?_, ?_, ?_⟩
-    · intro hw
-      cases hw
+    · intro _
+      rfl
     · show (5 : Nat) < 2 ^ 64
       omega
     · refine ⟨0, 10, 0, 0, CellKind.data, 0, ?_, ?_⟩
@@ -396,7 +396,7 @@ theorem runRaceFree_temporal : Temporal runRaceFree := by
             some (Ev.spawn 0 1 0) := rfl
         have e2eq : runRaceFree.event 2 = some (Ev.share 0 1 ⟨0, 0, true⟩ 0) := rfl
         have e3eq : runRaceFree.event 3 =
-            some (Ev.access ⟨0, 0, true⟩ ⟨1, .read, 5, .na, 0, none, 1, 0, 0⟩ none 0) := rfl
+            some (Ev.access ⟨0, 0, true⟩ ⟨1, .write, 5, .na, 0, none, 1, 0, 0⟩ none 0) := rfl
         rcases hl with rfl | rfl | rfl <;> intro hlos
         · rcases hlos with ⟨d, a, _, hev1⟩ | ⟨d, _, hev1⟩ | ⟨_, hev1⟩ | ⟨_, hev1⟩ | ⟨_, _, hev1, -, -⟩
           | ⟨_, hev1⟩ | hev1 | hev1 | hev1 | ⟨_, _, _, hev1⟩ | ⟨d, _, hev1⟩ <;>
