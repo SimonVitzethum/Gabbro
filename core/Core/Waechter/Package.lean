@@ -165,8 +165,10 @@ public meta def trustedBaseLimit : Nat := 14337
     comment-only cuts, by three for the fault gate in `SGoal`'s composition conjunct, and to the
     measured value for the R10C findings (register and flag reads and settings, alias steps and
     control-flow traces on S), then to the measured value for the R13S findings (the S trap,
-    signal and word-wise store steps with their fields). -/
-public meta def trustedHardwareLimit : Nat := 6733
+    signal and word-wise store steps with their fields), then to the measured value for the
+    R13S round-2 findings (the stale-store gate, closed successors, per-byte coverage with
+    short-count and fill answers, and the signal as an outside answer). -/
+public meta def trustedHardwareLimit : Nat := 6761
 
 /-- The module of the goal statement: every guarantee is read from its import closure. -/
 public meta def goalModule : Name := `Core.Trusted.Goal.Statement
