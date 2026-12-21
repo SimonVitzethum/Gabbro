@@ -340,9 +340,9 @@ noncomputable def Taint.step0 (img : SImage) (τ : Taint) : SState × SEv → Ta
     let inp : Nat → Bool := fun q => (s.threads k).elim false fun t =>
       img.io.input (t.reg .rax) t.args == some q
     { τ with reg := fun k' q => if k' = k ∧ q = .rax then l else if k' = k ∧ q = .rcx then τ.pc k
-        else if k' = k ∧ q = .r11 then τ.flag k ||| τ.pc k else τ.reg k' q,
+                else if k' = k ∧ q = .r11 then τ.flag k ||| τ.pc k else τ.reg k' q,
       ans := fun k' q => if k' = k ∧ q = .rax then as else if k' = k ∧ q = .rcx then τ.pcAns k
-        else if k' = k ∧ q = .r11 then τ.flagAns k ++ τ.pcAns k else τ.ans k' q,
+                else if k' = k ∧ q = .r11 then τ.flagAns k ++ τ.pcAns k else τ.ans k' q,
       rel := fun k' q => if k' = k ∧ (q = .rax ∨ q = .rcx ∨ q = .r11) then false else τ.rel k' q,
       taken := fun k' q => if k' = k ∧ inp q = true then some τ.now else τ.taken k' q }
   | (s, .call k n args r ps) =>
