@@ -379,8 +379,8 @@ theorem row4Pin_erfuellbar : ∃ (M : CodeModel) (p : String),
     have hmod : (32 * m + 4) % 32 = 4 := by
       have e : 32 * m + 4 = 4 + m * 32 := by
         rw [Nat.add_comm (32 * m) 4, Nat.mul_comm 32 m]
-      rw [e, Nat.add_mul_mod_self_left]
-      exact Nat.mod_eq_of_lt (by decide)
+      have h4 : (4 : Nat) % 32 = 4 := Nat.mod_eq_of_lt (by decide)
+      rw [e, Nat.add_mod, Nat.mul_mod_right, Nat.add_zero, h4, h4]
     rw [hrows] at hm
     simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hm
     rcases hm with hm | hm | hm | hm | hm | hm | hm | hm | hm | hm | hm | hm | hm <;>
