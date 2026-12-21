@@ -124,8 +124,8 @@ theorem tickClockB_noSw : ∀ i j, ¬ Sw tickClockB i j := by
     rcases hor with
       ⟨_, _, _, _, hevi, -⟩ |
       ⟨_, _, _, hevi, -⟩ |
-      ⟨_, _, _, _, _, hevi, -⟩ |
-      ⟨-, hcrashj⟩ |
+      ⟨_, _, _, _, _, _, hevi, -⟩ |
+      ⟨_, hevi, hcrashj⟩ |
       ⟨_, _, _, _, _, hevi, -⟩ |
       ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, hevi, -⟩ |
       ⟨_, _, _, hevi, -⟩ |
@@ -155,13 +155,14 @@ theorem tickClockB_noSw : ∀ i j, ¬ Sw tickClockB i j := by
       interval_cases i
       · cases hevi
       · cases hevi
-    · rcases hcrashj with hevj | hevj
-      · have hevj' : tickClockB.event j = some Ev.crash := hevj
-        rcases tickClockB_cases j _ hevj' with ⟨rfl, -⟩ | ⟨rfl, -⟩ <;>
-          rw [hev0] at hevj'
-      · have hevj' : tickClockB.event j = some Ev.crashWarm := hevj
-        rcases tickClockB_cases j _ hevj' with ⟨rfl, -⟩ | ⟨rfl, -⟩ <;>
-          rw [hev0] at hevj'
+    · have hevj' : tickClockB.event j = some Ev.crash ∨
+          tickClockB.event j = some Ev.crashWarm := hcrashj
+      rcases hevj' with hevj | hevj <;>
+        rcases tickClockB_cases j _ hevj with ⟨rfl, -⟩ | ⟨rfl, -⟩
+      · rw [hev0] at hevj; cases hevj
+      · rw [hev1] at hevj; cases hevj
+      · rw [hev0] at hevj; cases hevj
+      · rw [hev1] at hevj; cases hevj
     · rcases hcrash with hevi | hevi <;>
         rcases tickClockB_cases i _ hevi with ⟨-, heq⟩ | ⟨-, heq⟩ <;> cases heq
     · have hi2 : i < 2 := (List.getElem?_eq_some_iff.mp hevi).1
