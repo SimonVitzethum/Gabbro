@@ -31,8 +31,9 @@ theorem final_step_recv {u v : CSys} {e : Option CEv} (hfin : CodeFinal declIso 
       · intro c' hstart' hout'
         exact hfin c' hstart' hout'
       · exact hpend
-      · exact absurd left (by simp only [false_or, not_false_eq_true])
-      · cases ho
+      · exact absurd ho.1 (by simp only [hwEnd, hwIso, aHw, hwZero, ↓reduceCtorEq, false_or, not_false_eq_true])
+      · obtain ⟨hfl, -⟩ := ho
+        cases hfl
   | spec _ hout hstart hend _ _ _ =>
       have hend' := hfin _ hstart hout
       rw [hend] at hend'
