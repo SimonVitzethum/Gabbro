@@ -491,4 +491,12 @@ theorem segment_next {s : State} {evs : List Ev} {r : Step}
       exact ⟨(fun hh => by cases hh), (fun hh => by cases hh), (fun d hh => by cases hh),
         (fun h' e'' v' => Or.inl (fun hh => by cases hh))⟩)
       (by simpa only [Step.apply] using hmem)
+/-- `Event.same` is equality of events, field by field. -/
+theorem Event.same_eq {a b : Event} (h : a.same b = true) : a = b := by
+  cases a; cases b
+  simp only [Event.same, Bool.and_eq_true, decide_eq_true_eq] at h
+  obtain ⟨⟨⟨⟨⟨⟨⟨⟨⟨rfl, rfl⟩, rfl⟩, rfl⟩, rfl⟩, rfl⟩, rfl⟩, rfl⟩⟩⟩ := h
+  subst_vars
+  rfl
+
 end Gabbro.Core.AB

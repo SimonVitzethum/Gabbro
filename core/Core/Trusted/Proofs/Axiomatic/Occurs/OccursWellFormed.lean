@@ -66,7 +66,7 @@ theorem occursSwForward : ∀ i j, Sw occursX i j → i < j := by
     exact hij
   · obtain ⟨_, _, _, hpdr, _⟩ := h
     exact hpdr.2.2.2.1
-  · obtain ⟨_, _, _, _, hpend⟩ := h
+  · obtain ⟨_, _, _, _, _, hpend⟩ := h
     exact hpend.2.2.2.1
 
 /-- Every happens-before edge of the witness run goes forward in the list. -/

@@ -55,7 +55,8 @@ theorem reading_drainDev {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : R
       pending_find_reading hR i hk.le l' c v0 E hmem hlocE
     rw [he]
     refine ⟨?_, w, h, e, hev, hwr, hloc2, hlt2,
-      fun w' h' e' hw1 hw2 hev2 hww hl => hmax2 w' h' e' hw1 hw2 hev2 hl hww, hnd2, hnc2, hnreset2⟩
+      fun w' h' e' hw1 hw2 hev2 hww hl => hmax2 w' h' e' hw1 hw2 hev2 hl hww, hnd2, hnc2, hnreset2.1,
+      hnreset2.2⟩
     rcases ho with ⟨_, _, _, _, _, hp, _⟩ | ho | ⟨hT, _⟩
     · exact hp.elim
     · exact ho.1
