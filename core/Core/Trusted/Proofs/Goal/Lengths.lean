@@ -159,8 +159,11 @@ theorem hwOkS_erfuellbar : ∃ (M : CodeModel) (p : String) (hw : S.SHw), M.hwOk
     rw [hrowsS] at hi
     simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hi
     rcases hi with rfl | rfl <;> exact absurd hm (by omega)
-  · intro _
-    rfl
+  · intro hcon
+    obtain ⟨i, hi, hm⟩ := hcon
+    rw [hrowsS] at hi
+    simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hi
+    rcases hi with rfl | rfl <;> exact absurd hm (by omega)
   · intro c
     constructor
     · intro hc
