@@ -185,7 +185,7 @@ theorem domainAtDet_domainAt {x : Execution} (wf : x.WellFormed) (c i : Nat) :
       ∀ b ∈ (List.range m).filterMap f, b.1 ≤ a.1 := by
     intro m
     induction m with
-    | zero => intro f a _ _ b hb; simp at hb
+    | zero => intro f a _ _ b hb; cases hb
     | succ m ih =>
       intro f a hf hlast b hb
       rw [List.range_succ, List.filterMap_append] at hlast hb
@@ -243,7 +243,7 @@ theorem domainAtDet_domainAt {x : Execution} (wf : x.WellFormed) (c i : Nat) :
   have hmem_last : ∀ {l : List (Nat × Nat)} {a : Nat × Nat}, l.getLast? = some a → a ∈ l := by
     intro l
     induction l with
-    | nil => intro a h; simp at h
+    | nil => intro a h; cases h
     | cons b l ih =>
       cases l with
       | nil =>
@@ -261,11 +261,11 @@ theorem domainAtDet_domainAt {x : Execution} (wf : x.WellFormed) (c i : Nat) :
     | nil => intro _; rfl
     | cons b l ih =>
       cases l with
-      | nil => intro h; simp at h
+      | nil => intro h; cases h
       | cons b' l' =>
         intro h
         have h' : (b' :: l').getLast? = none := h
-        exact absurd (ih h') (by simp)
+        exact absurd (ih h') (List.cons_ne_nil _ _)
   have hdet : x.domainAtDet c i = (match ((List.range i).filterMap (fun s => match x.event s with
       | some (.switchDomain c' d shp) =>
           if c' == c && decide (x.po s i) && decide (¬ x.CrashBetween s i) then some (s, d) else none
