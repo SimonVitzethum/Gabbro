@@ -289,7 +289,7 @@ theorem domainAtDet_domainAt {x : Execution} (wf : x.WellFormed) (c i : Nat) :
           simp only [Bool.and_eq_true, decide_eq_true_eq, beq_iff_eq] at hcond
           obtain ⟨⟨hcc, hpo⟩, hcb⟩ := hcond
           obtain ⟨rfl, rfl⟩ := Option.some.inj hmatch
-          refine Or.inl ⟨j, shp, hpo, hev, hcb, ?_⟩
+          refine Or.inl ⟨s, shp, hpo, hev, hcb, ?_⟩
           intro t d'' shp' hjt hti hevt
           have htmem : (t, d'') ∈ sws := by
             have hcb_t : ¬ x.CrashBetween t i := fun hcb' => hcb (by
@@ -297,9 +297,9 @@ theorem domainAtDet_domainAt {x : Execution} (wf : x.WellFormed) (c i : Nat) :
               exact ⟨k, hk, Hb.trans (Hb.po hjt) hk1, hk2⟩)
             rw [hsws_def]
             exact List.mem_filterMap.mpr ⟨t, List.mem_range.mpr (wf.hbForward t i (Hb.po hti)),
-              by rw [hevt]; exact if_pos (by simp only [Bool.and_eq_true, decide_eq_true_eq, beq_iff_eq]; exact ⟨⟨rfl, hti⟩, hcb_t⟩)⟩
+              by rw [hevt]; exact if_pos (Bool.and_eq_true.mpr ⟨Bool.and_eq_true.mpr ⟨beq_self_eq_true c, decide_eq_true hti⟩, decide_eq_true hcb_t⟩)⟩
           have hle := hmax hfsw hlast (t, d'') htmem
-          have hlt : j < t := wf.hbForward j t (Hb.po hjt)
+          have hlt : s < t := wf.hbForward s t (Hb.po hjt)
           omega
         · rw [if_neg hc1] at hmatch; cases hmatch
       | _ => simp only [hev] at hmatch; cases hmatch
@@ -313,7 +313,7 @@ theorem domainAtDet_domainAt {x : Execution} (wf : x.WellFormed) (c i : Nat) :
         have hmem : (s, d') ∈ sws := by
           rw [hsws_def]
           exact List.mem_filterMap.mpr ⟨s, List.mem_range.mpr (wf.hbForward s i (Hb.po hpo)),
-            by rw [hev]; exact if_pos (by simp only [Bool.and_eq_true, decide_eq_true_eq, beq_iff_eq]; exact ⟨⟨rfl, hpo⟩, hcb⟩)⟩
+            by rw [hev]; exact if_pos (Bool.and_eq_true.mpr ⟨Bool.and_eq_true.mpr ⟨beq_self_eq_true c, decide_eq_true hpo⟩, decide_eq_true hcb⟩)⟩
         rw [hsws_nil] at hmem
         cases hmem
     · show x.StartDomainAt c i (match sws.getLast? with
@@ -345,15 +345,15 @@ theorem domainAtDet_domainAt {x : Execution} (wf : x.WellFormed) (c i : Nat) :
               simp only [Bool.and_eq_true, decide_eq_true_eq, beq_iff_eq] at hcond
               obtain ⟨hcc, hhb⟩ := hcond
               obtain ⟨rfl, rfl⟩ := Option.some.inj hmatch
-              refine Or.inl ⟨j, c0, hev, hhb, ?_⟩
+              refine Or.inl ⟨s, c0, hev, hhb, ?_⟩
               intro t c1 d'' hevt hjt
               intro hti
               have htmem : (t, d'') ∈ sps := by
                 rw [hsps_def]
                 exact List.mem_filterMap.mpr ⟨t, List.mem_range.mpr (wf.hbForward t i hti),
-                  by rw [hevt]; exact if_pos (by simp only [Bool.and_eq_true, decide_eq_true_eq, beq_iff_eq]; exact ⟨rfl, hti⟩)⟩
+                  by rw [hevt]; exact if_pos (Bool.and_eq_true.mpr ⟨beq_self_eq_true c, decide_eq_true hti⟩)⟩
               have hle := hmax hfsp hlast2 (t, d'') htmem
-              have hlt : j < t := wf.hbForward j t hjt
+              have hlt : s < t := wf.hbForward s t hjt
               omega
             · rw [if_neg hc1] at hmatch; cases hmatch
           | _ => simp only [hev] at hmatch; cases hmatch
@@ -365,7 +365,7 @@ theorem domainAtDet_domainAt {x : Execution} (wf : x.WellFormed) (c i : Nat) :
           have hmem : (s, d') ∈ sps := by
             rw [hsps_def]
             exact List.mem_filterMap.mpr ⟨s, List.mem_range.mpr (wf.hbForward s i hhb),
-              by rw [hev]; exact if_pos (by simp only [Bool.and_eq_true, decide_eq_true_eq, beq_iff_eq]; exact ⟨rfl, hhb⟩)⟩
+              by rw [hev]; exact if_pos (Bool.and_eq_true.mpr ⟨beq_self_eq_true c, decide_eq_true hhb⟩)⟩
           rw [hsps_nil] at hmem
           cases hmem
         · rfl
