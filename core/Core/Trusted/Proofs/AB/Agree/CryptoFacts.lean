@@ -295,16 +295,16 @@ theorem crypto_covers_of_erase {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {r
     exact ⟨n', cell.size, cell.owner, cell.label, toCellKind cell.kind cell.exec, cell.purpose,
       Or.inr ⟨c', du', cell.layout, shp', cv', hn'⟩, h1, h2⟩
 
-/-- A step of A that settles a word and its durable contents (`Step.writeConverges`) is an update of
-    that word in B's reading. -/
-theorem crypto_updates_of_converges {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR : RunOk decl hw dom dR run)
+/-- A step of A that reconverges a word (`Step.writeConverges`) reconverges it in B's reading
+    (`ConvergesAt`, the same set). -/
+theorem crypto_convergesAt_of_writeConverges {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR : RunOk decl hw dom dR run)
     {k : Nat} {dest : Loc} {r : Step} (hr : run[k]? = some r)
     (hc : r.writeConverges ((State.empty dom dR).after (run.take k)) dest) :
-    (readX dom dR run).Updates k dest := by
+    (readX dom dR run).ConvergesAt k dest := by
   cases r with
   | access c via ev a d =>
       simp only [Step.writeConverges] at hc
-      exact Or.inl (Or.inl ⟨_, _, _, _, ev_of_run hr, hc.1, hc.2⟩)
+      exact Or.inl ⟨_, _, _, _, ev_of_run hr, hc.1, hc.2⟩
   | alloc c base size lb kd p du ly ex shp =>
       simp only [Step.writeConverges] at hc
       have hz : (readX dom dR run).Zeroes k dest :=
@@ -323,7 +323,7 @@ theorem crypto_updates_of_converges {decl : Decl} {hw : Hw} {dom : Ctx → Domai
   | fault l' v =>
       simp only [Step.writeConverges] at hc
       subst hc
-      exact Or.inr (Or.inr (Or.inr (Or.inr ⟨v, ev_of_run hr⟩)))
+      exact Or.inr (Or.inr (Or.inr ⟨v, ev_of_run hr⟩))
   | _ => simp only [Step.writeConverges] at hc
 
 

@@ -370,6 +370,13 @@ def Execution.Updates (x : Execution) (u l : Nat) : Prop :=
 def Execution.SetsWord (x : Execution) (u l : Nat) : Prop :=
   (((x.Zeroes u l ∨ x.FreshAt u l ∨ x.ResetsAt u l) ∨ ∃ v, x.Faults u l v) ∨
     ∃ l' v, x.event u = some (.undWrite l' v) ∧ l' = l)
+/-- Event `u` makes word `l` and its durable contents agree again, as A's `Step.writeConverges`:
+    a writing access of `l`, a zeroing or fresh creation covering `l`, an erasure covering it, or a
+    fault of it. A drain, a partial reset and an undeclared write are updates of the word but do not
+    reconverge it for cryptographic hygiene, exactly as on A. -/
+def Execution.ConvergesAt (x : Execution) (u l : Nat) : Prop :=
+  (∃ h e a d, x.event u = some (.access h e a d) ∧ e.kind.writes = true ∧ e.loc = l) ∨
+  x.Zeroes u l ∨ x.FreshAt u l ∨ ∃ v, x.Faults u l v
 open Classical in
 /-- The word `l` is unwritten fresh content at event `i` in index order (a non-keeping fresh creation,
     no crash or later update or fresh covering between); a read of it carries top label. -/
