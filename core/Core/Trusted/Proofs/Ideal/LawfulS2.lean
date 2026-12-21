@@ -224,11 +224,10 @@ theorem sstep_transport {img : SImage} {os : Os} {hw : SHw} {a b : SState} (h : 
           | exact hstale.symm.map _
   | spec hk hdone hblocked htrans hstopn =>
       refine ⟨_, _, rfl, SStep.spec (by rw [← congrFun hthr _]; exact hk) hdone hblocked
-        (by
-          rcases htrans with htransL | ⟨hs1, hs2, hs3, hs4, hs5, htransp⟩
-          · rw [hmem] at htransL; exact Or.inl (transient_transportS h htransL)
-          · rw [hmem] at htransp; exact Or.inr ⟨hs1, hs2, hs3, hs4, hs5,
-              transient_transportS (hw := { hw with sampling := true, specBarrier := false, specFollowsCode := false, doit := false }) h htransp⟩)
+        (match htrans with
+          | Or.inl htransL => Or.inl (transient_transportS h (hmem ▸ htransL))
+          | Or.inr ⟨hs1, hs2, hs3, hs4, hs5, htransp⟩ => Or.inr ⟨hs1, hs2, hs3, hs4, hs5,
+              transient_transportS (hw := { hw with sampling := true, specBarrier := false, specFollowsCode := false, doit := false }) h (hmem ▸ htransp)⟩)
         (by rwa [hstopping] at hstopn), ?_⟩
       · refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;>
         first
