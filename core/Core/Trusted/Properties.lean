@@ -261,7 +261,9 @@ def stepSync (run : Run) (i j : Nat) : Prop :=
       (∀ k, i < k → k < j → ∀ c' v' e', run[k]? = some (.devWrite c' v' e') → e'.loc ≠ l) ∧
       (∀ k, i < k → k < j → run[k]? ≠ some (.drainDev l)) ∧
       ∀ k, i < k → k < j → run[k]? ≠ some .crash ∧ run[k]? ≠ some .crashWarm ∧
-        ∀ d, run[k]? ≠ some (.resetDev d)) ∨
+        ∀ d, run[k]? ≠ some (.resetDev d) ∧
+      (∀ k, i < k → k < j → ∀ c' v' e' val', run[k]? ≠ some (.drainDevTo c' v' e' val') ∨
+        e'.loc ≠ l)) ∨
     (∃ c v e val, run[i]? = some (.devWrite c v e) ∧ run[j]? = some (.drainDevTo c v e val) ∧
       ∀ k, i < k → k < j → run[k]? ≠ some (.drainDev e.loc) ∧ run[k]? ≠ some .crash ∧
         (∀ d, run[k]? ≠ some (.resetDev d)) ∧
