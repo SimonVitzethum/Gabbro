@@ -386,6 +386,9 @@ structure SHw where
   /-- No stale quotient is forwarded transiently (row 15, tied by `hwOkS`): `.quot`/`.rem` answer only
       gated, as `Hw.divStaleSafe` on A/B. Default `false` = vulnerable. -/
   divStaleSafe : Bool := false
+  /-- The core (and package) is partitioned for domain `d` (rows 1 and 2; bound by `hwOkS`):
+      a dedicated core with SMT off, fixed frequency and pinned placement. -/
+  corePartitioned : Nat → Bool := fun _ => false
 
 /-- The trivial S hardware choice: no crashes or faults, no store-buffer bound, unit flags. -/
 def shwZero : SHw where

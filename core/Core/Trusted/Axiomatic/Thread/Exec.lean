@@ -50,6 +50,12 @@ def ExecutionOfFrom (code : Code) (hw : Hw) (outside device : Ctx → Bool) (cle
   (∀ i d, x.event i = some (.resetDev d) → hw.noPartialReset = false) ∧
   (∀ i l, x.event i = some (.drainDev l) → hw.dmaCoherent = false ∧
     ∃ w h e, newestDevWriteAt x.event l w i h e) ∧
+  (∀ i h e v, x.event i = some (.drainDevTo h e v) → hw.dmaCoherent = false ∧
+    (∃ w, pendingDevWriteAt x.event e.loc w i h e) ∧ e.kind.writes = true ∧ e.value < 2 ^ 64 ∧
+    v < 2 ^ 64 ∧ (hw.persistAtomic8 = true → v = e.value) ∧
+    (hw.persistAtomic8 = false → Execution.TornOf
+      (fun a => (∃ u, visibleUpdate x.durRegion (x.upTo i) e.loc = some u ∧ x.UpdateValue u a) ∨
+        (visibleUpdate x.durRegion (x.upTo i) e.loc = none ∧ a = 0) ∨ a = e.value) v)) ∧
   (∀ i h e, x.event i = some (.devWrite h e) → hw.dmaCoherent = false) ∧
   (∀ c, ∃ evs, x.EventsOf c evs ∧
     (outside c = false → Thread x code hw c (t0 c) evs ∧

@@ -263,11 +263,11 @@ def stepSync (run : Run) (i j : Nat) : Prop :=
       ∀ k, i < k → k < j → run[k]? ≠ some .crash ∧ run[k]? ≠ some .crashWarm ∧
         ∀ d, run[k]? ≠ some (.resetDev d) ∧
       (∀ k, i < k → k < j → ∀ c' v' e' val', run[k]? ≠ some (.drainDevTo c' v' e' val') ∨
-        e'.loc ≠ l)) ∨
+        ¬(c' = c ∧ v' = v ∧ e' = e))) ∨
     (∃ c v e val, run[i]? = some (.devWrite c v e) ∧ run[j]? = some (.drainDevTo c v e val) ∧
       ∀ k, i < k → k < j → run[k]? ≠ some (.drainDev e.loc) ∧ run[k]? ≠ some .crash ∧
         (∀ d, run[k]? ≠ some (.resetDev d)) ∧
-        ∀ c' v' e' val', run[k]? ≠ some (.drainDevTo c' v' e' val') ∨ e'.loc ≠ e.loc))
+        ∀ c' v' e' val', run[k]? ≠ some (.drainDevTo c' v' e' val') ∨ ¬(c' = c ∧ v' = v ∧ e' = e)))
 /-- Happens-before on the steps of a run: program order (steps of one context in order, the hardware's steps in none)
 and synchronisation, closed under transitivity. -/
 inductive StepHb (run : Run) : Nat → Nat → Prop
@@ -351,10 +351,10 @@ def StepRace (init : State) (run : Run) (i j : Nat) : Prop :=
     l < e.loc + ((init.after (run.take j)).cells e.loc).elim 1 Cell.size ∧
     ¬ StepHb run i j ∧ ¬ StepHb run j i) ∨
   (∃ c v ev a d cw vw ew val, run[i]? = some (.access c v ev a d) ∧
-    run[j]? = some (.drainDevTo cw vw ew val) ∧ ev.loc = ew.loc ∧
+    run[j]? = some (.drainDevTo cw vw ew val) ∧ ev.loc = ew.loc ∧ cw ≠ c ∧
     (cw, vw, ew) ∈ (init.after (run.take j)).devPending ∧ ¬ StepHb run i j ∧ ¬ StepHb run j i) ∨
   (∃ cw vw ew val c v ev a d, run[i]? = some (.drainDevTo cw vw ew val) ∧
-    run[j]? = some (.access c v ev a d) ∧ ev.loc = ew.loc ∧
+    run[j]? = some (.access c v ev a d) ∧ ev.loc = ew.loc ∧ cw ≠ c ∧
     (cw, vw, ew) ∈ (init.after (run.take i)).devPending ∧ ¬ StepHb run i j ∧ ¬ StepHb run j i) ∨
   (∃ cw vw ew val c' e, run[i]? = some (.drainDevTo cw vw ew val) ∧ run[j]? = some (.erase c' e) ∧
     (cw, vw, ew) ∈ (init.after (run.take i)).devPending ∧ e.loc ≤ ew.loc ∧

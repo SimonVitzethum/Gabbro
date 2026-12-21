@@ -48,25 +48,36 @@ def consumesAt (evs : List Ev) (l k : Nat) : Bool :=
   | some .crash => true
   | some (.resetDev _) => true
   | _ => false
+/-- The event at `k` ends the queued device write `(h, e)`: a coalescing drain of its word
+    (which drops every queued write there), a landed drain naming this entry, a crash (which
+    empties the queue) or a reset. -/
+def consumesEntryAt (evs : List Ev) (h : Handle) (e : Event) (k : Nat) : Bool :=
+  match evs[k]? with
+  | some (.drainDev l') => decide (l' = e.loc)
+  | some (.drainDevTo h' e' _) => decide (h' = h) && e'.same e
+  | some .crash => true
+  | some (.resetDev _) => true
+  | _ => false
 /-- The drain at `u` of `l` is the drain of the newest queued device write at `l` before it that
-    no earlier drain of `l` and no crash between it and the drain has consumed or forgotten
-    (A's queue: a drain takes the newest pending write at its word, drops every pending write
-    there, and a crash empties the queue), or the drain of the one pending device write a
-    `drainDevTo` names (any pending entry at its word, posted writes landing in any order). -/
+    no earlier drain ending it and no crash between it and the drain has consumed or forgotten
+    (A's queue: a coalescing drain takes the newest pending write at its word and drops every
+    pending write there, a landed drain drops only the named entry, and a crash empties the
+    queue), or the drain of the one pending device write a `drainDevTo` names (any pending entry
+    at its word, posted writes landing in any order). -/
 def drainedAt (evs : List Ev) (l : Nat) (u : Nat) : Bool :=
   match evs[u]? with
   | some (.drainDev l') => decide (l' = l) && (List.range u).any fun w => match evs[w]? with
-      | some (.devWrite _ e) => e.kind.writes && decide (e.loc = l) &&
+      | some (.devWrite h' e) => e.kind.writes && decide (e.loc = l) &&
           ((List.range u).all fun w' => match evs[w']? with
             | some (.devWrite _ e') => !(decide (w < w') && e'.kind.writes && decide (e'.loc = l))
             | _ => true) &&
-          ((List.range u).all fun k => !(decide (w < k) && consumesAt evs l k))
+          ((List.range u).all fun k => !(decide (w < k) && consumesEntryAt evs h' e k))
       | _ => false
   | some (.drainDevTo h e _) => e.kind.writes && decide (e.loc = l) &&
       (List.range u).any fun w => match evs[w]? with
       | some (Ev.devWrite h' e') => decide (h' = h) && e'.same e && e'.kind.writes &&
           decide (e'.loc = l) &&
-          ((List.range u).all fun k => !(decide (w < k) && consumesAt evs l k))
+          ((List.range u).all fun k => !(decide (w < k) && consumesEntryAt evs h e k))
       | _ => false
   | _ => false
 /-- The B index of the update a read of the word `l` reads from after the events read so far: the latest
