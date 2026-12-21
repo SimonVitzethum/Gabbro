@@ -13,7 +13,8 @@ public import Core.Trusted.Proofs.Axiomatic.IndepA.IndepACommon
   The legs of B beyond the nineteen guarantees of `GuaranteeList`, in the order the goal lists them (`BList`):
   memory limits, stores within the label of their cell, clauses, outside parties cleared, shares confined,
   hold limits, declared releases, typed memory, protocols, reach, one ask and one spawn per start, one rank
-  per lock, erasures ordered and the memory of a start ended by a crash. Their parameters are bundled in
+  per lock, erasures ordered, the memory of a start ended by a crash, faithful reads, joins confined to
+  ended contexts, ticket order for locks and the silence of a forced-out context. Their parameters are bundled in
   `BParams`; with the neutral parameters (`BParams.neutral`) the legs that only read a declaration hold of every
   execution. Independence of all legs, as predicates on executions: each is broken by an execution that
   keeps all others.
@@ -56,14 +57,15 @@ def bExtraList (x : Execution) (P : BParams) : List Prop :=
   [MemoryWithin x P.limit, StoresWithinLabel x, ClausesKept x, OutsideCleared x P.hw P.outside P.clearance,
    SharesConfined x, HoldWithin x P.holdLimit, x.ReleasesDeclared P.release, Typed x, x.ProtocolsKept P.protocol,
    x.ReachKept P.reach P.outside, AskOnce x, SpawnsConfined x P.device, LockRanked x, ErasesOrdered x,
-   CrashScoped x P.outside P.dur, x.SwitchesDeclared P.switches]
+   CrashScoped x P.outside P.dur, x.SwitchesDeclared P.switches, FaithfulB x, JoinEnded x, LockFifo x,
+   PreemptSilent x P.outside]
 
 /-- Every leg of B, as the goal lists them. -/
 def bFullList (x : Execution) (P : BParams) : List Prop :=
   GuaranteeList x P.d P.budget P.recover P.outside true ++ bExtraList x P
 
 /-- The number of legs of B. -/
-def bLegCount : Nat := 35
+def bLegCount : Nat := 39
 
 /-- The legs of B are independent: each is broken by some execution that keeps every other. -/
 def BLegsIndependent : Prop :=
@@ -103,10 +105,12 @@ theorem extra_of_neutral {x : Execution} {d : Option Nat} {budget : Nat → Opti
     {recover : (Nat → Nat) → Bool} (h1 : StoresWithinLabel x) (h2 : ClausesKept x) (h3 : SharesConfined x)
     (h4 : Typed x) (h5 : AskOnce x) (h6 : SpawnsConfined x (fun _ => false)) (h7 : LockRanked x) (h8 : ErasesOrdered x)
     (h9 : CrashScoped x (fun _ => false) none) (h10 : x.SwitchesDeclared (fun _ _ => true))
-    (h11 : ∀ cl, OutsideCleared x (BParams.neutral d budget recover).hw (fun _ => false) cl) :
-    ∀ j, j < 16 → (bExtraList x (BParams.neutral d budget recover)).getD j True := by
+    (h11 : ∀ cl, OutsideCleared x (BParams.neutral d budget recover).hw (fun _ => false) cl)
+    (h12 : FaithfulB x) (h13 : JoinEnded x) (h14 : LockFifo x)
+    (h15 : PreemptSilent x (fun _ => false)) :
+    ∀ j, j < 20 → (bExtraList x (BParams.neutral d budget recover)).getD j True := by
   intro j hj
-  rcases j with _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | j
+  rcases j with _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | j
   · exact memoryWithin_none x
   · exact h1
   · exact h2
@@ -123,6 +127,10 @@ theorem extra_of_neutral {x : Execution} {d : Option Nat} {budget : Nat → Opti
   · exact h8
   · exact h9
   · exact h10
+  · exact h12
+  · exact h13
+  · exact h14
+  · exact h15
   · omega
 
 /-- The number of single-run guarantees of B. -/

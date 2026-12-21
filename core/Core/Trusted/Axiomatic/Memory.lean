@@ -4,8 +4,8 @@ public import Core.Trusted.Axiomatic.Execution
 
 /- The memory guarantees of machine B, stated over the event graph: spatial and temporal safety of every use of a cell,
 disjoint allocations, race freedom in the C11
-   sense, answers that are still current, no leak of a handle at the end of a context, confinement of grants, and
-   erasure. -/
+   sense, answers that are still current, no leak of a handle at the end of a context, confinement of grants and
+   joins, the silence of a forced-out context, and erasure. -/
 
 @[expose] public section
 
@@ -197,13 +197,20 @@ def NoLeak (x : Execution) : Prop :=
 def Confined (x : Execution) : Prop :=
   ∀ i c d h a shp, x.event i = some (.grant c d h a shp) → x.Holds c h i ∧ x.LiveAt i h.base h.gen
 
+/-- A join is confined to an ended context: every join has an end or a forced exit of the joined context
+    before it with no crash between (as A's `confinementAt` join clause and `Runtime.joinEnded`). -/
+def JoinEnded (x : Execution) : Prop :=
+  ∀ j c c', x.event j = some (.join c c') → ∃ e shp, (x.event e = some (.endCtx c' shp) ∨
+    ∃ c₀ hs shp, x.event e = some (.preempt c₀ c' hs shp)) ∧ e < j ∧ ∀ k, e < k →
+      k < j → x.event k ≠ some .crash ∧ x.event k ≠ some .crashWarm
+
 /-- Reads-from is real for the reads that name their source: an access that names the event it reads from names a write
 access to the same address, or an allocation
     or erasure that set it to zero, or a fault that set the word, each occurring before it and none of them happening
     after it, and the value it returns is the one
-    written there. A plain read (`rf = none`) is not bound by this leg over abstract executions; on code runs its value
-    is tied by `Runtime` and the reading of the
-    code (`ReadValue`). A run that breaks this is still a run of B; it violates this guarantee. -/
+    written there. A plain read (`rf = none`) is not bound by this leg over abstract executions; it is bound
+    by `FaithfulB`, which ties its value to the start word (and a named source to that source, coherently). A run that
+    breaks this is still a run of B; it violates this guarantee. -/
 def ReadsFromReal (x : Execution) : Prop :=
   ∀ j h e a d i, x.event j = some (.access h e a d) → e.rf = some i →
     (∃ h' e' a' d', x.event i = some (.access h' e' a' d') ∧ e'.kind.writes = true ∧ e'.loc = e.loc ∧
