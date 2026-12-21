@@ -222,7 +222,8 @@ theorem sstep_transport {img : SImage} {os : Os} {hw : SHw} {a b : SState} (h : 
   have hoffer := h.2.2.2.2.2.2.2.1
   have hhist := h.2.2.2.2.2.2.2.2.1
   have hstopping := h.2.2.2.2.2.2.2.2.2.1
-  have hstale := h.2.2.2.2.2.2.2.2.2.2
+  have haliases := h.2.2.2.2.2.2.2.2.2.2.1
+  have hstale := h.2.2.2.2.2.2.2.2.2.2.2
   cases hs with
   | exec hk hdone hblocked hcode henc hexec hbuflim hflcond hsplitcond hstopn =>
       rename_i k t t' i m'
@@ -241,11 +242,12 @@ theorem sstep_transport {img : SImage} {os : Os} {hw : SHw} {a b : SState} (h : 
         · exact hoffer.symm
         · exact hhist.symm
         · exact hstopping.symm
+        · exact haliases.symm
         · cases i <;> simp only [hmem] <;> first
             | exact hstale.symm | exact hstale.symm.map _
             | exact List.Perm.append (List.Perm.refl _) hstale.symm
   | drain hk hbuf =>
-      exact sstep_transport_drain hthr hmem hdur hstart hquot hflush hmapped hoffer hhist hstopping hstale hk hbuf
+      exact sstep_transport_drain hthr hmem hdur hstart hquot hflush hmapped hoffer hhist hstopping haliases hstale hk hbuf
   | call hk hdone hcode hstops hspawn hbuflim hblocks hrbound hbytes hanswer hstopn =>
       refine ⟨_, _, rfl, SStep.call (by rw [← congrFun hthr _]; exact hk) hdone hcode hstops
         (fun hs => ⟨(hspawn hs).1, fun j hj1 hj2 => (hspawn hs).2 j
@@ -255,32 +257,32 @@ theorem sstep_transport {img : SImage} {os : Os} {hw : SHw} {a b : SState} (h : 
         (by rw [hmapped, hhist] at hanswer; rwa [hmem] at hanswer)
         (by rwa [hstopping] at hstopn), equivS_symm (callState_equiv h)⟩
   | flush hk hdone hblocked hcode henc hstopn =>
-      exact sstep_transport_flush hthr hmem hdur hstart hquot hflush hmapped hoffer hhist hstopping hstale
+      exact sstep_transport_flush hthr hmem hdur hstart hquot hflush hmapped hoffer hhist hstopping haliases hstale
         hk hdone hblocked hcode henc hstopn
   | evict =>
-      exact sstep_transport_evict hthr hmem hdur hstart hquot hflush hmapped hoffer hhist hstopping hstale
+      exact sstep_transport_evict hthr hmem hdur hstart hquot hflush hmapped hoffer hhist hstopping haliases hstale
   | evictTorn hgate =>
       refine ⟨_, _, rfl, SStep.evictTorn hgate, hthr.symm, hmem.symm, ?_, hstart.symm, hquot.symm,
-        hflush.symm, hmapped.symm, hoffer.symm, hhist.symm, hstopping.symm, hstale.symm⟩
+        hflush.symm, hmapped.symm, hoffer.symm, hhist.symm, hstopping.symm, haliases.symm, hstale.symm⟩
       funext x
       dsimp only []
       split
       · exact congrFun hmem.symm x
       · exact congrFun hdur.symm x
   | crash hcrashes =>
-      exact sstep_transport_crash hthr hmem hdur hstart hquot hflush hmapped hoffer hhist hstopping hstale hcrashes
+      exact sstep_transport_crash hthr hmem hdur hstart hquot hflush hmapped hoffer hhist hstopping haliases hstale hcrashes
   | crashWarm hprem =>
-      exact sstep_transport_crashWarm hthr hmem hdur hstart hquot hflush hmapped hoffer hhist hstopping hstale hprem
+      exact sstep_transport_crashWarm hthr hmem hdur hstart hquot hflush hmapped hoffer hhist hstopping haliases hstale hprem
   | fault hfaults hv =>
-      exact sstep_transport_fault hthr hmem hdur hstart hquot hflush hmapped hoffer hhist hstopping hstale hfaults hv
+      exact sstep_transport_fault hthr hmem hdur hstart hquot hflush hmapped hoffer hhist hstopping haliases hstale hfaults hv
   | glitch hgl hv hk hdone hblocked hstopn =>
-      exact sstep_transport_glitch hthr hmem hdur hstart hquot hflush hmapped hoffer hhist hstopping hstale
+      exact sstep_transport_glitch hthr hmem hdur hstart hquot hflush hmapped hoffer hhist hstopping haliases hstale
         hgl hv hk hdone hblocked hstopn
   | spec hk hdone hblocked htrans hstopn =>
-      exact sstep_transport_spec h hthr hmem hdur hstart hquot hflush hmapped hoffer hhist hstopping hstale
+      exact sstep_transport_spec h hthr hmem hdur hstart hquot hflush hmapped hoffer hhist hstopping haliases hstale
         hk hdone hblocked htrans hstopn
   | outside hv =>
-      exact sstep_transport_outside hthr hmem hdur hstart hquot hflush hmapped hoffer hhist hstopping hstale hv
+      exact sstep_transport_outside hthr hmem hdur hstart hquot hflush hmapped hoffer hhist hstopping haliases hstale hv
   | outsideRead =>
       refine ⟨_, _, rfl, ?_, equivS_symm h⟩
       simp only [transportSEvS]
@@ -331,16 +333,17 @@ theorem sstep_transport {img : SImage} {os : Os} {hw : SHw} {a b : SState} (h : 
             exact ⟨t, by rw [← congrFun hthr j]; exact ht, hd⟩
         · rw [sampleOf_congr h]; exact hsamp
   | trap hk hdone hblocked hcode hnotdiv hstopn =>
-      exact sstep_transport_trap hthr hmem hdur hstart hquot hflush hmapped hoffer hhist hstopping hstale
+      exact sstep_transport_trap hthr hmem hdur hstart hquot hflush hmapped hoffer hhist hstopping haliases hstale
         hk hdone hblocked hcode hnotdiv hstopn
   | udTrap hk hdone hblocked hfetch hstopn =>
-      exact sstep_transport_udTrap hthr hmem hdur hstart hquot hflush hmapped hoffer hhist hstopping hstale
+      exact sstep_transport_udTrap hthr hmem hdur hstart hquot hflush hmapped hoffer hhist hstopping haliases hstale
         hk hdone hblocked hfetch hstopn
   | flushDone hmem2 =>
-      exact sstep_transport_flushDone hthr hmem hdur hstart hquot hflush hmapped hoffer hhist hstopping hstale hmem2
+      exact sstep_transport_flushDone hthr hmem hdur hstart hquot hflush hmapped hoffer hhist hstopping haliases hstale hmem2
   | flushTorn hgate hmem2 =>
       refine ⟨_, _, rfl, SStep.flushTorn hgate (by rwa [hflush] at hmem2), hthr.symm, hmem.symm, ?_,
-        hstart.symm, hquot.symm, ?_, hmapped.symm, hoffer.symm, hhist.symm, hstopping.symm, hstale.symm⟩
+        hstart.symm, hquot.symm, ?_, hmapped.symm, hoffer.symm, hhist.symm, hstopping.symm, haliases.symm,
+        hstale.symm⟩
       · funext x
         dsimp only []
         split
@@ -348,10 +351,10 @@ theorem sstep_transport {img : SImage} {os : Os} {hw : SHw} {a b : SState} (h : 
         · exact congrFun hdur.symm x
       · rw [← hflush]
   | wait hk hdone hcode hblocks hblocked hstopn =>
-      exact sstep_transport_wait hthr hmem hdur hstart hquot hflush hmapped hoffer hhist hstopping hstale
+      exact sstep_transport_wait hthr hmem hdur hstart hquot hflush hmapped hoffer hhist hstopping haliases hstale
         hk hdone hcode hblocks hblocked hstopn
   | splitTrap hk hdone hblocked henc hdet hcodeor hgt hstopn =>
-      exact sstep_transport_splitTrap hthr hmem hdur hstart hquot hflush hmapped hoffer hhist hstopping hstale
+      exact sstep_transport_splitTrap hthr hmem hdur hstart hquot hflush hmapped hoffer hhist hstopping haliases hstale
         hk hdone hblocked henc hdet hcodeor hgt hstopn
   | outsideOffer hk hdone hcode hblocks hstopn =>
       refine ⟨_, _, rfl, SStep.outsideOffer (by rw [← congrFun hthr _]; exact hk) hdone hcode hblocks
@@ -391,7 +394,7 @@ theorem sstep_transport {img : SImage} {os : Os} {hw : SHw} {a b : SState} (h : 
   | undWrite hno hv =>
       refine ⟨_, _, rfl, SStep.undWrite hno hv, ?_⟩
       refine ⟨hthr.symm, ?_, hdur.symm, hstart.symm, hquot.symm, hflush.symm, hmapped.symm,
-        hoffer.symm, hhist.symm, hstopping.symm, ?_⟩
+        hoffer.symm, hhist.symm, hstopping.symm, haliases.symm, ?_⟩
       · rw [hmem]
       · rw [hmem]
         exact List.Perm.cons _ hstale.symm
@@ -404,7 +407,7 @@ theorem sstep_transport {img : SImage} {os : Os} {hw : SHw} {a b : SState} (h : 
       refine ⟨_, _, rfl, SStep.undSet hno hv (by rw [← congrFun hthr _]; exact hk) hdone
         (by rwa [hstopping] at hstop), ?_⟩
       refine ⟨?_, hmem.symm, hdur.symm, hstart.symm, hquot.symm, hflush.symm, hmapped.symm,
-        hoffer.symm, hhist.symm, hstopping.symm, hstale.symm⟩
+        hoffer.symm, hhist.symm, hstopping.symm, haliases.symm, hstale.symm⟩
       funext j
       dsimp only []
       by_cases hj : j = k
@@ -417,7 +420,7 @@ theorem sstep_transport {img : SImage} {os : Os} {hw : SHw} {a b : SState} (h : 
       refine ⟨_, _, rfl, SStep.undRip hno (by rw [← congrFun hthr _]; exact hk) hdone
         (by rwa [hstopping] at hstop), ?_⟩
       refine ⟨?_, hmem.symm, hdur.symm, hstart.symm, hquot.symm, hflush.symm, hmapped.symm,
-        hoffer.symm, hhist.symm, hstopping.symm, hstale.symm⟩
+        hoffer.symm, hhist.symm, hstopping.symm, haliases.symm, hstale.symm⟩
       funext j
       dsimp only []
       by_cases hj : j = k
@@ -435,15 +438,44 @@ theorem sstep_transport {img : SImage} {os : Os} {hw : SHw} {a b : SState} (h : 
       exact SStep.physObs hno (by rw [← hmem]; exact hv)
   | restore hno =>
       refine ⟨_, u, rfl, SStep.restore hno, ?_⟩
-      exact ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Perm.refl _⟩
+      exact ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Perm.refl _, List.Perm.refl _⟩
   | clockJump hmono =>
       refine ⟨_, _, rfl, SStep.clockJump hmono, ?_⟩
-      exact ⟨hthr.symm, hmem.symm, hdur.symm, hstart.symm, hquot.symm, hflush.symm, hmapped.symm, hoffer.symm, hhist.symm, hstopping.symm, hstale.symm⟩
+      exact ⟨hthr.symm, hmem.symm, hdur.symm, hstart.symm, hquot.symm, hflush.symm, hmapped.symm, hoffer.symm,
+        hhist.symm, hstopping.symm, haliases.symm, hstale.symm⟩
   | resetDev hnr ht =>
       refine ⟨_, _, rfl, SStep.resetDev hnr (by rw [← congrFun hthr _]; exact ht), ?_⟩
-      refine ⟨?_, hmem.symm, hdur.symm, hstart.symm, hquot.symm, ?_, hmapped.symm, hoffer.symm, hhist.symm, hstopping.symm, hstale.symm⟩
+      refine ⟨?_, hmem.symm, hdur.symm, hstart.symm, hquot.symm, ?_, hmapped.symm, hoffer.symm, hhist.symm, hstopping.symm, haliases.symm, hstale.symm⟩
       · funext j; dsimp only []; split <;> first | rfl | exact congrFun hthr.symm j
       · rw [hflush]
+  | undRegRead hno hv hk hvreg =>
+      refine ⟨_, _, rfl, ?_, equivS_symm h⟩
+      simp only [transportSEvS]
+      exact SStep.undRegRead hno hv (by rw [← congrFun hthr _]; exact hk) hvreg
+  | undFlagsRead hno hv hk hvflags =>
+      refine ⟨_, _, rfl, ?_, equivS_symm h⟩
+      simp only [transportSEvS]
+      exact SStep.undFlagsRead hno hv (by rw [← congrFun hthr _]; exact hk) hvflags
+  | undFlagsSet hno hv hk =>
+      rename_i k t
+      refine ⟨_, _, rfl, SStep.undFlagsSet hno hv (by rw [← congrFun hthr _]; exact hk), ?_⟩
+      refine ⟨?_, hmem.symm, hdur.symm, hstart.symm, hquot.symm, hflush.symm, hmapped.symm,
+        hoffer.symm, hhist.symm, hstopping.symm, haliases.symm, hstale.symm⟩
+      funext j
+      dsimp only []
+      by_cases hj : j = k
+      · subst hj
+        rw [if_pos rfl, if_pos rfl]
+      · rw [if_neg hj, if_neg hj]
+        exact congrFun hthr.symm j
+  | aliasPage hres hne hsz hvirt hphys =>
+      refine ⟨_, _, rfl, SStep.aliasPage hres hne hsz hvirt hphys, ?_⟩
+      exact ⟨hthr.symm, hmem.symm, hdur.symm, hstart.symm, hquot.symm, hflush.symm, hmapped.symm,
+        hoffer.symm, hhist.symm, hstopping.symm, List.Perm.cons _ haliases.symm, hstale.symm⟩
+  | physObsCF hno hk hrip =>
+      refine ⟨_, _, rfl, ?_, equivS_symm h⟩
+      simp only [transportSEvS]
+      exact SStep.physObsCF hno (by rw [← congrFun hthr _]; exact hk) hrip
   | giveWin => refine ⟨_, _, rfl, ?_, equivS_symm h⟩; simp only [transportSEvS]; exact SStep.giveWin
 
 end Gabbro.Core.IdealRun
