@@ -81,7 +81,7 @@ def CryptoHygiene (x : Execution) : Prop :=
   (∀ i, x.event i = some .fork → False)
 
 /-- A life-ending event of handle `h`: a free, a quarantine or a revoke of its cell. -/
-def EndsLife (x : Execution) (i : Nat) (h : Handle) : Prop :=
+def Execution.EndsLife (x : Execution) (i : Nat) (h : Handle) : Prop :=
   (∃ c dur shp, x.event i = some (.free c h dur shp)) ∨
   (∃ c shp, x.event i = some (.quarantine c h shp)) ∨
   (∃ c shp, x.event i = some (.revoke c h shp))
