@@ -90,10 +90,11 @@ theorem waitsGroup_noSendsOn (img : S.SImage) (i ch v : Nat) :
 /-- No receipt stands in the empty trace. -/
 theorem waitsGroup_noRecvsOn (img : S.SImage) (j ch v : Nat) :
     ¬ S.RecvsOn img [] j ch v := by
-  rintro (h | h)
-  · obtain ⟨k, l, s, n, args, r, ps, hi, -, -, -⟩ := h
+  rintro ⟨k, l, h⟩
+  rcases h with h | h
+  · obtain ⟨s, n, args, r, ps, hi, -, -, -⟩ := h
     simp only [List.getElem?_nil] at hi; cases hi
-  · obtain ⟨k, l, s, t, hi, -, -, -, -⟩ := h
+  · obtain ⟨s, t, hi, -, -, -, -⟩ := h
     simp only [List.getElem?_nil] at hi; cases hi
 
 
