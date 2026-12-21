@@ -102,6 +102,8 @@ theorem randomDraw_none_of {decl : Decl} (h : ∀ q, decl.random q = []) (ev : O
     | glitch c pc r v cap => rfl
     | undSet c pc r v cap npc => rfl
     | restore snap => rfl
+    | undRegRead c r v => rfl
+    | physObsCF c pc nxt => rfl
 
 /-- The field-dependent draw of a declaration with no random question is no draw, under either field. -/
 theorem rndF_none_of {decl : Decl} (h : ∀ q, decl.random q = []) (fresh : Bool) (ev : Option CEv) :
@@ -226,6 +228,11 @@ theorem drawS_none_of {img : S.SImage} (h : ∀ q, img.decl.random q = []) (ch :
       | evictTorn word mask => rfl
       | flushTorn k addr mask => rfl
       | giveWin src dst base size w => rfl
+      | undRegRead k r v => rfl
+      | undFlagsRead k v => rfl
+      | undFlagsSet k v => rfl
+      | aliasPage virt phys size => rfl
+      | physObsCF k rip nxt => rfl
 
 /-- The field-dependent draw of a declaration with no random question is no draw, under either field. -/
 theorem drawSF_none_of {img : S.SImage} {os : S.Os} (h : ∀ q, img.decl.random q = []) (ch : S.SChoice) :
