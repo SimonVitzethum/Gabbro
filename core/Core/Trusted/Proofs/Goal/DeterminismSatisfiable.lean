@@ -274,7 +274,7 @@ theorem notComplete_two {e0 e1 : Ev} (h0ctx : e0.ctx = 0) (ho0 : e0.ofHw = false
     allocator renaming `detSwap`, an allocation and a send occurring in them, a non-empty
     course, and `DeterministicRuns` on the two-run set. -/
 theorem determinism_satisfiable : ∃ (x y : Execution) (θ : Nat → Nat),
-    Function.Injective θ ∧ y.size = x.size ∧
+    Function.Injective θ ∧ x ≠ y ∧ y.size = x.size ∧
     (∀ i, y.event i = (x.event i).map (Ev.renamed θ)) ∧ y.domain0 = x.domain0 ∧
     (∃ i c b s g o l k pu d ly shp, x.event i = some (.alloc c b s g o l k pu d ly shp)) ∧
     (∃ i c m ch r a, x.event i = some (.send c m ch r a)) ∧
@@ -426,7 +426,13 @@ theorem determinism_satisfiable : ∃ (x y : Execution) (θ : Nat → Nat),
         · rw [hcourseEmpty detY hincY c n es hc1 hc,
             hcourseEmpty detY hincY c n es' hc2 hc]
           exact Or.inl ⟨[], rfl⟩
-  refine ⟨detX, detY, detSwap, Equiv.injective _, rfl, ?_, rfl,
+  refine ⟨detX, detY, detSwap, Equiv.injective _, fun hxy => by
+    have h0 := congrArg (fun z : Execution => z.event 0) hxy
+    rw [hevX0, hevY0] at h0
+    have h1 := Option.some.inj h0
+    unfold detAllocA detAllocB at h1
+    injection h1 with _ hb _ _ _ _ _ _ _ _
+    omega, rfl, ?_, rfl,
     ⟨0, 0, 0, 1, 0, 0, 0, .data, 0, 0, fun _ => none, 0, rfl⟩,
     ⟨1, 0, ⟨0, 0, 0⟩, 0, false, none, rfl⟩,
     ⟨0, 0, [detAllocA, detSend], hcourseX, List.cons_ne_nil _ _⟩, hdet⟩
