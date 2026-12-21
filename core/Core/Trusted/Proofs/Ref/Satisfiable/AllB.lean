@@ -274,7 +274,10 @@ theorem aBundle_erfuellbar (r : Step)
     (hr0 : ∀ (l : Nat), r ≠ .undRead l) (hr1 : ∀ l v : Nat, r ≠ .undWrite l v)
     (hr2 : ∀ (c pc r' v : Nat) (cap : Cap) (npc : Nat), r ≠ .undReg c pc r' v cap npc)
     (hr3 : ∀ (l : Nat), r ≠ .copyOut l) (hr4 : ∀ (l : Nat), r ≠ .physObs l)
-    (hr5 : ∀ snap : Snap, r ≠ .restore snap) :
+    (hr5 : ∀ snap : Snap, r ≠ .restore snap)
+    (hr6 : ∀ (c r' v : Nat), r ≠ .undRegRead c r' v)
+    (hr7 : ∀ (virt phys size : Nat), r ≠ .aliasPage virt phys size)
+    (hr8 : ∀ (c pc nxt : Nat), r ≠ .physObsCF c pc nxt) :
     ∃ decl hw dom run, (∃ r' ∈ run, r'.ctorIdx = r.ctorIdx) ∧ ABundle decl hw (State.empty dom) run ∧
       hw.noUndeclaredAccess = true ∧ hw.residentPrivate = true ∧
       hw.noPhysicalObservation = true ∧ hw.noRestore = true := by
@@ -330,5 +333,8 @@ theorem aBundle_erfuellbar (r : Step)
   · exact covers resetRun_erfuellbar (i := 0) rfl rfl rfl rfl rfl rfl
   · exact covers freshRun_erfuellbar (i := 0) rfl rfl rfl rfl rfl rfl
   · exact covers warmRun_erfuellbar (i := 0) rfl rfl rfl rfl rfl rfl
+  · exact absurd rfl (hr6 _ _ _)
+  · exact absurd rfl (hr7 _ _ _)
+  · exact absurd rfl (hr8 _ _ _)
 
 end Gabbro.Core.Ref

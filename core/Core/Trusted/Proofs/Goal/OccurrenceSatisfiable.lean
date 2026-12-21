@@ -34,11 +34,13 @@ theorem stepOccurs_erfuellbar (r : Step)
     (_hgl : ∀ c pc g v cap, r ≠ .glitch c pc g v cap) (_hck : ∀ c v, r ≠ .clockRead c v)
     (h0 : ∀ l, r ≠ .undRead l) (h1 : ∀ l v, r ≠ .undWrite l v)
     (h2 : ∀ c pc g v cap npc, r ≠ .undReg c pc g v cap npc)
-    (h3 : ∀ l, r ≠ .copyOut l) (h4 : ∀ l, r ≠ .physObs l) (h5 : ∀ snap, r ≠ .restore snap) :
+    (h3 : ∀ l, r ≠ .copyOut l) (h4 : ∀ l, r ≠ .physObs l) (h5 : ∀ snap, r ≠ .restore snap)
+    (h6 : ∀ c g v, r ≠ .undRegRead c g v) (h7 : ∀ virt phys size, r ≠ .aliasPage virt phys size)
+    (h8 : ∀ c pc nxt, r ≠ .physObsCF c pc nxt) :
     ∃ decl hw dom run, (∃ r' ∈ run, r'.ctorIdx = r.ctorIdx) ∧
       ABundle decl hw (State.empty dom) run ∧ hw.noUndeclaredAccess = true ∧
       hw.residentPrivate = true ∧ hw.noPhysicalObservation = true ∧ hw.noRestore = true :=
-  aBundle_erfuellbar r h0 h1 h2 h3 h4 h5
+  aBundle_erfuellbar r h0 h1 h2 h3 h4 h5 h6 h7 h8
 
 /-- Every B event kind except glitch, clockRead and the kinds of rows 24–27 occurs in a
     consistent execution. -/
@@ -46,7 +48,9 @@ theorem evOccurs_erfuellbar (e : Ev)
     (_hgl : ∀ c pc r v h, e ≠ .glitch c pc r v h) (_hck : ∀ c v, e ≠ .clockRead c v)
     (_h0 : ∀ l v, e ≠ .undRead l v) (_h1 : ∀ l v, e ≠ .undWrite l v)
     (_h2 : ∀ c pc g v h npc, e ≠ .undSet c pc g v h npc)
-    (_h3 : ∀ l v, e ≠ .copyOut l v) (_h4 : ∀ l v, e ≠ .physObs l v) (h5 : e ≠ .restore) :
+    (_h3 : ∀ l v, e ≠ .copyOut l v) (_h4 : ∀ l v, e ≠ .physObs l v) (h5 : e ≠ .restore)
+    (_h6 : ∀ c g v, e ≠ .undRegRead c g v) (_h7 : ∀ virt phys size, e ≠ .aliasPage virt phys size)
+    (_h8 : ∀ c pc nxt, e ≠ .physObsCF c pc nxt) :
     ∃ (x : Execution) (d : Nat) (budget : Nat → Option Nat) (recover : (Nat → Nat) → Bool)
       (outside : Ctx → Bool), Consistent x d budget recover outside true ∧
       ∃ i f, x.event i = some f ∧ f.ctorIdx = e.ctorIdx := by
@@ -57,7 +61,8 @@ theorem evOccurs_erfuellbar (e : Ev)
 theorem cevOccurs_erfuellbar (e : CEv)
     (hgl : ∀ c pc r v cap, e ≠ .glitch c pc r v cap)
     (hus : ∀ c pc r v cap npc, e ≠ .undSet c pc r v cap npc)
-    (hre : ∀ snap, e ≠ .restore snap) :
+    (hre : ∀ snap, e ≠ .restore snap) (hur : ∀ c r v, e ≠ .undRegRead c r v)
+    (hcf : ∀ c pc nxt, e ≠ .physObsCF c pc nxt) :
     ∃ (code : Code) (decl : Decl) (hw : Hw) (u t : CSys) (e' : CEv),
       CStep code decl hw u (some e') t ∧ e'.ctorIdx = e.ctorIdx ∧
       hw.noUndeclaredAccess = true ∧ hw.residentPrivate = true ∧
@@ -84,6 +89,8 @@ theorem cevOccurs_erfuellbar (e : CEv)
   | glitch c pc r v cap => exact absurd rfl (hgl c pc r v cap)
   | undSet c pc r v cap npc => exact absurd rfl (hus c pc r v cap npc)
   | restore snap => exact absurd rfl (hre snap)
+  | undRegRead c r v => exact absurd rfl (hur c r v)
+  | physObsCF c pc nxt => exact absurd rfl (hcf c pc nxt)
   | clockJump c d =>
     exact ⟨aCode, declIso, { hwIso with wall := fun tl => if tl = [] then 1 else 0 },
       codeInit aCode (fun _ => 0), _, _,
@@ -101,7 +108,10 @@ theorem sevOccurs_erfuellbar (e : SEv)
     (hgl : ∀ k r v, e ≠ .glitch k r v) (htr : ∀ k, e ≠ .trap k)
     (h0 : ∀ party a v, e ≠ .undWrite party a v) (h1 : ∀ party a, e ≠ .undRead party a)
     (h2 : ∀ k r v, e ≠ .undSet k r v) (h3 : ∀ k npc, e ≠ .undRip k npc)
-    (h4 : ∀ a v, e ≠ .copyOut a v) (h5 : ∀ a v, e ≠ .physObs a v) (h6 : e ≠ .restore) :
+    (h4 : ∀ a v, e ≠ .copyOut a v) (h5 : ∀ a v, e ≠ .physObs a v) (h6 : e ≠ .restore)
+    (h7 : ∀ k r v, e ≠ .undRegRead k r v) (h8 : ∀ k v, e ≠ .undFlagsRead k v)
+    (h9 : ∀ k v, e ≠ .undFlagsSet k v) (h10 : ∀ virt phys size, e ≠ .aliasPage virt phys size)
+    (h11 : ∀ k rip nxt, e ≠ .physObsCF k rip nxt) :
     ∃ (code : Nat → Option SInstr) (os : Os) (hw : SHw) (s t : SState) (e' : SEv),
       SStep code os hw s e' t ∧ e'.ctorIdx = e.ctorIdx ∧
       hw.noUndeclaredAccess = true ∧ hw.residentPrivate = true ∧
@@ -202,5 +212,10 @@ theorem sevOccurs_erfuellbar (e : SEv)
   | giveWin src dst base size w =>
     exact ⟨fun _ => none, genericOs, shwZero, SState.start genericOs, _, _, SStep.giveWin,
       rfl, rfl, rfl, rfl, rfl⟩
+  | undRegRead k r v => exact absurd rfl (h7 k r v)
+  | undFlagsRead k v => exact absurd rfl (h8 k v)
+  | undFlagsSet k v => exact absurd rfl (h9 k v)
+  | aliasPage virt phys size => exact absurd rfl (h10 virt phys size)
+  | physObsCF k rip nxt => exact absurd rfl (h11 k rip nxt)
 
 end Gabbro.Core.Goal

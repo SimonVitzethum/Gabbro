@@ -122,6 +122,9 @@ def Step.ofUntimed : Step → Step
   | .allocFresh c base size label kind purpose dur layout exec shp content =>
       .allocFresh c base size label kind purpose 0 layout exec shp content
   | .crashWarm => .crashWarm
+  | .undRegRead c r v => .undRegRead c r v
+  | .aliasPage virt phys size => .aliasPage virt phys size
+  | .physObsCF c pc nxt => .physObsCF c pc nxt
 
 /-- The canonical form is fixed by `Step.untimed`, and `Step.untimed` of it is itself. -/
 theorem untimed_ofUntimed_untimed (t : Step) :
@@ -138,7 +141,7 @@ def halfA : Step → Bool
     | .noise .. | .writeBack .. | .glitch .. | .preempt .. | .allocFail .. | .devWrite ..
     | .drainDev .. | .flushDev .. | .undRead .. | .undWrite .. | .undReg ..
     | .copyOut .. | .physObs .. | .restore .. | .clockJump .. | .resetDev ..
-    | .allocFresh .. | .crashWarm => false
+    | .allocFresh .. | .crashWarm | .undRegRead .. | .aliasPage .. | .physObsCF .. => false
 
 /-- The device translation cache after a step: an ending step (revocation, free, quarantine, leaving
     stale entries for the holders of its cell), a step losing a handle (grant away, end, domain
