@@ -130,8 +130,8 @@ def SpinsOnOutside (os : Os) (hw : SHw) (st : Nat → SState) (lb : Nat → SEv)
 def Progresses (os : Os) (hw : SHw) : Prop :=
   ∀ st lb, InfRun img os hw st lb → Fair img os hw st lb →
     (∃ N, ∀ m, N ≤ m → (∀ a v, lb m ≠ .fault a v) ∧ (∀ k r v, lb m ≠ .glitch k r v) ∧
-      (∀ k r v npc fl, lb m ≠ .glitchPc k r v npc fl) ∧ lb m ≠ .crash ∧ lb m ≠ .crashWarm) → ∀ n k t, (st
-      n).threads k = some t → t.done = false →
+      (∀ k r v npc fl, lb m ≠ .glitchPc k r v npc fl) ∧ lb m ≠ .crash ∧ lb m ≠ .crashWarm) → ∀ n k t,
+      (st n).threads k = some t → t.done = false →
     ∃ m, n ≤ m ∧ (Advances img os hw st lb m k ∨ WaitsOutside img (st m) k ∨ SpinsOnOutside img os hw st lb m k ∨
       lb m = .crash ∨ lb m = .crashWarm ∨ ∃ t', (st m).threads k = some t' ∧ t'.done = true)
 
