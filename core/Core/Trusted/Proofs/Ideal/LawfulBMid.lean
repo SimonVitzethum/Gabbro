@@ -137,26 +137,29 @@ theorem trailingRecv_erfuellbar :
       · rcases hy' with rfl | rfl
         · rw [hreny c n es hc1]; exact courseIn_unique (hcourseyx c n es hc1) hc2
         · rw [hreny c n es hc1]; exact courseIn_unique hc1 hc2
-    exact ⟨Or.inl ⟨[], by rw [heq, List.append_nil]⟩, fun _ _ _ _ => heq,
+    exact ⟨Or.inl ⟨[], by rw [heq, List.append_nil]⟩, fun _ _ => heq,
       fun _ => ⟨[], by rw [List.append_nil]; exact heq.symm⟩,
       fun _ => ⟨[], by rw [List.append_nil]; exact heq⟩⟩
   exact ⟨x, y, hxdef, hydef, hcompx, hcompy, hcrx, hcry, hagree 0, hdet⟩
 
-/-- Satisfiable, not vacuous: the same pair, with both courses `[endCtx 0]`, so context `0` ended in
-    both runs and the per-context determinism clauses' premises hold there. -/
+/-- Satisfiable, not vacuous: the same pair, with both courses `[endCtx 0]`, both runs crash-free,
+    so context `0` ended in both runs and every premise of the per-context determinism clauses
+    holds there. -/
 theorem deterministicEnded_erfuellbar :
     ∃ x y : Execution, DeterministicRuns (fun z => z = x ∨ z = y) (fun _ => false) ∧
-      ∃ es es' : List Ev, x.CourseIn (fun _ => false) 0 0 es ∧ y.CourseIn (fun _ => false) 0 0 es' ∧
-        (∃ shp, Ev.endCtx 0 shp ∈ es) ∧ (∃ shp, Ev.endCtx 0 shp ∈ es') := by
+      (∃ es es' : List Ev, x.CourseIn (fun _ => false) 0 0 es ∧ y.CourseIn (fun _ => false) 0 0 es' ∧
+        (∃ shp, Ev.endCtx 0 shp ∈ es) ∧ (∃ shp, Ev.endCtx 0 shp ∈ es') ∧
+        (∀ i, x.event i ≠ some .crash ∧ x.event i ≠ some .crashWarm) ∧
+        (∀ i, y.event i ≠ some .crash ∧ y.event i ≠ some .crashWarm)) := by
   obtain ⟨x, y, hxdef, hydef, he0, -, -, -, hf0, -, -, -, -, -, -, hincx, hincy, -, -, -, -⟩ :=
     trailingRecv_pre
-  obtain ⟨x', y', hx'def, hy'def, -, -, -, -, -, hdet⟩ := trailingRecv_erfuellbar
+  obtain ⟨x', y', hx'def, hy'def, -, -, hcrx, hcry, -, hdet⟩ := trailingRecv_erfuellbar
   have hxx : x = x' := hxdef.trans hx'def.symm
   have hyy : y = y' := hydef.trans hy'def.symm
   subst hxx
   subst hyy
   refine ⟨x, y, hdet, [Ev.endCtx 0 0], [Ev.endCtx 0 0], ?_, ?_,
-    ⟨0, List.mem_singleton_self _⟩, ⟨0, List.mem_singleton_self _⟩⟩
+    ⟨0, List.mem_singleton_self _⟩, ⟨0, List.mem_singleton_self _⟩, hcrx, hcry⟩
   · refine ⟨[0], List.pairwise_cons.mpr ⟨fun a ha => absurd ha List.not_mem_nil,
       List.Pairwise.nil⟩, ?_, ?_⟩
     · intro i
