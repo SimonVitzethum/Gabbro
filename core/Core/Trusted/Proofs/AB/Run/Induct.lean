@@ -262,6 +262,21 @@ theorem sim_run {decl : Decl} {code : Code} {hw : Hw} {dom : Ctx → Domain} {ru
           rw [he] at he'
           rw [← Option.some.inj he']
           exact not_mine_hw rfl rfl
+        | undRegRead o r' v =>
+          refine simInv_other (u := u) (fun e' he' => ?_) (congrFun (hnd.2 (And.intro (fun h => nomatch h) (fun h => nomatch h))) c) rfl hinv
+          rw [he] at he'
+          rw [← Option.some.inj he']
+          exact not_mine_hw rfl rfl
+        | aliasPage virt phys size =>
+          refine simInv_other (u := u) (fun e' he' => ?_) (congrFun (hnd.2 (And.intro (fun h => nomatch h) (fun h => nomatch h))) c) rfl hinv
+          rw [he] at he'
+          rw [← Option.some.inj he']
+          exact not_mine_hw rfl rfl
+        | physObsCF o pc nxt =>
+          refine simInv_other (u := u) (fun e' he' => ?_) (congrFun (hnd.2 (And.intro (fun h => nomatch h) (fun h => nomatch h))) c) rfl hinv
+          rw [he] at he'
+          rw [← Option.some.inj he']
+          exact not_mine_hw rfl rfl
         | _ => exact (ho : False).elim
     | @spec c' pc n w ds sc _ hout hst' hend' hfc hbound htr =>
       obtain ⟨hτl, hrun, hdrop'⟩ := drop_cons (hdrop : run.drop τ = .spec c' pc n _ w sc ds :: emitted CEv.emit es)
@@ -316,7 +331,7 @@ theorem sim_run {decl : Decl} {code : Code} {hw : Hw} {dom : Ctx → Domain} {ru
           rw [he] at he'
           rw [← Option.some.inj he']
           exact not_mine hcc rfl
-    | @undSet c' r v cap npc _ hnd _ hst' hend' _ _ _ =>
+    | @undSet c' r v cap npc _ hnd _ hst' hend' _ _ =>
       obtain ⟨hτl, hrun, hdrop'⟩ :=
         drop_cons (hdrop : run.drop τ = .undReg c' (u.ctl c').pc r v cap npc :: emitted CEv.emit es)
       refine ih hres_tail (τ + 1) hτl hdrop' ?_ ?_ (timeInv_untimed hτl hrun rfl rfl rfl htime)
@@ -334,6 +349,32 @@ theorem sim_run {decl : Decl} {code : Code} {hw : Hw} {dom : Ctx → Domain} {ru
           rw [he] at he'
           rw [← Option.some.inj he']
           exact not_mine hcc rfl
+    | @undRegRead c' r v _ hs _ _ =>
+      obtain ⟨hτl, hrun, hdrop'⟩ :=
+        drop_cons (hdrop : run.drop τ = .undRegRead c' r v :: emitted CEv.emit es)
+      refine ih hres_tail (τ + 1) hτl hdrop' ?_ ?_ (timeInv_untimed hτl hrun rfl rfl rfl htime)
+      · show u.ref = _
+        rw [after_succ _ run hτl, hrun, hu]
+        rfl
+      · have he : (readX dom dR run).event τ = some (.undRegRead c' r v) := readX_at hτl hrun
+        have hτs : τ < (readX dom dR run).size := by rw [readX_size]; exact hτl
+        refine simInv_other (fun e' he' => ?_) rfl rfl hinv
+        rw [he] at he'
+        rw [← Option.some.inj he']
+        exact not_mine_hw rfl rfl
+    | @physObsCF c' pc nxt _ hs _ _ =>
+      obtain ⟨hτl, hrun, hdrop'⟩ :=
+        drop_cons (hdrop : run.drop τ = .physObsCF c' pc nxt :: emitted CEv.emit es)
+      refine ih hres_tail (τ + 1) hτl hdrop' ?_ ?_ (timeInv_untimed hτl hrun rfl rfl rfl htime)
+      · show u.ref = _
+        rw [after_succ _ run hτl, hrun, hu]
+        rfl
+      · have he : (readX dom dR run).event τ = some (.physObsCF c' pc nxt) := readX_at hτl hrun
+        have hτs : τ < (readX dom dR run).size := by rw [readX_size]; exact hτl
+        refine simInv_other (fun e' he' => ?_) rfl rfl hinv
+        rw [he] at he'
+        rw [← Option.some.inj he']
+        exact not_mine_hw rfl rfl
     | @restore snap _ =>
       exfalso
       apply hres snap
