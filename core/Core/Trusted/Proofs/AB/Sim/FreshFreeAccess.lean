@@ -432,7 +432,7 @@ theorem freshFree_append_drainDev {dom : Ctx → Domain} {dur : Option (Nat × N
           apply hh
           simp only [List.find?_eq_none, List.mem_filter, decide_eq_true_eq]
           intro p hp
-          exact decide_eq_false_iff_not.mpr hp.2)
+          exact decide_eq_false_iff_not.mpr (decide_eq_true_eq.mp hp.2))
       · rintro (⟨⟨w', hw', -, hclearx⟩, hne1, -, -⟩ | ⟨hh, ee, heq, -, -⟩)
         · exact absurd rfl hne1
         · simp only [readStep, Option.some.injEq, reduceCtorEq] at heq
