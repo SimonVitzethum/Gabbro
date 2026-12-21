@@ -461,7 +461,7 @@ theorem warmRun_erfuellbar : ABundle trivialDecl hwZero (State.empty fun _ => 0)
     · intro i j _ _ dest _ via hi
       have hlt : i < 1 := (List.getElem?_eq_some_iff.mp hi).1
       interval_cases i <;> cases hi
-  have warmRun_images : CrashImages trivialDecl (State.empty fun _ => 0) warmRun true := by
+  have warmRun_images : CrashImages trivialDecl (State.empty fun _ => 0) warmRun false := by
     intro k _ img _
     rfl
   refine ⟨⟨?_, ?_, warmRun_leakFree, ?_, hcrypto, ?_, ?_, ?_, ?_, ?_, raceFree_of_oneCtx hctx (noDrain_of_all rfl), budgetsMet_none, ⟨?_, warmRun_requiredOrdered⟩, ?_,
