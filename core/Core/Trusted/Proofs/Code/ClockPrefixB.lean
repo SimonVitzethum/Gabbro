@@ -215,7 +215,7 @@ theorem clockPrefixB {M : Gabbro.Core.Goal.CodeModel} {p : String} {h : Hw} (hp 
   intro x hx i c v hev hiso
   have hisoTrue : h.isolated (x.domainAtDet c i) = true := isolated_hw_of_rowsHold hrows _ hiso
   obtain ⟨hxE, _⟩ := hx
-  obtain ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, hper, _⟩ := hxE
+  obtain ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, hper, _⟩ := hxE
   obtain ⟨evs, ⟨hevOf, -, -⟩, hnonout, hout⟩ := hper c
   have hm : (i, .clockRead c v) ∈ evs := hevOf i (.clockRead c v) hev (Or.inl ⟨rfl, rfl⟩)
   by_cases houtc : (M.decl p).outside c = false
