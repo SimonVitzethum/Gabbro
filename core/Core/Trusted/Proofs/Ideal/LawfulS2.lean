@@ -152,6 +152,29 @@ theorem sstep_transport {img : SImage} {os : Os} {hw : SHw} {a b : SState} (h : 
           | exact (drainAll_congr _ hmem.symm hstale.symm).1 | exact (drainAll_congr _ hmem.symm hstale.symm).2
           | (cases hq : lastQuot _ <;> simp only [Option.getD] <;> first | rfl | exact hquot.symm)
           | exact hstale.symm.map _
+  | crashWarm hprem =>
+      refine ⟨_, _, rfl, SStep.crashWarm hprem, ?_⟩
+      · refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;>
+        first
+          | rfl | exact hthr.symm
+          | exact hmem.symm | exact hdur.symm
+          | exact hstart.symm | exact hquot.symm
+          | exact hflush.symm | exact hmapped.symm
+          | exact hoffer.symm | exact hhist.symm | exact hstopping.symm | exact hstale.symm
+          | (funext j; rw [hthr] <;> rfl)
+          | (funext x; dsimp only [] <;> split <;> first | rfl | exact congrFun hmem.symm x | exact congrFun hdur.symm x)
+          | (rw [hmem] <;> rfl)
+          | (rw [hstart] <;> rfl)
+          | (rw [hflush] <;> rfl)
+          | (rw [hdur] <;> rfl)
+          | (dsimp only [] <;> split <;> dsimp only [] <;> simp only [hmem] <;> first
+              | rfl | exact hquot.symm | exact hstale.symm | exact hstale.symm.map _
+              | exact List.Perm.append (List.Perm.refl _) hstale.symm)
+          | (simp only [hmem]; exact List.Perm.cons _ hstale.symm)
+          | (simp only [hmem]; exact List.Perm.append (List.Perm.refl _) hstale.symm)
+          | exact (drainAll_congr _ hmem.symm hstale.symm).1 | exact (drainAll_congr _ hmem.symm hstale.symm).2
+          | (cases hq : lastQuot _ <;> simp only [Option.getD] <;> first | rfl | exact hquot.symm)
+          | exact hstale.symm.map _
   | fault hfaults hv =>
       refine ⟨_, _, rfl, SStep.fault hfaults hv, ?_⟩
       · refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;>
@@ -201,7 +224,12 @@ theorem sstep_transport {img : SImage} {os : Os} {hw : SHw} {a b : SState} (h : 
           | exact hstale.symm.map _
   | spec hk hdone hblocked htrans hstopn =>
       refine ⟨_, _, rfl, SStep.spec (by rw [← congrFun hthr _]; exact hk) hdone hblocked
-        (by rw [hmem] at htrans; exact transient_transportS h htrans)
+        (by
+          rw [hmem] at htrans
+          rcases htrans with htrans | ⟨hs1, hs2, hs3, hs4, hs5, htransp⟩
+          · exact Or.inl (transient_transportS h htrans)
+          · exact Or.inr ⟨hs1, hs2, hs3, hs4, hs5,
+              transient_transportS (hw := { hw with sampling := true, specBarrier := false, specFollowsCode := false, doit := false }) h htransp⟩)
         (by rwa [hstopping] at hstopn), ?_⟩
       · refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;>
         first
@@ -266,12 +294,32 @@ theorem sstep_transport {img : SImage} {os : Os} {hw : SHw} {a b : SState} (h : 
         · refine ⟨?_, ?_⟩
           · intro j r hj
             have hr : src = .reg j r := by
-              cases src <;> simp only [renumberSrcS] at hj <;> cases hj <;> rfl
+              cases src with
+              | stale i' => simp only [renumberSrcS] at hj; cases hj
+              | buf j' p' o' => simp only [renumberSrcS] at hj; cases hj
+              | reg j' r' => simp only [renumberSrcS] at hj; injection hj with h1 h2; subst h1; subst h2; rfl
+              | key aa st => simp only [renumberSrcS] at hj; cases hj
+              | zero => simp only [renumberSrcS] at hj; cases hj
+              | env v => simp only [renumberSrcS] at hj; cases hj
+              | quot => simp only [renumberSrcS] at hj; cases hj
+              | rem => simp only [renumberSrcS] at hj; cases hj
+              | mem aa => simp only [renumberSrcS] at hj; cases hj
+              | flags j' => simp only [renumberSrcS] at hj; cases hj
             obtain ⟨t, ht, hd⟩ := hcond2.1 j r hr
             exact ⟨t, by rw [← congrFun hthr j]; exact ht, hd⟩
           · intro j hj
             have hf : src = .flags j := by
-              cases src <;> simp only [renumberSrcS] at hj <;> cases hj <;> rfl
+              cases src with
+              | stale i' => simp only [renumberSrcS] at hj; cases hj
+              | buf j' p' o' => simp only [renumberSrcS] at hj; cases hj
+              | reg j' r' => simp only [renumberSrcS] at hj; cases hj
+              | key aa st => simp only [renumberSrcS] at hj; cases hj
+              | zero => simp only [renumberSrcS] at hj; cases hj
+              | env v => simp only [renumberSrcS] at hj; cases hj
+              | quot => simp only [renumberSrcS] at hj; cases hj
+              | rem => simp only [renumberSrcS] at hj; cases hj
+              | mem aa => simp only [renumberSrcS] at hj; cases hj
+              | flags j' => simp only [renumberSrcS] at hj; injection hj with h1; subst h1; rfl
             obtain ⟨t, ht, hd⟩ := hcond2.2 j hf
             exact ⟨t, by rw [← congrFun hthr j]; exact ht, hd⟩
         · rw [sampleOf_congr h]; exact hsamp
@@ -479,5 +527,13 @@ theorem sstep_transport {img : SImage} {os : Os} {hw : SHw} {a b : SState} (h : 
   | restore hno =>
       refine ⟨_, u, rfl, SStep.restore hno, ?_⟩
       exact ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Perm.refl _⟩
+  | clockJump hmono =>
+      refine ⟨_, _, rfl, SStep.clockJump hmono, ?_⟩
+      exact ⟨hthr.symm, hmem.symm, hdur.symm, hstart.symm, hquot.symm, hflush.symm, hmapped.symm, hoffer.symm, hhist.symm, hstopping.symm, hstale.symm⟩
+  | resetDev hnr ht =>
+      refine ⟨_, _, rfl, SStep.resetDev hnr (by rw [← congrFun hthr _]; exact ht), ?_⟩
+      refine ⟨?_, hmem.symm, hdur.symm, hstart.symm, hquot.symm, ?_, hmapped.symm, hoffer.symm, hhist.symm, hstopping.symm, hstale.symm⟩
+      · funext j; split <;> first | rfl | exact congrFun hthr.symm j
+      · rw [hflush]
 
 end Gabbro.Core.IdealRun

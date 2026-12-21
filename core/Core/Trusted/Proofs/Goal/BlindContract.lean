@@ -308,14 +308,18 @@ theorem blindContractRefuser_erfuellbar : ∃ (M : CodeModel) (p : String),
     intro c hc
     rw [houtside c] at hc
     cases hc
+  have hClock : ((∃ pc r, (M.code P).instr pc = some (.clock r)) → 28 ∈ rowsOfText P) := by
+    rintro ⟨pc, r, hpc⟩
+    rw [hcode] at hpc
+    cases hpc
   have hDev : ((devicesOfText P ≠ [] ∨ (∃ c, (M.decl P).outside c = true)) →
-      13 ∈ rowsOfText P ∧ 21 ∈ rowsOfText P ∧ 22 ∈ rowsOfText P) := by
+      13 ∈ rowsOfText P ∧ 21 ∈ rowsOfText P ∧ 22 ∈ rowsOfText P ∧ 30 ∈ rowsOfText P) := by
     intro h
     rcases h with h | ⟨c, hc⟩
     · rw [hdev] at h; exact absurd rfl h
     · rw [houtside c] at hc; cases hc
   have hForced : ForcedRows M P :=
-    ⟨hSess, hFault, hRand, hGuess, hCrypto, fun _ => ⟨h5, h12, h15⟩, hOut, hDev⟩
+    ⟨hClock, hSess, hFault, hRand, hGuess, hCrypto, fun _ => ⟨h5, h12, h15⟩, hOut, hDev⟩
   have hWF : WellFormedText P := blindWellFormed
   refine ⟨M, P, hWF,
     Or.inl ⟨0, by rw [hlab]; omega⟩, by rw [hos]; omega,
