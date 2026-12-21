@@ -266,4 +266,114 @@ theorem printDeclText_wellFormed {ds : List DeclLine} (hne : ds ≠ [])
     rw [hentries] at h
     simp only [List.not_mem_nil] at h
 
+/-- The blind text with row 31 declared: the blind pin's witness text (every forced row except
+    the blind contract, row 31 included). -/
+def blindDs31 : List DeclLine := blindDs ++ [.row 31]
+
+theorem blindDs31_printable : ∀ d ∈ blindDs31, DeclPrintable d := by
+  intro d hd
+  rw [blindDs31, List.mem_append] at hd
+  rcases hd with hd | hd
+  · exact blindDs_printable d hd
+  · simp only [List.mem_singleton] at hd
+    subst hd
+    exact True.intro
+
+theorem blindDs31_declLines : declLines (printDeclText blindDs31) =
+    [.row 3, .row 5, .row 7, .row 12, .row 15, .row 18, .row 19, .row 24, .row 25,
+      .row 26, .row 27, .label 0 1, .row 31] :=
+  declLines_printDeclText blindDs31_printable
+
+theorem blindDs31_mem : ∀ d ∈ blindDs31, d = .row 3 ∨ d = .row 5 ∨ d = .row 7 ∨
+    d = .row 12 ∨ d = .row 15 ∨ d = .row 18 ∨ d = .row 19 ∨ d = .row 24 ∨ d = .row 25 ∨
+    d = .row 26 ∨ d = .row 27 ∨ d = .row 31 ∨ d = .label 0 1 ∨ d = .os 1 := by
+  intro d hd
+  rw [blindDs31, List.mem_append] at hd
+  rcases hd with hd | hd
+  · simp only [blindDs, List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hd
+    rcases hd with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
+      (repeat' (first | exact Or.inl rfl | apply Or.inr | exact rfl))
+  · simp only [List.mem_singleton] at hd
+    subst hd
+    (repeat' (first | exact Or.inl rfl | apply Or.inr | exact rfl))
+
+theorem blindDs31_wellFormed : WellFormedText (printDeclText blindDs31) := by
+  apply printDeclText_wellFormed
+  · unfold blindDs31 blindDs
+    exact List.cons_ne_nil _ _
+  · exact blindDs31_mem
+  · show ((blindDs ++ [DeclLine.row 31]).filterMap DeclLine.key).Nodup
+    simp only [blindDs, List.filterMap_append, List.filterMap_cons, List.filterMap_nil,
+      DeclLine.key, Option.toList_some, List.append_nil, List.nodup_append, List.nodup_cons,
+      List.nodup_nil, List.not_mem_nil, not_false_eq_true, and_true, List.mem_cons,
+      List.mem_singleton, List.disjoint_left]
+
+theorem blindDs31_rows : rowsOfText (printDeclText blindDs31) =
+    [3, 5, 7, 12, 15, 18, 19, 24, 25, 26, 27, 31, 29] := by
+  show (declLines (printDeclText blindDs31)).filterMap (fun d => match d with
+    | .row i => some i | .constTime n => some (32 * n + 6) | _ => none) ++ [29] ++
+    (if (declLines (printDeclText blindDs31)).any (fun d => match d with
+      | .device .. => true | .outside .. => true | _ => false) then [30] else []) = _
+  rw [blindDs31_declLines]
+  rfl
+
+/-- The blind text with `os 1` declared: the row-31 pin's witness text (every forced row,
+    the blind contract included, row 31 missing). -/
+def blindDsOs : List DeclLine := blindDs ++ [.os 1]
+
+theorem blindDsOs_printable : ∀ d ∈ blindDsOs, DeclPrintable d := by
+  intro d hd
+  rw [blindDsOs, List.mem_append] at hd
+  rcases hd with hd | hd
+  · exact blindDs_printable d hd
+  · simp only [List.mem_singleton] at hd
+    subst hd
+    exact True.intro
+
+theorem blindDsOs_declLines : declLines (printDeclText blindDsOs) =
+    [.row 3, .row 5, .row 7, .row 12, .row 15, .row 18, .row 19, .row 24, .row 25,
+      .row 26, .row 27, .label 0 1, .os 1] :=
+  declLines_printDeclText blindDsOs_printable
+
+theorem blindDsOs_mem : ∀ d ∈ blindDsOs, d = .row 3 ∨ d = .row 5 ∨ d = .row 7 ∨
+    d = .row 12 ∨ d = .row 15 ∨ d = .row 18 ∨ d = .row 19 ∨ d = .row 24 ∨ d = .row 25 ∨
+    d = .row 26 ∨ d = .row 27 ∨ d = .row 31 ∨ d = .label 0 1 ∨ d = .os 1 := by
+  intro d hd
+  rw [blindDsOs, List.mem_append] at hd
+  rcases hd with hd | hd
+  · simp only [blindDs, List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hd
+    rcases hd with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
+      (repeat' (first | exact Or.inl rfl | apply Or.inr | exact rfl))
+  · simp only [List.mem_singleton] at hd
+    subst hd
+    (repeat' (first | exact Or.inl rfl | apply Or.inr | exact rfl))
+
+theorem blindDsOs_wellFormed : WellFormedText (printDeclText blindDsOs) := by
+  apply printDeclText_wellFormed
+  · unfold blindDsOs blindDs
+    exact List.cons_ne_nil _ _
+  · exact blindDsOs_mem
+  · show ((blindDs ++ [DeclLine.os 1]).filterMap DeclLine.key).Nodup
+    simp only [blindDs, List.filterMap_append, List.filterMap_cons, List.filterMap_nil,
+      DeclLine.key, Option.toList_some, List.append_nil, List.nodup_append, List.nodup_cons,
+      List.nodup_nil, List.not_mem_nil, not_false_eq_true, and_true, List.mem_cons,
+      List.mem_singleton, List.disjoint_left]
+    refine ⟨True.intro, True.intro, ?_⟩
+    rintro a (rfl | ha) b (rfl | hb)
+    · intro hcon
+      simp only [Prod.mk.injEq] at hcon
+      omega
+    · exact False.elim hb
+    · exact False.elim ha
+    · exact False.elim ha
+
+theorem blindDsOs_rows : rowsOfText (printDeclText blindDsOs) =
+    [3, 5, 7, 12, 15, 18, 19, 24, 25, 26, 27, 29] := by
+  show (declLines (printDeclText blindDsOs)).filterMap (fun d => match d with
+    | .row i => some i | .constTime n => some (32 * n + 6) | _ => none) ++ [29] ++
+    (if (declLines (printDeclText blindDsOs)).any (fun d => match d with
+      | .device .. => true | .outside .. => true | _ => false) then [30] else []) = _
+  rw [blindDsOs_declLines]
+  rfl
+
 end Gabbro.Core.Goal
