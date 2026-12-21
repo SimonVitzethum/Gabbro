@@ -38,14 +38,16 @@ theorem final_step_recv {u v : CSys} {e : Option CEv} (hfin : CodeFinal declIso 
         rw [hpend] at hm
         cases hm
       · exact absurd ho.1 (by simp only [false_or, not_false_eq_true])
+      · obtain ⟨-, hm, -⟩ := ho
+        rw [hpend] at hm
+        cases hm
   | spec _ hout hstart hend _ _ _ =>
       have hend' := hfin _ hstart hout
       rw [hend] at hend'
       cases hend'
   | noise hfin' =>
       simp only [hwEnd, hwIso, aHw, hwZero, ↓reduceCtorEq, false_and, false_or, or_false] at hfin'
-      obtain ⟨d, -, hd⟩ := hfin'
-      cases hd
+      rcases hfin' with ⟨d, -, hd⟩ | ⟨d, -, hd⟩ <;> cases hd
   | glitch _ _ hout hstart hend =>
       have hend' := hfin _ hstart hout
       rw [hend] at hend'

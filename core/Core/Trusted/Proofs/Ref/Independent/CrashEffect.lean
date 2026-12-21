@@ -257,6 +257,19 @@ theorem effect_of {s : State} {r : Step} (hm : memorySafeAt s r) (hr : ∀ snap 
       · show (if (List.range (l + 1)).any (fun b => match s.cells b with
             | some cell => decide (s.creator b cell.gen = d ∧ l < b + cell.size) | none => false) then 0 else s.durable l) = s.durable l
         exact if_neg hdev
+  | drainDevTo c via ev v =>
+    by_cases hl : l = ev.loc
+    · subst hl
+      refine WordEffect.write v (by dsimp only [Step.apply, upd]; exact if_pos rfl) rfl ?_ rfl rfl (fun h => h) (fun h => h) (fun h => by cases h)
+      intro v' hv'
+      rcases List.mem_cons.mp hv' with h | h
+      · exact Or.inl (Prod.mk.inj h).2
+      · exact Or.inr h
+    · refine WordEffect.none ?_ rfl (fun v hv => (List.mem_cons.mp hv).elim
+        (fun h => absurd (Prod.mk.inj h).1 hl) id) (fun h => hl h.symm) (fun h => h) (fun h => h)
+        ⟨(fun h => by cases h), (fun h => by cases h)⟩
+      show (upd s.word ev.loc v) l = s.word l
+      exact if_neg hl
   | _ => exact WordEffect.none rfl rfl (fun _ h => h) (fun h => h) (fun h => h) (fun h => h) ⟨(fun h => by cases h), (fun h => by cases h)⟩
 
 end Gabbro.Core.Ref

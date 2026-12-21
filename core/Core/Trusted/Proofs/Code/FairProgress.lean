@@ -132,7 +132,7 @@ theorem progress_possible {code : Code} {decl : Decl} {hw : Hw} {u₀ s : CSys} 
         rw [hstate_ge (t + k) (by omega), Nat.add_sub_cancel] at h1
         exact h1)
       refine ⟨m + k, by omega, ?_⟩
-      rw [hlabel_ge (m + k) (by omega), Nat.add_sub_cancel]
+      rw [hlabel_ge (m + k) (by omega), hstate_ge (m + k) (by omega), Nat.add_sub_cancel]
       exact hl
   have hsk : state k = s := by rw [hstate_ge k (Nat.le_refl k), Nat.sub_self]; exact hst0
   have hfin : ∃ N, ∀ m, N ≤ m → (∀ l v, label m ≠ some (.env (.fault l v))) ∧

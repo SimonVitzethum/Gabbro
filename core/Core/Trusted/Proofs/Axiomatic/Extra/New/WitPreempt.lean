@@ -50,7 +50,7 @@ theorem xPre_sw : ∀ i j, Sw xPre i j → i < j := by
   rcases hs with ⟨h1, e1, a1, d1, h2, e2, a2, d2, hi, _⟩ | ⟨_, hh⟩ | ⟨c, c', d, e, hlt, hi, hj, hc, _⟩ |
     ⟨c, c', _shp, hi, _⟩ | ⟨hlt, ⟨c, c', hsx, e, shp, hj, hi, hctxe⟩ | ⟨c, c', hsx, c'', shp, hi, hj⟩⟩ |
     ⟨_, _, _, _, _, _, _, hi, _, _, _, _, _⟩ | ⟨_, _, _, _, _, hi, _, _, _, _, _⟩ |
-    ⟨_, _, _, _, _, _, _, _, hi, _, _, _, _, _⟩ | ⟨_, _, _, _, _, _, _, hi, _, _, _, _, _⟩ | ⟨_, _, _, hp, -⟩
+    ⟨_, _, _, _, _, _, _, _, hi, _, _, _, _, _⟩ | ⟨_, _, _, _, _, _, _, hi, _, _, _, _, _⟩ | ⟨_, _, _, hp, -⟩ | ⟨_, _, _, hi, _, _⟩
   · rcases xPre_cases _ _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
   · rcases hh with ⟨_, _, _, _, hi, _⟩ | ⟨_, _, _, hi, _⟩ | ⟨_, _, _, _, _, _, hi, _⟩ | ⟨_, hi⟩ |
       ⟨_, _, _, _, _, hi, _⟩ | ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, hi, _⟩ | ⟨_, _, _, _, hi, _⟩ |
@@ -102,6 +102,7 @@ theorem xPre_sw : ∀ i j, Sw xPre i j → i < j := by
   · rcases xPre_cases _ _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
   · rcases xPre_cases _ _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
   · rcases xPre_cases _ _ hp.1 with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
+  · rcases xPre_cases _ _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
 
 /-- The preempt run is well formed. -/
 theorem xPre_wf : xPre.WellFormed := ofList_wf _ _ xPre_sw
@@ -153,7 +154,7 @@ theorem xPre_guarantees {o : Gabbro.Core.Ref.Ctx → Bool} : ∀ j, j < guarante
   · exact xPre_wf
   · refine ⟨⟨fun i h e a d hi => ?_, fun i h e hi => ?_⟩, fun i c a b d fa fb hi => ?_⟩ <;>
       (rcases xPre_cases _ _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq)
-  · refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩
+  · refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
     · intro i ev c h hi hu
       rcases xPre_cases _ _ hi with ⟨_, rfl⟩ | ⟨_, rfl⟩ | ⟨_, rfl⟩ <;> exact (hu : False).elim
     · intro i c key dest hi
@@ -168,6 +169,12 @@ theorem xPre_guarantees {o : Gabbro.Core.Ref.Ctx → Bool} : ∀ j, j < guarante
         (rcases xPre_cases _ _ heq with ⟨_, heq2⟩ | ⟨_, heq2⟩ | ⟨_, heq2⟩ <;> cases heq2)
     · intro i l w h e hi _
       rcases xPre_cases _ _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
+    · intro i l hi
+      rcases xPre_cases _ _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
+    · intro i h e v hi
+      rcases xPre_cases _ _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
+    · intro i h e v w hi _
+      rcases xPre_cases _ _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
   · refine ⟨?_, ?_⟩
     · intro a b s g o l k p ha
       rcases ha with ⟨c, dur, ly, shp, heq⟩ | ⟨c, dur, ly, shp, cv, heq⟩ <;>
@@ -175,12 +182,16 @@ theorem xPre_guarantees {o : Gabbro.Core.Ref.Ctx → Bool} : ∀ j, j < guarante
     · intro a b b1 s1 g1 o1 l1 k1 p1 b2 s2 g2 o2 l2 k2 p2 ha _
       rcases ha with ⟨c, dur, ly, shp, heq⟩ | ⟨c, dur, ly, shp, cv, heq⟩ <;>
         (rcases xPre_cases _ _ heq with ⟨_, heq2⟩ | ⟨_, heq2⟩ | ⟨_, heq2⟩ <;> cases heq2)
-  · refine ⟨?_, ?_, ?_⟩
+  · refine ⟨?_, ?_, ?_, ?_, ?_⟩
     · intro i j h1 e1 a1 d1 h2 e2 a2 d2 hi
       rcases xPre_cases _ _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
     · intro i j h e a d l w hh ee _ hdrain _ _ _
       rcases xPre_cases _ _ hdrain with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
     · intro i j l w hh ee h e a d hdrain _ _ _
+      rcases xPre_cases _ _ hdrain with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
+    · intro i j h e a d h' e' v w _ hdrain _ _
+      rcases xPre_cases _ _ hdrain with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
+    · intro i j h' e' v w h e a d hdrain _ _ _
       rcases xPre_cases _ _ hdrain with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
   · refine ⟨?_, ?_, ?_⟩
     · intro i h e a d hi

@@ -25,6 +25,7 @@ variable {dR : Option (Nat × Nat)}
 
 /-- Every leg A keeps holds in B for the reading of the run. -/
 theorem agree_all {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR : RunOk decl hw dom dR run)
+    (hcoh : hw.dmaCoherent = true)
     (hrel : ReleasesDeclared decl (State.empty dom dR) run)
     (hprot : Gabbro.Core.Axiomatic.ProtocolsKept decl.protocol run)
     (hreach : ReachKept decl (State.empty dom dR) run) :
@@ -59,7 +60,7 @@ theorem agree_all {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR
         (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic) dom
      readsFrom := reading_readsFrom hR.origin hR.guar.memorySafe hR.hb
         (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic)
-        (not_mem_undWrite_of_memorySafe hR.guar.memorySafe) },
+        (not_mem_undWrite_of_memorySafe hR.guar.memorySafe) hcoh },
     agree_memoryWithin hR, agree_storesWithinLabel hR.guar.memorySafe hR.guar.noDownFlow
       (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic),
     agree_clauses hR.guar.clausesHold, agree_outsideCleared hR.guar.confinement hR.guar.outsideCleared
@@ -74,10 +75,10 @@ theorem agree_all {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR
 
 /-- Every run of A with its guarantees is, read as events, an execution of B. -/
 theorem aRunsAreBExecutions : ARunsAreBExecutionsAussage := by
-  intro code decl hw dom dR es u hreach hg
+  intro code decl hw dom dR es u hreach hg hcoh
   have hR : RunOk decl hw dom dR (emitted CEv.emit es) :=
     ⟨(reaches_origin hreach (fun _ h => absurd h List.not_mem_nil)
-      (not_mem_restore_of_cryptoHygienic hg.cryptoHygienic)).2, hg⟩
-  exact readX_executionOf hreach hg (agree_confined hR) (agree_sharesConfined hR)
+      (not_mem_restore_of_cryptoHygienic hg.cryptoHygienic)).2, hg, hcoh⟩
+  exact readX_executionOf hreach hg hcoh (agree_confined hR) (agree_sharesConfined hR)
 
 end Gabbro.Core.AB

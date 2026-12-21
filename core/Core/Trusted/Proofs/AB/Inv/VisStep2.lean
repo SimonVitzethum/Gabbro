@@ -1,6 +1,7 @@
 module
 
 public import Core.Trusted.Proofs.AB.Inv.VisStep
+public import Core.Trusted.Proofs.AB.Inv.Queue.QueueOfDrain
 
 /- A step of A keeps `VisInv` and `CovInv`, continued: the step case and the coverage case,
    split out of `VisStep` for size. -/
@@ -17,14 +18,20 @@ theorem visInv_step {s : State} {evs : List Ev} (r : Step) (hv : VisInv s evs) (
       cellSizeIn evs (toHandle via) = some (capSize s via))
     (hdev : ∀ l, r = .drainDev l → ∃ c via ev, (c, via, ev) ∈ s.devPending ∧ ev.loc = l)
     (hdevw : ∀ c via ev, r = .devWrite c via ev → ev.kind = .write)
+    (hdto : ∀ c via ev v, r = .drainDevTo c via ev v → ∃ w, evs[w]? = some (.devWrite (toHandle via) ev) ∧
+      ev.kind.writes = true ∧
+      ∀ k, w < k → k < evs.length → evs[k]? ≠ some (.drainDev ev.loc) ∧ evs[k]? ≠ some .crash ∧
+        (∀ d, evs[k]? ≠ some (.resetDev d)) ∧
+        ∀ h' e' v', evs[k]? ≠ some (.drainDevTo h' e' v') ∨ ¬(h' = toHandle via ∧ e' = ev) ∨
+          identAlive (fun j => evs[j]?) ev.loc (toHandle via) ev w (k + 1) = true)
     (hres : ∀ snap : Snap, r ≠ .restore snap)
     (huw : ∀ l v, r ≠ .undWrite l v) :
     VisInv (Step.apply s r) (evs ++ [readStep s evs r]) := by
   refine ⟨fun l => ?_, fun l => ?_, fun b => ?_, fun b => ?_, ?_⟩
   · rw [apply_durRegion hres]
-    exact (visInv_point r hv hcov hcell hdev hres huw l).1
+    exact (visInv_point r hv hcov hcell hdev hdto hres huw l).1
   · rw [apply_durRegion hres]
-    exact (visInv_point r hv hcov hcell hdev hres huw l).2
+    exact (visInv_point r hv hcov hcell hdev hdto hres huw l).2
   · rw [length_snoc, lastKeyAt_last, ← hv.labels b]
     exact labels_step s evs r hres b
   · rw [creator_step s evs r hres b, length_snoc]
@@ -44,215 +51,72 @@ theorem visInv_step {s : State} {evs : List Ev} (r : Step) (hv : VisInv s evs) (
     | _ =>
       simp only [lastCreationAt, get_snoc_eq, hread]
       rw [lastCreationAt_snoc (Nat.le_refl _), ← hv.creator b]
-  · intro l c via0 E hf
-    cases r with
-    | devWrite c0 via ev =>
-      by_cases hl : ev.loc = l
-      · have hf1 : ((c0, via, ev) :: s.devPending).find? (fun p => p.2.2.loc = l) =
-            some (c0, via, ev) := by
-          rw [List.find?_cons, decide_eq_true hl]
-        change ((c0, via, ev) :: s.devPending).find? (fun p => p.2.2.loc = l) = some (c, via0, E) at hf
-        rw [hf1] at hf
-        cases hf
-        refine ⟨evs.length, toHandle via0, E, ?_, by rw [hdevw c via0 E rfl]; rfl, hl, rfl, ?_, ?_, ?_, ?_⟩
-        · rw [get_snoc_eq]
-          rfl
-        · intro w' h' e' hw' hev
-          have h2 := (List.getElem?_eq_some_iff.mp hev).1
-          rw [length_snoc] at h2
-          omega
-        · intro k hk1 hk2 _
-          rw [length_snoc] at hk2
-          omega
-        · intro k hk1 hk2 _
-          rw [length_snoc] at hk2
-          omega
-        · intro k hk1 hk2 d _
-          rw [length_snoc] at hk2
-          omega
-      · have hf' : s.devPending.find? (fun p => p.2.2.loc = l) = some (c, via0, E) := by
-          change ((c0, via, ev) :: s.devPending).find? (fun p => p.2.2.loc = l) =
-            some (c, via0, E) at hf
-          rw [List.find?_cons, decide_eq_false hl] at hf
-          exact hf
-        obtain ⟨w, _hh, e, hw, hkind, hloc, hval, hmax, hnod, hnoc, hnoR⟩ := hv.pending l c via0 E hf'
-        refine ⟨w, _hh, e, ?_, hkind, hloc, hval, ?_, ?_, ?_, ?_⟩
-        · rw [get_snoc_lt (List.getElem?_eq_some_iff.mp hw).1]
-          exact hw
-        · intro w' h' e' hw' hev
-          by_cases hlt : w' < evs.length
-          · exact hmax w' h' e' hw' (by rw [get_snoc_lt hlt] at hev; exact hev)
-          · have hlen : w' = evs.length := by
-              have h2 := (List.getElem?_eq_some_iff.mp hev).1
-              rw [length_snoc] at h2
-              omega
-            subst hlen
-            rw [get_snoc_eq] at hev
-            cases hev
-            exact Or.inl hl
-        · intro k hk1 hk2 hkEv
-          by_cases hkn : k < evs.length
-          · exact hnod k hk1 hkn (by rw [get_snoc_lt hkn] at hkEv; exact hkEv)
-          · have hkeq : k = evs.length := by
-              have h2 := (List.getElem?_eq_some_iff.mp hkEv).1
-              rw [length_snoc] at h2
-              omega
-            subst hkeq
-            rw [get_snoc_eq] at hkEv
-            simp only [readStep] at hkEv
-            cases hkEv
-        · intro k hk1 hk2 hkEv
-          by_cases hkn : k < evs.length
-          · exact hnoc k hk1 hkn (by rw [get_snoc_lt hkn] at hkEv; exact hkEv)
-          · have hkeq : k = evs.length := by
-              have h2 := (List.getElem?_eq_some_iff.mp hkEv).1
-              rw [length_snoc] at h2
-              omega
-            subst hkeq
-            rw [get_snoc_eq] at hkEv
-            simp only [readStep] at hkEv
-            cases hkEv
-        · intro k hk1 hk2 d hkEv
-          by_cases hkn : k < evs.length
-          · exact hnoR k hk1 hkn d (by rw [get_snoc_lt hkn] at hkEv; exact hkEv)
-          · have hkeq : k = evs.length := by
-              have h2 := (List.getElem?_eq_some_iff.mp hkEv).1
-              rw [length_snoc] at h2
-              omega
-            subst hkeq
-            rw [get_snoc_eq] at hkEv
-            simp only [readStep] at hkEv
-            cases hkEv
+  · cases r with
+    | devWrite c0 via0 ev0 =>
+      show (via0, ev0) :: s.devPending.map (fun p => (p.2.1, p.2.2)) =
+        queueOf (evs ++ [.devWrite (toHandle via0) ev0])
+      rw [hv.queue, queueOf_snoc_devWrite (by simp only [hdevw c0 via0 ev0 rfl, AccessKind.writes]), capOfHandle_toHandle]
     | drainDev l0 =>
-      by_cases hl : l0 = l
-      · obtain rfl : l = l0 := hl.symm
-        exfalso
-        change (s.devPending.filter (fun p => p.2.2.loc ≠ l)).find? (fun p => p.2.2.loc = l) =
-          some (c, via0, E) at hf
-        have hmem : (c, via0, E) ∈ s.devPending.filter (fun p => p.2.2.loc ≠ l) :=
-          List.mem_of_find?_eq_some hf
-        rw [List.mem_filter] at hmem
-        have h2 := decide_eq_true_iff.mp hmem.2
-        have h3 := decide_eq_true_iff.mp (List.find?_some (p := fun p : Ctx × Cap × Event => decide (p.2.2.loc = l)) hf)
-        exact h2 h3
-      · have hfind : (s.devPending.filter (fun p => p.2.2.loc ≠ l0)).find? (fun p => p.2.2.loc = l) =
-            s.devPending.find? (fun p => p.2.2.loc = l) := by
-          induction s.devPending with
-          | nil => rfl
-          | cons x xs ih =>
-            by_cases hx : x.2.2.loc = l
-            · by_cases hx0 : x.2.2.loc = l0
-              · exact (hl (hx0.symm.trans hx)).elim
-              · rw [List.filter_cons, decide_eq_true hx0, if_pos rfl, List.find?_cons, List.find?_cons, decide_eq_true hx]
-            · by_cases hx0 : x.2.2.loc = l0
-              · rw [List.filter_cons, decide_eq_false (p := x.2.2.loc ≠ l0) (fun h => h hx0), if_neg Bool.false_ne_true,
-                  List.find?_cons, decide_eq_false hx, ih]
-              · rw [List.filter_cons, decide_eq_true hx0, if_pos rfl, List.find?_cons, List.find?_cons, decide_eq_false hx, ih]
-        have hf' : s.devPending.find? (fun p => p.2.2.loc = l) = some (c, via0, E) := by
-          change (s.devPending.filter (fun p => p.2.2.loc ≠ l0)).find? (fun p => p.2.2.loc = l) =
-            some (c, via0, E) at hf
-          rw [hfind] at hf
-          exact hf
-        obtain ⟨w, _hh, e, hw, hkind, hloc, hval, hmax, hnod, hnoc, hnoR⟩ := hv.pending l c via0 E hf'
-        refine ⟨w, _hh, e, ?_, hkind, hloc, hval, ?_, ?_, ?_, ?_⟩
-        · rw [get_snoc_lt (List.getElem?_eq_some_iff.mp hw).1]
-          exact hw
-        · intro w' h' e' hw' hev
-          by_cases hlt : w' < evs.length
-          · exact hmax w' h' e' hw' (by rw [get_snoc_lt hlt] at hev; exact hev)
-          · have hlen : w' = evs.length := by
-              have h2 := (List.getElem?_eq_some_iff.mp hev).1
-              rw [length_snoc] at h2
-              omega
-            subst hlen
-            rw [get_snoc_eq] at hev
-            cases hev
-        · intro k hk1 hk2 hkEv
-          by_cases hkn : k < evs.length
-          · exact hnod k hk1 hkn (by rw [get_snoc_lt hkn] at hkEv; exact hkEv)
-          · have hkeq : k = evs.length := by
-              have h2 := (List.getElem?_eq_some_iff.mp hkEv).1
-              rw [length_snoc] at h2
-              omega
-            subst hkeq
-            rw [get_snoc_eq] at hkEv
-            simp only [readStep] at hkEv
-            exact absurd (Ev.drainDev.inj (Option.some.inj hkEv)) hl
-        · intro k hk1 hk2 hkEv
-          by_cases hkn : k < evs.length
-          · exact hnoc k hk1 hkn (by rw [get_snoc_lt hkn] at hkEv; exact hkEv)
-          · have hkeq : k = evs.length := by
-              have h2 := (List.getElem?_eq_some_iff.mp hkEv).1
-              rw [length_snoc] at h2
-              omega
-            subst hkeq
-            rw [get_snoc_eq] at hkEv
-            simp only [readStep] at hkEv
-            cases hkEv
-        · intro k hk1 hk2 d hkEv
-          by_cases hkn : k < evs.length
-          · exact hnoR k hk1 hkn d (by rw [get_snoc_lt hkn] at hkEv; exact hkEv)
-          · have hkeq : k = evs.length := by
-              have h2 := (List.getElem?_eq_some_iff.mp hkEv).1
-              rw [length_snoc] at h2
-              omega
-            subst hkeq
-            rw [get_snoc_eq] at hkEv
-            simp only [readStep] at hkEv
-            cases hkEv
-    | resetDev d =>
-      cases hf
+      show (s.devPending.filter (fun p => p.2.2.loc ≠ l0)).map (fun p => (p.2.1, p.2.2)) =
+        queueOf (evs ++ [.drainDev l0])
+      rw [map_filter_eq_filter_map _ _ _ (fun q => !(decide (l0 = q.2.loc))) (by
+        intro a
+        by_cases h : a.2.2.loc = l0
+        · simp only [decide_eq_false (not_not_intro h), decide_eq_true h.symm, Bool.not_true]
+        · simp only [decide_eq_true h, decide_eq_false (Ne.symm h), Bool.not_false]),
+        hv.queue, queueOf_snoc_drainDev]
+    | drainDevTo c1 via1 ev0 v0 =>
+      have htoinj : ∀ {a b : Cap}, toHandle a = toHandle b → a = b := by
+        intro a b hh
+        cases a
+        cases b
+        cases hh
+        rfl
+      show (((s.devPending.reverse.eraseP
+          (fun p => decide (p.2.1 = via1) && p.2.2.same ev0)).reverse).map
+          (fun p => (p.2.1, p.2.2))) = queueOf (evs ++ [.drainDevTo (toHandle via1) ev0 v0])
+      rw [queueOf_snoc_drainDevTo, ← hv.queue, ← List.map_reverse, List.eraseP_map,
+        List.map_reverse]
+      congr 1
+      congr 1
+      congr 1
+      funext p
+      simp only [Function.comp_apply]
+      have hs : ev0.same p.2.2 = p.2.2.same ev0 := Event.same_comm
+      have hdec : (toHandle via1 = toHandle p.2.1) ↔ (p.2.1 = via1) :=
+        ⟨fun h => (htoinj h).symm, fun h => congrArg toHandle h.symm⟩
+      rw [hs]
+      congr 1
+      rw [decide_eq_decide]
+      exact hdec.symm
     | crash =>
-      cases hf
+      show ([] : List (Ctx × Cap × Event)).map (fun p => (p.2.1, p.2.2)) =
+        queueOf (evs ++ [.crash])
+      rw [queueOf_snoc_crashlike (Or.inl rfl)] <;> rfl
+    | resetDev d =>
+      show ([] : List (Ctx × Cap × Event)).map (fun p => (p.2.1, p.2.2)) =
+        queueOf (evs ++ [.resetDev d])
+      rw [queueOf_snoc_crashlike (Or.inr ⟨d, rfl⟩)] <;> rfl
     | _ =>
-      have hf' : s.devPending.find? (fun p => p.2.2.loc = l) = some (c, via0, E) := hf
-      obtain ⟨w, _hh, e, hw, hkind, hloc, hval, hmax, hnod, hnoc, hnoR⟩ := hv.pending l c via0 E hf'
-      refine ⟨w, _hh, e, ?_, hkind, hloc, hval, ?_, ?_, ?_, ?_⟩
-      · rw [get_snoc_lt (List.getElem?_eq_some_iff.mp hw).1]
-        exact hw
-      · intro w' h' e' hw' hev
-        by_cases hlt : w' < evs.length
-        · exact hmax w' h' e' hw' (by rw [get_snoc_lt hlt] at hev; exact hev)
-        · have hlen : w' = evs.length := by
-            have h2 := (List.getElem?_eq_some_iff.mp hev).1
-            rw [length_snoc] at h2
-            omega
-          subst hlen
-          rw [get_snoc_eq] at hev
-          cases hev
-      · intro k hk1 hk2 hkEv
-        by_cases hkn : k < evs.length
-        · exact hnod k hk1 hkn (by rw [get_snoc_lt hkn] at hkEv; exact hkEv)
-        · have hkeq : k = evs.length := by
-            have h2 := (List.getElem?_eq_some_iff.mp hkEv).1
-            rw [length_snoc] at h2
-            omega
-          subst hkeq
-          rw [get_snoc_eq] at hkEv
-          simp only [readStep] at hkEv
-          cases hkEv
-      · intro k hk1 hk2 hkEv
-        by_cases hkn : k < evs.length
-        · exact hnoc k hk1 hkn (by rw [get_snoc_lt hkn] at hkEv; exact hkEv)
-        · have hkeq : k = evs.length := by
-            have h2 := (List.getElem?_eq_some_iff.mp hkEv).1
-            rw [length_snoc] at h2
-            omega
-          subst hkeq
-          rw [get_snoc_eq] at hkEv
-          simp only [readStep] at hkEv
-          cases hkEv
-      · intro k hk1 hk2 d hkEv
-        by_cases hkn : k < evs.length
-        · exact hnoR k hk1 hkn d (by rw [get_snoc_lt hkn] at hkEv; exact hkEv)
-        · have hkeq : k = evs.length := by
-            have h2 := (List.getElem?_eq_some_iff.mp hkEv).1
-            rw [length_snoc] at h2
-            omega
-          subst hkeq
-          rw [get_snoc_eq] at hkEv
-          simp only [readStep] at hkEv
-          cases hkEv
+      (first
+        | exact absurd rfl (hres _)
+        | exact absurd rfl (huw _ _)
+        | simp only [Step.apply, State.charge]) <;>
+        rw [hv.queue, queueOf_snoc_other (by
+          intro h ee heq
+          simp only [readStep] at heq
+          cases heq) (by
+          intro h' e' w hw
+          unfold identAlive
+          rw [identState_succ]
+          have hst : ∀ e0 : Ev, identState (fun j => (evs ++ [e0])[j]?) e'.loc h' e' w
+              evs.length = identState (fun j => evs[j]?) e'.loc h' e' w evs.length :=
+            fun e0 => identState_congr (fun j hj => get_snoc_lt hj)
+          rw [hst]
+          unfold identStep
+          dsimp only []
+          rw [get_snoc_eq]
+          simp only [readStep])]
 
 /-- A step of A keeps `CovInv`. -/
 theorem covInv_step {s : State} {evs : List Ev} (r : Step) (hcov : CovInv evs)

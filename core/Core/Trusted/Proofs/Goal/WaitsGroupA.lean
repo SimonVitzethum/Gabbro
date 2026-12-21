@@ -42,7 +42,8 @@ def waitModel : CodeModel := {
     jointly at one hardware choice (rows 3 and 7 selected, a 4096-byte page, no fault). -/
 theorem waitModel_witness_hw : ∃ h hw, (∀ p, p = waitTextA ∨ p = waitTextB →
     waitModel.rowsHold p h ∧ waitModel.hwOkS p hw) ∧
-    h.faults = false ∧ h.cpuFaults = false ∧ hw.faults = false ∧ hw.cpuFaults = false := by
+    h.faults = false ∧ h.cpuFaults = false ∧ hw.faults = false ∧ hw.cpuFaults = false ∧
+    h.dmaCoherent = true := by
   obtain ⟨h0, hh0⟩ := Hw.CryptoOk_erfuellbar
   set h : Hw := { h0 with
     pageWords := 512, dur := fun _ _ _ => 1, touch := fun _ _ _ => 0,
@@ -58,7 +59,7 @@ theorem waitModel_witness_hw : ∃ h hw, (∀ p, p = waitTextA ∨ p = waitTextB
     sampling := false, bufLimit := some 0,
     stableHw := true, monotonicClock := true, noPartialReset := true, storeBypass := false,
     pageBytes := 4096, confined := fun _ => false, persistAtomic8 := true } with hwdef
-  refine ⟨h, hw, fun p hp => ?_, rfl, rfl, rfl, rfl⟩
+  refine ⟨h, hw, fun p hp => ?_, rfl, rfl, rfl, rfl, rfl⟩
   have htext : rowsOfText p = [29, 30] := by rcases hp with rfl | rfl <;> rfl
   have hfault : (waitModel.decl p).faults = none := by rcases hp with rfl | rfl <;> rfl
   have hcode : (waitModel.code p).instr = fun _ => some (.take 0 0) := by
@@ -103,7 +104,7 @@ theorem waitModel_witness_hw : ∃ h hw, (∀ p, p = waitTextA ∨ p = waitTextB
     fun i => by show i % 2 ^ 32 < 2 ^ 32; exact Nat.mod_lt i (by omega), ?_,
     fun _ => ⟨rfl, rfl, rfl, rfl⟩, fun _ => rfl, fun _ => ⟨rfl, rfl⟩, fun _ => ⟨rfl, rfl, rfl⟩, (fun _ => rfl),
     fun hcon => ?_, fun hcon => ?_, (by first | (exact hpart) | (intro hcon; obtain ⟨i, hi, hm⟩ := hcon; rw [hrowsS] at hi; simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hi; rcases hi with rfl | rfl <;> cases hm <;> done) | (intro _; rfl)), (by first | (exact hpart) | (intro hcon; obtain ⟨i, hi, hm⟩ := hcon; rw [hrowsS] at hi; simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hi; rcases hi with rfl | rfl <;> cases hm <;> done) | (intro _; rfl)), (by first | (exact hpart) | (intro hcon; obtain ⟨i, hi, hm⟩ := hcon; rw [hrowsS] at hi; simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hi; rcases hi with rfl | rfl <;> cases hm <;> done) | (intro _; rfl)), (by first | (exact hpart) | (intro hcon; obtain ⟨i, hi, hm⟩ := hcon; rw [hrowsS] at hi; simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hi; rcases hi with rfl | rfl <;> cases hm <;> done) | (intro _; rfl)), (by first | (exact hpart) | (intro hcon; obtain ⟨i, hi, hm⟩ := hcon; rw [hrowsS] at hi; simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hi; rcases hi with rfl | rfl <;> cases hm <;> done) | (intro _; rfl)), (by first | (exact hpart) | (intro hcon; obtain ⟨i, hi, hm⟩ := hcon; rw [hrowsS] at hi; simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hi; rcases hi with rfl | rfl <;> cases hm <;> done) | (intro _; rfl)), (by first | (exact hpart) | (intro hcon; obtain ⟨i, hi, hm⟩ := hcon; rw [hrowsS] at hi; simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hi; rcases hi with rfl | rfl <;> cases hm <;> done) | (intro _; rfl)), (by first | (exact hpart) | (intro hcon; obtain ⟨i, hi, hm⟩ := hcon; rw [hrowsS] at hi; simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hi; rcases hi with rfl | rfl <;> cases hm <;> done) | (intro _; rfl)), (fun _ => rfl), ⟨0, rfl⟩, ?_,
-    rfl⟩⟩
+    ⟨rfl, ?_⟩⟩⟩
   · rw [hrows] at hi
     simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hi
     rcases hi with rfl | rfl <;> rfl
@@ -149,6 +150,11 @@ theorem waitModel_witness_hw : ∃ h hw, (∀ p, p = waitTextA ∨ p = waitTextB
       rw [hrowsS] at hi
       simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hi
       rcases hi with rfl | rfl <;> cases hm
+  · intro d hcon
+    obtain ⟨i, hi, hm, -⟩ := hcon
+    rw [hrowsS] at hi
+    simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hi
+    rcases hi with rfl | rfl <;> exact absurd hm (by decide)
 
 /-- The wire out of program `0` resp. `1` on the one link of the waiting group. -/
 theorem waitsGroup_out : ∀ k (x : Wire), x ∈ Wiring.out [⟨0, 1, 0, 0, 0, 0, 0, 0⟩] k →
@@ -216,7 +222,7 @@ theorem waitsGroup_dual : DualSessions
 /-- Satisfiable: a waiting group on A — accepted linked programs, a system run that waits all
     along (no step is `Broken`), and both contexts of the group at a `take` of the fed question. -/
 theorem waitsGroupWitnessA_erfuellbar : ∃ M : CodeModel, M.WaitsGroupWitnessA := by
-  obtain ⟨h, _, hkey, hfaults, hcpufaults, -, -⟩ := waitModel_witness_hw
+  obtain ⟨h, _, hkey, hfaults, hcpufaults, -, -, -⟩ := waitModel_witness_hw
   refine ⟨waitModel, [waitTextA, waitTextB], fun _ => h, [⟨0, 1, 0, 0, 0, 0, 0, 0⟩],
     fun _ => ((fun k => waitModel.init ([waitTextA, waitTextB].getD k "")), []),
     fun _ _ => none, 0, 0,

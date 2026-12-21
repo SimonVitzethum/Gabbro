@@ -224,6 +224,7 @@ noncomputable def pickB (decl : Decl) (ℓ : Nat) (x : Execution) : Ev → Ev
   | .glitch c _ r v h => .glitch c 0 r v h
   | .glitchPc c _ r v h npc => .glitchPc c 0 r v h npc
   | .drainDev l => .drainDev l
+  | .drainDevTo h e v => .drainDevTo h e v
   | e => if decl.outside e.ctx = true then e else .mark e.ctx (e.ctorIdx + 1)
 
 /-- An event of the program: a context of the program acts (not the outside, the hardware or an answer). -/

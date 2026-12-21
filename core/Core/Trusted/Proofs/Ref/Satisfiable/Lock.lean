@@ -65,7 +65,7 @@ theorem lockRun_erfuellbar : ABundle lockDecl hwZero (State.empty fun _ => 0) lo
     · intro i j _ _ dest _ via hi
       have hlt : i < 10 := (List.getElem?_eq_some_iff.mp hi).1
       interval_cases i <;> simp only [lockRun] at hi <;> cases hi
-  refine ⟨⟨?_, ?_, ?_, ?_, hcrypto, ?_, ?_, lockRun_discipline, ?_, ?_, raceFree_of_oneCtx hctx (noDrain_of_all rfl),
+  refine ⟨⟨?_, ?_, ?_, ?_, hcrypto, ?_, ?_, lockRun_discipline, ?_, ?_, raceFree_of_oneCtx hctx (noDrain_of_all rfl) (noDrainTo_of_all rfl),
       budgetsMet_of_total (fun _ => rfl) (fun _ _ h => by cases h; exact Nat.le_refl _)
         (fun snap hmem => by simp only [lockRun, List.mem_cons, List.not_mem_nil, or_false, reduceCtorEq] at hmem), ⟨?_, requiredOrdered_of_all rfl⟩, ?_,
       crashImages_of_noCrash (noCrash_of_all rfl), ?_,
@@ -73,6 +73,8 @@ theorem lockRun_erfuellbar : ABundle lockDecl hwZero (State.empty fun _ => 0) lo
         (fun snap hmem => by simp only [lockRun, List.mem_cons, List.not_mem_nil, or_false, reduceCtorEq] at hmem), ?_, ?_⟩,
     ⟨disjointRun_of_small rfl (fun _ _ h => by cases h), lockRun_exclusive, ?_, ?_, ?_, ?_, ?_, ?_⟩, ?_,
     protocolsKept_none, ?_⟩
+  all_goals (repeat' (first | exact allSteps_done _ | refine allSteps_step ?_ ?_))
+  all_goals (first | exact True.intro | intro _hcoh)
   all_goals (repeat' (first | exact allSteps_done _ | refine allSteps_step ?_ ?_))
   all_goals exact True.intro
 

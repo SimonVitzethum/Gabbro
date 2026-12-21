@@ -386,6 +386,9 @@ structure SHw where
   /-- No stale quotient is forwarded transiently (row 15, tied by `hwOkS`): `.quot`/`.rem` answer only
       gated, as `Hw.divStaleSafe` on A/B. Default `false` = vulnerable. -/
   divStaleSafe : Bool := false
+  /-- The core (and package) is partitioned for domain `d` (rows 1 and 2; bound by `hwOkS`):
+      a dedicated core with SMT off, fixed frequency and pinned placement. -/
+  corePartitioned : Nat → Bool := fun _ => false
 
 /-- The trivial S hardware choice: no crashes or faults, no store-buffer bound, unit flags. -/
 def shwZero : SHw where
@@ -407,7 +410,6 @@ def shwZero : SHw where
   confined := fun _ => false
   pageBytes := 4096
   splitDetect := false
-
 /-- The contract of the operating system for system calls: for call `n` with arguments `args`, the host
     history so far and the memory as the thread reads it, the results it
     may return, the stores it may make into the thread's memory, whether the call starts a thread (at the instruction

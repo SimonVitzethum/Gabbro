@@ -61,7 +61,7 @@ theorem dmaRaceEx_hb {a b : Nat} (h : Hb dmaRaceEx a b) : a = 1 ∧ b = 2 := by
       ⟨_, _, _, hi, hj, _⟩ | ⟨_, ⟨_, _, _, _, _, hj, hi, _⟩ | ⟨_, _, _, _, _, hi, hj⟩⟩ |
       ⟨_, _, _, _, _, _, _, hi, hj, _, _, _, _, _, _⟩ | ⟨_, _, _, _, _, hi, hj, _, _, _, _, _, _⟩ |
       ⟨_, _, _, _, _, _, _, _, hi, hj, _, _, _, _, _, _⟩ | ⟨_, _, _, _, _, _, _, hi, hj, _, _, _, _, _, _⟩ |
-      ⟨_, _, _, hp, hj⟩
+      ⟨_, _, _, hp, hj⟩ | ⟨_, _, _, _, hj, _⟩
     ·       rcases dmaRaceEx_cases hi with ⟨rfl, -⟩ | ⟨rfl, -⟩ | ⟨rfl, -⟩ <;>
         rcases dmaRaceEx_cases hj with ⟨rfl, -⟩ | ⟨rfl, -⟩ | ⟨rfl, -⟩ <;>
         cases hi <;> cases hj <;> omega
@@ -93,6 +93,7 @@ theorem dmaRaceEx_hb {a b : Nat} (h : Hb dmaRaceEx a b) : a = 1 ∧ b = 2 := by
     ·       rcases dmaRaceEx_cases hp.1 with ⟨rfl, -⟩ | ⟨rfl, -⟩ | ⟨rfl, -⟩ <;>
         rcases dmaRaceEx_cases hj with ⟨rfl, -⟩ | ⟨rfl, -⟩ | ⟨rfl, -⟩ <;>
         cases hp.1 <;> cases hj <;> omega
+    ·       rcases dmaRaceEx_cases hj with ⟨rfl, -⟩ | ⟨rfl, -⟩ | ⟨rfl, -⟩ <;> cases hj
   | trans _ _ ih1 ih2 =>
     obtain ⟨rfl, rfl⟩ := ih1
     obtain ⟨h1, -⟩ := ih2
@@ -112,13 +113,6 @@ theorem raceFree_drain_refutable :
       x.event j = some (.drainDev l) → e.loc = l → e'.ctx ≠ e.ctx →
       newestDevWriteAt x.event l w j h' e' → Hb x i j ∨ Hb x j i := by
   refine ⟨dmaRaceEx, fun h => ?_⟩
-  have hlatest : ∀ w' h'' e'', 1 < w' → w' < 2 → dmaRaceEx.event w' = some (.devWrite h'' e'') →
-      e''.kind.writes = true → e''.loc ≠ 0 := by
-    intro w' h'' e'' hw1 hw2 hev' _
-    rcases dmaRaceEx_cases hev' with ⟨rfl, -⟩ | ⟨rfl, -⟩ | ⟨rfl, -⟩
-    · exact absurd hw1 (by omega)
-    · exact absurd hw1 (by omega)
-    · cases hev'
   have hnodrain : ∀ k, 1 < k → k < 2 → dmaRaceEx.event k ≠ some (.drainDev 0) := by
     intro k hk1 hk2 hkEv
     exact absurd hk2 (by omega)
@@ -129,7 +123,8 @@ theorem raceFree_drain_refutable :
     intro k hk1 hk2 d hkEv
     exact absurd hk2 (by omega)
   have h2 := h 0 2 ⟨0, 0, true⟩ _ none 0 0 1 ⟨1, 0, true⟩ _ rfl rfl rfl Nat.one_ne_zero
-    ⟨rfl, rfl, rfl, by omega, hlatest, hnodrain, hnocrash, hnoreset⟩
+    ⟨rfl, rfl, rfl, by omega, fun w' h' e' hw1 hw2 _ _ => absurd hw2 (by omega), hnodrain, hnocrash,
+      hnoreset, rfl⟩
   · rcases h2 with h2 | h2
     · obtain ⟨h1, -⟩ := dmaRaceEx_hb h2
       cases h1
@@ -305,7 +300,7 @@ theorem temporal_drain_refutable :
   have hnew : newestDevWriteAt dmaLiveEx.event 0 1 3 ⟨0, 0, true⟩
       { ctx := 0, kind := .write, loc := 0, order := .rlx, value := 1, rf := none, width := 1,
         ty := 0 } := by
-    refine ⟨rfl, rfl, rfl, by omega, ?_, ?_, ?_, ?_⟩
+    refine ⟨rfl, rfl, rfl, by omega, ?_, ?_, ?_, ?_, ?_⟩
     · intro w' h' e' hw1 hw2 hev' _
       rcases dmaLiveEx_cases hev' with ⟨rfl, -⟩ | ⟨rfl, -⟩ | ⟨rfl, -⟩ | ⟨rfl, -⟩
       · exact absurd hw1 (by omega)
@@ -330,6 +325,7 @@ theorem temporal_drain_refutable :
       · cases hkEv
       · cases hkEv
       · exact absurd hk2 (by omega)
+    · rfl
 
   obtain ⟨-, hne, -⟩ := hT 3 0 1 ⟨0, 0, true⟩ _ rfl hnew
   exact hne ⟨2, by omega, Or.inl ⟨0, ⟨0, 0, true⟩, 0, 0, rfl, rfl, rfl⟩⟩

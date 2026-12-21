@@ -103,7 +103,7 @@ theorem runRaceFree_allocAt : ∀ a base size gen owner label kind purpose,
 /-- Synchronisation of the run goes forward. -/
 theorem runRaceFree_sw : ∀ i j, Sw runRaceFree i j → i < j := by
   intro i j h
-  rcases h with h | h | h | h | h | h | h | h | h | h
+  rcases h with h | h | h | h | h | h | h | h | h | h | h
   · obtain ⟨h1, e1, a1, d1, h2, e2, a2, d2, hi, hj, hw, hr1, ha1, hrf⟩ := h
     rcases runRaceFree_event i _ hi with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩ |
       ⟨rfl, heq⟩ | ⟨rfl, heq⟩
@@ -151,6 +151,8 @@ theorem runRaceFree_sw : ∀ i j, Sw runRaceFree i j → i < j := by
   · obtain ⟨hh, ee, ll, hp, hj⟩ := h
     rcases runRaceFree_event i _ hp.1 with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩ |
       ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
+  · obtain ⟨_, _, _, _, _, hpdr⟩ := h
+    exact hpdr.2.2.2.1
 theorem runRaceFree_wf : runRaceFree.WellFormed := by
   have w := ofList_wf
     [Ev.alloc 0 0 10 0 0 0 CellKind.data 0 0 (fun _ => some (0, 1)) 0,
@@ -220,7 +222,7 @@ theorem runRaceFree_noHb3 (k : Nat) (hb : Hb runRaceFree 3 k) : False := by
     | @sw i j h =>
       intro hm
       subst hm
-      rcases h with h | h | h | h | h | h | h | h | h | h
+      rcases h with h | h | h | h | h | h | h | h | h | h | h
       · obtain ⟨h1, e1, a1, d1, h2, e2, a2, d2, hi, hj, hw, hr1, ha1, hrf⟩ := h
         have e3eq : (Ev.access ⟨0, 0, true⟩ ⟨1, .write, 5, .na, 0, none, 1, 0, 0⟩ none 0) =
             Ev.access h1 e1 a1 d1 := Option.some.inj hi
@@ -293,6 +295,10 @@ theorem runRaceFree_noHb3 (k : Nat) (hb : Hb runRaceFree 3 k) : False := by
         have e3eq : (Ev.access ⟨0, 0, true⟩ ⟨1, .write, 5, .na, 0, none, 1, 0, 0⟩ none 0) =
             Ev.devWrite hh ee := Option.some.inj hp.1
         exact Ev.noConfusion e3eq
+      · obtain ⟨hh, ee, vv, hi, -, -⟩ := h
+        have e3eq : (Ev.access ⟨0, 0, true⟩ ⟨1, .write, 5, .na, 0, none, 1, 0, 0⟩ none 0) =
+            Ev.devWrite hh ee := Option.some.inj hi
+        exact Ev.noConfusion e3eq
     | trans h1 h2 ih1 ih2 =>
       intro hm
       exact ih1 hm
@@ -344,7 +350,7 @@ theorem runRaceFree_spatial : Spatial runRaceFree := by
       ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
 
 theorem runRaceFree_temporal : Temporal runRaceFree := by
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ⟨?_, ?_⟩⟩
   · intro i ev c h hev huses
     rcases runRaceFree_event i _ hev with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩ |
       ⟨rfl, heq⟩ | ⟨rfl, heq⟩
@@ -425,6 +431,12 @@ theorem runRaceFree_temporal : Temporal runRaceFree := by
     obtain ⟨rfl, _, _⟩ := runRaceFree_allocAt b base size2 gen o2 l2 k2 p2 hb
     rfl
   · intro i l w h e hi _
+    rcases runRaceFree_event i _ hi with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
+  · intro i l hi
+    rcases runRaceFree_event i _ hi with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
+  · intro i h e v hi
+    rcases runRaceFree_event i _ hi with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
+  · intro i h e v w hi _
     rcases runRaceFree_event i _ hi with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
 
 theorem runRaceFree_disjoint : Disjoint runRaceFree := by

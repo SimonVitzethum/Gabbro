@@ -1,6 +1,6 @@
 module
 
-public import Core.Trusted.Proofs.AB.Runtime.SeenB
+public import Core.Trusted.Proofs.AB.Runtime.Seen.SeenB
 
 @[expose] public section
 

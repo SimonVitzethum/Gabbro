@@ -1,6 +1,6 @@
 module
 
-public import Core.Trusted.Proofs.AB.Sim.FreshFreeRestC
+public import Core.Trusted.Proofs.AB.Sim.FreshFree.FreshFreeRestC
 
 @[expose] public section
 

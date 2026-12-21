@@ -1,6 +1,7 @@
 module
 
 public import Core.Trusted.Proofs.AB.Run.Theorem
+public import Core.Trusted.Proofs.AB.Run.Theorem.TheoremB2
 
 /- The confined outside access/device-write transport of `readX_executionOf`, factored out of
    `TheoremMain` (used for both `access` and `devWrite`): A's confined disjunction (held handles,

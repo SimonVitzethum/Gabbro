@@ -53,7 +53,7 @@ theorem xBudget_noSw : ∀ i j, ¬ Sw xBudget i j := by
     ⟨_, ⟨_, _, _, _, _, hi, _⟩ | ⟨_, _, _, _, _, hi, _⟩⟩ | ⟨_, _, _, _, _, _, _, hi, _, _, _, _, _⟩ |
     ⟨_, _, _, _, _, hi, _, _, _, _, _⟩ |
     ⟨_, _, _, _, _, _, _, _, hi, _, _, _, _, _⟩ |
-    ⟨_, _, _, _, _, _, _, hi, _, _, _, _, _⟩ | ⟨_, _, _, hp, -⟩
+    ⟨_, _, _, _, _, _, _, hi, _, _, _, _, _⟩ | ⟨_, _, _, hp, -⟩ | ⟨_, _, _, hi, _, _⟩
   · have hc := xBudget_cases i _ hi
     rcases hc with ⟨_, heq⟩
     cases heq
@@ -87,6 +87,8 @@ theorem xBudget_noSw : ∀ i j, ¬ Sw xBudget i j := by
   · have hc := xBudget_cases i _ hp.1
     rcases hc with ⟨_, heq⟩
     cases heq
+  · have hc := xBudget_cases i _ hi
+    rcases hc with ⟨_, heq⟩ <;> cases heq
 
 /-- Happens-before of the budget run goes forward. -/
 theorem xBudget_hb : ∀ a b, Hb xBudget a b → a < b := ofList_hb_lt xBudget_noSw
@@ -96,7 +98,7 @@ theorem xBudget_wf : xBudget.WellFormed := ofList_wellFormed _ _ xBudget_noSw
 
 /-- The budget run is temporally safe. -/
 theorem xBudget_temporal : Temporal xBudget := by
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ⟨?_, ?_⟩⟩
   · intro i ev c h hi hu
     have hc := xBudget_cases i _ hi
     rcases hc with ⟨rfl, rfl⟩
@@ -124,6 +126,15 @@ theorem xBudget_temporal : Temporal xBudget := by
       exact ha0.trans hb0.symm
 
   · intro i l w h e hi _
+    obtain ⟨rfl, heq⟩ := xBudget_cases i _ hi
+    cases heq
+  · intro i l hi
+    obtain ⟨rfl, heq⟩ := xBudget_cases i _ hi
+    cases heq
+  · intro i h e v hi
+    obtain ⟨rfl, heq⟩ := xBudget_cases i _ hi
+    cases heq
+  · intro i h e v w hi _
     obtain ⟨rfl, heq⟩ := xBudget_cases i _ hi
     cases heq
 
@@ -160,7 +171,7 @@ theorem xBudget_rest :
         rcases hc with ⟨h, _⟩
         exact h
       exact absurd (ha0.trans hb0.symm) hne
-  · refine ⟨?_, ?_, ?_⟩
+  · refine ⟨?_, ?_, ?_, ?_, ?_⟩
     intro i j h1 e1 a1 d1 h2 e2 a2 d2 hi hj hctx hlo hwr hat
     have hc := xBudget_cases i _ hi
     rcases hc with ⟨_, heq⟩
@@ -171,6 +182,14 @@ theorem xBudget_rest :
       cases heq
     · intro i j l w hh ee h e a d hdrain _ _ _
       have hc := xBudget_cases i _ hdrain
+      rcases hc with ⟨_, heq⟩
+      cases heq
+    · intro i j h e a d h' e' v w hi _ _ _ _
+      have hc := xBudget_cases i _ hi
+      rcases hc with ⟨_, heq⟩
+      cases heq
+    · intro i j h' e' v w h e a d hi _ _ _ _
+      have hc := xBudget_cases i _ hi
       rcases hc with ⟨_, heq⟩
       cases heq
   · refine ⟨?_, ?_, ?_⟩

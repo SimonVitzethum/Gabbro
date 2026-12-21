@@ -28,7 +28,7 @@ open Gabbro.Core.Axiomatic
 /-- Satisfiable: a waiting group in B — the empty executions of the two programs (ExecutionOf by
     the reading of the empty A run), crash-free, both contexts waiting at the fed `take`. -/
 theorem waitsGroupWitnessB_erfuellbar : ∃ M : CodeModel, M.WaitsGroupWitnessB := by
-  obtain ⟨h, _, hkey, hfaults, hcpufaults, -, -⟩ := waitModel_witness_hw
+  obtain ⟨h, _, hkey, hfaults, hcpufaults, -, -, hcoh⟩ := waitModel_witness_hw
   have hexecB : ∀ k, k < 2 → waitModel.execsB ([waitTextA, waitTextB].getD k "")
       h (Execution.ofList [] (waitModel.initDom ([waitTextA, waitTextB].getD k ""))
         (durableOfText ([waitTextA, waitTextB].getD k ""))) := by
@@ -59,7 +59,7 @@ theorem waitsGroupWitnessB_erfuellbar : ∃ M : CodeModel, M.WaitsGroupWitnessB 
       (code := waitModel.code ([waitTextA, waitTextB].getD k ""))
       (decl := waitModel.decl ([waitTextA, waitTextB].getD k "")) (hw := h)
       (u := waitModel.init ([waitTextA, waitTextB].getD k "")) (ReachesBy.refl _)
-      (runGuarantees_nil _ _ _) hconf hsh
+      (runGuarantees_nil _ _ _) hcoh hconf hsh
   refine ⟨waitModel, [waitTextA, waitTextB], fun _ => h, [⟨0, 1, 0, 0, 0, 0, 0, 0⟩],
     fun k => Execution.ofList [] (waitModel.initDom ([waitTextA, waitTextB].getD k ""))
       (durableOfText ([waitTextA, waitTextB].getD k "")), fun _ _ _ => false, [(0, 0), (1, 0)],
@@ -155,7 +155,7 @@ theorem waitsGroupWitnessB_erfuellbar : ∃ M : CodeModel, M.WaitsGroupWitnessB 
     empty crash-free system traces, both first threads at the blocking input call of the fed
     channel with every peer send (none) delivered. -/
 theorem waitsGroupWitnessS_erfuellbar : ∃ M : CodeModel, M.WaitsGroupWitnessS := by
-  obtain ⟨h, hw, hkey, -, -, hwfaults, hwcpufaults⟩ := waitModel_witness_hw
+  obtain ⟨h, hw, hkey, -, -, hwfaults, hwcpufaults, -⟩ := waitModel_witness_hw
   have hos : ∀ p, p = waitTextA ∨ p = waitTextB →
       S.OsOk (waitModel.scontract p) S.genericOs := by
     intro p hp

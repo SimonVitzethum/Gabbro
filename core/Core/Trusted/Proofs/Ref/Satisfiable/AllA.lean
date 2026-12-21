@@ -77,7 +77,7 @@ theorem miscRun_erfuellbar : ABundle trivialDecl hwZero (State.empty fun _ => 0)
     · intro i j _ _ dest _ via hi
       have hlt : i < 20 := (List.getElem?_eq_some_iff.mp hi).1
       interval_cases i <;> simp only [miscRun] at hi <;> cases hi
-  refine ⟨⟨?_, ?_, miscRun_leakFree, ?_, hcrypto, ?_, ?_, ?_, ?_, ?_, raceFree_of_oneCtx hctx (noDrain_of_all rfl), budgetsMet_none, ⟨?_, miscRun_requiredOrdered⟩, ?_,
+  refine ⟨⟨?_, ?_, miscRun_leakFree, ?_, hcrypto, ?_, ?_, ?_, ?_, ?_, raceFree_of_oneCtx hctx (noDrain_of_all rfl) (noDrainTo_of_all rfl), budgetsMet_none, ⟨?_, miscRun_requiredOrdered⟩, ?_,
       crashImages_of_noCrash (noCrash_of_all rfl), ?_, boundsMet_trivial, ?_, ?_⟩,
     ⟨disjointRun_of_small rfl (fun _ _ h => by cases h), lockExclusive_of_noAcquire (noAcquire_of_all rfl),
       ?_, ?_, ?_, ?_, ?_, ?_⟩, ?_, protocolsKept_none, ?_⟩
@@ -135,7 +135,10 @@ theorem devRun_raceFree : RaceFree (State.empty fun _ => 0) devRun := by
       ⟨c10, v10, ev10, a10, d10, l10, cw10, vw10, ew10, hi10, hj10, _, _, _, _, hn1, hn2⟩ |
       ⟨l11, cw11, vw11, ew11, c11, v11, ev11, a11, d11, hi11, hj11, _, _, _, _, hn1, hn2⟩ |
       ⟨c12, v12, ev12, c12', e12, hi12, hj12, _, _, hn1, hn2⟩ |
-      ⟨l13, cw13, vw13, ew13, c13, e13, hi13, hj13, _, _, _, _, hn1, hn2⟩
+      ⟨l13, cw13, vw13, ew13, c13, e13, hi13, hj13, _, _, _, _, hn1, hn2⟩ |
+      ⟨c14, v14, ev14, a14, d14, cw14, vw14, ew14, val14, hi14, hj14, _, _, hn1, hn2⟩ |
+      ⟨cw15, vw15, ew15, val15, c15, v15, ev15, a15, d15, hi15, hj15, _, _, hn1, hn2⟩ |
+      ⟨cw16, vw16, ew16, val16, c16, e16, hi16, hj16, _, _, _, hn1, hn2⟩
     · rcases Nat.lt_trichotomy i j with hlt | heq | hgt
       · exact hn1 (stepHb_of_oneCtx h hlt hi hj rfl rfl)
       · subst heq
@@ -196,6 +199,15 @@ theorem devRun_raceFree : RaceFree (State.empty fun _ => 0) devRun := by
     · have hj3 : j < 4 := (List.getElem?_eq_some_iff.mp hj13).1
       interval_cases j <;> simp only [devRun, List.getElem?_cons_zero, List.getElem?_cons_succ,
         Option.some.injEq, reduceCtorEq] at hj13
+    · have hi4 : i < 4 := (List.getElem?_eq_some_iff.mp hi14).1
+      interval_cases i <;> simp only [devRun, List.getElem?_cons_zero, List.getElem?_cons_succ,
+        Option.some.injEq, reduceCtorEq] at hi14
+    · have hj5 : j < 4 := (List.getElem?_eq_some_iff.mp hj15).1
+      interval_cases j <;> simp only [devRun, List.getElem?_cons_zero, List.getElem?_cons_succ,
+        Option.some.injEq, reduceCtorEq] at hj15
+    · have hi6 : i < 4 := (List.getElem?_eq_some_iff.mp hi16).1
+      interval_cases i <;> simp only [devRun, List.getElem?_cons_zero, List.getElem?_cons_succ,
+        Option.some.injEq, reduceCtorEq] at hi16
   · rcases some_of_bind_some he with ⟨b, hb⟩
     rw [hb] at he
     exact stepHb_of_oneCtx h hfi hb hi (ofHw_of_capEnded he) rfl

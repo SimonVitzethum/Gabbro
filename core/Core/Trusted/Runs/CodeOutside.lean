@@ -17,7 +17,9 @@ namespace Gabbro.Core.Ref
     write, crash/fault as hardware allows. A confined party writes only through writable held handles on
     its cell's pages, or through a stale `devCache` translation it kept (gate held-any at the loss time)
     on the cached extent — the write right is read from the step's `cap`, as in B (`Holds ∨ StaleBefore`).
-    Recorded `ty`/`width` are the slot pair at a slot start in a live cell, else free, as in B. Rows
+    An outside read returns the word coherent hardware holds; incoherent hardware (no row 13) reads
+    DRAM (`s.durable`) or a pending device write, not the processors' dirty cache. Recorded
+    `ty`/`width` are the slot pair at a slot start in a live cell, else free, as in B. Rows
     24-26 steps occur only without the row; a restore is a `CStep` step. An outside grant/share never
     names a declared device (its picks are positional; an outside-held handle would shift them). -/
 def OutsideStep (decl : Decl) (hw : Hw) (conf : Ctx → Bool) (faults crashes : Bool) (s : State) : Step → Prop
@@ -49,7 +51,9 @@ def OutsideStep (decl : Decl) (hw : Hw) (conf : Ctx → Bool) (faults crashes : 
                 cell.layout (ev.loc - cap.loc) = some (ev.ty, ev.width)))) ∧
       ev.ctx = c ∧ (ev.kind = .write ∨ ev.kind = .read) ∧ ev.order = .rlx ∧ ev.rf = none ∧ ev.label = 0 ∧
         a = none ∧ dur = 0 ∧
-      ev.value < 2 ^ 64 ∧ (ev.kind = .read → ev.value = s.word ev.loc)
+      ev.value < 2 ^ 64 ∧ (ev.kind = .read → (hw.dmaCoherent = true → ev.value = s.word ev.loc) ∧
+        (hw.dmaCoherent = false → ev.value = s.word ev.loc ∨ ev.value = s.durable ev.loc ∨
+          ∃ c' via' ev', (c', via', ev') ∈ s.devPending ∧ ev'.loc = ev.loc ∧ ev'.value = ev.value))
   | .devWrite c cap ev => decl.outside c = true ∧ hw.dmaCoherent = false ∧ ev.kind = .write ∧
       (conf c = true → ((cap ∈ s.held c ∧ cap.write = true ∧
         (((cap.loc, cap.gen) ∉ s.revoked ∧
@@ -74,6 +78,10 @@ def OutsideStep (decl : Decl) (hw : Hw) (conf : Ctx → Bool) (faults crashes : 
                 cell.layout (ev.loc - cap.loc) = some (ev.ty, ev.width)))) ∧
       ev.ctx = c ∧ ev.order = .rlx ∧ ev.rf = none ∧ ev.label = 0 ∧ ev.value < 2 ^ 64
   | .drainDev l => hw.dmaCoherent = false ∧ ∃ c via ev, (c, via, ev) ∈ s.devPending ∧ ev.loc = l
+  | .drainDevTo c via ev v => hw.dmaCoherent = false ∧ (c, via, ev) ∈ s.devPending ∧
+      ev.kind = .write ∧ ev.value < 2 ^ 64 ∧ v < 2 ^ 64 ∧
+      (hw.persistAtomic8 = true → v = ev.value) ∧
+      (hw.persistAtomic8 = false → TornOf (fun a => a = s.word ev.loc ∨ a = ev.value) v)
   | .flushDev c _ _ => decl.outside c = true
   | .preempt c c' shp => decl.outside c = true ∧ decl.outside c' = false ∧ s.started c' = true ∧
       s.ended c' = false ∧ hw.noSignals = false ∧

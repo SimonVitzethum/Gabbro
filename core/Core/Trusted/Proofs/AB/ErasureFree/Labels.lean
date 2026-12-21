@@ -98,7 +98,7 @@ theorem agree_erasure_labels_free {decl : Decl} {hw : Hw} {dom : Ctx → Domain}
   -- the write is a step of A
   obtain ⟨hwl, hs⟩ := reading_at (hew : (readRun (State.empty dom dR) [] run)[w]? = _)
   have hgetw : run[w]? = some run[w] := List.getElem?_eq_getElem hwl
-  have hfw := allSteps_at hR.guar.faithful hwl
+  have hfw := allSteps_at (hR.guar.faithful hR.coh) hwl
   have how := allSteps_at hR.origin hwl
   have hmsw := allSteps_at hR.guar.memorySafe hwl
   revert hs hgetw hfw how hmsw

@@ -62,7 +62,7 @@ theorem xRead_noSw : ∀ i j, ¬ Sw xRead i j := by
     ⟨_, ⟨_, _, _, _, _, hi, _⟩ | ⟨_, _, _, _, _, hi, _⟩⟩ | ⟨_, _, _, _, _, _, _, hi, hj, _, _, _, _⟩ |
     ⟨_, _, _, _, _, hi, _, _, _, _, _⟩ |
     ⟨_, _, _, _, _, _, _, _, hi, _, _, _, _, _⟩ |
-    ⟨_, _, _, _, _, _, _, hi, _, _, _, _, _⟩ | ⟨_, _, _, hp, -⟩
+    ⟨_, _, _, _, _, _, _, hi, _, _, _, _, _⟩ | ⟨_, _, _, hp, -⟩ | ⟨_, _, _, hi, _, _⟩
   · obtain ⟨hr1, _, _⟩ := hw2
     have hc := xRead_cases i _ hi
     rcases hc with ⟨_, heq⟩ | ⟨rfl, he⟩
@@ -92,6 +92,8 @@ theorem xRead_noSw : ∀ i j, ¬ Sw xRead i j := by
   · have hc := xRead_cases _ _ hi
     rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
   · have hc := xRead_cases i _ hp.1
+    rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
+  · have hc := xRead_cases i _ hi
     rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
 
 /-- The read run is well formed. -/
@@ -136,7 +138,7 @@ theorem xRead_guarantees {o : Gabbro.Core.Ref.Ctx → Bool} : ∀ j, j < guarant
     · intro i h e hi
       rcases xRead_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
     · rcases xRead_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
-  · refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩
+  · refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
     · intro i ev c h hi hu
       rcases xRead_cases i _ hi with ⟨_, rfl⟩ | ⟨rfl, he⟩
       · exact (hu : False).elim
@@ -171,6 +173,12 @@ theorem xRead_guarantees {o : Gabbro.Core.Ref.Ctx → Bool} : ∀ j, j < guarant
       exact ha0.trans hb0.symm
     · intro i l w h e hi _
       rcases xRead_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
+    · intro i l hi
+      rcases xRead_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
+    · intro i h e v hi
+      rcases xRead_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
+    · intro i h e v w hi _
+      rcases xRead_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
   · refine ⟨?_, ?_⟩
     · intro a b s g o l k p ha
       rcases ha with ⟨c, dur, _, _, heq⟩ | ⟨c, dur, _, _, _, heq⟩ <;>
@@ -192,7 +200,7 @@ theorem xRead_guarantees {o : Gabbro.Core.Ref.Ctx → Bool} : ∀ j, j < guarant
           · cases heq2
         exact absurd (ha0.trans hb0.symm) hne
   · show RaceFree xRead
-    refine ⟨?_, ?_, ?_⟩
+    refine ⟨?_, ?_, ?_, ?_, ?_⟩
     · intro i j h1 e1 a1 d1 h2 e2 a2 d2 hi hj hctx hlo hwr hat
       have hi1 : i = 1 := by
         rcases xRead_cases i _ hi with ⟨_, heq⟩ | ⟨h, _⟩
@@ -212,6 +220,10 @@ theorem xRead_guarantees {o : Gabbro.Core.Ref.Ctx → Bool} : ∀ j, j < guarant
     · intro i j h e a d l w hh ee _ hdrain _ _ _
       rcases xRead_cases j _ hdrain with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
     · intro i j l w hh ee h e a d hdrain _ _ _
+      rcases xRead_cases i _ hdrain with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
+    · intro i j h e a d h' e' v w _ hdrain _ _
+      rcases xRead_cases j _ hdrain with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
+    · intro i j h' e' v w h e a d hdrain _ _ _
       rcases xRead_cases i _ hdrain with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
   · refine ⟨?_, ?_, ?_⟩
     · intro i h e a d hi

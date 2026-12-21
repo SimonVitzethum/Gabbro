@@ -119,12 +119,12 @@ theorem crashRun_images : CrashImages crashDecl (State.empty fun _ => 0) crashRu
 /-- The crash run keeps every guarantee of A. -/
 theorem crashRun_erfuellbar : ABundle crashDecl { hwZero with persistAtomic8 := true } (State.empty fun _ => 0) crashRun := by
   have hctx : ∀ r ∈ crashRun, r.ctx = 0 := oneCtx_of_all rfl
-  refine ⟨⟨crashRun_memorySafe, ?_, ?_, ?_, crashRun_crypto, ?_, ?_, ?_, ?_, ?_, raceFree_of_oneCtx hctx (noDrain_of_all rfl),
+  refine ⟨⟨crashRun_memorySafe, ?_, ?_, ?_, crashRun_crypto, ?_, ?_, ?_, ?_, ?_, raceFree_of_oneCtx hctx (noDrain_of_all rfl) (noDrainTo_of_all rfl),
       budgetsMet_none, ⟨?_, requiredOrdered_of_all rfl⟩, crashRun_consistent, crashRun_images, ?_,
       boundsMet_of_total (fun _ => rfl) (fun _ => rfl) (fun _ _ h => by cases h) rfl
         (fun snap hmem => by
           simp only [crashRun, List.mem_cons, List.not_mem_nil, or_false, reduceCtorEq] at hmem),
-        crashRun_faithful, ?_⟩,
+        fun _ => crashRun_faithful, ?_⟩,
     ⟨disjointRun_of_small rfl (fun _ _ h => by cases h), lockExclusive_of_noAcquire (noAcquire_of_all rfl),
       crashRun_typed, ?_, ?_, ?_, ?_, crashRun_reads⟩, ?_, protocolsKept_none, ?_⟩
   all_goals (repeat' (first | exact allSteps_done _ | refine allSteps_step ?_ ?_))

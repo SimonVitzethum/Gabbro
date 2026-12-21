@@ -1,6 +1,7 @@
 module
 
 public import Core.Trusted.Proofs.Ideal.TransportA
+public import Core.Trusted.Proofs.Ideal.TransportStepBase
 
 /- Transport of machine A steps between core-equivalent states, continued: application and
    execution congruence for the steps themselves, outside steps, transient runs and code steps. -/
@@ -12,60 +13,6 @@ namespace Gabbro.Core.IdealRun
 open Gabbro.Core.Ref
 open Gabbro.Core.Goal
 
-/-- Application congruence for an access step whose two events differ only in `rf` (and the ignored
-    duration and authority fields): the resulting states are core-equivalent. -/
-theorem apply_access_coreEquiv {s s' : State} (h : coreEquivState s s') {c c' : Ctx} {via via' : Cap}
-    {ev ev' : Event} {auth auth' : Option Msg} {dur dur' : Nat} (hc : c' = c) (hvia : via' = via)
-    (hproj : { ev' with rf := none } = { ev with rf := none }) :
-    coreEquivState ((Step.access c via ev auth dur).apply s) ((Step.access c' via' ev' auth' dur').apply s') := by
-  obtain ⟨hcells, hword, hdurable, hheld, hdom, hstartDom, hended, hstarted, helapsed, harchElapsed, hlocks,
-    hlockRank, hacquiredAt, hacquiredDom, hnextTicket, hserving, hticket, hdurRegion, hcreator,
-    hspawner, hreceived, hprompted, hasked, haskedBy, hmarked, hevents, hnonces,
-    hkeysUsed, hkeysOnce, hwritten, hdirty, hsecret, hbypass, hsince, hrevoked, hshared, hforced, hshapeLab, hdevPending, hdevCache, hfreshFree, hcapCtxs, haliases⟩ := h
-  injection hproj with hc1 hc2 hloc hord hval hrf hw hty hlabel
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;>
-    dsimp only [hshapeLab, Step.apply, List.map_append, List.map_cons, List.map_nil,
-      hc, hvia, hloc, hval, hc2, hlabel] <;>
-    first
-      | rfl
-      | (exact True.intro)
-      | (rw [hshapeLab])
-      | exact List.Perm.refl _
-      | assumption
-      | exact ⟨hshared, hforced⟩
-      | (simp only [List.map_append, List.map_cons, List.map_nil];
-          apply List.Perm.append <;> first
-            | rfl
-            | (exact True.intro)
-            | exact List.Perm.refl _
-            | assumption
-            | (apply List.singleton_perm_singleton.mpr; first | rfl | exact hproj | exact hproj.symm |
-                simp only [hc1, hc2, hloc, hord, hval, hw, hty, hlabel]))
-      | ((try simp only [hc, hloc, hval, hvia, ← hdom, ← hword]);
-          apply List.Perm.cons <;> first | rfl | exact List.Perm.refl _ | assumption)
-      | (rw [hfreshFree, hloc, hc2])
-      | (apply upd_congr <;> first | rfl | assumption | exact hloc.symm | exact hval.symm)
-      | (cases hw : ev.kind.writes <;>
-          (try simp only [hw, hc2, hlabel, Bool.true_and, Bool.false_and, ↓reduceIte]) <;>
-          (try split) <;>
-          first
-            | rfl
-            | (exact True.intro)
-            | exact List.Perm.refl _
-            | assumption
-            | (rw [hfreshFree, hloc, hc2])
-            | (apply upd_congr <;> first | rfl | assumption | exact hloc.symm | exact hval.symm)
-            | (simp only [List.map_append, List.map_cons, List.map_nil];
-                apply List.Perm.append <;> first
-                  | rfl
-                  | (exact True.intro)
-                  | exact List.Perm.refl _
-                  | assumption
-                  | (apply List.singleton_perm_singleton.mpr;
-                      first | rfl | exact hproj | exact hproj.symm |
-                        simp only [hc1, hc2, hloc, hord, hval, hw, hty, hlabel]))
-            | ((try simp only [hc, hloc, hval, hvia, ← hdom, ← hword]);
-                apply List.Perm.cons <;> first | rfl | exact List.Perm.refl _ | assumption))
 
 /-- The canonical duration-free, reads-from-free form of a step: the step `Step.untimed` sees,
     with the same constructor, context, handles and authority. -/
@@ -110,6 +57,7 @@ def Step.ofUntimed : Step → Step
   | .preempt c c' shp => .preempt c c' shp
   | .devWrite c via ev => .devWrite c via ev
   | .drainDev l => .drainDev l
+  | .drainDevTo c via ev v => .drainDevTo c via ev v
   | .flushDev c loc gen => .flushDev c loc gen
   | .undRead l => .undRead l
   | .undWrite l v => .undWrite l v
@@ -137,7 +85,7 @@ def halfA : Step → Bool
   | .fence .. | .revoke .. | .erase .. | .mark .. | .require .. | .persist .. | .crash
     | .clause .. | .share .. | .fault .. | .lockWait .. | .tick .. | .touch .. | .spec ..
     | .noise .. | .writeBack .. | .glitch .. | .preempt .. | .allocFail .. | .devWrite ..
-    | .drainDev .. | .flushDev .. | .undRead .. | .undWrite .. | .undReg ..
+    | .drainDev .. | .drainDevTo .. | .flushDev .. | .undRead .. | .undWrite .. | .undReg ..
     | .copyOut .. | .physObs .. | .restore .. | .clockJump .. | .resetDev ..
     | .allocFresh .. | .crashWarm | .undRegRead .. | .aliasPage .. | .physObsCF .. | .hwFlip .. | .fork .. | .glitchPc .. => false
 
@@ -289,6 +237,29 @@ theorem apply_drainDev_coreEquiv {s s' : State} (h : coreEquivState s s') {l : L
   · show s.devPending.filter (fun p => p.2.2.loc ≠ l) = s'.devPending.filter (fun p => p.2.2.loc ≠ l)
     rw [hdevPending]
 
+/-- A landed drain applied to equivalent states: the landed word, bypass and dirty entries are
+    read off the same step, and the queue loses the drained location in both. -/
+theorem apply_drainDevTo_coreEquiv {s s' : State} (h : coreEquivState s s') {c : Ctx} {via : Cap}
+    {ev : Event} {v : Nat} :
+    coreEquivState ((Step.drainDevTo c via ev v).apply s) ((Step.drainDevTo c via ev v).apply s') := by
+  obtain ⟨hcells, hword, hdurable, hheld, hdom, hstartDom, hended, hstarted, helapsed, harchElapsed, hlocks,
+    hlockRank, hacquiredAt, hacquiredDom, hnextTicket, hserving, hticket, hdurRegion, hcreator,
+    hspawner, hreceived, hprompted, hasked, haskedBy, hmarked, hevents, hnonces,
+    hkeysUsed, hkeysOnce, hwritten, hdirty, hsecret, hbypass, hsince, hrevoked, hshared, hforced, hshapeLab, hdevPending, hdevCache, hfreshFree, hcapCtxs, haliases⟩ := h
+  refine ⟨hcells, ?_, hdurable, hheld, hdom, hstartDom, hended, hstarted, helapsed, harchElapsed, hlocks, hlockRank, hacquiredAt, hacquiredDom, hnextTicket, hserving, hticket, hdurRegion, hcreator, hspawner, hreceived, hprompted, hasked, haskedBy, hmarked, ?_, hnonces, hkeysUsed, hkeysOnce, hwritten, ?_, hsecret, ?_, hsince, hrevoked, hshared, hforced, hshapeLab, ?_, hdevCache, (by simp only [Step.apply, hfreshFree]), hcapCtxs, haliases⟩
+  · show upd s.word ev.loc v = upd s'.word ev.loc v
+    rw [hword]
+  · simp only [Step.apply, List.map_append, List.map_cons, List.map_nil]
+    exact List.Perm.append hevents (List.Perm.refl _)
+  · exact List.Perm.cons _ hdirty
+  · show ((c, ev.loc, s.word ev.loc, false) :: s.bypass).Perm
+      ((c, ev.loc, s'.word ev.loc, false) :: s'.bypass)
+    rw [hword]
+    exact List.Perm.cons _ hbypass
+  · show (s.devPending.reverse.eraseP (fun p => decide (p.2.1 = via) && p.2.2.same ev)).reverse =
+      (s'.devPending.reverse.eraseP (fun p => decide (p.2.1 = via) && p.2.2.same ev)).reverse
+    rw [hdevPending]
+
 /-- A flush of the device translation cache applied to equivalent states: both caches lose the
     flushed entry. -/
 theorem apply_flushDev_coreEquiv {s s' : State} (h : coreEquivState s s') {c : Ctx} {loc gen : Nat} :
@@ -396,7 +367,7 @@ def quarterB : Step → Bool
     | .endCtx c shp | .spawn .. | .join .. | .switchDomain .. | .clockRead .. | .crypto ..
     | .wrap .. | .lockAcquire .. | .lockRelease .. | .ask .. | .ctEq .. | .protect ..
     | .lockWait .. | .tick .. | .touch .. | .spec .. | .noise .. | .writeBack .. | .glitch ..
-    | .preempt .. | .allocFail .. | .devWrite .. | .drainDev .. | .flushDev ..
+    | .preempt .. | .allocFail .. | .devWrite .. | .drainDev .. | .drainDevTo .. | .flushDev ..
     | .undRead .. | .undWrite .. | .undReg .. | .copyOut .. | .physObs .. | .restore ..
     | .clockJump .. | .resetDev .. | .allocFresh .. | .crashWarm | .undRegRead .. | .aliasPage .. | .physObsCF .. | .hwFlip .. | .fork .. | .glitchPc .. => false
 
@@ -408,7 +379,7 @@ def fourthD : Step → Bool
     | .wrap .. | .lockAcquire .. | .lockRelease .. | .ask .. | .ctEq .. | .protect ..
     | .fence .. | .revoke .. | .erase .. | .mark .. | .require .. | .persist .. | .crash
     | .clause .. | .share .. | .fault .. | .spec .. | .noise .. | .writeBack .. | .glitch ..
-    | .preempt .. | .allocFail .. | .devWrite .. | .drainDev .. | .flushDev ..
+    | .preempt .. | .allocFail .. | .devWrite .. | .drainDev .. | .drainDevTo .. | .flushDev ..
     | .undRead .. | .undWrite .. | .undReg .. | .copyOut .. | .physObs .. | .restore ..
     | .clockJump .. | .resetDev .. | .allocFresh .. | .crashWarm | .undRegRead .. | .aliasPage .. | .physObsCF .. | .hwFlip .. | .fork .. | .glitchPc .. => false
 
@@ -420,7 +391,7 @@ def thirdC : Step → Bool
     | .wrap .. | .lockAcquire .. | .lockRelease .. | .ask .. | .ctEq .. | .protect ..
     | .fence .. | .revoke .. | .erase .. | .mark .. | .require .. | .persist .. | .crash
     | .clause .. | .share .. | .fault .. | .glitch .. | .preempt .. | .allocFail ..
-    | .devWrite .. | .drainDev .. | .flushDev .. | .undRead .. | .undWrite .. | .undReg ..
+    | .devWrite .. | .drainDev .. | .drainDevTo .. | .flushDev .. | .undRead .. | .undWrite .. | .undReg ..
     | .copyOut .. | .physObs .. | .restore .. | .clockJump .. | .resetDev ..
     | .allocFresh .. | .crashWarm | .undRegRead .. | .aliasPage .. | .physObsCF .. | .hwFlip .. | .fork .. | .glitchPc .. => false
 
@@ -441,6 +412,7 @@ theorem apply_canon_a2a {s s' : State} (h : coreEquivState s s') {t : Step}
   cases t with
   | devWrite c via ev => dsimp only [quarterB] at hq; cases hq
   | drainDev l => dsimp only [quarterB] at hq; cases hq
+  | drainDevTo c via ev v => dsimp only [quarterB] at hq; cases hq
   | flushDev c loc gen => dsimp only [quarterB] at hq; cases hq
   | _ =>
     first

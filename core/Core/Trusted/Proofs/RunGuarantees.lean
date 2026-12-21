@@ -32,7 +32,8 @@ theorem emptyRun_guarantees {decl : Decl} {hw : Hw} {init : State}
         ⟨_,_,_,_,_,_,_,hi,_⟩ | ⟨_,_,_,_,_,_,_,hi,_⟩ | ⟨_,_,_,hi,_⟩ | ⟨_,_,_,_,_,hi,_⟩ |
         ⟨_,_,_,_,_,_,_,hi,_⟩ | ⟨_,_,_,_,hi,_⟩ | ⟨_,_,_,_,_,_,_,_,_,hi,_,_,_,_,_,_,_⟩ |
         ⟨_,_,_,_,_,_,_,_,_,hi,_,_,_,_,_,_,_⟩ | ⟨_,_,_,_,_,hi,_,_,_,_,_⟩ |
-        ⟨_,_,_,_,_,_,hi,_,_,_,_,_,_,_⟩ <;> cases hi
+        ⟨_,_,_,_,_,_,hi,_,_,_,_,_,_,_⟩ | ⟨_,_,_,_,_,_,_,_,_,hi,_,_,_,_⟩ |
+        ⟨_,_,_,_,_,_,_,_,_,hi,_,_,_,_⟩ | ⟨_,_,_,_,_,_,hi,_,_,_,_,_,_⟩ <;> cases hi
     · intro i f c cap e shp hi; cases hi
     · intro i c d' z cz e shp hi; cases hi
     · intro w z c v ev a d cz e hi; cases hi
@@ -47,7 +48,7 @@ theorem emptyRun_guarantees {decl : Decl} {hw : Hw} {init : State}
   · intro k hk; rcases hk with hk | hk <;> cases hk
   · intro k st hk; cases hk
   · intro k st hk; cases hk
-  · intro k st hk; cases hk
+  · intro _ k st hk; cases hk
   · intro k st hk; cases hk
 
 end Gabbro.Core.Ref

@@ -81,7 +81,7 @@ theorem not_stepSync_access {run : Run} {i j : Nat} {c1 : Ctx} {v1 : Cap} {e1 : 
     ⟨_, _, _, _, _, _, _, _, h1, _⟩ | ⟨_, _, _, h1, _⟩ | ⟨_, _, _, _, _, _, _, _, _, _, h1, _, _, hr, _, _, _, _, _⟩ |
     ⟨c, c', _s, shp, hjp', _⟩ | ⟨_, _, _, _, h1, _⟩ | ⟨_, _, _, _, _, c₂, h₂, shp, _, h2, _, _, _⟩ |
     ⟨_, _, _, _, _, _, h1, _, _, _, _⟩ | ⟨_, _, _, _, _, _, _, _, h1, _, _, _, _, _, _⟩ |
-    ⟨_, _, _, _, _, _, _, h1, _, _, _, _, _, _⟩ | ⟨_, _, _, _, h1, _, _, _, _, _⟩
+    ⟨_, _, _, _, _, _, _, h1, _, _, _, _, _, _⟩ | ⟨_, _, _, _, h1, _, _, _, _, _⟩ | ⟨_, _, _, _, h1, _, _⟩
   · rw [hi] at h1; cases h1
   · rw [hi] at h1; cases h1
   · rw [hi] at h1; cases h1
@@ -98,6 +98,7 @@ theorem not_stepSync_access {run : Run} {i j : Nat} {c1 : Ctx} {v1 : Cap} {e1 : 
   · exact hjr _ _ _ (by assumption)
   · exact hjr _ _ _ (by assumption)
   · rw [hi] at h1; cases h1
+  · rw [hi] at h1; cases h1
 
 /-- The step cannot race: an atomic access, or a step that uses no cell in a way a race could reach. -/
 def Step.raceSafe : Step → Bool
@@ -112,6 +113,7 @@ def Step.raceSafe : Step → Bool
   | .ctEq .. => false
   | .crypto _ _ (some _) .. => false
   | .drainDev .. => false
+  | .drainDevTo .. => false
   | .preempt .. => false
   | _ => true
 
@@ -140,7 +142,8 @@ theorem raceFree_of_atomic {init : State} {run : Run} (h : run.all Step.raceSafe
       ⟨ri, _, _, hri, _, hw, _⟩ | ⟨_, _, _, _, _, hi7, _⟩ | ⟨_, _, _, _, _, _, _, hi8, _⟩ |
       ⟨ri9, _, _, _, hri9, ht9, _⟩ | ⟨_, _, _, _, _, _, _, _, _, hi, hj, _, _, _, _, _, _⟩ |
       ⟨_, _, _, _, _, _, _, _, _, hi, hj, _, _, _, _, _, _⟩ | ⟨_, _, _, _, _, hi, hj, _, _, _, _⟩ |
-      ⟨_, _, _, _, _, _, hi, hj, _, _, _, _, _, _⟩
+      ⟨_, _, _, _, _, _, hi, hj, _, _, _, _, _, _⟩ | ⟨_, _, _, _, _, _, _, _, _, hi, hj, _, _, _, _⟩ |
+      ⟨_, _, _, _, _, _, _, _, _, hi, hj, _, _, _, _⟩ | ⟨_, _, _, _, _, _, hi, hj, _, _, _, _, _⟩
     · have h1 : e1.order.atomic = true := safe_of_get h hi
       have h2 : e2.order.atomic = true := safe_of_get h hj
       rcases ha with ha | ha
@@ -176,6 +179,12 @@ theorem raceFree_of_atomic {init : State} {run : Run} (h : run.all Step.raceSafe
     · have hs := safe_of_get h hj
       cases hs
     · have hs := safe_of_get h hj
+      cases hs
+    · have hs := safe_of_get h hj
+      cases hs
+    · have hs := safe_of_get h hi
+      cases hs
+    · have hs := safe_of_get h hi
       cases hs
   · have hs := safe_of_get h hi
     cases hs

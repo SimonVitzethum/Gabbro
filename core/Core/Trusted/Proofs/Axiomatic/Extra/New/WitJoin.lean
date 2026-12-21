@@ -41,7 +41,7 @@ theorem xJoin_noSw : ∀ i j, ¬ Sw xJoin i j := by
   rcases hs with ⟨h1, e1, a1, d1, h2, e2, a2, d2, hi, _⟩ | ⟨_, hh⟩ | ⟨c, c', d, e, _, hi, hj, hc, _⟩ |
     ⟨c, c', _shp, hi, _⟩ | ⟨_, ⟨_, _, _, _, _, hi, _⟩ | ⟨_, _, _, _, _, hi, _⟩⟩ |
     ⟨_, _, _, _, _, _, _, hi, _, _, _, _, _⟩ | ⟨_, _, _, _, _, hi, _, _, _, _, _⟩ |
-    ⟨_, _, _, _, _, _, _, _, hi, _, _, _, _, _⟩ | ⟨_, _, _, _, _, _, _, hi, _, _, _, _, _⟩ | ⟨_, _, _, hp, -⟩
+    ⟨_, _, _, _, _, _, _, _, hi, _, _, _, _, _⟩ | ⟨_, _, _, _, _, _, _, hi, _, _, _, _, _⟩ | ⟨_, _, _, hp, -⟩ | ⟨_, _, _, hi, _, _⟩
   · obtain ⟨_, heq⟩ := xJoin_cases _ _ hi; cases heq
   · rcases hh with ⟨_, _, _, _, hi, _⟩ | ⟨_, _, _, hi, _⟩ | ⟨_, _, _, _, _, _, hi, _⟩ | ⟨_, hi⟩ |
       ⟨_, _, _, _, _, hi, _⟩ | ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, hi, _⟩ | ⟨_, _, _, _, hi, _⟩ |
@@ -66,6 +66,7 @@ theorem xJoin_noSw : ∀ i j, ¬ Sw xJoin i j := by
   · obtain ⟨_, heq⟩ := xJoin_cases _ _ hi; cases heq
   · obtain ⟨_, heq⟩ := xJoin_cases _ _ hi; cases heq
   · obtain ⟨_, heq⟩ := xJoin_cases _ _ hp.1; cases heq
+  · obtain ⟨_, heq⟩ := xJoin_cases _ _ hi; cases heq
 
 /-- The join run is well formed. -/
 theorem xJoin_wf : xJoin.WellFormed := ofList_wellFormed _ _ xJoin_noSw
@@ -79,7 +80,7 @@ theorem xJoin_guarantees {o : Gabbro.Core.Ref.Ctx → Bool} : ∀ j, j < guarant
   · exact xJoin_wf
   · refine ⟨⟨fun i h e a d hi => ?_, fun i h e hi => ?_⟩, fun i c a b d fa fb hi => ?_⟩ <;>
       (obtain ⟨_, heq⟩ := xJoin_cases _ _ hi; cases heq)
-  · refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩
+  · refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
     · intro i ev c h hi hu
       obtain ⟨_, rfl⟩ := xJoin_cases _ _ hi
       exact (hu : False).elim
@@ -95,6 +96,12 @@ theorem xJoin_guarantees {o : Gabbro.Core.Ref.Ctx → Bool} : ∀ j, j < guarant
         (obtain ⟨_, heq2⟩ := xJoin_cases _ _ heq; cases heq2)
     · intro i l w h e hi _
       obtain ⟨_, heq⟩ := xJoin_cases _ _ hi; cases heq
+    · intro i l hi
+      obtain ⟨_, heq⟩ := xJoin_cases _ _ hi; cases heq
+    · intro i h e v hi
+      obtain ⟨_, heq⟩ := xJoin_cases _ _ hi; cases heq
+    · intro i h e v w hi _
+      obtain ⟨_, heq⟩ := xJoin_cases _ _ hi; cases heq
   · refine ⟨?_, ?_⟩
     · intro a b s g o l k p ha
       rcases ha with ⟨c, dur, ly, shp, heq⟩ | ⟨c, dur, ly, shp, cv, heq⟩ <;>
@@ -102,12 +109,16 @@ theorem xJoin_guarantees {o : Gabbro.Core.Ref.Ctx → Bool} : ∀ j, j < guarant
     · intro a b b1 s1 g1 o1 l1 k1 p1 b2 s2 g2 o2 l2 k2 p2 ha _
       rcases ha with ⟨c, dur, ly, shp, heq⟩ | ⟨c, dur, ly, shp, cv, heq⟩ <;>
         (obtain ⟨_, heq2⟩ := xJoin_cases _ _ heq; cases heq2)
-  · refine ⟨?_, ?_, ?_⟩
+  · refine ⟨?_, ?_, ?_, ?_, ?_⟩
     · intro i j h1 e1 a1 d1 h2 e2 a2 d2 hi
       obtain ⟨_, heq⟩ := xJoin_cases _ _ hi; cases heq
     · intro i j h e a d l w hh ee _ hdrain _ _ _
       obtain ⟨_, heq⟩ := xJoin_cases _ _ hdrain; cases heq
     · intro i j l w hh ee h e a d hdrain _ _ _
+      obtain ⟨_, heq⟩ := xJoin_cases _ _ hdrain; cases heq
+    · intro i j h e a d h' e' v w _ hdrain _ _
+      obtain ⟨_, heq⟩ := xJoin_cases _ _ hdrain; cases heq
+    · intro i j h' e' v w h e a d hdrain _ _ _
       obtain ⟨_, heq⟩ := xJoin_cases _ _ hdrain; cases heq
   · refine ⟨fun i h e a d hi => ?_, fun i c m ch r a hi => ?_, fun i c d h a shp hi => ?_⟩ <;>
       (obtain ⟨_, heq⟩ := xJoin_cases _ _ hi; cases heq)
@@ -252,7 +263,7 @@ theorem xLock_noSw : ∀ i j, ¬ Sw xLock i j := by
   rcases hs with ⟨h1, e1, a1, d1, h2, e2, a2, d2, hi, _⟩ | ⟨_, hh⟩ | ⟨c, c', d, e, _, hi, hj, hc, _⟩ |
     ⟨c, c', _shp, hi, _⟩ | ⟨_, ⟨_, _, _, _, _, hi, _⟩ | ⟨_, _, _, _, _, hi, _⟩⟩ |
     ⟨_, _, _, _, _, _, _, hi, _, _, _, _, _⟩ | ⟨_, _, _, _, _, hi, _, _, _, _, _⟩ |
-    ⟨_, _, _, _, _, _, _, _, hi, _, _, _, _, _⟩ | ⟨_, _, _, _, _, _, _, hi, _, _, _, _, _⟩ | ⟨_, _, _, hp, -⟩
+    ⟨_, _, _, _, _, _, _, _, hi, _, _, _, _, _⟩ | ⟨_, _, _, _, _, _, _, hi, _, _, _, _, _⟩ | ⟨_, _, _, hp, -⟩ | ⟨_, _, _, hi, _, _⟩
   · obtain ⟨_, heq⟩ := xLock_cases _ _ hi; cases heq
   · rcases hh with ⟨_, _, _, _, hi, _⟩ | ⟨_, _, _, hi, _⟩ | ⟨_, _, _, _, _, _, hi, _⟩ | ⟨_, hi⟩ |
       ⟨_, _, _, _, _, hi, _⟩ | ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, hi, _⟩ | ⟨_, _, _, _, hi, _⟩ |
@@ -277,6 +288,7 @@ theorem xLock_noSw : ∀ i j, ¬ Sw xLock i j := by
   · obtain ⟨_, heq⟩ := xLock_cases _ _ hi; cases heq
   · obtain ⟨_, heq⟩ := xLock_cases _ _ hi; cases heq
   · obtain ⟨_, heq⟩ := xLock_cases _ _ hp.1; cases heq
+  · obtain ⟨_, heq⟩ := xLock_cases _ _ hi; cases heq
 
 /-- The lock run is well formed. -/
 theorem xLock_wf : xLock.WellFormed := ofList_wellFormed _ _ xLock_noSw

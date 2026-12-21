@@ -99,7 +99,8 @@ theorem value_BA {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR 
   have he := ev_of_run (dR := dR) (dom := dom) hr
   rcases h with ⟨hh, e, a, d, hu, hv⟩ | ⟨⟨c, base, size, gen, o, lb, kd, p, du, ly, shp, hu⟩ | ⟨c, hh, hu⟩, hv⟩ |
     ⟨c, base, size, gen, o, lb, kd, p, du, ly, shp, content, l, hu, hb1, hb2, hcv⟩ | hresets | hfault |
-    ⟨l', w, hh, e, hu, hew, hkw, hloc, hval, hlt, hmax⟩ | ⟨l', v', hu, _hv'⟩
+    ⟨l', w, hh, e, hu, hew, hkw, hloc, hval, hlt, hmax⟩ | ⟨hh, e, v', w, hu, hv', _hpend⟩ |
+    ⟨l', v', hu, _hv'⟩
   all_goals
     try rw [hu] at he
   all_goals
@@ -155,13 +156,32 @@ theorem value_BA {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR 
       obtain ⟨p0, hp0⟩ : ∃ p0, ((State.empty dom dR).after (run.take u)).devPending.find?
           (fun p => p.2.2.loc = l') = some p0 := ⟨(c, v0, E), hmem⟩
       have hp0loc : p0.2.2.loc = l' := decide_eq_true_iff.mp (List.find?_some (p := fun p : Ctx × Cap × Event => decide (p.2.2.loc = l')) hp0)
-      obtain ⟨w', h', e', hev', -, hwr', hloc', hval', hlt', hmax', _, _⟩ :=
+      obtain ⟨w', h', e', hev', -, hwr', hloc', hval', hlt', hmax', hdrain', hcrash', hreset', hnoTo'⟩ :=
         pending_find_reading hR u hlenU.le l' p0.1 p0.2.1 p0.2.2 hp0 hp0loc
       have hweq : w = w' := by
         rcases Nat.lt_trichotomy w w' with hlt2 | heq2 | hgt2
-        · exact ((hmax.1 w' h' e' hlt2 hlt' hev' hwr') hloc').elim
+        · rcases hmax.1 w' h' e' hlt2 hlt' hev' hwr' with hlocne | ⟨k, hk1, hk2, hk3⟩
+          · exact (hlocne hloc').elim
+          · rcases hk3 with hd | hc | ⟨d, hd⟩ | ⟨v, hd⟩
+            · exact (hdrain' k hk1 hk2 hd).elim
+            · exact (hcrash' k hk1 hk2 hc).elim
+            · exact (hreset' k hk1 hk2 d hd).elim
+            · rcases (hnoTo' k hk1 hk2 h' e' v) with hne | hnp | hal
+              · exact (hne hd.1).elim
+              · exact (hnp ⟨rfl, rfl⟩).elim
+              · rw [hal] at hd
+                exact False.elim ((by decide : ¬((true : Bool) = false)) hd.2)
         · exact heq2
-        · exact (hmax' w hh e hgt2 hlt hkw hval hloc).elim
+        · rcases hmax' w hh e hgt2 hlt hkw hloc with hlocne | ⟨k, hk1, hk2, hk3⟩
+          · exact (hlocne hval).elim
+          · rcases hk3 with hd | hc | ⟨d, hd⟩ | ⟨v, hd⟩
+            · exact (hmax.2.1 k hk1 hk2 hd).elim
+            · exact (hmax.2.2.1 k hk1 hk2 hc).elim
+            · exact (hmax.2.2.2.1 k hk1 hk2 d hd).elim
+            · have hal : identAlive (readX dom dR run).event l' hh e w (k + 1) = true :=
+              identAlive_antitone (by omega) (by omega) hmax.2.2.2.2
+              rw [hal] at hd
+              exact False.elim ((by decide : ¬((true : Bool) = false)) hd.2)
       subst hweq
       rw [hev'] at hkw
       cases hkw
@@ -170,6 +190,12 @@ theorem value_BA {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR 
         (fun p => p.2.2.value) = v
       rw [hp0]
       exact hval'.symm.trans hew
+    | _ => simp only [readStep, ↓reduceCtorEq] at he'
+  · cases r with
+    | drainDevTo c via ev val =>
+      injection he' with _ h2 h3
+      subst h3
+      exact hv'
     | _ => simp only [readStep, ↓reduceCtorEq] at he'
   · cases r with
     | undWrite l'' v'' =>

@@ -35,7 +35,7 @@ theorem xCrashW_noSw : ∀ i j, ¬ Sw xCrashW i j := by
     ⟨_, ⟨_, _, _, _, _, hi, _⟩ | ⟨_, _, _, _, _, hi, _⟩⟩ | ⟨_, _, _, _, _, _, _, hi, _, _, _, _, _⟩ |
     ⟨_, _, _, _, _, hi, _, _, _, _, _⟩ |
     ⟨_, _, _, _, _, _, _, _, hi, _, _, _, _, _⟩ |
-    ⟨_, _, _, _, _, _, _, hi, _, _, _, _, _⟩ | ⟨_, _, _, hn, hj⟩
+    ⟨_, _, _, _, _, _, _, hi, _, _, _, _, _⟩ | ⟨_, _, _, hn, hj⟩ | ⟨_, _, _, hi, _, _⟩
   · rcases xCrashW_cases _ _ hi with ⟨rfl, heq⟩ <;> cases heq <;> omega
   · rcases h with ⟨_, ⟨_, _, _, _, hi, _, _⟩ | ⟨_, _, _, hi, _⟩ | ⟨_, _, _, _, _, _, hi, _, _⟩ | ⟨⟨_, hi0⟩, hi⟩ |
       ⟨_, _, _, _, _, hi, _, _⟩ | ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, hi, _⟩ | ⟨_, _, _, _, hi, _⟩ | ⟨hi, ⟨_, hj0⟩⟩ | ⟨_, _, _, hi, _⟩⟩
@@ -58,6 +58,7 @@ theorem xCrashW_noSw : ∀ i j, ¬ Sw xCrashW i j := by
 
   · rcases xCrashW_cases _ _ hj with ⟨rfl, heq⟩ <;> cases heq <;>
       rcases xCrashW_cases _ _ hn.1 with ⟨rfl, heq⟩ <;> cases heq
+  · rcases xCrashW_cases _ _ hi with ⟨rfl, heq⟩ <;> cases heq <;> omega
 /-- The crashWarm run is well formed. -/
 theorem xCrashW_wf : xCrashW.WellFormed := ofList_wellFormed _ _ xCrashW_noSw
 
@@ -73,7 +74,7 @@ theorem xCrashW_spatial : Spatial xCrashW := by
 /-- Temporality of the crashWarm run: the crashWarm event uses no handle, ends no cell and
     creates none. -/
 theorem xCrashW_temporal : Temporal xCrashW := by
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ⟨?_, ?_⟩⟩
   · intro i ev c h hev huses
     rcases xCrashW_cases i ev hev with ⟨_, rfl⟩
     cases huses
@@ -90,6 +91,12 @@ theorem xCrashW_temporal : Temporal xCrashW := by
       rcases xCrashW_cases _ _ heq with ⟨_, heq⟩ <;> cases heq
   · intro i l w hh ee hi _
     rcases xCrashW_cases _ _ hi with ⟨rfl, heq⟩ <;> cases heq <;> omega
+  · intro i l hi
+    rcases xCrashW_cases _ _ hi with ⟨rfl, heq⟩ <;> cases heq
+  · intro i h e v hi
+    rcases xCrashW_cases _ _ hi with ⟨rfl, heq⟩ <;> cases heq
+  · intro i h e v w hi _
+    rcases xCrashW_cases _ _ hi with ⟨rfl, heq⟩ <;> cases heq
 
 /-- Disjointness of the crashWarm run: it creates no cell. -/
 theorem xCrashW_disjoint : Disjoint xCrashW := by
@@ -105,13 +112,17 @@ theorem xCrashW_disjoint : Disjoint xCrashW := by
 
 /-- Race freedom of the crashWarm run: it has no access. -/
 theorem xCrashW_raceFree : RaceFree xCrashW := by
-  refine ⟨?_, ?_, ?_⟩
+  refine ⟨?_, ?_, ?_, ?_, ?_⟩
   · intro i j h1 e1 a1 d1 h2 e2 a2 d2 hi hj hctx hlo hwr hat
     rcases xCrashW_cases _ _ hi with ⟨rfl, heq⟩ <;> cases heq <;> omega
   · intro i j h e a d l w hh ee hi _ _ _ _
     rcases xCrashW_cases _ _ hi with ⟨rfl, heq⟩ <;> cases heq <;> omega
   · intro i j l w hh ee h e a d _ hj _ _ _
     rcases xCrashW_cases _ _ hj with ⟨_, heq⟩; cases heq
+  · intro i j h e a d h' e' v w hi _ _ _ _
+    rcases xCrashW_cases _ _ hi with ⟨rfl, heq⟩ <;> cases heq <;> omega
+  · intro i j h' e' v w h e a d hi _ _ _ _
+    rcases xCrashW_cases _ _ hi with ⟨rfl, heq⟩ <;> cases heq <;> omega
 
 /-- Currency of the crashWarm run: it has no access, send or grant. -/
 theorem xCrashW_current : Current xCrashW := by
@@ -270,7 +281,8 @@ theorem everyEventOccurs : EveryEventOccurs := by
   | clause _ _ => exact ⟨occursX, 0, _, _, _, occursConsistent, 37, _, occursAtClause, rfl⟩
   | share _ _ _ => exact ⟨xShare, 0, _, _, _, xShare_consistent, 1, _, rfl, rfl⟩
   | devWrite _ _ => exact ⟨xDevW, 0, _, _, _, xDevW_consistent, 1, _, rfl, rfl⟩
-  | drainDev _ => exact ⟨xDrain, 0, _, _, _, xDrain_consistent, 0, _, rfl, rfl⟩
+  | drainDev _ => exact ⟨xDrainBoth, 0, _, _, _, xDrainBoth_consistent, 4, _, rfl, rfl⟩
+  | drainDevTo _ _ _ => exact ⟨xDrainBoth, 0, _, _, _, xDrainBoth_consistent, 2, _, rfl, rfl⟩
   | flushDev _ _ _ => exact ⟨xFlush, 0, _, _, _, xFlush_consistent, 0, _, rfl, rfl⟩
   | tick _ _ => exact ⟨occursX, 0, _, _, _, occursConsistent, 38, _, occursAtTick, rfl⟩
   | glitch _ _ _ _ _ => exact ⟨occursX, 0, _, _, _, occursConsistent, 54, _, occursAtGlitch, rfl⟩

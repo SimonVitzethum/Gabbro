@@ -63,7 +63,7 @@ theorem freshFree_append_crash {dom : Ctx → Domain} {dur : Option (Nat × Nat)
     constructor
     · intro h
       exact (h rfl).elim
-    · rintro (⟨-, -, hne, -⟩ | ⟨hh, ee, heq, -, -⟩)
+    · rintro (⟨-, -, -, -, -, -, -, -, -, hne, -, -⟩ | ⟨hh, ee, heq, -, -⟩)
       · exact absurd rfl hne
       · simp only [readStep, Option.some.injEq, reduceCtorEq] at heq
 
@@ -109,9 +109,10 @@ theorem freshFree_append_resetDev {dom : Ctx → Domain} {dur : Option (Nat × N
       unfold Execution.Updates Execution.WritesAt Execution.Zeroes Execution.Faults
       constructor
       · intro hU
-        rcases hU with (⟨hh, e', a', d', hev', -, -⟩ | ⟨l', w', hh', ee', hev', -, -, -, -, -⟩ | ⟨l', vv, hev', -⟩) |
+        rcases hU with (⟨hh, e', a', d', hev', -, -⟩ | ⟨l', w', hh', ee', hev', -, -, -, -, -⟩ | ⟨hh, ee, vv, ww, hev', -⟩ | ⟨l', vv, hev', -⟩) |
           (⟨c', base', size', gen', owner', label', kind', purpose', d', ly', shp', hev', -, -, -⟩ |
            ⟨cc, hh2, hev', -⟩) | hF | hR | ⟨v, hfv⟩
+        · exact absurd (hevlen.symm.trans hev') (by simp only [readStep, Option.some.injEq, reduceCtorEq, not_false_eq_true])
         · exact absurd (hevlen.symm.trans hev') (by simp only [readStep, Option.some.injEq, reduceCtorEq, not_false_eq_true])
         · exact absurd (hevlen.symm.trans hev') (by simp only [readStep, Option.some.injEq, reduceCtorEq, not_false_eq_true])
         · exact absurd (hevlen.symm.trans hev') (by simp only [readStep, Option.some.injEq, reduceCtorEq, not_false_eq_true])
@@ -166,7 +167,7 @@ theorem freshFree_append_resetDev {dom : Ctx → Domain} {dur : Option (Nat × N
     constructor
     · intro h
       exact (h rfl).elim
-    · rintro (⟨-, -, -, hne⟩ | ⟨hh, ee, heq, -, -⟩)
+    · rintro (⟨-, -, -, -, -, -, -, -, -, -, hne, -⟩ | ⟨hh, ee, heq, -, -⟩)
       · exact absurd rfl (hne d)
       · simp only [readStep, Option.some.injEq, reduceCtorEq] at heq
 

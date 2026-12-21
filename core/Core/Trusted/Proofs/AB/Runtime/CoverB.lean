@@ -193,7 +193,7 @@ theorem updates_to_upd (hpre : ∀ i, i < evs.length → R[i]? = evs[i]?) (hfres
   unfold effIn
   have hx : (Execution.ofList R dom dR).event u = evs[u]? := hpre u hu
   rcases h with hup | hz | hfreshAt | hreset | hfault
-  · rcases hup with ⟨hh, e, a, d, he, hw, hl⟩ | ⟨l', w, hh, e, he, hl', hw2ev, hw, hl, hlt, hmax2, hnod2, hnoc2⟩ | ⟨l', v, he, hl'⟩
+  · rcases hup with ⟨hh, e, a, d, he, hw, hl⟩ | ⟨l', w, hh, e, he, hl', hw2ev, hw, hl, hlt, hmax2, hnod2, hnoc2⟩ | ⟨hh, e, v, w, he, hl', hw2ev, hw, hl, hlt, hseg⟩ | ⟨l', v, he, hl'⟩
     · rw [hx] at he
       rw [Bool.and_eq_true]
       refine ⟨?_, by rw [Bool.not_eq_true']; exact keepsIn_none_of (by rw [he]; rfl)⟩
@@ -210,11 +210,12 @@ theorem updates_to_upd (hpre : ∀ i, i < evs.length → R[i]? = evs[i]?) (hfres
       unfold drainedAt
       rw [hevE]
       show (decide (l' = l) && (List.range u).any (fun w => match evs[w]? with
-        | some (.devWrite _ e) => e.kind.writes && decide (e.loc = l) &&
+        | some (.devWrite h' e') => e'.kind.writes && decide (e'.loc = l) &&
             ((List.range u).all fun w' => match evs[w']? with
-              | some (.devWrite _ e') => !(decide (w < w') && e'.kind.writes && decide (e'.loc = l))
+              | some (.devWrite h'' e'') => !(decide (w < w') && e''.kind.writes && decide (e''.loc = l) &&
+                  !((List.range u).any fun k => decide (w' < k) && consumesEntryAt evs h'' e'' w' k))
               | _ => true) &&
-            ((List.range u).all fun k => !(decide (w < k) && consumesAt evs l k))
+            ((List.range u).all fun k => !(decide (w < k) && consumesEntryAt evs h' e' w k))
         | _ => false)) = true
       rw [hl', decide_eq_true rfl, Bool.true_and]
       apply List.any_eq_true.mpr
@@ -234,41 +235,110 @@ theorem updates_to_upd (hpre : ∀ i, i < evs.length → R[i]? = evs[i]?) (hfres
             by_cases hwlt : w < w'
             · by_cases hwk' : e'.kind.writes = true
               · by_cases hloc' : e'.loc = l
-                · exfalso
-                  exact hmax2 w' h' e' hwlt hw2'u ((hpre w' (hw2'u.trans hu)).trans hew') hwk' hloc'
-                · simp only [decide_eq_false hloc', Bool.and_false, Bool.not_false]
+                · rcases hmax2 w' h' e' hwlt hw2'u ((hpre w' (hw2'u.trans hu)).trans hew') hwk' with hh | hh
+                  · exact absurd hloc' hh
+                  · obtain ⟨k, hk1, hk2, hk3⟩ := hh
+                    have hany : ((List.range u).any fun k =>
+                        decide (w' < k) && consumesEntryAt evs h' e' w' k) = true := by
+                      apply List.any_eq_true.mpr
+                      refine ⟨k, List.mem_range.mpr hk2, ?_⟩
+                      simp only [decide_eq_true hk1, Bool.true_and]
+                      unfold consumesEntryAt
+                      rcases hk3 with hk3 | hk3 | ⟨d, hk3⟩ | ⟨v, hk3, hk3alive⟩
+                      · have hkeq : evs[k]? = some (.drainDev e'.loc) := by
+                          have h1 : evs[k]? = some (.drainDev l) :=
+                            (hpre k (hk2.trans hu)).symm.trans hk3
+                          rw [← hloc'] at h1
+                          exact h1
+                        unfold identAlive
+                        rw [identState_succ]
+                        simp only [identStep, hkeq, eq_self_iff_true, ite_true, Bool.not_false]
+                      · have hkeq : evs[k]? = some .crash :=
+                          (hpre k (hk2.trans hu)).symm.trans hk3
+                        unfold identAlive
+                        rw [identState_succ]
+                        simp only [identStep, hkeq, Bool.not_false]
+                      · have hkeq : evs[k]? = some (.resetDev d) :=
+                          (hpre k (hk2.trans hu)).symm.trans hk3
+                        unfold identAlive
+                        rw [identState_succ]
+                        simp only [identStep, hkeq, Bool.not_false]
+                      · have hfalse : identAlive (fun j => evs[j]?) e'.loc h' e' w' (k + 1) =
+                            false := by
+                          have h1 := hk3alive
+                          rw [← hloc'] at h1
+                          unfold identAlive at h1 ⊢
+                          rw [identState_congr (f := (Execution.ofList R dom dR).event) (g := fun j => evs[j]?)
+                            (fun j hj => hpre j (by omega))] at h1
+                          exact h1
+                        simp only [hfalse, Bool.not_false]
+                    simp only [decide_eq_true hwlt, hwk', decide_eq_true hloc', hany, Bool.not_true,
+                      Bool.and_false, Bool.false_and, Bool.not_false] <;> rfl
+                · simp only [decide_eq_false hloc', Bool.and_false, Bool.false_and, Bool.not_false] <;> rfl
               · have hwf : e'.kind.writes = false := by
                   cases hwv : e'.kind.writes with
                   | false => rfl
                   | true => exact absurd hwv hwk'
-                simp only [hwf, Bool.and_false, Bool.false_and, Bool.not_false]
+                simp only [hwf, Bool.and_false, Bool.false_and, Bool.not_false] <;> rfl
             · simp only [decide_eq_false hwlt, Bool.false_and, Bool.not_false]
           | _ => rfl
-      · apply List.all_eq_true.mpr
+      · have haliveU : identAlive (fun j => evs[j]?) e.loc hh e w u = true := by
+          have h1 := hnoc2.2.2
+          rw [← hl] at h1
+          unfold identAlive at h1 ⊢
+          rw [identState_congr (f := (Execution.ofList R dom dR).event) (g := fun j => evs[j]?)
+                            (fun j hj => hpre j (by omega))] at h1
+          exact h1
+        apply List.all_eq_true.mpr
         intro k hkmem
         have hku : k < u := List.mem_range.mp hkmem
-        cases hek : evs[k]? with
-        | none => simp only [consumesAt, hek, Bool.and_false, Bool.not_false]
-        | some e2 =>
-          cases e2 with
-          | drainDev l'' =>
-            by_cases hwlt : w < k
-            · by_cases hlk : l'' = l
-              · exfalso
-                exact hnod2 k hwlt hku (by rw [← hlk]; exact (hpre k (hku.trans hu)).trans hek)
-              · simp only [consumesAt, hek, decide_eq_false hlk, Bool.and_false, Bool.not_false]
-            · simp only [decide_eq_false hwlt, Bool.false_and, Bool.not_false]
-          | crash =>
-            by_cases hwlt : w < k
-            · exfalso
-              exact hnoc2.1 k hwlt hku ((hpre k (hku.trans hu)).trans hek)
-            · simp only [decide_eq_false hwlt, Bool.false_and, Bool.not_false]
-          | resetDev d'' =>
-            by_cases hwlt : w < k
-            · exfalso
-              exact hnoc2.2 k hwlt hku d'' ((hpre k (hku.trans hu)).trans hek)
-            · simp only [decide_eq_false hwlt, Bool.false_and, Bool.not_false]
-          | _ => simp only [consumesAt, hek, Bool.and_false, Bool.not_false]
+        by_cases hwk : w < k
+        · have h1 : identAlive (fun j => evs[j]?) e.loc hh e w (k + 1) = true :=
+            identAlive_antitone (by omega) (by omega) haliveU
+          simp only [decide_eq_true hwk, Bool.true_and]
+          unfold consumesEntryAt
+          rw [h1]
+          rfl
+        · simp only [decide_eq_false hwk, Bool.false_and, Bool.not_false]
+    · rw [Bool.and_eq_true]
+      refine ⟨?_, by rw [Bool.not_eq_true']; exact keepsIn_none_of (by rw [← hx, he]; rfl)⟩
+      rw [Bool.or_eq_true]
+      right
+      have hevE : evs[u]? = some (.drainDevTo hh e v) := by rw [← hx]; exact he
+      unfold drainedAt
+      rw [hevE]
+      show (e.kind.writes && decide (e.loc = l) && (List.range u).any (fun w => match evs[w]? with
+        | some (.devWrite h' e') => decide (h' = hh) && e'.same e && e'.kind.writes &&
+            decide (e'.loc = l) &&
+            ((List.range u).all fun k => !(decide (w < k) && consumesEntryAt evs hh e w k))
+        | _ => false)) = true
+      simp only [Bool.and_eq_true]
+      refine ⟨⟨hw, decide_eq_true hl'⟩, ?_⟩
+      apply List.any_eq_true.mpr
+      refine ⟨w, List.mem_range.mpr hlt, ?_⟩
+      have hw3 : evs[w]? = (Execution.ofList R dom dR).event w := (hpre w (hlt.trans hu)).symm
+      rw [hw3, hw2ev]
+      dsimp only
+      have hsame : e.same e = true := by cases e <;> simp only [Event.same, Bool.and_eq_true, decide_eq_true_eq, and_self]
+      rw [decide_eq_true (rfl : hh = hh), hsame, hw, decide_eq_true hl']
+      simp only [Bool.true_and]
+      apply List.all_eq_true.mpr
+      intro k hkmem
+      have hku : k < u := List.mem_range.mp hkmem
+      have haliveU : identAlive (fun j => evs[j]?) e.loc hh e w u = true := by
+        have h1 := hseg.2
+        unfold identAlive at h1 ⊢
+        rw [identState_congr (f := (Execution.ofList R dom dR).event) (g := fun j => evs[j]?)
+                            (fun j hj => hpre j (by omega))] at h1
+        exact h1
+      by_cases hwk : w < k
+      · have h1 : identAlive (fun j => evs[j]?) e.loc hh e w (k + 1) = true :=
+          identAlive_antitone (by omega) (by omega) haliveU
+        simp only [decide_eq_true hwk, Bool.true_and]
+        unfold consumesEntryAt
+        rw [h1]
+        rfl
+      · simp only [decide_eq_false hwk, Bool.false_and, Bool.not_false]
     · rw [Bool.and_eq_true]
       refine ⟨?_, by rw [Bool.not_eq_true']; exact keepsIn_none_of (by rw [← hx, he]; rfl)⟩
       rw [Bool.or_eq_true]
