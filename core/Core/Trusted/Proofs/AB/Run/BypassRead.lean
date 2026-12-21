@@ -254,6 +254,9 @@ theorem pending_find_reading {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run
     | crash =>
       change (([] : List (Ctx × Cap × Event)).find? (fun p => p.2.2.loc = l)) = some (c, v0, E) at hf
       cases hf
+    | resetDev d =>
+      change (([] : List (Ctx × Cap × Event)).find? (fun p => p.2.2.loc = l)) = some (c, v0, E) at hf
+      cases hf
     | _ =>
       obtain ⟨w, hh, e, he1, hctx, hwr, hloc, hval, hlt, hmax, hdrain, hcrash⟩ :=
         ih (by omega) l c v0 E hf hlE
