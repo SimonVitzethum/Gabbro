@@ -37,19 +37,23 @@ structure TCtl where
   rel : Reg → Bool
   /-- What the last instruction owes while its tick or its touch has not come yet. -/
   owed : Option Pending
+  /-- The divider latch, as A's `Ctl.latch`: quotient, remainder and their label from this context's
+      last completed division or remainder. -/
+  latch : Nat × Nat × Nat := (0, 0, 0)
 /-- The handle an empty handle register holds. -/
 def noHandle : Handle := ⟨0, 0, false⟩
 /-- The control after a domain switch, as A's `Ctl.cleared`: the next instruction, with every register empty. -/
 def TCtl.cleared (t : TCtl) : TCtl :=
   ⟨t.pc + 1, fun _ => 0, fun _ => noHandle, fun _ => none, fun _ => 0, fun _ => 0, fun _ => 0, [],
-    fun _ => false, t.owed⟩
+    fun _ => false, t.owed, (0, 0, 0)⟩
 /-- The control of context `c` at its entry. -/
 def TCtl.init (code : Code) (c : Ctx) : TCtl :=
   ⟨code.entry c, fun _ => 0, fun _ => noHandle, fun _ => none, fun _ => 0, fun _ => 0, fun _ => 0, [],
-    fun _ => false, none⟩
+    fun _ => false, none, (0, 0, 0)⟩
 /-- As A's `Ctl.freeInit`: the entry control at the top label, values zero. -/
 def TCtl.freeInit (code : Code) (c : Ctx) : TCtl :=
-  { TCtl.init code c with lab := fun _ => 1 <<< 64, capLab := fun _ => 1 <<< 64 }
+  { TCtl.init code c with lab := fun _ => 1 <<< 64, capLab := fun _ => 1 <<< 64,
+    latch := (0, 0, 1 <<< 64) }
 /-- The entry control of context `c` a loader may hand over at a start on B, mirroring A's
     `AdmissibleCtl`: entry address, any word values in number registers and any handle bases
     below `2 ^ 64` at the top label (handle generations are unbounded, as on A), canonical
@@ -57,7 +61,7 @@ def TCtl.freeInit (code : Code) (c : Ctx) : TCtl :=
 def AdmissibleTCtlOne (code : Code) (c : Ctx) (t : TCtl) : Prop :=
   t.pc = code.entry c ∧ (∀ r, t.lab r = 1 <<< 64 ∧ t.capLab r = 1 <<< 64 ∧
     t.msgLab r = 0 ∧ t.rel r = false ∧ t.msg r = none ∧ t.reg r < 2 ^ 64 ∧
-    ((t.cap r).base < 2 ^ 64)) ∧ t.ctl = [] ∧ t.owed = none
+    ((t.cap r).base < 2 ^ 64)) ∧ t.ctl = [] ∧ t.owed = none ∧ t.latch.2.2 = 1 <<< 64
 /-- The controls a loader may hand over at a start on B: every context's entry control
     admissible (`AdmissibleTCtlOne`). -/
 def AdmissibleTCtl (code : Code) (ctl : Ctx → TCtl) : Prop :=
@@ -116,6 +120,11 @@ def TCtl.put (t : TCtl) (r : Reg) (v lb : Nat) : TCtl :=
 /-- Put the result `v` of a release function into a number register. -/
 def TCtl.putRel (t : TCtl) (r : Reg) (v lb : Nat) : TCtl :=
   { t.put r v lb with rel := fun q => if q = r then true else t.rel q }
+/-- The divider latch after an arithmetic instruction, as A's `Ctl.latchAfter`. -/
+def TCtl.latchAfter (t : TCtl) (o : ArithOp) (a b : Reg) : Nat × Nat × Nat :=
+  if o = .div ∨ o = .mod then
+    (t.reg a / t.reg b, t.reg a % t.reg b, joinLabel (joinLabel (t.lab a) (t.lab b)) t.ctlLab)
+  else t.latch
 /-- The label of the open control: every branch not yet joined. -/
 def TCtl.ctlLab (t : TCtl) : Nat := t.ctl.foldl (fun a e => a ||| e.1) 0
 /-- The control after a branch on `r` to `k`: the branch's label opens on the control. -/

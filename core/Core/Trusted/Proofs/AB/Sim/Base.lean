@@ -36,10 +36,11 @@ structure CtlRel (evs : List Ev) (c : Ctx) (τ : Nat) (l : Ctl) (t : TCtl) : Pro
   cap : ∀ k, toHandle (l.cap k) = t.cap k
   msg : ∀ m, MsgRel evs c τ (l.msg m) (t.msg m)
   rel : l.rel = t.rel
+  latch : l.latch = t.latch
 
 theorem CtlRel.mono {evs : List Ev} {c : Ctx} {τ τ' : Nat} {l : Ctl} {t : TCtl} (h : CtlRel evs c τ l t)
     (hle : τ ≤ τ') (hnc : ∀ k, τ ≤ k → k < τ' → evs[k]? ≠ some .crash) : CtlRel evs c τ' l t := by
-  refine ⟨h.pc, h.reg, h.lab, h.capLab, h.msgLab, h.ctl, h.cap, fun m => ?_, h.rel⟩
+  refine ⟨h.pc, h.reg, h.lab, h.capLab, h.msgLab, h.ctl, h.cap, fun m => ?_, h.rel, h.latch⟩
   rcases h.msg m with hn | ⟨msg, j, h1, h2, h3, h4, h5⟩
   · exact Or.inl hn
   · refine Or.inr ⟨msg, j, h1, h2, by omega, h4, fun k hk1 hk2 => ?_⟩
@@ -49,12 +50,13 @@ theorem CtlRel.mono {evs : List Ev} {c : Ctx} {τ τ' : Nat} {l : Ctl} {t : TCtl
 
 theorem CtlRel.owed_irrel {evs : List Ev} {c : Ctx} {τ : Nat} {l : Ctl} {t : TCtl} (h : CtlRel evs c τ l t)
     (o : Option Pending) : CtlRel evs c τ l { t with owed := o } :=
-  ⟨h.pc, h.reg, h.lab, h.capLab, h.msgLab, h.ctl, h.cap, h.msg, h.rel⟩
+  ⟨h.pc, h.reg, h.lab, h.capLab, h.msgLab, h.ctl, h.cap, h.msg, h.rel, h.latch⟩
 
 /-- B's control may carry any labels when it agrees with A's in everything else. -/
 theorem CtlRel.relabel {evs : List Ev} {c : Ctx} {τ : Nat} {l : Ctl} {t : TCtl} (h : CtlRel evs c τ l t)
     {t' : TCtl} (hpc : t'.pc = t.pc) (hreg : t'.reg = t.reg) (hcap : t'.cap = t.cap) (hmsg : t'.msg = t.msg)
-    (hrl : t'.rel = t.rel) (hcl : t'.capLab = t.capLab) (hml : t'.msgLab = t.msgLab) (hctl : t'.ctl = t.ctl) :
+    (hrl : t'.rel = t.rel) (hcl : t'.capLab = t.capLab) (hml : t'.msgLab = t.msgLab) (hctl : t'.ctl = t.ctl)
+    (hla : t'.latch = t.latch) :
     CtlRel evs c τ l { t' with lab := l.lab } :=
   ⟨h.pc.trans hpc.symm, h.reg.trans hreg.symm, rfl, h.capLab.trans hcl.symm, h.msgLab.trans hml.symm,
     h.ctl.trans hctl.symm,
@@ -63,16 +65,16 @@ theorem CtlRel.relabel {evs : List Ev} {c : Ctx} {τ : Nat} {l : Ctl} {t : TCtl}
       show MsgRel evs c τ (l.msg m) (t'.msg m)
       rw [hmsg]
       exact h.msg m,
-    h.rel.trans hrl.symm⟩
+    h.rel.trans hrl.symm, h.latch.trans hla.symm⟩
 
 /-- A control agreeing with A's keeps agreeing with A's labels set. -/
 theorem CtlRel.lab' {evs : List Ev} {c : Ctx} {τ : Nat} {l : Ctl} {t : TCtl} (h : CtlRel evs c τ l t) :
     CtlRel evs c τ l { t with lab := l.lab } :=
-  h.relabel rfl rfl rfl rfl rfl rfl rfl rfl
+  h.relabel rfl rfl rfl rfl rfl rfl rfl rfl rfl
 
 theorem CtlRel.next {evs : List Ev} {c : Ctx} {τ : Nat} {l : Ctl} {t : TCtl} (h : CtlRel evs c τ l t) :
     CtlRel evs c τ l.next t.next :=
-  ⟨by show l.pc + 1 = t.pc + 1; rw [h.pc], h.reg, h.lab, h.capLab, h.msgLab, h.ctl, h.cap, h.msg, h.rel⟩
+  ⟨by show l.pc + 1 = t.pc + 1; rw [h.pc], h.reg, h.lab, h.capLab, h.msgLab, h.ctl, h.cap, h.msg, h.rel, h.latch⟩
 
 /-- Agreement is kept by protecting a handle register: both controls copy the
     protected handle to its read-only copy. -/
@@ -84,7 +86,7 @@ theorem CtlRel.protectNext {evs : List Ev} {c : Ctx} {τ : Nat} {l : Ctl} {t : T
     cases a <;> cases b <;> simp only [toHandle, Handle.mk.injEq, Cap.mk.injEq] at hab ⊢
     exact ⟨hab.1, hab.2.1, hab.2.2⟩
   refine ⟨by show l.pc + 1 = t.pc + 1; rw [h.pc], h.reg, h.lab, h.capLab, h.msgLab, h.ctl, ?_,
-    h.msg, h.rel⟩
+    h.msg, h.rel, h.latch⟩
   intro r
   show toHandle ((l.protectNext k).cap r) = (t.protectNext k).cap r
   simp only [Ctl.protectNext, TCtl.protectNext]
@@ -109,11 +111,11 @@ theorem CtlRel.protectNext {evs : List Ev} {c : Ctx} {τ : Nat} {l : Ctl} {t : T
 
 theorem CtlRel.cleared {evs : List Ev} {c : Ctx} {τ : Nat} {l : Ctl} {t : TCtl} (h : CtlRel evs c τ l t) :
     CtlRel evs c τ l.cleared t.cleared :=
-  ⟨by show l.pc + 1 = t.pc + 1; rw [h.pc], rfl, rfl, rfl, rfl, rfl, fun _ => rfl, fun _ => Or.inl ⟨rfl, rfl⟩, rfl⟩
+  ⟨by show l.pc + 1 = t.pc + 1; rw [h.pc], rfl, rfl, rfl, rfl, rfl, fun _ => rfl, fun _ => Or.inl ⟨rfl, rfl⟩, rfl, rfl⟩
 
 theorem CtlRel.set {evs : List Ev} {c : Ctx} {τ : Nat} {l : Ctl} {t : TCtl} (h : CtlRel evs c τ l t)
     (r : Reg) (v lb : Nat) : CtlRel evs c τ (l.set r v lb) (t.put r v lb) := by
-  refine ⟨h.pc, ?_, ?_, h.capLab, h.msgLab, h.ctl, h.cap, h.msg, ?_⟩
+  refine ⟨h.pc, ?_, ?_, h.capLab, h.msgLab, h.ctl, h.cap, h.msg, ?_, h.latch⟩
   · funext q
     show (if q = r then v % 2 ^ 64 else l.reg q) = (if q = r then v % 2 ^ 64 else t.reg q)
     rw [h.reg]
@@ -127,19 +129,19 @@ theorem CtlRel.set {evs : List Ev} {c : Ctx} {τ : Nat} {l : Ctl} {t : TCtl} (h 
 theorem CtlRel.setRel {evs : List Ev} {c : Ctx} {τ : Nat} {l : Ctl} {t : TCtl} (h : CtlRel evs c τ l t)
     (r : Reg) (v lb : Nat) : CtlRel evs c τ (l.setRel r v lb) (t.putRel r v lb) := by
   have hs := h.set r v lb
-  refine ⟨hs.pc, hs.reg, hs.lab, hs.capLab, hs.msgLab, hs.ctl, hs.cap, hs.msg, ?_⟩
+  refine ⟨hs.pc, hs.reg, hs.lab, hs.capLab, hs.msgLab, hs.ctl, hs.cap, hs.msg, ?_, hs.latch⟩
   funext q
   show (if q = r then true else l.rel q) = (if q = r then true else t.rel q)
   rw [h.rel]
 
 theorem CtlRel.jump {evs : List Ev} {c : Ctx} {τ : Nat} {l : Ctl} {t : TCtl} (h : CtlRel evs c τ l t)
     (k : Nat) : CtlRel evs c τ { l with pc := k } { t with pc := k } :=
-  ⟨rfl, h.reg, h.lab, h.capLab, h.msgLab, h.ctl, h.cap, h.msg, h.rel⟩
+  ⟨rfl, h.reg, h.lab, h.capLab, h.msgLab, h.ctl, h.cap, h.msg, h.rel, h.latch⟩
 
 theorem CtlRel.withCap {evs : List Ev} {c : Ctx} {τ : Nat} {l : Ctl} {t : TCtl} (h : CtlRel evs c τ l t)
     (k : Reg) (cap : Cap) :
     CtlRel evs c τ (l.withCap k cap) { t with cap := fun r => if r = k then toHandle cap else t.cap r, pc := t.pc + 1 } := by
-  refine ⟨by show l.pc + 1 = t.pc + 1; rw [h.pc], h.reg, h.lab, h.capLab, h.msgLab, h.ctl, fun r => ?_, h.msg, h.rel⟩
+  refine ⟨by show l.pc + 1 = t.pc + 1; rw [h.pc], h.reg, h.lab, h.capLab, h.msgLab, h.ctl, fun r => ?_, h.msg, h.rel, h.latch⟩
   show toHandle (if r = k then cap else l.cap r) = (if r = k then toHandle cap else t.cap r)
   split
   · rfl
@@ -148,6 +150,11 @@ theorem CtlRel.withCap {evs : List Ev} {c : Ctx} {τ : Nat} {l : Ctl} {t : TCtl}
 theorem CtlRel.ctlLab {evs : List Ev} {c : Ctx} {τ : Nat} {l : Ctl} {t : TCtl} (h : CtlRel evs c τ l t) :
     l.ctlLab = t.ctlLab := by
   simp only [Ctl.ctlLab, TCtl.ctlLab, h.ctl]
+
+theorem CtlRel.latchAfter {evs : List Ev} {c : Ctx} {τ : Nat} {l : Ctl} {t : TCtl} (h : CtlRel evs c τ l t)
+    (o : ArithOp) (a b : Reg) : l.latchAfter o a b = t.latchAfter o a b := by
+  unfold Ctl.latchAfter TCtl.latchAfter
+  by_cases ho : o = .div ∨ o = .mod <;> simp only [ho, ↓reduceIte, h.reg, h.lab, h.ctlLab, h.latch]
 
 theorem CtlRel.take {evs : List Ev} {c : Ctx} {τ : Nat} {l : Ctl} {t : TCtl} {n : Nat} (h : CtlRel evs c τ l t)
     (m q : Reg) (am : Option Msg) (bm : Option (Nat × Message)) (hm : MsgRel evs c τ am bm) :
@@ -162,7 +169,7 @@ theorem CtlRel.take {evs : List Ev} {c : Ctx} {τ : Nat} {l : Ctl} {t : TCtl} {n
           joinLabel (joinLabel (t.lab q) ((bm.map fun p => p.2.label).getD 0)) t.ctlLab
           else t.msgLab r
         pc := t.pc + 1 } := by
-  refine ⟨by show l.pc + 1 = t.pc + 1; rw [h.pc], h.reg, h.lab, h.capLab, ?_, h.ctl, h.cap, fun r => ?_, h.rel⟩
+  refine ⟨by show l.pc + 1 = t.pc + 1; rw [h.pc], h.reg, h.lab, h.capLab, ?_, h.ctl, h.cap, fun r => ?_, h.rel, h.latch⟩
   · funext r
     show (if r = m then joinLabel (joinLabel (l.lab q) (am.elim 0 Msg.label)) l.ctlLab else l.msgLab r) =
       (if r = m then joinLabel (joinLabel (t.lab q) ((bm.map fun p => p.2.label).getD 0)) t.ctlLab
@@ -184,7 +191,7 @@ theorem CtlRel.withCapLab {evs : List Ev} {c : Ctx} {τ : Nat} {l : Ctl} {t : TC
     (k : Reg) (cap : Cap) (cl : Nat) :
     CtlRel evs c τ ((l.withCap k cap).withCapLab k cl)
       { t with cap := fun r => if r = k then toHandle cap else t.cap r, capLab := fun r => if r = k then cl else t.capLab r, pc := t.pc + 1 } := by
-  refine ⟨by show l.pc + 1 = t.pc + 1; rw [h.pc], h.reg, h.lab, ?_, h.msgLab, h.ctl, fun r => ?_, h.msg, h.rel⟩
+  refine ⟨by show l.pc + 1 = t.pc + 1; rw [h.pc], h.reg, h.lab, ?_, h.msgLab, h.ctl, fun r => ?_, h.msg, h.rel, h.latch⟩
   · funext r
     show (if r = k then cl else l.capLab r) = (if r = k then cl else t.capLab r)
     by_cases hr : r = k
@@ -197,23 +204,23 @@ theorem CtlRel.withCapLab {evs : List Ev} {c : Ctx} {τ : Nat} {l : Ctl} {t : TC
 
 theorem CtlRel.atJoin {evs : List Ev} {c : Ctx} {τ : Nat} {l : Ctl} {t : TCtl} (h : CtlRel evs c τ l t)
     (code : Code) : CtlRel evs c τ (l.atJoin code) (t.atJoin code.joinAt) := by
-  refine ⟨h.pc, h.reg, h.lab, h.capLab, h.msgLab, ?_, h.cap, h.msg, h.rel⟩
+  refine ⟨h.pc, h.reg, h.lab, h.capLab, h.msgLab, ?_, h.cap, h.msg, h.rel, h.latch⟩
   simp only [Ctl.atJoin, TCtl.atJoin, h.ctl, h.pc]
 
 theorem CtlRel.branched {evs : List Ev} {c : Ctx} {τ : Nat} {l : Ctl} {t : TCtl} (h : CtlRel evs c τ l t)
     (r : Reg) (k : Nat) : CtlRel evs c τ (l.branched r k) (t.branched r k) := by
-  refine ⟨rfl, h.reg, h.lab, h.capLab, h.msgLab, ?_, h.cap, h.msg, h.rel⟩
+  refine ⟨rfl, h.reg, h.lab, h.capLab, h.msgLab, ?_, h.cap, h.msg, h.rel, h.latch⟩
   simp only [Ctl.branched, TCtl.branched, h.lab, h.ctl, h.pc]
 
 theorem toHandle_noCap : toHandle noCap = noHandle := rfl
 
 theorem ctlRel_init (evs : List Ev) (code : Code) (c : Ctx) (τ : Nat) :
     CtlRel evs c τ (Ctl.init code c) (TCtl.init code c) :=
-  ⟨rfl, rfl, rfl, rfl, rfl, rfl, fun _ => rfl, fun _ => Or.inl ⟨rfl, rfl⟩, rfl⟩
+  ⟨rfl, rfl, rfl, rfl, rfl, rfl, fun _ => rfl, fun _ => Or.inl ⟨rfl, rfl⟩, rfl, rfl⟩
 
 theorem ctlRel_freeInit (evs : List Ev) (code : Code) (c : Ctx) (τ : Nat) :
     CtlRel evs c τ (Ctl.freeInit code c) (TCtl.freeInit code c) :=
-  ⟨rfl, rfl, rfl, rfl, rfl, rfl, fun _ => rfl, fun _ => Or.inl ⟨rfl, rfl⟩, rfl⟩
+  ⟨rfl, rfl, rfl, rfl, rfl, rfl, fun _ => rfl, fun _ => Or.inl ⟨rfl, rfl⟩, rfl, rfl⟩
 
 /-- A crash restart control of A (`RestartCtlOk`: per context admissible free or canonical)
     agrees with a restart control of B (`RestartTCtlOk`) carrying the same registers and handles. -/
@@ -221,13 +228,14 @@ theorem ctlRel_restart (evs : List Ev) (code : Code) (c : Ctx) (τ : Nat) (ctl :
     (h : RestartCtlOk code ctl) :
     ∃ t', RestartTCtlOk code c t' ∧ CtlRel evs c τ (ctl c) t' := by
   rcases h c with hadm | hinit
-  · obtain ⟨hpc, hreg, hctl⟩ := hadm
+  · obtain ⟨hpc, hreg, hctl, hlatch⟩ := hadm
     refine ⟨⟨code.entry c, (ctl c).reg, fun k => toHandle ((ctl c).cap k), fun _ => none,
-      fun _ => 1 <<< 64, fun _ => 1 <<< 64, fun _ => 0, [], fun _ => false, none⟩, Or.inl ?_, ?_⟩
-    · exact ⟨rfl, fun r => ⟨rfl, rfl, rfl, rfl, rfl, (hreg r).2.2.2.2.2.2.1, (hreg r).2.2.2.2.2.2.2⟩, rfl, rfl⟩
+      fun _ => 1 <<< 64, fun _ => 1 <<< 64, fun _ => 0, [], fun _ => false, none, (ctl c).latch⟩, Or.inl ?_, ?_⟩
+    · exact ⟨rfl, fun r => ⟨rfl, rfl, rfl, rfl, rfl, (hreg r).2.2.2.2.2.2.1, (hreg r).2.2.2.2.2.2.2⟩, rfl, rfl,
+        hlatch⟩
     · exact ⟨hpc, rfl, funext fun r => (hreg r).1, funext fun r => (hreg r).2.1,
         funext fun r => (hreg r).2.2.1, hctl, fun _ => rfl,
-        fun m => Or.inl ⟨(hreg m).2.2.2.2.1, rfl⟩, funext fun r => (hreg r).2.2.2.1⟩
+        fun m => Or.inl ⟨(hreg m).2.2.2.2.1, rfl⟩, funext fun r => (hreg r).2.2.2.1, rfl⟩
   · refine ⟨TCtl.init code c, Or.inr rfl, ?_⟩
     rw [hinit]
     exact ctlRel_init evs code c τ

@@ -36,7 +36,7 @@ def Ctl.init (code : Code) (c : Ctx) : Ctl :=
     which is `0` before any branch) loses the top label; one it reads first carries it into every
     step, branch and store that uses it, so boot-code contents never pass as public data. -/
 def Ctl.freeInit (code : Code) (c : Ctx) : Ctl :=
-  { Ctl.init code c with lab := fun _ => 1 <<< 64, capLab := fun _ => 1 <<< 64 }
+  { Ctl.init code c with lab := fun _ => 1 <<< 64, capLab := fun _ => 1 <<< 64, latch := (0, 0, 1 <<< 64) }
 
 /-- The controls a loader may hand over at a start: every context at its entry, number registers any word
     `< 2 ^ 64`, handle registers any handle with location `< 2 ^ 64` (generations unbounded), all at the
@@ -48,7 +48,7 @@ def Ctl.freeInit (code : Code) (c : Ctx) : Ctl :=
 def AdmissibleCtlOne (code : Code) (c : Ctx) (l : Ctl) : Prop :=
   l.pc = code.entry c ∧ (∀ r, l.lab r = 1 <<< 64 ∧ l.capLab r = 1 <<< 64 ∧
     l.msgLab r = 0 ∧ l.rel r = false ∧ l.msg r = none ∧ l.taken r = 0 ∧
-    l.reg r < 2 ^ 64 ∧ (l.cap r).loc < 2 ^ 64) ∧ l.ctl = []
+    l.reg r < 2 ^ 64 ∧ (l.cap r).loc < 2 ^ 64) ∧ l.ctl = [] ∧ l.latch.2.2 = 1 <<< 64
 
 /-- The controls a loader may hand over at a start: every context admissible (`AdmissibleCtlOne`). -/
 def AdmissibleCtl (code : Code) (ctl : Ctx → Ctl) : Prop :=
@@ -81,6 +81,12 @@ def Ctl.set (l : Ctl) (r : Reg) (v lb : Nat) : Ctl :=
 
 /-- Set a register to the result `v` of a release function, of label `lb`. -/
 def Ctl.setRel (l : Ctl) (r : Reg) (v lb : Nat) : Ctl := { l.set r v lb with rel := upd l.rel r true }
+/-- The divider latch after an arithmetic instruction: a division or remainder latches its quotient,
+    remainder and result label; every other operation keeps it. -/
+def Ctl.latchAfter (l : Ctl) (o : ArithOp) (a b : Reg) : Nat × Nat × Nat :=
+  if o = .div ∨ o = .mod then
+    (l.reg a / l.reg b, l.reg a % l.reg b, joinLabel (joinLabel (l.lab a) (l.lab b)) l.ctlLab)
+  else l.latch
 
 /-- The label of the open control: every branch not yet joined. -/
 def Ctl.ctlLab (l : Ctl) : Nat := l.ctl.foldl (fun a e => a ||| e.1) 0
@@ -171,8 +177,9 @@ performs (`none`: no step) and the control after it.
 inductive Exec (hw : Hw) (s : State) (c : Ctx) (l : Ctl) (d : Nat) (tl : List (Ctx × Nat)) : Instr → Option Step → Ctl →
   Prop where
   | const (r : Reg) (n : Nat) : Exec hw s c l d tl (.const r n) none (l.set r n l.ctlLab).next
-  | arith (o : ArithOp) (r : Reg) (a : Reg) (b : Reg) : Exec hw s c l d tl (.arith o r a b) none (l.set r (o.eval (l.reg
-    a) (l.reg b)) (joinLabel (joinLabel (l.lab a) (l.lab b)) l.ctlLab)).next
+  | arith (o : ArithOp) (r : Reg) (a : Reg) (b : Reg) : Exec hw s c l d tl (.arith o r a b) none
+      { (l.set r (o.eval (l.reg a) (l.reg b))
+        (joinLabel (joinLabel (l.lab a) (l.lab b)) l.ctlLab)).next with latch := l.latchAfter o a b }
   | jump (t : Nat) : Exec hw s c l d tl (.jump t) none { l with pc := t }
   | branchTaken (r : Reg) (t : Nat) : l.reg r ≠ 0 → Exec hw s c l d tl (.branch r t) none (l.branched r t)
   | branchNext (r : Reg) (t : Nat) : l.reg r = 0 → Exec hw s c l d tl (.branch r t) none (l.branched r (l.pc + 1))
