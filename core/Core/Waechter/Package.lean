@@ -157,8 +157,9 @@ public meta def trustedPureModules : List Name := trustedBaseModules ++ trustedH
     gate, the NoLeak ordering clause and the allocFresh clauses on B), then to the measured
     value for the R13S findings (the S image-closure conjunct with its NonVacuous refuters), then to the
     measured value for the R13 findings (the bounded component and row-3/row-4 pins, the accepted
-    clock-read occurrences and the strengthened NonVacuous witnesses). -/
-public meta def trustedBaseLimit : Nat := 14444
+    clock-read occurrences and the strengthened NonVacuous witnesses), then to the measured
+    value for the R12FIX findings (the glitchPc, hwFlip and fork steps and their views). -/
+public meta def trustedBaseLimit : Nat := 14631
 
 /-- The size limit of tier 3 (the hardware rows), in the same weighted lines as `trustedBaseLimit` and
     under the same width rule. The limit only falls; it rises only to the measured value under the
@@ -169,8 +170,9 @@ public meta def trustedBaseLimit : Nat := 14444
     control-flow traces on S), then to the measured value for the R13S findings (the S trap,
     signal and word-wise store steps with their fields), then to the measured value for the
     R13S round-2 findings (the stale-store gate, closed successors, per-byte coverage with
-    short-count and fill answers, and the signal as an outside answer). -/
-public meta def trustedHardwareLimit : Nat := 6760
+    short-count and fill answers, and the signal as an outside answer), then to the measured
+    value for the R12FIX findings (the hwFlip, fork and glitchPc steps on S). -/
+public meta def trustedHardwareLimit : Nat := 6816
 
 /-- The module of the goal statement: every guarantee is read from its import closure. -/
 public meta def goalModule : Name := `Core.Trusted.Goal.Statement
