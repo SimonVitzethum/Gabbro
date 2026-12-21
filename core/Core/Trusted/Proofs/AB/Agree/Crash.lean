@@ -99,7 +99,7 @@ theorem value_BA {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR 
   have he := ev_of_run (dR := dR) (dom := dom) hr
   rcases h with ⟨hh, e, a, d, hu, hv⟩ | ⟨⟨c, base, size, gen, o, lb, kd, p, du, ly, shp, hu⟩ | ⟨c, hh, hu⟩, hv⟩ |
     ⟨l', w, hh, e, hu, hew, hkw, hloc, hval, hlt, hmax⟩ |
-    ⟨c, base, size, gen, o, lb, kd, p, du, ly, shp, content, l, hu, hb1, hb2, hcv⟩ | ⟨l, hu, hv0⟩ | ⟨l, hu⟩ | ⟨l', v', hu, _hv'⟩
+    ⟨c, base, size, gen, o, lb, kd, p, du, ly, shp, content, l, hu, hb1, hb2, hcv⟩ | ⟨l, hu, hv0⟩ | hfault | ⟨l', v', hu, _hv'⟩
   all_goals
     try rw [hu] at he
   all_goals
