@@ -245,6 +245,34 @@ theorem catalogue_stableHw_erfuellbar :
   exact ⟨{ h with pageWords := 512, dur := fun _ _ _ => 1, stableHw := true },
     ⟨⟨9, by decide, rfl⟩, fun _ _ _ => Nat.zero_lt_one⟩, rfl⟩
 
+/-- Row 24 (`noUndeclaredAccess`) is satisfiable with the platform premises. -/
+theorem catalogue_noUndeclaredAccess_erfuellbar :
+    ∃ h : Hw, h.PlatformOk ∧ (catalogue 24).holds h := by
+  obtain ⟨h, hh⟩ := Hw.CryptoOk_erfuellbar
+  exact ⟨{ h with pageWords := 512, dur := fun _ _ _ => 1, noUndeclaredAccess := true },
+    ⟨⟨9, by decide, rfl⟩, fun _ _ _ => Nat.zero_lt_one⟩, rfl⟩
+
+/-- Row 25 (`residentPrivate`) is satisfiable with the platform premises. -/
+theorem catalogue_residentPrivate_erfuellbar :
+    ∃ h : Hw, h.PlatformOk ∧ (catalogue 25).holds h := by
+  obtain ⟨h, hh⟩ := Hw.CryptoOk_erfuellbar
+  exact ⟨{ h with pageWords := 512, dur := fun _ _ _ => 1, residentPrivate := true },
+    ⟨⟨9, by decide, rfl⟩, fun _ _ _ => Nat.zero_lt_one⟩, rfl⟩
+
+/-- Row 26 (`noPhysicalObservation`) is satisfiable with the platform premises. -/
+theorem catalogue_noPhysicalObservation_erfuellbar :
+    ∃ h : Hw, h.PlatformOk ∧ (catalogue 26).holds h := by
+  obtain ⟨h, hh⟩ := Hw.CryptoOk_erfuellbar
+  exact ⟨{ h with pageWords := 512, dur := fun _ _ _ => 1, noPhysicalObservation := true },
+    ⟨⟨9, by decide, rfl⟩, fun _ _ _ => Nat.zero_lt_one⟩, rfl⟩
+
+/-- Row 27 (`noRestore`) is satisfiable with the platform premises. -/
+theorem catalogue_noRestore_erfuellbar :
+    ∃ h : Hw, h.PlatformOk ∧ (catalogue 27).holds h := by
+  obtain ⟨h, hh⟩ := Hw.CryptoOk_erfuellbar
+  exact ⟨{ h with pageWords := 512, dur := fun _ _ _ => 1, noRestore := true },
+    ⟨⟨9, by decide, rfl⟩, fun _ _ _ => Nat.zero_lt_one⟩, rfl⟩
+
 /-- Row 30 (`noPartialReset`) is satisfiable with the platform premises. -/
 theorem catalogue_noPartialReset_erfuellbar :
     ∃ h : Hw, h.PlatformOk ∧ (catalogue 30).holds h := by

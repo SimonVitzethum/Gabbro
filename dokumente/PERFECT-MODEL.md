@@ -575,6 +575,9 @@ definitions, each with its non-emptiness conjunct and the `_satisfiable` lemma o
 theorem gabbro_compose :                        -- programs connected by checked protocols (B34)
     ComposeNonEmpty
   ∧ ∀ E₁ E₂ w, Accepted E₁ → Accepted E₂ → Dual E₁ E₂ w → Accepted (E₁ ∥[w] E₂)
+    -- composition holds under `faults = false ∧ cpuFaults = false` for every composed program's
+    -- hardware, over A, B and S alike: a fault step may flip the word that selects which message
+    -- is sent, so linked traces need not walk the session protocol on faulting hardware
 
 theorem gabbro_deterministic :                  -- deterministic parallel blocks (B35); same answers and same allocation outcomes
     DeterministicNonEmpty
@@ -688,7 +691,9 @@ The A safety legs, the B legs (`execsBFrom` at every `AdmissibleTCtl` and every 
 the durable contents and the timing-cell state the execution starts with, read by `ReadValue`/`ReadsAt`
 at a first read, by `DurableImage` at a first crash, and by the `uarchAt` fold from `ua0`), and the
 relational, probabilistic (under the same fault gates as the canonical legs: secrecy under
-`faults = false`, the probabilistic guarantees under `cpuFaults = false` only), progress, shares,
+`faults = false`, the probabilistic guarantees under `cpuFaults = false` only; composition holds
+under `faults = false ∧ cpuFaults = false` for every composed program's hardware, over A, B and S
+alike, because a fault step may flip the word that selects which message is sent), progress, shares,
 determinism, composition, effects/flows/answers and fault legs quantify over every such start at the
 text's declared domains and region on both machines; the A→B reading coupling is stated at the canonical
 start and from every free start at its corresponding start image (`execsAFrom … → execsBFrom … s.durable ua`
@@ -1153,9 +1158,9 @@ ratchet:
    fixed before more is built on it.
 9. Trusted size: tier 1 is exactly the modules under `core/Core/Trusted/` outside `Proofs/`, minus tier 3
    (the module list `trustedBaseModules` in `Core/Waechter/Package.lean`); the guard
-   counts the lines of those files in the build log and fails above `trustedBaseLimit` (14333; today
-   14333 weighted lines); tier 3
-   (`trustedHardwareModules`) is counted separately against `trustedHardwareLimit` (6 498; today 6 498). The
+   counts the lines of those files in the build log and fails above `trustedBaseLimit` (14272; today
+   14272 weighted lines); tier 3
+   (`trustedHardwareModules`) is counted separately against `trustedHardwareLimit` (6602; today 6602). The
    limits only fall; a limit rises only to the measured value when a verified finding requires trusted text
    that comment-only cuts cannot fit. For the
    closure audit theorems are leaves (`Core/Waechter/Dependencies.lean`), but their lines in a listed file
@@ -1218,8 +1223,8 @@ Trusted, in two tiers that a guard counts (§6.9); the meaning of the forms is n
 
 | Tier | What one trusts it for | Text | Size |
 |---|---|---|---|
-| 1 | every guarantee: safety, information flow, erasure, time isolation, leaks, confinement, bounds, budgets, and what a core text means | the Lean kernel; the two base machines A and B, the shared event type `Event` and the instruction set `Instr`, `Goal` (§7.1), the declaration reader `Decl` and the compositional elaboration of the forms (§8.7) — tier 1 = the modules under `core/Core/Trusted/` outside `Proofs/`, exactly the import closure of the goal minus tier 3 (the module lists `trustedBaseModules` and `trustedHardwareModules` in `core/Core/Waechter/Package.lean`); modules a later step brings into the goal wait in `core/Core/Staged/` and are trusted only once moved (the guard refuses a module under `core/Core/Trusted/` outside `Proofs/` that stands in neither or both lists, a counted module the goal does not import, and a tier-1 import of a staged module) | at most 14333 lines without proofs (guard `trustedBaseLimit`, falling to it; today 14333, with no proof in tier 1), the elaboration a named part of it |
-| 3 | that the hardware behaves as described | the HARDWARE rows (§2.4; the OS row with them is a premise of progress only, other environment rows of nothing): `Platform/Hardware`, the device rows and machine S of x86-64 (`Platform/S`); no CPU is verified, so these stay assumptions: for the device rows the assumption is the named one at each declaration — the real device behaves like the program of its declared device class, the catalogue program defining the class protocol (a kind named for a vendor part stands for its customary class; no vendor silicon behaviour is claimed) | counted separately (guard `trustedHardwareLimit`, today 6586) |
+| 1 | every guarantee: safety, information flow, erasure, time isolation, leaks, confinement, bounds, budgets, and what a core text means | the Lean kernel; the two base machines A and B, the shared event type `Event` and the instruction set `Instr`, `Goal` (§7.1), the declaration reader `Decl` and the compositional elaboration of the forms (§8.7) — tier 1 = the modules under `core/Core/Trusted/` outside `Proofs/`, exactly the import closure of the goal minus tier 3 (the module lists `trustedBaseModules` and `trustedHardwareModules` in `core/Core/Waechter/Package.lean`); modules a later step brings into the goal wait in `core/Core/Staged/` and are trusted only once moved (the guard refuses a module under `core/Core/Trusted/` outside `Proofs/` that stands in neither or both lists, a counted module the goal does not import, and a tier-1 import of a staged module) | at most 14272 lines without proofs (guard `trustedBaseLimit`, falling to it; today 14272, with no proof in tier 1), the elaboration a named part of it |
+| 3 | that the hardware behaves as described | the HARDWARE rows (§2.4; the OS row with them is a premise of progress only, other environment rows of nothing): `Platform/Hardware`, the device rows and machine S of x86-64 (`Platform/S`); no CPU is verified, so these stay assumptions: for the device rows the assumption is the named one at each declaration — the real device behaves like the program of its declared device class, the catalogue program defining the class protocol (a kind named for a vendor part stands for its customary class; no vendor silicon behaviour is claimed) | counted separately (guard `trustedHardwareLimit`, today 6602) |
 
 Not trusted in any tier: the parser of the full syntax into the forms, the checker, the decision procedures, the instruction
 machine, the compiler and every proof, since each is proved against the texts above. Until B6/C9 the bytes. The promise of §1 covers every effect the pinned semantics records (internal state
@@ -1526,7 +1531,9 @@ nothing and projects nothing.
    program and every hardware choice its rows admit, the A safety legs hold from the model's empty start
    and from every catalogue-conformant start at the text's declared domains and durable region alike,
    durable contents, entry registers and timing-cell state free — and the B, relational, probabilistic,
-   progress, shares, determinism, composition, effects/flows/answers and fault legs hold from every such
+   progress, shares, determinism, composition (under `faults = false ∧ cpuFaults = false` for every
+   composed program's hardware, over A, B and S alike: a fault step may flip the word that selects
+   which message is sent), effects/flows/answers and fault legs hold from every such
    free start on their machine as well, at every B start image (`img`/`ua0`), with every in-run crash
    restarting from a free admissible or canonical control chosen per context (the timing-cell state
    itself carries over a crash, a warm restart, on both machines); §2.1 names the remaining restrictions:

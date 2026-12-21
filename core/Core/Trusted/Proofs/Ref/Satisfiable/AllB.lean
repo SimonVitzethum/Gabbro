@@ -263,6 +263,56 @@ theorem not_cryptoHygienic_restore {dom : Ctx → Domain} {snap : Snap} :
     ¬ CryptoHygienic (State.empty dom dR) [.restore snap] :=
   fun h => (h.1 0 _ rfl : False)
 
+/-- A glitch followed by an access through a handle naming no live cell is not memory-safe: the
+    reference state does not change at the glitch, and the empty start has no cell. -/
+theorem not_memorySafe_glitchAccess {dom : Ctx → Domain} {c pc r v : Nat} {cap via : Cap}
+    {ev : Event} :
+    ¬ MemorySafe (State.empty dom dR) [.glitch c pc r v cap, .access c via ev none 0] := by
+  intro h
+  have h1 := h 1 _ rfl
+  simp only [memorySafeAt] at h1
+  exact h1.2.2.elim (fun cl hcl => by
+    have hcell' : (none : Option Cell) = some cl := hcl.1
+    cases hcell')
+
+/-- A partial reset followed by an access through a pre-reset handle is not memory-safe: the
+    reset forgets every handle of the reset context. -/
+theorem not_memorySafe_resetAccess {dom : Ctx → Domain} {via : Cap} {ev : Event} :
+    ¬ MemorySafe (State.empty dom dR) [.resetDev 0, .access 0 via ev none 0] := by
+  intro h
+  have h1 := h 1 _ rfl
+  obtain ⟨hu, -⟩ := h1
+  obtain ⟨hheld, -⟩ := hu
+  change via ∈ ([] : List Cap) at hheld
+  simp only [List.not_mem_nil] at hheld
+
+/-- A queued device write drained after a warm restart is not memory-safe: the restart drops
+    every handle (`held := fun _ => []`) but keeps the queued write, so the drain's handle is
+    unusable. -/
+theorem not_memorySafe_warmDrain {dom : Ctx → Domain} {via : Cap} {ev : Event} :
+    ¬ MemorySafe (State.empty dom dR) [.devWrite 0 via ev, .crashWarm, .drainDev ev.loc] := by
+  intro h
+  have h2 := h 2 _ rfl
+  obtain ⟨_, via', _, _, _, hu, -⟩ := h2
+  obtain ⟨hheld, -⟩ := hu
+  change via' ∈ ([] : List Cap) at hheld
+  simp only [List.not_mem_nil] at hheld
+
+/-- An unzeroed fresh allocation, a read, and a send at the top label into channel `0` is not
+    downward-flow free: the send step's label is top, and top does not flow to `0`. -/
+theorem not_noDownFlow_freshSend {dom : Ctx → Domain} {via : Cap} {ev : Event} :
+    ¬ NoDownFlow (State.empty dom dR)
+      [.allocFresh 0 0 1 0 .data 0 0 (fun _ => none) false 0 (fun _ => 0),
+       .access 0 via ev none 0,
+       .send 0 ⟨0, 1 <<< 64, 0⟩ 0 false none] := by
+  intro h
+  have h2 := h 2 _ rfl
+  change (1 <<< 64) &&& 0 = 1 <<< 64 at h2
+  have hz : (1 <<< 64) &&& 0 = 0 := rfl
+  rw [hz] at h2
+  change (0 : Nat) = 2 ^ 64 at h2
+  omega
+
 /-- Every kind of step of A except the six steps of rows 24–27, each of which breaks a
     guarantee of A by design, is taken in a list of steps that keeps every guarantee of A: the
     guarantees, as predicates on step lists, are consistent with each other and leave room for
