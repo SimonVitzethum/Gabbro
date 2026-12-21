@@ -145,6 +145,7 @@ public import Core.Trusted.Proofs.AB.Run.Point
 public import Core.Trusted.Proofs.AB.Run.PointA
 public import Core.Trusted.Proofs.AB.Run.PointB
 public import Core.Trusted.Proofs.AB.Run.Sim
+public import Core.Trusted.Proofs.AB.Run.DomainDet
 public import Core.Trusted.Proofs.AB.Run.Steps
 public import Core.Trusted.Proofs.AB.Run.SpecPatched
 public import Core.Trusted.Proofs.AB.Run.SpecRun

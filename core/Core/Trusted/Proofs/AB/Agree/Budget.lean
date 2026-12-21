@@ -2,6 +2,7 @@ module
 
 public import Core.Trusted.Proofs.AB.Agree.Lock
 public import Core.Trusted.Proofs.AB.Run.Steps
+public import Core.Trusted.Proofs.AB.Run.DomainDet
 import Mathlib.Algebra.BigOperators.Group.List.Basic
 
 /-
@@ -23,40 +24,14 @@ variable {dR : Option (Nat × Nat)}
 /-- The domain a context starts in, as B sees it at an event, is unique when every context is spawned once
     per start. -/
 theorem startDomainAt_unique {x : Execution} {dev : Ctx → Bool} (hso : SpawnsConfined x dev) {c : Ctx} {i d d' : Nat}
-    (h1 : x.StartDomainAt c i d) (h2 : x.StartDomainAt c i d') : d = d' := by
-  rcases h1 with ⟨s, c0, hs, hsi, hl⟩ | ⟨hn, h0⟩
-  · rcases h2 with ⟨s', c0', hs', hs'i, hl'⟩ | ⟨hn', _⟩
-    · by_cases hss : s = s'
-      · subst hss
-        rw [hs] at hs'
-        cases hs'
-        rfl
-      · rcases hso.2.1 s s' c0 c0' c d d' hs hs' hss with ⟨k, _, h1, h2⟩ | ⟨k, _, h1, h2⟩
-        · exact (hl s' c0' d' hs' (Hb.trans h1 h2) hs'i).elim
-        · exact (hl' s c0 d hs (Hb.trans h1 h2) hsi).elim
-    · exact (hn' s c0 d hs hsi).elim
-  · rcases h2 with ⟨s', c0', hs', hs'i, _⟩ | ⟨_, h0'⟩
-    · exact (hn s' c0' d' hs' hs'i).elim
-    · rw [← h0, h0']
+    (h1 : x.StartDomainAt c i d) (h2 : x.StartDomainAt c i d') : d = d' :=
+  startDomainAt_unique_of_spawnCrash hso.2.1 h1 h2
 
 /-- The domain of a context at an event, as B reads it, is unique when every context is spawned once per
     start. -/
 theorem domainAt_unique {x : Execution} (wf : x.WellFormed) {dev : Ctx → Bool} (hso : SpawnsConfined x dev) {c : Ctx} {i d d' : Nat}
-    (h1 : x.DomainAt c i d) (h2 : x.DomainAt c i d') : d = d' := by
-  rcases h1 with ⟨s, _shp, hsi, hs, hnc, hlast⟩ | ⟨hall, hst⟩
-  · rcases h2 with ⟨s', _shp', hs'i, hs', hnc', hlast'⟩ | ⟨hall', _⟩
-    · by_cases hss : s = s'
-      · subst hss
-        rw [hs] at hs'
-        cases hs'
-        rfl
-      · rcases wf.poTotal s s' _ _ hss hs hs' rfl rfl rfl with h | h
-        · exact (hlast s' d' _shp' h hs'i hs').elim
-        · exact (hlast' s d _shp h hsi hs).elim
-    · exact (hnc (hall' s d _shp hsi hs)).elim
-  · rcases h2 with ⟨s', _shp', hs'i, hs', hnc', _⟩ | ⟨_, hst'⟩
-    · exact (hnc' (hall s' d' _shp' hs'i hs')).elim
-    · exact startDomainAt_unique hso hst hst'
+    (h1 : x.DomainAt c i d) (h2 : x.DomainAt c i d') : d = d' :=
+  domainAt_unique_of_spawnCrash wf hso.2.1 h1 h2
 
 /-- The architectural time a tick at `k` charges the domain `d`, with ticks charged by `f`. -/
 def chargeOf (x : Execution) (f : Nat → Nat) (d k : Nat) : Nat :=
