@@ -313,6 +313,124 @@ theorem not_noDownFlow_freshSend {dom : Ctx → Domain} {via : Cap} {ev : Event}
   change (0 : Nat) = 2 ^ 64 at h2
   omega
 
+/-- The empty run keeps every guarantee (vacuous prefix of the order-bound refuters). -/
+theorem memorySafe_nil {dom : Ctx → Domain} {dur : Option (Nat × Nat)} :
+    MemorySafe (State.empty dom dur) [] := by
+  intro k st hk
+  cases k <;> cases hk
+
+/-- Order-bound form of `not_memorySafe_glitchAccess`: the run split at the glitch, the prefix
+    (empty) still memory-safe, the whole run not. -/
+theorem glitchAccess_refuter {dom : Ctx → Domain} {c pc r v : Nat} {cap via : Cap}
+    {ev : Event} :
+    ∃ pre post : Run,
+      [.glitch c pc r v cap, .access c via ev none 0] = pre ++ [.glitch c pc r v cap] ++ post ∧
+      MemorySafe (State.empty dom dR) pre ∧
+      ¬ MemorySafe (State.empty dom dR) (pre ++ [.glitch c pc r v cap] ++ post) :=
+  ⟨[], [.access c via ev none 0], rfl, memorySafe_nil, not_memorySafe_glitchAccess⟩
+
+/-- Order-bound form of `not_memorySafe_resetAccess`. -/
+theorem resetAccess_refuter {dom : Ctx → Domain} {via : Cap} {ev : Event} :
+    ∃ pre post : Run,
+      [.resetDev 0, .access 0 via ev none 0] = pre ++ [.resetDev 0] ++ post ∧
+      MemorySafe (State.empty dom dR) pre ∧
+      ¬ MemorySafe (State.empty dom dR) (pre ++ [.resetDev 0] ++ post) :=
+  ⟨[], [.access 0 via ev none 0], rfl, memorySafe_nil, not_memorySafe_resetAccess⟩
+
+/-- Order-bound form of `not_noDownFlow_freshSend` (split at the fresh allocation). -/
+theorem freshSend_refuter {dom : Ctx → Domain} {via : Cap} {ev : Event} :
+    ∃ pre post : Run,
+      [.allocFresh 0 0 1 0 .data 0 0 (fun _ => none) false 0 (fun _ => 0),
+       .access 0 via ev none 0,
+       .send 0 ⟨0, 1 <<< 64, 0⟩ 0 false none] =
+        pre ++ [.allocFresh 0 0 1 0 .data 0 0 (fun _ => none) false 0 (fun _ => 0)] ++ post ∧
+      NoDownFlow (State.empty dom dR) pre ∧
+      ¬ NoDownFlow (State.empty dom dR)
+        (pre ++ [.allocFresh 0 0 1 0 .data 0 0 (fun _ => none) false 0 (fun _ => 0)] ++ post) := by
+  refine ⟨[], [.access 0 via ev none 0, .send 0 ⟨0, 1 <<< 64, 0⟩ 0 false none], rfl, ?_,
+    not_noDownFlow_freshSend⟩
+  intro k st hk
+  cases k <;> cases hk
+
+/-- The cell the warm prefix's allocation creates at `0`. -/
+def warmCell (dom : Ctx → Domain) : Cell where
+  size := 1
+  owner := dom 0
+  gen := 0
+  label := 0
+  kind := .data
+  purpose := 0
+  state := .live
+  layout := fun _ => some (0, 1)
+  exec := false
+
+/-- The warm prefix is memory-safe: an allocation of one word at `0`, then a device write of
+    that word through the allocated handle. -/
+theorem memorySafe_allocDevWrite {dom : Ctx → Domain} :
+    MemorySafe (State.empty dom none)
+      [.alloc 0 0 1 0 .data 0 0 (fun _ => some (0, 1)) false 0,
+       .devWrite 0 ⟨0, 0, true⟩
+         { ctx := 0, kind := .write, loc := 0, order := .rlx, value := 1, rf := none, width := 1,
+           ty := 0 }] := by
+  intro k st hk
+  have hk2 : k < 2 := (List.getElem?_eq_some_iff.mp hk).1
+  interval_cases k
+  · simp only [List.getElem?_cons_zero, Option.some.injEq] at hk
+    subst hk
+    refine ⟨?_, ?_, ?_, by omega, by omega, ?_, ?_⟩
+    · intro b cell hb
+      cases hb
+    · intro cell hcell
+      cases hcell
+    · intro hcon
+      cases hcon
+    · intro off ty w hoff hlay
+      simp only [Option.some.injEq, Prod.mk.injEq] at hlay
+      obtain ⟨rfl, rfl⟩ := hlay
+      omega
+    · intro b n hd
+      cases hd
+  · simp only [List.getElem?_cons_succ, List.getElem?_cons_zero, Option.some.injEq] at hk
+    subst hk
+    refine ⟨rfl, ⟨?_, ⟨warmCell dom, rfl, rfl,
+      rfl⟩⟩, by change (0 : Nat) < 2 ^ 64; omega,
+      ⟨warmCell dom, rfl, Nat.le_refl _,
+        Nat.zero_lt_one, rfl, rfl, rfl, Nat.le_refl _⟩⟩
+    exact List.mem_cons_self
+
+/-- The full warm run (allocation, queued device write, warm restart, drain) is not
+    memory-safe at the drain. -/
+theorem not_memorySafe_warmDrain2 {dom : Ctx → Domain} :
+    ¬ MemorySafe (State.empty dom none)
+      [.alloc 0 0 1 0 .data 0 0 (fun _ => some (0, 1)) false 0,
+       .devWrite 0 ⟨0, 0, true⟩
+         { ctx := 0, kind := .write, loc := 0, order := .rlx, value := 1, rf := none, width := 1,
+           ty := 0 },
+       .crashWarm, .drainDev 0] := by
+  intro h
+  have h3 := h 3 _ rfl
+  obtain ⟨_, via', _, _, _, hu, -⟩ := h3
+  obtain ⟨hheld, -⟩ := hu
+  change via' ∈ ([] : List Cap) at hheld
+  simp only [List.not_mem_nil] at hheld
+
+/-- Order-bound warm refuter: split at the warm restart, the allocation-plus-queued-write
+    prefix still memory-safe, the whole run not (at the drain after it). -/
+theorem warmDrain_refuter {dom : Ctx → Domain} :
+    ∃ pre post : Run,
+      [.alloc 0 0 1 0 .data 0 0 (fun _ => some (0, 1)) false 0,
+       .devWrite 0 ⟨0, 0, true⟩
+         { ctx := 0, kind := .write, loc := 0, order := .rlx, value := 1, rf := none, width := 1,
+           ty := 0 },
+       .crashWarm, .drainDev 0] = pre ++ [.crashWarm] ++ post ∧
+      MemorySafe (State.empty dom none) pre ∧
+      ¬ MemorySafe (State.empty dom none) (pre ++ [.crashWarm] ++ post) :=
+  ⟨[.alloc 0 0 1 0 .data 0 0 (fun _ => some (0, 1)) false 0,
+    .devWrite 0 ⟨0, 0, true⟩
+      { ctx := 0, kind := .write, loc := 0, order := .rlx, value := 1, rf := none, width := 1,
+        ty := 0 }],
+   [.drainDev 0], rfl, memorySafe_allocDevWrite, not_memorySafe_warmDrain2⟩
+
 /-- Every kind of step of A except the six steps of rows 24–27, each of which breaks a
     guarantee of A by design, is taken in a list of steps that keeps every guarantee of A: the
     guarantees, as predicates on step lists, are consistent with each other and leave room for
