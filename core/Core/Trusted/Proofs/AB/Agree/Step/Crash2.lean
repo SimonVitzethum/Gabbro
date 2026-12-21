@@ -265,7 +265,7 @@ theorem image_BA {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR 
             obtain ⟨p, _hp, hb', hpk, _⟩ := hmA
             exact Nat.lt_trans (stepHb_lt hb') hpk) hmA
           have hvB : (readX dom dR run).UpdateValue us E.value :=
-            Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨l', w, h, e, ev_of_run hrs, hval2,
+            Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨l', w, h, e, ev_of_run hrs, hval2,
               ⟨hev, hwr, hloc2, hlt2,
                 fun w' h' e' hw1 hw2 hev2 hww hloc => hmax2 w' h' e' hw1 hw2 hev2 hloc hww,
                 hnd2, hnc2, hnreset2⟩⟩)))))
