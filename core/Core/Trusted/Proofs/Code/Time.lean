@@ -399,8 +399,8 @@ theorem clockPrefixA {M : Gabbro.Core.Goal.CodeModel} {p : String} {h : Hw} (hro
       interval_cases k
       simp only [CEv.emit, List.getElem?_cons_zero] at hread
       cases hread
-    | @clockJump c d =>
-      refine ⟨fun d => by simpa only [CEv.emit, Step.apply] using apply_elapsed_sum u.ref (Step.clockJump c d) d (fun e => by cases e) (fun _ e => by cases e), rfl, ?_⟩
+    | @clockJump c dj =>
+      refine ⟨fun d => by simpa only [CEv.emit, Step.apply] using apply_elapsed_sum u.ref (Step.clockJump c dj) d (fun e => by cases e) (fun _ e => by cases e), rfl, ?_⟩
       intro k c₁ v hread _
       have hklen := (List.getElem?_eq_some_iff.mp hread).1
       simp only [CEv.emit, List.length_cons, List.length_nil] at hklen
