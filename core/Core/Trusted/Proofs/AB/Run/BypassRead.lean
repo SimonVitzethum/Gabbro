@@ -262,6 +262,14 @@ theorem pending_find_reading {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run
             rw [hev] at hkEv
             simp only [readStep] at hkEv
             cases hkEv
+        · intro k hk1 hk2 d hkEv
+          by_cases hkn : k < n
+          · exact hreset k hk1 hkn d hkEv
+          · have hkeq : k = n := by omega
+            subst hkeq
+            rw [hev] at hkEv
+            simp only [readStep] at hkEv
+            cases hkEv
     | crash =>
       change (([] : List (Ctx × Cap × Event)).find? (fun p => p.2.2.loc = l)) = some (c, v0, E) at hf
       cases hf
@@ -291,6 +299,14 @@ theorem pending_find_reading {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run
       · intro k hk1 hk2 hkEv
         by_cases hkn : k < n
         · exact hcrash k hk1 hkn hkEv
+        · have hkeq : k = n := by omega
+          subst hkeq
+          rw [hev] at hkEv
+          simp only [readStep] at hkEv
+          cases hkEv
+      · intro k hk1 hk2 d hkEv
+        by_cases hkn : k < n
+        · exact hreset k hk1 hkn d hkEv
         · have hkeq : k = n := by omega
           subst hkeq
           rw [hev] at hkEv
