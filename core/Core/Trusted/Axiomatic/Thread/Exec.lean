@@ -14,7 +14,8 @@ open Gabbro.Core.Ref
     receive answers, and, forced out between two instructions, its last event before the exit, answers aside, ends
     an instruction with its touch, is a transient run, a hardware register change or a crash), outside parties write
     (a confined one only through held writable handles, or a stale translation it kept, on its cell's pages; row 13,
-    else queued as `devWrite`), touch shared timing cells, preempt only without row 22, and grant/share only to
+    else queued as `devWrite`; a drain of a queued write needs a newest pending device write at its word, as in A),
+    touch shared timing cells, preempt only without row 22, and grant/share only to
     non-device parties; faults and crashes only as `hw` allows; the runtime holds; handoff is canonical. The start
     image seeds first reads and the crash image (`img`) and timing fold (`ua0`), both zero at the canonical start;
     an outside access records its cell's slot pair, else free, as in A. -/
@@ -43,9 +44,9 @@ def ExecutionOfFrom (code : Code) (hw : Hw) (outside device : Ctx → Bool) (cle
   (∀ i l, x.event i = some (.writeBack l) → hw.crashes = true ∨ hw.stableHw = false) ∧
   (∀ i c d, x.event i = some (.clockJump c d) →
     hw.wall (x.timelineBefore i ++ [(c, d)]) < hw.wall (x.timelineBefore i) + d) ∧
-
-  (∀ i d, x.event i = some (.resetDev d) → hw.noPartialReset = false) ∧
-  (∀ i l, x.event i = some (.drainDev l) → hw.dmaCoherent = false) ∧
+(∀ i d, x.event i = some (.resetDev d) → hw.noPartialReset = false) ∧
+  (∀ i l, x.event i = some (.drainDev l) → hw.dmaCoherent = false ∧
+    ∃ w h e, newestDevWriteAt x.event l w i h e) ∧
   (∀ i h e, x.event i = some (.devWrite h e) → hw.dmaCoherent = false) ∧
   (∀ c, ∃ evs, x.EventsOf c evs ∧
     (outside c = false → Thread x code hw c (t0 c) evs ∧

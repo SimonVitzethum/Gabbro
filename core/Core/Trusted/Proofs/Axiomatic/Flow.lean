@@ -15,14 +15,14 @@ theorem CryptoHygiene.wrapClauses_of_noWrap {x : Execution}
     (h2 : ∀ i, x.event i ≠ some .restore) (h3 : ∀ i, x.event i ≠ some .fork) :
     (∀ i c key dest j h' e a d, x.event i = some (.wrap c key dest) → x.event j = some (.access h' e a d) →
       i < j → e.loc = dest → e.kind ≠ .write →
-      ∃ k, x.Updates k dest ∧ i < k ∧ k < j) ∧
+      ∃ k, x.ConvergesAt k dest ∧ i < k ∧ k < j) ∧
     (∀ i c key dest j c' a b dur fa fb, x.event i = some (.wrap c key dest) →
       x.event j = some (.ctEq c' a b dur fa fb) → i < j →
       ((a.base = dest ∧ b.base ≠ dest) ∨ (b.base = dest ∧ a.base ≠ dest)) →
-      ∃ k, x.Updates k dest ∧ i < k ∧ k < j) ∧
+      ∃ k, x.ConvergesAt k dest ∧ i < k ∧ k < j) ∧
     ((∀ i c key dest j c' hh, x.event i = some (.wrap c key dest) → x.event j = some (.persist c' hh) →
       i < j → hh.base = dest →
-      ∃ k, x.Updates k dest ∧ i < k ∧ k < j) ∧ (∀ i, x.event i = some .restore → False)) ∧
+      ∃ k, x.ConvergesAt k dest ∧ i < k ∧ k < j) ∧ (∀ i, x.event i = some .restore → False)) ∧
     (∀ i, x.event i = some .fork → False) := by
   refine ⟨?_, ?_, ?_, ?_⟩
   · intro i c key dest j _ _ _ _ hi

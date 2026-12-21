@@ -26,8 +26,10 @@ def NoDownFlow (x : Execution) : Prop :=
     and writes at a live data cell outside the durable region (not code/key/nonce) through a held writable
     handle; the key leaves only by wrap; a constant-time comparison reads no key cell; key/nonce/wrap cells
     have positive size; no read/persist after a wrap (by index, as in A), nor comparison of its destination
-    against a different word, touches its destination before an update of that word (comparison against
-    itself excepted). -/
+    against a different word, touches its destination before an event that reconverges that word
+    (`ConvergesAt`, as A's `Step.writeConverges`: a writing access, a zeroing or fresh creation, an
+    erasure or a fault; a drain, partial reset or undeclared write update the word but do not
+    reconverge it, as in A) (comparison against itself excepted). -/
 def CryptoHygiene (x : Execution) : Prop :=
   (∀ i h e a d, x.event i = some (.access h e a d) →
     ∀ n size owner label purpose, x.Created n h.base size h.gen owner label .key purpose → False) ∧
@@ -57,14 +59,14 @@ def CryptoHygiene (x : Execution) : Prop :=
     (∀ n size owner label purpose, x.Created n b.base size b.gen owner label .key purpose → False)) ∧
   (∀ i c key dest j h e a d, x.event i = some (.wrap c key dest) → x.event j = some (.access h e a d) →
     i < j → e.loc = dest → e.kind ≠ .write →
-    ∃ k, x.Updates k dest ∧ i < k ∧ k < j) ∧
+    ∃ k, x.ConvergesAt k dest ∧ i < k ∧ k < j) ∧
   (∀ i c key dest j c' a b dur fa fb, x.event i = some (.wrap c key dest) →
     x.event j = some (.ctEq c' a b dur fa fb) → i < j →
     ((a.base = dest ∧ b.base ≠ dest) ∨ (b.base = dest ∧ a.base ≠ dest)) →
-    ∃ k, x.Updates k dest ∧ i < k ∧ k < j) ∧
+    ∃ k, x.ConvergesAt k dest ∧ i < k ∧ k < j) ∧
   ((∀ i c key dest j c' h, x.event i = some (.wrap c key dest) → x.event j = some (.persist c' h) →
     i < j → h.base = dest →
-    ∃ k, x.Updates k dest ∧ i < k ∧ k < j) ∧
+    ∃ k, x.ConvergesAt k dest ∧ i < k ∧ k < j) ∧
     /- A restore (row 27) is a replay on A and S: it sets the reference state, the control of
       every context and the microarchitectural state back to the snapshot, so the program
       executes the snapshotted steps again, visibly in the run; and it rewinds the key and

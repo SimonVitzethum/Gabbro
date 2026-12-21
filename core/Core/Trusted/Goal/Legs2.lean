@@ -105,6 +105,10 @@ def CodeModel.execsBFrom (M : CodeModel) (p : String) (h : Hw) (t0 : Ctx → TCt
     ∀ i c base size gen owner label kind purpose dur ly shp, x.event i = some (.alloc c base size gen owner label kind
       purpose dur ly shp) →
       (M.decl p).outside c = true → label = (M.decl p).clearance c ∧ owner = M.initDom p c ∧
+    (∀ i c base size gen owner label kind purpose dur ly shp content,
+      x.event i = some (.allocFresh c base size gen owner label kind
+      purpose dur ly shp content) →
+      (M.decl p).outside c = true → label = (M.decl p).clearance c ∧ owner = M.initDom p c ∧ h.zeroesFresh = false) ∧
     (∀ i c d h a shp, x.event i = some (.grant c d h a shp) → (M.decl p).outside c = true →
       shp = (M.decl p).clearance c) ∧
     ∀ i c d h shp, x.event i = some (.share c d h shp) → (M.decl p).outside c = true →
