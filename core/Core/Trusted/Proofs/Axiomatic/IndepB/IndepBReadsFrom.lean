@@ -365,39 +365,6 @@ theorem xRf_viol : ¬ ReadsFromReal xRf := by
     cases hev
 
 
-/-- The reads-from run is faithful: its read names the allocation coherently. -/
-theorem xRf_faithful : FaithfulB xRf := by
-  refine ⟨fun j h e a d hj hk hr => ?_, fun j h e a d w hj hw => ?_⟩
-  · rcases xRf_cases j _ hj with ⟨rfl, heq⟩ | ⟨rfl, heq⟩
-    · cases heq
-    · cases heq
-      cases hr
-  · rcases xRf_cases j _ hj with ⟨rfl, heq⟩ | ⟨rfl, heq⟩
-    · cases heq
-    · cases heq
-      cases hw
-      refine ⟨fun k hk _ _ => ?_, fun u hu hb1 hb2 => ?_⟩
-      · rcases hk with hk | hk <;>
-          (rcases xRf_cases k _ hk with ⟨rfl, heq2⟩ | ⟨rfl, heq2⟩ <;> cases heq2)
-      · rcases hu with ⟨h', e', a', d', hev, hkw, -⟩ | huZ | huF | huR | ⟨v, huFa⟩
-        · rcases xRf_cases u _ hev with ⟨rfl, heq2⟩ | ⟨rfl, heq2⟩
-          · cases heq2
-          · cases heq2
-            simp only [eRf, AccessKind.writes, ↓reduceCtorEq] at hkw
-        · rcases huZ with ⟨c, base, size, gen, owner, label, kind, purpose, d, ly, shp, hev, -⟩ |
-            ⟨c, h', hev, -⟩
-          · rcases xRf_cases u _ hev with ⟨rfl, heq2⟩ | ⟨rfl, heq2⟩
-            · cases heq2
-              have hlt := xRf_hb 0 0 hb1
-              omega
-            · cases heq2
-          · rcases xRf_cases u _ hev with ⟨rfl, heq2⟩ | ⟨rfl, heq2⟩ <;> cases heq2
-        · obtain ⟨_, _, _, _, _, _, _, _, _, _, _, _, hev, -⟩ := huF
-          rcases xRf_cases u _ hev with ⟨rfl, heq2⟩ | ⟨rfl, heq2⟩ <;> cases heq2
-        · obtain ⟨_, _, _, _, _, _, _, _, _, _, hev, -⟩ := huR
-          rcases xRf_cases u _ hev with ⟨rfl, heq2⟩ | ⟨rfl, heq2⟩ <;> cases heq2
-        · rcases xRf_cases u _ huFa with ⟨rfl, heq2⟩ | ⟨rfl, heq2⟩ <;> cases heq2
-
 /-- Real reads-from is independent: the reads-from run satisfies every other guarantee. -/
 theorem readsFrom_independent_core :
     (∀ j, j < guaranteeCount → j ≠ 18 → (GuaranteeList xRf (some 0) (fun _ => some 0) (fun _ => true) (fun _ => false) true)[j]!) ∧
