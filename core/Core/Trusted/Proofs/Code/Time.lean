@@ -301,8 +301,8 @@ theorem clockPrefixA {M : Gabbro.Core.Goal.CodeModel} {p : String} {h : Hw} (hro
             subst hread
             cases i with
             | clock r0 =>
-              cases hx with
-              | clock r0 v0 hiv =>
+              cases hx
+              case clock r0 v0 hiv =>
                 have hdom : h.isolated (u.ref.dom c) = true := hiso_hw _ hiso
                 have hv := hiv.1 hdom
                 simp only [List.take_zero, State.after, List.foldl_nil, durOf, List.sum_nil, Nat.add_zero]
