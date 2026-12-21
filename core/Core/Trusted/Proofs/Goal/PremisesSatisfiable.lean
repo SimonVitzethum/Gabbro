@@ -125,7 +125,7 @@ theorem tickClockB_noSw : ∀ i j, ¬ Sw tickClockB i j := by
       ⟨_, _, _, _, hevi, -⟩ |
       ⟨_, _, _, hevi, -⟩ |
       ⟨_, _, _, _, _, hevi, -⟩ |
-      ⟨⟨_, hevi⟩, -⟩ |
+      ⟨_, hevi, -⟩ |
       ⟨_, _, _, _, _, hevi, -⟩ |
       ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, hevi, -⟩ |
       ⟨_, _, _, hevi, -⟩ |
@@ -168,11 +168,8 @@ theorem tickClockB_noSw : ∀ i j, ¬ Sw tickClockB i j := by
       interval_cases i
       · cases hevi
       · cases hevi
-  all_goals
-    have hi2 : i < 2 := (List.getElem?_eq_some_iff.mp hevi).1
-    interval_cases i
-    · cases hevi
-    · cases hevi
+  all_goals (have hi2 : i < 2 := (List.getElem?_eq_some_iff.mp hevi).1;
+    interval_cases i <;> cases hevi)
 
 theorem tickClockB_wf : tickClockB.WellFormed := ofList_wellFormed _ _ tickClockB_noSw
 
