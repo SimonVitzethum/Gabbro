@@ -95,12 +95,12 @@ theorem waitModel_witness_hw : ∃ h hw, ∀ p, p = waitTextA ∨ p = waitTextB 
     fun hcon => ?_, fun hcon => ?_, (by first | (intro hcon; obtain ⟨i, hi, hm⟩ := hcon; rw [hrowsS] at hi; simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hi; subst hi; cases hm <;> done) | (intro d hcon; obtain ⟨i, hi, hm, -⟩ := hcon; rw [hrowsS] at hi; simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hi; subst hi; exact absurd hm.1 (by decide)) | (intro _; rfl)), (by first | (intro hcon; obtain ⟨i, hi, hm⟩ := hcon; rw [hrowsS] at hi; simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hi; subst hi; cases hm <;> done) | (intro d hcon; obtain ⟨i, hi, hm, -⟩ := hcon; rw [hrowsS] at hi; simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hi; subst hi; exact absurd hm.1 (by decide)) | (intro _; rfl)), (by first | (intro hcon; obtain ⟨i, hi, hm⟩ := hcon; rw [hrowsS] at hi; simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hi; subst hi; cases hm <;> done) | (intro d hcon; obtain ⟨i, hi, hm, -⟩ := hcon; rw [hrowsS] at hi; simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hi; subst hi; exact absurd hm.1 (by decide)) | (intro _; rfl)), (by first | (intro hcon; obtain ⟨i, hi, hm⟩ := hcon; rw [hrowsS] at hi; simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hi; subst hi; cases hm <;> done) | (intro d hcon; obtain ⟨i, hi, hm, -⟩ := hcon; rw [hrowsS] at hi; simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hi; subst hi; exact absurd hm.1 (by decide)) | (intro _; rfl)), (by first | (intro hcon; obtain ⟨i, hi, hm⟩ := hcon; rw [hrowsS] at hi; simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hi; subst hi; cases hm <;> done) | (intro d hcon; obtain ⟨i, hi, hm, -⟩ := hcon; rw [hrowsS] at hi; simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hi; subst hi; exact absurd hm.1 (by decide)) | (intro _; rfl)), (by first | (intro hcon; obtain ⟨i, hi, hm⟩ := hcon; rw [hrowsS] at hi; simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hi; subst hi; cases hm <;> done) | (intro d hcon; obtain ⟨i, hi, hm, -⟩ := hcon; rw [hrowsS] at hi; simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hi; subst hi; exact absurd hm.1 (by decide)) | (intro _; rfl)), (by first | (intro hcon; obtain ⟨i, hi, hm⟩ := hcon; rw [hrowsS] at hi; simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hi; subst hi; cases hm <;> done) | (intro d hcon; obtain ⟨i, hi, hm, -⟩ := hcon; rw [hrowsS] at hi; simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hi; subst hi; exact absurd hm.1 (by decide)) | (intro _; rfl)), (by first | (intro hcon; obtain ⟨i, hi, hm⟩ := hcon; rw [hrowsS] at hi; simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hi; subst hi; cases hm <;> done) | (intro d hcon; obtain ⟨i, hi, hm, -⟩ := hcon; rw [hrowsS] at hi; simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hi; subst hi; exact absurd hm.1 (by decide)) | (intro _; rfl)), ⟨0, rfl⟩, ?_,
     rfl⟩⟩
   · rw [hrows] at hi
-    simp only [List.mem_cons, List.mem_singleton] at hi
+    simp only [List.mem_singleton] at hi
     subst hi
     rfl
   · intro i hi
     rw [hrowsS] at hi
-    simp only [List.mem_cons, List.mem_singleton] at hi
+    simp only [List.mem_singleton] at hi
     subst hi
     rfl
   · intro hc
@@ -123,12 +123,12 @@ theorem waitModel_witness_hw : ∃ h hw, ∀ p, p = waitTextA ∨ p = waitTextB 
     cases hj
   · obtain ⟨i, hi, hm⟩ := hcon
     rw [hrowsS] at hi
-    simp only [List.mem_cons, List.mem_singleton] at hi
+    simp only [List.mem_singleton] at hi
     subst hi
     cases hm
   · obtain ⟨i, hi, hm⟩ := hcon
     rw [hrowsS] at hi
-    simp only [List.mem_cons, List.mem_singleton] at hi
+    simp only [List.mem_singleton] at hi
     subst hi
     cases hm
   · intro c
@@ -139,7 +139,7 @@ theorem waitModel_witness_hw : ∃ h hw, ∀ p, p = waitTextA ∨ p = waitTextB 
     · intro hc
       obtain ⟨i, hi, hm, -⟩ := hc
       rw [hrowsS] at hi
-      simp only [List.mem_cons, List.mem_singleton] at hi
+      simp only [List.mem_singleton] at hi
       subst hi
       cases hm
 
