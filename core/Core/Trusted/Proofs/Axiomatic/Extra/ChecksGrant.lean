@@ -236,7 +236,7 @@ theorem typed_of (h : typedOk evs = true) : Typed (Execution.ofList evs dom) := 
     have hc := List.all_eq_true.mp h j (List.mem_range.mpr (List.getElem_of_getElem? he').1)
     rw [he'] at hc
     cases hc
-  · intro i l hi j vp ps sz hj _ _ _ _ _
+  · intro i l hi j vp ps sz hj _ _ _ _
     have he' : evs[j]? = some (.aliasPage vp ps sz) := hj
     have hc := List.all_eq_true.mp h j (List.mem_range.mpr (List.getElem_of_getElem? he').1)
     rw [he'] at hc
