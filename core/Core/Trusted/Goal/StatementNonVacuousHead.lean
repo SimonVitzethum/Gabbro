@@ -67,14 +67,15 @@ def CodeModel.NonVacuousHead (M : CodeModel) : Prop :=
   (∃ p h x, M.accepts p ∧ M.rowsHold p h ∧ Code.ScOnly (M.code p) ∧ Code.ClockFree (M.code p) ∧ M.execsB p h x ∧
     h.mca = true ∧ ¬ x.NoOutsideWrites (M.decl p).outside) ∧
   -- The portability witness binds a run: `h` and `h'` agree on every field the leg pins and
-  -- differ in `dur` at an instruction occurring in the code, and some A run under `h` has an
-  -- event, so the untimed portability leg is exercised on a differing pair with a run.
+  -- differ in `dur` at an instruction occurring in the code, and some A run under `h` executes
+  -- that instruction — its tick in the run carries `h`'s duration for it — so the untimed
+  -- portability leg is exercised on a differing pair whose difference the run observes.
   (∃ p h h', M.accepts p ∧ M.rowsHold p h ∧ M.rowsHold p h' ∧ h ≠ h' ∧ h.confined = h'.confined ∧ h.hash = h'.hash ∧
     h.mac = h'.mac ∧ h.keyOf = h'.keyOf ∧
     h.faults = h'.faults ∧ h.cpuFaults = h'.cpuFaults ∧ h.crashes = h'.crashes ∧ h.pageWords = h'.pageWords ∧
     (h'.mca = true → h.mca = true) ∧ Code.ClockFree (M.code p) ∧
     (∃ pc ins w v, (M.code p).instr pc = some ins ∧ h.dur ins w v ≠ h'.dur ins w v ∧
-      ∃ x i e, M.execsA p h x ∧ x.event i = some e)) ∧
+      ∃ x i c rd, M.execsA p h x ∧ x.event i = some (.tick c (h.dur ins w v) rd))) ∧
   -- The A-to-B coupling is witnessed jointly: one accepted text and hardware stand under an A
   -- run with an event and under the B execution that run couples to (the same execution).
   (∃ p h x, M.accepts p ∧ M.rowsHold p h ∧ M.execsA p h x ∧ M.execsB p h x ∧
