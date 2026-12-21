@@ -25,8 +25,8 @@ theorem trailingRecv_pre :
       (y.event 2 = some (Ev.touch 0 0 0)) ∧
       (∀ i, 4 ≤ i → x.event i = none) ∧
       (∀ i, 3 ≤ i → y.event i = none) ∧
-      (∀ k, x.event k ≠ some .crash) ∧
-      (∀ k, y.event k ≠ some .crash) ∧
+      (∀ k, x.event k ≠ some .crash ∧ x.event k ≠ some .crashWarm) ∧
+      (∀ k, y.event k ≠ some .crash ∧ y.event k ≠ some .crashWarm) ∧
       (∀ c n i, x.InCourse (fun _ => false) c n i ↔ (c = 0 ∧ n = 0 ∧ i = 0)) ∧
       (∀ c n i, y.InCourse (fun _ => false) c n i ↔ (c = 0 ∧ n = 0 ∧ i = 0)) ∧
       (∀ i, x.InputAt (fun _ => false) i ↔ i = 3) ∧
