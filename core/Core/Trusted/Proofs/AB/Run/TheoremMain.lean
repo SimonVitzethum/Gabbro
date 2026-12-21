@@ -27,9 +27,10 @@ theorem readX_executionOf {code : Code} {decl : Decl} {hw : Hw} {dom : Ctx → D
   have hdom := hR.wf.domain
   refine ⟨rfl, rfl, hR.wf, rfl, reading_runtime horig hg, reading_faults horig,
     reading_undRead hreach (not_mem_restore_of_cryptoHygienic hg.cryptoHygienic) (not_mem_undWrite_of_memorySafe hg.memorySafe),
-    reading_undWrite hreach, reading_undSet hreach,
+    reading_undWrite hreach, reading_undSet hreach, reading_undRegRead hreach, reading_aliasPage hreach,
     reading_copyOut hreach (not_mem_restore_of_cryptoHygienic hg.cryptoHygienic) (not_mem_undWrite_of_memorySafe hg.memorySafe),
     reading_physObs hreach (not_mem_restore_of_cryptoHygienic hg.cryptoHygienic) (not_mem_undWrite_of_memorySafe hg.memorySafe),
+    reading_physObsCF hreach,
     reading_restore hreach, reading_crashes horig, reading_crashWarm horig,
     fun _ => reading_mca decl.outside (reading_hb_forward horig hg), reading_noise horig,
     reading_writeBack horig,
