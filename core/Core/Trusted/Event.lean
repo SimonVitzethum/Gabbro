@@ -118,10 +118,11 @@ inductive TChoice where
   | regSample (c : Ctx) (r : Nat)
   /-- A transient division or remainder takes a stale quotient the core forwards (AMD Zen 1's class):
     either the value register `r` of context `c` holds in the shared register file where the run stands,
-    or this context's divider latch (`Ctl.latch`/`TCtl.latch`: quotient, remainder and label of its last
-    completed division, kept after the result register was overwritten) — in place of the result, its
-    label never lower than the join of the sampled label, the operand labels and the control label.
-    Gated like `current`, and additionally unless division results are safe from stale forwarding. -/
+    or any value at the top label (`1 <<< 64` joined with the operand and control labels), as a
+    forwarded quotient of unknown provenance (on S the divider's latch value, which the top-label case
+    covers: S's latch values are among A/B's) — labelled never lower than the join, and at top in the
+    second case so no leg can rely on it. Gated like `current`, and additionally unless division
+    results are safe from stale forwarding. -/
   | divStale (c : Ctx) (r : Nat)
 
 /-- The list without repeated elements (the last of equal ones kept). -/

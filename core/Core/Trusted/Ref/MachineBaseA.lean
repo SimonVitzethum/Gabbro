@@ -83,11 +83,6 @@ structure Ctl where
     register `m`: an answer received at a later
       position is one the context has not taken. -/
   taken : Reg → Nat := fun _ => 0
-  /-- The divider latch this context's core share keeps: quotient, remainder and their label from its
-      last completed division or remainder (architectural, or transient within a run, whose updates die
-      with the run as its registers do); a transient division may forward it (`TChoice.divStale`) after
-      the result register was overwritten. -/
-  latch : Nat × Nat × Nat := (0, 0, 0)
 
 /-- A snapshot of the running state a host restore may return to (row 27, `Step.restore`): the
     cells, the words and their durable contents, the handles and domains, the locks, the key and

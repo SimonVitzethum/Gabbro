@@ -242,7 +242,7 @@ theorem sim_transient_patched {decl : Decl} {code : Code} {hw : Hw} {dom : Ctx �
     intro t hrel
     have hins' : code.instr t.pc = some (.arith o r a b) := by rw [← hrel.pc]; exact hins
     rw [congrArg (({ hw with specBarrier := false, specFollowsCode := false, bufferSampling := true, storeBypass := true } : Hw).dur (.arith o r a b) w) (view_rel hrel (.arith o r a b))]
-    rcases hvlb with ⟨hv, hlb⟩ | ⟨hv, hlb⟩
+    rcases hvlb with ⟨hv, hlb⟩ | hlb
     · by_cases hout : decl.outside c' = false
       · obtain ⟨t', evs, hfold', hreg', hlab', hmem', hcomp'⟩ := hfold c' hout
         simp only [hout] at hv hlb
@@ -281,10 +281,8 @@ theorem sim_transient_patched {decl : Decl} {code : Code} {hw : Hw} {dom : Ctx �
           have h1 := ih _ hrel'
           rw [touchOf_rel hrel hrel' _, view_rel hrel (.arith o r a b)] at h1
           exact h1
-    · refine TransientB.divStale (v := v) (lb := lb) c' rr hins' ho hsamp (Or.inr ⟨?_, ?_⟩) ?_
-      · rw [hrel.latch] at hv
-        exact hv
-      · rw [hlb, hrel.latch, hrel.lab, hrel.ctlLab]
+    · refine TransientB.divStale (v := v) (lb := lb) c' rr hins' ho hsamp (Or.inr ?_) ?_
+      · rw [hlb, hrel.lab, hrel.ctlLab]
       · have hrel' := (hrel.set r v lb).next
         have h1 := ih _ hrel'
         rw [touchOf_rel hrel hrel' _, view_rel hrel (.arith o r a b)] at h1

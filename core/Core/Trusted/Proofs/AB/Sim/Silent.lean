@@ -44,10 +44,7 @@ theorem sim_silent {hw : Hw} {s : State} {c : Ctx} {l : Ctl} {d : Nat} {tl : Lis
   | arith o r a b =>
     refine ⟨_, Silent.arith o r a b, ?_⟩
     rw [← hrel.reg, ← hrel.lab, ← hctl]
-    have hset := (hrel.set r (o.eval (l.reg a) (l.reg b))
-      (joinLabel (joinLabel (l.lab a) (l.lab b)) l.ctlLab)).next
-    exact ⟨hset.pc, hset.reg, hset.lab, hset.capLab, hset.msgLab, hset.ctl, hset.cap, hset.msg, hset.rel,
-      hrel.latchAfter o a b⟩
+    exact (hrel.set _ _ _).next
   | jump k => exact ⟨_, Silent.jump k, hrel.jump k⟩
   | branchTaken r k h => exact ⟨_, Silent.branchTaken r k (by rw [← hrel.reg]; exact h), hrel.branched r k⟩
   | branchNext r k h =>
@@ -73,7 +70,7 @@ theorem sim_silent {hw : Hw} {s : State} {c : Ctx} {l : Ctl} {d : Nat} {tl : Lis
       cases (s.held c)[l.reg i]? <;> rfl
     rw [hh]
     refine ⟨by show l.pc + 1 = t.pc + 1; rw [hrel.pc], hrel.reg, hrel.lab, ?_, hrel.msgLab, hrel.ctl,
-      fun r => ?_, hrel.msg, hrel.rel, hrel.latch⟩
+      fun r => ?_, hrel.msg, hrel.rel⟩
     · funext r
       show (if r = k then joinLabel (joinLabel (l.lab i) l.ctlLab) s.shapeLab else l.capLab r) =
         (if r = k then joinLabel (joinLabel (t.lab i) t.ctlLab)

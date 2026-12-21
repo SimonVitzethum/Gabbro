@@ -116,7 +116,7 @@ theorem simInv_glitch {code : Code} {hw : Hw} {dom : Ctx → Domain} {run : Run}
         · exact hrel'.cap k,
       hrel'.msg,
       by funext q; show (if q = r then false else (u.ctl c).rel q) = (if q = r then false else t.rel q)
-         rw [hrel'.rel], hrel'.latch⟩
+         rw [hrel'.rel]⟩
   · rw [hnend] at he
     cases he
 
@@ -148,7 +148,7 @@ theorem simInv_glitchPc {code : Code} {hw : Hw} {dom : Ctx → Domain} {run : Ru
         · exact hrel'.cap k,
       hrel'.msg,
       by funext q; show (if q = r then false else (u.ctl c).rel q) = (if q = r then false else t.rel q)
-         rw [hrel'.rel], hrel'.latch⟩
+         rw [hrel'.rel]⟩
   · rw [hnend] at he
     cases he
 
@@ -180,7 +180,7 @@ theorem simInv_undSet {code : Code} {hw : Hw} {dom : Ctx → Domain} {run : Run}
         · exact hrel'.cap k,
       hrel'.msg,
       by funext q; show (if q = r then false else (u.ctl c).rel q) = (if q = r then false else t.rel q)
-         rw [hrel'.rel], hrel'.latch⟩
+         rw [hrel'.rel]⟩
   · rw [hnend] at he
     cases he
 
@@ -208,7 +208,7 @@ theorem simInv_crash {code : Code} {hw : Hw} {dom : Ctx → Domain} {run : Run} 
     (hrel : CtlRel (readRun (State.empty dom dR) [] run) c (τ + 1) (u'.ctl c) t')
     (hend : u'.ref.ended c = false) (h : SimInv code hw dom dR run c τ u) :
     SimInv code hw dom dR run c (τ + 1) u' := by
-  have howed : t'.owed = none := hr.elim (fun h => h.2.2.2.1) (fun h => by subst h; rfl)
+  have howed : t'.owed = none := hr.elim (fun h => h.2.2.2) (fun h => by subst h; rfl)
   rcases h with ⟨t, hup, hown, _⟩ | ⟨he, τs, t, dm, hlt, hup, hS, -, -⟩
   · exact Or.inl ⟨t', Upto.crash hup hτ hev hr, howed, hrel⟩
   · obtain ⟨L, hL, hLp⟩ := stopped_split hdom hS.rest
@@ -223,7 +223,7 @@ theorem simInv_crashWarm {code : Code} {hw : Hw} {dom : Ctx → Domain} {run : R
     (hrel : CtlRel (readRun (State.empty dom dR) [] run) c (τ + 1) (u'.ctl c) t')
     (hend : u'.ref.ended c = false) (h : SimInv code hw dom dR run c τ u) :
     SimInv code hw dom dR run c (τ + 1) u' := by
-  have howed : t'.owed = none := hr.elim (fun h => h.2.2.2.1) (fun h => by subst h; rfl)
+  have howed : t'.owed = none := hr.elim (fun h => h.2.2.2) (fun h => by subst h; rfl)
   rcases h with ⟨t, hup, hown, _⟩ | ⟨he, τs, t, dm, hlt, hup, hS, -, -⟩
   · exact Or.inl ⟨t', Upto.crashWarm hup hτ hev hr, howed, hrel⟩
   · obtain ⟨L, hL, hLp⟩ := stopped_split hdom hS.rest
