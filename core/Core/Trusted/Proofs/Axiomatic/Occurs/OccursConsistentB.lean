@@ -158,11 +158,46 @@ theorem occursCryptoHygiene : CryptoHygiene occursX := by
         Option.some.injEq] at hev2 <;> cases hev2
 
 theorem occursErasure : Erasure occursX (fun _ => false) := by
-  refine ⟨fun i c d' _ _ _ _ w h e a dur hw hwr _ _ _ => ?_, fun i c d' _ _ _ _ w h e a dur hw hwr _ _ _ _ => ?_⟩
-  all_goals
-    obtain ⟨_, _, he, _, _⟩ := uniqAccess w h e a dur hw
+  refine ⟨fun i c d' _ _ _ _ w h e a dur hw hwr _ _ _ => ?_, fun i c d' _ _ _ _ w h e a dur hw hwr _ _ _ _ => ?_,
+    fun i h hend _ _ _ _ _ _ _ _ _ _ _ => ?_, fun i h hend _ _ _ _ _ _ _ _ _ _ _ _ _ => ?_⟩
+  · obtain ⟨_, _, he, _, _⟩ := uniqAccess w h e a dur hw
     subst he
     cases hwr
+  · obtain ⟨_, _, he, _, _⟩ := uniqAccess w h e a dur hw
+    subst he
+    cases hwr
+  · rcases hend with ⟨c, dur, shp, he⟩ | ⟨c, shp, he⟩ | ⟨c, shp, he⟩
+    · have hev2 : occursEvs[i]? = some (.free c h dur shp) := he
+      have hlt : i < 100 := lt_of_lt_of_le (List.getElem?_eq_some_iff.mp hev2).1 (by
+        simp only [occursEvs, List.length_cons, List.length_nil]; omega)
+      interval_cases i <;> simp only [occursEvs, List.getElem?_cons_zero, List.getElem?_cons_succ,
+        Option.some.injEq] at hev2 <;> cases hev2
+    · have hev2 : occursEvs[i]? = some (.quarantine c h shp) := he
+      have hlt : i < 100 := lt_of_lt_of_le (List.getElem?_eq_some_iff.mp hev2).1 (by
+        simp only [occursEvs, List.length_cons, List.length_nil]; omega)
+      interval_cases i <;> simp only [occursEvs, List.getElem?_cons_zero, List.getElem?_cons_succ,
+        Option.some.injEq] at hev2 <;> cases hev2
+    · have hev2 : occursEvs[i]? = some (.revoke c h shp) := he
+      have hlt : i < 100 := lt_of_lt_of_le (List.getElem?_eq_some_iff.mp hev2).1 (by
+        simp only [occursEvs, List.length_cons, List.length_nil]; omega)
+      interval_cases i <;> simp only [occursEvs, List.getElem?_cons_zero, List.getElem?_cons_succ,
+        Option.some.injEq] at hev2 <;> cases hev2
+  · rcases hend with ⟨c, dur, shp, he⟩ | ⟨c, shp, he⟩ | ⟨c, shp, he⟩
+    · have hev2 : occursEvs[i]? = some (.free c h dur shp) := he
+      have hlt : i < 100 := lt_of_lt_of_le (List.getElem?_eq_some_iff.mp hev2).1 (by
+        simp only [occursEvs, List.length_cons, List.length_nil]; omega)
+      interval_cases i <;> simp only [occursEvs, List.getElem?_cons_zero, List.getElem?_cons_succ,
+        Option.some.injEq] at hev2 <;> cases hev2
+    · have hev2 : occursEvs[i]? = some (.quarantine c h shp) := he
+      have hlt : i < 100 := lt_of_lt_of_le (List.getElem?_eq_some_iff.mp hev2).1 (by
+        simp only [occursEvs, List.length_cons, List.length_nil]; omega)
+      interval_cases i <;> simp only [occursEvs, List.getElem?_cons_zero, List.getElem?_cons_succ,
+        Option.some.injEq] at hev2 <;> cases hev2
+    · have hev2 : occursEvs[i]? = some (.revoke c h shp) := he
+      have hlt : i < 100 := lt_of_lt_of_le (List.getElem?_eq_some_iff.mp hev2).1 (by
+        simp only [occursEvs, List.length_cons, List.length_nil]; omega)
+      interval_cases i <;> simp only [occursEvs, List.getElem?_cons_zero, List.getElem?_cons_succ,
+        Option.some.injEq] at hev2 <;> cases hev2
 
 /-- The witness run acquires its lock once, so mutual exclusion holds. -/
 theorem occursLockExclusive : LockExclusive occursX := by

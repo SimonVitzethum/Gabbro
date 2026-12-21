@@ -263,10 +263,15 @@ theorem xAF_cryptoHygiene : CryptoHygiene xAF := by
   · intro i hi
     rcases xAF_cases _ _ hi with ⟨_, heq⟩; cases heq
 
-/-- Erasure of the allocation-failure run: it switches no domain. -/
+/-- Erasure of the allocation-failure run: it switches no domain and ends no cell. -/
 theorem xAF_erasure : Erasure xAF (fun _ => false) := by
-  refine ⟨fun i c d' shp hi => ?_, fun i c d' shp hi => ?_⟩
-  all_goals rcases xAF_cases _ _ hi with ⟨_, heq⟩ <;> cases heq
+  refine ⟨fun i c d' shp hi => ?_, fun i c d' shp hi => ?_, fun i h hend => ?_, fun i h hend => ?_⟩
+  · rcases xAF_cases _ _ hi with ⟨_, heq⟩ <;> cases heq
+  · rcases xAF_cases _ _ hi with ⟨_, heq⟩ <;> cases heq
+  · rcases hend with ⟨c, dur, shp, he⟩ | ⟨c, shp, he⟩ | ⟨c, shp, he⟩ <;>
+      rcases xAF_cases _ _ he with ⟨_, heq⟩ <;> cases heq
+  · rcases hend with ⟨c, dur, shp, he⟩ | ⟨c, shp, he⟩ | ⟨c, shp, he⟩ <;>
+      rcases xAF_cases _ _ he with ⟨_, heq⟩ <;> cases heq
 
 /-- Budgets of the allocation-failure run: its only event takes no time. -/
 theorem xAF_budgetsMet : BudgetsMet xAF (fun _ => some 0) := by
