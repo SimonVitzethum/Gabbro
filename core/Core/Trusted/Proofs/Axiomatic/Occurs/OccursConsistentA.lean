@@ -74,6 +74,14 @@ theorem occursNoDrain {i : Nat} {l : Nat}
   interval_cases i <;> simp only [occursEvs, List.getElem?_cons_zero, List.getElem?_cons_succ,
     Option.some.injEq] at hev2 <;> cases hev2
 
+theorem occursNoDrainTo {i : Nat} {h : Handle} {e : Event} {v : Nat}
+    (hev : occursX.event i = some (Ev.drainDevTo h e v)) : False := by
+  have hev2 : occursEvs[i]? = some (Ev.drainDevTo h e v) := hev
+  have hlt : i < 100 := lt_of_lt_of_le (List.getElem?_eq_some_iff.mp hev2).1 (by
+    simp only [occursEvs, List.length_cons, List.length_nil]; omega)
+  interval_cases i <;> simp only [occursEvs, List.getElem?_cons_zero, List.getElem?_cons_succ,
+    Option.some.injEq] at hev2 <;> cases hev2
+
 theorem occursSpatial : Spatial occursX := by
   refine ⟨?_, fun i cc aa bb dd fa fb hev h hh => ?_⟩
   swap
@@ -92,7 +100,7 @@ theorem occursSpatial : Spatial occursX := by
     exact (occursNoDevWrite hev).elim
 
 theorem occursTemporal : Temporal occursX := by
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · intro i ev c h hev huses
     cases ev with
     | alloc _ _ _ _ _ _ _ _ _ shp => cases huses
@@ -124,6 +132,7 @@ theorem occursTemporal : Temporal occursX := by
     | glitchPc _ _ _ _ _ _ => cases huses
     | devWrite _ _ => exact (occursNoDevWrite hev).elim
     | drainDev _ => cases huses
+    | drainDevTo _ _ _ => cases huses
     | flushDev _ _ _ => cases huses
     | free cf hf df shp =>
       obtain ⟨h1, h2⟩ := huses
@@ -234,9 +243,13 @@ theorem occursTemporal : Temporal occursX := by
   · exact occursCreatedOnce
   · intro i l w h e hi hnew
     exact (occursNoDevWrite hnew.1).elim
+  · intro i l hi
+    exact (occursNoDrain hi).elim
+  · intro i h e v hi
+    exact (occursNoDrainTo hi).elim
 
 theorem occursRaceFree : RaceFree occursX := by
-  refine ⟨?_, ?_, ?_⟩
+  refine ⟨?_, ?_, ?_, ?_, ?_⟩
   intro i j h1 e1 a1 d1 h2 e2 a2 d2 hi hj hne hloc hw hna
   obtain ⟨rfl, _, rfl, _, _⟩ := uniqAccess i h1 e1 a1 d1 hi
   obtain ⟨rfl, _, rfl, _, _⟩ := uniqAccess j h2 e2 a2 d2 hj
@@ -245,6 +258,10 @@ theorem occursRaceFree : RaceFree occursX := by
     exact (occursNoDrain hdrain).elim
   · intro i j l w hh ee h e a d hdrain _ _ _
     exact (occursNoDrain hdrain).elim
+  · intro i j h e a d h' e' v w hi hdrain _ _ _
+    exact (occursNoDrainTo hdrain).elim
+  · intro i j h' e' v w h e a d hdrain _ _ _ _
+    exact (occursNoDrainTo hdrain).elim
 
 theorem occursCurrent : Current occursX := by
   refine ⟨?_, ?_, ?_⟩
