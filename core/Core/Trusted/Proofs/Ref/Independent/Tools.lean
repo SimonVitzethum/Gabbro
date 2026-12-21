@@ -85,10 +85,10 @@ theorem not_stepSync_access {run : Run} {i j : Nat} {c1 : Ctx} {v1 : Cap} {e1 : 
   · rw [hi] at h1; cases h1
   · rw [hi] at h1; cases h1
   · rw [hi] at h1; cases h1
-  · rcases h2.2 with h2 | h2 <;> first | exact hjc.1 h2 | exact hjc.2 h2
+  · rcases h2 with h2 | h2 <;> first | exact hjc.1 h2 | exact hjc.2 h2
   · rcases h1 with h1 | h1 <;> rw [hi] at h1 <;> cases h1
   · rw [hi] at h1; cases h1
-  · simp_all only [hi, ↓reduceCtorEq]
+  · simp_all only [hi, Step.allocExtent, ↓reduceCtorEq]
   · rw [hi] at h1; cases h1
   · rw [hi] at h1; cases h1; exact Bool.false_ne_true (hrel ▸ hr)
   · exact hjp c c' shp hjp'
