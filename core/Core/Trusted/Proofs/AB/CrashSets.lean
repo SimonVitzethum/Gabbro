@@ -155,7 +155,7 @@ theorem sets_iff {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR 
               Option.some.inj ((List.getElem?_eq_getElem hk).symm.trans hget)
             exact absurd (hr ▸ List.getElem_mem hk) (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic snap)
           | _ =>
-            rw [apply_cells_other _ _ (by cases st <;> rfl)]
+            rw [apply_cells_other _ _ (by rfl)]
             exact ⟨cellu, hc, hg, hsz, hcr⟩
       obtain ⟨cellu, hcellu, hgencell, hszcell, hcr⟩ := hpers (u - (a + 1)) (by omega)
       rw [show a + 1 + (u - (a + 1)) = u by omega] at hcellu hcr
@@ -302,7 +302,7 @@ theorem sets_iff {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR 
             exact absurd (hr ▸ List.getElem_mem hk) (hres snap)
           | _ =>
             refine ⟨g, ?_, hgg⟩
-            rw [apply_cells_other _ _ (by cases st <;> rfl), hck]
+            rw [apply_cells_other _ _ (by rfl), hck]
             exact congrArg some hgk
       have hPa : ∃ sz, (run[a]?).bind Step.allocExtent = some (b, sz) := by
         rcases hra with ⟨kd₀, ex₀, shp₀, hra⟩ | ⟨content, kd₀, ex₀, shp₀, hra⟩
