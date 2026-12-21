@@ -150,11 +150,15 @@ theorem created_preempt {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Ru
     have hw : (∃ c₁ h a shp, r = .grant c₁ c'' h a shp) ∨ ∃ c₁ h shp, r = .share c₁ c'' h shp := hw
     refine stepHb_read hR (StepHb.sync ⟨hgs, ?_⟩)
     refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl
-      ⟨c₀, c'', _, _, hrs, hr, Or.inr hw,
-        fun k h1 h2 => ⟨fun hk => hnone k h1 h2 (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl
-          ((crash_reading (dR := dR) (dom := dom)).mp hk))))))),
-        fun hk => hnone k h1 h2 (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl
-          ((crashWarm_reading (dR := dR) (dom := dom)).mp hk))))))))⟩⟩)))))))))
+      ⟨c₀, c'', _, _, hrs, hr, Or.inr hw, ?_⟩)))))))))
+    intro k h1 h2
+    constructor
+    · intro hk
+      exact hnone k h1 h2 (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl
+        ((crash_reading (dR := dR) (dom := dom)).mp hk))))))))
+    · intro hk
+      exact hnone k h1 h2 (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl
+        ((crashWarm_reading (dR := dR) (dom := dom)).mp hk))))))))
   rcases hgive with ⟨size, o, lb, kd, p, du, ly, shp, hge, _⟩ |
     ⟨size, o, lb, kd, p, du, ly, shp, content, hge, _⟩ | ⟨d, a, shp2, hge⟩ | ⟨d, shp2, hge⟩ |
     ⟨h0, _, hge, hb0, hg0, _⟩ | ⟨c3, hs3, _shp, hge, _, hm3⟩
@@ -505,18 +509,31 @@ theorem agree_typed {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
     cases hcell'
     obtain ⟨n, c', du, shp', hnlt, hev⟩ := cells_created_kind dom run hres i (Nat.le_of_lt hk) via.loc cell hcell
     have hposw : ∀ off ty w, off < cell.size → cell.layout off = some (ty, w) → 0 < w := by
-      obtain ⟨hnl, hsn⟩ := reading_at hev
-      have hmsn := allSteps_at h hnl
-      revert hsn hmsn
-      generalize run[n] = rn
-      intro hsn hmsn
-      cases rn with
-      | alloc c0 b0 s0 l0 k0 p0 d0 ly0 e0 shp =>
-        injection hsn with _ _ hs0 _ _ _ _ _ _ hly0 _
-        rw [hs0, hly0]
-        intro off ty w hoff hl
-        exact (hmsn.2.2.2.2.2.1 off ty w hoff hl).1
-      | _ => cases hsn
+      rcases hev with hev | ⟨cv, hev⟩
+      · obtain ⟨hnl, hsn⟩ := reading_at hev
+        have hmsn := allSteps_at h hnl
+        revert hsn hmsn
+        generalize run[n] = rn
+        intro hsn hmsn
+        cases rn with
+        | alloc c0 b0 s0 l0 k0 p0 d0 ly0 e0 shp =>
+          injection hsn with _ _ hs0 _ _ _ _ _ _ hly0 _
+          rw [hs0, hly0]
+          intro off ty w hoff hl
+          exact (hmsn.2.2.2.2.2.1 off ty w hoff hl).1
+        | _ => cases hsn
+      · obtain ⟨hnl, hsn⟩ := reading_at hev
+        have hmsn := allSteps_at h hnl
+        revert hsn hmsn
+        generalize run[n] = rn
+        intro hsn hmsn
+        cases rn with
+        | allocFresh c0 b0 s0 l0 k0 p0 d0 ly0 e0 shp cv0 =>
+          injection hsn with _ _ hs0 _ _ _ _ _ _ hly0 _ _
+          rw [hs0, hly0]
+          intro off ty w hoff hl
+          exact hmsn.2.2.2.2.2.1 off ty w hl
+        | _ => cases hsn
     refine ⟨n, c', cell.size, cell.owner, cell.label, toCellKind cell.kind cell.exec, cell.purpose, du, cell.layout, shp', ?_, hnlt, hlo,
         hly, hposw _ _ _ ((Nat.sub_lt_iff_lt_add' hlo).mpr hhi) hly, hfit, fun hw => ?_⟩
     · rcases hev with hev | ⟨cv, hev⟩
