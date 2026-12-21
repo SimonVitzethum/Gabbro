@@ -159,12 +159,6 @@ def GabbroGoal (M : CodeModel) : Prop :=
     (∀ (s : State) (ctl : Ctx → Ctl) (ua : Nat → Nat), AdmissibleStart s → s.dom = M.initDom p →
       s.durRegion = durableOfText p → AdmissibleCtl (M.code p) ctl →
       IdealRun.RefinesIdeal (impl M p h) ⟨s, ctl, ua, []⟩) ∧
-    -- The B refinement holds from every admissible free start too (every free entry control,
-    -- start image and timing-cell state), as A's does from every free start above.
-    (∀ (t0 : Ctx → TCtl) (img ua0 : Nat → Nat), AdmissibleTCtl (M.code p) t0 →
-      IdealRun.RefinesIdeal (implB (M.code p) (fun x => ∃ w, M.execsBFrom p
-        { h with isolated := fun _ => false, wall := w } t0 img ua0 x)
-        (M.decl p).outside (durableOfText p)) []) ∧
     (∀ os hw, M.hwOkS p hw → S.OsOk (M.scontract p) os → (S.implS (M.simage p) os hw).Lawful)) ∧
   -- Fairness is row 19: every accepted text selects it, and the fields are the named assumption that
   -- real runs are fair -- no step reads them, and no `h.fair` gate stands before a leg. The legs
@@ -315,6 +309,13 @@ def GabbroGoal (M : CodeModel) : Prop :=
     32 * n + 2 ∈ M.rowsOf p ∧
     ((declLines p).any (fun e => match e with
       | .domain _ d' => decide (d' ≠ n)
-      | _ => false) = true → 14 ∈ M.rowsOf p))
+      | _ => false) = true → 14 ∈ M.rowsOf p)) ∧
+  -- The B refinement holds from every admissible free start too (every free entry control,
+  -- start image and timing-cell state), as A's does from every free start above.
+  (∀ p h, M.accepts p → M.rowsHold p h → ∀ (t0 : Ctx → TCtl) (img ua0 : Nat → Nat),
+    AdmissibleTCtl (M.code p) t0 →
+    IdealRun.RefinesIdeal (implB (M.code p) (fun x => ∃ w, M.execsBFrom p
+      { h with isolated := fun _ => false, wall := w } t0 img ua0 x)
+      (M.decl p).outside (durableOfText p)) [])
 
 end Gabbro.Core.Goal

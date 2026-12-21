@@ -304,14 +304,6 @@ def CodeModel.NonVacuousTail (M : CodeModel) : Prop :=
     S.Runs (M.simage p) os hw tr ∧ tr[i]? = some (st, S.SEv.glitchPc k r v npc fl) ∧
     (∃ j a, i < j ∧ tr.access (M.simage p) j = some a) ∧
     ¬ S.MemSafe tr (M.simage p)) ∧
-  -- Erasure at the end of a cell's life: a run that frees a secret cell holding a secret write,
-  -- unerased before the free, breaks the leg (on A the prefix before the free keeps it).
-  (∃ init run c via d shp pre post, run = pre ++ [.free c via d shp] ++ post ∧
-    Erasure (fun _ => false) init pre ∧ ¬ Erasure (fun _ => false) init run) ∧
-  (∃ x : Execution, ¬ Erasure x (fun _ => false) ∧
-    ∃ w i h e a dur c d shp, x.event w = some (.access h e a dur) ∧ e.kind.writes = true ∧
-      0 < e.label ∧ x.event i = some (.free c h d shp) ∧ w < i ∧
-      ∀ z, w < z → z < i → ∀ c' hh, x.event z ≠ some (.erase c' hh)) ∧
   -- Row 15's stale-division half: without `divStaleSafe` (and with buffer sampling off and
   -- speculation following the code, so only this gate is open) a `divStale` choice is taken
   -- whole, the sampled register's label is above the observer level `ℓ`, and the touch the
@@ -359,6 +351,14 @@ def CodeModel.NonVacuousTail (M : CodeModel) : Prop :=
     h.touch w (.arith o r a b) (t.touchOf ((t.put r 0
       (joinLabel (ts.lab rr) (joinLabel (joinLabel (t.lab a) (t.lab b)) t.ctlLab))).next)
       (.arith o r a b)) ∧
-    ¬ M.Secure p h ℓ (M.execsB p h))
+    ¬ M.Secure p h ℓ (M.execsB p h)) ∧
+  -- Erasure at the end of a cell's life: a run that frees a secret cell holding a secret write,
+  -- unerased before the free, breaks the leg (on A the prefix before the free keeps it).
+  (∃ init run c via d shp pre post, run = pre ++ [.free c via d shp] ++ post ∧
+    Erasure (fun _ => false) init pre ∧ ¬ Erasure (fun _ => false) init run) ∧
+  (∃ x : Execution, ¬ Erasure x (fun _ => false) ∧
+    ∃ w i h e a dur c d shp, x.event w = some (.access h e a dur) ∧ e.kind.writes = true ∧
+      0 < e.label ∧ x.event i = some (.free c h d shp) ∧ w < i ∧
+      ∀ z, w < z → z < i → ∀ c' hh, x.event z ≠ some (.erase c' hh))
 
 end Gabbro.Core.Goal
