@@ -118,6 +118,18 @@ def SInstr.succs (rip : Nat) : SInstr → List Nat
   | .syscall => []
   | _ => [rip + 1]
 
+/-- `pc` is reachable in `code`: from address `0`, along successors of code words there. -/
+inductive Reachable (code : Nat → Option SInstr) : Nat → Prop where
+  | start : Reachable code 0
+  | step {pc t : Nat} : Reachable code pc → t ∈ (code pc).elim [] (SInstr.succs pc) → Reachable code t
+
+/-- A code table is closed on S (`Code.Closed` on A): every reachable address holds an encodable
+    code word. Running past the code end traps on S (`SStep.udTrap`) where a real CPU decodes the
+    following bytes; the goal requires closure of every accepted program's S image (not a premise). -/
+def codeClosed (code : Nat → Option SInstr) : Prop :=
+  ∀ pc, Reachable code pc → ∃ i, code pc = some i ∧ i.encodable = true
+
+
 /-- Every way on from address `rip` in the code comes to address `j` before it ends (as A's `AllReach`). -/
 inductive SAllReach (code : Nat → Option SInstr) (j : Nat) : Nat → Prop where
   | here : SAllReach code j j

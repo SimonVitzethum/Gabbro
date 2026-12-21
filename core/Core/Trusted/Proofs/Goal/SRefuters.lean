@@ -133,7 +133,7 @@ theorem efault_refuter_erfuellbar :
       (.call 0 1 [0, 0, 0, 0, 0, 0] (2 ^ 64 - 14) []) (callState genericOs shwZero s1 0
         ((Thread.start genericOs.startRegs genericOs.startFlags).set .rax 1) (2 ^ 64 - 14) []) := by
     refine SStep.call rfl rfl rfl ?_ ?_ ?_ ?_ ?_ ?_ ?_ List.not_mem_nil
-    · change genericOs.stops 1 [0, 0, 0, 0, 0, 0] ≠ some 0; decide
+    · intro h; cases h
     · intro h; change (false = true) at h; cases h
     · intro n hn; cases hn
     · intro hb; change (false = true) at hb; cases hb
