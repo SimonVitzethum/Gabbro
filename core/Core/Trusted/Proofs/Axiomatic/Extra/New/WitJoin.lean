@@ -183,7 +183,7 @@ theorem xJoin_faithfulLockSilent : FaithfulB xJoin ∧ LockFifo xJoin ∧ Preemp
         fun j c₀ hs shp hj p _ _ => ?_, fun j c₀ hs shp hj p _ _ _ => ?_⟩
       · intro i e hi _
         obtain ⟨rfl, rfl⟩ := xJoin_cases i e hi
-        simp
+        exact List.mem_singleton_self _
       · intro p hp
         rw [List.mem_singleton] at hp
         obtain rfl := hp
@@ -319,7 +319,7 @@ theorem xLock_faithfulJoinSilent : FaithfulB xLock ∧ JoinEnded xLock ∧ Preem
         fun j c₀ hs shp hj p _ _ => ?_, fun j c₀ hs shp hj p _ _ _ => ?_⟩
       · intro i e hi _
         obtain ⟨rfl, rfl⟩ := xLock_cases i e hi
-        simp
+        exact List.mem_singleton_self _
       · intro p hp
         rw [List.mem_singleton] at hp
         obtain rfl := hp

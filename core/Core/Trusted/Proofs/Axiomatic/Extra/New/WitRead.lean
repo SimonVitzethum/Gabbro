@@ -291,7 +291,9 @@ theorem xRead_joinFifoSilent : JoinEnded xRead ∧ LockFifo xRead ∧ PreemptSil
       refine ⟨[(0, .alloc 0 10 1 0 0 0 .data 0 0 (fun _ => some (0, 1)) 0), (1, .access hR eR none 0)], ⟨?_, ?_, ?_⟩,
         fun j c₀ hs shp hj p _ _ => ?_, fun j c₀ hs shp hj p _ _ _ => ?_⟩
       · intro i e hi _
-        rcases xRead_cases i e hi with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ <;> simp
+        rcases xRead_cases i e hi with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
+        · exact List.mem_cons_self
+        · exact List.mem_cons_of_mem _ (List.mem_singleton_self _)
       · intro p hp
         rcases (List.mem_cons.mp hp) with rfl | hp
         · exact ⟨rfl, Or.inl ⟨rfl, rfl⟩⟩
