@@ -250,12 +250,8 @@ theorem wait_of_valid_idle (A : Adversary) (hA : A.ValidF true emptyCode privacy
       | undSet _ _ _ hstart _ _ _ =>
         simp only [idleStart] at hstart
         cases hstart
-      | undRegRead _ hstart _ _ =>
-        simp only [idleStart] at hstart
-        cases hstart
-      | physObsCF _ hstart _ _ =>
-        simp only [idleStart] at hstart
-        cases hstart
+      | undRegRead hno _ _ => simp only [plainHw, ↓reduceCtorEq] at hno
+      | physObsCF hno _ _ => simp only [plainHw, ↓reduceCtorEq] at hno
       | restore hno =>
         simp only [plainHw] at hno
         cases hno
