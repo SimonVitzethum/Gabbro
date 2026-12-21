@@ -228,7 +228,7 @@ def CodeModel.BGuarantees (M : CodeModel) (p : String) (hw : Hw) (x : Execution)
     x.ProtocolsKept (M.decl p).protocol ∧ x.ReachKept (M.decl p).reach (fun c => (M.decl p).outside c || deviceCtx p c)
       ∧ AskOnce x ∧ SpawnsConfined x (M.decl p).device ∧
     LockRanked x ∧ ErasesOrdered x ∧ CrashScoped x (M.decl p).outside (durableOfText p) ∧
-    x.SwitchesDeclared (M.decl p).switches
+    x.SwitchesDeclared (M.decl p).switches ∧ FaithfulB x ∧ JoinEnded x ∧ LockFifo x ∧ PreemptSilent x
 /-- The legs of A for program `p` along the events `es`, one by one. -/
 def CodeModel.AList (M : CodeModel) (p : String) (hw : Hw) (es : List (Option CEv)) : List Prop :=
   let i := M.start p
@@ -258,7 +258,8 @@ def CodeModel.BList (M : CodeModel) (p : String) (hw : Hw) (x : Execution) : Lis
     HoldWithin x d.holdLimit, x.ReleasesDeclared d.release, Typed x, x.ProtocolsKept d.protocol,
     x.ReachKept d.reach (fun c => d.outside c || deviceCtx p c), AskOnce x, SpawnsConfined x d.device,
     LockRanked x, ErasesOrdered x,
-    Gabbro.Core.Axiomatic.CrashScoped x d.outside (durableOfText p), x.SwitchesDeclared d.switches]
+    Gabbro.Core.Axiomatic.CrashScoped x d.outside (durableOfText p), x.SwitchesDeclared d.switches,
+    FaithfulB x, JoinEnded x, LockFifo x, PreemptSilent x]
 /-- Progress on an infinite run with finitely many faults and crashes. -/
 def CodeModel.Progresses (M : CodeModel) (p : String) (state : Nat → CSys) (label : Nat → Option CEv) :
     Prop :=
