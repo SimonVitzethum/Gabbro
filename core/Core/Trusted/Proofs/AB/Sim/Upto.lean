@@ -346,13 +346,20 @@ theorem upto_thread {x : Execution} {code : Code} {hw : Hw} {c : Ctx} {t₀ t : 
   | crashWarm _ hτ he hr ih =>
     intro ht
     apply ih
-    rw [evsFrom_mine (c := c) hτ he rfl rfl]
+    rw [evsFrom_other (fun e' he' => by
+      rw [he] at he'
+      rw [← Option.some.inj he']
+      exact fun h => by cases h.2)]
     exact Thread.crashWarm hr ht
   | stopCrashWarm dm _ hown hins hdm hsz hend htick htouch hsplit hL hτ hev hr ih =>
     intro ht
     apply ih
     rw [evsFrom_mine (c := c) (by omega) hend rfl rfl, evsFrom_mine (c := c) (by omega) htick rfl rfl,
-      evsFrom_mine (c := c) hsz htouch rfl rfl, hsplit, evsFrom_mine (c := c) hτ hev rfl rfl]
+      evsFrom_mine (c := c) hsz htouch rfl rfl, hsplit,
+      evsFrom_other (fun e' he' => by
+        rw [hev] at he'
+        rw [← Option.some.inj he']
+        exact fun h => by cases h.2)]
     exact Thread.stopCrashWarm dm hown hins hdm (stopTail_build hL) hr ht
   | undSet _ hg hown hτ he ih =>
     intro ht
