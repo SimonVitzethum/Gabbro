@@ -20,7 +20,7 @@ theorem admissibleStart_iff (s : State) :
       hlockRank, hsecret, hwritten, hstarted, hacquiredAt, hacquiredDom, hshared, hstartDom,
       hnextTicket, hserving, hticket, hbypass, hsince, hrevoked, hcreator, hspawner,
       hforced, hshapeLab, harchElapsed, hdevCache, hdevPending, hcopies, hphysSeen, hcapCtxs,
-      hfreshFree⟩ := h
+      hfreshFree, haliases⟩ := h
     cases s
     simp only [State.at, State.empty, State.mk.injEq]
     exact ⟨hcells, hword, hheld, trivial, hended, hevents, helapsed, hnonces, hkeysUsed,
@@ -28,7 +28,7 @@ theorem admissibleStart_iff (s : State) :
       hlockRank, hsecret, hwritten, hstarted, hacquiredAt, hacquiredDom, hshared, hstartDom,
       hnextTicket, hserving, hticket, hbypass, hsince, hrevoked, hcreator, hspawner, hforced,
       trivial, hshapeLab, harchElapsed, hdevCache, hdevPending, hcapCtxs, hcopies, hphysSeen,
-      hfreshFree⟩
+      hfreshFree, haliases⟩
   · intro h
     rw [h]
     refine ⟨rfl, ?_, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, ?_, rfl, rfl, rfl, rfl, rfl,
