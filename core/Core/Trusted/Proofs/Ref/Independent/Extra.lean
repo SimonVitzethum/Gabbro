@@ -295,7 +295,7 @@ theorem disjointRun_of_memorySafe {dom : Ctx → Domain} {run : Run} (h : Memory
 /-- A lock held by `c` stays held by it over a step that keeps lock discipline, unless `c` releases it or the
     machine crashes. -/
 theorem locks_keep {s : State} {st : Step} {c : Ctx} {l : Lock} {r : Nat} (hl : s.locks l = some (c, r))
-    (hd : lockDisciplineAt s st) (hrel : st ≠ .lockRelease c l) (hcr : st ≠ .crash)
+    (hd : lockDisciplineAt s st) (hrel : st ≠ .lockRelease c l) (hcr : st ≠ .crash ∧ st ≠ .crashWarm)
     (hres : ∀ snap : Snap, st ≠ .restore snap) :
     (st.apply s).locks l = some (c, r) := by
   cases st with
@@ -320,8 +320,8 @@ theorem locks_keep {s : State} {st : Step} {c : Ctx} {l : Lock} {r : Nat} (hl : 
       cases hr'
       exact absurd rfl hrel
     · exact hl
-  | crash => exact absurd rfl hcr
-  | crashWarm => simp only [Step.apply]; exact absurd rfl ((fun h => by injection h) : ¬ ((Step.crashWarm.apply s).locks l = some (c, r)))
+  | crash => exact absurd rfl hcr.1
+  | crashWarm => exact absurd rfl hcr.2
   | _ => exact hl
 
 /-- Under lock discipline, of two acquisitions of one lock the holder of the first releases it in between, or
@@ -342,7 +342,7 @@ theorem lockExclusive_of_discipline {init : State} {run : Run} (h : LockDiscipli
       · have hst : run[m]? = some run[m] := List.getElem?_eq_getElem (by omega)
         rw [← after_take_succ hst]
         refine locks_keep (ih hlt (by omega)) (h m _ hst) (fun he => hno (Or.inl ⟨m, hlt, by omega, ?_⟩))
-          (fun he => hno (Or.inr ⟨m, hlt, by omega, ?_⟩))
+          ⟨fun he => hno (Or.inl ⟨m, hlt, by omega, ?_⟩), fun he => hno (Or.inr ⟨m, hlt, by omega, ?_⟩)⟩
           (fun snap heq => hres snap (List.mem_of_getElem? (heq ▸ hst)))
         · rw [← he]
           exact hst
