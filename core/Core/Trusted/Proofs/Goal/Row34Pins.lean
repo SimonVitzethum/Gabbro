@@ -32,11 +32,9 @@ theorem pin3Ds_declLines : declLines (printDeclText pin3Ds) =
   declLines_printDeclText pin3Ds_printable
 
 theorem pin3Ds_rows : rowsOfText (printDeclText pin3Ds) =
-    [5, 7, 12, 15, 18, 19, 24, 25, 26, 27, 31, 29] := by
+    [5, 7, 12, 15, 18, 19, 24, 25, 26, 27, 31, 29, 30] := by
   show (declLines (printDeclText pin3Ds)).filterMap (fun d => match d with
-    | .row i => some i | .constTime n => some (32 * n + 6) | _ => none) ++ [29] ++
-    (if (declLines (printDeclText pin3Ds)).any (fun d => match d with
-      | .device .. => true | .outside .. => true | _ => false) then [30] else []) = _
+    | .row i => some i | .constTime n => some (32 * n + 6) | _ => none) ++ [29, 30] = _
   rw [pin3Ds_declLines]
   rfl
 
@@ -122,7 +120,7 @@ theorem row3Pin_erfuellbar : ∃ (M : CodeModel) (p : String),
       (fun acc x => if acc.any (fun y => y.2.1 == x.2.1) then acc else acc ++ [x]) [] = []
     rw [hdl]
     rfl
-  have hrows : rowsOfText P = [5, 7, 12, 15, 18, 19, 24, 25, 26, 27, 31, 29] := pin3Ds_rows
+  have hrows : rowsOfText P = [5, 7, 12, 15, 18, 19, 24, 25, 26, 27, 31, 29, 30] := pin3Ds_rows
   have hmem : ∀ k ∈ ([5, 7, 12, 15, 18, 19, 24, 25, 26, 27, 29, 31] : List Nat),
       k ∈ rowsOfText P := by
     intro k hk
@@ -221,11 +219,9 @@ theorem pin4Ds_declLines : declLines (printDeclText pin4Ds) =
   declLines_printDeclText pin4Ds_printable
 
 theorem pin4Ds_rows : rowsOfText (printDeclText pin4Ds) =
-    [3, 5, 7, 12, 15, 18, 19, 24, 25, 26, 27, 31, 29] := by
+    [3, 5, 7, 12, 15, 18, 19, 24, 25, 26, 27, 31, 29, 30] := by
   show (declLines (printDeclText pin4Ds)).filterMap (fun d => match d with
-    | .row i => some i | .constTime n => some (32 * n + 6) | _ => none) ++ [29] ++
-    (if (declLines (printDeclText pin4Ds)).any (fun d => match d with
-      | .device .. => true | .outside .. => true | _ => false) then [30] else []) = _
+    | .row i => some i | .constTime n => some (32 * n + 6) | _ => none) ++ [29, 30] = _
   rw [pin4Ds_declLines]
   rfl
 
@@ -296,7 +292,7 @@ theorem row4Pin_erfuellbar : ∃ (M : CodeModel) (p : String),
     show (declLines P).foldl (fun b d => match d with | .os n => n | _ => b) 0 = 1
     rw [hdl]
     rfl
-  have hrows : rowsOfText P = [3, 5, 7, 12, 15, 18, 19, 24, 25, 26, 27, 31, 29] := pin4Ds_rows
+  have hrows : rowsOfText P = [3, 5, 7, 12, 15, 18, 19, 24, 25, 26, 27, 31, 29, 30] := pin4Ds_rows
   have hmem : ∀ k ∈ ([3, 5, 7, 12, 15, 18, 19, 24, 25, 26, 27, 29, 31] : List Nat),
       k ∈ rowsOfText P := by
     intro k hk
@@ -383,7 +379,7 @@ theorem row4Pin_erfuellbar : ∃ (M : CodeModel) (p : String),
       rw [e, Nat.add_mod, Nat.mul_mod_right, Nat.add_zero, h4]
     rw [hrows] at hm
     simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hm
-    rcases hm with hm | hm | hm | hm | hm | hm | hm | hm | hm | hm | hm | hm | hm <;>
+    rcases hm with hm | hm | hm | hm | hm | hm | hm | hm | hm | hm | hm | hm | hm | hm <;>
       rw [hm] at hmod <;> exact absurd hmod (by decide)
 
 end Gabbro.Core.Goal
