@@ -141,7 +141,7 @@ theorem xCell_spatial : Spatial (xCell lbl wl ly) := by
 
 /-- The cell run is temporally safe. -/
 theorem xCell_temporal : Temporal (xCell lbl wl ly) := by
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ⟨?_, ?_⟩⟩
   · intro i ev c h hi hu
     have hc := xCell_cases i _ hi
     rcases hc with ⟨rfl, rfl⟩ | ⟨rfl, he⟩
@@ -183,6 +183,8 @@ theorem xCell_temporal : Temporal (xCell lbl wl ly) := by
   · intro i l hi
     rcases xCell_cases i _ hi with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
   · intro i h e v hi
+    rcases xCell_cases i _ hi with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
+  · intro i h e v w hi _
     rcases xCell_cases i _ hi with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
 
 /-- The cell run is disjoint and race free. -/
