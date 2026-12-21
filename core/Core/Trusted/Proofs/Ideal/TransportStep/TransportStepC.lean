@@ -21,7 +21,7 @@ def stepFirstHalf : Step → Bool
     | .protect .. | .fence .. => true
   | .revoke .. | .erase .. | .mark .. | .require .. | .persist .. | .crash | .clause ..
     | .share .. | .fault .. | .lockWait .. | .touch .. | .spec .. | .noise .. | .writeBack ..
-    | .glitch .. | .preempt .. | .devWrite .. | .drainDev .. | .flushDev .. | .undRead ..
+    | .glitch .. | .preempt .. | .devWrite .. | .drainDev .. | .drainDevTo .. | .flushDev .. | .undRead ..
     | .undWrite .. | .undReg .. | .copyOut .. | .physObs .. | .restore .. | .clockJump ..
     | .resetDev .. | .allocFresh .. | .crashWarm | .undRegRead .. | .aliasPage .. | .physObsCF ..
     | .hwFlip .. | .fork .. | .glitchPc .. => false
@@ -149,6 +149,7 @@ theorem apply_canon_b2b_generic_b {s s' : State} (h : coreEquivState s s') {t : 
   cases t with
   | devWrite c via ev => exact apply_devWrite_coreEquiv hcore
   | drainDev l => exact apply_drainDev_coreEquiv hcore
+  | drainDevTo c via ev v => exact apply_drainDevTo_coreEquiv hcore
   | undRead l => exact hcore
   | undWrite l v => exact coreEquivState_undWrite hcore l v
   | undReg c pc r v cap npc => exact hcore
@@ -389,6 +390,25 @@ theorem apply_canon_a2b_rest_first {s s' : State} (h : coreEquivState s s') {t :
   | flushDev c loc gen =>
     show coreEquivState ((Step.flushDev c loc gen).apply s) ((Step.flushDev c loc gen).apply s')
     exact apply_flushDev_coreEquiv hcore
+  | drainDevTo a1 a2 a3 a4 => exact (Bool.false_ne_true (show (false = true) from hhalf)).elim
+  | glitch a1 a2 a3 a4 a5 => exact hcore
+  | protect c via shp => exact apply_protect_coreEquiv hcore
+  | preempt c c' shp =>
+    refine ⟨hcells, hword, hdurable, ?_, hdom, hstartDom, ?_, hstarted, helapsed, harchElapsed, hlocks,
+      hlockRank, hacquiredAt, hacquiredDom, hnextTicket, hserving, hticket, hdurRegion, hcreator,
+      hspawner, hreceived, hprompted, hasked, haskedBy, hmarked, hevents, hnonces,
+      hkeysUsed, hkeysOnce, hwritten, hdirty, hsecret, hbypass, hsince, hrevoked, ?_, ?_, ?_,
+      hdevPending, hdevCache, hfreshFree, ?_, haliases⟩
+    · show upd (upd s.held c (s.held c ++ s.held c')) c' [] =
+        upd (upd s'.held c (s'.held c ++ s'.held c')) c' []
+      rw [hheld]
+    · show upd s.ended c' true = upd s'.ended c' true
+      rw [hended]
+    · exact List.Perm.append (List.Perm.map _ (List.Perm.of_eq (congrFun hheld c'))) hshared
+    · exact List.Perm.cons _ hforced
+    · show s.shapeLab ||| shp = s'.shapeLab ||| shp
+      rw [hshapeLab]
+    · exact List.Perm.cons _ (List.Perm.cons _ hcapCtxs)
   | lockWait a1 a2 => dsimp only [thirdC] at hthird; cases hthird
   | tick a1 a2 a3 => dsimp only [thirdC] at hthird; cases hthird
   | touch a1 a2 a3 => dsimp only [thirdC] at hthird; cases hthird

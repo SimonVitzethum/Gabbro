@@ -38,7 +38,7 @@ theorem xWfBad_rest : Spatial xWfBad ∧ Temporal xWfBad ∧ Disjoint xWfBad ∧
     intro a b s g o l k p ha
     rcases ha with ⟨c, dur, _, _, heq⟩ | ⟨c, dur, _, _, _, heq⟩ <;>
       rw [xWfBad_event] at heq <;> cases heq
-  refine ⟨?_, ⟨?_, ?_, ?_, ?_, ?_, ?_⟩, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  refine ⟨?_, ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ⟨?_, ?_⟩⟩, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · refine ⟨⟨?_, ?_⟩, fun i _ _ _ _ _ _ hi => by rw [xWfBad_event] at hi; cases hi⟩
     intro i h e a d hi
     rw [xWfBad_event] at hi
@@ -65,11 +65,20 @@ theorem xWfBad_rest : Spatial xWfBad ∧ Temporal xWfBad ∧ Disjoint xWfBad ∧
   · intro i l w h e hi _
     rw [xWfBad_event] at hi
     cases hi
+  · intro i l hi
+    rw [xWfBad_event] at hi
+    cases hi
+  · intro i h e v hi
+    rw [xWfBad_event] at hi
+    cases hi
+  · intro i h e v w hi _
+    rw [xWfBad_event] at hi
+    cases hi
   · refine ⟨hsize, ?_⟩
     intro a b b1 s1 g1 o1 l1 k1 p1 b2 s2 g2 o2 l2 k2 p2 ha hb hne h1 h2
     rcases ha with ⟨c, dur, _, _, heq⟩ | ⟨c, dur, _, _, _, heq⟩ <;>
       rw [xWfBad_event] at heq <;> cases heq
-  · refine ⟨?_, ?_, ?_⟩
+  · refine ⟨?_, ?_, ?_, ?_, ?_⟩
     intro i j h1 e1 a1 d1 h2 e2 a2 d2 hi hj hctx hlo hwr hat
     rw [xWfBad_event] at hi
     cases hi
@@ -79,6 +88,12 @@ theorem xWfBad_rest : Spatial xWfBad ∧ Temporal xWfBad ∧ Disjoint xWfBad ∧
     · intro i j l w hh ee h e a d hdrain _ _ _
       rw [xWfBad_event] at hdrain
       cases hdrain
+    · intro i j h e a d h' e' v w _ hj _ _ _
+      rw [xWfBad_event] at hj
+      cases hj
+    · intro i j h' e' v w h e a d hi _ _ _ _
+      rw [xWfBad_event] at hi
+      cases hi
   · refine ⟨?_, ?_, ?_⟩
     · intro i h e a d hi
       rw [xWfBad_event] at hi

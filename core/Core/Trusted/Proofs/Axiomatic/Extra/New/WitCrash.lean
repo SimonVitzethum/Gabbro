@@ -45,7 +45,7 @@ theorem xCrashOnly_sw_fwd : ∀ i j, Sw xCrashOnly i j → i < j := by
     ⟨_, ⟨_, _, _, _, _, hi, _⟩ | ⟨_, _, _, _, _, hi, _⟩⟩ | ⟨_, _, _, _, _, _, _, hi, hj, _, _, _, _⟩ |
     ⟨_, _, _, _, _, hi, _, _, _, _, _⟩ |
     ⟨_, _, _, _, _, _, _, _, hi, _, _, _, _, _⟩ |
-    ⟨_, _, _, _, _, _, _, hi, _, _, _, _, _⟩ | ⟨_, _, _, hp, -⟩
+    ⟨_, _, _, _, _, _, _, hi, _, _, _, _, _⟩ | ⟨_, _, _, hp, -⟩ | ⟨_, _, _, hi, _, _⟩
   · have hc := xCrashOnly_cases i _ hi
     cases hc.2
   · obtain ⟨hlt, -⟩ := h
@@ -67,6 +67,8 @@ theorem xCrashOnly_sw_fwd : ∀ i j, Sw xCrashOnly i j → i < j := by
   · have hc := xCrashOnly_cases _ _ hi
     cases hc.2
   · have hc := xCrashOnly_cases i _ hp.1
+    cases hc.2
+  · have hc := xCrashOnly_cases i _ hi
     cases hc.2
 
 /-- The crash-only run is well formed. -/
@@ -107,7 +109,7 @@ theorem xCrashOnly_independent_core :
         have hc := xCrashOnly_cases i _ hi
         cases hc.2
     · show Temporal xCrashOnly
-      refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩
+      refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
       · intro i ev c h hi hu
         obtain ⟨_, rfl⟩ := xCrashOnly_cases i _ hi
         exact (hu : False).elim
@@ -125,6 +127,15 @@ theorem xCrashOnly_independent_core :
       · intro i l w h e hi _
         have hc := xCrashOnly_cases i _ hi
         cases hc.2
+      · intro i l hi
+        have hc := xCrashOnly_cases i _ hi
+        cases hc.2
+      · intro i h e v hi
+        have hc := xCrashOnly_cases i _ hi
+        cases hc.2
+      · intro i h e v w hi _
+        have hc := xCrashOnly_cases i _ hi
+        cases hc.2
     · show Disjoint xCrashOnly
       refine ⟨?_, ?_⟩
       · intro a b s g o l k p ha
@@ -134,7 +145,7 @@ theorem xCrashOnly_independent_core :
         rcases ha with ⟨c, dur, _, _, heq⟩ | ⟨c, dur, _, _, _, heq⟩ <;>
           cases (xCrashOnly_cases a _ heq).2
     · show RaceFree xCrashOnly
-      refine ⟨?_, ?_, ?_⟩
+      refine ⟨?_, ?_, ?_, ?_, ?_⟩
       · intro i j h1 e1 a1 d1 h2 e2 a2 d2 hi hj _ _ _ _
         have hc := xCrashOnly_cases i _ hi
         cases hc.2
@@ -142,6 +153,12 @@ theorem xCrashOnly_independent_core :
         have hc := xCrashOnly_cases j _ hdrain
         cases hc.2
       · intro i j l w hh ee h e a d hdrain _ _ _
+        have hc := xCrashOnly_cases i _ hdrain
+        cases hc.2
+      · intro i j h e a d h' e' v w _ hdrain _ _
+        have hc := xCrashOnly_cases j _ hdrain
+        cases hc.2
+      · intro i j h' e' v w h e a d hdrain _ _ _
         have hc := xCrashOnly_cases i _ hdrain
         cases hc.2
     · show Current xCrashOnly

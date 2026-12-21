@@ -21,11 +21,12 @@ variable {dR : Option (Nat × Nat)}
 
 /-- A plain read of a code run returns the current word. -/
 theorem read_value {decl : Decl} {hw : Hw} {s : State} {c : Ctx} {via : Cap} {ev : Event} {a : Option Msg}
-    {d : Nat} (ho : Origin decl hw s (.access c via ev a d)) (hk : ev.kind = .read) : ev.value = s.word ev.loc := by
+    {d : Nat} (ho : Origin decl hw s (.access c via ev a d)) (hk : ev.kind = .read)
+    (hcoh : hw.dmaCoherent = true) : ev.value = s.word ev.loc := by
   rcases ho with ⟨_, _, _, _, _, hp, _⟩ | ho | ⟨hTk, _⟩
   · exact hp hk
   · obtain ⟨_, _, _, _, _, _, _, _, _, _, _, hval⟩ := ho
-    exact hval hk
+    exact (hval hk).1 hcoh
   · cases hTk
 
 theorem after_durRegion (s : State) (run : Run)

@@ -63,7 +63,7 @@ theorem xRf_noSw : ∀ i j, ¬ Sw xRf i j := by
     ⟨_, ⟨_, _, _, _, _, hi, _⟩ | ⟨_, _, _, _, _, hi, _⟩⟩ | ⟨_, _, _, _, _, _, _, hi, hj, _, _, _, _⟩ |
     ⟨_, _, _, _, _, hi, _, _, _, _, _⟩ |
     ⟨_, _, _, _, _, _, _, _, hi, _, _, _, _, _⟩ |
-    ⟨_, _, _, _, _, _, _, _, hi, _, _, _, _, _⟩ | ⟨_, _, _, hp, -⟩
+    ⟨_, _, _, _, _, _, _, _, hi, _, _, _, _, _⟩ | ⟨_, _, _, hp, -⟩ | ⟨_, _, _, hi, _, _⟩
   · obtain ⟨hr1, _, _⟩ := hw2
     have hc := xRf_cases i _ hi
     rcases hc with ⟨_, heq⟩ | ⟨rfl, heq⟩
@@ -83,6 +83,8 @@ theorem xRf_noSw : ∀ i j, ¬ Sw xRf i j := by
   · (try rcases hi with hi | hi) <;> have hc := xRf_cases _ _ hi <;> rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
   · (try rcases hi with hi | hi) <;> have hc := xRf_cases _ _ hi <;> rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
   · have hc := xRf_cases i _ hp.1
+    rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
+  · have hc := xRf_cases i _ hi
     rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
 
 /-- Happens-before of the reads-from run goes forward. -/
@@ -135,7 +137,7 @@ theorem spatialCompare_erfuellbar : ∃ x : Execution, SpatialCompare x :=
 
 /-- The reads-from run is temporally safe. -/
 theorem xRf_temporal : Temporal xRf := by
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · intro i ev c h hi hu
     (try rcases hi with hi | hi) <;> have hc := xRf_cases i _ hi
     rcases hc with ⟨rfl, rfl⟩ | ⟨rfl, he⟩
@@ -174,6 +176,12 @@ theorem xRf_temporal : Temporal xRf := by
 
   · intro i l w h e hi _
     rcases xRf_cases i _ hi with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
+  · intro i l hi
+    rcases xRf_cases i _ hi with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
+  · intro i h e v hi
+    rcases xRf_cases i _ hi with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
+  · intro i h e v w hi _
+    rcases xRf_cases i _ hi with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
 
 /-- The reads-from run is disjoint and race free. -/
 
@@ -205,7 +213,7 @@ theorem xRf_disjointRace : Disjoint xRf ∧ RaceFree xRf := by
         · exact h
         · cases heq2
       exact absurd (ha0.trans hb0.symm) hne
-  · refine ⟨?_, ?_, ?_⟩
+  · refine ⟨?_, ?_, ?_, ?_, ?_⟩
     intro i j h1 e1 a1 d1 h2 e2 a2 d2 hi hj hctx hlo hwr hat
     have hi1 : i = 1 := by
       (try rcases hi with hi | hi) <;> have hc := xRf_cases i _ hi
@@ -230,6 +238,12 @@ theorem xRf_disjointRace : Disjoint xRf ∧ RaceFree xRf := by
       rcases hc with ⟨_, heq⟩ | ⟨rfl, he⟩ <;> first | cases heq | cases he
     · intro i j l w hh ee h e a d hdrain _ _ _
       have hc := xRf_cases i _ hdrain
+      rcases hc with ⟨_, heq⟩ | ⟨rfl, he⟩ <;> first | cases heq | cases he
+    · intro i j h e a d h' e' v w _ hj _ _ _
+      have hc := xRf_cases j _ hj
+      rcases hc with ⟨_, heq⟩ | ⟨rfl, he⟩ <;> first | cases heq | cases he
+    · intro i j h' e' v w h e a d hi _ _ _ _
+      have hc := xRf_cases i _ hi
       rcases hc with ⟨_, heq⟩ | ⟨rfl, he⟩ <;> first | cases heq | cases he
 
 /-- The reads-from run has no pending effects, leaks or grants. -/
@@ -351,6 +365,7 @@ theorem xRf_viol : ¬ ReadsFromReal xRf := by
   intro h
   rcases h 1 hRf eRf none 0 0 rfl rfl with ⟨_, _, _, _, h0, _⟩ | ⟨_, _, _, hv⟩ | ⟨_, hf, _⟩ |
     ⟨_l', _w, _hh, _ee, he1, -, -, -, -, -, -, -, -⟩ |
+    ⟨_, _, _, _, hev2, -, -, -, -, -, -⟩ |
     ⟨_, _, _, _, _, _, _, _, _, _, _, _, hev, -, -, -, -, -⟩ |
     ⟨hres, -, -, -⟩
   rotate_right
@@ -369,6 +384,9 @@ theorem xRf_viol : ¬ ReadsFromReal xRf := by
   · have h0' : xRf.event 0 = some (.alloc 0 0 1 0 0 0 .data 0 0 (fun _ => some (0, 1)) 0) := rfl
     rw [h0'] at he1
     cases he1
+  · have h0' : xRf.event 0 = some (.alloc 0 0 1 0 0 0 .data 0 0 (fun _ => some (0, 1)) 0) := rfl
+    rw [h0'] at hev2
+    cases hev2
   · have h0' : xRf.event 0 = some (.alloc 0 0 1 0 0 0 .data 0 0 (fun _ => some (0, 1)) 0) := rfl
     rw [h0'] at hev
     cases hev

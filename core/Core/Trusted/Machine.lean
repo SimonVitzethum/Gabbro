@@ -264,6 +264,14 @@ def Step.apply (s : State) : Step → State
         freshFree := (s.devPending.find? (fun p => p.2.2.loc = l)).elim s.freshFree
           (fun _ => s.freshFree.filter fun x => decide (x ≠ l)),
         devPending := s.devPending.filter fun p => p.2.2.loc ≠ l }
+  | .drainDevTo c via ev v =>
+      { s with
+        events := s.events ++ [{ ev with value := v, ctx := c, rf := none }],
+        word := upd s.word ev.loc v,
+        bypass := (c, ev.loc, s.word ev.loc, false) :: s.bypass,
+        dirty := (ev.loc, v) :: s.dirty,
+        freshFree := s.freshFree.filter fun x => decide (x ≠ ev.loc),
+        devPending := (s.devPending.reverse.eraseP (fun p => decide (p.2.1 = via) && p.2.2.same ev)).reverse }
   | .flushDev c loc gen =>
       { s with devCache := s.devCache.filter fun e => !(e.1 = c ∧ e.2.1 = loc ∧ e.2.2.1 = gen) }
   | .allocFail .. => s

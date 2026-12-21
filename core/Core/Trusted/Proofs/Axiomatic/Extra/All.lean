@@ -12,6 +12,7 @@ public import Core.Trusted.Proofs.Axiomatic.Extra.New.BuiltIn
 public import Core.Trusted.Proofs.Axiomatic.Extra.New.PreemptSilent
 public import Core.Trusted.Proofs.Axiomatic.Extra.New.WitRf
 public import Core.Trusted.Proofs.Axiomatic.Extra.New.WitEx
+public import Core.Trusted.Proofs.Axiomatic.Extra.New.WitExMem
 public import Core.Trusted.Proofs.Axiomatic.Extra.New.WitCrash
 import Mathlib.Tactic.IntervalCases
 

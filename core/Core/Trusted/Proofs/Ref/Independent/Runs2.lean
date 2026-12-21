@@ -54,7 +54,7 @@ theorem indep_race : IndependentLeg 10 := by
     all_goals first | exact absurd rfl hne | omega | skip
     all_goals (try (show Required _ _; refine ⟨?_, requiredOrdered_of_all rfl⟩))
     all_goals first
-      | exact raceFree_of_oneCtx hctx (noDrain_of_all rfl)
+      | exact raceFree_of_oneCtx hctx (noDrain_of_all rfl) (noDrainTo_of_all rfl)
       | exact budgetsMet_none
       | exact boundsMet_of_none (fun _ => rfl) (fun _ => rfl)
       | exact crashImages_of_noCrash (noCrash_of_all rfl)
@@ -101,7 +101,7 @@ theorem indep_budget : IndependentLeg 11 := by
     all_goals first | exact absurd rfl hne | omega | skip
     all_goals (try (show Required _ _; refine ⟨?_, requiredOrdered_of_all rfl⟩))
     all_goals first
-      | exact raceFree_of_oneCtx hctx (noDrain_of_all rfl)
+      | exact raceFree_of_oneCtx hctx (noDrain_of_all rfl) (noDrainTo_of_all rfl)
       | exact budgetsMet_none
       | exact boundsMet_of_none (fun _ => rfl) (fun _ => rfl)
       | exact crashImages_of_noCrash (noCrash_of_all rfl)
@@ -140,7 +140,7 @@ theorem indep_required : IndependentLeg 12 := by
     all_goals first | exact absurd rfl hne | omega | skip
     all_goals (try (show Required _ _; refine ⟨?_, requiredOrdered_of_all rfl⟩))
     all_goals first
-      | exact raceFree_of_oneCtx hctx (noDrain_of_all rfl)
+      | exact raceFree_of_oneCtx hctx (noDrain_of_all rfl) (noDrainTo_of_all rfl)
       | exact budgetsMet_none
       | exact boundsMet_of_none (fun _ => rfl) (fun _ => rfl)
       | exact crashImages_of_noCrash (noCrash_of_all rfl)
@@ -179,7 +179,7 @@ theorem indep_clause : IndependentLeg 15 := by
     all_goals first | exact absurd rfl hne | omega | skip
     all_goals (try (show Required _ _; refine ⟨?_, requiredOrdered_of_all rfl⟩))
     all_goals first
-      | exact raceFree_of_oneCtx hctx (noDrain_of_all rfl)
+      | exact raceFree_of_oneCtx hctx (noDrain_of_all rfl) (noDrainTo_of_all rfl)
       | exact budgetsMet_none
       | exact boundsMet_of_none (fun _ => rfl) (fun _ => rfl)
       | exact crashImages_of_noCrash (noCrash_of_all rfl)
@@ -218,7 +218,7 @@ theorem indep_hold : IndependentLeg 16 := by
     all_goals first | exact absurd rfl hne | omega | skip
     all_goals (try (show Required _ _; refine ⟨?_, requiredOrdered_of_all rfl⟩))
     all_goals first
-      | exact raceFree_of_oneCtx hctx (noDrain_of_all rfl)
+      | exact raceFree_of_oneCtx hctx (noDrain_of_all rfl) (noDrainTo_of_all rfl)
       | exact budgetsMet_none
       | exact boundsMet_of_none (fun _ => rfl) (fun _ => rfl)
       | exact crashImages_of_noCrash (noCrash_of_all rfl)
@@ -259,7 +259,7 @@ theorem indep_faithful : IndependentLeg 17 := by
     all_goals first | exact absurd rfl hne | omega | skip
     all_goals (try (show Required _ _; refine ⟨?_, requiredOrdered_of_all rfl⟩))
     all_goals first
-      | exact raceFree_of_oneCtx hctx (noDrain_of_all rfl)
+      | exact raceFree_of_oneCtx hctx (noDrain_of_all rfl) (noDrainTo_of_all rfl)
       | exact budgetsMet_none
       | exact boundsMet_of_none (fun _ => rfl) (fun _ => rfl)
       | exact crashImages_of_noCrash (noCrash_of_all rfl)
@@ -304,7 +304,7 @@ theorem indep_outside : IndependentLeg 18 := by
     all_goals first | exact absurd rfl hne | omega | skip
     all_goals (try (show Required _ _; refine ⟨?_, requiredOrdered_of_all rfl⟩))
     all_goals first
-      | exact raceFree_of_oneCtx hctx (noDrain_of_all rfl)
+      | exact raceFree_of_oneCtx hctx (noDrain_of_all rfl) (noDrainTo_of_all rfl)
       | exact budgetsMet_none
       | exact boundsMet_of_none (fun _ => rfl) (fun _ => rfl)
       | exact crashImages_of_noCrash (noCrash_of_all rfl)
@@ -343,7 +343,7 @@ theorem indep_release : IndependentLeg 19 := by
     all_goals first | exact absurd rfl hne | omega | skip
     all_goals (try (show Required _ _; refine ⟨?_, requiredOrdered_of_all rfl⟩))
     all_goals first
-      | exact raceFree_of_oneCtx hctx (noDrain_of_all rfl)
+      | exact raceFree_of_oneCtx hctx (noDrain_of_all rfl) (noDrainTo_of_all rfl)
       | exact budgetsMet_none
       | exact boundsMet_of_none (fun _ => rfl) (fun _ => rfl)
       | exact crashImages_of_noCrash (noCrash_of_all rfl)
@@ -383,7 +383,7 @@ theorem indep_protocol : IndependentLeg 20 := by
     all_goals first | exact absurd rfl hne | omega | skip
     all_goals (try (show Required _ _; refine ⟨?_, requiredOrdered_of_all rfl⟩))
     all_goals first
-      | exact raceFree_of_oneCtx hctx (noDrain_of_all rfl)
+      | exact raceFree_of_oneCtx hctx (noDrain_of_all rfl) (noDrainTo_of_all rfl)
       | exact budgetsMet_none
       | exact boundsMet_of_none (fun _ => rfl) (fun _ => rfl)
       | exact crashImages_of_noCrash (noCrash_of_all rfl)
@@ -422,7 +422,7 @@ theorem indep_reach : IndependentLeg 21 := by
     all_goals first | exact absurd rfl hne | omega | skip
     all_goals (try (show Required _ _; refine ⟨?_, requiredOrdered_of_all rfl⟩))
     all_goals first
-      | exact raceFree_of_oneCtx hctx (noDrain_of_all rfl)
+      | exact raceFree_of_oneCtx hctx (noDrain_of_all rfl) (noDrainTo_of_all rfl)
       | exact budgetsMet_none
       | exact boundsMet_of_none (fun _ => rfl) (fun _ => rfl)
       | exact crashImages_of_noCrash (noCrash_of_all rfl)

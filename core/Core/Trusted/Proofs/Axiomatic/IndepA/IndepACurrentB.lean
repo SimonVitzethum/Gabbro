@@ -16,7 +16,7 @@ namespace Gabbro.Core.Axiomatic
 open Gabbro.Core.Ref
 
 theorem runCurrent_racefree : RaceFree runCurrent := by
-  refine ⟨?_, ?_, ?_⟩
+  refine ⟨?_, ?_, ?_, ?_, ?_⟩
   intro i j h1 e1 a1 d1 h2 e2 a2 d2 hi hj hne _ _ _
   rcases runCurrent_event i _ hi with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩ |
     ⟨rfl, heq⟩ | ⟨rfl, heq⟩
@@ -38,6 +38,15 @@ theorem runCurrent_racefree : RaceFree runCurrent := by
       ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
   · intro i j l w hh ee h e a d hdrain _ _ _
     rcases runCurrent_event i _ hdrain with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩ |
+      ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
+  · intro i j h e a d h' e' v w hi hj _ _ _
+    rcases runCurrent_event i _ hi with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩ |
+      ⟨rfl, heq⟩ | ⟨rfl, heq⟩
+    all_goals cases heq
+    rcases runCurrent_event j _ hj with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩ |
+      ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
+  · intro i j h' e' v w h e a d hi _ _ _ _
+    rcases runCurrent_event i _ hi with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩ |
       ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
 
 theorem runCurrent_noleak : NoLeak runCurrent := by

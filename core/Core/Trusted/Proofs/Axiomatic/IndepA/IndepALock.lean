@@ -39,7 +39,7 @@ theorem runLockDiscipline_event : ∀ i v, runLockDiscipline.event i = some v �
 /-- Synchronisation of the run goes forward. -/
 theorem runLockDiscipline_sw : ∀ i j, Sw runLockDiscipline i j → i < j := by
   intro i j h
-  rcases h with h | h | h | h | h | h | h | h | h | h
+  rcases h with h | h | h | h | h | h | h | h | h | h | h
   · obtain ⟨h1, e1, a1, d1, h2, e2, a2, d2, hi, hj, hw, hr1, ha1, hrf⟩ := h
     obtain ⟨rfl, heq⟩ := runLockDiscipline_event i _ hi
     cases heq
@@ -63,6 +63,8 @@ theorem runLockDiscipline_sw : ∀ i j, Sw runLockDiscipline i j → i < j := by
   · obtain ⟨_, _, _, hp, -⟩ := h
     obtain ⟨rfl, heq⟩ := runLockDiscipline_event i _ hp.1
     cases heq
+  · obtain ⟨_, _, _, _, _, hpdr⟩ := h
+    exact hpdr.2.2.2.1
 theorem runLockDiscipline_wf : runLockDiscipline.WellFormed := by
   have w := ofList_wf [Ev.lockRelease 0 7] (fun _ => 0) runLockDiscipline_sw
   exact w
@@ -82,7 +84,7 @@ theorem runLockDiscipline_spatial : Spatial runLockDiscipline := by
     cases heq
 
 theorem runLockDiscipline_temporal : Temporal runLockDiscipline := by
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ⟨?_, ?_⟩⟩
   · intro i ev c h hev huses
     obtain ⟨rfl, heq⟩ := runLockDiscipline_event i _ hev
     cases heq
@@ -105,6 +107,15 @@ theorem runLockDiscipline_temporal : Temporal runLockDiscipline := by
   · intro i l w h e hi _
     obtain ⟨rfl, heq⟩ := runLockDiscipline_event i _ hi
     cases heq
+  · intro i l hi
+    obtain ⟨rfl, heq⟩ := runLockDiscipline_event i _ hi
+    cases heq
+  · intro i h e v hi
+    obtain ⟨rfl, heq⟩ := runLockDiscipline_event i _ hi
+    cases heq
+  · intro i h e v w hi _
+    obtain ⟨rfl, heq⟩ := runLockDiscipline_event i _ hi
+    cases heq
 
 theorem runLockDiscipline_disjoint : Disjoint runLockDiscipline := by
   have hsize : ∀ a b s g o l k p, runLockDiscipline.Created a b s g o l k p →
@@ -118,7 +129,7 @@ theorem runLockDiscipline_disjoint : Disjoint runLockDiscipline := by
     obtain ⟨rfl, heq⟩ := runLockDiscipline_event a _ hev <;> cases heq
 
 theorem runLockDiscipline_racefree : RaceFree runLockDiscipline := by
-  refine ⟨?_, ?_, ?_⟩
+  refine ⟨?_, ?_, ?_, ?_, ?_⟩
   intro i j h1 e1 a1 d1 h2 e2 a2 d2 hi hj _ _ _ _
   obtain ⟨rfl, heq⟩ := runLockDiscipline_event i _ hi
   cases heq
@@ -127,6 +138,12 @@ theorem runLockDiscipline_racefree : RaceFree runLockDiscipline := by
     cases heq
   · intro i j l w hh ee h e a d hdrain _ _ _
     obtain ⟨rfl, heq⟩ := runLockDiscipline_event i _ hdrain
+    cases heq
+  · intro i j h e a d h' e' v w hi _ _ _ _
+    obtain ⟨rfl, heq⟩ := runLockDiscipline_event i _ hi
+    cases heq
+  · intro i j h' e' v w h e a d hi _ _ _ _
+    obtain ⟨rfl, heq⟩ := runLockDiscipline_event i _ hi
     cases heq
 
 theorem runLockDiscipline_current : Current runLockDiscipline := by

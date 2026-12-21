@@ -56,24 +56,25 @@ theorem lockish_guarantees {o : Gabbro.Core.Ref.Ctx → Bool} (h : lockishOk evs
     exact hwf
   · show Spatial (Execution.ofList evs dom)
     refine ⟨⟨fun i hh e a du hi => ?_, fun i hh e hi => ?_⟩, fun i c a b d fa fb hi => ?_⟩ <;>
-    · have := hs hi
-      cases this
+    · have := hs hi; cases this
   · show Temporal (Execution.ofList evs dom)
     refine ⟨fun i ev c hh hi hu => ?_, fun i c key dest hi => ?_,
       fun i c key nl v purpose algo dur nf hi => ?_, fun f g base gen hf _ => ?_, fun a b base s1 s2 gen o1 o2 l1 l2 k1 k2 p1 p2
-      ha _ => ?_, fun i l w hh e hi ha => ?_⟩
+      ha _ => ?_, fun i l w hh e hi ha => ?_, fun i l hi => ?_, fun i hh e v hi => ?_,
+      fun i hh e v w hi _ => ?_⟩
     · have := hs hi
       cases ev <;> first | (cases this; done) | cases hu
-    · have := hs hi
-      cases this
-    · have := hs hi
-      cases this
+    · have := hs hi; cases this
+    · have := hs hi; cases this
     · rcases hf with ⟨_, _, _, _, hf, _⟩ | ⟨_, _, _, hf, _⟩ | ⟨_, _, _, hf, _⟩ <;>
         (have := hs hf; cases this)
     · rcases ha with ⟨_, _, _, _, ha⟩ | ⟨_, _, _, _, _, ha⟩ <;> have := hs ha <;> cases this
     · obtain ⟨ha, _, _, _, _⟩ := ha
       have := hs ha
       cases this
+    · have := hs hi; cases this
+    · have := hs hi; cases this
+    · have := hs hi; cases this
   · show Disjoint (Execution.ofList evs dom)
     refine ⟨?_, ?_⟩
     · intro a b s g o l k p ha
@@ -81,40 +82,35 @@ theorem lockish_guarantees {o : Gabbro.Core.Ref.Ctx → Bool} (h : lockishOk evs
     · intro a b b1 s1 g1 o1 l1 k1 p1 b2 s2 g2 o2 l2 k2 p2 ha
       rcases ha with ⟨_, _, _, _, ha⟩ | ⟨_, _, _, _, _, ha⟩ <;> have := hs ha <;> cases this
   · show RaceFree (Execution.ofList evs dom)
-    refine ⟨?_, ?_, ?_⟩
+    refine ⟨?_, ?_, ?_, ?_, ?_⟩
     · intro i j h1 e1 a1 d1 h2 e2 a2 d2 hi
-      have := hs hi
-      cases this
+      have := hs hi; cases this
     · intro i j h e a d l w hh ee _ hdrain _ _ _
-      have := hs hdrain
-      cases this
+      have := hs hdrain; cases this
     · intro i j l w hh ee h e a d hdrain _ _ _
-      have := hs hdrain
-      cases this
+      have := hs hdrain; cases this
+    · intro i j h e a d h' e' v w _ hdrain _ _
+      have := hs hdrain; cases this
+    · intro i j h' e' v w h e a d hdrain _ _ _
+      have := hs hdrain; cases this
   · show Current (Execution.ofList evs dom)
     refine ⟨fun i hh e a du hi => ?_, fun i c m ch r a hi => ?_, fun i c d hh a shp hi => ?_⟩ <;>
       (have := hs hi; cases this)
   · show NoLeak (Execution.ofList evs dom)
     refine ⟨?_, ?_, ?_, ?_, ?_⟩
     · intro i c hh shp hi
-      have := hs hi
-      cases this
+      have := hs hi; cases this
     · intro i c l r shp hi
-      have := hs hi
-      cases this
+      have := hs hi; cases this
     · intro i c d hh shp hi
-      have := hs hi
-      cases this
+      have := hs hi; cases this
     · intro i c d l r shp hi
-      have := hs hi
-      cases this
+      have := hs hi; cases this
     · intro i c₀ c hsx l r shp hi
-      have := hs hi
-      cases this
+      have := hs hi; cases this
   · show Confined (Execution.ofList evs dom)
     intro i c d hh a shp hi
-    have := hs hi
-    cases this
+    have := hs hi; cases this
   · show LockDiscipline (Execution.ofList evs dom)
     exact hld
   · show AskProvenance (Execution.ofList evs dom)
@@ -123,8 +119,7 @@ theorem lockish_guarantees {o : Gabbro.Core.Ref.Ctx → Bool} (h : lockishOk evs
     cases hcite
   · show ConstTime (Execution.ofList evs dom) d
     intro i c a b dur fa fb n hi
-    have := hs hi
-    cases this
+    have := hs hi; cases this
   · show NoDownFlow (Execution.ofList evs dom)
     intro i c m ch r a hi
     have := hs hi
@@ -176,7 +171,7 @@ theorem lockish_sw_lt (h : lockishOk evs = true) (hsp : noSpawn evs = true) :
   intro i j hs
   rcases hs with ⟨_, _, _, _, _, _, _, _, hi, _⟩ | ⟨hlt, _⟩ | ⟨_, _, _, _, _, hi, _⟩ | ⟨_, _, _, hi, _⟩ | ⟨hlt, _⟩ |
     ⟨_, _, _, _, _, _, _, hi, _, _, _, _, _⟩ | ⟨_, _, _, _, _, hi, _, _, _, _, _⟩ |
-    ⟨_, _, _, _, _, _, _, _, hi, _, _, _, _, _⟩ | ⟨_, _, _, _, _, _, _, hi, _, _, _, _, _⟩ | ⟨_, _, _, hp, -⟩
+    ⟨_, _, _, _, _, _, _, _, hi, _, _, _, _, _⟩ | ⟨_, _, _, _, _, _, _, hi, _, _, _, _, _⟩ | ⟨_, _, _, hp, -⟩ | ⟨_, _, _, hi, _, _⟩
   · have := lockish_of (dom := dom) h hi
     cases this
   · exact hlt
@@ -196,6 +191,7 @@ theorem lockish_sw_lt (h : lockishOk evs = true) (hsp : noSpawn evs = true) :
 
   · have := lockish_of (dom := dom) h hp.1
     cases this
+  · have := lockish_of (dom := dom) h hi; cases this
 
 /-- Without a switch or a spawn, every context is in domain `0` at every event. -/
 theorem domainAt_zero (h : lockishOk evs = true) (hsp : noSpawn evs = true) (c i : Nat) :
@@ -241,7 +237,7 @@ theorem xHoldLong_noSw : ∀ i j, ¬ Sw xHoldLong i j := by
     ⟨_, ⟨_, _, _, _, _, hj, _, _⟩ | ⟨_, _, _, _, _, _, hj⟩⟩ |
     ⟨_, _, _, _, _, _, _, hi, _, _, _, _, _⟩ | ⟨_, _, _, _, _, hi, _, _, _, _, _⟩ |
     ⟨_, _, _, _, _, _, _, _, hi, _, _, _, _, _⟩ | ⟨_, _, _, _, _, _, _, hi, _, _, _, _, _⟩ |
-      ⟨_, _, _, hp, -⟩
+      ⟨_, _, _, hp, -⟩ | ⟨_, _, _, hi, hj, _⟩
   · rcases xHoldLong_cases _ _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
   · rcases hh with ⟨_, _, _, _, hi, hj, _⟩ | ⟨_, _, _, hi, _⟩ | ⟨_, _, _, _, _, _, hi, _, _⟩ | ⟨_, hj⟩ |
       ⟨_, _, _, _, _, hi, _⟩ | ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, hi, _⟩ | ⟨_, _, _, _, hi, _⟩ |
@@ -270,6 +266,7 @@ theorem xHoldLong_noSw : ∀ i j, ¬ Sw xHoldLong i j := by
   · rcases xHoldLong_cases _ _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
   · rcases xHoldLong_cases _ _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
   · rcases xHoldLong_cases _ _ hp.1 with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
+  · rcases xHoldLong_cases _ _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
 
 theorem xHoldLong_wf : xHoldLong.WellFormed := ofList_wellFormed _ _ xHoldLong_noSw
 
@@ -321,7 +318,6 @@ theorem xHoldLong_lockExclusive : LockExclusive xHoldLong := by
       | (cases hei; cases hej)
       | cases hei
       | cases hej
-
 /-- The hold run keeps ticket order: its one acquisition follows its one wait. -/
 theorem xHoldLong_lockFifo : LockFifo xHoldLong := by
   refine ⟨?_, ?_, ?_, ?_⟩
@@ -383,7 +379,7 @@ theorem xHoldLong_guarantees : ∀ j, j < guaranteeCount →
       rcases xHoldLong_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
     · intro i h e hi
       rcases xHoldLong_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
-  · refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩
+  · refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
     · intro i ev c h hi hu
       rcases xHoldLong_cases i _ hi with ⟨_, rfl⟩ | ⟨_, rfl⟩ | ⟨_, rfl⟩ | ⟨_, rfl⟩ <;> exact (hu : False).elim
     · intro i c key dest hi
@@ -398,6 +394,12 @@ theorem xHoldLong_guarantees : ∀ j, j < guaranteeCount →
         (rcases xHoldLong_cases _ _ heq with ⟨_, heq2⟩ | ⟨_, heq2⟩ | ⟨_, heq2⟩ | ⟨_, heq2⟩ <;> cases heq2)
     · intro i l w h e hi _
       rcases xHoldLong_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
+    · intro i l hi
+      rcases xHoldLong_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
+    · intro i h e v hi
+      rcases xHoldLong_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
+    · intro i h e v w hi _
+      rcases xHoldLong_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
   · refine ⟨?_, ?_⟩
     · intro a b s g o l k p ha
       rcases ha with ⟨c, dur, ly, shp, heq⟩ | ⟨c, dur, ly, shp, cv, heq⟩ <;>
@@ -405,12 +407,16 @@ theorem xHoldLong_guarantees : ∀ j, j < guaranteeCount →
     · intro a b b1 s1 g1 o1 l1 k1 p1 b2 s2 g2 o2 l2 k2 p2 ha _
       rcases ha with ⟨c, dur, ly, shp, heq⟩ | ⟨c, dur, ly, shp, cv, heq⟩ <;>
         (rcases xHoldLong_cases _ _ heq with ⟨_, heq2⟩ | ⟨_, heq2⟩ | ⟨_, heq2⟩ | ⟨_, heq2⟩ <;> cases heq2)
-  · refine ⟨?_, ?_, ?_⟩
+  · refine ⟨?_, ?_, ?_, ?_, ?_⟩
     · intro i j h1 e1 a1 d1 h2 e2 a2 d2 hi
       rcases xHoldLong_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
     · intro i j h e a d l w hh ee _ hdrain _ _ _
       rcases xHoldLong_cases j _ hdrain with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
     · intro i j l w hh ee h e a d hdrain _ _ _
+      rcases xHoldLong_cases i _ hdrain with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
+    · intro i j h e a d h' e' v w _ hdrain _ _
+      rcases xHoldLong_cases j _ hdrain with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
+    · intro i j h' e' v w h e a d hdrain _ _ _
       rcases xHoldLong_cases i _ hdrain with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
   · refine ⟨fun i h e a d hi => ?_, fun i c m ch r a hi => ?_, fun i c d h a shp hi => ?_⟩ <;>
       (rcases xHoldLong_cases _ _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq)

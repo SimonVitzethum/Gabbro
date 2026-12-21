@@ -292,7 +292,8 @@ theorem catalogue_isolatedPartitioned_erfuellbar :
     ∃ h : Hw, h.PlatformOk ∧ (catalogue 1).holds h ∧ (catalogue 2).holds h := by
   obtain ⟨h0, hh0⟩ := Hw.PlatformOk_erfuellbar
   exact ⟨{ h0 with isolated := (fun _ => true), memPartitioned := (fun _ => true),
+                   corePartitioned := (fun _ => true),
                    timingCell := (fun d => d), outsideTouches := (fun _ => false) },
-    hh0, ⟨rfl, rfl⟩, fun d hd => hd, rfl, rfl⟩
+    hh0, ⟨rfl, rfl, rfl⟩, fun d hd => hd, rfl, rfl, rfl⟩
 
 end Gabbro.Core.Ref

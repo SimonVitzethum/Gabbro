@@ -226,7 +226,7 @@ theorem ofList_hb_forward_all (evs : List Ev) (dom0 : Ctx → Nat) :
     rcases h with ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, _, _, hij⟩ | h | ⟨_, _, _, _, hij, _, _, _, _⟩ |
       ⟨_, _, _, _, _, hij⟩ | ⟨hij, _⟩ | ⟨_, _, _, _, _, _, _, _, _, _, _, hij, _⟩ |
       ⟨_, _, _, _, _, _, _, _, _, hij, _⟩ | ⟨_, _, _, _, _, _, _, _, _, _, _, _, hij, _, _, _⟩ |
-      ⟨_, _, _, _, _, _, _, _, _, _, _, hij, _, _, _⟩ | ⟨_, _, _, hpdr, _⟩
+      ⟨_, _, _, _, _, _, _, _, _, _, _, hij, _, _, _⟩ | ⟨_, _, _, hpdr, _⟩ | ⟨_, _, _, _, _, hpend⟩
     · exact hij
     · exact h.1
     · exact hij
@@ -237,6 +237,7 @@ theorem ofList_hb_forward_all (evs : List Ev) (dom0 : Ctx → Nat) :
     · exact hij
     · exact hij
     · exact hpdr.2.2.2.1
+    · exact hpend.2.2.2.1
   | trans _ _ ih1 ih2 => exact Nat.lt_trans ih1 ih2
 
 /-- The persist alternative of `MayPersist` is satisfiable with the update before the persist: a write, a

@@ -88,38 +88,24 @@ theorem takeWhile_any_eq_of_map_untimed {p q : Ev → Bool}
             have hpt' : p e' = false := by rw [hpe]; exact hpe2
             simp only [List.takeWhile_cons, hpe2, hpt', Bool.false_eq_true, ↓reduceIte, List.any_nil]
 
+/-- Visibility after a list depends only on the untimed list and event. -/
+theorem visibleAfter_untimed (dur : Option (Nat × Nat)) (l : List Ev) (e : Ev) :
+    visibleAfter dur l e = visibleAfter dur (l.map Ev.untimed) e.untimed := by
+  have hmap : (l.map Ev.untimed).map Ev.untimed = l.map Ev.untimed := by
+    rw [List.map_map]
+    congr 1
+    funext x
+    cases x <;> rfl
+  have hshared : ∀ b, sharedIn (l.map Ev.untimed) b = sharedIn l b := fun b =>
+    sharedIn_eq_of_map_untimed hmap b
+  cases e <;> simp only [visibleAfter, Ev.untimed, hshared]
+
 /-- Visibility after a list depends only on the untimed lists and the untimed event. -/
 theorem visibleAfter_eq_of_map_untimed {l l' : List Ev} {e e' : Ev}
     (h : l.map Ev.untimed = l'.map Ev.untimed) (he : e.untimed = e'.untimed)
     (dur : Option (Nat × Nat)) :
     visibleAfter dur l e = visibleAfter dur l' e' := by
-  cases e <;> cases e' <;> simp only [Ev.untimed, visibleAfter, ↓reduceCtorEq] at he ⊢ <;>
-    first
-      | rfl
-      | (have ho := congrArg (fun s : Ev => match s with
-            | .access _ ev _ _ => ev.order | _ => Order.na) he;
-          have hl := congrArg (fun s : Ev => match s with
-            | .access _ ev _ _ => ev.loc | _ => 0) he;
-          have hk := congrArg (fun s : Ev => match s with
-            | .access _ ev _ _ => ev.kind | _ => AccessKind.read) he;
-          have hb := congrArg (fun s : Ev => match s with
-            | .access h _ _ _ => h.base | .alloc _ b _ _ _ _ _ _ _ _ _ => b
-            | .free _ h _ _ => h.base | .erase _ h => h.base | .quarantine _ h shp => h.base
-            | .revoke _ h shp => h.base | .protect _ h _ => h.base | .wrap _ _ d => d | _ => 0) he;
-          have hb1 := congrArg (fun s : Ev => match s with
-            | .ctEq _ a _ _ _ _ => a.base | _ => 0) he;
-          have hb2 := congrArg (fun s : Ev => match s with
-            | .ctEq _ _ b _ _ _ => b.base | _ => 0) he;
-          have hk1 := congrArg (fun s : Ev => match s with
-            | .crypto _ k _ _ _ _ _ => k.base | _ => 0) he;
-          have hn := congrArg (fun s : Ev => match s with
-            | .crypto _ _ n _ _ _ _ => n | _ => none) he;
-          dsimp only [] at ho hl hk hb hb1 hb2 hk1 hn;
-          simp only [ho, hl, hk, hb, hb1, hb2, hk1, hn, sharedIn_eq_of_map_untimed h])
-      | (have hc := congrArg (fun s : Ev => match s with
-            | .tick _ _ rd => rd | _ => false) he;
-          dsimp only [] at hc;
-          simp only [hc])
+  rw [visibleAfter_untimed dur l e, visibleAfter_untimed dur l' e', h, he]
 
 /-- Shownness depends only on the untimed lists and the untimed event. -/
 theorem shown_eq_of_map_untimed {l l' : List Ev} {e e' : Ev}

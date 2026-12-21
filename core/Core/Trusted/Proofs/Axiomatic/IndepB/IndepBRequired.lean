@@ -51,7 +51,7 @@ theorem xReq_noSw : ∀ i j, ¬ Sw xReq i j := by
     ⟨_, ⟨_, _, _, _, _, hi, _⟩ | ⟨_, _, _, _, _, hi, _⟩⟩ | ⟨_, _, _, _, _, _, _, hi, _, _, _, _, _⟩ |
     ⟨_, _, _, _, _, hi, _, _, _, _, _⟩ |
     ⟨_, _, _, _, _, _, _, _, hi, _, _, _, _, _⟩ |
-    ⟨_, _, _, _, _, _, _, hi, _, _, _, _, _⟩ | ⟨_, _, _, hp, -⟩
+    ⟨_, _, _, _, _, _, _, hi, _, _, _, _, _⟩ | ⟨_, _, _, hp, -⟩ | ⟨_, _, _, hi, _, _⟩
   · have hc := xReq_cases i _ hi
     rcases hc with ⟨_, heq⟩
     cases heq
@@ -85,6 +85,8 @@ theorem xReq_noSw : ∀ i j, ¬ Sw xReq i j := by
   · have hc := xReq_cases i _ hp.1
     rcases hc with ⟨_, heq⟩
     cases heq
+  · have hc := xReq_cases i _ hi
+    rcases hc with ⟨_, heq⟩ <;> cases heq
 
 /-- The requirement run is well formed. -/
 theorem xReq_wf : xReq.WellFormed := ofList_wellFormed _ _ xReq_noSw
@@ -112,7 +114,7 @@ theorem xReq_noEnds : ∀ f base gen, ¬ xReq.Ends f base gen := by
 
 /-- The requirement run is temporally safe. -/
 theorem xReq_temporal : Temporal xReq := by
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ⟨?_, ?_⟩⟩
   · intro i ev c h hi hu
     have hc := xReq_cases i _ hi
     rcases hc with ⟨rfl, rfl⟩
@@ -128,6 +130,15 @@ theorem xReq_temporal : Temporal xReq := by
       have hc := xReq_cases a _ heq <;> rcases hc with ⟨_, heq2⟩ <;> cases heq2
 
   · intro i l w h e hi _
+    obtain ⟨rfl, heq⟩ := xReq_cases i _ hi
+    cases heq
+  · intro i l hi
+    obtain ⟨rfl, heq⟩ := xReq_cases i _ hi
+    cases heq
+  · intro i h e v hi
+    obtain ⟨rfl, heq⟩ := xReq_cases i _ hi
+    cases heq
+  · intro i h e v w hi _
     obtain ⟨rfl, heq⟩ := xReq_cases i _ hi
     cases heq
 
@@ -154,7 +165,7 @@ theorem xReq_memory : Spatial xReq ∧ Disjoint xReq ∧ RaceFree xReq ∧
     intro a b b1 s1 g1 o1 l1 k1 p1 b2 s2 g2 o2 l2 k2 p2 ha hb hne h1 h2
     rcases ha with ⟨c, dur, _, _, heq⟩ | ⟨c, dur, _, _, _, heq⟩ <;>
       have hc := xReq_cases a _ heq <;> rcases hc with ⟨_, heq2⟩ <;> cases heq2
-  · refine ⟨?_, ?_, ?_⟩
+  · refine ⟨?_, ?_, ?_, ?_, ?_⟩
     intro i j h1 e1 a1 d1 h2 e2 a2 d2 hi hj hctx hlo hwr hat
     have hc := xReq_cases i _ hi
     rcases hc with ⟨_, heq⟩
@@ -165,6 +176,14 @@ theorem xReq_memory : Spatial xReq ∧ Disjoint xReq ∧ RaceFree xReq ∧
       cases heq
     · intro i j l w hh ee h e a d hdrain _ _ _
       have hc := xReq_cases i _ hdrain
+      rcases hc with ⟨_, heq⟩
+      cases heq
+    · intro i j h e a d h' e' v w _ hj _ _ _
+      have hc := xReq_cases j _ hj
+      rcases hc with ⟨_, heq⟩
+      cases heq
+    · intro i j h' e' v w h e a d hi _ _ _ _
+      have hc := xReq_cases i _ hi
       rcases hc with ⟨_, heq⟩
       cases heq
   · refine ⟨?_, ?_, ?_⟩

@@ -136,7 +136,7 @@ theorem preemptSilent_of_executionOfFrom {code : Code} {hw : Hw} {outside device
     {clearance : Ctx → Nat} {dom0 : Ctx → Nat} {t0 : Ctx → TCtl} {img ua0 : Nat → Nat}
     {x : Execution} (h : ExecutionOfFrom code hw outside device clearance dom0 t0 img ua0 x) :
     PreemptSilent x outside := by
-  obtain ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, hctxs, _⟩ := h
+  obtain ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, hctxs, _⟩ := h
   intro c hc
   obtain ⟨evs, hevs, hprog, _⟩ := hctxs c
   exact ⟨evs, hevs, (hprog hc).2.2⟩
@@ -147,7 +147,7 @@ theorem faithfulB_of_executionOfFrom {code : Code} {hw : Hw} {outside device : C
     {clearance : Ctx → Nat} {dom0 : Ctx → Nat} {t0 : Ctx → TCtl} {img ua0 : Nat → Nat}
     {x : Execution} (h : ExecutionOfFrom code hw outside device clearance dom0 t0 img ua0 x) :
     FaithfulB x := by
-  obtain ⟨_, _, _, _, hrun, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, hctxs, _⟩ := h
+  obtain ⟨_, _, _, _, hrun, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, hctxs, _⟩ := h
   refine ⟨fun j hh e a d hj hk hr => ?_,
     fun j hh e a d w hj hw => hrun.coherent j hh e a d w hj hw⟩
   refine ⟨?_, fun u hu hb => hrun.fresh j hh e a d hj (by rw [hk]; decide) hr u hu hb⟩

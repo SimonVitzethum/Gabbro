@@ -353,6 +353,40 @@ def CodeModel.NonVacuousTail (M : CodeModel) : Prop :=
       (joinLabel (ts.lab rr) (joinLabel (joinLabel (t.lab a) (t.lab b)) t.ctlLab))).next)
       (.arith o r a b)) ∧
     ¬ M.Secure p h ℓ (M.execsB p h)) ∧
+  (∃ x : Execution, (∀ i h e v w, x.event i = some (.drainDevTo h e v) →
+    pendingDevWriteAt x.event e.loc w i h e → x.LiveAt w h.base h.gen ∧
+    ¬ x.EndedBefore h.base h.gen i ∧
+    ¬ ∃ k, Hb x w k ∧ k < i ∧ x.Loses e.ctx h k ∧
+      (h.write = false ∨ ∀ g, k ≤ g → g < i → ¬ x.Gives e.ctx h g)) ∧
+    (∃ w h e, x.event w = some (.devWrite h e)) ∧ ∃ i h e v, x.event i = some (.drainDevTo h e v)) ∧
+  (∃ x : Execution, ¬ ∀ i h e v w, x.event i = some (.drainDevTo h e v) →
+    pendingDevWriteAt x.event e.loc w i h e → x.LiveAt w h.base h.gen ∧
+    ¬ x.EndedBefore h.base h.gen i ∧
+    ¬ ∃ k, Hb x w k ∧ k < i ∧ x.Loses e.ctx h k ∧
+      (h.write = false ∨ ∀ g, k ≤ g → g < i → ¬ x.Gives e.ctx h g)) ∧
+  (∃ x : Execution, (∀ i j h e a d h' e' v w, x.event i = some (.access h e a d) →
+    x.event j = some (.drainDevTo h' e' v) → e.loc = e'.loc → e'.ctx ≠ e.ctx →
+    pendingDevWriteAt x.event e'.loc w j h' e' → Hb x i j ∨ Hb x j i) ∧
+    (∃ w h e, x.event w = some (.devWrite h e)) ∧ ∃ j h e v, x.event j = some (.drainDevTo h e v)) ∧
+  (∃ x : Execution, ¬ ∀ i j h e a d h' e' v w, x.event i = some (.access h e a d) →
+    x.event j = some (.drainDevTo h' e' v) → e.loc = e'.loc → e'.ctx ≠ e.ctx →
+    pendingDevWriteAt x.event e'.loc w j h' e' → Hb x i j ∨ Hb x j i) ∧
+  (∃ x : Execution, (∀ i j h' e' v w h e a d, x.event i = some (.drainDevTo h' e' v) →
+    x.event j = some (.access h e a d) → e.loc = e'.loc → e'.ctx ≠ e.ctx →
+    pendingDevWriteAt x.event e'.loc w i h' e' → Hb x i j ∨ Hb x j i) ∧
+    (∃ w h e, x.event w = some (.devWrite h e)) ∧ ∃ i h e v, x.event i = some (.drainDevTo h e v)) ∧
+  (∃ x : Execution, ¬ ∀ i j h' e' v w h e a d, x.event i = some (.drainDevTo h' e' v) →
+    x.event j = some (.access h e a d) → e.loc = e'.loc → e'.ctx ≠ e.ctx →
+    pendingDevWriteAt x.event e'.loc w i h' e' → Hb x i j ∨ Hb x j i) ∧
+  (∃ x : Execution, (∀ i j h' e' v w c h, x.event i = some (.drainDevTo h' e' v) →
+    x.event j = some (.erase c h) → pendingDevWriteAt x.event e'.loc w i h' e' →
+    (∃ a size o lb kd pu, x.Created a h.base size h.gen o lb kd pu ∧ h.base ≤ e'.loc ∧
+      e'.loc < h.base + size) → Hb x i j ∨ Hb x j i) ∧
+    (∃ w h e, x.event w = some (.devWrite h e)) ∧ ∃ i h e v, x.event i = some (.drainDevTo h e v)) ∧
+  (∃ x : Execution, ¬ ∀ i j h' e' v w c h, x.event i = some (.drainDevTo h' e' v) →
+    x.event j = some (.erase c h) → pendingDevWriteAt x.event e'.loc w i h' e' →
+    (∃ a size o lb kd pu, x.Created a h.base size h.gen o lb kd pu ∧ h.base ≤ e'.loc ∧
+      e'.loc < h.base + size) → Hb x i j ∨ Hb x j i) ∧
   -- Erasure at the end of a cell's life: a run that frees a secret cell holding a secret write,
   -- unerased before the free, breaks the leg (on A the prefix before the free keeps it).
   (∃ init run c via d shp pre post, run = pre ++ [.free c via d shp] ++ post ∧
@@ -369,6 +403,19 @@ def CodeModel.NonVacuousTail (M : CodeModel) : Prop :=
     ∃ i c v, x.event i = some (.clockRead c v)) ∧
   (∃ x : Execution, ∃ i c v, x.event i = some (.clockRead c v) ∧ x.domainAtDet c i = 0 ∧
     v ≠ (((List.range i).filterMap fun j => (x.event j).bind fun e =>
-      if x.domainAtDet e.ctx j = x.domainAtDet c i then some (Ev.duration e) else none)).sum)
+      if x.domainAtDet e.ctx j = x.domainAtDet c i then some (Ev.duration e) else none)).sum) ∧
+  -- Temporal existence of the drains (`Temporal` clauses on `drainDev` / `drainDevTo`): a drain
+  -- of a queued write with an occurrence (`xDrainBoth`), and a lone drain of an empty queue
+  -- breaking exactly that clause.
+  (∃ x : Execution, (∀ i l, x.event i = some (.drainDev l) →
+    ∃ w h e, newestDevWriteAt x.event l w i h e) ∧
+    ∃ i l, x.event i = some (.drainDev l)) ∧
+  (∃ x : Execution, ¬ ∀ i l, x.event i = some (.drainDev l) →
+    ∃ w h e, newestDevWriteAt x.event l w i h e) ∧
+  (∃ x : Execution, (∀ i h e v, x.event i = some (.drainDevTo h e v) →
+    ∃ w, pendingDevWriteAt x.event e.loc w i h e) ∧
+    ∃ i h e v, x.event i = some (.drainDevTo h e v)) ∧
+  (∃ x : Execution, ¬ ∀ i h e v, x.event i = some (.drainDevTo h e v) →
+    ∃ w, pendingDevWriteAt x.event e.loc w i h e)
 
 end Gabbro.Core.Goal

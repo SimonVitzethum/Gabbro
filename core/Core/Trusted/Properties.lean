@@ -3,6 +3,7 @@ module
 public import Core.Trusted.Platform.Hardware
 public import Core.Trusted.Decl
 public import Core.Trusted.Decl.StepEffect
+public import Core.Trusted.Axiomatic.Execution
 
 /- The guarantees over `Ref` runs (PERFECT-MODEL §2.7). Each is a predicate on a run, defined by what a single step may
   do in the state before it; `NI` and `TimeIsolation` compare runs. Nothing here mentions `Impl`, `Base` or `Den`.
@@ -69,6 +70,7 @@ def Step.ctx : Step → Ctx
   | .hwFlip .. => 0
   | .fork .. => 0
   | .glitchPc c .. => c
+  | .drainDevTo .. => 0
 /-- Context `c` holds the handle `cap`, and it names the live allocation of its generation. -/
 def Usable (s : State) (c : Ctx) (cap : Cap) : Prop :=
   cap ∈ s.held c ∧ ∃ cell, s.cells cap.loc = some cell ∧ cell.state = .live ∧ cap.gen = cell.gen
@@ -121,6 +123,12 @@ def memorySafeAt (s : State) : Step → Prop
         cell.layout (ev.loc - via.loc) = some (ev.ty, ev.width) ∧ cell.exec = false ∧
         ev.loc - via.loc + ev.width ≤ cell.size ∧
         ∀ vp ps sz, (vp, ps, sz) ∈ s.aliases → vp ≠ ps → ¬ (vp ≤ ev.loc ∧ ev.loc < vp + sz)
+  | .drainDevTo c via ev _v => (c, via, ev) ∈ s.devPending ∧ ev.loc < 2 ^ 64 ∧
+      Usable s c via ∧ via.write = true ∧
+      ∃ cell, s.cells via.loc = some cell ∧ via.loc ≤ ev.loc ∧ ev.loc < via.loc + cell.size ∧
+        cell.layout (ev.loc - via.loc) = some (ev.ty, ev.width) ∧ cell.exec = false ∧
+        ev.loc - via.loc + ev.width ≤ cell.size ∧
+        ∀ vp ps sz, (vp, ps, sz) ∈ s.aliases → vp ≠ ps → ¬ (vp ≤ ev.loc ∧ ev.loc < vp + sz)
   | .devWrite c via ev =>
       ev.kind = .write ∧ Usable s c via ∧ ev.loc < 2 ^ 64 ∧ ∃ cell, s.cells via.loc = some cell ∧
         via.loc ≤ ev.loc ∧ ev.loc < via.loc + cell.size ∧ via.write = true ∧
@@ -151,6 +159,7 @@ def Step.isEvent : Step → Bool
   | .resetDev .. => true
   | .devWrite .. => true
   | .drainDev .. => true
+  | .drainDevTo .. => true
   | .clockJump .. => true
   | _ => false
 /-- The extent `(base, size)` a step allocates, if it is an allocation. -/
@@ -170,6 +179,7 @@ def Step.blocksRead (l : Loc) : Step → Bool
   | .erase _ via => decide (via.loc ≤ l)
   | .fault l' _ => decide (l' = l)
   | .drainDev l' => decide (l' = l)
+  | .drainDevTo _ _ ev _ => decide (ev.loc = l)
   | .resetDev .. => true
   | .undWrite l' _ => decide (l' = l)
   | .restore _ => true
@@ -186,6 +196,7 @@ def Step.ofHw : Step → Bool
   | .noise .. => true
   | .writeBack .. => true
   | .drainDev .. => true
+  | .drainDevTo .. => true
   | .clockJump .. => true
   | .undRead .. | .undWrite .. | .copyOut .. | .physObs .. | .restore .. => true
   | .undRegRead .. => true
@@ -199,6 +210,15 @@ def Step.ofHw : Step → Bool
     index only in a memory-safe run (drain requires a queued entry, `memorySafeAt .drainDev`); outside such
     a run it can point past the event list. -/
 def evIndex (run : Run) (i : Nat) : Nat := ((run.take i).filter Step.isEvent).length
+/-- The reading event a step that can consume a queued device write produces, for the FIFO
+    identical-entry count of `identAlive`; other steps produce none of those events. -/
+def Step.evOf : Step → Option Gabbro.Core.Axiomatic.Ev
+  | .devWrite _ v e => some (Gabbro.Core.Axiomatic.Ev.devWrite ⟨v.loc, v.gen, v.write⟩ e)
+  | .drainDevTo _ v e val => some (Gabbro.Core.Axiomatic.Ev.drainDevTo ⟨v.loc, v.gen, v.write⟩ e val)
+  | .drainDev l => some (Gabbro.Core.Axiomatic.Ev.drainDev l)
+  | .crash => some Gabbro.Core.Axiomatic.Ev.crash
+  | .resetDev d => some (Gabbro.Core.Axiomatic.Ev.resetDev d)
+  | _ => none
 /-- Step `i` synchronises with later `j`: lock release→acquire; spawn→spawned steps; end→join;
     crash↔every step; ask→answer; free→later reallocation at the base; two waits for one lock;
     releasing write read by acquiring read; step→later forced exit; grant/share→later forced exit;
@@ -248,10 +268,24 @@ def stepSync (run : Run) (i j : Nat) : Prop :=
       (∀ k, k < j → ∀ c₀ d, run[k]? ≠ some (.spawn c₀ c d)) ∧
       ∀ k, i < k → k < j → run[k]? ≠ some .crash ∧ run[k]? ≠ some .crashWarm) ∨
     (∃ c v e l, run[i]? = some (.devWrite c v e) ∧ run[j]? = some (.drainDev l) ∧ e.loc = l ∧
-      (∀ k, i < k → k < j → ∀ c' v' e', run[k]? = some (.devWrite c' v' e') → e'.loc ≠ l) ∧
+      (∀ k, i < k → k < j → ∀ c' v' e', run[k]? = some (.devWrite c' v' e') →
+        e'.loc ≠ l ∨ ∃ k', k < k' ∧ k' < j ∧ (run[k']? = some (Step.drainDev l) ∨ run[k']? = some Step.crash ∨
+          (∃ d, run[k']? = some (Step.resetDev d)) ∨
+          (∃ v, run[k']? = some (Step.drainDevTo c' v' e' v) ∧
+            Gabbro.Core.Axiomatic.identAlive (fun k => (run[k]?).bind Step.evOf) l
+              ⟨v'.loc, v'.gen, v'.write⟩ e' k (k' + 1) = false))) ∧
       (∀ k, i < k → k < j → run[k]? ≠ some (.drainDev l)) ∧
       ∀ k, i < k → k < j → run[k]? ≠ some .crash ∧ run[k]? ≠ some .crashWarm ∧
-        ∀ d, run[k]? ≠ some (.resetDev d)))
+        ∀ d, run[k]? ≠ some (.resetDev d) ∧
+      (∀ k, i < k → k < j → ∀ c' v' e' val', run[k]? ≠ some (.drainDevTo c' v' e' val') ∨
+        ¬(v' = v ∧ e' = e) ∨ Gabbro.Core.Axiomatic.identAlive (fun k => (run[k]?).bind Step.evOf)
+          e.loc ⟨v.loc, v.gen, v.write⟩ e i (k + 1) = true)) ∨
+    (∃ c v e val, run[i]? = some (.devWrite c v e) ∧ run[j]? = some (.drainDevTo c v e val) ∧
+      ∀ k, i < k → k < j → run[k]? ≠ some (.drainDev e.loc) ∧ run[k]? ≠ some .crash ∧
+        (∀ d, run[k]? ≠ some (.resetDev d)) ∧
+        ∀ c' v' e' val', run[k]? ≠ some (.drainDevTo c' v' e' val') ∨ ¬(v' = v ∧ e' = e) ∨
+          Gabbro.Core.Axiomatic.identAlive (fun k => (run[k]?).bind Step.evOf) e.loc
+            ⟨v.loc, v.gen, v.write⟩ e i (k + 1) = true))
 /-- Happens-before on the steps of a run: program order (steps of one context in order, the hardware's steps in none)
 and synchronisation, closed under transitivity. -/
 inductive StepHb (run : Run) : Nat → Nat → Prop
@@ -333,6 +367,16 @@ def StepRace (init : State) (run : Run) (i j : Nat) : Prop :=
   (∃ l cw vw ew c' e, run[i]? = some (.drainDev l) ∧ run[j]? = some (.erase c' e) ∧
     (init.after (run.take i)).devPending.find? (fun p => p.2.2.loc = l) = some (cw, vw, ew) ∧ ew.loc = l ∧ e.loc ≤ l ∧
     l < e.loc + ((init.after (run.take j)).cells e.loc).elim 1 Cell.size ∧
+    ¬ StepHb run i j ∧ ¬ StepHb run j i) ∨
+  (∃ c v ev a d cw vw ew val, run[i]? = some (.access c v ev a d) ∧
+    run[j]? = some (.drainDevTo cw vw ew val) ∧ ev.loc = ew.loc ∧ cw ≠ c ∧
+    (cw, vw, ew) ∈ (init.after (run.take j)).devPending ∧ ¬ StepHb run i j ∧ ¬ StepHb run j i) ∨
+  (∃ cw vw ew val c v ev a d, run[i]? = some (.drainDevTo cw vw ew val) ∧
+    run[j]? = some (.access c v ev a d) ∧ ev.loc = ew.loc ∧ cw ≠ c ∧
+    (cw, vw, ew) ∈ (init.after (run.take i)).devPending ∧ ¬ StepHb run i j ∧ ¬ StepHb run j i) ∨
+  (∃ cw vw ew val c' e, run[i]? = some (.drainDevTo cw vw ew val) ∧ run[j]? = some (.erase c' e) ∧
+    (cw, vw, ew) ∈ (init.after (run.take i)).devPending ∧ e.loc ≤ ew.loc ∧
+    ew.loc < e.loc + ((init.after (run.take j)).cells e.loc).elim 1 Cell.size ∧
     ¬ StepHb run i j ∧ ¬ StepHb run j i)
 /-- Race freedom over the run with `stepSync` synchronisations only (no release sequences; stronger than C11
     race freedom): locks, spawns, joins, questions, crashes, freed-memory reuse, release-acquire accesses;

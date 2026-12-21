@@ -366,8 +366,8 @@ theorem allocRun_form :
       SwitchesDeclared trivialDecl (State.empty fun _ => 0) allocRun := by
   have hctx : ∀ r ∈ allocRun, r.ctx = 0 := oneCtx_of_all rfl
   refine ⟨⟨allocRun_memorySafe, ?_, ?_, ?_, allocRun_crypto, ?_, ?_, ?_, ?_, ?_,
-      raceFree_of_oneCtx hctx (noDrain_of_all rfl), budgetsMet_none, ⟨?_, requiredOrdered_of_all rfl⟩, ?_,
-      crashImages_of_noCrash (noCrash_of_all rfl), ?_, boundsMet_trivial, allocRun_faithful, ?_⟩,
+      raceFree_of_oneCtx hctx (noDrain_of_all rfl) (noDrainTo_of_all rfl), budgetsMet_none, ⟨?_, requiredOrdered_of_all rfl⟩, ?_,
+      crashImages_of_noCrash (noCrash_of_all rfl), ?_, boundsMet_trivial, fun _ => allocRun_faithful, ?_⟩,
     ⟨disjointRun_of_small rfl (fun _ _ h => by cases h), lockExclusive_of_noAcquire (noAcquire_of_all rfl),
       typedRun_of_memorySafe allocRun_memorySafe (by intro snap hmem; simp only [allocRun, List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false, reduceCtorEq] at hmem), ?_, ?_,
       allSteps_step True.intro (allSteps_done _), ?_, allocRun_reads⟩, ?_, protocolsKept_none, ?_,

@@ -79,9 +79,10 @@ theorem freshFree_append_alloc {dom : Ctx → Domain} {dur : Option (Nat × Nat)
       constructor
       · intro hU
         rcases hU with (⟨hh, e', a', d', hev', -, -⟩ | ⟨l', w', hh, ee, hev', -, -, -, -, -⟩ |
-          ⟨l', vv, hev', -⟩) |
+          ⟨hh, ee, vv, ww, hev', -⟩ | ⟨l', vv, hev', -⟩) |
           (⟨c', base', size', gen', owner', label', kind', purpose', d', ly', shp', hev', hb1, hb2, hnk⟩ |
            ⟨cc, hh2, hev', -⟩) | hF | hR | ⟨v, hfv⟩
+        · exact absurd hev' (fun h => by cases h)
         · exact absurd hev' (fun h => by cases h)
         · exact absurd hev' (fun h => by cases h)
         · exact absurd hev' (fun h => by cases h)
@@ -106,9 +107,10 @@ theorem freshFree_append_alloc {dom : Ctx → Domain} {dur : Option (Nat × Nat)
         · intro h; simp only [readStep] at h; cases h
         · intro h; simp only [readStep] at h; cases h
         · intro _ hU
-          rcases hU with (⟨hh, e', a', d', hev', -, -⟩ | ⟨l', w', hh', ee', hev', -, -, -, -, -⟩ | ⟨l', vv, hev', -⟩) |
+          rcases hU with (⟨hh, e', a', d', hev', -, -⟩ | ⟨l', w', hh', ee', hev', -, -, -, -, -⟩ | ⟨hh, ee, vv, ww, hev', -⟩ | ⟨l', vv, hev', -⟩) |
             (⟨c', base', size', gen', owner', label', kind', purpose', d', ly', shp', hev', hb1, hb2, hnk⟩ |
              ⟨cc, hh2, hev', -⟩) | hF | hR | ⟨v, hfv⟩
+          · exact absurd (hevlen''.symm.trans hev') (fun h => by cases h)
           · exact absurd (hevlen''.symm.trans hev') (fun h => by cases h)
           · exact absurd (hevlen''.symm.trans hev') (fun h => by cases h)
           · exact absurd (hevlen''.symm.trans hev') (fun h => by cases h)
@@ -146,9 +148,10 @@ theorem freshFree_append_alloc {dom : Ctx → Domain} {dur : Option (Nat × Nat)
         · intro h; cases h
         · intro h; cases h
         · intro _ hU
-          rcases hU with (⟨hh, e', a', d', hev', -, -⟩ | ⟨l', w', hh', ee', hev', -, -, -, -, -⟩ | ⟨l', vv, hev', -⟩) |
+          rcases hU with (⟨hh, e', a', d', hev', -, -⟩ | ⟨l', w', hh', ee', hev', -, -, -, -, -⟩ | ⟨hh, ee, vv, ww, hev', -⟩ | ⟨l', vv, hev', -⟩) |
             (⟨c', base', size', gen', owner', label', kind', purpose', d', ly', shp', hev', hb1, hb2, -⟩ |
              ⟨cc, hh2, hev', -⟩) | hF | hR | ⟨v, hfv⟩
+          · exact absurd (hevlen''.symm.trans hev') (fun h => by cases h)
           · exact absurd (hevlen''.symm.trans hev') (fun h => by cases h)
           · exact absurd (hevlen''.symm.trans hev') (fun h => by cases h)
           · exact absurd (hevlen''.symm.trans hev') (fun h => by cases h)
@@ -176,27 +179,29 @@ theorem freshFree_append_alloc {dom : Ctx → Domain} {dur : Option (Nat × Nat)
     simp only [Step.apply, PendingAt, readStep, hevlen, reduceCtorEq, hpt]
     constructor
     · intro h
-      obtain ⟨w', hw', hdev, hclearx⟩ := ih2.mp h
-      refine Or.inl ⟨⟨w', by omega, ?_, ?_⟩, ?_, ?_, ?_⟩
-      · obtain ⟨hh', ee', hev', hw3, hl3⟩ := hdev
-        exact ⟨hh', ee', hev', hw3, hl3⟩
+      obtain ⟨w', hw', hh', ee', hev', hw3, hl3, hclearx⟩ := ih2.mp h
+      refine Or.inl ⟨w', hh', ee', by omega, ?_, hw3, hl3, ?_, ?_, ?_, ?_, ?_⟩
+      · exact hev'
       · intro k hk1 hk2
-        obtain ⟨h1, h2, h3⟩ := hclearx k hk1 (by omega)
-        refine ⟨?_, ?_, ?_⟩
+        obtain ⟨h1, h2, h3, h4⟩ := hclearx k hk1 (by omega)
+        refine ⟨?_, ?_, ?_, ?_⟩
         · exact h1
         · exact h2
         · intro d
           have := h3 d
           exact this
+        · exact h4
       · intro h; cases h
       · intro h; cases h
       · intro d h; cases h
-    · rintro (⟨⟨w', hw', ⟨hh', ee', hev', hw3, hl3⟩, hclearx⟩, -, -, -⟩ | ⟨hh', ee', heq, -, -⟩)
-      · exact ih2.mpr ⟨w', by omega, ⟨hh', ee', hev', hw3, hl3⟩,
+      · intro h' e' v'
+        exact Or.inl (fun hh => by cases hh)
+    · rintro (⟨w', hh', ee', hw', hev', hw3, hl3, hclearx, -, -, -, -⟩ | ⟨hh', ee', heq, -, -⟩)
+      · exact ih2.mpr ⟨w', by omega, ⟨hh', ee', hev', hw3, hl3,
           fun k hk1 hk2 => by
-            obtain ⟨h1, h2, h3⟩ := hclearx k hk1 (by omega)
+            obtain ⟨h1, h2, h3, h4⟩ := hclearx k hk1 (by omega)
             exact ⟨fun h => h1 h, fun h => h2 h,
-              fun d h => h3 d h⟩⟩
+              fun d h => h3 d h, h4⟩⟩⟩
       · simp only [readStep, Option.some.injEq, reduceCtorEq] at heq
 
 /-- Appended-step case of `freshFree_iff`: allocFresh. -/
@@ -262,9 +267,10 @@ theorem freshFree_append_allocFresh {dom : Ctx → Domain} {dur : Option (Nat ×
       · intro hold
         refine Or.inl ⟨hold.1, fun h => (by simp only [readStep, Option.some.injEq, reduceCtorEq] at h), fun h => (by simp only [readStep, Option.some.injEq, reduceCtorEq] at h), ?_, ?_, ?_⟩
         · intro _ hU
-          rcases hU with (⟨hh, e', a', d', hev', -, -⟩ | ⟨l', w', hh', ee', hev', -, -, -, -, -⟩ | ⟨l', vv, hev', -⟩) |
+          rcases hU with (⟨hh, e', a', d', hev', -, -⟩ | ⟨l', w', hh', ee', hev', -, -, -, -, -⟩ | ⟨hh, ee, vv, ww, hev', -⟩ | ⟨l', vv, hev', -⟩) |
             (⟨c', base', size', gen', owner', label', kind', purpose', d', ly', shp', hev', -, -, -⟩ |
              ⟨cc, hh2, hev', -⟩) | hF | hR | ⟨v, hfv⟩
+          · exact absurd (hevlen'.symm.trans hev') (fun h => by cases h)
           · exact absurd (hevlen'.symm.trans hev') (fun h => by cases h)
           · exact absurd (hevlen'.symm.trans hev') (fun h => by cases h)
           · exact absurd (hevlen'.symm.trans hev') (fun h => by cases h)
@@ -364,27 +370,29 @@ theorem freshFree_append_allocFresh {dom : Ctx → Domain} {dur : Option (Nat ×
     simp only [Step.apply, PendingAt, readStep, hevlen, reduceCtorEq, hpt]
     constructor
     · intro h
-      obtain ⟨w', hw', hdev, hclearx⟩ := ih2.mp h
-      refine Or.inl ⟨⟨w', by omega, ?_, ?_⟩, ?_, ?_, ?_⟩
-      · obtain ⟨hh', ee', hev', hw3, hl3⟩ := hdev
-        exact ⟨hh', ee', hev', hw3, hl3⟩
+      obtain ⟨w', hw', hh', ee', hev', hw3, hl3, hclearx⟩ := ih2.mp h
+      refine Or.inl ⟨w', hh', ee', by omega, ?_, hw3, hl3, ?_, ?_, ?_, ?_, ?_⟩
+      · exact hev'
       · intro k hk1 hk2
-        obtain ⟨h1, h2, h3⟩ := hclearx k hk1 (by omega)
-        refine ⟨?_, ?_, ?_⟩
+        obtain ⟨h1, h2, h3, h4⟩ := hclearx k hk1 (by omega)
+        refine ⟨?_, ?_, ?_, ?_⟩
         · exact h1
         · exact h2
         · intro d
           have := h3 d
           exact this
+        · exact h4
       · intro h; cases h
       · intro h; cases h
       · intro d h; cases h
-    · rintro (⟨⟨w', hw', ⟨hh', ee', hev', hw3, hl3⟩, hclearx⟩, -, -, -⟩ | ⟨hh', ee', heq, -, -⟩)
-      · exact ih2.mpr ⟨w', by omega, ⟨hh', ee', hev', hw3, hl3⟩,
+      · intro h' e' v'
+        exact Or.inl (fun hh => by cases hh)
+    · rintro (⟨w', hh', ee', hw', hev', hw3, hl3, hclearx, -, -, -, -⟩ | ⟨hh', ee', heq, -, -⟩)
+      · exact ih2.mpr ⟨w', by omega, ⟨hh', ee', hev', hw3, hl3,
           fun k hk1 hk2 => by
-            obtain ⟨h1, h2, h3⟩ := hclearx k hk1 (by omega)
+            obtain ⟨h1, h2, h3, h4⟩ := hclearx k hk1 (by omega)
             exact ⟨fun h => h1 h, fun h => h2 h,
-              fun d h => h3 d h⟩⟩
+              fun d h => h3 d h, h4⟩⟩⟩
       · simp only [readStep, Option.some.injEq, reduceCtorEq] at heq
 
 end Gabbro.Core.AB

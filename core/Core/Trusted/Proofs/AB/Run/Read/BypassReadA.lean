@@ -7,6 +7,7 @@ public import Core.Trusted.Proofs.AB.Read.Held
 public import Core.Trusted.Proofs.AB.Runtime.Seen
 public import Core.Trusted.Proofs.AB.Inv.VisRun
 public import Core.Trusted.Proofs.AB.Runtime.Cover
+public import Core.Trusted.Proofs.AB.Run.Read.BypassReadA2
 
 /-
   B reads the entries of the bypass off the reading of a run of A exactly as A keeps them, in order
@@ -101,6 +102,9 @@ theorem bypassAt_lt (x : Execution) : ∀ n, ∀ p ∈ x.bypassAt n, p.2.2.1 < n
           | _ =>
             simp only [hu] at hq
             exact Nat.lt_succ_of_lt (ih q hq)) p hp
+    · rcases List.mem_cons.mp hp with rfl | hp
+      · exact Nat.lt_succ_self n
+      · exact Nat.lt_succ_of_lt (ih p hp)
     · exact Nat.lt_succ_of_lt (ih p hp)
 
  /-- A's entry for an update made at step `j`, as B reads it: the value is the word at `j`. -/
@@ -120,17 +124,24 @@ theorem pending_find_reading {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run
       ∃ w h e, (readX dom dR run).event w = some (.devWrite h e) ∧ e.ctx = c ∧
         e.kind.writes = true ∧ e.loc = l ∧ e.value = E.value ∧ w < n ∧
         (∀ w' h' e', w < w' → w' < n → (readX dom dR run).event w' = some (.devWrite h' e') →
-          e'.loc = l → e'.kind.writes = true → False) ∧
+          e'.kind.writes = true → e'.loc ≠ l ∨
+            ∃ k, w' < k ∧ k < n ∧ ((readX dom dR run).event k = some (.drainDev l) ∨
+              (readX dom dR run).event k = some .crash ∨
+              (∃ d, (readX dom dR run).event k = some (.resetDev d)) ∨
+              ∃ v, (readX dom dR run).event k = some (.drainDevTo h' e' v) ∧
+                identAlive (readX dom dR run).event l h' e' w' (k + 1) = false)) ∧
         (∀ k, w < k → k < n → (readX dom dR run).event k ≠ some (.drainDev l)) ∧
         (∀ k, w < k → k < n → (readX dom dR run).event k ≠ some .crash) ∧
-        ∀ k, w < k → k < n → ∀ d, (readX dom dR run).event k ≠ some (.resetDev d) := by
+        (∀ k, w < k → k < n → ∀ d, (readX dom dR run).event k ≠ some (.resetDev d)) ∧
+        ∀ k, w < k → k < n → ∀ h' e' v, (readX dom dR run).event k ≠ some (.drainDevTo h' e' v) ∨
+          ¬(h' = h ∧ e' = e) ∨ identAlive (readX dom dR run).event l h e w (k + 1) = true := by
   intro n
   induction n with
   | zero => intro _ l c v0 E hf _; cases hf
   | succ n ih =>
     intro hn l c v0 E hf hlE
     have hnl : n < run.length := by omega
-    have hf2 := allSteps_at hR.guar.faithful hnl
+    have hf2 := allSteps_at (hR.guar.faithful hR.coh) hnl
     have hms2 := allSteps_at hR.guar.memorySafe hnl
     have hev := readX_at (dR := dR) (dom := dom) hnl rfl
     rw [after_succ _ run hnl] at hf
@@ -149,16 +160,18 @@ theorem pending_find_reading {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run
           some (c, v0, E) at hf
         rw [hf1] at hf
         cases hf
-        refine ⟨n, toHandle v0, E, hev, hf2.1, ?_, hl, rfl, Nat.lt_succ_self n, ?_, ?_, ?_, ?_⟩
+        refine ⟨n, toHandle v0, E, hev, hf2.1, ?_, hl, rfl, Nat.lt_succ_self n, ?_, ?_, ?_, ?_, ?_⟩
         · have hk : E.kind = .write := hms2.1
           simp only [hk, AccessKind.writes]
-        · intro w' h' e' hw1 hw2 _ _ _
+        · intro w' h' e' hw1 hw2 _ _
           omega
         · intro k hk1 hk2 _
           omega
         · intro k hk1 hk2 _
           omega
         · intro k hk1 hk2 d _
+          omega
+        · intro k hk1 hk2 _ _ _
           omega
       · have hf' : ((State.empty dom dR).after (run.take n)).devPending.find? (fun p => p.2.2.loc = l) =
             some (c, v0, E) := by
@@ -167,17 +180,24 @@ theorem pending_find_reading {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run
             some (c, v0, E) at hf
           rw [List.find?_cons, decide_eq_false hl] at hf
           exact hf
-        obtain ⟨w, hh, e, he1, hctx, hwr, hloc, hval, hlt, hmax, hdrain, hcrash, hreset⟩ :=
+        obtain ⟨w, hh, e, he1, hctx, hwr, hloc, hval, hlt, hmax, hdrain, hcrash, hreset, hnodTo⟩ :=
           ih (by omega) l c v0 E hf' hlE
-        refine ⟨w, hh, e, he1, hctx, hwr, hloc, hval, Nat.lt_succ_of_lt hlt, ?_, ?_, ?_, ?_⟩
-        · intro w' h' e' hw1 hw2 hev' hloc' hwr'
+        refine ⟨w, hh, e, he1, hctx, hwr, hloc, hval, Nat.lt_succ_of_lt hlt, ?_, ?_, ?_, ?_, ?_⟩
+        · intro w' h' e' hw1 hw2 hev' hwr'
           by_cases hw'n : w' < n
-          · exact hmax w' h' e' hw1 hw'n hev' hloc' hwr'
+          · rcases hmax w' h' e' hw1 hw'n hev' hwr' with hh | ⟨k, hk1, hk2, hk3⟩
+            · exact Or.inl hh
+            · refine Or.inr ⟨k, hk1, by omega, ?_⟩
+              rcases hk3 with hd | hc | ⟨d, hd⟩ | ⟨v', hd, hid⟩
+              · exact Or.inl hd
+              · exact Or.inr (Or.inl hc)
+              · exact Or.inr (Or.inr (Or.inl ⟨d, hd⟩))
+              · exact Or.inr (Or.inr (Or.inr ⟨v', hd, hid⟩))
           · have hw'eq : w' = n := by omega
             subst hw'eq
             rw [hev] at hev'
             cases hev'
-            exact hl hloc'
+            exact Or.inl hl
         · intro k hk1 hk2 hkEv
           by_cases hkn : k < n
           · exact hdrain k hk1 hkn hkEv
@@ -200,6 +220,18 @@ theorem pending_find_reading {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run
             rw [hev] at hkEv
             simp only [readStep] at hkEv
             cases hkEv
+        · intro k hk1 hk2 h' e' v'
+          by_cases hkn : k < n
+          · rcases hnodTo k hk1 hkn h' e' v' with hh | hh | hh
+            · exact Or.inl hh
+            · exact Or.inr (Or.inl hh)
+            · exact Or.inr (Or.inr hh)
+          · have hkeq : k = n := by omega
+            subst hkeq
+            refine Or.inl (fun hh => ?_)
+            rw [hev] at hh
+            simp only [readStep] at hh
+            cases hh
     | drainDev l0 =>
       by_cases hl : l0 = l
       · obtain rfl : l = l0 := hl.symm
@@ -234,12 +266,19 @@ theorem pending_find_reading {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run
             (fun p => p.2.2.loc ≠ l0)).find? (fun p => p.2.2.loc = l) = some (c, v0, E) at hf
           rw [hfind] at hf
           exact hf
-        obtain ⟨w, hh, e, he1, hctx, hwr, hloc, hval, hlt, hmax, hdrain, hcrash, hreset⟩ :=
+        obtain ⟨w, hh, e, he1, hctx, hwr, hloc, hval, hlt, hmax, hdrain, hcrash, hreset, hnodTo⟩ :=
           ih (by omega) l c v0 E hf' hlE
-        refine ⟨w, hh, e, he1, hctx, hwr, hloc, hval, Nat.lt_succ_of_lt hlt, ?_, ?_, ?_, ?_⟩
-        · intro w' h' e' hw1 hw2 hev' hloc' hwr'
+        refine ⟨w, hh, e, he1, hctx, hwr, hloc, hval, Nat.lt_succ_of_lt hlt, ?_, ?_, ?_, ?_, ?_⟩
+        · intro w' h' e' hw1 hw2 hev' hwr'
           by_cases hw'n : w' < n
-          · exact hmax w' h' e' hw1 hw'n hev' hloc' hwr'
+          · rcases hmax w' h' e' hw1 hw'n hev' hwr' with hh | ⟨k, hk1, hk2, hk3⟩
+            · exact Or.inl hh
+            · refine Or.inr ⟨k, hk1, by omega, ?_⟩
+              rcases hk3 with hd | hc | ⟨d, hd⟩ | ⟨v', hd, hid⟩
+              · exact Or.inl hd
+              · exact Or.inr (Or.inl hc)
+              · exact Or.inr (Or.inr (Or.inl ⟨d, hd⟩))
+              · exact Or.inr (Or.inr (Or.inr ⟨v', hd, hid⟩))
           · have hw'eq : w' = n := by omega
             subst hw'eq
             rw [hev] at hev'
@@ -270,6 +309,20 @@ theorem pending_find_reading {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run
             rw [hev] at hkEv
             simp only [readStep] at hkEv
             cases hkEv
+        · intro k hk1 hk2 h' e' v'
+          by_cases hkn : k < n
+          · rcases hnodTo k hk1 hkn h' e' v' with hh | hh | hh
+            · exact Or.inl hh
+            · exact Or.inr (Or.inl hh)
+            · exact Or.inr (Or.inr hh)
+          · have hkeq : k = n := by omega
+            subst hkeq
+            refine Or.inl (fun hh => ?_)
+            rw [hev] at hh
+            simp only [readStep] at hh
+            cases hh
+    | drainDevTo c1 via1 ev0 val0 =>
+      exact pending_find_reading_drainDevTo hR hn ih hev hf hlE
     | crash =>
       change (([] : List (Ctx × Cap × Event)).find? (fun p => p.2.2.loc = l)) = some (c, v0, E) at hf
       cases hf
@@ -277,12 +330,19 @@ theorem pending_find_reading {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run
       change (([] : List (Ctx × Cap × Event)).find? (fun p => p.2.2.loc = l)) = some (c, v0, E) at hf
       cases hf
     | _ =>
-      obtain ⟨w, hh, e, he1, hctx, hwr, hloc, hval, hlt, hmax, hdrain, hcrash, hreset⟩ :=
+      obtain ⟨w, hh, e, he1, hctx, hwr, hloc, hval, hlt, hmax, hdrain, hcrash, hreset, hnodTo⟩ :=
         ih (by omega) l c v0 E hf hlE
-      refine ⟨w, hh, e, he1, hctx, hwr, hloc, hval, Nat.lt_succ_of_lt hlt, ?_, ?_, ?_, ?_⟩
-      · intro w' h' e' hw1 hw2 hev' hloc' hwr'
+      refine ⟨w, hh, e, he1, hctx, hwr, hloc, hval, Nat.lt_succ_of_lt hlt, ?_, ?_, ?_, ?_, ?_⟩
+      · intro w' h' e' hw1 hw2 hev' hwr'
         by_cases hw'n : w' < n
-        · exact hmax w' h' e' hw1 hw'n hev' hloc' hwr'
+        · rcases hmax w' h' e' hw1 hw'n hev' hwr' with hh | ⟨k, hk1, hk2, hk3⟩
+          · exact Or.inl hh
+          · refine Or.inr ⟨k, hk1, by omega, ?_⟩
+            rcases hk3 with hd | hc | ⟨d, hd⟩ | ⟨v', hd, hid⟩
+            · exact Or.inl hd
+            · exact Or.inr (Or.inl hc)
+            · exact Or.inr (Or.inr (Or.inl ⟨d, hd⟩))
+            · exact Or.inr (Or.inr (Or.inr ⟨v', hd, hid⟩))
         · have hw'eq : w' = n := by omega
           subst hw'eq
           rw [hev] at hev'
@@ -313,4 +373,16 @@ theorem pending_find_reading {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run
           simp only [readStep] at hkEv
           cases hkEv
 
+      · intro k hk1 hk2 h' e' v'
+        by_cases hkn : k < n
+        · rcases hnodTo k hk1 hkn h' e' v' with hh | hh | hh
+          · exact Or.inl hh
+          · exact Or.inr (Or.inl hh)
+          · exact Or.inr (Or.inr hh)
+        · have hkeq : k = n := by omega
+          subst hkeq
+          refine Or.inl (fun hh => ?_)
+          rw [hev] at hh
+          simp only [readStep] at hh
+          cases hh
 end Gabbro.Core.AB

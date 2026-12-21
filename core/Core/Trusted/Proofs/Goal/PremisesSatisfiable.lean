@@ -65,7 +65,7 @@ theorem tickClockRun_erfuellbar : ABundle trivialDecl hwZero (State.empty fun _ 
       have hlt : i < 2 := (List.getElem?_eq_some_iff.mp hi).1
       interval_cases i <;> simp only [tickClockRun] at hi <;> cases hi
   refine ⟨⟨?_, ?_, tickClockRun_leakFree, ?_, hcrypto, ?_, ?_, ?_, ?_, ?_,
-    raceFree_of_oneCtx hctx (noDrain_of_all rfl), budgetsMet_none,
+    raceFree_of_oneCtx hctx (noDrain_of_all rfl) (noDrainTo_of_all rfl), budgetsMet_none,
     ⟨?_, tickClockRun_requiredOrdered⟩, ?_,
     crashImages_of_noCrash (noCrash_of_all rfl), ?_, boundsMet_trivial, ?_, ?_⟩,
     ⟨disjointRun_of_small rfl (fun _ _ h => by cases h),
@@ -116,7 +116,7 @@ theorem tickClockB_noSw : ∀ i j, ¬ Sw tickClockB i j := by
     ⟨_, _, _, _, _, hevi, -⟩ |
     ⟨_, _, _, _, _, _, _, _, hevi, -⟩ |
     ⟨_, _, _, _, _, _, _, hevi, -⟩ |
-    ⟨_, _, _, ⟨hevi, -⟩, -⟩
+    ⟨_, _, _, ⟨hevi, -⟩, -⟩ | ⟨_, _, _, hevi, _, _⟩
   · have hi2 : i < 2 := (List.getElem?_eq_some_iff.mp hevi).1
     interval_cases i
     · cases hevi
@@ -198,7 +198,7 @@ theorem tickClockB_spatial : Spatial tickClockB := by
     rcases tickClockB_cases _ _ hi with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq <;> omega
 
 theorem tickClockB_temporal : Temporal tickClockB := by
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ⟨?_, ?_⟩⟩
   · intro i ev c h hev huses
     rcases tickClockB_cases i ev hev with ⟨_, rfl⟩ | ⟨_, rfl⟩
     · cases huses
@@ -219,6 +219,12 @@ theorem tickClockB_temporal : Temporal tickClockB := by
       cases heq <;> cases heq' <;> exact ha0.trans hb0.symm
   · intro i l w hh ee hi _
     rcases tickClockB_cases _ _ hi with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq <;> omega
+  · intro i l hi
+    rcases tickClockB_cases _ _ hi with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq <;> omega
+  · intro i h e v hi
+    rcases tickClockB_cases _ _ hi with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq <;> omega
+  · intro i h e v w hi _
+    rcases tickClockB_cases _ _ hi with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq <;> omega
 
 theorem tickClockB_disjoint : Disjoint tickClockB := by
   have hsize : ∀ a b s g o l k p, tickClockB.Created a b s g o l k p →
@@ -236,13 +242,17 @@ theorem tickClockB_disjoint : Disjoint tickClockB := by
     cases heq <;> cases heq' <;> exact absurd rfl hne
 
 theorem tickClockB_raceFree : RaceFree tickClockB := by
-  refine ⟨?_, ?_, ?_⟩
+  refine ⟨?_, ?_, ?_, ?_, ?_⟩
   · intro i j h1 e1 a1 d1 h2 e2 a2 d2 hi hj hctx hlo hwr hat
     rcases tickClockB_cases _ _ hi with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq <;> omega
   · intro i j h e a d l w hh ee hi _ _ _ _
     rcases tickClockB_cases _ _ hi with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq <;> omega
   · intro i j l w hh ee h e a d _ hj _ _ _
     rcases tickClockB_cases _ _ hj with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
+  · intro i j h e a d h' e' v w hi _ _ _ _
+    rcases tickClockB_cases _ _ hi with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq <;> omega
+  · intro i j h' e' v w h e a d hi _ _ _ _
+    rcases tickClockB_cases _ _ hi with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq <;> omega
 
 theorem tickClockB_current : Current tickClockB := by
   refine ⟨?_, ?_, ?_⟩

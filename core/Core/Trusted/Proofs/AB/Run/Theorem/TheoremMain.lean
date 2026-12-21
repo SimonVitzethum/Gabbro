@@ -18,14 +18,15 @@ variable {dR : Option (Nat × Nat)}
 theorem readX_executionOf {code : Code} {decl : Decl} {hw : Hw} {dom : Ctx → Domain}
     {es : List (Option CEv)} {u : CSys} (hreach : ReachesBy (CStep code decl hw) (codeInit code dom dR) es u)
     (hg : RunGuarantees decl (State.empty dom dR) (emitted CEv.emit es) hw)
+    (hcoh : hw.dmaCoherent = true)
     (hconf : Gabbro.Core.Axiomatic.Confined (readX dom dR (emitted CEv.emit es)))
     (hsh : SharesConfined (readX dom dR (emitted CEv.emit es))) :
     ExecutionOf code hw decl.outside decl.device decl.clearance dom
       (Execution.ofList (readRun (State.empty dom dR) [] (emitted CEv.emit es)) dom dR) := by
   have horig := (reaches_origin hreach (fun _ h => absurd h List.not_mem_nil) (not_mem_restore_of_cryptoHygienic hg.cryptoHygienic)).2
-  have hR : RunOk decl hw dom dR (emitted CEv.emit es) := ⟨horig, hg⟩
+  have hR : RunOk decl hw dom dR (emitted CEv.emit es) := ⟨horig, hg, hcoh⟩
   have hdom := hR.wf.domain
-  refine ⟨rfl, rfl, hR.wf, rfl, reading_runtime horig hg, reading_faults horig,
+  refine ⟨rfl, rfl, hR.wf, rfl, reading_runtime horig hg hcoh, reading_faults horig,
     reading_undRead hreach (not_mem_restore_of_cryptoHygienic hg.cryptoHygienic) (not_mem_undWrite_of_memorySafe hg.memorySafe),
     reading_undWrite hreach, reading_undSet hreach, reading_undRegRead hreach,
     reading_aliasPage hreach,
@@ -34,11 +35,11 @@ theorem readX_executionOf {code : Code} {decl : Decl} {hw : Hw} {dom : Ctx → D
     reading_physObsCF hreach,
     reading_restore hreach, reading_fork hreach, reading_hwFlip hreach,
     reading_crashes horig, reading_crashWarm horig,
-    fun _ => reading_mca decl.outside (reading_hb_forward horig hg), reading_noise horig,
+    fun _ => reading_mca decl.outside (reading_hb_forward horig hg hcoh), reading_noise horig,
     reading_writeBack horig,
     (fun i c d hi => reading_clockJump hR _ es u hreach 0 (Nat.zero_le _) rfl rfl (timeInv_init code dom _) i (Nat.zero_le i) c d hi),
     (fun i d hi => reading_resetDev hR _ es u hreach 0 (Nat.zero_le _) rfl i (Nat.zero_le i) d hi),
-    reading_drainDev hR, reading_devWrite horig,
+    reading_drainDev hR, reading_drainDevTo hR, reading_devWrite horig,
     fun c => ⟨evsFrom (readX dom dR (emitted CEv.emit es)) c 0, ⟨?_, ?_, ?_⟩, ?_, ?_⟩, rfl⟩
   · exact fun i e he hc => (mem_evsFrom hdom _ 0 rfl (i, e)).mpr ⟨Nat.zero_le _, he, mine_iff.mpr hc⟩
   · exact fun p hp => have h := (mem_evsFrom hdom _ 0 rfl p).mp hp; ⟨h.2.1, mine_iff.mp h.2.2⟩
@@ -134,14 +135,14 @@ theorem readX_executionOf {code : Code} {decl : Decl} {hw : Hw} {dom : Ctx → D
         right
         left
         rw [hr] at ho hctx hep
-        obtain ⟨hout, hcoh, hconf, _, hkind, horder, hrf, hlab, ha, hdur, _, _⟩ := ho
+        obtain ⟨hout, hcoh2, hconf, _, hkind, horder, hrf, hlab, ha, hdur, _, _⟩ := ho
         have hoc : o = c := hctx
         subst hoc
         subst ha
         subst hdur
-        refine ⟨_, _, hep, hkind, horder, hlab, fun hk => ?_, fun hwk => hcoh hwk, fun hconfc => ?_⟩
+        refine ⟨_, _, hep, hkind, horder, hlab, fun hk => ?_, fun hwk => hcoh2 hwk, fun hconfc => ?_⟩
         · have hAread : ev.kind = .read := hk
-          have hfaith := allSteps_at hg.faithful hpl
+          have hfaith := allSteps_at (hg.faithful hcoh) hpl
           rw [hr] at hfaith
           have hval : ev.value =
               ((State.empty dom dR).after ((emitted CEv.emit es).take p.1)).word ev.loc :=
@@ -311,6 +312,11 @@ theorem readX_executionOf {code : Code} {decl : Decl} {hw : Hw} {dom : Ctx → D
         rw [hr] at hep
         exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (⟨d, hep⟩)))))))))))
       | drainDev l =>
+        rw [hr] at hep
+        have h2 := hpc.2
+        rw [hep] at h2
+        cases h2
+      | drainDevTo c via ev v =>
         rw [hr] at hep
         have h2 := hpc.2
         rw [hep] at h2
