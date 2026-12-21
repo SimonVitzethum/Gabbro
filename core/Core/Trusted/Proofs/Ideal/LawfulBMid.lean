@@ -148,11 +148,11 @@ theorem deterministicEnded_erfuellbar :
     ∃ x y : Execution, DeterministicRuns (fun z => z = x ∨ z = y) (fun _ => false) ∧
       ∃ es es' : List Ev, x.CourseIn (fun _ => false) 0 0 es ∧ y.CourseIn (fun _ => false) 0 0 es' ∧
         (∃ shp, Ev.endCtx 0 shp ∈ es) ∧ (∃ shp, Ev.endCtx 0 shp ∈ es') := by
-  obtain ⟨x, y, -, -, he0, -, -, -, hf0, -, -, -, -, -, -, hincx, hincy, -, -, -, -⟩ :=
+  obtain ⟨x, y, hxdef, hydef, he0, -, -, -, hf0, -, -, -, -, -, -, hincx, hincy, -, -, -, -⟩ :=
     trailingRecv_pre
-  obtain ⟨x', y', -, -, -, -, -, -, -, hdet⟩ := trailingRecv_erfuellbar
-  have hxx : x = x' := rfl
-  have hyy : y = y' := rfl
+  obtain ⟨x', y', hx'def, hy'def, -, -, -, -, -, hdet⟩ := trailingRecv_erfuellbar
+  have hxx : x = x' := hxdef.trans hx'def.symm
+  have hyy : y = y' := hydef.trans hy'def.symm
   subst hxx
   subst hyy
   refine ⟨x, y, hdet, [Ev.endCtx 0 0], [Ev.endCtx 0 0], ?_, ?_,
