@@ -255,8 +255,13 @@ theorem xGr_rest : CryptoHygiene xGr ∧ (∀ o : Gabbro.Core.Ref.Ctx → Bool, 
   · intro i hi
     rcases xGr_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
   · intro o
-    refine ⟨fun i c d' shp hi => ?_, fun i c d' shp hi => ?_⟩ <;>
-      rcases xGr_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
+    refine ⟨fun i c d' shp hi => ?_, fun i c d' shp hi => ?_, fun i h hend => ?_, fun i h hend => ?_⟩
+    · rcases xGr_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
+    · rcases xGr_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
+    · rcases hend with ⟨c, dur, shp, he⟩ | ⟨c, shp, he⟩ | ⟨c, shp, he⟩ <;>
+        rcases xGr_cases i _ he with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
+    · rcases hend with ⟨c, dur, shp, he⟩ | ⟨c, shp, he⟩ | ⟨c, shp, he⟩ <;>
+        rcases xGr_cases i _ he with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
   · exact ofList_budgetsMet _ 0 0
       (by intro e he
           rcases xGr_mem_cases he with rfl | rfl <;> exact le_rfl)

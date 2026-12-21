@@ -386,10 +386,15 @@ theorem xFresh_cryptoHygiene : CryptoHygiene xFresh := by
   · intro i hi
     rcases xFresh_cases _ _ hi with ⟨rfl, heq⟩ <;> cases heq <;> omega
 
-/-- Erasure of the unzeroed-allocation run: it switches no domain. -/
+/-- Erasure of the unzeroed-allocation run: it switches no domain and ends no cell. -/
 theorem xFresh_erasure : Erasure xFresh (fun _ => false) := by
-  refine ⟨fun i c d' shp hi => ?_, fun i c d' shp hi => ?_⟩
-  all_goals rcases xFresh_cases _ _ hi with ⟨rfl, heq⟩ <;> cases heq <;> omega
+  refine ⟨fun i c d' shp hi => ?_, fun i c d' shp hi => ?_, fun i h hend => ?_, fun i h hend => ?_⟩
+  · rcases xFresh_cases _ _ hi with ⟨rfl, heq⟩ <;> cases heq <;> omega
+  · rcases xFresh_cases _ _ hi with ⟨rfl, heq⟩ <;> cases heq <;> omega
+  · rcases hend with ⟨c, dur, shp, he⟩ | ⟨c, shp, he⟩ | ⟨c, shp, he⟩ <;>
+      rcases xFresh_cases _ _ he with ⟨rfl, heq⟩ <;> cases heq <;> omega
+  · rcases hend with ⟨c, dur, shp, he⟩ | ⟨c, shp, he⟩ | ⟨c, shp, he⟩ <;>
+      rcases xFresh_cases _ _ he with ⟨rfl, heq⟩ <;> cases heq <;> omega
 
 /-- Budgets of the unzeroed-allocation run: its only event takes no time. -/
 theorem xFresh_budgetsMet : BudgetsMet xFresh (fun _ => some 0) := by

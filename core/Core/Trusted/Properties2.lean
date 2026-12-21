@@ -15,11 +15,21 @@ namespace Gabbro.Core.Ref
 def SecretsErased (outside : Ctx → Bool) (s : State) (d : Domain) : Prop :=
   ∀ b cell, s.cells b = some cell → cell.owner = d → 0 < cell.label →
     ∀ c l, (c, l) ∈ s.written → b ≤ l → l < b + cell.size → outside c = true
+/-- One cell's secrets are erased: every word written into the cell `via` (of a secret generation) by an
+    inside party was overwritten since, and no secret-write record of the cell remains. -/
+def CellErased (outside : Ctx → Bool) (s : State) (via : Cap) : Prop :=
+  (∀ cell, s.cells via.loc = some cell → cell.gen = via.gen → 0 < cell.label →
+    ∀ c l, (c, l) ∈ s.written → via.loc ≤ l → l < via.loc + cell.size → outside c = true) ∧
+  ∀ w ∈ s.secretWrites, w.2.2.1 ≠ via.loc ∨ w.2.2.2 ≠ via.gen
 /-- Erasure: when a context leaves its domain, the domain's secret allocations are erased, and every secret its domain
-wrote was erased through the cell it was
-    written to. -/
+    wrote was erased through the cell it was written to; and when a cell's life ends (a free, a quarantine
+    or a revoke of it), the cell's secret words are erased before the step, so no trace of a secret outlives
+    its cell. -/
 def erasureAt (outside : Ctx → Bool) (s : State) : Step → Prop
   | .switchDomain c _ shp => SecretsErased outside s (s.dom c) ∧ ∀ w ∈ s.secretWrites, w.1 ≠ s.dom c
+  | .free _ via _ _ => CellErased outside s via
+  | .quarantine _ via _ => CellErased outside s via
+  | .revoke _ via _ => CellErased outside s via
   | _ => True
 /-- Erasure in a run: every step satisfies `erasureAt` in the state before it. -/
 def Erasure (outside : Ctx → Bool) (init : State) (steps : Run) : Prop := AllSteps init steps (erasureAt outside)
@@ -50,12 +60,21 @@ def durOf (d : Domain) : State → Run → List Nat
   | _, [] => []
   | s, st :: rest => (if st.ofHw = false ∧ s.dom st.ctx = d then [st.dur] else []) ++ durOf d (st.apply s) rest
 /-- Time isolation, two-run form: in an isolated domain, the clock readings are a function of the domain's own step
-durations; no other domain's timing is visible. A
-    textbook form for the proofs, not a leg of the goal (which states timing through `Secure` and the shared timing
-    cells). -/
+    durations; no other domain's timing is visible. A
+    textbook form for the proofs; the goal states the stronger prefix form (`ClockPrefix` below), under which the
+    readings are the start's elapsed time plus the domain's own durations before each read. -/
 def TimeIsolation (isolated : Domain → Prop) (runs : State × Run → Prop) : Prop :=
   ∀ a b, runs a → runs b → ∀ d, isolated d → durOf d a.1 a.2 = durOf d b.1 b.2 →
     obsOf d a.1 a.2 = obsOf d b.1 b.2
+/-- The clock prefix leg over A, single-run and stronger than any pair form: a clock reading of a context
+    of an isolated domain `d` equals the start's elapsed time of `d` plus the sum of the durations
+    (`Step.dur`: ticks and transient runs, hardware steps excluded as in `durOf`) of `d`'s steps strictly
+    before the read. -/
+def ClockPrefix (isolated : Domain → Prop) (runs : State × Run → Prop) : Prop :=
+  ∀ sr, runs sr → ∀ k c v, sr.2[k]? = some (.clockRead c v) →
+    isolated ((sr.1.after (sr.2.take k)).dom c) →
+    v = sr.1.elapsed ((sr.1.after (sr.2.take k)).dom c) +
+      (durOf ((sr.1.after (sr.2.take k)).dom c) sr.1 (sr.2.take k)).sum
 /-- Budgets: no domain spends more than its budget between crashes (a crash restarts the machine; each start
     has the whole budget): in every crash-free stretch the domain's architectural elapsed time grows by at
     most the budget. Speculative durations charge clock/timeline, not budget: hardware may repeat a transient

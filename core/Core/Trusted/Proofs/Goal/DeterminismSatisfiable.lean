@@ -350,7 +350,19 @@ theorem determinism_satisfiable : ∃ (x y : Execution) (θ : Nat → Nat),
         · rw [if_neg hc]
           exact Or.inl ⟨[], List.append_nil _⟩
       · intro c es es' hc1 hc2
-        refine ⟨?_, fun hcomp => absurd hcomp hnotcompX⟩
+        have hnoEnd : ¬ (∃ shp, Ev.endCtx c shp ∈ es) ∧ ¬ (∃ shp, Ev.endCtx c shp ∈ es') := by
+          by_cases hc : c = 0 ∧ n = 0
+          · obtain ⟨rfl, rfl⟩ := hc
+            have hes : es = [detAllocA, detSend] := IdealRun.courseIn_unique hc1 hcourseX
+            have hes' : es' = [detAllocA, detSend] := IdealRun.courseIn_unique hc2 hcourseX
+            rw [hes, hes']
+            constructor <;> rintro ⟨shp, hm⟩ <;>
+              simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hm <;>
+              rcases hm with h | h <;> cases h
+          · rw [hcourseEmpty detX hincX c n es hc1 hc, hcourseEmpty detX hincX c n es' hc2 hc]
+            constructor <;> rintro ⟨shp, hm⟩ <;> cases hm
+        refine ⟨?_, fun hend => absurd hend hnoEnd.1, fun hend => absurd hend hnoEnd.1,
+          fun hend => absurd hend hnoEnd.2⟩
         by_cases hc : c = 0 ∧ n = 0
         · obtain ⟨rfl, rfl⟩ := hc
           have hes : es = [detAllocA, detSend] := IdealRun.courseIn_unique hc1 hcourseX
@@ -372,7 +384,19 @@ theorem determinism_satisfiable : ∃ (x y : Execution) (θ : Nat → Nat),
         · rw [if_neg hc, if_neg hc]
           exact Or.inl ⟨[], List.append_nil _⟩
       · intro c es es' hc1 hc2
-        refine ⟨?_, fun hcomp => absurd hcomp hnotcompX⟩
+        have hnoEnd : ¬ (∃ shp, Ev.endCtx c shp ∈ es) ∧ ¬ (∃ shp, Ev.endCtx c shp ∈ es') := by
+          by_cases hc : c = 0 ∧ n = 0
+          · obtain ⟨rfl, rfl⟩ := hc
+            have hes : es = [detAllocA, detSend] := IdealRun.courseIn_unique hc1 hcourseX
+            have hes' : es' = [detAllocB, detSend] := IdealRun.courseIn_unique hc2 hcourseY
+            rw [hes, hes']
+            constructor <;> rintro ⟨shp, hm⟩ <;>
+              simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hm <;>
+              rcases hm with h | h <;> cases h
+          · rw [hcourseEmpty detX hincX c n es hc1 hc, hcourseEmpty detY hincY c n es' hc2 hc]
+            constructor <;> rintro ⟨shp, hm⟩ <;> cases hm
+        refine ⟨?_, fun hend => absurd hend hnoEnd.1, fun hend => absurd hend hnoEnd.1,
+          fun hend => absurd hend hnoEnd.2⟩
         by_cases hc : c = 0 ∧ n = 0
         · obtain ⟨rfl, rfl⟩ := hc
           have hes : es = [detAllocA, detSend] := IdealRun.courseIn_unique hc1 hcourseX
@@ -394,7 +418,19 @@ theorem determinism_satisfiable : ∃ (x y : Execution) (θ : Nat → Nat),
         · rw [if_neg hc, if_neg hc]
           exact Or.inl ⟨[], List.append_nil _⟩
       · intro c es es' hc1 hc2
-        refine ⟨?_, fun hcomp => absurd hcomp hnotcompY⟩
+        have hnoEnd : ¬ (∃ shp, Ev.endCtx c shp ∈ es) ∧ ¬ (∃ shp, Ev.endCtx c shp ∈ es') := by
+          by_cases hc : c = 0 ∧ n = 0
+          · obtain ⟨rfl, rfl⟩ := hc
+            have hes : es = [detAllocB, detSend] := IdealRun.courseIn_unique hc1 hcourseY
+            have hes' : es' = [detAllocA, detSend] := IdealRun.courseIn_unique hc2 hcourseX
+            rw [hes, hes']
+            constructor <;> rintro ⟨shp, hm⟩ <;>
+              simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hm <;>
+              rcases hm with h | h <;> cases h
+          · rw [hcourseEmpty detY hincY c n es hc1 hc, hcourseEmpty detX hincX c n es' hc2 hc]
+            constructor <;> rintro ⟨shp, hm⟩ <;> cases hm
+        refine ⟨?_, fun hend => absurd hend hnoEnd.1, fun hend => absurd hend hnoEnd.1,
+          fun hend => absurd hend hnoEnd.2⟩
         by_cases hc : c = 0 ∧ n = 0
         · obtain ⟨rfl, rfl⟩ := hc
           have hes : es = [detAllocB, detSend] := IdealRun.courseIn_unique hc1 hcourseY
@@ -415,7 +451,19 @@ theorem determinism_satisfiable : ∃ (x y : Execution) (θ : Nat → Nat),
         · rw [if_neg hc]
           exact Or.inl ⟨[], List.append_nil _⟩
       · intro c es es' hc1 hc2
-        refine ⟨?_, fun hcomp => absurd hcomp hnotcompY⟩
+        have hnoEnd : ¬ (∃ shp, Ev.endCtx c shp ∈ es) ∧ ¬ (∃ shp, Ev.endCtx c shp ∈ es') := by
+          by_cases hc : c = 0 ∧ n = 0
+          · obtain ⟨rfl, rfl⟩ := hc
+            have hes : es = [detAllocB, detSend] := IdealRun.courseIn_unique hc1 hcourseY
+            have hes' : es' = [detAllocB, detSend] := IdealRun.courseIn_unique hc2 hcourseY
+            rw [hes, hes']
+            constructor <;> rintro ⟨shp, hm⟩ <;>
+              simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hm <;>
+              rcases hm with h | h <;> cases h
+          · rw [hcourseEmpty detY hincY c n es hc1 hc, hcourseEmpty detY hincY c n es' hc2 hc]
+            constructor <;> rintro ⟨shp, hm⟩ <;> cases hm
+        refine ⟨?_, fun hend => absurd hend hnoEnd.1, fun hend => absurd hend hnoEnd.1,
+          fun hend => absurd hend hnoEnd.2⟩
         by_cases hc : c = 0 ∧ n = 0
         · obtain ⟨rfl, rfl⟩ := hc
           have hes : es = [detAllocB, detSend] := IdealRun.courseIn_unique hc1 hcourseY

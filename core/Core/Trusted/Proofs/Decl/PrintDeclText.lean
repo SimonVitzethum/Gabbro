@@ -117,6 +117,11 @@ theorem wordOk_declWordsOf (d : DeclLine) {w : List Char} (hw : w ∈ declWordsO
     · exact wordOk_entry_word
     · exact wordOk_numWord _
     · exact wordOk_numWord _
+  | isolated n =>
+    simp only [declWordsOf, List.mem_cons, List.not_mem_nil, or_false] at hw
+    rcases hw with rfl|rfl
+    · exact wordOk_isolated_word
+    · exact wordOk_numWord _
   | deviceBase b =>
     simp only [declWordsOf, List.mem_cons, List.not_mem_nil, or_false] at hw
     rcases hw with rfl|rfl

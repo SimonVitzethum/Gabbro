@@ -242,10 +242,19 @@ theorem runConfined_cryptohygiene : CryptoHygiene runConfined := by
     cases heq
 
 theorem runConfined_erasure : Erasure runConfined (fun _ => false) := by
-  refine ⟨fun i c d' shp hsw => ?_, fun i c d' shp hsw => ?_⟩
-  all_goals
-    obtain ⟨rfl, heq⟩ := runConfined_event i _ hsw
+  refine ⟨fun i c d' shp hsw => ?_, fun i c d' shp hsw => ?_, fun i h hend => ?_, fun i h hend => ?_⟩
+  · obtain ⟨rfl, heq⟩ := runConfined_event i _ hsw
     cases heq
+  · obtain ⟨rfl, heq⟩ := runConfined_event i _ hsw
+    cases heq
+  · rcases hend with ⟨c, dur, shp, he⟩ | ⟨c, shp, he⟩ | ⟨c, shp, he⟩
+    all_goals
+      obtain ⟨rfl, heq⟩ := runConfined_event i _ he
+      cases heq
+  · rcases hend with ⟨c, dur, shp, he⟩ | ⟨c, shp, he⟩ | ⟨c, shp, he⟩
+    all_goals
+      obtain ⟨rfl, heq⟩ := runConfined_event i _ he
+      cases heq
 
 theorem runConfined_budgetsmet : BudgetsMet runConfined (fun _ => none) := by
   intro d b hb

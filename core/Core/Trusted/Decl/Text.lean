@@ -61,6 +61,9 @@ inductive DeclLine where
   | durable (base size : Nat)
   | switch (d e : Nat)
   | entry (c line : Nat)
+  /-- `declare isolated n`: domain `n` is isolated in time; `rowsOfText` selects rows `32 * n + 1`
+      and `32 * n + 2` (and row `14` where the text also places a context in another domain). -/
+  | isolated (n : Nat)
 /-- The pieces of `cs` between separators, without empty pieces. -/
 def splitChars (sep : Char → Bool) (cs : List Char) : List (List Char) :=
   (cs.foldr (fun ch acc => if sep ch then [] :: acc else
@@ -242,7 +245,7 @@ def declOfWords : List (List Char) → Option DeclLine
           else if k == "devicebase".toList then some (.deviceBase n)
           else if k == "os".toList then some (.os n)
           else if k == "confined".toList then some (.row (32 * n))
-          else if k == "isolated".toList then some (.row (32 * n + 1))
+          else if k == "isolated".toList then some (.isolated n)
           else if k == "partitioned".toList then some (.row (32 * n + 2))
           else if k == "bounded".toList then some (.row (32 * n + 4))
           else if k == "pagebound".toList then some (.row (32 * n + 16))

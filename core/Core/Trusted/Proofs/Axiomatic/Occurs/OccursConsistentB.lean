@@ -158,9 +158,18 @@ theorem occursCryptoHygiene : CryptoHygiene occursX := by
         Option.some.injEq] at hev2 <;> cases hev2
 
 theorem occursErasure : Erasure occursX (fun _ => false) := by
-  refine ⟨fun i c d' _ _ _ _ w h e a dur hw hwr _ _ _ => ?_, fun i c d' _ _ _ _ w h e a dur hw hwr _ _ _ _ => ?_⟩
-  all_goals
-    obtain ⟨_, _, he, _, _⟩ := uniqAccess w h e a dur hw
+  refine ⟨fun i c d' _ _ _ _ w h e a dur hw hwr _ _ _ => ?_, fun i c d' _ _ _ _ w h e a dur hw hwr _ _ _ _ => ?_,
+    fun i h hend w hw' e a dur hew hwr _ _ _ _ => ?_, fun i h hend d w hw' e a dur hew hwr _ _ _ _ _ => ?_⟩
+  · obtain ⟨_, _, he, _, _⟩ := uniqAccess w h e a dur hw
+    subst he
+    cases hwr
+  · obtain ⟨_, _, he, _, _⟩ := uniqAccess w h e a dur hw
+    subst he
+    cases hwr
+  · obtain ⟨_, _, he, _, _⟩ := uniqAccess w hw' e a dur hew
+    subst he
+    cases hwr
+  · obtain ⟨_, _, he, _, _⟩ := uniqAccess w hw' e a dur hew
     subst he
     cases hwr
 

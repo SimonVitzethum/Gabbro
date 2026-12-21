@@ -368,7 +368,7 @@ def StepRace (init : State) (run : Run) (i j : Nat) : Prop :=
     every cell end after every earlier use of it; a context ends only after every end of a cell it still
     holds; domain-leaving only after every erasure of a secret its domain wrote; every erasure after every
     earlier same-start write of a covered word; domain-leaving only after every end of a still-held cell (as
-    at end). -/
+    at end); a cell ends only after every erasure covering a secret record of it. -/
 def RaceFree (init : State) (steps : Run) : Prop :=
   (∀ i j, ¬ StepRace init steps i j) ∧
   (∀ i f c cap e shp, steps[i]? = some (.endCtx c shp) → cap ∈ (init.after (steps.take i)).held c →
@@ -381,8 +381,12 @@ def RaceFree (init : State) (steps : Run) : Prop :=
     steps[z]? = some (.erase cz e) → w < z → e.loc ≤ ev.loc →
     ev.loc < e.loc + ((init.after (steps.take z)).cells e.loc).elim 1 Cell.size →
     (∀ k, w < k → k < z → steps[k]? ≠ some .crash ∧ steps[k]? ≠ some .crashWarm) → StepHb steps w z) ∧
-  ∀ i f c d' cap e shp, steps[i]? = some (.switchDomain c d' shp) → cap ∈ (init.after (steps.take i)).held c →
-    (steps[f]?).bind Step.capEnded = some e → e.loc = cap.loc → e.gen = cap.gen → f < i → StepHb steps f i
+  (∀ i f c d' cap e shp, steps[i]? = some (.switchDomain c d' shp) → cap ∈ (init.after (steps.take i)).held c →
+    (steps[f]?).bind Step.capEnded = some e → e.loc = cap.loc → e.gen = cap.gen → f < i → StepHb steps f i) ∧
+  ∀ i f via cz e, (steps[i]?).bind Step.capEnded = some via → steps[f]? = some (.erase cz e) → f < i →
+    (∃ d l, (d, l, via.loc, via.gen) ∈ (init.after (steps.take f)).secretWrites ∧ e.loc ≤ l ∧
+      l < e.loc + ((init.after (steps.take f)).cells e.loc).elim 1 Cell.size) →
+    StepHb steps f i
 
 /-- The label a read of the word `l` through handle `cap` carries: top while the word's contents are the
     free contents of a fresh allocation (`State.freshFree`, hardware without row 31), the cell's label

@@ -224,8 +224,12 @@ theorem xCrashOnly_independent_core :
         have hc := xCrashOnly_cases i _ hi
         cases hc.2
     · show Erasure xCrashOnly (fun _ => false)
-      refine ⟨fun i c d' shp hi => ?_, fun i c d' shp hi => ?_⟩ <;>
-        (have hc := xCrashOnly_cases _ _ hi; cases hc.2)
+      refine ⟨fun i c d' shp hi => ?_, fun i c d' shp hi => ?_, fun i h hi => ?_,
+        fun i h hi => ?_⟩
+      · have hc := xCrashOnly_cases _ _ hi; cases hc.2
+      · have hc := xCrashOnly_cases _ _ hi; cases hc.2
+      · rcases hi with ⟨c, dur, shp, he⟩ | ⟨c, shp, he⟩ | ⟨c, shp, he⟩ <;> (have hc := xCrashOnly_cases _ _ he; cases hc.2)
+      · rcases hi with ⟨c, dur, shp, he⟩ | ⟨c, shp, he⟩ | ⟨c, shp, he⟩ <;> (have hc := xCrashOnly_cases _ _ he; cases hc.2)
     · show BudgetsMet xCrashOnly (fun _ => none)
       intro d b hb
       cases hb

@@ -75,15 +75,15 @@ less than an item it covers. The coverage, measured on `dev`:
 | safety legs of §2.2 over A and over B | `AGuarantees`, `BGuarantees`, `execsA → execsB` | stated |
 | noninterference at every observer level, timed, and in probability | `SecureA`, `Secure`, `ProbNoninterferent(B)` | stated |
 | progress per context under hardware and host fairness | `Progresses`, `Continues`, `ProgressesB` | stated |
-| determinism, composition, portability (over A unconditional; over B conditional on the MCA direction, with sequential consistency stated for `ScOnly ∧ ClockFree` alongside), sequential consistency, masked faults, probabilistic bounds and privacy budgets | `DeterministicRuns`, `SystemKept(B)`, `SameThreads` legs, `FaultsMasked`, `ProbGuarantees(B)` | stated |
+| determinism (per context: courses prefix-comparable; the other run's course is a prefix of the renamed course of a run in which the context ended, and equal when it ended in both), composition, portability (over A unconditional; over B conditional on the MCA direction, with sequential consistency stated for `ScOnly ∧ ClockFree` alongside and unconditional for accepted texts, whose outside or device writers select row 9), sequential consistency, masked faults, probabilistic bounds and privacy budgets | `DeterministicRuns`, `SystemKept(B)`, `SameThreads` legs, `FaultsMasked`, `ProbGuarantees(B)` | stated |
 | effects only where the text names them | `EffectsFaithful(B)`, `SiteReached(B)` | stated |
 | the meaning of the core text is fixed by the base | `M.elaborate p = elaborateText p` over core lines (instructions, declarations, clauses) | stated (the blocks read today move to `Lang/` with M₀.1, §8.7) |
 | a form means what its core text does | per form a proved theorem in `Lang/` outside the trusted base; every leg holds for the core text whatever the translation did, declarations pass line for line | **open: §8.7, M₀.1** |
 | `WellFormedText ↔ ∃ E, Denotes`, unique denotation, round trip of the text | `DeclsWellFormed`, `stripText?`, `WellFormedText` only | **open: §8.7** |
 | every form of the inventory occurs in an accepted program whose run performs it | every step kind and transient choice only | **open: §8.7** |
 | every clause kind can be refused | — | **open: G2** |
-| `Erasure` over pairs of runs (no trace of an ended secret in the state) | cell erasure legs of A and B, timed noninterference | **partial: G3** |
-| `TimeIsolation` over pairs of runs | the clock rule of A (`Exec.clock`) and timed noninterference; `Properties2.TimeIsolation` is defined but no conjunct | **partial: G3** |
+| `Erasure` over pairs of runs (no trace of an ended secret in the state) | cell erasure legs of A and B (at domain switches and at every free, quarantine and revoke), timed noninterference | stated; proved that the reading of a run of A keeps B's leg (`agree_erasure`), the converse is open and no separating run is known — a keeping re-creation preserves the owner on both machines (`Cell.keepsFor` on A, `KeepsAt` on B), so B's newest-creation owner is the switching domain whenever its keeping antecedent holds, and a device context's own switch already fires A's switch clause, one step before B's drained-access clause |
+| `TimeIsolation` over pairs of runs | the clock prefix leg over A (`Ref.ClockPrefix`) as a conjunct (with `noRestore`) under the forced rows `32n + 1`, `32n + 2` and `14` of an `isolated n` declaration, under the fault gate (every clock reading equals the start's elapsed time of the domain plus the sum of the domain's own step/event durations strictly before the read; B start value `0`); refuted at its deterministic domain `0` by a tick of `5` before a read of `7` | **prefix form stated; the strong form (the isolated domain's durations, hence readings, independent of every other domain) is open — a cell shared by grant between the isolated domain and another domain whose written value steers the isolated domain's control flow makes its durations differ (timed noninterference carries the observation equality meanwhile); the A leg is proved (`clockPrefixA`, `Proofs/Code/Time.lean`); the B leg (`Axiomatic.ClockPrefix`, defined with its refuters) is not yet a conjunct: `Emits.clock` still chooses its domain existentially and constrains its duration function only at `.tick` events while `elapsedWith` also counts `.spec` — pinning it to `domainAtDet` (the domain, and the durations at every tick/spec index) needs an agreement lemma no existing lemma supplies: on `Execution.ofList` readings `domainAtDet` (last switch/spawn in program order / happens-before) equals A's `s.dom` (index order), and `DomainAt` there is unique only under `SpawnsConfined`, which `EmitCtx` does not carry** |
 | `WithinBounds`: stack, memory, cost, time | `budgetsMet`, `boundsMet` (live words, hold time), `MemoryWithin`, `HoldWithin` | **partial: G4 (stack and cost bounds)** |
 | `I.Determined`, `I.Progress` | — | **open: G5** |
 | genuine modules loaded at run time, `gabbro_attested` | — | **open: G6 (with the module and measurement forms)** |
@@ -265,7 +265,9 @@ Bindings that are part of the definitions:
   secrets that are no longer live. The lifetime of a high value ends at its scope exit, its `consume`, the
   release of its region, its `take back`; the `Impl` step that ends it overwrites its
   storage (§3.5), so the program writes no erasure and the compiler may not remove it (the image gate carries
-  `Erasure`). Only storage that held a high value is overwritten, and the compiler may fuse the overwrite with a
+  `Erasure`). In the base machines the erasure leg fires at every life-ending step — a free, a quarantine
+  or a revoke of the cell, as at a domain switch: the cell's secret words are erased before that step.
+  Only storage that held a high value is overwritten, and the compiler may fuse the overwrite with a
   later write of the same storage or defer it up to the next low event, so a program without secrets pays nothing. The third part of `NINonEmpty` shows it is not vacuous: two compared runs store different secrets
   at event `m`, and those secrets have ended by event `n`.
 - `BudgetsMet E ρ` (counted in architectural steps: speculative execution takes real time, which every clock,
@@ -512,8 +514,10 @@ pending writes forgotten) has no step yet; today every queued write is forgotten
   and `15` with a secret (a label above zero anywhere: a declared question label, the clearance of an
   outside party whose provided memory carries that label, or the domain level of a declared device whose
   writes carry it; a declared random, privacy or guessing bound, a labelled allocation or send, or a
-  constant-time comparison), row `32c` for every declared outside party `c`, and rows `13`, `21`, `22`
-  with a declared device or outside party, and row `20` with a declared session, so the `cpuFaults =
+  constant-time comparison), row `32c` for every declared outside party `c`, and rows `9`, `13`, `21`, `22`
+  with a declared device or outside party (row `9`, `multiCopyAtomic`, makes the sequential-consistency
+  coupling unconditional for accepted texts), row `32n + 2` (`partitioned`) with every `isolated n`
+  declaration, and row `14` (`timingFlush`) always with an `isolated n` declaration, and row `20` with a declared session, so the `cpuFaults =
   false` premise of the legs follows from the visible rows through `rowsHold`, and `faults = false` only
   without a fault envelope.
 - The OS row (`os`, named per hosted platform): the declared contract of the host operating system of a hosted
@@ -644,7 +648,9 @@ theorem gabbro_confined :                       -- dependencies act only with gr
 ```
 
 - `E₁ ∥[w] E₂` connects the endpoints listed in the wiring `w`; `Dual` says each pair of connected endpoints
-  carries dual protocols. The composite is an accepted program, so `gabbro_goal`, `gabbro_ni` and `gabbro_safety`
+  carries dual protocols. A ranked wiring is part of composite acceptance, next to `Dual`: the composite
+  checker refuses an unranked wiring (a cycle of waits `a → b → a` deadlocks), and the deadlock clauses
+  carry no rank premise of their own. The composite is an accepted program, so `gabbro_goal`, `gabbro_ni` and `gabbro_safety`
   hold for it — deadlock freedom across both programs included, since the protocol ranks extend the wait ranks.
   The two programs may run on two machines; the channel between them is then a catalogue row (a network link)
   whose answers are checked like every outside answer. Linked messages travel through an in-flight buffer the
@@ -797,7 +803,7 @@ context's own flush and cleared like the queue by a crash — after a revocation
 atomically only under the `persistAtomic` row; an asynchronous stop of a single thread is an outside step, and under the
 `noSignals` row (`22`) the host stops no single context of the program and lets no handler run in
 one, so no outside `preempt` step occurs there (in A and in B alike: it needs `noSignals = false`).
-A text that declares a device or an outside party selects rows 13 (`dmaCoherent`), 21
+A text that declares a device or an outside party selects rows 9 (`multiCopyAtomic`), 13 (`dmaCoherent`), 21
 (`iommuFlushOnRevoke`), 22 (`noSignals`) and 30 (`noPartialReset`, selected by `rowsOfText` itself),
 visibly in its catalogue selection (rows 29, 30 and 31 are selected on every accepted text, row 28 on
 every clock-reading one) — so on every accepted text
@@ -1215,8 +1221,8 @@ ratchet:
    fixed before more is built on it.
 9. Trusted size: tier 1 is exactly the modules under `core/Core/Trusted/` outside `Proofs/`, minus tier 3
    (the module list `trustedBaseModules` in `Core/Waechter/Package.lean`); the guard
-   counts the lines of those files in the build log and fails above `trustedBaseLimit` (15194; today
-   15194 weighted lines); tier 3
+   counts the lines of those files in the build log and fails above `trustedBaseLimit` (15325; today
+   15325 weighted lines); tier 3
    (`trustedHardwareModules`) is counted separately against `trustedHardwareLimit` (6874; today 6874). The
    limits only fall; a limit rises only to the measured value when a verified finding requires trusted text
    that comment-only cuts cannot fit. For the
@@ -1289,7 +1295,7 @@ Trusted, in two tiers that a guard counts (§6.9); the meaning of the forms is n
 
 | Tier | What one trusts it for | Text | Size |
 |---|---|---|---|
-| 1 | every guarantee: safety, information flow, erasure, time isolation, leaks, confinement, bounds, budgets, and what a core text means | the Lean kernel; the two base machines A and B, the shared event type `Event` and the instruction set `Instr`, `Goal` (§7.1), the declaration reader `Decl` and the compositional elaboration of the forms (§8.7) — tier 1 = the modules under `core/Core/Trusted/` outside `Proofs/`, exactly the import closure of the goal minus tier 3 (the module lists `trustedBaseModules` and `trustedHardwareModules` in `core/Core/Waechter/Package.lean`); modules a later step brings into the goal wait in `core/Core/Staged/` and are trusted only once moved (the guard refuses a module under `core/Core/Trusted/` outside `Proofs/` that stands in neither or both lists, a counted module the goal does not import, and a tier-1 import of a staged module) | at most 15194 lines without proofs (guard `trustedBaseLimit`, falling to it; today 15194, with no proof in tier 1), the elaboration a named part of it |
+| 1 | every guarantee: safety, information flow, erasure, time isolation, leaks, confinement, bounds, budgets, and what a core text means | the Lean kernel; the two base machines A and B, the shared event type `Event` and the instruction set `Instr`, `Goal` (§7.1), the declaration reader `Decl` and the compositional elaboration of the forms (§8.7) — tier 1 = the modules under `core/Core/Trusted/` outside `Proofs/`, exactly the import closure of the goal minus tier 3 (the module lists `trustedBaseModules` and `trustedHardwareModules` in `core/Core/Waechter/Package.lean`); modules a later step brings into the goal wait in `core/Core/Staged/` and are trusted only once moved (the guard refuses a module under `core/Core/Trusted/` outside `Proofs/` that stands in neither or both lists, a counted module the goal does not import, and a tier-1 import of a staged module) | at most 15325 lines without proofs (guard `trustedBaseLimit`, falling to it; today 15325, with no proof in tier 1), the elaboration a named part of it |
 | 3 | that the hardware behaves as described | the HARDWARE rows (§2.4; the OS row with them is a premise of progress only, other environment rows of nothing): `Platform/Hardware`, the device rows and machine S of x86-64 (`Platform/S`); no CPU is verified, so these stay assumptions: for the device rows the assumption is the named one at each declaration — the real device behaves like the program of its declared device class, the catalogue program defining the class protocol (a kind named for a vendor part stands for its customary class; no vendor silicon behaviour is claimed) | counted separately (guard `trustedHardwareLimit`, today 6874) |
 
 Not trusted in any tier: the parser of the full syntax into the forms, the checker, the decision procedures, the instruction
@@ -1691,7 +1697,9 @@ equivalent to one in which private work runs undivided; B checks hold limits (`H
 between two values of one type of Core outside the base machines and libAB, whatever its name. Timing: the duration of an
 instruction depends on the state of its domain's timing cell (`Hw.timingCell`, shared or partitioned by the
 hardware row), every instruction changes that state (`Hw.touch`), and the clock of a time-partitioned domain
-shows its own elapsed time; `cstep_time_isolated` proves for every program that a domain with a timing cell
+shows its own elapsed time; a text declaring `isolated n` selects the partition row `32n + 2`
+and row `14` always with it, so a domain declared isolated
+never shares its timing cell; `cstep_time_isolated` proves for every program that a domain with a timing cell
 of its own is untouched in elapsed time and timing state by every step of another domain and of the
 outside, and where a row shares a timing cell the model shows the channel instead of claiming isolation.
 Devices: the hardware's hash is an instruction (`hash`), the measurement unit folds with it, and the

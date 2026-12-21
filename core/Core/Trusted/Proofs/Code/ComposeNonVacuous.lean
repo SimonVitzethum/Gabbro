@@ -112,8 +112,8 @@ theorem walksSession_refutable : walksSession [(0, false, 0, 1)] 0 [(true, 0)] =
 theorem systemKept_unlinked (codes : Nat → Code) (decls : Nat → Decl) (hws : Nat → Hw) (n : Nat)
     (u₀ : Nat → CSys) : SystemKept codes decls hws n [] u₀ := by
   intro state label _ _
-  refine ⟨fun t k j c m _ hd => ?_, fun l hl => (nomatch hl), fun _ _ hex => ?_,
-    fun _ m _ _ _ _ _ g hg hwait => ?_⟩
+  refine ⟨fun t k j c m _ hd => ?_, fun l hl => (nomatch hl), fun _ hex => ?_,
+    fun m _ _ _ _ _ g hg hwait => ?_⟩
   · revert hd
     unfold deliver
     split

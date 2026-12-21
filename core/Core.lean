@@ -216,6 +216,8 @@ public import Core.Trusted.Proofs.AB.Agree.CryptoFacts
 public import Core.Trusted.Proofs.AB.Agree.Crypto
 public import Core.Trusted.Proofs.AB.TemporalCrypto
 public import Core.Trusted.Proofs.AB.ErasureLabels
+public import Core.Trusted.Proofs.AB.ErasureFree.Labels
+public import Core.Trusted.Proofs.AB.ErasureFree.Cells
 public import Core.Trusted.Proofs.AB.Agree.Erasure
 public import Core.Trusted.Proofs.AB.Agree.Crash
 public import Core.Trusted.Proofs.AB.Agree.Step.Crash2
@@ -402,11 +404,12 @@ public import Core.Trusted.Proofs.Axiomatic.Occurs.OccursConsistent
 public import Core.Trusted.Proofs.Axiomatic.Occurs.OccursConsistentA
 public import Core.Trusted.Proofs.Axiomatic.Occurs.OccursConsistentB
 public import Core.Trusted.Proofs.Axiomatic.Occurs.OccursConsistent2
+public import Core.Trusted.Proofs.Axiomatic.Occurs.Single.OccursSingle
 public import Core.Trusted.Proofs.Axiomatic.Occurs.OccursEvery
 public import Core.Trusted.Proofs.Axiomatic.Extra.OccursEveryBase
 public import Core.Trusted.Proofs.Axiomatic.Occurs.OccursEvery2
 public import Core.Trusted.Proofs.Axiomatic.Occurs.OccursEvery2A
-public import Core.Trusted.Proofs.Axiomatic.Occurs.OccursEvery2ABase
+public import Core.Trusted.Proofs.Axiomatic.Occurs.Single.OccursEvery2ABase
 public import Core.Trusted.Proofs.Axiomatic.Occurs.OccursEvery2B
 public import Core.Trusted.Proofs.Axiomatic.Occurs.OccursEvery2C
 public import Core.Trusted.Proofs.Axiomatic.Independence

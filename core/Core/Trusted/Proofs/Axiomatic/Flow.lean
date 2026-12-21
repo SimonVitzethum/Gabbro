@@ -83,9 +83,9 @@ theorem wrapX_noLoses : ∀ c h l, ¬ wrapX.Loses c h l := by
 
 /-- The strengthened `CryptoHygiene` (wrap read-backs by index, as in A) and `Erasure` (only a covering
     creation that keeps its contents lets the duty stand) are jointly satisfiable on the wrap execution
-    above, in which a wrap, an erasure and a persist really occur: the wrap reads back nothing (its only
-    persist is before it and no access or comparison follows it), and with no domain switch the erasure
-    duties are vacuous. -/
+    above, in which a wrap, an erasure and a persist really occur:     the wrap reads back nothing (its only
+    persist is before it and no access or comparison follows it), and with no domain switch and no
+    cell ending the erasure duties are vacuous. -/
 theorem cryptoErasure_erfuellbar :
     ∃ x : Execution, CryptoHygiene x ∧ ∀ outside : Ctx → Bool, Erasure x outside := by
   refine ⟨wrapX, ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩, ?_⟩
@@ -125,11 +125,17 @@ theorem cryptoErasure_erfuellbar :
   · intro i hi
     rcases wrapX_cases i _ hi with ⟨_, h⟩ | ⟨_, h⟩ | ⟨_, h⟩ | ⟨_, h⟩ | ⟨_, h⟩ <;> cases h
   · intro outside
-    refine ⟨?_, ?_⟩
+    refine ⟨?_, ?_, ?_, ?_⟩
     · intro i _ _ _ hi
       rcases wrapX_cases i _ hi with ⟨_, h⟩ | ⟨_, h⟩ | ⟨_, h⟩ | ⟨_, h⟩ | ⟨_, h⟩ <;> cases h
     · intro i _ _ _ hi
       rcases wrapX_cases i _ hi with ⟨_, h⟩ | ⟨_, h⟩ | ⟨_, h⟩ | ⟨_, h⟩ | ⟨_, h⟩ <;> cases h
+    · intro i h hend
+      rcases hend with ⟨c, dur, shp, he⟩ | ⟨c, shp, he⟩ | ⟨c, shp, he⟩ <;>
+        rcases wrapX_cases i _ he with ⟨_, h⟩ | ⟨_, h⟩ | ⟨_, h⟩ | ⟨_, h⟩ | ⟨_, h⟩ <;> cases h
+    · intro i h hend
+      rcases hend with ⟨c, dur, shp, he⟩ | ⟨c, shp, he⟩ | ⟨c, shp, he⟩ <;>
+        rcases wrapX_cases i _ he with ⟨_, h⟩ | ⟨_, h⟩ | ⟨_, h⟩ | ⟨_, h⟩ | ⟨_, h⟩ <;> cases h
 
 /-- Code holding a constant and a stop instruction, and no clock instruction. -/
 def clockFreeCode : Code :=
@@ -166,5 +172,261 @@ theorem clockFree_erfuellbar : ∃ code : Code, Code.ClockFree code ∧ Code.ScO
         rfl
       · rw [if_neg h1] at h
         cases h
+
+/-- The deterministic domain is a domain B finds: the index-last switch in program order since the
+    last crash, else the index-last spawn in happens-before, else the starting domain. One reading
+    of "the domain of an event" for every clock. -/
+theorem domainAtDet_domainAt {x : Execution} (wf : x.WellFormed) (c i : Nat) :
+    x.DomainAt c i (x.domainAtDet c i) := by
+  classical
+  have hmax : ∀ {m : Nat} {f : Nat → Option (Nat × Nat)} {a : Nat × Nat},
+      (∀ k v, f k = some v → v.1 = k) →
+      ((List.range m).filterMap f).getLast? = some a →
+      ∀ b ∈ (List.range m).filterMap f, b.1 ≤ a.1 := by
+    intro m
+    induction m with
+    | zero => intro f a _ _ b hb; cases hb
+    | succ m ih =>
+      intro f a hf hlast b hb
+      rw [List.range_succ, List.filterMap_append] at hlast hb
+      cases hfm : f m with
+      | none =>
+        simp only [hfm, List.filterMap_cons, List.filterMap_nil, List.append_nil] at hlast hb
+        exact ih hf hlast b hb
+      | some z =>
+        have hz1 : z.1 = m := hf m z hfm
+        have haz : a = z := by
+          simp only [hfm, List.filterMap_cons, List.filterMap_nil, List.getLast?_append,
+            List.getLast?_singleton, Option.some_or] at hlast
+          exact (Option.some.inj hlast).symm
+        have haz1 : a.1 = z.1 := congrArg Prod.fst haz
+        rcases List.mem_append.mp hb with hb | hb
+        · obtain ⟨k, hk, hfk⟩ := List.mem_filterMap.mp hb
+          have hk1 : b.1 = k := hf k b hfk
+          have hkm : k < m := List.mem_range.mp hk
+          omega
+        · simp only [hfm, List.filterMap_cons, List.filterMap_nil, List.mem_singleton] at hb
+          have hb1 : b.1 = z.1 := congrArg Prod.fst hb
+          omega
+  have hfsw : ∀ k v, (match x.event k with
+        | some (.switchDomain c' d shp) =>
+            if c' == c && decide (x.po k i) && decide (¬ x.CrashBetween k i) then some (k, d) else none
+        | _ => none) = some v → v.1 = k := by
+    intro k v hk
+    cases hev : x.event k with
+    | none => simp only [hev] at hk; cases hk
+    | some e =>
+      cases e with
+      | switchDomain c' d shp =>
+        simp only [hev] at hk
+        by_cases hc1 : (c' == c && decide (x.po k i) && decide (¬ x.CrashBetween k i)) = true
+        · rw [if_pos hc1] at hk
+          exact congrArg Prod.fst (Option.some.inj hk).symm
+        · rw [if_neg hc1] at hk; cases hk
+      | _ => simp only [hev] at hk; cases hk
+  have hfsp : ∀ k v, (match x.event k with
+        | some (.spawn c0 c' d) =>
+            if c' == c && decide (Hb x k i) then some (k, d) else none
+        | _ => none) = some v → v.1 = k := by
+    intro k v hk
+    cases hev : x.event k with
+    | none => simp only [hev] at hk; cases hk
+    | some e =>
+      cases e with
+      | spawn c0 c' d =>
+        simp only [hev] at hk
+        by_cases hc1 : (c' == c && decide (Hb x k i)) = true
+        · rw [if_pos hc1] at hk
+          exact congrArg Prod.fst (Option.some.inj hk).symm
+        · rw [if_neg hc1] at hk; cases hk
+      | _ => simp only [hev] at hk; cases hk
+  have hmem_last : ∀ {l : List (Nat × Nat)} {a : Nat × Nat}, l.getLast? = some a → a ∈ l := by
+    intro l
+    induction l with
+    | nil => intro a h; cases h
+    | cons b l ih =>
+      cases l with
+      | nil =>
+        intro a h
+        simp only [List.getLast?_singleton, Option.some.injEq] at h
+        rw [← h]
+        exact List.mem_singleton_self _
+      | cons b' l' =>
+        intro a h
+        have h' : (b' :: l').getLast? = some a := h
+        exact List.mem_cons_of_mem _ (ih h')
+  have hnil_of_none : ∀ {l : List (Nat × Nat)}, l.getLast? = none → l = [] := by
+    intro l
+    induction l with
+    | nil => intro _; rfl
+    | cons b l ih =>
+      cases l with
+      | nil => intro h; cases h
+      | cons b' l' =>
+        intro h
+        have h' : (b' :: l').getLast? = none := h
+        exact absurd (ih h') (List.cons_ne_nil _ _)
+  have hdet : x.domainAtDet c i = (match ((List.range i).filterMap (fun s => match x.event s with
+      | some (.switchDomain c' d shp) =>
+          if c' == c && decide (x.po s i) && decide (¬ x.CrashBetween s i) then some (s, d) else none
+      | _ => none)).getLast? with
+    | some (_, d) => d
+    | none => match ((List.range i).filterMap (fun s => match x.event s with
+        | some (.spawn c0 c' d) => if c' == c && decide (Hb x s i) then some (s, d) else none
+        | _ => none)).getLast? with
+      | some (_, d) => d
+      | none => x.domain0 c) := rfl
+  rw [hdet]
+  cases hsws : ((List.range i).filterMap fun s => match x.event s with
+      | some (.switchDomain c' d shp) =>
+          if c' == c && decide (x.po s i) && decide (¬ x.CrashBetween s i) then some (s, d) else none
+      | _ => none).getLast? with
+  | some p =>
+    obtain ⟨s, d⟩ := p
+    have hmem : (s, d) ∈ (List.range i).filterMap (fun s => match x.event s with
+        | some (.switchDomain c' d shp) =>
+            if c' == c && decide (x.po s i) && decide (¬ x.CrashBetween s i) then some (s, d) else none
+        | _ => none) := hmem_last hsws
+    obtain ⟨j, hj, hmatch⟩ := List.mem_filterMap.mp hmem
+    cases hev : x.event j with
+    | none => simp only [hev] at hmatch; cases hmatch
+    | some e =>
+      cases e with
+      | switchDomain c' d' shp =>
+        simp only [hev] at hmatch
+        by_cases hc1 : (c' == c && decide (x.po j i) && decide (¬ x.CrashBetween j i)) = true
+        · rw [if_pos hc1] at hmatch
+          have hcond := hc1
+          simp only [Bool.and_eq_true, decide_eq_true_eq, beq_iff_eq] at hcond
+          obtain ⟨⟨hcc, hpo⟩, hcb⟩ := hcond
+          subst hcc
+          obtain ⟨rfl, rfl⟩ := Option.some.inj hmatch
+          refine Or.inl ⟨s, shp, hpo, hev, hcb, ?_⟩
+          intro t d'' shp' hjt hti hevt
+          have htmem : (t, d'') ∈ (List.range i).filterMap (fun s => match x.event s with
+              | some (.switchDomain c'' d shp) =>
+                  if c'' == c' && decide (x.po s i) && decide (¬ x.CrashBetween s i) then some (s, d) else none
+              | _ => none) := by
+            have hcb_t : ¬ x.CrashBetween t i := fun hcb' => hcb (by
+              obtain ⟨k, hk, hk1, hk2⟩ := hcb'
+              exact ⟨k, hk, Hb.trans (Hb.po hjt) hk1, hk2⟩)
+            exact List.mem_filterMap.mpr ⟨t, List.mem_range.mpr (wf.hbForward t i (Hb.po hti)),
+              by rw [hevt]; exact if_pos (by
+                simp only [Bool.and_eq_true, decide_eq_true_eq, beq_iff_eq]
+                refine ⟨⟨?_, hti⟩, hcb_t⟩ <;> first | rfl | trivial)⟩
+          have hle := hmax hfsw hsws (t, d'') htmem
+          have hlt : s < t := wf.hbForward s t (Hb.po hjt)
+          omega
+        · rw [if_neg hc1] at hmatch; cases hmatch
+      | _ => simp only [hev] at hmatch; cases hmatch
+  | none =>
+    have hsws_nil : (List.range i).filterMap (fun s => match x.event s with
+        | some (.switchDomain c' d shp) =>
+            if c' == c && decide (x.po s i) && decide (¬ x.CrashBetween s i) then some (s, d) else none
+        | _ => none) = [] := hnil_of_none hsws
+    refine Or.inr ⟨?_, ?_⟩
+    · intro s d' shp hpo hev
+      by_cases hcb : x.CrashBetween s i
+      · exact hcb
+      · exfalso
+        have hmem : (s, d') ∈ (List.range i).filterMap (fun s => match x.event s with
+            | some (.switchDomain c' d shp) =>
+                if c' == c && decide (x.po s i) && decide (¬ x.CrashBetween s i) then some (s, d) else none
+            | _ => none) :=
+          List.mem_filterMap.mpr ⟨s, List.mem_range.mpr (wf.hbForward s i (Hb.po hpo)),
+            by rw [hev]; exact if_pos (by
+              simp only [Bool.and_eq_true, decide_eq_true_eq, beq_iff_eq]
+              refine ⟨⟨?_, hpo⟩, hcb⟩ <;> first | rfl | trivial)⟩
+        rw [hsws_nil] at hmem
+        cases hmem
+    · cases hsps : ((List.range i).filterMap fun s => match x.event s with
+          | some (.spawn c0 c' d) => if c' == c && decide (Hb x s i) then some (s, d) else none
+          | _ => none).getLast? with
+      | some p =>
+        obtain ⟨s, d⟩ := p
+        have hmem : (s, d) ∈ (List.range i).filterMap (fun s => match x.event s with
+            | some (.spawn c0 c' d) => if c' == c && decide (Hb x s i) then some (s, d) else none
+            | _ => none) := hmem_last hsps
+        obtain ⟨j, hj, hmatch⟩ := List.mem_filterMap.mp hmem
+        cases hev : x.event j with
+        | none => simp only [hev] at hmatch; cases hmatch
+        | some e =>
+          cases e with
+          | spawn c0 c' d' =>
+            simp only [hev] at hmatch
+            by_cases hc1 : (c' == c && decide (Hb x j i)) = true
+            · rw [if_pos hc1] at hmatch
+              have hcond := hc1
+              simp only [Bool.and_eq_true, decide_eq_true_eq, beq_iff_eq] at hcond
+              obtain ⟨hcc, hhb⟩ := hcond
+              subst hcc
+              obtain ⟨rfl, rfl⟩ := Option.some.inj hmatch
+              refine Or.inl ⟨s, c0, hev, hhb, ?_⟩
+              intro t c1 d'' hevt hjt
+              intro hti
+              have htmem : (t, d'') ∈ (List.range i).filterMap (fun s => match x.event s with
+                  | some (.spawn c0 c'' d) => if c'' == c' && decide (Hb x s i) then some (s, d) else none
+                  | _ => none) := by
+                exact List.mem_filterMap.mpr ⟨t, List.mem_range.mpr (wf.hbForward t i hti),
+                  by rw [hevt]; exact if_pos (by
+                    simp only [Bool.and_eq_true, decide_eq_true_eq, beq_iff_eq]
+                    refine ⟨?_, hti⟩ <;> first | rfl | trivial)⟩
+              have hle := hmax hfsp hsps (t, d'') htmem
+              have hlt : s < t := wf.hbForward s t hjt
+              omega
+            · rw [if_neg hc1] at hmatch; cases hmatch
+          | _ => simp only [hev] at hmatch; cases hmatch
+      | none =>
+        have hsps_nil : (List.range i).filterMap (fun s => match x.event s with
+            | some (.spawn c0 c' d) => if c' == c && decide (Hb x s i) then some (s, d) else none
+            | _ => none) = [] := hnil_of_none hsps
+        refine Or.inr ⟨?_, ?_⟩
+        · intro s c0 d' hev hhb
+          exfalso
+          have hmem : (s, d') ∈ (List.range i).filterMap (fun s => match x.event s with
+              | some (.spawn c0 c' d) => if c' == c && decide (Hb x s i) then some (s, d) else none
+              | _ => none) :=
+            List.mem_filterMap.mpr ⟨s, List.mem_range.mpr (wf.hbForward s i hhb),
+              by rw [hev]; exact if_pos (by
+                simp only [Bool.and_eq_true, decide_eq_true_eq, beq_iff_eq]
+                refine ⟨?_, hhb⟩ <;> first | rfl | trivial)⟩
+          rw [hsps_nil] at hmem
+          cases hmem
+        · rfl
+
+/-- A two-event execution satisfying the B clock prefix leg at domain `0`, with its clock read. -/
+def clockGoodX : Execution := Execution.ofList [.tick 0 5 false, .clockRead 0 5] (fun _ => 0)
+
+/-- A two-event execution breaking the B clock prefix leg at domain `0`: a tick of duration `5`
+    before the read, yet the read shows `7`, not the prefix sum `5` — the prefix dependence itself. -/
+def clockBadX : Execution := Execution.ofList [.tick 0 5 false, .clockRead 0 7] (fun _ => 0)
+
+/-- Satisfiable: an execution satisfying the B clock prefix leg at domain `0`, with a clock read. -/
+theorem clockPrefix_satisfiable :
+    ∃ x : Execution, (∀ i c v, x.event i = some (.clockRead c v) → x.domainAtDet c i = 0 →
+        v = (((List.range i).filterMap fun j => (x.event j).bind fun e =>
+          if x.domainAtDet e.ctx j = x.domainAtDet c i then some (Ev.duration e) else none)).sum) ∧
+      ∃ i c v, x.event i = some (.clockRead c v) := by
+  refine ⟨clockGoodX, ?_, 1, 0, 5, rfl⟩
+  intro i c v hev _
+  have hlt : i < 2 := (List.getElem?_eq_some_iff.mp hev).1
+  interval_cases i
+  · have hev0 : clockGoodX.event 0 = some (.tick 0 5 false) := rfl
+    rw [hev0] at hev
+    cases hev
+  · have hev1 : clockGoodX.event 1 = some (.clockRead 0 5) := rfl
+    rw [hev1] at hev
+    simp only [Option.some.injEq, Ev.clockRead.injEq] at hev
+    obtain ⟨rfl, rfl⟩ := hev
+    rfl
+
+/-- Refutable: an execution breaking the B clock prefix leg at domain `0`. -/
+theorem clockPrefix_refutable :
+    ∃ x : Execution, ∃ i c v, x.event i = some (.clockRead c v) ∧ x.domainAtDet c i = 0 ∧
+      v ≠ (((List.range i).filterMap fun j => (x.event j).bind fun e =>
+        if x.domainAtDet e.ctx j = x.domainAtDet c i then some (Ev.duration e) else none)).sum := by
+  refine ⟨clockBadX, 1, 0, 7, rfl, rfl, ?_⟩
+  show (7 : Nat) ≠ 5
+  exact fun h => by cases h
 
 end Gabbro.Core.Axiomatic
