@@ -20,7 +20,7 @@ theorem memorySafe_spatial : memorySafe_spatialAussage := by
   cases st with
   | access c via ev authBy dur =>
       simp only [memorySafeAt] at hms
-      rcases hms with ⟨hus, _, cell, hcell, hle, hlt, hwrite, hlayout, hexec, hwidth⟩
+      rcases hms with ⟨hus, _, cell, hcell, hle, hlt, hwrite, hlayout, hexec, hwidth, _⟩
       simp only [Usable] at hus
       rcases hus with ⟨_, cellU, hcellU, hlive, hgen⟩
       rw [hcell] at hcellU
@@ -41,7 +41,7 @@ theorem memorySafe_spatial : memorySafe_spatialAussage := by
       exact ⟨⟨cellA, hcellA, hliveA, hgenA, hsizeA⟩, ⟨cellB, hcellB, hliveB, hgenB, hsizeB⟩⟩
   | devWrite c via ev =>
       simp only [memorySafeAt] at hms
-      rcases hms with ⟨_, hus, _, cell, hcell, hle, hlt, hwrite, hlayout, hexec, hwidth⟩
+      rcases hms with ⟨_, hus, _, cell, hcell, hle, hlt, hwrite, hlayout, hexec, hwidth, _⟩
       simp only [Usable] at hus
       rcases hus with ⟨_, cellU, hcellU, hlive, hgen⟩
       rw [hcell] at hcellU
