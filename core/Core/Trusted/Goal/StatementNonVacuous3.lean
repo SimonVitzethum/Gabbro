@@ -359,6 +359,10 @@ def CodeModel.NonVacuousTail (M : CodeModel) : Prop :=
   (∃ x : Execution, ¬ Erasure x (fun _ => false) ∧
     ∃ w i h e a dur c d shp, x.event w = some (.access h e a dur) ∧ e.kind.writes = true ∧
       0 < e.label ∧ x.event i = some (.free c h d shp) ∧ w < i ∧
-      ∀ z, w < z → z < i → ∀ c' hh, x.event z ≠ some (.erase c' hh))
+      ∀ z, w < z → z < i → ∀ c' hh, x.event z ≠ some (.erase c' hh)) ∧
+  -- The B clock leg is refutable where no partition row holds: two executions with the same
+  -- domain durations whose clock readings differ.
+  (∃ x y : Execution, ¬ Gabbro.Core.Axiomatic.TimeIsolation (fun _ => True)
+    (fun z => z = x ∨ z = y))
 
 end Gabbro.Core.Goal

@@ -83,7 +83,7 @@ less than an item it covers. The coverage, measured on `dev`:
 | every form of the inventory occurs in an accepted program whose run performs it | every step kind and transient choice only | **open: §8.7** |
 | every clause kind can be refused | — | **open: G2** |
 | `Erasure` over pairs of runs (no trace of an ended secret in the state) | cell erasure legs of A and B, timed noninterference | **partial: G3** |
-| `TimeIsolation` over pairs of runs | the clock rule of A (`Exec.clock`) and timed noninterference; `Properties2.TimeIsolation` is defined but no conjunct; `isolated n` selects rows `32n + 1` and `32n + 2` (and row `14` where the text also places a context in another domain) | **partial: the pair leg over A and B is open — with only row `32n + 1` a shared timing cell for domains `0` and `1` (row `33`) makes domain `1`'s clock reads differ with domain `0`'s touches, so the leg is not provable until the observations are stated over the partitioned cell (row `32n + 2`, now forced) and the outside answers to the isolated domain are equated; timed noninterference carries the observation equality meanwhile** |
+| `TimeIsolation` over pairs of runs | the clock pair leg over A (`Ref.TimeIsolation`) and over B (`Axiomatic.TimeIsolation`) as conjuncts under the forced rows `32n + 1`, `32n + 2` and `14` of an `isolated n` declaration, under the fault gate; refuted where no partition row holds | **clock form stated; the strong form (every observation of the isolated domain equal) is open — a cell shared by grant between the isolated domain and another domain is a data channel the clock leg does not cover (timed noninterference carries the observation equality meanwhile)** |
 | `WithinBounds`: stack, memory, cost, time | `budgetsMet`, `boundsMet` (live words, hold time), `MemoryWithin`, `HoldWithin` | **partial: G4 (stack and cost bounds)** |
 | `I.Determined`, `I.Progress` | — | **open: G5** |
 | genuine modules loaded at run time, `gabbro_attested` | — | **open: G6 (with the module and measurement forms)** |
@@ -512,7 +512,7 @@ pending writes forgotten) has no step yet; today every queued write is forgotten
   constant-time comparison), row `32c` for every declared outside party `c`, and rows `9`, `13`, `21`, `22`
   with a declared device or outside party (row `9`, `multiCopyAtomic`, makes the sequential-consistency
   coupling unconditional for accepted texts), row `32n + 2` (`partitioned`) with every `isolated n`
-  declaration, and row `14` (`timingFlush`) where the text also places a context in another domain, and row `20` with a declared session, so the `cpuFaults =
+  declaration, and row `14` (`timingFlush`) always with an `isolated n` declaration, and row `20` with a declared session, so the `cpuFaults =
   false` premise of the legs follows from the visible rows through `rowsHold`, and `faults = false` only
   without a fault envelope.
 - The OS row (`os`, named per hosted platform): the declared contract of the host operating system of a hosted
@@ -1677,7 +1677,7 @@ between two values of one type of Core outside the base machines and libAB, what
 instruction depends on the state of its domain's timing cell (`Hw.timingCell`, shared or partitioned by the
 hardware row), every instruction changes that state (`Hw.touch`), and the clock of a time-partitioned domain
 shows its own elapsed time; a text declaring `isolated n` selects the partition row `32n + 2`
-(and row `14` where it also places a context in another domain), so a domain declared isolated
+and row `14` always with it, so a domain declared isolated
 never shares its timing cell; `cstep_time_isolated` proves for every program that a domain with a timing cell
 of its own is untouched in elapsed time and timing state by every step of another domain and of the
 outside, and where a row shares a timing cell the model shows the channel instead of claiming isolation.

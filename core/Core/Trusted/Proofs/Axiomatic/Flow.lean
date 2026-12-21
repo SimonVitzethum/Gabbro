@@ -173,4 +173,20 @@ theorem clockFree_erfuellbar : ∃ code : Code, Code.ClockFree code ∧ Code.ScO
       · rw [if_neg h1] at h
         cases h
 
+/-- Two one-event executions: the same domain durations (a single clock read of duration `0`),
+    different clock readings. -/
+def clockBadX : Execution := Execution.ofList [.clockRead 0 5] (fun _ => 0)
+
+def clockBadY : Execution := Execution.ofList [.clockRead 0 7] (fun _ => 0)
+
+/-- The B clock leg is refutable where no partition row is assumed: the two executions have the
+    same domain-`0` durations but different clock readings there. -/
+theorem clockBad_refutable :
+    ∃ x y : Execution, ¬ Gabbro.Core.Axiomatic.TimeIsolation (fun _ => True)
+      (fun z => z = x ∨ z = y) := by
+  refine ⟨clockBadX, clockBadY, ?_⟩
+  intro h
+  have hle := h clockBadX clockBadY (Or.inl rfl) (Or.inr rfl) 0 True.intro rfl
+  exact absurd hle (by decide)
+
 end Gabbro.Core.Axiomatic

@@ -235,16 +235,14 @@ def osOfText (text : String) : Nat :=
     partial reset of any started context mid-run while the rest runs on, are duties of the
     language's platform, selected by every text alike (`GabbroGoal` names both). An `isolated n`
     declaration selects row `32 * n + 1` and the partition row `32 * n + 2` (domain `n` has a
-    timing cell no other domain uses), and row `14` (`timingFlush`) where the text also places a
-    context in another domain, so the domain shares the machine's pieces with it. -/
+    timing cell no other domain uses) and row `14` (`timingFlush`) always with it: a spawn or a
+    domain switch can place a context in another domain at run time, sharing the machine's pieces
+    with the isolated domain, so the flush is owed whether or not the text declares another domain. -/
 def rowsOfText (text : String) : List Nat :=
   ((declLines text).flatMap fun d => match d with
     | .row i => [i]
     | .constTime n => [32 * n + 6]
-    | .isolated n => [32 * n + 1, 32 * n + 2] ++
-        (if (declLines text).any (fun e => match e with
-          | .domain _ d' => decide (d' ≠ n)
-          | _ => false) then [14] else [])
+    | .isolated n => [32 * n + 1, 32 * n + 2, 14]
     | _ => []) ++ [29, 30]
 
 end Gabbro.Core.Ref

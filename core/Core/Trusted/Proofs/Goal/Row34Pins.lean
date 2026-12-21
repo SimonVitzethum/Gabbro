@@ -35,10 +35,7 @@ theorem pin3Ds_rows : rowsOfText (printDeclText pin3Ds) =
     [5, 7, 12, 15, 18, 19, 24, 25, 26, 27, 31, 29, 30] := by
   show (declLines (printDeclText pin3Ds)).flatMap (fun d => match d with
     | .row i => [i] | .constTime n => [32 * n + 6]
-    | .isolated n => [32 * n + 1, 32 * n + 2] ++
-        (if (declLines (printDeclText pin3Ds)).any (fun e => match e with
-          | .domain _ d' => decide (d' ≠ n)
-          | _ => false) then [14] else [])
+    | .isolated n => [32 * n + 1, 32 * n + 2, 14]
     | _ => []) ++ [29, 30] = _
   rw [pin3Ds_declLines]
   rfl
@@ -228,10 +225,7 @@ theorem pin4Ds_rows : rowsOfText (printDeclText pin4Ds) =
     [3, 5, 7, 12, 15, 18, 19, 24, 25, 26, 27, 31, 29, 30] := by
   show (declLines (printDeclText pin4Ds)).flatMap (fun d => match d with
     | .row i => [i] | .constTime n => [32 * n + 6]
-    | .isolated n => [32 * n + 1, 32 * n + 2] ++
-        (if (declLines (printDeclText pin4Ds)).any (fun e => match e with
-          | .domain _ d' => decide (d' ≠ n)
-          | _ => false) then [14] else [])
+    | .isolated n => [32 * n + 1, 32 * n + 2, 14]
     | _ => []) ++ [29, 30] = _
   rw [pin4Ds_declLines]
   rfl

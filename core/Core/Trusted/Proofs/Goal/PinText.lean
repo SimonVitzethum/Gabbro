@@ -364,10 +364,7 @@ theorem blindDs31_rows : rowsOfText (printDeclText blindDs31) =
     [3, 5, 7, 12, 15, 18, 19, 24, 25, 26, 27, 31, 29, 30] := by
   show (declLines (printDeclText blindDs31)).flatMap (fun d => match d with
     | .row i => [i] | .constTime n => [32 * n + 6]
-    | .isolated n => [32 * n + 1, 32 * n + 2] ++
-        (if (declLines (printDeclText blindDs31)).any (fun e => match e with
-          | .domain _ d' => decide (d' ≠ n)
-          | _ => false) then [14] else [])
+    | .isolated n => [32 * n + 1, 32 * n + 2, 14]
     | _ => []) ++ [29, 30] = _
   rw [blindDs31_declLines]
   rfl
@@ -427,10 +424,7 @@ theorem blindDsOs_rows : rowsOfText (printDeclText blindDsOs) =
     [3, 5, 7, 12, 15, 18, 19, 24, 25, 26, 27, 29, 30] := by
   show (declLines (printDeclText blindDsOs)).flatMap (fun d => match d with
     | .row i => [i] | .constTime n => [32 * n + 6]
-    | .isolated n => [32 * n + 1, 32 * n + 2] ++
-        (if (declLines (printDeclText blindDsOs)).any (fun e => match e with
-          | .domain _ d' => decide (d' ≠ n)
-          | _ => false) then [14] else [])
+    | .isolated n => [32 * n + 1, 32 * n + 2, 14]
     | _ => []) ++ [29, 30] = _
   rw [blindDsOs_declLines]
   rfl

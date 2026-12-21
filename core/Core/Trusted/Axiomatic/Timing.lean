@@ -103,4 +103,25 @@ noncomputable def Execution.sharedSeen (x : Execution) (shared : Nat → Bool) (
 def Execution.noiseList (x : Execution) : List Ev :=
   (List.range x.size).filterMap fun i => (x.event i).bind Ev.noiseOf
 
+open Gabbro.Core.Ref in
+/-- The clock readings of the contexts of domain `d` along an execution, as machine B sees them. -/
+noncomputable def Execution.clockReads (x : Execution) (d : Domain) : List Nat :=
+  (List.range x.size).filterMap fun i => match x.event i with
+    | some (.clockRead c v) => if x.domainAtDet c i = d then some v else none
+    | _ => none
+
+open Gabbro.Core.Ref in
+/-- The durations of the events of domain `d` along an execution, as machine B counts them. -/
+noncomputable def Execution.domainDurations (x : Execution) (d : Domain) : List Nat :=
+  (List.range x.size).filterMap fun i => (x.event i).bind fun e =>
+    if x.domainAtDet e.ctx i = d then e.archDuration else none
+
+open Gabbro.Core.Ref in
+/-- Time isolation over machine B, two-run form (as `Ref.TimeIsolation` over A): in an isolated
+    domain, the clock readings are a function of the domain's own event durations; no other
+    domain's timing is visible. -/
+noncomputable def TimeIsolation (isolated : Domain → Prop) (execs : Execution → Prop) : Prop :=
+  ∀ x y, execs x → execs y → ∀ d, isolated d →
+    x.domainDurations d = y.domainDurations d → x.clockReads d = y.clockReads d
+
 end Gabbro.Core.Axiomatic
