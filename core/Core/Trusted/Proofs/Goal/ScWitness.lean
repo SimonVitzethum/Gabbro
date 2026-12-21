@@ -24,12 +24,12 @@ open Gabbro.Core.Axiomatic
 /-- The device's first write of word `0` (value `1`), by outside context `1`. -/
 def scW1 : Ev :=
   .access ⟨0, 0, true⟩ { ctx := 1, kind := .write, loc := 0, order := .rlx, value := 1,
-    rf := none, width := 1, ty := 0 } none 0
+                        rf := none, width := 1, ty := 0 } none 0
 
 /-- The device's second write of word `0` (value `2`). -/
 def scW2 : Ev :=
   .access ⟨0, 0, true⟩ { ctx := 1, kind := .write, loc := 0, order := .rlx, value := 2,
-    rf := none, width := 1, ty := 0 } none 0
+                        rf := none, width := 1, ty := 0 } none 0
 
 /-- The program's first read of word `0`: it sees the second write. -/
 def scR2 : Ev :=
@@ -44,12 +44,12 @@ def scR1 : Ev :=
 /-- The first read without its reads-from index. -/
 def scR2u : Ev :=
   .access ⟨0, 0, false⟩ { ctx := 0, kind := .read, loc := 0, order := .rlx, value := 2,
-    rf := none, width := 1, ty := 0 } none 0
+                        rf := none, width := 1, ty := 0 } none 0
 
 /-- The second read without its reads-from index. -/
 def scR1u : Ev :=
   .access ⟨0, 0, false⟩ { ctx := 0, kind := .read, loc := 0, order := .rlx, value := 1,
-    rf := none, width := 1, ty := 0 } none 0
+                        rf := none, width := 1, ty := 0 } none 0
 
 theorem scR2_untimed : scR2.untimed = scR2u := rfl
 
@@ -110,7 +110,7 @@ theorem exists_two_of_filterMap_filter {l : List Nat} {g : Nat → Option Ev} {p
   induction l with
   | nil => simp only [List.filterMap_nil, List.filter_nil] at h; cases h
   | cons i0 l ih =>
-      rw [List.Pairwise_cons] at hpair
+      rw [List.pairwise_cons] at hpair
       obtain ⟨hlt, hpair'⟩ := hpair
       cases hg0 : g i0 with
       | none =>
