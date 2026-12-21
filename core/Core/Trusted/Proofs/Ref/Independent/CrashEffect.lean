@@ -229,7 +229,7 @@ theorem effect_of {s : State} {r : Step} (hm : memorySafeAt s r) (hr : ∀ snap 
     · obtain ⟨b, cell, hb, hcreator, hle, hlt⟩ := hsets
       have hdev : (List.range (l + 1)).any (fun b => match s.cells b with
           | some cell => decide (s.creator b cell.gen = d ∧ l < b + cell.size) | none => false) = true :=
-        List.any_eq_true.mpr ⟨b, List.mem_range.mpr (by omega), by simp only [hb]; exact decide_eq_true ⟨hcreator, hlt⟩⟩
+        List.any_eq_true.mpr ⟨b, List.mem_range.mpr (Nat.lt_succ_of_le hle), by simp only [hb]; exact decide_eq_true ⟨hcreator, hlt⟩⟩
       refine WordEffect.set 0 ?_ ?_ (fun v hv => not_mem_filter_of (c := fun p => (List.range (p.1 + 1)).any (fun b => match s.cells b with
           | some cell => decide (s.creator b cell.gen = d ∧ p.1 < b + cell.size) | none => false)) hdev hv)
         ⟨b, cell, hb, hcreator, hle, hlt⟩ rfl (fun h => by cases h) (fun h => by cases h)
