@@ -314,7 +314,7 @@ theorem xErase_noEffectLeak : Current xErase ∧ NoLeak xErase ∧ Confined xEra
       · cases heq
       · cases heq
       · cases heq
-        have hord : ∀ f, xErase.Ends f h.base h.gen → f < i → Hb xErase f i := by
+        have hord : ∀ f, xErase.Ends f h.base h.gen → f < 3 → Hb xErase f 3 := by
           intro f hf _
           rcases hf with ⟨c', h', d, shp', hev, -, -⟩ | ⟨c', h', shp', hev, -, -⟩ |
             ⟨c', h', shp', hev, -, -⟩ <;>
