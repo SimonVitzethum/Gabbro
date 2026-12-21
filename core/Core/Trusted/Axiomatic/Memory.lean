@@ -93,7 +93,12 @@ def Temporal (x : Execution) : Prop :=
       (h.write = false ∨ ∀ g, k ≤ g → g < i → ¬ x.Gives e.ctx h g)) ∧
   (∀ i l, x.event i = some (.drainDev l) → ∃ w h e, newestDevWriteAt x.event l w i h e) ∧
   (∀ i h e v, x.event i = some (.drainDevTo h e v) →
-    ∃ w, pendingDevWriteAt x.event e.loc w i h e)
+    ∃ w, pendingDevWriteAt x.event e.loc w i h e) ∧
+  (∀ i h e v w, x.event i = some (.drainDevTo h e v) →
+    pendingDevWriteAt x.event e.loc w i h e →
+    x.LiveAt w h.base h.gen ∧ ¬ x.EndedBefore h.base h.gen i ∧
+    ¬ ∃ k, Hb x w k ∧ k < i ∧ x.Loses e.ctx h k ∧
+      (h.write = false ∨ ∀ g, k ≤ g → g < i → ¬ x.Gives e.ctx h g))
 
 /-- The cell `(base, gen)` is freed by event `f`. -/
 def Execution.Frees (x : Execution) (f base gen : Nat) : Prop :=
@@ -232,6 +237,8 @@ def ReadsFromReal (x : Execution) : Prop :=
         e''.kind.writes = true → e''.loc ≠ l') ∧
       (∀ k, w < k → k < i → x.event k ≠ some (.drainDev l')) ∧
       (∀ k, w < k → k < i → x.event k ≠ some .crash) ∧
+      (∀ k, w < k → k < i → ∀ h' e' v, x.event k ≠ some (.drainDevTo h' e' v) ∨
+        ¬(h' = h ∧ e' = e)) ∧
       (e.kind = .read → e.value = e'.value)) ∨
     (∃ h' e' v w, x.event i = some (.drainDevTo h' e' v) ∧ e'.loc = e.loc ∧
       pendingDevWriteAt x.event e.loc w i h' e' ∧ w < i ∧ i < j ∧ ¬ Hb x j i ∧

@@ -93,7 +93,8 @@ def CodeModel.hwOkS (M : CodeModel) (p : String) (hw : S.SHw) : Prop :=
     ((∃ i ∈ M.rowsOfS p, i % 32 = 11) → hw.persistAtomic8 = true) ∧
     (∃ n, hw.bufLimit = some n) ∧
     (∀ c, hw.confined c = true ↔ ∃ i ∈ M.rowsOfS p, i % 32 = 0 ∧ i / 32 = c) ∧
-    hw.rflags = S.Flags.rflagsWord
+    hw.rflags = S.Flags.rflagsWord ∧
+    (∀ d, (∃ i ∈ M.rowsOfS p, (i % 32 = 1 ∨ i % 32 = 2) ∧ i / 32 = d) → hw.corePartitioned d = true)
 /-- Waiting group over a ranked wiring on A: premise bundle of `SystemKept`'s group-extension conjunct
     (`Compose.lean`) — accepted linked programs in a run reaching a state where every member of a non-empty
     group waits on another member, after the last loss/crash. The two waiting contexts of one link wait on

@@ -201,12 +201,6 @@ structure Hw where
   noPartialReset : Bool := false
   /-- A fresh allocation is zeroed (row 31, `zeroesFresh`); without it its contents are free. -/
   zeroesFresh : Bool := false
-  /-- The core (and package) is partitioned for domain `d` (rows 1 and 2, `corePartitioned`): a
-      dedicated core with SMT off, fixed frequency and pinned placement, and bandwidth partitioning;
-      without it another domain changes `d`'s durations through SMT-sibling port contention, the
-      package's DVFS/power budget, DRAM bandwidth contention or thread migration, so a `noise` step
-      may set `d`'s timing cell. Default: unselected (coupled). -/
-  corePartitioned : Nat → Bool := fun _ => false
   /-- Return speculation cannot be sent to an arbitrary address (row 12): no return-stack underflow or
       poisoning (Retbleed, SRSO on AMD Zen 1/2 even with IBRS) redirects a transient run past the
       successors of its code; the deployment duty is IBRS/eIBRS plus return thunks, the SRSO mitigations
@@ -220,6 +214,12 @@ structure Hw where
       another context's (row 15; AMD Zen 1's class); without it a `divStale` choice may take any value
       the shared register file holds, or any value at the top label. Default: vulnerable. -/
   divStaleSafe : Bool := false
+  /-- The core (and package) is partitioned for domain `d` (rows 1 and 2, `corePartitioned`): a
+      dedicated core with SMT off, fixed frequency and pinned placement, and bandwidth partitioning;
+      without it another domain changes `d`'s durations through SMT-sibling port contention, the
+      package's DVFS/power budget, DRAM bandwidth contention or thread migration, so a `noise` step
+      may set `d`'s timing cell. Default: unselected (coupled). -/
+  corePartitioned : Nat → Bool := fun _ => false
 
 /-- The cryptographic hardness row 23 (`crypto`) assumes of the hardware's keyed hash and key store, as a
     predicate on the hardware choice, selected by a text that uses a keyed operation or a key allocation and
