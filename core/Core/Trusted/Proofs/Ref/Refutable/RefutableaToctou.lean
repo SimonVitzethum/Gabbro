@@ -59,7 +59,7 @@ theorem ToctouFree_independent :
         left
         trivial
       · exact ⟨cell, rfl, rfl, rfl⟩
-    · refine ⟨?_, cell, rfl, by decide, by decide, ?_, ?_, ?_, ?_⟩
+    · refine ⟨?_, cell, rfl, by decide, by decide, ?_, ?_, ?_, ?_, ?_⟩
       · show (7 : Nat) < 2 ^ 64
         omega
       · intro hwrite
@@ -68,6 +68,8 @@ theorem ToctouFree_independent :
       · intro hwrite
         rfl
       · exact Nat.le_refl 1
+      · intro vp ps sz hm
+        cases hm
   · exact allSteps_singleton_of init step (by first | exact True.intro | exact noDownFlowAt_access rfl | exact List.mem_singleton_self _ | trivial)
   · exact allSteps_singleton_of init step (by first | exact True.intro | exact noDownFlowAt_access rfl | exact List.mem_singleton_self _ | trivial)
   · refine ⟨?_, ?_, ?_, ?_⟩
