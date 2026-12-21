@@ -203,7 +203,7 @@ theorem src_step {init : State} {run : Run} {n : Nat} {r : Step} {l : Loc} (hk :
       obtain ⟨c, h1, h2, h3⟩ := hcr u hu hupdu
       exact hncu c (Or.inl h3) h1 h2
   | crash hr hword hdur hdirty =>
-    rcases hr with hr | hr <;> rw [hr] at hk hupd hper
+    rcases hr with hr | hr <;> subst hr
     refine ⟨dur_keep hk hdur (fun h => h) (fun _ _ _ hp _ => hper hp) hd,
       Or.inr ⟨by rw [hword, hdur], fun u hu hupdu => ?_⟩, fun v hv => ?_⟩
     · rcases Nat.lt_or_ge u n with hlt | hge
