@@ -219,7 +219,9 @@ def MemSafe : Prop :=
   (∀ (i : Nat) (s : SState) k rip nxt, tr[i]? ≠ some (s, SEv.physObsCF k rip nxt)) ∧
   (∀ (i : Nat) (s : SState) vp ps sz, tr[i]? ≠ some (s, SEv.aliasPage vp ps sz)) ∧
   (∀ (i : Nat) (s : SState) (e : SEv) (a : SAccess), tr[i]? = some (s, e) → tr.access img i = some a →
-    ∀ vp ps sz, (vp, ps, sz) ∈ s.aliases → vp ≠ ps → ¬ (vp ≤ a.addr ∧ a.addr < vp + sz))
+    ∀ vp ps sz, (vp, ps, sz) ∈ s.aliases → vp ≠ ps → ¬ (vp ≤ a.addr ∧ a.addr < vp + sz)) ∧
+  (∀ (i : Nat) (s : SState) (e : SEv) (x : STouch), tr[i]? = some (s, e) → x ∈ tr.touches img i →
+    ∀ vp ps sz, (vp, ps, sz) ∈ s.aliases → vp ≠ ps → ¬ (vp ≤ x.addr ∧ x.addr < vp + sz))
 
 /-- Disjoint regions on S: every region has a size of whole words above zero (so its base names it alone), and two
     regions live at one step that overlap are one allocation. -/

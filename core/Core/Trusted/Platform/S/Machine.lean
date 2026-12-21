@@ -27,10 +27,11 @@ def SState.start (os : Os) : SState :=
 /-- The bytes `b` with the byte at `a` set to `v`. -/
 def setByte (b : Bytes) (a v : Nat) : Bytes := fun x => if x = a then v % 256 else b x
 
-/-- A thread after a stop takes effect on it: done, every register but `rsp` cleared, flags cleared,
+/-- A thread after a stop takes effect on it: done, every register cleared (`rsp` included,
+    like A's `Ctl.cleared` at a context end), flags cleared,
     its store buffer kept (buffered stores drain on, also before the standstill). -/
 def Thread.stopped (u : Thread) : Thread :=
-  { u with done := true, reg := fun q => if q = .rsp then u.reg q else 0, flags := cmpFlags 0 0 }
+  { u with done := true, reg := fun _ => 0, flags := cmpFlags 0 0 }
 
 /-- A thread after its partial reset: at its entry, every register but the stack pointer cleared, the
     flags cleared, its store buffer empty, neither done nor blocked. -/
@@ -254,7 +255,7 @@ inductive SStep (code : Nat → Option SInstr) (os : Os) (hw : SHw) : SState →
 
   /-- A division that faults (by zero, or a quotient too wide, `#DE`: SIGFPE, which without a handler kills the
       process) ends every thread: the trapping thread's older stores drained, every other thread's buffer kept
-      (retired stores drain on after the death of a process, unlike at a crash), all registers but `rsp`, the
+      (retired stores drain on after the death of a process, unlike at a crash), every register, the
       flags and the last quotient cleared, and pending stops cleared (every thread is ended). -/
   | trap {s : SState} {k : Nat} {t : Thread} {r : GReg} :
       s.threads k = some t → t.done = false → t.blocked = false → code t.rip = some (.div r) →
@@ -263,7 +264,7 @@ inductive SStep (code : Nat → Option SInstr) (os : Os) (hw : SHw) : SState →
         (let dm := drainAll k t.buf s.mem s.stale
          ⟨fun j => (s.threads j).map fun u => { u with
             done := true, buf := if j = k then [] else u.buf,
-            reg := fun q => if q = .rsp then u.reg q else 0, flags := cmpFlags 0 0 }, dm.1, s.durable,
+            reg := fun _ => 0, flags := cmpFlags 0 0 }, dm.1, s.durable,
            dm.2, s.starts, (0, 0), s.flushing, s.mapped, [], s.hist, [], []⟩)
   /-- An issued flush completes one word of its line: the eight aligned bytes at `a`, as memory holds them
       now, are written back to durable memory (a crash during a write-back may tear the line between words). -/
@@ -298,7 +299,7 @@ inductive SStep (code : Nat → Option SInstr) (os : Os) (hw : SHw) : SState →
           s.stale, s.starts, s.quot, s.flushing, s.mapped, s.offer, s.hist, s.stopping, s.aliases⟩
   /-- Where split-lock detection is on (`SHw.splitDetect`), a locked instruction whose word crosses a cache
       line traps as a faulting division does (the whole program ends, likewise clearing every thread's
-      registers but `rsp` and its flags); without detection it runs atomically under a bus lock (`SStep.exec`).
+      registers and its flags); without detection it runs atomically under a bus lock (`SStep.exec`).
       The checker refuses programs that reach one. -/
   | splitTrap {s : SState} {k : Nat} {t : Thread} {o : Mem} {r : GReg} :
       s.threads k = some t → t.done = false → t.blocked = false → o.encodable = true →
@@ -309,7 +310,7 @@ inductive SStep (code : Nat → Option SInstr) (os : Os) (hw : SHw) : SState →
         (let dm := drainAll k t.buf s.mem s.stale
          ⟨fun j => (s.threads j).map fun u => { u with
             done := true, buf := if j = k then [] else u.buf,
-            reg := fun q => if q = .rsp then u.reg q else 0, flags := cmpFlags 0 0 }, dm.1, s.durable,
+            reg := fun _ => 0, flags := cmpFlags 0 0 }, dm.1, s.durable,
            dm.2, s.starts, (0, 0), s.flushing, s.mapped, [], s.hist, [], []⟩)
   | outsideOffer {s : SState} {k : Nat} {t : Thread} :
       s.threads k = some t → t.done = false → code t.rip = some .syscall →
@@ -317,8 +318,8 @@ inductive SStep (code : Nat → Option SInstr) (os : Os) (hw : SHw) : SState →
       SStep code os hw s (.offer k (t.reg .rax)) { s with offer := (k, t.reg .rax) :: s.offer }
   /-- Fetching at an address the image does not hold, or an instruction with no encoding on x86-64, traps as a faulting
   division does (`#UD`/`#PF`
-      under the default disposition: the trapping thread's older stores drained, every other thread's buffer kept, all
-      registers but `rsp`, the flags
+      under the default disposition: the trapping thread's older stores drained, every other thread's buffer kept, every
+      register, the flags
       and the quotient cleared). For the fetching thread no `exec`, `flush`, transient or call step applies there (they
       demand an encodable
       instruction or `syscall` at `rip`); steps of other threads and whole-machine steps (crash, fault, a register
@@ -331,7 +332,7 @@ inductive SStep (code : Nat → Option SInstr) (os : Os) (hw : SHw) : SState →
         (let dm := drainAll k t.buf s.mem s.stale
          ⟨fun j => (s.threads j).map fun u => { u with
             done := true, buf := if j = k then [] else u.buf,
-            reg := fun q => if q = .rsp then u.reg q else 0, flags := cmpFlags 0 0 }, dm.1, s.durable,
+            reg := fun _ => 0, flags := cmpFlags 0 0 }, dm.1, s.durable,
            dm.2, s.starts, (0, 0), s.flushing, s.mapped, [], s.hist, [], []⟩)
 
   /-- A stop takes effect: thread `k` signalled thread `j` with an earlier stop call (`callState` put

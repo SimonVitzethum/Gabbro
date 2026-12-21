@@ -190,7 +190,8 @@ def TypedRun (init : State) (run : Run) : Prop := AllSteps init run fun s r => m
       ∀ vp ps sz, (vp, ps, sz) ∈ s.aliases → vp ≠ ps → ¬ (vp ≤ ev.loc ∧ ev.loc < vp + sz)
   | .devWrite _ via ev => ∃ cell, s.cells via.loc = some cell ∧ via.loc ≤ ev.loc ∧
       cell.layout (ev.loc - via.loc) = some (ev.ty, ev.width) ∧ (ev.kind.writes = true → cell.exec = false) ∧
-      0 < ev.width ∧ ev.loc - via.loc + ev.width ≤ cell.size
+      0 < ev.width ∧ ev.loc - via.loc + ev.width ≤ cell.size ∧
+      ∀ vp ps sz, (vp, ps, sz) ∈ s.aliases → vp ≠ ps → ¬ (vp ≤ ev.loc ∧ ev.loc < vp + sz)
   | .free c via _ _ => via.write = true ∨ s.creator via.loc via.gen = c
   | .erase _ via => via.write = true
   /- Rows 24-26: an undeclared register read goes through no handle of a live cell: never typed. -/

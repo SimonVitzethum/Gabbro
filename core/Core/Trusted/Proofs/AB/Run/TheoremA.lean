@@ -194,7 +194,7 @@ theorem reading_resetDev {code : Code} {decl : Decl} {hw : Hw} {dom : Ctx → Do
         simp only [readStep] at hi
         cases hi
       · exact ih (τ + 1) hτl hdrop' i (by omega) d hi
-    | @undRegRead c0 r0 v0 _ _ _ _ =>
+    | @undRegRead c0 r0 v0 _ _ _ =>
       obtain ⟨hτl, hrun, hdrop'⟩ := drop_cons (hdrop : run.drop τ = .undRegRead c0 r0 v0 :: emitted CEv.emit es)
       by_cases hi0 : i < τ + 1
       · have hiτ' : i = τ := by omega
@@ -203,7 +203,7 @@ theorem reading_resetDev {code : Code} {decl : Decl} {hw : Hw} {dom : Ctx → Do
         simp only [readStep] at hi
         cases hi
       · exact ih (τ + 1) hτl hdrop' i (by omega) d hi
-    | @physObsCF c0 pc0 nxt0 _ _ _ _ =>
+    | @physObsCF c0 pc0 nxt0 _ _ _ =>
       obtain ⟨hτl, hrun, hdrop'⟩ := drop_cons (hdrop : run.drop τ = .physObsCF c0 pc0 nxt0 :: emitted CEv.emit es)
       by_cases hi0 : i < τ + 1
       · have hiτ' : i = τ := by omega
@@ -364,7 +364,7 @@ theorem reading_clockJump {code : Code} {decl : Decl} {hw : Hw} {dom : Ctx → D
           rw [after_succ _ run hτl, hrun, hu]
           rfl
         · exact timeInv_untimed hτl hrun rfl rfl rfl htime
-    | @undRegRead c0 r0 v0 _ _ _ _ =>
+    | @undRegRead c0 r0 v0 _ _ _ =>
       obtain ⟨hτl, hrun, hdrop'⟩ := drop_cons (hdrop : run.drop τ = .undRegRead c0 r0 v0 :: emitted CEv.emit es)
       by_cases hi0 : i < τ + 1
       · have hiτ' : i = τ := by omega
@@ -377,7 +377,7 @@ theorem reading_clockJump {code : Code} {decl : Decl} {hw : Hw} {dom : Ctx → D
           rw [after_succ _ run hτl, hrun, hu]
           rfl
         · exact timeInv_untimed hτl hrun rfl rfl rfl htime
-    | @physObsCF c0 pc0 nxt0 _ _ _ _ =>
+    | @physObsCF c0 pc0 nxt0 _ _ _ =>
       obtain ⟨hτl, hrun, hdrop'⟩ := drop_cons (hdrop : run.drop τ = .physObsCF c0 pc0 nxt0 :: emitted CEv.emit es)
       by_cases hi0 : i < τ + 1
       · have hiτ' : i = τ := by omega
