@@ -120,16 +120,15 @@ theorem efault_refuter_erfuellbar :
       tr[i]? = some (st, S.SEv.call k n args (2 ^ 64 - 14) []) ∧
       (M.simage p).io.reads n args = some (a, len) ∧ S.covered st.mapped a len = false := by
   set M : CodeModel := sDummy [(SInstr.syscall, none)] with hM
-  set s1 : SState := { SState.start genericOs with
-    threads := fun j => if j = 0 then
-      some ((Thread.start genericOs.startRegs genericOs.startFlags).set .rax 1) else none } with hs1
+  set os1 : S.Os := { genericOs with startRegs := fun q => if q = .rax then 1 else 0 } with hos1
   have hpos : (0 : Nat) < 2 ^ 64 :=
     Nat.lt_of_lt_of_le (by omega) (Nat.le_self_pow (Nat.ne_of_gt (by omega : 64 > 0)) 2)
-  have hcall : SStep (M.simage "").code genericOs shwZero s1
-      (.call 0 1 [0, 0, 0, 0, 0, 0] (2 ^ 64 - 14) []) (callState genericOs shwZero s1 0
-        ((Thread.start genericOs.startRegs genericOs.startFlags).set .rax 1) (2 ^ 64 - 14) []) := by
-    refine @SStep.call _ genericOs shwZero _ 0 (2 ^ 64 - 14)
-      ((Thread.start genericOs.startRegs genericOs.startFlags).set .rax 1) []
+  have hcall : SStep (M.simage "").code os1 shwZero (SState.start os1)
+      (.call 0 1 [0, 0, 0, 0, 0, 0] (2 ^ 64 - 14) [])
+      (callState os1 shwZero (SState.start os1) 0
+        (Thread.start os1.startRegs os1.startFlags) (2 ^ 64 - 14) []) := by
+    refine @SStep.call _ os1 shwZero _ 0 (2 ^ 64 - 14)
+      (Thread.start os1.startRegs os1.startFlags) []
       rfl rfl rfl ?_ ?_ ?_ ?_ (Nat.sub_lt hpos (by decide)) ?_ ?_ List.not_mem_nil
     · show genericOs.stops 1 [0, 0, 0, 0, 0, 0] ≠ some 0
       change (if (1 : Nat) = 8 then some ([0, 0, 0, 0, 0, 0].getD 0 0) else none) ≠ some 0
@@ -144,9 +143,10 @@ theorem efault_refuter_erfuellbar :
     · intro hb; change (false = true) at hb; cases hb
     · intro p hp; cases hp
     · exact ⟨rfl, rfl⟩
-  refine ⟨M, "", genericOs, shwZero,
-    [(s1, S.SEv.call 0 1 [0, 0, 0, 0, 0, 0] (2 ^ 64 - 14) [])], 0, 0, 1, 0, 0, s1,
-    [0, 0, 0, 0, 0, 0], ⟨⟨_, SRun.cons hcall (SRun.nil _)⟩, ?_⟩, rfl, rfl, rfl⟩
+  refine ⟨M, "", os1, shwZero,
+    [(SState.start os1, S.SEv.call 0 1 [0, 0, 0, 0, 0, 0] (2 ^ 64 - 14) [])], 0, 0, 1, 0, 0,
+    SState.start os1, [0, 0, 0, 0, 0, 0],
+    ⟨⟨_, SRun.cons hcall (SRun.nil _)⟩, ?_⟩, rfl, rfl, rfl⟩
   constructor
   · intro i s party a v h
     cases i with
@@ -177,7 +177,7 @@ theorem codeClosed_refuter_erfuellbar :
   have hreach : Reachable (M.simage "").code 1 :=
     Reachable.step Reachable.start (by
       change (1 : Nat) ∈ SInstr.succs 0 (.movRI .rax 0)
-      exact List.mem_cons_self 1 [])
+      exact List.mem_cons_self)
   obtain ⟨i, hi, -⟩ := hclosed 1 hreach
   have hnone : (M.simage "").code 1 = none := by
     change (((M.srules.code "")[1]?).map Prod.fst) = none
