@@ -443,7 +443,9 @@ theorem bypass_read {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (
                   · subst hl'
                     exact absurd hevj (hnod j hjw hjn)
                   · (dsimp only <;> rw [decide_eq_true hjw, decide_eq_false hl'] <;> decide)
-                | crash => exact absurd hevj (hnocr j hjw hjn)
+                | crash => exact absurd hevj (hnocr.1 j hjw hjn)
+                | crashWarm => exact absurd hevj (hnocr.2 j hjw hjn _)
+                | resetDev d' => exact absurd hevj (hnocr.2 j hjw hjn d')
                 | _ => (dsimp only <;> rw [decide_eq_true hjw] <;> decide)
             · simp only [decide_eq_false hjw, Bool.false_and, Bool.not_false]
           · intro v hv1 hv2
