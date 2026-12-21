@@ -440,6 +440,8 @@ noncomputable def implOf (code : Code) (decl : Decl) (hw : Hw) : IdealRun.Impl w
     | some (.glitch .., _) => false
     | some (.undSet .., _) => false
     | some (.restore _, _) => false
+    | some (.undRegRead .., _) => false
+    | some (.physObsCF .., _) => false
     | none => false
   error e := match e with
     | some (.env (.fault ..), _) | some (.glitch .., _) => true
