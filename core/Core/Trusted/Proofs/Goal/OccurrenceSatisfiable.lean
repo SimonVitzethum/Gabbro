@@ -77,13 +77,21 @@ theorem cevOccurs_erfuellbar (e : CEv)
     have hstep := @CStep.noise aCode declIso { hwZero with outsideTouches := fun _ => true }
       aU0 cell w rfl
     exact ⟨aCode, declIso, { hwZero with outsideTouches := fun _ => true }, aU0, _, _, hstep,
-      rfl, (by simp only [hwZero]), (by simp only [hwZero]), (by simp only [hwZero]), (by simp only [hwZero])⟩
+      rfl, (by show hwZero.noUndeclaredAccess = true; exact rfl),
+      (by show hwZero.residentPrivate = true; exact rfl),
+      (by show hwZero.noPhysicalObservation = true; exact rfl),
+      (by show hwZero.noRestore = true; exact rfl)⟩
   | glitch c pc r v cap => exact absurd rfl (hgl c pc r v cap)
   | undSet c pc r v cap npc => exact absurd rfl (hus c pc r v cap npc)
   | restore snap => exact absurd rfl (hre snap)
   | clockJump c d =>
     exact ⟨aCode, declIso, { hwIso with wall := fun tl => if tl = [] then 1 else 0 }, aSU1, _, _,
-      CStep.clockJump (by change (0 : Nat) < 1 + d; omega), rfl, (by simp only [hwIso]), (by simp only [hwIso]), (by simp only [hwIso]), (by simp only [hwIso])⟩
+      @CStep.clockJump aCode declIso { hwIso with wall := fun tl => if tl = [] then 1 else 0 } aSU1 c d
+        (by change (0 : Nat) < 1 + d; omega), rfl,
+      (by show hwIso.noUndeclaredAccess = true; exact rfl),
+      (by show hwIso.residentPrivate = true; exact rfl),
+      (by show hwIso.noPhysicalObservation = true; exact rfl),
+      (by show hwIso.noRestore = true; exact rfl)⟩
 
 /-- Every SEv kind except glitch, trap and the kinds of rows 24–27 is taken by a single
     `SStep` under hardware whose fields of rows 24–27 hold. -/
@@ -121,7 +129,10 @@ theorem sevOccurs_erfuellbar (e : SEv)
       rfl, rfl, rfl, rfl, rfl⟩
   | crash =>
     exact ⟨fun _ => none, genericOs, { shwZero with crashes := true }, SState.start genericOs, _, _,
-      SStep.crash rfl, rfl, (by simp only [shwZero]), (by simp only [shwZero]), (by simp only [shwZero]), (by simp only [shwZero])⟩
+      SStep.crash rfl, rfl, (by show shwZero.noUndeclaredAccess = true; exact rfl),
+      (by show shwZero.residentPrivate = true; exact rfl),
+      (by show shwZero.noPhysicalObservation = true; exact rfl),
+      (by show shwZero.noRestore = true; exact rfl)⟩
   | fault a v =>
     exact ⟨fun _ => none, genericOs, { shwZero with faults := true }, SState.start genericOs, _, _,
       @SStep.fault _ genericOs _ _ 0 0 rfl (by omega), rfl, rfl, rfl, rfl, rfl⟩
@@ -175,6 +186,9 @@ theorem sevOccurs_erfuellbar (e : SEv)
       _, _, SStep.resetDev (by exact rfl) rfl, rfl, rfl, rfl, rfl, rfl⟩
   | crashWarm =>
     exact ⟨fun _ => none, genericOs, { shwZero with crashes := true }, SState.start genericOs, _, _,
-      SStep.crashWarm ⟨Or.inl rfl, rfl⟩, rfl, (by simp only [shwZero]), (by simp only [shwZero]), (by simp only [shwZero]), (by simp only [shwZero])⟩
+      SStep.crashWarm ⟨Or.inl rfl, rfl⟩, rfl, (by show shwZero.noUndeclaredAccess = true; exact rfl),
+      (by show shwZero.residentPrivate = true; exact rfl),
+      (by show shwZero.noPhysicalObservation = true; exact rfl),
+      (by show shwZero.noRestore = true; exact rfl)⟩
 
 end Gabbro.Core.Goal
