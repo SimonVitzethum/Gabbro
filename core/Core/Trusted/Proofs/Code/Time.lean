@@ -375,7 +375,7 @@ theorem clockPrefixA {M : Gabbro.Core.Goal.CodeModel} {p : String} {h : Hw} (hro
         | _ => simp only [CEv.emit, List.getElem?_cons_zero, Option.some.injEq,
             reduceCtorEq] at hread
     | @noise cell w hn =>
-      refine ⟨fun d => by simpa only [CEv.emit, Step.apply] using apply_elapsed_sum u.ref _ d (fun e => by cases e) (fun _ e => by cases e), rfl, ?_⟩
+      refine ⟨fun d => by simpa only [CEv.emit, Step.apply] using apply_elapsed_sum u.ref (Step.noise cell w) d (fun e => by cases e) (fun _ e => by cases e), rfl, ?_⟩
       intro k c₁ v hread _
       have hklen : k < (CEv.emit (some (.noise cell w))).length :=
         (List.getElem?_eq_some_iff.mp hread).1
@@ -384,7 +384,7 @@ theorem clockPrefixA {M : Gabbro.Core.Goal.CodeModel} {p : String} {h : Hw} (hro
       simp only [CEv.emit, List.getElem?_cons_zero] at hread
       cases hread
     | @glitch c pc r v cap =>
-      refine ⟨fun d => by simpa only [CEv.emit, Step.apply] using apply_elapsed_sum u.ref _ d (fun e => by cases e) (fun _ e => by cases e), rfl, ?_⟩
+      refine ⟨fun d => by simpa only [CEv.emit, Step.apply] using apply_elapsed_sum u.ref (Step.glitch c (u.ctl c).pc pc r v) d (fun e => by cases e) (fun _ e => by cases e), rfl, ?_⟩
       intro k c₁ v hread _
       have hklen := (List.getElem?_eq_some_iff.mp hread).1
       simp only [CEv.emit, List.length_cons, List.length_nil] at hklen
@@ -392,7 +392,7 @@ theorem clockPrefixA {M : Gabbro.Core.Goal.CodeModel} {p : String} {h : Hw} (hro
       simp only [CEv.emit, List.getElem?_cons_zero] at hread
       cases hread
     | @glitchPc c pc r v cap npc =>
-      refine ⟨fun d => by simpa only [CEv.emit, Step.apply] using apply_elapsed_sum u.ref _ d (fun e => by cases e) (fun _ e => by cases e), rfl, ?_⟩
+      refine ⟨fun d => by simpa only [CEv.emit, Step.apply] using apply_elapsed_sum u.ref (Step.glitchPc c (u.ctl c).pc pc r v cap) d (fun e => by cases e) (fun _ e => by cases e), rfl, ?_⟩
       intro k c₁ v hread _
       have hklen := (List.getElem?_eq_some_iff.mp hread).1
       simp only [CEv.emit, List.length_cons, List.length_nil] at hklen
@@ -400,7 +400,7 @@ theorem clockPrefixA {M : Gabbro.Core.Goal.CodeModel} {p : String} {h : Hw} (hro
       simp only [CEv.emit, List.getElem?_cons_zero] at hread
       cases hread
     | @clockJump c d =>
-      refine ⟨fun d => by simpa only [CEv.emit, Step.apply] using apply_elapsed_sum u.ref _ d (fun e => by cases e) (fun _ e => by cases e), rfl, ?_⟩
+      refine ⟨fun d => by simpa only [CEv.emit, Step.apply] using apply_elapsed_sum u.ref (Step.clockJump c d) d (fun e => by cases e) (fun _ e => by cases e), rfl, ?_⟩
       intro k c₁ v hread _
       have hklen := (List.getElem?_eq_some_iff.mp hread).1
       simp only [CEv.emit, List.length_cons, List.length_nil] at hklen
@@ -408,7 +408,7 @@ theorem clockPrefixA {M : Gabbro.Core.Goal.CodeModel} {p : String} {h : Hw} (hro
       simp only [CEv.emit, List.getElem?_cons_zero] at hread
       cases hread
     | @undSet c pc r v cap npc =>
-      refine ⟨fun d => by simpa only [CEv.emit, Step.apply] using apply_elapsed_sum u.ref _ d (fun e => by cases e) (fun _ e => by cases e), rfl, ?_⟩
+      refine ⟨fun d => by simpa only [CEv.emit, Step.apply] using apply_elapsed_sum u.ref (Step.undReg c (u.ctl c).pc pc r v cap) d (fun e => by cases e) (fun _ e => by cases e), rfl, ?_⟩
       intro k c₁ v hread _
       have hklen := (List.getElem?_eq_some_iff.mp hread).1
       simp only [CEv.emit, List.length_cons, List.length_nil] at hklen
@@ -416,7 +416,7 @@ theorem clockPrefixA {M : Gabbro.Core.Goal.CodeModel} {p : String} {h : Hw} (hro
       simp only [CEv.emit, List.getElem?_cons_zero] at hread
       cases hread
     | @undRegRead c r v =>
-      refine ⟨fun d => by simpa only [CEv.emit, Step.apply] using apply_elapsed_sum u.ref _ d (fun e => by cases e) (fun _ e => by cases e), rfl, ?_⟩
+      refine ⟨fun d => by simpa only [CEv.emit, Step.apply] using apply_elapsed_sum u.ref (Step.undRegRead c r v) d (fun e => by cases e) (fun _ e => by cases e), rfl, ?_⟩
       intro k c₁ v hread _
       have hklen := (List.getElem?_eq_some_iff.mp hread).1
       simp only [CEv.emit, List.length_cons, List.length_nil] at hklen
@@ -424,7 +424,7 @@ theorem clockPrefixA {M : Gabbro.Core.Goal.CodeModel} {p : String} {h : Hw} (hro
       simp only [CEv.emit, List.getElem?_cons_zero] at hread
       cases hread
     | @physObsCF c pc nxt =>
-      refine ⟨fun d => by simpa only [CEv.emit, Step.apply] using apply_elapsed_sum u.ref _ d (fun e => by cases e) (fun _ e => by cases e), rfl, ?_⟩
+      refine ⟨fun d => by simpa only [CEv.emit, Step.apply] using apply_elapsed_sum u.ref (Step.physObsCF c pc nxt) d (fun e => by cases e) (fun _ e => by cases e), rfl, ?_⟩
       intro k c₁ v hread _
       have hklen := (List.getElem?_eq_some_iff.mp hread).1
       simp only [CEv.emit, List.length_cons, List.length_nil] at hklen
@@ -455,14 +455,14 @@ theorem clockPrefixA {M : Gabbro.Core.Goal.CodeModel} {p : String} {h : Hw} (hro
           Nat.add_zero]
       · intro k c v hread _
         simp only [emitted, List.flatMap_nil, List.getElem?_nil, reduceCtorEq] at hread
-    | cons e hstep _ ih =>
+    | @cons _ t _ e _ hstep _ ih =>
       obtain ⟨ih1, ih2⟩ := ih
       obtain ⟨hblock1, hblock2, hblock3⟩ := hblock hstep
       constructor
       · intro d
         have h1 := hblock1 d
         have h2 := ih1 d
-        have happ : (⟨u0.ctl, u0.uarch, u0.timeline⟩ : CSys).ref.after (emitted CEv.emit (e :: _)) =
+        have happ : u0.ref.after (emitted CEv.emit (e :: _)) =
             t.ref.after (emitted CEv.emit _) := by
           simp only [emitted, List.flatMap_cons, State.after, List.foldl_append]
           rw [hblock2]
