@@ -219,9 +219,10 @@ theorem domainAtDet_domainAt {x : Execution} (wf : x.WellFormed) (c i : Nat) :
       cases e with
       | switchDomain c' d shp =>
         rw [hev] at hk
-        split at hk
-        · exact congrArg Prod.fst (Option.some.inj hk).symm
-        · cases hk
+        by_cases hc1 : (c' == c && decide (x.po k i) && decide (¬ x.CrashBetween k i)) = true
+        · rw [if_pos hc1] at hk
+          exact congrArg Prod.fst (Option.some.inj hk).symm
+        · rw [if_neg hc1] at hk; cases hk
       | _ => rw [hev] at hk; cases hk
   have hfsp : ∀ k v, (match x.event k with
         | some (.spawn c0 c' d) =>
@@ -234,9 +235,10 @@ theorem domainAtDet_domainAt {x : Execution} (wf : x.WellFormed) (c i : Nat) :
       cases e with
       | spawn c0 c' d =>
         rw [hev] at hk
-        split at hk
-        · exact congrArg Prod.fst (Option.some.inj hk).symm
-        · cases hk
+        by_cases hc1 : (c' == c && decide (Hb x k i)) = true
+        · rw [if_pos hc1] at hk
+          exact congrArg Prod.fst (Option.some.inj hk).symm
+        · rw [if_neg hc1] at hk; cases hk
       | _ => rw [hev] at hk; cases hk
   have hmem_last : ∀ {l : List (Nat × Nat)} {a : Nat × Nat}, l.getLast? = some a → a ∈ l := by
     intro l
@@ -281,10 +283,11 @@ theorem domainAtDet_domainAt {x : Execution} (wf : x.WellFormed) (c i : Nat) :
       cases e with
       | switchDomain c' d' shp =>
         rw [hev] at hmatch
-        split at hmatch
-        · rename_i hcond
-          obtain ⟨hcc, hpo, hcb⟩ := by
-            simpa only [Bool.and_eq_true, decide_eq_true_eq, beq_iff_eq] using hcond
+        by_cases hc1 : (c' == c && decide (x.po j i) && decide (¬ x.CrashBetween j i)) = true
+        · rw [if_pos hc1] at hmatch
+          have hcond := hc1
+          simp only [Bool.and_eq_true, decide_eq_true_eq, beq_iff_eq] at hcond
+          obtain ⟨hcc, hpo, hcb⟩ := hcond
           obtain ⟨rfl, rfl⟩ := Option.some.inj hmatch
           show x.DomainAt c i d
           refine Or.inl ⟨j, shp, hpo, hev, hcb, ?_⟩
@@ -300,7 +303,7 @@ theorem domainAtDet_domainAt {x : Execution} (wf : x.WellFormed) (c i : Nat) :
           have hle := hmax hfsw hlast (t, d'') htmem
           have hlt : j < t := wf.hbForward j t (Hb.po hjt)
           omega
-        · cases hmatch
+        · rw [if_neg hc1] at hmatch; cases hmatch
       | _ => rw [hev] at hmatch; cases hmatch
   | none =>
     have hsws_nil : sws = [] := hnil_of_none hlast
@@ -338,9 +341,11 @@ theorem domainAtDet_domainAt {x : Execution} (wf : x.WellFormed) (c i : Nat) :
           cases e with
           | spawn c0 c' d' =>
             rw [hev] at hmatch
-            split at hmatch
-            · rename_i hcond
-              obtain ⟨hcc, hhb⟩ := by simpa only [Bool.and_eq_true, decide_eq_true_eq, beq_iff_eq] using hcond
+            by_cases hc1 : (c' == c && decide (Hb x j i)) = true
+            · rw [if_pos hc1] at hmatch
+              have hcond := hc1
+              simp only [Bool.and_eq_true, decide_eq_true_eq, beq_iff_eq] at hcond
+              obtain ⟨hcc, hhb⟩ := hcond
               obtain ⟨rfl, rfl⟩ := Option.some.inj hmatch
               refine Or.inl ⟨j, c0, hev, hhb, ?_⟩
               intro t c1 d'' hevt hjt
@@ -352,7 +357,7 @@ theorem domainAtDet_domainAt {x : Execution} (wf : x.WellFormed) (c i : Nat) :
               have hle := hmax hfsp hlast2 (t, d'') htmem
               have hlt : j < t := wf.hbForward j t hjt
               omega
-            · cases hmatch
+            · rw [if_neg hc1] at hmatch; cases hmatch
           | _ => rw [hev] at hmatch; cases hmatch
       | none =>
         have hsps_nil : sps = [] := hnil_of_none hlast2
