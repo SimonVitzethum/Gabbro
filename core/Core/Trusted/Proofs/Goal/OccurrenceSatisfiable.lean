@@ -71,19 +71,19 @@ theorem cevOccurs_erfuellbar (e : CEv)
     have hstep := @CStep.spec aCode declIso hwIso aU0 0 (aU0.ctl 0).pc 0
       (aU0.uarch (hwIso.timingCell (aU0.ref.dom 0))) 0 []
       (by intro hfin; have hend := hfin 0 rfl rfl; change false = true at hend; cases hend)
-      rfl rfl rfl rfl (Nat.zero_le _) Gabbro.Core.Ref.Transient.stop
+      rfl rfl rfl rfl (Nat.zero_le _) (Or.inl Gabbro.Core.Ref.Transient.stop)
     exact ⟨aCode, declIso, hwIso, aU0, _, _, hstep, rfl, rfl, rfl, rfl, rfl⟩
   | noise cell w =>
     have hstep := @CStep.noise aCode declIso { hwZero with outsideTouches := fun _ => true }
       aU0 cell w rfl
     exact ⟨aCode, declIso, { hwZero with outsideTouches := fun _ => true }, aU0, _, _, hstep,
-      rfl, (by exact rfl), (by exact rfl), (by exact rfl), (by exact rfl)⟩
+      rfl, (by simp only [hwZero]), (by simp only [hwZero]), (by simp only [hwZero]), (by simp only [hwZero])⟩
   | glitch c pc r v cap => exact absurd rfl (hgl c pc r v cap)
   | undSet c pc r v cap npc => exact absurd rfl (hus c pc r v cap npc)
   | restore snap => exact absurd rfl (hre snap)
   | clockJump c d =>
-    exact ⟨aCode, declIso, { hwIso with wall := fun tl => if tl = [] then 1 else 0 }, aSU1, _,
-      CStep.clockJump (by change (0 : Nat) < 1 + d; omega), rfl, rfl, rfl, rfl, rfl⟩
+    exact ⟨aCode, declIso, { hwIso with wall := fun tl => if tl = [] then 1 else 0 }, aSU1, _, _,
+      CStep.clockJump (by change (0 : Nat) < 1 + d; omega), rfl, (by simp only [hwIso]), (by simp only [hwIso]), (by simp only [hwIso]), (by simp only [hwIso])⟩
 
 /-- Every SEv kind except glitch, trap and the kinds of rows 24–27 is taken by a single
     `SStep` under hardware whose fields of rows 24–27 hold. -/
@@ -121,7 +121,7 @@ theorem sevOccurs_erfuellbar (e : SEv)
       rfl, rfl, rfl, rfl, rfl⟩
   | crash =>
     exact ⟨fun _ => none, genericOs, { shwZero with crashes := true }, SState.start genericOs, _, _,
-      SStep.crash rfl, rfl, (by exact rfl), (by exact rfl), (by exact rfl), (by exact rfl)⟩
+      SStep.crash rfl, rfl, (by simp only [shwZero]), (by simp only [shwZero]), (by simp only [shwZero]), (by simp only [shwZero])⟩
   | fault a v =>
     exact ⟨fun _ => none, genericOs, { shwZero with faults := true }, SState.start genericOs, _, _,
       @SStep.fault _ genericOs _ _ 0 0 rfl (by omega), rfl, rfl, rfl, rfl, rfl⟩
@@ -175,6 +175,6 @@ theorem sevOccurs_erfuellbar (e : SEv)
       _, _, SStep.resetDev (by exact rfl) rfl, rfl, rfl, rfl, rfl, rfl⟩
   | crashWarm =>
     exact ⟨fun _ => none, genericOs, { shwZero with crashes := true }, SState.start genericOs, _, _,
-      SStep.crashWarm ⟨Or.inl rfl, rfl⟩, rfl, (by exact rfl), (by exact rfl), (by exact rfl), (by exact rfl)⟩
+      SStep.crashWarm ⟨Or.inl rfl, rfl⟩, rfl, (by simp only [shwZero]), (by simp only [shwZero]), (by simp only [shwZero]), (by simp only [shwZero])⟩
 
 end Gabbro.Core.Goal
