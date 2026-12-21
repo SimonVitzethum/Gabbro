@@ -348,6 +348,8 @@ theorem lockExclusive_of_discipline {init : State} {run : Run} (h : LockDiscipli
           exact hst
         · rw [← he]
           exact Or.inl hst
+        · rw [← he]
+          exact Or.inr hst
       · have hmi : m = i := by omega
         subst hmi
         rw [← after_take_succ hi]
