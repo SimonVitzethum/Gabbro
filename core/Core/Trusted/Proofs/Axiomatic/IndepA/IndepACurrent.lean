@@ -99,7 +99,7 @@ theorem runCurrent_allocAt : ∀ a base size gen owner label kind purpose,
 /-- Synchronisation of the run goes forward. -/
 theorem runCurrent_sw : ∀ i j, Sw runCurrent i j → i < j := by
   intro i j h
-  rcases h with h | h | h | h | h | h | h | h | h | h
+  rcases h with h | h | h | h | h | h | h | h | h | h | h
   · obtain ⟨h1, e1, a1, d1, h2, e2, a2, d2, hi, hj, hw, hr1, ha1, hrf⟩ := h
     rcases runCurrent_event i _ hi with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩ |
       ⟨rfl, heq⟩ | ⟨rfl, heq⟩
@@ -129,6 +129,8 @@ theorem runCurrent_sw : ∀ i j, Sw runCurrent i j → i < j := by
   · obtain ⟨hh, ee, ll, hp, hj⟩ := h
     rcases runCurrent_event i _ hp.1 with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩ |
       ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
+  · obtain ⟨_, _, _, _, _, hpdr⟩ := h
+    exact hpdr.2.2.2.1
 theorem runCurrent_wf : runCurrent.WellFormed := by
   have w := ofList_wf
     [Ev.alloc 0 0 10 0 0 0 CellKind.data 0 0 (fun _ => some (0, 1)) 0,
@@ -190,7 +192,7 @@ theorem runCurrent_spatial : Spatial runCurrent := by
       ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
 
 theorem runCurrent_temporal : Temporal runCurrent := by
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · intro i ev c h hev huses
     rcases runCurrent_event i _ hev with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩ |
       ⟨rfl, heq⟩ | ⟨rfl, heq⟩
@@ -246,6 +248,10 @@ theorem runCurrent_temporal : Temporal runCurrent := by
     obtain ⟨rfl, _, _⟩ := runCurrent_allocAt b base size2 gen o2 l2 k2 p2 hb
     rfl
   · intro i l w h e hi _
+    rcases runCurrent_event i _ hi with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
+  · intro i l hi
+    rcases runCurrent_event i _ hi with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
+  · intro i h e v hi
     rcases runCurrent_event i _ hi with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
 
 theorem runCurrent_disjoint : Disjoint runCurrent := by
