@@ -149,11 +149,12 @@ theorem apply_elapsed_sum (s : State) (r' : Step) (d : Nat) (hc : r' ≠ .crash)
   | restore snap => exact absurd rfl (hr snap)
   | drainDev l =>
     cases hf : s.devPending.find? (fun p => p.2.2.loc = l) <;>
-      simp only [Step.apply, hf, durOf, Step.dur, Step.ofHw, Step.ctx, List.append_nil,
-        List.sum_cons, List.sum_nil, Nat.add_zero]
+      simp only [Step.apply, hf, durOf, Step.dur, Step.ofHw, Step.ctx, reduceCtorEq,
+        List.append_nil, List.sum_cons, List.sum_nil, Nat.add_zero]
   | _ =>
-    simp only [durOf, Step.dur, Step.ofHw, List.append_nil, List.sum_cons, List.sum_nil, Nat.add_zero]
-    rfl
+    simp only [Step.apply, durOf, Step.dur, Step.ofHw, Step.ctx, List.append_nil, List.sum_cons,
+      List.sum_nil, Nat.add_zero]
+    try split <;> simp only [Step.apply, List.sum_cons, List.sum_nil, Nat.add_zero]
 
 /-- Durations over an appended run split at the append point. -/
 theorem durOf_append (d : Domain) (s : State) (l₁ l₂ : Run) :
