@@ -93,7 +93,14 @@ theorem progressesB_refutable (hw : Hw) :
       change [Ev.mark 0 0][i + 1]? = some _ at hc
       rw [List.getElem?_cons_succ, List.getElem?_nil] at hc
       cases hc
-  obtain ⟨y, hy, _, _, i, hi, e, he, _⟩ := (h markOnly rfl 0 rfl (Or.inl rfl) markOnly rfl hext hnc
+  obtain ⟨y, hy, _, _, i, hi, e, he, _⟩ := (h markOnly rfl 0 rfl (Or.inl rfl) markOnly rfl hext
+    (fun i hi => ⟨hnc i hi, fun hc => by
+      cases i with
+      | zero => change [Ev.mark 0 0][0]? = some _ at hc; rw [List.getElem?_cons_zero] at hc; cases hc
+      | succ i =>
+        change [Ev.mark 0 0][i + 1]? = some _ at hc
+        rw [List.getElem?_cons_succ, List.getElem?_nil] at hc
+        cases hc⟩)
     (fun i shp hi => by
       rcases hi with hi | ⟨_, _, _, hi⟩
       · exact absurd hi (hend i shp)
@@ -128,20 +135,23 @@ theorem typed_refutable : ¬ Typed untypedAccess := by
   cases n with
   | zero =>
     have h0 : untypedAccess.event 0 = some (Ev.alloc 0 0 1 0 0 0 .data 0 0 (fun _ => none) 0) := rfl
-    rw [h0] at hn
-    cases hn
-    cases hly
+    rcases hn with hn | ⟨cv, hn⟩
+    · rw [h0] at hn
+      cases hn
+      simp at hly
+    · rw [h0] at hn
+      simp at hn
   | succ n =>
     cases n with
     | zero =>
       have h1 : untypedAccess.event 1 =
           some (Ev.access ⟨0, 0, true⟩ ⟨0, .read, 0, .na, 0, none, 1, 0, 0⟩ none 0) := rfl
-      rw [h1] at hn
-      cases hn
+      rcases hn with hn | ⟨cv, hn⟩ <;> rw [h1] at hn <;> simp at hn
     | succ n =>
-      change ([Ev.alloc 0 0 1 0 0 0 .data 0 0 (fun _ => none) 0,
-        Ev.access ⟨0, 0, true⟩ ⟨0, .read, 0, .na, 0, none, 1, 0, 0⟩ none 0] : List Ev)[n + 2]? = some _ at hn
-      rw [List.getElem?_cons_succ, List.getElem?_cons_succ, List.getElem?_nil] at hn
-      cases hn
+      rcases hn with hn | ⟨cv, hn⟩ <;>
+        (change ([Ev.alloc 0 0 1 0 0 0 .data 0 0 (fun _ => none) 0,
+          Ev.access ⟨0, 0, true⟩ ⟨0, .read, 0, .na, 0, none, 1, 0, 0⟩ none 0] : List Ev)[n + 2]? = some _ at hn
+        rw [List.getElem?_cons_succ, List.getElem?_cons_succ, List.getElem?_nil] at hn
+        cases hn)
 
 end Gabbro.Core.Axiomatic
