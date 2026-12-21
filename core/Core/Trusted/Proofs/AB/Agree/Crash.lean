@@ -81,10 +81,15 @@ theorem noCrash_iff {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (
     (readX dom dR run).NoCrashBetween a b ↔ NoCrashStep run a b := by
   constructor
   · intro h k hk h1 h2
-    have hk' := (crash_reading (dR := dR) (dom := dom)).mp hk
-    exact h k hk' (hb_to_crash h1 ha hk') (hb_from_crash h2 hk' hb)
+    rcases hk with hk | hk
+    · have hk' := (crash_reading (dR := dR) (dom := dom)).mp hk
+      exact h k (Or.inl hk') (hb_to_crash h1 ha hk') (hb_from_crash h2 hk' hb)
+    · have hk' := (crashWarm_reading (dR := dR) (dom := dom)).mp hk
+      exact h k (Or.inr hk') (hb_to_crashWarm h1 ha hk') (hb_from_crashWarm h2 hk' hb)
   · intro h k hk h1 h2
-    exact h k (crash_reading.mpr hk) (hR.hb _ _ h1) (hR.hb _ _ h2)
+    rcases hk with hk | hk
+    · exact h k (Or.inl ((crash_reading (dR := dR) (dom := dom)).mpr hk)) (hR.hb _ _ h1) (hR.hb _ _ h2)
+    · exact h k (Or.inr ((crashWarm_reading (dR := dR) (dom := dom)).mpr hk)) (hR.hb _ _ h1) (hR.hb _ _ h2)
 
 /-- The value B gives an update is the value of the step of A. -/
 theorem value_BA {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR : RunOk decl hw dom dR run)
