@@ -99,13 +99,13 @@ theorem hwOkS_erfuellbar : ∃ (M : CodeModel) (p : String) (hw : S.SHw), M.hwOk
     rw [hnone]
     rfl
   refine ⟨M, "declare dataindependent\n", hw, ?_, rfl, rfl, rfl,
-    ⟨5, by rw [hrowsS]; exact List.mem_singleton_self 5, rfl⟩,
+    ⟨5, by rw [hrowsS]; exact List.mem_cons_self 5 [29], rfl⟩,
     ⟨0, 1, by omega, rfl, rfl, by
       show (0 : Nat) % 2 ^ 32 < 1 % 2 ^ 32
       rw [Nat.zero_mod, Nat.mod_eq_of_lt (show (1 : Nat) < 2 ^ 32 by omega)]
       omega⟩⟩
   refine ⟨h, ?_, ?_, rfl, rfl, rfl, rfl, rfl, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_,
-    (fun _ => rfl), (fun _ => rfl), (fun _ => rfl), (fun _ => rfl), ⟨0, rfl⟩, ?_, rfl⟩
+    (fun hcon => by obtain ⟨i, hi, hm⟩ := hcon; rw [hrowsS] at hi; simp only [List.mem_cons, List.mem_singleton] at hi; rcases hi with rfl | rfl <;> cases hm), (fun _ => rfl), (fun hcon => by obtain ⟨i, hi, hm⟩ := hcon; rw [hrowsS] at hi; simp only [List.mem_cons, List.mem_singleton] at hi; rcases hi with rfl | rfl <;> cases hm), (fun d hcon => by obtain ⟨i, hi, hm, -⟩ := hcon; rw [hrowsS] at hi; simp only [List.mem_cons, List.mem_singleton] at hi; rcases hi with rfl | rfl <;> exact absurd hm.1 (by decide)), (fun hcon => by obtain ⟨i, hi, hm⟩ := hcon; rw [hrowsS] at hi; simp only [List.mem_cons, List.mem_singleton] at hi; rcases hi with rfl | rfl <;> cases hm), (fun hcon => by obtain ⟨i, hi, hm⟩ := hcon; rw [hrowsS] at hi; simp only [List.mem_cons, List.mem_singleton] at hi; rcases hi with rfl | rfl <;> cases hm), (fun hcon => by obtain ⟨i, hi, hm⟩ := hcon; rw [hrowsS] at hi; simp only [List.mem_cons, List.mem_singleton] at hi; rcases hi with rfl | rfl <;> cases hm), (fun hcon => by obtain ⟨i, hi, hm⟩ := hcon; rw [hrowsS] at hi; simp only [List.mem_cons, List.mem_singleton] at hi; rcases hi with rfl | rfl <;> cases hm), (fun hcon => by obtain ⟨i, hi, hm⟩ := hcon; rw [hrowsS] at hi; simp only [List.mem_cons, List.mem_singleton] at hi; rcases hi with rfl | rfl <;> cases hm), ⟨0, rfl⟩, ?_, rfl⟩
   · intro i hi
     rw [hrowsS] at hi
     simp only [List.mem_cons, List.mem_singleton] at hi
@@ -304,7 +304,7 @@ theorem rowsHold_faulty_erfuellbar : ∃ (M : CodeModel) (p : String) (h : Hw), 
   refine ⟨M, "declare faults 1\n", h, ⟨?_, ?_, rfl⟩, ⟨1, none, hf⟩, rfl, rfl⟩
   · intro i hi
     rw [hrows] at hi
-    simp only [List.mem_cons, List.mem_singleton] at hi
+    simp only [List.mem_cons, List.not_mem_nil, or_false] at hi
     subst hi
     rfl
   · exact ⟨⟨9, by decide, rfl⟩, fun _ _ _ => Nat.zero_lt_one⟩
@@ -483,6 +483,6 @@ theorem blindDs_mem_rows : 3 ∈ rowsOfText (printDeclText blindDs) ∧ 5 ∈ ro
     Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl True.intro))))))),
     Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl True.intro)))))))),
     Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl True.intro))))))))),
-    Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl True.intro))))))))))⟩
+    Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl True.intro))))))))))⟩
 
 end Gabbro.Core.Goal
