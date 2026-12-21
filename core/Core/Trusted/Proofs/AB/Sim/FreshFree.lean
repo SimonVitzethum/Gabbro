@@ -339,7 +339,7 @@ theorem freshIn_append {evs : List Ev} {domB : Ctx → Nat} {e : Ev} {l : Loc}
           exact h1 (fun l' hl' => hdrain l' (by
             show evs[w]? = some (.drainDev l')
             rw [← hpt w (by omega)]
-            exact hl')) ((updates_congr hpt le_rfl le_rfl hw2 herase rfl).mpr hU)
+            exact hl')) ((updates_congr hpt (by simp only [List.length_append, List.length_singleton]; omega) le_rfl hw2 herase rfl).mpr hU)
         · intro c base size gen owner label kind purpose d ly shp content hev' hcov
           exact h2 c base size gen owner label kind purpose d ly shp content (by
             show (evs ++ [e])[w]? = some (.allocFresh c base size gen owner label kind purpose d ly shp content)
@@ -422,7 +422,7 @@ theorem freshIn_append {evs : List Ev} {domB : Ctx → Nat} {e : Ev} {l : Loc}
             exact h1 (fun l' hl' => hdrain l' (by
               show (evs ++ [e])[w]? = some (.drainDev l')
               rw [hpt w hlt]
-              exact hl')) ((updates_congr hpt le_rfl le_rfl hlt herase rfl).mp hU)
+              exact hl')) ((updates_congr hpt (by simp only [List.length_append, List.length_singleton]; omega) le_rfl hlt herase rfl).mp hU)
           · intro c base size gen owner label kind purpose d ly shp content hev' hcov
             exact h2 c base size gen owner label kind purpose d ly shp content (by
               show evs[w]? = some (.allocFresh c base size gen owner label kind purpose d ly shp content)
@@ -529,7 +529,7 @@ theorem keepsIn_last_iff_keeps {s : State} {pre : List Ev} {dur : Option (Nat ×
           simp only [keyFlowsInto, reduceCtorEq] at h3
         · obtain ⟨t, ht⟩ := Option.ne_none_iff_exists.mp hl
           obtain ⟨l', o', k'⟩ := t
-          refine ⟨l', o', k', ht.symm, ?_, ?_, ?_⟩ <;> simp only [keyFlowsInto, Bool.and_eq_true, decide_eq_true_eq, ← ht] at h3 ⊢ <;> first | exact h3.1 | exact h3.2.1 | exact h3.2.2 | tauto
+          refine ⟨l', o', k', ht.symm, ?_, ?_, ?_⟩ <;> simp only [keyFlowsInto, Bool.and_eq_true, decide_eq_true_eq, ← ht] at h3 ⊢ <;> first | exact h3.1.1 | exact (Prod.mk.inj h3.1.2).1 | exact h3.2 | tauto
       obtain ⟨l', o', k', hl', hfl, how2, hkind2⟩ := hlk
       have hcells : ∃ cell, s.cells base = some cell ∧ cellKey cell = (l', o', k') := by
         have h := hvis.labels base
@@ -544,7 +544,7 @@ theorem keepsIn_last_iff_keeps {s : State} {pre : List Ev} {dur : Option (Nat ×
         have hk2 : toCellKind cell.kind cell.exec = toCellKind kind exec := hcell1.2.2.trans hkind2
         obtain ⟨szc, ownc, genc, labc, kindc, purpc, stc, layc, execc⟩ := cell
         cases kindc <;> cases kind <;> cases execc <;> cases exec <;>
-          simp only [toCellKind, CellKind.withExec, ↓reduceCtorEq, and_true, true_and, imp_true_iff] at hk2 ⊢
+          simp only [toCellKind, CellKind.withExec, ↓reduceCtorEq, and_true, true_and, imp_true_iff] at hk2 ⊢ <;> tauto
       unfold State.keeps
       rw [hdur, hdur] at *
       rw [hcell, hd]
@@ -673,13 +673,13 @@ theorem cellsAt_some_creation {evs : List Ev} {domB : Ctx → Nat} :
           | alloc c₁ b₁ s₁ g₁ o₁ l₁ k₁ p₁ du ly shp =>
             by_cases hb1 : b = b₁
             · subst hb1
-              simp only [allocAt, hev, reduceCtorEq] at halloc
+              exact absurd halloc (by simp only [allocAt, hev, decide_eq_true_eq, eq_self_iff_true, not_not])
             · refine ⟨st, ?_⟩
               simpa only [Execution.cellsStep, hev, hb1, ↓reduceIte, Option.map_some, Option.some.injEq] using h
           | allocFresh c₁ b₁ s₁ g₁ o₁ l₁ k₁ p₁ du ly shp cv =>
             by_cases hb1 : b = b₁
             · subst hb1
-              simp only [allocAt, hev, reduceCtorEq] at halloc
+              exact absurd halloc (by simp only [allocAt, hev, decide_eq_true_eq, eq_self_iff_true, not_not])
             · refine ⟨st, ?_⟩
               simpa only [Execution.cellsStep, hev, hb1, ↓reduceIte, Option.map_some, Option.some.injEq] using h
           | free c₁ hh d shp =>
