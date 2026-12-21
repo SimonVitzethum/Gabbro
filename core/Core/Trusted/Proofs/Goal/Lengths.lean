@@ -450,7 +450,7 @@ theorem blindRowClause : ∀ i, some (DeclLine.row i) ∈ declsOf (printDeclText
     simp only [rowKinds, List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] <;>
       exact Or.inr ( Or.inr ( Or.inr ( Or.inr ( Or.inr ( Or.inr ( Or.inr ( Or.inr ( Or.inr ( Or.inr ( Or.inr ( 
         Or.inr (Or.inr ( Or.inr ( Or.inr ( Or.inr ( Or.inr ( Or.inr ( Or.inr ( Or.inr ( Or.inr ( Or.inr ( Or.inr ( 
-        Or.inr (Or.inr ( Or.inr ( Or.inr (Or.inl True.intro ))))))))))))))))))))))))))))
+        Or.inr (Or.inr ( Or.inr ( Or.inr (Or.inl True.intro )))))))))))))))))))))))))))
   · cases hh
 
 theorem blindRowPairClause : ∀ i j,
