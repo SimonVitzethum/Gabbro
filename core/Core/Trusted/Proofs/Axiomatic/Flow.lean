@@ -187,6 +187,10 @@ theorem clockBad_refutable :
   refine ⟨clockBadX, clockBadY, ?_⟩
   intro h
   have hle := h clockBadX clockBadY (Or.inl rfl) (Or.inr rfl) 0 True.intro rfl
+  have hX : clockBadX.clockReads 0 = [5] := rfl
+  have hY : clockBadY.clockReads 0 = [7] := rfl
+  rw [hX, hY] at hle
+  simp only [List.cons.injEq, List.nil_append, and_true] at hle
   exact absurd hle (by decide)
 
 end Gabbro.Core.Axiomatic
