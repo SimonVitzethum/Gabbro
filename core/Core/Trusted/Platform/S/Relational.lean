@@ -49,9 +49,9 @@ def inputs (low : Bool) (ℓ : Nat) (tr : STrace) : List (Nat × Nat × List Pen
       | none => none
     | _ => none
 
-/-- The steps of the environment of a run that the observer at `ℓ` may know (`low`) or not: the writes of the
-    parties outside the image within `ℓ` (`low`) or not, and, as known, every crash, fault, glitch, transient
-    run (of its thread, its script blanked), sample source (its value blanked), eviction and flush completion. -/
+/-- The environment steps of a run the observer at `ℓ` may know (`low`) or not: the writes of the parties
+    outside the image within `ℓ` (`low`) or not, and, as known, every crash, fault, glitch, transient run (of
+    its thread, script blanked), sample source (value blanked), eviction, flush completion and signal (`intr`). -/
 def envIn (low : Bool) (ℓ : Nat) (tr : STrace) : List (Nat × SEv) :=
   (List.range tr.length).filterMap fun i => match tr[i]? with
     | some (_, SEv.outside to a v) =>

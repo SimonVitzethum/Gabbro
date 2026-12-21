@@ -168,7 +168,7 @@ public meta def trustedBaseLimit : Nat := 14337
     signal and word-wise store steps with their fields), then to the measured value for the
     R13S round-2 findings (the stale-store gate, closed successors, per-byte coverage with
     short-count and fill answers, and the signal as an outside answer). -/
-public meta def trustedHardwareLimit : Nat := 6761
+public meta def trustedHardwareLimit : Nat := 6760
 
 /-- The module of the goal statement: every guarantee is read from its import closure. -/
 public meta def goalModule : Name := `Core.Trusted.Goal.Statement
