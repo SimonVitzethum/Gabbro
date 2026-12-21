@@ -219,6 +219,29 @@ theorem xErase_viol : ¬ Erasure xErase (fun _ => false) := by
         · exact absurd hidx (by decide)
   · exact noCrashBetween_ofList rfl hcr
 
+/-- The erasure run also violates erasure at the free: the secret cell is written at index `1` and
+    freed at index `2` with no erasing step between. -/
+theorem xErase_free_viol : ¬ Erasure xErase (fun _ => false) := by
+  intro h
+  rcases h.2.2.1 2 hE (Or.inl ⟨0, 0, 0, rfl⟩) 1 hE eWrE none 0 rfl rfl
+    (by show (0 : Nat) < 1; omega) rfl rfl (by omega) with ⟨z, hzdisj⟩ | ⟨hcr, _⟩
+  · rcases hzdisj with ⟨⟨c, hh, hev, -⟩, -, -⟩ | ⟨-, hwz, hzi⟩
+    · rcases xErase_cases z _ hev with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
+    · omega
+  · exact noCrashBetween_ofList rfl hcr
+
+/-- Machine B erasure at a free is refutable with the writing access and the free named: no
+    erasing step lies between them. -/
+theorem ErasureB_free_refutable :
+    ∃ x : Execution, ¬ Erasure x (fun _ => false) ∧
+      ∃ w i h e a dur c d shp, x.event w = some (.access h e a dur) ∧ e.kind.writes = true ∧
+        0 < e.label ∧ x.event i = some (.free c h d shp) ∧ w < i ∧
+        ∀ z, w < z → z < i → ∀ c' hh, x.event z ≠ some (.erase c' hh) := by
+  refine ⟨xErase, xErase_free_viol, 1, 2, hE, eWrE, none, 0, 0, hE, 0, 0, rfl, rfl, rfl,
+    (by show (0 : Nat) < 1; omega), rfl, by omega, ?_⟩
+  intro z hz1 hz2
+  exact (by omega : False).elim
+
 /-- Erasure is independent: the erasure run satisfies every other guarantee. -/
 theorem erasure_independent_core :
     (∀ j, j < guaranteeCount → j ≠ 13 →
