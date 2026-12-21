@@ -339,15 +339,18 @@ axioms, and the guard (layout, standalone imports, pins) is green.
    compiles to S and runs there one to one as the language means it, memory-safe, race-free and keeping
    every invariant, with a satisfiability lemma and a refuting program. S1 is the machine. The
    templates, the rules and the theorems come with `M₀`'s syntax (M₀.1–M₀.3).
-31. **`M₀`.** Open. `M₀` is the one `CodeModel` of `core/`; it is built in five layers, each green before the
-   next, and the goal is proved for it as a whole, never for a fragment that is later widened:
+31. **`M₀`.** Open. `M₀` is the one `CodeModel` of `core/`. A minimal language comes first (M₀.0a: every leg but
+   `NonVacuous`; M₀.0b: one thin form per step kind, then `goal_satisfiable`), so that a leg no program can meet
+   shows before the forms are many; its invariants and theorems are then extended form by form. The full
+   language is built in five layers, each green before the next, and the goal is proved for it as a whole:
    - *M₀.1 Syntax.* The abstract syntax of every form of `Ast/Inventory` (about 400 entries: existing,
-     planned, low-level, further) as one inductive family, read by the grammar of `Text`; the declarations
-     stay the header the trusted base reads.
+     planned, low-level, further) as one inductive family, read by the grammar of `Text`, with a small source
+     semantics; the declarations stay the header the trusted base reads.
    - *M₀.2 Elaboration.* Every form becomes a fragment of `Instr` with an interface: the registers it reads
      and writes, the handles it holds before and after, the reference steps it may emit, and the points it
      marks. Fragments compose by placement and jump moving (as `link` does for devices); no form inserts a
-     run-time check (item 27). Standard devices are configured by the elaboration, which corrects what it
+     run-time check (item 27). One pinned theorem says that `lower` preserves the source meaning of every
+     form (PERFECT-MODEL §8.7). Standard devices are configured by the elaboration, which corrects what it
      can decide (item 28).
    - *M₀.3 Checker.* A computed function of the text: typing with labels as compartments, ownership and
      authority of handles, lock ranks and hold limits, the clause calculus deciding every declared clause,
@@ -357,8 +360,9 @@ axioms, and the guard (layout, standalone imports, pins) is green.
      (typing of every register and cell, ownership, labels, lock ranks, open waits), shown to hold at the
      start and to be kept by every step of A: by every instruction of every elaborated fragment, by every
      outside step, crash and fault the hardware choice admits, by transient execution and noise. Every
-     per-step guarantee of `RunGuarantees` follows from it; B follows by `aRunsAreBExecutions` together
-     with the invariant read in B.
+     per-step guarantee of `RunGuarantees` follows from it. The legs of B follow from an invariant over the
+     executions of B themselves, kept by every event in happens-before order: `aRunsAreBExecutions` says that
+     every run of A is an execution of B, and B has further executions, so no leg of B follows from it.
    - *M₀.5 The relational and liveness legs.* Noninterference (A with co-resident probes, B, and in
      probability) by an unwinding relation built from the label typing; refinement of the ideal run from
      the private stretches of the fragments; progress and progress in B from lock ranks, the absence of
@@ -374,14 +378,14 @@ axioms, and the guard (layout, standalone imports, pins) is green.
      authority or a synchronisation is an instruction of the trusted base with its own reference step
      (allocation, free, grant, share, lock, send, spawn, clock, crypto, release); M₀ never emulates one in
      plain memory, and every object with its own lifetime (an arena slot, a table entry, a region) is a
-     cell of its own with its own generation. (2) The form skeleton of the text becomes trusted: the trusted
-     base reads which forms occur and where (as it reads the header), assigns each lifetime, authority and
-     synchronisation form its class of reference step, and the goal gains the leg that every execution of
-     such a form emits a step of its class and every step of these classes comes from such a form
-     (`Runs/Forms`, `EffectsFaithful`, `CodeModel.siteOf`, and over B `Axiomatic/Sites`, `EffectsFaithfulB`). The
-     elaboration stays the untrusted meaning of every other form; a form that hides an effect then breaks
-     a leg instead of the programmer's expectation.
-   The order of this work, with the minimal language (M₀.0) before it and the open rows of the promise after it, is the table of PERFECT-MODEL §8. Work order inside: the core fragment that reaches every step kind first (it is needed for non-degeneracy), then
+     cell of its own with its own generation. (2) The trusted base reads the
+     skeleton of the lifetime, authority and synchronisation forms only: which of them occur and where (as it
+     reads the header), with the class of reference step each stands for, and the goal has the leg that every
+     execution of such a form emits a step of its class and every step of these classes comes from such a form
+     (`Runs/Forms`, `EffectsFaithful`, `CodeModel.siteOf`, and over B `Axiomatic/Sites`, `EffectsFaithfulB`).
+     Every other form and the whole translation stay outside the trusted base (PERFECT-MODEL §8.7), carried by
+     the preservation theorem; a form that hides an effect breaks a leg instead of the programmer's expectation.
+   The order of this work, with the minimal language (M₀.0a, M₀.0b) before it and the open rows of the promise after it, is the table of PERFECT-MODEL §8. Work order inside: the core fragment that reaches every step kind first (it is needed for non-degeneracy), then
    the remaining forms one by one, each with its fragment, its checker rule and its case of M₀.4 and M₀.5;
    then the base and the goal are pinned by hash. Estimate: several months; the critical path is M₀.4.
 
