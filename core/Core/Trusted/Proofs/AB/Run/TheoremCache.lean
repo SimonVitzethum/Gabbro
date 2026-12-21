@@ -171,6 +171,9 @@ theorem devCache_mem_revoke {dom : Ctx → Domain} {run : Run} :
     | crash =>
       change (c0, l, g, sz) ∈ ([] : List (Ctx × Loc × Nat × Nat)) at h
       cases h
+    | resetDev d =>
+      change (c0, l, g, sz) ∈ ([] : List (Ctx × Loc × Nat × Nat)) at h
+      cases h
     | _ =>
       obtain ⟨r, hrlen, ce, via0, cell0, hr, hstep, hloc, hgen0, hcell0, hgen00, hsz0, hcap0,
         hheld0, hfree, hnocr0⟩ := ih (by omega) c0 l g sz h
