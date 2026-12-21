@@ -113,12 +113,16 @@ theorem hb_of_mine {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (h
   rcases mine_iff.mp hqm with hqc | hqc
   · rcases mine_iff.mp hpm with hpc | hpc
     · exact hb_to_mine hpq hp' hpc hq' hqm
-    · rcases hpc with rfl | rfl
-      · exact hb_from_crash hpq hp' (by rw [hq']; rfl)
-      · exact hb_from_crashWarm hpq hp' (by rw [hq']; rfl)
-  · rcases hqc with rfl | rfl
-    · exact hb_to_crash hpq (by rw [hp']; rfl) hq'
-    · exact hb_to_crashWarm hpq (by rw [hp']; rfl) hq'
+    · rcases hpc with hpc | hpc
+      · rw [hpc] at hp'
+        exact hb_from_crash hpq hp' (by rw [hq']; rfl)
+      · rw [hpc] at hp'
+        exact hb_from_crashWarm hpq hp' (by rw [hq']; rfl)
+  · rcases hqc with hqc | hqc
+    · rw [hqc] at hq'
+      exact hb_to_crash hpq (by rw [hp']; rfl) hq'
+    · rw [hqc] at hq'
+      exact hb_to_crashWarm hpq (by rw [hp']; rfl) hq'
 
 /-- A function update at a point takes the new value there and the old value elsewhere. -/
 theorem upd_cases {α β : Type} [DecidableEq α] (f : α → β) (a : α) (b : β) (x : α) :
