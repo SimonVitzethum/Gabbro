@@ -105,6 +105,11 @@ theorem drainedAt_read {dom : Ctx → Domain} {run : Run} {j k : Nat} {l : Loc}
       rw [hr] at hblk
       exact hblk
     simp only [readStep, hdec, Bool.false_and]
+  | drainDevTo c via ev v =>
+    have hdec : decide (ev.loc = l) = false := by
+      rw [hr] at hblk
+      exact hblk
+    simp only [readStep, hdec, Bool.and_false, Bool.false_and]
   | _ => rfl
 
 /-- The update a read sees in the reading is a write no step before the read can hide. -/
@@ -163,7 +168,7 @@ theorem ctx_of_run {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (h
     {k : Nat} {r : Step} (h : run[k]? = some r) :
     (readStep ((State.empty dom dR).after (run.take k)) (readRun (State.empty dom dR) [] (run.take k)) r).ctx = r.ctx := by
   obtain ⟨hk, hr⟩ := List.getElem?_eq_some_iff.mp h
-  have hf := allSteps_at hR.guar.faithful hk
+  have hf := allSteps_at (hR.guar.faithful hR.coh) hk
   rw [hr] at hf
   exact readStep_ctx hf
 
