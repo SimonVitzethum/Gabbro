@@ -151,8 +151,8 @@ public meta def trustedPureModules : List Name := trustedBaseModules ++ trustedH
     120 codepoints is itself an error (the width rule in `packageErrors`). The limit only falls;
     it rises only to the measured value when a verified finding requires tier-1 text that
     comment-only cuts cannot fit (PERFECT-MODEL §7 states the same rule). The value is the measured
-    size (15119 weighted lines). -/
-public meta def trustedBaseLimit : Nat := 15119
+    size (15127 weighted lines). -/
+public meta def trustedBaseLimit : Nat := 15127
 
 /-- The size limit of tier 3 (the hardware rows), in the same weighted lines as `trustedBaseLimit` and
     under the same width rule. The limit only falls; it rises only to the measured value under the

@@ -329,7 +329,8 @@ def GabbroGoal (M : CodeModel) : Prop :=
   -- Time isolation, clock prefix form, over B: the same reading over the executions of B, by the
   -- deterministic domain (`domainAtDet`) and the durations of its events before the read. No
   -- `noRestore` premise: the pinned `Emits.clock` charges ticks and transient runs by
-  -- `domainAtDet` only, and no other event of a thread of B is a clock read.
+  -- `domainAtDet` only, and no other event of a thread of B is a clock read. B's clock does not
+  -- rewind at `.restore`; A's does, and row 27 (forced above) excludes the restore step.
   (∀ p h, M.accepts p → M.rowsHold p h → h.faults = false → h.cpuFaults = false →
     Gabbro.Core.Axiomatic.ClockPrefix (fun d => DeclLine.isolated d ∈ declLines p) (M.execsB p h))
 

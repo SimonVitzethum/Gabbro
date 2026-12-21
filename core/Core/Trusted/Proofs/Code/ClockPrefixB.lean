@@ -10,7 +10,7 @@ public import Core.Trusted.Proofs.Code.IsolatedHw
    strictly before the read. The pinned `Emits.clock` gives exactly this reading over tick and
    transient indices, and every clock read of an execution of B comes from an `Emits.clock` of its
    context's thread (an outside party emits none), so the leg needs no premise beyond the catalogue
-   rows (`isolated_hw_of_rowsHold`): in particular no `noRestore` and no fault gate. -/
+   rows (`isolated_hw_of_rowsHold`): no `noRestore`; the fault gates of the conjunct are carried unused. -/
 
 @[expose] public section
 
