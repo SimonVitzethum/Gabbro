@@ -67,7 +67,8 @@ def WrapHealed (w m dest : Nat) (own : Option Nat) : Prop :=
     dest + 8 ≤ p.addr + p.bytes.length ∧
     w < m ∧ w < o ∧ o ≤ m ∧ ¬ CrashBetween tr o m ∧
     ((∃ s₃ rip₃ t₃ o₃ r₃, tr[o]? = some (s₃, SEv.exec k₂ rip₃) ∧ img.code rip₃ = some (.store o₃ r₃) ∧
-      s₃.threads k₂ = some t₃ ∧ p = ⟨t₃.addr o₃, bytesOf (t₃.reg r₃)⟩) ∨ (o = m ∧ p ∈ wordPendings ps)))
+      s₃.threads k₂ = some t₃ ∧ p = ⟨t₃.addr o₃, bytesOf (t₃.reg r₃)⟩) ∨
+        (o = m ∧ p ∈ wordPendings ps)))
 
 /-- Cryptographic hygiene on S (kind `1` is a key region, kind `2` a nonce region): no access reaches a live key region;
 a cryptographic operation

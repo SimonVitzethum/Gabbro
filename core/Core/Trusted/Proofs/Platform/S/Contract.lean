@@ -269,7 +269,8 @@ theorem osOk_genericOs : OsOk genericContract genericOs ∧ OsOk blindContract g
   refine ⟨hg, ⟨hg.total, hg.answerWord, hg.inputsFree, hg.readsOnly, hg.stores, hg.spawns, hg.exits,
     hg.stops, hg.spawnAnswers, hg.spawnFails, hg.stopAnswer, hg.mapsFixed, hg.persists, ?_,
     hg.revokeAnswer, hg.keepsRegs, hg.keepsFlags, hg.mapsAgree, hg.fixedAgree, hg.blocksAgree,
-    hg.disjointMaps, hg.freshRandom, hg.zeroesMaps, hg.fairSched, ?_, hg.faultAnswer, hg.signalsAgree, hg.fillFault⟩⟩
+    hg.disjointMaps, hg.freshRandom, hg.zeroesMaps, hg.fairSched, ?_, hg.faultAnswer,
+    hg.signalsAgree, hg.fillFault⟩⟩
   intro hist hist' n args args' view mapped r ps _ hblind _ hlen hagree hanswer
   obtain ⟨hps, hcond⟩ := hanswer
   subst hps
