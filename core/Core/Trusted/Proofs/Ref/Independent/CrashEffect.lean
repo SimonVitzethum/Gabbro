@@ -23,7 +23,7 @@ inductive WordEffect (s s' : State) (r : Step) (l : Loc) : Prop
       r.updateValue s v → ¬ r.persistsWord s l → r ≠ Step.crash → WordEffect s s' r l
   | persist : s'.word l = s.word l → s'.durable l = s.word l → (∀ v', (l, v') ∉ s'.dirty) → ¬ r.writesWord l →
       ¬ r.setsWord s l → r.persistsWord s l → r ≠ Step.crash → WordEffect s s' r l
-  | crash : r = Step.crash → s'.word l = s.durable l → s'.durable l = s.durable l → s'.dirty = [] →
+  | crash : (r = Step.crash ∨ r = Step.crashWarm) → s'.word l = s.durable l → s'.durable l = s.durable l → s'.dirty = [] →
       WordEffect s s' r l
 
 theorem not_mem_filter_of {xs : List (Loc × Nat)} {c : Loc × Nat → Prop} [DecidablePred c] {x : Loc × Nat}
@@ -94,6 +94,22 @@ theorem effect_of {s : State} {r : Step} (hm : memorySafeAt s r) (hr : ∀ snap 
         exact if_neg hc
       · show (if s.keeps c base size label kind exec = false ∧ base ≤ l ∧ l < base + size then 0 else s.durable l) = s.durable l
         exact if_neg hc
+  | allocFresh c base size label kind purpose dur layout exec shape content =>
+    by_cases hc : s.keeps c base size label kind exec = false ∧ base ≤ l ∧ l < base + size
+    · refine WordEffect.set (content l) ?_ ?_ (fun v hv => ?_) hc ⟨l, hc.2.1, hc.2.2, rfl⟩ (fun h => h) (fun h => by cases h)
+      · show (if s.keeps c base size label kind exec = false ∧ base ≤ l ∧ l < base + size then content l else s.word l) = content l
+        exact if_pos hc
+      · show (if s.keeps c base size label kind exec = false ∧ base ≤ l ∧ l < base + size then content l else s.durable l) = content l
+        exact if_pos hc
+      · have h2 := (List.mem_filter.mp hv).2
+        change (s.keeps c base size label kind exec || !decide (base ≤ l ∧ l < base + size)) = true at h2
+        rw [hc.1, decide_eq_true hc.2, Bool.not_true, Bool.false_or] at h2
+        cases h2
+    · refine WordEffect.none ?_ ?_ (fun v hv => mem_of_mem_filter' hv) (fun h => h) hc (fun h => h) (fun h => by cases h)
+      · show (if s.keeps c base size label kind exec = false ∧ base ≤ l ∧ l < base + size then content l else s.word l) = s.word l
+        exact if_neg hc
+      · show (if s.keeps c base size label kind exec = false ∧ base ≤ l ∧ l < base + size then content l else s.durable l) = s.durable l
+        exact if_neg hc
   | erase c via =>
     obtain ⟨⟨_, x, hx, _⟩, _⟩ := hm
     have hsize : (s.cells via.loc).elim 1 (fun cell => cell.size) = x.size := by rw [hx]; rfl
@@ -156,7 +172,8 @@ theorem effect_of {s : State} {r : Step} (hm : memorySafeAt s r) (hr : ∀ snap 
         exact if_neg fun e => hl e.symm
       · show (if l = l' then v else s.durable l) = s.durable l
         exact if_neg fun e => hl e.symm
-  | crash => exact WordEffect.crash rfl rfl rfl rfl
+  | crash => exact WordEffect.crash (Or.inl rfl) rfl rfl rfl
+  | crashWarm => exact WordEffect.crash (Or.inr rfl) rfl rfl rfl
   | writeBack l' =>
     by_cases hl : l' = l
     · refine WordEffect.persist rfl ?_ (fun v => not_mem_filter_of (c := fun p => p.1 = l') hl.symm) (fun h => h)
@@ -207,6 +224,39 @@ theorem effect_of {s : State} {r : Step} (hm : memorySafeAt s r) (hr : ∀ snap 
       exact if_neg (fun h => hl h.symm)
   | undWrite l' v' => exact False.elim hm
   | restore snap => exact absurd rfl (hr snap)
+  | resetDev d =>
+    by_cases hsets : ∃ b cell, s.cells b = some cell ∧ s.creator b cell.gen = d ∧ b ≤ l ∧ l < b + cell.size
+    · obtain ⟨b, cell, hb, hcreator, hle, hlt⟩ := hsets
+      have hdev : (List.range (l + 1)).any (fun b => match s.cells b with
+          | some cell => decide (s.creator b cell.gen = d ∧ l < b + cell.size) | none => false) = true :=
+        List.any_eq_true.mpr ⟨b, List.mem_range.mpr (by omega), by simp only [hb]; exact decide_eq_true ⟨hcreator, hlt⟩⟩
+      refine WordEffect.set 0 ?_ ?_ (fun v hv => not_mem_filter_of (c := fun p => (List.range (p.1 + 1)).any (fun b => match s.cells b with
+          | some cell => decide (s.creator b cell.gen = d ∧ p.1 < b + cell.size) | none => false)) hdev hv)
+        ⟨b, cell, hb, hcreator, hle, hlt⟩ rfl (fun h => by cases h) (fun h => by cases h)
+      · show (if (List.range (l + 1)).any (fun b => match s.cells b with
+            | some cell => decide (s.creator b cell.gen = d ∧ l < b + cell.size) | none => false) then 0 else s.word l) = 0
+        exact if_pos hdev
+      · show (if (List.range (l + 1)).any (fun b => match s.cells b with
+            | some cell => decide (s.creator b cell.gen = d ∧ l < b + cell.size) | none => false) then 0 else s.durable l) = 0
+        exact if_pos hdev
+    · have hdev : ¬ (List.range (l + 1)).any (fun b => match s.cells b with
+          | some cell => decide (s.creator b cell.gen = d ∧ l < b + cell.size) | none => false) := by
+        intro hdev
+        apply hsets
+        obtain ⟨b, hb, hbtrue⟩ := List.any_eq_true.mp hdev
+        cases hc : s.cells b with
+        | none => simp only [hc] at hbtrue; cases hbtrue
+        | some cell =>
+          simp only [hc] at hbtrue
+          exact ⟨b, cell, hc, (decide_eq_true_eq.mp hbtrue).1,
+            Nat.le_of_lt_succ (List.mem_range.mp hb), (decide_eq_true_eq.mp hbtrue).2⟩
+      refine WordEffect.none ?_ ?_ (fun v hv => mem_of_mem_filter' hv) (fun h => h) hsets (fun h => by cases h) (fun h => by cases h)
+      · show (if (List.range (l + 1)).any (fun b => match s.cells b with
+            | some cell => decide (s.creator b cell.gen = d ∧ l < b + cell.size) | none => false) then 0 else s.word l) = s.word l
+        exact if_neg hdev
+      · show (if (List.range (l + 1)).any (fun b => match s.cells b with
+            | some cell => decide (s.creator b cell.gen = d ∧ l < b + cell.size) | none => false) then 0 else s.durable l) = s.durable l
+        exact if_neg hdev
   | _ => exact WordEffect.none rfl rfl (fun _ h => h) (fun h => h) (fun h => h) (fun h => h) (fun h => by cases h)
 
 end Gabbro.Core.Ref
