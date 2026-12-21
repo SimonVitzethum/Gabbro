@@ -37,10 +37,10 @@ theorem indepMem : (∀ j, j < bLegCount → j ≠ 19 → (bFullList (xCell 0 0 
     Or.inr ⟨fun s _ _ hpo _ => absurd hpo.1 (Nat.not_lt_zero s), Or.inr ⟨fun s c0 d' hs _ => (by
       rcases xCell_cases s _ hs with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq), rfl⟩⟩
   have hl : (xCell 0 0 (fun _ => some (0, 1))).LiveAt 1 0 0 :=
-    ⟨0, 1, 0, 0, .data, 0, ⟨0, 0, _, _, rfl⟩, Hb.po xCell_po01, noCrashBetween_ofList rfl, fun f hf => (xCell_noEndsLoses.1 f 0 0 hf).elim⟩
+    ⟨0, 1, 0, 0, .data, 0, Or.inl ⟨0, 0, _, _, rfl⟩, Hb.po xCell_po01, noCrashBetween_ofList rfl, fun f hf => (xCell_noEndsLoses.1 f 0 0 hf).elim⟩
   have hnc : ¬ (xCell 0 0 (fun _ => some (0, 1))).CrashBetween 0 1 := by
     rintro ⟨k, hk, _⟩
-    rcases xCell_cases k _ hk with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
+    rcases hk with hk | hk <;> rcases xCell_cases k _ hk with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
   have := h' 1 0 0 rfl [0] (List.pairwise_singleton _ 0) (fun a ha => by
     rw [List.mem_singleton] at ha
     subst ha
@@ -66,7 +66,7 @@ theorem indepLabel : (∀ j, j < bLegCount → j ≠ 20 → (bFullList (xCell 0 
   refine ⟨bFull_of (fun j hj _ => xCell_guarantees j hj) extraLabel, fun h => ?_⟩
   have h' : StoresWithinLabel (xCell 0 1 (fun _ => some (0, 1))) := h
   have := h'.1 1 hC (eW 1) none 0 rfl rfl 0
-    (Or.inl ⟨0, 1, 0, .data, 0, CellState.live, Nat.succ_pos 0, ⟨0, 0, _, _, rfl⟩, rfl, (by decide)⟩)
+    (Or.inl ⟨0, 1, 0, .data, 0, CellState.live, Nat.succ_pos 0, Or.inl ⟨0, 0, _, _, rfl⟩, rfl, (by decide)⟩)
   exact absurd this (by decide)
 
 /-- An access to a cell whose layout declares no slot. -/
@@ -91,10 +91,12 @@ theorem indepTyped : (∀ j, j < bLegCount → j ≠ 26 → (bFullList (xCell 0 
   refine ⟨bFull_of (fun j hj _ => xCell_guarantees j hj) extraTyped, fun h => ?_⟩
   have h' : Typed (xCell 0 0 (fun _ => none)) := h
   obtain ⟨n, c, size, owner, label, kind, purpose, dur, ly, shp, hn, _, _, hly, _⟩ := h'.1 1 hC (eW 0) none 0 rfl
-  rcases xCell_cases n _ hn with ⟨_, heq⟩ | ⟨_, heq⟩
-  · cases heq
-    cases hly
-  · cases heq
+  rcases hn with hn | ⟨cv, hn⟩
+  · rcases xCell_cases n _ hn with ⟨_, heq⟩ | ⟨_, heq⟩
+    · cases heq
+      cases hly
+    · cases heq
+  · rcases xCell_cases n _ hn with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
 
 /-- Satisfiable: a two-word cell under the total layout, written at offset one, is typed on B. -/
 theorem totalLayoutTyped_erfuellbar :
