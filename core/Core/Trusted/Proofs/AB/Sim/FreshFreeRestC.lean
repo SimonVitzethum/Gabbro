@@ -90,7 +90,6 @@ theorem freshGen_append {dom : Ctx → Domain} {dur : Option (Nat × Nat)} {domB
     (hresrun : ∀ snap : Snap, .restore snap ∉ run) :
     FreshGen (Execution.ofList (readRun (State.empty dom dur) [] run ++
       [readStep ((State.empty dom dur).after run) (readRun (State.empty dom dur) [] run) r]) domB dur) := by
-    [readStep ((State.empty dom dur).after run) (readRun (State.empty dom dur) [] run) r]) domB dur) := by
   by_cases hr : ∃ snap : Snap, r = .restore snap
   · obtain ⟨snap, rfl⟩ := hr
     intro a b c₁ c₂ base s₁ s₂ g o₁ o₂ l₁ l₂ k₁ k₂ p₁ p₂ d₁ d₂ y₁ y₂ q₁ q₂ content₁ content₂ hne ha hb
