@@ -128,6 +128,12 @@ theorem xBudget_temporal : Temporal xBudget := by
   · intro i l w h e hi _
     obtain ⟨rfl, heq⟩ := xBudget_cases i _ hi
     cases heq
+  · intro i l hi
+    obtain ⟨rfl, heq⟩ := xBudget_cases i _ hi
+    cases heq
+  · intro i h e v hi
+    obtain ⟨rfl, heq⟩ := xBudget_cases i _ hi
+    cases heq
 
 /-- The budget run satisfies every guarantee but budgets. -/
 
@@ -173,6 +179,14 @@ theorem xBudget_rest :
       cases heq
     · intro i j l w hh ee h e a d hdrain _ _ _
       have hc := xBudget_cases i _ hdrain
+      rcases hc with ⟨_, heq⟩
+      cases heq
+    · intro i j h e a d h' e' v w hi _ _ _ _
+      have hc := xBudget_cases i _ hi
+      rcases hc with ⟨_, heq⟩
+      cases heq
+    · intro i j h' e' v w h e a d hi _ _ _ _
+      have hc := xBudget_cases i _ hi
       rcases hc with ⟨_, heq⟩
       cases heq
   · refine ⟨?_, ?_, ?_⟩
