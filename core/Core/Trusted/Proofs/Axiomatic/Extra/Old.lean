@@ -135,13 +135,6 @@ theorem extra_xReq : ∀ j, j < 20 → (bExtraList xReq (BParams.neutral (some 0
     (faithfulB_of rfl) (joinEnded_of rfl) (lockFifo_of rfl)
     (preemptSilent_of_noPreempt xReq_wf rfl)
 
-theorem extra_xRf : ∀ j, j < 20 → (bExtraList xRf (BParams.neutral (some 0) (fun _ => some 0) (fun _ => true))).getD j True :=
-  extra_of_neutral (storesWithinLabel_of rfl) (clausesKept_of rfl) (sharesConfined_of rfl) (typed_of rfl)
-    (askOnce_of rfl) (spawnOnce_of rfl rfl rfl) (lockRanked_of rfl) (erasesOrdered_of rfl rfl rfl rfl) (crashScoped_noCrash rfl) (switchesDeclared_of rfl)
-    (fun _ => outsideCleared_of rfl rfl _)
-    (xRf_faithful) (joinEnded_of rfl) (lockFifo_of rfl)
-    (preemptSilent_of_noPreempt xRf_wf rfl)
-
 theorem extra_xWfBad : ∀ j, j < 20 →
     (bExtraList xWfBad (BParams.neutral (some 0) (fun _ => some 0) (fun _ => true))).getD j True := by
   have hn : ∀ i e, xWfBad.event i = some e → False := fun i e h => by cases h

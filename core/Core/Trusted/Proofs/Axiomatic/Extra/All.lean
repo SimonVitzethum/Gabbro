@@ -9,6 +9,7 @@ public import Core.Trusted.Proofs.Axiomatic.Extra.New.WitJoin
 public import Core.Trusted.Proofs.Axiomatic.Extra.New.WitPreempt
 public import Core.Trusted.Proofs.Axiomatic.Extra.New.WitRead
 public import Core.Trusted.Proofs.Axiomatic.Extra.New.BuiltIn
+public import Core.Trusted.Proofs.Axiomatic.Extra.New.WitRf
 import Mathlib.Tactic.IntervalCases
 
 /-
