@@ -177,11 +177,7 @@ theorem typedRun_of_memorySafe {dom : Ctx → Domain} {run : Run}
           rw [hly0]
           intro off ty w hoff hl
           exact (hmsn.2.2.2.2.2.1 off ty w (hs0.symm ▸ hoff) hl).1
-        | allocFresh c0 b0 s0 l0 k0 p0 d0 ly0 e0 shp content0 =>
-          injection hsn with _ _ hs0 _ _ _ _ _ _ hly0 _ _
-          rw [hly0]
-          intro off ty w _ hl
-          exact hmsn.2.2.2.2.2.1 off ty w hl
+        | allocFresh c0 b0 s0 l0 k0 p0 d0 ly0 e0 shp content0 => cases hsn
         | _ => cases hsn
       · obtain ⟨hnl, hsn⟩ := Gabbro.Core.AB.reading_at hev
         have hmsn := Gabbro.Core.AB.allSteps_at h hnl
@@ -189,13 +185,10 @@ theorem typedRun_of_memorySafe {dom : Ctx → Domain} {run : Run}
         generalize run[n] = rn
         intro hsn hmsn
         cases rn with
-        | alloc c0 b0 s0 l0 k0 p0 d0 ly0 e0 shp =>
-          injection hsn with _ _ hs0 _ _ _ _ _ _ hly0 _
-          rw [hly0]
-          intro off ty w hoff hl
-          exact (hmsn.2.2.2.2.2.1 off ty w (hs0.symm ▸ hoff) hl).1
+        | alloc c0 b0 s0 l0 k0 p0 d0 ly0 e0 shp => cases hsn
         | allocFresh c0 b0 s0 l0 k0 p0 d0 ly0 e0 shp content0 =>
-          injection hsn with _ _ hs0 _ _ _ _ _ _ hly0 _ _
+          simp only [Ev.allocFresh.injEq, Option.some.injEq] at hsn
+          obtain ⟨_, _, hs0, _, _, _, _, _, _, hly0, _, _⟩ := hsn
           rw [hly0]
           intro off ty w _ hl
           exact hmsn.2.2.2.2.2.1 off ty w hl
@@ -219,11 +212,7 @@ theorem typedRun_of_memorySafe {dom : Ctx → Domain} {run : Run}
           rw [hly0]
           intro off ty w hoff hl
           exact (hmsn.2.2.2.2.2.1 off ty w (hs0.symm ▸ hoff) hl).1
-        | allocFresh c0 b0 s0 l0 k0 p0 d0 ly0 e0 shp content0 =>
-          injection hsn with _ _ hs0 _ _ _ _ _ _ hly0 _ _
-          rw [hly0]
-          intro off ty w _ hl
-          exact hmsn.2.2.2.2.2.1 off ty w hl
+        | allocFresh c0 b0 s0 l0 k0 p0 d0 ly0 e0 shp content0 => cases hsn
         | _ => cases hsn
       · obtain ⟨hnl, hsn⟩ := Gabbro.Core.AB.reading_at hev
         have hmsn := Gabbro.Core.AB.allSteps_at h hnl
@@ -231,13 +220,10 @@ theorem typedRun_of_memorySafe {dom : Ctx → Domain} {run : Run}
         generalize run[n] = rn
         intro hsn hmsn
         cases rn with
-        | alloc c0 b0 s0 l0 k0 p0 d0 ly0 e0 shp =>
-          injection hsn with _ _ hs0 _ _ _ _ _ _ hly0 _
-          rw [hly0]
-          intro off ty w hoff hl
-          exact (hmsn.2.2.2.2.2.1 off ty w (hs0.symm ▸ hoff) hl).1
+        | alloc c0 b0 s0 l0 k0 p0 d0 ly0 e0 shp => cases hsn
         | allocFresh c0 b0 s0 l0 k0 p0 d0 ly0 e0 shp content0 =>
-          injection hsn with _ _ hs0 _ _ _ _ _ _ hly0 _ _
+          simp only [Ev.allocFresh.injEq, Option.some.injEq] at hsn
+          obtain ⟨_, _, hs0, _, _, _, _, _, _, hly0, _, _⟩ := hsn
           rw [hly0]
           intro off ty w _ hl
           exact hmsn.2.2.2.2.2.1 off ty w hl
