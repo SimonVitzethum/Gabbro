@@ -2,6 +2,7 @@ module
 
 public import Core.Trusted.Proofs.AB.Agree.Temporal
 public import Core.Trusted.Proofs.AB.Agree.Crypto
+public import Core.Trusted.Proofs.AB.Agree.Step.StepHbBFind
 
 /-!
   Temporal safety of the reading, completed with the wrap and nonce clauses cryptographic

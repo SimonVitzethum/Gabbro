@@ -58,7 +58,7 @@ theorem filterMap_congr_of_mem {α β : Type} {l : List α} {f g : α → Option
   induction l with
   | nil => rfl
   | cons x xs ih =>
-    rw [List.filterMap_cons, List.filterMap_cons, h x (by simp),
+    rw [List.filterMap_cons, List.filterMap_cons, h x List.mem_cons_self,
       ih (fun w hw => h w (List.mem_cons_of_mem x hw))]
 
 theorem all_range_succ' {n : Nat} {f : Nat → Bool} :
@@ -303,7 +303,7 @@ theorem queueOf_snoc_crashlike {evs : List Ev} {e : Ev}
     cases e with
     | crash => rfl
     | resetDev d => rfl
-    | _ => exact absurd hc (by simp)
+    | _ => rcases hc with h | ⟨d, h⟩ <;> cases h
   · have hwlt : w < evs.length := by omega
     rw [get_snoc_lt hwlt]
     cases hev : evs[w]? with

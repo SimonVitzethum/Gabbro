@@ -3,7 +3,7 @@ module
 public import Core.Trusted.Proofs.AB.Inv.Visible
 public import Core.Trusted.Proofs.AB.Inv.VisStepA
 public import Core.Trusted.Proofs.AB.Inv.VisStepBA
-public import Core.Trusted.Proofs.AB.Inv.SegmentFind
+public import Core.Trusted.Proofs.AB.Inv.Queue.SegmentFind
 
 /-
   Every step of A keeps `VisInv` and `CovInv` between its state and the events read so far: a step that touches no

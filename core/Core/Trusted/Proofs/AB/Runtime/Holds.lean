@@ -4,6 +4,7 @@ public import Core.Trusted.Proofs.AB.Runtime.Seen
 public import Core.Trusted.Proofs.AB.Runtime.Fifo
 public import Core.Trusted.Proofs.AB.Runtime.Waits
 public import Core.Trusted.Proofs.AB.Runtime.HoldsBase
+public import Core.Trusted.Proofs.AB.Runtime.Seen.SeenB2
 
 /-
   The runtime of B holds for the reading of a code run that keeps A's guarantees, crashes included: second
