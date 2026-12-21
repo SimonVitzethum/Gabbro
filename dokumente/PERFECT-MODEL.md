@@ -570,6 +570,9 @@ definitions, each with its non-emptiness conjunct and the `_satisfiable` lemma o
 theorem gabbro_compose :                        -- programs connected by checked protocols (B34)
     ComposeNonEmpty
   ∧ ∀ E₁ E₂ w, Accepted E₁ → Accepted E₂ → Dual E₁ E₂ w → Accepted (E₁ ∥[w] E₂)
+    -- composition holds under `faults = false ∧ cpuFaults = false` for every composed program's
+    -- hardware, over A, B and S alike: a fault step may flip the word that selects which message
+    -- is sent, so linked traces need not walk the session protocol on faulting hardware
 
 theorem gabbro_deterministic :                  -- deterministic parallel blocks (B35); same answers and same allocation outcomes
     DeterministicNonEmpty
@@ -683,7 +686,9 @@ The A safety legs, the B legs (`execsBFrom` at every `AdmissibleTCtl` and every 
 the durable contents and the timing-cell state the execution starts with, read by `ReadValue`/`ReadsAt`
 at a first read, by `DurableImage` at a first crash, and by the `uarchAt` fold from `ua0`), and the
 relational, probabilistic (under the same fault gates as the canonical legs: secrecy under
-`faults = false`, the probabilistic guarantees under `cpuFaults = false` only), progress, shares,
+`faults = false`, the probabilistic guarantees under `cpuFaults = false` only; composition holds
+under `faults = false ∧ cpuFaults = false` for every composed program's hardware, over A, B and S
+alike, because a fault step may flip the word that selects which message is sent), progress, shares,
 determinism, composition, effects/flows/answers and fault legs quantify over every such start at the
 text's declared domains and region on both machines; the A→B reading coupling is stated at the canonical
 start and from every free start at its corresponding start image (`execsAFrom … → execsBFrom … s.durable ua`
@@ -1517,7 +1522,9 @@ nothing and projects nothing.
    program and every hardware choice its rows admit, the A safety legs hold from the model's empty start
    and from every catalogue-conformant start at the text's declared domains and durable region alike,
    durable contents, entry registers and timing-cell state free — and the B, relational, probabilistic,
-   progress, shares, determinism, composition, effects/flows/answers and fault legs hold from every such
+   progress, shares, determinism, composition (under `faults = false ∧ cpuFaults = false` for every
+   composed program's hardware, over A, B and S alike: a fault step may flip the word that selects
+   which message is sent), effects/flows/answers and fault legs hold from every such
    free start on their machine as well, at every B start image (`img`/`ua0`), with every in-run crash
    restarting from a free admissible or canonical control chosen per context (the timing-cell state
    itself carries over a crash, a warm restart, on both machines); §2.1 names the remaining restrictions:
