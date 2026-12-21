@@ -315,15 +315,16 @@ def GabbroGoal (M : CodeModel) : Prop :=
     IdealRun.RefinesIdeal (implB (M.code p) (fun x => ∃ w, M.execsBFrom p
       { h with isolated := fun _ => false, wall := w } t0 img ua0 x)
       (M.decl p).outside (durableOfText p)) []) ∧
-  -- Time isolation, clock form, over A and over B: for a domain the text declares `isolated`
-  -- (rows `32d + 1` and `32d + 2` forced above, so its timing cell is its own and flushed),
-  -- the clock readings of its contexts are a function of its own step durations alone.
+  -- Time isolation, clock prefix form, over A and over B: for a domain the text declares
+  -- `isolated` (rows `32d + 1`, `32d + 2` and `14` forced above, so its timing cell is its own
+  -- and flushed), every clock reading of its contexts equals the start's elapsed time of the
+  -- domain plus the sum of the domain's own step/event durations strictly before the read.
   (∀ p h, M.accepts p → M.rowsHold p h → h.faults = false → h.cpuFaults = false →
-    Gabbro.Core.Ref.TimeIsolation (fun d => DeclLine.isolated d ∈ declLines p)
+    Gabbro.Core.Ref.ClockPrefix (fun d => DeclLine.isolated d ∈ declLines p)
       (fun sr => ∃ (ctl : Ctx → Ctl) (ua : Nat → Nat) (es : List (Option CEv)) (u : CSys),
         ReachesBy (M.step p h) ⟨sr.1, ctl, ua, []⟩ es u ∧ sr.2 = emitted CEv.emit es)) ∧
   (∀ p h, M.accepts p → M.rowsHold p h → h.faults = false → h.cpuFaults = false →
-    Gabbro.Core.Axiomatic.TimeIsolation (fun d => DeclLine.isolated d ∈ declLines p)
+    Gabbro.Core.Axiomatic.ClockPrefix (fun d => DeclLine.isolated d ∈ declLines p)
       (M.execsB p h))
 
 end Gabbro.Core.Goal

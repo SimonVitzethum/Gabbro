@@ -394,24 +394,38 @@ theorem domainAtDet_domainAt {x : Execution} (wf : x.WellFormed) (c i : Nat) :
           cases hmem
         · rfl
 
-/-- Two one-event executions: the same domain durations (a single clock read of duration `0`),
-    different clock readings. -/
-def clockBadX : Execution := Execution.ofList [.clockRead 0 5] (fun _ => 0)
+/-- A two-event execution satisfying the B clock prefix leg at domain `0`, with its clock read. -/
+def clockGoodX : Execution := Execution.ofList [.tick 0 5 false, .clockRead 0 5] (fun _ => 0)
 
-def clockBadY : Execution := Execution.ofList [.clockRead 0 7] (fun _ => 0)
+/-- A one-event execution breaking the B clock prefix leg at domain `0`: the read `7` with prefix sum `0`. -/
+def clockBadX : Execution := Execution.ofList [.clockRead 0 7] (fun _ => 0)
 
-/-- The B clock leg is refutable where no partition row is assumed: the two executions have the
-    same domain-`0` durations but different clock readings there. -/
-theorem clockBad_refutable :
-    ∃ x y : Execution, ¬ Gabbro.Core.Axiomatic.TimeIsolation (fun _ => True)
-      (fun z => z = x ∨ z = y) := by
-  refine ⟨clockBadX, clockBadY, ?_⟩
-  intro h
-  have hle := h clockBadX clockBadY (Or.inl rfl) (Or.inr rfl) 0 True.intro rfl
-  have hX : clockBadX.clockReads 0 = [5] := rfl
-  have hY : clockBadY.clockReads 0 = [7] := rfl
-  rw [hX, hY] at hle
-  simp only [List.cons.injEq, List.nil_append, and_true] at hle
-  exact absurd hle (by decide)
+/-- Satisfiable: an execution satisfying the B clock prefix leg at domain `0`, with a clock read. -/
+theorem clockPrefix_satisfiable :
+    ∃ x : Execution, (∀ i c v, x.event i = some (.clockRead c v) → x.domainAtDet c i = 0 →
+        v = (((List.range i).filterMap fun j => (x.event j).bind fun e =>
+          if x.domainAtDet e.ctx j = x.domainAtDet c i then some (Ev.duration e) else none)).sum) ∧
+      ∃ i c v, x.event i = some (.clockRead c v) := by
+  refine ⟨clockGoodX, ?_, 1, 0, 5, rfl⟩
+  intro i c v hev _
+  have hlt : i < 2 := (List.getElem?_eq_some_iff.mp hev).1
+  interval_cases i
+  · have hev0 : clockGoodX.event 0 = some (.tick 0 5 false) := rfl
+    rw [hev0] at hev
+    cases hev
+  · have hev1 : clockGoodX.event 1 = some (.clockRead 0 5) := rfl
+    rw [hev1] at hev
+    simp only [Option.some.injEq, Ev.clockRead.injEq] at hev
+    obtain ⟨rfl, rfl⟩ := hev
+    rfl
+
+/-- Refutable: an execution breaking the B clock prefix leg at domain `0`. -/
+theorem clockPrefix_refutable :
+    ∃ x : Execution, ∃ i c v, x.event i = some (.clockRead c v) ∧ x.domainAtDet c i = 0 ∧
+      v ≠ (((List.range i).filterMap fun j => (x.event j).bind fun e =>
+        if x.domainAtDet e.ctx j = x.domainAtDet c i then some (Ev.duration e) else none)).sum := by
+  refine ⟨clockBadX, 0, 0, 7, rfl, rfl, ?_⟩
+  simp only [List.range_zero, List.filterMap_nil, List.sum_nil]
+  omega
 
 end Gabbro.Core.Axiomatic
