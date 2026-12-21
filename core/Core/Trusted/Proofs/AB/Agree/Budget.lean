@@ -273,19 +273,31 @@ theorem agree_budgetsMet {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : R
   by_cases hT0 : is.filter p = []
   · rw [hT0]
     exact Nat.zero_le _
-  have hPT : ∀ i ∈ is.filter p, run[i]? ≠ some .crash := by
-    intro i hi hc
+  have hPT : ∀ i ∈ is.filter p, run[i]? ≠ some .crash ∧ run[i]? ≠ some .crashWarm := by
+    intro i hi
     have hp := (List.mem_filter.mp hi).2
-    have hcr : (readX dom dR run).event i = some .crash := crash_reading.mp hc
-    have : p i = false := by
-      show (((readX dom dR run).event i).bind Ev.tickOf).isSome = false
-      rw [hcr]
-      rfl
-    rw [this] at hp
-    cases hp
-  obtain ⟨j, t, _, htT, hjt, hbound, hP⟩ := stretch_of (fun m => run[m]? ≠ some .crash) (is.filter p) hT0 hPT
-    (fun a ha b' hb' m h1 h2 hc => hnc a b' m (List.mem_filter.mp ha).1 (List.mem_filter.mp hb').1 h1 h2
-      (crash_reading.mp hc))
+    constructor
+    · intro hc
+      have hcr : (readX dom dR run).event i = some .crash := crash_reading.mp hc
+      have hfalse : p i = false := by
+        show (((readX dom dR run).event i).bind Ev.tickOf).isSome = false
+        rw [hcr]
+        rfl
+      rw [hfalse] at hp
+      cases hp
+    · intro hc
+      have hcr : (readX dom dR run).event i = some .crashWarm := crashWarm_reading.mp hc
+      have hfalse : p i = false := by
+        show (((readX dom dR run).event i).bind Ev.tickOf).isSome = false
+        rw [hcr]
+        rfl
+      rw [hfalse] at hp
+      cases hp
+  obtain ⟨j, t, _, htT, hjt, hbound, hP⟩ :=
+    stretch_of (fun m => run[m]? ≠ some .crash ∧ run[m]? ≠ some .crashWarm) (is.filter p) hT0 hPT
+      (fun a ha b' hb' m h1 h2 => ⟨fun hc => (hnc a b' m (List.mem_filter.mp ha).1
+        (List.mem_filter.mp hb').1 h1 h2).1 (crash_reading.mp hc), fun hc => (hnc a b' m
+        (List.mem_filter.mp ha).1 (List.mem_filter.mp hb').1 h1 h2).2 (crashWarm_reading.mp hc)⟩)
   have htl : t < run.length := by
     obtain ⟨e, he, _⟩ := hdom t (List.mem_filter.mp htT).1
     exact (reading_at (he : (readRun (State.empty dom dR) [] run)[t]? = _)).1
