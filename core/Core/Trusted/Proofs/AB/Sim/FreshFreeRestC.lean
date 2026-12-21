@@ -53,7 +53,7 @@ theorem freshFree_append_crashWarm {dom : Ctx → Domain} {dur : Option (Nat × 
     simp only [Nat.sub_self, List.getElem?_singleton, if_true]
   rw [freshIn_append herase, pending_append]
   constructor
-  · simp only [Step.apply, ih1, readStep, Execution.Updates, Execution.WritesAt, Execution.Zeroes,
+  · simp only [ih1, readStep, Execution.Updates, Execution.WritesAt, Execution.Zeroes,
       Execution.FreshAt, Execution.ResetsAt, Execution.Faults, hevlen, reduceCtorEq,
       and_true, true_and, or_false]
     constructor
@@ -62,7 +62,7 @@ theorem freshFree_append_crashWarm {dom : Ctx → Domain} {dur : Option (Nat × 
     · rintro (⟨-, -, hcw, -, -, -⟩ | ⟨c', base', size', gen', owner', label', kind', purpose', d', ly', shp', content', heq, -, -, -⟩)
       · exact (hcw rfl).elim
       · simp only [readStep, Option.some.injEq, reduceCtorEq] at heq
-  · simp only [Step.apply, PendingAt, readStep, hevlen, reduceCtorEq, hpt]
+  · simp only [PendingAt, readStep, hevlen, reduceCtorEq, hpt]
     constructor
     · intro h
       obtain ⟨w', hw', hdev, hclearx⟩ := ih2.mp h
