@@ -3,6 +3,7 @@ module
 public import Core.Trusted.Axiomatic.Behaviour
 public import Core.Trusted.Proofs.Ideal.IdealSound
 import Mathlib.Tactic.IntervalCases
+import Mathlib.Data.List.Sort
 
 /- Satisfiability of the determinism premise bundle of `CodeModel.NonVacuous` at the
    measure of `Goal.OccurrenceSatisfiable`: two executions of an allocation and a send
@@ -30,15 +31,21 @@ def detSend : Ev := .send 0 ⟨0, 0, 0⟩ 0 false none
 /-- The swapping renaming of the two allocation instances. -/
 def detSwap : Nat → Nat := Equiv.swap (Nat.pair 0 0) (Nat.pair 100 0)
 
-theorem detAllocA_renamed : detAllocA.renamed detSwap = detAllocB := rfl
+theorem detAllocA_renamed : detAllocA.renamed detSwap = detAllocB := by
+  simp only [detAllocA, detAllocB, Ev.renamed, instBase, instGen, detSwap,
+    Equiv.swap_apply_left, Nat.unpair_pair]
 
-theorem detAllocB_renamed : detAllocB.renamed detSwap = detAllocA := rfl
+theorem detAllocB_renamed : detAllocB.renamed detSwap = detAllocA := by
+  simp only [detAllocA, detAllocB, Ev.renamed, instBase, instGen, detSwap,
+    Equiv.swap_apply_right, Nat.unpair_pair]
 
 theorem detSend_renamed (θ : Nat → Nat) : detSend.renamed θ = detSend := rfl
 
-theorem detAllocA_renamed_id : detAllocA.renamed id = detAllocA := rfl
+theorem detAllocA_renamed_id : detAllocA.renamed id = detAllocA := by
+  simp only [detAllocA, Ev.renamed, instBase, instGen, id_eq, Nat.unpair_pair]
 
-theorem detAllocB_renamed_id : detAllocB.renamed id = detAllocB := rfl
+theorem detAllocB_renamed_id : detAllocB.renamed id = detAllocB := by
+  simp only [detAllocB, Ev.renamed, instBase, instGen, id_eq, Nat.unpair_pair]
 
 /-- The two-event executions: course, inputs and input views of `[e0, e1]` with `e0` an
     allocation of context `0` and `e1` a send of context `0`. -/
@@ -99,7 +106,7 @@ theorem twoEvent_pre {e0 e1 : Ev}
           refine ⟨?_, ?_, Or.inl rfl⟩
           · rcases hctx with h | h
             · rw [h0ctx] at h; exact h.symm
-            · cases h.2
+            · cases h.1
           · rw [hstart 0] at hs; exact hs.symm
         · rintro ⟨rfl, rfl, -⟩
           exact ⟨e0, he0, Or.inl h0ctx, ho0, ht0, hstart 0⟩
@@ -111,7 +118,7 @@ theorem twoEvent_pre {e0 e1 : Ev}
           refine ⟨?_, ?_, Or.inr rfl⟩
           · rcases hctx with h | h
             · rw [h1ctx] at h; exact h.symm
-            · cases h.2
+            · cases h.1
           · rw [hstart 1] at hs; exact hs.symm
         · rintro ⟨rfl, rfl, -⟩
           exact ⟨e1, he1, Or.inl h1ctx, ho1, ht1, hstart 1⟩
@@ -158,11 +165,19 @@ theorem twoEvent_pre {e0 e1 : Ev}
           obtain ⟨c, m, ch, r, a, he1eq⟩ := hsend
           rcases h with ⟨c', m', he⟩ | ⟨c', v, he⟩ |
             ⟨c', b, s, g, o, l, k, p, d, ly, shp, he⟩ |
-            ⟨c', s, l, k, p, d, ly, ex, o', shp, he⟩ | ⟨e, he, ho, -⟩ | ⟨e, j, he, hread, -⟩ <;>
-            rw [he1, he1eq] at he <;> first
-              | cases he
-              | cases ho
-              | (rw [he1eq] at hread; cases hread)
+            ⟨c', s, l, k, p, d, ly, ex, o', shp, he⟩ | ⟨e, he, ho, -⟩ | ⟨e, j, he, hread, -⟩
+          · rw [he1, he1eq] at he; cases he
+          · rw [he1, he1eq] at he; cases he
+          · rw [he1, he1eq] at he; cases he
+          · rw [he1, he1eq] at he; cases he
+          · rw [he1, he1eq] at he
+            have hrfl : e = .send c m ch r a := Option.some.inj he.symm
+            subst hrfl
+            cases ho
+          · rw [he1, he1eq] at he
+            have hrfl : e = .send c m ch r a := Option.some.inj he.symm
+            subst hrfl
+            simp only [Ev.ReadsFrom] at hread
         · intro h; omega
     · constructor
       · intro h
@@ -249,7 +264,7 @@ theorem notComplete_two {e0 e1 : Ev} (h0ctx : e0.ctx = 0) (ho0 : e0.ofHw = false
       · rw [hev1] at h; exact hne1 shp (Option.some.inj h)
       · rw [hev1] at h; exact hnp1 c0 hs shp' (Option.some.inj h)
   · rw [henv i (by omega)] at h
-    rcases h with h | ⟨c0, hs, shp', h⟩ <;> rw [henv i (by omega)] at h <;> cases h
+    rcases h with h | ⟨c0, hs, shp', h⟩ <;> cases h
 
 /-- Satisfiable: the determinism bundle with runs — two executions differing only by the
     allocator renaming `detSwap`, an allocation and a send occurring in them, a non-empty
@@ -283,7 +298,7 @@ theorem determinismWitness_erfuellbar : ∃ (x y : Execution) (θ : Nat → Nat)
         List.pairwise_cons.mpr ⟨fun a ha => absurd ha List.not_mem_nil,
           List.Pairwise.nil⟩⟩, ?_, rfl⟩
     intro i
-    simp only [List.mem_cons, List.mem_singleton]
+    simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false]
     exact ⟨fun h => (hincX 0 0 i).mpr ⟨rfl, rfl, h⟩,
       fun h => ((hincX 0 0 i).mp h).2.2⟩
   have hcourseY : detY.CourseIn (fun _ => false) 0 0 [detAllocB, detSend] := by
@@ -292,7 +307,7 @@ theorem determinismWitness_erfuellbar : ∃ (x y : Execution) (θ : Nat → Nat)
         List.pairwise_cons.mpr ⟨fun a ha => absurd ha List.not_mem_nil,
           List.Pairwise.nil⟩⟩, ?_, rfl⟩
     intro i
-    simp only [List.mem_cons, List.mem_singleton]
+    simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false]
     exact ⟨fun h => (hincY 0 0 i).mpr ⟨rfl, rfl, h⟩,
       fun h => ((hincY 0 0 i).mp h).2.2⟩
   have hcourseEmpty : ∀ (z : Execution),
