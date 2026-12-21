@@ -133,6 +133,37 @@ theorem drainedAt_snoc {evs : List Ev} {e : Ev} {u : Nat} (hu : u < evs.length) 
   | some x =>
     cases x with
     | drainDev l' =>
+      have hce : ∀ (h' : Handle) (e' : Event) (k : Nat), k < evs.length →
+          consumesEntryAt (evs ++ [e]) h' e' k = consumesEntryAt evs h' e' k := by
+        intro h' e' k hk
+        unfold consumesEntryAt
+        rw [get_snoc_lt hk]
+      have hany : ∀ (x : Nat) (h' : Handle) (e' : Event),
+          ((List.range u).any fun k => decide (x < k) && consumesEntryAt (evs ++ [e]) h' e' k) =
+            ((List.range u).any fun k => decide (x < k) && consumesEntryAt evs h' e' k) := by
+        intro x h' e'
+        apply Bool.eq_iff_iff.mpr
+        constructor
+        · intro htrue
+          obtain ⟨k, hk, hkt⟩ := List.any_eq_true.mp htrue
+          rw [List.mem_range] at hk
+          apply List.any_eq_true.mpr
+          refine ⟨k, List.mem_range.mpr hk, ?_⟩
+          have hk2 := hkt
+          rw [Bool.and_eq_true] at hk2
+          rw [hce h' e' k (hk.trans hu)] at hk2
+          rw [Bool.and_eq_true]
+          exact ⟨hk2.1, hk2.2⟩
+        · intro htrue
+          obtain ⟨k, hk, hkt⟩ := List.any_eq_true.mp htrue
+          rw [List.mem_range] at hk
+          apply List.any_eq_true.mpr
+          refine ⟨k, List.mem_range.mpr hk, ?_⟩
+          have hk2 := hkt
+          rw [Bool.and_eq_true] at hk2
+          rw [← hce h' e' k (hk.trans hu)] at hk2
+          rw [Bool.and_eq_true]
+          exact ⟨hk2.1, hk2.2⟩
       dsimp only
       congr 1
       apply Bool.eq_iff_iff.mpr
@@ -155,11 +186,29 @@ theorem drainedAt_snoc {evs : List Ev} {e : Ev} {u : Nat} (hu : u < evs.length) 
               intro x hx
               have h2 := h1 x hx
               rw [get_snoc_lt (hx.trans hu)] at h2
-              exact h2
+              by_cases hnone : evs[x]? = none
+              · rw [hnone] at h2 ⊢
+              · obtain ⟨y, hy⟩ : ∃ y, evs[x]? = some y := by
+                  cases hxy : evs[x]? with
+                  | none => exact absurd hxy hnone
+                  | some y => exact ⟨y, rfl⟩
+                by_cases hdev : ∃ h2' e2', y = .devWrite h2' e2'
+                · obtain ⟨h2', e2', rfl⟩ := hdev
+                  rw [hy] at h2 ⊢
+                  dsimp only at h2 ⊢
+                  rw [hany x h2' e2'] at h2
+                  exact h2
+                · rw [hy] at h2 ⊢
+                  cases y with
+                  | devWrite h2' e2' =>
+                    dsimp only at h2 ⊢
+                    rw [hany x h2' e2'] at h2
+                    exact h2
+                  | _ => exact h2
             · simp only [List.all_eq_true, List.mem_range] at h2 ⊢
               intro k hk
               have h3 := h2 k hk
-              unfold consumesAt at h3 ⊢
+              unfold consumesEntryAt at h3 ⊢
               rw [get_snoc_lt (hk.trans hu)] at h3
               exact h3
           | _ => exact h
@@ -179,10 +228,29 @@ theorem drainedAt_snoc {evs : List Ev} {e : Ev} {u : Nat} (hu : u < evs.length) 
             · simp only [List.all_eq_true, List.mem_range] at h1 ⊢
               intro x hx
               rw [get_snoc_lt (hx.trans hu)]
-              exact h1 x hx
+              have h2 := h1 x hx
+              by_cases hnone : evs[x]? = none
+              · rw [hnone] at h2 ⊢
+              · obtain ⟨y, hy⟩ : ∃ y, evs[x]? = some y := by
+                  cases hxy : evs[x]? with
+                  | none => exact absurd hxy hnone
+                  | some y => exact ⟨y, rfl⟩
+                by_cases hdev : ∃ h2' e2', y = .devWrite h2' e2'
+                · obtain ⟨h2', e2', rfl⟩ := hdev
+                  rw [hy] at h2 ⊢
+                  dsimp only at h2 ⊢
+                  rw [hany x h2' e2']
+                  exact h2
+                · rw [hy] at h2 ⊢
+                  cases y with
+                  | devWrite h2' e2' =>
+                    dsimp only at h2 ⊢
+                    rw [hany x h2' e2']
+                    exact h2
+                  | _ => exact h2
             · simp only [List.all_eq_true, List.mem_range] at h2 ⊢
               intro k hk
-              unfold consumesAt at h2 ⊢
+              unfold consumesEntryAt at h2 ⊢
               rw [get_snoc_lt (hk.trans hu)]
               exact h2 k hk
           | _ => exact h
@@ -208,7 +276,7 @@ theorem drainedAt_snoc {evs : List Ev} {e : Ev} {u : Nat} (hu : u < evs.length) 
             simp only [List.all_eq_true, List.mem_range] at h3 ⊢
             intro k hk
             have h4 := h3 k hk
-            unfold consumesAt at h4 ⊢
+            unfold consumesEntryAt at h4 ⊢
             rw [get_snoc_lt (hk.trans hu)] at h4
             exact h4
           | _ => exact h
@@ -227,7 +295,7 @@ theorem drainedAt_snoc {evs : List Ev} {e : Ev} {u : Nat} (hu : u < evs.length) 
             refine ⟨⟨h1, h2⟩, ?_⟩
             simp only [List.all_eq_true, List.mem_range] at h3 ⊢
             intro k hk
-            unfold consumesAt at h3 ⊢
+            unfold consumesEntryAt at h3 ⊢
             rw [get_snoc_lt (hk.trans hu)]
             exact h3 k hk
           | _ => exact h

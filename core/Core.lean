@@ -117,6 +117,8 @@ public import Core.Trusted.Proofs.AB.Inv.LastCreation
 public import Core.Trusted.Proofs.AB.Inv.Last
 public import Core.Trusted.Proofs.AB.Inv.Snoc
 public import Core.Trusted.Proofs.AB.Inv.Visible
+public import Core.Trusted.Proofs.AB.Inv.QueueOf
+public import Core.Trusted.Proofs.AB.Inv.SegmentFind
 public import Core.Trusted.Proofs.AB.Inv.VisStep
 public import Core.Trusted.Proofs.AB.Inv.VisStepA
 public import Core.Trusted.Proofs.AB.Inv.VisStepB

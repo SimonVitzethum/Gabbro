@@ -69,7 +69,8 @@ def drainedAt (evs : List Ev) (l : Nat) (u : Nat) : Bool :=
   | some (.drainDev l') => decide (l' = l) && (List.range u).any fun w => match evs[w]? with
       | some (.devWrite h' e) => e.kind.writes && decide (e.loc = l) &&
           ((List.range u).all fun w' => match evs[w']? with
-            | some (.devWrite _ e') => !(decide (w < w') && e'.kind.writes && decide (e'.loc = l))
+            | some (.devWrite h2 e2) => !(decide (w < w') && e2.kind.writes && decide (e2.loc = l) &&
+                !((List.range u).any fun k => decide (w' < k) && consumesEntryAt evs h2 e2 k))
             | _ => true) &&
           ((List.range u).all fun k => !(decide (w < k) && consumesEntryAt evs h' e k))
       | _ => false
