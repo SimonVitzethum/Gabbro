@@ -1,6 +1,7 @@
 module
 
 public import Core.Trusted.Proofs.AB.Agree.Memory
+import Mathlib.Data.List.Nodup
 
 /- The memory-limit component of the agreement, split out of `AB/Agree/Memory` for size: the reading
    of a run of A keeps every memory limit A keeps (allocations and unzeroed creations alike). -/
@@ -97,8 +98,8 @@ theorem agree_memoryWithin {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run :
       obtain ⟨_, bx, _, _, _, _, _, _, _, _, hex, _, _, _, hstx, cellx, hcx, hlx, _⟩ := F x hx
       obtain ⟨cy, by', sy, gy, lby, ky, py, dy, lyy, _, hey, hyi, _, _, _, _, _, _, _, _, _⟩ := F y hy
       rw [(hbase _ _ _ _ _ _ _ _ _ _ _ hex).1, (hbase _ _ _ _ _ _ _ _ _ _ _ hey).1] at heq
-      obtain ⟨kd, ex, shp3, hry, _, _⟩ : ∃ kd ex shp3, (run[y]? = some (.alloc cy by' sy lby ky py dy lyy ex shp3) ∨
-          ∃ cv, run[y]? = some (.allocFresh cy by' sy lby ky py dy lyy ex shp3 cv)) ∧
+      obtain ⟨kd, ex, shp3, hry, _, _⟩ : ∃ kd ex shp3, (run[y]? = some (.alloc cy by' sy lby kd py dy lyy ex shp3) ∨
+          ∃ cv, run[y]? = some (.allocFresh cy by' sy lby kd py dy lyy ex shp3 cv)) ∧
           gy = (((State.empty dom dR).after (run.take y)).cells by').elim 0 (fun cell => cell.gen + 1) ∧
           d = ((State.empty dom dR).after (run.take y)).dom cy := by
         rcases hey with hey | ⟨cv, hey⟩
