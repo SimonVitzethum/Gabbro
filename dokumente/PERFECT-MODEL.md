@@ -396,7 +396,16 @@ kinds, and only the first two kinds are premises of the promise at all:
   without the row a `physObs` step observes any word at observer level zero) and `noRestore` (kind 27:
   no snapshot restore, rollback, fork or duplicate of the running state; without the row a `restore`
   step rewinds the whole state, key and nonce bookkeeping included, and the hygiene legs see the
-second use of a rewound key). Three attacker classes have no step on any machine and stay outside
+second use of a rewound key). Four further rows name the remaining field assumptions:
+`monotonicClock` (kind 28: the wall clock starts at zero and never runs backwards; without the row a
+`clockJump` step moves it, backwards included), `stableHw` (kind 29: frequency and every row field
+stay as they are over the whole run; without the row a mid-run field change admits faults, glitches
+and patched transient runs), `noPartialReset` (kind 30: no device is partially reset and no warm
+restart leaves device caches alive; without the row a `resetDev` step clears one device's cells,
+handles, queued writes and cached translations and restarts it, and a `crashWarm` restart keeps the
+device state a crash would have dropped) and `zeroesFresh` (kind 31: a fresh allocation's words are
+zeroed; without the row an `allocFresh` creation leaves the free contents in its words, read at top
+label while unwritten). Three attacker classes have no step on any machine and stay outside
 these rows' promise (open work of the model, to be closed as attacker steps in a later delivery):
 host remapping, merging or aliasing of pages (kind 25's
   step is a copy out, not an alias), reading a register or setting S flags without setting a register
@@ -1119,9 +1128,9 @@ ratchet:
    fixed before more is built on it.
 9. Trusted size: tier 1 is exactly the modules under `core/Core/Trusted/` outside `Proofs/`, minus tier 3
    (the module list `trustedBaseModules` in `Core/Waechter/Package.lean`); the guard
-   counts the lines of those files in the build log and fails above `trustedBaseLimit` (13 330; today
-   13 330 weighted lines); tier 3
-   (`trustedHardwareModules`) is counted separately against `trustedHardwareLimit` (6 308; today 6 308). The
+   counts the lines of those files in the build log and fails above `trustedBaseLimit` (14 051; today
+   14 051 weighted lines); tier 3
+   (`trustedHardwareModules`) is counted separately against `trustedHardwareLimit` (6 437; today 6 437). The
    limits only fall; a limit rises only to the measured value when a verified finding requires trusted text
    that comment-only cuts cannot fit. For the
    closure audit theorems are leaves (`Core/Waechter/Dependencies.lean`), but their lines in a listed file
@@ -1183,8 +1192,8 @@ Trusted, in two tiers that a guard counts (§6.9); the meaning of the forms is n
 
 | Tier | What one trusts it for | Text | Size |
 |---|---|---|---|
-| 1 | every guarantee: safety, information flow, erasure, time isolation, leaks, confinement, bounds, budgets, and what a core text means | the Lean kernel; the two base machines A and B, the shared event type `Event` and the instruction set `Instr`, `Goal` (§7.1), the declaration reader `Decl` and the compositional elaboration of the forms (§8.7) — tier 1 = the modules under `core/Core/Trusted/` outside `Proofs/`, exactly the import closure of the goal minus tier 3 (the module lists `trustedBaseModules` and `trustedHardwareModules` in `core/Core/Waechter/Package.lean`); modules a later step brings into the goal wait in `core/Core/Staged/` and are trusted only once moved (the guard refuses a module under `core/Core/Trusted/` outside `Proofs/` that stands in neither or both lists, a counted module the goal does not import, and a tier-1 import of a staged module) | at most 12 000 lines without proofs (guard `trustedBaseLimit`, falling to it; today 13 330, with no proof in tier 1), the elaboration a named part of it |
-| 3 | that the hardware behaves as described | the HARDWARE rows (§2.4; the OS row with them is a premise of progress only, other environment rows of nothing): `Platform/Hardware`, the device rows and machine S of x86-64 (`Platform/S`); no CPU is verified, so these stay assumptions, sourced from vendor documentation and measured on silicon | counted separately (guard `trustedHardwareLimit`, today 6 308) |
+| 1 | every guarantee: safety, information flow, erasure, time isolation, leaks, confinement, bounds, budgets, and what a core text means | the Lean kernel; the two base machines A and B, the shared event type `Event` and the instruction set `Instr`, `Goal` (§7.1), the declaration reader `Decl` and the compositional elaboration of the forms (§8.7) — tier 1 = the modules under `core/Core/Trusted/` outside `Proofs/`, exactly the import closure of the goal minus tier 3 (the module lists `trustedBaseModules` and `trustedHardwareModules` in `core/Core/Waechter/Package.lean`); modules a later step brings into the goal wait in `core/Core/Staged/` and are trusted only once moved (the guard refuses a module under `core/Core/Trusted/` outside `Proofs/` that stands in neither or both lists, a counted module the goal does not import, and a tier-1 import of a staged module) | at most 12 000 lines without proofs (guard `trustedBaseLimit`, falling to it; today 14 051, with no proof in tier 1), the elaboration a named part of it |
+| 3 | that the hardware behaves as described | the HARDWARE rows (§2.4; the OS row with them is a premise of progress only, other environment rows of nothing): `Platform/Hardware`, the device rows and machine S of x86-64 (`Platform/S`); no CPU is verified, so these stay assumptions, sourced from vendor documentation and measured on silicon | counted separately (guard `trustedHardwareLimit`, today 6 437) |
 
 Not trusted in any tier: the parser of the full syntax into the forms, the checker, the decision procedures, the instruction
 machine, the compiler and every proof, since each is proved against the texts above. Until B6/C9 the bytes. The promise of §1 covers every effect the pinned semantics records (internal state

@@ -70,7 +70,8 @@ def OutsideCleared (x : Execution) (hw : Hw) (outside : Ctx → Bool) (clearance
     ∀ e shp, e < i → (x.event e = some (.endCtx d shp) ∨ ∃ c₀ hs shp, x.event e = some (.preempt c₀ d hs shp)) →
       ∃ k, e ≤ k ∧ k < i ∧ (x.event k = some .crash ∨ x.event k = some .crashWarm)) ∧
   (∀ i c d h shp, x.event i = some (.share c d h shp) → outside c = false → outside d = false →
-    (d = 0 ∨ ∃ s c₀ dm, x.event s = some (.spawn c₀ d dm) ∧ s < i ∧ ∀ k, s < k → k < i → x.event k ≠ some .crash ∧ x.event k ≠ some .crashWarm) ∧
+    (d = 0 ∨ ∃ s c₀ dm, x.event s = some (.spawn c₀ d dm) ∧ s < i ∧
+      ∀ k, s < k → k < i → x.event k ≠ some .crash ∧ x.event k ≠ some .crashWarm) ∧
     ∀ e shp, e < i → (x.event e = some (.endCtx d shp) ∨ ∃ c₀ hs shp, x.event e = some (.preempt c₀ d hs shp)) →
       ∃ k, e ≤ k ∧ k < i ∧ (x.event k = some .crash ∨ x.event k = some .crashWarm)) ∧
   ∀ i c c' d, x.event i = some (.spawn c c' d) → outside c' = false
@@ -136,7 +137,8 @@ def Typed (x : Execution) : Prop :=
   (∀ i h e, x.event i = some (.devWrite h e) →
     ∃ n c size owner label kind purpose dur ly shp,
       (x.event n = some (.alloc c h.base size h.gen owner label kind purpose dur ly shp) ∨
-        ∃ content, x.event n = some (.allocFresh c h.base size h.gen owner label kind purpose dur ly shp content)) ∧ n < i ∧ h.base ≤ e.loc ∧
+        ∃ content, x.event n = some (.allocFresh c h.base size h.gen owner label kind purpose dur ly shp content)) ∧
+          n < i ∧ h.base ≤ e.loc ∧
         ly (e.loc - h.base) = some (e.ty, e.width) ∧ 0 < e.width ∧ e.loc - h.base + e.width ≤ size ∧
         (e.kind.writes = true → kind ≠ .code)) ∧
   ∀ i c base size gen owner label kind purpose dur ly shp,
