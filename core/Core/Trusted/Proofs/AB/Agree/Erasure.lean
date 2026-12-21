@@ -3,7 +3,8 @@ module
 public import Core.Trusted.Proofs.AB.Agree.Crypto
 public import Core.Trusted.Proofs.Ref.RaceSteps
 public import Core.Trusted.Proofs.AB.ErasureLabels
-public import Core.Trusted.Proofs.AB.ErasureFree
+public import Core.Trusted.Proofs.AB.ErasureFree.Labels
+public import Core.Trusted.Proofs.AB.ErasureFree.Cells
 
 /-
   A and B agree on erasure. A write of secret data by a context of a domain is recorded by A until a step
