@@ -1,6 +1,7 @@
 module
 
 public import Core.Trusted.Code
+public import Core.Trusted.Runs.CodeTransient
 
 @[expose] public section
 
@@ -151,7 +152,7 @@ theorem CStep.undRegRead_erfuellbar (code : Code) (decl : Decl) :
       hw.noUndeclaredAccess = false ∧ u.ref.started c = true ∧ v < 2 ^ 64 ∧ v = (u.ctl c).reg r ∧
         CStep code decl hw u (some (.undRegRead c r v)) u := by
   refine ⟨{ hwZero with noUndeclaredAccess := false }, codeInit code (fun _ => 0), 0, 0,
-    (codeInit code (fun _ => 0)).ctl 0 |>.reg 0, rfl, rfl, Nat.two_pow_pos 64, rfl, ?_⟩
+    ((codeInit code (fun _ => 0)).ctl 0).reg 0, rfl, rfl, Nat.two_pow_pos 64, rfl, ?_⟩
   exact CStep.undRegRead rfl rfl (Nat.two_pow_pos 64) rfl
 
 /-- The physical control-flow trace step is inhabited: hardware without row 26, a started
@@ -161,7 +162,7 @@ theorem CStep.physObsCF_erfuellbar (code : Code) (decl : Decl) :
       hw.noPhysicalObservation = false ∧ u.ref.started c = true ∧ pc = (u.ctl c).pc ∧
         nxt < 2 ^ 64 ∧ CStep code decl hw u (some (.physObsCF c pc nxt)) u := by
   refine ⟨{ hwZero with noPhysicalObservation := false }, codeInit code (fun _ => 0), 0,
-    (codeInit code (fun _ => 0)).ctl 0 |>.pc, 0, rfl, rfl, rfl, Nat.two_pow_pos 64, ?_⟩
+    ((codeInit code (fun _ => 0)).ctl 0).pc, 0, rfl, rfl, rfl, Nat.two_pow_pos 64, ?_⟩
   exact CStep.physObsCF rfl rfl rfl (Nat.two_pow_pos 64)
 
 /-- The host aliasing step's outside gate is inhabited: hardware without row 25, two distinct
