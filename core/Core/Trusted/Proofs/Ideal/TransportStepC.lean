@@ -79,11 +79,12 @@ theorem apply_canon_b2b_generic_a {s s' : State} (h : coreEquivState s s') {t : 
       | (dsimp only [quarterB] at hq; exact ((by decide : ¬(true = false)) hq).elim)
       | (apply apply_access_coreEquiv hcore <;> rfl)
       | (cases hnorm;
-          refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, apply_devPending_self hdevPending _, apply_devCache_self hcells hheld hdevCache hcapCtxs _, ?_⟩ <;>
+          refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, apply_devPending_self hdevPending _, apply_devCache_self hcells hheld hdevCache hcapCtxs _, ?_, apply_capCtxs_self hcapCtxs _⟩ <;>
             dsimp only [hshapeLab, ← hcells, Step.apply, Step.untimed, Step.ofUntimed, State.charge, List.map_append, List.map_cons, List.map_nil] <;>
             first
               | rfl
               | (exact True.intro)
+              | exact ⟨True.intro, True.intro⟩
               | exact List.Perm.refl _
               | assumption
               | exact List.Perm.cons _ (List.Perm.cons _ hcapCtxs)
@@ -91,6 +92,7 @@ theorem apply_canon_b2b_generic_a {s s' : State} (h : coreEquivState s s') {t : 
                       | (apply List.Perm.append <;> first
                 | rfl
                 | (exact True.intro)
+                | exact ⟨True.intro, True.intro⟩
                 | exact List.Perm.refl _
                 | assumption
                 | (apply List.Perm.map <;> first | assumption | exact List.Perm.of_eq (congrFun hheld _)))
@@ -112,11 +114,13 @@ theorem apply_canon_b2b_generic_a {s s' : State} (h : coreEquivState s s') {t : 
               | ((try simp only [hkeeps]); (try split) <;> (try split) <;> (try dsimp only [↓reduceIte]) <;> first
                   | rfl
                   | (exact True.intro)
+                  | exact ⟨True.intro, True.intro⟩
                   | exact List.Perm.refl _
                   | assumption
                   | (apply List.Perm.append <;> first
                       | rfl
                       | (exact True.intro)
+                      | exact ⟨True.intro, True.intro⟩
                       | exact List.Perm.refl _
                       | assumption
                       | (simp only [← hword, ← hcells]; exact List.Perm.refl _))
@@ -154,11 +158,12 @@ theorem apply_canon_b2b_generic_b {s s' : State} (h : coreEquivState s s') {t : 
       | (dsimp only [quarterB] at hq; exact ((by decide : ¬(true = false)) hq).elim)
       | (apply apply_access_coreEquiv hcore <;> rfl)
       | (cases hnorm;
-          refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, apply_devPending_self hdevPending _, apply_devCache_self hcells hheld hdevCache hcapCtxs _, ?_⟩ <;>
+          refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, apply_devPending_self hdevPending _, apply_devCache_self hcells hheld hdevCache hcapCtxs _, ?_, apply_capCtxs_self hcapCtxs _⟩ <;>
             dsimp only [hshapeLab, ← hcells, Step.apply, Step.untimed, Step.ofUntimed, State.charge, List.map_append, List.map_cons, List.map_nil] <;>
             first
               | rfl
               | (exact True.intro)
+              | exact ⟨True.intro, True.intro⟩
               | exact List.Perm.refl _
               | assumption
               | exact List.Perm.cons _ (List.Perm.cons _ hcapCtxs)
@@ -166,6 +171,7 @@ theorem apply_canon_b2b_generic_b {s s' : State} (h : coreEquivState s s') {t : 
                       | (apply List.Perm.append <;> first
                 | rfl
                 | (exact True.intro)
+                | exact ⟨True.intro, True.intro⟩
                 | exact List.Perm.refl _
                 | assumption
                 | (apply List.Perm.map <;> first | assumption | exact List.Perm.of_eq (congrFun hheld _)))
@@ -187,11 +193,13 @@ theorem apply_canon_b2b_generic_b {s s' : State} (h : coreEquivState s s') {t : 
               | ((try simp only [hkeeps]); (try split) <;> (try split) <;> (try dsimp only [↓reduceIte]) <;> first
                   | rfl
                   | (exact True.intro)
+                  | exact ⟨True.intro, True.intro⟩
                   | exact List.Perm.refl _
                   | assumption
                   | (apply List.Perm.append <;> first
                       | rfl
                       | (exact True.intro)
+                      | exact ⟨True.intro, True.intro⟩
                       | exact List.Perm.refl _
                       | assumption
                       | (simp only [← hword, ← hcells]; exact List.Perm.refl _))
