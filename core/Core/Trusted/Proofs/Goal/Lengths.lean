@@ -50,11 +50,12 @@ theorem hwOkS_erfuellbar : ∃ (M : CodeModel) (p : String) (hw : S.SHw), M.hwOk
     wall := fun tl => tl.foldl (fun acc p => acc + p.2) 0, storeBypass := false,
     bufferSampling := false, specBarrier := true, specFollowsCode := true, cpuFaults := false,
     faults := false, crashes := false, dmaCoherent := true, iommuFlushOnRevoke := true,
-    persistAtomic8 := true } with hhdef
+    persistAtomic8 := true, stableHw := true } with hhdef
   set hw : S.SHw := { S.shwZero with
     hash := h.hash, mac := h.mac, keyOf := h.keyOf,
     retAddr := fun i => i % 2 ^ 32, doit := true, fixedFreq := true, valPrefetch := false,
     specBarrier := true, specFollowsCode := true, sampling := false, bufLimit := some 0,
+    stableHw := true, monotonicClock := true, noPartialReset := true,
     pageBytes := 4096, confined := fun _ => false } with hwdef
   set M : CodeModel := {
     elaborate := fun _ => ⟨fun _ => none, fun _ => 0⟩,
@@ -85,9 +86,9 @@ theorem hwOkS_erfuellbar : ∃ (M : CodeModel) (p : String) (hw : S.SHw), M.hwOk
     change (false = true) at hh
     cases hh
   have hfault : (M.decl "declare dataindependent\n").faults = none := rfl
-  have hrows : M.rowsOf "declare dataindependent\n" = [5] := by
+  have hrows : M.rowsOf "declare dataindependent\n" = [5, 29] := by
     simp only [CodeModel.rowsOf, htext]
-  have hrowsS : M.rowsOfS "declare dataindependent\n" = [5] := by
+  have hrowsS : M.rowsOfS "declare dataindependent\n" = [5, 29] := by
     simp only [CodeModel.rowsOfS, hrows]
   have hlen : (M.srules.code "declare dataindependent\n").length = 2 := rfl
   have hcode2 : ∀ a, 2 ≤ a → (M.simage "declare dataindependent\n").code a = none := by
@@ -107,18 +108,15 @@ theorem hwOkS_erfuellbar : ∃ (M : CodeModel) (p : String) (hw : S.SHw), M.hwOk
     (fun _ => rfl), (fun _ => rfl), (fun _ => rfl), (fun _ => rfl), ⟨0, rfl⟩, ?_, rfl⟩
   · intro i hi
     rw [hrowsS] at hi
-    simp only [List.mem_singleton] at hi
-    subst hi
-    refine ⟨?_, ?_, rfl⟩
-    · intro ins w v v' _ _ _ _ _ _ _ _ _ _
-      rfl
-    · intro _ ins w t t' _ _ _ _ _ _ _ _ _ _ _
-      rfl
-  · refine ⟨⟨9, by decide, rfl⟩, fun _ _ _ => Nat.zero_lt_one, rfl, ?_⟩
-    intro tl x
-    show tl.foldl (fun acc p => acc + p.2) 0 + x.2 ≤ (tl ++ [x]).foldl (fun acc p => acc + p.2) 0
-    rw [List.foldl_append]
-    exact Nat.le_refl _
+    simp only [List.mem_cons, List.mem_singleton] at hi
+    rcases hi with rfl | rfl
+    · refine ⟨?_, ?_, rfl⟩
+      · intro ins w v v' _ _ _ _ _ _ _ _ _ _
+        rfl
+      · intro _ ins w t t' _ _ _ _ _ _ _ _ _ _ _
+        rfl
+    · rfl
+  · exact ⟨⟨9, by decide, rfl⟩, fun _ _ _ => Nat.zero_lt_one⟩
   · intro hc
     change (false = true) at hc
     cases hc
@@ -216,7 +214,7 @@ theorem rowsHold_erfuellbar : ∃ (M : CodeModel) (p : String) (h : Hw), M.rowsH
     wall := fun tl => tl.foldl (fun acc p => acc + p.2) 0, storeBypass := false,
     bufferSampling := false, specBarrier := true, specFollowsCode := true, cpuFaults := false,
     faults := false, crashes := false, dmaCoherent := true, iommuFlushOnRevoke := true,
-    persistAtomic8 := true, blindHost := false, specWindow := 0 } with hhdef
+    persistAtomic8 := true, blindHost := false, specWindow := 0, stableHw := true } with hhdef
   set M : CodeModel := {
     elaborate := fun _ => ⟨fun _ => none, fun _ => 0⟩,
     accepts := fun _ => true, siteOf := fun _ _ => none,
@@ -245,23 +243,20 @@ theorem rowsHold_erfuellbar : ∃ (M : CodeModel) (p : String) (h : Hw), M.rowsH
     change (false = true) at hh
     cases hh
   have hfault : (M.decl "declare dataindependent\n").faults = none := rfl
-  have hrows : M.rowsOf "declare dataindependent\n" = [5] := by
+  have hrows : M.rowsOf "declare dataindependent\n" = [5, 29] := by
     simp only [CodeModel.rowsOf, htext]
   refine ⟨M, "declare dataindependent\n", h, ⟨?_, ?_, rfl⟩, hfault, rfl, rfl⟩
   · intro i hi
     rw [hrows] at hi
     simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hi
-    subst hi
-    refine ⟨?_, ?_, rfl⟩
-    · intro ins w v v' _ _ _ _ _ _ _ _ _ _
-      rfl
-    · intro _ ins w t t' _ _ _ _ _ _ _ _ _ _ _
-      rfl
-  · refine ⟨⟨9, by decide, rfl⟩, fun _ _ _ => Nat.zero_lt_one, rfl, ?_⟩
-    intro tl x
-    show tl.foldl (fun acc p => acc + p.2) 0 + x.2 ≤ (tl ++ [x]).foldl (fun acc p => acc + p.2) 0
-    rw [List.foldl_append]
-    exact Nat.le_refl _
+    rcases hi with rfl | rfl
+    · refine ⟨?_, ?_, rfl⟩
+      · intro ins w v v' _ _ _ _ _ _ _ _ _ _
+        rfl
+      · intro _ ins w t t' _ _ _ _ _ _ _ _ _ _ _
+        rfl
+    · rfl
+  · exact ⟨⟨9, by decide, rfl⟩, fun _ _ _ => Nat.zero_lt_one⟩
 
 /-- Satisfiable: `rowsHold` holds jointly with faulting memory and reliable registers, for a program that
     declares a fault envelope (row 3 not forced) — the premise bundle of `FaultsMasked`, with the
@@ -274,7 +269,7 @@ theorem rowsHold_faulty_erfuellbar : ∃ (M : CodeModel) (p : String) (h : Hw), 
     wall := fun tl => tl.foldl (fun acc p => acc + p.2) 0, storeBypass := false,
     bufferSampling := false, specBarrier := true, specFollowsCode := true, cpuFaults := false,
     faults := true, crashes := false, dmaCoherent := true, iommuFlushOnRevoke := true,
-    persistAtomic8 := true, blindHost := false, specWindow := 0 } with hhdef
+    persistAtomic8 := true, blindHost := false, specWindow := 0, stableHw := true } with hhdef
   set M : CodeModel := {
     elaborate := fun _ => ⟨fun _ => none, fun _ => 0⟩,
     accepts := fun _ => true, siteOf := fun _ _ => none,
@@ -304,17 +299,15 @@ theorem rowsHold_faulty_erfuellbar : ∃ (M : CodeModel) (p : String) (h : Hw), 
   have hf : (M.decl "declare faults 1\n").faults = some (1, none) := rfl
   have hfne : ¬ (M.decl "declare faults 1\n").faults = none := by rw [hf]; intro hh; cases hh
   have htext0 : rowsOfText "declare faults 1\n" = [29] := rfl
-  have hrows : M.rowsOf "declare faults 1\n" = [] := by
+  have hrows : M.rowsOf "declare faults 1\n" = [29] := by
     simp only [CodeModel.rowsOf, htext0]
   refine ⟨M, "declare faults 1\n", h, ⟨?_, ?_, rfl⟩, ⟨1, none, hf⟩, rfl, rfl⟩
   · intro i hi
     rw [hrows] at hi
-    simp only [List.not_mem_nil] at hi
-  · refine ⟨⟨9, by decide, rfl⟩, fun _ _ _ => Nat.zero_lt_one, rfl, ?_⟩
-    intro tl x
-    show tl.foldl (fun acc p => acc + p.2) 0 + x.2 ≤ (tl ++ [x]).foldl (fun acc p => acc + p.2) 0
-    rw [List.foldl_append]
-    exact Nat.le_refl _
+    simp only [List.mem_cons, List.mem_singleton] at hi
+    subst hi
+    rfl
+  · exact ⟨⟨9, by decide, rfl⟩, fun _ _ _ => Nat.zero_lt_one⟩
 
 /-- Satisfiable: an accepted program whose S code (two instructions) meets the length bound the return
     addresses of `hwOkS` need. -/
@@ -490,6 +483,6 @@ theorem blindDs_mem_rows : 3 ∈ rowsOfText (printDeclText blindDs) ∧ 5 ∈ ro
     Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl True.intro))))))),
     Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl True.intro)))))))),
     Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl True.intro))))))))),
-    Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (True.intro))))))))))⟩
+    Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl True.intro))))))))))⟩
 
 end Gabbro.Core.Goal
