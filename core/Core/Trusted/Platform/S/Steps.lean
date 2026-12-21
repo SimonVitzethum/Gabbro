@@ -255,7 +255,7 @@ def SpecStep.Fits (code : Nat → Option SInstr) (hw : SHw) (samp : Option Nat �
     (t : Thread) (m : Bytes) : SpecStep → Prop
   | .exec => ∃ i t' m', code t.rip = some i ∧ i.encodable = true ∧ (i = .lfence → hw.specBarrier = false) ∧ i ≠ .syscall
     ∧ Exec hw start m t i t' m'
-  | .redirect _ => hw.specFollowsCode = false
+  | .redirect _ => hw.specFollowsCode = false ∨ hw.rsbSafe = false ∨ hw.bhiSafe = false
   | .sls => ∃ k, code t.rip = some (.jmp k)
   | .branch target => ∃ cc k, code t.rip = some (.jcc cc k) ∧ (target = k ∨ target = t.rip + 1)
   | .bypass _ => hw.storeBypass = true ∧ ∃ d o, code t.rip = some (.load d o) ∧ o.encodable = true
@@ -285,8 +285,10 @@ inductive Transient (code : Nat → Option SInstr) (hw : SHw) (samp : Option Nat
       code t.rip = some i → i.encodable = true → (i = .lfence → hw.specBarrier = false) → i ≠ .syscall →
       Exec hw start m t i t' m' →
       Transient code hw samp start t' m' sc rest → Transient code hw samp start t m (.exec :: sc) (i.micro t m ++ rest)
+  /-- An arbitrary redirect: only where speculation does not follow the code, or return or branch-history
+    speculation can leave it (`rsbSafe`/`bhiSafe` false, row 12). -/
   | redirect {t : Thread} {m : Bytes} {target : Nat} {sc : List SpecStep} {rest : List (Nat × Nat × Nat)} :
-      hw.specFollowsCode = false →
+      (hw.specFollowsCode = false ∨ hw.rsbSafe = false ∨ hw.bhiSafe = false) →
       Transient code hw samp start { t with rip := target } m sc rest →
       Transient code hw samp start t m (.redirect target :: sc) rest
   /-- Straight-line speculation: past a jump the run may go straight on, whatever the hardware's rows. -/

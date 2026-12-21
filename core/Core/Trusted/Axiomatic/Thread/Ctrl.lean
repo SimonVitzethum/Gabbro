@@ -321,17 +321,17 @@ inductive CtrlStep (x : Execution) (code : Code) (hw : Hw) (c : Ctx) (j : Nat) (
   /-- Any non-hardware event of `c` read forward with the control unchanged — including a
     program instruction event of `c` that this reading does not run as `Emits` or `Silent`,
     and any event of a context that never started. With the fold's start any admissible entry
-    control (as in `TransientB.regSample`'s premise), B's register reconstruction therefore
-    over-approximates A's: a fold may skip a register-changing event of `c`, or start from an
-    entry control whose registers differ from A's, so B may sample registers A does not hold
-    there (stopped or never-started registers at their entry labels included). This is the
+    control (as in `TransientB.regSample`'s and `TransientB.divStale`'s premises), B's register
+    reconstruction therefore over-approximates A's: a fold may skip a register-changing event of `c`,
+    or start from an entry control whose registers differ from A's, so B may sample registers A does
+    not hold there (stopped or never-started registers at their entry labels included). This is the
     safe direction: the premise is existential, so more folds only admit more B runs, and B's
     legs quantify over all of them. -/
   | envAct {e : Ev} : e.ctx = c → e.ofHw = false → CtrlStep x code hw c j t e t
 
 /-- The control of context `c` after its events `evs` read forward from control `t` (in
     increasing index order): a silent instruction may stand between two events. The
-    reconstruction of the control a transient `regSample` of another context samples. -/
+    reconstruction of the control a transient `regSample` or `divStale` of another context samples. -/
 inductive CtrlFold (x : Execution) (code : Code) (hw : Hw) (c : Ctx) : TCtl → List (Nat × Ev) → TCtl → Prop where
   | nil {t : TCtl} : CtrlFold x code hw c t [] t
   | silent {j dm w : Nat} {ins : Instr} {t1 u : TCtl} {evs : List (Nat × Ev)} {t : TCtl} :

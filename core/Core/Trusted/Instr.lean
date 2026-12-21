@@ -204,15 +204,16 @@ def Code.Bounded (code : Code) : Prop := ∀ pc i, code.instr pc = some i → i.
 `Transient.alloc*`, any script-chosen base), not a keyed hash where the target table puts a speculation
 barrier before it and speculation follows the code (`barrier`, `followsCode`; elsewhere a run is sent to
 the `mac` past any barrier, and a program computing one selects both rows, `Goal.CodeModel.rowsOf`), not
-a timing flush or forced exit (serialise), and not a fence under a speculation barrier with every fence;
-without one, speculation runs past a fence. -/
+a forced exit (serialise), and not a fence or a timing flush under a speculation barrier with every
+fence; without one, speculation runs past a fence and past a flush, whose younger µops a flush without a
+serialising fence does not stop. -/
 def Instr.transient (barrier followsCode : Bool) : Instr → Bool
   | .fence .. => !barrier
   | .alloc .. => false
   | .allocS .. => false
   | .allocP .. => false
   | .mac .. => !(barrier && followsCode)
-  | .flushTiming => false
+  | .flushTiming => !barrier
   | .preempt _ => false
   | _ => true
 

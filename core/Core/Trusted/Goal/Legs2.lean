@@ -197,8 +197,7 @@ noncomputable def CodeModel.lowObsB (M : CodeModel) (p : String) (h : Hw) (ℓ :
 def deviceCtx (p : String) (c : Ctx) : Bool := (devicesOfText p).any fun dv => dv.2.1 == c
 /-- The guarantees of the A run taking `es`. -/
 def CodeModel.AGuarantees (M : CodeModel) (p : String) (hw : Hw) (es : List (Option CEv)) : Prop :=
-  RunGuarantees (M.decl p) (M.start p) (emitted CEv.emit es) hw ∧
-    RunGuaranteesExtra (M.start p) (emitted CEv.emit es) ∧
+  RunGuarantees (M.decl p) (M.start p) (emitted CEv.emit es) hw ∧ RunGuaranteesExtra (M.start p) (emitted CEv.emit es) ∧
     ReleasesDeclared (M.decl p) (M.start p) (emitted CEv.emit es) ∧
     ProtocolsKept (M.decl p).protocol (emitted CEv.emit es) ∧
     ReachKept { M.decl p with outside := fun c => (M.decl p).outside c || deviceCtx p c } (M.start p)
@@ -358,7 +357,7 @@ noncomputable def staleIdx (la lb : List (Ctx × Loc × Nat × Bool)) (i : Nat) 
 /-- A transient choice with its stale index renumbered from bypass list `la` to `lb`. -/
 noncomputable def renumberChoice (la lb : List (Ctx × Loc × Nat × Bool)) : TChoice → TChoice
   | .stale i => .stale (staleIdx la lb i)
-  | .step => .step | .pass => .pass
+  | .step => .step | .pass => .pass | .divStale c r => .divStale c r
   | .redirect pc => .redirect pc | .forward i => .forward i
   | .alloc base => .alloc base | .current a => .current a | .regSample c r => .regSample c r
 /-- `e'` is `e` transported from bypass list `la` to `lb`. -/

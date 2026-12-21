@@ -161,7 +161,7 @@ theorem ctrlFold_stopTail {x : Execution} {code : Code} {hw : Hw} {c : Ctx} {τs
 
 /-- Reading a context's forward derivation forward: the events before `τ` it follows, each of the
     context or a crash, are exactly those before `τ` (the reconstruction a transient
-    `regSample` of that context reads). -/
+    `regSample` or `divStale` of that context reads). -/
 theorem upto_ctrlFold {x : Execution} {code : Code} {hw : Hw} {c : Ctx} {t₀ : TCtl}
     (hdom : ∀ i, (x.event i).isSome = true ↔ i < x.size)
     {τ : Nat} {t : TCtl} (h : Upto x code hw c t₀ τ t) :
