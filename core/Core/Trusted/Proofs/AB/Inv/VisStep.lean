@@ -502,8 +502,9 @@ theorem visInv_point {s : State} {evs : List Ev} (r : Step) (hv : VisInv s evs) 
     · subst hl
       have hu : updatesIn (evs ++ [readStep s evs (.fault l' v)]) l' evs.length = true := by
         rw [updatesIn_last]
-        show (zeroesIn (evs ++ [Ev.fault l' v]) l' evs.length || faultsIn (evs ++ [Ev.fault l' v]) l' evs.length) = true
-        simp only [zeroesIn_last, faultsIn_last]
+        show (zeroesIn (evs ++ [Ev.fault l' v]) l' evs.length || faultsIn (evs ++ [Ev.fault l' v]) l' evs.length ||
+          undWritesIn (evs ++ [Ev.fault l' v]) l' evs.length) = true
+        simp only [zeroesIn_last, faultsIn_last, undWritesIn_last]
         rfl
       have hu2 : (updatesIn (evs ++ [readStep s evs (.fault l' v)]) l'
           evs.length ||
@@ -523,8 +524,9 @@ theorem visInv_point {s : State} {evs : List Ev} (r : Step) (hv : VisInv s evs) 
       · show (if l = l' then v else s.durable l) = s.durable l
         rw [if_neg (fun h => hl h.symm)]
       · rw [updatesIn_last]
-        show (zeroesIn (evs ++ [Ev.fault l' v]) l evs.length || faultsIn (evs ++ [Ev.fault l' v]) l evs.length) = false
-        simp only [zeroesIn_last, faultsIn_last]
+        show (zeroesIn (evs ++ [Ev.fault l' v]) l evs.length || faultsIn (evs ++ [Ev.fault l' v]) l evs.length ||
+          undWritesIn (evs ++ [Ev.fault l' v]) l evs.length) = false
+        simp only [zeroesIn_last, faultsIn_last, undWritesIn_last]
         rw [decide_eq_false hl]
         rfl
   | writeBack l' =>
@@ -708,9 +710,10 @@ theorem visInv_point {s : State} {evs : List Ev} (r : Step) (hv : VisInv s evs) 
         unfold setsIn
         rw [zeroesIn_last]
         show (resetZeroes (evs ++ [readStep s evs (Step.resetDev d)]) d l evs.length ||
-          faultsIn (evs ++ [readStep s evs (Step.resetDev d)]) l evs.length) = true
+          faultsIn (evs ++ [readStep s evs (Step.resetDev d)]) l evs.length ||
+          undWritesIn (evs ++ [readStep s evs (Step.resetDev d)]) l evs.length) = true
         rw [hz]
-        simp only [faultsIn_last, readStep, Bool.true_or]
+        simp only [faultsIn_last, undWritesIn_last, readStep, Bool.true_or]
       · rw [zeroesIn_last]
         exact hz
       · show valueIn l (evs ++ [_]) (some evs.length) = 0
@@ -752,7 +755,7 @@ theorem visInv_point {s : State} {evs : List Ev} (r : Step) (hv : VisInv s evs) 
         show setsIn _ l _ = false
         unfold setsIn
         rw [zeroesIn_last]
-        simp only [faultsIn_last, readStep, Bool.false_or, Bool.or_false]
+        simp only [faultsIn_last, undWritesIn_last, readStep, Bool.false_or, Bool.or_false]
         cases hrz : resetZeroes (evs ++ [Ev.resetDev d]) d l evs.length with
         | false => rfl
         | true => exact absurd hrz hz
