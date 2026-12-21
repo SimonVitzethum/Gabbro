@@ -167,8 +167,8 @@ theorem mapped_erfuellbar : ∃ t, t.reg .rax = 5 ∧
     (callState genericOs shwZero (SState.start genericOs) 0 t (2 ^ 32) []).mem 0 = 9 ∧
     ((callState genericOs shwZero (SState.start genericOs) 0 t (2 ^ 32) []).threads 0).map Thread.buf =
       some [] := by
-  refine ⟨{ (((Thread.start (fun _ => 0) ⟨false, false, false, false, false, false⟩).set .rax 5).set .rdi (2 ^ 32)).set .rsi
-      4096 with buf := [⟨0, [9]⟩, ⟨2 ^ 32, [7]⟩] }, ?_, ?_, ?_, ?_, ?_⟩
+  refine ⟨{ (((Thread.start (fun _ => 0) ⟨false, false, false, false, false, false⟩).set .rax 5)
+      .set .rdi (2 ^ 32)).set .rsi 4096 with buf := [⟨0, [9]⟩, ⟨2 ^ 32, [7]⟩] }, ?_, ?_, ?_, ?_, ?_⟩
   · rfl
   · rfl
   · rfl

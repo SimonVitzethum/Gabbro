@@ -224,7 +224,8 @@ def osCatalogue : Nat → Option OsContract
 /-- The host the generic contract describes, concretely: it answers input calls freely (call `0` blocks until an outside
 act), output calls from their
     arguments (payload argument excluded) and the bytes of the range it reads — with `-EFAULT`
-    (`2 ^ 64 - 14`) and no stores where that range lies outside every mapped range — mapping calls `2` with a 4 KiB-aligned
+    (`2 ^ 64 - 14`) and no stores where that range lies outside every mapped range — mapping calls `2`
+    with a 4 KiB-aligned
     address at or above `2 ^ 32`
     ending by `2 ^ 47` that lies apart from every mapped range when one exists (the contract maps it), else with zero,
     spawn calls with any word,

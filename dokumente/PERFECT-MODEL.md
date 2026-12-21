@@ -680,9 +680,10 @@ names:
   the closedness refuter excepted — the closedness refuter shows a text whose lines all parse to forms past its
   header but whose successor check refuses it, the successor check being part of well-formedness itself, so no
   well-formed text over the elaboration is unclosed): for the A/B legs executed independence theorems in
-  `Proofs/` exhibit them, while for the structural legs (entry bound, boundedness, closedness, S image closure — every reachable
-  S address holds an encodable word, where running past the end would trap on S though a CPU decodes
-  the following bytes — the device tail, the text leg) the refuter conjuncts are asserted there and no executed independence theorem exists yet — that
+  `Proofs/` exhibit them, while for the structural legs (entry bound, boundedness, closedness, S
+  image closure — every reachable S address holds an encodable word, where running past the end
+  would trap on S though a CPU decodes the following bytes — the device tail, the text leg) the
+  refuter conjuncts are asserted there and no executed independence theorem exists yet — that
   remainder is open work, like the clause kinds below,
   and `ConjunctNonEmpty` claims nothing about it beyond the asserted refuter. Two further classes have no program
 refuter: definitional conjuncts (the unconditional elaboration and site-map pinning, the start leg
@@ -1202,7 +1203,8 @@ rows as `SHw` says; the bits an instruction leaves undefined are free per occurr
 access traps (`#GP`/`#PF`, with transient accesses over-approximated), a host read outside mapped
 memory answers `-EFAULT` without stores, a host answer's stores drain word by word, a signal may end
 a blocking call with `-EINTR` unless the host contract excludes signals, and `mac` runs transiently
-like any instruction — the `mac` row begins with `lfence`); declared devices acting as catalogue programs of their kind, confined to their
+like any instruction — the `mac` row begins with `lfence`); declared devices acting as catalogue
+programs of their kind, confined to their
 windows where `confined` names them, reaching memory only through selected rows; durable backing
 free at the start (prior, foreign or loader contents, no zero promise — the first allocation
 zeroes, the recovery invariant holds of all contents, only the program changes it between starts,

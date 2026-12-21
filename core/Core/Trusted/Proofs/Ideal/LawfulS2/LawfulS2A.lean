@@ -265,8 +265,10 @@ theorem sstep_transport_spec {img : SImage} {os : Os} {hw : SHw} {a b : SState} 
     (hblocked : t.blocked = false)
     (htrans : Transient img.code hw (a.sampleOf hw k) a.starts t a.mem sc obs ∨
           (hw.stableHw = false ∧ Transient img.code
-            { hw with sampling := true, specBarrier := false, specFollowsCode := false, doit := false, storeBypass := true }
-            (a.sampleOf { hw with sampling := true, specBarrier := false, specFollowsCode := false, doit := false, storeBypass := true } k)
+            { hw with sampling := true, specBarrier := false, specFollowsCode := false, doit := false,
+              storeBypass := true }
+            (a.sampleOf { hw with sampling := true, specBarrier := false, specFollowsCode := false,
+                doit := false, storeBypass := true } k)
             a.starts t a.mem sc obs))
     (hstopn : k ∉ a.stopping.map Prod.fst)
     : ∃ e' u, e' = transportSEvS a b (.spec k sc obs) ∧ SStep img.code os hw b e' u ∧ equivS u { a with quot := (lastQuot obs).getD a.quot } := by
@@ -274,7 +276,8 @@ theorem sstep_transport_spec {img : SImage} {os : Os} {hw : SHw} {a b : SState} 
         (match htrans with
           | Or.inl htransL => Or.inl (transient_transportS h (hmem ▸ htransL))
           | Or.inr ⟨hs1, htransp⟩ => Or.inr ⟨hs1,
-              transient_transportS (hw := { hw with sampling := true, specBarrier := false, specFollowsCode := false, doit := false, storeBypass := true }) h (hmem ▸ htransp)⟩)
+              transient_transportS (hw := { hw with sampling := true, specBarrier := false,
+                  specFollowsCode := false, doit := false, storeBypass := true }) h (hmem ▸ htransp)⟩)
         (by rwa [hstopping] at hstopn), ?_⟩
       · refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;>
         first
@@ -345,7 +348,8 @@ theorem sstep_transport_memTrap {img : SImage} {os : Os} {hw : SHw} {a b : SStat
       img.code t.rip = some (.clflush o))
     (hbad : badAddr a (t.addr o))
     (hstopn : k ∉ a.stopping.map Prod.fst)
-    : ∃ e' u, e' = transportSEvS a b (.trap k) ∧ SStep img.code os hw b e' u ∧ equivS u (let dm := drainAll k t.buf a.mem a.stale
+    : ∃ e' u, e' = transportSEvS a b (.trap k) ∧ SStep img.code os hw b e' u ∧
+        equivS u (let dm := drainAll k t.buf a.mem a.stale
          ⟨fun j => (a.threads j).map fun u => { u with
             done := true, buf := if j = k then [] else u.buf,
             reg := fun _ => 0, flags := cmpFlags 0 0 }, dm.1, a.durable,
@@ -360,7 +364,8 @@ theorem sstep_transport_memTrap {img : SImage} {os : Os} {hw : SHw} {a b : SStat
           | exact hflush.symm | exact hmapped.symm
           | exact hoffer.symm | exact hhist.symm | exact hstopping.symm | exact hstale.symm
           | (funext j; rw [hthr] <;> rfl)
-          | (funext x; dsimp only [] <;> split <;> first | rfl | exact congrFun hmem.symm x | exact congrFun hdur.symm x)
+          | (funext x; dsimp only [] <;> split <;> first | rfl | exact congrFun hmem.symm x |
+              exact congrFun hdur.symm x)
           | (rw [hmem] <;> rfl)
           | (rw [hstart] <;> rfl)
           | (rw [hflush] <;> rfl)
@@ -406,7 +411,8 @@ theorem sstep_transport_intr {img : SImage} {os : Os} {hw : SHw} {a b : SState} 
           | exact hflush.symm | exact hmapped.symm
           | exact hoffer.symm | exact hhist.symm | exact hstopping.symm | exact hstale.symm
           | (funext j; rw [hthr] <;> rfl)
-          | (funext x; dsimp only [] <;> split <;> first | rfl | exact congrFun hmem.symm x | exact congrFun hdur.symm x)
+          | (funext x; dsimp only [] <;> split <;> first | rfl | exact congrFun hmem.symm x |
+              exact congrFun hdur.symm x)
           | (rw [hmem] <;> rfl)
           | (rw [hstart] <;> rfl)
           | (rw [hflush] <;> rfl)

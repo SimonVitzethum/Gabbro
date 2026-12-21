@@ -52,7 +52,8 @@ def WrapHealed (w m dest : Nat) (own : Option Nat) : Prop :=
     (∃ r, img.code rip₂ = some (.store o₂ r)) ∧ t₂.addr o₂ ≤ dest ∧ dest + 8 ≤ t₂.addr o₂ + 8 ∧ w < m) ∨
   (∃ s₂ k₂ p, tr[m]? = some (s₂, SEv.drain k₂ p) ∧ p.addr ≤ dest ∧ dest + 8 ≤ p.addr + p.bytes.length ∧
       ((∃ o, w < o ∧ tr.DrainOf img o m) ∨
-      (∃ o s₃ n args r ps pre suf a, tr[o]? = some (s₃, SEv.call k₂ n args r ps) ∧ wordPendings ps = pre ++ p :: suf ∧
+      (∃ o s₃ n args r ps pre suf a, tr[o]? = some (s₃, SEv.call k₂ n args r ps) ∧
+        wordPendings ps = pre ++ p :: suf ∧
         w < o ∧ a ≤ o ∧ (a = 0 ∨ ∃ sc, tr[a - 1]? = some (sc,
           SEv.crash) ∨ ∃ sc, tr[a - 1]? = some (sc, SEv.crashWarm)) ∧
         ¬ CrashBetween tr (a - 1) (m + 1) ∧ tr.storesIn img k₂ a o + pre.length = tr.drainsIn img k₂ a m))) ∨
