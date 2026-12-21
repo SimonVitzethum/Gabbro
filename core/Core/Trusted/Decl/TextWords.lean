@@ -233,11 +233,18 @@ def osOfText (text : String) : Nat :=
     durations, row 29 (`stableHw`) and row 30 (`noPartialReset`) with every text, as a `constTime`
     carries its comparison row: frequency and every row field holding over the whole run, and no
     partial reset of any started context mid-run while the rest runs on, are duties of the
-    language's platform, selected by every text alike (`GabbroGoal` names both). -/
+    language's platform, selected by every text alike (`GabbroGoal` names both). An `isolated n`
+    declaration selects row `32 * n + 1` and the partition row `32 * n + 2` (domain `n` has a
+    timing cell no other domain uses), and row `14` (`timingFlush`) where the text also places a
+    context in another domain, so the domain shares the machine's pieces with it. -/
 def rowsOfText (text : String) : List Nat :=
-  ((declLines text).filterMap fun d => match d with
-    | .row i => some i
-    | .constTime n => some (32 * n + 6)
-    | _ => none) ++ [29, 30]
+  ((declLines text).flatMap fun d => match d with
+    | .row i => [i]
+    | .constTime n => [32 * n + 6]
+    | .isolated n => [32 * n + 1, 32 * n + 2] ++
+        (if (declLines text).any (fun e => match e with
+          | .domain _ d' => decide (d' ≠ n)
+          | _ => false) then [14] else [])
+    | _ => []) ++ [29, 30]
 
 end Gabbro.Core.Ref

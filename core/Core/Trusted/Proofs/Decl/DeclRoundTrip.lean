@@ -316,6 +316,12 @@ theorem declOfWords_faults {k : Nat} {point : Option Nat} :
       ite_true, ite_false]
 
 
+theorem declOfWords_isolated {n : Nat} :
+    declOfWords (declWordsOf (.isolated n)) = some (.isolated n) := by
+  simp only [List.filterMap_nil, List.all_nil, List.length_nil, List.filterMap_cons, id_eq, decide_true, List.map_nil, List.all_cons, Option.isSome_some, List.isEmpty_cons, declOfWords, declWordsOf, natOfChars_numWord, beq_iff_eq, String.reduceToList, List.cons.injEq, Char.reduceEq, Bool.or_eq_true,
+      and_false, false_and, and_true, true_and, or_true, true_or, or_false, false_or,
+      ite_true, ite_false]
+
 /-- `declOfWords` reads the printed words of every printable declaration back. -/
 theorem declOfWords_printDecl {d : DeclLine} (h : DeclPrintable d) :
     declOfWords (declWordsOf d) = some d := by
@@ -350,4 +356,5 @@ theorem declOfWords_printDecl {d : DeclLine} (h : DeclPrintable d) :
   | durable b n => exact declOfWords_durable
   | switch d e => exact declOfWords_switch
   | entry c line => exact declOfWords_entry
+  | isolated n => exact declOfWords_isolated
 

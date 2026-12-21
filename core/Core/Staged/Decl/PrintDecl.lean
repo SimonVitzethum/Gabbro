@@ -88,6 +88,7 @@ def declWordsOf : DeclLine → List (List Char)
   | .durable b n => ["durable".toList, numWord b, numWord n]
   | .switch d e => ["switch".toList, numWord d, numWord e]
   | .entry c line => ["entry".toList, numWord c, numWord line]
+  | .isolated n => ["isolated".toList, numWord n]
 
 /-- The words of a declaration's printed line, with its `declare` head word. -/
 def printDeclWords (d : DeclLine) : List (List Char) :=

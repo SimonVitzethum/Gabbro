@@ -495,7 +495,8 @@ pending writes forgotten) has no step yet; today every queued write is forgotten
   writes carry it; a declared random, privacy or guessing bound, a labelled allocation or send, or a
   constant-time comparison), row `32c` for every declared outside party `c`, and rows `9`, `13`, `21`, `22`
   with a declared device or outside party (row `9`, `multiCopyAtomic`, makes the sequential-consistency
-  coupling unconditional for accepted texts), and row `20` with a declared session, so the `cpuFaults =
+  coupling unconditional for accepted texts), row `32n + 2` (`partitioned`) with every `isolated n`
+  declaration, and row `14` (`timingFlush`) where the text also places a context in another domain, and row `20` with a declared session, so the `cpuFaults =
   false` premise of the legs follows from the visible rows through `rowsHold`, and `faults = false` only
   without a fault envelope.
 - The OS row (`os`, named per hosted platform): the declared contract of the host operating system of a hosted
@@ -1659,7 +1660,9 @@ equivalent to one in which private work runs undivided; B checks hold limits (`H
 between two values of one type of Core outside the base machines and libAB, whatever its name. Timing: the duration of an
 instruction depends on the state of its domain's timing cell (`Hw.timingCell`, shared or partitioned by the
 hardware row), every instruction changes that state (`Hw.touch`), and the clock of a time-partitioned domain
-shows its own elapsed time; `cstep_time_isolated` proves for every program that a domain with a timing cell
+shows its own elapsed time; a text declaring `isolated n` selects the partition row `32n + 2`
+(and row `14` where it also places a context in another domain), so a domain declared isolated
+never shares its timing cell; `cstep_time_isolated` proves for every program that a domain with a timing cell
 of its own is untouched in elapsed time and timing state by every step of another domain and of the
 outside, and where a row shares a timing cell the model shows the channel instead of claiming isolation.
 Devices: the hardware's hash is an instruction (`hash`), the measurement unit folds with it, and the
