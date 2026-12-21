@@ -299,7 +299,7 @@ theorem sets_iff {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR 
           | restore snap =>
             have hr : run[a + 1 + d'] = .restore snap :=
               Option.some.inj ((List.getElem?_eq_getElem hk).symm.trans hget)
-            exact absurd (hr ▸ List.getElem_mem hk) (hres snap)
+            exact absurd (hr ▸ List.getElem_mem hk) ((not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic) snap)
           | _ =>
             refine ⟨g, ?_, hgg⟩
             rw [apply_cells_other _ _ (by rfl), hck]
@@ -480,12 +480,11 @@ theorem sets_iff {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR 
 theorem updates_BA {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR : RunOk decl hw dom dR run)
     {u l : Nat} (h : (readX dom dR run).Updates u l) : UpdatesStep (State.empty dom dR) run u l := by
   rcases h with hw' | hz | hfresh | hreset | hf
-  · rcases hw' with ⟨hh, e, a, d, he, hw, hl⟩ | ⟨l', w, hh2, e, he, hl', _hew, _hkw, _hloc, _hlt⟩
+  · rcases hw' with ⟨hh, e, a, d, he, hw, hl⟩ | ⟨l', w, hh2, e, he, hl', _hew, _hkw, _hloc, _hlt⟩ | ⟨l', v, he, hl⟩
     · obtain ⟨c, v, E, a', d', hr, hl', _, hk', _⟩ := run_access_of he
       exact ⟨_, hr, Or.inl ⟨by rw [← hk']; exact hw, by rw [← hl']; exact hl⟩⟩
     · exact ⟨_, run_drainDev_of he, Or.inl hl'⟩
-    · obtain ⟨l', v, he, hl⟩ := h✝
-      exact ⟨_, run_undWrite_of he, Or.inl hl⟩
+    · exact ⟨_, run_undWrite_of he, Or.inl hl⟩
   · rcases hz with ⟨c, base, size, gen, o, lb, kd, p, du, ly, shp, he, h1, h2, hnk⟩ |
       ⟨c, hh, he, hcov⟩
     · obtain ⟨kd', ex, shp, hr, _, _⟩ := run_alloc_of he
@@ -522,11 +521,11 @@ theorem updates_AB {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (h
       have hms := allSteps_at hR.guar.memorySafe hlt
       rw [hrr] at hms
       obtain ⟨c, via, ev, hp0, hlocE⟩ := hms
-      obtain ⟨w, h, e, hev, -, hwr, hloc, -, hltw, fun w' h' e' hw1 hw2 hev' hw'w hloc' => hlatest w' h' e' hw1 hw2 hev' hloc' hw'w, hdrain, hcrash, hreset⟩ :=
+      obtain ⟨w, h, e, hev, -, hwr, hloc, -, hltw, hlatest, hdrain, hcrash, hreset⟩ :=
         pending_find_reading hR u hlt.le l' c via ev hp0 hlocE.1
       unfold Execution.Updates Execution.WritesAt
       refine Or.inl (Or.inr ?_)
-      exact Or.inl ⟨l', w, h, e, ev_of_run hr, rfl, hev, hwr, hloc, hltw, hlatest, hdrain, hcrash, hreset⟩
+      exact Or.inl ⟨l', w, h, e, ev_of_run hr, rfl, hev, hwr, hloc, hltw, (fun w' h' e' hw1 hw2 hev' hw'w hloc' => hlatest w' h' e' hw1 hw2 hev' hloc' hw'w), hdrain, hcrash, hreset⟩
     | _ => exact hw.elim
   · cases r with
     | alloc c base size lb kd p du ly ex shp =>
