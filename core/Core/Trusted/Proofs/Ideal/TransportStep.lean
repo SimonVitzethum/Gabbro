@@ -54,7 +54,7 @@ theorem apply_access_coreEquiv {s s' : State} (h : coreEquivState s s') {c c' : 
             | exact List.Perm.refl _
             | assumption
             | (rw [hfreshFree, hloc])
-      | (apply upd_congr <;> first | rfl | assumption | exact hloc.symm | exact hval.symm)
+            | (apply upd_congr <;> first | rfl | assumption | exact hloc.symm | exact hval.symm)
             | (simp only [List.map_append, List.map_cons, List.map_nil];
                 apply List.Perm.append <;> first
                   | rfl
@@ -137,7 +137,8 @@ def halfA : Step → Bool
     | .clause .. | .share .. | .fault .. | .lockWait .. | .tick .. | .touch .. | .spec ..
     | .noise .. | .writeBack .. | .glitch .. | .preempt .. | .allocFail .. | .devWrite ..
     | .drainDev .. | .flushDev .. | .undRead .. | .undWrite .. | .undReg ..
-    | .copyOut .. | .physObs .. | .restore .. => false
+    | .copyOut .. | .physObs .. | .restore .. | .clockJump .. | .resetDev ..
+    | .allocFresh .. | .crashWarm => false
 
 /-- The device translation cache after a step: only a revocation, free or quarantine (through the
     cell its handle names, leaving stale entries for its holders) and a flush change it, and those
@@ -178,6 +179,7 @@ theorem apply_capCtxs_canon {s s' : State} (hcapCtxs : s.capCtxs.Perm s'.capCtxs
       | exact List.Perm.refl _
       | exact List.Perm.cons _ hcapCtxs
       | exact List.Perm.cons _ (List.Perm.cons _ hcapCtxs)
+      | exact List.Perm.filter _ hcapCtxs
 
 theorem apply_capCtxs_self {s s' : State} (hcapCtxs : s.capCtxs.Perm s'.capCtxs) (t : Step) :
     ((t.apply s).capCtxs).Perm ((t.apply s').capCtxs) := by
@@ -187,6 +189,7 @@ theorem apply_capCtxs_self {s s' : State} (hcapCtxs : s.capCtxs.Perm s'.capCtxs)
       | exact List.Perm.refl _
       | exact List.Perm.cons _ hcapCtxs
       | exact List.Perm.cons _ (List.Perm.cons _ hcapCtxs)
+      | exact List.Perm.filter _ hcapCtxs
 
 /-- The queued device writes after a step: only a device write (which queues) and a drain (which
     drops the drained location) change them, and both read only the queue itself. -/
@@ -398,7 +401,8 @@ def thirdC : Step → Bool
     | .fence .. | .revoke .. | .erase .. | .mark .. | .require .. | .persist .. | .crash
     | .clause .. | .share .. | .fault .. | .glitch .. | .preempt .. | .allocFail ..
     | .devWrite .. | .drainDev .. | .flushDev .. | .undRead .. | .undWrite .. | .undReg ..
-    | .copyOut .. | .physObs .. | .restore .. => false
+    | .copyOut .. | .physObs .. | .restore .. | .clockJump .. | .resetDev ..
+    | .allocFresh .. | .crashWarm => false
 
 /-- Application congruence to the canonical form, second half of the step constructors. -/
 theorem apply_canon_a2a {s s' : State} (h : coreEquivState s s') {t : Step}
