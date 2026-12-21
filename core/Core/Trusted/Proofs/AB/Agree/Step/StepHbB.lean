@@ -33,7 +33,7 @@ theorem stepSync_read {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
     ⟨c, v, e, c', h, shp, hI, hJ, hloc, hgen, hc0, hnospawn, hnoc⟩ |
     ⟨c, v, dd, a, shp, c', h, shp₂, hI, hJ, hloc, hgen, hc0, hnospawn, hnoc⟩ |
     ⟨c, v, dd, shp, c', h, shp₂, hI, hJ, hloc, hgen, hc0, hnospawn, hnoc⟩ |
-    ⟨c, v, e, l, hI, hJ, hloc, hnoDev, hnoDrain, hnoc⟩
+    ⟨c, v, e, l, hI, hJ, hloc, hnoDev, hnoDrain, hnoc⟩ | ⟨c, v, e, val, hI, hJ, hnovel⟩
   · exact Hb.sw (Or.inr (Or.inl ⟨hij, Or.inl ⟨c, c', l, r, ev_of_run hI, ev_of_run hJ,
       fun k k1 k2 c'' r'' => ⟨fun he => (hno k k1 k2 c'' r'').1 (run_release_of (dR := dR) (dom := dom) he),
         fun he => (hno k k1 k2 c'' r'').2 (run_acquire_of (dR := dR) (dom := dom) he)⟩⟩⟩))
@@ -66,6 +66,7 @@ theorem stepSync_read {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
         | noise cell w => exact (hc0 hs.symm).elim
         | writeBack l => exact (hc0 hs.symm).elim
         | drainDev l => exact (hc0 hs.symm).elim
+        | drainDevTo _ _ _ _ => exact (hc0 hs.symm).elim
         | clockJump cc dd => exact (hc0 hs.symm).elim
         | crashWarm => exact (hc0 hs.symm).elim
         | undRead _ => exact (hc0 hs.symm).elim
@@ -156,7 +157,7 @@ theorem stepSync_read {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
     rw [hI'] at hms
     have hkw : e.kind = .write := hms.1
     refine Hb.sw (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
-      ⟨toHandle v, e, l, ⟨ev_of_run hI, by rw [hkw]; rfl, hloc, hij, ?_, ?_, ?_, ?_⟩, ev_of_run hJ⟩)))))))))
+      (Or.inl ⟨toHandle v, e, l, ⟨ev_of_run hI, by rw [hkw]; rfl, hloc, hij, ?_, ?_, ?_, ?_, ?_⟩, ev_of_run hJ⟩))))))))))
     · intro w' h' e' h1 h2 hev _
       obtain ⟨hwlen, hstep⟩ := reading_at (hev : (readRun (State.empty dom dR) [] run)[w']? = _)
       cases hr : run[w'] with
@@ -193,7 +194,78 @@ theorem stepSync_read {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
         simp only [readStep] at hstep
         injection hstep with hd'
         subst hd'
-        exact (hnoc k h1 h2).2.2 d (by rw [List.getElem?_eq_getElem hklen, hr])
+        exact ((hnoc k h1 h2).2.2 d).1 (by rw [List.getElem?_eq_getElem hklen, hr])
+      | _ =>
+        rw [hr] at hstep
+        simp only [readStep] at hstep
+        cases hstep
+    · intro k h1 h2 h' e' v
+      by_cases hloc' : e'.loc = l
+      · refine Or.inl (fun hev => ?_)
+        obtain ⟨hklen, hstep⟩ := reading_at (hev : (readRun (State.empty dom dR) [] run)[k]? = _)
+        cases hr : run[k] with
+        | drainDevTo c'' v'' e'' val'' =>
+          rw [hr] at hstep
+          simp only [readStep] at hstep
+          injection hstep with hh' he' hv'
+          subst he'
+          rcases ((hnoc k h1 h2).2.2 c).2 k h1 h2 c'' v'' e' val'' with hne | hloc2
+          · exact hne (by rw [List.getElem?_eq_getElem hklen, hr])
+          · exact hloc2 hloc'
+        | _ =>
+          rw [hr] at hstep
+          simp only [readStep] at hstep
+          cases hstep
+      · exact Or.inr hloc'
+  · have hil : i < run.length := (List.getElem?_eq_some_iff.mp hI).1
+    have hms := allSteps_at hR.guar.memorySafe hil
+    have hI' : run[i] = .devWrite c v e :=
+      Option.some.inj ((List.getElem?_eq_getElem hil).symm.trans hI)
+    rw [hI'] at hms
+    have hkw : e.kind = .write := hms.1
+    refine Hb.sw (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
+      (Or.inr ⟨toHandle v, e, val, ev_of_run hI, ev_of_run hJ, ⟨ev_of_run hI, by rw [hkw]; rfl, rfl, hij, ?_⟩⟩))))))))))
+    intro k h1 h2
+    refine ⟨?_, ?_, ?_, ?_⟩
+    · intro hev
+      obtain ⟨hklen, hstep⟩ := reading_at (hev : (readRun (State.empty dom dR) [] run)[k]? = _)
+      cases hr : run[k] with
+      | drainDev l' =>
+        rw [hr] at hstep
+        simp only [readStep] at hstep
+        injection hstep with hl'
+        subst hl'
+        exact (hnovel k h1 h2).1 (by rw [List.getElem?_eq_getElem hklen, hr])
+      | _ =>
+        rw [hr] at hstep
+        simp only [readStep] at hstep
+        cases hstep
+    · intro hev
+      exact (hnovel k h1 h2).2.1 ((crash_reading (dR := dR) (dom := dom)).mpr hev)
+    · intro d hev
+      obtain ⟨hklen, hstep⟩ := reading_at (hev : (readRun (State.empty dom dR) [] run)[k]? = _)
+      cases hr : run[k] with
+      | resetDev d' =>
+        rw [hr] at hstep
+        simp only [readStep] at hstep
+        injection hstep with hd'
+        subst hd'
+        exact (hnovel k h1 h2).2.2.1 d (by rw [List.getElem?_eq_getElem hklen, hr])
+      | _ =>
+        rw [hr] at hstep
+        simp only [readStep] at hstep
+        cases hstep
+    · intro h' e' v hev
+      obtain ⟨hklen, hstep⟩ := reading_at (hev : (readRun (State.empty dom dR) [] run)[k]? = _)
+      cases hr : run[k] with
+      | drainDevTo c'' v'' e'' val'' =>
+        rw [hr] at hstep
+        simp only [readStep] at hstep
+        injection hstep with hh' he' hv'
+        subst he'
+        rcases (hnovel k h1 h2).2.2.2 c'' v'' e' val'' with hne | hloc2
+        · exact absurd (by rw [List.getElem?_eq_getElem hklen, hr]) hne
+        · exact hloc2
       | _ =>
         rw [hr] at hstep
         simp only [readStep] at hstep
@@ -294,7 +366,9 @@ theorem devPending_find_of_devWrite {dom : Ctx → Domain} {run : Run} {w j : Na
     (hwj : w < j) (hjlen : j ≤ run.length)
     (hno : ∀ k, w < k → k < j → run[k]? ≠ some (.drainDev l) ∧ run[k]? ≠ some .crash)
     (hnoR : ∀ k, w < k → k < j → ∀ d, run[k]? ≠ some (.resetDev d))
-    (hlatest : ∀ k, w < k → k < j → ∀ c v e, run[k]? = some (.devWrite c v e) → e.loc ≠ l) :
+    (hlatest : ∀ k, w < k → k < j → ∀ c v e, run[k]? = some (.devWrite c v e) → e.loc ≠ l)
+    (hnoTo : ∀ k, w < k → k < j → ∀ c' v' e' val', run[k]? ≠ some (.drainDevTo c' v' e' val') ∨
+      e'.loc ≠ l) :
     ((State.empty dom dR).after (run.take j)).devPending.find? (fun p => p.2.2.loc = l) =
       some (c2, v2, E2) := by
   have hwlen : w < run.length := (List.getElem?_eq_some_iff.mp hrw).1
@@ -302,12 +376,14 @@ theorem devPending_find_of_devWrite {dom : Ctx → Domain} {run : Run} {w j : Na
       (∀ k, w < k → k < m → run[k]? ≠ some (.drainDev l) ∧ run[k]? ≠ some .crash) →
       (∀ k, w < k → k < m → ∀ d, run[k]? ≠ some (.resetDev d)) →
       (∀ k, w < k → k < m → ∀ c v e, run[k]? = some (.devWrite c v e) → e.loc ≠ l) →
+      (∀ k, w < k → k < m → ∀ c' v' e' val', run[k]? ≠ some (.drainDevTo c' v' e' val') ∨
+        e'.loc ≠ l) →
       ((State.empty dom dR).after (run.take m)).devPending.find? (fun p => p.2.2.loc = l) =
         some (c2, v2, E2) := by
     intro m hm1
     induction m, hm1 using Nat.le_induction with
     | base =>
-      intro _ _ _ _
+      intro _ _ _ _ _
       have hrw' : run[w] = .devWrite c2 v2 E2 :=
         Option.some.inj ((List.getElem?_eq_getElem hwlen).symm.trans hrw)
       rw [after_succ _ run hwlen, hrw']
@@ -315,10 +391,10 @@ theorem devPending_find_of_devWrite {dom : Ctx → Domain} {run : Run} {w j : Na
         (fun p => p.2.2.loc = l) = some (c2, v2, E2)
       rw [List.find?_cons, decide_eq_true hl2]
     | succ m hm1 ih =>
-      intro hmj hno hnoR hlatest
+      intro hmj hno hnoR hlatest hnoTo
       have hfind := ih (by omega) (fun k hk1 hk2 => hno k hk1 (by omega))
         (fun k hk1 hk2 => hnoR k hk1 (by omega))
-        (fun k hk1 hk2 => hlatest k hk1 (by omega))
+        (fun k hk1 hk2 => hlatest k hk1 (by omega)) (fun k hk1 hk2 => hnoTo k hk1 (by omega))
       have hmlen : m < run.length := by omega
       rw [after_succ _ run hmlen]
       revert hfind
@@ -350,6 +426,32 @@ theorem devPending_find_of_devWrite {dom : Ctx → Domain} {run : Run} {w j : Na
                     decide_eq_false hx, ihx]
           rw [hfind0]
           exact hfind
+      | drainDevTo c3 v3 ev3 val3 =>
+        have hl0 : ev3.loc ≠ l := by
+          rcases hnoTo m (by omega) (by omega) c3 v3 ev3 val3 with hne | hloc3
+          · exact absurd (by rw [List.getElem?_eq_getElem hmlen, hstep]) hne
+          · exact hloc3
+        · change (((State.empty dom dR).after (run.take m)).devPending.filter
+              (fun p => p.2.2.loc ≠ ev3.loc)).find? (fun p => p.2.2.loc = l) = some (c2, v2, E2)
+          have hfind0 : ∀ P : List (Ctx × Cap × Event),
+              (P.filter (fun p => p.2.2.loc ≠ ev3.loc)).find? (fun p => p.2.2.loc = l) =
+                P.find? (fun p => p.2.2.loc = l) := by
+            intro P
+            induction P with
+            | nil => rfl
+            | cons x xs ihx =>
+              by_cases hx : x.2.2.loc = l
+              · by_cases hx0 : x.2.2.loc = ev3.loc
+                · exact (hl0 (hx0.symm.trans hx)).elim
+                · rw [List.filter_cons, decide_eq_true hx0, if_pos rfl, List.find?_cons, List.find?_cons,
+                    decide_eq_true hx]
+              · by_cases hx0 : x.2.2.loc = ev3.loc
+                · rw [List.filter_cons, decide_eq_false (fun h => h hx0), if_neg Bool.false_ne_true,
+                    List.find?_cons, decide_eq_false hx, ihx]
+                · rw [List.filter_cons, decide_eq_true hx0, if_pos rfl, List.find?_cons, List.find?_cons,
+                    decide_eq_false hx, ihx]
+          rw [hfind0]
+          exact hfind
       | crash =>
         exact absurd (by rw [List.getElem?_eq_getElem hmlen, hstep]) (hno m (by omega) (by omega)).2
       | devWrite c3 v3 E3 =>
@@ -363,5 +465,5 @@ theorem devPending_find_of_devWrite {dom : Ctx → Domain} {run : Run} {w j : Na
       | resetDev dd =>
         exact absurd (by rw [List.getElem?_eq_getElem hmlen, hstep]) (hnoR m (by omega) (by omega) dd)
       | _ => exact hfind
-  exact hle j (by omega) (Nat.le_refl j) hno hnoR hlatest
+  exact hle j (by omega) (Nat.le_refl j) hno hnoR hlatest hnoTo
 end Gabbro.Core.AB
