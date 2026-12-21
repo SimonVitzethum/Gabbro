@@ -43,7 +43,7 @@ theorem apply_access_coreEquiv {s s' : State} (h : coreEquivState s s') {c c' : 
                 simp only [hc1, hc2, hloc, hord, hval, hw, hty, hlabel]))
       | ((try simp only [hc, hloc, hval, hvia, ← hdom, ← hword]);
           apply List.Perm.cons <;> first | rfl | exact List.Perm.refl _ | assumption)
-      | (rw [hfreshFree, hloc])
+      | (rw [hfreshFree, hloc, hc2])
       | (apply upd_congr <;> first | rfl | assumption | exact hloc.symm | exact hval.symm)
       | (cases hw : ev.kind.writes <;>
           (try simp only [hw, hc2, hlabel, Bool.true_and, Bool.false_and, ↓reduceIte]) <;>
@@ -53,7 +53,7 @@ theorem apply_access_coreEquiv {s s' : State} (h : coreEquivState s s') {c c' : 
             | (exact True.intro)
             | exact List.Perm.refl _
             | assumption
-            | (rw [hfreshFree, hloc])
+            | (rw [hfreshFree, hloc, hc2])
             | (apply upd_congr <;> first | rfl | assumption | exact hloc.symm | exact hval.symm)
             | (simp only [List.map_append, List.map_cons, List.map_nil];
                 apply List.Perm.append <;> first
@@ -211,7 +211,7 @@ theorem apply_devWrite_coreEquiv {s s' : State} (h : coreEquivState s s') {c : C
     hlockRank, hacquiredAt, hacquiredDom, hnextTicket, hserving, hticket, hdurRegion, hcreator,
     hspawner, hreceived, hprompted, hasked, haskedBy, hmarked, hevents, hnonces,
     hkeysUsed, hkeysOnce, hwritten, hdirty, hsecret, hbypass, hsince, hrevoked, hshared, hforced, hshapeLab, hdevPending, hdevCache, hfreshFree, hcapCtxs⟩ := h
-  refine ⟨hcells, hword, hdurable, hheld, hdom, hstartDom, hended, hstarted, helapsed, harchElapsed, hlocks, hlockRank, hacquiredAt, hacquiredDom, hnextTicket, hserving, hticket, hdurRegion, hcreator, hspawner, hreceived, hprompted, hasked, haskedBy, hmarked, ?_, hnonces, hkeysUsed, hkeysOnce, ?_, ?_, ?_, hbypass, hsince, hrevoked, hshared, hforced, hshapeLab, ?_, hdevCache, hcapCtxs⟩
+  refine ⟨hcells, hword, hdurable, hheld, hdom, hstartDom, hended, hstarted, helapsed, harchElapsed, hlocks, hlockRank, hacquiredAt, hacquiredDom, hnextTicket, hserving, hticket, hdurRegion, hcreator, hspawner, hreceived, hprompted, hasked, haskedBy, hmarked, ?_, hnonces, hkeysUsed, hkeysOnce, ?_, ?_, ?_, hbypass, hsince, hrevoked, hshared, hforced, hshapeLab, ?_, hdevCache, hfreshFree, hcapCtxs⟩
   · simp only [Step.apply, List.map_append, List.map_cons, List.map_nil]
     exact List.Perm.append hevents (List.Perm.refl _)
   · exact List.Perm.cons _ hwritten
@@ -229,7 +229,7 @@ theorem apply_drainDev_coreEquiv {s s' : State} (h : coreEquivState s s') {l : L
     hlockRank, hacquiredAt, hacquiredDom, hnextTicket, hserving, hticket, hdurRegion, hcreator,
     hspawner, hreceived, hprompted, hasked, haskedBy, hmarked, hevents, hnonces,
     hkeysUsed, hkeysOnce, hwritten, hdirty, hsecret, hbypass, hsince, hrevoked, hshared, hforced, hshapeLab, hdevPending, hdevCache, hfreshFree, hcapCtxs⟩ := h
-  refine ⟨hcells, ?_, hdurable, hheld, hdom, hstartDom, hended, hstarted, helapsed, harchElapsed, hlocks, hlockRank, hacquiredAt, hacquiredDom, hnextTicket, hserving, hticket, hdurRegion, hcreator, hspawner, hreceived, hprompted, hasked, haskedBy, hmarked, ?_, hnonces, hkeysUsed, hkeysOnce, hwritten, ?_, hsecret, ?_, hsince, hrevoked, hshared, hforced, hshapeLab, ?_, hdevCache, hcapCtxs⟩
+  refine ⟨hcells, ?_, hdurable, hheld, hdom, hstartDom, hended, hstarted, helapsed, harchElapsed, hlocks, hlockRank, hacquiredAt, hacquiredDom, hnextTicket, hserving, hticket, hdurRegion, hcreator, hspawner, hreceived, hprompted, hasked, haskedBy, hmarked, ?_, hnonces, hkeysUsed, hkeysOnce, hwritten, ?_, hsecret, ?_, hsince, hrevoked, hshared, hforced, hshapeLab, ?_, hdevCache, hfreshFree, hcapCtxs⟩
   · show (fun x => if x = l then (s.devPending.find? (fun p => p.2.2.loc = l)).elim (s.word x) (fun p => p.2.2.value) else s.word x) =
       (fun x => if x = l then (s'.devPending.find? (fun p => p.2.2.loc = l)).elim (s'.word x) (fun p => p.2.2.value) else s'.word x)
     rw [hdevPending, hword]
@@ -379,7 +379,8 @@ def quarterB : Step → Bool
     | .wrap .. | .lockAcquire .. | .lockRelease .. | .ask .. | .ctEq .. | .protect ..
     | .lockWait .. | .tick .. | .touch .. | .spec .. | .noise .. | .writeBack .. | .glitch ..
     | .preempt .. | .allocFail .. | .devWrite .. | .drainDev .. | .flushDev ..
-    | .undRead .. | .undWrite .. | .undReg .. | .copyOut .. | .physObs .. | .restore .. => false
+    | .undRead .. | .undWrite .. | .undReg .. | .copyOut .. | .physObs .. | .restore ..
+    | .clockJump .. | .resetDev .. | .allocFresh .. | .crashWarm => false
 
 /-- Whether a step is a wait, tick or touch step (proof splitting only). -/
 def fourthD : Step → Bool
@@ -390,7 +391,8 @@ def fourthD : Step → Bool
     | .fence .. | .revoke .. | .erase .. | .mark .. | .require .. | .persist .. | .crash
     | .clause .. | .share .. | .fault .. | .spec .. | .noise .. | .writeBack .. | .glitch ..
     | .preempt .. | .allocFail .. | .devWrite .. | .drainDev .. | .flushDev ..
-    | .undRead .. | .undWrite .. | .undReg .. | .copyOut .. | .physObs .. | .restore .. => false
+    | .undRead .. | .undWrite .. | .undReg .. | .copyOut .. | .physObs .. | .restore ..
+    | .clockJump .. | .resetDev .. | .allocFresh .. | .crashWarm => false
 
 /-- Whether a step is a timing or hardware step of the second half (proof splitting only). -/
 def thirdC : Step → Bool
