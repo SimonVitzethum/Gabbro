@@ -107,7 +107,7 @@ theorem noninterferent_satisfiable (hw : Hw) :
     · intro i j _ _
       exact ⟨Iff.rfl, Iff.rfl⟩
   have hzero : (secretAnswer 0).SecretsZero (fun _ => false) (fun _ => 0) 0 := by
-    refine ⟨?_, ?_, ?_, ?_, ?_⟩
+    refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩
     · intro i c m hi _
       cases i with
       | zero =>
@@ -123,6 +123,8 @@ theorem noninterferent_satisfiable (hw : Hw) :
     · intro i h e a d hi hout
       cases hout
     · intro i c b s g o l k pu du ly shp _ hout
+      cases hout
+    · intro i c b s g o l k pu du ly shp cv _ hout
       cases hout
     · intro i c d h a shp _ hout
       cases hout
@@ -147,7 +149,7 @@ theorem specDuration_erfuellbar :
         (fun _ _ => false) (fun _ => 0) (fun _ => false) (fun _ => false) (fun _ => 0) 0 ∧
       specExec.noiseList = [.spec 0 0 3 0 0 [] 0] := by
   have hz : specExec.SecretsZero (fun _ => false) (fun _ => 0) 0 := by
-    refine ⟨?_, ?_, ?_, ?_, ?_⟩
+    refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩
     · intro i c m hi _
       change [Ev.spec 0 0 3 0 0 [] 0][i]? = some _ at hi
       cases i with
@@ -160,6 +162,8 @@ theorem specDuration_erfuellbar :
     · intro i h e a d hi hout
       cases hout
     · intro i c b s g o l k pu du ly shp _ hout
+      cases hout
+    · intro i c b s g o l k pu du ly shp cv _ hout
       cases hout
     · intro i c d h a shp _ hout
       cases hout
