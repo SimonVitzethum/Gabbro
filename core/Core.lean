@@ -52,6 +52,7 @@ public import Core.Trusted.Proofs.Ref.Satisfiable.Cells
 public import Core.Trusted.Proofs.Ref.Satisfiable.All
 public import Core.Trusted.Proofs.Ref.Satisfiable.AllA
 public import Core.Trusted.Proofs.Ref.Satisfiable.AllB
+public import Core.Trusted.Proofs.Ref.Satisfiable.AllBBase
 public import Core.Trusted.Proofs.Ref.Independent.Tools
 public import Core.Trusted.Proofs.Ref.Independent.Extra
 public import Core.Trusted.Proofs.Ref.Independent.Runs1
@@ -151,6 +152,7 @@ public import Core.Trusted.Proofs.AB.Run.Steps
 public import Core.Trusted.Proofs.AB.Run.SpecPatched
 public import Core.Trusted.Proofs.AB.Run.SpecRun
 public import Core.Trusted.Proofs.AB.Run.InductFold
+public import Core.Trusted.Proofs.AB.Run.InductFoldBase
 public import Core.Trusted.Proofs.AB.Run.Induct
 public import Core.Trusted.Proofs.AB.Run.Between
 public import Core.Trusted.Proofs.AB.Run.Theorem
@@ -203,6 +205,7 @@ public import Core.Trusted.Proofs.AB.ErasureLabels
 public import Core.Trusted.Proofs.AB.Agree.Erasure
 public import Core.Trusted.Proofs.AB.Agree.Crash
 public import Core.Trusted.Proofs.AB.Agree.Step.Crash2
+public import Core.Trusted.Proofs.AB.Agree.Step.Crash2Base
 public import Core.Trusted.Proofs.AB.Agree.All
 public import Core.Trusted.Proofs.Axiomatic.Refutable.BoundsRefutable
 public import Core.Trusted.Proofs.Axiomatic.Refutable.SecrecyRefutable
@@ -230,6 +233,8 @@ public import Core.Trusted.Proofs.Ideal.RacePaths
 public import Core.Trusted.Proofs.Ideal.SplitSat
 public import Core.Trusted.Proofs.Ideal.TransportA
 public import Core.Trusted.Proofs.Ideal.TransportStep
+public import Core.Trusted.Proofs.Ideal.TransportStepBase
+public import Core.Trusted.Proofs.Ideal.TransportStep.TransportStepBBase
 public import Core.Trusted.Proofs.Ideal.TransportStep.TransportStepC
 public import Core.Trusted.Proofs.Ideal.TransportStep.TransportStep2
 public import Core.Trusted.Proofs.Ideal.TransportStep.TransportStep3
@@ -381,6 +386,7 @@ public import Core.Trusted.Proofs.Axiomatic.Occurs.OccursConsistentA
 public import Core.Trusted.Proofs.Axiomatic.Occurs.OccursConsistentB
 public import Core.Trusted.Proofs.Axiomatic.Occurs.OccursConsistent2
 public import Core.Trusted.Proofs.Axiomatic.Occurs.OccursEvery
+public import Core.Trusted.Proofs.Axiomatic.Occurs.OccursEveryBase
 public import Core.Trusted.Proofs.Axiomatic.Occurs.OccursEvery2
 public import Core.Trusted.Proofs.Axiomatic.Occurs.OccursEvery2A
 public import Core.Trusted.Proofs.Axiomatic.Occurs.OccursEvery2B
