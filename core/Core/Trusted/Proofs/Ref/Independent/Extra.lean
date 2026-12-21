@@ -349,6 +349,7 @@ theorem lockExclusive_of_discipline {init : State} {run : Run} (h : LockDiscipli
           fun he => hno (Or.inr ⟨m, hlt, by omega, Or.inr (he ▸ hst)⟩)
         refine locks_keep (ih hlt (by omega)) (h m _ hst) hrel ⟨hcr1, hcr2⟩
           (fun snap heq => hres snap (List.mem_of_getElem? (heq ▸ hst)))
+      · have hmi : m = i := by omega
         subst hmi
         rw [← after_take_succ hi]
         show (if l = l then some (c, r) else _) = some (c, r)
