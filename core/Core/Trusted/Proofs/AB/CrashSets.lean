@@ -473,7 +473,7 @@ theorem sets_iff {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR 
     | fault l' v =>
       have hl : l' = l := hs
       subst hl
-      exact ⟨Step.fault l v, hr, rfl⟩
+      exact Or.inr ⟨v, ev_of_run hr⟩
     | _ => exact hs.elim
 
 /-- An update B reads is an update of the same step of A. -/
@@ -520,11 +520,11 @@ theorem updates_AB {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (h
       have hms := allSteps_at hR.guar.memorySafe hlt
       rw [hrr] at hms
       obtain ⟨c, via, ev, hp0, hlocE⟩ := hms
-      obtain ⟨w, h, e, hev, -, hwr, hloc, -, hltw, -, -⟩ :=
-        pending_find_reading hR u hlt.le l' c via ev hp0 hlocE
+      obtain ⟨w, h, e, hev, -, hwr, hloc, -, hltw, hlatest, hdrain, hcrash, hreset⟩ :=
+        pending_find_reading hR u hlt.le l' c via ev hp0 hlocE.1
       unfold Execution.Updates Execution.WritesAt
       refine Or.inl (Or.inr ?_)
-      exact ⟨l', w, h, e, ev_of_run hr, rfl, hev, hwr, hloc, hltw⟩
+      exact Or.inl ⟨l', w, h, e, ev_of_run hr, rfl, hev, hwr, hloc, hltw, hlatest, hdrain, hcrash, hreset⟩
     | _ => exact hw.elim
   · cases r with
     | alloc c base size lb kd p du ly ex shp =>

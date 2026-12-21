@@ -122,7 +122,8 @@ theorem pending_find_reading {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run
         (∀ w' h' e', w < w' → w' < n → (readX dom dR run).event w' = some (.devWrite h' e') →
           e'.loc = l → e'.kind.writes = true → False) ∧
         (∀ k, w < k → k < n → (readX dom dR run).event k ≠ some (.drainDev l)) ∧
-        ∀ k, w < k → k < n → (readX dom dR run).event k ≠ some .crash := by
+        (∀ k, w < k → k < n → (readX dom dR run).event k ≠ some .crash) ∧
+        ∀ k, w < k → k < n → ∀ d, (readX dom dR run).event k ≠ some (.resetDev d) := by
   intro n
   induction n with
   | zero => intro _ l c v0 E hf _; cases hf
@@ -148,7 +149,7 @@ theorem pending_find_reading {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run
           some (c, v0, E) at hf
         rw [hf1] at hf
         cases hf
-        refine ⟨n, toHandle v0, E, hev, hf2.1, ?_, hl, rfl, Nat.lt_succ_self n, ?_, ?_, ?_⟩
+        refine ⟨n, toHandle v0, E, hev, hf2.1, ?_, hl, rfl, Nat.lt_succ_self n, ?_, ?_, ?_, ?_⟩
         · have hk : E.kind = .write := hms2.1
           simp only [hk, AccessKind.writes]
         · intro w' h' e' hw1 hw2 _ _ _
@@ -157,6 +158,8 @@ theorem pending_find_reading {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run
           omega
         · intro k hk1 hk2 _
           omega
+        · intro k hk1 hk2 d _
+          omega
       · have hf' : ((State.empty dom dR).after (run.take n)).devPending.find? (fun p => p.2.2.loc = l) =
             some (c, v0, E) := by
           change ((c0, via, ev) ::
@@ -164,9 +167,9 @@ theorem pending_find_reading {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run
             some (c, v0, E) at hf
           rw [List.find?_cons, decide_eq_false hl] at hf
           exact hf
-        obtain ⟨w, hh, e, he1, hctx, hwr, hloc, hval, hlt, hmax, hdrain, hcrash⟩ :=
+        obtain ⟨w, hh, e, he1, hctx, hwr, hloc, hval, hlt, hmax, hdrain, hcrash, hreset⟩ :=
           ih (by omega) l c v0 E hf' hlE
-        refine ⟨w, hh, e, he1, hctx, hwr, hloc, hval, Nat.lt_succ_of_lt hlt, ?_, ?_, ?_⟩
+        refine ⟨w, hh, e, he1, hctx, hwr, hloc, hval, Nat.lt_succ_of_lt hlt, ?_, ?_, ?_, ?_⟩
         · intro w' h' e' hw1 hw2 hev' hloc' hwr'
           by_cases hw'n : w' < n
           · exact hmax w' h' e' hw1 hw'n hev' hloc' hwr'
@@ -188,6 +191,14 @@ theorem pending_find_reading {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run
           · have hkeq : k = n := by omega
             subst hkeq
             rw [hev] at hkEv
+            cases hkEv
+        · intro k hk1 hk2 d hkEv
+          by_cases hkn : k < n
+          · exact hreset k hk1 hkn d hkEv
+          · have hkeq : k = n := by omega
+            subst hkeq
+            rw [hev] at hkEv
+            simp only [readStep] at hkEv
             cases hkEv
     | drainDev l0 =>
       by_cases hl : l0 = l
@@ -223,9 +234,9 @@ theorem pending_find_reading {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run
             (fun p => p.2.2.loc ≠ l0)).find? (fun p => p.2.2.loc = l) = some (c, v0, E) at hf
           rw [hfind] at hf
           exact hf
-        obtain ⟨w, hh, e, he1, hctx, hwr, hloc, hval, hlt, hmax, hdrain, hcrash⟩ :=
+        obtain ⟨w, hh, e, he1, hctx, hwr, hloc, hval, hlt, hmax, hdrain, hcrash, hreset⟩ :=
           ih (by omega) l c v0 E hf' hlE
-        refine ⟨w, hh, e, he1, hctx, hwr, hloc, hval, Nat.lt_succ_of_lt hlt, ?_, ?_, ?_⟩
+        refine ⟨w, hh, e, he1, hctx, hwr, hloc, hval, Nat.lt_succ_of_lt hlt, ?_, ?_, ?_, ?_⟩
         · intro w' h' e' hw1 hw2 hev' hloc' hwr'
           by_cases hw'n : w' < n
           · exact hmax w' h' e' hw1 hw'n hev' hloc' hwr'
@@ -258,9 +269,9 @@ theorem pending_find_reading {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run
       change (([] : List (Ctx × Cap × Event)).find? (fun p => p.2.2.loc = l)) = some (c, v0, E) at hf
       cases hf
     | _ =>
-      obtain ⟨w, hh, e, he1, hctx, hwr, hloc, hval, hlt, hmax, hdrain, hcrash⟩ :=
+      obtain ⟨w, hh, e, he1, hctx, hwr, hloc, hval, hlt, hmax, hdrain, hcrash, hreset⟩ :=
         ih (by omega) l c v0 E hf hlE
-      refine ⟨w, hh, e, he1, hctx, hwr, hloc, hval, Nat.lt_succ_of_lt hlt, ?_, ?_, ?_⟩
+      refine ⟨w, hh, e, he1, hctx, hwr, hloc, hval, Nat.lt_succ_of_lt hlt, ?_, ?_, ?_, ?_⟩
       · intro w' h' e' hw1 hw2 hev' hloc' hwr'
         by_cases hw'n : w' < n
         · exact hmax w' h' e' hw1 hw'n hev' hloc' hwr'
