@@ -233,15 +233,16 @@ theorem memTrap_erfuellbar : ∃ s s', SStep (fun _ => some (.load .rax { base :
   refine ⟨SState.start genericOs, _, SStep.memTrap rfl rfl rfl rfl (Or.inl ⟨.rax, rfl⟩) hbad
     List.not_mem_nil, ?_⟩
   intro j t hj
-  change ((SState.start genericOs).threads j).map (fun u => { u with done := true, buf := if j = 0
-    then [] else u.buf, reg := fun _ => 0, flags := cmpFlags 0 0 }) = some t at hj
+  change ((SState.start genericOs).threads j).map (fun u => { u with done := true,
+                buf := if j = 0 then [] else u.buf, reg := fun _ => 0,
+                flags := cmpFlags 0 0 }) = some t at hj
   cases h : (SState.start genericOs).threads j with
   | none => rw [h] at hj; cases hj
   | some u =>
     have hj0 : j = 0 := by
       by_contra hj0
       change (if j = 0 then some (Thread.start genericOs.startRegs genericOs.startFlags)
-        else none) = some u at h
+                else none) = some u at h
       rw [if_neg hj0] at h; cases h
     rw [h, Option.map_some] at hj
     injection hj with hj'
