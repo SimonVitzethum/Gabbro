@@ -292,19 +292,15 @@ theorem clockPrefixA {M : Gabbro.Core.Goal.CodeModel} {p : String} {h : Hw} (hro
             List.length_cons, List.length_nil]
         interval_cases k
         · -- the effect step itself: only the clock instruction's step is a clockRead
-          cases hx with
-          | clock r0 v0 hiv =>
-            have hdom : h.isolated (u.ref.dom c) = true := hiso_hw _ hiso
-            have hv := hiv.1 hdom
-            simp only [CEv.emit, Option.toList_some, List.getElem?_append_left,
-              List.getElem?_cons_zero, Option.some.injEq, Ev.clockRead.injEq] at hread
-            obtain ⟨rfl, rfl⟩ := hread
-            simp only [List.take_zero, State.after, List.foldl_nil, durOf, List.sum_nil, Nat.add_zero]
-            omega
-          | _ =>
-            simp only [CEv.emit, Option.toList_some, Option.toList_none, List.nil_append,
-              List.getElem?_append_left, List.getElem?_cons_zero, Option.some.injEq,
-              Ev.clockRead.injEq, reduceCtorEq] at hread
+          cases hx <;> simp only [CEv.emit, Option.toList_some, Option.toList_none, List.nil_append,
+            List.getElem?_append_left, List.getElem?_cons_zero, Option.some.injEq,
+            Ev.clockRead.injEq, reduceCtorEq] at hread
+          rename_i a1 a2 a3 a4 a5 r0 v0 hiv
+          obtain ⟨rfl, rfl⟩ := hread
+          have hdom : h.isolated (u.ref.dom c) = true := hiso_hw _ hiso
+          have hv := hiv.1 hdom
+          simp only [List.take_zero, State.after, List.foldl_nil, durOf, List.sum_nil, Nat.add_zero]
+          omega
         · cases r with
           | none =>
             simp only [CEv.emit, Option.toList_none, List.nil_append, List.getElem?_cons_succ,
@@ -325,7 +321,7 @@ theorem clockPrefixA {M : Gabbro.Core.Goal.CodeModel} {p : String} {h : Hw} (hro
       · intro d
         by_cases hd : u.ref.dom c = d
         · simp only [CEv.emit, Step.apply, State.charge, upd]
-          rw [if_pos hd]
+          rw [if_pos hd.symm]
           simp only [Step.apply, State.charge, durOf, Step.dur, Step.ofHw, Step.ctx, hd, and_true, if_true, and_false, if_false, List.append_nil, List.sum_append, List.sum_cons, List.sum_nil, Nat.add_zero]
         · have hne : u.ref.dom c ≠ d := hd
           simp only [CEv.emit, Step.apply, State.charge, upd]
