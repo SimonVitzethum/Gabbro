@@ -162,16 +162,15 @@ theorem durOf_append (d : Domain) (s : State) (l₁ l₂ : Run) :
   induction l₁ generalizing s with
   | nil => simp only [State.after, List.foldl_nil, List.nil_append, durOf, List.append_nil]
   | cons a l₁ ih =>
-    simp only [List.cons_append, durOf]
-    rw [ih]
-    rfl
+    simp only [List.cons_append, durOf, State.after, List.foldl_cons]
+    rw [ih, List.append_assoc]
 
 /-- The A clock prefix leg: every clock reading of a context of a declared-isolated domain equals the
     start's elapsed time of that domain plus the domain's own step durations strictly before the read.
     Only ticks and transient runs charge elapsed time (by exactly their `Step.dur`), a restore is the
     only step that could rewind it and is excluded by row 27, and a partitioned domain's clock shows
     its elapsed time (`clock_isolated`). -/
-theorem clockPrefixA {M : CodeModel} {p : String} {h : Hw} (hrows : Gabbro.Core.Goal.CodeModel.rowsHold M p h)
+theorem clockPrefixA {M : Gabbro.Core.Goal.CodeModel} {p : String} {h : Hw} (hrows : Gabbro.Core.Goal.CodeModel.rowsHold M p h)
     (hfaults : h.faults = false) (hcpu : h.cpuFaults = false) (hnoR : h.noRestore = true) :
     Gabbro.Core.Ref.ClockPrefix (fun d => DeclLine.isolated d ∈ declLines p)
       (fun sr => ∃ (ctl : Ctx → Ctl) (ua : Nat → Nat) (es : List (Option CEv)) (u : CSys),
