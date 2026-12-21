@@ -156,7 +156,7 @@ theorem dom_agree {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR
     (hhw : e.ofHw = false) (hst : ((State.empty dom dR).after (run.take k)).started c = true) (hd : (readX dom dR run).DomainAt c k d) :
     ((State.empty dom dR).after (run.take k)).dom c = d :=
   domainAt_unique hR.wf (agree_spawnOnce hR.guar.confinement (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic))
-    (domainAt_of hR.origin hR.guar.confinement hR.guar.outsideCleared hR.guar.faithful
+    (domainAt_of hR.origin hR.guar.confinement hR.guar.outsideCleared (hR.guar.faithful hR.coh)
       (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic) he hctx hhw hst) hd
 
 /-- An erasure of A covering a word is one of B whose handle covers it. -/
@@ -261,7 +261,7 @@ theorem agree_erasure_labels {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run
   -- the write is a step of A
   obtain ⟨hwl, hs⟩ := reading_at (hew : (readRun (State.empty dom dR) [] run)[w]? = _)
   have hgetw : run[w]? = some run[w] := List.getElem?_eq_getElem hwl
-  have hfw := allSteps_at hR.guar.faithful hwl
+  have hfw := allSteps_at (hR.guar.faithful hR.coh) hwl
   have how := allSteps_at hR.origin hwl
   have hmsw := allSteps_at hR.guar.memorySafe hwl
   revert hs hgetw hfw how hmsw
