@@ -80,7 +80,8 @@ theorem witBHb {a b : Nat} (h : Hb witBX a b) : a < b := by
 /-- No crash event lies in the witness execution, so no crash lies between any two of its indices. -/
 theorem witBNoCrash {a b : Nat} : ¬ witBX.CrashBetween a b := by
   rintro ⟨k, hk, -, -⟩
-  rcases witBEvent hk with ⟨-, he⟩ | ⟨-, he⟩ | ⟨-, he⟩ | ⟨-, he⟩ | ⟨-, he⟩ | ⟨-, he⟩ | ⟨-, he⟩ <;>
+  rcases hk with hk | hk <;>
+    rcases witBEvent hk with ⟨-, he⟩ | ⟨-, he⟩ | ⟨-, he⟩ | ⟨-, he⟩ | ⟨-, he⟩ | ⟨-, he⟩ | ⟨-, he⟩ <;>
     cases he
 
 /-- Context `0`'s events in the witness execution, in order. -/
@@ -97,14 +98,16 @@ theorem witBEventsOf0 {evs : List (Nat × Ev)} (h : witBX.EventsOf 0 evs) : evs 
       ⟨hk, he⟩ | ⟨hk, he⟩ | ⟨hk, he⟩
     · have hp2 : p = (0, .recv 1 witBMsg) := Prod.ext hk he
       subst hp2
-      rcases hctx with ⟨h01, -⟩ | hcr
+      rcases hctx with ⟨h01, -⟩ | hcr | hcrw
       · cases h01
       · cases hcr
+      · cases hcrw
     · have hp2 : p = (1, .grant 1 0 witBHandle none 8) := Prod.ext hk he
       subst hp2
-      rcases hctx with ⟨h01, -⟩ | hcr
+      rcases hctx with ⟨h01, -⟩ | hcr | hcrw
       · cases h01
       · cases hcr
+      · cases hcrw
     · have hp2 : p = (2, .tick 0 0 true) := Prod.ext hk he
       subst hp2
       exact List.mem_cons_self
@@ -183,40 +186,47 @@ theorem witBEventsOfNe {c : Nat} (hc0 : c ≠ 0) (hc1 : c ≠ 1) {evs : List (Na
       ⟨hk, he⟩ | ⟨hk, he⟩ | ⟨hk, he⟩
     · have hp2 : p = (0, .recv 1 witBMsg) := Prod.ext hk he
       subst hp2
-      rcases hctx with ⟨hcc, -⟩ | hcr
+      rcases hctx with ⟨hcc, -⟩ | hcr | hcrw
       · exact absurd hcc.symm hc1
       · cases hcr
+      · cases hcrw
     · have hp2 : p = (1, .grant 1 0 witBHandle none 8) := Prod.ext hk he
       subst hp2
-      rcases hctx with ⟨hcc, -⟩ | hcr
+      rcases hctx with ⟨hcc, -⟩ | hcr | hcrw
       · exact absurd hcc.symm hc1
       · cases hcr
+      · cases hcrw
     · have hp2 : p = (2, .tick 0 0 true) := Prod.ext hk he
       subst hp2
-      rcases hctx with ⟨hcc, -⟩ | hcr
+      rcases hctx with ⟨hcc, -⟩ | hcr | hcrw
       · exact absurd hcc.symm hc0
       · cases hcr
+      · cases hcrw
     · have hp2 : p = (3, .touch 0 0 0) := Prod.ext hk he
       subst hp2
-      rcases hctx with ⟨hcc, -⟩ | hcr
+      rcases hctx with ⟨hcc, -⟩ | hcr | hcrw
       · exact absurd hcc.symm hc0
       · cases hcr
+      · cases hcrw
     · have hp2 : p = (4, .access witBHandle ⟨0, .write, 4096, .rlx, 0, none, 0, 0, 0⟩ none 0) :=
         Prod.ext hk he
       subst hp2
-      rcases hctx with ⟨hcc, -⟩ | hcr
+      rcases hctx with ⟨hcc, -⟩ | hcr | hcrw
       · exact absurd hcc.symm hc0
       · cases hcr
+      · cases hcrw
     · have hp2 : p = (5, .tick 0 0 false) := Prod.ext hk he
       subst hp2
-      rcases hctx with ⟨hcc, -⟩ | hcr
+      rcases hctx with ⟨hcc, -⟩ | hcr | hcrw
       · exact absurd hcc.symm hc0
       · cases hcr
+      · cases hcrw
     · have hp2 : p = (6, .touch 0 0 0) := Prod.ext hk he
       subst hp2
-      rcases hctx with ⟨hcc, -⟩ | hcr
+      rcases hctx with ⟨hcc, -⟩ | hcr | hcrw
       · exact absurd hcc.symm hc0
       · cases hcr
+      · cases hcrw
 
 
 end Gabbro.Core.Axiomatic

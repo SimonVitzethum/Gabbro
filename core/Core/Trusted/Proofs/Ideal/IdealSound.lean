@@ -290,9 +290,7 @@ theorem startOf_eq_zero {x : Execution}
     simp only [List.mem_filter, List.mem_range] at hk
     have hk2 : x.event k = some .crash ∧ Hb x k i := by
       simpa only [decide_eq_true_eq] using hk.2
-    rcases hk2.1 with h1 | h1
-    · exact (hcr k).1 h1
-    · exact (hcr k).2 h1
+    exact hk2.1.elim (fun h1 => (hcr k).1 h1) (fun h1 => (hcr k).2 h1)
   simp only [Execution.startOf, hf, List.length_nil]
 
 
