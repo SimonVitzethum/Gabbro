@@ -53,7 +53,7 @@ theorem cryptoWitness_erfuellbar : ∃ (code : Code) (hw : Hw),
     ∀ i ∈ ([5, 7, 10, 12, 15, 18, 19, 23, 24, 25, 26, 27, 29, 31] : List Nat),
       (catalogue i).holds hw := by
   obtain ⟨h0, hh0⟩ := Hw.CryptoOk_erfuellbar
-  refine ⟨⟨fun pc => if pc = 0 then some (.mac 0 0 0 0) else none, fun _ => 0⟩,
+  refine ⟨(⟨fun pc => if pc = 0 then some (.mac 0 0 0 0) else none, fun _ => 0⟩ : Code),
     { h0 with pageWords := 512, dur := fun _ _ _ => 1,
       wall := fun tl => tl.foldl (fun acc p => acc + p.2) 0,
       dmaCoherent := true, iommuFlushOnRevoke := true, persistAtomic8 := true,
@@ -108,7 +108,7 @@ theorem portabilityRun_erfuellbar : ∃ (h h' : Hw) (ins : Instr) (x : Execution
     that produced the run, so the joint witness is not tied to two unrelated runs. -/
 theorem couplingWitness_erfuellbar : ∃ (run : Run),
     ABundle trivialDecl hwZero (State.empty fun _ => 0) run ∧
-    ∃ i e, (Execution.ofList (readRun (State.empty (fun _ => 0) none) [] run)
+    ∃ i e, (Execution.ofList (Gabbro.Core.AB.readRun (State.empty (fun _ => 0) none) [] run)
       (fun _ => 0) none).event i = some e :=
   ⟨miscRun, miscRun_erfuellbar, 0, .ask 0 1, rfl⟩
 
