@@ -147,6 +147,9 @@ theorem sets_iff {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR 
           | crash =>
             rw [apply_crash_cells, hc]
             exact ⟨{ cellu with state := .freed }, rfl, hg, hsz, hcr⟩
+          | crashWarm =>
+            rw [apply_crashWarm_cells, hc]
+            exact ⟨{ cellu with state := .freed }, rfl, hg, hsz, hcr⟩
           | _ =>
             rename_i st
             rw [apply_cells_other _ _ (by cases st <;> rfl)]
@@ -167,7 +170,7 @@ theorem sets_iff {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR 
     | resetDev d =>
       obtain ⟨b, cellu, hcellu, hcreator, hb1, hb2⟩ := hs
       have hul : u < run.length := (List.getElem?_eq_some_iff.mp hr).1
-      obtain ⟨a, c₀, du, shp, hau, hev⟩ := cells_created_kind dom run u hul.le b cellu hcellu
+      obtain ⟨a, c₀, du, shp, hau, hev⟩ := cells_created_kind dom run (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic) u hul.le b cellu hcellu
       have hra : (∃ kd ex shp', run[a]? = some (.alloc c₀ b cellu.size cellu.label kd
             cellu.purpose du cellu.layout ex shp')) ∨
           ∃ content kd ex shp', run[a]? = some (.allocFresh c₀ b cellu.size cellu.label kd
@@ -460,7 +463,7 @@ theorem sets_iff {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR 
     | fault l' v =>
       have hl : l' = l := hs
       subst hl
-      exact Or.inr ⟨v, ev_of_run hr⟩
+      exact ⟨Step.fault l v, hr, rfl⟩
     | _ => exact hs.elim
 
 /-- An update B reads is an update of the same step of A. -/
@@ -506,15 +509,9 @@ theorem updates_AB {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (h
         exact Option.some.inj h2
       have hms := allSteps_at hR.guar.memorySafe hlt
       rw [hrr] at hms
-      obtain ⟨c, E, hmem, hlocE⟩ := hms
-      obtain ⟨p0, hp0⟩ : ∃ p0, ((State.empty dom dR).after (run.take u)).devPending.find?
-          (fun p => p.2.loc = l') = some p0 :=
-        Option.isSome_iff_exists.mp
-          ((List.find?_isSome (p := fun p : Ctx × Event => decide (p.2.loc = l'))).mpr
-            ⟨(c, E), hmem, decide_eq_true hlocE⟩)
-      have hp0loc : p0.2.loc = l' := decide_eq_true_iff.mp (List.find?_some (p := fun p : Ctx × Event => decide (p.2.loc = l')) hp0)
-      obtain ⟨w, h, e, hev, -, hwr, hloc, -, hltw, -⟩ :=
-        pending_find_reading hR u hlt.le l' p0.1 p0.2 hp0 hp0loc
+      obtain ⟨c, via, ev, hp0, hlocE⟩ := hms
+      obtain ⟨w, h, e, hev, -, hwr, hloc, -, hltw, -, -⟩ :=
+        pending_find_reading hR u hlt.le l' c via ev hp0 hlocE
       unfold Execution.Updates Execution.WritesAt
       refine Or.inl (Or.inr ?_)
       exact ⟨l', w, h, e, ev_of_run hr, rfl, hev, hwr, hloc, hltw⟩
