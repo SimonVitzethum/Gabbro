@@ -286,9 +286,9 @@ def Ev.ctx : Ev → Ctx
   | .copyOut .. => 0
   | .physObs .. => 0
   | .restore => 0
-  | .undRegRead c .. => c
+  | .undRegRead .. => 0
   | .aliasPage .. => 0
-  | .physObsCF c .. => c
+  | .physObsCF .. => 0
 
 /-- The duration an event charges to its context's domain: a tick charges the duration of its instruction;
     the duration fields of other events record the duration of their instruction, which its tick charges. -/

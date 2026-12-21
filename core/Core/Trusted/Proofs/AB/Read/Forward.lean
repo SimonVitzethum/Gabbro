@@ -231,8 +231,8 @@ theorem origin_ctx {decl : Decl} {hw : Hw} {s : State} {r : Step} (h : Origin de
     | restore snap => exact absurd rfl hf
     | crashWarm => exact absurd rfl hf
     | aliasPage _ _ _ => exact absurd rfl hf
-    | undRegRead c _ _ => exact Or.inl ho.1
-    | physObsCF c _ _ => exact Or.inl ho.1
+    | undRegRead _ _ _ => exact absurd rfl hf
+    | physObsCF _ _ _ => exact absurd rfl hf
     | _ => exact (ho : False).elim
   · cases r with
     | tick c d => exact Or.inl (hTb.1 c rfl).1
