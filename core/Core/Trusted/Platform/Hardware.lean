@@ -212,7 +212,7 @@ structure Hw where
   bhiSafe : Bool := false
   /-- A transient division or remainder never forwards a stale quotient of an earlier division, possibly
       another context's (row 15; AMD Zen 1's class); without it a `divStale` choice may take any value
-      the shared register file holds. Default: vulnerable. -/
+      the shared register file holds, or any value at the top label. Default: vulnerable. -/
   divStaleSafe : Bool := false
 
 /-- The cryptographic hardness row 23 (`crypto`) assumes of the hardware's keyed hash and key store, as a
