@@ -349,7 +349,13 @@ def StepRace (init : State) (run : Run) (i j : Nat) : Prop :=
   (∃ l cw vw ew c' e, run[i]? = some (.drainDev l) ∧ run[j]? = some (.erase c' e) ∧
     (init.after (run.take i)).devPending.find? (fun p => p.2.2.loc = l) = some (cw, vw, ew) ∧ ew.loc = l ∧ e.loc ≤ l ∧
     l < e.loc + ((init.after (run.take j)).cells e.loc).elim 1 Cell.size ∧
-    ¬ StepHb run i j ∧ ¬ StepHb run j i)
+    ¬ StepHb run i j ∧ ¬ StepHb run j i) ∨
+  (∃ c v ev a d cw vw ew val, run[i]? = some (.access c v ev a d) ∧
+    run[j]? = some (.drainDevTo cw vw ew val) ∧ ev.loc = ew.loc ∧
+    (cw, vw, ew) ∈ (init.after (run.take j)).devPending ∧ ¬ StepHb run i j ∧ ¬ StepHb run j i) ∨
+  (∃ cw vw ew val c v ev a d, run[i]? = some (.drainDevTo cw vw ew val) ∧
+    run[j]? = some (.access c v ev a d) ∧ ev.loc = ew.loc ∧
+    (cw, vw, ew) ∈ (init.after (run.take i)).devPending ∧ ¬ StepHb run i j ∧ ¬ StepHb run j i)
 /-- Race freedom over the run with `stepSync` synchronisations only (no release sequences; stronger than C11
     race freedom): locks, spawns, joins, questions, crashes, freed-memory reuse, release-acquire accesses;
     every cell end after every earlier use of it; a context ends only after every end of a cell it still
