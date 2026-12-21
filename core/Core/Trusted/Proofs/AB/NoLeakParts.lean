@@ -381,8 +381,10 @@ theorem noLeak_cell {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (
       (run[f]?).bind Step.capEnded = some e → e.loc = cap.loc → e.gen = cap.gen → f < i →
         StepHb run f i) :
     ∀ h, (readX dom dR run).Holds c h i →
-      (∀ n c' size o lb k pu du ly shp, (readX dom dR run).event n =
-        some (.alloc c' h.base size h.gen o lb k pu du ly shp) →
+      (∀ n c' size o lb k pu du ly shp, ((readX dom dR run).event n =
+        some (.alloc c' h.base size h.gen o lb k pu du ly shp) ∨
+        ∃ content, (readX dom dR run).event n =
+          some (.allocFresh c' h.base size h.gen o lb k pu du ly shp content)) →
         c' = 0 ∨ ∃ s c₀ d, (readX dom dR run).event s = some (.spawn c₀ c' d) ∧ s < i ∧
           ∀ k, s < k → k < i → (readX dom dR run).event k ≠ some .crash ∧
             (readX dom dR run).event k ≠ some .crashWarm) →
@@ -391,18 +393,18 @@ theorem noLeak_cell {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (
   have hil : i < run.length := (List.getElem?_eq_some_iff.mp hri).1
   obtain ⟨cap, hcap, hch⟩ := holds_to_held hR he hctx hof hh hnend
   obtain ⟨a, size, o, lb, kd, p, hcr0, hai⟩ := created_of_holds hR hh
-  obtain ⟨c', du, ly, shp', hcr, hea, hra, hgen⟩ :
-      ∃ c' du ly shp', (readX dom dR run).Created a h.base size h.gen o lb kd p ∧
+  obtain ⟨c', du, ly, shp', kd', ex, shp₂, hcr, hea, hra, hgen⟩ :
+      ∃ c' du ly shp' kd' ex shp₂, (readX dom dR run).Created a h.base size h.gen o lb kd p ∧
         ((readX dom dR run).event a = some (.alloc c' h.base size h.gen o lb kd p du ly shp') ∨
           ∃ content, (readX dom dR run).event a = some (.allocFresh c' h.base size h.gen o lb kd p du ly shp' content)) ∧
-        (run[a]? = some (.alloc c' h.base size lb kd p du ly ex shp') ∨
-          ∃ content, run[a]? = some (.allocFresh c' h.base size lb kd p du ly ex shp' content)) ∧
+        (run[a]? = some (.alloc c' h.base size lb kd' p du ly ex shp₂) ∨
+          ∃ content, run[a]? = some (.allocFresh c' h.base size lb kd' p du ly ex shp₂ content)) ∧
         h.gen = (((State.empty dom dR).after (run.take a)).cells h.base).elim 0 (fun cell => cell.gen + 1) := by
     rcases hcr0 with ⟨c', du, ly, shp', hea⟩ | ⟨c', du, ly, shp', cv', hea⟩
     · obtain ⟨kd', ex, shp₂, hra, hgen, _⟩ := run_alloc_of hea
-      exact ⟨c', du, ly, shp₂, Or.inl ⟨c', du, ly, shp', hea⟩, Or.inl hea, Or.inl hra, hgen⟩
+      exact ⟨c', du, ly, shp', kd', ex, shp₂, Or.inl ⟨c', du, ly, shp', hea⟩, Or.inl hea, Or.inl hra, hgen⟩
     · obtain ⟨kd', ex, shp₂, content₂, hra, hgen, _⟩ := run_allocFresh_of hea
-      exact ⟨c', du, ly, shp₂, Or.inr ⟨c', du, ly, shp', cv', hea⟩, Or.inr hea, Or.inr ⟨content₂, hra⟩, hgen⟩
+      exact ⟨c', du, ly, shp', kd', ex, shp₂, Or.inr ⟨c', du, ly, shp', cv', hea⟩, Or.inr hea, Or.inr ⟨content₂, hra⟩, hgen⟩
   have hloc : cap.loc = h.base := congrArg Handle.base hch
   have hgn : cap.gen = h.gen := congrArg Handle.gen hch
   rcases alloc_fate hR hra (i - (a + 1)) (by omega) with ⟨cell, hcell, hcg, hlive⟩ | ⟨f, e, h1, h2, h3, h4, h5⟩ |
@@ -432,8 +434,8 @@ theorem noLeak_cell {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (
         exact gives_noCrash hR hcr s c h rfl rfl hg hcrs
     · have hfB := (crashWarm_reading (dR := dR) (dom := dom)).mp h3
       by_cases hsf : s < f
-      · exact hnl f (hb_to_crashWarm hsf (hsome s (by omega)) hfB) (hb_from_crashWarm h2 hfB (hsome i hil)))
-          (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl hfB)))))))
+      · exact hnl f (hb_to_crashWarm hsf (hsome s (by omega)) hfB) (hb_from_crashWarm h2 hfB (hsome i hil))
+          (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl hfB))))))))
       · have hfs : f < s := by
           rcases Nat.lt_or_ge f s with h | h
           · exact h
