@@ -450,15 +450,28 @@ theorem cstep_transport {code : Code} {decl : Decl} {hw : Hw} {a b : CSys} (h : 
       · rw [← hended]; exact hend
       · exact ⟨state_coreEquiv_symm hcore, upd_congr hctl.symm rfl (by simp only [← hctl]),
           huarch.symm, htimeline.symm⟩
+  | undRegRead hno hs hv heq =>
+      rename_i c0 r0 v0
+      refine ⟨_, _, ⟨fun _ => w a.wallTimeline, CStep.undRegRead (c := c0) (r := r0) (v := v0)
+        hno ?_ hv heq⟩, Or.inl (by simp only [CEv.untimed, ← hctl]), ?_⟩
+      · rw [← hstarted]; exact hs
+      · exact ⟨state_coreEquiv_symm hcore, rfl, huarch.symm, htimeline.symm⟩
+  | physObsCF hno hs heq hnxt =>
+      rename_i c0 pc0 nxt0
+      refine ⟨_, _, ⟨fun _ => w a.wallTimeline, CStep.physObsCF (c := c0) (pc := pc0) (next := nxt0)
+        hno ?_ ?_ hnxt⟩, Or.inl (by simp only [CEv.untimed, ← hctl]), ?_⟩
+      · rw [← hstarted]; exact hs
+      · rw [← hctl]; exact heq
+      · exact ⟨state_coreEquiv_symm hcore, rfl, huarch.symm, htimeline.symm⟩
   | restore hno =>
       rename_i snap0
       refine ⟨_, _, ⟨fun _ => w a.wallTimeline, CStep.restore (snap := snap0) hno⟩, Or.inl rfl,
         ⟨apply_coreEquiv (state_coreEquiv_symm hcore) rfl (fun c d rd hd => by cases hd), rfl, rfl,
           htimeline.symm⟩⟩
-  | undSet hfin hno hout hstart hend hv hn hreg =>
+  | undSet hfin hno hout hstart hend hv hn =>
       rename_i c0 r0 v0 cap0 npc0
       refine ⟨_, _, ⟨fun _ => w a.wallTimeline, CStep.undSet (c := c0) (r := r0) (v := v0)
-        (cap := cap0) (npc := npc0) ?_ hno hout ?_ ?_ hv hn hreg⟩,
+        (cap := cap0) (npc := npc0) ?_ hno hout ?_ ?_ hv hn⟩,
         Or.inl (by simp only [CEv.untimed, ← hctl]), ?_⟩
       · intro hfin2; apply hfin
         simp only [CodeFinal, ← hstarted, ← hended] at hfin2; exact hfin2

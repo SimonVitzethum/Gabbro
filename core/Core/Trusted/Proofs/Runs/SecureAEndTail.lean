@@ -39,7 +39,6 @@ theorem final_step_recv {u v : CSys} {e : Option CEv} (hfin : CodeFinal declIso 
         cases hm
       · exact absurd ho.1 (by simp only [false_or, not_false_eq_true])
       · exact ho.2.elim
-      · exact ho.elim
       · exact ho.2.elim
   | spec _ hout hstart hend _ _ _ =>
       have hend' := hfin _ hstart hout

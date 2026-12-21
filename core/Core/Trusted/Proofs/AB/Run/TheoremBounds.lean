@@ -357,7 +357,7 @@ theorem cstep_bounds {code : Code} {decl : Decl} {hw : Hw} {u t : CSys} {e : Opt
         rw [if_neg hcc]
         exact hq, fun x => hword x, fun x => hdurable x, hpend⟩
   | clockJump => exact ⟨hreg, fun x => hword x, fun x => hdurable x, hpend⟩
-  | @undSet c0 r0 v0 cap0 npc0 hfin hno hout hstart hend hv hn hreg' =>
+  | @undSet c0 r0 v0 cap0 npc0 hfin hno hout hstart hend hv hn =>
     refine ⟨fun c' q => by
       have hq := hreg c' q
       have hq0 := hreg c0 q
@@ -369,6 +369,10 @@ theorem cstep_bounds {code : Code} {decl : Decl} {hw : Hw} {u t : CSys} {e : Opt
         simp only []
         rw [if_neg hcc]
         exact hq, fun x => hword x, fun x => hdurable x, hpend⟩
+  | @undRegRead c0 r0 v0 _ _ _ _ =>
+    exact ⟨hreg, fun x => hword x, fun x => hdurable x, hpend⟩
+  | @physObsCF c0 pc0 nxt0 _ _ _ _ =>
+    exact ⟨hreg, fun x => hword x, fun x => hdurable x, hpend⟩
   | @restore snap0 _ =>
     exact absurd (List.mem_singleton.mpr rfl) (hres snap0)
 
