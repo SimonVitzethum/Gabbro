@@ -85,34 +85,46 @@ local macro "fresh_other" ih1:ident ih2:ident herase:ident hevlen:ident hpt:iden
   `(tactic|
     rw [freshIn_append $herase, pending_append]
     constructor
-    · simp only [Step.apply, State.charge, $ih1, readStep, Execution.Updates, Execution.WritesAt, Execution.Zeroes,
-        Execution.FreshAt, Execution.ResetsAt, Execution.Faults, $hevlen, reduceCtorEq,
-        and_true, true_and, or_false]
+    · simp only [Step.apply, State.charge, $ih1, readStep, Execution.Updates, Execution.WritesAt,
+        Execution.Zeroes, Execution.FreshAt, Execution.ResetsAt, Execution.Faults, $hevlen,
+        reduceCtorEq, and_true, true_and, or_false]
       constructor
       · intro hold
-        refine Or.inl ⟨hold, fun h => by simp only [readStep, reduceCtorEq] at h, fun h => by simp only [readStep, reduceCtorEq] at h, ?_, ?_, ?_⟩
+        refine Or.inl ⟨hold, fun h => by simp only [readStep, reduceCtorEq] at h,
+          fun h => by simp only [readStep, reduceCtorEq] at h, ?_, ?_, ?_⟩
         · intro _ hU
-          rcases hU with (⟨hh, e', a', d', hev', -, -⟩ | ⟨l', w', hh', ee', hev', -, -, -, -, -⟩ | ⟨l', vv, hev', -⟩) |
+          rcases hU with (⟨hh, e', a', d', hev', -, -⟩ | ⟨l', w', hh', ee', hev', -, -, -, -, -⟩ |
+            ⟨l', vv, hev', -⟩) |
             (⟨c', base', size', gen', owner', label', kind', purpose', d', ly', shp', hev', -, -, -⟩ |
              ⟨cc, hh2, hev', -⟩) | hF | hR | ⟨v, hfv⟩
-          · exact absurd ($hevlen.symm.trans hev') (by simp only [readStep, Option.some.injEq, reduceCtorEq, not_false_eq_true])
-          · exact absurd ($hevlen.symm.trans hev') (by simp only [readStep, Option.some.injEq, reduceCtorEq, not_false_eq_true])
+          · exact absurd (hevlen.symm.trans hev')
+              (by simp only [readStep, Option.some.injEq, reduceCtorEq, not_false_eq_true])
+          · exact absurd (hevlen.symm.trans hev')
+              (by simp only [readStep, Option.some.injEq, reduceCtorEq, not_false_eq_true])
           · first
-            | exact $hmsr
-            | exact absurd ($hevlen.symm.trans hev') (by simp only [readStep, Option.some.injEq, reduceCtorEq, not_false_eq_true])
-          · exact absurd ($hevlen.symm.trans hev') (by simp only [readStep, Option.some.injEq, reduceCtorEq, not_false_eq_true])
-          · exact absurd ($hevlen.symm.trans hev') (by simp only [readStep, Option.some.injEq, reduceCtorEq, not_false_eq_true])
-          · obtain ⟨c', base', size', gen', owner', label', kind', purpose', d', ly', shp', content', hev', -, -, -⟩ := hF
-            exact absurd ($hevlen.symm.trans hev') (by simp only [readStep, Option.some.injEq, reduceCtorEq, not_false_eq_true])
+            | exact hmsr
+            | exact absurd (hevlen.symm.trans hev')
+                (by simp only [readStep, Option.some.injEq, reduceCtorEq, not_false_eq_true])
+          · exact absurd (hevlen.symm.trans hev')
+              (by simp only [readStep, Option.some.injEq, reduceCtorEq, not_false_eq_true])
+          · exact absurd (hevlen.symm.trans hev')
+              (by simp only [readStep, Option.some.injEq, reduceCtorEq, not_false_eq_true])
+          · obtain ⟨c', base', size', gen', owner', label', kind', purpose', d', ly', shp', content',
+              hev', -, -, -⟩ := hF
+            exact absurd (hevlen.symm.trans hev')
+              (by simp only [readStep, Option.some.injEq, reduceCtorEq, not_false_eq_true])
           · obtain ⟨d', a', c', b', s', g', o', lab', k', p', hev', -⟩ := hR
-            exact absurd ($hevlen.symm.trans hev') (by simp only [readStep, Option.some.injEq, reduceCtorEq, not_false_eq_true])
-          · exact absurd ($hevlen.symm.trans hfv) (by simp only [readStep, Option.some.injEq, reduceCtorEq, not_false_eq_true])
-        · rintro ⟨c', base', size', gen', owner', label', kind', purpose', d', ly', shp', content', heq, -, -⟩
+            exact absurd (hevlen.symm.trans hev')
+              (by simp only [readStep, Option.some.injEq, reduceCtorEq, not_false_eq_true])
+          · exact absurd (hevlen.symm.trans hfv)
+              (by simp only [readStep, Option.some.injEq, reduceCtorEq, not_false_eq_true])
+        · rintro ⟨c', base', size', gen', owner', label', kind', purpose', d', ly', shp', content', heq,
+            -, -⟩
           cases heq
         · intro l' heq' _
           cases heq'
-      · rintro (⟨holdF, -, -, -, -⟩ | ⟨c', base', size', gen', owner', label', kind', purpose',
-          d', ly', shp', content', heq, -, -, -⟩)
+      · rintro (⟨holdF, -, -, -, -⟩ | ⟨c', base', size', gen', owner', label', kind', purpose', d', ly',
+          shp', content', heq, -, -, -⟩)
         · exact holdF
         · cases heq
     · simp only [Step.apply, PendingAt, readStep, $hevlen, reduceCtorEq, $hpt]
@@ -124,12 +136,7 @@ local macro "fresh_other" ih1:ident ih2:ident herase:ident hevlen:ident hpt:iden
           exact ⟨hh', ee', hev', hw3, hl3⟩
         · intro k hk1 hk2
           obtain ⟨h1, h2, h3⟩ := hclearx k hk1 (by omega)
-          refine ⟨?_, ?_, ?_⟩
-          · exact h1
-          · exact h2
-          · intro d
-            have := h3 d
-            exact this
+          refine ⟨h1, h2, h3⟩
         · intro h; cases h
         · intro h; cases h
         · intro d h; cases h
@@ -137,11 +144,9 @@ local macro "fresh_other" ih1:ident ih2:ident herase:ident hevlen:ident hpt:iden
         · exact $ih2.mpr ⟨w', by omega, ⟨hh', ee', hev', hw3, hl3⟩,
             fun k hk1 hk2 => by
               obtain ⟨h1, h2, h3⟩ := hclearx k hk1 (by omega)
-              exact ⟨fun h => h1 h, fun h => h2 h,
-                fun d h => h3 d h⟩⟩
+              exact ⟨fun h => h1 h, fun h => h2 h, fun d h => h3 d h⟩⟩
         · simp only [readStep, Option.some.injEq, reduceCtorEq] at heq
     )
-
 
 /-- Appended-step case of `freshFree_iff` for every remaining step kind: the generic
     argument (the step neither zeroes fresh content nor queues or drains a pending write
