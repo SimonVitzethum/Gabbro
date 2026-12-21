@@ -92,7 +92,7 @@ theorem shownUpdate_vis {s : State} {evs pre : List Ev} {τ : Nat} (hvis : VisIn
   | none =>
     have h1 : effIn s.durRegion pre addr i = false := by
       unfold effIn drainedAt updatesIn
-      simp only [hev, zeroesIn, faultsIn, setsIn, Bool.false_or, Bool.false_and]
+      simp only [hev, zeroesIn, faultsIn, undWritesIn, setsIn, Bool.false_or, Bool.false_and]
     rw [h1] at hP
     cases hP.1
   | some x =>
@@ -118,7 +118,7 @@ theorem shownUpdate_vis {s : State} {evs pre : List Ev} {τ : Nat} (hvis : VisIn
       | fault l v =>
         have hl : l = addr := by
           have h1 := hup
-          simp only [updatesIn, hev, setsIn, zeroesIn, faultsIn, undWritesIn, Bool.false_or, Bool.or_false,
+          simp only [updatesIn, hev, setsIn, zeroesIn, faultsIn, undWritesIn, undWritesIn, Bool.false_or, Bool.or_false,
             decide_eq_true_eq] at h1
           exact h1
         subst hl
@@ -127,14 +127,14 @@ theorem shownUpdate_vis {s : State} {evs pre : List Ev} {τ : Nat} (hvis : VisIn
         exact hx.symm
       | allocFresh c base size gen owner label kind purpose dur ly shp content =>
         have h1 := hup
-        simp only [updatesIn, hev, setsIn, zeroesIn, faultsIn, Bool.or_false, Bool.and_eq_true,
+        simp only [updatesIn, hev, setsIn, zeroesIn, faultsIn, undWritesIn, Bool.or_false, Bool.and_eq_true,
           decide_eq_true_eq] at h1
         exact Or.inr (Or.inr (Or.inr (Or.inl ⟨c, base, size, gen, owner, label, kind, purpose, dur, ly, shp,
           content, addr, hx.symm, h1.1, h1.2, by simp only [hword, valueIn, hev]⟩)))
       | resetDev d =>
         have hz : zeroesIn pre addr i = true := by
           have h1 := hup
-          simp only [updatesIn, hev, setsIn, faultsIn, Bool.or_false] at h1
+          simp only [updatesIn, hev, setsIn, faultsIn, undWritesIn, Bool.or_false] at h1
           exact h1
         unfold zeroesIn at hz
         rw [hev] at hz
@@ -172,7 +172,7 @@ theorem shownUpdate_vis {s : State} {evs pre : List Ev} {τ : Nat} (hvis : VisIn
       | undWrite l v => exact (huw l v i hev).elim
       | _ =>
         have h1 := hup
-        simp only [updatesIn, hev, setsIn, zeroesIn, faultsIn, Bool.false_or, Bool.false_eq_true] at h1
+        simp only [updatesIn, hev, setsIn, zeroesIn, faultsIn, undWritesIn, Bool.false_or, Bool.false_eq_true] at h1
     · cases x with
       | drainDev l' =>
         change (decide (l' = addr) && (List.range i).any (fun w => match pre[w]? with
