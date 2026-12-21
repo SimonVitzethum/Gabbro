@@ -351,6 +351,40 @@ def CodeModel.NonVacuousTail (M : CodeModel) : Prop :=
     h.touch w (.arith o r a b) (t.touchOf ((t.put r 0
       (joinLabel (ts.lab rr) (joinLabel (joinLabel (t.lab a) (t.lab b)) t.ctlLab))).next)
       (.arith o r a b)) ∧
-    ¬ M.Secure p h ℓ (M.execsB p h))
+    ¬ M.Secure p h ℓ (M.execsB p h)) ∧
+  (∃ x : Execution, (∀ i h e v w, x.event i = some (.drainDevTo h e v) →
+    pendingDevWriteAt x.event e.loc w i h e → x.LiveAt w h.base h.gen ∧
+    ¬ x.EndedBefore h.base h.gen i ∧
+    ¬ ∃ k, Hb x w k ∧ k < i ∧ x.Loses e.ctx h k ∧
+      (h.write = false ∨ ∀ g, k ≤ g → g < i → ¬ x.Gives e.ctx h g)) ∧
+    (∃ w h e, x.event w = some (.devWrite h e)) ∧ ∃ i h e v, x.event i = some (.drainDevTo h e v)) ∧
+  (∃ x : Execution, ¬ ∀ i h e v w, x.event i = some (.drainDevTo h e v) →
+    pendingDevWriteAt x.event e.loc w i h e → x.LiveAt w h.base h.gen ∧
+    ¬ x.EndedBefore h.base h.gen i ∧
+    ¬ ∃ k, Hb x w k ∧ k < i ∧ x.Loses e.ctx h k ∧
+      (h.write = false ∨ ∀ g, k ≤ g → g < i → ¬ x.Gives e.ctx h g)) ∧
+  (∃ x : Execution, (∀ i j h e a d h' e' v w, x.event i = some (.access h e a d) →
+    x.event j = some (.drainDevTo h' e' v) → e.loc = e'.loc → e'.ctx ≠ e.ctx →
+    pendingDevWriteAt x.event e'.loc w j h' e' → Hb x i j ∨ Hb x j i) ∧
+    (∃ w h e, x.event w = some (.devWrite h e)) ∧ ∃ j h e v, x.event j = some (.drainDevTo h e v)) ∧
+  (∃ x : Execution, ¬ ∀ i j h e a d h' e' v w, x.event i = some (.access h e a d) →
+    x.event j = some (.drainDevTo h' e' v) → e.loc = e'.loc → e'.ctx ≠ e.ctx →
+    pendingDevWriteAt x.event e'.loc w j h' e' → Hb x i j ∨ Hb x j i) ∧
+  (∃ x : Execution, (∀ i j h' e' v w h e a d, x.event i = some (.drainDevTo h' e' v) →
+    x.event j = some (.access h e a d) → e.loc = e'.loc → e'.ctx ≠ e.ctx →
+    pendingDevWriteAt x.event e'.loc w i h' e' → Hb x i j ∨ Hb x j i) ∧
+    (∃ w h e, x.event w = some (.devWrite h e)) ∧ ∃ i h e v, x.event i = some (.drainDevTo h e v)) ∧
+  (∃ x : Execution, ¬ ∀ i j h' e' v w h e a d, x.event i = some (.drainDevTo h' e' v) →
+    x.event j = some (.access h e a d) → e.loc = e'.loc → e'.ctx ≠ e.ctx →
+    pendingDevWriteAt x.event e'.loc w i h' e' → Hb x i j ∨ Hb x j i) ∧
+  (∃ x : Execution, (∀ i j h' e' v w c h, x.event i = some (.drainDevTo h' e' v) →
+    x.event j = some (.erase c h) → pendingDevWriteAt x.event e'.loc w i h' e' →
+    (∃ a size o lb kd pu, x.Created a h.base size h.gen o lb kd pu ∧ h.base ≤ e'.loc ∧
+      e'.loc < h.base + size) → Hb x i j ∨ Hb x j i) ∧
+    (∃ w h e, x.event w = some (.devWrite h e)) ∧ ∃ i h e v, x.event i = some (.drainDevTo h e v)) ∧
+  (∃ x : Execution, ¬ ∀ i j h' e' v w c h, x.event i = some (.drainDevTo h' e' v) →
+    x.event j = some (.erase c h) → pendingDevWriteAt x.event e'.loc w i h' e' →
+    (∃ a size o lb kd pu, x.Created a h.base size h.gen o lb kd pu ∧ h.base ≤ e'.loc ∧
+      e'.loc < h.base + size) → Hb x i j ∨ Hb x j i)
 
 end Gabbro.Core.Goal
