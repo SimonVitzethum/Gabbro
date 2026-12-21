@@ -70,17 +70,17 @@ theorem xDevW_noEndsLoses : (∀ f base gen, ¬ xDevW.Ends f base gen) ∧
   · intro c h l hL
     simp only [Execution.Loses] at hL
     rcases hL with hL | hL | hL | hL | hL | hL | hL | hL | hL | hL | hL
-    · exact (xDevW_cases _ _ hL.2.2.2).elim (fun h => absurd (congrArg Ev.ctorIdx h.2) (by decide)) (fun h => absurd (congrArg Ev.ctorIdx h.2) (by decide))
-    · exact (xDevW_cases _ _ hL.2.2).elim (fun h => absurd (congrArg Ev.ctorIdx h.2) (by decide)) (fun h => absurd (congrArg Ev.ctorIdx h.2) (by decide))
-    · exact (xDevW_cases _ _ hL.2).elim (fun h => absurd (congrArg Ev.ctorIdx h.2) (by decide)) (fun h => absurd (congrArg Ev.ctorIdx h.2) (by decide))
-    · exact (xDevW_cases _ _ hL.2).elim (fun h => absurd (congrArg Ev.ctorIdx h.2) (by decide)) (fun h => absurd (congrArg Ev.ctorIdx h.2) (by decide))
-    · exact (xDevW_cases _ _ hL.2.2.1).elim (fun h => absurd (congrArg Ev.ctorIdx h.2) (by decide)) (fun h => absurd (congrArg Ev.ctorIdx h.2) (by decide))
-    · exact (xDevW_cases _ _ hL.2).elim (fun h => absurd (congrArg Ev.ctorIdx h.2) (by decide)) (fun h => absurd (congrArg Ev.ctorIdx h.2) (by decide))
-    · exact (xDevW_cases _ _ hL).elim (fun h => absurd (congrArg Ev.ctorIdx h.2) (by decide)) (fun h => absurd (congrArg Ev.ctorIdx h.2) (by decide))
-    · exact (xDevW_cases _ _ hL).elim (fun h => absurd (congrArg Ev.ctorIdx h.2) (by decide)) (fun h => absurd (congrArg Ev.ctorIdx h.2) (by decide))
-    · exact (xDevW_cases _ _ hL.2).elim (fun h => absurd (congrArg Ev.ctorIdx h.2) (by decide)) (fun h => absurd (congrArg Ev.ctorIdx h.2) (by decide))
-    · exact (xDevW_cases _ _ hL.2.2.2).elim (fun h => absurd (congrArg Ev.ctorIdx h.2) (by decide)) (fun h => absurd (congrArg Ev.ctorIdx h.2) (by decide))
-    · exact (xDevW_cases _ _ hL.2.2).elim (fun h => absurd (congrArg Ev.ctorIdx h.2) (by decide)) (fun h => absurd (congrArg Ev.ctorIdx h.2) (by decide))
+    · exact (xDevW_cases _ _ hL.2.2.2).elim (fun h => absurd (congrArg Ev.ctorIdx h.2) (by simp)) (fun h => absurd (congrArg Ev.ctorIdx h.2) (by simp))
+    · exact (xDevW_cases _ _ hL.2.2).elim (fun h => absurd (congrArg Ev.ctorIdx h.2) (by simp)) (fun h => absurd (congrArg Ev.ctorIdx h.2) (by simp))
+    · exact (xDevW_cases _ _ hL.2).elim (fun h => absurd (congrArg Ev.ctorIdx h.2) (by simp)) (fun h => absurd (congrArg Ev.ctorIdx h.2) (by simp))
+    · exact (xDevW_cases _ _ hL.2).elim (fun h => absurd (congrArg Ev.ctorIdx h.2) (by simp)) (fun h => absurd (congrArg Ev.ctorIdx h.2) (by simp))
+    · exact (xDevW_cases _ _ hL.2.2.1).elim (fun h => absurd (congrArg Ev.ctorIdx h.2) (by simp)) (fun h => absurd (congrArg Ev.ctorIdx h.2) (by simp))
+    · exact (xDevW_cases _ _ hL.2).elim (fun h => absurd (congrArg Ev.ctorIdx h.2) (by simp)) (fun h => absurd (congrArg Ev.ctorIdx h.2) (by simp))
+    · exact (xDevW_cases _ _ hL).elim (fun h => absurd (congrArg Ev.ctorIdx h.2) (by simp)) (fun h => absurd (congrArg Ev.ctorIdx h.2) (by simp))
+    · exact (xDevW_cases _ _ hL).elim (fun h => absurd (congrArg Ev.ctorIdx h.2) (by simp)) (fun h => absurd (congrArg Ev.ctorIdx h.2) (by simp))
+    · exact (xDevW_cases _ _ hL).elim (fun h => absurd (congrArg Ev.ctorIdx h.2) (by simp)) (fun h => absurd (congrArg Ev.ctorIdx h.2) (by simp))
+    · exact (xDevW_cases _ _ hL.2.2).elim (fun h => absurd (congrArg Ev.ctorIdx h.2) (by simp)) (fun h => absurd (congrArg Ev.ctorIdx h.2) (by simp))
+    · exact (xDevW_cases _ _ hL.2.2).elim (fun h => absurd (congrArg Ev.ctorIdx h.2) (by simp)) (fun h => absurd (congrArg Ev.ctorIdx h.2) (by simp))
 
 /-- The device-write run is consistent: the allocation gives the handle the device write uses, in
     its generation, inside its extent, at its layout slot, and nothing else happens. -/
