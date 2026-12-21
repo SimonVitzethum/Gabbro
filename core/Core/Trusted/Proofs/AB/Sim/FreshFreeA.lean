@@ -140,17 +140,44 @@ theorem updates_congr {evs pre : List Ev} {domB : Ctx → Nat} {τ w l : Nat}
   unfold Execution.Updates Execution.WritesAt Execution.Zeroes Execution.Faults
   constructor <;> intro hup
   · rcases hup with (⟨hh, e, a, d, hev, hw2, hl⟩ | ⟨l', w', hh, ee, hev, hl', hew, hw2, hl, hlt⟩ |
-      ⟨l', vv, hev, hl'⟩) |
+      ⟨hh, ee, vv, w', hev, hl', hew, hww, hlw, hltw, hseg⟩ | ⟨l', vv, hev, hl'⟩) |
       (⟨c, base, size, gen, owner, label, kind, purpose, d, ly, shp, hev, hb1, hb2, hnk⟩ |
        ⟨c, hh, hev, hcov⟩) | hF | hR | ⟨v, hfv⟩
     · exact Or.inl (Or.inl ⟨hh, e, a, d, by rw [← heq w hw]; exact hev, hw2, hl⟩)
-    · exact Or.inl (Or.inr (Or.inl ⟨l', w', hh, ee, by rw [← heq w hw]; exact hev, hl',
+    · have hdrainTo : ∀ k, w' < k → k < w → ∀ h' e' v',
+          (Execution.ofList pre domB dR).event k ≠ some (.drainDevTo h' e' v') ∨ e'.loc ≠ l := by
+        intro k h1 h2 h' e' v'
+        rcases hlt.2.2.2.2.2 k h1 h2 h' e' v' with hh | hh
+        · exact Or.inl (fun hev => hh ((heq k (by omega)).trans hev))
+        · exact Or.inr hh
+      exact Or.inl (Or.inr (Or.inl ⟨l', w', hh, ee, by rw [← heq w hw]; exact hev, hl',
         by rw [← heq w' (by omega)]; exact hew, hw2, hl, hlt.1,
         fun w' h' e' h1 h2 hev' hw'w hloc => hlt.2.1 w' h' e' h1 h2 ((heq w' (by omega)).trans hev') hw'w hloc,
         fun k h1 h2 hk => hlt.2.2.1 k h1 h2 ((heq k (by omega)).trans hk),
         fun k h1 h2 hk => hlt.2.2.2.1 k h1 h2 ((heq k (by omega)).trans hk),
-        fun k h1 h2 d hk => hlt.2.2.2.2 k h1 h2 d ((heq k (by omega)).trans hk)⟩))
-    · exact Or.inl (Or.inr (Or.inr ⟨l', vv, by rw [← heq w hw]; exact hev, hl'⟩))
+        fun k h1 h2 d hk => hlt.2.2.2.2.1 k h1 h2 d ((heq k (by omega)).trans hk),
+        hdrainTo⟩))
+    · have hdrainTo : ∀ k, w' < k → k < w → ∀ h' e' v',
+          (Execution.ofList pre domB dR).event k ≠ some (.drainDevTo h' e' v') ∨ e'.loc ≠ l := by
+        intro k h1 h2 h' e' v'
+        by_cases hh : (Execution.ofList pre domB dR).event k = some (.drainDevTo h' e' v')
+        · exact Or.inr (fun hh2 => (hseg k h1 h2).2.2.2 h' e' v' ((heq k (by omega)).trans hh) (hh2.trans hl'.symm))
+        · exact Or.inl hh
+      refine Or.inl (Or.inr (Or.inr (Or.inl ⟨hh, ee, vv, w', ?_, hl',
+        ⟨?_, hww, hlw, hltw, ?_⟩⟩)))
+      · rw [← heq w hw]; exact hev
+      · rw [← heq w' (by omega)]; exact hew
+      intro k hk1 hk2
+      refine ⟨?_, ?_, ?_, ?_⟩
+      · intro hkEv
+        exact absurd ((heq k (by omega)).trans hkEv) ((hseg k hk1 hk2).1)
+      · intro hkEv
+        exact absurd ((heq k (by omega)).trans hkEv) ((hseg k hk1 hk2).2.1)
+      · intro d hkEv
+        exact absurd ((heq k (by omega)).trans hkEv) ((hseg k hk1 hk2).2.2.1 d)
+      · intro h' e' v' heq2
+        exact (hseg k hk1 hk2).2.2.2 h' e' v' ((heq k (by omega)).trans heq2)
+    · exact Or.inl (Or.inr (Or.inr (Or.inr ⟨l', vv, by rw [← heq w hw]; exact hev, hl'⟩)))
     · exact Or.inr (Or.inl (Or.inl ⟨c, base, size, gen, owner, label, kind, purpose, d, ly, shp,
         by rw [← heq w hw]; exact hev, hb1, hb2, (fun hk => hnk ((keepsAt_congr h hle hle' hw).mpr hk))⟩))
     · obtain ⟨n, size, owner, label, kind, purpose, hcr, hb1, hb2⟩ := hcov
@@ -173,17 +200,44 @@ theorem updates_congr {evs pre : List Ev} {domB : Ctx → Nat} {τ w l : Nat}
           exact hev'
     · exact Or.inr (Or.inr (Or.inr (Or.inr ⟨v, by rw [← heq w hw]; exact hfv⟩)))
   · rcases hup with (⟨hh, e, a, d, hev, hw2, hl⟩ | ⟨l', w', hh, ee, hev, hl', hew, hw2, hl, hlt⟩ |
-      ⟨l', vv, hev, hl'⟩) |
+      ⟨hh, ee, vv, w', hev, hl', hew, hww, hlw, hltw, hseg⟩ | ⟨l', vv, hev, hl'⟩) |
       (⟨c, base, size, gen, owner, label, kind, purpose, d, ly, shp, hev, hb1, hb2, hnk⟩ |
        ⟨c, hh, hev, hcov⟩) | hF | hR | ⟨v, hfv⟩
     · exact Or.inl (Or.inl ⟨hh, e, a, d, by rw [heq w hw]; exact hev, hw2, hl⟩)
-    · exact Or.inl (Or.inr (Or.inl ⟨l', w', hh, ee, by rw [heq w hw]; exact hev, hl',
+    · have hdrainTo : ∀ k, w' < k → k < w → ∀ h' e' v',
+          (Execution.ofList evs domB dR).event k ≠ some (.drainDevTo h' e' v') ∨ e'.loc ≠ l := by
+        intro k h1 h2 h' e' v'
+        rcases hlt.2.2.2.2.2 k h1 h2 h' e' v' with hh | hh
+        · exact Or.inl (fun hev => hh ((heq k (by omega)).symm.trans hev))
+        · exact Or.inr hh
+      exact Or.inl (Or.inr (Or.inl ⟨l', w', hh, ee, by rw [heq w hw]; exact hev, hl',
         by rw [heq w' (by omega)]; exact hew, hw2, hl, hlt.1,
         fun w' h' e' h1 h2 hev' hw'w hloc => hlt.2.1 w' h' e' h1 h2 ((heq w' (by omega)).symm.trans hev') hw'w hloc,
         fun k h1 h2 hk => hlt.2.2.1 k h1 h2 ((heq k (by omega)).symm.trans hk),
         fun k h1 h2 hk => hlt.2.2.2.1 k h1 h2 ((heq k (by omega)).symm.trans hk),
-        fun k h1 h2 d hk => hlt.2.2.2.2 k h1 h2 d ((heq k (by omega)).symm.trans hk)⟩))
-    · exact Or.inl (Or.inr (Or.inr ⟨l', vv, by rw [heq w hw]; exact hev, hl'⟩))
+        fun k h1 h2 d hk => hlt.2.2.2.2.1 k h1 h2 d ((heq k (by omega)).symm.trans hk),
+        hdrainTo⟩))
+    · have hdrainTo : ∀ k, w' < k → k < w → ∀ h' e' v',
+          (Execution.ofList evs domB dR).event k ≠ some (.drainDevTo h' e' v') ∨ e'.loc ≠ l := by
+        intro k h1 h2 h' e' v'
+        by_cases hh : (Execution.ofList evs domB dR).event k = some (.drainDevTo h' e' v')
+        · exact Or.inr (fun hh2 => (hseg k h1 h2).2.2.2 h' e' v' ((heq k (by omega)).symm.trans hh) (hh2.trans hl'.symm))
+        · exact Or.inl hh
+      refine Or.inl (Or.inr (Or.inr (Or.inl ⟨hh, ee, vv, w', ?_, hl',
+        ⟨?_, hww, hlw, hltw, ?_⟩⟩)))
+      · rw [heq w hw]; exact hev
+      · rw [heq w' (by omega)]; exact hew
+      intro k hk1 hk2
+      refine ⟨?_, ?_, ?_, ?_⟩
+      · intro hkEv
+        exact absurd ((heq k (by omega)).symm.trans hkEv) ((hseg k hk1 hk2).1)
+      · intro hkEv
+        exact absurd ((heq k (by omega)).symm.trans hkEv) ((hseg k hk1 hk2).2.1)
+      · intro d hkEv
+        exact absurd ((heq k (by omega)).symm.trans hkEv) ((hseg k hk1 hk2).2.2.1 d)
+      · intro h' e' v' heq2
+        exact (hseg k hk1 hk2).2.2.2 h' e' v' ((heq k (by omega)).symm.trans heq2)
+    · exact Or.inl (Or.inr (Or.inr (Or.inr ⟨l', vv, by rw [heq w hw]; exact hev, hl'⟩)))
     · exact Or.inr (Or.inl (Or.inl ⟨c, base, size, gen, owner, label, kind, purpose, d, ly, shp,
         by rw [heq w hw]; exact hev, hb1, hb2, (fun hk => hnk ((keepsAt_congr h hle hle' hw).mp hk))⟩))
     · obtain ⟨n, size, owner, label, kind, purpose, hcr, hb1, hb2⟩ := hcov
