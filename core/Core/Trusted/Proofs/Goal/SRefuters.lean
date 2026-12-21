@@ -62,7 +62,7 @@ theorem memTrap_refuter_erfuellbar :
       | succ i =>
         simp only [List.getElem?_cons_succ, List.getElem?_nil] at h; cases h
   · intro h5
-    exact h5.2.2.2.2.2.2.2.2.1 0 _ 0 rfl
+    exact h5.2.2.2.2.2.2.2.2.2.1 0 _ 0 rfl
 
 /-- Satisfiable: a signal ends a blocking call — the first thread waits at the blocking input call
     and is then interrupted (`SStep.wait`, then `SStep.intr`), an occurrence in a run. -/
@@ -77,13 +77,7 @@ theorem intr_refuter_erfuellbar :
       else (SState.start genericOs).threads j } with hs1
   have hwait : SStep (M.simage "").code genericOs shwZero (SState.start genericOs) (.wait 0) s1 :=
     SStep.wait rfl rfl rfl rfl rfl List.not_mem_nil
-  have hintr : SStep (M.simage "").code genericOs shwZero s1 (.intr 0)
-      ⟨fun j => if j = 0 then some
-        { (((Thread.start genericOs.startRegs genericOs.startFlags).set .rax
-            (wordMod - 4)).set .rcx (shwZero.retAddr 1)).set .r11
-            (shwZero.rflags genericOs.startFlags)).next with blocked := false } else s1.threads j,
-        s1.mem, s1.durable, s1.stale, s1.starts, s1.quot, s1.flushing, s1.mapped,
-        s1.offer.erase (0, 0), s1.hist, s1.stopping, s1.aliases⟩ :=
+  have hintr : SStep (M.simage "").code genericOs shwZero s1 (.intr 0) _ :=
     SStep.intr rfl rfl rfl rfl rfl rfl List.not_mem_nil
   refine ⟨M, "", genericOs, shwZero, [(SState.start genericOs, S.SEv.wait 0), (s1, S.SEv.intr 0)],
     1, 0, s1, rfl, ⟨⟨_, SRun.cons hwait (SRun.cons hintr (SRun.nil _))⟩, ?_⟩, rfl⟩
@@ -149,8 +143,7 @@ theorem efault_refuter_erfuellbar :
       change (none : Option Nat) = some n at h; cases h
     · intro hb; change (false = true) at hb; cases hb
     · intro p hp; cases hp
-    · refine ⟨rfl, ?_⟩
-      rw [if_neg (by decide : ¬ ((1 : Nat) = 0)), if_pos rfl]
+    · exact ⟨rfl, rfl⟩
   refine ⟨M, "", genericOs, shwZero,
     [(s1, S.SEv.call 0 1 [0, 0, 0, 0, 0, 0] (2 ^ 64 - 14) [])], 0, 0, 1, 0, 0, s1,
     [0, 0, 0, 0, 0, 0], ⟨⟨_, SRun.cons hcall (SRun.nil _)⟩, ?_⟩, rfl, rfl, rfl⟩
@@ -175,7 +168,11 @@ theorem efault_refuter_erfuellbar :
 theorem codeClosed_refuter_erfuellbar :
     ∃ (M : CodeModel) (p : String), ¬ M.accepts p ∧ ¬ S.codeClosed (M.simage p).code := by
   set M : CodeModel := sDummy [(.movRI .rax 0, none)] with hM
-  refine ⟨M, "", by intro h; cases h, ?_⟩
+  have hacc : ¬ M.accepts "" := by
+    rw [hM]
+    intro h
+    cases h
+  refine ⟨M, "", hacc, ?_⟩
   intro hclosed
   have hreach : Reachable (M.simage "").code 1 :=
     Reachable.step Reachable.start (by
