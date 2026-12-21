@@ -587,11 +587,11 @@ theorem freshFree_iff {dom : Ctx → Domain} {dur : Option (Nat × Nat)} {domB :
           and_true, true_and, or_false]
         constructor
         · intro hold
-          exact (List.not_mem_nil l hold).elim
+          exact absurd hold List.not_mem_nil
         · rintro (⟨-, -, hcw, -, -, -⟩ | ⟨c', base', size', gen', owner', label', kind', purpose', d', ly', shp', content', heq, -, -, -⟩)
           · exact (hcw rfl).elim
           · simp only [readStep, Option.some.injEq, reduceCtorEq] at heq
-      · simp only [Step.apply, ih2, PendingAt, readStep, hevlen, reduceCtorEq, hpt]
+      · simp only [Step.apply, PendingAt, readStep, hevlen, reduceCtorEq, hpt]
         constructor
         · intro h
           obtain ⟨w', hw', hdev, hclearx⟩ := ih2.mp h
@@ -625,7 +625,7 @@ theorem freshFree_iff {dom : Ctx → Domain} {dur : Option (Nat × Nat)} {domB :
                ⟨cc, hh2, hev', -⟩) | hF | hR | ⟨v, hfv⟩
             · exact absurd (hevlen.symm.trans hev') (by simp only [readStep, Option.some.injEq, reduceCtorEq, not_false_eq_true])
             · exact absurd (hevlen.symm.trans hev') (by simp only [readStep, Option.some.injEq, reduceCtorEq, not_false_eq_true])
-            · exact absurd (hevlen.symm.trans hev') (by simp only [readStep, Option.some.injEq, reduceCtorEq, not_false_eq_true])
+            · exact hmsr
             · exact absurd (hevlen.symm.trans hev') (by simp only [readStep, Option.some.injEq, reduceCtorEq, not_false_eq_true])
             · exact absurd (hevlen.symm.trans hev') (by simp only [readStep, Option.some.injEq, reduceCtorEq, not_false_eq_true])
             · obtain ⟨c', base', size', gen', owner', label', kind', purpose', d', ly', shp', content', hev', -, -, -⟩ := hF
