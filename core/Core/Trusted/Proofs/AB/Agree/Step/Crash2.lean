@@ -268,7 +268,7 @@ theorem image_BA {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR 
             Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨l', w, h, e, ev_of_run hrs, hval2,
               ⟨hev, hwr, hloc2, hlt2,
                 fun w' h' e' hw1 hw2 hev2 hww hloc => hmax2 w' h' e' hw1 hw2 hev2 hloc hww,
-                hnd2, hnc2, hnreset2⟩⟩)))))
+                hnd2, hnc2, hnreset2⟩⟩))))
           have hvalA' : (((State.empty dom dR).after (run.take us)).devPending.find?
               (fun p => p.2.2.loc = l')).elim
               (((State.empty dom dR).after (run.take us)).word l') (fun p => p.2.2.value) = vs :=
