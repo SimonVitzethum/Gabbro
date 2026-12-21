@@ -3,6 +3,7 @@ module
 public import Core.Trusted.Axiomatic.Behaviour
 public import Core.Trusted.Proofs.Ideal.IdealSound
 import Mathlib.Tactic.IntervalCases
+import Mathlib.Data.List.Sort
 
 /- Satisfiability of the `mca` refuter bundle of `CodeModel.NonVacuous` at the measure of
    `Goal.OccurrenceSatisfiable`: an execution in which the device (context `1`, the outside
