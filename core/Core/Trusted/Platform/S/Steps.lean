@@ -122,6 +122,11 @@ inductive SEv where
     is recorded in `SState.aliases`, and `MemSafe` refuses an access at such a virtual address
     (virtual ≠ physical) as not held. Only hardware without the row takes this step. -/
   | alias (virt phys size : Nat)
+  /-- A party observes the control flow of thread `k` physically — `rip` and the next
+    address `nxt` (row 26, `noPhysicalObservation`): a trace decoding control flow with no
+    byte observed, at observer level zero (`SObs.branch` there). Only hardware without the
+    row takes this step. -/
+  | physObsCF (k rip nxt : Nat)
 
 /-- The thread after a row of the target table: `rcx`, `r11` and the flags as `u` gives them, `d` holds `v`. -/
 def Thread.afterRow (t : Thread) (u : Nat × Nat × Flags) (d : GReg) (v : Nat) : Thread :=

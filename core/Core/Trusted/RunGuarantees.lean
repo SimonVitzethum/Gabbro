@@ -196,6 +196,7 @@ def TypedRun (init : State) (run : Run) : Prop := AllSteps init run fun s r => m
   /- Rows 24-26: an undeclared register read goes through no handle of a live cell: never typed. -/
   | .undRegRead .. => False
   | .alias .. => False
+  | .physObsCF .. => False
   | _ => True
 
 /-- Every question is asked only when no question of the same context to the same question is still

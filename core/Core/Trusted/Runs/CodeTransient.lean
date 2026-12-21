@@ -199,6 +199,9 @@ inductive CEv where
   /-- An undeclared party reads register `r` of context `c` (any context, ended or preempted
     ones included), whose value is `v` (row 24); only without the row. -/
   | undRegRead (c : Ctx) (r : Reg) (v : Nat)
+  /-- A party observes the control flow of context `c` physically at address `pc`, going to
+    `next` (row 26); only without the row, at observer level zero. -/
+  | physObsCF (c : Ctx) (pc next : Nat)
 /-- Apply an optional reference step. -/
 def applyOpt (s : State) : Option Step → State
   | none => s
@@ -285,6 +288,11 @@ inductive CStep (code : Code) (decl : Decl) (hw : Hw) : CSys → Option CEv → 
   | undRegRead {u : CSys} {c : Ctx} {r : Reg} {v : Nat} :
       hw.noUndeclaredAccess = false → v < 2 ^ 64 → v = (u.ctl c).reg r →
       CStep code decl hw u (some (.undRegRead c r v)) u
+  /-- Row 26: a physical trace observes control flow with no word: the address `pc` of
+      context `c` and where control goes next; the state does not change. -/
+  | physObsCF {u : CSys} {c : Ctx} {pc next : Nat} :
+      hw.noPhysicalObservation = false → pc = (u.ctl c).pc → next < 2 ^ 64 →
+      CStep code decl hw u (some (.physObsCF c pc next)) u
 /-- The reference steps an event emits: an instruction its step, if any, then its tick and then its touch of the timing
 cell; an outside step itself; a transient run
     and a touch of the outside their timing step; a fault of a register its step, which B reads as an event of the
@@ -299,6 +307,7 @@ def CEv.emit : Option CEv → List Step
   | some (.undSet c pc r v cap npc) => [.undReg c pc r v cap npc]
   | some (.restore snap) => [.restore snap]
   | some (.undRegRead c r v) => [.undRegRead c r v]
+  | some (.physObsCF c pc next) => [.physObsCF c pc next]
   | none => []
 /-- The start of a code run: the empty reference state and every context at its entry. -/
 def codeInit (code : Code) (dom : Ctx → Domain) (dur : Option (Nat × Nat) := none) : CSys :=

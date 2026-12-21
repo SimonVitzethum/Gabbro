@@ -288,6 +288,7 @@ def Step.apply (s : State) : Step → State
   | .undReg .. => s
   | .undRegRead .. => s
   | .alias virt phys size => { s with aliases := (virt, phys, size) :: s.aliases }
+  | .physObsCF .. => s
   | .copyOut l => { s with copies := s.copies ++ [(l, s.word l)] }
   | .physObs l => { s with physSeen := s.physSeen ++ [(l, s.word l)] }
   | .restore snap =>

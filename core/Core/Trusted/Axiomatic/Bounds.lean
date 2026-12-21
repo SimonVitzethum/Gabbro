@@ -149,6 +149,7 @@ def Typed (x : Execution) : Prop :=
     x.event j = some (.alias vp ps sz) → j < i → vp ≠ ps → vp ≤ e.loc → e.loc < vp + sz → False) ∧
   (∀ i l v, x.event i = some (.copyOut l v) → False) ∧
   (∀ i l v, x.event i = some (.physObs l v) → False) ∧
+  (∀ i c pc nxt, x.event i = some (.physObsCF c pc nxt) → False) ∧
   (∀ i h e, x.event i = some (.devWrite h e) →
     ∃ n c size owner label kind purpose dur ly shp,
       (x.event n = some (.alloc c h.base size h.gen owner label kind purpose dur ly shp) ∨

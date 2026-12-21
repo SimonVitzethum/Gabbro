@@ -207,6 +207,11 @@ inductive Ev where
     program order. An access at a virtual address in it (virtual ≠ physical) is through the
     foreign mapping and never typed (`Typed`). Only hardware without the row admits it. -/
   | alias (virt phys size : Nat)
+  /-- A party observes the control flow of context `c` physically — address `pc`, next
+    address `next` (row 26, `noPhysicalObservation`): a trace decoding control flow with no
+    word observed, at observer level zero (`Obs.physCF` there). In no context's program
+    order. Only hardware without the row admits it. -/
+  | physObsCF (c : Ctx) (pc next : Nat)
 
 /-- The event is the hardware's: a crash, a fault of memory, noise or a write-back of the cache. `Ev.ctx` files
     it under context `0`, but it is in no context's program order. -/
@@ -225,6 +230,7 @@ def Ev.ofHw : Ev → Bool
   | .restore => true
   | .undRegRead .. => true
   | .alias .. => true
+  | .physObsCF .. => true
   | _ => false
 
 /-- The context that acts in an event. -/
@@ -282,6 +288,7 @@ def Ev.ctx : Ev → Ctx
   | .restore => 0
   | .undRegRead c .. => c
   | .alias .. => 0
+  | .physObsCF c .. => c
 
 /-- The duration an event charges to its context's domain: a tick charges the duration of its instruction;
     the duration fields of other events record the duration of their instruction, which its tick charges. -/

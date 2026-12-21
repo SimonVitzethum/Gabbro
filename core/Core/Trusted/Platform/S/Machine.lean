@@ -419,5 +419,11 @@ inductive SStep (code : Nat → Option SInstr) (os : Os) (hw : SHw) : SState →
       hw.residentPrivate = false → virt ≠ phys → 0 < size → virt + size ≤ 2 ^ 64 →
       phys + size ≤ 2 ^ 64 →
       SStep code os hw s (.alias virt phys size) { s with aliases := (virt, phys, size) :: s.aliases }
+  /- Row 26 (`SHw.noPhysicalObservation`): a physical trace observes a thread's control flow
+    (`rip`, next address) with no byte observed; the state does not change and `MemSafe`
+    sees the trace step. -/
+  | physObsCF {s : SState} {k : Nat} {t : Thread} {rip nxt : Nat} :
+      hw.noPhysicalObservation = false → s.threads k = some t → rip = t.rip →
+      SStep code os hw s (.physObsCF k rip nxt) s
 
 end Gabbro.Core.S
