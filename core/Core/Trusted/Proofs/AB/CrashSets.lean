@@ -484,7 +484,18 @@ theorem updates_BA {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (h
     · obtain ⟨c, v, E, a', d', hr, hl', _, hk', _⟩ := run_access_of he
       exact ⟨_, hr, Or.inl ⟨by rw [← hk']; exact hw, by rw [← hl']; exact hl⟩⟩
     · exact ⟨_, run_drainDev_of he, Or.inl hl'⟩
-    · exact ⟨_, run_undWrite_of he, Or.inl hl⟩
+    · obtain ⟨hku, hread⟩ := reading_at (he : (readRun (State.empty dom dR) [] run)[u]? = _)
+      have hstep : run[u]? = some (.undWrite l' v) := by
+        cases hst : run[u] with
+        | undWrite l'' v'' =>
+          rw [hst] at hread
+          dsimp only [readStep] at hread
+          injection hread with h1 h2
+          subst h1
+          subst h2
+          rfl
+        | _ => cases hread
+      exact ⟨_, hstep, Or.inl hl⟩
   · rcases hz with ⟨c, base, size, gen, o, lb, kd, p, du, ly, shp, he, h1, h2, hnk⟩ |
       ⟨c, hh, he, hcov⟩
     · obtain ⟨kd', ex, shp, hr, _, _⟩ := run_alloc_of he
