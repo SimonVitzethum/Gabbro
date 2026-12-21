@@ -408,7 +408,8 @@ def Execution.FreshIn (x : Execution) (i l : Nat) : Prop :=
       (∀ l', x.event w = some (.drainDev l') → l' = l →
         ∀ w' hh' ee', x.event w' = some (.devWrite hh' ee') → ee'.kind.writes = true → ee'.loc = l → w' < w →
           ∃ k, w' < k ∧ k < w ∧ (x.event k = some (.drainDev l) ∨ x.event k = some .crash ∨
-            ∃ d, x.event k = some (.resetDev d)))
+            (∃ d, x.event k = some (.resetDev d)) ∨
+            ∃ h' e' v, x.event k = some (.drainDevTo h' e' v) ∧ e'.loc = l))
 open Classical in
 /-- The label a read of word `l` at `i` through a cell labelled `lb` carries: top while the word is
     unwritten fresh content, `lb` otherwise. -/
