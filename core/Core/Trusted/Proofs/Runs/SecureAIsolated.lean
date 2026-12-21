@@ -69,6 +69,7 @@ namespace Gabbro.Core.Ref
   iommuFlushOnRevoke := aHw.iommuFlushOnRevoke
   persistAtomic8 := aHw.persistAtomic8
   memPartitioned := fun _ => true
+  corePartitioned := fun _ => true
   stableHw := true
   noPartialReset := true
 
