@@ -35,7 +35,7 @@ local macro "equivS_fields" hthr:ident hmem:ident hdur:ident hstart:ident hquot:
           | (simp only [$hmem]; exact List.Perm.append (List.Perm.refl _) $hstale.symm)
           | exact (drainAll_congr _ $hmem.symm $hstale.symm).1 | exact (drainAll_congr _ $hmem.symm $hstale.symm).2
           | (cases hq : lastQuot _ <;> simp only [Option.getD] <;> first | rfl | exact $hquot.symm)
-          | exact $hstale.symm.map _
+          | exact $hstale.symm.map _)
 
 /-- A step from `a` has a transported step from any equivalent `b`: the event is the renumbered
     `transportSEvS a b e`, and the successors are equivalent. -/
