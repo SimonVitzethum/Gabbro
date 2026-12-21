@@ -36,16 +36,26 @@ theorem reading_writeBack {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : 
     · cases hT
   | _ => rw [hr] at he; cases he
 
-/-- A device drain in the reading comes from incoherent DMA hardware. -/
+/-- A device drain in the reading comes from incoherent DMA hardware and takes the newest queued
+    device write at its word, as A's queue gate requires. -/
 theorem reading_drainDev {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
-    (horig : AllSteps (State.empty dom dR) run (Origin decl hw)) :
-    ∀ i l, (readX dom dR run).event i = some (.drainDev l) → hw.dmaCoherent = false := by
+    (hR : RunOk decl hw dom dR run) :
+    ∀ i l, (readX dom dR run).event i = some (.drainDev l) → hw.dmaCoherent = false ∧
+      ∃ w h e, newestDevWriteAt (readX dom dR run).event l w i h e := by
   intro i l hi
   obtain ⟨hk, he⟩ := reading_at (hi : (readRun (State.empty dom dR) [] run)[i]? = _)
-  have ho := allSteps_at horig hk
+  have ho := allSteps_at hR.origin hk
+  have hms := allSteps_at hR.guar.memorySafe hk
   cases hr : run[i] with
   | drainDev l' =>
-    rw [hr] at ho
+    rw [hr] at ho hms he
+    simp only [readStep, Option.some.injEq, Ev.drainDev.injEq] at he
+    obtain ⟨c, v0, E, hmem, hlocE, _⟩ := hms
+    obtain ⟨w, h, e, hev, -, hwr, hloc2, -, hlt2, hmax2, hnd2, hnc2, hnreset2⟩ :=
+      pending_find_reading hR i hk.le l' c v0 E hmem hlocE
+    rw [← he]
+    refine ⟨?_, w, h, e, hev, hwr, hloc2, hlt2,
+      fun w' h' e' hw1 hw2 hev2 hww hl => hmax2 w' h' e' hw1 hw2 hev2 hl hww, hnd2, hnc2, hnreset2⟩
     rcases ho with ⟨_, _, _, _, _, hp, _⟩ | ho | ⟨hT, _⟩
     · exact hp.elim
     · exact ho.1
