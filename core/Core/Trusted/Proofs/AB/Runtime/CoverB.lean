@@ -295,7 +295,7 @@ theorem updates_to_upd (hpre : ∀ i, i < evs.length → R[i]? = evs[i]?) (hfres
       have hw3 : evs[w]? = (Execution.ofList R dom dR).event w := (hpre w (hlt.trans hu)).symm
       rw [hw3, hw2ev]
       dsimp only
-      have hsame : e.same e = true := by cases e <;> simp only [Event.same, Bool.and_eq_true, decide_eq_true_eq]
+      have hsame : e.same e = true := by cases e <;> simp only [Event.same, Bool.and_eq_true, decide_eq_true_eq, and_self]
       rw [decide_eq_true (rfl : hh = hh), hsame, hw, decide_eq_true hl']
       simp only [Bool.true_and]
       apply List.all_eq_true.mpr
