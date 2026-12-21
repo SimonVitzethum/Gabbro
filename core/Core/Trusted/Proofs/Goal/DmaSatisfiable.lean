@@ -206,7 +206,7 @@ def dmaLiveState : State :=
 /-- `memorySafeAt` at a drain is satisfiable: the queued entry's cell lives. -/
 theorem memorySafeAt_drain_erfuellbar : ∃ s : State, memorySafeAt s (.drainDev 0) := by
   refine ⟨dmaLiveState, 0, ⟨0, 0, true⟩, _, rfl, rfl, ⟨?_, _, rfl, rfl, rfl⟩, rfl, _, rfl,
-    Nat.zero_le _, Nat.one_pos, rfl, rfl, Nat.le_refl _⟩
+    Nat.zero_le _, Nat.one_pos, rfl, rfl, Nat.le_refl _, fun vp ps sz hm => by cases hm⟩
   exact List.Mem.head _
 
 /-- `memorySafeAt` at a drain can fail: the entry the drain pins (the newest at the word) names a
