@@ -217,7 +217,6 @@ theorem clockPrefixA {M : Gabbro.Core.Goal.CodeModel} {p : String} {h : Hw} (hro
           · simp only [Step.apply, State.charge, upd]
             rw [if_pos hd.symm]
             simp only [Step.apply, State.charge, durOf, Step.dur, Step.ofHw, Step.ctx, hd, and_true, if_true, and_false, if_false, List.append_nil, List.sum_append, List.sum_cons, List.sum_nil, Nat.add_zero]
-            omega
           · simp only [Step.apply, State.charge, upd]
             rw [if_neg (fun e => hd e.symm)]
             simp only [Step.apply, State.charge, durOf, Step.dur, Step.ofHw, Step.ctx, hd, and_true, if_true, and_false, if_false, List.append_nil, List.sum_append, List.sum_cons, List.sum_nil, Nat.add_zero]
