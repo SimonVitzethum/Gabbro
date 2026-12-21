@@ -267,8 +267,12 @@ theorem domainAtDet_domainAt {x : Execution} (wf : x.WellFormed) (c i : Nat) :
         have h' : (b' :: l').getLast? = none := h
         exact absurd (ih h') (by simp)
   simp only [Execution.domainAtDet]
-  split
-  · rename_i p hsws
+  generalize hsws : ((List.range i).filterMap fun s => match x.event s with
+      | some (.switchDomain c' d shp) =>
+          if c' == c && decide (x.po s i) && decide (¬ x.CrashBetween s i) then some (s, d) else none
+      | _ => none).getLast? = sws
+  cases sws with
+  | some p =>
     obtain ⟨s, d⟩ := p
     have hmem : (s, d) ∈ (List.range i).filterMap (fun s => match x.event s with
         | some (.switchDomain c' d shp) =>
@@ -305,7 +309,8 @@ theorem domainAtDet_domainAt {x : Execution} (wf : x.WellFormed) (c i : Nat) :
           omega
         · rw [if_neg hc1] at hmatch; cases hmatch
       | _ => simp only [hev] at hmatch; cases hmatch
-  · have hsws_nil : (List.range i).filterMap (fun s => match x.event s with
+  | none =>
+    have hsws_nil : (List.range i).filterMap (fun s => match x.event s with
         | some (.switchDomain c' d shp) =>
             if c' == c && decide (x.po s i) && decide (¬ x.CrashBetween s i) then some (s, d) else none
         | _ => none) = [] := hnil_of_none hsws
@@ -324,8 +329,11 @@ theorem domainAtDet_domainAt {x : Execution} (wf : x.WellFormed) (c i : Nat) :
               refine ⟨⟨?_, hpo⟩, hcb⟩; trivial)⟩
         rw [hsws_nil] at hmem
         cases hmem
-    · split
-      · rename_i p hsps
+    · generalize hsps : ((List.range i).filterMap fun s => match x.event s with
+          | some (.spawn c0 c' d) => if c' == c && decide (Hb x s i) then some (s, d) else none
+          | _ => none).getLast? = sps
+      cases sps with
+      | some p =>
         obtain ⟨s, d⟩ := p
         have hmem : (s, d) ∈ (List.range i).filterMap (fun s => match x.event s with
             | some (.spawn c0 c' d) => if c' == c && decide (Hb x s i) then some (s, d) else none
@@ -358,7 +366,8 @@ theorem domainAtDet_domainAt {x : Execution} (wf : x.WellFormed) (c i : Nat) :
               omega
             · rw [if_neg hc1] at hmatch; cases hmatch
           | _ => simp only [hev] at hmatch; cases hmatch
-      · have hsps_nil : (List.range i).filterMap (fun s => match x.event s with
+      | none =>
+        have hsps_nil : (List.range i).filterMap (fun s => match x.event s with
             | some (.spawn c0 c' d) => if c' == c && decide (Hb x s i) then some (s, d) else none
             | _ => none) = [] := hnil_of_none hsps
         refine Or.inr ⟨?_, ?_⟩
