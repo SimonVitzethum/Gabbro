@@ -116,7 +116,9 @@ theorem cstep_time_isolated {code : Code} {decl : Decl} {hw : Hw} {u t : CSys} {
     | _ => first | rfl | exact ho.elim
   | glitch _ _ _ _ _ => exact ⟨rfl, rfl⟩
   | clockJump _ => exact ⟨rfl, rfl⟩
-  | undSet _ _ _ _ _ _ _ _ => exact ⟨rfl, rfl⟩
+  | undSet _ _ _ _ _ _ _ => exact ⟨rfl, rfl⟩
+  | undRegRead => exact ⟨rfl, rfl⟩
+  | physObsCF => exact ⟨rfl, rfl⟩
   | restore hno => rw [hres] at hno; cases hno
 
 end Gabbro.Core.Ref
