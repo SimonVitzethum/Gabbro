@@ -401,12 +401,14 @@ theorem apply_canon_a2b_rest_first {s s' : State} (h : coreEquivState s s') {t :
   | resetDev d => exact (Bool.false_ne_true (show (false = true) from hhalf)).elim
   | allocFresh a1 a2 a3 a4 a5 a6 a7 a8 a9 a10 a11 => exact (Bool.false_ne_true (show (false = true) from hhalf)).elim
   | crashWarm => exact (Bool.false_ne_true (show (false = true) from hhalf)).elim
+  | access c via ev auth dur =>
+    dsimp only [Step.untimed, Step.ofUntimed]
+    exact apply_access_coreEquiv hcore rfl rfl rfl
   | _ =>
     first
       | (dsimp only [stepFirstHalf] at hhalf; exact (Bool.false_ne_true hhalf).elim)
       | (dsimp only [quarterB] at hq; exact ((by decide : ¬(true = false)) hq).elim)
       | exact (htick _ _ _ rfl).elim
-      | (dsimp only [Step.untimed, Step.ofUntimed]; exact apply_access_coreEquiv hcore rfl rfl rfl)
       | (refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, apply_devPending_canon hdevPending _, apply_devCache_canon hcells hheld hdevCache hcapCtxs _, ?_, apply_capCtxs_canon hcapCtxs _⟩ <;>
           dsimp only [hshapeLab, ← hcells, Step.apply, Step.untimed, Step.ofUntimed, State.charge, List.map_append, List.map_cons,
             List.map_nil] <;>
