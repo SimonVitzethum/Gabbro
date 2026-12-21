@@ -124,8 +124,30 @@ theorem cells_before_of_after {s : State} {r : Step} {loc : Nat} {cell : Cell}
           cases hlive
     | quarantine c via =>
       rw [apply_quarantine_cells] at h
+      split at h
+      · next hb =>
+        cases hc : s.cells via.loc with
+        | none =>
+          rw [hc] at h
+          cases h
+        | some cell' =>
+          rw [hc] at h
+          cases h
+          cases hlive
+      · exact Or.inl ⟨cell, h, rfl, hlive⟩
     | revoke c via =>
       rw [apply_revoke_cells] at h
+      split at h
+      · next hb =>
+        cases hc : s.cells via.loc with
+        | none =>
+          rw [hc] at h
+          cases h
+        | some cell' =>
+          rw [hc] at h
+          cases h
+          cases hlive
+      · exact Or.inl ⟨cell, h, rfl, hlive⟩
     | crash =>
       rw [apply_crash_cells] at h
       cases hc : s.cells loc with
@@ -146,7 +168,10 @@ theorem cells_before_of_after {s : State} {r : Step} {loc : Nat} {cell : Cell}
       cases hc : s.cells loc with
       | none =>
         rw [hc] at h
+        cases h
       | some cell' =>
+        rw [hc] at h
+        cases h
         cases hlive
     | restore snap => exact (hr snap rfl).elim
     | _ => cases ht
