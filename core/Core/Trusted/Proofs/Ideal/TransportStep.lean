@@ -110,6 +110,7 @@ def Step.ofUntimed : Step → Step
   | .preempt c c' shp => .preempt c c' shp
   | .devWrite c via ev => .devWrite c via ev
   | .drainDev l => .drainDev l
+  | .drainDevTo c via ev v => .drainDevTo c via ev v
   | .flushDev c loc gen => .flushDev c loc gen
   | .undRead l => .undRead l
   | .undWrite l v => .undWrite l v
@@ -137,7 +138,7 @@ def halfA : Step → Bool
   | .fence .. | .revoke .. | .erase .. | .mark .. | .require .. | .persist .. | .crash
     | .clause .. | .share .. | .fault .. | .lockWait .. | .tick .. | .touch .. | .spec ..
     | .noise .. | .writeBack .. | .glitch .. | .preempt .. | .allocFail .. | .devWrite ..
-    | .drainDev .. | .flushDev .. | .undRead .. | .undWrite .. | .undReg ..
+    | .drainDev .. | .drainDevTo .. | .flushDev .. | .undRead .. | .undWrite .. | .undReg ..
     | .copyOut .. | .physObs .. | .restore .. | .clockJump .. | .resetDev ..
     | .allocFresh .. | .crashWarm | .undRegRead .. | .aliasPage .. | .physObsCF .. | .hwFlip .. | .fork .. | .glitchPc .. => false
 
@@ -396,7 +397,7 @@ def quarterB : Step → Bool
     | .endCtx c shp | .spawn .. | .join .. | .switchDomain .. | .clockRead .. | .crypto ..
     | .wrap .. | .lockAcquire .. | .lockRelease .. | .ask .. | .ctEq .. | .protect ..
     | .lockWait .. | .tick .. | .touch .. | .spec .. | .noise .. | .writeBack .. | .glitch ..
-    | .preempt .. | .allocFail .. | .devWrite .. | .drainDev .. | .flushDev ..
+    | .preempt .. | .allocFail .. | .devWrite .. | .drainDev .. | .drainDevTo .. | .flushDev ..
     | .undRead .. | .undWrite .. | .undReg .. | .copyOut .. | .physObs .. | .restore ..
     | .clockJump .. | .resetDev .. | .allocFresh .. | .crashWarm | .undRegRead .. | .aliasPage .. | .physObsCF .. | .hwFlip .. | .fork .. | .glitchPc .. => false
 
@@ -408,7 +409,7 @@ def fourthD : Step → Bool
     | .wrap .. | .lockAcquire .. | .lockRelease .. | .ask .. | .ctEq .. | .protect ..
     | .fence .. | .revoke .. | .erase .. | .mark .. | .require .. | .persist .. | .crash
     | .clause .. | .share .. | .fault .. | .spec .. | .noise .. | .writeBack .. | .glitch ..
-    | .preempt .. | .allocFail .. | .devWrite .. | .drainDev .. | .flushDev ..
+    | .preempt .. | .allocFail .. | .devWrite .. | .drainDev .. | .drainDevTo .. | .flushDev ..
     | .undRead .. | .undWrite .. | .undReg .. | .copyOut .. | .physObs .. | .restore ..
     | .clockJump .. | .resetDev .. | .allocFresh .. | .crashWarm | .undRegRead .. | .aliasPage .. | .physObsCF .. | .hwFlip .. | .fork .. | .glitchPc .. => false
 
@@ -420,7 +421,7 @@ def thirdC : Step → Bool
     | .wrap .. | .lockAcquire .. | .lockRelease .. | .ask .. | .ctEq .. | .protect ..
     | .fence .. | .revoke .. | .erase .. | .mark .. | .require .. | .persist .. | .crash
     | .clause .. | .share .. | .fault .. | .glitch .. | .preempt .. | .allocFail ..
-    | .devWrite .. | .drainDev .. | .flushDev .. | .undRead .. | .undWrite .. | .undReg ..
+    | .devWrite .. | .drainDev .. | .drainDevTo .. | .flushDev .. | .undRead .. | .undWrite .. | .undReg ..
     | .copyOut .. | .physObs .. | .restore .. | .clockJump .. | .resetDev ..
     | .allocFresh .. | .crashWarm | .undRegRead .. | .aliasPage .. | .physObsCF .. | .hwFlip .. | .fork .. | .glitchPc .. => false
 
@@ -441,6 +442,7 @@ theorem apply_canon_a2a {s s' : State} (h : coreEquivState s s') {t : Step}
   cases t with
   | devWrite c via ev => dsimp only [quarterB] at hq; cases hq
   | drainDev l => dsimp only [quarterB] at hq; cases hq
+  | drainDevTo c via ev v => dsimp only [quarterB] at hq; cases hq
   | flushDev c loc gen => dsimp only [quarterB] at hq; cases hq
   | _ =>
     first
