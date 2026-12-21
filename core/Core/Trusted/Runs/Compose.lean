@@ -222,7 +222,7 @@ def Wiring.Ranked (w : Wiring) : Prop :=
     delivered labels flow into arrival labels (corruption may not touch labels); over authentic-link
     stretches (both ends crashed since stretch before, nothing delivered since, nothing in flight at start,
     neither end crashes inside; a lost message ends a stretch) messages walk the session from its start.
-    Ranked + fair (`SystemFair`): no group waits forever (`StuckOn`) with no member crash from that point,
+    Fair (`SystemFair`): no group waits forever (`StuckOn`) with no member crash from that point,
     no feeding sender crashes from sending, no expected message lost (eternal waiting excused only by
     awaited-message loss or an end's crash; expected-send occurrence attributed by net count,
     `BufferFair`; copies only where receiver lacks `authenticLink`). As in B/S, a group waiting after the
@@ -244,7 +244,7 @@ def SystemKept (codes : Nat → Code) (decls : Nat → Decl) (hws : Nat → Hw) 
       (∀ s, t0 ≤ s → s < t → label s l.a ≠ some (.env .crash) ∧ label s l.a ≠ some (.env .crashWarm) ∧
         label s l.b ≠ some (.env .crash) ∧ label s l.b ≠ some (.env .crashWarm)) →
       walksSession ts 0 ((linkTrace l label t).drop (linkTrace l label t0).length) = true) ∧
-    (w.Ranked → SystemFair codes decls hws n w state label →
+    (SystemFair codes decls hws n w state label →
       ¬ ∃ (t₀ : Nat) (g : List (Nat × Ctx)), g ≠ [] ∧
         (∀ s, t₀ ≤ s → ∀ p ∈ g, label s p.1 ≠ some (.env .crash) ∧ label s p.1 ≠ some (.env .crashWarm)) ∧
         (∀ t k j c m, (∃ p ∈ g, p.1 = j ∧ p.2 = c) →
@@ -262,7 +262,7 @@ def SystemKept (codes : Nat → Code) (decls : Nat → Decl) (hws : Nat → Hw) 
         (∃ p' ∈ g, StuckOn w (codes p.1) p.1 p'.1 (fun t => (state t).1) label t₀ p.2) ∨
         (∃ p', StuckOn w (codes p.1) p.1 p' (fun t => (state t).1) label t₀ p.2 ∧
           ∃ x ∈ w.out p.1, x.prog = p' ∧ ∀ t, t₀ ≤ t → ((state t).1 p').ref.ended x.dst = true)) ∧
-    (w.Ranked → ∀ m t0, t0 ≤ m → (∀ s, t0 ≤ s → s < m → ¬ Broken w n state label s) →
+    (∀ m t0, t0 ≤ m → (∀ s, t0 ≤ s → s < m → ¬ Broken w n state label s) →
       (∀ s, s < m → Broken w n state label s → s < t0) → (t0 = 0 ∨ Broken w n state label (t0 - 1)) →
         ∀ g : List (Nat × Ctx), g ≠ [] →
       (∀ p ∈ g, p.1 < n ∧ ∃ p' ∈ g, WaitsOn w (codes p.1) p.1 p'.1 ((state m).1 p.1) p.2) →

@@ -56,8 +56,7 @@ theorem lockish_guarantees {o : Gabbro.Core.Ref.Ctx → Bool} (h : lockishOk evs
     exact hwf
   · show Spatial (Execution.ofList evs dom)
     refine ⟨⟨fun i hh e a du hi => ?_, fun i hh e hi => ?_⟩, fun i c a b d fa fb hi => ?_⟩ <;>
-    · have := hs hi
-      cases this
+    · have := hs hi; cases this
   · show Temporal (Execution.ofList evs dom)
     refine ⟨fun i ev c hh hi hu => ?_, fun i c key dest hi => ?_,
       fun i c key nl v purpose algo dur nf hi => ?_, fun f g base gen hf _ => ?_, fun a b base s1 s2 gen o1 o2 l1 l2 k1 k2 p1 p2
@@ -65,10 +64,8 @@ theorem lockish_guarantees {o : Gabbro.Core.Ref.Ctx → Bool} (h : lockishOk evs
       fun i hh e v w hi _ => ?_⟩
     · have := hs hi
       cases ev <;> first | (cases this; done) | cases hu
-    · have := hs hi
-      cases this
-    · have := hs hi
-      cases this
+    · have := hs hi; cases this
+    · have := hs hi; cases this
     · rcases hf with ⟨_, _, _, _, hf, _⟩ | ⟨_, _, _, hf, _⟩ | ⟨_, _, _, hf, _⟩ <;>
         (have := hs hf; cases this)
     · rcases ha with ⟨_, _, _, _, ha⟩ | ⟨_, _, _, _, _, ha⟩ <;> have := hs ha <;> cases this
@@ -87,14 +84,11 @@ theorem lockish_guarantees {o : Gabbro.Core.Ref.Ctx → Bool} (h : lockishOk evs
   · show RaceFree (Execution.ofList evs dom)
     refine ⟨?_, ?_, ?_, ?_, ?_⟩
     · intro i j h1 e1 a1 d1 h2 e2 a2 d2 hi
-      have := hs hi
-      cases this
+      have := hs hi; cases this
     · intro i j h e a d l w hh ee _ hdrain _ _ _
-      have := hs hdrain
-      cases this
+      have := hs hdrain; cases this
     · intro i j l w hh ee h e a d hdrain _ _ _
-      have := hs hdrain
-      cases this
+      have := hs hdrain; cases this
     · intro i j h e a d h' e' v w _ hdrain _ _
       have := hs hdrain; cases this
     · intro i j h' e' v w h e a d hdrain _ _ _
@@ -105,24 +99,18 @@ theorem lockish_guarantees {o : Gabbro.Core.Ref.Ctx → Bool} (h : lockishOk evs
   · show NoLeak (Execution.ofList evs dom)
     refine ⟨?_, ?_, ?_, ?_, ?_⟩
     · intro i c hh shp hi
-      have := hs hi
-      cases this
+      have := hs hi; cases this
     · intro i c l r shp hi
-      have := hs hi
-      cases this
+      have := hs hi; cases this
     · intro i c d hh shp hi
-      have := hs hi
-      cases this
+      have := hs hi; cases this
     · intro i c d l r shp hi
-      have := hs hi
-      cases this
+      have := hs hi; cases this
     · intro i c₀ c hsx l r shp hi
-      have := hs hi
-      cases this
+      have := hs hi; cases this
   · show Confined (Execution.ofList evs dom)
     intro i c d hh a shp hi
-    have := hs hi
-    cases this
+    have := hs hi; cases this
   · show LockDiscipline (Execution.ofList evs dom)
     exact hld
   · show AskProvenance (Execution.ofList evs dom)
@@ -131,8 +119,7 @@ theorem lockish_guarantees {o : Gabbro.Core.Ref.Ctx → Bool} (h : lockishOk evs
     cases hcite
   · show ConstTime (Execution.ofList evs dom) d
     intro i c a b dur fa fb n hi
-    have := hs hi
-    cases this
+    have := hs hi; cases this
   · show NoDownFlow (Execution.ofList evs dom)
     intro i c m ch r a hi
     have := hs hi
@@ -148,7 +135,14 @@ theorem lockish_guarantees {o : Gabbro.Core.Ref.Ctx → Bool} (h : lockishOk evs
       ⟨⟨fun i c key dest j c' hh hi => ?_, fun i hi => ?_⟩, fun i hi => ?_⟩⟩ <;>
       (have := hs hi; cases this)
   · show Erasure (Execution.ofList evs dom) o
-    refine ⟨fun i c d' shp hi => ?_, fun i c d' shp hi => ?_⟩ <;> (have := hs hi; cases this)
+    refine ⟨fun i c d' shp hi => ?_, fun i c d' shp hi => ?_, fun i h hi => ?_,
+      fun i h hi => ?_⟩
+    · have := hs hi; cases this
+    · have := hs hi; cases this
+    · rcases hi with ⟨c, dur, shp, he⟩ | ⟨c, shp, he⟩ | ⟨c, shp, he⟩ <;>
+        (have := hs he; cases this)
+    · rcases hi with ⟨c, dur, shp, he⟩ | ⟨c, shp, he⟩ | ⟨c, shp, he⟩ <;>
+        (have := hs he; cases this)
   · show BudgetsMet (Execution.ofList evs dom) (fun _ => none)
     intro d b hb
     cases hb
@@ -462,8 +456,14 @@ theorem xHoldLong_guarantees : ∀ j, j < guaranteeCount →
       rcases xHoldLong_cases _ _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
     · intro i hi
       rcases xHoldLong_cases _ _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
-  · refine ⟨fun i c d' shp hi => ?_, fun i c d' shp hi => ?_⟩ <;>
-      (rcases xHoldLong_cases _ _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq)
+  · refine ⟨fun i c d' shp hi => ?_, fun i c d' shp hi => ?_, fun i h hi => ?_,
+      fun i h hi => ?_⟩
+    · rcases xHoldLong_cases _ _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
+    · rcases xHoldLong_cases _ _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
+    · rcases hi with ⟨c, dur, shp, he⟩ | ⟨c, shp, he⟩ | ⟨c, shp, he⟩ <;>
+        (rcases xHoldLong_cases _ _ he with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq)
+    · rcases hi with ⟨c, dur, shp, he⟩ | ⟨c, shp, he⟩ | ⟨c, shp, he⟩ <;>
+        (rcases xHoldLong_cases _ _ he with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq)
   · intro d b hb
     cases hb
   · exact required_ofList _ _ rfl

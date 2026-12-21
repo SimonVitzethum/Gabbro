@@ -300,11 +300,23 @@ theorem xReq_rest :
     have hc := xReq_cases i _ hi
     rcases hc with ⟨_, heq⟩
     cases heq
-  · refine ⟨fun i c d' shp hi => ?_, fun i c d' shp hi => ?_⟩
-    all_goals
-      have hc := xReq_cases i _ hi
+  · refine ⟨fun i c d' shp hi => ?_, fun i c d' shp hi => ?_, fun i h hend => ?_, fun i h hend => ?_⟩
+    · have hc := xReq_cases i _ hi
       rcases hc with ⟨_, heq⟩
       cases heq
+    · have hc := xReq_cases i _ hi
+      rcases hc with ⟨_, heq⟩
+      cases heq
+    · rcases hend with ⟨c, dur, shp, he⟩ | ⟨c, shp, he⟩ | ⟨c, shp, he⟩
+      all_goals
+        have hc := xReq_cases i _ he
+        rcases hc with ⟨_, heq⟩
+        cases heq
+    · rcases hend with ⟨c, dur, shp, he⟩ | ⟨c, shp, he⟩ | ⟨c, shp, he⟩
+      all_goals
+        have hc := xReq_cases i _ he
+        rcases hc with ⟨_, heq⟩
+        cases heq
   · exact ofList_budgetsMet _ 1 8
       (by intro e he
           rcases xReq_mem_cases he with rfl

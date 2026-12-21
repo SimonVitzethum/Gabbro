@@ -15,6 +15,27 @@ namespace Gabbro.Core.Ref
 theorem Erasure_refutable : ∃ init run, ¬ Erasure (fun _ => false) init run :=
   refErasureViolated
 
+/-- Erasure at the end of a cell's life is refutable with its step before the break: a run whose
+    prefix (before the free) keeps `Erasure` and whose whole run breaks it, by freeing a secret
+    cell that was written and never erased. -/
+theorem Erasure_free_refutable :
+    ∃ init run c via d shp pre post, run = pre ++ [.free c via d shp] ++ post ∧
+      Erasure (fun _ => false) init pre ∧ ¬ Erasure (fun _ => false) init run := by
+  let secretCell : Cell :=
+    { size := 1, owner := 0, gen := 0, label := 1, kind := .data, purpose := 0, state := .live,
+      layout := fun _ => none, exec := false }
+  let init : State :=
+    { State.empty (fun _ => 0) with
+      cells := fun l => if l = 7 then some secretCell else none,
+      written := [(0, 7)] }
+  let cap : Cap := { loc := 7, gen := 0, write := true }
+  refine ⟨init, [.free 0 cap 0 0], 0, cap, 0, 0, [], [], rfl, (fun k _ hk => by cases hk), ?_⟩
+  apply notAllSteps_of_notAt
+  intro h
+  simp only [erasureAt, CellErased] at h
+  exact Bool.false_ne_true (h.1 secretCell rfl rfl (by decide) 0 7 (List.mem_singleton_self _)
+    (Nat.le_refl 7) (by decide))
+
 /-- Erasure is independent: leaving a domain whose secret cell still holds data violates it,
     while every other guarantee holds for the same run. -/
 theorem Erasure_independent :

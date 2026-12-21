@@ -111,7 +111,8 @@ theorem pin_erfuellbar {ds : List DeclLine} {missing : Nat}
     rw [houtsideM c] at hc
     cases hc
   have hDev : ((devicesOfText P ≠ [] ∨ (∃ c, (M.decl P).outside c = true)) →
-      13 ∈ rowsOfText P ∧ 21 ∈ rowsOfText P ∧ 22 ∈ rowsOfText P ∧ 30 ∈ rowsOfText P) := by
+      9 ∈ rowsOfText P ∧ 13 ∈ rowsOfText P ∧ 21 ∈ rowsOfText P ∧ 22 ∈ rowsOfText P ∧
+      30 ∈ rowsOfText P) := by
     intro h
     rcases h with h | ⟨c, hc⟩
     · rw [hdevM] at h; exact absurd rfl h
@@ -148,8 +149,10 @@ theorem pin24Ds_declLines : declLines (printDeclText pin24Ds) =
 
 theorem pin24Ds_rows : rowsOfText (printDeclText pin24Ds) =
     [3, 5, 7, 12, 15, 18, 19, 25, 26, 27, 31, 29, 30] := by
-  show (declLines (printDeclText pin24Ds)).filterMap (fun d => match d with
-    | .row i => some i | .constTime n => some (32 * n + 6) | _ => none) ++ [29, 30] = _
+  show (declLines (printDeclText pin24Ds)).flatMap (fun d => match d with
+    | .row i => [i] | .constTime n => [32 * n + 6]
+    | .isolated n => [32 * n + 1, 32 * n + 2, 14]
+    | _ => []) ++ [29, 30] = _
   rw [pin24Ds_declLines]
   rfl
 
@@ -271,8 +274,10 @@ theorem pin25Ds_declLines : declLines (printDeclText pin25Ds) =
 
 theorem pin25Ds_rows : rowsOfText (printDeclText pin25Ds) =
     [3, 5, 7, 12, 15, 18, 19, 24, 26, 27, 31, 29, 30] := by
-  show (declLines (printDeclText pin25Ds)).filterMap (fun d => match d with
-    | .row i => some i | .constTime n => some (32 * n + 6) | _ => none) ++ [29, 30] = _
+  show (declLines (printDeclText pin25Ds)).flatMap (fun d => match d with
+    | .row i => [i] | .constTime n => [32 * n + 6]
+    | .isolated n => [32 * n + 1, 32 * n + 2, 14]
+    | _ => []) ++ [29, 30] = _
   rw [pin25Ds_declLines]
   rfl
 

@@ -317,10 +317,19 @@ theorem xRf_controlFlow :
 theorem xRf_rest :
     Erasure xRf (fun _ => false) ∧ BudgetsMet xRf (fun _ => some 0) := by
   refine ⟨?_, ?_⟩
-  · refine ⟨fun i c d' shp hi => ?_, fun i c d' shp hi => ?_⟩
-    all_goals
-      (try rcases hi with hi | hi) <;> have hc := xRf_cases i _ hi
+  · refine ⟨fun i c d' shp hi => ?_, fun i c d' shp hi => ?_, fun i h hend => ?_, fun i h hend => ?_⟩
+    · (try rcases hi with hi | hi) <;> have hc := xRf_cases i _ hi
       rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
+    · (try rcases hi with hi | hi) <;> have hc := xRf_cases i _ hi
+      rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
+    · rcases hend with ⟨c, dur, shp, he⟩ | ⟨c, shp, he⟩ | ⟨c, shp, he⟩
+      all_goals
+        (try rcases he with he | he) <;> have hc := xRf_cases i _ he
+        rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
+    · rcases hend with ⟨c, dur, shp, he⟩ | ⟨c, shp, he⟩ | ⟨c, shp, he⟩
+      all_goals
+        (try rcases he with he | he) <;> have hc := xRf_cases i _ he
+        rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
   · exact ofList_budgetsMet _ 0 0
       (by intro e he
           rcases xRf_mem_cases he with rfl | rfl <;> exact le_rfl)

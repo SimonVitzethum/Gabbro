@@ -251,9 +251,13 @@ theorem runNoLeak_cryptohygiene : CryptoHygiene runNoLeak := by
     rcases runNoLeak_event i _ hi with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
 
 theorem runNoLeak_erasure : Erasure runNoLeak (fun _ => false) := by
-  refine ⟨fun i c d' shp hsw => ?_, fun i c d' shp hsw => ?_⟩
-  all_goals
-    rcases runNoLeak_event i _ hsw with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
+  refine ⟨fun i c d' shp hsw => ?_, fun i c d' shp hsw => ?_, fun i h hend => ?_, fun i h hend => ?_⟩
+  · rcases runNoLeak_event i _ hsw with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
+  · rcases runNoLeak_event i _ hsw with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
+  · rcases hend with ⟨c, dur, shp, he⟩ | ⟨c, shp, he⟩ | ⟨c, shp, he⟩ <;>
+    rcases runNoLeak_event i _ he with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
+  · rcases hend with ⟨c, dur, shp, he⟩ | ⟨c, shp, he⟩ | ⟨c, shp, he⟩ <;>
+    rcases runNoLeak_event i _ he with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
 
 theorem runNoLeak_budgetsmet : BudgetsMet runNoLeak (fun _ => none) := by
   intro d b hb

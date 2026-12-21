@@ -210,10 +210,15 @@ theorem xCrashW_cryptoHygiene : CryptoHygiene xCrashW := by
   · intro i hi
     rcases xCrashW_cases _ _ hi with ⟨rfl, heq⟩ <;> cases heq <;> omega
 
-/-- Erasure of the crashWarm run: it switches no domain. -/
+/-- Erasure of the crashWarm run: it switches no domain and ends no cell. -/
 theorem xCrashW_erasure : Erasure xCrashW (fun _ => false) := by
-  refine ⟨fun i c d' shp hi => ?_, fun i c d' shp hi => ?_⟩
-  all_goals rcases xCrashW_cases _ _ hi with ⟨_, heq⟩ <;> cases heq
+  refine ⟨fun i c d' shp hi => ?_, fun i c d' shp hi => ?_, fun i h hend => ?_, fun i h hend => ?_⟩
+  · rcases xCrashW_cases _ _ hi with ⟨_, heq⟩ <;> cases heq
+  · rcases xCrashW_cases _ _ hi with ⟨_, heq⟩ <;> cases heq
+  · rcases hend with ⟨c, dur, shp, he⟩ | ⟨c, shp, he⟩ | ⟨c, shp, he⟩ <;>
+      rcases xCrashW_cases _ _ he with ⟨_, heq⟩ <;> cases heq
+  · rcases hend with ⟨c, dur, shp, he⟩ | ⟨c, shp, he⟩ | ⟨c, shp, he⟩ <;>
+      rcases xCrashW_cases _ _ he with ⟨_, heq⟩ <;> cases heq
 
 /-- Budgets of the crashWarm run: its only event takes no time. -/
 theorem xCrashW_budgetsMet : BudgetsMet xCrashW (fun _ => some 0) := by

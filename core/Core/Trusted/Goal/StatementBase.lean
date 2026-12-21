@@ -110,10 +110,12 @@ def ForcedSecretNoOs (M : CodeModel) (p : String) : Prop :=
 def ForcedOutside (M : CodeModel) (p : String) : Prop :=
   (∀ c, (M.decl p).outside c = true → 32 * c ∈ rowsOfText p)
 
-/-- A device or outside party forces rows 13, 21, 22, 30. -/
+/-- A device or outside party forces rows 9, 13, 21, 22, 30. Row 9 (`multiCopyAtomic`) with every
+    outside or device writer makes the B-to-A sequential-consistency coupling unconditional for
+    accepted texts (no `NoOutsideWrites ∨ mca` disjunct). -/
 def ForcedDevices (M : CodeModel) (p : String) : Prop :=
   ((devicesOfText p ≠ [] ∨ (∃ c, (M.decl p).outside c = true)) →
-    13 ∈ rowsOfText p ∧ 21 ∈ rowsOfText p ∧ 22 ∈ rowsOfText p ∧ 30 ∈ rowsOfText p)
+    9 ∈ rowsOfText p ∧ 13 ∈ rowsOfText p ∧ 21 ∈ rowsOfText p ∧ 22 ∈ rowsOfText p ∧ 30 ∈ rowsOfText p)
 
 /-- A declared budget or hold limit forces a `bounded` row (`32 * m + 4` for some `m`): without
     the row the declared bound itself need not hold (every duration may exceed it), so a text

@@ -103,4 +103,14 @@ noncomputable def Execution.sharedSeen (x : Execution) (shared : Nat → Bool) (
 def Execution.noiseList (x : Execution) : List Ev :=
   (List.range x.size).filterMap fun i => (x.event i).bind Ev.noiseOf
 
+/-- The clock prefix leg over B, single-run form (as `Ref.ClockPrefix` over A): a clock reading of a
+    context whose deterministic domain (`domainAtDet`, the one reading of "the domain of an event")
+    is the isolated domain `d` equals the sum of the durations (`Ev.duration`: ticks and transient
+    runs) of `d`'s events strictly before the read; the start value is `0`, as `elapsedWith` starts. -/
+noncomputable def ClockPrefix (isolated : Nat → Prop) (execs : Execution → Prop) : Prop :=
+  ∀ x, execs x → ∀ i c v, x.event i = some (.clockRead c v) →
+    isolated (x.domainAtDet c i) →
+    v = (((List.range i).filterMap fun j => (x.event j).bind fun e =>
+      if x.domainAtDet e.ctx j = x.domainAtDet c i then some (Ev.duration e) else none)).sum
+
 end Gabbro.Core.Axiomatic

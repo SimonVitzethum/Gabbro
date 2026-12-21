@@ -166,8 +166,9 @@ def CodeModel.NonVacuousTail (M : CodeModel) : Prop :=
   -- Rows 28–31 refuters: without the row the attacker step occurs and breaks the leg the row
   -- protects (rows 29–31; row 28 and the S conjuncts of row 30 are occurrence-only, see there).
   -- Row 28: a clock jump deviating from the monotonic clause. No leg of the goal states
-  -- monotonicity of clock readings (`TimeIsolation` is defined in `Properties2` but is no conjunct;
-  -- on S there is no wall clock at all, `LegsS`), so this refuter claims occurrence only.
+  -- monotonicity of clock readings (the pair form `TimeIsolation` is defined in `Properties2` but
+  -- is no conjunct — the goal states the prefix form `ClockPrefix` over A and B; on S there is no
+  -- wall clock at all, `LegsS`), so this refuter claims occurrence only.
   (∃ p h es u c d, ¬ (h.wall [] = 0 ∧ ∀ tl x, h.wall tl + x.2 ≤ h.wall (tl ++ [x])) ∧
     ReachesBy (M.step p h) (M.init p) es u ∧ (some (.clockJump c d)) ∈ es) ∧
   (∃ p h x i c d, ¬ (h.wall [] = 0 ∧ ∀ tl x', h.wall tl + x'.2 ≤ h.wall (tl ++ [x'])) ∧
@@ -385,6 +386,23 @@ def CodeModel.NonVacuousTail (M : CodeModel) : Prop :=
   (∃ x : Execution, ¬ ∀ i j h' e' v w c h, x.event i = some (.drainDevTo h' e' v) →
     x.event j = some (.erase c h) → pendingDevWriteAt x.event e'.loc w i h' e' →
     (∃ a size o lb kd pu, x.Created a h.base size h.gen o lb kd pu ∧ h.base ≤ e'.loc ∧
-      e'.loc < h.base + size) → Hb x i j ∨ Hb x j i)
+      e'.loc < h.base + size) → Hb x i j ∨ Hb x j i) ∧
+  -- Erasure at the end of a cell's life: a run that frees a secret cell holding a secret write,
+  -- unerased before the free, breaks the leg (on A the prefix before the free keeps it).
+  (∃ init run c via d shp pre post, run = pre ++ [.free c via d shp] ++ post ∧
+    Erasure (fun _ => false) init pre ∧ ¬ Erasure (fun _ => false) init run) ∧
+  (∃ x : Execution, ¬ Erasure x (fun _ => false) ∧
+    ∃ w i h e a dur c d shp, x.event w = some (.access h e a dur) ∧ e.kind.writes = true ∧
+      0 < e.label ∧ x.event i = some (.free c h d shp) ∧ w < i ∧
+      ∀ z, w < z → z < i → ∀ c' hh, x.event z ≠ some (.erase c' hh)) ∧
+  -- The B clock prefix leg: an execution satisfying it with a clock read, and one breaking it
+  -- (the read at which the prefix sum differs), as for the other execs-form legs.
+  (∃ x : Execution, (∀ i c v, x.event i = some (.clockRead c v) → x.domainAtDet c i = 0 →
+      v = (((List.range i).filterMap fun j => (x.event j).bind fun e =>
+        if x.domainAtDet e.ctx j = x.domainAtDet c i then some (Ev.duration e) else none)).sum) ∧
+    ∃ i c v, x.event i = some (.clockRead c v)) ∧
+  (∃ x : Execution, ∃ i c v, x.event i = some (.clockRead c v) ∧ x.domainAtDet c i = 0 ∧
+    v ≠ (((List.range i).filterMap fun j => (x.event j).bind fun e =>
+      if x.domainAtDet e.ctx j = x.domainAtDet c i then some (Ev.duration e) else none)).sum)
 
 end Gabbro.Core.Goal

@@ -471,8 +471,10 @@ theorem blindRowPairClause : ∀ i j,
 
 theorem blindDs_rows : rowsOfText (printDeclText blindDs) =
     [3, 5, 7, 12, 15, 18, 19, 24, 25, 26, 27, 29, 30] := by
-  show (declLines (printDeclText blindDs)).filterMap (fun d => match d with
-    | .row i => some i | .constTime n => some (32 * n + 6) | _ => none) ++ [29, 30] = _
+  show (declLines (printDeclText blindDs)).flatMap (fun d => match d with
+    | .row i => [i] | .constTime n => [32 * n + 6]
+    | .isolated n => [32 * n + 1, 32 * n + 2, 14]
+    | _ => []) ++ [29, 30] = _
   rw [declLines_printDeclText blindDs_printable]
   rfl
 

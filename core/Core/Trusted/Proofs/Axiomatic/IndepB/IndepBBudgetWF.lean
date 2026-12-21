@@ -301,11 +301,23 @@ theorem xBudget_rest :
       have hc := xBudget_cases i _ hi
       rcases hc with ⟨_, heq⟩
       cases heq
-  · refine ⟨fun i c d' shp hi => ?_, fun i c d' shp hi => ?_⟩
-    all_goals
-      have hc := xBudget_cases i _ hi
+  · refine ⟨fun i c d' shp hi => ?_, fun i c d' shp hi => ?_, fun i h hend => ?_, fun i h hend => ?_⟩
+    · have hc := xBudget_cases i _ hi
       rcases hc with ⟨_, heq⟩
       cases heq
+    · have hc := xBudget_cases i _ hi
+      rcases hc with ⟨_, heq⟩
+      cases heq
+    · rcases hend with ⟨c, dur, shp, he⟩ | ⟨c, shp, he⟩ | ⟨c, shp, he⟩
+      all_goals
+        have hc := xBudget_cases i _ he
+        rcases hc with ⟨_, heq⟩
+        cases heq
+    · rcases hend with ⟨c, dur, shp, he⟩ | ⟨c, shp, he⟩ | ⟨c, shp, he⟩
+      all_goals
+        have hc := xBudget_cases i _ he
+        rcases hc with ⟨_, heq⟩
+        cases heq
 
 
 /-- The budget run violates budgets: one charged unit exceeds the zero budget. -/

@@ -273,8 +273,14 @@ theorem xRead_guarantees {o : Gabbro.Core.Ref.Ctx → Bool} : ∀ j, j < guarant
       rcases xRead_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
     · intro i hi
       rcases xRead_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
-  · refine ⟨fun i c d' shp hi => ?_, fun i c d' shp hi => ?_⟩ <;>
-      (rcases xRead_cases _ _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq)
+  · refine ⟨fun i c d' shp hi => ?_, fun i c d' shp hi => ?_, fun i h hi => ?_,
+      fun i h hi => ?_⟩
+    · rcases xRead_cases _ _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
+    · rcases xRead_cases _ _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
+    · rcases hi with ⟨c, dur, shp, he⟩ | ⟨c, shp, he⟩ | ⟨c, shp, he⟩ <;>
+        (rcases xRead_cases _ _ he with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq)
+    · rcases hi with ⟨c, dur, shp, he⟩ | ⟨c, shp, he⟩ | ⟨c, shp, he⟩ <;>
+        (rcases xRead_cases _ _ he with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq)
   · exact ofList_budgetsMet _ 0 0
       (by intro e he
           rcases xRead_mem_cases he with rfl | rfl <;> exact le_rfl)

@@ -240,9 +240,13 @@ theorem runDisjoint_cryptohygiene : CryptoHygiene runDisjoint := by
     rcases runDisjoint_event i _ hi with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
 
 theorem runDisjoint_erasure : Erasure runDisjoint (fun _ => false) := by
-  refine ⟨fun i c d' shp hsw => ?_, fun i c d' shp hsw => ?_⟩
-  all_goals
-    rcases runDisjoint_event i _ hsw with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
+  refine ⟨fun i c d' shp hsw => ?_, fun i c d' shp hsw => ?_, fun i h hend => ?_, fun i h hend => ?_⟩
+  · rcases runDisjoint_event i _ hsw with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
+  · rcases runDisjoint_event i _ hsw with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
+  · rcases hend with ⟨c, dur, shp, he⟩ | ⟨c, shp, he⟩ | ⟨c, shp, he⟩ <;>
+    rcases runDisjoint_event i _ he with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
+  · rcases hend with ⟨c, dur, shp, he⟩ | ⟨c, shp, he⟩ | ⟨c, shp, he⟩ <;>
+    rcases runDisjoint_event i _ he with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
 
 theorem runDisjoint_budgetsmet : BudgetsMet runDisjoint (fun _ => none) := by
   intro d b hb

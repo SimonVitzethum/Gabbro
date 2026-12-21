@@ -122,7 +122,8 @@ theorem devRun_raceFree : RaceFree (State.empty fun _ => 0) devRun := by
   have h : ∀ r ∈ devRun, r.ctx = 0 := oneCtx_of_all rfl
   refine ⟨fun i j hr => ?_, fun i f c' cap e shp hi _ he _ _ hfi => ?_, fun i c' d' z cz e shp hi hz hzi _ =>
     stepHb_of_oneCtx h hzi hz hi rfl rfl, fun w z c' v ev a d cz e hw _ hz hwz _ _ _ =>
-    stepHb_of_oneCtx h hwz hw hz rfl rfl, fun i f c' d' cap e shp hi _ he _ _ hfi => ?_⟩
+    stepHb_of_oneCtx h hwz hw hz rfl rfl, fun i f c' d' cap e shp hi _ he _ _ hfi => ?_,
+    fun i f via cz e hi hf hfi _ => ?_⟩
   · rcases hr with ⟨c1, v1, e1, a1, d1, c2, v2, e2, a2, d2, hi, hj, hc, _, hn1, hn2⟩ |
       ⟨u, e, hu, he, _, _, hij, hn⟩ | ⟨c', key, dest, e, hi', he, _, hij, hn⟩ |
       ⟨c', v, ev, a, d, c'', e, hi4, hj, _, _, hn1, hn2⟩ |
@@ -213,6 +214,9 @@ theorem devRun_raceFree : RaceFree (State.empty fun _ => 0) devRun := by
   · rcases some_of_bind_some he with ⟨b, hb⟩
     rw [hb] at he
     exact stepHb_of_oneCtx h hfi hb hi (ofHw_of_capEnded he) rfl
+  · rcases some_of_bind_some hi with ⟨b, hb⟩
+    rw [hb] at hi
+    exact stepHb_of_oneCtx h hfi hf hb rfl (ofHw_of_capEnded hi)
 
 /-- The device run is memory-safe: the allocation creates the cell the device write and its drain use. -/
 theorem devRun_memorySafe : MemorySafe (State.empty fun _ => 0) devRun := by

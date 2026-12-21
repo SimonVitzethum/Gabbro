@@ -238,10 +238,19 @@ theorem runLockDiscipline_cryptohygiene : CryptoHygiene runLockDiscipline := by
     cases heq
 
 theorem runLockDiscipline_erasure : Erasure runLockDiscipline (fun _ => false) := by
-  refine ⟨fun i c d' shp hsw => ?_, fun i c d' shp hsw => ?_⟩
-  all_goals
-    obtain ⟨rfl, heq⟩ := runLockDiscipline_event i _ hsw
+  refine ⟨fun i c d' shp hsw => ?_, fun i c d' shp hsw => ?_, fun i h hend => ?_, fun i h hend => ?_⟩
+  · obtain ⟨rfl, heq⟩ := runLockDiscipline_event i _ hsw
     cases heq
+  · obtain ⟨rfl, heq⟩ := runLockDiscipline_event i _ hsw
+    cases heq
+  · rcases hend with ⟨c, dur, shp, he⟩ | ⟨c, shp, he⟩ | ⟨c, shp, he⟩
+    all_goals
+      obtain ⟨rfl, heq⟩ := runLockDiscipline_event i _ he
+      cases heq
+  · rcases hend with ⟨c, dur, shp, he⟩ | ⟨c, shp, he⟩ | ⟨c, shp, he⟩
+    all_goals
+      obtain ⟨rfl, heq⟩ := runLockDiscipline_event i _ he
+      cases heq
 
 theorem runLockDiscipline_budgetsmet : BudgetsMet runLockDiscipline (fun _ => none) := by
   intro d b hb

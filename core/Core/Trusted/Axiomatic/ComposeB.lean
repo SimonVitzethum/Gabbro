@@ -193,7 +193,7 @@ def SystemFairB (E : Nat → Execution → Prop) (qlabel : Nat → Nat → Nat) 
     (w : Wiring) (xs : Nat → Nat → Execution) (dlvs : Nat → DlvB) : Prop :=
   FairSysChainB E qlabel auth n w xs dlvs
 /-- A system of `n` programs over declared links, in B: each end of every link sees the link walk its
-    session in the stretches `endViewSeg` keeps; and, links ranked, for every system execution where a
+    session in the stretches `endViewSeg` keeps; and, for every system execution where a
     group of contexts waits for a linked message from another member's program, the executions extend
     (each program's own, earlier arrivals kept, nothing crashing from the end on, no fault/glitch, every
     send from there arriving) until a member advances; delivered labels flow into arrival labels; and on
@@ -208,7 +208,7 @@ def SystemKeptB (E : Nat → Execution → Prop) (codes : Nat → Code) (decls :
       ∀ q ts, (decls l.a).session l.ch₁ = some (q, false, ts) →
       walksSessionStarts ts 0 (endViewSeg l xs dlv l.a) = true ∧ walksSessionStarts ts 0 (endViewSeg l xs dlv l.b) =
         true) ∧
-    (w.Ranked → ∀ g : List (Nat × Ctx), g ≠ [] →
+    (∀ g : List (Nat × Ctx), g ≠ [] →
       (∀ p ∈ g, p.1 < n ∧ ∃ p' ∈ g, WaitsOnB w (codes p.1) (hws p.1) p.1 p'.1 (xs p.1) p.2) →
       ∃ ys dlv', SysExecB E (fun k q => (decls k).qlabel q) (fun k => (hws k).authenticLink) n w ys dlv' ∧
         (∀ k i, k < n → (xs k).size ≤ i → (ys k).event i ≠ some .crash ∧ (ys k).event i ≠ some .crashWarm ∧
@@ -222,7 +222,7 @@ def SystemKeptB (E : Nat → Execution → Prop) (codes : Nat → Code) (decls :
   (∀ xs dlv, SysExecB E (fun k q => (decls k).qlabel q) (fun k => (hws k).authenticLink) n w xs dlv →
     ∀ k i j c m ch r a x, dlv k i j = true →
     (xs k).event i = some (.send c m ch r a) → wireOf w k ch = some x → Flows m.label ((decls x.prog).qlabel x.qid)) ∧
-  (w.Ranked → ∀ xs dlvs, SysChainB E (fun k q => (decls k).qlabel q) (fun k => (hws k).authenticLink) n w xs dlvs →
+  (∀ xs dlvs, SysChainB E (fun k q => (decls k).qlabel q) (fun k => (hws k).authenticLink) n w xs dlvs →
     SystemFairB E (fun k q => (decls k).qlabel q) (fun k => (hws k).authenticLink) n w xs dlvs →
     ¬ ∃ (t₀ : Nat) (g : List (Nat × Ctx)), g ≠ [] ∧
       (∀ t, t₀ ≤ t → ∀ p ∈ g, ∀ i, (xs t₀ p.1).size ≤ i →

@@ -82,8 +82,10 @@ theorem blind28DsOs_wellFormed : WellFormedText (printDeclText blind28DsOs) := b
 
 theorem blind28DsOs_rows : rowsOfText (printDeclText blind28DsOs) =
     [3, 5, 7, 12, 15, 18, 19, 24, 25, 26, 27, 31, 29, 30] := by
-  show (declLines (printDeclText blind28DsOs)).filterMap (fun d => match d with
-    | .row i => some i | .constTime n => some (32 * n + 6) | _ => none) ++ [29, 30] = _
+  show (declLines (printDeclText blind28DsOs)).flatMap (fun d => match d with
+    | .row i => [i] | .constTime n => [32 * n + 6]
+    | .isolated n => [32 * n + 1, 32 * n + 2, 14]
+    | _ => []) ++ [29, 30] = _
   rw [blind28DsOs_declLines]
   rfl
 
@@ -212,7 +214,8 @@ theorem row28Pin_erfuellbar : ∃ (M : CodeModel) (p : String),
     rw [houtside c] at hc
     cases hc
   have hDev : ((devicesOfText P ≠ [] ∨ (∃ c, (M.decl P).outside c = true)) →
-      13 ∈ rowsOfText P ∧ 21 ∈ rowsOfText P ∧ 22 ∈ rowsOfText P ∧ 30 ∈ rowsOfText P) := by
+      9 ∈ rowsOfText P ∧ 13 ∈ rowsOfText P ∧ 21 ∈ rowsOfText P ∧ 22 ∈ rowsOfText P ∧
+      30 ∈ rowsOfText P) := by
     intro h
     rcases h with h | ⟨c, hc⟩
     · rw [hdev] at h; exact absurd rfl h
