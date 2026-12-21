@@ -116,7 +116,8 @@ def memorySafeAt (s : State) : Step → Prop
       Usable s c via ∧ via.write = true ∧
       ∃ cell, s.cells via.loc = some cell ∧ via.loc ≤ ev.loc ∧ ev.loc < via.loc + cell.size ∧
         cell.layout (ev.loc - via.loc) = some (ev.ty, ev.width) ∧ cell.exec = false ∧
-        ev.loc - via.loc + ev.width ≤ cell.size
+        ev.loc - via.loc + ev.width ≤ cell.size ∧
+        ∀ vp ps sz, (vp, ps, sz) ∈ s.aliases → vp ≠ ps → ¬ (vp ≤ ev.loc ∧ ev.loc < vp + sz)
   | .devWrite c via ev =>
       ev.kind = .write ∧ Usable s c via ∧ ev.loc < 2 ^ 64 ∧ ∃ cell, s.cells via.loc = some cell ∧
         via.loc ≤ ev.loc ∧ ev.loc < via.loc + cell.size ∧ via.write = true ∧

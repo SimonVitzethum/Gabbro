@@ -436,10 +436,10 @@ noncomputable def Taint.step0 (img : SImage) (τ : Taint) : SState × SEv → Ta
     let dm : List (Pending × Nat) := match s.threads k with | some t => t.buf.zip (τ.buf k) | none => []
     let dmA : List (Pending × List (Nat × Nat)) := match s.threads k with
       | some t => t.buf.zip (τ.bufAns k) | none => []
-    { τ with reg := fun k' q => if q = .rsp then τ.reg k' q else 0,
+    { τ with reg := fun _ _ => 0,
              flag := fun _ => 0, flagAns := fun _ => [],
-             rel := fun k' q => if q = .rsp then τ.rel k' q else false,
-             ans := fun k' q => if q = .rsp then τ.ans k' q else [],
+             rel := fun _ _ => false,
+             ans := fun _ _ => [],
              buf := fun k' => if k' = k then [] else τ.buf k',
              bufAns := fun k' => if k' = k then [] else τ.bufAns k',
              mem := dm.foldl (fun m q => fun x => if q.1.addr ≤ x ∧ x < q.1.addr + q.1.bytes.length then q.2 else m x)
@@ -448,11 +448,11 @@ noncomputable def Taint.step0 (img : SImage) (τ : Taint) : SState × SEv → Ta
                x) τ.memAns,
              quot := 0 }
   | (_, .stopNow j _) =>
-    { τ with reg := fun k' q => if k' = j ∧ q ≠ .rsp then 0 else τ.reg k' q,
+    { τ with reg := fun k' q => if k' = j then 0 else τ.reg k' q,
              flag := fun k' => if k' = j then 0 else τ.flag k',
              flagAns := fun k' => if k' = j then [] else τ.flagAns k',
-             rel := fun k' q => if k' = j ∧ q ≠ .rsp then false else τ.rel k' q,
-             ans := fun k' q => if k' = j ∧ q ≠ .rsp then [] else τ.ans k' q }
+             rel := fun k' q => if k' = j then false else τ.rel k' q,
+             ans := fun k' q => if k' = j then [] else τ.ans k' q }
   | (_, _) => τ
 
 /-- The labels after one step, which is counted. -/

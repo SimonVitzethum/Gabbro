@@ -333,10 +333,10 @@ theorem reaches_origin {code : Code} {decl : Decl} {hw : Hw} {u₀ u : CSys} {es
     | @undSet c _ _ _ _ _ _ hout hs hend _ _ =>
       exact ⟨hu, (allSteps_cons _ _ _).mpr ⟨Or.inl ⟨c, hs, hend, hout, rfl, True.intro,
         fun _ _ h => by cases h⟩, hall⟩⟩
-    | @undRegRead c g v hrow hs hv _ =>
-      exact ⟨hu, (allSteps_cons _ _ _).mpr ⟨Or.inr (Or.inl ⟨hs, hrow, hv⟩), hall⟩⟩
-    | @physObsCF c pc nxt hrow hs _ hnxt =>
-      exact ⟨hu, (allSteps_cons _ _ _).mpr ⟨Or.inr (Or.inl ⟨hs, hrow, hnxt⟩), hall⟩⟩
+    | @undRegRead c g v hrow hv _ =>
+      exact ⟨hu, (allSteps_cons _ _ _).mpr ⟨Or.inr (Or.inl ⟨hrow, hv⟩), hall⟩⟩
+    | @physObsCF c pc nxt hrow _ hnxt =>
+      exact ⟨hu, (allSteps_cons _ _ _).mpr ⟨Or.inr (Or.inl ⟨hrow, hnxt⟩), hall⟩⟩
     | @restore snap _ =>
       exact absurd (by
         simp only [emitted, List.flatMap_cons, CEv.emit]

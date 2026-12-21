@@ -117,20 +117,20 @@ theorem emitted_block {code : Code} {decl : Decl} {hw : Hw} :
         simp only [CEv.emit, List.cons_append, List.nil_append, List.getElem?_cons_zero, Option.some.injEq] at hr
         subst hr
         exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨_, _, _, _, _, _, rfl⟩)))))))))
-      | @undRegRead c' r v hrow hs hv _ =>
+      | @undRegRead c' r v hrow hv _ =>
         obtain rfl : i = 0 := by
           simp only [CEv.emit, List.length_cons, List.length_nil] at hi
           omega
         simp only [CEv.emit, List.cons_append, List.nil_append, List.getElem?_cons_zero, Option.some.injEq] at hr
         subst hr
-        exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨s.ref, ⟨hs, hrow, hv⟩⟩)))))
-      | @physObsCF c' pc nxt hrow hs _ hnxt =>
+        exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨s.ref, ⟨hrow, hv⟩⟩)))))
+      | @physObsCF c' pc nxt hrow _ hnxt =>
         obtain rfl : i = 0 := by
           simp only [CEv.emit, List.length_cons, List.length_nil] at hi
           omega
         simp only [CEv.emit, List.cons_append, List.nil_append, List.getElem?_cons_zero, Option.some.injEq] at hr
         subst hr
-        exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨s.ref, ⟨hs, hrow, hnxt⟩⟩)))))
+        exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨s.ref, ⟨hrow, hnxt⟩⟩)))))
       | restore =>
         obtain rfl : i = 0 := by
           simp only [CEv.emit, List.length_cons, List.length_nil] at hi

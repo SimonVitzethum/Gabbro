@@ -286,12 +286,12 @@ inductive CStep (code : Code) (decl : Decl) (hw : Hw) : CSys → Option CEv → 
       one's saved control included; the value is the register's, the state does not change.
       No started-or-unended premise: reading a saved control is the step. -/
   | undRegRead {u : CSys} {c : Ctx} {r : Reg} {v : Nat} :
-      hw.noUndeclaredAccess = false → u.ref.started c = true → v < 2 ^ 64 → v = (u.ctl c).reg r →
+      hw.noUndeclaredAccess = false → v < 2 ^ 64 → v = (u.ctl c).reg r →
       CStep code decl hw u (some (.undRegRead c r v)) u
   /-- Row 26: a physical trace observes control flow with no word: the address `pc` of
       context `c` and where control goes next; the state does not change. -/
   | physObsCF {u : CSys} {c : Ctx} {pc next : Nat} :
-      hw.noPhysicalObservation = false → u.ref.started c = true → pc = (u.ctl c).pc → next < 2 ^ 64 →
+      hw.noPhysicalObservation = false → pc = (u.ctl c).pc → next < 2 ^ 64 →
       CStep code decl hw u (some (.physObsCF c pc next)) u
 /-- The reference steps an event emits: an instruction its step, if any, then its tick and then its touch of the timing
 cell; an outside step itself; a transient run

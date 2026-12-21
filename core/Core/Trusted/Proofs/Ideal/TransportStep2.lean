@@ -450,17 +450,15 @@ theorem cstep_transport {code : Code} {decl : Decl} {hw : Hw} {a b : CSys} (h : 
       · rw [← hended]; exact hend
       · exact ⟨state_coreEquiv_symm hcore, upd_congr hctl.symm rfl (by simp only [← hctl]),
           huarch.symm, htimeline.symm⟩
-  | undRegRead hno hs hv heq =>
+  | undRegRead hno hv heq =>
       rename_i c0 r0 v0
       refine ⟨_, _, ⟨fun _ => w a.wallTimeline, CStep.undRegRead (c := c0) (r := r0) (v := v0)
-        hno ?_ hv (by rw [← hctl]; exact heq)⟩, Or.inl (by simp only [CEv.untimed, ← hctl]), ?_⟩
-      · rw [← hstarted]; exact hs
+        hno hv (by rw [← hctl]; exact heq)⟩, Or.inl (by simp only [CEv.untimed, ← hctl]), ?_⟩
       · exact ⟨state_coreEquiv_symm hcore, hctl.symm, huarch.symm, htimeline.symm⟩
-  | physObsCF hno hs heq hnxt =>
+  | physObsCF hno heq hnxt =>
       rename_i c0 pc0 nxt0
       refine ⟨_, _, ⟨fun _ => w a.wallTimeline, CStep.physObsCF (c := c0) (pc := pc0) (next := nxt0)
-        hno ?_ (by rw [← hctl]; exact heq) hnxt⟩, Or.inl (by simp only [CEv.untimed, ← hctl]), ?_⟩
-      · rw [← hstarted]; exact hs
+        hno (by rw [← hctl]; exact heq) hnxt⟩, Or.inl (by simp only [CEv.untimed, ← hctl]), ?_⟩
       · exact ⟨state_coreEquiv_symm hcore, hctl.symm, huarch.symm, htimeline.symm⟩
   | restore hno =>
       rename_i snap0

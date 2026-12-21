@@ -349,7 +349,7 @@ theorem sim_run {decl : Decl} {code : Code} {hw : Hw} {dom : Ctx → Domain} {ru
           rw [he] at he'
           rw [← Option.some.inj he']
           exact not_mine hcc rfl
-    | @undRegRead c' r v _ hs _ _ =>
+    | @undRegRead c' r v _ _ _ =>
       obtain ⟨hτl, hrun, hdrop'⟩ :=
         drop_cons (hdrop : run.drop τ = .undRegRead c' r v :: emitted CEv.emit es)
       refine ih hres_tail (τ + 1) hτl hdrop' ?_ ?_ (timeInv_untimed hτl hrun rfl rfl rfl htime)
@@ -362,7 +362,7 @@ theorem sim_run {decl : Decl} {code : Code} {hw : Hw} {dom : Ctx → Domain} {ru
         rw [he] at he'
         rw [← Option.some.inj he']
         exact not_mine_hw rfl rfl
-    | @physObsCF c' pc nxt _ hs _ _ =>
+    | @physObsCF c' pc nxt _ _ _ =>
       obtain ⟨hτl, hrun, hdrop'⟩ :=
         drop_cons (hdrop : run.drop τ = .physObsCF c' pc nxt :: emitted CEv.emit es)
       refine ih hres_tail (τ + 1) hτl hdrop' ?_ ?_ (timeInv_untimed hτl hrun rfl rfl rfl htime)
