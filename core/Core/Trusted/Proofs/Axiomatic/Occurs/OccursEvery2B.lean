@@ -245,7 +245,7 @@ theorem xFresh_spatial : Spatial xFresh := by
 /-- Temporality of the unzeroed-allocation run: the unzeroed allocation uses no handle, ends no cell and
     creates none. -/
 theorem xFresh_temporal : Temporal xFresh := by
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ⟨?_, ?_⟩⟩
   · intro i ev c h hev huses
     rcases xFresh_cases i ev hev with ⟨_, rfl⟩
     cases huses
@@ -268,6 +268,8 @@ theorem xFresh_temporal : Temporal xFresh := by
   · intro i l hi
     rcases xFresh_cases _ _ hi with ⟨rfl, heq⟩ <;> cases heq
   · intro i h e v hi
+    rcases xFresh_cases _ _ hi with ⟨rfl, heq⟩ <;> cases heq
+  · intro i h e v w hi _
     rcases xFresh_cases _ _ hi with ⟨rfl, heq⟩ <;> cases heq
 
 /-- Disjointness of the unzeroed-allocation run: it creates no cell. -/
