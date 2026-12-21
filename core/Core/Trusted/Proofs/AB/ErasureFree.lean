@@ -42,8 +42,6 @@ theorem endsLife_run {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
     | free c' vf _ _ =>
       simp only [readStep] at hs
       injection hs with _ hh _ _
-      rw [List.getElem?_eq_getElem hk] at hget
-      rw [Option.some.inj hget] at her hmsw
       obtain ⟨cellf, hcf, _, hgf⟩ := hmsw.1.2
       exact ⟨vf, hk, by rw [hget], by simp only [← hh, toHandle], by simp only [← hh, toHandle], her, cellf, hcf, hgf⟩
     | _ => simp only [readStep] at hs; cases hs
@@ -58,8 +56,6 @@ theorem endsLife_run {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
     | quarantine c' vf _ =>
       simp only [readStep] at hs
       injection hs with _ hh _
-      rw [List.getElem?_eq_getElem hk] at hget
-      rw [Option.some.inj hget] at her hmsw
       obtain ⟨cellf, hcf, _, hgf⟩ := hmsw.2
       exact ⟨vf, hk, by rw [hget], by simp only [← hh, toHandle], by simp only [← hh, toHandle], her, cellf, hcf, hgf⟩
     | _ => simp only [readStep] at hs; cases hs
@@ -74,8 +70,6 @@ theorem endsLife_run {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
     | revoke c' vf _ =>
       simp only [readStep] at hs
       injection hs with _ hh _
-      rw [List.getElem?_eq_getElem hk] at hget
-      rw [Option.some.inj hget] at her hmsw
       obtain ⟨cellf, hcf, _, hgf⟩ := hmsw.2
       exact ⟨vf, hk, by rw [hget], by simp only [← hh, toHandle], by simp only [← hh, toHandle], her, cellf, hcf, hgf⟩
     | _ => simp only [readStep] at hs; cases hs
