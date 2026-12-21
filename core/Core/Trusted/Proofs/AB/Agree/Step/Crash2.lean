@@ -110,8 +110,8 @@ theorem image_BA {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR 
     refine ⟨u, r, hr, hu', value_BA hR hr hv, huk', ?_, fun u' hu'' hs hu'k hm => ?_⟩
     · rcases hmay with hz | hfresh | hreset | hf | ⟨p, hp, hnotb, hpk, hnc, hup⟩ | ⟨hw1, hnck⟩ |
         ⟨p, hp, hpu, hpk, hnc⟩ | ⟨l', vv, he, hl'⟩
-      · exact Or.inl ((sets_iff hR u l).mp (Or.inl hz))
-      · exact Or.inl ((sets_iff hR u l).mp (Or.inl (Or.inr hfresh)))
+      · exact Or.inl ((sets_iff hR u l).mp (Or.inl (Or.inl hz)))
+      · exact Or.inl ((sets_iff hR u l).mp (Or.inl (Or.inr (Or.inl hfresh))))
       · exact Or.inl ((sets_iff hR u l).mp (Or.inl (Or.inr (Or.inr hreset))))
       · exact Or.inl ((sets_iff hR u l).mp (Or.inr hf))
       · obtain ⟨rp, hrp, _⟩ := (persists_iff hR p l).mp hp
