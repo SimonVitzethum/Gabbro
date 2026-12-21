@@ -215,8 +215,8 @@ theorem member_facts {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} 
         ((State.empty dom dR).after (run.take (a + 1))).cells base) ∧
       ∃ cell, ((State.empty dom dR).after (run.take (a + 1))).cells base = some cell ∧ cell.state = .live ∧
         cell.owner = d ∧ cell.size = size := by
-  obtain ⟨kd, ex, shp2, hra, hgen, hown⟩ : ∃ kd ex shp2, (run[a]? = some (.alloc c base size lb kd p du ly ex shp2) ∨
-      ∃ cv, run[a]? = some (.allocFresh c base size lb kd p du ly ex shp2 cv)) ∧
+  obtain ⟨kd, ex, shp2, hra, hgen, hown⟩ : ∃ kd ex shp2, (run[a]? = some (.alloc c base size lb kd purpose dur ly ex shp2) ∨
+      ∃ cv, run[a]? = some (.allocFresh c base size lb kd purpose dur ly ex shp2 cv)) ∧
       gen = (((State.empty dom dR).after (run.take a)).cells base).elim 0 (fun cell => cell.gen + 1) ∧
       d = ((State.empty dom dR).after (run.take a)).dom c := by
     rcases he with he | ⟨cv, he⟩
@@ -229,10 +229,14 @@ theorem member_facts {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} 
     rcases hcr' with ⟨c', du', ly', shp', ha'⟩ | ⟨c', du', ly', shp', cv', ha'⟩
     · by_cases h : a' = a
       · exact h
-      · exact (reading_freshGen _ run dom (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic) a' a _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ (fun _ => 0) (fun _ => 0) h (Or.inl ha') he).elim
+      · rcases he with he | ⟨cv, he⟩
+        · exact (reading_freshGen _ run dom (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic) a' a _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ (fun _ => 0) (fun _ => 0) h (Or.inl ha') (Or.inl he)).elim
+        · exact (reading_freshGen _ run dom (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic) a' a _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ (fun _ => 0) cv h (Or.inl ha') (Or.inr he)).elim
     by_cases h : a' = a
     · exact h
-    · exact (reading_freshGen _ run dom (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic) a' a _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ cv' (fun _ => 0) h (Or.inr ha') he).elim
+    · rcases he with he | ⟨cv, he⟩
+      · exact (reading_freshGen _ run dom (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic) a' a _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ cv' (fun _ => 0) h (Or.inr ha') (Or.inl he)).elim
+      · exact (reading_freshGen _ run dom (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic) a' a _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ cv' cv h (Or.inr ha') (Or.inr he)).elim
   subst haa
   have hai := hR.hb _ _ hb'
   have hil := lt_of_hb hb'
