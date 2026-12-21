@@ -99,9 +99,10 @@ structure State where
     translation of a dead generation unless row 21 (`iommuFlush`) holds for a revocation. -/
   devCache : List (Ctx × Loc × Nat × Nat) := []
     /-- Device writes queued in the posted-write interconnect (no row 13), newest first; a drain
-    makes one queued value at its word the contents and drops the word's queued writes (posted
-    writes of different devices land in any order; a drain may name any pending entry). A crash
-    empties it. -/
+    makes one queued value at its word the contents and drops only the named entry — `drainDev`
+    every queued write at its word, `drainDevTo` one occurrence, the oldest identical entry
+    (posted writes of different devices land in any order; a drain may name any pending entry).
+    A crash empties it. -/
   devPending : List (Ctx × Cap × Event) := []
     /-- Contexts that have held a handle so far, in first-appearance order: the holders a revocation,
     free or quarantine leaves a stale `devCache` entry for. Kept through a crash like `lockRank`. -/
