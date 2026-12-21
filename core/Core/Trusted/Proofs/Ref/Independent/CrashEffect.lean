@@ -250,7 +250,7 @@ theorem effect_of {s : State} {r : Step} (hm : memorySafeAt s r) (hr : ∀ snap 
           simp only [hc] at hbtrue
           exact ⟨b, cell, hc, (decide_eq_true_eq.mp hbtrue).1,
             Nat.le_of_lt_succ (List.mem_range.mp hb), (decide_eq_true_eq.mp hbtrue).2⟩
-      refine WordEffect.none ?_ ?_ (fun v hv => mem_of_mem_filter' hv) (fun h => h) hsets ⟨(fun h => by cases h), (fun h => by cases h)⟩ ⟨(fun h => by cases h), (fun h => by cases h)⟩
+      refine WordEffect.none ?_ ?_ (fun v hv => mem_of_mem_filter' hv) (fun h => h) hsets (fun h => by cases h) ⟨(fun h => by cases h), (fun h => by cases h)⟩
       · show (if (List.range (l + 1)).any (fun b => match s.cells b with
             | some cell => decide (s.creator b cell.gen = d ∧ l < b + cell.size) | none => false) then 0 else s.word l) = s.word l
         exact if_neg hdev
