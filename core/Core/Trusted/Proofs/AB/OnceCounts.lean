@@ -179,6 +179,7 @@ theorem askCount_succ_eq {x : Execution} {j : Nat}
         simp only [hek, decide_eq_false h1, decide_eq_false h2]
     | _ => rfl
 
+open Classical in
 /-- The receipt count at `j + 1` is the count at `j` plus the contribution of event `j`, when
     crash-betweenness is the same at `j` and at `j + 1`. -/
 theorem recvCount_succ_eq {x : Execution} {j : Nat}
@@ -210,6 +211,7 @@ theorem askCount_succ_of_crash {x : Execution} {j : Nat}
     (hj : x.event j = some .crash ∨ x.event j = some .crashWarm)
     (hCB : ∀ k, k < j → x.CrashBetween k (j + 1)) (c q : Nat) :
     x.askCount (j + 1) c q = 0 := by
+  classical
   unfold Execution.askCount
   rw [List.countP_eq_zero]
   intro k hk htrue
@@ -230,6 +232,7 @@ theorem recvCount_succ_of_crash {x : Execution} {j : Nat}
     (hj : x.event j = some .crash ∨ x.event j = some .crashWarm)
     (hCB : ∀ k, k < j → x.CrashBetween k (j + 1)) (c q : Nat) :
     x.recvCount (j + 1) c q = 0 := by
+  classical
   unfold Execution.recvCount
   rw [List.countP_eq_zero]
   intro k hk htrue
@@ -268,6 +271,7 @@ theorem askCount_step_other {dom : Ctx → Domain} {run : Run} {j c q : Nat} {s 
     (hnotask : ∀ c' q', readStep s evs r ≠ .ask c' q')
     (hiff : ∀ k, (readX dom dR run).CrashBetween k (j + 1) ↔ (readX dom dR run).CrashBetween k j) :
     (readX dom dR run).askCount (j + 1) c q = (readX dom dR run).askCount j c q := by
+  classical
   cases r with
   | ask c' q' => exact absurd rfl (hnotask c' q')
   | _ =>
@@ -299,6 +303,7 @@ theorem recvCount_step_other {dom : Ctx → Domain} {run : Run} {j c q : Nat} {s
     (hnotrecv : ∀ c' (m : Msg), readStep s evs r ≠ .recv c' (toMessage m))
     (hiff : ∀ k, (readX dom dR run).CrashBetween k (j + 1) ↔ (readX dom dR run).CrashBetween k j) :
     (readX dom dR run).recvCount (j + 1) c q = (readX dom dR run).recvCount j c q := by
+  classical
   cases r with
   | recv c' m => exact absurd rfl (hnotrecv c' m)
   | _ =>
