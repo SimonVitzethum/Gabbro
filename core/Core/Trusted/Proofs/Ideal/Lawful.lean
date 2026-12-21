@@ -77,6 +77,7 @@ theorem implOf_lawful {code : Code} {decl : Decl} {hw : Hw} :
       | spec c pc n cell w sc => cases h
       | noise cell w => cases h
       | glitch c pc r v cap => cases h
+      | glitchPc c pc r v cap npc => cases h
       | undSet _ _ _ _ _ _ => cases h
       | undRegRead _ _ _ => cases h
       | physObsCF _ _ _ => cases h
@@ -90,6 +91,7 @@ theorem implOf_lawful {code : Code} {decl : Decl} {hw : Hw} :
       | spec c pc n cell w sc => cases h
       | noise cell w => cases h
       | glitch c pc r v cap => cases h
+      | glitchPc c pc r v cap npc => cases h
       | undSet _ _ _ _ _ _ => cases h
       | undRegRead _ _ _ => cases h
       | physObsCF _ _ _ => cases h
