@@ -9,7 +9,7 @@ public import Core.Trusted.Proofs.Platform.Hardware
    observing the timeline sum up to that step), the crypto acceptance bundle (a keyed
    operation in code under hardware satisfying every row a crypto text selects), the
    portability witness (two hardware choices agreeing on every pinned field, differing in
-   `dur`, with a run) and the joint A-to-B coupling witness (the reading of a
+   `dur` at an instruction the run executes) and the joint A-to-B coupling witness (the reading of a
    guarantee-keeping A run, which `aRunsAreBExecutions` admits as a B execution).
    As there, no concrete `CodeModel` is exhibited: the bundles below are the abstract
    contents — a run, an execution, code and hardware — that the model's witnesses must
@@ -88,16 +88,18 @@ theorem crypto_satisfiable : ∃ (code : Code) (hw : Hw),
 /-- Satisfiable: the portability bundle with a run — two hardware choices agreeing on
     every pinned field and differing only in `dur` (zero against unit durations), with an
     execution carrying an event. -/
-theorem portabilityRun_erfuellbar : ∃ (h h' : Hw) (ins : Instr) (x : Execution),
+theorem portabilityRun_erfuellbar : ∃ (code : Code) (h h' : Hw) (ins : Instr)
+    (x : Execution) (pc w : Nat) (v : View),
+    code.instr pc = some ins ∧
     h ≠ h' ∧ h.confined = h'.confined ∧ h.hash = h'.hash ∧ h.mac = h'.mac ∧
     h.keyOf = h'.keyOf ∧ h.faults = h'.faults ∧ h.cpuFaults = h'.cpuFaults ∧
     h.crashes = h'.crashes ∧ h.pageWords = h'.pageWords ∧
     (h'.mca = true → h.mca = true) ∧
-    h.dur ins 0 ⟨0, fun _ => 0, 0, []⟩ ≠ h'.dur ins 0 ⟨0, fun _ => 0, 0, []⟩ ∧
-    (∃ i e, x.event i = some e) := by
-  refine ⟨hwZero, { hwZero with dur := fun _ _ _ => 1 }, .stop,
-    Execution.ofList [.tick 0 0 false] (fun _ => 0), ?_, rfl, rfl, rfl, rfl, rfl, rfl, rfl,
-    rfl, ?_, ?_, 0, _, rfl⟩
+    h.dur ins w v ≠ h'.dur ins w v ∧
+    (∃ i c rd, x.event i = some (.tick c (h.dur ins w v) rd)) := by
+  refine ⟨⟨fun _ => some .stop, fun _ => 0⟩, hwZero, { hwZero with dur := fun _ _ _ => 1 },
+    .stop, Execution.ofList [.tick 0 0 false] (fun _ => 0), 0, 0, ⟨0, fun _ => 0, 0, []⟩,
+    rfl, ?_, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, ?_, ?_, 0, 0, false, rfl⟩
   · intro heq
     have hd := congrArg (fun hw : Hw => hw.dur .stop 0 ⟨0, fun _ => 0, 0, []⟩) heq
     change (0 : Nat) = 1 at hd
