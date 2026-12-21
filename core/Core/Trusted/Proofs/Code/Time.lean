@@ -355,7 +355,8 @@ theorem clockPrefixA {M : Gabbro.Core.Goal.CodeModel} {p : String} {h : Hw} (hro
         | drainDev l =>
           cases hf : u.ref.devPending.find? (fun p => p.2.2.loc = l) <;>
             simp only [CEv.emit, Step.apply, hf, durOf, Step.dur, Step.ofHw, Step.ctx,
-              List.append_nil, List.sum_cons, List.sum_nil, Nat.add_zero]
+              reduceCtorEq, false_and, if_false, List.append_nil, List.sum_cons, List.sum_nil,
+              Nat.add_zero]
         | tick _ _ _ => exact ho.elim
         | spec _ _ _ _ _ _ _ => exact ho.elim
         | restore snap => exact ho.elim
@@ -374,7 +375,7 @@ theorem clockPrefixA {M : Gabbro.Core.Goal.CodeModel} {p : String} {h : Hw} (hro
         | _ => simp only [CEv.emit, List.getElem?_cons_zero, Option.some.injEq,
             reduceCtorEq] at hread
     | @noise cell w hn =>
-      refine ⟨fun d => by simp only [CEv.emit, Step.apply, durOf, Step.dur], rfl, ?_⟩
+      refine ⟨fun d => by simpa only [CEv.emit, Step.apply] using apply_elapsed_sum u.ref _ d (fun e => by cases e) (fun _ e => by cases e), rfl, ?_⟩
       intro k c₁ v hread _
       have hklen : k < (CEv.emit (some (.noise cell w))).length :=
         (List.getElem?_eq_some_iff.mp hread).1
@@ -383,55 +384,49 @@ theorem clockPrefixA {M : Gabbro.Core.Goal.CodeModel} {p : String} {h : Hw} (hro
       simp only [CEv.emit, List.getElem?_cons_zero] at hread
       cases hread
     | @glitch c pc r v cap =>
-      refine ⟨fun d => by simp only [CEv.emit, Step.apply, durOf, Step.dur], rfl, ?_⟩
+      refine ⟨fun d => by simpa only [CEv.emit, Step.apply] using apply_elapsed_sum u.ref _ d (fun e => by cases e) (fun _ e => by cases e), rfl, ?_⟩
       intro k c₁ v hread _
-      have hklen : k < (CEv.emit (some (glitch c pc r v cap))).length :=
-        (List.getElem?_eq_some_iff.mp hread).1
+      have hklen := (List.getElem?_eq_some_iff.mp hread).1
       simp only [CEv.emit, List.length_cons, List.length_nil] at hklen
       interval_cases k
       simp only [CEv.emit, List.getElem?_cons_zero] at hread
       cases hread
     | @glitchPc c pc r v cap npc =>
-      refine ⟨fun d => by simp only [CEv.emit, Step.apply, durOf, Step.dur], rfl, ?_⟩
+      refine ⟨fun d => by simpa only [CEv.emit, Step.apply] using apply_elapsed_sum u.ref _ d (fun e => by cases e) (fun _ e => by cases e), rfl, ?_⟩
       intro k c₁ v hread _
-      have hklen : k < (CEv.emit (some (glitchPc c pc r v cap npc))).length :=
-        (List.getElem?_eq_some_iff.mp hread).1
+      have hklen := (List.getElem?_eq_some_iff.mp hread).1
       simp only [CEv.emit, List.length_cons, List.length_nil] at hklen
       interval_cases k
       simp only [CEv.emit, List.getElem?_cons_zero] at hread
       cases hread
     | @clockJump c d =>
-      refine ⟨fun d => by simp only [CEv.emit, Step.apply, durOf, Step.dur], rfl, ?_⟩
+      refine ⟨fun d => by simpa only [CEv.emit, Step.apply] using apply_elapsed_sum u.ref _ d (fun e => by cases e) (fun _ e => by cases e), rfl, ?_⟩
       intro k c₁ v hread _
-      have hklen : k < (CEv.emit (some (clockJump c d))).length :=
-        (List.getElem?_eq_some_iff.mp hread).1
+      have hklen := (List.getElem?_eq_some_iff.mp hread).1
       simp only [CEv.emit, List.length_cons, List.length_nil] at hklen
       interval_cases k
       simp only [CEv.emit, List.getElem?_cons_zero] at hread
       cases hread
     | @undSet c pc r v cap npc =>
-      refine ⟨fun d => by simp only [CEv.emit, Step.apply, durOf, Step.dur], rfl, ?_⟩
+      refine ⟨fun d => by simpa only [CEv.emit, Step.apply] using apply_elapsed_sum u.ref _ d (fun e => by cases e) (fun _ e => by cases e), rfl, ?_⟩
       intro k c₁ v hread _
-      have hklen : k < (CEv.emit (some (undSet c pc r v cap npc))).length :=
-        (List.getElem?_eq_some_iff.mp hread).1
+      have hklen := (List.getElem?_eq_some_iff.mp hread).1
       simp only [CEv.emit, List.length_cons, List.length_nil] at hklen
       interval_cases k
       simp only [CEv.emit, List.getElem?_cons_zero] at hread
       cases hread
     | @undRegRead c r v =>
-      refine ⟨fun d => by simp only [CEv.emit, Step.apply, durOf, Step.dur], rfl, ?_⟩
+      refine ⟨fun d => by simpa only [CEv.emit, Step.apply] using apply_elapsed_sum u.ref _ d (fun e => by cases e) (fun _ e => by cases e), rfl, ?_⟩
       intro k c₁ v hread _
-      have hklen : k < (CEv.emit (some (undRegRead c r v))).length :=
-        (List.getElem?_eq_some_iff.mp hread).1
+      have hklen := (List.getElem?_eq_some_iff.mp hread).1
       simp only [CEv.emit, List.length_cons, List.length_nil] at hklen
       interval_cases k
       simp only [CEv.emit, List.getElem?_cons_zero] at hread
       cases hread
     | @physObsCF c pc nxt =>
-      refine ⟨fun d => by simp only [CEv.emit, Step.apply, durOf, Step.dur], rfl, ?_⟩
+      refine ⟨fun d => by simpa only [CEv.emit, Step.apply] using apply_elapsed_sum u.ref _ d (fun e => by cases e) (fun _ e => by cases e), rfl, ?_⟩
       intro k c₁ v hread _
-      have hklen : k < (CEv.emit (some (physObsCF c pc nxt))).length :=
-        (List.getElem?_eq_some_iff.mp hread).1
+      have hklen := (List.getElem?_eq_some_iff.mp hread).1
       simp only [CEv.emit, List.length_cons, List.length_nil] at hklen
       interval_cases k
       simp only [CEv.emit, List.getElem?_cons_zero] at hread
@@ -440,6 +435,7 @@ theorem clockPrefixA {M : Gabbro.Core.Goal.CodeModel} {p : String} {h : Hw} (hro
       rw [hnoR] at hno
       cases hno
   intro sr hruns k c v hread hiso
+  obtain ⟨s0, run⟩ := sr
   obtain ⟨ctl, ua, es, u, hreach, rfl⟩ := hruns
   have key : ∀ {u0 : CSys} {es : List (Option CEv)} {u : CSys},
       ReachesBy (Gabbro.Core.Goal.CodeModel.step M p h) u0 es u →
@@ -454,9 +450,11 @@ theorem clockPrefixA {M : Gabbro.Core.Goal.CodeModel} {p : String} {h : Hw} (hro
     induction hreach with
     | refl =>
       constructor
-      · intro d; simp [emitted]
+      · intro d
+        simp only [emitted, List.flatMap_nil, State.after, List.foldl_nil, durOf, List.sum_nil,
+          Nat.add_zero]
       · intro k c v hread _
-        simp [emitted] at hread
+        simp only [emitted, List.flatMap_nil, List.getElem?_nil, reduceCtorEq] at hread
     | cons e hstep _ ih =>
       obtain ⟨ih1, ih2⟩ := ih
       obtain ⟨hblock1, hblock2, hblock3⟩ := hblock hstep
