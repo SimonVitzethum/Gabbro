@@ -67,7 +67,8 @@ public meta def readCoreSources (root : FilePath) : IO (Array Source × Array St
 public meta def trustedBaseModules : List Name := [
    `Core.Trusted.Event, `Core.Trusted.Axiomatic.Vocabulary, `Core.Trusted.Axiomatic.Execution,
    `Core.Trusted.Axiomatic.Memory, `Core.Trusted.Axiomatic.Control, `Core.Trusted.Axiomatic.Flow,
-   `Core.Trusted.Axiomatic.Consistent, `Core.Trusted.Axiomatic.OfEvents, `Core.Trusted.Ref.MachineBase,
+   `Core.Trusted.Axiomatic.Consistent, `Core.Trusted.Axiomatic.OfEvents, `Core.Trusted.Ref.MachineBase, `Core.Trusted.Ref.MachineBaseA,
+   `Core.Trusted.Ref.MachineBaseB,
    `Core.Trusted.Machine, `Core.Trusted.Decl.StepEffect, `Core.Trusted.Decl,
    `Core.Trusted.Properties, `Core.Trusted.Properties2, `Core.Trusted.Ref.Reach,
    `Core.Trusted.RunGuarantees, `Core.Trusted.Decl.Text, `Core.Trusted.Decl.TextWords,
