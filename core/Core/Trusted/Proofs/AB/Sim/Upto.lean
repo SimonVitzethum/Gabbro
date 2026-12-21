@@ -190,7 +190,7 @@ inductive Upto (x : Execution) (code : Code) (hw : Hw) (c : Ctx) (t₀ : TCtl) :
       x.event τs = some (.endCtx c (t.atJoin code.joinAt).ctlLab) →
       x.event (τs + 1) = some (.tick c (hw.dur .stop (x.uarchAt (τs + 1) (hw.timingCell dm)) (t.view .stop)) false) →
       x.event (τs + 1 + 1) =
-        some (.touch c (hw.timingCell dm) (hw.touch (x.uarchAt (τs + 1 + 1) (hw.timingCell dm)) .stop (t.touchOf t .stop))) →
+        some (.touch c (hw.timingCell dm) (hw.touch (x.uarchAt (τs + 1 + 1) (hw.timingCell dm)) .stop (t.touchOf t.cleared .stop))) →
       evsFrom x c (τs + 1 + 1 + 1) = L ++ evsFrom x c τ →
       (∀ p ∈ L, ∃ m, p.2 = .recv c m) →
       τ < x.size → x.event τ = some .crash → RestartTCtlOk code c t' →
@@ -208,7 +208,7 @@ inductive Upto (x : Execution) (code : Code) (hw : Hw) (c : Ctx) (t₀ : TCtl) :
       x.event τs = some (.endCtx c (t.atJoin code.joinAt).ctlLab) →
       x.event (τs + 1) = some (.tick c (hw.dur .stop (x.uarchAt (τs + 1) (hw.timingCell dm)) (t.view .stop)) false) →
       x.event (τs + 1 + 1) =
-        some (.touch c (hw.timingCell dm) (hw.touch (x.uarchAt (τs + 1 + 1) (hw.timingCell dm)) .stop (t.touchOf t .stop))) →
+        some (.touch c (hw.timingCell dm) (hw.touch (x.uarchAt (τs + 1 + 1) (hw.timingCell dm)) .stop (t.touchOf t.cleared .stop))) →
       evsFrom x c (τs + 1 + 1 + 1) = L ++ evsFrom x c τ →
       (∀ p ∈ L, ∃ m, p.2 = .recv c m) →
       τ < x.size → x.event τ = some (.resetDev c) →
@@ -224,7 +224,7 @@ inductive Upto (x : Execution) (code : Code) (hw : Hw) (c : Ctx) (t₀ : TCtl) :
       x.event τs = some (.endCtx c (t.atJoin code.joinAt).ctlLab) →
       x.event (τs + 1) = some (.tick c (hw.dur .stop (x.uarchAt (τs + 1) (hw.timingCell dm)) (t.view .stop)) false) →
       x.event (τs + 1 + 1) =
-        some (.touch c (hw.timingCell dm) (hw.touch (x.uarchAt (τs + 1 + 1) (hw.timingCell dm)) .stop (t.touchOf t .stop))) →
+        some (.touch c (hw.timingCell dm) (hw.touch (x.uarchAt (τs + 1 + 1) (hw.timingCell dm)) .stop (t.touchOf t.cleared .stop))) →
       evsFrom x c (τs + 1 + 1 + 1) = L ++ evsFrom x c τ →
       (∀ p ∈ L, ∃ m, p.2 = .recv c m) →
       τ < x.size → x.event τ = some .crashWarm → RestartTCtlOk code c t' →
@@ -236,7 +236,7 @@ theorem stopTail_build {x : Execution} {hw : Hw} {c : Ctx} {dm τs : Nat} {t : T
     StopTail x hw c dm t
       ((τs + 1, .tick c (hw.dur .stop (x.uarchAt (τs + 1) (hw.timingCell dm)) (t.view .stop)) false) ::
         (τs + 1 + 1, .touch c (hw.timingCell dm)
-          (hw.touch (x.uarchAt (τs + 1 + 1) (hw.timingCell dm)) .stop (t.touchOf t .stop))) :: L) := by
+          (hw.touch (x.uarchAt (τs + 1 + 1) (hw.timingCell dm)) .stop (t.touchOf t.cleared .stop))) :: L) := by
   have hnt : ∀ p ∈ L, ¬ ∃ d _rd, p.2 = .tick c d _rd := by
     rintro p hp ⟨d, _rd, hd⟩
     obtain ⟨m, hm⟩ := hL p hp
