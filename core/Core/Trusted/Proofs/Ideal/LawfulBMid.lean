@@ -164,6 +164,7 @@ theorem deterministicEnded_erfuellbar :
       exact ⟨fun h => (hincx 0 0 i).mpr ⟨rfl, rfl, h⟩, fun h => ((hincx 0 0 i).mp h).2.2⟩
     · show [(x.event 0).map Ev.untimed] = [some (Ev.endCtx 0 0)]
       rw [he0]
+      rfl
   · refine ⟨[0], List.pairwise_cons.mpr ⟨fun a ha => absurd ha List.not_mem_nil,
       List.Pairwise.nil⟩, ?_, ?_⟩
     · intro i
@@ -171,5 +172,6 @@ theorem deterministicEnded_erfuellbar :
       exact ⟨fun h => (hincy 0 0 i).mpr ⟨rfl, rfl, h⟩, fun h => ((hincy 0 0 i).mp h).2.2⟩
     · show [(y.event 0).map Ev.untimed] = [some (Ev.endCtx 0 0)]
       rw [hf0]
+      rfl
 
 end Gabbro.Core.Axiomatic
