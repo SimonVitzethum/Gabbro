@@ -401,6 +401,7 @@ public import Core.Trusted.Proofs.Axiomatic.Extra.Pass
 public import Core.Trusted.Proofs.Axiomatic.Extra.Lock
 public import Core.Trusted.Proofs.Axiomatic.Extra.Erase
 public import Core.Trusted.Proofs.Axiomatic.Extra.All
+public import Core.Trusted.Proofs.Axiomatic.Extra.WitJoin
 public import Core.Trusted.Proofs.Platform.Hardware
 public import Core.Trusted.Proofs.Platform.S.Contract
 public import Core.Trusted.Proofs.Platform.S.Contract2
