@@ -4,6 +4,7 @@ public import Core.Trusted.Code
 public import Core.Trusted.Runs.CodeTransient
 public import Core.Trusted.Proofs.Code.Faithful
 public import Core.Trusted.Goal.Legs2
+public import Core.Trusted.Proofs.Code.IsolatedHw
 import Mathlib.Tactic.IntervalCases
 
 /-
@@ -177,23 +178,8 @@ theorem clockPrefixA {M : Gabbro.Core.Goal.CodeModel} {p : String} {h : Hw} (hro
     Gabbro.Core.Ref.ClockPrefix (fun d => DeclLine.isolated d ∈ declLines p)
       (fun sr => ∃ (ctl : Ctx → Ctl) (ua : Nat → Nat) (es : List (Option CEv)) (u : CSys),
         ReachesBy (Gabbro.Core.Goal.CodeModel.step M p h) ⟨sr.1, ctl, ua, []⟩ es u ∧ sr.2 = emitted CEv.emit es) := by
-  obtain ⟨hcat0, -, -⟩ := hrows
-  have hiso_hw : ∀ d, DeclLine.isolated d ∈ declLines p → h.isolated d = true := by
-    intro d hd
-    have hmem : 32 * d + 1 ∈ rowsOfText p := by
-      have h1 : 32 * d + 1 ∈ (declLines p).flatMap (fun l => match l with
-          | .row i => [i] | .constTime n => [32 * n + 6] | .isolated n => [32 * n + 1, 32 * n + 2, 14]
-          | _ => []) :=
-        List.mem_flatMap.mpr ⟨.isolated d, hd, List.mem_cons_self⟩
-      exact List.mem_append_left _ h1
-    have hcat := hcat0 _ hmem
-    have hmod : (32 * d + 1) % 32 = 1 := by
-      rw [Nat.add_comm (32 * d) 1, Nat.add_mul_mod_self_left]
-    have hdiv : (32 * d + 1) / 32 = d := by
-      rw [Nat.add_comm (32 * d) 1, Nat.add_mul_div_left 1 d (Nat.succ_pos 31)]
-      exact Nat.zero_add d
-    simp only [catalogue, hmod, hdiv] at hcat
-    exact hcat.1
+  have hiso_hw : ∀ d, DeclLine.isolated d ∈ declLines p → h.isolated d = true :=
+    isolated_hw_of_rowsHold hrows
   have hblock : ∀ {u t : CSys} {e : Option CEv}, CStep (M.code p) (M.decl p) h u e t →
       (∀ d, t.ref.elapsed d = u.ref.elapsed d + (durOf d u.ref (CEv.emit e)).sum) ∧
       t.ref = u.ref.after (CEv.emit e) ∧

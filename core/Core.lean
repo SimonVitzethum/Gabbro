@@ -78,6 +78,8 @@ public import Core.Trusted.Proofs.Ref.Refutable.RefutabledBoundsMet
 public import Core.Trusted.Proofs.Ref.Refutable.RefutabledFaithful
 public import Core.Trusted.Proofs.Ref.Refutable.RefutabledOutside
 public import Core.Trusted.Proofs.Code.Faithful
+public import Core.Trusted.Proofs.Code.IsolatedHw
+public import Core.Trusted.Proofs.Code.ClockPrefixB
 public import Core.Trusted.Proofs.Code.Time
 public import Core.Trusted.Proofs.Code.FairRuns
 public import Core.Trusted.Proofs.Code.FairProgress
