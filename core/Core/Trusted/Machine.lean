@@ -37,6 +37,7 @@ def Step.apply (s : State) : Step → State
         secretWrites := s.secretWrites.filter fun p => keep || !decide (base ≤ p.2.1 ∧ p.2.1 < base + size)
         written := s.written.filter fun p => keep || !decide (base ≤ p.2 ∧ p.2 < base + size)
         freshFree := s.freshFree.filter fun l => keep || !decide (base ≤ l ∧ l < base + size)
+        capCtxs := c :: s.capCtxs
         held := upd s.held c ({ loc := base, gen := gen, write := true } :: s.held c) })
   | .allocFresh c base size label kind purpose dur layout exec shape content =>
       let gen : Nat := (s.cells base).elim 0 fun cell => cell.gen + 1
