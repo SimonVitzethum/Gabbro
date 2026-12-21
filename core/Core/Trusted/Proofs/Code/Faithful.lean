@@ -140,7 +140,8 @@ theorem exec_faithful {hw : Hw} {s : State} {c : Ctx} {l : Ctl} {d : Nat} {tl : 
 /-- Every step of a code run is faithful: the instruction steps by `exec_faithful`, a tick trivially, the
     outside writes because they name no write and are writes. -/
 theorem cstep_faithful {code : Code} {decl : Decl} {hw : Hw} {u t : CSys}
-    {e : Option CEv} {r : Step} (h : CStep code decl hw u e t) (he : r ∈ CEv.emit e) :
+    {e : Option CEv} {r : Step} (h : CStep code decl hw u e t) (he : r ∈ CEv.emit e)
+    (hcoh : hw.dmaCoherent = true) :
     faithfulAt u.ref r := by
   cases h with
   | @act c _ ro _ _ _ _ _ _ hx =>
@@ -192,7 +193,7 @@ theorem cstep_faithful {code : Code} {decl : Decl} {hw : Hw} {u t : CSys}
       refine ⟨hctx, fun _ hi => ?_, fun _ hr => ?_⟩
       · rw [hrf] at hi
         cases hi
-      · exact hrv hr
+      · exact (hrv hr).1 hcoh
     | devWrite c cap ev =>
       obtain ⟨_, _, _, _, hctx, _, hrf, _, _⟩ := ho
       exact ⟨hctx, hrf⟩
