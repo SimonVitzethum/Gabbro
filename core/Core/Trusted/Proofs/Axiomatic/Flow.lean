@@ -266,8 +266,7 @@ theorem domainAtDet_domainAt {x : Execution} (wf : x.WellFormed) (c i : Nat) :
         intro h
         have h' : (b' :: l').getLast? = none := h
         exact absurd (ih h') (by simp)
-  unfold Execution.domainAtDet
-  dsimp only
+  simp only [Execution.domainAtDet]
   cases hlast : ((List.range i).filterMap fun s => match x.event s with
       | some (.switchDomain c' d shp) =>
           if c' == c && decide (x.po s i) && decide (¬ x.CrashBetween s i) then some (s, d) else none
@@ -291,9 +290,7 @@ theorem domainAtDet_domainAt {x : Execution} (wf : x.WellFormed) (c i : Nat) :
           simp only [Bool.and_eq_true, decide_eq_true_eq, beq_iff_eq] at hcond
           obtain ⟨⟨hcc, hpo⟩, hcb⟩ := hcond
           obtain ⟨rfl, rfl⟩ := Option.some.inj hmatch
-          refine Or.inl ⟨s, shp, hpo, ?_, hcb, ?_⟩
-          simp only [hlast]
-          exact hev
+          refine Or.inl ⟨s, shp, hpo, hev, hcb, ?_⟩
           intro t d'' shp' hjt hti hevt
           have htmem : (t, d'') ∈ (List.range i).filterMap (fun s => match x.event s with
               | some (.switchDomain c' d shp) =>
@@ -352,9 +349,7 @@ theorem domainAtDet_domainAt {x : Execution} (wf : x.WellFormed) (c i : Nat) :
               simp only [Bool.and_eq_true, decide_eq_true_eq, beq_iff_eq] at hcond
               obtain ⟨hcc, hhb⟩ := hcond
               obtain ⟨rfl, rfl⟩ := Option.some.inj hmatch
-              refine Or.inl ⟨s, c0, ?_, hhb, ?_⟩
-              simp only [hlast, hlast2]
-              exact hev
+              refine Or.inl ⟨s, c0, hev, hhb, ?_⟩
               intro t c1 d'' hevt hjt
               intro hti
               have htmem : (t, d'') ∈ (List.range i).filterMap (fun s => match x.event s with
@@ -385,7 +380,7 @@ theorem domainAtDet_domainAt {x : Execution} (wf : x.WellFormed) (c i : Nat) :
                 refine ⟨?_, hhb⟩; trivial)⟩
           rw [hsps_nil] at hmem
           cases hmem
-        · simp only [hlast, hlast2]
+        · rfl
 
 /-- Two one-event executions: the same domain durations (a single clock read of duration `0`),
     different clock readings. -/
