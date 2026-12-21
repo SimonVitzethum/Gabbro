@@ -104,7 +104,7 @@ theorem xTime_live : xTime.LiveAt 1 hT.base hT.gen :=
 
 /-- The time run is temporally safe. -/
 theorem xTime_temporal : Temporal xTime := by
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ⟨?_, ?_⟩⟩
   · intro i ev c h hi hu
     rcases xTime_cases i _ hi with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
     · exact (hu : False).elim
@@ -140,6 +140,8 @@ theorem xTime_temporal : Temporal xTime := by
   · intro i l hi
     rcases xTime_cases i _ hi with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
   · intro i h e v hi
+    rcases xTime_cases i _ hi with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
+  · intro i h e v w hi _
     rcases xTime_cases i _ hi with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
 
 /-- The time run satisfies every guarantee that needs a memory event. -/

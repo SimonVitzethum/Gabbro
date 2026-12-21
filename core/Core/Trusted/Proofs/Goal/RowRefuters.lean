@@ -391,7 +391,7 @@ def hwFlipEx : Execution := Execution.ofList [.hwFlip 0 0] (fun _ => 0)
 theorem not_typed_hwFlip : ¬ Typed hwFlipEx := by
   intro hT
   obtain ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, hh⟩ := hT
-  exact hh 0 0 0 rfl
+  exact hh.2 0 0 0 rfl
 
 /-- Order-bound form of `not_typed_hwFlip` (machine B). -/
 theorem hwFlip_refuter :

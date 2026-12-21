@@ -109,7 +109,7 @@ theorem xFlow_noEnds : ∀ f base gen, ¬ xFlow.Ends f base gen := by
 
 /-- The flow run is temporally safe. -/
 theorem xFlow_temporal : Temporal xFlow := by
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ⟨?_, ?_⟩⟩
   · intro i ev c h hi hu
     have hc := xFlow_cases i _ hi
     rcases hc with ⟨rfl, rfl⟩
@@ -131,6 +131,9 @@ theorem xFlow_temporal : Temporal xFlow := by
     obtain ⟨rfl, heq⟩ := xFlow_cases i _ hi
     cases heq
   · intro i h e v hi
+    obtain ⟨rfl, heq⟩ := xFlow_cases i _ hi
+    cases heq
+  · intro i h e v w hi _
     obtain ⟨rfl, heq⟩ := xFlow_cases i _ hi
     cases heq
 

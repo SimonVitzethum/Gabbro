@@ -100,7 +100,7 @@ theorem occursSpatial : Spatial occursX := by
     exact (occursNoDevWrite hev).elim
 
 theorem occursTemporal : Temporal occursX := by
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ⟨?_, ?_⟩⟩
   · intro i ev c h hev huses
     cases ev with
     | alloc _ _ _ _ _ _ _ _ _ shp => cases huses
@@ -246,6 +246,8 @@ theorem occursTemporal : Temporal occursX := by
   · intro i l hi
     exact (occursNoDrain hi).elim
   · intro i h e v hi
+    exact (occursNoDrainTo hi).elim
+  · intro i h e v w hi _
     exact (occursNoDrainTo hi).elim
 
 theorem occursRaceFree : RaceFree occursX := by

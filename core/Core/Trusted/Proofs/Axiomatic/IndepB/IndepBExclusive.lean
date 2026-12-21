@@ -108,7 +108,7 @@ theorem xEx_noEnds : ∀ f base gen, ¬ xEx.Ends f base gen := by
 
 /-- The exclusion run is temporally safe. -/
 theorem xEx_temporal : Temporal xEx := by
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ⟨?_, ?_⟩⟩
   · intro i ev c h hi hu
     have hc := xEx_cases i _ hi
     rcases hc with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ <;> exact (hu : False).elim
@@ -127,6 +127,8 @@ theorem xEx_temporal : Temporal xEx := by
   · intro i l hi
     rcases xEx_cases i _ hi with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
   · intro i h e v hi
+    rcases xEx_cases i _ hi with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
+  · intro i h e v w hi _
     rcases xEx_cases i _ hi with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
 
 /-- Program order relates no two events of the exclusion run: they belong to different contexts. -/

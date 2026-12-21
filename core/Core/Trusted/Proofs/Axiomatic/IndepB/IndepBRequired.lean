@@ -114,7 +114,7 @@ theorem xReq_noEnds : ∀ f base gen, ¬ xReq.Ends f base gen := by
 
 /-- The requirement run is temporally safe. -/
 theorem xReq_temporal : Temporal xReq := by
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ⟨?_, ?_⟩⟩
   · intro i ev c h hi hu
     have hc := xReq_cases i _ hi
     rcases hc with ⟨rfl, rfl⟩
@@ -136,6 +136,9 @@ theorem xReq_temporal : Temporal xReq := by
     obtain ⟨rfl, heq⟩ := xReq_cases i _ hi
     cases heq
   · intro i h e v hi
+    obtain ⟨rfl, heq⟩ := xReq_cases i _ hi
+    cases heq
+  · intro i h e v w hi _
     obtain ⟨rfl, heq⟩ := xReq_cases i _ hi
     cases heq
 
