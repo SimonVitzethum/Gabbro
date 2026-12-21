@@ -434,9 +434,9 @@ theorem portabilityRun_erfuellbar : ∃ (code : Code) (decl : Decl) (h h' : Hw)
   set s : CSys := codeInit code (fun _ => 0) none with hs
   have hstep : ∃ t e, CStep code trivialDecl hw s (some e) t ∧
       Step.tick 0 (hw.dur .stop (s.uarch (hw.timingCell (s.ref.dom 0)))
-        (ctlView (s.ctl 0) .stop)) (.stop).readsArrival ∈ CEv.emit e := by
+        (ctlView (s.ctl 0) .stop)) Instr.stop.readsArrival ∈ CEv.emit e := by
     refine ⟨_, _, @CStep.act code trivialDecl hw s 0 .stop
-      (some (.endCtx 0 ((s.ctl 0).atJoin code).ctlLab)) ((s.ctl 0).atJoin code)
+      (some (.endCtx 0 ((s.ctl 0).atJoin code).ctlLab)) ((s.ctl 0).atJoin code).cleared
       ?_ ?_ ?_ ?_ ?_ Exec.stop, ?_⟩
     · intro hfin
       have hend := hfin 0 rfl rfl
