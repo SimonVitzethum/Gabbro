@@ -44,7 +44,8 @@ theorem blind28DsOs_declLines : declLines (printDeclText blind28DsOs) =
 
 theorem blind28DsOs_mem : ∀ d ∈ blind28DsOs, d = .row 3 ∨ d = .row 5 ∨ d = .row 7 ∨
     d = .row 12 ∨ d = .row 15 ∨ d = .row 18 ∨ d = .row 19 ∨ d = .row 24 ∨ d = .row 25 ∨
-    d = .row 26 ∨ d = .row 27 ∨ d = .row 31 ∨ d = .label 0 1 ∨ d = .os 1 := by
+    d = .row 26 ∨ d = .row 27 ∨ d = .row 31 ∨ d = .label 0 1 ∨ d = .os 1 ∨
+    d = .budget 0 10 := by
   intro d hd
   rw [blind28DsOs, List.mem_append] at hd
   rcases hd with hd | hd
@@ -141,6 +142,18 @@ theorem row28Pin_erfuellbar : ∃ (M : CodeModel) (p : String),
       | .guess q' p r k => if q' = q then some (p, r, k) else o | _ => o) none = none
     rw [hdl]
     rfl
+  have hbudget : ∀ c, (M.decl P).budget c = none := by
+    intro c
+    show (declLines P).foldl (fun o d => match d with
+      | .budget d' m => if d' = c then some m else o | _ => o) none = none
+    rw [hdl]
+    rfl
+  have hhold : ∀ l, (M.decl P).holdLimit l = none := by
+    intro l
+    show (declLines P).foldl (fun o d => match d with
+      | .holdLimit l' m => if l' = l then some m else o | _ => o) none = none
+    rw [hdl]
+    rfl
   have houtside : ∀ c, (M.decl P).outside c = false := by
     intro c
     show (declLines P).any (fun d => match d with | .outside c' _ => c' == c | _ => false) =
@@ -215,6 +228,9 @@ theorem row28Pin_erfuellbar : ∃ (M : CodeModel) (p : String),
          repeat' (first | exact List.mem_cons_self | apply List.mem_cons_of_mem),
       by rw [blind28DsOs_rows]
          repeat' (first | exact List.mem_cons_self | apply List.mem_cons_of_mem),
-      hos⟩, hOut, hDev⟩⟩
+      hos⟩, hOut, hDev, by
+      rintro (⟨c, n, hn⟩ | ⟨l, n, hn⟩)
+      · rw [hbudget c] at hn; cases hn
+      · rw [hhold l] at hn; cases hn⟩⟩
 
 end Gabbro.Core.Goal
