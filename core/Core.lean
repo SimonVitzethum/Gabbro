@@ -257,6 +257,7 @@ public import Core.Trusted.Proofs.Goal.OccurrenceSatisfiable
 public import Core.Trusted.Proofs.Goal.PinText
 public import Core.Trusted.Proofs.Goal.RowPins
 public import Core.Trusted.Proofs.Goal.RowPins2
+public import Core.Trusted.Proofs.Goal.Row34Pins
 public import Core.Trusted.Runs.OnS
 public import Core.Trusted.Goal.Legs
 public import Core.Trusted.Goal.Legs2
