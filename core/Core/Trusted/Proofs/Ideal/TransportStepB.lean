@@ -155,6 +155,8 @@ theorem apply_canon_a2b_rest_second {s s' : State} (h : coreEquivState s s') {t 
     fun c base size label kind exec => by
       cases h1 : s.durRegion <;> cases h2 : s.cells base <;>
         simp only [State.keeps, h1, h2, ← hdurRegion, ← hcells, ← hdom]
+  have hdirtyF : ∀ (P : (Nat × Nat) → Bool), (List.filter P s.dirty).Perm (List.filter P s'.dirty) :=
+    fun P => List.Perm.filter P hdirty
   cases t with
   | devWrite c via ev =>
     show coreEquivState ((Step.devWrite c via ev).apply s) ((Step.devWrite c via ev).apply s')
@@ -188,7 +190,7 @@ theorem apply_canon_a2b_rest_second {s s' : State} (h : coreEquivState s s') {t 
             List.map_nil] <;>
           first
             | rfl
-            | exact List.Perm.filter _ hdirty
+            | exact hdirtyF _
             | exact ⟨True.intro, True.intro⟩
             | (simp only [hfreshFree]; done)
             | (exact True.intro)
