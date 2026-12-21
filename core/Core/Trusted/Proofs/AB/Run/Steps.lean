@@ -218,8 +218,11 @@ theorem simInv_emit {decl : Decl} {code : Code} {hw : Hw} {dom : Ctx → Domain}
       rw [hrun] at hto
       have hch := allSteps_at hR.guar.cryptoHygienic.1 hτl0
       rw [hrun] at hch
-      obtain ⟨t', hem, hrel'⟩ := sim_emit hx' rfl hstop (hrel.atJoin code) (emitCtx_of hR hτl0 he hctx hhw hst) he hms hto hch htime.2
-        (fun k c' d _rd _ hk => tickDom_domainAt hR k c' d _rd hk)
+      have hE := emitCtx_of hR hτl0 he hctx hhw hst
+      obtain ⟨t', hem, hrel'⟩ := sim_emit hx' rfl hstop (hrel.atJoin code) hE he hms hto hch htime.2
+        (domainAtDet_readX_eq hR hE.dom)
+        (fun k c' d _rd _ hek => domainAtDet_readX_eq hR (tickDom_domainAt hR k c' d _rd hek))
+        (fun k c' pc n cell w ds sc _ hek => domainAtDet_readX_eq hR (specDom_domainAt hR k c' pc n cell w ds sc hek))
         (elapsed_read dom run (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic) τ (by omega) _)
       rw [← hu] at hem he hctx
       have hv : (fun ins => hw.dur ins (u.uarch (hw.timingCell (u.ref.dom c))) (ctlView (u.ctl c) ins)) =
@@ -334,9 +337,11 @@ theorem simInv_spec {decl : Decl} {code : Code} {hw : Hw} {dom : Ctx → Domain}
       intro htr
       rcases htr with htr | ⟨hstable, htr⟩
       · exact Or.inl (sim_transient hR hτl he' rfl rfl hst' htime.2 (fun k c' d _rd _ hk => tickDom_domainAt hR k c' d _rd hk)
+          (fun k c' pc n cell w ds sc _ hek => specDom_domainAt hR k c' pc n cell w ds sc hek)
           (fun c' hout => simInv_ctrlFold hR.wf.domain (hother c' hout)) hfoldOut htr _
           (hrel.jump pc))
       · exact Or.inr ⟨hstable, sim_transient_patched hR hτl he' rfl rfl hst' htime.2 (fun k c' d _rd _ hk => tickDom_domainAt hR k c' d _rd hk)
+          (fun k c' pc n cell w ds sc _ hek => specDom_domainAt hR k c' pc n cell w ds sc hek)
           (fun c' hout => by
             obtain ⟨t', evs, hf, hr, hl, hm, hc⟩ := simInv_ctrlFold hR.wf.domain (hother c' hout)
             exact ⟨t', evs, ctrlFold_patched hf, hr, hl, hm, hc⟩)

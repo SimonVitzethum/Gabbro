@@ -1,6 +1,7 @@
 module
 
 public import Core.Trusted.Proofs.AB.Run.Spec
+public import Core.Trusted.Proofs.AB.Run.DomainDet
 
 /- The patched-hardware form of `sim_transient` (the row-29 patched transient case): a transient run
    under the patched fields (no speculation barrier, no code-following speculation, buffer sampling
@@ -22,6 +23,8 @@ theorem sim_transient_patched {decl : Decl} {code : Code} {hw : Hw} {dom : Ctx �
     (hst : ((State.empty dom dR).after (run.take τ)).started c = true) {tl : List (Ctx × Nat)}
     (htl : (readX dom dR run).timelineBefore τ = tl)
     (hF : ∀ k c' d _rd, k < τ → (readX dom dR run).event k = some (.tick c' d _rd) →
+      (readX dom dR run).DomainAt c' k (tickDom dom dR run k))
+    (hFspec : ∀ k c' pc n cell w ds sc, k < τ → (readX dom dR run).event k = some (.spec c' pc n cell w sc ds) →
       (readX dom dR run).DomainAt c' k (tickDom dom dR run k))
     {ctlτ : Ctx → Ctl}
     (hfold : ∀ c', decl.outside c' = false → ∃ t' evs,
@@ -339,7 +342,10 @@ theorem sim_transient_patched {decl : Decl} {code : Code} {hw : Hw} {dom : Ctx �
         exact h1
       · obtain ⟨t', e, hem, hsteq, hreads, hvisE, hrel'⟩ := sim_emitT (fun ins' => ({ hw with specBarrier := false, specFollowsCode := false, bufferSampling := true, storeBypass := true } : Hw).dur ins' w (t.view ins')) (exec_of_withRegs hx)
           (congrArg (({ hw with specBarrier := false, specFollowsCode := false, bufferSampling := true, storeBypass := true } : Hw).dur i w) (view_rel hrel i)) hstop hrel E he hctx hhw htl
-          hF (elapsed_read dom run (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic) τ (Nat.le_of_lt hτl) _)
+          (domainAtDet_readX_eq hR E.dom)
+          (fun k c' d _rd hk hek => domainAtDet_readX_eq hR (hF k c' d _rd hk hek))
+          (fun k c' pc n cell w ds sc hk hek => domainAtDet_readX_eq hR (hFspec k c' pc n cell w ds sc hk hek))
+          (elapsed_read dom run (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic) τ (Nat.le_of_lt hτl) _)
         have hvis : (readStep ((State.empty dom dR).after (run.take τ)) (readRun (State.empty dom dR) [] (run.take τ))
             st).RfVisible (readX dom dR run).durRegion ((readX dom dR run).upTo τ) := by
           have := rfVisible_readStep ((State.empty dom dR).after (run.take τ))
