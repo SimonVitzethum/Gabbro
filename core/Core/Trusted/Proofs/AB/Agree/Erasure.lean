@@ -3,6 +3,7 @@ module
 public import Core.Trusted.Proofs.AB.Agree.Crypto
 public import Core.Trusted.Proofs.Ref.RaceSteps
 public import Core.Trusted.Proofs.AB.ErasureLabels
+public import Core.Trusted.Proofs.AB.ErasureFree
 
 /-
   A and B agree on erasure. A write of secret data by a context of a domain is recorded by A until a step
@@ -320,9 +321,11 @@ theorem agree_erasure_cells {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run 
         cases hnd
   | _ => cases hs
 
-/-- When a context of the reading of a run of A leaves a domain, its secrets are erased as B demands. -/
+/-- When a context of the reading of a run of A leaves a domain, and when the reading ends a cell,
+    its secrets are erased as B demands. -/
 theorem agree_erasure {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR : RunOk decl hw dom dR run) :
     Gabbro.Core.Axiomatic.Erasure (readX dom dR run) decl.outside :=
-  ⟨agree_erasure_labels hR, agree_erasure_cells hR⟩
+  ⟨agree_erasure_labels hR, agree_erasure_cells hR, agree_erasure_labels_free hR,
+    agree_erasure_cells_free hR⟩
 
 end Gabbro.Core.AB
