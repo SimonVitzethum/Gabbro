@@ -27,6 +27,7 @@ def Step.touchesCell (r : Step) : Bool :=
     | .ctEq .. => true
     | .preempt .. => true
     | .drainDev _ => true
+    | .drainDevTo .. => true
     | _ => false
 
 theorem touch_touches {r : Step} {l : Loc} (h : r.ReadsMem l ∨ r.WritesMem l) : r.touchesCell = true := by
@@ -106,7 +107,9 @@ theorem raceFree_of_cells {init : State} {run : Run} (h : (run.filter Step.touch
     ⟨c10, v10, ev10, a10, d10, l10, cw10, vw10, ew10, ha10, hb10, _, _, _, _, _, _⟩ |
     ⟨l11, cw11, vw11, ew11, c11, v11, ev11, a11, d11, ha11, hb11, _, _, _, _, _, _⟩ |
     ⟨c12, v12, ev12, c12', e12, ha12, hb12, _, _, _, _⟩ |
-    ⟨l13, cw13, vw13, ew13, c13, e13, ha13, hb13, _, _, _, _, _, _⟩)
+    ⟨l13, cw13, vw13, ew13, c13, e13, ha13, hb13, _, _, _, _, _, _⟩ |
+    ⟨c14, v14, ev14, a14, d14, cw14, vw14, ew14, val14, ha14, hb14, _, _, _, _⟩ |
+    ⟨cw15, vw15, ew15, val15, c15, v15, ev15, a15, d15, ha15, hb15, _, _, _, _⟩)
   · by_cases hij : i = j
     · subst hij
       rw [ha] at hb
@@ -191,6 +194,18 @@ theorem raceFree_of_cells {init : State} {run : Run} (h : (run.filter Step.touch
       rw [ha13] at hb13
       cases hb13
     · have := two_steps (p := Step.touchesCell) hij ha13 hb13 rfl rfl
+      omega
+  · by_cases hij : i = j
+    · subst hij
+      rw [ha14] at hb14
+      cases hb14
+    · have := two_steps (p := Step.touchesCell) hij ha14 hb14 rfl rfl
+      omega
+  · by_cases hij : i = j
+    · subst hij
+      rw [ha15] at hb15
+      cases hb15
+    · have := two_steps (p := Step.touchesCell) hij ha15 hb15 rfl rfl
       omega
 
 end Gabbro.Core.Ref
