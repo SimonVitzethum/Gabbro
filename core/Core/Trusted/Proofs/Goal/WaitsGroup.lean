@@ -92,7 +92,7 @@ theorem waitModel_witness_hw : ∃ h hw, ∀ p, p = waitTextA ∨ p = waitTextB 
   refine ⟨⟨fun i hi => ?_, hplat, hblindEq⟩, ⟨h, ?_, hplat, rfl, rfl, rfl, rfl, rfl, ?_, ?_, ?_,
     fun i => by show i % 2 ^ 32 < 2 ^ 32; exact Nat.mod_lt i (by omega), ?_,
     fun _ => ⟨rfl, rfl, rfl⟩, fun _ => rfl, fun _ => rfl, fun _ => rfl, (fun _ => rfl),
-    fun hcon => ?_, fun hcon => ?_, (fun _ => rfl), (fun _ => rfl), (fun _ => rfl), (fun _ => rfl),
+    fun hcon => ?_, fun hcon => ?_, (fun _ => rfl), (fun _ => rfl), (fun d hcon => by obtain ⟨i, hi, hm, -⟩ := hcon; rw [hrowsS] at hi; simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hi; subst hi; exact absurd hm.1 (by decide)), (fun hcon => by obtain ⟨i, hi, hm⟩ := hcon; rw [hrowsS] at hi; simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hi; subst hi; cases hm), (fun hcon => by obtain ⟨i, hi, hm⟩ := hcon; rw [hrowsS] at hi; simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hi; subst hi; cases hm), (fun hcon => by obtain ⟨i, hi, hm⟩ := hcon; rw [hrowsS] at hi; simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hi; subst hi; cases hm), (fun hcon => by obtain ⟨i, hi, hm⟩ := hcon; rw [hrowsS] at hi; simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hi; subst hi; cases hm), (fun hcon => by obtain ⟨i, hi, hm⟩ := hcon; rw [hrowsS] at hi; simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hi; subst hi; cases hm),
     ⟨0, rfl⟩, ?_,
     rfl⟩⟩
   · rw [hrows] at hi
