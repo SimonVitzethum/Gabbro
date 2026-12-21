@@ -273,6 +273,52 @@ theorem cstep_bounds {code : Code} {decl : Decl} {hw : Hw} {u t : CSys} {e : Opt
           exact hword x
       · simp only [Step.apply, hw, ↓reduceIte]
         exact hword x
+    | allocFresh c0 base size label kind _ dur layout exec shape content =>
+      obtain ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, hcontent⟩ := ho
+      refine ⟨fun c r => by
+        rw [hnd.2 (And.intro (fun h => nomatch h) (fun h => nomatch h))]
+        exact hreg c r, fun x => ?_, fun x => ?_, hpend⟩
+      · by_cases hx : base ≤ x ∧ x < base + size
+        · simp only [Step.apply, if_pos hx]
+          exact hcontent x
+        · simp only [Step.apply, if_neg hx]
+          exact hword x
+      · by_cases hx : base ≤ x ∧ x < base + size
+        · simp only [Step.apply, if_pos hx]
+          exact hcontent x
+        · simp only [Step.apply, if_neg hx]
+          exact hdurable x
+    | resetDev d =>
+      refine ⟨fun c r => ?_, fun x => ?_, fun x => ?_, fun p hp => ?_⟩
+      · rw [hnd.2 (And.intro (fun h => nomatch h) (fun h => nomatch h))]
+        show (upd u.ctl d (Ctl.init code d) c).reg r < 2 ^ 64
+        rcases upd_cases u.ctl d (Ctl.init code d) c with h | h <;> rw [h]
+        · positivity
+        · exact hreg c r
+      · by_cases hx : ∃ b cell, u.ref.cells b = some cell ∧ u.ref.creator b cell.gen = d ∧ x < b + cell.size ∧ b ≤ x
+        · simp only [Step.apply]
+          split
+          · positivity
+          · exact hword x
+        · simp only [Step.apply]
+          split
+          · positivity
+          · exact hword x
+      · by_cases hx : ∃ b cell, u.ref.cells b = some cell ∧ u.ref.creator b cell.gen = d ∧ x < b + cell.size ∧ b ≤ x
+        · simp only [Step.apply]
+          split
+          · positivity
+          · exact hdurable x
+        · simp only [Step.apply]
+          split
+          · positivity
+          · exact hdurable x
+      · simp only [Step.apply] at hp
+        cases hp
+    | clockJump c0 d0 =>
+      refine ⟨fun c r => by
+        rw [hnd.2 (And.intro (fun h => nomatch h) (fun h => nomatch h))]
+        exact hreg c r, fun x => hword x, fun x => hdurable x, hpend⟩
     | _ => exact ⟨by
         intro c r
         rw [hnd.2 (And.intro (fun h => nomatch h) (fun h => nomatch h))]
