@@ -20,7 +20,8 @@ theorem osOk_erfuellbar (c : OsContract)
       c₀.spawnCall = 3 → c₀.exitCall = 4 → c₀.io.input = genericContract.io.input →
       OsOk c { genericOs with persistent := c.persistent, signals := c.signals } := by
     intro c₀ hg hio h3₀ h4₀ hinput0
-    refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+    refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_,
+      ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
     · exact hg.total
     · exact hg.answerWord
     · intro hist n args view view' mapped r r' ps ps' hinput hanswer hr' hbytes hps'
@@ -223,8 +224,8 @@ theorem udTrap_erfuellbar : ∃ s s', SStep (fun _ => none) genericOs shwZero s 
 /-- Satisfiable: a load to an address outside every mapped range (none is mapped at the start)
     traps (`SStep.memTrap`, step `.trap 0`) and ends every thread with registers and flags cleared,
     as `udTrap` does. -/
-theorem memTrap_erfuellbar : ∃ s s', SStep (fun _ => some (.load .rax { base := .rax, disp := 0 })) genericOs shwZero s
-      (.trap 0) s' ∧
+theorem memTrap_erfuellbar : ∃ s s', SStep
+    (fun _ => some (.load .rax { base := .rax, disp := 0 })) genericOs shwZero s (.trap 0) s' ∧
     ∀ j t, s'.threads j = some t → t.done = true ∧ (∀ r, r ≠ .rsp → t.reg r = 0) ∧
       t.flags = cmpFlags 0 0 := by
   have hbad : badAddr (SState.start genericOs)

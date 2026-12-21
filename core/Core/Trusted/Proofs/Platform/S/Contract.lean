@@ -11,7 +11,8 @@ namespace Gabbro.Core.S
 theorem osOk_genericOs : OsOk genericContract genericOs ∧ OsOk blindContract genericOs := by
   have hpos : 0 < 2 ^ 64 := Nat.lt_of_lt_of_le (by decide) (Nat.le_self_pow (Nat.ne_of_gt (by decide : 64 > 0)) 2)
   have hg : OsOk genericContract genericOs := by
-    refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+    refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_,
+      ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
     · intro hist n args view mapped
       by_cases h0 : n = 0
       · exact ⟨0, [], rfl, by rw [if_pos h0]; exact hpos⟩

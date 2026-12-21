@@ -95,7 +95,8 @@ def callState (os : Os) (hw : SHw) (s : SState) (k : Nat) (t : Thread) (r : Nat)
     flags := os.callFlags (t.reg .rax) t.args t.reg t.flags }
   ⟨fun j => if j = k then some { (((tc.set .rax r).set .rcx (hw.retAddr (t.rip + 1))).set .r11 (hw.rflags t.flags)).next
     with
-      buf := (match rng with | some _ => [] | none => t.buf ++ wordPendings ps), done := os.exits (t.reg .rax), blocked := false }
+      buf := (match rng with | some _ => [] | none => t.buf ++ wordPendings ps),
+      done := os.exits (t.reg .rax), blocked := false }
     else match os.spawn (t.reg .rax) t.args with
       | some (entry, sp) => if (s.threads j).isNone ∧ (∀ j', j' < j → (s.threads j').isSome) then
           some ⟨entry, fun q => if q = .rsp then word sp else word (os.spawnRegs (t.reg .rax) t.args t.reg t.flags q),
@@ -242,8 +243,10 @@ inductive SStep (code : Nat → Option SInstr) (os : Os) (hw : SHw) : SState →
       s.threads k = some t → t.done = false → t.blocked = false →
       (Transient code hw (s.sampleOf hw k) s.starts t s.mem sc obs ∨
       (hw.stableHw = false ∧ Transient code
-        { hw with sampling := true, specBarrier := false, specFollowsCode := false, doit := false, storeBypass := true }
-        (s.sampleOf { hw with sampling := true, specBarrier := false, specFollowsCode := false, doit := false, storeBypass := true } k)
+        { hw with sampling := true, specBarrier := false, specFollowsCode := false, doit := false,
+          storeBypass := true }
+        (s.sampleOf { hw with sampling := true, specBarrier := false, specFollowsCode := false,
+            doit := false, storeBypass := true } k)
         s.starts t s.mem sc obs)) → k ∉ s.stopping.map Prod.fst →
       SStep code os hw s (.spec k sc obs) { s with quot := (lastQuot obs).getD s.quot }
   | outside {s : SState} {party a v : Nat} :

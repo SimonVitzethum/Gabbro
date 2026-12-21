@@ -263,7 +263,8 @@ def STrace.drainsIn (tr : STrace) (img : SImage) (k a n : Nat) : Nat :=
   ((List.range (n - a)).map fun i => match tr[a + i]? with
     | some (_, .drain k' _) => if k' = k then 1 else 0
     | some (s, .call k' nn args r ps) =>
-      (if k' = k ∧ (img.io.maps nn args r).isSome then (s.threads k).elim 0 (·.buf.length) + (wordPendings ps).length else 0)
+      (if k' = k ∧ (img.io.maps nn args r).isSome then
+        (s.threads k).elim 0 (·.buf.length) + (wordPendings ps).length else 0)
     | some (s, .trap k') => if k' = k then (s.threads k).elim 0 (·.buf.length) else 0
     | _ => 0).sum
 
