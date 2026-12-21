@@ -482,7 +482,7 @@ theorem clockPrefixA {M : Gabbro.Core.Goal.CodeModel} {p : String} {h : Hw} (hro
         · have htake : (emitted CEv.emit (e :: es)).take k =
               CEv.emit e ++ (emitted CEv.emit es).take (k - (CEv.emit e).length) := by
             have hle : (CEv.emit e).length ≤ k := by omega
-            simp only [emitted, List.flatMap_cons, List.take_append, List.take_all_of_le hle]
+            simp only [emitted, List.flatMap_cons, List.take_append, List.take_of_length_le hle]
           have hread' : (emitted CEv.emit es)[k - (CEv.emit e).length]? =
               some (.clockRead c₁ v) := by
             have h := hread
@@ -494,12 +494,10 @@ theorem clockPrefixA {M : Gabbro.Core.Goal.CodeModel} {p : String} {h : Hw} (hro
             simp only [State.after, List.foldl_append, ← hblock2']
           rw [hdom'] at hiso
           have hIH := ih2 (k - (CEv.emit e).length) c₁ v hread' hiso
-          rw [htake, durOf_append] at *
+          rw [htake, durOf_append, ← hblock2] at *
           simp only [List.sum_append] at *
-          have hdom2 : ((t.ref.after ((emitted CEv.emit es).take (k - (CEv.emit e).length))).dom c₁) =
-              ((sc.ref.after ((emitted CEv.emit (e :: es)).take k)).dom c₁) := hdom'.symm
-          rw [hdom'] at hIH
-          have h1 := hblock1 ((sc.ref.after ((emitted CEv.emit (e :: es)).take k)).dom c₁)
+          rw [← hdom'] at hIH
+          have h1 := hblock1 ((sc.ref.after (CEv.emit e ++ (emitted CEv.emit es).take (k - (CEv.emit e).length))).dom c₁)
           omega
   exact (key hreach).2 k c v hread hiso
 
