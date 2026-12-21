@@ -170,6 +170,7 @@ noncomputable def transportSEvS (a b : SState) : SEv → SEv
   | .undFlagsSet k v => .undFlagsSet k v
   | .aliasPage virt phys size => .aliasPage virt phys size
   | .physObsCF k rip nxt => .physObsCF k rip nxt
+  | .intr k => .intr k
 
 /-- Whether a mark ends or begins a region (a region end, a revoke or a mapping): such a step is
     visible, as an allocation or free is on B (`visibleAfter`), wherever it stands. -/

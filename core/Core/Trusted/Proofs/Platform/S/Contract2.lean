@@ -223,12 +223,12 @@ theorem udTrap_erfuellbar : ∃ s s', SStep (fun _ => none) genericOs shwZero s 
 /-- Satisfiable: a load to an address outside every mapped range (none is mapped at the start)
     traps (`SStep.memTrap`, step `.trap 0`) and ends every thread with registers and flags cleared,
     as `udTrap` does. -/
-theorem memTrap_erfuellbar : ∃ s s', SStep (fun _ => some (.load .rax ⟨.rax, 0⟩)) genericOs shwZero s
+theorem memTrap_erfuellbar : ∃ s s', SStep (fun _ => some (.load .rax { base := .rax, disp := 0 })) genericOs shwZero s
       (.trap 0) s' ∧
     ∀ j t, s'.threads j = some t → t.done = true ∧ (∀ r, r ≠ .rsp → t.reg r = 0) ∧
       t.flags = cmpFlags 0 0 := by
   have hbad : badAddr (SState.start genericOs)
-      ((Thread.start genericOs.startRegs genericOs.startFlags).addr (⟨.rax, 0⟩ : Mem)) :=
+      ((Thread.start genericOs.startRegs genericOs.startFlags).addr ({ base := .rax, disp := 0 } : Mem)) :=
     Or.inr fun ⟨b, len, hb, -, -⟩ => List.not_mem_nil hb
   refine ⟨SState.start genericOs, _, SStep.memTrap rfl rfl rfl rfl (Or.inl ⟨.rax, rfl⟩) hbad
     List.not_mem_nil, ?_⟩
@@ -282,8 +282,7 @@ theorem efault_erfuellbar : ∃ s s', SStep (fun _ => some SInstr.syscall) gener
     change (none : Option Nat) = some n at h; cases h
   · intro hb; change (false = true) at hb; cases hb
   · intro p hp; cases hp
-  · refine ⟨rfl, ?_⟩
-    rw [if_neg (by decide : ¬ ((1 : Nat) = 0)), if_pos rfl]
+  · exact ⟨rfl, rfl⟩
 
 /-- The end-state legs at the trace end are satisfiable on the empty trace, with any final state. -/
 theorem noLeak_erasure_erfuellbar (img : SImage) (s : SState) : NoLeak [] img s ∧ Erasure [] img s := by
