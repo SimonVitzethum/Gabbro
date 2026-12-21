@@ -1,18 +1,13 @@
 module
-
 public import Core.Trusted.Axiomatic.Vocabulary
 public import Core.Trusted.Platform.Hardware
-
 /- A run of machine B: a finite set of events (indices below `size`) with the relations the axioms read. Program order
 orders the events of one context.
    Synchronisation is derived from the events: a release write read by an acquire read, a lock hand-over, spawn and
    join, and a question followed by its answer.
    Happens-before is the transitive closure of program order and synchronisation. -/
-
 @[expose] public section
-
 namespace Gabbro.Core.Axiomatic
-
 open Gabbro.Core.Ref
 /-- A finite run: `event i` for `i < size`, `po` program order, and `handoff i j` for a lock hand-over, a mark to a
     requirement, a grant to its receiver's next act, an event to a later crash or a crash to a later event, or a free
@@ -34,6 +29,30 @@ def Execution.seedVal (x : Execution) (l : Nat) : Nat :=
   match x.durRegion with
   | some (b, n) => if b ≤ l ∧ l < b + n then x.img0 l else 0
   | none => 0
+/-- One step of the identical-entry queue simulation for the entry `(h, e)` posted at `w` at
+    `l`: identical postings enter (the one at `w` marked live), a landed drain naming `(h, e)`
+    removes the oldest identical entry present, a coalescing drain, crash or reset empties. -/
+def identStep (event : Nat → Option Ev) (l : Nat) (h : Handle) (e : Event) (w : Nat)
+    (state : Nat × Bool) (k : Nat) : Nat × Bool :=
+  match event k with
+  | some (.devWrite h' e') =>
+      if decide (h' = h) && e'.same e then
+        (state.1 + (if k < w then 1 else 0), state.2 || decide (k = w))
+      else state
+  | some (.drainDevTo h' e' _) =>
+      if decide (h' = h) && e'.same e then
+        (if 0 < state.1 then (state.1 - 1, state.2) else (0, false))
+      else state
+  | some (.drainDev l') => if l' = l then (0, false) else state
+  | some .crash => (0, false)
+  | some (.resetDev _) => (0, false)
+  | _ => state
+/-- The identical-entry queue state for `(h, e)` at `w` after the events below `u`. -/
+def identState (event : Nat → Option Ev) (l : Nat) (h : Handle) (e : Event) (w u : Nat) : Nat × Bool :=
+  (List.range u).foldl (identStep event l h e w) (0, false)
+/-- Whether the posting of `(h, e)` at `w` is still queued after the events below `u`. -/
+def identAlive (event : Nat → Option Ev) (l : Nat) (h : Handle) (e : Event) (w u : Nat) : Bool :=
+  (identState event l h e w u).2
 /-- The device write `e` through `h` at `w` is the newest unconsumed device write at `l` before `u`: writes `l`,
     no later writing device write at `l` still pending at `u` intervenes (a later one already
     consumed by a drain of `l`, a landed drain naming it, a crash or a reset does not block it),
@@ -45,21 +64,20 @@ def newestDevWriteAt (event : Nat → Option Ev) (l w u : Nat) (h : Handle) (e :
     e'.kind.writes = true → e'.loc ≠ l ∨
       ∃ k, w' < k ∧ k < u ∧ (event k = some (.drainDev l) ∨ event k = some .crash ∨
         (∃ d, event k = some (.resetDev d)) ∨
-        (∃ v, event k = some (.drainDevTo h' e' v)))) ∧
+        (∃ v, event k = some (.drainDevTo h' e' v) ∧
+          identAlive event l h' e' w' (k + 1) = false))) ∧
   (∀ k, w < k → k < u → event k ≠ some (.drainDev l)) ∧
   (∀ k, w < k → k < u → event k ≠ some .crash) ∧
   (∀ k, w < k → k < u → ∀ d, event k ≠ some (.resetDev d)) ∧
-  (∀ k, w < k → k < u → ∀ h' e' v, event k ≠ some (.drainDevTo h' e' v) ∨ ¬(h' = h ∧ e' = e))
-/-- The device write `e` through `h` at `w` is pending at `u`: it writes `l`, and no coalescing
-    drain of `l`, crash or reset between `w` and `u` has emptied the queue at `l`, and no landed
-    drain naming this entry (`h`, `e`) has taken it — a `drainDev` drops every queued write at its
-    word, a `drainDevTo` only the named entry, so posted writes of different devices land in any
-    order. -/
+  identAlive event l h e w u = true
+/-- The device write `e` through `h` at `w` is pending at `u`: it writes `l`, no coalescing
+    drain, crash or reset emptied the queue since, and fewer landed drains naming `(h, e)` stand
+    than this posting's rank — a `drainDevTo` removes only the oldest identical entry. -/
 def pendingDevWriteAt (event : Nat → Option Ev) (l w u : Nat) (h : Handle) (e : Event) : Prop :=
   event w = some (.devWrite h e) ∧ e.kind.writes = true ∧ e.loc = l ∧ w < u ∧
   (∀ k, w < k → k < u → event k ≠ some (.drainDev l) ∧ event k ≠ some .crash ∧
-    (∀ d, event k ≠ some (.resetDev d)) ∧
-    (∀ h' e' v, event k = some (.drainDevTo h' e' v) → ¬(h' = h ∧ e' = e)))
+    (∀ d, event k ≠ some (.resetDev d))) ∧
+  identAlive event l h e w u = true
 /-- Synchronises-with, as A's `stepSync` with B differences: releasing-write→acquiring-read same word
     without A's blocker/non-write condition (B currency is `ReadsFromReal` + coherence); `handoff`; spawn
     before every later non-hardware event of the new context; end→join; context events→forced exit→join;
@@ -295,7 +313,6 @@ def Execution.DomainAt (x : Execution) (c : Ctx) (i d : Nat) : Prop :=
   (∃ s shp, x.po s i ∧ x.event s = some (.switchDomain c d shp) ∧ ¬ x.CrashBetween s i ∧
       ∀ t d' shp, x.po s t → x.po t i → x.event t ≠ some (.switchDomain c d' shp)) ∨
   ((∀ s d' shp, x.po s i → x.event s = some (.switchDomain c d' shp) → x.CrashBetween s i) ∧ x.StartDomainAt c i d)
-
 open Classical in
 /-- A fixed domain of context `c` at event `i`: the domain of the last switch of `c` in program order before `i` since
 the last crash, else of the last spawn of `c` before `i` in happens-before (by index, which is then happens-before
@@ -363,7 +380,6 @@ def Execution.Zeroes (x : Execution) (u l : Nat) : Prop :=
       x.event u = some (.alloc c base size gen owner label kind purpose d ly shp) ∧ base ≤ l ∧ l < base + size ∧
         ¬ x.KeepsAt u) ∨
   (∃ c h, x.event u = some (.erase c h) ∧ x.Covers h l)
-
 /-- Event `u` creates a cell covering `l` without zeroing it (row 31 absent): the word takes the
     event's free contents, in memory and durable contents. -/
 def Execution.FreshAt (x : Execution) (u l : Nat) : Prop :=
@@ -415,7 +431,8 @@ def Execution.FreshIn (x : Execution) (i l : Nat) : Prop :=
         ∀ w' hh' ee', x.event w' = some (.devWrite hh' ee') → ee'.kind.writes = true → ee'.loc = l → w' < w →
           ∃ k, w' < k ∧ k < w ∧ (x.event k = some (.drainDev l) ∨ x.event k = some .crash ∨
             (∃ d, x.event k = some (.resetDev d)) ∨
-            ∃ h' e' v, x.event k = some (.drainDevTo h' e' v) ∧ h' = hh' ∧ e' = ee'))
+            ∃ h' e' v, x.event k = some (.drainDevTo h' e' v) ∧ h' = hh' ∧ e' = ee' ∧
+              identAlive x.event l hh' ee' w' (k + 1) = false))
 open Classical in
 /-- The label a read of word `l` at `i` through a cell labelled `lb` carries: top while the word is
     unwritten fresh content, `lb` otherwise. -/
@@ -476,5 +493,4 @@ def Execution.UpdateValue (x : Execution) (u v : Nat) : Prop :=
   (∃ h e v' w, x.event u = some (.drainDevTo h e v') ∧ v' = v ∧
     pendingDevWriteAt x.event e.loc w u h e) ∨
   (∃ l' v', x.event u = some (.undWrite l' v') ∧ v' = v)
-
 end Gabbro.Core.Axiomatic

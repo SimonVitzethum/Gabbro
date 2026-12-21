@@ -128,12 +128,13 @@ theorem pending_find_reading {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run
             ∃ k, w' < k ∧ k < n ∧ ((readX dom dR run).event k = some (.drainDev l) ∨
               (readX dom dR run).event k = some .crash ∨
               (∃ d, (readX dom dR run).event k = some (.resetDev d)) ∨
-              ∃ v, (readX dom dR run).event k = some (.drainDevTo h' e' v))) ∧
+              ∃ v, (readX dom dR run).event k = some (.drainDevTo h' e' v) ∧
+                identAlive (readX dom dR run).event l h' e' w' (k + 1) = false)) ∧
         (∀ k, w < k → k < n → (readX dom dR run).event k ≠ some (.drainDev l)) ∧
         (∀ k, w < k → k < n → (readX dom dR run).event k ≠ some .crash) ∧
         (∀ k, w < k → k < n → ∀ d, (readX dom dR run).event k ≠ some (.resetDev d)) ∧
         ∀ k, w < k → k < n → ∀ h' e' v, (readX dom dR run).event k ≠ some (.drainDevTo h' e' v) ∨
-          ¬(h' = h ∧ e' = e) := by
+          ¬(h' = h ∧ e' = e) ∨ identAlive (readX dom dR run).event l h e w (k + 1) = true := by
   intro n
   induction n with
   | zero => intro _ l c v0 E hf _; cases hf
@@ -187,11 +188,11 @@ theorem pending_find_reading {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run
           · rcases hmax w' h' e' hw1 hw'n hev' hwr' with hh | ⟨k, hk1, hk2, hk3⟩
             · exact Or.inl hh
             · refine Or.inr ⟨k, hk1, by omega, ?_⟩
-              rcases hk3 with hd | hc | ⟨d, hd⟩ | ⟨v', hd⟩
+              rcases hk3 with hd | hc | ⟨d, hd⟩ | ⟨v', hd, hid⟩
               · exact Or.inl hd
               · exact Or.inr (Or.inl hc)
               · exact Or.inr (Or.inr (Or.inl ⟨d, hd⟩))
-              · exact Or.inr (Or.inr (Or.inr ⟨v', hd⟩))
+              · exact Or.inr (Or.inr (Or.inr ⟨v', hd, hid⟩))
           · have hw'eq : w' = n := by omega
             subst hw'eq
             rw [hev] at hev'
@@ -221,9 +222,10 @@ theorem pending_find_reading {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run
             cases hkEv
         · intro k hk1 hk2 h' e' v'
           by_cases hkn : k < n
-          · rcases hnodTo k hk1 hkn h' e' v' with hh | hh
+          · rcases hnodTo k hk1 hkn h' e' v' with hh | hh | hh
             · exact Or.inl hh
-            · exact Or.inr hh
+            · exact Or.inr (Or.inl hh)
+            · exact Or.inr (Or.inr hh)
           · have hkeq : k = n := by omega
             subst hkeq
             refine Or.inl (fun hh => ?_)
@@ -272,11 +274,11 @@ theorem pending_find_reading {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run
           · rcases hmax w' h' e' hw1 hw'n hev' hwr' with hh | ⟨k, hk1, hk2, hk3⟩
             · exact Or.inl hh
             · refine Or.inr ⟨k, hk1, by omega, ?_⟩
-              rcases hk3 with hd | hc | ⟨d, hd⟩ | ⟨v', hd⟩
+              rcases hk3 with hd | hc | ⟨d, hd⟩ | ⟨v', hd, hid⟩
               · exact Or.inl hd
               · exact Or.inr (Or.inl hc)
               · exact Or.inr (Or.inr (Or.inl ⟨d, hd⟩))
-              · exact Or.inr (Or.inr (Or.inr ⟨v', hd⟩))
+              · exact Or.inr (Or.inr (Or.inr ⟨v', hd, hid⟩))
           · have hw'eq : w' = n := by omega
             subst hw'eq
             rw [hev] at hev'
@@ -309,9 +311,10 @@ theorem pending_find_reading {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run
             cases hkEv
         · intro k hk1 hk2 h' e' v'
           by_cases hkn : k < n
-          · rcases hnodTo k hk1 hkn h' e' v' with hh | hh
+          · rcases hnodTo k hk1 hkn h' e' v' with hh | hh | hh
             · exact Or.inl hh
-            · exact Or.inr hh
+            · exact Or.inr (Or.inl hh)
+            · exact Or.inr (Or.inr hh)
           · have hkeq : k = n := by omega
             subst hkeq
             refine Or.inl (fun hh => ?_)
@@ -335,11 +338,11 @@ theorem pending_find_reading {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run
         · rcases hmax w' h' e' hw1 hw'n hev' hwr' with hh | ⟨k, hk1, hk2, hk3⟩
           · exact Or.inl hh
           · refine Or.inr ⟨k, hk1, by omega, ?_⟩
-            rcases hk3 with hd | hc | ⟨d, hd⟩ | ⟨v', hd⟩
+            rcases hk3 with hd | hc | ⟨d, hd⟩ | ⟨v', hd, hid⟩
             · exact Or.inl hd
             · exact Or.inr (Or.inl hc)
             · exact Or.inr (Or.inr (Or.inl ⟨d, hd⟩))
-            · exact Or.inr (Or.inr (Or.inr ⟨v', hd⟩))
+            · exact Or.inr (Or.inr (Or.inr ⟨v', hd, hid⟩))
         · have hw'eq : w' = n := by omega
           subst hw'eq
           rw [hev] at hev'
@@ -372,9 +375,10 @@ theorem pending_find_reading {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run
 
       · intro k hk1 hk2 h' e' v'
         by_cases hkn : k < n
-        · rcases hnodTo k hk1 hkn h' e' v' with hh | hh
+        · rcases hnodTo k hk1 hkn h' e' v' with hh | hh | hh
           · exact Or.inl hh
-          · exact Or.inr hh
+          · exact Or.inr (Or.inl hh)
+          · exact Or.inr (Or.inr hh)
         · have hkeq : k = n := by omega
           subst hkeq
           refine Or.inl (fun hh => ?_)

@@ -1,42 +1,31 @@
 module
-
 public import Core.Trusted.Proofs.AB.Inv.Last
-
 /-
   Appending an event to the events read so far keeps what the earlier events say about the words they update
   or make durable, provided every erasure and persist among them names a cell whose allocation is among them
   (`CovInv`): the extent of that cell is then fixed. Whether an earlier update survives changes only by a new
   crash, and whether it is made durable only by a new persist of its word.
 -/
-
 @[expose] public section
-
 namespace Gabbro.Core.AB
-
 open Gabbro.Core.Ref
 open Gabbro.Core.Axiomatic
-
 /-- Every erasure and persist among the events names a cell whose allocation is among them. -/
 def CovInv (evs : List Ev) : Prop :=
   ∀ (u : Nat) (c : Ctx) (h : Handle), (evs[u]? = some (Ev.erase c h) ∨ evs[u]? = some (Ev.persist c h)) →
     (cellSizeIn evs h).isSome = true
-
 theorem get_snoc_lt {evs : List Ev} {e : Ev} {u : Nat} (h : u < evs.length) : (evs ++ [e])[u]? = evs[u]? :=
   List.getElem?_append_left h
-
 theorem get_snoc_eq (evs : List Ev) (e : Ev) : (evs ++ [e])[evs.length]? = some e := by
   rw [List.getElem?_append_right (Nat.le_refl _), Nat.sub_self]
   rfl
-
 theorem length_snoc (evs : List Ev) (e : Ev) : (evs ++ [e]).length = evs.length + 1 := by
   rw [List.length_append, List.length_singleton]
-
 theorem cellSizeIn_snoc {evs : List Ev} {e : Ev} {h : Handle} {n : Nat} (hs : cellSizeIn evs h = some n) :
     cellSizeIn (evs ++ [e]) h = some n := by
   unfold cellSizeIn at hs ⊢
   rw [List.findSome?_append, hs]
   rfl
-
 theorem coversIn_snoc {evs : List Ev} {e : Ev} {h : Handle} (hs : (cellSizeIn evs h).isSome = true) (l : Loc) :
     coversIn (evs ++ [e]) h l = coversIn evs h l := by
   cases hc : cellSizeIn evs h with
@@ -44,7 +33,6 @@ theorem coversIn_snoc {evs : List Ev} {e : Ev} {h : Handle} (hs : (cellSizeIn ev
   | some n =>
     unfold coversIn
     rw [cellSizeIn_snoc hc, hc]
-
 theorem lastCreationAt_snoc {evs : List Ev} {e : Ev} {b : Nat} : ∀ {u : Nat}, u ≤ evs.length →
     lastCreationAt (evs ++ [e]) b u = lastCreationAt evs b u := by
   intro u
@@ -55,7 +43,6 @@ theorem lastCreationAt_snoc {evs : List Ev} {e : Ev} {b : Nat} : ∀ {u : Nat}, 
     have hlt : u < evs.length := Nat.lt_of_succ_le hu
     simp only [lastCreationAt, get_snoc_lt hlt]
     rw [ih (Nat.le_of_lt hlt)]
-
 theorem zeroesIn_snoc {evs : List Ev} {e : Ev} (hcov : CovInv evs) {u : Nat} (hu : u < evs.length) (l : Loc) :
     zeroesIn (evs ++ [e]) l u = zeroesIn evs l u := by
   unfold zeroesIn resetZeroes
@@ -68,12 +55,10 @@ theorem zeroesIn_snoc {evs : List Ev} {e : Ev} (hcov : CovInv evs) {u : Nat} (hu
     | resetDev d =>
       simp only [lastCreationAt_snoc (Nat.le_of_lt hu)]
     | _ => rfl
-
 theorem setsIn_snoc {evs : List Ev} {e : Ev} (hcov : CovInv evs) {u : Nat} (hu : u < evs.length) (l : Loc) :
     setsIn (evs ++ [e]) l u = setsIn evs l u := by
   unfold setsIn faultsIn undWritesIn
   rw [zeroesIn_snoc hcov hu, get_snoc_lt hu]
-
 theorem updatesIn_snoc {evs : List Ev} {e : Ev} (hcov : CovInv evs) {u : Nat} (hu : u < evs.length) (l : Loc) :
     updatesIn (evs ++ [e]) l u = updatesIn evs l u := by
   unfold updatesIn
@@ -86,7 +71,6 @@ theorem updatesIn_snoc {evs : List Ev} {e : Ev} (hcov : CovInv evs) {u : Nat} (h
     | devWrite => rfl
     | undWrite l' v => rfl
     | _ => exact setsIn_snoc hcov hu l
-
 theorem persistsIn_snoc {evs : List Ev} {e : Ev} (hcov : CovInv evs) {u : Nat} (hu : u < evs.length) (l : Loc) :
     persistsIn (evs ++ [e]) l (evs ++ [e])[u]? = persistsIn evs l evs[u]? := by
   rw [get_snoc_lt hu]
@@ -96,11 +80,9 @@ theorem persistsIn_snoc {evs : List Ev} {e : Ev} (hcov : CovInv evs) {u : Nat} (
     cases x with
     | persist c h => exact coversIn_snoc (hcov u c h (Or.inr he)) l
     | _ => rfl
-
 theorem isCrash_snoc {evs : List Ev} {e : Ev} {u : Nat} (hu : u < evs.length) :
     isCrash (evs ++ [e])[u]? = isCrash evs[u]? := by
   rw [get_snoc_lt hu]
-
 theorem lastKeyAt_snoc {evs : List Ev} {e : Ev} {b u : Nat} (hu : u ≤ evs.length) :
     lastKeyAt (evs ++ [e]) b u = lastKeyAt evs b u := by
   have hf : lastWhere u (fun a => allocAt b (evs ++ [e])[a]?) = lastWhere u (fun a => allocAt b evs[a]?) :=
@@ -113,7 +95,6 @@ theorem lastKeyAt_snoc {evs : List Ev} {e : Ev} {b u : Nat} (hu : u ≤ evs.leng
   | some a =>
     show allocKey (evs ++ [e])[a]? = allocKey evs[a]?
     rw [get_snoc_lt (by have := (lastWhere_some h).1; omega)]
-
 theorem keepsIn_snoc {dur : Option (Nat × Nat)} {evs : List Ev} {e : Ev} {u : Nat} (hu : u < evs.length) :
     keepsIn dur (evs ++ [e]) u = keepsIn dur evs u := by
   rcases dur with _ | ⟨b, n⟩
@@ -123,235 +104,188 @@ theorem keepsIn_snoc {dur : Option (Nat × Nat)} {evs : List Ev} {e : Ev} {u : N
       (allocAt b evs[u]? && decide (allocExtent evs[u]? = some n) &&
         keyFlowsInto (lastKeyAt evs b u) (allocKey evs[u]?))
     rw [get_snoc_lt hu, lastKeyAt_snoc (Nat.le_of_lt hu)]
-
-theorem drainedAt_snoc {evs : List Ev} {e : Ev} {u : Nat} (hu : u < evs.length) (l : Loc) :
-    drainedAt (evs ++ [e]) l u = drainedAt evs l u := by
-  unfold drainedAt
-  rw [get_snoc_lt hu]
-  cases he : evs[u]? with
-  | none => rfl
-  | some x =>
-    cases x with
-    | drainDev l' =>
-      have hce : ∀ (h' : Handle) (e' : Event) (k : Nat), k < evs.length →
-          consumesEntryAt (evs ++ [e]) h' e' k = consumesEntryAt evs h' e' k := by
-        intro h' e' k hk
-        unfold consumesEntryAt
-        rw [get_snoc_lt hk]
-      have hany : ∀ (x : Nat) (h' : Handle) (e' : Event),
-          ((List.range u).any fun k => decide (x < k) && consumesEntryAt (evs ++ [e]) h' e' k) =
-            ((List.range u).any fun k => decide (x < k) && consumesEntryAt evs h' e' k) := by
-        intro x h' e'
-        apply Bool.eq_iff_iff.mpr
-        constructor
-        · intro htrue
-          obtain ⟨k, hk, hkt⟩ := List.any_eq_true.mp htrue
-          rw [List.mem_range] at hk
-          apply List.any_eq_true.mpr
-          refine ⟨k, List.mem_range.mpr hk, ?_⟩
-          have hk2 := hkt
-          rw [Bool.and_eq_true] at hk2
-          rw [hce h' e' k (hk.trans hu)] at hk2
-          rw [Bool.and_eq_true]
-          exact ⟨hk2.1, hk2.2⟩
-        · intro htrue
-          obtain ⟨k, hk, hkt⟩ := List.any_eq_true.mp htrue
-          rw [List.mem_range] at hk
-          apply List.any_eq_true.mpr
-          refine ⟨k, List.mem_range.mpr hk, ?_⟩
-          have hk2 := hkt
-          rw [Bool.and_eq_true] at hk2
-          rw [← hce h' e' k (hk.trans hu)] at hk2
-          rw [Bool.and_eq_true]
-          exact ⟨hk2.1, hk2.2⟩
-      dsimp only
-      congr 1
-      apply Bool.eq_iff_iff.mpr
-      simp only [List.any_eq_true, List.mem_range]
-      constructor
-      · rintro ⟨w, hw, h⟩
-        refine ⟨w, hw, ?_⟩
-        rw [get_snoc_lt (hw.trans hu)] at h
-        cases hev : evs[w]? with
-        | none => rw [hev] at h; exact h
-        | some x =>
-          rw [hev] at h
-          cases x with
-          | devWrite hh ee =>
-            dsimp only at h ⊢
-            simp only [Bool.and_eq_true] at h ⊢
-            obtain ⟨⟨hw1, h1⟩, h2⟩ := h
-            refine ⟨⟨hw1, ?_⟩, ?_⟩
-            · simp only [List.all_eq_true, List.mem_range] at h1 ⊢
-              intro x hx
-              have h2 := h1 x hx
-              rw [get_snoc_lt (hx.trans hu)] at h2
-              by_cases hnone : evs[x]? = none
-              · rw [hnone] at h2 ⊢
-              · obtain ⟨y, hy⟩ : ∃ y, evs[x]? = some y := by
-                  cases hxy : evs[x]? with
-                  | none => exact absurd hxy hnone
-                  | some y => exact ⟨y, rfl⟩
-                by_cases hdev : ∃ h2' e2', y = .devWrite h2' e2'
-                · obtain ⟨h2', e2', rfl⟩ := hdev
-                  rw [hy] at h2 ⊢
-                  dsimp only at h2 ⊢
-                  rw [hany x h2' e2'] at h2
-                  exact h2
-                · rw [hy] at h2 ⊢
-                  cases y with
-                  | devWrite h2' e2' =>
-                    dsimp only at h2 ⊢
-                    rw [hany x h2' e2'] at h2
-                    exact h2
-                  | _ => exact h2
-            · simp only [List.all_eq_true, List.mem_range] at h2 ⊢
-              intro k hk
-              have h3 := h2 k hk
-              unfold consumesEntryAt at h3 ⊢
-              rw [get_snoc_lt (hk.trans hu)] at h3
-              exact h3
-          | _ => exact h
-      · rintro ⟨w, hw, h⟩
-        refine ⟨w, hw, ?_⟩
-        rw [get_snoc_lt (hw.trans hu)]
-        cases hev : evs[w]? with
-        | none => rw [hev] at h; exact h
-        | some x =>
-          rw [hev] at h
-          cases x with
-          | devWrite hh ee =>
-            dsimp only at h ⊢
-            simp only [Bool.and_eq_true] at h ⊢
-            obtain ⟨⟨hw1, h1⟩, h2⟩ := h
-            refine ⟨⟨hw1, ?_⟩, ?_⟩
-            · simp only [List.all_eq_true, List.mem_range] at h1 ⊢
-              intro x hx
-              rw [get_snoc_lt (hx.trans hu)]
-              have h2 := h1 x hx
-              by_cases hnone : evs[x]? = none
-              · rw [hnone] at h2 ⊢
-              · obtain ⟨y, hy⟩ : ∃ y, evs[x]? = some y := by
-                  cases hxy : evs[x]? with
-                  | none => exact absurd hxy hnone
-                  | some y => exact ⟨y, rfl⟩
-                by_cases hdev : ∃ h2' e2', y = .devWrite h2' e2'
-                · obtain ⟨h2', e2', rfl⟩ := hdev
-                  rw [hy] at h2 ⊢
-                  dsimp only at h2 ⊢
-                  rw [hany x h2' e2']
-                  exact h2
-                · rw [hy] at h2 ⊢
-                  cases y with
-                  | devWrite h2' e2' =>
-                    dsimp only at h2 ⊢
-                    rw [hany x h2' e2']
-                    exact h2
-                  | _ => exact h2
-            · simp only [List.all_eq_true, List.mem_range] at h2 ⊢
-              intro k hk
-              unfold consumesEntryAt at h2 ⊢
-              rw [get_snoc_lt (hk.trans hu)]
-              exact h2 k hk
-          | _ => exact h
-    | drainDevTo hh ee vv =>
-      dsimp only
-      congr 1
-      apply Bool.eq_iff_iff.mpr
-      simp only [List.any_eq_true, List.mem_range]
-      constructor
-      · rintro ⟨w, hw, h⟩
-        refine ⟨w, hw, ?_⟩
-        rw [get_snoc_lt (hw.trans hu)] at h
-        cases hev : evs[w]? with
-        | none => rw [hev] at h; exact h
-        | some x =>
-          rw [hev] at h
-          cases x with
-          | devWrite hh2 ee2 =>
-            dsimp only at h ⊢
-            simp only [Bool.and_eq_true] at h ⊢
-            obtain ⟨⟨h1, h2⟩, h3⟩ := h
-            refine ⟨⟨h1, h2⟩, ?_⟩
-            simp only [List.all_eq_true, List.mem_range] at h3 ⊢
-            intro k hk
-            have h4 := h3 k hk
-            unfold consumesEntryAt at h4 ⊢
-            rw [get_snoc_lt (hk.trans hu)] at h4
-            exact h4
-          | _ => exact h
-      · rintro ⟨w, hw, h⟩
-        refine ⟨w, hw, ?_⟩
-        rw [get_snoc_lt (hw.trans hu)]
-        cases hev : evs[w]? with
-        | none => rw [hev] at h; exact h
-        | some x =>
-          rw [hev] at h
-          cases x with
-          | devWrite hh2 ee2 =>
-            dsimp only at h ⊢
-            simp only [Bool.and_eq_true] at h ⊢
-            obtain ⟨⟨h1, h2⟩, h3⟩ := h
-            refine ⟨⟨h1, h2⟩, ?_⟩
-            simp only [List.all_eq_true, List.mem_range] at h3 ⊢
-            intro k hk
-            unfold consumesEntryAt at h3 ⊢
-            rw [get_snoc_lt (hk.trans hu)]
-            exact h3 k hk
-          | _ => exact h
-    | _ => rfl
-
-theorem effIn_snoc {dur : Option (Nat × Nat)} {evs : List Ev} {e : Ev} (hcov : CovInv evs) {u : Nat}
-    (hu : u < evs.length) (l : Loc) : effIn dur (evs ++ [e]) l u = effIn dur evs l u := by
-  unfold effIn
-  rw [updatesIn_snoc hcov hu, drainedAt_snoc hu, keepsIn_snoc hu]
-
-theorem effIn_last (dur : Option (Nat × Nat)) (evs : List Ev) (e : Ev) (l : Loc) :
-    effIn dur (evs ++ [e]) l evs.length =
-      ((updatesIn (evs ++ [e]) l evs.length || drainedAt (evs ++ [e]) l evs.length) &&
-        !keepsIn dur (evs ++ [e]) evs.length) := by
-  unfold effIn
+theorem foldl_range_congr {α : Type} {f g : α → Nat → α} :
+    ∀ {xs : List Nat}, (∀ k ∈ xs, ∀ a, f a k = g a k) → ∀ (a : α), xs.foldl f a = xs.foldl g a := by
+  intro xs
+  induction xs with
+  | nil => intro _ a; rfl
+  | cons k ks ih =>
+    intro h a
+    simp only [List.foldl_cons]
+    rw [h k List.mem_cons_self a, ih (fun j hj a => h j (List.mem_cons_of_mem k hj) a)]
+theorem identState_congr {f g : Nat → Option Ev} {l : Nat} {h : Handle} {e : Event} {w u : Nat}
+    (hag : ∀ k, k < u → f k = g k) : identState f l h e w u = identState g l h e w u := by
+  unfold identState
+  exact foldl_range_congr (fun k hk a => by rw [List.mem_range] at hk; unfold identStep; rw [hag k hk]) (0, false)
+theorem identAlive_posting {event : Nat → Option Ev} {l : Nat} {h : Handle} {e : Event} {w : Nat}
+    (hev : event w = some (.devWrite h e)) : identAlive event l h e w (w + 1) = true := by
+  unfold identAlive identState
+  rw [List.range_succ, List.foldl_append]
+  have hss : e.same e = true := by cases e <;> simp only [Event.same, Bool.and_eq_true, decide_eq_true_eq, and_self]
+  simp only [List.foldl_cons, List.foldl_nil, identStep, hev, hss, eq_self_iff_true,
+    show decide True = true from rfl, Bool.and_true, Bool.true_and, Bool.or_true, if_true]
+theorem identState_succ {event : Nat → Option Ev} {l : Nat} {h : Handle} {e : Event} {w u : Nat} :
+    identState event l h e w (u + 1) = identStep event l h e w (identState event l h e w u) u := by
+  unfold identState
+  rw [List.range_succ, List.foldl_append]
   rfl
-
-/-- An earlier update survives after a new event that is no crash exactly as before. -/
-theorem survivesIn_snoc {evs : List Ev} {e : Ev} (hcov : CovInv evs) (hc : isCrash (some e) = false)
-    {u : Nat} (hu : u < evs.length) (l : Loc) : survivesIn (evs ++ [e]) l u = survivesIn evs l u := by
-  apply Bool.eq_iff_iff.mpr
-  rw [survivesIn_iff, survivesIn_iff, setsIn_snoc hcov hu, length_snoc]
-  apply or_congr Iff.rfl
-  constructor
-  · intro h k hk huk hck
-    rw [← isCrash_snoc (e := e) hk] at hck
-    obtain ⟨p, hpk, hup, hps⟩ := h k (by omega) huk hck
-    exact ⟨p, hpk, hup, by rw [← persistsIn_snoc (e := e) hcov (by omega)]; exact hps⟩
-  · intro h k hk huk hck
-    rcases Nat.lt_succ_iff_lt_or_eq.mp hk with hk | hk
-    · rw [isCrash_snoc hk] at hck
-      obtain ⟨p, hpk, hup, hps⟩ := h k hk huk hck
-      exact ⟨p, hpk, hup, by rw [persistsIn_snoc hcov (by omega)]; exact hps⟩
-    · subst hk
-      rw [get_snoc_eq, hc] at hck
-      cases hck
-
-/-- An earlier update is made durable after a new event that persists no word it updates exactly as before. -/
-theorem persistedIn_snoc {evs : List Ev} {e : Ev} (hcov : CovInv evs) {l : Loc}
-    (hp' : persistsIn (evs ++ [e]) l (some e) = false)
-    {u : Nat} (hu : u < evs.length) : persistedIn (evs ++ [e]) l u = persistedIn evs l u := by
-  apply Bool.eq_iff_iff.mpr
-  rw [persistedIn_iff, persistedIn_iff, setsIn_snoc hcov hu, length_snoc]
-  apply or_congr Iff.rfl
-  constructor
-  · rintro ⟨p, hp1, hup, hps, hno⟩
-    rcases Nat.lt_succ_iff_lt_or_eq.mp hp1 with hp1 | hp1
-    · refine ⟨p, hp1, hup, by rw [← persistsIn_snoc (e := e) hcov hp1]; exact hps, fun k h1 h2 => ?_⟩
-      rw [← isCrash_snoc (e := e) (by omega)]
-      exact hno k h1 h2
-    · subst hp1
-      rw [get_snoc_eq, hp'] at hps
-      cases hps
-  · rintro ⟨p, hp1, hup, hps, hno⟩
-    refine ⟨p, by omega, hup, by rw [persistsIn_snoc hcov hp1]; exact hps, fun k h1 h2 => ?_⟩
-    rw [isCrash_snoc (by omega)]
-    exact hno k h1 h2
+theorem foldl_identStep_alive {event : Nat → Option Ev} {l : Nat} {h : Handle} {e : Event} {w : Nat} :
+    ∀ (l0 : List Nat) (st : Nat × Bool), (∀ k ∈ l0, w < k) →
+      (l0.foldl (identStep event l h e w) st).2 = true → st.2 = true := by
+  intro l0
+  induction l0 with
+  | nil => intro st _ hres; exact hres
+  | cons k ks ih =>
+    intro st hk hres
+    simp only [List.foldl_cons] at hres
+    have hk' : w < k := hk k List.mem_cons_self
+    have hstep : (identStep event l h e w st k).2 = true :=
+      ih _ (fun j hj => hk j (List.mem_cons_of_mem k hj)) hres
+    unfold identStep at hstep
+    cases hev : event k with
+    | none =>
+      simp only [hev] at hstep
+      exact hstep
+    | some x =>
+      cases x with
+      | devWrite h' e' =>
+        by_cases hnm : (decide (h' = h) && e'.same e) = true
+        · simp only [hev, hnm, eq_self_iff_true, ite_true] at hstep
+          have hstep2 : (st.2 || decide (k = w)) = true := hstep
+          exact (Bool.or_eq_true_iff.mp hstep2).resolve_right (by intro hh; rw [decide_eq_false hk'.ne.symm] at hh; cases hh)
+        · have hnf : (decide (h' = h) && e'.same e) = false := by
+            rw [← Bool.not_eq_true]; exact hnm
+          simp only [hev, hnf, ite_false] at hstep
+          exact hstep
+      | drainDevTo h' e' v =>
+        by_cases hnm : (decide (h' = h) && e'.same e) = true
+        · by_cases hc : 0 < st.1
+          · simp only [hev, hnm, eq_self_iff_true, ite_true, if_pos hc] at hstep
+            exact hstep
+          · simp only [hev, hnm, eq_self_iff_true, ite_true, if_neg hc, reduceCtorEq] at hstep
+        · have hnf : (decide (h' = h) && e'.same e) = false := by
+            rw [← Bool.not_eq_true]; exact hnm
+          simp only [hev, hnf, ite_false] at hstep
+          exact hstep
+      | drainDev l' =>
+        by_cases hl' : l' = l
+        · simp only [hev, hl', if_true] at hstep
+          cases hstep
+        · simp only [hev, hl', if_false] at hstep
+          exact hstep
+      | crash => rw [hev] at hstep; cases hstep
+      | resetDev d => rw [hev] at hstep; cases hstep
+      | _ => simp only [hev] at hstep; exact hstep
+theorem identAlive_antitone {event : Nat → Option Ev} {l : Nat} {h : Handle} {e : Event} {w u1 u2 : Nat}
+    (h1 : w < u1) (h2 : u1 ≤ u2) :
+    identAlive event l h e w u2 = true → identAlive event l h e w u1 = true := by
+  intro htrue
+  unfold identAlive identState at htrue ⊢
+  rw [show u2 = u1 + (u2 - u1) by omega, List.range_add, List.foldl_append] at htrue
+  exact foldl_identStep_alive _ _ (fun k hk => by
+    rw [List.mem_map] at hk
+    obtain ⟨j, hj, rfl⟩ := hk
+    rw [List.mem_range] at hj
+    omega) htrue
+theorem identAlive_false_exists {event : Nat → Option Ev} {l : Nat} {h : Handle} {e : Event} {w : Nat}
+    (hev : event w = some (.devWrite h e)) :
+    ∀ {u : Nat}, w < u → identAlive event l h e w u = false →
+      ∃ k, w < k ∧ k < u ∧ !identAlive event l h e w (k + 1) = true := by
+  intro u
+  induction u with
+  | zero => intro hw; omega
+  | succ u ih =>
+    intro hw hfalse
+    by_cases hprev : identAlive event l h e w u = false
+    · by_cases huw : u = w
+      · subst huw
+        have hp := identAlive_posting (l := l) hev
+        rw [hfalse] at hp
+        cases hp
+      · obtain ⟨k, hk1, hk2, hk3⟩ := ih (by omega) hprev
+        exact ⟨k, hk1, by omega, hk3⟩
+    · by_cases huw : u = w
+      · subst huw
+        have hp := identAlive_posting (l := l) hev
+        rw [hfalse] at hp
+        cases hp
+      · exact ⟨u, by omega, by omega, by rw [hfalse]; rfl⟩
+theorem identAlive_snoc_devWrite {evs : List Ev} {h : Handle} {ee : Event} {l : Loc} {h' : Handle}
+    {e' : Event} {w : Nat} (hw : w < evs.length) :
+    identAlive (fun j => (evs ++ [.devWrite h ee])[j]?) l h' e' w (evs.length + 1) =
+      identAlive (fun j => evs[j]?) l h' e' w evs.length := by
+  unfold identAlive
+  rw [identState_succ]
+  have hst : identState (fun j => (evs ++ [.devWrite h ee])[j]?) l h' e' w evs.length =
+      identState (fun j => evs[j]?) l h' e' w evs.length :=
+    identState_congr (fun j hj => get_snoc_lt hj)
+  rw [hst]
+  unfold identStep
+  dsimp only []
+  rw [get_snoc_eq]
+  by_cases hnm : (decide (h = h') && ee.same e') = true
+  · simp only [hnm, ite_true, decide_eq_false (show ¬evs.length = w by omega), Bool.or_false,
+      if_neg (show ¬evs.length < w by omega)]
+  · have hnf : (decide (h = h') && ee.same e') = false := by
+      rw [← Bool.not_eq_true]; exact hnm
+    simp only [hnf, Bool.false_eq_true, ite_false]
+theorem identAlive_snoc_drainDev {evs : List Ev} {l' l : Loc} {h' : Handle} {e' : Event} {w : Nat}
+    (hw : w < evs.length) :
+    identAlive (fun j => (evs ++ [.drainDev l'])[j]?) l h' e' w (evs.length + 1) =
+      if l' = l then false else identAlive (fun j => evs[j]?) l h' e' w evs.length := by
+  unfold identAlive
+  rw [identState_succ]
+  have hst : identState (fun j => (evs ++ [.drainDev l'])[j]?) l h' e' w evs.length =
+      identState (fun j => evs[j]?) l h' e' w evs.length :=
+    identState_congr (fun j hj => get_snoc_lt hj)
+  rw [hst]
+  unfold identStep
+  dsimp only []
+  rw [get_snoc_eq]
+  by_cases hl' : l' = l
+  · simp only [hl', if_true]
+  · simp only [hl', if_false]
+theorem identAlive_snoc_drainDevTo {evs : List Ev} {hh : Handle} {ee : Event} {v : Nat} {l : Loc}
+    {h' : Handle} {e' : Event} {w : Nat} (hw : w < evs.length) :
+    identAlive (fun j => (evs ++ [.drainDevTo hh ee v])[j]?) l h' e' w (evs.length + 1) =
+      if (decide (hh = h') && ee.same e') = true then
+        (if 0 < (identState (fun j => evs[j]?) l h' e' w evs.length).1 then
+          identAlive (fun j => evs[j]?) l h' e' w evs.length else false)
+      else identAlive (fun j => evs[j]?) l h' e' w evs.length := by
+  unfold identAlive
+  rw [identState_succ]
+  have hst : identState (fun j => (evs ++ [.drainDevTo hh ee v])[j]?) l h' e' w evs.length =
+      identState (fun j => evs[j]?) l h' e' w evs.length :=
+    identState_congr (fun j hj => get_snoc_lt hj)
+  rw [hst]
+  unfold identStep
+  dsimp only []
+  rw [get_snoc_eq]
+  by_cases hnm : (decide (hh = h') && ee.same e') = true
+  · by_cases hc : 0 < (identState (fun j => evs[j]?) l h' e' w evs.length).1
+    · simp only [hnm, eq_self_iff_true, ite_true, if_pos hc]
+    · simp only [hnm, eq_self_iff_true, ite_true, if_neg hc]
+  · have hnf : (decide (hh = h') && ee.same e') = false := by
+      rw [← Bool.not_eq_true]; exact hnm
+    simp only [hnf, Bool.false_eq_true, ite_false]
+theorem identAlive_snoc_crashlike {evs : List Ev} {e : Ev} {l : Loc} {h' : Handle} {e' : Event} {w : Nat}
+    (hc : e = .crash ∨ ∃ d, e = .resetDev d) :
+    identAlive (fun j => (evs ++ [e])[j]?) l h' e' w (evs.length + 1) = false := by
+  unfold identAlive
+  rw [identState_succ]
+  unfold identStep
+  dsimp only []
+  rw [get_snoc_eq]
+  rcases hc with rfl | ⟨d, rfl⟩ <;> rfl
+theorem identAlive_of_all {event : Nat → Option Ev} {l : Nat} {h : Handle} {e : Event} {w u : Nat}
+    (hev : event w = some (.devWrite h e)) (hw : w < u)
+    (hall : ∀ k, w < k → k < u → identAlive event l h e w (k + 1) = true) :
+    identAlive event l h e w u = true := by
+  cases hb : identAlive event l h e w u with
+  | true => rfl
+  | false =>
+    obtain ⟨k, hk1, hk2, hk3⟩ := identAlive_false_exists hev hw hb
+    rw [hall k hk1 hk2] at hk3
+    cases hk3
 
 end Gabbro.Core.AB

@@ -1,10 +1,7 @@
 module
-
 public import Core.Trusted.Proofs.Axiomatic.Occurs.OccursEvery
 public import Core.Trusted.Proofs.Axiomatic.Occurs.Single.OccursEvery2ABase
 import Mathlib.Tactic.IntervalCases
-
-
 /- The device, drain and flush witness runs occur consistently, and every event occurs,
    split out of `OccursEvery` for size. -/
 
@@ -234,15 +231,16 @@ theorem xDrainBoth_consistent : Consistent xDrainBoth (some 0) (fun _ => none) (
             ⟨rfl, heq⟩ <;>
             cases heq
           all_goals omega
-        · intro k hk1 hk2 h' e' v'
-          exact (by omega : False).elim
+        · rfl
     · intro i h e v hi
       rcases xDrainBoth_cases i _ hi with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩
       · cases heq
       · cases heq
       · cases heq
-        refine ⟨1, rfl, rfl, rfl, by omega, ?_⟩; intro k hk1 hk2
-        exact (by omega : False).elim
+        refine ⟨1, rfl, rfl, rfl, by omega, ?_, ?_⟩
+        · intro k hk1 hk2
+          exact (by omega : False).elim
+        · rfl
       · cases heq
       · cases heq
     · intro i h e v w hi hpend

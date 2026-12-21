@@ -2,6 +2,7 @@ module
 
 public import Core.Trusted.Proofs.AB.Inv.VisStep
 public import Core.Trusted.Proofs.AB.Inv.SegmentNextA
+public import Core.Trusted.Proofs.AB.Inv.Queue.SegmentNext0
 
 /-
   A queued device write stands in the reading after its device write with no drain of its word or
@@ -19,12 +20,16 @@ open Gabbro.Core.Axiomatic
 /-- A queued device write of `s` stands in the reading of one further step `r` after its device
     write with no drain of its word or crash or reset since, whenever it is still queued after `r`. -/
 theorem segment_next {s : State} {evs : List Ev} {r : Step}
+    (hv : VisInv (Step.apply s r) (evs ++ [readStep s evs r]))
     (hseg : ∀ entry, entry ∈ s.devPending →
       ∃ w, evs[w]? = some (.devWrite (toHandle entry.2.1) entry.2.2) ∧
         entry.2.2.kind.writes = true ∧
         ∀ k, w < k → k < evs.length → evs[k]? ≠ some (.drainDev entry.2.2.loc) ∧
           evs[k]? ≠ some .crash ∧ (∀ d, evs[k]? ≠ some (.resetDev d)) ∧
-          ∀ h' e' v, evs[k]? ≠ some (.drainDevTo h' e' v) ∨ ¬(h' = toHandle entry.2.1 ∧ e' = entry.2.2))
+          ∀ h' e' v, evs[k]? ≠ some (.drainDevTo h' e' v) ∨
+            ¬(h' = toHandle entry.2.1 ∧ e' = entry.2.2) ∨
+            identAlive (fun j => evs[j]?) entry.2.2.loc (toHandle entry.2.1) entry.2.2 w
+              (k + 1) = true)
     (hdevw : ∀ c via ev, r = .devWrite c via ev → ev.kind = .write)
     (entry : Ctx × Cap × Event) (hmem : entry ∈ (r.apply s).devPending) :
     ∃ w, (evs ++ [readStep s evs r])[w]? = some (.devWrite (toHandle entry.2.1) entry.2.2) ∧
@@ -34,26 +39,10 @@ theorem segment_next {s : State} {evs : List Ev} {r : Step}
         (evs ++ [readStep s evs r])[k]? ≠ some .crash ∧
         (∀ d, (evs ++ [readStep s evs r])[k]? ≠ some (.resetDev d)) ∧
         ∀ h' e' v, (evs ++ [readStep s evs r])[k]? ≠ some (.drainDevTo h' e' v) ∨
-          ¬(h' = toHandle entry.2.1 ∧ e' = entry.2.2) := by
-  have key : ∀ r' : Step,
-      (∀ e' : Ev, readStep s evs r' = e' → e' ≠ .drainDev entry.2.2.loc ∧ e' ≠ .crash ∧
-        (∀ d, e' ≠ .resetDev d) ∧
-        ∀ h' e'' v, e' ≠ .drainDevTo h' e'' v ∨ ¬(h' = toHandle entry.2.1 ∧ e'' = entry.2.2)) →
-      entry ∈ s.devPending →
-      ∃ w, (evs ++ [readStep s evs r'])[w]? = some (.devWrite (toHandle entry.2.1) entry.2.2) ∧
-        entry.2.2.kind.writes = true ∧
-        ∀ k, w < k → k < (evs ++ [readStep s evs r']).length →
-          (evs ++ [readStep s evs r'])[k]? ≠ some (.drainDev entry.2.2.loc) ∧
-          (evs ++ [readStep s evs r'])[k]? ≠ some .crash ∧
-          (∀ d, (evs ++ [readStep s evs r'])[k]? ≠ some (.resetDev d)) ∧
-          ∀ h' e'' v, (evs ++ [readStep s evs r'])[k]? ≠ some (.drainDevTo h' e'' v) ∨
-            ¬(h' = toHandle entry.2.1 ∧ e'' = entry.2.2) := by
-    intro r' hr hmems
-    obtain ⟨w, hw, hwr, hseg'⟩ := hseg entry hmems
-    exact (segment_extend hw hseg' ⟨fun hh => (hr _ hh).1 rfl, fun hh => (hr _ hh).2.1 rfl,
-      fun d hh => (hr _ hh).2.2.1 d rfl,
-      fun h' e'' v' => (hr _ rfl).2.2.2 h' e'' v'⟩).elim
-      (fun w' hw' => ⟨w', hw'.1, hwr, hw'.2⟩)
+          ¬(h' = toHandle entry.2.1 ∧ e' = entry.2.2) ∨
+          identAlive (fun j => (evs ++ [readStep s evs r])[j]?) entry.2.2.loc
+            (toHandle entry.2.1) entry.2.2 w (k + 1) = true := by
+  have key := segment_next_key (entry := entry) hseg
   cases r with
   | devWrite c via ev =>
     simp only [Step.apply, List.mem_cons] at hmem
@@ -78,7 +67,9 @@ theorem segment_next {s : State} {evs : List Ev} {r : Step}
       have hc3 : ∀ d, readStep s evs (.devWrite c via ev) ≠ .resetDev d := by
         intro d hh; simp only [readStep] at hh; cases hh
       have hc4 : ∀ h' e' v, readStep s evs (.devWrite c via ev) ≠ .drainDevTo h' e' v ∨
-          ¬(h' = toHandle entry.2.1 ∧ e' = entry.2.2) := by
+          ¬(h' = toHandle entry.2.1 ∧ e' = entry.2.2) ∨
+          identAlive (fun j => (evs ++ [readStep s evs (.devWrite c via ev)])[j]?)
+            entry.2.2.loc (toHandle entry.2.1) entry.2.2 w (evs.length + 1) = true := by
         intro h' e' v'
         refine Or.inl (fun hh => ?_)
         simp only [readStep] at hh
@@ -96,7 +87,9 @@ theorem segment_next {s : State} {evs : List Ev} {r : Step}
     have hc3 : ∀ d, readStep s evs (.drainDev l0) ≠ .resetDev d := by
       intro d hh; simp only [readStep] at hh; cases hh
     have hc4 : ∀ h' e' v, readStep s evs (.drainDev l0) ≠ .drainDevTo h' e' v ∨
-        ¬(h' = toHandle entry.2.1 ∧ e' = entry.2.2) := by
+        ¬(h' = toHandle entry.2.1 ∧ e' = entry.2.2) ∨
+        identAlive (fun j => (evs ++ [readStep s evs (.drainDev l0)])[j]?)
+          entry.2.2.loc (toHandle entry.2.1) entry.2.2 w (evs.length + 1) = true := by
       intro h' e' v'
       refine Or.inl (fun hh => ?_)
       simp only [readStep] at hh
@@ -104,37 +97,7 @@ theorem segment_next {s : State} {evs : List Ev} {r : Step}
     obtain ⟨w', hw', hseg''⟩ := segment_extend hw hseg' ⟨hc1, hc2, hc3, hc4⟩
     exact ⟨w', hw', hwr, hseg''⟩
   | drainDevTo c via ev v =>
-    have htoinj : ∀ {a b : Cap}, toHandle a = toHandle b → a = b := by
-      intro a b hh
-      cases a
-      cases b
-      cases hh
-      rfl
-    simp only [Step.apply, List.mem_filter] at hmem
-    obtain ⟨w, hw, hwr, hseg'⟩ := hseg entry hmem.1
-    have hc1 : readStep s evs (.drainDevTo c via ev v) ≠ .drainDev entry.2.2.loc := by
-      intro hh; simp only [readStep] at hh; cases hh
-    have hc2 : readStep s evs (.drainDevTo c via ev v) ≠ .crash := by
-      intro hh; simp only [readStep] at hh; cases hh
-    have hc3 : ∀ d, readStep s evs (.drainDevTo c via ev v) ≠ .resetDev d := by
-      intro d hh; simp only [readStep] at hh; cases hh
-    have hc4 : ∀ h' e' v', readStep s evs (.drainDevTo c via ev v) ≠ .drainDevTo h' e' v' ∨
-        ¬(h' = toHandle entry.2.1 ∧ e' = entry.2.2) := by
-      intro h' e' v'
-      by_cases hh : h' = toHandle entry.2.1 ∧ e' = entry.2.2
-      · refine Or.inl (fun heq => ?_)
-        simp only [readStep] at heq
-        injection heq with h1 h2 h3
-        have hvia : entry.2.1 = via := htoinj (hh.1.symm.trans h1.symm)
-        have heev : entry.2.2 = ev := hh.2.symm.trans h2.symm
-        have hsame : ev.same ev = true := by
-          cases ev <;> simp only [Event.same, Bool.and_eq_true, decide_eq_true_eq, and_self]
-        have hb := hmem.2
-        rw [decide_eq_true hvia, heev, hsame] at hb
-        cases hb
-      · exact Or.inr hh
-    obtain ⟨w', hw', hseg''⟩ := segment_extend hw hseg' ⟨hc1, hc2, hc3, hc4⟩
-    exact ⟨w', hw', hwr, hseg''⟩
+    exact segment_next_drainDevTo hv hseg hmem
   | crash =>
     simp only [Step.apply] at hmem
     cases hmem

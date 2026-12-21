@@ -3,6 +3,7 @@ module
 public import Core.Trusted.Proofs.AB.Sim.Silent
 public import Core.Trusted.Proofs.AB.Runtime.Seen
 public import Core.Trusted.Proofs.AB.Sim.ValuesAuth
+public import Core.Trusted.Proofs.AB.Sim.ValuesAuth2
 
 /- The authority-index facts at a point of an A run (`authIdx_take` on), split out of `AB.Sim.Values`
    so that file stays below the size guard; the facts before them stand in `ValuesAuth`. -/

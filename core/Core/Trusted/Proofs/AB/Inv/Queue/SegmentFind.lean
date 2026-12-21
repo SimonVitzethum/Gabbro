@@ -21,14 +21,14 @@ theorem segment_find_aux {evs : List Ev} {l : Loc} {via : Cap} {e : Event} :
     ∀ n, n ≤ evs.length →
       ((List.range n).reverse.filterMap (fun w => match evs[w]? with
         | some (Ev.devWrite h e') => if e'.kind.writes &&
-            ((List.range evs.length).all fun k => !(decide (w < k) && consumesEntryAt evs h e' k)) then
+            ((List.range evs.length).all fun k => !(decide (w < k) && consumesEntryAt evs h e' w k)) then
             some (capOfHandle h, e') else none
         | _ => none)).find? (fun q => q.2.loc = l) = some (via, e) →
       ∃ w, w < n ∧ evs[w]? = some (.devWrite (toHandle via) e) ∧ e.kind.writes = true ∧
-        (∀ k, w < k → k < evs.length → consumesEntryAt evs (toHandle via) e k = false) ∧
+        (∀ k, w < k → k < evs.length → consumesEntryAt evs (toHandle via) e w k = false) ∧
         (∀ w' h' e', w < w' → w' < n → evs[w']? = some (.devWrite h' e') →
           e'.kind.writes = true → e'.loc = l →
-          ∃ k, w' < k ∧ k < evs.length ∧ consumesEntryAt evs h' e' k = true) := by
+          ∃ k, w' < k ∧ k < evs.length ∧ consumesEntryAt evs h' e' w' k = true) := by
   intro n
   induction n with
   | zero =>
@@ -56,7 +56,7 @@ theorem segment_find_aux {evs : List Ev} {l : Loc} {via : Cap} {e : Event} :
       cases x with
       | devWrite h e' =>
         by_cases hc : (e'.kind.writes &&
-            ((List.range evs.length).all fun k => !(decide (n < k) && consumesEntryAt evs h e' k))) = true
+            ((List.range evs.length).all fun k => !(decide (n < k) && consumesEntryAt evs h e' n k))) = true
         · rw [hev] at hf
           simp only [hc, eq_self_iff_true, ite_true] at hf
           by_cases hl2 : e'.loc = l
@@ -100,27 +100,27 @@ theorem segment_find_aux {evs : List Ev} {l : Loc} {via : Cap} {e : Event} :
             have hpair : (Ev.devWrite h e' : Ev) = .devWrite h' e'1 := Option.some.inj hev'
             injection hpair with hh1 hh2
             have hall : ((List.range evs.length).all fun k =>
-                !(decide (n < k) && consumesEntryAt evs h e' k)) = false := by
+                !(decide (n < k) && consumesEntryAt evs h e' n k)) = false := by
               cases hall2 : ((List.range evs.length).all fun k =>
-                  !(decide (n < k) && consumesEntryAt evs h e' k)) with
+                  !(decide (n < k) && consumesEntryAt evs h e' n k)) with
               | false => rfl
               | true =>
                 rw [← hh2] at hw3
                 have htrue : (e'.kind.writes &&
                     ((List.range evs.length).all fun k =>
-                      !(decide (n < k) && consumesEntryAt evs h e' k))) = true := by
+                      !(decide (n < k) && consumesEntryAt evs h e' n k))) = true := by
                   simp only [hw3, hall2, Bool.true_and]
                 exact absurd htrue hc
             have hex : ∃ k ∈ List.range evs.length,
-                (!(decide (n < k) && consumesEntryAt evs h e' k)) = false := by
+                (!(decide (n < k) && consumesEntryAt evs h e' n k)) = false := by
               by_contra hcon
               have hall3 : ((List.range evs.length).all fun k =>
-                  !(decide (n < k) && consumesEntryAt evs h e' k)) = true := by
+                  !(decide (n < k) && consumesEntryAt evs h e' n k)) = true := by
                 apply List.all_eq_true.mpr
                 intro k hk
                 by_contra hkc
                 exact hcon ⟨k, hk, by
-                  cases hkc2 : (!(decide (n < k) && consumesEntryAt evs h e' k)) with
+                  cases hkc2 : (!(decide (n < k) && consumesEntryAt evs h e' n k)) with
                   | false => rfl
                   | true => exact absurd hkc2 hkc⟩
               rw [hall3] at hall
@@ -130,15 +130,15 @@ theorem segment_find_aux {evs : List Ev} {l : Loc} {via : Cap} {e : Event} :
             have hk2 : n < k := by
               by_contra hcon2
               simp only [decide_eq_false hcon2, Bool.false_and, Bool.not_false, reduceCtorEq] at hkt
-            have hk3 : consumesEntryAt evs h e' k = true := by
-              have htrue : (decide (n < k) && consumesEntryAt evs h e' k) = true := by
-                cases hc2 : consumesEntryAt evs h e' k with
+            have hk3 : consumesEntryAt evs h e' n k = true := by
+              have htrue : (decide (n < k) && consumesEntryAt evs h e' n k) = true := by
+                cases hc2 : consumesEntryAt evs h e' n k with
                 | false => simp only [hc2, Bool.and_false, Bool.not_false, reduceCtorEq] at hkt
                 | true => simp only [decide_eq_true hk2, hc2, Bool.true_and]
               have htrue2 := htrue
               rw [Bool.and_eq_true] at htrue2
               exact htrue2.2
-            exact ⟨k, by omega, hk, by rw [← hh1, ← hh2]; exact hk3⟩
+            exact ⟨k, by omega, hk, by rw [← hh1, ← hh2, hwn]; exact hk3⟩
           · exact hcl w' h' e'1 hw1 (by omega) hev' hw3 hl'
       | _ =>
         rw [hev] at hf
@@ -156,10 +156,10 @@ theorem segment_find_aux {evs : List Ev} {l : Loc} {via : Cap} {e : Event} :
 theorem segment_find_of_queueOf {evs : List Ev} {l : Loc} {via : Cap} {e : Event}
     (hf : (queueOf evs).find? (fun q => q.2.loc = l) = some (via, e)) :
     ∃ w, evs[w]? = some (.devWrite (toHandle via) e) ∧ e.kind.writes = true ∧
-      (∀ k, w < k → k < evs.length → consumesEntryAt evs (toHandle via) e k = false) ∧
+      (∀ k, w < k → k < evs.length → consumesEntryAt evs (toHandle via) e w k = false) ∧
       (∀ w' h' e', w < w' → w' < evs.length → evs[w']? = some (.devWrite h' e') →
         e'.kind.writes = true → e'.loc = l →
-        ∃ k, w' < k ∧ k < evs.length ∧ consumesEntryAt evs h' e' k = true) := by
+        ∃ k, w' < k ∧ k < evs.length ∧ consumesEntryAt evs h' e' w' k = true) := by
   obtain ⟨w, -, hw, hwr, hnc, hcl⟩ := segment_find_aux evs.length (Nat.le_refl _) hf
   exact ⟨w, hw, hwr, hnc, hcl⟩
 
@@ -168,10 +168,10 @@ theorem segment_find_of_queueOf {evs : List Ev} {l : Loc} {via : Cap} {e : Event
     entry comes from a later device write at `l`, which the max clause says was consumed. -/
 theorem segment_find_of_queueOf_rev {evs : List Ev} {l : Loc} {via : Cap} {e : Event} {w : Nat}
     (hw : evs[w]? = some (.devWrite (toHandle via) e)) (hwr : e.kind.writes = true) (hloc : e.loc = l)
-    (hnc : ∀ k, w < k → k < evs.length → consumesEntryAt evs (toHandle via) e k = false)
+    (hnc : ∀ k, w < k → k < evs.length → consumesEntryAt evs (toHandle via) e w k = false)
     (hmax : ∀ w' h' e', w < w' → w' < evs.length → evs[w']? = some (.devWrite h' e') →
       e'.kind.writes = true → e'.loc = l →
-      ∃ k, w' < k ∧ k < evs.length ∧ consumesEntryAt evs h' e' k = true) :
+      ∃ k, w' < k ∧ k < evs.length ∧ consumesEntryAt evs h' e' w' k = true) :
     (queueOf evs).find? (fun q => q.2.loc = l) = some (via, e) := by
   have hwlen : w < evs.length := (List.getElem?_eq_some_iff.mp hw).1
   have hsplit : ∀ n w, w < n → (List.range n).reverse =
@@ -216,7 +216,7 @@ theorem segment_find_of_queueOf_rev {evs : List Ev} {l : Loc} {via : Cap} {e : E
   have hmem : ∀ q ∈ ((List.range evs.length).filter (fun k => w < k)).reverse.filterMap
       (fun w' => match evs[w']? with
         | some (Ev.devWrite h e) => if e.kind.writes &&
-            ((List.range evs.length).all fun k => !(decide (w' < k) && consumesEntryAt evs h e k)) then
+            ((List.range evs.length).all fun k => !(decide (w' < k) && consumesEntryAt evs h e w' k)) then
             some (capOfHandle h, e) else none
         | _ => none), q.2.loc ≠ l := by
     intro q hq
@@ -229,7 +229,7 @@ theorem segment_find_of_queueOf_rev {evs : List Ev} {l : Loc} {via : Cap} {e : E
       | devWrite h' e' =>
         rw [hev'] at hqw; try dsimp only at hqw
         by_cases hcond : (e'.kind.writes &&
-            ((List.range evs.length).all fun k => !(decide (w' < k) && consumesEntryAt evs h' e' k))) = true
+            ((List.range evs.length).all fun k => !(decide (w' < k) && consumesEntryAt evs h' e' w' k))) = true
         · rw [if_pos hcond] at hqw
           injection hqw with hqeq
           subst hqeq
@@ -246,18 +246,18 @@ theorem segment_find_of_queueOf_rev {evs : List Ev} {l : Loc} {via : Cap} {e : E
       | _ => rw [hev'] at hqw; try dsimp only at hqw; cases hqw
   have hfw : (fun w' => match evs[w']? with
       | some (Ev.devWrite h e) => if e.kind.writes &&
-          ((List.range evs.length).all fun k => !(decide (w' < k) && consumesEntryAt evs h e k)) then
+          ((List.range evs.length).all fun k => !(decide (w' < k) && consumesEntryAt evs h e w' k)) then
           some (capOfHandle h, e) else none
       | _ => none) w = some (via, e) := by
     show (match evs[w]? with
       | some (Ev.devWrite h e) => if e.kind.writes &&
-          ((List.range evs.length).all fun k => !(decide (w < k) && consumesEntryAt evs h e k)) then
+          ((List.range evs.length).all fun k => !(decide (w < k) && consumesEntryAt evs h e w k)) then
           some (capOfHandle h, e) else none
       | _ => none) = some (via, e)
     rw [hw]
     try dsimp only
     have hall : ((List.range evs.length).all fun k => !(decide (w < k) &&
-        consumesEntryAt evs (toHandle via) e k)) = true := by
+        consumesEntryAt evs (toHandle via) e w k)) = true := by
       apply List.all_eq_true.mpr
       intro k hk
       rw [List.mem_range] at hk
@@ -269,18 +269,18 @@ theorem segment_find_of_queueOf_rev {evs : List Ev} {l : Loc} {via : Cap} {e : E
     simp only [capOfHandle_toHandle]
   have hfw2 : (match evs[w]? with
       | some (Ev.devWrite h e) => if e.kind.writes &&
-          ((List.range evs.length).all fun k => !(decide (w < k) && consumesEntryAt evs h e k)) then
+          ((List.range evs.length).all fun k => !(decide (w < k) && consumesEntryAt evs h e w k)) then
           some (capOfHandle h, e) else none
       | _ => none) = some (via, e) := hfw
   have hcons : List.filterMap (fun w' => match evs[w']? with
       | some (Ev.devWrite h e) => if e.kind.writes &&
-          ((List.range evs.length).all fun k => !(decide (w' < k) && consumesEntryAt evs h e k)) then
+          ((List.range evs.length).all fun k => !(decide (w' < k) && consumesEntryAt evs h e w' k)) then
           some (capOfHandle h, e) else none
       | _ => none) (w :: ((List.range evs.length).filter (fun k => k < w)).reverse) =
       (via, e) :: ((List.range evs.length).filter (fun k => k < w)).reverse.filterMap
         (fun w' => match evs[w']? with
           | some (Ev.devWrite h e) => if e.kind.writes &&
-              ((List.range evs.length).all fun k => !(decide (w' < k) && consumesEntryAt evs h e k)) then
+              ((List.range evs.length).all fun k => !(decide (w' < k) && consumesEntryAt evs h e w' k)) then
               some (capOfHandle h, e) else none
           | _ => none) := by
     rw [List.filterMap_cons, hfw2]
@@ -290,37 +290,37 @@ theorem segment_find_of_queueOf_rev {evs : List Ev} {l : Loc} {via : Cap} {e : E
     ((List.range evs.length).filter (fun k => w < k)).reverse.filterMap
       (fun w' => match evs[w']? with
         | some (Ev.devWrite h e) => if e.kind.writes &&
-            ((List.range evs.length).all fun k => !(decide (w' < k) && consumesEntryAt evs h e k)) then
+            ((List.range evs.length).all fun k => !(decide (w' < k) && consumesEntryAt evs h e w' k)) then
             some (capOfHandle h, e) else none
         | _ => none),
     ((List.range evs.length).filter (fun k => k < w)).reverse.filterMap
       (fun w' => match evs[w']? with
         | some (Ev.devWrite h e) => if e.kind.writes &&
-            ((List.range evs.length).all fun k => !(decide (w' < k) && consumesEntryAt evs h e k)) then
+            ((List.range evs.length).all fun k => !(decide (w' < k) && consumesEntryAt evs h e w' k)) then
             some (capOfHandle h, e) else none
         | _ => none), ?_, ?_⟩
   · exact decide_eq_true hloc
   · rw [hsplit evs.length w hwlen, List.filterMap_append]
     show List.filterMap (fun w' => match evs[w']? with
         | some (Ev.devWrite h e) => if e.kind.writes &&
-            ((List.range evs.length).all fun k => !(decide (w' < k) && consumesEntryAt evs h e k)) then
+            ((List.range evs.length).all fun k => !(decide (w' < k) && consumesEntryAt evs h e w' k)) then
             some (capOfHandle h, e) else none
         | _ => none) ((List.range evs.length).filter (fun k => w < k)).reverse ++
       List.filterMap (fun w' => match evs[w']? with
         | some (Ev.devWrite h e) => if e.kind.writes &&
-            ((List.range evs.length).all fun k => !(decide (w' < k) && consumesEntryAt evs h e k)) then
+            ((List.range evs.length).all fun k => !(decide (w' < k) && consumesEntryAt evs h e w' k)) then
             some (capOfHandle h, e) else none
         | _ => none) (w :: ((List.range evs.length).filter (fun k => k < w)).reverse) =
     ((List.range evs.length).filter (fun k => w < k)).reverse.filterMap
         (fun w' => match evs[w']? with
           | some (Ev.devWrite h e) => if e.kind.writes &&
-              ((List.range evs.length).all fun k => !(decide (w' < k) && consumesEntryAt evs h e k)) then
+              ((List.range evs.length).all fun k => !(decide (w' < k) && consumesEntryAt evs h e w' k)) then
               some (capOfHandle h, e) else none
           | _ => none) ++ (via, e) ::
       ((List.range evs.length).filter (fun k => k < w)).reverse.filterMap
         (fun w' => match evs[w']? with
           | some (Ev.devWrite h e) => if e.kind.writes &&
-              ((List.range evs.length).all fun k => !(decide (w' < k) && consumesEntryAt evs h e k)) then
+              ((List.range evs.length).all fun k => !(decide (w' < k) && consumesEntryAt evs h e w' k)) then
               some (capOfHandle h, e) else none
           | _ => none)
     rw [hcons]

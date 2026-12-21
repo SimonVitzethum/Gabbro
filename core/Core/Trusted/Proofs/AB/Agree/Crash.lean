@@ -166,9 +166,11 @@ theorem value_BA {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR 
             · exact (hdrain' k hk1 hk2 hd).elim
             · exact (hcrash' k hk1 hk2 hc).elim
             · exact (hreset' k hk1 hk2 d hd).elim
-            · rcases (hnoTo' k hk1 hk2 h' e' v) with hne | hnp
-              · exact (hne hd).elim
+            · rcases (hnoTo' k hk1 hk2 h' e' v) with hne | hnp | hal
+              · exact (hne hd.1).elim
               · exact (hnp ⟨rfl, rfl⟩).elim
+              · rw [hal] at hd
+                exact False.elim ((by decide : ¬((true : Bool) = false)) hd.2)
         · exact heq2
         · rcases hmax' w hh e hgt2 hlt hkw hloc with hlocne | ⟨k, hk1, hk2, hk3⟩
           · exact (hlocne hval).elim
@@ -176,9 +178,10 @@ theorem value_BA {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR 
             · exact (hmax.2.1 k hk1 hk2 hd).elim
             · exact (hmax.2.2.1 k hk1 hk2 hc).elim
             · exact (hmax.2.2.2.1 k hk1 hk2 d hd).elim
-            · rcases (hmax.2.2.2.2 k hk1 hk2 hh e v) with hne | hnp
-              · exact (hne hd).elim
-              · exact (hnp ⟨rfl, rfl⟩).elim
+            · have hal : identAlive (readX dom dR run).event l' hh e w (k + 1) = true :=
+              identAlive_antitone (by omega) (by omega) hmax.2.2.2.2
+              rw [hal] at hd
+              exact False.elim ((by decide : ¬((true : Bool) = false)) hd.2)
       subst hweq
       rw [hev'] at hkw
       cases hkw

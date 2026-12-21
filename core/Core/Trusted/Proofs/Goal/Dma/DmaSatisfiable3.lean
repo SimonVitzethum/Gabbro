@@ -231,7 +231,7 @@ theorem erasesOrdered_drain_refutable :
     exact absurd hk2 (by omega)
   have h2 := h 2 3 0 1 ⟨0, 0, true⟩ _ 0 ⟨0, 0, true⟩ rfl rfl
     ⟨rfl, rfl, rfl, by omega, fun w' h' e' hw1 hw2 _ _ => absurd hw2 (by omega), hnodrain, hnocrash,
-      hnoreset, fun k hk1 hk2 h' e' v => absurd hk2 (by omega)⟩
+      hnoreset, rfl⟩
     ⟨0, 1, 0, 0, .data, 0, Or.inl ⟨0, 0, fun _ => some (0, 1), 0, rfl⟩,
       by show (0 : Nat) ≤ 0; omega, by show (0 : Nat) < 0 + 1; omega⟩
   rcases h2 with h2 | h2

@@ -256,8 +256,8 @@ theorem apply_drainDevTo_coreEquiv {s s' : State} (h : coreEquivState s s') {c :
       ((c, ev.loc, s'.word ev.loc, false) :: s'.bypass)
     rw [hword]
     exact List.Perm.cons _ hbypass
-  · show s.devPending.filter (fun p => !(decide (p.2.1 = via) && p.2.2.same ev)) =
-      s'.devPending.filter (fun p => !(decide (p.2.1 = via) && p.2.2.same ev))
+  · show (s.devPending.reverse.eraseP (fun p => decide (p.2.1 = via) && p.2.2.same ev)).reverse =
+      (s'.devPending.reverse.eraseP (fun p => decide (p.2.1 = via) && p.2.2.same ev)).reverse
     rw [hdevPending]
 
 /-- A flush of the device translation cache applied to equivalent states: both caches lose the

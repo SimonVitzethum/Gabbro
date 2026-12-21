@@ -69,10 +69,14 @@ theorem freshIn_congr {evs pre : List Ev} {domB : Ctx → Nat} {τ l : Nat}
             show pre[k]? = some (.resetDev d)
             rw [← h k (by omega)]
             exact hk3⟩))
-        · exact Or.inr (Or.inr (Or.inr ⟨h', e', v', by
-            show pre[k]? = some (.drainDevTo h' e' v')
+        · refine Or.inr (Or.inr (Or.inr ⟨h', e', v', ?_, hh3, he3.1, ?_⟩))
+          · show pre[k]? = some (.drainDevTo h' e' v')
             rw [← h k (by omega)]
-            exact hk3, hh3, he3⟩))
+            exact hk3
+          · unfold identAlive at he3 ⊢
+            rw [identState_congr (f := (Execution.ofList pre domB dR).event)
+              (g := (Execution.ofList evs domB dR).event) (fun j hj => (h j (by omega)).symm)]
+            exact he3.2
   · refine ⟨u, (freshAt_congr h hle hle' hu).mpr hF, hu, ?_, ?_⟩
     · intro k hk1 hk2
       have hkτ : k < τ := by omega
@@ -109,10 +113,14 @@ theorem freshIn_congr {evs pre : List Ev} {domB : Ctx → Nat} {τ l : Nat}
             show evs[k]? = some (.resetDev d)
             rw [h k (by omega)]
             exact hk3⟩))
-        · exact Or.inr (Or.inr (Or.inr ⟨h', e', v', by
-            show evs[k]? = some (.drainDevTo h' e' v')
+        · refine Or.inr (Or.inr (Or.inr ⟨h', e', v', ?_, hh3, he3.1, ?_⟩))
+          · show evs[k]? = some (.drainDevTo h' e' v')
             rw [h k (by omega)]
-            exact hk3, hh3, he3⟩))
+            exact hk3
+          · unfold identAlive at he3 ⊢
+            rw [identState_congr (f := (Execution.ofList evs domB dR).event)
+              (g := (Execution.ofList pre domB dR).event) (fun j hj => h j (by omega))]
+            exact he3.2
 
 /-- Freshness over an appended event, in index order. -/
 theorem freshIn_append {evs : List Ev} {domB : Ctx → Nat} {e : Ev} {l : Loc}
@@ -128,7 +136,8 @@ theorem freshIn_append {evs : List Ev} {domB : Ctx → Nat} {e : Ev} {l : Loc}
           w' < evs.length →
           ∃ k, w' < k ∧ k < evs.length ∧ (evs[k]? = some (.drainDev l) ∨ evs[k]? = some .crash ∨
             (∃ d, evs[k]? = some (.resetDev d)) ∨
-            ∃ h' e' v, evs[k]? = some (.drainDevTo h' e' v) ∧ h' = hh' ∧ e' = ee'))) ∨
+            ∃ h' e' v, evs[k]? = some (.drainDevTo h' e' v) ∧ h' = hh' ∧ e' = ee' ∧
+              identAlive (fun j => evs[j]?) l hh' ee' w' (k + 1) = false))) ∨
      (∃ c base size gen owner label kind purpose d ly shp content,
         e = .allocFresh c base size gen owner label kind purpose d ly shp content ∧
         base ≤ l ∧ l < base + size ∧ ¬ (Execution.ofList (evs ++ [e]) domB dR).KeepsAt evs.length)) := by
@@ -193,10 +202,14 @@ theorem freshIn_append {evs : List Ev} {domB : Ctx → Nat} {e : Ev} {l : Loc}
               show evs[k]? = some (.resetDev d)
               rw [← hpt k (by omega)]
               exact hk3⟩))
-          · exact Or.inr (Or.inr (Or.inr ⟨h', e', v', by
-              show evs[k]? = some (.drainDevTo h' e' v')
+          · refine Or.inr (Or.inr (Or.inr ⟨h', e', v', ?_, hh3, he3.1, ?_⟩))
+            · show evs[k]? = some (.drainDevTo h' e' v')
               rw [← hpt k (by omega)]
-              exact hk3, hh3, he3⟩))
+              exact hk3
+            · unfold identAlive at he3 ⊢
+              rw [identState_congr (f := (Execution.ofList evs domB dR).event)
+                (g := (Execution.ofList (evs ++ [e]) domB dR).event) (fun j hj => (hpt j (by omega)).symm)]
+              exact he3.2
       · intro hec
         subst hec
         exact (hcrash evs.length hlt (by omega)).1 hevlen
@@ -219,7 +232,12 @@ theorem freshIn_append {evs : List Ev} {domB : Ctx → Nat} {e : Ev} {l : Loc}
         · exact Or.inl (by rw [← hpt k (by omega)]; exact hk3)
         · exact Or.inr (Or.inl (by rw [← hpt k (by omega)]; exact hk3))
         · exact Or.inr (Or.inr (Or.inl ⟨d, by rw [← hpt k (by omega)]; exact hk3⟩))
-        · exact Or.inr (Or.inr (Or.inr ⟨h', e', v', by rw [← hpt k (by omega)]; exact hk3, hh3, he3⟩))
+        · refine Or.inr (Or.inr (Or.inr ⟨h', e', v', ?_, hh3, he3.1, ?_⟩))
+          · rw [← hpt k (by omega)]; exact hk3
+          · unfold identAlive at he3 ⊢
+            rw [identState_congr (f := fun j_1 => evs[j_1]?)
+              (g := (Execution.ofList (evs ++ [e]) domB dR).event) (fun j hj => (hpt j (by omega)).symm)]
+            exact he3.2
     · right
       obtain ⟨c, base, size, gen, owner, label, kind, purpose, d, ly, shp, content, hev, hb1, hb2, hnk⟩ := hF
       rw [hevlen] at hev
@@ -281,10 +299,14 @@ theorem freshIn_append {evs : List Ev} {domB : Ctx → Nat} {e : Ev} {l : Loc}
                 show (evs ++ [e])[k]? = some (.resetDev d)
                 rw [hpt k (by omega)]
                 exact hk3⟩))
-            · exact Or.inr (Or.inr (Or.inr ⟨h', e', v', by
-                show (evs ++ [e])[k]? = some (.drainDevTo h' e' v')
+            · refine Or.inr (Or.inr (Or.inr ⟨h', e', v', ?_, hh3, he3.1, ?_⟩))
+              · show (evs ++ [e])[k]? = some (.drainDevTo h' e' v')
                 rw [hpt k (by omega)]
-                exact hk3, hh3, he3⟩))
+                exact hk3
+              · unfold identAlive at he3 ⊢
+                rw [identState_congr (f := (Execution.ofList (evs ++ [e]) domB dR).event)
+                  (g := fun j_1 => evs[j_1]?) (fun j hj => hpt j (by omega))]
+                exact he3.2
         · refine ⟨?_, ?_, ?_⟩
           · intro hdrain
             exact hupdlen (fun l' hl' => hdrain l' (by rw [hevlen]; exact congrArg some hl'))
@@ -307,10 +329,14 @@ theorem freshIn_append {evs : List Ev} {domB : Ctx → Nat} {e : Ev} {l : Loc}
                 show (evs ++ [e])[k]? = some (.resetDev d)
                 rw [hpt k (by omega)]
                 exact hk3⟩))
-            · exact Or.inr (Or.inr (Or.inr ⟨h', e', v', by
-                show (evs ++ [e])[k]? = some (.drainDevTo h' e' v')
+            · refine Or.inr (Or.inr (Or.inr ⟨h', e', v', ?_, hh3, he3.1, ?_⟩))
+              · show (evs ++ [e])[k]? = some (.drainDevTo h' e' v')
                 rw [hpt k (by omega)]
-                exact hk3, hh3, he3⟩))
+                exact hk3
+              · unfold identAlive at he3 ⊢
+                rw [identState_congr (f := (Execution.ofList (evs ++ [e]) domB dR).event)
+                  (g := fun j_1 => evs[j_1]?) (fun j hj => hpt j (by omega))]
+                exact he3.2
     · refine ⟨evs.length, ⟨c, base, size, gen, owner, label, kind, purpose, d, ly, shp, content,
         by rw [hevlen], hb1, hb2, hnk⟩, by omega, fun k hk1 hk2 => by omega, fun w hw1 hw2 => by omega⟩
 

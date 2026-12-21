@@ -31,7 +31,8 @@ def PendingAt (evs : List Ev) (n l : Nat) : Prop :=
   ∃ w', w' < n ∧ (∃ hh ee, evs[w']? = some (.devWrite hh ee) ∧ ee.kind.writes = true ∧ ee.loc = l ∧
     ∀ k, w' < k → k < n → evs[k]? ≠ some (.drainDev l) ∧ evs[k]? ≠ some .crash ∧
       (∀ d, evs[k]? ≠ some (.resetDev d)) ∧
-      ∀ h' e' v, evs[k]? ≠ some (.drainDevTo h' e' v) ∨ ¬(h' = hh ∧ e' = ee))
+      ∀ h' e' v, evs[k]? ≠ some (.drainDevTo h' e' v) ∨ ¬(h' = hh ∧ e' = ee) ∨
+        identAlive (fun j => evs[j]?) l hh ee w' (k + 1) = true)
 
 /-- Pendingness over an appended event. -/
 theorem pending_append {pre : List Ev} {e : Ev} {l : Nat} :
@@ -39,9 +40,11 @@ theorem pending_append {pre : List Ev} {e : Ev} {l : Nat} :
     (∃ w' hh ee, w' < pre.length ∧ pre[w']? = some (.devWrite hh ee) ∧ ee.kind.writes = true ∧ ee.loc = l ∧
       (∀ k, w' < k → k < pre.length → pre[k]? ≠ some (.drainDev l) ∧ pre[k]? ≠ some .crash ∧
         (∀ d, pre[k]? ≠ some (.resetDev d)) ∧
-        ∀ h' e' v, pre[k]? ≠ some (.drainDevTo h' e' v) ∨ ¬(h' = hh ∧ e' = ee)) ∧
+        ∀ h' e' v, pre[k]? ≠ some (.drainDevTo h' e' v) ∨ ¬(h' = hh ∧ e' = ee) ∨
+          identAlive (fun j => pre[j]?) l hh ee w' (k + 1) = true) ∧
       e ≠ .drainDev l ∧ e ≠ .crash ∧ (∀ d, e ≠ .resetDev d) ∧
-      ∀ h' e' v, e ≠ .drainDevTo h' e' v ∨ ¬(h' = hh ∧ e' = ee)) ∨
+      ∀ h' e' v, e ≠ .drainDevTo h' e' v ∨ ¬(h' = hh ∧ e' = ee) ∨
+        identAlive (fun j => (pre ++ [e])[j]?) l hh ee w' (pre.length + 1) = true) ∨
     (∃ hh ee, e = .devWrite hh ee ∧ ee.kind.writes = true ∧ ee.loc = l) := by
   have hpt : ∀ a, a < pre.length → (pre ++ [e])[a]? = pre[a]? := fun a ha => by
     rw [List.getElem?_append_left ha]
@@ -63,9 +66,14 @@ theorem pending_append {pre : List Ev} {e : Ev} {l : Nat} :
           have := h3 d
           rwa [hpt k hk2] at this
         · intro h' e' v'
-          rcases h4 h' e' v' with hh1 | hh1
+          rcases h4 h' e' v' with hh1 | hh1 | hh1
           · exact Or.inl (fun hkEv => hh1 (by rw [← hpt k hk2] at hkEv; exact hkEv))
-          · exact Or.inr hh1
+          · exact Or.inr (Or.inl hh1)
+          · refine Or.inr (Or.inr ?_)
+            unfold identAlive at hh1 ⊢
+            rw [identState_congr (f := fun j_1 => pre[j_1]?) (g := fun j_1 => (pre ++ [e])[j_1]?)
+              (fun j hj => (hpt j (by omega)).symm)]
+            exact hh1
       · intro h
         exact (hclear pre.length hlt (by omega)).1 (by rw [hevlen]; exact congrArg some h)
       · intro h
@@ -73,9 +81,10 @@ theorem pending_append {pre : List Ev} {e : Ev} {l : Nat} :
       · intro d h
         exact (hclear pre.length hlt (by omega)).2.2.1 d (by rw [hevlen]; exact congrArg some h)
       · intro h' e' v'
-        rcases (hclear pre.length hlt (by omega)).2.2.2 h' e' v' with hh1 | hh1
+        rcases (hclear pre.length hlt (by omega)).2.2.2 h' e' v' with hh1 | hh1 | hh1
         · exact Or.inl (fun hh => hh1 (by rw [hevlen]; exact congrArg some hh))
-        · exact Or.inr hh1
+        · exact Or.inr (Or.inl hh1)
+        · exact Or.inr (Or.inr hh1)
     · right
       rw [hevlen] at hev
       exact ⟨hh, ee, Option.some.inj hev, hw2, hl⟩
@@ -91,9 +100,14 @@ theorem pending_append {pre : List Ev} {e : Ev} {l : Nat} :
           have := h3 d
           rwa [← hpt k hlt] at this
         · intro h' e' v'
-          rcases h4 h' e' v' with hh1 | hh1
+          rcases h4 h' e' v' with hh1 | hh1 | hh1
           · exact Or.inl (fun hkEv => hh1 (by rw [hpt k hlt] at hkEv; exact hkEv))
-          · exact Or.inr hh1
+          · exact Or.inr (Or.inl hh1)
+          · refine Or.inr (Or.inr ?_)
+            unfold identAlive at hh1 ⊢
+            rw [identState_congr (f := fun j_1 => (pre ++ [e])[j_1]?) (g := fun j_1 => pre[j_1]?)
+              (fun j hj => hpt j (by omega))]
+            exact hh1
       · refine ⟨?_, ?_, ?_, ?_⟩
         · rw [hevlen]
           exact fun h => hne1 (Option.some.inj h)
@@ -104,9 +118,10 @@ theorem pending_append {pre : List Ev} {e : Ev} {l : Nat} :
           exact fun h => hne3 d (Option.some.inj h)
         · intro h' e' v'
           rw [hevlen]
-          rcases hne4 h' e' v' with hh3 | hh3
+          rcases hne4 h' e' v' with hh3 | hh3 | hh3
           · exact Or.inl (fun hh2 => hh3 (Option.some.inj hh2))
-          · exact Or.inr hh3
+          · exact Or.inr (Or.inl hh3)
+          · exact Or.inr (Or.inr hh3)
     · refine ⟨pre.length, by omega, ⟨hh, ee, hevlen, hw2, hl, ?_⟩⟩
       intro k hk1 hk2
       omega

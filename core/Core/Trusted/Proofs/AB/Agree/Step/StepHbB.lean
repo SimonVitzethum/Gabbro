@@ -3,6 +3,7 @@ module
 public import Core.Trusted.Proofs.AB.Agree.Protocol
 public import Core.Trusted.Proofs.AB.StepHbFree
 public import Core.Trusted.Proofs.AB.Agree.Step.StepHbA
+public import Core.Trusted.Proofs.AB.Agree.Step.StepHbB0
 
 /-
   A's happens-before on the steps of a run is part of B's happens-before on its reading. Program order is
@@ -25,6 +26,10 @@ variable {dR : Option (Nat × Nat)}
 theorem stepSync_read {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR : RunOk decl hw dom dR run)
     {i j : Nat} (h : stepSync run i j) : Hb (readX dom dR run) i j := by
   obtain ⟨hij, h⟩ := h
+  have htrans : ∀ (l0 : Nat) (h0 : Handle) (e0 : Event) (w0 u : Nat),
+    identState (fun k => (run[k]?).bind Step.evOf) l0 h0 e0 w0 u =
+    identState (readX dom dR run).event l0 h0 e0 w0 u :=
+    fun l0 h0 e0 w0 u => identState_evOf_readX l0 h0 e0 w0 u
   rcases h with ⟨c, c', l, r, hI, hJ, hno⟩ | ⟨c, c', d, s, hI, hJ, hs⟩ | ⟨c, c', shp, hI, hJ, hnoc⟩ | ⟨⟨s, hI⟩, hJ⟩ |
     ⟨hI, s, hJ⟩ | ⟨c, q, m, hI, hJ, hq⟩ |     ⟨c, cap, d, shp, b, s, a, asz, hI, hJ, hai, ha, hno, h1, h2⟩ |
     ⟨c, c', l, hI, hJ⟩ |     ⟨c1, v1, e1, a1, d1, c2, v2, e2, a2, d2, hI, hJ, hw, hrel, hacq, _, hk, hloc, hblk⟩ |
@@ -186,11 +191,14 @@ theorem stepSync_read {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
                 Option.some.inj ((List.getElem?_eq_getElem (by omega : kk < run.length)).symm.trans hd)
               have hkEv := readX_at (dom := dom) (dR := dR) (τ := kk) (r := Step.resetDev d) (by omega) hkr
               simpa only [readStep] using hkEv⟩))
-          · exact Or.inr (Or.inr (Or.inr ⟨vv, by
-              have hkr : run[kk]'(by omega : kk < run.length) = .drainDevTo c' v' e' vv :=
-                Option.some.inj ((List.getElem?_eq_getElem (by omega : kk < run.length)).symm.trans hd)
+          · refine Or.inr (Or.inr (Or.inr ⟨vv, ?_, ?_⟩))
+            · have hkr : run[kk]'(by omega : kk < run.length) = .drainDevTo c' v' e' vv :=
+              Option.some.inj ((List.getElem?_eq_getElem (by omega : kk < run.length)).symm.trans hd.1)
               have hkEv := readX_at (dom := dom) (dR := dR) (τ := kk) (r := Step.drainDevTo c' v' e' vv) (by omega) hkr
-              simpa only [readStep, hh'] using hkEv⟩))
+              simpa only [readStep, hh'] using hkEv
+            · unfold identAlive at hd ⊢
+              rw [← htrans, hh']
+              exact hd.2
       | _ =>
         rw [hr] at hstep
         simp only [readStep] at hstep
@@ -223,28 +231,106 @@ theorem stepSync_read {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
         rw [hr] at hstep
         simp only [readStep] at hstep
         cases hstep
-    · intro k h1 h2 h' e' vv
-      by_cases hh : h' = toHandle v ∧ e' = e
-      · refine Or.inl (fun hev => ?_)
-        obtain ⟨hklen, hstep⟩ := reading_at (hev : (readRun (State.empty dom dR) [] run)[k]? = _)
-        cases hr : run[k] with
-        | drainDevTo c'' v'' e'' val'' =>
-          rw [hr] at hstep
-          simp only [readStep] at hstep
-          injection hstep with hh' he' hv'
-          subst he'
-          rcases ((hnoc k h1 h2).2.2 c).2 k h1 h2 c'' v'' e' val'' with hne | hloc2
-          · exact hne (by rw [List.getElem?_eq_getElem hklen, hr])
-          · apply hloc2
-            have hv2 : v'' = v := by
-              have hcc := congrArg capOfHandle (hh'.symm.trans hh.1)
-              simpa only [capOfHandle_toHandle] using hcc
-            exact ⟨hv2, hh.2⟩
-        | _ =>
-          rw [hr] at hstep
-          simp only [readStep] at hstep
-          cases hstep
-      · exact Or.inr hh
+    · have haliveKey : ∀ u, i < u → u ≤ j →
+        identAlive (readX dom dR run).event l (toHandle v) e i u = true := by
+        intro u
+        induction u with
+        | zero => intro hu _; exact absurd hu (Nat.not_lt_zero i)
+        | succ u ih =>
+          intro hu hu2
+          by_cases huw : u = i
+          · subst huw
+            exact identAlive_posting (by simp only [ev_of_run hI, readStep])
+          · have hwu : i < u := by omega
+            have ih' := ih hwu (by omega)
+            have hult : u < j := by omega
+            have hc1 := hnoDrain u hwu hult
+            have hc2 : (readX dom dR run).event u ≠ some .crash :=
+              fun h => (hnoc u hwu hult).1 ((crash_reading (dR := dR) (dom := dom)).mpr h)
+            unfold identAlive at ih' ⊢
+            rw [identState_succ]
+            cases hevK : (readX dom dR run).event u with
+            | none =>
+              simp only [identStep, hevK]
+              exact ih'
+            | some x =>
+              cases x with
+              | devWrite h'' e'' =>
+                by_cases hid : (decide (h'' = toHandle v) && e''.same e) = true
+                · simp only [identStep, hevK, hid, eq_self_iff_true, ite_true,
+                    decide_eq_false (show ¬u = i by omega), Bool.or_false]
+                  exact ih'
+                · have hnf : (decide (h'' = toHandle v) && e''.same e) = false := by
+                    rw [← Bool.not_eq_true]; exact hid
+                  simp only [identStep, hevK, hnf, Bool.false_eq_true, ite_false]
+                  exact ih'
+              | drainDevTo h'' e'' v' =>
+                obtain ⟨hklen, hstep⟩ := reading_at (hevK : (readRun (State.empty dom dR) [] run)[u]? = _)
+                cases hr : run[u] with
+                | drainDevTo c2 v2 e2 val2 =>
+                  rw [hr] at hstep
+                  simp only [readStep] at hstep
+                  injection hstep with hh2 he2 hv2
+                  rcases ((hnoc u hwu hult).2.2 0).2 u hwu hult c2 v2 e2 val2 with h1 | h1 | h1
+                  · exact absurd (by rw [List.getElem?_eq_getElem hklen, hr]) h1
+                  · have hnf : (decide (h'' = toHandle v) && e''.same e) = false := by
+                      rw [← Bool.not_eq_true]
+                      intro htrue
+                      rw [Bool.and_eq_true] at htrue
+                      apply h1
+                      refine ⟨?_, he2.symm.trans (Event.same_eq htrue.2 : e'' = e)⟩
+                      have hcc := congrArg capOfHandle (hh2.symm.trans (decide_eq_true_iff.mp htrue.1))
+                      simpa only [capOfHandle_toHandle] using hcc
+                    simp only [identStep, hevK, hnf, Bool.false_eq_true, ite_false]
+                    exact ih'
+                  · have h1r : identAlive (readX dom dR run).event e.loc (toHandle v) e i (u + 1) = true := by
+                      unfold identAlive at h1 ⊢
+                      rw [← htrans]
+                      exact h1
+                    unfold identAlive at h1r
+                    rw [identState_succ] at h1r
+                    rw [hloc] at h1r
+                    exact h1r
+                | _ =>
+                  rw [hr] at hstep
+                  simp only [readStep] at hstep
+                  cases hstep
+              | drainDev l'' =>
+                by_cases hl'' : l'' = l
+                · subst hl''
+                  obtain ⟨hklen, hstep⟩ := reading_at (hevK : (readRun (State.empty dom dR) [] run)[u]? = _)
+                  cases hr : run[u] with
+                  | drainDev l' =>
+                    rw [hr] at hstep
+                    simp only [readStep] at hstep
+                    injection hstep with hl2
+                    subst hl2
+                    exact absurd (by rw [List.getElem?_eq_getElem hklen, hr]) hc1
+                  | _ =>
+                    rw [hr] at hstep
+                    simp only [readStep] at hstep
+                    cases hstep
+                · simp only [identStep, hevK, hl'', if_false]
+                  exact ih'
+              | crash => exact absurd hevK hc2
+              | resetDev d' =>
+                  have hc3 := ((hnoc u hwu hult).2.2 d').1
+                  obtain ⟨hklen, hstep⟩ := reading_at (hevK : (readRun (State.empty dom dR) [] run)[u]? = _)
+                  cases hr : run[u] with
+                  | resetDev d'' =>
+                    rw [hr] at hstep
+                    simp only [readStep] at hstep
+                    injection hstep with hd2
+                    subst hd2
+                    exact absurd (by rw [List.getElem?_eq_getElem hklen, hr]) hc3
+                  | _ =>
+                    rw [hr] at hstep
+                    simp only [readStep] at hstep
+                    cases hstep
+              | _ =>
+                simp only [identStep, hevK]
+                exact ih'
+      exact haliveKey j hij (Nat.le_refl j)
   · have hil : i < run.length := (List.getElem?_eq_some_iff.mp hI).1
     have hms := allSteps_at hR.guar.memorySafe hil
     have hI' : run[i] = .devWrite c v e :=
@@ -252,9 +338,9 @@ theorem stepSync_read {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
     rw [hI'] at hms
     have hkw : e.kind = .write := hms.1
     refine Hb.sw (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
-      (Or.inr ⟨toHandle v, e, val, ev_of_run hI, ev_of_run hJ, ⟨ev_of_run hI, by rw [hkw]; rfl, rfl, hij, ?_⟩⟩))))))))))
+      (Or.inr ⟨toHandle v, e, val, ev_of_run hI, ev_of_run hJ, ⟨ev_of_run hI, by rw [hkw]; rfl, rfl, hij, ?_, ?_⟩⟩))))))))))
     intro k h1 h2
-    refine ⟨?_, ?_, ?_, ?_⟩
+    refine ⟨?_, ?_, ?_⟩
     · intro hev
       obtain ⟨hklen, hstep⟩ := reading_at (hev : (readRun (State.empty dom dR) [] run)[k]? = _)
       cases hr : run[k] with
@@ -283,113 +369,106 @@ theorem stepSync_read {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
         rw [hr] at hstep
         simp only [readStep] at hstep
         cases hstep
-    · intro h' e' vv hev
-      obtain ⟨hklen, hstep⟩ := reading_at (hev : (readRun (State.empty dom dR) [] run)[k]? = _)
-      cases hr : run[k] with
-      | drainDevTo c'' v'' e'' val'' =>
-        rw [hr] at hstep
-        simp only [readStep] at hstep
-        injection hstep with hh' he' hv'
-        subst he'
-        rcases (hnovel k h1 h2).2.2.2 c'' v'' e' val'' with hne | hloc2
-        · exact absurd (by rw [List.getElem?_eq_getElem hklen, hr]) hne
-        · intro hcon
-          apply hloc2
-          have hv2 : v'' = v := by
-            have hcc := congrArg capOfHandle (hh'.symm.trans hcon.1)
-            simpa only [capOfHandle_toHandle] using hcc
-          exact ⟨hv2, hcon.2⟩
-      | _ =>
-        rw [hr] at hstep
-        simp only [readStep] at hstep
-        cases hstep
 
-/-- A's happens-before on the steps of a run is part of B's on its reading. -/
-theorem stepHb_read {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR : RunOk decl hw dom dR run)
-    {i j : Nat} (h : StepHb run i j) : Hb (readX dom dR run) i j := by
-  induction h with
-  | po hij ha hb hc haf hbf =>
-    exact Hb.po ⟨hij, _, _, ev_of_run ha, ev_of_run hb, by rw [ctx_of_run hR ha, ctx_of_run hR hb]; exact hc,
-      by rw [readStep_ofHw]; exact haf, by rw [readStep_ofHw]; exact hbf⟩
-  | sync hs => exact stepSync_read hR hs
-  | trans _ _ ih1 ih2 => exact Hb.trans ih1 ih2
-/-- In an execution of a text, the actor of a non-hardware event other than a crash whose context
-    no spawn before a later index creates is an outside party: a context of the program other than
-    `0` acts only after a spawn of it since the last crash (`ExecutionOf`), so it has no program
-    events at all without a spawn. -/
-theorem outside_of_no_spawn {code : Code} {hw : Hw} {outside device : Ctx → Bool}
-    {clearance : Ctx → Nat} {dom0 : Ctx → Nat} {x : Execution}
-    (hE : ExecutionOf code hw outside device clearance dom0 x)
-    {i j : Nat} {e : Ev} (he : x.event i = some e) (hctx : e.ctx ≠ 0) (hof : e.ofHw = false)
-    (hij : i < j) (hno : ¬ ∃ s c₀ d, s < j ∧ x.event s = some (.spawn c₀ e.ctx d)) :
-    outside e.ctx = true := by
-  cases hb : outside e.ctx with
-  | true => rfl
-  | false =>
-    have hWF := hE.2.2.1
-    obtain ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, hctxs, _⟩ := hE
-    obtain ⟨evs, hEv, hcInfo⟩ := hctxs e.ctx
-    have hmem : (i, e) ∈ evs := hEv.1 i e he (Or.inl ⟨rfl, hof⟩)
-    have hne : e ≠ .crash ∧ e ≠ .crashWarm := by
-      constructor
-      · intro hcr
-        rw [hcr] at hctx
-        exact hctx rfl
-      · intro hcr
-        rw [hcr] at hctx
-        exact hctx rfl
-    obtain ⟨s, c₀, d, hsp, hhb, -⟩ := (hcInfo.1 hb).2.1 hctx (i, e) hmem hne
-    exact (hno ⟨s, c₀, d, Nat.lt_trans (hWF.hbForward s i hhb) hij, hsp⟩).elim
-/-- An access of the reading is the reading of an access step with the same address, context, kind and order. -/
-theorem run_access_of {dom : Ctx → Domain} {run : Run} {k : Nat} {h : Handle} {e : Event} {a : Option Nat} {d : Nat}
-    (he : (readX dom dR run).event k = some (.access h e a d)) :
-    ∃ c v E a' d', run[k]? = some (.access c v E a' d') ∧ e.loc = E.loc ∧ e.ctx = E.ctx ∧ e.kind = E.kind ∧
-      e.order = E.order := by
-  obtain ⟨hk, hs⟩ := reading_at (he : (readRun (State.empty dom dR) [] run)[k]? = _)
-  rw [List.getElem?_eq_getElem hk]
-  revert hs
-  generalize run[k] = st
-  intro hs
-  cases st with
-  | access c v E a' d' =>
-    injection hs with hh' he' ha' hd'
-    subst he'
-    subst hd'
-    exact ⟨c, v, E, a', d, rfl, rfl, rfl, rfl, rfl⟩
-  | _ => cases hs
-
-/-- A device write of the reading is the reading of a device-write step with the same address,
-    context, kind, order and generation. -/
-theorem run_devWrite_of {dom : Ctx → Domain} {run : Run} {k : Nat} {h : Handle} {e : Event}
-    (he : (readX dom dR run).event k = some (.devWrite h e)) :
-    ∃ c v E, run[k]? = some (.devWrite c v E) ∧ toHandle v = h ∧ e.loc = E.loc ∧ e.ctx = E.ctx ∧
-      e.kind = E.kind ∧ e.order = E.order := by
-  obtain ⟨hk, hs⟩ := reading_at (he : (readRun (State.empty dom dR) [] run)[k]? = _)
-  rw [List.getElem?_eq_getElem hk]
-  revert hs
-  generalize run[k] = st
-  intro hs
-  cases st with
-  | devWrite c v E =>
-    injection hs with hh' he'
-    subst he'
-    exact ⟨c, v, e, rfl, hh'.symm, rfl, rfl, rfl, rfl⟩
-  | _ => cases hs
-
-/-- A drain of the reading is the reading of a drain step. -/
-theorem run_drain_of {dom : Ctx → Domain} {run : Run} {k : Nat} {l : Loc}
-    (he : (readX dom dR run).event k = some (.drainDev l)) : run[k]? = some (.drainDev l) := by
-  obtain ⟨hk, hs⟩ := reading_at (he : (readRun (State.empty dom dR) [] run)[k]? = _)
-  rw [List.getElem?_eq_getElem hk]
-  revert hs
-  generalize run[k] = st
-  intro hs
-  cases st with
-  | drainDev l' =>
-    injection hs with hl'
-    subst hl'
-    rfl
-  | _ => cases hs
-
+    · have haliveKey : ∀ u, i < u → u ≤ j →
+        identAlive (readX dom dR run).event e.loc (toHandle v) e i u = true := by
+        intro u
+        induction u with
+        | zero => intro hu _; exact absurd hu (Nat.not_lt_zero i)
+        | succ u ih =>
+          intro hu hu2
+          by_cases huw : u = i
+          · subst huw
+            exact identAlive_posting (by simp only [ev_of_run hI, readStep])
+          · have hwu : i < u := by omega
+            have ih' := ih hwu (by omega)
+            have hult : u < j := by omega
+            have hc1 := (hnovel u hwu hult).1
+            have hc2 : (readX dom dR run).event u ≠ some .crash :=
+              fun h => (hnovel u hwu hult).2.1 ((crash_reading (dR := dR) (dom := dom)).mpr h)
+            have hc3 := (hnovel u hwu hult).2.2.1
+            have hc4 := (hnovel u hwu hult).2.2.2
+            unfold identAlive at ih' ⊢
+            rw [identState_succ]
+            cases hevK : (readX dom dR run).event u with
+            | none =>
+              simp only [identStep, hevK]
+              exact ih'
+            | some x =>
+              cases x with
+              | devWrite h'' e'' =>
+                by_cases hid : (decide (h'' = toHandle v) && e''.same e) = true
+                · simp only [identStep, hevK, hid, eq_self_iff_true, ite_true,
+                    decide_eq_false (show ¬u = i by omega), Bool.or_false]
+                  exact ih'
+                · have hnf : (decide (h'' = toHandle v) && e''.same e) = false := by
+                    rw [← Bool.not_eq_true]; exact hid
+                  simp only [identStep, hevK, hnf, Bool.false_eq_true, ite_false]
+                  exact ih'
+              | drainDevTo h'' e'' v' =>
+                obtain ⟨hklen, hstep⟩ := reading_at (hevK : (readRun (State.empty dom dR) [] run)[u]? = _)
+                cases hr : run[u] with
+                | drainDevTo c2 v2 e2 val2 =>
+                  rw [hr] at hstep
+                  simp only [readStep] at hstep
+                  injection hstep with hh2 he2 hv2
+                  rcases hc4 c2 v2 e2 val2 with h1 | h1 | h1
+                  · exact absurd (by rw [List.getElem?_eq_getElem hklen, hr]) h1
+                  · have hnf : (decide (h'' = toHandle v) && e''.same e) = false := by
+                      rw [← Bool.not_eq_true]
+                      intro htrue
+                      rw [Bool.and_eq_true] at htrue
+                      apply h1
+                      refine ⟨?_, he2.symm.trans (Event.same_eq htrue.2 : e'' = e)⟩
+                      have hcc := congrArg capOfHandle (hh2.symm.trans (decide_eq_true_iff.mp htrue.1))
+                      simpa only [capOfHandle_toHandle] using hcc
+                    simp only [identStep, hevK, hnf, Bool.false_eq_true, ite_false]
+                    exact ih'
+                  · have h1r : identAlive (readX dom dR run).event e.loc (toHandle v) e i (u + 1) = true := by
+                      unfold identAlive at h1 ⊢
+                      rw [← htrans]
+                      exact h1
+                    unfold identAlive at h1r
+                    rw [identState_succ] at h1r
+                    exact h1r
+                | _ =>
+                  rw [hr] at hstep
+                  simp only [readStep] at hstep
+                  cases hstep
+              | drainDev l'' =>
+                by_cases hl'' : l'' = e.loc
+                · subst hl''
+                  obtain ⟨hklen, hstep⟩ := reading_at (hevK : (readRun (State.empty dom dR) [] run)[u]? = _)
+                  cases hr : run[u] with
+                  | drainDev l' =>
+                    rw [hr] at hstep
+                    simp only [readStep] at hstep
+                    injection hstep with hl2
+                    subst hl2
+                    exact absurd (by rw [List.getElem?_eq_getElem hklen, hr]) hc1
+                  | _ =>
+                    rw [hr] at hstep
+                    simp only [readStep] at hstep
+                    cases hstep
+                · simp only [identStep, hevK, hl'', if_false]
+                  exact ih'
+              | crash => exact absurd hevK hc2
+              | resetDev d' =>
+                  obtain ⟨hklen, hstep⟩ := reading_at (hevK : (readRun (State.empty dom dR) [] run)[u]? = _)
+                  cases hr : run[u] with
+                  | resetDev d'' =>
+                    rw [hr] at hstep
+                    simp only [readStep] at hstep
+                    injection hstep with hd2
+                    subst hd2
+                    exact absurd (by rw [List.getElem?_eq_getElem hklen, hr]) (hc3 d')
+                  | _ =>
+                    rw [hr] at hstep
+                    simp only [readStep] at hstep
+                    cases hstep
+              | _ =>
+                simp only [identStep, hevK]
+                exact ih'
+      exact haliveKey j hij (Nat.le_refl j)
 
 end Gabbro.Core.AB
