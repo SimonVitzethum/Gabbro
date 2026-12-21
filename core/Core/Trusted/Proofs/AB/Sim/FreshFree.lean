@@ -147,7 +147,8 @@ theorem updates_congr {evs pre : List Ev} {domB : Ctx → Nat} {τ w l : Nat}
         by rw [← heq w' (by omega)]; exact hew, hw2, hl, hlt.1,
         fun w' h' e' h1 h2 hev' hw'w hloc => hlt.2.1 w' h' e' h1 h2 ((heq w' (by omega)).trans hev') hw'w hloc,
         fun k h1 h2 hk => hlt.2.2.1 k h1 h2 ((heq k (by omega)).trans hk),
-        fun k h1 h2 hk => hlt.2.2.2 k h1 h2 ((heq k (by omega)).trans hk)⟩))
+        fun k h1 h2 hk => hlt.2.2.2.1 k h1 h2 ((heq k (by omega)).trans hk),
+        fun k h1 h2 d hk => hlt.2.2.2.2 k h1 h2 d ((heq k (by omega)).trans hk)⟩))
     · exact Or.inl (Or.inr (Or.inr ⟨l', vv, by rw [← heq w hw]; exact hev, hl'⟩))
     · exact Or.inr (Or.inl (Or.inl ⟨c, base, size, gen, owner, label, kind, purpose, d, ly, shp,
         by rw [← heq w hw]; exact hev, hb1, hb2, (fun hk => hnk ((keepsAt_congr h hle hle' hw).mpr hk))⟩))
@@ -179,7 +180,8 @@ theorem updates_congr {evs pre : List Ev} {domB : Ctx → Nat} {τ w l : Nat}
         by rw [heq w' (by omega)]; exact hew, hw2, hl, hlt.1,
         fun w' h' e' h1 h2 hev' hw'w hloc => hlt.2.1 w' h' e' h1 h2 ((heq w' (by omega)).symm.trans hev') hw'w hloc,
         fun k h1 h2 hk => hlt.2.2.1 k h1 h2 ((heq k (by omega)).symm.trans hk),
-        fun k h1 h2 hk => hlt.2.2.2 k h1 h2 ((heq k (by omega)).symm.trans hk)⟩))
+        fun k h1 h2 hk => hlt.2.2.2.1 k h1 h2 ((heq k (by omega)).symm.trans hk),
+        fun k h1 h2 d hk => hlt.2.2.2.2 k h1 h2 d ((heq k (by omega)).symm.trans hk)⟩))
     · exact Or.inl (Or.inr (Or.inr ⟨l', vv, by rw [heq w hw]; exact hev, hl'⟩))
     · exact Or.inr (Or.inl (Or.inl ⟨c, base, size, gen, owner, label, kind, purpose, d, ly, shp,
         by rw [heq w hw]; exact hev, hb1, hb2, (fun hk => hnk ((keepsAt_congr h hle hle' hw).mp hk))⟩))
