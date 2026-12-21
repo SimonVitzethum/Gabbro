@@ -49,7 +49,7 @@ theorem started_zero (dom : Ctx → Domain) (run : Run)
     intro hn
     rw [after_succ _ run (by omega)]
     by_cases hc : run[n] = .crash ∨ run[n] = .crashWarm
-    · rcases hc with hc | hc <;> rw [hc]
+    · rcases hc with hc | hc <;> rw [hc] <;> rfl
     · exact apply_started _ (fun h => hc (Or.inl h)) (fun h => hc (Or.inr h))
         (fun snap heq => hres snap (heq ▸ List.getElem_mem (show n < run.length by omega))) (ih (by omega))
 
@@ -140,9 +140,11 @@ theorem agree_spawnOnce {dom : Ctx → Domain} {run : Run} (h : Confinement (Sta
     rw [hr] at hcf
     change ((State.empty dom dR).after (run.take j)).spawner c' = some c at hcf
     obtain ⟨k, d, hkj, hrk, hnk⟩ := spawner_origin dom run c c' hres j (Nat.le_of_lt hk) hcf
-    refine ⟨rfl, k, d, reading_at_step hrk, hkj, fun m h1 h2 hm => ?_⟩
-    obtain ⟨hml, hme⟩ := reading_at hm
-    exact (hnk m h1 h2).1 (by rw [List.getElem?_eq_getElem hml, readStep_crash_inv hme.symm])
+    refine ⟨rfl, k, d, reading_at_step hrk, hkj, fun m h1 h2 => ⟨fun hm => ?_, fun hm => ?_⟩⟩
+    · obtain ⟨hml, hme⟩ := reading_at hm
+      exact (hnk m h1 h2).1 (by rw [List.getElem?_eq_getElem hml, readStep_crash_inv hme.symm])
+    · obtain ⟨hml, hme⟩ := reading_at hm
+      exact (hnk m h1 h2).2 (by rw [List.getElem?_eq_getElem hml, readStep_crashWarm_inv hme.symm])
 
 /-- The reading of a confined run that keeps outside clearance forces out no context of a declared device. -/
 theorem agree_spawnsConfined {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (h : Confinement (State.empty dom dR) run)
