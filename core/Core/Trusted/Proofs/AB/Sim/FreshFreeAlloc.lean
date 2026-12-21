@@ -83,7 +83,7 @@ theorem freshFree_append_alloc {dom : Ctx → Domain} {dur : Option (Nat × Nat)
           (⟨c', base', size', gen', owner', label', kind', purpose', d', ly', shp', hev', hb1, hb2, hnk⟩ |
            ⟨cc, hh2, hev', -⟩) | hF | hR | ⟨v, hfv⟩
         · simp_all only [Execution.ofList, Execution.event, hevlen'', List.getElem?_append_left, List.getElem?_append_right, ↓reduceCtorEq] at hev'
-          exact absurd hevlen'' (by simp only [readStep, ↓reduceCtorEq])
+          exact absurd hev' (by simp only [↓reduceCtorEq])
         · simp_all only [Execution.ofList, Execution.event, hevlen'', List.getElem?_append_left, List.getElem?_append_right, ↓reduceCtorEq] at hev'
         · simp_all only [Execution.ofList, Execution.event, hevlen'', List.getElem?_append_left, List.getElem?_append_right, ↓reduceCtorEq] at hev'
         · obtain ⟨rfl, rfl, rfl, -, -, -, -, -, -, -, -⟩ := Option.some.inj hev'
