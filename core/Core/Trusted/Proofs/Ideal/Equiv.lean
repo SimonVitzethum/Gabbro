@@ -56,6 +56,6 @@ theorem implS_equiv_erfuellbar (os : Gabbro.Core.S.Os) :
     dsimp only [] at hst
     simp only [List.cons.injEq, Prod.mk.injEq] at hst
     cases hst.1.1
-  · exact ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Perm.swap _ _ []⟩
+  · exact ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Perm.swap _ _ []⟩
 
 end Gabbro.Core.IdealRun
