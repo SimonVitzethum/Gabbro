@@ -5,6 +5,7 @@ public import Core.Trusted.Proofs.AB.Read.Held
 public import Core.Trusted.Proofs.Ref.NonEmpty
 public import Core.Trusted.Proofs.AB.Sim.FreshFreeRest
 public import Core.Trusted.Proofs.AB.Run.PointA
+public import Core.Trusted.Proofs.AB.Sim.FreshFree.FreshFreeRestC2
 
 /-
   At every point of a code run of A that keeps A's guarantees, the facts the simulation of a
