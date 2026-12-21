@@ -277,7 +277,7 @@ def GabbroGoal (M : CodeModel) : Prop :=
   S.SGoal M.srules M.sdeclOf M.scontract (fun p => M.accepts p = true) M.hwOkS ∧
   ∀ p, M.accepts p → (S.osCatalogue (osOfText p)).isSome ∧ durableMappableS p ∧ (M.srules.code p).length ≤ 2 ^ 32 ∧
     M.SRealises p ∧ M.EntryBound p ∧ Code.Bounded (M.code p) ∧
-    Code.Closed (M.elaborate p) ∧
+    Code.Closed (M.elaborate p) ∧ S.codeClosed (M.simage p).code ∧
     (∀ pc k size label kind purpose layout exec, (M.code p).instr pc ≠
       some (.alloc k size label kind purpose layout exec)) ∧
     (∀ a, deviceBaseOfText p ≤ a → (M.elaborate p).instr a = none) ∧

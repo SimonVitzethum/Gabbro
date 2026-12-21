@@ -7,7 +7,11 @@ public import Core.Trusted.Goal.Legs2
     the agreement of S with A, and the legs of S one by one. The named assumptions are in the header of
     `Goal.Legs`. On S devices act only through the host contract (immediate coherent byte writes; no
     queued device write, drain or flush step), and rows 13/21 have no S step: in `hwOkS` they bind
-    only the existential hardware choice `h`, whose fields no step of S reads. -/
+    only the existential hardware choice `h`, whose fields no step of S reads. Rows 4, 9 and 14 have
+    no S counterpart in `hwOkS` either: row 9 (`multiCopyAtomic`) always holds on x86 TSO, which S
+    models (a store visible to one thread is visible to all, in buffer order), so no clause binds
+    it; rows 4 (`bounded`) and 14 (`timingFlush`) hold only on A/B, because S has no duration or
+    flush step for them to bind (as rows 13/21). -/
 
 @[expose] public section
 
@@ -70,7 +74,8 @@ def CodeModel.hwOkS (M : CodeModel) (p : String) (hw : S.SHw) : Prop :=
     (hw.faults = true → h.faults = true) ∧ (hw.cpuFaults = true → h.cpuFaults = true) ∧
     (∀ i, hw.retAddr i < 2 ^ 32) ∧
     (∀ i j, ((M.simage p).code i).isSome → ((M.simage p).code j).isSome → i < j → hw.retAddr i < hw.retAddr j) ∧
-    ((∃ i ∈ M.rowsOfS p, i % 32 = 5) → hw.doit = true ∧ hw.fixedFreq = true ∧ hw.valPrefetch = false) ∧
+    ((∃ i ∈ M.rowsOfS p, i % 32 = 5) → hw.doit = true ∧ hw.fixedFreq = true ∧ hw.valPrefetch = false ∧
+      hw.storeBypass = false) ∧
     ((∃ i ∈ M.rowsOfS p, i % 32 = 10) → hw.specBarrier = true) ∧ ((∃ i ∈ M.rowsOfS p, i % 32 = 15) → hw.sampling =
       false) ∧
     ((∃ i ∈ M.rowsOfS p, i % 32 = 12) → hw.specFollowsCode = true) ∧

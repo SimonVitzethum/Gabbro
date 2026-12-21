@@ -77,6 +77,10 @@ def probeTouchesEv (img : SImage) (os : Os) (p x : SEv) : Bool :=
     | .spec _ _ _ => true
     | .sampled (.buf ..) _ => false
     | _ => p.probeCtx == some j
+  | .intr j => match p with
+    | .spec _ _ _ => true
+    | .sampled (.buf ..) _ => true
+    | _ => p.probeCtx == some j
   | .wait j => match p with
     | .spec k _ _ => k == j
     | _ => false
