@@ -46,7 +46,7 @@ theorem run_preempt_of {dom : Ctx → Domain} {run : Run} {k : Nat} {c₀ d : Ct
 /-- The reading of a race-free run of A is race-free. -/
 theorem agree_raceFree {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR : RunOk decl hw dom dR run) :
     Gabbro.Core.Axiomatic.RaceFree (readX dom dR run) := by
-  refine ⟨?_, ?_, ?_⟩
+  refine ⟨?_, ?_, ?_, ?_, ?_⟩
   · intro i j h1 e1 a1 d1 h2 e2 a2 d2 hi hj hctx hloc hwr hat
     obtain ⟨c1, v1, E1, a1', d1', hri, hl1, hc1, hk1, ho1⟩ := run_access_of hi
     obtain ⟨c2, v2, E2, a2', d2', hrj, hl2, hc2, hk2, ho2⟩ := run_access_of hj
@@ -71,11 +71,11 @@ theorem agree_raceFree {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run
     have hstepw : run[w] = .devWrite c2 v2 E2 :=
       Option.some.inj ((List.getElem?_eq_getElem hwlen).symm.trans hrw)
     have hf1 : E1.ctx = c1 := by
-      have hf := allSteps_at hR.guar.faithful hil
+      have hf := allSteps_at (hR.guar.faithful hR.coh) hil
       rw [hstepi] at hf
       exact hf.1
     have hf2 : E2.ctx = c2 := by
-      have hf := allSteps_at hR.guar.faithful hwlen
+      have hf := allSteps_at (hR.guar.faithful hR.coh) hwlen
       rw [hstepw] at hf
       exact hf.1
     have hlatest' : ∀ k, w < k → k < j → ∀ c v e, run[k]? = some (.devWrite c v e) → e.loc ≠ l := by
@@ -84,12 +84,18 @@ theorem agree_raceFree {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run
       rw [show run[k] = .devWrite c v e from
         Option.some.inj ((List.getElem?_eq_getElem (List.getElem?_eq_some_iff.mp hk3).1).symm.trans hk3)] at hms
       exact hlatest k (toHandle v) e hk1 hk2 (ev_of_run hk3) (by rw [hms.1]; rfl)
+    have hnoTo' : ∀ k, w < k → k < j → ∀ (c' : Ctx) (v' : Cap) (e' : Event) (val' : Nat),
+        run[k]? ≠ some (.drainDevTo c' v' e' val') ∨ e'.loc ≠ l := by
+      intro k hk1 hk2 c' v' e' val'
+      rcases (hnoR.2 k hk1 hk2 (toHandle v') e' val') with hne | hloc2
+      · exact Or.inl (fun hk3 => hne (ev_of_run hk3))
+      · exact Or.inr hloc2
     have hpend : ((State.empty dom dR).after (run.take j)).devPending.find?
         (fun p => p.2.2.loc = l) = some (c2, v2, E2) :=
       devPending_find_of_devWrite hrw (hl2.symm.trans hloc') hwlt (Nat.le_of_lt hjlen)
         (fun k hk1 hk2 => ⟨fun hk3 => hnodrain k hk1 hk2 (ev_of_run hk3),
           fun hk3 => hnocrash k hk1 hk2 (ev_of_run hk3)⟩)
-        (fun k hk1 hk2 d hk3 => hnoR k hk1 hk2 d (ev_of_run hk3)) hlatest'
+        (fun k hk1 hk2 d hk3 => hnoR.1 k hk1 hk2 d (ev_of_run hk3)) hlatest' hnoTo'
     by_cases hij : StepHb run i j
     · exact Or.inl (stepHb_read hR hij)
     · by_cases hji : StepHb run j i
@@ -111,11 +117,11 @@ theorem agree_raceFree {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run
     have hstepw : run[w] = .devWrite c2 v2 E2 :=
       Option.some.inj ((List.getElem?_eq_getElem hwlen).symm.trans hrw)
     have hf1 : E1.ctx = c1 := by
-      have hf := allSteps_at hR.guar.faithful hjlen
+      have hf := allSteps_at (hR.guar.faithful hR.coh) hjlen
       rw [hstepj] at hf
       exact hf.1
     have hf2 : E2.ctx = c2 := by
-      have hf := allSteps_at hR.guar.faithful hwlen
+      have hf := allSteps_at (hR.guar.faithful hR.coh) hwlen
       rw [hstepw] at hf
       exact hf.1
     have hlatest' : ∀ k, w < k → k < i → ∀ c v e, run[k]? = some (.devWrite c v e) → e.loc ≠ l := by
@@ -124,12 +130,18 @@ theorem agree_raceFree {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run
       rw [show run[k] = .devWrite c v e from
         Option.some.inj ((List.getElem?_eq_getElem (List.getElem?_eq_some_iff.mp hk3).1).symm.trans hk3)] at hms
       exact hlatest k (toHandle v) e hk1 hk2 (ev_of_run hk3) (by rw [hms.1]; rfl)
+    have hnoTo' : ∀ k, w < k → k < i → ∀ (c' : Ctx) (v' : Cap) (e' : Event) (val' : Nat),
+        run[k]? ≠ some (.drainDevTo c' v' e' val') ∨ e'.loc ≠ l := by
+      intro k hk1 hk2 c' v' e' val'
+      rcases (hnoR.2 k hk1 hk2 (toHandle v') e' val') with hne | hloc2
+      · exact Or.inl (fun hk3 => hne (ev_of_run hk3))
+      · exact Or.inr hloc2
     have hpend : ((State.empty dom dR).after (run.take i)).devPending.find?
         (fun p => p.2.2.loc = l) = some (c2, v2, E2) :=
       devPending_find_of_devWrite hrw (hl2.symm.trans hloc') hwlt (Nat.le_of_lt hilen)
         (fun k hk1 hk2 => ⟨fun hk3 => hnodrain k hk1 hk2 (ev_of_run hk3),
           fun hk3 => hnocrash k hk1 hk2 (ev_of_run hk3)⟩)
-        (fun k hk1 hk2 d hk3 => hnoR k hk1 hk2 d (ev_of_run hk3)) hlatest'
+        (fun k hk1 hk2 d hk3 => hnoR.1 k hk1 hk2 d (ev_of_run hk3)) hlatest' hnoTo'
     by_cases hij : StepHb run i j
     · exact Or.inl (stepHb_read hR hij)
     · by_cases hji : StepHb run j i
@@ -138,5 +150,50 @@ theorem agree_raceFree {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run
         refine hR.guar.raceFree.1 i j (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl
           ⟨l, c2, v2, E2, c1, v1, E1, a1', d1', hri, hrj, hl1.symm.trans hloc, ?_, hpend, hl2.symm.trans hloc', hij, hji⟩)))))))))))
         exact fun hh => hctx' (by rw [hc2, hf2, hc1, hf1, hh])
+  · intro i j h e a d h' e' v w hi hj hloc hctx' hpend
+    obtain ⟨c1, v1, E1, a1', d1', hri, hl1, hc1, hk1, ho1⟩ := run_access_of hi
+    obtain ⟨hjlen, hstep⟩ := reading_at hj
+    cases hrj : run[j] with
+    | drainDevTo c'' v'' e'' val =>
+      rw [hrj] at hstep
+      simp only [readStep] at hstep
+      injection hstep with hh' he' hv'
+      subst he'
+      have hms := allSteps_at hR.guar.memorySafe hjlen
+      rw [hrj] at hms
+      by_cases hij : StepHb run i j
+      · exact Or.inl (stepHb_read hR hij)
+      · by_cases hji : StepHb run j i
+        · exact Or.inr (stepHb_read hR hji)
+        · exfalso
+          refine hR.guar.raceFree.1 i j (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl
+            ⟨c1, v1, E1, a1', d1', c'', v'', e', val, hri, by rw [List.getElem?_eq_getElem hjlen, hrj],
+            hl1.symm.trans hloc, hms.1, hij, hji⟩))))))))))))))
+    | _ =>
+      rw [hrj] at hstep
+      simp only [readStep] at hstep
+      cases hstep
+  · intro i j h' e' v w h e a d hi hj hloc hctx' hpend
+    obtain ⟨hilen, hstep⟩ := reading_at hi
+    cases hri : run[i] with
+    | drainDevTo c'' v'' e'' val =>
+      rw [hri] at hstep
+      simp only [readStep] at hstep
+      injection hstep with hh' he' hv'
+      subst he'
+      obtain ⟨c1, v1, E1, a1', d1', hrj, hl1, hc1, hk1, ho1⟩ := run_access_of hj
+      have hms := allSteps_at hR.guar.memorySafe hilen
+      rw [hri] at hms
+      by_cases hij : StepHb run i j
+      · exact Or.inl (stepHb_read hR hij)
+      · by_cases hji : StepHb run j i
+        · exact Or.inr (stepHb_read hR hji)
+        · exfalso
+          refine hR.guar.raceFree.1 i j (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨c'', v'', e', val, c1, v1, E1, a1', d1', by rw [List.getElem?_eq_getElem hilen, hri], hrj,
+            hl1.symm.trans hloc, hms.1, hij, hji⟩))))))))))))))
+    | _ =>
+      rw [hri] at hstep
+      simp only [readStep] at hstep
+      cases hstep
 
 end Gabbro.Core.AB
