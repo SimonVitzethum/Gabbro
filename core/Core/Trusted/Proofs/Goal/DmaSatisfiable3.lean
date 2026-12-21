@@ -220,10 +220,6 @@ theorem erasesOrdered_drain_refutable :
       (∃ a size o lb kd pu, x.Created a h.base size h.gen o lb kd pu ∧ h.base ≤ l ∧
         l < h.base + size) → Hb x i j ∨ Hb x j i := by
   refine ⟨dmaDrainEraseEx, fun h => ?_⟩
-  have hlatest : ∀ w' h'' e'', 1 < w' → w' < 2 → dmaDrainEraseEx.event w' =
-      some (.devWrite h'' e'') → e''.kind.writes = true → e''.loc ≠ 0 := by
-    intro w' h'' e'' hw1 hw2 _ _
-    exact absurd hw2 (by omega)
   have hnodrain : ∀ k, 1 < k → k < 2 → dmaDrainEraseEx.event k ≠ some (.drainDev 0) := by
     intro k hk1 hk2 hkEv
     exact absurd hk2 (by omega)
@@ -233,12 +229,9 @@ theorem erasesOrdered_drain_refutable :
   have hnoreset : ∀ k, 1 < k → k < 2 → ∀ d, dmaDrainEraseEx.event k ≠ some (.resetDev d) := by
     intro k hk1 hk2 d hkEv
     exact absurd hk2 (by omega)
-  have hnodrainTo : ∀ k, 1 < k → k < 2 → ∀ h' e' v, dmaDrainEraseEx.event k ≠ some (.drainDevTo h' e' v) ∨
-      e'.loc ≠ 0 := by
-    intro k hk1 hk2 h' e' v'
-    exact absurd hk2 (by omega)
   have h2 := h 2 3 0 1 ⟨0, 0, true⟩ _ 0 ⟨0, 0, true⟩ rfl rfl
-    ⟨rfl, rfl, rfl, by omega, hlatest, hnodrain, hnocrash, hnoreset, hnodrainTo⟩
+    ⟨rfl, rfl, rfl, by omega, fun w' h' e' hw1 hw2 _ _ => absurd hw2 (by omega), hnodrain, hnocrash,
+      hnoreset, fun k hk1 hk2 h' e' v => absurd hk2 (by omega)⟩
     ⟨0, 1, 0, 0, .data, 0, Or.inl ⟨0, 0, fun _ => some (0, 1), 0, rfl⟩,
       by show (0 : Nat) ≤ 0; omega, by show (0 : Nat) < 0 + 1; omega⟩
   rcases h2 with h2 | h2
