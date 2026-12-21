@@ -495,8 +495,7 @@ theorem updates_BA {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (h
           subst h2
           exact List.getElem?_eq_some_iff.mpr ⟨hku, hst⟩
         | _ =>
-          simp only [readStep] at hread
-          cases hread
+          simp only [readStep, ↓reduceCtorEq] at hread
       exact ⟨_, hstep, Or.inl hl⟩
   · rcases hz with ⟨c, base, size, gen, o, lb, kd, p, du, ly, shp, he, h1, h2, hnk⟩ |
       ⟨c, hh, he, hcov⟩
