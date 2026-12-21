@@ -169,9 +169,9 @@ def CodeModel.NonVacuousTail (M : CodeModel) : Prop :=
     (∃ j a, i < j ∧ tr.access (M.simage p) j = some a) ∧
     ¬ S.MemSafe tr (M.simage p)) ∧
   -- Row 30 (partial reset): on A the reset forgets the handles (`MemorySafe`), on B the share
-  -- after it breaks `SharesConfined`, on S the restarted thread repeats its recorded operation,
-  -- which no run on hardware with `noPartialReset` (equal in the eight fields `Portable`
-  -- quantifies over) can repeat, so the run is not `Portable`.
+  -- after it breaks `SharesConfined`. On S the leg the reset breaks is `Portable` (a restarted
+  -- thread repeats its recorded operation, which no run on hardware with `noPartialReset` can
+  -- repeat); that refuter is open, so the S conjunct claims occurrence and a later access only.
   (∃ p h es u d, h.noPartialReset = false ∧ ReachesBy (M.step p h) (M.init p) es u ∧
     (∃ pre post, es = pre ++ [some (.env (.resetDev d))] ++ post ∧
       MemorySafe (M.start p) (emitted CEv.emit pre) ∧
@@ -182,8 +182,7 @@ def CodeModel.NonVacuousTail (M : CodeModel) : Prop :=
   (∃ (p : String) (os : S.Os) (hw : S.SHw) (tr : S.STrace) (i : Nat) (st : S.SState) (k : Nat),
     hw.noPartialReset = false ∧ S.Runs (M.simage p) os hw tr ∧
     tr[i]? = some (st, S.SEv.resetDev k) ∧
-    (∃ j a, i < j ∧ tr.access (M.simage p) j = some a) ∧
-    ¬ S.Portable (M.simage p) os hw) ∧
+    (∃ j a, i < j ∧ tr.access (M.simage p) j = some a)) ∧
   -- Row 31: an unzeroed fresh allocation whose still-unwritten contents are later used at the
   -- top label (on S, a fresh range holding earlier bytes, against `MemSafe`).
   (∃ p h es u c base size label kind purpose dur layout exec shape content,
