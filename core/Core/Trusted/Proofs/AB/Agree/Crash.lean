@@ -34,7 +34,8 @@ theorem run_undWrite_of {dom : Ctx → Domain} {run : Run} {k l v : Nat}
     subst h2
     exact List.getElem?_eq_some_iff.mpr ⟨hk, hst⟩
   | _ =>
-    cases hread
+    rw [hst] at hread
+    simp only [readStep, ↓reduceCtorEq] at hread
 /-- An update B reads is an update of the same step of A. -/
 theorem updates_BA {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR : RunOk decl hw dom dR run)
     {u l : Nat} (h : (readX dom dR run).Updates u l) : UpdatesStep (State.empty dom dR) run u l := by
