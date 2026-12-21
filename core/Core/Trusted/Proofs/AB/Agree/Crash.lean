@@ -134,7 +134,10 @@ theorem value_BA {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR 
     cases r with
     | resetDev d => exact hv0
     | _ => simp only [readStep, ↓reduceCtorEq] at he'
-  · cases r with
+  · obtain ⟨l, hu⟩ := hfault
+    rw [hu] at he
+    have he' := Option.some.inj he
+    cases r with
     | fault l' v' => injection he' with _ h2; exact h2.symm
     | _ => simp only [readStep, ↓reduceCtorEq] at he'
   · cases r with
