@@ -122,8 +122,7 @@ def Step.ofUntimed : Step → Step
   | .allocFresh c base size label kind purpose dur layout exec shp content =>
       .allocFresh c base size label kind purpose 0 layout exec shp content
   | .crashWarm => .crashWarm
-  | .undRegRead c r v => .undRegRead c r v | .aliasPage virt phys size => .aliasPage virt phys size
-  | .physObsCF c pc nxt => .physObsCF c pc nxt
+  | .undRegRead c r v => .undRegRead c r v | .aliasPage virt phys size => .aliasPage virt phys size | .physObsCF c pc nxt => .physObsCF c pc nxt
 
 /-- The canonical form is fixed by `Step.untimed`, and `Step.untimed` of it is itself. -/
 theorem untimed_ofUntimed_untimed (t : Step) :
