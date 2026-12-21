@@ -303,6 +303,14 @@ def CodeModel.NonVacuousTail (M : CodeModel) : Prop :=
     hw.stableHw = false ∧ hw.cpuFaults = false ∧
     S.Runs (M.simage p) os hw tr ∧ tr[i]? = some (st, S.SEv.glitchPc k r v npc fl) ∧
     (∃ j a, i < j ∧ tr.access (M.simage p) j = some a) ∧
-    ¬ S.MemSafe tr (M.simage p))
+    ¬ S.MemSafe tr (M.simage p)) ∧
+  -- Erasure at the end of a cell's life: a run that frees a secret cell holding a secret write,
+  -- unerased before the free, breaks the leg (on A the prefix before the free keeps it).
+  (∃ init run c via d shp pre post, run = pre ++ [.free c via d shp] ++ post ∧
+    Erasure (fun _ => false) init pre ∧ ¬ Erasure (fun _ => false) init run) ∧
+  (∃ x : Execution, ¬ Erasure x (fun _ => false) ∧
+    ∃ w i h e a dur c d shp, x.event w = some (.access h e a dur) ∧ e.kind.writes = true ∧
+      0 < e.label ∧ x.event i = some (.free c h d shp) ∧ w < i ∧
+      ∀ z, w < z → z < i → ∀ c' hh, x.event z ≠ some (.erase c' hh))
 
 end Gabbro.Core.Goal
