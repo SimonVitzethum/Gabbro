@@ -13,7 +13,7 @@ theorem agree_cryptoHygiene {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run 
   refine ⟨fun i h e a d he n size owner label purpose hcr => ?_, fun i c key nonce purpose algo d nf he => ?_,
     fun i c key dest he => ?_, fun i c a b dur fa fb he => ?_, fun i c key dest j h e a d he hj hb hloc hw => ?_,
     fun i c key dest j c' a b dur fa fb he hj hb hor => ?_,
-    fun i c key dest j c' hh he hj hb hloc => ?_, fun i he => ?_⟩
+    ⟨⟨fun i c key dest j c' hh he hj hb hloc => ?_, fun i he => ?_⟩, fun i he => ?_⟩⟩
   · -- no access touches a key cell
     obtain ⟨hk, hs⟩ := reading_at (he : (readRun (State.empty dom dR) [] run)[i]? = _)
     have hget : run[i]? = some run[i] := List.getElem?_eq_getElem hk
@@ -329,5 +329,13 @@ theorem agree_cryptoHygiene {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run 
     intro hs hc
     cases st with
     | restore snap => exact (hc : False).elim
+    | _ => cases hs
+  · obtain ⟨hk, hs⟩ := reading_at (he : (readRun (State.empty dom dR) [] run)[i]? = _)
+    have hc := allSteps_at hR.guar.cryptoHygienic.1 hk
+    revert hs hc
+    generalize run[i] = st
+    intro hs hc
+    cases st with
+    | fork snap => exact (hc : False).elim
     | _ => cases hs
 end Gabbro.Core.AB
