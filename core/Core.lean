@@ -244,6 +244,7 @@ public import Core.Trusted.Proofs.Axiomatic.Thread
 public import Core.Trusted.Proofs.Goal.Lengths
 public import Core.Trusted.Proofs.Goal.BlindContract
 public import Core.Trusted.Proofs.Goal.Row28Pin
+public import Core.Trusted.Proofs.Goal.RowRefuters
 public import Core.Trusted.Proofs.Goal.WaitsGroupNil
 public import Core.Trusted.Proofs.Goal.WaitsGroup
 public import Core.Trusted.Proofs.Goal.WaitsGroupA
@@ -252,6 +253,9 @@ public import Core.Trusted.Proofs.Goal.DmaSatisfiable
 public import Core.Trusted.Proofs.Goal.DmaSatisfiable2
 public import Core.Trusted.Proofs.Goal.DmaSatisfiable3
 public import Core.Trusted.Proofs.Goal.OccurrenceSatisfiable
+public import Core.Trusted.Proofs.Goal.PinText
+public import Core.Trusted.Proofs.Goal.RowPins
+public import Core.Trusted.Proofs.Goal.RowPins2
 public import Core.Trusted.Runs.OnS
 public import Core.Trusted.Goal.Legs
 public import Core.Trusted.Goal.Legs2
@@ -388,6 +392,7 @@ public import Core.Trusted.Proofs.Platform.S.Contract2
 public import Core.Trusted.Proofs.Platform.S.Trace
 public import Core.Trusted.Proofs.Platform.S.Satisfiable
 public import Core.Trusted.Proofs.Platform.S.SatisfiableSteps
+public import Core.Trusted.Proofs.Platform.S.SatisfiableSteps2
 public import Core.Trusted.Proofs.Runs.Forms
 public import Core.Trusted.Proofs.Runs.SecureAStates
 public import Core.Trusted.Proofs.Runs.SecureARead

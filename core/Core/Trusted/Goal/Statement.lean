@@ -209,16 +209,21 @@ def GabbroGoal (M : CodeModel) : Prop :=
       (deviceCtx p) (M.decl p).share ∧
     ((M.decl p).deterministic = true → DeterministicRuns (M.execsAFrom p h s ctl ua) (M.decl p).outside ∧
       DeterministicRuns (M.execsBFrom p h t0 img ua0) (M.decl p).outside)) ∧
+  -- Composition holds under the same fault gate as the single-program legs: a fault step may flip
+  -- the word that selects which message a program sends, so linked traces need not walk the session
+  -- protocol on faulting hardware.
   (∀ (ps : List String) (hs : Nat → Hw) w, (∀ p ∈ ps, M.accepts p) →
     (∀ k, k < ps.length → M.rowsHold (ps.getD k "") (hs k)) →
+    (∀ k, k < ps.length → (hs k).faults = false ∧ (hs k).cpuFaults = false) →
     DualSessions (fun k => M.decl (ps.getD k "")) ps.length w →
     SystemKept (fun k => M.code (ps.getD k "")) (fun k => M.decl (ps.getD k "")) hs ps.length w
       (fun k => M.init (ps.getD k "")) ∧
     SystemKeptB (fun k => M.execsB (ps.getD k "") (hs k)) (fun k => M.code (ps.getD k ""))
       (fun k => M.decl (ps.getD k "")) hs ps.length w) ∧
-  -- Composition holds from free starts on both machines.
+  -- Composition holds from free starts on both machines, under the same fault gate.
   (∀ (ps : List String) (hs : Nat → Hw) w, (∀ p ∈ ps, M.accepts p) →
     (∀ k, k < ps.length → M.rowsHold (ps.getD k "") (hs k)) →
+    (∀ k, k < ps.length → (hs k).faults = false ∧ (hs k).cpuFaults = false) →
     DualSessions (fun k => M.decl (ps.getD k "")) ps.length w →
     ∀ (ss : Nat → State) (ctls : Nat → Ctx → Ctl) (uas : Nat → Nat → Nat) (t0s : Nat → Ctx → TCtl)
       (imgs ua0s : Nat → Nat → Nat),

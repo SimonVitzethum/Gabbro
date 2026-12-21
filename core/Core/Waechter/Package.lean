@@ -150,16 +150,19 @@ public meta def trustedPureModules : List Name := trustedBaseModules ++ trustedH
     120 codepoints is itself an error (the width rule in `packageErrors`). The limit only falls;
     it rises only to the measured value when a verified finding requires tier-1 text that
     comment-only cuts cannot fit (PERFECT-MODEL §7 states the same rule). The value is the measured
-    size (14333 weighted lines), raised from 14 175 to the measured value for the R10C
+    size (14272 weighted lines), fallen from 14 175 by the factored `ForcedRows` components
+    that replace the inline pin bundles, then raised to the measured value for the R10C
     findings (register reads, alias steps and control-flow traces on A and B). -/
-public meta def trustedBaseLimit : Nat := 14333
+public meta def trustedBaseLimit : Nat := 14272
 
 /-- The size limit of tier 3 (the hardware rows), in the same weighted lines as `trustedBaseLimit` and
     under the same width rule. The limit only falls; it rises only to the measured value under the
-    rule at `trustedBaseLimit`. The value is the measured size (6586 weighted lines), raised from
-    6 498 to the measured value for the R10C findings (register and flag reads and settings,
-    alias steps and control-flow traces on S). -/
-public meta def trustedHardwareLimit : Nat := 6586
+    rule at `trustedBaseLimit`. The value is the measured size (6602 weighted lines), raised from
+    6 388 to the measured value for the FZB findings (rows 24-31 fields and steps on S) after
+    comment-only cuts, by three for the fault gate in `SGoal`'s composition conjunct, and to the
+    measured value for the R10C findings (register and flag reads and settings, alias steps and
+    control-flow traces on S). -/
+public meta def trustedHardwareLimit : Nat := 6602
 
 /-- The module of the goal statement: every guarantee is read from its import closure. -/
 public meta def goalModule : Name := `Core.Trusted.Goal.Statement

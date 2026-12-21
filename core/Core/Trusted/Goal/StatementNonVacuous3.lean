@@ -144,13 +144,11 @@ def CodeModel.NonVacuousTail (M : CodeModel) : Prop :=
   (∃ p, ¬ M.accepts p ∧ WellFormedText p ∧ 31 ∉ rowsOfText p ∧ 7 ∈ rowsOfText p ∧ 18 ∈ rowsOfText p ∧
     19 ∈ rowsOfText p ∧ 24 ∈ rowsOfText p ∧ 25 ∈ rowsOfText p ∧ 26 ∈ rowsOfText p ∧ 27 ∈ rowsOfText p ∧
     29 ∈ rowsOfText p ∧ ForcedRows M p) ∧
-  -- Rows 28–31 refuters (in `StatementNonVacuous`): without the row the attacker step occurs.
-  -- Rows 28–31 are not vacuous: without the row the attacker step occurs (on A, B and S alike),
-  -- under the gate its field names, and no accepted text (which selects the row) admits it.
-  -- Row 28: a clock jump deviating from the monotonic clause. Row 29: a register glitch on hardware
-  -- whose registers do not fault (`cpuFaults = false`), which only the mid-run field change admits.
-  -- Row 30: a partial reset of a device context. Row 31: an unzeroed fresh allocation (on S, a
-  -- fresh range holding earlier bytes, against `MemSafe`).
+  -- Rows 28–31 refuters: without the row the attacker step occurs and breaks the leg the row
+  -- protects (rows 29–31; row 28 and the S conjuncts of row 30 are occurrence-only, see there).
+  -- Row 28: a clock jump deviating from the monotonic clause. No leg of the goal states
+  -- monotonicity of clock readings (`TimeIsolation` is defined in `Properties2` but is no conjunct;
+  -- on S there is no wall clock at all, `LegsS`), so this refuter claims occurrence only.
   (∃ p h es u c d, ¬ (h.wall [] = 0 ∧ ∀ tl x, h.wall tl + x.2 ≤ h.wall (tl ++ [x])) ∧
     ReachesBy (M.step p h) (M.init p) es u ∧ (some (.clockJump c d)) ∈ es) ∧
   (∃ p h x i c d, ¬ (h.wall [] = 0 ∧ ∀ tl x', h.wall tl + x'.2 ≤ h.wall (tl ++ [x'])) ∧
@@ -158,34 +156,69 @@ def CodeModel.NonVacuousTail (M : CodeModel) : Prop :=
   (∃ (p : String) (os : S.Os) (hw : S.SHw) (tr : S.STrace) (i : Nat) (st : S.SState) (v : Nat),
     hw.monotonicClock = false ∧ S.Runs (M.simage p) os hw tr ∧
     tr[i]? = some (st, S.SEv.clockJump v)) ∧
+  -- Row 29: a register glitch on hardware whose registers do not fault (`cpuFaults = false`),
+  -- which only the mid-run field change admits, followed by the use that breaks the leg. On A the
+  -- run is split at the glitch (`pre` still keeps the leg, the whole run does not); on B and S
+  -- the breaking event is named by its index after the step's.
   (∃ p h es u c pc r v cap, h.stableHw = false ∧ h.cpuFaults = false ∧
-    ReachesBy (M.step p h) (M.init p) es u ∧ (some (.glitch c pc r v cap)) ∈ es) ∧
+    ReachesBy (M.step p h) (M.init p) es u ∧
+    (∃ pre post, es = pre ++ [some (.glitch c pc r v cap)] ++ post ∧
+      MemorySafe (M.start p) (emitted CEv.emit pre) ∧
+      ¬ MemorySafe (M.start p) (emitted CEv.emit es))) ∧
   (∃ p h x i c pc r v hh, h.stableHw = false ∧ h.cpuFaults = false ∧ M.execsB p h x ∧
-    x.event i = some (.glitch c pc r v hh)) ∧
+    x.event i = some (.glitch c pc r v hh) ∧
+    (∃ j h e a d, i < j ∧ x.event j = some (.access h e a d)) ∧ ¬ Typed x) ∧
   (∃ (p : String) (os : S.Os) (hw : S.SHw) (tr : S.STrace) (i : Nat) (st : S.SState) (k : Nat) (r : S.GReg) (v : Nat),
     hw.stableHw = false ∧ hw.cpuFaults = false ∧
-    S.Runs (M.simage p) os hw tr ∧ tr[i]? = some (st, S.SEv.glitch k r v)) ∧
+    S.Runs (M.simage p) os hw tr ∧ tr[i]? = some (st, S.SEv.glitch k r v) ∧
+    (∃ j a, i < j ∧ tr.access (M.simage p) j = some a) ∧
+    ¬ S.MemSafe tr (M.simage p)) ∧
+  -- Row 30 (partial reset): on A the reset forgets the handles (`MemorySafe`), on B the share
+  -- after it breaks `SharesConfined`. On S the leg the reset breaks is `Portable` (a restarted
+  -- thread repeats its recorded operation, which no run on hardware with `noPartialReset` can
+  -- repeat); that refuter is open, so the S conjunct claims occurrence and a later access only.
   (∃ p h es u d, h.noPartialReset = false ∧ ReachesBy (M.step p h) (M.init p) es u ∧
-    (some (.env (.resetDev d))) ∈ es) ∧
-  (∃ p h x i d, h.noPartialReset = false ∧ M.execsB p h x ∧ x.event i = some (.resetDev d)) ∧
+    (∃ pre post, es = pre ++ [some (.env (.resetDev d))] ++ post ∧
+      MemorySafe (M.start p) (emitted CEv.emit pre) ∧
+      ¬ MemorySafe (M.start p) (emitted CEv.emit es))) ∧
+  (∃ p h x i d, h.noPartialReset = false ∧ M.execsB p h x ∧ x.event i = some (.resetDev d) ∧
+    (∃ j c' d' hh shp, i < j ∧ x.event j = some (.share c' d' hh shp)) ∧
+    ¬ SharesConfined x) ∧
   (∃ (p : String) (os : S.Os) (hw : S.SHw) (tr : S.STrace) (i : Nat) (st : S.SState) (k : Nat),
     hw.noPartialReset = false ∧ S.Runs (M.simage p) os hw tr ∧
-    tr[i]? = some (st, S.SEv.resetDev k)) ∧
+    tr[i]? = some (st, S.SEv.resetDev k) ∧
+    (∃ j a, i < j ∧ tr.access (M.simage p) j = some a)) ∧
+  -- Row 31: an unzeroed fresh allocation whose still-unwritten contents are later used at the
+  -- top label (on S, a fresh range holding earlier bytes, against `MemSafe`).
   (∃ p h es u c base size label kind purpose dur layout exec shape content,
     h.zeroesFresh = false ∧ ReachesBy (M.step p h) (M.init p) es u ∧
-    (.allocFresh c base size label kind purpose dur layout exec shape content) ∈ emitted CEv.emit es) ∧
+    (∃ pre post, emitted CEv.emit es =
+      pre ++ [.allocFresh c base size label kind purpose dur layout exec shape content] ++ post ∧
+      NoDownFlow (M.start p) pre ∧ ¬ NoDownFlow (M.start p) (emitted CEv.emit es))) ∧
   (∃ p h x i c base size gen owner label kind purpose dur ly shp content,
     h.zeroesFresh = false ∧ M.execsB p h x ∧
-    x.event i = some (.allocFresh c base size gen owner label kind purpose dur ly shp content)) ∧
+    x.event i = some (.allocFresh c base size gen owner label kind purpose dur ly shp content) ∧
+    (∃ j hh e a d, i < j ∧ x.event j = some (.access hh e a d) ∧ e.kind.writes = true) ∧
+    ¬ StoresWithinLabel x) ∧
   (∃ p os hw tr, os.zeroesMaps = false ∧ S.Runs (M.simage p) os hw tr ∧
     ¬ S.MemSafe tr (M.simage p)) ∧
-  -- Row 30's warm restart (F5a): without the row a restart leaves device state alive.
+  -- Row 30's warm restart: without the row a restart keeps queued device writes and cached
+  -- translations alive while dropping every handle (on A the following drain breaks
+  -- `MemorySafe`, on B the following device write breaks `CrashScoped`). On S a warm restart
+  -- is an environment step (`envSeq` contains it) that hardware with `noPartialReset` cannot
+  -- produce, so the run is not `Portable`.
   (∃ p h es u, h.noPartialReset = false ∧ (h.crashes = true ∨ h.stableHw = false) ∧
-    ReachesBy (M.step p h) (M.init p) es u ∧ (some (.env .crashWarm)) ∈ es) ∧
+    ReachesBy (M.step p h) (M.init p) es u ∧
+    (∃ pre post, es = pre ++ [some (.env .crashWarm)] ++ post ∧
+      MemorySafe (M.start p) (emitted CEv.emit pre) ∧
+      ¬ MemorySafe (M.start p) (emitted CEv.emit es))) ∧
   (∃ p h x i, h.noPartialReset = false ∧ (h.crashes = true ∨ h.stableHw = false) ∧
-    M.execsB p h x ∧ x.event i = some .crashWarm) ∧
+    M.execsB p h x ∧ x.event i = some .crashWarm ∧
+    (∃ j hh e, i < j ∧ x.event j = some (.devWrite hh e)) ∧
+    ¬ CrashScoped x (M.decl p).outside (durableOfText p)) ∧
   (∃ (p : String) (os : S.Os) (hw : S.SHw) (tr : S.STrace) (i : Nat) (st : S.SState),
     hw.noPartialReset = false ∧ (hw.crashes = true ∨ hw.stableHw = false) ∧
-    S.Runs (M.simage p) os hw tr ∧ tr[i]? = some (st, S.SEv.crashWarm))
+    S.Runs (M.simage p) os hw tr ∧ tr[i]? = some (st, S.SEv.crashWarm) ∧
+    ¬ S.Portable (M.simage p) os hw)
 
 end Gabbro.Core.Goal

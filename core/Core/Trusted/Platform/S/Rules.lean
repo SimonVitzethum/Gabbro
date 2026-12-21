@@ -102,13 +102,16 @@ def ImageKept (img : SImage) (c : OsContract) (hw : SHw) : Prop :=
     contract `contractOf` the trusted base reads from its text, under every operating system that keeps the
     contract and every hardware its selected rows admit (`hwOk`), the code the rules produce keeps every
     statement; and accepted programs linked into a system keep progress. It is a statement about that code
-    alone and names neither machine A nor machine B. -/
+    alone and names neither machine A nor machine B. Composition holds under the S counterpart of the A/B
+    composition gate (`faults = false ∧ cpuFaults = false` per composed program; `ImageKept` itself
+    carries no fault premise): a fault step may flip the word selecting the message. -/
 def SGoal (R : Rules) (declOf : String → SDecl) (contractOf : String → OsContract)
     (accepts : String → Prop) (hwOk : String → SHw → Prop) : Prop :=
   (∀ p, accepts p → R.Splits p ∧ ∀ hw, hwOk p hw → ImageKept (R.image p (declOf p) (contractOf p).io) (contractOf p) hw)
     ∧
   ∀ (ps : List String) (oss : Nat → Os) (hws : Nat → SHw) (w : List SLink), (∀ p ∈ ps, accepts p) →
     (∀ k, k < ps.length → hwOk (ps.getD k "") (hws k) ∧ OsOk (contractOf (ps.getD k "")) (oss k)) →
+    (∀ k, k < ps.length → (hws k).faults = false ∧ (hws k).cpuFaults = false) →
     SystemKept (fun k => R.image (ps.getD k "") (declOf (ps.getD k "")) (contractOf (ps.getD k "")).io) oss hws
       ps.length w
 
