@@ -335,7 +335,7 @@ theorem sets_iff {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR 
               have hmge : k ≤ (Nat.findGreatest (fun k : Nat => ∃ sz, (run[k]?).bind Step.allocExtent = some (b, sz)) u) := hle k (by omega) ⟨s₂, by rw [hk3]; rfl⟩
               omega
         · have hFGlt : a < (Nat.findGreatest (fun k : Nat => ∃ sz, (run[k]?).bind Step.allocExtent = some (b, sz)) u) := lt_of_le_of_ne ham hFG
-          have hgenu := gen_last_alloc (dom := dom) (dR := dR) hmm (u - ((Nat.findGreatest (fun k : Nat => ∃ sz, (run[k]?).bind Step.allocExtent = some (b, sz)) u) + 1)) (by
+          have hgenu := gen_last_alloc (dom := dom) (dR := dR) hmm (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic) (u - ((Nat.findGreatest (fun k : Nat => ∃ sz, (run[k]?).bind Step.allocExtent = some (b, sz)) u) + 1)) (by
             show (Nat.findGreatest (fun k : Nat => ∃ sz, (run[k]?).bind Step.allocExtent = some (b, sz)) u) + 1 + (u - ((Nat.findGreatest (fun k : Nat => ∃ sz, (run[k]?).bind Step.allocExtent = some (b, sz)) u) + 1)) ≤ run.length
             omega) (fun k hk1 hk2 sz hk => by
             have hle1 := hle k (by show k ≤ u; omega) ⟨sz, hk⟩
