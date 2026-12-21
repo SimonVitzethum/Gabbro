@@ -5,6 +5,7 @@ public import Core.Trusted.Proofs.Axiomatic.Extra.Lock
 public import Core.Trusted.Proofs.Axiomatic.Extra.CrashChecks
 import Init.Omega
 import Mathlib.Tactic.IntervalCases
+public import Core.Trusted.Proofs.Axiomatic.Extra.New.PreemptSilent
 
 /-
   The last two legs of B beyond the nineteen guarantees, each broken by a run that keeps every other leg:
@@ -292,7 +293,7 @@ theorem xEr_sharesConfined : SharesConfined xEr := by
 
 def PEr : BParams := BParams.neutral (some 0) (fun _ => none) (fun _ => true)
 
-theorem extraEr : ∀ j, j < 16 → j + 19 ≠ 32 → (bExtraList xEr PEr).getD j True := by
+theorem extraEr : ∀ j, j < 20 → j + 19 ≠ 32 → (bExtraList xEr PEr).getD j True := by
   intro j hj hne
   interval_cases j <;> first
     | exact memoryWithin_none _ | exact storesWithinLabel_of rfl | exact clausesKept_of rfl
@@ -300,7 +301,8 @@ theorem extraEr : ∀ j, j < 16 → j + 19 ≠ 32 → (bExtraList xEr PEr).getD 
     | exact releasesDeclared_all _ | exact typed_of rfl | exact protocolsKept_none _
     | exact reachKept_none _ _ | exact askOnce_of rfl | exact spawnOnce_of rfl rfl rfl
     | exact lockRanked_of rfl | exact crashScoped_noCrash rfl
-    | exact switchesDeclared_of rfl | exact (hne rfl).elim
+    | exact switchesDeclared_of rfl | exact faithfulB_of rfl | exact joinEnded_of rfl
+    | exact lockFifo_of rfl | exact preemptSilent_of_noPreempt (ofList_wf _ _ xEr_sw) rfl | exact (hne rfl).elim
 
 theorem indepEr : (∀ j, j < bLegCount → j ≠ 32 → (bFullList xEr PEr).getD j True) ∧
     ¬ (bFullList xEr PEr).getD 32 True := by
@@ -316,7 +318,7 @@ def xCr : Execution := xCell 0 0 (fun _ => some (0, 1))
 
 def PCr : BParams := { BParams.neutral (some 0) (fun _ => some 0) (fun _ => true) with dur := some (0, 2) }
 
-theorem extraCr : ∀ j, j < 16 → j + 19 ≠ 33 → (bExtraList xCr PCr).getD j True := by
+theorem extraCr : ∀ j, j < 20 → j + 19 ≠ 33 → (bExtraList xCr PCr).getD j True := by
   intro j hj hne
   interval_cases j <;> first
     | exact memoryWithin_none _ | exact storesWithinLabel_of rfl | exact clausesKept_of rfl
@@ -324,7 +326,8 @@ theorem extraCr : ∀ j, j < 16 → j + 19 ≠ 33 → (bExtraList xCr PCr).getD 
     | exact releasesDeclared_all _ | exact typed_of rfl | exact protocolsKept_none _
     | exact reachKept_none _ _ | exact askOnce_of rfl | exact spawnOnce_of rfl rfl rfl
     | exact lockRanked_of rfl | exact erasesOrdered_of rfl rfl rfl rfl
-    | exact switchesDeclared_of rfl | exact (hne rfl).elim
+    | exact switchesDeclared_of rfl | exact faithfulB_of rfl | exact joinEnded_of rfl
+    | exact lockFifo_of rfl | exact preemptSilent_of_noPreempt xCell_wf rfl | exact (hne rfl).elim
 
 theorem indepCr : (∀ j, j < bLegCount → j ≠ 33 → (bFullList xCr PCr).getD j True) ∧
     ¬ (bFullList xCr PCr).getD 33 True := by

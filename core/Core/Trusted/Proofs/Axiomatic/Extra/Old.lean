@@ -3,7 +3,7 @@ module
 public import Core.Trusted.Proofs.Axiomatic.Extra.Checks
 public import Core.Trusted.Proofs.Axiomatic.Independence
 public import Core.Trusted.Proofs.Axiomatic.Extra.CrashChecks
-public import Core.Trusted.Proofs.Axiomatic.Extra.New.BuiltIn
+public import Core.Trusted.Proofs.Axiomatic.Extra.New.PreemptSilent
 
 /-
   The executions that show the nineteen guarantees of B independent keep the legs of B beyond them, under the
@@ -138,6 +138,12 @@ theorem extra_xReq : ∀ j, j < 20 → (bExtraList xReq (BParams.neutral (some 0
 theorem extra_xWfBad : ∀ j, j < 20 →
     (bExtraList xWfBad (BParams.neutral (some 0) (fun _ => some 0) (fun _ => true))).getD j True := by
   have hn : ∀ i e, xWfBad.event i = some e → False := fun i e h => by cases h
+  have hev : ∀ c, xWfBad.EventsOf c [] := by
+    intro c
+    refine ⟨fun i e hi _ => (hn i e hi).elim, ?_, List.Pairwise.nil⟩
+    intro p hp
+    obtain ⟨a, b⟩ := p
+    cases hp
   exact extra_of_neutral ⟨fun i _ _ _ _ he => (hn i _ he).elim, fun i _ _ he => (hn i _ he).elim⟩
     (fun i _ _ he => (hn i _ he).elim)
     (fun i _ _ _ _ he => (hn i _ he).elim)
@@ -167,7 +173,7 @@ theorem extra_xWfBad : ∀ j, j < 20 →
     (fun j _ _ hj => (hn j _ hj).elim)
     ⟨fun i _ _ _ _ hi => (hn i _ hi).elim, fun _ _ _ _ _ _ _ h1 => (hn _ _ h1).elim,
       fun _ _ _ _ ha => (hn _ _ ha).elim, fun _ _ _ _ h1 => (hn _ _ h1).elim⟩
-    (fun c _ => ⟨[], ⟨fun i e hi => (hn i e hi).elim, fun p hp => nomatch hp, List.Pairwise.nil⟩,
+    (fun c _ => ⟨[], hev c,
       fun j _ _ _ hj _ _ _ => (hn j _ hj).elim, fun j _ _ _ hj _ _ _ _ => (hn j _ hj).elim⟩)
 
 end Gabbro.Core.Axiomatic

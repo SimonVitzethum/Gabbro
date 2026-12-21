@@ -76,9 +76,10 @@ theorem xRf2_noSw : ∀ i j, ¬ Sw xRf2 i j := by
   · rcases h with ⟨_, ⟨_, _, _, _, hi, _, _⟩ | ⟨_, _, _, hi, _⟩ | ⟨_, _, _, _, _, _, hi, _, _⟩ | ⟨_, hi⟩ |
       ⟨_, _, _, _, _, hi, _, _⟩ | ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, hi, _⟩ | ⟨_, _, _, _, hi, _⟩ | ⟨hi, _⟩ | ⟨_, _, _, hi, _⟩⟩
     all_goals
-      first
+      solve
         | (have hc := xRf2_cases _ _ hi; rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq)
         | (rcases hi with hi | hi <;> (have hc := xRf2_cases _ _ hi; rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq))
+        | (have hc := xRf2_cases _ _ hj; rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq)
   · have hc := xRf2_cases i _ hi
     rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
   · have hc := xRf2_cases i _ hi
@@ -88,6 +89,8 @@ theorem xRf2_noSw : ∀ i j, ¬ Sw xRf2 i j := by
   · have hc := xRf2_cases _ _ hi
     rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
   · have hc := xRf2_cases j _ hj
+    rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
+  · have hc := xRf2_cases _ _ hi
     rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
   · have hc := xRf2_cases _ _ hi
     rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
@@ -140,20 +143,10 @@ theorem xRf2_faithful : FaithfulB xRf2 := by
       refine ⟨fun k hk _ _ => ?_, fun u hu hb1 hb2 => ?_⟩
       · rcases hk with hk | hk <;>
           (rcases xRf2_cases k _ hk with ⟨rfl, heq2⟩ | ⟨rfl, heq2⟩ | ⟨rfl, heq2⟩ <;> cases heq2)
-      · have hev : ∃ e, xRf2.event u = some e := by
-          rcases hu with hu | hu | hu | hu | hu
-          · exact ⟨_, hu.2.2.2.2.1⟩
-          · rcases hu with hu | hu
-            · exact ⟨_, hu.2.2.2.2.2.2.2.2.2.2.2.1⟩
-            · exact ⟨_, hu.2.2.1⟩
-          · exact ⟨_, hu.2.2.2.2.2.2.2.2.2.2.2.2.1⟩
-          · exact ⟨_, hu.2.2.2.2.2.2.2.2.2.2.1⟩
-          · exact ⟨_, hu⟩
-        obtain ⟨e, hev⟩ := hev
-        rcases xRf2_cases u _ hev with ⟨rfl, heq2⟩ | ⟨rfl, heq2⟩ | ⟨rfl, heq2⟩
-        · exact absurd hb1 (fun hb => absurd (xRf2_hb 1 0 hb) (by decide))
-        · exact absurd hb1 (fun hb => Nat.lt_irrefl 1 (xRf2_hb 1 1 hb))
-        · exact absurd hb2 (fun hb => Nat.lt_irrefl 2 (xRf2_hb 2 2 hb))
+      · intro hsurv
+        have h1lt : 1 < u := xRf2_hb 1 u hb1
+        have h2lt : u < 2 := xRf2_hb u 2 hb2
+        omega
 
 /-- The reads-from run keeps every one of the nineteen guarantees of B but reads-from. -/
 theorem xRf2_independent_core :
@@ -180,29 +173,33 @@ theorem xRf2_independent_core :
             rfl
           · show (0 : Nat) < 2 ^ 64
             omega
-          · exact ⟨0, 1, 0, 0, .data, 0, Or.inl ⟨0, 0, _, _, rfl⟩, le_rfl, (by omega),
-              (by omega), (by omega), fun _ h => by cases h⟩
+          · exact ⟨0, 1, 0, 0, .data, 0, Or.inl ⟨0, 0, _, _, rfl⟩, le_rfl,
+              (by show (0 : Nat) < 0 + 1; omega), (by show (0 : Nat) < 1; omega),
+              (by show (0 : Nat) + 1 ≤ 2 ^ 64; omega), fun _ h => by cases h⟩
         · cases he
           refine ⟨?_, ?_, ?_⟩
           · intro hw
             cases hw
           · show (0 : Nat) < 2 ^ 64
             omega
-          · exact ⟨0, 1, 0, 0, .data, 0, Or.inl ⟨0, 0, _, _, rfl⟩, le_rfl, (by omega),
-              (by omega), (by omega), fun _ h => by cases h⟩
+          · exact ⟨0, 1, 0, 0, .data, 0, Or.inl ⟨0, 0, _, _, rfl⟩, le_rfl,
+              (by show (0 : Nat) < 0 + 1; omega), (by show (0 : Nat) < 2; omega),
+              (by show (0 : Nat) + 1 ≤ 2 ^ 64; omega), fun _ h => by cases h⟩
       · intro i h e hi
         rcases xRf2_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
     · show Temporal xRf2
       refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩
       · intro i ev c h hi hu
-        rcases xRf2_cases i _ hi with ⟨_, rfl⟩ | ⟨_, rfl⟩ | ⟨_, rfl⟩
+        rcases xRf2_cases i _ hi with ⟨_, rfl⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩
         · exact (hu : False).elim
-        · obtain ⟨rfl, rfl⟩ := hu
+        · cases heq
+          obtain ⟨rfl, rfl⟩ := hu
           exact ⟨⟨0, Hb.po xRf2_po01, Or.inl ⟨1, 0, 0, .data, 0, 0, _, _, rfl, rfl⟩,
             fun l _ _ => xRf2_noEndsLoses.2 _ _ _⟩,
             ⟨0, 1, 0, 0, .data, 0, Or.inl ⟨0, 0, _, _, rfl⟩, Hb.po xRf2_po01,
               noCrashBetween_ofList rfl, fun f hf => (xRf2_noEndsLoses.1 f 0 0 hf).elim⟩⟩
-        · obtain ⟨rfl, rfl⟩ := hu
+        · cases heq
+          obtain ⟨rfl, rfl⟩ := hu
           exact ⟨⟨0, Hb.po xRf2_po02, Or.inl ⟨1, 0, 0, .data, 0, 0, _, _, rfl, rfl⟩,
             fun l _ _ => xRf2_noEndsLoses.2 _ _ _⟩,
             ⟨0, 1, 0, 0, .data, 0, Or.inl ⟨0, 0, _, _, rfl⟩, Hb.po xRf2_po02,
@@ -217,18 +214,12 @@ theorem xRf2_independent_core :
       · intro a b base size1 size2 gen o1 o2 l1 l2 k1 k2 p1 p2 hca hcb
         have ha0 : a = 0 := by
           rcases hca with ⟨c, dur, _, _, heq⟩ | ⟨c, dur, _, _, _, heq⟩ <;>
-            rcases xRf2_cases a _ heq with ⟨h, _⟩ | ⟨_, heq2⟩ | ⟨_, heq2⟩
-          · exact h
-          · cases heq2
-          · cases heq2
-          · cases heq2
+            rcases xRf2_cases a _ heq with ⟨h, _⟩ | ⟨_, heq2⟩ | ⟨_, heq2⟩ <;>
+            first | exact h | cases heq2
         have hb0 : b = 0 := by
           rcases hcb with ⟨c, dur, _, _, heq⟩ | ⟨c, dur, _, _, _, heq⟩ <;>
-            rcases xRf2_cases b _ heq with ⟨h, _⟩ | ⟨_, heq2⟩ | ⟨_, heq2⟩
-          · exact h
-          · cases heq2
-          · cases heq2
-          · cases heq2
+            rcases xRf2_cases b _ heq with ⟨h, _⟩ | ⟨_, heq2⟩ | ⟨_, heq2⟩ <;>
+            first | exact h | cases heq2
         exact ha0.trans hb0.symm
       · intro i l w h e hi _
         rcases xRf2_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
@@ -236,14 +227,8 @@ theorem xRf2_independent_core :
       refine ⟨?_, ?_⟩
       · intro a b s g o l k p ha
         rcases ha with ⟨c, dur, _, _, heq⟩ | ⟨c, dur, _, _, _, heq⟩ <;>
-          rcases xRf2_cases a _ heq with ⟨_, heq2⟩ | ⟨_, heq2⟩ | ⟨_, heq2⟩
-        · cases heq2
+          rcases xRf2_cases a _ heq with ⟨_, heq2⟩ | ⟨_, heq2⟩ | ⟨_, heq2⟩ <;> cases heq2 <;>
           exact ⟨by omega, by omega⟩
-        · cases heq2
-        · cases heq2
-        · cases heq2
-        · cases heq2
-        · cases heq2
       · intro a b b1 s1 g1 o1 l1 k1 p1 b2 s2 g2 o2 l2 k2 p2 ha hb hne h1 h2
         rcases ha with ⟨c, dur, _, _, heq⟩ | ⟨c, dur, _, _, _, heq⟩ <;>
           rcases hb with ⟨c', dur', _, _, heq'⟩ | ⟨c', dur', _, _, _, heq'⟩
@@ -288,17 +273,17 @@ theorem xRf2_independent_core :
       refine ⟨fun i h e a d hi => ?_, fun i c m ch r a hi => ?_, fun i c d h a shp hi => ?_⟩ <;>
         (rcases xRf2_cases _ _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq)
     · show NoLeak xRf2
-      refine ⟨?_, ?_, ?_, ?_, ?_⟩ <;>
-        · intro i c h shp hi _
-          rcases xRf2_cases _ _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
-        · intro i c l r shp hi
-          rcases xRf2_cases _ _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
-        · intro i c d h shp hi _
-          rcases xRf2_cases _ _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
-        · intro i c d l r shp hi
-          rcases xRf2_cases _ _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
-        · intro i c₀ c hs l r shp hi
-          rcases xRf2_cases _ _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
+      refine ⟨?_, ?_, ?_, ?_, ?_⟩
+      · intro i c h shp hi _
+        rcases xRf2_cases _ _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
+      · intro i c l r shp hi
+        rcases xRf2_cases _ _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
+      · intro i c d h shp hi _
+        rcases xRf2_cases _ _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
+      · intro i c d l r shp hi
+        rcases xRf2_cases _ _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
+      · intro i c₀ c hs l r shp hi
+        rcases xRf2_cases _ _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
     · show Confined xRf2
       intro i c d h a shp hi
       rcases xRf2_cases _ _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
@@ -318,7 +303,8 @@ theorem xRf2_independent_core :
       refine ⟨?_, ?_, ?_, ?_, CryptoHygiene.wrapClauses_of_noWrap ?_ ?_ ?_⟩
       · intro i h e a d hi n size owner label purpose hc
         rcases hc with ⟨c, dur, _, _, hn⟩ | ⟨c, dur, _, _, _, hn⟩ <;>
-          rcases xRf2_cases n _ hn with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
+          rcases xRf2_cases n _ hn with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;>
+          first | (simp only [Ev.alloc.injEq, reduceCtorEq, and_false, false_and] at heq) | cases heq
       · intro i c key nonce purpose algo d nf hi
         rcases xRf2_cases _ _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
       · intro i c key dest hi
@@ -347,18 +333,24 @@ theorem xRf2_independent_core :
       exact exclusive_ofList _ _ rfl
   · show ¬ ReadsFromReal xRf2
     intro h
-    have h2 := h 2 hRf2 ⟨0, .read, 0, .na, 7, some 1, 1, 0, 0⟩ none 0 rfl rfl
-    rcases h2 with ⟨h', e', a', d', hev, _, _, _, _, hval⟩ | h2 | h2 | h2 | h2 | h2
-    · have hval' := hval rfl
-      cases hval'
-    · obtain ⟨⟨_, _, _, _, _, _, _, _, _, _, _, hev, -⟩, -, -, hval⟩ := h2
-      have hval' := hval rfl
-      cases hval'
-    · rcases xRf2_cases _ _ h2.2 with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
-    · rcases xRf2_cases _ _ h2.2.2.2.1 with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
-    · rcases xRf2_cases _ _ h2.2.2.2.2.2.2.2.2.2.2.2.1 with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
-    · obtain ⟨_, _, _, _, _, _, _, _, _, _, hev, -⟩ := h2.2.2.2.2.2.2.1
-      rcases xRf2_cases _ _ hev with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
+    have h2 := h 2 hRf2 ⟨0, .read, 0, .na, 7, some 1, 1, 0, 0⟩ none 0 1 rfl rfl
+    rcases h2 with ⟨h', e', a', d', hev, -, -, -, -, hval⟩ | h2 | h2 | h2 | h2 | h2
+    · rcases xRf2_cases 1 _ hev with ⟨hidx, _⟩ | ⟨_, heq⟩ | ⟨hidx, _⟩
+      · cases hidx
+      · cases heq
+        have hv := hval rfl
+        cases hv
+      · cases hidx
+    · have hv := h2.2.2.2 rfl
+      cases hv
+    · obtain ⟨v, hv, -⟩ := h2
+      rcases xRf2_cases 1 _ hv with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
+    · obtain ⟨l', w, hh, e', hev, -⟩ := h2
+      rcases xRf2_cases 1 _ hev with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
+    · obtain ⟨c, base, size, gen, owner, label, kind, purpose, d, ly, shp, content, hev, -⟩ := h2
+      rcases xRf2_cases 1 _ hev with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
+    · have hv := h2.2.2.2 rfl
+      cases hv
 
 /-- The reads-from run keeps every further leg but reads-from. -/
 theorem extra_xRf2 : ∀ j, j < 20 →
