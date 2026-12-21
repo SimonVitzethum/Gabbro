@@ -395,7 +395,7 @@ theorem xClockJ_cases : ∀ i (e : Ev), xClockJ.event i = some e → i = 0 ∧ e
   exact ⟨rfl, h'.symm⟩
 
 theorem xClockJ_consistent : Consistent xClockJ (some 0) (fun _ => none) (fun _ => true)
-    (fun _ => false) :=
+    (fun _ => false) true :=
   consistent_single_dev _ xClockJ_cases (fun c h hu => False.elim hu) rfl
     (by intro k hk
         simp only [List.mem_cons, List.not_mem_nil, or_false] at hk
@@ -416,7 +416,7 @@ theorem xReset_cases : ∀ i (e : Ev), xReset.event i = some e → i = 0 ∧ e =
   exact ⟨rfl, h'.symm⟩
 
 theorem xReset_consistent : Consistent xReset (some 0) (fun _ => none) (fun _ => true)
-    (fun _ => false) :=
+    (fun _ => false) true :=
   consistent_single_dev _ xReset_cases (fun c h hu => False.elim hu) rfl
     (by intro k hk
         simp only [List.mem_cons, List.not_mem_nil, or_false] at hk
@@ -627,7 +627,7 @@ theorem xFresh_budgetsMet : BudgetsMet xFresh (fun _ => some 0) := by
   exact Nat.zero_le b
 
 /-- The unzeroed-allocation run is consistent. -/
-theorem xFresh_consistent : Consistent xFresh (some 0) (fun _ => some 0) (fun _ => true) (fun _ => false) :=
+theorem xFresh_consistent : Consistent xFresh (some 0) (fun _ => some 0) (fun _ => true) (fun _ => false) true :=
   ⟨xFresh_wf, xFresh_spatial, xFresh_temporal, xFresh_disjoint, xFresh_raceFree, xFresh_current, xFresh_noLeak,
     xFresh_confined, xFresh_lockDiscipline, xFresh_askProvenance, xFresh_constTime, xFresh_noDownFlow,
     xFresh_cryptoHygiene, xFresh_erasure, xFresh_budgetsMet, required_ofList _ _ rfl, crash_ofList _ _ rfl,
@@ -834,7 +834,7 @@ theorem xCrashW_budgetsMet : BudgetsMet xCrashW (fun _ => some 0) := by
   exact Nat.zero_le b
 
 /-- The crashWarm run is consistent. -/
-theorem xCrashW_consistent : Consistent xCrashW (some 0) (fun _ => some 0) (fun _ => true) (fun _ => false) :=
+theorem xCrashW_consistent : Consistent xCrashW (some 0) (fun _ => some 0) (fun _ => true) (fun _ => false) true :=
   ⟨xCrashW_wf, xCrashW_spatial, xCrashW_temporal, xCrashW_disjoint, xCrashW_raceFree, xCrashW_current, xCrashW_noLeak,
     xCrashW_confined, xCrashW_lockDiscipline, xCrashW_askProvenance, xCrashW_constTime, xCrashW_noDownFlow,
     xCrashW_cryptoHygiene, xCrashW_erasure, xCrashW_budgetsMet, required_ofList _ _ rfl, (fun k _ img _ => rfl),
