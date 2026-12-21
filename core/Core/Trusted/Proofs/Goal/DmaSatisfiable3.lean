@@ -245,7 +245,7 @@ theorem erasesOrdered_drain_refutable :
     live cell. -/
 theorem spatialAccess_devWrite_pos_erfuellbar :
     ∃ x : Execution, (∀ i h e, x.event i = some (.devWrite h e) →
-      (e.kind.writes = true → h.write = true) ∧ e.loc < 2 ^ 64 ∧
+      e.kind = .write ∧ (e.kind.writes = true → h.write = true) ∧ e.loc < 2 ^ 64 ∧
       ∃ n size owner label kind purpose, x.Created n h.base size h.gen owner label kind purpose ∧
         h.base ≤ e.loc ∧ e.loc < h.base + size ∧ n < i ∧ h.base + size ≤ 2 ^ 64 ∧
         (e.kind.writes = true → kind ≠ .code)) ∧
@@ -257,7 +257,7 @@ theorem spatialAccess_devWrite_pos_erfuellbar :
   · injection he with hh hee
     subst hh
     subst hee
-    exact ⟨fun _ => rfl, by show (0 : Nat) < 2 ^ 64; exact Nat.two_pow_pos 64, 0, 1, 0, 0, .data, 0,
+    exact ⟨rfl, fun _ => rfl, by show (0 : Nat) < 2 ^ 64; exact Nat.two_pow_pos 64, 0, 1, 0, 0, .data, 0,
       Or.inl ⟨0, 0, fun _ => some (0, 1), 0, rfl⟩, by decide, by decide, by omega,
       by show (1 : Nat) ≤ 2 ^ 64; exact Nat.one_le_pow 64 2 (by decide),
       by intro _ hcon; cases hcon⟩
@@ -268,12 +268,12 @@ theorem spatialAccess_devWrite_pos_erfuellbar :
     its cell anywhere in the execution. -/
 theorem spatialAccess_devWrite_refutable :
     ∃ x : Execution, ¬ ∀ i h e, x.event i = some (.devWrite h e) →
-      (e.kind.writes = true → h.write = true) ∧ e.loc < 2 ^ 64 ∧
+      e.kind = .write ∧ (e.kind.writes = true → h.write = true) ∧ e.loc < 2 ^ 64 ∧
       ∃ n size owner label kind purpose, x.Created n h.base size h.gen owner label kind purpose ∧
         h.base ≤ e.loc ∧ e.loc < h.base + size ∧ n < i ∧ h.base + size ≤ 2 ^ 64 ∧
         (e.kind.writes = true → kind ≠ .code) := by
   refine ⟨dmaTypedEx, fun h => ?_⟩
-  obtain ⟨-, -, n, _, _, _, _, _, hcreated, -⟩ := h 0 ⟨0, 0, true⟩ _ rfl
+  obtain ⟨-, -, -, n, _, _, _, _, _, hcreated, -⟩ := h 0 ⟨0, 0, true⟩ _ rfl
   rcases hcreated with ⟨c, dur, ly, shp, hn⟩ | ⟨c, dur, ly, shp, content, hn⟩
   all_goals
     obtain ⟨rfl, hev⟩ := dmaTypedEx_cases hn

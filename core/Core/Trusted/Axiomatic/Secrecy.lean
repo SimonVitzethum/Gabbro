@@ -202,6 +202,8 @@ noncomputable def Execution.inputOf (x : Execution) (outside : Ctx → Bool) (cl
     else none
   | some (.alloc c base size gen _ _ _ _ _ _ _) =>
     if outside c = true ∧ Flows (clearance c) ℓ then some (.provided c base size gen (clearance c)) else none
+  | some (.allocFresh c base size gen _ _ _ _ _ _ _ _) =>
+    if outside c = true ∧ Flows (clearance c) ℓ then some (.provided c base size gen (clearance c)) else none
   | some (.grant c d h _ _) =>
     if outside c = true ∧ outside d = false ∧ Flows (clearance c) ℓ then
       some (.handed c d h.base h.gen (clearance c) true)
@@ -256,6 +258,9 @@ def Execution.SecretsZero (x : Execution) (outside : Ctx → Bool) (clearance : 
   (∀ i c base size gen owner label kind purpose dur ly shp,
     x.event i = some (.alloc c base size gen owner label kind purpose dur ly shp) → outside c = true →
     ¬ Flows (clearance c) ℓ → base = 0 ∧ gen = 0) ∧
+  (∀ i c base size gen owner label kind purpose dur ly shp content,
+    x.event i = some (.allocFresh c base size gen owner label kind purpose dur ly shp content) →
+    outside c = true → ¬ Flows (clearance c) ℓ → base = 0 ∧ gen = 0) ∧
   (∀ i c d h a shp, x.event i = some (.grant c d h a shp) → outside c = true → outside d = false →
     ¬ Flows (clearance c) ℓ → h.base = 0 ∧ h.gen = 0) ∧
   ∀ i c d h shp, x.event i = some (.share c d h shp) → outside c = true → outside d = false →
@@ -276,6 +281,11 @@ def Execution.allocRequests (x : Execution) :
     List (AllocRequestId × (Bool × Nat × Nat)) :=
   (List.range x.size).filterMap fun i => match x.event i with
     | some (.alloc c base size gen owner label kind purpose dur ly shp) =>
+        some (((c, size, (match kind with
+            | .data => 0 | .key => 1 | .nonce => 2 | .code => 3), purpose,
+          (match kind with | .code => true | _ => false), owner,
+          (List.range size).map ly), (true, base, gen)))
+    | some (.allocFresh c base size gen owner label kind purpose dur ly shp content) =>
         some (((c, size, (match kind with
             | .data => 0 | .key => 1 | .nonce => 2 | .code => 3), purpose,
           (match kind with | .code => true | _ => false), owner,
