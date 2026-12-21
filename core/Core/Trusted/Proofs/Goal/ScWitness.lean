@@ -21,35 +21,29 @@ namespace Gabbro.Core.Goal
 open Gabbro.Core.Ref
 open Gabbro.Core.Axiomatic
 
-/-- The device's first write of word `0` (value `1`), by outside context `1`. -/
+"/-- The device's first write of word `0` (value `1`), by outside context `1`. -/
 def scW1 : Ev :=
-  .access ⟨0, 0, true⟩ { ctx := 1, kind := .write, loc := 0, order := .rlx, value := 1,
-                        rf := none, width := 1, ty := 0 } none 0
+  .access ⟨0, 0, true⟩ ⟨1, .write, 0, .rlx, 1, none, 1, 0, 0⟩ none 0
 
 /-- The device's second write of word `0` (value `2`). -/
 def scW2 : Ev :=
-  .access ⟨0, 0, true⟩ { ctx := 1, kind := .write, loc := 0, order := .rlx, value := 2,
-                        rf := none, width := 1, ty := 0 } none 0
+  .access ⟨0, 0, true⟩ ⟨1, .write, 0, .rlx, 2, none, 1, 0, 0⟩ none 0
 
 /-- The program's first read of word `0`: it sees the second write. -/
 def scR2 : Ev :=
-  .access ⟨0, 0, false⟩ { ctx := 0, kind := .read, loc := 0, order := .rlx, value := 2,
-    rf := some 1, width := 1, ty := 0 } none 0
+  .access ⟨0, 0, false⟩ ⟨0, .read, 0, .rlx, 2, some 1, 1, 0, 0⟩ none 0
 
 /-- The program's second read of word `0`: it still sees the first write. -/
 def scR1 : Ev :=
-  .access ⟨0, 0, false⟩ { ctx := 0, kind := .read, loc := 0, order := .rlx, value := 1,
-    rf := some 0, width := 1, ty := 0 } none 0
+  .access ⟨0, 0, false⟩ ⟨0, .read, 0, .rlx, 1, some 0, 1, 0, 0⟩ none 0
 
 /-- The first read without its reads-from index. -/
 def scR2u : Ev :=
-  .access ⟨0, 0, false⟩ { ctx := 0, kind := .read, loc := 0, order := .rlx, value := 2,
-                        rf := none, width := 1, ty := 0 } none 0
+  .access ⟨0, 0, false⟩ ⟨0, .read, 0, .rlx, 2, none, 1, 0, 0⟩ none 0
 
 /-- The second read without its reads-from index. -/
 def scR1u : Ev :=
-  .access ⟨0, 0, false⟩ { ctx := 0, kind := .read, loc := 0, order := .rlx, value := 1,
-                        rf := none, width := 1, ty := 0 } none 0
+  .access ⟨0, 0, false⟩ ⟨0, .read, 0, .rlx, 1, none, 1, 0, 0⟩ none 0
 
 theorem scR2_untimed : scR2.untimed = scR2u := rfl
 
@@ -247,9 +241,7 @@ theorem scMcaRefuter_erfuellbar : ∃ x : Execution,
     ∀ y, y.WellFormed → SameThreadsComm x y → ¬ scShape y := by
   refine ⟨scBadX, ?_, ⟨0, 1, 2, 3, rfl, rfl, by omega, rfl, rfl, by omega⟩, ?_⟩
   · intro hnw
-    have h1 := hnw 0 ⟨0, 0, true⟩
-      { ctx := 1, kind := .write, loc := 0, order := .rlx, value := 1, rf := none,
-        width := 1, ty := 0 } none 0 rfl rfl
+    have h1 := hnw 0 ⟨0, 0, true⟩ ⟨1, .write, 0, .rlx, 1, none, 1, 0, 0⟩ none 0 rfl rfl
     exact absurd h1 (by decide)
   · intro y hyWF hcomm hshape
     obtain ⟨es', hyC⟩ := exists_threadIsC hyWF
@@ -294,8 +286,7 @@ theorem scMcaRefuter_erfuellbar : ∃ x : Execution,
       exact Option.some.inj hgb
     have hval : ∀ (e : Ev) (u : Ev) (v : Nat) (h : Handle) (ev : Event) (a : Option Nat)
         (d : Nat), e = .access h ev a d → e.untimed = u → u = .access ⟨0, 0, false⟩
-        { ctx := 0, kind := .read, loc := 0, order := .rlx, value := v, rf := none,
-          width := 1, ty := 0 } none 0 → ev.value = v ∧ ev.ctx = 0 ∧ ev.loc = 0 ∧
+        ⟨0, .read, 0, .rlx, v, none, 1, 0, 0⟩ none 0 → ev.value = v ∧ ev.ctx = 0 ∧ ev.loc = 0 ∧
         ev.kind.writes = false := by
       intro e u v h ev a d rfl hu huu
       simp only [Ev.untimed] at hu
