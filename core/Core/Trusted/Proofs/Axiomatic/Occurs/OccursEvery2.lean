@@ -70,7 +70,7 @@ theorem xDevW_noEndsLoses : (∀ f base gen, ¬ xDevW.Ends f base gen) ∧
   · intro c h l hL
     simp only [Execution.Loses] at hL
     rcases hL with ⟨d, a, _, heq⟩ | ⟨d, _, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, _, heq, -, -⟩ | ⟨_, heq⟩ | heq | heq | ⟨d, heq⟩ | ⟨_, _, _, heq⟩ | ⟨d, _, heq⟩ <;>
-      rcases xDevW_cases _ _ heq with ⟨hl0, heq2⟩ | ⟨hl0, heq2⟩ <;> exact absurd (congrArg Ev.ctorIdx heq2) (by decide)
+      exact (xDevW_cases _ _ heq).elim (fun h => absurd (congrArg Ev.ctorIdx h.2) (by decide)) (fun h => absurd (congrArg Ev.ctorIdx h.2) (by decide))
 
 /-- The device-write run is consistent: the allocation gives the handle the device write uses, in
     its generation, inside its extent, at its layout slot, and nothing else happens. -/
