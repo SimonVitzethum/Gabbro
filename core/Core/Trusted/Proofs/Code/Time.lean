@@ -149,8 +149,10 @@ theorem apply_elapsed_sum (s : State) (r' : Step) (d : Nat) (hc : r' ≠ .crash)
   | restore snap => exact absurd rfl (hr snap)
   | drainDev l =>
     cases hf : s.devPending.find? (fun p => p.2.2.loc = l) <;>
-      simp only [Step.apply, hf, durOf, Step.dur, Step.ofHw, Step.ctx, reduceCtorEq, false_and,
+      simp only [Step.apply, hf, durOf, Step.dur, Step.ofHw, Step.ctx, reduceCtorEq, false_and, if_false,
         List.append_nil, List.sum_cons, List.sum_nil, Nat.add_zero]
+    all_goals try rw [if_neg (fun h => h)]
+    all_goals simp only [List.sum_cons, List.sum_nil, Nat.add_zero]
   | _ =>
     simp only [Step.apply, durOf, Step.dur, Step.ofHw, Step.ctx, reduceCtorEq, false_and, List.append_nil, List.sum_cons,
       List.sum_nil, Nat.add_zero]
@@ -164,6 +166,7 @@ theorem durOf_append (d : Domain) (s : State) (l₁ l₂ : Run) :
   | cons a l₁ ih =>
     simp only [List.cons_append, durOf, State.after, List.foldl_cons]
     rw [ih, List.append_assoc]
+    rfl
 
 /-- The A clock prefix leg: every clock reading of a context of a declared-isolated domain equals the
     start's elapsed time of that domain plus the domain's own step durations strictly before the read.
@@ -182,7 +185,7 @@ theorem clockPrefixA {M : Gabbro.Core.Goal.CodeModel} {p : String} {h : Hw} (hro
       have h1 : 32 * d + 1 ∈ (declLines p).flatMap (fun l => match l with
           | .row i => [i] | .constTime n => [32 * n + 6] | .isolated n => [32 * n + 1, 32 * n + 2, 14]
           | _ => []) :=
-        List.mem_flatMap.mpr ⟨.isolated d, hd, List.mem_cons_self _ _⟩
+        List.mem_flatMap.mpr ⟨.isolated d, hd, List.mem_cons_self⟩
       exact List.mem_append_left _ h1
     have hcat := hcat0 _ hmem
     have hmod : (32 * d + 1) % 32 = 1 := by omega
