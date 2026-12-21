@@ -155,8 +155,13 @@ theorem tickClockB_noSw : ∀ i j, ¬ Sw tickClockB i j := by
       interval_cases i
       · cases hevi
       · cases hevi
-    · rcases hcrashj with hevj | hevj <;>
-        rcases tickClockB_cases j _ hevj with ⟨-, heq⟩ | ⟨-, heq⟩ <;> injection heq
+    · rcases hcrashj with hevj | hevj
+      · have hevj' : tickClockB.event j = some Ev.crash := hevj
+        rcases tickClockB_cases j _ hevj' with ⟨rfl, -⟩ | ⟨rfl, -⟩ <;>
+          rw [hev0] at hevj'
+      · have hevj' : tickClockB.event j = some Ev.crashWarm := hevj
+        rcases tickClockB_cases j _ hevj' with ⟨rfl, -⟩ | ⟨rfl, -⟩ <;>
+          rw [hev0] at hevj'
     · rcases hcrash with hevi | hevi <;>
         rcases tickClockB_cases i _ hevi with ⟨-, heq⟩ | ⟨-, heq⟩ <;> cases heq
     · have hi2 : i < 2 := (List.getElem?_eq_some_iff.mp hevi).1
