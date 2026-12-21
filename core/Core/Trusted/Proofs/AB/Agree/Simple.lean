@@ -337,23 +337,35 @@ theorem agree_spatial {dom : Ctx → Domain} {run : Run} (h : MemorySafe (State.
           intro hsn hmsn
           cases rn with
           | alloc c0 b0 s0 l0 k0 p0 d0 ly0 e0 shp =>
-            simp only [readStep, Option.some.injEq, Ev.alloc.injEq] at hsn
-            obtain ⟨_, hb0, hs0, -⟩ := hsn
+            injection hsn with _ hb0 hs0 _ _ _ _ _ _ _
             rw [hb0, hs0]
             exact hmsn.2.2.2.2.1
-          | _ => simp only [readStep, Option.some.injEq, reduceCtorEq] at hsn
+          | allocFresh c0 b0 s0 l0 k0 p0 d0 ly0 e0 shp cv0 =>
+            cases hsn
+          | _ => cases hsn
         · obtain ⟨hnl, hsn⟩ := reading_at hev
           have hmsn := allSteps_at h hnl
           revert hsn hmsn
           generalize run[n] = rn
           intro hsn hmsn
           cases rn with
+          | alloc c0 b0 s0 l0 k0 p0 d0 ly0 e0 shp =>
+            cases hsn
           | allocFresh c0 b0 s0 l0 k0 p0 d0 ly0 e0 shp cv0 =>
-            simp only [readStep, Option.some.injEq, Ev.allocFresh.injEq] at hsn
-            obtain ⟨_, hb0, hs0, -⟩ := hsn
+            simp only [readStep] at hsn
+            injection hsn with _ hb0 hs0 _ _ _ _ _ _ _ _
             rw [hb0, hs0]
             exact hmsn.2.2.2.2.1
-          | _ => simp only [readStep, Option.some.injEq, reduceCtorEq] at hsn
+          | _ => cases hsn
+      refine ⟨hw, hloc, n, cell.size, cell.owner, cell.label, toCellKind cell.kind cell.exec, cell.purpose,
+        ?_, hlo, hhi, hnlt, hbdd, fun hw2 hk => ?_⟩
+      · rcases hev with hev | ⟨cv, hev⟩
+        · refine Or.inl ⟨c', du, cell.layout, shp', ?_⟩
+          show (readRun (State.empty dom dR) [] run)[n]? = _
+          rw [hev]
+          show some (Ev.alloc c' via.loc cell.size cell.gen cell.owner cell.label (toCellKind cell.kind cell.exec) cell.purpose du cell.layout shp') =
+            some (Ev.alloc c' via.loc cell.size via.gen cell.owner cell.label (toCellKind cell.kind cell.exec) cell.purpose du cell.layout shp')
+          rw [hgen]
         · refine Or.inr ⟨c', du, cell.layout, shp', cv, ?_⟩
           show (readRun (State.empty dom dR) [] run)[n]? = _
           rw [hev]
@@ -397,16 +409,28 @@ theorem agree_spatial {dom : Ctx → Domain} {run : Run} (h : MemorySafe (State.
           rw [hb0, hs0]
           exact hmsn.2.2.2.2.1
         | _ => cases hsn
-      rcases hev with hev | ⟨cv, hev⟩
-      · refine ⟨fun _ => hwr, hloclt, n, cell.size, cell.owner, cell.label, toCellKind cell.kind cell.exec, cell.purpose,
-          Or.inl ⟨c', du, cell.layout, shp', ?_⟩, hlo, hhi, hnlt, hbdd, fun hw2 hk => ?_⟩
-        · show (readRun (State.empty dom dR) [] run)[n]? = _
-          rw [hev]
-          show some (Ev.alloc c' via.loc cell.size cell.gen cell.owner cell.label (toCellKind cell.kind cell.exec)
-              cell.purpose du cell.layout shp') =
-            some (Ev.alloc c' via.loc cell.size via.gen cell.owner cell.label (toCellKind cell.kind cell.exec)
-              cell.purpose du cell.layout shp')
-          rw [hgen]
+      refine ⟨fun _ => hwr, hloclt, n, cell.size, cell.owner, cell.label, toCellKind cell.kind cell.exec, cell.purpose,
+        ⟨c', du, cell.layout, shp', ?_⟩, hlo, hhi, hnlt, hbdd, fun hw2 hk => ?_⟩
+      · show (readRun (State.empty dom dR) [] run)[n]? = _
+        rw [hev]
+        show some (Ev.alloc c' via.loc cell.size cell.gen cell.owner cell.label (toCellKind cell.kind cell.exec)
+            cell.purpose du cell.layout shp') =
+          some (Ev.alloc c' via.loc cell.size via.gen cell.owner cell.label (toCellKind cell.kind cell.exec)
+            cell.purpose du cell.layout shp')
+        rw [hgen]
+      · cases hkind : cell.kind <;> cases hex : cell.exec
+        · simp only [toCellKind, CellKind.withExec, hkind, hex] at hk
+          cases hk
+        · rw [hex] at hexec
+          cases hexec
+        · simp only [toCellKind, CellKind.withExec, hkind, hex] at hk
+          cases hk
+        · rw [hex] at hexec
+          cases hexec
+        · simp only [toCellKind, CellKind.withExec, hkind, hex] at hk
+          cases hk
+        · rw [hex] at hexec
+          cases hexec
     | _ => cases hstep
   · obtain ⟨hk, hstep⟩ := reading_at (he : (readRun (State.empty dom dR) [] run)[i]? = _)
     have hms := allSteps_at h hk
