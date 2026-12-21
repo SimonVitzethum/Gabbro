@@ -24,17 +24,16 @@ theorem readX_executionOf {code : Code} {decl : Decl} {hw : Hw} {dom : Ctx → D
   have horig := (reaches_origin hreach (fun _ h => absurd h List.not_mem_nil) (not_mem_restore_of_cryptoHygienic hg.cryptoHygienic)).2
   have hR : RunOk decl hw dom dR (emitted CEv.emit es) := ⟨horig, hg⟩
   have hdom := hR.wf.domain
-  refine ⟨hR.wf, rfl, reading_runtime horig hg, reading_faults horig, reading_crashes horig,
-    fun _ => reading_mca decl.outside (reading_hb_forward horig hg), reading_noise horig,
-    (fun i c d hi => reading_clockJump hR _ es u hreach 0 (Nat.zero_le _) rfl rfl (timeInv_init code dom _) i (Nat.zero_le i) c d hi),
-    (fun i d hi => reading_resetDev hR _ es u hreach 0 (Nat.zero_le _) rfl i (Nat.zero_le i) d hi), reading_writeBack horig,
   refine ⟨rfl, rfl, hR.wf, rfl, reading_runtime horig hg, reading_faults horig,
     reading_undRead hreach (not_mem_restore_of_cryptoHygienic hg.cryptoHygienic) (not_mem_undWrite_of_memorySafe hg.memorySafe),
     reading_undWrite hreach, reading_undSet hreach,
     reading_copyOut hreach (not_mem_restore_of_cryptoHygienic hg.cryptoHygienic) (not_mem_undWrite_of_memorySafe hg.memorySafe),
     reading_physObs hreach (not_mem_restore_of_cryptoHygienic hg.cryptoHygienic) (not_mem_undWrite_of_memorySafe hg.memorySafe),
     reading_restore hreach, reading_crashes horig,
-    fun _ => reading_mca decl.outside (reading_hb_forward horig hg), reading_noise horig, reading_writeBack horig,
+    fun _ => reading_mca decl.outside (reading_hb_forward horig hg), reading_noise horig,
+    (fun i c d hi => reading_clockJump hR _ es u hreach 0 (Nat.zero_le _) rfl rfl (timeInv_init code dom _) i (Nat.zero_le i) c d hi),
+    (fun i d hi => reading_resetDev hR _ es u hreach 0 (Nat.zero_le _) rfl i (Nat.zero_le i) d hi),
+    reading_writeBack horig,
     reading_drainDev horig, reading_devWrite horig,
     fun c => ⟨evsFrom (readX dom dR (emitted CEv.emit es)) c 0, ⟨?_, ?_, ?_⟩, ?_, ?_⟩, rfl⟩
   · exact fun i e he hc => (mem_evsFrom hdom _ 0 rfl (i, e)).mpr ⟨Nat.zero_le _, he, mine_iff.mpr hc⟩
