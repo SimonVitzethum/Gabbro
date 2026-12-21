@@ -302,8 +302,8 @@ theorem clockPrefixA {M : Gabbro.Core.Goal.CodeModel} {p : String} {h : Hw} (hro
             simp only [CEv.emit, Option.toList_none, List.nil_append, List.getElem?_cons_zero] at hread
             cases hread
           | some r' =>
-            simp only [CEv.emit, Option.toList_some, List.getElem?_append_left,
-              List.getElem?_cons_zero] at hread
+            simp only [CEv.emit, Option.toList_some, List.cons_append, List.getElem?_append_left,
+              List.getElem?_cons_zero, Option.some.injEq] at hread
             subst hread
             cases i with
             | clock r0 =>
@@ -348,23 +348,31 @@ theorem clockPrefixA {M : Gabbro.Core.Goal.CodeModel} {p : String} {h : Hw} (hro
         interval_cases k
         simp only [CEv.emit, List.getElem?_cons_zero] at hread
         cases hread
-    | @env r hO ho _ =>
+    | @env r _ ho _ =>
       refine ⟨?_, rfl, ?_⟩
       · intro d
         cases r with
         | drainDev l =>
           cases hf : u.ref.devPending.find? (fun p => p.2.2.loc = l) <;>
-            simp only [CEv.emit, Step.apply, hf, durOf, Step.dur]
+            simp only [CEv.emit, Step.apply, hf, durOf, Step.dur, Step.ofHw, Step.ctx,
+              List.append_nil, List.sum_cons, List.sum_nil, Nat.add_zero]
+        | tick _ _ _ => exact ho.elim
+        | spec _ _ _ _ _ _ _ => exact ho.elim
         | restore snap => exact ho.elim
-        | _ => simp only [CEv.emit, Step.apply, durOf, Step.dur]
+        | _ =>
+          simp only [CEv.emit, Step.apply, durOf, Step.dur, Step.ofHw, Step.ctx, reduceCtorEq,
+            false_and, List.append_nil, List.sum_cons, List.sum_nil, Nat.add_zero]
+          try split <;> simp only [Step.apply, List.sum_cons, List.sum_nil, Nat.add_zero]
       · intro k c₁ v hread _
         have hklen : k < (CEv.emit (some (.env r))).length :=
           (List.getElem?_eq_some_iff.mp hread).1
         simp only [CEv.emit, List.length_cons, List.length_nil] at hklen
         have hk1 : k < 1 := by omega
         interval_cases k
-        cases hO <;> simp only [CEv.emit, List.getElem?_cons_zero, Option.some.injEq,
-          reduceCtorEq] at hread
+        cases r with
+        | clockRead _ _ => exact ho.elim
+        | _ => simp only [CEv.emit, List.getElem?_cons_zero, Option.some.injEq,
+            reduceCtorEq] at hread
     | @noise cell w hn =>
       refine ⟨fun d => by simp only [CEv.emit, Step.apply, durOf, Step.dur], rfl, ?_⟩
       intro k c₁ v hread _
