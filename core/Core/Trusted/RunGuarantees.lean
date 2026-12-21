@@ -17,6 +17,7 @@ namespace Gabbro.Core.Ref
 def Step.writesWord (l : Loc) : Step → Prop
   | .access _ _ ev _ _ => ev.kind.writes = true ∧ ev.loc = l
   | .drainDev l' => l' = l
+  | .drainDevTo _ _ ev _ => ev.loc = l
   | .undWrite l' _ => l' = l
   | _ => False
 
@@ -54,6 +55,7 @@ def Step.updateValue (s : State) : Step → Nat → Prop
   | .fault _ v', v => v' = v
   | .drainDev l, v => ((s.devPending.find? (fun p => p.2.2.loc = l)).elim (s.word l)
       (fun p => p.2.2.value)) = v
+  | .drainDevTo _ _ _ v', v => v' = v
   | .undWrite _ v', v => v' = v
   | _, _ => False
 
@@ -160,7 +162,7 @@ structure RunGuarantees (decl : Decl) (init : State) (run : Run) (hw : Hw) : Pro
   crashImages : CrashImages decl init run hw.persistAtomic8
   clausesHold : ClausesHold init run
   boundsMet : BoundsMet decl init run
-  faithful : Faithful init run
+  faithful : hw.dmaCoherent = true → Faithful init run
   outsideCleared : OutsideCleared decl hw init run
 
 /-- Every recorded cell has positive size within the address word, and every word of a cell not freed lies

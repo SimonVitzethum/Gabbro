@@ -43,6 +43,20 @@ def newestDevWriteAt (event : Nat → Option Ev) (l w u : Nat) (h : Handle) (e :
   (∀ k, w < k → k < u → event k ≠ some (.drainDev l)) ∧
   (∀ k, w < k → k < u → event k ≠ some .crash) ∧
   (∀ k, w < k → k < u → ∀ d, event k ≠ some (.resetDev d))
+/-- The device write `e` through `h` at `w` is pending at `u`: it writes `l`, no crash or reset
+    forgets it between `w` and `u`, and fewer drains naming it (`drainDevTo` of the same `h`/`e`)
+    stand before `u` than device writes naming it up to `u` — a drain names any one pending entry
+    at its word and consumes only it, so posted writes of different devices land in any order. -/
+def pendingDevWriteAt (event : Nat → Option Ev) (l w u : Nat) (h : Handle) (e : Event) : Prop :=
+  event w = some (.devWrite h e) ∧ e.kind.writes = true ∧ e.loc = l ∧ w < u ∧
+  (∀ k, w < k → k < u → event k ≠ some .crash) ∧
+  (∀ k, w < k → k < u → ∀ d, event k ≠ some (.resetDev d)) ∧
+  ((List.range u).filter fun k => match event k with
+    | some (Ev.drainDevTo h' e' _) => decide (h' = h) && e'.same e
+    | _ => false).length <
+  ((List.range (u + 1)).filter fun k => match event k with
+    | some (Ev.devWrite h' e') => decide (h' = h ∧ e'.kind.writes = true ∧ e'.loc = l) && e'.same e
+    | _ => false).length
 /-- Synchronises-with, as A's `stepSync` with B differences: releasing-write→acquiring-read same word
     without A's blocker/non-write condition (B currency is `ReadsFromReal` + coherence); `handoff`; spawn
     before every later non-hardware event of the new context; end→join; context events→forced exit→join;
@@ -76,7 +90,9 @@ def Sw (x : Execution) (i j : Nat) : Prop :=
       h.base = h2.base ∧ h.gen = h2.gen ∧ i < j ∧
       (∀ k, i < k → k < j → x.event k ≠ some .crash ∧ x.event k ≠ some .crashWarm) ∧ c ≠ 0 ∧
       ¬ ∃ s c₀ d, s < j ∧ x.event s = some (.spawn c₀ c d)) ∨
-  (∃ h e l, newestDevWriteAt x.event l i j h e ∧ x.event j = some (.drainDev l)))
+  (∃ h e l, newestDevWriteAt x.event l i j h e ∧ x.event j = some (.drainDev l)) ∨
+  (∃ h e v, x.event i = some (.devWrite h e) ∧ x.event j = some (.drainDevTo h e v) ∧
+    pendingDevWriteAt x.event e.loc i j h e))
 /-- Happens-before: the transitive closure of program order and synchronises-with. -/
 inductive Hb (x : Execution) : Nat → Nat → Prop where
   | po {i j : Nat} : x.po i j → Hb x i j
@@ -148,12 +164,15 @@ def Execution.StaleBefore (x : Execution) (hw : Hw) (c : Ctx) (h : Handle) (i : 
     ((∃ c' h' shp, x.event r = some (.revoke c' h' shp)) → hw.iommuFlushOnRevoke = false)
 /-- Event `i` writes the location `l`. A drain writes `l` only through the newest queued device
     write at `l` before it that no earlier drain of `l` and no crash has consumed or forgotten
-    (as A's queue: a drain takes the newest pending write at its word, drops every pending write
-    there, and a crash empties the queue), an undeclared write writes `l` with its value (as A's
+    (as A's queue: a drain takes the newest pending write at its word and drops only it, and a
+    crash empties the queue), or through the one pending device write a `drainDevTo` names, an
+    undeclared write writes `l` with its value (as A's
     `undWrite` writes word and durable), the same lastness `UpdateValue` gives the drained value. -/
 def Execution.WritesAt (x : Execution) (i l : Nat) : Prop :=
   (∃ h e a d, x.event i = some (.access h e a d) ∧ e.kind.writes = true ∧ e.loc = l) ∨
   (∃ l' w h e, x.event i = some (.drainDev l') ∧ l' = l ∧ newestDevWriteAt x.event l w i h e) ∨
+  (∃ h e v w, x.event i = some (.drainDevTo h e v) ∧ e.loc = l ∧
+    pendingDevWriteAt x.event e.loc w i h e) ∨
   (∃ l' v, x.event i = some (.undWrite l' v) ∧ l' = l)
 /-- A crash lies between the events `a` and `b`. -/
 def Execution.CrashBetween (x : Execution) (a b : Nat) : Prop :=
@@ -433,7 +452,9 @@ def Execution.SurelySurvives (x : Execution) (u l j : Nat) : Prop :=
   ∀ k, (x.event k = some .crash ∨ x.event k = some .crashWarm) → Hb x u k → Hb x k j → x.MustPersist u l k
 /-- The value the update `u` gives its word: the value of a write, zero for an allocation or erasure, the value of a
 fault or of an undeclared write, or, for a drain, the value of the newest queued device write of its
-word before it that no earlier drain of the word and no crash has consumed or forgotten (as in A). -/
+word before it that no earlier drain of the word and no crash has consumed or forgotten (as in A),
+or, for a `drainDevTo`, the landed value `v` it carries (the named pending entry's value, or torn
+between the old word and it without row 11). -/
 def Execution.UpdateValue (x : Execution) (u v : Nat) : Prop :=
   (∃ h e a d, x.event u = some (.access h e a d) ∧ e.value = v) ∨
   ((∃ c base size gen owner label kind purpose d ly shp,
@@ -447,6 +468,8 @@ def Execution.UpdateValue (x : Execution) (u v : Nat) : Prop :=
   (∃ l, x.Faults u l v) ∨
   (∃ l' w h e, x.event u = some (.drainDev l') ∧ e.value = v ∧
     newestDevWriteAt x.event l' w u h e) ∨
+  (∃ h e v' w, x.event u = some (.drainDevTo h e v') ∧ v' = v ∧
+    pendingDevWriteAt x.event e.loc w u h e) ∨
   (∃ l' v', x.event u = some (.undWrite l' v') ∧ v' = v)
 
 end Gabbro.Core.Axiomatic

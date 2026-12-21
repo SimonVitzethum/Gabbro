@@ -1,6 +1,7 @@
 module
 
 public import Core.Trusted.Axiomatic.Thread
+public import Core.Trusted.Axiomatic.Control
 
 @[expose] public section
 
@@ -14,7 +15,11 @@ open Gabbro.Core.Ref
     receive answers, and, forced out between two instructions, its last event before the exit, answers aside, ends
     an instruction with its touch, is a transient run, a hardware register change or a crash), outside parties write
     (a confined one only through held writable handles, or a stale translation it kept, on its cell's pages; row 13,
-    else queued as `devWrite`; a drain of a queued write needs a newest pending device write at its word, as in A),
+    else queued as `devWrite`; a drain of a queued write needs a newest pending device write at its word, as in A,
+    or names any one pending device write (`drainDevTo`), whose entry alone it consumes; a drain lands
+    the entry's value, or without row 11 a value torn between the old word and it; an outside read
+    returns the word coherent hardware holds, while incoherent hardware reads DRAM or a pending
+    device write),
     touch shared timing cells, preempt only without row 22, and grant/share only to
     non-device parties; faults and crashes only as `hw` allows; the runtime holds; handoff is canonical. The start
     image seeds first reads and the crash image (`img`) and timing fold (`ua0`), both zero at the canonical start;
@@ -40,14 +45,26 @@ def ExecutionOfFrom (code : Code) (hw : Hw) (outside device : Ctx → Bool) (cle
   (∀ i, x.event i = some .crashWarm → (hw.crashes = true ∨ hw.stableHw = false) ∧ hw.noPartialReset = false) ∧
   (hw.mca = true → x.MultiCopyAtomic outside) ∧
   (∀ i cell w, x.event i = some (.noise cell w) → hw.outsideTouches cell = true ∨
-    (∃ d, hw.timingCell d = cell ∧ hw.memPartitioned d = false) ∨ hw.stableHw = false) ∧
+    (∃ d, hw.timingCell d = cell ∧ hw.memPartitioned d = false) ∨
+    (∃ d, hw.timingCell d = cell ∧ hw.corePartitioned d = false) ∨ hw.stableHw = false) ∧
   (∀ i l, x.event i = some (.writeBack l) → hw.crashes = true ∨ hw.stableHw = false) ∧
   (∀ i c d, x.event i = some (.clockJump c d) →
     hw.wall (x.timelineBefore i ++ [(c, d)]) < hw.wall (x.timelineBefore i) + d) ∧
   (∀ i d, x.event i = some (.resetDev d) → hw.noPartialReset = false) ∧
   (∀ i l, x.event i = some (.drainDev l) → hw.dmaCoherent = false ∧
     ∃ w h e, newestDevWriteAt x.event l w i h e) ∧
+  (∀ i h e v, x.event i = some (.drainDevTo h e v) → hw.dmaCoherent = false ∧ e.kind = .write ∧
+    (∃ w, pendingDevWriteAt x.event e.loc w i h e) ∧
+    (hw.persistAtomic8 = true → v = e.value) ∧
+    (hw.persistAtomic8 = false → Execution.TornOf
+      (fun a => a = e.value ∨ ReadValue x e.loc (visibleUpdate x.durRegion (x.upTo i) e.loc) a) v)) ∧
   (∀ i h e, x.event i = some (.devWrite h e) → hw.dmaCoherent = false) ∧
+  (∀ i h e a d, x.event i = some (.access h e a d) → outside e.ctx = true → e.kind = .read →
+    (hw.dmaCoherent = true → ReadValue x e.loc (visibleUpdate x.durRegion (x.upTo i) e.loc) e.value) ∧
+    (hw.dmaCoherent = false → ReadValue x e.loc (visibleUpdate x.durRegion (x.upTo i) e.loc) e.value ∨
+      e.value = x.seedVal e.loc ∨
+      (∃ u, x.Updates u e.loc ∧ x.UpdateValue u e.value ∧ u < i) ∨
+      (∃ w h' e', pendingDevWriteAt x.event e.loc w i h' e' ∧ e'.value = e.value))) ∧
   (∀ c, ∃ evs, x.EventsOf c evs ∧
     (outside c = false → Thread x code hw c (t0 c) evs ∧
       (c ≠ 0 → ∀ p ∈ evs, p.2 ≠ .crash ∧ p.2 ≠ .crashWarm → ∃ s c₀ d,

@@ -68,7 +68,9 @@ def SpatialCompare (x : Execution) : Prop :=
 def Spatial (x : Execution) : Prop := SpatialAccess x ∧ SpatialCompare x
 
 /-- Temporal safety: every handle-using event (other than grant/share, see `Confined`/`SharesConfined`)
-uses a held handle of a cell alive there; a wrap destination and crypto nonce cell likewise. The newest
+uses a held handle of a cell alive there; a wrap destination and crypto nonce cell likewise. A drain
+lands a pending device write present at its word (the newest one for `drainDev`, the named one for
+`drainDevTo`): no drain of an empty queue. The newest
 queued device write a drain takes: its cell alive at the write, not ended before the drain, and its handle
 not lost by the writing context after the write and before the drain without a giving-back in between
 (loss need not happen-before the drain; lost-given-back-lost bars it even without a happens-before path,
@@ -88,7 +90,10 @@ def Temporal (x : Execution) : Prop :=
   (∀ i l w h e, x.event i = some (.drainDev l) → newestDevWriteAt x.event l w i h e →
     x.LiveAt w h.base h.gen ∧ ¬ x.EndedBefore h.base h.gen i ∧
     ¬ ∃ k, Hb x w k ∧ k < i ∧ x.Loses e.ctx h k ∧
-      (h.write = false ∨ ∀ g, k ≤ g → g < i → ¬ x.Gives e.ctx h g))
+      (h.write = false ∨ ∀ g, k ≤ g → g < i → ¬ x.Gives e.ctx h g)) ∧
+  (∀ i l, x.event i = some (.drainDev l) → ∃ w h e, newestDevWriteAt x.event l w i h e) ∧
+  (∀ i h e v, x.event i = some (.drainDevTo h e v) →
+    ∃ w, pendingDevWriteAt x.event e.loc w i h e)
 
 /-- The cell `(base, gen)` is freed by event `f`. -/
 def Execution.Frees (x : Execution) (f base gen : Nat) : Prop :=
@@ -116,8 +121,14 @@ def RaceFree (x : Execution) : Prop :=
     Hb x i j ∨ Hb x j i) ∧
   (∀ i j h e a d l w h' e', x.event i = some (.access h e a d) → x.event j = some (.drainDev l) →
     e.loc = l → e'.ctx ≠ e.ctx → newestDevWriteAt x.event l w j h' e' → Hb x i j ∨ Hb x j i) ∧
-  ∀ i j l w h' e' h e a d, x.event i = some (.drainDev l) → x.event j = some (.access h e a d) →
-    e.loc = l → e'.ctx ≠ e.ctx → newestDevWriteAt x.event l w i h' e' → Hb x i j ∨ Hb x j i
+  (∀ i j l w h' e' h e a d, x.event i = some (.drainDev l) → x.event j = some (.access h e a d) →
+    e.loc = l → e'.ctx ≠ e.ctx → newestDevWriteAt x.event l w i h' e' → Hb x i j ∨ Hb x j i) ∧
+  (∀ i j h e a d h' e' v w, x.event i = some (.access h e a d) →
+    x.event j = some (.drainDevTo h' e' v) → e.loc = e'.loc → e'.ctx ≠ e.ctx →
+    pendingDevWriteAt x.event e'.loc w j h' e' → Hb x i j ∨ Hb x j i) ∧
+  ∀ i j h' e' v w h e a d, x.event i = some (.drainDevTo h' e' v) →
+    x.event j = some (.access h e a d) → e.loc = e'.loc → e'.ctx ≠ e.ctx →
+    pendingDevWriteAt x.event e'.loc w i h' e' → Hb x i j ∨ Hb x j i
 
 /-- Erasures and the words of comparisons, nonces and wraps are ordered: an access through a handle and an erasure of
 its cell are ordered by happens-before, so no
@@ -137,9 +148,14 @@ def ErasesOrdered (x : Execution) : Prop :=
     Hb x i j ∨ Hb x j i) ∧
   (∀ i j h e c h', x.event i = some (.devWrite h e) → x.event j = some (.erase c h') → h'.base = h.base →
     h'.gen = h.gen → Hb x i j ∨ Hb x j i) ∧
-  ∀ i j l w h' e' c h, x.event i = some (.drainDev l) → x.event j = some (.erase c h) →
+  (∀ i j l w h' e' c h, x.event i = some (.drainDev l) → x.event j = some (.erase c h) →
     newestDevWriteAt x.event l w i h' e' →
     (∃ a size o lb kd pu, x.Created a h.base size h.gen o lb kd pu ∧ h.base ≤ l ∧ l < h.base + size) →
+    Hb x i j ∨ Hb x j i) ∧
+  ∀ i j h' e' v w c h, x.event i = some (.drainDevTo h' e' v) → x.event j = some (.erase c h) →
+    pendingDevWriteAt x.event e'.loc w i h' e' →
+    (∃ a size o lb kd pu, x.Created a h.base size h.gen o lb kd pu ∧ h.base ≤ e'.loc ∧
+      e'.loc < h.base + size) →
     Hb x i j ∨ Hb x j i
 
 /-- The answer `a` is the current answer to its question at event `i`: it is an answer that happened before `i`, and no
@@ -217,6 +233,9 @@ def ReadsFromReal (x : Execution) : Prop :=
       (∀ k, w < k → k < i → x.event k ≠ some (.drainDev l')) ∧
       (∀ k, w < k → k < i → x.event k ≠ some .crash) ∧
       (e.kind = .read → e.value = e'.value)) ∨
+    (∃ h' e' v w, x.event i = some (.drainDevTo h' e' v) ∧ e'.loc = e.loc ∧
+      pendingDevWriteAt x.event e.loc w i h' e' ∧ w < i ∧ i < j ∧ ¬ Hb x j i ∧
+      (e.kind = .read → e.value = v)) ∨
     (∃ c base size gen owner label kind purpose d ly shp content,
       x.event i = some (.allocFresh c base size gen owner label kind purpose d ly shp content) ∧
       base ≤ e.loc ∧ e.loc < base + size ∧ i < j ∧ ¬ Hb x j i ∧

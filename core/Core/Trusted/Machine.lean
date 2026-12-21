@@ -6,6 +6,17 @@ public import Core.Trusted.Ref.MachineBaseB
 
 namespace Gabbro.Core.Ref
 
+/-- Drop the first (newest) pending device write at `l`, keeping every other entry. -/
+def dropFirstPendingAt (l : Loc) : List (Ctx × Cap × Event) → List (Ctx × Cap × Event)
+  | [] => []
+  | p :: ps => if p.2.2.loc = l then ps else p :: dropFirstPendingAt l ps
+
+/-- Drop the first occurrence of the named pending device write, keeping every other entry. -/
+def dropFirstPending (t : Ctx × Cap × Event) : List (Ctx × Cap × Event) → List (Ctx × Cap × Event)
+  | [] => []
+  | p :: ps => if decide (p.1 = t.1 ∧ p.2.1 = t.2.1) && p.2.2.same t.2.2 then ps
+      else p :: dropFirstPending t ps
+
   /-- The state after one step. `alloc` zeroes a new cell's words in memory and durable contents
     (only a recreated durable cell kept by `State.keeps` keeps its contents, and a secret there is
     still owed its erasure); without row 31, `allocFresh` leaves the earlier owner's free contents,
@@ -263,7 +274,15 @@ def Step.apply (s : State) : Step → State
           (fun p => (l, p.2.2.value) :: s.dirty),
         freshFree := (s.devPending.find? (fun p => p.2.2.loc = l)).elim s.freshFree
           (fun _ => s.freshFree.filter fun x => decide (x ≠ l)),
-        devPending := s.devPending.filter fun p => p.2.2.loc ≠ l }
+        devPending := dropFirstPendingAt l s.devPending }
+  | .drainDevTo c via ev v =>
+      { s with
+        events := s.events ++ [{ ev with value := v, ctx := c, rf := none }],
+        word := upd s.word ev.loc v,
+        bypass := (c, ev.loc, s.word ev.loc, false) :: s.bypass,
+        dirty := (ev.loc, v) :: s.dirty,
+        freshFree := s.freshFree.filter fun x => decide (x ≠ ev.loc),
+        devPending := dropFirstPending (c, via, ev) s.devPending }
   | .flushDev c loc gen =>
       { s with devCache := s.devCache.filter fun e => !(e.1 = c ∧ e.2.1 = loc ∧ e.2.2.1 = gen) }
   | .allocFail .. => s
