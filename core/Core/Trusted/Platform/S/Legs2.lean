@@ -51,8 +51,9 @@ def WrapHealed (w m dest : Nat) (own : Option Nat) : Prop :=
   (∃ s₂ k₂ rip₂ t₂ o₂, tr[m]? = some (s₂, SEv.exec k₂ rip₂) ∧ own = some k₂ ∧ s₂.threads k₂ = some t₂ ∧
     (∃ r, img.code rip₂ = some (.store o₂ r)) ∧ t₂.addr o₂ ≤ dest ∧ dest + 8 ≤ t₂.addr o₂ + 8 ∧ w < m) ∨
   (∃ s₂ k₂ p, tr[m]? = some (s₂, SEv.drain k₂ p) ∧ p.addr ≤ dest ∧ dest + 8 ≤ p.addr + p.bytes.length ∧
-    ((∃ o, w < o ∧ tr.DrainOf img o m) ∨
-      (∃ o s₃ n args r ps pre suf a, tr[o]? = some (s₃, SEv.call k₂ n args r ps) ∧ ps = pre ++ p :: suf ∧
+      ((∃ o, w < o ∧ tr.DrainOf img o m) ∨
+      (∃ o s₃ n args r ps pre suf a, tr[o]? = some (s₃, SEv.call k₂ n args r ps) ∧
+        wordPendings ps = pre ++ p :: suf ∧
         w < o ∧ a ≤ o ∧ (a = 0 ∨ ∃ sc, tr[a - 1]? = some (sc,
           SEv.crash) ∨ ∃ sc, tr[a - 1]? = some (sc, SEv.crashWarm)) ∧
         ¬ CrashBetween tr (a - 1) (m + 1) ∧ tr.storesIn img k₂ a o + pre.length = tr.drainsIn img k₂ a m))) ∨
@@ -62,10 +63,12 @@ def WrapHealed (w m dest : Nat) (own : Option Nat) : Prop :=
         read64 s₂.mem (t₂.addr o₂) % wordMod = t₂.reg .rax % wordMod)) ∧
     t₂.addr o₂ ≤ dest ∧ dest + 8 ≤ t₂.addr o₂ + 8 ∧ w < m) ∨
   (∃ s₂ k₂ n args r ps t₂ p o, tr[m]? = some (s₂, SEv.call k₂ n args r ps) ∧ s₂.threads k₂ = some t₂ ∧
-    (img.io.maps n args r).isSome ∧ p ∈ t₂.buf ++ ps ∧ p.addr ≤ dest ∧ dest + 8 ≤ p.addr + p.bytes.length ∧
+    (img.io.maps n args r).isSome ∧ p ∈ t₂.buf ++ wordPendings ps ∧ p.addr ≤ dest ∧
+    dest + 8 ≤ p.addr + p.bytes.length ∧
     w < m ∧ w < o ∧ o ≤ m ∧ ¬ CrashBetween tr o m ∧
     ((∃ s₃ rip₃ t₃ o₃ r₃, tr[o]? = some (s₃, SEv.exec k₂ rip₃) ∧ img.code rip₃ = some (.store o₃ r₃) ∧
-      s₃.threads k₂ = some t₃ ∧ p = ⟨t₃.addr o₃, bytesOf (t₃.reg r₃)⟩) ∨ (o = m ∧ p ∈ ps)))
+      s₃.threads k₂ = some t₃ ∧ p = ⟨t₃.addr o₃, bytesOf (t₃.reg r₃)⟩) ∨
+        (o = m ∧ p ∈ wordPendings ps)))
 
 /-- Cryptographic hygiene on S (kind `1` is a key region, kind `2` a nonce region): no access reaches a live key region;
 a cryptographic operation
