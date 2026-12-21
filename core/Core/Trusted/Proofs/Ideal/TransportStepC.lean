@@ -164,8 +164,7 @@ theorem apply_canon_b2b_generic_b {s s' : State} (h : coreEquivState s s') {t : 
               | rfl
               | (rw [hdirty])
               | (rw [hfreshFree])
-              | (rw [hcells])
-              | (rw [hcells, hword])
+              | (simp only [hcells, hword])
               | (rw [hcreator])
               | (exact True.intro)
               | exact ⟨True.intro, True.intro⟩
