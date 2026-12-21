@@ -23,7 +23,7 @@ theorem apply_access_coreEquiv {s s' : State} (h : coreEquivState s s') {c c' : 
     hspawner, hreceived, hprompted, hasked, haskedBy, hmarked, hevents, hnonces,
     hkeysUsed, hkeysOnce, hwritten, hdirty, hsecret, hbypass, hsince, hrevoked, hshared, hforced, hshapeLab, hdevPending, hdevCache, hfreshFree, hcapCtxs, haliases⟩ := h
   injection hproj with hc1 hc2 hloc hord hval hrf hw hty hlabel
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;>
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;>
     dsimp only [hshapeLab, Step.apply, List.map_append, List.map_cons, List.map_nil,
       hc, hvia, hloc, hval, hc2, hlabel] <;>
     first

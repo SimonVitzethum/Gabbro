@@ -431,7 +431,7 @@ theorem sim_transient {decl : Decl} {code : Code} {hw : Hw} {dom : Ctx → Domai
       · subst hstop
         cases hx
         refine TransientB.halt hins' ?_
-        have h1 := ih t hrel
+        have h1 := ih t.cleared hrel.cleared
         rw [touchOf_rel hrel hrel.cleared .stop, view_rel hrel .stop] at h1
         exact h1
       · obtain ⟨t', e, hem, hsteq, hreads, hvisE, hrel'⟩ := sim_emitT (fun ins' => hw.dur ins' w (t.view ins')) hx

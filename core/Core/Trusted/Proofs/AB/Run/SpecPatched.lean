@@ -227,8 +227,8 @@ theorem sim_transient_patched {decl : Decl} {code : Code} {hw : Hw} {dom : Ctx �
       · subst hstop
         cases hx
         refine TransientB.halt hins' ?_
-        have h1 := ih t hrel
-        rw [touchOf_rel hrel hrel .stop, view_rel hrel .stop] at h1
+        have h1 := ih t.cleared hrel.cleared
+        rw [touchOf_rel hrel hrel.cleared .stop, view_rel hrel .stop] at h1
         exact h1
       · obtain ⟨t', e, hem, hsteq, hreads, hvisE, hrel'⟩ := sim_emitT (fun ins' => ({ hw with specBarrier := false, specFollowsCode := false, bufferSampling := true, storeBypass := true } : Hw).dur ins' w (t.view ins')) hx
           (congrArg (({ hw with specBarrier := false, specFollowsCode := false, bufferSampling := true, storeBypass := true } : Hw).dur i w) (view_rel hrel i)) hstop hrel E he hctx hhw htl
