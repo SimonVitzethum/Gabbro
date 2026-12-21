@@ -21,22 +21,23 @@ variable {dR : Option (Nat × Nat)}
 /-- Whether an event of B is a crash. -/
 def isCrashEv : Ev → Bool
   | .crash => true
+  | .crashWarm => true
   | _ => false
 
-theorem isCrashEv_iff {e : Ev} : isCrashEv e = true ↔ e = .crash := by
+theorem isCrashEv_iff {e : Ev} : isCrashEv e = true ↔ e = .crash ∨ e = .crashWarm := by
   constructor
   · intro h
     cases e with
-    | crash => rfl
+    | crash => exact Or.inl rfl
+    | crashWarm => exact Or.inr rfl
     | _ => cases h
   · intro h
-    subst h
-    rfl
+    rcases h with rfl | rfl <;> rfl
 
 /-- The event belongs to the events context `c` follows: one of its own, or a crash. -/
 def Mine (c : Ctx) (e : Ev) : Prop := (e.ctx = c ∧ e.ofHw = false) ∨ isCrashEv e = true
 
-theorem mine_iff {c : Ctx} {e : Ev} : Mine c e ↔ (e.ctx = c ∧ e.ofHw = false) ∨ e = .crash := by
+theorem mine_iff {c : Ctx} {e : Ev} : Mine c e ↔ (e.ctx = c ∧ e.ofHw = false) ∨ e = .crash ∨ e = .crashWarm := by
   unfold Mine
   rw [isCrashEv_iff]
 
