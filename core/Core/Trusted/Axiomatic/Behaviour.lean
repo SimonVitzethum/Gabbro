@@ -216,10 +216,10 @@ def InputsAgree (outside : Ctx → Bool) (x y : Execution) (n : Nat) (θ : Nat �
 
 /-- Determinism up to renaming of allocation instances: when some injective renaming of a start's
     instances makes the outside inputs agree (as far as both go), some such renaming also makes every
-    context run the same course (one a prefix of the other until a crash cuts one short; the same when
-    both end every context crash-free; and when one run is complete and crash-free and the other is
-    crash-free, the other's course is a prefix of it — it cannot run beyond the deterministic end;
-    a course ends at its context's end, later answers are inputs only).
+    context run the same course (one a prefix of the other until a crash cuts one short; and per
+    context: a crash-free run's course is a prefix of the renamed course of a run in which the context
+    ended — it cannot run beyond the deterministic end — and the courses are equal when the context
+    ended in both; a course ends at its context's end, later answers are inputs only).
     A clock value is input; a received base/generation is payload of a `recv` input (`InputAt` holds the
     whole message, `Ev.renamed` leaves values unchanged), so different-base runs fail the premise;
     allocation success is the provider's answer, hence input, for every context. Interleaving, crash
@@ -228,12 +228,16 @@ def DeterministicRuns (E : Execution → Prop) (outside : Ctx → Bool) : Prop :
   ∀ x y, E x → E y → ∀ n, (∃ θ, InputsAgree outside x y n θ) → ∃ θ, InputsAgree outside x y n θ ∧
     ∀ c es es', x.CourseIn outside c n es → y.CourseIn outside c n es' →
       ((es.map (Ev.renamed θ)) <+: es' ∨ es' <+: (es.map (Ev.renamed θ))) ∧
-      (x.Complete outside → y.Complete outside → (∀ i, x.event i ≠ some .crash ∧ x.event i ≠ some .crashWarm) →
-        (∀ i, y.event i ≠ some .crash ∧ y.event i ≠ some .crashWarm) → (es.map (Ev.renamed θ)) = es') ∧
-      ((x.Complete outside ∧ (∀ i, x.event i ≠ some .crash ∧ x.event i ≠ some .crashWarm) ∧
+      ((∃ shp, Ev.endCtx c shp ∈ es) → (∃ shp, Ev.endCtx c shp ∈ es') →
+        (∀ i, x.event i ≠ some .crash ∧ x.event i ≠ some .crashWarm) →
+        (∀ i, y.event i ≠ some .crash ∧ y.event i ≠ some .crashWarm) →
+        (es.map (Ev.renamed θ)) = es') ∧
+      (((∃ shp, Ev.endCtx c shp ∈ es) ∧
+          (∀ i, x.event i ≠ some .crash ∧ x.event i ≠ some .crashWarm) ∧
           (∀ i, y.event i ≠ some .crash ∧ y.event i ≠ some .crashWarm)) →
         es' <+: (es.map (Ev.renamed θ))) ∧
-      ((y.Complete outside ∧ (∀ i, y.event i ≠ some .crash ∧ y.event i ≠ some .crashWarm) ∧
+      (((∃ shp, Ev.endCtx c shp ∈ es') ∧
+          (∀ i, y.event i ≠ some .crash ∧ y.event i ≠ some .crashWarm) ∧
           (∀ i, x.event i ≠ some .crash ∧ x.event i ≠ some .crashWarm)) →
         (es.map (Ev.renamed θ)) <+: es')
 

@@ -142,5 +142,34 @@ theorem trailingRecv_erfuellbar :
       fun _ => ⟨[], by rw [List.append_nil]; exact heq⟩⟩
   exact ⟨x, y, hxdef, hydef, hcompx, hcompy, hcrx, hcry, hagree 0, hdet⟩
 
+/-- Satisfiable, not vacuous: the same pair, with both courses `[endCtx 0]`, so context `0` ended in
+    both runs and the per-context determinism clauses' premises hold there. -/
+theorem deterministicEnded_erfuellbar :
+    ∃ x y : Execution, DeterministicRuns (fun z => z = x ∨ z = y) (fun _ => false) ∧
+      ∃ es es' : List Ev, x.CourseIn (fun _ => false) 0 0 es ∧ y.CourseIn (fun _ => false) 0 0 es' ∧
+        (∃ shp, Ev.endCtx 0 shp ∈ es) ∧ (∃ shp, Ev.endCtx 0 shp ∈ es') := by
+  obtain ⟨x, y, -, -, he0, -, -, -, hf0, -, -, -, -, -, -, -, hincx, hincy, -, -, -, -⟩ :=
+    trailingRecv_pre
+  obtain ⟨x', y', -, -, -, -, -, -, -, hdet⟩ := trailingRecv_erfuellbar
+  have hxx : x = x' := rfl
+  have hyy : y = y' := rfl
+  subst hxx
+  subst hyy
+  refine ⟨x, y, hdet, [Ev.endCtx 0 0], [Ev.endCtx 0 0], ?_, ?_,
+    ⟨0, List.mem_singleton_self _⟩, ⟨0, List.mem_singleton_self _⟩⟩
+  · refine ⟨[0], List.pairwise_cons.mpr ⟨fun a ha => absurd ha List.not_mem_nil,
+      List.Pairwise.nil⟩, ?_, ?_⟩
+    · intro i
+      simp only [List.mem_singleton]
+      exact ⟨fun h => (hincx 0 0 i).mpr ⟨rfl, rfl, h⟩, fun h => ((hincx 0 0 i).mp h).2.2⟩
+    · show [(x.event 0).map Ev.untimed] = [some (Ev.endCtx 0 0)]
+      rw [he0]
+  · refine ⟨[0], List.pairwise_cons.mpr ⟨fun a ha => absurd ha List.not_mem_nil,
+      List.Pairwise.nil⟩, ?_, ?_⟩
+    · intro i
+      simp only [List.mem_singleton]
+      exact ⟨fun h => (hincy 0 0 i).mpr ⟨rfl, rfl, h⟩, fun h => ((hincy 0 0 i).mp h).2.2⟩
+    · show [(y.event 0).map Ev.untimed] = [some (Ev.endCtx 0 0)]
+      rw [hf0]
 
 end Gabbro.Core.Axiomatic
