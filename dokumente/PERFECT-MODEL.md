@@ -423,7 +423,11 @@ accepted text, zeroes a fresh allocation's words in memory and durable contents;
 unwritten (never for a keeping allocation, which recreates the durable cell with its kept
 contents either way). On S row 31 is the host duty `Os.zeroesMaps` (the host zeroes a fresh range
 only under that field), and `SHw.memPartitioned` likewise has no S step (as `imageIntact`, it
-names a deployment duty). Three attacker classes have a step on every machine and are excluded
+names a deployment duty). Rows 4 (`bounded`), 9 (`multiCopyAtomic`) and 14 (`timingFlush`) have no S
+counterpart in `hwOkS`: row 9 always holds on x86 TSO; rows 4 and 14 hold only on A/B, because S has
+no duration or flush step for them to bind (like rows 13/21). On S, row 5's store-bypass half binds
+`SHw.storeBypass = false` — the deployment duty is `SSBD` on, not `DOITM` timing (`doit` keeps its
+timing meaning). Three attacker classes have a step on every machine and are excluded
 only by the row that names them: host remapping, merging or aliasing of pages (kind 25's `aliasPage`
 step, beside its copy out), reading a register or setting S flags without setting a register
 (kind 24's `undRegRead`/`undFlagsRead`/`undFlagsSet` steps, beside its word and register writes),
@@ -676,8 +680,9 @@ names:
   the closedness refuter excepted — the closedness refuter shows a text whose lines all parse to forms past its
   header but whose successor check refuses it, the successor check being part of well-formedness itself, so no
   well-formed text over the elaboration is unclosed): for the A/B legs executed independence theorems in
-  `Proofs/` exhibit them, while for the structural legs (entry bound, boundedness, closedness, the device tail,
-  the text leg) the refuter conjuncts are asserted there and no executed independence theorem exists yet — that
+  `Proofs/` exhibit them, while for the structural legs (entry bound, boundedness, closedness, S image closure — every reachable
+  S address holds an encodable word, where running past the end would trap on S though a CPU decodes
+  the following bytes — the device tail, the text leg) the refuter conjuncts are asserted there and no executed independence theorem exists yet — that
   remainder is open work, like the clause kinds below,
   and `ConjunctNonEmpty` claims nothing about it beyond the asserted refuter. Two further classes have no program
 refuter: definitional conjuncts (the unconditional elaboration and site-map pinning, the start leg
@@ -1192,7 +1197,12 @@ strictly increasing instruction addresses; host calls keeping the `SysIO.keeps` 
 before the call returns zero, an outside grant or share ordered after the party's prior acts, and
 memory-reachers (bus masters) declared by the text only; x86-64 running S instructions as S defines
 them (x86-TSO, transients only as `S.Transient`/`SState.sampleOf` describes, the target `hash`/`mac`
-rows as `SHw` says); declared devices acting as catalogue programs of their kind, confined to their
+rows as `SHw` says; the bits an instruction leaves undefined are free per occurrence, signed-less is
+`sf ≠ ov` derived, `rflags` carries its fixed bits 1 and 9 in ring 3, a non-canonical or unmapped
+access traps (`#GP`/`#PF`, with transient accesses over-approximated), a host read outside mapped
+memory answers `-EFAULT` without stores, a host answer's stores drain word by word, a signal may end
+a blocking call with `-EINTR` unless the host contract excludes signals, and `mac` runs transiently
+like any instruction — the `mac` row begins with `lfence`); declared devices acting as catalogue programs of their kind, confined to their
 windows where `confined` names them, reaching memory only through selected rows; durable backing
 free at the start (prior, foreign or loader contents, no zero promise — the first allocation
 zeroes, the recovery invariant holds of all contents, only the program changes it between starts,
