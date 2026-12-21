@@ -85,7 +85,7 @@ public meta def trustedBaseModules : List Name := [
    `Core.Trusted.Runs.OnS, `Core.Trusted.Runs.Flow, `Core.Trusted.Axiomatic.FlowB,
    `Core.Trusted.Axiomatic.Reach, `Core.Trusted.Axiomatic.ProbB, `Core.Trusted.Axiomatic.Timing,
    `Core.Trusted.Axiomatic.Sites, `Core.Trusted.Axiomatic.ComposeB, `Core.Trusted.Axiomatic.IdealB,
-   `Core.Trusted.Goal.Legs, `Core.Trusted.Goal.Legs2, `Core.Trusted.Goal.LegsS,
+   `Core.Trusted.Goal.Legs, `Core.Trusted.Goal.LegsSteps, `Core.Trusted.Goal.Legs2, `Core.Trusted.Goal.LegsS,
    `Core.Trusted.Goal.StatementBase, `Core.Trusted.Goal.StatementNonVacuousHead,
    `Core.Trusted.Goal.StatementNonVacuous, `Core.Trusted.Goal.StatementNonVacuous2,
    `Core.Trusted.Goal.StatementNonVacuous3,

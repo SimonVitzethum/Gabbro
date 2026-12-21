@@ -271,6 +271,7 @@ public import Core.Trusted.Proofs.Goal.DeterminismSatisfiable
 public import Core.Trusted.Proofs.Goal.ScSatisfiable
 public import Core.Trusted.Runs.OnS
 public import Core.Trusted.Goal.Legs
+public import Core.Trusted.Goal.LegsSteps
 public import Core.Trusted.Goal.Legs2
 public import Core.Trusted.Goal.LegsS
 public import Core.Trusted.Goal.StatementBase
