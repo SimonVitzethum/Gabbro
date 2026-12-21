@@ -82,19 +82,24 @@ theorem freshFree_append_alloc {dom : Ctx → Domain} {dur : Option (Nat × Nat)
           ⟨l', vv, hev', -⟩) |
           (⟨c', base', size', gen', owner', label', kind', purpose', d', ly', shp', hev', hb1, hb2, hnk⟩ |
            ⟨cc, hh2, hev', -⟩) | hF | hR | ⟨v, hfv⟩
-        · simp_all only [Execution.ofList, Execution.event, hevlen'', List.getElem?_append_left, List.getElem?_append_right, Option.some.injEq, ↓reduceCtorEq] at hev'
-          injection hev' with h; exact absurd h (by simp only [↓reduceCtorEq])
-        · simp_all only [Execution.ofList, Execution.event, hevlen'', readStep, List.getElem?_append_left, List.getElem?_append_right, Option.some.injEq, Execution.FreshAt, Execution.ResetsAt, Execution.Faults, ↓reduceCtorEq] at hev'
-          injection hev' with h; exact absurd h (by simp only [↓reduceCtorEq])
-        · simp_all only [Execution.ofList, Execution.event, hevlen'', readStep, List.getElem?_append_left, List.getElem?_append_right, Option.some.injEq, Execution.FreshAt, Execution.ResetsAt, Execution.Faults, ↓reduceCtorEq] at hev'
-          injection hev' with h; exact absurd h (by simp only [↓reduceCtorEq])
+        · simp_all only [Execution.ofList, Execution.event, hevlen'', readStep, List.getElem?_append, Option.some.injEq, ↓reduceCtorEq] at hev'
+          split at hev' <;> simp_all only [hevlen'', ↓reduceCtorEq] at hev'
+        · simp_all only [Execution.ofList, Execution.event, hevlen'', readStep, List.getElem?_append, Option.some.injEq, ↓reduceCtorEq] at hev'
+          split at hev' <;> simp_all only [hevlen'', ↓reduceCtorEq] at hev'
+        · simp_all only [Execution.ofList, Execution.event, hevlen'', readStep, List.getElem?_append, Option.some.injEq, ↓reduceCtorEq] at hev'
+          split at hev' <;> simp_all only [hevlen'', ↓reduceCtorEq] at hev'
         · obtain ⟨rfl, rfl, rfl, -, -, -, -, -, -, -, -⟩ := Option.some.inj hev'
           exact ⟨fun hk => hnk (hkeepsiff.mpr hk), hb1, hb2⟩
-        · simp_all only [Execution.ofList, Execution.event, hevlen'', readStep, List.getElem?_append_left, List.getElem?_append_right, Option.some.injEq, Execution.FreshAt, Execution.ResetsAt, Execution.Faults, ↓reduceCtorEq] at hev'
-          injection hev' with h; exact absurd h (by simp only [↓reduceCtorEq])
-        · simp_all only [Execution.ofList, Execution.event, hevlen'', List.getElem?_append_left, List.getElem?_append_right, Option.some.injEq, readStep, Execution.FreshAt, Execution.ResetsAt, Execution.Faults, ih1, ih2, hvis, hcov, ↓reduceCtorEq] at hF
-        · simp_all only [Execution.ofList, Execution.event, hevlen'', Execution.ResetsAt, List.getElem?_append_left, List.getElem?_append_right, Option.some.injEq, Execution.FreshAt, Execution.Faults, ↓reduceCtorEq] at hR
-        · simp_all only [Execution.ofList, Execution.event, hevlen'', Execution.Faults, List.getElem?_append_left, List.getElem?_append_right, Option.some.injEq, Execution.FreshAt, Execution.ResetsAt, ↓reduceCtorEq] at hfv
+        · simp_all only [Execution.ofList, Execution.event, hevlen'', readStep, List.getElem?_append, Option.some.injEq, ↓reduceCtorEq] at hev'
+          split at hev' <;> simp_all only [hevlen'', ↓reduceCtorEq] at hev'
+        · simp_all only [Execution.ofList, Execution.event, hevlen'', readStep, List.getElem?_append, Option.some.injEq, Execution.FreshAt, ih1, ih2, hvis, hcov, ↓reduceCtorEq] at hF
+          obtain ⟨c1, b1, s1, g1, o1, l1, k1, p1, d1, ly1, shp1, cv1, heq, -⟩ := hF
+          split at heq <;> simp_all only [hevlen'', ↓reduceCtorEq] at heq
+        · simp_all only [Execution.ofList, Execution.event, hevlen'', readStep, List.getElem?_append, Option.some.injEq, Execution.ResetsAt, ↓reduceCtorEq] at hR
+          obtain ⟨d1, a1, c1, b1, s1, g1, o1, l1, k1, p1, heq, -⟩ := hR
+          split at heq <;> simp_all only [hevlen'', ↓reduceCtorEq] at heq
+        · simp_all only [Execution.ofList, Execution.event, hevlen'', readStep, List.getElem?_append, Option.some.injEq, Execution.Faults, ↓reduceCtorEq] at hfv
+          split at hfv <;> simp_all only [hevlen'', ↓reduceCtorEq] at hfv
       · rintro ⟨hkeep, hb1, hb2⟩
         exact Or.inr (Or.inl (Or.inl ⟨c, base, size, Option.elim (((State.empty dom dur).after run).cells base) (0 : Nat) (fun cell : Cell => cell.gen + 1), ((State.empty dom dur).after run).dom c, label,
           (toCellKind kind exec), purpose, dstep, layout, shp, rfl, hb1, hb2,
