@@ -16,8 +16,10 @@ open Gabbro.Core.Axiomatic
 /-- The occurrence conjuncts of `CodeModel.NonVacuousRest`: every remaining event, step and
     transient kind occurs outside the kinds rows 24-31 forbid for accepted texts. -/
 def CodeModel.NonVacuousTail (M : CodeModel) : Prop :=
-  -- Occurrence of every CEv/Step/Ev kind except glitch/clockRead and the kinds rows 24–31 forbid (for
-  -- the texts that select 28; row 30 every text)
+  -- Occurrence of every CEv/Step/Ev kind except glitch and the kinds rows 24–31 forbid (for
+  -- the texts that select 28; row 30 every text); clockRead is excluded from the general
+  -- Step/Ev conjuncts below only because its accepted occurrence is stated separately
+  -- underneath (row 28).
   -- (accepted texts always select those rows; their refuters are in `StatementNonVacuous`).
   (∀ e : CEv, (∀ c pc r v cap, e ≠ .glitch c pc r v cap) → (∀ c pc r v cap npc, e ≠ .undSet c pc r v
     cap npc) → (∀ c g v, e ≠ .undRegRead c g v) → (∀ c pc nxt, e ≠ .physObsCF c pc nxt) →
@@ -46,6 +48,19 @@ def CodeModel.NonVacuousTail (M : CodeModel) : Prop :=
     (∀ c base size gen owner label kind purpose dur ly shp content,
       e ≠ .allocFresh c base size gen owner label kind purpose dur ly shp content) → ∃ p h, M.accepts p ∧
     M.rowsHold p h ∧ ∃ x i e', M.execsB p h x ∧ x.event i = some e' ∧ e'.ctorIdx = e.ctorIdx) ∧
+  -- Accepted clock-read occurrence, on A and on B: a text that reads the clock (so row 28 is
+  -- forced for it) is accepted, and a run under hardware selecting the row reads the clock
+  -- observing the timeline sum up to that step (on A the sum of the state's wall timeline, on
+  -- B the sum of the timeline before the event). A checker refusing every clock-reading text
+  -- would satisfy the general conjuncts above, which exclude clockRead, but not these.
+  (∃ p h s t e c v, M.accepts p ∧ M.rowsHold p h ∧ 28 ∈ rowsOfText p ∧
+    (∃ pc r, (M.code p).instr pc = some (.clock r)) ∧
+    Reaches (M.step p h) (M.init p) s ∧ M.step p h s (some e) t ∧
+    Step.clockRead c v ∈ CEv.emit e ∧ v = (s.wallTimeline.map Prod.snd).sum) ∧
+  (∃ p h x i c v, M.accepts p ∧ M.rowsHold p h ∧ 28 ∈ rowsOfText p ∧
+    (∃ pc r, (M.code p).instr pc = some (.clock r)) ∧
+    M.execsB p h x ∧ x.event i = some (.clockRead c v) ∧
+    v = ((x.timelineBefore i).map Prod.snd).sum) ∧
   (∀ ch : TChoice, ∃ p h, M.accepts p ∧ M.rowsHold p h ∧ ∃ s t c pc n cell w ch' sc ds,
     Reaches (M.step p h) (M.init p) s ∧ M.step p h s (some (.spec c pc n cell w sc ds)) t ∧ ch' ∈ sc ∧
     ch'.ctorIdx = ch.ctorIdx ∧ TakenWhole n sc) ∧
@@ -223,6 +238,28 @@ def CodeModel.NonVacuousTail (M : CodeModel) : Prop :=
     hw.noPartialReset = false ∧ (hw.crashes = true ∨ hw.stableHw = false) ∧
     S.Runs (M.simage p) os hw tr ∧ tr[i]? = some (st, S.SEv.crashWarm) ∧
     ¬ S.Portable (M.simage p) os hw) ∧
+  -- S memory trap (`SStep.memTrap`, the `#GP`/`#PF` image): an access to a non-canonical or
+  -- unmapped address traps and breaks `MemSafe` (which forbids every trap). The trap step is the
+  -- breaking step itself; no later step is needed.
+  (∃ (p : String) (os : S.Os) (hw : S.SHw) (tr : S.STrace) (i k : Nat) (st : S.SState)
+    (t : S.Thread) (o : S.Mem) (d : S.GReg),
+    S.Runs (M.simage p) os hw tr ∧ tr[i]? = some (st, S.SEv.trap k) ∧ st.threads k = some t ∧
+    (M.simage p).code t.rip = some (.load d o) ∧ S.badAddr st (t.addr o) ∧
+    ¬ S.MemSafe tr (M.simage p)) ∧
+  -- A signal ending a blocking call (`SStep.intr`): occurrence only — the `-EINTR` answer is a
+  -- legitimate answer a leg treats like any other (`STrace.input`), it breaks no leg.
+  (∃ (p : String) (os : S.Os) (hw : S.SHw) (tr : S.STrace) (i k : Nat) (st : S.SState),
+    os.signals = true ∧ S.Runs (M.simage p) os hw tr ∧ tr[i]? = some (st, S.SEv.intr k)) ∧
+  -- `-EFAULT`: a call whose read range lies outside every mapped range is answered `-EFAULT`
+  -- without stores (`OsOk.faultAnswer`), never with bytes from unmapped memory. Occurrence only.
+  (∃ (p : String) (os : S.Os) (hw : S.SHw) (tr : S.STrace) (i k n a len : Nat) (st : S.SState)
+    (args : List Nat),
+    S.Runs (M.simage p) os hw tr ∧
+    tr[i]? = some (st, S.SEv.call k n args (2 ^ 64 - 14) []) ∧
+    (M.simage p).io.reads n args = some (a, len) ∧ S.covered st.mapped a len = false) ∧
+  -- S image closure is not vacuous: a code table whose fall-through successor runs past its end
+  -- (`S.codeClosed` fails), which `udTrap` then traps. Support only: no leg is claimed broken.
+  (∃ p, ¬ M.accepts p ∧ ¬ S.codeClosed (M.simage p).code) ∧
   -- Row 29 (`stableHw`): a firmware flip of a row field mid-run on hardware without the row
   -- breaks `MemorySafe`/`Typed` (A/B) resp. `MemSafe` (S) at the flip step itself.
   (∃ p h es u k v, h.stableHw = false ∧

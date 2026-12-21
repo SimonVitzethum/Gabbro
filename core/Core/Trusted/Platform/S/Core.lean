@@ -15,11 +15,14 @@ public import Mathlib.Data.Nat.Basic
   its instructions touch and compute then stays measurable although the run is undone. A party outside the program may
   write any byte at any time (which
   bytes a confined party may write is the host contract's: the regions given to it, `OutsideKeeps`).
-  S has no page faults, unmapping or protection change: memory is total, the generic contract offers no such
-  call, and an access outside every mapped region is refused by the legs (`MemSafe`).
+  S has a `#GP`/`#PF` image (`SStep.memTrap`): a load, store, locked access or `clflush` to a non-canonical
+  address or outside `SState.mapped` traps as a faulting division does (the legs forbid it, `MemSafe`),
+  and a host call reading outside the mapped ranges is answered `-EFAULT` (`OsOk`); transient accesses
+  stay over-approximated. S has no unmapping or protection change.
 
   Two things are assumed and nothing else: x86-64 hardware executes these instructions so (with the
-  rows `hash` and `mac` as the target table gives them, `SHw.undef`), and the operating system answers
+  rows `hash` and `mac` as the target table gives them; the bits an instruction leaves undefined are
+  free per occurrence in `Exec`, as vendors leave them), and the operating system answers
   a system call within its contract (`Os`, in `Platform.S.Contract`); a declared device is part of the
   host on S (confined to its windows where `confined` names it, `OutsideKeeps`).
 -/
@@ -89,7 +92,8 @@ inductive SInstr where
       upper bytes preserved (byte `SETcc` as x86-64 defines it), without a branch. -/
   | setcc (d : GReg) (cc : Cond)
   /-- `mac r, k, a`: `r` gets the hardware's keyed hash of `a` under the key the hardware's key store holds for
-      the key region at the address in `k`; the key never enters memory or a register of the program. -/
+      the key region at the address in `k`; the key never enters memory or a register. It runs
+      transiently like any other instruction: the `mac` row begins with `lfence`. -/
   | mac (d k a : GReg)
   /-- `lfence`: no later instruction of the thread runs, even transiently, before every earlier one is done. -/
   | lfence
@@ -112,13 +116,14 @@ def AluOp.eval : AluOp → Nat → Nat → Nat
   | .xor, a, b => Nat.xor (word a) (word b)
   | .imul, a, b => word (a * b)
 
-/-- The flags x86-64 holds: zero, carry (unsigned below), signed less (sign differs from overflow), parity,
-    auxiliary carry, sign and overflow. Exactly these bits `syscall` copies into `r11` shown as `rflagsWord`;
-    no instruction that sets them shows its operands there. -/
+/-- The flags x86-64 holds: zero, carry (unsigned below), parity, auxiliary carry, sign and overflow.
+    There is no signed-less field: signed less is `sf ≠ ov`, derived (`Cond.holds`), so no producer can
+    disagree with it. Exactly these bits `syscall` copies into `r11` as `rflagsWord`; no instruction that
+    sets them shows its operands there. The other system bits (`ID`, `DF`, `TF`, `AC`) no `SInstr` can
+    reach, and `hwOkS` fixes `hw.rflags = Flags.rflagsWord` (fixed bits `1` and `9` only). -/
 structure Flags where
   zf : Bool
   cf : Bool
-  lt : Bool
   pf : Bool
   af : Bool
   sf : Bool
@@ -129,60 +134,59 @@ def parityEven (n : Nat) : Bool :=
   decide (((n % 2) + (n / 2 % 2) + (n / 4 % 2) + (n / 8 % 2) + (n / 16 % 2) +
     (n / 32 % 2) + (n / 64 % 2) + (n / 128 % 2)) % 2 = 0)
 
-/-- The `rflags` word of the flags, with its fixed bit `1` set: the architectural flags and nothing else. -/
+/-- The `rflags` word of the flags, with its fixed bits `1` (reserved, always read as 1) and `9`
+    (`IF`: in ring 3 `IF` is always 1 — Linux starts processes with `RFLAGS` `0x202`, and `SYSCALL`
+    copies `RFLAGS` to `r11`) set: the architectural flags and nothing else. -/
 def Flags.rflagsWord (f : Flags) : Nat :=
-  2 + (if f.cf then 1 else 0) + (if f.pf then 4 else 0) + (if f.af then 16 else 0) +
+  2 + 512 + (if f.cf then 1 else 0) + (if f.pf then 4 else 0) + (if f.af then 16 else 0) +
     (if f.zf then 64 else 0) + (if f.sf then 128 else 0) + (if f.ov then 2048 else 0)
 
-/-- The flags the packed word `v` names, at exactly the bit positions `Flags.rflagsWord`
-    writes (`cf` at 1, `pf` at 4, `af` at 16, `zf` at 64, `sf` at 128, `ov` at 2048; the fixed
-    bit 1 of the word carries nothing), with `lt` derived as the model derives it, sign differs
-    from overflow (`sf ≠ ov`, as in `cmpFlags`): the exact inverse packing of `rflagsWord`, so a
-    flags read followed by a flags-only setting round-trips every encoded flag. -/
+/-- The flags the packed word `v` names, at exactly the bit positions `Flags.rflagsWord` writes
+    (`cf` 1, `pf` 4, `af` 16, `zf` 64, `sf` 128, `ov` 2048; fixed bits 1 and 9 carry nothing): the
+    exact inverse of `rflagsWord` on reachable words. -/
 def flagsOfNat (v : Nat) : Flags :=
-  let sf := decide (v / 128 % 2 = 1)
-  let ov := decide (v / 2048 % 2 = 1)
-  ⟨decide (v / 64 % 2 = 1), decide (v % 2 = 1), decide (sf ≠ ov), decide (v / 4 % 2 = 1),
-    decide (v / 16 % 2 = 1), sf, ov⟩
+  ⟨decide (v / 64 % 2 = 1), decide (v % 2 = 1), decide (v / 4 % 2 = 1),
+    decide (v / 16 % 2 = 1), decide (v / 128 % 2 = 1), decide (v / 2048 % 2 = 1)⟩
 
-/-- The flags of `cmp a, b` (and of `sub a, b`). -/
+/-- The flags of `cmp a, b` (and of `sub a, b`): its `sf ≠ ov` is `signed a < signed b`, the
+    signed less condition `Cond.holds` derives. -/
 def cmpFlags (a b : Nat) : Flags :=
   let r := word (a + wordMod - word b)
-  ⟨decide (word a = word b), decide (word a < word b), decide (signed a < signed b),
+  ⟨decide (word a = word b), decide (word a < word b),
     parityEven r, decide (((Nat.xor (Nat.xor (word a) (word b)) r) / 16) % 2 = 1),
     decide (2 ^ 63 ≤ r), decide ((signed a < 0) ≠ (signed b < 0) ∧ ((signed r < 0) ≠ (signed a < 0)))⟩
 
 /-- The flags of a logical result: zero as the result is, no carry, parity, sign and no overflow; the flag
-    x86-64 leaves undefined after a logical operation (auxiliary carry) comes from the processor (`undef`). -/
-def logicFlags (undef : Nat → Nat → Flags) (_tag a b r : Nat) : Flags :=
-  ⟨decide (word r = 0), false, decide (signed r < 0), parityEven r, (undef a b).af,
+    x86-64 leaves undefined after a logical operation (auxiliary carry) is the occurrence's free choice
+    (`free.af`, chosen in `Exec`). -/
+def logicFlags (free : Flags) (_tag a b r : Nat) : Flags :=
+  ⟨decide (word r = 0), false, parityEven r, free.af,
     decide (2 ^ 63 ≤ word r), false⟩
 
-/-- The flags an arithmetic instruction sets, as x86-64 defines them: `add` its zero, carry and the sign of the
-    exact signed sum (sign differs from overflow), `sub` those of a comparison, a logical operation those of its
-    result; `imul` its carry (the signed product does not fit), the flags it leaves undefined come from the
-    processor (`undef`). -/
-def aluFlags (undef : Nat → Nat → Flags) : AluOp → Nat → Nat → Flags
-  | .add, a, b => ⟨decide (word (a + b) = 0), decide (wordMod ≤ word a + word b), decide (signed a + signed b < 0),
+/-- The flags an arithmetic instruction sets, as x86-64 defines them (`add`, `sub`, a logical operation,
+    `imul` its carry and overflow). The bits an operation leaves undefined are free per occurrence:
+    `free`, chosen in `Exec` alone (no function of flags, operands or history ties two occurrences). -/
+def aluFlags (free : Flags) : AluOp → Nat → Nat → Flags
+  | .add, a, b => ⟨decide (word (a + b) = 0), decide (wordMod ≤ word a + word b),
       parityEven (word (a + b)), decide (16 ≤ word a % 16 + word b % 16),
       decide (2 ^ 63 ≤ word (a + b)),
       decide ((signed a < 0) = (signed b < 0) ∧ ((signed (word (a + b)) < 0) ≠ (signed a < 0)))⟩
   | .sub, a, b => cmpFlags a b
-  | .and, a, b => logicFlags undef 2 a b (Nat.land (word a) (word b))
-  | .or, a, b => logicFlags undef 3 a b (Nat.lor (word a) (word b))
-  | .xor, a, b => logicFlags undef 4 a b (Nat.xor (word a) (word b))
+  | .and, a, b => logicFlags free 2 a b (Nat.land (word a) (word b))
+  | .or, a, b => logicFlags free 3 a b (Nat.lor (word a) (word b))
+  | .xor, a, b => logicFlags free 4 a b (Nat.xor (word a) (word b))
   | .imul, a, b =>
       let o := decide (signed (a * b) ≠ signed a * signed b)
-      { undef a b with cf := o, ov := o }
+      { free with cf := o, ov := o }
 
-/-- Whether a condition holds under the flags. -/
+/-- Whether a condition holds under the flags: signed less is `sf ≠ ov`, derived, never stored. -/
 def Cond.holds : Cond → Flags → Bool
   | .e, f => f.zf
   | .ne, f => !f.zf
   | .b, f => f.cf
   | .ae, f => !f.cf
-  | .l, f => f.lt
-  | .ge, f => !f.lt
+  | .l, f => f.sf != f.ov
+  | .ge, f => !(f.sf != f.ov)
 
 /-- A byte memory. -/
 abbrev Bytes := Nat → Nat
@@ -300,11 +304,6 @@ structure SHw where
       memory and lost at a crash (a volatile key store, as A's and B's, whose keys belong to one creation of
       a key cell), so each creation has its own key. -/
   keyOf : Nat → Nat → Nat
-  /-- The flags `imul` leaves undefined, and the flags of `div` (all undefined), as this processor sets them:
-      a fixed function of the flags before and the operands, which processors of different vendors may choose
-      differently. -/
-  imulFlags : Flags → Nat → Nat → Flags
-  divFlags : Flags → Nat → Nat → Flags
   /-- The address `syscall` leaves in `rcx` for the instruction at an index: its byte address in the image. -/
   retAddr : Nat → Nat
   /-- The word `syscall` leaves in `r11`: exactly `Flags.rflagsWord` of the flags (`hwOkS` binds it), the
@@ -328,9 +327,6 @@ structure SHw where
       a redirected run does not pass it, a fence ends only the thread's own tracked bypass (`SState.stale`), and
       no fence clears what the core samples (`sampling`). -/
   specBarrier : Bool
-  /-- What the rows `hash` and `mac` leave in `rcx`, `r11` and the flags, of the instruction's address, the
-      flags before and their data words; a row writes no memory and clears every register outside S it uses. -/
-  undef : Nat → Flags → Nat → Nat → Nat × Nat × Flags
   /-- Whether a transient load may sample the buffers of the core: stale values and buffered stores, kept
       across a crash (the row `bufferSamplingOff` clears it: immunity to every buffer-sampling class). -/
   sampling : Bool
@@ -388,6 +384,10 @@ structure SHw where
   memPartitioned : Nat → Bool := fun _ => false
   /-- A written-back word is never torn (row 11, `persistAtomic8`); without it `evictTorn`/`flushTorn` may. -/
   persistAtomic8 : Bool := false
+  /-- Whether a transient load may bypass buffered stores (`Transient.bypass`): real x86-64 does so even
+      with `DOITM` set — the control is `SSBD`/`SSBS`, not `doit` timing. Row 5 binds it `false` (`hwOkS`,
+      as on A/B): the deployment duty is `SSBD` on. Default `true` = may bypass. -/
+  storeBypass : Bool := true
 
 /-- The trivial S hardware choice: no crashes or faults, no store-buffer bound, unit flags. -/
 def shwZero : SHw where
@@ -398,15 +398,12 @@ def shwZero : SHw where
   hash := fun _ _ => 0
   mac := fun _ _ => 0
   keyOf := fun _ _ => 0
-  imulFlags := fun _ _ _ => ⟨false, false, false, false, false, false, false⟩
-  divFlags := fun _ _ _ => ⟨false, false, false, false, false, false, false⟩
   retAddr := fun _ => 0
   rflags := Flags.rflagsWord
   doit := false
   fixedFreq := false
   valPrefetch := false
   specBarrier := false
-  undef := fun _ _ _ _ => (0, 0, ⟨false, false, false, false, false, false, false⟩)
   sampling := false
   specFollowsCode := false
   confined := fun _ => false
@@ -450,7 +447,7 @@ structure Os where
   stops : Nat → List Nat → Option Nat := fun _ _ => none
   /-- The registers and flags the first thread of start `n` (after `n` crashes) begins with. -/
   restartRegs : Nat → GReg → Nat := fun _ _ => 0
-  restartFlags : Nat → Flags := fun _ => ⟨false, false, false, false, false, false, false⟩
+  restartFlags : Nat → Flags := fun _ => ⟨false, false, false, false, false, false⟩
   /-- The registers and flags of the calling thread after a call (before `rax`, `rcx` and `r11` are set),
       chosen from the call, its arguments and the caller's registers and flags: the host contract names which it
       keeps (`SysIO.keeps`, `OsOk.keepsRegs`); on the others a program may rely on nothing. -/
@@ -492,6 +489,9 @@ structure Os where
   /-- The host zeroes a fresh range it maps (row 31, `zeroesFresh`; `OsOk.zeroesMaps` binds it and
       `callState` zeroes only under it): without it a fresh range holds the earlier bytes. -/
   zeroesMaps : Bool := true
+  /-- A signal may end a blocking call (`SStep.intr`, `-EINTR`), unless the contract excludes signals
+      (`OsOk.signalsAgree`). Default `true`. -/
+  signals : Bool := true
 
 /-- The arguments of a system call. -/
 def Thread.args (t : Thread) : List Nat := [t.reg .rdi, t.reg .rsi, t.reg .rdx, t.reg .r10, t.reg .r8, t.reg .r9]

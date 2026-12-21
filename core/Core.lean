@@ -249,6 +249,7 @@ public import Core.Trusted.Proofs.Goal.Lengths
 public import Core.Trusted.Proofs.Goal.BlindContract
 public import Core.Trusted.Proofs.Goal.Row28Pin
 public import Core.Trusted.Proofs.Goal.RowRefuters
+public import Core.Trusted.Proofs.Goal.SRefuters
 public import Core.Trusted.Proofs.Goal.WaitsGroupNil
 public import Core.Trusted.Proofs.Goal.WaitsGroup
 public import Core.Trusted.Proofs.Goal.WaitsGroupA
@@ -260,6 +261,10 @@ public import Core.Trusted.Proofs.Goal.OccurrenceSatisfiable
 public import Core.Trusted.Proofs.Goal.PinText
 public import Core.Trusted.Proofs.Goal.RowPins
 public import Core.Trusted.Proofs.Goal.RowPins2
+public import Core.Trusted.Proofs.Goal.Row34Pins
+public import Core.Trusted.Proofs.Goal.PremiseWitnesses
+public import Core.Trusted.Proofs.Goal.DeterminismWitness
+public import Core.Trusted.Proofs.Goal.ScWitness
 public import Core.Trusted.Runs.OnS
 public import Core.Trusted.Goal.Legs
 public import Core.Trusted.Goal.Legs2
@@ -272,6 +277,7 @@ public import Core.Trusted.Goal.StatementNonVacuous3
 public import Core.Trusted.Goal.Statement
 public import Core.Trusted.Platform.S.Machine
 public import Core.Trusted.Platform.S.Trace
+public import Core.Trusted.Platform.S.TaintBase
 public import Core.Trusted.Platform.S.Taint
 public import Core.Trusted.Platform.S.TraceOut
 public import Core.Trusted.Platform.S.Legs

@@ -77,6 +77,10 @@ def probeTouchesEv (img : SImage) (os : Os) (p x : SEv) : Bool :=
     | .spec _ _ _ => true
     | .sampled (.buf ..) _ => false
     | _ => p.probeCtx == some j
+  | .intr j => match p with
+    | .spec _ _ _ => true
+    | .sampled (.buf ..) _ => true
+    | _ => p.probeCtx == some j
   | .wait j => match p with
     | .spec k _ _ => k == j
     | _ => false
@@ -167,6 +171,7 @@ noncomputable def transportSEvS (a b : SState) : SEv → SEv
   | .undFlagsSet k v => .undFlagsSet k v
   | .aliasPage virt phys size => .aliasPage virt phys size
   | .physObsCF k rip nxt => .physObsCF k rip nxt
+  | .intr k => .intr k
   | .hwFlip k v => .hwFlip k v
   | .fork => .fork
   | .glitchPc k r v npc fl => .glitchPc k r v npc fl

@@ -18,14 +18,17 @@ theorem osOk_erfuellbar (c : OsContract)
     (h3 : c.spawnCall = 3) (h4 : c.exitCall = 4) : ∃ os, OsOk c os := by
   have transfer : ∀ {c₀ : OsContract}, OsOk c₀ genericOs → c.io = c₀.io →
       c₀.spawnCall = 3 → c₀.exitCall = 4 → c₀.io.input = genericContract.io.input →
-      OsOk c { genericOs with persistent := c.persistent } := by
+      OsOk c { genericOs with persistent := c.persistent, signals := c.signals } := by
     intro c₀ hg hio h3₀ h4₀ hinput0
-    refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+    refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_,
+      ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
     · exact hg.total
     · exact hg.answerWord
-    · intro hist n args view view' mapped r r' ps ps' hinput hanswer hr' hbytes hps'
+    · intro hist n args view view' mapped r r' ps ps' hinput hanswer hcovered hr' hbytes hps'
       rw [hio] at hinput
-      exact hg.inputsFree hist n args view view' mapped r r' ps ps' hinput hanswer hr' hbytes hps'
+      have hcovered0 : ∀ a len, c₀.io.reads n args = some (a, len) → covered mapped a len = true :=
+        fun a len hr => hcovered a len (by rw [hio]; exact hr)
+      exact hg.inputsFree hist n args view view' mapped r r' ps ps' hinput hanswer hcovered0 hr' hbytes hps'
     · intro hist n args v v' mapped r ps hinput hsame hanswer
       rw [hio] at hinput
       have hsame' : SameReads c₀ n args v v' := by
@@ -102,6 +105,13 @@ theorem osOk_erfuellbar (c : OsContract)
     · intro hb n args hout
       rw [hio] at hb hout ⊢
       exact hg.blindPayload hb n args hout
+    · intro hist n args view mapped r ps a len hanswer hreads hcov
+      rw [hio] at hreads
+      exact hg.faultAnswer hist n args view mapped r ps a len hanswer hreads hcov
+    · rfl
+    · intro hist n args view mapped r ps hanswer hfills p hp
+      rw [hio] at hfills
+      exact hg.fillFault hist n args view mapped r ps hanswer hfills p hp
   rcases hc with hc | hc
   · exact ⟨_, transfer osOk_genericOs.1 hc rfl rfl rfl⟩
   · exact ⟨_, transfer osOk_genericOs.2 hc rfl rfl rfl⟩
@@ -215,6 +225,71 @@ theorem udTrap_erfuellbar : ∃ s s', SStep (fun _ => none) genericOs shwZero s 
       rw [← hj']
       exact ⟨fun r hr => by
         rfl, rfl⟩
+
+/-- Satisfiable: a load to an address outside every mapped range (none is mapped at the start)
+    traps (`SStep.memTrap`, step `.trap 0`) and ends every thread with registers and flags cleared,
+    as `udTrap` does. -/
+theorem memTrap_erfuellbar : ∃ s s', SStep
+    (fun _ => some (.load .rax { base := .rax, disp := 0 })) genericOs shwZero s (.trap 0) s' ∧
+    ∀ j t, s'.threads j = some t → t.done = true ∧ (∀ r, r ≠ .rsp → t.reg r = 0) ∧
+      t.flags = cmpFlags 0 0 := by
+  have hbad : badAddr (SState.start genericOs)
+      ((Thread.start genericOs.startRegs genericOs.startFlags).addr ({ base := .rax, disp := 0 } : Mem)) :=
+    Or.inr fun ⟨b, len, hb, hle, hlt⟩ => List.not_mem_nil hb
+  refine ⟨SState.start genericOs, _, SStep.memTrap rfl rfl rfl rfl (Or.inl ⟨.rax, rfl⟩) hbad
+    List.not_mem_nil, ?_⟩
+  intro j t hj
+  change ((SState.start genericOs).threads j).map (fun u => { u with
+                done := true, buf := if j = 0 then [] else u.buf,
+                reg := fun _ => 0, flags := cmpFlags 0 0 }) = some t at hj
+  cases h : (SState.start genericOs).threads j with
+  | none => rw [h] at hj; cases hj
+  | some u =>
+    have hj0 : j = 0 := by
+      by_contra hj0
+      change (if j = 0 then some (Thread.start genericOs.startRegs genericOs.startFlags)
+                else none) = some u at h
+      rw [if_neg hj0] at h; cases h
+    rw [h, Option.map_some] at hj
+    injection hj with hj'
+    rw [← hj']
+    exact ⟨rfl, fun r hr => rfl, rfl⟩
+
+/-- Satisfiable: a signal ends the blocking call of the first thread (`SStep.intr`, step `.intr 0`)
+    with `-EINTR` in `rax`, unblocked, past the `syscall`. -/
+theorem intr_erfuellbar : ∃ s s', SStep (fun _ => some SInstr.syscall) genericOs shwZero s
+      (.intr 0) s' ∧ ((s'.threads 0).map Thread.blocked = some false) ∧
+    ((s'.threads 0).map (fun t => t.reg .rax) = some (wordMod - 4)) := by
+  refine ⟨{ SState.start genericOs with
+      threads := fun j => if j = 0 then
+        some { Thread.start genericOs.startRegs genericOs.startFlags with blocked := true } else none },
+    _, SStep.intr rfl rfl rfl rfl rfl rfl List.not_mem_nil, rfl, rfl⟩
+
+/-- Satisfiable: a call whose read range lies outside every mapped range is answered `-EFAULT`
+    without stores (`SStep.call` with `genericOs`, answer `2 ^ 64 - 14`). -/
+theorem efault_erfuellbar : ∃ s s', SStep (fun _ => some SInstr.syscall) genericOs shwZero s
+      (.call 0 1 [0, 0, 0, 0, 8, 0] (2 ^ 64 - 14) []) s' := by
+  have hpos : (0 : Nat) < 2 ^ 64 :=
+    Nat.lt_of_lt_of_le (by omega) (Nat.le_self_pow (Nat.ne_of_gt (by omega : 64 > 0)) 2)
+  refine ⟨{ SState.start genericOs with
+      threads := fun j => if j = 0 then
+        some (((Thread.start genericOs.startRegs genericOs.startFlags).set .rax 1).set .r8 8) else none },
+    _, @SStep.call _ genericOs shwZero _ 0 (2 ^ 64 - 14)
+      (((Thread.start genericOs.startRegs genericOs.startFlags).set .rax 1).set .r8 8) []
+      rfl rfl rfl ?_ ?_ ?_ ?_ (Nat.sub_lt hpos (by decide)) ?_ ?_ List.not_mem_nil⟩
+  · show genericOs.stops 1 [0, 0, 0, 0, 8, 0] ≠ some 0
+    change (if (1 : Nat) = 8 then some ([0, 0, 0, 0, 8, 0].getD 0 0) else none) ≠ some 0
+    rw [if_neg (by decide : ¬ ((1 : Nat) = 8))]
+    intro h; cases h
+  · intro h
+    change (if (1 : Nat) = 3 then some ([0, 0, 0, 0, 8, 0].getD 0 0, [0, 0, 0, 0, 8, 0].getD 1 0)
+      else none).isSome = true at h
+    rw [if_neg (by decide : ¬ ((1 : Nat) = 3))] at h; cases h
+  · intro n h
+    change (none : Option Nat) = some n at h; cases h
+  · intro hb; change (false = true) at hb; cases hb
+  · intro p hp; cases hp
+  · exact ⟨rfl, rfl⟩
 
 /-- The end-state legs at the trace end are satisfiable on the empty trace, with any final state. -/
 theorem noLeak_erasure_erfuellbar (img : SImage) (s : SState) : NoLeak [] img s ∧ Erasure [] img s := by
