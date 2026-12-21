@@ -265,8 +265,8 @@ theorem sstep_transport_spec {img : SImage} {os : Os} {hw : SHw} {a b : SState} 
     (hblocked : t.blocked = false)
     (htrans : Transient img.code hw (a.sampleOf hw k) a.starts t a.mem sc obs ∨
           (hw.stableHw = false ∧ Transient img.code
-            { hw with sampling := true, specBarrier := false, specFollowsCode := false, doit := false }
-            (a.sampleOf { hw with sampling := true, specBarrier := false, specFollowsCode := false, doit := false } k)
+            { hw with sampling := true, specBarrier := false, specFollowsCode := false, doit := false, storeBypass := true }
+            (a.sampleOf { hw with sampling := true, specBarrier := false, specFollowsCode := false, doit := false, storeBypass := true } k)
             a.starts t a.mem sc obs))
     (hstopn : k ∉ a.stopping.map Prod.fst)
     : ∃ e' u, e' = transportSEvS a b (.spec k sc obs) ∧ SStep img.code os hw b e' u ∧ equivS u { a with quot := (lastQuot obs).getD a.quot } := by
@@ -274,7 +274,7 @@ theorem sstep_transport_spec {img : SImage} {os : Os} {hw : SHw} {a b : SState} 
         (match htrans with
           | Or.inl htransL => Or.inl (transient_transportS h (hmem ▸ htransL))
           | Or.inr ⟨hs1, htransp⟩ => Or.inr ⟨hs1,
-              transient_transportS (hw := { hw with sampling := true, specBarrier := false, specFollowsCode := false, doit := false }) h (hmem ▸ htransp)⟩)
+              transient_transportS (hw := { hw with sampling := true, specBarrier := false, specFollowsCode := false, doit := false, storeBypass := true }) h (hmem ▸ htransp)⟩)
         (by rwa [hstopping] at hstopn), ?_⟩
       · refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;>
         first
@@ -392,7 +392,7 @@ theorem sstep_transport_intr {img : SImage} {os : Os} {hw : SHw} {a b : SState} 
     (hstopn : k ∉ a.stopping.map Prod.fst)
     : ∃ e' u, e' = transportSEvS a b (.intr k) ∧ SStep img.code os hw b e' u ∧ equivS u
         ⟨fun j => if j = k then some
-          {{ (((t.set .rax (wordMod - 4)).set .rcx (hw.retAddr (t.rip + 1))).set .r11
+          { (((t.set .rax (wordMod - 4)).set .rcx (hw.retAddr (t.rip + 1))).set .r11
               (hw.rflags t.flags)).next with blocked := false } else a.threads j,
           a.mem, a.durable, a.stale, a.starts, a.quot, a.flushing, a.mapped,
           a.offer.erase (k, t.reg .rax), a.hist, a.stopping, a.aliases⟩ := by
