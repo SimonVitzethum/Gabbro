@@ -26,7 +26,7 @@ def runRevokeAfterAccess : Run :=
 /-- The outside access and the free are unordered: no synchronisation edge ends a free. -/
 theorem runFreeAfterAccess_unordered : ¬ StepHb runFreeAfterAccess 2 3 := by
   have hs : ¬ stepSync runFreeAfterAccess 2 3 := not_stepSync_access (c1 := 1) (v1 := capAt 1)
-    (e1 := w6) (a1 := none) (d1 := 0) rfl rfl (fun e => by cases e) (fun _ _ _ e => by cases e)
+    (e1 := w6) (a1 := none) (d1 := 0) rfl rfl ⟨fun e => by cases e, fun e => by cases e⟩ (fun _ _ _ e => by cases e)
     (fun _ _ _ e => by cases e)
   have hc : (Step.access 1 (capAt 1) w6 none 0).ctx ≠ (Step.free 0 (capAt 1) 0 0).ctx :=
     fun e => by cases e

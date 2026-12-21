@@ -73,7 +73,8 @@ theorem not_stepHb_next {run : Run} {i : Nat} {a b : Step} (ha : run[i]? = some 
     handle. -/
 theorem not_stepSync_access {run : Run} {i j : Nat} {c1 : Ctx} {v1 : Cap} {e1 : Event} {a1 : Option Msg} {d1 : Nat}
     (hi : run[i]? = some (Step.access c1 v1 e1 a1 d1)) (hrel : e1.order.releases = false)
-    (hjc : run[j]? ≠ some Step.crash) (hjp : ∀ c c' shp, run[j]? ≠ some (Step.preempt c c' shp))
+    (hjc : run[j]? ≠ some Step.crash ∧ run[j]? ≠ some Step.crashWarm)
+    (hjp : ∀ c c' shp, run[j]? ≠ some (Step.preempt c c' shp))
     (hjr : ∀ c h shp, run[j]? ≠ some (Step.revoke c h shp)) : ¬ stepSync run i j := by
   rintro ⟨_, h⟩
   rcases h with ⟨_, _, _, _, h1, _⟩ | ⟨_, _, _, _, h1, _⟩ | ⟨_, _, _, h1, _⟩ | ⟨_, h2⟩ | ⟨h1, _⟩ | ⟨_, _, _, h1, _⟩ |
@@ -86,7 +87,9 @@ theorem not_stepSync_access {run : Run} {i j : Nat} {c1 : Ctx} {v1 : Cap} {e1 : 
     | exact hjc h2
     | exact hjp c c' shp hjp'
     | exact hjr c₂ h₂ shp h2
-    | (simp_all only [hi, hrel])
+    | (obtain ⟨_, h2⟩ := h2; rcases h2 with h2 | h2 <;> first | exact hjc.1 h2 | exact hjc.2 h2)
+    | (rcases h1 with h1 | h1 <;> rw [hi] at h1 <;> cases h1)
+    | (rw [hi] at h1; cases h1; simp_all only [hrel])
 
 /-- The step cannot race: an atomic access, or a step that uses no cell in a way a race could reach. -/
 def Step.raceSafe : Step → Bool
