@@ -243,10 +243,10 @@ inductive SStep (code : Nat → Option SInstr) (os : Os) (hw : SHw) : SState →
       s.threads k = some t → t.done = false → t.blocked = false →
       (Transient code hw (s.sampleOf hw k) s.starts t s.mem sc obs ∨
       (hw.stableHw = false ∧ Transient code
-        { hw with sampling := true, specBarrier := false, specFollowsCode := false, doit := false,
-          storeBypass := true }
+        { hw with sampling := true, specBarrier := false, specFollowsCode := false,
+                  doit := false, storeBypass := true }
         (s.sampleOf { hw with sampling := true, specBarrier := false, specFollowsCode := false,
-            doit := false, storeBypass := true } k)
+                               doit := false, storeBypass := true } k)
         s.starts t s.mem sc obs)) → k ∉ s.stopping.map Prod.fst →
       SStep code os hw s (.spec k sc obs) { s with quot := (lastQuot obs).getD s.quot }
   | outside {s : SState} {party a v : Nat} :

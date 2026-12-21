@@ -265,10 +265,10 @@ theorem sstep_transport_spec {img : SImage} {os : Os} {hw : SHw} {a b : SState} 
     (hblocked : t.blocked = false)
     (htrans : Transient img.code hw (a.sampleOf hw k) a.starts t a.mem sc obs ∨
           (hw.stableHw = false ∧ Transient img.code
-            { hw with sampling := true, specBarrier := false, specFollowsCode := false, doit := false,
-              storeBypass := true }
+            { hw with sampling := true, specBarrier := false, specFollowsCode := false,
+                      doit := false, storeBypass := true }
             (a.sampleOf { hw with sampling := true, specBarrier := false, specFollowsCode := false,
-                doit := false, storeBypass := true } k)
+                                   doit := false, storeBypass := true } k)
             a.starts t a.mem sc obs))
     (hstopn : k ∉ a.stopping.map Prod.fst)
     : ∃ e' u, e' = transportSEvS a b (.spec k sc obs) ∧ SStep img.code os hw b e' u ∧ equivS u { a with quot := (lastQuot obs).getD a.quot } := by
@@ -277,7 +277,8 @@ theorem sstep_transport_spec {img : SImage} {os : Os} {hw : SHw} {a b : SState} 
           | Or.inl htransL => Or.inl (transient_transportS h (hmem ▸ htransL))
           | Or.inr ⟨hs1, htransp⟩ => Or.inr ⟨hs1,
               transient_transportS (hw := { hw with sampling := true, specBarrier := false,
-                  specFollowsCode := false, doit := false, storeBypass := true }) h (hmem ▸ htransp)⟩)
+                                                    specFollowsCode := false, doit := false,
+                                                    storeBypass := true }) h (hmem ▸ htransp)⟩)
         (by rwa [hstopping] at hstopn), ?_⟩
       · refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;>
         first
