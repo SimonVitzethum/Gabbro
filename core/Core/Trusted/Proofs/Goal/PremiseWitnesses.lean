@@ -56,7 +56,7 @@ theorem cryptoWitness_erfuellbar : ∃ (code : Code) (hw : Hw),
   set code : Code := ⟨fun pc => if pc = 0 then some (.mac 0 0 0 0) else none, fun _ => 0⟩ with hcode
   set hw1 : Hw := { h0 with pageWords := 512, dur := (fun _ _ _ => 1) }
   set hw2 : Hw := { hw1 with wall := (fun tl => tl.foldl (fun acc p => acc + p.2) 0) }
-  set hw3 : Hw := { hw2 with dmaCoherent := true, iommuFlushOnRevoke := true }
+  set hw3 : Hw := { hw2 with dmaCoherent := true, iommuFlushOnRevoke := true, cpuFaults := false }
   set hw4 : Hw := { hw3 with persistAtomic8 := true, specBarrier := true }
   set hw5 : Hw := { hw4 with specFollowsCode := true, bufferSampling := false }
   set hw6 : Hw := { hw5 with storeBypass := false, blindHost := true }
@@ -70,13 +70,13 @@ theorem cryptoWitness_erfuellbar : ∃ (code : Code) (hw : Hw),
   intro i hi
   simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hi
   rcases hi with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
-  · exact ⟨fun _ _ _ _ _ _ _ _ _ _ _ _ _ => rfl, fun _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ => rfl, rfl⟩
+  · exact ⟨fun _ _ _ _ _ _ _ _ _ _ _ _ _ _ => rfl, fun _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ => rfl, rfl⟩
   · rfl
   · rfl
   · rfl
   · rfl
   · rfl
-  · exact ⟨rfl, by omega⟩
+  · exact ⟨rfl, Nat.zero_lt_one⟩
   · exact hh0
   · rfl
   · rfl
