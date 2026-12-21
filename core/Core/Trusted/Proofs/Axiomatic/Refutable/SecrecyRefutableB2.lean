@@ -257,6 +257,20 @@ theorem witBStages {t : TCtl} {sh : Shadow Nat} {evs : List (Nat × Ev)} {u : TC
       first
         | (simp only [witBEv0] at hev; injection hev with hhead _; cases hhead)
         | cases hev
+  | crashWarm _ =>
+    intro hp
+    rcases hp with ⟨-, -, hev⟩ | ⟨-, -, -, hev⟩ | ⟨-, -, -, hev⟩ | ⟨-, -, -, hev⟩ |
+      ⟨-, -, -, hev⟩ | ⟨-, -, -, hev⟩ | ⟨-, -, -, hev⟩ <;>
+      first
+        | (simp only [witBEv0] at hev; injection hev with hhead _; cases hhead)
+        | cases hev
+  | stopCrashWarm _ _ _ _ _ _ =>
+    intro hp
+    rcases hp with ⟨-, -, hev⟩ | ⟨-, -, -, hev⟩ | ⟨-, -, -, hev⟩ | ⟨-, -, -, hev⟩ |
+      ⟨-, -, -, hev⟩ | ⟨-, -, -, hev⟩ | ⟨-, -, -, hev⟩ <;>
+      first
+        | (simp only [witBEv0] at hev; injection hev with hhead _; cases hhead)
+        | cases hev
 
 theorem answersCurrentB_erfuellbar :
     ∃ (E : Execution → Prop) (code : Code) (hw : Hw) (outside : Ctx → Bool),
