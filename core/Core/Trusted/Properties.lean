@@ -232,7 +232,7 @@ def stepSync (run : Run) (i j : Nat) : Prop :=
       (∀ k, i < k → k < j → ∀ c' v' e', run[k]? = some (.devWrite c' v' e') → e'.loc ≠ l) ∧
       (∀ k, i < k → k < j → run[k]? ≠ some (.drainDev l)) ∧
       ∀ k, i < k → k < j → run[k]? ≠ some .crash ∧ run[k]? ≠ some .crashWarm ∧
-        ∀ d, run[k]? ≠ some (.resetDev d))
+        ∀ d, run[k]? ≠ some (.resetDev d)))
 /-- Happens-before on the steps of a run: program order (steps of one context in order, the hardware's steps in none)
 and synchronisation, closed under transitivity. -/
 inductive StepHb (run : Run) : Nat → Nat → Prop
