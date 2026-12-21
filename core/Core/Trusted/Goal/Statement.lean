@@ -93,6 +93,16 @@ def GabbroGoal (M : CodeModel) : Prop :=
   -- resets one started context mid-run while the rest runs on, and no restart leaves device state alive.
   (∀ p, M.accepts p → (devicesOfText p ≠ [] ∨ (∃ c, (M.decl p).outside c = true)) →
     9 ∈ M.rowsOf p ∧ 13 ∈ M.rowsOf p ∧ 21 ∈ M.rowsOf p ∧ 22 ∈ M.rowsOf p ∧ 30 ∈ M.rowsOf p) ∧
+  -- An `isolated n` declaration selects the partition row `32 * n + 2` (domain `n` has a timing
+  -- cell no other domain or outside party uses, with partitioned memory), and row 14
+  -- (`timingFlush`) where the text also places a context in another domain, so the machine's
+  -- pieces are shared with it and flushed at every switch: without the partition row a shared
+  -- timing cell lets another domain's touches change domain `n`'s clock readings.
+  (∀ p n, M.accepts p → DeclLine.isolated n ∈ declLines p →
+    32 * n + 2 ∈ M.rowsOf p ∧
+    ((declLines p).any (fun e => match e with
+      | .domain _ d' => decide (d' ≠ n)
+      | _ => false) = true → 14 ∈ M.rowsOf p)) ∧
   -- Rows 24 to 27 always: no undeclared access (`noUndeclaredAccess`), resident private memory
   -- (`residentPrivate`), no physical observation (`noPhysicalObservation`) and no restore
   -- (`noRestore`). Without a row one step per machine under the same guard occurs on A, B and S
