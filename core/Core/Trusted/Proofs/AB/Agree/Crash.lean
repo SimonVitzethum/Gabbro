@@ -36,30 +36,6 @@ theorem run_undWrite_of {dom : Ctx → Domain} {run : Run} {k l v : Nat}
   | _ =>
     rw [hst] at hread
     simp only [readStep, ↓reduceCtorEq] at hread
-/-- An update B reads is an update of the same step of A. -/
-theorem updates_BA {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR : RunOk decl hw dom dR run)
-    {u l : Nat} (h : (readX dom dR run).Updates u l) : UpdatesStep (State.empty dom dR) run u l := by
-  rcases h with hw' | hz | hf
-  · rcases hw' with ⟨hh, e, a, d, he, hw, hl⟩ | ⟨l', w, hh2, e, he, hl', _hew, _hkw, _hloc, _hlt⟩ |
-      ⟨l', v, he, _hl'⟩
-    · obtain ⟨c, v, E, a', d', hr, hl', _, hk', _⟩ := run_access_of he
-      exact ⟨_, hr, Or.inl ⟨by rw [← hk']; exact hw, by rw [← hl']; exact hl⟩⟩
-    · exact ⟨_, run_drainDev_of he, Or.inl hl'⟩
-    · have hr := run_undWrite_of he
-      have hlt : u < run.length := (List.getElem?_eq_some_iff.mp hr).1
-      have hms := allSteps_at hR.guar.memorySafe hlt
-      rw [List.getElem?_eq_getElem hlt] at hr
-      rw [Option.some.inj hr] at hms
-      exact (hms : False).elim
-  · rcases hz with ⟨c, base, size, gen, o, lb, kd, p, du, ly, shp, he, h1, h2, hnk⟩ |
-      ⟨c, hh, he, hcov⟩
-    · obtain ⟨kd', ex, shp, hr, _, _⟩ := run_alloc_of he
-      exact ⟨_, hr, Or.inr ⟨Bool.eq_false_iff.mpr fun ht => hnk ((keepsAt_run hR hr).mpr ht), h1, h2⟩⟩
-    · obtain ⟨via, hr, hv⟩ := run_erase_of he
-      subst hv
-      exact ⟨_, hr, Or.inr ((cover_iff hR hr rfl l).mpr hcov)⟩
-  · obtain ⟨v, he⟩ := hf
-    exact ⟨_, run_fault_of he, Or.inr rfl⟩
 /-- An update of a step of A is an update B reads. -/
 theorem updates_AB {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR : RunOk decl hw dom dR run)
     {u l : Nat} (h : UpdatesStep (State.empty dom dR) run u l) : (readX dom dR run).Updates u l := by
