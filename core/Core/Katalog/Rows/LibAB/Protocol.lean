@@ -21,14 +21,14 @@ namespace Gabbro.Core.LibAB
 
 open Gabbro.Core.Ref
 
-/-- After the instruction the next one at the following address may run. -/
+/-- After the instruction the control may stand at the following address: every instruction but a jump. A
+    `stop` counts too: it hands over the cleared control (`Ctl.cleared`), whose address is the next one. -/
 def Instr.fallsThrough : Instr → Bool
   | .jump _ => false
-  | .stop => false
   | _ => true
 
 /-- The control after an instruction is the next address (and the instruction falls through), its target,
-    or the same address (a stop). -/
+    or the same address. -/
 theorem exec_pc {hw : Hw} {s : State} {c : Ctx} {l : Ctl} {d : Nat} {i : Instr} {r : Option Step} {l' : Ctl}
     (h : Exec hw s c l d tl i r l') :
     (l'.pc = l.pc + 1 ∧ Instr.fallsThrough i = true) ∨ Instr.target i = some l'.pc ∨ l'.pc = l.pc := by
