@@ -279,7 +279,7 @@ theorem executionOf_erfuellbar :
       exact (enone w1 _ hi).elim
   refine ⟨⟨fun _ => none, fun _ => 0⟩, hwZero, fun _ => false, fun _ => false, fun _ => 0,
     fun _ => 0, Execution.ofList [] (fun _ => 0), rfl, rfl, hwf, rfl, hrun, ?_, ?_, ?_, ?_, ?_, ?_, ?_,
-    ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+    ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · intro i l v hi
     exact (enone i _ hi).elim
   · intro i l v hi
@@ -296,11 +296,17 @@ theorem executionOf_erfuellbar :
     exact (enone i _ hi).elim
   · intro i hi
     exact (enone i _ hi).elim
+  · intro i hi
+    exact (enone i _ hi).elim
   · intro h
     cases h
   · intro i cell w hi
     exact (enone i _ hi).elim
   · intro i l hi
+    exact (enone i _ hi).elim
+  · intro i l hi
+    exact (enone i _ hi).elim
+  · intro i d hi
     exact (enone i _ hi).elim
   · intro i l hi
     exact (enone i _ hi).elim
