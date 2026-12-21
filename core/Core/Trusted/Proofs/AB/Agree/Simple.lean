@@ -190,8 +190,10 @@ theorem creator_reading_alloc {dom : Ctx → Domain} {run : Run}
       (∃ cell, ((State.empty dom dR).after (run.take i)).cells via.loc = some cell ∧
         cell.gen = via.gen ∧ cell.state = .live) →
       ∃ a size owner label kind purpose dur ly shp, a < i ∧
-        (readX dom dR run).event a =
-          some (.alloc c via.loc size via.gen owner label kind purpose dur ly shp) := by
+        ((readX dom dR run).event a =
+          some (.alloc c via.loc size via.gen owner label kind purpose dur ly shp) ∨
+        ∃ cv, (readX dom dR run).event a =
+          some (.allocFresh c via.loc size via.gen owner label kind purpose dur ly shp cv)) := by
   intro i
   induction i with
   | zero =>
@@ -209,26 +211,49 @@ theorem creator_reading_alloc {dom : Ctx → Domain} {run : Run}
         (((State.empty dom dR).after (run.take i)).cells via.loc).elim 0
           (fun c0 => c0.gen + 1) = via.gen → c₂ = c →
         ∃ a size owner label kind purpose dur ly shp, a < i + 1 ∧
-          (readX dom dR run).event a =
-            some (.alloc c via.loc size via.gen owner label kind purpose dur ly shp) := by
+          ((readX dom dR run).event a =
+            some (.alloc c via.loc size via.gen owner label kind purpose dur ly shp) ∨
+          ∃ cv, (readX dom dR run).event a =
+            some (.allocFresh c via.loc size via.gen owner label kind purpose dur ly shp cv)) := by
       intro c₂ sz lb kd p du ly ex shp hri helim hc2
       refine ⟨i, sz, ((State.empty dom dR).after (run.take i)).dom c₂, lb, toCellKind kd ex, p, du, ly,
-        shp, by omega, ?_⟩
+        shp, by omega, Or.inl ?_⟩
       subst hc2
       show (readRun (State.empty dom dR) [] run)[i]? =
         some (.alloc c₂ via.loc sz via.gen
           (((State.empty dom dR).after (run.take i)).dom c₂) lb (toCellKind kd ex) p du ly shp)
       rw [reading_at_step hri]
       simp only [readStep, helim]
+    have hallocFresh_ev : ∀ {c₂ : Ctx} {sz : Nat} {lb : Label} {kd : Kind} {p du : Nat}
+        {ly : Nat → Option (Nat × Nat)} {ex : Bool} {shp : Nat} {cv : Loc → Nat},
+        run[i]? = some (.allocFresh c₂ via.loc sz lb kd p du ly ex shp cv) →
+        (((State.empty dom dR).after (run.take i)).cells via.loc).elim 0
+          (fun c0 => c0.gen + 1) = via.gen → c₂ = c →
+        ∃ a size owner label kind purpose dur ly shp, a < i + 1 ∧
+          ((readX dom dR run).event a =
+            some (.alloc c via.loc size via.gen owner label kind purpose dur ly shp) ∨
+          ∃ cv, (readX dom dR run).event a =
+            some (.allocFresh c via.loc size via.gen owner label kind purpose dur ly shp cv)) := by
+      intro c₂ sz lb kd p du ly ex shp cv hri helim hc2
+      refine ⟨i, sz, ((State.empty dom dR).after (run.take i)).dom c₂, lb, toCellKind kd ex, p, du, ly,
+        shp, by omega, Or.inr ⟨cv, ?_⟩⟩
+      subst hc2
+      show (readRun (State.empty dom dR) [] run)[i]? =
+        some (.allocFresh c₂ via.loc sz via.gen
+          (((State.empty dom dR).after (run.take i)).dom c₂) lb (toCellKind kd ex) p du ly shp cv)
+      rw [reading_at_step hri]
+      simp only [readStep, helim]
     rcases creator_apply_step ((State.empty dom dR).after (run.take i)) run[i]
         (fun snap heq => hres snap (heq ▸ List.getElem_mem hnl)) via.loc via.gen with
-      hleft | ⟨c₂, s₂, lb₂, kd₂, p₂, du₂, ly₂, ex₂, shp₂, hr, helim⟩
+      hleft | ⟨c₂, s₂, lb₂, kd₂, p₂, du₂, ly₂, ex₂, shp₂, hr, helim⟩ |
+      ⟨c₂, s₂, lb₂, kd₂, p₂, du₂, ly₂, ex₂, shp₂, cv₂, hr, helim⟩
     · -- creator before the step, and the cell was already there or the step created it
       have hcri : ((State.empty dom dR).after (run.take i)).creator via.loc via.gen = c :=
         hleft.symm.trans hcr
       rcases cells_before_of_after (fun snap heq => hres snap (heq ▸ List.getElem_mem hnl)) hcell hlive with
         ⟨cell0, hc0, hg0, hl0⟩ |
-        ⟨c₂, sz, lb, kd, p, du, ly, ex, shp, hr, helim⟩
+        ⟨c₂, sz, lb, kd, p, du, ly, ex, shp, hr, helim⟩ |
+        ⟨c₂, sz, lb, kd, p, du, ly, ex, shp, cv, hr, helim⟩
       · obtain ⟨a, size, owner, label, kind, purpose, dur, ly, shp, ha, hev⟩ :=
           ih (by omega) hcri ⟨cell0, hc0, hg0.trans hgen, hl0⟩
         exact ⟨a, size, owner, label, kind, purpose, dur, ly, shp, by omega, hev⟩
@@ -244,6 +269,18 @@ theorem creator_reading_alloc {dom : Ctx → Domain} {run : Run}
           rw [← hr] at hcc
           exact hcc.symm.trans hcr
         exact halloc_ev hri (helim.trans hgen) hc2
+      · have hri : run[i]? = some (.allocFresh c₂ via.loc sz lb kd p du ly ex shp cv) := by
+          rw [List.getElem?_eq_getElem hnl, hr]
+        have hc2 : c₂ = c := by
+          have hcc : (Step.apply ((State.empty dom dR).after (run.take i))
+              (Step.allocFresh c₂ via.loc sz lb kd p du ly ex shp cv)).creator via.loc via.gen = c₂ := by
+            show (if via.loc = via.loc ∧ via.gen =
+                (((State.empty dom dR).after (run.take i)).cells via.loc).elim 0
+                  (fun c0 => c0.gen + 1) then c₂ else _) = c₂
+            rw [if_pos ⟨rfl, hgen.symm.trans helim.symm⟩]
+          rw [← hr] at hcc
+          exact hcc.symm.trans hcr
+        exact hallocFresh_ev hri (helim.trans hgen) hc2
     · -- the step is the creating allocation
       have hri : run[i]? = some (.alloc c₂ via.loc s₂ lb₂ kd₂ p₂ du₂ ly₂ ex₂ shp₂) := by
         rw [List.getElem?_eq_getElem hnl, hr]
@@ -257,6 +294,19 @@ theorem creator_reading_alloc {dom : Ctx → Domain} {run : Run}
         rw [← hr] at hcc
         exact hcc.symm.trans hcr
       exact halloc_ev hri helim hc2
+    · -- the step is the creating allocation with free contents
+      have hri : run[i]? = some (.allocFresh c₂ via.loc s₂ lb₂ kd₂ p₂ du₂ ly₂ ex₂ shp₂ cv₂) := by
+        rw [List.getElem?_eq_getElem hnl, hr]
+      have hc2 : c₂ = c := by
+        have hcc : (Step.apply ((State.empty dom dR).after (run.take i))
+            (Step.allocFresh c₂ via.loc s₂ lb₂ kd₂ p₂ du₂ ly₂ ex₂ shp₂ cv₂)).creator via.loc via.gen = c₂ := by
+          show (if via.loc = via.loc ∧ via.gen =
+              (((State.empty dom dR).after (run.take i)).cells via.loc).elim 0
+                (fun c0 => c0.gen + 1) then c₂ else _) = c₂
+          rw [if_pos ⟨rfl, helim.symm⟩]
+        rw [← hr] at hcc
+        exact hcc.symm.trans hcr
+      exact hallocFresh_ev hri helim hc2
 
 /-- Every access of the reading of a memory-safe run lies in the extent of the cell its handle names, and
     writes only through a writable handle. -/
