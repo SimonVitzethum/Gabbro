@@ -266,12 +266,21 @@ theorem domainAtDet_domainAt {x : Execution} (wf : x.WellFormed) (c i : Nat) :
         intro h
         have h' : (b' :: l').getLast? = none := h
         exact absurd (ih h') (by simp)
-  simp only [Execution.domainAtDet]
-  generalize hsws : ((List.range i).filterMap fun s => match x.event s with
+  have hdet : x.domainAtDet c i = (match ((List.range i).filterMap (fun s => match x.event s with
       | some (.switchDomain c' d shp) =>
           if c' == c && decide (x.po s i) && decide (¬ x.CrashBetween s i) then some (s, d) else none
-      | _ => none).getLast? = sws
-  cases sws with
+      | _ => none).getLast? with
+    | some (_, d) => d
+    | none => match ((List.range i).filterMap (fun s => match x.event s with
+        | some (.spawn c0 c' d) => if c' == c && decide (Hb x s i) then some (s, d) else none
+        | _ => none)).getLast? with
+      | some (_, d) => d
+      | none => x.domain0 c) := rfl
+  rw [hdet]
+  cases hsws : ((List.range i).filterMap fun s => match x.event s with
+      | some (.switchDomain c' d shp) =>
+          if c' == c && decide (x.po s i) && decide (¬ x.CrashBetween s i) then some (s, d) else none
+      | _ => none).getLast? with
   | some p =>
     obtain ⟨s, d⟩ := p
     have hmem : (s, d) ∈ (List.range i).filterMap (fun s => match x.event s with
@@ -329,10 +338,9 @@ theorem domainAtDet_domainAt {x : Execution} (wf : x.WellFormed) (c i : Nat) :
               refine ⟨⟨?_, hpo⟩, hcb⟩; trivial)⟩
         rw [hsws_nil] at hmem
         cases hmem
-    · generalize hsps : ((List.range i).filterMap fun s => match x.event s with
+    · cases hsps : ((List.range i).filterMap fun s => match x.event s with
           | some (.spawn c0 c' d) => if c' == c && decide (Hb x s i) then some (s, d) else none
-          | _ => none).getLast? = sps
-      cases sps with
+          | _ => none).getLast? with
       | some p =>
         obtain ⟨s, d⟩ := p
         have hmem : (s, d) ∈ (List.range i).filterMap (fun s => match x.event s with
