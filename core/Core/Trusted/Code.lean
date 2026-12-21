@@ -188,24 +188,6 @@ inductive Exec (hw : Hw) (s : State) (c : Ctx) (l : Ctl) (d : Nat) (tl : List (C
           (joinLabel (l.lab size) l.ctlLab)))
         ((l.withCap k ⟨base, (s.cells base).elim 0 fun cell => cell.gen + 1, true⟩).withCapLab k
           (joinLabel (joinLabel (l.lab size) l.ctlLab) s.shapeLab))
-  /-- An allocation on hardware without row 31 (`zeroesFresh`): the cell is created with the free contents
-      `content` the earlier owner left there, labelled top where read unwritten. -/
-  | allocFresh (k : Reg) (size : Reg) (label : Nat) (kind : Nat) (purpose : Nat) (layout : Nat →
-    Option (Nat × Nat)) (exec :
-    Bool) (base : Nat) (content : Loc → Nat) :
-      hw.zeroesFresh = false →
-      s.keeps c base (l.reg size) label (kindOf kind) exec = false →
-      0 < l.reg size →
-      (0 < l.reg size → l.reg size % hw.pageWords = 0 → base % hw.pageWords = 0) →
-      (∀ b cell, s.cells b = some cell → cell.state ≠ .freed → b + cell.size ≤ base ∨ base + l.reg size ≤ b) →
-      (∀ cell, s.cells base = some cell → cell.state = .freed) → base + l.reg size ≤ 2 ^ 64 →
-      (∀ b n, s.durRegion = some (b, n) → base + l.reg size ≤ b ∨ b + n ≤ base ∨ (base = b ∧ l.reg size = n)) →
-      (hcontent : ∀ l, content l < 2 ^ 64) →
-      Exec hw s c l d tl (.alloc k size label kind purpose layout exec)
-        (some (.allocFresh c base (l.reg size) label (kindOf kind) purpose d layout exec
-          (joinLabel (l.lab size) l.ctlLab) content))
-        ((l.withCap k ⟨base, (s.cells base).elim 0 fun cell => cell.gen + 1, true⟩).withCapLab k
-          (joinLabel (joinLabel (l.lab size) l.ctlLab) s.shapeLab))
   /-- A free adds to the memory shape the label of the freed cell, of its handle and of the open control: which cell
       is freed decides where a later allocation fits, and a handle may name a cell chosen by a secret (the order
       of grants decides `pick`). A quarantine or revoke adds the same (they take the handle from its place in the
@@ -334,24 +316,6 @@ inductive Exec (hw : Hw) (s : State) (c : Ctx) (l : Ctl) (d : Nat) (tl : List (C
         (((l.withCap k ⟨base, (s.cells base).elim 0 fun cell => cell.gen + 1, true⟩).withCapLab k
           (joinLabel (joinLabel (l.lab size) l.ctlLab) s.shapeLab)).set st 1
           (joinLabel (joinLabel (l.lab size) l.ctlLab) s.shapeLab))
-  /-- A reporting allocation on hardware without row 31 (`zeroesFresh`), with free contents. -/
-  | allocSFresh (k st size : Reg) (label kind purpose : Nat) (layout : Nat →
-    Option (Nat × Nat)) (exec : Bool) (base : Nat)
-      (content : Loc → Nat) :
-      hw.zeroesFresh = false →
-      s.keeps c base (l.reg size) label (kindOf kind) exec = false →
-      0 < l.reg size →
-      (0 < l.reg size → l.reg size % hw.pageWords = 0 → base % hw.pageWords = 0) →
-      (∀ b cell, s.cells b = some cell → cell.state ≠ .freed → b + cell.size ≤ base ∨ base + l.reg size ≤ b) →
-      (∀ cell, s.cells base = some cell → cell.state = .freed) → base + l.reg size ≤ 2 ^ 64 →
-      (∀ b n, s.durRegion = some (b, n) → base + l.reg size ≤ b ∨ b + n ≤ base ∨ (base = b ∧ l.reg size = n)) →
-      (hcontent : ∀ l, content l < 2 ^ 64) →
-      Exec hw s c l d tl (.allocS k st size label kind purpose layout exec)
-        (some (.allocFresh c base (l.reg size) label (kindOf kind) purpose d layout exec
-          (joinLabel (l.lab size) l.ctlLab) content))
-        (((l.withCap k ⟨base, (s.cells base).elim 0 fun cell => cell.gen + 1, true⟩).withCapLab k
-          (joinLabel (joinLabel (l.lab size) l.ctlLab) s.shapeLab)).set st 1
-          (joinLabel (joinLabel (l.lab size) l.ctlLab) s.shapeLab))
   /-- A failed allocation, reporting failure in register `st`: the provider may refuse any allocation, and one no base
       admits or of size zero always fails. The status carries the label of the size, of the open control and of the
       memory shape before it (`s.shapeLab`). -/
@@ -378,6 +342,15 @@ inductive Exec (hw : Hw) (s : State) (c : Ctx) (l : Ctl) (d : Nat) (tl : List (C
         (((l.withCap k ⟨base, (s.cells base).elim 0 fun cell => cell.gen + 1, true⟩).withCapLab k
           (joinLabel (joinLabel (l.lab pages) l.ctlLab) s.shapeLab)).set st 1
           (joinLabel (joinLabel (l.lab pages) l.ctlLab) s.shapeLab))
+  /-- A failed page allocation, reporting failure in register `st`: the provider may refuse any allocation, and one no
+      page-aligned base admits or of zero pages always fails. The status carries the label of the page count, of the
+      open control and of the memory shape before it (`s.shapeLab`). -/
+  | allocPFail (k st pages : Reg) (label purpose : Nat) :
+      Exec hw s c l d tl (.allocP k st pages label purpose)
+        (some (.allocFail c (l.reg pages * hw.pageWords) label .data purpose d
+          (rawLayout (l.reg pages * hw.pageWords)) false (s.dom c) (joinLabel (l.lab pages) l.ctlLab)))
+        (((l.withCap k noCap).withCapLab k (joinLabel (joinLabel (l.lab pages) l.ctlLab) s.shapeLab)).set st 0
+          (joinLabel (joinLabel (l.lab pages) l.ctlLab) s.shapeLab))
   /-- A page allocation on hardware without row 31 (`zeroesFresh`), with free contents. -/
   | allocPFresh (k st pages : Reg) (label purpose : Nat) (base : Nat) (content : Loc → Nat) :
       hw.zeroesFresh = false →
@@ -396,15 +369,42 @@ inductive Exec (hw : Hw) (s : State) (c : Ctx) (l : Ctl) (d : Nat) (tl : List (C
         (((l.withCap k ⟨base, (s.cells base).elim 0 fun cell => cell.gen + 1, true⟩).withCapLab k
           (joinLabel (joinLabel (l.lab pages) l.ctlLab) s.shapeLab)).set st 1
           (joinLabel (joinLabel (l.lab pages) l.ctlLab) s.shapeLab))
-  /-- A failed page allocation, reporting failure in register `st`: the provider may refuse any allocation, and one no
-      page-aligned base admits or of zero pages always fails. The status carries the label of the page count, of the
-      open control and of the memory shape before it (`s.shapeLab`). -/
-  | allocPFail (k st pages : Reg) (label purpose : Nat) :
-      Exec hw s c l d tl (.allocP k st pages label purpose)
-        (some (.allocFail c (l.reg pages * hw.pageWords) label .data purpose d
-          (rawLayout (l.reg pages * hw.pageWords)) false (s.dom c) (joinLabel (l.lab pages) l.ctlLab)))
-        (((l.withCap k noCap).withCapLab k (joinLabel (joinLabel (l.lab pages) l.ctlLab) s.shapeLab)).set st 0
-          (joinLabel (joinLabel (l.lab pages) l.ctlLab) s.shapeLab))
+  /-- A reporting allocation on hardware without row 31 (`zeroesFresh`), with free contents. -/
+  | allocSFresh (k st size : Reg) (label kind purpose : Nat) (layout : Nat →
+    Option (Nat × Nat)) (exec : Bool) (base : Nat)
+      (content : Loc → Nat) :
+      hw.zeroesFresh = false →
+      s.keeps c base (l.reg size) label (kindOf kind) exec = false →
+      0 < l.reg size →
+      (0 < l.reg size → l.reg size % hw.pageWords = 0 → base % hw.pageWords = 0) →
+      (∀ b cell, s.cells b = some cell → cell.state ≠ .freed → b + cell.size ≤ base ∨ base + l.reg size ≤ b) →
+      (∀ cell, s.cells base = some cell → cell.state = .freed) → base + l.reg size ≤ 2 ^ 64 →
+      (∀ b n, s.durRegion = some (b, n) → base + l.reg size ≤ b ∨ b + n ≤ base ∨ (base = b ∧ l.reg size = n)) →
+      (hcontent : ∀ l, content l < 2 ^ 64) →
+      Exec hw s c l d tl (.allocS k st size label kind purpose layout exec)
+        (some (.allocFresh c base (l.reg size) label (kindOf kind) purpose d layout exec
+          (joinLabel (l.lab size) l.ctlLab) content))
+        (((l.withCap k ⟨base, (s.cells base).elim 0 fun cell => cell.gen + 1, true⟩).withCapLab k
+          (joinLabel (joinLabel (l.lab size) l.ctlLab) s.shapeLab)).set st 1
+          (joinLabel (joinLabel (l.lab size) l.ctlLab) s.shapeLab))
+  /-- An allocation on hardware without row 31 (`zeroesFresh`): the cell is created with the free contents
+      `content` the earlier owner left there, labelled top where read unwritten. -/
+  | allocFresh (k : Reg) (size : Reg) (label : Nat) (kind : Nat) (purpose : Nat) (layout : Nat →
+    Option (Nat × Nat)) (exec :
+    Bool) (base : Nat) (content : Loc → Nat) :
+      hw.zeroesFresh = false →
+      s.keeps c base (l.reg size) label (kindOf kind) exec = false →
+      0 < l.reg size →
+      (0 < l.reg size → l.reg size % hw.pageWords = 0 → base % hw.pageWords = 0) →
+      (∀ b cell, s.cells b = some cell → cell.state ≠ .freed → b + cell.size ≤ base ∨ base + l.reg size ≤ b) →
+      (∀ cell, s.cells base = some cell → cell.state = .freed) → base + l.reg size ≤ 2 ^ 64 →
+      (∀ b n, s.durRegion = some (b, n) → base + l.reg size ≤ b ∨ b + n ≤ base ∨ (base = b ∧ l.reg size = n)) →
+      (hcontent : ∀ l, content l < 2 ^ 64) →
+      Exec hw s c l d tl (.alloc k size label kind purpose layout exec)
+        (some (.allocFresh c base (l.reg size) label (kindOf kind) purpose d layout exec
+          (joinLabel (l.lab size) l.ctlLab) content))
+        ((l.withCap k ⟨base, (s.cells base).elim 0 fun cell => cell.gen + 1, true⟩).withCapLab k
+          (joinLabel (joinLabel (l.lab size) l.ctlLab) s.shapeLab))
 
 /-- The state of a code run: the reference state, the control of every context, and the state of every timing cell of
 the hardware. -/
