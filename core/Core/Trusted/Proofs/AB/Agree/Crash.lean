@@ -36,44 +36,6 @@ theorem run_undWrite_of {dom : Ctx → Domain} {run : Run} {k l v : Nat}
   | _ =>
     rw [hst] at hread
     simp only [readStep, ↓reduceCtorEq] at hread
-/-- An update of a step of A is an update B reads. -/
-theorem updates_AB {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR : RunOk decl hw dom dR run)
-    {u l : Nat} (h : UpdatesStep (State.empty dom dR) run u l) : (readX dom dR run).Updates u l := by
-  obtain ⟨r, hr, hw | hs⟩ := h
-  · cases r with
-    | access c v ev a d =>
-      obtain ⟨h1, h2⟩ := hw
-      unfold Execution.Updates Execution.WritesAt
-      refine Or.inl (Or.inl ?_)
-      exact ⟨_, _, _, _, ev_of_run hr, h1, h2⟩
-    | drainDev l' =>
-      have hl' : l' = l := hw
-      subst hl'
-      have hrr : run[u] = Step.drainDev l' := by
-        have h2 := hr
-        rw [List.getElem?_eq_getElem hlt] at h2
-        exact Option.some.inj h2
-      rw [hrr] at hms
-      obtain ⟨c, v0, E, hmem, hlocE, _⟩ := hms
-      obtain ⟨p0, hp0⟩ : ∃ p0, ((State.empty dom dR).after (run.take u)).devPending.find?
-          (fun p => p.2.2.loc = l') = some p0 := ⟨(c, v0, E), hmem⟩
-      have hp0loc : p0.2.2.loc = l' := decide_eq_true_iff.mp (List.find?_some (p := fun p : Ctx × Cap × Event => decide (p.2.2.loc = l')) hp0)
-      obtain ⟨w, h, e, hev, -, hwr, hloc, -, hltw, hmaxE, hnodE, hnocrE⟩ :=
-        pending_find_reading hR u hlt.le l' p0.1 p0.2.1 p0.2.2 hp0 hp0loc
-      refine Or.inl (Or.inr (Or.inl ?_))
-      exact ⟨l', w, h, e, ev_of_run hr, rfl, hev, hwr, hloc, hltw,
-        fun w' h' e' hw1 hw2 hev' hwr' hloc' => (hmaxE w' h' e' hw1 hw2 hev' hloc' hwr').elim,
-        hnodE, hnocrE⟩
-    | _ => exact hw.elim
-    | alloc c base size lb kd p du ly ex shp =>
-      exact Or.inr (Or.inl (Or.inl ⟨_, _, _, _, _, _, _, _, _, _, shp, ev_of_run hr, hs.2.1, hs.2.2,
-        fun hk => absurd ((keepsAt_run hR hr).mp hk) (by rw [hs.1]; exact Bool.false_ne_true)⟩))
-    | erase c via => exact Or.inr (Or.inl (Or.inr ⟨c, toHandle via, ev_of_run hr, (cover_iff hR hr rfl l).mp hs⟩))
-    | fault l' v =>
-      have hl : l' = l := hs
-      subst hl
-      exact Or.inr (Or.inr ⟨v, ev_of_run hr⟩)
-    | _ => exact hs.elim
 theorem run_writeBack_of {dom : Ctx → Domain} {run : Run} {k l : Nat}
     (he : (readX dom dR run).event k = some (.writeBack l)) : run[k]? = some (.writeBack l) := by
   obtain ⟨hk, hs⟩ := reading_at (he : (readRun (State.empty dom dR) [] run)[k]? = _)
