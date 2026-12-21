@@ -63,7 +63,7 @@ theorem stepHb_to_hw {run : Run} (hsp : ∀ (i : Nat) (c : Ctx) (d : Domain), ru
     · rw [hJ] at hr; cases hr; cases hhw
     · rw [hJ] at hr; cases hr; exact absurd rfl (hnd _)
   | trans h1 _ _ ih2 =>
-    intro r hr hhw hnc hnd
+    intro r hr hhw hnc hncw hnd
     obtain ⟨k, hk1, hk2, hk3⟩ := ih2 hr hhw hnc hncw hnd
     exact ⟨k, Nat.le_trans (Nat.le_of_lt (stepHb_lt h1)) hk1, hk2, hk3⟩
 
@@ -76,8 +76,8 @@ theorem image_BA {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR 
   have hkr : (readRun (State.empty dom dR) [] run)[k]? = some .crash ∨
       (readRun (State.empty dom dR) [] run)[k]? = some .crashWarm := by
     rcases hk with hk | hk
-    · exact Or.inl ((crash_reading (dR := dR) (dom := dom)).mpr hk)
-    · exact Or.inr ((crashWarm_reading (dR := dR) (dom := dom)).mpr hk)
+    · exact Or.inl hk
+    · exact Or.inr hk
   -- an update A certainly made durable before the crash is one B certainly made durable
   have must : ∀ u l, UpdatesStep (State.empty dom dR) run u l → u < k → MustPersistStep (State.empty dom dR) run u l k →
       (readX dom dR run).MustPersist u l k := by
@@ -98,9 +98,7 @@ theorem image_BA {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR 
       rcases Nat.eq_or_lt_of_le hk1 with e | e
       · subst e
         obtain ⟨r', hr', hw'⟩ := hu
-        rw [hk3] at hr'
-        cases hr'
-        rcases hw' with h' | h' <;> cases h'
+        rcases hk3 with hk3 | hk3 <;> rw [hk3] at hr' <;> cases hr' <;> rcases hw' with h' | h' <;> cases h'
       · exact hnc k' hk3 e hk2
   intro l
   rcases h l with ⟨u, hu, hv, huk, hmay, hneg⟩ | ⟨h0, hneg⟩
