@@ -189,8 +189,8 @@ theorem typedRun_of_memorySafe {dom : Ctx → Domain} {run : Run}
         | allocFresh c0 b0 s0 l0 k0 p0 d0 ly0 e0 shp content0 =>
           injection hsn with _ _ hs0 _ _ _ _ _ _ hly0 _
           rw [hly0]
-          intro off ty w _ hl
-          exact hmsn.2.2.2.2.2.1 off ty w hl
+          intro off ty w hoff hl
+          exact (hmsn.2.2.2.2.2.1 off ty w (hs0.symm ▸ hoff) hl).1
         | _ => cases hsn
     exact ⟨cell, h1, hlo, h5, h6, hposw (ev.loc - via.loc) ev.ty ev.width ((Nat.sub_lt_iff_lt_add' hlo).mpr hlt) h5, h7⟩
   | devWrite c via ev =>
@@ -223,8 +223,8 @@ theorem typedRun_of_memorySafe {dom : Ctx → Domain} {run : Run}
         | allocFresh c0 b0 s0 l0 k0 p0 d0 ly0 e0 shp content0 =>
           injection hsn with _ _ hs0 _ _ _ _ _ _ hly0 _
           rw [hly0]
-          intro off ty w _ hl
-          exact hmsn.2.2.2.2.2.1 off ty w hl
+          intro off ty w hoff hl
+          exact (hmsn.2.2.2.2.2.1 off ty w (hs0.symm ▸ hoff) hl).1
         | _ => cases hsn
     exact ⟨cell, h1, hlo, h5, fun _ => h6, hposw (ev.loc - via.loc) ev.ty ev.width ((Nat.sub_lt_iff_lt_add' hlo).mpr hlt) h5, h7⟩
   | free c via d shp => exact hm.2
