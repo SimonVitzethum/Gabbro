@@ -129,17 +129,28 @@ theorem efault_refuter_erfuellbar :
   set s1 : SState := { SState.start genericOs with
     threads := fun j => if j = 0 then
       some ((Thread.start genericOs.startRegs genericOs.startFlags).set .rax 1) else none } with hs1
+  have hpos : (0 : Nat) < 2 ^ 64 :=
+    Nat.lt_of_lt_of_le (by omega) (Nat.le_self_pow (Nat.ne_of_gt (by omega : 64 > 0)) 2)
   have hcall : SStep (M.simage "").code genericOs shwZero s1
       (.call 0 1 [0, 0, 0, 0, 0, 0] (2 ^ 64 - 14) []) (callState genericOs shwZero s1 0
         ((Thread.start genericOs.startRegs genericOs.startFlags).set .rax 1) (2 ^ 64 - 14) []) := by
-    refine SStep.call rfl rfl rfl ?_ ?_ ?_ ?_ ?_ ?_ ?_ List.not_mem_nil
-    · intro h; cases h
-    · intro h; change (false = true) at h; cases h
-    · intro n hn; cases hn
+    refine @SStep.call _ genericOs shwZero _ 0 (2 ^ 64 - 14)
+      ((Thread.start genericOs.startRegs genericOs.startFlags).set .rax 1) []
+      rfl rfl rfl ?_ ?_ ?_ ?_ (Nat.sub_lt hpos (by decide)) ?_ ?_ List.not_mem_nil
+    · show genericOs.stops 1 [0, 0, 0, 0, 0, 0] ≠ some 0
+      change (if (1 : Nat) = 8 then some ([0, 0, 0, 0, 0, 0].getD 0 0) else none) ≠ some 0
+      rw [if_neg (by decide : ¬ ((1 : Nat) = 8))]
+      intro h; cases h
+    · intro h
+      change (if (1 : Nat) = 3 then some ([0, 0, 0, 0, 0, 0].getD 0 0, [0, 0, 0, 0, 0, 0].getD 1 0)
+        else none).isSome = true at h
+      rw [if_neg (by decide : ¬ ((1 : Nat) = 3))] at h; cases h
+    · intro n h
+      change (none : Option Nat) = some n at h; cases h
     · intro hb; change (false = true) at hb; cases hb
-    · omega
     · intro p hp; cases hp
-    · exact ⟨rfl, rfl⟩
+    · refine ⟨rfl, ?_⟩
+      rw [if_neg (by decide : ¬ ((1 : Nat) = 0)), if_pos rfl]
   refine ⟨M, "", genericOs, shwZero,
     [(s1, S.SEv.call 0 1 [0, 0, 0, 0, 0, 0] (2 ^ 64 - 14) [])], 0, 0, 1, 0, 0, s1,
     [0, 0, 0, 0, 0, 0], ⟨⟨_, SRun.cons hcall (SRun.nil _)⟩, ?_⟩, rfl, rfl, rfl⟩

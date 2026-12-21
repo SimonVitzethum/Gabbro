@@ -228,7 +228,7 @@ theorem memTrap_erfuellbar : ∃ s s', SStep (fun _ => some (.load .rax ⟨.rax,
     ∀ j t, s'.threads j = some t → t.done = true ∧ (∀ r, r ≠ .rsp → t.reg r = 0) ∧
       t.flags = cmpFlags 0 0 := by
   have hbad : badAddr (SState.start genericOs)
-      ((Thread.start genericOs.startRegs genericOs.startFlags).addr ⟨.rax, 0⟩) :=
+      ((Thread.start genericOs.startRegs genericOs.startFlags).addr (⟨.rax, 0⟩ : Mem)) :=
     Or.inr fun ⟨b, len, hb, -, -⟩ => List.not_mem_nil hb
   refine ⟨SState.start genericOs, _, SStep.memTrap rfl rfl rfl rfl (Or.inl ⟨.rax, rfl⟩) hbad
     List.not_mem_nil, ?_⟩
@@ -262,17 +262,28 @@ theorem intr_erfuellbar : ∃ s s', SStep (fun _ => some SInstr.syscall) generic
     without stores (`SStep.call` with `genericOs`, answer `2 ^ 64 - 14`). -/
 theorem efault_erfuellbar : ∃ s s', SStep (fun _ => some SInstr.syscall) genericOs shwZero s
       (.call 0 1 [0, 0, 0, 0, 0, 0] (2 ^ 64 - 14) []) s' := by
+  have hpos : (0 : Nat) < 2 ^ 64 :=
+    Nat.lt_of_lt_of_le (by omega) (Nat.le_self_pow (Nat.ne_of_gt (by omega : 64 > 0)) 2)
   refine ⟨{ SState.start genericOs with
       threads := fun j => if j = 0 then
         some ((Thread.start genericOs.startRegs genericOs.startFlags).set .rax 1) else none },
-    _, SStep.call rfl rfl rfl ?_ ?_ ?_ ?_ ?_ ?_ ?_ List.not_mem_nil⟩
-  · intro h; cases h
-  · intro h; cases h
-  · intro n hn; cases hn
-  · intro hb; cases hb
-  · omega
+    _, @SStep.call _ genericOs shwZero _ 0 (2 ^ 64 - 14)
+      ((Thread.start genericOs.startRegs genericOs.startFlags).set .rax 1) []
+      rfl rfl rfl ?_ ?_ ?_ ?_ (Nat.sub_lt hpos (by decide)) ?_ ?_ List.not_mem_nil⟩
+  · show genericOs.stops 1 [0, 0, 0, 0, 0, 0] ≠ some 0
+    change (if (1 : Nat) = 8 then some ([0, 0, 0, 0, 0, 0].getD 0 0) else none) ≠ some 0
+    rw [if_neg (by decide : ¬ ((1 : Nat) = 8))]
+    intro h; cases h
+  · intro h
+    change (if (1 : Nat) = 3 then some ([0, 0, 0, 0, 0, 0].getD 0 0, [0, 0, 0, 0, 0, 0].getD 1 0)
+      else none).isSome = true at h
+    rw [if_neg (by decide : ¬ ((1 : Nat) = 3))] at h; cases h
+  · intro n h
+    change (none : Option Nat) = some n at h; cases h
+  · intro hb; change (false = true) at hb; cases hb
   · intro p hp; cases hp
-  · exact ⟨rfl, rfl⟩
+  · refine ⟨rfl, ?_⟩
+    rw [if_neg (by decide : ¬ ((1 : Nat) = 0)), if_pos rfl]
 
 /-- The end-state legs at the trace end are satisfiable on the empty trace, with any final state. -/
 theorem noLeak_erasure_erfuellbar (img : SImage) (s : SState) : NoLeak [] img s ∧ Erasure [] img s := by
