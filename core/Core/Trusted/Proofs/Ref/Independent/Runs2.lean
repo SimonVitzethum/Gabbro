@@ -39,7 +39,7 @@ def runProtocol : Run := [.send 0 pubMsg 0 false none]
 
 theorem runRace_unordered : ¬ StepHb runRace 3 4 := by
   have hs : ¬ stepSync runRace 3 4 := not_stepSync_access (c1 := 0) (v1 := capAt 1) (e1 := w5) (a1 := none) (d1 := 0)
-    rfl rfl ⟨fun e => by simp only [runRace] at e; cases e, fun e => by simp only [runRace] at e; cases e⟩ (fun _ _ _ e => by cases e) (fun _ _ _ e => by cases e)
+    rfl rfl ⟨(fun e => by simp only [runRace] at e; injection e), (fun e => by simp only [runRace] at e; injection e)⟩ (fun _ _ _ e => by cases e) (fun _ _ _ e => by cases e)
   have hc : (Step.access 0 (capAt 1) w5 none 0).ctx ≠ (Step.access 1 (capAt 1) w6 none 0).ctx := fun e => by cases e
   exact not_stepHb_next rfl rfl hc hs
 
@@ -95,7 +95,7 @@ theorem indep_budget : IndependentLeg 11 := by
   · intro h
     refine Nat.not_succ_le_zero 0 (h 0 0 rfl 0 1 (Nat.zero_le _) fun m _ hm => ?_)
     obtain rfl : m = 0 := by omega
-    exact fun e => by simp only [runBudget] at e; cases e
+    exact fun e => by simp only [runBudget] at e; injection e
   · have hctx : ∀ r ∈ runBudget, r.ctx = 0 := oneCtx_of_all rfl
     rcases i with _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | i
     all_goals first | exact absurd rfl hne | omega | skip
