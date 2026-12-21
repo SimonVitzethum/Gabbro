@@ -171,6 +171,8 @@ theorem sim_emit {code : Code} {hw : Hw} {s : State} {c : Ctx} {l : Ctl} {d : Na
         (t := t.atJoin code.joinAt) r k off order ty width (visibleUpdate s.durRegion pre (l.addr k off)) (s.word (l.addr k off))
         (cellLabel s (l.cap k)) (by rw [hloc]; exact readValue_of E (l.addr k off))
         (fun w hw => by have h := readsAt_of E (l.addr k off); rw [hw] at h; exact h.2.2.1) hcl
+        (by rw [hloc, show (l.atJoin code).addr k off = l.addr k off from rfl, E.durEq,
+          upTo_ofList_pre E.hpre E.hlen, show (Execution.ofList evs domB dR).durRegion = dR from rfl])
       rw [hloc, ← hrel.cap k, ← hrel.lab, ← hrel.capLab, ← hctl] at hE
       exact hE
     · rw [← hlab]
@@ -210,6 +212,8 @@ theorem sim_emit {code : Code} {hw : Hw} {s : State} {c : Ctx} {l : Ctl} {d : Na
         (t := t.atJoin code.joinAt) r k off v order ty width (visibleUpdate s.durRegion pre (l.addr k off))
         (s.word (l.addr k off)) (cellLabel s (l.cap k)) (by rw [hloc]; exact readValue_of E (l.addr k off))
         (fun w hw => by have h := readsAt_of E (l.addr k off); rw [hw] at h; exact h.2.2.1) hcl
+        (by rw [hloc, show (l.atJoin code).addr k off = l.addr k off from rfl, E.durEq,
+          upTo_ofList_pre E.hpre E.hlen, show (Execution.ofList evs domB dR).durRegion = dR from rfl])
       rw [hloc, ← hrel.cap k, ← hrel.reg, ← hrel.lab, ← hrel.capLab, ← hctl] at hE
       exact hE
     · rw [← hlab]
