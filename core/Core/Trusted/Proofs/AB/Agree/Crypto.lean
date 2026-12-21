@@ -205,43 +205,42 @@ theorem agree_cryptoHygiene {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run 
         refine ⟨a, size, o, lb, kd, p, hcr', hb, noCrash_of_live hR (Nat.le_of_lt hil) hdc hdl hcr',
           fun f hf => ?_⟩
         rcases Nat.lt_trichotomy f i with hlt | heq | hgt
-        · exact (noEnds dom run hR.guar.memorySafe (Nat.le_of_lt hil) hdc rfl hdl f hlt hf).elim
+        · exact (noEnds dom run hR.guar.memorySafe (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic) (Nat.le_of_lt hil) hdc rfl hdl f hlt hf).elim
         · exact Or.inl heq
         · right
           obtain ⟨hfl, c', via, hvb, _, hrf⟩ := ends_step hf
           have hend : (run[f]?).bind Step.capEnded = some via := by
             rw [List.getElem?_eq_getElem hfl]
-            rcases hrf with ⟨d, _, hrf⟩ | hrf | hrf <;> rw [hrf] <;> rfl
+            rcases hrf with ⟨d, _shp, hrf⟩ | ⟨_shp, hrf⟩ | ⟨_shp, hrf⟩ <;> rw [hrf] <;> rfl
           by_cases hif : StepHb run i f
           · exact stepHb_read hR hif
           · exact (hR.guar.raceFree.1 i f (Or.inr (Or.inr (Or.inl ⟨c, key', dest, via, hr, hend, hvb, hgt, hif⟩)))).elim
+      · refine ⟨dest, dcell.size, dcell.gen, dcell.owner, dcell.label, toCellKind dcell.kind dcell.exec, dcell.purpose, n',
           Or.inr ⟨c', du', dcell.layout, shp', cv', he'⟩, rfl, hpos, ?_, ?_,
-      refine ⟨dest, dcell.size, dcell.gen, dcell.owner, dcell.label, toCellKind dcell.kind dcell.exec, dcell.purpose, n',
-        ⟨c', du', dcell.layout, shp', he'⟩, rfl, hpos, ?_, ?_,
-        toHandle dcap, hholds, hdloc, hg'', hdw⟩
-      rotate_left
-      · have hk : dcell.kind = .data := by
-          rw [hdc] at hdc2
-          cases hdc2
-          exact hdk
-        rw [hdex, hk]
-        rfl
-      obtain ⟨a, size, o, lb, kd, p, hcr, hb⟩ := created_hb_of_holds hR hholds
-      have hcr' : (readX dom dR run).Created a dest size dcell.gen o lb kd p := by
-        rw [← hdloc, ← hg'']; exact hcr
-      refine ⟨a, size, o, lb, kd, p, hcr', hb, noCrash_of_live hR (Nat.le_of_lt hil) hdc hdl hcr',
-        fun f hf => ?_⟩
-      rcases Nat.lt_trichotomy f i with hlt | heq | hgt
-      · exact (noEnds dom run hR.guar.memorySafe (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic) (Nat.le_of_lt hil) hdc rfl hdl f hlt hf).elim
-      · exact Or.inl heq
-      · right
-        obtain ⟨hfl, c', via, hvb, _, hrf⟩ := ends_step hf
-        have hend : (run[f]?).bind Step.capEnded = some via := by
-          rw [List.getElem?_eq_getElem hfl]
-          rcases hrf with ⟨d, _shp, hrf⟩ | ⟨_shp, hrf⟩ | ⟨_shp, hrf⟩ <;> rw [hrf] <;> rfl
-        by_cases hif : StepHb run i f
-        · exact stepHb_read hR hif
-        · exact (hR.guar.raceFree.1 i f (Or.inr (Or.inr (Or.inl ⟨c, key', dest, via, hr, hend, hvb, hgt, hif⟩)))).elim
+          toHandle dcap, hholds, hdloc, hg'', hdw⟩
+        rotate_left
+        · have hk : dcell.kind = .data := by
+            rw [hdc] at hdc2
+            cases hdc2
+            exact hdk
+          rw [hdex, hk]
+          rfl
+        obtain ⟨a, size, o, lb, kd, p, hcr, hb⟩ := created_hb_of_holds hR hholds
+        have hcr' : (readX dom dR run).Created a dest size dcell.gen o lb kd p := by
+          rw [← hdloc, ← hg'']; exact hcr
+        refine ⟨a, size, o, lb, kd, p, hcr', hb, noCrash_of_live hR (Nat.le_of_lt hil) hdc hdl hcr',
+          fun f hf => ?_⟩
+        rcases Nat.lt_trichotomy f i with hlt | heq | hgt
+        · exact (noEnds dom run hR.guar.memorySafe (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic) (Nat.le_of_lt hil) hdc rfl hdl f hlt hf).elim
+        · exact Or.inl heq
+        · right
+          obtain ⟨hfl, c', via, hvb, _, hrf⟩ := ends_step hf
+          have hend : (run[f]?).bind Step.capEnded = some via := by
+            rw [List.getElem?_eq_getElem hfl]
+            rcases hrf with ⟨d, _shp, hrf⟩ | ⟨_shp, hrf⟩ | ⟨_shp, hrf⟩ <;> rw [hrf] <;> rfl
+          by_cases hif : StepHb run i f
+          · exact stepHb_read hR hif
+          · exact (hR.guar.raceFree.1 i f (Or.inr (Or.inr (Or.inl ⟨c, key', dest, via, hr, hend, hvb, hgt, hif⟩)))).elim
     · show (match (readX dom dR run).durRegion with
         | some (b, n) => ¬ (b ≤ dest ∧ dest < b + n)
         | none => True)
