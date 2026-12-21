@@ -107,7 +107,7 @@ def Erasure (x : Execution) (outside : Ctx → Bool) : Prop :=
             x.FreshAt z e.loc ∨
             ∃ v, x.Faults z e.loc v ∧ v = 0) ∧ w < z ∧ z < i)) ∨
         (x.CrashBetween w i ∧ ∀ b n, x.durRegion = some (b, n) → ¬ (b ≤ e.loc ∧ e.loc < b + n))) ∧
-  ∀ i c d' shp, x.event i = some (.switchDomain c d' shp) → ∀ d, x.DomainAt c i d →
+  (∀ i c d' shp, x.event i = some (.switchDomain c d' shp) → ∀ d, x.DomainAt c i d →
     ∀ w h e a dur, x.event w = some (.access h e a dur) → e.kind.writes = true → outside e.ctx = false → w < i →
       (∃ n size label kind purpose, x.Created n h.base size h.gen d label kind purpose ∧ 0 < label) →
       (∀ u c' size' gen' o' l' k' p' d'' ly' shp, w < u → u < i →
@@ -123,7 +123,7 @@ def Erasure (x : Execution) (outside : Ctx → Bool) : Prop :=
           ∀ content, x.event u' ≠ some (.allocFresh c'' h.base size'' gen'' o'' l'' k'' p'' d''' ly'' shp' content)) →
       (∃ z, (x.Zeroes z e.loc ∨ x.FreshAt z e.loc ∨ ∃ v, x.Faults z e.loc v ∧ v = 0) ∧ w < z ∧ z < i) ∨
       ((∃ k, (x.event k = some .crash ∨ x.event k = some .crashWarm) ∧ w < k ∧ k < i) ∧
-        ∀ b n, x.durRegion = some (b, n) → ¬ (b ≤ e.loc ∧ e.loc < b + n)) ∧
+        ∀ b n, x.durRegion = some (b, n) → ¬ (b ≤ e.loc ∧ e.loc < b + n))) ∧
   (∀ i h, x.EndsLife i h → ∀ w hw e a dur, x.event w = some (.access hw e a dur) →
     e.kind.writes = true → 0 < e.label → hw.base = h.base → hw.gen = h.gen → w < i →
       (∃ z, ((∃ c hh, x.event z = some (.erase c hh) ∧ x.Covers hh e.loc) ∧ Hb x w z ∧ Hb x z i) ∨
