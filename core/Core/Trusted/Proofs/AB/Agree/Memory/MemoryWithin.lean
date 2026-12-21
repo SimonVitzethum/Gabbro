@@ -1,6 +1,6 @@
 module
 
-public import Core.Trusted.Proofs.AB.Agree.Memory
+public import Core.Trusted.Proofs.AB.Agree.Memory.Memory
 import Mathlib.Data.List.Nodup
 
 /- The memory-limit component of the agreement, split out of `AB/Agree/Memory` for size: the reading

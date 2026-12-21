@@ -1,6 +1,6 @@
 module
 
-public import Core.Trusted.Proofs.AB.Agree.Memory
+public import Core.Trusted.Proofs.AB.Agree.Memory.Memory
 
 /-
   A handle B finds held by a context at an event of the context is in A's list of the context's handles
