@@ -84,7 +84,7 @@ theorem freshFree_append_alloc {dom : Ctx → Domain} {dur : Option (Nat × Nat)
            ⟨cc, hh2, hev', -⟩) | hF | hR | ⟨v, hfv⟩
         · exact absurd hev' (fun h => by cases h)
         · exact absurd hev' (fun h => by cases h)
-        · exact absurd hev' (fun h => by simp at h)
+        · exact absurd hev' (fun h => by cases h)
         · exact absurd hev' (fun h => by cases h)
         · obtain ⟨rfl, rfl, rfl, -, -, -, -, -, -, -, -⟩ := Option.some.inj hev'
           exact ⟨fun hk => hnk (hkeepsiff.mpr hk), hb1, hb2⟩
@@ -196,7 +196,7 @@ theorem freshFree_append_alloc {dom : Ctx → Domain} {dur : Option (Nat × Nat)
       · intro h; cases h
       · intro d h; cases h
       · intro h' e' v'
-        exact Or.inl (fun hh => by simp at hh)
+        exact Or.inl (fun hh => by cases hh)
     · rintro (⟨⟨w', hw', ⟨hh', ee', hev', hw3, hl3⟩, hclearx⟩, -, -, -, -⟩ | ⟨hh', ee', heq, -, -⟩)
       · exact ih2.mpr ⟨w', by omega, ⟨hh', ee', hev', hw3, hl3⟩,
           fun k hk1 hk2 => by
@@ -388,7 +388,7 @@ theorem freshFree_append_allocFresh {dom : Ctx → Domain} {dur : Option (Nat ×
       · intro h; cases h
       · intro d h; cases h
       · intro h' e' v'
-        exact Or.inl (fun hh => by simp at hh)
+        exact Or.inl (fun hh => by cases hh)
     · rintro (⟨⟨w', hw', ⟨hh', ee', hev', hw3, hl3⟩, hclearx⟩, -, -, -, -⟩ | ⟨hh', ee', heq, -, -⟩)
       · exact ih2.mpr ⟨w', by omega, ⟨hh', ee', hev', hw3, hl3⟩,
           fun k hk1 hk2 => by

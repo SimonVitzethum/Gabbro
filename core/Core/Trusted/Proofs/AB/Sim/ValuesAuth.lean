@@ -337,7 +337,7 @@ theorem shownUpdate_vis {s : State} {evs pre : List Ev} {τ : Nat} (hvis : VisIn
               ((List.range i).all fun k => !(decide (w < k) && consumesAt pre addr k))) = true at hpred
             simp only [Bool.and_eq_true] at hpred
             obtain ⟨⟨⟨⟨hh1, hsame⟩, hw2w⟩, hloc2⟩, hall2⟩ := hpred
-            have hheq : hh' = h := of_decide_eq_true hh1
+            have hheq : hh' = h := decide_eq_true_iff.mp hh1
             have heeq : ee' = e := Event.same_eq hsame
             rw [hheq] at hw2
             rw [heeq] at hw2 hw2w hloc2

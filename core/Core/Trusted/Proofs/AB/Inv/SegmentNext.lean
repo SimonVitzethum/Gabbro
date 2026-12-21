@@ -131,7 +131,7 @@ theorem segment_next {s : State} {evs : List Ev} {r : Step}
   | drainDev l0 =>
     simp only [Step.apply, List.mem_filter] at hmem
     obtain ⟨w, hw, hwr, hseg'⟩ := hseg entry hmem.1
-    have hloc : entry.2.2.loc ≠ l0 := of_decide_eq_true hmem.2
+    have hloc : entry.2.2.loc ≠ l0 := decide_eq_true_iff.mp hmem.2
     have hc1 : readStep s evs (.drainDev l0) ≠ .drainDev entry.2.2.loc := by
       intro hh; simp only [readStep] at hh; exact hloc (Ev.drainDev.inj hh).symm
     have hc2 : readStep s evs (.drainDev l0) ≠ .crash := by
@@ -149,7 +149,7 @@ theorem segment_next {s : State} {evs : List Ev} {r : Step}
   | drainDevTo c via ev v =>
     simp only [Step.apply, List.mem_filter] at hmem
     obtain ⟨w, hw, hwr, hseg'⟩ := hseg entry hmem.1
-    have hloc : entry.2.2.loc ≠ ev.loc := of_decide_eq_true hmem.2
+    have hloc : entry.2.2.loc ≠ ev.loc := decide_eq_true_iff.mp hmem.2
     have hc1 : readStep s evs (.drainDevTo c via ev v) ≠ .drainDev entry.2.2.loc := by
       intro hh; simp only [readStep] at hh; cases hh
     have hc2 : readStep s evs (.drainDevTo c via ev v) ≠ .crash := by
