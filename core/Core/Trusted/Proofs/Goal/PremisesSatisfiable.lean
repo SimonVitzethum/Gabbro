@@ -198,7 +198,7 @@ theorem tickClockB_spatial : Spatial tickClockB := by
     rcases tickClockB_cases _ _ hi with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq <;> omega
 
 theorem tickClockB_temporal : Temporal tickClockB := by
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ⟨?_, ?_⟩⟩
   · intro i ev c h hev huses
     rcases tickClockB_cases i ev hev with ⟨_, rfl⟩ | ⟨_, rfl⟩
     · cases huses
@@ -222,6 +222,8 @@ theorem tickClockB_temporal : Temporal tickClockB := by
   · intro i l hi
     rcases tickClockB_cases _ _ hi with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq <;> omega
   · intro i h e v hi
+    rcases tickClockB_cases _ _ hi with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq <;> omega
+  · intro i h e v w hi _
     rcases tickClockB_cases _ _ hi with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq <;> omega
 
 theorem tickClockB_disjoint : Disjoint tickClockB := by
