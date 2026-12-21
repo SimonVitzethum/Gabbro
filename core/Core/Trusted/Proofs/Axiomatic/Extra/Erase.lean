@@ -5,6 +5,7 @@ public import Core.Trusted.Proofs.Axiomatic.Extra.Lock
 public import Core.Trusted.Proofs.Axiomatic.Extra.CrashChecks
 import Init.Omega
 import Mathlib.Tactic.IntervalCases
+public import Core.Trusted.Proofs.Axiomatic.Extra.New.PreemptSilent
 
 /-
   The last two legs of B beyond the nineteen guarantees, each broken by a run that keeps every other leg:
@@ -20,7 +21,7 @@ namespace Gabbro.Core.Axiomatic
 open Gabbro.Core.Ref
 
 /-- The read of context `1` in the erase run. -/
-def eR1 : Event := ⟨1, .read, 0, .na, 0, none, 1, 0, 0⟩
+def eR1 : Event := ⟨1, .write, 0, .na, 0, none, 1, 0, 0⟩
 
 /-- The erase run. -/
 def evsEr : List Ev :=
@@ -44,12 +45,12 @@ theorem xEr_cases : ∀ i (e : Ev), xEr.event i = some e →
 
 theorem xEr_sw : ∀ i j, Sw xEr i j → i < j := by
   intro i j hs
-  rcases hs with ⟨_, _, _, _, _, _, _, _, hi, _, hw, _⟩ | ⟨hlt, _⟩ | ⟨_, _, _, _, hlt, _, _, _, _⟩ | ⟨_, _, _, hi, _⟩ | ⟨hlt, _⟩ |
+  rcases hs with ⟨_, _, _, _, _, _, _, _, hi, _, hw, hrf⟩ | ⟨hlt, _⟩ | ⟨_, _, _, _, hlt, _, _, _, _⟩ | ⟨_, _, _, hi, _⟩ | ⟨hlt, _⟩ |
     ⟨_, _, _, _, _, _, _, _, _, _, _, hlt, _⟩ | ⟨_, _, _, _, _, _, _, _, _, hlt, _⟩ |
     ⟨_, _, _, _, _, _, _, _, _, _, _, _, hlt, _, _, _⟩ | ⟨_, _, _, _, _, _, _, _, _, _, _, hlt, _, _, _⟩ |
       ⟨_, _, _, hp, -⟩ | ⟨_, _, _, _, _, hpdr⟩
   · rcases xEr_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
-    cases hw
+    exact hrf.2.2.2.2
   · exact hlt
   · exact hlt
   · rcases xEr_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
@@ -109,7 +110,7 @@ theorem xEr_noHb2 : ∀ a b, Hb xEr a b → a = 3 → False := by
   | @sw i j h =>
     intro hi
     subst hi
-    rcases h with ⟨_, _, _, _, _, _, _, _, hx, _, hw, _⟩ | ⟨_, hh⟩ | ⟨_, _, _, _, _, hx, _⟩ | ⟨_, _, _, hx, _⟩ |
+    rcases h with ⟨_, _, _, _, _, _, _, _, hx, _, hw, hrf⟩ | ⟨_, hh⟩ | ⟨_, _, _, _, _, hx, _⟩ | ⟨_, _, _, hx, _⟩ |
       ⟨_, ⟨_, _, _, _, _, hy, _⟩ | ⟨_, _, _, _, _, hx, _⟩⟩ | ⟨_, _, _, _, _, _, _, hx, hy, _, _, _, _⟩ |
       ⟨_, _, _, _, _, hx, hy, _, _, _, _⟩ | ⟨_, _, _, _, _, _, _, _, hx, hy, _, _, _, _⟩ |
       ⟨_, _, _, _, _, _, _, hx, hy, _, _, _, _⟩ | ⟨_, _, _, hp, hy⟩ | ⟨_, _, _, hx, hy, _⟩
@@ -118,7 +119,7 @@ theorem xEr_noHb2 : ∀ a b, Hb xEr a b → a = 3 → False := by
       · omega
       · omega
       · cases heq
-        cases hw
+        cases hrf.1
       · omega
     · rcases hh with ⟨_, _, _, _, hx, hy, _⟩ | ⟨_, _, _, hx, hy⟩ | ⟨_, _, _, _, _, _, hx, hy, _⟩ | ⟨⟨_, hx⟩, hy⟩ |
         ⟨_, _, _, _, _, hx, hy, _⟩ | ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, hx, _⟩ | ⟨_, _, _, hx, hy, _⟩ |
@@ -184,7 +185,7 @@ theorem xEr_guarantees {o : Gabbro.Core.Ref.Ctx → Bool} : ∀ j, j < guarantee
     refine ⟨⟨?_, ?_⟩, spatialCompare_ofList _ _ rfl⟩
     · intro i h e a d hi
       rcases xEr_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨rfl, heq⟩ | ⟨_, heq⟩ <;> cases heq
-      exact ⟨fun hw => (by cases hw), by show (0 : Nat) < 2 ^ 64; omega, 1, 1, 0, 0, .data, 0,
+      exact ⟨fun _ => rfl, by show (0 : Nat) < 2 ^ 64; omega, 1, 1, 0, 0, .data, 0,
         Or.inl ⟨0, 0, _, _, rfl⟩, le_rfl, (by show (0:ℕ) < 0 + 1; omega), (by omega),
         (by show (0 : Nat) + 1 ≤ 2 ^ 64; omega), fun _ h => by cases h⟩
     · intro i h e hi
@@ -303,7 +304,7 @@ theorem xEr_sharesConfined : SharesConfined xEr := by
 
 def PEr : BParams := BParams.neutral (some 0) (fun _ => none) (fun _ => true)
 
-theorem extraEr : ∀ j, j < 16 → j + 19 ≠ 32 → (bExtraList xEr PEr).getD j True := by
+theorem extraEr : ∀ j, j < 20 → j + 19 ≠ 32 → (bExtraList xEr PEr).getD j True := by
   intro j hj hne
   interval_cases j <;> first
     | exact memoryWithin_none _ | exact storesWithinLabel_of rfl | exact clausesKept_of rfl
@@ -311,7 +312,8 @@ theorem extraEr : ∀ j, j < 16 → j + 19 ≠ 32 → (bExtraList xEr PEr).getD 
     | exact releasesDeclared_all _ | exact typed_of rfl | exact protocolsKept_none _
     | exact reachKept_none _ _ | exact askOnce_of rfl | exact spawnOnce_of rfl rfl rfl
     | exact lockRanked_of rfl | exact crashScoped_noCrash rfl
-    | exact switchesDeclared_of rfl | exact (hne rfl).elim
+    | exact switchesDeclared_of rfl | exact faithfulB_of rfl | exact joinEnded_of rfl
+    | exact lockFifo_of rfl | exact preemptSilent_of_noPreempt (ofList_wf _ _ xEr_sw) rfl | exact (hne rfl).elim
 
 theorem indepEr : (∀ j, j < bLegCount → j ≠ 32 → (bFullList xEr PEr).getD j True) ∧
     ¬ (bFullList xEr PEr).getD 32 True := by
@@ -327,7 +329,7 @@ def xCr : Execution := xCell 0 0 (fun _ => some (0, 1))
 
 def PCr : BParams := { BParams.neutral (some 0) (fun _ => some 0) (fun _ => true) with dur := some (0, 2) }
 
-theorem extraCr : ∀ j, j < 16 → j + 19 ≠ 33 → (bExtraList xCr PCr).getD j True := by
+theorem extraCr : ∀ j, j < 20 → j + 19 ≠ 33 → (bExtraList xCr PCr).getD j True := by
   intro j hj hne
   interval_cases j <;> first
     | exact memoryWithin_none _ | exact storesWithinLabel_of rfl | exact clausesKept_of rfl
@@ -335,7 +337,8 @@ theorem extraCr : ∀ j, j < 16 → j + 19 ≠ 33 → (bExtraList xCr PCr).getD 
     | exact releasesDeclared_all _ | exact typed_of rfl | exact protocolsKept_none _
     | exact reachKept_none _ _ | exact askOnce_of rfl | exact spawnOnce_of rfl rfl rfl
     | exact lockRanked_of rfl | exact erasesOrdered_of rfl rfl rfl rfl
-    | exact switchesDeclared_of rfl | exact (hne rfl).elim
+    | exact switchesDeclared_of rfl | exact faithfulB_of rfl | exact joinEnded_of rfl
+    | exact lockFifo_of rfl | exact preemptSilent_of_noPreempt xCell_wf rfl | exact (hne rfl).elim
 
 theorem indepCr : (∀ j, j < bLegCount → j ≠ 33 → (bFullList xCr PCr).getD j True) ∧
     ¬ (bFullList xCr PCr).getD 33 True := by
