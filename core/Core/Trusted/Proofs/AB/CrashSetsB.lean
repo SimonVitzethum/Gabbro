@@ -19,7 +19,7 @@ variable {dR : Option (Nat × Nat)}
     zeroing, fresh creation, partial reset, fault or undeclared write of the word. -/
 theorem sets_iff_backward {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR : RunOk decl hw dom dR run)
     (u l : Nat) :
-    ∃ r, run[u]? = some r ∧ r.setsWord ((State.empty dom dR).after (run.take u)) l →
+    (∃ r, run[u]? = some r ∧ r.setsWord ((State.empty dom dR).after (run.take u)) l) →
     ((((readX dom dR run).Zeroes u l ∨ (readX dom dR run).FreshAt u l ∨
       (readX dom dR run).ResetsAt u l) ∨ ∃ v, (readX dom dR run).Faults u l v) ∨
       ∃ l' v, (readX dom dR run).event u = some (.undWrite l' v) ∧ l' = l) := by
