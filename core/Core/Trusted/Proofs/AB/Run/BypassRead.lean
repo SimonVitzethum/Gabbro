@@ -274,7 +274,14 @@ theorem pending_find_reading {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run
           rw [hev] at hkEv
           simp only [readStep] at hkEv
           cases hkEv
+      · intro k hk1 hk2 hkEv
+        by_cases hkn : k < n
         · exact hcrash k hk1 hkn hkEv
+        · have hkeq : k = n := by omega
+          subst hkeq
+          rw [hev] at hkEv
+          simp only [readStep] at hkEv
+          cases hkEv
 
 /-- A keeps the entries of the bypass as B reads them off the reading, in order. -/
 theorem bypass_read {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR : RunOk decl hw dom dR run) :

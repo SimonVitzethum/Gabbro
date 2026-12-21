@@ -62,7 +62,9 @@ theorem cite_current {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} 
   subst heq
   refine ⟨c, toMessage msg, hae', Hb.po ⟨hal, _, _, hae', he, hctx.symm, rfl, hhw⟩, ?_, ?_⟩
   · rintro ⟨k, hk, h1, h2⟩
-    exact (hnoj k (hR.hb a k h1) (hR.hb k i h2)).1 (crash_reading.mpr hk)
+    rcases hk with hk | hk
+    · exact (hnoj k (hR.hb a k h1) (hR.hb k i h2)).1 (crash_reading.mpr hk)
+    · exact (hnoj k (hR.hb a k h1) (hR.hb k i h2)).2 (crashWarm_reading.mpr hk)
   · rintro b m' hb hq hne ⟨h1, h2⟩
     have hab := hR.hb a b h1
     have hbi := hR.hb b i h2
@@ -137,11 +139,15 @@ theorem agree_askProvenance {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run 
     · rintro ⟨k, hkc, h1, h2⟩
       have := hR.hb _ _ h1
       have := hR.hb _ _ h2
-      exact (hnc k (by omega) (by omega)).1 (crash_reading.mpr hkc)
+      rcases hkc with hkc | hkc
+      · exact (hnc k (by omega) (by omega)).1 (crash_reading.mpr hkc)
+      · exact (hnc k (by omega) (by omega)).2 (crashWarm_reading.mpr hkc)
     · rintro ⟨k, hkc, h1, h2⟩
       have := hR.hb _ _ h1
       have := hR.hb _ _ h2
-      exact hnc k (by omega) (by omega) (crash_reading.mpr hkc)
+      rcases hkc with hkc | hkc
+      · exact (hnc k (by omega) (by omega)).1 (crash_reading.mpr hkc)
+      · exact (hnc k (by omega) (by omega)).2 (crashWarm_reading.mpr hkc)
   cases r with
   | access c₀ via ev auth d =>
     cases auth with
