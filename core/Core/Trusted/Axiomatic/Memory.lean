@@ -226,7 +226,7 @@ access to the same address, or an allocation
     or erasure that set it to zero, or a fault that set the word, each occurring before it and none of them happening
     after it, and the value it returns is the one
     written there. A plain read (`rf = none`) is not bound by this leg over abstract executions; it is bound
-    by `FaithfulB`, which ties its value to the start word and names the newest surviving update. A run that
+    by `FaithfulB`, which ties its value to the start word (and a named source to that source, coherently). A run that
     breaks this is still a run of B; it violates this guarantee. -/
 def ReadsFromReal (x : Execution) : Prop :=
   ∀ j h e a d i, x.event j = some (.access h e a d) → e.rf = some i →

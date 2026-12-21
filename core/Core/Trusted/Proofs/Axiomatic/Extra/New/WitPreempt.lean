@@ -249,12 +249,10 @@ theorem xPre_guarantees {o : Gabbro.Core.Ref.Ctx → Bool} : ∀ j, j < guarante
 
 /-- The preempt run keeps every further leg but its silence leg and the legs beyond the nineteen. -/
 theorem xPre_faithfulJoinFifo : FaithfulB xPre ∧ JoinEnded xPre ∧ LockFifo xPre := by
-  refine ⟨⟨?_, ?_, ?_⟩, ?_, ⟨?_, ?_, ?_, ?_⟩⟩
+  refine ⟨⟨?_, ?_⟩, ?_, ⟨?_, ?_, ?_, ?_⟩⟩
   · intro j h e a d hj
     rcases xPre_cases _ _ hj with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
   · intro j h e a d w hj
-    rcases xPre_cases _ _ hj with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
-  · intro j h e a d hj
     rcases xPre_cases _ _ hj with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
   · intro j c c' hj
     rcases xPre_cases _ _ hj with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq

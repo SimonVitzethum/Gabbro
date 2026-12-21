@@ -146,8 +146,6 @@ theorem sim_emitT {hw : Hw} {s : State} {c : Ctx} {l : Ctl} {d : Nat} {tl : List
       (t := t) r k off order ty width (visibleUpdate s.durRegion pre (l.addr k off)) (s.word (l.addr k off))
       lb (by rw [hloc]; exact readValue_of E (l.addr k off))
       (fun w hw => by have h := readsAt_of E (l.addr k off); rw [hw] at h; exact h.2.2.1) hcl
-      (by rw [hloc, E.durEq, upTo_ofList_pre E.hpre E.hlen,
-        show (Execution.ofList evs domB dR).durRegion = dR from rfl])
     rw [hloc, ← hrel.cap k, ← hrel.lab, ← hrel.capLab, ← hctl] at hE
     exact hE
   | store k off v order ty width auth =>
@@ -175,8 +173,6 @@ theorem sim_emitT {hw : Hw} {s : State} {c : Ctx} {l : Ctl} {d : Nat} {tl : List
       (t := t) r k off v order ty width (visibleUpdate s.durRegion pre (l.addr k off))
       (s.word (l.addr k off)) lb (by rw [hloc]; exact readValue_of E (l.addr k off))
       (fun w hw => by have h := readsAt_of E (l.addr k off); rw [hw] at h; exact h.2.2.1) hcl
-      (by rw [hloc, E.durEq, upTo_ofList_pre E.hpre E.hlen,
-        show (Execution.ofList evs domB dR).durRegion = dR from rfl])
     rw [hloc, ← hrel.cap k, ← hrel.reg, ← hrel.lab, ← hrel.capLab, ← hctl] at hE
     exact hE
   | fence order => exact ⟨_, readStep s pre _, Emits.fence order, rfl, fun w => Iff.rfl, fun du pre' => Iff.rfl, hnext.lab'⟩

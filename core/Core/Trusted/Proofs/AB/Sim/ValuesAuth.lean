@@ -53,30 +53,6 @@ structure EmitCtx (s : State) (c : Ctx) (evs pre : List Ev) (domB : Ctx → Nat)
   /-- Fresh words of A at the point are exactly the words fresh in the reading at `τ`. -/
   freshIn : ∀ l, l ∈ s.freshFree ↔ (Execution.ofList evs domB dR).FreshIn τ l
 
-/-- The first `τ` events of the reading of `evs` are `pre` when `pre` agrees with `evs` below `τ` and has length `τ`. -/
-theorem upTo_ofList_pre {evs pre : List Ev} {domB : Ctx → Nat} {τ : Nat}
-    (hpre : ∀ k, k < τ → pre[k]? = evs[k]?) (hlen : pre.length = τ) :
-    (Execution.ofList evs domB dR).upTo τ = pre := by
-  have hgen : ∀ n, (List.range n).filterMap (fun i => evs[i]?) = evs.take n := by
-    intro n
-    induction n with
-    | zero => rfl
-    | succ n ih =>
-      rw [List.range_succ, List.filterMap_append, ih, List.take_succ]
-      cases h : evs[n]? <;> simp only [List.filterMap_cons, List.filterMap_nil, h, Option.toList]
-  have h1 : (Execution.ofList evs domB dR).upTo τ = evs.take τ := hgen τ
-  rw [h1]
-  apply List.ext_getElem?
-  intro k
-  by_cases hk : k < τ
-  · rw [List.getElem?_take_of_lt hk]
-    exact (hpre k hk).symm
-  · have h2 : (evs.take τ)[k]? = none := by
-      rw [List.getElem?_eq_none_iff]
-      have hle : (evs.take τ).length ≤ τ := List.length_take_le τ evs
-      omega
-    rw [h2, List.getElem?_eq_none_iff.mpr (by omega)]
-
 /-- The update a word shows after the events `pre` (the first `τ` of `evs`) is an update among them, and A's word
     holds its value. -/
 theorem shownUpdate_vis {s : State} {evs pre : List Ev} {τ : Nat} (hvis : VisInv s pre)
