@@ -61,7 +61,7 @@ theorem hwOkS_erfuellbar : ∃ (M : CodeModel) (p : String) (hw : S.SHw), M.hwOk
     accepts := fun _ => false, siteOf := fun _ _ => none,
     srules := ⟨fun _ => [""], fun _ => [(S.SInstr.movRI .rax 0, none),
       (S.SInstr.movRI .rax 1, none)]⟩ } with hMdef
-  have htext : rowsOfText "declare dataindependent\n" = [5] := rfl
+  have htext : rowsOfText "declare dataindependent\n" = [5, 29] := rfl
   have hcode0 : (M.code "declare dataindependent\n").instr = fun _ => none := rfl
   have hmac : ¬ ((∃ pc r k d pu, (M.code "declare dataindependent\n").instr pc =
         some (.mac r k d pu)) ∨
@@ -221,7 +221,7 @@ theorem rowsHold_erfuellbar : ∃ (M : CodeModel) (p : String) (h : Hw), M.rowsH
     elaborate := fun _ => ⟨fun _ => none, fun _ => 0⟩,
     accepts := fun _ => true, siteOf := fun _ _ => none,
     srules := ⟨fun _ => [""], fun _ => []⟩ } with hMdef
-  have htext : rowsOfText "declare dataindependent\n" = [5] := rfl
+  have htext : rowsOfText "declare dataindependent\n" = [5, 29] := rfl
   have hcode0 : (M.code "declare dataindependent\n").instr = fun _ => none := rfl
   have hmac : ¬ ((∃ pc r k d pu, (M.code "declare dataindependent\n").instr pc =
         some (.mac r k d pu)) ∨
@@ -303,7 +303,7 @@ theorem rowsHold_faulty_erfuellbar : ∃ (M : CodeModel) (p : String) (h : Hw), 
     cases hh
   have hf : (M.decl "declare faults 1\n").faults = some (1, none) := rfl
   have hfne : ¬ (M.decl "declare faults 1\n").faults = none := by rw [hf]; intro hh; cases hh
-  have htext0 : rowsOfText "declare faults 1\n" = [] := rfl
+  have htext0 : rowsOfText "declare faults 1\n" = [29] := rfl
   have hrows : M.rowsOf "declare faults 1\n" = [] := by
     simp only [CodeModel.rowsOf, htext0]
   refine ⟨M, "declare faults 1\n", h, ⟨?_, ?_, rfl⟩, ⟨1, none, hf⟩, rfl, rfl⟩
@@ -450,7 +450,7 @@ theorem blindRowClause : ∀ i, some (DeclLine.row i) ∈ declsOf (printDeclText
     simp only [rowKinds, List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] <;>
       exact Or.inr ( Or.inr ( Or.inr ( Or.inr ( Or.inr ( Or.inr ( Or.inr ( Or.inr ( Or.inr ( Or.inr ( Or.inr ( 
         Or.inr (Or.inr ( Or.inr ( Or.inr ( Or.inr ( Or.inr ( Or.inr ( Or.inr ( Or.inr ( Or.inr ( Or.inr ( Or.inr ( 
-        Or.inr (Or.inr ( Or.inr ( Or.inr ( True.intro )))))))))))))))))))))))))))
+        Or.inr (Or.inr ( Or.inr ( Or.inr (Or.inl True.intro ))))))))))))))))))))))))))))
   · cases hh
 
 theorem blindRowPairClause : ∀ i j,
@@ -467,9 +467,11 @@ theorem blindRowPairClause : ∀ i j,
   exact ⟨fun hi _ => (hne6 i h hi).elim, fun hi _ => (hne6 i h hi).elim⟩
 
 theorem blindDs_rows : rowsOfText (printDeclText blindDs) =
-    [3, 5, 7, 12, 15, 18, 19, 24, 25, 26, 27] := by
+    [3, 5, 7, 12, 15, 18, 19, 24, 25, 26, 27, 29] := by
   show (declLines (printDeclText blindDs)).filterMap (fun d => match d with
-    | .row i => some i | .constTime n => some (32 * n + 6) | _ => none) = _
+    | .row i => some i | .constTime n => some (32 * n + 6) | _ => none) ++ [29] ++
+    (if (declLines (printDeclText blindDs)).any (fun d => match d with
+      | .device .. => true | .outside .. => true | _ => false) then [30] else []) = _
   rw [declLines_printDeclText blindDs_printable]
   rfl
 

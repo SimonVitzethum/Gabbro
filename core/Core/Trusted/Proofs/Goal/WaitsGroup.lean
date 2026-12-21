@@ -48,14 +48,15 @@ theorem waitModel_witness_hw : ∃ h hw, ∀ p, p = waitTextA ∨ p = waitTextB 
     wall := fun tl => tl.foldl (fun acc p => acc + p.2) 0, storeBypass := false,
     bufferSampling := false, specBarrier := true, specFollowsCode := true, cpuFaults := false,
     faults := false, crashes := false, dmaCoherent := true, iommuFlushOnRevoke := true,
-    persistAtomic8 := true, blindHost := false, specWindow := 0 } with hhdef
+    persistAtomic8 := true, blindHost := false, specWindow := 0, stableHw := true } with hhdef
   set hw : S.SHw := { S.shwZero with
     hash := h.hash, mac := h.mac, keyOf := h.keyOf,
     retAddr := fun i => i % 2 ^ 32, doit := true, fixedFreq := true, valPrefetch := false,
     specBarrier := true, specFollowsCode := true, sampling := false, bufLimit := some 0,
+    stableHw := true, monotonicClock := true, noPartialReset := true,
     pageBytes := 4096, confined := fun _ => false } with hwdef
   refine ⟨h, hw, fun p hp => ?_⟩
-  have htext : rowsOfText p = [] := by rcases hp with rfl | rfl <;> rfl
+  have htext : rowsOfText p = [29] := by rcases hp with rfl | rfl <;> rfl
   have hfault : (waitModel.decl p).faults = none := by rcases hp with rfl | rfl <;> rfl
   have hcode : (waitModel.code p).instr = fun _ => some (.take 0 0) := by
     rcases hp with rfl | rfl <;> rfl
@@ -75,9 +76,9 @@ theorem waitModel_witness_hw : ∃ h hw, ∀ p, p = waitTextA ∨ p = waitTextB 
     rintro ⟨pc, r, a, b, hpc⟩
     rw [hcode] at hpc
     cases hpc
-  have hrows : waitModel.rowsOf p = [] := by
+  have hrows : waitModel.rowsOf p = [29] := by
     simp only [CodeModel.rowsOf, htext]
-  have hrowsS : waitModel.rowsOfS p = [] := by
+  have hrowsS : waitModel.rowsOfS p = [29] := by
     simp only [CodeModel.rowsOfS, hrows]
   have hplat : h.PlatformOk := by
     refine ⟨⟨9, by decide, rfl⟩, fun _ _ _ => Nat.zero_lt_one, rfl, ?_⟩
@@ -100,10 +101,14 @@ theorem waitModel_witness_hw : ∃ h hw, ∀ p, p = waitTextA ∨ p = waitTextB 
     ⟨0, rfl⟩, ?_,
     rfl⟩⟩
   · rw [hrows] at hi
-    simp only [List.not_mem_nil] at hi
+    simp only [List.mem_cons, List.mem_singleton] at hi
+    subst hi
+    rfl
   · intro i hi
     rw [hrowsS] at hi
-    simp only [List.not_mem_nil] at hi
+    simp only [List.mem_cons, List.mem_singleton] at hi
+    subst hi
+    rfl
   · intro hc
     change (false = true) at hc
     cases hc
@@ -122,12 +127,16 @@ theorem waitModel_witness_hw : ∃ h hw, ∀ p, p = waitTextA ∨ p = waitTextB 
     have hj1 : 1 ≤ j := by omega
     rw [hcodeN j hj1] at hj
     cases hj
-  · obtain ⟨i, hi, -⟩ := hcon
+  · obtain ⟨i, hi, hm⟩ := hcon
     rw [hrowsS] at hi
-    simp only [List.not_mem_nil] at hi
-  · obtain ⟨i, hi, -⟩ := hcon
+    simp only [List.mem_cons, List.mem_singleton] at hi
+    subst hi
+    cases hm
+  · obtain ⟨i, hi, hm⟩ := hcon
     rw [hrowsS] at hi
-    simp only [List.not_mem_nil] at hi
+    simp only [List.mem_cons, List.mem_singleton] at hi
+    subst hi
+    cases hm
   · intro c
     constructor
     · intro hc
@@ -136,7 +145,9 @@ theorem waitModel_witness_hw : ∃ h hw, ∀ p, p = waitTextA ∨ p = waitTextB 
     · intro hc
       obtain ⟨i, hi, hm, -⟩ := hc
       rw [hrowsS] at hi
-      simp only [List.not_mem_nil] at hi
+      simp only [List.mem_cons, List.mem_singleton] at hi
+      subst hi
+      cases hm
 
 /-- The wire out of program `0` resp. `1` on the one link of the waiting group. -/
 theorem waitsGroup_out : ∀ k (x : Wire), x ∈ Wiring.out [⟨0, 1, 0, 0, 0, 0, 0, 0⟩] k →
