@@ -98,7 +98,7 @@ theorem xBudget_wf : xBudget.WellFormed := ofList_wellFormed _ _ xBudget_noSw
 
 /-- The budget run is temporally safe. -/
 theorem xBudget_temporal : Temporal xBudget := by
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ⟨?_, ?_⟩⟩
   · intro i ev c h hi hu
     have hc := xBudget_cases i _ hi
     rcases hc with ⟨rfl, rfl⟩
@@ -132,6 +132,9 @@ theorem xBudget_temporal : Temporal xBudget := by
     obtain ⟨rfl, heq⟩ := xBudget_cases i _ hi
     cases heq
   · intro i h e v hi
+    obtain ⟨rfl, heq⟩ := xBudget_cases i _ hi
+    cases heq
+  · intro i h e v w hi _
     obtain ⟨rfl, heq⟩ := xBudget_cases i _ hi
     cases heq
 

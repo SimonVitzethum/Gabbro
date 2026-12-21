@@ -49,13 +49,6 @@ theorem raceFree_drain2_refutable :
       x.event j = some (.access h e a d) → e.loc = l → e'.ctx ≠ e.ctx →
       newestDevWriteAt x.event l w i h' e' → Hb x i j ∨ Hb x j i := by
   refine ⟨dmaRaceEx, fun h => ?_⟩
-  have hlatest : ∀ w' h'' e'', 1 < w' → w' < 2 → dmaRaceEx.event w' = some (.devWrite h'' e'') →
-      e''.kind.writes = true → e''.loc ≠ 0 := by
-    intro w' h'' e'' hw1 hw2 hev' _
-    rcases dmaRaceEx_cases hev' with ⟨rfl, -⟩ | ⟨rfl, -⟩ | ⟨rfl, -⟩
-    · exact absurd hw1 (by omega)
-    · exact absurd hw1 (by omega)
-    · cases hev'
   have hnodrain : ∀ k, 1 < k → k < 2 → dmaRaceEx.event k ≠ some (.drainDev 0) := by
     intro k hk1 hk2 hkEv
     exact absurd hk2 (by omega)
@@ -65,12 +58,9 @@ theorem raceFree_drain2_refutable :
   have hnoreset : ∀ k, 1 < k → k < 2 → ∀ d, dmaRaceEx.event k ≠ some (.resetDev d) := by
     intro k hk1 hk2 d hkEv
     exact absurd hk2 (by omega)
-  have hnodrainTo : ∀ k, 1 < k → k < 2 → ∀ h' e' v, dmaRaceEx.event k ≠ some (.drainDevTo h' e' v) ∨
-      e'.loc ≠ 0 := by
-    intro k hk1 hk2 h' e' v'
-    exact absurd hk2 (by omega)
   have h2 := h 2 0 0 1 ⟨1, 0, true⟩ _ ⟨0, 0, true⟩ _ none 0 rfl rfl rfl Nat.one_ne_zero
-    ⟨rfl, rfl, rfl, by omega, hlatest, hnodrain, hnocrash, hnoreset, hnodrainTo⟩
+    ⟨rfl, rfl, rfl, by omega, fun w' h' e' hw1 hw2 _ _ => absurd hw2 (by omega), hnodrain, hnocrash,
+      hnoreset, fun k hk1 hk2 h' e' v => absurd hk2 (by omega)⟩
   rcases h2 with h2 | h2
   · obtain ⟨h1, -⟩ := dmaRaceEx_hb h2
     cases h1

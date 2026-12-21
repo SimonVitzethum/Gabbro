@@ -77,7 +77,7 @@ theorem xAF_spatial : Spatial xAF := by
 /-- Temporality of the allocation-failure run: the failed allocation uses no handle, ends no cell and
     creates none. -/
 theorem xAF_temporal : Temporal xAF := by
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ⟨?_, ?_⟩⟩
   · intro i ev c h hev huses
     rcases xAF_cases i ev hev with ⟨_, rfl⟩
     cases huses
@@ -97,6 +97,8 @@ theorem xAF_temporal : Temporal xAF := by
   · intro i l hi
     rcases xAF_cases _ _ hi with ⟨_, heq⟩; cases heq
   · intro i h e v hi
+    rcases xAF_cases _ _ hi with ⟨_, heq⟩; cases heq
+  · intro i h e v w hi _
     rcases xAF_cases _ _ hi with ⟨_, heq⟩; cases heq
 
 /-- Disjointness of the allocation-failure run: it creates no cell. -/
@@ -346,7 +348,7 @@ theorem consistent_single_dev (e0 : Ev)
       · intro i h e hi
         exact (hcontra hi (by simp only [List.mem_cons, List.not_mem_nil, or_false]; repeat (first | exact Or.inl rfl | apply Or.inr | exact rfl))).elim
     · simp only [List.all_cons, List.all_nil, hct, Bool.not_false, Bool.and_true]
-  · refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  · refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ⟨?_, ?_⟩⟩
     · intro i ev c h hi hu
       obtain ⟨_, rfl⟩ := hmem i ev hi
       exact (huses c h hu).elim
@@ -367,6 +369,8 @@ theorem consistent_single_dev (e0 : Ev)
     · intro i l hi
       exact (hcontra hi (by simp only [List.mem_cons, List.not_mem_nil, or_false]; repeat (first | exact Or.inl rfl | apply Or.inr | exact rfl))).elim
     · intro i h e v hi
+      exact (hcontra hi (by simp only [List.mem_cons, List.not_mem_nil, or_false]; repeat (first | exact Or.inl rfl | apply Or.inr | exact rfl))).elim
+    · intro i h e v w hi _
       exact (hcontra hi (by simp only [List.mem_cons, List.not_mem_nil, or_false]; repeat (first | exact Or.inl rfl | apply Or.inr | exact rfl))).elim
   · refine ⟨?_, ?_⟩
     · intro a b s g o l k p hCr
