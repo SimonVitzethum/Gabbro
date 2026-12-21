@@ -158,7 +158,7 @@ theorem created_preempt {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Ru
         ((crash_reading (dR := dR) (dom := dom)).mp hk))))))))
     · intro hk
       exact hnone k h1 h2 (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl
-        ((crashWarm_reading (dR := dR) (dom := dom)).mp hk))))))))
+        ((crashWarm_reading (dR := dR) (dom := dom)).mp hk)))))))))
   rcases hgive with ⟨size, o, lb, kd, p, du, ly, shp, hge, _⟩ |
     ⟨size, o, lb, kd, p, du, ly, shp, content, hge, _⟩ | ⟨d, a, shp2, hge⟩ | ⟨d, shp2, hge⟩ |
     ⟨h0, _, hge, hb0, hg0, _⟩ | ⟨c3, hs3, _shp, hge, _, hm3⟩
