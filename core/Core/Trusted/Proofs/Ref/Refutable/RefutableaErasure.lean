@@ -29,7 +29,8 @@ theorem Erasure_free_refutable :
       cells := fun l => if l = 7 then some secretCell else none,
       written := [(0, 7)] }
   let cap : Cap := { loc := 7, gen := 0, write := true }
-  refine ⟨init, [.free 0 cap 0 0], 0, cap, 0, 0, [], [.free 0 cap 0 0], rfl, allSteps_done _, ?_⟩
+  refine ⟨init, [.free 0 cap 0 0], 0, cap, 0, 0, [], [], rfl, fun k _ hk => by
+    simp only [List.getElem?_nil] at hk, ?_⟩
   apply notAllSteps_of_notAt
   intro h
   simp only [erasureAt, CellErased] at h
