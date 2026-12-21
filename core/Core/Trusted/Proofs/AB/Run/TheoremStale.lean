@@ -215,8 +215,20 @@ theorem confined_transport {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run :
               by_contra hne
               rw [hgenU] at he
               rw [← hgenNow] at he2
-              exact reading_freshGen (State.empty dom dR) run dom hres a a2 _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
-                (fun h : a = a2 => hne h.symm) he he2
+              have hev : (readX dom dR run).event a =
+                    some (.alloc c'' hnd.loc cellU.size hnd.gen cellU.owner cellU.label
+                      (toCellKind cellU.kind cellU.exec) cellU.purpose du cellU.layout shp) ∨
+                  ∃ content, (readX dom dR run).event a =
+                    some (.allocFresh c'' hnd.loc cellU.size hnd.gen cellU.owner cellU.label
+                      (toCellKind cellU.kind cellU.exec) cellU.purpose du cellU.layout shp content) := he
+              have hev2 : (readX dom dR run).event a2 =
+                    some (.alloc c2 hnd.loc cellNow.size hnd.gen cellNow.owner cellNow.label
+                      (toCellKind cellNow.kind cellNow.exec) cellNow.purpose du2 cellNow.layout shp3) ∨
+                  ∃ content, (readX dom dR run).event a2 =
+                    some (.allocFresh c2 hnd.loc cellNow.size hnd.gen cellNow.owner cellNow.label
+                      (toCellKind cellNow.kind cellNow.exec) cellNow.purpose du2 cellNow.layout shp3 content) := he2
+              exact reading_freshGen (dR := dR) (State.empty dom dR) run dom hres a a2 _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+                (fun h : a = a2 => hne h.symm) hev hev2
             subst haa
             have hly : cellU.layout = cellNow.layout := by
               rcases he with he | ⟨cv, he⟩ <;> rcases he2 with he2 | ⟨cv2, he2⟩
@@ -358,8 +370,20 @@ theorem confined_transport {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run :
             by_contra hne
             rw [hgenU] at he
             rw [← hgenNow] at he2
-            exact reading_freshGen (State.empty dom dR) run dom hres a a2 _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
-              (fun h : a = a2 => hne h.symm) he he2
+            have hev : (readX dom dR run).event a =
+                  some (.alloc c'' hnd.loc cellU.size hnd.gen cellU.owner cellU.label
+                    (toCellKind cellU.kind cellU.exec) cellU.purpose du cellU.layout shp) ∨
+                ∃ content, (readX dom dR run).event a =
+                  some (.allocFresh c'' hnd.loc cellU.size hnd.gen cellU.owner cellU.label
+                    (toCellKind cellU.kind cellU.exec) cellU.purpose du cellU.layout shp content) := he
+            have hev2 : (readX dom dR run).event a2 =
+                  some (.alloc c2 hnd.loc cellNow.size hnd.gen cellNow.owner cellNow.label
+                    (toCellKind cellNow.kind cellNow.exec) cellNow.purpose du2 cellNow.layout shp3) ∨
+                ∃ content, (readX dom dR run).event a2 =
+                  some (.allocFresh c2 hnd.loc cellNow.size hnd.gen cellNow.owner cellNow.label
+                    (toCellKind cellNow.kind cellNow.exec) cellNow.purpose du2 cellNow.layout shp3 content) := he2
+            exact reading_freshGen (dR := dR) (State.empty dom dR) run dom hres a a2 _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+              (fun h : a = a2 => hne h.symm) hev hev2
           subst haa
           have hly : cellU.layout = cellNow.layout := by
             rcases he with he | ⟨cv, he⟩ <;> rcases he2 with he2 | ⟨cv2, he2⟩
