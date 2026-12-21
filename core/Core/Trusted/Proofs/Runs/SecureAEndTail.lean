@@ -38,6 +38,9 @@ theorem final_step_recv {u v : CSys} {e : Option CEv} (hfin : CodeFinal declIso 
         rw [hpend] at hm
         cases hm
       · exact absurd ho.1 (by simp only [false_or, not_false_eq_true])
+      · exact ho.2.elim
+      · exact ho.elim
+      · exact ho.2.elim
   | spec _ hout hstart hend _ _ _ =>
       have hend' := hfin _ hstart hout
       rw [hend] at hend'
@@ -50,10 +53,12 @@ theorem final_step_recv {u v : CSys} {e : Option CEv} (hfin : CodeFinal declIso 
       have hend' := hfin _ hstart hout
       rw [hend] at hend'
       cases hend'
-  | undSet _ _ hout hstart hend _ _ _ =>
+  | undSet _ _ hout hstart hend _ _ =>
       have hend' := hfin _ hstart hout
       rw [hend] at hend'
       cases hend'
+  | undRegRead hno _ _ _ => simp only [hwEnd, hwIso, ↓reduceCtorEq] at hno
+  | physObsCF hno _ _ _ => simp only [hwEnd, hwIso, ↓reduceCtorEq] at hno
   | restore hno => simp only [hwEnd, hwIso, ↓reduceCtorEq] at hno
   | clockJump hlt =>
       rename_i c0 d0
