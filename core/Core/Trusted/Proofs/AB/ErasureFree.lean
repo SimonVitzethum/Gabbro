@@ -43,7 +43,7 @@ theorem endsLife_run {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
       simp only [readStep] at hs
       injection hs with _ hh _ _
       obtain ⟨cellf, hcf, _, hgf⟩ := hmsw.1.2
-      exact ⟨vf, hk, by rw [hget]; rfl, congrArg Handle.base hh, congrArg Handle.gen hh, her, cellf, hcf, hgf⟩
+      exact ⟨vf, hk, by rw [hget]; rfl, (congrArg Handle.base hh).symm, (congrArg Handle.gen hh).symm, her, cellf, hcf, hgf⟩
     | _ => simp only [readStep] at hs; cases hs
   · obtain ⟨hk, hs⟩ := reading_at (he : (readRun (State.empty dom dR) [] run)[k]? = _)
     have hget : run[k]? = some run[k] := List.getElem?_eq_getElem hk
@@ -57,7 +57,7 @@ theorem endsLife_run {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
       simp only [readStep] at hs
       injection hs with _ hh _
       obtain ⟨cellf, hcf, _, hgf⟩ := hmsw.2
-      exact ⟨vf, hk, by rw [hget]; rfl, congrArg Handle.base hh, congrArg Handle.gen hh, her, cellf, hcf, hgf⟩
+      exact ⟨vf, hk, by rw [hget]; rfl, (congrArg Handle.base hh).symm, (congrArg Handle.gen hh).symm, her, cellf, hcf, hgf⟩
     | _ => simp only [readStep] at hs; cases hs
   · obtain ⟨hk, hs⟩ := reading_at (he : (readRun (State.empty dom dR) [] run)[k]? = _)
     have hget : run[k]? = some run[k] := List.getElem?_eq_getElem hk
@@ -71,7 +71,7 @@ theorem endsLife_run {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
       simp only [readStep] at hs
       injection hs with _ hh _
       obtain ⟨cellf, hcf, _, hgf⟩ := hmsw.2
-      exact ⟨vf, hk, by rw [hget]; rfl, congrArg Handle.base hh, congrArg Handle.gen hh, her, cellf, hcf, hgf⟩
+      exact ⟨vf, hk, by rw [hget]; rfl, (congrArg Handle.base hh).symm, (congrArg Handle.gen hh).symm, her, cellf, hcf, hgf⟩
     | _ => simp only [readStep] at hs; cases hs
 
 /-- When the reading of a run of A ends a cell, every secret its cell's handle wrote before has been
@@ -109,8 +109,8 @@ theorem agree_erasure_labels_free {decl : Decl} {hw : Hw} {dom : Ctx → Domain}
     injection hs with hh heE _ _
     subst hh heE
     have hctxw : E.ctx = cw := hfw.1
-    have hvloc : v.loc = vf.loc := (congrArg Handle.base hbase).trans hloc.symm
-    have hvgen : v.gen = vf.gen := (congrArg Handle.gen hgen).trans hgen'.symm
+    have hvloc : v.loc = vf.loc := hbase.trans hloc.symm
+    have hvgen : v.gen = vf.gen := hgen.trans hgen'.symm
     -- a write of secret data is a step of the program, of a started context
     have hstw : ((State.empty dom dR).after (run.take w)).started cw = true := by
       rcases how with ⟨c0, hs0, _, _, hc, _⟩ | ho | ⟨hT, _⟩
@@ -302,8 +302,8 @@ theorem agree_erasure_cells_free {decl : Decl} {hw : Hw} {dom : Ctx → Domain} 
     injection hs with hh heE _ _
     subst hh heE
     have hctxw : E.ctx = cw := hfw.1
-    have hvloc : v.loc = vf.loc := (congrArg Handle.base hbase).trans hloc.symm
-    have hvgen : v.gen = vf.gen := (congrArg Handle.gen hgen).trans hgen'.symm
+    have hvloc : v.loc = vf.loc := hbase.trans hloc.symm
+    have hvgen : v.gen = vf.gen := hgen.trans hgen'.symm
     obtain ⟨⟨_, cu, hcu, _, hgu⟩, _, cellw, hcw, hlo, hhi, _⟩ := hmsw
     rw [hcu] at hcw
     cases hcw
