@@ -90,7 +90,7 @@ theorem refSatisfyingRunAll :
         injection hl with hp
         cases hp
         omega
-    · refine ⟨?_, ?_, dataCell, rfl, Nat.le_refl 1, Nat.lt_succ_self 1, ?_, rfl, ?_, ?_⟩
+    · refine ⟨?_, ?_, dataCell, rfl, Nat.le_refl 1, Nat.lt_succ_self 1, ?_, rfl, ?_, ?_, ?_⟩
       · refine ⟨?_, dataCell, rfl, rfl, rfl⟩
         · change cap ∈ [cap]
           exact List.mem_cons_self
@@ -101,6 +101,8 @@ theorem refSatisfyingRunAll :
       · intro hwrite
         rfl
       · exact Nat.le_refl 1
+      · intro vp ps sz hm
+        cases hm
     · exact True.intro
     · exact True.intro
     · exact True.intro
