@@ -476,8 +476,9 @@ pending writes forgotten) has no step yet; today every queued write is forgotten
   such a text): the goal requires every accepted text to select rows `7`,
   `18`, `19`, rows 24–27 and row 31 (always; see above), row 29 always (selected by `rowsOfText`
   itself), row 28 with a clock read, a `bounded` row `32m + 4` with a declared budget or hold
-  limit (without it the declared bound itself need not hold), row 30 with a declared device or outside party (also selected
-  by `rowsOfText` itself), row `3` without a fault envelope, row `17` with a declared random question or guessing
+  limit (without it the declared bound itself need not hold), row 30 with a declared device or
+  outside party (also selected by `rowsOfText` itself), row `3` without a fault envelope, row `17`
+  with a declared random question or guessing
   bound, rows `5`, `10`, `12`, `15` and `23` with a keyed operation or a key allocation, rows `5`, `12`
   and `15` with a secret (a label above zero anywhere: a declared question label, the clearance of an
   outside party whose provided memory carries that label, or the domain level of a declared device whose

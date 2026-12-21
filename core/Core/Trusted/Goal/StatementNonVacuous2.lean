@@ -98,8 +98,8 @@ def CodeModel.NonVacuousMid (M : CodeModel) : Prop :=
   -- atomic (`mca = false`) an execution in which the device writes `w1` then `w2` and the
   -- program reads `w2` before `w1` (outside writes present, so the first disjunct fails too)
   -- has no sequentially consistent A run with the same threads.
-  (∃ p h, ¬ M.accepts p ∧ WellFormedText p ∧ M.rowsHold p h ∧ Code.ScOnly (M.code p) ∧ Code.ClockFree (M.code p) ∧
-    h.mca = false ∧
+  (∃ p h, ¬ M.accepts p ∧ WellFormedText p ∧ M.rowsHold p h ∧ Code.ScOnly (M.code p) ∧
+    Code.ClockFree (M.code p) ∧ h.mca = false ∧
     ∃ x, M.execsB p h x ∧ ¬ x.NoOutsideWrites (M.decl p).outside ∧
       ∀ y, M.execsA p h y → ¬ SameThreadsComm x y) ∧
   (∃ p h, ¬ M.accepts p ∧ WellFormedText p ∧ M.rowsHold p h ∧ (M.decl p).deterministic = true ∧ h.cpuFaults = false ∧
