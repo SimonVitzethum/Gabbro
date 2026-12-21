@@ -203,13 +203,13 @@ theorem twoEvent_pre {e0 e1 : Ev}
           have ha' := h1.mp ha
           rcases ha'.2 with hinc' | hinput'
           · have ha0 := ((hinc c n a).mp hinc').2.2
-            simp only [List.mem_cons, List.mem_singleton]
+            simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false]
             exact ha0
           · have ha0 : a = 0 := (hinput a).mp hinput'
-            simp only [List.mem_cons]
+            simp only [List.mem_cons, List.not_mem_nil, or_false]
             exact Or.inl ha0
         · intro ha
-          simp only [List.mem_cons, List.mem_singleton] at ha
+          simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at ha
           apply h1.mpr
           rcases ha with rfl | rfl
           · exact ⟨(hcand c n 0).mpr ⟨hc.1, hc.2, Or.inl rfl⟩,
@@ -340,10 +340,10 @@ theorem determinismWitness_erfuellbar : ∃ (x y : Execution) (θ : Nat → Nat)
       · intro c vs vs' hv1 hv2
         rw [hviewX c n vs hv1, hviewX c n vs' hv2]
         by_cases hc : c = 0 ∧ n = 0
-        · rw [if_pos hc, if_pos hc]
+        · rw [if_pos hc]
           exact Or.inl ⟨[], by simp only [List.map_cons, List.map_nil, Option.map_some,
             Option.map_none, detAllocA_renamed_id, List.append_nil]⟩
-        · rw [if_neg hc, if_neg hc]
+        · rw [if_neg hc]
           exact Or.inl ⟨[], List.append_nil _⟩
       · intro c es es' hc1 hc2
         refine ⟨?_, fun hcomp => absurd hcomp hnotcompX⟩
@@ -403,10 +403,10 @@ theorem determinismWitness_erfuellbar : ∃ (x y : Execution) (θ : Nat → Nat)
       · intro c vs vs' hv1 hv2
         rw [hviewY c n vs hv1, hviewY c n vs' hv2]
         by_cases hc : c = 0 ∧ n = 0
-        · rw [if_pos hc, if_pos hc]
+        · rw [if_pos hc]
           exact Or.inl ⟨[], by simp only [List.map_cons, List.map_nil, Option.map_some,
             Option.map_none, detAllocB_renamed_id, List.append_nil]⟩
-        · rw [if_neg hc, if_neg hc]
+        · rw [if_neg hc]
           exact Or.inl ⟨[], List.append_nil _⟩
       · intro c es es' hc1 hc2
         refine ⟨?_, fun hcomp => absurd hcomp hnotcompY⟩
@@ -427,8 +427,8 @@ theorem determinismWitness_erfuellbar : ∃ (x y : Execution) (θ : Nat → Nat)
   intro i
   by_cases hi : i < 2
   · interval_cases i
-    · rw [hevY0, hevX0, detAllocA_renamed]
-    · rw [hevY1, hevX1, detSend_renamed]
-  · rw [henvY i (by omega), henvX i (by omega)]
+    · simp only [hevY0, hevX0, Option.map_some, detAllocA_renamed]
+    · simp only [hevY1, hevX1, Option.map_some, detSend_renamed]
+  · simp only [henvY i (by omega), henvX i (by omega), Option.map_none]
 
 end Gabbro.Core.Goal
