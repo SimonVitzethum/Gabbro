@@ -31,7 +31,7 @@ theorem final_step_recv {u v : CSys} {e : Option CEv} (hfin : CodeFinal declIso 
       · intro c' hstart' hout'
         exact hfin c' hstart' hout'
       · exact hpend
-      · simp only [hwEnd, hwIso, aHw, hwZero, ↓reduceCtorEq, false_and, false_or] at ho
+      · simp_all only [hwEnd, hwIso, aHw, hwZero, ↓reduceCtorEq, false_and, false_or]
       · cases ho
   | spec _ hout hstart hend _ _ _ =>
       have hend' := hfin _ hstart hout
@@ -39,7 +39,10 @@ theorem final_step_recv {u v : CSys} {e : Option CEv} (hfin : CodeFinal declIso 
       cases hend'
   | noise hfin' =>
       simp only [hwEnd, hwIso, aHw, hwZero, ↓reduceCtorEq, false_and, false_or] at hfin'
-      rcases hfin' with h | ⟨d, -, hd⟩ | h <;> cases hd
+      rcases hfin' with h | ⟨d, -, hd⟩ | h
+      · cases h
+      · cases hd
+      · cases h
   | glitch _ _ hout hstart hend =>
       have hend' := hfin _ hstart hout
       rw [hend] at hend'
@@ -54,7 +57,7 @@ theorem final_step_recv {u v : CSys} {e : Option CEv} (hfin : CodeFinal declIso 
       exact absurd hlt (by
         show ¬ ((List.map Prod.snd (u.wallTimeline ++ [(c0, d0)])).sum <
           (List.map Prod.snd u.wallTimeline).sum + d0)
-        simp only [List.map_append, List.sum_append]; omega)
+        simp only [List.map_append, List.sum_append, List.map_cons, List.map_nil, List.sum_cons, List.sum_nil]; omega)
 
 /-- No context can act in a final state. -/
 theorem final_notEnabled {u : CSys} (hfin : CodeFinal declIso u) (c : Ctx) :
