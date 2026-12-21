@@ -218,7 +218,7 @@ theorem executionOf_erfuellbar :
     cases h
   have hsw : ∀ i j, Sw (Execution.ofList [] (fun _ => 0)) i j → i < j := by
     intro i j h
-    rcases h with h | h | h | h | h | h | h | h | h | h
+    rcases h with h | h | h | h | h | h | h | h | h | h | h
     · obtain ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, _, _, hij⟩ := h
       exact hij
     · exact h.1
@@ -237,6 +237,8 @@ theorem executionOf_erfuellbar :
       exact (enone i _ hi).elim
     · obtain ⟨_, _, _, hnw, _⟩ := h
       exact hnw.2.2.2.1
+    · obtain ⟨_, _, _, _, _, hpdr⟩ := h
+      exact hpdr.2.2.2.1
   have hwf : (Execution.ofList [] (fun _ => 0)).WellFormed :=
     ofList_wf [] (fun _ => 0) hsw
   have hrun : Runtime (Execution.ofList [] (fun _ => 0)) := by
