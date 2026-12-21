@@ -69,13 +69,15 @@ theorem readX_executionOf {code : Code} {decl : Decl} {hw : Hw} {dom : Ctx → D
     have hpc : p.2.ctx = c := by
       rcases mine_iff.mp hpm with h | h
       · exact h.1
-      · exact absurd h hpnc
+      · rcases h with h | h
+        · exact (hpnc.1 h).elim
+        · exact (hpnc.2 h).elim
     obtain ⟨hpl, hep⟩ := reading_at hpe
     have hctx : (emitted CEv.emit es)[p.1].ctx = c := by rw [reading_step_ctx hR hpl hep]; exact hpc
     have hnc : (emitted CEv.emit es)[p.1] ≠ .crash := by
       intro hcr
       rw [hcr] at hep
-      exact hpnc hep
+      exact hpnc.1 (Option.some.inj hep).symm
     have ho := origin_ctx (allSteps_at horig hpl) hnc (fun h => hc0 (by rw [← hctx]; exact h))
     rw [hctx, hc] at ho
     have hstarted : ((State.empty dom dR).after ((emitted CEv.emit es).take p.1)).started c = true := by
@@ -87,19 +89,26 @@ theorem readX_executionOf {code : Code} {decl : Decl} {hw : Hw} {dom : Ctx → D
     have hof : p.2.ofHw = false := by
       rcases mine_iff.mp hpm with ⟨_, hof⟩ | hcr
       · exact hof
-      · exact (hpnc hcr).elim
+      · rcases hcr with hcr | hcr
+        · exact (hpnc.1 hcr).elim
+        · exact (hpnc.2 hcr).elim
     refine ⟨k, c0, d, hek, Hb.sw (Or.inr (Or.inr (Or.inl ⟨c0, c, d, p.2, hkp, hek, hpe, hpc, hof⟩))), ?_⟩
     rintro ⟨m, hm, h1, h2⟩
     have hkm := hR.hb _ _ h1
     have hmp := hR.hb _ _ h2
     have hml : m < (emitted CEv.emit es).length := by omega
-    obtain ⟨_, hme⟩ := reading_at hm
-    exact (hnk m hkm hmp).1 (by rw [List.getElem?_eq_getElem hml, readStep_crash_inv hme.symm])
+    rcases hm with hm | hm
+    · obtain ⟨_, hme⟩ := reading_at hm
+      exact (hnk m hkm hmp).1 (by rw [List.getElem?_eq_getElem hml, readStep_crash_inv hme.symm])
+    · obtain ⟨_, hme⟩ := reading_at hm
+      exact (hnk m hkm hmp).2 (by rw [List.getElem?_eq_getElem hml, readStep_crashWarm_inv hme.symm])
   · intro hc p hp
     obtain ⟨_, hpe, hpm⟩ := (mem_evsFrom hdom _ 0 rfl p).mp hp
     rcases mine_iff.mp hpm with hpc | hpcr
     rotate_left
-    · exact Or.inr (Or.inr (Or.inr (Or.inl hpcr)))
+    · rcases hpcr with hpcr | hpcr
+      · exact Or.inr (Or.inr (Or.inr (Or.inl hpcr)))
+      · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl hpcr))))
     obtain ⟨hpl, hep⟩ := reading_at hpe
     have hctx : (emitted CEv.emit es)[p.1].ctx = c := by rw [reading_step_ctx hR hpl hep]; exact hpc.1
     have ho := allSteps_at horig hpl
@@ -216,6 +225,7 @@ theorem readX_executionOf {code : Code} {decl : Decl} {hw : Hw} {dom : Ctx → D
               rw [hgenU]
               exact he
             · refine Or.inr ⟨cv, ?_⟩
+              show (readRun (State.empty dom dR) [] (emitted CEv.emit es))[a]? =
                 some (.allocFresh c' cap.loc cellU.size cap.gen cellU.owner cellU.label
                   (toCellKind cellU.kind cellU.exec) cellU.purpose du cellU.layout shp cv)
           · obtain ⟨r, _, c', via', cellU, hrlt, hrevstep, hloc', hgen', hcellU, hgenU, hszU, hfree⟩ :=
