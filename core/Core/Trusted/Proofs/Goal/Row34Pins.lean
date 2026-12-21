@@ -376,8 +376,14 @@ theorem row4Pin_erfuellbar : ∃ (M : CodeModel) (p : String),
       rename_i htail
       cases htail
   · intro m hm
+    have hmod : (32 * m + 4) % 32 = 4 := by
+      have e : 32 * m + 4 = 4 + m * 32 := by
+        rw [Nat.add_comm (32 * m) 4, Nat.mul_comm 32 m]
+      rw [e, Nat.add_mul_mod_self_left]
+      exact Nat.mod_eq_of_lt (by decide)
     rw [hrows] at hm
     simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hm
-    rcases hm with hm | hm | hm | hm | hm | hm | hm | hm | hm | hm | hm | hm | hm <;> omega
+    rcases hm with hm | hm | hm | hm | hm | hm | hm | hm | hm | hm | hm | hm | hm <;>
+      rw [hm] at hmod <;> exact absurd hmod (by decide)
 
 end Gabbro.Core.Goal
