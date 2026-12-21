@@ -133,7 +133,7 @@ theorem hb_lt_readX {dom : Ctx → Domain} {run : Run} {a b : Nat} (h : Hb (read
       exact hlt
   | trans _ _ h1 h2 => omega
 
-"/-- A crash lies between two events of the reading exactly when a crash step of A lies between them. -/
+/-- A crash lies between two events of the reading exactly when a crash step of A lies between them. -/
 theorem crashBetween_readX {dom : Ctx → Domain} {run : Run} {k j : Nat}
     (hk : k < run.length) (hj : j < run.length) :
     (readX dom dR run).CrashBetween k j ↔ ∃ m, k < m ∧ m < j ∧
@@ -179,7 +179,7 @@ theorem askCount_succ_eq {x : Execution} {j : Nat}
         simp only [hek, decide_eq_false h1, decide_eq_false h2]
     | _ => rfl
 
-"/-- The receipt count at `j + 1` is the count at `j` plus the contribution of event `j`, when
+/-- The receipt count at `j + 1` is the count at `j` plus the contribution of event `j`, when
     crash-betweenness is the same at `j` and at `j + 1`. -/
 theorem recvCount_succ_eq {x : Execution} {j : Nat}
     (hCB : ∀ k, x.CrashBetween k (j + 1) ↔ x.CrashBetween k j) (c q : Nat) :
@@ -225,7 +225,7 @@ theorem askCount_succ_of_crash {x : Execution} {j : Nat}
       | ask c' q' => simp only [hek, decide_eq_true hCBk, Bool.not_true, Bool.and_false,
           reduceCtorEq] at htrue
       | _ => simp only [hek, reduceCtorEq] at htrue
-"/-- With a crash at `j`, every earlier receipt has a crash between it and `j + 1`: the count is zero. -/
+/-- With a crash at `j`, every earlier receipt has a crash between it and `j + 1`: the count is zero. -/
 theorem recvCount_succ_of_crash {x : Execution} {j : Nat}
     (hj : x.event j = some .crash ∨ x.event j = some .crashWarm)
     (hCB : ∀ k, k < j → x.CrashBetween k (j + 1)) (c q : Nat) :
@@ -245,7 +245,7 @@ theorem recvCount_succ_of_crash {x : Execution} {j : Nat}
       | recv c' m => simp only [hek, decide_eq_true hCBk, Bool.not_true, Bool.and_false,
           reduceCtorEq] at htrue
       | _ => simp only [hek, reduceCtorEq] at htrue
-"/-- A step that is not an ask reads as no ask event. -/
+/-- A step that is not an ask reads as no ask event. -/
 theorem readStep_ne_ask {s : State} {evs : List Ev} {st : Step}
     (hst : ∀ c' q', st ≠ .ask c' q') : ∀ c' q', readStep s evs st ≠ .ask c' q' := by
   intro c' q' heq
@@ -260,7 +260,7 @@ theorem readStep_ne_recv {s : State} {evs : List Ev} {st : Step}
   | _ =>
     simp only [readStep] at heq
     cases heq
-"/-- The ask count does not change over a step that is not an ask, when no crash enters
+/-- The ask count does not change over a step that is not an ask, when no crash enters
 between the endpoints. -/
 theorem askCount_step_other {dom : Ctx → Domain} {run : Run} {j c q : Nat} {s : State} {evs : List Ev}
     {r : Step}
