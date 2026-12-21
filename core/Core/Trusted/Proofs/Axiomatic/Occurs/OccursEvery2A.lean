@@ -192,12 +192,9 @@ theorem xDrainBoth_consistent : Consistent xDrainBoth (some 0) (fun _ => none) (
         · cases heq
           refine ⟨?_, ?_, ?_⟩
           · exact ⟨0, 1, 0, 0, .data, 0, Or.inl ⟨0, 0, _, _, rfl⟩, Hb.po xDrainBoth_po01,
-              noCrashBetween_ofList rfl,
-              fun f hf => (xDrainBoth_noEndsLoses.1 f 0 0 hf).elim⟩
-          · rintro ⟨f, -, hf⟩
-            exact (xDrainBoth_noEndsLoses.1 f 0 0 hf).elim
-          · rintro ⟨k, -, -, hk, -⟩
-            exact xDrainBoth_noEndsLoses.2 _ _ _ hk
+              noCrashBetween_ofList rfl, fun f hf => (xDrainBoth_noEndsLoses.1 f 0 0 hf).elim⟩
+          · rintro ⟨f, -, hf⟩; exact (xDrainBoth_noEndsLoses.1 f 0 0 hf).elim
+          · rintro ⟨k, -, -, hk, -⟩; exact xDrainBoth_noEndsLoses.2 _ _ _ hk
         · cases heq
         · cases heq
           refine ⟨?_, ?_, ?_⟩
@@ -205,10 +202,8 @@ theorem xDrainBoth_consistent : Consistent xDrainBoth (some 0) (fun _ => none) (
               Hb.po (ofList_po_mk _ _ _ _ _ _ (by omega) rfl rfl rfl rfl rfl),
               noCrashBetween_ofList rfl,
               fun f hf => (xDrainBoth_noEndsLoses.1 f 0 0 hf).elim⟩
-          · rintro ⟨f, -, hf⟩
-            exact (xDrainBoth_noEndsLoses.1 f 0 0 hf).elim
-          · rintro ⟨k, -, -, hk, -⟩
-            exact xDrainBoth_noEndsLoses.2 _ _ _ hk
+          · rintro ⟨f, -, hf⟩; exact (xDrainBoth_noEndsLoses.1 f 0 0 hf).elim
+          · rintro ⟨k, -, -, hk, -⟩; exact xDrainBoth_noEndsLoses.2 _ _ _ hk
         · cases heq
     · intro i l hi
       rcases xDrainBoth_cases i _ hi with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩
@@ -246,8 +241,7 @@ theorem xDrainBoth_consistent : Consistent xDrainBoth (some 0) (fun _ => none) (
       · cases heq
       · cases heq
       · cases heq
-        refine ⟨1, rfl, rfl, rfl, by omega, ?_⟩
-        intro k hk1 hk2
+        refine ⟨1, rfl, rfl, rfl, by omega, ?_⟩; intro k hk1 hk2
         exact (by omega : False).elim
       · cases heq
       · cases heq
@@ -256,18 +250,14 @@ theorem xDrainBoth_consistent : Consistent xDrainBoth (some 0) (fun _ => none) (
       · cases heq
       · cases heq
       · cases heq
-        obtain ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩ :=
-          xDrainBoth_cases w _ hpend.1
+        obtain ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩ := xDrainBoth_cases w _ hpend.1
         · cases heq
         · cases heq
           refine ⟨?_, ?_, ?_⟩
           · exact ⟨0, 1, 0, 0, .data, 0, Or.inl ⟨0, 0, _, _, rfl⟩, Hb.po xDrainBoth_po01,
-              noCrashBetween_ofList rfl,
-              fun f hf => (xDrainBoth_noEndsLoses.1 f 0 0 hf).elim⟩
-          · rintro ⟨f, -, hf⟩
-            exact (xDrainBoth_noEndsLoses.1 f 0 0 hf).elim
-          · rintro ⟨k, -, -, hk, -⟩
-            exact xDrainBoth_noEndsLoses.2 _ _ _ hk
+              noCrashBetween_ofList rfl, fun f hf => (xDrainBoth_noEndsLoses.1 f 0 0 hf).elim⟩
+          · rintro ⟨f, -, hf⟩; exact (xDrainBoth_noEndsLoses.1 f 0 0 hf).elim
+          · rintro ⟨k, -, -, hk, -⟩; exact xDrainBoth_noEndsLoses.2 _ _ _ hk
         · cases heq
         · exact absurd hpend.2.2.2.1 (by omega)
         · cases heq

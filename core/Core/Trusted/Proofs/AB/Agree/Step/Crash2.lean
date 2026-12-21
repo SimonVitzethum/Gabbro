@@ -4,6 +4,7 @@ public import Core.Trusted.Proofs.AB.Agree.Erasure
 public import Core.Trusted.Proofs.AB.Run.Read.BypassRead
 public import Core.Trusted.Proofs.AB.Agree.Crash
 public import Core.Trusted.Proofs.AB.Agree.Step.Crash2Base
+public import Core.Trusted.Proofs.AB.Agree.Step.StepHbBFind
 
 @[expose] public section
 

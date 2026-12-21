@@ -1,6 +1,6 @@
 module
 
-public import Core.Trusted.Proofs.AB.Inv.QueueOf
+public import Core.Trusted.Proofs.AB.Inv.Queue.QueueOf
 
 /-
   The segment of the first queued write at a word in a reading: its device write is the last

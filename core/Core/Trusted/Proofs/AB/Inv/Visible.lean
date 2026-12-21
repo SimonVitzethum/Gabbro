@@ -1,7 +1,7 @@
 module
 
 public import Core.Trusted.Proofs.AB.Inv.Snoc
-public import Core.Trusted.Proofs.AB.Inv.QueueOf
+public import Core.Trusted.Proofs.AB.Inv.Queue.QueueOf
 public import Core.Trusted.Reading
 
 /-

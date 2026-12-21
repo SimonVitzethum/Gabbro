@@ -410,7 +410,6 @@ def shwZero : SHw where
   confined := fun _ => false
   pageBytes := 4096
   splitDetect := false
-
 /-- The contract of the operating system for system calls: for call `n` with arguments `args`, the host
     history so far and the memory as the thread reads it, the results it
     may return, the stores it may make into the thread's memory, whether the call starts a thread (at the instruction
