@@ -294,8 +294,8 @@ noncomputable def Execution.domainAtDet (x : Execution) (c : Ctx) (i : Nat) : Na
     | some (_, d) => d
     | none => x.domain0 c
 /-- The index fold behind `domainAtIdx`: from the starting pair, the events below `n` in index order —
-    a switch of `c` sets its current domain, a spawn of `c` sets both, a crash restores the starting
-    domain — exactly A's `dom`/`startDom` evolution read off the event list. -/
+    a switch of `c` sets its current domain, a spawn of `c` sets both, a crash or warm restart restores
+    the starting domain — exactly A's `dom`/`startDom` evolution read off the event list. -/
 def Execution.domIdxFrom (x : Execution) (c : Ctx) (start : Nat) : Nat → Nat × Nat
   | 0 => (start, start)
   | n + 1 =>
@@ -304,12 +304,13 @@ def Execution.domIdxFrom (x : Execution) (c : Ctx) (start : Nat) : Nat → Nat �
         if c' == c then (d, (x.domIdxFrom c start n).2) else x.domIdxFrom c start n
     | some (.spawn _ c' d) => if c' == c then (d, d) else x.domIdxFrom c start n
     | some .crash => ((x.domIdxFrom c start n).2, (x.domIdxFrom c start n).2)
+    | some .crashWarm => ((x.domIdxFrom c start n).2, (x.domIdxFrom c start n).2)
     | _ => x.domIdxFrom c start n
 /-- The current domain of context `c` just before event `i`, by index: the domain its last switch
-    before `i` named (a crash restoring the starting domain, a spawn naming a new one), else its
-    starting domain. Index order, as A's `dom` at that point — the domain a grant to `c` at `i` is
-    judged by, though `i` is another context's event (where `DomainAt`/`domainAtDet`, which read
-    program order into `i`, do not apply). -/
+    before `i` named (a crash or warm restart restoring the starting domain, a spawn naming a new
+    one), else its starting domain. Index order, as A's `dom` at that point — the domain a grant to `c`
+    at `i` is judged by, though `i` is another context's event (where `DomainAt`/`domainAtDet`, which
+    read program order into `i`, do not apply). -/
 def Execution.domainAtIdx (x : Execution) (c : Ctx) (i : Nat) : Nat :=
   (x.domIdxFrom c (x.domain0 c) i).1
 /-- The cell of the handle `h` covers the word `l`. -/
