@@ -66,11 +66,11 @@ theorem xDevW_noEndsLoses : (∀ f base gen, ¬ xDevW.Ends f base gen) ∧
   · intro f base gen hE
     simp only [Execution.Ends] at hE
     rcases hE with ⟨c, h, d, _, heq, _, _⟩ | ⟨c, h, _, heq, _, _⟩ | ⟨c, h, _, heq, _, _⟩ <;>
-      rcases xDevW_cases _ _ heq with ⟨rfl, heq2⟩ | ⟨rfl, heq2⟩ <;> exact absurd heq2 (by simp)
+      rcases xDevW_cases _ _ heq with ⟨rfl, heq2⟩ | ⟨rfl, heq2⟩ <;> simp only [reduceCtorEq] at heq2
   · intro c h l hL
     simp only [Execution.Loses] at hL
     rcases hL with ⟨d, a, _, heq⟩ | ⟨d, _, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, _, heq, -, -⟩ | ⟨_, heq⟩ | heq | heq | ⟨d, heq⟩ | ⟨_, _, _, heq⟩ | ⟨d, _, heq⟩ <;>
-      rcases xDevW_cases _ _ heq with ⟨rfl, heq2⟩ | ⟨rfl, heq2⟩ <;> exact absurd heq2 (by simp)
+      rcases xDevW_cases _ _ heq with ⟨rfl, heq2⟩ | ⟨rfl, heq2⟩ <;> simp only [reduceCtorEq] at heq2
 
 /-- The device-write run is consistent: the allocation gives the handle the device write uses, in
     its generation, inside its extent, at its layout slot, and nothing else happens. -/
@@ -493,7 +493,10 @@ theorem xFresh_temporal : Temporal xFresh := by
       rcases xFresh_cases _ _ heq with ⟨_, h2⟩ <;> cases h2
   · intro a b base size1 size2 gen o1 o2 l1 l2 k1 k2 p1 p2 hca hcb
     rcases hca with ⟨c, dur, _, _, heq⟩ | ⟨c, dur, _, _, _, heq⟩ <;>
-      rcases xFresh_cases _ _ heq with ⟨rfl, heq⟩ <;> cases heq <;> rfl
+      rcases hcb with ⟨c', dur', _, _, heq'⟩ | ⟨c', dur', _, _, _, heq'⟩ <;>
+      rcases xFresh_cases a _ heq with ⟨ha0, heq⟩ <;>
+      rcases xFresh_cases b _ heq' with ⟨hb0, heq'⟩ <;>
+      cases heq <;> cases heq' <;> exact ha0.trans hb0.symm
   · intro i l w hh ee hi _
     rcases xFresh_cases _ _ hi with ⟨rfl, heq⟩ <;> cases heq <;> omega
 
