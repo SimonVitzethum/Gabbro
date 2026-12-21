@@ -12,7 +12,7 @@ theorem osOk_genericOs : OsOk genericContract genericOs ∧ OsOk blindContract g
   have hpos : 0 < 2 ^ 64 := Nat.lt_of_lt_of_le (by decide) (Nat.le_self_pow (Nat.ne_of_gt (by decide : 64 > 0)) 2)
   have hg : OsOk genericContract genericOs := by
     refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_,
-      ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+      ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
     · intro hist n args view mapped
       by_cases h0 : n = 0
       · exact ⟨0, [], rfl, by rw [if_pos h0]; exact hpos⟩
@@ -62,7 +62,7 @@ theorem osOk_genericOs : OsOk genericContract genericOs ∧ OsOk blindContract g
                   · rw [if_pos he] at hcond; rw [hcond]; exact Nat.sub_lt hpos (by decide)
                   · rw [if_neg he] at hcond; rw [hcond]; exact Nat.sub_lt hpos (by decide)
               · rw [if_neg h0, if_neg h1, if_neg h2, if_neg h3, if_neg h5] at hcond; rw [hcond]; exact hpos
-    · intro hist n args view view' mapped r r' ps ps' hinput hanswer hr' _ hps'
+    · intro hist n args view view' mapped r r' ps ps' hinput hanswer _ hr' _ hps'
       have hn0 : n = 0 := by
         by_contra hn
         change (if n = 0 then some (args.getD 0 0) else none).isSome = true at hinput
@@ -261,12 +261,15 @@ theorem osOk_genericOs : OsOk genericContract genericOs ∧ OsOk blindContract g
       subst h1; subst h2
       rw [if_neg (Nat.ne_of_gt (by decide : (1 : Nat) > 0)), if_pos rfl,
         if_neg (fun hc => Bool.false_ne_true (hcov ▸ hc))] at hcond
-      exact ⟨hcond, hps⟩
+      exact Or.inl ⟨hcond, hps⟩
     · rfl
+    · intro hist n args view mapped r ps hanswer _ p hp
+      obtain ⟨hps, -⟩ := hanswer
+      subst hps; cases hp
   refine ⟨hg, ⟨hg.total, hg.answerWord, hg.inputsFree, hg.readsOnly, hg.stores, hg.spawns, hg.exits,
     hg.stops, hg.spawnAnswers, hg.spawnFails, hg.stopAnswer, hg.mapsFixed, hg.persists, ?_,
     hg.revokeAnswer, hg.keepsRegs, hg.keepsFlags, hg.mapsAgree, hg.fixedAgree, hg.blocksAgree,
-    hg.disjointMaps, hg.freshRandom, hg.zeroesMaps, hg.fairSched, ?_, hg.faultAnswer, hg.signalsAgree⟩⟩
+    hg.disjointMaps, hg.freshRandom, hg.zeroesMaps, hg.fairSched, ?_, hg.faultAnswer, hg.signalsAgree, hg.fillFault⟩⟩
   intro hist hist' n args args' view mapped r ps _ hblind _ hlen hagree hanswer
   obtain ⟨hps, hcond⟩ := hanswer
   subst hps

@@ -41,6 +41,12 @@ def inputs (low : Bool) (ℓ : Nat) (tr : STrace) : List (Nat × Nat × List Pen
     | some (_, SEv.call _ n args r ps) => match img.io.input n args with
       | some q => if decide (img.decl.qlabel q &&& ℓ = img.decl.qlabel q) = low then some (q, r, ps) else none
       | none => none
+    | some (s, SEv.intr k) => match s.threads k with
+      | some t => match img.io.input (t.reg .rax) t.args with
+        | some q => if decide (img.decl.qlabel q &&& ℓ = img.decl.qlabel q) = low then
+            some (q, wordMod - 4, []) else none
+        | none => none
+      | none => none
     | _ => none
 
 /-- The steps of the environment of a run that the observer at `ℓ` may know (`low`) or not: the writes of the
@@ -64,6 +70,7 @@ def envIn (low : Bool) (ℓ : Nat) (tr : STrace) : List (Nat × SEv) :=
     | some (_, SEv.evictTorn w mask) => if low then some (i, .evictTorn w mask) else none
     | some (_, SEv.flushTorn k a mask) => if low then some (i, .flushTorn k a mask) else none
     | some (_, SEv.offer k n) => if low then some (i, .offer k n) else none
+    | some (_, SEv.intr k) => if low then some (i, .intr k) else none
     | _ => none
 
 /-- The step shows only microarchitectural observations: a transient run or a sample of a party sharing the core. -/

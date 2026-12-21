@@ -82,16 +82,17 @@ def Advances (img : SImage) (os : Os) (hw : SHw) (st : Nat → SState) (lb : Nat
 section
 variable (img : SImage)
 
-/-- The step `e` is an action of the outside: a write of a party outside the image (through a window) or an
-    input call, which the outside answers. -/
+/-- The step `e` is an action of the outside: a write of a party outside the image (through a window), an
+    input call, which the outside answers, or a signal ending a blocking call (`SEv.intr`). -/
 def OutsideAct : Option (SState × SEv) → Prop
   | some (_, .outside ..) => True
   | some (_, .call _ n args _ _) => (img.io.input n args).isSome
+  | some (_, .intr ..) => True
   | _ => False
 
 /-- At step `m` thread `k` waits for the outside: it spins in place (its own steps alone bring it and memory
     back), and in every contract-keeping, crash- and fault-free run from there its next advance comes after an
-    outside act (an input call, or a window write to a byte it then plain-reads); some such run, writing only
+    outside act (an input call, a signal ending it, or a window write to a byte it then plain-reads); some such run, writing only
     through open windows, lets it advance after such an act. Work that does not repeat is no spinning. -/
 def SpinsOnOutside (os : Os) (hw : SHw) (st : Nat → SState) (lb : Nat → SEv) (m k : Nat) : Prop :=
   (∃ tr' s', SRun img os hw (st m) tr' s' ∧ tr' ≠ [] ∧ (∀ e ∈ tr', (∃ rip, e.2 = .exec k rip) ∨ ∃ p, e.2 = .drain k p) ∧

@@ -63,10 +63,11 @@ def WrapHealed (w m dest : Nat) (own : Option Nat) : Prop :=
         read64 s₂.mem (t₂.addr o₂) % wordMod = t₂.reg .rax % wordMod)) ∧
     t₂.addr o₂ ≤ dest ∧ dest + 8 ≤ t₂.addr o₂ + 8 ∧ w < m) ∨
   (∃ s₂ k₂ n args r ps t₂ p o, tr[m]? = some (s₂, SEv.call k₂ n args r ps) ∧ s₂.threads k₂ = some t₂ ∧
-    (img.io.maps n args r).isSome ∧ p ∈ t₂.buf ++ ps ∧ p.addr ≤ dest ∧ dest + 8 ≤ p.addr + p.bytes.length ∧
+    (img.io.maps n args r).isSome ∧ p ∈ t₂.buf ++ wordPendings ps ∧ p.addr ≤ dest ∧
+    dest + 8 ≤ p.addr + p.bytes.length ∧
     w < m ∧ w < o ∧ o ≤ m ∧ ¬ CrashBetween tr o m ∧
     ((∃ s₃ rip₃ t₃ o₃ r₃, tr[o]? = some (s₃, SEv.exec k₂ rip₃) ∧ img.code rip₃ = some (.store o₃ r₃) ∧
-      s₃.threads k₂ = some t₃ ∧ p = ⟨t₃.addr o₃, bytesOf (t₃.reg r₃)⟩) ∨ (o = m ∧ p ∈ ps)))
+      s₃.threads k₂ = some t₃ ∧ p = ⟨t₃.addr o₃, bytesOf (t₃.reg r₃)⟩) ∨ (o = m ∧ p ∈ wordPendings ps)))
 
 /-- Cryptographic hygiene on S (kind `1` is a key region, kind `2` a nonce region): no access reaches a live key region;
 a cryptographic operation

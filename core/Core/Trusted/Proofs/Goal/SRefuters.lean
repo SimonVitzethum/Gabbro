@@ -124,18 +124,18 @@ theorem efault_refuter_erfuellbar :
   have hpos : (0 : Nat) < 2 ^ 64 :=
     Nat.lt_of_lt_of_le (by omega) (Nat.le_self_pow (Nat.ne_of_gt (by omega : 64 > 0)) 2)
   have hcall : SStep (M.simage "").code os1 shwZero (SState.start os1)
-      (.call 0 1 [0, 0, 0, 0, 0, 0] (2 ^ 64 - 14) [])
+      (.call 0 1 [0, 0, 0, 0, 8, 0] (2 ^ 64 - 14) [])
       (callState os1 shwZero (SState.start os1) 0
         (Thread.start os1.startRegs os1.startFlags) (2 ^ 64 - 14) []) := by
     refine @SStep.call _ os1 shwZero _ 0 (2 ^ 64 - 14)
       (Thread.start os1.startRegs os1.startFlags) []
       rfl rfl rfl ?_ ?_ ?_ ?_ (Nat.sub_lt hpos (by decide)) ?_ ?_ List.not_mem_nil
-    · show genericOs.stops 1 [0, 0, 0, 0, 0, 0] ≠ some 0
-      change (if (1 : Nat) = 8 then some ([0, 0, 0, 0, 0, 0].getD 0 0) else none) ≠ some 0
+    · show genericOs.stops 1 [0, 0, 0, 0, 8, 0] ≠ some 0
+      change (if (1 : Nat) = 8 then some ([0, 0, 0, 0, 8, 0].getD 0 0) else none) ≠ some 0
       rw [if_neg (by decide : ¬ ((1 : Nat) = 8))]
       intro h; cases h
     · intro h
-      change (if (1 : Nat) = 3 then some ([0, 0, 0, 0, 0, 0].getD 0 0, [0, 0, 0, 0, 0, 0].getD 1 0)
+      change (if (1 : Nat) = 3 then some ([0, 0, 0, 0, 8, 0].getD 0 0, [0, 0, 0, 0, 8, 0].getD 1 0)
         else none).isSome = true at h
       rw [if_neg (by decide : ¬ ((1 : Nat) = 3))] at h; cases h
     · intro n h
@@ -144,8 +144,8 @@ theorem efault_refuter_erfuellbar :
     · intro p hp; cases hp
     · exact ⟨rfl, rfl⟩
   refine ⟨M, "", os1, shwZero,
-    [(SState.start os1, S.SEv.call 0 1 [0, 0, 0, 0, 0, 0] (2 ^ 64 - 14) [])], 0, 0, 1, 0, 0,
-    SState.start os1, [0, 0, 0, 0, 0, 0],
+    [(SState.start os1, S.SEv.call 0 1 [0, 0, 0, 0, 8, 0] (2 ^ 64 - 14) [])], 0, 0, 1, 0, 8,
+    SState.start os1, [0, 0, 0, 0, 8, 0],
     ⟨⟨_, SRun.cons hcall (SRun.nil _)⟩, ?_⟩, rfl, rfl, rfl⟩
   constructor
   · intro i s party a v h
@@ -163,8 +163,8 @@ theorem efault_refuter_erfuellbar :
     | succ i =>
       simp only [List.getElem?_cons_succ, List.getElem?_nil] at h; cases h
 
-/-- Satisfiable: S image closure is not vacuous — a one-instruction image whose reachable address
-    `1` holds no code word is not closed. -/
+/-- Satisfiable: S image closure is not vacuous — a one-instruction image whose fall-through
+    successor `1` holds no code word is not closed. -/
 theorem codeClosed_refuter_erfuellbar :
     ∃ (M : CodeModel) (p : String), ¬ M.accepts p ∧ ¬ S.codeClosed (M.simage p).code := by
   set M : CodeModel := sDummy [(.movRI .rax 0, none)] with hM
@@ -174,14 +174,13 @@ theorem codeClosed_refuter_erfuellbar :
     cases h
   refine ⟨M, "", hacc, ?_⟩
   intro hclosed
-  have hreach : Reachable (M.simage "").code 1 :=
-    Reachable.step Reachable.start (by
-      change (1 : Nat) ∈ SInstr.succs 0 (.movRI .rax 0)
-      exact List.mem_cons_self)
-  obtain ⟨i, hi, -⟩ := hclosed 1 hreach
+  obtain ⟨-, hsucc⟩ := hclosed 0 (.movRI .rax 0) rfl
+  obtain ⟨j, hj, -⟩ := hsucc 1 (by
+    change (1 : Nat) ∈ SInstr.succsClosed 0 (.movRI .rax 0)
+    exact List.mem_cons_self)
   have hnone : (M.simage "").code 1 = none := by
     change (((M.srules.code "")[1]?).map Prod.fst) = none
     rfl
-  rw [hnone] at hi; cases hi
+  rw [hnone] at hj; cases hj
 
 end Gabbro.Core.Goal
