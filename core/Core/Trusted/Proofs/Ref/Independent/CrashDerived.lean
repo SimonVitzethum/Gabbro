@@ -180,7 +180,7 @@ theorem src_step {init : State} {run : Run} {n : Nat} {r : Step} {l : Loc} (hk :
     rcases hdirty v' hv with e | hv'
     · rw [e]
       exact dirty_new hk hww hval
-    · exact dirty_ext hk hnc hns hnp (hy v' hv')
+    · exact dirty_ext hk ⟨hnc, fun he => by subst he; cases hww⟩ hns hnp (hy v' hv')
   | set v hword hdur hdirty hs hval hnp hnc =>
     exact ⟨Or.inl ⟨n, r, hk, Nat.lt_succ_self n, by rw [hdur]; exact hval, Or.inl hs, fun _ h1 h2 _ _ => by omega⟩,
       Or.inl ⟨n, r, hk, Nat.lt_succ_self n, Or.inr hs, by rw [hword]; exact hval, noCrash_next,
@@ -188,7 +188,7 @@ theorem src_step {init : State} {run : Run} {n : Nat} {r : Step} {l : Loc} (hk :
   | persist hword hdur hdirty hnw hns hp hnc =>
     have hnu : ¬ UpdatesStep init run n l := fun h => (hupd h).elim hnw hns
     have hperN : PersistsStep init run n l := ⟨r, hk, hp⟩
-    refine ⟨?_, word_keep hk hnc hword (fun _ => by rw [hword, hdur]) hnu hw, fun v' hv => absurd hv (hdirty v')⟩
+    refine ⟨?_, word_keep hk ⟨hnc, fun he => by subst he; cases hp⟩ hword (fun _ => by rw [hword, hdur]) hnu hw, fun v' hv => absurd hv (hdirty v')⟩
     rcases hw with ⟨w, r0, hw0, hwn, hupd0, hval, hnc0, hnone⟩ | ⟨heq, hcr⟩
     · refine Or.inl ⟨w, r0, hw0, by omega, by rw [hdur]; exact hval, ?_, fun u' h1 h2 hu' _ => ?_⟩
       · rcases hupd0 with hww | hs
