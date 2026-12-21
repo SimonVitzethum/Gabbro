@@ -41,6 +41,10 @@ theorem detAllocB_renamed : detAllocB.renamed detSwap = detAllocA := by
 
 theorem detSend_renamed (θ : Nat → Nat) : detSend.renamed θ = detSend := rfl
 
+theorem detAllocA_untimed : detAllocA.untimed = detAllocA := rfl
+
+theorem detAllocB_untimed : detAllocB.untimed = detAllocB := rfl
+
 theorem detAllocA_renamed_id : detAllocA.renamed id = detAllocA := by
   simp only [detAllocA, Ev.renamed, instBase, instGen, id_eq, Nat.unpair_pair]
 
@@ -342,7 +346,7 @@ theorem determinismWitness_erfuellbar : ∃ (x y : Execution) (θ : Nat → Nat)
         by_cases hc : c = 0 ∧ n = 0
         · rw [if_pos hc]
           exact Or.inl ⟨[], by simp only [List.map_cons, List.map_nil, Option.map_some,
-            Option.map_none, detAllocA_renamed_id, List.append_nil]⟩
+            Option.map_none, detAllocA_untimed, detAllocA_renamed_id, List.append_nil]⟩
         · rw [if_neg hc]
           exact Or.inl ⟨[], List.append_nil _⟩
       · intro c es es' hc1 hc2
@@ -363,7 +367,8 @@ theorem determinismWitness_erfuellbar : ∃ (x y : Execution) (θ : Nat → Nat)
         by_cases hc : c = 0 ∧ n = 0
         · rw [if_pos hc, if_pos hc]
           exact Or.inl ⟨[], by simp only [List.map_cons, List.map_nil, Option.map_some,
-            Option.map_none, detAllocA_renamed, List.append_nil]⟩
+            Option.map_none, detAllocA_untimed, detAllocB_untimed, detAllocA_renamed,
+            List.append_nil]⟩
         · rw [if_neg hc, if_neg hc]
           exact Or.inl ⟨[], List.append_nil _⟩
       · intro c es es' hc1 hc2
@@ -384,7 +389,8 @@ theorem determinismWitness_erfuellbar : ∃ (x y : Execution) (θ : Nat → Nat)
         by_cases hc : c = 0 ∧ n = 0
         · rw [if_pos hc, if_pos hc]
           exact Or.inl ⟨[], by simp only [List.map_cons, List.map_nil, Option.map_some,
-            Option.map_none, detAllocB_renamed, List.append_nil]⟩
+            Option.map_none, detAllocB_untimed, detAllocA_untimed, detAllocB_renamed,
+            List.append_nil]⟩
         · rw [if_neg hc, if_neg hc]
           exact Or.inl ⟨[], List.append_nil _⟩
       · intro c es es' hc1 hc2
@@ -405,7 +411,7 @@ theorem determinismWitness_erfuellbar : ∃ (x y : Execution) (θ : Nat → Nat)
         by_cases hc : c = 0 ∧ n = 0
         · rw [if_pos hc]
           exact Or.inl ⟨[], by simp only [List.map_cons, List.map_nil, Option.map_some,
-            Option.map_none, detAllocB_renamed_id, List.append_nil]⟩
+            Option.map_none, detAllocB_untimed, detAllocB_renamed_id, List.append_nil]⟩
         · rw [if_neg hc]
           exact Or.inl ⟨[], List.append_nil _⟩
       · intro c es es' hc1 hc2
