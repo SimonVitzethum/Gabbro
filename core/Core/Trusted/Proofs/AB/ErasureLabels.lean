@@ -87,11 +87,11 @@ theorem apply_secret_keep (s : State) (r : Step) {x : Domain × Loc × Loc × Na
   | crash =>
     cases hd : s.inDurable x.2.1 with
     | true => exact Or.inl (List.mem_filter.mpr ⟨h, hd⟩)
-    | false => exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨Or.inl rfl, hd⟩))))
+    | false => exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨Or.inl rfl, rfl⟩))))
   | crashWarm =>
     cases hd : s.inDurable x.2.1 with
     | true => exact Or.inl (List.mem_filter.mpr ⟨h, hd⟩)
-    | false => exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨Or.inr rfl, hd⟩))))
+    | false => exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨Or.inr rfl, rfl⟩))))
   | devWrite c via ev =>
     left
     show x ∈ (if decide (0 < ev.label) then _ else s.secretWrites)
@@ -133,7 +133,11 @@ theorem secret_stays {dom : Ctx → Domain} {run : Run} {x : Domain × Loc × Lo
     · exact (hnoa (m + d) (by omega) (by omega) c b sz lb kd p du ly ex shp
         (by rw [List.getElem?_eq_getElem hk, he]) hkeep h1 h2).elim
     · exact (hnof (m + d) (by omega) (by omega) l (by rw [List.getElem?_eq_getElem hk, he]) hl).elim
-    · exact (hnc (m + d) (by omega) (by omega) (by rw [List.getElem?_eq_getElem hk, he]) hd').elim
+    · exact (hnc (m + d) (by omega) (by omega) (by
+        rw [List.getElem?_eq_getElem hk]
+        rcases he with he | he
+        · exact Or.inl (congrArg some he)
+        · exact Or.inr (congrArg some he)) hd').elim
     · exact (hres snap (he ▸ List.getElem_mem hk)).elim
 
 theorem run_switch_of {dom : Ctx → Domain} {run : Run} {k : Nat} {c : Ctx} {d : Nat}
@@ -293,20 +297,32 @@ theorem agree_erasure_labels {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run
     have hsome : ∀ n, n < run.length → ((readRun (State.empty dom dR) [] run)[n]?).isSome = true :=
       fun n hn => isSome_of_lt (by rw [readRun_length]; simp only [List.length_nil]; omega)
     -- a crash in between ends a secret outside the durable region
-    by_cases hcr : ∃ k, w < k ∧ k < i ∧ run[k]? = some .crash ∧
+    by_cases hcr : ∃ k, w < k ∧ k < i ∧ (run[k]? = some .crash ∨ run[k]? = some .crashWarm) ∧
         ((State.empty dom dR).after (run.take k)).inDurable E.loc = false
     · obtain ⟨k, h1, h2, hk, hnd⟩ := hcr
-      have hkB := (crash_reading (dR := dR) (dom := dom)).mp hk
-      refine Or.inr ⟨⟨k, Or.inl hkB, hb_to_crash h1 (hsome w hwl) hkB, hb_from_crash h2 hkB (hsome i hil)⟩,
-        fun b n hd hin => ?_⟩
-      have hdr : ((State.empty dom dR).after (run.take k)).durRegion = some (b, n) :=
-        (empty_after_durRegion _ _ _ (fun snap hmem => not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic snap (List.mem_of_mem_take hmem))).trans hd
-      have hin' : ((State.empty dom dR).after (run.take k)).inDurable E.loc = true := by
-        unfold State.inDurable
-        rw [hdr]
-        exact decide_eq_true hin
-      rw [hin'] at hnd
-      cases hnd
+      rcases hk with hk | hk
+      · have hkB := (crash_reading (dR := dR) (dom := dom)).mp hk
+        refine Or.inr ⟨⟨k, Or.inl hkB, hb_to_crash h1 (hsome w hwl) hkB, hb_from_crash h2 hkB (hsome i hil)⟩,
+          fun b n hd hin => ?_⟩
+        have hdr : ((State.empty dom dR).after (run.take k)).durRegion = some (b, n) :=
+          (empty_after_durRegion _ _ _ (fun snap hmem => not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic snap (List.mem_of_mem_take hmem))).trans hd
+        have hin' : ((State.empty dom dR).after (run.take k)).inDurable E.loc = true := by
+          unfold State.inDurable
+          rw [hdr]
+          exact decide_eq_true hin
+        rw [hin'] at hnd
+        cases hnd
+      · have hkB := (crashWarm_reading (dR := dR) (dom := dom)).mp hk
+        refine Or.inr ⟨⟨k, Or.inr hkB, hb_to_crashWarm h1 (hsome w hwl) hkB, hb_from_crashWarm h2 hkB (hsome i hil)⟩,
+          fun b n hd hin => ?_⟩
+        have hdr : ((State.empty dom dR).after (run.take k)).durRegion = some (b, n) :=
+          (empty_after_durRegion _ _ _ (fun snap hmem => not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic snap (List.mem_of_mem_take hmem))).trans hd
+        have hin' : ((State.empty dom dR).after (run.take k)).inDurable E.loc = true := by
+          unfold State.inDurable
+          rw [hdr]
+          exact decide_eq_true hin
+        rw [hin'] at hnd
+        cases hnd
     -- the record is gone at the switch, so a step zeroing the word comes in between
     have hgone : (d, E.loc, v.loc, v.gen) ∉ ((State.empty dom dR).after (run.take i)).secretWrites := by
       intro hin
