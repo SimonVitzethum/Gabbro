@@ -95,7 +95,61 @@ theorem updates_AB {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (h
         pending_find_reading hR u hlt.le l' c via ev hp0 hlocE.1
       unfold Execution.Updates Execution.WritesAt
       refine Or.inl (Or.inr ?_)
-      exact Or.inl ⟨l', w, h, e, ev_of_run hr, rfl, hev, hwr, hloc, hltw, (fun w' h' e' hw1 hw2 hev' hw'w => hlatest w' h' e' hw1 hw2 hev' hw'w), hdrain, hcrash, hreset⟩
+      have haliveKey : ∀ u', w < u' → u' ≤ u →
+          identAlive (readX dom dR run).event l' h e w u' = true := by
+        intro u'
+        induction u' with
+        | zero => intro hu _; exact absurd hu (Nat.not_lt_zero w)
+        | succ u' ih =>
+          intro hu hu2
+          by_cases huw : u' = w
+          · subst huw
+            exact identAlive_posting hev
+          · have hwu : w < u' := by omega
+            have ih' := ih hwu (by omega)
+            have hui : u' < u := by omega
+            unfold identAlive at ih' ⊢
+            rw [identState_succ]
+            cases hevK : (readX dom dR run).event u' with
+            | none =>
+              simp only [identStep, hevK]
+              exact ih'
+            | some x =>
+              cases x with
+              | devWrite h'' e'' =>
+                by_cases hid : (decide (h'' = h) && e''.same e) = true
+                · simp only [identStep, hevK, hid, eq_self_iff_true, ite_true,
+                  decide_eq_false (show ¬u' = w by omega), Bool.or_false]
+                  exact ih'
+                · have hnf : (decide (h'' = h) && e''.same e) = false := by
+                    rw [← Bool.not_eq_true]; exact hid
+                  simp only [identStep, hevK, hnf, Bool.false_eq_true, ite_false]
+                  exact ih'
+              | drainDevTo h'' e'' v'' =>
+                rcases hreset.2 u' hwu hui h'' e'' v'' with hne | hnp | hal
+                · exact absurd hevK hne
+                · have hnf : (decide (h'' = h) && e''.same e) = false := by
+                    rw [← Bool.not_eq_true]
+                    intro htrue
+                    rw [Bool.and_eq_true] at htrue
+                    exact hnp ⟨decide_eq_true_iff.mp htrue.1, Event.same_eq htrue.2⟩
+                  simp only [identStep, hevK, hnf, Bool.false_eq_true, ite_false]
+                  exact ih'
+                · unfold identAlive at hal
+                  rw [identState_succ] at hal
+                  exact hal
+              | drainDev l'' =>
+                by_cases hl'' : l'' = l'
+                · subst hl''
+                  exact absurd hevK (hdrain u' hwu hui)
+                · simp only [identStep, hevK, hl'', if_false]
+                  exact ih'
+              | crash => exact absurd hevK (hcrash u' hwu hui)
+              | resetDev d' => exact absurd hevK (hreset.1 u' hwu hui d')
+              | _ =>
+                simp only [identStep, hevK]
+                exact ih'
+      exact Or.inl ⟨l', w, h, e, ev_of_run hr, rfl, hev, hwr, hloc, hltw, (fun w' h' e' hw1 hw2 hev' hw'w => hlatest w' h' e' hw1 hw2 hev' hw'w), hdrain, hcrash, hreset.1, haliveKey u hltw (Nat.le_refl u)⟩
     | drainDevTo c via ev val =>
       have hl' : ev.loc = l := hw
       have hlt : u < run.length := (List.getElem?_eq_some_iff.mp hr).1
@@ -113,8 +167,14 @@ theorem updates_AB {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (h
         have h1 := (List.getElem?_eq_some_iff.mp hw_ev).1
         rwa [readRun_take_length _ _ (Nat.le_of_lt hlt)] at h1
       have hpend : pendingDevWriteAt (readX dom dR run).event ev.loc w u (toHandle via) ev := by
+        have haliveU0 := identAlive_of_segment (entry := (c, via, ev)) hw_ev
+          (fun k hk1 hk2 => hw_int k hk1 hk2)
+        have haliveU : identAlive (fun j => (readRun (State.empty dom dR) [] (run.take u))[j]?)
+            ev.loc (toHandle via) ev w u = true := by
+          nth_rewrite 2 [← readRun_take_length _ _ (Nat.le_of_lt hlt)]
+          exact haliveU0
         refine ⟨(reading_get_prefix _ run hwlen (Nat.le_of_lt hlt)).trans hw_ev, hw_wr, rfl,
-          hwlen, fun k hk1 hk2 => ⟨?_, ?_, ?_, ?_⟩⟩
+          hwlen, fun k hk1 hk2 => ⟨?_, ?_, ?_⟩, ?_⟩
         · intro hev
           exact (hw_int k hk1 (by rw [readRun_take_length _ _ (Nat.le_of_lt hlt)]; exact hk2)).1
             ((reading_get_prefix _ run hk2 (Nat.le_of_lt hlt)).symm.trans hev)
@@ -124,12 +184,11 @@ theorem updates_AB {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (h
         · intro d hev
           exact (hw_int k hk1 (by rw [readRun_take_length _ _ (Nat.le_of_lt hlt)]; exact hk2)).2.2.1 d
             ((reading_get_prefix _ run hk2 (Nat.le_of_lt hlt)).symm.trans hev)
-        · intro h' e' v' hev
-          have hkt : k < (readRun (State.empty dom dR) [] (run.take u)).length := by
-            rw [readRun_take_length _ _ (Nat.le_of_lt hlt)]; exact hk2
-          rcases (hw_int k hk1 hkt).2.2.2 h' e' v' with hne | hloc2
-          · exact absurd ((reading_get_prefix _ run hk2 (Nat.le_of_lt hlt)).symm.trans hev) hne
-          · exact hloc2
+        · unfold identAlive at haliveU ⊢
+          rw [← identState_congr (f := (readX dom dR run).event)
+            (g := fun j => (readRun (State.empty dom dR) [] (run.take u))[j]?)
+            (fun j hj => reading_get_prefix _ run hj (Nat.le_of_lt hlt))] at haliveU
+          exact haliveU
       unfold Execution.Updates Execution.WritesAt
       exact Or.inl (Or.inr (Or.inr (Or.inl ⟨toHandle via, ev, val, w, ev_of_run hr, hl', hpend⟩)))
     | undWrite l' v =>

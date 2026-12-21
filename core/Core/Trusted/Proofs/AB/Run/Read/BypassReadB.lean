@@ -63,6 +63,7 @@ theorem devPending_ctx {dom : Ctx → Domain} {run : Run}
       first
         | exact ih hf1 p hp
         | exact ih hf1 p hp.1
+        | exact ih hf1 p (List.mem_reverse.mp (List.mem_of_mem_eraseP (List.mem_reverse.mp hp)))
         | cases hp
 
 /-- A keeps the entries of the bypass as B reads them off the reading, in order. -/
@@ -184,48 +185,81 @@ theorem bypass_read {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (
         have hlw : lastWhere n (fun k => match (readX dom dR run).event k with
             | some (.devWrite hh e) => e.kind.writes && decide (e.loc = l) &&
                 ((List.range n).all fun j => !(decide (k < j) &&
-                  (match (readX dom dR run).event j with
-                   | some (.drainDev l') => decide (l' = l)
-                   | some .crash => true
-                   | some (.resetDev _) => true
-                   | some (.drainDevTo h' e'' v'') => decide (h' = hh) && e''.same e
-                   | _ => false)))
+                  !identAlive (readX dom dR run).event l hh e k (j + 1)))
             | _ => false) = some w := by
           apply lastWhere_of hlt
           · rw [hev]
             show (e.kind.writes && decide (e.loc = l) && (List.range n).all _) = true
             rw [hwr, decide_eq_true hloc]
             simp only [Bool.true_and]
+            have haliveKey : ∀ u, w < u → u ≤ n →
+              identAlive (readX dom dR run).event l hh e w u = true := by
+              intro u
+              induction u with
+              | zero => intro hu _; exact absurd hu (Nat.not_lt_zero w)
+              | succ u ih =>
+                intro hu hu2
+                by_cases huw : u = w
+                · subst huw
+                  exact identAlive_posting hev
+                · have hwu : w < u := by omega
+                  have ih' := ih hwu (by omega)
+                  have hult : u < n := by omega
+                  have hc1 := hnod u hwu hult
+                  have hc2 := hnocr.1 u hwu hult
+                  have hc3 := hnocr.2.1 u hwu hult
+                  have hc4 := hnocr.2.2 u hwu hult
+                  unfold identAlive at ih' ⊢
+                  rw [identState_succ]
+                  cases hevK : (readX dom dR run).event u with
+                  | none =>
+                    simp only [identStep, hevK]
+                    exact ih'
+                  | some x =>
+                    cases x with
+                    | devWrite h'' e'' =>
+                      by_cases hid : (decide (h'' = hh) && e''.same e) = true
+                      · simp only [identStep, hevK, hid, eq_self_iff_true, ite_true,
+                          decide_eq_false (show ¬u = w by omega), Bool.or_false]
+                        exact ih'
+                      · have hnf : (decide (h'' = hh) && e''.same e) = false := by
+                          rw [← Bool.not_eq_true]; exact hid
+                        simp only [identStep, hevK, hnf, Bool.false_eq_true, ite_false]
+                        exact ih'
+                    | drainDevTo h'' e'' v' =>
+                      rcases hc4 h'' e'' v' with h1 | h1 | h1
+                      · exact absurd hevK h1
+                      · have hnf : (decide (h'' = hh) && e''.same e) = false := by
+                          rw [← Bool.not_eq_true]
+                          intro htrue
+                          rw [Bool.and_eq_true] at htrue
+                          apply h1
+                          refine ⟨?_, Event.same_eq htrue.2⟩
+                          by_contra hc
+                          rw [decide_eq_false hc] at htrue
+                          cases htrue.1
+                        simp only [identStep, hevK, hnf, Bool.false_eq_true, ite_false]
+                        exact ih'
+                      · unfold identAlive at h1
+                        rw [identState_succ] at h1
+                        exact h1
+                    | drainDev l'' =>
+                      by_cases hl'' : l'' = l
+                      · subst hl''
+                        exact absurd hevK hc1
+                      · simp only [identStep, hevK, hl'', if_false]
+                        exact ih'
+                    | crash => exact absurd hevK hc2
+                    | resetDev d' => exact absurd hevK (hc3 d')
+                    | _ =>
+                      simp only [identStep, hevK]
+                      exact ih'
             refine List.all_eq_true.mpr ?_
             intro j hj
             have hjn : j < n := List.mem_range.mp hj
             by_cases hjw : w < j
-            · cases hevj : (readX dom dR run).event j with
-              | none => (dsimp only <;> rw [decide_eq_true hjw] <;> decide)
-              | some ej =>
-                cases ej with
-                | drainDev l' =>
-                  by_cases hl' : l' = l
-                  · subst hl'
-                    exact absurd hevj (hnod j hjw hjn)
-                  · (dsimp only <;> rw [decide_eq_true hjw, decide_eq_false hl'] <;> decide)
-                | crash => exact absurd hevj (hnocr.1 j hjw hjn)
-                | resetDev d' => exact absurd hevj (hnocr.2.1 j hjw hjn d')
-                | drainDevTo h' e' v' =>
-                  rcases hnocr.2.2 j hjw hjn h' e' v' with hne | hnamed
-                  · exact absurd hevj hne
-                  · dsimp only
-                    rw [decide_eq_true hjw]
-                    by_cases h1 : h' = hh
-                    · by_cases h2 : e' = e
-                      · exact (hnamed ⟨h1, h2⟩).elim
-                      · have hs : e'.same e = false := by
-                          cases hs : e'.same e with
-                          | false => rfl
-                          | true => exact absurd (Event.same_eq hs) h2
-                        simp only [Bool.true_and, decide_eq_true h1, hs, Bool.and_false, Bool.not_false]
-                    · simp only [Bool.true_and, decide_eq_false h1, Bool.false_and, Bool.not_false]
-                | _ => (dsimp only <;> rw [decide_eq_true hjw] <;> decide)
+            · simp only [decide_eq_true hjw]
+              simp only [haliveKey (j + 1) (by omega) (by omega), Bool.not_true, Bool.true_and, Bool.and_false, Bool.not_false]
             · simp only [decide_eq_false hjw, Bool.false_and, Bool.not_false]
           · intro v hv1 hv2
             cases hv' : (readX dom dR run).event v with
@@ -240,20 +274,26 @@ theorem bypass_read {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (
                     · exact (hh hl2).elim
                     · simp only [hw2, decide_eq_true hl2, Bool.and_true]
                       cases hall : ((List.range n).all fun j => !(decide (v < j) &&
-                          (match (readX dom dR run).event j with
-                           | some (.drainDev l') => decide (l' = l)
-                           | some .crash => true
-                           | some (.resetDev _) => true
-                           | some (.drainDevTo h' e'' v'') => decide (h' = h2) && e''.same e'
-                           | _ => false))) with
+                          !identAlive (readX dom dR run).event l h2 e' v (j + 1))) with
                       | false => rfl
                       | true =>
                         have hterm := List.all_eq_true.mp hall k (List.mem_range.mpr hk2)
-                        rcases hk3 with hd | hc | ⟨d, hd⟩ | ⟨v', hd⟩
-                        · rw [hd] at hterm; simp only [decide_eq_true hk1, Bool.and_true, eq_self_iff_true, decide_true, Bool.not_true, reduceCtorEq] at hterm
-                        · rw [hc] at hterm; simp only [decide_eq_true hk1, Bool.and_true, Bool.not_true, reduceCtorEq] at hterm
-                        · rw [hd] at hterm; simp only [decide_eq_true hk1, Bool.and_true, Bool.not_true, reduceCtorEq] at hterm
-                        · rw [hd] at hterm; simp only [decide_eq_true hk1, eq_self_iff_true, decide_true, Event.same_self, Bool.and_true, Bool.not_true, reduceCtorEq] at hterm
+                        rcases hk3 with hd | hc | ⟨d, hd⟩ | ⟨v', hd, hid⟩
+                        · simp only [decide_eq_true hk1, Bool.true_and, Bool.not_not] at hterm
+                          unfold identAlive at hterm
+                          rw [identState_succ] at hterm
+                          simp only [identStep, hd, eq_self_iff_true, if_true, Bool.false_eq_true] at hterm
+                        · simp only [decide_eq_true hk1, Bool.true_and, Bool.not_not] at hterm
+                          unfold identAlive at hterm
+                          rw [identState_succ] at hterm
+                          simp only [identStep, hc, Bool.false_eq_true] at hterm
+                        · simp only [decide_eq_true hk1, Bool.true_and, Bool.not_not] at hterm
+                          unfold identAlive at hterm
+                          rw [identState_succ] at hterm
+                          simp only [identStep, hd, Bool.false_eq_true] at hterm
+                        · simp only [decide_eq_true hk1, Bool.true_and, Bool.not_not] at hterm
+                          rw [hid] at hterm
+                          cases hterm
                   · simp only [hw2, Bool.false_and]
                 · simp only [decide_eq_false hl2, Bool.and_false, Bool.false_and]
               | _ => rfl
@@ -263,12 +303,7 @@ theorem bypass_read {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (
             ((lastWhere n (fun k => match (readX dom dR run).event k with
               | some (.devWrite hh e) => e.kind.writes && decide (e.loc = l) &&
                   ((List.range n).all fun j => !(decide (k < j) &&
-                    (match (readX dom dR run).event j with
-                     | some (.drainDev l') => decide (l' = l)
-                     | some .crash => true
-                     | some (.resetDev _) => true
-                     | some (.drainDevTo h' e'' v'') => decide (h' = hh) && e''.same e
-                     | _ => false)))
+                    !identAlive (readX dom dR run).event l hh e k (j + 1)))
               | _ => false)).elim
               ((readX dom dR run).bypassAt n) (fun u => match (readX dom dR run).event u with
               | some (.devWrite _ e) => (e.ctx, l, n, false) :: (readX dom dR run).bypassAt n

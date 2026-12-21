@@ -25,12 +25,11 @@ theorem drainedAt_of_newest {evs : List Ev} {l l' w u : Nat} {h : Handle} {e : E
       e'.kind.writes = true → e'.loc ≠ l ∨
         ∃ k, w' < k ∧ k < u ∧ (evs[k]? = some (.drainDev l) ∨ evs[k]? = some .crash ∨
           (∃ d, evs[k]? = some (.resetDev d)) ∨
-          (∃ v, evs[k]? = some (.drainDevTo h' e' v))))
+          (∃ v, evs[k]? = some (.drainDevTo h' e' v) ∧
+            identAlive (fun j => evs[j]?) l h' e' w' (k + 1) = false)))
     (hnodrain : ∀ k, w < k → k < u → evs[k]? ≠ some (.drainDev l))
     (hnocrash : ∀ k, w < k → k < u → evs[k]? ≠ some .crash)
-    (hnoreset : ∀ k, w < k → k < u → ∀ d, evs[k]? ≠ some (.resetDev d))
-    (hnodrainTo : ∀ k, w < k → k < u → ∀ h' e' v, evs[k]? ≠ some (.drainDevTo h' e' v) ∨
-      ¬(h' = h ∧ e' = e)) :
+    (halive : ∀ k, w < k → k < u → identAlive (fun j => evs[j]?) e.loc h e w (k + 1) = true) :
     drainedAt evs l u = true := by
   unfold drainedAt
   simp only [hu, hl, decide_eq_true rfl, Bool.true_and]
@@ -40,9 +39,9 @@ theorem drainedAt_of_newest {evs : List Ev} {l l' w u : Nat} {h : Handle} {e : E
   show (e.kind.writes && decide (e.loc = l) &&
       ((List.range u).all (fun w' => match evs[w']? with
         | some (.devWrite h2 e') => !(decide (w < w') && e'.kind.writes && decide (e'.loc = l) &&
-            !((List.range u).any fun k => decide (w' < k) && consumesEntryAt evs h2 e' k))
+            !((List.range u).any fun k => decide (w' < k) && consumesEntryAt evs h2 e' w' k))
         | _ => true)) &&
-      ((List.range u).all (fun k => !(decide (w < k) && consumesEntryAt evs h e k)))) = true
+      ((List.range u).all (fun k => !(decide (w < k) && consumesEntryAt evs h e w k)))) = true
   simp only [Bool.and_eq_true]
   refine ⟨⟨⟨hww, decide_eq_true hloc⟩, ?_⟩, ?_⟩
   · apply List.all_eq_true.mpr
@@ -54,30 +53,31 @@ theorem drainedAt_of_newest {evs : List Ev} {l l' w u : Nat} {h : Handle} {e : E
       cases x' with
       | devWrite h' e' =>
         show (!(decide (w < w') && e'.kind.writes && decide (e'.loc = l) &&
-            !((List.range u).any fun k => decide (w' < k) && consumesEntryAt evs h' e' k)) = true)
+            !((List.range u).any fun k => decide (w' < k) && consumesEntryAt evs h' e' w' k)) = true)
         by_cases hlt : w < w'
         · by_cases hw2 : e'.kind.writes = true
           · by_cases hl2 : e'.loc = l
             · rcases hnewest w' h' e' hlt hw'v hcase hw2 with hlne | ⟨k, hk1, hk2, hkEv⟩
               · exact absurd hl2 hlne
               · have hany : ((List.range u).any fun k => decide (w' < k) &&
-                    consumesEntryAt evs h' e' k) = true := by
+                    consumesEntryAt evs h' e' w' k) = true := by
                   apply List.any_eq_true.mpr
                   refine ⟨k, List.mem_range.mpr hk2, ?_⟩
                   rw [Bool.and_eq_true]
                   refine ⟨decide_eq_true hk1, ?_⟩
-                  rcases hkEv with hkEv | hkEv | ⟨d, hkEv⟩ | ⟨v', hkEv⟩
-                  · unfold consumesEntryAt
-                    rw [hkEv]
-                    exact decide_eq_true hl2.symm
-                  · unfold consumesEntryAt
-                    rw [hkEv]
-                  · unfold consumesEntryAt
-                    rw [hkEv]
-                  · unfold consumesEntryAt
-                    rw [hkEv]
-                    rw [Bool.and_eq_true]
-                    exact ⟨decide_eq_true rfl, Event.same_self _⟩
+                  rcases hkEv with hkEv | hkEv | ⟨d, hkEv⟩ | ⟨v', hkEv, hkEvId⟩
+                  · unfold consumesEntryAt identAlive
+                    rw [identState_succ]
+                    simp only [identStep, hkEv, ← hl2, eq_self_iff_true, ite_true, Bool.not_false]
+                  · unfold consumesEntryAt identAlive
+                    rw [identState_succ]
+                    simp only [identStep, hkEv, Bool.not_false]
+                  · unfold consumesEntryAt identAlive
+                    rw [identState_succ]
+                    simp only [identStep, hkEv, Bool.not_false]
+                  · rw [← hl2] at hkEvId
+                    unfold consumesEntryAt
+                    simp only [hkEvId, Bool.not_false]
                 rw [decide_eq_true hlt, hw2, decide_eq_true hl2, hany, Bool.not_true,
                   Bool.and_false]
                 rfl
@@ -96,31 +96,11 @@ theorem drainedAt_of_newest {evs : List Ev} {l l' w u : Nat} {h : Handle} {e : E
     intro k hk
     have hkv : k < u := List.mem_range.mp hk
     by_cases hlt : w < k
-    · cases hcase : evs[k]? with
-      | none => simp only [consumesEntryAt, hcase, Bool.and_false, Bool.not_false]
-      | some x' =>
-        cases x' with
-        | drainDev l'' =>
-          by_cases hl2 : l'' = e.loc
-          · subst hl2
-            rw [hloc] at hcase
-            exact absurd hcase (hnodrain k hlt hkv)
-          · simp only [consumesEntryAt, hcase, decide_eq_false hl2, Bool.and_false, Bool.not_false]
-        | crash => exact absurd hcase (hnocrash k hlt hkv)
-        | resetDev d'' => exact absurd hcase (hnoreset k hlt hkv d'')
-        | drainDevTo h' e' v' =>
-          rcases hnodrainTo k hlt hkv h' e' v' with hh1 | hh1
-          · exact absurd hcase hh1
-          · by_cases h1eq : h' = h
-            · by_cases h2eq : e' = e
-              · exact (hh1 ⟨h1eq, h2eq⟩).elim
-              · have hs : e'.same e = false := by
-                  cases hs : e'.same e with
-                  | false => rfl
-                  | true => exact absurd (Event.same_eq hs) h2eq
-                simp only [consumesEntryAt, hcase, decide_eq_true h1eq, hs, Bool.true_and, Bool.and_false, Bool.not_false]
-            · simp only [consumesEntryAt, hcase, decide_eq_false h1eq, Bool.false_and, Bool.and_false, Bool.not_false]
-        | _ => simp only [consumesEntryAt, hcase, Bool.and_false, Bool.not_false]
+    · have h1 : identAlive (fun j => evs[j]?) e.loc h e w (k + 1) = true := halive k hlt hkv
+      simp only [decide_eq_true hlt, Bool.true_and]
+      unfold consumesEntryAt
+      rw [h1]
+      rfl
     · simp only [decide_eq_false hlt, Bool.false_and, Bool.not_false]
 
 theorem reading_mca_latest {dom : Ctx → Domain} {run : Run} (outside : Ctx → Bool)
@@ -209,11 +189,17 @@ theorem reading_mca_latest {dom : Ctx → Domain} {run : Run} (outside : Ctx →
                     exact hev) hw2 with hlne | ⟨k, hk1, hk2, hkEv⟩
               · exact Or.inl hlne
               · refine Or.inr ⟨k, hk1, hk2, ?_⟩
-                rcases hkEv with hkEv | hkEv | ⟨d, hkEv⟩ | ⟨v', hkEv⟩
+                rcases hkEv with hkEv | hkEv | ⟨d, hkEv⟩ | ⟨v', hkEv, hkEvId⟩
                 · exact Or.inl ((hpre k (hk2.trans hvl)).symm.trans hkEv)
                 · exact Or.inr (Or.inl ((hpre k (hk2.trans hvl)).symm.trans hkEv))
                 · exact Or.inr (Or.inr (Or.inl ⟨d, (hpre k (hk2.trans hvl)).symm.trans hkEv⟩))
-                · exact Or.inr (Or.inr (Or.inr ⟨v', (hpre k (hk2.trans hvl)).symm.trans hkEv⟩)))
+                · exact Or.inr (Or.inr (Or.inr ⟨v', (hpre k (hk2.trans hvl)).symm.trans hkEv, by
+                      have h1 := hkEvId
+                      unfold identAlive at h1 ⊢
+                      rw [identState_congr (f := (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR).event)
+                        (g := fun j_1 => (readRun (State.empty dom dR) [] (run.take j))[j_1]?)
+                        (fun j hj => hpre j (by omega))] at h1
+                      exact h1⟩)))
             (fun k hlt hkv hkev => hnodrain k hlt hkv
             (by
               show (readRun (State.empty dom dR) [] run)[k]? = some (.drainDev e.loc)
@@ -224,15 +210,17 @@ theorem reading_mca_latest {dom : Ctx → Domain} {run : Run} (outside : Ctx →
               show (readRun (State.empty dom dR) [] run)[k]? = some Ev.crash
               rw [hpre k (hkv.trans hvl)]
               exact hkev))
-            (fun k hlt hkv d hkev => hnocrash.2.1 k hlt hkv d
-            (by
-              show (readRun (State.empty dom dR) [] run)[k]? = some (.resetDev d)
-              rw [hpre k (hkv.trans hvl)]
-              exact hkev))
-            (fun k hlt hkv h' e' v' => by
-              rcases hnocrash.2.2 k hlt hkv h' e' v' with hh | hh
-              · exact Or.inl (fun hev => hh ((hpre k (hkv.trans hvl)).trans hev))
-              · exact Or.inr hh)
+            (fun k hlt hkv => by
+              have haliveU : identAlive (fun j_1 => (readRun (State.empty dom dR) [] (run.take j))[j_1]?)
+                  ee.loc hh ee w v = true := by
+                have h1 := hnocrash.2.2
+                rw [← hlw] at h1
+                unfold identAlive at h1 ⊢
+                rw [identState_congr (f := (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR).event)
+                  (g := fun j_1 => (readRun (State.empty dom dR) [] (run.take j))[j_1]?)
+                  (fun j hj => hpre j (by omega))] at h1
+                exact h1
+              exact identAlive_antitone (by omega) (by omega) haliveU)
 
         have hS : survivesIn (readRun (State.empty dom dR) [] (run.take j)) e.loc v = true := by
           apply survivesIn_iff.mpr
@@ -281,7 +269,7 @@ theorem reading_mca_latest {dom : Ctx → Domain} {run : Run} (outside : Ctx →
             | some (.devWrite h' e') => decide (h' = hh) && e'.same ee && e'.kind.writes &&
                 decide (e'.loc = e.loc) &&
                 ((List.range v).all fun k =>
-                  !(decide (w < k) && consumesEntryAt (readRun (State.empty dom dR) [] (run.take j)) hh ee k))
+                  !(decide (w < k) && consumesEntryAt (readRun (State.empty dom dR) [] (run.take j)) hh ee w k))
             | _ => false)) = true
           rw [hww, decide_eq_true hl'eq]
           simp only [Bool.and_true]
@@ -293,49 +281,28 @@ theorem reading_mca_latest {dom : Ctx → Domain} {run : Run} (outside : Ctx →
           rw [hwev]
           show (decide (hh = hh) && ee.same ee && ee.kind.writes && decide (ee.loc = e.loc) &&
             ((List.range v).all fun k =>
-              !(decide (w < k) && consumesEntryAt (readRun (State.empty dom dR) [] (run.take j)) hh ee k))) = true
+              !(decide (w < k) && consumesEntryAt (readRun (State.empty dom dR) [] (run.take j)) hh ee w k))) = true
           simp only [Bool.and_eq_true]
           refine ⟨⟨⟨⟨(by rfl), (by cases ee <;> simp only [Event.same, Bool.and_eq_true, decide_eq_true_eq, and_self])⟩, hww⟩, decide_eq_true hl'eq⟩, ?_⟩
+          have haliveU : identAlive (fun j_1 => (readRun (State.empty dom dR) [] (run.take j))[j_1]?)
+              ee.loc hh ee w v = true := by
+            have h1 := hseg.2
+            unfold identAlive at h1 ⊢
+            rw [identState_congr (f := (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR).event)
+              (g := fun j_1 => (readRun (State.empty dom dR) [] (run.take j))[j_1]?)
+              (fun j hj => hpre j (by omega))] at h1
+            exact h1
           apply List.all_eq_true.mpr
           intro k hk
           have hkv : k < v := List.mem_range.mp hk
           by_cases hkw : w < k
-          · simp only [decide_eq_true hkw, Bool.true_and]
+          · have h1 : identAlive (fun j_1 => (readRun (State.empty dom dR) [] (run.take j))[j_1]?)
+                ee.loc hh ee w (k + 1) = true :=
+              identAlive_antitone (by omega) (by omega) haliveU
+            simp only [decide_eq_true hkw, Bool.true_and]
             unfold consumesEntryAt
-            cases hev' : (readRun (State.empty dom dR) [] (run.take j))[k]? with
-            | none => rfl
-            | some x =>
-              cases x with
-              | drainDev l'' =>
-                dsimp only
-                by_cases hl'' : l'' = ee.loc
-                · subst hl''
-                  have heq2 : (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR).event k =
-                      some (Ev.drainDev ee.loc) := (hpre k (hkv.trans hvl)).trans hev'
-                  exact absurd heq2 ((hseg k hkw hkv).1)
-                · simp only [decide_eq_false hl'', Bool.not_false]
-              | crash =>
-                have heq2 : (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR).event k =
-                    some Ev.crash := (hpre k (hkv.trans hvl)).trans hev'
-                exact absurd heq2 ((hseg k hkw hkv).2.1)
-              | resetDev d'' =>
-                have heq2 : (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR).event k =
-                    some (Ev.resetDev d'') := (hpre k (hkv.trans hvl)).trans hev'
-                exact absurd heq2 ((hseg k hkw hkv).2.2.1 d'')
-              | drainDevTo h' e' v' =>
-                have heq2 : (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR).event k =
-                    some (Ev.drainDevTo h' e' v') := (hpre k (hkv.trans hvl)).trans hev'
-                have hh1 := (hseg k hkw hkv).2.2.2 h' e' v' heq2
-                by_cases h1eq : h' = hh
-                · by_cases h2eq : e' = ee
-                  · exact (hh1 ⟨h1eq, h2eq⟩).elim
-                  · have hs : e'.same ee = false := by
-                      cases hs : e'.same ee with
-                      | false => rfl
-                      | true => exact absurd (Event.same_eq hs) h2eq
-                    simp only [decide_eq_true h1eq, hs, Bool.true_and, Bool.not_false]
-                · simp only [decide_eq_false h1eq, Bool.false_and, Bool.not_false]
-              | _ => rfl
+            rw [h1]
+            rfl
           · simp only [decide_eq_false hkw, Bool.false_and, Bool.not_false]
         have hS : survivesIn (readRun (State.empty dom dR) [] (run.take j)) e.loc v = true := by
           apply survivesIn_iff.mpr

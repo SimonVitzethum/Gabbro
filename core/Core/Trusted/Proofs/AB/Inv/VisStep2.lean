@@ -1,6 +1,7 @@
 module
 
 public import Core.Trusted.Proofs.AB.Inv.VisStep
+public import Core.Trusted.Proofs.AB.Inv.Queue.QueueOfDrain
 
 /- A step of A keeps `VisInv` and `CovInv`, continued: the step case and the coverage case,
    split out of `VisStep` for size. -/
@@ -21,7 +22,8 @@ theorem visInv_step {s : State} {evs : List Ev} (r : Step) (hv : VisInv s evs) (
       ev.kind.writes = true ∧
       ∀ k, w < k → k < evs.length → evs[k]? ≠ some (.drainDev ev.loc) ∧ evs[k]? ≠ some .crash ∧
         (∀ d, evs[k]? ≠ some (.resetDev d)) ∧
-        ∀ h' e' v', evs[k]? ≠ some (.drainDevTo h' e' v') ∨ ¬(h' = toHandle via ∧ e' = ev))
+        ∀ h' e' v', evs[k]? ≠ some (.drainDevTo h' e' v') ∨ ¬(h' = toHandle via ∧ e' = ev) ∨
+          identAlive (fun j => evs[j]?) ev.loc (toHandle via) ev w (k + 1) = true)
     (hres : ∀ snap : Snap, r ≠ .restore snap)
     (huw : ∀ l v, r ≠ .undWrite l v) :
     VisInv (Step.apply s r) (evs ++ [readStep s evs r]) := by
@@ -70,30 +72,23 @@ theorem visInv_step {s : State} {evs : List Ev} (r : Step) (hv : VisInv s evs) (
         cases b
         cases hh
         rfl
-      show (s.devPending.filter (fun p => !(decide (p.2.1 = via1) && p.2.2.same ev0))).map
-          (fun p => (p.2.1, p.2.2)) = queueOf (evs ++ [.drainDevTo (toHandle via1) ev0 v0])
-      rw [map_filter_eq_filter_map _ _ _ (fun q => !(decide (q.1 = via1) && q.2.same ev0)) (by
-        intro a
-        rfl),
-        hv.queue, queueOf_snoc_drainDevTo]
-      apply List.filter_congr
-      intro q _
-      obtain ⟨via, e⟩ := q
-      have hs : e.same ev0 = ev0.same e := Event.same_comm
-      by_cases h1 : via = via1
-      · by_cases h2 : ev0.same e = true
-        · simp only [decide_eq_true (congrArg toHandle h1.symm), h2, Bool.true_and, Bool.not_true,
-            decide_eq_true h1, hs, eq_self_iff_true, ite_true, decide_true, reduceCtorEq]
-        · have hs2 : e.same ev0 = false := by
-            cases hs3 : e.same ev0 with
-            | false => rfl
-            | true => exact absurd (hs.symm.trans hs3) h2
-          simp only [decide_eq_true (congrArg toHandle h1.symm), h2, Bool.true_and, Bool.not_true,
-            decide_eq_true h1, hs2, Bool.true_and, Bool.and_false, Bool.not_false, eq_self_iff_true,
-            ite_true, decide_true, reduceCtorEq]
-      · have hn1 : ¬ via1 = via := fun hh => h1 hh.symm
-        simp only [decide_eq_false (fun hh => h1 (htoinj hh).symm),
-          Bool.false_and, Bool.not_false, decide_eq_false h1]
+      show (((s.devPending.reverse.eraseP
+          (fun p => decide (p.2.1 = via1) && p.2.2.same ev0)).reverse).map
+          (fun p => (p.2.1, p.2.2))) = queueOf (evs ++ [.drainDevTo (toHandle via1) ev0 v0])
+      rw [queueOf_snoc_drainDevTo, ← hv.queue, ← List.map_reverse, List.eraseP_map,
+        List.map_reverse]
+      congr 1
+      congr 1
+      congr 1
+      funext p
+      simp only [Function.comp_apply]
+      have hs : ev0.same p.2.2 = p.2.2.same ev0 := Event.same_comm
+      have hdec : (toHandle via1 = toHandle p.2.1) ↔ (p.2.1 = via1) :=
+        ⟨fun h => (htoinj h).symm, fun h => congrArg toHandle h.symm⟩
+      rw [hs]
+      congr 1
+      rw [decide_eq_decide]
+      exact hdec.symm
     | crash =>
       show ([] : List (Ctx × Cap × Event)).map (fun p => (p.2.1, p.2.2)) =
         queueOf (evs ++ [.crash])
@@ -111,8 +106,15 @@ theorem visInv_step {s : State} {evs : List Ev} (r : Step) (hv : VisInv s evs) (
           intro h ee heq
           simp only [readStep] at heq
           cases heq) (by
-          intro h' e'
-          unfold consumesEntryAt
+          intro h' e' w hw
+          unfold identAlive
+          rw [identState_succ]
+          have hst : ∀ e0 : Ev, identState (fun j => (evs ++ [e0])[j]?) e'.loc h' e' w
+              evs.length = identState (fun j => evs[j]?) e'.loc h' e' w evs.length :=
+            fun e0 => identState_congr (fun j hj => get_snoc_lt hj)
+          rw [hst]
+          unfold identStep
+          dsimp only []
           rw [get_snoc_eq]
           simp only [readStep])]
 

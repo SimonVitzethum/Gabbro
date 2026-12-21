@@ -244,11 +244,12 @@ def ReadsFromReal (x : Execution) : Prop :=
         e''.kind.writes = true → e''.loc ≠ l' ∨
           ∃ k, w' < k ∧ k < i ∧ (x.event k = some (.drainDev l') ∨ x.event k = some .crash ∨
             (∃ d, x.event k = some (.resetDev d)) ∨
-            (∃ v, x.event k = some (.drainDevTo h'' e'' v)))) ∧
+            ∃ v, x.event k = some (.drainDevTo h'' e'' v) ∧
+              identAlive x.event l' h'' e'' w' (k + 1) = false)) ∧
       (∀ k, w < k → k < i → x.event k ≠ some (.drainDev l')) ∧
       (∀ k, w < k → k < i → x.event k ≠ some .crash) ∧
       (∀ k, w < k → k < i → ∀ h'' e'' v, x.event k ≠ some (.drainDevTo h'' e'' v) ∨
-        ¬(h'' = h ∧ e'' = e')) ∧
+        ¬(h'' = h ∧ e'' = e') ∨ identAlive x.event l' h e' w (k + 1) = true) ∧
       (e.kind = .read → e.value = e'.value)) ∨
     (∃ h' e' v w, x.event i = some (.drainDevTo h' e' v) ∧ e'.loc = e.loc ∧
       pendingDevWriteAt x.event e.loc w i h' e' ∧ w < i ∧ i < j ∧ ¬ Hb x j i ∧

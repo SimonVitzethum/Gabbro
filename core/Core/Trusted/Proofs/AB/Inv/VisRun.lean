@@ -167,7 +167,9 @@ theorem vis_run (dom : Ctx → Domain) (run : Run) (hms : MemorySafe (State.empt
             (readRun (State.empty dom dR) [] (run.take n))[k]? ≠ some .crash ∧
             (∀ d, (readRun (State.empty dom dR) [] (run.take n))[k]? ≠ some (.resetDev d)) ∧
             ∀ h' e' v, (readRun (State.empty dom dR) [] (run.take n))[k]? ≠
-              some (.drainDevTo h' e' v) ∨ ¬(h' = toHandle entry.2.1 ∧ e' = entry.2.2) := by
+              some (.drainDevTo h' e' v) ∨ ¬(h' = toHandle entry.2.1 ∧ e' = entry.2.2) ∨
+              identAlive (fun j => (readRun (State.empty dom dR) [] (run.take n))[j]?)
+                entry.2.2.loc (toHandle entry.2.1) entry.2.2 w (k + 1) = true := by
   intro n
   induction n with
   | zero =>
@@ -206,7 +208,9 @@ theorem vis_run (dom : Ctx → Domain) (run : Run) (hms : MemorySafe (State.empt
             (readRun (State.empty dom dR) [] (run.take n))[k]? ≠ some .crash ∧
             (∀ d, (readRun (State.empty dom dR) [] (run.take n))[k]? ≠ some (.resetDev d)) ∧
             ∀ h' e' v', (readRun (State.empty dom dR) [] (run.take n))[k]? ≠
-              some (.drainDevTo h' e' v') ∨ ¬(h' = toHandle via ∧ e' = ev) := by
+              some (.drainDevTo h' e' v') ∨ ¬(h' = toHandle via ∧ e' = ev) ∨
+              identAlive (fun j => (readRun (State.empty dom dR) [] (run.take n))[j]?)
+                ev.loc (toHandle via) ev w (k + 1) = true := by
       intro c via ev v hr
       have hmsd := allSteps_at hms hnl
       rw [hr] at hmsd
@@ -217,7 +221,12 @@ theorem vis_run (dom : Ctx → Domain) (run : Run) (hms : MemorySafe (State.empt
       fun snap heq => hres snap (heq ▸ hmemn)
     have huwn : ∀ l v, run[n] ≠ .undWrite l v :=
       fun l v heq => huw l v (heq ▸ hmemn)
-    exact ⟨visInv_step run[n] hv hcov hcell hdev hdevw hdto hresn huwn,
-      covInv_step run[n] hcov hcell, fun entry hmem => segment_next hseg hdevw entry hmem⟩
+    have hv' : VisInv (Step.apply ((State.empty dom dR).after (run.take n)) run[n])
+        ((readRun (State.empty dom dR) [] (run.take n)) ++
+          [readStep ((State.empty dom dR).after (run.take n))
+            (readRun (State.empty dom dR) [] (run.take n)) run[n]]) :=
+      visInv_step run[n] hv hcov hcell hdev hdevw hdto hresn huwn
+    exact ⟨hv', covInv_step run[n] hcov hcell,
+      fun entry hmem => segment_next hv' hseg hdevw entry hmem⟩
 
 end Gabbro.Core.AB

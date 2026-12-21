@@ -21,7 +21,8 @@ theorem visInv_point_drainDevTo {s : State} {evs : List Ev} {c : Ctx} {via : Cap
     (hdto : ∃ w, evs[w]? = some (.devWrite (toHandle via) ev) ∧ ev.kind.writes = true ∧
       ∀ k, w < k → k < evs.length → evs[k]? ≠ some (.drainDev ev.loc) ∧ evs[k]? ≠ some .crash ∧
         (∀ d, evs[k]? ≠ some (.resetDev d)) ∧
-        ∀ h' e' v', evs[k]? ≠ some (.drainDevTo h' e' v') ∨ ¬(h' = toHandle via ∧ e' = ev))
+        ∀ h' e' v', evs[k]? ≠ some (.drainDevTo h' e' v') ∨ ¬(h' = toHandle via ∧ e' = ev) ∨
+          identAlive (fun j => evs[j]?) ev.loc (toHandle via) ev w (k + 1) = true)
     (l : Loc) :
     (Step.apply s (.drainDevTo c via ev v)).word l =
         valueIn l (evs ++ [readStep s evs (.drainDevTo c via ev v)])
@@ -53,32 +54,73 @@ theorem visInv_point_drainDevTo {s : State} {evs : List Ev} {c : Ctx} {via : Cap
       rw [List.mem_range] at hk
       by_cases hkw : w < k
       · simp only [decide_eq_true hkw, Bool.true_and]
+        have key : ∀ u, w < u → u ≤ k + 1 →
+            identAlive (fun j => evs[j]?) ev.loc (toHandle via) ev w u = true := by
+          intro u
+          induction u with
+          | zero => intro hu _; exact absurd hu (Nat.not_lt_zero w)
+          | succ u ih =>
+            intro hu hu2
+            by_cases huw : u = w
+            · subst huw
+              exact identAlive_posting hw
+            · have hwu : w < u := by omega
+              have ih' := ih hwu (by omega)
+              have hult : u < evs.length := by omega
+              unfold identAlive at ih' ⊢
+              rw [identState_succ]
+              cases hev' : evs[u]? with
+              | none =>
+                simp only [identStep, hev']
+                exact ih'
+              | some x =>
+                cases x with
+                | devWrite h' e' =>
+                  by_cases hid : (decide (h' = toHandle via) && e'.same ev) = true
+                  · simp only [identStep, hev', hid, eq_self_iff_true, ite_true,
+                      decide_eq_false (show ¬u = w by omega), Bool.or_false]
+                    exact ih'
+                  · have hnf : (decide (h' = toHandle via) && e'.same ev) = false := by
+                      rw [← Bool.not_eq_true]; exact hid
+                    simp only [identStep, hev', hnf, Bool.false_eq_true, ite_false]
+                    exact ih'
+                | drainDevTo h' e' v' =>
+                  rcases (hseg u hwu hult).2.2.2 h' e' v' with h1 | h1 | h1
+                  · exact absurd hev' h1
+                  · have hnf : (decide (h' = toHandle via) && e'.same ev) = false := by
+                      rw [← Bool.not_eq_true]
+                      intro htrue
+                      rw [Bool.and_eq_true] at htrue
+                      have hh1 : h' = toHandle via := by
+                        by_contra hc
+                        rw [decide_eq_false hc] at htrue
+                        cases htrue.1
+                      exact h1 ⟨hh1, Event.same_eq htrue.2⟩
+                    simp only [identStep, hev', hnf, Bool.false_eq_true, ite_false]
+                    exact ih'
+                  · unfold identAlive at h1
+                    rw [identState_succ] at h1
+                    exact h1
+                | drainDev l'' =>
+                  by_cases hl'' : l'' = ev.loc
+                  · subst hl''
+                    exact absurd hev' (hseg u hwu hult).1
+                  · simp only [identStep, hev', hl'', if_false]
+                    exact ih'
+                | crash => exact absurd hev' (hseg u hwu hult).2.1
+                | resetDev d' => exact absurd hev' ((hseg u hwu hult).2.2.1 d')
+                | _ =>
+                  simp only [identStep, hev']
+                  exact ih'
+        have h1 : identAlive (fun j => (evs ++ [Ev.drainDevTo (toHandle via) ev v])[j]?)
+            ev.loc (toHandle via) ev w (k + 1) =
+            identAlive (fun j => evs[j]?) ev.loc (toHandle via) ev w (k + 1) := by
+          unfold identAlive
+          rw [identState_congr
+            (fun j hj => get_snoc_lt (Nat.lt_of_le_of_lt (Nat.lt_succ_iff.mp hj) hk))]
         unfold consumesEntryAt
-        rw [get_snoc_lt hk]
-        cases hev' : evs[k]? with
-        | none => rfl
-        | some x =>
-          cases x with
-          | drainDev l'' =>
-            dsimp only
-            by_cases hl'' : l'' = ev.loc
-            · subst hl''
-              exact absurd hev' (hseg k hkw hk).1
-            · simp only [decide_eq_false hl'', Bool.not_false]
-          | drainDevTo h' e' v' =>
-            dsimp only
-            rcases (hseg k hkw hk).2.2.2 h' e' v' with h1 | h1
-            · exact absurd hev' h1
-            · rw [Bool.not_eq_true']
-              by_cases hh1 : h' = toHandle via
-              · rw [decide_eq_true hh1, Bool.true_and]
-                cases hcase : e'.same ev with
-                | false => rfl
-                | true => exact absurd (Event.same_eq hcase) (fun hh2 => h1 ⟨hh1, hh2⟩)
-              · rw [decide_eq_false hh1, Bool.false_and]
-          | crash => exact absurd hev' (hseg k hkw hk).2.1
-          | resetDev d' => exact absurd hev' ((hseg k hkw hk).2.2.1 d')
-          | _ => rfl
+        rw [h1, key (k + 1) (by omega) (by omega)]
+        rfl
       · simp only [decide_eq_false hkw, Bool.false_and, Bool.not_false]
     rw [snoc_update_visible (by rw [hdtrue, Bool.or_true]) (keepsIn_last_of rfl),
       snoc_write_durable hcov (by simp only [setsIn, zeroesIn_last, faultsIn_last, undWritesIn_last, readStep, Bool.false_or]) rfl]

@@ -1,18 +1,13 @@
 module
-
 public import Core.Trusted.Proofs.AB.Agree.Erasure
 public import Core.Trusted.Proofs.AB.Run.Read.BypassRead
 public import Core.Trusted.Proofs.AB.Agree.Crash
 public import Core.Trusted.Proofs.AB.Agree.Step.Crash2Base
 public import Core.Trusted.Proofs.AB.Agree.Step.StepHbBFind
-
 @[expose] public section
-
 namespace Gabbro.Core.AB
-
 open Gabbro.Core.Ref
 open Gabbro.Core.Axiomatic
-
 variable {dR : Option (Nat × Nat)}
 
 
@@ -363,7 +358,7 @@ theorem agree_erasesOrdered {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run 
     obtain ⟨c2, v2, E2, hrw, hh2, hl2, hc2, hk2, ho2⟩ := run_devWrite_of hev'
     have hlatest' : ∀ k, w < k → k < i → ∀ c v e, run[k]? = some (.devWrite c v e) →
         e.loc ≠ l ∨ ∃ k', k < k' ∧ k' < i ∧ (run[k']? = some (.drainDev l) ∨ run[k']? = some .crash ∨
-          (∃ d, run[k']? = some (.resetDev d)) ∨ ∃ c' val', run[k']? = some (.drainDevTo c' v e val')) := by
+          (∃ d, run[k']? = some (.resetDev d)) ∨ ∃ c' val', run[k']? = some (.drainDevTo c' v e val') ∧ identAlive (fun k => (run[k]?).bind Step.evOf) l (toHandle v) e k (k' + 1) = false) := by
       intro k hk1 hk2 c v e hk3
       have hklen : k < run.length := (List.getElem?_eq_some_iff.mp hk3).1
       have hms := allSteps_at hR.guar.memorySafe hklen
@@ -405,7 +400,7 @@ theorem agree_erasesOrdered {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run 
               rw [hru] at hstep
               simp only [readStep, reduceCtorEq] at hstep⟩))
         · refine Or.inr (Or.inr (Or.inr ?_))
-          obtain ⟨hklen, hstep⟩ := reading_at hd
+          obtain ⟨hklen, hstep⟩ := reading_at hd.1
           cases hru : run[k'] with
           | drainDevTo c'' v'' e'' val'' =>
             rw [hru] at hstep
@@ -417,7 +412,10 @@ theorem agree_erasesOrdered {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run 
               have hcc := congrArg capOfHandle hh2.symm
               simpa only [capOfHandle_toHandle] using hcc
             subst hv2'
-            exact ⟨c'', v', by rw [List.getElem?_eq_getElem hklen, hru]⟩
+            exact ⟨c'', v', by rw [List.getElem?_eq_getElem hklen, hru], by
+              unfold identAlive at hd ⊢
+              rw [identState_evOf_readX]
+              exact hd.2⟩
           | _ =>
             rw [hru] at hstep
             simp only [readStep, reduceCtorEq] at hstep
@@ -432,15 +430,17 @@ theorem agree_erasesOrdered {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run 
       injection hpair with hh1 he1
       exact ⟨hh1, he1⟩
     have hnoTo' : ∀ k, w < k → k < i → ∀ (c' : Ctx) (v' : Cap) (e' : Event) (val' : Nat),
-        run[k]? ≠ some (.drainDevTo c' v' e' val') ∨ ¬(v' = v2 ∧ e' = E2) := by
-      intro k hk1 hk2 c' v' e' val'
-      rcases (hnodTo2 k hk1 hk2 (toHandle v') e' val') with hne | hnamed
-      · exact Or.inl (fun hk3 => hne (ev_of_run hk3))
-      · refine Or.inr (fun hpair => hnamed ⟨?_, ?_⟩)
-        · rw [hpair.1]
-          exact hh'.1.symm
-        · rw [hpair.2]
-          exact hh'.2.symm
+        run[k]? ≠ some (.drainDevTo c' v' e' val') ∨ ¬(v' = v2 ∧ e' = E2) ∨
+        identAlive (fun k => (run[k]?).bind Step.evOf) E2.loc (toHandle v2) E2 w (k + 1) = true := by
+      intro k hk1 hk2 c' v' e'' val'
+      by_cases hnm : v' = v2 ∧ e'' = E2
+      · refine Or.inr (Or.inr ?_)
+        have hal : identAlive (readX dom dR run).event l h' e' w (k + 1) = true :=
+          identAlive_antitone (by omega) (by omega) hnodTo2
+        unfold identAlive at hal ⊢
+        rw [← hh'.1, ← hh'.2, hloc', identState_evOf_readX]
+        exact hal
+      · exact Or.inr (Or.inl hnm)
     have hpend : ((State.empty dom dR).after (run.take i)).devPending.find?
         (fun p => p.2.2.loc = l) = some (c2, v2, E2) :=
       devPending_find_of_devWrite hR hrw (hl2.symm.trans hloc') hwlt

@@ -339,8 +339,8 @@ theorem cstep_bounds {code : Code} {decl : Decl} {hw : Hw} {u t : CSys} {e : Opt
           exact hword x, fun x => by
         simp only [Step.apply]
         exact hdurable x, fun p hp => by
-        simp only [Step.apply, List.mem_filter] at hp
-        exact hpend p hp.1⟩
+        simp only [Step.apply] at hp
+        exact hpend p (List.mem_reverse.mp (List.mem_of_mem_eraseP (List.mem_reverse.mp hp)))⟩
     | _ => exact ⟨by
         intro c r
         rw [hnd.2 (And.intro (fun h => nomatch h) (fun h => nomatch h))]

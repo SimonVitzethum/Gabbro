@@ -1,23 +1,15 @@
 module
-
 public import Core.Trusted.Proofs.AB.Sim.Silent
 public import Core.Trusted.Proofs.AB.Runtime.Seen
-
 /-
   The shown-update characterisation of the visible invariant, split out of `ValuesAuth`
   for size.
 -/
-
 @[expose] public section
-
 namespace Gabbro.Core.AB
-
 open Gabbro.Core.Ref
 open Gabbro.Core.Axiomatic
-
 variable {dR : Option (Nat × Nat)}
-
-
 /-- The facts at point `τ` of an A run, in state `s` with the reading `pre` so far and the whole reading `evs`. -/
 structure EmitCtx (s : State) (c : Ctx) (evs pre : List Ev) (domB : Ctx → Nat) (dR : Option (Nat × Nat)) (τ : Nat) :
     Prop where
@@ -50,9 +42,7 @@ structure EmitCtx (s : State) (c : Ctx) (evs pre : List Ev) (domB : Ctx → Nat)
   noUnd : ∀ (l v i : Nat), pre[i]? ≠ some (Ev.undWrite l v)
   /-- Fresh words of A at the point are exactly the words fresh in the reading at `τ`. -/
   freshIn : ∀ l, l ∈ s.freshFree ↔ (Execution.ofList evs domB dR).FreshIn τ l
-
-/-- The update a word shows after the events `pre` (the first `τ` of `evs`) is an update among them, and A's word
-    holds its value. -/
+/-- The update a word shows after `pre` is an update among them, and A's word holds its value. -/
 theorem shownUpdate_vis {s : State} {evs pre : List Ev} {τ : Nat} (hvis : VisInv s pre)
     (hpre : ∀ k, k < τ → pre[k]? = evs[k]?) (hlen : pre.length = τ)
     (huw : ∀ (l v i : Nat), pre[i]? ≠ some (Ev.undWrite l v)) {addr : Loc} {i : Nat}
@@ -68,17 +58,20 @@ theorem shownUpdate_vis {s : State} {evs pre : List Ev} {τ : Nat} (hvis : VisIn
           e'.kind.writes = true → e'.loc ≠ addr ∨
             ∃ k, w' < k ∧ k < i ∧ (evs[k]? = some (.drainDev addr) ∨ evs[k]? = some .crash ∨
               (∃ d, evs[k]? = some (.resetDev d)) ∨
-              (∃ v, evs[k]? = some (.drainDevTo h' e' v)))) ∧
+              (∃ v, evs[k]? = some (.drainDevTo h' e' v) ∧
+                identAlive (fun j => evs[j]?) addr h' e' w' (k + 1) = false))) ∧
         (∀ k, w < k → k < i → evs[k]? ≠ some (.drainDev addr)) ∧
         (∀ k, w < k → k < i → evs[k]? ≠ some .crash) ∧
         (∀ k, w < k → k < i → ∀ d, evs[k]? ≠ some (.resetDev d)) ∧
-        (∀ k, w < k → k < i → ∀ h' e' v, evs[k]? ≠ some (.drainDevTo h' e' v) ∨ ¬(h' = h ∧ e' = e))) ∨
+        (∀ k, w < k → k < i → ∀ h' e' v, evs[k]? ≠ some (.drainDevTo h' e' v) ∨ ¬(h' = h ∧ e' = e) ∨
+          identAlive (fun j => evs[j]?) addr h e w (k + 1) = true)) ∨
       (∃ h' e' v w, evs[i]? = some (.drainDevTo h' e' v) ∧ e'.loc = addr ∧
         evs[w]? = some (.devWrite h' e') ∧ e'.kind.writes = true ∧ e'.loc = addr ∧
         v = s.word addr ∧ w < i ∧
         (∀ k, w < k → k < i → evs[k]? ≠ some (.drainDev addr) ∧ evs[k]? ≠ some .crash ∧
           (∀ d, evs[k]? ≠ some (.resetDev d)) ∧
-          ∀ h'' e'' v'', evs[k]? = some (.drainDevTo h'' e'' v'') → ¬(h'' = h' ∧ e'' = e'))) ∨
+          ∀ h'' e'' v'', evs[k]? = some (.drainDevTo h'' e'' v'') → ¬(h'' = h' ∧ e'' = e') ∨
+            identAlive (fun j => evs[j]?) e'.loc h' e' w (k + 1) = true)) ∨
       (∃ c base size gen owner label kind purpose dur ly shp content l,
           evs[i]? = some (.allocFresh c base size gen owner label kind purpose dur ly shp content) ∧
             base ≤ l ∧ l < base + size ∧ content l = s.word addr) ∨
@@ -189,10 +182,10 @@ theorem shownUpdate_vis {s : State} {evs pre : List Ev} {τ : Nat} (hvis : VisIn
               ((List.range i).all fun w' =>
                 match pre[w']? with
                 | some (.devWrite h e') => !(decide (w < w') && e'.kind.writes && decide (e'.loc = addr) &&
-                    !((List.range i).any fun k => decide (w' < k) && consumesEntryAt pre h e' k))
+                    !((List.range i).any fun k => decide (w' < k) && consumesEntryAt pre h e' w' k))
                 | _ => true) &&
               ((List.range i).all fun k =>
-                !(decide (w < k) && consumesEntryAt pre h eo k))
+                !(decide (w < k) && consumesEntryAt pre h eo w k))
           | _ => false)) = true at hdrain
         rw [Bool.and_eq_true, decide_eq_true_eq] at hdrain
         obtain ⟨hl'eq, hdiag⟩ := hdrain
@@ -202,10 +195,10 @@ theorem shownUpdate_vis {s : State} {evs pre : List Ev} {τ : Nat} (hvis : VisIn
                 ((List.range i).all fun w' =>
                   match pre[w']? with
                   | some (.devWrite h e') => !(decide (k < w') && e'.kind.writes && decide (e'.loc = addr) &&
-                      !((List.range i).any fun k2 => decide (w' < k2) && consumesEntryAt pre h e' k2))
+                      !((List.range i).any fun k2 => decide (w' < k2) && consumesEntryAt pre h e' w' k2))
                   | _ => true) &&
                 ((List.range i).all fun k2 =>
-                  !(decide (k < k2) && consumesEntryAt pre h eo k2))
+                  !(decide (k < k2) && consumesEntryAt pre h eo k k2))
             | _ => false) =
             some w := by
           cases hlw : lastWhere i (fun k => match pre[k]? with
@@ -214,10 +207,10 @@ theorem shownUpdate_vis {s : State} {evs pre : List Ev} {τ : Nat} (hvis : VisIn
                   ((List.range i).all fun w' =>
                     match pre[w']? with
                     | some (.devWrite h e') => !(decide (k < w') && e'.kind.writes && decide (e'.loc = addr) &&
-                        !((List.range i).any fun k2 => decide (w' < k2) && consumesEntryAt pre h e' k2))
+                        !((List.range i).any fun k2 => decide (w' < k2) && consumesEntryAt pre h e' w' k2))
                     | _ => true) &&
                   ((List.range i).all fun k2 =>
-                    !(decide (k < k2) && consumesEntryAt pre h eo k2))
+                    !(decide (k < k2) && consumesEntryAt pre h eo k k2))
               | _ => false) with
           | none =>
             exfalso
@@ -240,20 +233,21 @@ theorem shownUpdate_vis {s : State} {evs pre : List Ev} {τ : Nat} (hvis : VisIn
               ((List.range i).all fun w' =>
                 match pre[w']? with
                 | some (.devWrite h e') => !(decide (w < w') && e'.kind.writes && decide (e'.loc = addr) &&
-                    !((List.range i).any fun k => decide (w' < k) && consumesEntryAt pre h e' k))
+                    !((List.range i).any fun k => decide (w' < k) && consumesEntryAt pre h e' w' k))
                 | _ => true) &&
               ((List.range i).all fun k =>
-                !(decide (w < k) && consumesEntryAt pre hh ee k))) = true at hpred
+                !(decide (w < k) && consumesEntryAt pre hh ee w k))) = true at hpred
             simp only [Bool.and_eq_true] at hpred
             obtain ⟨⟨⟨hwrites, hlocl'⟩, hall1⟩, hall2⟩ := hpred
+            have hloca : ee.loc = addr := decide_eq_true_iff.mp hlocl'
             have hlw2 : lastWhere i (fun k => match pre[k]? with
                 | some (.devWrite h e) => e.kind.writes && decide (e.loc = l') &&
-                    ((List.range i).all fun k2 => !(decide (k < k2) && consumesEntryAt pre h e k2))
+                    ((List.range i).all fun k2 => !(decide (k < k2) && consumesEntryAt pre h e k k2))
                 | _ => false) = some w := by
               apply lastWhere_of hlt
               · rw [hw2]
                 change (ee.kind.writes && decide (ee.loc = l') &&
-                  ((List.range i).all fun k2 => !(decide (w < k2) && consumesEntryAt pre hh ee k2))) = true
+                  ((List.range i).all fun k2 => !(decide (w < k2) && consumesEntryAt pre hh ee w k2))) = true
                 simp only [Bool.and_eq_true]
                 exact ⟨⟨hwrites, decide_eq_true ((decide_eq_true_eq.mp hlocl').trans hl'eq.symm)⟩, hall2⟩
               · intro v hwv hvi
@@ -263,21 +257,21 @@ theorem shownUpdate_vis {s : State} {evs pre : List Ev} {τ : Nat} (hvis : VisIn
                   cases e2 with
                   | devWrite hh' ee' =>
                     change (ee'.kind.writes && decide (ee'.loc = l') &&
-                      ((List.range i).all fun k2 => !(decide (v < k2) && consumesEntryAt pre hh' ee' k2))) = false
+                      ((List.range i).all fun k2 => !(decide (v < k2) && consumesEntryAt pre hh' ee' v k2))) = false
                     have h1v := List.all_eq_true.mp hall1 v (List.mem_range.mpr hvi)
                     have h1v' : !(decide (w < v) && ee'.kind.writes && decide (ee'.loc = addr) &&
-                        !((List.range i).any fun k => decide (v < k) && consumesEntryAt pre hh' ee' k)) = true := by
+                        !((List.range i).any fun k => decide (v < k) && consumesEntryAt pre hh' ee' v k)) = true := by
                       rw [hv2] at h1v; exact h1v
                     by_cases hw'w : ee'.kind.writes = true
                     · by_cases hloc2 : ee'.loc = l'
                       · have hloca : ee'.loc = addr := hloc2.trans hl'eq
                         have hany : ((List.range i).any fun k => decide (v < k) &&
-                            consumesEntryAt pre hh' ee' k) = true := by
+                            consumesEntryAt pre hh' ee' v k) = true := by
                           by_contra hcon
                           have hanyf : ((List.range i).any fun k => decide (v < k) &&
-                              consumesEntryAt pre hh' ee' k) = false := by
+                              consumesEntryAt pre hh' ee' v k) = false := by
                             cases h2 : ((List.range i).any fun k => decide (v < k) &&
-                                consumesEntryAt pre hh' ee' k) with
+                                consumesEntryAt pre hh' ee' v k) with
                             | false => rfl
                             | true => exact absurd h2 hcon
                           rw [hanyf] at h1v'
@@ -289,7 +283,7 @@ theorem shownUpdate_vis {s : State} {evs pre : List Ev} {τ : Nat} (hvis : VisIn
                         rw [Bool.and_eq_true] at hkt
                         simp only [hw'w, decide_eq_true hloc2, Bool.and_true]
                         cases hallv : ((List.range i).all fun k2 =>
-                            !(decide (v < k2) && consumesEntryAt pre hh' ee' k2)) with
+                            !(decide (v < k2) && consumesEntryAt pre hh' ee' v k2)) with
                         | false => rfl
                         | true =>
                           have hterm := List.all_eq_true.mp hallv k (List.mem_range.mpr hk)
@@ -300,109 +294,133 @@ theorem shownUpdate_vis {s : State} {evs pre : List Ev} {τ : Nat} (hvis : VisIn
                       | false => simp only [hkw, Bool.false_and]
                       | true => exact absurd hkw hw'w
                   | _ => rfl
+            have hmax : ∀ w' h' e', w < w' → w' < i → evs[w']? = some (.devWrite h' e') →
+                e'.kind.writes = true → e'.loc ≠ addr ∨
+                  ∃ k, w' < k ∧ k < i ∧ (evs[k]? = some (.drainDev addr) ∨ evs[k]? = some .crash ∨
+                    (∃ d, evs[k]? = some (.resetDev d)) ∨
+                    ∃ v, evs[k]? = some (.drainDevTo h' e' v) ∧
+                      identAlive (fun j => evs[j]?) addr h' e' w' (k + 1) = false) := by
+              intro w' h' e' hw' hwi hev' hw'w
+              by_cases hloc : e'.loc = addr
+              · have hpre' : pre[w']? = some (.devWrite h' e') := by
+                  rw [hpre w' (hwi.trans hiτ)]; exact hev'
+                have h1 := List.all_eq_true.mp hall1 w' (List.mem_range.mpr hwi)
+                have h1' : !(decide (w < w') && e'.kind.writes && decide (e'.loc = addr) &&
+                    !((List.range i).any fun k => decide (w' < k) && consumesEntryAt pre h' e' w' k)) = true := by
+                  rw [hpre'] at h1; exact h1
+                have hany : ((List.range i).any fun k => decide (w' < k) &&
+                    consumesEntryAt pre h' e' w' k) = true := by
+                  by_contra hcon
+                  have hanyf : ((List.range i).any fun k => decide (w' < k) &&
+                      consumesEntryAt pre h' e' w' k) = false := by
+                    cases h2 : ((List.range i).any fun k => decide (w' < k) &&
+                        consumesEntryAt pre h' e' w' k) with
+                    | false => rfl
+                    | true => exact absurd h2 hcon
+                  rw [hanyf] at h1'
+                  simp only [decide_eq_true hw', hw'w, decide_eq_true hloc, Bool.and_true,
+                    Bool.not_false, Bool.not_true, reduceCtorEq] at h1'
+                  cases h1'
+                obtain ⟨k, hk, hkt⟩ := List.any_eq_true.mp hany
+                rw [List.mem_range] at hk
+                rw [Bool.and_eq_true] at hkt
+                have hk3 : consumesEntryAt pre h' e' w' k = true := hkt.2
+                have hfalse : identAlive (fun j_1 => pre[j_1]?) e'.loc h' e' w' (k + 1) = false := by
+                  unfold consumesEntryAt at hk3
+                  cases hb : identAlive (fun j_1 => pre[j_1]?) e'.loc h' e' w' (k + 1) with
+                  | false => rfl
+                  | true =>
+                    have hb2 : identAlive (fun j_1 => pre[j_1]?) e'.loc h' e' w' (k + 1) = true := hb
+                    rw [hb2] at hk3
+                    simp only [Bool.not_true, reduceCtorEq] at hk3
+                have hk1 : w' < k := decide_eq_true_iff.mp hkt.1
+                obtain ⟨k0, hk01, hk02, hk0d⟩ :=
+                  exists_killing_event (l := e'.loc) hpre' (show w' < k + 1 by omega) hfalse
+                refine Or.inr ⟨k0, hk01, by omega, ?_⟩
+                rcases hk0d with hk0d | hk0d | ⟨d, hk0d⟩ | ⟨v, hk0d, hk0a⟩
+                · refine Or.inl ?_
+                  rw [← hloc]
+                  exact (hpre k0 (by omega)).symm.trans hk0d
+                · exact Or.inr (Or.inl ((hpre k0 (by omega)).symm.trans hk0d))
+                · exact Or.inr (Or.inr (Or.inl ⟨d, (hpre k0 (by omega)).symm.trans hk0d⟩))
+                · have hk0a' : identAlive (fun j_1 => evs[j_1]?) addr h' e' w' (k0 + 1) = false := by
+                    rw [← hloc]
+                    unfold identAlive at hk0a ⊢
+                    rw [identState_congr (f := fun j_1 => evs[j_1]?)
+                      (g := fun j_1 => pre[j_1]?) (fun j hj => (hpre j (by omega)).symm)]
+                    exact hk0a
+                  exact Or.inr (Or.inr (Or.inr ⟨v, (hpre k0 (by omega)).symm.trans hk0d, hk0a'⟩))
+              · exact Or.inl hloc
+            have hneDrain : ∀ k, w < k → k < i → evs[k]? ≠ some (Ev.drainDev addr) := by
+              intro k hk1 hk2 hkEv
+              have h2 := List.all_eq_true.mp hall2 k (List.mem_range.mpr hk2)
+              have hev2 : pre[k]? = some (Ev.drainDev addr) := by
+                rw [hpre k (hk2.trans hiτ)]; exact hkEv
+              have hcons : consumesEntryAt pre hh ee w k = true := by
+                unfold consumesEntryAt identAlive
+                rw [identState_succ]
+                simp only [identStep, hev2, ← hloca, eq_self_iff_true, ite_true, Bool.not_false]
+              rw [hcons, decide_eq_true hk1, Bool.and_true, Bool.not_true] at h2
+              cases h2
+            have hneCrash : ∀ k, w < k → k < i → evs[k]? ≠ some Ev.crash := by
+              intro k hk1 hk2 hkEv
+              have h2 := List.all_eq_true.mp hall2 k (List.mem_range.mpr hk2)
+              have hev2 : pre[k]? = some Ev.crash := by
+                rw [hpre k (hk2.trans hiτ)]; exact hkEv
+              have hcons : consumesEntryAt pre hh ee w k = true := by
+                unfold consumesEntryAt identAlive
+                rw [identState_succ]
+                simp only [identStep, hev2, Bool.not_false]
+              rw [hcons, decide_eq_true hk1, Bool.and_true, Bool.not_true] at h2
+              cases h2
+            have hneReset : ∀ k, w < k → k < i → ∀ d, evs[k]? ≠ some (Ev.resetDev d) := by
+              intro k hk1 hk2 d hkEv
+              have h2 := List.all_eq_true.mp hall2 k (List.mem_range.mpr hk2)
+              have hev2 : pre[k]? = some (Ev.resetDev d) := by
+                rw [hpre k (hk2.trans hiτ)]; exact hkEv
+              have hcons : consumesEntryAt pre hh ee w k = true := by
+                unfold consumesEntryAt identAlive
+                rw [identState_succ]
+                simp only [identStep, hev2, Bool.not_false]
+              rw [hcons, decide_eq_true hk1, Bool.and_true, Bool.not_true] at h2
+              cases h2
+            have hneDrainTo : ∀ k, w < k → k < i → ∀ h' e' v, evs[k]? ≠ some (.drainDevTo h' e' v) ∨
+                ¬(h' = hh ∧ e' = ee) ∨ identAlive (fun j => evs[j]?) addr hh ee w (k + 1) = true := by
+              intro k hk1 hk2 h' e' v'
+              by_cases hh2 : h' = hh ∧ e' = ee
+              · refine Or.inr (Or.inr ?_)
+                have hall := List.all_eq_true.mp hall2 k (List.mem_range.mpr hk2)
+                simp only [decide_eq_true hk1, Bool.true_and, Bool.not_eq_true'] at hall
+                have halivek : identAlive (fun j_1 => pre[j_1]?) ee.loc hh ee w (k + 1) = true := by
+                  unfold consumesEntryAt at hall
+                  cases hb : identAlive (fun j_1 => pre[j_1]?) ee.loc hh ee w (k + 1) with
+                  | false =>
+                    have hb2 : identAlive (fun j_1 => pre[j_1]?) ee.loc hh ee w (k + 1) = false := hb
+                    rw [hb2] at hall
+                    simp only [Bool.not_false, reduceCtorEq] at hall
+                  | true => rfl
+                rw [← hloca]
+                unfold identAlive at halivek ⊢
+                rw [identState_congr (f := fun j_1 => evs[j_1]?)
+                  (g := fun j_1 => pre[j_1]?) (fun j hj => (hpre j (by omega)).symm)]
+                exact halivek
+              · exact Or.inr (Or.inl hh2)
             refine Or.inr (Or.inr (Or.inl ⟨l', w, hh, ee, hx.symm, hl'eq,
               by rw [← hpre w (hlt.trans hiτ), hw2], hwrites, decide_eq_true_eq.mp hlocl',
               (by simp only [valueIn, hev]
                   show ee.value = ((lastWhere i fun k => match pre[k]? with
                     | some (.devWrite h e) => e.kind.writes && decide (e.loc = l') &&
-                        ((List.range i).all fun k2 => !(decide (k < k2) && consumesEntryAt pre h e k2))
+                        ((List.range i).all fun k2 => !(decide (k < k2) && consumesEntryAt pre h e k k2))
                     | _ => false).bind
                       fun k => match pre[k]? with
                       | some (.devWrite _ e) => some e.value | _ => none).getD 0
                   rw [hlw2]; simp only [hw2, Option.bind_some, Option.getD_some]), hlt,
-              fun w' h' e' hw' hwi hev' hw'w => by
-                by_cases hloc : e'.loc = addr
-                · have hpre' : pre[w']? = some (.devWrite h' e') := by
-                    rw [hpre w' (hwi.trans hiτ)]; exact hev'
-                  have h1 := List.all_eq_true.mp hall1 w' (List.mem_range.mpr hwi)
-                  have h1' : !(decide (w < w') && e'.kind.writes && decide (e'.loc = addr) &&
-                      !((List.range i).any fun k => decide (w' < k) && consumesEntryAt pre h' e' k)) = true := by
-                    rw [hpre'] at h1; exact h1
-                  have hany : ((List.range i).any fun k => decide (w' < k) &&
-                      consumesEntryAt pre h' e' k) = true := by
-                    by_contra hcon
-                    have hanyf : ((List.range i).any fun k => decide (w' < k) &&
-                        consumesEntryAt pre h' e' k) = false := by
-                      cases h2 : ((List.range i).any fun k => decide (w' < k) &&
-                          consumesEntryAt pre h' e' k) with
-                      | false => rfl
-                      | true => exact absurd h2 hcon
-                    rw [hanyf] at h1'
-                    simp only [decide_eq_true hw', hw'w, decide_eq_true hloc, Bool.and_true,
-                      Bool.not_false, Bool.not_true, reduceCtorEq] at h1'
-                    cases h1'
-                  obtain ⟨k, hk, hkt⟩ := List.any_eq_true.mp hany
-                  rw [List.mem_range] at hk
-                  rw [Bool.and_eq_true] at hkt
-                  refine Or.inr ⟨k, decide_eq_true_iff.mp hkt.1, hk, ?_⟩
-                  have hk3 := hkt.2
-                  unfold consumesEntryAt at hk3
-                  cases hevK : pre[k]? with
-                  | none => rw [hevK] at hk3; cases hk3
-                  | some e2 =>
-                    cases e2 with
-                    | drainDev l'' =>
-                      rw [hevK] at hk3
-                      have hll : l'' = addr := (decide_eq_true_iff.mp hk3).trans hloc
-                      exact Or.inl (by rw [← hpre k (hk.trans hiτ), hevK, hll])
-                    | crash => exact Or.inr (Or.inl ((hpre k (hk.trans hiτ)).symm.trans hevK))
-                    | resetDev d =>
-                      exact Or.inr (Or.inr (Or.inl ⟨d, (hpre k (hk.trans hiτ)).symm.trans hevK⟩))
-                    | drainDevTo h'' e'' v =>
-                      rw [hevK] at hk3
-                      rw [Bool.and_eq_true] at hk3
-                      have hh1 : h'' = h' := decide_eq_true_iff.mp hk3.1
-                      have hs : e'' = e' := Event.same_eq hk3.2
-                      subst hh1
-                      subst hs
-                      exact Or.inr (Or.inr (Or.inr ⟨v, (hpre k (hk.trans hiτ)).symm.trans hevK⟩))
-                    | _ => rw [hevK] at hk3; cases hk3
-                · exact Or.inl hloc,
-              fun k hk1 hk2 hkEv => by
-                have h2 := List.all_eq_true.mp hall2 k (List.mem_range.mpr hk2)
-                unfold consumesEntryAt at h2
-                have hev2 : pre[k]? = some (Ev.drainDev addr) := by
-                  rw [hpre k (hk2.trans hiτ)]; exact hkEv
-                have h2' : !(decide (w < k) && decide (addr = ee.loc)) = true := by
-                  rw [hev2] at h2; exact h2
-                rw [decide_eq_true hk1, decide_eq_true ((decide_eq_true_eq.mp hlocl').symm)] at h2'
-                exact absurd h2' (by decide),
-              fun k hk1 hk2 hkEv => by
-                have h2 := List.all_eq_true.mp hall2 k (List.mem_range.mpr hk2)
-                unfold consumesEntryAt at h2
-                have hev2 : pre[k]? = some Ev.crash := by
-                  rw [hpre k (hk2.trans hiτ)]; exact hkEv
-                have h2' : !(decide (w < k) && true) = true := by
-                  rw [hev2] at h2; exact h2
-                rw [decide_eq_true hk1] at h2'
-                exact absurd h2' (by decide),
-              fun k hk1 hk2 d hkEv => by
-                have h2 := List.all_eq_true.mp hall2 k (List.mem_range.mpr hk2)
-                unfold consumesEntryAt at h2
-                have hev2 : pre[k]? = some (Ev.resetDev d) := by
-                  rw [hpre k (hk2.trans hiτ)]; exact hkEv
-                have h2' : !(decide (w < k) && true) = true := by
-                  rw [hev2] at h2; exact h2
-                rw [decide_eq_true hk1] at h2'
-                exact absurd h2' (by decide),
-              fun k hk1 hk2 h' e' v' => by
-                by_cases hh2 : h' = hh ∧ e' = ee
-                · exact Or.inl (fun hkEv => by
-                    have h2 := List.all_eq_true.mp hall2 k (List.mem_range.mpr hk2)
-                    have hev2 : pre[k]? = some (Ev.drainDevTo h' e' v') := by
-                      rw [hpre k (hk2.trans hiτ)]; exact hkEv
-                    have hcons : consumesEntryAt pre hh ee k = true := by
-                      unfold consumesEntryAt
-                      rw [hev2]
-                      simp only [hh2.2, decide_eq_true hh2.1, Event.same_self, Bool.true_and]
-                    rw [hcons, decide_eq_true hk1, Bool.and_true, Bool.not_true] at h2
-                    cases h2)
-                · exact Or.inr hh2⟩))
+              hmax, hneDrain, hneCrash, hneReset, hneDrainTo⟩))
           | _ => cases hpred
       | drainDevTo h e v =>
         change (e.kind.writes && decide (e.loc = addr) && (List.range i).any (fun w => match pre[w]? with
           | some (.devWrite h' e') => decide (h' = h) && e'.same e && e'.kind.writes && decide (e'.loc = addr) &&
-              ((List.range i).all fun k => !(decide (w < k) && consumesEntryAt pre h e k))
+              ((List.range i).all fun k => !(decide (w < k) && consumesEntryAt pre h e w k))
           | _ => false)) = true at hdrain
         rw [Bool.and_eq_true, Bool.and_eq_true] at hdrain
         obtain ⟨⟨hwrites, hloc⟩, hdiag⟩ := hdrain
@@ -415,56 +433,67 @@ theorem shownUpdate_vis {s : State} {evs pre : List Ev} {τ : Nat} (hvis : VisIn
           cases e2 with
           | devWrite hh' ee' =>
             change (decide (hh' = h) && ee'.same e && ee'.kind.writes && decide (ee'.loc = addr) &&
-              ((List.range i).all fun k => !(decide (w < k) && consumesEntryAt pre h e k))) = true at hpred
+              ((List.range i).all fun k => !(decide (w < k) && consumesEntryAt pre h e w k))) = true at hpred
             simp only [Bool.and_eq_true] at hpred
             obtain ⟨⟨⟨⟨hh1, hsame⟩, hw2w⟩, hloc2⟩, hall2⟩ := hpred
             have hheq : hh' = h := decide_eq_true_iff.mp hh1
             have heeq : ee' = e := Event.same_eq hsame
             rw [hheq] at hw2
             rw [heeq] at hw2 hw2w hloc2
+            have hloca2 : e.loc = addr := decide_eq_true_iff.mp hloc2
             refine Or.inr (Or.inr (Or.inr (Or.inl ⟨h, e, v, w, hx.symm, decide_eq_true_eq.mp hloc,
               (hpre w (hlt.trans hiτ)).symm.trans hw2, hwrites, decide_eq_true_eq.mp hloc2,
               by simp only [valueIn, hev], hlt, ?_⟩)))
             intro k hk1 hk2
-            refine ⟨fun hkEv => by
-                have h2 := List.all_eq_true.mp hall2 k (List.mem_range.mpr hk2)
-                unfold consumesEntryAt at h2
-                have hev2 : pre[k]? = some (Ev.drainDev addr) := by
-                  rw [hpre k (hk2.trans hiτ)]; exact hkEv
-                have h2' : !(decide (w < k) && decide (addr = e.loc)) = true := by
-                  rw [hev2] at h2; exact h2
-                rw [decide_eq_true hk1, decide_eq_true ((decide_eq_true_eq.mp hloc).symm)] at h2'
-                exact absurd h2' (by decide),
-              fun hkEv => by
-                have h2 := List.all_eq_true.mp hall2 k (List.mem_range.mpr hk2)
-                unfold consumesEntryAt at h2
-                have hev2 : pre[k]? = some Ev.crash := by
-                  rw [hpre k (hk2.trans hiτ)]; exact hkEv
-                have h2' : !(decide (w < k) && true) = true := by
-                  rw [hev2] at h2; exact h2
-                rw [decide_eq_true hk1] at h2'
-                exact absurd h2' (by decide),
-              fun d hkEv => by
-                have h2 := List.all_eq_true.mp hall2 k (List.mem_range.mpr hk2)
-                unfold consumesEntryAt at h2
-                have hev2 : pre[k]? = some (Ev.resetDev d) := by
-                  rw [hpre k (hk2.trans hiτ)]; exact hkEv
-                have h2' : !(decide (w < k) && true) = true := by
-                  rw [hev2] at h2; exact h2
-                rw [decide_eq_true hk1] at h2'
-                exact absurd h2' (by decide),
-              fun h'' e'' v'' hkEv => by
-                intro hcon
-                have h2 := List.all_eq_true.mp hall2 k (List.mem_range.mpr hk2)
-                have hev2 : pre[k]? = some (Ev.drainDevTo h'' e'' v'') := by
-                  rw [hpre k (hk2.trans hiτ)]; exact hkEv
-                have hcons : consumesEntryAt pre h e k = true := by
-                  unfold consumesEntryAt
-                  rw [hev2]
-                  simp only [hcon.2, decide_eq_true hcon.1, Event.same_self, Bool.true_and]
-                rw [hcons, decide_eq_true hk1, Bool.and_true, Bool.not_true] at h2
-                cases h2⟩
+            refine ⟨?_, ?_, ?_, ?_⟩
+            · intro hkEv
+              have h2 := List.all_eq_true.mp hall2 k (List.mem_range.mpr hk2)
+              have hev2 : pre[k]? = some (Ev.drainDev addr) := by
+                rw [hpre k (hk2.trans hiτ)]; exact hkEv
+              have hcons : consumesEntryAt pre h e w k = true := by
+                unfold consumesEntryAt identAlive
+                rw [identState_succ]
+                simp only [identStep, hev2, ← hloca2, eq_self_iff_true, ite_true, Bool.not_false]
+              rw [hcons, decide_eq_true hk1, Bool.and_true, Bool.not_true] at h2
+              cases h2
+            · intro hkEv
+              have h2 := List.all_eq_true.mp hall2 k (List.mem_range.mpr hk2)
+              have hev2 : pre[k]? = some Ev.crash := by
+                rw [hpre k (hk2.trans hiτ)]; exact hkEv
+              have hcons : consumesEntryAt pre h e w k = true := by
+                unfold consumesEntryAt identAlive
+                rw [identState_succ]
+                simp only [identStep, hev2, Bool.not_false]
+              rw [hcons, decide_eq_true hk1, Bool.and_true, Bool.not_true] at h2
+              cases h2
+            · intro d hkEv
+              have h2 := List.all_eq_true.mp hall2 k (List.mem_range.mpr hk2)
+              have hev2 : pre[k]? = some (Ev.resetDev d) := by
+                rw [hpre k (hk2.trans hiτ)]; exact hkEv
+              have hcons : consumesEntryAt pre h e w k = true := by
+                unfold consumesEntryAt identAlive
+                rw [identState_succ]
+                simp only [identStep, hev2, Bool.not_false]
+              rw [hcons, decide_eq_true hk1, Bool.and_true, Bool.not_true] at h2
+              cases h2
+            · intro h'' e'' v'' hkEv
+              by_cases hh2 : h'' = h ∧ e'' = e
+              · refine Or.inr ?_
+                have hall := List.all_eq_true.mp hall2 k (List.mem_range.mpr hk2)
+                simp only [decide_eq_true hk1, Bool.true_and, Bool.not_eq_true'] at hall
+                have halivek : identAlive (fun j_1 => pre[j_1]?) e.loc h e w (k + 1) = true := by
+                  unfold consumesEntryAt at hall
+                  cases hb : identAlive (fun j_1 => pre[j_1]?) e.loc h e w (k + 1) with
+                  | false =>
+                    have hb2 : identAlive (fun j_1 => pre[j_1]?) e.loc h e w (k + 1) = false := hb
+                    rw [hb2] at hall
+                    simp only [Bool.not_false, reduceCtorEq] at hall
+                  | true => rfl
+                unfold identAlive at halivek ⊢
+                rw [identState_congr (f := fun j_1 => evs[j_1]?)
+                  (g := fun j_1 => pre[j_1]?) (fun j hj => (hpre j (by omega)).symm)]
+                exact halivek
+              · exact Or.inl hh2
           | _ => cases hpred
       | _ => cases hdrain
-
 end Gabbro.Core.AB

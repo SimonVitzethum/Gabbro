@@ -271,7 +271,7 @@ def Step.apply (s : State) : Step → State
         bypass := (c, ev.loc, s.word ev.loc, false) :: s.bypass,
         dirty := (ev.loc, v) :: s.dirty,
         freshFree := s.freshFree.filter fun x => decide (x ≠ ev.loc),
-        devPending := s.devPending.filter fun p => !(decide (p.2.1 = via) && p.2.2.same ev) }
+        devPending := (s.devPending.reverse.eraseP (fun p => decide (p.2.1 = via) && p.2.2.same ev)).reverse }
   | .flushDev c loc gen =>
       { s with devCache := s.devCache.filter fun e => !(e.1 = c ∧ e.2.1 = loc ∧ e.2.2.1 = gen) }
   | .allocFail .. => s

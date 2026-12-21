@@ -60,7 +60,7 @@ theorem raceFree_drain2_refutable :
     exact absurd hk2 (by omega)
   have h2 := h 2 0 0 1 ⟨1, 0, true⟩ _ ⟨0, 0, true⟩ _ none 0 rfl rfl rfl Nat.one_ne_zero
     ⟨rfl, rfl, rfl, by omega, fun w' h' e' hw1 hw2 _ _ => absurd hw2 (by omega), hnodrain, hnocrash,
-      hnoreset, fun k hk1 hk2 h' e' v => absurd hk2 (by omega)⟩
+      hnoreset, rfl⟩
   rcases h2 with h2 | h2
   · obtain ⟨h1, -⟩ := dmaRaceEx_hb h2
     cases h1
@@ -253,13 +253,7 @@ theorem temporal_drain_loses_refutable :
       have hk2' : k = 2 := by omega
       subst hk2'
       cases hkEv
-    · intro k hk1 hk2 h' e' v'
-      refine Or.inl (fun hh => ?_)
-      have hk2' : k = 2 := by omega
-      subst hk2'
-      have he2 : dmaProtectEx.event 2 = some (.protect 0 ⟨0, 0, true⟩ 0) := rfl
-      rw [he2] at hh
-      cases hh
+    · rfl
   obtain ⟨-, -, hnl⟩ := hall 3 0 1 ⟨0, 0, true⟩ _ rfl hnew
   refine hnl ⟨2, Hb.po (show (1 : Nat) < 2 by omega), by omega,
     Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨⟨0, 0, true⟩, 0, rfl, rfl, rfl⟩)))), Or.inr ?_⟩
@@ -463,10 +457,7 @@ theorem temporal_drain_reloss_refutable :
         · cases hkEv
         · cases hkEv
         · exact absurd hk2 (by omega)
-      · intro k hk1 hk2 h' e' v'
-        refine Or.inl (fun hh => ?_)
-        rcases dmaDrainReLossEx_cases hh with ⟨rfl, -⟩ | ⟨rfl, -⟩ | ⟨rfl, -⟩ | ⟨rfl, -⟩ |
-          ⟨rfl, -⟩ | ⟨rfl, -⟩ <;> cases hh
+      · rfl
     obtain ⟨-, -, hnl⟩ := hall 5 0 1 ⟨0, 0, true⟩ _ rfl hnew
     exact hnl ⟨4, Hb.po ⟨rfl, Or.inr (Or.inr rfl)⟩, by omega,
       Or.inl ⟨1, none, 0, rfl⟩, Or.inr hnog⟩

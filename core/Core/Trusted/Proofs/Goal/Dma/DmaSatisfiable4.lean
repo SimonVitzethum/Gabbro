@@ -142,7 +142,7 @@ theorem raceFree_drainTo_refutable :
       pendingDevWriteAt x.event e'.loc w j h' e' → Hb x i j ∨ Hb x j i := by
   refine ⟨dmaRaceToEx, fun h => ?_⟩
   have h2 := h 0 2 ⟨0, 0, true⟩ _ none 0 ⟨1, 0, true⟩ _ 2 1 rfl rfl rfl Nat.one_ne_zero
-    ⟨rfl, rfl, rfl, by omega, fun k hk1 hk2 => absurd hk2 (by omega)⟩
+    ⟨rfl, rfl, rfl, by omega, fun k hk1 hk2 => absurd hk2 (by omega), rfl⟩
   rcases h2 with h2 | h2
   · obtain ⟨h1, -⟩ := dmaRaceToEx_hb h2
     cases h1
@@ -157,7 +157,7 @@ theorem raceFree_drainTo2_refutable :
       pendingDevWriteAt x.event e'.loc w i h' e' → Hb x i j ∨ Hb x j i := by
   refine ⟨dmaRaceToEx, fun h => ?_⟩
   have h2 := h 2 0 ⟨1, 0, true⟩ _ 2 1 ⟨0, 0, true⟩ _ none 0 rfl rfl rfl Nat.one_ne_zero
-    ⟨rfl, rfl, rfl, by omega, fun k hk1 hk2 => absurd hk2 (by omega)⟩
+    ⟨rfl, rfl, rfl, by omega, fun k hk1 hk2 => absurd hk2 (by omega), rfl⟩
   rcases h2 with h2 | h2
   · obtain ⟨h1, -⟩ := dmaRaceToEx_hb h2
     cases h1
@@ -229,17 +229,16 @@ theorem temporal_drainTo_loses_refutable :
   have hpend : pendingDevWriteAt dmaProtectToEx.event 0 1 3 ⟨0, 0, true⟩
       { ctx := 0, kind := .write, loc := 0, order := .rlx, value := 1, rf := none, width := 1,
         ty := 0 } := by
-    refine ⟨rfl, rfl, rfl, by omega, ?_⟩
-    intro k hk1 hk2
-    have hk2' : k = 2 := by omega
-    subst hk2'
-    have he2 : dmaProtectToEx.event 2 = some (.protect 0 ⟨0, 0, true⟩ 0) := rfl
-    refine ⟨?_, ?_, ?_, ?_⟩
-    · intro hh; rw [he2] at hh; cases hh
-    · intro hh; rw [he2] at hh; cases hh
-    · intro d hh; rw [he2] at hh; cases hh
-    · intro h' e' v' hh
-      rw [he2] at hh; cases hh
+    refine ⟨rfl, rfl, rfl, by omega, ?_, ?_⟩
+    · intro k hk1 hk2
+      have hk2' : k = 2 := by omega
+      subst hk2'
+      have he2 : dmaProtectToEx.event 2 = some (.protect 0 ⟨0, 0, true⟩ 0) := rfl
+      refine ⟨?_, ?_, ?_⟩
+      · intro hh; rw [he2] at hh; cases hh
+      · intro hh; rw [he2] at hh; cases hh
+      · intro d hh; rw [he2] at hh; cases hh
+    · rfl
   obtain ⟨-, -, hnl⟩ := hall 3 ⟨0, 0, true⟩ _ 1 1 rfl hpend
   refine hnl ⟨2, Hb.po (show (1 : Nat) < 2 by omega), by omega,
     Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨⟨0, 0, true⟩, 0, rfl, rfl, rfl⟩)))), Or.inr ?_⟩
@@ -375,7 +374,7 @@ theorem erasesOrdered_drainTo_refutable :
         e'.loc < h.base + size) → Hb x i j ∨ Hb x j i := by
   refine ⟨dmaDrainEraseToEx, fun h => ?_⟩
   have h2 := h 2 3 ⟨0, 0, true⟩ _ 0 1 0 ⟨0, 0, true⟩ rfl rfl
-    ⟨rfl, rfl, rfl, by omega, fun k hk1 hk2 => absurd hk2 (by omega)⟩
+    ⟨rfl, rfl, rfl, by omega, fun k hk1 hk2 => absurd hk2 (by omega), rfl⟩
     ⟨0, 1, 0, 0, .data, 0, Or.inl ⟨0, 0, fun _ => some (0, 1), 0, rfl⟩,
       by show (0 : Nat) ≤ 0; omega, by show (0 : Nat) < 0 + 1; omega⟩
   rcases h2 with h2 | h2

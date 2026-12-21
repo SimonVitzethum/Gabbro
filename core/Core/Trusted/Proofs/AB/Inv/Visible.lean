@@ -1,6 +1,7 @@
 module
 
 public import Core.Trusted.Proofs.AB.Inv.Snoc
+public import Core.Trusted.Proofs.AB.Inv.Queue.Snoc2
 public import Core.Trusted.Proofs.AB.Inv.Queue.QueueOf
 public import Core.Trusted.Reading
 
@@ -30,7 +31,7 @@ def valueIn (l : Nat) (evs : List Ev) : Option Nat → Nat
     | some (.allocFresh _ _ _ _ _ _ _ _ _ _ _ content) => content l
     | some (.drainDev l') => ((lastWhere u (fun k => match evs[k]? with
         | some (.devWrite h e) => e.kind.writes && decide (e.loc = l') &&
-            ((List.range u).all fun k' => !(decide (k < k') && consumesEntryAt evs h e k'))
+            ((List.range u).all fun k' => !(decide (k < k') && consumesEntryAt evs h e k k'))
         | _ => false)).bind fun k => match evs[k]? with
         | some (.devWrite _ e) => some e.value
         | _ => none).getD 0
@@ -95,26 +96,26 @@ theorem valueIn_snoc {l : Nat} {evs : List Ev} {e : Ev} {o : Option Nat} (h : �
       | drainDev l' =>
         show ((lastWhere u (fun k => match (evs ++ [e])[k]? with
             | some (.devWrite h ee) => ee.kind.writes && decide (ee.loc = l') &&
-                ((List.range u).all fun k' => !(decide (k < k') && consumesEntryAt (evs ++ [e]) h ee k'))
+                ((List.range u).all fun k' => !(decide (k < k') && consumesEntryAt (evs ++ [e]) h ee k k'))
             | _ => false)).bind
           (fun k => match (evs ++ [e])[k]? with | some (.devWrite _ ee) => some ee.value | _ => none)).getD 0 =
           ((lastWhere u (fun k => match evs[k]? with
             | some (.devWrite h ee) => ee.kind.writes && decide (ee.loc = l') &&
-                ((List.range u).all fun k' => !(decide (k < k') && consumesEntryAt evs h ee k'))
+                ((List.range u).all fun k' => !(decide (k < k') && consumesEntryAt evs h ee k k'))
             | _ => false)).bind
           (fun k => match evs[k]? with | some (.devWrite _ ee) => some ee.value | _ => none)).getD 0
-        have hce : ∀ (h' : Handle) (e' : Event) (k : Nat), k < evs.length →
-            consumesEntryAt (evs ++ [e]) h' e' k = consumesEntryAt evs h' e' k := by
-          intro h' e' k hk
-          unfold consumesEntryAt
-          rw [get_snoc_lt hk]
+        have hce : ∀ (h' : Handle) (e' : Event) (w k : Nat), w < evs.length → k < evs.length →
+            consumesEntryAt (evs ++ [e]) h' e' w k = consumesEntryAt evs h' e' w k := by
+          intro h' e' w k hw hk
+          unfold consumesEntryAt identAlive
+          rw [identState_congr (fun j hj => get_snoc_lt (Nat.lt_of_le_of_lt (Nat.lt_succ_iff.mp hj) hk))]
         have hcong : lastWhere u (fun k => match (evs ++ [e])[k]? with
             | some (.devWrite h ee) => ee.kind.writes && decide (ee.loc = l') &&
-                ((List.range u).all fun k' => !(decide (k < k') && consumesEntryAt (evs ++ [e]) h ee k'))
+                ((List.range u).all fun k' => !(decide (k < k') && consumesEntryAt (evs ++ [e]) h ee k k'))
             | _ => false) =
           lastWhere u (fun k => match evs[k]? with
             | some (.devWrite h ee) => ee.kind.writes && decide (ee.loc = l') &&
-                ((List.range u).all fun k' => !(decide (k < k') && consumesEntryAt evs h ee k'))
+                ((List.range u).all fun k' => !(decide (k < k') && consumesEntryAt evs h ee k k'))
             | _ => false) := by
           apply lastWhere_congr
           intro v hv
@@ -125,8 +126,8 @@ theorem valueIn_snoc {l : Nat} {evs : List Ev} {e : Ev} {o : Option Nat} (h : �
             cases y with
             | devWrite h ee =>
               have hall : ((List.range u).all fun k' =>
-                  !(decide (v < k') && consumesEntryAt (evs ++ [e]) h ee k')) =
-                  ((List.range u).all fun k' => !(decide (v < k') && consumesEntryAt evs h ee k')) := by
+                  !(decide (v < k') && consumesEntryAt (evs ++ [e]) h ee v k')) =
+                  ((List.range u).all fun k' => !(decide (v < k') && consumesEntryAt evs h ee v k')) := by
                 apply Bool.eq_iff_iff.mpr
                 constructor
                 · intro htrue
@@ -134,20 +135,20 @@ theorem valueIn_snoc {l : Nat} {evs : List Ev} {e : Ev} {o : Option Nat} (h : �
                   intro k hk
                   rw [List.mem_range] at hk
                   have hk2 := List.all_eq_true.mp htrue k (List.mem_range.mpr hk)
-                  rwa [hce h ee k (hk.trans hlt)] at hk2
+                  rwa [hce h ee v k (hv.trans hlt) (hk.trans hlt)] at hk2
                 · intro htrue
                   apply List.all_eq_true.mpr
                   intro k hk
                   rw [List.mem_range] at hk
                   have hk2 := List.all_eq_true.mp htrue k (List.mem_range.mpr hk)
-                  rwa [← hce h ee k (hk.trans hlt)] at hk2
+                  rwa [← hce h ee v k (hv.trans hlt) (hk.trans hlt)] at hk2
               dsimp only
               rw [hall]
             | _ => rfl
         rw [hcong]
         cases hw : lastWhere u (fun k => match evs[k]? with
             | some (.devWrite h ee) => ee.kind.writes && decide (ee.loc = l') &&
-                ((List.range u).all fun k' => !(decide (k < k') && consumesEntryAt evs h ee k'))
+                ((List.range u).all fun k' => !(decide (k < k') && consumesEntryAt evs h ee k k'))
             | _ => false) with
         | none => rfl
         | some w =>

@@ -3,6 +3,7 @@ module
 public import Core.Trusted.Platform.Hardware
 public import Core.Trusted.Decl
 public import Core.Trusted.Decl.StepEffect
+public import Core.Trusted.Axiomatic.Execution
 
 /- The guarantees over `Ref` runs (PERFECT-MODEL §2.7). Each is a predicate on a run, defined by what a single step may
   do in the state before it; `NI` and `TimeIsolation` compare runs. Nothing here mentions `Impl`, `Base` or `Den`.
@@ -209,6 +210,15 @@ def Step.ofHw : Step → Bool
     index only in a memory-safe run (drain requires a queued entry, `memorySafeAt .drainDev`); outside such
     a run it can point past the event list. -/
 def evIndex (run : Run) (i : Nat) : Nat := ((run.take i).filter Step.isEvent).length
+/-- The reading event a step that can consume a queued device write produces, for the FIFO
+    identical-entry count of `identAlive`; other steps produce none of those events. -/
+def Step.evOf : Step → Option Gabbro.Core.Axiomatic.Ev
+  | .devWrite _ v e => some (Gabbro.Core.Axiomatic.Ev.devWrite ⟨v.loc, v.gen, v.write⟩ e)
+  | .drainDevTo _ v e val => some (Gabbro.Core.Axiomatic.Ev.drainDevTo ⟨v.loc, v.gen, v.write⟩ e val)
+  | .drainDev l => some (Gabbro.Core.Axiomatic.Ev.drainDev l)
+  | .crash => some Gabbro.Core.Axiomatic.Ev.crash
+  | .resetDev d => some (Gabbro.Core.Axiomatic.Ev.resetDev d)
+  | _ => none
 /-- Step `i` synchronises with later `j`: lock release→acquire; spawn→spawned steps; end→join;
     crash↔every step; ask→answer; free→later reallocation at the base; two waits for one lock;
     releasing write read by acquiring read; step→later forced exit; grant/share→later forced exit;
@@ -261,16 +271,21 @@ def stepSync (run : Run) (i j : Nat) : Prop :=
       (∀ k, i < k → k < j → ∀ c' v' e', run[k]? = some (.devWrite c' v' e') →
         e'.loc ≠ l ∨ ∃ k', k < k' ∧ k' < j ∧ (run[k']? = some (Step.drainDev l) ∨ run[k']? = some Step.crash ∨
           (∃ d, run[k']? = some (Step.resetDev d)) ∨
-          (∃ v, run[k']? = some (Step.drainDevTo c' v' e' v)))) ∧
+          (∃ v, run[k']? = some (Step.drainDevTo c' v' e' v) ∧
+            Gabbro.Core.Axiomatic.identAlive (fun k => (run[k]?).bind Step.evOf) l
+              ⟨v'.loc, v'.gen, v'.write⟩ e' k (k' + 1) = false))) ∧
       (∀ k, i < k → k < j → run[k]? ≠ some (.drainDev l)) ∧
       ∀ k, i < k → k < j → run[k]? ≠ some .crash ∧ run[k]? ≠ some .crashWarm ∧
         ∀ d, run[k]? ≠ some (.resetDev d) ∧
       (∀ k, i < k → k < j → ∀ c' v' e' val', run[k]? ≠ some (.drainDevTo c' v' e' val') ∨
-        ¬(v' = v ∧ e' = e))) ∨
+        ¬(v' = v ∧ e' = e) ∨ Gabbro.Core.Axiomatic.identAlive (fun k => (run[k]?).bind Step.evOf)
+          e.loc ⟨v.loc, v.gen, v.write⟩ e i (k + 1) = true)) ∨
     (∃ c v e val, run[i]? = some (.devWrite c v e) ∧ run[j]? = some (.drainDevTo c v e val) ∧
       ∀ k, i < k → k < j → run[k]? ≠ some (.drainDev e.loc) ∧ run[k]? ≠ some .crash ∧
         (∀ d, run[k]? ≠ some (.resetDev d)) ∧
-        ∀ c' v' e' val', run[k]? ≠ some (.drainDevTo c' v' e' val') ∨ ¬(v' = v ∧ e' = e)))
+        ∀ c' v' e' val', run[k]? ≠ some (.drainDevTo c' v' e' val') ∨ ¬(v' = v ∧ e' = e) ∨
+          Gabbro.Core.Axiomatic.identAlive (fun k => (run[k]?).bind Step.evOf) e.loc
+            ⟨v.loc, v.gen, v.write⟩ e i (k + 1) = true))
 /-- Happens-before on the steps of a run: program order (steps of one context in order, the hardware's steps in none)
 and synchronisation, closed under transitivity. -/
 inductive StepHb (run : Run) : Nat → Nat → Prop

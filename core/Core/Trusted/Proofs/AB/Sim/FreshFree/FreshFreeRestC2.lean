@@ -85,7 +85,7 @@ theorem freshFree_append_idle {dom : Ctx → Domain} {dur : Option (Nat × Nat)}
       exact Or.inl ⟨w', hh', ee', hw', hev', hw3, hl3, hclearx, hpend1, hcrash.1, hpend3, fun h' e' v' => by
         rcases hpend4 h' e' v' with hh1 | hloc
         · exact Or.inl hh1
-        · exact Or.inr (fun hcon => hloc (hcon.2 ▸ hl3))⟩
+        · exact Or.inr (Or.inl (fun hcon => hloc (hcon.2 ▸ hl3)))⟩
     · rintro (⟨w', hh', ee', hw', hev', hw3, hl3, hclearx, -, -, -, -⟩ | ⟨hh, ee, heq, -, -⟩)
       · exact ih2.mpr ⟨w', hw', ⟨hh', ee', hev', hw3, hl3, hclearx⟩⟩
       · exact (hnotdev hh ee heq).elim
@@ -146,7 +146,9 @@ theorem freshFree_iff {dom : Ctx → Domain} {dur : Option (Nat × Nat)} {domB :
             (readRun (State.empty dom dur) [] run)[k]? ≠ some .crash ∧
             (∀ d, (readRun (State.empty dom dur) [] run)[k]? ≠ some (.resetDev d)) ∧
             ∀ h' e' v, (readRun (State.empty dom dur) [] run)[k]? ≠
-              some (.drainDevTo h' e' v) ∨ ¬(h' = toHandle entry.2.1 ∧ e' = entry.2.2) := by
+              some (.drainDevTo h' e' v) ∨ ¬(h' = toHandle entry.2.1 ∧ e' = entry.2.2) ∨
+              identAlive (fun j => (readRun (State.empty dom dur) [] run)[j]?)
+                entry.2.2.loc (toHandle entry.2.1) entry.2.2 w (k + 1) = true := by
       have h := (vis_run dom run hsrun hresrun
         (not_mem_undWrite_of_memorySafe hsrun) run.length le_rfl).2.2
       simpa only [List.take_of_length_le le_rfl] using h
