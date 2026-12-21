@@ -53,7 +53,8 @@ structure VisInv (s : State) (evs : List Ev) : Prop where
       (∀ (w' : Nat) (h' : Handle) (e' : Event), w < w' → evs[w']? = some (Ev.devWrite h' e') →
         e'.loc ≠ l ∨ e'.kind.writes ≠ true) ∧
       (∀ k, w < k → k < evs.length → evs[k]? ≠ some (Ev.drainDev l)) ∧
-      ∀ k, w < k → k < evs.length → evs[k]? ≠ some Ev.crash
+      (∀ k, w < k → k < evs.length → evs[k]? ≠ some Ev.crash) ∧
+      ∀ k, w < k → k < evs.length → ∀ d, evs[k]? ≠ some (Ev.resetDev d)
 
 theorem visibleUpdate_lt {dur : Option (Nat × Nat)} {evs : List Ev} {l : Loc} {u : Nat}
     (h : visibleUpdate dur evs l = some u) : u < evs.length :=

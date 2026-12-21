@@ -551,7 +551,7 @@ theorem visInv_point {s : State} {evs : List Ev} (r : Step) (hv : VisInv s evs) 
         have hpred := List.find?_some hf
         have hploc : p0.2.2.loc = l' := decide_eq_true_iff.mp hpred
         have hf' : s.devPending.find? (fun p => p.2.2.loc = l') = some p0 := hf
-        obtain ⟨w, _hh, e, hw, hkind, hloc, hval, hmax, hnod, hnoc⟩ := hv.pending l' p0.1 p0.2.1 p0.2.2 hf'
+        obtain ⟨w, _hh, e, hw, hkind, hloc, hval, hmax, hnod, hnoc, hnoR⟩ := hv.pending l' p0.1 p0.2.1 p0.2.2 hf'
         have hlt : w < evs.length := (List.getElem?_eq_some_iff.mp hw).1
         have hwr : e.kind.writes = true := hkind
         have hu : (updatesIn (evs ++ [readStep s evs (.drainDev l')] ) l'
@@ -609,6 +609,7 @@ theorem visInv_point {s : State} {evs : List Ev} (r : Step) (hv : VisInv s evs) 
                       exact absurd hev' (hnod k hkw hk)
                     · simp only [decide_eq_false hl'', Bool.not_false]
                   | crash => exact absurd hev' (hnoc k hkw hk)
+                  | resetDev d' => exact absurd hev' (hnoR k hkw hk d')
                   | _ => rfl
               · simp only [decide_eq_false hkw, Bool.false_and, Bool.not_false]
           rw [hdtrue, Bool.or_true]

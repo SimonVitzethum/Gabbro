@@ -72,8 +72,8 @@ theorem visInv_step {s : State} {evs : List Ev} (r : Step) (hv : VisInv s evs) (
             some (c, via0, E) at hf
           rw [List.find?_cons, decide_eq_false hl] at hf
           exact hf
-        obtain ⟨w, _hh, e, hw, hkind, hloc, hval, hmax, hnod, hnoc⟩ := hv.pending l c via0 E hf'
-        refine ⟨w, _hh, e, ?_, hkind, hloc, hval, ?_, ?_, ?_⟩
+        obtain ⟨w, _hh, e, hw, hkind, hloc, hval, hmax, hnod, hnoc, hnoR⟩ := hv.pending l c via0 E hf'
+        refine ⟨w, _hh, e, ?_, hkind, hloc, hval, ?_, ?_, ?_, ?_⟩
         · rw [get_snoc_lt (List.getElem?_eq_some_iff.mp hw).1]
           exact hw
         · intro w' h' e' hw' hev
@@ -101,6 +101,17 @@ theorem visInv_step {s : State} {evs : List Ev} (r : Step) (hv : VisInv s evs) (
         · intro k hk1 hk2 hkEv
           by_cases hkn : k < evs.length
           · exact hnoc k hk1 hkn (by rw [get_snoc_lt hkn] at hkEv; exact hkEv)
+          · have hkeq : k = evs.length := by
+              have h2 := (List.getElem?_eq_some_iff.mp hkEv).1
+              rw [length_snoc] at h2
+              omega
+            subst hkeq
+            rw [get_snoc_eq] at hkEv
+            simp only [readStep] at hkEv
+            cases hkEv
+        · intro k hk1 hk2 d hkEv
+          by_cases hkn : k < evs.length
+          · exact hnoR k hk1 hkn d (by rw [get_snoc_lt hkn] at hkEv; exact hkEv)
           · have hkeq : k = evs.length := by
               have h2 := (List.getElem?_eq_some_iff.mp hkEv).1
               rw [length_snoc] at h2
@@ -139,8 +150,8 @@ theorem visInv_step {s : State} {evs : List Ev} (r : Step) (hv : VisInv s evs) (
             some (c, via0, E) at hf
           rw [hfind] at hf
           exact hf
-        obtain ⟨w, _hh, e, hw, hkind, hloc, hval, hmax, hnod, hnoc⟩ := hv.pending l c via0 E hf'
-        refine ⟨w, _hh, e, ?_, hkind, hloc, hval, ?_, ?_, ?_⟩
+        obtain ⟨w, _hh, e, hw, hkind, hloc, hval, hmax, hnod, hnoc, hnoR⟩ := hv.pending l c via0 E hf'
+        refine ⟨w, _hh, e, ?_, hkind, hloc, hval, ?_, ?_, ?_, ?_⟩
         · rw [get_snoc_lt (List.getElem?_eq_some_iff.mp hw).1]
           exact hw
         · intro w' h' e' hw' hev
@@ -175,14 +186,25 @@ theorem visInv_step {s : State} {evs : List Ev} (r : Step) (hv : VisInv s evs) (
             rw [get_snoc_eq] at hkEv
             simp only [readStep] at hkEv
             cases hkEv
+        · intro k hk1 hk2 d hkEv
+          by_cases hkn : k < evs.length
+          · exact hnoR k hk1 hkn d (by rw [get_snoc_lt hkn] at hkEv; exact hkEv)
+          · have hkeq : k = evs.length := by
+              have h2 := (List.getElem?_eq_some_iff.mp hkEv).1
+              rw [length_snoc] at h2
+              omega
+            subst hkeq
+            rw [get_snoc_eq] at hkEv
+            simp only [readStep] at hkEv
+            cases hkEv
     | resetDev d =>
       cases hf
     | crash =>
       cases hf
     | _ =>
       have hf' : s.devPending.find? (fun p => p.2.2.loc = l) = some (c, via0, E) := hf
-      obtain ⟨w, _hh, e, hw, hkind, hloc, hval, hmax, hnod, hnoc⟩ := hv.pending l c via0 E hf'
-      refine ⟨w, _hh, e, ?_, hkind, hloc, hval, ?_, ?_, ?_⟩
+      obtain ⟨w, _hh, e, hw, hkind, hloc, hval, hmax, hnod, hnoc, hnoR⟩ := hv.pending l c via0 E hf'
+      refine ⟨w, _hh, e, ?_, hkind, hloc, hval, ?_, ?_, ?_, ?_⟩
       · rw [get_snoc_lt (List.getElem?_eq_some_iff.mp hw).1]
         exact hw
       · intro w' h' e' hw' hev
@@ -217,6 +239,17 @@ theorem visInv_step {s : State} {evs : List Ev} (r : Step) (hv : VisInv s evs) (
           rw [get_snoc_eq] at hkEv
           simp only [readStep] at hkEv
           cases hkEv
+        · intro k hk1 hk2 d hkEv
+          by_cases hkn : k < evs.length
+          · exact hnoR k hk1 hkn d (by rw [get_snoc_lt hkn] at hkEv; exact hkEv)
+          · have hkeq : k = evs.length := by
+              have h2 := (List.getElem?_eq_some_iff.mp hkEv).1
+              rw [length_snoc] at h2
+              omega
+            subst hkeq
+            rw [get_snoc_eq] at hkEv
+            simp only [readStep] at hkEv
+            cases hkEv
 
 /-- A step of A keeps `CovInv`. -/
 theorem covInv_step {s : State} {evs : List Ev} (r : Step) (hcov : CovInv evs)
