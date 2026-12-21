@@ -21,7 +21,7 @@ theorem apply_access_coreEquiv {s s' : State} (h : coreEquivState s s') {c c' : 
   obtain ⟨hcells, hword, hdurable, hheld, hdom, hstartDom, hended, hstarted, helapsed, harchElapsed, hlocks,
     hlockRank, hacquiredAt, hacquiredDom, hnextTicket, hserving, hticket, hdurRegion, hcreator,
     hspawner, hreceived, hprompted, hasked, haskedBy, hmarked, hevents, hnonces,
-    hkeysUsed, hkeysOnce, hwritten, hdirty, hsecret, hbypass, hsince, hrevoked, hshared, hforced, hshapeLab, hdevPending, hdevCache, hfreshFree, hcapCtxs⟩ := h
+    hkeysUsed, hkeysOnce, hwritten, hdirty, hsecret, hbypass, hsince, hrevoked, hshared, hforced, hshapeLab, hdevPending, hdevCache, hfreshFree, hcapCtxs, haliases⟩ := h
   injection hproj with hc1 hc2 hloc hord hval hrf hw hty hlabel
   refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;>
     dsimp only [hshapeLab, Step.apply, List.map_append, List.map_cons, List.map_nil,
@@ -193,7 +193,7 @@ theorem apply_capCtxs_canon {s s' : State} (hcapCtxs : s.capCtxs.Perm s'.capCtxs
     first
       | exact hcapCtxs
       | exact List.Perm.refl _
-      | exact List.Perm.cons _ hcapCtxs
+      | exact List.Perm.cons _ haliases | exact haliases | exact List.Perm.cons _ hcapCtxs
       | exact List.Perm.cons _ (List.Perm.cons _ hcapCtxs)
       | exact List.Perm.filter _ hcapCtxs
 
@@ -203,7 +203,7 @@ theorem apply_capCtxs_self {s s' : State} (hcapCtxs : s.capCtxs.Perm s'.capCtxs)
     first
       | exact hcapCtxs
       | exact List.Perm.refl _
-      | exact List.Perm.cons _ hcapCtxs
+      | exact List.Perm.cons _ haliases | exact haliases | exact List.Perm.cons _ hcapCtxs
       | exact List.Perm.cons _ (List.Perm.cons _ hcapCtxs)
       | exact List.Perm.filter _ hcapCtxs
 
@@ -226,8 +226,8 @@ theorem apply_devWrite_coreEquiv {s s' : State} (h : coreEquivState s s') {c : C
   obtain ⟨hcells, hword, hdurable, hheld, hdom, hstartDom, hended, hstarted, helapsed, harchElapsed, hlocks,
     hlockRank, hacquiredAt, hacquiredDom, hnextTicket, hserving, hticket, hdurRegion, hcreator,
     hspawner, hreceived, hprompted, hasked, haskedBy, hmarked, hevents, hnonces,
-    hkeysUsed, hkeysOnce, hwritten, hdirty, hsecret, hbypass, hsince, hrevoked, hshared, hforced, hshapeLab, hdevPending, hdevCache, hfreshFree, hcapCtxs⟩ := h
-  refine ⟨hcells, hword, hdurable, hheld, hdom, hstartDom, hended, hstarted, helapsed, harchElapsed, hlocks, hlockRank, hacquiredAt, hacquiredDom, hnextTicket, hserving, hticket, hdurRegion, hcreator, hspawner, hreceived, hprompted, hasked, haskedBy, hmarked, ?_, hnonces, hkeysUsed, hkeysOnce, ?_, ?_, ?_, hbypass, hsince, hrevoked, hshared, hforced, hshapeLab, ?_, hdevCache, (by exact hfreshFree), hcapCtxs⟩
+    hkeysUsed, hkeysOnce, hwritten, hdirty, hsecret, hbypass, hsince, hrevoked, hshared, hforced, hshapeLab, hdevPending, hdevCache, hfreshFree, hcapCtxs, haliases⟩ := h
+  refine ⟨hcells, hword, hdurable, hheld, hdom, hstartDom, hended, hstarted, helapsed, harchElapsed, hlocks, hlockRank, hacquiredAt, hacquiredDom, hnextTicket, hserving, hticket, hdurRegion, hcreator, hspawner, hreceived, hprompted, hasked, haskedBy, hmarked, ?_, hnonces, hkeysUsed, hkeysOnce, ?_, ?_, ?_, hbypass, hsince, hrevoked, hshared, hforced, hshapeLab, ?_, hdevCache, (by exact hfreshFree), hcapCtxs, haliases⟩
   · simp only [Step.apply, List.map_append, List.map_cons, List.map_nil]
     exact List.Perm.append hevents (List.Perm.refl _)
   · exact List.Perm.cons _ hwritten
@@ -244,8 +244,8 @@ theorem apply_drainDev_coreEquiv {s s' : State} (h : coreEquivState s s') {l : L
   obtain ⟨hcells, hword, hdurable, hheld, hdom, hstartDom, hended, hstarted, helapsed, harchElapsed, hlocks,
     hlockRank, hacquiredAt, hacquiredDom, hnextTicket, hserving, hticket, hdurRegion, hcreator,
     hspawner, hreceived, hprompted, hasked, haskedBy, hmarked, hevents, hnonces,
-    hkeysUsed, hkeysOnce, hwritten, hdirty, hsecret, hbypass, hsince, hrevoked, hshared, hforced, hshapeLab, hdevPending, hdevCache, hfreshFree, hcapCtxs⟩ := h
-  refine ⟨hcells, ?_, hdurable, hheld, hdom, hstartDom, hended, hstarted, helapsed, harchElapsed, hlocks, hlockRank, hacquiredAt, hacquiredDom, hnextTicket, hserving, hticket, hdurRegion, hcreator, hspawner, hreceived, hprompted, hasked, haskedBy, hmarked, ?_, hnonces, hkeysUsed, hkeysOnce, hwritten, ?_, hsecret, ?_, hsince, hrevoked, hshared, hforced, hshapeLab, ?_, hdevCache, (by simp only [Step.apply, hfreshFree, hdevPending]), hcapCtxs⟩
+    hkeysUsed, hkeysOnce, hwritten, hdirty, hsecret, hbypass, hsince, hrevoked, hshared, hforced, hshapeLab, hdevPending, hdevCache, hfreshFree, hcapCtxs, haliases⟩ := h
+  refine ⟨hcells, ?_, hdurable, hheld, hdom, hstartDom, hended, hstarted, helapsed, harchElapsed, hlocks, hlockRank, hacquiredAt, hacquiredDom, hnextTicket, hserving, hticket, hdurRegion, hcreator, hspawner, hreceived, hprompted, hasked, haskedBy, hmarked, ?_, hnonces, hkeysUsed, hkeysOnce, hwritten, ?_, hsecret, ?_, hsince, hrevoked, hshared, hforced, hshapeLab, ?_, hdevCache, (by simp only [Step.apply, hfreshFree, hdevPending]), hcapCtxs, haliases⟩
   · show (fun x => if x = l then (s.devPending.find? (fun p => p.2.2.loc = l)).elim (s.word x) (fun p => p.2.2.value) else s.word x) =
       (fun x => if x = l then (s'.devPending.find? (fun p => p.2.2.loc = l)).elim (s'.word x) (fun p => p.2.2.value) else s'.word x)
     rw [hdevPending, hword]
@@ -298,8 +298,8 @@ theorem apply_flushDev_coreEquiv {s s' : State} (h : coreEquivState s s') {c : C
   obtain ⟨hcells, hword, hdurable, hheld, hdom, hstartDom, hended, hstarted, helapsed, harchElapsed, hlocks,
     hlockRank, hacquiredAt, hacquiredDom, hnextTicket, hserving, hticket, hdurRegion, hcreator,
     hspawner, hreceived, hprompted, hasked, haskedBy, hmarked, hevents, hnonces,
-    hkeysUsed, hkeysOnce, hwritten, hdirty, hsecret, hbypass, hsince, hrevoked, hshared, hforced, hshapeLab, hdevPending, hdevCache, hfreshFree, hcapCtxs⟩ := h
-  refine ⟨hcells, hword, hdurable, hheld, hdom, hstartDom, hended, hstarted, helapsed, harchElapsed, hlocks, hlockRank, hacquiredAt, hacquiredDom, hnextTicket, hserving, hticket, hdurRegion, hcreator, hspawner, hreceived, hprompted, hasked, haskedBy, hmarked, hevents, hnonces, hkeysUsed, hkeysOnce, hwritten, hdirty, hsecret, hbypass, hsince, hrevoked, hshared, hforced, hshapeLab, hdevPending, ?_, (by exact hfreshFree), hcapCtxs⟩
+    hkeysUsed, hkeysOnce, hwritten, hdirty, hsecret, hbypass, hsince, hrevoked, hshared, hforced, hshapeLab, hdevPending, hdevCache, hfreshFree, hcapCtxs, haliases⟩ := h
+  refine ⟨hcells, hword, hdurable, hheld, hdom, hstartDom, hended, hstarted, helapsed, harchElapsed, hlocks, hlockRank, hacquiredAt, hacquiredDom, hnextTicket, hserving, hticket, hdurRegion, hcreator, hspawner, hreceived, hprompted, hasked, haskedBy, hmarked, hevents, hnonces, hkeysUsed, hkeysOnce, hwritten, hdirty, hsecret, hbypass, hsince, hrevoked, hshared, hforced, hshapeLab, hdevPending, ?_, (by exact hfreshFree), hcapCtxs, haliases⟩
   exact List.Perm.filter _ hdevCache
 
 /-- A protection applied to equivalent states: both held lists map the protected handle to its
@@ -309,8 +309,8 @@ theorem apply_protect_coreEquiv {s s' : State} (h : coreEquivState s s') {c : Ct
   obtain ⟨hcells, hword, hdurable, hheld, hdom, hstartDom, hended, hstarted, helapsed, harchElapsed, hlocks,
     hlockRank, hacquiredAt, hacquiredDom, hnextTicket, hserving, hticket, hdurRegion, hcreator,
     hspawner, hreceived, hprompted, hasked, haskedBy, hmarked, hevents, hnonces,
-    hkeysUsed, hkeysOnce, hwritten, hdirty, hsecret, hbypass, hsince, hrevoked, hshared, hforced, hshapeLab, hdevPending, hdevCache, hfreshFree, hcapCtxs⟩ := h
-  refine ⟨hcells, hword, hdurable, ?_, hdom, hstartDom, hended, hstarted, helapsed, harchElapsed, hlocks, hlockRank, hacquiredAt, hacquiredDom, hnextTicket, hserving, hticket, hdurRegion, hcreator, hspawner, hreceived, hprompted, hasked, haskedBy, hmarked, hevents, hnonces, hkeysUsed, hkeysOnce, hwritten, hdirty, hsecret, hbypass, hsince, hrevoked, hshared, hforced, ?_, hdevPending, hdevCache, (by exact hfreshFree), hcapCtxs⟩
+    hkeysUsed, hkeysOnce, hwritten, hdirty, hsecret, hbypass, hsince, hrevoked, hshared, hforced, hshapeLab, hdevPending, hdevCache, hfreshFree, hcapCtxs, haliases⟩ := h
+  refine ⟨hcells, hword, hdurable, ?_, hdom, hstartDom, hended, hstarted, helapsed, harchElapsed, hlocks, hlockRank, hacquiredAt, hacquiredDom, hnextTicket, hserving, hticket, hdurRegion, hcreator, hspawner, hreceived, hprompted, hasked, haskedBy, hmarked, hevents, hnonces, hkeysUsed, hkeysOnce, hwritten, hdirty, hsecret, hbypass, hsince, hrevoked, hshared, hforced, ?_, hdevPending, hdevCache, (by exact hfreshFree), hcapCtxs, haliases⟩
   · funext k
     by_cases hk : k = c
     · subst hk
@@ -330,7 +330,7 @@ theorem apply_canon_a1 {s s' : State} (h : coreEquivState s s') {t : Step}
   obtain ⟨hcells, hword, hdurable, hheld, hdom, hstartDom, hended, hstarted, helapsed, harchElapsed, hlocks,
     hlockRank, hacquiredAt, hacquiredDom, hnextTicket, hserving, hticket, hdurRegion, hcreator,
     hspawner, hreceived, hprompted, hasked, haskedBy, hmarked, hevents, hnonces,
-    hkeysUsed, hkeysOnce, hwritten, hdirty, hsecret, hbypass, hsince, hrevoked, hshared, hforced, hshapeLab, hdevPending, hdevCache, hfreshFree, hcapCtxs⟩ := h
+    hkeysUsed, hkeysOnce, hwritten, hdirty, hsecret, hbypass, hsince, hrevoked, hshared, hforced, hshapeLab, hdevPending, hdevCache, hfreshFree, hcapCtxs, haliases⟩ := h
   have hkeeps : ∀ (c : Ctx) (base size : Nat) (label : Label) (kind : Kind) (exec : Bool),
       s.keeps c base size label kind exec = s'.keeps c base size label kind exec :=
     fun c base size label kind exec => by
@@ -341,7 +341,7 @@ theorem apply_canon_a1 {s s' : State} (h : coreEquivState s s') {t : Step}
       | (dsimp only [halfA] at hh; exact (Bool.false_ne_true hh).elim)
       | exact (htick _ _ _ rfl).elim
       | (dsimp only [Step.untimed, Step.ofUntimed]; exact apply_access_coreEquiv hcore rfl rfl rfl)
-      | (refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, apply_devPending_canon hdevPending _, apply_devCache_canon hcells hheld hdevCache hcapCtxs _, ?_, apply_capCtxs_canon hcapCtxs _⟩ <;>
+      | (refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, apply_devPending_canon hdevPending _, apply_devCache_canon hcells hheld hdevCache hcapCtxs _, ?_, apply_capCtxs_canon hcapCtxs _, ?_⟩ <;>
           dsimp only [hshapeLab, ← hcells, Step.apply, Step.untimed, Step.ofUntimed, State.charge, List.map_append, List.map_cons,
             List.map_nil] <;>
           first
@@ -349,7 +349,7 @@ theorem apply_canon_a1 {s s' : State} (h : coreEquivState s s') {t : Step}
             | (exact True.intro)
             | exact ⟨True.intro, True.intro⟩
             | exact List.Perm.refl _
-            | exact List.Perm.cons _ hcapCtxs
+            | exact List.Perm.cons _ haliases | exact haliases | exact List.Perm.cons _ hcapCtxs
             | exact List.Perm.cons _ (List.Perm.cons _ hcapCtxs)
             | assumption
                   | (apply List.Perm.append <;> first
@@ -400,7 +400,7 @@ def quarterB : Step → Bool
     | .lockWait .. | .tick .. | .touch .. | .spec .. | .noise .. | .writeBack .. | .glitch ..
     | .preempt .. | .allocFail .. | .devWrite .. | .drainDev .. | .flushDev ..
     | .undRead .. | .undWrite .. | .undReg .. | .copyOut .. | .physObs .. | .restore ..
-    | .clockJump .. | .resetDev .. | .allocFresh .. | .crashWarm => false
+    | .clockJump .. | .resetDev .. | .allocFresh .. | .crashWarm | .undRegRead .. | .aliasPage .. | .physObsCF .. => false
 
 /-- Whether a step is a wait, tick or touch step (proof splitting only). -/
 def fourthD : Step → Bool
@@ -412,7 +412,7 @@ def fourthD : Step → Bool
     | .clause .. | .share .. | .fault .. | .spec .. | .noise .. | .writeBack .. | .glitch ..
     | .preempt .. | .allocFail .. | .devWrite .. | .drainDev .. | .flushDev ..
     | .undRead .. | .undWrite .. | .undReg .. | .copyOut .. | .physObs .. | .restore ..
-    | .clockJump .. | .resetDev .. | .allocFresh .. | .crashWarm => false
+    | .clockJump .. | .resetDev .. | .allocFresh .. | .crashWarm | .undRegRead .. | .aliasPage .. | .physObsCF .. => false
 
 /-- Whether a step is a timing or hardware step of the second half (proof splitting only). -/
 def thirdC : Step → Bool
@@ -424,7 +424,7 @@ def thirdC : Step → Bool
     | .clause .. | .share .. | .fault .. | .glitch .. | .preempt .. | .allocFail ..
     | .devWrite .. | .drainDev .. | .flushDev .. | .undRead .. | .undWrite .. | .undReg ..
     | .copyOut .. | .physObs .. | .restore .. | .clockJump .. | .resetDev ..
-    | .allocFresh .. | .crashWarm => false
+    | .allocFresh .. | .crashWarm | .undRegRead .. | .aliasPage .. | .physObsCF .. => false
 
 /-- Application congruence to the canonical form, second half of the step constructors. -/
 theorem apply_canon_a2a {s s' : State} (h : coreEquivState s s') {t : Step}
@@ -434,7 +434,7 @@ theorem apply_canon_a2a {s s' : State} (h : coreEquivState s s') {t : Step}
   obtain ⟨hcells, hword, hdurable, hheld, hdom, hstartDom, hended, hstarted, helapsed, harchElapsed, hlocks,
     hlockRank, hacquiredAt, hacquiredDom, hnextTicket, hserving, hticket, hdurRegion, hcreator,
     hspawner, hreceived, hprompted, hasked, haskedBy, hmarked, hevents, hnonces,
-    hkeysUsed, hkeysOnce, hwritten, hdirty, hsecret, hbypass, hsince, hrevoked, hshared, hforced, hshapeLab, hdevPending, hdevCache, hfreshFree, hcapCtxs⟩ := h
+    hkeysUsed, hkeysOnce, hwritten, hdirty, hsecret, hbypass, hsince, hrevoked, hshared, hforced, hshapeLab, hdevPending, hdevCache, hfreshFree, hcapCtxs, haliases⟩ := h
   have hkeeps : ∀ (c : Ctx) (base size : Nat) (label : Label) (kind : Kind) (exec : Bool),
       s.keeps c base size label kind exec = s'.keeps c base size label kind exec :=
     fun c base size label kind exec => by
@@ -449,7 +449,7 @@ theorem apply_canon_a2a {s s' : State} (h : coreEquivState s s') {t : Step}
       | (dsimp only [quarterB] at hq; exact (Bool.false_ne_true hq).elim)
       | exact (htick _ _ _ rfl).elim
       | (dsimp only [Step.untimed, Step.ofUntimed]; exact apply_access_coreEquiv hcore rfl rfl rfl)
-      | (refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, apply_devPending_canon hdevPending _, apply_devCache_canon hcells hheld hdevCache hcapCtxs _, ?_, apply_capCtxs_canon hcapCtxs _⟩ <;>
+      | (refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, apply_devPending_canon hdevPending _, apply_devCache_canon hcells hheld hdevCache hcapCtxs _, ?_, apply_capCtxs_canon hcapCtxs _, ?_⟩ <;>
           dsimp only [hshapeLab, ← hcells, Step.apply, Step.untimed, Step.ofUntimed, State.charge, List.map_append, List.map_cons,
             List.map_nil] <;>
           first
@@ -457,7 +457,7 @@ theorem apply_canon_a2a {s s' : State} (h : coreEquivState s s') {t : Step}
             | (exact True.intro)
             | exact ⟨True.intro, True.intro⟩
             | exact List.Perm.refl _
-            | exact List.Perm.cons _ hcapCtxs
+            | exact List.Perm.cons _ haliases | exact haliases | exact List.Perm.cons _ hcapCtxs
             | exact List.Perm.cons _ (List.Perm.cons _ hcapCtxs)
             | assumption
                   | (apply List.Perm.append <;> first
