@@ -251,19 +251,32 @@ theorem blindContractRefuser_erfuellbar : ∃ (M : CodeModel) (p : String),
       false
     rw [hdl]
     rfl
-  have h3 : 3 ∈ rowsOfText P := by rw [blindDs31_rows]; exact List.mem_cons.mpr (Or.inl rfl)
-  have h5 : 5 ∈ rowsOfText P := by rw [blindDs31_rows]; exact List.mem_cons.mpr (Or.inr (List.mem_cons.mpr (Or.inl rfl)))
-  have h7 : 7 ∈ rowsOfText P := by rw [blindDs31_rows]; exact List.mem_cons.mpr (Or.inr (List.mem_cons.mpr (Or.inr (List.mem_cons.mpr (Or.inl rfl)))))
-  have h12 : 12 ∈ rowsOfText P := by rw [blindDs31_rows]; exact List.mem_cons.mpr (Or.inr (List.mem_cons.mpr (Or.inr (List.mem_cons.mpr (Or.inr (List.mem_cons.mpr (Or.inl rfl)))))))
-  have h15 : 15 ∈ rowsOfText P := by rw [blindDs31_rows]; exact List.mem_cons.mpr (Or.inr (List.mem_cons.mpr (Or.inr (List.mem_cons.mpr (Or.inr (List.mem_cons.mpr (Or.inr (List.mem_cons.mpr (Or.inl rfl)))))))))
-  have h18 : 18 ∈ rowsOfText P := by rw [blindDs31_rows]; exact List.mem_cons.mpr (Or.inr (List.mem_cons.mpr (Or.inr (List.mem_cons.mpr (Or.inr (List.mem_cons.mpr (Or.inr (List.mem_cons.mpr (Or.inr (List.mem_cons.mpr (Or.inl rfl)))))))))))
-  have h19 : 19 ∈ rowsOfText P := by rw [blindDs31_rows]; exact List.mem_cons.mpr (Or.inr (List.mem_cons.mpr (Or.inr (List.mem_cons.mpr (Or.inr (List.mem_cons.mpr (Or.inr (List.mem_cons.mpr (Or.inr (List.mem_cons.mpr (Or.inr (List.mem_cons.mpr (Or.inl rfl)))))))))))))
-  have h24 : 24 ∈ rowsOfText P := by rw [blindDs31_rows]; exact List.mem_cons.mpr (Or.inr (List.mem_cons.mpr (Or.inr (List.mem_cons.mpr (Or.inr (List.mem_cons.mpr (Or.inr (List.mem_cons.mpr (Or.inr (List.mem_cons.mpr (Or.inr (List.mem_cons.mpr (Or.inr (List.mem_cons.mpr (Or.inl rfl)))))))))))))))
-  have h25 : 25 ∈ rowsOfText P := by rw [blindDs31_rows]; exact List.mem_cons.mpr (Or.inr (List.mem_cons.mpr (Or.inr (List.mem_cons.mpr (Or.inr (List.mem_cons.mpr (Or.inr (List.mem_cons.mpr (Or.inr (List.mem_cons.mpr (Or.inr (List.mem_cons.mpr (Or.inr (List.mem_cons.mpr (Or.inr (List.mem_cons.mpr (Or.inl rfl)))))))))))))))))
-  have h26 : 26 ∈ rowsOfText P := by rw [blindDs31_rows]; exact List.mem_cons.mpr (Or.inr (List.mem_cons.mpr (Or.inr (List.mem_cons.mpr (Or.inr (List.mem_cons.mpr (Or.inr (List.mem_cons.mpr (Or.inr (List.mem_cons.mpr (Or.inr (List.mem_cons.mpr (Or.inr (List.mem_cons.mpr (Or.inr (List.mem_cons.mpr (Or.inr (List.mem_cons.mpr (Or.inl rfl)))))))))))))))))))
-  have h27 : 27 ∈ rowsOfText P := by rw [blindDs31_rows]; exact List.mem_cons.mpr (Or.inr (List.mem_cons.mpr (Or.inr (List.mem_cons.mpr (Or.inr (List.mem_cons.mpr (Or.inr (List.mem_cons.mpr (Or.inr (List.mem_cons.mpr (Or.inr (List.mem_cons.mpr (Or.inr (List.mem_cons.mpr (Or.inr (List.mem_cons.mpr (Or.inr (List.mem_cons.mpr (Or.inr (List.mem_cons.mpr (Or.inl rfl)))))))))))))))))))))
-  have h29 : 29 ∈ rowsOfText P := by rw [blindDs31_rows]; exact List.mem_cons.mpr (Or.inr (List.mem_cons.mpr (Or.inr (List.mem_cons.mpr (Or.inr (List.mem_cons.mpr (Or.inr (List.mem_cons.mpr (Or.inr (List.mem_cons.mpr (Or.inr (List.mem_cons.mpr (Or.inr (List.mem_cons.mpr (Or.inr (List.mem_cons.mpr (Or.inr (List.mem_cons.mpr (Or.inr (List.mem_cons.mpr (Or.inr (List.mem_cons.mpr (Or.inr (List.mem_cons.mpr (Or.inl rfl)))))))))))))))))))))))))
-  have h31 : 31 ∈ rowsOfText P := by rw [blindDs31_rows]; exact List.mem_cons.mpr (Or.inr (List.mem_cons.mpr (Or.inr (List.mem_cons.mpr (Or.inr (List.mem_cons.mpr (Or.inr (List.mem_cons.mpr (Or.inr (List.mem_cons.mpr (Or.inr (List.mem_cons.mpr (Or.inr (List.mem_cons.mpr (Or.inr (List.mem_cons.mpr (Or.inr (List.mem_cons.mpr (Or.inr (List.mem_cons.mpr (Or.inr (List.mem_cons.mpr (Or.inl rfl)))))))))))))))))))))))
+  have h3 : 3 ∈ rowsOfText P := by rw [blindDs31_rows]
+                                   repeat' (first | exact List.mem_cons_self | apply List.mem_cons_of_mem)
+  have h5 : 5 ∈ rowsOfText P := by rw [blindDs31_rows]
+                                   repeat' (first | exact List.mem_cons_self | apply List.mem_cons_of_mem)
+  have h7 : 7 ∈ rowsOfText P := by rw [blindDs31_rows]
+                                   repeat' (first | exact List.mem_cons_self | apply List.mem_cons_of_mem)
+  have h12 : 12 ∈ rowsOfText P := by rw [blindDs31_rows]
+                                     repeat' (first | exact List.mem_cons_self | apply List.mem_cons_of_mem)
+  have h15 : 15 ∈ rowsOfText P := by rw [blindDs31_rows]
+                                     repeat' (first | exact List.mem_cons_self | apply List.mem_cons_of_mem)
+  have h18 : 18 ∈ rowsOfText P := by rw [blindDs31_rows]
+                                     repeat' (first | exact List.mem_cons_self | apply List.mem_cons_of_mem)
+  have h19 : 19 ∈ rowsOfText P := by rw [blindDs31_rows]
+                                     repeat' (first | exact List.mem_cons_self | apply List.mem_cons_of_mem)
+  have h24 : 24 ∈ rowsOfText P := by rw [blindDs31_rows]
+                                     repeat' (first | exact List.mem_cons_self | apply List.mem_cons_of_mem)
+  have h25 : 25 ∈ rowsOfText P := by rw [blindDs31_rows]
+                                     repeat' (first | exact List.mem_cons_self | apply List.mem_cons_of_mem)
+  have h26 : 26 ∈ rowsOfText P := by rw [blindDs31_rows]
+                                     repeat' (first | exact List.mem_cons_self | apply List.mem_cons_of_mem)
+  have h27 : 27 ∈ rowsOfText P := by rw [blindDs31_rows]
+                                     repeat' (first | exact List.mem_cons_self | apply List.mem_cons_of_mem)
+  have h29 : 29 ∈ rowsOfText P := by rw [blindDs31_rows]
+                                     repeat' (first | exact List.mem_cons_self | apply List.mem_cons_of_mem)
+  have h31 : 31 ∈ rowsOfText P := by rw [blindDs31_rows]
+                                     repeat' (first | exact List.mem_cons_self | apply List.mem_cons_of_mem)
   have hSess : ((∃ ch q side ts, (M.decl P).session ch = some (q, side, ts)) →
       20 ∈ rowsOfText P) := by
     rintro ⟨ch, q, side, ts, h⟩
@@ -378,18 +391,30 @@ theorem row31Pin_erfuellbar : ∃ (M : CodeModel) (p : String),
       false
     rw [hdl]
     rfl
-  have h3 : 3 ∈ rowsOfText P := by rw [blindDsOs_rows]; exact List.mem_cons.mpr (Or.inl rfl)
-  have h5 : 5 ∈ rowsOfText P := by rw [blindDsOs_rows]; exact List.mem_cons.mpr (Or.inr (List.mem_cons.mpr (Or.inl rfl)))
-  have h7 : 7 ∈ rowsOfText P := by rw [blindDsOs_rows]; exact List.mem_cons.mpr (Or.inr (List.mem_cons.mpr (Or.inr (List.mem_cons.mpr (Or.inl rfl)))))
-  have h12 : 12 ∈ rowsOfText P := by rw [blindDsOs_rows]; exact List.mem_cons.mpr (Or.inr (List.mem_cons.mpr (Or.inr (List.mem_cons.mpr (Or.inr (List.mem_cons.mpr (Or.inl rfl)))))))
-  have h15 : 15 ∈ rowsOfText P := by rw [blindDsOs_rows]; exact List.mem_cons.mpr (Or.inr (List.mem_cons.mpr (Or.inr (List.mem_cons.mpr (Or.inr (List.mem_cons.mpr (Or.inr (List.mem_cons.mpr (Or.inl rfl)))))))))
-  have h18 : 18 ∈ rowsOfText P := by rw [blindDsOs_rows]; exact List.mem_cons.mpr (Or.inr (List.mem_cons.mpr (Or.inr (List.mem_cons.mpr (Or.inr (List.mem_cons.mpr (Or.inr (List.mem_cons.mpr (Or.inr (List.mem_cons.mpr (Or.inl rfl)))))))))))
-  have h19 : 19 ∈ rowsOfText P := by rw [blindDsOs_rows]; exact List.mem_cons.mpr (Or.inr (List.mem_cons.mpr (Or.inr (List.mem_cons.mpr (Or.inr (List.mem_cons.mpr (Or.inr (List.mem_cons.mpr (Or.inr (List.mem_cons.mpr (Or.inr (List.mem_cons.mpr (Or.inl rfl)))))))))))))
-  have h24 : 24 ∈ rowsOfText P := by rw [blindDsOs_rows]; exact List.mem_cons.mpr (Or.inr (List.mem_cons.mpr (Or.inr (List.mem_cons.mpr (Or.inr (List.mem_cons.mpr (Or.inr (List.mem_cons.mpr (Or.inr (List.mem_cons.mpr (Or.inr (List.mem_cons.mpr (Or.inr (List.mem_cons.mpr (Or.inl rfl)))))))))))))))
-  have h25 : 25 ∈ rowsOfText P := by rw [blindDsOs_rows]; exact List.mem_cons.mpr (Or.inr (List.mem_cons.mpr (Or.inr (List.mem_cons.mpr (Or.inr (List.mem_cons.mpr (Or.inr (List.mem_cons.mpr (Or.inr (List.mem_cons.mpr (Or.inr (List.mem_cons.mpr (Or.inr (List.mem_cons.mpr (Or.inr (List.mem_cons.mpr (Or.inl rfl)))))))))))))))))
-  have h26 : 26 ∈ rowsOfText P := by rw [blindDsOs_rows]; exact List.mem_cons.mpr (Or.inr (List.mem_cons.mpr (Or.inr (List.mem_cons.mpr (Or.inr (List.mem_cons.mpr (Or.inr (List.mem_cons.mpr (Or.inr (List.mem_cons.mpr (Or.inr (List.mem_cons.mpr (Or.inr (List.mem_cons.mpr (Or.inr (List.mem_cons.mpr (Or.inr (List.mem_cons.mpr (Or.inl rfl)))))))))))))))))))
-  have h27 : 27 ∈ rowsOfText P := by rw [blindDsOs_rows]; exact List.mem_cons.mpr (Or.inr (List.mem_cons.mpr (Or.inr (List.mem_cons.mpr (Or.inr (List.mem_cons.mpr (Or.inr (List.mem_cons.mpr (Or.inr (List.mem_cons.mpr (Or.inr (List.mem_cons.mpr (Or.inr (List.mem_cons.mpr (Or.inr (List.mem_cons.mpr (Or.inr (List.mem_cons.mpr (Or.inr (List.mem_cons.mpr (Or.inl rfl)))))))))))))))))))))
-  have h29 : 29 ∈ rowsOfText P := by rw [blindDsOs_rows]; exact List.mem_cons.mpr (Or.inr (List.mem_cons.mpr (Or.inr (List.mem_cons.mpr (Or.inr (List.mem_cons.mpr (Or.inr (List.mem_cons.mpr (Or.inr (List.mem_cons.mpr (Or.inr (List.mem_cons.mpr (Or.inr (List.mem_cons.mpr (Or.inr (List.mem_cons.mpr (Or.inr (List.mem_cons.mpr (Or.inr (List.mem_cons.mpr (Or.inr (List.mem_cons.mpr (Or.inl rfl)))))))))))))))))))))))
+  have h3 : 3 ∈ rowsOfText P := by rw [blindDsOs_rows]
+                                   repeat' (first | exact List.mem_cons_self | apply List.mem_cons_of_mem)
+  have h5 : 5 ∈ rowsOfText P := by rw [blindDsOs_rows]
+                                   repeat' (first | exact List.mem_cons_self | apply List.mem_cons_of_mem)
+  have h7 : 7 ∈ rowsOfText P := by rw [blindDsOs_rows]
+                                   repeat' (first | exact List.mem_cons_self | apply List.mem_cons_of_mem)
+  have h12 : 12 ∈ rowsOfText P := by rw [blindDsOs_rows]
+                                     repeat' (first | exact List.mem_cons_self | apply List.mem_cons_of_mem)
+  have h15 : 15 ∈ rowsOfText P := by rw [blindDsOs_rows]
+                                     repeat' (first | exact List.mem_cons_self | apply List.mem_cons_of_mem)
+  have h18 : 18 ∈ rowsOfText P := by rw [blindDsOs_rows]
+                                     repeat' (first | exact List.mem_cons_self | apply List.mem_cons_of_mem)
+  have h19 : 19 ∈ rowsOfText P := by rw [blindDsOs_rows]
+                                     repeat' (first | exact List.mem_cons_self | apply List.mem_cons_of_mem)
+  have h24 : 24 ∈ rowsOfText P := by rw [blindDsOs_rows]
+                                     repeat' (first | exact List.mem_cons_self | apply List.mem_cons_of_mem)
+  have h25 : 25 ∈ rowsOfText P := by rw [blindDsOs_rows]
+                                     repeat' (first | exact List.mem_cons_self | apply List.mem_cons_of_mem)
+  have h26 : 26 ∈ rowsOfText P := by rw [blindDsOs_rows]
+                                     repeat' (first | exact List.mem_cons_self | apply List.mem_cons_of_mem)
+  have h27 : 27 ∈ rowsOfText P := by rw [blindDsOs_rows]
+                                     repeat' (first | exact List.mem_cons_self | apply List.mem_cons_of_mem)
+  have h29 : 29 ∈ rowsOfText P := by rw [blindDsOs_rows]
+                                     repeat' (first | exact List.mem_cons_self | apply List.mem_cons_of_mem)
   have hnot31 : 31 ∉ rowsOfText P := by
     rw [blindDsOs_rows]
     simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false]
