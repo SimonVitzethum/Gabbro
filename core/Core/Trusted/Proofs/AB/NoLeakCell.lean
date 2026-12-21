@@ -22,7 +22,7 @@ theorem run_free_of {dom : Ctx → Domain} {run : Run} {k : Nat} {c : Ctx} {h : 
   generalize run[k] = st
   intro hs
   cases st with
-  | free c' via d' shp' => injection hs with h1 h2 h3 h4; subst h1; exact ⟨via, rfl, h2.symm⟩
+  | free c' via d' shp' => injection hs with h1 h2 h3 h4; subst h1 h3 h4; exact ⟨via, rfl, h2.symm⟩
   | _ => cases hs
 
 theorem run_quarantine_of {dom : Ctx → Domain} {run : Run} {k : Nat} {c : Ctx} {h : Handle} {shp : Nat}
@@ -34,7 +34,7 @@ theorem run_quarantine_of {dom : Ctx → Domain} {run : Run} {k : Nat} {c : Ctx}
   generalize run[k] = st
   intro hs
   cases st with
-  | quarantine c' via shp' => injection hs with h1 h2 h3; subst h1; exact ⟨via, rfl, h2.symm⟩
+  | quarantine c' via shp' => injection hs with h1 h2 h3; subst h1 h3; exact ⟨via, rfl, h2.symm⟩
   | _ => cases hs
 
 theorem run_revoke_of {dom : Ctx → Domain} {run : Run} {k : Nat} {c : Ctx} {h : Handle} {shp : Nat}
@@ -46,7 +46,7 @@ theorem run_revoke_of {dom : Ctx → Domain} {run : Run} {k : Nat} {c : Ctx} {h 
   generalize run[k] = st
   intro hs
   cases st with
-  | revoke c' via shp' => injection hs with h1 h2 h3; subst h1; exact ⟨via, rfl, h2.symm⟩
+  | revoke c' via shp' => injection hs with h1 h2 h3; subst h1 h3; exact ⟨via, rfl, h2.symm⟩
   | _ => cases hs
 
 /-- The cell component of `NoLeak` at a step of `c` (an end or a domain switch) whose leak and race
@@ -223,15 +223,15 @@ theorem noLeak_cell_order {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : 
   rcases hf with ⟨c', h', d, shp, hev, hb, hg⟩ | ⟨c', h', shp, hev, hb, hg⟩ |
     ⟨c', h', shp, hev, hb, hg⟩
   · obtain ⟨via, hr, hvia⟩ := run_free_of hev
-    exact stepHb_read hR (hrace f cap via hcap (by rw [hr])
+    exact stepHb_read hR (hrace f cap via hcap (by simp only [hr, Option.bind_some, Step.capEnded])
       ((congrArg Handle.base hvia).trans (hb.trans hloc.symm))
       ((congrArg Handle.gen hvia).trans (hg.trans hgn.symm)) hfi)
   · obtain ⟨via, hr, hvia⟩ := run_quarantine_of hev
-    exact stepHb_read hR (hrace f cap via hcap (by rw [hr])
+    exact stepHb_read hR (hrace f cap via hcap (by simp only [hr, Option.bind_some, Step.capEnded])
       ((congrArg Handle.base hvia).trans (hb.trans hloc.symm))
       ((congrArg Handle.gen hvia).trans (hg.trans hgn.symm)) hfi)
   · obtain ⟨via, hr, hvia⟩ := run_revoke_of hev
-    exact stepHb_read hR (hrace f cap via hcap (by rw [hr])
+    exact stepHb_read hR (hrace f cap via hcap (by simp only [hr, Option.bind_some, Step.capEnded])
       ((congrArg Handle.base hvia).trans (hb.trans hloc.symm))
       ((congrArg Handle.gen hvia).trans (hg.trans hgn.symm)) hfi)
 
