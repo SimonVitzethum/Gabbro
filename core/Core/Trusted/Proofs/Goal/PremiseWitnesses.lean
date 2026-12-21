@@ -53,21 +53,21 @@ theorem cryptoWitness_erfuellbar : ∃ (code : Code) (hw : Hw),
     ∀ i ∈ ([5, 7, 10, 12, 15, 18, 19, 23, 24, 25, 26, 27, 29, 31] : List Nat),
       (catalogue i).holds hw := by
   obtain ⟨h0, hh0⟩ := Hw.CryptoOk_erfuellbar
-  refine ⟨(⟨fun pc => if pc = 0 then some (.mac 0 0 0 0) else none, fun _ => 0⟩ : Code),
-    { h0 with pageWords := 512, dur := fun _ _ _ => 1,
+  set code : Code := ⟨fun pc => if pc = 0 then some (.mac 0 0 0 0) else none, fun _ => 0⟩ with hcode
+  set hw : Hw := { h0 with pageWords := 512, dur := fun _ _ _ => 1,
       wall := fun tl => tl.foldl (fun acc p => acc + p.2) 0,
       dmaCoherent := true, iommuFlushOnRevoke := true, persistAtomic8 := true,
       specBarrier := true, specFollowsCode := true, bufferSampling := false,
       storeBypass := false, blindHost := true, imageIntact := true,
       fair := true, fairBound := 1, stableHw := true, zeroesFresh := true,
       noUndeclaredAccess := true, residentPrivate := true,
-      noPhysicalObservation := true, noRestore := true },
-    ⟨0, 0, 0, 0, 0, rfl⟩, hh0,
+      noPhysicalObservation := true, noRestore := true } with hhw
+  refine ⟨code, hw, ⟨0, 0, 0, 0, 0, rfl⟩, hh0,
     ⟨⟨9, by decide, rfl⟩, fun _ _ _ => Nat.zero_lt_one⟩, ?_⟩
   intro i hi
   simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hi
   rcases hi with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
-  · exact ⟨fun _ _ _ _ _ _ _ _ _ _ _ _ => rfl, fun _ _ _ _ _ _ _ _ _ _ _ _ _ => rfl, rfl⟩
+  · exact ⟨fun _ _ _ _ _ _ _ _ _ _ _ _ _ => rfl, fun _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ => rfl, rfl⟩
   · rfl
   · rfl
   · rfl
