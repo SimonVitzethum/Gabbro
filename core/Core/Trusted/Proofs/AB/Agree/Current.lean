@@ -82,7 +82,7 @@ theorem agree_current {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
   all_goals
     obtain ⟨hk, hstep⟩ := reading_at (he : (readRun (State.empty dom dR) [] run)[i]? = _)
     have ht := allSteps_at hR.guar.toctouFree hk
-    have hf := allSteps_at hR.guar.faithful hk
+    have hf := allSteps_at (hR.guar.faithful hR.coh) hk
     generalize run[i] = r at hstep ht hf
     cases r with
     | access c' via ev' auth d' =>
@@ -123,7 +123,7 @@ theorem agree_askProvenance {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run 
   obtain ⟨hk, hstep⟩ := reading_at (he : (readRun (State.empty dom dR) [] run)[i]? = _)
   have h' := allSteps_at hR.guar.askProvenance hk
   have hc' := allSteps_at hR.guar.cryptoHygienic.1 hk
-  have hf := allSteps_at hR.guar.faithful hk
+  have hf := allSteps_at (hR.guar.faithful hR.coh) hk
   have hce : e.ctx = run[i].ctx := by rw [hstep]; exact readStep_ctx hf
   generalize run[i] = r at hstep h' hc' hf hce
   subst hstep
