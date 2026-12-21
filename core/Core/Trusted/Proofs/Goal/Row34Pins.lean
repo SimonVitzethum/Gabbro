@@ -109,8 +109,7 @@ theorem row3Pin_erfuellbar : ∃ (M : CodeModel) (p : String),
     rw [hdl]
     rfl
   have hfaults : (M.decl P).faults = none := by
-    show (declLines P).foldl (fun o d => match d with | .faults n p => some (n, p)
-      | _ => o) none = none
+    show (declLines P).foldl (fun o d => match d with | .faults n p => some (n, p) | _ => o) none = none
     rw [hdl]
     rfl
   have hos : osOfText P = 1 := by
@@ -127,10 +126,10 @@ theorem row3Pin_erfuellbar : ∃ (M : CodeModel) (p : String),
   have hmem : ∀ k ∈ ([5, 7, 12, 15, 18, 19, 24, 25, 26, 27, 29, 31] : List Nat),
       k ∈ rowsOfText P := by
     intro k hk
-    rw [hrows]
-    simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hk ⊢
+    simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hk
     rcases hk with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
-      tauto
+      rw [hrows] <;>
+      repeat' (first | exact List.mem_cons_self | apply List.mem_cons_of_mem)
   have hClock : ((∃ pc r, (M.code P).instr pc = some (.clock r)) → 28 ∈ rowsOfText P) := by
     rintro ⟨pc, r, hpc⟩
     rw [hcode] at hpc
@@ -301,10 +300,10 @@ theorem row4Pin_erfuellbar : ∃ (M : CodeModel) (p : String),
   have hmem : ∀ k ∈ ([3, 5, 7, 12, 15, 18, 19, 24, 25, 26, 27, 29, 31] : List Nat),
       k ∈ rowsOfText P := by
     intro k hk
-    rw [hrows]
-    simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hk ⊢
+    simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hk
     rcases hk with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
-      tauto
+      rw [hrows] <;>
+      repeat' (first | exact List.mem_cons_self | apply List.mem_cons_of_mem)
   have hClock : ((∃ pc r, (M.code P).instr pc = some (.clock r)) → 28 ∈ rowsOfText P) := by
     rintro ⟨pc, r, hpc⟩
     rw [hcode] at hpc
