@@ -38,6 +38,7 @@ theorem hb_target {dom : Ctx → Domain} {run : Run} {i j : Nat} (h : Hb (readX 
       all_goals
         first
           | exact Option.isSome_iff_exists.mpr ⟨_, hj⟩
+          | (rcases hj with hj | hj <;> exact Option.isSome_iff_exists.mpr ⟨_, hj⟩)
           | (rcases hj with hj | ⟨cv, hj⟩ <;> exact Option.isSome_iff_exists.mpr ⟨_, hj⟩)
     · exact Option.isSome_iff_exists.mpr ⟨_, hj⟩
     · exact Option.isSome_iff_exists.mpr ⟨_, hj⟩
@@ -100,7 +101,8 @@ theorem cell_stays {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (h
     (ha : run[a]? = some (.alloc c base size lb kd p du ly ex shp)) (hi : i ≤ run.length)
     (hlive : ∀ f, (readX dom dR run).Ends f base
       ((((State.empty dom dR).after (run.take a)).cells base).elim 0 fun cell => cell.gen + 1) →
-      f = i ∨ Hb (readX dom dR run) i f) (hnc : ∀ k, a < k → k < i → run[k]? ≠ some .crash) :
+      f = i ∨ Hb (readX dom dR run) i f)
+      (hnc : ∀ k, a < k → k < i → run[k]? ≠ some .crash ∧ run[k]? ≠ some .crashWarm) :
     ∀ d, a + 1 + d ≤ i →
       ((State.empty dom dR).after (run.take (a + 1 + d))).cells base = ((State.empty dom dR).after (run.take (a + 1))).cells base := by
   have hal : a < run.length := (List.getElem?_eq_some_iff.mp ha).1
@@ -176,15 +178,16 @@ theorem cell_stays {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (h
         refine noEnd via hb.symm (by rw [hr]; exact hms) (Or.inr (Or.inr ⟨c', toHandle via, shp, ?_, hb.symm, rfl⟩))
         exact ev_of_run (by rw [List.getElem?_eq_getElem hk, hr])
       · exact hcur
-    | crash => exact absurd (by rw [List.getElem?_eq_getElem hk, hr]) (hnc _ (by omega) (by omega))
+    | crash => exact absurd (by rw [List.getElem?_eq_getElem hk, hr]) ((hnc _ (by omega) (by omega)).1)
+    | crashWarm => exact absurd (by rw [List.getElem?_eq_getElem hk, hr]) ((hnc _ (by omega) (by omega)).2)
     | restore snap =>
       exact absurd (hr ▸ List.getElem_mem hk) (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic snap)
     | _ => rw [apply_cells_other _ _ rfl]; exact hcur
 
-theorem apply_sinceStart_mono {x : Loc} (s : State) (r : Step) (hr : r ≠ .crash)
+theorem apply_sinceStart_mono {x : Loc} (s : State) (r : Step) (hr : r ≠ .crash ∧ r ≠ .crashWarm)
     (hres : ∀ snap : Snap, r ≠ .restore snap) (h : x ∈ s.sinceStart) :
     x ∈ (Step.apply s r).sinceStart := by
-  cases r <;> first | exact h | exact List.mem_cons_of_mem _ h | exact absurd rfl hr | exact absurd rfl (hres _)
+  cases r <;> first | exact h | exact List.mem_cons_of_mem _ h | exact absurd rfl hr.1 | exact absurd rfl hr.2 | exact absurd rfl (hres _)
 
 /-- The base of the cell an event of `x` creates, or zero. -/
 def allocBase (x : Execution) (a : Nat) : Nat :=

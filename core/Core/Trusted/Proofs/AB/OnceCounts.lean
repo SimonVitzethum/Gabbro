@@ -28,8 +28,8 @@ theorem apply_asked_mono (s : State) (r : Step) (hr : r ≠ .crash ∧ r ≠ .cr
 
 /-- A property that every step but a crash keeps holds from `a` on while no crash comes. -/
 theorem keeps_until_crash (s₀ : State) (run : Run) (hres : ∀ snap : Snap, Step.restore snap ∉ run) (P : State → Prop)
-    (hP : ∀ s r, r ≠ .crash → (∀ snap : Snap, r ≠ .restore snap) → P s → P (Step.apply s r)) {a : Nat} (h : P (s₀.after (run.take a))) :
-    ∀ k, a + k ≤ run.length → (∀ m, a ≤ m → m < a + k → run[m]? ≠ some .crash) →
+    (hP : ∀ s r, r ≠ .crash ∧ r ≠ .crashWarm → (∀ snap : Snap, r ≠ .restore snap) → P s → P (Step.apply s r)) {a : Nat} (h : P (s₀.after (run.take a))) :
+    ∀ k, a + k ≤ run.length → (∀ m, a ≤ m → m < a + k → run[m]? ≠ some .crash ∧ run[m]? ≠ some .crashWarm) →
       P (s₀.after (run.take (a + k))) := by
   intro k
   induction k with
@@ -37,10 +37,12 @@ theorem keeps_until_crash (s₀ : State) (run : Run) (hres : ∀ snap : Snap, St
   | succ k ih =>
     intro hk hnc
     rw [← Nat.add_assoc, after_succ _ run (by omega)]
-    refine hP _ _ (fun hc => hnc (a + k) (by omega) (by omega) ?_)
+    refine hP _ _ ⟨fun hc => (hnc (a + k) (by omega) (by omega)).1
+        (by rw [List.getElem?_eq_getElem (by omega), hc]),
+      fun hc => (hnc (a + k) (by omega) (by omega)).2
+        (by rw [List.getElem?_eq_getElem (by omega), hc])⟩
       (fun snap heq => hres snap (heq ▸ List.getElem_mem (by omega : a + k < run.length)))
       (ih (by omega) fun m h1 h2 => hnc m h1 (by omega))
-    rw [List.getElem?_eq_getElem (by omega), hc]
 
 /-- Two events of the reading that some steps of A between them cannot reach without a crash have a crash
     between them. -/
