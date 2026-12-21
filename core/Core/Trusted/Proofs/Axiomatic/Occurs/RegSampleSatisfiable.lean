@@ -241,8 +241,8 @@ theorem regSampleBOccurs_erfuellbar :
                 ((TCtl.init regSampleCode 1).atJoin regSampleCode.joinAt).ctlLab).next (.const 0 7))),
           .spec 0 0 1 (({ hwIso with specWindow := 1 } : Hw).timingCell 0) 0 [TChoice.regSample 1 0] 1]
           (fun _ => 0) none) 0 3 :=
-          Gabbro.Core.AB.evsFrom_mine (by decide) rfl rfl rfl
-      _ = [(2, .spec 0 0 1 (({ hwIso with specWindow := 1 } : Hw).timingCell 0) 0 [TChoice.regSample 1 0] 1)] := by rw [Gabbro.Core.AB.evsFrom_ge (by decide)]
+          Gabbro.Core.AB.evsFrom_mine (by show (2 : Nat) < 3; omega) rfl rfl rfl
+      _ = [(2, .spec 0 0 1 (({ hwIso with specWindow := 1 } : Hw).timingCell 0) 0 [TChoice.regSample 1 0] 1)] := by rw [Gabbro.Core.AB.evsFrom_ge (by show (3 : Nat) ≤ 3; omega)]
   rw [hevFrom]
   refine Gabbro.Core.Axiomatic.Thread.spec (w := 0) (ds := 1) (n := 1) (pc := 0) (i := 2) (sc := [TChoice.regSample 1 0]) 0 rfl (hdomAt 0 2 (by omega) le_rfl) rfl (Nat.le_refl 1) (Or.inl ?_) (Gabbro.Core.Axiomatic.Thread.done _)
   refine TransientB.regSample (r := 0) (k := 0) (off := 0) (order := .sc) (ty := 0) (width := 8) (v := 7) (lb := 0) 1 0 ?_ ?_ ⟨TCtl.init regSampleCode 1, _, _, Or.inr rfl, hfold, rfl, rfl, ?_, ?_⟩
