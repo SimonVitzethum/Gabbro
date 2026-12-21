@@ -1184,8 +1184,8 @@ ratchet:
    fixed before more is built on it.
 9. Trusted size: tier 1 is exactly the modules under `core/Core/Trusted/` outside `Proofs/`, minus tier 3
    (the module list `trustedBaseModules` in `Core/Waechter/Package.lean`); the guard
-   counts the lines of those files in the build log and fails above `trustedBaseLimit` (14819; today
-   14819 weighted lines); tier 3
+   counts the lines of those files in the build log and fails above `trustedBaseLimit` (14875; today
+   14875 weighted lines); tier 3
    (`trustedHardwareModules`) is counted separately against `trustedHardwareLimit` (6839; today 6839). The
    limits only fall; a limit rises only to the measured value when a verified finding requires trusted text
    that comment-only cuts cannot fit. For the
@@ -1258,7 +1258,7 @@ Trusted, in two tiers that a guard counts (§6.9); the meaning of the forms is n
 
 | Tier | What one trusts it for | Text | Size |
 |---|---|---|---|
-| 1 | every guarantee: safety, information flow, erasure, time isolation, leaks, confinement, bounds, budgets, and what a core text means | the Lean kernel; the two base machines A and B, the shared event type `Event` and the instruction set `Instr`, `Goal` (§7.1), the declaration reader `Decl` and the compositional elaboration of the forms (§8.7) — tier 1 = the modules under `core/Core/Trusted/` outside `Proofs/`, exactly the import closure of the goal minus tier 3 (the module lists `trustedBaseModules` and `trustedHardwareModules` in `core/Core/Waechter/Package.lean`); modules a later step brings into the goal wait in `core/Core/Staged/` and are trusted only once moved (the guard refuses a module under `core/Core/Trusted/` outside `Proofs/` that stands in neither or both lists, a counted module the goal does not import, and a tier-1 import of a staged module) | at most 14819 lines without proofs (guard `trustedBaseLimit`, falling to it; today 14819, with no proof in tier 1), the elaboration a named part of it |
+| 1 | every guarantee: safety, information flow, erasure, time isolation, leaks, confinement, bounds, budgets, and what a core text means | the Lean kernel; the two base machines A and B, the shared event type `Event` and the instruction set `Instr`, `Goal` (§7.1), the declaration reader `Decl` and the compositional elaboration of the forms (§8.7) — tier 1 = the modules under `core/Core/Trusted/` outside `Proofs/`, exactly the import closure of the goal minus tier 3 (the module lists `trustedBaseModules` and `trustedHardwareModules` in `core/Core/Waechter/Package.lean`); modules a later step brings into the goal wait in `core/Core/Staged/` and are trusted only once moved (the guard refuses a module under `core/Core/Trusted/` outside `Proofs/` that stands in neither or both lists, a counted module the goal does not import, and a tier-1 import of a staged module) | at most 14875 lines without proofs (guard `trustedBaseLimit`, falling to it; today 14875, with no proof in tier 1), the elaboration a named part of it |
 | 3 | that the hardware behaves as described | the HARDWARE rows (§2.4; the OS row with them is a premise of progress only, other environment rows of nothing): `Platform/Hardware`, the device rows and machine S of x86-64 (`Platform/S`); no CPU is verified, so these stay assumptions: for the device rows the assumption is the named one at each declaration — the real device behaves like the program of its declared device class, the catalogue program defining the class protocol (a kind named for a vendor part stands for its customary class; no vendor silicon behaviour is claimed) | counted separately (guard `trustedHardwareLimit`, today 6839) |
 
 Not trusted in any tier: the parser of the full syntax into the forms, the checker, the decision procedures, the instruction
@@ -1295,7 +1295,7 @@ imports nothing but itself and Mathlib/Init, uses only Lean's three standard axi
   guarantees; noninterference and time isolation over pairs of runs; `Consistent`, `NonVacuousB`);
 - the **shared texts** `Event.lean` (the shared event type), `Instr` and `Platform/Hardware`, which A and B
   have in common. The core of B (`Execution`, `Memory`, `Control`, `Flow`, `Consistent`, `Thread/Base`,
-  `Thread/Base2`, `Thread`, over `Vocabulary`, which imports `Event`) imports no module of A, and A imports no module of B.
+  `Thread/Base2`, `Thread/Ctrl`, `Thread/Exec`, `Thread`, over `Vocabulary`, which imports `Event`) imports no module of A, and A imports no module of B.
   B's comparison modules do import A and `Runs.*` modules: `Behaviour` imports A's `Machine` and `Properties`
   (its `ProtocolsKept` states the A form beside B's), `FlowB` imports `Runs.Flow` and `Sites` imports
   `Runs.Forms`, `ComposeB` imports `Runs.Compose`, and `ProbB` imports `Runs.Draws` and `Behaviour`;
@@ -1535,13 +1535,16 @@ nothing and projects nothing.
    executed and shows as a violated guarantee. The runtime is part of the semantics: an allocation takes a
    fresh range, a load returns the current word (A is sequentially consistent), a lock is taken only when
    free. In B the choices the code leaves open are read off the graph (a load returns the value of the
-   write it reads from, coherently; a picked handle is one the context holds), so B admits weak behaviours
+   newest surviving update of its word, coherently; a picked handle is one the context holds), so B admits weak behaviours
    A does not have. A clause is evaluated by the base in the state at the `clause` instruction, so the
    report duty is a static property of the elaborated code; `Faithful` holds of every code run of A by
-   construction (`cstep_faithful`).
+   construction (`cstep_faithful`), and its B counterpart `FaithfulB` binds every read of B to the newest
+   surviving update, as A's `Faithful` binds it to the current word.
 4. **The outside may do anything.** In both machines answers arrive at any point with any payload,
    outside parties write any word of any cell they hold, and a crash comes at any point. A guarantee never
-   rests on the behaviour of the outside. The value written and the address reached are free; an access's
+   rests on the behaviour of the outside. The value written and the address reached are free; an outside
+   read returns the newest surviving update of its word, as A's `Faithful` binds a read to the current
+   word; an access's
    `ty` and `width` are no capability of the party but the recording of the access, conditionally: where it
    lands inside a cell no step has ended, at an offset whose layout defines a slot there, the recorded pair
    is that slot (in A and in B alike); at a hole of the layout (an interior word, padding, an untyped
