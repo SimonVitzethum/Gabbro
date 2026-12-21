@@ -226,8 +226,8 @@ theorem sstep_transport {img : SImage} {os : Os} {hw : SHw} {a b : SState} (h : 
       refine ⟨_, _, rfl, SStep.spec (by rw [← congrFun hthr _]; exact hk) hdone hblocked
         (by
           rw [hmem] at htrans
-          rcases htrans with htrans | ⟨hs1, hs2, hs3, hs4, hs5, htransp⟩
-          · exact Or.inl (transient_transportS h htrans)
+          rcases htrans with htransL | ⟨hs1, hs2, hs3, hs4, hs5, htransp⟩
+          · exact Or.inl (transient_transportS h htransL)
           · exact Or.inr ⟨hs1, hs2, hs3, hs4, hs5,
               transient_transportS (hw := { hw with sampling := true, specBarrier := false, specFollowsCode := false, doit := false }) h htransp⟩)
         (by rwa [hstopping] at hstopn), ?_⟩
@@ -284,9 +284,10 @@ theorem sstep_transport {img : SImage} {os : Os} {hw : SHw} {a b : SState} (h : 
       refine ⟨_, _, rfl, ?_, equivS_symm h⟩
       · simp only [transportSEvS]
         refine SStep.sampled ?_ ?_ hvb ?_
-        · rcases hcond1 with h1 | ⟨h2, h3⟩
+        · rcases hcond1 with h1 | h1 | ⟨h2, h3⟩
           · exact Or.inl h1
-          · refine Or.inr ⟨h2, ?_⟩
+          · exact Or.inr (Or.inl h1)
+          · refine Or.inr (Or.inr ⟨h2, ?_⟩)
             rcases h3 with ⟨aa, heq⟩ | ⟨j, r, heq⟩ | ⟨j, heq⟩
             · exact Or.inl ⟨aa, by rw [heq]; simp only [renumberSrcS]⟩
             · exact Or.inr (Or.inl ⟨j, r, by rw [heq]; simp only [renumberSrcS]⟩)
@@ -533,7 +534,7 @@ theorem sstep_transport {img : SImage} {os : Os} {hw : SHw} {a b : SState} (h : 
   | resetDev hnr ht =>
       refine ⟨_, _, rfl, SStep.resetDev hnr (by rw [← congrFun hthr _]; exact ht), ?_⟩
       refine ⟨?_, hmem.symm, hdur.symm, hstart.symm, hquot.symm, ?_, hmapped.symm, hoffer.symm, hhist.symm, hstopping.symm, hstale.symm⟩
-      · funext j; split <;> first | rfl | exact congrFun hthr.symm j
+      · funext j; dsimp only []; split <;> first | rfl | exact congrFun hthr.symm j
       · rw [hflush]
 
 end Gabbro.Core.IdealRun
