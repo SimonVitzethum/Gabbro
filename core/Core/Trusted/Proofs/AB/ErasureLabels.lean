@@ -88,6 +88,10 @@ theorem apply_secret_keep (s : State) (r : Step) {x : Domain × Loc × Loc × Na
     cases hd : s.inDurable x.2.1 with
     | true => exact Or.inl (List.mem_filter.mpr ⟨h, hd⟩)
     | false => exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨rfl, rfl⟩))))
+  | crashWarm =>
+    cases hd : s.inDurable x.2.1 with
+    | true => exact Or.inl (List.mem_filter.mpr ⟨h, hd⟩)
+    | false => exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨rfl, rfl⟩))))
   | devWrite c via ev =>
     left
     show x ∈ (if decide (0 < ev.label) then _ else s.secretWrites)
@@ -293,7 +297,7 @@ theorem agree_erasure_labels {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run
         ((State.empty dom dR).after (run.take k)).inDurable E.loc = false
     · obtain ⟨k, h1, h2, hk, hnd⟩ := hcr
       have hkB := (crash_reading (dR := dR) (dom := dom)).mp hk
-      refine Or.inr ⟨⟨k, hkB, hb_to_crash h1 (hsome w hwl) hkB, hb_from_crash h2 hkB (hsome i hil)⟩,
+      refine Or.inr ⟨⟨k, Or.inl hkB, hb_to_crash h1 (hsome w hwl) hkB, hb_from_crash h2 hkB (hsome i hil)⟩,
         fun b n hd hin => ?_⟩
       have hdr : ((State.empty dom dR).after (run.take k)).durRegion = some (b, n) :=
         (empty_after_durRegion _ _ _ (fun snap hmem => not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic snap (List.mem_of_mem_take hmem))).trans hd
@@ -359,7 +363,7 @@ theorem agree_erasure_labels {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run
       ⟨c, b, sz, lb, kd, p, du, ly, ex, shp, content, hrz, hkeep, hb1, hb2⟩ | ⟨l, hrz, hl⟩
     · have hgetz : run[z]? = some run[z] := List.getElem?_eq_getElem (by omega)
       have hzw : Hb (readX dom dR run) w z := by
-        by_cases hcrash : ∃ k, w < k ∧ k < z ∧ run[k]? = some .crash
+        by_cases hcrash : ∃ k, w < k ∧ k < z ∧ (run[k]? = some .crash ∨ run[k]? = some .crashWarm)
         · obtain ⟨k, hk1, hk2, hkcr⟩ := hcrash
           have hs1 : StepHb run w k :=
             StepHb.sync ⟨hk1, Or.inr (Or.inr (Or.inr (Or.inl ⟨⟨_, hgetw⟩, hkcr⟩)))⟩
@@ -367,7 +371,8 @@ theorem agree_erasure_labels {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run
             StepHb.sync ⟨hk2, Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨hkcr, ⟨_, hgetz⟩⟩))))⟩
           exact stepHb_read hR (StepHb.trans hs1 hs2)
         · exact stepHb_read hR (hR.guar.raceFree.2.2.2.1 w z cw v E a' du' cz e' hgetw hwr hrz hwz hzl hzh
-            (fun k hk1 hk2 hkcr => hcrash ⟨k, hk1, hk2, hkcr⟩))
+            (fun k hk1 hk2 => ⟨fun hkcr => hcrash ⟨k, hk1, hk2, Or.inl hkcr⟩,
+              fun hkcr => hcrash ⟨k, hk1, hk2, Or.inr hkcr⟩⟩))
       have hrecZ : (d, E.loc, v.loc, v.gen) ∈
           ((State.empty dom dR).after (run.take z)).secretWrites := by
         have hst := secret_stays (dR := dR) (dom := dom) (m := w + 1) (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic) (z - (w + 1)) (by omega) hrec
