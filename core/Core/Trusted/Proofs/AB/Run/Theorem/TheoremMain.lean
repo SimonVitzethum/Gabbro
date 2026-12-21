@@ -182,24 +182,14 @@ theorem readX_executionOf {code : Code} {decl : Decl} {hw : Hw} {dom : Ctx → D
           rw [empty_after_durRegion _ _ _ (fun snap hmem =>
             not_mem_restore_of_cryptoHygienic hg.cryptoHygienic snap (List.mem_of_mem_take hmem))] at hrv
           rw [← hval] at hrv
-          refine ⟨?_, ?_⟩
-          · show (if ev.kind = .write then none else
-                visibleUpdate ((State.empty dom dR).after ((emitted CEv.emit es).take p.1)).durRegion
-                  (readRun (State.empty dom dR) [] ((emitted CEv.emit es).take p.1)) ev.loc) =
-              visibleUpdate (readX dom dR (emitted CEv.emit es)).durRegion
-                ((readX dom dR (emitted CEv.emit es)).upTo p.1) ev.loc
-            rw [if_neg (fun h => by rw [hAread] at h; cases h), upTo_readX dom _ (Nat.le_of_lt hpl),
-              empty_after_durRegion _ _ _ (fun snap hmem =>
-                not_mem_restore_of_cryptoHygienic hg.cryptoHygienic snap (List.mem_of_mem_take hmem)),
-              show (readX dom dR (emitted CEv.emit es)).durRegion = dR from rfl]
-          · show ReadValue (Execution.ofList (readRun (State.empty dom dR) [] (emitted CEv.emit es)) dom dR)
-              ev.loc (if ev.kind = .write then none else
-                visibleUpdate ((State.empty dom dR).after ((emitted CEv.emit es).take p.1)).durRegion
-                  (readRun (State.empty dom dR) [] ((emitted CEv.emit es).take p.1)) ev.loc) ev.value
-            rw [if_neg (fun h => by rw [hAread] at h; cases h),
-              empty_after_durRegion _ _ _ (fun snap hmem =>
-                not_mem_restore_of_cryptoHygienic hg.cryptoHygienic snap (List.mem_of_mem_take hmem))]
-            exact hrv
+          show ReadValue (Execution.ofList (readRun (State.empty dom dR) [] (emitted CEv.emit es)) dom dR)
+            ev.loc (if ev.kind = .write then none else
+              visibleUpdate ((State.empty dom dR).after ((emitted CEv.emit es).take p.1)).durRegion
+                (readRun (State.empty dom dR) [] ((emitted CEv.emit es).take p.1)) ev.loc) ev.value
+          rw [if_neg (fun h => by rw [hAread] at h; cases h),
+            empty_after_durRegion _ _ _ (fun snap hmem =>
+              not_mem_restore_of_cryptoHygienic hg.cryptoHygienic snap (List.mem_of_mem_take hmem))]
+          exact hrv
         · have hms := allSteps_at hg.memorySafe hpl
           rw [hr] at hms
           obtain ⟨⟨_, cellNow, hcellNow, _, hgenNow⟩, _, cellNow2, hcellNow2, _, _, _,

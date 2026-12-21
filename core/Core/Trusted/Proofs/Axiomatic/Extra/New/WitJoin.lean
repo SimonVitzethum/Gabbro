@@ -163,12 +163,10 @@ theorem xJoin_guarantees {o : Gabbro.Core.Ref.Ctx → Bool} : ∀ j, j < guarant
 
 /-- The join run keeps every further leg but its join leg and the legs beyond the nineteen. -/
 theorem xJoin_faithfulLockSilent : FaithfulB xJoin ∧ LockFifo xJoin ∧ PreemptSilent xJoin := by
-  refine ⟨⟨?_, ?_, ?_⟩, ⟨?_, ?_, ?_, ?_⟩, ⟨?_, ?_⟩⟩
+  refine ⟨⟨?_, ?_⟩, ⟨?_, ?_, ?_, ?_⟩, ⟨?_, ?_⟩⟩
   · intro j h e a d hj
     obtain ⟨_, heq⟩ := xJoin_cases _ _ hj; cases heq
   · intro j h e a d w hj
-    obtain ⟨_, heq⟩ := xJoin_cases _ _ hj; cases heq
-  · intro j h e a d hj
     obtain ⟨_, heq⟩ := xJoin_cases _ _ hj; cases heq
   · intro i j c c' l hi
     obtain ⟨_, heq⟩ := xJoin_cases _ _ hi; cases heq
@@ -281,12 +279,10 @@ theorem xLock_guarantees : ∀ j, j < guaranteeCount →
 
 /-- The lock run keeps every further leg but its ticket leg and the legs beyond the nineteen. -/
 theorem xLock_faithfulJoinSilent : FaithfulB xLock ∧ JoinEnded xLock ∧ PreemptSilent xLock := by
-  refine ⟨⟨?_, ?_, ?_⟩, ?_, ⟨?_, ?_⟩⟩
+  refine ⟨⟨?_, ?_⟩, ?_, ⟨?_, ?_⟩⟩
   · intro j h e a d hj
     obtain ⟨_, heq⟩ := xLock_cases _ _ hj; cases heq
   · intro j h e a d w hj
-    obtain ⟨_, heq⟩ := xLock_cases _ _ hj; cases heq
-  · intro j h e a d hj
     obtain ⟨_, heq⟩ := xLock_cases _ _ hj; cases heq
   · intro j c c' hj
     obtain ⟨_, heq⟩ := xLock_cases _ _ hj; cases heq

@@ -1546,16 +1546,16 @@ nothing and projects nothing.
    executed and shows as a violated guarantee. The runtime is part of the semantics: an allocation takes a
    fresh range, a load returns the current word (A is sequentially consistent), a lock is taken only when
    free. In B the choices the code leaves open are read off the graph (a load returns the value of the
-   newest surviving update of its word, coherently; a picked handle is one the context holds), so B admits weak behaviours
+   write it reads from, coherently; a picked handle is one the context holds), so B admits weak behaviours
    A does not have. A clause is evaluated by the base in the state at the `clause` instruction, so the
    report duty is a static property of the elaborated code; `Faithful` holds of every code run of A by
-   construction (`cstep_faithful`), and its B counterpart `FaithfulB` binds every read of B to the newest
-   surviving update, as A's `Faithful` binds it to the current word.
+   construction (`cstep_faithful`), and its B counterpart `FaithfulB` binds every read of B to the write
+   it reads from, coherently, as A's `Faithful` binds it to the current word.
 4. **The outside may do anything.** In both machines answers arrive at any point with any payload,
    outside parties write any word of any cell they hold, and a crash comes at any point. A guarantee never
    rests on the behaviour of the outside. The value written and the address reached are free; an outside
-   read returns the newest surviving update of its word, as A's `Faithful` binds a read to the current
-   word; an access's
+   read returns the value of the update it names (the start word when it names none), coherently, as
+   A's `Faithful` binds a read to the current word; an access's
    `ty` and `width` are no capability of the party but the recording of the access, conditionally: where it
    lands inside a cell no step has ended, at an offset whose layout defines a slot there, the recorded pair
    is that slot (in A and in B alike); at a hole of the layout (an interior word, padding, an untyped
