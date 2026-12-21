@@ -34,7 +34,7 @@ def WordSrc (n : Nat) (l : Loc) : Prop :=
     r.updateValue (init.after (run.take w)) ((init.after (run.take n)).word l) ∧ NoCrashStep run w n ∧
     ∀ u', w < u' → u' < n → UpdatesStep init run u' l → False) ∨
   ((init.after (run.take n)).word l = (init.after (run.take n)).durable l ∧
-    ∀ u, u < n → UpdatesStep init run u l → ∃ c, u < c ∧ c < n ∧ run[c]? = some Step.crash)
+    ∀ u, u < n → UpdatesStep init run u l → ∃ c, u < c ∧ c < n ∧ (run[c]? = some Step.crash ∨ run[c]? = some Step.crashWarm))
 
 /-- The value `v` a cache may write back to `l` at step `n` comes from a write after which nothing set or
     persisted the word and no crash came. -/
