@@ -177,7 +177,7 @@ theorem genericOs_call2_erfuellbar : ∃ args r ps, genericOs.answer [] 2 args (
 
 /-- Satisfiable: a thread fetching where the image holds nothing, or an instruction with no encoding on
     x86-64 (a displacement of `2 ^ 63`), traps and ends every thread (`SStep.udTrap`, step `.trap 0`),
-    with every register but `rsp` and the flags cleared, as a faulting division does. -/
+    with every register and its flags cleared, as a faulting division does. -/
 theorem udTrap_erfuellbar : ∃ s s', SStep (fun _ => none) genericOs shwZero s (.trap 0) s' ∧
       (∀ j t, s'.threads j = some t → t.done = true ∧ (∀ r, r ≠ .rsp → t.reg r = 0) ∧
         t.flags = cmpFlags 0 0) ∧
@@ -187,7 +187,7 @@ theorem udTrap_erfuellbar : ∃ s s', SStep (fun _ => none) genericOs shwZero s 
   refine ⟨SState.start genericOs, _, SStep.udTrap rfl rfl rfl (Or.inl rfl) List.not_mem_nil, ?_,
     SState.start genericOs, _, SStep.udTrap rfl rfl rfl (Or.inr ⟨_, rfl, henc⟩) List.not_mem_nil, ?_⟩
   · intro j t hj
-    change ((SState.start genericOs).threads j).map (fun u => { u with done := true, buf := if j = 0 then [] else u.buf, reg := fun q => if q = .rsp then u.reg q else 0, flags := cmpFlags 0 0 }) = some t at hj
+    change ((SState.start genericOs).threads j).map (fun u => { u with done := true, buf := if j = 0 then [] else u.buf, reg := fun _ => 0, flags := cmpFlags 0 0 }) = some t at hj
     cases h : (SState.start genericOs).threads j with
     | none => rw [h] at hj; cases hj
     | some u =>
@@ -199,10 +199,9 @@ theorem udTrap_erfuellbar : ∃ s s', SStep (fun _ => none) genericOs shwZero s 
       rw [h, Option.map_some] at hj
       injection hj with hj'
       rw [← hj']
-      exact ⟨rfl, fun r hr => by
-        show (if r = .rsp then u.reg r else 0) = 0; rw [if_neg hr], rfl⟩
+      exact ⟨rfl, fun r hr => rfl, rfl⟩
   · intro j t hj
-    change ((SState.start genericOs).threads j).map (fun u => { u with done := true, buf := if j = 0 then [] else u.buf, reg := fun q => if q = .rsp then u.reg q else 0, flags := cmpFlags 0 0 }) = some t at hj
+    change ((SState.start genericOs).threads j).map (fun u => { u with done := true, buf := if j = 0 then [] else u.buf, reg := fun _ => 0, flags := cmpFlags 0 0 }) = some t at hj
     cases h : (SState.start genericOs).threads j with
     | none => rw [h] at hj; cases hj
     | some u =>
@@ -215,7 +214,7 @@ theorem udTrap_erfuellbar : ∃ s s', SStep (fun _ => none) genericOs shwZero s 
       injection hj with hj'
       rw [← hj']
       exact ⟨fun r hr => by
-        show (if r = .rsp then u.reg r else 0) = 0; rw [if_neg hr], rfl⟩
+        rfl, rfl⟩
 
 /-- The end-state legs at the trace end are satisfiable on the empty trace, with any final state. -/
 theorem noLeak_erasure_erfuellbar (img : SImage) (s : SState) : NoLeak [] img s ∧ Erasure [] img s := by

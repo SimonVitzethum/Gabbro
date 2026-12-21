@@ -43,13 +43,13 @@ theorem transient_movRI_erfuellbar : ∃ s s' obs,
     exact Nat.le_of_ble_eq_true rfl
 
 /-- Satisfiable: a faulting division ends every thread (`SStep.trap`: the whole program ends), with every
-    register but `rsp` and the flags cleared, as `Erasure` demands at a trap. -/
+    register and the flags cleared, as `Erasure` demands at a trap. -/
 theorem trap_erfuellbar : ∃ s s', SStep (fun a => if a = 0 then some (.div .rax) else none) genericOs
     shwZero s (.trap 0) s' ∧ ∀ j t, s'.threads j = some t → t.done = true ∧ t.buf = [] ∧
       (∀ r, r ≠ .rsp → t.reg r = 0) ∧ t.flags = cmpFlags 0 0 := by
   refine ⟨SState.start genericOs, _, SStep.trap rfl rfl rfl rfl (fun h => h.1 rfl) List.not_mem_nil, ?_⟩
   · intro j t hj
-    change ((SState.start genericOs).threads j).map (fun u => { u with done := true, buf := if j = 0 then [] else u.buf, reg := fun q => if q = .rsp then u.reg q else 0, flags := cmpFlags 0 0 }) = some t at hj
+    change ((SState.start genericOs).threads j).map (fun u => { u with done := true, buf := if j = 0 then [] else u.buf, reg := fun _ => 0, flags := cmpFlags 0 0 }) = some t at hj
     cases h : (SState.start genericOs).threads j with
     | none => rw [h] at hj; cases hj
     | some u =>
@@ -62,8 +62,7 @@ theorem trap_erfuellbar : ∃ s s', SStep (fun a => if a = 0 then some (.div .ra
       rw [← hj']
       refine ⟨rfl, by show (if j = 0 then ([] : List Pending) else u.buf) = []; rw [if_pos hj0], ?_, rfl⟩
       intro r hr
-      show (if r = .rsp then u.reg r else 0) = 0
-      rw [if_neg hr]
+      rfl
 
 /-- Satisfiable: a session walk on S is existential: from state `0` the second of two transitions on the
     same question may continue the walk, and a crash marker restarts it from `0`. -/
@@ -92,7 +91,7 @@ theorem erasureTrap_erfuellbar : ∃ (s s' : SState),
         change (none : Option Thread) = some t at ht
         cases ht
       · intro t _ ht
-        change ((SState.start genericOs).threads k).map (fun u => { u with done := true, buf := if k = 0 then [] else u.buf, reg := fun q => if q = .rsp then u.reg q else 0, flags := cmpFlags 0 0 }) = some t at ht
+        change ((SState.start genericOs).threads k).map (fun u => { u with done := true, buf := if k = 0 then [] else u.buf, reg := fun _ => 0, flags := cmpFlags 0 0 }) = some t at ht
         cases h : (SState.start genericOs).threads k with
         | none => rw [h] at ht; cases ht
         | some u =>
@@ -106,12 +105,11 @@ theorem erasureTrap_erfuellbar : ∃ (s s' : SState),
           rw [← ht']
           refine ⟨?_, rfl, fun _ => ?_⟩
           · intro r hr
-            show (if r = .rsp then u.reg r else 0) = 0
-            rw [if_neg hr]
+            rfl
           · show (if k = 0 then ([] : List Pending) else u.buf) = []
             rw [if_pos hk0]
       · intro j t ht
-        change ((SState.start genericOs).threads j).map (fun u => { u with done := true, buf := if j = 0 then [] else u.buf, reg := fun q => if q = .rsp then u.reg q else 0, flags := cmpFlags 0 0 }) = some t at ht
+        change ((SState.start genericOs).threads j).map (fun u => { u with done := true, buf := if j = 0 then [] else u.buf, reg := fun _ => 0, flags := cmpFlags 0 0 }) = some t at ht
         cases h : (SState.start genericOs).threads j with
         | none => rw [h] at ht; cases ht
         | some u =>
