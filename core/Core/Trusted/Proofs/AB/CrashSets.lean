@@ -163,15 +163,28 @@ theorem sets_iff {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR 
       rw [show a + 1 + (u - (a + 1)) = u by omega] at hcellu hcr
       exact ⟨_, hr, base, cellu, hcellu, by exact hcr.trans hcd, hb1, by rw [hszcell]; exact hb2⟩
     · exact ⟨_, run_fault_of he, rfl⟩
-    · exact ⟨_, run_undWrite_of he, hl'⟩
+    · obtain ⟨hku, hread⟩ := reading_at he
+      have hr : run[u]? = some (.undWrite l' v) := by
+        cases hst : run[u] with
+        | undWrite l'' v'' =>
+          rw [hst] at hread
+          dsimp only [readStep] at hread
+          injection hread with h1 h2
+          subst h1
+          subst h2
+          exact List.getElem?_eq_some_iff.mpr ⟨hku, hst⟩
+        | _ =>
+          rw [hst] at hread
+          simp only [readStep, ↓reduceCtorEq] at hread
+      exact ⟨_, hr, hl'⟩
   · rintro ⟨r, hr, hs⟩
     cases r with
     | alloc c base size lb kd p du ly ex shp =>
       exact Or.inl (Or.inl (Or.inl (Or.inl ⟨_, _, _, _, _, _, _, _, _, _, shp, ev_of_run hr, hs.2.1, hs.2.2,
-        fun hk => absurd ((keepsAt_run hR hr).mp hk) (by rw [hs.1]; exact Bool.false_ne_true)⟩))
+        fun hk => absurd ((keepsAt_run hR hr).mp hk) (by rw [hs.1]; exact Bool.false_ne_true)⟩)))
     | allocFresh c base size lb kd p du ly ex shp content =>
       exact Or.inl (Or.inl (Or.inr (Or.inl ⟨_, _, _, _, _, _, _, _, _, _, shp, content, ev_of_run hr, hs.2.1, hs.2.2,
-        fun hk => absurd ((crypto_keepsAt_run_fresh hR hr).mp hk) (by rw [hs.1]; exact Bool.false_ne_true)⟩))
+        fun hk => absurd ((crypto_keepsAt_run_fresh hR hr).mp hk) (by rw [hs.1]; exact Bool.false_ne_true)⟩)))
     | erase c via => exact Or.inl (Or.inl (Or.inl (Or.inr ⟨c, toHandle via, ev_of_run hr, (cover_iff hR hr rfl l).mp hs⟩)))
     | resetDev d =>
       obtain ⟨b, cellu, hcellu, hcreator, hb1, hb2⟩ := hs
@@ -401,7 +414,7 @@ theorem sets_iff {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR 
               omega
       refine Or.inl (Or.inl (Or.inr (Or.inr ⟨d, a, c₀, b, cellu.size, cellu.gen, cellu.owner,
         cellu.label, toCellKind cellu.kind cellu.exec, cellu.purpose,
-        ev_of_run hr, hcr.symm.trans hcreator, hb1, hb2, ?_, hau, ?_⟩))
+        ev_of_run hr, hcr.symm.trans hcreator, hb1, hb2, ?_, hau, ?_⟩)))
       · rcases hev with hev | ⟨cv, hev⟩
         · have hevX : (readX dom dR run).event a = some (.alloc c₀ b cellu.size cellu.gen
               cellu.owner cellu.label (toCellKind cellu.kind cellu.exec) cellu.purpose du
