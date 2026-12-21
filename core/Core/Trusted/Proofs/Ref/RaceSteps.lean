@@ -75,7 +75,8 @@ theorem raceFree_of_cells {init : State} {run : Run} (h : (run.filter Step.touch
     RaceFree init run := by
   refine ⟨?_, fun i f c cap e _shp hi _ he _ _ hfi => ?_, fun i c d' z cz e _shp hi hz hzi _ => ?_,
     fun w z c v ev a d cz e hw _ hz hwz _ _ _ => ?_,
-    fun i f c d' cap e _shp hi _ he _ _ hfi => ?_⟩
+    fun i f c d' cap e _shp hi _ he _ _ hfi => ?_,
+    fun i f via cz e hi hf hfi _ => ?_⟩
   rotate_left 3
   · exfalso
     have := two_steps (p := Step.touchesCell) (Nat.ne_of_lt hwz) hw hz rfl rfl
@@ -86,6 +87,13 @@ theorem raceFree_of_cells {init : State} {run : Run} (h : (run.filter Step.touch
     | some rf =>
       rw [hrf] at he
       have := two_steps (p := Step.touchesCell) (Nat.ne_of_lt hfi) hrf hi (capEnded_touches he) rfl
+      omega
+  · exfalso
+    cases hri : run[i]? with
+    | none => rw [hri] at hi; cases hi
+    | some ri =>
+      rw [hri] at hi
+      have := two_steps (p := Step.touchesCell) (Nat.ne_of_lt hfi) hf hri rfl (capEnded_touches hi)
       omega
   rotate_left
   · exfalso
